@@ -86,6 +86,7 @@ pub(crate) fn driver(world: &crate::calls::World, uses_files: bool) -> crate::Cl
     if rule == cobaltite_runtime::InvalidZoned::Error163 {
         lines.push("        Cobol.stopsWith163 = true;".into());
     }
+    lines.extend(crate::Translator::micro_focus_numbers(program));
     if program.rules.rounds_moved_floats {
         lines.push("        Cobol.nearestFloats = true;".into());
     }

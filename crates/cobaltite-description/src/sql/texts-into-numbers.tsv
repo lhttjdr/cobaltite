@@ -1,0 +1,76 @@
+# A text of a column for a numeric host variable (Pro*COBOL Programmer's Guide 10.2, 4-31): the type of the column, the major version of the
+# server, the decimal character of the session, the text, and what comes of it: "= number", "ORA number", or "refused: " with a part of the
+# message. The text is between bars, or it is the character set of NLS_LANG and the bytes which the database gives. The numbers and errors
+# are those of design/probes/procobol-sqlca/oci-10.txt, oci-17.txt and oci-18.txt; what is refused was not measured, or by no rule which is known.
+CHAR	23	.	|1234|	= 1234
+CHAR	23	.	|-1.5|	= -1.5
+VARCHAR2	23	.	| 12 |	= 12
+VARCHAR2	23	.	|+5|	= 5
+VARCHAR2	23	.	|1E3|	= 1000
+VARCHAR2	23	.	|.5|	= 0.5
+VARCHAR2	23	.	|1.999|	= 1.999
+VARCHAR2	23	.	|1000000|	= 1000000
+VARCHAR2	19	.	|-1.5|	= -1.5
+VARCHAR2	19	,	|1234|	= 1234
+CHAR	23	.	|10F|	ORA 3400
+CHAR	23	.	| |	ORA 3400
+CHAR	23	.	|1,5|	ORA 3400
+CHAR	23	.	|0x10|	ORA 3400
+CHAR	19	.	|10F|	refused: the text "10F" into :N, which is a number, from Oracle Database 19
+CHAR	23	,	|1,5|	= 1.5
+CHAR	23	,	|1.5|	ORA 3400
+CHAR	23	.	|5.|	= 5
+CHAR	23	.	|.|	ORA 3400
+CHAR	23	.	|1E+3|	= 1000
+CHAR	23	.	|1E-3|	= 0.001
+CHAR	23	.	|1e3|	= 1000
+CHAR	23	.	|E3|	ORA 3400
+CHAR	23	.	|- 5|	ORA 3400
+CHAR	23	.	|1 2|	ORA 3400
+CHAR	23	.	|--5|	ORA 3400
+CHAR	23	.	|1E126|	refused: by which rule Oracle converts it is not known
+CHAR	23	.	|12345678901234567890123456789012345678901|	refused: by which rule Oracle converts it is not known
+DATE	23	.	|20261229|	ORA 932 DATE
+RAW	23	.	|1234|	ORA 932 BINARY
+ROWID	23	.	|1234|	refused: a column of the type ROWID or UROWID into :N
+CLOB	23	.	|12|	ORA 932 CLOB
+DATE	19	.	|20261229|	refused: a column of the type DATE into :N, which is a number, from Oracle Database 19
+LONG	23	.	|1234|	refused: a column of the type LONG into :N
+NVARCHAR2	23	.	|1234|	= 1234
+BINARY_DOUBLE	23	.	|1234|	refused: a column of the type BINARY_FLOAT or BINARY_DOUBLE into :N
+CHAR	23	.	AL32UTF8 09 35	= 5
+CHAR	23	.	AL32UTF8 35 09	= 5
+CHAR	23	.	AL32UTF8 35 00	ORA 3400
+CHAR	23	.	|Inf|	ORA 3400
+CHAR	23	.	|NaN|	ORA 3400
+CHAR	23	,	|,|	ORA 3400
+CHAR	23	,	|1.234,5|	ORA 3400
+NVARCHAR2	23	.	|10F|	ORA 3400
+CHAR	23	.	|1E-131|	refused: by which rule Oracle converts it is not known
+CHAR	23	.	|5-|	ORA 3400
+CHAR	23	.	|1E|	ORA 3400
+CHAR	23	.	|1.2.3|	ORA 3400
+CHAR	23	.	AL32UTF8 35 0A	= 5
+CHAR	23	.	AL32UTF8 EF BC 91 EF BC 92	ORA 3400
+CHAR	23	.	AL32UTF8 35 E3 80 80	ORA 3400
+CHAR	23	.	AL32UTF8 35 C2 A0	ORA 3400
+CHAR	23	.	AL32UTF8 C3 A9	ORA 3400
+CHAR	23	.	JA16SJIS 82 50 82 51	ORA 3400
+CHAR	23	.	JA16SJIS 35 81 40	ORA 3400
+CHAR	23	.	JA16SJIS 93 8C	ORA 3400
+CHAR	23	.	JA16SJIS 81 45	ORA 3400
+CHAR	23	.	JA16SJIS B1	ORA 3400
+CHAR	23	.	JA16SJIS 35 93	ORA 3400
+CHAR	19	.	JA16SJIS 93 8C	refused: the text "東" into :N, which is a number, from Oracle Database 19
+NCLOB	23	.	|12|	ORA 932 CLOB
+UROWID	23	.	|1234|	refused: a column of the type ROWID or UROWID into :N
+CHAR	23	.	|1E+|	ORA 3400
+CHAR	23	.	|1E1.5|	ORA 3400
+CHAR	23	.	|+|	ORA 3400
+CHAR	23	.	|+-5|	ORA 3400
+CHAR	23	.	|5 -|	ORA 3400
+CHAR	23	.	AL32UTF8 0A 35	= 5
+CHAR	23	.	AL32UTF8 35 0D	ORA 3400
+CHAR	23	.	AL32UTF8 35 0B	refused: by which rule Oracle converts it is not known
+CHAR	23	.	AL32UTF8 31 09 32	refused: by which rule Oracle converts it is not known
+BFILE	23	.	|1234|	ORA 932 BFILE

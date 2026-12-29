@@ -19,7 +19,7 @@ It takes all dialects which the tests name. It leaves to other tests:
 | `three_ways/ways.rs` | Runs one program in the three ways, in process and with the real commands |
 | `three_ways/selection.rs` | Which programs `COBALTITE_THREE_WAYS` names |
 | `three_ways/results.rs`, `three_ways/results.tsv` | What `run` did with each program when the list was made (section 5) |
-| `three_ways/generated.rs` | Statements times kinds of operands, from a fixed seed |
+| `three_ways/generated.rs` | Statements times kinds of operands, from a fixed seed; and the statements which read a number, with one that was never set, or has letters, spaces or LOW-VALUES |
 | `three_ways/not_yet.tsv` | What compiled programs and Java refuse and `run` does, with the reason |
 | `three_ways/messages.tsv` | Messages whose words are not the same where all else is, with the reason |
 | `three_ways/differences.tsv` | Programs which do not do the same, with the cause |
@@ -27,6 +27,7 @@ It takes all dialects which the tests name. It leaves to other tests:
 ## 3. Data
 
 - A program is its sources (the first one is started) and a dialect. Where the first one is called by another one, one which nobody calls is put before it: `run` starts the first source, and Java has a `main` only for a program which no other one calls (`the_program_which_nobody_calls_starts`). Its id is `<file>::<test>#<hash>`, the hash being of the dialect and the sources: a changed program is a new one, and a moved line is not.
+- Many programs of the tests are one line, and Micro Focus refuses a line of free format with more than 256 bytes (HRLHLHINTR01U008). The ways get those programs with their lines parted at spaces outside literals (`short_lines::parted`), so a position in a message is that of the parted text. The id and the key in `results.tsv` stay those of the text in the test. Programs of tests with `hrlhlhintr01u008` in their name, which are about the length, are not parted; in the other dialects nothing is.
 - An outcome has what differs for each way, the refusals of each way, and why the program was left out, if it was. What differs is one of: `status`, `out`, `errors`, `files` or several of them (`java status+out`), `panics`, `no end`, `not made`, `not made in time`, `java takes what run refuses`; and of `run` itself `run panics`, `run no end`, `run not the same twice`.
 - A line of `not_yet.tsv` has the way, a part of the message, the reason. It can have the number of its programs, which a run of all programs then checks; no line has it, as each new test would change it.
 - A line of `differences.tsv` has what differs, an id, the cause; the id can end with `*`. It is for just that difference: one which comes later, such as a panic, is a new one.

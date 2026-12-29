@@ -92,7 +92,8 @@ fn lex(set: &GrammarSet, path: &str, text: &str, settings: &ParserSettings) -> u
     project.set_default_tab_length(opts.tab_length).expect("tab length");
     project.set_default_tab_stops(opts.tab_stops.clone());
     let predefined = opts.dialect.map(|d| d.predefined(opts.target)).unwrap_or_default();
-    project.set_defines(predefined.into_iter().chain(opts.defines.clone()).collect());
+    project.set_defines(predefined);
+    project.set_symbols(opts.symbols.clone());
     project.set_working_folder(opts.working_folder.clone());
     project.set_explicit_copybook_extensions(opts.copy_extensions_first.clone());
     for p in opts.copybook_paths.clone() {

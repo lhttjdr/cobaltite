@@ -88,7 +88,7 @@
       * A CLOB comes whole: one of 5000 characters is cut to the host
       * variable, and the indicator has 5000.
            EXEC SQL UPDATE CBL_DT SET C = RPAD(TO_CLOB('x'), 5000, 'x')
-           END-EXEC.
+             WHERE TS IS NOT NULL END-EXEC.
            EXEC SQL SELECT C INTO :SHORT-C:HI FROM CBL_DT END-EXEC.
            MOVE SQLCODE TO SHOWN-N.
            DISPLAY "LONG [" SHORT-C "] HI " HI " CODE" SHOWN-N
@@ -119,7 +119,8 @@
            DISPLAY "TS2 [" TS "]"
            DISPLAY "TZ2 [" TZ "]"
            MOVE "2026-12-20 08:00:00" TO D.
-           EXEC SQL UPDATE CBL_DT SET D = :D END-EXEC.
+           EXEC SQL UPDATE CBL_DT SET D = :D WHERE TS IS NOT
+             NULL END-EXEC.
            EXEC SQL SELECT D INTO :D:HI FROM CBL_DT END-EXEC.
            DISPLAY "D3  [" D "]"
       * A BLOB has no conversion to a character: ORA-00932.

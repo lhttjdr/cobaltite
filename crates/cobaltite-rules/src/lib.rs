@@ -34,7 +34,7 @@ use std::sync::{Arc, OnceLock};
 pub use file::{check_format, files_read, line_at, Evidence, Known, Problem, RuleError, FORMAT};
 pub use kinds::{ItemKind, Pairs};
 pub use layers::{has_releases, Has, Layers, Named, OfDirective, Origin};
-pub use run::{point_of, Decided, FILE_RULES, IntoWithVarying, POINTS, AdvancingNames, ByValue, DivisionByZero, FirstValue, InitializeDepending, InvalidZoned, ZonedMoves, MissingForUpdate, NotAlone, Objects, OccursCount, PerformsLeft, Pointers, Precision, ProgramNames, RecordHeader, RecordLengths, Recursion, RestOfArea, ReturnCode, Run, Reports, RunRules, SameArea, Screens, Shown, SizeErrors, Surroundings, VariableContents, NumvalFSign};
+pub use run::{point_of, Decided, FILE_RULES, IntoWithVarying, POINTS, AdvancingNames, ByValue, DivisionByZero, FirstValue, InitializeDepending, InvalidZoned, ZonedMoves, MissingForUpdate, NotAlone, Objects, OccursCount, PerformsLeft, Pointers, Precision, ProgramNames, RecordHeader, RecordLengths, Recursion, Remainder, RestOfArea, ReturnCode, Run, Reports, RunRules, SameArea, Screens, Shown, SizeErrors, Surroundings, VariableContents, NumvalFSign, FractionalPosition, NumvalComma, StringOperands, UnstringItems};
 
 /// How a compiler behaves.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -124,6 +124,8 @@ pub struct Rules {
     pub hp_octal_literals: Option<bool>,
     /// A hexadecimal literal of characters can have an odd number of digits, as `X"0"`: one zero is taken before them.
     pub odd_hexadecimal_digits: Option<bool>,
+    /// An alphanumeric literal without a character, `""`, is one space.
+    pub empty_literal_is_space: Option<bool>,
     /// STOP RUN takes an integer literal or an integer item of USAGE DISPLAY, which it stores in RETURN-CODE. RM and
     /// RM"ANSI" of Micro Focus, which take an integer item of any usage, are in [`Settings`](crate::options::Settings).
     pub stop_run_number: Option<bool>,
@@ -134,6 +136,9 @@ pub struct Rules {
     pub sort_table_by_indexes: Option<bool>,
     /// SORT and MERGE of files cannot be in the declaratives nor in a procedure of a SORT or MERGE, and MERGE names a file once.
     pub restricts_sort_places: Option<bool>,
+    /// What the registers SORT-CONTROL, SORT-CORE-SIZE, SORT-FILE-SIZE, SORT-MESSAGE and SORT-MODE-SIZE are. Without this rule it is not
+    /// known what sets and reads them.
+    pub sort_registers: Option<SortRegisters>,
     /// How long a group with OCCURS UNBOUNDED and the number of its occurrences in it is where it receives something.
     pub unbounded_receiver: Option<UnboundedReceiver>,
     /// There is OCCURS UNBOUNDED.
@@ -146,6 +151,11 @@ pub struct Rules {
     pub composite_subscripts: Option<bool>,
     /// INITIALIZE takes the phrases FILLER, VALUE and DEFAULT.
     pub initialize_phrases: Option<bool>,
+    /// Whether INSPECT has TRAILING, and in which form.
+    pub inspect_trailing: Option<InspectTrailing>,
+    /// A sign with its digits right after it, which follows an operand in the VALUE of a level 78, as in `10 -1`, is a second number.
+    /// Otherwise it is an operator there.
+    pub constant_signs_are_numbers: Option<bool>,
     /// COLLATING SEQUENCE of SORT and MERGE takes an alphabet which IS EBCDIC.
     pub sort_by_ebcdic_alphabet: Option<bool>,
     /// The REPOSITORY paragraph lets the word FUNCTION be left out before the intrinsic functions which it names, and the program cannot give
@@ -336,8 +346,7 @@ pub struct Sync {
     /// Whether the clause of a group holds for the items in it.
     pub inherited: Option<bool>,
     /// That groups get no boundary and no padding of their own from the items with the clause in
-    /// them. Unknown where a directive such as ACUSYNC of Micro Focus pads them in a way which its
-    /// page does not tell in full; then every item with the clause which it can align is uncertain.
+    /// them. Unknown where a rule file says so; then every item with the clause which it can align is uncertain.
     pub groups_unchanged: Option<bool>,
     pub binary: Option<Alignment>,
     pub comp_x: Option<Alignment>,
@@ -533,6 +542,17 @@ pub enum ImplicitItems {
     AssumedWithMessage,
 }
 
+/// Whether INSPECT has TRAILING (`types.inspect-trailing`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum InspectTrailing {
+    /// It has none, or it is not executed.
+    None,
+    /// A phrase as ALL and LEADING.
+    Phrase,
+    /// A format of its own: one phrase without BEFORE and AFTER, for a single character.
+    Format,
+}
+
 /// What a subscript which is an arithmetic expression can have in it (`types.computed-subscripts`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ComputedSubscripts {
@@ -554,6 +574,15 @@ pub enum UnboundedReceiver {
     ActualLength,
     /// As long as what is sent, also over what is behind its storage: refused.
     BeyondStorage,
+}
+
+/// What SORT-CONTROL, SORT-CORE-SIZE, SORT-FILE-SIZE, SORT-MESSAGE and SORT-MODE-SIZE are (`types.sort-registers`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SortRegisters {
+    /// SORT and MERGE of files take what the program moved to them.
+    ReadBySort,
+    /// They hold only spaces or zeros, whatever the program does, and no statement reads them by itself.
+    Constant,
 }
 
 /// What CALL does with the figurative constant NULL as an argument
@@ -747,6 +776,18 @@ impl Rules {
         self.level_of_micro_focus().and_then(|l| l.try_into().ok())
     }
 
+    /// The page with the format of VALUE of a data item, which has one literal; none where no page was read.
+    pub fn page_of_one_value(&self) -> Option<&'static str> {
+        let syntax = self.syntax.as_deref().unwrap_or_default();
+        match syntax.split(':').next().unwrap_or_default() {
+            "MF" => Some("HRLHLHPDF40R"),
+            "IBM" => Some("SC27-8713-03, p. 245"),
+            "ISO" if syntax == "ISO:1985" => Some("X3.23-1985, VI-48"),
+            "RM" => Some("RM/COBOL Language Reference 12, PDF p. 162"),
+            _ => None,
+        }
+    }
+
     /// Micro Focus up to level 12 has the communication module of the standard of 1974, and with
     /// COMS85 what the standard of 1985 added to it (atcomm of Server Express 4.0 SP2, cyadir);
     /// later levels do not support it (COBCH1895).
@@ -758,6 +799,12 @@ impl Rules {
     /// level too, so the product tells it.
     pub fn mf_has_qualification_with_colons(&self) -> bool {
         self.dialect().colons != of_dialect::Colons::None
+    }
+
+    /// [MF] Whether PIC X(8) COMP-X and COMP-5 are told to have 18 digits: up to 3.0, whose page has 8 numbers of digits for 8
+    /// sizes. From 4.0 on it has 18 and 19 among 17 numbers for 16 sizes (HRLHLHPDF40Q).
+    pub fn mf_eight_bytes_have_18_digits(&self) -> bool {
+        self.level_of_micro_focus().is_some_and(|l| l < 19) || options::product_before(self, "VC-4.0")
     }
 
     /// [MF] Whether bit data items and bit groups are those of Micro Focus: a picture and a group of up to 64 bits (HRLHLHPDF40G,
@@ -796,6 +843,12 @@ impl Rules {
     /// such a table which holds boolean data items (GUID-653C3E8B).
     pub fn mf_odoslide(&self) -> bool {
         options::is_micro_focus(self) && self.storage.after_variable_table == Some(AfterTable::Moves)
+    }
+
+    /// [MF] Whether a program with an item of DEPENDING ON behind a table of a variable length is refused, as with ODOSLIDE, or only
+    /// told; `None` where no rule says where the item can be (HRLHLHPDF40F).
+    pub fn refuses_count_after_table(&self) -> Option<bool> {
+        options::is_micro_focus(self).then(|| self.mf_odoslide())
     }
 
     /// [MF] Whether ODOSLIDE allows no variable-length table after a boolean data item in the same record either: from 5.0 on, level
@@ -852,6 +905,17 @@ impl Rules {
         all.meant(version).is_none_or(|r| all.descends(r.name, "VC-2.2-U2"))
     }
 
+    /// [MF] Whether CODE-SET in the SELECT and WITH NO REWIND in the CLOSE of a line sequential file are there only with DIALECT"RM"
+    /// (GUID-B364669E, sjz1742952238557), and the program has another one.
+    pub fn mf_lacks_clauses_of_rm(&self, dialect: &str) -> bool {
+        options::is_micro_focus(self) && !self.mf_is_dialect_of_rm(dialect)
+    }
+
+    /// [MF] Whether DIALECT, as `dialect`, is that of RM/COBOL (HRCDRHCDIR2P).
+    pub fn mf_is_dialect_of_rm(&self, dialect: &str) -> bool {
+        options::is_micro_focus(self) && dialect == "RM"
+    }
+
     /// [MF] Whether IDXFORMAT"16" is documentary: from 6.0 on, level 21; before, it is the format of extended ESDS files (HRCDRHCDIR3N).
     pub fn mf_index_format_16_is_documentary(&self) -> bool {
         self.mf_level().is_none_or(|level| level >= 21)
@@ -867,6 +931,21 @@ impl Rules {
         let Some(version) = self.syntax.as_deref().and_then(|s| s.strip_prefix("MF:")) else { return false };
         let all = releases::micro_focus();
         all.meant(version).is_some_and(|r| r.name == "OC-4.1" || all.descends(r.name, "SX-2.0"))
+    }
+
+    /// [MF] Whether WRITE may have BEFORE or AFTER for a file which is LINE SEQUENTIAL: format 1 is for these files too (HRLHLHPDFC0E, and
+    /// language-reference-65 of COBOL for UNIX 5.0), but in COBOL 3.2 such a file "must not use the BEFORE or AFTER clause in the WRITE
+    /// statement" (File Formats, file.1). No page is there for the versions before, which are taken as 3.2.
+    pub fn mf_line_sequential_may_advance(&self) -> bool {
+        let Some(version) = self.syntax.as_deref().and_then(|s| s.strip_prefix("MF:")) else { return true };
+        let all = releases::micro_focus();
+        all.meant(version).is_none_or(|r| all.descends(r.name, "OC-4.1"))
+    }
+
+    /// [MF] Whether an alternate key can be sparse, by SUPPRESS of ALTERNATE RECORD KEY (HRLHLHPDF209, fhmisc). No page of another product tells what its
+    /// files do with the clause.
+    pub fn mf_keys_can_be_sparse(&self) -> bool {
+        self.syntax.as_deref().is_some_and(|s| s.split(':').next() == Some("MF"))
     }
 
     /// [MF] Whether ORGANIZATION BINARY SEQUENTIAL is there: it came with language level 2.0, COBOL/2 1.0 (compatibility-guide-102), and

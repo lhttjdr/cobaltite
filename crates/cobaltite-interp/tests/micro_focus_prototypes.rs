@@ -485,9 +485,9 @@ fn relaxed_binary_item_after_returning_hrcdrhcdir7k_hrlhlhdpf602() {
         .replace("RETURNING Q\n", "RETURNING BASED-Q\n")
         .replace("PROCEDURE DIVISION.\n", "LINKAGE SECTION.\n01 BASED-Q PIC S9(4) COMP-5.\nPROCEDURE DIVISION.\n    SET ADDRESS OF BASED-Q TO ADDRESS OF Q\n");
     unsupported(&[&based], "as a pointer tells where BASED-Q is, which the program can change");
-    // More bytes than an address has, 4 here, which is the most of that page.
+    // More bytes than an address has, 4 with NOP64 (HRCDRHCDIR92), which is the most of that page.
     for (parameter, item) in [("PIC X(8) COMP-5", "PIC X(4) COMP-5"), ("PIC X(4) COMP-5", "PIC X(8) COMP-5")] {
-        unsupported(&[&source(parameter, item, "    CONTINUE", "    CONTINUE")], "as one of the two has more than 4 bytes, the most which that page allows");
+        unsupported(&[&format!("$SET NOP64\n{}", source(parameter, item, "    CONTINUE", "    CONTINUE"))], "as one of the two has more than 4 bytes, the most which that page allows");
     }
     // With the call convention 1024 the item is the first parameter (HHMXCHMIXL19).
     let convention = |external: &str| {
@@ -793,7 +793,7 @@ fn binary_items_larger_than_an_address_hrlhlhpdf804_hrcdrhcdir7k_hrcdrhcdir1a() 
         }
     }
     for (parameter, item) in [("PIC X(2) COMP-5", "PIC X(8) COMP-5"), ("PIC X(8) COMP-5", "PIC X(2) COMP-5")] {
-        refused(&source("", parameter, item), "V cannot be passed BY VALUE, as it or the parameter of the call prototype has more than 4 bytes (HRLHLHPDF804)");
+        refused(&source("$SET NOP64\n", parameter, item), "V cannot be passed BY VALUE, as it or the parameter of the call prototype has more than 4 bytes (HRLHLHPDF804)");
     }
     refused(&source("$SET P64 ARITHMETIC\"VSC2\"\n", "PIC 9(19) COMP-5", "PIC 9(4) COMP-5"), "not supported: the parameter of the call prototype has more than 18 digits");
 }
@@ -1178,7 +1178,9 @@ fn examples_of_the_guide_on_calls_hrlhlhdpf602_hrlhlhpdf101_sjz1742952238557_hrl
     assert_eq!(all, blocks(include_str!("../../../docs/ja/using/calls.md")));
     // The sources in fixed format, without the columns before the text.
     let sources: Vec<String> = all.iter().filter_map(|b| b.strip_prefix("cobol\n")).map(|b| b.lines().map(|l| format!("{}\n", l.get(7..).unwrap_or_default())).collect()).collect();
-    let [another_class, second, differs, first, nested] = &sources[..] else { panic!("{} sources", sources.len()) };
+    let [another_class, second, differs, first, nested, with_as] = &sources[..] else { panic!("{} sources", sources.len()) };
+    // A program with a name after AS (HRLHLHPDFX02).
+    assert_eq!(shown(lowered(&[with_as], &[])), "CALLED\n");
     // The messages, up to the text of the registry.
     let messages: Vec<&str> = all.iter().filter_map(|b| b.strip_prefix('\n')).filter(|b| !b.starts_with("cobaltite ")).flat_map(str::lines).map(|l| l.split(" (UCA").next().unwrap()).collect();
     let [of_class, of_several, of_program, of_text, of_nested, of_level_12, of_level_21, ..] = messages[..] else { panic!("{messages:?}") };
@@ -1234,4 +1236,22 @@ fn examples_of_the_guide_on_calls_hrlhlhdpf602_hrlhlhpdf101_sjz1742952238557_hrl
     refused_always(nested, &[of_nested]);
     assert_eq!(shown(lowered(&[&nested.replacen("USING SHORT-NAME", "USING BY CONTENT SHORT-NAME", 1)], &[])), "abc  .\n");
     assert_eq!(shown(lowered(&[&nested.replacen("PIC X(3)", "PIC X(5)", 1)], &[])), "abc  .\n");
+}
+
+/// The names of a CALL, a prototype and a program-specifier in a literal with a prefix (HRLHLHCLANU014F001) are the same as without it:
+/// `Z"PX"` is PX, before AS NESTED (HRLHLHPDF804), after AS of the Repository paragraph (HRLHLHPDF206) and of PROGRAM-ID
+/// (HRLHLHPDFX02), and in a constant.
+#[test]
+fn names_in_literals_with_a_prefix_hrlhlhpdf804_hrlhlhpdfx02() {
+    let (prototype, program) = prototype_and_program("PY AS x'5058' IS PROTOTYPE", N_AND_T, USING_N_T, K9, SHOW_N_T);
+    let source = by_header(&prototype, "PROGRAM PY AS z'PX'", T2, "    CALL PY USING C1 T2\n    DISPLAY T2", &program);
+    assert_eq!(shown(lowered(&[&source], &[])), "start\n00017 ab\nzz\n");
+    let nested = "IDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC 99 VALUE 7.\nPROCEDURE DIVISION.\n    CALL z'INNER' AS NESTED USING A\n    STOP RUN.\n\
+        IDENTIFICATION DIVISION.\nPROGRAM-ID. c'INNER'.\nDATA DIVISION.\nLINKAGE SECTION.\n01 N PIC 99.\nPROCEDURE DIVISION USING N.\n    DISPLAY N\n    GOBACK.\nEND PROGRAM c'INNER'.\nEND PROGRAM MAIN.\n";
+    assert_eq!(shown(lowered(&[nested], &[])), "07\n");
+    // The prototype tells that C1 is BY VALUE, also for a constant of level 78 and an entry of the prototype with such a name.
+    let entry = "PROGRAM-ID. ANY1 IS EXTERNAL.\nDATA DIVISION.\nLINKAGE SECTION.\n01 N PIC 9(4) COMP-5.\nPROCEDURE DIVISION.\n    ENTRY z'PZ' USING BY VALUE N.\nEND PROGRAM ANY1.\n";
+    let callee = "IDENTIFICATION DIVISION.\nPROGRAM-ID. PZ.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 K9 PIC 9(5).\nLINKAGE SECTION.\n01 N PIC 9(4) COMP-5.\nPROCEDURE DIVISION USING BY VALUE N.\n    MOVE N TO K9\n    DISPLAY K9\n    GOBACK.\nEND PROGRAM PZ.\n";
+    let main = caller("    CALL c'PZ' USING C1\n    CALL KPZ USING C1").replacen("WORKING-STORAGE SECTION.\n", "WORKING-STORAGE SECTION.\n78 KPZ VALUE z'PZ'.\n", 1);
+    assert_eq!(shown(lowered(&[&format!("{entry}{main}{callee}")], &[])), "start\n00017\n00017\n");
 }

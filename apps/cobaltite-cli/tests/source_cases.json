@@ -1,0 +1,7804 @@
+[
+ {
+  "id": "CPR-001",
+  "page": "HRLHLHCOMP02 (VC 7.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       COPY B REPLACING ==AA== BY ==BB== ==BB== BY ==CC==.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY BB CC.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "       01 AA PIC X(3) VALUE \"aaa\".",
+    "       01 BB PIC X(3) VALUE \"bbb\".",
+    ""
+   ]
+  },
+  "shows": [
+   "aaabbb"
+  ]
+ },
+ {
+  "id": "CPR-002",
+  "page": "HRLHLHCOMP02 (VC 7.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           COPY B REPLACING ==A B== BY ==\"1\"== ==B C== BY ==\"2\"==",
+    "              ==A== BY ==\"3\"== ==B== BY ==\"4\"== ==C== BY ==\"5\"==",
+    "              ==\"x\"== BY ==\"6\"== ==\"X\"== BY ==\"7\"==.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           DISPLAY A B C.",
+    "           DISPLAY a , b; c.",
+    "           DISPLAY A",
+    "      * comment",
+    "",
+    "             B C.",
+    "           DISPLAY \"x\" \"X\" \"A\".",
+    ""
+   ]
+  },
+  "shows": [
+   "15",
+   "15",
+   "15",
+   "67A"
+  ]
+ },
+ {
+  "id": "CPR-003",
+  "page": "HRLHLHCOMP02 (VC 7.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           COPY B REPLACING ==A, B== BY ==\"1\"==",
+    "              ==X.== BY ==\"p\". DISPLAY \"q\".==.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           DISPLAY A B.",
+    "           DISPLAY A , , B.",
+    "           DISPLAY X.",
+    ""
+   ]
+  },
+  "shows": [
+   "1",
+   "1",
+   "p",
+   "q"
+  ]
+ },
+ {
+  "id": "CPR-004",
+  "page": "HRLHLHGLOS01 (VC 11.0 ja), 原文語; HRLHLHCOMP02 (VC 7.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 W PIC X(4) VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           COPY B REPLACING ==(1:2)== BY ==(3:1)==.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           DISPLAY W(1:2) W ( 1 : 2 ) W(1 : 2)",
+    "             W(1: 2) W( 1:2 ).",
+    ""
+   ]
+  },
+  "shows": [
+   "ccccc"
+  ]
+ },
+ {
+  "id": "CPR-005",
+  "page": "HRLHLHGLOS01 (VC 11.0 ja), 原文語; HRLHLHCOMP02 (VC 7.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 W PIC X(4) VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           COPY B REPLACING ==W(1:== BY ==W(2:==.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           DISPLAY W(1:2).",
+    ""
+   ]
+  },
+  "shows": [
+   "bc"
+  ]
+ },
+ {
+  "id": "CPR-006",
+  "page": "HRLHLHCOMP02 (VC 7.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 W PIC X(4) VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           COPY B REPLACING LEN BY 2.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           DISPLAY W(1:LEN) W(1: LEN).",
+    ""
+   ]
+  },
+  "shows": [
+   "abab"
+  ]
+ },
+ {
+  "id": "CPR-007",
+  "page": "HRLHLHGLOS01 (VC 11.0 ja), 原文語",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X PIC 9(3) VALUE 7.",
+    "       PROCEDURE DIVISION.",
+    "           COPY B REPLACING ==>== BY ==<== ==*== BY ==+==.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           IF X >= 6 DISPLAY \"ge\" ELSE DISPLAY \"lt\" END-IF.",
+    "           COMPUTE X = X ** 2.",
+    "           DISPLAY X.",
+    ""
+   ]
+  },
+  "shows": [
+   "ge",
+   "049"
+  ]
+ },
+ {
+  "id": "CPR-008",
+  "page": "HRLHLHCOMP02 (VC 7.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X PIC 9(3) VALUE 7.",
+    "       PROCEDURE DIVISION.",
+    "           COPY B REPLACING ==>== BY ==<== ==*== BY ==+==.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           IF X > 6 DISPLAY \"gt\" ELSE DISPLAY \"le\" END-IF.",
+    "           COMPUTE X = X * 2.",
+    "           DISPLAY X.",
+    ""
+   ]
+  },
+  "shows": [
+   "le",
+   "009"
+  ]
+ },
+ {
+  "id": "CPR-009",
+  "page": "HRLHLHEXAM07 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       copy \"Payroll.cpy\"",
+    "          replacing ==(TAG)== by ==Payroll==.",
+    "       PROCEDURE DIVISION.",
+    "           MOVE 2 TO Payroll-Week. MOVE 1 TO PAYROLL-HOURS(2).",
+    "           IF PAYROLL-WEEK OF PAYROLL = 2 AND PAYROLL-HOURS(2) = 1",
+    "               DISPLAY \"ok\" END-IF.",
+    "           GOBACK.",
+    ""
+   ],
+   "Payroll.cpy": [
+    "       01  (TAG).",
+    "           05 (TAG)-Week      pic s99.",
+    "           05 (TAG)-Gross-Pay pic s9(5)v99 value 0.",
+    "           05 (TAG)-Hours     pic s9(3)",
+    "                          occurs 1 to 52 times",
+    "                           depending on (TAG)-Week of (TAG).",
+    ""
+   ]
+  },
+  "shows": [
+   "ok"
+  ]
+ },
+ {
+  "id": "CPR-010",
+  "page": "HRLHLHEXAM07 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       copy \"Payroll.cpy\"",
+    "          replacing leading ==TAG== by ==Payroll==.",
+    "       PROCEDURE DIVISION.",
+    "           MOVE 2 TO Payroll-Week. MOVE 1 TO PAYROLL-HOURS(2).",
+    "           IF PAYROLL-WEEK OF PAYROLL = 2 AND PAYROLL-HOURS(2) = 1",
+    "               DISPLAY \"ok\" END-IF.",
+    "           GOBACK.",
+    ""
+   ],
+   "Payroll.cpy": [
+    "       01  TAG.",
+    "           05 TAG-Week      pic s99.",
+    "           05 TAG-Gross-Pay pic s9(5)v99 value 0.",
+    "           05 TAG-Hours     pic s9(3)",
+    "                          occurs 1 to 52 times",
+    "                           depending on TAG-Week of TAG.",
+    ""
+   ]
+  },
+  "shows": [
+   "ok"
+  ]
+ },
+ {
+  "id": "CPR-011",
+  "page": "HRLHLHCOMP02 (VC 7.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       COPY B REPLACING LEADING ==A-== BY ====",
+    "            TRAILING ==-Z== BY ==-Y== ==:T:== BY ==TT==.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY B1 C-Y LIT1 A-LIT1 TT-1 X-TT-2 X-TT.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "       01 A-B1 PIC X VALUE \"1\".",
+    "       01 C-Z PIC XXX VALUE \"A-C\".",
+    "       01 A-LIT1 PIC XXX VALUE \"D-Z\".",
+    "       01 A-A-LIT1 PIC XXX VALUE \"E-Z\".",
+    "       01 :T:-1 PIC XX VALUE \":T\".",
+    "       01 X-:T:-2 PIC XX VALUE \"2\".",
+    "       01 X-:T: PIC XXX VALUE \":T:\".",
+    ""
+   ]
+  },
+  "shows": [
+   "1A-CD-ZE-Z:T2 :T:"
+  ]
+ },
+ {
+  "id": "CPR-012",
+  "page": "HRLHLHCOMP02 (VC 7.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 XCLL PIC X VALUE \"1\".",
+    "       PROCEDURE DIVISION.",
+    "           COPY B REPLACING LEADING ==AB== BY ==X==",
+    "              TRAILING ==LL== BY ====.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           DISPLAY abCLL \"ABC\".",
+    ""
+   ]
+  },
+  "shows": [
+   "1ABC"
+  ]
+ },
+ {
+  "id": "CPR-013",
+  "page": "HRLHLHCOMP02 (VC 7.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 G. 02 T PIC X(3) OCCURS 3 VALUE \"abc\". 02 Q PIC X VALUE \"q\".",
+    "       01 H. 02 Q PIC X VALUE \"h\".",
+    "       01 I PIC 9 VALUE 2.",
+    "       PROCEDURE DIVISION.",
+    "           COPY B REPLACING N BY T(I + 1) M BY Q OF G T ( 1 ) BY Q IN H",
+    "             5 BY \"five\" \"lit\" BY 7 ADD BY COMPUTE K BY T(2)(2:1)",
+    "             Q OF H BY \"qh\" T(3)(1:2) BY \"rm\".",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           DISPLAY N. DISPLAY M. DISPLAY T(1). DISPLAY 5 \"5\" 05.",
+    "           DISPLAY \"lit\" \"LIT\". MOVE 1 TO I. ADD I = I + 1.",
+    "           DISPLAY I. DISPLAY K. DISPLAY Q OF H T(3)(1:2).",
+    ""
+   ]
+  },
+  "shows": [
+   "abc",
+   "q",
+   "h",
+   "five505",
+   "7LIT",
+   "2",
+   "b",
+   "qhrm"
+  ]
+ },
+ {
+  "id": "CPR-014",
+  "page": "HRLHLHCOMP02 (VC 7.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X5 PIC X VALUE \"5\".",
+    "       01 X-5-A PIC X VALUE \"A\".",
+    "       PROCEDURE DIVISION.",
+    "           COPY B REPLACING ==5== BY ==6== 05 BY 7 X\"41\" BY X\"42\".",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           DISPLAY X5 X-5-A 5 05 15 X\"41\".",
+    ""
+   ]
+  },
+  "shows": [
+   "5A6715B"
+  ]
+ },
+ {
+  "id": "CPR-015",
+  "page": "HRLHLHCOMP02 (VC 7.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       SPECIAL-NAMES. DECIMAL-POINT IS COMMA.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 E PIC 9.",
+    "       PROCEDURE DIVISION.",
+    "           COPY B REPLACING ==1,5== BY ==2,5== ==1.5== BY ==\"no\"==.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           COMPUTE E = 1,5 * 2. DISPLAY E.",
+    ""
+   ]
+  },
+  "shows": [
+   "5"
+  ]
+ },
+ {
+  "id": "CPR-016",
+  "page": "HRLHLHCOMP02 (VC 7.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           COPY B REPLACING ==AA BB== BY ==\"r\"== ==CC== BY ==\"c\"==.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           DISPLAY AA",
+    "      D    BB",
+    "           CC.",
+    "      D    DISPLAY CC \"dbg\".",
+    ""
+   ]
+  },
+  "shows": [
+   "rc"
+  ]
+ },
+ {
+  "id": "CPR-017",
+  "page": "HRLHLHCOMP02 (VC 7.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"a\".",
+    "      D    COPY B.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           DISPLAY \"b\".",
+    "           DISPLAY \"c\".",
+    ""
+   ]
+  },
+  "shows": [
+   "a"
+  ]
+ },
+ {
+  "id": "CPR-018",
+  "page": "HRLHLHCOMP02 (VC 7.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       ENVIRONMENT DIVISION.",
+    "       CONFIGURATION SECTION.",
+    "       SOURCE-COMPUTER. X WITH DEBUGGING MODE.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"a\".",
+    "      D    COPY B.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           DISPLAY \"b\".",
+    "           DISPLAY \"c\".",
+    ""
+   ]
+  },
+  "shows": [
+   "a",
+   "b",
+   "c"
+  ]
+ },
+ {
+  "id": "CPR-019",
+  "page": "HRLHLHCOMP02 (VC 7.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           COPY B REPLACING ==XX== BY == DISPLAY \"a\".",
+    "      D    DISPLAY \"dbg\".",
+    "           DISPLAY \"b\"==.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           XX.",
+    ""
+   ]
+  },
+  "shows": [
+   "a",
+   "b"
+  ]
+ },
+ {
+  "id": "CPR-020",
+  "page": "HRLHLHCOMP02 (VC 7.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           COPY B REPLACING ==== BY ==\"r\"==.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           DISPLAY \"b\".",
+    ""
+   ]
+  },
+  "told": "===="
+ },
+ {
+  "id": "CPR-021",
+  "page": "HRLHLHCOMP02 (VC 7.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       COPY B REPLACING LEADING ==A B== BY ==C==.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"x\".",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "       01 Z PIC X.",
+    ""
+   ]
+  },
+  "told": "==A B=="
+ },
+ {
+  "id": "CPR-022",
+  "page": "HRLHLHCOMP02 (VC 7.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       COPY B REPLACING LEADING ==A== BY ==C D==.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"x\".",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "       01 Z PIC X.",
+    ""
+   ]
+  },
+  "told": "==C D=="
+ },
+ {
+  "id": "CPR-023",
+  "page": "HRLHLHCOMP02 (VC 7.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       COPY B REPLACING LEADING ==\"A\"== BY ==C==.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"x\".",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "       01 Z PIC X.",
+    ""
+   ]
+  },
+  "told": "==\"A\"=="
+ },
+ {
+  "id": "CPR-024",
+  "page": "HRLHLHCOMP02 (VC 7.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           COPY B REPLACING ==AA== BY ==\"r\"==.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           DISPLAY AA.",
+    "           COPY C.",
+    "           DISPLAY AA.",
+    ""
+   ],
+   "C.cpy": [
+    "           DISPLAY AA \"c\".",
+    ""
+   ]
+  },
+  "shows": [
+   "r",
+   "rc",
+   "r"
+  ]
+ },
+ {
+  "id": "CPR-025",
+  "page": "HRLHLHCOMP02 (VC 7.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           COPY B.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           COPY C REPLACING ==BB== BY ==\"r\"==.",
+    "           DISPLAY \"BB\".",
+    ""
+   ],
+   "C.cpy": [
+    "           DISPLAY BB \"c\".",
+    "           COPY D.",
+    ""
+   ],
+   "D.cpy": [
+    "           DISPLAY BB \"d\".",
+    ""
+   ]
+  },
+  "shows": [
+   "rc",
+   "rd",
+   "BB"
+  ]
+ },
+ {
+  "id": "CPR-026",
+  "page": "HRLHLHCOMP02 (VC 7.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           COPY B REPLACING ==\"x\"== BY ==\"r\"==.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           COPY C REPLACING ==\"y\"== BY ==\"x\"==.",
+    ""
+   ],
+   "C.cpy": [
+    "           DISPLAY \"x\" \"y\".",
+    ""
+   ]
+  },
+  "told": "REPLACING"
+ },
+ {
+  "id": "CPR-028",
+  "page": "HRLHLHCOMP02 (VC 7.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           COPY B.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           DISPLAY \"b\".",
+    "           COPY B.",
+    ""
+   ]
+  },
+  "told": "Recursive inclusion"
+ },
+ {
+  "id": "CPR-029",
+  "page": "HRLHLHCOMP02 (VC 7.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "      *    COPY B.",
+    "           DISPLAY \"COPY B.\" *> COPY B.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           DISPLAY \"b\".",
+    ""
+   ]
+  },
+  "shows": [
+   "COPY B."
+  ]
+ },
+ {
+  "id": "CPR-030",
+  "page": "HRLHLHCOMP02 (VC 7.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 P COPY B. .",
+    "       01 R COPY C.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY P COPY D. \"-\" COPY D. .",
+    "           IF P = \"P\" COPY E. ELSE DISPLAY \"no\" END-IF.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "         PIC X VALUE \"P\"",
+    ""
+   ],
+   "C.cpy": [
+    "         PIC X VALUE \"R\".",
+    ""
+   ],
+   "D.cpy": [
+    "           R",
+    ""
+   ],
+   "E.cpy": [
+    "           DISPLAY \"yes\"",
+    ""
+   ]
+  },
+  "shows": [
+   "PR-R",
+   "yes"
+  ]
+ },
+ {
+  "id": "CPR-031",
+  "page": "HRLHLHCOMP02 (VC 7.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           COPY 'B.cpy' SUPPRESS.",
+    "           COPY B SUPPRESS REPLACING \"b\" BY \"z\".",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           DISPLAY \"b\".",
+    ""
+   ]
+  },
+  "shows": [
+   "b",
+   "z"
+  ]
+ },
+ {
+  "id": "CPR-032",
+  "page": "HRLHLHCOMP02 (VC 7.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           COPY B REPLACING ==X== BY",
+    "             ==\"0123456789012345678901234567890123456789\"==.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           DISPLAY \"a\" \"b\" \"c\" \"d\" \"e\"                  X X \"f\".",
+    ""
+   ]
+  },
+  "shows": [
+   "abcde01234567890123456789012345678901234567890123456789012345678901234567890123456789f"
+  ]
+ },
+ {
+  "id": "CPR-033",
+  "page": "HRLHLHCOMP02 (VC 7.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"a\".",
+    "           COPY NOPE.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "Missing copybook NOPE"
+ },
+ {
+  "id": "CPR-034",
+  "page": "HRLHLHCOMP02 (VC 7.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           COPY B",
+    "           DISPLAY \"a\".",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           DISPLAY \"b\".",
+    ""
+   ]
+  },
+  "told": "Could not parse COPY B"
+ },
+ {
+  "id": "CPR-035",
+  "page": "HRLHLHCOMP02 (VC 7.0 en); HRLHLHCPRO01U070 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           COPY B REPLACING ==ABCD== BY ==\"r\"==.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           DISPLAY AB",
+    "      -        CD.",
+    ""
+   ]
+  },
+  "shows": [
+   "r"
+  ]
+ },
+ {
+  "id": "CPR-036",
+  "page": "HRLHLHCOMP02 (VC 7.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       COPY B PREFIXING P.",
+    "       COPY B SUFFIXING S.",
+    "       01 BASE PIC X VALUE \"v\".",
+    "       COPY D PREFIXING P.",
+    "       PROCEDURE DIVISION.",
+    "           MOVE 2 TO PN NS. MOVE \"b\" TO PE(1). SET PIX TO 2.",
+    "           MOVE \"c\" TO PE(PIX). DISPLAY PG PM PR.",
+    "           IF PC1 DISPLAY \"c1\" END-IF.",
+    "           IF C1S DISPLAY \"c1s\" END-IF.",
+    "           SET PIX TO 1.",
+    "           SEARCH ALL PE WHEN PE(PIX) = \"c\" DISPLAY \"k\" END-SEARCH.",
+    "           DISPLAY PH.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "       01 G.",
+    "          02 N PIC 9.",
+    "             88 C1 VALUE 2.",
+    "          02 E PIC X OCCURS 2 ASCENDING KEY IS E INDEXED BY IX.",
+    "          02 FILLER PIC X VALUE \"f\".",
+    "          02 O PIC X VALUE \"o\".",
+    "          02 M REDEFINES O PIC X.",
+    "       66 R RENAMES N OF G.",
+    ""
+   ],
+   "D.cpy": [
+    "       01 H REDEFINES BASE PIC X.",
+    ""
+   ]
+  },
+  "shows": [
+   "2bcfoo2",
+   "c1",
+   "c1s",
+   "k",
+   "v"
+  ]
+ },
+ {
+  "id": "CPR-037",
+  "page": "HRLHLHCOMP02 (VC 7.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       COPY B JOINING P AS PREFIX.",
+    "       COPY B JOINING S AS SUFFIX.",
+    "       PROCEDURE DIVISION.",
+    "           MOVE 2 TO P-N N-S. DISPLAY P-G G-S P-M M-S.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "       01 G.",
+    "          02 N PIC 9.",
+    "          02 M REDEFINES N PIC 9.",
+    ""
+   ]
+  },
+  "shows": [
+   "2222"
+  ]
+ },
+ {
+  "id": "CPR-038",
+  "page": "HRLHLHCOMP02 (VC 7.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       COPY B DISJOINING OLD JOINING NEW AS PREFIX.",
+    "       COPY C DISJOINING OLD JOINING NEW AS SUFFIX.",
+    "       PROCEDURE DIVISION.",
+    "           MOVE 2 TO NEW-N N-NEW. DISPLAY NEW-G G-NEW.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "       01 OLD-G.",
+    "          02 OLD-N PIC 9.",
+    ""
+   ],
+   "C.cpy": [
+    "       01 G-OLD.",
+    "          02 N-OLD PIC 9.",
+    ""
+   ]
+  },
+  "shows": [
+   "22"
+  ]
+ },
+ {
+  "id": "CPR-039",
+  "page": "HRLHLHCOMP02 (VC 7.0 en)",
+  "state": "holds",
+  "options": [
+   "--encoding",
+   "Shift_JIS"
+  ],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 後-名 PIC X VALUE \"n\".",
+    "       PROCEDURE DIVISION.",
+    "           COPY B REPLACING ==項目== BY ==\"r\"==",
+    "              LEADING ==前-== BY ==後-==.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           DISPLAY 項目.",
+    "           DISPLAY 前-名.",
+    "           DISPLAY \"項目\" 'ソ項目'.",
+    ""
+   ]
+  },
+  "shows": [
+   "r",
+   "n",
+   "項目ソ項目"
+  ]
+ },
+ {
+  "id": "CPR-040",
+  "page": "HRLHLHCOMP02 (VC 7.0 en)",
+  "state": "holds",
+  "options": [
+   "--encoding",
+   "Shift_JIS"
+  ],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 顧客-ID PIC X VALUE \"n\".",
+    "       PROCEDURE DIVISION.",
+    "           COPY B REPLACING ==(TAG)== BY ==顧客==",
+    "              TRAILING ==-名== BY ==-ID==.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           DISPLAY 顧客-名.",
+    "           DISPLAY (TAG)-ID.",
+    ""
+   ]
+  },
+  "shows": [
+   "n",
+   "n"
+  ]
+ },
+ {
+  "id": "CPR-041",
+  "page": "HRLHLHCOMP02 (VC 7.0 en); HRLHLHDBCS01S007 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [
+   "--encoding",
+   "Shift_JIS"
+  ],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 アB PIC X VALUE \"n\".",
+    "       01 ソB PIC X VALUE \"s\".",
+    "       PROCEDURE DIVISION.",
+    "           COPY B REPLACING LEADING ==ア== BY ==ソ==.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           DISPLAY アB.",
+    ""
+   ]
+  },
+  "shows": [
+   "s"
+  ]
+ },
+ {
+  "id": "RPL-001",
+  "page": "HRLHLHCOMP03 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 Q-X PIC X VALUE \"1\".",
+    "       01 Z PIC X VALUE \"2\".",
+    "       01 AA PIC X VALUE \"n\".",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE ==AA== BY ==\"r\"== LEADING ==P-== BY ==Q-==",
+    "              TRAILING ==-S== BY ====.",
+    "           DISPLAY AA P-X Z-S.",
+    "           COPY B.",
+    "           REPLACE ==AA== BY ==\"s\"==.",
+    "           DISPLAY AA Q-X.",
+    "           REPLACE OFF.",
+    "           DISPLAY \"AA\" AA.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           DISPLAY AA \"copy\".",
+    ""
+   ]
+  },
+  "shows": [
+   "r12",
+   "rcopy",
+   "s1",
+   "AAn"
+  ]
+ },
+ {
+  "id": "RPL-002",
+  "page": "HRLHLHCOMP03 (VC 11.0 ja); HRLHLHGLOS01 (VC 11.0 ja), 翻訳単位",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE ==\"x\"== BY ==\"s\"==.",
+    "           DISPLAY \"x\".",
+    "           CALL \"B\".",
+    "           GOBACK.",
+    "       END PROGRAM A.",
+    "       PROGRAM-ID. B.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"x\".",
+    "           GOBACK.",
+    "       END PROGRAM B.",
+    ""
+   ]
+  },
+  "shows": [
+   "s",
+   "x"
+  ]
+ },
+ {
+  "id": "RPL-003",
+  "page": "HRLHLHCOMP03 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE ==\"x\"== BY ==\"s\"==.",
+    "           DISPLAY \"x\".",
+    "           CALL \"B\".",
+    "           GOBACK.",
+    "       PROGRAM-ID. B.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"x\".",
+    "           REPLACE ==\"x\"== BY ==\"t\"==.",
+    "           DISPLAY \"x\".",
+    "           GOBACK.",
+    "       END PROGRAM B.",
+    "       END PROGRAM A.",
+    ""
+   ]
+  },
+  "shows": [
+   "s",
+   "s",
+   "t"
+  ]
+ },
+ {
+  "id": "RPL-004",
+  "page": "HRLHLHCOMP03 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE ==AA== BY ==\"s\"== ==BB== BY ==\"t\"==.",
+    "           COPY B REPLACING ==BB== BY ==AA== ==AA== BY ==BB==.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           DISPLAY BB.",
+    "           DISPLAY AA.",
+    ""
+   ]
+  },
+  "shows": [
+   "s",
+   "t"
+  ]
+ },
+ {
+  "id": "RPL-005",
+  "page": "HRLHLHCOMP03 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           COPY B.",
+    "           DISPLAY AA.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           REPLACE ==AA== BY ==\"s\"==.",
+    "           DISPLAY AA.",
+    ""
+   ]
+  },
+  "shows": [
+   "s",
+   "s"
+  ]
+ },
+ {
+  "id": "RPL-006",
+  "page": "GUID-5C5BE432 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE COPY B. .",
+    "           DISPLAY AA.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           ==AA== BY ==\"s\"==",
+    ""
+   ]
+  },
+  "shows": [
+   "s"
+  ]
+ },
+ {
+  "id": "RPL-007",
+  "page": "HRLHLHCOMP03 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE ==XX== BY ==COPY B.==.",
+    "           XX",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           DISPLAY \"b\".",
+    ""
+   ]
+  },
+  "told": "COPY B"
+ },
+ {
+  "id": "RPL-008",
+  "page": "HRLHLHCOMP03 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE ==XX== BY ==REPLACE OFF.==.",
+    "           XX",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "REPLACE OFF"
+ },
+ {
+  "id": "RPL-009",
+  "page": "HRLHLHCOMP03 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE ==AA BB== BY ==\"s\"== ==AA== BY ==\"t\"==.",
+    "           DISPLAY AA",
+    "      * c",
+    "",
+    "             BB.",
+    "           DISPLAY AA, BB.",
+    "           DISPLAY AA *> c",
+    "              BB.",
+    "           DISPLAY \"x\" & AA.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "s",
+   "s",
+   "s",
+   "xt"
+  ]
+ },
+ {
+  "id": "RPL-010",
+  "page": "HRLHLHCOMP03 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       AUTHOR. REPLACE ==\"x\"== BY ==\"s\"==.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"x\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "x"
+  ]
+ },
+ {
+  "id": "RPL-011",
+  "page": "HRLHLHCOMP03 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE ==XX== BY ==DISPLAY \"a==b\"== ==X== BY ==Y==.",
+    "           XX.",
+    "           DISPLAY \"XX ==X==\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "a==b",
+   "XX ==X=="
+  ]
+ },
+ {
+  "id": "RPL-012",
+  "page": "HRLHLHCOMP03 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE ==,== BY ==\"r\"==.",
+    "           DISPLAY \"b\", \"c\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "==,=="
+ },
+ {
+  "id": "MIF-001",
+  "page": "HRLHLHEXAM09 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $set constant WHERE \"PC\"",
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 test-field PIC 9 VALUE 5.",
+    "       PROCEDURE DIVISION.",
+    "      $if WHERE = \"PC\"",
+    "           evaluate test-field",
+    "             when 5  perform test-a",
+    "           end-evaluate",
+    "      $if OTHER-CONSTANT defined",
+    "           DISPLAY \"other\"",
+    "      $else",
+    "           DISPLAY \"no\"",
+    "      $end",
+    "      $else",
+    "           go to test-a test-b depending on test-field",
+    "      $end",
+    "      $if NOMF set",
+    "           DISPLAY \"nomf\"",
+    "      $end",
+    "           GOBACK.",
+    "       test-a. DISPLAY \"a\".",
+    "       test-b. DISPLAY \"b\".",
+    ""
+   ]
+  },
+  "shows": [
+   "a",
+   "no"
+  ]
+ },
+ {
+  "id": "MIF-002",
+  "page": "HRLHLHCOMP0N (VC 11.0 ja); HRCDRHCDIR24 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $set constant N(3)",
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       78 K VALUE 10.",
+    "       PROCEDURE DIVISION.",
+    "      $if N = 3",
+    "           DISPLAY \"true\".",
+    "      $else",
+    "           DISPLAY \"false\".",
+    "      $end",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "true"
+  ]
+ },
+ {
+  "id": "MIF-003",
+  "page": "HRLHLHCOMP0N (VC 11.0 ja); HRCDRHCDIR24 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $set constant N(3)",
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       78 K VALUE 10.",
+    "       PROCEDURE DIVISION.",
+    "      $if N > 2",
+    "           DISPLAY \"true\".",
+    "      $else",
+    "           DISPLAY \"false\".",
+    "      $end",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "true"
+  ]
+ },
+ {
+  "id": "MIF-004",
+  "page": "HRLHLHCOMP0N (VC 11.0 ja); HRCDRHCDIR24 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $set constant N(3)",
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       78 K VALUE 10.",
+    "       PROCEDURE DIVISION.",
+    "      $if N NOT = 3",
+    "           DISPLAY \"true\".",
+    "      $else",
+    "           DISPLAY \"false\".",
+    "      $end",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "false"
+  ]
+ },
+ {
+  "id": "MIF-005",
+  "page": "HRLHLHCOMP0N (VC 11.0 ja); HRCDRHCDIR24 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $set constant N(3)",
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       78 K VALUE 10.",
+    "       PROCEDURE DIVISION.",
+    "      $if N < 10",
+    "           DISPLAY \"true\".",
+    "      $else",
+    "           DISPLAY \"false\".",
+    "      $end",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "true"
+  ]
+ },
+ {
+  "id": "MIF-006",
+  "page": "HRLHLHCOMP0N (VC 11.0 ja); HRCDRHCDIR24 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $set constant N(3)",
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       78 K VALUE 10.",
+    "       PROCEDURE DIVISION.",
+    "      $if N DEFINED",
+    "           DISPLAY \"true\".",
+    "      $else",
+    "           DISPLAY \"false\".",
+    "      $end",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "true"
+  ]
+ },
+ {
+  "id": "MIF-007",
+  "page": "HRLHLHCOMP0N (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       78 K VALUE 10.",
+    "       PROCEDURE DIVISION.",
+    "      $if K = 10",
+    "           DISPLAY \"true\".",
+    "      $else",
+    "           DISPLAY \"false\".",
+    "      $end",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "true"
+  ]
+ },
+ {
+  "id": "MIF-008",
+  "page": "HRLHLHCOMP0N (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       78 K VALUE 10.",
+    "       PROCEDURE DIVISION.",
+    "      $if K > 9",
+    "           DISPLAY \"true\".",
+    "      $else",
+    "           DISPLAY \"false\".",
+    "      $end",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "true"
+  ]
+ },
+ {
+  "id": "MIF-009",
+  "page": "HRLHLHCOMP0N (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       78 K VALUE 10.",
+    "       PROCEDURE DIVISION.",
+    "      $if K DEFINED",
+    "           DISPLAY \"true\".",
+    "      $else",
+    "           DISPLAY \"false\".",
+    "      $end",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "true"
+  ]
+ },
+ {
+  "id": "MIF-010",
+  "page": "HRLHLHCOMP0N (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       78 K VALUE 10.",
+    "       PROCEDURE DIVISION.",
+    "      $if K NOT DEFINED",
+    "           DISPLAY \"true\".",
+    "      $else",
+    "           DISPLAY \"false\".",
+    "      $end",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "false"
+  ]
+ },
+ {
+  "id": "MIF-011",
+  "page": "HRLHLHCOMP0N (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       78 K VALUE 10.",
+    "       PROCEDURE DIVISION.",
+    "      $if U DEFINED",
+    "           DISPLAY \"true\".",
+    "      $else",
+    "           DISPLAY \"false\".",
+    "      $end",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "false"
+  ]
+ },
+ {
+  "id": "MIF-012",
+  "page": "HRLHLHCOMP0N (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       78 K VALUE 10.",
+    "       PROCEDURE DIVISION.",
+    "      $if U = 3",
+    "           DISPLAY \"true\".",
+    "      $else",
+    "           DISPLAY \"false\".",
+    "      $end",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "U is not defined"
+ },
+ {
+  "id": "MIF-013",
+  "page": "HRLHLHCOMP0N (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $set ibmcomp",
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       78 K VALUE 10.",
+    "       PROCEDURE DIVISION.",
+    "      $if ibmcomp set",
+    "           DISPLAY \"true\".",
+    "      $else",
+    "           DISPLAY \"false\".",
+    "      $end",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "true"
+  ]
+ },
+ {
+  "id": "MIF-014",
+  "page": "HRLHLHCOMP0N (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $set ibmcomp",
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       78 K VALUE 10.",
+    "       PROCEDURE DIVISION.",
+    "      $if noibmcomp set",
+    "           DISPLAY \"true\".",
+    "      $else",
+    "           DISPLAY \"false\".",
+    "      $end",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "false"
+  ]
+ },
+ {
+  "id": "MIF-015",
+  "page": "HRLHLHCOMP0N (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $set noibmcomp",
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       78 K VALUE 10.",
+    "       PROCEDURE DIVISION.",
+    "      $if NOIBMCOMP SET",
+    "           DISPLAY \"true\".",
+    "      $else",
+    "           DISPLAY \"false\".",
+    "      $end",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "true"
+  ]
+ },
+ {
+  "id": "MIF-016",
+  "page": "HRLHLHCOMP0N (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $set trunc(ansi)",
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       78 K VALUE 10.",
+    "       PROCEDURE DIVISION.",
+    "      $if TRUNC(ANSI) SET",
+    "           DISPLAY \"true\".",
+    "      $else",
+    "           DISPLAY \"false\".",
+    "      $end",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "true"
+  ]
+ },
+ {
+  "id": "MIF-017",
+  "page": "HRLHLHCOMP0N (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $set trunc(ansi)",
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       78 K VALUE 10.",
+    "       PROCEDURE DIVISION.",
+    "      $if TRUNC(OPT) SET",
+    "           DISPLAY \"true\".",
+    "      $else",
+    "           DISPLAY \"false\".",
+    "      $end",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "false"
+  ]
+ },
+ {
+  "id": "MIF-018",
+  "page": "HRLHLHCOMP0N (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $set assign\"external\"",
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       78 K VALUE 10.",
+    "       PROCEDURE DIVISION.",
+    "      $if assign set",
+    "           DISPLAY \"true\".",
+    "      $else",
+    "           DISPLAY \"false\".",
+    "      $end",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "true"
+  ]
+ },
+ {
+  "id": "MIF-019",
+  "page": "HRLHLHCOMP0N (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "      $IF U DEFINED",
+    "           this is ' not \" cobol",
+    "           REPLACE ==A== BY",
+    "           EXEC SQL",
+    "      $IF U DEFINED",
+    "      $ELSE",
+    "      $END",
+    "      $ELSE",
+    "           DISPLAY \"ok\".",
+    "      $END",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "ok"
+  ]
+ },
+ {
+  "id": "MIF-020",
+  "page": "HRLHLHCOMP0N (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "      $if U DEFINED",
+    "           COPY NOTTHERE.",
+    "      $else",
+    "           COPY B.",
+    "      $end",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "      $if U DEFINED",
+    "           DISPLAY \"b\".",
+    "      $else",
+    "           DISPLAY \"c\".",
+    "      $end",
+    ""
+   ]
+  },
+  "shows": [
+   "c"
+  ]
+ },
+ {
+  "id": "MIF-021",
+  "page": "HRLHLHCOMP0N (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"a\",",
+    "      $if U DEFINED",
+    "              \"wrong\"",
+    "      $else",
+    "              \"b\"",
+    "      $end",
+    "              \"c\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abc"
+  ]
+ },
+ {
+  "id": "MIF-022",
+  "page": "HRLHLHCOMP0M (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "      $if U DEFINED",
+    "           DISPLAY \"1\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "it has no $END"
+ },
+ {
+  "id": "MIF-023",
+  "page": "HRLHLHCOMP0L (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "      $if U DEFINED",
+    "           DISPLAY \"1\".",
+    "      $else",
+    "           DISPLAY \"2\".",
+    "      $else",
+    "           DISPLAY \"3\".",
+    "      $end",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "USR011"
+ },
+ {
+  "id": "MIF-024",
+  "page": "GUID-9D3EA245, HRLHLHCOMP0P, HRLHLHCOMP0Q, HRLHLHCOMP0R (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "      $region r1",
+    "           DISPLAY \"a\".",
+    "      $end-region",
+    "           EJECT",
+    "           SKIP1",
+    "           SKIP2",
+    "           SKIP3.",
+    "           TITLE \"x\".",
+    "           DISPLAY \"b\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "a",
+   "b"
+  ]
+ },
+ {
+  "id": "ISC-001",
+  "page": "GUID-73FD3C1D (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $set define 64BIT(TRUE)",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>DEFINE 64BIT AS PARAMETER",
+    "       >>IF 64BIT IS DEFINED",
+    "           DISPLAY \"INIT64\"",
+    "       >>ELSE",
+    "           DISPLAY \"INIT32\"",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "INIT64"
+  ]
+ },
+ {
+  "id": "ISC-002",
+  "page": "GUID-73FD3C1D (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>DEFINE 64BIT AS PARAMETER",
+    "       >>IF 64BIT IS DEFINED",
+    "           DISPLAY \"INIT64\"",
+    "       >>ELSE",
+    "           DISPLAY \"INIT32\"",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "INIT32"
+  ]
+ },
+ {
+  "id": "ISC-003",
+  "page": "GUID-73FD3C1D (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >> DEFINE VAR AS 10",
+    "       >>DEFINE VAR AS VAR - 2 OVERRIDE",
+    "       >>IF VAR = 10",
+    "           DISPLAY \"FAIL\"",
+    "       >>ELSE",
+    "           DISPLAY \"PASS\"",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "PASS"
+  ]
+ },
+ {
+  "id": "ISC-004",
+  "page": "GUID-1B6133F8 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>DEFINE VAR AS 10",
+    "       >>DEFINE VAR AS VAR - 2 OVERRIDE",
+    "       >>IF VAR = 8",
+    "           DISPLAY \"true\".",
+    "       >>ELSE",
+    "           DISPLAY \"false\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "true"
+  ]
+ },
+ {
+  "id": "ISC-005",
+  "page": "GUID-73FD3C1D (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>DEFINE VAR2 as 10 * 2",
+    "       >>EVALUATE TRUE",
+    "       >>WHEN VAR2 > 12",
+    "           DISPLAY \"PASS\"",
+    "       >>WHEN VAR2 < 12",
+    "           DISPLAY \"FAIL\"",
+    "       >>END-EVALUATE",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "PASS"
+  ]
+ },
+ {
+  "id": "ISC-006",
+  "page": "GUID-73FD3C1D (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>DEFINE VAR2 as 10 * 2",
+    "       >>EVALUATE FALSE",
+    "       >>WHEN VAR2 > 12",
+    "           DISPLAY \"PASS\"",
+    "       >>WHEN VAR2 < 12",
+    "           DISPLAY \"FAIL\"",
+    "       >>END-EVALUATE",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "FAIL"
+  ]
+ },
+ {
+  "id": "ISC-007",
+  "page": "GUID-73FD3C1D (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X PIC 9(4) VALUE 5.",
+    "       PROCEDURE DIVISION.",
+    "       >> DEFINE VAR1 AS 3",
+    "       >> DEFINE VAR2 AS 1",
+    "       >>EVALUATE VAR1",
+    "       >>WHEN VAR2+1",
+    "           COMPUTE X = X + (X * 0.20)",
+    "       >>WHEN VAR2+2",
+    "           COMPUTE X = X + (X * 0.40)",
+    "       >>WHEN VAR2+3",
+    "           COMPUTE X = X + (X * 0.45)",
+    "       >>WHEN OTHER",
+    "           COMPUTE X = X",
+    "       >>END-EVALUATE",
+    "           DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "0007"
+  ]
+ },
+ {
+  "id": "ISC-008",
+  "page": "GUID-1B6133F8 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>DEFINE V AS 9",
+    "       >>IF V + 1 = 2 * (V - 4)",
+    "           DISPLAY \"true\".",
+    "       >>ELSE",
+    "           DISPLAY \"false\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "true"
+  ]
+ },
+ {
+  "id": "ISC-009",
+  "page": "GUID-1A4F8633 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>DEFINE V AS 1",
+    "       >>DEFINE V AS 2",
+    "       >>IF V = 2",
+    "           DISPLAY \"true\".",
+    "       >>ELSE",
+    "           DISPLAY \"false\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "V is defined already"
+ },
+ {
+  "id": "ISC-010",
+  "page": "GUID-1A4F8633 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>DEFINE V AS 1",
+    "       >>DEFINE V AS 1",
+    "       >>IF V = 1",
+    "           DISPLAY \"true\".",
+    "       >>ELSE",
+    "           DISPLAY \"false\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "true"
+  ]
+ },
+ {
+  "id": "ISC-011",
+  "page": "GUID-1A4F8633 (VC 11.0 ja); GUID-55BBB7F9 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>DEFINE V AS 1",
+    "       >>DEFINE V AS OFF",
+    "       >>IF V IS DEFINED",
+    "           DISPLAY \"true\".",
+    "       >>ELSE",
+    "           DISPLAY \"false\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "false"
+  ]
+ },
+ {
+  "id": "ISC-012",
+  "page": "GUID-1A4F8633 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>DEFINE V AS 1",
+    "       >>DEFINE V AS OFF",
+    "       >>IF V = 1",
+    "           DISPLAY \"true\".",
+    "       >>ELSE",
+    "           DISPLAY \"false\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "V is not defined"
+ },
+ {
+  "id": "ISC-013",
+  "page": "GUID-1A4F8633 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF NOVAR = 1",
+    "           DISPLAY \"true\".",
+    "       >>ELSE",
+    "           DISPLAY \"false\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "NOVAR is not defined"
+ },
+ {
+  "id": "ISC-014",
+  "page": "GUID-1A4F8633 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>DEFINE V AS 1",
+    "       >>IF V = 2",
+    "       >>DEFINE V AS 3 OVERRIDE",
+    "       >>END-IF",
+    "       >>IF V = 1",
+    "           DISPLAY \"true\".",
+    "       >>ELSE",
+    "           DISPLAY \"false\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "true"
+  ]
+ },
+ {
+  "id": "ISC-015",
+  "page": "GUID-55BBB7F9 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF V IS NOT DEFINED",
+    "           DISPLAY \"true\".",
+    "       >>ELSE",
+    "           DISPLAY \"false\".",
+    "       >>END-IF",
+    "       >>DEFINE V AS 1",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "true"
+  ]
+ },
+ {
+  "id": "ISC-016",
+  "page": "GUID-0A232387 (VC 11.0 ja); YG_KLQcp4_rj44fxtt1Gug (VC 11.0 en); GUID-9B910ADC (ED 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $set binlit\"boolean\"",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>DEFINE V AS B'1'",
+    "       >>IF V AND NOT B'0'",
+    "           DISPLAY \"true\".",
+    "       >>ELSE",
+    "           DISPLAY \"false\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "true"
+  ]
+ },
+ {
+  "id": "ISC-017",
+  "page": "GUID-EA3F430A (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>DEFINE V AS 1",
+    "       >>DEFINE W AS \"a\"",
+    "       >>IF V = 1 OR V = 9 AND W = \"b\"",
+    "           DISPLAY \"true\".",
+    "       >>ELSE",
+    "           DISPLAY \"false\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "true"
+  ]
+ },
+ {
+  "id": "ISC-018",
+  "page": "GUID-EA3F430A, HRLHLHPDF60C (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>DEFINE W AS \"a\"",
+    "       >>IF W = \"a \"",
+    "           DISPLAY \"true\".",
+    "       >>ELSE",
+    "           DISPLAY \"false\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "true"
+  ]
+ },
+ {
+  "id": "ISC-019",
+  "page": "GUID-EA3F430A, HRLHLHPDF60C (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>DEFINE V AS \"01\"",
+    "       >>IF V = \"1\"",
+    "           DISPLAY \"true\".",
+    "       >>ELSE",
+    "           DISPLAY \"false\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "false"
+  ]
+ },
+ {
+  "id": "ISC-020",
+  "page": "GUID-1A4F8633 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>DEFINE V AS X\"41\"",
+    "       >>IF V = \"A\"",
+    "           DISPLAY \"true\".",
+    "       >>ELSE",
+    "           DISPLAY \"false\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "true"
+  ]
+ },
+ {
+  "id": "ISC-021",
+  "page": "GUID-6AF0F900 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>DEFINE V AS 10",
+    "       >>EVALUATE V",
+    "       >>WHEN 1 THRU 9",
+    "           DISPLAY \"false\".",
+    "       >>WHEN 9 THROUGH 11",
+    "           DISPLAY \"true\".",
+    "       >>END-EVALUATE",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "true"
+  ]
+ },
+ {
+  "id": "ISC-022",
+  "page": "GUID-6AF0F900 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>DEFINE V AS 10",
+    "       >>EVALUATE V",
+    "       >>WHEN 1",
+    "           DISPLAY \"a\".",
+    "       >>WHEN OTHER",
+    "           DISPLAY \"true\".",
+    "       >>END-EVALUATE",
+    "       >>EVALUATE V",
+    "       >>WHEN 1",
+    "           DISPLAY \"b\".",
+    "       >>END-EVALUATE",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "true"
+  ]
+ },
+ {
+  "id": "ISC-023",
+  "page": "GUID-2C559AC9 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE ==V== BY ==W== ==5== BY ==6==.",
+    "       >>DEFINE V AS 5",
+    "       >>IF V = 5",
+    "           DISPLAY \"true\".",
+    "       >>ELSE",
+    "           DISPLAY \"false\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "true"
+  ]
+ },
+ {
+  "id": "ISC-024",
+  "page": "GUID-FA468BC8 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE ==\"true\"== BY ==\"z\"==.",
+    "       >>DEFINE V AS 5",
+    "       >>IF V = 5",
+    "           DISPLAY \"true\".",
+    "       >>ELSE",
+    "           DISPLAY \"false\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "z"
+  ]
+ },
+ {
+  "id": "ISC-025",
+  "page": "GUID-2C559AC9 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           COPY D.",
+    "       >>IF V = 5",
+    "           DISPLAY \"true\".",
+    "       >>ELSE",
+    "           DISPLAY \"false\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ],
+   "D.cpy": [
+    "       >>DEFINE V AS 5",
+    ""
+   ]
+  },
+  "shows": [
+   "true"
+  ]
+ },
+ {
+  "id": "ISC-026",
+  "page": "GUID-FA468BC8 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF V IS DEFINED",
+    "           DISPLAY \"a\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "it has no >>END-IF"
+ },
+ {
+  "id": "ISC-027",
+  "page": "GUID-FA468BC8 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"a\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "it has no >>IF or >>EVALUATE to go with"
+ },
+ {
+  "id": "SRF-001",
+  "page": "HRLHLHCPRO01U070 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X PIC X(80).",
+    "       PROCEDURE DIVISION.",
+    "           MOVE \"abc",
+    "      -    \"def\" TO X. DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abc                                                    def"
+  ]
+ },
+ {
+  "id": "SRF-002",
+  "page": "HRLHLHCPRO01U070 (VC 11.0 ja); HRLHLHINTR01U904 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X PIC X(80).",
+    "       PROCEDURE DIVISION.",
+    "           MOVE \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaIDENT",
+    "      -    \"def\" TO X. DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadef"
+  ]
+ },
+ {
+  "id": "SRF-003",
+  "page": "HRLHLHCPRO01U070 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X PIC X(80).",
+    "       PROCEDURE DIVISION.",
+    "           MOVE \"abc",
+    "      * comment",
+    "",
+    "      -    \"def\" TO X. DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abc                                                    def"
+  ]
+ },
+ {
+  "id": "SRF-004",
+  "page": "HRLHLHCPRO01U070 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X PIC X(80).",
+    "       PROCEDURE DIVISION.",
+    "           DISP",
+    "      -    L",
+    "      -    AY \"x\" 12",
+    "      -        34.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "x1234"
+  ]
+ },
+ {
+  "id": "SRF-005",
+  "page": "HRLHLHCPRO01U070 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X PIC X(",
+    "      -        3) VALUE \"abc\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abc"
+  ]
+ },
+ {
+  "id": "SRF-006",
+  "page": "HRLHLHCPRO01U070 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X PIC X(80).",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY",
+    "             \"x\"",
+    "             \"y\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "xy"
+  ]
+ },
+ {
+  "id": "SRF-007",
+  "page": "HRLHLHCPRO01U070 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X PIC X(80).",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"x\"",
+    "      -    \"y\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "x\"y"
+  ]
+ },
+ {
+  "id": "SRF-008",
+  "page": "HRLHLHCPRO01U070 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X PIC X(80).",
+    "       PROCEDURE DIVISION.",
+    "           MOVE \"abc",
+    "      -\"def\" TO X. DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "area A"
+ },
+ {
+  "id": "SRF-009",
+  "page": "HRLHLHCPRO01U070 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X PIC X(80).",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY X\"41",
+    "      -    \"42\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "hexadecimal"
+ },
+ {
+  "id": "SRF-010",
+  "page": "HRLHLHCPRO01U070 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X PIC X(80).",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE ==XX=",
+    "      -    = BY ==\"a\"==. DISPLAY XX.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: REPLACE"
+ },
+ {
+  "id": "SRF-011",
+  "page": "HRLHLHINTR01U904 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X PIC X(80).",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"x\".                                                 DISPLAY \"wrong\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "x"
+  ]
+ },
+ {
+  "id": "SRF-012",
+  "page": "HRLHLHINTR01U906 (VC 11.0 ja); HRLHLHINTR01U905 (VC 11.0 ja); HRCDRHCDIR4F (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X PIC X(80).",
+    "       PROCEDURE DIVISION.",
+    "      * DISPLAY \"no\".",
+    "      / DISPLAY \"no\".",
+    "*    comment \"",
+    "\u0001     garbage \" here",
+    "           DISPLAY \"x\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "x"
+  ]
+ },
+ {
+  "id": "SRF-013",
+  "page": "HRCDRHCDIR4F (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $set nomfcomment",
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X PIC X(80).",
+    "       PROCEDURE DIVISION.",
+    "*          DISPLAY \"yes\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "yes"
+  ]
+ },
+ {
+  "id": "SRF-014",
+  "page": "HRLHLHINTR01U905 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X PIC X(80).",
+    "       PROCEDURE DIVISION.",
+    "000100     DISPLAY \"x\".",
+    "abc\"'      DISPLAY \"y\".",
+    "     ",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "x",
+   "y"
+  ]
+ },
+ {
+  "id": "SRF-016",
+  "page": "HRLHLHCPRO01U990 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X PIC X(80).",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"a*>b\" *> \"c",
+    "           DISPLAY \"d\". *>x",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "a*>b",
+   "d"
+  ]
+ },
+ {
+  "id": "SRF-017",
+  "page": "HRLHLHINTR01U008 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [
+   "--format",
+   "FREE"
+  ],
+  "files": {
+   "a.cbl": [
+    "PROGRAM-ID. A.",
+    "PROCEDURE DIVISION.",
+    "* DISPLAY \"no\".",
+    "/ no",
+    "D DISPLAY \"no\".",
+    "DISPLAY \"x\".",
+    "d DISPLAY \"no2\".",
+    "GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "x"
+  ]
+ },
+ {
+  "id": "SRF-018",
+  "page": "HRLHLHINTR01U008 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [
+   "--format",
+   "FREE"
+  ],
+  "files": {
+   "a.cbl": [
+    "PROGRAM-ID. A.",
+    "PROCEDURE DIVISION.",
+    "COMPUTE RETURN-CODE = 2",
+    "* 3.",
+    "DISPLAY RETURN-CODE.",
+    "MOVE 0 TO RETURN-CODE.",
+    "GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "+000000002"
+  ]
+ },
+ {
+  "id": "SRF-019",
+  "page": "HRLHLHINTR01U008 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [
+   "--format",
+   "FREE"
+  ],
+  "files": {
+   "a.cbl": [
+    "PROGRAM-ID. A.",
+    "PROCEDURE DIVISION.",
+    "DISPLAY \"a",
+    "- \"b\".",
+    "GOBACK.",
+    ""
+   ]
+  },
+  "told": "alphanumericLiteral"
+ },
+ {
+  "id": "SRF-020",
+  "page": "HRLHLHINTR01U008 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [
+   "--format",
+   "FREE"
+  ],
+  "files": {
+   "a.cbl": [
+    "PROGRAM-ID. A.",
+    "PROCEDURE DIVISION.",
+    "DISPLAY \"a\" &",
+    "\"b\".",
+    "GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "ab"
+  ]
+ },
+ {
+  "id": "SRF-021",
+  "page": "HRLHLHINTR01U008 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [
+   "--format",
+   "FREE"
+  ],
+  "files": {
+   "a.cbl": [
+    "PROGRAM-ID. A.",
+    "PROCEDURE DIVISION.",
+    "DISPLAY \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\" \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\".",
+    "GOBACK.",
+    ""
+   ]
+  },
+  "told": "256"
+ },
+ {
+  "id": "SRF-022",
+  "page": "HRCDRHCDIR63 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $set sourceformat\"free\"",
+    "PROGRAM-ID. A.",
+    "PROCEDURE DIVISION.",
+    "DISPLAY \"x\".",
+    "$set sourceformat\"fixed\"",
+    "000100     DISPLAY \"y\".",
+    "      $set sourceformat\"free\"",
+    "DISPLAY \"z\".",
+    "GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "x",
+   "y",
+   "z"
+  ]
+ },
+ {
+  "id": "SRF-023",
+  "page": "HRLHLHINTR01U999 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $set sourceformat\"variable\"",
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X PIC X(80).",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv"
+  ]
+ },
+ {
+  "id": "SRF-024",
+  "page": "HRLHLHINTR01U999 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [
+   "--format",
+   "VARIABLE"
+  ],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X PIC X(80).",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv\".junk",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "column 251"
+ },
+ {
+  "id": "SRF-025",
+  "page": "GUID-7E443122 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X PIC X(80).",
+    "       PROCEDURE DIVISION.",
+    "           COPY D.",
+    "DISPLAY \"y\".",
+    "           GOBACK.",
+    ""
+   ],
+   "D.cpy": [
+    "      $set sourceformat\"free\"",
+    "DISPLAY \"x\".",
+    ""
+   ]
+  },
+  "shows": [
+   "x",
+   "y"
+  ]
+ },
+ {
+  "id": "SRF-026",
+  "page": "GUID-7E443122 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $set localsourceformat",
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X PIC X(80).",
+    "       PROCEDURE DIVISION.",
+    "           COPY D.",
+    "           DISPLAY \"y\".                                                 junk \"",
+    "           GOBACK.",
+    ""
+   ],
+   "D.cpy": [
+    "      $set sourceformat\"free\"",
+    "DISPLAY \"x\".",
+    ""
+   ]
+  },
+  "shows": [
+   "x",
+   "y"
+  ]
+ },
+ {
+  "id": "SRF-027",
+  "page": "HRCDRHCDIRCE (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X PIC X(80).",
+    "       PROCEDURE DIVISION.",
+    "\tDISPLAY \"x\".",
+    "\t   DISPLAY \"a\tb\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "x",
+   "a   b"
+  ]
+ },
+ {
+  "id": "SRF-028",
+  "page": "HRCDRHCDIRCE (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $set sourcetabstop\"4\"",
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X PIC X(80).",
+    "       PROCEDURE DIVISION.",
+    "\t\tDISPLAY \"x\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "x"
+  ]
+ },
+ {
+  "id": "SRF-029",
+  "page": "HRCDRHCDIRCE (VC 11.0 ja); HRLHLHINTR01U904 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X PIC X(80).",
+    "       PROCEDURE DIVISION.",
+    "\t   DISPLAY \"tttttttttttttttttttttttttttttttttttttttt\"\t\t DISPLAY \"no\"",
+    "           .",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "tttttttttttttttttttttttttttttttttttttttt"
+  ]
+ },
+ {
+  "id": "SRF-030",
+  "page": "HRCDRHCDIRCE (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $set no-sourcetabstop",
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X PIC X(80).",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"a\tb\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "a\tb"
+  ]
+ },
+ {
+  "id": "SRF-031",
+  "page": "HRCDRHCDIRCE (VC 11.0 ja)",
+  "state": "holds",
+  "options": [
+   "--encoding",
+   "Shift_JIS"
+  ],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X PIC X(80).",
+    "       PROCEDURE DIVISION.",
+    "\t   DISPLAY \"日\t本\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "日  本"
+  ]
+ },
+ {
+  "id": "SRF-032",
+  "page": "HRLHLHINTR01U904 (VC 11.0 ja); HRLHLHDBCS01S015 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [
+   "--encoding",
+   "Shift_JIS"
+  ],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X PIC X(80).",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"a日日日日日日日日日日日日日日日日日日日日日日日日\"  日本語ID.",
+    "           .",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "a日日日日日日日日日日日日日日日日日日日日日日日日"
+  ]
+ },
+ {
+  "id": "SRF-033",
+  "page": "HRLHLHCPRO01U070 (VC 11.0 ja); HRLHLHDBCS01S015 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [
+   "--encoding",
+   "Shift_JIS"
+  ],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X PIC X(80).",
+    "       PROCEDURE DIVISION.",
+    "           MOVE \"aa日日日日日日日日日日日日日日日日日日日日日日日日日日 IDENT",
+    "      -    \"本語\" TO X. DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "aa日日日日日日日日日日日日日日日日日日日日日日日日日日 本語"
+  ]
+ },
+ {
+  "id": "SRF-034",
+  "page": "HRLHLHDBCS01S015 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [
+   "--encoding",
+   "Shift_JIS"
+  ],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X PIC X(80).",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"x\".                                                漢字",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "columns 72 to 73"
+ },
+ {
+  "id": "SRF-035",
+  "page": "HRLHLHDBCS01S015 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [
+   "--encoding",
+   "Shift_JIS"
+  ],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X PIC X(80).",
+    "       PROCEDURE DIVISION.",
+    "      * 表",
+    "           DISPLAY \"表\" \"ソ\" '能'. *> 表",
+    "      *能",
+    "           DISPLAY \"y\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "表ソ能",
+   "y"
+  ]
+ },
+ {
+  "id": "PCS-001",
+  "page": "GUID-945BCD1F, GUID-1252DB09 (Oracle Pro*COBOL Programmer's Guide 19 ja)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 HV PIC X(10) VALUE \"h\".",
+    "       PROCEDURE DIVISION.",
+    "           EXEC ORACLE DEFINE SITE2 END-EXEC.",
+    "           EXEC ORACLE IFDEF site2 END-EXEC.",
+    "           DISPLAY \"1\".",
+    "           EXEC ORACLE ELSE END-EXEC.",
+    "           DISPLAY \"2\".",
+    "           EXEC ORACLE ENDIF END-EXEC.",
+    "           EXEC ORACLE IFNDEF OUTER END-EXEC.",
+    "           EXEC ORACLE IFDEF INNER END-EXEC.",
+    "           not cobol \"",
+    "           EXEC ORACLE ENDIF END-EXEC.",
+    "           DISPLAY \"3\".",
+    "           EXEC ORACLE ENDIF END-EXEC.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "1",
+   "3"
+  ]
+ },
+ {
+  "id": "PCS-002",
+  "page": "GUID-1252DB09 (Oracle Pro*COBOL Programmer's Guide 19 ja)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 HV PIC X(10) VALUE \"h\".",
+    "       PROCEDURE DIVISION.",
+    "           EXEC ORACLE DEFINE SITE-2 END-EXEC.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "SITE-2"
+ },
+ {
+  "id": "PCS-003",
+  "page": "GUID-945BCD1F (Oracle Pro*COBOL Programmer's Guide 19 ja)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 HV PIC X(10) VALUE \"h\".",
+    "       PROCEDURE DIVISION.",
+    "           EXEC ORACLE IFDEF XX END-EXEC.",
+    "           DISPLAY \"a\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "it has no EXEC ORACLE ENDIF"
+ },
+ {
+  "id": "PCS-004",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 19 ja); HRPPRHPREP0F (VC 11.0 ja)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 HV PIC X(10) VALUE \"h\".",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE ==T1== BY ==T2==.",
+    "           EXEC SQL DELETE FROM T1 END-EXEC.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "USR013"
+ },
+ {
+  "id": "PCS-005",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 19 ja); HRPPRHPREP0F (VC 11.0 ja)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 HV PIC X(10) VALUE \"h\".",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE ==AA== BY ==HV==.",
+    "           EXEC SQL DELETE FROM T1 WHERE A = :AA END-EXEC.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "USR013"
+ },
+ {
+  "id": "PCS-006",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 19 ja)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 HV PIC X(10) VALUE \"h\".",
+    "       PROCEDURE DIVISION.",
+    "           COPY C.",
+    "           GOBACK.",
+    ""
+   ],
+   "C.cpy": [
+    "           EXEC SQL DELETE FROM T1 END-EXEC.",
+    ""
+   ]
+  },
+  "told": "EXEC SQL in a copybook of COPY"
+ },
+ {
+  "id": "PCS-007",
+  "page": "GUID-807D6563 (Oracle Pro*COBOL Programmer's Guide 19 ja)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 HV PIC X(10) VALUE \"h\".",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL INCLUDE C END-EXEC.",
+    "           DISPLAY \"done\".",
+    "           GOBACK.",
+    ""
+   ],
+   "C.cob": [
+    "           EXEC SQL DELETE FROM T1 END-EXEC.",
+    ""
+   ],
+   "in.toml": [
+    "format = 1",
+    "name = \"x\"",
+    "",
+    "[[sql]]",
+    "statement = \"DELETE FROM T1\"",
+    "sqlcode = 0",
+    ""
+   ]
+  },
+  "shows": [
+   "done"
+  ]
+ },
+ {
+  "id": "PCS-008",
+  "page": "GUID-EA15DD4C (Oracle Pro*COBOL Programmer's Guide 19 ja)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 HV PIC X(10) VALUE \"h\".",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL DELETE FROM T1 *> c \"",
+    "      *  assign '",
+    "           WHERE A = 1 -- it's",
+    "           AND B = '--n' END-EXEC.",
+    "           DISPLAY \"done\".",
+    "           GOBACK.",
+    ""
+   ],
+   "in.toml": [
+    "format = 1",
+    "name = \"x\"",
+    "",
+    "[[sql]]",
+    "statement = \"DELETE FROM T1 WHERE A = 1 AND B = '--n'\"",
+    "sqlcode = 0",
+    ""
+   ]
+  },
+  "shows": [
+   "done"
+  ]
+ },
+ {
+  "id": "PCS-009",
+  "page": "GUID-EA15DD4C (Oracle Pro*COBOL Programmer's Guide 19 ja)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 HV PIC X(10) VALUE \"h\".",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL DELETE FROM T1",
+    "           /* it's */ WHERE A = 1 END-EXEC.",
+    "           DISPLAY \"done\".",
+    "           GOBACK.",
+    ""
+   ],
+   "in.toml": [
+    "format = 1",
+    "name = \"x\"",
+    "",
+    "[[sql]]",
+    "statement = \"DELETE FROM T1 WHERE A = 1\"",
+    "sqlcode = 0",
+    ""
+   ]
+  },
+  "shows": [
+   "done"
+  ]
+ },
+ {
+  "id": "PCS-010",
+  "page": "GUID-EA15DD4C (Oracle Pro*COBOL Programmer's Guide 19 ja)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 HV PIC X(10) VALUE \"h\".",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL DELETE FROM T1 END-EXEC. -- c",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "a.cbl: error: 8:45"
+ },
+ {
+  "id": "PCS-011",
+  "page": "GUID-776F3ADD (Oracle Pro*COBOL Programmer's Guide 19 ja)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 HV PIC X(10) VALUE \"h\".",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL DELETE FROM T1                                      IDENT01",
+    "           WHERE A = 1 END-EXEC.",
+    "           DISPLAY \"done\".",
+    "           GOBACK.",
+    ""
+   ],
+   "in.toml": [
+    "format = 1",
+    "name = \"x\"",
+    "",
+    "[[sql]]",
+    "statement = \"DELETE FROM T1 WHERE A = 1\"",
+    "sqlcode = 0",
+    ""
+   ]
+  },
+  "shows": [
+   "done"
+  ]
+ },
+ {
+  "id": "CPR-043",
+  "page": "HRLHLHCOMP02 (VC 7.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       AUTHOR. COPY B.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"x\".",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           me.",
+    "       DATE-WRITTEN. now.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"b\".",
+    ""
+   ]
+  },
+  "shows": [
+   "x"
+  ]
+ },
+ {
+  "id": "CPR-044",
+  "page": "HRLHLHCOMP02 (VC 7.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           COPY B REPLACING ==  == BY ==\"r\"==.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           DISPLAY \"b\".",
+    ""
+   ]
+  },
+  "told": "==  =="
+ },
+ {
+  "id": "MIF-025",
+  "page": "HRLHLHCOMP0N (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       78 K VALUE 10.",
+    "       PROCEDURE DIVISION.",
+    "      $if MF SET",
+    "           DISPLAY \"true\".",
+    "      $else",
+    "           DISPLAY \"false\".",
+    "      $end",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "true"
+  ]
+ },
+ {
+  "id": "MIF-026",
+  "page": "HRLHLHCOMP0N (VC 11.0 ja)",
+  "state": "holds",
+  "options": [
+   "--directives",
+   "ibmcomp"
+  ],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       78 K VALUE 10.",
+    "       PROCEDURE DIVISION.",
+    "      $if ibmcomp SET",
+    "           DISPLAY \"true\".",
+    "      $else",
+    "           DISPLAY \"false\".",
+    "      $end",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "true"
+  ]
+ },
+ {
+  "id": "MIF-027",
+  "page": "HRLHLHCOMP0N (VC 11.0 ja)",
+  "state": "holds",
+  "options": [
+   "--directives",
+   "NOP64"
+  ],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       78 K VALUE 10.",
+    "       PROCEDURE DIVISION.",
+    "      $if NOP64 SET",
+    "           DISPLAY \"true\".",
+    "      $else",
+    "           DISPLAY \"false\".",
+    "      $end",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "true"
+  ]
+ },
+ {
+  "id": "MIF-028",
+  "page": "F_OHIvRdNqw_07PRG8U6Yw (VC 11.0 en)",
+  "state": "holds",
+  "options": [
+   "--define",
+   "__unix"
+  ],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       78 K VALUE 10.",
+    "       PROCEDURE DIVISION.",
+    "      $if __unix DEFINED",
+    "           DISPLAY \"true\".",
+    "      $else",
+    "           DISPLAY \"false\".",
+    "      $end",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "true"
+  ]
+ },
+ {
+  "id": "MIF-029",
+  "page": "F_OHIvRdNqw_07PRG8U6Yw (VC 11.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       78 K VALUE 10.",
+    "       PROCEDURE DIVISION.",
+    "      $if __unix DEFINED",
+    "           DISPLAY \"true\".",
+    "      $else",
+    "           DISPLAY \"false\".",
+    "      $end",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "platform"
+ },
+ {
+  "id": "MIF-030",
+  "page": "F_OHIvRdNqw_07PRG8U6Yw (VC 11.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       78 K VALUE 10.",
+    "       PROCEDURE DIVISION.",
+    "      $if __native DEFINED",
+    "           DISPLAY \"true\".",
+    "      $else",
+    "           DISPLAY \"false\".",
+    "      $end",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "true"
+  ]
+ },
+ {
+  "id": "MIF-031",
+  "page": "F_OHIvRdNqw_07PRG8U6Yw (VC 11.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       78 K VALUE 10.",
+    "       PROCEDURE DIVISION.",
+    "      $if __jvm DEFINED",
+    "           DISPLAY \"true\".",
+    "      $else",
+    "           DISPLAY \"false\".",
+    "      $end",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "false"
+  ]
+ },
+ {
+  "id": "MIF-032",
+  "page": "COBCH0650 of the messages of Visual COBOL 12.0",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"a\".",
+    "      $end",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "a"
+  ]
+ },
+ {
+  "id": "MIF-033",
+  "page": "HRLHLHCOMP0K (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "      $display it is compiled \"",
+    "           DISPLAY \"x\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "x"
+  ],
+  "told": "it is compiled"
+ },
+ {
+  "id": "ISC-028",
+  "page": "GUID-6AF0F900 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>DEFINE W AS \"a\"",
+    "       >>EVALUATE W",
+    "       >>WHEN \"a \"",
+    "           DISPLAY \"true\".",
+    "       >>WHEN OTHER",
+    "           DISPLAY \"false\".",
+    "       >>END-EVALUATE",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "false"
+  ]
+ },
+ {
+  "id": "ISC-029",
+  "page": "YG_KLQcp4_rj44fxtt1Gug (VC 11.0 en); GUID-9B910ADC (ED 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>DEFINE V AS B'1'",
+    "       >>IF V",
+    "           DISPLAY \"true\".",
+    "       >>ELSE",
+    "           DISPLAY \"false\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "BINLIT"
+ },
+ {
+  "id": "ISC-030",
+  "page": "GUID-EA3F430A (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>DEFINE V AS 10",
+    "       >>DEFINE W AS \"a\"",
+    "       >>IF V = \"10\"",
+    "           DISPLAY \"true\".",
+    "       >>ELSE",
+    "           DISPLAY \"false\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "GUID-EA3F430A"
+ },
+ {
+  "id": "ISC-031",
+  "page": "GUID-EA3F430A (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>DEFINE V AS 10",
+    "       >>DEFINE W AS \"a\"",
+    "       >>IF W < \"b\"",
+    "           DISPLAY \"true\".",
+    "       >>ELSE",
+    "           DISPLAY \"false\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "GUID-EA3F430A"
+ },
+ {
+  "id": "ISC-032",
+  "page": "GUID-EA3F430A; GUID-0A232387 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>DEFINE V AS 10",
+    "       >>DEFINE W AS \"a\"",
+    "       >>IF V = 1 OR 5",
+    "           DISPLAY \"true\".",
+    "       >>ELSE",
+    "           DISPLAY \"false\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "only a boolean value is a condition alone"
+ },
+ {
+  "id": "ISC-033",
+  "page": "GUID-6AF0F900 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>DEFINE W AS \"b\"",
+    "       >>EVALUATE W",
+    "       >>WHEN \"a\" THRU \"c\"",
+    "           DISPLAY \"true\".",
+    "       >>END-EVALUATE",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "GUID-6AF0F900"
+ },
+ {
+  "id": "ISC-034",
+  "page": "GUID-FA468BC8 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           COPY D.",
+    "           DISPLAY \"a\".",
+    "       >>END-IF",
+    "           DISPLAY \"b\".",
+    "           GOBACK.",
+    ""
+   ],
+   "D.cpy": [
+    "       >>IF V IS DEFINED",
+    ""
+   ]
+  },
+  "told": "GUID-FA468BC8"
+ },
+ {
+  "id": "ISC-035",
+  "page": "GUID-55BBB7F9 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $set define V(3)",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF V IS DEFINED",
+    "           DISPLAY \"true\".",
+    "       >>ELSE",
+    "           DISPLAY \"false\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "false"
+  ]
+ },
+ {
+  "id": "ISC-036",
+  "page": "GUID-1B6133F8 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>DEFINE V AS 5",
+    "       >>IF V / 2 * 2 = 4",
+    "           DISPLAY \"true\".",
+    "       >>ELSE",
+    "           DISPLAY \"false\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "USR014"
+ },
+ {
+  "id": "SRF-036",
+  "page": "HRLHLHCPRO01U070 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X PIC X(80).",
+    "       PROCEDURE DIVISION.",
+    "            DISPLAY X\"41414141414141414141414141414141414141414141414141",
+    "      -    \"42\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "AAAAAAAAAAAAAAAAAAAAAAAAAB"
+  ]
+ },
+ {
+  "id": "SRF-037",
+  "page": "HRLHLHCPRO01U070 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X PIC X(80).",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY X",
+    "      -    \"41\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "X"
+ },
+ {
+  "id": "SRF-039",
+  "page": "HRCDRHCDIR63 (VC 11.0 ja); GUID-69AC447D (ED 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $set sourceformat\"terminal\"",
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X PIC X(80).",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"x\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "sourceformat\"terminal\""
+ },
+ {
+  "id": "SRF-040",
+  "page": "HRLHLHINTR01U008 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [
+   "--format",
+   "FREE"
+  ],
+  "files": {
+   "a.cbl": [
+    "IDENTIFICATION DIVISION.",
+    "PROGRAM-ID. A.",
+    "AUTHOR. me",
+    "and you.",
+    "PROCEDURE DIVISION.",
+    "DISPLAY \"x\".",
+    "GOBACK.",
+    ""
+   ]
+  },
+  "told": "and you"
+ },
+ {
+  "id": "MIF-034",
+  "page": "HRCDRHCDIR92 (ED 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       78 K VALUE 10.",
+    "       PROCEDURE DIVISION.",
+    "      $if P64 SET",
+    "           DISPLAY \"true\".",
+    "      $else",
+    "           DISPLAY \"false\".",
+    "      $end",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "P64"
+ },
+ {
+  "id": "ISC-038",
+  "page": "lhcomp06 of Server Express 4.0 SP1",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "MF:LEVEL-12",
+   "--rules",
+   "MF"
+  ],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF 5 / 2 * 2 = 4",
+    "           DISPLAY \"true\".",
+    "       >>ELSE",
+    "           DISPLAY \"false\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "true"
+  ]
+ },
+ {
+  "id": "ISC-039",
+  "page": "GUID-1B6133F8 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>DEFINE V AS 6",
+    "       >>IF V / 3 * 2 = 4",
+    "           DISPLAY \"true\".",
+    "       >>ELSE",
+    "           DISPLAY \"false\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "true"
+  ]
+ },
+ {
+  "id": "ISC-040",
+  "page": "GUID-1B6133F8 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>DEFINE V AS 1 / 0",
+    "       >>IF V = 1",
+    "           DISPLAY \"true\".",
+    "       >>ELSE",
+    "           DISPLAY \"false\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "divides by zero"
+ },
+ {
+  "id": "ISC-041",
+  "page": "GUID-1B6133F8 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>DEFINE V AS 2 ** 3",
+    "       >>IF V = 8",
+    "           DISPLAY \"true\".",
+    "       >>ELSE",
+    "           DISPLAY \"false\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "it has not the format of >>DEFINE"
+ },
+ {
+  "id": "ISC-042",
+  "page": "GUID-1A4F8633 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>DEFINE V AS N\"A\"",
+    "       >>IF V = \"A\"",
+    "           DISPLAY \"true\".",
+    "       >>ELSE",
+    "           DISPLAY \"false\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "GUID-1A4F8633"
+ },
+ {
+  "id": "ISC-043",
+  "page": "GUID-6AF0F900 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>DEFINE V AS 1",
+    "       >>EVALUATE V",
+    "       >>WHEN 1",
+    "           DISPLAY \"true\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "it has no >>END-EVALUATE"
+ },
+ {
+  "id": "ISC-044",
+  "page": "GUID-6AF0F900 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>DEFINE V AS 1",
+    "       >>EVALUATE V",
+    "       >>WHEN \"1\"",
+    "           DISPLAY \"true\".",
+    "       >>END-EVALUATE",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "are not of one class"
+ },
+ {
+  "id": "ISC-045",
+  "page": "GUID-1A4F8633 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>DEFINE V AS 3",
+    "       >>DEFINE V AS PARAMETER",
+    "       >>IF V IS DEFINED",
+    "           DISPLAY \"true\".",
+    "       >>ELSE",
+    "           DISPLAY \"false\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "V is defined already"
+ },
+ {
+  "id": "ISC-046",
+  "page": "GUID-1A4F8633 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>DEFINE V AS 3",
+    "       >>DEFINE V AS PARAMETER OVERRIDE",
+    "       >>IF V IS DEFINED",
+    "           DISPLAY \"true\".",
+    "       >>ELSE",
+    "           DISPLAY \"false\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "false"
+  ]
+ },
+ {
+  "id": "MIF-035",
+  "page": "GUID-1252DB09 (Oracle Pro*COBOL Programmer's Guide 19 ja); HRLHLHCOMP0N, GUID-1A4F8633 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           EXEC ORACLE DEFINE SYM END-EXEC.",
+    "           EXEC ORACLE IFDEF SYM END-EXEC.",
+    "           DISPLAY \"ifdef\".",
+    "           EXEC ORACLE ENDIF END-EXEC.",
+    "      $if SYM DEFINED",
+    "           DISPLAY \"$if\".",
+    "      $end",
+    "       >>IF SYM IS DEFINED",
+    "           DISPLAY \">>if\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "ifdef"
+  ]
+ },
+ {
+  "id": "MIF-036",
+  "page": "GUID-1252DB09 (Oracle Pro*COBOL Programmer's Guide 19 ja); HRLHLHCOMP0N (VC 11.0 ja)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle",
+   "--precompiler-option",
+   "DEFINE=SYM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           EXEC ORACLE IFDEF SYM END-EXEC.",
+    "           DISPLAY \"ifdef\".",
+    "           EXEC ORACLE ENDIF END-EXEC.",
+    "      $if SYM DEFINED",
+    "           DISPLAY \"$if\".",
+    "      $end",
+    "       >>IF SYM IS DEFINED",
+    "           DISPLAY \">>if\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "ifdef"
+  ]
+ },
+ {
+  "id": "MIF-038",
+  "page": "HRLHLHCOMP0N (VC 11.0 ja); HRLHLHCOMP02 (VC 7.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       COPY D REPLACING ==AA== BY ==BB==.",
+    "       PROCEDURE DIVISION.",
+    "      $if NOPE DEFINED",
+    "           DISPLAY \"a\".",
+    "      $end",
+    "           GOBACK.",
+    ""
+   ],
+   "D.cpy": [
+    "       78 AA VALUE 1.",
+    ""
+   ]
+  },
+  "told": "NOPE may be defined"
+ },
+ {
+  "id": "RPL-013",
+  "page": "HRLHLHCOMP03 (VC 11.0 ja); HRLHLHGLOS01 (VC 11.0 ja), 原文語",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 W PIC X(4) VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE ==(1:2)== BY ==(3:1)==.",
+    "           DISPLAY W(1:2) W ( 1 : 2 ) W(1 : 2)",
+    "             W(1: 2) W( 1:2 ).",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "ccccc"
+  ]
+ },
+ {
+  "id": "RPL-014",
+  "page": "HRLHLHCOMP03 (VC 11.0 ja); HRLHLHGLOS01 (VC 11.0 ja), 原文語",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 W PIC X(4) VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE ==W(1:== BY ==W(2:==.",
+    "           DISPLAY W(1:2).",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "bc"
+  ]
+ },
+ {
+  "id": "RPL-015",
+  "page": "HRLHLHCOMP03 (VC 11.0 ja); HRLHLHGLOS01 (VC 11.0 ja), 原文語",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X PIC 9(3) VALUE 7.",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE ==>== BY ==<== ==*== BY ==+==.",
+    "           IF X >= 6 DISPLAY \"ge\" ELSE DISPLAY \"lt\" END-IF.",
+    "           COMPUTE X = X ** 2.",
+    "           DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "ge",
+   "049"
+  ]
+ },
+ {
+  "id": "RPL-016",
+  "page": "HRLHLHCOMP03 (VC 11.0 ja); HRLHLHGLOS01 (VC 11.0 ja), 原文語",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X PIC 9(3) VALUE 7.",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE ==>== BY ==<== ==*== BY ==+==.",
+    "           IF X > 6 DISPLAY \"gt\" ELSE DISPLAY \"le\" END-IF.",
+    "           COMPUTE X = X * 2.",
+    "           DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "le",
+   "009"
+  ]
+ },
+ {
+  "id": "RPL-017",
+  "page": "HRLHLHCOMP03 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       SPECIAL-NAMES. DECIMAL-POINT IS COMMA.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 E PIC 9.",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE ==1,5== BY ==2,5== ==1.5== BY ==\"no\"==.",
+    "           COMPUTE E = 1,5 * 2. DISPLAY E.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "5"
+  ]
+ },
+ {
+  "id": "RPL-018",
+  "page": "HRLHLHCOMP03 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE ==XX== BY == DISPLAY \"a\".",
+    "      D    DISPLAY \"dbg\".",
+    "           DISPLAY \"b\"==.",
+    "           XX.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "a",
+   "b"
+  ]
+ },
+ {
+  "id": "RPL-019",
+  "page": "HRLHLHCOMP03 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE ==== BY ==\"r\"==.",
+    "           DISPLAY \"x\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "===="
+ },
+ {
+  "id": "RPL-020",
+  "page": "HRLHLHCOMP03 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE LEADING ==A B== BY ==C==.",
+    "           DISPLAY \"x\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "==A B=="
+ },
+ {
+  "id": "RPL-021",
+  "page": "HRLHLHCOMP03 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE LEADING ==\"A\"== BY ==C==.",
+    "           DISPLAY \"x\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "==\"A\"=="
+ },
+ {
+  "id": "CPR-045",
+  "page": "HRLHLHCOMP02 (VC 7.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           COPY B OF D.",
+    "           COPY B IN D.",
+    "           COPY B OF \"D\".",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           DISPLAY \"b\".",
+    ""
+   ],
+   "D/B.cpy": [
+    "           DISPLAY \"d\".",
+    ""
+   ]
+  },
+  "shows": [
+   "d",
+   "d",
+   "d"
+  ]
+ },
+ {
+  "id": "CPR-046",
+  "page": "HRCDRHCDIR90 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $set oldcopy",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"x\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "OLDCOPY"
+ },
+ {
+  "id": "CPR-047",
+  "page": "HRLHLHCOMP0D, HRLHLHCOMP0E, HRLHLHCOMP0F (VC 11.0 ja)",
+  "state": "holds",
+  "options": [
+   "--directives",
+   "P(BASIS)ENDP",
+   "--unspecified",
+   "USR003=unguaranteed"
+  ],
+  "files": {
+   "a.cbl": [
+    "       BASIS \"SUBJ.cbl\"",
+    "000150 INSERT 000200",
+    "           DISPLAY \"in\".",
+    "       DELETE 000300,000400-000500",
+    "           DISPLAY \"new\".",
+    ""
+   ],
+   "SUBJ.cbl": [
+    "000100 PROGRAM-ID. A.",
+    "000150 PROCEDURE DIVISION.",
+    "000200     DISPLAY \"a\".",
+    "000300     DISPLAY \"b\".",
+    "000400     DISPLAY \"c\".",
+    "000500     DISPLAY \"d\".",
+    "000600     DISPLAY \"e\".",
+    "000700     GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "a",
+   "in",
+   "new",
+   "e"
+  ]
+ },
+ {
+  "id": "CPR-048",
+  "page": "HRLHLHCOMP0F (VC 11.0 ja)",
+  "state": "holds",
+  "options": [
+   "--directives",
+   "P(BASIS)ENDP",
+   "--unspecified",
+   "USR003=unguaranteed"
+  ],
+  "files": {
+   "a.cbl": [
+    "       BASIS \"SUBJ.cbl\"",
+    "       INSERT 000200",
+    "       DELETE 000300",
+    ""
+   ],
+   "SUBJ.cbl": [
+    "000100 PROGRAM-ID. A.",
+    "000150 PROCEDURE DIVISION.",
+    "000200     DISPLAY \"a\".",
+    "000300     DISPLAY \"b\".",
+    "000400     DISPLAY \"c\".",
+    "000500     DISPLAY \"d\".",
+    "000600     DISPLAY \"e\".",
+    "000700     GOBACK.",
+    ""
+   ]
+  },
+  "told": "INSERT"
+ },
+ {
+  "id": "MIF-039",
+  "page": "HRLHLHCOMP0N (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $set constant N(3)",
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       78 K VALUE 10.",
+    "       PROCEDURE DIVISION.",
+    "      $if N = -3",
+    "           DISPLAY \"true\".",
+    "      $else",
+    "           DISPLAY \"false\".",
+    "      $end",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "HRLHLHCOMP0N"
+ },
+ {
+  "id": "MIF-040",
+  "page": "HRLHLHCOMP0N (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $set constant N(3)",
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       78 K VALUE 10.",
+    "       PROCEDURE DIVISION.",
+    "      $if N = 1.5",
+    "           DISPLAY \"true\".",
+    "      $else",
+    "           DISPLAY \"false\".",
+    "      $end",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "HRLHLHCOMP0N"
+ },
+ {
+  "id": "MIF-041",
+  "page": "HRLHLHCOMP0K (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "      $display vcs = 1.2",
+    "           DISPLAY \"x\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "x"
+  ]
+ },
+ {
+  "id": "SRF-041",
+  "page": "HRLHLHCPRO01U070 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X PIC X(80).",
+    "       PROCEDURE DIVISION.",
+    "           >",
+    "      -    >IF 1 = 1",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "could not be parsed"
+ },
+ {
+  "id": "SRF-042",
+  "page": "HRLHLHCPRO01U070 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X PIC X(80).",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"x\". *",
+    "      -    > c",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "could not be parsed"
+ },
+ {
+  "id": "SRF-043",
+  "page": "HRLHLHCPRO01U070 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X PIC X(80).",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY N",
+    "      -    \"a\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "on one line"
+ },
+ {
+  "id": "SRF-044",
+  "page": "HRLHLHCPRO01U070 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X PIC X(80).",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY G",
+    "      -    \"a\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "on one line"
+ },
+ {
+  "id": "SRF-045",
+  "page": "HRLHLHCPRO01U070 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X PIC X(80).",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY H",
+    "      -    \"41\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "on one line"
+ },
+ {
+  "id": "PCS-012",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 19 ja)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 HV PIC X(10) VALUE \"h\".",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE ==EXEC SQL COMMIT== BY ==EXEC SQL ROLLBACK==.",
+    "           EXEC SQL COMMIT END-EXEC.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "USR013"
+ },
+ {
+  "id": "PCS-013",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 19 ja)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 HV PIC X(10) VALUE \"h\".",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE ==DO-COMMIT== BY ==EXEC SQL COMMIT END-EXEC==.",
+    "           DO-COMMIT.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "USR013"
+ },
+ {
+  "id": "PCS-014",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 19 ja)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 HV PIC X(10) VALUE \"h\".",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE ==EXEC SQL COMMIT END-EXEC== BY ==CONTINUE==.",
+    "           EXEC SQL COMMIT END-EXEC.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "USR013"
+ },
+ {
+  "id": "PCS-015",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 19 ja)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 HV PIC X(10) VALUE \"h\".",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE ==RUN-IT== BY ==EXEC==.",
+    "           RUN-IT SQL COMMIT END-EXEC.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "USR013"
+ },
+ {
+  "id": "PCS-016",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 19 ja)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 HV PIC X(10) VALUE \"h\".",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE ==\"a\"== BY ==\"b\"==.",
+    "           EXEC SQL COMMIT END-EXEC.",
+    "           DISPLAY \"a\".",
+    "           GOBACK.",
+    ""
+   ],
+   "in.toml": [
+    "format = 1",
+    "name = \"x\"",
+    "",
+    "[[sql]]",
+    "statement = \"COMMIT\"",
+    "sqlcode = 0",
+    ""
+   ]
+  },
+  "shows": [
+   "b"
+  ]
+ },
+ {
+  "id": "CPR-049",
+  "page": "HRLHLHGLOS01 (VC 11.0 ja), 原文語; HRLHLHCOMP02 (VC 7.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X PIC 9(3) VALUE 7.",
+    "       PROCEDURE DIVISION.",
+    "           COPY B REPLACING ==<== BY ==>== ==>== BY ==<==.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           IF X <= 6 DISPLAY \"le\" ELSE DISPLAY \"gt\" END-IF.",
+    "           IF X <> 7 DISPLAY \"ne\" ELSE DISPLAY \"eq\" END-IF.",
+    ""
+   ]
+  },
+  "shows": [
+   "gt",
+   "eq"
+  ]
+ },
+ {
+  "id": "RPL-022",
+  "page": "HRLHLHCOMP03 (VC 11.0 ja); HRLHLHGLOS01 (VC 11.0 ja), 原文語",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X PIC 9(3) VALUE 7.",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE ==<== BY ==>== ==>== BY ==<==.",
+    "           IF X <= 6 DISPLAY \"le\" ELSE DISPLAY \"gt\" END-IF.",
+    "           IF X <> 7 DISPLAY \"ne\" ELSE DISPLAY \"eq\" END-IF.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "gt",
+   "eq"
+  ]
+ },
+ {
+  "id": "RPL-023",
+  "page": "HRLHLHCOMP03 (VC 11.0 ja); HRLHLHGLOS01 (VC 11.0 ja), 原文語",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X PIC 9(3) VALUE 7.",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE ==>=== BY ==<===.",
+    "           IF X >= 6 DISPLAY \"ge\" ELSE DISPLAY \"lt\" END-IF.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "lt"
+  ]
+ },
+ {
+  "id": "SRF-046",
+  "page": "HRLHLHCPRO01U070 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X PIC X(80).",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"it\" & \"s\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "its"
+  ]
+ },
+ {
+  "id": "RPL-024",
+  "page": "HRLHLHCOMP03 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE ==\"o\"== BY ==\"n\"==.",
+    "           DISPLAY \"o\".",
+    "           CALL \"B\".",
+    "           GOBACK. END PROGRAM A.",
+    "       PROGRAM-ID. B.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"o\".",
+    "           GOBACK.",
+    "       END PROGRAM B.",
+    ""
+   ]
+  },
+  "shows": [
+   "n",
+   "o"
+  ]
+ },
+ {
+  "id": "CPR-050",
+  "page": "HRLHLHCOMP02 (VC 7.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       COPY B REPLACING TRAILING ==A B== BY ==C==.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"x\".",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "       01 Z PIC X.",
+    ""
+   ]
+  },
+  "told": "==A B=="
+ },
+ {
+  "id": "CPR-051",
+  "page": "HRLHLHCOMP02 (VC 7.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       COPY B REPLACING LEADING ==A== BY ==\"C\"==.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"x\".",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "       01 Z PIC X.",
+    ""
+   ]
+  },
+  "told": "==\"C\"=="
+ },
+ {
+  "id": "CPR-052",
+  "page": "HRLHLHCOMP02 (VC 7.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       COPY B REPLACING ==",
+    "      * comment",
+    "           == BY ==\"r\"==.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"x\".",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "       01 Z PIC X.",
+    ""
+   ]
+  },
+  "told": "must have a text-word"
+ },
+ {
+  "id": "CPR-053",
+  "page": "HRLHLHCOMP02 (VC 7.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           COPY B REPLACING ==\"x\"== BY ==\"r\"==.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           COPY C.",
+    ""
+   ],
+   "C.cpy": [
+    "           COPY D REPLACING ==\"y\"== BY ==\"x\"==.",
+    ""
+   ],
+   "D.cpy": [
+    "           DISPLAY \"x\" \"y\".",
+    ""
+   ]
+  },
+  "told": "a.cbl line 3: \"One of the COPY statements"
+ },
+ {
+  "id": "CPR-054",
+  "page": "HRLHLHCOMP02 (VC 7.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           COPY B.",
+    "           COPY D REPLACING ==\"x\"== BY ==\"3\"==.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           COPY D REPLACING ==\"x\"== BY ==\"1\"==.",
+    "           COPY D REPLACING ==\"y\"== BY ==\"2\"==.",
+    ""
+   ],
+   "D.cpy": [
+    "           DISPLAY \"x\" \"y\".",
+    ""
+   ]
+  },
+  "shows": [
+   "1y",
+   "x2",
+   "3y"
+  ]
+ },
+ {
+  "id": "CPR-055",
+  "page": "HRLHLHCOMP02 (VC 7.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           COPY B REPLACING ==X== BY ==COPY C.==.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           X",
+    ""
+   ],
+   "C.cpy": [
+    "           DISPLAY \"c\".",
+    ""
+   ]
+  },
+  "told": "COPY C"
+ },
+ {
+  "id": "RPL-025",
+  "page": "HRLHLHCOMP03 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE ==;== BY ==\"r\"==.",
+    "           DISPLAY \"x\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "==;=="
+ },
+ {
+  "id": "RPL-026",
+  "page": "HRLHLHCOMP03 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE LEADING ==A== BY ==C D==.",
+    "           DISPLAY \"x\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "==C D=="
+ },
+ {
+  "id": "RPL-027",
+  "page": "HRLHLHCOMP03 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "           REPLACE ==== BY ==01==.",
+    "       01 Z PIC X.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"x\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "===="
+ },
+ {
+  "id": "SRF-047",
+  "page": "HRLHLHCPRO01U070 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           DISP",
+    "      -LAY \"x\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "area A"
+ },
+ {
+  "id": "SRF-048",
+  "page": "HRLHLHCPRO01U070 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY X",
+    "      -    '41'.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "on one line"
+ },
+ {
+  "id": "SRF-049",
+  "page": "HRLHLHCPRO01U070 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 MAX-ITEM PIC X.",
+    "       01 X PIC X.",
+    "       PROCEDURE DIVISION.",
+    "           MOVE \"a\" TO MAX",
+    "      -    -ITEM.",
+    "           MOVE \"b\" TO X.",
+    "           DISPLAY MAX-ITEM X",
+    "           \"c\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abc"
+  ]
+ },
+ {
+  "id": "SRF-050",
+  "page": "HRLHLHINTR01U008 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [
+   "--format",
+   "FREE"
+  ],
+  "files": {
+   "a.cbl": [
+    "PROGRAM-ID. A.",
+    "PROCEDURE DIVISION.",
+    "DISPLAY \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\".",
+    "GOBACK.                                                                                                                                                                                                                                                                                                            ",
+    ""
+   ]
+  },
+  "shows": [
+   "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  ]
+ },
+ {
+  "id": "SRF-051",
+  "page": "HRLHLHINTR01U008 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [
+   "--format",
+   "FREE"
+  ],
+  "files": {
+   "a.cbl": [
+    "PROGRAM-ID. A.",
+    "PROCEDURE DIVISION.",
+    "DISPLAY \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\".",
+    "GOBACK.",
+    ""
+   ]
+  },
+  "told": "257 bytes"
+ },
+ {
+  "id": "PCS-017",
+  "page": "GUID-1252DB09 (Oracle Pro*COBOL Programmer's Guide 19 ja)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           EXEC ORACLE DEFINE 2SITE END-EXEC.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "2SITE"
+ },
+ {
+  "id": "PCS-018",
+  "page": "GUID-1252DB09 (Oracle Pro*COBOL Programmer's Guide 19 ja)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           EXEC ORACLE DEFINE SITE_2 END-EXEC.",
+    "           EXEC ORACLE IFDEF SITE_2 END-EXEC.",
+    "           DISPLAY \"yes\".",
+    "           EXEC ORACLE ENDIF END-EXEC.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "yes"
+  ]
+ },
+ {
+  "id": "PCS-019",
+  "page": "GUID-1252DB09 (Oracle Pro*COBOL Programmer's Guide 19 ja)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle",
+   "--precompiler-option",
+   "DEFINE=SITE-2"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"x\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "SITE-2"
+ },
+ {
+  "id": "ISC-047",
+  "page": "YG_KLQcp4_rj44fxtt1Gug (VC 11.0 en); GUID-9B910ADC (ED 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 F PICTURE IS 1.",
+    "       PROCEDURE DIVISION.",
+    "       >>DEFINE V AS B'1'",
+    "       >>IF V",
+    "           DISPLAY \"true\".",
+    "       >>ELSE",
+    "           DISPLAY \"false\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "true"
+  ]
+ },
+ {
+  "id": "ISC-048",
+  "page": "YG_KLQcp4_rj44fxtt1Gug (VC 11.0 en); GUID-9B910ADC (ED 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET BINLIT\"BOOLEAN\"",
+    "      $SET BINLIT\"NUMERIC\"",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>DEFINE V AS B'1'",
+    "       >>IF V",
+    "           DISPLAY \"true\".",
+    "       >>ELSE",
+    "           DISPLAY \"false\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "BINLIT"
+ },
+ {
+  "id": "ISC-049",
+  "page": "YG_KLQcp4_rj44fxtt1Gug (VC 11.0 en); GUID-9B910ADC (ED 11.0 ja); GUID-EA3F430A (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>DEFINE V AS B'1'",
+    "       >>IF V = B'1'",
+    "           DISPLAY \"true\".",
+    "       >>ELSE",
+    "           DISPLAY \"false\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "true"
+  ]
+ },
+ {
+  "id": "CPR-056",
+  "page": "HRLHLHCOMP02 (VC 11.0 ja); tzq1742952433174 of Visual COBOL 12.0",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 #pid PIC X VALUE \"p\".",
+    "       01 pid PIC X VALUE \"q\".",
+    "       01 #Move PIC X VALUE \"m\".",
+    "       01 G. 02 #sub PIC X OCCURS 2 VALUE \"s\".",
+    "       PROCEDURE DIVISION.",
+    "           COPY B REPLACING pfx BY #pid mov BY #Move sb BY #sub OF G(1).",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           DISPLAY pfx mov sb.",
+    ""
+   ]
+  },
+  "shows": [
+   "pms"
+  ]
+ },
+ {
+  "id": "CPR-057",
+  "page": "HRLHLHCOMP02 (VC 11.0 ja); tzq1742952433174 of Visual COBOL 12.0",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 #pid PIC X VALUE \"p\".",
+    "       01 pid PIC X VALUE \"q\".",
+    "       01 #Move PIC X VALUE \"m\".",
+    "       01 G. 02 #sub PIC X OCCURS 2 VALUE \"s\".",
+    "       PROCEDURE DIVISION.",
+    "           COPY B REPLACING #pid BY pid pid BY \"z\".",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           DISPLAY #pid pid.",
+    ""
+   ]
+  },
+  "shows": [
+   "qz"
+  ]
+ },
+ {
+  "id": "MIF-042",
+  "page": "HRCDRHCDIR24 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $set constant(N(3))",
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       78 K VALUE 10.",
+    "       PROCEDURE DIVISION.",
+    "      $if N = 3",
+    "           DISPLAY \"true\".",
+    "      $else",
+    "           DISPLAY \"false\".",
+    "      $end",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "true"
+  ]
+ },
+ {
+  "id": "MIF-043",
+  "page": "HRCDRHCDIR24 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $set CONSTANT BBC \"British Broadcasting Corporation\"",
+    "      $set CONSTANT EXP_DATE (2024)",
+    "      $set CONSTANT A(5)",
+    "      $set CONSTANT(W \"x\")",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY BBC. DISPLAY EXP_DATE. DISPLAY A. DISPLAY W.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "British Broadcasting Corporation",
+   "2024",
+   "5",
+   "x"
+  ]
+ },
+ {
+  "id": "MIF-044",
+  "page": "HRCDRHCDIR24 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $set CONSTANT(N 3)",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY N.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "the value has to be in parentheses or quotes"
+ },
+ {
+  "id": "CPR-058",
+  "page": "HRLHLHCOMP02 (VC 11.0 ja); HRLHLHCLANU005 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       COPY B REPLACING LEADING ==WS_== BY ==LS_==.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY LS_A.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "       01 WS_A PIC X VALUE \"a\".",
+    ""
+   ]
+  },
+  "shows": [
+   "a"
+  ]
+ },
+ {
+  "id": "CPR-059",
+  "page": "HRLHLHCOMP02 (VC 11.0 ja); HRLHLHCLANU005 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       COPY B REPLACING TRAILING ==_A== BY ==_B==.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY WS_B.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "       01 WS_A PIC X VALUE \"a\".",
+    ""
+   ]
+  },
+  "shows": [
+   "a"
+  ]
+ },
+ {
+  "id": "CPR-060",
+  "page": "HRLHLHCOMP02 (VC 11.0 ja); HRLHLHCLANU005 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       COPY B REPLACING ==W== BY ==V==.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY W_A A_W V.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "       01 W_A PIC X VALUE \"a\".",
+    "       01 A_W PIC X VALUE \"b\".",
+    "       01 W PIC X VALUE \"w\".",
+    ""
+   ]
+  },
+  "shows": [
+   "abw"
+  ]
+ },
+ {
+  "id": "CPR-061",
+  "page": "HRLHLHCOMP02 (VC 11.0 ja); HRLHLHCLANU005 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           COPY B REPLACING ==WS_A== BY ==\"a\"== ==_X== BY ==\"x\"==.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           DISPLAY WS_A _X.",
+    ""
+   ]
+  },
+  "shows": [
+   "ax"
+  ]
+ },
+ {
+  "id": "CPR-062",
+  "page": "HRLHLHCOMP02 (VC 11.0 ja); HRLHLHCLANU005 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 1ST-A PIC X VALUE \"f\".",
+    "       PROCEDURE DIVISION.",
+    "           COPY B REPLACING ==1== BY ==\"n\"==.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           DISPLAY 1ST-A 1.",
+    ""
+   ]
+  },
+  "shows": [
+   "fn"
+  ]
+ },
+ {
+  "id": "CPR-063",
+  "page": "HRLHLHCOMP02 (VC 11.0 ja); tzq1742952433174 of Visual COBOL 12.0",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 #pid PIC X VALUE \"p\".",
+    "       PROCEDURE DIVISION.",
+    "           COPY B REPLACING pid BY \"z\".",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           DISPLAY #pid pid.",
+    ""
+   ]
+  },
+  "shows": [
+   "pz"
+  ]
+ },
+ {
+  "id": "CPR-064",
+  "page": "HRLHLHCOMP02 (VC 11.0 ja); tzq1742952433174 of Visual COBOL 12.0",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 #pid PIC X VALUE \"p\".",
+    "       PROCEDURE DIVISION.",
+    "           COPY B REPLACING ==pid== BY ==\"z\"==.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           DISPLAY #pid pid.",
+    ""
+   ]
+  },
+  "shows": [
+   "pz"
+  ]
+ },
+ {
+  "id": "CPR-065",
+  "page": "HRLHLHCOMP02 (VC 11.0 ja); tzq1742952433174 of Visual COBOL 12.0",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       COPY B REPLACING LEADING ==#p== BY ==#q==.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY #qid.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "       01 #pid PIC X VALUE \"p\".",
+    ""
+   ]
+  },
+  "shows": [
+   "p"
+  ]
+ },
+ {
+  "id": "RPL-028",
+  "page": "HRLHLHCOMP03 (VC 11.0 ja); HRLHLHCLANU005 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 LS_A PIC X VALUE \"a\".",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE LEADING ==WS_== BY ==LS_==.",
+    "           DISPLAY WS_A.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "a"
+  ]
+ },
+ {
+  "id": "RPL-029",
+  "page": "HRLHLHCOMP03 (VC 11.0 ja); HRLHLHCLANU005 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 W_A PIC X VALUE \"a\".",
+    "       01 A_W PIC X VALUE \"b\".",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE ==W== BY ==\"v\"==.",
+    "           DISPLAY W_A A_W W.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abv"
+  ]
+ },
+ {
+  "id": "RPL-030",
+  "page": "HRLHLHCOMP03 (VC 11.0 ja); HRLHLHCLANU005 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE ==WS_A== BY ==\"a\"== ==_X== BY ==\"x\"==.",
+    "           DISPLAY WS_A _X.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "ax"
+  ]
+ },
+ {
+  "id": "RPL-031",
+  "page": "HRLHLHCOMP03 (VC 11.0 ja); tzq1742952433174 of Visual COBOL 12.0",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 #pid PIC X VALUE \"p\".",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE ==pid== BY ==\"z\"==.",
+    "           DISPLAY #pid pid.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "pz"
+  ]
+ },
+ {
+  "id": "RPL-032",
+  "page": "HRLHLHCOMP03 (VC 11.0 ja); HRLHLHGLOS01 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE ==\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "      -    \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "      -    \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "      -    \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "      -    \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "      -    \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"== BY ==\"s\"==.",
+    "           DISPLAY \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "      -    \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "      -    \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "      -    \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "      -    \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "      -    \"aaaaaaaaaaaaaaaaaaaaaaaaaaaa\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "s"
+  ]
+ },
+ {
+  "id": "RPL-033",
+  "page": "HRLHLHCOMP03 (VC 11.0 ja); HRLHLHGLOS01 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE ==\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "      -    \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "      -    \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "      -    \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "      -    \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "      -    \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"== BY ==\"s\"==.",
+    "           DISPLAY \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "      -    \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "      -    \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "      -    \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "      -    \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "      -    \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaa\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "a text-word of 323 characters"
+ },
+ {
+  "id": "RPL-034",
+  "page": "HRLHLHCOMP03 (VC 11.0 ja); HRLHLHGLOS01 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE ==XX== BY ==\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "      -    \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "      -    \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "      -    \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "      -    \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "      -    \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"==.",
+    "           DISPLAY XX.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  ]
+ },
+ {
+  "id": "RPL-035",
+  "page": "HRLHLHCOMP03 (VC 11.0 ja); HRLHLHGLOS01 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE ==XX== BY ==\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "      -    \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "      -    \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "      -    \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "      -    \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "      -    \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"==.",
+    "           DISPLAY XX.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "a text-word of 323 characters"
+ },
+ {
+  "id": "CPR-066",
+  "page": "HRLHLHCOMP02 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           COPY B REPLACING ==XX== BY ==\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "      -    \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "      -    \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "      -    \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "      -    \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "      -    \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"==.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           DISPLAY XX.",
+    ""
+   ]
+  },
+  "shows": [
+   "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  ]
+ },
+ {
+  "id": "SRF-052",
+  "page": "HRLHLHINTR01U008 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [
+   "--format",
+   "FREE"
+  ],
+  "files": {
+   "a.cbl": [
+    "PROGRAM-ID. A.",
+    "PROCEDURE DIVISION.",
+    "   *> xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "DISPLAY \"s\".",
+    "GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "s"
+  ]
+ },
+ {
+  "id": "SRF-053",
+  "page": "HRLHLHINTR01U008 (ED 2.1 en)",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "MF:VC-2.3",
+   "--rules",
+   "MF",
+   "--format",
+   "FREE"
+  ],
+  "files": {
+   "a.cbl": [
+    "PROGRAM-ID. A.",
+    "PROCEDURE DIVISION.",
+    "DISPLAY \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\".",
+    "GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  ]
+ },
+ {
+  "id": "SRF-054",
+  "page": "HRLHLHINTR01U008 (ED 2.1 en)",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "MF:VC-2.3",
+   "--rules",
+   "MF",
+   "--format",
+   "FREE"
+  ],
+  "files": {
+   "a.cbl": [
+    "PROGRAM-ID. A.",
+    "PROCEDURE DIVISION.",
+    "DISPLAY \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\".",
+    "GOBACK.",
+    ""
+   ]
+  },
+  "told": "at most 250 single-byte"
+ },
+ {
+  "id": "SRF-055",
+  "page": "HRLHLHINTR01U008 (ED 2.1 en)",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "MF:VC-2.3",
+   "--rules",
+   "MF",
+   "--format",
+   "FREE"
+  ],
+  "files": {
+   "a.cbl": [
+    "PROGRAM-ID. A.",
+    "PROCEDURE DIVISION.",
+    "DISPLAY \"ああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああ\".",
+    "GOBACK.",
+    ""
+   ]
+  },
+  "told": "251 bytes"
+ },
+ {
+  "id": "SRF-056",
+  "page": "HRLHLHINTR01U008 (VC 3.0 ja)",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "MF:VC-3.0",
+   "--rules",
+   "MF",
+   "--format",
+   "FREE"
+  ],
+  "files": {
+   "a.cbl": [
+    "PROGRAM-ID. A.",
+    "PROCEDURE DIVISION.",
+    "DISPLAY \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\".",
+    "GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  ]
+ },
+ {
+  "id": "SRF-057",
+  "page": "HRLHLHINTR01U008 (VC 3.0 ja)",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "MF:VC-3.0",
+   "--rules",
+   "MF",
+   "--format",
+   "FREE"
+  ],
+  "files": {
+   "a.cbl": [
+    "PROGRAM-ID. A.",
+    "PROCEDURE DIVISION.",
+    "DISPLAY \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\".",
+    "GOBACK.",
+    ""
+   ]
+  },
+  "told": "257 bytes"
+ },
+ {
+  "id": "SRF-058",
+  "page": "HRLHLHINTR01U008 (VC 3.0 ja)",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "MF:VC-3.0",
+   "--rules",
+   "MF",
+   "--format",
+   "FREE"
+  ],
+  "files": {
+   "a.cbl": [
+    "PROGRAM-ID. A.",
+    "PROCEDURE DIVISION.",
+    "DISPLAY \"ああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああ\".",
+    "GOBACK.",
+    ""
+   ]
+  },
+  "told": "257 bytes"
+ },
+ {
+  "id": "MIF-037",
+  "page": "HRLHLHCOMP02 (VC 7.0 en); HRLHLHCOMP0M (VC 11.0 ja); HRLHLHCOMP0N (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET CONSTANT V\"1\"",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           COPY D.",
+    "           DISPLAY \"a\".",
+    "      $else",
+    "           DISPLAY \"e\".",
+    "      $end",
+    "           DISPLAY \"b\".",
+    "           GOBACK.",
+    ""
+   ],
+   "D.cpy": [
+    "      $if V DEFINED",
+    ""
+   ]
+  },
+  "shows": [
+   "a",
+   "b"
+  ]
+ },
+ {
+  "id": "MIF-045",
+  "page": "HRLHLHCOMP02 (VC 7.0 en); HRLHLHCOMP0M (VC 11.0 ja); HRLHLHCOMP0N (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           COPY D.",
+    "           DISPLAY \"a\".",
+    "      $else",
+    "           DISPLAY \"e\".",
+    "      $end",
+    "           DISPLAY \"b\".",
+    "           GOBACK.",
+    ""
+   ],
+   "D.cpy": [
+    "      $if V DEFINED",
+    ""
+   ]
+  },
+  "shows": [
+   "e",
+   "b"
+  ]
+ },
+ {
+  "id": "MIF-046",
+  "page": "HRLHLHCOMP02 (VC 7.0 en); HRLHLHCOMP0M (VC 11.0 ja); HRLHLHCOMP0N (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET CONSTANT V\"1\"",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "      $if V DEFINED",
+    "           DISPLAY \"a\".",
+    "           COPY E.",
+    "           DISPLAY \"b\".",
+    "           GOBACK.",
+    ""
+   ],
+   "E.cpy": [
+    "      $end",
+    ""
+   ]
+  },
+  "shows": [
+   "a",
+   "b"
+  ]
+ },
+ {
+  "id": "MIF-047",
+  "page": "HRLHLHCOMP02 (VC 7.0 en); HRLHLHCOMP0M (VC 11.0 ja); HRLHLHCOMP0N (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "      $if V DEFINED",
+    "           DISPLAY \"a\".",
+    "           COPY E.",
+    "           DISPLAY \"b\".",
+    "           GOBACK.",
+    ""
+   ],
+   "E.cpy": [
+    "      $end",
+    ""
+   ]
+  },
+  "told": "is not read"
+ },
+ {
+  "id": "MIF-048",
+  "page": "HRLHLHCOMP02 (VC 7.0 en); HRLHLHCOMP0M (VC 11.0 ja); HRLHLHCOMP0N (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "      $if V DEFINED",
+    "           DISPLAY \"a\".",
+    "           COPY E.",
+    "           DISPLAY \"b\".",
+    "      $end",
+    "           DISPLAY \"c\".",
+    "           GOBACK.",
+    ""
+   ],
+   "E.cpy": [
+    "      $end",
+    ""
+   ]
+  },
+  "shows": [
+   "c"
+  ]
+ },
+ {
+  "id": "ISC-050",
+  "page": "YG_KLQcp4_rj44fxtt1Gug (VC 11.0 en); GUID-9B910ADC (ED 11.0 ja); kof1742953057980 (VC 12.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>DEFINE V AS B'1'",
+    "       >>EVALUATE TRUE",
+    "       >>WHEN V",
+    "           DISPLAY \"true\".",
+    "       >>END-EVALUATE",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "BINLIT"
+ },
+ {
+  "id": "ISC-051",
+  "page": "YG_KLQcp4_rj44fxtt1Gug (VC 11.0 en); GUID-9B910ADC (ED 11.0 ja); kof1742953057980 (VC 12.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET BINLIT\"BOOLEAN\"",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>DEFINE V AS B'1'",
+    "       >>EVALUATE TRUE",
+    "       >>WHEN V",
+    "           DISPLAY \"true\".",
+    "       >>END-EVALUATE",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "true"
+  ]
+ },
+ {
+  "id": "ISC-052",
+  "page": "YG_KLQcp4_rj44fxtt1Gug (VC 11.0 en); GUID-9B910ADC (ED 11.0 ja); kof1742953057980 (VC 12.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET DEFINE V(TRUE)",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>DEFINE V AS PARAMETER",
+    "       >>IF V",
+    "           DISPLAY \"true\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "BINLIT"
+ },
+ {
+  "id": "ISC-053",
+  "page": "YG_KLQcp4_rj44fxtt1Gug (VC 11.0 en); GUID-9B910ADC (ED 11.0 ja); kof1742953057980 (VC 12.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET BINLIT\"BOOLEAN\"",
+    "      $SET DEFINE V(TRUE)",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>DEFINE V AS PARAMETER",
+    "       >>IF V",
+    "           DISPLAY \"true\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "true"
+  ]
+ },
+ {
+  "id": "CPR-067",
+  "page": "HRLHLHCLANU904 (ED 2.1 en); HRLHLHGLOS01 (VC 11.0 ja); vtv1742953018188 (VC 12.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 N PIC 9.",
+    "       PROCEDURE DIVISION.",
+    "           COPY B REPLACING ==TAG== BY ==1== ==:== BY == + ==.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           COMPUTE N = 3:TAG:2. DISPLAY N.",
+    ""
+   ]
+  },
+  "shows": [
+   "6"
+  ]
+ },
+ {
+  "id": "CPR-068",
+  "page": "HRLHLHCLANU904 (ED 2.1 en); HRLHLHGLOS01 (VC 11.0 ja); vtv1742953018188 (VC 12.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 W PIC XX VALUE \"ab\".",
+    "       PROCEDURE DIVISION.",
+    "           COPY B REPLACING ==:TAG== BY ==(1==.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           DISPLAY W:TAG:1).",
+    ""
+   ]
+  },
+  "shows": [
+   "a"
+  ]
+ },
+ {
+  "id": "CPR-069",
+  "page": "HRLHLHCLANU904 (ED 2.1 en); HRLHLHGLOS01 (VC 11.0 ja); vtv1742953018188 (VC 12.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 W PIC XX VALUE \"ab\".",
+    "       PROCEDURE DIVISION.",
+    "           COPY B REPLACING ==TAG:== BY ==1)==.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           DISPLAY W(1:TAG:.",
+    ""
+   ]
+  },
+  "shows": [
+   "a"
+  ]
+ },
+ {
+  "id": "CPR-070",
+  "page": "HRLHLHCLANU904 (ED 2.1 en); HRLHLHGLOS01 (VC 11.0 ja); vtv1742953018188 (VC 12.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X.",
+    "         02 X-A PIC X VALUE \"a\".",
+    "       PROCEDURE DIVISION.",
+    "           COPY B REPLACING ==:TAG:== BY ==X==.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           DISPLAY :TAG:-A.",
+    ""
+   ]
+  },
+  "shows": [
+   "a"
+  ]
+ },
+ {
+  "id": "CPR-071",
+  "page": "HRLHLHCLANU904 (ED 2.1 en); HRLHLHGLOS01 (VC 11.0 ja); vtv1742953018188 (VC 12.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X.",
+    "         02 X-A PIC X VALUE \"a\".",
+    "       PROCEDURE DIVISION.",
+    "           COPY B REPLACING ==:N1-T:== BY ==X==.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           DISPLAY :N1-T:-A.",
+    ""
+   ]
+  },
+  "shows": [
+   "a"
+  ]
+ },
+ {
+  "id": "CPR-072",
+  "page": "HRLHLHCOMP02 (VC 7.0 en); HRLHLHCLANU904 (ED 2.1 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X.",
+    "         02 X-A PIC X VALUE \"a\".",
+    "       PROCEDURE DIVISION.",
+    "           COPY B REPLACING LEADING ==:TAG:== BY ==X==.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           DISPLAY :TAG:-A.",
+    ""
+   ]
+  },
+  "told": "which is one text-word"
+ },
+ {
+  "id": "RPL-036",
+  "page": "HRLHLHCLANU904 (ED 2.1 en); HRLHLHGLOS01 (VC 11.0 ja); vtv1742953018188 (VC 12.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 N PIC 9.",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE ==TAG== BY ==1== ==:== BY == + ==.",
+    "           COMPUTE N = 3:TAG:2. DISPLAY N.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "6"
+  ]
+ },
+ {
+  "id": "RPL-037",
+  "page": "HRLHLHCLANU904 (ED 2.1 en); HRLHLHGLOS01 (VC 11.0 ja); vtv1742953018188 (VC 12.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 W PIC XX VALUE \"ab\".",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE ==:TAG== BY ==(1==.",
+    "           DISPLAY W:TAG:1).",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "a"
+  ]
+ },
+ {
+  "id": "RPL-038",
+  "page": "HRLHLHCLANU904 (ED 2.1 en); HRLHLHGLOS01 (VC 11.0 ja); vtv1742953018188 (VC 12.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 W PIC XX VALUE \"ab\".",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE ==TAG:== BY ==1)==.",
+    "           DISPLAY W(1:TAG:.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "a"
+  ]
+ },
+ {
+  "id": "RPL-039",
+  "page": "HRLHLHCLANU904 (ED 2.1 en); HRLHLHGLOS01 (VC 11.0 ja); vtv1742953018188 (VC 12.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X.",
+    "         02 X-A PIC X VALUE \"a\".",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE ==:TAG:== BY ==X==.",
+    "           DISPLAY :TAG:-A.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "a"
+  ]
+ },
+ {
+  "id": "RPL-040",
+  "page": "HRLHLHCLANU904 (ED 2.1 en); HRLHLHGLOS01 (VC 11.0 ja); vtv1742953018188 (VC 12.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X.",
+    "         02 X-A PIC X VALUE \"a\".",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE ==:N1-T:== BY ==X==.",
+    "           DISPLAY :N1-T:-A.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "a"
+  ]
+ },
+ {
+  "id": "RPL-041",
+  "page": "HRLHLHCOMP03 (VC 11.0 ja); HRLHLHCLANU904 (ED 2.1 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X.",
+    "         02 X-A PIC X VALUE \"a\".",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE LEADING ==:TAG:== BY ==X==.",
+    "           DISPLAY :TAG:-A.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "which is one text-word"
+ },
+ {
+  "id": "CPR-073",
+  "page": "Enterprise COBOL 6.5 Language Reference, pp. 709 and 719 (pdf 735 and 745)",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 N PIC 9.",
+    "       PROCEDURE DIVISION.",
+    "           COPY B REPLACING ==TAG== BY ==1== ==:== BY == + ==.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           COMPUTE N = 3:TAG:2. DISPLAY N.",
+    ""
+   ]
+  },
+  "shows": [
+   "6"
+  ]
+ },
+ {
+  "id": "CPR-074",
+  "page": "Enterprise COBOL 6.5 Language Reference, pp. 709 and 719 (pdf 735 and 745)",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 W PIC XX VALUE \"ab\".",
+    "       PROCEDURE DIVISION.",
+    "           COPY B REPLACING ==:TAG== BY ==(1==.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           DISPLAY W:TAG:1).",
+    ""
+   ]
+  },
+  "shows": [
+   "a"
+  ]
+ },
+ {
+  "id": "CPR-075",
+  "page": "Enterprise COBOL 6.5 Language Reference, pp. 709 and 719 (pdf 735 and 745)",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 W PIC XX VALUE \"ab\".",
+    "       PROCEDURE DIVISION.",
+    "           COPY B REPLACING ==TAG:== BY ==1)==.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           DISPLAY W(1:TAG:.",
+    ""
+   ]
+  },
+  "shows": [
+   "a"
+  ]
+ },
+ {
+  "id": "CPR-076",
+  "page": "Enterprise COBOL 6.5 Language Reference, pp. 709 and 719 (pdf 735 and 745)",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X.",
+    "         02 X-A PIC X VALUE \"a\".",
+    "       PROCEDURE DIVISION.",
+    "           COPY B REPLACING ==:TAG:== BY ==X==.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           DISPLAY :TAG:-A.",
+    ""
+   ]
+  },
+  "shows": [
+   "a"
+  ]
+ },
+ {
+  "id": "CPR-077",
+  "page": "Enterprise COBOL 6.5 Language Reference, pp. 709 and 719 (pdf 735 and 745)",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X.",
+    "         02 X-A PIC X VALUE \"a\".",
+    "       PROCEDURE DIVISION.",
+    "           COPY B REPLACING ==:N1-T:== BY ==X==.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           DISPLAY :N1-T:-A.",
+    ""
+   ]
+  },
+  "shows": [
+   "a"
+  ]
+ },
+ {
+  "id": "CPR-078",
+  "page": "Enterprise COBOL 6.5 Language Reference, pdf pp. 733 and 743",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X.",
+    "         02 X-A PIC X VALUE \"a\".",
+    "       PROCEDURE DIVISION.",
+    "           COPY B REPLACING LEADING ==:TAG:== BY ==X==.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           DISPLAY :TAG:-A.",
+    ""
+   ]
+  },
+  "told": "which is one text-word"
+ },
+ {
+  "id": "RPL-042",
+  "page": "Enterprise COBOL 6.5 Language Reference, pp. 709 and 719 (pdf 735 and 745)",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 N PIC 9.",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE ==TAG== BY ==1== ==:== BY == + ==.",
+    "           COMPUTE N = 3:TAG:2. DISPLAY N.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "6"
+  ]
+ },
+ {
+  "id": "RPL-043",
+  "page": "Enterprise COBOL 6.5 Language Reference, pp. 709 and 719 (pdf 735 and 745)",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 W PIC XX VALUE \"ab\".",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE ==:TAG== BY ==(1==.",
+    "           DISPLAY W:TAG:1).",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "a"
+  ]
+ },
+ {
+  "id": "RPL-044",
+  "page": "Enterprise COBOL 6.5 Language Reference, pp. 709 and 719 (pdf 735 and 745)",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 W PIC XX VALUE \"ab\".",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE ==TAG:== BY ==1)==.",
+    "           DISPLAY W(1:TAG:.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "a"
+  ]
+ },
+ {
+  "id": "RPL-045",
+  "page": "Enterprise COBOL 6.5 Language Reference, pp. 709 and 719 (pdf 735 and 745)",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X.",
+    "         02 X-A PIC X VALUE \"a\".",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE ==:TAG:== BY ==X==.",
+    "           DISPLAY :TAG:-A.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "a"
+  ]
+ },
+ {
+  "id": "RPL-046",
+  "page": "Enterprise COBOL 6.5 Language Reference, pp. 709 and 719 (pdf 735 and 745)",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X.",
+    "         02 X-A PIC X VALUE \"a\".",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE ==:N1-T:== BY ==X==.",
+    "           DISPLAY :N1-T:-A.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "a"
+  ]
+ },
+ {
+  "id": "RPL-047",
+  "page": "Enterprise COBOL 6.5 Language Reference, pdf pp. 733 and 743",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X.",
+    "         02 X-A PIC X VALUE \"a\".",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE LEADING ==:TAG:== BY ==X==.",
+    "           DISPLAY :TAG:-A.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "which is one text-word"
+ },
+ {
+  "id": "CPR-079",
+  "page": "measured with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC"
+  ],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 N PIC 9.",
+    "       PROCEDURE DIVISION.",
+    "           COPY B REPLACING ==TAG== BY ==1== ==:== BY == + ==.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           COMPUTE N = 3:TAG:2. DISPLAY N.",
+    ""
+   ]
+  },
+  "shows": [
+   "6"
+  ]
+ },
+ {
+  "id": "CPR-080",
+  "page": "measured with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC"
+  ],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 W PIC XX VALUE \"ab\".",
+    "       PROCEDURE DIVISION.",
+    "           COPY B REPLACING ==:TAG== BY ==(1==.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           DISPLAY W:TAG:1).",
+    ""
+   ]
+  },
+  "shows": [
+   "a"
+  ]
+ },
+ {
+  "id": "CPR-081",
+  "page": "measured with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC"
+  ],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 W PIC XX VALUE \"ab\".",
+    "       PROCEDURE DIVISION.",
+    "           COPY B REPLACING ==TAG:== BY ==1)==.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           DISPLAY W(1:TAG:.",
+    ""
+   ]
+  },
+  "shows": [
+   "a"
+  ]
+ },
+ {
+  "id": "CPR-082",
+  "page": "measured with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC"
+  ],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X.",
+    "         02 X-A PIC X VALUE \"a\".",
+    "       PROCEDURE DIVISION.",
+    "           COPY B REPLACING ==:TAG:== BY ==X==.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           DISPLAY :TAG:-A.",
+    ""
+   ]
+  },
+  "shows": [
+   "a"
+  ]
+ },
+ {
+  "id": "CPR-083",
+  "page": "measured with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC"
+  ],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X.",
+    "         02 X-A PIC X VALUE \"a\".",
+    "       PROCEDURE DIVISION.",
+    "           COPY B REPLACING ==:N1-T:== BY ==X==.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           DISPLAY :N1-T:-A.",
+    ""
+   ]
+  },
+  "shows": [
+   "a"
+  ]
+ },
+ {
+  "id": "CPR-084",
+  "page": "measured with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC"
+  ],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X.",
+    "         02 X-A PIC X VALUE \"a\".",
+    "       PROCEDURE DIVISION.",
+    "           COPY B REPLACING LEADING ==:TAG:== BY ==X==.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           DISPLAY :TAG:-A.",
+    ""
+   ]
+  },
+  "told": "which is one text-word"
+ },
+ {
+  "id": "RPL-048",
+  "page": "measured with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC"
+  ],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 N PIC 9.",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE ==TAG== BY ==1== ==:== BY == + ==.",
+    "           COMPUTE N = 3:TAG:2. DISPLAY N.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "6"
+  ]
+ },
+ {
+  "id": "RPL-049",
+  "page": "measured with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC"
+  ],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 W PIC XX VALUE \"ab\".",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE ==:TAG== BY ==(1==.",
+    "           DISPLAY W:TAG:1).",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "a"
+  ]
+ },
+ {
+  "id": "RPL-050",
+  "page": "measured with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC"
+  ],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 W PIC XX VALUE \"ab\".",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE ==TAG:== BY ==1)==.",
+    "           DISPLAY W(1:TAG:.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "a"
+  ]
+ },
+ {
+  "id": "RPL-051",
+  "page": "measured with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC"
+  ],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X.",
+    "         02 X-A PIC X VALUE \"a\".",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE ==:TAG:== BY ==X==.",
+    "           DISPLAY :TAG:-A.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "a"
+  ]
+ },
+ {
+  "id": "RPL-052",
+  "page": "measured with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC"
+  ],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X.",
+    "         02 X-A PIC X VALUE \"a\".",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE ==:N1-T:== BY ==X==.",
+    "           DISPLAY :N1-T:-A.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "a"
+  ]
+ },
+ {
+  "id": "RPL-053",
+  "page": "measured with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC"
+  ],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X.",
+    "         02 X-A PIC X VALUE \"a\".",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE LEADING ==:TAG:== BY ==X==.",
+    "           DISPLAY :TAG:-A.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "which is one text-word"
+ },
+ {
+  "id": "CPR-085",
+  "page": "HRLHLHCOMP02 (VC 11.0 ja); HRLHLHCLANU005 (VC 11.0 ja); tzq1742952433174 of Visual COBOL 12.0",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 #1st PIC X VALUE \"f\".",
+    "       PROCEDURE DIVISION.",
+    "           COPY B REPLACING ==1== BY ==\"n\"== st BY \"z\".",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           DISPLAY #1st 1 st.",
+    ""
+   ]
+  },
+  "shows": [
+   "fnz"
+  ]
+ },
+ {
+  "id": "CPR-086",
+  "page": "HRLHLHCOMP02 (VC 11.0 ja); HRLHLHCLANU005 (VC 11.0 ja); tzq1742952433174 of Visual COBOL 12.0",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 #1st PIC X VALUE \"f\".",
+    "       PROCEDURE DIVISION.",
+    "           COPY B REPLACING pfx BY #1st.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           DISPLAY pfx.",
+    ""
+   ]
+  },
+  "shows": [
+   "f"
+  ]
+ },
+ {
+  "id": "RPL-054",
+  "page": "HRLHLHCOMP03 (VC 11.0 ja); HRLHLHCLANU005 (VC 11.0 ja); tzq1742952433174 of Visual COBOL 12.0",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 #1st PIC X VALUE \"f\".",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE ==1== BY ==\"n\"== ==st== BY ==\"z\"==.",
+    "           DISPLAY #1st 1 st.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "fnz"
+  ]
+ },
+ {
+  "id": "CPR-087",
+  "page": "Enterprise COBOL 6.5 Language Reference, p. 11 (pdf 37)",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 W_A PIC X VALUE \"a\".",
+    "       01 A_W PIC X VALUE \"b\".",
+    "       01 V_A PIC X VALUE \"x\".",
+    "       01 A_V PIC X VALUE \"y\".",
+    "       01 V PIC X VALUE \"v\".",
+    "       PROCEDURE DIVISION.",
+    "           COPY B REPLACING ==W== BY ==V==.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           DISPLAY W_A A_W W.",
+    ""
+   ]
+  },
+  "shows": [
+   "abv"
+  ]
+ },
+ {
+  "id": "RPL-055",
+  "page": "Enterprise COBOL 6.5 Language Reference, p. 11 (pdf 37)",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 W_A PIC X VALUE \"a\".",
+    "       01 A_W PIC X VALUE \"b\".",
+    "       01 V_A PIC X VALUE \"x\".",
+    "       01 A_V PIC X VALUE \"y\".",
+    "       01 V PIC X VALUE \"v\".",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE ==W== BY ==V==.",
+    "           DISPLAY W_A A_W W.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abv"
+  ]
+ },
+ {
+  "id": "CPR-088",
+  "page": "measured with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC"
+  ],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 W_A PIC X VALUE \"a\".",
+    "       01 A_W PIC X VALUE \"b\".",
+    "       01 V_A PIC X VALUE \"x\".",
+    "       01 A_V PIC X VALUE \"y\".",
+    "       01 V PIC X VALUE \"v\".",
+    "       PROCEDURE DIVISION.",
+    "           COPY B REPLACING ==W== BY ==V==.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           DISPLAY W_A A_W W.",
+    ""
+   ]
+  },
+  "shows": [
+   "abv"
+  ]
+ },
+ {
+  "id": "RPL-056",
+  "page": "measured with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC"
+  ],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 W_A PIC X VALUE \"a\".",
+    "       01 A_W PIC X VALUE \"b\".",
+    "       01 V_A PIC X VALUE \"x\".",
+    "       01 A_V PIC X VALUE \"y\".",
+    "       01 V PIC X VALUE \"v\".",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE ==W== BY ==V==.",
+    "           DISPLAY W_A A_W W.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abv"
+  ]
+ },
+ {
+  "id": "CPR-089",
+  "page": "RM/COBOL 12 Language Reference, pdf 60: no LEADING or TRAILING there, so no rule for its words either",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "RM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 WS-AB PIC X VALUE \"t\".",
+    "       01 AB-X PIC X VALUE \"l\".",
+    "       PROCEDURE DIVISION.",
+    "           COPY B REPLACING TRAILING ==:TAG:== BY ==AB==.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           DISPLAY WS-:TAG:.",
+    ""
+   ]
+  },
+  "shows": [
+   "t"
+  ]
+ },
+ {
+  "id": "RPL-057",
+  "page": "RM/COBOL 12 Language Reference, pdf 60: no LEADING or TRAILING there, so no rule for its words either",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "RM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 WS-AB PIC X VALUE \"t\".",
+    "       01 AB-X PIC X VALUE \"l\".",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE TRAILING ==:TAG:== BY ==AB==.",
+    "           DISPLAY WS-:TAG:.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "t"
+  ]
+ },
+ {
+  "id": "CPR-090",
+  "page": "RM/COBOL 12 Language Reference, pdf 60: no LEADING or TRAILING there, so no rule for its words either",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "RM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 WS-AB PIC X VALUE \"t\".",
+    "       01 AB-X PIC X VALUE \"l\".",
+    "       PROCEDURE DIVISION.",
+    "           COPY B REPLACING LEADING ==:TAG:== BY ==AB==.",
+    "           GOBACK.",
+    ""
+   ],
+   "B.cpy": [
+    "           DISPLAY :TAG:-X.",
+    ""
+   ]
+  },
+  "shows": [
+   "l"
+  ]
+ },
+ {
+  "id": "RPL-058",
+  "page": "RM/COBOL 12 Language Reference, pdf 60: no LEADING or TRAILING there, so no rule for its words either",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "RM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 WS-AB PIC X VALUE \"t\".",
+    "       01 AB-X PIC X VALUE \"l\".",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE LEADING ==:TAG:== BY ==AB==.",
+    "           DISPLAY :TAG:-X.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "l"
+  ]
+ }
+]

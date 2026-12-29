@@ -54,6 +54,17 @@ fn names_of_gnucobol_itself() {
     check(GnuCobol, "", "WORKING-STORAGE SECTION.\n01 X PIC X.", "DISPLAY X UPON NOWHERE.", &["NOWHERE is not defined"]);
 }
 
+/// PROGRAM-STATUS of NetCOBOL is another name of RETURN-CODE (V11.1 Language Reference, 2.3.12, p. 67); the others do not have it.
+#[test]
+fn program_status_of_netcobol_2_3_12() {
+    for dialect in [Dialect::Fujitsu, Dialect::Fujitsu64] {
+        check(dialect, "", "", "MOVE 4 TO PROGRAM-STATUS. DISPLAY PROGRAM-STATUS.", &[]);
+    }
+    for dialect in [Dialect::GnuCobol, Dialect::Ibm, Dialect::MicroFocus] {
+        check(dialect, "", "", "DISPLAY PROGRAM-STATUS.", &["PROGRAM-STATUS is not defined"]);
+    }
+}
+
 #[test]
 fn names_after_assign() {
     let gc = |assign: &str, statement: &str, expected: &[&str]| {
@@ -182,7 +193,9 @@ fn names_which_are_words_of_other_dialects() {
     }
     for name in ["FORMAT", "COLUMNS", "SCREEN", "DEFAULT"] {
         let data = format!("WORKING-STORAGE SECTION.\n01 {name}.\n05 A PIC X(4).\n01 R REDEFINES {name}.\n05 B PIC 9(4).");
-        check(Dialect::Ibm, "", &data, &format!("MOVE A OF {name} TO B."), &[]);
+        // Not yet: parsed without a dialect, as here, a MOVE of a name qualified by SCREEN has no uses, so nothing is told of it.
+        let told = ["MOVE with A and B, which share storage: the manual calls the result undefined, and the run stops here by default (URR061)"];
+        check(Dialect::Ibm, "", &data, &format!("MOVE A OF {name} TO B."), if name == "SCREEN" { &[] } else { &told });
     }
 }
 

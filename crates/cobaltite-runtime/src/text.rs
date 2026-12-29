@@ -61,6 +61,18 @@ pub enum Search {
     All,
     Leading,
     First,
+    /// Those which follow each other up to the end of where it looks.
+    Trailing,
+}
+
+/// Where the first of those is which follow each other up to the end of the region of [`Search::Trailing`]: the end, if
+/// there is none.
+fn trailing<T: PartialEq>(text: &[T], p: &Phrase<T>) -> usize {
+    let (length, mut at) = (p.pattern.len(), p.region.end);
+    while length > 0 && at >= p.region.start + length && text[at - length..at] == p.pattern[..] {
+        at -= length;
+    }
+    at
 }
 
 /// A phrase of INSPECT TALLYING or REPLACING.
@@ -91,6 +103,7 @@ pub fn inspect<T: PartialEq>(text: &[T], phrases: &[Phrase<T>]) -> Vec<(usize, u
     // Where the next one of LEADING has to be.
     let mut leading: Vec<usize> = phrases.iter().map(|p| p.region.start).collect();
     let mut done = vec![false; phrases.len()];
+    let ends: Vec<usize> = phrases.iter().map(|p| if p.search == Search::Trailing { trailing(text, p) } else { 0 }).collect();
     let mut at = 0;
     while at < text.len() {
         let hit = phrases.iter().enumerate().find_map(|(i, p)| {
@@ -102,6 +115,7 @@ pub fn inspect<T: PartialEq>(text: &[T], phrases: &[Phrase<T>]) -> Vec<(usize, u
                     // Only compares where it can apply: see `unknown::Symbol`.
                     Search::Leading if leading[i] != at => false,
                     Search::First if done[i] => false,
+                    Search::Trailing => at >= ends[i] && (at - ends[i]) % length == 0,
                     _ => text[at..].starts_with(&p.pattern),
                 };
             applies.then_some((i, length))
@@ -126,6 +140,21 @@ pub fn inspect_by_phrase<T: PartialEq>(text: &[T], phrases: &[Phrase<T>]) -> Vec
     let mut taken = vec![false; text.len()];
     for (i, p) in phrases.iter().enumerate() {
         let length = if p.search == Search::Characters { 1 } else { p.pattern.len() };
+        if p.search == Search::Trailing {
+            // From the end: what another phrase has taken is passed over, and anything else ends it.
+            let mut end = p.region.end;
+            while length > 0 && end >= p.region.start + length && text[end - length..end] == p.pattern[..] {
+                let here = end - length..end;
+                if taken[here.clone()].contains(&true) {
+                    end -= 1;
+                } else {
+                    found.push((i, here.start));
+                    taken[here].fill(true);
+                    end -= length;
+                }
+            }
+            continue;
+        }
         let mut at = p.region.start;
         while length > 0 && at + length <= p.region.end {
             let here = at..at + length;
@@ -191,6 +220,30 @@ mod tests {
         assert_eq!(counted(text, &[(Search::Leading, "ABC", 0..10), (Search::Characters, "", 0..10)]), [3, 1]);
         assert_eq!(counted(text, &[(Search::Leading, "B", 1..10), (Search::First, "C", 0..10)]), [1, 1]);
         assert_eq!(counted(b"AAAA", &[(Search::All, "AAA", 0..4)]), [1]);
+        // Only those at the end of where it looks (HRLHLHPDF90C, format 5; TnbI2WyBZwb62_BIGhsACg of ACUCOBOL-GT 9.2.5).
+        assert_eq!(counted(b"0A000B0", &[(Search::Trailing, "0", 0..7)]), [1]);
+        assert_eq!(counted(b"A00B ", &[(Search::Trailing, "0", 0..5)]), [0]);
+        assert_eq!(counted(b"A00B ", &[(Search::Trailing, "0", 0..3)]), [2]);
+        assert_eq!(counted(b"000", &[(Search::Trailing, "0", 1..3)]), [2]);
+        assert_eq!(counted(b"", &[(Search::Trailing, "0", 0..0)]), [0]);
+    }
+
+    /// Measured with cobc 3.2: from the end, what another phrase has taken is passed over, and anything else ends it.
+    #[test]
+    fn trailing_by_phrase_as_cobc_3_2() {
+        let counted = |text: &[u8], phrases: &[(Search, &str, Range<usize>)]| -> Vec<usize> {
+            let all: Vec<Phrase<u8>> =
+                phrases.iter().map(|(s, p, r)| Phrase { search: *s, pattern: p.as_bytes().into(), region: r.clone() }).collect();
+            let found = inspect_by_phrase(text, &all);
+            (0..all.len()).map(|i| found.iter().filter(|f| f.0 == i).count()).collect()
+        };
+        assert_eq!(counted(b"AABCDADA", &[(Search::Trailing, "DA", 0..8)]), [2]);
+        assert_eq!(counted(b"000", &[(Search::Trailing, "00", 0..3)]), [1]);
+        assert_eq!(counted(b"000", &[(Search::Characters, "", 1..3), (Search::Trailing, "0", 0..3)]), [2, 1]);
+        assert_eq!(counted(b"00B00", &[(Search::Trailing, "0", 0..5), (Search::Trailing, "B", 0..5)]), [2, 0]);
+        assert_eq!(counted(b"AAAAA", &[(Search::Characters, "", 4..5), (Search::Trailing, "AA", 0..5)]), [1, 2]);
+        assert_eq!(counted(b"AAAAAA", &[(Search::Characters, "", 4..6), (Search::Trailing, "AAA", 0..6)]), [2, 1]);
+        assert_eq!(counted(b"AAAAA", &[(Search::Trailing, "AA", 0..5), (Search::All, "A", 0..5)]), [2, 1]);
     }
 
     #[test]

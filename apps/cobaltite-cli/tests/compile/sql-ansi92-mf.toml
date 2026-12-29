@@ -1,0 +1,7 @@
+format = 1
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = "SELECT A FROM T"
+repeat = true
+rows = [["A1"], ["A2"]]

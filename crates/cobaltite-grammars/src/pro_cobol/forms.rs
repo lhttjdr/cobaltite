@@ -76,6 +76,9 @@ const fn oracle(what: &'static str, since: &'static str, page: &'static str) -> 
 const SAMPLE: Form = oracle("SAMPLE", "8.1.5", "sample_clause::= of SELECT, 7-542 of the SQL Reference 8.1.5");
 const SIBLINGS: Form = oracle("ORDER SIBLINGS BY", "9.0", "order_by_clause::= of SELECT, 17-10, and 17-22 of the SQL Reference 9.0.1");
 pub(super) const INSERT_ALIAS: Form = oracle("the alias of the table of INSERT", "8.1.5", "table_expression_clause::= of INSERT, 7-512, and t_alias, 7-517 of the SQL Reference 8.1.5; INSERT of the Oracle8 SQL Reference 8.0, 4-452, has none");
+const INSERT_SET: Form = oracle("SET in INSERT", "23", "insert_set_clause::= of INSERT, page 70 of chapter 18 of the SQL Language Reference 23ai, which that of 21 has not");
+const INSERT_BY_NAME: Form = oracle("BY NAME and BY POSITION before the query of INSERT", "23", "by_name_position_clause::= of INSERT, page 70 of chapter 18 of the SQL Language Reference 23ai, which that of 21 has not");
+const INSERT_ROWS: Form = oracle("more than one row in VALUES of INSERT", "23", "insert_values_clause::= of INSERT, page 70 of chapter 18 of the SQL Language Reference 23ai; values_clause::= of 21 has one row");
 const INSERT_ALL: Form = oracle("the multitable INSERT (INSERT ALL and INSERT FIRST)", "9.0", "multi_table_insert::= of INSERT, 16-56 of the SQL Reference 9.0.1");
 const FLASHBACK: Form = oracle("the flashback query (AS OF SCN and AS OF TIMESTAMP)", "9.2", "\"What's New\" and flashback_clause::= of SELECT, 18-4 and 18-6 of the SQL Reference 9.2");
 const VERSIONS: Form = oracle("the versions query (VERSIONS BETWEEN)", "10.1", "\"What's New\", p. xxxvi, and flashback_query_clause::= of SELECT, 19-6 of the SQL Reference 10.1");
@@ -298,6 +301,16 @@ enum Place {
     SelectList,
     Values,
     Other,
+}
+
+/// The form of 23ai which a node of an INSERT is.
+pub(super) fn of_insert(node: &Rc<Tree>) -> Option<&'static Form> {
+    match node.name()? {
+        "insertSet" => Some(&INSERT_SET),
+        "insertOrder" => Some(&INSERT_BY_NAME),
+        "insertMoreRows" => Some(&INSERT_ROWS),
+        _ => None,
+    }
 }
 
 /// The forms of an SQL statement, with where each is.

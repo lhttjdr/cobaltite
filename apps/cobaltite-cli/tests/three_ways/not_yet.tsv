@@ -29,8 +29,8 @@ java	not supported in Java: ACCEPT 	ACCEPT of the command line, the environment 
 java	not supported in Java: ADDRESS OF 	addresses of items which Java has as fields
 java	not supported in Java: CALL "MFU	routines of the unit testing framework outside a test
 java	not supported in Java: CALL X"AF"	the routine for keys of the screen
+java	not supported in Java: call x"af"	the routine for keys of the screen
 java	not supported in Java: CALL of 	calls whose arguments, results or exceptions Java cannot pass on
-java	not supported in Java: GIVING of 	object references given back by GIVING
 java	not supported in Java: CALL or INVOKE of 	an argument which is also after RETURNING
 java	not supported in Java: CALL with 	arguments which are not described as the parameter, or OMITTED
 java	not supported in Java: COL	the column of a screen
@@ -45,6 +45,7 @@ java	not supported in Java: DISPLAY on the screen	the screen
 java	not supported in Java: DISPLAY of FUNCTION	functions in functions
 java	EBCDIC data	CHARSET"EBCDIC"
 java	not supported in Java: ENTRY in a block	ENTRY within a statement
+java	not supported in Java: EXHIBIT CHANGED	what EXHIBIT CHANGED keeps in the run unit
 java	not supported in Java: FUNCTION 	functions which Java does not have, or not with these arguments
 java	is used as a whole, and a part of it only by the item which REDEFINES it	a group with REDEFINES which is used as a whole
 java	not supported in Java: INITIALIZE 	INITIALIZE of parts, and REPLACING with OCCURS or REDEFINES
@@ -72,10 +73,10 @@ java	not supported in Java: SORT 	SORT of a table in a table
 java	SPZERO of Micro Focus	spaces as zeros
 java	STICKY-LINKAGE	links which are kept between calls
 java	STOP with a literal	the screen
-java	not supported in Java: STRING into 	STRING into numbers, or into one of its items
+java	not supported in Java: STRING into 	STRING into numbers, into edited and JUSTIFIED items, or into one of its items
+java	not supported in Java: UNSTRING into 	UNSTRING into an item in floating point
 java	at the addresses in two pointers	one record at two addresses
 java	which can be running and uses pointers	recursion with pointers
-java	a currency sign which is not its symbol	currency signs of several characters
 java	a division in fixed point	ON SIZE ERROR with functions
 java	a function for 	functions for exceptions and for the program
 java	a function which 	functions for formatted dates
@@ -89,7 +90,6 @@ java	storing a large number in	COMP-5 items of more than 18 digits
 java	the EXTERNAL file 	EXTERNAL files which the programs describe otherwise
 java	the LIKE condition	RM/COBOL
 java	the PICTURE of 	ON SIZE ERROR with P in the picture
-java	BY REFERENCE and changes it, and Java cannot set it	LINAGE-COUNTER as a parameter which is changed
 java	, and Java copies it	arguments which would have to be one storage with something else
 java	to a parameter whose address is used, as it is a record of the LINKAGE SECTION	the address of a GLOBAL record of LINKAGE of a program around this one
 java	, a record of the LINKAGE SECTION of a program around this one	ADDRESS OF a GLOBAL record of LINKAGE in a contained program
@@ -114,7 +114,6 @@ java	 in an item which is no binary integer of 	refused by run too, before its f
 java	 which is shorter than its 	refused by run too, before its first statement
 java	, which is no fixed-point number: the status is one	refused by run too, before its first statement
 java	DEBUG-NAME here	debugging sections
-java	there are several programs 	programs of one name, of which run takes the first
 java	CALL X'AF'	the routine for keys of the screen
 java	CLOSE WINDOW	windows of the screen
 java	not supported in Java: DISPLAY S	the screen
@@ -128,3 +127,6 @@ compiled	is not a program, and a run starts with the first program	a class befor
 java	not supported in Java: ENTRY 'DLITCBL'	DL/I
 java	not supported in Java: EXEC CICS	CICS
 java	not supported in Java: classes and methods	classes of the programs
+java	, which has decimals, with DECIMAL-POINT IS COMMA	DISPLAY of an item with decimals and DECIMAL-POINT IS COMMA
+java	not supported in Java: UNSTRING with 	UNSTRING which changes the place of its own items
+java	a subscript, a position or a length which the statement changes, of an item with P	a subscript with P or more than 18 digits which the statement changes

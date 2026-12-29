@@ -1335,6 +1335,12 @@ fn initialization_of_classes() {
     check("oo-initialize", fixture("oo-initialize-mf"));
 }
 
+/// It sets the data of its class object, its own (11.4.2) and what it inherits WITH DATA (18.3.1), and SELF is the class object.
+#[test]
+fn initialization_of_class_data_11_4_2() {
+    check_groups_by("oo-initialize-data", &[vec![fixture("oo-initialize-data-mf"), with_data("sized"), with_data("picked")]], &[], Dialect::MicroFocus);
+}
+
 /// A source of the tests of `cobaltite compile` in the folder `with-data`.
 fn with_data(name: &str) -> String {
     let path = format!("{}/../../apps/cobaltite-cli/tests/compile/with-data/{name}.cbl", env!("CARGO_MANIFEST_DIR"));
@@ -1404,6 +1410,26 @@ fn check_runs(what: &str, client: impl Fn(&str, &str) -> String, others: &[Strin
         .map(|(n, statements)| std::iter::once(client(&format!("Run{n}"), statements)).chain(others.iter().cloned()).collect())
         .collect();
     check_groups_by(what, &groups, &[], Dialect::MicroFocus);
+}
+
+/// INVOKE finds its arguments as a CALL does (HRLHLHPDF804), also what the method does not use: a subscript out of range (ANSI X3.23-1985
+/// 4.3.8, page IV-18) ends the run before the method is entered.
+#[test]
+fn argument_of_invoke_out_of_range_which_the_method_does_not_use_hrlhlhpdf804() {
+    let taker = mf_class("Taker", "taker", "", &[mf_method("take", "LINKAGE SECTION.\n01 P PIC X(4).", " USING P", "DISPLAY \"TAKEN\"")]);
+    let client = |name: &str, statements: &str| {
+        format!(
+            "PROGRAM-ID. {name}.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Taker IS CLASS \"taker\".\nDATA DIVISION.\n\
+             WORKING-STORAGE SECTION.\n01 O OBJECT REFERENCE.\n01 T.\n    05 E PIC X(4) OCCURS 3 VALUE \"abcd\".\n01 I PIC 9 VALUE 2.\n\
+             PROCEDURE DIVISION.\n    INVOKE Taker \"new\" RETURNING O\n    {statements}\n    MOVE 4 TO I\n    {statements}\n    DISPLAY \"AFTER\"\n    STOP RUN.\nEND PROGRAM {name}.\n"
+        )
+    };
+    let runs = ["INVOKE O \"take\" USING E(I)", "INVOKE O \"take\" USING BY CONTENT E(I)"];
+    for statements in runs {
+        let shown = common::interpreted_by(&[client("Run", statements), taker.clone()], Dialect::MicroFocus);
+        assert!(shown.matches("TAKEN").count() == 1 && shown.contains("FAILED") && !shown.contains("AFTER"), "{statements}: {shown}");
+    }
+    check_runs("oo-argument-range", client, &[taker], &runs);
 }
 
 /// A Callback stores the receiver, the message and the addresses of the parameters of "new",
@@ -2225,7 +2251,7 @@ end method "three".
 end class-object.
 end class C.
 "#;
-    let code = r#"$set ooctrl(-w)
+    let code = r#"$set ooctrl(-w) NOP64
 identification division.
 program-id. M.
 environment division.

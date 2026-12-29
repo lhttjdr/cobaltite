@@ -87,13 +87,13 @@ impl Translator<'_> {
         }
         // One of a record is made with the record (HRLHLHPDF40L).
         if i.renames.is_some() && !self.fields.names.contains_key(&item) {
-            return self.no(format!("{}, which RENAMES an item of level 77", p.name));
+            return self.no(format!("{}, which RENAMES an item of level 01 or 77", p.name));
         }
         if self.relative {
             let end = if self.is_accessor(item) { "()" } else { "" };
             return Ok(format!("{}{end}", self.fields.names[&item]));
         }
-        crate::lines::subscripts(self.method.lines.current, p);
+        crate::lines::subscripts(self.method.lines.current, p, &self.ir.files);
         if let Some(indexes) = self.reached_indexes(p)? {
             return Ok(self.path_with(item, indexes));
         }
@@ -117,12 +117,12 @@ impl Translator<'_> {
         self.fields.areas.reaching.contains(&self.fields.chain(self.program, item)[0])
     }
 
-    /// LINAGE-COUNTER of one of this program's own files, which only it sets.
+    /// LINAGE-COUNTER of a file which this program uses: its own, or one of a program around it or of the class.
     fn linage_counter(&mut self, p: &Place) -> Result<String> {
         let ir = self.ir;
         let is_it = |c: &Place| c.area == p.area && c.address == p.address;
-        let own = ir.files.iter().position(|f| f.outer.is_none() && f.linage.as_ref().is_some_and(|l| is_it(&l.counter)));
-        let Some(file) = own else { return self.no("LINAGE-COUNTER of a file of another program") };
+        let used = ir.files.iter().position(|f| f.linage.as_ref().is_some_and(|l| is_it(&l.counter)));
+        let Some(file) = used else { return self.no("LINAGE-COUNTER of a file of another program, which no other statement here uses") };
         let (n, kind, _) = self.type_of(p)?;
         let code = format!("{}.linageCounter()", self.fields.files[file]);
         Ok(match kind {

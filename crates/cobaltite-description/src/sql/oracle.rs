@@ -6,9 +6,11 @@ use std::collections::HashMap;
 use oracle::sql_type::{Bfile, Blob, CharBytes, Clob, Lob, Nclob, OracleType, RefCursor, Timestamp, ToSql};
 use oracle::{Connection, Connector, ErrorKind, FetchMode, ResultSet, Row, SqlValue, Statement, StatementBuilder};
 
-use super::database::{national_chars, national_refused, national_text, raw_bytes, Answered, Bind, BindKind, Bound, Chars, LobData, LobDone, LobInto, LobKind, LobOp, LobType, Database, Described, Failed, Returning, Scroll, SessionNls, TableKind};
+use cobaltite_plsql_base::Zoned;
+
+use super::database::{national_chars, national_refused, national_text, raw_bytes, Answered, Bind, BindKind, Bound, Chars, ColumnType, Columns, LobData, LobDone, LobInto, LobKind, LobOp, LobType, Database, Described, Failed, Fetched, Returning, Scroll, SessionNls, TableKind};
 use super::nls::Charset;
-use super::sizes::{client_bind, given_chars, long_element, plsql_bytes, table_size, text_chars, widest, DPI_MAX_BASIC_BUFFER_SIZE, TABLE_TEXT, TEXT_BIND};
+use super::sizes::{client_bind, given_bytes, long_element, plsql_bytes, short_char, short_char_text, table_size, text_chars, widest, DPI_MAX_BASIC_BUFFER_SIZE, TABLE_TEXT, TEXT_BIND};
 use crate::{Cell, Value};
 
 pub struct Oracle {
@@ -38,6 +40,8 @@ pub struct Oracle {
     /// The character set of NLS_LANG, in which it connects, with its name, see [`Codec`].
     client: Option<String>,
     codec: Codec,
+    /// The warnings of the database since [`Database::warnings`] took the last.
+    warnings: Vec<i32>,
     /// Whether the last statement of `execute` ended with ORA-24344, for [`Database::compiled_with_errors`].
     compiled_with_errors: bool,
     /// What [`Oracle::cut_given`] found after the last block, for [`Database::text_maybe_cut`].
@@ -77,6 +81,7 @@ impl Oracle {
             charsets: HashMap::new(),
             client: None,
             codec: Codec(None),
+            warnings: Vec::new(),
             compiled_with_errors: false,
             maybe_cut: None,
             national_cut: None,
@@ -97,6 +102,43 @@ impl Oracle {
         self
     }
 
+    /// [`Database::open`], and with `datetimes` [`Database::open_of_block`].
+    #[allow(clippy::too_many_arguments)]
+    fn opened(&mut self, cursor: &str, text: &Chars, binds: &[Bind], ahead: u32, scrollable: bool, locators: &[bool], nationals: &[bool], raws: &[bool], datetimes: bool) -> Answered<Vec<Option<Zoned>>> {
+        let fail = self.codec.failer();
+        let sql = text.0.clone();
+        let c = self.connection()?;
+        let mut builder = c.statement_bytes(&sql);
+        for_rows_into(&mut builder, ahead, locators.to_vec(), nationals.to_vec(), raws.to_vec());
+        if datetimes {
+            let others = column_define(Vec::new(), Vec::new(), Vec::new());
+            builder.define(move |i, t| match t {
+                OracleType::Date | OracleType::Timestamp(_) => None,
+                _ => others(i, t),
+            });
+        }
+        if scrollable {
+            builder.scrollable();
+        }
+        let statement = builder.build().map_err(fail)?;
+        let values = binds.iter().map(|b| self.bound(b)).collect::<Answered<Vec<Sent>>>()?;
+        let params: Vec<&dyn ToSql> = values.iter().map(|s| s as &dyn ToSql).collect();
+        let rows = statement.into_result_set(&params).map_err(fail)?;
+        self.cursors.insert(cursor.to_string(), OpenCursor { at: self.current.clone(), rows, nationals: nationals.to_vec(), defined_raws: Some(raws.to_vec()), hexed: Vec::new() });
+        if !datetimes {
+            return Ok(Vec::new());
+        }
+        let info = self.cursors[cursor].rows.column_info();
+        Ok(info
+            .iter()
+            .map(|c| match c.oracle_type() {
+                OracleType::TimestampTZ(_) => Some(Zoned::Zone),
+                OracleType::TimestampLTZ(_) => Some(Zoned::Local),
+                _ => None,
+            })
+            .collect())
+    }
+
     fn connection(&self) -> Answered<&Connection> {
         // As the database says when a statement is executed without a connection.
         self.connections.get(&self.current).ok_or_else(|| Failed::Database { code: 1012, message: "ORA-01012: not logged on".into(), offset: None })
@@ -111,9 +153,14 @@ impl Oracle {
         let fail = self.codec.failer();
         match b.kind {
             BindKind::Char(n) if plsql => statement.bind_char_bytes(at, b.value.as_ref().map(|c| c.0.as_slice()), n).map_err(fail),
-            // A text by the declared length of its host variable too (`given_chars`, T0571).
+            // A text by the declared length of its host variable too (`given_bytes`, T0571), one of 32767 bytes
+            // in a bind whose size counts bytes, so that the last of them is not lost (T0908).
             BindKind::Text if plsql => {
-                let sent = Sent { value: SentValue::Chars(b.value.as_ref().map(|c| c.0.clone())), oratype: OracleType::Varchar2(given_chars(b, self.widest())) };
+                let (bytes, widest) = (given_bytes(b, self.widest()), self.widest());
+                if bytes == DPI_MAX_BASIC_BUFFER_SIZE {
+                    return statement.bind_varchar2_bytes(at, b.value.as_ref().map(|c| c.0.as_slice()), bytes).map_err(fail);
+                }
+                let sent = Sent { value: SentValue::Chars(b.value.as_ref().map(|c| c.0.clone())), oratype: OracleType::Varchar2(bytes / widest) };
                 statement.bind(at, &sent).map_err(fail)
             }
             // A RAW by the most of a RAW of PL/SQL, 32767 bytes, as texts have at least 8191 characters: a value
@@ -195,6 +242,7 @@ impl Oracle {
                 let size = value.as_ref().map_or(1, |bytes| bytes.len().max(1)) as u32;
                 Sent { value: SentValue::Raw(value), oratype: OracleType::Raw(size) }
             }
+            BindKind::Zoned(_) => return Err(Failed::Refused("internal error: a bind variable of the kind of a column with a time zone".into())),
             BindKind::Locator(kind) => {
                 let handle: u64 = ascii("locator of a LOB")?.and_then(|v| v.parse().ok()).ok_or_else(|| refused("locator of a LOB"))?;
                 match self.lobs.get(&handle) {
@@ -246,14 +294,14 @@ impl Oracle {
 
     /// The bytes of the buffer of the client of each of `binds` (`None` for one which is no scalar), as
     /// `bind_one` sizes it, for a text (`BindKind::Text`) in NLS_LANG, in a block of PL/SQL or CALL
-    /// (`plsql`) by its declared length too (`given_chars`), else as `bound` does (`text_chars`), and
+    /// (`plsql`) by its declared length too (`given_bytes`), else as `bound` does (`text_chars`), and
     /// for a national text in UTF-8; 0 for the others. Taken before the block runs, as what it gives
     /// back replaces the values.
     fn sizes<'b>(&self, binds: impl Iterator<Item = Option<&'b Bind>>, plsql: bool) -> Vec<u32> {
         let widest = self.widest();
         binds
             .map(|b| match b {
-                Some(b) if b.kind == BindKind::Text && plsql => given_chars(b, widest) * widest,
+                Some(b) if b.kind == BindKind::Text && plsql => given_bytes(b, widest),
                 Some(b) if b.kind == BindKind::Text => text_chars(b.value.as_ref().map_or(0, |v| v.0.len()), widest) * widest,
                 Some(b) if b.kind == BindKind::National => {
                     let bytes = b.value.as_ref().and_then(|v| national_text(v).ok()).map_or(0, |t| t.len());
@@ -285,14 +333,14 @@ impl Oracle {
     }
 
     /// As [`Oracle::cut_given`] for the elements of the host tables of VARCHAR2 of a block (`execute_block`),
-    /// bound as a PL/SQL table of VARCHAR2(8000), 8000 characters of NLS_LANG, or of more characters where the
+    /// bound as a PL/SQL table of VARCHAR2(8000), 8000 characters of NLS_LANG, or of 32767 bytes where the
     /// elements need them (`table_size`, T0569): where NLS_LANG is not the
     /// database character set, Oracle Database Free 23.26.4 gives a longer value back cut to the whole
     /// characters within 8000 times the widest character of NLS_LANG (8000 bytes in US7ASCII, 16000 in
     /// JA16SJIS, 24000 in UTF8, 32000 in AL32UTF8) without an error, as it does a text (T0535,
     /// `host_tables_and_national_binds_in_each_character_set_t0535`); in the same set it does not cut. The
     /// first element which may be a cut one is kept for USQ056, unless a scalar already is. `tables`: the
-    /// size of each host table as it was bound (`table_size`), 0 for another bind variable.
+    /// bytes of an element of each host table as it was bound (`table_size`), 0 for another bind variable.
     fn cut_given_elements(&mut self, text: &Chars, binds: &[Bound], tables: &[u32]) {
         if self.maybe_cut.is_some() || !self.charsets_differ() {
             return;
@@ -304,7 +352,7 @@ impl Oracle {
             if !given.get(i).copied().unwrap_or(true) {
                 continue;
             }
-            let bind = tables.get(i).copied().unwrap_or(TABLE_TEXT) as usize * widest;
+            let bind = tables.get(i).map_or(TABLE_TEXT as usize * widest, |&n| n as usize);
             if let Some(long) = elements.iter().flatten().map(|e| e.0.len()).find(|&n| widest > 0 && n + widest > bind) {
                 self.maybe_cut = Some((long, bind as u32));
                 return;
@@ -345,6 +393,13 @@ impl Oracle {
         match self.cursors.get_mut(cursor) {
             Some(c) => Ok(c),
             None => Err(Failed::Database { code: 1001, message: "ORA-01001: invalid cursor".into(), offset: None }),
+        }
+    }
+
+    /// Keeps the warning of the last call to the connection `at`, if it had one, for [`Database::warnings`].
+    fn keep_warning(&mut self, at: &str) {
+        if let Some(d) = self.connections.get(at).and_then(Connection::last_warning).as_ref().and_then(oracle::Error::db_error) {
+            self.warnings.push(d.code());
         }
     }
 
@@ -500,19 +555,23 @@ fn timestamp_of(text: &str) -> Option<Timestamp> {
     Timestamp::new(sign * i32::try_from(y).ok()?, m, day, h, mi, s, 0).ok()
 }
 
+/// A DATE of the database as `Bind` has it ([`timestamp_of`]).
+fn date_text(t: Timestamp) -> Chars {
+    let sign = if t.year() < 0 { "-" } else { "" };
+    Chars::utf8(format!("{sign}{:04}-{:02}-{:02} {:02}:{:02}:{:02}", t.year().abs(), t.month(), t.day(), t.hour(), t.minute(), t.second()))
+}
+
 /// What a block of PL/SQL gave back to the bind variable `i` (from 1), as `Bind` has it.
 fn given_back(codec: Codec, statement: &Statement, i: usize, b: &Bind) -> Answered<Option<Chars>> {
     let fail = codec.failer();
     match b.kind {
         BindKind::Date => {
             let t: Option<Timestamp> = statement.bind_value(i).map_err(fail)?;
-            Ok(t.map(|t| {
-                let sign = if t.year() < 0 { "-" } else { "" };
-                Chars::utf8(format!("{sign}{:04}-{:02}-{:02} {:02}:{:02}:{:02}", t.year().abs(), t.month(), t.day(), t.hour(), t.minute(), t.second()))
-            }))
+            Ok(t.map(date_text))
         }
         // A locator is a LOB of the database, which a block leaves as it was: its handle stays.
-        BindKind::Locator(_) => Ok(b.value.clone()),
+        // The last is no kind of a bind variable (`Oracle::bound` refuses it).
+        BindKind::Locator(_) | BindKind::Zoned(_) => Ok(b.value.clone()),
         // A RAW which a block gave back, as hexadecimal characters.
         BindKind::Raw => {
             let v: Option<Vec<u8>> = statement.bind_value(i).map_err(fail)?;
@@ -529,20 +588,21 @@ fn given_back(codec: Codec, statement: &Statement, i: usize, b: &Bind) -> Answer
 /// How the rows of a cursor are fetched: of a query, and of a cursor variable which a block opens,
 /// which takes them from the statement of the block.
 fn for_rows(builder: &mut StatementBuilder) {
-    for_rows_into(builder, Vec::new(), Vec::new(), Vec::new());
+    for_rows_into(builder, 0, Vec::new(), Vec::new(), Vec::new());
 }
 
-/// The same, with the columns which go into locators of LOBs, `true` from the first: those are
+/// The same, with `ahead` rows fetched by the execution and with each batch after it, as PREFETCH of Pro*COBOL
+/// has it, and with the columns which go into locators of LOBs, `true` from the first: those are
 /// fetched as LOBs. And those which go into PIC N host variables, `true` from the first: those are
 /// fetched in the national character set (`national_define`). And those which go into host
 /// variables of EXEC SQL VAR ... IS RAW, VARRAW, LONG RAW or LONG VARRAW, `true` from the first:
 /// a RAW or LONG RAW column of those is fetched as it is, as its bytes.
-fn for_rows_into(builder: &mut StatementBuilder, locators: Vec<bool>, nationals: Vec<bool>, raws: Vec<bool>) {
+fn for_rows_into(builder: &mut StatementBuilder, ahead: u32, locators: Vec<bool>, nationals: Vec<bool>, raws: Vec<bool>) {
     if locators.contains(&true) {
         builder.lob_locator();
     }
-    // Each row is fetched when it is wanted: none before, and one at a time.
-    builder.prefetch_rows(0).fetch_array_size(1);
+    // One row at a time; OCI fetches `ahead` rows before they are wanted, and no memory limits them.
+    builder.prefetch_rows(ahead).fetch_array_size(1);
     // A date, a time, an interval, RAW or a BLOB into a character host variable: Oracle
     // converts it to characters, a DATE and the others with the NLS formats of the session
     // (Pro*COBOL Programmer's Guide 10.2, 4-36, "Explicit Control Over DATE String Format";
@@ -577,6 +637,30 @@ fn column_define(locators: Vec<bool>, nationals: Vec<bool>, raws: Vec<bool>) -> 
         OracleType::BinaryFloat | OracleType::BinaryDouble => Some(OracleType::Varchar2(4000)),
         OracleType::LongRaw => Some(OracleType::Long),
         _ => None,
+    }
+}
+
+/// What a column of the type `t` of a query is for a numeric host variable. The names are those which Oracle Database Free 23.26.4 has in
+/// the text of ORA-00932 (design/probes/procobol-sqlca/oci-10.txt, "C16", oci-17.txt and oci-18.txt); one which was not measured is
+/// [`ColumnType::Unknown`]. So are ROWID and UROWID: the text has DTYRID for the one and ROWID for the other, and ODPI-C has one type for both.
+fn column_type(t: &OracleType) -> ColumnType {
+    match t {
+        OracleType::Char(_) | OracleType::Varchar2(_) | OracleType::NChar(_) | OracleType::NVarchar2(_) => ColumnType::Text,
+        OracleType::Date => ColumnType::NoNumber("DATE"),
+        OracleType::Timestamp(_) => ColumnType::NoNumber("TIMESTAMP"),
+        OracleType::TimestampTZ(_) => ColumnType::NoNumber("TIMESTAMP WITH TIME ZONE"),
+        OracleType::TimestampLTZ(_) => ColumnType::NoNumber("TIMESTAMP WITH LOCAL TIME ZONE"),
+        OracleType::IntervalDS(..) => ColumnType::NoNumber("INTERVAL DAY TO SECOND"),
+        OracleType::IntervalYM(_) => ColumnType::NoNumber("INTERVAL YEAR TO MONTH"),
+        OracleType::Raw(_) => ColumnType::NoNumber("BINARY"),
+        OracleType::CLOB | OracleType::NCLOB => ColumnType::NoNumber("CLOB"),
+        OracleType::BLOB => ColumnType::NoNumber("BLOB"),
+        OracleType::BFILE => ColumnType::NoNumber("BFILE"),
+        OracleType::Rowid => ColumnType::Unknown("ROWID or UROWID"),
+        OracleType::Long => ColumnType::Unknown("LONG"),
+        OracleType::LongRaw => ColumnType::Unknown("LONG RAW"),
+        OracleType::Number(..) | OracleType::Float(_) | OracleType::Int64 | OracleType::UInt64 | OracleType::BinaryFloat | OracleType::BinaryDouble | OracleType::Boolean => ColumnType::Other,
+        _ => ColumnType::Unknown("JSON, XMLTYPE, VECTOR, REF CURSOR or of an object"),
     }
 }
 
@@ -654,8 +738,8 @@ fn cell(codec: Codec, row: &Row, i: usize) -> Answered<Cell> {
     match t {
         OracleType::Number(..) | OracleType::Float(_) | OracleType::Int64 => {
             let text: String = v.get().map_err(fail)?;
-            match super::database::oracle_number(&text) {
-                Some(d) => Ok(Cell::Value(Value::Number(d))),
+            match super::database::oracle_value(&text) {
+                Some(v) => Ok(Cell::Value(v)),
                 None => Err(Failed::Refused(format!("the number {text} of the column {} of a row is no NUMBER of Oracle (SQL Language Reference 23, 2-12)", i + 1))),
             }
         }
@@ -690,6 +774,19 @@ fn cell(codec: Codec, row: &Row, i: usize) -> Answered<Cell> {
         // A RAW or LONG RAW into a RAW host variable, which is not converted (`column_define`):
         // its bytes (Pro*COBOL Programmer's Guide 10.2, Table 4-9 on 4-31; 23, 4.1.2.15).
         OracleType::Raw(_) | OracleType::LongRaw => Ok(Cell::Value(Value::Bytes(v.get::<Vec<u8>>().map_err(fail)?))),
+        // Those of a statement of a block, which the interpreter takes as they are (`Database::open_of_block`).
+        OracleType::Date | OracleType::Timestamp(_) => {
+            let t: Timestamp = v.get().map_err(fail)?;
+            if t.year() < 1 {
+                return Err(Failed::Refused(format!("not supported yet in PL/SQL: the date before the year 1 of the column {} of a row", i + 1)));
+            }
+            // As many digits as the column has, which TO_CHAR gives by default.
+            let fraction = match v.oracle_type().map_err(fail)? {
+                OracleType::Timestamp(n) => Some(format!("{:09}", t.nanosecond())[..usize::from(*n).min(9)].to_string()),
+                _ => None,
+            };
+            Ok(Cell::Datetime(crate::Datetime { date: Some((t.year() as u32, t.month(), t.day())), time: Some((t.hour(), t.minute(), t.second())), fraction }))
+        }
         // Dates, times, intervals and BLOB are defined as texts (`column_define`), and so are RAW
         // and LONG RAW columns which go into no RAW host variable, so that the database converts
         // them as it does for a character host variable (the hexadecimal characters of a RAW,
@@ -753,6 +850,10 @@ impl Database for Oracle {
         Ok(())
     }
 
+    fn compiles_blocks(&self) -> bool {
+        true
+    }
+
     fn compiled_with_errors(&mut self) -> bool {
         std::mem::take(&mut self.compiled_with_errors)
     }
@@ -785,9 +886,10 @@ impl Database for Oracle {
         let rowid = statement.last_row_id().map_err(fail)?;
         drop(statement);
         self.rowid = rowid;
-        // Success with information of OCI (Database Error Messages 19, ORA-24344).
-        let warning = if ddl { self.connection()?.last_warning() } else { None };
-        self.compiled_with_errors = warning.and_then(|w| w.db_error().map(|e| e.code())) == Some(24344);
+        let before = self.warnings.len();
+        self.keep_warning(&self.current.clone());
+        // Success with information of OCI (Database Error Messages 19, ORA-24344), of this statement and not of one before it.
+        self.compiled_with_errors = ddl && self.warnings[before..].contains(&24344);
         if plsql {
             self.cut_given(text, binds.iter().map(Some), &sizes);
             self.national_given(text, binds.iter().map(Some), &sizes);
@@ -812,6 +914,17 @@ impl Database for Oracle {
                 Bound::One(_) | Bound::Cursor(_) => 0,
             });
         }
+        if self.charsets_differ() {
+            let client = self.client.as_deref().unwrap_or("AL32UTF8");
+            let shown = super::database::Texts(self.codec.0).shown(text);
+            for (i, b) in binds.iter().enumerate() {
+                let Bound::Table { kind, elements, .. } = b else { continue };
+                // One of which the block only gives the elements a value does not read them.
+                if let Some((j, bytes, most)) = short_char(*kind, elements, client).filter(|_| !super::to_database::only_given(&shown, &(i + 1).to_string())) {
+                    return Err(Failed::Refused(short_char_text(i + 1, j + 1, bytes, most, client, &self.charset().unwrap_or_default())));
+                }
+            }
+        }
         let fail = self.codec.failer();
         let sql = text.0.clone();
         let c = self.connection()?;
@@ -831,13 +944,13 @@ impl Database for Oracle {
                     // CHARF as SQLT_AFC with `value_sz` of the bytes of an element and `maxarr_len`
                     // of the elements passed (Pro*COBOL Programmer's Guide 19c, 4.1.2.2
                     // GUID-C6E97CC3, 6.6 GUID-F737A34F, 6.6.1 GUID-FD098D13; T0387). The others
-                    // with sizes of at most the 32767 bytes of a variable which is not a dynamic bind,
-                    // with up to 4 bytes for a character (`table_size`).
+                    // with sizes of at most the 32767 bytes of a variable which is not a dynamic bind
+                    // (`table_size`), which count bytes too (T0908).
                     match kind {
                         TableKind::Charf(n) => statement.bind_char_array_bytes(i + 1, &values, *n).map_err(fail)?,
                         TableKind::Number => statement.bind_array_bytes(i + 1, &values, &OracleType::Number(0, 0)).map_err(fail)?,
-                        TableKind::Char => statement.bind_array_bytes(i + 1, &values, &OracleType::Char(tables[i])).map_err(fail)?,
-                        TableKind::Varchar2 => statement.bind_array_bytes(i + 1, &values, &OracleType::Varchar2(tables[i])).map_err(fail)?,
+                        TableKind::Char => statement.bind_char_array_bytes(i + 1, &values, tables[i]).map_err(fail)?,
+                        TableKind::Varchar2 => statement.bind_varchar2_array_bytes(i + 1, &values, tables[i]).map_err(fail)?,
                         // The bytes, which Oracle takes with no conversion (Table 4-9 on 4-31).
                         TableKind::Raw => {
                             let raws: Vec<Option<Vec<u8>>> = elements
@@ -883,6 +996,7 @@ impl Database for Oracle {
         let rowid = statement.last_row_id().map_err(fail)?;
         drop(statement);
         self.rowid = rowid;
+        self.keep_warning(&self.current.clone());
         self.cut_given(text, binds.iter().map(|b| match b {
             Bound::One(b) => Some(b),
             Bound::Table { .. } | Bound::Cursor(_) => None,
@@ -966,6 +1080,7 @@ impl Database for Oracle {
                 // In the national character set, as a PIC N host variable has it (14.8.5).
                 Returning::National => OracleType::NVarchar2(TEXT_BIND),
                 Returning::Boolean => OracleType::Boolean,
+                Returning::Date => OracleType::Date,
                 // A RAW host variable: a RAW, whose bytes come with no conversion (Table 4-9 on
                 // 4-31), of the size of the text above.
                 Returning::Raw => OracleType::Raw(32767),
@@ -994,6 +1109,7 @@ impl Database for Oracle {
                     };
                     Column::Lob(lobs, *handle)
                 }
+                Returning::Date => Column::Text(statement.returned_values::<_, Option<Timestamp>>(i).map_err(fail)?.into_iter().map(|t| t.map(date_text)).collect()),
                 Returning::Boolean => Column::Text(
                     statement.returned_values::<_, Option<bool>>(i).map_err(fail)?.into_iter().map(|b| b.map(|x| Chars::utf8(if x { "TRUE" } else { "FALSE" }))).collect(),
                 ),
@@ -1068,21 +1184,12 @@ impl Database for Oracle {
         Ok((count, rows))
     }
 
-    fn open(&mut self, cursor: &str, text: &Chars, binds: &[Bind], scrollable: bool, locators: &[bool], nationals: &[bool], raws: &[bool]) -> Answered<()> {
-        let fail = self.codec.failer();
-        let sql = text.0.clone();
-        let c = self.connection()?;
-        let mut builder = c.statement_bytes(&sql);
-        for_rows_into(&mut builder, locators.to_vec(), nationals.to_vec(), raws.to_vec());
-        if scrollable {
-            builder.scrollable();
-        }
-        let statement = builder.build().map_err(fail)?;
-        let values = binds.iter().map(|b| self.bound(b)).collect::<Answered<Vec<Sent>>>()?;
-        let params: Vec<&dyn ToSql> = values.iter().map(|s| s as &dyn ToSql).collect();
-        let rows = statement.into_result_set(&params).map_err(fail)?;
-        self.cursors.insert(cursor.to_string(), OpenCursor { at: self.current.clone(), rows, nationals: nationals.to_vec(), defined_raws: Some(raws.to_vec()), hexed: Vec::new() });
-        Ok(())
+    fn open(&mut self, cursor: &str, text: &Chars, binds: &[Bind], ahead: u32, scrollable: bool, locators: &[bool], nationals: &[bool], raws: &[bool]) -> Answered<()> {
+        self.opened(cursor, text, binds, ahead, scrollable, locators, nationals, raws, false).map(|_| ())
+    }
+
+    fn open_of_block(&mut self, cursor: &str, text: &Chars, binds: &[Bind]) -> Answered<Vec<Option<Zoned>>> {
+        self.opened(cursor, text, binds, 0, false, &[], &[], &[], true)
     }
 
     fn nationals(&mut self, cursor: &str, nationals: &[bool], raws: &[bool]) -> Answered<()> {
@@ -1108,6 +1215,22 @@ impl Database for Oracle {
         open.nationals = nationals.to_vec();
         open.defined_raws = Some(raws.to_vec());
         Ok(())
+    }
+
+    fn columns(&mut self, cursor: &str, decimal: bool) -> Answered<Option<Columns>> {
+        let fail = self.codec.failer();
+        let Some(open) = self.cursors.get(cursor) else { return Ok(None) };
+        // The types of the query, not those which its columns are defined as.
+        let types = open.rows.column_info().iter().map(|c| column_type(c.oracle_type())).collect();
+        let c = self.connections.get(&open.at).ok_or_else(|| Failed::Refused("internal error: the connection of an open cursor is not there (Oracle::columns)".into()))?;
+        let (server, _) = c.server_version().map_err(fail)?;
+        let decimal = if decimal {
+            let characters: String = c.query_row_as("SELECT VALUE FROM NLS_SESSION_PARAMETERS WHERE PARAMETER = 'NLS_NUMERIC_CHARACTERS'", &[]).map_err(fail)?;
+            characters.chars().next()
+        } else {
+            None
+        };
+        Ok(Some(Columns { release: server.major(), decimal, types }))
     }
 
     fn parse(&mut self, text: &Chars) -> Answered<()> {
@@ -1210,36 +1333,41 @@ impl Database for Oracle {
                 }
             }
         }?;
+        self.keep_warning(&at);
         self.keep_lobs(&at, kept);
         Ok(got)
     }
 
-    fn fetch(&mut self, cursor: &str, n: usize, into: &[Option<LobInto>]) -> Answered<Vec<Vec<Cell>>> {
-        let (rows, done) = self.fetch_until_error(cursor, n, into);
-        done.map(|()| rows)
-    }
-
-    /// The rows come one by one (`fetch_array_size(1)`), so those before that of an error are known.
-    fn fetch_until_error(&mut self, cursor: &str, n: usize, into: &[Option<LobInto>]) -> (Vec<Vec<Cell>>, Answered<()>) {
+    fn fetch(&mut self, cursor: &str, n: usize, into: &[Option<LobInto>]) -> Fetched {
         let at = self.current.clone();
         let (codec, fail) = (self.codec, self.codec.failer());
         let mut out = Vec::new();
         let mut kept = Vec::new();
-        let done = match self.cursor(cursor) {
-            Err(e) => Err(e),
-            Ok(OpenCursor { rows, nationals, hexed, .. }) => loop {
-                if out.len() == n {
-                    break Ok(());
+        let mut ended = Ok(());
+        while out.len() < n {
+            let OpenCursor { rows, nationals, hexed, .. } = match self.cursor(cursor) {
+                Ok(open) => open,
+                Err(e) => return (out, Err(e)),
+            };
+            let got = match rows.next() {
+                None => break,
+                Some(row) => row.map_err(fail).and_then(|row| row_cells(codec, &row, out.len(), into, nationals, hexed, &mut kept)),
+            };
+            match got {
+                Ok(cells) => out.push(cells),
+                Err(e) => {
+                    ended = Err(e);
+                    break;
                 }
-                let Some(row) = rows.next() else { break Ok(()) };
-                match row.map_err(fail).and_then(|row| row_cells(codec, &row, out.len(), into, nationals, hexed, &mut kept)) {
-                    Ok(cells) => out.push(cells),
-                    Err(e) => break Err(e),
-                }
-            },
-        };
+            }
+            self.keep_warning(&at);
+        }
         self.keep_lobs(&at, kept);
-        (out, done)
+        (out, ended)
+    }
+
+    fn warnings(&mut self) -> Vec<i32> {
+        std::mem::take(&mut self.warnings)
     }
 
     fn close(&mut self, cursor: &str) -> Answered<()> {
@@ -1956,13 +2084,13 @@ mod plsql_cases {
                 continue;
             };
             for client in clients {
-                let open = || {
+                let open = |client: Option<Charset>| {
                     let mut db = Oracle::new(at.clone(), Some(23)).with_client(client.map(|c| (c.name().to_string(), c)));
                     db.connect("COBALTITE", "COBALTITE", None).unwrap();
                     db
                 };
-                let mut oracle = open();
-                let mut interpreter = Interpreted::new(Some(Box::new(open())), 23).with_client(client);
+                let mut oracle = open(client);
+                let mut interpreter = Interpreted::new(Some(Box::new(open(None))), 23).with_client(client);
                 for block in &blocks {
                     let Ok(text) = client.map_or_else(|| Ok(Chars::utf8(block)), |c| c.encode(block).map(Chars)) else { continue };
                     let mut shown = Vec::new();
@@ -2026,12 +2154,13 @@ mod plsql_cases {
 
     impl Both {
         fn new(at: &str, client: Option<Charset>) -> Both {
-            let open = || {
+            let open = |client: Option<Charset>| {
                 let mut db = Oracle::new(at.to_string(), Some(23)).with_client(client.map(|c| (c.name().to_string(), c)));
                 db.connect("COBALTITE", "COBALTITE", None).unwrap();
                 db
             };
-            Both(open(), Interpreted::new(Some(Box::new(open())), 23).with_client(client), client)
+            // The database of the interpreter is connected to in UTF-8, as `database::open` does.
+            Both(open(client), Interpreted::new(Some(Box::new(open(None))), 23).with_client(client), client)
         }
 
         fn run(&mut self, block: &str, one: &Bound) -> [String; 2] {
@@ -2062,13 +2191,613 @@ mod plsql_cases {
         }
     }
 
+    /// Oracle, and the interpreter beside it with a connection of its own, which execute the same statements of a session. A `$` in a
+    /// name is `O` for the one and `I` for the other, so that each has its own table and units.
+    struct Sessions(Oracle, Interpreted);
+
+    impl Sessions {
+        fn new(at: &str) -> Sessions {
+            let open = || {
+                let mut db = Oracle::new(at.to_string(), Some(23));
+                db.connect("COBALTITE", "COBALTITE", None).unwrap();
+                db
+            };
+            let mut interpreter = Interpreted::new(Some(Box::new(open())), 23);
+            // What a CALL gives which NO_DATA_FOUND ends: as Oracle has it (UPL003).
+            interpreter.call_not_found(super::super::decide_at("UPL003", &[("UPL003".to_string(), "measured".to_string())]));
+            Sessions(open(), interpreter)
+        }
+
+        /// What each step gives, `ok` with the text of the bind variable `:1` if it has one, or its error without the Help line; of a query
+        /// its rows. The interpreter has no name of a unit in the lines of ORA-06512, which is taken away. The steps `COMMIT` and `ROLLBACK` are those of the program.
+        fn run(&mut self, steps: &[&str]) -> [Vec<String>; 2] {
+            fn one(db: &mut dyn Database, own: &str, step: &str) -> String {
+                let text = step.replace("P7$", &format!("P7{own}"));
+                let shown = |f: Failed| match f {
+                    Failed::Database { message, .. } => String::from_utf8(message.0).unwrap().lines().filter(|l| !l.starts_with("Help: ")).collect::<Vec<_>>().join(" | "),
+                    Failed::Refused(why) => format!("refused {why}"),
+                };
+                let given = match step {
+                    "COMMIT" => db.commit().map(|()| "ok".into()),
+                    "ROLLBACK" => db.rollback().map(|()| "ok".into()),
+                    _ if step.starts_with("SELECT") => db.open("Q", &Chars::utf8(&text), &[], 0, false, &[], &[], &[]).and_then(|()| {
+                        let rows = super::super::database::all_rows(db.fetch("Q", 100, &[]))?;
+                        db.close("Q")?;
+                        Ok(format!("{rows:?}"))
+                    }),
+                    _ => {
+                        let mut binds = vec![Bind { value: None, kind: BindKind::Text, declared: 0 }];
+                        binds.truncate(usize::from(step.contains(":1")));
+                        db.execute(&Chars::utf8(&text), &mut binds).map(|_| {
+                            let errors = if db.compiled_with_errors() { " with errors" } else { "" };
+                            let value = binds.first().map_or(String::new(), |b| format!(" {}", b.value.as_ref().map_or("NULL".into(), |c| String::from_utf8_lossy(&c.0).into_owned())));
+                            format!("ok{errors}{value}")
+                        })
+                    }
+                };
+                given.unwrap_or_else(shown).replace(&format!("P7{own}"), "P7$").replace("at \"COBALTITE.CBL_P7$A\", line", "at line")
+            }
+            [steps.iter().map(|s| one(&mut self.0, "O", s)).collect(), steps.iter().map(|s| one(&mut self.1, "I", s)).collect()]
+        }
+    }
+
+    /// The steps of each case give the same with `plsql = "interpreter"` and `connect` as in the database, but for those of `refused`: there
+    /// the interpreter refuses the step with the text given.
+    fn as_the_database(cases: &[(&str, &[&str])], refused: &[(&str, usize, &str)]) {
+        // The tests use the same names of tables and units.
+        static ONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+        let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
+        at_both_databases(|_, at| {
+            let mut wrong = Vec::new();
+            for (name, steps) in cases {
+                let mut both = Sessions::new(at);
+                let units = ["DROP TABLE IF EXISTS CBL_P7$", "CREATE TABLE CBL_P7$ (N NUMBER, D DATE)"];
+                assert_eq!(both.run(&units), [["ok", "ok"], ["ok", "ok"]], "{name}");
+                let [oracle, interpreter] = both.run(steps);
+                for (i, step) in steps.iter().enumerate() {
+                    let right = match refused.iter().find(|r| r.0 == *name && r.1 == i) {
+                        Some(r) => interpreter[i].starts_with("refused ") && interpreter[i].contains(r.2) && !oracle[i].starts_with("refused"),
+                        None => oracle[i] == interpreter[i],
+                    };
+                    if !right {
+                        wrong.push(format!("{name} | {step}\n    Oracle      {}\n    interpreter {}", oracle[i], interpreter[i]));
+                    }
+                }
+                let _ = both.run(&["ROLLBACK", "DROP PROCEDURE CBL_P7$A", "DROP FUNCTION CBL_P7$F", "DROP PACKAGE CBL_P7$K", "DROP TABLE CBL_P7$"]);
+            }
+            wrong
+        });
+    }
+
+    const COUNT: &str = "SELECT LISTAGG(N, ' ') WITHIN GROUP (ORDER BY N) FROM CBL_P7$";
+
+    /// A block which fails leaves nothing of what it changed since its last COMMIT or ROLLBACK, as a statement of the database, also one of
+    /// EXECUTE IMMEDIATE and one of a CALL; the savepoints of the program and of the block are those which the database has then. A
+    /// refused block leaves nothing either.
+    #[test]
+    #[ignore = "needs an Oracle database: set COBALTITE_ORACLE and COBALTITE_ORACLE_JA16SJIS, see tools/oracle-test.sh"]
+    fn a_block_which_fails_leaves_nothing_as_in_the_database() {
+        const FIRST: &str = "INSERT INTO CBL_P7$ (N) VALUES (1)";
+        let cases: &[(&str, &[&str])] = &[
+            ("unhandled", &[FIRST, "BEGIN INSERT INTO CBL_P7$ (N) VALUES (2); RAISE_APPLICATION_ERROR(-20001, 'S'); END;", COUNT, "COMMIT", COUNT]),
+            ("handled", &[FIRST, "BEGIN INSERT INTO CBL_P7$ (N) VALUES (2); RAISE_APPLICATION_ERROR(-20001, 'S'); EXCEPTION WHEN OTHERS THEN NULL; END;", COUNT]),
+            ("commit", &[FIRST, "BEGIN INSERT INTO CBL_P7$ (N) VALUES (2); COMMIT; INSERT INTO CBL_P7$ (N) VALUES (3); RAISE NO_DATA_FOUND; END;", COUNT, "ROLLBACK", COUNT]),
+            ("commit work", &[FIRST, "BEGIN COMMIT WORK; INSERT INTO CBL_P7$ (N) VALUES (3); RAISE NO_DATA_FOUND; END;", COUNT, "ROLLBACK", COUNT]),
+            ("rollback", &[FIRST, "BEGIN INSERT INTO CBL_P7$ (N) VALUES (2); ROLLBACK; INSERT INTO CBL_P7$ (N) VALUES (3); RAISE NO_DATA_FOUND; END;", COUNT]),
+            ("savepoint of the block", &[FIRST, "BEGIN SAVEPOINT A; INSERT INTO CBL_P7$ (N) VALUES (2); ROLLBACK TO A; INSERT INTO CBL_P7$ (N) VALUES (3); RAISE NO_DATA_FOUND; END;", COUNT, "ROLLBACK TO A", COUNT]),
+            ("savepoint of the program", &[FIRST, "SAVEPOINT S", "INSERT INTO CBL_P7$ (N) VALUES (2)", "BEGIN INSERT INTO CBL_P7$ (N) VALUES (3); RAISE NO_DATA_FOUND; END;", COUNT, "ROLLBACK TO S", COUNT]),
+            ("back to the program's", &[FIRST, "SAVEPOINT S", "INSERT INTO CBL_P7$ (N) VALUES (2)", "BEGIN INSERT INTO CBL_P7$ (N) VALUES (3); ROLLBACK TO SAVEPOINT S; INSERT INTO CBL_P7$ (N) VALUES (4); RAISE NO_DATA_FOUND; END;", COUNT]),
+            ("a name of the program again", &[FIRST, "SAVEPOINT A", "INSERT INTO CBL_P7$ (N) VALUES (2)", "BEGIN INSERT INTO CBL_P7$ (N) VALUES (3); SAVEPOINT A; INSERT INTO CBL_P7$ (N) VALUES (4); RAISE NO_DATA_FOUND; END;", COUNT, "ROLLBACK TO A", COUNT]),
+            ("set transaction after a block", &["BEGIN NULL; END;", "SET TRANSACTION READ ONLY", "BEGIN INSERT INTO CBL_P7$ (N) VALUES (3); END;", "ROLLBACK"]),
+            ("set transaction in a block", &["BEGIN SET TRANSACTION READ ONLY; RAISE NO_DATA_FOUND; END;", FIRST, COUNT]),
+            (
+                "nested",
+                &[
+                    FIRST,
+                    "BEGIN INSERT INTO CBL_P7$ (N) VALUES (2); BEGIN EXECUTE IMMEDIATE 'BEGIN INSERT INTO CBL_P7$ (N) VALUES (3); RAISE NO_DATA_FOUND; END;'; EXCEPTION WHEN OTHERS THEN NULL; END; INSERT INTO CBL_P7$ (N) VALUES (4); END;",
+                    COUNT,
+                    "ROLLBACK",
+                    COUNT,
+                ],
+            ),
+            (
+                "nested with a commit",
+                &[
+                    FIRST,
+                    "BEGIN INSERT INTO CBL_P7$ (N) VALUES (2); BEGIN EXECUTE IMMEDIATE 'BEGIN INSERT INTO CBL_P7$ (N) VALUES (3); COMMIT; INSERT INTO CBL_P7$ (N) VALUES (5); RAISE NO_DATA_FOUND; END;'; EXCEPTION WHEN OTHERS THEN NULL; END; INSERT INTO CBL_P7$ (N) VALUES (4); RAISE NO_DATA_FOUND; END;",
+                    COUNT,
+                    "ROLLBACK",
+                    COUNT,
+                ],
+            ),
+            ("a subprogram of the block", &[FIRST, "DECLARE PROCEDURE P IS BEGIN INSERT INTO CBL_P7$ (N) VALUES (3); RAISE NO_DATA_FOUND; END; BEGIN P; EXCEPTION WHEN OTHERS THEN NULL; END;", COUNT]),
+            (
+                "forall",
+                &[
+                    FIRST,
+                    "DECLARE TYPE T IS TABLE OF NUMBER INDEX BY PLS_INTEGER; X T; BEGIN X(1) := 5; X(3) := 7; FORALL I IN 1..3 INSERT INTO CBL_P7$ (N) VALUES (X(I)); END;",
+                    COUNT,
+                    "DECLARE TYPE T IS TABLE OF NUMBER INDEX BY PLS_INTEGER; X T; BEGIN X(1) := 5; X(3) := 7; FORALL I IN 1..3 INSERT INTO CBL_P7$ (N) VALUES (X(I)); EXCEPTION WHEN OTHERS THEN NULL; END;",
+                    COUNT,
+                ],
+            ),
+            ("call", &[FIRST, "CREATE PROCEDURE CBL_P7$A IS BEGIN INSERT INTO CBL_P7$ (N) VALUES (2); RAISE NO_DATA_FOUND; END;", "INSERT INTO CBL_P7$ (N) VALUES (3)", "CALL CBL_P7$A()", COUNT, "ROLLBACK", COUNT]),
+            (
+                "call with values",
+                &[
+                    FIRST,
+                    "CREATE PROCEDURE CBL_P7$A(X OUT VARCHAR2) IS N NUMBER; BEGIN INSERT INTO CBL_P7$ (N) VALUES (2); X := 'set'; SELECT N INTO N FROM CBL_P7$ WHERE N = 99; END;",
+                    "CALL CBL_P7$A(:1)",
+                    COUNT,
+                    "BEGIN CBL_P7$A(:1); END;",
+                    "CREATE FUNCTION CBL_P7$F RETURN VARCHAR2 IS E EXCEPTION; PRAGMA EXCEPTION_INIT(E, 100); BEGIN INSERT INTO CBL_P7$ (N) VALUES (3); RAISE E; END;",
+                    "CALL CBL_P7$F() INTO :1",
+                    COUNT,
+                    "CREATE OR REPLACE PROCEDURE CBL_P7$A(X OUT VARCHAR2) IS BEGIN INSERT INTO CBL_P7$ (N) VALUES (4); X := 'set'; RAISE_APPLICATION_ERROR(-20001, 'S'); END;",
+                    "CALL CBL_P7$A(:1)",
+                    COUNT,
+                ],
+            ),
+            ("a NULL variable in USING IN OUT", &["DECLARE V VARCHAR2(99) := :1; BEGIN EXECUTE IMMEDIATE 'BEGIN :A := NVL(:A, ''none'') || ''!''; END;' USING IN OUT V; :1 := V; END;"]),
+            ("definition in a block", &[FIRST, "BEGIN INSERT INTO CBL_P7$ (N) VALUES (2); EXECUTE IMMEDIATE 'COMMENT ON TABLE CBL_P7$ IS ''X'''; INSERT INTO CBL_P7$ (N) VALUES (3); RAISE NO_DATA_FOUND; END;", COUNT, "ROLLBACK", COUNT]),
+            (
+                "definition which fails in a block",
+                &[
+                    FIRST,
+                    "BEGIN INSERT INTO CBL_P7$ (N) VALUES (2); BEGIN EXECUTE IMMEDIATE 'DROP TABLE CBL_P7$NONE'; EXCEPTION WHEN OTHERS THEN NULL; END; INSERT INTO CBL_P7$ (N) VALUES (3); RAISE NO_DATA_FOUND; END;",
+                    COUNT,
+                    "ROLLBACK",
+                    COUNT,
+                ],
+            ),
+            (
+                "commit which fails",
+                &[
+                    "ALTER TABLE CBL_P7$ ADD CONSTRAINT CBL_P7$U UNIQUE (N) DEFERRABLE INITIALLY DEFERRED",
+                    FIRST,
+                    "BEGIN INSERT INTO CBL_P7$ (N) VALUES (1); COMMIT; END;",
+                    COUNT,
+                    "ROLLBACK",
+                    COUNT,
+                    FIRST,
+                    "BEGIN INSERT INTO CBL_P7$ (N) VALUES (1); BEGIN COMMIT; EXCEPTION WHEN OTHERS THEN NULL; END; INSERT INTO CBL_P7$ (N) VALUES (5); RAISE_APPLICATION_ERROR(-20001, 'S'); END;",
+                    COUNT,
+                    FIRST,
+                    "BEGIN INSERT INTO CBL_P7$ (N) VALUES (1); BEGIN COMMIT; EXCEPTION WHEN OTHERS THEN NULL; END; INSERT INTO CBL_P7$ (N) VALUES (5); END;",
+                    COUNT,
+                ],
+            ),
+            // The interpreter does not see the COMMIT in a procedure of the database.
+            (
+                "commit in the database",
+                &[
+                    FIRST,
+                    "BEGIN EXECUTE IMMEDIATE 'CREATE OR REPLACE PROCEDURE CBL_P7$C IS BEGIN COMMIT; END;'; INSERT INTO CBL_P7$ (N) VALUES (2); EXECUTE IMMEDIATE 'CALL CBL_P7$C()'; INSERT INTO CBL_P7$ (N) VALUES (3); RAISE_APPLICATION_ERROR(-20001, 'S'); END;",
+                    "BEGIN EXECUTE IMMEDIATE 'DROP PROCEDURE CBL_P7$C'; END;",
+                ],
+            ),
+            ("refused", &[FIRST, "DECLARE V VARCHAR2(99); BEGIN INSERT INTO CBL_P7$ (N) VALUES (2); V := SQLERRM(-99999); RAISE NO_DATA_FOUND; END;", COUNT]),
+        ];
+        as_the_database(cases, &[("refused", 1, "not supported yet in PL/SQL"), ("commit in the database", 1, "what it changed in the database could not be undone: ORA-01086")]);
+    }
+
+    /// UPL005: what the program gets of a host variable, or an element of a host table, which a block has in USING IN OUT of EXECUTE IMMEDIATE
+    /// (PL/SQL Language Reference 23, ch. 14, "EXECUTE IMMEDIATE Statement"): with `measured` the interpreter gives what the database gives. That is
+    /// the old value until a statement gives the variable one elsewhere; a branch which is not taken, a statement which ends with an error and a
+    /// SELECT INTO of no row or too many give none. The same holds for a bind variable of a block of EXECUTE IMMEDIATE, whose argument is a variable of
+    /// the block around it. By default both are refused, and nothing else.
+    #[test]
+    #[ignore = "needs an Oracle database: set COBALTITE_ORACLE and COBALTITE_ORACLE_JA16SJIS, see tools/oracle-test.sh"]
+    fn a_host_variable_in_using_in_out_upl005() {
+        const GIVEN: &str = "EXECUTE IMMEDIATE 'BEGIN :A := NVL(:A, ''none'') || ''!''; END;' USING IN OUT";
+        const NESTED: &str = "EXECUTE IMMEDIATE 'BEGIN EXECUTE IMMEDIATE ''BEGIN :B := NVL(:B, ''''none'''') || ''''!''''; END;'' USING IN OUT :A; END;' USING";
+        const NESTED_OUT: &str = "EXECUTE IMMEDIATE 'BEGIN EXECUTE IMMEDIATE ''BEGIN :B := ''''o''''; END;'' USING OUT :A; END;' USING";
+        const OF_X: &str = "DECLARE PROCEDURE P(X IN OUT VARCHAR2) IS BEGIN X := X || '?'; END; PROCEDURE Q(X IN OUT VARCHAR2) IS BEGIN X := 'q'; RAISE NO_DATA_FOUND; END; PROCEDURE R(X VARCHAR2) IS BEGIN NULL; END;";
+        let own = [
+            format!("BEGIN {GIVEN} :1; END;"),
+            format!("BEGIN {GIVEN} :1; {GIVEN} :1; END;"),
+            format!("BEGIN {GIVEN} :1; :1 := 'after'; END;"),
+            format!("BEGIN {GIVEN} :1; :1 := :1 || '?'; END;"),
+            format!("BEGIN {GIVEN} :1; :1 := NULL; END;"),
+            format!("BEGIN :1 := 'before'; {GIVEN} :1; END;"),
+            format!("BEGIN :1 := :1; {GIVEN} :1; END;"),
+            // A branch, a loop or a handler which is not taken, and one which is.
+            format!("BEGIN IF 1 = 0 THEN :1 := 'never'; END IF; {GIVEN} :1; END;"),
+            format!("DECLARE N NUMBER := 1; BEGIN IF N = 0 THEN :1 := 'never'; END IF; {GIVEN} :1; END;"),
+            format!("DECLARE N NUMBER := 1; BEGIN {GIVEN} :1; IF N = 0 THEN :1 := 'never'; END IF; END;"),
+            format!("DECLARE N NUMBER := 1; BEGIN IF N = 1 THEN :1 := 'taken'; END IF; {GIVEN} :1; END;"),
+            format!("DECLARE N NUMBER := 1; BEGIN WHILE N = 0 LOOP :1 := 'never'; END LOOP; {GIVEN} :1; END;"),
+            format!("BEGIN FOR I IN 1..2 LOOP IF I = 2 THEN :1 := :1 || I; END IF; {GIVEN} :1; END LOOP; END;"),
+            format!("BEGIN {GIVEN} :1; EXCEPTION WHEN OTHERS THEN :1 := 'never'; END;"),
+            // A statement which ends with an error.
+            format!("DECLARE N NUMBER := 0; BEGIN BEGIN :1 := 'x' || 1 / N; EXCEPTION WHEN OTHERS THEN NULL; END; {GIVEN} :1; END;"),
+            format!("BEGIN BEGIN EXECUTE IMMEDIATE 'BEGIN :A := ''z''; RAISE NO_DATA_FOUND; END;' USING IN OUT :1; EXCEPTION WHEN OTHERS THEN NULL; END; END;"),
+            // SELECT INTO and FETCH.
+            format!("BEGIN SELECT 'n' INTO :1 FROM DUAL; {GIVEN} :1; END;"),
+            format!("BEGIN BEGIN SELECT 'n' INTO :1 FROM DUAL WHERE 1 = 0; EXCEPTION WHEN NO_DATA_FOUND THEN NULL; END; {GIVEN} :1; END;"),
+            format!("BEGIN BEGIN SELECT 'n' INTO :1 FROM DUAL CONNECT BY LEVEL < 4; EXCEPTION WHEN TOO_MANY_ROWS THEN NULL; END; {GIVEN} :1; END;"),
+            format!("BEGIN {GIVEN} :1; BEGIN SELECT 'n' INTO :1 FROM DUAL CONNECT BY LEVEL < 4; EXCEPTION WHEN TOO_MANY_ROWS THEN NULL; END; END;"),
+            format!("DECLARE CURSOR C IS SELECT 'n' FROM DUAL WHERE 1 = 0; BEGIN {GIVEN} :1; OPEN C; FETCH C INTO :1; CLOSE C; END;"),
+            format!("BEGIN EXECUTE IMMEDIATE 'SELECT ''d'' FROM DUAL' INTO :1; {GIVEN} :1; END;"),
+            // An argument of a procedure, IN OUT, which it raises out of, and IN; and USING OUT.
+            format!("{OF_X} BEGIN {GIVEN} :1; P(:1); END;"),
+            format!("{OF_X} BEGIN IF 1 = 0 THEN P(:1); END IF; {GIVEN} :1; END;"),
+            format!("{OF_X} BEGIN {GIVEN} :1; BEGIN Q(:1); EXCEPTION WHEN OTHERS THEN NULL; END; END;"),
+            format!("{OF_X} BEGIN {GIVEN} :1; R(:1); END;"),
+            format!("BEGIN {GIVEN} :1; EXECUTE IMMEDIATE 'BEGIN :A := ''o''; END;' USING OUT :1; END;"),
+        ];
+        // The block, and whether it, or the text of its EXECUTE IMMEDIATE, has a bind variable in USING IN OUT.
+        let mut one: Vec<(String, bool)> = Vec::new();
+        for block in own {
+            let text = block.replace(":1", ":Q").replace('\'', "''");
+            one.push((format!("DECLARE V VARCHAR2(99) := :1; BEGIN EXECUTE IMMEDIATE '{text}' USING IN OUT V; :1 := V; END;"), true));
+            one.push((block, true));
+        }
+        one.push((format!("DECLARE V VARCHAR2(99) := :1; BEGIN {GIVEN} V; :1 := V; END;"), false));
+        // Of the modes of USING around it: ORA-06536 and ORA-06537 are found before the text is looked at.
+        for (nested, mode, refused) in [(NESTED, "OUT", false), (NESTED, "IN", false), (NESTED_OUT, "IN OUT", false), (NESTED_OUT, "OUT", false), (NESTED_OUT, "IN", false)] {
+            one.push((format!("DECLARE V VARCHAR2(99) := :1; BEGIN {nested} {mode} V; :1 := V; END;"), refused));
+        }
+        one.push((format!("BEGIN {NESTED_OUT} OUT :1; END;"), false));
+        let table = [format!("BEGIN {GIVEN} :1(2); END;"), format!("BEGIN {GIVEN} :1(2); :1(3) := 'after'; END;"), format!("BEGIN {GIVEN} :1(2); :1(2) := :1(2) || '?'; END;")];
+        at_both_databases(|_, at| {
+            let open = || {
+                let mut db = Oracle::new(at.to_string(), Some(23));
+                db.connect("COBALTITE", "COBALTITE", None).unwrap();
+                db
+            };
+            let given = |db: &mut dyn Database, block: &str, one: &Bound| {
+                let mut binds = [one.clone()];
+                match db.execute_block(&Chars::utf8(block), &mut binds) {
+                    Ok(_) => format!("{:?}", binds[0]),
+                    Err(Failed::Database { message, .. }) => String::from_utf8_lossy(&message.0).lines().next().unwrap_or_default().to_string(),
+                    Err(Failed::Refused(why)) => format!("refused {why}"),
+                }
+            };
+            let mut wrong = Vec::new();
+            for level in ["measured", "refuse"] {
+                let mut oracle = open();
+                let mut interpreter = Interpreted::new(Some(Box::new(open())), 23);
+                interpreter.using_in_out(super::super::decide_at("UPL005", &[("UPL005".to_string(), level.to_string())]));
+                // What a variable of INTO has after TOO_MANY_ROWS, as Oracle leaves it.
+                interpreter.undefined_into(super::super::decide_at("UPL002", &[("UPL002".to_string(), "measured".to_string())]));
+                let ones = one.iter().flat_map(|(block, own)| [Some("abc"), None].map(|v| (block, *own, Bound::One(Bind { value: v.map(Chars::utf8), kind: BindKind::Text, declared: 0 }))));
+                let elements = ["a", "b", "c"].map(|e| Some(Chars::utf8(e))).to_vec();
+                let tables = table.iter().map(|block| (block, false, Bound::Table { kind: TableKind::Varchar2, elements: elements.clone(), declared: 0 }));
+                for (block, own, bind) in ones.chain(tables) {
+                    let [a, b] = [given(&mut oracle, block, &bind), given(&mut interpreter, block, &bind)];
+                    let right = if own && level == "refuse" { b.starts_with("refused ") && b.contains(cobaltite_plsql::USING_IN_OUT) } else { a == b };
+                    if !right {
+                        wrong.push(format!("{level} | {block} | {bind:?}\n    Oracle      {a}\n    interpreter {b}"));
+                    }
+                }
+            }
+            wrong
+        });
+    }
+
+    /// CREATE and DROP of a procedure, function or package commit what was before them, also where they fail or the unit does not compile
+    /// (SQL Language Reference 19, COMMIT: "even if the statement results in an error"), but not without a name. A unit which does not
+    /// compile is there: CREATE gives a warning, and a use of it the error of the database.
+    #[test]
+    #[ignore = "needs an Oracle database: set COBALTITE_ORACLE and COBALTITE_ORACLE_JA16SJIS, see tools/oracle-test.sh"]
+    fn create_and_drop_of_units_commit_as_in_the_database() {
+        const FIRST: &str = "INSERT INTO CBL_P7$ (N) VALUES (1)";
+        const SECOND: &str = "INSERT INTO CBL_P7$ (N) VALUES (2)";
+        const GOOD: &str = "CREATE OR REPLACE PROCEDURE CBL_P7$A IS BEGIN NULL; END;";
+        const BAD: &str = "CREATE OR REPLACE PROCEDURE CBL_P7$A IS BEGIN NOWHERE; END;";
+        let cases: &[(&str, &[&str])] = &[
+            ("create and drop", &[FIRST, GOOD, "ROLLBACK", COUNT, SECOND, "DROP PROCEDURE CBL_P7$A", "ROLLBACK", COUNT]),
+            ("a name twice", &[GOOD, FIRST, "CREATE PROCEDURE CBL_P7$A IS BEGIN NULL; END;", "ROLLBACK", COUNT]),
+            ("a name of another kind", &[GOOD, FIRST, "CREATE OR REPLACE FUNCTION CBL_P7$A RETURN NUMBER IS BEGIN RETURN 1; END;", "ROLLBACK", COUNT, "BEGIN CBL_P7$A; END;"]),
+            ("no name", &[FIRST, "CREATE PROCEDURE IS BEGIN NULL; END;", "ROLLBACK", COUNT]),
+            ("no such unit", &[FIRST, "DROP PROCEDURE CBL_P7$A", "ROLLBACK", COUNT, SECOND, "DROP PACKAGE CBL_P7$K", "ROLLBACK", COUNT]),
+            ("does not compile", &[FIRST, BAD, "ROLLBACK", COUNT, "CALL CBL_P7$A()", "BEGIN CBL_P7$A; END;", "BEGIN\n  NULL;\n  CBL_P7$A(1); END;", GOOD, "CALL CBL_P7$A()", "BEGIN CBL_P7$A; END;"]),
+            ("does not compile after a good one", &[GOOD, BAD, "CALL CBL_P7$A()", "CREATE PROCEDURE CBL_P7$A IS BEGIN NULL; END;", "DROP PROCEDURE CBL_P7$A", "DROP PROCEDURE CBL_P7$A", "CALL CBL_P7$A()"]),
+            ("no syntax of PL/SQL", &["CREATE PROCEDURE CBL_P7$A IS BEGIN X = 1; END;", "CREATE OR REPLACE PROCEDURE CBL_P7$A BEGIN NULL; END;", "CREATE OR REPLACE PROCEDURE CBL_P7$A IS BEGIN NULL; END", "CREATE OR REPLACE PROCEDURE CBL_P7$A IS BEGIN X := 'a; END;", "CALL CBL_P7$A()"]),
+            ("function", &["CREATE FUNCTION CBL_P7$F RETURN NUMBER IS BEGIN RETURN NOWHERE; END;", "DECLARE X NUMBER; BEGIN X := CBL_P7$F; END;", "DROP PROCEDURE CBL_P7$F", "DROP FUNCTION CBL_P7$F"]),
+            (
+                "package",
+                &[
+                    "CREATE PACKAGE CBL_P7$K IS X NUMBER := NOWHERE; PROCEDURE P; END;",
+                    "CALL CBL_P7$K.P()",
+                    "BEGIN CBL_P7$K.P; END;",
+                    "CREATE OR REPLACE PACKAGE CBL_P7$K IS PROCEDURE P; END;",
+                    "BEGIN CBL_P7$K.P; END;",
+                    "CREATE PACKAGE BODY CBL_P7$K IS PROCEDURE P IS BEGIN NOWHERE; END; END;",
+                    "BEGIN CBL_P7$K.P; END;",
+                    "CREATE PACKAGE BODY CBL_P7$K IS PROCEDURE P IS BEGIN NULL; END; END;",
+                    "CREATE OR REPLACE PACKAGE BODY CBL_P7$K IS PROCEDURE P IS BEGIN NULL; END; END;",
+                    "CALL CBL_P7$K.P()",
+                    "DROP PACKAGE BODY CBL_P7$K",
+                    "DROP PACKAGE BODY CBL_P7$K",
+                    "DROP PACKAGE CBL_P7$K",
+                    "DROP PACKAGE CBL_P7$K",
+                ],
+            ),
+            ("CALL by EXECUTE IMMEDIATE", &[GOOD, "BEGIN EXECUTE IMMEDIATE 'CALL CBL_P7$A()'; END;"]),
+            ("one name, one procedure", &["CREATE PROCEDURE CBL_P7$A(X NUMBER) IS BEGIN NULL; END;", "CREATE OR REPLACE PROCEDURE CBL_P7$A(X NUMBER, Y NUMBER) IS BEGIN NULL; END;", "CALL CBL_P7$A(1, 2)", "BEGIN CBL_P7$A(1); END;"]),
+        ];
+        as_the_database(cases, &[("CALL by EXECUTE IMMEDIATE", 1, "EXECUTE IMMEDIATE of CALL of CBL_P7$A"), ("no syntax of PL/SQL", 1, "this form of subprogram declaration"), ("package", 4, "of a package whose body is missing or has errors"), ("package", 6, "of a package whose body is missing or has errors")]);
+    }
+
+    /// The conversions go by the formats, characters and first day of the week of the session, those of its territory and of ALTER SESSION, of
+    /// the program or of EXECUTE IMMEDIATE in a block (Database Globalization Support Guide 19, chapter 3; SQL Language Reference 19, ALTER
+    /// SESSION), and by its time zone, also in the block after an EXECUTE IMMEDIATE and in a stored unit.
+    #[test]
+    #[ignore = "needs an Oracle database: set COBALTITE_ORACLE and COBALTITE_ORACLE_JA16SJIS, see tools/oracle-test.sh"]
+    fn conversions_by_the_formats_of_the_session_as_in_the_database() {
+        const ALL: &[&str] = &[
+            "DECLARE D DATE := TO_DATE('1955-01-31 13:14:15', 'YYYY-MM-DD HH24:MI:SS'); BEGIN :1 := D || ' ' || TO_CHAR(D) || ' ' || TO_CHAR(D, 'D') || ' ' || TO_CHAR(TRUNC(D, 'DAY'), 'YYYY-MM-DD'); END;",
+            "BEGIN :1 := TIMESTAMP '2024-01-31 13:02:03.4' || ' ' || TIMESTAMP '2024-01-31 13:02:03.4 +09:00'; END;",
+            "BEGIN :1 := 1.5 || ' ' || TO_CHAR(1234.5, '9G999D99') || ' ' || TO_CHAR(1234.5, 'FML9999') || ' ' || 1.5d || ' ' || TO_CHAR(1.5, 'TM9') || TO_CHAR(1234.5, '9,999.9') || TO_NUMBER('1,234.5', '9,999.9'); END;",
+            "DECLARE N NUMBER; BEGIN N := '1,5'; :1 := N * 2; END;",
+            "DECLARE N NUMBER; BEGIN N := '1.5'; :1 := N * 2; END;",
+            "DECLARE N BINARY_DOUBLE; BEGIN N := '1,5'; :1 := N * 2; END;",
+            "DECLARE D DATE; BEGIN D := '24-01-31'; :1 := TO_CHAR(D, 'YYYY-MM-DD'); END;",
+            "DECLARE D DATE; BEGIN D := '31.01.24'; :1 := TO_CHAR(D, 'YYYY-MM-DD'); END;",
+            "DECLARE D DATE; BEGIN SELECT TO_DATE('1955-01-31 13:14:15', 'YYYY-MM-DD HH24:MI:SS') INTO D FROM DUAL; :1 := TO_CHAR(D, 'YYYY-MM-DD HH24:MI:SS'); END;",
+            "DECLARE D DATE; T TIMESTAMP; S VARCHAR2(99); U VARCHAR2(99); CURSOR C IS SELECT TO_DATE('1925-01-31 13:14:15', 'YYYY-MM-DD HH24:MI:SS'), CAST(TIMESTAMP '1925-01-31 13:14:15.678' AS TIMESTAMP(3)), DATE '1925-01-31', CAST(TIMESTAMP '1925-01-31 13:14:15.678' AS TIMESTAMP(3)) FROM DUAL; BEGIN OPEN C; FETCH C INTO D, T, S, U; CLOSE C; :1 := TO_CHAR(D, 'YYYY-MM-DD HH24:MI:SS') || TO_CHAR(T, 'YYYY-MM-DD HH24:MI:SS.FF') || S || U; END;",
+            "DECLARE TYPE T IS TABLE OF DATE; X T; TYPE U IS TABLE OF VARCHAR2(99); Y U; BEGIN SELECT DATE '1925-01-31' + 0.5, DATE '1925-01-31' BULK COLLECT INTO X, Y FROM DUAL; :1 := TO_CHAR(X(1), 'YYYY-MM-DD HH24:MI:SS') || Y(1); END;",
+            "DECLARE D DATE; S VARCHAR2(99); BEGIN INSERT INTO CBL_P7$ (N, D) VALUES (1, DATE '1925-01-31' + 0.5) RETURNING D, D INTO D, S; :1 := TO_CHAR(D, 'YYYY-MM-DD HH24:MI:SS') || S; END;",
+            "DECLARE D DATE; BEGIN EXECUTE IMMEDIATE 'INSERT INTO CBL_P7$ (N, D) VALUES (1, DATE ''1925-01-31'' + 0.5) RETURNING D INTO :X' RETURNING INTO D; :1 := TO_CHAR(D, 'YYYY-MM-DD HH24:MI:SS'); END;",
+            "DECLARE D DATE; BEGIN EXECUTE IMMEDIATE 'INSERT INTO CBL_P7$ (N, D) VALUES (1, DATE ''1925-01-31'' + 0.5) RETURNING D INTO :X' USING OUT D; :1 := TO_CHAR(D, 'YYYY-MM-DD HH24:MI:SS'); END;",
+            "DECLARE T TIMESTAMP; D DATE; BEGIN SELECT DATE '1925-01-31' + 0.5, TIMESTAMP '1925-01-31 13:14:15.9' INTO T, D FROM DUAL; :1 := TO_CHAR(T, 'YYYY-MM-DD HH24:MI:SS.FF') || TO_CHAR(D, 'YYYY-MM-DD HH24:MI:SS'); END;",
+            "DECLARE D BINARY_DOUBLE := 1.5; N NUMBER; BEGIN SELECT COUNT(*) INTO N FROM DUAL WHERE D = 1.5; :1 := N; END;",
+        ];
+        let after = |first: &'static [&'static str]| -> Vec<&'static str> { first.iter().chain(ALL).copied().collect() };
+        // Their texts in the default formats have a year of two digits: refused but for the time of now, a VARCHAR2 and NULL.
+        const ZONED: &[&str] = &[
+            "DECLARE T TIMESTAMP WITH TIME ZONE; BEGIN SELECT TIMESTAMP '1924-03-05 01:02:03.456 +05:30' INTO T FROM DUAL; :1 := TO_CHAR(T, 'YYYY-MM-DD HH24:MI:SS.FF TZH:TZM'); END;",
+            "DECLARE T TIMESTAMP WITH LOCAL TIME ZONE; BEGIN SELECT CAST(TIMESTAMP '1924-03-05 01:02:03.456 +05:30' AS TIMESTAMP WITH LOCAL TIME ZONE) INTO T FROM DUAL; :1 := TO_CHAR(T, 'YYYY-MM-DD HH24:MI:SS.FF'); END;",
+            "DECLARE D DATE; CURSOR C IS SELECT TIMESTAMP '1924-03-05 01:02:03.456 +05:30' FROM DUAL; BEGIN OPEN C; FETCH C INTO D; CLOSE C; :1 := TO_CHAR(D, 'YYYY-MM-DD HH24:MI:SS'); END;",
+            "DECLARE T TIMESTAMP; BEGIN EXECUTE IMMEDIATE 'SELECT TIMESTAMP ''1924-03-05 01:02:03.456 +05:30'' FROM DUAL' INTO T; :1 := TO_CHAR(T, 'YYYY-MM-DD HH24:MI:SS.FF'); END;",
+            "DECLARE TYPE L IS TABLE OF DATE; X L; BEGIN SELECT TIMESTAMP '1924-03-05 01:02:03.456 +05:30' BULK COLLECT INTO X FROM DUAL; :1 := TO_CHAR(X(1), 'YYYY-MM-DD HH24:MI:SS'); END;",
+            "DECLARE T TIMESTAMP; BEGIN INSERT INTO CBL_P7$ (N, D) VALUES (1, DATE '1925-01-31' + 0.5) RETURNING D INTO T; :1 := TO_CHAR(T, 'YYYY-MM-DD HH24:MI:SS'); END;",
+            "DECLARE T TIMESTAMP; BEGIN EXECUTE IMMEDIATE 'INSERT INTO CBL_P7$ (N, D) VALUES (1, DATE ''1925-01-31'' + 0.5) RETURNING D INTO :X' RETURNING INTO T; :1 := TO_CHAR(T, 'YYYY-MM-DD HH24:MI:SS'); END;",
+            "DECLARE T TIMESTAMP WITH TIME ZONE; BEGIN SELECT SYSTIMESTAMP INTO T FROM DUAL; :1 := TO_CHAR(T, 'YYYY-MM-DD'); END;",
+            "DECLARE V VARCHAR2(99); BEGIN SELECT TIMESTAMP '1924-03-05 01:02:03.456 +05:30' INTO V FROM DUAL; :1 := V; END;",
+            "DECLARE T TIMESTAMP WITH TIME ZONE; BEGIN SELECT CAST(NULL AS TIMESTAMP WITH TIME ZONE) INTO T FROM DUAL; :1 := NVL(TO_CHAR(T), 'none'); END;",
+        ];
+        let whole: Vec<&str> = ["ALTER SESSION SET NLS_DATE_FORMAT = 'SYYYY-MM-DD HH24:MI:SS' NLS_TIMESTAMP_FORMAT = 'SYYYY-MM-DD HH24:MI:SS.FF' NLS_TIMESTAMP_TZ_FORMAT = 'SYYYY-MM-DD HH24:MI:SS.FF TZR'"]
+            .iter()
+            .chain(ZONED)
+            .copied()
+            .collect();
+        const IN_WHOLE: &str = "does not tell the year with its century";
+        let (japan, germany, france, kingdom, own) = (
+            after(&["BEGIN NULL; END;", "ALTER SESSION SET NLS_TERRITORY = JAPAN"]),
+            after(&["ALTER SESSION SET NLS_TERRITORY = GERMANY"]),
+            after(&["BEGIN EXECUTE IMMEDIATE 'ALTER SESSION SET NLS_TERRITORY = FRANCE'; END;"]),
+            after(&["ALTER SESSION SET NLS_TERRITORY = 'UNITED KINGDOM'"]),
+            after(&["ALTER SESSION SET NLS_DATE_FORMAT = 'YYYY/MM/DD HH24:MI:SS'"]),
+        );
+        let cases: &[(&str, &[&str])] = &[
+            ("AMERICA", ALL),
+            ("JAPAN", &japan),
+            ("GERMANY", &germany),
+            ("FRANCE", &france),
+            ("UNITED KINGDOM", &kingdom),
+            ("own format", &own),
+            ("in the same block", &["DECLARE D DATE := DATE '2024-01-31'; S VARCHAR2(99); BEGIN S := D; EXECUTE IMMEDIATE 'ALTER SESSION SET NLS_DATE_FORMAT = ''YYYY.MM.DD'''; :1 := S || ' ' || D; END;"]),
+            ("after a comment", &["/* of the program */ ALTER /* x */ SESSION SET NLS_DATE_FORMAT = 'YYYY.MM.DD'", "BEGIN :1 := DATE '2024-01-31'; END;", "BEGIN EXECUTE IMMEDIATE '-- of the block\n ALTER SESSION SET NLS_DATE_FORMAT = ''DD.MM.YYYY'''; :1 := DATE '2024-01-31'; END;", "BEGIN :1 := DATE '2024-01-31'; END;"]),
+            ("DBMS_SESSION", &["BEGIN EXECUTE IMMEDIATE 'CALL DBMS_SESSION.SET_NLS(''NLS_DATE_FORMAT'', ''''''YYYY.MM.DD'''''')'; :1 := DATE '2024-01-31'; END;", "BEGIN :1 := DATE '2024-01-31'; END;"]),
+            ("a setting which is wrong", &["BEGIN EXECUTE IMMEDIATE 'ALTER SESSION SET NLS_TERRITORY = NOWHERE'; END;", "BEGIN BEGIN EXECUTE IMMEDIATE 'ALTER SESSION SET NLS_TERRITORY = NOWHERE'; EXCEPTION WHEN OTHERS THEN NULL; END; :1 := DATE '2024-01-31'; END;"]),
+            ("columns with a time zone", ZONED),
+            ("columns with a time zone, in whole formats", &whole),
+            ("language", &["ALTER SESSION SET NLS_DATE_LANGUAGE = JAPANESE", "BEGIN :1 := TO_CHAR(DATE '2024-01-31', 'YYYY-MM-DD'); END;", "BEGIN :1 := TO_CHAR(DATE '2024-01-31', 'MON'); END;"]),
+            ("comparison", &["ALTER SESSION SET NLS_COMP = LINGUISTIC NLS_SORT = BINARY_CI", "BEGIN IF 'a' = 'A' THEN :1 := 'same'; END IF; END;"]),
+            ("calendar", &["ALTER SESSION SET NLS_CALENDAR = 'Japanese Imperial'", "BEGIN :1 := 'x'; END;"]),
+            ("before the year 1", &["DECLARE D DATE; BEGIN SELECT TO_DATE('-0044-03-15', 'SYYYY-MM-DD') INTO D FROM DUAL; :1 := TO_CHAR(D, 'SYYYY-MM-DD'); END;"]),
+            (
+                "without the era",
+                &[
+                    "ALTER SESSION SET NLS_TIMESTAMP_TZ_FORMAT = 'YYYY-MM-DD HH24:MI:SS.FF TZR'",
+                    "DECLARE T TIMESTAMP WITH TIME ZONE; BEGIN SELECT FROM_TZ(TO_TIMESTAMP('-0044-03-15', 'SYYYY-MM-DD'), '+01:00') INTO T FROM DUAL; :1 := TO_CHAR(T, 'SYYYY-MM-DD'); END;",
+                    "ALTER SESSION SET NLS_TIMESTAMP_TZ_FORMAT = 'SYYYY-MM-DD HH24:MI:SS.FF TZR'",
+                    "DECLARE T TIMESTAMP WITH TIME ZONE; BEGIN SELECT FROM_TZ(TO_TIMESTAMP('-0044-03-15', 'SYYYY-MM-DD'), '+01:00') INTO T FROM DUAL; :1 := TO_CHAR(T, 'SYYYY-MM-DD'); END;",
+                    "BEGIN :1 := TO_CHAR(DATE '2024-01-31', 'SYYYY-MM-DD') || TO_CHAR(DATE '0044-01-31', 'FMSYYYY') || TO_CHAR(DATE '0044-01-31', '\"x\"SYYYY'); END;",
+                    "BEGIN :1 := TO_CHAR(TO_DATE('2024-01-31', 'SYYYY-MM-DD') + 1, 'YYYY-MM-DD') || TO_CHAR(TO_DATE('+2024/01/31', 'SYYYY/MM/DD'), 'YYYY') || TO_CHAR(TO_DATE(' 0044-01', 'SYYYY-MM'), 'YYYY') || TO_CHAR(DATE '0044-01-31', 'FMYYYY') || '/' || TO_CHAR(DATE '0044-01-31', 'FMRRRR') || '/' || TO_CHAR(DATE '2004-01-31', 'FMYY') || '/' || TO_CHAR(DATE '2004-01-31', 'FMRR'); END;",
+                    "BEGIN :1 := TO_CHAR(TO_DATE('0000-01-31', 'SYYYY-MM-DD')); END;",
+                ],
+            ),
+            (
+                "the clock and other rows",
+                &[
+                    "DECLARE T TIMESTAMP WITH TIME ZONE; CURSOR C IS SELECT SYSTIMESTAMP FROM DUAL UNION ALL SELECT TIMESTAMP '1924-03-05 01:02:03.456 +05:30' FROM DUAL; BEGIN OPEN C; FETCH C INTO T; FETCH C INTO T; CLOSE C; :1 := TO_CHAR(T, 'YYYY-MM-DD'); END;",
+                    "DECLARE T TIMESTAMP WITH TIME ZONE; BEGIN SELECT SYSTIMESTAMP INTO T FROM (SELECT 1 A FROM DUAL UNION SELECT 1 FROM DUAL); :1 := TO_CHAR(T, 'YYYY-MM-DD'); END;",
+                ],
+            ),
+            ("lengths", &["ALTER SESSION SET NLS_LENGTH_SEMANTICS = CHAR", "DECLARE V VARCHAR2(1); BEGIN V := UNISTR('\\3042'); :1 := V; END;", "BEGIN :1 := 'x'; END;"]),
+            (
+                "time zone",
+                &[
+                    "ALTER SESSION SET TIME_ZONE = '+09:00'",
+                    "BEGIN EXECUTE IMMEDIATE 'BEGIN NULL; END;'; :1 := SESSIONTIMEZONE; END;",
+                    "CREATE FUNCTION CBL_P7$F RETURN VARCHAR2 IS BEGIN RETURN SESSIONTIMEZONE; END;",
+                    "BEGIN :1 := CBL_P7$F; END;",
+                    "BEGIN EXECUTE IMMEDIATE 'ALTER SESSION SET TIME_ZONE = ''-05:00'''; :1 := CBL_P7$F; END;",
+                    "BEGIN :1 := CBL_P7$F; END;",
+                ],
+            ),
+        ];
+        as_the_database(
+            cases,
+            &[
+                ("language", 2, "in the date language JAPANESE"),
+                ("comparison", 1, "the linguistic sort BINARY_CI"),
+                ("calendar", 1, "the calendar Japanese Imperial"),
+                ("before the year 1", 0, "the date before the year 1 of the column 1"),
+                ("without the era", 1, IN_WHOLE),
+                ("without the era", 3, "a year before the year 1"),
+                ("the clock and other rows", 0, IN_WHOLE),
+                ("lengths", 1, "NLS_LENGTH_SEMANTICS = CHAR"),
+                ("columns with a time zone", 0, IN_WHOLE),
+                ("columns with a time zone", 1, "NLS_TIMESTAMP_FORMAT = 'DD-MON-RR HH.MI.SSXFF AM'"),
+                ("columns with a time zone", 2, IN_WHOLE),
+                ("columns with a time zone", 3, IN_WHOLE),
+                ("columns with a time zone", 4, IN_WHOLE),
+                ("columns with a time zone", 5, "RETURNING INTO a TIMESTAMP variable"),
+                ("columns with a time zone", 6, "RETURNING INTO a TIMESTAMP variable"),
+            ],
+        );
+    }
+
+    /// UPL004: what a conversion without a format gives in each territory which the interpreter has without a database, at `measured`, is what
+    /// Oracle gives after ALTER SESSION SET NLS_TERRITORY (Database Globalization Support Guide 19, "NLS_TERRITORY").
+    #[test]
+    #[ignore = "needs an Oracle database: set COBALTITE_ORACLE and COBALTITE_ORACLE_JA16SJIS, see tools/oracle-test.sh"]
+    fn the_territories_of_nls_lang_upl004() {
+        at_both_databases(|db_env, at| {
+            let mut oracle = Oracle::new(at.to_string(), Some(23));
+            oracle.connect("COBALTITE", "COBALTITE", None).unwrap();
+            let mut wrong = Vec::new();
+            let mut connected = Sessions::new(at);
+            for territory in ["AMERICA", "JAPAN", "CHINA", "UNITED KINGDOM", "GERMANY", "FRANCE"] {
+                let nls = super::super::database::SessionNls { language: "AMERICAN".into(), territory: territory.into() };
+                let mut interpreter = Interpreted::new(None, 23).with_session(Ok(nls));
+                interpreter.territory_formats(super::super::decide_at("UPL004", &[("UPL004".to_string(), "measured".to_string())]));
+                oracle.execute(&Chars::utf8(&format!("ALTER SESSION SET NLS_LANGUAGE = AMERICAN NLS_TERRITORY = '{territory}'")), &mut []).unwrap();
+                for expression in [
+                    "DATE '1999-01-31'",
+                    "TIMESTAMP '2024-01-31 13:02:03.25'",
+                    "TIMESTAMP '2024-01-31 13:02:03.25 +05:30'",
+                    "TO_CHAR(TO_DATE(TO_CHAR(DATE '2024-01-31')), 'YYYY-MM-DD')",
+                    "1.5",
+                    "1.5d",
+                    "TO_CHAR(1234.5, '9G999D9')",
+                    "TO_CHAR(TO_NUMBER('1' || SUBSTR(TO_CHAR(0.5), 1, 1) || '5') * 2)",
+                    "TO_CHAR(5, 'L9')",
+                    "TO_CHAR(DATE '2024-01-07', 'D') || TO_CHAR(DATE '2024-01-08', 'D')",
+                ] {
+                    let block = Chars::utf8(&format!("BEGIN :1 := {expression}; END;"));
+                    let [theirs, ours] = [&mut oracle as &mut dyn Database, &mut interpreter as &mut dyn Database].map(|db| {
+                        let mut binds = [Bind { value: None, kind: BindKind::Text, declared: 0 }];
+                        db.execute(&block, &mut binds).map(|_| binds[0].value.as_ref().map(|c| String::from_utf8_lossy(&c.0).into_owned()))
+                    });
+                    // Without a database the character set is AL32UTF8: JA16SJIS has other currency symbols, and fewer bytes in them.
+                    let of_the_set = expression.contains("'L9'") && db_env == "COBALTITE_ORACLE_JA16SJIS";
+                    if theirs.is_err() || theirs != ours && !of_the_set {
+                        wrong.push(format!("{territory} {expression}\n    Oracle      {theirs:?}\n    interpreter {ours:?}"));
+                    }
+                }
+            }
+            oracle.disconnect().unwrap();
+            // With the database: its symbols, in a field of bytes of its set.
+            for territory in ["JAPAN", "CHINA", "UNITED KINGDOM", "GERMANY"] {
+                let set = format!("ALTER SESSION SET NLS_TERRITORY = '{territory}'");
+                let [theirs, ours] = connected.run(&[&set, "BEGIN :1 := '[' || TO_CHAR(5, 'L9') || ']'; END;"]);
+                if theirs != ours || !theirs[1].contains("5]") {
+                    wrong.push(format!("{territory} L9 connected\n    Oracle      {theirs:?}\n    interpreter {ours:?}"));
+                }
+            }
+            wrong
+        });
+    }
+
+    /// The formats are those of each connection, a new CONNECT has those of a new session; and a date goes into a text of a program with
+    /// NLS_LANG in US7ASCII as the database path gives it.
+    #[test]
+    #[ignore = "needs an Oracle database: set COBALTITE_ORACLE and COBALTITE_ORACLE_JA16SJIS, see tools/oracle-test.sh"]
+    fn each_connection_has_its_own_formats_as_in_the_database() {
+        fn shown(db: &mut dyn Database) -> String {
+            let mut binds = [Bind { value: None, kind: BindKind::Text, declared: 0 }];
+            db.execute(&Chars::utf8("BEGIN :1 := DATE '2024-01-31'; END;"), &mut binds).unwrap();
+            binds[0].value.as_ref().unwrap().ascii().unwrap().to_string()
+        }
+        at_both_databases(|_, at| {
+            let mut both = Sessions::new(at);
+            let given = [&mut both.0 as &mut dyn Database, &mut both.1 as &mut dyn Database].map(|db| {
+                let mut all = vec![shown(db)];
+                db.at("OTHER");
+                db.connect("COBALTITE", "COBALTITE", None).unwrap();
+                db.execute(&Chars::utf8("ALTER SESSION SET NLS_DATE_FORMAT = 'YYYY.MM.DD'"), &mut []).unwrap();
+                all.push(shown(db));
+                db.at("");
+                all.push(shown(db));
+                db.at("OTHER");
+                all.push(shown(db));
+                db.connect("COBALTITE", "COBALTITE", None).unwrap();
+                all.push(shown(db));
+                all
+            });
+            let expected = ["31-JAN-24", "2024.01.31", "31-JAN-24", "2024.01.31", "31-JAN-24"].map(String::from).to_vec();
+            let mut wrong = Vec::new();
+            if given != [expected.clone(), expected] {
+                wrong.push(format!("{given:?}"));
+            }
+            let sysdate = Both::new(at, Some(Charset::UsAscii)).run("BEGIN :1 := SYSDATE; :2 := LENGTH(:1); END;", &Bound::One(Bind { value: None, kind: BindKind::Text, declared: 0 }));
+            if sysdate != ["ok 9 9", "ok 9 9"] {
+                wrong.push(format!("SYSDATE: {sysdate:?}"));
+            }
+            wrong
+        });
+    }
+
+    /// What only the database has: the interpreter, which has only the units of the program's own CREATE, refuses its use with its name; one
+    /// which is nowhere has the errors of the database.
+    #[test]
+    #[ignore = "needs an Oracle database: set COBALTITE_ORACLE and COBALTITE_ORACLE_JA16SJIS, see tools/oracle-test.sh"]
+    fn units_which_only_the_database_has_are_refused_by_name() {
+        at_both_databases(|_, at| {
+            let mut both = Sessions::new(at);
+            let mut wrong = Vec::new();
+            for unit in [
+                "CREATE OR REPLACE PROCEDURE CBL_P7DA IS BEGIN NULL; END;",
+                "CREATE OR REPLACE FUNCTION CBL_P7DF(X NUMBER) RETURN NUMBER IS BEGIN RETURN X; END;",
+                "CREATE OR REPLACE PACKAGE CBL_P7DK IS PROCEDURE P; END;",
+            ] {
+                both.0.execute(&Chars::utf8(unit), &mut []).unwrap();
+            }
+            for (step, name) in [
+                ("CALL CBL_P7DA()", "CBL_P7DA"),
+                ("BEGIN CBL_P7DA; END;", "CBL_P7DA"),
+                ("DECLARE N NUMBER; BEGIN N := CBL_P7DF(1); END;", "CBL_P7DF"),
+                ("BEGIN CBL_P7DK.P; END;", "CBL_P7DK.P"),
+                ("CREATE PROCEDURE CBL_P7IA IS BEGIN CBL_P7DA; END;", "CBL_P7DA"),
+                ("DROP PROCEDURE CBL_P7DA", "CBL_P7DA"),
+                ("CREATE OR REPLACE PROCEDURE CBL_P7DA IS BEGIN NULL; END;", "CBL_P7DA"),
+                ("CREATE OR REPLACE PACKAGE CBL_P7DK IS PROCEDURE P; END;", "CBL_P7DK"),
+                ("CREATE OR REPLACE PACKAGE BODY CBL_P7DK IS PROCEDURE P IS BEGIN NULL; END; END;", "CBL_P7DK"),
+            ] {
+                // Not in the database too, where the DROP would do it.
+                match both.1.execute(&Chars::utf8(step), &mut []) {
+                    Err(Failed::Refused(why)) if why.contains(&format!("{name}, which the database has")) && why.contains("plsql = \"database\"") => {}
+                    other => wrong.push(format!("{step}: {other:?}")),
+                }
+            }
+            let _ = both.0.execute(&Chars::utf8("DROP TABLE IF EXISTS CBL_P7DT"), &mut []);
+            both.0.execute(&Chars::utf8("CREATE TABLE CBL_P7DT (N NUMBER)"), &mut []).unwrap();
+            for step in [
+                "CALL CBL_P7NONE()",
+                "BEGIN CBL_P7NONE; END;",
+                "BEGIN CBL_P7NONE.X; END;",
+                "DROP PROCEDURE CBL_P7NONE",
+                // A name of the schema, also of a table: ORA-00955 for both.
+                "CREATE PROCEDURE CBL_P7DA IS BEGIN NULL; END;",
+                "CREATE PROCEDURE CBL_P7DA IS BEGIN NOWHERE; END;",
+                "CREATE OR REPLACE FUNCTION CBL_P7DA RETURN NUMBER IS BEGIN RETURN 1; END;",
+                "CREATE OR REPLACE PROCEDURE CBL_P7DT IS BEGIN NULL; END;",
+            ] {
+                let [oracle, interpreter] = both.run(&[step]);
+                if oracle != interpreter {
+                    wrong.push(format!("{step}: Oracle {oracle:?}, interpreter {interpreter:?}"));
+                }
+            }
+            for unit in ["TABLE CBL_P7DT", "FUNCTION CBL_P7DF", "PACKAGE CBL_P7DK", "PROCEDURE CBL_P7DA"] {
+                let _ = both.0.execute(&Chars::utf8(&format!("DROP {unit}")), &mut []);
+            }
+            wrong
+        });
+    }
+
     /// T0570: the interpreter gives each text of a block the size which the database path gives it, by its value and the
     /// declared length of its host variable (Pro*COBOL Programmer's Guide 10.2, VARCHAR2 on 4-8), and the elements
     /// of a host table by the longest of them (6-10 to 6-13). For each NLS_LANG the bytes which PL/SQL has for it at
     /// a database in AL32UTF8 and in JA16SJIS: Oracle Database Free 23.26.4 and the interpreter beside it both take a value
     /// of so many, cut to the bytes of the client, let the block read it whole and give a shorter one (26, 6.1.3.2), and
-    /// both raise ORA-06502 for one byte or one U+30A2 (X'8341' of JA16SJIS) more. A PIC X(32767) has less than its
-    /// length in a set of more bytes for a character. The size of a bind is the program's (OCI Programmer's Guide 19c, GUID-2A4C92CD).
+    /// both raise ORA-06502 for one byte or one U+30A2 (X'8341' of JA16SJIS) more. A PIC X(32767) has all its bytes in each
+    /// set (T0908). The size of a bind is the program's (OCI Programmer's Guide 19c, GUID-2A4C92CD).
     #[test]
     #[ignore = "needs an Oracle database: set COBALTITE_ORACLE and COBALTITE_ORACLE_JA16SJIS, see tools/oracle-test.sh"]
     fn the_sizes_of_binds_by_the_interpreter_as_by_the_database_t0570() {
@@ -2079,28 +2808,30 @@ mod plsql_cases {
         // The kind, NLS_LANG, the declared length, the bytes of the client, those of PL/SQL at AL32UTF8 and at JA16SJIS.
         let mut rows = vec![
             (text, None, 0, 32764, 32764, 32767),
-            (text, None, 32767, 32764, 32764, 32767),
+            (text, None, 32764, 32764, 32764, 32767),
+            (text, None, 32765, 32767, 32767, 32767),
+            (text, None, 32767, 32767, 32767, 32767),
             (text, ascii, 0, 8191, 24573, 16382),
             (text, ascii, 9000, 32767, 32767, 32767),
             (text, sjis, 0, 16382, 32767, 16382),
             (text, sjis, 16382, 16382, 32767, 16382),
-            (text, sjis, 16383, 32766, 32767, 32766),
-            (text, sjis, 32767, 32766, 32767, 32766),
+            (text, sjis, 16383, 32767, 32767, 32767),
+            (text, sjis, 32767, 32767, 32767, 32767),
             (table, None, 0, 32000, 32000, 32767),
-            (table, None, 32767, 32764, 32764, 32767),
+            (table, None, 32767, 32767, 32767, 32767),
             (table, ascii, 0, 8000, 24000, 16000),
             (table, ascii, 9000, 32767, 32767, 32767),
             (table, sjis, 0, 16000, 32767, 16000),
-            (table, sjis, 32767, 32766, 32767, 32766),
+            (table, sjis, 32767, 32767, 32767, 32767),
             (char, None, 0, 8000, 8000, 16000),
-            (char, None, 9000, 32764, 32764, 32767),
+            (char, None, 9000, 32767, 32767, 32767),
             (char, ascii, 0, 2000, 6000, 4000),
             (char, ascii, 9000, 32767, 32767, 32767),
             (char, sjis, 0, 4000, 12000, 4000),
-            (char, sjis, 9000, 32766, 32767, 32766),
+            (char, sjis, 9000, 32767, 32767, 32767),
         ];
         for set in [utf8, euc, tilde] {
-            rows.extend([(text, set, 24573, 24573, 32767, 32767), (text, set, 24574, 32766, 32767, 32767), (table, set, 0, 24000, 32767, 32767)]);
+            rows.extend([(text, set, 24573, 24573, 32767, 32767), (text, set, 24574, 32767, 32767, 32767), (table, set, 0, 24000, 32767, 32767)]);
         }
         at_both_databases(|db_env, at| {
             let at_utf8 = db_env == "COBALTITE_ORACLE";
@@ -2172,7 +2903,7 @@ mod plsql_cases {
         });
     }
 
-    /// T0570: a text whose bind of the client has more than 32767 bytes, and a RAW of more, is a LONG for Oracle (the size
+    /// T0570: a text of more than 32767 bytes, in each NLS_LANG, and a RAW of more, is a LONG for Oracle (the size
     /// of a bind is the program's: OCI Programmer's Guide 19c, GUID-2A4C92CD): PL/SQL has no LENGTHB for it (ORA-22998 on Oracle
     /// Database Free 23.26.4), but runs a block which only asks whether it is NULL. The interpreter has no LONG and refuses each such
     /// block, from the same length on; one byte less runs in both.
@@ -2181,16 +2912,11 @@ mod plsql_cases {
     fn a_long_is_refused_from_the_length_at_which_oracle_has_one_t0570() {
         at_both_databases(|_, at| {
             let mut wrong = Vec::new();
-            for (client, most) in [
-                (None, 32764),
-                (Some(Charset::UsAscii), 32767),
-                (Some(Charset::ShiftJis { tilde: false }), 32766),
-                (Some(Charset::Utf8), 32766),
-                (Some(Charset::Euc { tilde: false }), 32766),
-            ] {
+            let most = 32767;
+            for client in [None, Some(Charset::UsAscii), Some(Charset::ShiftJis { tilde: false }), Some(Charset::Utf8), Some(Charset::Euc { tilde: false })] {
                 let set = client.map_or("AL32UTF8", |c| c.name());
                 let mut both = Both::new(at, client);
-                for (kind, most, name) in [(BindKind::Text, most, "text"), (BindKind::Raw, 32767, "RAW")] {
+                for (kind, name) in [(BindKind::Text, "text"), (BindKind::Raw, "RAW")] {
                     for n in [most, most + 1] {
                         let value = if kind == BindKind::Raw { b"61".repeat(n) } else { vec![b'a'; n] };
                         let one = Bound::One(Bind { value: Some(Chars(value)), kind, declared: 0 });
@@ -2281,6 +3007,8 @@ mod plsql_cases {
             // A bind variable of the outer block, with the bytes of its own.
             for (client, declared, most) in [(None, 0, if bytes == 3 { 32764 } else { 32767 }), (Some(Charset::UsAscii), 0, if bytes == 3 { 24573 } else { 16382 }), (Some(Charset::UsAscii), 9000, 32767)] {
                 let mut both = Both::new(at, client);
+                // A host variable in USING IN OUT keeps its value, as Oracle has it: `a`, of one byte as `y`.
+                both.1.using_in_out(super::super::decide_at("UPL005", &[("UPL005".to_string(), "measured".to_string())]));
                 for mode in ["OUT", "IN OUT"] {
                     for (n, expected) in [(most, "ok 1 1"), (most + 1, "ORA-06502")] {
                         if n <= 32767 {
@@ -2320,11 +3048,10 @@ mod plsql_cases {
                 let of = if matches!(one, Bound::One(_)) { ":1" } else { ":1(2)" };
                 // An expression which only reads `:1`, the first bind variable of the block.
                 let [oracle, interpreter] = both.run(&format!("DECLARE /* {name} {n} */ N NUMBER; BEGIN N := LENGTH({of}); :2 := N; END;"), &one);
-                // Of an element of a table of CHAR with more than 2000 characters Oracle gives another length in another set.
-                if n == 10922 && name == "table of CHAR" {
-                    continue;
-                }
-                let ok = if n == 10922 {
+                // Oracle gives another length for an element of a table of CHAR with more than 2000 characters in another set, so it is refused (`short_char`).
+                let ok = if name == "table of CHAR" {
+                    oracle.starts_with("refused ") && oracle.contains(&format!("has {n} bytes and goes as a CHAR, with NLS_LANG in JA16SJIS"))
+                } else if n == 10922 {
                     oracle.starts_with("ok ") && oracle.ends_with(" 10922") && interpreter == oracle
                 } else {
                     oracle == "ORA-01460" && interpreter.starts_with("refused ") && interpreter.contains("32769 bytes in the character set of the database, AL32UTF8")
@@ -2675,8 +3402,8 @@ mod in_the_character_set_of_nls_lang {
         assert!(matches!(&e, Failed::Database { code: 20001, message, .. } if message.0.starts_with(&sjis_of("ORA-20001: \u{3042}").0)), "{e:?}");
         let described = db.describe(&sjis_of("SELECT 1 AS \"\u{3042}\" FROM DUAL")).unwrap();
         assert_eq!(described[0].name, sjis_of("\u{3042}"));
-        db.open("C1", &sjis_of("SELECT TO_CHAR(UNISTR('\\3042')), :1 FROM DUAL"), &[text(Chars(NEC_8790.to_vec()))], false, &[], &[], &[]).unwrap();
-        let rows = db.fetch("C1", 1, &[]).unwrap();
+        db.open("C1", &sjis_of("SELECT TO_CHAR(UNISTR('\\3042')), :1 FROM DUAL"), &[text(Chars(NEC_8790.to_vec()))], 0, false, &[], &[], &[]).unwrap();
+        let rows = super::super::database::all_rows(db.fetch("C1", 1, &[])).unwrap();
         // The cells of CHAR data are the bytes of JA16SJIS too (T0271 S2b).
         assert!(matches!(&rows[0][0], Cell::Value(Value::Chars(c)) if *c == sjis_of("\u{3042}")), "{:?}", rows[0]);
         assert!(matches!(&rows[0][1], Cell::Value(Value::Chars(c)) if *c == sjis_of("\u{2252}")), "{:?}", rows[0]);
@@ -2698,8 +3425,8 @@ mod in_the_character_set_of_nls_lang {
         db.execute(&Chars::from("BEGIN :1 := ASCIISTR(:2); :2 := UNISTR('\\00E9\\D83D\\DE00x'); END;"), &mut binds).unwrap();
         assert_eq!(binds[0].value, Some(Chars::from("\\3042\\00E9\\D83D\\DE00")));
         assert_eq!(binds[1], national("\u{E9}\u{1F600}x"));
-        db.open("C2", &Chars::from("SELECT ASCIISTR(:1), DUMP(:2, 1016) FROM DUAL"), &[national("\u{E9}"), national("\u{E9}")], false, &[], &[], &[]).unwrap();
-        let rows = db.fetch("C2", 1, &[]).unwrap();
+        db.open("C2", &Chars::from("SELECT ASCIISTR(:1), DUMP(:2, 1016) FROM DUAL"), &[national("\u{E9}"), national("\u{E9}")], 0, false, &[], &[], &[]).unwrap();
+        let rows = super::super::database::all_rows(db.fetch("C2", 1, &[])).unwrap();
         db.close("C2").unwrap();
         assert!(matches!(&rows[0][0], Cell::Value(Value::Chars(c)) if c.ascii() == Some("\\00E9")), "{:?}", rows[0]);
         // Typ=1 is NVARCHAR2 too; the national character set of the database of the tests is AL16UTF16.
@@ -2719,8 +3446,8 @@ mod in_the_character_set_of_nls_lang {
     fn pic_n_is_fetched_in_the_national_character_set_14_8_5() {
         let mut db = sjis();
         let text = "SELECT TO_CHAR(UNISTR('\\00E9\\D83D\\DE00')), TO_CHAR(UNISTR('\\00E9')), CAST('AB' AS CHAR(3)), DATE '2026-12-23', 12 FROM DUAL";
-        db.open("C4", &Chars::utf8(text), &[], false, &[], &[true, false, true, true, true], &[]).unwrap();
-        let rows = db.fetch("C4", 1, &[]).unwrap();
+        db.open("C4", &Chars::utf8(text), &[], 0, false, &[], &[true, false, true, true, true], &[]).unwrap();
+        let rows = super::super::database::all_rows(db.fetch("C4", 1, &[])).unwrap();
         db.close("C4").unwrap();
         assert!(matches!(&rows[0][0], Cell::Value(Value::Text(t)) if t == "\u{E9}\u{1F600}"), "{:?}", rows[0]);
         assert!(matches!(&rows[0][1], Cell::Value(Value::Chars(c)) if c.0 == b"e"), "{:?}", rows[0]);
@@ -2738,8 +3465,8 @@ mod in_the_character_set_of_nls_lang {
     fn raw_columns_into_raw_host_variables_are_bytes_table_4_9() {
         let mut db = sjis();
         let raw = Bind { value: Some(Chars::from("01FF")), kind: BindKind::Raw, declared: 0 };
-        db.open("C5", &Chars::from("SELECT HEXTORAW('01FF'), HEXTORAW('01FF'), DUMP(:1) FROM DUAL"), &[raw], false, &[], &[], &[true, false, false]).unwrap();
-        let rows = db.fetch("C5", 1, &[]).unwrap();
+        db.open("C5", &Chars::from("SELECT HEXTORAW('01FF'), HEXTORAW('01FF'), DUMP(:1) FROM DUAL"), &[raw], 0, false, &[], &[], &[true, false, false]).unwrap();
+        let rows = super::super::database::all_rows(db.fetch("C5", 1, &[])).unwrap();
         db.close("C5").unwrap();
         assert!(matches!(&rows[0][0], Cell::Value(Value::Bytes(b)) if b == &[0x01, 0xFF]), "{:?}", rows[0]);
         assert!(matches!(&rows[0][1], Cell::Value(Value::Chars(c)) if c.0 == b"01FF"), "{:?}", rows[0]);
@@ -2843,8 +3570,8 @@ mod in_the_character_set_of_nls_lang {
         let cases = [("\\DBC0\\DC41", "\u{100041}"), ("\\DB80\\DC00", "\u{F0000}"), ("\\D83D\\DE00", "\u{1F600}"), ("\\0E01", "\u{0E01}"), ("\\3042", "\u{3042}")];
         for (unistr, ch) in cases {
             let text = format!("SELECT RAWTOHEX(UTL_I18N.STRING_TO_RAW(UNISTR('{unistr}'), 'JA16SJIS')), TO_CHAR(UNISTR('{unistr}')) FROM DUAL");
-            db.open("C3", &Chars::utf8(&text), &[], false, &[], &[], &[]).unwrap();
-            let rows = db.fetch("C3", 1, &[]).unwrap();
+            db.open("C3", &Chars::utf8(&text), &[], 0, false, &[], &[], &[]).unwrap();
+            let rows = super::super::database::all_rows(db.fetch("C3", 1, &[])).unwrap();
             db.close("C3").unwrap();
             let ours = Charset::ShiftJis { tilde: false }.encode(ch).unwrap();
             let hex: String = ours.iter().map(|b| format!("{b:02X}")).collect();
@@ -2871,9 +3598,9 @@ mod in_the_character_set_of_nls_lang {
         }
         let query = Chars::utf8("SELECT TO_CLOB(UNISTR('\\3042')) FROM DUAL");
         for locators in [false, true, false] {
-            db.open("C2", &query, &[], false, &[locators], &[], &[]).unwrap();
+            db.open("C2", &query, &[], 0, false, &[locators], &[], &[]).unwrap();
             let into = [locators.then(|| LobInto { handles: vec![2], kind: LobKind::Clob })];
-            let rows = db.fetch("C2", 1, &into).unwrap();
+            let rows = super::super::database::all_rows(db.fetch("C2", 1, &into)).unwrap();
             match locators {
                 true => assert!(matches!(&rows[0][0], Cell::Value(Value::Text(t)) if t.is_empty()), "{locators}: {:?}", rows[0]),
                 false => assert!(matches!(&rows[0][0], Cell::Value(Value::Chars(c)) if *c == sjis_of("\u{3042}")), "{locators}: {:?}", rows[0]),
@@ -2909,36 +3636,37 @@ mod sized_binds {
 
     /// T0571: in a block of PL/SQL or CALL a text bind has the declared length of its host variable
     /// (Pro*COBOL Programmer's Guide 10.2, VARCHAR2 on 4-8) where that is more than its value, but not more than the
-    /// 32767 bytes of a buffer which is not dynamic, so that a short value is never a LONG. Java has
-    /// the same numbers (`CobolDatabase.givenChars`, crates/cobaltite-java tests/sql.rs
+    /// 32767 bytes of a buffer which is not dynamic, so that a short value is never a LONG. Those are bytes, "the number of
+    /// bytes specified for the output host variable" (Pro*COBOL Developer's Guide 26, 4.1.2.20; T0908). Java has
+    /// the same numbers (`CobolDatabase.givenBytes`, crates/cobaltite-java tests/sql.rs
     /// `a_text_bind_where_nls_lang_is_another_set_guid_2a4c92cd`).
     #[test]
     fn a_text_bind_of_a_block_has_the_declared_length_4_8() {
-        let sized: Vec<u32> = [(1, 100, 1), (1, 8191, 1), (1, 8192, 1), (1, 40000, 1), (40000, 40000, 1), (1, 16382, 2), (1, 16383, 2), (1, 40000, 2), (32767, 40000, 2), (1, 40000, 3), (1, 40000, 4), (9000, 0, 1)]
+        let sized: Vec<u32> = [(1, 100, 1), (1, 8191, 1), (1, 8192, 1), (1, 40000, 1), (40000, 40000, 1), (1, 16382, 2), (1, 16383, 2), (1, 40000, 2), (32767, 40000, 2), (1, 40000, 3), (1, 32764, 4), (1, 32765, 4), (32767, 0, 4), (40000, 0, 4), (9000, 0, 1)]
             .iter()
-            .map(|&(value, declared, widest)| given_chars(&Bind { value: Some(Chars(vec![b'a'; value])), kind: BindKind::Text, declared }, widest))
+            .map(|&(value, declared, widest)| given_bytes(&Bind { value: Some(Chars(vec![b'a'; value])), kind: BindKind::Text, declared }, widest))
             .collect();
-        assert_eq!(sized, [8191, 8191, 32767, 32767, 40000, 8191, 16383, 16383, 16384, 10922, 8191, 32767]);
-        assert_eq!(given_chars(&Bind { value: None, kind: BindKind::Text, declared: 9000 }, 1), 32767);
+        assert_eq!(sized, [8191, 8191, 32767, 32767, 40000, 16382, 32767, 32767, 32767, 32767, 32764, 32767, 32767, 40000, 32767]);
+        assert_eq!(given_bytes(&Bind { value: None, kind: BindKind::Text, declared: 9000 }, 1), 32767);
     }
 
     /// T0569: the elements of a host table in a block (Pro*COBOL Programmer's Guide 10.2, 6-10 to 6-13) are bound by
     /// the longest of them and by their declared length (VARCHAR2 on 4-8), as the size of a bind is the program's
-    /// (OCI Programmer's Guide 19c, GUID-2A4C92CD): 8000 characters (2000 for CHAR) where they fit, else the most
-    /// within 32767 bytes, the most of a VARCHAR2 of PL/SQL; a longer element is refused, by its place. Java has the
-    /// same numbers (`CobolDatabase.tableChars`, crates/cobaltite-java tests/sql.rs
+    /// (OCI Programmer's Guide 19c, GUID-2A4C92CD): 8000 characters (2000 for CHAR) where they fit, else
+    /// 32767 bytes, the most of a VARCHAR2 of PL/SQL; a longer element is refused, by its place. Java has the
+    /// same numbers (`CobolDatabase.tableBytes`, crates/cobaltite-java tests/sql.rs
     /// `a_text_bind_where_nls_lang_is_another_set_guid_2a4c92cd`); at a database, cli tests/oracle.rs
     /// `an_element_of_a_host_table_sized_to_it_t0569`.
     #[test]
     fn an_element_of_a_host_table_is_sized_to_the_longest_t0569() {
         let size = |kind, bytes: usize, declared, widest| table_size(kind, &[None, Some(Chars(vec![b'a'; bytes])), Some(Chars(vec![b'b']))], declared, widest);
-        let sized: Vec<u32> = [(8000, 0, 1), (8001, 0, 1), (1, 8000, 1), (1, 8001, 1), (1, 40000, 1), (16000, 0, 2), (16001, 0, 2), (32766, 0, 2), (24001, 0, 3), (32000, 0, 4), (32001, 0, 4), (1, 40000, 4)]
+        let sized: Vec<u32> = [(8000, 0, 1), (8001, 0, 1), (1, 8000, 1), (1, 8001, 1), (1, 40000, 1), (16000, 0, 2), (16001, 0, 2), (32766, 0, 2), (24001, 0, 3), (32000, 0, 4), (32001, 0, 4), (1, 40000, 4), (32767, 0, 2), (32767, 0, 4)]
             .iter()
             .map(|&(bytes, declared, widest)| size(TableKind::Varchar2, bytes, declared, widest).unwrap())
             .collect();
-        assert_eq!(sized, [8000, 32767, 8000, 32767, 32767, 8000, 16383, 16383, 10922, 8000, 8191, 8191]);
-        assert_eq!(size(TableKind::Varchar2, 32767, 0, 2), Err((1, 32767, 32766)));
-        assert_eq!(size(TableKind::Varchar2, 32765, 0, 4), Err((1, 32765, 32764)));
+        assert_eq!(sized, [8000, 32767, 8000, 32767, 32767, 16000, 32767, 32767, 32767, 32000, 32767, 32767, 32767, 32767]);
+        assert_eq!(size(TableKind::Varchar2, 32768, 0, 2), Err((1, 32768, 32767)));
+        assert_eq!(size(TableKind::Varchar2, 32768, 0, 4), Err((1, 32768, 32767)));
         assert_eq!([size(TableKind::Char, 2000, 0, 1), size(TableKind::Char, 2001, 0, 1), size(TableKind::Number, 3, 0, 1)], [Ok(2000), Ok(32767), Ok(0)]);
         assert_eq!([size(TableKind::Charf(32767), 1, 0, 4), size(TableKind::Charf(32768), 1, 0, 4)], [Ok(32767), Err((0, 32768, 32767))]);
     }
@@ -2954,7 +3682,7 @@ mod sized_binds {
         assert_eq!(
             long_element(TableKind::Raw, 2, 1, 32768, 32767),
             "not supported with a database yet: the element 1 of the host table of the bind variable 2 of a block of PL/SQL has 32768 bytes, more than the 32767 of a \
-             RAW of PL/SQL (PL/SQL Language Reference 19, Table 3-1; T0656)"
+             RAW of PL/SQL (PL/SQL Language Reference 19, Table 3-1)"
         );
     }
 }

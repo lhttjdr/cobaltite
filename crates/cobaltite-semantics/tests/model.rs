@@ -314,6 +314,48 @@ fn sql_types_by_precompiler_guid_03f56450_guid_b5be97b5_rno1742952542912() {
     }
 }
 
+/// The items of each `SQL TYPE` of OpenESQL of characters, dates and times, as "generates" of its page has them (Visual COBOL 12.0: CHAR
+/// szi1742952543271, CHAR-VARYING vae1742952543366, LONG-VARCHAR nlr1742952543465, DATE igx1742952527848, DATE-RECORD ick1742952543825,
+/// TIME wjt1742952527946, TIME-RECORD guj1742952543923, TIMESTAMP ymh1742952528027, TIMESTAMP-RECORD rkz1742952528124, TIMESTAMP-OFFSET
+/// jvj1742952544020, TIMESTAMP-OFFSET-RECORD iht1742952544101). TYPE and IS may be left out: "SQL [TYPE] [IS]" (dbdtyp.htm of Server
+/// Express 5.1, whose example has `03 mf-col-date sql type date`). Under level 03 the items of a group are at level 49.
+#[test]
+fn sql_types_of_openesql_szi1742952543271_to_iht1742952544101_dbdtyp() {
+    let made = |data: &str, options: Options| {
+        let config = ParserConfig { format: SourceFormat::FREE, ..Default::default() };
+        let results = CobolParser::new(config).unwrap().parse_string(&program(data, ""));
+        assert!(results.valid, "{:?}", results.errors);
+        let m = analyze(&results.tree.unwrap(), options);
+        let p = &m.programs[0];
+        let items: Vec<String> = (0..p.items.len()).map(|i| format!("{} {} {}", p.items[i].level, p.items[i].name.as_deref().unwrap_or("FILLER"), p.clauses(i))).collect();
+        (items, p.gaps.len())
+    };
+    let date = ["YEAR PIC S9(4)", "MONTH PIC 9(4)", "DAY PIC 9(4)"];
+    let time = ["HOUR PIC 9(4)", "MIN PIC 9(4)", "SEC PIC 9(4)"];
+    let stamp = [&date[..], &time[..], &["FRAC PIC 9(9)"]].concat();
+    let offset = [&stamp[..], &["TZ-HOUR PIC S9(4)", "TZ-MIN PIC S9(4)"]].concat();
+    for (kind, parts) in [("DATE-RECORD", &date[..]), ("TIME-RECORD", &time), ("TIMESTAMP-RECORD", &stamp), ("TIMESTAMP-OFFSET-RECORD", &offset)] {
+        for sql in ["SQL TYPE IS", "SQL TYPE", "SQL"] {
+            let (items, gaps) = made(&format!("01 H {sql} {kind}. 01 G. 03 M {sql} {kind}."), Options::of(Dialect::MicroFocus));
+            let of = |level: u32, name: &str| parts.iter().map(|p| format!("{level} {name}-{p} COMP-5")).collect::<Vec<_>>();
+            assert_eq!(gaps, 0, "{sql} {kind}");
+            assert_eq!(items[1..=parts.len()], of(3, "H"), "{sql} {kind}");
+            assert_eq!(items[parts.len() + 3..], of(49, "M"), "{sql} {kind}");
+        }
+    }
+    let (items, _) = made("01 L SQL TYPE IS LONG-VARCHAR(65000).", Options::of(Dialect::MicroFocus));
+    assert_eq!(items[1..], ["3 L-LEN PIC S9(9) COMP-5", "3 L-VAL PIC X(65000)"]);
+    let one = "01 G. 03 A SQL TYPE IS CHAR(7). 03 B SQL CHAR-VARYING(200). 03 D SQL TYPE DATE. 03 T SQL IS TIME. 03 S SQL TIMESTAMP. 03 O SQL TYPE IS TIMESTAMP-OFFSET.";
+    assert_eq!(layouts_for(one, Dialect::MicroFocus), ["G 0+290", "A 0+7", "B 7+200", "D 207+10", "T 217+8", "S 225+29", "O 254+36"]);
+    // A type of the user which is called SQL stays one.
+    assert_eq!(layouts_for("01 SQL PIC X(3) TYPEDEF. 01 A SQL.", Dialect::MicroFocus).last().unwrap(), "A 0+3");
+    // Not of Db2 for z/OS, nor of Pro*COBOL.
+    for options in [Options::of(Dialect::Ibm), Options { pro_cobol: true, ..Options::of(Dialect::MicroFocus) }] {
+        let (items, gaps) = made("01 H SQL TYPE IS DATE-RECORD.", options);
+        assert_eq!((items.len(), gaps), (1, 1), "{items:?}");
+    }
+}
+
 #[test]
 fn micro_focus_binary_items_are_smaller() {
     assert_eq!(layouts_for("01 A PIC 99 COMP. 01 B PIC X COMP-X.", Dialect::MicroFocus), ["A 0+1", "B 0+1"]);
@@ -889,19 +931,59 @@ fn micro_focus_comp_6_hrcdrhcdir21() {
     assert_eq!(mf_layouts("$SET ADDRSV\"COMP-6\" COMP-6\"1\" IBMCOMP", "01 A PIC 99 COMP-6."), ["A 0+2"]);
 }
 
-/// ACUSYNC "changes SYNC to match ACU programs": a group with an item with SYNC is aligned on the
-/// most restrictive one and padded to a multiple of it, a DOUBLE SYNC item on 8 (GUID-363C40C7 of
-/// Visual COBOL 11.0). It tells neither the boundary of each usage nor how that meets IBMCOMP, so
-/// items with SYNC which can be aligned are uncertain; DISPLAY and packed ones are not aligned.
+/// ACUSYNC (GUID-363C40C7): binary items with SYNC go on the boundaries of ACUCOBOL-GT, 2, 4 or 8 by their bytes (BKRFRFDATAS046), and a
+/// group on that of its most restrictive one, a multiple of which is its length. NOIBMCOMP does not switch it off, as ACU sets
+/// ACUSYNC and leaves it (GUID-338E190E).
 #[test]
-fn micro_focus_acusync_is_uncertain() {
-    for usage in ["PIC S9(4) COMP", "PIC X(4) COMP-X", "PIC S9(9) COMP-5", "POINTER", "COMP-2", "INDEX"] {
-        assert_eq!(mf_after_one_byte("$SET ACUSYNC", usage), "B ?", "{usage}");
-        assert_eq!(mf_after_one_byte("$SET ACUSYNC IBMCOMP", usage), "B ?", "{usage}");
+fn micro_focus_acusync_guid_363c40c7() {
+    for set in ["ACUSYNC", "ACUSYNC NOIBMCOMP", "ACUSYNC IBMCOMP", "ACUSYNC MFSYNC\"8\"", "MFSYNC\"8\" ACUSYNC"] {
+        for (usage, place) in [
+            ("PIC S9(4) COMP", "B 2+2"), ("PIC X(4) COMP-X", "B 4+4"), ("PIC S9(9) COMP-5", "B 4+4"), ("PIC S9(18) COMP", "B 8+8"), ("PIC X(3) COMP-X", "B 4+3"),
+            ("POINTER", "B 4+4"), ("COMP-1", "B 4+4"), ("COMP-2", "B 8+8"), ("PIC X(3)", "B 1+3"), ("PIC S9(5) COMP-3", "B 1+3"),
+        ] {
+            assert_eq!(mf_after_one_byte(&format!("$SET {set}"), usage), place, "{set} {usage}");
+        }
     }
-    assert_eq!(mf_after_one_byte("$SET ACUSYNC", "PIC X(3)"), "B 1+3");
-    assert_eq!(mf_after_one_byte("$SET ACUSYNC", "PIC S9(5) COMP-3"), "B 1+3");
-    assert_eq!(mf_after_one_byte("$SET DIALECT\"ACU\"", "PIC S9(4) COMP"), "B ?");
+    // One byte stands on a multiple of 2, 3 bytes on 4 and 5 on 8.
+    for (usage, place) in [("PIC S9(2) COMP", "B 2+1"), ("PIC S9(6) COMP", "B 4+3"), ("PIC S9(10) COMP", "B 8+5")] {
+        assert_eq!(mf_after_one_byte("$SET ACUSYNC", usage), place, "{usage}");
+    }
+    let layouts = |data: &str| mf_layouts("$SET ACUSYNC", data);
+    assert_eq!(layouts("01 R. 05 A PIC X. 05 G. 10 D COMP-2 SYNC. 10 E PIC X. 05 Z PIC X."), ["R 0+32", "A 0+1", "G 8+16", "D 8+8", "E 16+1", "Z 24+1"]);
+    // The group goes on the boundary of an item which is not its first.
+    assert_eq!(layouts("01 R. 05 A PIC X. 05 G. 10 E PIC X. 10 D COMP-2 SYNC."), ["R 0+24", "A 0+1", "G 8+16", "E 8+1", "D 16+8"]);
+    assert_eq!(layouts("01 R. 05 T OCCURS 2. 10 D COMP-2 SYNC. 10 E PIC X."), ["R 0+32", "T 0+16 x2", "D 0+8", "E 8+1"]);
+    // Without SYNC nothing is moved, and SYNC of a group is that of its items.
+    assert_eq!(layouts("01 R. 05 A PIC X. 05 D COMP-2. 05 C PIC X."), ["R 0+10", "A 0+1", "D 1+8", "C 9+1"]);
+    assert_eq!(layouts("01 R SYNC. 05 A PIC X. 05 B PIC S9(9) COMP."), ["R 0+8", "A 0+1", "B 4+4"]);
+    // A redefinition is where the item is which it redefines (HRLHLHPDF40K).
+    assert_eq!(layouts("01 R. 05 A PIC X. 05 B COMP-2 SYNC. 05 C REDEFINES B PIC S9(18) COMP SYNC. 05 D PIC X."), ["R 0+24", "A 0+1", "B 8+8", "C 8+8", "D 16+1"]);
+}
+
+/// The point UDI081: MFSYNC with a lower value, whose value is the "maximum boundary" (HRCDRHCDIR83), items of more than 8 bytes, a group
+/// whose length OCCURS DEPENDING ON changes (GUID-363C40C7), and a redefinition of an item which is not on the boundary (HRLHLHPDF40K). No level accepts it.
+#[test]
+fn micro_focus_acusync_untold_guid_363c40c7_hrcdrhcdir83() {
+    for (set, data) in [
+        ("ACUSYNC MFSYNC\"2\"", "01 R. 05 A PIC X. 05 B PIC S9(9) COMP SYNC."),
+        ("ACUSYNC MFSYNC\"4\"", "01 R. 05 A PIC X. 05 B PIC S9(18) COMP SYNC."),
+        ("ACUSYNC", "01 R. 05 A PIC X. 05 B PIC S9(20) COMP SYNC."),
+        ("ACUSYNC", "01 K PIC 9. 01 R. 05 B PIC S9(9) COMP SYNC. 05 T PIC X OCCURS 1 TO 5 DEPENDING ON K."),
+        ("ACUSYNC", "01 R. 05 A PIC X. 05 B PIC X(8). 05 C REDEFINES B COMP-2 SYNC."),
+    ] {
+        for level in ["refuse", "unguaranteed"] {
+            let config = ParserConfig { format: SourceFormat::FREE, ..Default::default() };
+            let results = CobolParser::new(config).unwrap().parse_string(&format!("$SET {set}\n{}", program(data, "")));
+            assert!(results.valid, "{:?}", results.errors);
+            let mut rules = (*Rules::of(Dialect::MicroFocus)).clone();
+            rules.unspecified.take(&format!("UDI081={level}")).unwrap();
+            let m = analyze(&results.tree.unwrap(), Options { rules: rules.into(), ..Options::of(Dialect::MicroFocus) });
+            let texts: Vec<&str> = m.programs[0].issues.iter().filter(|i| i.certainty == Certainty::Sure).map(|i| i.text.as_str()).collect();
+            assert!(texts.iter().any(|t| t.starts_with("not supported: ") && t.contains("(UDI081 unspecified.directives.acusync-boundary")), "{set} {data} {level}: {texts:?}");
+        }
+    }
+    // The items which MFSYNC does not hold back.
+    assert_eq!(mf_after_one_byte("$SET ACUSYNC MFSYNC\"4\"", "PIC S9(9) COMP"), "B 4+4");
 }
 
 /// P64, for the 64-bit environment (HRCDRHCDIR92): 64-bit pointers; PROCEDURE-POINTER of 8 bytes
@@ -920,6 +1002,24 @@ fn micro_focus_64_bits() {
     assert_eq!(mf_layouts("$SET P64 NOP64", "01 A POINTER."), ["A 0+4"]);
     // SYNC is still documentary.
     assert_eq!(mf_after_one_byte("$SET P64", "POINTER"), "B 1+8");
+}
+
+/// Where neither the platform nor a directive tells the size of an address, the places after a pointer are not told, and check names the
+/// platform (wxl1742952461947 of Visual COBOL 12.0, HRCDRHCDIR92).
+#[test]
+fn layout_without_a_platform_wxl1742952461947() {
+    let source = program("01 G. 05 A PIC X. 05 P POINTER. 05 Z PIC X. 01 X. 05 Y PIC X(3).", "");
+    let told = |set: &str| {
+        let m = model_for(&format!("{set}\n{source}"), Dialect::MicroFocus);
+        let p = &m.programs[0];
+        let untold: Vec<_> = (0..p.items.len()).map(|i| p.untold_layout(i)).collect();
+        (untold, p.issues.iter().map(|i| i.text.clone()).collect::<Vec<_>>())
+    };
+    let (untold, issues) = told("");
+    // G, A, P, Z, X, Y: the offset, and the length.
+    assert_eq!(untold, [(false, true), (false, false), (false, true), (true, false), (false, false), (false, false)]);
+    assert!(matches!(&issues[..], [one] if one.starts_with("the length of G is not known, ") && one.contains("set `platform")), "{issues:?}");
+    assert_eq!(told("$SET P64"), (vec![(false, false); 6], Vec::new()));
 }
 
 /// COBOL370 gives PROCEDURE-POINTER 8 bytes (HRLHLHPDF40Q; lhclan of Server Express 4.0 SP2,

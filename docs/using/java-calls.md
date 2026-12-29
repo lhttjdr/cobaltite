@@ -18,11 +18,15 @@ cobaltite java --dialect MF MAIN.cbl -o generated
 | a `GLOBAL` declarative, a method or an entryCallback which calls or cancels a program that is still running | the program is started again, and data are lost | the run ends with the message of `cobaltite run`; a `RECURSIVE` program can be called, and each call has its own parameters |
 | an item as an argument, which the called program also reaches by a pointer (`SET ADDRESS OF`) | one of the two changes is lost | both are one storage |
 | an argument with a subscript, `USING I T(I)`, where the called program changes `I` | the value goes to another element | the element of the time of the `CALL` |
+| an argument whose subscript or reference modification is out of range, where the called program does not read it, or `BY CONTENT` for a program which is not there | the called program or `ON EXCEPTION` is executed | the run ends at the `CALL`; put a value within the range into the subscript, the start or the length before the `CALL` |
+| a group with `OCCURS DEPENDING ON` as an argument, where the item after `DEPENDING ON` is above the maximum of the table | the called program is executed | the run ends at the `CALL`; put a number up to the maximum into the item before the `CALL`, or make the maximum larger |
 | an item, or its group, after `USING` and after `GIVING` | what the parameter has | what the program gives back |
 | `RETURN-CODE` as an argument | what the parameter has | the `RETURN-CODE` with which the program ends |
 | a parameter which only `EXEC SQL` sets, as by `SELECT INTO` or `FETCH` | the value from before the `CALL` | what the statement gave |
 | `MOVE` of an item to several, `STRING`, or `INSPECT` with `TALLYING`, where a pointer (`SET ADDRESS OF`) puts the target into what the statement uses | what an earlier step of the statement left there, or characters which were there before a `MOVE SPACES` | the result of `cobaltite run` |
 | for Micro Focus, `MOVE` to an item which a pointer puts within the sender, after its start ([example](#move-within-the-sender)) | all characters as they were | with `BYTE-MODE-MOVE` one character after the other; without it the run ends with the message of `cobaltite run` |
+| an `EXTERNAL` item which is `GLOBAL`, used by a contained program with items of its own | an item of the contained program is taken for it: a wrong value, an end with `(1:3) is not within 1 characters`, or classes which `javac` refuses | each item has its own storage |
+| an `EXTERNAL` item of a class, used by a method (Micro Focus) | another item is taken for it, or `cobaltite java` ends with an internal error | the item of the class |
 | a number of `USAGE DISPLAY` which gets other characters through its address | a number made of them | the characters |
 | `STOP RUN` in a called program, or `GIVING` of `GOBACK` or `EXIT PROGRAM` | the exit status can be 0 or that of the caller | the exit status of `cobaltite run` |
 
@@ -119,6 +123,8 @@ The same holds for the others which are no items:
 
 <a id="right-before"></a>
 **Some of the programs refused had the right result before.** Cobaltite does not look at the order of the statements: a contained program which only displays its parameter, and after that makes a `CALL` without `GIVING`, is refused as well. Pass a copy there too.
+
+The example is for a `RETURN-CODE` of 4 bytes: with `platform = "windows"` or `NOP64`. With `platform = "unix"` it has 8, and the parameter is `PIC S9(18) COMP`. Without either the `CALL` is refused ([directives](directives.md#the-size-of-pointers-and-return-code)).
 
 ```cobol
        IDENTIFICATION DIVISION.

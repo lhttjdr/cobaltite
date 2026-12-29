@@ -1,0 +1,32 @@
+      $SET INIT-BY-TYPE
+      * INIT-BY-TYPE does not apply to an item which is EXTERNAL
+      * (GUID-FC6FFD2F), and CANCEL does not set it again
+      * (HRLHLHCPRO01U961).
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. EXTSTART.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 STATE EXTERNAL PIC X(4).
+       01 COUNTS EXTERNAL.
+          05 C1 PIC 9(4) COMP-5.
+       PROCEDURE DIVISION.
+           IF STATE = SPACES DISPLAY "FIRST" END-IF.
+           DISPLAY C1.
+           CALL "SETSTATE".
+           CANCEL "SETSTATE".
+           DISPLAY STATE.
+           CALL "SETSTATE".
+           STOP RUN.
+       END PROGRAM EXTSTART.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SETSTATE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 STATE EXTERNAL PIC X(4).
+       01 LATER EXTERNAL PIC X(2).
+       PROCEDURE DIVISION.
+           IF LATER = SPACES DISPLAY "LATER" END-IF.
+           MOVE "BUSY" TO STATE.
+           MOVE "XX" TO LATER.
+           GOBACK.
+       END PROGRAM SETSTATE.

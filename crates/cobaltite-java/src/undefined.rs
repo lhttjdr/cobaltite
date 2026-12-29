@@ -22,6 +22,13 @@ use crate::{key, Translator};
 /// What Java does not have of ACCEPT and DISPLAY for the environment.
 pub const NOT_OUTSIDE: &str = "the arguments, the command line and the values of environment variables (ACCEPT FROM ARGUMENT-VALUE, ENVIRONMENT and the like)";
 
+impl<'a> Translator<'a> {
+    /// [MF] What `o` uses, all of it, with the RELATIVE KEYs which it uses for its file (`undefined::number_uses`).
+    fn all_uses(&self, o: &'a Operation) -> Vec<Cow<'a, Place>> {
+        undefined::uses(self.ir, o).into_iter().chain(undefined::number_uses(self.ir, o)).map(Cow::Borrowed).collect()
+    }
+}
+
 impl Translator<'_> {
     /// Whether a file of the program can have undefined bytes.
     pub fn tracks_undefined(&self) -> bool {
@@ -128,12 +135,6 @@ impl Translator<'_> {
         Ok(Some(format!("{area}, {}", self.owner())))
     }
 
-    /// [MF] What `o` uses, all of it, with the RELATIVE KEYs which it uses for its file (`undefined::number_uses`).
-    fn all_uses<'o>(&self, o: &'o Operation) -> Vec<Cow<'o, Place>> {
-        let numbers = undefined::number_uses(self.ir, o).into_iter().map(|p| Cow::Owned(p.clone()));
-        undefined::uses(o).into_iter().map(Cow::Borrowed).chain(numbers).collect()
-    }
-
     /// [MF] READ INTO after a record was read: the RELATIVE KEY can be a subscript of the item of INTO.
     pub fn into_checks(&mut self, to: &Place) -> Result<Vec<String>> {
         let ir = self.ir;
@@ -163,10 +164,7 @@ impl Translator<'_> {
         if p.slides.is_some() || (p.cut.is_some() && p.part.is_some()) {
             return self.no(format!("{}, which a shorter record can leave undefined, with an OCCURS DEPENDING ON", p.name));
         }
-        let Some(cut) = &p.cut else { return self.area_of(item, p).map(Some) };
-        let length = self.length_after(0, p, cut)?;
-        let whole = self.area_of(item, &Place { cut: None, ..p.clone() })?;
-        Ok(Some(format!("{whole}.part(1, {length})")))
+        self.area_now(item, p).map(Some)
     }
 
     /// The statements which check that these places do not have undefined bytes.
@@ -224,10 +222,10 @@ impl Translator<'_> {
     /// `undefined::end_uses` of an end of a statement with these operations. The system area is no item of Java: what is
     /// used is the item whose bytes it gets ([`Translator::given_from`]), under the name which the area has. A MOVE
     /// which does not carry marks uses its item itself.
-    fn end_uses<'o>(&self, operations: &[&'o Operation], end: &'o End) -> Vec<Cow<'o, Place>> {
+    fn end_uses(&self, operations: &[&Operation], end: &End) -> Vec<Place> {
         match end {
-            End::Leave { given: Some(area), .. } | End::Stop { given: Some(area) } => self.given_from(operations, end).map(|from| Cow::Owned(Place { name: area.name.clone(), ..from.clone() })).into_iter().collect(),
-            _ => undefined::end_uses(end).into_iter().map(Cow::Borrowed).collect(),
+            End::Leave { given: Some(area), .. } | End::Stop { given: Some(area) } => self.given_from(operations, end).map(|from| Place { name: area.name.clone(), ..from.clone() }).into_iter().collect(),
+            _ => undefined::end_uses(self.ir, end).into_iter().cloned().collect(),
         }
     }
 
@@ -256,9 +254,10 @@ impl Translator<'_> {
             // The marks of what its operations which are not followed can change are forgotten,
             // or all if that is not known (`undefined::forgotten`).
             let forgotten: Option<Vec<&Place>> = operations.iter().filter(|o| !undefined::is_followed(o)).map(|o| undefined::forgotten(self.ir, o)).collect::<Option<Vec<_>>>().map(|v| v.concat());
-            // What they use is checked first (`undefined::forgetting_uses`).
+            // What they use is checked first (`undefined::used`).
             let ir = self.ir;
-            let read: Vec<&Place> = operations.iter().filter(|o| !undefined::is_followed(o)).flat_map(|o| undefined::forgetting_uses(ir, o).into_iter().chain(undefined::number_uses(ir, o))).collect();
+            let read: Vec<Cow<Place>> = operations.iter().filter(|o| !undefined::is_followed(o)).flat_map(|o| undefined::used(ir, o)).collect();
+            let read: Vec<&Place> = read.iter().map(|p| &**p).collect();
             for line in self.check_places(&read)? {
                 self.method.line(line);
             }
@@ -291,11 +290,9 @@ impl Translator<'_> {
                 set.extend(changed(o));
             }
             if !forgets_all {
-                used.extend(ends.iter().flat_map(|e| undefined::call_uses(self.ir, e)).map(Cow::Borrowed));
-                // What EXEC CICS and EXEC DLI hand over (`undefined::end_sent`); Java refuses both today.
-                used.extend(ends.iter().flat_map(|e| undefined::end_sent(e)));
-                // What GOBACK or EXIT PROGRAM GIVING reads of storage (`undefined::end_uses`).
-                used.extend(ends.iter().flat_map(|e| self.end_uses(&operations, e)));
+                // The arguments of a CALL, what an EXEC CICS or EXEC DLI hands over, which Java refuses both today, and what GOBACK or
+                // EXIT PROGRAM GIVING reads of storage (`undefined::end_uses`).
+                used.extend(ends.iter().flat_map(|e| self.end_uses(&operations, e)).map(Cow::Owned));
             }
             let used: Vec<&Place> = used.iter().map(|p| &**p).collect();
             for line in self.check_places(&used)? {
@@ -320,7 +317,8 @@ impl Translator<'_> {
         // What READ INTO moves is what was read. The number of a READ by the RELATIVE KEY is used before it.
         if operations.iter().any(|o| matches!(o, Operation::Read { .. })) {
             let ir = self.ir;
-            let read: Vec<&Place> = operations.iter().filter(|o| matches!(o, Operation::Read { .. })).flat_map(|o| undefined::number_uses(ir, o)).collect();
+            let read: Vec<Cow<Place>> = operations.iter().filter(|o| matches!(o, Operation::Read { .. })).flat_map(|o| undefined::used(ir, o)).collect();
+            let read: Vec<&Place> = read.iter().map(|p| &**p).collect();
             for line in self.check_places(&read)? {
                 self.method.line(line);
             }
@@ -349,7 +347,7 @@ impl Translator<'_> {
             set.extend(changed(o));
         }
         for e in &ends {
-            used.extend(self.end_uses(&operations, e));
+            used.extend(self.end_uses(&operations, e).into_iter().map(Cow::Owned));
         }
         let used: Vec<&Place> = used.iter().map(|p| &**p).collect();
         for line in self.check_places(&used)? {

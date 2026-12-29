@@ -205,7 +205,7 @@ END OPERATOR.
 END CLASS Account.
 ```
 
-次のクラスは、`INVOKE Account "sum"` で 20 と 15 に対して `0035` を表示します。
+次のクラスは、`INVOKE Account "sum" USING M K RETURNING R` で 20 と 15 に対して `0035` を表示します。結果には別の項目を使ってください。`RETURNING M` とすると A と C が同じ記憶域になり、`ADD` で[プログラムが止まります](overlapping-operands.md)。
 
 ```cobol
 CLASS-ID. Account INHERITS FROM Base.

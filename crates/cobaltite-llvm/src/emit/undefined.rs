@@ -6,7 +6,7 @@ use std::collections::HashSet;
 
 use cobaltite_ir::undefined::{self, At};
 use cobaltite_ir::unknown;
-use cobaltite_ir::{Condition, End, FileId, Operand, Operation, Place, Position, Program, Reading};
+use cobaltite_ir::{Condition, End, File, FileId, Operand, Operation, Place, Position, Program, Reading};
 
 use super::Gen;
 
@@ -82,14 +82,12 @@ impl Gen<'_> {
         let reached = self.hostfd_operation(operation, position);
         self.check_hostfd(reached);
         let Some(forgetting) = forgetting else { return };
+        let used = undefined::used(&self.programs[self.program], operation);
+        self.check_used(&used.iter().map(|p| &**p).collect::<Vec<_>>());
         if !undefined::is_followed(operation) && forgetting.contains(&undefined::at(position)) {
-            self.check_used(&undefined::forgetting_uses(&self.programs[self.program], operation));
-            self.check_used(&undefined::number_uses(&self.programs[self.program], operation));
             self.forget_changed(operation);
             return;
         }
-        let used = undefined::used(&self.programs[self.program], operation);
-        self.check_used(&used.iter().map(|p| &**p).collect::<Vec<_>>());
         // [MF] A locked record leaves in doubt what the RELATIVE KEY has: UFI037.
         let keeps_addresses = || self.programs.iter().any(undefined::keeps_addresses);
         if matches!(operation, Operation::Read { file, by: Reading::Next | Reading::Previous, .. } if undefined::follows_number(&self.programs[self.program], *file, keeps_addresses())) {
@@ -102,6 +100,14 @@ impl Gen<'_> {
                 self.line(format!("call void @cbl_writing(ptr %ctx, i32 {which}, i32 {name})"));
             }
         }
+    }
+
+    /// Where a WRITE goes to the next page of a file with LINAGE: the values of LINAGE are used then.
+    pub(super) fn before_page(&mut self, file: &File) {
+        if self.program_tracks() {
+            self.check_used(&undefined::page_uses(file));
+        }
+        self.check_known(&unknown::page_places(file));
     }
 
     pub(super) fn after_operation(&mut self, operation: &Operation, tracks: bool) {
@@ -158,8 +164,8 @@ impl Gen<'_> {
         if !tracks {
             return;
         }
+        self.check_used(&undefined::end_uses(&self.programs[self.program], end));
         if undefined::called(end).is_some() {
-            self.check_used(&undefined::call_uses(&self.programs[self.program], end));
             let program = &self.programs[self.program];
             let places = undefined::call_forgotten(program, end);
             let watched: Vec<Place> = places.into_iter().filter(|p| undefined::is_watched(program, p)).cloned().collect();
@@ -168,10 +174,6 @@ impl Gen<'_> {
                 self.line(format!("call void @cbl_defines(ptr %ctx, ptr {}, i64 {})", a.ptr, a.len));
             }
         } else if !undefined::end_is_followed(end) {
-            let sent = undefined::end_sent(end);
-            self.check_used(&sent.iter().map(|p| &**p).collect::<Vec<_>>());
-            // [MF] GOBACK or EXIT PROGRAM GIVING: its bytes go into the system area.
-            self.check_used(&undefined::end_uses(end));
             match undefined::end_forgotten(end) {
                 None => self.forget_own(),
                 Some(places) => {
@@ -183,8 +185,6 @@ impl Gen<'_> {
                     }
                 }
             }
-        } else {
-            self.check_used(&undefined::end_uses(end));
         }
     }
 
@@ -253,7 +253,7 @@ impl Gen<'_> {
     pub(super) fn check_known_at_end(&mut self, end: &End) {
         if self.follows_not_known {
             let programs = self.programs;
-            self.check_known(&unknown::checked_at_end(end, &programs[self.program]));
+            self.check_known(&unknown::end_places(end, &programs[self.program]));
         }
     }
 

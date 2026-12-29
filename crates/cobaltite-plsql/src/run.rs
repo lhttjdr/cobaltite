@@ -4,7 +4,7 @@
 //! raised. The texts of the messages are those of Oracle Database Free 23, which the cases of
 //! tests/cases tell; where its error messages changed with the release, the release has its own.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -71,7 +71,42 @@ pub struct Options {
     /// What a read of a variable of INTO does whose value the pages call undefined ([`UNDEFINED_INTO`]): `Some` with why it is refused,
     /// `None` to take what the statement left, as Oracle Database Free 23.26.4 does. The caller decides it (cobaltite-description, UPL002).
     pub undefined_into: Option<String>,
+    /// The formats, characters and date language of the session where no database tells them (`Sql::formats`): those of NLS_LANG.
+    pub formats: crate::convert::SessionFormats,
+    /// The block is that of a CALL statement of SQL.
+    pub call: bool,
+    /// What such a CALL gives whose subprogram ends with a NO_DATA_FOUND which no handler took ([`CALL_NOT_FOUND`]): `Some` with why it is
+    /// refused, `None` for no error, with what it changed kept and no value for its bind variables, as Oracle Database Free 23.26.4 has it.
+    /// The caller decides it (cobaltite-description, UPL003).
+    pub call_not_found: Option<String>,
+    /// What the program gets of a host variable which the block has in USING IN OUT of EXECUTE IMMEDIATE. The caller decides it
+    /// (cobaltite-description, UPL005).
+    pub using_in_out: UsingInOut,
 }
+
+/// What a host variable in USING IN OUT of EXECUTE IMMEDIATE gives the program at the end of the block ([`Options::using_in_out`]), and a bind
+/// variable of a block of EXECUTE IMMEDIATE there the variable of the block around it, of which Oracle does the same. In
+/// the block it has its new value in each case.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum UsingInOut {
+    /// Refused before the block runs, with why ([`USING_IN_OUT`]).
+    Refused(String),
+    /// The old value, until a statement of the block gives the variable one in another place, from then on the one it has at the end: Oracle
+    /// Database Free 23.26.4.
+    Old,
+    /// The new value: PL/SQL Language Reference 23, ch. 14, EXECUTE IMMEDIATE Statement.
+    New,
+}
+
+/// Why a block with such a host variable is refused.
+pub const USING_IN_OUT: &str = "a host variable, or a bind variable of a block of EXECUTE IMMEDIATE, in USING IN OUT, as the manual returns its new value (PL/SQL Language Reference 23, \
+                                EXECUTE IMMEDIATE Statement) and Oracle Database Free 23.26.4 leaves the old one in it after the block; give a variable of the block to USING, \
+                                and the bind variable its value after it";
+
+/// Why such a CALL is refused.
+pub const CALL_NOT_FOUND: &str = "a CALL whose subprogram ends with a NO_DATA_FOUND which no handler took, as no manual tells whether the \
+                                  statement ends with ORA-01403 (SQL Language Reference 19 and 26, CALL; PL/SQL Language Reference 19, 11.8, \
+                                  leaves it to the \"host environment\")";
 
 /// Why a variable of INTO is not read.
 pub const UNDEFINED_INTO: &str = "a variable of INTO has no defined value after a SELECT or FETCH which raised an exception, nor after an INSERT, UPDATE, DELETE or MERGE of no row (PL/SQL Language Reference 23, 7-2)";
@@ -81,7 +116,7 @@ pub const OUT_CHAR: &str = "an OUT or IN OUT parameter of CHAR or NCHAR whose ar
 
 impl Default for Options {
     fn default() -> Options {
-        Options { version: "26".into(), charset: None, text_bind: 32764, bind_sizes: Vec::new(), out_char: Some(OUT_CHAR.into()), undefined_into: Some(UNDEFINED_INTO.into()) }
+        Options { version: "26".into(), charset: None, text_bind: 32764, bind_sizes: Vec::new(), out_char: Some(OUT_CHAR.into()), undefined_into: Some(UNDEFINED_INTO.into()), formats: Default::default(), call: false, call_not_found: Some(CALL_NOT_FOUND.into()), using_in_out: UsingInOut::Refused(USING_IN_OUT.into()) }
     }
 }
 
@@ -376,7 +411,7 @@ fn not_in_charset(c: char) -> Stop {
     let set = crate::charset::other().unwrap_or_else(|| "AL32UTF8".into());
     not_yet(&format!(
         "the character {c} (U+{:04X}), which the database character set {set} does not have as itself, so that Oracle has another \
-         character for it (PL/SQL Language Reference 23, 3-1), which the interpreter does not give (T0455)",
+         character for it (PL/SQL Language Reference 23, 3-1), which the interpreter does not give",
         u32::from(c)
     ))
 }
@@ -407,7 +442,7 @@ fn not_in_al32utf8(what: &str) -> Stop {
     let set = crate::charset::other().unwrap_or_else(|| "AL32UTF8".into());
     not_yet(&format!(
         "{what} in a database of the character set {set}: the interpreter does it only as in AL32UTF8, where it was measured on \
-         Oracle Database Free, as it depends on the bytes of the characters in the set (T0455)"
+         Oracle Database Free, as it depends on the bytes of the characters in the set"
     ))
 }
 
@@ -522,6 +557,8 @@ struct Machine<'s> {
     frames: Vec<Frame>,
     /// The bind variables, in the order of their first place in the text.
     binds: Vec<Variable>,
+    /// The bind variables which a statement has given a value, by their place in `binds`, but not in USING IN OUT (UPL005).
+    given_binds: HashSet<usize>,
     bind_names: HashMap<String, usize>,
     sql: RefCell<&'s mut dyn Sql>,
     /// The exceptions whose handlers run, the innermost last, for SQLCODE, SQLERRM and `RAISE;`.
@@ -576,7 +613,7 @@ struct Machine<'s> {
 }
 
 /// The value of a column of the database, from what a statement of SQL gave back: NULL, a
-/// NUMBER, or a text.
+/// NUMBER, a BOOLEAN, a DATE or TIMESTAMP, or a text.
 fn cell_value(b: &Bind) -> Done<Value> {
     match (&b.value, b.kind) {
         (None, _) => Ok(Value::Null),
@@ -586,6 +623,16 @@ fn cell_value(b: &Bind) -> Done<Value> {
             "FALSE" => Ok(Value::Boolean(false)),
             _ => Err(not_yet("this value of a BOOLEAN of the database")),
         },
+        // As `YYYY-MM-DD HH:MI:SS`; a TIMESTAMP with a point and as many digits behind it as its column has.
+        (Some(x), BindKind::Date) => {
+            let (whole, digits) = x.split_once('.').map_or((x.as_str(), None), |(w, f)| (w, Some(f.len() as u32)));
+            let read = |t: &str| crate::datetime::timestamp_literal(t).ok_or_else(|| Stop::Refused(format!("internal error: the DATE or TIMESTAMP {x} of a row")));
+            Ok(match digits {
+                None => Value::Date(read(whole)?),
+                Some(0) => Value::Timestamp(Stamp { digits: 0, ..Stamp::plain(read(whole)?) }),
+                Some(digits) => Value::Timestamp(Stamp { digits, ..Stamp::plain(read(x)?) }),
+            })
+        }
         (Some(x), _) => Ok(Value::text(x.clone())),
     }
 }
@@ -605,10 +652,11 @@ fn bind_kind_for(t: &Type) -> BindKind {
 }
 
 /// A value which a statement of SQL gave back, into a variable of a type: the DATE and
-/// TIMESTAMP columns of the database come as texts in its default formats, which fit a DATE or a
-/// TIMESTAMP variable (measured on Oracle Free 23.26.4).
+/// TIMESTAMP columns of a database come as such, those with a time zone, and all in the answers of
+/// a description, as texts in the default formats of the session, which fit a DATE or a TIMESTAMP
+/// variable (measured on Oracle Free 23.26.4).
 fn fitted_from_db(v: Value, to: &Type, not_null: bool, at: Pos) -> Done<Value> {
-    let nls = Nls::default();
+    let nls = Nls::session();
     if let Value::Text(t) = &v {
         // The text form of a BINARY_FLOAT or BINARY_DOUBLE NaN or infinity into a number is
         // ORA-03087 or ORA-01426 when it is of such a column, and ORA-06502 when it is a text of
@@ -618,20 +666,20 @@ fn fitted_from_db(v: Value, to: &Type, not_null: bool, at: Pos) -> Done<Value> {
         }
         match to {
             Type::Date => {
-                if let Ok(d) = convert::parse_datetime(t, convert::DEFAULT_DATE_FORMAT, &nls) {
+                if let Ok(d) = convert::parse_datetime(t, &convert::date_format(), &nls) {
                     return fitted(Value::Date(d.whole_seconds()), to, not_null, at);
                 }
-                if let Ok(d) = convert::parse_datetime(t, convert::DEFAULT_TIMESTAMP_FORMAT, &nls) {
+                if let Ok(d) = convert::parse_datetime(t, &convert::timestamp_format(), &nls) {
                     return fitted(Value::Timestamp(Stamp::plain(d)), to, not_null, at);
                 }
             }
             Type::Timestamp { .. } => {
                 // A DATE column comes as a text of DD-MON-RR, which a TIMESTAMP field takes at
                 // midnight (measured: SELECT D into a TIMESTAMP field is 2020-01-02 00:00:00).
-                if let Ok(d) = convert::parse_datetime(t, convert::DEFAULT_TIMESTAMP_FORMAT, &nls) {
+                if let Ok(d) = convert::parse_datetime(t, &convert::timestamp_format(), &nls) {
                     return fitted(Value::Timestamp(Stamp::plain(d)), to, not_null, at);
                 }
-                if let Ok(d) = convert::parse_datetime(t, convert::DEFAULT_DATE_FORMAT, &nls) {
+                if let Ok(d) = convert::parse_datetime(t, &convert::date_format(), &nls) {
                     return fitted(Value::Timestamp(Stamp::plain(d)), to, not_null, at);
                 }
             }
@@ -856,13 +904,12 @@ fn block_bind_uses(text: &str) -> (Vec<String>, Vec<bool>, Vec<bool>) {
                 names.len() - 1
             }
         };
-        let write = matches!(toks.get(i + 1).map(|t| &t.kind), Some(Kind::Symbol(":=")))
-            || (i > 0 && matches!(&toks[i - 1].kind, Kind::Word(w) if w == "INTO"));
-        if write {
-            writes[j] = true;
-        } else {
-            reads[j] = true;
-        }
+        let word = |back: usize, w: &str| i >= back && matches!(&toks[i - back].kind, Kind::Word(x) if x == w);
+        // OUT and IN OUT of USING (measured on Oracle Database Free 23.26.4: ORA-06536 for an IN argument, and for IN OUT ORA-06537 for an OUT one).
+        let out = word(1, "OUT");
+        let write = out || word(1, "INTO") || matches!(toks.get(i + 1).map(|t| &t.kind), Some(Kind::Symbol(":=")));
+        writes[j] |= write;
+        reads[j] |= !write || out && word(2, "IN");
     }
     (names, reads, writes)
 }
@@ -872,6 +919,8 @@ fn block_bind_uses(text: &str) -> (Vec<String>, Vec<bool>, Vec<bool>) {
 struct BindUse {
     reads: bool,
     gives: bool,
+    /// It has a place in USING IN OUT of EXECUTE IMMEDIATE.
+    using_in_out: bool,
 }
 
 /// Whether the block of the tokens `toks` reads its bind variable `name` or one of its elements, `:T(i)`,
@@ -914,6 +963,7 @@ fn bind_use(toks: &[crate::lexer::Token], name: &str, assigned: &[(Pos, bool)]) 
         let gives = symbol(after, ":=") || into.contains(&i) || out || argument.is_some() || method;
         let in_out = out && i > 1 && word(i - 2, "IN") || argument.is_some_and(|a| a.1) || method;
         found.gives |= gives;
+        found.using_in_out |= out && i > 1 && word(i - 2, "IN");
         found.reads |= !gives || in_out;
     }
     found
@@ -1027,6 +1077,118 @@ fn for_after_19(iterands: &[Iterand], controls: &[IterationControl], m: &Machine
         },
         _ => Some(format!("{extended} in Oracle Database 19")),
     }
+}
+
+/// Whether a statement is ALTER SESSION, which may change the formats and the time zone of the session.
+pub fn is_alter_session(text: &str) -> bool {
+    let words = leading_words(text);
+    words.first().is_some_and(|w| w == "ALTER") && words.get(1).is_some_and(|w| w == "SESSION")
+}
+
+/// The words of a statement of SQL without its comments and literals, in upper case. A text of which PL/SQL has no lexical units
+/// further on gives those before.
+fn leading_words(text: &str) -> Vec<String> {
+    let mut end = text.len();
+    loop {
+        match tokens(&text[..end]) {
+            Ok(t) => {
+                return t
+                    .into_iter()
+                    .filter_map(|t| match t.kind {
+                        Kind::Word(w) => Some(w),
+                        _ => None,
+                    })
+                    .collect()
+            }
+            Err(_) => match text[..end].rfind(char::is_whitespace) {
+                Some(at) => end = at,
+                None => return Vec::new(),
+            },
+        }
+    }
+}
+
+/// Whether a dynamic statement which the database executes may change the settings of the session: ALTER SESSION, and a CALL, whose
+/// subprogram may do so (DBMS_SESSION.SET_NLS).
+fn changes_session(text: &str) -> bool {
+    is_alter_session(text) || leading_words(text).first().is_some_and(|w| w == "CALL")
+}
+
+/// The settings by which conversions go that a statement names: the NLS parameters and TIME_ZONE of an ALTER SESSION, or DBMS_SESSION in a
+/// CALL; `None` for any other statement.
+fn session_settings(text: &str) -> Option<String> {
+    let words = leading_words(text);
+    let named: Vec<&str> = match is_alter_session(text) {
+        true => words.iter().map(String::as_str).filter(|w| w.starts_with("NLS_") || *w == "TIME_ZONE").collect(),
+        false if words.first().is_some_and(|w| w == "CALL") => words.iter().map(String::as_str).filter(|w| *w == "DBMS_SESSION").collect(),
+        false => Vec::new(),
+    };
+    (!named.is_empty()).then(|| named.join(", "))
+}
+
+/// Why what goes by a setting of the session is refused after a statement changed it which no database executed.
+fn without_database(named: &str) -> String {
+    format!("a session whose settings the program changes ({named}) where no database tells what they are then: connect of [database] has it")
+}
+
+/// Which columns of a query are SYSTIMESTAMP or CURRENT_TIMESTAMP alone, whose century is that of now, by their places. None of a query
+/// with a set operator, whose other rows may be of any time.
+pub fn clock_columns(query: &str) -> Vec<bool> {
+    let mut out = Vec::new();
+    let Ok(toks) = tokens(query) else { return out };
+    let mut toks = toks.into_iter().map(|t| t.kind);
+    if toks.next() != Some(Kind::Word("SELECT".into())) {
+        return out;
+    }
+    let (mut depth, mut item, mut listed) = (0usize, Vec::new(), true);
+    for k in toks {
+        match &k {
+            Kind::Symbol("(") => depth += 1,
+            Kind::Symbol(")") => depth = depth.saturating_sub(1),
+            _ => {}
+        }
+        if !listed {
+            if depth == 0 && matches!(&k, Kind::Word(w) if matches!(w.as_str(), "UNION" | "INTERSECT" | "MINUS" | "EXCEPT")) {
+                return Vec::new();
+            }
+            continue;
+        }
+        let from = matches!(&k, Kind::Word(w) if w == "FROM");
+        if depth == 0 && (from || matches!(k, Kind::Symbol(","))) {
+            out.push(matches!(&item[..], [Kind::Word(w)] if w == "SYSTIMESTAMP" || w == "CURRENT_TIMESTAMP"));
+            item.clear();
+            listed = !from;
+            continue;
+        }
+        item.push(k);
+    }
+    out
+}
+
+/// The value of a column for a target of the type `to`. One with a time zone comes from the database as the text of its default format,
+/// which a DATE or TIMESTAMP cannot be made of again where the format leaves out a part of it, such as the century: refused.
+fn column_value(b: &Bind, to: Option<&Type>) -> Done<Value> {
+    if let (Some(_), BindKind::Zoned(of), true) = (&b.value, b.kind, to.is_none_or(|t| t.family() == Family::Datetime)) {
+        if let Some(format) = convert::zoned_loses(of) {
+            return Err(not_yet(&format!(
+                "a column with a time zone into a DATE or TIMESTAMP variable, as its text in the session ({format}) does not tell the year with \
+                 its century and era (SYYYY), the month, the day, the time of day with its fraction and the time zone; TO_CHAR with a format which has them, an \
+                 ALTER SESSION before the block, or plsql = \"database\" of [database] gives it whole"
+            )));
+        }
+        // The text has the format of the column, whatever the type of the variable.
+        if let (Some(t), Some(_)) = (&b.value, to) {
+            let at = Pos::default();
+            return Ok(Value::Timestamp(match of {
+                cobaltite_plsql_base::Zoned::Local => Stamp { at: parse_ltz_text(t, at)?, zone: Zone::Local, digits: 9 },
+                _ => {
+                    let (d, offset) = parse_tz_text(t, at)?;
+                    Stamp { at: d, zone: Zone::Offset(offset), digits: 9 }
+                }
+            }));
+        }
+    }
+    cell_value(b)
 }
 
 /// The first word of a statement of SQL, in upper case; empty if none.
@@ -1712,7 +1874,16 @@ impl Machine<'_> {
         }
     }
 
+    /// The variable, to give it a value.
     fn variable_mut(&mut self, p: Place) -> &mut Variable {
+        if let Place::Bind(i) = p {
+            self.given_binds.insert(i);
+        }
+        self.at_place(p)
+    }
+
+    /// The variable, to mark its value, which gives it none.
+    fn at_place(&mut self, p: Place) -> &mut Variable {
         match p {
             Place::Variable { frame, at } => &mut self.frames[frame].variables[at],
             Place::Bind(i) => &mut self.binds[i],
@@ -2192,7 +2363,7 @@ fn unknown_name(m: &Machine, name: &[Name]) -> Unknown {
     match name {
         [standard, n, ..] if standard.text == "STANDARD" => return component(n),
         // As a call of what a stored package does not have.
-        [package, n] if m.session.stored.package_index(&package.text).is_some_and(|i| m.session.stored.packages[i].state.is_some()) => return component(n),
+        [package, n] if m.session.stored.has_state(&package.text) => return component(n),
         _ => {}
     }
     let shown = name.iter().take(2).map(|n| n.text.as_str()).collect::<Vec<_>>().join(".");
@@ -2965,8 +3136,8 @@ fn at_zone_offset(v: &Value) -> Result<i32, Stop> {
 /// zone is the offset which the text has, or the session's when it has none (measured on Oracle
 /// Database Free 23.26.4).
 fn parse_tz_text(t: &str, at: Pos) -> Result<(DateTime, i32), Stop> {
-    let nls = Nls::default();
-    let (d, zone) = convert::parse_datetime_zone(t, convert::DEFAULT_TIMESTAMP_TZ_FORMAT, &nls).map_err(|l| lost(l, at))?;
+    let nls = Nls::session();
+    let (d, zone) = convert::parse_datetime_zone(t, &convert::timestamp_tz_format(), &nls).map_err(|l| lost(l, at))?;
     let offset = match zone {
         None => session_zone()?,
         Some(z) => zone_text_offset(&z)?,
@@ -2979,7 +3150,7 @@ fn parse_tz_text(t: &str, at: Pos) -> Result<(DateTime, i32), Stop> {
 /// Free 23.26.4: l := '10-MAR-24 01.30.00.000000 AM' is 01:30 of the session's zone, and a text
 /// with a zone, '... AM +05:00', is ORA-01830, also in a CAST).
 fn parse_ltz_text(t: &str, at: Pos) -> Result<DateTime, Stop> {
-    let d = convert::parse_datetime(t, convert::DEFAULT_TIMESTAMP_FORMAT, &Nls::default()).map_err(|l| lost(l, at))?;
+    let d = convert::parse_datetime(t, &convert::timestamp_format(), &Nls::session()).map_err(|l| lost(l, at))?;
     Ok(zones::to_utc(d, session_zone()?))
 }
 
@@ -3034,7 +3205,7 @@ fn cast_value(v: Value, to: &Type, at: Pos) -> Done<Value> {
     if binary::is_binary(&v) && !matches!(to, Type::Number { .. } | Type::Integer { .. } | Type::BinaryFloat { .. } | Type::BinaryDouble { .. }) {
         return Err(not_yet("CAST of a BINARY_FLOAT or BINARY_DOUBLE"));
     }
-    let nls = Nls::default();
+    let nls = Nls::session();
     let v = match v {
         // CAST has no length, and data_type gives RAW the length 1 then.
         Value::Lob(l) if matches!(to, Type::Raw { .. }) => return lob_value(&l, &Type::Raw { size: 32767 }, at),
@@ -3119,7 +3290,7 @@ fn cast_value(v: Value, to: &Type, at: Pos) -> Done<Value> {
             Value::Date(d) => Ok(Value::Date(*d)),
             Value::Timestamp(st) => Ok(Value::Date(cast_wall(st)?.whole_seconds())),
             Value::Text(t) | Value::Char(t) | Value::NText(t) | Value::NChar(t) => {
-                convert::parse_datetime(t, convert::DEFAULT_DATE_FORMAT, &nls).map(|d| Value::Date(d.whole_seconds())).map_err(|l| lost(l, at))
+                convert::parse_datetime(t, &convert::date_format(), &nls).map(|d| Value::Date(d.whole_seconds())).map_err(|l| lost(l, at))
             }
             _ => Err(Stop::Refused("a CAST to DATE of this value, which the compilation refuses".into())),
         },
@@ -3133,7 +3304,7 @@ fn cast_value(v: Value, to: &Type, at: Pos) -> Done<Value> {
                 Ok(Value::Timestamp(Stamp::plain(d)))
             }
             Value::Text(t) | Value::Char(t) | Value::NText(t) | Value::NChar(t) => {
-                let d = convert::parse_datetime(t, convert::DEFAULT_TIMESTAMP_FORMAT, &nls).map_err(|l| lost(l, at))?;
+                let d = convert::parse_datetime(t, &convert::timestamp_format(), &nls).map_err(|l| lost(l, at))?;
                 let d = d.rounded(*precision).checked().map_err(|e| outside(e, at))?;
                 Ok(Value::Timestamp(Stamp::plain(d)))
             }
@@ -4154,7 +4325,8 @@ enum Seq<'a> {
 impl<'a> Checker<'_, '_, 'a> {
     fn refuse(&mut self, what: String) {
         if self.refused.is_none() {
-            self.refused = Some(format!("not supported yet in PL/SQL: {what}"));
+            // The reason of a `Stop::Refused` says so itself.
+            self.refused = Some(if what.starts_with("not supported") { what } else { format!("not supported yet in PL/SQL: {what}") });
         }
     }
 
@@ -5045,8 +5217,25 @@ impl<'a> Checker<'_, '_, 'a> {
     fn check_using(&mut self, using: &[UsingArg], statement: Pos) {
         for a in using {
             self.operand(&a.expr, statement);
-            if a.mode != ParamMode::In && !matches!(a.expr.kind, ExprKind::Name(_) | ExprKind::Bind(_) | ExprKind::Component { .. } | ExprKind::Element { .. }) {
+            let variable = match &a.expr.kind {
+                ExprKind::Name(_) | ExprKind::Bind(_) | ExprKind::Component { .. } | ExprKind::Element { .. } => true,
+                // An element of a collection, `V(1)`, which reads as a call.
+                ExprKind::Call { name, arguments } => self.m.designate_call(name, arguments).is_some(),
+                _ => false,
+            };
+            if a.mode != ParamMode::In && !variable {
                 self.refuse(format!("a bind argument of USING which is not a variable (line {}, column {})", a.expr.at.line, a.expr.at.column));
+            }
+            // The manual returns the value (PL/SQL Language Reference 23, EXECUTE IMMEDIATE Statement); Oracle Database Free 23.26.4 has it in
+            // the block, and gives the program the old one until the block has given the variable a value elsewhere (docs/evidence/plsql.md, UPL005).
+            if a.mode == ParamMode::InOut && matches!(a.expr.kind, ExprKind::Bind(_)) {
+                match &self.m.options.using_in_out {
+                    UsingInOut::Refused(why) => {
+                        let why = format!("line {}, column {}: {why}", a.expr.at.line, a.expr.at.column);
+                        self.refuse(why);
+                    }
+                    UsingInOut::Old | UsingInOut::New => self.m.session.using_in_out_taken = true,
+                }
             }
         }
     }
@@ -5516,7 +5705,7 @@ impl<'a> Checker<'_, '_, 'a> {
                 } {
                     // Measured, for each of the four pairs in either order.
                     self.errors.push(Compiled { at: e.at, pls: 307, message: "too many declarations of 'BITAND' match this call".into(), then: then.clone() });
-                } else if name.len() == 2 && self.m.session.stored.package_index(&name[0].text).is_some() {
+                } else if name.len() == 2 && self.m.session.stored.has_state(&name[0].text) {
                     self.errors.push(Compiled { at: name[1].at, pls: 302, message: format!("component '{}' must be declared", name[1].text), then: then.clone() });
                 } else if name.len() == 1
                     && self.m.find(name).is_none()
@@ -5832,7 +6021,26 @@ impl<'a> Checker<'_, '_, 'a> {
     /// numbers or texts. `Some(true)` for one; `Some(false)` when the message of the compilation
     /// was pushed (an associative array indexed by VARCHAR2 is PLS-00657, measured on Oracle Free
     /// 23.26.4); `None` when refused, with the reason set.
-    fn bulk_target(&mut self, ty: &Type, t: &Expr, ignored: &Then) -> Option<bool> {
+    fn bulk_target(&mut self, q: &SqlStatement, ty: &Type, t: &Expr, ignored: &Then) -> Option<bool> {
+        if !matches!(ty, Type::Collection(_)) {
+            // Measured on Oracle Database Free 23.26.4: PLS-00497 once at the statement, whichever target is a scalar, or at the one target
+            // which is a record, and ORA-03056 at the first target, for a bind variable at the statement.
+            let Then::SqlIgnored(statement) = *ignored else { unreachable!("a statement of SQL is ignored as one") };
+            let at = match ty {
+                Type::Record(_) if q.targets.len() == 1 => Some(t.at),
+                ty if matches!(ty.family(), Family::Number | Family::Text | Family::Datetime | Family::Boolean | Family::YearMonth | Family::DaySecond) => Some(statement),
+                _ => None,
+            };
+            if let Some(at) = at {
+                if !self.errors.iter().any(|e| e.pls == 497 && e.at == at) {
+                    self.errors.push(Compiled { at, pls: 497, message: "cannot mix between single row and multi-row (BULK) in INTO list".into(), then: Then::Nothing });
+                    let first = &q.targets[0];
+                    let place = if matches!(first.kind, ExprKind::Bind(_)) { statement } else { first.at };
+                    self.errors.push(Compiled { at: place, pls: 0, message: "PL/SQL: ORA-03056: invalid expression in SELECT INTO clause".into(), then: ignored.clone() });
+                }
+                return Some(false);
+            }
+        }
         let Type::Collection(c) = ty else {
             self.refuse(format!("BULK COLLECT INTO a target which is no collection (line {}, column {})", t.at.line, t.at.column));
             return None;
@@ -5944,7 +6152,7 @@ impl<'a> Checker<'_, '_, 'a> {
             match &t.kind {
                 ExprKind::Bind(b) if q.bulk => {
                     let ty = self.m.variable(self.m.bind(b)).data_type.clone();
-                    match self.bulk_target(&ty, t, &ignored) {
+                    match self.bulk_target(q, &ty, t, &ignored) {
                         Some(true) => {}
                         Some(false) => targets = false,
                         None => return,
@@ -5959,7 +6167,7 @@ impl<'a> Checker<'_, '_, 'a> {
                         Some(p) => {
                             let ty = self.m.variable(p).data_type.clone();
                             if q.bulk {
-                                match self.bulk_target(&ty, t, &ignored) {
+                                match self.bulk_target(q, &ty, t, &ignored) {
                                     Some(true) => {}
                                     Some(false) => targets = false,
                                     None => return,
@@ -5989,7 +6197,7 @@ impl<'a> Checker<'_, '_, 'a> {
                             targets = false;
                         } else if q.bulk {
                             let ty = p.data_type().clone();
-                            match self.bulk_target(&ty, t, &ignored) {
+                            match self.bulk_target(q, &ty, t, &ignored) {
                                 Some(true) => {}
                                 Some(false) => targets = false,
                                 None => return,
@@ -6059,10 +6267,14 @@ impl<'a> Checker<'_, '_, 'a> {
             q.kind,
             SqlKind::Select | SqlKind::Insert | SqlKind::Update | SqlKind::Delete | SqlKind::Merge | SqlKind::LockTable | SqlKind::SetTransaction
         );
-        while parsed {
+        // Each round but the last makes one more of the candidates a bind variable, so there are at most as many rounds and one.
+        loop {
+            if !parsed {
+                break;
+            }
             let (text, offsets, _) = sql_text(q, &as_binds, true, self.m.reserved, &elements);
-            let parsed = self.m.sql.borrow_mut().parse(&text);
-            match parsed {
+            let answer = self.m.sql.borrow_mut().parse(&text);
+            match answer {
                 Err(Failed::Refused(why)) => {
                     // Without a database (NoSql or the answers of the description of the input),
                     // the names of PL/SQL in the statement are the bind variables of the answers.
@@ -6124,6 +6336,11 @@ impl<'a> Checker<'_, '_, 'a> {
                                     // other (measured: ORA-00932 for a ROWID column into a RAW field
                                     // and a RAW column into a ROWID field).
                                     12 | 180 => matches!(ty, Type::Varchar2 { .. } | Type::Char { .. } | Type::Nvarchar2 { .. } | Type::Nchar { .. } | Type::Date | Type::Timestamp { .. }),
+                                    // TIMESTAMP WITH TIME ZONE and WITH LOCAL TIME ZONE, whose text in the row tells the value or is refused there (`column_value`).
+                                    181 | 231 => {
+                                        matches!(ty, Type::Varchar2 { .. } | Type::Char { .. } | Type::Nvarchar2 { .. } | Type::Nchar { .. })
+                                            || matches!(ty.family(), Family::Datetime)
+                                    }
                                     182 => matches!(ty.family(), Family::Text | Family::YearMonth),
                                     183 => matches!(ty.family(), Family::Text | Family::DaySecond),
                                     252 => matches!(ty, Type::Boolean),
@@ -6163,6 +6380,11 @@ impl<'a> Checker<'_, '_, 'a> {
                                     // A NUMBER into a ROWID is ORA-00932 (measured: `SELECT 1 INTO R`).
                                     2 => !matches!(ty, Type::Rowid),
                                     12 | 180 => matches!(ty, Type::Varchar2 { .. } | Type::Char { .. } | Type::Nvarchar2 { .. } | Type::Nchar { .. } | Type::Date | Type::Timestamp { .. }),
+                                    // TIMESTAMP WITH TIME ZONE and WITH LOCAL TIME ZONE, whose text in the row tells the value or is refused there (`column_value`).
+                                    181 | 231 => {
+                                        matches!(ty, Type::Varchar2 { .. } | Type::Char { .. } | Type::Nvarchar2 { .. } | Type::Nchar { .. })
+                                            || matches!(ty.family(), Family::Datetime)
+                                    }
                                     182 => matches!(ty.family(), Family::Text | Family::YearMonth),
                                     183 => matches!(ty.family(), Family::Text | Family::DaySecond),
                                     252 => matches!(ty, Type::Boolean),
@@ -6599,9 +6821,9 @@ impl<'a> Checker<'_, '_, 'a> {
             for f in &rec.fields {
                 match f.data_type.family() {
                     Family::Number => kinds.push(ReturnKind::Number),
-                    // A DATE, TIMESTAMP or RAW goes back as text, by the NLS formats of the
+                    // A DATE goes back as one, a TIMESTAMP or RAW as text, by the NLS formats of the
                     // database (measured on Oracle Free 23.26.4).
-                    Family::Text | Family::Datetime => kinds.push(ReturnKind::Text),
+                    Family::Text | Family::Datetime => kinds.push(ReturnKind::of(&f.data_type)),
                     _ => {
                         self.refuse(format!("RETURNING INTO a record with a field of a type other than numbers, texts and dates (line {}, column {})", r.targets[0].at.line, r.targets[0].at.column));
                         return None;
@@ -6617,7 +6839,7 @@ impl<'a> Checker<'_, '_, 'a> {
             for ty in &resolved {
                 match ty.family() {
                     Family::Number => kinds.push(ReturnKind::Number),
-                    Family::Text | Family::Datetime => kinds.push(ReturnKind::Text),
+                    Family::Text | Family::Datetime => kinds.push(ReturnKind::of(ty)),
                     _ => {
                         let t = &r.targets[kinds.len()];
                         self.refuse(format!("RETURNING INTO a variable of a type other than numbers, texts and dates (line {}, column {})", t.at.line, t.at.column));
@@ -6761,9 +6983,9 @@ impl<'a> Checker<'_, '_, 'a> {
                     }
                     match c.element.family() {
                         Family::Number => kinds.push(ReturnKind::Number),
-                        // A DATE, TIMESTAMP or RAW goes back as text, by the NLS formats of the
+                        // A DATE goes back as one, a TIMESTAMP or RAW as text, by the NLS formats of the
                         // database (measured on Oracle Free 23.26.4).
-                        Family::Text | Family::Datetime => kinds.push(ReturnKind::Text),
+                        Family::Text | Family::Datetime => kinds.push(ReturnKind::of(&c.element)),
                         Family::Boolean => kinds.push(ReturnKind::Boolean),
                         _ => {
                             self.refuse(format!("RETURNING BULK COLLECT into a collection of elements other than numbers, texts, dates and booleans (line {}, column {})", t.at.line, t.at.column));
@@ -7557,7 +7779,7 @@ impl<'a> Checker<'_, '_, 'a> {
                     // packages this unit has (measured: PLS-00201 in the anonymous block and
                     // PLS-00313 in a procedure).
                     if packages::named(self.m, name).is_none() && packages::random_named(self.m, name).is_none() && utl_raw::named(self.m, name).is_none() && dbms_lob::named(self.m, name).is_none() {
-                        if name.len() == 2 && self.m.session.stored.package_index(&name[0].text).is_some() {
+                        if name.len() == 2 && self.m.session.stored.has_state(&name[0].text) {
                             self.errors.push(Compiled { at: name[1].at, pls: 302, message: format!("component '{}' must be declared", name[1].text), then: Then::StatementIgnored(s.at) });
                             return;
                         }
@@ -7713,13 +7935,13 @@ fn stamp_wall(st: &Stamp) -> Result<(DateTime, convert::ZoneFormat), Stop> {
 /// A TIMESTAMP as the conversion to text writes it: with the default format of its kind, the
 /// session's zone for WITH LOCAL TIME ZONE, and with the digits of its fraction.
 fn stamp_text(st: &Stamp, at: Pos) -> Done<String> {
-    let nls = Nls::default();
+    let nls = Nls::session();
     let (wall, zf) = stamp_wall(st)?;
     let fmt = match st.zone {
-        Zone::Offset(_) => convert::DEFAULT_TIMESTAMP_TZ_FORMAT,
-        _ => convert::DEFAULT_TIMESTAMP_FORMAT,
+        Zone::Offset(_) => convert::timestamp_tz_format(),
+        _ => convert::timestamp_format(),
     };
-    convert::format_datetime_zone(&wall, fmt, Some(st.digits), &nls, zf).map_err(|l| lost(l, at))
+    convert::format_datetime_zone(&wall, &fmt, Some(st.digits), &nls, zf).map_err(|l| lost(l, at))
 }
 
 /// A TIMESTAMP of an expression whose value is a wall clock (an interval added or months): nine
@@ -8102,7 +8324,7 @@ fn is_special(v: Value, nan: bool, not: bool, at: Pos) -> Done<Value> {
         Value::Integer(..) | Value::Number(_) => false,
         v if v.text_of().is_some() => {
             let t = v.text_of().unwrap_or_default();
-            convert::parse_number(t, &Nls::default()).map_err(|l| lost(l, at))?;
+            convert::parse_number(t, &Nls::session()).map_err(|l| lost(l, at))?;
             false
         }
         _ => return Err(not_yet("IS NAN or IS INFINITE of this value")),
@@ -8126,7 +8348,7 @@ fn lost(l: convert::Lost, at: Pos) -> Stop {
 /// Conversion Rules, 2-59). `None` if they are not such a pair.
 fn as_other(text: &Value, other: &Value, at: Pos) -> Option<Done<Value>> {
     let t = text.text_of()?;
-    let nls = Nls::default();
+    let nls = Nls::session();
     match other {
         Value::Number(_) | Value::Integer(..) => Some(convert::parse_number(t, &nls).map(Value::Number).map_err(|l| lost(l, at))),
         // A text compared with a TIMESTAMP WITH TIME ZONE is read with its default format
@@ -8136,7 +8358,7 @@ fn as_other(text: &Value, other: &Value, at: Pos) -> Option<Done<Value>> {
         // '10-MAR-24 03.30.00.000000 AM' is TRUE in a session at +02:00 for l of 01:30 UTC).
         Value::Timestamp(Stamp { zone: Zone::Local, .. }) => Some(parse_ltz_text(t, at).map(|utc| Value::Timestamp(Stamp { at: utc, zone: Zone::Local, digits: 9 }))),
         Value::Date(_) | Value::Timestamp(..) => {
-            Some(convert::parse_datetime(t, convert::DEFAULT_DATE_FORMAT, &nls).map(|d| Value::Date(d.whole_seconds())).map_err(|l| lost(l, at)))
+            Some(convert::parse_datetime(t, &convert::date_format(), &nls).map(|d| Value::Date(d.whole_seconds())).map_err(|l| lost(l, at)))
         }
         _ => None,
     }
@@ -8369,13 +8591,13 @@ fn dynamic_text(v: &Value, at: Pos) -> Done<String> {
 /// the right side ... During concatenation operations, Oracle converts from noncharacter data
 /// types to CHAR", SQL Language Reference 23, 2-59).
 fn as_text(v: &Value, at: Pos) -> Done<String> {
-    let nls = Nls::default();
+    let nls = Nls::session();
     Ok(match v {
         Value::Text(s) | Value::Char(s) | Value::NText(s) | Value::NChar(s) => s.clone(),
-        Value::Number(n) => convert::format_number_default(n),
+        Value::Number(n) => convert::format_number_default(n, &nls).map_err(|l| lost(l, at))?,
         Value::Integer(i, _) => i.to_string(),
-        Value::Float(_) | Value::Double(_) => binary::text_form(v).expect("a BINARY_FLOAT or BINARY_DOUBLE"),
-        Value::Date(d) => convert::format_datetime(d, convert::DEFAULT_DATE_FORMAT, None, &nls).map_err(|l| lost(l, at))?,
+        Value::Float(_) | Value::Double(_) => binary::text_form(v, at).expect("a BINARY_FLOAT or BINARY_DOUBLE")?,
+        Value::Date(d) => convert::format_datetime(d, &convert::date_format(), None, &nls).map_err(|l| lost(l, at))?,
         Value::Timestamp(st) => stamp_text(st, at)?,
         Value::YearMonth(m) => convert::format_interval(crate::datetime::Interval::YearMonth(*m)),
         Value::DaySecond(n) => convert::format_interval(crate::datetime::Interval::DaySecond(*n)),
@@ -8548,7 +8770,7 @@ fn fitted(v: Value, to: &Type, not_null: bool, at: Pos) -> Done<Value> {
         Value::Lob(l) if !matches!(to, Type::Lob(_)) => return fitted(lob_value(&l, to, at)?, to, not_null, at),
         v => v,
     };
-    let nls = Nls::default();
+    let nls = Nls::session();
     match (to, v) {
         // A subtype checks its range after the PLS_INTEGER arithmetic: SIGNTYPE 1 + 1 is 2, then
         // ORA-06502 (measured).
@@ -8749,11 +8971,11 @@ fn fitted(v: Value, to: &Type, not_null: bool, at: Pos) -> Done<Value> {
         // With the default date format DD-MON-RR (the session's NLS_DATE_FORMAT), and for a
         // TIMESTAMP DD-MON-RR HH.MI.SSXFF AM (measured: D := '31-JAN-24').
         (Type::Date, v) if v.text_of().is_some() => {
-            let d = convert::parse_datetime(v.text_of().unwrap_or_default(), convert::DEFAULT_DATE_FORMAT, &nls).map_err(|l| lost(l, at))?;
+            let d = convert::parse_datetime(v.text_of().unwrap_or_default(), &convert::date_format(), &nls).map_err(|l| lost(l, at))?;
             Ok(Value::Date(d.whole_seconds()))
         }
         (Type::Timestamp { precision }, v) if v.text_of().is_some() => {
-            let d = convert::parse_datetime(v.text_of().unwrap_or_default(), convert::DEFAULT_TIMESTAMP_FORMAT, &nls).map_err(|l| lost(l, at))?;
+            let d = convert::parse_datetime(v.text_of().unwrap_or_default(), &convert::timestamp_format(), &nls).map_err(|l| lost(l, at))?;
             let d = d.rounded(*precision).checked().map_err(|e| outside(e, at))?;
             Ok(Value::Timestamp(Stamp { at: d, zone: Zone::None, digits: *precision }))
         }
@@ -8824,7 +9046,14 @@ impl Machine<'_> {
                 let (utc, _) = self.now()?;
                 Ok(Value::Date(zones::from_utc(utc, o).whole_seconds()))
             }
-            "SESSIONTIMEZONE" => Ok(Value::text(zones::session().text)),
+            "SESSIONTIMEZONE" => {
+                let zone = zones::session();
+                match zone.offset {
+                    // Not told by anything ([`Session::unsettled`]).
+                    Err(why) if zone.text.is_empty() => Err(not_yet(&why)),
+                    _ => Ok(Value::text(zone.text)),
+                }
+            }
             "DBTIMEZONE" => Ok(Value::text(zones::database().text)),
             "CURRENT_TIMESTAMP" => {
                 let o = session_zone()?;
@@ -9017,14 +9246,14 @@ impl Machine<'_> {
             ExprKind::Unary(Unary::Plus, v) => match self.value(v)? {
                 v @ (Value::Integer(..) | Value::Number(_) | Value::Float(_) | Value::Double(_)) => v,
                 Value::Text(t) | Value::Char(t) | Value::NText(t) | Value::NChar(t) => {
-                    Value::Number(convert::parse_number(&t, &Nls::default()).map_err(|l| lost(l, e.at))?)
+                    Value::Number(convert::parse_number(&t, &Nls::session()).map_err(|l| lost(l, e.at))?)
                 }
                 v if v.is_null_like() => Value::Null,
                 _ => return Err(not_yet("unary + of this value")),
             },
             ExprKind::Unary(Unary::Minus, v) => match self.value(v)? {
                 Value::Text(t) | Value::Char(t) | Value::NText(t) | Value::NChar(t) => {
-                    Value::Number(convert::parse_number(&t, &Nls::default()).map_err(|l| lost(l, e.at))?.negated())
+                    Value::Number(convert::parse_number(&t, &Nls::session()).map_err(|l| lost(l, e.at))?.negated())
                 }
                 Value::Number(n) => Value::Number(n.negated()),
                 v @ (Value::Float(_) | Value::Double(_)) => binary::negated(v),
@@ -9089,7 +9318,7 @@ impl Machine<'_> {
                     }
                     // A text operand of arithmetic is a NUMBER (measured: '12' + 1 is 13, 'abc' + 1
                     // is a character to number error; DATE - '31-DEC-23' is too).
-                    let nls = Nls::default();
+                    let nls = Nls::session();
                     if x.text_of().is_some() {
                         x = Value::Number(convert::parse_number(x.text_of().unwrap_or_default(), &nls).map_err(|l| lost(l, e.at))?);
                     }
@@ -9399,7 +9628,7 @@ impl Machine<'_> {
                     Value::Number(n) => {
                         let nls = match &nls_text {
                             Some(t) => convert::nls_params(t, false).map_err(l)?,
-                            None => Nls::default(),
+                            None => Nls::session(),
                         };
                         let s = convert::format_number(n, fmt.as_deref().unwrap_or(""), &nls, explicit_nls).map_err(l)?;
                         Ok(Value::text(s))
@@ -9408,7 +9637,7 @@ impl Machine<'_> {
                     // the infinities are the # of the width of the format (measured: TO_CHAR(0.1d,
                     // '9.99999999999999999999') is '  .10000000000000001000', TO_CHAR(NaN, '99.99')
                     // '######'; SQL Language Reference 23, ch. 7, TO_CHAR (number)).
-                    Value::Float(_) | Value::Double(_) if fmt.is_none() && nls_text.is_none() => Ok(Value::text(binary::text_form(&v).expect("a binary value"))),
+                    Value::Float(_) | Value::Double(_) if fmt.is_none() && nls_text.is_none() => Ok(Value::text(binary::text_form(&v, at).expect("a binary value")?)),
                     Value::Float(_) | Value::Double(_) => {
                         let x = binary::as_double(&v, at)?;
                         let f = fmt.as_deref().unwrap_or("");
@@ -9420,7 +9649,7 @@ impl Machine<'_> {
                         }
                         let nls = match &nls_text {
                             Some(t) => convert::nls_params(t, false).map_err(l)?,
-                            None => Nls::default(),
+                            None => Nls::session(),
                         };
                         let n = binary::to_number(&v, at)?;
                         Ok(Value::text(convert::format_number(&n, f, &nls, explicit_nls).map_err(l)?))
@@ -9428,7 +9657,7 @@ impl Machine<'_> {
                     Value::Integer(i, _) => {
                         let nls = match &nls_text {
                             Some(t) => convert::nls_params(t, false).map_err(l)?,
-                            None => Nls::default(),
+                            None => Nls::session(),
                         };
                         let s = convert::format_number(&Number::from_i32(*i), fmt.as_deref().unwrap_or(""), &nls, explicit_nls).map_err(l)?;
                         Ok(Value::text(s))
@@ -9436,10 +9665,10 @@ impl Machine<'_> {
                     Value::Date(d) => {
                         let nls = match &nls_text {
                             Some(t) => convert::nls_params(t, true).map_err(l)?,
-                            None => Nls::default(),
+                            None => Nls::session(),
                         };
-                        let f = fmt.as_deref().unwrap_or(convert::DEFAULT_DATE_FORMAT);
-                        Ok(Value::text(convert::format_datetime(d, f, None, &nls).map_err(l)?))
+                        let f = fmt.clone().unwrap_or_else(convert::date_format);
+                        Ok(Value::text(convert::format_datetime(d, &f, None, &nls).map_err(l)?))
                     }
                     // Without a format, the digits are those of the precision of the value
                     // (measured: TO_CHAR of a TIMESTAMP(3) variable writes three, with FF nine:
@@ -9447,15 +9676,15 @@ impl Machine<'_> {
                     Value::Timestamp(st) => {
                         let nls = match &nls_text {
                             Some(t) => convert::nls_params(t, true).map_err(l)?,
-                            None => Nls::default(),
+                            None => Nls::session(),
                         };
                         let (wall, zf) = stamp_wall(st)?;
                         let default = match st.zone {
-                            Zone::Offset(_) => convert::DEFAULT_TIMESTAMP_TZ_FORMAT,
-                            _ => convert::DEFAULT_TIMESTAMP_FORMAT,
+                            Zone::Offset(_) => convert::timestamp_tz_format(),
+                            _ => convert::timestamp_format(),
                         };
                         let explicit = fmt.is_some();
-                        let f = fmt.as_deref().unwrap_or(default);
+                        let f = fmt.as_deref().unwrap_or(&default);
                         let fraction = if explicit { 9 } else { st.digits };
                         Ok(Value::text(convert::format_datetime_zone(&wall, f, Some(fraction), &nls, zf).map_err(l)?))
                     }
@@ -9471,9 +9700,9 @@ impl Machine<'_> {
                     Value::Text(t) | Value::Char(t) | Value::NText(t) | Value::NChar(t) => {
                         let nls = match &nls_text {
                             Some(t) => convert::nls_params(t, false).map_err(l)?,
-                            None => Nls::default(),
+                            None => Nls::session(),
                         };
-                        let n = convert::parse_number(t, &Nls::default()).map_err(l)?;
+                        let n = convert::parse_number(t, &Nls::session()).map_err(l)?;
                         Ok(Value::text(convert::format_number(&n, fmt.as_deref().unwrap_or(""), &nls, explicit_nls).map_err(l)?))
                     }
                     // TO_CHAR (character) converts a CLOB or NCLOB to the database character set
@@ -9494,7 +9723,7 @@ impl Machine<'_> {
                 }
                 let nls = match &nls_text {
                     Some(t) => convert::nls_params(t, false).map_err(l)?,
-                    None => Nls::default(),
+                    None => Nls::session(),
                 };
                 let t = match &v {
                     Value::Number(n) => return Ok(Value::Number(n.clone())),
@@ -9507,7 +9736,7 @@ impl Machine<'_> {
                         if fmt.is_none() {
                             return Ok(Value::Number(n));
                         }
-                        let t = binary::text_form(v).expect("a binary value");
+                        let t = binary::text_form(v, at).expect("a binary value")?;
                         return match &fmt {
                             Some(f) => convert::parse_number_format(&t, f, &nls).map(Value::Number).map_err(|l| lost(l, at)),
                             None => unreachable!(),
@@ -9527,12 +9756,12 @@ impl Machine<'_> {
                 }
                 let nls = match &nls_text {
                     Some(t) => convert::nls_params(t, true).map_err(l)?,
-                    None => Nls::default(),
+                    None => Nls::session(),
                 };
                 let t = v.text_of().ok_or_else(|| not_yet(&format!("{name} of a value which is not a text")))?.to_string();
                 let f = match &fmt {
                     Some(f) => f.clone(),
-                    None => if name == "TO_DATE" { convert::DEFAULT_DATE_FORMAT } else { convert::DEFAULT_TIMESTAMP_FORMAT }.to_string(),
+                    None => if name == "TO_DATE" { convert::date_format() } else { convert::timestamp_format() },
                 };
                 let d = convert::parse_datetime(&t, &f, &nls).map_err(l)?;
                 if name == "TO_DATE" {
@@ -9880,7 +10109,7 @@ impl Machine<'_> {
                 (_, Value::Text(t) | Value::Char(t) | Value::NText(t) | Value::NChar(t)) => Some(t.clone()),
                 // Its text form, which TO_BINARY_FLOAT or TO_BINARY_DOUBLE around the placeholder
                 // makes its value again (`binary_wrapper`).
-                (BindKind::Text, v @ (Value::Float(_) | Value::Double(_))) if matches!(slot, Slot::Variable(_)) => binary::text_form(v),
+                (BindKind::Text, v @ (Value::Float(_) | Value::Double(_))) if matches!(slot, Slot::Variable(_)) => binary::text_form(v, Pos::default()).transpose()?,
                 _ => return Err(not_yet("a value of this type in a statement of SQL")),
             };
             binds.push((name, Bind { value, kind }));
@@ -9903,12 +10132,12 @@ impl Machine<'_> {
     /// The bind variables among the targets of a SELECT INTO which found `rows` rows, with what they have: after TOO_MANY_ROWS they
     /// are as they were, where a variable has the first row (measured: cases/sql.toml; the value is undefined, UPL002). After a
     /// target which cannot take its value, and after TOO_MANY_ROWS of RETURNING INTO, they have the new one.
-    fn bind_targets(&mut self, targets: &[Expr], rows: usize) -> Done<Vec<(Place, Value)>> {
+    fn bind_targets(&mut self, targets: &[Expr], rows: usize) -> Done<Vec<(usize, Value, bool)>> {
         let mut out = Vec::new();
         for t in targets.iter().filter(|_| rows > 1) {
             if let ExprKind::Bind(b) = &t.kind {
-                let p = self.bind(b);
-                out.push((p, self.variable(p).value.clone()));
+                let i = self.bind_names[b];
+                out.push((i, self.binds[i].value.clone(), self.given_binds.contains(&i)));
             } else if self.options.undefined_into.is_none() && self.is_of_bind(t) {
                 return Err(not_yet("TOO_MANY_ROWS of a SELECT INTO an element of a bind variable, whose value after it was not measured"));
             }
@@ -9916,9 +10145,12 @@ impl Machine<'_> {
         Ok(out)
     }
 
-    fn put_back(&mut self, binds: Vec<(Place, Value)>) {
-        for (p, v) in binds {
-            self.variable_mut(p).value = v;
+    fn put_back(&mut self, binds: Vec<(usize, Value, bool)>) {
+        for (i, v, given) in binds {
+            self.binds[i].value = v;
+            if !given {
+                self.given_binds.remove(&i);
+            }
         }
     }
 
@@ -9937,6 +10169,7 @@ impl Machine<'_> {
         // `returning_kept`) it is TOO_MANY_ROWS (ORA-01422, with "DML Returning: Too many
         // rows"), the statement undone (measured on Oracle Free 23.26.4).
         if let Some(ret) = &q.returning {
+            self.returned_whole(&ret.targets)?;
             let got = if ret.bulk {
                 // During a FORALL the collections get the rows after the last iteration, and a
                 // varray holds what the iterations before this one left room for.
@@ -10040,7 +10273,7 @@ impl Machine<'_> {
                     }
                     let mut values = Vec::with_capacity(row.len());
                     for (i, (f, b)) in rec.fields.iter().zip(row).enumerate() {
-                        let v = binary::from_column(cell_value(b)?, r.columns.get(i), Some(&f.data_type), at)?;
+                        let v = binary::from_column(column_value(b, Some(&f.data_type))?, r.columns.get(i), Some(&f.data_type), at)?;
                         values.push(fitted_from_db(v, &f.data_type, f.not_null, at).map_err(|e| of_column(r.columns.get(i), e))?);
                     }
                     self.assign_whole(&q.targets[0], Value::Record(values), at)?;
@@ -10049,7 +10282,8 @@ impl Machine<'_> {
                         return Err(not_yet("a row whose columns are not one for each target of INTO"));
                     }
                     for (i, (t, b)) in q.targets.iter().zip(row).enumerate() {
-                        let v = binary::from_column(cell_value(b)?, r.columns.get(i), self.target_type(t).as_ref(), at)?;
+                        let to = self.target_type(t);
+                        let v = binary::from_column(column_value(b, to.as_ref())?, r.columns.get(i), to.as_ref(), at)?;
                         self.assign_whole(t, v, at).map_err(|e| of_column(r.columns.get(i), e))?;
                     }
                 }
@@ -10348,13 +10582,13 @@ impl Machine<'_> {
                 if let Some(rec) = record {
                     let mut values = Vec::with_capacity(row.len());
                     for (f, b) in rec.fields.iter().zip(&row) {
-                        let v = bind_value(b)?;
+                        let v = column_value(b, Some(&f.data_type))?;
                         values.push(fitted_from_db(v, &f.data_type, f.not_null, at)?);
                     }
                     self.assign_whole(&targets[0], Value::Record(values), at)?;
                 } else {
                     for (t, b) in targets.iter().zip(&row) {
-                        let v = bind_value(b)?;
+                        let v = column_value(b, self.target_type(t).as_ref())?;
                         self.assign_whole(t, v, at)?;
                     }
                 }
@@ -10477,8 +10711,8 @@ impl Machine<'_> {
                     (_, None) => (0, false),
                 })
                 .collect();
-            let options = Options { text_bind: 32767, bind_sizes, ..self.options.clone() };
-            let result = executed(&text, &mut block_binds, &mut **self.sql.borrow_mut(), &mut *self.session, &options);
+            let options = Options { text_bind: 32767, bind_sizes, call: false, ..self.options.clone() };
+            let result = one_statement(&text, &mut block_binds, &mut **self.sql.borrow_mut(), &mut *self.session, &options);
             match result {
                 Ok(_) => {}
                 Err(Failed::Refused(why)) => return Err(Stop::Refused(why)),
@@ -10488,7 +10722,11 @@ impl Machine<'_> {
                 if arg.mode != ParamMode::In {
                     if let BlockBind::One(b) = b {
                         let v = bind_value(&b)?;
+                        let given = self.given_binds.clone();
                         self.assign_value(&arg.expr, v, arg.expr.at)?;
+                        if arg.mode == ParamMode::InOut {
+                            self.given_binds = given;
+                        }
                     }
                 }
             }
@@ -10496,6 +10734,17 @@ impl Machine<'_> {
             return Ok(());
         }
         let first = first_word(&text);
+        if first == "CALL" {
+            let words = tokens(&text).unwrap_or_default();
+            if let Some(Kind::Word(name)) = words.get(1).map(|t| &t.kind) {
+                if self.session.stored.kind_of(name).is_some() {
+                    return Err(not_yet(&format!("EXECUTE IMMEDIATE of CALL of {name}, which the program created and the interpreter has")));
+                }
+            }
+        }
+        if let Some(named) = session_settings(&text).filter(|_| !self.session.with_database) {
+            return Err(not_yet(&format!("EXECUTE IMMEDIATE of {first} in {}", without_database(&named))));
+        }
         let is_query = first == "SELECT" || first == "WITH";
         if bulk {
             if !is_query {
@@ -10555,7 +10804,7 @@ impl Machine<'_> {
                 }
                 let mut values = Vec::with_capacity(row.len());
                 for (f, b) in rec.fields.iter().zip(row) {
-                    let v = bind_value(b)?;
+                    let v = column_value(b, Some(&f.data_type))?;
                     values.push(fitted_from_db(v, &f.data_type, f.not_null, at)?);
                 }
                 self.assign_whole(&into[0], Value::Record(values), at)?;
@@ -10564,7 +10813,7 @@ impl Machine<'_> {
                     return Err(not_yet("a row whose columns are not one for each target of INTO"));
                 }
                 for (t, b) in into.iter().zip(row) {
-                    let v = bind_value(b)?;
+                    let v = column_value(b, self.target_type(t).as_ref())?;
                     self.assign_value(t, v, at)?;
                 }
             }
@@ -10589,6 +10838,7 @@ impl Machine<'_> {
         let db_text = rewrite_dynamic_placeholders(&text);
         let call = SqlCall { text: &db_text, written: &text, binds: &binds, query: false, dynamic: true };
         let result = self.sql.borrow_mut().execute(&call);
+        let result = self.session_again(&text, result);
         let count = match result {
             Ok(done) => done.count,
             Err(Failed::Refused(why)) => return Err(Stop::Refused(why)),
@@ -10599,6 +10849,45 @@ impl Machine<'_> {
         };
         self.rowcount = Some(count);
         Ok(())
+    }
+
+    /// The conversions which follow a dynamic statement that may have changed the settings of the session, in this block too, go by the
+    /// new formats and time zones. An error of the statement is told before one of reading them.
+    fn session_again<T>(&mut self, text: &str, result: Answered<T>) -> Answered<T> {
+        if !self.session.with_database || matches!(result, Err(Failed::Refused(_))) || !changes_session(text) {
+            return result;
+        }
+        self.session.altered();
+        let again = self.session.known(text, &mut **self.sql.borrow_mut(), self.options);
+        match (result, again) {
+            (_, Err(Failed::Refused(why))) => Err(Failed::Refused(why)),
+            (Ok(_), Err(failed)) => Err(failed),
+            (result, _) => result,
+        }
+    }
+
+    /// Refuses a RETURNING INTO whose targets, their fields or their elements are TIMESTAMP variables where the database would give their
+    /// values as texts which leave out a part of them ([`convert::returned_loses`]); before anything is executed.
+    fn returned_whole(&self, targets: &[Expr]) -> Done<()> {
+        fn stamps(t: &Type) -> bool {
+            match t {
+                Type::Timestamp { .. } | Type::TimestampTz { .. } | Type::TimestampLtz { .. } => true,
+                Type::Record(r) => r.fields.iter().any(|f| stamps(&f.data_type)),
+                Type::Collection(c) => stamps(&c.element),
+                _ => false,
+            }
+        }
+        if !self.session.with_database || !targets.iter().any(|t| self.target_type(t).is_some_and(|t| stamps(&t))) {
+            return Ok(());
+        }
+        match convert::returned_loses() {
+            None => Ok(()),
+            Some(format) => Err(not_yet(&format!(
+                "RETURNING INTO a TIMESTAMP variable, as the text of the value in the session ({format}) may not tell the year with its century and era (SYYYY), the \
+                 month, the day, the time of day with its fraction and the time zone; a VARCHAR2 variable with TO_CHAR and a format which has \
+                 them, an ALTER SESSION before the block, or plsql = \"database\" of [database] gives it whole"
+            ))),
+        }
     }
 
     /// A dynamic DML statement with RETURNING INTO (LR 23, ch. 14, "EXECUTE IMMEDIATE Statement",
@@ -10638,7 +10927,7 @@ impl Machine<'_> {
             }
             let bind = bind_for_value(&v, family, false)?;
             if is_out {
-                out_kinds.push(if family == Some(Family::Number) { ReturnKind::Number } else { ReturnKind::Text });
+                out_kinds.push(if family == Some(Family::Number) { ReturnKind::Number } else { self.target_type(&arg.expr).map_or(ReturnKind::Text, |t| ReturnKind::of(&t)) });
                 out_targets.push((arg.expr.clone(), family == Some(Family::Number)));
             } else {
                 let name = names.get(pos).cloned().unwrap_or_else(|| format!("{}", pos + 1));
@@ -10656,17 +10945,19 @@ impl Machine<'_> {
                 out_kinds.push(match element.family() {
                     Family::Number => ReturnKind::Number,
                     Family::Boolean => ReturnKind::Boolean,
-                    _ => ReturnKind::Text,
+                    _ => ReturnKind::of(&element),
                 });
             }
         } else {
             for target in returning {
                 let family = family_of(self, target);
                 let number = family == Some(Family::Number);
-                out_kinds.push(if number { ReturnKind::Number } else { ReturnKind::Text });
+                out_kinds.push(if number { ReturnKind::Number } else { self.target_type(target).map_or(ReturnKind::Text, |t| ReturnKind::of(&t)) });
                 out_targets.push((target.clone(), number));
             }
         }
+        self.returned_whole(returning)?;
+        self.returned_whole(&out_targets.iter().map(|t| t.0.clone()).collect::<Vec<_>>())?;
         let db_text = rewrite_dynamic_placeholders(text);
         let call = SqlCall { text: &db_text, written: text, binds: &in_binds, query: false, dynamic: true };
         let returned = if bulk {
@@ -10675,7 +10966,7 @@ impl Machine<'_> {
         } else {
             self.sql.borrow_mut().execute_returning(&call, &out_kinds, 1)
         };
-        let result = match returned {
+        let result = match self.session_again(text, returned) {
             Ok(r) => r,
             Err(Failed::Refused(why)) => return Err(Stop::Refused(why)),
             Err(Failed::Database { code, message }) => {
@@ -10801,11 +11092,11 @@ impl Machine<'_> {
                     Some(rec) => {
                         let mut fields = Vec::with_capacity(rec.fields.len());
                         for (f, b) in rec.fields.iter().zip(row) {
-                            fields.push(bulk_fitted(cell_value(b)?, &f.data_type, f.not_null, at)?);
+                            fields.push(bulk_fitted(column_value(b, Some(&f.data_type))?, &f.data_type, f.not_null, at)?);
                         }
                         elements.push(Value::Record(fields));
                     }
-                    None => elements.push(bulk_fitted(cell_value(&row[i])?, &c.element, c.not_null, at)?),
+                    None => elements.push(bulk_fitted(column_value(&row[i], Some(&c.element))?, &c.element, c.not_null, at)?),
                 }
             }
             let value = Value::Collection(match c.kind {
@@ -11433,7 +11724,7 @@ impl Machine<'_> {
                     }
                     let mut fields = Vec::with_capacity(row.len());
                     for (b, f) in row.iter().zip(&rec.fields) {
-                        let v = match bind_value(b).and_then(|v| fitted_field(v, &f.data_type, f.not_null, at)) {
+                        let v = match column_value(b, Some(&f.data_type)).and_then(|v| fitted_field(v, &f.data_type, f.not_null, at)) {
                             Ok(v) => v,
                             Err(e) => {
                                 result = Err(e);
@@ -11456,7 +11747,7 @@ impl Machine<'_> {
                         });
                         break;
                     }
-                    match bind_value(&row[0]).and_then(|v| fitted_field(v, other, false, at)) {
+                    match column_value(&row[0], Some(other)).and_then(|v| fitted_field(v, other, false, at)) {
                         Ok(v) => v,
                         Err(e) => {
                             result = Err(e);
@@ -12249,6 +12540,56 @@ fn ora_06550(errors: &[Compiled]) -> Failed {
     Failed::Database { code: 6550, message: lines.join("\n") }
 }
 
+/// Why the use of `name`, a unit or another object which only the database has, is refused.
+pub fn only_the_database_has(name: &str) -> String {
+    format!(
+        "not supported yet in PL/SQL: {name}, which the database has and the interpreter of PL/SQL does not, as it has only the units which \
+         the program itself created; plsql = \"database\" of [database] runs the block in the database"
+    )
+}
+
+/// The errors of a compilation as [`ora_06550`] gives them, with those of names which are there but which the interpreter cannot use:
+/// - a unit of the session whose CREATE did not compile is PLS-00905 with the schema (measured on Oracle Database Free 23.26.4);
+/// - a unit or another object which only the database has is refused, as the block would run there.
+fn uncompiled(errors: &[Compiled], sql: &mut dyn Sql, session: &Session) -> Failed {
+    let mut told = Vec::with_capacity(errors.len());
+    for e in errors {
+        let mut e = Compiled { at: e.at, pls: e.pls, message: e.message.clone(), then: e.then.clone() };
+        let undeclared = e.message.strip_prefix("identifier '").and_then(|m| m.strip_suffix("' must be declared")).filter(|_| e.pls == 201);
+        if let Some(name) = undeclared {
+            let first = name.split('.').next().unwrap_or(name);
+            if session.stored.package_index(first).is_some() || session.stored.invalid.iter().any(|u| u.body && u.name == first) {
+                return Failed::Refused(format!(
+                    "not supported yet in PL/SQL: {name} of a package whose body is missing or has errors, for which Oracle has ORA-04067 or ORA-04063 with ORA-06508"
+                ));
+            }
+            if session.stored.invalid.iter().any(|u| u.name == first) {
+                let user = match sql.session(crate::SessionAsk::User) {
+                    Ok(crate::SessionValue::Text(user)) => user,
+                    _ => {
+                        return Failed::Refused(format!(
+                            "not supported without a database: the call of {first}, whose CREATE did not compile, as the message of PLS-00905 has the \
+                             schema, which only the database or user in [database.session] of the description of the input gives"
+                        ))
+                    }
+                };
+                e.pls = 905;
+                e.message = format!("object {user}.{first} is invalid");
+            } else {
+                match sql.knows(name) {
+                    Ok(false) => {}
+                    Ok(true) => {
+                        return Failed::Refused(only_the_database_has(name))
+                    }
+                    Err(failed) => return failed,
+                }
+            }
+        }
+        told.push(e);
+    }
+    ora_06550(&told)
+}
+
 /// Executes a block of PL/SQL, whose bind variables are `binds` in the order of their first
 /// places in the text, and changes them to what it gives back. As a statement, it processes one
 /// row (Pro*COBOL Programmer's Guide 10.2, SQLERRD(3) after a block).
@@ -12310,7 +12651,7 @@ pub enum TableKind {
 pub fn run_block(text: &str, binds: &mut [BlockBind], sql: &mut dyn Sql, session: &mut Session, options: &Options) -> Answered<u64> {
     crate::charset::within(options.charset.as_ref(), || {
         in_database_charset(text, "the block", binds)?;
-        executed(text, binds, sql, session, options)
+        one_statement(text, binds, sql, session, options)
     })
     .map_err(|f| with_help(f, options))
 }
@@ -12327,7 +12668,7 @@ fn in_database_charset(text: &str, statement: &str, binds: &[BlockBind]) -> Answ
             Failed::Refused(format!(
                 "not supported yet in PL/SQL: the character {c} (U+{:04X}) in {what}, which the database character set {set} does not have as \
                  itself, so that Oracle has another character for it (PL/SQL Language Reference 23, 3-1), which the interpreter does not \
-                 give (T0455)",
+                 give",
                 u32::from(c)
             ))
         })
@@ -12408,6 +12749,11 @@ fn old_message_line(line: &str) -> String {
     }
 }
 
+/// An error which the caller tells of itself, in the texts of the version of `options` and with its Help line.
+pub fn database_error(code: i32, message: &str, options: &Options) -> Failed {
+    with_help(Failed::Database { code, message: message.to_string() }, options)
+}
+
 /// The message of an error of an operation other than a block: the texts of the version of
 /// `kind`, with the `Help:` line of releases 23 and 26, as [`run_block`] gives it.
 fn with_help(f: Failed, options: &Options) -> Failed {
@@ -12436,13 +12782,49 @@ fn with_help(f: Failed, options: &Options) -> Failed {
 pub fn create(text: &str, sql: &mut dyn Sql, session: &mut Session, options: &Options) -> Answered<()> {
     crate::charset::within(options.charset.as_ref(), || {
         in_database_charset(text, "the statement", &[])?;
-        created(text, sql, session, options)
+        let named = |code: i32, message: &str| Err(with_help(Failed::Database { code, message: message.into() }, options));
+        let Some((unit, replace)) = stored::created_unit(text) else {
+            return named(4050, "ORA-04050: invalid or missing procedure, function, or package name");
+        };
+        if unit.name == "IF" {
+            return Err(Failed::Refused("not supported yet in PL/SQL: IF NOT EXISTS of CREATE of a procedure, function or package".into()));
+        }
+        let taken = match unit.body {
+            true => session.stored.has_body(&unit.name) && !replace,
+            false => session.stored.kind_of(&unit.name).is_some_and(|k| k != unit.kind || !replace),
+        };
+        if taken {
+            return named(955, "ORA-00955: name is already used by an existing object");
+        }
+        // A name which only the database has: of the schema, as a name of another schema or a public synonym is no hindrance (SQL Language
+        // Reference 19, "Database Object Naming Rules").
+        if session.stored.kind_of(&unit.name).is_none() {
+            if let Some(kind) = sql.owns(&unit.name)? {
+                let of_its_kind = kind == unit.kind.object_type();
+                match (unit.body, replace) {
+                    (true, _) if !of_its_kind => {}
+                    (true, _) | (false, true) if of_its_kind => return Err(Failed::Refused(only_the_database_has(&unit.name))),
+                    _ => return named(955, "ORA-00955: name is already used by an existing object"),
+                }
+            }
+        }
+        session.known(text, sql, options)?;
+        let done = created(text, sql, session, options);
+        match &done {
+            Ok(()) => {
+                session.stored.valid(&unit);
+                session.stored.needs_zones |= crate::zones::needs_zones(text);
+            }
+            Err(Failed::Database { code: 6550, .. }) => session.stored.invalidate(unit),
+            Err(_) => {}
+        }
+        done
     })
 }
 
 fn created(text: &str, sql: &mut dyn Sql, session: &mut Session, options: &Options) -> Answered<()> {
     let reserved = plsql_reserved(&options.version).0;
-    let source = if text.trim_end().ends_with(';') { text.to_string() } else { format!("{text};") };
+    let source = text.to_string();
     let parsed = match parse_create(&source, reserved) {
         Ok(c) => c,
         Err(Unparsed::Syntax { at, pls, message }) => return Err(with_help(ora_06550(&[Compiled { at, pls, message, then: Then::Nothing }]), options)),
@@ -12451,22 +12833,13 @@ fn created(text: &str, sql: &mut dyn Sql, session: &mut Session, options: &Optio
     match parsed {
         Create::Subprogram(create) => {
             let mut sub = create.subprogram;
-            if !create.replace && !session.stored.subprograms(&sub.name.text).is_empty() {
-                return Err(with_help(Failed::Database { code: 955, message: "ORA-00955: name is already used by an existing object".into() }, options));
-            }
             let scope = session.stored.scope();
             sub.sql_scope = scope;
-            let mut root_subs: Vec<Subprogram> = session
-                .stored
-                .subprograms(&sub.name.text)
-                .into_iter()
-                .filter(|s| !(create.replace && same_signature(s, &sub)))
-                .cloned()
-                .collect();
-            root_subs.push(sub.clone());
+            let root_subs = vec![sub.clone()];
             let mut m = Machine {
                 frames: vec![Frame { subprograms: root_subs, ..Frame::default() }],
                 binds: Vec::new(),
+                given_binds: HashSet::new(),
                 bind_names: HashMap::new(),
                 sql: RefCell::new(sql),
                 session,
@@ -12496,8 +12869,9 @@ fn created(text: &str, sql: &mut dyn Sql, session: &mut Session, options: &Optio
                 if let Some(why) = c.refused {
                     return Err(Failed::Refused(why));
                 }
-                if !c.errors.is_empty() {
-                    return Err(with_help(ora_06550(&c.errors), options));
+                let errors = std::mem::take(&mut c.errors);
+                if !errors.is_empty() {
+                    return Err(with_help(uncompiled(&errors, &mut **m.sql.borrow_mut(), m.session), options));
                 }
             }
             let resolved = std::mem::take(&mut m.resolved);
@@ -12509,9 +12883,6 @@ fn created(text: &str, sql: &mut dyn Sql, session: &mut Session, options: &Optio
         Create::Package(package) => {
             let name = package.name.text.clone();
             let existing = session.stored.package_index(&name);
-            if !package.replace && existing.is_some() {
-                return Err(with_help(Failed::Database { code: 955, message: "ORA-00955: name is already used by an existing object".into() }, options));
-            }
             if package.body && existing.is_none() {
                 return Err(Failed::Refused("not supported yet in PL/SQL: a CREATE PACKAGE BODY without its specification, which Oracle compiles with PLS-00304 and PLS-00201".into()));
             }
@@ -12526,10 +12897,25 @@ fn created(text: &str, sql: &mut dyn Sql, session: &mut Session, options: &Optio
                 (Some(spec), Some(body)) => {
                     let scope = session.stored.scope();
                     let combined = combine_package(&name, spec, body, scope);
-                    let (state, resolved) = build_package_state(&combined, sql, session, options, scope)?;
-                    (combined, Some((state, resolved)))
+                    match build_package_state(&combined, sql, session, options, scope, false) {
+                        Ok(built) => (combined, Some(built)),
+                        // The specification compiled; its body, which was there, does not fit it any more.
+                        Err(Failed::Database { code: 6550, .. }) if !package.body => {
+                            let i = existing.expect("a body is there with its specification");
+                            session.stored.packages[i].spec = Some(spec.clone());
+                            session.stored.invalidate(stored::Unit { kind: stored::UnitKind::Package, body: true, name });
+                            return Ok(());
+                        }
+                        Err(e) => return Err(e),
+                    }
                 }
-                _ => (Vec::new(), None),
+                // The specification is compiled now, and kept only if it is right; its subprograms wait for the body.
+                (Some(spec), None) => {
+                    let scope = session.stored.scope();
+                    build_package_state(&combine_package(&name, spec, &[], scope), sql, session, options, scope, true)?;
+                    (Vec::new(), None)
+                }
+                (None, _) => (Vec::new(), None),
             };
             let state = match built {
                 Some((state, resolved)) => {
@@ -12604,8 +12990,8 @@ fn combine_package(name: &str, spec: &[Declaration], body: &[Declaration], scope
 }
 
 /// Compiles the declarations of a package and makes the frame which holds its variables with
-/// their values, exceptions, types and subprograms.
-fn build_package_state(combined: &[Declaration], sql: &mut dyn Sql, session: &mut Session, options: &Options, scope: u32) -> Answered<(Frame, HashMap<(u32, Pos), Resolved>)> {
+/// their values, exceptions, types and subprograms. A `specification` without its body is compiled only.
+fn build_package_state(combined: &[Declaration], sql: &mut dyn Sql, session: &mut Session, options: &Options, scope: u32, specification: bool) -> Answered<(Frame, HashMap<(u32, Pos), Resolved>)> {
     let reserved = plsql_reserved(&options.version).0;
     let block = Block {
         labels: Vec::new(),
@@ -12617,6 +13003,7 @@ fn build_package_state(combined: &[Declaration], sql: &mut dyn Sql, session: &mu
     let mut m = Machine {
         frames: Vec::new(),
         binds: Vec::new(),
+        given_binds: HashSet::new(),
         bind_names: HashMap::new(),
         sql: RefCell::new(sql),
         session,
@@ -12646,9 +13033,17 @@ fn build_package_state(combined: &[Declaration], sql: &mut dyn Sql, session: &mu
         if let Some(why) = c.refused {
             return Err(Failed::Refused(why));
         }
-        if !c.errors.is_empty() {
-            return Err(with_help(ora_06550(&c.errors), options));
+        let mut errors = std::mem::take(&mut c.errors);
+        if specification {
+            // Its subprograms have no body yet.
+            errors.retain(|e| e.pls != 323);
         }
+        if !errors.is_empty() {
+            return Err(with_help(uncompiled(&errors, &mut **m.sql.borrow_mut(), m.session), options));
+        }
+    }
+    if specification {
+        return Ok((Frame::default(), HashMap::new()));
     }
     let resolved = std::mem::take(&mut m.resolved);
     m.frames.clear();
@@ -12702,15 +13097,18 @@ pub fn drop_object(text: &str, session: &mut Session, options: &Options) -> Answ
             let Some(name) = w.get(j) else {
                 return Err(Failed::Refused("not supported yet in PL/SQL: a DROP without a name".into()));
             };
+            let unit = |body: bool| stored::Unit { kind: stored::UnitKind::Package, body, name: name.clone() };
+            // An invalid one goes as well, and with the specification its body.
+            let invalid_body = session.stored.valid(&unit(true));
+            if if body { invalid_body } else { session.stored.valid(&unit(false)) } {
+                return Ok(());
+            }
             let Some(pi) = session.stored.package_index(name) else { return Err(missing(name)) };
             if body {
                 if session.stored.packages[pi].body.is_none() {
                     return Err(missing(name));
                 }
-                let p = &mut session.stored.packages[pi];
-                p.body = None;
-                p.combined = Vec::new();
-                p.state = None;
+                session.stored.packages[pi].without_body();
             } else {
                 session.stored.packages.remove(pi);
             }
@@ -12733,16 +13131,41 @@ fn table_element(kind: TableKind, size: Option<u32>) -> Type {
     }
 }
 
-fn executed<'s>(text: &str, binds: &mut [BlockBind], sql: &'s mut dyn Sql, session: &'s mut Session, options: &'s Options) -> Answered<u64> {
-    // The time zones of the session and of the database, for a block which has a word of time
-    // zones: read from the database once, for the conversions, which have no access to it.
-    if zones::needs_zones(text) {
-        let s = sql.session_timezone()?;
-        let d = sql.database_timezone()?;
-        zones::set(zones::Zones::of_texts(&s, &d));
-    } else {
-        zones::set(zones::Zones::unread());
+/// A block as one statement for the database: one which fails leaves nothing of what it changed ([`Sql::end_block`]).
+fn one_statement(text: &str, binds: &mut [BlockBind], sql: &mut dyn Sql, session: &mut Session, options: &Options) -> Answered<u64> {
+    sql.begin_block();
+    let done = match executed(text, binds, sql, session, options) {
+        Err(Failed::Database { code: 1403, .. }) if options.call => match &options.call_not_found {
+            None => {
+                session.call_not_found_taken = true;
+                session.undefined_binds.clear();
+                Ok(0)
+            }
+            Some(why) => Err(Failed::Refused(format!("not supported yet in PL/SQL: {why}"))),
+        },
+        done => done,
+    };
+    match (sql.end_block(done.is_err()), done) {
+        (Ok(()), done) => done,
+        (Err(e), Ok(_)) => Err(e),
+        (Err(e), Err(failed)) => Err(Failed::Refused(format!(
+            "a block of PL/SQL ended with an error ({}), and what it changed in the database could not be undone: {}",
+            told(&failed),
+            told(&e)
+        ))),
     }
+}
+
+/// The message of an error, or why it is refused, on one line.
+fn told(f: &Failed) -> String {
+    match f {
+        Failed::Database { message, .. } => message.replace('\n', " "),
+        Failed::Refused(why) => why.clone(),
+    }
+}
+
+fn executed<'s>(text: &str, binds: &mut [BlockBind], sql: &'s mut dyn Sql, session: &'s mut Session, options: &'s Options) -> Answered<u64> {
+    session.known(text, sql, options)?;
     let reserved = plsql_reserved(&options.version).0;
     let block = match parse(text, reserved) {
         Ok(b) => b,
@@ -12751,7 +13174,7 @@ fn executed<'s>(text: &str, binds: &mut [BlockBind], sql: &'s mut dyn Sql, sessi
     };
     if let Err(e) = check_types(&block) {
         return Err(match e {
-            Stop::Compiled(c) => ora_06550(&[c]),
+            Stop::Compiled(c) => uncompiled(&[c], sql, session),
             Stop::Refused(why) => Failed::Refused(why),
             Stop::Raised(r) => Failed::Database { code: r.code, message: r.message },
             Stop::Exit { .. } | Stop::Goto(_) | Stop::Return(_) => Failed::Refused("an EXIT, CONTINUE, GOTO or RETURN in the types of the declarations".into()),
@@ -12875,8 +13298,8 @@ fn executed<'s>(text: &str, binds: &mut [BlockBind], sql: &'s mut dyn Sql, sessi
             (Type::Char { size: n.max(1), chars: false }, value)
         } else if b.kind == BindKind::National {
             // An NVARCHAR2, of a PIC N host variable (Pro*COBOL Developer's Guide 26, 14.8.5), of
-            // 8191 characters, as the database path binds it (cobaltite-description sql/oracle.rs).
-            (Type::Nvarchar2 { size: 8191 }, b.value.clone().map_or(Value::Null, Value::ntext))
+            // 8191 characters or those of its value, as the database path binds it (cobaltite-description sql/oracle.rs).
+            (Type::Nvarchar2 { size: b.value.as_ref().map_or(0, |t| t.encode_utf16().count() as u32).max(8191) }, b.value.clone().map_or(Value::Null, Value::ntext))
         } else {
             // A text bind variable is a VARCHAR2 of the bytes which the database path gives PL/SQL
             // (`Options::bind_sizes`, `Options::text_bind`): at least 8191 characters of the client,
@@ -12892,6 +13315,7 @@ fn executed<'s>(text: &str, binds: &mut [BlockBind], sql: &'s mut dyn Sql, sessi
     let mut m = Machine {
         frames: Vec::new(),
         binds: vars,
+        given_binds: HashSet::new(),
         bind_names,
         sql: RefCell::new(sql),
         session,
@@ -12923,7 +13347,8 @@ fn executed<'s>(text: &str, binds: &mut [BlockBind], sql: &'s mut dyn Sql, sessi
         return Err(Failed::Refused(why));
     }
     if !c.errors.is_empty() {
-        return Err(ora_06550(&c.errors));
+        let errors = std::mem::take(&mut c.errors);
+        return Err(uncompiled(&errors, &mut **m.sql.borrow_mut(), m.session));
     }
     // A host table whose elements the block only gives values is OUT for Oracle: none goes in (T0686).
     let assigned = c.assigned_arguments;
@@ -12939,7 +13364,11 @@ fn executed<'s>(text: &str, binds: &mut [BlockBind], sql: &'s mut dyn Sql, sessi
     match result {
         Ok(()) => {}
         Err(Stop::Refused(why)) => return Err(Failed::Refused(why)),
-        Err(Stop::Raised(r)) => {
+        Err(Stop::Raised(mut r)) => {
+            // The block of a CALL is none of Oracle, which has only the lines of the unit (measured on Oracle Database Free 23.26.4).
+            if options.call && r.lines.len() > 1 {
+                r.lines.pop();
+            }
             // TOO_MANY_ROWS of a SELECT INTO which no handler took: its message with "(1)", the
             // rows which it wanted, and no ORA-06512 line (measured, as of RAISE TOO_MANY_ROWS).
             if r.exact && r.cause.is_none() && r.lines.len() == 1 {
@@ -12959,7 +13388,7 @@ fn executed<'s>(text: &str, binds: &mut [BlockBind], sql: &'s mut dyn Sql, sessi
             return Err(Failed::Database { code: r.code, message: r.stack() });
         }
         Err(Stop::Return(_)) => {}
-        Err(Stop::Compiled(c)) => return Err(ora_06550(&[c])),
+        Err(Stop::Compiled(c)) => return Err(uncompiled(&[c], &mut **m.sql.borrow_mut(), m.session)),
         // The compilation lets none of these out of their loops and sequences.
         Err(Stop::Exit { .. } | Stop::Goto(_)) => return Err(Failed::Refused("an EXIT, CONTINUE or GOTO which no loop or label takes".into())),
     }
@@ -13003,8 +13432,12 @@ fn executed<'s>(text: &str, binds: &mut [BlockBind], sql: &'s mut dyn Sql, sessi
         }
         *elements = given;
     }
-    for (b, v) in binds.iter_mut().zip(&m.binds) {
+    for (i, ((b, v), u)) in binds.iter_mut().zip(&m.binds).zip(&uses).enumerate() {
         let BlockBind::One(b) = b else { continue };
+        // One of USING IN OUT which no statement gave a value elsewhere stays as it was in the program (UPL005).
+        if options.using_in_out == UsingInOut::Old && u.using_in_out && !m.given_binds.contains(&i) {
+            continue;
+        }
         b.value = match &v.value {
             Value::Null => None,
             Value::Number(n) => Some(n.client_text()),
@@ -13020,7 +13453,7 @@ fn executed<'s>(text: &str, binds: &mut [BlockBind], sql: &'s mut dyn Sql, sessi
                 let sign = if y < 0 { "-" } else { "" };
                 Some(format!("{sign}{:04}-{mo:02}-{day:02} {h:02}:{mi:02}:{s:02}", y.abs()))
             }
-            Value::Date(d) => Some(convert::format_datetime(d, convert::DEFAULT_DATE_FORMAT, None, &Nls::default()).map_err(|l| match l {
+            Value::Date(d) => Some(convert::format_datetime(d, &convert::date_format(), None, &Nls::session()).map_err(|l| match l {
                 convert::Lost::NotYet(w) => Failed::Refused(format!("not supported yet in PL/SQL: {w}")),
                 _ => Failed::Refused("a date into a bind variable".into()),
             })?),
@@ -13031,17 +13464,20 @@ fn executed<'s>(text: &str, binds: &mut [BlockBind], sql: &'s mut dyn Sql, sessi
                     _ => Failed::Refused("a timestamp with a time zone into a bind variable".into()),
                 })?;
                 let f = match st.zone {
-                    Zone::Offset(_) => convert::DEFAULT_TIMESTAMP_TZ_FORMAT,
-                    _ => convert::DEFAULT_TIMESTAMP_FORMAT,
+                    Zone::Offset(_) => convert::timestamp_tz_format(),
+                    _ => convert::timestamp_format(),
                 };
-                Some(convert::format_datetime_zone(&wall, f, Some(st.digits), &Nls::default(), zf).map_err(|l| match l {
+                Some(convert::format_datetime_zone(&wall, &f, Some(st.digits), &Nls::session(), zf).map_err(|l| match l {
                     convert::Lost::NotYet(w) => Failed::Refused(format!("not supported yet in PL/SQL: {w}")),
                     _ => Failed::Refused("a timestamp into a bind variable".into()),
                 })?)
             }
             Value::YearMonth(m) => Some(convert::format_interval(crate::datetime::Interval::YearMonth(*m))),
             Value::DaySecond(n) => Some(convert::format_interval(crate::datetime::Interval::DaySecond(*n))),
-            v @ (Value::Float(_) | Value::Double(_)) => binary::text_form(v),
+            v @ (Value::Float(_) | Value::Double(_)) => binary::text_form(v, Pos::default()).transpose().map_err(|stop| match stop {
+                Stop::Refused(why) => Failed::Refused(why),
+                _ => Failed::Refused("a BINARY_FLOAT or BINARY_DOUBLE into a bind variable".into()),
+            })?,
             Value::Record(_) | Value::Collection(_) | Value::Cursor(_) => return Err(Failed::Refused("a record or a collection in a bind variable, which the compilation refuses".into())),
             Value::Lob(_) => return Err(Failed::Refused("a LOB in a bind variable, which the compilation refuses".into())),
             Value::Undefined(_) => return Err(Failed::Refused("an undefined value in a bind variable, which was taken as it was left before".into())),

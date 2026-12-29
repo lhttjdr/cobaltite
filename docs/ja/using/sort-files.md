@@ -20,7 +20,8 @@
 | `USE` 手続きのある、`USING` や `GIVING` のファイルのエラー | `… for SORT failed with the status …` で実行が終わった | `USE` 手続きを実行する |
 | 同じで `USE` 手続きがない | 実行が終わった | 以前と同じ |
 
-- `USE` 手続きが `SORT-RETURN` に 16 を入れると、`SORT` が終わり、その次の文に進みます。入れずに手続きの終わりに達すると、実行が終わります：`not supported: SORT and MERGE after the USE procedure for … came to its end, …`。
+- `MF` では、`USE` 手続きが終わりに達すると `SORT` は続きます。続き方、`SORT-RETURN` の 16 による終わり方、実行が止まる場合は[ファイル](files.md)にあります。
+- ほかの方言では、そこで実行が終わります：`not supported: SORT and MERGE after the USE procedure for … came to its end, …`。`IBM` では、手続きが `SORT-RETURN` に 16 を入れると、実行ではなく `SORT` が終わり、その次の文に進みます。
 - このような手続きが呼び出すプログラムの中の `SORT` は、拒否せずに実行します。既知の制限です。
 
 マニュアルが根拠です：Micro Focus の `SORT` と `MERGE` のページ（HRLHLHPDFC04、HRLHLHPDFA01）と `SORT-RETURN` のページ（HRLHLHCLANU020）、Enterprise COBOL 6.4 Language Reference の p. 396 と pp. 447-453、RM/COBOL 12 Language Reference の p. 346 と p. 410。X3.23-1985 の規則も同じです。
@@ -114,4 +115,4 @@
 - 2 番目の `SORT` を最初の `SORT` の前か後に書きます。例ではその行を `sort s1` の前に移すと、プログラムは `01` と `03` を表示します。
 - その手続きが返すレコードが必要なら、手続きの中でファイルに書き、最初の `SORT` の後でそのファイルを整列します。
 - `MERGE` では、各ファイルを 1 回だけ書きます。読むファイルに上書きするには、`GIVING` の後に別のファイルを書き、後で名前を変えます。
-- `USING` や `GIVING` のファイルの `USE` 手続きでは、`stop run` でプログラムを終えます。`MF` と `IBM` では `move 16 to sort-return` も書けます。`RM` と `ISO:1985` に `SORT-RETURN` はありません。
+- `USING` や `GIVING` のファイルの `USE` 手続きでは、`stop run` でプログラムを終えます。`MF` と `IBM` では `move 16 to sort-return` で `SORT` を終えることもできます。`MF` の `MERGE` では `stop run` だけです。`RM` と `ISO:1985` に `SORT-RETURN` はありません。

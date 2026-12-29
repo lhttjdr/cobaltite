@@ -41,6 +41,8 @@ else changes. The last part, the text in the encoding of the connection, uses on
   none. Out of the result set ODPI-C gives its error DPI-1027.
 - `ResultSet::row_count()` (`src/row.rs`): the row count of the statement, which after `scroll` with one
   row at a time is the number of the row fetched last (ODPI-C sets it from the current position of OCI).
+- `Stmt::fetch_rows` (`src/statement.rs`) keeps the warning of the fetch, which `Connection::last_warning` then gives, as after
+  an execution: ORA-24347, NULLs left out by a group function, comes with a row and not with the execution.
 - `Batch::row_count()` (`src/batch.rs`): the rows which the last execution processed, all of them
   together (`dpiStmt_getRowCount`), also after one which stopped at an error.
 - `Statement::bind_array` and `Statement::array_value` (`src/statement.rs`): bind a host array
@@ -119,7 +121,7 @@ functions with `&str` and `String` are unchanged.
   `bind_array` and `array_value`, with the elements as bytes in the encoding of the connection
   (`SqlValue::set_array_element_bytes`, `array_elements_bytes`). An array of `OracleType::Raw` takes
   and gives the bytes of its elements as they are (T0656).
-- `Statement::bind_char_array_bytes` (`src/statement.rs`, with `SqlValue::for_char_array_bind_bytes`
+- `Statement::bind_char_array_bytes` (`src/statement.rs`, with `SqlValue::for_array_bind_bytes`
   and `SqlValue::new_var` in `src/sql_value.rs`): as `bind_array_bytes`, an array of CHAR whose
   size counts bytes (`sizeIsBytes` of `dpiConn_newVar`), not characters as `OracleType::Char(n)`
   does. OCI then binds it as SQLT_AFC with `value_sz` of that many bytes and `maxarr_len` of the
@@ -141,6 +143,9 @@ functions with `&str` and `String` are unchanged.
     the same (`a_charf_table_in_a_block_is_bound_by_its_bytes_guid_f737a34f`).
 - `Statement::bind_char_bytes`: one CHAR whose size counts bytes, the same for a CHARF scalar in a
   block (`SqlValue::init_char_bytes_handle`).
+- `Statement::bind_varchar2_bytes` and `Statement::bind_varchar2_array_bytes`: the same for a VARCHAR2 and an array of
+  VARCHAR2 (`SqlValue::init_varchar2_bytes_handle`). A size in characters has whole characters only, 32764 bytes in
+  AL32UTF8, so that a block could not give the 32767 bytes of a VARCHAR2 of PL/SQL (T0908).
 
 ### Numbers with 19 digits or more
 

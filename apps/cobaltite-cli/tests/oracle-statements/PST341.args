@@ -1,0 +1,1 @@
+--sql oracle:8.1.5 --precompiler-option RELEASE_CURSOR=YES

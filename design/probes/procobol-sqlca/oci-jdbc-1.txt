@@ -1,0 +1,326 @@
+
+Session altered.
+
+
+User created.
+
+
+Grant succeeded.
+
+=== S4: after the error of row 2
+CUR n 3 prefetch None SELECT 10/(LEVEL-2) FROM DUAL CONNECT BY LEVEL<6
+  execute 0 
+  fetch 1 rc -1 rows 1 1476 ORA-01476: divisor is equal to zero
+      [[(0, 0, b'\xf6\xff'), (77, 0, b'\x07\x07'), (77, 0, b'\x07\x07')]]
+  fetch 2 rc -1 rows 1 1002 ORA-01002: fetch out of sequence
+      [[(0, 0, b'\xf6\xff'), (77, 0, b'\x07\x07'), (77, 0, b'\x07\x07')]]
+  fetch 3 rc -1 rows 1 1002 ORA-01002: fetch out of sequence
+      [[(0, 0, b'\xf6\xff'), (77, 0, b'\x07\x07'), (77, 0, b'\x07\x07')]]
+  fetch 4 rc -1 rows 1 1002 ORA-01002: fetch out of sequence
+      [[(0, 0, b'\xf6\xff'), (77, 0, b'\x07\x07'), (77, 0, b'\x07\x07')]]
+  fetch 5 rc -1 rows 1 1002 ORA-01002: fetch out of sequence
+      [[(0, 0, b'\xf6\xff'), (77, 0, b'\x07\x07'), (77, 0, b'\x07\x07')]]
+CUR n 1 prefetch None SELECT 10/(LEVEL-2) FROM DUAL CONNECT BY LEVEL<6
+  execute 0 
+  fetch 1 rc 0 rows 1 
+      [[(0, 0, b'\xf6\xff')]]
+  fetch 2 rc -1 rows 1 1476 ORA-01476: divisor is equal to zero
+      [[(0, 0, b'\xf6\xff')]]
+  fetch 3 rc -1 rows 1 1002 ORA-01002: fetch out of sequence
+      [[(0, 0, b'\xf6\xff')]]
+  fetch 4 rc -1 rows 1 1002 ORA-01002: fetch out of sequence
+      [[(0, 0, b'\xf6\xff')]]
+  fetch 5 rc -1 rows 1 1002 ORA-01002: fetch out of sequence
+      [[(0, 0, b'\xf6\xff')]]
+CUR n 1 prefetch 0 SELECT 10/(LEVEL-2) FROM DUAL CONNECT BY LEVEL<6
+  execute 0 
+  fetch 1 rc 0 rows 1 
+      [[(0, 0, b'\xf6\xff')]]
+  fetch 2 rc -1 rows 1 1476 ORA-01476: divisor is equal to zero
+      [[(0, 0, b'\xf6\xff')]]
+  fetch 3 rc -1 rows 1 1002 ORA-01002: fetch out of sequence
+      [[(0, 0, b'\xf6\xff')]]
+  fetch 4 rc -1 rows 1 1002 ORA-01002: fetch out of sequence
+      [[(0, 0, b'\xf6\xff')]]
+  fetch 5 rc -1 rows 1 1002 ORA-01002: fetch out of sequence
+      [[(0, 0, b'\xf6\xff')]]
+CUR n 3 prefetch 0 SELECT 10/(LEVEL-2) FROM DUAL CONNECT BY LEVEL<6
+  execute 0 
+  fetch 1 rc -1 rows 0 1476 ORA-01476: divisor is equal to zero
+      [[(77, 0, b'\x07\x07'), (77, 0, b'\x07\x07'), (77, 0, b'\x07\x07')]]
+  fetch 2 rc -1 rows 0 1002 ORA-01002: fetch out of sequence
+      [[(77, 0, b'\x07\x07'), (77, 0, b'\x07\x07'), (77, 0, b'\x07\x07')]]
+  fetch 3 rc -1 rows 0 1002 ORA-01002: fetch out of sequence
+      [[(77, 0, b'\x07\x07'), (77, 0, b'\x07\x07'), (77, 0, b'\x07\x07')]]
+  fetch 4 rc -1 rows 0 1002 ORA-01002: fetch out of sequence
+      [[(77, 0, b'\x07\x07'), (77, 0, b'\x07\x07'), (77, 0, b'\x07\x07')]]
+  fetch 5 rc -1 rows 0 1002 ORA-01002: fetch out of sequence
+      [[(77, 0, b'\x07\x07'), (77, 0, b'\x07\x07'), (77, 0, b'\x07\x07')]]
+=== S4/R5: conversion error in row 2
+CUR n 3 prefetch None SELECT CASE LEVEL WHEN 2 THEN 70000 ELSE LEVEL END, LEVEL, 'r'||LEVEL FROM DUAL CONNECT BY LEVEL<6
+  execute 0 
+  fetch 1 rc -1 rows 1 1455 ORA-01455: converting column overflows integer datatype
+      [[(0, 1455, b'\x01\x00'), (77, 0, b'p\x11'), (77, 0, b'\x07\x07')], [(0, 0, b'\x01\x00'), (77, 0, b'\x07\x07'), (77, 0, b'\x07\x07')], [(0, 0, b'r1zz'), (77, 0, b'zzzz'), (77, 0, b'zzzz')]]
+  fetch 2 rc 100 rows 2 1403 ORA-01403: no data found
+      [[(0, 0, b'\x05\x00'), (77, 0, b'p\x11'), (77, 0, b'\x07\x07')], [(0, 0, b'\x05\x00'), (77, 0, b'\x07\x07'), (77, 0, b'\x07\x07')], [(0, 0, b'r5zz'), (77, 0, b'zzzz'), (77, 0, b'zzzz')]]
+  fetch 3 rc -1 rows 2 1002 ORA-01002: fetch out of sequence
+      [[(0, 0, b'\x05\x00'), (77, 0, b'p\x11'), (77, 0, b'\x07\x07')], [(0, 0, b'\x05\x00'), (77, 0, b'\x07\x07'), (77, 0, b'\x07\x07')], [(0, 0, b'r5zz'), (77, 0, b'zzzz'), (77, 0, b'zzzz')]]
+  fetch 4 rc -1 rows 2 1002 ORA-01002: fetch out of sequence
+      [[(0, 0, b'\x05\x00'), (77, 0, b'p\x11'), (77, 0, b'\x07\x07')], [(0, 0, b'\x05\x00'), (77, 0, b'\x07\x07'), (77, 0, b'\x07\x07')], [(0, 0, b'r5zz'), (77, 0, b'zzzz'), (77, 0, b'zzzz')]]
+  fetch 5 rc -1 rows 2 1002 ORA-01002: fetch out of sequence
+      [[(0, 0, b'\x05\x00'), (77, 0, b'p\x11'), (77, 0, b'\x07\x07')], [(0, 0, b'\x05\x00'), (77, 0, b'\x07\x07'), (77, 0, b'\x07\x07')], [(0, 0, b'r5zz'), (77, 0, b'zzzz'), (77, 0, b'zzzz')]]
+CUR n 1 prefetch None SELECT CASE LEVEL WHEN 2 THEN 70000 ELSE LEVEL END, LEVEL, 'r'||LEVEL FROM DUAL CONNECT BY LEVEL<6
+  execute 0 
+  fetch 1 rc 0 rows 1 
+      [[(0, 0, b'\x01\x00')], [(0, 0, b'\x01\x00')], [(0, 0, b'r1zz')]]
+  fetch 2 rc -1 rows 1 1455 ORA-01455: converting column overflows integer datatype
+      [[(0, 1455, b'p\x11')], [(0, 0, b'\x01\x00')], [(0, 0, b'r1zz')]]
+  fetch 3 rc 0 rows 2 
+      [[(0, 0, b'\x04\x00')], [(0, 0, b'\x04\x00')], [(0, 0, b'r4zz')]]
+  fetch 4 rc 0 rows 3 
+      [[(0, 0, b'\x05\x00')], [(0, 0, b'\x05\x00')], [(0, 0, b'r5zz')]]
+  fetch 5 rc 100 rows 3 1403 ORA-01403: no data found
+      [[(0, 0, b'\x05\x00')], [(0, 0, b'\x05\x00')], [(0, 0, b'r5zz')]]
+CUR n 3 prefetch 0 SELECT CASE LEVEL WHEN 2 THEN 70000 ELSE LEVEL END, LEVEL, 'r'||LEVEL FROM DUAL CONNECT BY LEVEL<6
+  execute 0 
+  fetch 1 rc -1 rows 1 1455 ORA-01455: converting column overflows integer datatype
+      [[(0, 1455, b'\x01\x00'), (77, 0, b'p\x11'), (77, 0, b'\x07\x07')], [(0, 0, b'\x01\x00'), (77, 0, b'\x07\x07'), (77, 0, b'\x07\x07')], [(0, 0, b'r1zz'), (77, 0, b'zzzz'), (77, 0, b'zzzz')]]
+  fetch 2 rc 100 rows 3 1403 ORA-01403: no data found
+      [[(0, 0, b'\x04\x00'), (0, 0, b'\x05\x00'), (77, 0, b'\x07\x07')], [(0, 0, b'\x04\x00'), (0, 0, b'\x05\x00'), (77, 0, b'\x07\x07')], [(0, 0, b'r4zz'), (0, 0, b'r5zz'), (77, 0, b'zzzz')]]
+  fetch 3 rc -1 rows 3 1002 ORA-01002: fetch out of sequence
+      [[(0, 0, b'\x04\x00'), (0, 0, b'\x05\x00'), (77, 0, b'\x07\x07')], [(0, 0, b'\x04\x00'), (0, 0, b'\x05\x00'), (77, 0, b'\x07\x07')], [(0, 0, b'r4zz'), (0, 0, b'r5zz'), (77, 0, b'zzzz')]]
+  fetch 4 rc -1 rows 3 1002 ORA-01002: fetch out of sequence
+      [[(0, 0, b'\x04\x00'), (0, 0, b'\x05\x00'), (77, 0, b'\x07\x07')], [(0, 0, b'\x04\x00'), (0, 0, b'\x05\x00'), (77, 0, b'\x07\x07')], [(0, 0, b'r4zz'), (0, 0, b'r5zz'), (77, 0, b'zzzz')]]
+  fetch 5 rc -1 rows 3 1002 ORA-01002: fetch out of sequence
+      [[(0, 0, b'\x04\x00'), (0, 0, b'\x05\x00'), (77, 0, b'\x07\x07')], [(0, 0, b'\x04\x00'), (0, 0, b'\x05\x00'), (77, 0, b'\x07\x07')], [(0, 0, b'r4zz'), (0, 0, b'r5zz'), (77, 0, b'zzzz')]]
+CUR n 3 prefetch None SELECT LEVEL, CASE LEVEL WHEN 2 THEN 70000 ELSE LEVEL END, 'r'||LEVEL FROM DUAL CONNECT BY LEVEL<6
+  execute 0 
+  fetch 1 rc -1 rows 1 1455 ORA-01455: converting column overflows integer datatype
+      [[(0, 0, b'\x01\x00'), (0, 0, b'\x02\x00'), (77, 0, b'\x07\x07')], [(0, 1455, b'\x01\x00'), (77, 0, b'p\x11'), (77, 0, b'\x07\x07')], [(0, 0, b'r1zz'), (77, 0, b'zzzz'), (77, 0, b'zzzz')]]
+  fetch 2 rc 100 rows 2 1403 ORA-01403: no data found
+      [[(0, 0, b'\x05\x00'), (0, 0, b'\x02\x00'), (77, 0, b'\x07\x07')], [(0, 0, b'\x05\x00'), (77, 0, b'p\x11'), (77, 0, b'\x07\x07')], [(0, 0, b'r5zz'), (77, 0, b'zzzz'), (77, 0, b'zzzz')]]
+  fetch 3 rc -1 rows 2 1002 ORA-01002: fetch out of sequence
+      [[(0, 0, b'\x05\x00'), (0, 0, b'\x02\x00'), (77, 0, b'\x07\x07')], [(0, 0, b'\x05\x00'), (77, 0, b'p\x11'), (77, 0, b'\x07\x07')], [(0, 0, b'r5zz'), (77, 0, b'zzzz'), (77, 0, b'zzzz')]]
+=== R5: single row, columns before and after
+CUR n 1 prefetch None SELECT 5, 70000, 'ab' FROM DUAL
+  execute 0 
+  fetch 1 rc -1 rows 1 1455 ORA-01455: converting column overflows integer datatype
+      [[(0, 0, b'\x05\x00')], [(77, 1455, b'p\x11')], [(77, 0, b'zzzz')]]
+  fetch 2 rc -1 rows 2 1455 ORA-01455: converting column overflows integer datatype
+      [[(0, 0, b'\x05\x00')], [(77, 1455, b'p\x11')], [(77, 0, b'zzzz')]]
+CUR n 1 prefetch None SELECT 5, 70000, 'abcdef', 80000 FROM DUAL
+  execute 0 
+  fetch 1 rc -1 rows 1 1455 ORA-01455: converting column overflows integer datatype
+      [[(0, 0, b'\x05\x00')], [(77, 1455, b'p\x11')], [(77, 0, b'zzzz')], [(77, 0, b'\x07\x07')]]
+CUR n 1 prefetch None SELECT -5,-5,-5 FROM DUAL
+  execute 0 
+  fetch 1 rc -1 rows 1 1455 ORA-01455: converting column overflows integer datatype
+      [[(77, 1455, b'\x07\x07')], [(77, 0, b'\x07\x07\x07\x07')], [(77, 0, b'\x07\x07\x07\x07\x07\x07\x07\x07')]]
+CUR n 1 prefetch None SELECT -5,-5 FROM DUAL
+  execute 0 
+  fetch 1 rc 0 rows 1 
+      [[(0, 0, b'\xfb\xff')], [(0, 0, b'\xfb\xff\xff\xff')]]
+CUR n 1 prefetch None SELECT 65535 FROM DUAL
+  execute 0 
+  fetch 1 rc 0 rows 1 
+      [[(0, 0, b'\xff\xff')]]
+CUR n 1 prefetch None SELECT 65536 FROM DUAL
+  execute 0 
+  fetch 1 rc -1 rows 1 1455 ORA-01455: converting column overflows integer datatype
+      [[(77, 1455, b'\x00\x00')]]
+CUR n 1 prefetch None SELECT 4294967296 FROM DUAL
+  execute 0 
+  fetch 1 rc -1 rows 1 1455 ORA-01455: converting column overflows integer datatype
+      [[(77, 1455, b'\x00\x00\x00\x00')]]
+CUR n 1 prefetch None SELECT 2147483648 FROM DUAL
+  execute 0 
+  fetch 1 rc -1 rows 1 1455 ORA-01455: converting column overflows integer datatype
+      [[(77, 1455, b'\x00\x00\x00\x80')]]
+CUR n 1 prefetch None SELECT 1E19 FROM DUAL
+  execute 0 
+  fetch 1 rc -1 rows 1 1455 ORA-01455: converting column overflows integer datatype
+      [[(77, 1455, b'\x07\x07\x07\x07\x07\x07\x07\x07')]]
+CUR n 1 prefetch None SELECT 1E19 FROM DUAL
+  execute 0 
+  fetch 1 rc 0 rows 1 
+      [[(0, 0, b'\x00\x00\xe8\x89\x04#\xc7\x8a')]]
+CUR n 1 prefetch None SELECT 1E20 FROM DUAL
+  execute 0 
+  fetch 1 rc -1 rows 1 1455 ORA-01455: converting column overflows integer datatype
+      [[(77, 1455, b'\x07\x07\x07\x07\x07\x07\x07\x07')]]
+CUR n 1 prefetch None SELECT 1E100 FROM DUAL
+  execute 0 
+  fetch 1 rc -1 rows 1 1426 ORA-01426: numeric overflow
+      [[(77, 1426, b'\x07\x07\x07\x07')]]
+CUR n 1 prefetch None SELECT 1E100 FROM DUAL
+  execute 0 
+  fetch 1 rc 0 rows 1 
+      [[(0, 0, b'}\xc3\x94%\xadI\xb2T')]]
+=== S3: where 24347 comes
+EXEC CREATE TABLE NG (K NUMBER, V NUMBER) | rc 0 rows 0 
+EXEC INSERT INTO NG SELECT LEVEL, CASE LEVEL WHEN 2 THEN NULL WHEN 3 THEN NULL ELSE LEVEL END FROM DUAL CONNECT BY  | rc 0 rows 6 
+CUR n 1 prefetch None SELECT COUNT(V) FROM NG
+  execute 0 
+  fetch 1 rc 1 rows 1 24347 ORA-24347: Warning of a NULL column in an aggregate function
+      [[(0, 0, b'\x04\x00')]]
+  fetch 2 rc 100 rows 1 1403 ORA-01403: no data found
+      [[(0, 0, b'\x04\x00')]]
+CUR n 1 prefetch None SELECT COUNT(*) FROM NG
+  execute 0 
+  fetch 1 rc 0 rows 1 
+      [[(0, 0, b'\x06\x00')]]
+CUR n 1 prefetch None SELECT MOD(K,3), COUNT(V) FROM NG GROUP BY MOD(K,3) ORDER BY 1
+  execute 0 
+  fetch 1 rc 1 rows 1 24347 ORA-24347: Warning of a NULL column in an aggregate function
+      [[(0, 0, b'\x00\x00')], [(0, 0, b'\x01\x00')]]
+  fetch 2 rc 0 rows 2 
+      [[(0, 0, b'\x01\x00')], [(0, 0, b'\x02\x00')]]
+  fetch 3 rc 0 rows 3 
+      [[(0, 0, b'\x02\x00')], [(0, 0, b'\x01\x00')]]
+  fetch 4 rc 100 rows 3 1403 ORA-01403: no data found
+      [[(0, 0, b'\x02\x00')], [(0, 0, b'\x01\x00')]]
+CUR n 2 prefetch None SELECT MOD(K,3), COUNT(V) FROM NG GROUP BY MOD(K,3) ORDER BY 1
+  execute 0 
+  fetch 1 rc 1 rows 2 24347 ORA-24347: Warning of a NULL column in an aggregate function
+      [[(0, 0, b'\x00\x00'), (0, 0, b'\x01\x00')], [(0, 0, b'\x01\x00'), (0, 0, b'\x02\x00')]]
+  fetch 2 rc 100 rows 3 1403 ORA-01403: no data found
+      [[(0, 0, b'\x02\x00'), (0, 0, b'\x01\x00')], [(0, 0, b'\x01\x00'), (0, 0, b'\x02\x00')]]
+  fetch 3 rc -1 rows 3 1002 ORA-01002: fetch out of sequence
+      [[(0, 0, b'\x02\x00'), (0, 0, b'\x01\x00')], [(0, 0, b'\x01\x00'), (0, 0, b'\x02\x00')]]
+CUR n 3 prefetch None SELECT MOD(K,2), COUNT(V) FROM NG GROUP BY MOD(K,2) ORDER BY 1
+  execute 0 
+  fetch 1 rc 100 rows 2 1403 ORA-01403: no data found
+      [[(0, 0, b'\x00\x00'), (0, 0, b'\x01\x00'), (77, 0, b'\x07\x07')], [(0, 0, b'\x02\x00'), (0, 0, b'\x02\x00'), (77, 0, b'\x07\x07')]]
+  fetch 2 rc -1 rows 2 1002 ORA-01002: fetch out of sequence
+      [[(0, 0, b'\x00\x00'), (0, 0, b'\x01\x00'), (77, 0, b'\x07\x07')], [(0, 0, b'\x02\x00'), (0, 0, b'\x02\x00'), (77, 0, b'\x07\x07')]]
+CUR n 1 prefetch None SELECT K FROM NG WHERE K < (SELECT MAX(V) FROM NG) ORDER BY K
+  execute 0 
+  fetch 1 rc 1 rows 1 24347 ORA-24347: Warning of a NULL column in an aggregate function
+      [[(0, 0, b'\x01\x00')]]
+  fetch 2 rc 0 rows 2 
+      [[(0, 0, b'\x02\x00')]]
+CUR n 1 prefetch None SELECT K, SUM(V) OVER () FROM NG ORDER BY K
+  execute 0 
+  fetch 1 rc 0 rows 1 
+      [[(0, 0, b'\x01\x00')], [(0, 0, b'\x10\x00')]]
+  fetch 2 rc 0 rows 2 
+      [[(0, 0, b'\x02\x00')], [(0, 0, b'\x10\x00')]]
+CUR n 1 prefetch None SELECT MAX(V) FROM NG WHERE K IN (2,3)
+  execute 0 
+  fetch 1 rc 1 rows 1 24347 ORA-24347: Warning of a NULL column in an aggregate function
+      [[(-1, 1405, b'\x07\x07')]]
+  fetch 2 rc 100 rows 1 1403 ORA-01403: no data found
+      [[(-1, 1405, b'\x07\x07')]]
+CUR n 1 prefetch None SELECT LISTAGG(V) FROM NG
+  execute 0 
+  fetch 1 rc 1 rows 1 24347 ORA-24347: Warning of a NULL column in an aggregate function
+      [[(0, 0, b'1456zzzz')]]
+EXEC INSERT INTO NG SELECT 100, SUM(V) FROM NG | rc 0 rows 1 
+EXEC UPDATE NG SET V = (SELECT MAX(V) FROM NG) WHERE K = 1 | rc 0 rows 1 
+EXEC DELETE FROM NG WHERE K > (SELECT MAX(V) FROM NG) | rc 0 rows 1 
+EXEC BEGIN DECLARE N NUMBER; BEGIN SELECT COUNT(V) INTO N FROM NG; END; END; | rc 0 rows 1 
+=== S2: 24344
+EXEC CREATE PROCEDURE PX AS BEGIN NOSUCH; END; | rc 1 rows 0 24344 ORA-24344: A compilation error occurred while creating an object.
+EXEC CREATE OR REPLACE FUNCTION FX RETURN NUMBER AS BEGIN RETURN NOSUCH; END; | rc 1 rows 0 24344 ORA-24344: A compilation error occurred while creating an object.
+EXEC CREATE PACKAGE KX AS PROCEDURE A(X NOSUCH); END; | rc 1 rows 0 24344 ORA-24344: A compilation error occurred while creating an object.
+EXEC CREATE OR REPLACE PACKAGE KY AS PROCEDURE A; END; | rc 0 rows 0 
+EXEC CREATE PACKAGE BODY KY AS END; | rc 1 rows 0 24344 ORA-24344: A compilation error occurred while creating an object.
+EXEC CREATE TRIGGER TX BEFORE INSERT ON NG BEGIN NOSUCH; END; | rc 1 rows 0 24344 ORA-24344: A compilation error occurred while creating an object.
+EXEC CREATE TYPE YX AS OBJECT (A NOSUCH) | rc 1 rows 0 24344 ORA-24344: A compilation error occurred while creating an object.
+EXEC CREATE FORCE VIEW VX AS SELECT * FROM NOSUCH | rc 1 rows 0 24344 ORA-24344: A compilation error occurred while creating an object.
+EXEC ALTER PROCEDURE PX COMPILE | rc 1 rows 0 24344 ORA-24344: A compilation error occurred while creating an object.
+EXEC ALTER VIEW VX COMPILE | rc 1 rows 0 24344 ORA-24344: A compilation error occurred while creating an object.
+EXEC CREATE OR REPLACE PROCEDURE PX AS BEGIN NULL; END; | rc 0 rows 0 
+EXEC BEGIN EXECUTE IMMEDIATE 'CREATE OR REPLACE PROCEDURE PX AS BEGIN NOSUCH; END;'; END; | rc 1 rows 0 24344 ORA-24344: A compilation error occurred while creating an object.
+EXEC DROP PROCEDURE PX | rc 0 rows 0 
+EXEC DROP FUNCTION FX | rc 0 rows 0 
+EXEC DROP PACKAGE KX | rc 0 rows 0 
+EXEC DROP PACKAGE KY | rc 0 rows 0 
+EXEC DROP VIEW VX | rc 0 rows 0 
+EXEC DROP TYPE YX | rc 0 rows 0 
+EXEC DROP TABLE NG PURGE | rc 0 rows 0 
+=== warnings of other kinds
+EXEC SELECT 1 FROM DUAL WHERE 1=0 | rc -1 rows 0 24374 ORA-24374: define not done before fetch or execute and fetch
+=== R8
+CUR n 1 prefetch None SELECT 1,2 FROM DUAL
+  execute 0 
+  fetch 1 rc 0 rows 1 
+      [[(0, 0, b'\x01\x00')]]
+CUR n 1 prefetch None SELECT 1 FROM DUAL
+  execute -1 1007 ORA-01007: Reference to a variable not in SELECT clause.
+=====JDBC
+CUR size 1 SELECT 10/(LEVEL-1) FROM DUAL CONNECT BY LEVEL<5
+  open 1476 ORA-01476: divisor is equal to zero
+CUR size 1 SELECT 10/(LEVEL-2) FROM DUAL CONNECT BY LEVEL<5
+  open ok stmt - rs -
+  next 1 true -10 stmt - rs - conn -
+  next 2 1476 ORA-01476: divisor is equal to zero
+  next 3 1002 ORA-01002: fetch out of sequence
+  next 4 1002 ORA-01002: fetch out of sequence
+  next 5 1002 ORA-01002: fetch out of sequence
+  next 6 1002 ORA-01002: fetch out of sequence
+CUR size 1 SELECT 10/(LEVEL-3) FROM DUAL CONNECT BY LEVEL<6
+  open ok stmt - rs -
+  next 1 true -5 stmt - rs - conn -
+  next 2 true -10 stmt - rs - conn -
+  next 3 1476 ORA-01476: divisor is equal to zero
+  next 4 1002 ORA-01002: fetch out of sequence
+  next 5 1002 ORA-01002: fetch out of sequence
+  next 6 1002 ORA-01002: fetch out of sequence
+CUR size 2 SELECT 10/(LEVEL-1) FROM DUAL CONNECT BY LEVEL<5
+  open 1476 ORA-01476: divisor is equal to zero
+CUR size 2 SELECT 10/(LEVEL-2) FROM DUAL CONNECT BY LEVEL<5
+  open 1476 ORA-01476: divisor is equal to zero
+CUR size 2 SELECT 10/(LEVEL-3) FROM DUAL CONNECT BY LEVEL<6
+  open ok stmt - rs -
+  next 1 true -5 stmt - rs - conn -
+  next 2 true -10 stmt - rs - conn -
+  next 3 1476 ORA-01476: divisor is equal to zero
+  next 4 1002 ORA-01002: fetch out of sequence
+  next 5 1002 ORA-01002: fetch out of sequence
+  next 6 1002 ORA-01002: fetch out of sequence
+CUR size 10 SELECT 10/(LEVEL-1) FROM DUAL CONNECT BY LEVEL<5
+  open 1476 ORA-01476: divisor is equal to zero
+CUR size 10 SELECT 10/(LEVEL-2) FROM DUAL CONNECT BY LEVEL<5
+  open 1476 ORA-01476: divisor is equal to zero
+CUR size 10 SELECT 10/(LEVEL-3) FROM DUAL CONNECT BY LEVEL<6
+  open 1476 ORA-01476: divisor is equal to zero
+EXEC CREATE TABLE NJ (K NUMBER, V NUMBER) | stmt - conn -
+EXEC INSERT INTO NJ SELECT LEVEL, CASE LEVEL WHEN 2 THEN NULL WHEN 3 THEN NULL ELSE LEVEL END F | stmt - conn -
+CUR size 1 SELECT COUNT(V) FROM NJ
+  open ok stmt [17110 99999 Warning: ORA-17110: Execution completed with warning.] rs -
+  next 1 true 4 stmt [17110 99999 Warning: ORA-17110: Execution completed with warning.] rs - conn -
+  next 2 false stmt [17110 99999 Warning: ORA-17110: Execution completed with warning.] rs - conn -
+CUR size 10 SELECT COUNT(V) FROM NJ
+  open ok stmt - rs -
+  next 1 true 4 stmt - rs - conn -
+  next 2 false stmt - rs - conn -
+CUR size 1 SELECT MOD(K,3)||' '||COUNT(V) FROM NJ GROUP BY MOD(K,3) ORDER BY 1
+  open ok stmt [17110 99999 Warning: ORA-17110: Execution completed with warning.] rs -
+  next 1 true 0 1 stmt [17110 99999 Warning: ORA-17110: Execution completed with warning.] rs - conn -
+  next 2 true 1 2 stmt [17110 99999 Warning: ORA-17110: Execution completed with warning.] rs - conn -
+  next 3 true 2 1 stmt [17110 99999 Warning: ORA-17110: Execution completed with warning.] rs - conn -
+  next 4 false stmt [17110 99999 Warning: ORA-17110: Execution completed with warning.] rs - conn -
+CUR size 1 SELECT K, SUM(V) OVER () FROM NJ ORDER BY K
+  open ok stmt - rs -
+  next 1 true 1 stmt - rs - conn -
+  next 2 true 2 stmt - rs - conn -
+  next 3 true 3 stmt - rs - conn -
+  next 4 true 4 stmt - rs - conn -
+  next 5 true 5 stmt - rs - conn -
+  next 6 true 6 stmt - rs - conn -
+CUR size 1 SELECT COUNT(*) FROM NJ
+  open ok stmt - rs -
+  next 1 true 6 stmt - rs - conn -
+  next 2 false stmt - rs - conn -
+EXEC INSERT INTO NJ SELECT 100, SUM(V) FROM NJ | stmt [17110 99999 Warning: ORA-17110: Execution completed with warning.] conn -
+EXEC UPDATE NJ SET V = (SELECT MAX(V) FROM NJ) WHERE K = 1 | stmt [17110 99999 Warning: ORA-17110: Execution completed with warning.] conn -
+EXEC DELETE FROM NJ WHERE K > (SELECT MAX(V) FROM NJ) | stmt [17110 99999 Warning: ORA-17110: Execution completed with warning.] conn -
+EXEC CREATE PROCEDURE PJ AS BEGIN NOSUCH; END; | stmt [17110 99999 Warning: ORA-17110: Execution completed with warning.] conn -
+EXEC CREATE FORCE VIEW VJ AS SELECT * FROM NOSUCH | stmt [17110 99999 Warning: ORA-17110: Execution completed with warning.] conn -
+EXEC CREATE TRIGGER TJ BEFORE INSERT ON NJ BEGIN NOSUCH; END; | stmt [17110 99999 Warning: ORA-17110: Execution completed with warning.] conn -
+EXEC ALTER PROCEDURE PJ COMPILE | stmt [17110 99999 Warning: ORA-17110: Execution completed with warning.] conn -
+EXEC CREATE OR REPLACE PROCEDURE PJ AS BEGIN NULL; END; | stmt - conn -
+EXEC DROP PROCEDURE PJ | stmt - conn -
+EXEC DROP VIEW VJ | stmt - conn -
+EXEC DROP TABLE NJ PURGE | stmt - conn -

@@ -600,6 +600,13 @@ move 0 to return-code stop run.
 00000
 00000
 00000
+--- windows status
+stops
+--- windows out
+00000
+00000
+--- windows told
+CALL "CBL_CREATE_FILE" which the system ended with an error for which no status is told
 === mlb-016 CBL_READ_FILE at offset 0 (HRCLRHCALL3K)
 --- status 0 dialect MF compiled yes java yes
 identification division.

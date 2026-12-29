@@ -94,31 +94,295 @@ fn literal_does_not_match() -> Lost {
     Lost::Ora(1861, "ORA-01861: literal does not match format string")
 }
 
-/// The characters and the format of the session which conversions use.
+/// The characters and the date language which conversions use.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Nls {
     pub decimal: char,
     pub group: char,
     pub currency: String,
+    /// The date language where it is not AMERICAN, whose names of months and days the interpreter does not have.
+    pub language: Option<String>,
+    /// How the characters and the currency symbol are known.
+    pub decimal_basis: Basis,
+    pub group_basis: Basis,
+    pub currency_basis: Basis,
 }
 
 impl Default for Nls {
+    /// Those of a session in AMERICAN_AMERICA.
     fn default() -> Nls {
-        Nls { decimal: '.', group: ',', currency: "$".into() }
+        Nls { decimal: '.', group: ',', currency: "$".into(), language: None, decimal_basis: Basis::Told, group_basis: Basis::Told, currency_basis: Basis::Told }
     }
 }
 
-pub const DEFAULT_DATE_FORMAT: &str = "DD-MON-RR";
-pub const DEFAULT_TIMESTAMP_FORMAT: &str = "DD-MON-RR HH.MI.SSXFF AM";
-/// NLS_TIMESTAMP_TZ_FORMAT of a new session of Oracle Database Free 23.26.4 (measured).
-pub const DEFAULT_TIMESTAMP_TZ_FORMAT: &str = "DD-MON-RR HH.MI.SSXFF AM TZR";
+impl Nls {
+    /// Those of the session in which the block runs.
+    pub fn session() -> Nls {
+        SESSION.with(|s| s.borrow().characters.clone())
+    }
+
+    /// Refuses a name of a month or a day, or AM and the like, in a date language other than AMERICAN.
+    pub fn american(&self) -> Converted<()> {
+        match &self.language {
+            None => Ok(()),
+            Some(l) => Err(Lost::NotYet(format!("the names of months and days, or AM, PM, AD and BC, in the date language {l} (NLS_DATE_LANGUAGE), as only AMERICAN is done"))),
+        }
+    }
+
+    /// Refuses what depends on the decimal character of the session where that is not known.
+    pub fn known(&self) -> Converted<()> {
+        self.decimal_basis.used()
+    }
+}
+
+/// The parameters of globalization of the session in which a block runs, which its conversions without a format go by
+/// (Database Globalization Support Guide 19, chapter 3; the territory gives the formats, the characters and the first day of the week).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SessionFormats {
+    /// NLS_DATE_FORMAT, NLS_TIMESTAMP_FORMAT and NLS_TIMESTAMP_TZ_FORMAT.
+    pub date: String,
+    pub timestamp: String,
+    pub timestamp_tz: String,
+    pub characters: Nls,
+    /// The number which the format element D gives a Sunday: 1 where the week begins with it, 7 where it begins with Monday.
+    pub sunday: u32,
+    pub sunday_basis: Basis,
+    /// NLS_LENGTH_SEMANTICS is CHAR: a length of CHAR and VARCHAR2 without BYTE or CHAR counts characters.
+    pub characters_counted: bool,
+}
+
+impl Default for SessionFormats {
+    /// Those of a new session of Oracle Database Free 23.26.4 in AMERICAN_AMERICA (measured).
+    fn default() -> SessionFormats {
+        SessionFormats {
+            date: "DD-MON-RR".into(),
+            timestamp: "DD-MON-RR HH.MI.SSXFF AM".into(),
+            timestamp_tz: "DD-MON-RR HH.MI.SSXFF AM TZR".into(),
+            characters: Nls::default(),
+            sunday: 1,
+            sunday_basis: Basis::Told,
+            characters_counted: false,
+        }
+    }
+}
+
+impl SessionFormats {
+    /// Those of a session whose territory no one tells, as `why` says: what depends on it is refused with that.
+    pub fn unknown(why: &str) -> SessionFormats {
+        SessionFormats::without(None, why.into())
+    }
+
+    fn without(language: Option<String>, why: String) -> SessionFormats {
+        let format = format!("{UNKNOWN}{why}");
+        let unknown = Basis::Unknown(why);
+        SessionFormats {
+            date: format.clone(),
+            timestamp: format.clone(),
+            timestamp_tz: format,
+            characters: Nls { language, decimal_basis: unknown.clone(), group_basis: unknown.clone(), currency_basis: unknown.clone(), ..Nls::default() },
+            sunday: 1,
+            sunday_basis: unknown,
+            characters_counted: false,
+        }
+    }
+
+    /// Those which `value` gives by the names of NLS_SESSION_PARAMETERS (Database Reference 19), and as `D` the number of a Sunday; or
+    /// why the interpreter does not have them.
+    pub fn of_parameters(value: impl Fn(&str) -> Option<String>) -> Result<SessionFormats, String> {
+        // The view has a row for each of them, NLS_NUMERIC_CHARACTERS always has two characters, and TO_CHAR(..., 'D') gives a digit
+        // (Database Reference 19, NLS_SESSION_PARAMETERS and NLS_NUMERIC_CHARACTERS): anything else is an internal error.
+        let known = |name: &str| value(name).ok_or_else(|| format!("internal error: a session without {name} in NLS_SESSION_PARAMETERS"));
+        let calendar = known("NLS_CALENDAR")?;
+        if calendar != "GREGORIAN" {
+            return Err(format!("not supported yet in PL/SQL: the calendar {calendar} of the session (NLS_CALENDAR), as the interpreter has only GREGORIAN"));
+        }
+        let (compared, sort) = (known("NLS_COMP")?, known("NLS_SORT")?);
+        if compared != "BINARY" && sort != "BINARY" {
+            return Err(format!("not supported yet in PL/SQL: texts compared by the linguistic sort {sort} of the session (NLS_COMP = {compared}), as the interpreter compares their bytes"));
+        }
+        let characters = known("NLS_NUMERIC_CHARACTERS")?;
+        let mut characters = characters.chars();
+        let (Some(decimal), Some(group)) = (characters.next(), characters.next()) else {
+            return Err("internal error: a session whose NLS_NUMERIC_CHARACTERS are not two characters".into());
+        };
+        let language = known("NLS_DATE_LANGUAGE")?;
+        Ok(SessionFormats {
+            date: known("NLS_DATE_FORMAT")?,
+            timestamp: known("NLS_TIMESTAMP_FORMAT")?,
+            timestamp_tz: known("NLS_TIMESTAMP_TZ_FORMAT")?,
+            characters: Nls { decimal, group, currency: known("NLS_CURRENCY")?, language: (language != "AMERICAN").then_some(language), ..Nls::default() },
+            sunday: known("D")?.trim().parse().map_err(|_| "internal error: a session whose first day of the week is no number".to_string())?,
+            sunday_basis: Basis::Told,
+            characters_counted: known("NLS_LENGTH_SEMANTICS")? == "CHAR",
+        })
+    }
+
+    /// Those of a new session with the language and territory of NLS_LANG where no database tells them. `measured` says how a part is
+    /// taken which no manual gives, but Oracle Database Free 23.26.4 (UPL004, docs/evidence/plsql.md#plsql-territories); it gets the
+    /// reason to refuse it. For a territory which was not measured what depends on it is refused.
+    pub fn of_territory(language: &str, territory: &str, measured: &dyn Fn(String) -> Basis) -> SessionFormats {
+        let language = (language != "AMERICAN").then(|| language.to_string());
+        // The last columns: whether a manual gives the formats, the decimal character, the group separator, the currency and the first day
+        // of the week. AMERICA: 2 Day Developer's Guide 19, "About Initial Values of NLS Parameters". JAPAN: the same, Example 7-2, whose
+        // currency symbol is misprinted. GERMANY: Database Globalization Support Guide 19, Example 3-6 and Table 3-6. FRANCE: the same,
+        // "NLS_TERRITORY".
+        let (date, time, decimal, group, currency, sunday, given) = match territory {
+            "AMERICA" => ("DD-MON-RR", "HH.MI.SSXFF AM", '.', ',', "$", 1, [true, true, true, true, false]),
+            "JAPAN" => ("RR-MM-DD", "HH24:MI:SSXFF", '.', ',', "\u{a5}", 1, [false, true, true, false, false]),
+            "CHINA" => ("DD-MON-RR", "HH.MI.SSXFF AM", '.', ',', "\u{ffe5}", 1, [false; 5]),
+            "UNITED KINGDOM" => ("DD-MON-RR", "HH24.MI.SSXFF", '.', ',', "\u{a3}", 7, [false; 5]),
+            "GERMANY" => ("DD.MM.RR", "HH24:MI:SSXFF", ',', '.', "\u{20ac}", 7, [false, true, true, true, true]),
+            "FRANCE" => ("DD/MM/RR", "HH24:MI:SSXFF", ',', ' ', "\u{20ac}", 7, [false, true, false, false, false]),
+            _ => {
+                let why = format!(
+                    "a conversion which goes by the territory {territory} of NLS_LANG (its default formats, decimal character or first day of the \
+                     week), which only a database tells: connect of [database] has it"
+                );
+                return SessionFormats::without(language, why);
+            }
+        };
+        let basis = |i: usize, part: &str| match given[i] {
+            true => Basis::Told,
+            false => measured(format!("a conversion which goes by the {part} of the territory {territory} of NLS_LANG, which no manual tells and a database does: connect of [database] has it")),
+        };
+        let marked = |format: String| match basis(0, "default formats of dates and timestamps") {
+            Basis::Told => format,
+            Basis::Measured => format!("{MEASURED}{format}"),
+            Basis::Unknown(why) => format!("{UNKNOWN}{why}"),
+        };
+        SessionFormats {
+            date: marked(date.into()),
+            timestamp: marked(format!("{date} {time}")),
+            timestamp_tz: marked(format!("{date} {time} TZR")),
+            characters: Nls {
+                decimal,
+                group,
+                currency: currency.into(),
+                language,
+                decimal_basis: basis(1, "decimal character"),
+                group_basis: basis(2, "group separator"),
+                currency_basis: basis(3, "currency symbol"),
+            },
+            sunday,
+            sunday_basis: basis(4, "first day of the week"),
+            characters_counted: false,
+        }
+    }
+}
+
+/// How a setting of the session is known.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Basis {
+    /// The database tells it, or a manual.
+    Told,
+    /// Only a measurement on Oracle Database Free tells it, which is accepted: its use is noted ([`measured_taken`]).
+    Measured,
+    /// Why what depends on it is refused.
+    Unknown(String),
+}
+
+impl Basis {
+    /// Before a use of the setting.
+    fn used(&self) -> Converted<()> {
+        match self {
+            Basis::Told => Ok(()),
+            Basis::Measured => {
+                TAKEN.with(|t| t.set(true));
+                Ok(())
+            }
+            Basis::Unknown(why) => Err(Lost::NotYet(why.clone())),
+        }
+    }
+}
+
+/// Whether a conversion of this thread used a [`Basis::Measured`] setting since the last look at this.
+pub fn measured_taken() -> bool {
+    TAKEN.with(|t| t.replace(false))
+}
+
+/// Before a default format of [`Basis::Measured`]: no format model begins with it.
+const MEASURED: char = '\u{1}';
+
+/// A format of the session in a message.
+fn shown(format: &str) -> &str {
+    format.strip_prefix(MEASURED).unwrap_or(format)
+}
+
+/// Before the reason in the place of a format of the session which is not known: no format model begins with it.
+const UNKNOWN: char = '\u{0}';
+
+thread_local! {
+    static SESSION: std::cell::RefCell<SessionFormats> = std::cell::RefCell::new(SessionFormats::default());
+    static TAKEN: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// The parameters of the session in which the block of this thread runs, from here on.
+pub fn set_session(formats: SessionFormats) {
+    SESSION.with(|s| *s.borrow_mut() = formats);
+}
+
+/// The default formats of the session.
+pub fn date_format() -> String {
+    SESSION.with(|s| s.borrow().date.clone())
+}
+
+pub fn timestamp_format() -> String {
+    SESSION.with(|s| s.borrow().timestamp.clone())
+}
+
+pub fn timestamp_tz_format() -> String {
+    SESSION.with(|s| s.borrow().timestamp_tz.clone())
+}
+
+/// Whether a text in the format model `format` tells a whole datetime: the year with its century and its era, which only SYYYY tells (SQL
+/// Language Reference 19, Table 2-17: YYYY is the same for 44 and 44 BC), or in any form where `now`, the month and the day, the time of day, with `fraction` that too, and with `zone` the time zone.
+fn tells_all(format: &str, now: bool, fraction: bool, zone: bool) -> bool {
+    let Ok(f) = datetime_tokens(format) else { return false };
+    let has = |wanted: &dyn Fn(&DElem) -> bool| f.items.iter().any(|i| matches!(i, DItem::Elem(e, ..) if wanted(e)));
+    let year = has(&|e| matches!(e, DElem::Syyyy)) || now && has(&|e| matches!(e, DElem::Yyyy | DElem::Rrrr | DElem::Yy | DElem::Rr));
+    let day = has(&|e| matches!(e, DElem::Ddd)) || has(&|e| matches!(e, DElem::Mm | DElem::Mon | DElem::Month)) && has(&|e| matches!(e, DElem::Dd));
+    let hour = has(&|e| matches!(e, DElem::Hh24)) || has(&|e| matches!(e, DElem::Hh | DElem::Hh12)) && has(&|e| matches!(e, DElem::Meridian(_)));
+    let time = has(&|e| matches!(e, DElem::Sssss)) || hour && has(&|e| matches!(e, DElem::Mi)) && has(&|e| matches!(e, DElem::Ss));
+    year && day
+        && time
+        && (!fraction || has(&|e| matches!(e, DElem::Ff(0 | 9))))
+        && (!zone || has(&|e| matches!(e, DElem::Tzr)) || has(&|e| matches!(e, DElem::Tzh)) && has(&|e| matches!(e, DElem::Tzm)))
+}
+
+/// Why the text which the database made of a column with a time zone tells less than the column has: the format of the session which it
+/// goes by; `None` where it tells all.
+pub fn zoned_loses(of: cobaltite_plsql_base::Zoned) -> Option<String> {
+    use cobaltite_plsql_base::Zoned;
+    let (name, format, whole) = match of {
+        Zoned::Local => ("NLS_TIMESTAMP_FORMAT", timestamp_format(), tells_all(&timestamp_format(), false, true, false)),
+        _ => ("NLS_TIMESTAMP_TZ_FORMAT", timestamp_tz_format(), tells_all(&timestamp_tz_format(), of == Zoned::Now, true, true)),
+    };
+    (!whole).then(|| format!("{name} = '{}'", shown(&format)))
+}
+
+/// As [`zoned_loses`], for the value which RETURNING INTO gives a TIMESTAMP variable of any kind, whose column may be of each datetime type.
+pub fn returned_loses() -> Option<String> {
+    let formats = [
+        ("NLS_DATE_FORMAT", date_format(), false, false),
+        ("NLS_TIMESTAMP_FORMAT", timestamp_format(), true, false),
+        ("NLS_TIMESTAMP_TZ_FORMAT", timestamp_tz_format(), true, true),
+    ];
+    formats.into_iter().find(|(_, f, fraction, zone)| !tells_all(f, false, *fraction, *zone)).map(|(name, f, ..)| format!("{name} = '{}'", shown(&f)))
+}
+
+/// The day of the week of `dt` from 0, the first day of the week of the territory (the format element D).
+pub fn day_of_week(dt: &DateTime) -> Converted<u32> {
+    let (sunday, basis) = SESSION.with(|s| (s.borrow().sunday, s.borrow().sunday_basis.clone()));
+    basis.used()?;
+    Ok((dt.weekday() + sunday + 6) % 7)
+}
 
 /// `'nlsparam'` of TO_CHAR and TO_NUMBER: `NLS_NUMERIC_CHARACTERS = 'dg'`, `NLS_CURRENCY =
 /// 'text'`, and for datetimes `NLS_DATE_LANGUAGE = AMERICAN` (SQL Language Reference 23, TO_CHAR
 /// (number), p. 431). A name which is not one of these is ORA-06502, as measured; one which this
 /// does not do yet is refused.
 pub fn nls_params(text: &str, datetime: bool) -> Converted<Nls> {
-    let mut nls = Nls::default();
+    let mut nls = Nls::session();
     let mut rest = text.trim();
     while !rest.is_empty() {
         let Some(eq) = rest.find('=') else { return Err(Lost::Value(None)) };
@@ -154,6 +418,7 @@ pub fn nls_params(text: &str, datetime: bool) -> Converted<Nls> {
         }
         match name.as_str() {
             "NLS_NUMERIC_CHARACTERS" if !datetime => {
+                (nls.decimal_basis, nls.group_basis) = (Basis::Told, Basis::Told);
                 let v: Vec<char> = value.chars().collect();
                 if v.len() != 2 || v[0] == v[1] {
                     return Err(Lost::Value(None));
@@ -161,11 +426,12 @@ pub fn nls_params(text: &str, datetime: bool) -> Converted<Nls> {
                 nls.decimal = v[0];
                 nls.group = v[1];
             }
-            "NLS_CURRENCY" if !datetime => nls.currency = value,
+            "NLS_CURRENCY" if !datetime => (nls.currency, nls.currency_basis) = (value, Basis::Told),
             "NLS_DATE_LANGUAGE" if datetime => {
                 if !value.eq_ignore_ascii_case("AMERICAN") {
                     return Err(Lost::NotYet(format!("the date language {value}, as only AMERICAN is done")));
                 }
+                nls.language = None;
             }
             // Accepted for the C format element; NLS_DUAL_CURRENCY is not a parameter of this
             // function (measured: ORA-06502).
@@ -211,6 +477,9 @@ pub fn parse_number(s: &str, nls: &Nls) -> Converted<Number> {
     let (mut before, mut after) = (Vec::new(), Vec::new());
     let mut seen_decimal = false;
     for c in mantissa.chars() {
+        if !c.is_ascii_digit() {
+            nls.known()?;
+        }
         if c == nls.decimal && !seen_decimal {
             seen_decimal = true;
         } else if c.is_ascii_digit() {
@@ -231,15 +500,36 @@ pub fn parse_number(s: &str, nls: &Nls) -> Converted<Number> {
     Number::from_decimal_rounded(negative, &before, point).map_err(|_| Lost::Ora(1426, "ORA-01426: numeric overflow"))
 }
 
+/// The text of a number with a point, with the decimal character of the session.
+pub fn with_decimal(text: String, nls: &Nls) -> Converted<String> {
+    if !text.contains('.') {
+        return Ok(text);
+    }
+    nls.known()?;
+    Ok(text.replace('.', nls.decimal.encode_utf8(&mut [0; 4])))
+}
+
+/// Refuses a number format with D, G or L, which go by the session, where what they write is not known.
+fn by_session(fmt: &str, nls: &Nls) -> Converted<()> {
+    for (letters, basis) in [(['D', 'd'], &nls.decimal_basis), (['G', 'g'], &nls.group_basis), (['L', 'l'], &nls.currency_basis), (['U', 'u'], &nls.currency_basis)] {
+        if fmt.contains(letters) {
+            basis.used()?;
+        }
+    }
+    Ok(())
+}
+
 /// A NUMBER as TO_CHAR without a format writes it. Table 2-16 (TM9) says "fixed notation unless
 /// the output exceeds 64 characters"; Oracle Database Free 23.26.4 does it up to 100 characters,
 /// and from there a form of 100 characters in scientific notation with zeros after its digits
 /// (measured: 1e99 is fixed with 100 characters and 1e100 is '1.000...E+100').
-pub fn format_number_default(n: &Number) -> String {
+/// Its decimal character is that of the session (measured: 1.5 is '1,5' with NLS_NUMERIC_CHARACTERS ',.').
+pub fn format_number_default(n: &Number, nls: &Nls) -> Converted<String> {
     let plain = n.plain();
     if plain.chars().count() <= 100 {
-        return plain;
+        return with_decimal(plain, nls);
     }
+    nls.known()?;
     let (d, point) = n.decimal();
     let e = point - 1;
     let sign = if n.is_negative() { "-" } else { "" };
@@ -247,12 +537,12 @@ pub fn format_number_default(n: &Number) -> String {
     let mantissa_digits = 100 - sign.len() - 1 - exponent.chars().count();
     let mut out = String::from(sign);
     out.push(char::from(b'0' + d[0]));
-    out.push('.');
+    out.push(nls.decimal);
     for i in 1..mantissa_digits {
         out.push(d.get(i).map_or('0', |&x| char::from(b'0' + x)));
     }
     out.push_str(&exponent);
-    out
+    Ok(out)
 }
 
 // -- number format models --------------------------------------------------------------------
@@ -261,8 +551,10 @@ pub fn format_number_default(n: &Number) -> String {
 enum NTok {
     Nine,
     Zero,
+    /// The decimal character of the format, or of the session with '\0', D.
     Dec(char),
-    Group,
+    /// The same for the group separator, `,` or G.
+    Group(char),
     Dollar,
     Local,
     B,
@@ -334,8 +626,8 @@ fn number_tokens(fmt: &str) -> Converted<Vec<(NTok, bool)>> {
             '0' => NTok::Zero,
             '.' => NTok::Dec('.'),
             'D' => NTok::Dec('\0'),
-            ',' => NTok::Group,
-            'G' => NTok::Group,
+            ',' => NTok::Group(','),
+            'G' => NTok::Group('\0'),
             'V' => NTok::V,
             'X' => NTok::Hex,
             'C' => return Err(Lost::NotYet("the C number format element".into())),
@@ -352,7 +644,7 @@ fn number_tokens(fmt: &str) -> Converted<Vec<(NTok, bool)>> {
 enum IItem {
     Nine,
     Zero,
-    Group,
+    Group(char),
     Dollar,
     Local,
     B,
@@ -416,11 +708,12 @@ fn layout(toks: &[(NTok, bool)], nls: &Nls) -> Converted<Layout> {
                     int.push(if t == NTok::Nine { IItem::Nine } else { IItem::Zero });
                 }
             }
-            NTok::Group => {
+            NTok::Group(c) => {
                 if in_frac {
                     return Err(invalid_number_format());
                 }
-                int.push(IItem::Group);
+                // `,` is one in each session (measured on Oracle Database Free 23.26.4: '9,999.9' with NLS_NUMERIC_CHARACTERS ',.').
+                int.push(IItem::Group(if c == '\0' { nls.group } else { c }));
             }
             NTok::Dollar => {
                 if in_frac {
@@ -443,7 +736,7 @@ fn layout(toks: &[(NTok, bool)], nls: &Nls) -> Converted<Layout> {
             _ => return Err(invalid_number_format()),
         }
     }
-    if matches!(int.first(), Some(IItem::Group)) {
+    if matches!(int.first(), Some(IItem::Group(_))) {
         return Err(invalid_number_format());
     }
     let int_slots = int.iter().filter(|i| matches!(i, IItem::Nine | IItem::Zero)).count();
@@ -459,10 +752,11 @@ fn layout(toks: &[(NTok, bool)], nls: &Nls) -> Converted<Layout> {
 pub fn format_number(n: &Number, fmt: &str, nls: &Nls, explicit_nls: bool) -> Converted<String> {
     let toks = number_tokens(fmt)?;
     let fmt_len = fmt.chars().count();
+    by_session(fmt, nls)?;
     let out = if toks.is_empty() {
-        format_number_default(n)
+        format_number_default(n, nls)?
     } else if toks.len() == 1 && matches!(toks[0].0, NTok::Tm | NTok::Tme) {
-        format_text_minimum(n, toks[0].0 == NTok::Tme)
+        with_decimal(format_text_minimum(n, toks[0].0 == NTok::Tme), nls)?
     } else if toks.iter().any(|t| t.0 == NTok::Eeee) {
         format_scientific(n, &toks, nls)?
     } else if let Some((pos, &(NTok::Roman(upper), _))) = toks.iter().enumerate().find(|(_, (t, _))| matches!(t, NTok::Roman(_))) {
@@ -575,7 +869,8 @@ fn format_plain(n: &Number, toks: &[(NTok, bool)], fmt_len: usize, nls: &Nls, ex
     // not: with 'nlsparam' (measured: TO_CHAR(12, '9999', 'NLS_NUMERIC_CHARACTERS=''.,''') is
     // '12'), nor with L and no 'nlsparam', where the number is put at the right of a field ten
     // characters wider (measured: TO_CHAR(1234.5, 'L9999.99') is ten blanks and '$1234.50',
-    // while with 'NLS_CURRENCY=''$''' it is '$1234.50'; docs/evidence/plsql.md).
+    // while with 'NLS_CURRENCY=''$''' it is '$1234.50'; docs/evidence/plsql.md). The field is of bytes
+    // of the database character set: ¥ has nine blanks before it in AL32UTF8, € eight.
     let suppress_leading = fm || explicit_nls || has_local;
     // B: the blank for the sign goes too (measured: TO_CHAR(0.5, 'B90.99') is '  0.50', six characters).
     let suppress_sign = suppress_leading || has_b;
@@ -636,9 +931,9 @@ fn format_plain(n: &Number, toks: &[(NTok, bool)], fmt_len: usize, nls: &Nls, ex
                     zone.push(ch);
                 }
             }
-            IItem::Group => {
+            IItem::Group(c) => {
                 if printed {
-                    zone.push(nls.group);
+                    zone.push(c);
                 } else if !suppress_leading {
                     zone.push(' ');
                 }
@@ -704,7 +999,9 @@ fn format_plain(n: &Number, toks: &[(NTok, bool)], fmt_len: usize, nls: &Nls, ex
     }
     if has_local && !explicit_nls && !fm {
         let width = fmt_len + 10;
-        let len = body.chars().count();
+        let symbol = &nls.currency;
+        let bytes = crate::charset::bytes(symbol).map_err(|c| Lost::NotYet(format!("a currency symbol with {c:?}, which the database character set does not have")))?;
+        let len = body.chars().count() - symbol.chars().count() + bytes;
         if len < width {
             body = " ".repeat(width - len) + &body;
         }
@@ -804,6 +1101,7 @@ pub fn parse_number_format(s: &str, fmt: &str, nls: &Nls) -> Converted<Number> {
     if toks.iter().any(|t| matches!(t.0, NTok::Eeee | NTok::Roman(_) | NTok::Hex | NTok::V)) {
         return Err(Lost::NotYet("this number format model in TO_NUMBER".into()));
     }
+    by_session(fmt, nls)?;
     let fm = toks.first().is_some_and(|t| t.1);
     let l = layout(&toks, nls)?;
     let chars: Vec<char> = s.chars().collect();
@@ -834,8 +1132,8 @@ pub fn parse_number_format(s: &str, fmt: &str, nls: &Nls) -> Converted<Number> {
                 Some(' ') if !fm => at += 1,
                 _ => return Err(Lost::Value(None)),
             },
-            IItem::Group => match chars.get(at) {
-                Some(c) if *c == nls.group => at += 1,
+            IItem::Group(g) => match chars.get(at) {
+                Some(c) if *c == g => at += 1,
                 _ => return Err(Lost::Value(None)),
             },
             IItem::Dollar => match chars.get(at) {
@@ -939,6 +1237,8 @@ fn case_of(text: &str) -> Case {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum DElem {
+    /// A year with a minus before one before Christ, else a blank.
+    Syyyy,
     Yyyy,
     Yy,
     Rr,
@@ -986,6 +1286,16 @@ struct DateFormat {
 }
 
 fn datetime_tokens(fmt: &str) -> Converted<DateFormat> {
+    if let Some(why) = fmt.strip_prefix(UNKNOWN) {
+        return Err(Lost::NotYet(why.into()));
+    }
+    let fmt = match fmt.strip_prefix(MEASURED) {
+        Some(format) => {
+            Basis::Measured.used()?;
+            format
+        }
+        None => fmt,
+    };
     let cs: Vec<char> = fmt.chars().collect();
     let up = |i: usize| cs.get(i).map(|c| c.to_ascii_uppercase());
     let mut items = Vec::new();
@@ -1052,7 +1362,7 @@ fn datetime_tokens(fmt: &str) -> Converted<DateFormat> {
         let candidates: &[(&str, Option<DElem>)] = &[
             ("A.M.", Some(DElem::Meridian(true))),
             ("P.M.", Some(DElem::Meridian(true))),
-            ("SYYYY", None),
+            ("SYYYY", Some(DElem::Syyyy)),
             ("RRRR", Some(DElem::Rrrr)),
             ("MONTH", Some(DElem::Month)),
             ("SSSSS", Some(DElem::Sssss)),
@@ -1171,9 +1481,13 @@ pub fn format_datetime_zone(dt: &DateTime, fmt: &str, fraction: Option<u32>, nls
                     }
                 };
                 match elem {
-                    DElem::Yyyy | DElem::Rrrr => out.push_str(&num(y, 4, *fm && false)),
-                    DElem::Yy | DElem::Rr => out.push_str(&format!("{:02}", y.rem_euclid(100))),
+                    // The years of the interpreter are all after Christ.
+                    DElem::Syyyy if *fm => out.push_str(&format!(" {y}")),
+                    DElem::Syyyy => out.push_str(&format!(" {y:04}")),
+                    DElem::Yyyy | DElem::Rrrr => out.push_str(&num(y, 4, *fm)),
+                    DElem::Yy | DElem::Rr => out.push_str(&num(y.rem_euclid(100), 2, *fm)),
                     DElem::Mm => out.push_str(&num(mo as i64, 2, *fm)),
+                    DElem::Mon | DElem::Month | DElem::Day | DElem::Dy | DElem::Meridian(_) if nls.language.is_some() => nls.american()?,
                     DElem::Mon => out.push_str(&cased(&MONTHS[mo as usize - 1][..3], *case)),
                     DElem::Month => {
                         let name = cased(MONTHS[mo as usize - 1], *case);
@@ -1186,7 +1500,7 @@ pub fn format_datetime_zone(dt: &DateTime, fmt: &str, fraction: Option<u32>, nls
                     }
                     DElem::Dd => out.push_str(&num(d as i64, 2, *fm)),
                     DElem::Ddd => out.push_str(&num(dt.day_of_year() as i64, 3, *fm)),
-                    DElem::D => out.push_str(&num(dt.weekday() as i64 + 1, 1, true)),
+                    DElem::D => out.push_str(&num(day_of_week(dt)? as i64 + 1, 1, true)),
                     DElem::Day => {
                         let name = cased(DAYS[dt.weekday() as usize], *case);
                         out.push_str(&name);
@@ -1226,6 +1540,7 @@ pub fn format_datetime_zone(dt: &DateTime, fmt: &str, fraction: Option<u32>, nls
                     // TIMESTAMP(0) variable of 00:00:00.7 is 01-JAN-24 12.00.01 AM, without a
                     // decimal point).
                     DElem::DecimalChar => {
+                        nls.known()?;
                         let no_digits = matches!(f.items.get(k + 1), Some(DItem::Elem(DElem::Ff(0), _, _))) && fraction == Some(0);
                         if !no_digits {
                             out.push(nls.decimal);
@@ -1400,6 +1715,14 @@ pub fn parse_datetime_zone(text: &str, fmt: &str, nls: &Nls) -> Converted<(DateT
                 let start = at;
                 let read = (|| -> Converted<()> {
                     match elem {
+                        DElem::Syyyy if f.fx => return Err(Lost::NotYet("SYYYY in a format with FX in TO_DATE".into())),
+                        DElem::Syyyy => {
+                            let (v, negative, _) = read_num(&mut at, 4, true)?;
+                            if negative && v != 0 {
+                                return Err(Lost::NotYet("a year before the year 1".into()));
+                            }
+                            year = Some(v);
+                        }
                         DElem::Yyyy => year = Some(read_year(&mut at, 4)?.0),
                         DElem::Rrrr => rr_two = Some(read_year(&mut at, 4)?.0),
                         DElem::Rr => {
@@ -1420,6 +1743,7 @@ pub fn parse_datetime_zone(text: &str, fmt: &str, nls: &Nls) -> Converted<(DateT
                                 None => read_in(&mut at, 2, 1, 12, 1843, NO_MONTH)?,
                             });
                         }
+                        DElem::Mon | DElem::Month | DElem::Day | DElem::Dy | DElem::Meridian(_) if nls.language.is_some() => nls.american()?,
                         DElem::Mon | DElem::Month => {
                             skip_blanks(&mut at);
                             if !f.fx {
@@ -1509,6 +1833,7 @@ pub fn parse_datetime_zone(text: &str, fmt: &str, nls: &Nls) -> Converted<(DateT
                             at += len;
                         }
                         DElem::DecimalChar => {
+                            nls.known()?;
                             skip_blanks(&mut at);
                             if chars.get(at) != Some(&nls.decimal) {
                                 return Err(literal_does_not_match());
@@ -1534,7 +1859,7 @@ pub fn parse_datetime_zone(text: &str, fmt: &str, nls: &Nls) -> Converted<(DateT
                 // Where the text has fewer characters than the punctuation and the blanks of the format, what does not fit is ORA-01861; where it has
                 // none, the digits have to be all of those of the element.
                 let width = match elem {
-                    DElem::Yyyy | DElem::Rrrr | DElem::Rr => 4,
+                    DElem::Syyyy | DElem::Yyyy | DElem::Rrrr | DElem::Rr => 4,
                     DElem::Mm | DElem::Dd | DElem::Hh | DElem::Hh12 | DElem::Hh24 | DElem::Mi | DElem::Ss => 2,
                     DElem::Ddd => 3,
                     DElem::Sssss => 5,

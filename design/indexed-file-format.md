@@ -33,17 +33,17 @@ Numbers are big-endian, offsets begin at 0.
 
 | Offset | Bytes | Content |
 | --- | --- | --- |
-| 0 | 32 | `cobaltite indexed file 2`, a line feed, and 7 zero bytes |
+| 0 | 32 | `cobaltite indexed file 2`, or 3 where a key has `SUPPRESS`, a line feed, and 7 zero bytes |
 | 32 | 4 | Length of the header, from offset 0 to the last byte before the orders or the records |
 | 36 | 1 | 1 if the orders of the alternate keys follow the header, else 0 |
 | 37 | 8 | Shortest record; for fixed records the same as the longest |
 | 45 | 1 | Kind of the records: 1 fixed, 2 varying, 3 counted, 4 headed |
 | 46 | 8 | Longest record |
 | 54 | 4 | Number of keys, the record key first |
-| 58 | 17 for each key | Start (8), end (8), 1 if it has duplicates, else 0 (1) |
+| 58 | 17 for each key, 18 with `SUPPRESS` | Start (8), end (8), flags (1): 1 for duplicates, 2 for `SUPPRESS`, whose character is the next byte |
 | then | 0 or 1 | A zero byte, only if the records are fixed and the length of the header with the orders would be a multiple of the record length |
 
-Bytes 45 to the end of the keys are `Description::bytes`, as in `.cobaltite-records`. Behind the header there are the orders, if any (the number of records in 8 bytes, then 8 bytes for each record and alternate key), and the records, both as in a file without the record.
+Bytes 45 to the end of the keys are `Description::bytes`, as in `.cobaltite-records`. Behind the header there are the orders, if any (the number of records in 8 bytes, then 8 bytes for each record and alternate key, 0 for a record which is suppressed there), and the records, both as in a file without the record.
 
 ### A file without the record
 
@@ -66,7 +66,7 @@ The keys of the file (from its header, or else those of the program) lead the in
    - A header of a later version: refused.
    - A header which is cut or cannot be right: 9/041, `NOKEYCHECK` or not. A beginning of 9 bytes or more counts as cut, a shorter one as records.
 5. Kind of the records, and for fixed ones the length: another one gives 39.
-6. Keys, compared by place and duplicates.
+6. Keys, compared by place, duplicates and `SUPPRESS`.
    - `KEYCHECK`: each key of the program is one of the file and the other way, the record key the same, else 39. The order of the alternate keys does not count.
    - `NOKEYCHECK`: by release, see below.
 7. Shortest and longest record where the records have several lengths: others are the point UFI045.
@@ -80,9 +80,10 @@ The keys of the file (from its header, or else those of the program) lead the in
   - It goes with the file when it is copied or renamed, and it is replaced together with the records. Where the folder can be written this is one step, and a reader never sees one without the other.
   - A file beside it could be lost, or stay behind and tell the keys of another file. A checksum would find that, but then the check is silently off, and a wrong program gets 00 again.
   - The price: the file is no longer the bare records. A program which reads it as a sequential file gets 39, and a comparison of its bytes with an expected file fails. An older version of Cobaltite gives 39 for it as an indexed file, but as a sequential file it reads the header as records. The [guide](../docs/using/indexed-files.md) says so.
-- **What a key definition is**: place, length and duplicates, as in the Key Definition Block of the File Handler (fhexfh 7.2.4 of Server Express 2.0), and which of them is the record key. The order of the alternate keys is not part of it: HRCDRHCDIR3Z asks that all keys are given and match, and no page names their order.
+- **What a key definition is**: place, length, duplicates and the suppressed character, as in the Key Definition Block of the File Handler (fhexfh 7.2.4 of Server Express 2.0), and which of them is the record key. The order of the alternate keys is not part of it: HRCDRHCDIR3Z asks that all keys are given and match, and no page names their order.
 - **The shortest record is recorded** beside the longest: both are fixed attributes of a file (HRLHLHGLOS01). Which of the attributes `OPEN` looks at is left to the system (HRLHLHPDFA07), so another size is no plain 39 but UFI045. For fixed records it is 39: their length decides where each record is.
 - **A broken header gives 9/041**, not 39: "Corrupt index file" (RT041, emfsta of Server Express 2.0 and 4.0 SP2; fhscod of Object COBOL 4.1). A file cut before its 9th byte is read as records: `cobaltit` can be the record of a short file, and nothing else tells the two apart.
+- **A file with a suppressed key has the number 3**, so that an older version refuses it as a later one and does not read its keys and orders wrongly. All other files keep the number 2.
 - **Not recorded**: the names and classes of the keys, `IDXFORMAT`, the program, a date. The same program gives the same bytes.
 - **No record is added to a file which has none.** The first program which changes it need not name all of its keys; what it named would then give 39 to a right one. The record comes only with a file which is made.
 - **The header is written at `OPEN`**, so that a file whose run was killed, or which got no record, has its keys.
@@ -112,7 +113,7 @@ All formats which are done are this one. 0 is the default, and 8 the same (HRCDR
 | Enterprise Developer 2.2 Update 2 and 2.3 | reserved in HRCDRHCDIR3N, but HRCDRHCDIR37 has `FILETYPE"21"`, which sets it: done, with a warning | the same |
 | Enterprise Developer 2.3 Update 1, Visual COBOL 2.3 Update 2, and all later ones to 11.0 (HRCDRHCDIR3N) | RM: done, with a warning | 1, 3 to 6, 8, 9, 11, 12, 14 to 20; 16 is a comment in Enterprise Developer from 6.0 on |
 
-Server Express 4.0 to 5.1 and Net Express 5.1 reserve 16 to 255 (rhcdir3n). The earlier Net Express has no page of the directive: 21 is refused there, as the releases before and after it reserve it. Visual COBOL 12.0 is as 11.0. `INTEROP` wins over `IDXFORMAT` (HRCDRHCDIR3N), and is refused itself.
+Server Express 4.0 to 5.1 and Net Express 5.1 reserve 16 to 255 (rhcdir3n). The earlier Net Express has no page of the directive: 21 is refused there, as the releases before and after it reserve it. Visual COBOL 12.0 is as 11.0. `INTEROP=RM` wins over `IDXFORMAT` (HRCDRHCDIR3N), so an indexed file is refused with it when the run starts.
 
 - **21 is kept in our format, with one warning for each file.** No manual has the layout of files of RM/COBOL ([evidence](../docs/evidence/README.md#rm-cobol-file-formats)). A file which has their mark is never read as one of ours, and with 21 it is not written over. With 0, `OPEN OUTPUT` replaces it as any other file.
 - **The mark `RMKF` at offset 6** comes from two third parties, and is used only to refuse. No byte of these files is interpreted.
@@ -160,6 +161,6 @@ Server Express 4.0 to 5.1 and Net Express 5.1 reserve 16 to 255 (rhcdir3n). The 
 - The class of a key is not compared: HRLHLHPDF209 asks for the same data description, but a key counts as alphanumeric there. So 00 is the reading; no page names a status for another class.
 - `KEYCHECK` of Object COBOL 4.1 to Server Express 2.0 compares the number of keys only (cyadir); the file handler looks at the rest, by its default `KEYCHECK=ON`. In fhcnfg of Server Express 1.0 the texts of `ON` and `OFF` are the wrong way round, which is taken as a misprint.
 - Object COBOL Developer Suite 4.1.40 and 4.2, Server Express 1.0 and 2.0.11 SP1, and Visual COBOL 13.0 have no name here, so no rule of their own.
-- Split keys and `SUPPRESS` are refused in a program, so the header has no place for them. They need a later version of it.
+- Split keys are refused in a program, so the header has no place for them. They need a later version of it.
 - A class of Micro Focus which Java code uses without a program of the translation does not read extfh.cfg.
 - Files of RM/COBOL without the mark `RMKF` would not be known: whether its versions 3 and 4 have it was not found.

@@ -1,0 +1,5 @@
+RC +000000007
+warning: DISPLAY shows RETURN-CODE with 9 digits, and with 18 where it has 8 bytes, 
+warning: C gets RETURN-CODE with 9 digits, and with 18 where it has 8 bytes, so that others can be cut off, 
+not supported: a RETURN-CODE which does not fit in 4 bytes, as addresses and RETURN-CODE have 8 bytes with P64
+!AFTER

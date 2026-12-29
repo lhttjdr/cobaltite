@@ -25,14 +25,14 @@ fn fails_at(what: &str, sources: &[&str], dialect: Dialect, text: &str, in_java:
     assert!(theirs.contains(&expected), "{what}: {expected}, but Java tells {theirs}");
 }
 
-fn sorting(name: &str, status: &str, declaratives: &str, statements: &str) -> String {
+/// The file G is in the folder `place`.
+fn sorting(place: &str, name: &str, status: &str, declaratives: &str, statements: &str) -> String {
     format!(
         "IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
-         SELECT F ASSIGN TO '{}/sorted-{name}'.\nSELECT G ASSIGN TO '{}/nowhere/{name}'{status}.\nSELECT W ASSIGN TO 'W'.\n\
+         SELECT F ASSIGN TO '{}/sorted-{name}'.\nSELECT G ASSIGN TO '{place}/{name}'{status}.\nSELECT W ASSIGN TO 'W'.\n\
          DATA DIVISION.\nFILE SECTION.\nFD F.\n01 FR PIC X.\nFD G.\n01 GR PIC X.\nSD W.\n01 WR PIC X.\n\
          WORKING-STORAGE SECTION.\n01 S PIC XX.\nPROCEDURE DIVISION.\n{declaratives}M SECTION.\nM1.\n\
          OPEN OUTPUT F. MOVE 'B' TO FR. WRITE FR. MOVE 'A' TO FR. WRITE FR. CLOSE F.\n{statements}\nSTOP RUN.\n",
-        folder(),
         folder()
     )
 }
@@ -43,24 +43,42 @@ fn folder() -> &'static str {
 }
 
 /// SORT and MERGE (HRLHLHPDFC04): the file which fails, not the statement; the text is that of SORT where the program has a
-/// FILE STATUS, or for IBM a declarative for the file, which SORT does not perform.
+/// FILE STATUS, or for IBM a declarative for the file, which SORT does not perform. For Micro Focus a missing folder gives 9/009 where
+/// OPEN makes the file (HRERRHRERR0B), and no page tells the status where it does not (UFI055): there 35 is for a file which is not there
+/// (HRLHLPDF613U907).
 #[test]
 fn file_of_sort_and_merge_hrlhlhpdfc04() {
     let using = "SORT W ON ASCENDING KEY WR USING F\n  ~G GIVING F.";
     let giving = "SORT W ON ASCENDING KEY WR USING F\n  GIVING ~G.";
     let use_on = |what: &str| format!("DECLARATIVES.\nON-ERROR SECTION. USE AFTER STANDARD ERROR PROCEDURE ON {what}.\nON-ERROR-1. DISPLAY 'DECLARED'.\nEND DECLARATIVES.\n");
     for (n, dialect) in [Dialect::MicroFocus, Dialect::Ibm].into_iter().enumerate() {
-        let one = |k: usize, status: &str, declaratives: &str, statement: &str, text: &str| {
+        let nowhere = format!("{}/nowhere", folder());
+        let is_mf = dialect == Dialect::MicroFocus;
+        let in_place = |place: &str, k: usize, status: &str, declaratives: &str, statement: &str, text: &str| {
             let name = format!("POS{n}{k}");
-            fails_at(&format!("positions-sort-{n}-{k}"), &[&sorting(&name, status, declaratives, statement)], dialect, &text.replace('@', &format!("{}/nowhere/{name}", folder())), "");
+            fails_at(&format!("positions-sort-{n}-{k}"), &[&sorting(place, &name, status, declaratives, statement)], dialect, &text.replace('@', &format!("{place}/{name}")), "");
         };
+        // A file which is not there: for Micro Focus in a folder which is.
+        let one = |k: usize, status: &str, declaratives: &str, statement: &str, text: &str| in_place(if is_mf { folder() } else { &nowhere }, k, status, declaratives, statement, text);
         one(0, "", "", using, "opening G (@) failed with the status 35");
         one(1, " FILE STATUS S", "", using, "opening G for SORT failed with the status 35");
-        // The declarative is performed, and no page tells how the statement goes on after that: it ends the run.
+        // The declarative is performed, and no page tells how the statement goes on after that, for Micro Focus only a MERGE
+        // (UFI043): it ends the run.
         let after_use = "not supported: SORT and MERGE after the USE procedure for G came to its end";
-        one(2, "", &use_on("G"), "~SORT W ON ASCENDING KEY WR USING F\n  G GIVING F.", after_use);
-        one(5, " FILE STATUS S", "", giving, "opening G for SORT failed with the status 3");
+        if is_mf {
+            let untold = "not supported: going on with SORT or MERGE after the USE procedure, as opening G failed with the status 35 (UFI043 ";
+            one(2, "", &use_on("G"), "MERGE W ON ASCENDING KEY WR USING ~G F\n  OUTPUT PROCEDURE P1.\nSTOP RUN.\nP1.\nRETURN W AT END CONTINUE.", untold);
+        } else {
+            one(2, "", &use_on("G"), "~SORT W ON ASCENDING KEY WR USING F\n  G GIVING F.", after_use);
+        }
+        in_place(&nowhere, 5, " FILE STATUS S", "", giving, if is_mf { "opening G for SORT failed with the status 9/009" } else { "opening G for SORT failed with the status 3" });
         one(7, "", "", "MERGE W ON ASCENDING KEY WR USING ~F G\n  OUTPUT PROCEDURE P1.\nSTOP RUN.\nP1.\nRETURN W AT END CONTINUE.", "the records of F are not in the order of the keys of MERGE");
+        if is_mf {
+            let untold = "not supported: OPEN INPUT of the file G, whose folder is not there (UFI055 ";
+            for (k, status, declaratives) in [(8, "", String::new()), (9, " FILE STATUS S", String::new()), (10, "", use_on("G"))] {
+                in_place(&nowhere, k, status, &declaratives, using, untold);
+            }
+        }
         // Micro Focus does not tell for which files a declarative for a mode is (URR014).
         if dialect == Dialect::Ibm {
             one(3, "", &use_on("INPUT"), "~SORT W ON ASCENDING KEY WR USING F\n  G GIVING F.", after_use);

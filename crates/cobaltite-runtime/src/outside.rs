@@ -116,6 +116,12 @@ pub fn trimmed_name(name: &[u8]) -> &[u8] {
     &name[..name.iter().rposition(|b| !matches!(b, b' ' | 0)).map_or(0, |i| i + 1)]
 }
 
+/// [MF] The name of a file assigned to DISK FROM an item with `name`: while that is all spaces, `if_blank`, the name after
+/// SELECT (HRLHLHPDF209 of Enterprise Developer 2.1). Both in ASCII.
+pub fn named_or<'a>(name: &'a [u8], if_blank: Option<&'a [u8]>) -> &'a [u8] {
+    if_blank.filter(|_| name.iter().all(|&b| b == b' ')).unwrap_or(name)
+}
+
 /// The bytes which the system gets for a name of a file or a variable which a program gives in `bytes`, whose
 /// characters are `characters` (it has been read strictly in the encoding of the source): on UNIX the bytes of the
 /// program, unchanged, so that a name in Shift_JIS is the file or variable whose name has those bytes; on Windows,
@@ -241,6 +247,14 @@ impl Changed {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Only an item which is all spaces leaves the name to that after SELECT (HRLHLHPDF209).
+    #[test]
+    fn name_of_a_file_or_that_after_select_hrlhlhpdf209() {
+        assert_eq!(named_or(b"   ", Some(b"DATA-1")), b"DATA-1");
+        assert_eq!(named_or(b" a ", Some(b"DATA-1")), b" a ");
+        assert_eq!(named_or(b"   ", None), b"   ");
+    }
 
     /// fhstat 4.6.1 of Object COBOL 4.1: the variable COBFSTATCONV can be set while the program runs. A run with a program
     /// compiled with COBFSTATCONV (HRCDRHCDIR1W) is refused there, any other one can set it, and any run another variable.

@@ -177,7 +177,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // locale and as variable-length data in a DBCS locale (ski1742952487030 of Visual COBOL 12.0),
         // and the description does not tell the locale of the client.
         let binding = s.open_esql.unwrap_or_default().picx_binding;
-        if server == Some(crate::Server::SqlServer) && binding == PicxBinding::Default && hosts.iter().any(|h| self.is_picx(h)) {
+        if server == Some(crate::Server::SqlServer) && binding == PicxBinding::Default && hosts.iter().any(|h| self.is_picx(h) && h.form.is_none()) {
             return wrong(format!("not supported: a PIC X host variable with PICXBINDING=DEFAULT and kind = \"sqlserver\", which passes it as fixed-length data in an SBCS locale and as variable-length data in a DBCS locale (ski1742952487030), and the description of the input does not tell the locale: {text}"));
         }
         let w = words(body);
@@ -209,7 +209,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             };
         }
         if self.session.odbc.as_deref().is_some_and(|o| o.current().is_none()) {
-            return wrong(no_current(&text));
+            return self.no_current(&text);
         }
         if tables_not_done {
             return refuse("host tables other than those of INSERT, a searched UPDATE or DELETE, SELECT INTO, FETCH NEXT, EXECUTE and CALL");
@@ -544,8 +544,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             // by SQLFetch; the lowering refuses the others for a cursor which does not scroll.
             SqlAction::Fetch { from: from @ (FetchFrom::Next | FetchFrom::Prior | FetchFrom::First | FetchFrom::Last), is_rowset: false, .. } => {
                 let k = key.expect("it is a cursor");
+                if self.not_open_with_ansi92(s, &k) {
+                    return Ok(Answer::of_database(None, Vec::new(), open_esql_errors::not_open(&s.text)));
+                }
                 if self.session.open.get(&k).is_none_or(|o| o.ended_by.is_some()) {
-                    return wrong(format!("not supported: FETCH of the cursor {}, which is not open, as the pages of OpenESQL do not give its SQLCODE: {text}", k.1));
+                    return wrong(format!("not supported: FETCH of the cursor {}, which is not open, as the pages of OpenESQL give its SQLSTATE only with ANSI92ENTRY: {text}", k.1));
                 }
                 let orientation = self.cursor().scrolls.then_some(match from {
                     FetchFrom::Prior => Orientation::Prior,
@@ -832,6 +835,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             HostValue::Item(p) => p,
         };
         let size = self.m.size(p)?;
+        // The text from which a record gets its items (`set_record`).
+        if h.form.is_some_and(|f| f.kind.is_record()) {
+            return Ok(Receiving::Text { size: super::records::LONGEST, fixed: false });
+        }
         Ok(match self.m.kind(p) {
             Kind::Floating(f) if size == 4 && !f.is_hexadecimal() => Receiving::Real,
             Kind::Floating(_) => Receiving::Double,
@@ -979,7 +986,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             None => "NONE".to_string(),
             Some(o) => match o.current() {
                 // After CONNECT RESET of the current one while others are open.
-                None => return wrong(no_current(&text)),
+                None => return self.no_current(&text),
                 Some(_) if database => match self.description.database.as_ref().map(|d| d.server) {
                     Some(crate::Server::Db2) => "DB2".to_string(),
                     Some(crate::Server::SqlServer) => "SQLSERVER".to_string(),
@@ -1167,7 +1174,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
             row.push(self.fitted_cell(s, h, &cell)?.map_or(cell, |(cut, _)| cut));
         }
-        self.put_row(s, None, &row)?;
+        self.put_row(s, None, &row, false)?;
         for notice in &noticed {
             cobaltite_rules::unspecified::note(notice);
         }
@@ -1271,6 +1278,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // is known now: FOR UPDATE, FOR READ ONLY, or neither, which DEF_CURSOR and BEHAVIOR decide
         // (HRDBRHSQLO08, BKDBDBESQL08F001), as for one written in the program.
         let updates = match c.updates {
+            Some(updates) if matches!(c.query, Query::Prepared(_)) && updatability_of(query).is_some_and(|by_text| by_text != updates) => {
+                return refuse("a cursor of a prepared statement whose DECLARE CURSOR and whose text have FOR UPDATE and FOR READ ONLY, as no page says which one wins (vrs1742952484075)");
+            }
             Some(updates) => updates,
             None => {
                 let by_text = updatability_of(query);
@@ -1423,7 +1433,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
             Connect::Reset(reset) => {
                 if matches!(reset, Reset::Current) && self.odbc().current().is_none() && !self.odbc().names().is_empty() {
-                    return wrong(no_current(&text));
+                    return self.no_current(&text);
                 }
                 let names = match reset {
                     Reset::Current => self.odbc().current().into_iter().collect(),
@@ -1461,7 +1471,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 for key in gone {
                     if !self.odbc().is_open(&format!("{} {}", key.0, key.1)) {
                         if let Some(o) = self.session.open.get_mut(&key) {
-                            o.ended_by = Some("CONNECT RESET");
+                            (o.ended_by, o.closed) = (Some("CONNECT RESET"), true);
                         }
                     }
                 }
@@ -1471,6 +1481,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 let unprepared: Vec<(usize, String)> = self.session.prepared.keys().filter(|(source, name)| db.prepared(&format!("{source} {name}")).is_none()).cloned().collect();
                 for key in unprepared {
                     self.session.prepared.remove(&key);
+                    self.unprepared(key, "CONNECT RESET");
                 }
                 self.called(s, last, None)
             }
@@ -1498,9 +1509,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // The point USQ072; accepted, -19701 "Connection name not found", as the texts of -19702
         // are otherwise about closing one. The connections stay as they are.
         if !self.session.odbc.as_deref().is_some_and(|db| db.has(&name)) {
-            let place = format!(
-                "not supported: SET CONNECTION to {name}, which is no connection, as -19701 and -19702 are both for a program which \"refers to a connection which does not exist\", each with the text \"Connection name not found\", and no page says which one comes (SQLCODE Values, hqm1742952528237): {text}"
-            );
+            let place = no_connection_of_the_name("SET CONNECTION to", &name, &text);
             match self.decide("USQ072") {
                 Ok(Decision::Accept { notice, .. }) => cobaltite_rules::unspecified::note(&notice),
                 decision => return wrong(refused_at(decision, place)),
@@ -1648,9 +1657,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             .collect())
     }
 
-    /// A PIC X(n) host variable, of fixed length: an item of characters which is not PIC N.
+    /// A PIC X(n) host variable, of fixed length: an item of characters which is not PIC N, nor a record of a date or a time.
     fn is_picx(&self, h: &Host<M::Place>) -> bool {
-        h.handle.is_none() && h.external.is_none() && !self.is_number(h) && matches!(&h.value, HostValue::Item(p) if !self.m.kind(p).is_national())
+        let is_record = h.form.is_some_and(|f| f.kind.is_record());
+        h.handle.is_none() && h.external.is_none() && !is_record && !self.is_number(h) && matches!(&h.value, HostValue::Item(p) if !self.m.kind(p).is_national())
     }
 
     /// The parameter of a host variable whose value, without the spaces at the end of an item, is
@@ -1697,7 +1707,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // directive; Use SQL TYPE host variables". Elsewhere it is the point USQ110, as are bytes which are no text. Where the
         // type is not known, a static statement sends the text of a VARCHAR (xmk1742952487196), as it is not one which lets data
         // into binary columns; the others are the point USQ113 for text which a binary column may take as other bytes.
-        if let (HostValue::Varying { .. }, false, None, Some(_)) = (&h.value, h.binary, &h.external, &value) {
+        if let (HostValue::Varying { .. }, false, None, Some(_), None) = (&h.value, h.binary, &h.external, &value, h.form) {
             let bytes = self.data_bytes(h)?;
             // In a source of another encoding than UTF-8 what is not ASCII is text of an unknown code page, which only the bytes
             // of a binary column do without ([`Executing::only_ascii`]).
@@ -1745,6 +1755,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 Ok(false) | Err(_) => {}
             }
             of_known_page?;
+        }
+        // CHAR-VARYING(n) goes "as SQL_VARCHAR", whatever PICXBINDING says (vae1742952543366 of Visual COBOL 12.0); a date, a time or
+        // a timestamp of a SQL TYPE as its text, which `host_value` made.
+        if let (Some(form), HostValue::Item(_), Some(v)) = (h.form, &h.value, &value) {
+            let sent = if v.is_empty() { " ".to_string() } else { v.clone() };
+            return Ok(Param { value: Some(sent), number, fixed: form.kind != SqlFormKind::CharVarying, raw: None, whole });
         }
         if let (HostValue::Item(p), None) = (&h.value, &h.external) {
             let raw = match self.m.kind(p) {
@@ -1866,6 +1882,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if w.windows(2).any(|x| x[0] == "CURRENT" && x[1] == "OF") {
             return wrong(format!("{yet}: WHERE CURRENT OF: {text}"));
         }
+        self.text_allowed(s, dynamic, verb)
+    }
+
+    /// The point USQ064 for a text of PREPARE or EXECUTE IMMEDIATE ([`odbc::not_allowed`]), through ODBC and where the answer is
+    /// that of `other-sql` (`Executing::without_an_answer`).
+    pub(super) fn text_allowed(&self, s: &Sql<M::Place>, dynamic: &str, verb: &str) -> Done<()> {
+        let text = short(&s.text);
         let immediate = verb == "EXECUTE IMMEDIATE";
         let found = odbc::not_allowed(dynamic, !immediate, immediate);
         if found.is_empty() {
@@ -1890,7 +1913,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// The point USQ064 for EXECUTE, and OPEN of a cursor of a prepared statement, whose host
     /// variables of USING are not as many as the parameter markers of the statement: the page says
     /// that they must match, but not what happens when they do not.
-    fn markers_match(&self, s: &Sql<M::Place>, dynamic: &str, verb: &str, page: &str) -> Done<()> {
+    pub(super) fn markers_match(&self, s: &Sql<M::Place>, dynamic: &str, verb: &str, page: &str) -> Done<()> {
         let (markers, hosts) = (odbc::markers(dynamic), using(s).len());
         if markers == hosts {
             return Ok(());
@@ -2499,13 +2522,29 @@ fn using<P>(s: &Sql<P>) -> &[Host<P>] {
     }
 }
 
+/// Whether a statement which is executed as it is written needs a connection: not one which makes or chooses one, and not
+/// those of [`without_connection`] and GET DIAGNOSTICS.
+pub(super) fn needs_connection(text: &str) -> bool {
+    let w = words(text);
+    let is = |i: usize, word: &str| w.get(i).is_some_and(|x| x == word);
+    let begins = is(0, "CONNECT") && !is(1, "RESET") || is(0, "SET") && is(1, "CONNECTION");
+    !begins && !is_diagnostics(text) && without_connection(text).is_none()
+}
+
+/// Why SET CONNECTION, or a statement AT a name (`by`), is refused for the name of no connection: the point USQ072.
+pub(super) fn no_connection_of_the_name(by: &str, name: &str, text: &str) -> String {
+    format!(
+        "not supported: {by} {name}, which is no connection, as -19701 and -19702 are both for a program which \"refers to a connection which does not exist\", each with the text \"Connection name not found\", and no page says which one comes (SQLCODE Values, hqm1742952528237): {text}"
+    )
+}
+
 /// Why a statement is refused after CONNECT RESET of the current connection while others are still
 /// open: -19701 is for a program which refers to a connection "after all connections have been
 /// disconnected" (SQLCODE Values, hqm1742952528237), and no page says which connection is current
 /// after the current one is disconnected and others are not.
-fn no_current(text: &str) -> String {
+pub(super) fn no_current(text: &str) -> String {
     format!(
-        "not supported: a statement after CONNECT RESET of the current connection while others are open, as no page says which connection is then current, and -19701 is for no connection or \"after all connections have been disconnected\" (hqm1742952528237): {text}"
+        "not supported: a statement after the current connection ended while others are open, or may be, as no page says which connection is then current, and -19701 is for no connection or \"after all connections have been disconnected\" (hqm1742952528237): {text}"
     )
 }
 
@@ -2624,6 +2663,7 @@ fn cell_of(kind: ColumnKind, v: String) -> Result<Cell, String> {
     let yet = "not supported with a database through ODBC yet";
     match kind {
         ColumnKind::Text => Ok(Cell::Value(Value::Text(v))),
+        // At most 38 digits: no page of Oracle speaks for the numbers of another database.
         ColumnKind::Number | ColumnKind::Float => super::database::oracle_number(v.trim()).map(|n| Cell::Value(Value::Number(n))).ok_or_else(|| format!("{yet}: the number {v} which the driver gave")),
         ColumnKind::Date | ColumnKind::Time | ColumnKind::Timestamp => {
             let key = match kind {
@@ -2784,6 +2824,10 @@ mod tests {
     fn cells_of_the_driver_hrdbrhesql13() {
         assert!(matches!(cell_of(ColumnKind::Text, "ab".into()), Ok(Cell::Value(Value::Text(t))) if t == "ab"));
         assert!(matches!(cell_of(ColumnKind::Number, " 12.5".into()), Ok(Cell::Value(Value::Number(_)))));
+        // 1/3 of Oracle has 40 digits (`oracle_value`), but no number through ODBC has more than 38.
+        let third = "0.3333333333333333333333333333333333333333";
+        assert_eq!(cell_of(ColumnKind::Number, third.into()).err(), Some(format!("not supported with a database through ODBC yet: the number {third} which the driver gave")));
+        assert!(matches!(cell_of(ColumnKind::Number, "0.33333333333333333333333333333333333333".into()), Ok(Cell::Value(Value::Number(_)))));
         // A double as the driver gives it (`Column`).
         assert!(matches!(cell_of(ColumnKind::Float, format!("{:e}", 1.0f64 / 3.0)), Ok(Cell::Value(Value::Number(_)))));
         assert_eq!(cell_of(ColumnKind::Number, "NaN".into()).err().as_deref(), Some("not supported with a database through ODBC yet: the number NaN which the driver gave"));

@@ -1,0 +1,322 @@
+=== PHV-012: -5 into UNSIGNED DISPLAY; overflow
+CUR n 1 prefetch None SELECT -5 FROM DUAL
+  execute 0 
+  fetch 1 rc -1 rows 1 24353 ORA-24353: user buffer too small to accommodate COBOL display type
+      [[(77, 24353, b'777')]]
+CUR n 1 prefetch None SELECT 999 FROM DUAL
+  execute 0 
+  fetch 1 rc -1 rows 1 24353 ORA-24353: user buffer too small to accommodate COBOL display type
+      [[(77, 24353, b'777')]]
+CUR n 1 prefetch None SELECT 1000 FROM DUAL
+  execute 0 
+  fetch 1 rc -1 rows 1 24353 ORA-24353: user buffer too small to accommodate COBOL display type
+      [[(77, 24353, b'777')]]
+CUR n 1 prefetch None SELECT 5 FROM DUAL
+  execute 0 
+  fetch 1 rc -1 rows 1 24353 ORA-24353: user buffer too small to accommodate COBOL display type
+      [[(77, 24353, b'777')]]
+CUR n 1 prefetch None SELECT -1000 FROM DUAL
+  execute 0 
+  fetch 1 rc -1 rows 1 24353 ORA-24353: user buffer too small to accommodate COBOL display type
+      [[(77, 24353, b'777')]]
+=== DISPLAY 91
+CUR n 1 prefetch None SELECT 999 FROM DUAL
+  execute 0 
+  fetch 1 rc -1 rows 1 1457 ORA-01457: converting column overflows decimal datatype
+      [[(77, 1457, b'7777')]]
+CUR n 1 prefetch None SELECT 1000 FROM DUAL
+  execute 0 
+  fetch 1 rc -1 rows 1 1457 ORA-01457: converting column overflows decimal datatype
+      [[(77, 1457, b'7777')]]
+CUR n 1 prefetch None SELECT -1000 FROM DUAL
+  execute 0 
+  fetch 1 rc -1 rows 1 1457 ORA-01457: converting column overflows decimal datatype
+      [[(77, 1457, b'7777')]]
+CUR n 1 prefetch None SELECT 123456 FROM DUAL
+  execute 0 
+  fetch 1 rc -1 rows 1 1457 ORA-01457: converting column overflows decimal datatype
+      [[(77, 1457, b'7777')]]
+=== DECIMAL 7
+CUR n 1 prefetch None SELECT 99999 FROM DUAL
+  execute 0 
+  fetch 1 rc -1 rows 1 1457 ORA-01457: converting column overflows decimal datatype
+      [[(77, 1457, b'\x07\x07\x07')]]
+CUR n 1 prefetch None SELECT 100000 FROM DUAL
+  execute 0 
+  fetch 1 rc -1 rows 1 1457 ORA-01457: converting column overflows decimal datatype
+      [[(77, 1457, b'\x07\x07\x07')]]
+CUR n 1 prefetch None SELECT -100000 FROM DUAL
+  execute 0 
+  fetch 1 rc -1 rows 1 1457 ORA-01457: converting column overflows decimal datatype
+      [[(77, 1457, b'\x07\x07\x07')]]
+CUR n 1 prefetch None SELECT 1234567 FROM DUAL
+  execute 0 
+  fetch 1 rc -1 rows 1 1457 ORA-01457: converting column overflows decimal datatype
+      [[(77, 1457, b'\x07\x07\x07')]]
+=== DECIMAL, zoned: row 2 of a table
+CUR n 3 prefetch None SELECT CASE LEVEL WHEN 2 THEN 1234567 ELSE LEVEL END FROM DUAL CONNECT BY LEVEL<4
+  execute 0 
+  fetch 1 rc -1 rows 1 1457 ORA-01457: converting column overflows decimal datatype
+      [[(0, 1457, b'\x10\x00\x0c'), (77, 0, b'\x07\x07\x07'), (77, 0, b'\x07\x07\x07')]]
+=== INTEGER low order bytes
+CUR n 1 prefetch None SELECT 70000 FROM DUAL
+  execute 0 
+  fetch 1 rc -1 rows 1 1455 ORA-01455: converting column overflows integer datatype
+      [[(77, 1455, b'p\x11')]]
+CUR n 1 prefetch None SELECT -40000 FROM DUAL
+  execute 0 
+  fetch 1 rc -1 rows 1 1455 ORA-01455: converting column overflows integer datatype
+      [[(77, 1455, b'\xc0c')]]
+CUR n 1 prefetch None SELECT 4294967297 FROM DUAL
+  execute 0 
+  fetch 1 rc -1 rows 1 1455 ORA-01455: converting column overflows integer datatype
+      [[(77, 1455, b'\x01\x00')]]
+CUR n 1 prefetch None SELECT 1E12 FROM DUAL
+  execute 0 
+  fetch 1 rc -1 rows 1 1455 ORA-01455: converting column overflows integer datatype
+      [[(77, 1455, b'\x00\x10')]]
+CUR n 1 prefetch None SELECT 123456789012345678 FROM DUAL
+  execute 0 
+  fetch 1 rc -1 rows 1 1455 ORA-01455: converting column overflows integer datatype
+      [[(77, 1455, b'N\xf3')]]
+CUR n 1 prefetch None SELECT 1E19 FROM DUAL
+  execute 0 
+  fetch 1 rc -1 rows 1 1455 ORA-01455: converting column overflows integer datatype
+      [[(77, 1455, b'\x07\x07')]]
+CUR n 1 prefetch None SELECT 4294967298 FROM DUAL
+  execute 0 
+  fetch 1 rc -1 rows 1 1455 ORA-01455: converting column overflows integer datatype
+      [[(77, 1455, b'\x02\x00\x00\x00')]]
+CUR n 1 prefetch None SELECT -2147483649 FROM DUAL
+  execute 0 
+  fetch 1 rc -1 rows 1 1455 ORA-01455: converting column overflows integer datatype
+      [[(77, 1455, b'\xff\xff\xff\x7f')]]
+CUR n 1 prefetch None SELECT 1E12 FROM DUAL
+  execute 0 
+  fetch 1 rc -1 rows 1 1455 ORA-01455: converting column overflows integer datatype
+      [[(77, 1455, b'\x00\x10\xa5\xd4')]]
+CUR n 1 prefetch None SELECT 1E19 FROM DUAL
+  execute 0 
+  fetch 1 rc -1 rows 1 1455 ORA-01455: converting column overflows integer datatype
+      [[(77, 1455, b'\x07\x07\x07\x07')]]
+CUR n 1 prefetch None SELECT 70000 FROM DUAL
+  execute 0 
+  fetch 1 rc -1 rows 1 1455 ORA-01455: converting column overflows integer datatype
+      [[(77, 1455, b'p\x11')]]
+CUR n 1 prefetch None SELECT 4294967297 FROM DUAL
+  execute 0 
+  fetch 1 rc -1 rows 1 1455 ORA-01455: converting column overflows integer datatype
+      [[(77, 1455, b'\x01\x00')]]
+CUR n 1 prefetch None SELECT 1E12 FROM DUAL
+  execute 0 
+  fetch 1 rc -1 rows 1 1455 ORA-01455: converting column overflows integer datatype
+      [[(77, 1455, b'\x00\x10')]]
+CUR n 1 prefetch None SELECT 1E19 FROM DUAL
+  execute 0 
+  fetch 1 rc -1 rows 1 1455 ORA-01455: converting column overflows integer datatype
+      [[(77, 1455, b'\x00\x00')]]
+CUR n 1 prefetch None SELECT 1E20 FROM DUAL
+  execute 0 
+  fetch 1 rc -1 rows 1 1455 ORA-01455: converting column overflows integer datatype
+      [[(77, 1455, b'\x07\x07')]]
+CUR n 1 prefetch None SELECT 4294967298 FROM DUAL
+  execute 0 
+  fetch 1 rc -1 rows 1 1455 ORA-01455: converting column overflows integer datatype
+      [[(77, 1455, b'\x02\x00\x00\x00')]]
+CUR n 1 prefetch None SELECT 1E12 FROM DUAL
+  execute 0 
+  fetch 1 rc -1 rows 1 1455 ORA-01455: converting column overflows integer datatype
+      [[(77, 1455, b'\x00\x10\xa5\xd4')]]
+CUR n 1 prefetch None SELECT 1E19 FROM DUAL
+  execute 0 
+  fetch 1 rc -1 rows 1 1455 ORA-01455: converting column overflows integer datatype
+      [[(77, 1455, b'\x00\x00\xe8\x89')]]
+CUR n 1 prefetch None SELECT 1E39 FROM DUAL
+  execute 0 
+  fetch 1 rc -1 rows 1 1426 ORA-01426: numeric overflow
+      [[(77, 1426, b'\x07\x07\x07\x07')]]
+CUR n 1 prefetch None SELECT -1E39 FROM DUAL
+  execute 0 
+  fetch 1 rc -1 rows 1 1426 ORA-01426: numeric overflow
+      [[(77, 1426, b'\x07\x07\x07\x07')]]
+CUR n 1 prefetch None SELECT 1E38 FROM DUAL
+  execute 0 
+  fetch 1 rc 0 rows 1 
+      [[(0, 0, b'\x99v\x96~')]]
+=== ORA-24348: without WHERE
+EXEC CREATE TABLE NG (K NUMBER, V NUMBER) | rc 0 rows 0 
+EXEC INSERT INTO NG SELECT LEVEL, CASE LEVEL WHEN 2 THEN NULL WHEN 3 THEN NULL ELSE LEVEL END FROM DUAL CONNECT BY  | rc 0 rows 6 
+EXEC UPDATE NG SET K = K | rc 0 rows 6 
+EXEC UPDATE NG SET K = K WHERE K > 0 | rc 0 rows 6 
+EXEC SAVEPOINT A | rc 0 rows 0 
+EXEC DELETE FROM NG | rc 0 rows 6 
+EXEC ROLLBACK TO A | rc 0 rows 0 
+=== 24347 at a later fetch
+CUR n 1 prefetch None SELECT 1 FROM DUAL UNION ALL SELECT COUNT(V) FROM NG
+  execute 0 
+  fetch 1 rc 0 rows 1 
+      [[(0, 0, b'\x01\x00')]]
+  fetch 2 rc 1 rows 2 24347 ORA-24347: Warning of a NULL column in an aggregate function
+      [[(0, 0, b'\x04\x00')]]
+  fetch 3 rc 100 rows 2 1403 ORA-01403: no data found
+      [[(0, 0, b'\x04\x00')]]
+CUR n 1 prefetch None SELECT 1 FROM DUAL UNION ALL SELECT 2 FROM DUAL UNION ALL SELECT COUNT(V) FROM NG
+  execute 0 
+  fetch 1 rc 0 rows 1 
+      [[(0, 0, b'\x01\x00')]]
+  fetch 2 rc 1 rows 2 24347 ORA-24347: Warning of a NULL column in an aggregate function
+      [[(0, 0, b'\x02\x00')]]
+  fetch 3 rc 0 rows 3 
+      [[(0, 0, b'\x04\x00')]]
+  fetch 4 rc 100 rows 3 1403 ORA-01403: no data found
+      [[(0, 0, b'\x04\x00')]]
+CUR n 2 prefetch None SELECT 1 FROM DUAL UNION ALL SELECT COUNT(V) FROM NG
+  execute 0 
+  fetch 1 rc 1 rows 2 24347 ORA-24347: Warning of a NULL column in an aggregate function
+      [[(0, 0, b'\x01\x00'), (0, 0, b'\x04\x00')]]
+  fetch 2 rc 100 rows 2 1403 ORA-01403: no data found
+      [[(0, 0, b'\x01\x00'), (0, 0, b'\x04\x00')]]
+EXEC INSERT INTO NG (K) SELECT COUNT(V) FROM NG | rc 0 rows 1 
+EXEC INSERT INTO NG (K) SELECT 1 FROM NG HAVING COUNT(V) > 0 | rc 0 rows 1 
+=== S9: when the error comes
+CUR n 1 prefetch None SELECT 10/(K-2) FROM NG ORDER BY K
+  execute -1 1476 ORA-01476: divisor is equal to zero
+CUR n 3 prefetch None SELECT 10/(K-2) FROM NG ORDER BY K
+  execute -1 1476 ORA-01476: divisor is equal to zero
+CUR n 1 prefetch None SELECT 10/(K-4) FROM NG ORDER BY 1
+  execute -1 1476 ORA-01476: divisor is equal to zero
+CUR n 3 prefetch None SELECT 10/(K-4) FROM NG ORDER BY 1
+  execute -1 1476 ORA-01476: divisor is equal to zero
+CUR n 1 prefetch None SELECT SUM(10/(K-4)) FROM NG
+  execute -1 1476 ORA-01476: divisor is equal to zero
+CUR n 3 prefetch None SELECT SUM(10/(K-4)) FROM NG
+  execute -1 1476 ORA-01476: divisor is equal to zero
+CUR n 1 prefetch None SELECT 10/(K-2) FROM NG FOR UPDATE
+  execute 0 
+  fetch 1 rc 0 rows 1 
+      [[(0, 0, b'\xf6\xff')]]
+  fetch 2 rc -1 rows 1 1476 ORA-01476: divisor is equal to zero
+      [[(0, 0, b'\xf6\xff')]]
+CUR n 3 prefetch None SELECT 10/(K-2) FROM NG FOR UPDATE
+  execute 0 
+  fetch 1 rc -1 rows 1 1476 ORA-01476: divisor is equal to zero
+      [[(0, 0, b'\xf6\xff'), (77, 0, b'\x07\x07'), (77, 0, b'\x07\x07')]]
+  fetch 2 rc -1 rows 1 1002 ORA-01002: fetch out of sequence
+      [[(0, 0, b'\xf6\xff'), (77, 0, b'\x07\x07'), (77, 0, b'\x07\x07')]]
+CUR n 1 prefetch None SELECT K FROM NG WHERE K > TO_NUMBER('x')
+  execute -1 1722 ORA-01722: unable to convert string value containing 'x' to a number: 
+CUR n 3 prefetch None SELECT K FROM NG WHERE K > TO_NUMBER('x')
+  execute -1 1722 ORA-01722: unable to convert string value containing 'x' to a number: 
+CUR n 1 prefetch None SELECT NOSUCH FROM NG
+  execute -1 904 ORA-00904: "NOSUCH": invalid identifier
+CUR n 3 prefetch None SELECT NOSUCH FROM NG
+  execute -1 904 ORA-00904: "NOSUCH": invalid identifier
+EXEC DROP TABLE NG PURGE | rc 0 rows 0 
+=====JDBC
+EXEC CREATE TABLE NJ (K NUMBER, V NUMBER) | stmt - conn -
+EXEC INSERT INTO NJ SELECT LEVEL, CASE LEVEL WHEN 2 THEN NULL WHEN 3 THEN NULL ELSE LEVEL END F | stmt - conn -
+CUR size 1 SELECT 1 FROM DUAL UNION ALL SELECT COUNT(V) FROM NJ
+  open ok stmt - rs -
+  next 1 true 1 stmt - rs - conn -
+  next 2 true 4 stmt [17110 99999 Warning: ORA-17110: Execution completed with warning.] rs - conn -
+  next 3 false stmt [17110 99999 Warning: ORA-17110: Execution completed with warning.] rs - conn -
+CUR size 1 SELECT 1 FROM DUAL UNION ALL SELECT 2 FROM DUAL UNION ALL SELECT COUNT(V) FROM NJ
+  open ok stmt - rs -
+  next 1 true 1 stmt - rs - conn -
+  next 2 true 2 stmt - rs - conn -
+  next 3 true 4 stmt [17110 99999 Warning: ORA-17110: Execution completed with warning.] rs - conn -
+  next 4 false stmt [17110 99999 Warning: ORA-17110: Execution completed with warning.] rs - conn -
+CUR size 1 SELECT K FROM NJ WHERE K < (SELECT MAX(V) FROM NJ) ORDER BY K
+  open ok stmt [17110 99999 Warning: ORA-17110: Execution completed with warning.] rs -
+  next 1 true 1 stmt [17110 99999 Warning: ORA-17110: Execution completed with warning.] rs - conn -
+  next 2 true 2 stmt [17110 99999 Warning: ORA-17110: Execution completed with warning.] rs - conn -
+  next 3 true 3 stmt [17110 99999 Warning: ORA-17110: Execution completed with warning.] rs - conn -
+  next 4 true 4 stmt [17110 99999 Warning: ORA-17110: Execution completed with warning.] rs - conn -
+  next 5 true 5 stmt [17110 99999 Warning: ORA-17110: Execution completed with warning.] rs - conn -
+  next 6 false stmt [17110 99999 Warning: ORA-17110: Execution completed with warning.] rs - conn -
+EXEC DECLARE N NUMBER; BEGIN SELECT COUNT(V) INTO N FROM NJ; END; | stmt - conn -
+EXEC BEGIN EXECUTE IMMEDIATE 'CREATE PROCEDURE PJ AS BEGIN NOSUCH; END;'; END; | 24344 ORA-24344: A compilation error occurred while creating an object.
+EXEC UPDATE NJ SET K = K | stmt - conn -
+EXEC DELETE FROM NJ WHERE K = 1 | stmt - conn -
+CUR size 1 SELECT 10/(K-4) FROM NJ ORDER BY K
+  open 1476 ORA-01476: divisor is equal to zero
+CUR size 1 SELECT 10/(K-2) FROM NJ ORDER BY 1
+  open 1476 ORA-01476: divisor is equal to zero
+CUR size 1 SELECT SUM(10/(K-4)) FROM NJ
+  open 1476 ORA-01476: divisor is equal to zero
+CUR size 1 SELECT 10/(K-2) FROM NJ FOR UPDATE
+  open 1476 ORA-01476: divisor is equal to zero
+CUR size 1 SELECT K FROM NJ WHERE K > TO_NUMBER('x')
+  open 1722 ORA-01722: unable to convert string value containing 'x' to a number: 
+CUR size 1 SELECT NOSUCH FROM NJ
+  open 904 ORA-00904: "NOSUCH": invalid identifier
+REF SELECT COUNT(V) FROM NJ
+  open ok stmt -
+  next 1 true 3 stmt - rs - rstmt [17110 99999 Warning: ORA-17110: Execution completed with warning.]
+  next 2 false stmt - rs - rstmt [17110 99999 Warning: ORA-17110: Execution completed with warning.]
+REF SELECT 10/(K-2) FROM NJ ORDER BY K
+  open ok stmt -
+  next 1 1476 ORA-01476: divisor is equal to zero
+  next 2 1002 ORA-01002: fetch out of sequence
+  next 3 1002 ORA-01002: fetch out of sequence
+  next 4 1002 ORA-01002: fetch out of sequence
+  next 5 1002 ORA-01002: fetch out of sequence
+  next 6 1002 ORA-01002: fetch out of sequence
+REF SELECT 10/(K-3) FROM NJ ORDER BY K
+  open ok stmt -
+  next 1 1476 ORA-01476: divisor is equal to zero
+  next 2 1002 ORA-01002: fetch out of sequence
+  next 3 1002 ORA-01002: fetch out of sequence
+  next 4 1002 ORA-01002: fetch out of sequence
+  next 5 1002 ORA-01002: fetch out of sequence
+  next 6 1002 ORA-01002: fetch out of sequence
+REF SELECT 10/(K-4) FROM NJ ORDER BY 1
+  open ok stmt -
+  next 1 1476 ORA-01476: divisor is equal to zero
+  next 2 1002 ORA-01002: fetch out of sequence
+  next 3 1002 ORA-01002: fetch out of sequence
+  next 4 1002 ORA-01002: fetch out of sequence
+  next 5 1002 ORA-01002: fetch out of sequence
+  next 6 1002 ORA-01002: fetch out of sequence
+REF SELECT SUM(10/(K-4)) FROM NJ
+  open ok stmt -
+  next 1 1476 ORA-01476: divisor is equal to zero
+  next 2 1002 ORA-01002: fetch out of sequence
+  next 3 1002 ORA-01002: fetch out of sequence
+  next 4 1002 ORA-01002: fetch out of sequence
+  next 5 1002 ORA-01002: fetch out of sequence
+  next 6 1002 ORA-01002: fetch out of sequence
+REF SELECT 10/(K-2) FROM NJ FOR UPDATE
+  open ok stmt -
+  next 1 1476 ORA-01476: divisor is equal to zero
+  next 2 1002 ORA-01002: fetch out of sequence
+  next 3 1002 ORA-01002: fetch out of sequence
+  next 4 1002 ORA-01002: fetch out of sequence
+  next 5 1002 ORA-01002: fetch out of sequence
+  next 6 1002 ORA-01002: fetch out of sequence
+REF SELECT K FROM NJ WHERE K > TO_NUMBER('x')
+  open ok stmt -
+  next 1 1722 ORA-01722: unable to convert string value containing 'x' to a number: 
+  next 2 1002 ORA-01002: fetch out of sequence
+  next 3 1002 ORA-01002: fetch out of sequence
+  next 4 1002 ORA-01002: fetch out of sequence
+  next 5 1002 ORA-01002: fetch out of sequence
+  next 6 1002 ORA-01002: fetch out of sequence
+REF SELECT NOSUCH FROM NJ
+  open 6550 ORA-06550: line 1, column 26:
+EXEC DROP PROCEDURE PJ | stmt - conn -
+EXEC DROP TABLE NJ PURGE | stmt - conn -
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src-t0911-procobol-sqlca/crates/cobaltite-native)
+    Finished `dev` profile [optimized + debuginfo] target(s) in 32.64s
+/home/ubuntu/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/odpic-sys-0.1.1/odpi/src/dpiError.c
+/home/ubuntu/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/odpic-sys-0.1.1/odpi/src/dpiConn.c:2946:// OCITransPrepare() which is OCI_SUCCESS_WITH_INFO if there is no transaction
+/home/ubuntu/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/odpic-sys-0.1.1/odpi/src/dpiError.c:51:    info->isWarning = error->buffer->isWarning;
+/home/ubuntu/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/odpic-sys-0.1.1/odpi/src/dpiError.c:100:        error->buffer->isWarning = 0;
+/home/ubuntu/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/odpic-sys-0.1.1/odpi/src/dpiError.c:127:// status of the call is DPI_OCI_SUCCESS_WITH_INFO, which is treated as a
+/home/ubuntu/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/odpic-sys-0.1.1/odpi/src/dpiError.c:143:            status != DPI_OCI_SUCCESS_WITH_INFO)
+/home/ubuntu/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/odpic-sys-0.1.1/odpi/src/dpiError.c:158:    if (status == DPI_OCI_SUCCESS_WITH_INFO) {
+/home/ubuntu/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/odpic-sys-0.1.1/odpi/src/dpiError.c:159:        error->buffer->isWarning = 1;
+/home/ubuntu/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/odpic-sys-0.1.1/odpi/src/dpiError.c:310:    error->buffer->isWarning = 0;
+/home/ubuntu/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/odpic-sys-0.1.1/odpi/src/dpiGlobal.c:235:        tempErrorBuffer->isWarning = 0;
+/home/ubuntu/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/odpic-sys-0.1.1/odpi/src/dpiOci.c:77:    (status != DPI_OCI_SUCCESS && status != DPI_OCI_SUCCESS_WITH_INFO)
+/home/ubuntu/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/odpic-sys-0.1.1/odpi/src/dpiOci.c:1458:        if (status == DPI_OCI_SUCCESS || status == DPI_OCI_SUCCESS_WITH_INFO)

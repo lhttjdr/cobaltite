@@ -502,6 +502,10 @@ impl Gen<'_> {
     /// [`integer`], as `cobaltite_runtime::Number::put` does it: with `rounded`, and with
     /// `checked` for a statement which has ON SIZE ERROR.
     fn store_integer(&mut self, v: &str, b: Bounds, to: &Place, n: &Number, from: i32, rounded: bool, checked: Option<&Checked>) {
+        // [MF] The sign stays where the digits which are left are zero (HRLHLHDPF60RS005), so it is that of the whole value.
+        let keeps_sign = self.rules().surroundings == cobaltite_rules::Surroundings::MicroFocus && n.signed && !is_binary(n);
+        let sign_of = keeps_sign.then(|| v.to_string());
+        let sign_of = sign_of.as_deref();
         // The digits of the item: more after the point, or fewer, which are cut off or rounded.
         let v = match n.scale - from {
             0 => v.to_string(),
@@ -544,17 +548,17 @@ impl Gen<'_> {
             self.line(format!("call void @cbl_store(ptr %ctx, i32 {h}, i32 {kind}, ptr {}, i64 {}, i1 {}, i1 true, i32 {})", a.ptr, a.len, checked.rounded, checked.unchecked.bits()));
             self.line(format!("br label %{after}"));
             self.start(&store);
-            self.write_integer(&v, b, to, n, true);
+            self.write_integer(&v, sign_of, b, to, n, true);
             self.line(format!("br label %{after}"));
             self.start(&after);
             return;
         }
-        self.write_integer(&v, b, to, n, false);
+        self.write_integer(&v, sign_of, b, to, n, false);
     }
 
     /// Writes a value which is at the scale of the item, as `Number::write` does it. `fits`: it
-    /// is within what the item can hold; else what does not fit is cut off.
-    fn write_integer(&mut self, v: &str, b: Bounds, to: &Place, n: &Number, fits: bool) {
+    /// is within what the item can hold; else what does not fit is cut off. `sign_of`: the value whose sign a zero has too.
+    fn write_integer(&mut self, v: &str, sign_of: Option<&str>, b: Bounds, to: &Place, n: &Number, fits: bool) {
         let a = self.place(to);
         self.knows(&a.ptr, &a.len);
         if is_binary(n) {
@@ -605,7 +609,7 @@ impl Gen<'_> {
             v
         };
         let negative = self.value();
-        self.line(format!("{negative} = icmp slt i128 {v}, 0"));
+        self.line(format!("{negative} = icmp slt i128 {}, 0", sign_of.unwrap_or(&v)));
         let mut rest = self.negated(&v, &negative);
         if let Repr::Zoned(place) = n.repr {
             let separate = separate_sign(n, place);

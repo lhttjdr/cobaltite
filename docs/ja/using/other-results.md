@@ -11,13 +11,22 @@
 | IBM メインフレームの方言：[30 桁を超える途中の結果](#30-桁を超える途中の結果)、`ARITH(EXTEND)` では 31 桁 | `ON SIZE ERROR` を実行するか、実行が止まる。Java はすべての桁で計算 | 先頭の桁が失われ、警告が出て、実行は続く | 演算の順序を変える |
 | GnuCOBOL：ファイルがそのために開かれていないときの、[短すぎるレコードの `WRITE` や `REWRITE`、または長すぎるレコードの `REWRITE`](#短すぎるか長すぎるレコード) | 状態 44 | `WRITE` は 48、`REWRITE` は 49、`READ` のない `REWRITE` は 43 | これらの状態も調べる |
 | ほかのすべての方言：同じ場合と、長すぎるレコードの `WRITE` | 状態 44 | そこで `UFI056` により実行が止まる | 先にファイルを開くか、`--unspecified UFI056=unguaranteed` で GnuCOBOL の状態を受け入れる |
+| IBM、ISO 1985、Micro Focus：[自分の作用対象の添字を変える `STRING`、`UNSTRING`、`INSPECT TALLYING`](string-subscripts.md) | 一部の作用対象は変わった後の添字を使う | すべて文の実行前の添字を使う | 変わった後の添字が必要なら、文を 2 つに分ける |
+| GnuCOBOL：[小数のある数や除算で求める位置](strings-functions.md)、たとえば `A(W + W:1)` | 合計の小数を切り捨て | cobc 3.2 と同じく、各作用対象と各商の小数を切り捨て | 先に位置を整数の項目に計算する |
 | Java：開いているファイルへの `WRITE` や `REWRITE` で、`OCCURS DEPENDING ON` がレコードを短くしすぎる場合 | レコードを書き、状態 00 | 書かず、状態 44。`run` と同じ。[Micro Focus と IBM では実行が止まる](occurs-count.md) | 変換し直し、ファイルも作り直す |
 | Java：`DISPLAY … UPON ENVIRONMENT-VALUE` や `ENVIRONMENT-NAME` の [`ON EXCEPTION` と `NOT ON EXCEPTION`](#environment-value-の例外) | Micro Focus：どちらも実行しない。GnuCOBOL：拒否 | `run` と同じく実行 | 変換し直す |
 | Java：[`PIC N` の項目](#java-での各国文字)と `ZERO` や `SPACE` の比較、字類条件、部分参照、`STRING`、`UNSTRING`、`INSPECT` | バイトを文字として扱う | 各国文字 1 つが 1 つの位置。`run` と同じ | 変換し直す |
-| Java、IBM メインフレームの方言と Micro Focus の `ARITHMETIC"VSC2"` を除く：商の `PICTURE` に `P` がある [`DIVIDE … REMAINDER`](#商に-p-があるときの剰余) | 違う剰余 | 商が実際に持つ値による剰余 | 変換し直す |
+| Java：商の `PICTURE` に `P` がある [`DIVIDE … REMAINDER`](#商に-p-があるときの剰余) | 違う剰余 | 商が実際に持つ値による剰余 | 変換し直す |
+| `run`、コンパイルしたプログラム、Java で、IBM メインフレームの方言か、Micro Focus の `ARITHMETIC"OSVS"`、`"VSC2"`、`"ENTCOBOL"`、`"OS390"` を使うもの：[同じ文](#商に-p-があるときの剰余) | 商全体による剰余 | 商が実際に持つ値による剰余 | コンパイルと変換をし直す。商全体による剰余が必要なら、`P` のない項目に入れる |
+| IBM メインフレームの方言：`ROUNDED` を付けた、または商が数字編集項目である[同じ文](#商に-p-があるときの剰余) | 実行された | 実行の前に拒否（`UAR026`） | `P` のない項目に入れるか、商が実際に持つ値による剰余を受け入れる |
+| `REMAINDER"2"` の Micro Focus：[同じ文](#商に-p-があるときの剰余) | 実行された | 実行の前に拒否（`UAR025`） | `P` のない項目に入れるか、商が実際に持つ値による剰余を受け入れる |
+| プリコンパイラのオプションのない Micro Focus：`EXEC SQL` で [8 バイトを超える 2 進ホスト変数](input/sql.md#procobol-を使わないときの-8-バイトを超える-2-進ホスト変数)（`PIC S9(19) COMP-5` など）を使う | 実行した | 実行前に拒否 | プリコンパイラのオプションを指定するか、`COMP-3` の項目を使って転記する |
 | Java：Micro Focus の [`INIT-BY-TYPE` での指標名](#指標名の最初の値) | 別の値 | 1 | 変換し直す |
 | Java：[`SYNCHRONIZED` が空けるバイト](#synchronized-が空けるバイト) | X'00' のところが空白 | `run` と同じ | 変換し直す |
+| Java：集団への `MOVE` や呼び出したプログラムが、集団の数字項目に入れた[数字でない文字](#数字でない文字) | 数字に変わった | そのまま残る（`run` と同じ） | 変換し直す |
 | Java：IBM メインフレームの方言で、短いレコードを読んだ後に[レコード領域の一部へ `MOVE` する](#レコード領域の残り)場合 | 残りを定義済みとして扱う | 残りを使うところで実行が止まる。`run` と同じ | レコードにあるものだけを読むか、領域全体を埋める |
+| IBM メインフレームの方言：ポインターの比較、`ADVANCING`、`LINAGE`、`JSON GENERATE`、`XML GENERATE`、または `RELATIVE KEY`、`LINK` と `XCTL` のプログラム名としての、[短いレコードが未定義のまま残した項目](#短いレコードが未定義のまま残す項目) | そのバイトにあった内容で続行 | そこで実行が止まる | 先にレコードの長さを調べる |
+| Java で、[入力の記述](input/README.md)がパラメーターのすべてを示していない場合：`GO TO … DEPENDING ON` の数や `CALL` の名前が[示されていない部分にある](#記述が示していない数と名前) | `GO TO` は次の文に進み、`CALL` は読める名前のないメッセージで止まった | `run` と同じく、そこで実行が止まる | 記述でその項目に値を与え、翻訳し直す |
 | Java：[クラスの名前が、変換後のコードが使う Java のクラスと同じになるプログラム](#java-のクラスの名前)、たとえば `SHORT`、`INTEGER`、`LOCAL-DATE` | javac がクラスを拒否 | クラスに番号が付く。`Short2` や `LocalDate2` | 番号の付いたクラスを起動する |
 
 ## 30 桁を超える途中の結果
@@ -200,7 +209,14 @@ bc
 
 ## 商に P があるときの剰余
 
-**Java では、剰余は商の項目が持つ値によるものです。** 商 176 は `PIC 9(3)PP` では 100 で、1234 - 7 * 100 は 534 です。IBM メインフレームの方言では変わりません。商は中間の項目にあり、剰余は 2 です（338 ページ）。メインフレームと同じように計算する Micro Focus の `$SET ARITHMETIC"VSC2"` でも変わりません。
+**剰余は商の項目が持つ値によるものです。** 商 176 は `PIC 9(3)PP` では 100 で、1234 - 7 * 100 は 534 です。IBM メインフレームの方言でも同じです。商は「identifier-3, the quotient」です（Enterprise COBOL 6.4 Language Reference、338 ページ）。`--dialect IBM` ではプログラムは `001 534` を表示します。以前は `001 002` でした。
+
+**IBM では、`ROUNDED` を付けた同じ文と、商が数字編集項目である同じ文を、実行の前に拒否します。** このとき商は中間の項目にあり、項目にない桁を中間の項目が持つかどうかを、ページは述べていません。これは [UAR026](../unspecified-behaviour.md#登録済みの点) の点です。このようなプログラムは以前は実行され、002 になりました。`P` のない項目に入れるか、警告を出して 534 を受け入れてください。`cobaltite run --dialect IBM --unspecified UAR026=unguaranteed PROG.cbl` とするか、`cobaltite.toml` の `[unspecified]` の下に `rules = { UAR026 = "unguaranteed" }` と書きます。
+
+**Micro Focus では、`ARITHMETIC` は剰余を変えません。`REMAINDER"2"` はここでは拒否します。**
+
+- `$SET ARITHMETIC"VSC2"` ではプログラムは `001 534` を表示します。以前は `001 002` でした。剰余のための商は項目が持つ商です（HRLHLHPDF80E）。`ARITHMETIC` は式の途中の結果についてのものです。
+- `$SET REMAINDER"2"` では、プログラムを実行の前に拒否します。指令のページが、その商の最後の桁の位置を述べていないためです（HRCDRHCDIR96）。これは [UAR025](../unspecified-behaviour.md#登録済みの点) の点です。`P` のない項目に入れるか、警告を出して 534 を受け入れてください。`cobaltite run --dialect MF --unspecified UAR025=unguaranteed PROG.cbl` とするか、`cobaltite.toml` の `[unspecified]` の下に `rules = { UAR025 = "unguaranteed" }` と書きます。
 
 ```cobol
        IDENTIFICATION DIVISION.
@@ -270,6 +286,29 @@ bc
 N...
 ```
 
+## 数字でない文字
+
+**Java では、集団は `MOVE` で入った文字を、中の項目が数字でもそのまま保ちます。** 呼び出したプログラムがパラメーターに入れた文字も同じです。このような数字項目を文字と比較したり文字項目に転記したりすると、その項目の文字が使われます。符号が先頭または独立の場合、以前の Java は停止しました。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. LETTERS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 G.
+          02 N PIC 9(4) VALUE 0.
+       PROCEDURE DIVISION.
+           MOVE ALL '1A' TO G
+           DISPLAY G
+           GOBACK.
+```
+
+`--dialect GC`、`IBM`、`MF` では次のように表示します。以前の Java は `1111` を表示しました。
+
+```text
+1A1A
+```
+
 ## レコード領域の残り
 
 **Java では、レコード領域の一部への `MOVE` で残りが定義されることはありません。** 短いレコードの後の残りは "is undefined" で（Enterprise COBOL 6.4 の Language Reference、429 ページ）、使うところで実行が止まります。
@@ -312,6 +351,123 @@ ABCXY
 
 ```text
 R is used, but READ left it undefined
+```
+
+## 短いレコードが未定義のまま残す項目
+
+**IBM メインフレームの方言では、読んだレコードの終わりより後のバイトを使う文で実行が止まります。** その内容は "is undefined" です（Enterprise COBOL 6.4 の Language Reference、429 ページ）。次の 2 つはまだ検査されず、バイトの中身のまま実行が続きます。`FILE STATUS` や `RELATIVE KEY` の前にある表の要素数と、`GIVING` や `RETURNING` の後の項目の添字と長さです。次のものも使用に当たります。
+
+- 条件の中のポインター（`IF P = NULL` など）
+- `WRITE … ADVANCING` の行数
+- `LINAGE` の項目。ページが始まるとき、つまり `OPEN OUTPUT` と `OPEN EXTEND`、および `ADVANCING PAGE` 付きの `WRITE` かページに収まらない `WRITE` で使われます（190 ページ）。改ページしない `WRITE` では使われません
+- `JSON GENERATE` と `XML GENERATE` が書き出すものと、`SUPPRESS … WHEN` の項目（条件がそれを使うため）。`WHEN` のない `SUPPRESS` で省かれる項目は使用に当たりません。短いレコードにない項目は、こうして省くことができます
+- 文が必要とする `RELATIVE KEY`
+- `JSON GENERATE`、`JSON PARSE`、`XML GENERATE` が何も入れなかった項目を、その後で使うこと
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SHORTREC.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT F ASSIGN TO 'short.dat'.
+       DATA DIVISION.
+       FILE SECTION.
+       FD F RECORD VARYING FROM 1 TO 6 DEPENDING ON L.
+       01 R.
+          05 K PIC X(3).
+          05 N PIC 9(3).
+       WORKING-STORAGE SECTION.
+       01 L PIC 9.
+       01 J PIC X(40).
+       01 C PIC 99.
+       PROCEDURE DIVISION.
+           OPEN OUTPUT F
+           MOVE 'ABC123' TO R
+           MOVE 3 TO L
+           WRITE R
+           CLOSE F
+           OPEN INPUT F
+           READ F
+           IF L < 6
+              JSON GENERATE J FROM K COUNT C
+              DISPLAY J(1:C)
+           END-IF
+           JSON GENERATE J FROM R COUNT C
+           DISPLAY J(1:C)
+           CLOSE F
+           GOBACK.
+```
+
+`--dialect IBM` では最初の `JSON GENERATE` が次のように表示し、2 番目で実行が止まります。
+
+```text
+{"K":"ABC"}
+```
+
+メッセージ：
+
+```text
+N is used, but READ left it undefined
+```
+
+このような項目を使う前に、プログラムの `L` のようにレコードの長さを調べるか、`READ` の後でその項目に値を入れてください。
+
+## 記述が示していない数と名前
+
+**Java では、入力の記述が不明のままにしたパラメーターの部分に数や名前があると、`GO TO … DEPENDING ON` と `CALL` で実行が止まります。** 以前の Java はそのバイトを数として扱ったため、`GO TO` は次の文に進み、`CALL` は名前の読めないプログラムについてのメッセージで止まりました。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CHOICE.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 P.
+          05 K PIC X.
+          05 N PIC S9(9) COMP-5.
+          05 P-NAME PIC X(8).
+       PROCEDURE DIVISION USING P.
+           DISPLAY K
+           GO TO FIRST-WAY OTHER-WAY DEPENDING ON N.
+           DISPLAY 'NONE'
+           GOBACK.
+       FIRST-WAY.
+           DISPLAY 'FIRST'
+           GOBACK.
+       OTHER-WAY.
+           DISPLAY 'OTHER'
+           GOBACK.
+```
+
+次の記述（そのファイルは `COBALTITE_INPUT` で指定します）では、
+
+```toml
+format = 1
+
+[[parameters]]
+name = "P"
+rest = "unknown"
+[parameters.values]
+K = "A"
+```
+
+プログラムは次のように表示して止まります。
+
+```text
+A
+```
+
+メッセージ：
+
+```text
+N is used, but what is in it is not known, as it comes from the parameter P, of which the description of the input does not tell all
+```
+
+`[parameters.values]` の下でこのような項目に値を与えてください。
+
+```toml
+N = 2
+P-NAME = "SUBPROG"
 ```
 
 ## Java のクラスの名前

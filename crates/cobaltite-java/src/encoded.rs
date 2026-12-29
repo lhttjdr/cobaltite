@@ -31,18 +31,75 @@ fn trimmed(bytes: &[u8]) -> &[u8] {
 /// characters of the name are what Java has, not its bytes, and the
 /// source does not depend on the encoding in which javac reads it.
 pub(crate) fn quoted_text(text: &str) -> String {
-    let mut out = String::from("\"");
+    let mut out = Literals::default();
     for c in text.chars() {
         match c {
-            '"' => out.push_str("\\\""),
-            '\\' => out.push_str("\\\\"),
-            ' '..='~' => out.push(c),
+            '"' => out.push("\\\"", 1),
+            '\\' => out.push("\\\\", 1),
+            ' '..='~' => out.push(c.encode_utf8(&mut [0; 4]), 1),
             // As `\u000A` would end the line before javac reads the string.
-            _ if c.is_ascii() => out.push_str(&format!("\\{:03o}", u32::from(c))),
-            _ => c.encode_utf16(&mut [0; 2]).iter().for_each(|u| out.push_str(&format!("\\u{u:04X}"))),
+            _ if c.is_ascii() => out.push(&format!("\\{:03o}", u32::from(c)), 2),
+            _ => out.push(&c.encode_utf16(&mut [0; 2]).iter().map(|u| format!("\\u{u:04X}")).collect::<String>(), 3 * c.len_utf16()),
         }
     }
-    out + "\""
+    out.code()
+}
+
+/// A Java string which can be too long for one constant, which has at most 65535 bytes in the class (JVMS 4.4.7). The strings which a `+`
+/// joins are one constant too, so a long one is `String.join` of several. They are much shorter than that, as a text which `+` makes of
+/// constants and items has all its constants in one.
+#[derive(Default)]
+pub(crate) struct Literals {
+    done: Vec<String>,
+    last: String,
+    size: usize,
+}
+
+impl Literals {
+    pub const MOST: usize = 8000;
+
+    /// Adds a character as the source has it, with the most bytes which it can have in the class.
+    pub fn push(&mut self, code: &str, size: usize) {
+        if self.size + size > Self::MOST {
+            self.done.push(std::mem::take(&mut self.last));
+            self.size = 0;
+        }
+        self.last.push_str(code);
+        self.size += size;
+    }
+
+    pub fn code(mut self) -> String {
+        if self.done.is_empty() {
+            return format!("\"{}\"", self.last);
+        }
+        self.done.push(self.last);
+        let all: Vec<String> = self.done.iter().map(|l| format!("\"{l}\"")).collect();
+        format!("String.join(\"\", {})", all.join(", "))
+    }
+}
+
+/// The Java strings `parts` joined with `+`. javac makes one constant of all the constants of a `+`, also of those with items between
+/// them, and it has at most 65535 bytes (JVMS 4.4.7): where the code is long, `String.join` of several. A character of a literal has
+/// no more bytes in the class than its code has characters.
+pub(crate) fn concatenated(parts: &[String]) -> String {
+    const MOST: usize = 30_000;
+    if parts.iter().map(String::len).sum::<usize>() <= MOST {
+        return parts.join(" + ");
+    }
+    let mut groups: Vec<(String, usize)> = Vec::new();
+    for part in parts {
+        match groups.last_mut().filter(|(_, size)| size + part.len() <= MOST) {
+            Some((code, size)) => {
+                code.push_str(" + ");
+                code.push_str(part);
+                *size += part.len();
+            }
+            // With the empty string each of them is a text, whatever its first part is.
+            None => groups.push((format!("\"\" + {part}"), part.len())),
+        }
+    }
+    let groups: Vec<String> = groups.into_iter().map(|(code, _)| code).collect();
+    format!("String.join(\"\", {})", groups.join(", "))
 }
 
 /// The decoder of `Cobol.nameOf` for an encoding, as cobaltite-core names it

@@ -13,6 +13,7 @@ use cobaltite_rules::of_dialect::{ConditionNames, InParentheses, OmittedArgument
 use cobaltite_runtime::{Class, DbcsForm, Decimal, Figurative, Kind, Mixed, Number, Repr, SignPlace};
 use cobaltite_semantics::{Category, Definition, ProgramId, Target};
 
+use crate::length::Length;
 use crate::lower::Lowerer;
 use crate::national::{as_bytes, DbcsLiteral};
 use crate::operands::{decimals, is_floating, number_of, unquoted, Value};
@@ -450,7 +451,7 @@ impl Lowerer<'_> {
 
     fn class(&self, node: &Rc<Tree>) -> Result<Condition> {
         let Some(item) = node.child_named("identifier") else { return unsupported(node) };
-        let place = self.place(&item)?;
+        let place = self.place(&item, Length::Sent)?;
         self.class_of(place, node)
     }
 
@@ -587,7 +588,7 @@ impl Lowerer<'_> {
 
     /// Whether the item has one of the values of a level 88.
     fn named_condition(&self, name: &Rc<Tree>, condition: (ProgramId, usize)) -> Result<Condition> {
-        let place = self.conditional_variable(name, condition)?;
+        let place = self.conditional_variable(name, condition, Length::Sent)?;
         let is_dbcs = matches!(*place.kind, Kind::Dbcs(Some(_), ..));
         let is_bits = matches!(*place.kind, Kind::Bits(_));
         let item = Value::Operand(Operand::Item(place));
@@ -669,10 +670,16 @@ impl Lowerer<'_> {
         }
         let of_dbcs = || self.kind_of(item).is_ok_and(|k| matches!(k, Kind::Dbcs(Some(_), ..)));
         let before = self.dbcs_literals.replace((!quoted || of_dbcs()).then_some(false));
-        let value = match &constant {
-            Some(c) => self.value_of_constant(c),
-            None if node.is_node_named("cicsValue") => self.cics_value(node),
-            None => self.literal(node),
+        // [MF] A b"" literal is a number for a numeric item (GUID-9B910ADC), and for a numeric-edited one, to which it is as if
+        // moved (HRLHLHPDF40R).
+        let is_number = self.kind_of(item).is_ok_and(|k| matches!(k, Kind::Number(_) | Kind::Floating(_)) || k.numeric_editing().is_some());
+        let binary = if is_number { self.binary_number(written) } else { Ok(None) };
+        let value = match (binary, &constant) {
+            (Ok(Some(number)), _) => Ok(number),
+            (Err(e), _) => Err(e),
+            (_, Some(c)) => self.value_of_constant(c),
+            _ if node.is_node_named("cicsValue") => self.cics_value(node),
+            _ => self.literal(node),
         };
         let dbcs = self.dbcs_literals.replace(before) == Some(true);
         Ok((self.edited_value(item, value?, node)?, dbcs))
@@ -794,11 +801,11 @@ impl Lowerer<'_> {
         })
     }
 
-    /// The value of a name which is no condition; [MF] also a bit data item.
+    /// The value of a name which is no condition; [MF] also a bit data item, and a constant whose b"" literal is a number.
     fn named_value(&self, name: &Rc<Tree>) -> Result<(Value, DbcsLiteral)> {
         match self.bit_value(name)? {
             Some((operand, literal)) => Ok((Value::Operand(operand), literal)),
-            None => Ok((self.value(name)?, DbcsLiteral::No)),
+            None => self.compared_value(name),
         }
     }
 
@@ -1211,6 +1218,7 @@ fn compared(lowerer: &Lowerer, a: Value, relation: Relation, b: Value, node: &Rc
 fn compared_with_literals(lowerer: &Lowerer, (a, a_dbcs): (Value, DbcsLiteral), relation: Relation, (b, b_dbcs): (Value, DbcsLiteral), node: &Rc<Tree>) -> Result<Condition> {
     let ((a, a_dbcs), (b, b_dbcs)) = {
         let (a, b) = ((a, a_dbcs), (b, b_dbcs));
+        lowerer.takes_binary(&a, &b, node)?;
         if let Some(c) = lowerer.compared_bits(&a, relation, &b, node)? {
             return Ok(c);
         }
@@ -1323,6 +1331,9 @@ fn compared_as_is(lowerer: &Lowerer, (a, a_dbcs): (Value, DbcsLiteral), relation
                 Operand::Number(n, _) => n.scale <= 0,
                 _ => true,
             };
+            if let (true, Operand::Item(p)) = (allowed && any_usage, &o) {
+                lowerer.digits_of_eight_bytes(p, "compared with characters", node)?;
+            }
             match allowed {
                 true => Ok(o),
                 // Compared as if moved, but "identifier-2 must be a numeric or numeric-edited item" for them (HRLHLHPDFA02).

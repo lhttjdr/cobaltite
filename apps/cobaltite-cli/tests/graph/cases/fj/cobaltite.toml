@@ -1,0 +1,6 @@
+[project]
+name="fj"
+sources=["src"]
+[source]
+format="free"
+dialect="fujitsu"

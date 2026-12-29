@@ -9,13 +9,22 @@ Related: [semantic rules](../execution/semantic-rules.md) · [Java translation](
 | Dialects of the IBM mainframe: [a result on the way with more than 30 digits](#more-than-30-digits-on-the-way), or 31 with `ARITH(EXTEND)` | `ON SIZE ERROR`, or the run stopped; Java computed with all digits | Its first digits are lost, with a warning, and the run goes on | Change the order of the operations |
 | GnuCOBOL: [`WRITE` or `REWRITE` of a record which is too short, or `REWRITE` of one which is too long](#a-record-which-is-too-short-or-too-long), while the file is not open for it | Status 44 | 48 for `WRITE`, 49 for `REWRITE`, 43 for a `REWRITE` without a `READ` | Test these statuses too |
 | All other dialects: the same, and `WRITE` of a record which is too long | Status 44 | The run stops there with `UFI056` | Open the file first, or accept the statuses of GnuCOBOL with `--unspecified UFI056=unguaranteed` |
+| IBM, ISO 1985 and Micro Focus: [`STRING`, `UNSTRING` or `INSPECT TALLYING` which changes a subscript of its own operands](string-subscripts.md) | Some operands had the changed subscript | All have the one of before the statement | Use two statements where the changed one is wanted |
+| GnuCOBOL: [a position such as `A(W + W:1)` which is computed from numbers with decimals, or with a division](strings-functions.md) | The sum was cut | Each operand and each quotient is cut, as cobc 3.2 does | Compute the position into an integer item first |
 | Java: `WRITE` or `REWRITE` in an open file, where `OCCURS DEPENDING ON` makes the record too short | The record was written, status 00 | Not written, status 44, as with `run`; [Micro Focus and IBM stop the run](occurs-count.md) | Translate again, and write the files again |
 | Java: [`ON EXCEPTION` and `NOT ON EXCEPTION`](#exceptions-of-environment-value) of `DISPLAY … UPON ENVIRONMENT-VALUE` or `ENVIRONMENT-NAME` | Micro Focus: neither was executed; GnuCOBOL: refused | Executed, as with `run` | Translate again |
 | Java: [`PIC N` items](#national-characters-in-java) compared with `ZERO` or `SPACE`, in class conditions, reference modification, `STRING`, `UNSTRING` and `INSPECT` | Bytes were taken for characters | Each national character is one position, as with `run` | Translate again |
-| Java: [`DIVIDE … REMAINDER` with `P` in the `PICTURE` of the quotient, but not for the IBM mainframe, nor with `ARITHMETIC"VSC2"` of Micro Focus](#a-remainder-after-a-quotient-with-p) | Another remainder | That of what the quotient has | Translate again |
+| Java: [`DIVIDE … REMAINDER` with `P` in the `PICTURE` of the quotient](#a-remainder-after-a-quotient-with-p) | Another remainder | That of what the quotient has | Translate again |
+| `run`, compiled programs and Java, with IBM mainframe dialects, and with Micro Focus and `ARITHMETIC"OSVS"`, `"VSC2"`, `"ENTCOBOL"` or `"OS390"`: [the same statement](#a-remainder-after-a-quotient-with-p) | The remainder of the whole quotient | That of what the quotient has | Compile and translate again. For the whole quotient, divide into an item without `P` |
+| IBM mainframe dialects: [the same statement](#a-remainder-after-a-quotient-with-p) with `ROUNDED`, or with a numeric-edited quotient | Ran | Refused before the run (`UAR026`) | Divide into an item without `P`, or accept the remainder of what the quotient has |
+| Micro Focus with `REMAINDER"2"`: [the same statement](#a-remainder-after-a-quotient-with-p) | Ran | Refused before the run (`UAR025`) | Divide into an item without `P`, or accept the remainder of what the quotient has |
+| Micro Focus without the options of a precompiler: `EXEC SQL` with [a binary host variable of more than 8 bytes](input/sql.md#binary-host-variables-of-more-than-8-bytes-without-procobol), such as `PIC S9(19) COMP-5` | Ran | Refused before the run | Give the options of the precompiler, or take a `COMP-3` item and move it |
 | Java: [an index-name with `INIT-BY-TYPE`](#the-first-value-of-an-index-name) of Micro Focus | Another value | 1 | Translate again |
 | Java: [the bytes which `SYNCHRONIZED` leaves free](#bytes-which-synchronized-leaves-free) | A space for X'00' | As with `run` | Translate again |
+| Java: [characters which are no digits](#characters-which-are-no-digits) in the numbers of a group, by a `MOVE` to the group or from a program called | Digits were made of them | They stay, as with `run` | Translate again |
 | Java: a dialect of the IBM mainframe, [a `MOVE` to a part of a record area](#the-rest-of-a-record-area) after a shorter record was read | The rest was taken as defined | The run stops where the rest is used, as with `run` | Read only what the record has, or fill all of it |
+| Dialects of the IBM mainframe: [an item which a shorter record left undefined](#items-which-a-shorter-record-leaves-undefined) in a comparison of pointers, `ADVANCING`, `LINAGE`, `JSON GENERATE`, `XML GENERATE`, as `RELATIVE KEY` or as the program name of `LINK` or `XCTL` | The run went on with what was in the bytes | The run stops there | Test the length of the record first |
+| Java with a [description of the input](input/README.md) which does not tell all of a parameter: [`GO TO … DEPENDING ON` a number, or `CALL` of a name](#numbers-and-names-which-the-description-does-not-tell) in that part | `GO TO` went on with the next statement; `CALL` stopped with a message without a readable name | The run stops there, as with `run` | Give the item a value in the description, and translate again |
 | Java: [a program whose class would have the name of one of Java](#names-of-classes-of-java) which the translation uses, such as `SHORT`, `INTEGER` or `LOCAL-DATE` | javac refused the classes | The class has a number, `Short2` or `LocalDate2` | Start the class with the number |
 
 ## More than 30 digits on the way
@@ -198,7 +207,14 @@ bc
 
 ## A remainder after a quotient with P
 
-**In Java the remainder is that of the quotient which the item has.** The quotient 176 is 100 in `PIC 9(3)PP`, and 1234 - 7 * 100 is 534. For the IBM mainframe nothing changes: there the quotient is in an intermediate field, and the remainder is 2 (p. 338). Nor does it with `$SET ARITHMETIC"VSC2"` of Micro Focus, which computes as the mainframe does.
+**The remainder is that of the quotient which the item has.** The quotient 176 is 100 in `PIC 9(3)PP`, and 1234 - 7 * 100 is 534. So it is for the IBM mainframe too: "identifier-3, the quotient" (Language Reference of Enterprise COBOL 6.4, p. 338). With `--dialect IBM` the program shows `001 534`, where it showed `001 002`.
+
+**For IBM the same statement with `ROUNDED`, or into a numeric-edited item, is refused before the run.** There the quotient is in an intermediate field, and the page does not tell whether that has the digits which the item has not. This is the point [UAR026](../unspecified-behaviour.md#registered-points); such programs ran and gave 002. Divide into an item without `P`, or accept 534 with a warning: `cobaltite run --dialect IBM --unspecified UAR026=unguaranteed PROG.cbl`, or `rules = { UAR026 = "unguaranteed" }` below `[unspecified]` in `cobaltite.toml`.
+
+**For Micro Focus `ARITHMETIC` does not change the remainder, and `REMAINDER"2"` is refused here.**
+
+- With `$SET ARITHMETIC"VSC2"` the program shows `001 534`, where it showed `001 002`. The quotient for the remainder is that of the item (HRLHLHPDF80E); `ARITHMETIC` is about the results on the way in expressions.
+- With `$SET REMAINDER"2"` the program is refused before it runs, as the page of the directive does not tell the last digit of its quotient (HRCDRHCDIR96). This is the point [UAR025](../unspecified-behaviour.md#registered-points). Divide into an item without `P`, or accept 534 with a warning: `cobaltite run --dialect MF --unspecified UAR025=unguaranteed PROG.cbl`, or `rules = { UAR025 = "unguaranteed" }` below `[unspecified]` in `cobaltite.toml`.
 
 ```cobol
        IDENTIFICATION DIVISION.
@@ -268,6 +284,29 @@ With `--dialect GC` or `IBM` it shows this; Java showed `N ..`:
 N...
 ```
 
+## Characters which are no digits
+
+**In Java a group keeps the characters which a `MOVE` puts into it, also where its items are numbers.** The same holds for characters which a program called puts into its parameter. Such a number compared with characters, or moved to them, gives its own characters, where Java stopped if its sign is leading or separate.
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. LETTERS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 G.
+          02 N PIC 9(4) VALUE 0.
+       PROCEDURE DIVISION.
+           MOVE ALL '1A' TO G
+           DISPLAY G
+           GOBACK.
+```
+
+With `--dialect GC`, `IBM` or `MF` it shows this; Java showed `1111`:
+
+```text
+1A1A
+```
+
 ## The rest of a record area
 
 **In Java a `MOVE` to a part of a record area does not make the rest of it defined.** After a shorter record it "is undefined" (Language Reference of Enterprise COBOL 6.4, p. 429), and the run stops where it is used.
@@ -310,6 +349,123 @@ The message:
 
 ```text
 R is used, but READ left it undefined
+```
+
+## Items which a shorter record leaves undefined
+
+**With a dialect of the IBM mainframe the run stops at a statement which uses bytes behind the end of the record which was read.** Their content "is undefined" (Language Reference of Enterprise COBOL 6.4, p. 429). Two uses are not found yet, and the run goes on with what is in the bytes: the count of a table before a `FILE STATUS` or `RELATIVE KEY`, and the subscripts and lengths of the item after `GIVING` or `RETURNING`. These uses count too:
+
+- a pointer in a condition, as in `IF P = NULL`;
+- the number of lines of `WRITE … ADVANCING`;
+- the items of `LINAGE`, where a page begins: at `OPEN OUTPUT` and `OPEN EXTEND`, and at a `WRITE` with `ADVANCING PAGE` or one which does not fit on its page (p. 190). A `WRITE` which stays on its page does not use them;
+- what `JSON GENERATE` and `XML GENERATE` write, and an item with `SUPPRESS … WHEN`, as the condition uses it. An item which `SUPPRESS` leaves out without `WHEN` is not used: so you can leave out one which a short record does not have;
+- the `RELATIVE KEY`, where the statement needs it;
+- an item which is used after a `JSON GENERATE`, `JSON PARSE` or `XML GENERATE` that put nothing into it.
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SHORTREC.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT F ASSIGN TO 'short.dat'.
+       DATA DIVISION.
+       FILE SECTION.
+       FD F RECORD VARYING FROM 1 TO 6 DEPENDING ON L.
+       01 R.
+          05 K PIC X(3).
+          05 N PIC 9(3).
+       WORKING-STORAGE SECTION.
+       01 L PIC 9.
+       01 J PIC X(40).
+       01 C PIC 99.
+       PROCEDURE DIVISION.
+           OPEN OUTPUT F
+           MOVE 'ABC123' TO R
+           MOVE 3 TO L
+           WRITE R
+           CLOSE F
+           OPEN INPUT F
+           READ F
+           IF L < 6
+              JSON GENERATE J FROM K COUNT C
+              DISPLAY J(1:C)
+           END-IF
+           JSON GENERATE J FROM R COUNT C
+           DISPLAY J(1:C)
+           CLOSE F
+           GOBACK.
+```
+
+With `--dialect IBM` the first `JSON GENERATE` shows this, and the second one stops the run:
+
+```text
+{"K":"ABC"}
+```
+
+The message:
+
+```text
+N is used, but READ left it undefined
+```
+
+Test the length of the record before you use such an item, as the program does with `L`, or put something into the item after the `READ`.
+
+## Numbers and names which the description does not tell
+
+**In Java `GO TO … DEPENDING ON` and `CALL` stop the run when the number or the name is in a part of a parameter which the description of the input leaves unknown.** Java took the bytes as a number, so `GO TO` went on with the next statement, and `CALL` stopped with a message about a program whose name could not be read.
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CHOICE.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 P.
+          05 K PIC X.
+          05 N PIC S9(9) COMP-5.
+          05 P-NAME PIC X(8).
+       PROCEDURE DIVISION USING P.
+           DISPLAY K
+           GO TO FIRST-WAY OTHER-WAY DEPENDING ON N.
+           DISPLAY 'NONE'
+           GOBACK.
+       FIRST-WAY.
+           DISPLAY 'FIRST'
+           GOBACK.
+       OTHER-WAY.
+           DISPLAY 'OTHER'
+           GOBACK.
+```
+
+With this description, whose file `COBALTITE_INPUT` names:
+
+```toml
+format = 1
+
+[[parameters]]
+name = "P"
+rest = "unknown"
+[parameters.values]
+K = "A"
+```
+
+the program shows this and stops:
+
+```text
+A
+```
+
+The message:
+
+```text
+N is used, but what is in it is not known, as it comes from the parameter P, of which the description of the input does not tell all
+```
+
+Give such items a value under `[parameters.values]`:
+
+```toml
+N = 2
+P-NAME = "SUBPROG"
 ```
 
 ## Names of classes of Java

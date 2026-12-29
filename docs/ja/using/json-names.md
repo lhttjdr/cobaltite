@@ -22,6 +22,8 @@
 
 `#1st` のように `#` の直後が数字のデータ名は、以前は `not understood` で拒否されていました。今は実行でき、名前は JSON では `1st`、XML では `_1st` です。
 
+`a#c` のように `#` が名前の二つの文字の間にあるものは名前ではありません（HRLHLHCLANU002、HRLHLHCLANU005）。そのようなプログラムは以前と同じく実行前に拒否され、メッセージは `A#C is no name: a # can only be before a data name` になりました。`a-c` と書いてください。`01 a# PIC 9.` のように末尾にある `#` は、`A# is no name: a # can only be before a data name` で拒否されます。`DISPLAY a#` のようにその名前を使う文があるプログラムは、構文エラー `Incomplete parse` で拒否されます。
+
 ## 例
 
 ```cobol

@@ -62,7 +62,7 @@ const DIRECTIVES: &[(&str, &str, Verdict, &[&str], &[&str])] = &[
     ("HRCDRHCDIR29", "COPYLIST", Accepted, &[], &["COPYLIST", "NOCOPYLIST"]),
     ("HRCDRHCDIR2A", "CSI", Partly, &["NOCSI"], &["CSI"]),
     ("HRCDRHCDIR2B", "CURRENCY-SIGN", Accepted, &[], &[r#"CURRENCY-SIGN"36""#, r#"CURRENCY-SIGN"37""#, r#"CURRENCY-SIGN"92""#]),
-    ("HRCDRHCDIR2C", "CURRENT-DATE", Partly, &["CURRENT-DATE", r#"CURRENT-DATE"DDMMYY""#], &[r#"CURRENT-DATE"MMDDYY""#]),
+    ("HRCDRHCDIR2C", "CURRENT-DATE", Accepted, &[], &[r#"CURRENT-DATE"MMDDYY""#, r#"CURRENT-DATE"DDMMYY""#]),
     ("HRCDRHCDIR2D", "DATA-CONTEXT", Whole, &["DATA-CONTEXT"], &["NODATA-CONTEXT"]),
     ("HRCDRHCDIR2E", "DATACOMPRESS", Partly, &[r#"DATACOMPRESS"1""#, r#"DATACOMPRESS"3""#], &[r#"DATACOMPRESS"0""#]),
     ("HRCDRHCDIR2F", "DATAMAP", Accepted, &[], &["DATAMAP", "NODATAMAP", r#"DATAMAP"ADDR""#, r#"DATAMAP"OFFSET""#]),
@@ -312,7 +312,7 @@ fn apply(form: &str) -> Vec<String> {
 fn each_directive_of_the_list() {
     assert_eq!(DIRECTIVES.len(), 277);
     let count = |v: Verdict| DIRECTIVES.iter().filter(|d| d.2 == v).count();
-    assert_eq!([count(Whole), count(Partly), count(Accepted)], [59, 35, 183]);
+    assert_eq!([count(Whole), count(Partly), count(Accepted)], [59, 34, 184]);
     for &(page, name, verdict, refused, accepted) in DIRECTIVES {
         assert!(page.starts_with("HRCDRHCDIR") || page.starts_with("GUID-"), "{name}: {page}");
         assert_eq!(verdict == Accepted, refused.is_empty(), "{name} ({page})");

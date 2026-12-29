@@ -23,6 +23,19 @@ pub enum Encoding {
     Utf,
 }
 
+/// CURRENT-DATE of Micro Focus: the form of the special register with that name (HRCDRHCDIR2C).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CurrentDate {
+    /// "MMDDYY", its default: MM/DD/YY (HRLHLHCLANU020).
+    MonthFirst,
+    /// "DDMMYY", "in European format": DD/MM/YY.
+    DayFirst,
+    /// "MMDDYYYY", the default of Server Express 2.0 and 2.2 (cyadir), and "DDMMYYYY": how the 8 characters have a year of four digits is
+    /// the point UDI082.
+    MonthFirstLongYear,
+    DayFirstLongYear,
+}
+
 /// Where a directive is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Place {
@@ -79,6 +92,13 @@ pub struct Settings {
     /// [MF] Why RETURN-CODE is not known, where P64 left `run.return-code` so (see `p64_return_code`), for the
     /// message which refuses the run.
     pub return_code_unknown: Option<String>,
+    /// [MF] Whether an address has 4 or 8 bytes is not told: P64 is the default on 64-bit UNIX, NOP64 on Windows
+    /// (HRCDRHCDIR92, sfv1742952353399), and neither a directive nor a rule file nor the platform says which. The rules have the
+    /// 4 of NOP64, with which a program goes on as long as the size does not show; where it does it is refused with
+    /// [`Settings::address_untold_why`].
+    pub address_untold: bool,
+    /// [MF] The same for RETURN-CODE, which P64 gives 8 bytes (HRCDRHCDIR92, HRCDRHCDIR5S).
+    pub return_code_untold: bool,
     /// All programs are INITIAL.
     pub is_initial: bool,
     /// The symbol in pictures, if the program does not tell one.
@@ -270,6 +290,11 @@ pub struct Settings {
     /// `None`, not given, is NUMERIC, but an item of PICTURE 1 sets BOOLEAN from there on (GUID-9B910ADC), see
     /// `Program::boolean_literals` of cobaltite-semantics.
     pub binary_literals_are_boolean: Option<bool>,
+    /// CURRENT-DATE of Micro Focus, at this place of the source.
+    pub current_date: CurrentDate,
+    /// ACUSYNC of Micro Focus: SYNCHRONIZED puts binary items on the boundaries of ACUCOBOL-GT, and groups with them on that of
+    /// their most restrictive one, a multiple of which is their length (GUID-363C40C7), see `layout.rs` of cobaltite-semantics.
+    pub synchronizes_groups: bool,
     /// PERFORM-TYPE of Micro Focus other than "MF": how many PERFORMs which end at the same place
     /// can be active at once, 2 for "OSVS" and those like it, 1 for "RM" (HRCDRHCDIR53). `None`
     /// with "MF", the default.
@@ -552,6 +577,15 @@ pub(crate) struct CicsEcm {
     pub(crate) function: Option<CicsUnsupported>,
 }
 
+/// Whose rule for operands which share storage counts, see [`Settings::overlapping_operands`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Overlapping {
+    /// Not between operands of one data description entry, unless the page of the statement says otherwise (HRLHLHDPF60RU031).
+    MicroFocus,
+    /// "share a part of their storage" (pp. 326 and 327 of the Language Reference of 6.4).
+    Ibm,
+}
+
 /// The compilers whose options are known here.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Family {
@@ -704,6 +738,8 @@ pub(crate) enum Effect {
     SpacesZero(bool),
     /// BINLIT: whether b"" literals are booleans.
     BinaryLiterals(bool),
+    CurrentDate(CurrentDate),
+    SynchronizesGroups(bool),
     PerformDepth(Option<usize>),
     StickyPerform(bool),
     AreaCheck(bool),
@@ -834,14 +870,24 @@ impl Settings {
         let preserves_case = !(is_micro_focus && default_form("PRESERVECASE", &rules) == Some("NOPRESERVECASE"));
         let is_oem = is_micro_focus && default_form("SOURCE-ENCODING", &rules) == Some("SOURCE-ENCODING\"OEM\"");
         let source_encoding = if is_oem { Encoding::Oem } else { Encoding::Ansi };
+        // Server Express 2.0 and 2.2 have CURRENT-DATE"MMDDYYYY" as their default (cyadir), the others "MMDDYY" (HRCDRHCDIR2C).
+        let has_long_year = is_micro_focus && default_form("CURRENTDATE", &rules).is_some_and(|d| d.contains("MMDDYYYY"));
+        let current_date = if has_long_year { CurrentDate::MonthFirstLongYear } else { CurrentDate::MonthFirst };
+        // NOBWZSTAR up to level 11 (directives/MF.toml).
+        let bwz_star = !(is_micro_focus && default_form("BWZSTAR", &rules) == Some("NOBWZSTAR"));
         // IDENTIFIERLEN"128" is the default of Micro Focus (GUID-E0DE015B).
         let identifier_length = (Family::of(&rules) == Some(Family::MicroFocus)).then_some(128);
         // DBSPACE is the default where MF"integer" is above 7 (HRCDRHCDIR2J), and MF without a level is
         // the latest.
         let dbcs_space = rules.mf_level().is_none_or(|l| l > 7);
-        Settings {
+        let defaults_to_p64 = is_micro_focus && p64_by_platform(&rules) && rules.storage.address == Some(4) && is_built_in(&rules, "storage.address");
+        let address_untold = defaults_to_p64 && rules.platform.is_none();
+        let return_code_untold = defaults_to_p64 && rules.platform.is_none() && is_built_in(&rules, "run.return-code");
+        let mut settings = Settings {
             rules,
             return_code_unknown: None,
+            address_untold,
+            return_code_untold,
             is_initial: false,
             currency: None,
             n_is_dbcs,
@@ -897,6 +943,8 @@ impl Settings {
             spaces_zero: false,
             constants_in_normal_order: false,
             binary_literals_are_boolean: None,
+            current_date,
+            synchronizes_groups: false,
             perform_depth: None,
             sticky_perform: false,
             area_check: false,
@@ -919,7 +967,7 @@ impl Settings {
             preserve_case_given: false,
             traces: false,
             ignores_exec: false,
-            flags: Flags::default(),
+            flags: Flags { bwz_star, ..Flags::default() },
             source_encoding,
             runtime_encoding: None,
             source_unknown: false,
@@ -977,7 +1025,24 @@ impl Settings {
             initial_given: false,
             literal_value_size: None,
             prototypes_are_no_programs: is_micro_focus,
+        };
+        // The default stands before all directives which are given, so that NOP64, RTNCODE-SIZE and XOPEN win over it. A
+        // rule file which gives storage.address says itself which of the two it is.
+        if defaults_to_p64 && settings.rules.platform == Some(Platform::Unix) {
+            let mut changes = p64(&settings.rules);
+            changes.retain(|(key, _)| is_built_in(&settings.rules, key));
+            settings.change(&changes, Evidence::Manual, "P64");
         }
+        settings
+    }
+
+    /// [MF] Why what depends on the size of an address is refused where [`Settings::address_untold`].
+    pub fn address_untold_why() -> String {
+        format!(
+            "as addresses and RETURN-CODE have 8 bytes with P64, the default on 64-bit UNIX, and 4 with NOP64, the default on Windows \
+             (HRCDRHCDIR92, HRCDRHCDIR5S), and the platform is not known: give NOP64 for 4 bytes, or {}",
+            Platform::HOW_TO_SET
+        )
     }
 
     /// CALL with a literal makes the program which it calls a part of this one, and
@@ -1029,6 +1094,16 @@ impl Settings {
     /// See `Program::byte_moves` of cobaltite-ir: BYTE-MODE-MOVE for Micro Focus.
     pub fn moves_overlapping(&self) -> Option<bool> {
         (Family::of(&self.rules) == Some(Family::MicroFocus)).then_some(self.byte_mode_move)
+    }
+
+    /// Whose rule for operands which share storage counts: both call the result undefined (HRLHLHDPF60RU031; pp. 326 and 327 of the
+    /// Language Reference of Enterprise COBOL 6.4).
+    pub fn overlapping_operands(&self) -> Option<Overlapping> {
+        match Family::of(&self.rules)? {
+            Family::MicroFocus => Some(Overlapping::MicroFocus),
+            Family::Ibm => Some(Overlapping::Ibm),
+            _ => None,
+        }
     }
 
     /// Whether options are for the program which follows them, and in place of those
@@ -1205,7 +1280,9 @@ impl Settings {
                 self.prexml = false;
             }
             // The pages which do not let a directive be in $SET do not tell what the compiler does with one there: one which changes
-            // the program is refused, one which changes nothing is taken with a warning. They are INTLEVEL and ARITHMETIC.
+            // the program is refused, one which changes nothing is taken with a warning. They are INTLEVEL and ARITHMETIC. A low
+            // INTLEVEL is taken too: after P64 or a higher one from outside it takes the longer items away, which are then
+            // refused where they are, and changes no other.
             let never = match is_micro_focus && place != Place::Outside {
                 true => in_source(&s.name, &self.rules).never(),
                 false => None,
@@ -1382,6 +1459,10 @@ impl Settings {
                 // Only P64 leaves RETURN-CODE not known; the next size given makes it known again.
                 if let Some((_, value)) = changes.iter().find(|(key, _)| *key == "run.return-code") {
                     self.return_code_unknown = (*value == "\"unknown\"").then(|| p64_unknown_why(&self.rules));
+                    self.return_code_untold = false;
+                }
+                if changes.iter().any(|(key, _)| *key == "storage.address") {
+                    self.address_untold = false;
                 }
                 self.change(&changes, evidence, &s.text)
             }
@@ -1500,6 +1581,8 @@ impl Settings {
             Effect::HostNumCompare(checks) => self.host_num_compare = checks,
             Effect::SpacesZero(on) => self.spaces_zero = on,
             Effect::ConstantsInNormalOrder(on) => self.constants_in_normal_order = on,
+            Effect::CurrentDate(form) => self.current_date = form,
+            Effect::SynchronizesGroups(on) => self.synchronizes_groups = on,
             Effect::BinaryLiterals(are_boolean) => self.binary_literals_are_boolean = Some(are_boolean),
             Effect::PerformDepth(depth) => self.perform_depth = depth,
             Effect::StickyPerform(is_sticky) => self.sticky_perform = is_sticky,
@@ -1691,7 +1774,13 @@ impl Settings {
             Effect::Acu(false) => {}
 
             Refused(why) => return Err(refused(&format!("the option {}", s.text), why)),
-            Effect::Unsettled(why) => return Err(refused(&format!("the option {}", s.text), &why)),
+            Effect::Unsettled(why) => {
+                // It sets ODOSLIDE (HRCDRHCDIR8Z), for what check tells of the records.
+                if s.name == "ODOOSVS" {
+                    self.change(&[("storage.after-variable-table", "\"moves\"")], Evidence::Manual, "ODOOSVS");
+                }
+                return Err(refused(&format!("the option {}", s.text), &why));
+            }
             Effect::Unknown => return Err(format!("there is no option {}", crate::password::in_directive(&s.text))),
         }
         self.show_signs(&before, s);
@@ -1836,6 +1925,21 @@ impl Settings {
             }
         }
         Ok(())
+    }
+
+    /// [MF] Whether NOBWZSTAR holds if neither form is given: up to level 11 (directives/MF.toml).
+    pub fn is_without_bwz_star_by_default(&self) -> bool {
+        Family::of(&self.rules) == Some(Family::MicroFocus) && default_form("BWZSTAR", &self.rules) == Some("NOBWZSTAR")
+    }
+
+    /// [MF] Whether the external names of the EXTERNAL entries of a program have to differ (HRLHLHPDF409).
+    pub fn external_names_differ(&self) -> bool {
+        Family::of(&self.rules) == Some(Family::MicroFocus)
+    }
+
+    /// [MF] Whether `#` can be before a data name and nowhere else in a word (MAiFIN4xY6iPJGWv~M5oZA, HRLHLHCLANU002).
+    pub fn number_sign_is_only_first(&self) -> bool {
+        Family::of(&self.rules) == Some(Family::MicroFocus)
     }
 
     /// [MF] The products up to level 10: a word has "not more than 30 characters" (lrclan of Object COBOL 4.1). A longer name is

@@ -48,6 +48,8 @@ pub struct MarkupTable {
     pub count: u32,
     pub min: u64,
     pub max: u64,
+    /// Whether a number below `min` is the point URR060.
+    pub is_point: bool,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -142,28 +144,30 @@ impl Executes for MarkupRun<'_> {
         Ok(ptr as usize..ptr as usize + len as usize)
     }
 
-    /// They are right, as the place was found.
+    /// They are numbers, as the place was found. One which is not from 1 to the number of occurrences (NOBOUND) keeps its sign:
+    /// [`cbl_given_occurrence`] reads it so.
     fn numbers(&mut self, i: &u32) -> Result<Vec<usize>, Problem> {
         let Some((_, values)) = self.meta.subscripts.iter().find(|s| s.0 == *i) else { return Ok(Vec::new()) };
-        Ok(values.iter().map(|v| self.value(*v).to_integer().expect("it was found") as usize - 1).collect())
+        Ok(values.iter().map(|v| statements::outside(self.value(*v).to_integer().expect("it was found")) as usize).collect())
     }
 
     fn bytes(&mut self, i: &u32, numbers: &[usize]) -> Result<Vec<u8>, Problem> {
         let (ptr, len) = self.located(*i, PLACE, numbers);
-        self.ctx().undefined.check_known(ptr, len as usize, self.name(i)).map_err(Problem::Text)?;
+        let policy = &self.ctx().meta.programs[self.meta.program as usize].unspecified;
+        self.ctx().undefined.check_read(ptr, len as usize, self.name(i), policy).map_err(Problem::Text)?;
         // SAFETY: what the program found, which goes on for so many bytes.
         Ok(unsafe { bytes(ptr, len) }.to_vec())
     }
 
     fn change<R>(&mut self, i: &u32, numbers: &[usize], f: impl FnOnce(&mut [u8]) -> R) -> Result<R, Problem> {
         let (ptr, len) = self.located(*i, PLACE, numbers);
-        self.ctx_mut().undefined.knows(ptr, len);
+        self.ctx_mut().undefined.defines(ptr, len);
         // SAFETY: as `bytes`.
         Ok(f(unsafe { bytes_mut(ptr, len) }))
     }
 
-    fn occurrences(&mut self, t: &MarkupTable) -> Result<(Option<i128>, u64, u64), Problem> {
-        Ok((self.value(t.count).to_integer(), t.min, t.max))
+    fn occurrences(&mut self, t: &MarkupTable, name: &str) -> Result<usize, Problem> {
+        statements::occurrences_of_table(self.value(t.count).to_integer(), t.min, t.max, t.is_point, name).map_err(Problem::Text)
     }
 
     fn text(&mut self, t: &MarkupText) -> Result<(Vec<u8>, bool), Problem> {
@@ -303,19 +307,24 @@ pub unsafe extern "C" fn cbl_xml_event(ctx: *mut Ctx, perf: *mut Performs, at: u
 }
 
 /// The number of an occurrence which the runtime gave a function of a statement, from 0, as a
-/// subscript is checked: from 1 to `max`.
+/// subscript is checked: from 1 to `max`. Where the place may be outside its table, `noted` is
+/// not null, and is told of the first number which is not, for `cbl_reached`.
 ///
 /// # Safety
 ///
-/// `ctx` is that of the run.
+/// `ctx` is that of the run, and `noted` null or the two numbers of the place.
 #[no_mangle]
-pub unsafe extern "C" fn cbl_given_occurrence(ctx: *mut Ctx, n: u64, max: u64, name: u32) -> u64 {
+pub unsafe extern "C" fn cbl_given_occurrence(ctx: *mut Ctx, n: i64, max: u64, name: u32, noted: *mut [i64; 2]) -> i64 {
     let ctx = &mut *ctx;
     if ctx.skips() {
         return 0;
     }
-    match statements::occurrence(Some(n as i128 + 1), max, ctx.text(name)) {
-        Ok(n) => n as u64,
+    let n = n as i128 + 1;
+    if !noted.is_null() && (n < 1 || n > max as i128) {
+        return crate::note_outside(n, max, &mut *noted);
+    }
+    match statements::occurrence(Some(n), max, ctx.text(name)) {
+        Ok(n) => n as i64,
         Err(text) => ctx.fail(&text),
     }
 }

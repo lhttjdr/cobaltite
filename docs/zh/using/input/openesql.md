@@ -12,7 +12,7 @@
 
 - `CHECKSINGLETON`、`NOCHECKSINGLETON` 和 `ANSI92ENTRY`（见下）。
 - `CLOSE_ON_COMMIT=NO` 和 `CLOSE_ON_ROLLBACK=NO` 使游标在 `COMMIT` 和 `ROLLBACK` 之后保持打开（GUID-A6D23CA1、GUID-773F494B），但 `ANSI92ENTRY` 会关闭不是 `WITH HOLD` 的游标（HRDBRHSQLO05）。
-- 对已打开的游标执行 `OPEN` 会将其关闭后再次打开，带 `CHECKDUPCURSOR` 时不查描述而给出 -19516 和 `24000`，但带 `ANSI92ENTRY` 时被拒绝，因为页面没有说明那时会怎样（HRDBRHSQLO0A）。
+- 对已打开的游标执行 `OPEN` 会将其关闭后再次打开，带 `CHECKDUPCURSOR` 时给出 -19516 和 `24000`，带 `ANSI92ENTRY` 时给出 -19516 和 `07005`，两者都不查描述（[游标的错误、NULL 和 EXECUTE IMMEDIATE](#游标的错误null-和-execute-immediate)）。
 - `PIC X` 宿主变量发送到其第一个 NUL 为止，带 `ALLOWNULLCHAR` 时整个发送（HRDBRHSQLO04）。
 - 带 `CURSORCASE` 时游标名按书写区分大小写，不带时不区分（HRDBRHSQLO0F）。
 - `BEHAVIOR` 决定未声明为 `SCROLL`、`KEYSET`、`DYNAMIC`、`STATIC` 或 `FORWARD` 的游标能否滚动：在默认的 `OPTIMIZED` 和 `MAINFRAME` 下，除非是 `FOR UPDATE`，游标为只读；在 `ANSI` 下，除非是 `FOR READ ONLY`（或 `DECLARE` 中的 `READ ONLY`），游标可更新；只读游标只能向前，可更新游标是 `KEYSET` 或 `DYNAMIC`，可以滚动（HRDBRHSQLO08、GUID-F656FCDD、GUID-0B03FC41）。
@@ -83,9 +83,96 @@ sets = { DEPT = "SALES" }
 
 由多个查询组成、每个后面跟 `;` 的游标，每个查询给出一个结果集（GUID-F76DC9CA）。它的 `statement` 是全部查询的文本，如 `"SELECT A FROM T; SELECT B FROM U;"`；其 `OPEN` 的答案中，第一个结果集写在 `rows` 中，其余的写在 `result-sets` 中。
 
+## 连接、游标和 other-sql
+
+使用描述文件的答案时，连接结束，它的游标也随之关闭；不可能成功的语句不会从 `other-sql` 得到 0（Visual COBOL 和 Enterprise Developer 12.0）。
+
+| 语句 | 它关闭的游标 |
+| --- | --- |
+| `DISCONNECT`（iij1742952484981）、`CONNECT RESET`（bcj1764777205979）、带 `RELEASE` 的 `COMMIT` 和 `ROLLBACK`（vky1742952484548） | 该连接的所有游标，包括 `WITH HOLD` 的 |
+| `RESET CONNECTION`（epa1742952516327） | 所有游标 |
+| `SYNCPOINT`（zzu1742952517334） | 除 `WITH HOLD` 以外的所有游标 |
+| `COMMIT` 和 `ROLLBACK`，有无 `AT` 均可 | 该连接的游标，按上面的选项。`AT` 写当前连接的名称时，就是当前连接 |
+
+- 还有其他连接时，对这样的游标执行 `FETCH` 会停止运行，因为页面只说明了有 `ANSI92ENTRY` 时的结果（-19519，见下一节）：消息为 "DISCONNECT closed the cursor C1, or may have ..."。为该 `FETCH` 写一个答案即可给出。
+- 对这样的游标执行 `CLOSE` 同样会停止运行：游标 "must be declared and opened before it can be closed"（upl1742952514415），没有页面说明否则得到什么。为该 `CLOSE` 写一个答案即可给出。
+- 对这样的游标执行 `OPEN` 会打开它，有 `CHECKDUPCURSOR` 时也一样（ssm1742952490517）。
+- 最后一个连接结束之后，语句得到 -19701，`DISCONNECT` 和 `CONNECT RESET` 得到 -19702，直到下一个 `CONNECT`。`SET CONNECTION` 不建立连接。
+  - 该语句带 `sqlcode` 的答案优先，值为错误的 `other-sql` 也优先。只有 `rows` 的答案不优先：它是数据库给出的内容，而这需要连接。
+  - 没有这样的答案时，之后读取 `SQLSTATE` 被拒绝，读取 `SQLERRMC` 是点 `USQ059`。
+- 不是任何连接的名称，因为该连接已结束，或者没有 `CONNECT` 建立过它：`SET CONNECTION` 和带该名称 `AT` 的语句是点 `USQ072`，默认拒绝，在 `unguaranteed` 下为 -19701；对它执行 `DISCONNECT` 和 `CONNECT RESET` 得到 -19702。
+- 当前连接结束而还有其他连接时，没有页面说明哪一个是当前连接（iij1742952484981）：没有 `AT` 的语句是点 `USQ130`，始终拒绝。用 `SET CONNECTION` 选择一个。
+- 在其连接结束之前准备的语句必须重新准备：对它执行 `EXECUTE`，或者 `OPEN` 它的游标，是点 `USQ131`，始终拒绝。
+- 宿主变量的值与写在文本中的名称一样指明连接。在任何 `CONNECT` 之前成功的语句，视为别处建立了连接。
+- 动态 SQL 不能含有的内容，使用 `other-sql` 时与经 ODBC 时一样是点 `USQ064`：`PREPARE` 文本中的 `SELECT INTO`、宿主变量或注释，`EXECUTE IMMEDIATE` 文本中的 `SELECT INTO`、宿主变量或参数标记，以及宿主变量个数与参数标记个数不同的 `EXECUTE`。默认拒绝；在 `unguaranteed` 下，语句得到 `other-sql` 所说的值。
+
+**受影响的程序**：使用描述文件的答案运行的 OpenESQL 程序，无论是解释执行、编译还是在 Java 中。
+
+| 程序 | 没有此规则时 | 结果 | 怎么做 |
+| --- | --- | --- | --- |
+| 在表中的某个语句之后继续读取游标 | 下一行，SQLCODE 0 | 运行停止，或 -19701 | 改正程序，或为 `FETCH` 写答案 |
+| 在其后再次打开游标，并使用 `CHECKDUPCURSOR` | -19516 | 0 | 无需处理 |
+| 在最后一个 `DISCONNECT` 之后执行语句 | `other-sql` 或其答案的 `rows` 所说的值 | -19701 或 -19702 | 改正程序，或为该语句写带 `sqlcode` 的答案 |
+| 有两个连接时，对当前连接执行 `DISCONNECT` 之后不用 `SET CONNECTION` 就继续 | `other-sql` 或 `rows` 所说的值 | 以 `USQ130` 停止运行 | 加上 `SET CONNECTION` 或 `AT` |
+| 使用已结束的连接的名称 | `other-sql` 所说的值 | 以 `USQ072` 停止运行，或 -19702 | 改正名称，或重新连接 |
+| 在表中的某个语句之后关闭游标 | 0 | 运行停止，或 -19701 | 在其之前关闭，或为 `CLOSE` 写答案 |
+| 在 `DISCONNECT` 和 `CONNECT` 之后执行之前准备的语句 | `other-sql` 所说的值 | 以 `USQ131` 停止运行 | 重新准备 |
+| 准备或执行动态 SQL 不能含有的内容 | `other-sql` 所说的值 | 以 `USQ064` 停止运行 | 改正程序，或为该语句写答案 |
+
+有了这个答案，`DISCONNECT` 之后的 `FETCH` 得到 -501：
+
+```toml
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = "FETCH C1 INTO :NAME"
+sqlcode = -501
+```
+
+测试：`cursors_closed_with_their_connection_iij1742952484981_vky1742952484548_epa1742952516327_zzu1742952517334`、`cursor_of_a_connection_which_another_program_ends_iij1742952484981`、`checkdupcursor_after_a_statement_which_closed_the_cursor_ssm1742952490517`、`statements_after_the_last_connection_ended_iij1742952484981`、`dynamic_sql_with_other_sql_usq064`；编译：`sql-connections-mf.cbl`。
+
+## 游标的错误、NULL 和 EXECUTE IMMEDIATE
+
+这些语句给出 Visual COBOL 和 Enterprise Developer 12.0 的页面所说的结果，使用描述文件的答案时和经 ODBC 时都一样。该语句自己的答案优先。
+
+| 语句 | 没有 `ANSI92ENTRY` | 有 `ANSI92ENTRY` |
+| --- | --- | --- |
+| 对已打开的游标执行 `OPEN` | 关闭后再次打开；有 `CHECKDUPCURSOR` 时为 -19516 和 `24000`（ssm1742952490517） | -19516 和 `07005`（pih1742952490398） |
+| 对未打开的游标执行 `FETCH` | 运行停止并要求写答案，因为没有页面说明它给出什么 | -19519 和 `24000` |
+| `FETCH` 取到 NULL，而宿主变量没有指示变量（wyi1742952484157） | 0、`22002` 和 `SQLWARN2`；其他列和行照常放入 | -19425、`22002` 和 `SQLWARN2`；之前的列保留，之后的列不再放入 |
+| `EXECUTE IMMEDIATE` 执行会返回行的语句（ezh1742952515167） | +1，行被丢弃 | 相同 |
+
+- 对未打开的游标执行 `FETCH` 时，`ANSI92ENTRY` 的页面只给出 SQLSTATE。-19519 来自默认的 SQLCODE 映射，它对应 Db2 的 -501，即 "the cursor identified in a FETCH or CLOSE statement is not open"（rbd1742951809525；Db2 12 for z/OS，SC27-8845-02）。
+- 游标在 `OPEN` 之前、`CLOSE` 之后，以及确定关闭了它的语句之后，是未打开的。自动提交模式之后，这一点不确定：`FETCH` 需要答案。
+- `FETCH` 自己的带 `sqlcode` 的答案保持该 SQLCODE，有 `ANSI92ENTRY` 时的 0 也一样；此时其他列照常放入。
+- -19516 之后的 `SQLERRMC` 是 "Cursor is duplicated"（hqm1742952528237）。没有页面给出 -19519 和 -19425 的文本：查看它的程序被拒绝，-19425 之后查看 `SQLERRD(3)` 的程序也一样。
+- 没有页面说明取到这样的 NULL 之后宿主变量的内容。`run` 和 Java 在程序查看它时停止；编译后的程序无法标记它，因此拒绝该 `FETCH`。`SELECT INTO` 取到这样的 NULL 时被拒绝，因为它的页面没有提到。
+- 没有页面给出 `EXECUTE IMMEDIATE` 的 +1 之后的 `SQLSTATE`：查看它的程序需要答案中有 `sqlstate`。
+- 行中值的个数与宿主变量不同，或文本比宿主变量长，是答案中的错误：运行停止。数据库会设置 `SQLWARN3` 和 `SQLWARN1`；请按程序得到的样子写这一行，并加上 `sqlwarn = [3]`。
+
+**受影响的程序**：OpenESQL 程序，无论是解释执行、编译还是在 Java 中。
+
+| 程序 | 没有此规则时 | 结果 | 怎么做 |
+| --- | --- | --- | --- |
+| 用 `ANSI92ENTRY` 再次打开已打开的游标 | 运行停止："is open already" | -19516 和 `07005` | 无需处理 |
+| 用 `ANSI92ENTRY` 从未打开的游标取行 | 运行停止："is not open" 或 "is still open after" | -19519 和 `24000` | 无需处理 |
+| 解释执行或在 Java 中，取到 NULL 而没有指示变量 | 运行停止："has NULL for" | 表中的值 | 程序使用该值时加上指示变量 |
+| 使用答案，用 `EXECUTE IMMEDIATE` 执行查询 | 运行停止："has rows" | +1 | 无需处理 |
+| 在 `CHECKDUPCURSOR` 的 -19516 之后读取 `SQLERRMC` | 空格 | "Cursor is duplicated" | 无需处理 |
+
+有了这个答案，不带指示变量的 `FETCH` 到 `:N, :NAME, :PRICE` 给出 0、`22002` 和 `SQLWARN2`，`:N` 和 `:PRICE` 得到 1 和 1.5。有 `ANSI92ENTRY` 时给出 -19425，`:PRICE` 保持原样：
+
+```toml
+[[sql]]
+statement = "SELECT A, B, C FROM T"
+rows = [[1, { null = true }, 1.5], [2, "B2", 2.5]]
+```
+
+测试：`checkdupcursor_of_open_esql`、`open_again_with_ansi92entry_before_its_answer_hrdbrhsqlo0a`、`fetch_of_a_cursor_not_open_with_ansi92entry_pih1742952490398_rbd1742951809525`、`null_without_an_indicator_in_fetch_of_open_esql_wyi1742952484157_iaf1742952518103`、`execute_immediate_which_returns_rows_ezh1742952515167`、`rows_which_do_not_fit_the_host_variables_of_open_esql_iaf1742952518103_ahi1742952516498`；经 ODBC：`open_again_with_ansi92entry_through_odbc_hrdbrhsqlo0a`、`null_without_an_indicator_in_fetch_through_odbc_wyi1742952484157`；编译：`sql-ansi92-mf.cbl`、`sql-immediate-mf.cbl`、`a_fetch_of_open_esql_which_gets_null_without_an_indicator_wyi1742952484157`。
+
 ## 日期和时间
 
-数据库的日期、时间或时间戳写作 `{ date = "2026-12-07" }`、`{ time = "13:05:09" }` 或 `{ timestamp = "2026-12-07 13:05:09.123456" }`，按 ISO 8601 的形式，可用于行和 `with` 中；它只用于 OpenESQL，并且只有 `PIC X` 宿主变量能得到它。默认按原样得到（GUID-E8BBD698、GUID-33CA5D04、GUID-E47A78EC、GUID-CEFF4D8D、GUID-B051F24F、GUID-297498B4）：
+数据库的日期、时间或时间戳写作 `{ date = "2026-12-07" }`、`{ time = "13:05:09" }` 或 `{ timestamp = "2026-12-07 13:05:09.123456" }`，按 ISO 8601 的形式，可用于行和 `with` 中；它只用于 OpenESQL，并且只有 `PIC X` 宿主变量，或日期和时间的 [SQL 类型](#文本日期和时间的-sql-类型) 的宿主变量能得到它。默认按原样得到（GUID-E8BBD698、GUID-33CA5D04、GUID-E47A78EC、GUID-CEFF4D8D、GUID-B051F24F、GUID-297498B4）：
 
 - `DATE`（`USA` 为 mm/dd/yyyy，`EUR` 为 dd.mm.yyyy）和 `DATEDELIM` 改变日期。
 - `TIME`（`ISO` 和 `EUR` 为 hh.mm.ss，`USA` 为 hh:mm AM 或 PM）和 `TIMEDELIM` 改变时间。`TIME=USA` 拒绝凌晨 1 点之前的时间，因为其页面把 00:00 AM 当作特例，却没有说明这样的时间写作 12 还是 00。
@@ -97,6 +184,29 @@ sets = { DEPT = "SALES" }
 - `DETECTDATE=SERVER` 只对数据库中类型为日期、时间或时间戳的参数这样做（Visual COBOL 12.0 的 xcz1742952523748）。
   - 通过 ODBC 时，类型由 `SQLDescribeParam` 得知；字符列得到原样的字符。只在两种形式不同时才询问驱动程序，驱动程序不给出类型时，语句被拒绝。测试 `detectdate_server_through_odbc_xcz1742952523748`。
   - 描述文件的答案不给出类型，因此 `CLIENT` 会以另一种形式发送的宿主变量被拒绝。测试 `dates_and_times_of_open_esql`。
+
+### 文本、日期和时间的 SQL 类型
+
+OpenESQL 用于文本、日期和时间的数据类型 `SQL TYPE IS` 生成其页面给出的项，每个都是一个宿主变量。`TYPE` 和 `IS` 可以省略，如 `03 mf-col-date sql type date`（Server Express 5.1 的 `dbdtyp.htm`）。
+
+| 类型 | 生成的项（Visual COBOL 12.0） |
+| --- | --- |
+| `CHAR(n)`、`CHAR-VARYING(n)` | `PIC X(n)`（szi1742952543271、vae1742952543366） |
+| `LONG-VARCHAR(n)` | 由 `-LEN PIC S9(9) COMP-5` 和 `-VAL PIC X(n)` 组成的集团项（nlr1742952543465） |
+| `DATE`、`TIME`、`TIMESTAMP`、`TIMESTAMP-OFFSET` | `PIC X(10)`、`X(8)`、`X(29)`、`X(36)`（igx1742952527848、wjt1742952527946、ymh1742952528027、jvj1742952544020） |
+| `DATE-RECORD` | 由 `-YEAR`、`-MONTH`、`-DAY` 组成的集团项，都是 `COMP-5`（ick1742952543825） |
+| `TIME-RECORD` | 由 `-HOUR`、`-MIN`、`-SEC` 组成的集团项（guj1742952543923） |
+| `TIMESTAMP-RECORD` | 以上两者的项，加上 `-FRAC PIC 9(9) COMP-5`（rkz1742952528124） |
+| `TIMESTAMP-OFFSET-RECORD` | `TIMESTAMP-RECORD` 的项，加上 `-TZ-HOUR` 和 `-TZ-MIN`（iht1742952544101） |
+
+- `CHAR-VARYING` 发送时去掉末尾的空格，全是空格时发送一个空格，与 `PICXBINDING` 无关。`LONG-VARCHAR` 按其长度项发送文本，接收时长度项得到收到的长度。
+- `DATE`、`TIME` 和 `TIMESTAMP` 的文本符合 `DATE`、`TIME` 和 `TSTAMPSEP` 的格式时，按 ISO 8601 的形式发送，没有 `DETECTDATE` 时也一样（xcz1742952523748）。在 `with` 中，这样的值写作 `{ date = ... }`、`{ time = ... }` 或 `{ timestamp = ... }`。其他文本按原样发送。
+- 记录也作为日期、时间或时间戳发送，并从这样的值得到各项。小数秒按“左对齐”发送：678000000 就是 .678。
+- 在描述中，带偏移的值写作文本：`'1994-05-24 12:34:00.000 +02:00'`。
+- 以下情况程序在发送或存入任何内容之前停止：记录中的内容不是日期或时间（如 13 月）；偏移的小时和分钟符号不同；记录得到其他类型的值；`TIME-RECORD` 得到带小数秒的时间，因为它没有对应的项。全为零的小数秒（`13:05:09.0000000`）可以接受。
+- 记录得到不为 0 的小数秒是点 `USQ135`，默认拒绝；`unguaranteed` 下给出其各位数字组成的数，.678 为 678。`TIMESTAMP-OFFSET-RECORD` 得到早于 UTC 且带分钟的偏移（如 `-02:30`）是点 `USQ136`，默认拒绝；`unguaranteed` 下分钟与小时同号，即 -2 和 -30（[手册未规定的行为](../../unspecified-behaviour.md)）。
+- 没有 OpenESQL（`sql = "openesql"` 或指令 `SQL`）时它们不能作为宿主变量，因为它们是 "OpenESQL only"。`TIMESTAMP` 例外，它属于 "OpenESQL and DB2 ECM"（ymh1742952528027）：方言 MF 使用其他预编译器时，它是 `PIC X(29)` 宿主变量。测试 `timestamp_of_db2_ecm_ymh1742952528027_goy1742952541121`。
+- 测试 `characters_of_sql_types_of_open_esql_szi1742952543271_vae1742952543366_nlr1742952543465`、`dates_of_sql_types_of_open_esql_igx1742952527848_wjt1742952527946_ymh1742952528027_xcz1742952523748`、`records_of_dates_of_open_esql_ick1742952543825_guj1742952543923_rkz1742952528124_iht1742952544101`、`fractions_and_offsets_of_records_usq135_usq136_rkz1742952528124_iht1742952544101`、`sql_types_of_openesql_szi1742952543271_to_iht1742952544101_dbdtyp`、`sql_types_of_open_esql_without_it_szi1742952543271_ick1742952543825`；通过 ODBC 的 `sql_types_through_odbc_vae1742952543366_nlr1742952543465_ick1742952543825_rkz1742952528124`。
 
 ### 日期和时间的 SET OPTION
 
@@ -181,6 +291,9 @@ PgMap = ["1, 21000, , -811, 21000", "0, 00000, 'duplicate', -803, 22002, Unique 
 
 `OPEN` 的行就是各 `FETCH` 语句得到的行，对 `KEYSET` 或 `DYNAMIC` 游标也是如此，尽管这类游标会显示打开期间行中的改动。OpenESQL 与 Db2 不同之处：
 
+- 预备语句的 `DECLARE C1 CURSOR FOR S` 后面可以有 `FOR READ ONLY` 或 `FOR UPDATE [OF 列]`（DECLARE CURSOR，Visual COBOL 12.0 的 vrs1742952484075）。以下情况被拒绝，因为没有页面说明以哪个为准：声明为 `READ ONLY` 或 `FAST FORWARD` 的游标带 `FOR UPDATE`；通过 ODBC 时，预备的文本带有另一个子句。测试 `prepared_cursor_for_read_only_and_update_dbdyna_vrs1742952484075`、`prepared_cursor_for_read_only_through_odbc_vrs1742952484075`。
+- `INCLUDE sqlca` 无论大小写、在任何平台上都能找到 OpenESQL 的 SQLCA（Visual COBOL 9.0 的 GUID-0BEAA445，Enterprise Developer 12.0 的 rfw1742951802437）。复制文件的文件夹中有自己的 `sqlca.cpy` 时，先取它。测试 `sqlca_of_openesql_in_lower_case_guid_0beaa445_rfw1742951802437`。
+- `CALL ... INTO :result` 被拒绝：在 OpenESQL 中它属于指令 `PROCOB`，而该指令 "Applies to .NET applications only"（iwp1742952484631、iaq1742951816041）。`:result = CALL ...` 给出存储过程的返回值。测试 `call_into_of_open_esql_iaq1742951816041_iwp1742952484631`。
 - `WHENEVER SQLWARNING` 对应 SQLCODE +1；100 以外的其他正值不属于任何条件。
 - 答案中有多行的 `SELECT ... INTO` 保留第一行，并给出 SQLCODE +1、`SQLSTATE` `21000` 和 `SQLWARN4`，除非答案写了 `sqlcode`；有 `NOCHECKSINGLETON` 时给出 0 和 `00000`（HRDBRHSQLO0B）。有 `CHECKSINGLETON`（-811）或 `ANSI92ENTRY`（-1）而答案没有 `sqlcode` 时被拒绝，因为页面没有说明此时宿主变量得到什么。
 - `FETCH` 把它取到的行数，即“实际取得的行数”，放入 `SQLERRD(3)`，使用 `FOR :N` 和表时、行来自它自己的回答时也是如此：它不是 Pro*COBOL 那样的累计数（FETCH，HRDBRHESQL0I）。测试 `cursors_of_open_esql`。
@@ -404,7 +517,7 @@ SQLCODE 和 SQLSTATE 来自驱动的诊断信息：
   - `OPEN` 的 `USING` 中的宿主表是点 `USQ090`，在程序转换为中间表示时、在每个级别都被拒绝，有没有数据库都一样：宿主数组的页面没有提到 `OPEN`，`OPEN` 也没有 `FOR`（12.0 的 xth1742952515813）。测试 `host_tables_in_open_of_open_esql_usq090`。
 - `SELECT INTO`：一行；没有行是 100；多于一行时保留第一行，按上文 `CHECKSINGLETON` 的规则（HRDBRHSQLO0B）。只有第一行放进宿主变量；第二行只用来说明还有更多行。带 `CHECKSINGLETON` 或 `ANSI92ENTRY` 时多于一行被拒绝，因为页面没有说宿主变量这时得到什么。测试 `select_into_and_cursors_through_odbc_hrdbrhsqlo0b`、`not_done_through_odbc_yet_hrdbrhsqlo0b`。
 - 查询的 `DECLARE CURSOR`、`OPEN`、`FETCH`（一行）和 `CLOSE`。最后一行之后 `FETCH` 是 100（HRDBRHESQL0I）。
-  - 对已打开的游标执行 `OPEN`，在它被拒绝的情况下（带 `ANSI92ENTRY`，见上文），在数据库执行查询之前就被拒绝。测试 `open_again_with_ansi92entry_through_odbc_hrdbrhsqlo0a`。
+  - 对已打开的游标执行 `OPEN`，在它是错误的情况下（带 `ANSI92ENTRY` 或 `CHECKDUPCURSOR`，见上文），在数据库执行查询之前就给出该错误。测试 `open_again_with_ansi92entry_through_odbc_hrdbrhsqlo0a`。
   - `OPEN` 在查询执行之前向驱动程序请求游标的类型、并发和敏感性，并把 COBOL 游标的名称作为它的游标名。测试 `scrollable_cursors_through_odbc_wyi1742952484157`、`cursors_through_odbc_by_behavior_hrdbrhsqlo08`。
     - 类型是 `DECLARE CURSOR` 的滚动选项（`KEYSET`、`DYNAMIC`、`STATIC`、`FORWARD`），即 ODBC 中同名的游标类型（DECLARE CURSOR，Visual COBOL 12.0 的 vrs1742952484075）。
     - 没有滚动选项时由 `BEHAVIOR` 决定：可更新的游标取 `UPD_CURSOR`，默认 `KEYSET`，SQL Server 上为 `DYNAMIC`；只读的游标取 `RO_CURSOR`，默认 `FORWARD`（HRDBRHSQLO08、BKDBDBESQL08F004、BKDBDBESQL08F006："standard ODBC types"）。`kind = "sqlserver"` 时没有 `RO_CURSOR` 的只读游标被拒绝：其默认值是 "FORWARD or IC_FH"（HRDBRHSQLO08），在支持 MARS 的连接上 `IC_FH` 变为 `FORWARD`（BKDBDBESQL08F004），而输入的描述没有说明连接是否支持 MARS。
@@ -438,8 +551,8 @@ SQLCODE 和 SQLSTATE 来自驱动的诊断信息：
   - `VARBINARY` 和 `LONG-VARBINARY` 的声明在使用 OpenESQL 时，以及方言 MF 没有指定预编译器时，生成 OpenESQL 的项目；其他情况生成 Db2 的项目（SC27-8845-02，Table 61）。`SQL TYPE IS ROWID` 被拒绝，因为它是 "Valid for DB2 ECM but only for DB2 for z/OS servers"（rno1742952542912、eqd1742952542107）。测试 `sql_types_by_precompiler_guid_03f56450_guid_b5be97b5_rno1742952542912`、`rowid_of_db2_ecm_rno1742952542912_eqd1742952542107`。
   - `PIC X` 宿主变量按 `PICXBINDING` 发送（Visual COBOL 12.0 的 ski1742952487030，11.0 的 GUID-B62C5427）。`DEFAULT` 去掉末尾空格，全是空格时发送一个空格，作为定长数据（`SQL_CHAR`）。`PAD` 和 `FIXED` 保留空格，作为定长数据。`TRIM` 和 `VARIABLE` 与 `DEFAULT` 相同，但作为变长数据（`SQL_VARCHAR`）。`TRIMALL` 对全是空格的变量发送空字符串。测试 `picxbinding_through_odbc_ski1742952487030`。`DETECTDATE` 转换过的日期、时间或时间戳，在 `PAD` 和 `FIXED` 时用空格补足到宿主变量的长度，其他值时末尾没有空格。测试 `detectdate_server_through_odbc_xcz1742952523748`。
   - 对 SQL Server，`DEFAULT` 在 SBCS 区域设置下发送定长数据，在 DBCS 区域设置下发送变长数据。描述没有给出区域设置，所以 `DEFAULT` 且 `kind = "sqlserver"` 时的 `PIC X` 宿主变量被拒绝。
-  - 对未打开的游标，或已被 `COMMIT`、`ROLLBACK` 关闭的游标执行 `CLOSE`，与 `FETCH` 一样被拒绝：页面没有给出它的 SQLCODE。
-  - 长于 `SQLGetData` 缓冲区的值分段读取，驱动程序给出长度 `SQL_NO_TOTAL` 时也一样；其他负的长度被拒绝（测试 `lengths_of_sqlgetdata_with_sql_no_total`）。除了二进制列和给 `COMP-1`、`COMP-2` 的浮点列（见下），列以文本（`SQL_C_CHAR`）返回：数字按其数字，日期、时间和时间戳作为日期时间，由 [日期和时间](#日期和时间) 放进 `PIC X`；时间戳带驱动程序给出的 1 到 9 位小数秒。它们与答案中的相同值一样放进宿主变量，包括指示变量和 NULL（测试 `nulls_and_timestamps_through_odbc_guid_e8bbd698_hrdbrhesql13`）。长于其 `PIC X` 宿主变量的日期、时间或时间戳被拒绝，对宿主变量过大的数字、给没有指示变量的宿主变量的 NULL 也被拒绝。给非数字宿主变量（如 `PIC X`）的数字被拒绝，无论来自列还是例程：页面中数字只对应数字宿主变量（uie1742952528511），没有页面说明数字会怎样写成字符（[查找记录](../../evidence/sql.md#openesql-numbers-into-characters)）；在 SQL 中用 CAST 可以得到字符。`NaN` 暂时被拒绝，答案中没有的形式的日期或时间也一样（测试 `cells_of_the_driver_hrdbrhesql13`）；psqlODBC 把 `infinity` 给成 9999-12-31 23:59:59。测试 `not_done_through_odbc_yet_hrdbrhsqlo0b`。
+  - 对未打开的游标，或已被 `COMMIT`、`ROLLBACK` 关闭的游标执行 `CLOSE` 会被拒绝，因为页面没有给出它的 SQLCODE；没有 `ANSI92ENTRY` 时的 `FETCH` 也一样。
+  - 长于 `SQLGetData` 缓冲区的值分段读取，驱动程序给出长度 `SQL_NO_TOTAL` 时也一样；其他负的长度被拒绝（测试 `lengths_of_sqlgetdata_with_sql_no_total`）。除了二进制列和给 `COMP-1`、`COMP-2` 的浮点列（见下），列以文本（`SQL_C_CHAR`）返回：数字按其数字，日期、时间和时间戳作为日期时间，由 [日期和时间](#日期和时间) 放进 `PIC X`；时间戳带驱动程序给出的 1 到 9 位小数秒。它们与答案中的相同值一样放进宿主变量，包括指示变量和 NULL（测试 `nulls_and_timestamps_through_odbc_guid_e8bbd698_hrdbrhesql13`）。长于其 `PIC X` 宿主变量的日期、时间或时间戳被拒绝，对宿主变量过大的数字、在 `FETCH` 以外给没有指示变量的宿主变量的 NULL 也被拒绝（[游标的错误、NULL 和 EXECUTE IMMEDIATE](#游标的错误null-和-execute-immediate)）。给非数字宿主变量（如 `PIC X`）的数字被拒绝，无论来自列还是例程：页面中数字只对应数字宿主变量（uie1742952528511），没有页面说明数字会怎样写成字符（[查找记录](../../evidence/sql.md#openesql-numbers-into-characters)）；在 SQL 中用 CAST 可以得到字符。`NaN` 暂时被拒绝，答案中没有的形式的日期或时间也一样（测试 `cells_of_the_driver_hrdbrhesql13`）；psqlODBC 把 `infinity` 给成 9999-12-31 23:59:59。测试 `not_done_through_odbc_yet_hrdbrhsqlo0b`。
     - 把数字放入 `PIC X` 时，程序停止，消息为 `not supported: the number 5 which the database gives for QTY-TEXT, which is no numeric host variable, …`，后面是该语句。请改用数字宿主变量，或让数据库按它自己的形式写成字符：
 
       ```cobol
@@ -466,7 +579,7 @@ SQLCODE 和 SQLSTATE 来自驱动的诊断信息：
   - 文本原样交给驱动，因此错误出现在 `PREPARE` 还是 `EXECUTE` 由驱动决定；`SQLERRD(3)` 和事务的结束与程序中直接写出的语句相同。与那里一样，只执行查询和原样发送的语句，其他语句在驱动之前被拒绝。
   - `EXECUTE IMMEDIATE` 的结果集被丢弃："If any rows are returned, SQLCODE is set to +1"（ezh1742952515167）。没有行的结果集没有返回行，因此为 0。页面没有给出 +1 时的 SQLSTATE，而是否有行只有在语句运行之后才知道，所以程序在 +1 之后查看 SQLSTATE 的地方结束。使用 `TESTSQLSTATE` 时语句本身要依据 SQLSTATE，因此在驱动执行返回结果集的语句之前就被拒绝（`EXECUTE IMMEDIATE` 为此先准备文本）。
   - 空文本为 -19957 "Statement text not found or empty"（hqm1742952528237）。
-  - 所在连接被 `CONNECT RESET` 之后，语句不再是已准备的，对它的 `EXECUTE` 被拒绝。
+  - 所在连接被 `CONNECT RESET` 之后，对语句的 `EXECUTE` 是点 `USQ131`，始终拒绝：请重新准备。
   - 用 `EXECUTE` 执行返回结果集的语句是点 `USQ063`：页面只说不能这样做。默认在驱动执行之前拒绝；在 `unguaranteed` 下结果集像 `EXECUTE IMMEDIATE` 那样被丢弃。测试 `execute_of_a_query_through_odbc_usq063`。
   - 页面说动态语句不能含有的内容是点 `USQ064`：`PREPARE` 文本中的 `SELECT INTO`、宿主变量或注释，`EXECUTE IMMEDIATE` 文本中的 `SELECT INTO`、宿主变量或参数标记，以及宿主变量个数与参数标记个数不同的 `USING`。默认在询问驱动之前拒绝；在 `unguaranteed` 下原样交给驱动。测试 `dynamic_sql_through_odbc_usq064`。
   - 已准备语句属于 `PREPARE` 时的连接。当前连接是其他连接时执行 `EXECUTE` 或打开其游标是点 `USQ065`，由于没有页面说明它在哪个连接上运行，在所有级别都拒绝。测试 `prepared_at_another_connection_through_odbc_usq065`。

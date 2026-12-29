@@ -341,6 +341,90 @@ SHOPDB  |HIDAM
     check(&format!("[ims]\n[[ims.pcbs]]\ntype = 'io'\n{SHOP}"), &program(data, "", "", procedure), expected);
 }
 
+/// Without its length a group with OCCURS DEPENDING ON has that by the number of its occurrences in EXEC DLI, and KEYFEEDBACK with the
+/// number in it and nothing behind it the greatest, as a sending and a receiving item of COBOL (Enterprise COBOL 6.4 Language Reference,
+/// pp. 205 and 206). A part by reference modification has its own.
+#[test]
+fn groups_with_occurs_depending_on_without_their_length_p_205() {
+    let data = "01 USED PIC 9 VALUE 7.\n01 K.\n 05 KC PIC X OCCURS 1 TO 7 DEPENDING ON USED.\n01 KF.\n 05 KN PIC 9.\n 05 KT PIC X OCCURS 1 TO 7 DEPENDING ON KN.";
+    // LOG needs the I/O PCB, which is the first.
+    let shop = format!("[ims]\n[[ims.pcbs]]\ntype = 'io'\n{SHOP}");
+    let run = |procedure: &str, expected: &str| check(&shop, &program(data, "", "", procedure), expected);
+    run("MOVE 'ABCDEFG' TO K. MOVE 3 TO USED. DLI{LOG FROM(K)}. DLI{LOG FROM(K) LENGTH(5)}.", "DL/I LOG 'ABC'\nDL/I LOG 'ABCDE'\n");
+    run("MOVE '1abcdefg' TO KF. MOVE 2 TO KN. DLI{LOG FROM(KF)}.", "DL/I LOG '2ab'\n");
+    run("MOVE 'ABCDEFG' TO AREA. DLI{LOG FROM(AREA(2:3))}.", "DL/I LOG 'BCD'\n");
+    let get = |keys: &str| format!("MOVE '0029999' TO K. MOVE 3 TO USED. DLI{{GU USING PCB(2) SEGMENT(CUST) KEYS({keys}) INTO(AREA)}}. DISPLAY DIBSTAT '|' AREA(1:10).");
+    run(&get("K"), "  |002BOB\n");
+    run(&get("K(1:3)"), "  |002BOB\n");
+    let feedback = |set: &str, item: &str| format!("{set} DLI{{GU USING PCB(2) KEYFEEDBACK({item}) SEGMENT(CUST) WHERE(CUSTNO = '002') INTO(AREA)}}. DISPLAY DIBSTAT '|' {item}.");
+    run(&feedback("MOVE 3 TO USED.", "K"), "  |002\n");
+    // The number is in it: the greatest length, whatever it was.
+    let whole = feedback("MOVE 1 TO KN.", "KF").replace("DISPLAY DIBSTAT '|' KF", "DISPLAY DIBSTAT '|' KN KT(1) KT(2)");
+    run(&whole, "  |002\n");
+    // "If the area is not long enough, the key is truncated" (SC18-7811-02, p. 38); DIBKFBL has "the actual length of the full
+    // concatenated key" (p. 8).
+    for (used, option) in [(2, "KEYFEEDBACK(K)"), (7, "KEYFEEDBACK(K(1:2))"), (7, "KEYFEEDBACK(K) FEEDBACKLEN(2)")] {
+        let get = format!("GU USING PCB(2) {option} SEGMENT(CUST) WHERE(CUSTNO = '002') INTO(AREA)");
+        for command in [get.clone(), format!("RETRIEVE USING PCB(2) {option}")] {
+            run(
+                &format!("DLI{{{}}}. MOVE 7 TO USED. MOVE 'zzzzzzz' TO K. MOVE {used} TO USED. DLI{{{command}}}. MOVE 4 TO USED. DISPLAY DIBSTAT '|' K. IF DIBKFBL = 3 DISPLAY 'all'.", get.replace(option, "")),
+                "  |00zz\nall\n",
+            );
+        }
+    }
+    // The number is in the group and an item of the record behind it: "the actual length, rather than the maximum length, is used"
+    // (p. 206), which is that of before. Micro Focus has no such exception (HRLHLHPDF40F).
+    let behind = "01 KR.\n 05 KG.\n  10 KN PIC 9.\n  10 KT PIC X OCCURS 1 TO 7 DEPENDING ON KN.\n 05 KZ PIC X.";
+    let source = program(behind, "", "", "MOVE 1 TO KN. MOVE '.' TO KZ. DLI{GU USING PCB(2) KEYFEEDBACK(KG) SEGMENT(CUST) WHERE(CUSTNO = '002') INTO(AREA)}. MOVE 1 TO KN. DISPLAY KT(1) KZ. MOVE 2 TO KN. DISPLAY KT(2).");
+    for (dialect, expected) in [(cobaltite_semantics::Dialect::default(), "0.\n.\n"), (cobaltite_semantics::Dialect::MicroFocus, "0.\n2\n")] {
+        let (out, result, _) = outcome_at(&shop, &source, dialect, &[]);
+        assert_eq!((out.as_str(), result), (expected, Ok(0)), "{dialect:?}");
+    }
+    // `docs/using/occurs-count.md`, whose program has the columns of a fixed source.
+    let docs = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs");
+    for (folder, heading) in [("", "A group in `EXEC DLI` without its length"), ("zh/", "`EXEC DLI` 中没有给出长度的组项"), ("ja/", "長さを書かない `EXEC DLI` の集団項目")] {
+        let page = std::fs::read_to_string(docs.join(folder).join("using/occurs-count.md")).unwrap().replace("\r\n", "\n");
+        let part = page.split_once(&format!("\n## {heading}\n")).unwrap().1.split("\n## ").next().unwrap();
+        let source = part.split_once("```cobol\n").unwrap().1.split_once("```").unwrap().0;
+        let shorter = source.replace("log from(line-out)", "log from(line-out(1:2))");
+        let longer = source.replace("log from(line-out)", "log from(line-out) length(5)");
+        for (source, text) in [(source, "DL/I LOG 'AB'"), (&shorter, "DL/I LOG 'AB'"), (&longer, "DL/I LOG 'ABCDE'")] {
+            assert!(part.contains(&format!("`{text}`")), "{folder}: {text}");
+            check(&shop, source, &format!("{text}\n"));
+        }
+        assert!(["`log from(line-out(1:2))`", "`log from(line-out) length(5)`", "`with KEYS of 2 bytes`", "`UDL004`", "`DIBKFBL`"].iter().all(|t| part.contains(t)), "{folder}");
+    }
+}
+
+/// UDL004: KEYS with fewer bytes than the concatenated key has, by KEYLENGTH, the number of occurrences or a part. "Specifies the length
+/// of the concatenated key" (KEYLENGTH, SC18-7811-02, p. 40) does not tell what a shorter one does. Refused at every level, before the
+/// database is looked at.
+#[test]
+fn keys_shorter_than_the_concatenated_key_udl004_sc18_7811_02_p_40() {
+    let data = "01 USED PIC 9 VALUE 7.\n01 K.\n 05 KC PIC X OCCURS 1 TO 7 DEPENDING ON USED.";
+    let cases = [
+        ("GU", 2, "SEGMENT(CUST) KEYS(K) INTO(AREA)", 2, "CUST", 3),
+        ("GU", 3, "SEGMENT(CUST) KEYS(K(1:2)) INTO(AREA)", 2, "CUST", 3),
+        ("GN", 7, "SEGMENT(CUST) KEYS(K) KEYLENGTH(2) INTO(AREA)", 2, "CUST", 3),
+        ("GU", 3, "SEGMENT(ORDER) KEYS(K) INTO(AREA)", 3, "ORDER", 7),
+        ("ISRT", 2, "SEGMENT(CUST) KEYS(K) SEGMENT(NOTE) FROM(AREA)", 2, "CUST", 3),
+    ];
+    for (command, used, rest, has, name, needed) in cases {
+        let procedure = format!("MOVE '0020003' TO K. MOVE {used} TO USED. DISPLAY 'start'. DLI{{{command} USING PCB(1) {rest}}}. DISPLAY 'not here'.");
+        for level in [None, Some("measured"), Some("unguaranteed"), Some("UDL004=unguaranteed")] {
+            let levels: Vec<&str> = level.into_iter().collect();
+            let (out, result, _) = outcome_at(&shop(), &program(data, "", "", &procedure), Default::default(), &levels);
+            let text = format!("not supported: EXEC DLI {command} with KEYS of {has} bytes for {name}, whose concatenated key has {needed}, as no manual tells what it does then (UDL004 unspecified.dli.short-concatenated-key, unknown: ");
+            assert!(out == "start\n" && result.as_ref().is_err_and(|e| e.contains(&text) && e.contains("; no level accepts it")), "{level:?} {rest}: {out}{result:?}");
+        }
+    }
+    // As long as the key, and longer.
+    for (used, name, got) in [(3, "CUST", "001ALICE"), (7, "CUST", "001ALICE"), (7, "ORDER", "0002BBBB")] {
+        let procedure = format!("MOVE '0010002' TO K. MOVE {used} TO USED. DLI{{GU USING PCB(1) SEGMENT({name}) KEYS(K) INTO(AREA)}}. DISPLAY AREA(1:8).");
+        check(&shop(), &program(data, "", "", &procedure), &format!("{got}\n"));
+    }
+}
+
 #[test]
 fn statuses_which_end_the_program() {
     let procedure = "DLI{GU SEGMENT(NOSUCH) INTO(AREA)}. DISPLAY 'not here'.";

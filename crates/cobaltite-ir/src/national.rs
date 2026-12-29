@@ -30,6 +30,9 @@ pub(crate) enum DbcsLiteral {
     Quoted,
     /// No DBCS literal, but a boolean one, `B"1010"`, or the value of a level 88 of a bit data item: see `bits.rs`.
     Boolean,
+    /// No DBCS literal, but a `B"1010"` which is a number (BINLIT, GUID-9B910ADC), whose size as characters no page tells:
+    /// see `binary_number`.
+    Binary,
 }
 
 impl DbcsLiteral {
@@ -491,7 +494,6 @@ impl Lowerer<'_> {
         }
         self.needs_national(&format!("{name}, and other items with USAGE NATIONAL or DISPLAY-1"), &item.node)?;
         let Some(picture) = &item.picture else { return no("has no picture".into()) };
-        let comma = self.program.pictures.decimal_point_is_comma;
         let edited = |e: std::result::Result<Editing, String>| e.map(Kind::NationalEdited).or_else(no);
         if item.usage == Usage::Display1 {
             return match picture.category {
@@ -509,7 +511,14 @@ impl Lowerer<'_> {
                 no(format!("has more than {} digits", self.rules.max_digits))
             }
             Category::NumericEdited | Category::Numeric if item.blank_when_zero || picture.category == Category::NumericEdited => {
-                edited(Editing::numeric(&picture.text, picture.digits, picture.scale, comma, item.blank_when_zero).map(|e| self.with_currency_string(e, &picture.text)))
+                let editing = crate::currency::numeric_editing(self.program, picture, item.blank_when_zero);
+                // "If literal-6 is of class alphanumeric, the associated currency symbol may be used only to define a
+                // numeric-edited item with usage display" (HRLHLHPDF205): the bytes of such a string are not national.
+                // USAGE NATIONAL is for a picture of a national or national-edited item (HRLHLHPDF40Q).
+                edited(editing.and_then(|e| match e.currency_string() {
+                    Some(s) if !s.is_ascii() => Err("not supported: a currency string which is not ASCII in an item with USAGE NATIONAL (HRLHLHPDF205)".into()),
+                    _ => Ok(e),
+                }))
             }
             Category::Numeric => {
                 let place = match item.sign {

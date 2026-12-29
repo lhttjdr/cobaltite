@@ -256,19 +256,48 @@ fn overloaded_subprograms_and_packages() {
     let mut b = vec![Bind { value: None, kind: BindKind::Number }];
     let e = run("BEGIN :1 := OVP5.F(1); END;", &mut b, &mut NoSql, &mut session, &options).unwrap_err();
     assert!(format!("{e:?}").contains("PLS-00307") && format!("{e:?}").contains("too many declarations of 'F' match this call"), "{e:?}");
-    // Stored subprograms of the session: overloads of different parameter lists; OR REPLACE
-    // replaces the overload of its signature; not OR REPLACE on the same signature is ORA-00955.
+    // A stored subprogram has its name alone: OR REPLACE replaces it whatever its parameters, and one of another kind is ORA-00955
+    // (PL/SQL Language Reference 19, "Overloaded Subprograms": only nested and packaged ones; measured on Oracle Database Free 23.26.4).
     create("CREATE OR REPLACE PROCEDURE SP(X NUMBER) IS BEGIN NULL; END;", &mut NoSql, &mut session, &options).unwrap();
-    create("CREATE OR REPLACE FUNCTION SP(X VARCHAR2) RETURN NUMBER IS BEGIN RETURN 5; END;", &mut NoSql, &mut session, &options).unwrap();
-    let mut b = vec![Bind { value: None, kind: BindKind::Number }];
-    run("BEGIN SP(1); :1 := SP('a'); END;", &mut b, &mut NoSql, &mut session, &options).unwrap();
-    assert_eq!(b[0].value.as_deref(), Some("5"));
-    let e = create("CREATE PROCEDURE SP(X NUMBER) IS BEGIN NULL; END;", &mut NoSql, &mut session, &options).unwrap_err();
-    assert!(format!("{e:?}").contains("ORA-00955"), "{e:?}");
+    for other in ["CREATE OR REPLACE FUNCTION SP(X VARCHAR2) RETURN NUMBER IS BEGIN RETURN 5; END;", "CREATE PROCEDURE SP(X NUMBER, Y NUMBER) IS BEGIN NULL; END;", "CREATE OR REPLACE PACKAGE SP IS X NUMBER; END;"] {
+        let e = create(other, &mut NoSql, &mut session, &options).unwrap_err();
+        assert!(format!("{e:?}").contains("ORA-00955"), "{other}: {e:?}");
+    }
     create("CREATE OR REPLACE PROCEDURE SP(X NUMBER, Y NUMBER) IS BEGIN NULL; END;", &mut NoSql, &mut session, &options).unwrap();
     let mut none: Vec<Bind> = Vec::new();
-    let e = run("BEGIN SP(1, 2, 3); END;", &mut none, &mut NoSql, &mut session, &options).unwrap_err();
+    run("BEGIN SP(1, 2); END;", &mut none, &mut NoSql, &mut session, &options).unwrap();
+    let e = run("BEGIN SP(1); END;", &mut none, &mut NoSql, &mut session, &options).unwrap_err();
     assert!(format!("{e:?}").contains("PLS-00306") && format!("{e:?}").contains("wrong number or types of arguments in call to 'SP'"), "{e:?}");
+}
+
+/// A PIC N host variable of more than the 8191 characters which a bind has at least (Pro*COBOL Developer's Guide 26, 14.8.5) is as large
+/// as its value, as the database path binds it.
+#[test]
+fn a_national_bind_has_the_size_of_its_value() {
+    let mut b = vec![Bind { value: Some("\u{3042}".repeat(9000)), kind: BindKind::National }, Bind { value: None, kind: BindKind::Number }];
+    run("BEGIN :1 := :1; :2 := LENGTH(:1); END;", &mut b, &mut NoSql, &mut Session::default(), &Options::default()).unwrap();
+    assert_eq!((b[0].value.as_ref().map(|v| v.chars().count()), b[1].value.as_deref()), (Some(9000), Some("9000")));
+}
+
+/// The messages of the interpreter have no ids of tasks, which mean nothing to a user.
+#[test]
+fn messages_have_no_ids_of_tasks() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let mut files: Vec<_> = std::fs::read_dir(root.join("src")).unwrap().map(|f| f.unwrap().path()).collect();
+    files.push(root.join("../cobaltite-description/src/sql/interpreted.rs"));
+    files.push(root.join("../cobaltite-description/src/sql/sizes.rs"));
+    files.push(root.join("../cobaltite-description/src/sql/oracle.rs"));
+    files.push(root.join("../cobaltite-description/src/sql/to_database.rs"));
+    for file in files {
+        // Not the tests of the file, which are at its end.
+        for (i, line) in std::fs::read_to_string(&file).unwrap().lines().enumerate().take_while(|(_, line)| line.trim() != "#[cfg(test)]") {
+            let code = line.split("//").next().unwrap();
+            // Not a part of a name, as of the character set RST104090.
+            let bytes = code.as_bytes();
+            let id = (0..bytes.len()).any(|k| bytes[k] == b'T' && (k == 0 || !bytes[k - 1].is_ascii_alphanumeric()) && bytes.get(k + 1..k + 5).is_some_and(|d| d.iter().all(u8::is_ascii_digit)));
+            assert!(!id, "{}:{}: {line}", file.display(), i + 1);
+        }
+    }
 }
 
 /// %ROWTYPE without a database (LR 23, ch. 14, "%ROWTYPE Attribute"; ch. 5, "Using %ROWTYPE"):
@@ -1063,4 +1092,202 @@ fn single_handler_for_multiple_exceptions_12_8() {
         run(&block, &mut [], &mut sql, &mut session, &Options::default()).unwrap_or_else(|e| panic!("{item}: {e:?}"));
         assert_eq!(get_line(&mut session), (Some(printed.into()), Some("0".into())));
     }
+}
+
+/// A database of one row with one column, which tells the formats of its session, a table T and a procedure P of its own, and counts what it executes.
+struct OfOne {
+    column: Bind,
+    timestamp_tz: &'static str,
+    executed: usize,
+}
+
+impl cobaltite_plsql::Sql for OfOne {
+    fn parse(&mut self, text: &str) -> cobaltite_plsql::Answered<cobaltite_plsql::Checked> {
+        Ok(cobaltite_plsql::Checked::Statement { columns: if text.starts_with("SELECT") { vec![181] } else { Vec::new() } })
+    }
+    fn execute(&mut self, _: &cobaltite_plsql::Statement) -> cobaltite_plsql::Answered<cobaltite_plsql::Executed> {
+        self.executed += 1;
+        Ok(cobaltite_plsql::Executed { rows: vec![vec![self.column.clone()]], count: 1 })
+    }
+    fn execute_returning(&mut self, _: &cobaltite_plsql::Statement, _: &[cobaltite_plsql::ReturnKind], _: u64) -> cobaltite_plsql::Answered<(u64, Vec<Vec<Bind>>)> {
+        self.executed += 1;
+        Ok((1, vec![vec![self.column.clone()]]))
+    }
+    fn formats(&mut self) -> cobaltite_plsql::Answered<Option<cobaltite_plsql::SessionFormats>> {
+        Ok(Some(cobaltite_plsql::SessionFormats { timestamp_tz: self.timestamp_tz.into(), ..Default::default() }))
+    }
+    fn owns(&mut self, name: &str) -> cobaltite_plsql::Answered<Option<String>> {
+        Ok(match name {
+            "T" => Some("TABLE".into()),
+            "P" => Some("PROCEDURE".into()),
+            "K" => Some("PACKAGE".into()),
+            _ => None,
+        })
+    }
+}
+
+/// A column with a time zone comes from a database as the text of NLS_TIMESTAMP_TZ_FORMAT (Database Reference 19), by default with a year of two
+/// digits: into a TIMESTAMP or DATE it is refused where the format leaves out a part, into a VARCHAR2 it is the text, as the database gives it.
+#[test]
+fn a_column_with_a_time_zone_keeps_its_century_or_is_refused() {
+    use cobaltite_plsql::{clock_columns, Zoned};
+    const DEFAULT: &str = "DD-MON-RR HH.MI.SSXFF AM TZR";
+    const WHOLE: &str = "SYYYY-MM-DD HH24:MI:SS.FF TZR";
+    let run_in = |timestamp_tz: &'static str, value: Option<&str>, of: Zoned, block: &str| {
+        let mut sql = OfOne { column: Bind { value: value.map(String::from), kind: BindKind::Zoned(of) }, timestamp_tz, executed: 0 };
+        let mut binds = vec![Bind { value: None, kind: BindKind::Text }];
+        let done = run(block, &mut binds, &mut sql, &mut Session::default(), &Options::default());
+        (done.map(|_| binds[0].value.clone()), sql.executed)
+    };
+    let short = Some("05-MAR-24 01.02.03.456 AM +05:30");
+    let into = |ty: &str| format!("DECLARE T {ty}; BEGIN EXECUTE IMMEDIATE 'SELECT C FROM X' INTO T; :1 := NVL(TO_CHAR(T, 'YYYY-MM-DD'), 'none'); END;");
+    for ty in ["TIMESTAMP WITH TIME ZONE", "TIMESTAMP", "DATE"] {
+        for format in [DEFAULT, "YYYY-MM-DD HH24:MI:SS.FF TZR", "RRRR-MM-DD HH24:MI:SS.FF TZR", "SYYYY-MM-DD HH24:MI:SS TZR", "SYYYY-MM-DD HH.MI.SS.FF TZR", "SYYYY-MM-DD HH24:MI:SS.FF", "SYYYY-MM-DD HH24:MI:SS.FF3 TZR", "SYYYY HH24:MI:SS.FF TZR"] {
+            let (done, _) = run_in(format, short, Zoned::Zone, &into(ty));
+            let why = format!("(NLS_TIMESTAMP_TZ_FORMAT = '{format}') does not tell the year with its century and era (SYYYY)");
+            assert!(matches!(&done, Err(Failed::Refused(m)) if m.contains(&why) && m.contains("plsql = \"database\"")), "{ty} {format}: {done:?}");
+        }
+        assert_eq!(run_in(DEFAULT, None, Zoned::Zone, &into(ty)).0, Ok(Some("none".into())), "{ty}");
+    }
+    let before_christ = run_in(WHOLE, Some("-0044-03-15 01:02:03.456 +05:30"), Zoned::Zone, &into("TIMESTAMP WITH TIME ZONE")).0;
+    assert!(matches!(&before_christ, Err(Failed::Refused(m)) if m.contains("a year before the year 1")), "{before_christ:?}");
+    let whole = Some(" 1924-03-05 01:02:03.456 +05:30");
+    for ty in ["TIMESTAMP WITH TIME ZONE", "TIMESTAMP", "DATE", "VARCHAR2(99)"] {
+        let block = if ty.starts_with('V') { into(ty).replace("TO_CHAR(T, 'YYYY-MM-DD')", "SUBSTR(T, 2, 10)") } else { into(ty) };
+        assert_eq!(run_in(WHOLE, whole, Zoned::Zone, &block).0, Ok(Some("1924-03-05".into())), "{ty}");
+    }
+    // The time of now, whose century is known, but not without the time of day.
+    assert_eq!(run_in(DEFAULT, short, Zoned::Now, &into("TIMESTAMP WITH TIME ZONE")).0, Ok(Some("2024-03-05".into())));
+    assert!(run_in("DD-MON-RR TZR", short, Zoned::Now, &into("TIMESTAMP WITH TIME ZONE")).0.is_err());
+    // With local time zone it is NLS_TIMESTAMP_FORMAT.
+    let (done, _) = run_in(WHOLE, short, Zoned::Local, &into("TIMESTAMP WITH LOCAL TIME ZONE"));
+    assert!(matches!(&done, Err(Failed::Refused(m)) if m.contains("(NLS_TIMESTAMP_FORMAT = 'DD-MON-RR HH.MI.SSXFF AM')")), "{done:?}");
+    let text = "DECLARE V VARCHAR2(99); BEGIN EXECUTE IMMEDIATE 'SELECT C FROM X' INTO V; :1 := V; END;";
+    assert_eq!(run_in(DEFAULT, short, Zoned::Zone, text).0, Ok(short.map(String::from)));
+    // RETURNING INTO tells no type of the column: nothing is executed.
+    for block in [
+        "DECLARE T TIMESTAMP; BEGIN UPDATE X SET N = 1 RETURNING D INTO T; END;",
+        "DECLARE T TIMESTAMP; BEGIN EXECUTE IMMEDIATE 'UPDATE X SET N = 1 RETURNING D INTO :A' RETURNING INTO T; END;",
+        "DECLARE T TIMESTAMP; BEGIN EXECUTE IMMEDIATE 'UPDATE X SET N = 1 RETURNING D INTO :A' USING OUT T; END;",
+    ] {
+        let mut sql = OfOne { column: Bind { value: short.map(String::from), kind: BindKind::Text }, timestamp_tz: WHOLE, executed: 0 };
+        let done = run(block, &mut [], &mut sql, &mut Session::default(), &Options::default());
+        assert!(matches!(&done, Err(Failed::Refused(m)) if m.contains("RETURNING INTO a TIMESTAMP variable") && m.contains("(NLS_DATE_FORMAT = 'DD-MON-RR')")), "{block}: {done:?}");
+        assert_eq!(sql.executed, 0, "{block}");
+    }
+    assert_eq!(clock_columns("SELECT SYSTIMESTAMP, SYSTIMESTAMP + 1, NVL(CURRENT_TIMESTAMP, X), current_timestamp FROM DUAL"), [true, false, false, true]);
+    assert_eq!(clock_columns("SELECT DISTINCT SYSTIMESTAMP FROM DUAL"), [false]);
+    assert_eq!(clock_columns("SELECT SYSTIMESTAMP FROM (SELECT A FROM T UNION SELECT A FROM U)"), [true]);
+    for operator in ["UNION ALL", "UNION", "INTERSECT", "MINUS", "EXCEPT"] {
+        assert!(clock_columns(&format!("SELECT SYSTIMESTAMP FROM DUAL {operator} SELECT TS FROM T")).is_empty(), "{operator}");
+    }
+    assert!(clock_columns("WITH A AS (SELECT 1 FROM DUAL) SELECT SYSTIMESTAMP FROM A").is_empty());
+}
+
+/// A host variable in USING IN OUT: the manual returns its new value (PL/SQL Language Reference 23, EXECUTE IMMEDIATE Statement), and Oracle Database Free
+/// 23.26.4 leaves the old one in the program (UPL005), and so in the variable of USING of the block around a block of EXECUTE IMMEDIATE. Refused before the block runs, or
+/// as the caller decides; with a variable of the block, OUT, and an element of a host table it runs.
+#[test]
+fn a_host_variable_in_using_in_out() {
+    use cobaltite_plsql::UsingInOut;
+    let given_at = |using_in_out: UsingInOut, block: &str| {
+        let mut sql = OfOne { column: Bind { value: None, kind: BindKind::Text }, timestamp_tz: "", executed: 0 };
+        let mut binds = vec![Bind { value: Some("abc".into()), kind: BindKind::Text }];
+        let mut session = Session::default();
+        let done = run(block, &mut binds, &mut sql, &mut session, &Options { using_in_out, ..Options::default() }).map(|_| binds[0].value.clone());
+        (done, session.using_in_out_taken)
+    };
+    let given = |block: &str| given_at(Options::default().using_in_out, block).0;
+    for block in [
+        "BEGIN EXECUTE IMMEDIATE 'BEGIN :A := NVL(:A, ''none'') || ''!''; END;' USING IN OUT :1; END;",
+        "BEGIN EXECUTE IMMEDIATE 'BEGIN :A := ''x''; END;' USING IN OUT :1; :1 := 'after'; END;",
+    ] {
+        let done = given(block);
+        assert!(matches!(&done, Err(Failed::Refused(m)) if m.contains("line 1, column ") && m.contains(cobaltite_plsql::USING_IN_OUT)), "{block}: {done:?}");
+    }
+    // The old value until a statement gives the variable one elsewhere, or the new one (UPL005): as the database has them, by
+    // crates/cobaltite-description/src/sql/oracle.rs `a_host_variable_in_using_in_out_upl005`.
+    let in_out = "EXECUTE IMMEDIATE 'BEGIN :A := :A || ''!''; END;' USING IN OUT :1;";
+    let nothing = "PROCEDURE P(X IN OUT VARCHAR2) IS BEGIN NULL; END;";
+    for (block, old, new) in [
+        (format!("BEGIN {in_out} END;"), "abc", "abc!"),
+        (format!("BEGIN {in_out} IF :1 <> 'abc!' THEN RAISE NO_DATA_FOUND; END IF; END;"), "abc", "abc!"),
+        (format!("BEGIN {in_out} {in_out} END;"), "abc", "abc!!"),
+        (format!("BEGIN {in_out} :1 := 'after'; END;"), "after", "after"),
+        (format!("BEGIN {in_out} :1 := :1 || '?'; END;"), "abc!?", "abc!?"),
+        (format!("BEGIN :1 := :1; {in_out} END;"), "abc!", "abc!"),
+        (format!("BEGIN IF 1 = 0 THEN :1 := 'never'; END IF; {in_out} END;"), "abc", "abc!"),
+        (format!("BEGIN {in_out} EXCEPTION WHEN OTHERS THEN :1 := 'never'; END;"), "abc", "abc!"),
+        (format!("BEGIN BEGIN :1 := 'x' || 1 / 0; EXCEPTION WHEN OTHERS THEN NULL; END; {in_out} END;"), "abc", "abc!"),
+        (format!("BEGIN FOR I IN 1..2 LOOP IF I = 2 THEN :1 := :1 || I; END IF; {in_out} END LOOP; END;"), "abc!2!", "abc!2!"),
+        (format!("DECLARE {nothing} BEGIN {in_out} P(:1); END;"), "abc!", "abc!"),
+        (format!("DECLARE {nothing} BEGIN IF 1 = 0 THEN P(:1); END IF; {in_out} END;"), "abc", "abc!"),
+        (format!("BEGIN {in_out} EXECUTE IMMEDIATE 'BEGIN :A := ''o''; END;' USING OUT :1; END;"), "o", "o"),
+    ] {
+        assert_eq!(given_at(UsingInOut::Old, &block), (Ok(Some(old.into())), true), "{block}");
+        assert_eq!(given_at(UsingInOut::New, &block), (Ok(Some(new.into())), true), "{block}");
+        // The same block as the text of an EXECUTE IMMEDIATE: the variable of the block around it has what the host variable had.
+        let text = block.replace(":1", ":Q").replace('\'', "''");
+        let nested = format!("DECLARE V VARCHAR2(99) := :1; BEGIN EXECUTE IMMEDIATE '{text}' USING IN OUT V; :1 := V; END;");
+        assert_eq!(given_at(UsingInOut::Old, &nested), (Ok(Some(old.into())), true), "{nested}");
+        assert_eq!(given_at(UsingInOut::New, &nested), (Ok(Some(new.into())), true), "{nested}");
+        let done = given(&nested);
+        assert!(matches!(&done, Err(Failed::Refused(m)) if m.contains(cobaltite_plsql::USING_IN_OUT)), "{nested}: {done:?}");
+    }
+    // The bind variable of the text in USING OUT is an OUT position of it, and in USING IN OUT an IN position too: ORA-06536 for an IN
+    // argument, ORA-06537 for an OUT one of the second (the same test).
+    for (inner, mode, expected) in [("OUT", "IN OUT", Ok("o")), ("OUT", "OUT", Ok("o")), ("OUT", "IN", Err(6536)), ("IN OUT", "OUT", Err(6537)), ("IN OUT", "IN", Err(6536))] {
+        let block = format!("DECLARE V VARCHAR2(99) := :1; BEGIN EXECUTE IMMEDIATE 'BEGIN EXECUTE IMMEDIATE ''BEGIN :B := ''''o''''; END;'' USING {inner} :A; END;' USING {mode} V; :1 := V; END;");
+        let done = given_at(UsingInOut::Old, &block).0;
+        let right = match (&done, expected) {
+            (Ok(_), Ok(e)) => done == Ok(Some(e.into())),
+            (Err(Failed::Database { code, .. }), Err(e)) => *code == e,
+            _ => false,
+        };
+        assert!(right, "{block}: {done:?}");
+    }
+    let by_variable = "DECLARE V VARCHAR2(99) := :1; BEGIN EXECUTE IMMEDIATE 'BEGIN :A := NVL(:A, ''none'') || ''!''; END;' USING IN OUT V; :1 := V; END;";
+    assert_eq!(given(by_variable), Ok(Some("abc!".into())));
+    assert_eq!(given("BEGIN EXECUTE IMMEDIATE 'BEGIN :A := ''x''; END;' USING OUT :1; END;"), Ok(Some("x".into())));
+}
+
+/// SYYYY (SQL Language Reference 19, Table 2-17: "S prefixes BC dates with a minus sign"): a blank before a year after Christ. TO_DATE takes a
+/// sign; the interpreter has no years before 1, and SYYYY with FX in TO_DATE is not done.
+#[test]
+fn years_with_a_sign() {
+    let given = |expression: &str| {
+        let mut sql = OfOne { column: Bind { value: None, kind: BindKind::Text }, timestamp_tz: "", executed: 0 };
+        let mut binds = vec![Bind { value: None, kind: BindKind::Text }];
+        run(&format!("BEGIN :1 := {expression}; END;"), &mut binds, &mut sql, &mut Session::default(), &Options::default()).map(|_| binds[0].value.clone())
+    };
+    assert_eq!(given("TO_CHAR(DATE '2024-01-31', 'SYYYY-MM-DD') || TO_CHAR(DATE '0044-01-31', 'FMSYYYY') || TO_CHAR(DATE '0044-01-31', 'FMYYYY')"), Ok(Some(" 2024-01-31 4444".into())));
+    // FM takes the zeros of every year away (measured on Oracle Database Free 23.26.4).
+    assert_eq!(given("TO_CHAR(DATE '0044-01-31', 'FMRRRR') || '/' || TO_CHAR(DATE '2004-01-31', 'FMYY') || '/' || TO_CHAR(DATE '2004-01-31', 'FMRR')"), Ok(Some("44/4/4".into())));
+    assert_eq!(given("TO_CHAR(TO_DATE('+2024-01-31', 'SYYYY-MM-DD'), 'YYYYMMDD')"), Ok(Some("20240131".into())));
+    for (text, format, why) in [("-0044-03-15", "SYYYY-MM-DD", "a year before the year 1"), (" 2024-03-15", "FXSYYYY-MM-DD", "SYYYY in a format with FX in TO_DATE")] {
+        let done = given(&format!("TO_CHAR(TO_DATE('{text}', '{format}'), 'YYYY')"));
+        assert!(matches!(&done, Err(Failed::Refused(m)) if m.contains(why)), "{text}: {done:?}");
+    }
+}
+
+/// CREATE of a name which the schema of the database has and the program did not create: ORA-00955 as from the database (SQL Language Reference 19,
+/// CREATE PROCEDURE; "Database Object Naming Rules"), but OR REPLACE of one of its kind, which would leave that of the database as it is, is refused.
+#[test]
+fn a_create_of_a_name_which_the_database_has() {
+    let mut sql = OfOne { column: Bind { value: None, kind: BindKind::Text }, timestamp_tz: "", executed: 0 };
+    let mut created = |text: &str| create(text, &mut sql, &mut Session::default(), &Options::default());
+    for text in ["CREATE PROCEDURE P IS BEGIN NULL; END;", "CREATE OR REPLACE FUNCTION P RETURN NUMBER IS BEGIN RETURN 1; END;", "CREATE OR REPLACE PROCEDURE T IS BEGIN NULL; END;"] {
+        let done = created(text);
+        assert!(matches!(&done, Err(Failed::Database { code: 955, message }) if message.starts_with("ORA-00955: ")), "{text}: {done:?}");
+    }
+    for (text, name) in [
+        ("CREATE OR REPLACE PROCEDURE P IS BEGIN NULL; END;", "P"),
+        ("CREATE OR REPLACE PACKAGE K IS X NUMBER; END;", "K"),
+        ("CREATE PACKAGE BODY K IS X NUMBER; END;", "K"),
+    ] {
+        let done = created(text);
+        assert!(matches!(&done, Err(Failed::Refused(m)) if m.contains(&format!("{name}, which the database has"))), "{text}: {done:?}");
+    }
+    let done = created("CREATE PROCEDURE Q IS BEGIN NULL; END;");
+    assert!(done.is_ok(), "{done:?}");
 }

@@ -1,0 +1,153 @@
+# 一条语句读取并改变同一存储时（Micro Focus、IBM）
+
+本文是英文版 [`docs/using/overlapping-operands.md`](../../using/overlapping-operands.md) 的翻译，以英文版为准。
+
+语句的两个操作数共用存储而使程序停止时，应该修改或设置什么。
+
+相关：[手册没有确定的行为](../unspecified-behaviour.md) · [文件中的语义规则](../execution/semantic-rules.md) · [文档目录](../README.md#文档目录)
+
+**程序在该语句改变任何内容之前停止：此前显示和写出的内容都保留。** 有两种情况不同，程序在语句中途停止：由前一个接收项编号的接收项，例如 `MOVE X TO I T(I)`，当 I 的新值使 T(I) 与 X 重叠时（此时 I 已有新值）；以及因规则点 URR068（见下文）停止的 `STRING`，在轮到该项时停止。`run`、编译后的程序和 Java 相同。最好的办法是在两者之间[使用单独的项](#使用单独的项)。
+
+## 哪些程序会停止
+
+语句读取一个操作数并改变另一个，而两者有共同的字节时，程序停止：由于 `REDEFINES`、组项与其中的项、引用修饰或下标，或者由于地址。在 `CALL` 或 `INVOKE` 中给出两次的同一项，对被调用程序或方法的两个名称来说是同一存储：在 `USING` 后给出两次，或在 `USING` 和 `RETURNING` 后各给出一次。Micro Focus 告诫不要写 `INVOKE … USING X RETURNING X`（Server Express 4.0 SP2 的 `opusob`）。Micro Focus 和 IBM 称其结果未定义。这些语句是：
+
+- `MOVE`、`STRING`、`UNSTRING`、`INSPECT` 和 `INITIALIZE`；
+- `ADD`、`SUBTRACT`、`MULTIPLY`、`DIVIDE` 和 `COMPUTE`；
+- 带 `INTO` 的 `READ` 和 `RETURN`，带 `FROM` 的 `WRITE`、`REWRITE` 和 `RELEASE`，当该项与记录共用存储时。
+
+下面这些继续运行：
+
+| 语句 | Micro Focus | IBM |
+| --- | --- | --- |
+| 项到其自身的 `MOVE`，`ADD A TO A` | 继续 | 继续 |
+| 同一项的各部分之间的 `MOVE`、`STRING` 或算术，例如 `MOVE X(3:6) TO X(1:6)` | 继续；向右的 `MOVE` 取决于 `BYTE-MODE-MOVE` | 停止 |
+| 字符的 `MOVE`，目标是从同一字节开始的另一项 | 停止 | 继续，但目标为 `JUSTIFIED` 项时除外 |
+| 把数字 `MOVE` 到重定义它的字符项，例如 `MOVE WS-9 TO WS-X` | 停止 | 停止 |
+| `ADD 1 TO A B`，其中 B 重定义 A | 继续，依次执行 | 停止 |
+| 字符的 `MOVE`，目标紧接在用来填充它的字符之后，例如 `MOVE SPACE TO X(1:1)` 之后的 `MOVE X TO X(2:7)` | 取决于 `BYTE-MODE-MOVE` | 继续，并填充该项 |
+| 同上，但有多个字符，例如用第一个元素填充表：`MOVE TAB TO REST-OF-TAB` | 取决于 `BYTE-MODE-MOVE` | 停止 |
+
+这个程序会停止：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. NAMES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 NAME-FIELD PIC X(9) VALUE "KATOYUMI".
+       01 NAME-PARTS REDEFINES NAME-FIELD.
+          05 LAST-NAME PIC X(4).
+          05 FIRST-NAME PIC X(5).
+       PROCEDURE DIVISION.
+           STRING FIRST-NAME DELIMITED BY SPACE
+                  " " LAST-NAME DELIMITED BY SIZE
+                  INTO NAME-FIELD
+           DISPLAY NAME-FIELD
+           GOBACK.
+```
+
+消息是：
+
+```text
+not supported: STRING with FIRST-NAME and NAME-FIELD, which share storage, as the manual calls the result undefined
+```
+
+它是 [URR061](../unspecified-behaviour.md#已登记的点) 这一点。只凭各项的描述就能确定时，`cobaltite check` 以 `check.storage.shared` 报告这样的语句。
+
+## 使用单独的项
+
+让语句改变一个不共用存储的项，再移动该项。这会显示 `YUMI KATO`：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. NAMES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 NAME-FIELD PIC X(9) VALUE "KATOYUMI".
+       01 NAME-PARTS REDEFINES NAME-FIELD.
+          05 LAST-NAME PIC X(4).
+          05 FIRST-NAME PIC X(5).
+       01 NEW-NAME PIC X(9).
+       PROCEDURE DIVISION.
+           MOVE SPACE TO NEW-NAME
+           STRING FIRST-NAME DELIMITED BY SPACE
+                  " " LAST-NAME DELIMITED BY SIZE
+                  INTO NEW-NAME
+           MOVE NEW-NAME TO NAME-FIELD
+           DISPLAY NAME-FIELD
+           GOBACK.
+```
+
+## 按步骤的顺序继续运行
+
+要不改程序就运行，可以接受这一点。语句于是依次执行各个步骤，每一步都使用当时存储中的内容：这里是 `YUMI YUMI`，因为读取 `LAST-NAME` 时其中已经是名字。会有警告，并且不保证厂商的编译器行为相同。
+
+```sh
+cobaltite run --dialect MF --unspecified URR061=unguaranteed NAMES.cbl
+```
+
+在项目中写在 `cobaltite.toml` 里，由 `cobaltite run --project . NAMES.cbl` 读取：
+
+```toml
+[project]
+sources = ["."]
+
+[source]
+dialect = "mf"
+
+[unspecified]
+rules = { URR061 = "unguaranteed" }
+```
+
+## 同一首字节的两个名称之间的 MOVE（Micro Focus）
+
+从同一字节开始的两个项之间的 `MOVE` 也会停止，例如一个项与它的重定义，或组项与其第一个项。Micro Focus 只把同一数据描述项的操作数除外（HRLHLHDPF60RU031），而这里是两个。IBM 说明了这种写法的结果，所以在 IBM 中继续运行。
+
+这个程序会停止：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CODES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 CODE-FIELD PIC X(8) VALUE "ABC-1234".
+       01 CODE-PARTS REDEFINES CODE-FIELD.
+          05 CODE-KIND PIC X(3).
+          05 FILLER PIC X(5).
+       PROCEDURE DIVISION.
+           MOVE CODE-KIND TO CODE-FIELD
+           DISPLAY "[" CODE-FIELD "]"
+           GOBACK.
+```
+
+`cobaltite check` 在运行之前就报告它，标为 `uncertain`，因为该语句可能永远不会执行到：
+
+```text
+MOVE with CODE-KIND and CODE-FIELD, which share storage: the manual calls the result undefined, and the run stops here by default (URR061)
+```
+
+用该项自身的引用修饰来指明这些字符。这时两个操作数属于同一数据描述项，会显示 `[ABC     ]`：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CODES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 CODE-FIELD PIC X(8) VALUE "ABC-1234".
+       01 CODE-PARTS REDEFINES CODE-FIELD.
+          05 CODE-KIND PIC X(3).
+          05 FILLER PIC X(5).
+       PROCEDURE DIVISION.
+           MOVE CODE-FIELD(1:3) TO CODE-FIELD
+           DISPLAY "[" CODE-FIELD "]"
+           GOBACK.
+```
+
+## 结果不同的语句
+
+这些语句运行时没有消息，结果取决于字符或项的顺序：
+
+- **Micro Focus，从一项到其自身的 `STRING`：** 字符逐个移动，所以已放入的字符会再次被读取。`STRING X(1:4) DELIMITED BY SIZE INTO X(2:7)` 把 `abcdefgh` 变成 `aaaaafgh`。字符盖住分隔符时，例如 `STRING X DELIMITED BY SPACE INTO X(2:7)`，程序以 [URR068](../unspecified-behaviour.md#已登记的点) 这一点停止。
+- **IBM，填充一项的 `MOVE`：** `X(1:1)` 为空格时，`MOVE X TO X(2:7)` 使整个 `X` 成为空格。
+- **GnuCOBOL，向自己的发送项或分隔符 `UNSTRING`：** 对 `INTO` 的每一项都重新读取两者。

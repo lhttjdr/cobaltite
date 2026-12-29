@@ -231,6 +231,13 @@ values = ["from-the-left"]
 value = "from-the-left"
 why = "each byte is read when its turn comes, from the left, with what the routine stored before"
 
+[UCA050]
+name = "unspecified.calls.return-code-after-short-item-mf"
+class = "unknown"
+scope = "MF"
+what = "RETURN-CODE after a CALL without RETURNING of a program which gives back an alphanumeric item shorter than the system area: what the bytes of the area behind the item have"
+searched = "docs/evidence/micro-focus.md#mf-returning-short-item: HRLHLHPDF907 has \"as if a MOVE statement had been executed with identifier-1 as the sending item and the system area as the receiving item\", and HRLHLHPDF804 takes the area for RETURN-CODE as numeric COMP-5: spaces behind the item, or its number, are different values; HRLHLHEXAM03 has only a CALL with RETURNING"
+
 [UCA051]
 name = "unspecified.calls.status-of-read-over-the-end-mf"
 class = "unknown"

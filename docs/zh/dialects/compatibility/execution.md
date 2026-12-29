@@ -43,7 +43,7 @@ IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../../../crates/cobaltite-rul
 - NetCOBOL 的 `CALL` 参数中没有数值字面量（其 Language Reference 的 6.4.6，语法规则 8，V11.0 到 V12.2；V10.2 的 COBOL文法書 第 262 页和 V10.5 的第 264 页也是同样的规则）。因此 NetCOBOL 在那里会被拒绝。COBOL2002 以 `BY VALUE` 和 `BY CONTENT` 把数值常量作为 4 字节的二进制数传递，`BY REFERENCE` 不接受常量（拡張仕様編 的 25.4.5，使用の手引 手引編 的 17.1.3）；`BY CONTENT` 时与形参比较（[见下](README.md#constants-as-arguments-of-call-in-cobol2002)）。
 - `GOBACK`、`EXIT PROGRAM` 和 `STOP RUN` 可以带 `GIVING` 或 `RETURNING`，两者等价。其值放入系统区，程序自身的 `RETURN-CODE` 保持不变。没有该短语时，系统区得到 `RETURN-CODE`，与 `MOVE` 到该大小的 `COMP-5` 所放入的相同。
   - 其后可以写（HRLHLHPDF907、HRLHLHPDF908、HRLHLHPDFC06）：整数、代替数字常量的 `ZERO`（HRLHLHCLANU014F004）、层号 78 的常量、数据项的 `LENGTH OF`，或数据项，数据项也可以带限定、下标或引用修改。`GOBACK` 和 `EXIT PROGRAM` 还接受数据项的 `ADDRESS OF` 和 `USAGE POINTER` 的数据项。其他常量或表意常量会被拒绝。
-  - 数据项的大小必须与系统区相同：在 Visual COBOL 和 Enterprise Developer 3.0 至 11.0 以及 Net Express 3.0 至 4.0 和 Server Express 2.0 中，EXIT 和 STOP 都要求数据项具有系统区所需的字符位置数。返回值可以小于系统区（HRLHLHPDF804）并没有说明此时系统区其余部分是什么。部分的长度由计算得出时（如 `E(1:N)`），如果长度不同，程序在该语句处结束。
+  - 数据项的大小必须与系统区相同。`GOBACK` 和 `EXIT PROGRAM` 之后的字母数字数据项可以更短，其字符位置数为 "as is required to hold the return value"（HRLHLHPDF907；示例 HRLHLHEXAM03）。数据项的一部分必须有系统区的大小；其长度由计算得出时（如 `E(1:N)`），如果长度不同，程序在该语句处结束。
   - `STOP RUN` 以该值结束运行，在被调用的程序中和在首部有 `RETURNING` 的程序中也是如此。最先运行的程序中的 `GOBACK` 与它相同（HRLHLHPDF908）。两者都在关闭文件之前取值，所以带 `HOSTFD` 时，该数据项可以在打开的文件的记录区中。
   - 最先运行的程序中的 `EXIT PROGRAM` 继续执行下一条语句，对操作数不作任何求值（HRLHLHPDF907）：不检查下标，形参也不必存在，除非 `EXITPROGRAM"GOBACK"` 使它成为 `GOBACK`。
   - 从 Visual COBOL 3.0 起，运行的状态的大小是 `RETURN-CODE` 的大小，由 `RTNCODE-SIZE` 给出（HRLHLHPDFC06、HRCDRHCDIR5S）。更早的手册以及 Server Express 和 Net Express 的手册没有提到这条指令：那里的数据项是 S9(9) `COMP-5`，或者大小与地址相同。`RETURN-CODE` 本身的每种大小都可以，与没有 `GIVING` 时一样 `MOVE` 到 `COMP-5`，在被其他程序调用的程序中也一样。
@@ -54,6 +54,7 @@ IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../../../crates/cobaltite-rul
   - 返回给没有 `GIVING` 的 `CALL` 的字符必须是一个数字，数据项的一部分、指针或地址的字符也一样。否则运行以错误 163 结束。尚未支持：返回对象引用的程序，Java 会拒绝，因为对象引用在那里没有字节。
   - `GIVING` 之后的数据项，是 `CALL` 之前下标所指的那一个，不管程序怎样改变下标：ANSI X3.23-1985 4.3.8，第 IV-18 页（[证据](../../../evidence/README.md#subscript-of-returning)）。`run`、编译后的程序和 Java 都如此。如果程序设置了 `LINKAGE SECTION` 中数据项的地址，值放入该数据项在 `CALL` 之后所在的位置。如果程序的头部有 `RETURNING`，该数据项从 `CALL` 起就是头部数据项的存储区（HRLHLHDPF602）：值放入它在 `CALL` 时所在的位置，没有地址时运行在该处结束。Java 尚不支持把这种数据项的 `ADDRESS OF` 作为实参，会拒绝这样的程序。
   - `GIVING` 或 `RETURNING` 之后可以是数据项的一部分，如 `T(2:4)`：凡可以使用字母数字数据项的地方，都允许引用修改（HRLHLHCLANU045F005）。只设置这一部分，其起始位置按 `CALL` 之前的值。这一部分的大小须与返回的值相同，长度由数据项或表达式给出时，也按 `CALL` 之前的值：大小不同或超出数据项末尾时，运行在该处结束，不进入程序。`INVOKE` 的 `RETURNING` 之后也可以是数据项的一部分（HRLHLHPDF90D），类库的方法也一样，它们返回的内容可以比这一部分短。`INVOKE` 的数据项只确定一次：在类初始化之前，也在类库调用 "hash" 之类的方法之前。IBM 在 `CALL` 和 `INVOKE` 中都不允许使用数据项的一部分（Enterprise COBOL 6.4 Language Reference 第 323 和 364 页），cobc 3.2 在 `CALL` 中也不接受。
+  - `GIVING` 之后的字母数字数据项可以比系统区短：它得到同样大小的字母数字数据项，或整数的前几个字节（HRLHLHPDF907、HRLHLHEXAM03）。大小不同时，运行在程序返回时结束。没有 `GIVING` 的 `CALL` 所调用的程序返回较短的数据项时，在任何级别下运行都会结束，因为没有页面说明 `RETURN-CODE` 得到的是其中的数还是其字符（[UCA050](../../unspecified-behaviour.md#已登记的点)）。
 - 程序或方法首部的 `RETURNING` 数据项，用的就是 `CALL` 或 `INVOKE` 的 `RETURNING` 之后的数据项的存储：“the storage for the returning item is allocated in the activating source unit”（HRLHLHDPF602；较旧版本为 HRLHLHPDF307；[证据](../../evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)）。数字和其他数据项都是如此，所有版本都一样：
   - 被调用程序看到该数据项原有的值，第二次调用和递归调用时也是如此。如果它不设置该数据项，值保持不变。
   - 它放入的内容立即生效，用别的名称也能看到：例如同时在 `USING` 之后的同一数据项，或方法使用的对象数据。
@@ -194,7 +195,22 @@ IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../../../crates/cobaltite-rul
 
 `SORT` 总是保持键相同的记录和表元素的原有顺序。cobc 3.2 对表不这样做，即使有 `DUPLICATES` 也是如此。如果程序的两个 `SORT` 使用同一个工作文件，而只有第二个有 `COLLATING SEQUENCE`，cobc 对两者都使用它。
 
-在下一行继续的字面量，一直到第 72 列都含有空格，即使文件中因编辑器删除而没有这些空格也是如此。在 VARIABLE 格式中是第 250 列，与 cobc 3.2 相同；其后的文本不是程序文本，GC 忽略它，其他方言拒绝它（[input.md](../../using/input/README.md#源程序的编码)）。按 IBM 的手册，并且对 GnuCOBOL 以外的所有其他方言，`REPLACING` 和 `REPLACE` 查找调试行中的单词时，就像 `D` 不存在一样：对 cobc 3.2 而言，这些行是注释。如果程序是 `WITH DEBUGGING MODE`，`cobaltite run` 和 `java` 会执行这些行。对 cobc 而言，该子句也适用于文件中其后的所有程序。在 `REPLACING` 和 `REPLACE` 比较的文本中，按标准（4.2.1，分隔符）和 Micro Focus 的语言参考，连字符不是分隔符：`==AB1234==` 不匹配 `AB1234-NAME` 中的部分。括号和冒号是分隔符，所以像 `==(TAG)==` 这样的伪文本会在 `(TAG)-WEEK` 中匹配，与 Micro Focus 关于部分单词替换的示例相同。IBM 也是如此：“parenthesis can also be used as delimiters, as in (TAG)”（Enterprise COBOL 6.4 Language Reference，SC27-8713-03，第 693-694 页），所以在 IBM 方言下，`(TAG)-ERR-NO` 经 `REPLACING ==(TAG)== BY ==X==` 成为 `X-ERR-NO`（测试 `ibm_replaces_parts_of_words_in_parentheses_lr_6_4_p_694`）。库文本可以在冒号中放置占位符，如 `:TAG:-NAME` 中的 `:TAG:`，用于部分单词替换（Visual COBOL 11.0 的 HRLHLHCOMP02，“The COPY Statement”）：它是单词的一部分，段名中也是如此（`:TAG:-SQL-ERROR-00.`）；单独出现时（`:CLAUSES:`）当作 REPLACING 要在那里放入的文本（测试 `placeholder_paragraph_names` 和 `issue_66_and_54_replacing`，在 crates/cobaltite-parser/tests/issues.rs）。
+在下一行继续的字面量，一直到第 72 列都含有空格，即使文件中因编辑器删除而没有这些空格也是如此。在 VARIABLE 格式中是第 250 列，与 cobc 3.2 相同；其后的文本不是程序文本，GC 忽略它，其他方言拒绝它（[input.md](../../using/input/README.md#源程序的编码)）。按 IBM 的手册，并且对 GnuCOBOL 以外的所有其他方言，`REPLACING` 和 `REPLACE` 查找调试行中的单词时，就像 `D` 不存在一样：对 cobc 3.2 而言，这些行是注释。如果程序是 `WITH DEBUGGING MODE`，`cobaltite run` 和 `java` 会执行这些行。对 cobc 而言，该子句也适用于文件中其后的所有程序。在 `REPLACING` 和 `REPLACE` 比较的文本中，按标准（4.2.1，分隔符）和 Micro Focus 的语言参考，连字符不是分隔符：`==AB1234==` 不匹配 `AB1234-NAME` 中的部分。括号和冒号是分隔符，所以像 `==(TAG)==` 这样的伪文本会在 `(TAG)-WEEK` 中匹配，与 Micro Focus 关于部分单词替换的示例相同。IBM 也是如此：“parenthesis can also be used as delimiters, as in (TAG)”（Enterprise COBOL 6.4 Language Reference，SC27-8713-03，第 693-694 页），所以在 IBM 方言下，`(TAG)-ERR-NO` 经 `REPLACING ==(TAG)== BY ==X==` 成为 `X-ERR-NO`（测试 `ibm_replaces_parts_of_words_in_parentheses_lr_6_4_p_694`）。库文本可以在冒号中放置占位符，如 `:TAG:-NAME` 中的 `:TAG:`，用于部分单词替换（Visual COBOL 11.0 的 HRLHLHCOMP02，“The COPY Statement”）：REPLACING 把它作为三个文本字比较。没有内容填入时，解析器把它和名字的其余部分读作一个名字，段名也是如此（`:TAG:-SQL-ERROR-00.`）；单独出现时（`:CLAUSES:`）当作 REPLACING 要在那里放入的文本（测试 `placeholder_paragraph_names` 和 `issue_66_and_54_replacing`，在 crates/cobaltite-parser/tests/issues.rs）。
+
+<a id="text-words-of-replacing-and-replace"></a>
+在所有方言中，`_` 是所在文本字的一个字母，冒号自成一个文本字。
+
+| 文本 | 现在 | 以前的不同结果 | 来源 |
+| --- | --- | --- | --- |
+| `W_A` 或 `A_W`，`==W== BY ==V==` | 不替换 | `V_A`、`A_V` | GnuCOBOL：用 cobc 3.2 实测。IBM：单词可以含 `_`，但不能在首位（Enterprise COBOL 6.5 Language Reference，第 3 章，第 11 页）。Micro Focus：HRLHLHCLANU005 |
+| `W#A`，`==W== BY ==V==` | `V#A`；对 Micro Focus 不替换，因为 `#` 属于名字 | 全部为 `V#A` | 用 cobc 3.2 实测；tzq1742952433174 |
+| `:TAG:`，`==:TAG== BY ==X==` | `X:` | 不替换 | 用 cobc 3.2 实测。IBM：“The colons serve as separators and make TAG a stand-alone operand”（6.5，第 709 页）。Micro Focus：HRLHLHCLANU904 |
+| `:TAG:`，`==:== BY ==X==` | `XTAGX` | `:TAGX` | 同上 |
+| `LEADING ==:TAG:==`、`TRAILING ==A B==`：单词的一部分含有多个文本字 | 对 GnuCOBOL、IBM 和 Micro Focus 拒绝；RM/COBOL 等其他方言接受 | 被接受 | cobc 3.2：语法错误。IBM：“partial-word-1 consists of one text word”（6.5，第 707 和 717 页）。Micro Focus：HRLHLHCOMP02、HRLHLHCOMP03 |
+
+- **要得到原来的结果，** 请写出整个名字，如 `==W_A== BY ==V_A==`，或写 `LEADING ==W== BY ==V==`。对 `:TAG:`，请写 `==:TAG:==` 而不写 `LEADING`。
+- **RM/COBOL：** 它的 Language Reference 中单词没有 `_`；这里的文本字与其他方言相同。
+- 测试：apps/cobaltite-cli/tests/conditions.rs 中的 `text_words_of_gnucobol_and_ibm_measured` 和 `parts_of_words_with_colons_of_rm`，以及[用例表](../../../../design/cases/copy-replace.tsv)中的各行。
 
 `COPY REPLACING` 和 `REPLACE` 处理完之后，紧接在左括号前的连字符是减号：`X(A-(B + 1):1)`、`COMPUTE C = A-(B)-D`，EXEC SQL 中的 `:A-(B)` 和 `:A-:B:C`，以及 EXEC CICS 中的 `LENGTH(A-(B))`。
 - 单词不以连字符结尾（ISO/IEC FCD 1989:2001 8.3.1.1，第 68 页）；cobc 3.2 在此也做减法。
@@ -338,6 +354,21 @@ COBOL2002（Hitachi）：
 - 带下标、引用修饰或 `OCCURS DEPENDING ON` 的源符号无效，且移动到多个数据项：前面的目标可能改变源的位置，此时 cobc 不在原位置把符号改为有效（`MOVE ZS(I) TO I A4`）。
 - 来自或去往 picture 中带 `P` 的数据项，未实测。
 
+对 GnuCOBOL，把字符 `MOVE` 到数字得到 cobc 3.2 所得的数：数字，前面有一个符号，一个小数点，空格、制表符、行结束符和逗号可以在任何位置。其他文本的处理办法见[指南](../../using/characters-to-numbers.md)。
+
+| 源，`PIC X(4)` | `COMP-3` 和 `COMP-5` | `PIC S9(4)V99` 和 `PIC --9.99` |
+| --- | --- | --- |
+| `"12  "`, `" 1 2"`, `"1,2 "` | 12 | 12 |
+| `"-12 "`, `"- 12"` | -12 | -12 |
+| `"-1.5"`, `".125"` | -1, 0 | -1.50, 0.12 |
+| `"12-"`, `"12A"` | 0 | 0 |
+
+- `USAGE DISPLAY` 的整数得到同一个数。文本不是数时，cobc 在那里留下一些数字或零，所以在该语句处拒绝。
+- 不全是数字的非数值字面量传送到 `USAGE DISPLAY` 的整数或 `COMP-3` 时，在运行之前拒绝：cobc 把它的字符放在那里。
+- 使用 `DECIMAL-POINT IS COMMA` 时，逗号是小数点，句点不起作用。以语句所在的程序为准，而不是运行开始的程序。
+- 到 `COMP-1` 和 `COMP-2` 时，每个字符按其最后四位当作一位数字。
+- `READ INTO` 和 `RETURN INTO` 以同样方式传送记录的字符，与记录的描述无关。
+
 `cobaltite run` 和编译后的程序都这样做（cobaltite-interp 的测试 `zoned_moves`、`zoned_moves_to_characters` 和 `zoned_moves_refused`，`tests/compile/zoned-moves-gc.cbl`）。Java 做得少一些（cobaltite-java 的 `zoned_moves`）：
 
 - 字符是数字时移动数值，到字符项也一样。
@@ -361,7 +392,7 @@ COBOL2002（Hitachi）：
 | `DISPLAY` | 10 位数字；过程指针和函数指针不能显示 | `0x` 加 16 位十六进制数字 | 不允许 |
 | `BY REFERENCE`、`BY CONTENT`、`BY VALUE` | ✔ 也可以是 `ADDRESS OF` | ✔ 但不能是 `BY VALUE ADDRESS OF`，cobc 3.2 对它处理有误 | 与 IBM 相同 |
 | `ALLOCATE`、`FREE` | ✔ `CHARACTERS` 或 `LINKAGE` 中 01 层或 77 层的记录、`INITIALIZED`、`LOC 24` 和 `31`、`RETURNING` | ✔ `BASED` 数据项的，长度不能带小数 | 与 IBM 相同 |
-| `SET ... TO ENTRY`、通过指针 `CALL` | ✔ 不能是嵌套程序的 `ENTRY` | ✔ 未知名称得到 `NULL` | 与 IBM 相同 |
+| `SET ... TO ENTRY`、通过指针 `CALL` | ✔ 也可以是 `ENTRY` 语句的入口点，不能是嵌套程序的 | ✔ 未知名称得到 `NULL` | 与 IBM 相同 |
 | Java | ◐ 见[翻译为 Java](README.md#翻译为-java) | ◐ 同左 | ◐ 同左 |
 
 Micro Focus 的 `USAGE EVENT-POINTER`、`MONITOR-POINTER`、`MUTEX-POINTER` 和 `SEMAPHORE-POINTER` 会被拒绝；`THREAD-POINTER` 与地址一样长（注 ⁶）。没有手册给出其余的大小：Visual COBOL 和 Enterprise Developer 3.0 到 11.0 的 `USAGE` 子句没有，Net Express 3.1、4.0 和 Server Express 2.0 的也没有。关于 `CBL_EVENT_OPEN` 等例程的页面不在我们手头。它们的 `OPEN`、`CLOSE`、`SET` 和 `WAIT` 还需要运行时系统的线程，使用 `THREAD-POINTER` 的 `START` 和 `WAIT` 也一样。
@@ -467,10 +498,10 @@ Visual COBOL 和 Enterprise Developer 关于 `JSON GENERATE`（GUID-EA039140，3
 - 对没有元素的表，`JSON GENERATE` 写 `[]`（Visual COBOL 11.0 的 c5hUvFM3~REdTprn24lLIg 一般规则 8；Enterprise Developer 12.0 教程的输出 cpb1742952288102）。JSON GENERATE 的附录 B（GUID-6466D4E3）对只含有这种表的组项给出 `null`；这一点不起决定作用，因为教程把这种组项写成 `"children":{"child":[]}`。
 - 带 `OCCURS DEPENDING ON` 的表后面的数据项：
   - 使用默认的 `NOODOSLIDE` 时，`JSON GENERATE`、`JSON PARSE` 和 `XML GENERATE` 接受含有这种数据项的组项。表只有实际存在的元素，后面的数据项仍在全部元素的空间之后（Enterprise Developer 2.1 的 HRLHLHPDF40F）。使用 `ODOSLIDE` 时它们紧接在元素之后；Java 尚不支持。
-  - 元素个数必须在 `OCCURS` 的 integer-1 到 integer-2 之间（同页一般规则 4b）；对 `1 TO` 也可以是 0，教程就是这样（abk1742952287635）。其他个数使运行在该语句处结束。[对程序的影响](../../using/json-tables.md)。
+  - 元素个数必须在 `OCCURS` 的 integer-1 到 integer-2 之间（同页一般规则 4b）；对 `1 TO` 也可以是 0，教程就是这样（abk1742952287635）。其他个数使运行在该语句处结束；从 0 起的较小个数可以接受（`URR060`）。[对程序的影响](../../using/json-tables.md)。
   - 没有 `ODOSLIDE` 时，表中含有另一个带 `DEPENDING ON` 的表会被拒绝（GUID-C0AA0079）。
   - 在 `MOVE` 等其他语句中，使用 `NOODOSLIDE` 且表之后还有数据项的组项具有所有出现（[哪些程序受影响](../../using/occurs-count.md)）。
-  - 接收项、`COUNT` 的数据项或文本位于表当前没有的元素的空间内时，运行结束，因为没有页面说明这部分空间是否属于组项（`UXJ031`）。
+  - 接收项、`COUNT` 的数据项或文本位于表当前没有的元素的空间内，并且表之后还有数据项时，运行结束：使用 `NOODOSLIDE` 时组项具有所有元素，所以它们重叠。
 - `JSON PARSE` 在程序运行时拒绝把 ASCII 以外的字符放入字母数字数据项，因为没有页面说明它们在那里的代码页（`UXJ029`）；`--unspecified UXJ029=unguaranteed` 按源程序的编码放入。
 - `JSON GENERATE` 在程序运行时拒绝：什么都不剩的 `SUPPRESS`，3.0 和 4.0 写 `null`，5.0 起写 `{}`；以及字母数字数据项中 ASCII 以外的字符，因为没有页面说明它们从哪个代码页变成 UTF-8。程序运行前拒绝 `COMP-1` 和 `COMP-2`，因为附录 C 给 `COMP-2` 的图形被它自己称为无效，也没有说明 `COMP-1` 如何舍入。`NAME` 中 ASCII 以外的名字出于与字符相同的理由被拒绝。
 - `JSON PARSE WITH DETAIL` 在没有消息要写时，与不写该短语时一样执行（ap9ZLBEBQgJvQ8RYDXbucA）。
@@ -571,7 +602,14 @@ GnuCOBOL 的保留字，以及 `-freserved-words` 的各列表（`acu`、`bs2000
 
 ## Micro Focus 的 LINE SEQUENTIAL 文件
 
-按其手册，使用默认的运行时开关 N（开）和 T（关）：在 x"1F" 及以下的每个字符之前写一个 NUL，读取时再去掉；前面没有 NUL 的制表符变为空格，直到 8 的倍数之后的下一列；空格不写成制表符。行在 Windows 上以 x"0D0A" 结束，在 UNIX 上以 x"0A" 结束（BKFHFHORGSS005）。哪一种由规则的 `platform` 决定，而不是由运行 Cobaltite 的机器决定（[semantic-rules.md](../../execution/semantic-rules.md)）；没有 `platform` 时，这类文件既不读也不写。这类文件可以 `I-O` 方式打开，`REWRITE` 用一条在磁盘上同样长的行替换最后读取的行，如果更长则给出 44。手册没有说明的情况会使程序以不支持为由终止：在磁盘上更短的行的 `REWRITE`，比记录更长的行（其余部分由下一个 `READ` 读到），以及前面没有 NUL 的控制字符。Java 也是如此。
+按其手册，使用默认的运行时开关 N（开）和 T（关）：在 x"1F" 及以下的每个字符之前写一个 NUL，读取时再去掉；前面没有 NUL 的制表符变为空格，直到 8 的倍数之后的下一列；空格不写成制表符。行在 Windows 上以 x"0D0A" 结束，在 UNIX 上以 x"0A" 结束（BKFHFHORGSS005）。哪一种由规则的 `platform` 决定，而不是由运行 Cobaltite 的机器决定（[semantic-rules.md](../../execution/semantic-rules.md)）；没有 `platform` 时，这类文件既不读也不写。这类文件可以 `I-O` 方式打开，`REWRITE` 用一条在磁盘上同样长的行替换最后读取的行，如果更长则给出 44。手册没有说明的情况会使程序以不支持为由终止：比记录更长的行（其余部分由下一个 `READ` 读到），以及前面没有 NUL 的控制字符。用在磁盘上更短的行 `REWRITE` 之后旧行剩下什么，是默认拒绝的点 `UFI009`（[文件状态](../../using/file-statuses.md)）。Java 也是如此。
+
+从 Object COBOL 4.1 起，`WRITE` 可以带 `ADVANCING`，因为格式 1 也适用于这类文件（HRLHLHPDFC0E）：
+
+- `BEFORE ADVANCING 1 LINE` 结束该行，与没有该短语的 `WRITE` 相同。在 `platform = "unix"` 时，行数为 2 或更多的 `BEFORE ADVANCING n LINES` 在其后留下 n - 1 个空行，每个是 x"0A"。
+- 在 `platform = "windows"` 时，2 行或更多默认被拒绝（`UFI042`）：没有页面说明空行是 x"0D0A" 还是 x"0A"。`--unspecified UFI042=unguaranteed` 写 x"0D0A"。
+- `AFTER ADVANCING`、`BEFORE ADVANCING PAGE` 和 `BEFORE ADVANCING 0 LINES` 默认被拒绝（[`UFI042`](../../unspecified-behaviour.md)）：它们在每行的行结束符之外还写出控制字符（COBOL for UNIX 5.0 的 system-reference-2-54），但没有页面说明是哪些。`--unspecified UFI042=unguaranteed` 在记录之前为每行写一个 x"0A"，换页写 x"0C"，并在每条记录之后写行结束符。
+- 在 COBOL 3.2 及更早版本中，这类文件的所有 `ADVANCING` 都被拒绝，因为它“must not use the BEFORE or AFTER clause”（3.2 的 file.1）。3.2 之前的版本没有这样的页面，按 3.2 处理。
 
 ## Micro Focus 中不存在的文件
 
@@ -812,7 +850,7 @@ COBDATA 给出若干位置，Windows 上以 `;` 分隔，UNIX 上以 `:` 分隔�
 行为：
 
 - 命令由 `/bin/sh -c` 执行，因为 COBOL 3.2 说明管道是 "set up using the UNIX popen() library routine"（B2433-90044 的 p. 51）。它得到运行单元的环境，包括程序设置的变量，以及其余的标准流。程序先前显示的内容出现在命令的输出之前。
-- `WRITE` 把每条记录立即交给命令。`CLOSE` 结束命令的输入并等待它结束。程序结束或 `CANCEL` 也会关闭管道，但不看退出码。
+- `WRITE` 把每条记录立即交给命令。`CLOSE` 结束命令的输入并等待它结束。运行结束（`STOP RUN`、第一个程序的 `GOBACK`）和 `CANCEL` 以隐式的 `CLOSE` 同样关闭仍然打开的管道（HRLHLHPDFC06、HRLHLHPDF805），不执行 `USE` 过程。
 - 向已经结束的命令 `WRITE`，状态为 9/042（HRERRHRERR18，"Attempt to write on broken pipe"）：`FILE STATUS` 的第二个字节是数字 42。之后 `OPEN` 会像该页建议的那样重新启动命令，之前有没有 `CLOSE` 都可以。
 - 命令写到标准输出和标准错误的内容去往运行单元的标准输出和标准错误。`run --json` 和 `test --json` 把它保留下来，放在文档中 `CLOSE` 的位置。
 - 运行结束时（出错之后也一样）关闭管道并等待命令，所以不结束的命令会拖住运行。
@@ -822,7 +860,7 @@ COBDATA 给出若干位置，Windows 上以 `;` 分隔，UNIX 上以 `:` 分隔�
 没有页面说明的情况在发生处被拒绝，每一种都是登记表中的一个点，搜索记录见[证据](../../evidence/README.md#mf-pipes-t0640)：
 
 - `UFI019`：以上表之外的方式 `OPEN`。每一级都拒绝。
-- `UFI020`：命令以 0 以外的退出码结束时的 `CLOSE`。此时命令已经运行，并得到了全部记录，所以作业可能已经打印，再次运行程序会再打印一次。`UFI020=unguaranteed` 以状态 00 继续。
+- `UFI020`：命令以 0 以外的退出码结束时的 `CLOSE`。此时命令已经运行，并得到了全部记录，所以作业可能已经打印，再次运行程序会再打印一次。`UFI020=unguaranteed` 以状态 00 继续。仍然打开的管道在运行结束时和 `CANCEL` 时同样被拒绝，退出码是 3，而不是程序的退出码；出错之后，运行以该错误结束，拒绝的消息是它前面的一行。
 - `UFI021`：在双向管道上写只有 `X"1A"` 的一行。该页在最后一条记录之后写它，但针对的是 Windows 的命令（BKFHFHNAMES015、HHFLCHNAME09）。`unguaranteed` 把它当作输入的结束，于是 `| sort` 能给出结果。
 - `UFI022`：在双向管道上 `REWRITE`。每一级都拒绝。
 
@@ -1010,7 +1048,13 @@ Java 和编译后的程序行为相同。测试：`crates/cobaltite-interp/tests
 
 - 从 `OPEN` 到写回文件的 `CLOSE`，相对文件或索引文件都在运行的内存中。在此期间，运行持有操作系统的锁，锁加在数据旁边的空文件 `<name>.cobaltite-lock` 上；如果另一个运行也可能打开该文件，还有 `<name>.cobaltite-shared`。顺序文件还可能有 `<name>.cobaltite-writes`（可以与别人共享的运行正在写入）、`<name>.cobaltite-reads`（只与读取者共享的运行正在读取）、`<name>.cobaltite-for-readers`（只与读取者共享的写入运行），`OPEN` 时还会短暂地有 `<name>.cobaltite-gate`。如果另一个运行也可能写入该文件，`<name>.cobaltite-records` 保存它的记录锁，并说明每个运行怎样打开它；对相对文件和索引文件，它还有一个文件头和每条 `WRITE`、`REWRITE`、`DELETE` 一个条目（有条目时文件头以 `cobrec2` 开头）：任何运行打开着数据文件时，修改留在那里；被终止的运行留下它们；末尾不完整的条目会被截去；最后一个运行在 `CLOSE` 时把它们写入数据文件并删除该文件；如果它只读取，则留给下一个以 `I-O` 打开该文件的运行。被终止的运行还会留下它的空文件：没有运行持有它们的锁，所以不会妨碍任何运行，下一个以同样方式共享该文件的运行会删除它们。失败的 `OPEN` 不会妨碍其他运行。最后一个打开该文件的运行会删除它们，但有条目时不删除 `<name>.cobaltite-records`。
 - 符号链接或路径的其他写法对应同一个锁。`CLOSE` 写入链接所指的文件，链接仍是链接，各方言都是如此。
-- 与运行内部不同，硬链接在这里各算一个名称：两个运行用不同的硬链接打开同一文件时，互相发现不了。`CLOSE` 修改过的文件时，该名称得到一个新文件，另一个名称保留原来的内容。
+- 在 UNIX 上，硬链接在这里也是同一个文件（HRLHLHPDFA07）：
+  - 如果 `OPEN` 的表不允许两者同时打开，通过另一个硬链接打开该文件的运行得到 9/065。各运行通过 `/var/tmp` 中的空文件互相发现，这些文件的名称以 `cobaltite-` 和文件的设备号、文件号开头。
+  - `CLOSE` 修改过的相对文件或索引文件时，在原处写入，所有方言都如此，因此所有名称都有这一修改。用硬链接做的副本会随之改变：备份请使用真正的副本。
+  - 如果两个运行都可以打开同一个相对文件或索引文件（例如使用 `LOCK MODE`），则拒绝第二个 `OPEN`：请在两个程序中使用同一名称。通过不同名称共享一个顺序文件的运行，看不到对方的记录锁。
+  - `CLOSE` 在原处修改文件之前，全部新内容已在旁边的副本 `<name>.<process>.whole` 中。如果运行在这一刻被终止或磁盘出错，副本会保留，并且在使用或删除它之前，对该文件的每个 `OPEN` 都被拒绝：[怎么办](../../using/indexed-files.md#没有写完的文件)。运行无法在其中建立文件的文件夹里的文件也是如此；这时副本在 `/var/tmp` 中。
+  - `/var/tmp` 不同的运行无法通过不同名称互相发现：在不同容器中、在使用 `PrivateTmp` 的服务中，以及在通过 NFS 共享文件的不同主机上。如果 `/var/tmp` 中的标记无法建立或打开，会有警告：`other runs are not kept from the file`。
+  - 在某个运行打开文件期间建立的链接，从下一次 `OPEN` 起才算。在 Windows 上，运行之间发现不了硬链接，`CLOSE` 会给该名称一个新文件。
 - 运行结束时系统释放锁，被强行终止时也是如此。这时空文件可能留下，两个读取者同时关闭时也可能留下。它不妨碍任何运行，下一个运行会删除它。
 - 如果不能使用 `<name>.cobaltite-records`，文件的锁仍然保留。记录文件的 `I-O` 独占该锁，如果另一个运行打开着文件则被拒绝；其他方式一起继续。每种情况都给出警告。
 - 较新版本的 `<name>.cobaltite-records` 可能含有尚未写入数据的修改，因此绝不删除或改动它。对它旁边的文件，任何方言的每个 `OPEN` 都被拒绝。有效版本 2 的旁文件中有未写入数据的条目时，Micro Focus 的相对文件或索引文件程序会应用它们；不能应用它的程序被拒绝；数据文件的长度和校验和与条目之前和之后都不相符时，任何方言都拒绝。相对文件或索引文件的 `OPEN OUTPUT` 丢弃本版本的旁文件，因为它清空数据文件。
@@ -1023,6 +1067,7 @@ Java 和编译后的程序行为相同。测试：`crates/cobaltite-interp/tests
 - <a id="the-status-of-a-full-disk"></a>磁盘已满的状态，在 Micro Focus 中是 9/007，即字符 `9` 加上一个数值为 7 的字节，适用于所有组织方式和每条写入语句（Visual COBOL 2.3 Update 2 至 11.0 的 BKFHFHFSTAS008，12.0 的 hfq1742952287070；[证据](../../evidence/micro-focus.md#mf-full-disk)）。手册页以 `WRITE` 为例；`REWRITE`、`DELETE`、`OPEN` 和 `CLOSE` 也得到它，是我们对其一般规则的理解。手册页说 ANSI'74 的状态也是如此，但要求这种状态的 `NOANS85` 在这里被拒绝。`INVALID KEY` 不处理它，`USE` 过程会处理。没有 `FILE STATUS` 时运行结束，消息中有 `failed with the status 9/007`（错误 007，HRERRHRERR09）。其他方言中是 34。
 - `CLOSE` 的状态为 30，或为磁盘已满的状态时，运行从 `OPEN` 起对该文件所做的写入、修改和删除全部丢失，尽管每个 `WRITE`、`REWRITE` 和 `DELETE` 的状态都是 00。因此程序不仅要在 `WRITE` 之后，也要在 `CLOSE` 之后检查 `FILE STATUS`。对共享的相对文件或索引文件，修改留在数据文件旁边的条目中，由下一个运行写入。
 - 相对文件或索引文件无法保存时，标准错误上也会有一条警告，一次运行中每个文件只提示一次，各方言都是如此，程序没有关闭的文件也一样：`warning: the file F (data) could not be saved, so the changes made to it since OPEN are lost: ...`，末尾是系统给出的原因。如果同一运行中另一个可写的文件也打开着这些记录，则写作 `lost unless another file of the run which has it open saves them at its CLOSE`。程序自己关闭文件时，状态也会说明这一点。文件若是被留着未关闭，在运行结束或 `CANCEL` 时就没有状态可以说明，运行以退出码 3 结束，并显示 `F could not be written`。`run`、编译后的程序和 Java 都一样。
+- <a id="open-output-and-folders"></a>Micro Focus 的 `OPEN OUTPUT`：如果名字是一个文件夹的名字，状态是 9/021；如果文件所在的文件夹不存在，状态是 9/009，即字符 `9` 加上一个数值为 21 或 9 的字节（运行时错误 021 和 009，Server Express 2.0 的 emrunt）。所有组织方式和所有版本都是如此。各手册对 021 的说法不一致：Server Express 以及 Enterprise Developer 7.0、8.0 和 12.0 的英文目录称其为致命错误，6.0 至 11.0 的日文目录称其可恢复。有 `FILE STATUS` 时，这两类 I/O 错误都给出 `9` 和错误编号（emrunt 的 4.2.2），这里就是这样做的。其他方言给出 37 和 30。要在不存在的文件夹中创建文件的 `OPEN I-O` 和 `OPEN EXTEND` 也给出 9/009（HRERRHRERR0B；[文件状态](../../using/file-statuses.md)）。程序应查询什么，见 [Micro Focus 的文件](../../using/files.md)。
 - <a id="writing-through"></a>在 Micro Focus 中，指令 `WRITETHROUGH`（HRCDRHCDIR7D）和文件处理器配置文件的 `WRITETHRU=ON`（HRFLRHEXFH26）使每次改动在其 `OPEN`、`WRITE`、`REWRITE` 或 `DELETE` 结束之前就写到磁盘上："Ensure that all modifications are flushed to disk before the completion of each operation that updates the file"（Server Express 2.0 的 fhcnfg）。磁盘已满时，得到 9/007 的是该语句而不是 `CLOSE`，它的改动也不在文件中。这样失败的 `WRITE` 也不移动 `LINAGE-COUNTER`。顺序文件的 `REWRITE` 这样失败后，文件中是旧记录还是新记录无法知道。
   - 对相对文件或索引文件，每次改动都像 `CLOSE` 那样写出整个文件；在共享的文件中，旁文件里的条目在语句结束前已经在磁盘上，数据文件在 `CLOSE` 时写入。
   - `SORT` 和 `MERGE` 是一个操作：`GIVING` 的文件在 `CLOSE` 时写到磁盘上。
@@ -1127,6 +1172,7 @@ COBOL 3.2（`MF:COBOL-3.2`）有自己的 14 个运行时可调参数，而不�
   - 默认值 FALSE 在 OPEN 时不核对键（p. 19），而 3.2 的任何页面都没说此时 OPEN 和其他 I/O 怎么做：键不是文件的键或与记录不符的 OPEN 被拒绝：这是点 `URR054`，没有哪一级接受（NOKEYCHECK 是 `URR055`）。只有级别 10 时仍是普通拒绝，要求指明产品。键相符时与 TRUE 相同。
   - 只有级别 10 时，TRUE 给出 39，因为 3.2 和 Object COBOL 4.1 都如此；FALSE 时这样的 OPEN 被拒绝，并要求指明产品。更晚的级别不论该文件写了什么都检查键（KEYCHECK，HRCDRHCDIR3Z）。
   - Micro Focus 程序创建的索引文件记录自己的键，键不同的程序得到 39（HRLHLHPDF209、HRLHLPDF613U907），`run`、编译后的程序和 Java 都是如此。没有这份记录的文件只在记录与键矛盾时得到 39，否则得到 00：[索引文件及其键](../../using/indexed-files.md)。
+  - `ALTERNATE RECORD KEY` 的 `SUPPRESS` 在每个版本中都执行，`run`、编译后的程序和 Java 都是如此（fhmisc、HRLHLHPDF209），变长记录也一样，COBOL/2 1.2 起支持（COBOL 3.2 的 changes.1）：键全部由被抑制的字符组成的记录不进入该键的索引，第二个这样的记录的 `WRITE` 得到 00。由不同字符组成的值被拒绝（`UFI057`），没有 `DUPLICATES` 的键也被拒绝（`UFI058`）：[副键中被抑制的值](../../using/sparse-keys.md)。
   - 第一个程序属于更晚级别的运行按该级别的规则读取文件，而那些规则没有 `isam_open_key_check`。其中的 3.2 程序不知道文件设置了什么，所以这样的 OPEN 被拒绝，信息会说明是哪个级别读取了文件。
   - Java 在运行前拒绝 3.2 和级别 10 的每个文件（见上文的文件名映射），所以到不了这样的 OPEN；编译后的程序与 `run` 相同。
 - 只接受默认值，其他值是点 `URR044`（未规定行为），因为各页没有说明运行结果：`command_line_linkage=FALSE`（p. 19；User Guide p. 18 的 Passing the Command Line）和 `long_filenames=FALSE`（p. 19；Vol 1 p. 59 对过长的名字只说 "a file status error"，没有代码）。
@@ -1161,7 +1207,8 @@ COBOL 3.2（`MF:COBOL-3.2`）有自己的 14 个运行时可调参数，而不�
 | `WRITETHRU` | 默认值 `OFF`，以及 `ON`（HRFLRHEXFH26）；写在任何标签下都对运行的所有文件起作用：见[直接写入磁盘](#writing-through)。没有手册页说明其他值（包括小写的 `on`）的作用，因此运行在开始前就停止，Java 也一样 |
 | `IDXFORMAT` | 默认值 `0`，以及与 `0` 相同的 `8`（"8 と同等"，HRFLRHEXFH15）；`17` 到 `21` 不能在 `[XFH-DEFAULT]` 之下（HRFLRHEXFH15），在那里被拒绝；其他格式也接受，但带有打开索引文件的语句（`OPEN`，或带 `USING`、`GIVING` 的 `SORT`、`MERGE`）的运行在开始时、第一条语句之前被拒绝，除非程序带有 `IDXFORMAT` 指令且指令优先于此文件，这[取决于版本](#directives-and-the-file-handler-configuration-file) |
 | `IDXNAMETYPE`、`LSFILETERM`、`LSRECDELIM`、`RELRECDELIM` | 只接受平台的默认值（Windows 上为 `0`、`ON`、`0D0A`、`0D0A`；UNIX 上为 `1`、`OFF`、`0A`、`0A`）；平台未知时拒绝 |
-| `C$FORMAT`、`CONVERTSTATUS`、`DATAFILE`、`FILESUFFIX`、`INDEXFILE`、`INTEROP`、`STRIPE-x` | 完全不接受：它们没有默认值，其作用这里没有实现 |
+| `C$FORMAT`、`CONVERTSTATUS`、`DATAFILE`、`FILESUFFIX`、`INDEXFILE`、`STRIPE-x` | 完全不接受：它们没有默认值，其作用这里没有实现 |
+| `INTEROP` | `RM`，用于只打开记录长度相同的记录顺序文件的程序；打开其他文件的运行在开始时被拒绝（[rm-files.md](../../using/rm-files.md)）。`ACU` 被拒绝，其他值被忽略（GUID-D5474B13） |
 | `MAXSTRIPEDIGITS`、`MAXSTRIPEFILES`、`MAXSTRIPESIZE`、`STRIPENAMETYPE`、`STRIPING`（条带化，BKFHFHCNFGS008） | 只接受默认值 `2`、`16`、`1073741824`（1 GB）、`0` 和 `OFF` |
 | `SEARCHONCREATE` | 默认值 `OFF`，以及 `[XFH-DEFAULT]` 下的 `ON`，此时 OPEN OUTPUT 在列表的各路径中查找文件（HRFLRHEXFH29，见[文件的环境变量：Micro Focus](#文件的环境变量micro-focus)）；其他标签下的 `ON` 会被拒绝："[XFH-DEFAULT] タグの下でグローバルに設定することだけが可能です" |
 | 其余 43 个 | 只接受默认值，例如 `SPACEFILL=ON`、`KEYCHECK=ON`、`LOCKTYPE=0` 和 `FILEMAXSIZE=8`。写出 `KEYCHECK=ON` 时对带有 `NOKEYCHECK` 的程序的影响[取决于版本](#directives-and-the-file-handler-configuration-file) |
@@ -1187,7 +1234,7 @@ COBOL 3.2（`MF:COBOL-3.2`）有自己的 14 个运行时可调参数，而不�
 
 `FILETYPE` 指令（Visual COBOL 11.0 的 HRCDRHCDIR37，12.0 的 nip1742952235334）接受 `"0"`（默认值）和 `"21"`（RM/COBOL 的文件），后者从 Enterprise Developer 和 Visual COBOL 2.2 Update 2 起才有（2.1 到 2.2 Update 1 的页面把 12 到 255 写成保留值）。其他值被拒绝。`FILETYPE"integer"` 立即设定 `IDXFORMAT"integer"`：`"0"` 设定 `IDXFORMAT"0"`，因此与文件处理器配置文件的先后和直接给出的 `IDXFORMAT"0"` 一样（`filetype-0-extfh-mf`），之后的 `IDXFORMAT` 可以改变 `"21"` 设定的格式。`$SET`：任意。在程序中的 `$SET FILETYPE"0"` 不改变任何设定，所以带它的程序和没有它时一样运行；在程序中的 `$SET FILETYPE"21"` 和 `IDXFORMAT"21"` 一样被拒绝。
 
-使用 `FILETYPE"21"` 时，只有索引文件采用 RM/COBOL 的格式："By default, the File Handler handles all sequential and relative data files, but if you want to handle them through the RM/COBOL file handler, use the INTEROP=RM configuration option"（GUID-8F9ACEE9、GUID-D5474B13），而 `INTEROP=RM` 在这里被拒绝（见[文件处理器配置](#micro-focus-的文件处理器配置)）。因此记录顺序文件、行顺序文件和相对文件与没有该指令时逐字节相同。索引文件与使用 `IDXFORMAT"21"` 时一样保存，并给出提示。为已有的 RM/COBOL 文件要求 `FILETYPE"21"` 的页面（sjz1742952238557、GUID-DE0AF376）没有指明组织，这里遵循指明了组织的页面。使用 `FILETYPE"21"` 时，所有文件的状态都是 RM/COBOL 的状态，即使之后给出 `IDXFORMAT` 也是如此："FILETYPE=21 コンパイラ指令が有効になっている場合は、常に、RM/COBOL ファイル状態コードが返されます"（2.3 Update 1 到 11.0 的 BKCGCGRMSCS003，12.0 的 uxs1742952241456），所以带 `FILE STATUS` 和 `FILETYPE"21"` 的程序在运行前被拒绝，不论文件的组织是什么。单独的 `IDXFORMAT"21"` 不改变状态。
+使用 `FILETYPE"21"` 时，只有索引文件采用 RM/COBOL 的格式："By default, the File Handler handles all sequential and relative data files, but if you want to handle them through the RM/COBOL file handler, use the INTEROP=RM configuration option"（GUID-8F9ACEE9、GUID-D5474B13）（[`INTEROP=RM` 的作用](../../using/rm-files.md)）。因此记录顺序文件、行顺序文件和相对文件与没有该指令时逐字节相同。索引文件与使用 `IDXFORMAT"21"` 时一样保存，并给出提示。为已有的 RM/COBOL 文件要求 `FILETYPE"21"` 的页面（sjz1742952238557、GUID-DE0AF376）没有指明组织，这里遵循指明了组织的页面。使用 `FILETYPE"21"` 时，所有文件的状态都是 RM/COBOL 的状态，即使之后给出 `IDXFORMAT` 也是如此："FILETYPE=21 コンパイラ指令が有効になっている場合は、常に、RM/COBOL ファイル状態コードが返されます"（2.3 Update 1 到 11.0 的 BKCGCGRMSCS003，12.0 的 uxs1742952241456），不论文件的组织是什么：见[对照表](../../using/rm-files.md)。2.2 Update 2 的页面没有提到该指令，因此那里 `FILE STATUS` 与它同时使用时被拒绝。单独的 `IDXFORMAT"21"` 不改变状态。
 
 描述同一 EXTERNAL 索引文件的程序 `IDXFORMAT` 不同时被拒绝，因为没有页面说明打开它时采用哪个程序的指令。解释器和原生代码一致：
 
@@ -1201,12 +1248,12 @@ JVM 翻译目前只读取文件处理器配置文件中的 `WRITETHRU` 和 `CONV
 
 | | 状态 |
 | --- | --- |
-| `MOVE`、`INITIALIZE`、`SET` | ✔ 对含 `OCCURS DEPENDING ON` 的组项执行 `INITIALIZE`：Micro Focus 7.0 及以后设置所有可能的出现次数，使用 `ODOSLIDE` 时拒绝（HRLHLHPDF90B）；从 Net Express 4.0 到 6.0 设置到当前次数为止，使用 `ODOSLIDE` 时为 `URR059`；更早的版本以及 IBM 和 X3.23-1985 则拒绝（[哪些程序受影响](../../using/initialize-depending.md)）。对这种组项，`BY` 之后为数据项的 `INITIALIZE REPLACING` 只适用于 Micro Focus 7.0 及以后。对 Micro Focus 还支持 `FILLER`、`VALUE` 和 `DEFAULT`（HRLHLHPDF90B），但含指针、对象引用或位数据项的组项以及 Java 尚未支持；其他方言尚未支持。 |
+| `MOVE`、`INITIALIZE`、`SET` | ✔ 对含 `OCCURS DEPENDING ON` 的组项执行 `INITIALIZE`：Micro Focus 7.0 及以后设置所有可能的出现次数，使用 `ODOSLIDE` 时拒绝（HRLHLHPDF90B）；从 Net Express 4.0 到 6.0 设置到当前次数为止，使用 `ODOSLIDE` 时为 `URR059`；更早的版本以及 IBM 和 X3.23-1985 则拒绝（[哪些程序受影响](../../using/initialize-depending.md)）。对这种组项，`BY` 之后为数据项的 `INITIALIZE REPLACING` 只适用于 Micro Focus 7.0 及以后。对 Micro Focus 还支持 `FILLER`、`VALUE` 和 `DEFAULT`（HRLHLHPDF90B），但含指针、对象引用或位数据项的组项尚未支持。Java 拒绝这三个短语，因为它翻译的 `INITIALIZE` 目前只设置零和空格。其他方言尚未支持。 |
 | 带 `ROUNDED`、`ON SIZE ERROR` 的 `ADD`、`SUBTRACT`、`MULTIPLY`、`DIVIDE`、`COMPUTE` | ✔ 对 Micro Focus（以及 RM/COBOL），手册说值未定义的、没有 `ON SIZE ERROR` 的长度错误会结束程序；`HOSTARITHMETIC`、`TRUNC` 和保留其字节的数据项按其页面执行（[semantic-rules.md](../../execution/semantic-rules.md#micro-focus)） |
 | `IF`、`EVALUATE`、`PERFORM`、`GO TO`、`EXIT`、`CONTINUE`、`STOP RUN`、带字面量的 `STOP`、`GOBACK` | ✔ |
 | `MOVE`、`ADD` 和 `SUBTRACT` 的 `CORRESPONDING` | ✔ 其中某个数据项的名称出现多次时不行，其中某次移动不被允许时也不行 |
 | `ALTER` | ✔ 不能针对带 `DEPENDING ON` 的 `GO TO`，cobc 3.2 允许这样做。对 IBM 和标准，每当控制从编号不同的节进入时，编号 50 及以上的节都恢复初始状态，从其中的 `PERFORM` 返回时除外。对 GnuCOBOL，它们保持原样 |
-| `STRING`、`UNSTRING`、`INSPECT` | ✔ 对 Micro Focus，不接受其手册禁止的写法：`STRING` 送入集团项、对文本来说太小的 `POINTER`、没有 `DELIMITED BY` 的 `DELIMITER IN` 和 `COUNT IN`（[应该修改什么](../../using/strings-functions.md)） |
+| `STRING`、`UNSTRING`、`INSPECT` | ✔ 对 IBM、ISO 1985 和 Micro Focus，`STRING` 和 `UNSTRING` 在开始时只计算一次下标、引用修改、长度和函数；对 GnuCOBOL 与 cobc 3.2 相同；`INSPECT TALLYING` 也是如此，RM/COBOL 与 IBM 相同（[指南](../../using/string-subscripts.md)）。`INSPECT TALLYING` 的数据项可以是函数。带 `TRAILING` 的 `INSPECT`：Micro Focus 从级别 16 起（HRLHLHPDF90C，格式 5）和 GnuCOBOL；不包括 RM/COBOL 12 的，其 `BEFORE` 和 `AFTER` 从末尾算起；对 Micro Focus，不接受其手册禁止的写法：`STRING` 送入集团项、对文本来说太小的 `POINTER`、没有 `DELIMITED BY` 的 `DELIMITER IN` 和 `COUNT IN`；对 IBM、ISO 1985 和 RM/COBOL，不接受其页面禁止的写法，对 ISO 1985 和 RM/COBOL，`STRING` 的接收项和 `UNSTRING` 的发送项不能是数据项的一部分（[应该修改什么](../../using/strings-functions.md)）。对函数使用 `UNSTRING`：Micro Focus、IBM、ISO 1985 和 GnuCOBOL；送入任何 `USAGE` 的数：Micro Focus 和 GnuCOBOL。对 Micro Focus 和 IBM，默认拒绝共用存储的操作数，因为其手册称结果未定义（`URR061`，HRLHLHDPF60RU031，也包括 `MOVE`、算术、`INITIALIZE`、`INTO` 和 `FROM`；[哪些继续运行](../../using/overlapping-operands.md)） |
 | `SEARCH`、`SEARCH ALL` | ✔ 不能有不带语句的 `WHEN`，也不能 `VARYING` 存放元素个数的数据项 |
 | `DISPLAY` | ✔ 对 Micro Focus，不能是带符号的 `COMP-3`、非分离的 `SIGN LEADING`，也不能是 `COMP-X`；从 4.0 起，使用[大型机方言](option-effects.md#可以运行的大型机方言)时也可以是带符号的 `COMP-3` 和 `SIGN LEADING` |
 | `CALL`、`CANCEL`、嵌套程序、`LOCAL-STORAGE` | ✔ 在给定的源程序之间，其他程序按 `--input` 的描述 |
@@ -1238,8 +1285,8 @@ JVM 翻译目前只读取文件处理器配置文件中的 `WRITETHRU` 和 `CONV
 | `READ PREVIOUS` | ✔ 适用于 [Micro Focus](#micro-focus-的-read-previous) 的相对文件和索引文件，以及 GnuCOBOL 的索引文件（参见上文） |
 | `LOCK MODE`、`SHARING`、`UNLOCK` 以及与锁有关的短语 | ◐ 适用于 GnuCOBOL（不起作用），以及 Micro Focus 中只打开一次的文件（[LOCK MODE 和 SHARING](#micro-focus-的-lock-mode-和-sharing)）和一个运行单元的相对文件与索引文件之间（[记录锁](#micro-focus-的记录锁)） |
 | 调试行、`USE FOR DEBUGGING`、`DEBUG-ITEM` | ✔ 对 IBM 只适用于过程，与其手册相同。对 GnuCOBOL 和标准也适用于数据项和文件，但不包括 cobc 略过数据项的地方：`STRING`、`UNSTRING`、`INSPECT`、`ACCEPT`、`CALL`、`INTO` 以及 `ADD` 或 `SUBTRACT CORRESPONDING` 所改变的内容，除非是 `ALL REFERENCES`；以及在后一种情况下 `INTO`、`FROM`、`RELEASE`、`SORT` 的键，以及 `PERFORM` 中 `UNTIL` 以外的短语。也不适用于数据项的一部分，也不适用于其他说明性过程中 |
-| 用于文件错误的说明性过程：`USE AFTER ERROR` | ✔ 不适用于 `USING` 和 `GIVING` 的文件；对 Micro Focus，用于 `INPUT`、`OUTPUT`、`I-O` 或 `EXTEND` 的默认被拒绝（[`URR014`](../../unspecified-behaviour.md#已登记的点)） |
-| 报表：`REPORT SECTION`、`INITIATE`、`GENERATE`、`TERMINATE`、`SUPPRESS`、`USE BEFORE REPORTING` | ✔ COBOL 85 的报表，不包括 `CODE`、`GLOBAL` 以及后来的标准才有的内容，例如 `PRESENT WHEN`、`OCCURS`、多栏以及 `SOURCE` 的表达式。程序不能修改 `LINE-COUNTER`。对 GnuCOBOL 支持更少，参见上文 |
+| 用于文件错误的说明性过程：`USE AFTER ERROR` | ✔ 也适用于 `SORT` 和 `MERGE` 的 `USING` 和 `GIVING` 的文件（HRLHLHPDFC04、HRLHLHPDFA01；Enterprise COBOL 6.4 Language Reference，p. 453；X3.23-1985，XI-11 和 XI-19），GnuCOBOL 除外。过程返回后，对 Micro Focus，`OPEN` 或 `CLOSE` 失败时 `SORT` 继续执行，`SORT-RETURN` 为 16 时只到下一条记录为止（之后已没有记录时默认拒绝，`UFI060`）；`WRITE` 超出文件边界时两者都继续执行；否则默认拒绝（`UFI043`）。对其他方言，运行在此结束；对 IBM，`SORT-RETURN` 为 16 时结束的是 `SORT`（见 [SORT](../../using/sort-files.md)）。以另一种方式 `OPEN` 已打开的文件、且两种方式各有一个 `USE` 时，也默认拒绝（`UFI044`）。针对 `INPUT`、`OUTPUT`、`I-O` 或 `EXTEND` 的过程适用于以该方式打开或正在以该方式打开的文件，但不适用于另一个 `USE` 指名的文件（X3.23-1985，VII-51）；使用 GnuCOBOL 时在 `CLOSE` 之后也适用。先查找含有该语句的程序，再依次查找其外层各程序的 `GLOBAL` 过程（X-34） |
+| 报表：`REPORT SECTION`、`INITIATE`、`GENERATE`、`TERMINATE`、`SUPPRESS`、`USE BEFORE REPORTING` | ✔ COBOL 85 的报表，不包括 `CODE`、`GLOBAL` 以及后来的标准才有的内容，例如 `PRESENT WHEN`、`OCCURS`、多栏以及 `SOURCE` 的表达式。程序不能修改 `LINE-COUNTER`。[用报表名执行 `GENERATE`](../../using/report-totals.md) 时最多只能有一个 DETAIL，IBM 和 GnuCOBOL 除外。对 GnuCOBOL 支持更少，参见上文 |
 | 其他说明性过程，从说明性过程中 `GO TO` 出去 | ✘ |
 | 从标准输入、日期和时间 `ACCEPT` | ✔ 也可以按 `--input` 的描述。对 IBM 和标准，超过 80 个字符的数据项获得多行，作为 80 个字符的记录，`FROM CONSOLE` 除外 |
 | 用于屏幕的 `ACCEPT` 和 `DISPLAY`、`SCREEN SECTION` | ◐ 对 Micro Focus（包括 ACUCOBOL-GT 的窗口语法）和 GnuCOBOL，参见 [Micro Focus](screens.md#micro-focus-的屏幕) 和 [GnuCOBOL](screens.md#gnucobol-的屏幕) |
@@ -1265,7 +1312,7 @@ JVM 翻译目前只读取文件处理器配置文件中的 `WRITETHRU` 和 `CONV
 | 其后还有内容或位于表内的 `OCCURS DEPENDING ON` | ✔ 对 IBM：其后的内容随元素个数移动，元素的长度与其中的内容一致。对 GnuCOBOL 的 `-std=ibm`，只适用于其后还有内容的情况，且记录中不能有 `REDEFINES`，因为此时 cobc 3.2 找不到这些数据项。对使用 `NOODOSLIDE` 的 Micro Focus，记录中表之后还有内容时，含有该表的每个组项都具有所有出现（HRLHLHPDF40F，[哪些程序受影响](../../using/occurs-count.md)），位于另一个可变长表中的可变长表则需要 `ODOSLIDE`。不适用于其他方言：cobc 在 `-std=default` 下拒绝它，在 `-std=mf` 下行为不一致。记录中还有 `SYNCHRONIZED` 二进制数据项时不行，在 `RENAMES` 中、作为文件的键、在报表中或与下标 `ALL` 一起使用时也不行。对 IBM，对这类数据项 `INITIALIZE` 是错误。如果表的个数位于外层表的同一个元素中，并且有语句使用它，则在运行之前被拒绝（Micro Focus 为使用 `ODOSLIDE` 时）：`N cannot have a number of occurrences, as it is in a table whose occurrences differ in length by an OCCURS DEPENDING ON`（Enterprise COBOL 6.4 Language Reference，PDF 第 233 页；HRLHLHPDF40F）。对 IBM 和 RM，任何表的元素都不能作为个数；对 GnuCOBOL，带下标的元素不能作为个数：`N(2) cannot have a number of occurrences, as it is an element of a table`（RM/COBOL 12 Language Reference，消息 0438，PDF 第 527 页）。cobc 3.2 在 `-std=ibm`、`mf` 和 `rm` 下接受位于同一个元素中且不带下标的个数；Cobaltite 尚未支持 |
 | `OCCURS UNBOUNDED` | ◐ 适用于 Micro Focus 3.0 及以后（HRLHLHPDF40F）、IBM 5.1 及以后（Enterprise COBOL 6.5 Language Reference，第 208–210 页）和 GnuCOBOL（实测），用 `run`、`compile` 和 `java`（[指南](../../using/occurs-unbounded.md)）：在 `LINKAGE SECTION` 中，作为参数或通过 `SET ADDRESS OF`。存储是实参或该地址的存储，超出它时运行结束。按手册页，不能用于 `BY CONTENT`、`RETURNING` 之后、`ALLOCATE` 和 `JSON PARSE`，也不能作为 `LENGTH`（对 IBM 还有 `BYTE-LENGTH`）以外的函数的参数。尚不支持而拒绝的：位于另一个表中的这种表、对该组项的 `INITIALIZE` 和 `XML PARSE`；在 Java 中还有一个记录中的两个这种表、对这种表的 `SORT`、字符函数中的下标 `ALL`、使用 `SSRANGE"3"` 时长度可能为 0 的部分、方法和 `INVOKE`。对 Micro Focus，表之后还有内容时需要 `ODOSLIDE`；出现次数在其中的组项只有在接受 `URR069` 这一点时才能作为接收项：它应取最大长度，而它没有最大长度（[`types.unbounded-receiver`](../../execution/semantic-rules.md)） |
 | `GLOBAL` 数据、文件和说明性过程 | ✔ |
-| `EXTERNAL` 数据 | ✔ 对 IBM 不能带 `VALUE` |
+| `EXTERNAL` 数据 | ✔ 对 IBM 不能带 `VALUE`；用更长的记录 `REDEFINES` 它只适用于 Micro Focus |
 | `EXTERNAL` 文件 | ✔ 前提是所有程序以同样方式描述它们（[如何共享路径](#同一路径上打开的两个-micro-focus-文件)可以不同），且含有其名称、键和长度的数据项也是 `EXTERNAL` |
 | `EXEC SQL`，包括 `PREPARE`、`EXECUTE` 和游标 | ◐ 只在使用 `--input` 时，其中写明了[它给出的结果](../../using/input/sql.md#sql)；也包括 Db2 的从 `FINAL TABLE (INSERT ...)` 的 `SELECT`，内层的宿主变量会送出（SQL Reference SC27-8859-02，第 1055 页） |
 | 多行的或非下一行的 `FETCH`，多行的 `INSERT`、`UPDATE`、`DELETE`，作为宿主变量的表 | ◐ [使用 `--input` 时](../../using/input/sql.md#多行以及非下一行) |

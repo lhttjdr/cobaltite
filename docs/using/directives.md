@@ -8,6 +8,8 @@ Also here:
 - [the record after a `WRITE` with `FDCLEAR`](#the-record-after-a-write-with-fdclear);
 - an `IF` which ends at [`READY TRACE.` on a line of its own](#ready-trace-reset-trace-and-enter-on-a-line-of-their-own).
 
+And the [conditions of `$IF` and `>>IF`](#conditions-of-if-and-if), which take the branch the manual names or are refused.
+
 Related: [effects of the directives](../dialects/compatibility/option-effects.md) · [differences between the versions](../dialects/dialect-versions.md) · [directives of Micro Focus](input/README.md#directives-of-micro-focus) · [all docs](../README.md)
 
 **The program is refused before it runs, and nothing of it is executed.** A message with a code, [`UDI007`](#pic-n-and-pic-g-without-dbcs), [`UDI073` or `UDI074`](#values-which-came-with-a-later-version), can be accepted, and the program then runs with a warning; so can `UDI030`, `UDI078` and `UDI079` of the files of [`INDD` and `OUTDD`](#dialects-of-the-mainframe), the last two of which come up only while the program runs. No level of `--unspecified` accepts the others: the manuals settle them, no page tells what happens ([dialects of the mainframe](#dialects-of-the-mainframe)), or you choose the file ([several folders](#cobdir-with-several-folders), [the version](#cobol-dir-and-cobopt-by-version), [`directives.mf`](#directives-mf)).
@@ -55,6 +57,12 @@ Related: [effects of the directives](../dialects/compatibility/option-effects.md
 | `not supported: the option …, which is not before a program: its page lets it be in any $SET …` | `CASE`, `FLAG`, `FLAGAS`, `SAA`, `OOCTRL` and `P64` are one for the whole program here | [Set it before the program](#directives-in-the-middle-of-a-program), if it is for the whole program |
 | `not supported: …, a COMP-6 item of 11 digits or more with COMP-6"1" …` | A null byte is before such an item, and no page tells whether it counts in a table, in the record of a file, or where the item redefines one of another kind | Take `COMP-6"1"` away if the data is packed decimal; else put the item into a group: `05 T OCCURS 2.` with `10 A PIC 9(11) COMP-6.` in it |
 | `not supported: …, with SYNCHRONIZED and MFSYNC"4", as its page has only the boundaries of items of 2, 4 and 8 bytes …` | An item with `SYNC` has another size, such as 3 bytes | Give the item a size of 2, 4 or 8 bytes, or take `SYNC` away: `NOMFSYNC` does the same for all |
+| `not supported: …, with SYNCHRONIZED and ACUSYNC, … (UDI081 …` | With `ACUSYNC` no page tells the boundary of an item of more than 8 bytes, of one with a lower `MFSYNC`, or of one which redefines an item beside that boundary | [Write `MFSYNC"8"`, or the filler as an item](#sync-with-acusync) |
+| `not supported: … as a number here, as … (UDI083 …` | A `b""` literal is a number by default, and no page tells how many digits it has | [Write `BINLIT"BOOLEAN"`, or move it to a numeric item first](#binary-literals-and-binlit) |
+| `the special register CURRENT-DATE is "valid only as the sending area of a MOVE statement" …` | The register is not what a `MOVE` sends | [Move it to an item, and use that](#the-special-register-current-date) |
+| `not supported: the special register CURRENT-DATE with the directive CURRENT-DATE"MMDDYYYY" … (UDI082 …` | Server Express 2.0 and 2.2 have years of four digits, and no page tells the 8 characters | [Use `FUNCTION CURRENT-DATE`](#the-special-register-current-date) |
+| `not supported: CALL of …, the word of PROGRAM-ID which IDENTIFIERLEN"30" cuts to … (UDI080 …` | The word of `PROGRAM-ID` is longer than what counts, and is cut; the text of a literal or of an item is not | [Call the program by the cut name](#names-longer-than-identifierlen) |
+| `not supported: the word …, of which only … count with IDENTIFIERLEN"…": the last of them is within a character …` | A name with characters of several bytes, such as kanji, is longer than what counts, and the limit falls within one of them | [Shorten the name, or set a longer `IDENTIFIERLEN`](#names-longer-than-identifierlen) |
 
 ## ODOSLIDE with boolean data items
 
@@ -98,6 +106,38 @@ not supported: IS-PAID, a boolean data item after the variable-length table ITEM
 ```
 
   Each item then stays where it is with the greatest number of elements. That changes the layout of the record: do not do it if the record is written to a file or passed to a program which expects the shorter one.
+
+## A count item after a variable-length table
+
+**The item after `DEPENDING ON` must have a fixed place: not after another variable-length table in its record, and not between the start of its own table and the end of the record.** `check` tells it for this program, which runs:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. NOTES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 ITEMS-USED PIC 9 VALUE 2.
+       01 ORDER-REC.
+          05 ITEM-CODE PIC X OCCURS 1 TO 3 DEPENDING ON ITEMS-USED.
+          05 NOTES-USED PIC 9 VALUE 1.
+          05 NOTE-CODE PIC X OCCURS 1 TO 4 DEPENDING ON NOTES-USED.
+       PROCEDURE DIVISION.
+           DISPLAY "done"
+           STOP RUN.
+```
+
+```
+cobaltite check --dialect MF NOTES.cbl
+```
+
+```
+uncertain: NOTES-USED, a number of occurrences, must not follow ITEM-CODE, which has an OCCURS DEPENDING ON itself (HRLHLHPDF40F, general rule 3)
+```
+
+- **Without `ODOSLIDE`,** the default, the item does not move. The program runs, and `check` ends as without the message.
+- **With `ODOSLIDE`,** also by `ODOOSVS`, the item moves with the number of elements before it. The program is refused before it runs, with the same text, also if no statement uses the table. Before, such a program could run, and `NOTES-USED` was shown as a space instead of `1`, as it was read from another place than its value.
+- **A count item behind its own table** has another text, for example `NOTES-USED, the number of occurrences of NOTE-CODE, must not be between the start of NOTE-CODE and the end of its record (HRLHLHPDF40F, data-name-1 of OCCURS)`. The same holds for it.
+- **Remedy:** move the count item before the first variable-length table of the record, or to a record of its own. The first changes the layout of the record, so change the files and programs which have it too.
 
 ## Values which came with a later version
 
@@ -577,6 +617,61 @@ not supported: opening ORDERS, an indexed file, whose SELECT has IDXFORMAT"0" an
 - **Who is affected by `KEYCHECK`:** a program with `$SET NOKEYCHECK` or `KEYCHECK` between the `SELECT` of an indexed file and its `OPEN`. It stops at the `OPEN`; move the directive before the `SELECT`.
 - **Not yet within a program:** `CASE`, `FLAG`, `FLAGAS`, `SAA`, `OOCTRL` and `P64`; and `SWITCH-TYPE` and `REMAINDER` behind the first statement.
 
+## Names longer than IDENTIFIERLEN
+
+**A word of COBOL which is longer than `IDENTIFIERLEN` runs under its first characters: names which differ only after them are the same name.** `"30"` and `"31"` count characters, but bytes in a source in UTF-8; `"62"`, which `ACU` sets, and `"128"`, the default, count bytes (GUID-E0DE015B). That holds for data, also as host variables of `EXEC SQL`, for paragraphs and files, and also for the words of `PROGRAM-ID`, `EXTERNAL` and `ASSIGN` and the tags of `XML GENERATE` and `JSON GENERATE`. The text of a literal is not cut (HRCDRHCDIR99). So the `CALL` of this program is refused:
+
+```cobol
+      $SET IDENTIFIERLEN"30"
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. BALANCES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 CUSTOMER-BALANCE-OF-LAST-MONTH-2024 PIC 9(3) VALUE 120.
+       PROCEDURE DIVISION.
+           DISPLAY CUSTOMER-BALANCE-OF-LAST-MONTH-2025
+           CALL "CUSTOMER-BALANCE-OF-LAST-MONTH-PRINT"
+           STOP RUN.
+       END PROGRAM BALANCES.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CUSTOMER-BALANCE-OF-LAST-MONTH-PRINT.
+       PROCEDURE DIVISION.
+           DISPLAY "PRINTED"
+           GOBACK.
+```
+
+```
+cobaltite run --dialect MF BALANCES.cbl
+```
+
+```
+not supported: CALL of CUSTOMER-BALANCE-OF-LAST-MONTH-PRINT, the word of PROGRAM-ID which IDENTIFIERLEN"30" cuts to CUSTOMER-BALANCE-OF-LAST-MONTH
+```
+
+- **Remedy:** write the name which the program has, with its first 30 characters. The program then shows:
+
+```cobol
+           CALL "CUSTOMER-BALANCE-OF-LAST-MONTH"
+```
+
+```
+120
+PRINTED
+```
+
+- **Each word which is cut has a warning,** from `run`, `check` and the other commands:
+
+```
+BALANCES.cbl: warning: 6:11: the word CUSTOMER-BALANCE-OF-LAST-MONTH-2024 is taken as CUSTOMER-BALANCE-OF-LAST-MONTH, as only 30 bytes of a name count with IDENTIFIERLEN"30"
+```
+
+- **What to check:** two names which are the same up to the limit. Two items of one group, or two paragraphs of one section, are then an error where the name is used (`… is ambiguous`); in two groups `OF` tells them apart. Two `EXTERNAL` records of one program must not become the same (HRLHLHPDF409).
+- **The program can be in another file of the run:** the `CALL` is refused there too, also with `ON EXCEPTION`. `CANCEL` and `SET ... TO ENTRY` are refused as `CALL` is.
+- **Methods:** the word of `METHOD-ID` is cut and the literal of `INVOKE` is not. `INVOKE` with the whole word stops the run with `does not understand`; write the first characters which count.
+- **An item in `CALL` or `CANCEL`** is refused too if it is long enough for the whole word. Make it as long as the cut name, or write a literal.
+- **Whole words** are compared in `COPY REPLACING` and `REPLACE`, which come before the cut.
+- **To keep the names apart,** set a longer value, such as `IDENTIFIERLEN"128"`, or leave the directive out.
+
 ## Constants of CONSTANT in $IF
 
 **`$IF` asks for a constant of `$SET CONSTANT` as for one of level 78, so `$IF RELEASE = 2` and `$IF RELEASE DEFINED` hold after `$SET CONSTANT RELEASE (2)`** (HRLHLHCOMP0N, HRCDRHCDIR24). This decides which lines are in the program:
@@ -681,3 +776,294 @@ DONE
 - **With the directive `TRACE`** of Micro Focus `READY TRACE` and `RESET TRACE` are refused, also alone on a line, as no page tells how the names of the paragraphs are shown. Older versions of Cobaltite ran a program with such a line without the trace. Without `TRACE`, or with `NOTRACE`, the default, the two do nothing.
 - **`ENTER COBOL.`** is a comment with `MF` and `IBM`, and its full stop ends an `IF` in the same way. Older versions of Cobaltite refused such a line, so no program which ran changes. With `GC` it is refused, as before: GnuCOBOL does not have the statement. Take the line out.
 - **Other dialects** read such a line as a directive, and its full stop ends nothing.
+
+## SYNC with ACUSYNC
+
+**A program is affected if it has `ACUSYNC`, or `DIALECT"ACU"`, which sets it, and an item with `SYNC`. It runs now; older versions of Cobaltite refused it.** Binary items stand on a multiple of 2, 4 or 8 bytes, by their own size. A group stands on the largest boundary of its items with `SYNC`, and is filled to a multiple of it (GUID-363C40C7). So this record of 9 bytes has 16:
+
+```cobol
+      $SET ACUSYNC
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. RATES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 RATE-REC.
+          05 RATE-VALUE PIC S9(18) COMP SYNC.
+          05 RATE-KIND PIC X.
+       01 N PIC 99.
+       PROCEDURE DIVISION.
+           MOVE LENGTH OF RATE-REC TO N
+           DISPLAY N
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF RATES.cbl
+```
+
+```
+16
+```
+
+- **What to check:** files and other programs which have the record without the filler. To keep the record of 9 bytes, take `SYNC` away: there is no directive `NOACUSYNC`.
+- **Still refused:** an item with `SYNC` of more than 8 bytes, one of 8 bytes with `MFSYNC"4"`, one of 4 or 8 bytes with `MFSYNC"2"`, a group with `OCCURS DEPENDING ON` and an item with `SYNC`, and an item with `SYNC` which redefines one that does not stand on its boundary, such as `C REDEFINES B COMP-2 SYNC` where `B` is behind a `PIC X` (`UDI081`), as no page tells which boundary or length it has. Such a program stops even if it does not use the item. Write `MFSYNC"8"`, or take `SYNC` away and write the filler as an item. For a redefinition, take away its `SYNC`, or put filler before the item which it redefines.
+
+## Binary literals and BINLIT
+
+**`B"101"` is the number 5, unless `BINLIT"BOOLEAN"` is given or an item of `PIC 1` comes before it** (GUID-9B910ADC). Older versions of Cobaltite refused such a program.
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. BITS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 N PIC 9(3).
+       PROCEDURE DIVISION.
+           MOVE B"101" TO N
+           DISPLAY N
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF BITS.cbl
+```
+
+```
+005
+```
+
+- **Still refused:** the number where the count of its digits matters, such as `DISPLAY B"101"` or a `MOVE` to an item of `PIC X`, and a literal of more than 64 digits (`UDI083`), as no page tells how many digits it has. A literal as a subscript, such as `C(B"11")`, or before `TIMES` is not supported yet: write `C(3)` and `3 TIMES`.
+- **If you want the characters `101`,** write the directive before the program. A `MOVE` to `PIC X(3)` then gives `101`:
+
+```
+      $SET BINLIT"BOOLEAN"
+```
+
+- **If you want the number,** move the literal to a numeric item first, and use that item.
+
+## The special register CURRENT-DATE
+
+**`MOVE CURRENT-DATE` gives the date as `MM/DD/YY`, and after `CURRENT-DATE"DDMMYY"` as `DD/MM/YY`** (HRCDRHCDIR2C, HRLHLHCLANU020). Older versions of Cobaltite refused the register and the value `"DDMMYY"`. This program shows the day first:
+
+```cobol
+      $SET CURRENT-DATE"DDMMYY"
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. TODAY.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 D PIC X(8).
+       PROCEDURE DIVISION.
+           MOVE CURRENT-DATE TO D
+           DISPLAY D
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF TODAY.cbl
+```
+
+- **Still refused:** the register anywhere but as what a `MOVE` sends, as its page allows it only there. Move it to an item of `PIC X(8)`, and use that item.
+- **Server Express 2.0 and 2.2** have the values `"MMDDYYYY"`, their default, and `"DDMMYYYY"`, and no page tells how a year of four digits stands in the 8 characters. So the `MOVE` is refused with these versions (`UDI082`), here without the `$SET`, as they do not have `"DDMMYY"`:
+
+```
+cobaltite run --dialect MF:SX-2.2 --rules MF TODAY.cbl
+```
+
+  Use `FUNCTION CURRENT-DATE` there: its first 8 characters are the year with four digits, the month and the day.
+- **`CURRENT-DATE"MMDDYY"` with Server Express 2.0 and 2.2** was accepted by older versions of Cobaltite, without an effect. Now the program stops before it runs, also if it does not use the register, as these versions do not have the value: `its value is DDMMYYYY or MMDDYYYY in Server Express 2.0 and 2.2`. Remove the directive; a program without the register then runs as before.
+
+
+## Conditions of $IF and >>IF
+
+**A program is affected if a `$IF`, `>>IF` or `>>EVALUATE` of Micro Focus has a condition whose result the manuals tell, and Cobaltite took another branch or both, or if it has one which nobody can work out.** The first compiles the branch which the manual names. The second stops with a message before anything runs, and no branch of it is executed. This program is refused:
+
+```cobol
+      $SET CONSTANT SITE"PC"
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. BUILD.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       78 MAX-LINES VALUE 60.
+       PROCEDURE DIVISION.
+      $IF SITE = "PC"
+           DISPLAY "pc"
+      $ELSE
+           DISPLAY "unix"
+      $END
+      $IF MAX-LINES > 50
+           DISPLAY "long"
+      $END
+      $IF IBMCOMP SET
+           DISPLAY "ibmcomp"
+      $END
+      $IF TRACE-LEVEL = 1
+           DISPLAY "trace"
+      $END
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF --directives IBMCOMP BUILD.cbl
+```
+
+```
+not supported: TRACE-LEVEL is not defined, so it has no value to compare
+```
+
+- **Remedy:** define the constant, or ask `$IF TRACE-LEVEL DEFINED`. With this line before the first `$IF` the program shows:
+
+```cobol
+      $SET CONSTANT TRACE-LEVEL(0)
+```
+
+```
+pc
+long
+ibmcomp
+```
+
+What counts now, and what is refused:
+
+| Condition | Result | Page |
+| --- | --- | --- |
+| `$IF` with a constant of the directive `CONSTANT` or of level 78 | Its value is compared, numbers by value | HRLHLHCOMP0N, HRCDRHCDIR24 |
+| `$IF … SET` | The directives in effect, from `$SET`, `--directives`, `cobol.dir`, the dialect and the defaults | HRLHLHCOMP0N |
+| `>>DEFINE`, `>>IF`, `>>EVALUATE` with a calculation | It is worked out with integers | GUID-1B6133F8 |
+| A quotient there which is no integer, as `5 / 2` | At levels 11 and 12 it is cut to an integer; otherwise refused: no page tells what it becomes (`USR014`), and no level of `--unspecified` accepts it. Write the integer that is meant | lhcomp06, GUID-1B6133F8 |
+| `>>IF` with texts of different length | The shorter one is filled with spaces; in `>>EVALUATE` they are not equal | GUID-EA3F430A, GUID-6AF0F900 |
+| A name which is not defined, compared | Refused; `DEFINED` can ask for it | HRLHLHCOMP0N, GUID-1A4F8633 |
+| A symbol of `EXEC ORACLE DEFINE` or of the option `DEFINE` of Pro\*COBOL | Only `EXEC ORACLE IFDEF` and `IFNDEF` ask for it; for `$IF` and `>>IF` it is not defined | HRLHLHCOMP0N, GUID-1A4F8633 |
+| `>>DEFINE … AS PARAMETER` for which no directive `DEFINE` gives a value | The name is not defined. If it had a value, it needs `OVERRIDE` | GUID-1A4F8633 |
+| `$IF X DEFINED` after a level 78 in a copybook with `REPLACING` | Refused if nothing else defines `X`, as the replaced text could | HRLHLHCOMP0N |
+| `>>DEFINE` of a name which has another value, without `OVERRIDE` | Refused | GUID-1A4F8633 |
+| A number compared with a text, texts with `<` or `>`, `V = 1 OR 5` | Refused | GUID-EA3F430A |
+| A block without its `$END`, `>>END-IF` or `>>END-EVALUATE`; one of `>>IF` or `>>EVALUATE` with a part in a copybook and a part in the source | Refused | HRLHLHCOMP0M, GUID-FA468BC8 |
+| `$IF` in the source and its `$END` in a copybook, or the other way round | Taken, as the text copied stands in the place of `COPY`. A `COPY` in the text which is left out is not read, so its `$END` does not count and the block has no end: write the `$END` in the source | HRLHLHCOMP02, HRLHLHCOMP0M, HRLHLHCOMP0N |
+| A second `$ELSE` | Refused: no page tells what happens (`USR011`), and no level of `--unspecified` accepts it | HRLHLHCOMP0L |
+| A `$ELSE` or `$END` without its `$IF` | The line is ignored, with the warning `COBCH0650 No matching $IF - ignored` | ngz1742953186086 |
+| A boolean value alone, as `>>IF V` after `>>DEFINE V AS B'1'`, or `>>WHEN V` after `>>EVALUATE TRUE`; also a `V` of `>>DEFINE V AS PARAMETER` to which `DEFINE V(TRUE)` gives the value | Refused without `BINLIT"BOOLEAN"`, at releases 11.0 and 12.0 and without a release. Write `$SET BINLIT"BOOLEAN"` before it | YG_KLQcp4_rj44fxtt1Gug, kof1742953057980, GUID-9B910ADC |
+| A symbol of `EXEC ORACLE DEFINE`, or of the option `DEFINE`, which begins with a digit or has a hyphen | Refused. Give it another name | GUID-1252DB09 |
+| `$DISPLAY` with a text | The text is told among the messages, not in the output of the program | HRLHLHCOMP0K |
+
+
+## The size of pointers and RETURN-CODE
+
+On 64-bit UNIX pointers and `RETURN-CODE` have 8 bytes, as `P64` is the default there; on Windows they have 4, as `NOP64` is ([evidence](../evidence/micro-focus.md#mf-p64-default)). So Cobaltite needs to know the platform where the size shows.
+
+| Your rules say | Pointers and `RETURN-CODE` |
+| --- | --- |
+| `platform = "unix"` | 8 bytes, from level 16 on (Visual COBOL and Enterprise Developer 2.1) and with `MF` alone; 4 before |
+| `platform = "windows"` | 4 bytes |
+| no `platform` | 4 bytes, and a program in which the size shows is refused |
+| `P64`, `NOP64` or `RTNCODE-SIZE` as a directive, also as `DIALECT` sets it (`DIALECT"MF"`: `RTNCODE-SIZE"4"`) | what the directive says |
+
+The size shows in `LENGTH OF` a pointer or of `RETURN-CODE`, in a group with a pointer in it which is displayed, moved, compared, written or passed, in what redefines a pointer, in 5 to 8 bytes `BY VALUE`, in `RETURN-CODE` as an argument of `CALL`, in a `RETURN-CODE` which is moved to a group or gets the bytes of one, and in a `RETURN-CODE` beyond 4 bytes. This program is refused with `not supported: NODE, whose length or contents depend on the size of a pointer, as addresses and RETURN-CODE have 8 bytes with P64, …`
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SIZES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 NODE.
+          05 NEXT-NODE POINTER.
+          05 NODE-TEXT PIC X(6) VALUE "FIRST".
+       PROCEDURE DIVISION.
+           DISPLAY "a node has " LENGTH OF NODE " bytes"
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF SIZES.cbl
+```
+
+Set [the platform](copybooks.md#set-the-platform) of your programs, for UNIX as `unix.toml`:
+
+```
+cobaltite run --dialect MF --rules unix.toml SIZES.cbl
+```
+
+| Platform | Output |
+| --- | --- |
+| `unix` | `a node has 000000014 bytes` |
+| `windows` | `a node has 000000010 bytes` |
+
+With `platform = "unix"` two uses of `RETURN-CODE` give another result than with 4 bytes, without a message:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CODES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 SHORT-TEXT PIC X(9).
+       PROCEDURE DIVISION.
+           MOVE 12 TO RETURN-CODE.
+           MOVE RETURN-CODE TO SHORT-TEXT.
+           DISPLAY "as text " SHORT-TEXT.
+           CALL "TAKES" USING RETURN-CODE.
+           STOP RUN.
+       END PROGRAM CODES.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. TAKES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 SHOWN PIC 9(9).
+       LINKAGE SECTION.
+       01 CODE-GIVEN PIC S9(9) COMP.
+       PROCEDURE DIVISION USING CODE-GIVEN.
+           MOVE CODE-GIVEN TO SHOWN.
+           DISPLAY "as argument " SHOWN.
+           GOBACK.
+       END PROGRAM TAKES.
+```
+
+```
+cobaltite run --dialect MF --rules unix.toml CODES.cbl
+```
+
+| Statement | With 4 bytes | With 8 bytes | What to do |
+| --- | --- | --- | --- |
+| `MOVE RETURN-CODE TO` a `PIC X(9)`, which gets the first 9 of 18 digits | `as text 000000012` | `as text 000000000` | Move it to a `PIC 9(9)` first, and that to the characters |
+| `CALL` with `USING RETURN-CODE` and a parameter `PIC S9(9) COMP`, which gets the high 4 bytes | `as argument 000000012` | `as argument 000000000` | Describe the parameter as `PIC S9(18) COMP` |
+
+For programs which have to keep 4 bytes, set `NOP64` or `RTNCODE-SIZE"4"` instead: both statements then give what they give with 4 bytes.
+
+**`CALL` with `GIVING` or `RETURNING` and an item of 4 bytes stops the run with `platform = "unix"`.** The called program gives back the system area, which has the size of an address, so 8 bytes there. Older versions of Cobaltite took 4 bytes and showed `answer +0000000007`.
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ASKS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 ANSWER PIC S9(9) COMP-5.
+       PROCEDURE DIVISION.
+           CALL "GIVES" GIVING ANSWER.
+           DISPLAY "answer " ANSWER.
+           STOP RUN.
+       END PROGRAM ASKS.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. GIVES.
+       PROCEDURE DIVISION.
+           MOVE 7 TO RETURN-CODE.
+           GOBACK.
+       END PROGRAM GIVES.
+```
+
+```
+cobaltite run --dialect MF --rules unix.toml ASKS.cbl
+```
+
+```
+GIVES gives back 8 bytes, but ANSWER after RETURNING has 4
+```
+
+- **Remedy:** describe the item as `PIC S9(18) COMP-5`, or leave out `GIVING` and use `RETURN-CODE` after the `CALL`. The run then ends with the status 7, as `STOP RUN` gives `RETURN-CODE` to the system; `MOVE 0 TO RETURN-CODE` before it gives 0. For 32-bit programs set `NOP64`, which gives the old result.
+- `RTNCODE-SIZE"4"` does not help here: the system area keeps the size of an address.
+- For the item after `GOBACK GIVING` and `EXIT PROGRAM GIVING` see [the item has another size](status.md#the-item-has-another-size).
+
+- **Who gets another result:** programs with `platform = "unix"` and without `P64`. Groups with a pointer are longer, `RETURN-CODE` has 18 digits in `DISPLAY`, the two statements of the table give other values, and `LITVAL-SIZE` is refused: take it out, or set `NOP64`. For 32-bit programs (`cob32`, `COBMODE=32`) set `directives = ['NOP64']` under `[source]` in `cobaltite.toml`.
+- **Who is refused:** programs without `platform` in which the size shows. A program which only sets, compares and passes pointers runs as before, also with records which point to one another. Refused too is a `MOVE` to `RETURN-CODE` of characters which can be more than 31, such as a `PIC X(80)`, or of a character function, such as `FUNCTION TRIM(X)`, as they are compared with 4 bytes only up to 31 digits: move them to a `PIC S9(18) COMP-5` first and that to `RETURN-CODE`, or set the platform.
+- **Programs with IBM MQ:** the copybooks `CMQODV`, `CMQODL`, `CMQPMOV` and `CMQPMOL` have pointers in them, but `CALL "MQOPEN"`, `"MQPUT"` and `"MQPUT1"` run without `platform`: they take version 1 of MQOD and MQPMO, which ends before the first pointer. Refused without `platform` are the other uses of the whole group, such as `MOVE`, `DISPLAY`, `LENGTH OF` or `BY CONTENT`, a `CALL` with the name in an item, and a program of your own with the name `MQOPEN`, `MQPUT` or `MQPUT1`. Set the platform, or `NOP64` for 32-bit programs.
+- **Who is told:** programs without `platform` which show `RETURN-CODE` in `DISPLAY` or move it to characters. `check`, `run`, `compile` and `java` warn: `RETURN-CODE` has 9 digits there, and 18 with 8 bytes. In a longer item only leading zeros differ, but a `PIC X(9)` gets the first 9 of 18 digits, zeros for a small value. `check` also warns once for each record with a pointer in it. Set the platform.
+- **What is not told without a platform:** characters passed to a parameter which is a group with a pointer. What is behind the pointer is read as with 4 bytes.
+- **A pointer in `PIC X(4)` or `S9(9) COMP-5`:** with 8 bytes the called program writes over the item behind it. Describe the parameter as `POINTER`.
+- **Objects passed as `SELF`, `SELFCLASS` or a class, with `P64`:** a method gets them now, also the exception handler of `raiseException`, and what it gives back is not lost. Older versions of Cobaltite passed a null object there. An object reference has 4 bytes in both modes (HRLHLHPDF40Q). Nothing to do, but take out what you wrote to get around it.

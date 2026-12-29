@@ -242,6 +242,32 @@ fn names_with_a_digit_after_the_number_sign_hrlhlhclanu005() {
     refused("01 #12 PIC 9.", "DISPLAY 'x'", "not understood: #12");
 }
 
+/// A # which is not at the start (HRLHLHCLANU002: it is not in the character set; HRLHLHCLANU005: what a word is made of): the
+/// name is told, once, and nothing which follows from reading it as two names. #move is a name (MAiFIN4xY6iPJGWv~M5oZA).
+#[test]
+fn number_sign_within_a_name_hrlhlhclanu002() {
+    for name in ["a#c", "a-1#c", "1#c", "#a#c", "a#1c"] {
+        let data = format!("01 msg.\n   05 {name} PIC 9 VALUE 1.");
+        let errors = lowered(&data, &format!("DISPLAY {name}\nMOVE 2 TO {name}\nDISPLAY msg")).map(|_| ()).unwrap_err();
+        let upper = name.to_uppercase();
+        assert_eq!(errors, [format!("{upper} is no name: a # can only be before a data name, as in #NAME, and is no character of a word (HRLHLHCLANU002, HRLHLHCLANU005)")], "{name}");
+    }
+    check("01 #move PIC 9 VALUE 1.\n01 #1st PIC 9 VALUE 2.\n01 X PIC X(3) VALUE 'a#c'.", "MOVE #1st TO #move\nDISPLAY #move X", "2a#c\n");
+    // Comment entries are no names (HRLHLHPDFX01), after the program name too (HRCDRHCDIR94).
+    for entry in ["PROGRAM-ID. T.\nAUTHOR. J#SMITH, TICKET#42.", "PROGRAM-ID. T. a#1 comment."] {
+        let source = format!("IDENTIFICATION DIVISION.\n{entry}\nPROCEDURE DIVISION.\n    DISPLAY 'A'.\n    GOBACK.\n");
+        let source: String = source.lines().map(|l| format!("       {l}\n")).collect();
+        assert_eq!(shown(lowered_as(&source, SourceFormat::FIXED)), "A\n", "{entry}");
+    }
+    // One at the end is told in the same way where the name is described, and is no syntax of a statement.
+    let errors = lowered("01 a# PIC 9.", "CONTINUE").map(|_| ()).unwrap_err();
+    assert_eq!(errors, ["A# is no name: a # can only be before a data name, as in #NAME, and is no character of a word (HRLHLHCLANU002, HRLHLHCLANU005)"]);
+    let parser = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 a# PIC 9.\nPROCEDURE DIVISION.\nDISPLAY a#\nGOBACK.\n";
+    let results = parser.parse_string(source);
+    assert!(!results.valid && results.errors.iter().any(|e| e.text.starts_with("Incomplete parse")), "{:?}", results.errors);
+}
+
 /// What the omitted # leaves: only the first one goes, a name like another one of the group or starting with xml is refused
 /// as without the #, and so is a name which XML cannot have ("literal-6 must be a valid XML local name",
 /// Su1UnFQnEH6nn8hS27gU_Q of Visual COBOL 11.0).
@@ -377,34 +403,58 @@ fn table_without_occurrences_c5huvfm3_redtprn24lllig_cpb1742952288102() {
 }
 
 /// "The value of the data item referenced by data-name-1 must fall within the range of integer-1 through integer-2"
-/// (HRLHLHPDF40F of Enterprise Developer 2.1, general rule 4b). The run ends at the statement, and nothing is written.
+/// (HRLHLHPDF40F of Enterprise Developer 2.1, general rule 4b). The run ends at the statement, and nothing is written. What a number
+/// below integer-1 does is the point URR060, which these statements follow as all others.
 #[test]
 fn number_of_occurrences_out_of_range_hrlhlhpdf40f() {
     let data = "01 N PIC S9 VALUE 2.\n01 G.\n   05 T PIC X OCCURS 2 TO 4 DEPENDING ON N VALUE 't'.\n   05 K PIC X VALUE 'k'.\n01 D PIC X(40) VALUE 'before'.";
     let generate = |verb: &str, n: i32| format!("MOVE {n} TO N\n{verb} GENERATE D FROM G\nDISPLAY FUNCTION TRIM(D)");
     check(data, &generate("JSON", 2), "{\"G\":{\"T\":[\"t\",\"t\"],\"K\":\"k\"}}\n");
     check(data, &generate("JSON", 4), "{\"G\":{\"T\":[\"t\",\"t\",\"t\",\"t\"],\"K\":\"k\"}}\n");
+    let with = |data: &str, procedure: &str, policy: &str| {
+        let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n{procedure}\n");
+        shown(lowered_with(&source, SourceFormat::FREE, policy))
+    };
+    let parse = |n: i32| format!("MOVE {n} TO N\nMOVE '{{\"G\":{{\"T\":[\"a\"]}}}}' TO D\nJSON PARSE D INTO G\nDISPLAY T(1)");
     for n in [-1, 0, 1, 5] {
         let text = format!("the number of occurrences of T is {n}, and has to be from 2 to 4");
-        check(data, &generate("JSON", n), &text);
-        check(data, &generate("XML", n), &text);
-        check(data, &format!("MOVE {n} TO N\nMOVE '{{\"G\":{{\"T\":[\"a\"]}}}}' TO D\nJSON PARSE D INTO G\nDISPLAY 'after'"), &text);
+        for procedure in [generate("JSON", n), generate("XML", n), parse(n)] {
+            for policy in ["refuse", "measured", "URR060=unguaranteed"] {
+                let told = with(data, &procedure, policy);
+                match n {
+                    // No level accepts what the table does not have.
+                    -1 | 5 => assert_eq!(told, text, "{policy}: {procedure}"),
+                    _ if policy != "URR060=unguaranteed" => assert!(told.starts_with(&format!("{text} (URR060 ")), "{policy}: {procedure}: {told}"),
+                    _ => assert!(!told.contains("the number of occurrences"), "{policy}: {procedure}: {told}"),
+                }
+            }
+        }
     }
+    // Where the point is accepted the number counts as it is.
+    let accepted = |data: &str, procedure: &str| with(data, procedure, "URR060=unguaranteed");
+    assert_eq!(accepted(data, &generate("JSON", 1)), "{\"G\":{\"T\":[\"t\"],\"K\":\"k\"}}\n");
+    assert_eq!(accepted(data, &generate("JSON", 0)), "{\"G\":{\"T\":[],\"K\":\"k\"}}\n");
+    assert_eq!(accepted(data, &generate("XML", 1)), "<G><T>t</T><K>k</K></G>\n");
+    let none = accepted(data, &generate("XML", 0));
+    assert!(none.contains("not supported: T without occurrences") && none.contains("(UXJ002 "), "{none}");
+    assert_eq!(accepted(data, &parse(1)), "a\n");
+    assert_eq!(accepted(data, &parse(0).replace("DISPLAY T(1)", "DISPLAY K")), "k\n");
     // A table at the end of the group: the length of the group needs the number first, and no page tells what a smaller one does (URR060).
     let end = data.replace(".\n   05 K PIC X VALUE 'k'", "");
     for verb in ["JSON", "XML"] {
         let text = shown(lowered(&end, &generate(verb, 1)));
         assert!(text.starts_with("the number of occurrences in G is 1, and has to be from 2 to 4 (URR060 "), "{verb}: {text}");
-        // Where the point is accepted, the statement still asks for the range of the table.
-        let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{end}\nPROCEDURE DIVISION.\n{}\n", generate(verb, 1));
-        let text = shown(lowered_with(&source, SourceFormat::FREE, "URR060=unguaranteed"));
-        assert_eq!(text, "the number of occurrences of T is 1, and has to be from 2 to 4", "{verb}");
     }
+    assert_eq!(accepted(&end, &generate("JSON", 1)), "{\"G\":{\"T\":[\"t\"]}}\n");
+    assert_eq!(accepted(&end, &generate("XML", 1)), "<G><T>t</T></G>\n");
     check(&end, &generate("JSON", 5), "the number of occurrences in G is 5, and has to be from 2 to 4");
     // JSON PARSE looks at the number only where the text has the table, GENERATE always, also of a table with SUPPRESS: the receiver has to
     // have room for what there would be without it.
     check(data, "MOVE 1 TO N\nMOVE '{\"G\":{\"K\":\"x\"}}' TO D\nJSON PARSE D INTO G\nDISPLAY K", "x\n");
-    check(data, "MOVE 1 TO N\nJSON GENERATE D FROM G SUPPRESS T\nDISPLAY FUNCTION TRIM(D)", "the number of occurrences of T is 1, and has to be from 2 to 4");
+    let suppressed = "MOVE 1 TO N\nJSON GENERATE D FROM G SUPPRESS T\nDISPLAY FUNCTION TRIM(D)";
+    let text = with(data, suppressed, "refuse");
+    assert!(text.starts_with("the number of occurrences of T is 1, and has to be from 2 to 4 (URR060 "), "{text}");
+    assert_eq!(accepted(data, suppressed), "{\"G\":{\"K\":\"k\"}}\n");
     // 0 for `1 TO`, but nothing less.
     let one = data.replace("2 TO 4", "1 TO 4");
     check(&one, &generate("JSON", 0), "{\"G\":{\"T\":[],\"K\":\"k\"}}\n");
@@ -536,27 +586,34 @@ fn tutorial_on_json_parse_omh1742952288002() {
     assert_eq!(accepted, format!("000\n267\n{shown_first}€40,0|\n"));
 }
 
-/// The receiver, the item of COUNT and the text in the room of a table for occurrences which it does not have: HRLHLHPDF40F
-/// of Enterprise Developer 2.1 does not settle whether that room is a part of the group (UXJ031). With more occurrences they
-/// overlap an item of the group, which is an error (c5hUvFM3~REdTprn24lLIg, syntax rule 8).
+/// The receiver, the item of COUNT and the text in the room of a table for occurrences which it does not have. Where something is
+/// behind the table, "all group items containing the table are considered as always having the maximum number of occurrences"
+/// (HRLHLHPDF40F of Enterprise Developer 2.1), so they overlap the group, which is an error (c5hUvFM3~REdTprn24lLIg, syntax rule 8).
+/// A group at the end of the record goes to its last occurrence, and what is behind is not in it.
 #[test]
-fn receiver_in_unused_occurrences_uxj031_hrlhlhpdf40f() {
+fn receiver_in_unused_occurrences_hrlhlhpdf40f() {
     let data = "01 N PIC 9 VALUE 1.\n01 G.\n   05 T PIC X(20) OCCURS 1 TO 4 DEPENDING ON N.\n   05 K PIC X.\n01 R REDEFINES G.\n   05 PIC X(20).\n   05 D PIC X(50).\n   05 C PIC 9(3).\n   05 PIC X(8).\n01 E PIC X(200).";
     let statements = [
-        ("JSON GENERATE D FROM G", "D"),
-        ("XML GENERATE D FROM G", "D"),
-        ("JSON GENERATE E FROM G COUNT C", "C"),
-        ("MOVE '{\"G\":{\"K\":\"x\"}}' TO D\nJSON PARSE D INTO G", "D"),
+        ("JSON GENERATE D FROM G", "D overlaps another item of the same statement"),
+        ("XML GENERATE D FROM G", "D overlaps another item of the same statement"),
+        ("JSON GENERATE E FROM G COUNT C", "E overlaps another item of the same statement"),
+        ("MOVE '{\"G\":{\"K\":\"x\"}}' TO D\nJSON PARSE D INTO G", "D overlaps G"),
     ];
-    for (statement, item) in statements {
-        for policy in ["refuse", "UXJ031=unguaranteed"] {
-            let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\nMOVE SPACES TO R\n{statement}\nDISPLAY 'after'\n");
-            let text = shown(lowered_with(&source, SourceFormat::FREE, policy));
-            assert!(text.starts_with(&format!("not supported: {item} in the room of G for occurrences which its table does not have now (UXJ031 ")), "{statement}: {text}");
+    for (statement, told) in statements {
+        for n in [1, 4] {
+            check(data, &format!("MOVE SPACES TO R\nMOVE {n} TO N\n{statement}\nDISPLAY 'after'"), told);
         }
-        let used = shown(lowered(data, &format!("MOVE SPACES TO R\nMOVE 4 TO N\n{statement}")));
-        assert!(used.contains(" overlaps "), "{statement}: {used}");
     }
+    // K behind the group, in its record.
+    let behind = data.replace("01 G.\n   05 T", "01 RR.\n   03 G.\n   05 T").replace("05 K PIC X", "03 K PIC X").replace("REDEFINES G", "REDEFINES RR");
+    for n in [1, 4] {
+        check(&behind, &format!("MOVE SPACES TO R\nMOVE {n} TO N\nJSON GENERATE D FROM G\nDISPLAY 'after'"), statements[0].1);
+    }
+    let end = data.replace("\n   05 K PIC X.", "").replace("PIC X(8)", "PIC X(7)");
+    let start = "MOVE SPACES TO R\nMOVE 'v' TO T(1)";
+    check(&end, &format!("{start}\nJSON GENERATE D FROM G\nDISPLAY FUNCTION TRIM(D)"), "{\"G\":{\"T\":[\"v\"]}}\n");
+    check(&end, &format!("{start}\nJSON GENERATE E FROM G COUNT C\nDISPLAY C"), "017\n");
+    check(&end, &format!("{start}\nMOVE '{{\"G\":{{\"T\":[\"x\"]}}}}' TO D\nJSON PARSE D INTO G\nDISPLAY FUNCTION TRIM(T(1))"), "x\n");
 }
 
 /// The guide on the number of occurrences, `docs/using/json-tables.md`, in each language: its program, its message and what it
@@ -576,23 +633,31 @@ fn guide_on_the_number_of_occurrences_hrlhlhpdf40f() {
     let told = "the number of occurrences in G is 1, and has to be from 2 to 5";
     assert!(now.starts_with(&format!("{told} (URR060 ")), "{now}");
     let accepted = shown(lowered_with(&source, SourceFormat::FIXED, "URR060=unguaranteed"));
-    assert_eq!(accepted, "the number of occurrences of t is 1, and has to be from 2 to 5");
-    assert!(pages.iter().all(|p| p.contains(&format!("`{accepted}`")) && p.contains("`--unspecified URR060=unguaranteed`")));
+    assert_eq!(accepted, "{\"g\":{\"t\":[\"v\"]}}\n");
+    assert!(pages.iter().all(|p| p.contains("`--unspecified URR060=unguaranteed`")));
     let remedied = shown(lowered_as(&source.replace("occurs 2 to 5", "occurs 1 to 5"), SourceFormat::FIXED));
     assert_eq!(remedied, "{\"g\":{\"t\":[\"v\"]}}\n");
     assert!(pages.iter().all(|p| p.contains(&format!("`{told}`")) && p.contains(&format!("`{}`", remedied.trim_end()))));
-    // The receiver in the unused room of the table (UXJ031).
+    // The receiver in the unused room of the table.
     let unused = |page: &str| page.split("```cobol\n").nth(2).and_then(|b| b.split("```").next()).unwrap().to_string();
     let source = unused(&pages[0]);
-    let told = "not supported: D in the room of G for occurrences which its table does not have now";
+    let told = "D overlaps another item of the same statement";
     assert!(pages.iter().all(|p| unused(p) == source && p.contains(&format!("`{told}`")) && p.contains("`01 d pic x(40).`")));
     let now = shown(lowered_as(&source, SourceFormat::FIXED));
-    assert!(now.starts_with(&format!("{told} (UXJ031 ")), "{now}");
+    assert_eq!(now, told);
     let outside = source.replace("          05 d    pic x(40).\n", "       01 d pic x(40).\n");
     assert_ne!(outside, source);
     let remedied = shown(lowered_as(&outside, SourceFormat::FIXED));
     assert_eq!(remedied, "{\"g\":{\"t\":[\"v\"],\"k\":\"k\"}}\n");
     assert!(pages.iter().all(|p| p.contains(&format!("`{}`", remedied.trim_end()))));
+    // The same with the item behind the group.
+    let behind = |page: &str| page.split("```cobol\n").nth(3).and_then(|b| b.split("```").next()).unwrap().to_string();
+    let source = behind(&pages[0]);
+    assert!(pages.iter().all(|p| behind(p) == source));
+    assert_eq!(shown(lowered_as(&source, SourceFormat::FIXED)), told);
+    let outside = source.replace("          05 d       pic x(40).\n", "       01 d pic x(40).\n");
+    assert_ne!(outside, source);
+    assert_eq!(shown(lowered_as(&outside, SourceFormat::FIXED)), "{\"g\":{\"t\":[\"v\"]}}\n");
 }
 
 /// WITH DETAIL (AseJ0ppO6JrB4gBS5rE5FA, Te7r39ko5rMv~XQbY~dwAg of Visual COBOL 11.0): a message for each reason of JSON-STATUS

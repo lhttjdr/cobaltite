@@ -123,7 +123,40 @@ fn numbers_in_items_of_more_than_8_bytes_hrlhlhclanu943() {
     assert_eq!(run(&format!("MOVE 5 TO L. {read} IF L = 3 DISPLAY REC.")), ("one  \n".to_string(), Ok(0)));
     for (n, command) in [("18446744073709551616", read), ("18446744073709551617", read), ("18446744073709551616", "CICS{WRITEQ TS QUEUE('NEW') FROM(REC) LENGTH(L)}.")] {
         let (out, result) = run(&format!("MOVE {n} TO L. {command} DISPLAY 'AFTER'."));
-        assert!(out.is_empty() && result.as_ref().is_err_and(|e| e.contains(&format!("LENGTH is {n}, which is more than the 8 bytes of a doubleword hold"))), "{out}{result:?}");
+        assert!(out.is_empty() && result.as_ref().is_err_and(|e| e.contains(&format!("LENGTH is {n}, which does not fit into the 8 bytes of a doubleword"))), "{out}{result:?}");
+    }
+    let (out, result, _) = outcome_of(toml, &lowered_as(&program("P", "01 L PIC S9(20) COMP-5. 01 REC PIC X(5).", "", &format!("MOVE -9223372036854775809 TO L. {read}")), cobaltite_semantics::Dialect::MicroFocus).unwrap());
+    assert!(out.is_empty() && result.as_ref().is_err_and(|e| e.contains("LENGTH is -9223372036854775809, which does not fit into the 8 bytes")), "{out}{result:?}");
+}
+
+/// A number of literals beyond a doubleword is refused before anything runs, also in an expression, by its constant and below zero;
+/// one which fits is taken (HRLHLHCLANU943: numbers of 19 to 38 digits).
+#[test]
+fn literals_of_more_than_8_bytes_are_refused_before_the_run_hrlhlhclanu943() {
+    let lower = |length: &str| {
+        let data = "01 REC PIC X(5) VALUE SPACES. 78 BIG VALUE 18446744073709551616. 78 MOST VALUE 9223372036854775807.";
+        let source = program("P", data, "", &format!("DISPLAY 'BEFORE'. CICS{{WRITEQ TS QUEUE('NEW') FROM(REC) LENGTH({length})}}."));
+        lowered_as(&source, cobaltite_semantics::Dialect::MicroFocus).map(|_| ())
+    };
+    for (length, n) in [
+        ("18446744073709551616", "18446744073709551616"),
+        ("9223372036854775808", "9223372036854775808"),
+        ("BIG", "18446744073709551616"),
+        ("9223372036854775807 + 1", "9223372036854775808"),
+        ("2 * 9223372036854775807", "18446744073709551614"),
+        ("-9223372036854775809", "-9223372036854775809"),
+    ] {
+        let errors = lower(length).unwrap_err();
+        let expected = format!("LENGTH of EXEC CICS WRITEQ is {n}, which does not fit into the 8 bytes of a doubleword");
+        assert!(errors.iter().any(|e| e.to_string().contains(&expected)), "{length}: {errors:?}");
+    }
+    for length in ["5", "MOST", "-9223372036854775807 - 1", "LENGTH OF REC"] {
+        assert!(lower(length).is_ok(), "{length}");
+    }
+    // No quotient is taken in an option, one which fits neither.
+    for length in ["18446744073709551616 / 1", "BIG / 4"] {
+        let errors = lower(length).unwrap_err();
+        assert!(errors.iter().any(|e| e.to_string().contains(&format!("not supported: {length}"))), "{length}: {errors:?}");
     }
 }
 
@@ -1806,6 +1839,17 @@ fn time() {
     check_all("[cics]", &program("P", &data, "", example), "31-05-1309:05:40\n");
 }
 
+/// [MF] A parameter can be in the WORKING-STORAGE SECTION (HRLHLHDPF602), but CICS gives a program its own two.
+#[test]
+fn a_parameter_in_working_storage_for_cics_hrlhlhdpf602() {
+    let header = |header: &str, procedure: &str| program("P", "01 W PIC X(4).", "01 A PIC X(4).", procedure).replace("PROCEDURE DIVISION.", header);
+    let errors = |header_line: &str, procedure: &str| lowered_as(&header(header_line, procedure), cobaltite_semantics::Dialect::MicroFocus).map(|_| ()).err().unwrap_or_default();
+    let told = errors("PROCEDURE DIVISION USING W.", "CICS{RETURN}.");
+    let expected = "not supported: the parameter W, which is not in the LINKAGE SECTION, in a program for CICS, which gives it DFHEIBLK and DFHCOMMAREA";
+    assert!(told.iter().any(|e| e == expected), "{told:?}");
+    assert_eq!(errors("PROCEDURE DIVISION USING W.", "GOBACK."), [] as [&str; 0]);
+}
+
 #[test]
 fn refusals() {
     refused("CICS{GETMAIN SET(R) LENGTH(5)}.", "R has to be a pointer to data, or ADDRESS OF a record");
@@ -2587,4 +2631,19 @@ fn points_no_manual_settles_dfhp473() {
     let error = parsed(iso("A        DFHMDF POS=(1,1),LENGTH=5,INITIAL='日本'"));
     assert!(error.contains("LENGTH=5 cuts INITIAL after the escape sequence X'1B2442', before the ESC ( B"), "{error}");
     point(error, "UCI002");
+}
+
+/// FROM, INTO and COMMAREA without LENGTH: the length is that of the LENGTH special register (CICS/MVS 2.1.2 Application Programmer's
+/// Reference, SC33-0512-1, p. 26; "the present length", HRLHLHCLANU020), so a group with OCCURS DEPENDING ON has the bytes by the number of
+/// before the command, also as a receiver.
+#[test]
+fn groups_with_occurs_depending_on_without_length_sc33_0512_1_p_26_hrlhlhclanu020() {
+    let data = "01 R PIC S9(8) COMP. 01 L PIC S9(4) COMP. 01 REC PIC X(8).\n01 G. 05 N PIC 9. 05 E PIC X OCCURS 1 TO 7 DEPENDING ON N.";
+    let main = "MOVE '7zzzzzzz' TO G. MOVE 2 TO N. CICS{WRITEQ TS QUEUE('NEW') FROM(G)}.
+        MOVE 8 TO L. CICS{READQ TS QUEUE('NEW') INTO(REC) LENGTH(L)}. DISPLAY L REC(1:3).
+        CICS{READQ TS QUEUE('OLD') INTO(G) RESP(R)}. IF R = 22 DISPLAY 'LENGERR' END-IF. MOVE 7 TO N. DISPLAY G.
+        MOVE 2 TO N. CICS{LINK PROGRAM('Q') COMMAREA(G)}. MOVE 7 TO N. DISPLAY G. CICS{RETURN}.";
+    let sub = program("Q", "01 X PIC X.", "01 DFHCOMMAREA. 05 CB PIC X(3).", "DISPLAY EIBCALEN CB. CICS{RETURN}.");
+    let source = format!("{}END PROGRAM P.\n{sub}END PROGRAM Q.\n", program("P", data, "", main));
+    check_all("[cics]\nts = [{ name = 'OLD', items = ['5ABCDE'] }]", &source, "EXEC CICS WRITEQ TS QUEUE('NEW') FROM('2zz')\n+00032zz\nLENGERR\n7ABzzzzz\n+00032AB\n7ABzzzzz\n");
 }

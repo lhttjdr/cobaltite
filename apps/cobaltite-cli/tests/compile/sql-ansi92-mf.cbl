@@ -1,0 +1,30 @@
+      $SET SQL(ANSI92ENTRY GEN-SQLCA)
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SQLANSI.
+      * With ANSI92ENTRY: FETCH of a cursor which is not open gives
+      * SQLSTATE 24000, OPEN of one which is open -19516 and 07005
+      * (pih1742952490398 of Visual COBOL 12.0); the SQLCODE of the
+      * FETCH is that of the default SQLCODE mappings
+      * (rbd1742951809525).
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 D PIC X(5) VALUE 'NONE'.
+       PROCEDURE DIVISION.
+           EXEC SQL DECLARE C1 CURSOR FOR SELECT A FROM T END-EXEC
+           EXEC SQL CONNECT TO 'D' AS A END-EXEC
+           EXEC SQL FETCH C1 INTO :D END-EXEC
+           IF SQLCODE = -19519 AND SQLSTATE = '24000'
+               DISPLAY 'NOT OPEN ' D
+           END-IF
+           EXEC SQL OPEN C1 END-EXEC
+           EXEC SQL OPEN C1 END-EXEC
+           IF SQLCODE = -19516 AND SQLSTATE = '07005'
+               DISPLAY 'OPEN ALREADY'
+           END-IF
+           EXEC SQL FETCH C1 INTO :D END-EXEC
+           DISPLAY D
+           EXEC SQL COMMIT END-EXEC
+           EXEC SQL FETCH C1 INTO :D END-EXEC
+           IF SQLCODE = -19519 DISPLAY 'CLOSED BY COMMIT' END-IF
+           EXEC SQL DISCONNECT ALL END-EXEC
+           STOP RUN.

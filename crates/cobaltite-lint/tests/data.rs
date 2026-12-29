@@ -80,7 +80,9 @@ fn flags_of_the_oraca_are_used_8_18_8_19() {
 #[test]
 fn never_used_and_items_of_clauses() {
     let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSPECIAL-NAMES. CURSOR IS CUR.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F ASSIGN TO F-NAME ORGANIZATION RELATIVE ACCESS RANDOM RELATIVE KEY RK. SELECT G ASSIGN TO 'g'.\nDATA DIVISION.\nFILE SECTION.\nFD F RECORD VARYING FROM 1 TO 9 DEPENDING ON RL.\n01 REC PIC X(9). FD G LINAGE IS LN LINES. 01 GR PIC X.\nWORKING-STORAGE SECTION.\n01 F-NAME PIC X(9).\n01 RK PIC 9(4).\n01 RL PIC 9(4).\n01 CUR PIC 9(4). 01 LN PIC 99.\n01 N PIC 9.\n01 T1. 05 T PIC X OCCURS 1 TO 5 DEPENDING ON N.\n01 P1 PIC X(4).\n01 P2 REDEFINES P1 PIC 9(4).\n01 LOST PIC 9.\nPROCEDURE DIVISION.\n    MOVE 'f' TO F-NAME.\n    MOVE 1 TO RK RL CUR LN LOST.\n    MOVE 5 TO N.\n    MOVE 'abcd' TO P1.\n    MOVE SPACES TO T1.\n    DISPLAY T1 P2.\n    OPEN I-O F.\n    MOVE 'x' TO REC.\n    WRITE REC.\n    ACCEPT P1.\n    CLOSE F.\n    OPEN OUTPUT G.\n    CLOSE G.\n    STOP RUN.\n";
-    assert_eq!(lines_as("MF", source, NEVER_USED), [25]);
+    // Only an ACCEPT from the screen reads the item of CURSOR, for Micro Focus one with a phrase of the screen (HRLHLHPDF801).
+    assert_eq!(lines_as("MF", source, NEVER_USED), [25, 25]);
+    assert_eq!(lines_as("MF", &source.replace("ACCEPT P1.", "ACCEPT P1 AT 0101."), NEVER_USED), [25]);
     // Behind DYNAMIC it is an item in every dialect (HRLHLHPDF209), also when none is told; without the word it is an external
     // name for IBM.
     assert_eq!(lines(&source.replace("ASSIGN TO F-NAME", "ASSIGN TO DYNAMIC F-NAME"), NEVER_USED), [25]);

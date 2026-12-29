@@ -11,6 +11,7 @@ use cobaltite_mcs as mcs;
 use mcs::cd::{self, Cd, Terminals};
 use mcs::{Answer, End, Request};
 
+use crate::memory::STORAGE;
 use crate::{Machine, Outcome, Problem, Result1};
 
 impl<'a> Machine<'a> {
@@ -57,7 +58,7 @@ impl<'a> Machine<'a> {
     pub(crate) fn receive(&mut self, cd: usize, into: &Place, segment: bool, waits: bool) -> Result1<()> {
         let (direction, area, at) = self.described_area(cd)?;
         let to = self.range(into)?;
-        let request = self.terminals.receive(self.key(cd), at, direction, &self.memory[area.clone()], to.len(), segment, waits).map_err(Problem::Text)?;
+        let request = self.terminals.receive(self.key(cd), at, direction, self.memory.during(STORAGE, || &self.memory[area.clone()]), to.len(), segment, waits).map_err(Problem::Text)?;
         let answer = self.ask(request)?;
         let (got, text) = self.terminals.received(self.key(cd), at, direction, &mut self.memory[area], answer).map_err(Problem::Text)?;
         self.outcome = if got { Outcome::Succeeded } else { Outcome::Failed };
@@ -71,7 +72,7 @@ impl<'a> Machine<'a> {
 
     pub(crate) fn message_count(&mut self, cd: usize) -> Result1<()> {
         let (_, area, at) = self.described_area(cd)?;
-        let answer = self.ask(Terminals::count(at, &self.memory[area.clone()]).map_err(Problem::Text)?)?;
+        let answer = self.ask(Terminals::count(at, self.memory.during(STORAGE, || &self.memory[area.clone()])).map_err(Problem::Text)?)?;
         Terminals::counted(&mut self.memory[area], answer);
         Ok(())
     }
@@ -100,14 +101,14 @@ impl<'a> Machine<'a> {
             Some(Advance::Lines(n)) => Some(mcs::Advance::Lines(cd::lines(self.evaluate(n)?.to_integer()).map_err(Problem::Text)?)),
         };
         let from = from.map(|p| self.range(p)).transpose()?;
-        let request = self.terminals.send(self.key(cd), at, direction, &self.memory[area.clone()], from.map(|r| &self.memory[r]), end, advance, before, replaces);
+        let request = self.terminals.send(self.key(cd), at, direction, self.memory.during(STORAGE, || &self.memory[area.clone()]), from.map(|r| &self.memory[r]), end, advance, before, replaces);
         let answer = self.ask(request.map_err(Problem::Text)?)?;
         self.terminals.sent(self.key(cd), at, direction, &mut self.memory[area], &answer).map_err(Problem::Text)
     }
 
     pub(crate) fn purge(&mut self, cd: usize) -> Result1<()> {
         let (direction, area, at) = self.described_area(cd)?;
-        let request = self.terminals.purge(self.key(cd), at, direction, &self.memory[area.clone()]).map_err(Problem::Text)?;
+        let request = self.terminals.purge(self.key(cd), at, direction, self.memory.during(STORAGE, || &self.memory[area.clone()])).map_err(Problem::Text)?;
         let answer = self.ask(request)?;
         self.terminals.sent(self.key(cd), at, direction, &mut self.memory[area], &answer).map_err(Problem::Text)
     }
@@ -116,7 +117,7 @@ impl<'a> Machine<'a> {
         let (direction, area, at) = self.described_area(cd)?;
         // The password is in the characters of the source, as a name.
         let key = self.name_in_source(&self.characters(key, 1)?, "the KEY of ENABLE or DISABLE")?;
-        let request = self.terminals.switch(self.key(cd), at, direction, &self.memory[area.clone()], on, paths, key).map_err(Problem::Text)?;
+        let request = self.terminals.switch(self.key(cd), at, direction, self.memory.during(STORAGE, || &self.memory[area.clone()]), on, paths, key).map_err(Problem::Text)?;
         let answer = self.ask(request)?;
         self.terminals.switched(self.key(cd), at, direction, &mut self.memory[area], &answer).map_err(Problem::Text)
     }

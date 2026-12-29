@@ -71,9 +71,10 @@
 
 - `IBMCOMP` で `SYNC` 付きの `POINTER`、`PROCEDURE-POINTER`、`PROGRAM-POINTER`、`INDEX`、`COMP-1`、`COMP-2`、`OBJECT REFERENCE`（HRLHLHCLANU944、945 は埋め草のバイト数を示しません）。
 - `MFSYNC` で `SYNC` 付きの、1、2、4、8 バイト以外の 2 進項目（HRCDRHCDIR83）。
-- `ACUSYNC` または `DIALECT"ACU"` での整列可能なすべての項目（GUID-363C40C7）。
 
-テスト：`crates/cobaltite-semantics/tests/model.rs` の `micro_focus_sync_is_documentary_by_default`、`micro_focus_sync_with_ibmcomp`、`micro_focus_mfsync_hrcdrhcdir83`、`micro_focus_acusync_is_uncertain`、および `crates/cobaltite-interp/tests/micro_focus.rs` の `synchronized_items`。
+`ACUSYNC` または `DIALECT"ACU"` では、2 進項目はそのバイト数により 2、4、8 の倍数に置かれ、集団項目はその中の最大の境界に置かれて、長さはその倍数になります（GUID-363C40C7、BKRFRFDATAS046）。残りは `UDI081` として拒否します。
+
+テスト：`crates/cobaltite-semantics/tests/model.rs` の `micro_focus_sync_is_documentary_by_default`、`micro_focus_sync_with_ibmcomp`、`micro_focus_mfsync_hrcdrhcdir83`、`micro_focus_acusync_guid_363c40c7`、`micro_focus_acusync_untold_guid_363c40c7_hrcdrhcdir83`、および `crates/cobaltite-interp/tests/micro_focus.rs` の `synchronized_items`。
 
 <a id="note-22"></a>
 

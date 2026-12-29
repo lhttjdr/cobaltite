@@ -7,6 +7,7 @@ use cobaltite_semantics::{ItemId, Usage};
 
 use crate::areas::{assigned, characters_setter, text_of_number};
 use crate::data::{is_text, number_of_item, size_of};
+use crate::encoded::quoted_text;
 use crate::nest::Program;
 use crate::numbers::{constant, field_type, shown, storage, Type};
 use crate::places::{floating_of, number_of};
@@ -64,19 +65,22 @@ pub(crate) fn encoded(n: &Number, size: usize, value: &str) -> Option<String> {
     Some(format!("Cobol.{method}({value}, {picture})"))
 }
 
-/// The value of such a number, from its characters, with the type of its field ([`field_type`]).
-pub(crate) fn decoded(n: &Number, size: usize, is_filled: bool, text: &str) -> Option<String> {
+/// The value of such a number, from its characters, with the type of its field ([`field_type`]). `name` is that of the item.
+pub(crate) fn decoded(n: &Number, size: usize, is_filled: bool, text: &str, name: &str) -> Option<String> {
     let more = match field_type(n, size, is_filled)?.0 {
         Type::Int => ".intValue()",
         Type::Long => ".longValue()",
         Type::Big => "",
     };
-    Some(decimal(n, size, text)? + more)
+    Some(decimal(n, size, text, name)? + more)
 }
 
-/// The value as a `BigDecimal`.
-pub(crate) fn decimal(n: &Number, size: usize, text: &str) -> Option<String> {
-    form(n, size).map(|(kind, picture)| format!("Cobol.from{kind}({text}, {picture})"))
+/// The value as a `BigDecimal`. The message for bytes which are no packed number names the item, as that of the interpreter.
+pub(crate) fn decimal(n: &Number, size: usize, text: &str, name: &str) -> Option<String> {
+    form(n, size).map(|(kind, picture)| {
+        let name = if matches!(n.repr, Repr::Packed | Repr::UnsignedPacked) { format!(", {}", quoted_text(name)) } else { String::new() };
+        format!("Cobol.from{kind}({text}, {picture}{name})")
+    })
 }
 
 /// How an item is stored, if it is a number. Of one with `P` in its PICTURE only the
@@ -137,10 +141,10 @@ impl Format {
         }
     }
 
-    /// The value of such a number, from its characters.
-    pub fn decoded(self, size: usize, text: &str) -> Option<String> {
+    /// The value of such a number, from its characters. `name` is that of the item.
+    pub fn decoded(self, size: usize, text: &str, name: &str) -> Option<String> {
         match self {
-            Format::Fixed(n, is_filled) => decoded(&n, size, is_filled, text),
+            Format::Fixed(n, is_filled) => decoded(&n, size, is_filled, text, name),
             Format::Floating(Floating::Short) => Some(format!("Cobol.fromComp1({text})")),
             Format::Floating(Floating::Long) => Some(format!("Cobol.fromComp2({text})")),
             Format::Floating(Floating::HexadecimalShort) => Some(format!("HexFloat.fromComp1({text})")),
@@ -224,7 +228,7 @@ impl Translator<'_> {
             if let Some(setter) = to.item.filter(|i| self.fields.areas.tested.contains(i)).and_then(|_| characters_setter(&target)) {
                 return Ok(format!("{setter}{text})"));
             }
-            let Some(code) = n.decoded(to.size, text) else { return self.no(format!("{} as characters", to.name)) };
+            let Some(code) = n.decoded(to.size, text, &to.name) else { return self.no(format!("{} as characters", to.name)) };
             return Ok(assigned(&target, &code));
         }
         Ok(self.set_text(to, &target, text))
@@ -355,7 +359,7 @@ impl Translator<'_> {
                     _ if i.usage.is_pointer() => Some(format!("{name} = Cobol.pointerOf({part}, {little});")),
                     _ if i.is_group() => Some(format!("{name}.set({part});")),
                     None if is_text(i) => Some(format!("{name} = {part};")),
-                    Some(n) => n.decoded(size, &part).map(|code| format!("{name} = {code};")),
+                    Some(n) => n.decoded(size, &part, i.name.as_deref().unwrap_or("FILLER")).map(|code| format!("{name} = {code};")),
                     None => None,
                 }
             };

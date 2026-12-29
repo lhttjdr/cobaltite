@@ -65,6 +65,16 @@ fn no_advancing_goes_on_in_the_line_hrlhlhpdf80d() {
     writes(&f, &[program("P", "OUTDD\"list 4\"", one, &main), program("S", "OUTDD\"list 4\"", one, called)], &[], &[], "list", None, "here\n", b"abcd\nef\nlast\n");
 }
 
+/// EXHIBIT writes its line to the file as DISPLAY does (HRCDRHCDIR4Z names both), also with CHANGED, whose line is made of parts, and behind the text
+/// of a DISPLAY WITH NO ADVANCING. EXHIBIT CHANGED NAMED without a change writes no line (HRLHLHPDF906).
+#[test]
+fn exhibit_writes_a_line_hrcdrhcdir4z_hrlhlhpdf906() {
+    let f = Folder::new("exhibit");
+    let data = "01 N PIC 9 VALUE 7.\n01 X PIC X(3) VALUE 'ab'.\n01 I PIC 9 VALUE 0.";
+    let shown = "    EXHIBIT NAMED N X\n    DISPLAY 'on the terminal' UPON CONSOLE\n    DISPLAY 'and ' WITH NO ADVANCING\n    EXHIBIT N X\n    PERFORM VARYING I FROM 1 BY 1 UNTIL I > 3\n        EXHIBIT CHANGED NAMED N X\n        IF I = 1 MOVE 8 TO N END-IF\n    END-PERFORM";
+    writes(&f, &[program("P", "OUTDD\"list\"", data, &end(shown))], &[], &[], "list", None, "on the terminal\n", b"N = 7 X = ab\nand 7 ab\nN = 7 X = ab\nN = 8\n");
+}
+
 /// UDI079: the run ends after a DISPLAY WITH NO ADVANCING, and no page tells what becomes of its text: told and refused by default and
 /// where values are measured, after the lines before it are written; with `unguaranteed` it is a last line.
 #[test]

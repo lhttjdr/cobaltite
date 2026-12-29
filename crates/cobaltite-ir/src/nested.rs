@@ -6,6 +6,7 @@ use cobaltite_core::trees::Tree;
 use cobaltite_semantics as sem;
 use sem::{Definition, ProgramId, Target};
 
+use crate::length::Length;
 use crate::lower::Lowerer;
 use crate::syntax::{error, upper, Result};
 use crate::*;
@@ -15,7 +16,7 @@ pub(crate) type Outer<'a> = Option<Rc<Lowerer<'a>>>;
 
 /// A place in a program, as the one sees it which is so many programs further
 /// in. EXTERNAL records are the same there. The subscripts are not changed.
-fn seen_from(mut place: Place, inside: usize) -> Place {
+pub(crate) fn seen_from(mut place: Place, inside: usize) -> Place {
     fn counts(cut: &mut Cut, inside: usize) {
         if let Expression::Item(count) = &cut.count {
             cut.count = Expression::Item(seen_from(count.clone(), inside));
@@ -118,13 +119,13 @@ impl<'a> Lowerer<'a> {
         parent.children_named("qualifier").iter().any(|q| q.children_named("dataName").iter().any(is_class))
     }
 
-    /// The same as [`place_of`](Self::place_of), also in the programs around
-    /// this one.
-    pub fn place_in(&self, target: Option<Target>, name: &Tree, subscripts: Vec<Expression>) -> Result<Place> {
-        match target.and_then(|t| Some((self.around(t.program)?, t.definition))) {
-            Some(((up, l), definition)) if up > 0 => Ok(seen_from(l.place_of(Some(definition), name, subscripts)?, up)),
-            _ => self.place_of(target.map(|t| t.definition), name, subscripts),
-        }
+    /// An item or an index of this program or one around it, with subscripts, and the length for what it is used for.
+    pub fn place_in(&self, target: Option<Target>, name: &Tree, subscripts: Vec<Expression>, length: Length) -> Result<Place> {
+        let place = match target.and_then(|t| Some((self.around(t.program)?, t.definition))) {
+            Some(((up, l), definition)) if up > 0 => l.place_by_count(Some(definition), name, subscripts)?.seen_from(up),
+            _ => self.place_by_count(target.map(|t| t.definition), name, subscripts)?,
+        };
+        self.by_length(place, length, name)
     }
 
     /// A special register which is the same in all programs of a source unit.

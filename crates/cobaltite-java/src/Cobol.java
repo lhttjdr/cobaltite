@@ -276,12 +276,12 @@ final class Cobol {
 
     // -- errors -------------------------------------------------------------
 
-    /** A file which the program left open could not be written: `not_closed_text` of cobaltite-runtime. It is told without a place. */
+    /** Why a file which the program left open was not closed well, at its end or at CANCEL: `not_closed_text` of cobaltite-runtime, or UFI020. It is told without a place. */
     static final class NotClosed extends RuntimeException {
         private static final long serialVersionUID = 1L;
 
-        NotClosed(String file) {
-            super(file + " could not be written");
+        NotClosed(String why) {
+            super(why);
         }
     }
 
@@ -396,7 +396,13 @@ final class Cobol {
         java.util.regex.Matcher index = java.util.regex.Pattern.compile("Index (-?\\d+) out of bounds for length (\\d+)").matcher(text);
         if (index.matches() && isOfProgram(e)) {
             String name = subscripted(e, index.group(2));
-            return name == null ? text : "a subscript of " + name + " is " + (Long.parseLong(index.group(1)) + 1) + ", and has to be from 1 to " + index.group(2);
+            if (name == null) {
+                return text;
+            }
+            // `WITH_RDW` of lines.rs.
+            boolean isWithWord = name.contains(" RDW");
+            return "a subscript of " + name.replace(" RDW", "") + " is " + (Long.parseLong(index.group(1)) + 1) + ", and has to be from 1 to " + index.group(2)
+                    + (isWithWord ? ": what else RDW lets it reach in the record, and the length before it, is not supported in Java (HRCDRHCDIR95)" : "");
         }
         java.util.regex.Matcher part = java.util.regex.Pattern.compile("(\\(.*\\) is not within )(\\d+ characters)").matcher(text);
         if (part.matches()) {
@@ -507,10 +513,11 @@ final class Cobol {
 
     /**
      * Runs a program whose PERFORMs can be active within themselves, each a call of a method: with a stack of 512 MB, as
-     * the one of the main thread is full after some thousands. A full one ends the run with the text of `too_deep` of
-     * cobaltite_runtime::performs, which counts them.
+     * the one of the main thread is full after some thousands, and so for calls of a RECURSIVE program or a method. A full one ends the run with the text of `too_deep` of
+     * cobaltite_runtime::performs, which counts them. {@code recursive} has those programs and methods, each its class and its name: where calls
+     * of one take the stack, or the memory with what each keeps, the text is that of `no_room_for_call`.
      */
-    static void nesting(java.lang.Runnable program) {
+    static void nesting(java.lang.Runnable program, String... recursive) {
         Throwable[] end = new Throwable[1];
         Thread thread = new Thread(null, () -> {
             try {
@@ -525,6 +532,12 @@ final class Cobol {
         } catch (java.lang.InterruptedException e) {
             throw new IllegalStateException(e);
         }
+        String called = end[0] instanceof java.lang.VirtualMachineError ? calledAgain(end[0].getStackTrace(), recursive) : null;
+        if (called != null) {
+            System.out.flush();
+            System.err.println(called + " is called again before it came back, and there is no room for one more call: too many of them have not come back");
+            System.exit(3);
+        }
         if (end[0] instanceof java.lang.StackOverflowError) {
             System.out.flush();
             System.err.println("PERFORM or CALL nested too deeply: the stack of the Java machine is full; a GO TO out of the range of a PERFORM leaves it active (error 154)");
@@ -538,9 +551,173 @@ final class Cobol {
         }
     }
 
+    /** The name of the first of these programs of which more than one call is in the trace, or null. */
+    private static String calledAgain(StackTraceElement[] trace, String[] recursive) {
+        for (int i = 0; i < recursive.length; i += 2) {
+            int calls = 0;
+            for (StackTraceElement e : trace) {
+                if (e.getClassName().equals(recursive[i]) && e.getMethodName().equals("run") && ++calls > 1) {
+                    return recursive[i + 1];
+                }
+            }
+        }
+        return null;
+    }
+
     /** Ends the program with this text, as `Operation::Fail` of the interpreter does; a condition of `Condition::Fail` uses it. */
     static boolean fail(String text) {
         throw new IllegalStateException(text);
+    }
+
+    /** A value for a RETURN-CODE whose size is not told: beyond 4 bytes it ends the program with this text. */
+    static int inFourBytes(long value, String text) {
+        if (value != (int) value) {
+            fail(text);
+        }
+        return (int) value;
+    }
+
+    /** The same for a number with more digits, or with decimals, which are cut off. */
+    static int inFourBytes(BigDecimal value, String text) {
+        java.math.BigInteger whole = value.toBigInteger();
+        if (whole.bitLength() > 31) {
+            fail(text);
+        }
+        return whole.intValue();
+    }
+
+    /** `{text:?}`: as the Rust writes a text for messages. */
+    static String debug(String text) {
+        StringBuilder out = new StringBuilder("\"");
+        text.codePoints().forEach(c -> {
+            switch (c) {
+                case '\t' -> out.append("\\t");
+                case '\r' -> out.append("\\r");
+                case '\n' -> out.append("\\n");
+                case '\\' -> out.append("\\\\");
+                case '"' -> out.append("\\\"");
+                case 0 -> out.append("\\0");
+                default -> {
+                    if (!printable(c)) {
+                        out.append("\\u{").append(Integer.toHexString(c)).append('}');
+                    } else {
+                        out.appendCodePoint(c);
+                    }
+                }
+            }
+        });
+        return out.append('"').toString();
+    }
+
+    /**
+     * Whether Rust's `{:?}` writes the character as it is: `char::escape_debug` with grapheme extenders escaped, which
+     * `Debug` of `str` and `char` use (`core::unicode::printable` and the property Grapheme_Extend). The code points it
+     * escapes as a backslash, u and the code in braces are those of {@link #ESCAPED}, taken from rustc 1.100.1 (all of
+     * U+0000 to U+10FFFF) rather than from the Unicode of the JDK, so that the two agree for every character; the test
+     * `debug_escapes_what_rust_escapes` of cobaltite-java checks the table against the Rust which builds it. Such are
+     * ideographic space (U+3000), the user-defined characters (U+E000 on) and U+09BE and U+302E, which extend a
+     * grapheme; not the half-width sound marks (U+FF9E, U+FF9F), which this Rust writes as they are.
+     */
+    static boolean printable(int c) {
+        int[] ranges = Escaped.RANGES;
+        int lo = 0;
+        int hi = ranges.length / 2 - 1;
+        while (lo <= hi) {
+            int mid = (lo + hi) >>> 1;
+            if (c < ranges[2 * mid]) {
+                hi = mid - 1;
+            } else if (c > ranges[2 * mid + 1]) {
+                lo = mid + 1;
+            } else {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** The code points which Rust's `{:?}` escapes, as ranges in hexadecimal (generated, see {@link #printable}). */
+    static final String ESCAPED =
+            "1-8 B-C E-1F 7F-A0 AD-AD 300-36F 378-379 380-383 38B-38B 38D-38D 3A2-3A2 483-489 530-530 557-557 "
+            + "590-5BD 5BF-5BF 5C1-5C2 5C4-5C5 5C7-5CF 5EB-5EE 5F5-605 610-61A 61C-61C 64B-65F 670-670 6D6-6DD 6DF-6E4 6E7-6E8 "
+            + "6EA-6ED 70E-70F 711-711 730-74C 7A6-7B0 7B2-7BF 7EB-7F3 7FB-7FD 816-819 81B-823 825-827 829-82F 83F-83F 859-85D "
+            + "85F-85F 86B-86F 890-89F 8CA-902 93A-93A 93C-93C 941-948 94D-94D 951-957 962-963 981-981 984-984 98D-98E 991-992 "
+            + "9A9-9A9 9B1-9B1 9B3-9B5 9BA-9BC 9BE-9BE 9C1-9C6 9C9-9CA 9CD-9CD 9CF-9DB 9DE-9DE 9E2-9E5 9FE-A02 A04-A04 A0B-A0E "
+            + "A11-A12 A29-A29 A31-A31 A34-A34 A37-A37 A3A-A3D A41-A58 A5D-A5D A5F-A65 A70-A71 A75-A75 A77-A82 A84-A84 A8E-A8E "
+            + "A92-A92 AA9-AA9 AB1-AB1 AB4-AB4 ABA-ABC AC1-AC8 ACA-ACA ACD-ACF AD1-ADF AE2-AE5 AF2-AF8 AFA-B01 B04-B04 B0D-B0E "
+            + "B11-B12 B29-B29 B31-B31 B34-B34 B3A-B3C B3E-B3F B41-B46 B49-B4A B4D-B5B B5E-B5E B62-B65 B78-B82 B84-B84 B8B-B8D "
+            + "B91-B91 B96-B98 B9B-B9B B9D-B9D BA0-BA2 BA5-BA7 BAB-BAD BBA-BBE BC0-BC0 BC3-BC5 BC9-BC9 BCD-BCF BD1-BE5 BFB-C00 "
+            + "C04-C04 C0D-C0D C11-C11 C29-C29 C3A-C3C C3E-C40 C45-C57 C5B-C5B C5E-C5F C62-C65 C70-C76 C81-C81 C8D-C8D C91-C91 "
+            + "CA9-CA9 CB4-CB4 CBA-CBC CBF-CC0 CC2-CC2 CC5-CDB CDF-CDF CE2-CE5 CF0-CF0 CF4-D01 D0D-D0D D11-D11 D3B-D3C D3E-D3E "
+            + "D41-D45 D49-D49 D4D-D4D D50-D53 D57-D57 D62-D65 D80-D81 D84-D84 D97-D99 DB2-DB2 DBC-DBC DBE-DBF DC7-DCF DD2-DD7 "
+            + "DDF-DE5 DF0-DF1 DF5-E00 E31-E31 E34-E3E E47-E4E E5C-E80 E83-E83 E85-E85 E8B-E8B EA4-EA4 EA6-EA6 EB1-EB1 EB4-EBC "
+            + "EBE-EBF EC5-EC5 EC7-ECF EDA-EDB EE0-EFF F18-F19 F35-F35 F37-F37 F39-F39 F48-F48 F6D-F7E F80-F84 F86-F87 F8D-FBD "
+            + "FC6-FC6 FCD-FCD FDB-FFF 102D-1030 1032-1037 1039-103A 103D-103E 1058-1059 105E-1060 1071-1074 1082-1082 1085-1086 108D-108D 109D-109D "
+            + "10C6-10C6 10C8-10CC 10CE-10CF 115F-1160 1249-1249 124E-124F 1257-1257 1259-1259 125E-125F 1289-1289 128E-128F 12B1-12B1 12B6-12B7 12BF-12BF "
+            + "12C1-12C1 12C6-12C7 12D7-12D7 1311-1311 1316-1317 135B-135F 137D-137F 139A-139F 13F6-13F7 13FE-13FF 1680-1680 169D-169F 16F9-16FF 1712-171E "
+            + "1732-1734 1737-173F 1752-175F 176D-176D 1771-177F 17B4-17B5 17B7-17BD 17C6-17C6 17C9-17D3 17DD-17DF 17EA-17EF 17FA-17FF 180B-180F 181A-181F "
+            + "1879-187F 1885-1886 18A9-18A9 18AB-18AF 18F6-18FF 191F-1922 1927-1928 192C-192F 1932-1932 1939-193F 1941-1943 196E-196F 1975-197F 19AC-19AF "
+            + "19CA-19CF 19DB-19DD 1A17-1A18 1A1B-1A1D 1A56-1A56 1A58-1A60 1A62-1A62 1A65-1A6C 1A73-1A7F 1A8A-1A8F 1A9A-1A9F 1AAE-1B03 1B34-1B3D 1B42-1B44 "
+            + "1B4D-1B4D 1B6B-1B73 1B80-1B81 1BA2-1BA5 1BA8-1BAD 1BE6-1BE6 1BE8-1BE9 1BED-1BED 1BEF-1BFB 1C2C-1C33 1C36-1C3A 1C4A-1C4C 1C8B-1C8F 1CBB-1CBC "
+            + "1CC8-1CD2 1CD4-1CE0 1CE2-1CE8 1CED-1CED 1CF4-1CF4 1CF8-1CF9 1CFB-1CFF 1DC0-1DFF 1F16-1F17 1F1E-1F1F 1F46-1F47 1F4E-1F4F 1F58-1F58 1F5A-1F5A "
+            + "1F5C-1F5C 1F5E-1F5E 1F7E-1F7F 1FB5-1FB5 1FC5-1FC5 1FD4-1FD5 1FDC-1FDC 1FF0-1FF1 1FF5-1FF5 1FFF-200F 2028-202F 205F-206F 2072-2073 20C5-20FF "
+            + "218C-218F 242A-243F 244B-245F 2B74-2B75 2CEF-2CF1 2CF4-2CF8 2D26-2D26 2D28-2D2C 2D2E-2D2F 2D68-2D6E 2D71-2D7F 2D97-2D9F 2DA7-2DA7 2DAF-2DAF "
+            + "2DB7-2DB7 2DBF-2DBF 2DC7-2DC7 2DCF-2DCF 2DD7-2DD7 2DDF-2DFF 2E5E-2E5F 2E64-2E7F 2E9A-2E9A 2EF4-2EFF 2FD6-2FEF 3000-3000 302A-302F 3040-3040 "
+            + "3097-309A 3100-3104 3130-3130 3164-3164 318F-318F 31E6-31EE 321F-321F A48D-A48F A4C7-A4CF A62C-A63F A66F-A672 A674-A67D A69E-A69F A6F0-A6F1 "
+            + "A6F8-A6FF A7DE-A7E1 A7E3-A7F0 A802-A802 A806-A806 A80B-A80B A825-A826 A82C-A82F A83A-A83F A878-A87F A8C4-A8CD A8DA-A8F1 A8FF-A8FF A926-A92D "
+            + "A947-A951 A953-A95E A97D-A982 A9B3-A9B3 A9B6-A9B9 A9BC-A9BD A9C0-A9C0 A9CE-A9CE A9DA-A9DD A9E5-A9E5 A9FF-A9FF AA29-AA2E AA31-AA32 AA35-AA3F "
+            + "AA43-AA43 AA4C-AA4C AA4E-AA4F AA5A-AA5B AA7C-AA7C AAB0-AAB0 AAB2-AAB4 AAB7-AAB8 AABE-AABF AAC1-AAC1 AAC3-AADA AAEC-AAED AAF6-AB00 AB07-AB08 "
+            + "AB0F-AB10 AB17-AB1F AB27-AB27 AB2F-AB2F AB6E-AB6F ABE5-ABE5 ABE8-ABE8 ABED-ABEF ABFA-ABFF D7A4-D7AF D7C7-D7CA D7FC-F8FF FA6E-FA6F FADA-FAFF "
+            + "FB07-FB12 FB18-FB1C FB1E-FB1E FB37-FB37 FB3D-FB3D FB3F-FB3F FB42-FB42 FB45-FB45 FDD0-FDEF FE00-FE0F FE1A-FE2F FE53-FE53 FE67-FE67 FE6C-FE6F "
+            + "FE75-FE75 FEFD-FF00 FFA0-FFA0 FFBF-FFC1 FFC8-FFC9 FFD0-FFD1 FFD8-FFD9 FFDD-FFDF FFE7-FFE7 FFEF-FFFB FFFE-FFFF 1000C-1000C 10027-10027 1003B-1003B "
+            + "1003E-1003E 1004E-1004F 1005E-1007F 100FB-100FF 10103-10106 10134-10136 1018F-1018F 1019D-1019F 101A1-101CF 101FD-1027F 1029D-1029F 102D1-102E0 102FC-102FF 10324-1032C "
+            + "1034B-1034F 10376-1037F 1039E-1039E 103C4-103C7 103D6-103FF 1049E-1049F 104AA-104AF 104D4-104D7 104FC-104FF 10528-1052F 10564-1056E 1057B-1057B 1058B-1058B 10593-10593 "
+            + "10596-10596 105A2-105A2 105B2-105B2 105BA-105BA 105BD-105BF 105F4-105FF 10737-1073F 10756-1075F 10768-1077F 10786-10786 107B1-107B1 107C0-107FF 10806-10807 10809-10809 "
+            + "10836-10836 10839-1083B 1083D-1083E 10856-10856 1089F-108A6 108B0-108DF 108F3-108F3 108F6-108FA 1091C-1091E 1093A-1093E 1095A-1097F 109B8-109BB 109D0-109D1 10A01-10A0F "
+            + "10A14-10A14 10A18-10A18 10A36-10A3F 10A49-10A4F 10A59-10A5F 10AA0-10ABF 10AE5-10AEA 10AF7-10AFF 10B36-10B38 10B56-10B57 10B73-10B77 10B92-10B98 10B9D-10BA8 10BB0-10BFF "
+            + "10C49-10C7F 10CB3-10CBF 10CF3-10CF9 10D24-10D2F 10D3A-10D3F 10D66-10D6D 10D86-10D8D 10D90-10E5F 10E7F-10E7F 10EAA-10EAC 10EAE-10EAF 10EB2-10EC1 10EC8-10EC8 10ECB-10ECF "
+            + "10EEF-10EFF 10F28-10F2F 10F46-10F50 10F5A-10F6F 10F82-10F85 10F8A-10FAF 10FCC-10FDF 10FF7-10FFF 11001-11001 11038-11046 1104E-11051 11070-11070 11073-11074 11076-11081 "
+            + "110B3-110B6 110B9-110BA 110BD-110BD 110C2-110CF 110E9-110EF 110FA-11102 11127-1112B 1112D-11135 11148-1114F 11173-11173 11177-11181 111B6-111BE 111C0-111C0 111C9-111CC "
+            + "111CF-111CF 111E0-111E0 111F5-111FF 11212-11212 1122F-11231 11234-11237 1123E-1123E 11241-1127F 11287-11287 11289-11289 1128E-1128E 1129E-1129E 112AA-112AF 112DF-112DF "
+            + "112E3-112EF 112FA-11301 11304-11304 1130D-1130E 11311-11312 11329-11329 11331-11331 11334-11334 1133A-1133C 1133E-1133E 11340-11340 11345-11346 11349-1134A 1134D-1134F "
+            + "11351-1135C 11364-1137F 1138A-1138A 1138C-1138D 1138F-1138F 113B6-113B6 113B8-113B8 113BB-113C9 113CB-113CB 113CE-113D0 113D2-113D2 113D6-113D6 113D9-113FF 11438-1143F "
+            + "11442-11444 11446-11446 1145C-1145C 1145E-1145E 11462-1147F 114B0-114B0 114B3-114B8 114BA-114BA 114BD-114BD 114BF-114C0 114C2-114C3 114C8-114CF 114DA-1157F 115AF-115AF "
+            + "115B2-115B7 115BC-115BD 115BF-115C0 115DC-115FF 11633-1163A 1163D-1163D 1163F-11640 11645-1164F 1165A-1165F 1166D-1167F 116AB-116AB 116AD-116AD 116B0-116B7 116BA-116BF "
+            + "116CA-116CF 116E4-116FF 1171B-1171D 1171F-1171F 11722-11725 11727-1172F 11747-117FF 1182F-11837 11839-1183A 1183C-1189F 118F3-118FE 11907-11908 1190A-1190B 11914-11914 "
+            + "11917-11917 11930-11930 11936-11936 11939-1193E 11943-11943 11947-1194F 1195A-1199F 119A8-119A9 119D4-119DB 119E0-119E0 119E5-119FF 11A01-11A0A 11A33-11A38 11A3B-11A3E "
+            + "11A47-11A4F 11A51-11A56 11A59-11A5B 11A8A-11A96 11A98-11A99 11AA3-11AAF 11AF9-11AFF 11B0B-11B60 11B62-11B64 11B66-11B66 11B68-11BBF 11BE2-11BEF 11BFA-11BFF 11C09-11C09 "
+            + "11C30-11C3D 11C3F-11C3F 11C46-11C4F 11C6D-11C6F 11C90-11CA8 11CAA-11CB0 11CB2-11CB3 11CB5-11CFF 11D07-11D07 11D0A-11D0A 11D31-11D45 11D47-11D4F 11D5A-11D5F 11D66-11D66 "
+            + "11D69-11D69 11D8F-11D92 11D95-11D95 11D97-11D97 11D99-11D9F 11DAA-11DAF 11DDC-11DDF 11DEA-11DF0 11DF2-11EDF 11EF3-11EF4 11EF9-11F01 11F11-11F11 11F36-11F3D 11F40-11F42 "
+            + "11F5A-11FAF 11FB1-11FBF 11FF2-11FFE 1239A-123FF 12544-1254F 12687-12F8F 12FF3-12FFF 13430-13440 13447-1345F 143FB-143FF 14647-160FF 1611E-16129 1612D-1612F 1613A-167FF "
+            + "16A39-16A3F 16A5F-16A5F 16A6A-16A6D 16ABF-16ABF 16ACA-16ACF 16AEE-16AF4 16AF6-16AFF 16B30-16B36 16B46-16B4F 16B5A-16B5A 16B62-16B62 16B78-16B7C 16B90-16D3F 16D7A-16E3F "
+            + "16E9B-16E9F 16EB9-16EBA 16ED4-16EFF 16F4B-16F4F 16F88-16F92 16FA0-16FDF 16FE4-16FF1 16FF7-16FFF 18CDB-18CFE 18D21-18D7F 18DF3-18DFF 19192-1919F 191D3-1AFEF 1AFF4-1AFF4 "
+            + "1AFFC-1AFFC 1AFFF-1AFFF 1B129-1B131 1B133-1B14F 1B153-1B154 1B156-1B163 1B169-1B16F 1B2FC-1BBFF 1BC6B-1BC6F 1BC7D-1BC7F 1BC89-1BC8F 1BC9A-1BC9B 1BC9D-1BC9E 1BCA0-1CBFF "
+            + "1CCFD-1CCFF 1CEB4-1CEB9 1CED1-1CED1 1CED5-1CEDC 1CEFE-1CF4F 1CFC4-1CFFF 1D0F6-1D0FF 1D127-1D128 1D165-1D169 1D16D-1D182 1D185-1D18B 1D1AA-1D1AD 1D242-1D244 1D246-1D252 "
+            + "1D25B-1D25C 1D25F-1D25F 1D280-1D2BF 1D2D4-1D2DF 1D2F4-1D2FF 1D357-1D35F 1D379-1D3FF 1D455-1D455 1D49D-1D49D 1D4A0-1D4A1 1D4A3-1D4A4 1D4A7-1D4A8 1D4AD-1D4AD 1D4BA-1D4BA "
+            + "1D4BC-1D4BC 1D4C4-1D4C4 1D506-1D506 1D50B-1D50C 1D515-1D515 1D51D-1D51D 1D53A-1D53A 1D53F-1D53F 1D545-1D545 1D547-1D549 1D551-1D551 1D6A7-1D6A7 1D7CC-1D7CD 1DA00-1DA36 "
+            + "1DA3B-1DA6C 1DA75-1DA75 1DA84-1DA84 1DA8C-1DAFF 1DB1D-1DEFF 1DF82-1DF8F 1DF97-1DFCC 1E000-1E02F 1E06E-1E0FF 1E12D-1E136 1E13E-1E13F 1E14A-1E14D 1E150-1E28F 1E2AE-1E2BF "
+            + "1E2EC-1E2EF 1E2FA-1E2FE 1E300-1E4CF 1E4EC-1E4EF 1E4FA-1E5CF 1E5EE-1E5EF 1E5FB-1E5FE 1E600-1E6BF 1E6DF-1E6DF 1E6E3-1E6E3 1E6E6-1E6E6 1E6EE-1E6EF 1E6F5-1E6FD 1E700-1E7DF "
+            + "1E7E7-1E7E7 1E7EC-1E7EC 1E7EF-1E7EF 1E7FF-1E7FF 1E8C5-1E8C6 1E8D0-1E8FF 1E944-1E94A 1E94C-1E94F 1E95A-1E95D 1E960-1EC70 1ECB5-1ED00 1ED3E-1EDFF 1EE04-1EE04 1EE20-1EE20 "
+            + "1EE23-1EE23 1EE25-1EE26 1EE28-1EE28 1EE33-1EE33 1EE38-1EE38 1EE3A-1EE3A 1EE3C-1EE41 1EE43-1EE46 1EE48-1EE48 1EE4A-1EE4A 1EE4C-1EE4C 1EE50-1EE50 1EE53-1EE53 1EE55-1EE56 "
+            + "1EE58-1EE58 1EE5A-1EE5A 1EE5C-1EE5C 1EE5E-1EE5E 1EE60-1EE60 1EE63-1EE63 1EE65-1EE66 1EE6B-1EE6B 1EE73-1EE73 1EE78-1EE78 1EE7D-1EE7D 1EE7F-1EE7F 1EE8A-1EE8A 1EE9C-1EEA0 "
+            + "1EEA4-1EEA4 1EEAA-1EEAA 1EEBC-1EEEF 1EEF2-1EFFF 1F02C-1F02F 1F094-1F09F 1F0AF-1F0B0 1F0C0-1F0C0 1F0D0-1F0D0 1F0F6-1F0FF 1F1AF-1F1E5 1F203-1F20F 1F23C-1F23F 1F249-1F24F "
+            + "1F252-1F25F 1F266-1F2FF 1F6DA-1F6DB 1F6ED-1F6EF 1F6FD-1F6FF 1F7DC-1F7DF 1F7EC-1F7EF 1F80C-1F80F 1F848-1F84F 1F85A-1F85F 1F888-1F88F 1F8AE-1F8AF 1F8BC-1F8BF 1F8C2-1F8CF "
+            + "1F8D9-1F8FF 1FA58-1FA5F 1FA6E-1FA6F 1FA7D-1FA7F 1FAC7-1FAC7 1FAC9-1FACB 1FADE-1FADE 1FAEC-1FAEE 1FAFB-1FAFF 1FB93-1FB93 1FBFB-1FFFF 2A6E0-2A6FF 2B81F-2B81F 2CEAE-2CEAF "
+            + "2EBE1-2EBEF 2EE5E-2F7FF 2FA1E-2FFFF 3134B-3134F 3347A-3CFFF 3FC40-10FFFF";
+
+    /** {@link #ESCAPED} read, made when first used. */
+    private static final class Escaped {
+        static final int[] RANGES = read();
+
+        private static int[] read() {
+            String[] parts = ESCAPED.trim().split(" ");
+            int[] out = new int[2 * parts.length];
+            for (int i = 0; i < parts.length; i++) {
+                int dash = parts[i].indexOf('-');
+                out[2 * i] = Integer.parseInt(parts[i].substring(0, dash), 16);
+                out[2 * i + 1] = Integer.parseInt(parts[i].substring(dash + 1), 16);
+            }
+            return out;
+        }
     }
 
     /** The classes of the programs whose object for calls is made, which a program makes when it is first called. */
@@ -1184,6 +1361,11 @@ final class Cobol {
      */
     static String fileName(String chars, String file, String... encoding) {
         return trimmedEnd(nameIn(chars, "the name to which the file " + file + " is assigned", encoding));
+    }
+
+    /** `named_or` of cobaltite-runtime: the name in `chars`, or `other` while it is all spaces. */
+    static String namedOr(String chars, String other) {
+        return strip(chars).isEmpty() ? other : chars;
     }
 
     /**
@@ -1945,9 +2127,12 @@ final class Cobol {
         int last = field.length() - 1;
         int sign = field.charAt(last) & 15;
         boolean hasSign = sign == 0xF || (picture.startsWith("S") && (sign == 0xC || sign == 0xD));
-        return hasSign
-                && field.charAt(last) >> 4 <= 9
-                && field.substring(0, last).chars().allMatch(c -> c >> 4 <= 9 && (c & 15) <= 9);
+        boolean hasDigits = field.charAt(last) >> 4 <= 9 && field.substring(0, last).chars().allMatch(c -> c >> 4 <= 9 && (c & 15) <= 9);
+        int count = expand(picture.replace("S", "")).replace("V", "").length();
+        if (unusedHalf != null && hasDigits && sign > 9 && count % 2 == 0 && count < 38 && field.charAt(0) >> 4 != 0) {
+            refuseUnusedHalf(Character.forDigit(field.charAt(0) >> 4, 16));
+        }
+        return hasSign && hasDigits;
     }
 
     /** The digits of a number without its sign, even if they are none. */
@@ -2018,7 +2203,7 @@ final class Cobol {
         if (!picture.contains("S") && !picture.contains("+")) {
             return digits;
         }
-        String sign = number.signum() < 0 ? "-" : "+";
+        String sign = hasMinus(value) ? "-" : "+";
         return picture.startsWith("+") || picture.endsWith(" LEADING") ? sign + digits : digits + sign;
     }
 
@@ -2042,7 +2227,7 @@ final class Cobol {
         String all = number.abs().toString();
         String digits = all.length() > expand(plain).replace("V", "").length() ? all : digits(number, plain);
         int last = digits.length() - 1;
-        return number.signum() >= 0 ? digits : digits.substring(0, last) + letter(digits.charAt(last), true);
+        return !hasMinus(value) ? digits : digits.substring(0, last) + letter(digits.charAt(last), true);
     }
 
     private static char letter(char digit, boolean negative) {
@@ -2175,6 +2360,35 @@ final class Cobol {
             return filled;
         }
 
+        /**
+         * [MF] The same for a part of the field itself, which starts `behind` characters before the field: characters go one at a time
+         * (HRLHLHPDFC07), so those which were moved are moved again where they go to starts within them.
+         */
+        String putOneByOne(String field, String text, int behind) {
+            return put(field, movedOver(text, behind + position - 1));
+        }
+
+        /**
+         * [MF] Whether it matters when the delimiter of such a part is looked for: in the characters as they were, or in those which are
+         * there when their turn comes, the point URR068.
+         */
+        boolean movesDelimiter(String text, String delimiter, int behind) {
+            int distance = behind + position - 1;
+            if (overflows || !isWithin(distance, text.length())) {
+                return false;
+            }
+            int room = size + 1 - position;
+            char[] now = text.toCharArray();
+            int i = 0;
+            while (i < now.length && !new String(now, i, now.length - i).startsWith(delimiter)) {
+                if (i < room && i + distance < now.length) {
+                    now[i + distance] = now[i];
+                }
+                i++;
+            }
+            return Math.min(i, room + 1) != Math.min(before(text, delimiter).length(), room + 1);
+        }
+
         /** For POINTER at the end. */
         int position() {
             return position;
@@ -2197,7 +2411,7 @@ final class Cobol {
 
     /** The pieces of a text, one after the other. */
     static final class Pieces {
-        private final String text;
+        private String text;
         private final String name;
         private final List<Delimiter> delimiters = new ArrayList<>();
         private int next;
@@ -2232,6 +2446,13 @@ final class Cobol {
 
         boolean hasNext() {
             return next >= 0 && next < text.length();
+        }
+
+        /** [GC] The sender is what it is now, for the next field; the delimiters are given again after this. */
+        Pieces readAgain(String now) {
+            text = now;
+            delimiters.clear();
+            return this;
         }
 
         /** The next piece, with all of its spaces. */
@@ -2357,6 +2578,26 @@ final class Cobol {
         return count;
     }
 
+    /** How often a text ends with another one. */
+    static int countTrailing(String text, String what) {
+        return countTrailing(text, what, null);
+    }
+
+    /** The same, where a comparison reaching a character which is not known ends the program. */
+    static int countTrailing(String text, String what, String name) {
+        return what.isEmpty() ? 0 : (text.length() - trailing(text, what, 0, text.length(), name)) / what.length();
+    }
+
+    /** Where the first of those `what` starts which follow each other up to `end`, not before `start`: `end` if there is none. */
+    private static int trailing(String text, String what, int start, int end, String name) {
+        int at = end;
+        while (!what.isEmpty() && at - what.length() >= start
+                && (name != null ? startsWithKnown(text, what, at - what.length(), name) : text.startsWith(what, at - what.length()))) {
+            at -= what.length();
+        }
+        return at;
+    }
+
     /** `text` from `at` starts with `what`, where a comparison reaching a character which is not known ends the program. */
     private static boolean startsWithKnown(String text, String what, int at, String name) {
         if (at + what.length() > text.length()) {
@@ -2423,9 +2664,14 @@ final class Cobol {
         return new Search(Search.Kind.FIRST, text);
     }
 
+    /** Only at the end, also several times. */
+    static Search trailing(String text) {
+        return new Search(Search.Kind.TRAILING, text);
+    }
+
     /** What {@link #tally} and {@link #replacing} look for. */
     static final class Search {
-        private enum Kind { CHARACTERS, ALL, LEADING, FIRST }
+        private enum Kind { CHARACTERS, ALL, LEADING, FIRST, TRAILING }
 
         private final Kind kind;
         private final String what;
@@ -2553,6 +2799,13 @@ final class Cobol {
         }
         // Where the next one has to be if it is a leading one.
         int[] leading = starts.clone();
+        // Where the first one of the trailing ones is.
+        int[] trailing = new int[all.length];
+        for (int i = 0; i < all.length; i++) {
+            if (all[i].kind == Search.Kind.TRAILING) {
+                trailing[i] = trailing(text, all[i].what, starts[i], ends[i], check ? name : null);
+            }
+        }
         int at = 0;
         while (at < text.length()) {
             int taken = 0;
@@ -2562,6 +2815,7 @@ final class Cobol {
                 boolean fits = length > 0 && at >= starts[i] && at + length <= ends[i];
                 boolean isHere = fits && (s.kind != Search.Kind.LEADING || leading[i] == at)
                         && (s.kind != Search.Kind.FIRST || counts[i] == 0)
+                        && (s.kind != Search.Kind.TRAILING || at >= trailing[i] && (at - trailing[i]) % length == 0)
                         && (s.kind == Search.Kind.CHARACTERS || (check && name != null ? startsWithKnown(text, s.what, at, name) : text.startsWith(s.what, at)));
                 if (isHere) {
                     found.found(i, at);
@@ -2581,6 +2835,24 @@ final class Cobol {
             int length = s.kind == Search.Kind.CHARACTERS ? 1 : s.what.length();
             int start = s.start(text, name);
             int end = s.end(text, name);
+            if (s.kind == Search.Kind.TRAILING) {
+                // From the end: what another phrase has taken is passed over, and anything else ends it.
+                while (length > 0 && end - length >= start
+                        && (check && name != null ? startsWithKnown(text, s.what, end - length, name) : text.startsWith(s.what, end - length))) {
+                    boolean isFree = true;
+                    for (int j = end - length; j < end; j++) {
+                        isFree &= !isTaken[j];
+                    }
+                    if (isFree) {
+                        found.found(i, end - length);
+                        Arrays.fill(isTaken, end - length, end, true);
+                        end -= length;
+                    } else {
+                        end--;
+                    }
+                }
+                continue;
+            }
             int at = start;
             while (length > 0 && at + length <= end) {
                 boolean isHere = s.kind == Search.Kind.CHARACTERS || (check && name != null ? startsWithKnown(text, s.what, at, name) : text.startsWith(s.what, at));
@@ -2734,18 +3006,22 @@ final class Cobol {
     /** [MF] IDXFORMAT other than 0 and 8, the first with its tag, null if there is none: `index_formats` of `Handler`. */
     static String[] handlerFormat;
 
+    /** [MF] The first tag with INTEROP=RM (GUID-D5474B13), null if there is none: `interop` of `Handler`. */
+    static String handlerInterop;
+
     /** [MF] The first tag with KEYCHECK=ON, null if there is none, and whether one is for all files: `key_checks` of `Handler`. */
     static String handlerKeyCheck;
     static boolean handlerChecksAllKeys;
 
     /**
-     * [MF] Reads WRITETHRU, CONVERTSTATUS, IDXFORMAT and KEYCHECK of the file handler configuration file when the run starts. What `parse` of
+     * [MF] Reads WRITETHRU, CONVERTSTATUS, IDXFORMAT, INTEROP and KEYCHECK of the file handler configuration file when the run starts. What `parse` of
      * `handler` in cobaltite-runtime refuses of them is refused here with the same words, before the program does anything. The other options
      * are not read in Java.
      */
     static void handlerConfiguration(Boolean onWindows) {
         handlerWritesThrough = false;
         handlerFormat = null;
+        handlerInterop = null;
         handlerKeyCheck = null;
         handlerChecksAllKeys = false;
         String file = handlerFile(onWindows);
@@ -2780,7 +3056,7 @@ final class Cobol {
             } else {
                 String option = line.substring(0, at).trim();
                 String known = option.toUpperCase(java.util.Locale.ROOT);
-                if (!List.of("CONVERTSTATUS", "WRITETHRU", "IDXFORMAT", "KEYCHECK").contains(known)) {
+                if (!List.of("CONVERTSTATUS", "WRITETHRU", "IDXFORMAT", "INTEROP", "KEYCHECK").contains(known)) {
                     continue;
                 }
                 if (tag == null) {
@@ -2804,6 +3080,15 @@ final class Cobol {
         switch (option) {
             case "CONVERTSTATUS":
                 return "what CONVERTSTATUS does is not done here (HRFLRHEXFH0V)";
+            case "INTEROP":
+                // The values have to be in capitals, and invalid ones are ignored.
+                if (value.equals("ACU")) {
+                    return "what INTEROP=ACU does is not done here (GUID-D5474B13)";
+                }
+                if (value.equals("RM") && handlerInterop == null) {
+                    handlerInterop = tag;
+                }
+                return null;
             case "WRITETHRU":
                 if (!value.equals("ON") && !value.equals("OFF")) {
                     return "WRITETHRU is ON or OFF (HRFLRHEXFH26)";
@@ -3197,6 +3482,28 @@ final class Cobol {
         return rest.signum() != 0 && rest.signum() != divisor.signum() ? rest.add(divisor) : rest;
     }
 
+    /**
+     * A start or length of reference modification which may be no integer. {@code text} is that of the error, with {@code VALUE} for its
+     * value: for each which is none, or with {@code nearest}, where others are rounded, for one which ends in exactly .5.
+     */
+    static BigDecimal position(BigDecimal value, boolean nearest, String text) {
+        BigDecimal whole = value.setScale(0, RoundingMode.FLOOR);
+        BigDecimal rest = value.subtract(whole);
+        if (rest.signum() == 0) {
+            return whole;
+        }
+        int order = rest.compareTo(new BigDecimal("0.5"));
+        if (!nearest || order == 0) {
+            BigDecimal shown = value.round(new java.math.MathContext(15, RoundingMode.HALF_UP)).stripTrailingZeros();
+            if (shown.scale() <= 0) {
+                // It would look like an integer.
+                shown = value.round(new java.math.MathContext(15, RoundingMode.DOWN)).stripTrailingZeros();
+            }
+            throw new IllegalStateException(text.replace("VALUE", shown.toPlainString()));
+        }
+        return order < 0 ? whole : whole.add(BigDecimal.ONE);
+    }
+
     /** [MF] '&amp;', '|' or '^' of two integers. `negative` is the text of the error for one below zero. */
     static BigDecimal bits(char operator, BigDecimal left, BigDecimal right, String negative) {
         BigInteger a = bitsOf(left, negative);
@@ -3342,9 +3649,27 @@ final class Cobol {
         return withComma(text, t -> numvalC(t, sign));
     }
 
+    /** As GnuCOBOL, which passes over the points, and over each comma after the first. */
+    static BigDecimal numvalCommaOnly(String text) {
+        return withCommaOnly(text, Cobol::numval);
+    }
+
+    static BigDecimal numvalCCommaOnly(String text, String sign) {
+        return withCommaOnly(text, t -> numvalC(t, sign));
+    }
+
+    static BigDecimal withCommaOnly(String text, java.util.function.Function<String, BigDecimal> read) {
+        String read1 = text.replace(".", "");
+        int at = read1.indexOf(',') + 1;
+        return with(text, at == 0 ? read1 : read1.substring(0, at - 1) + '.' + read1.substring(at).replace(",", ""), read);
+    }
+
     /** What {@code read} finds in the text with its commas and points exchanged; a message has the text itself. */
     static BigDecimal withComma(String text, java.util.function.Function<String, BigDecimal> read) {
-        String exchanged = text.replace(',', '\0').replace('.', ',').replace('\0', '.');
+        return with(text, text.replace(',', '\0').replace('.', ',').replace('\0', '.'), read);
+    }
+
+    private static BigDecimal with(String text, String exchanged, java.util.function.Function<String, BigDecimal> read) {
         try {
             return read.apply(exchanged);
         } catch (NumberFormatException e) {
@@ -3384,7 +3709,7 @@ final class Cobol {
 
     /** Only the last digits before the decimal point, and the first ones after it, as they fit into a field. */
     static BigDecimal truncate(BigDecimal value, int digits, int decimals) {
-        return value.setScale(decimals, RoundingMode.DOWN).remainder(BigDecimal.TEN.pow(digits));
+        return signedAs(value.setScale(decimals, RoundingMode.DOWN).remainder(BigDecimal.TEN.pow(digits)), value);
     }
 
     // -- size errors without ON SIZE ERROR ------------------------------------
@@ -3531,6 +3856,45 @@ final class Cobol {
         return last.isEmpty() ? BigDecimal.ZERO : fromZoned(last, "9(" + last.length() + ")");
     }
 
+    /**
+     * [GC] The number which characters are when they are moved to a number with {@code scale} decimals, as cobc 3.2 makes it
+     * (`characters_moved` of cobaltite-runtime): digits with one sign before them and one point, and anywhere spaces, tabs,
+     * line ends and the other one of point and comma. Others are zero, but refused for an integer of USAGE DISPLAY.
+     * {@code commaIsPoint}: the program with the statement has DECIMAL-POINT IS COMMA.
+     */
+    static BigDecimal movedCharacters(String text, int scale, boolean isZonedInteger, boolean commaIsPoint) {
+        StringBuilder whole = new StringBuilder();
+        StringBuilder decimals = new StringBuilder();
+        char sign = ' ';
+        boolean hasPoint = false;
+        boolean isNumber = true;
+        for (int i = 0; i < text.length() && isNumber; i++) {
+            char c = text.charAt(i);
+            boolean isMark = c == '.' || c == ',';
+            if (c >= '0' && c <= '9') {
+                (hasPoint ? decimals : whole).append(c);
+            } else if (isMark && c == (commaIsPoint ? ',' : '.')) {
+                isNumber = !hasPoint;
+                hasPoint = true;
+            } else if ((c == '+' || c == '-') && sign == ' ' && whole.length() == 0 && !hasPoint) {
+                sign = c;
+            } else {
+                isNumber = isMark || c == ' ' || c >= '\t' && c <= '\r';
+            }
+        }
+        if (!isNumber) {
+            if (isZonedInteger) {
+                throw new IllegalStateException("not supported: a MOVE of characters which are no number to an integer of USAGE DISPLAY: cobc 3.2 leaves some "
+                        + "of their digits or zero there, by rules which are not followed (docs/dialects/compatibility/execution.md)");
+            }
+            return BigDecimal.ZERO.setScale(scale);
+        }
+        decimals.setLength(Math.min(decimals.length(), scale));
+        String last = whole.substring(Math.max(0, whole.length() - (38 - scale)));
+        BigDecimal value = new BigDecimal(new BigInteger("0" + last + decimals), decimals.length()).setScale(scale);
+        return sign == '-' ? value.negate() : value;
+    }
+
     /** As DISPLAY shows a number with a picture such as S9(5)V99, or 9(5)+ with the sign at the end. */
     static String show(long value, String picture) {
         return show(BigDecimal.valueOf(value), picture);
@@ -3544,7 +3908,7 @@ final class Cobol {
         BigInteger unscaled = value.setScale(decimals, RoundingMode.DOWN).unscaledValue();
         String digits = unscaled.abs().toString();
         digits = "0".repeat(Math.max(0, count - digits.length())) + digits;
-        String sign = unscaled.signum() < 0 ? "-" : "+";
+        String sign = hasMinus(value) && (unscaled.signum() != 0 || value instanceof NegativeZero) ? "-" : "+";
         int before = digits.length() - decimals;
         String shown = digits.substring(0, before) + (decimals > 0 ? "." + digits.substring(before) : "");
         return picture.startsWith("S") ? sign + shown : picture.endsWith("+") ? shown + sign : shown;
@@ -3619,6 +3983,62 @@ final class Cobol {
         return (float) finite(Float.parseFloat(value.toString()));
     }
 
+    /**
+     * `as_oracle`: the binary number which the client of Oracle gives for a NUMBER, often not the nearest one (measured,
+     * design/probes/procobol-sqlca/m16.py, oci-16.txt): the first 8 digits of base 100 in groups of 4 from the last one, each times its power of 100;
+     * the 9th rounds where the first one is below 10; beyond the exponent 15 the sum is multiplied with 100 to the 64, 32, ... 1.
+     */
+    static double asOracle(BigDecimal value) {
+        if (value.signum() == 0) {
+            return 0.0;
+        }
+        String digits = value.unscaledValue().abs().toString();
+        // The power of 100 of the last pair of digits.
+        int last = -value.scale();
+        if (last % 2 != 0) {
+            digits += "0";
+            last--;
+        }
+        last /= 2;
+        if (digits.length() % 2 != 0) {
+            digits = "0" + digits;
+        }
+        int size = digits.length() / 2;
+        int exponent = last + size - 1;
+        int[] pairs = new int[size];
+        for (int i = 0; i < size; i++) {
+            pairs[i] = Integer.parseInt(digits.substring(2 * i, 2 * i + 2));
+        }
+        while (pairs[size - 1] == 0) {
+            size--;
+        }
+        int start = Math.max(-15, Math.min(15, exponent));
+        int first = Math.min(size, 8);
+        double sum = 0.0;
+        for (int i = 0; i < first;) {
+            int end = i + ((first - i) % 4 == 0 ? 4 : (first - i) % 4);
+            int group = 0;
+            for (; i < end; i++) {
+                group = group * 100 + pairs[i];
+            }
+            sum += group * powerOf100(start + 1 - end);
+        }
+        if (pairs[0] < 10 && size > 8 && pairs[8] >= 50) {
+            sum += powerOf100(start - 7);
+        }
+        int beyond = Math.abs(exponent - start);
+        for (int bit = 64; bit > 0; bit /= 2) {
+            if ((beyond & bit) != 0) {
+                sum *= powerOf100(exponent > 0 ? bit : -bit);
+            }
+        }
+        return value.signum() < 0 ? -sum : sum;
+    }
+
+    private static double powerOf100(int n) {
+        return Double.parseDouble("1e" + 2 * n);
+    }
+
     static boolean fitsDouble(BigDecimal value) {
         return Double.isFinite(nearestToZero(value));
     }
@@ -3627,7 +4047,7 @@ final class Cobol {
         return Float.isFinite((float) nearestToZero(value));
     }
 
-    private static double finite(double value) {
+    static double finite(double value) {
         if (!Double.isFinite(value)) {
             throw new ArithmeticException("a number is too large for COMP-1 or COMP-2");
         }
@@ -3758,11 +4178,20 @@ final class Cobol {
             + (exponent < 0 ? "E-" : "E ") + power;
     }
 
+    /** `Floating::with_15_digits`: as the client of Oracle sends COMP-1 and COMP-2. */
+    static String with15Digits(double value) {
+        return show(exact(value), 16, new MathContext(15, RoundingMode.HALF_UP));
+    }
+
     private static String show(BigDecimal value, int digits) {
+        return show(value, digits, new MathContext(digits, RoundingMode.HALF_EVEN));
+    }
+
+    private static String show(BigDecimal value, int digits, MathContext rounding) {
         if (value.signum() == 0) {
             return "0";
         }
-        BigDecimal number = value.round(new MathContext(digits, RoundingMode.HALF_EVEN)).stripTrailingZeros();
+        BigDecimal number = value.round(rounding).stripTrailingZeros();
         int exponent = number.precision() - number.scale() - 1;
         if (exponent >= -4 && exponent < digits) {
             return number.toPlainString();
@@ -3789,14 +4218,14 @@ final class Cobol {
         String plain = withoutSign(picture);
         BigInteger number = unscaled(value, plain);
         String digits = digits(number, plain);
-        String sign = number.signum() < 0 ? "-" : "+";
+        String sign = hasMinus(value) ? "-" : "+";
         if (picture.startsWith("+")) {
             return sign + digits;
         }
         if (picture.endsWith("+")) {
             return digits + sign;
         }
-        return number.signum() < 0 ? withSign(digits, picture, 0x40) : digits;
+        return picture.startsWith("S") && hasMinus(value) ? withSign(digits, picture, 0x40) : digits;
     }
 
     /**
@@ -3811,14 +4240,160 @@ final class Cobol {
     /** Whether such a number is run-time error 163, as for Micro Focus (run.invalid-zoned). */
     static boolean stopsWith163;
 
+    /** [MF] What is decided at the points UAR020 and UAR022, as for `digitsOfPicture`; null for other dialects. */
+    private static String[] unusedHalf;
+    private static String[] negativeZeroEdited;
+
+    /**
+     * [MF] The numbers of Micro Focus: the sign of a negative number stays when its digits are cut to zero
+     * (HRLHLHDPF60RS005), and an unused half byte of COMP-3 which is not zero is UAR020. The main method sets it.
+     */
+    static void microFocusNumbers(String[] half, String[] zero) {
+        unusedHalf = half;
+        negativeZeroEdited = zero;
+    }
+
+    /**
+     * [MF] What a program of another source file decides at these points, from now on; what was decided before is given, for
+     * when the program comes back. Null where the numbers of the run are not those of Micro Focus.
+     */
+    static String[][] pointsOfNumbers(String[] half, String[] zero) {
+        if (unusedHalf == null) {
+            return null;
+        }
+        String[][] before = {unusedHalf, negativeZeroEdited};
+        microFocusNumbers(half, zero);
+        return before;
+    }
+
+    static void pointsOfNumbersAgain(String[][] before) {
+        if (before != null) {
+            microFocusNumbers(before[0], before[1]);
+        }
+    }
+
+    /** [MF] Refuses at a point, or tells that it is accepted. */
+    private static void decide(String[] point, String place) {
+        if (point[1].equals("refuse")) {
+            throw new IllegalStateException(place + " (" + point[2] + ")");
+        }
+        noted(point[2]);
+    }
+
+    /** [MF] Zero with the sign of a negative number (HRLHLHDPF60RS005). What is computed with it is as with zero. */
+    static final class NegativeZero extends BigDecimal {
+        private static final long serialVersionUID = 1;
+
+        NegativeZero(int scale) {
+            super(BigInteger.ZERO, scale);
+        }
+
+        @Override
+        public BigDecimal setScale(int scale) {
+            return new NegativeZero(scale);
+        }
+
+        @Override
+        public BigDecimal setScale(int scale, RoundingMode mode) {
+            return new NegativeZero(scale);
+        }
+
+        @Override
+        public BigDecimal movePointLeft(int n) {
+            return new NegativeZero(Math.max(0, scale() + n));
+        }
+
+        @Override
+        public BigDecimal movePointRight(int n) {
+            return new NegativeZero(Math.max(0, scale() - n));
+        }
+
+        @Override
+        public BigDecimal negate() {
+            return valueOf(0, scale());
+        }
+
+        @Override
+        public BigDecimal abs() {
+            return valueOf(0, scale());
+        }
+    }
+
+    /** Whether a number has a minus sign: below zero, or zero with the sign of such a number. */
+    private static boolean hasMinus(BigDecimal value) {
+        return value.signum() < 0 || value instanceof NegativeZero;
+    }
+
+    /** What is left of {@code value}, with its sign where that is zero for Micro Focus. */
+    private static BigDecimal signedAs(BigDecimal left, BigDecimal value) {
+        return negativeZeroEdited != null && left.signum() == 0 && hasMinus(value) ? new NegativeZero(left.scale()) : left;
+    }
+
+    /** A number which was read, with its sign. */
+    private static BigDecimal signed(BigInteger number, boolean isNegative, int scale) {
+        if (isNegative && number.signum() == 0 && negativeZeroEdited != null) {
+            return new NegativeZero(scale);
+        }
+        return new BigDecimal(isNegative ? number.negate() : number, scale);
+    }
+
+    /** [MF] With so many decimals; the sign stays (HRLHLHDPF60RS005). */
+    static BigDecimal cut(BigDecimal value, int decimals) {
+        return signedAs(value.setScale(decimals, RoundingMode.DOWN), value);
+    }
+
+    /** [MF] The same for ROUNDED. */
+    static BigDecimal rounded(BigDecimal value, int decimals) {
+        return signedAs(value.setScale(decimals, RoundingMode.HALF_UP), value);
+    }
+
+    /** [MF] The quotient with so many decimals, with its sign if it is zero then. */
+    static BigDecimal cutQuotient(BigDecimal a, BigDecimal b, int decimals) {
+        BigDecimal quotient = a.divide(b, decimals, RoundingMode.DOWN);
+        return quotient.signum() == 0 && a.signum() * b.signum() < 0 ? new NegativeZero(decimals) : quotient;
+    }
+
+    /** [MF] A number which is computed with: zero has no sign. */
+    static BigDecimal computed(BigDecimal value) {
+        return value instanceof NegativeZero ? BigDecimal.valueOf(0, value.scale()) : value;
+    }
+
+    /** [MF] A number which is moved to an edited item which shows signs: UAR022 for zero with a minus sign. */
+    static BigDecimal movedToEdited(BigDecimal value) {
+        if (!(value instanceof NegativeZero)) {
+            return value;
+        }
+        negativeZeroEdited();
+        return computed(value);
+    }
+
+    private static void negativeZeroEdited() {
+        decide(negativeZeroEdited, "not supported: moving zero with the sign of a negative number to or from a numeric-edited item (HRLHLHPDF40G, HRLHLHDPF60RS005)");
+    }
+
     /** The error for a field which is not a number. */
     static NumberFormatException notANumber(String field) {
         return new NumberFormatException("'" + field + "' is not a number" + error163());
     }
 
+    /** The same for the bytes of a packed number, in hexadecimal, as `not_a_number` of cobaltite-runtime. */
+    private static NumberFormatException notPacked(String name, String bytes) {
+        return new NumberFormatException(name + " does not have a valid number in it, but X\"" + bytes.toUpperCase(java.util.Locale.ROOT) + "\"" + error163());
+    }
+
     /** What follows in the message where it is run-time error 163, also for packed numbers. */
     private static String error163() {
         return stopsWith163 ? " (error 163, COBRT163: the characters of a numeric item do not agree with its picture)" : "";
+    }
+
+    /** True, for a test which only reads a number: one without valid digits ends the program there. */
+    static boolean isRead(long number) {
+        return true;
+    }
+
+    /** The same for a number with decimals or many digits. */
+    static boolean isRead(BigDecimal number) {
+        return true;
     }
 
     /** As the interpreter reads it, by {@link #readsLowBits}. */
@@ -3857,7 +4432,7 @@ final class Cobol {
         } else {
             throw notANumber(field);
         }
-        return new BigDecimal(isNegative ? number.negate() : number, decimals(plain));
+        return signed(number, isNegative, decimals(plain));
     }
 
     /** COMP-3: two digits in each byte, and a sign after them. */
@@ -3868,7 +4443,7 @@ final class Cobol {
     static String packed(BigDecimal value, String picture) {
         String plain = picture.replace("S", "");
         BigInteger number = unscaled(value, plain);
-        String all = digits(number, plain) + (plain.equals(picture) ? "f" : number.signum() < 0 ? "d" : "c");
+        String all = digits(number, plain) + (plain.equals(picture) ? "f" : hasMinus(value) ? "d" : "c");
         all = all.length() % 2 == 0 ? all : "0" + all;
         StringBuilder out = new StringBuilder();
         for (int i = 0; i < all.length(); i += 2) {
@@ -3877,7 +4452,8 @@ final class Cobol {
         return out.toString();
     }
 
-    static BigDecimal fromPacked(String text, String picture) {
+    /** The number in the packed item `name`. */
+    static BigDecimal fromPacked(String text, String picture, String name) {
         String plain = picture.replace("S", "");
         int count = expand(plain).replace("V", "").length();
         StringBuilder all = new StringBuilder();
@@ -3887,11 +4463,25 @@ final class Cobol {
         char sign = all.charAt(all.length() - 1);
         String digits = all.substring(0, all.length() - 1);
         if (!isNumeric(digits) || Character.isDigit(sign)) {
-            throw new NumberFormatException("0x" + all + " is not a packed number" + error163());
+            throw notPacked(name, all.toString());
+        }
+        // [MF] The half byte which no digit uses. With 38 digits another one makes 39, more than a number has.
+        if (unusedHalf != null && count % 2 == 0 && count < 38 && digits.charAt(0) != '0') {
+            refuseUnusedHalf(digits.charAt(0));
+            digits = digits.substring(1);
+        }
+        if (unusedHalf != null && count == 38 && digits.length() == 39 && digits.charAt(0) != '0') {
+            throw notPacked(name, all.toString());
         }
         BigInteger number = checked(new BigInteger(digits), count);
         boolean isNegative = !plain.equals(picture) && (sign == 'd' || sign == 'b');
-        return new BigDecimal(isNegative ? number.negate() : number, decimals(plain));
+        return signed(number, isNegative, decimals(plain));
+    }
+
+    /** [MF] The point UAR020. */
+    private static void refuseUnusedHalf(char half) {
+        decide(unusedHalf, "not supported: reading a COMP-3 item whose first half byte, which none of its digits uses, is " + half
+                + " and not zero (HRLHLHCLANU942, HRLHLHDPF60RU033)");
     }
 
     /**
@@ -3912,14 +4502,14 @@ final class Cobol {
         return out.toString();
     }
 
-    static BigDecimal fromUnsignedPacked(String text, String picture) {
+    static BigDecimal fromUnsignedPacked(String text, String picture, String name) {
         int count = expand(picture).replace("V", "").length();
         StringBuilder all = new StringBuilder();
         for (char c : text.toCharArray()) {
             all.append(Character.forDigit(c >> 4 & 15, 16)).append(Character.forDigit(c & 15, 16));
         }
         if (!isNumeric(all.toString())) {
-            throw new NumberFormatException("0x" + all + " is not a packed number without a sign" + error163());
+            throw notPacked(name, all.toString());
         }
         return new BigDecimal(new BigInteger(all.substring(all.length() - count)), decimals(picture));
     }
@@ -3945,7 +4535,7 @@ final class Cobol {
             out.append((char) (c - '0'));
         }
         if (!plain.equals(picture)) {
-            out.append((char) (number.signum() < 0 ? 0x0D : 0x0C));
+            out.append((char) (hasMinus(value) ? 0x0D : 0x0C));
         }
         return out.toString();
     }
@@ -3962,7 +4552,7 @@ final class Cobol {
         }
         BigInteger number = new BigInteger(digits.toString());
         boolean isNegative = !plain.equals(picture) && text.charAt(count) == 0x0D;
-        return new BigDecimal(isNegative ? number.negate() : number, decimals(plain));
+        return signed(number, isNegative, decimals(plain));
     }
 
     /** Whether each byte is a digit, and the last one a sign if the picture has S. */
@@ -4178,12 +4768,53 @@ final class Cobol {
         }
     }
 
+    /** Where the currency symbol and its string begin in the codes of `Editing::codes`, with an `S` before them, or -1. */
+    private static int currencyAt(String codes) {
+        for (int i = 0; i < codes.length(); i += "ZFLI.".indexOf(codes.charAt(i)) >= 0 ? 2 : 1) {
+            if (codes.charAt(i) == 'S') {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /** Whether a `*` of the picture stands for digits. */
+    private static boolean suppressesByStar(String codes) {
+        for (int i = 0; i < codes.length(); i += "ZFLI.".indexOf(codes.charAt(i)) >= 0 ? 2 : 1) {
+            if (codes.startsWith("Z*", i)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /**
      * The number which a numeric-edited item shows, as the interpreter has it (Editing::number).
-     * The codes are those of Editing::symbol_codes. Every character has to be one which its
+     * The codes are those of Editing::codes. Every character has to be one which its
      * symbol can give.
      */
     static BigDecimal deEdit(String text, String codes, int scale) {
+        int currency = currencyAt(codes);
+        if (currency >= 0) {
+            // The currency string back to its symbol; where there is none, the item is zero, and the positions which the
+            // string adds are spaces or asterisks.
+            char symbol = codes.charAt(currency + 1);
+            String string = codes.substring(currency + 2);
+            codes = codes.substring(0, currency);
+            int at = text.indexOf(string);
+            int extra = Math.max(string.length() - 1, 0);
+            if (at >= 0) {
+                text = text.substring(0, at) + symbol + text.substring(at + string.length());
+            } else {
+                char fill = suppressesByStar(codes) ? '*' : ' ';
+                for (int i = 0; i < extra; i++) {
+                    if (i >= text.length() || (text.charAt(i) != ' ' && text.charAt(i) != fill)) {
+                        throw new NumberFormatException("'" + text + "' is not what its picture shows");
+                    }
+                }
+                text = text.substring(extra);
+            }
+        }
         int count = 0;
         char[] tags = new char[codes.length()];
         char[] marks = new char[codes.length()];
@@ -4292,15 +4923,36 @@ final class Cobol {
                 throw new NumberFormatException("'" + text + "' is not what its picture shows");
             }
         }
+        // [MF] No page tells whether a zero which is shown with a minus sign has it too.
+        if (negative && value.signum() == 0 && negativeZeroEdited != null) {
+            negativeZeroEdited();
+            negative = false;
+        }
         return new BigDecimal(negative ? value.negate() : value, scale);
     }
 
     /**
      * A number in a numeric-edited item, as the interpreter edits it (Editing::edit_by_symbols). The codes are
-     * those of Editing::symbol_codes, as for deEdit; {@code digits} and {@code scale} are those of its picture,
+     * those of Editing::codes, as for deEdit; {@code digits} and {@code scale} are those of its picture,
      * the scale below zero with P at its end. The spaces at the end are left out, as of other texts.
      */
     static String edit(BigDecimal value, String codes, int digits, int scale, boolean blankWhenZero) {
+        int currency = currencyAt(codes);
+        if (currency >= 0) {
+            // The currency string where its symbol went, which is the first one there. Without it the value is zero, and
+            // the positions which the string adds are as the others (Editing::edit_number).
+            char symbol = codes.charAt(currency + 1);
+            String string = codes.substring(currency + 2);
+            String symbols = codes.substring(0, currency);
+            String out = edit(value, symbols, digits, scale, blankWhenZero);
+            for (int i = 0; i < out.length(); i++) {
+                if (Character.toLowerCase(out.charAt(i)) == Character.toLowerCase(symbol)) {
+                    return strip(out.substring(0, i) + string + out.substring(i + 1));
+                }
+            }
+            char fill = !blankWhenZero && suppressesByStar(symbols) ? '*' : ' ';
+            return strip(String.valueOf(fill).repeat(Math.max(string.length() - 1, 0)) + out);
+        }
         int count = 0;
         char[] tags = new char[codes.length()];
         char[] marks = new char[codes.length()];
@@ -4311,9 +4963,9 @@ final class Cobol {
             }
         }
         BigInteger number = value.setScale(scale, RoundingMode.DOWN).unscaledValue().abs().mod(BigInteger.TEN.pow(digits));
-        // Zero has no sign, also if other digits were cut off.
+        // Zero has no sign, also if other digits were cut off, but for Micro Focus.
         boolean isZero = number.signum() == 0;
-        boolean isNegative = value.signum() < 0 && !isZero;
+        boolean isNegative = negativeZeroEdited != null ? hasMinus(value) : value.signum() < 0 && !isZero;
         char fill = ' ';
         boolean hasPlace = false;
         boolean suppresses = false;
@@ -5066,12 +5718,16 @@ final class Cobol {
 
     /**
      * The storage of an EXTERNAL record, which all programs with one of this name share: made by the first one, with
-     * bytes 0. Another one can have a shorter record only if {@code canBeShorter}.
+     * the byte {@code byteAtFirst} everywhere but in its object references, which are null: {@code nulls} has where each is and its
+     * size. Another one can have a shorter record only if {@code canBeShorter}.
      */
-    static Area external(String record, String name, int size, String program, boolean canBeShorter) {
+    static Area external(String record, String name, int size, int byteAtFirst, String program, boolean canBeShorter, int... nulls) {
         Area first = EXTERNALS.get(name);
         if (first == null) {
-            first = new Area(size, "\0".repeat(size));
+            first = new Area(size, String.valueOf((char) byteAtFirst).repeat(size));
+            for (int i = 0; i < nulls.length; i += 2) {
+                first.put(nulls[i], nulls[i + 1], "\0".repeat(nulls[i + 1]));
+            }
             first.external = true;
             EXTERNALS.put(name, first);
         } else if (size > first.size || size < first.size && !canBeShorter) {
@@ -5314,6 +5970,18 @@ final class Cobol {
             return new Area(size, rootArea(), offset() + by);
         }
 
+        /** The storage where it is now, wherever a later CALL or SET ADDRESS OF puts it (REF of SET DESCRIPTOR): there has to be some. */
+        final Area now() {
+            storage(rootArea());
+            return within(0, size);
+        }
+
+        /** Whether its storage is still there. */
+        final boolean isThere() {
+            Area root = rootArea();
+            return root.all != null && !root.gone && !root.nowhere;
+        }
+
         /** Of another one, from `start`, also without any character. */
         private Area(int size, Area other, int start) {
             if (start < 0 || size < 0 || start + size > other.size) {
@@ -5354,11 +6022,6 @@ final class Cobol {
                 a = a.of;
             }
             return storage(a).all;
-        }
-
-        /** Where it starts in another part of the same storage. */
-        int placeIn(Area other) {
-            return offset() - other.offset();
         }
 
         /** Where it starts in that. */
@@ -5557,9 +6220,25 @@ final class Cobol {
             return address;
         }
 
-        /** The program which CALL through the pointer `name` calls. */
+        /**
+         * [MF] SET ... TO ENTRY of entry point `k` of an ENTRY statement: its address, or that of the error procedure
+         * if it is not available, as its program was not called before; `why` is what a CALL says then (HRLHLHPDFC03).
+         */
+        static long ofEntry(String program, int k, boolean isAvailable, String why) {
+            return ofProgram(isAvailable ? program + "#" + k : "!" + why);
+        }
+
+        /** [MF] The same of a name which no program and no entry point has: the address of the error procedure. */
+        static long ofMissing(String name) {
+            return ofProgram("! is called, but there was no program " + debug(name) + " when SET gave it the address (HRLHLHPDFC03)");
+        }
+
+        /** The program, or its entry point, which CALL through the pointer `name` calls. */
         static String called(long address, String name) {
             String program = programs.get(address);
+            if (program != null && program.startsWith("!")) {
+                throw new IllegalStateException(name + program.substring(1));
+            }
             if (program != null) {
                 return program;
             }
@@ -5569,9 +6248,9 @@ final class Cobol {
             throw new IllegalStateException(name + " is called, but it does not have the address of a program, or of one which was cancelled");
         }
 
-        /** CANCEL of a program: its address is not good any more. */
+        /** CANCEL of a program: its address is not good any more, nor are those of its entry points. */
         static void cancelled(String program) {
-            programs.values().removeIf(program::equals);
+            programs.values().removeIf(p -> p.equals(program) || p.startsWith(program + "#"));
         }
 
         /** For a new run unit in the same Java: no address was given. */
@@ -5712,6 +6391,42 @@ final class Cobol {
     /** Whether two areas have some of the same storage. */
     static boolean shareBytes(Area a, Area b) {
         return a.root() == b.root() && a.offset() < b.offset() + b.size() && b.offset() < a.offset() + a.size();
+    }
+
+    /** How two operands of a statement can share storage without it being the point URR061, as in cobaltite-runtime. */
+    enum Allows {
+        NOTHING,
+        /** The two are one place. */
+        ITSELF,
+        /** [IBM] A MOVE to an item which starts where the characters do, or which gets one character all over. */
+        CHARACTERS,
+        /** [MF] A MOVE to an item which starts within the characters, for which there is BYTE-MODE-MOVE. */
+        BYTE_MODE
+    }
+
+    /** Whether two operands share a byte and that is not allowed. The second one starts so far after the first one. */
+    static boolean isUndefined(Allows allows, int distance, int size, int size2) {
+        return isUndefined(allows, distance, size, size2, "");
+    }
+
+    static boolean isUndefined(Allows allows, int distance, int size, int size2, String sent) {
+        if (size <= 0 || size2 <= 0 || distance >= size || -distance >= size2) {
+            return false;
+        }
+        return switch (allows) {
+            case NOTHING -> true;
+            case ITSELF -> distance != 0 || size != size2;
+            case CHARACTERS -> distance != 0 && !(distance > 0 && size2 <= size && sent.substring(0, distance).chars().allMatch(c -> c == sent.charAt(0)));
+            case BYTE_MODE -> distance <= 0;
+        };
+    }
+
+    static boolean isUndefined(Allows allows, Area a, Area b) {
+        return isUndefined(allows, a, b, "");
+    }
+
+    static boolean isUndefined(Allows allows, Area a, Area b, String sent) {
+        return a.root() == b.root() && isUndefined(allows, b.offset() - a.offset(), a.size(), b.size(), sent);
     }
 
     /** Without BYTE-MODE-MOVE such a MOVE ends the program. */
@@ -13935,6 +14650,11 @@ final class Cobol {
             long handle = made(kind, parts, true);
             classObjects.put(kind, handle);
             return handle;
+        }
+
+        /** The data of the CLASS-OBJECT paragraph of a class in its own class object, which its PROCEDURE DIVISION sets (11.4.2). */
+        static Part classPart(Kind kind) {
+            return all.get((int) classObject(kind) - 1).parts[0];
         }
 
         /** SELFCLASS: the class object of the class of an object. */

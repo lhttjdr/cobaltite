@@ -310,6 +310,7 @@ mode = "ibm-mq"
 | MQGMO（q096710_、q096715_） | 1 から 4（72、80、100、112 バイト） | MQHM_NONE でない MsgHandle |
 | MQCNO（q095410_） | 1（StrucId、Version、Options） | 2 から 5：ポインター。SecurityParmsPtr の MQCSP は Reserved2 より後の COBOL の宣言がない（q095610_、q095615_）。6 から 8：ページに PIC がない |
 
+- MQOD と MQPMO のバージョン 1 は最初のポインターより前で終わるので、Micro Focus では `MQOPEN`、`MQPUT`、`MQPUT1` に `platform` は不要です（[ガイド](../using/directives.md#ポインターと-return-code-の大きさ)）。
 - `PIC X(n)` のフィールドはそのまま渡します。整数のフィールドは、プログラムがその位置に宣言したバイナリ項目のとおりに読み（BINARY は上位バイトが先、COMP-5 はマシンの順序）、マシンの MQLONG または MQINT64 として C クライアントに渡します。呼び出しの後、同じやり方でプログラムに返します。MQI が COBOL からどのバイト順で受け取るかを述べるページはありません（[evidence.md](../evidence/cics-mq.md#ibm-mq-structures)）。
 - その位置に同じ大きさのバイナリ項目が宣言されていない、または順序の違う二つが宣言されているフィールドは拒否します。受け付けるバージョンでない Version も拒否します。
 - MQGET は Buffer にメッセージのバイトだけを、最大 BufferLength まで入れます。Buffer の残りはそのままです。BufferLength が Buffer より長ければ拒否します。C クライアントが負の DataLength を返せば、実行はエラーで終わります。

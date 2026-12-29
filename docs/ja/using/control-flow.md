@@ -30,11 +30,14 @@
 | `O` が `P` を実行し、`P` が `GO TO O` で外へ出て、`O` が 2 回目に自分の終わりに来る（[例](#go-to-で作ったループの中の-perform)） | MF, GC, ISO:1985 | `PERFORM O` の後に戻る | `O` の次の段落へ進む |
 | 1 回の実行の中で `GO TO` により `PERFORM` の外へ 10,000,000 回出る。大きなファイルのレコードのループなど | MF, GC, ISO:1985 | 最後まで動く。Java では数千回でスタックオーバーフローになって終わる | エラー 154 の文言で止まる。Java ではもっと早く、512 MB のスタックがいっぱいになったときに止まる |
 | `PERFORM P 3 TIMES` で、`P` が呼ぶ内側のプログラムが `GLOBAL` の宣言手続きを必要とし、それが同じ `PERFORM` を実行する場合。`run` とコンパイルしたプログラム | すべて | 1 回目の後で終わる | 3 回実行される |
+| 自分を際限なく呼び出す `RECURSIVE` プログラム、`LOCAL-STORAGE SECTION` のあるプログラム、またはメソッド | すべて | メモリやスタックがいっぱいになると異常終了する | 止まり、メッセージにプログラムの名前が出る |
 | `IF A = 9 OR NOT >= 5 OR 3`（`A` は 5） | MF, IBM | 偽 | 真 |
 | `IF A NOT >= 5 OR 3`（`A` は 5） | MF, IBM | 偽 | 真 |
 | `IF A = 9 OR NOT EXCEEDS 4 OR 3`（`A` は 5）。`NOT EQUALS 5 OR 5`、`NOT UNEQUAL TO 7 OR 3`、`NOT <> 7 OR 3` も同じ | MF, IBM | 偽 | 真 |
 | `SET XA TO TRUE`（`X` は `PIC X(3) JUSTIFIED`、`XA` は `VALUE "A"`） | MF, IBM, RM | `[  A]` | `[A  ]` |
 | `SET E7 TO TRUE`（`E` は `PIC ZZ9`、`E7` は `VALUE "7"`） | MF, IBM, RM | `[  7]` | `[7  ]` |
+| `SET EZ TO TRUE`（`E` は `PIC ZZ9`、`EZ` は `VALUE ZERO`） | MF, IBM, RM | `[  0]` で、`IF EZ` は偽 | `[000]` で、`IF EZ` は真 |
+| `SET EF TO FALSE`（`E` は `PIC ZZ9`、`EF` は `VALUE 5 FALSE ZERO`） | MF, IBM, RM, GC | 拒否 | `[000]`。GC では `[  0]` |
 | `SET E0 TO TRUE`（`E` は `PIC ZZ9 BLANK WHEN ZERO`、`E0` は `VALUE 0`） | MF | 空白 | 実行前に拒否（`UDT061`） |
 | `IF G ALPHABETIC`（集団 `G` の長さは 0） | MF | 真 | そこで止まる（`UDT060`） |
 | 二つの文の間の `$SET OLDNEXTSENTENCE` | MF | 拒否 | その後の `NEXT SENTENCE` は `CONTINUE` と同じ働き |
@@ -63,6 +66,7 @@
 | メッセージの文 | すること |
 | --- | --- |
 | `PERFORM nested too deeply: 10000000 of them have not come back; …`、Java では `PERFORM or CALL nested too deeply: …` | `GO TO` で出ずに、[範囲を終わらせる](#go-to-で-perform-の外へ出る) |
+| `… is called again before it came back, and there is no room for one more call: …` | プログラムが際限なく、または非常に深く自分を呼び出しています。再帰を終える条件を確かめてください。[呼び出しの深さの上限](#呼び出しの深さの上限)も参照してください |
 | `not supported: SET of a condition-name of …, which has BLANK WHEN ZERO, with the numeric literal 0 (UDT061 …` | [`MOVE` にするか、この点を設定する](#set-to-true) |
 | `not supported: a class condition for …, a group which has the length 0 (UDT060 …` | 集団が空でないことを先に調べる：`IF N > 0 AND G ALPHABETIC`（`N` は `DEPENDING ON` の後の項目）。Micro Focus の二つのページが矛盾しているので、設定はない |
 | `N cannot have this class condition`（英字項目の `NUMERIC`） | 同じ文字を英数字項目として調べる：`IF N(1:2) NUMERIC`（`N` の長さを書く） |
@@ -183,6 +187,20 @@
 - `EXIT SECTION` は節の終わりへ進み、その最後の段落の終わりには来ません。その段落の `PERFORM` はそこでは戻りません。
 - `DECLARATIVES` の外への `GO TO`、`RECURSIVE`、`XML PARSE` は、`--dialect GC` と同じく、プログラムが動く前に拒否されます。
 
+## 呼び出しの深さの上限
+
+**呼び出しの回数に決まった上限はありません。まだ戻っていない呼び出しのために、もう 1 回分の空きがなくなると実行が終わります。** Micro Focus が上限として挙げるのは、オペレーティングシステムのスタック領域だけです（Server Express 2.0 の prlimi、4.1.2）。
+
+| 方法 | 上限 | 増やすには |
+| --- | --- | --- |
+| `cobaltite run` | まだ戻っていないすべての呼び出しで 1 GiB。`LOCAL-STORAGE SECTION` のあるプログラムを再び呼び出すと、1 回ごとに `WORKING-STORAGE` を含むそのプログラムの全データの大きさを使う | 設定はない |
+| コンパイルしたプログラム | スタック。使うのは最大 1 GiB | Linux と macOS では `ulimit -s`。1 GiB まで有効で、それより大きい値や `unlimited` にしても増えない |
+| コンパイルしたプログラム | 1 つのプログラムのまだ戻っていない呼び出しで、`LOCAL-STORAGE` が合計 1 GiB | 設定はない |
+| Java | 512 MB のスタック | 設定はない |
+| Java | ヒープ。呼び出しごとの `LOCAL-STORAGE` が入る | `java -Xmx…` |
+
+設定がない場合は、`LOCAL-STORAGE` を小さくするか、呼び出しの代わりにループを使ってください。
+
 ## 略記した条件の NOT
 
 `NOT` は、`GREATER`、`>`、`LESS`、`<`、`EQUAL`、`=` の前でだけ演算子の一部です。別の意味にしたいときは、条件を省略せずに書いてください。
@@ -196,7 +214,7 @@
 
 ## SET TO TRUE
 
-条件名の定数は、`VALUE` 句と同じように置きます。`JUSTIFIED` の項目では左から置き、編集項目では編集しません。数字定数は編集します。右に寄せたり編集したりするには、代わりに `MOVE` を書いてください。
+条件名の定数は、`VALUE` 句と同じように置きます。`JUSTIFIED` の項目では左から置き、編集項目では編集しません。数字定数は編集しますが、`ZERO` という語は編集しません。`PIC ZZ9` では `000` です。`SET … TO FALSE` は `FALSE` の後の定数を同じように置きます。右に寄せたり編集したりするには、代わりに `MOVE` を書いてください。
 
 `BLANK WHEN ZERO` のある項目への数字定数 0 は、既定では拒否します。項目がゼロになるか空白になるかをページが述べていないためです（[UDT061](../unspecified-behaviour.md#登録済みの点)）。
 

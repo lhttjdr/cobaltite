@@ -28,11 +28,14 @@ These programs ran with an earlier build of Cobaltite and now give another resul
 | `O` performs `P`, `P` leaves by `GO TO O`, and `O` comes to its end the second time ([example](#a-perform-within-a-loop-made-by-go-to)) | MF, GC, ISO:1985 | goes back behind `PERFORM O` | goes on to the paragraph after `O` |
 | A `PERFORM` left by `GO TO` 10,000,000 times in one run, as in a loop over the records of a large file | MF, GC, ISO:1985 | runs to its end; in Java, ends after some thousands with a stack overflow | stops with the text of error 154; in Java this comes earlier, when a stack of 512 MB is full |
 | `PERFORM P 3 TIMES`, where `P` calls a contained program which needs a `GLOBAL` declarative, and that executes the same `PERFORM`; in `run` and compiled programs | all | ends after the first round | is executed three times |
+| A `RECURSIVE` program, one with a `LOCAL-STORAGE SECTION`, or a method, which calls itself without end | all | crashes when the memory or the stack is full | stops, and the message has the name of the program |
 | `IF A = 9 OR NOT >= 5 OR 3`, where `A` is 5 | MF, IBM | false | true |
 | `IF A NOT >= 5 OR 3`, where `A` is 5 | MF, IBM | false | true |
 | `IF A = 9 OR NOT EXCEEDS 4 OR 3`, where `A` is 5; also `NOT EQUALS 5 OR 5`, `NOT UNEQUAL TO 7 OR 3`, `NOT <> 7 OR 3` | MF, IBM | false | true |
 | `SET XA TO TRUE`, where `X` is `PIC X(3) JUSTIFIED` and `XA` is `VALUE "A"` | MF, IBM, RM | `[  A]` | `[A  ]` |
 | `SET E7 TO TRUE`, where `E` is `PIC ZZ9` and `E7` is `VALUE "7"` | MF, IBM, RM | `[  7]` | `[7  ]` |
+| `SET EZ TO TRUE`, where `E` is `PIC ZZ9` and `EZ` is `VALUE ZERO` | MF, IBM, RM | `[  0]`, and `IF EZ` is false | `[000]`, and `IF EZ` is true |
+| `SET EF TO FALSE`, where `E` is `PIC ZZ9` and `EF` is `VALUE 5 FALSE ZERO` | MF, IBM, RM, GC | refused | `[000]`; `[  0]` with GC |
 | `SET E0 TO TRUE`, where `E` is `PIC ZZ9 BLANK WHEN ZERO` and `E0` is `VALUE 0` | MF | spaces | refused before it runs (`UDT061`) |
 | `IF G ALPHABETIC`, where the group `G` has the length 0 | MF | true | stops there (`UDT060`) |
 | `$SET OLDNEXTSENTENCE` between two statements | MF | refused | `NEXT SENTENCE` after it does what `CONTINUE` does |
@@ -61,6 +64,7 @@ For the row of `ADD`, calculate in a numeric item and move the result: `ADD 1 TO
 | The message has | What to do |
 | --- | --- |
 | `PERFORM nested too deeply: 10000000 of them have not come back; …`, in Java `PERFORM or CALL nested too deeply: …` | [End the range](#go-to-out-of-a-perform) instead of leaving it by `GO TO` |
+| `… is called again before it came back, and there is no room for one more call: …` | The program calls itself without end, or very deep: look at the condition which ends it, and at [how deep calls can go](#how-deep-calls-can-go) |
 | `not supported: SET of a condition-name of …, which has BLANK WHEN ZERO, with the numeric literal 0 (UDT061 …` | [Move the value, or set the point](#set-to-true) |
 | `not supported: a class condition for …, a group which has the length 0 (UDT060 …` | Test first that the group is not empty: `IF N > 0 AND G ALPHABETIC`, where `N` is the item after `DEPENDING ON`. There is no setting, as two pages of Micro Focus contradict each other |
 | `N cannot have this class condition`, for `NUMERIC` of an alphabetic item | Test the same characters as an alphanumeric item: `IF N(1:2) NUMERIC`, with the length of `N` |
@@ -181,6 +185,20 @@ With `--rules GC,GC+IBM` and `GC,GC+MVS` the end of the range of every active `P
 - `EXIT SECTION` goes to the end of the section, not to that of its last paragraph: a `PERFORM` of that paragraph does not come back there.
 - `GO TO` out of the `DECLARATIVES`, `RECURSIVE` and `XML PARSE` are refused before the program runs, as with `--dialect GC`.
 
+## How deep calls can go
+
+**There is no fixed number of calls: the run ends when the calls which have not come back leave no room for one more.** Micro Focus names only the stack space of the operating system as the limit (prlimi of Server Express 2.0, 4.1.2).
+
+| Way | Limit | To have more |
+| --- | --- | --- |
+| `cobaltite run` | 1 GiB for all calls which have not come back. A repeated call of a program with a `LOCAL-STORAGE SECTION` takes as much as all data of that program, `WORKING-STORAGE` included | no setting |
+| compiled | the stack, at most 1 GiB of it | `ulimit -s` on Linux and macOS, up to 1 GiB; a larger value or `unlimited` gives no more |
+| compiled | 1 GiB of `LOCAL-STORAGE` for the open calls of one program | no setting |
+| Java | a stack of 512 MB | no setting |
+| Java | the heap, which has the `LOCAL-STORAGE` of each call | `java -Xmx…` |
+
+Where there is no setting, make the `LOCAL-STORAGE` smaller or use a loop instead of the call.
+
 ## NOT in abbreviated conditions
 
 `NOT` is part of the operator only before `GREATER`, `>`, `LESS`, `<`, `EQUAL` and `=`. Write the condition in full if another meaning is wanted.
@@ -194,7 +212,7 @@ With `--rules GC,GC+IBM` and `GC,GC+MVS` the end of the range of every active `P
 
 ## SET TO TRUE
 
-The literal of the condition-name is placed as a `VALUE` clause places it: from the left in a `JUSTIFIED` item, and without editing in an edited one. A numeric literal is edited. To have the value justified or edited, write a `MOVE` instead.
+The literal of the condition-name is placed as a `VALUE` clause places it: from the left in a `JUSTIFIED` item, and without editing in an edited one. A numeric literal is edited, the word `ZERO` is not: it gives `000` in `PIC ZZ9`. `SET … TO FALSE` places the literal after `FALSE` in the same way. To have the value justified or edited, write a `MOVE` instead.
 
 The numeric literal 0 for an item with `BLANK WHEN ZERO` is refused by default, as the page does not tell whether the item then has zeros or spaces ([UDT061](../unspecified-behaviour.md#registered-points)).
 

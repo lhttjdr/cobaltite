@@ -1,0 +1,1 @@
+as a block of PL/SQL with COMMIT, ROLLBACK or a data definition statement in its text ended the transaction after the PREPARE of S1: only without MODE=ANSI

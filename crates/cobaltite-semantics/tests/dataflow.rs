@@ -136,6 +136,8 @@ fn files() {
 #[test]
 fn terminal() {
     check("A. ACCEPT X. ACCEPT N FROM DATE.\nB. DISPLAY X.\nC. ACCEPT N FROM TIME.", "A<terminal B>terminal");
+    // [MF] EXHIBIT "causes a display" (HRLHLHPDF906).
+    check("A. EXHIBIT NAMED X.", "A>terminal");
 }
 
 #[test]
@@ -472,6 +474,7 @@ fn sql_of_oracle() {
 #[test]
 fn execute_immediate_of_pro_cobol() {
     check_for("A. EXEC SQL EXECUTE IMMEDIATE DELETE FROM T1 WHERE C = 1 END-EXEC.", &[], "A>T1", true);
+    check_for("A. EXEC SQL EXECUTE IMMEDIATE BEGIN DELETE FROM T3; END; END-EXEC.", &[], "A>T3", true);
     check_for("A. MOVE 'DELETE FROM T2' TO Q. EXEC SQL EXECUTE IMMEDIATE Q END-EXEC.", &[], "A>T2", true);
 }
 
@@ -556,6 +559,9 @@ fn way_of_an_argument_into_a_program_hrlhlhdpf602() {
         (number, "MOVE 2 TO L. DISPLAY L.", "out"),
         (number, "MOVE 2 TO L. CALL 'ADDS' USING L.", "out"),
         (number, "INITIALIZE L. ADD 1 TO L.", "out"),
+        // Only the items of the category get a value (HRLHLHPDF90B).
+        (number, "INITIALIZE L REPLACING NUMERIC DATA BY 2. ADD 1 TO L.", "out"),
+        (number, "INITIALIZE L REPLACING ALPHANUMERIC DATA BY 'A'. ADD 1 TO L.", "both"),
         (number, "COMPUTE L = V + 1. ADD 1 TO L.", "out"),
         (number, "PERFORM VARYING L FROM 1 BY 1 UNTIL L > 3 DISPLAY L END-PERFORM.", "out"),
         // The value from before is the first one, or may stay.

@@ -54,7 +54,7 @@ enum Held {
 }
 
 /// The file beside the data at `path` which `suffix` tells. It is the same one for each way to write that path, also by a symbolic link,
-/// whether the data is there yet or not; not for hard links, which are names of their own.
+/// whether the data is there yet or not; not for hard links, for which runs find each other by the number of the file (`apart_by_names` of [`crate::one_path`]).
 pub fn beside(path: &Path, suffix: &str) -> PathBuf {
     let mut name = resolved(path).into_os_string();
     name.push(suffix);

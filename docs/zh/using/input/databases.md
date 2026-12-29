@@ -39,7 +39,7 @@ Oracle 客户端可能需要的 ORACLE_HOME，也会使其中 `pcbcfg.cfg` 的�
 
 日志记录的是数据库收到的字节。ASCII 文本写成 JSON 字符串；其他文本（语句、值、主机表的元素、CLOB 的片段）写成 `["bytes","<hex>"]`，即它在连接所用的 NLS_LANG 字符集（没有时为 UTF-8）中的字节，例如 JA16SJIS 的 X'8790' 写成 `["bytes","8790"]`（Pro*COBOL Programmer's Guide 12.2，4-33；Globalization Support Guide 19，GUID-372A5104）。NCLOB 的文本以 UTF-8 发送，写成 JSON 字符串。使用 `plsql = "interpreter"` 时，日志是解释器内部连接的日志，该连接以 UTF-8 建立，因此文本是 UTF-8 的字节。
 
-- `OPEN` 执行查询但不取任何行；之后每个 `FETCH` 取自己的那一行。因此某一行的错误随该行的 `FETCH` 出现，选择列表中的 `NEXTVAL` 只对取到的行求值。`SQLERRD(3)` 计到目前为止取到的行数。
+- `OPEN` 执行查询并预取行：见[预取的行](#预取的行)。`SQLERRD(3)` 计到目前为止各 `FETCH` 取到的行数。
 - 日期、时间、间隔、LOB、RAW 和 BOOLEAN 列进入字符宿主变量时，由数据库转换，与 Pro\*COBOL 对字符宿主变量所做的转换相同：
   - `DATE`、`TIMESTAMP`、`TIMESTAMP WITH TIME ZONE` 和间隔是会话格式的文本：`NLS_DATE_FORMAT`、`NLS_TIMESTAMP_FORMAT` 和 `NLS_TIMESTAMP_TZ_FORMAT`（Pro\*COBOL Programmer's Guide 10.2 的 4-36“Explicit Control Over DATE String Format”，23 的 4.12）。字符宿主变量写入 `DATE` 列时也由数据库用同一格式转换（10.2，4-36）。
   - `CLOB` 和 `NCLOB` 是其全部文本（SQL Language Reference 23，Table 2-9），像任何文本一样按宿主变量截断，指示变量得到其长度（G 4-19）；5000 个字符的 CLOB，Oracle Free 给出 5000。
@@ -79,8 +79,11 @@ Oracle 客户端可能需要的 ORACLE_HOME，也会使其中 `pcbcfg.cfg` 的�
 - `CURRENT OF` 指游标最后取到的那一行（G 4-6、5-12）。
   - `CURRENT OF` 所指的游标如果没有 `FOR UPDATE`，就像 Pro*COBOL 那样加上（3-16）。它的查询把每一行的 ROWID 一起带回。
   - `FETCH` 到宿主表之后，它是这次 `FETCH` 返回的最后一行；带 `FOR n` 时，以及行数不足、结果为 NOT FOUND 的最后一批，也是如此：CURRENT OF 指 “to the latest row returned by a FETCH statement”（7-13）。它只是一行，不是整批：`UPDATE` 或 `DELETE` 本身使用宿主表会被拒绝（7-5）。要修改一批中的每一行，指南的做法是把 ROWID 取到宿主表（7-14）。测试：`current_of_after_a_fetch_of_host_tables_7_13`。
-  - `COMMIT` 或 `ROLLBACK` 之后从 `FOR UPDATE` 游标 `FETCH`，结果由数据库给出：ORA-01002 “fetch out of sequence”（3-16）。
+  - 事务结束之后从 `FOR UPDATE` 游标 `FETCH`，结果为 ORA-01002 “fetch out of sequence”（3-16），无论事务由什么结束：`COMMIT`、`ROLLBACK`、数据定义语句，或 PL/SQL 块、过程或另一个程序中的 `COMMIT`。这种游标的行从不[预取](#预取的行)。测试：`no_row_of_a_cursor_for_update_after_commit_or_rollback_3_16`、`a_cursor_for_update_is_answered_by_the_database_3_16`。
+  - 在 Java 中，声明了 `SCROLL` 的 `FOR UPDATE` 游标，其行保存在 JDBC 驱动程序里。在 `COMMIT`、`ROLLBACK`、数据定义语句，或文本中含有这些语句的块之后 `FETCH`，结果同样是 ORA-01002。在其他 PL/SQL 块、`CALL` 或 `ROLLBACK TO` 之后，只有数据库知道事务是否已结束：`FETCH` 驱动程序尚未取得的行，结果是 ORA-01002；`FETCH` 它已有的行，会以 “not supported in Java” 停止。请在这类语句之后重新打开游标，或声明时不用 `SCROLL`。测试：`a_scrollable_cursor_for_update_after_a_procedure_in_java_3_16`。
+  - 动态 SQL 中不允许使用 `CURRENT OF`（5-13）：数据库以 ORA-03001 拒绝该语句。
   - 对未打开的游标或没有当前行的游标使用 `CURRENT OF`，结果是 SQL-02118 “Invalid row for a WHERE CURRENT OF operation”，SQLSTATE 24000，不修改任何行。还没有 `FETCH`、或上一次 `FETCH` 没有取到行时，游标没有当前行。手册只说这“results in an error and processes no rows”（5-12）；错误码出自 Database Error Messages，SQLSTATE 出自 Table 8-4。
+  - `CONTEXT USE` 的每个运行时上下文都有自己的游标（12-6、12-7），因此也有自己的当前行，游标同名时也一样（`PST327` 到 `PST329`）。**受影响的程序：** 以前的版本中，`CURRENT OF` 取的是任一上下文最后一次 `FETCH` 得到的行，可能修改了那一行。程序不需要改动；请检查这类程序修改过的数据。
   - 对多表游标（连接、表的列表、`UNION`）使用 `CURRENT OF` 是不允许的，用应答时和用数据库时都一样：“You cannot use the CURRENT OF clause with a cursor declared with a join”（5-12）。测试：apps/cobaltite-cli/tests/oracle-refused。
 - `SELECT ... INTO` 比它能接收的多取一行：没有行为"未找到"，两行为 `-2112` 和 `21000`（表 8-4 的 SQL-02112），`SELECT_ERROR=NO` 时取第一行。
 - PL/SQL 块（`EXECUTE BEGIN ... END; END-EXEC`）和 `CALL` 交回它们赋给宿主变量的值；块中一个宿主变量无论出现在哪里都是同一个绑定变量。`CALL` 就是 SQL 的 CALL，原样交给数据库（G E-9），所以不存在的名字得到 ORA-06576；带 `INTO` 时，函数返回的值像查询的一行那样放进它的宿主变量，NULL 也一样（6-16）。
@@ -96,10 +99,12 @@ Oracle 客户端可能需要的 ORACLE_HOME，也会使其中 `pcbcfg.cfg` 的�
   - 拒绝：PL/SQL 块中的 raw 类，因为块会还回字符；以及块中 `DATE` 或 `BOOLEAN` 的宿主表，因为它会被绑定到字符的 PL/SQL 表。
   - 测试：tests/oracle/varsend、varrowid 和 vardate（也用 PL/SQL 解释器）；crates/cobaltite-interp/tests/sql/cases.rs 的 `var_rowid_of_pro_cobol`。
 - `FETCH` 到宿主表时，取得的行数等于表的元素数，或 `ARRAYLEN` 所说的数；最后一批行数较少，以 NOT FOUND 结束，`SQLERRD(3)` 计入至今的全部行（G 7-4 到 7-7）。测试：tests/oracle/fetchvar。
+  - 某一行出错时，`SELECT INTO` 和游标变量也一样，它之前的行留在表中，`SQLERRD(3)` 计入这些行（7-6、8-6）。测试：tests/oracle/sqlrows。
+- 某一行的错误在取得该行的语句处出现：[预取的行](#预取的行)。
 - 带宿主表的 `INSERT`、`UPDATE`、`DELETE` 和 `MERGE`（动态 SQL 中 `USING` 的宿主表也一样）对全部元素或 `FOR :n` 所说的元素只执行一次（G 7-9 到 7-12）。
   - `SQLERRD(3)` 是全部元素一共处理的行数。错误在其所在的行停下，此时 `SQLERRD(3)` 是它之前的行数（7-6）：第二行主键重复时，Oracle Free 给出 1。
   - 对任何元素都没有找到行的 `UPDATE` 和 `DELETE` 为 NOT FOUND，与没有宿主表时相同（8-7、8-15）。
-  - 宿主表不能与 `CURRENT OF` 一起使用（7-5）。
+  - 宿主表不能与 `CURRENT OF` 一起使用（7-5、7-11），`FOR` 也不能，即使宿主变量不是表：当前行只有一行（7-13）。程序在执行之前就被拒绝（`PST321` 到 `PST324`）；请去掉 `FOR`。字面量中的 `WHERE CURRENT OF` 不算 `CURRENT OF`（`PST325`）：以前的版本会拒绝带有宿主表的这种语句。
 - `SELECT INTO` 宿主表时，取得的行数等于最小的表的元素数（7-5、7-7）。
   - 没有行为 NOT FOUND，与没有宿主表时相同。多于这个数时为 SQL-02112，`SELECT_ERROR=NO` 时取前面的行（7-5、14-40）。
   - 行数比表的元素少但不为零时，用数据库会被拒绝，因为没有手册说明 Pro\*COBOL 此时给出什么；应答必须给出 `sqlcode`。`FETCH` 此时为 NOT FOUND（7-6）。查过而没有说明的：Pro\*COBOL Programmer's Guide 8.1.5 到 26 的“Selecting into Tables”（10.2，7-5）；Pro\*C/C++ Programmer's Guide 19c，8.4；OCI Programmer's Guide 19c 的 `OCIStmtExecute`。
@@ -114,7 +119,7 @@ Oracle 客户端可能需要的 ORACLE_HOME，也会使其中 `pcbcfg.cfg` 的�
     - 执行次数为最小的表的元素数，或 `ARRAYLEN` 所指定的数；每次取各自的元素。
     - 每次返回的值放入该次的元素。
     - 出错时在那一次停止。之前各次的元素保留它们返回的值，因为“processing stops at the row that caused the error”（7-6）。Oracle Free 在第二次给出 ORA-00001，第一次的行已插入。
-    - 与表并列的标量被拒绝，因为“simple host variables are treated as host tables of dimension one”（7-10）。
+    - 与表并列的标量属于 `USQ134`（[PREPARE](#prepare)）。
     - 与其他块一样，不设置 `SQLERRD(3)`。
     - 测试：tests/oracle/dynblock，即 6-13 的示例。
   - 测试：tests/oracle/calldemo（按 Sample Program 9 的说明用 `PICX=VARCHAR2`）和 calldemo-charf。
@@ -130,6 +135,7 @@ Oracle 客户端可能需要的 ORACLE_HOME，也会使其中 `pcbcfg.cfg` 的�
   - 测试：tests/oracle/rowid（静态 SQL、块，以及 `USING` 中带 ROWID 的动态 SQL 块）。
 - ANSI 动态 SQL 的描述符和方法 4 的 SQLDA 用数据库时与用应答时一样工作。
   - `DESCRIBE INPUT` 和 `DESCRIBE BIND VARIABLES` 与没有数据库时一样，从语句文本取名字。
+  - `DESCRIBE BIND VARIABLES` 设置到 `SQLDNUM` 为止的表：在找到的变量之后，数据类型代码和名称长度为 0（11-11，11-23 的 Figure 11-5）。
   - `DESCRIBE OUTPUT` 和 `DESCRIBE SELECT LIST` 请数据库描述查询而不执行它（OCI 的 describe only）。
   - `USING DESCRIPTOR` 按各项或缓冲区的外部数据类型发送其值（11-12 的 Table 11-2）：NUMBER、INTEGER、FLOAT、VARNUM、DECIMAL 和 DISPLAY 作为 NUMBER；字符类型以及 ROWID（11）作为文本（VARCHAR2），ROWID 的文本由数据库转换成 ROWID（4-6、4-7、4-25）；DATE（12）作为 DATE，取自它的 7 个字节（4-4 的 Table 4-3）；RAW（23）、LONG RAW（24）、VARRAW（15）和 LONG VARRAW（95）作为 RAW，即这些字节本身（VARRAW 和 LONG VARRAW 含长度字段）。主机变量是相应外部数据类型的变量：由 `EXEC SQL VAR` 指定，或是 11-12 的 Table 11-2 中对应的 COBOL 数据类型（PIC X(n)，字节按该类型的格式，4-4、4-6 至 4-8；ROWID 为其文本，4-25、4-26）。`TYPE_CODE=ANSI` 时，这些类型也由 Oracle 代码的负数给出（10-3）。
   - `FETCH ... INTO DESCRIPTOR` 和 `FETCH ... USING DESCRIPTOR` 取行，最后一行之后为 NOT FOUND（11-27）。
@@ -184,7 +190,7 @@ Oracle Database Free 23 通过 `oracle` crate（OCI）的实测结果：
 - `ALLOCATE` 给出的空 NCLOB 用 `CAST(EMPTY_CLOB() AS NCLOB)`：`TO_NCLOB(EMPTY_CLOB())` 是临时 LOB，`ISTEMPORARY` 会按临时 LOB 报告。测试：tests/oracle/lob。
 - `LOAD FROM FILE` 装入 CLOB 时把文件的字节当作 AL16UTF16，即大端的字节对：`AB` 得到 U+4142，`ABCD` 得到 U+4142 U+4344，`HELLO` 得到 U+4845 U+4C4C，多出的一个字节被丢弃。手册说不做字符集转换（13-14）。测试：tests/oracle/lobload。
 
-程序员指南 12.1（日文版，`reference/` 中的 HTML）的示例程序，由 `apps/cobaltite-cli/tests/oracle.rs` 的测试 `samples_of_the_guide` 用 `run` 对 Oracle Database Free 运行，`tools/oracle-test.sh` 会运行这个测试。测试从指南中取出程序、DEPT 和 EMP 表及其行（"DEPT表およびEMP表のサンプル"），以及 CALLDEMO.SQL 和 SAMPLE11.SQL 的包。每个程序运行前，它都为用户 SCOTT 重新建立这些对象；示例程序以 SCOTT/TIGER 登录，这个用户由 `tools/oracle-db.sh` 建立。然后输入 `<name>.in`，把每个程序显示的内容与 `tests/oracle-samples/<name>.out` 比较。没有指南时，测试打印原因并跳过。
+程序员指南 12.1（日文版，`reference/` 中的 HTML）的示例程序，由 `apps/cobaltite-cli/tests/oracle.rs` 的测试 `samples_of_the_guide` 用 `run` 对 Oracle Database Free 运行，`tools/oracle-test.sh` 会运行这个测试。测试从指南中取出程序、DEPT 和 EMP 表及其行（"DEPT表およびEMP表のサンプル"），以及 CALLDEMO.SQL 和 SAMPLE11.SQL 的包。每个程序运行前，它都为用户 SCOTT 重新建立这些对象；示例程序以 SCOTT/TIGER 登录，这个用户由 `tools/oracle-db.sh` 建立。然后输入 `<name>.in`，把每个程序显示的内容与 `tests/oracle-samples/<name>.out` 比较。没有指南时，测试失败，并说明在哪里找过。
 
 - 运行，结果与 Oracle 对指南中的行所做的相同：1、2、3、6、7、8、9、10、11 和 14。示例程序 2 在 TURNER 处以 ORA-01405 停止：指南中 TURNER 的 COMM 为 NULL，而程序取它时没有指示变量。
 - 10 和 12 还用输入的 INSERT、UPDATE、DELETE 和 CREATE TABLE 运行，也编译运行和在 Java 中运行：`OPEN` [会执行它们](#对非查询语句执行-open)。
@@ -211,6 +217,22 @@ Oracle Database Free 23 通过 `oracle` crate（OCI）的实测结果：
 - `plsql = "mock"` 或 `"interpreter"` 时，PL/SQL 块以及 PROCEDURE、FUNCTION、PACKAGE 的 CREATE 和 DROP 在 `PREPARE` 时不解析，`"interpreter"` 时 `CALL` 也不解析：它们的错误在 `EXECUTE` 时报告。没有连接时它们同样得到 -1012。
 - 游标在一个连接上打开时，在另一个连接上对它的语句执行 `PREPARE`，或者在另一个连接上 `OPEN` 这个游标，得到 SQL-02122，SQLSTATE 82117（Database Error Messages 19，154-3）。MODE=ANSI、ANSI14 和 ANSI13 时拒绝这样的 `OPEN`，因为 SQL-02117 也适用。
 - 在与 `PREPARE` 不同的连接上对数据定义语句执行 `EXECUTE` 或 `OPEN` 会被拒绝：它在那里没有被执行过（3-6）。请在那个连接上准备它。
+- 在与 `PREPARE` 不同的连接上对其他任何语句执行 `EXECUTE`、`OPEN` 或 `DESCRIBE`，属于 `USQ126`，默认拒绝。连接由 `AT` 指定，而它的宿主变量此时可能已有另一个值；只含空格的宿主变量表示默认连接（E-56）。那里没有连接时得到 -1012。
+- MODE=ANSI 或 ISO 时，语句 `PREPARE` 之后，它的连接上只要有事务结束，对不是查询的语句执行 `EXECUTE`、`OPEN` 或 `DESCRIBE` 就属于 `USQ127`，默认拒绝：指南只对其他模式说明不需要重新 `PREPARE`（9-10）。查询不属于此点（C-6），8.1 之前的 Pro\*COBOL 的所有语句也不属于（8.0.5，11-14）。
+  - 结束事务的有：`COMMIT`、`ROLLBACK`、数据定义语句（E-57）、`REQUEST END`、以 ORA-02091 结束的 `COMMIT`，以及文本中含有 `COMMIT` 或 `ROLLBACK` 的 PL/SQL 块；块中 `EXECUTE IMMEDIATE` 之后的字面量含有它们或数据定义语句时也算。是否执行到那里不影响。带有 `PRAGMA AUTONOMOUS_TRANSACTION` 的块，或者块中声明的带有它的子程序，只结束自己的事务，程序的事务继续进行（PL/SQL Language Reference 19，第 6 章）。
+  - 看不到的有：存储过程中的 `COMMIT`，以及块中放在变量里的文本。这时语句照常执行，没有警告。
+  - 执行 `COMMIT` 的程序或执行 `EXECUTE` 的程序有一个是 MODE=ANSI 就算，因为没有页面说明以哪一个为准。
+- RELEASE_CURSOR=YES 时，语句在 `PREPARE` 之后执行过一次，再对它执行 `EXECUTE`、`OPEN` 或 `DESCRIBE` 就属于 `USQ129`，默认拒绝：从 8.1.6 起 "the statement has to be prepared again before each execution"（9-4）。8.1.5 及之前的 Pro\*COBOL 照常执行（8.1.5，9-6）。
+  - 以 `EXECUTE` 时或游标 `OPEN` 时有效的选项为准，内联给出的也算（14-6、14-7、14-26）。游标在 `CLOSE` 时释放它的语句；不 `CLOSE` 而再次 `OPEN` 已打开的游标照常执行（C-6、C-8）。
+  - 事务结束时如果关闭了游标，也算作 `CLOSE`：MODE=ANSI 或 CLOSE_ON_COMMIT=YES 时如此；带 `FOR UPDATE` 或用于 `CURRENT OF` 的游标在任何模式下都如此（3-11、3-12）。因此，循环中 `COMMIT` 之后的 `OPEN` 也属于这一点。
+  - 以错误结束的 `EXECUTE` 或 `OPEN` 也算执行过，例如 ORA-00054 之后：再次尝试之前请重新 `PREPARE`。
+  - 同时给出 HOLD_CURSOR=YES 也没有区别（Table C-1）。
+  - 静态语句、自带查询的游标和 `EXECUTE IMMEDIATE` 与不使用该选项时相同。
+- 对查询执行 `EXECUTE` 或 `EXECUTE IMMEDIATE` 属于 `USQ133`，默认在执行任何内容之前拒绝：指南说语句 "must not be a query"（9-3、9-6、9-10），没有页面说明这样做得到什么。请为预备语句声明游标，然后 `OPEN` 和 `FETCH`（9-14）。给出 `--unspecified USQ133=unguaranteed` 时执行查询，SQLCODE 为 0，丢弃它的行；带有 `FOR` 或宿主表时仍然拒绝。`PREPARE` 的错误（-1003）和不存在的连接（-1012）先报告。
+- `EXECUTE ... USING` 中宿主表与单个数据项并列属于 `USQ134`，默认在运行之前拒绝：它们 "must be either all scalars or all arrays"（E-30），没有页面说明两者并列时 `EXECUTE` 做什么。请全部使用表，或者全部使用单个数据项。给出 `--unspecified USQ134=unguaranteed` 时处理一条记录，取每个表的第一个元素。使用 `ARRAYLEN ... EXECUTE` 时允许单个数据项（6-13）。
+- 文本可以来自宿主变量，带冒号或不带冒号都可以（“`PREPARE S FROM MY-STMT` … is also correct”，9-14）；也可以直接写在语句中，带引号或不带引号都可以（“The quotes may be omitted”，E-55）：`PREPARE S FROM SELECT ENAME FROM EMP WHERE DEPTNO = :D`。
+  - 不带引号的文本中，`:D` 与带引号时一样是占位符（E-55），它的值来自 `USING`。
+  - COMMON_PARSER=YES 时拒绝不带冒号的名称（11.2，14-33）。`EXECUTE IMMEDIATE` 不带引号的文本可以是 INSERT、UPDATE、DELETE 或 PL/SQL 块（E-32）：`EXECUTE IMMEDIATE BEGIN DELETE FROM T; END;`。
 - 已打开游标的语句被重新 `PREPARE` 之后，对该游标的 `FETCH` 和 `WHERE CURRENT OF` 会被拒绝，直到有一次 `OPEN` 成功：程序必须重新打开游标（C-6）。用相同的文本 `PREPARE` 也一样。
 - `OPEN` 出错之后游标就是未打开的，即使它以前是打开的：`FETCH` 和 `CLOSE` 属于 `USQ077`，`CURRENT OF` 得到 SQL-02118（5-12）。
 - 在 Java 中，`PREPARE` 使用包 DBMS_SQL 和 DBMS_UTILITY，因为 JDBC 不能只做解析。连接的用户不能调用它们时，拒绝执行。
@@ -231,7 +253,14 @@ Oracle Database Free 23 通过 `oracle` crate（OCI）的实测结果：
 | 对已打开的游标（包括自带查询的游标）再次 `OPEN` 出错后继续使用它 | `FETCH` 得到第一次 `OPEN` 的行；`CLOSE` 为 0 | 程序在 `FETCH` 或 `CLOSE` 处停止（`USQ077`）；`CURRENT OF` 得到 -2118 | 在 `OPEN` 之后检查 SQLCODE，成功后才继续 | `PST219`、`PST218` |
 | 在与 `PREPARE` 不同的连接上执行或打开预备的数据定义语句 | 在那里执行 | 程序在 `EXECUTE` 或 `OPEN` 处停止 | 在那个连接上准备它，或者使用带 `AT` 的 `EXECUTE IMMEDIATE` | `PST202`、`PST203` |
 | 游标打开时，在另一个连接上准备它的语句 | 0 | -2122；游标和它的语句保持不变 | 先 `CLOSE` 游标，或者使用另一个语句名 | `PST191` |
-| MODE=ANSI 时，在 `COMMIT` 或 `ROLLBACK` 之后执行预备的数据定义语句 | 在 `EXECUTE` 时执行 | 在 `PREPARE` 时执行；程序在 `EXECUTE` 处停止（`USQ122`） | `COMMIT` 之后重新准备（9-10），或者使用 `EXECUTE IMMEDIATE` | `PST210` |
+| MODE=ANSI 或 ISO 时，在事务结束之后执行预备的数据定义语句 | 在 `EXECUTE` 时执行 | 在 `PREPARE` 时执行；程序在 `EXECUTE` 处停止（`USQ122`） | `COMMIT` 之后重新准备（9-10），或者使用 `EXECUTE IMMEDIATE` | `PST210` |
+| MODE=ANSI14 或 ANSI13 时，在事务结束之后执行预备的数据定义语句 | 在 `EXECUTE` 时执行 | 在 `PREPARE` 时执行；第一个 `EXECUTE` 返回 0，不做任何事 | 在应当执行的地方准备它，或者使用 `EXECUTE IMMEDIATE` | `PST314` |
+| MODE=ANSI 或 ISO 时，`COMMIT` 或 `ROLLBACK` 之后不重新 `PREPARE` 就再次执行语句，例如循环中的 INSERT | 照常执行 | 程序在事务结束后的第一个 `EXECUTE`、`OPEN` 或 `DESCRIBE` 处停止（`USQ127`） | 每次 `COMMIT` 之后重新 `PREPARE`，或者给出 `--unspecified USQ127=unguaranteed`，此时语句执行并给出警告 | `PST296`、`PST297`、`PST298` |
+| RELEASE_CURSOR=YES 时，不重新 `PREPARE` 就再次执行语句，在执行之后对它 `DESCRIBE`，或者在 `CLOSE`、关闭了游标的 `COMMIT` 或 `ROLLBACK`、出错的 `OPEN` 之后再次打开它的游标 | 照常执行 | 程序在该 `EXECUTE`、`DESCRIBE` 或 `OPEN` 处停止（`USQ129`） | 每次 `EXECUTE` 或 `OPEN` 之前重新 `PREPARE`，使用 RELEASE_CURSOR=NO，或者给出 `--unspecified USQ129=unguaranteed`，此时语句执行并给出警告 | `PST332`、`PST333`、`PST334`、`PST337`、`PST339`、`PST346`、`PST347`、`PST360`、`PST361` |
+| `COMMIT` 或其他提交事务的语句以 ORA-02091 "transaction rolled back" 结束之后继续执行 | 游标和 LOB 定位符照常使用，如同事务没有结束 | 与 `ROLLBACK` 之后相同：11.2 及以后的版本中，程序在 WITH HOLD 游标的 `FETCH` 处停止（`USQ077`），也在使用 LOB 定位符的语句处停止 | 在 `COMMIT` 之后检查 SQLCODE；重新 `OPEN` 游标，重新查询 LOB | `PST317` |
+| 在与 `PREPARE` 不同的连接上执行、打开或描述语句，例如 `AT` 的宿主变量改变之后 | 在那里执行 | 程序在该处停止（`USQ126`） | 在那个连接上 `PREPARE`，或者给出 `--unspecified USQ126=unguaranteed`，此时语句在那里执行并给出警告 | `PST280`、`PST291`、`PST281` |
+| 用 `EXECUTE` 或 `EXECUTE IMMEDIATE` 执行查询 | Java 中为 0，使用应答时各种方式都为 0；连接数据库时 `run` 和编译后的程序因客户端错误而停止 | 程序在该处停止（`USQ133`） | 使用游标，或者给出 `--unspecified USQ133=unguaranteed`，此时执行查询并给出警告，丢弃它的行 | `PST348`、`PST349`、`PST355`、`PST350` |
+| 在 `DESCRIBE BIND VARIABLES` 之后读取 SQLDA 中 `SQLDFND` 之后、`SQLDNUM` 以内的元素 | 保留程序先前放入的值 | 数据类型代码和名称长度为 0（11-11、11-23） | 在 `DESCRIBE` 之后而不是之前设置它们 | `PST367` |
 | 为不是查询的预备语句打开游标 | 使用数据库时程序停止；使用回答时取带 `rows` 的回答 | 执行该语句（[见下](#对非查询语句执行-open)）；使用回答时取该语句的回答 | 使用数据库时不需要改；使用回答时为该语句给出 `row-count` | `PST195` |
 
 `PST194` 显示 `not prepared`：
@@ -256,6 +285,19 @@ Oracle Database Free 23 通过 `oracle` crate（OCI）的实测结果：
                END-EXEC
            END-PERFORM.
 ```
+
+`PST297` 在每次 `COMMIT` 之后重新准备语句，这是 MODE=ANSI 所需要的：
+
+```cobol
+           PERFORM 2 TIMES
+             EXEC SQL PREPARE S1 FROM
+               'INSERT INTO CBL_PS297 VALUES (1, ''a'')' END-EXEC
+             EXEC SQL EXECUTE S1 END-EXEC
+             EXEC SQL COMMIT END-EXEC
+           END-PERFORM.
+```
+
+如果把 `PREPARE` 放在循环之前，程序在第二个 `EXECUTE` 处停止（`PST296`），消息为 "as COMMIT ended the transaction after the PREPARE of S1"。给出 `--unspecified USQ127=unguaranteed`，或者在 `cobaltite.toml` 的 `[unspecified]` 中写 `rules = { USQ127 = "unguaranteed" }`，程序就会执行，两行都会写入（`PST298`）。
 
 `PST212` 在两个连接上打开同一个游标：
 
@@ -321,6 +363,38 @@ JA16SJIS 的数据库是第二个容器，供 `tests/oracle_sjis.rs` 使用：`C
 
 - 改前，逐个程序运行，共 330 秒：`in_java_with_the_database` 162 秒，`with_the_database_and_with_the_answers` 131 秒，`refused_with_the_database` 21 秒，`samples_of_the_guide` 9 秒，`host_length_with_the_database` 2.5 秒，`cobaltite-description` 的用例 2 秒。
 - 现在，全部同时运行：`apps/cobaltite-cli/tests/oracle` 24–30 秒，`cobaltite-description` 的用例 1 秒。
+
+### 预取的行
+
+使用数据库时，`OPEN` 按 `PREFETCH` 预先取行（Programmer's Guide 10.2，5-13、14-26）。程序以同样的顺序得到同样的行，但某行的错误（如查询中的除以零）在取得其所在批的语句处出现，该批的行全部丢失。下一次 `FETCH` 为 ORA-01002。
+
+| `PREFETCH` | `OPEN` 取得 | 第 1、2、3、4 行的错误出现在 |
+| --- | --- | --- |
+| 1，版本 8.1 起的默认值 | 第 1 行 | `OPEN`、第二次 `FETCH`、第二次 `FETCH`、第四次 `FETCH` |
+| 0，版本 8.0 时总是如此 | 不取行 | 该行的 `FETCH` |
+| n | 第 1 至 n 行，此后每当 `FETCH` 发现没有剩余的行时取 n + 1 行 | |
+
+- 组函数忽略 NULL 的警告（SQLWARN2）也是这样，在从该批取行的第一次 `FETCH` 时出现；如果数据库在给出第一组之前先算完所有组，例如 `GROUP BY` 加 `ORDER BY`，则在第一次 `FETCH` 时出现。
+- 选择列表中的 `NEXTVAL` 对预取的行也会推进序列，包括没有 `FETCH` 取到的行。
+- `FETCH` 到宿主表、LONG 或 LOB 类型的列、`SELECT INTO` 和游标变量都不预取。
+- 对 `FOR UPDATE` 游标或 `CURRENT OF` 指名的游标，无论 `PREFETCH` 是什么都不预取：某行的错误在取该行的 `FETCH` 处出现，事务结束后不再给出任何行（3-16）。其 `WHERE` 中的错误在 `OPEN` 时出现，因为 `OPEN` 会锁定这些行。
+- **受影响的程序：** 以前的版本中，用 `run` 或编译后运行时 `OPEN` 返回 0，每行的错误在取该行的 `FETCH` 处出现；用 Java 时第一行的错误已经在 `OPEN` 处出现。期望第一行的错误在 `FETCH` 时出现的程序会在 `OPEN` 时得到它，此时游标没有打开。如果程序在 `OPEN` 之后不检查 SQLCODE，就会在该游标的下一次 `FETCH` 或 `CLOSE` 处停止，这是点 [`USQ077`](../../unspecified-behaviour.md#exec-sql-的点)，消息中写明原因：
+
+  ```text
+  not supported: FETCH C1 INTO :K, as the cursor C1 is not open: its OPEN, which fetches rows ahead and has their errors, ended with ORA-01476 (PREFETCH=1, 14-26; test SQLCODE after OPEN, or set PREFETCH=0): a program cannot fetch from a closed cursor ...
+  ```
+
+  请在 `OPEN` 之后也检查 SQLCODE，或关闭该选项，使错误在 `FETCH` 时出现：用 `--precompiler-option PREFETCH=0`，或写在源程序中该 `OPEN` 之前（5-13）：
+
+  ```cobol
+             EXEC ORACLE OPTION (PREFETCH=0) END-EXEC.
+  ```
+
+  `--unspecified USQ077=unguaranteed` 则继续运行，`FETCH` 为 ORA-01001，`CLOSE` 为 0。
+
+- 没有页面说明预取多少行时，某行的错误是点 [`USQ121`](../../unspecified-behaviour.md#exec-sql-的点)：可滚动游标、`MEMFORPREFETCH` 不为 0，以及同一游标既有取一行的 `FETCH` 又有取到宿主表的 `FETCH`，或程序中没有它的 `FETCH`。程序在该行的 `FETCH` 处停止；`PREFETCH=0` 可以消除疑问，`--unspecified USQ121=unguaranteed` 则在该 `FETCH` 处给出错误。
+- 指南说明 `OPEN` 取 n 行（5-13、14-26）。以下各点只是用 Oracle Database Free 23.26.4 及其客户端实测的（design/probes/procobol-sqlca）：此后每批取 n + 1 行，由哪条语句得到某行的错误或警告，随之丢失的行，以及没有 `FETCH` 取到的行的 `NEXTVAL`。
+- 测试：`rows_which_an_open_fetches_ahead_14_26_5_13_usq121`、`no_row_of_a_cursor_for_update_after_commit_or_rollback_3_16`、`a_cursor_for_update_is_answered_by_the_database_3_16`、tests/oracle/sqlrows。
 
 ## COBOL 常用的数据库
 

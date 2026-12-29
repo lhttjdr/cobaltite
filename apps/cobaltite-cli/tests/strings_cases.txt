@@ -382,15 +382,14 @@ if r(1:3) = n(1:3) display "same" end-if
 --- out
 same
 same
-=== STF-036 STRING whose sender is the receiver: undefined is only an overlap of two entries, and one character after the other could give XXXX (HRLHLHPDFC07 HRLHLHDPF60RU031)
+=== STF-036 STRING whose sender is the receiver: one data description entry, and the characters go one at a time (HRLHLHPDFC07 HRLHLHDPF60RU031)
 --- run right compiled right java right
 01 r pic x(4) value "AB".
 procedure division.
 string "X" r delimited by size into r
 display r
 --- out
-XXB 
---- unsettled
+XXXX
 === STF-037 STRING with a pointer of 0, which has to be 1 or more at the start, where no character is moved (HRLHLHPDFC07)
 --- run right compiled right java right
 01 r pic x(4) value "zzzz".
@@ -967,9 +966,11 @@ M has to have USAGE DISPLAY here
 01 y2 pic x(2) value "zz".
 procedure division.
 unstring s delimited by "," into s
+--- told
+(URR061 
 --- out
---- unsettled
-=== STF-071 UNSTRING whose subscript is changed by a receiver before: rule 21 evaluates it before each transfer, rule 22 once before the search (HRLHLHPDFC0B)
+--- unguaranteed URR061
+=== STF-071 UNSTRING whose subscript is changed by a receiver before: evaluated once, before the search, by rule 22 of ANS85 (HRLHLHPDFC0B)
 --- run right compiled right java right
 01 s pic x(3) value "2,A".
 01 i pic 9 value 1.
@@ -980,8 +981,7 @@ move spaces to g
 unstring s delimited by "," into i t(i)
 display "[" g "]"
 --- out
-[ A]
---- unsettled
+[A ]
 === STF-072 INSPECT: example 1 of the page, TALLYING and REPLACING with ALL, LEADING, FIRST and CHARACTERS (HRLHLHEXAM0A)
 --- run right compiled right java right
 01 count-0 pic 9 value 0.
@@ -1379,16 +1379,13 @@ display n s
 --- out
 01A---AADA
 === STF-096 INSPECT TALLYING of a function (HRLHLHPDF90C HRLHLHPDF71H)
---- run wrong compiled refused java refused
---- not yet not supported: function upper-case("abAc")
+--- run right compiled right java right
 01 n pic 9 value 0.
 procedure division.
 inspect function upper-case("abAc") tallying n for all "A"
 display n
 --- out
 2
---- seen
-not supported: function upper-case("abAc")
 === STF-097 INSPECT with subscripted items, all evaluated once at the start (HRLHLHPDF90C)
 --- run right compiled right java right
 01 g.
@@ -1403,8 +1400,7 @@ display c
 --- out
 20
 === STF-098 INSPECT TALLYING FOR TRAILING (HRLHLHPDF90C)
---- run wrong compiled refused java refused
---- not yet not supported: trailing "0"
+--- run right compiled right java right
 01 s pic x(7) value "0A000B0".
 01 n pic 9 value 0.
 01 u pic x(5) value "AB   ".
@@ -1415,19 +1411,14 @@ inspect u tallying m for trailing space
 display n m
 --- out
 13
---- seen
-not supported: trailing "0"
 === STF-099 INSPECT REPLACING TRAILING (HRLHLHPDF90C)
---- run wrong compiled refused java refused
---- not yet not supported: trailing "0" by "-"
+--- run right compiled right java right
 01 s pic x(6) value "0AB000".
 procedure division.
 inspect s replacing trailing "0" by "-"
 display s
 --- out
 0AB---
---- seen
-not supported: trailing "0" by "-"
 === STF-100 INSPECT with low-values and hexadecimal literals (HRLHLHPDF90C)
 --- run right compiled right java right
 01 s pic x(4) value x"41004200".
@@ -1485,8 +1476,7 @@ inspect q tallying n for all "1"
 --- told
 Q has to be an integer with USAGE DISPLAY here
 === STF-106 INSPECT TRAILING with two characters is refused (HRLHLHPDF90C)
---- run wrong compiled refused java refused
---- not yet not supported: trailing "DA"
+--- run right compiled right java right
 01 s pic x(8) value "AABCAADA".
 01 n pic 99 value 0.
 01 m pic 99 value 0.
@@ -1494,17 +1484,17 @@ procedure division.
 inspect s tallying n for trailing "DA"
 --- told
 HRLHLHPDF90C
---- seen
-not supported: trailing "DA"
 === STF-107 INSPECT TALLYING into the item which is looked at: undefined (HRLHLHPDF90C)
 --- run right compiled right java right
 01 s pic 9(4) value 1111.
 procedure division.
 inspect s tallying s for all "1"
 display s
+--- told
+(URR061 
 --- out
+--- unguaranteed URR061
 1115
---- unsettled
 === STF-108 INSPECT REPLACING by a part of the item itself: undefined (HRLHLHPDF90C)
 --- run right compiled right java right
 01 s pic x(8) value "AABCAADA".
@@ -1513,9 +1503,11 @@ display s
 procedure division.
 inspect s replacing all "A" by s(3:1)
 display s
+--- told
+(URR061 
 --- out
+--- unguaranteed URR061
 BBBCBBDB
---- unsettled
 === STF-109 INSPECT CONVERTING to a figurative constant (HRLHLHPDF90C)
 --- run right compiled right java right
 --- edition VC 6.0 ja
@@ -3341,7 +3333,7 @@ compute n = function ord-min(v(all)) display n
 --- out
 02
 01
-=== STF-242 INSPECT which counts and replaces, with the counter as the subscript of the item: the page has them evaluated once at the start, and also two statements one after the other (HRLHLHPDF90C)
+=== STF-242 INSPECT which counts and replaces, with the counter as the subscript of the item: evaluated once at the start (HRLHLHPDF90C)
 --- run right compiled right java right
 01 g value "ABAAZZ".
  02 t pic x(2) occurs 3.
@@ -3350,10 +3342,9 @@ procedure division.
 inspect t(i) tallying i for all "A" replacing all "A" by "x"
 display g i
 --- out
-ABxxZZ2
---- unsettled
+xBAAZZ2
 === STF-243 INSPECT with two counters, the first one the subscript of the second: evaluated once at the start (HRLHLHPDF90C)
---- run wrong compiled wrong java wrong
+--- run right compiled right java right
 01 s pic x(4) value "AABB".
 01 c.
  02 n pic 9 occurs 5.
@@ -3364,9 +3355,7 @@ inspect s tallying i for all "A" n(i) for all "B"
 display c i
 --- out
 200003
---- seen
-002003
-=== STF-244 INSPECT which counts and replaces by an item whose subscript is the counter: the page has them evaluated once at the start, and also two statements one after the other (HRLHLHPDF90C)
+=== STF-244 INSPECT which counts and replaces by an item whose subscript is the counter: evaluated once at the start (HRLHLHPDF90C)
 --- run right compiled right java right
 01 g value "ABAAZZ".
  02 t pic x(2) occurs 3.
@@ -3375,8 +3364,7 @@ procedure division.
 inspect t(2) tallying i for all "A" replacing all "A" by t(i)(2:1)
 display g i
 --- out
-ABZZZZ3
---- unsettled
+ABBBZZ3
 === STF-245 INSPECT TALLYING into a counter which is too small: no page tells what it gets (HRLHLHPDF90C)
 --- run right compiled right java right
 01 s pic x(12) value all "A".
@@ -3414,7 +3402,7 @@ display r i
 --- out
 AAAzzz4
 --- unsettled
-=== STF-248 UNSTRING whose COUNT IN has a subscript which a receiver before it changed: rule 21 and rule 22 differ (HRLHLHPDFC0B)
+=== STF-248 UNSTRING whose COUNT IN has a subscript which a receiver before it changed: evaluated once, before the search, by rule 22 of ANS85 (HRLHLHPDFC0B)
 --- run right compiled right java right
 01 s pic x(5) value "2,XYZ".
 01 i pic 9 value 1.
@@ -3426,8 +3414,7 @@ move zeros to c
 unstring s delimited by "," into i a count in n(i)
 display a c i
 --- out
-XYZ0302
---- unsettled
+XYZ3002
 === STF-249 UNSTRING into an alphanumeric-edited item, which rule 4 of Micro Focus does not forbid (HRLHLHPDFC0B)
 --- run right compiled right java right
 01 s pic x(6) value "ABCD,E".
@@ -3444,9 +3431,11 @@ display "[" r "]"
 procedure division.
 string "X" r2 delimited by size into r
 display "[" r "]"
+--- told
+(URR061 
 --- out
+--- unguaranteed URR061
 [XXB ]
---- unsettled
 === STF-251 INSPECT CONVERTING with the same character twice is refused up to 6.0 (HRLHLHPDF90C)
 --- run wrong compiled wrong java wrong
 --- dialect MF:VC-6.0

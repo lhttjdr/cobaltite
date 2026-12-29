@@ -2,6 +2,18 @@
 # Format and rules: docs/unspecified-behaviour.md, "The registry". A code is never reused: a point
 # which goes away moves to [retired] with the reason.
 
+[UFI009]
+name = "unspecified.files.rest-of-shorter-line"
+class = "unknown"
+scope = "MF"
+what = "what is left in a line sequential file of a line which REWRITE replaces by a shorter one"
+searched = "docs/evidence/micro-focus.md#mf-status-readonly-folder: REWRITE (HRLHLHPDFB05) and the status codes (HRLHLPDF613U908) of Enterprise Developer 2.1, which have only a longer line as an error, and the web in English, Japanese and Chinese"
+values = ["spaces"]
+
+[UFI009.unguaranteed]
+value = "spaces"
+why = "spaces up to the end of the old line, which a READ takes as the end of the record too"
+
 [UFI015]
 name = "unspecified.files.name-byte-separator-in-character"
 class = "unknown"
@@ -287,6 +299,42 @@ values = ["spaces"]
 value = "spaces"
 why = "the rest of the record area gets spaces, as without HOSTFD (run.files.rest-of-area)"
 
+[UFI042]
+name = "unspecified.files.line-sequential-advancing"
+class = "unknown"
+scope = "MF"
+what = "which control characters, and where, WRITE AFTER ADVANCING, WRITE BEFORE ADVANCING PAGE and WRITE BEFORE ADVANCING 0 LINES write to a file which is LINE SEQUENTIAL, in addition to the end of each record; on Windows also WRITE BEFORE ADVANCING 2 LINES and more"
+searched = "docs/evidence/README.md#mf-line-sequential-advancing: HRLHLHPDFC0E has format 1 of WRITE for line sequential files too, and tells what a page looks like, not the bytes; system-reference-2-54 of COBOL for UNIX 5.0 has a delimiter after every record, and control characters in addition to it for each ADVANCING but BEFORE 1, and does not tell which (on UNIX the end of a line is the line feed itself; on Windows it is x'0D0A', and an empty line can have that or x'0A'); BKFHFHORGS tells them for printer files only; the run-time switch L2 of Server Express 5.1, Visual COBOL 7.0 and later is for reading files written with AFTER ADVANCING, and does not tell what is written; no example program of the vendor writes such a file"
+values = ["with-line-ends"]
+
+[UFI042.unguaranteed]
+value = "with-line-ends"
+why = "every record gets the end of a line (system-reference-2-54 of COBOL for UNIX 5.0); AFTER has x'0A' for each line before the record, PAGE has x'0C' before or after it, as in a file for a printer, and 0 lines add nothing; on Windows each empty line of BEFORE has x'0D0A'"
+
+[UFI043]
+name = "unspecified.files.sort-after-use"
+class = "unknown"
+scope = "MF"
+what = "what becomes of a file of USING or GIVING whose READ or WRITE failed when the USE procedure for it comes back in a SORT or MERGE, unless that was for a WRITE beyond the boundaries of the file, and how a MERGE goes on after the procedure for an OPEN or CLOSE"
+searched = "docs/evidence/README.md#mf-sort-use-procedures: HRLHLHPDFC04 and HRLHLHPDFA01 execute the procedures, and tell only for a WRITE beyond the boundaries of the file that nothing more is written and the file is closed; a SORT goes on unless the procedure sets SORT-RETURN to 16 (HRLHLHPDFC04), which HRLHLHPDFA01 does not have for MERGE; the same in the editions from COBOL for UNIX 5.0 on and in X3.23-1985 (XI-11, XI-19); the drafts of ISO/IEC 1989 of 2001 to 2010 say that the standard of 1985 did not define it, and have two rules, one for SORT and one for MERGE"
+values = ["file-ends"]
+
+[UFI043.unguaranteed]
+value = "file-ends"
+why = "what is done with the file ends there: it is closed if a READ or WRITE failed, and SORT or MERGE goes on with the records it has. The drafts of ISO/IEC 1989 have it so for the GIVING of MERGE; for the GIVING of SORT they end the statement"
+
+[UFI044]
+name = "unspecified.files.use-for-second-open"
+class = "unknown"
+scope = "MF"
+what = "which USE procedure an OPEN of a file needs which is open already in another mode, where the program has one for each of the two modes"
+searched = "docs/evidence/README.md#mf-use-second-open: X3.23-1985, VII-51, general rule 5: one for a mode is for the files open in it or in the process of being opened in it, so both are; HRLHLHPDFC0C and HRLHLHPDFA07 do not tell the files; IBM Enterprise COBOL and the drafts of ISO/IEC 1989 have the same rule and no order"
+values = ["open-mode"]
+
+[UFI044.unguaranteed]
+value = "open-mode"
+why = "the one for the mode in which the file is open, as it stays open in that"
+
 [UFI045]
 name = "unspecified.files.indexed-record-sizes"
 class = "unknown"
@@ -392,6 +440,18 @@ values = ["record-sequential"]
 value = "record-sequential"
 why = "the word BINARY tells the kind of file, as LINE and RECORD do, for which the directive does not count"
 
+[UFI055]
+name = "unspecified.files.open-in-missing-folder"
+class = "unknown"
+scope = "MF"
+what = "the status of an OPEN of a file which it does not make, in a folder which is not there"
+searched = "docs/evidence/micro-focus.md#mf-status-readonly-folder: 35 is for a file which is not present (HRLHLPDF613U907 of Enterprise Developer 2.1) and 9/009 for a directory which is not found (HRERRHRERR0B of 7.0; emrunt, fhscod and fhfsta of Server Express 2.0); no page tells which one counts for both"
+values = ["35"]
+
+[UFI055.unguaranteed]
+value = "35"
+why = "35, as the file is not there either"
+
 [UFI056]
 name = "unspecified.files.state-or-length"
 class = "unknown"
@@ -403,3 +463,52 @@ values = ["state-first"]
 [UFI056.unguaranteed]
 value = "state-first"
 why = "the state of the file counts, 48 for WRITE, 49 for REWRITE and 43 without the READ, as only a statement which may take place looks at the record; cobc 3.2 does so"
+
+[UFI057]
+name = "unspecified.files.sparse-key-value"
+class = "unknown"
+scope = "MF"
+what = "which records SUPPRESS of ALTERNATE RECORD KEY leaves out of the index where its value is not one alphanumeric character, repeated or not, or the key has DBCS characters"
+searched = "docs/evidence/micro-focus.md#mf-sparse-keys: the diagram of HRLHLHPDF209 has any literal, while the key definition of the file handler has room for one sparse character, of which the whole key has to consist (fhexfh of Server Express 2.0, offset 6; system-reference-1-31 of COBOL for UNIX 5.0; tfx1742953306603 of Visual COBOL 12.0), and the rebuild utility takes one (fhrebu); COBCH1751 (Enterprise Developer 7.0) names an operand incompatible with SUPPRESS WHEN and does not tell which are; the web has nothing on it"
+
+[UFI058]
+name = "unspecified.files.sparse-key-without-duplicates"
+class = "unknown"
+scope = "MF"
+what = "whether an alternate key with SUPPRESS and without DUPLICATES is sparse, and whether two records with the suppressed value are then duplicates"
+searched = "docs/evidence/micro-focus.md#mf-sparse-keys: fhmisc of Object COBOL 4.1 and Server Express 1.0 to 4.0 SP2 and system-reference-1-30 of COBOL for UNIX 5.0 have only alternate keys which allow duplicates be sparse; fhorgs of Net Express 3.0 and Server Express 1.0 and 2.0, BKFHFHORGSS012 of Enterprise Developer 7.0 and pwv1742952582109 of Visual COBOL 12.0 say only that alternate keys can be; HRLHLHPDF209 has the two phrases independent of each other, and its rule that the value of a key without DUPLICATES must not be in two records of the file has no exception for SUPPRESS; the web has nothing on it"
+
+[UFI060]
+name = "unspecified.files.sort-stopped-at-its-end"
+class = "unknown"
+scope = "MF"
+what = "what SORT and MERGE do with 16 in SORT-RETURN which the program sets when no RELEASE or RETURN is left: in a USE procedure for the last file of GIVING, or in an OUTPUT PROCEDURE after its last RETURN"
+searched = "docs/evidence/README.md#mf-sort-return-at-the-end: HRLHLHPDFC04 and HRLHLHPDFA01 end the operation on the next RETURN or RELEASE statement, HRLHLHCLANU020 after it, in every edition from COBOL for UNIX 5.0 to Visual COBOL 12.0; SORT-RETURN has 0 or 16 when the operation is complete, and no page tells which of them after a 16 of the program that has ended nothing; no example program of the vendor sets it"
+values = ["ended"]
+
+[UFI060.unguaranteed]
+value = "ended"
+why = "the statement ends as it is, all records processed, and SORT-RETURN keeps the 16 which the program has set"
+
+[retired]
+UFI059 = "whether WRITE and REWRITE give the status 02 where another record has the same suppressed value of an alternate key: HRLHLPDF613U903 has 02 for a write which created a duplicate key value, and the value is not stored in the index of the key (fhmisc), so the status is 00"
+
+
+[UFI061]
+name = "unspecified.files.status-without-rm-counterpart"
+class = "unknown"
+scope = "MF"
+what = "which status of RM/COBOL a full disk (9/007), a folder which is not there (9/009), a part record at the end of a file (9/018), a folder opened as a file (9/021), a corrupt index file (9/041) and a broken pipe (9/042) have with FILETYPE\"21\""
+searched = "docs/evidence/micro-focus.md#mf-rm-statuses: BKCGCGRMSCS003 of 2.3 Update 1 to 11.0, uxs1742952241456 of 12.0 and fhscod of Server Express list none of them; Appendix A of the RM/COBOL User's Guide 12 has 34 and 24 for a full disk, 35 for a path which is not found and 98 for a damaged file or another record length, which no page of Micro Focus takes over"
+values = ["rm-cobol"]
+
+[UFI061.unguaranteed]
+value = "rm-cobol"
+why = "the item gets what RM/COBOL itself has by Appendix A of its User's Guide 12: 34 for a full disk with a sequential file, 24 with a relative or indexed one, 98 for a corrupt index file and a part record, 35 for a folder which is not there; 30 for a broken pipe and for a folder opened as a file is inferred, as errors of the operating system have it"
+
+[UFI062]
+name = "unspecified.files.line-sequential-with-interop-rm"
+class = "unknown"
+scope = "MF"
+what = "what a line sequential file or one for a printer has with INTEROP=RM of the file handler configuration file"
+searched = "docs/evidence/micro-focus.md#mf-interop-rm: in RM/COBOL the device which ASSIGN names tells what becomes of trailing spaces and of the length of a record (User's Guide 12, p. 248), and neither GUID-D5474B13 nor GUID-8F9ACEE9 tells which device a program compiled by Micro Focus passes on"

@@ -24,6 +24,9 @@
 #   and from SYSIN.
 # - integer-dates, ord-and-char, numval-f-sign: there are no intrinsic functions; FUNCTION is only
 #   reserved (LRM p. 445).
+# - string-subscripts: STRING and UNSTRING do not tell when the subscripts of their operands are evaluated (LRM of 8.0,
+#   chapter 6). Refused: a STRING or UNSTRING which can change what one of its operands depends on. INSPECT does not need the
+#   rule: it evaluates them once (p. 6-100, rule 4).
 # - json-and-xml: there are no statements JSON and XML.
 # - debug-item, debug-subjects, reports: the modules Debug and Report Writer "are not implemented"
 #   (LRM p. 443; UG p. 673).
@@ -137,18 +140,22 @@ external-records = "same-length"
 collating-sequence = "inherited"
 # A program must not call one which calls it (LRM p. 280); there is no RECURSIVE (pp. 443-447).
 recursion = "none"
+# A COMMON program is not called from inside itself (LRM pp. 41, 280).
+finding-programs = "standard"
 # No classes, methods or object references (LRM pp. 443-447).
 objects = "none"
 # ACCEPT and DISPLAY on the screen and the SCREEN SECTION are those of RM/COBOL (LRM pp. 111,
 # 255-276, 303-314), not those of Micro Focus or GnuCOBOL.
 screens = "not-supported"
-# Not done for this dialect: what its manuals forbid was not looked up.
-string-operands = "not-checked"
-# Not done for this dialect: what it does was not looked up.
-fractional-position = "not-supported"
-# Not done for this dialect: what it does was not looked up.
+# The POINTER of STRING holds 1 more than the size of its target (Language Reference 12, PDF p. 441), DELIMITER IN and COUNT IN need
+# DELIMITED BY (p. 448), and the target of STRING and what UNSTRING takes apart have no reference modification (pp. 441, 448). The size of the
+# POINTER of UNSTRING is not told (p. 448).
+string-operands = "no-parts-any-pointer"
+# "The evaluation must result in a positive integer" (Language Reference 12, PDF p. 199; 7.5, PDF p. 210), and nothing of another: UAR024.
+fractional-position = "not-told"
+# The receiving items are of USAGE DISPLAY (Language Reference 12, PDF p. 448); the language has no functions.
 unstring = "display-only"
-# Not done for this dialect: what it does was not looked up.
+# The language has no intrinsic functions (Language Reference 7.5, 8, 9 and 12).
 numval-comma = "not-supported"
 
 [run.files]
@@ -228,12 +235,13 @@ return-after-end = "error"
 "run.external-records" = "manual"
 "run.collating-sequence" = "manual"
 "run.recursion" = "manual"
+"run.finding-programs" = "manual"
 "run.objects" = "manual"
 "run.screens" = "manual"
-"run.string-operands" = "open"
-"run.fractional-position" = "open"
-"run.unstring" = "open"
-"run.numval-comma" = "open"
+"run.string-operands" = "manual"
+"run.fractional-position" = "manual"
+"run.unstring" = "manual"
+"run.numval-comma" = "manual"
 "run.files.declaratives-after-close" = "manual"
 "run.files.variable-contents" = "manual"
 "run.files.first-declarative" = "manual"

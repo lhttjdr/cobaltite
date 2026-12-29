@@ -1,0 +1,27 @@
+check	of	role	item	why
+both	AcceptOnScreen	*	*	it has no list, as it looks at its items itself: which it reads is known only while it is done
+both	CallForScreen	*	*	it has no list, as it looks at its items itself: which it reads is known only while it is done
+both	DisplayOnScreen	*	*	it has no list, as it looks at its items itself: which it reads is known only while it is done
+both	Sql	*	*	it has no list, as it looks at its items itself: which it reads is known only while it is done
+both	XmlEvent	*	*	it has no list, as it looks at its items itself: which it reads is known only while it is done
+both	MessageCount	*	*	it has no list, as it looks at its items itself: which it reads is known only while it is done
+both	Cics	storage	*	its storage, which it looks at itself: how much of it it reads is known only while it is done
+both	Cics	-	(*)	a register, RETURN-CODE, which a program of CICS gives back when it comes back: no item of the statement
+both	Dli	storage	*	its storage, which it looks at itself: how much of it it reads is known only while it is done
+both	Markup	storage	*	its storage, which it looks at itself: how much of it it reads is known only while it is done
+both	Receive	storage	*	its storage, which it looks at itself: how much of it it reads is known only while it is done
+known	Call	storage	*	the arguments of a routine of the library, of SQL or of DL/I, which it looks at itself
+both	Call	returning	*	where the item after GIVING or RETURNING is, whose subscripts and lengths are not in the list
+both	Invoke	returning	*	where the item after GIVING or RETURNING is, whose subscripts and lengths are not in the list
+both	Open	after	*	where the results of the statement go, as the count of a table before the FILE STATUS or the RELATIVE KEY: found when it was done
+both	Close	after	*	where the results of the statement go, as the count of a table before the FILE STATUS or the RELATIVE KEY: found when it was done
+both	Read	after	*	where the results of the statement go, as the count of a table before the FILE STATUS or the RELATIVE KEY: found when it was done
+both	Invoke	-	(*)	RETURN-CODE after the method came back
+both	Leave	-	(*)	the system area or a register, which the operation before filled
+both	Stop	-	(*)	the system area or a register, which the operation before filled
+defined	Read	-	(*)	the record area of the file: which bytes of the record and of its keys are read is known only in the statement, which looks at them itself
+defined	Write	-	(*)	the record area of the file: which bytes of the record and of its keys are read is known only in the statement, which looks at them itself
+defined	Rewrite	-	(*)	the record area of the file: which bytes of the record and of its keys are read is known only in the statement, which looks at them itself
+defined	Delete	-	(*)	the record area of the file: which bytes of the record and of its keys are read is known only in the statement, which looks at them itself
+defined	Start	-	(*)	the record area of the file: which bytes of the record and of its keys are read is known only in the statement, which looks at them itself
+defined	Release	-	(*)	the record area of the file: which bytes of the record and of its keys are read is known only in the statement, which looks at them itself

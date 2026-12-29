@@ -32,6 +32,27 @@ impl std::fmt::Display for SortKey {
 /// What is in SORT-RETURN if a SORT failed, or is to be ended.
 pub const FAILED: i128 = 16;
 
+/// [MF] A USE procedure came back which SORT or MERGE needed when it did `what` ("opening", "reading", "writing" or "closing")
+/// with the file `name` of USING or GIVING. Gives whether it closes the file now.
+///
+/// The procedures are executed as for the statements OPEN, READ, WRITE and CLOSE, and after a WRITE beyond the boundaries of the
+/// file nothing more is written and it is closed (HRLHLHPDFC04, HRLHLHPDFA01). A SORT goes on after the others too: the procedure
+/// "can set the SORT-RETURN special register to 16 [...] to terminate a sort operation before all records are processed", which it is
+/// "on the next RETURN or RELEASE statement" (HRLHLHPDFC04). There is nothing left to do with a file whose OPEN or CLOSE failed. What becomes of one whose READ or WRITE
+/// failed no page tells, nor how a MERGE goes on: UFI043, whose value ends what is done with the file.
+pub fn ends_file(name: &str, what: &str, status: Status, is_merge: bool, policy: &cobaltite_rules::unspecified::Policy) -> Result<bool, String> {
+    let is_full = what == "writing" && matches!(&status, b"24" | b"34" | &crate::files::DISK_FULL);
+    let is_settled = is_full || !is_merge && matches!(what, "opening" | "closing");
+    if !is_settled {
+        let place = format!(
+            "not supported: going on with SORT or MERGE after the USE procedure, as {what} {name} failed with the status {}",
+            crate::files::status_text(status)
+        );
+        cobaltite_rules::unspecified::registry().decide("UFI043", policy).noted().map_err(|r| r.with(&place))?;
+    }
+    Ok(matches!(what, "reading" | "writing"))
+}
+
 /// Which record comes first by the keys.
 pub fn order(keys: &[SortKey], a: &[u8], b: &[u8]) -> Result<Ordering, String> {
     for k in keys {
@@ -94,11 +115,13 @@ pub struct Work {
     returned: Option<usize>,
     /// RETURN was told that there are no more.
     at_end: bool,
+    /// [MF] 16 in SORT-RETURN was found at a RELEASE or RETURN which the SORT did itself, for a file of USING or GIVING.
+    pub is_stopped: bool,
 }
 
 impl Work {
     pub fn new(after: usize, performs: usize) -> Work {
-        Work { records: Vec::new(), after, performs, returned: None, at_end: false }
+        Work { records: Vec::new(), after, performs, returned: None, at_end: false, is_stopped: false }
     }
 
     /// All records are there: puts them in order, so that they can be returned.
@@ -128,21 +151,30 @@ pub fn nested_text(name: &str, other: &str) -> String {
     format!("the SORT or MERGE of {name} is executed in a procedure of that of {other}, where there can be none")
 }
 
-/// What the manual of IBM does not tell.
-pub fn stopped_text(when: &str) -> String {
-    format!("it is not known what SORT does with 16 in SORT-RETURN {when}")
+/// [MF] 16 in SORT-RETURN at the end of a SORT or MERGE: "The operation is terminated on the next RETURN or RELEASE statement"
+/// (HRLHLHPDFC04, for MERGE RETURN only, HRLHLHPDFA01), and none is left. What follows no page tells: UFI060, whose value ends the statement
+/// and leaves the 16.
+pub fn none_left(policy: &cobaltite_rules::unspecified::Policy) -> Result<(), String> {
+    let place = "not supported: the end of SORT or MERGE with 16 in SORT-RETURN, which no RELEASE or RETURN is left for";
+    cobaltite_rules::unspecified::registry().decide("UFI060", policy).noted().map(drop).map_err(|r| r.with(place))
 }
 
-/// Why the program ends when the USE procedure for the file `name` came to its end. With 16 in SORT-RETURN that ends the SORT
-/// (HRLHLHCLANU020). Else the pages of Micro Focus (HRLHLHPDFC04, HRLHLHPDFA01) only tell how it goes on after a record of GIVING which is
-/// beyond the boundaries of the file: with the next file.
+/// What no manual tells: 16 which is there when the statement begins, or before the GIVING of a MERGE.
+pub fn stopped_text(when: &str) -> String {
+    format!("it is not known what SORT or MERGE does with 16 in SORT-RETURN {when}")
+}
+
+/// Not for Micro Focus, see [`ends_file`]. Why the program ends when the USE procedure for the file `name` came to its end. With 16 in
+/// SORT-RETURN that ends the SORT.
 pub fn after_use_text(name: &str) -> String {
     format!("not supported: SORT and MERGE after the USE procedure for {name} came to its end, unless that puts 16 in SORT-RETURN")
 }
 
 /// A file of USING or GIVING which failed; there is no phrase for errors.
-pub fn failed_text(what: &str, name: &str, status: Status) -> String {
-    format!("{what} {name} for SORT failed with the status {}", crate::files::status_text(status))
+/// `rm_statuses`: FILETYPE"21", see [`crate::rm_statuses`].
+pub fn failed_text(what: &str, name: &str, status: Status, rm_statuses: bool) -> String {
+    let status = if rm_statuses { crate::rm_statuses::text(status) } else { crate::files::status_text(status) };
+    format!("{what} {name} for SORT failed with the status {status}")
 }
 
 /// RELEASE of a file with RECORD VARYING DEPENDING ON whose item has no length which the records can have: the statement is not successful
@@ -216,4 +248,44 @@ pub fn next_record(work: &mut Option<Work>, again: bool, name: &str) -> Result<O
     *n += 1;
     *at_end = record.is_none();
     Ok(record)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// After the USE procedure for a file of USING or GIVING: a WRITE beyond the boundaries of the file (24, 34, a full disk)
+    /// closes it (HRLHLHPDFC04, HRLHLHPDFA01), and a SORT goes on after an OPEN or CLOSE; what follows the others is UFI043, which ends
+    /// what is done with the file.
+    #[test]
+    fn after_use_procedures_of_sort_hrlhlhpdfc04() {
+        let refuses = cobaltite_rules::unspecified::Policy::default();
+        let mut accepts = refuses.clone();
+        accepts.take("UFI043=unguaranteed").unwrap();
+        for status in [*b"24", *b"34", crate::files::DISK_FULL] {
+            assert_eq!(ends_file("F", "writing", status, false, &refuses), Ok(true));
+            assert_eq!(ends_file("F", "writing", status, true, &refuses), Ok(true));
+        }
+        for (what, status, closes) in [("opening", *b"35", false), ("reading", *b"30", true), ("writing", *b"21", true), ("closing", *b"34", false)] {
+            if !closes {
+                assert_eq!(ends_file("F", what, status, false, &refuses), Ok(false), "{what}");
+            }
+            let why = ends_file("F", what, status, !closes, &refuses).unwrap_err();
+            let shown = crate::files::status_text(status);
+            assert!(why.starts_with(&format!("not supported: going on with SORT or MERGE after the USE procedure, as {what} F failed with the status {shown} (UFI043 ")), "{why}");
+            for is_merge in [false, true] {
+                assert_eq!(ends_file("F", what, status, is_merge, &accepts), Ok(closes), "{what}");
+            }
+        }
+    }
+
+    /// 16 in SORT-RETURN at the end of a SORT or MERGE, when no RELEASE or RETURN is left (HRLHLHPDFC04, HRLHLHPDFA01): UFI060.
+    #[test]
+    fn sort_return_when_none_is_left_hrlhlhpdfc04() {
+        let mut policy = cobaltite_rules::unspecified::Policy::default();
+        let why = none_left(&policy).unwrap_err();
+        assert!(why.starts_with("not supported: the end of SORT or MERGE with 16 in SORT-RETURN, which no RELEASE or RETURN is left for (UFI060 "), "{why}");
+        policy.take("UFI060=unguaranteed").unwrap();
+        assert_eq!(none_left(&policy), Ok(()));
+    }
 }

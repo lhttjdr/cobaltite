@@ -18,6 +18,10 @@ impl Named for Program {
         self.is_common
     }
 
+    fn is_seen_inside(&self) -> bool {
+        self.is_seen_inside
+    }
+
     fn is_program(&self) -> bool {
         matches!(self.unit, Unit::Program)
     }
@@ -157,4 +161,52 @@ pub fn missing_routines(programs: &[Program], is_answered: &dyn Fn(&Program, &st
     let mut seen = std::collections::HashSet::new();
     out.retain(|(i, at, text)| seen.insert((*i, format!("{at:?}"), text.clone())));
     out
+}
+
+/// All programs which a name stands for there, see [`find_program`].
+pub fn programs_named(programs: &[Program], current: usize, name: &str, is_dynamic: bool) -> Vec<usize> {
+    if cobaltite_rules::libraries::is_before_programs(programs[current].library, name) {
+        return Vec::new();
+    }
+    cobaltite_runtime::programs::programs_named(programs, programs[current].rules.program_names, current, name, is_dynamic)
+}
+
+/// A program with the names which it would have without AS in its PROGRAM-ID.
+struct WithoutAs<'a>(&'a Program);
+
+impl Named for WithoutAs<'_> {
+    fn name(&self) -> &str {
+        self.0.name_without_as.as_deref().unwrap_or(&self.0.name)
+    }
+
+    fn parent(&self) -> Option<usize> {
+        self.0.parent
+    }
+
+    fn is_common(&self) -> bool {
+        self.0.is_common
+    }
+
+    fn is_seen_inside(&self) -> bool {
+        self.0.is_seen_inside
+    }
+
+    fn is_program(&self) -> bool {
+        self.0.is_program()
+    }
+
+    fn names(&self) -> cobaltite_rules::ProgramNames {
+        self.0.names()
+    }
+}
+
+/// Whether a name stands for several programs in the program `current` only because AS gives one of them the name of another
+/// one: without AS, [`find_program`] would not find several. Copies of one program, which have the same name after AS and the
+/// same one without it, share both, and AS is not why.
+pub fn is_shared_by_as(programs: &[Program], current: usize, name: &str, is_dynamic: bool) -> bool {
+    let without: Vec<WithoutAs> = programs.iter().map(WithoutAs).collect();
+    let sharing = programs_named(programs, current, name, is_dynamic);
+    let are_copies = sharing.iter().all(|&i| without[i].name() == without[sharing[0]].name());
+    let names = programs[current].rules.program_names;
+    sharing.len() > 1 && !are_copies && cobaltite_runtime::programs::programs_named(&without, names, current, name, is_dynamic).len() < 2
 }

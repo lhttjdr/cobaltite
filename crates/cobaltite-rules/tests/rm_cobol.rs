@@ -58,7 +58,7 @@ fn run_rules_from_the_manuals() {
     assert_eq!(r.length_digits, Some(None)); // LRM pp. 17, 149
     assert_eq!(r.cuts_binaries, Some(true)); // LRM p. 143
     assert_eq!(r.has_communication, Some(true)); // LRM pp. 151-152
-    assert_eq!(r.remainder_of_stored_quotient, Some(true)); // LRM p. 316
+    assert_eq!(r.remainder, Some(cobaltite_rules::Remainder::StoredQuotient)); // LRM p. 316
     assert_eq!(r.separate_signs_are_zero, Some(false)); // UG p. 367
     assert_eq!(r.cuts_comp_5_moves, Some(true)); // LRM pp. 143-144
     assert_eq!(r.shows_native_integers, Some(false)); // LRM p. 306
@@ -77,6 +77,7 @@ fn run_rules_from_the_manuals() {
     assert_eq!(r.externals_can_be_shorter, Some(false)); // LRM p. 118
     assert_eq!(r.inherits_collation, Some(true)); // LRM pp. 61-62
     assert_eq!(r.recursion, Some(Recursion::None)); // LRM pp. 280, 443-447
+    assert_eq!(r.finds_like_gnucobol, Some(false)); // LRM pp. 41, 280
     assert_eq!(r.objects, Some(Objects::None)); // LRM pp. 443-447
     assert_eq!(r.screens, Some(Screens::None)); // LRM pp. 111, 255-276, 303-314: those of RM/COBOL
     // Files.
@@ -117,6 +118,7 @@ fn run_rules_not_told() {
         "run.dbcs-environment",
         "run.ord-and-char",
         "run.numval-f-sign",
+        "run.string-subscripts",
         "run.debug-item",
         "run.debug-subjects",
         "run.files.assigned-name",

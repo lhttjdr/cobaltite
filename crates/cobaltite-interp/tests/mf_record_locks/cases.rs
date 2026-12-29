@@ -310,9 +310,7 @@ fn retrylock_by_version_hrcdrhcdir5p() {
                 if is_rm && has_status && syntax != "MF:LEVEL-19" {
                     continue;
                 }
-                // For which files a USE for a mode is after CLOSE is a point of its own.
-                let levels: &[&str] = if on == Some("I-O") { &["URR014=unguaranteed"] } else { &[] };
-                let r = ran_as(&[source.clone()], syntax, levels);
+                let r = ran_as(&[source.clone()], syntax, &[]);
                 let what = format!("{syntax} {head} {has_status} {on:?}: {} {:?}", r.out, r.ended);
                 let is_performed = matches!(on, Some("G" | "I-O"));
                 match r.ended {

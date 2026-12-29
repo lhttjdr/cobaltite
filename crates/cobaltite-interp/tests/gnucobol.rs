@@ -1334,8 +1334,8 @@ fn records_at_the_same_place() {
     // For IBM this is enough for indexed files, but not for others.
     assert_eq!(run("SAME AREA F G X Y", Dialect::GnuCobol), "abcd000cdxy--\n");
     assert_eq!(run("SAME AREA F G X Y", Dialect::Ibm), "abcd000cd----\n");
-    // For Micro Focus the files share all their storage, whatever their organization.
-    assert_eq!(run("SAME AREA F G X Y", Dialect::MicroFocus), "ABcd000cdABAB\n");
+    // For Micro Focus the files share all their storage, whatever their organization. That of W starts with spaces (HRLHLHCPRO01U052).
+    assert_eq!(run("SAME AREA F G X Y", Dialect::MicroFocus), "ABcd   cdABAB\n");
 
     let wrong = |clauses: &str, data: &str| lowered(&with_environment(&environment(clauses), data, procedure), Dialect::Ibm).unwrap_err().remove(0);
     assert_eq!(wrong("SAME RECORD F G SAME RECORD G W", data), "G is in SAME RECORD AREA twice");

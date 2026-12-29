@@ -36,10 +36,66 @@ plsql = "interpreter"
 - Static SQL in a block goes the same way, to the database or to the answers (below).
 - Stored procedures, functions and packages (CREATE [OR REPLACE] PROCEDURE, FUNCTION, PACKAGE and
   PACKAGE BODY, and DROP, of Pro\*COBOL 6-16) are kept in the session of the connection: the blocks
-  call them, and CALL of SQL runs one; their statements of SQL go as a block's do. Overloads are
+  call them, and CALL of SQL runs one; their statements of SQL go as a block's do. Overloads of a block or a package are
   resolved by the types of the arguments ([evidence.md](../../evidence/plsql.md#plsql-stored),
   [evidence.md](../../evidence/plsql.md#plsql-overloads)). NOCOPY, AUTHID and clauses of CREATE other than OR
   REPLACE and EDITIONABLE are refused.
+- Only the units which the program itself creates are there. The use of one which only the database has, or its DROP, is refused with its name: `…, which the database has and the interpreter of PL/SQL does not`. The same goes for CREATE OR REPLACE of such a unit; a CREATE without OR REPLACE, or of another kind, is ORA-00955, as is one with the name of a table or another object of the schema. `plsql = "database"` runs such a block.
+- A procedure, function or package has its name alone: CREATE OR REPLACE with other parameters replaces it, and one of another kind is ORA-00955.
+- CREATE and DROP commit what was before them in the database of `connect`, also when they fail, but not without a name (ORA-04050).
+- A unit which does not compile is there, as in Oracle: CREATE ends with a warning ([SQLWARN5](sql.md)), a CALL of it is ORA-06575 and its use in a block PLS-00905. USER_ERRORS does not have its errors, as the database does not have the unit. The use of a package whose body is missing or does not compile is refused. EXECUTE IMMEDIATE of a CALL of a unit which the program created is refused; call it in the block itself.
+- A block which ends with an error, or is refused, leaves nothing of what it changed in the database of `connect` since its last COMMIT or ROLLBACK, as in Oracle. The same holds for a CALL and for a block of EXECUTE IMMEDIATE, but no manual tells what a CALL gives whose subprogram ends with a NO_DATA_FOUND which no handler took. This is the point `UPL003`, which is refused; `--unspecified UPL003=measured` takes it as Oracle Database Free 23.26.4 does: no error, its changes stay and its host variables get no value. The interpreter sets savepoints named `COBALTITE$BLOCK1` and so on for it ([evidence.md](../../evidence/plsql.md#plsql-transactions)). Where a procedure of the database which EXECUTE IMMEDIATE calls has a COMMIT, a block which fails after it is refused with both errors (ORA-01086), and what it changed after the COMMIT stays until the program does ROLLBACK.
+- Conversions without a format go by the session ([evidence.md](../../evidence/plsql.md#plsql-territories)):
+  - With `connect` its date and timestamp formats, decimal character, currency, first day of the week and time zone are those of NLS_LANG and of ALTER SESSION, by the program or by EXECUTE IMMEDIATE in a block.
+  - Without `connect` they are those of the territory of NLS_LANG; without NLS_LANG those of AMERICA. What a manual gives is taken: the formats and characters of AMERICA, the decimal character and group separator of JAPAN and GERMANY, the currency symbol and first day of the week of GERMANY, and the decimal character of FRANCE.
+  - The others are the point `UPL004`, which is refused: the date and timestamp formats of every territory but AMERICA, the first day of the week of AMERICA (`TO_CHAR(D, 'D')`), and everything of CHINA and UNITED KINGDOM. `--unspecified UPL004=measured` takes those of Oracle Database Free 23.26.4, with a warning. For any other territory a conversion which needs them is refused at every level.
+  - Without `connect` such a conversion is also refused after an ALTER SESSION of an NLS parameter or of TIME_ZONE, as nothing tells the settings then. EXECUTE IMMEDIATE of such a statement in a block, or of a CALL of DBMS_SESSION, is refused.
+  - Refused: names of months and days, AM and AD in a date language other than AMERICAN; NLS_COMP and NLS_SORT which compare texts by a language; a calendar other than GREGORIAN; and CHAR or VARCHAR2 with NLS_LENGTH_SEMANTICS = CHAR.
+  - DATE and TIMESTAMP columns of the database go into variables whole, with time and century; into a VARCHAR2 by the format of the session. A date before the year 1 is refused.
+  - A column WITH TIME ZONE or WITH LOCAL TIME ZONE comes as text in the format of the session (NLS_TIMESTAMP_TZ_FORMAT, NLS_TIMESTAMP_FORMAT). Into a DATE or TIMESTAMP variable it is refused where this format has no year with its century and era (SYYYY; YYYY is the same for 44 and 44 BC), or lacks another part of the value, as the default formats do; so is RETURNING INTO a TIMESTAMP variable. SYSTIMESTAMP and CURRENT_TIMESTAMP alone in the list are taken, as their century is known, but not in a query with UNION, INTERSECT, MINUS or EXCEPT. Use TO_CHAR with a whole format in the query, or `ALTER SESSION SET NLS_TIMESTAMP_TZ_FORMAT = 'SYYYY-MM-DD HH24:MI:SS.FF TZR'`.
+  - Messages of errors are in English, whatever NLS_LANGUAGE is.
+- Who is affected: a program with `plsql = "interpreter"` which relied on one of these. "Before" is what a version without the rule gives.
+
+  | The program | Before | Now | What to do |
+  | --- | --- | --- | --- |
+  | creates a procedure or function again with other parameters | CREATE OR REPLACE added an overload | it replaces the first; a call with the old parameters is PLS-00306 (SQLCODE -6550) | give them two names, or put them in a package |
+  | creates a unit which does not compile | CREATE ended with SQLCODE -6550 | SQLCODE 0 with SQLWARN5 `W`; a CALL is ORA-06575 | test SQLWARN5 |
+  | does CREATE or DROP of a unit with changes not committed | the changes stayed open | they are committed; a ROLLBACK after it does not undo them | CREATE and DROP before the changes |
+  | has NLS_LANG with a territory other than AMERICA, or ALTER SESSION, and converts without a format | the formats of AMERICA | those of the session; without `connect` refused where no manual tells them (`UPL004`) | TO_CHAR and TO_DATE with a format, or `measured` |
+  | has no `connect` and no NLS_LANG, or AMERICA, and uses the format element D | 1 for Sunday | refused (`UPL004`) | `measured`, or `connect` |
+  | has a CREATE whose last END has no `;` | the `;` was added | a unit which does not compile: SQLWARN5 `W` | write `END;` |
+  | creates a unit whose name the schema of `connect` has | the interpreter had its own | ORA-00955; with OR REPLACE of the same kind refused | another name, or `plsql = "database"` |
+  | CALLs a procedure which NO_DATA_FOUND ends | SQLCODE -1403, and its changes stayed | refused (`UPL003`) | handle it in the procedure, or `measured` |
+  | gets a column with a time zone in a TIMESTAMP or DATE variable, with `connect` | the century could be wrong | refused where the format of the session leaves out a part | TO_CHAR in the query, or a format with SYYYY |
+  | has a host variable in USING IN OUT of EXECUTE IMMEDIATE, or a bind variable there in the text of another one | it got the new value; Oracle Database Free leaves the old one | refused (`UPL005`) | a variable of the block in USING, then `:H := V;`; or `measured` for the old value, `unguaranteed` for the new one |
+
+  - This one with `NLS_LANG = "JAPANESE_JAPAN.AL32UTF8"` and `--unspecified UPL004=measured` displays the lines below. Without the option it ends at the last block. Before it was `GREET     0`, `WRONG -6550`, `31-DEC-99`:
+
+    ```cobol
+               EXEC SQL CREATE OR REPLACE PROCEDURE GREET(A VARCHAR2) IS
+                 BEGIN NULL; END; END-EXEC
+               EXEC SQL CREATE OR REPLACE PROCEDURE GREET(A VARCHAR2,
+                 B VARCHAR2) IS BEGIN NULL; END; END-EXEC
+               EXEC SQL EXECUTE BEGIN GREET('Ann'); END; END-EXEC
+               MOVE SQLCODE TO SHOWN
+               DISPLAY "GREET" SHOWN
+               EXEC SQL CREATE PROCEDURE WRONG IS
+                 BEGIN NOWHERE; END; END-EXEC
+               MOVE SQLCODE TO SHOWN
+               DISPLAY "WRONG" SHOWN " " SQLWARN5
+               EXEC SQL EXECUTE
+                 BEGIN :TODAY := DATE '1999-12-31'; END;
+               END-EXEC
+               DISPLAY TODAY
+    ```
+
+    ```
+    GREET -6550
+    WRONG     0 W
+    99-12-31
+    ```
+
+  - Test: `the_example_of_units_and_formats_by_the_interpreter` (`apps/cobaltite-cli/tests/guide_sqlerrd.rs`).
 - An overloaded name whose parameters differ in PLS_INTEGER and NUMBER, called with NVL, GREATEST or the like of NULL (`P(NVL(NULL, 5))`), is refused:
   `a call of the overloaded P with an argument whose type is not known before it runs, such as a CASE with results of different types, or a function whose numeric type was not measured`. Put the value into a variable of the type wanted, and give that.
 - A subprogram with a parameter `OUT CHAR` or `IN OUT CHAR` (or NCHAR), whose argument is not a CHAR, is refused before the block runs, also a stored one and by CALL:
@@ -201,7 +257,7 @@ it goes to the answers of the description of the input; a statement without an a
   to the element type as an assignment converts them (a number into a VARCHAR2, a text which is a
   number into a NUMBER). A host table `:T` whole is the target as any collection. An associative
   array indexed by VARCHAR2 is PLS-00657 at the target, with ORA-03056 and Statement ignored; a
-  target which is no collection is refused ([evidence.md](../../evidence/plsql.md#plsql-static-sql)).
+  target which is no collection is PLS-00497, with ORA-03056 ([evidence.md](../../evidence/plsql.md#plsql-static-sql)).
 - RETURNING ... INTO of INSERT, UPDATE and DELETE (LR 23, ch. 14, "RETURNING INTO Clause"): the
   values go into variables, a record, or host variables, converted as an assignment converts them.
   With no row SQL%ROWCOUNT is 0 and the targets are undefined (`UPL002`, above). More than one row is
@@ -281,7 +337,7 @@ it goes to the answers of the description of the input; a statement without an a
   statement as written. Stored subprograms take the same way ([evidence.md](../../evidence/plsql.md#plsql-static-sql)).
 - Static SQL takes variables and columns of DATE, TIMESTAMP, RAW, ROWID and BOOLEAN (LR 23,
   ch. 4): SELECT INTO, BULK COLLECT and RETURNING INTO put them into variables of those types (a
-  DATE or TIMESTAMP from the default formats of the database; RAW as hexadecimal characters, with
+  DATE or TIMESTAMP of the database as it is; RAW as hexadecimal characters, with
   ORA-06502 "raw variable length too long" beyond 2n; ROWID as its characters; BOOLEAN), and
   variables of RAW, DATE and BOOLEAN are bound as those types in the SQL. With answers the values
   are texts which fit the same way, and stored subprograms go the same way
@@ -352,17 +408,16 @@ it goes to the answers of the description of the input; a statement without an a
     AL32UTF8 and two times at JA16SJIS, at most 32767. A longer value is ORA-06502.
     - A longer value or declared length makes the bind larger, as with a database (below), in a block, a CALL
       and the elements of a host table.
-    - A `PIC X(32767)` with PICX=VARCHAR2 gets at most 32764 bytes with NLS_LANG in AL32UTF8 and 32766 in
-      JA16SJIS, where that is the set of the database: a longer value is ORA-06502, also with
-      `plsql = "database"`.
+    - A `PIC X(32767)` with PICX=VARCHAR2 gets all its 32767 bytes, also with `plsql = "database"` and in the elements of
+      a host table: the bind counts bytes (Developer's Guide 26, 4.1.2.20). A program whose block gives 32765 bytes or more in AL32UTF8, or 32767 in
+      JA16SJIS, UTF8 or JA16EUC, gets the value and SQLCODE 0, where it was ORA-06502 (SQLCODE -6502). Nothing is to do, unless the program tests for that error.
     - A block which `EXECUTE IMMEDIATE` runs has for a text of `USING OUT` or `IN OUT` the length of that
       variable, for a parameter that of its argument, and for a CHAR or NCHAR which is only OUT 2000 bytes or 1000
       characters, as measured on Oracle Database Free 23.26.4.
     - A value which goes with more than 32767 bytes is a LONG for Oracle, which the interpreter does not have.
       A block or CALL with such a host variable is refused before it runs, with `not supported yet in PL/SQL: the
-      value of the text bind variable 1 of a block of PL/SQL or CALL has 40000 bytes`. It concerns a text from
-      32765 bytes in AL32UTF8, 32767 in JA16SJIS, UTF8 and JA16EUC and 32768 in US7ASCII, and a RAW from 32768
-      bytes. Let the database run the blocks of such a program:
+      value of the text bind variable 1 of a block of PL/SQL or CALL has 40000 bytes`. It concerns a text or a
+      RAW from 32768 bytes. Let the database run the blocks of such a program:
 
       ```toml
       [database]
@@ -388,8 +443,8 @@ it goes to the answers of the description of the input; a statement without an a
       characters goes to the database, and only Oracle's own limits are left:
       - 8191 characters of NLS_LANG where its bytes fit them: the bind above, whose sizes and cuts
         were measured.
-      - Else the most characters within 32767 bytes (32767 in US7ASCII, 16383 in JA16SJIS, 10922 in
-        UTF8), which a block takes as a VARCHAR2.
+      - Else, in a block or CALL, 32767 bytes, which it takes as a VARCHAR2. In a statement of SQL the most characters within
+        32767 bytes (32767 in US7ASCII, 16383 in JA16SJIS, 10922 in UTF8).
       - Else as many characters as its bytes need, which the database takes as a LONG: a block takes
         it, SQL refuses it with ORA-01461 except into a LONG or CLOB column.
       - A PIC N value the same way, in UTF-8: 8191 characters of up to 4 bytes, else a LONG.
@@ -398,12 +453,13 @@ it goes to the answers of the description of the input; a statement without an a
       - The elements of a host table of VARCHAR2 in a block (6-10 to 6-13) are sized to the longest of
         them and to their declared length (`an_element_of_a_host_table_sized_to_it_t0569`):
         - 8000 characters of NLS_LANG where they fit (2000 for a table which goes as CHAR, such as
-          EXEC SQL VAR STRING), else the most within 32767 bytes, the most of a VARCHAR2 of PL/SQL
+          EXEC SQL VAR CHARZ), else 32767 bytes, the most of a VARCHAR2 of PL/SQL
           (PL/SQL Language Reference 19, "VARCHAR2 Data Type").
-        - An element with more bytes than those characters have (32764 in AL32UTF8, 32766 in JA16SJIS
-          and UTF8, 32767 in US7ASCII) is refused before the block, in run and in Java, and so is
-          a CHARF of more than 32767 bytes: ODPI-C has no dynamic buffer for a table.
-        - Java refuses an element of exactly 32767 bytes too (NLS_LANG in US7ASCII), as not supported yet.
+        - An element of more than 32767 bytes, a CHARF too, is refused before the block, in run and in Java:
+          ODPI-C has no dynamic buffer for a table.
+        - Java refuses an element of exactly 32767 bytes too, as not supported yet, as its JDBC driver takes and gives
+          at most 32766: before the block for one which goes in, and after it for one which the block gives, whose
+          changes since its last COMMIT are then undone. Not so with NLS_LANG and the database in JA16SJIS, where the elements go as hexadecimal characters.
       - Java does the same, except where JDBC cannot send a value as run does: a text of more than
         32767 bytes in a block or CALL (Java has it in a local VARCHAR2 of the block) and a PIC N of
         more than 32764 bytes of UTF-8 (JDBC sends an NCLOB) are refused as not supported in Java
@@ -431,8 +487,7 @@ it goes to the answers of the description of the input; a statement without an a
       - At a database in JA16SJIS the JDBC driver needs orai18n.jar for a text of more than 16383
         characters in a block, and fails with ORA-17056 without it. With it Java gives the same as run.
       - In a block or CALL a `PIC X` with PICX=VARCHAR2 is bound by its declared length where that is
-        longer than its value, at most 32767 bytes (32766 with NLS_LANG in JA16SJIS or UTF8, 32764 in
-        AL32UTF8): Oracle gives an output host variable up to its declared length (Programmer's
+        longer than its value, at most 32767 bytes: Oracle gives an output host variable up to its declared length (Programmer's
         Guide 10.2, VARCHAR2 on 4-7 and 4-8), while its trailing blanks do not go in (4-23).
         - So is a `PIC X` which EXEC SQL VAR makes a text without a length field (VARCHAR2, STRING),
           whatever PICX is.
@@ -724,9 +779,8 @@ the block gives back as many elements as the PL/SQL table has after it.
   of SELECT).
 - The elements are those which the database binds (Pro\*COBOL Programmer's Guide 10.2, 6-11, Table
   6-1): NUMBER for a numeric host table, a CHAR of the bytes of the element for a PIC X one (CHARF;
-  19c, 4.1.2.2 GUID-C6E97CC3, 6.6 GUID-F737A34F), CHAR(2000) for the other texts which
-  go as CHAR (EXEC SQL VAR such as STRING), and VARCHAR2(8000) for PICX=VARCHAR2 or EXEC SQL VAR
-  VARCHAR2, or the larger sizes of the database for longer elements ([above](#the-interpreter-of-plsql)). A CHARF host variable outside a table is a CHAR of its bytes in a block too.
+  19c, 4.1.2.2 GUID-C6E97CC3, 6.6 GUID-F737A34F), VARCHAR2(8000) for PICX=VARCHAR2, a VARCHAR, and EXEC SQL VAR
+  VARCHAR2, STRING, VARCHAR and LONG VARCHAR, and CHAR(2000) for CHARZ and LONG, or the larger sizes of the database for longer elements ([above](#the-interpreter-of-plsql)). A CHARF host variable outside a table is a CHAR of its bytes in a block too.
   - A CHARF element or variable has the value which came, with the trailing blanks of the item;
     what the block gives it is padded to the bytes, and compared blank-padded (measured: for a
     PIC X(4), LENGTH(:T(1)) of "AB  " is 4, and 4 after :T(2) := 'ZZ' and after :C := 'Q').
@@ -740,6 +794,21 @@ the block gives back as many elements as the PL/SQL table has after it.
     PL/SQL then is in no manual; a block which only reads them runs. Tests:
     `a_charf_given_a_value_with_the_interpreter_at_this_database_t0391` (tests/oracle_sjis.rs),
     `a_database_in_ja16sjis_counts_the_bytes_of_its_set_t0455` (cobaltite-description).
+  - Who is affected: with PICX=CHARF, a program with a host table of STRING, VARCHAR or LONG VARCHAR in a block, which went as CHAR(2000).
+
+    | The program | Was | Is | To do |
+    | --- | --- | --- | --- |
+    | gives an element a value, `:S(2) := 'ZZ'` | padded with blanks to the end of the item | `ZZ`, then the LOW-VALUE of STRING, or the length 2 of a VARCHAR | nothing, or pad with RPAD in the block |
+    | compares an element with a text with blanks behind, `:S(1) = 'A '` | true for `A` | false | RTRIM, or a CHARF host table |
+    | passes the table to a parameter TABLE OF VARCHAR2 | ORA-06550 (SQLCODE -6550) | runs; Java refuses it where NLS_LANG and the database are in JA16SJIS | nothing |
+    | passes it to a parameter TABLE OF CHAR | ran | ORA-06550 (SQLCODE -6550, PLS-00418), as the type of the table is another | make the parameter a TABLE OF VARCHAR2, or the host table a CHARF: `EXEC SQL VAR S IS CHARF(n)`, or a `PIC X` without EXEC SQL VAR. Java takes only the first |
+    | uses it in Java | refused | runs by its elements; as a whole as told above | nothing |
+
+  - Refused before the block runs, by `plsql = "database"`, with NLS_LANG in another set than the database: an element which goes as a CHAR and which is so long that
+    Oracle may give the block too small a LENGTH (2846 for 3000 letters, NLS_LANG in US7ASCII). For CHARZ and LONG more than 2000 bytes in US7ASCII, 4000 in JA16SJIS
+    (8001 of ASCII characters), 6000 in UTF8 and 8000 in AL32UTF8; for CHARF more than 8001 bytes, but in JA16SJIS. Set NLS_LANG to the set of the database, or let the
+    table go as VARCHAR2. A table to which the block only gives values runs, and so do the interpreter and Java with their own variables
+    ([evidence.md](../../evidence/sql.md#plsql-char-tables-in-another-set)).
   - A CHAR(2000) element keeps the length of the value which OCI gave it, and of a copy from another
     element of the same table; an assignment of any other value pads it to 2000 characters
     (measured: LENGTH(:T(3)) of "C" is 1; :T(2) := 'ZZ' gives 2000 characters).

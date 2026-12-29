@@ -428,6 +428,10 @@ fn filetype_in_a_program_hrcdrhcdir37() {
     let status = with("FILETYPE\"21\"").replace("    RECORD KEY K.\n", "    RECORD KEY K FILE STATUS S.\n").replace("PROCEDURE DIVISION.\n", "WORKING-STORAGE SECTION.\n       01 S PIC XX.\n       PROCEDURE DIVISION.\n");
     let errors = lowered(&status).unwrap_err();
     assert!(errors.iter().any(|e| e.starts_with("not supported: FILE STATUS of F with FILETYPE\"21\" after its SELECT, as no page tells")), "{errors:?}");
+    // The other way round too: 21 for the SELECT, and another value after it.
+    let other = format!("      $SET FILETYPE\"21\"\n{}", status.replacen("$SET FILETYPE\"21\"", "$SET FILETYPE\"0\"", 1));
+    let errors = lowered(&other).unwrap_err();
+    assert!(errors.iter().any(|e| e.starts_with("not supported: FILE STATUS of F with FILETYPE\"0\" after its SELECT, as no page tells")), "{errors:?}");
     // Back before the second SELECT: neither F nor its OPEN has it.
     let around = base.replace("    RECORD KEY K.\n", "    RECORD KEY K.\n      $SET FILETYPE\"21\"\n       SELECT G ASSIGN TO 'G'.\n      $SET FILETYPE\"0\"\n").replace("PROCEDURE DIVISION.\n", "FD G.\n       01 Q PIC X.\n       PROCEDURE DIVISION.\n");
     assert_eq!(shown_in_a_folder("filetype-around", &around), ("STARTED\nDONE\n".to_string(), vec!["F".to_string()]));
@@ -473,10 +477,10 @@ fn filetype_21_for_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37() {
 }
 
 /// "FILETYPE=21 コンパイラ指令が有効になっている場合は、常に、RM/COBOL ファイル状態コードが返されます" (BKCGCGRMSCS003 of 2.3 Update 1 to 11.0;
-/// uxs1742952241456 of 12.0), for a file of any organization: FILE STATUS is refused before anything runs, as those statuses are not
-/// given. IDXFORMAT alone does not give them, so with "21" and a file which is not indexed the statuses are the usual ones.
+/// uxs1742952241456 of 12.0), for a file of any organization, whatever
+/// IDXFORMAT follows. IDXFORMAT alone does not give them. The page of 2.2 Update 2 (HRLHLHDRMF01U923) names RM alone, so FILE STATUS is refused there.
 #[test]
-fn file_status_with_filetype_21_refused_bkcgcgrmscs003_uxs1742952241456() {
+fn file_status_with_filetype_21_bkcgcgrmscs003_uxs1742952241456() {
     let program = |set: &str, organization: &str| {
         fixed(
             set,
@@ -487,21 +491,27 @@ fn file_status_with_filetype_21_refused_bkcgcgrmscs003_uxs1742952241456() {
             ),
         )
     };
-    let refused = "not supported: FILE STATUS of F with FILETYPE\"21\", with which the statuses of all files are those of RM/COBOL (BKCGCGRMSCS003), as they are not given here";
-    for organization in ["ORGANIZATION SEQUENTIAL", "ORGANIZATION LINE SEQUENTIAL", "ORGANIZATION RELATIVE"] {
-        for set in ["FILETYPE\"21\"", "FILETYPE\"21\" IDXFORMAT\"0\""] {
-            assert_eq!(lowered(&program(set, organization)).unwrap_err(), [refused], "{set} {organization}");
-        }
-        for set in ["", "IDXFORMAT\"21\"", "FILETYPE\"21\" FILETYPE\"0\""] {
+    // F is open already when G, a second SELECT of its path, is opened: 9/065 is 93.
+    let two = |set: &str, organization: &str| {
+        let of_g = organization.replace("RECORD KEY K", "RECORD KEY KG");
+        program(set, organization)
+            .replace("       DATA DIVISION.", &format!("           SELECT G ASSIGN TO 'FT21NONE'\n           {of_g}\n           FILE STATUS ST.\n       DATA DIVISION."))
+            .replace("       WORKING-STORAGE", "       FD G.\n       01 RG.\n           03 KG PIC XX.\n           03 XG PIC XX.\n       WORKING-STORAGE")
+            .replace("OPEN INPUT F", "OPEN OUTPUT F\n           OPEN INPUT G")
+    };
+    for organization in ["ORGANIZATION SEQUENTIAL", "ORGANIZATION RELATIVE", "ORGANIZATION INDEXED ACCESS DYNAMIC RECORD KEY K"] {
+        for (set, locked) in [("FILETYPE\"21\"", "93\n"), ("FILETYPE\"21\" IDXFORMAT\"0\"", "93\n"), ("", "9A\n"), ("IDXFORMAT\"21\"", "9A\n"), ("FILETYPE\"21\" FILETYPE\"0\"", "9A\n")] {
             assert_eq!(shown(&program(set, organization)), "35\n", "{set} {organization}");
+            let path = std::env::temp_dir().join(format!("ft21-{}", std::process::id()));
+            assert_eq!(shown(&two(set, organization).replace("FT21NONE", path.to_str().unwrap())), locked, "{set} {organization}");
+            let _ = std::fs::remove_file(&path);
         }
     }
-    let indexed = "ORGANIZATION INDEXED ACCESS DYNAMIC RECORD KEY K";
-    for set in ["FILETYPE\"21\"", "FILETYPE\"21\" IDXFORMAT\"0\""] {
-        assert_eq!(lowered(&program(set, indexed)).unwrap_err(), [refused], "{set} {indexed}");
-    }
-    for set in ["", "FILETYPE\"21\" FILETYPE\"0\"", "IDXFORMAT\"21\""] {
-        assert!(lowered(&program(set, indexed)).is_ok(), "{set} {indexed}");
+    let source = program("FILETYPE\"21\"", "ORGANIZATION SEQUENTIAL");
+    let errors = lowered_at(&source, "MF:VC-2.2-U2").unwrap_err();
+    assert!(errors.iter().any(|e| e.starts_with("not supported: FILE STATUS of F with FILETYPE\"21\" in 2.2 Update 2, as the page")), "{errors:?}");
+    for syntax in ["MF:LEVEL-18", "MF:VC-2.3-U2", "MF:VC-3.0", "MF:VC-12.0"] {
+        assert!(lowered_at(&source, syntax).is_ok(), "{syntax}");
     }
 }
 

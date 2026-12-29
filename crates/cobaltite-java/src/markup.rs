@@ -11,7 +11,7 @@
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_ir::{misplaced, Cut, Expression, InProgram, Markup, Operand, Operation, Place, Subscript, Table};
+use cobaltite_ir::{misplaced, Expression, InProgram, Markup, Operand, Operation, Place, Subscript, Table};
 use cobaltite_runtime::markup::{Element, Generate, Indicator, ParseJson, Parts, Shape, XmlForm};
 use cobaltite_runtime::{Decimal, Kind};
 use cobaltite_semantics::{Definition, ItemId};
@@ -19,7 +19,6 @@ use serde::Serialize;
 
 use crate::statements::Reach;
 use crate::syntax::{body, Result};
-use crate::encoded::quoted_text;
 use crate::texts::quoted;
 use crate::Translator;
 
@@ -77,6 +76,8 @@ struct TableOf {
     which: usize,
     min: u64,
     max: u64,
+    /// What is decided for a number below `min`: the code, "accept" or "refuse", and the text. `None` where that is no point.
+    point: Option<[String; 3]>,
 }
 
 /// What `CobolMarkup.generateOf` reads.
@@ -89,6 +90,8 @@ struct Generating {
 /// Makes a statement for Java, with what its code has to find.
 #[derive(Default)]
 struct Maker<'a> {
+    /// What is decided for a number of occurrences below the first of OCCURS (URR060).
+    below_first: [String; 3],
     counts: Vec<&'a Expression>,
     names: Vec<&'a Place>,
     /// The indicators which are not in the group.
@@ -107,7 +110,7 @@ fn item_in(p: &Place, root: &Place) -> Option<ItemOf> {
         name: p.name.clone(),
         kind: (*p.kind).clone(),
         codes: match &*p.kind {
-            Kind::Edited(e) | Kind::NationalEdited(e) => Some(e.symbol_codes()),
+            Kind::Edited(e) | Kind::NationalEdited(e) => Some(e.codes().into_iter().map(char::from).collect()),
             _ => None,
         },
         outside: None,
@@ -126,7 +129,8 @@ impl<'a> Maker<'a> {
         if count.is_none() {
             self.counts.push(&t.count);
         }
-        TableOf { count, which: self.counts.len().saturating_sub(1), min: t.min, max: t.max }
+        let point = (t.is_point && t.min > 0).then(|| self.below_first.clone());
+        TableOf { count, which: self.counts.len().saturating_sub(1), min: t.min, max: t.max, point }
     }
 
     fn element(&mut self, e: &'a Element<InProgram>, root: &Place) -> Element<InJava> {
@@ -313,7 +317,7 @@ impl<'a> Translator<'a> {
     }
 
     fn markup_operation(&mut self, m: &'a Markup) -> Result<()> {
-        let mut maker = Maker::default();
+        let mut maker = Maker { below_first: crate::files::decision("URR060", &self.ir.unspecified), ..Maker::default() };
         let constant = format!("{}_{}", if matches!(m, Markup::Generate(g) if g.xml.is_some()) { "XML" } else { "JSON" }, self.sql_statements.len() + 1);
         let (about, class, json) = match m {
             Markup::Generate(g) => {
@@ -325,8 +329,7 @@ impl<'a> Translator<'a> {
             Markup::StartXml(_) => return self.no("XML PARSE"),
         };
         let json = json.expect("it is made of what serde writes");
-        // A constant of Java has 65535 bytes at most, and one of these two for a character: `CobolMarkup` joins them.
-        let json = json.as_bytes().chunks(20_000).map(quoted).collect::<Vec<_>>().join(", ");
+        let json = quoted(json.as_bytes());
         self.sql_statements.push(format!("    /** {about} */\n    private static final CobolMarkup.{class} {constant} = CobolMarkup.{}Of({json});", class.to_lowercase()));
 
         let outer = self.sql_indices.replace(Vec::new());
@@ -411,30 +414,21 @@ impl<'a> Translator<'a> {
         let mut first = Place { cut: None, ..s.place.clone() };
         first.subscripts.push(Subscript { value: Expression::Number(Decimal::new(1, 0)), max: table.max, stride: table.stride, within: None });
         let first = self.area_of(item, &first)?;
-        let size = match &s.place.cut {
-            Some(cut) => self.markup_length(&s.place, cut)?,
-            None => s.place.size.to_string(),
-        };
+        let size = self.length_now(&s.place)?;
         Ok(format!("{first}.within(0, {size})"))
     }
 
     fn markup_area(&mut self, p: &Place) -> Result<String> {
         let Some(item) = p.item else { return self.no(format!("{} here", p.name)) };
-        let Some(cut) = &p.cut else { return self.area_of(item, p) };
+        if p.cut.is_none() {
+            return self.area_of(item, p);
+        }
         if p.part.is_some() {
             return self.no(format!("a part of {}, whose length depends on an item, here", p.name));
         }
         let area = self.area_of(item, &Place { cut: None, ..p.clone() })?;
-        let size = self.markup_length(p, cut)?;
+        let size = self.length_now(p)?;
         Ok(format!("{area}.within(0, {size})"))
-    }
-
-    /// The length of a group with an OCCURS DEPENDING ON at its end, after a check of the number of
-    /// occurrences, which can have a sign.
-    fn markup_length(&mut self, p: &Place, cut: &Cut) -> Result<String> {
-        let count = self.number(&cut.count)?.code;
-        let fixed = self.whole_size(p) - cut.max as usize * cut.stride;
-        Ok(format!("{fixed} + {} * Cobol.occurrences({count}, {}, {}, {}, {})", cut.stride, cut.least, cut.max, crate::texts::point_of_count(cut.is_point, cut.least), quoted_text(&p.name)))
     }
 }
 

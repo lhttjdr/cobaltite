@@ -19,6 +19,7 @@
 **`RETURN-CODE` 是 `COMP`，所以以参数得到它的程序需要 `COMP`，而不是 `COMP-5`**（HRCDRHCDIR5S、GUID-A34A0AD2）。受影响的是带有 `CALL ... USING RETURN-CODE` 且对方程序使用 `COMP-5` 的程序；在那里值 1 成为 16777216：
 
 ```cobol
+      $SET NOP64
        IDENTIFICATION DIVISION.
        PROGRAM-ID. MAIN.
        PROCEDURE DIVISION.
@@ -44,6 +45,7 @@
 ```
 
 - **办法：**把参数描述为 `PIC S9(9) COMP`，或设定 `RTNCODE-TYPE"COMP5"`，这时 `RETURN-CODE` 是 `COMP-5`。两种办法都显示 1。
+- **没有给出平台时，`RETURN-CODE` 的长度未知**，这个 `CALL` 会被拒绝：如本例用 `NOP64` 指定 4 字节，或者设置 `platform`（[长度在哪里起作用](directives.md)）。长度为 8 字节时，参数写作 `PIC S9(18) COMP`。
 - 使用 `COMP` 的参数原来是错的，现在是对的：无需改动。
 - 使用 `RTNCODE-SIZE"2"` 和 `RTNCODE-TYPE"COMP5"` 时，参数是 `PIC S9(4) COMP-5`；原来按 `COMP` 读取。
 - 不受影响：`CALL` 之后的 `RETURN-CODE`、运行的状态，以及 `CALL ... GIVING`。

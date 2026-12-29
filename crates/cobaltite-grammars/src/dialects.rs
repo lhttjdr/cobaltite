@@ -107,6 +107,8 @@ pub struct Dialect {
     /// The levels which the policy gives the points of the BASIS mechanism of Micro Focus, met while the lines are
     /// read (T0484); see [`Dialect::with_unspecified`].
     pub basis_levels: BasisLevels,
+    /// The same for the points of [`CONDITION_POINTS`].
+    pub condition_levels: [cobaltite_rules::unspecified::Level; CONDITION_POINTS.len()],
 }
 
 /// The levels of the points of behaviour no manual settles which the BASIS mechanism of Micro Focus meets before
@@ -114,6 +116,9 @@ pub struct Dialect {
 /// those of [`BASIS_POINTS`], in their order, each `refuse` unless the policy says otherwise.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct BasisLevels(pub [cobaltite_rules::unspecified::Level; BASIS_POINTS.len()]);
+
+/// The points of conditional compilation of Micro Focus, which are met while the lines are read, and that of REPLACE in EXEC SQL.
+pub const CONDITION_POINTS: [&str; 3] = ["USR011", "USR013", "USR014"];
 
 /// The points of [`BasisLevels`].
 pub const BASIS_POINTS: [&str; 9] = ["UDI069", "USR003", "USR004", "USR005", "USR006", "USR007", "USR008", "USR009", "USR010"];
@@ -685,7 +690,7 @@ impl WordDirectives {
 }
 
 const fn dialect(name: &'static str, title: &'static str) -> Dialect {
-    Dialect { name, title, versions: &[], version: None, words: None, list: None, word_directives: WordDirectives::NONE, outside: None, pro_cobol: None, pro_cobol_options: crate::pro_cobol::Options::DEFAULT, open_esql: false, platform: None, layout_checks: true, cr_ends_lines: false, basis_levels: BasisLevels::REFUSE }
+    Dialect { name, title, versions: &[], version: None, words: None, list: None, word_directives: WordDirectives::NONE, outside: None, pro_cobol: None, pro_cobol_options: crate::pro_cobol::Options::DEFAULT, open_esql: false, platform: None, layout_checks: true, cr_ends_lines: false, basis_levels: BasisLevels::REFUSE, condition_levels: [cobaltite_rules::unspecified::Level::Refuse; CONDITION_POINTS.len()] }
 }
 
 /// A dialect whose versions are in its file of releases (`cobaltite_rules::releases`).
@@ -718,6 +723,17 @@ include!(concat!(env!("OUT_DIR"), "/word_tables.rs"));
 /// The words of a table of `words/mf`, which the releases of Micro Focus name (`words` in `releases/MF.toml`).
 fn micro_focus_table(name: &str) -> &'static str {
     WORD_TABLES.iter().find(|(n, _)| *n == name).map(|(_, words)| *words).unwrap_or_else(|| unreachable!("no table {name}"))
+}
+
+/// Whose rules about the operands of COPY REPLACING and REPLACE count, see [`Dialect::operand_rules`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum OperandRules {
+    MicroFocus,
+    /// "partial-word-1 consists of one text word", "partial-word-2 consists of zero or one text word" (Enterprise COBOL 6.5 Language
+    /// Reference, COPY and REPLACE statements). Its other rules are not looked at.
+    Ibm,
+    /// cobc 3.2 takes nothing else than one word or literal after LEADING and TRAILING (measured: a syntax error).
+    GnuCobol,
 }
 
 /// How the COPY statement of a dialect can change the names of a copybook, see [`Dialect::copy_renaming`].
@@ -860,6 +876,38 @@ impl Dialect {
         self.name != "GC"
     }
 
+    /// Whether `>=` is one text-word of COPY REPLACING and REPLACE, and `#` a part of one: `#` stands before a data name for Micro
+    /// Focus (tzq1742952433174 of Visual COBOL 12.0). See `cobaltite_cobol::sources::Replacing::with_words_of_micro_focus`.
+    pub fn has_text_words_of_micro_focus(&self) -> bool {
+        self.name == "MF"
+    }
+
+    /// The rules about the operands of COPY REPLACING and REPLACE; `None` where they are not looked at.
+    pub fn operand_rules(&self) -> Option<OperandRules> {
+        match self.name {
+            "MF" => Some(OperandRules::MicroFocus),
+            "IBM" => Some(OperandRules::Ibm),
+            "GC" => Some(OperandRules::GnuCobol),
+            _ => None,
+        }
+    }
+
+    /// Whether a closed literal which another quotation mark continues has a quotation mark in it (HRLHLHCPRO01U070).
+    pub fn joins_closed_literals(&self) -> bool {
+        self.name == "MF"
+    }
+
+    /// Whether COPY is a word of the comment in a comment-entry: for Micro Focus, but not with OSVS (HRLHLHCOMP02).
+    pub fn has_no_copy_in_comment_entries(&self) -> bool {
+        self.name == "MF" && !self.word_directives.osvs
+    }
+
+    /// Whether one COPY of those which are in each other can have REPLACING, and the text which it or REPLACE makes has no COPY and
+    /// no REPLACE statement (HRLHLHCOMP02, HRLHLHCOMP03).
+    pub fn has_one_replacing(&self) -> bool {
+        self.name == "MF"
+    }
+
     /// Whether the dialect has debugging lines with this indicator: `D` in the indicator area,
     /// or the floating `>>D`. The standard has the first since 1985 (FIPS 21-2, 7.3), the
     /// second since 2002 (6.2.7 of the FCD of 2001), and has neither since 2014, which
@@ -892,6 +940,25 @@ impl Dialect {
         let Some(text) = set_text(directive) else { return before };
         let text = self.outside.and_then(|o| o.expand(&text).ok()).unwrap_or(text);
         by_acu("ACUUNDERSCORE", &text, before, self.version)
+    }
+
+    /// How much of a COBOL word counts: IDENTIFIERLEN of Micro Focus, 30 or 31 characters, or 62 or 128 bytes, and 128
+    /// by default (GUID-E0DE015B), as the directives from outside the source have it. `None` for the versions without the
+    /// directive, and for other dialects: nothing is cut there.
+    pub fn identifier_length(&self) -> Option<usize> {
+        if self.name != "MF" || !cobaltite_rules::options::cuts_long_words(self.version) {
+            return None;
+        }
+        Some(self.outside.map_or(128, |o| o.outside.iter().fold(128, |n, t| identifier_length_by(t, n, self.version))))
+    }
+
+    /// The same after this directive, when it was `before`: `$SET` with IDENTIFIERLEN, ACU or DIALECT, which the options
+    /// allow only on the first line.
+    pub fn identifier_length_after(&self, directive: &Rc<Tree>, before: Option<usize>) -> Option<usize> {
+        let before = before?;
+        let Some(text) = set_text(directive) else { return Some(before) };
+        let text = self.outside.and_then(|o| o.expand(&text).ok()).unwrap_or(text);
+        Some(identifier_length_by(&text, before, self.version))
     }
 
     /// Whether a line with `|` in its indicator area is a comment line: ACUCOMMENT of Micro Focus,
@@ -1081,12 +1148,58 @@ impl Dialect {
         characters_by(&text, before, self.version)
     }
 
+    /// The level which the policy gives one of [`CONDITION_POINTS`].
+    pub fn level_of_condition_point(&self, code: &str) -> cobaltite_rules::unspecified::Level {
+        CONDITION_POINTS.iter().position(|c| *c == code).map_or(cobaltite_rules::unspecified::Level::Refuse, |i| self.condition_levels[i])
+    }
+
+    /// What the conditional compilation of Micro Focus asks of the directives, those from outside the source first.
+    fn conditions(self) -> cobaltite_cobol::sources::conditional_compilation::MicroFocus {
+        use cobaltite_cobol::sources::conditional_values::Value;
+        use cobaltite_rules::options::{is_set, named_values};
+        /// CONSTANT N(3) and N"text" (HRCDRHCDIR24); DEFINE has TRUE and FALSE in parentheses too (GUID-57C303C9).
+        fn values(text: &str, directive: &str) -> Vec<(String, Value)> {
+            let of = |around: char, value: &str| match value.trim() {
+                _ if around != '(' => Value::Text(value.to_string()),
+                v if directive == "DEFINE" && v.eq_ignore_ascii_case("TRUE") => Value::Bool(true),
+                v if directive == "DEFINE" && v.eq_ignore_ascii_case("FALSE") => Value::Bool(false),
+                // The page has quotes for text, but parentheses around a text in quotes are taken elsewhere too.
+                v => match v.strip_prefix('"').and_then(|v| v.strip_suffix('"')) {
+                    Some(text) => Value::Text(text.to_string()),
+                    None => v.parse().map_or_else(|_| Value::Unknown(format!("{directive} gives it {v}, which is no integer")), Value::Number),
+                },
+            };
+            named_values(text, directive).into_iter().map(|(name, around, value)| (name, of(around, &value))).collect()
+        }
+        let expand = move |text: String| self.outside.and_then(|o| o.expand(&text).ok()).unwrap_or(text);
+        cobaltite_cobol::sources::conditional_compilation::MicroFocus {
+            given: self.outside.map(|o| o.outside.to_vec()).unwrap_or_default(),
+            text_of: Box::new(move |directive| set_text(directive).map(expand)),
+            is_set: Box::new(move |given, asked| is_set(given, asked, self.version)),
+            constants_of: |text| values(text, "CONSTANT"),
+            parameters_of: |text| values(text, "DEFINE"),
+            // lrcomp of Net Express 3.0 to 4.0 and Server Express 1.0 to 4.0: levels 11 and 12.
+            cuts_quotients: self.micro_focus_level().is_some_and(|l| matches!(l, 11 | 12)),
+            binlit_of: cobaltite_rules::options::binlit_of,
+            // The English page of 11.0 is the first which tells it; the Japanese ones up to 11.0 do not.
+            booleans_need_binlit: self.version.is_none() || self.micro_focus_level().is_some_and(|l| l >= 24),
+            refusal: Box::new(move |code, place| {
+                use cobaltite_rules::unspecified::{registry, Decision, Policy};
+                match registry().decide(code, &Policy::all(self.level_of_condition_point(code))) {
+                    Decision::Refuse(r) => r.with(place),
+                    // The points have no value to accept.
+                    Decision::Accept { .. } => format!("{place}, which Cobaltite does not carry out"),
+                }
+            }),
+        }
+    }
+
     /// The directives of a source, with LOCALSOURCEFORMAT as this dialect has it.
     pub fn with_formats(self, directives: CompilerDirectives) -> CompilerDirectives {
         // And DEFINE of Micro Focus, in `$SET` and from outside the source (GUID-57C303C9).
         let outside = self.outside.map(|o| o.outside.iter().flat_map(|t| defines_of(t)).collect::<Vec<_>>()).unwrap_or_default();
         let directives = match self.name {
-            "MF" => directives.with_format_directives(move |directive| self.source_format_after(directive)),
+            "MF" => directives.with_format_directives(move |directive| self.source_format_after(directive)).with_micro_focus(self.conditions()),
             _ => directives,
         };
         // The lines which Pro*COBOL reads, by its FORMAT and IRECLEN (crate::pro_cobol::Options).
@@ -1172,6 +1285,7 @@ impl Dialect {
             // Tabs are padded before, see [`Dialect::characters`].
             .with_tabs_in_one_column(self.name == "MF")
             .with_byte_columns(self.counts_bytes())
+            .with_free_lines_of_250(self.micro_focus_level().is_some_and(|l| l < 19))
     }
 
     /// Whether a column of the source is a byte of its encoding (`--encoding`, UTF-8 by default), so
@@ -1369,6 +1483,7 @@ impl Dialect {
         for (i, code) in BASIS_POINTS.iter().enumerate() {
             self.basis_levels.0[i] = policy.level_of(code, cobaltite_rules::unspecified::registry().point(code));
         }
+        self.condition_levels = CONDITION_POINTS.map(|code| policy.level_of(code, cobaltite_rules::unspecified::registry().point(code)));
         self
     }
 
@@ -2627,6 +2742,35 @@ fn by_acu(directive: &str, text: &str, before: bool, version: Option<&str>) -> b
         }
     }
     is
+}
+
+/// IDENTIFIERLEN after directives with this text after `SET`. ACU sets "62" (GUID-338E190E); the options refuse other
+/// values than those of its page.
+fn identifier_length_by(text: &str, before: usize, version: Option<&str>) -> usize {
+    let parts = set_parts(text);
+    let mut most = before;
+    for (i, part) in parts.iter().enumerate() {
+        let SetPart::Name(name) = part else { continue };
+        // The name of a constant (HRCDRHCDIR24), not a directive.
+        if i > 0 && parts[i - 1] == SetPart::Name("CONSTANT".to_string()) {
+            continue;
+        }
+        match (name.replace('-', "").as_str(), parts.get(i + 1)) {
+            ("IDENTIFIERLEN", Some(SetPart::Text(n) | SetPart::Parenthesized(n))) => {
+                if let Some(n) = n.trim().parse().ok().filter(|n| [30, 31, 62, 128].contains(n)) {
+                    most = n;
+                }
+            }
+            ("ACU", _) => most = 62,
+            ("DIALECT", Some(SetPart::Text(d) | SetPart::Parenthesized(d))) => {
+                if let Some(directives) = cobaltite_rules::options::micro_focus_dialect_at(d, version) {
+                    most = identifier_length_by(directives, most, version);
+                }
+            }
+            _ => {}
+        }
+    }
+    most
 }
 
 /// Whether ALPHA-LIT-CONT"CR" holds after directives with this text after `SET`, when it did or

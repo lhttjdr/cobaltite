@@ -4,16 +4,22 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_rules::of_dialect::{CommasInSubscripts, Concatenation};
-use cobaltite_rules::{AfterTable, ComputedSubscripts, InitializeDepending, UnboundedReceiver};
+use cobaltite_rules::{ComputedSubscripts, FractionalPosition, InitializeDepending};
 use cobaltite_runtime::{Decimal, Figurative, Form, Kind, Repr};
 use cobaltite_semantics::{Definition, ProgramId, Target};
 
+use crate::length::Length;
 use crate::lower::Lowerer;
 use crate::rules::most_digits;
 use crate::syntax::{error, nodes, only, only_of, parts, text_of, unsupported, upper, Result};
 use crate::*;
 
 type Part = crate::syntax::Part;
+
+/// [MF] The refusal of what depends on the size of an address, where neither a directive nor the platform tells it.
+pub(crate) fn address_untold(what: &str) -> String {
+    format!("not supported: {what}, {}", cobaltite_rules::options::Settings::address_untold_why())
+}
 
 /// Repeated multiplication is as far as `**` goes.
 const MAX_EXPONENT: i128 = 100;
@@ -126,11 +132,11 @@ impl Lowerer<'_> {
     }
 
     /// The item which a level 88 is for, with the subscripts given to it.
-    pub fn conditional_variable(&self, node: &Rc<Tree>, (program, condition): (ProgramId, usize)) -> Result<Place> {
+    pub fn conditional_variable(&self, node: &Rc<Tree>, (program, condition): (ProgramId, usize), length: Length) -> Result<Place> {
         if let Some(place) = self.conditional_bits(node, (program, condition))? {
             return Ok(place);
         }
-        let place = self.conditional_variable_shown(node, (program, condition))?;
+        let place = self.conditional_variable_shown(node, (program, condition), length)?;
         let Some((_, there)) = self.around(program) else { return unsupported(node) };
         let level_88 = &there.program.conditions[condition];
         // [MF] A later $SET DBSPACE or NODBSPACE between the level 88 and the statement which uses it: it counts for what is
@@ -156,7 +162,7 @@ impl Lowerer<'_> {
     }
 
     /// The same, without the point UNC019: for what only shows the item, as USE FOR DEBUGGING on a condition-name.
-    pub fn conditional_variable_shown(&self, node: &Rc<Tree>, (program, condition): (ProgramId, usize)) -> Result<Place> {
+    pub fn conditional_variable_shown(&self, node: &Rc<Tree>, (program, condition): (ProgramId, usize), length: Length) -> Result<Place> {
         let name = self.name(node)?;
         if name.modifier.is_some() {
             return unsupported(node);
@@ -166,11 +172,29 @@ impl Lowerer<'_> {
         }
         let Some((_, there)) = self.around(program) else { return unsupported(node) };
         let definition = Definition::Item(there.program.conditions[condition].item);
-        self.place_in(Some(Target { program, definition }), &name.node, self.subscripts(&name.subscripts)?)
+        self.place_in(Some(Target { program, definition }), &name.node, self.subscripts(&name.subscripts)?, length)
     }
 
-    pub fn place(&self, node: &Rc<Tree>) -> Result<Place> {
-        let place = self.any_place(node)?;
+    pub fn place(&self, node: &Rc<Tree>, length: Length) -> Result<Place> {
+        let place = self.place_of_any_size(node, length)?;
+        self.needs_address_size(&place, node)?;
+        Ok(place)
+    }
+
+    /// [MF] Refuses a use of an item whose contents depend on the size of an address, where that is not told: a group with a
+    /// pointer in it, or what shares its storage with one (HRCDRHCDIR92; "the pointer size increases from 4 bytes to 8 bytes in
+    /// a 64-bit environment", wxl1742952461947).
+    pub(crate) fn needs_address_size(&self, place: &Place, node: &Tree) -> Result<()> {
+        let program = self.owner(place).program;
+        match place.item.is_some_and(|id| program.shows_untold_address(id)) {
+            true => error(node, address_untold(&format!("{}, whose length or contents depend on the size of a pointer", place.name))),
+            false => Ok(()),
+        }
+    }
+
+    /// The same, also where the item depends on the size of an address: for a statement in which that does not show.
+    fn place_of_any_size(&self, node: &Rc<Tree>, length: Length) -> Result<Place> {
+        let place = self.any_place(node, length)?;
         match &*place.kind {
             Kind::Pointer(_) => error(node, format!("{} is a pointer, and cannot be used here", place.name)),
             Kind::Object => error(node, format!("{} is an object reference, which only SET, INVOKE and conditions can have", place.name)),
@@ -179,7 +203,7 @@ impl Lowerer<'_> {
     }
 
     /// The same, also for pointers.
-    pub fn any_place(&self, node: &Rc<Tree>) -> Result<Place> {
+    pub fn any_place(&self, node: &Rc<Tree>, length: Length) -> Result<Place> {
         if let Some(value) = self.section_value(node) {
             return Ok(value);
         }
@@ -189,13 +213,14 @@ impl Lowerer<'_> {
         if let Some(counter) = report_counter(node) {
             return self.report_counter(&counter);
         }
+        self.refuse_current_date(node)?;
         let name = self.name(node)?;
         let subscripts = self.subscripts(&name.subscripts)?;
-        self.place_with(name, subscripts)
+        self.place_with(name, subscripts, length)
     }
 
-    fn place_with(&self, name: Name, subscripts: Vec<Expression>) -> Result<Place> {
-        let mut place = self.place_in(self.resolved(&name.node)?, &name.node, subscripts)?;
+    fn place_with(&self, name: Name, subscripts: Vec<Expression>, length: Length) -> Result<Place> {
+        let mut place = self.place_in(self.resolved(&name.node)?, &name.node, subscripts, Length::Sent)?;
         place = self.dereferenced_place(place, &name.node)?;
         if let Kind::Pointer(_) = &*place.kind {
             self.needs_pointers(&name.node)?;
@@ -219,7 +244,7 @@ impl Lowerer<'_> {
                 None => Kind::Text,
             });
         }
-        Ok(place)
+        self.with_length(place, length, &name.node)
     }
 
     /// What an argument of a function stands for, if it has the subscript ALL.
@@ -233,7 +258,7 @@ impl Lowerer<'_> {
         let all: Vec<bool> = name.subscripts.iter().map(is_all).collect();
         let first = |s| if is_all(s) { Ok(Expression::Number(Decimal::new(1, 0))) } else { self.subscript(s) };
         let subscripts = name.subscripts.iter().map(first).collect::<Result<_>>()?;
-        let mut place = self.place_with(name, subscripts)?;
+        let mut place = self.place_with(name, subscripts, Length::Sent)?;
         let Some(item) = place.item.filter(|_| !matches!(&*place.kind, Kind::Pointer(_))) else { return unsupported(&node) };
         if place.slides.is_some() {
             return error(&node, format!("not supported: the subscript ALL for {}, whose place depends on an OCCURS DEPENDING ON", place.name));
@@ -258,103 +283,9 @@ impl Lowerer<'_> {
         Ok(Every { place, tables, all })
     }
 
-    /// What is changed by a statement. A group which has the number of its
-    /// occurrences in it gets all it has room for, unless something is after it.
+    /// What gets something by a MOVE, written or not.
     pub fn target(&self, node: &Rc<Tree>) -> Result<Place> {
-        self.received(self.changeable(node)?, node)
-    }
-
-    /// Refuses a group with OCCURS UNBOUNDED as a receiver if the number of its occurrences is in it and no page tells its length
-    /// then. Also for the areas of EXEC CICS and EXEC DLI which get something.
-    pub(crate) fn unbounded_received(&self, place: &Place, node: &Tree) -> Result<()> {
-        if !self.is_unbounded_group(place) {
-            return Ok(());
-        }
-        let mut inside = Vec::new();
-        place.cut.iter().for_each(|c| c.are_inside(&mut inside));
-        place.slides.iter().flat_map(|s| &s.size).for_each(|c| c.are_inside(&mut inside));
-        if !inside.contains(&true) {
-            return Ok(());
-        }
-        let changed = format!("not supported: changing {}, which has OCCURS UNBOUNDED and the number of its occurrences in it", place.name);
-        match self.program.settings.rules.unbounded_receiver {
-            Some(UnboundedReceiver::ActualLength) => Ok(()),
-            Some(UnboundedReceiver::BeyondStorage) => error(node, format!("{changed}: cobc 3.2 writes behind its storage")),
-            // [MF] A receiver has the maximum length then (HRLHLHPDF40F), and this one has none.
-            Some(UnboundedReceiver::NotTold) | None => match self.decide("URR069", &changed) {
-                Ok(_) => Ok(()),
-                Err(text) => error(node, text),
-            },
-        }
-    }
-
-    /// `place` as a receiver: see [`Self::target`]. Also for the record which WRITE, REWRITE and RELEASE get by FROM.
-    pub(crate) fn received(&self, mut place: Place, node: &Tree) -> Result<Place> {
-        if self.is_unbounded_group(&place) {
-            self.unbounded_received(&place, node)?;
-            return Ok(place);
-        }
-        if self.after_table() == Some(AfterTable::MovesAsGnuCobol) {
-            return Ok(place);
-        }
-        if place.cut.as_ref().is_some_and(|c| c.is_inside) && !self.is_followed(&place) {
-            place.cut = None;
-        }
-        if let Some(slides) = &mut place.slides {
-            let mut inside = Vec::new();
-            slides.size.iter().for_each(|c| c.are_inside(&mut inside));
-            if inside.contains(&true) && !self.is_followed(&place) {
-                if inside.contains(&false) {
-                    let text = format!("not supported: changing {}, as only some of the numbers of occurrences are in it", place.name);
-                    return error(node, text);
-                }
-                place.slides.iter_mut().for_each(|s| s.size.clear());
-            }
-        }
-        Ok(place)
-    }
-
-    /// `place` where only its storage counts and not its length, as BY REFERENCE of CALL: a group with an OCCURS DEPENDING ON
-    /// has all it has room for, wherever the number is, "therefore, the object of the OCCURS DEPENDING ON clause does not need
-    /// to be set" (Enterprise COBOL 6.4 Language Reference, p. 206), and Micro Focus gives the program which is called the same
-    /// storage (HRLHLHPDF804). IBM says that only of a group which nothing follows; Micro Focus has no such condition. Where the
-    /// group itself is behind a table, its place still follows from the number there.
-    pub(crate) fn passed_whole(&self, place: Place) -> Place {
-        match place.part.is_none() && (self.program.settings.rules.mf_odoslide() || !self.is_followed(&place)) {
-            true => without_counts(place),
-            false => place,
-        }
-    }
-
-    /// What INITIALIZE changes: all that a group with the number of its
-    /// occurrences in it has room for, and where `run.initialize-depending` says so one with the number elsewhere too. That
-    /// number is not in the place then, but has to be one of the table all the same: what is left out by it.
-    pub fn initialized(&self, node: &Rc<Tree>) -> Result<(Place, Option<Box<crate::Cut>>)> {
-        let mut unused = None;
-        let mut place = self.changeable(node)?;
-        let name = &place.name;
-        self.can_initialize(&place, node)?;
-        // Whether all occurrences there can be are set, wherever their number is.
-        let is_outside = place.cut.as_ref().is_some_and(|c| !c.is_inside) && place.part.is_none();
-        let sets_all = self.rules.initialize_depending == InitializeDepending::All;
-        match &place.slides {
-            // The manual does not allow it.
-            Some(_) if self.after_table() == Some(AfterTable::Moves) => {
-                return error(node, format!("INITIALIZE cannot be used for {name}, whose place or length depends on an OCCURS DEPENDING ON"));
-            }
-            Some(s) if !s.size.is_empty() => {
-                return error(node, format!("not supported: INITIALIZE of {name}, as there is something after an OCCURS DEPENDING ON in it"));
-            }
-            _ => {}
-        }
-        // A part of the group is within its length by the number, as anywhere else.
-        if place.cut.as_ref().is_some_and(|c| c.is_inside) || sets_all && is_outside {
-            if self.is_followed(&place) {
-                return error(node, format!("not supported: INITIALIZE of {name}, which has an OCCURS DEPENDING ON, and something after it"));
-            }
-            unused = place.cut.take().filter(|_| is_outside);
-        }
-        Ok((place, unused))
+        self.changeable(node, Length::Received)
     }
 
     /// Whether the dialect has INITIALIZE for the item at `place`, if it or one in it has OCCURS DEPENDING ON
@@ -401,21 +332,8 @@ impl Lowerer<'_> {
         }
     }
 
-    /// Whether something is after an item in its record, which would not stay
-    /// there if the item got all it has room for.
-    fn is_followed(&self, place: &Place) -> bool {
-        let owner = self.owner(place);
-        if matches!(owner.after_table(), None | Some(AfterTable::Stays)) {
-            return false;
-        }
-        let items = &owner.program.items;
-        std::iter::successors(place.item, |&i| items[i].parent).any(|i| {
-            let Some(parent) = items[i].parent else { return false };
-            items[parent].children.iter().skip_while(|&&c| c != i).skip(1).any(|&c| items[c].redefines.is_none())
-        })
-    }
-
-    pub fn changeable(&self, node: &Rc<Tree>) -> Result<Place> {
+    /// An item which a statement can change, with the length for that.
+    pub fn changeable(&self, node: &Rc<Tree>, length: Length) -> Result<Place> {
         if linage_counter(node).is_some() {
             return error(node, "only WRITE can change LINAGE-COUNTER");
         }
@@ -427,19 +345,14 @@ impl Lowerer<'_> {
                 return error(node, "not supported: changing PAGE-COUNTER, which has no effect with GnuCOBOL");
             }
         }
-        let place = self.place(node)?;
+        let place = self.place_of_any_size(node, Length::Sent)?;
         self.can_change(&place, node)?;
-        Ok(place)
+        self.with_length(place, length, node)
     }
 
     /// What is changed by a statement other than MOVE and INITIALIZE.
     pub fn changed(&self, node: &Rc<Tree>) -> Result<Place> {
-        let is_counter = linage_counter(node).is_some() || report_counter(node).is_some();
-        if self.rules.only_moves_fill_groups && !is_counter {
-            let place = self.place(node)?;
-            return self.can_change(&place, node).map(|_| place);
-        }
-        self.target(node)
+        self.changeable(node, Length::Changed)
     }
 
     /// `(1:8)`
@@ -455,11 +368,79 @@ impl Lowerer<'_> {
     /// NUMVAL, NUMVAL-C, MAX, MIN, RANGE, REM and SUM whose result is no integer (HRLHLHPDF710, HRLHLHPDF711, HRLHLHPDF70T,
     /// HRLHLHPDF70X, HRLHLHPDF718, HRLHLHPDF719, HRLHLHPDF71F), NUMVAL-F (GUID-5166B535), and the functions of UAR012.
     fn position_in_item(&self, node: &Rc<Tree>) -> Result<Expression> {
-        if !self.rules.takes_fractional_positions || self.rules.precision == Precision::OsVs {
+        if self.rules.precision == Precision::OsVs {
             return self.expression(node, 0);
         }
+        match self.rules.fractional_position {
+            FractionalPosition::CutOrRounded => self.cut_or_rounded(node),
+            FractionalPosition::OperandsCut => {
+                let mut e = self.expression(node, 0)?;
+                if can_have_decimals(&e) {
+                    self.cut_operands(&mut e, node)?;
+                    shape(&mut e, 0, most_digits(&self.rules));
+                    shape_arguments(&mut e, most_digits(&self.rules));
+                }
+                Ok(e)
+            }
+            rule => {
+                let e = self.expression(node, 0)?;
+                if !can_have_decimals(&e) {
+                    return Ok(e);
+                }
+                let function = match rule {
+                    FractionalPosition::NotSupported => NumberFunction::Position(PositionRule::Whole),
+                    FractionalPosition::NotTold => NumberFunction::Position(PositionRule::WholeOrNotTold),
+                    // [IBM] "If the leftmost character position or the length value is a fixed-point noninteger, truncation
+                    // occurs to create an integer. If either is a floating-point noninteger, rounding occurs" (p. 110 of the
+                    // Programming Guide of Enterprise COBOL 6.4, SC27-8714-03).
+                    _ if e.is_float() => NumberFunction::Position(PositionRule::Nearest),
+                    _ => NumberFunction::IntegerPart,
+                };
+                let mut whole = called(function, vec![e], Form { integer: 18, decimals: 0 });
+                shape_arguments(&mut whole, most_digits(&self.rules));
+                Ok(whole)
+            }
+        }
+    }
+
+    /// [GC] cobc 3.2 computes a position with integers: each operand and each quotient is cut (measured,
+    /// docs/evidence/README.md#string-rules-of-other-dialects). Of a literal with decimals, and of an item with decimals which is
+    /// not of USAGE DISPLAY, it takes the digits without the point, and reads outside the item: refused.
+    fn cut_operands(&self, e: &mut Expression, node: &Rc<Tree>) -> Result<()> {
+        let whole = |e: &mut Expression| {
+            let number = std::mem::replace(e, Expression::Number(Decimal::ZERO));
+            *e = called(NumberFunction::IntegerPart, vec![number], Form { integer: 18, decimals: 0 });
+        };
+        let refused = |what: &str| error(node, format!("not supported: {what} in a start or length of reference modification, of which GnuCOBOL takes the digits without the point"));
+        match e {
+            Expression::Number(n) if n.scale > 0 => return refused("a literal with decimals"),
+            Expression::Float(_) => return refused("a floating-point literal with decimals"),
+            Expression::Number(_) | Expression::Value(_) => {}
+            Expression::Item(p) => match &*p.kind {
+                Kind::Floating(_) => whole(e),
+                Kind::Number(n) if n.scale > 0 && !matches!(n.repr, Repr::Zoned(_)) => return refused(&format!("{}, which has decimals and is not of USAGE DISPLAY,", p.name)),
+                Kind::Number(n) if n.scale > 0 => whole(e),
+                _ => {}
+            },
+            Expression::Negate(e) => self.cut_operands(e, node)?,
+            Expression::Binary { operator, left, right, .. } => {
+                let has_rest = matches!(operator, Operator::Divide | Operator::Power);
+                self.cut_operands(left, node)?;
+                self.cut_operands(right, node)?;
+                if has_rest {
+                    whole(e);
+                }
+            }
+            Expression::Function(_) if can_have_decimals(e) => whole(e),
+            Expression::Function(_) => {}
+        }
+        Ok(())
+    }
+
+    /// [MF] As told at [`Self::position_in_item`].
+    fn cut_or_rounded(&self, node: &Rc<Tree>) -> Result<Expression> {
         // Rounding it needs no digits which UAR001 leaves open.
-        let floating = match alone(node).map(|n| self.value(&n)).transpose()? {
+        let floating = match alone(node).map(|n| self.number_value(&n)).transpose()? {
             Some(Value::Operand(Operand::Item(p))) if is_floating(&p) && self.rules.precision == Precision::Forty => Some(Expression::Item(p)),
             _ => None,
         };
@@ -750,8 +731,10 @@ impl Lowerer<'_> {
                 _ => unsupported(node),
             };
         }
+        let empty_is_space = self.program.settings.rules.empty_literal_is_space == Some(true);
         if let Some(quoted) = unquoted(text) {
             return match quoted {
+                Some(t) if t.is_empty() && empty_is_space => Ok(Operand::Text(self.alphanumeric_bytes_of(cobaltite_semantics::EMPTY_LITERAL, node)?)),
                 // [MF] Up to level 15, with NCHAR, of DBCS characters only it is an NCHAR literal (white paper 6.1-2).
                 Some(t) if !t.is_empty() => match self.old_nchar_literal(&t, node)? {
                     Some(bytes) => Ok(Operand::Text(bytes)),
@@ -780,7 +763,7 @@ impl Lowerer<'_> {
         // [MF] A control literal, of 12.0 (8kfo6_Dgq24rHRNIhKKfRg).
         if let Some(quoted) = text.strip_prefix(['C', 'c']).filter(|q| has_c_and_o && q.starts_with(['"', '\''])) {
             return match cobaltite_semantics::control_literal(quoted) {
-                Ok(t) => match cobaltite_semantics::control_literal_refused(text, &t, &self.program.settings.rules) {
+                Ok(t) => match cobaltite_semantics::control_literal_refused(text, &self.program.settings.rules) {
                     Some(why) => error(node, why),
                     None => Ok(Operand::Text(self.alphanumeric_bytes_of(&t, node)?)),
                 },
@@ -833,7 +816,10 @@ impl Lowerer<'_> {
                 Ok(Operand::Number(n, digits))
             }
             None if self.program.settings.rules.has_micro_focus_bits() && upper.strip_prefix("ALL ").unwrap_or(&upper).trim_start().strip_prefix('B').and_then(unquoted).is_some() => {
-                self.binary_literal_refused(node)
+                match self.is_boolean_literal(node) {
+                    true => self.binary_literal_refused(node),
+                    false => self.binary_size_untold(node, "its size counts, and no page tells how many digits the number has"),
+                }
             }
             None => unsupported(node),
         }
@@ -957,8 +943,9 @@ impl Lowerer<'_> {
         if let Some(register) = self.when_compiled_register(node) {
             return Ok(register);
         }
+        self.refuse_current_date(node)?;
         if linage_counter(node).is_some() || report_counter(node).is_some() {
-            return Ok(Operand::Item(self.place(node)?));
+            return Ok(Operand::Item(self.place(node, Length::Sent)?));
         }
         let name = self.name(node)?;
         if let Some(c) = self.symbolic_character(&name.node) {
@@ -993,7 +980,9 @@ impl Lowerer<'_> {
             // The codes of its characters are those of its definition.
             return self.with_codes_of(&constant.node, || self.literal_text(&constant.value, node));
         }
-        Ok(Operand::Item(self.any_place(node)?))
+        let place = self.any_place(node, Length::Sent)?;
+        self.needs_address_size(&place, node)?;
+        Ok(Operand::Item(place))
     }
 
     // -- expressions ---------------------------------------------------------
@@ -1197,7 +1186,7 @@ impl Lowerer<'_> {
                 [sign, atom] if sign.is_node_named("pos") => self.raw(atom),
                 _ => unsupported(node),
             },
-            _ => self.computed_of(self.value(node)?, node),
+            _ => self.computed_of(self.number_value(node)?, node),
         }
     }
 
@@ -1214,7 +1203,7 @@ impl Lowerer<'_> {
         let product = |times| (1..times).fold(base.clone(), |out, _| binary(Operator::Multiply, out, base.clone()));
         let is_product = |n: &i128| (1..=MAX_EXPONENT).contains(n);
         if self.rules.precision == Precision::Forty {
-            if decimals(&exponent) > 0 || computes(&exponent, &[Operator::Divide, Operator::Power]) {
+            if !is_integer(&exponent) {
                 let place = "not supported: an exponent which may not be an integer, as it is not known which digits the power has for Micro Focus";
                 return error(node, crate::syntax::refused_point(cobaltite_rules::unspecified::registry().decide("UAR004", &self.program.settings.rules.unspecified), place));
             }
@@ -1376,6 +1365,28 @@ pub(crate) fn computes(e: &Expression, operators: &[Operator]) -> bool {
     }
 }
 
+/// Whether the value of an expression is an integer whatever its items hold. What cannot be told is no integer.
+fn is_integer(e: &Expression) -> bool {
+    match e {
+        Expression::Negate(e) => is_integer(e),
+        Expression::Binary { operator: Operator::Divide, .. } => false,
+        Expression::Binary { operator: Operator::Power, left, right, .. } => is_integer(left) && is_integer(right) && !can_be_negative(right),
+        Expression::Binary { left, right, .. } => is_integer(left) && is_integer(right),
+        // `decimals` tells none for a COMP-1 or COMP-2 item, which can hold a fraction (HRLHLHCLANU941).
+        _ => !has_floating(e) && decimals(e) == 0,
+    }
+}
+
+/// Whether an expression can be below zero, as far as its operands tell.
+fn can_be_negative(e: &Expression) -> bool {
+    match e {
+        Expression::Number(n) => n.is_negative(),
+        Expression::Item(p) => !matches!(&*p.kind, Kind::Number(n) if !n.signed),
+        Expression::Binary { operator: Operator::Add | Operator::Multiply | Operator::Power, left, right, .. } => can_be_negative(left) || can_be_negative(right),
+        _ => true,
+    }
+}
+
 /// Makes a product of each power whose exponent is an integer literal from 1 to [`MAX_EXPONENT`]: the same number.
 fn multiply_powers(e: &mut Expression) {
     match e {
@@ -1393,6 +1404,11 @@ fn multiply_powers(e: &mut Expression) {
         }
         _ => {}
     }
+}
+
+/// Whether the value of a position may be no integer.
+fn can_have_decimals(e: &Expression) -> bool {
+    e.is_float() || has_approximate(e, &mut Vec::new()) || computes(e, &[Operator::Divide, Operator::Power]) || decimals(e) > 0
 }
 
 /// The one operand which an expression has without any operator.
@@ -1610,29 +1626,4 @@ pub(crate) fn shape(e: &mut Expression, wanted: u32, most: u32) -> Form {
             *form
         }
     }
-}
-
-/// `place` without a look at the numbers of occurrences in it, for what needs only where it starts. In storage which another
-/// program or an address gives, which can be shorter than the table has room for, only what is there without any occurrence
-/// has to be in it.
-pub(crate) fn without_counts(mut place: Place) -> Place {
-    let is_given = matches!(place.area, Area::Parameter(_) | Area::OuterParameter(..) | Area::Based(_) | Area::OuterBased(..) | Area::Address(_));
-    let none = |c: &mut Cut| {
-        c.count = Expression::Number(Decimal::new(0, 0));
-        (c.least, c.is_point) = (0, false);
-        c.within.clear();
-    };
-    match is_given {
-        true => {
-            place.cut.iter_mut().for_each(|c| none(c));
-            place.slides.iter_mut().flat_map(|s| &mut s.size).for_each(none);
-        }
-        false => {
-            place.cut = None;
-            place.slides.iter_mut().for_each(|s| s.size.clear());
-            // Neither its place nor its length depends on a number then.
-            place.slides = place.slides.filter(|s| !s.before.is_empty() || s.strides.iter().any(|s| !s.is_empty()));
-        }
-    }
-    place
 }

@@ -39,7 +39,7 @@ Oracle のクライアントが必要とすることのある ORACLE_HOME は、
 
 ログにはデータベースが受け取るバイトを書きます。ASCII のテキストは JSON 文字列、それ以外のテキスト（文、値、ホスト表の要素、CLOB の断片）は `["bytes","<hex>"]` で、接続の文字セットである NLS_LANG の文字セット（ないときは UTF-8）でのバイトです。たとえば JA16SJIS の X'8790' は `["bytes","8790"]` です（Pro*COBOL Programmer's Guide 12.2、4-33。Globalization Support Guide 19、GUID-372A5104）。NCLOB のテキストは UTF-8 で送るので JSON 文字列です。`plsql = "interpreter"` のときのログは、UTF-8 で接続するインタプリタの内部接続のものなので、テキストは UTF-8 のバイトです。
 
-- `OPEN` は問合せを実行しますが、行は取り出しません。その後の各 `FETCH` が自分の行を取り出します。そのため、ある行のエラーはその行の `FETCH` で返り、選択リストの `NEXTVAL` は取り出された行についてだけ評価されます。`SQLERRD(3)` はそれまでに取り出した行数です。
+- `OPEN` は問合せを実行し、行を先読みします：[先読みする行](#先読みする行)を参照してください。`SQLERRD(3)` はそれまでに `FETCH` が取り込んだ行数です。
 - 日付・時刻・間隔・LOB・RAW・BOOLEAN の列は、文字ホスト変数に入るときにデータベースが変換します。Pro\*COBOL が文字ホスト変数に対して行う変換と同じです：
   - `DATE`、`TIMESTAMP`、`TIMESTAMP WITH TIME ZONE`、間隔は、セッションの形式のテキストです：`NLS_DATE_FORMAT`、`NLS_TIMESTAMP_FORMAT`、`NLS_TIMESTAMP_TZ_FORMAT`（Pro\*COBOL Programmer's Guide 10.2 の 4-36「Explicit Control Over DATE String Format」、23 の 4.12）。文字ホスト変数を `DATE` 列に入れるときも、データベースが同じ形式で変換します（10.2、4-36）。
   - `CLOB` と `NCLOB` はそのテキスト全体です（SQL Language Reference 23、Table 2-9）。ほかのテキストと同じくホスト変数に合わせて切られ、標識変数にはその長さが入ります（G 4-19）。5000 文字の CLOB に Oracle Free は 5000 を返しました。
@@ -79,8 +79,11 @@ Oracle のクライアントが必要とすることのある ORACLE_HOME は、
 - `CURRENT OF` はカーソルが最後に取り出した行です（G 4-6、5-12）。
   - `CURRENT OF` が指すカーソルに `FOR UPDATE` がなければ、Pro*COBOL と同じく付け加えます（3-16）。その問合せは各行の ROWID も一緒に返します。
   - ホスト表への `FETCH` の後は、その `FETCH` が返した最後の行です。`FOR n` のときも、行が足りず NOT FOUND になる最後のバッチでも同じです：CURRENT OF は「to the latest row returned by a FETCH statement」を指します（7-13）。指すのは 1 行で、バッチ全体ではありません：`UPDATE` や `DELETE` 自体のホスト表は拒否します（7-5）。バッチの各行を変えるには、ガイドは ROWID をホスト表に取り出します（7-14）。テスト：`current_of_after_a_fetch_of_host_tables_7_13`。
-  - `COMMIT` や `ROLLBACK` の後の `FOR UPDATE` カーソルからの `FETCH` は、データベースが返すものです：ORA-01002「fetch out of sequence」（3-16）。
+  - トランザクションが終わった後の `FOR UPDATE` カーソルからの `FETCH` は ORA-01002「fetch out of sequence」です（3-16）。何が終わらせたかは問いません。`COMMIT`、`ROLLBACK`、データ定義文のほか、PL/SQL ブロック、プロシージャ、別のプログラムの中の `COMMIT` でも同じです。このようなカーソルの行は[先読み](#先読みする行)しません。テスト：`no_row_of_a_cursor_for_update_after_commit_or_rollback_3_16`、`a_cursor_for_update_is_answered_by_the_database_3_16`。
+  - Java では、`SCROLL` を指定した `FOR UPDATE` カーソルの行は JDBC ドライバーの中にあります。`COMMIT`、`ROLLBACK`、データ定義文、またはそれらをテキストに含むブロックの後の `FETCH` は、同じく ORA-01002 です。ほかの PL/SQL ブロック、`CALL`、`ROLLBACK TO` の後は、トランザクションが終わったかどうかはデータベースにしか分かりません。ドライバーがまだ取得していない行の `FETCH` は ORA-01002 になり、すでに持っている行の `FETCH` は「not supported in Java」で止まります。そのような文の後でカーソルを開き直すか、`SCROLL` なしで宣言してください。テスト：`a_scrollable_cursor_for_update_after_a_procedure_in_java_3_16`。
+  - 動的 SQL では `CURRENT OF` を使えません（5-13）。データベースが ORA-03001 で文を拒否します。
   - 開いていないカーソルや現在の行がないカーソルへの `CURRENT OF` は、SQL-02118「Invalid row for a WHERE CURRENT OF operation」、SQLSTATE 24000 で、行を変更しません。まだ `FETCH` していないか、直前の `FETCH` で行が見つからなかったとき、カーソルに現在の行はありません。マニュアルは「results in an error and processes no rows」とだけ述べています（5-12）。コードは Database Error Messages、SQLSTATE は Table 8-4 によります。
+  - `CONTEXT USE` の実行時コンテキストはそれぞれ自分のカーソルを持ち（12-6、12-7）、現在の行も別々です。カーソルの名前が同じでも変わりません（`PST327` から `PST329`）。**影響を受けるプログラム：** 以前のバージョンでは、`CURRENT OF` はどのコンテキストかを問わず最後の `FETCH` の行を使い、その行を変更することがありました。プログラムの変更は不要です。そのようなプログラムが変更したデータを確認してください。
   - 複数の表のカーソル（結合、表の並び、`UNION`）への `CURRENT OF` は、応答でもデータベースでも許されません：「You cannot use the CURRENT OF clause with a cursor declared with a join」（5-12）。テスト：apps/cobaltite-cli/tests/oracle-refused。
 - `SELECT ... INTO` は受け取れる数より 1 行多く取り出します。0 行なら「見つからない」、2 行なら `-2112` と `21000`（表 8-4 の SQL-02112）、`SELECT_ERROR=NO` なら最初の行です。
 - PL/SQL ブロック（`EXECUTE BEGIN ... END; END-EXEC`）と `CALL` は、ホスト変数に代入した値を返します。ブロックの中では、1 つのホスト変数はどこにあっても 1 つのバインド変数です。`CALL` は SQL の CALL で、そのままデータベースに渡します（G E-9）。そのため存在しない名前は ORA-06576 になります。`INTO` があれば、関数が返す値は問合せの行と同じようにそのホスト変数に入ります。NULL も同じです（6-16）。
@@ -96,10 +99,12 @@ Oracle のクライアントが必要とすることのある ORACLE_HOME は、
   - 拒否するもの：PL/SQL ブロックの raw 系（文字が返ってくるため）、そしてブロックの `DATE` か `BOOLEAN` のホスト表（文字の PL/SQL 表にバインドされてしまうため）。
   - テスト：tests/oracle/varsend、varrowid、vardate（PL/SQL のインタプリタでも）。crates/cobaltite-interp/tests/sql/cases.rs の `var_rowid_of_pro_cobol`。
 - ホスト表への `FETCH` は、表の要素数か `ARRAYLEN` が示す数の行を得ます。行が少ない最後のバッチは NOT FOUND で終わり、`SQLERRD(3)` はそれまでのすべての行を数えます（G 7-4 から 7-7）。テスト：tests/oracle/fetchvar。
+  - ある行でエラーになると、`SELECT INTO` とカーソル変数でも、その前の行は表に残り、`SQLERRD(3)` はそれらを数えます（7-6、8-6）。テスト：tests/oracle/sqlrows。
+- 行のエラーはその行を取り出す文で出ます：[先読みする行](#先読みする行)。
 - ホスト表を使う `INSERT`、`UPDATE`、`DELETE`、`MERGE`（動的 SQL の `USING` のホスト表も）は、すべての要素か `FOR :n` が示す要素について 1 回だけ実行します（G 7-9 から 7-12）。
   - `SQLERRD(3)` は全要素で処理した行数の合計です。エラーはその行で止まり、そのとき `SQLERRD(3)` はその前までの行数です（7-6）。2 行目でキーが重複すると、Oracle Free は 1 を返しました。
   - どの要素でも行が見つからない `UPDATE` と `DELETE` は、ホスト表がないときと同じく NOT FOUND です（8-7、8-15）。
-  - ホスト表は `CURRENT OF` と一緒には使えません（7-5）。
+  - ホスト表は `CURRENT OF` と一緒には使えません（7-5、7-11）。`FOR` も、ホスト変数が表でない場合を含めて使えません。現在の行は 1 行だけだからです（7-13）。プログラムは実行前に拒否されます（`PST321` から `PST324`）。`FOR` を外してください。リテラルの中の `WHERE CURRENT OF` は `CURRENT OF` ではありません（`PST325`）。以前のバージョンは、ホスト表を使うそのような文を拒否しました。
 - ホスト表への `SELECT INTO` は、最も小さい表の要素数だけ行を得ます（7-5、7-7）。
   - 行がなければ、ホスト表がないときと同じく NOT FOUND です。それより多い行は SQL-02112、`SELECT_ERROR=NO` なら先頭の行です（7-5、14-40）。
   - 表の要素数より少ないが 0 でない行は、データベースでは拒否します。そのとき Pro\*COBOL が何を返すかをどのマニュアルも述べていないためです。応答では `sqlcode` が要ります。`FETCH` ならそのとき NOT FOUND です（7-6）。調べたが記述がなかったもの：Pro\*COBOL Programmer's Guide 8.1.5 から 26 の「Selecting into Tables」（10.2、7-5）、Pro\*C/C++ Programmer's Guide 19c の 8.4、OCI Programmer's Guide 19c の `OCIStmtExecute`。
@@ -114,7 +119,7 @@ Oracle のクライアントが必要とすることのある ORACLE_HOME は、
     - 実行回数は最も小さい表の要素数、または `ARRAYLEN` の指定する数です。各回はそれぞれの要素を取ります。
     - 各回が返す値はその回の要素に入ります。
     - エラーはその回で止めます。それまでの回の要素は返された値を保ちます。「processing stops at the row that caused the error」（7-6）だからです。Oracle Free は二回目に ORA-00001 を返し、一回目の行は挿入されていました。
-    - 表と並ぶスカラーは拒否します。「simple host variables are treated as host tables of dimension one」（7-10）だからです。
+    - 表と並ぶスカラーは `USQ134` です（[PREPARE](#prepare)）。
     - ほかのブロックと同じく `SQLERRD(3)` は設定しません。
     - テスト：tests/oracle/dynblock（6-13 の例）。
   - テスト：tests/oracle/calldemo（Sample Program 9 の指示どおり `PICX=VARCHAR2`）と calldemo-charf。
@@ -130,6 +135,7 @@ Oracle のクライアントが必要とすることのある ORACLE_HOME は、
   - テスト：tests/oracle/rowid（静的 SQL、ブロック、`USING` に ROWID のある動的 SQL のブロック）。
 - ANSI 動的 SQL の記述子と方法 4 の SQLDA は、データベースがあるときも応答のときと同じように動きます。
   - `DESCRIBE INPUT` と `DESCRIBE BIND VARIABLES` は、データベースがないときと同じく文のテキストから名前を取ります。
+  - `DESCRIBE BIND VARIABLES` は、`SQLDNUM` までの表を設定します。見つかった変数より後ろでは、データ型コードと名前の長さは 0 です（11-11、11-23 の Figure 11-5）。
   - `DESCRIBE OUTPUT` と `DESCRIBE SELECT LIST` は、問合せを実行せずにデータベースに記述させます（OCI の describe only）。
   - `USING DESCRIPTOR` は項目やバッファの値を外部データ型に従って送ります（11-12 の Table 11-2）：NUMBER、INTEGER、FLOAT、VARNUM、DECIMAL、DISPLAY は NUMBER として。文字型と ROWID（11）はテキスト（VARCHAR2）としてで、ROWID のテキストはデータベースが ROWID にします（4-6、4-7、4-25）。DATE（12）は DATE として、7 バイトの値から（4-4 の Table 4-3）。RAW（23）、LONG RAW（24）、VARRAW（15）、LONG VARRAW（95）は RAW として、バイトそのもの（VARRAW と LONG VARRAW は長さフィールドを含む）。ホスト変数はその外部データ型のもので、`EXEC SQL VAR` で与えるか、11-12 の Table 11-2 の COBOL データ型です（PIC X(n)。バイトはその型の形式で、4-4、4-6 から 4-8。ROWID はそのテキスト、4-25、4-26）。`TYPE_CODE=ANSI` のときも、Oracle のコードの負の数がこれらの型を表します（10-3）。
   - `FETCH ... INTO DESCRIPTOR` と `FETCH ... USING DESCRIPTOR` は行を取り、最後の行の後は NOT FOUND です（11-27）。
@@ -184,7 +190,7 @@ Oracle Database Free 23 で `oracle` crate（OCI）を通して実測した結�
 - `ALLOCATE` が与える空の NCLOB は `CAST(EMPTY_CLOB() AS NCLOB)` です。`TO_NCLOB(EMPTY_CLOB())` は一時 LOB で、`ISTEMPORARY` は一時 LOB として返します。テスト：tests/oracle/lob。
 - `LOAD FROM FILE` で CLOB に読み込むとき、データベースはファイルのバイトを AL16UTF16、つまりビッグ・エンディアンのバイト対として扱いました：`AB` は U+4142、`ABCD` は U+4142 U+4344、`HELLO` は U+4845 U+4C4C になり、余った 1 バイトは捨てられました。マニュアルは文字セットの変換をしないと述べています（13-14）。テスト：tests/oracle/lobload。
 
-プログラマーズ・ガイド 12.1（日本語版、`reference/` の HTML）のサンプル・プログラムは、`apps/cobaltite-cli/tests/oracle.rs` のテスト `samples_of_the_guide` が `run` で Oracle Database Free に対して実行します。このテストは `tools/oracle-test.sh` が実行します。テストはガイドからプログラムを取り出し、DEPT 表と EMP 表とその行（「DEPT表およびEMP表のサンプル」）、CALLDEMO.SQL と SAMPLE11.SQL のパッケージも取り出します。各プログラムの前に、これらをユーザー SCOTT にもう一度作ります。サンプルは SCOTT/TIGER でログオンし、このユーザーは `tools/oracle-db.sh` が作ります。そのうえで `<name>.in` を入力し、各プログラムの表示を `tests/oracle-samples/<name>.out` と比べます。ガイドがないときは、理由を表示して何もしません。
+プログラマーズ・ガイド 12.1（日本語版、`reference/` の HTML）のサンプル・プログラムは、`apps/cobaltite-cli/tests/oracle.rs` のテスト `samples_of_the_guide` が `run` で Oracle Database Free に対して実行します。このテストは `tools/oracle-test.sh` が実行します。テストはガイドからプログラムを取り出し、DEPT 表と EMP 表とその行（「DEPT表およびEMP表のサンプル」）、CALLDEMO.SQL と SAMPLE11.SQL のパッケージも取り出します。各プログラムの前に、これらをユーザー SCOTT にもう一度作ります。サンプルは SCOTT/TIGER でログオンし、このユーザーは `tools/oracle-db.sh` が作ります。そのうえで `<name>.in` を入力し、各プログラムの表示を `tests/oracle-samples/<name>.out` と比べます。ガイドがないときは、テストは失敗し、探した場所を示します。
 
 - 実行し、ガイドの行に対して Oracle と同じことをするもの：1、2、3、6、7、8、9、10、11、14。サンプル・プログラム 2 は TURNER のところで ORA-01405 で止まります。ガイドでは TURNER の COMM が NULL で、プログラムは標識変数なしにそれをフェッチするためです。
 - 10 と 12 は、入力した INSERT、UPDATE、DELETE、CREATE TABLE でも実行し、コンパイルしたプログラムと Java でも実行します。`OPEN` が[それらを実行します](#問合せでない文の-open)。
@@ -211,6 +217,22 @@ Oracle Database Free 23 で `oracle` crate（OCI）を通して実測した結�
 - `plsql = "mock"` または `"interpreter"` では、PL/SQL ブロックと、PROCEDURE、FUNCTION、PACKAGE の CREATE と DROP を `PREPARE` で解析しません。`"interpreter"` では `CALL` も解析しません。これらのエラーは `EXECUTE` で返します。接続がないときは、これらも -1012 です。
 - ある接続で開いているカーソルの文を別の接続で `PREPARE` したとき、またそのカーソルを別の接続で `OPEN` したときは、SQL-02122、SQLSTATE 82117 です（Database Error Messages 19、154-3）。MODE=ANSI、ANSI14、ANSI13 では SQL-02117 も当てはまるため、この `OPEN` を拒否します。
 - データ定義文を、`PREPARE` とは別の接続で `EXECUTE` または `OPEN` すると拒否します。その接続では実行されていないためです（3-6）。その接続で準備してください。
+- それ以外の文を、`PREPARE` とは別の接続で `EXECUTE`、`OPEN`、`DESCRIBE` すると `USQ126` で、既定では拒否します。接続は `AT` のもので、そのホスト変数はそれまでに別の値になっていることがあります。空白だけのホスト変数は既定の接続です（E-56）。そこに接続がなければ -1012 です。
+- MODE=ANSI または ISO では、`PREPARE` の後にその接続でトランザクションが終わると、問合せでない文の `EXECUTE`、`OPEN`、`DESCRIBE` は `USQ127` で、既定では拒否します。もう一度 `PREPARE` する必要がないとガイドが述べているのは、ほかのモードについてだけです（9-10）。問合せはこの点の対象ではありません（C-6）。8.1 より前の Pro\*COBOL では、どの文も対象になりません（8.0.5、11-14）。
+  - トランザクションを終えるもの：`COMMIT`、`ROLLBACK`、データ定義文（E-57）、`REQUEST END`、ORA-02091 で終わった `COMMIT`、そしてテキストに `COMMIT` か `ROLLBACK` がある PL/SQL ブロックです。ブロックの `EXECUTE IMMEDIATE` の後のリテラルに、これらかデータ定義文がある場合も含みます。そこが実行されたかどうかは問いません。`PRAGMA AUTONOMOUS_TRANSACTION` のあるブロックや、ブロックで宣言したそのようなサブプログラムは、自分のトランザクションだけを終え、プログラムのトランザクションは続きます（PL/SQL Language Reference 19、第 6 章）。
+  - 見えないもの：ストアド プロシージャの中の `COMMIT` と、ブロックが変数に持つテキストです。その場合、文は警告なしで実行されます。
+  - `COMMIT` のプログラムと `EXECUTE` のプログラムのどちらかが MODE=ANSI であれば対象です。どちらの MODE によるかを述べるページはありません。
+- RELEASE_CURSOR=YES では、`PREPARE` の後に一度実行した文の `EXECUTE`、`OPEN`、`DESCRIBE` は `USQ129` で、既定では拒否します。8.1.6 以降は "the statement has to be prepared again before each execution" です（9-4）。8.1.5 までの Pro\*COBOL では実行します（8.1.5、9-6）。
+  - `EXECUTE` のとき、またはカーソルの `OPEN` のときに有効なオプションによります。インラインの指定も同じです（14-6、14-7、14-26）。カーソルは `CLOSE` で文を解放します。開いているカーソルを `CLOSE` せずにもう一度 `OPEN` する場合は実行します（C-6、C-8）。
+  - トランザクションの終わりがカーソルを閉じるときは、`CLOSE` と同じに扱います。MODE=ANSI または CLOSE_ON_COMMIT=YES のとき、および `FOR UPDATE` か `CURRENT OF` のカーソルではどのモードでもそうです（3-11、3-12）。ループの中で `COMMIT` の後に `OPEN` する場合もこれに当たります。
+  - エラーで終わった `EXECUTE` や `OPEN` も実行と数えます。たとえば ORA-00054 の後は、もう一度試す前に `PREPARE` し直してください。
+  - HOLD_CURSOR=YES を一緒に指定しても変わりません（Table C-1）。
+  - 静的な文、自分の問合せを持つカーソル、`EXECUTE IMMEDIATE` は、このオプションがないときと同じです。
+- 問合せの `EXECUTE` と `EXECUTE IMMEDIATE` は `USQ133` で、既定では何も実行せずに拒否します。ガイドによれば文は "must not be a query" で（9-3、9-6、9-10）、実行した場合の結果を述べるページはありません。準備済みの文にカーソルを宣言し、`OPEN` と `FETCH` を使ってください（9-14）。`--unspecified USQ133=unguaranteed` を指定すると問合せを実行し、SQLCODE は 0 で、行は捨てます。`FOR` またはホスト表を使う場合は拒否のままです。`PREPARE` のエラー（-1003）と、接続がない場合の -1012 が先に返ります。
+- `EXECUTE ... USING` にホスト表と単独の項目が並ぶ場合は `USQ134` で、既定では実行前に拒否します。両者は "must be either all scalars or all arrays" で（E-30）、両方が並ぶときに `EXECUTE` が何をするかを述べるページはありません。すべてを表にするか、すべてを単独の項目にしてください。`--unspecified USQ134=unguaranteed` を指定すると、各表の最初の要素で 1 レコードを処理します。`ARRAYLEN ... EXECUTE` では単独の項目を使えます（6-13）。
+- テキストはホスト変数から取るか、文の中に直接書きます。ホスト変数はコロンの有無を問わず（「`PREPARE S FROM MY-STMT` … is also correct」、9-14）、直接書くテキストは引用符の有無を問いません（「The quotes may be omitted」、E-55）。例：`PREPARE S FROM SELECT ENAME FROM EMP WHERE DEPTNO = :D`。
+  - 引用符のないテキストの `:D` は、引用符がある場合と同じくプレースホルダーで（E-55）、値は `USING` から受け取ります。
+  - COMMON_PARSER=YES では、コロンのない名前を拒否します（11.2、14-33）。`EXECUTE IMMEDIATE` で引用符を省けるのは INSERT、UPDATE、DELETE と PL/SQL ブロックです（E-32）。例：`EXECUTE IMMEDIATE BEGIN DELETE FROM T; END;`。
 - 開いているカーソルの文をもう一度 `PREPARE` した後は、そのカーソルの `FETCH` と `WHERE CURRENT OF` を、`OPEN` が成功するまで拒否します。プログラムはカーソルを開き直す必要があります（C-6）。同じテキストの `PREPARE` でも同じです。
 - `OPEN` がエラーになった後、カーソルは開いていません。前に開いていた場合も同じです。`FETCH` と `CLOSE` は `USQ077`、`CURRENT OF` は SQL-02118 です（5-12）。
 - Java の `PREPARE` は、パッケージ DBMS_SQL と DBMS_UTILITY を使います。JDBC では解析だけを行えないためです。接続のユーザーがこれらを呼び出せないときは拒否します。
@@ -231,7 +253,14 @@ Oracle Database Free 23 で `oracle` crate（OCI）を通して実測した結�
 | 開いているカーソル（自分の問合せを持つものも含む）の 2 回目の `OPEN` がエラーになった後も使い続ける | `FETCH` は最初の `OPEN` の行、`CLOSE` は 0 | `FETCH` または `CLOSE` でプログラムが止まる（`USQ077`）。`CURRENT OF` は -2118 | `OPEN` の後で SQLCODE を調べ、成功したときだけ続ける | `PST219`、`PST218` |
 | 準備したデータ定義文を `PREPARE` とは別の接続で実行する、または開く | そこで実行 | `EXECUTE` または `OPEN` でプログラムが止まる | その接続で準備するか、`AT` 付きの `EXECUTE IMMEDIATE` を使う | `PST202`、`PST203` |
 | 開いているカーソルの文を別の接続で準備する | 0 | -2122。カーソルとその文はそのまま | 先にカーソルを `CLOSE` するか、別の文名を使う | `PST191` |
-| MODE=ANSI で、`COMMIT` や `ROLLBACK` の後に準備済みのデータ定義文を実行する | `EXECUTE` で実行 | `PREPARE` で実行し、`EXECUTE` でプログラムが止まる（`USQ122`） | `COMMIT` の後で準備し直すか（9-10）、`EXECUTE IMMEDIATE` を使う | `PST210` |
+| MODE=ANSI または ISO で、トランザクションが終わった後に準備済みのデータ定義文を実行する | `EXECUTE` で実行 | `PREPARE` で実行し、`EXECUTE` でプログラムが止まる（`USQ122`） | `COMMIT` の後で準備し直すか（9-10）、`EXECUTE IMMEDIATE` を使う | `PST210` |
+| MODE=ANSI14 または ANSI13 で、トランザクションが終わった後に準備済みのデータ定義文を実行する | `EXECUTE` で実行 | `PREPARE` で実行し、最初の `EXECUTE` は 0 を返して何もしない | 実行したい場所で準備するか、`EXECUTE IMMEDIATE` を使う | `PST314` |
+| MODE=ANSI または ISO で、`COMMIT` や `ROLLBACK` の後に `PREPARE` し直さずに文をもう一度実行する（ループの中の INSERT など） | 実行 | トランザクションが終わった後の最初の `EXECUTE`、`OPEN` または `DESCRIBE` でプログラムが止まる（`USQ127`） | `COMMIT` のたびに `PREPARE` し直すか、`--unspecified USQ127=unguaranteed` を指定する（警告を出して実行する） | `PST296`、`PST297`、`PST298` |
+| RELEASE_CURSOR=YES で、`PREPARE` し直さずに、文をもう一度実行する、実行した後に `DESCRIBE` する、または `CLOSE`、カーソルを閉じた `COMMIT` や `ROLLBACK`、エラーになった `OPEN` の後にそのカーソルをもう一度開く | 実行 | その `EXECUTE`、`DESCRIBE`、`OPEN` でプログラムが止まる（`USQ129`） | `EXECUTE` や `OPEN` のたびに `PREPARE` し直すか、RELEASE_CURSOR=NO を使うか、`--unspecified USQ129=unguaranteed` を指定する（警告を出して実行する） | `PST332`、`PST333`、`PST334`、`PST337`、`PST339`、`PST346`、`PST347`、`PST360`、`PST361` |
+| `COMMIT` など、コミットする文が ORA-02091 "transaction rolled back" で終わった後も処理を続ける | トランザクションが続いているものとして、カーソルと LOB ロケータを使う | `ROLLBACK` の後と同じ。11.2 以降のリリースでは、WITH HOLD のカーソルの `FETCH` でプログラムが止まり（`USQ077`）、LOB ロケータを使う文でも止まる | `COMMIT` の後で SQLCODE を調べる。カーソルは `OPEN` し直し、LOB は問い合わせ直す | `PST317` |
+| `AT` のホスト変数が変わった後など、文を `PREPARE` とは別の接続で実行する、開く、または記述する | そこで実行 | そこでプログラムが止まる（`USQ126`） | その接続で `PREPARE` するか、`--unspecified USQ126=unguaranteed` を指定する（警告を出してそこで実行する） | `PST280`、`PST291`、`PST281` |
+| `EXECUTE` または `EXECUTE IMMEDIATE` で問合せを実行する | Java では 0、応答を使う場合はどの方法でも 0。データベースでは `run` とコンパイルしたプログラムがクライアントのエラーで止まった | そこでプログラムが止まる（`USQ133`） | カーソルを使うか、`--unspecified USQ133=unguaranteed` を指定する（警告を出して問合せを実行し、行は捨てる） | `PST348`、`PST349`、`PST355`、`PST350` |
+| `DESCRIBE BIND VARIABLES` の後に、SQLDA の `SQLDFND` より後ろで `SQLDNUM` までの要素を読む | プログラムが前に入れた値のまま | データ型コードと名前の長さは 0（11-11、11-23） | `DESCRIBE` の前ではなく後で設定する | `PST367` |
 | 問合せでない準備済みの文のカーソルを開く | データベースではプログラムが止まる。応答では `rows` のある応答を使う | その文を実行する（[下記](#問合せでない文の-open)）。応答ではその文の応答を使う | データベースでは不要。応答ではその文に `row-count` を与える | `PST195` |
 
 `PST194` は `not prepared` を表示します。
@@ -256,6 +285,19 @@ Oracle Database Free 23 で `oracle` crate（OCI）を通して実測した結�
                END-EXEC
            END-PERFORM.
 ```
+
+`PST297` は、MODE=ANSI で必要なように、`COMMIT` のたびに文を準備し直します。
+
+```cobol
+           PERFORM 2 TIMES
+             EXEC SQL PREPARE S1 FROM
+               'INSERT INTO CBL_PS297 VALUES (1, ''a'')' END-EXEC
+             EXEC SQL EXECUTE S1 END-EXEC
+             EXEC SQL COMMIT END-EXEC
+           END-PERFORM.
+```
+
+`PREPARE` をループの前に置くと、2 回目の `EXECUTE` でプログラムが止まります（`PST296`）。メッセージは "as COMMIT ended the transaction after the PREPARE of S1" です。`--unspecified USQ127=unguaranteed` を指定するか、`cobaltite.toml` の `[unspecified]` に `rules = { USQ127 = "unguaranteed" }` と書くと実行され、2 行とも入ります（`PST298`）。
 
 `PST212` は同じカーソルを 2 つの接続で開きます。
 
@@ -321,6 +363,38 @@ EC2 ビルド マシンでの実測：
 
 - 変更前、プログラムを 1 つずつ実行して 330 秒：`in_java_with_the_database` 162 秒、`with_the_database_and_with_the_answers` 131 秒、`refused_with_the_database` 21 秒、`samples_of_the_guide` 9 秒、`host_length_with_the_database` 2.5 秒、`cobaltite-description` のケース 2 秒。
 - 変更後、すべて同時に実行：`apps/cobaltite-cli/tests/oracle` 24–30 秒、`cobaltite-description` のケース 1 秒。
+
+### 先読みする行
+
+データベースを使うとき、`OPEN` は `PREFETCH` のとおりに行を先読みします（Programmer's Guide 10.2、5-13、14-26）。プログラムは同じ行を同じ順に受け取りますが、問合せの中のゼロ除算のような行のエラーは、その行を含むまとまりを取り出す文で出て、そのまとまりの行は失われます。次の `FETCH` は ORA-01002 です。
+
+| `PREFETCH` | `OPEN` が取り出す行 | 1、2、3、4 行目のエラーが出るところ |
+| --- | --- | --- |
+| 1。リリース 8.1 からの既定値 | 1 行目 | `OPEN`、2 回目の `FETCH`、2 回目の `FETCH`、4 回目の `FETCH` |
+| 0。リリース 8.0 では常にこれ | なし | その行の `FETCH` |
+| n | 1 から n 行目。その後は、残りがないとわかった `FETCH` ごとに n + 1 行 | |
+
+- グループ関数が NULL を無視した警告（SQLWARN2）も同じで、そのまとまりから取り出す最初の `FETCH` で出ます。`GROUP BY` に `ORDER BY` を付けたときのように、データベースが最初のグループを返す前にすべてのグループを作る場合は、最初の `FETCH` で出ます。
+- 選択リストの `NEXTVAL` は、先読みした行についても順序を進めます。どの `FETCH` も取り込まない行も同じです。
+- ホスト表への `FETCH`、LONG 型か LOB 型の列、`SELECT INTO`、カーソル変数では先読みしません。
+- `FOR UPDATE` カーソルと `CURRENT OF` が指すカーソルでは、`PREFETCH` の値にかかわらず先読みしません。行のエラーはその行の `FETCH` で出て、トランザクションが終わった後に行が渡されることはありません（3-16）。`WHERE` の中のエラーは、行をロックする `OPEN` で出ます。
+- **影響を受けるプログラム：** 以前のバージョンでは、`run` とコンパイルでは `OPEN` が 0 を返し、行のエラーはその行の `FETCH` で出ました。Java では最初の行のエラーがすでに `OPEN` で出ていました。最初の行のエラーを `FETCH` で待つプログラムは、それを `OPEN` で受け取り、カーソルは開いていません。`OPEN` の後で SQLCODE を調べないプログラムは、そのカーソルの次の `FETCH` か `CLOSE` で止まります。これは点 [`USQ077`](../../unspecified-behaviour.md#exec-sql-の点) で、メッセージに原因が入ります：
+
+  ```text
+  not supported: FETCH C1 INTO :K, as the cursor C1 is not open: its OPEN, which fetches rows ahead and has their errors, ended with ORA-01476 (PREFETCH=1, 14-26; test SQLCODE after OPEN, or set PREFETCH=0): a program cannot fetch from a closed cursor ...
+  ```
+
+  `OPEN` の後でも SQLCODE を調べるか、オプションを無効にして `FETCH` でエラーになるようにします。`--precompiler-option PREFETCH=0` を使うか、ソースではその `OPEN` より前に書きます（5-13）：
+
+  ```cobol
+             EXEC ORACLE OPTION (PREFETCH=0) END-EXEC.
+  ```
+
+  `--unspecified USQ077=unguaranteed` では続行し、`FETCH` は ORA-01001、`CLOSE` は 0 になります。
+
+- 何行を先読みするかをどのページも述べていないとき、行のエラーは点 [`USQ121`](../../unspecified-behaviour.md#exec-sql-の点) です。スクロール可能カーソル、0 以外の `MEMFORPREFETCH`、1 行の `FETCH` とホスト表への `FETCH` の両方があるカーソル、プログラムに `FETCH` がないカーソルが当たります。プログラムはその行の `FETCH` で止まります。`PREFETCH=0` にすれば疑問はなくなり、`--unspecified USQ121=unguaranteed` ではその `FETCH` でエラーになります。
+- `OPEN` が n 行を取り出すことはガイドにあります（5-13、14-26）。次の点は Oracle Database Free 23.26.4 とそのクライアントで測っただけです（design/probes/procobol-sqlca）：その後のまとまりが n + 1 行であること、どの文が行のエラーや警告を受けるか、それとともに失われる行、どの `FETCH` も取り込まない行の `NEXTVAL`。
+- テスト：`rows_which_an_open_fetches_ahead_14_26_5_13_usq121`、`no_row_of_a_cursor_for_update_after_commit_or_rollback_3_16`、`a_cursor_for_update_is_answered_by_the_database_3_16`、tests/oracle/sqlrows。
 
 ## COBOL でよく使うデータベース
 

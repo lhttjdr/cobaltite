@@ -210,10 +210,13 @@ pub enum Tag {
     // convert to single-byte spaces, kept as they are in a source in UTF-8, where no page tells how many
     // (HRCDRHCDIR26, HRCDRHCDIR2J): `ProgramArea` refuses them where that number matters (T0218).
     KEPT_DOUBLE_BYTE_SPACES,
+    // The rest of a COBOL word after what counts of it with IDENTIFIERLEN of Micro Focus (GUID-E0DE015B): it is
+    // SKIPPED too, and no program text.
+    CUT_OFF,
 }
 
 impl Tag {
-    pub const ALL: [Tag; 24] = [
+    pub const ALL: [Tag; 25] = [
         Tag::PROGRAM_TEXT_AREA,
         Tag::COMMENT,
         Tag::SKIPPED,
@@ -238,6 +241,7 @@ impl Tag {
         Tag::TANDEM,
         Tag::LINE_END_LITERALS,
         Tag::KEPT_DOUBLE_BYTE_SPACES,
+        Tag::CUT_OFF,
     ];
 
     pub fn name(self) -> &'static str {
@@ -266,6 +270,7 @@ impl Tag {
             Tag::TANDEM => "TANDEM",
             Tag::LINE_END_LITERALS => "LINE_END_LITERALS",
             Tag::KEPT_DOUBLE_BYTE_SPACES => "KEPT_DOUBLE_BYTE_SPACES",
+            Tag::CUT_OFF => "CUT_OFF",
         }
     }
 

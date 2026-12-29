@@ -1,0 +1,434 @@
+--- forms
+  3 2  '5-' FROM DUAL fetch rc -1 ind 77 37 37 3400 ORA-03400: Conversion failed from column type CHAR to define type NUMBER for column name '5-' at define position or name 1
+  4 8  '5-' FROM DUAL fetch rc -1 ind 77 37 37 37 37 37 37 37 37 3400 ORA-03400: Conversion failed from column type CHAR to define type FLOAT for column name '5-' at define position or name 1
+  3 2  '1E' FROM DUAL fetch rc -1 ind 77 37 37 3400 ORA-03400: Conversion failed from column type CHAR to define type NUMBER for column name '1E' at define position or name 1
+  4 8  '1E' FROM DUAL fetch rc -1 ind 77 37 37 37 37 37 37 37 37 3400 ORA-03400: Conversion failed from column type CHAR to define type FLOAT for column name '1E' at define position or name 1
+  3 2  '1E+' FROM DUAL fetch rc -1 ind 77 37 37 3400 ORA-03400: Conversion failed from column type CHAR to define type NUMBER for column name '1E+' at define position or name 1
+  4 8  '1E+' FROM DUAL fetch rc -1 ind 77 37 37 37 37 37 37 37 37 3400 ORA-03400: Conversion failed from column type CHAR to define type FLOAT for column name '1E+' at define position or name 1
+  3 2  '1.2.3' FROM DUAL fetch rc -1 ind 77 37 37 3400 ORA-03400: Conversion failed from column type CHAR to define type NUMBER for column name '1.2.3' at define position or name 1
+  4 8  '1.2.3' FROM DUAL fetch rc -1 ind 77 37 37 37 37 37 37 37 37 3400 ORA-03400: Conversion failed from column type CHAR to define type FLOAT for column name '1.2.3' at define position or name 1
+  3 2  '1E1.5' FROM DUAL fetch rc -1 ind 77 37 37 3400 ORA-03400: Conversion failed from column type CHAR to define type NUMBER for column name '1E1.5' at define position or name 1
+  4 8  '1E1.5' FROM DUAL fetch rc -1 ind 77 37 37 37 37 37 37 37 37 3400 ORA-03400: Conversion failed from column type CHAR to define type FLOAT for column name '1E1.5' at define position or name 1
+  3 2  '+' FROM DUAL fetch rc -1 ind 77 37 37 3400 ORA-03400: Conversion failed from column type CHAR to define type NUMBER for column name '+' at define position or name 1
+  4 8  '+' FROM DUAL fetch rc -1 ind 77 37 37 37 37 37 37 37 37 3400 ORA-03400: Conversion failed from column type CHAR to define type FLOAT for column name '+' at define position or name 1
+  3 2  '+-5' FROM DUAL fetch rc -1 ind 77 37 37 3400 ORA-03400: Conversion failed from column type CHAR to define type NUMBER for column name '+-5' at define position or name 1
+  4 8  '+-5' FROM DUAL fetch rc -1 ind 77 37 37 37 37 37 37 37 37 3400 ORA-03400: Conversion failed from column type CHAR to define type FLOAT for column name '+-5' at define position or name 1
+  3 2  '5 -' FROM DUAL fetch rc -1 ind 77 37 37 3400 ORA-03400: Conversion failed from column type CHAR to define type NUMBER for column name '5-' at define position or name 1
+  4 8  '5 -' FROM DUAL fetch rc -1 ind 77 37 37 37 37 37 37 37 37 3400 ORA-03400: Conversion failed from column type CHAR to define type FLOAT for column name '5-' at define position or name 1
+  3 2  '5'||CHR(10) FROM DUAL fetch rc 0 ind 0 05 00 
+  4 8  '5'||CHR(10) FROM DUAL fetch rc 0 ind 0 00 00 00 00 00 00 14 40 
+  3 2  CHR(10)||'5' FROM DUAL fetch rc 0 ind 0 05 00 
+  4 8  CHR(10)||'5' FROM DUAL fetch rc 0 ind 0 00 00 00 00 00 00 14 40 
+  3 2  '5'||CHR(13) FROM DUAL fetch rc -1 ind 77 37 37 3400 ORA-03400: Conversion failed from column type CHAR to define type NUMBER for column name '5'||CHR(13) at define position or name 1
+  4 8  '5'||CHR(13) FROM DUAL fetch rc -1 ind 77 37 37 37 37 37 37 37 37 3400 ORA-03400: Conversion failed from column type CHAR to define type FLOAT for column name '5'||CHR(13) at define position or name 1
+  3 2  '1E125' FROM DUAL fetch rc -1 ind 77 37 37 1455 ORA-01455: converting column overflows integer datatype
+  4 8  '1E125' FROM DUAL fetch rc 0 ind 0 cc 19 aa 69 bd e8 e2 59 
+  3 2  '1E127' FROM DUAL fetch rc -1 ind 77 37 37 1455 ORA-01455: converting column overflows integer datatype
+  4 8  '1E127' FROM DUAL fetch rc 0 ind 0 40 a0 14 c4 ec a2 17 5a 
+  3 2  '-1E126' FROM DUAL fetch rc -1 ind 77 37 37 1455 ORA-01455: converting column overflows integer datatype
+  4 8  '-1E126' FROM DUAL fetch rc 0 ind 0 00 00 00 00 00 00 00 00 
+  3 2  '1E-130' FROM DUAL fetch rc 0 ind 0 00 00 
+  4 8  '1E-130' FROM DUAL fetch rc 0 ind 0 f4 b2 78 f5 bd be f1 24 
+  3 2  '1E-200' FROM DUAL fetch rc 0 ind 0 00 00 
+  4 8  '1E-200' FROM DUAL fetch rc 0 ind 0 00 00 00 00 00 00 00 00 
+  3 2  '123456789012345678901234567890123456789' FROM DUAL fetch rc -1 ind 77 37 37 1455 ORA-01455: converting column overflows integer datatype
+  4 8  '123456789012345678901234567890123456789' FROM DUAL fetch rc 0 ind 0 90 05 58 69 3a 38 d7 47 
+  3 2  '0.12345678901234567890123456789012345678901' FROM DUAL fetch rc 0 ind 0 00 00 
+  4 8  '0.12345678901234567890123456789012345678901' FROM DUAL fetch rc 0 ind 0 5a f6 46 37 dd 9a bf 3f 
+--- binary numbers
+  3 2  TO_BINARY_FLOAT(0.1) FROM DUAL fetch rc 0 ind 0 00 00 
+  4 8  TO_BINARY_FLOAT(0.1) FROM DUAL fetch rc 0 ind 0 94 1c e5 9d 99 99 b9 3f 
+  3 2  TO_BINARY_FLOAT(1.9) FROM DUAL fetch rc 0 ind 0 01 00 
+  4 8  TO_BINARY_FLOAT(1.9) FROM DUAL fetch rc 0 ind 0 ae 02 08 61 66 66 fe 3f 
+  3 2  TO_BINARY_FLOAT(-2.7) FROM DUAL fetch rc 0 ind 0 fe ff 
+  4 8  TO_BINARY_FLOAT(-2.7) FROM DUAL fetch rc 0 ind 0 40 96 4f a0 99 99 05 c0 
+  3 2  TO_BINARY_FLOAT(1E10) FROM DUAL fetch rc -1 ind 77 00 e4 1455 ORA-01455: converting column overflows integer datatype
+  4 8  TO_BINARY_FLOAT(1E10) FROM DUAL fetch rc 0 ind 0 00 00 00 20 5f a0 02 42 
+  3 2  TO_BINARY_FLOAT(1E30) FROM DUAL fetch rc -1 ind 77 37 37 1455 ORA-01455: converting column overflows integer datatype
+  4 8  TO_BINARY_FLOAT(1E30) FROM DUAL fetch rc 0 ind 0 6d f4 18 42 59 3e 29 46 
+  3 2  TO_BINARY_FLOAT(1E-40) FROM DUAL fetch rc 0 ind 0 00 00 
+  4 8  TO_BINARY_FLOAT(1E-40) FROM DUAL fetch rc 0 ind 0 8b a8 f7 ff 1f 6c a1 37 
+  3 2  TO_BINARY_FLOAT('INF') FROM DUAL fetch rc -1 ind 77 37 37 1455 ORA-01455: converting column overflows integer datatype
+  4 8  TO_BINARY_FLOAT('INF') FROM DUAL fetch rc 0 ind 0 40 a0 14 c4 ec a2 17 5a 
+  3 2  TO_BINARY_FLOAT('NAN') FROM DUAL fetch rc -1 ind 77 37 37 3400 ORA-03400: Conversion failed from column type BINARY FLOAT to define type NUMBER for column name TO_BINARY_FLOAT('NAN') at define position or name 1
+  4 8  TO_BINARY_FLOAT('NAN') FROM DUAL fetch rc -1 ind 77 37 37 37 37 37 37 37 37 3400 ORA-03400: Conversion failed from column type BINARY FLOAT to define type FLOAT for column name TO_BINARY_FLOAT('NAN') at define position or name 1
+  3 2  TO_BINARY_DOUBLE(0.1) FROM DUAL fetch rc 0 ind 0 00 00 
+  4 8  TO_BINARY_DOUBLE(0.1) FROM DUAL fetch rc 0 ind 0 9a 99 99 99 99 99 b9 3f 
+  3 2  TO_BINARY_DOUBLE(1.9) FROM DUAL fetch rc 0 ind 0 01 00 
+  4 8  TO_BINARY_DOUBLE(1.9) FROM DUAL fetch rc 0 ind 0 66 66 66 66 66 66 fe 3f 
+  3 2  TO_BINARY_DOUBLE(-2.7) FROM DUAL fetch rc 0 ind 0 fe ff 
+  4 8  TO_BINARY_DOUBLE(-2.7) FROM DUAL fetch rc 0 ind 0 99 99 99 99 99 99 05 c0 
+  3 2  TO_BINARY_DOUBLE(1E10) FROM DUAL fetch rc -1 ind 77 00 e4 1455 ORA-01455: converting column overflows integer datatype
+  4 8  TO_BINARY_DOUBLE(1E10) FROM DUAL fetch rc 0 ind 0 00 00 00 20 5f a0 02 42 
+  3 2  TO_BINARY_DOUBLE(1E30) FROM DUAL fetch rc -1 ind 77 37 37 1455 ORA-01455: converting column overflows integer datatype
+  4 8  TO_BINARY_DOUBLE(1E30) FROM DUAL fetch rc 0 ind 0 ea 8c a0 39 59 3e 29 46 
+  3 2  TO_BINARY_DOUBLE(1E-40) FROM DUAL fetch rc 0 ind 0 00 00 
+  4 8  TO_BINARY_DOUBLE(1E-40) FROM DUAL fetch rc 0 ind 0 9c 57 77 27 26 6c a1 37 
+  3 2  TO_BINARY_DOUBLE('INF') FROM DUAL fetch rc -1 ind 77 37 37 1455 ORA-01455: converting column overflows integer datatype
+  4 8  TO_BINARY_DOUBLE('INF') FROM DUAL fetch rc 0 ind 0 40 a0 14 c4 ec a2 17 5a 
+  3 2  TO_BINARY_DOUBLE('NAN') FROM DUAL fetch rc -1 ind 77 37 37 3400 ORA-03400: Conversion failed from column type BINARY DOUBLE to define type NUMBER for column name TO_BINARY_DOUBLE('NAN') at define position or name 1
+  4 8  TO_BINARY_DOUBLE('NAN') FROM DUAL fetch rc -1 ind 77 37 37 37 37 37 37 37 37 3400 ORA-03400: Conversion failed from column type BINARY DOUBLE to define type FLOAT for column name TO_BINARY_DOUBLE('NAN') at define position or name 1
+--- bytes which are no character of AL32UTF8
+  3 2  UTL_RAW.CAST_TO_VARCHAR2(HEXTORAW('E38182FF')) FROM DUAL fetch rc -1 ind 77 37 37 3400 ORA-03400: Conversion failed from column type CHAR to define type NUMBER for column name UTL_RAW.CAST_TO_VARCHAR2(HEXTORAW('E38182FF')) at define position or name 1
+  3 2  UTL_RAW.CAST_TO_VARCHAR2(HEXTORAW('35FF')) FROM DUAL fetch rc -1 ind 77 37 37 3400 ORA-03400: Conversion failed from column type CHAR to define type NUMBER for column name UTL_RAW.CAST_TO_VARCHAR2(HEXTORAW('35FF')) at define position or name 1
+  3 2  UTL_RAW.CAST_TO_VARCHAR2(HEXTORAW('FF')) FROM DUAL fetch rc -1 ind 77 37 37 3400 ORA-03400: Conversion failed from column type CHAR to define type NUMBER for column name UTL_RAW.CAST_TO_VARCHAR2(HEXTORAW('FF')) at define position or name 1
+  3 2  UTL_RAW.CAST_TO_VARCHAR2(HEXTORAW('35E3')) FROM DUAL fetch rc -1 ind 77 37 37 3400 ORA-03400: Conversion failed from column type CHAR to define type NUMBER for column name UTL_RAW.CAST_TO_VARCHAR2(HEXTORAW('35E3')) at define position or name 1
+--- BFILE and JSON
+  3 2  BFILENAME('D','F') FROM DUAL execute rc -1 ind 77 37 37 932 ORA-00932: expression is of data type BFILE, which is incompatible with expected data type NUMBER
+  3 2  JSON('[1]') FROM DUAL execute rc -1 ind 77 37 37 932 ORA-00932: expression is of data type JSON, which is incompatible with expected data type NUMBER
+--- a cursor as Pro*COBOL has it: executed by OPEN, defined by FETCH
+  SELECT SYSDATE FROM (SELECT LEVEL K FROM DUAL CONNECT BY LEVEL <= 3) | rows ahead None 
+    open 0
+    fetch 3  rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+    fetch 3 as before rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+    fetch 3 as before rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+    fetch 3 as before rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+  SELECT CAST(NULL AS DATE) FROM (SELECT LEVEL K FROM DUAL CONNECT BY LEVEL <= 3) | rows ahead None 
+    open 0
+    fetch 3  rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+    fetch 3 as before rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+    fetch 3 as before rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+    fetch 3 as before rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+  SELECT HEXTORAW('12') FROM (SELECT LEVEL K FROM DUAL CONNECT BY LEVEL <= 3) | rows ahead None 
+    open 0
+    fetch 3  rc -1 ind 77 37 37 932 ORA-00932: expression is of data type BINARY, which is incompatible with expected data type NUMBER
+    fetch 3 as before rc -1 ind 77 37 37 932 ORA-00932: expression is of data type BINARY, which is incompatible with expected data type NUMBER
+    fetch 3 as before rc -1 ind 77 37 37 932 ORA-00932: expression is of data type BINARY, which is incompatible with expected data type NUMBER
+    fetch 3 as before rc -1 ind 77 37 37 932 ORA-00932: expression is of data type BINARY, which is incompatible with expected data type NUMBER
+  SELECT TO_CLOB('1') FROM (SELECT LEVEL K FROM DUAL CONNECT BY LEVEL <= 3) | rows ahead None 
+    open 0
+    fetch 3  rc -1 ind 77 37 37 932 ORA-00932: expression is of data type CLOB, which is incompatible with expected data type NUMBER
+    fetch 3 as before rc -1 ind 77 37 37 932 ORA-00932: expression is of data type CLOB, which is incompatible with expected data type NUMBER
+    fetch 3 as before rc -1 ind 77 37 37 932 ORA-00932: expression is of data type CLOB, which is incompatible with expected data type NUMBER
+    fetch 3 as before rc -1 ind 77 37 37 932 ORA-00932: expression is of data type CLOB, which is incompatible with expected data type NUMBER
+  SELECT '10F' FROM (SELECT LEVEL K FROM DUAL CONNECT BY LEVEL <= 3) | rows ahead None 
+    open 0
+    fetch 3  rc -1 ind 77 37 37 3400 ORA-03400: Conversion failed from column type CHAR to define type NUMBER for column name '10F' at define position or name 1
+    fetch 3 as before rc -1 ind 77 37 37 3400 ORA-03400: Conversion failed from column type CHAR to define type NUMBER for column name '10F' at define position or name 1
+    fetch 3 as before rc -1 ind 77 37 37 3400 ORA-03400: Conversion failed from column type CHAR to define type NUMBER for column name '10F' at define position or name 1
+    fetch 3 as before rc -1 ind 77 37 37 3400 ORA-03400: Conversion failed from column type CHAR to define type NUMBER for column name '10F' at define position or name 1
+  SELECT SYSDATE FROM DUAL WHERE 1 = 0 | rows ahead None 
+    open 0
+    fetch 3  rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+    fetch 3 as before rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+  SELECT '10F' FROM DUAL WHERE 1 = 0 | rows ahead None 
+    open 0
+    fetch 3  rc 100 ind 77 37 37 1403 ORA-01403: no data found
+    fetch 3 as before rc 100 ind 77 37 37 1403 ORA-01403: no data found
+  SELECT DECODE(K,2,'x',TO_CHAR(K)) FROM (SELECT LEVEL K FROM DUAL CONNECT BY LEVEL <= 3) | rows ahead None 
+    open 0
+    fetch 3  rc 0 ind 0 01 00
+    fetch 3 as before rc -1 ind 77 37 37 3400 ORA-03400: Conversion failed from column type CHAR to define type NUMBER for column name DECODE(K,2,'X',TO_CHAR(K)) at define position or name 1
+    fetch 3 as before rc 100 ind 77 37 37 1403 ORA-01403: no data found
+    fetch 3 as before rc -1 ind 77 37 37 1002 ORA-01002: fetch out of sequence
+    fetch 3 as before rc -1 ind 77 37 37 1002 ORA-01002: fetch out of sequence
+  SELECT DECODE(K,2,'99999',TO_CHAR(K)) FROM (SELECT LEVEL K FROM DUAL CONNECT BY LEVEL <= 3) | rows ahead None 
+    open 0
+    fetch 3  rc 0 ind 0 01 00
+    fetch 3 as before rc -1 ind 77 9f 86 1455 ORA-01455: converting column overflows integer datatype
+    fetch 3 as before rc 100 ind 77 37 37 1403 ORA-01403: no data found
+    fetch 3 as before rc -1 ind 77 37 37 1002 ORA-01002: fetch out of sequence
+    fetch 3 as before rc -1 ind 77 37 37 1002 ORA-01002: fetch out of sequence
+  SELECT SYSDATE FROM (SELECT LEVEL K FROM DUAL CONNECT BY LEVEL <= 3) | rows ahead 0 
+    open 0
+    fetch 3  rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+    fetch 3 as before rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+    fetch 3 as before rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+    fetch 3 as before rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+  SELECT CAST(NULL AS DATE) FROM (SELECT LEVEL K FROM DUAL CONNECT BY LEVEL <= 3) | rows ahead 0 
+    open 0
+    fetch 3  rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+    fetch 3 as before rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+    fetch 3 as before rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+    fetch 3 as before rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+  SELECT HEXTORAW('12') FROM (SELECT LEVEL K FROM DUAL CONNECT BY LEVEL <= 3) | rows ahead 0 
+    open 0
+    fetch 3  rc -1 ind 77 37 37 932 ORA-00932: expression is of data type BINARY, which is incompatible with expected data type NUMBER
+    fetch 3 as before rc -1 ind 77 37 37 932 ORA-00932: expression is of data type BINARY, which is incompatible with expected data type NUMBER
+    fetch 3 as before rc -1 ind 77 37 37 932 ORA-00932: expression is of data type BINARY, which is incompatible with expected data type NUMBER
+    fetch 3 as before rc -1 ind 77 37 37 932 ORA-00932: expression is of data type BINARY, which is incompatible with expected data type NUMBER
+  SELECT TO_CLOB('1') FROM (SELECT LEVEL K FROM DUAL CONNECT BY LEVEL <= 3) | rows ahead 0 
+    open 0
+    fetch 3  rc -1 ind 77 37 37 932 ORA-00932: expression is of data type CLOB, which is incompatible with expected data type NUMBER
+    fetch 3 as before rc -1 ind 77 37 37 932 ORA-00932: expression is of data type CLOB, which is incompatible with expected data type NUMBER
+    fetch 3 as before rc -1 ind 77 37 37 932 ORA-00932: expression is of data type CLOB, which is incompatible with expected data type NUMBER
+    fetch 3 as before rc -1 ind 77 37 37 932 ORA-00932: expression is of data type CLOB, which is incompatible with expected data type NUMBER
+  SELECT '10F' FROM (SELECT LEVEL K FROM DUAL CONNECT BY LEVEL <= 3) | rows ahead 0 
+    open 0
+    fetch 3  rc -1 ind 77 37 37 3400 ORA-03400: Conversion failed from column type CHAR to define type NUMBER for column name '10F' at define position or name 1
+    fetch 3 as before rc -1 ind 77 37 37 3400 ORA-03400: Conversion failed from column type CHAR to define type NUMBER for column name '10F' at define position or name 1
+    fetch 3 as before rc 0 ind 0 37 37
+    fetch 3 as before rc 100 ind 77 37 37 1403 ORA-01403: no data found
+  SELECT SYSDATE FROM DUAL WHERE 1 = 0 | rows ahead 0 
+    open 0
+    fetch 3  rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+    fetch 3 as before rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+  SELECT '10F' FROM DUAL WHERE 1 = 0 | rows ahead 0 
+    open 0
+    fetch 3  rc 100 ind 77 37 37 1403 ORA-01403: no data found
+    fetch 3 as before rc -1 ind 77 37 37 1002 ORA-01002: fetch out of sequence
+  SELECT DECODE(K,2,'x',TO_CHAR(K)) FROM (SELECT LEVEL K FROM DUAL CONNECT BY LEVEL <= 3) | rows ahead 0 
+    open 0
+    fetch 3  rc 0 ind 0 01 00
+    fetch 3 as before rc -1 ind 77 37 37 3400 ORA-03400: Conversion failed from column type CHAR to define type NUMBER for column name DECODE(K,2,'X',TO_CHAR(K)) at define position or name 1
+    fetch 3 as before rc 0 ind 0 03 00
+    fetch 3 as before rc 100 ind 77 37 37 1403 ORA-01403: no data found
+    fetch 3 as before rc -1 ind 77 37 37 1002 ORA-01002: fetch out of sequence
+  SELECT DECODE(K,2,'99999',TO_CHAR(K)) FROM (SELECT LEVEL K FROM DUAL CONNECT BY LEVEL <= 3) | rows ahead 0 
+    open 0
+    fetch 3  rc 0 ind 0 01 00
+    fetch 3 as before rc -1 ind 77 9f 86 1455 ORA-01455: converting column overflows integer datatype
+    fetch 3 as before rc 0 ind 0 03 00
+    fetch 3 as before rc 100 ind 77 37 37 1403 ORA-01403: no data found
+    fetch 3 as before rc -1 ind 77 37 37 1002 ORA-01002: fetch out of sequence
+  SELECT SYSDATE FROM (SELECT LEVEL K FROM DUAL CONNECT BY LEVEL <= 3) | rows ahead 1 
+    open 0
+    fetch 3  rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+    fetch 3 as before rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+    fetch 3 as before rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+    fetch 3 as before rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+  SELECT CAST(NULL AS DATE) FROM (SELECT LEVEL K FROM DUAL CONNECT BY LEVEL <= 3) | rows ahead 1 
+    open 0
+    fetch 3  rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+    fetch 3 as before rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+    fetch 3 as before rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+    fetch 3 as before rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+  SELECT HEXTORAW('12') FROM (SELECT LEVEL K FROM DUAL CONNECT BY LEVEL <= 3) | rows ahead 1 
+    open 0
+    fetch 3  rc -1 ind 77 37 37 932 ORA-00932: expression is of data type BINARY, which is incompatible with expected data type NUMBER
+    fetch 3 as before rc -1 ind 77 37 37 932 ORA-00932: expression is of data type BINARY, which is incompatible with expected data type NUMBER
+    fetch 3 as before rc -1 ind 77 37 37 932 ORA-00932: expression is of data type BINARY, which is incompatible with expected data type NUMBER
+    fetch 3 as before rc -1 ind 77 37 37 932 ORA-00932: expression is of data type BINARY, which is incompatible with expected data type NUMBER
+  SELECT TO_CLOB('1') FROM (SELECT LEVEL K FROM DUAL CONNECT BY LEVEL <= 3) | rows ahead 1 
+    open 0
+    fetch 3  rc -1 ind 77 37 37 932 ORA-00932: expression is of data type CLOB, which is incompatible with expected data type NUMBER
+    fetch 3 as before rc -1 ind 77 37 37 932 ORA-00932: expression is of data type CLOB, which is incompatible with expected data type NUMBER
+    fetch 3 as before rc -1 ind 77 37 37 932 ORA-00932: expression is of data type CLOB, which is incompatible with expected data type NUMBER
+    fetch 3 as before rc -1 ind 77 37 37 932 ORA-00932: expression is of data type CLOB, which is incompatible with expected data type NUMBER
+  SELECT '10F' FROM (SELECT LEVEL K FROM DUAL CONNECT BY LEVEL <= 3) | rows ahead 1 
+    open 0
+    fetch 3  rc -1 ind 77 37 37 3400 ORA-03400: Conversion failed from column type CHAR to define type NUMBER for column name '10F' at define position or name 1
+    fetch 3 as before rc -1 ind 77 37 37 3400 ORA-03400: Conversion failed from column type CHAR to define type NUMBER for column name '10F' at define position or name 1
+    fetch 3 as before rc -1 ind 77 37 37 3400 ORA-03400: Conversion failed from column type CHAR to define type NUMBER for column name '10F' at define position or name 1
+    fetch 3 as before rc -1 ind 77 37 37 3400 ORA-03400: Conversion failed from column type CHAR to define type NUMBER for column name '10F' at define position or name 1
+  SELECT SYSDATE FROM DUAL WHERE 1 = 0 | rows ahead 1 
+    open 0
+    fetch 3  rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+    fetch 3 as before rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+  SELECT '10F' FROM DUAL WHERE 1 = 0 | rows ahead 1 
+    open 0
+    fetch 3  rc 100 ind 77 37 37 1403 ORA-01403: no data found
+    fetch 3 as before rc 100 ind 77 37 37 1403 ORA-01403: no data found
+  SELECT DECODE(K,2,'x',TO_CHAR(K)) FROM (SELECT LEVEL K FROM DUAL CONNECT BY LEVEL <= 3) | rows ahead 1 
+    open 0
+    fetch 3  rc 0 ind 0 01 00
+    fetch 3 as before rc -1 ind 77 37 37 3400 ORA-03400: Conversion failed from column type CHAR to define type NUMBER for column name DECODE(K,2,'X',TO_CHAR(K)) at define position or name 1
+    fetch 3 as before rc 100 ind 77 37 37 1403 ORA-01403: no data found
+    fetch 3 as before rc -1 ind 77 37 37 1002 ORA-01002: fetch out of sequence
+    fetch 3 as before rc -1 ind 77 37 37 1002 ORA-01002: fetch out of sequence
+  SELECT DECODE(K,2,'99999',TO_CHAR(K)) FROM (SELECT LEVEL K FROM DUAL CONNECT BY LEVEL <= 3) | rows ahead 1 
+    open 0
+    fetch 3  rc 0 ind 0 01 00
+    fetch 3 as before rc -1 ind 77 9f 86 1455 ORA-01455: converting column overflows integer datatype
+    fetch 3 as before rc 100 ind 77 37 37 1403 ORA-01403: no data found
+    fetch 3 as before rc -1 ind 77 37 37 1002 ORA-01002: fetch out of sequence
+    fetch 3 as before rc -1 ind 77 37 37 1002 ORA-01002: fetch out of sequence
+  SELECT SYSDATE FROM (SELECT LEVEL K FROM DUAL CONNECT BY LEVEL <= 3) | rows ahead 5 
+    open 0
+    fetch 3  rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+    fetch 3 as before rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+    fetch 3 as before rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+    fetch 3 as before rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+  SELECT CAST(NULL AS DATE) FROM (SELECT LEVEL K FROM DUAL CONNECT BY LEVEL <= 3) | rows ahead 5 
+    open 0
+    fetch 3  rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+    fetch 3 as before rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+    fetch 3 as before rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+    fetch 3 as before rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+  SELECT HEXTORAW('12') FROM (SELECT LEVEL K FROM DUAL CONNECT BY LEVEL <= 3) | rows ahead 5 
+    open 0
+    fetch 3  rc -1 ind 77 37 37 932 ORA-00932: expression is of data type BINARY, which is incompatible with expected data type NUMBER
+    fetch 3 as before rc -1 ind 77 37 37 932 ORA-00932: expression is of data type BINARY, which is incompatible with expected data type NUMBER
+    fetch 3 as before rc -1 ind 77 37 37 932 ORA-00932: expression is of data type BINARY, which is incompatible with expected data type NUMBER
+    fetch 3 as before rc -1 ind 77 37 37 932 ORA-00932: expression is of data type BINARY, which is incompatible with expected data type NUMBER
+  SELECT TO_CLOB('1') FROM (SELECT LEVEL K FROM DUAL CONNECT BY LEVEL <= 3) | rows ahead 5 
+    open 0
+    fetch 3  rc -1 ind 77 37 37 932 ORA-00932: expression is of data type CLOB, which is incompatible with expected data type NUMBER
+    fetch 3 as before rc -1 ind 77 37 37 932 ORA-00932: expression is of data type CLOB, which is incompatible with expected data type NUMBER
+    fetch 3 as before rc -1 ind 77 37 37 932 ORA-00932: expression is of data type CLOB, which is incompatible with expected data type NUMBER
+    fetch 3 as before rc -1 ind 77 37 37 932 ORA-00932: expression is of data type CLOB, which is incompatible with expected data type NUMBER
+  SELECT '10F' FROM (SELECT LEVEL K FROM DUAL CONNECT BY LEVEL <= 3) | rows ahead 5 
+    open 0
+    fetch 3  rc -1 ind 77 37 37 3400 ORA-03400: Conversion failed from column type CHAR to define type NUMBER for column name '10F' at define position or name 1
+    fetch 3 as before rc -1 ind 77 37 37 3400 ORA-03400: Conversion failed from column type CHAR to define type NUMBER for column name '10F' at define position or name 1
+    fetch 3 as before rc -1 ind 77 37 37 3400 ORA-03400: Conversion failed from column type CHAR to define type NUMBER for column name '10F' at define position or name 1
+    fetch 3 as before rc -1 ind 77 37 37 3400 ORA-03400: Conversion failed from column type CHAR to define type NUMBER for column name '10F' at define position or name 1
+  SELECT SYSDATE FROM DUAL WHERE 1 = 0 | rows ahead 5 
+    open 0
+    fetch 3  rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+    fetch 3 as before rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+  SELECT '10F' FROM DUAL WHERE 1 = 0 | rows ahead 5 
+    open 0
+    fetch 3  rc 100 ind 77 37 37 1403 ORA-01403: no data found
+    fetch 3 as before rc 100 ind 77 37 37 1403 ORA-01403: no data found
+  SELECT DECODE(K,2,'x',TO_CHAR(K)) FROM (SELECT LEVEL K FROM DUAL CONNECT BY LEVEL <= 3) | rows ahead 5 
+    open 0
+    fetch 3  rc 0 ind 0 01 00
+    fetch 3 as before rc -1 ind 77 37 37 3400 ORA-03400: Conversion failed from column type CHAR to define type NUMBER for column name DECODE(K,2,'X',TO_CHAR(K)) at define position or name 1
+    fetch 3 as before rc -1 ind 77 37 37 3400 ORA-03400: Conversion failed from column type CHAR to define type NUMBER for column name DECODE(K,2,'X',TO_CHAR(K)) at define position or name 1
+    fetch 3 as before rc -1 ind 77 37 37 3400 ORA-03400: Conversion failed from column type CHAR to define type NUMBER for column name DECODE(K,2,'X',TO_CHAR(K)) at define position or name 1
+    fetch 3 as before rc -1 ind 77 37 37 3400 ORA-03400: Conversion failed from column type CHAR to define type NUMBER for column name DECODE(K,2,'X',TO_CHAR(K)) at define position or name 1
+  SELECT DECODE(K,2,'99999',TO_CHAR(K)) FROM (SELECT LEVEL K FROM DUAL CONNECT BY LEVEL <= 3) | rows ahead 5 
+    open 0
+    fetch 3  rc 0 ind 0 01 00
+    fetch 3 as before rc -1 ind 77 9f 86 1455 ORA-01455: converting column overflows integer datatype
+    fetch 3 as before rc -1 ind 77 9f 86 1455 ORA-01455: converting column overflows integer datatype
+    fetch 3 as before rc -1 ind 77 9f 86 1455 ORA-01455: converting column overflows integer datatype
+    fetch 3 as before rc -1 ind 77 9f 86 1455 ORA-01455: converting column overflows integer datatype
+--- after the error: a FETCH into a text, and OPEN again
+  SELECT TO_DATE('20261229','YYYYMMDD') FROM (SELECT LEVEL K FROM DUAL CONNECT BY LEVEL <= 3) | rows ahead None 
+    open 0
+    fetch 3  rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+    fetch 1  rc 0 ind 0 32 39 2d 44 45 43 2d 32 36 20 20 20 20 20 20 20 20 20 20 20
+    fetch 1 as before rc 0 ind 0 32 39 2d 44 45 43 2d 32 36 20 20 20 20 20 20 20 20 20 20 20
+    fetch 1 as before rc 0 ind 0 32 39 2d 44 45 43 2d 32 36 20 20 20 20 20 20 20 20 20 20 20
+    open again 0
+    fetch 1  rc 0 ind 0 32 39 2d 44 45 43 2d 32 36 20 20 20 20 20 20 20 20 20 20 20
+    fetch 3  rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+    fetch 3 as before rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+  SELECT DECODE(K,1,'x',TO_CHAR(K)) FROM (SELECT LEVEL K FROM DUAL CONNECT BY LEVEL <= 3) | rows ahead None 
+    open 0
+    fetch 3  rc -1 ind 77 37 37 3400 ORA-03400: Conversion failed from column type CHAR to define type NUMBER for column name DECODE(K,1,'X',TO_CHAR(K)) at define position or name 1
+    fetch 1  rc 0 ind 0 78 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20
+    fetch 1 as before rc 0 ind 0 32 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20
+    fetch 1 as before rc 0 ind 0 33 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20
+    open again 0
+    fetch 1  rc 0 ind 0 78 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20
+    fetch 3  rc 0 ind 0 02 00
+    fetch 3 as before rc 0 ind 0 03 00
+  SELECT TO_DATE('20261229','YYYYMMDD') FROM (SELECT LEVEL K FROM DUAL CONNECT BY LEVEL <= 3) | rows ahead 0 
+    open 0
+    fetch 3  rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+    fetch 1  rc 0 ind 0 32 39 2d 44 45 43 2d 32 36 20 20 20 20 20 20 20 20 20 20 20
+    fetch 1 as before rc 0 ind 0 32 39 2d 44 45 43 2d 32 36 20 20 20 20 20 20 20 20 20 20 20
+    fetch 1 as before rc 0 ind 0 32 39 2d 44 45 43 2d 32 36 20 20 20 20 20 20 20 20 20 20 20
+    open again 0
+    fetch 1  rc 0 ind 0 32 39 2d 44 45 43 2d 32 36 20 20 20 20 20 20 20 20 20 20 20
+    fetch 3  rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+    fetch 3 as before rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+  SELECT DECODE(K,1,'x',TO_CHAR(K)) FROM (SELECT LEVEL K FROM DUAL CONNECT BY LEVEL <= 3) | rows ahead 0 
+    open 0
+    fetch 3  rc -1 ind 77 37 37 3400 ORA-03400: Conversion failed from column type CHAR to define type NUMBER for column name DECODE(K,1,'X',TO_CHAR(K)) at define position or name 1
+    fetch 1  rc 0 ind 0 32 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20
+    fetch 1 as before rc 0 ind 0 33 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20
+    fetch 1 as before rc 100 ind 77 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 1403 ORA-01403: no data found
+    open again 0
+    fetch 1  rc 0 ind 0 78 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20
+    fetch 3  rc 0 ind 0 02 00
+    fetch 3 as before rc 0 ind 0 03 00
+  SELECT TO_DATE('20261229','YYYYMMDD') FROM (SELECT LEVEL K FROM DUAL CONNECT BY LEVEL <= 3) | rows ahead 5 
+    open 0
+    fetch 3  rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+    fetch 1  rc 0 ind 0 32 39 2d 44 45 43 2d 32 36 20 20 20 20 20 20 20 20 20 20 20
+    fetch 1 as before rc 0 ind 0 32 39 2d 44 45 43 2d 32 36 20 20 20 20 20 20 20 20 20 20 20
+    fetch 1 as before rc 0 ind 0 32 39 2d 44 45 43 2d 32 36 20 20 20 20 20 20 20 20 20 20 20
+    open again 0
+    fetch 1  rc 0 ind 0 32 39 2d 44 45 43 2d 32 36 20 20 20 20 20 20 20 20 20 20 20
+    fetch 3  rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+    fetch 3 as before rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+  SELECT DECODE(K,1,'x',TO_CHAR(K)) FROM (SELECT LEVEL K FROM DUAL CONNECT BY LEVEL <= 3) | rows ahead 5 
+    open 0
+    fetch 3  rc -1 ind 77 37 37 3400 ORA-03400: Conversion failed from column type CHAR to define type NUMBER for column name DECODE(K,1,'X',TO_CHAR(K)) at define position or name 1
+    fetch 1  rc 0 ind 0 78 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20
+    fetch 1 as before rc 0 ind 0 32 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20
+    fetch 1 as before rc 0 ind 0 33 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20
+    open again 0
+    fetch 1  rc 0 ind 0 78 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20
+    fetch 3  rc 0 ind 0 02 00
+    fetch 3 as before rc 0 ind 0 03 00
+--- ORA-00932 after a good row, then a FETCH into a text
+  SELECT TO_DATE('2026122'||K,'YYYYMMDD') FROM (SELECT LEVEL K FROM DUAL CONNECT BY LEVEL <= 3) | rows ahead None 
+    open 0
+    fetch 1  rc 0 ind 0 32 31 2d 44 45 43 2d 32 36 20 20 20 20 20 20 20 20 20 20 20
+    fetch 3  rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+    fetch 3 as before rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+    fetch 1  rc 0 ind 0 32 32 2d 44 45 43 2d 32 36 20 20 20 20 20 20 20 20 20 20 20
+    fetch 1 as before rc 0 ind 0 32 33 2d 44 45 43 2d 32 36 20 20 20 20 20 20 20 20 20 20 20
+    fetch 1 as before rc 100 ind 77 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 1403 ORA-01403: no data found
+  SELECT TO_DATE('2026122'||K,'YYYYMMDD') FROM (SELECT LEVEL K FROM DUAL CONNECT BY LEVEL <= 3) | rows ahead 0 
+    open 0
+    fetch 1  rc 0 ind 0 32 31 2d 44 45 43 2d 32 36 20 20 20 20 20 20 20 20 20 20 20
+    fetch 3  rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+    fetch 3 as before rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+    fetch 1  rc 0 ind 0 32 32 2d 44 45 43 2d 32 36 20 20 20 20 20 20 20 20 20 20 20
+    fetch 1 as before rc 0 ind 0 32 33 2d 44 45 43 2d 32 36 20 20 20 20 20 20 20 20 20 20 20
+    fetch 1 as before rc 100 ind 77 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 1403 ORA-01403: no data found
+  SELECT TO_DATE('2026122'||K,'YYYYMMDD') FROM (SELECT LEVEL K FROM DUAL CONNECT BY LEVEL <= 3) | rows ahead 5 
+    open 0
+    fetch 1  rc 0 ind 0 32 31 2d 44 45 43 2d 32 36 20 20 20 20 20 20 20 20 20 20 20
+    fetch 3  rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+    fetch 3 as before rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+    fetch 1  rc 0 ind 0 32 32 2d 44 45 43 2d 32 36 20 20 20 20 20 20 20 20 20 20 20
+    fetch 1 as before rc 0 ind 0 32 33 2d 44 45 43 2d 32 36 20 20 20 20 20 20 20 20 20 20 20
+    fetch 1 as before rc 100 ind 77 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 1403 ORA-01403: no data found
+--- the same by a cursor variable
+  SELECT TO_DATE('2026122'||K,'YYYYMMDD') D FROM (SELECT LEVEL K FROM DUAL CONNECT BY LEVEL <= 3) | rows ahead None | cursor variable
+    open 0
+    fetch 3  rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+    fetch 3 as before rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+    fetch 1  rc 0 ind 0 32 31 2d 44 45 43 2d 32 36 20 20 20 20 20 20 20 20 20 20 20
+    fetch 3  rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+    fetch 3 as before rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+    fetch 1  rc 0 ind 0 32 32 2d 44 45 43 2d 32 36 20 20 20 20 20 20 20 20 20 20 20
+    fetch 1 as before rc 0 ind 0 32 33 2d 44 45 43 2d 32 36 20 20 20 20 20 20 20 20 20 20 20
+    fetch 1 as before rc 100 ind 77 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 1403 ORA-01403: no data found
+  SELECT TO_DATE('20261229','YYYYMMDD') D FROM DUAL WHERE 1 = 0 | rows ahead None | cursor variable
+    open 0
+    fetch 3  rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+    fetch 3 as before rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+  SELECT DECODE(K,2,'x',TO_CHAR(K)) T FROM (SELECT LEVEL K FROM DUAL CONNECT BY LEVEL <= 3) | rows ahead None | cursor variable
+    open 0
+    fetch 3  rc 0 ind 0 01 00
+    fetch 3 as before rc -1 ind 77 37 37 3400 ORA-03400: Conversion failed from column type CHAR to define type NUMBER for column name T at define position or name 1
+    fetch 3 as before rc 0 ind 0 03 00
+    fetch 3 as before rc 100 ind 77 37 37 1403 ORA-01403: no data found
+  SELECT TO_DATE('2026122'||K,'YYYYMMDD') D FROM (SELECT LEVEL K FROM DUAL CONNECT BY LEVEL <= 3) | rows ahead 0 | cursor variable
+    open 0
+    fetch 3  rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+    fetch 3 as before rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+    fetch 1  rc 0 ind 0 32 31 2d 44 45 43 2d 32 36 20 20 20 20 20 20 20 20 20 20 20
+    fetch 3  rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+    fetch 3 as before rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+    fetch 1  rc 0 ind 0 32 32 2d 44 45 43 2d 32 36 20 20 20 20 20 20 20 20 20 20 20
+    fetch 1 as before rc 0 ind 0 32 33 2d 44 45 43 2d 32 36 20 20 20 20 20 20 20 20 20 20 20
+    fetch 1 as before rc 100 ind 77 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 1403 ORA-01403: no data found
+  SELECT TO_DATE('20261229','YYYYMMDD') D FROM DUAL WHERE 1 = 0 | rows ahead 0 | cursor variable
+    open 0
+    fetch 3  rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+    fetch 3 as before rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+  SELECT DECODE(K,2,'x',TO_CHAR(K)) T FROM (SELECT LEVEL K FROM DUAL CONNECT BY LEVEL <= 3) | rows ahead 0 | cursor variable
+    open 0
+    fetch 3  rc 0 ind 0 01 00
+    fetch 3 as before rc -1 ind 77 37 37 3400 ORA-03400: Conversion failed from column type CHAR to define type NUMBER for column name T at define position or name 1
+    fetch 3 as before rc 0 ind 0 03 00
+    fetch 3 as before rc 100 ind 77 37 37 1403 ORA-01403: no data found
+  SELECT TO_DATE('2026122'||K,'YYYYMMDD') D FROM (SELECT LEVEL K FROM DUAL CONNECT BY LEVEL <= 3) | rows ahead 5 | cursor variable
+    open 0
+    fetch 3  rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+    fetch 3 as before rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+    fetch 1  rc 0 ind 0 32 31 2d 44 45 43 2d 32 36 20 20 20 20 20 20 20 20 20 20 20
+    fetch 3  rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+    fetch 3 as before rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+    fetch 1  rc 0 ind 0 32 32 2d 44 45 43 2d 32 36 20 20 20 20 20 20 20 20 20 20 20
+    fetch 1 as before rc 0 ind 0 32 33 2d 44 45 43 2d 32 36 20 20 20 20 20 20 20 20 20 20 20
+    fetch 1 as before rc 100 ind 77 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 37 1403 ORA-01403: no data found
+  SELECT TO_DATE('20261229','YYYYMMDD') D FROM DUAL WHERE 1 = 0 | rows ahead 5 | cursor variable
+    open 0
+    fetch 3  rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+    fetch 3 as before rc -1 ind 77 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+  SELECT DECODE(K,2,'x',TO_CHAR(K)) T FROM (SELECT LEVEL K FROM DUAL CONNECT BY LEVEL <= 3) | rows ahead 5 | cursor variable
+    open 0
+    fetch 3  rc 0 ind 0 01 00
+    fetch 3 as before rc -1 ind 77 37 37 3400 ORA-03400: Conversion failed from column type CHAR to define type NUMBER for column name T at define position or name 1
+    fetch 3 as before rc -1 ind 77 37 37 3400 ORA-03400: Conversion failed from column type CHAR to define type NUMBER for column name T at define position or name 1
+    fetch 3 as before rc -1 ind 77 37 37 3400 ORA-03400: Conversion failed from column type CHAR to define type NUMBER for column name T at define position or name 1

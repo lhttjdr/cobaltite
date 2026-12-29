@@ -14,6 +14,7 @@
 pub mod bits;
 pub mod byte_files;
 pub mod calls;
+mod characters_moved;
 pub mod charset;
 pub mod components;
 pub mod cics;
@@ -36,6 +37,7 @@ mod float;
 mod formatted;
 pub mod functions;
 mod headed;
+mod in_place;
 pub mod json;
 pub mod keyed;
 pub mod library;
@@ -56,7 +58,9 @@ pub mod record_locks;
 pub mod run_lock;
 pub mod run_records;
 mod rm_cobol;
+pub mod rm_statuses;
 mod running;
+pub mod shared;
 pub mod screen;
 pub mod sql;
 pub mod statements;
@@ -80,11 +84,11 @@ pub use exact::{Arithmetic, Exact};
 pub use forty::Forty;
 pub use float::Float;
 pub use formatted::{DateForm, DateTimeFormat, Moment, TimeForm, Zone};
-pub use floating::{compare_floating, nearest_to_zero, Floating};
+pub use floating::{as_oracle, compare_floating, nearest_to_zero, Floating};
 pub use moves::{class_test, comp_overflow_text, comp_overflows, comp_overflows_by_move, compare, compare_mixed, binary_digits, display_as, display_computed, figurative_bytes, forward_overlap, move_overlapping, moved_over, move_to, mixed_equal, zoned_move_refused, zoned_moves_by_characters, zoned_overlap_refused, zoned_source_after_move, nchar_converted, relation_holds, Class, Figurative, Mixed, Source, Style};
 pub use national::{change_case, characters_of_national, national, national_figurative, reverse};
-pub use running::{running_again, set_running, set_unspecified, RunningAgain};
-pub use number::{beyond_picture_text, is_little, set_micro_focus_numbers, set_nearest_floats, set_invalid_zoned, set_spaces_zero, set_zoned_moves, unpacked_text, with_nearest_floats, InvalidZoned, ZonedMoves, Number, Repr, SignPlace, Signs};
+pub use running::{running_again, set_commas, set_running, set_unspecified, RunningAgain};
+pub use number::{beyond_picture_text, is_little, negative_zero_text, set_micro_focus_numbers, set_nearest_floats, set_invalid_zoned, set_spaces_zero, set_zoned_moves, unpacked_text, unused_half_text, with_nearest_floats, InvalidZoned, ZonedMoves, Number, Repr, SignPlace, Signs};
 pub use pointer::Pointer;
 
 use std::fmt;
@@ -248,12 +252,20 @@ pub enum Fault {
     /// is moved to an item of this kind, whose bytes cobc 3.2 makes by rules which are not followed; see
     /// [`zoned_move_text`].
     ZonedMove(&'static str),
+    /// [GC] Characters are moved to a number for which no rule of cobc 3.2 is followed, see `characters_moved`.
+    NotMoved,
     /// [MF] A COMP item with COMP"UNPACKED" is read which has this byte, a digit byte above 09h or a sign byte other than
     /// 0Ch and 0Dh, of which the pages tell nothing (UDI016): see [`number::unpacked_text`].
     Unpacked(u8),
     /// [MF] The characters are asked for of a binary item whose value has more digits than its picture, of which the pages
     /// tell nothing (UAR013): see [`number::beyond_picture_text`].
     BeyondPicture { value: u128, digits: u32 },
+    /// [MF] A COMP-3 item is read whose first half byte, this one, is used by none of its digits and is not zero, of which the
+    /// pages tell nothing (UAR020): see [`number::unused_half_text`].
+    UnusedHalf(u8),
+    /// [MF] Zero with the sign of a negative number is moved to or from a numeric-edited item, of which the pages do not tell
+    /// whether it counts as negative (UAR022): see [`number::negative_zero_text`].
+    NegativeZero,
     /// A binary item of 16 bytes without a sign has a number of 2 ** 127 or more, for which [`Decimal`] has no room; the
     /// text is [`HIGHEST_BIT`].
     HighestBit,
@@ -333,8 +345,11 @@ impl fmt::Display for Fault {
             Fault::UndefinedDivision => write!(f, "{UNDEFINED_DIVISION}"),
             Fault::MixedSpaces => write!(f, "{MIXED_SPACES}"),
             Fault::ZonedMove(what) => write!(f, "{}", zoned_move_text(what)),
+            Fault::NotMoved => write!(f, "{}", characters_moved::NOT_MOVED),
             Fault::Unpacked(byte) => write!(f, "{}", number::unpacked_text(*byte)),
             Fault::BeyondPicture { value, digits } => write!(f, "{}", number::beyond_picture_text(*value, *digits)),
+            Fault::UnusedHalf(half) => write!(f, "{}", number::unused_half_text(*half)),
+            Fault::NegativeZero => write!(f, "{}", number::negative_zero_text()),
             Fault::HighestBit => write!(f, "{HIGHEST_BIT}"),
             Fault::SpacesWithSpzero(how) => write!(
                 f,

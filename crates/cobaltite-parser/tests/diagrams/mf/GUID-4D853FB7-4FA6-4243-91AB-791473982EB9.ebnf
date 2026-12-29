@@ -25,8 +25,8 @@ template: PROCEDURE DIVISION.
 template: PN1.
 template: STOP RUN.
 note: the CODE-SET clause of DIALECT"RM" in the file control entry (rule of the page).
-known: CODE-SET ALPHA1 | refused | no level takes it; the clause is of DIALECT"RM" alone (GUID-B364669E, HRLHLHDRMF01), and DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; docs/dialects/compatibility-notes/diagrams.md)
-known: CODE-SET IS ALPHA1 | refused | the same
+known: CODE-SET ALPHA1 | FLAG"ANS74" not flagged | FLAG"ANS74" reports the word ALPHABET of the template, which only ANS85 has (GUID-E680C92B boxes it ANS85); the template needs an alphabet for alphabet-name
+known: CODE-SET IS ALPHA1 | FLAG"ANS74" not flagged | FLAG"ANS74" reports the word ALPHABET of the template, which only ANS85 has (GUID-E680C92B boxes it ANS85); the template needs an alphabet for alphabet-name
 before: accepted | CODE-SET [ IS ] alphabet-name is the clause of the file description entry of 2.1 (HRLHLHPDF401 and HRLHLHPDF406 of ED21); the chapter for RM/COBOL of 2.1 to 2.2 Update 2 (RM/COBOL version 2.0, HRLHLHDRMF01U903 to U924 of ED21 to ED22U2) has no page of it
 ---
 CODE-SET [ IS ] alphabet-name-1

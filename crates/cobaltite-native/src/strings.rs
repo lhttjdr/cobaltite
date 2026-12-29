@@ -73,7 +73,8 @@ pub unsafe extern "C" fn cbl_string_start(ctx: *mut Ctx, national: bool, len: u6
     ctx.stringing.is_some()
 }
 
-/// Adds the item `name`, up to a delimiter if `dtag` is not [`NONE`]. Gives whether it goes on.
+/// Adds the item `name`, up to a delimiter if `dtag` is not [`NONE`]. Gives whether it goes on. `one_by_one`: it is a part of the
+/// target, see [`Stringing::one_by_one`].
 #[no_mangle]
 pub unsafe extern "C" fn cbl_string_item(
     ctx: *mut Ctx,
@@ -88,13 +89,14 @@ pub unsafe extern "C" fn cbl_string_item(
     target: *mut u8,
     tlen: u64,
     name: u32,
+    one_by_one: bool,
 ) -> bool {
     let ctx = &mut *ctx;
     let national = ctx.stringing.as_ref().expect("STRING started").national();
     let item = ctx.characters_of(tag, id, ptr, len, national);
     let delimiter = (dtag != NONE).then(|| ctx.characters_of(dtag, did, dptr, dlen, national));
     // What is not known of the characters it moves (`cobaltite_ir::unknown::moved_on`).
-    let taken = match tag {
+    let mut taken = match tag {
         ITEM => ctx.undefined.taken(ptr, len),
         RESULT => ctx.undefined.of_result(id),
         _ => Vec::new(),
@@ -112,9 +114,23 @@ pub unsafe extern "C" fn cbl_string_item(
         }
     }
     let s = ctx.stringing.as_mut().expect("STRING started");
-    let at = s.at;
-    let fits = s.item(bytes_mut(target, tlen), &item, delimiter.as_deref());
-    let (width, end) = (if national { 2 } else { 1 }, s.at);
+    let (at, width) = (s.at, if national { 2 } else { 1 });
+    let fits = if one_by_one {
+        let behind = s.behind(ptr as usize, target as usize);
+        let (part, is_settled) = s.one_by_one(&item, delimiter.as_deref(), ptr as usize, target as usize..target as usize + tlen as usize);
+        if !is_settled {
+            if let Err(text) = cobaltite_runtime::shared::unsettled_delimiter(ctx.text(name), ctx.policy()) {
+                ctx.fail(&text);
+            }
+        }
+        if let Some(distance) = behind {
+            taken = unknown::moved_over(&taken, distance * width, len as usize);
+        }
+        ctx.stringing.as_mut().expect("STRING started").item(bytes_mut(target, tlen), &part, None)
+    } else {
+        s.item(bytes_mut(target, tlen), &item, delimiter.as_deref())
+    };
+    let end = ctx.stringing.as_ref().expect("STRING started").at;
     ctx.undefined.puts(target.add(at * width), ((end - at) * width) as u64, &taken);
     if !fits {
         ctx.outcome = Outcome::Failed;
@@ -156,6 +172,15 @@ pub unsafe extern "C" fn cbl_unstring_delimiter(ctx: *mut Ctx, tag: u32, id: u32
     let national = unstringing(ctx).national();
     let text = ctx.characters_of(tag, id, ptr, len, national);
     unstringing(ctx).delimiter(text, all);
+}
+
+/// [GC] The sender is what it is now, for the next field, see [`Unstringing::read_again`]; the delimiters follow.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_unstring_again(ctx: *mut Ctx, tag: u32, id: u32, ptr: *const u8, len: u64) {
+    let ctx = &mut *ctx;
+    let national = unstringing(ctx).national();
+    let text = strings::write(&ctx.characters_of(tag, id, ptr, len, national), national);
+    unstringing(ctx).read_again(&text);
 }
 
 /// Whether there is something left for the next field.
@@ -226,6 +251,15 @@ pub unsafe extern "C" fn cbl_inspect_start(ctx: *mut Ctx, kind: u32, ptr: *const
     ctx.inspecting = Some(ctx.checked(r));
 }
 
+/// Starts INSPECT TALLYING of what a function gave, which an operand is.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_inspect_start_text(ctx: *mut Ctx, national: bool, tag: u32, id: u32, ptr: *const u8, len: u64) {
+    let ctx = &mut *ctx;
+    let r = strings::inspected(ctx.source(tag, id, bytes(ptr, len)), national, 1);
+    let text = ctx.checked(r);
+    ctx.inspecting = Some(Inspecting::of_characters(text, national));
+}
+
 /// An operand of the next phrase: 0 its pattern, 1 BEFORE, 2 AFTER, 3 what CONVERTING
 /// converts; 4 what REPLACING puts for the last phrase, 5 what CONVERTING converts to.
 #[no_mangle]
@@ -250,10 +284,10 @@ pub unsafe extern "C" fn cbl_inspect_operand(ctx: *mut Ctx, what: u32, tag: u32,
 }
 
 /// A phrase of TALLYING or REPLACING, with the operands given for it: 0 CHARACTERS, 1 ALL,
-/// 2 LEADING, 3 FIRST.
+/// 2 LEADING, 3 FIRST, 4 TRAILING.
 #[no_mangle]
 pub unsafe extern "C" fn cbl_inspect_phrase(ctx: *mut Ctx, search: u32) {
-    let search = [Search::Characters, Search::All, Search::Leading, Search::First][search as usize];
+    let search = [Search::Characters, Search::All, Search::Leading, Search::First, Search::Trailing][search as usize];
     (*ctx).inspecting().phrase(search);
 }
 

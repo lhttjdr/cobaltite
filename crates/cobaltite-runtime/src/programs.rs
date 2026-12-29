@@ -10,6 +10,8 @@ pub trait Named {
     /// The program which contains it.
     fn parent(&self) -> Option<usize>;
     fn is_common(&self) -> bool;
+    /// Of a program in another one: it finds itself by its name, and so do those in it if it is COMMON.
+    fn is_seen_inside(&self) -> bool;
     /// It is a program, not a class or a method.
     fn is_program(&self) -> bool;
     /// [MF] The names of the entry points of its ENTRY statements, as CALL finds them.
@@ -31,6 +33,10 @@ impl<T: Named> Named for &T {
 
     fn is_common(&self) -> bool {
         (*self).is_common()
+    }
+
+    fn is_seen_inside(&self) -> bool {
+        (*self).is_seen_inside()
     }
 
     fn is_program(&self) -> bool {
@@ -55,9 +61,25 @@ pub fn find_entry<P: Named>(programs: &[P], name: &str, is_dynamic: bool) -> Res
         p.entries().into_iter().enumerate().filter(move |(_, e)| *e == wanted).map(move |(k, _)| (i, k)).collect::<Vec<_>>()
     });
     match (found.next(), found.next()) {
-        (Some(_), Some(_)) => Err(format!("there are several entry points {name}")),
+        (Some(_), Some(_)) => Err(several_entries(name)),
         (first, _) => Ok(first),
     }
+}
+
+/// [MF] All entry points of the programs, each with its program and its number there, in the order in which compiled
+/// programs count them.
+pub fn entry_points<P: Named>(programs: &[P]) -> Vec<(usize, usize)> {
+    programs.iter().enumerate().filter(|(_, p)| p.parent().is_none()).flat_map(|(i, p)| (0..p.entries().len()).map(move |k| (i, k))).collect()
+}
+
+/// With what a run ends where a statement names several programs.
+pub fn several_programs(name: &str) -> String {
+    format!("there are several programs {name}")
+}
+
+/// The same for the entry points of ENTRY statements.
+pub fn several_entries(name: &str) -> String {
+    format!("there are several entry points {name}")
 }
 
 /// [MF] A CALL of an entry point of a program which was not called itself, or was cancelled since:
@@ -66,27 +88,44 @@ pub fn entry_before_program(entry: &str, program: &str) -> String {
     format!("CALL of the entry point {entry} before {program} itself was called, which an entry point can only be after (HRPGRHPROG03)")
 }
 
-/// Which program a name stands for, in the program `current`, whose rules give `names`: one in
-/// this program, a COMMON one in those around it, or one which is not in another.
-/// `is_dynamic`: for a CALL which loads the program, or a CANCEL.
-pub fn find_program<P: Named>(programs: &[P], names: ProgramNames, current: usize, name: &str, is_dynamic: bool) -> Result<Option<usize>, String> {
-    let has_name = |p: &P| p.is_program() && p.name() == names.referenced(name, p.parent().is_none(), is_dynamic);
-    let one = |is_it: &dyn Fn(&P) -> bool| {
-        let mut found = programs.iter().enumerate().filter(|(_, p)| has_name(p) && is_it(p)).map(|(i, _)| i);
-        match (found.next(), found.next()) {
-            (_, Some(_)) => Err(format!("there are several programs {name}")),
-            (first, None) => Ok(first),
-        }
-    };
-    let mut around = Some(current);
-    while let Some(i) = around {
-        let inside = one(&|p| p.parent() == Some(i) && (i == current || p.is_common()))?;
-        if inside.is_some() {
-            return Ok(inside);
-        }
-        around = programs[i].parent();
+/// Whether a program can be referenced by its name in the program `current`, which is in the one that contains it or is that:
+/// the scope of a program-name (HRLHLHCLANU008). One which is not COMMON can be in the program which contains it "or, if the
+/// program possesses the recursive attribute, in the program itself"; a COMMON one in all programs there, but in itself and in
+/// those in it "only if the program possesses the recursive attribute".
+pub fn is_in_scope<P: Named>(programs: &[P], program: usize, current: usize) -> bool {
+    let p = &programs[program];
+    if p.parent() == Some(current) {
+        return true;
     }
-    one(&|p| p.parent().is_none())
+    let is_inside = std::iter::successors(Some(current), |&i| programs[i].parent()).any(|i| i == program);
+    (p.is_common() || program == current) && (!is_inside || p.is_seen_inside())
+}
+
+/// Which program a name stands for, in the program `current`, whose rules give `names`: one in this program or in those
+/// around it, if the name can be referenced ([`is_in_scope`]), or one which is not in another. `is_dynamic`: for a CALL which
+/// loads the program, or a CANCEL.
+pub fn find_program<P: Named>(programs: &[P], names: ProgramNames, current: usize, name: &str, is_dynamic: bool) -> Result<Option<usize>, String> {
+    match programs_named(programs, names, current, name, is_dynamic)[..] {
+        [] => Ok(None),
+        [one] => Ok(Some(one)),
+        _ => Err(several_programs(name)),
+    }
+}
+
+/// All programs which a name stands for there, as [`find_program`] looks for them: more than one if they are in the same
+/// program, or in none, and have the same name.
+pub fn programs_named<P: Named>(programs: &[P], names: ProgramNames, current: usize, name: &str, is_dynamic: bool) -> Vec<usize> {
+    let has_name = |p: &P| {
+        let wanted = names.referenced(name, p.parent().is_none(), is_dynamic);
+        p.is_program() && p.name() == wanted
+    };
+    let all_in = |around: Option<usize>| -> Vec<usize> {
+        let is_seen = |j: usize| around.is_none() || is_in_scope(programs, j, current);
+        let all = programs.iter().enumerate().filter(|&(j, p)| p.parent() == around && has_name(p) && is_seen(j));
+        all.map(|(j, _)| j).collect()
+    };
+    let around = std::iter::successors(Some(current), |&i| programs[i].parent());
+    around.map(Some).chain([None]).map(all_in).find(|found| !found.is_empty()).unwrap_or_default()
 }
 
 /// Whether CALL and CANCEL go by the names of IBM: then a program which is not in another one

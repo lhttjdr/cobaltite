@@ -304,6 +304,11 @@ final class HexFloat implements Comparable<HexFloat> {
         return of(toLong().exact().setScale(0, RoundingMode.FLOOR));
     }
 
+    /** A start or length of reference modification: the nearest integer. {@code text} is that of the error for one which ends in .5. */
+    HexFloat position(String text) {
+        return of(Cobol.position(toLong().exact(), true, text));
+    }
+
     HexFloat integerPart() {
         return of(toLong().exact().setScale(0, RoundingMode.DOWN));
     }
@@ -434,6 +439,10 @@ final class HexFloat implements Comparable<HexFloat> {
     /** With DECIMAL-POINT IS COMMA. */
     static HexFloat numvalFComma(String text, boolean signsAfter, boolean signedExponent) {
         return ofNumval(text, Functions.numvalFComma(text, 18, signsAfter, signedExponent));
+    }
+
+    static HexFloat numvalFCommaOnly(String text, boolean signsAfter, boolean signedExponent) {
+        return ofNumval(text, Functions.numvalFCommaOnly(text, 18, signsAfter, signedExponent));
     }
 
     private static HexFloat ofNumval(String text, BigDecimal value) {

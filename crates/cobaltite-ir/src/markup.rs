@@ -14,6 +14,7 @@ use cobaltite_runtime::markup::{self as generic, AtNull};
 use cobaltite_runtime::{Figurative, Kind, Number, Repr};
 use cobaltite_semantics::{self as sem, Category, Definition, ItemId, Outcome, Target, Usage};
 
+use crate::length::Length;
 use crate::lower::Lowerer;
 use crate::statements::Context;
 use crate::syntax::{error, nodes, parts, position, text_of, unsupported, upper, Result};
@@ -496,7 +497,7 @@ impl<'a> Lowerer<'a> {
                 },
             }
         }
-        if let Some(n) = from.as_ref().filter(|n| self.any_place(n).is_ok_and(|p| self.is_unbounded_group(&p))) {
+        if let Some(n) = from.as_ref().filter(|n| self.any_place(n, Length::Sent).is_ok_and(|p| self.is_unbounded_group(&p))) {
             return error(n, format!("not supported: XML PARSE of {}, which has OCCURS UNBOUNDED, as the room for XML-TEXT follows from its maximum length", upper(n)));
         }
         let names = s.children_named("procedureName");
@@ -604,7 +605,7 @@ impl<'a> Lowerer<'a> {
 
     /// The text for PARSE.
     fn document(&self, node: &Rc<Tree>) -> Result<Place> {
-        let place = self.place(node)?;
+        let place = self.place(node, Length::Sent)?;
         if !self.has_characters(&place) {
             return error(node, format!("not supported: {} here, as it is neither an alphanumeric or national item nor a group", place.name));
         }
@@ -1180,11 +1181,12 @@ impl<'a> Lowerer<'a> {
                 // [MF] "The value of the data item referenced by data-name-1 must fall within the range of integer-1 through
                 // integer-2" (HRLHLHPDF40F of Enterprise Developer 2.1, general rule 4b). The tutorial on JSON GENERATE has
                 // 0 for `1 to 5` and shows [] (abk1742952287635, cpb1742952288102 of Enterprise Developer 12.0).
-                let min = match o.min.filter(|_| o.variable && is_micro_focus) {
-                    Some(least) if least > 1 => least,
-                    _ => 0,
+                // One below that is the point URR060, as where the length of the group is needed.
+                let (min, is_point) = match o.variable && is_micro_focus {
+                    true => (self.rules.occurs_count.least(o.min.unwrap_or(0)), self.rules.occurs_count.below_is_point()),
+                    false => (0, false),
                 };
-                Some(Table { count, least: 1, is_point: false, min, max: layout.occurrences, stride: layout.size as usize })
+                Some(Table { count, least: 1, is_point, min, max: layout.occurrences, stride: layout.size as usize })
             }
             _ => None,
         };
@@ -1335,7 +1337,6 @@ fn run_time_points(l: &Lowerer) -> generic::Unsettled {
         decide("UXJ028", l),
         decide("UXJ029", l),
         decide("UXJ030", l),
-        decide("UXJ031", l),
         decide("UXJ032", l),
         decide("UXJ033", l),
         decide("UXJ034", l),

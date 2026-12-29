@@ -31,7 +31,7 @@ A rule changed in `cobaltite-runtime` therefore has to be changed in `Cobol.java
 | Usage | Bytes | What it holds |
 | --- | --- | --- |
 | DISPLAY | one for each 9; the sign in bit 40h of the first or last digit, or a character of its own | the digits of the picture |
-| COMP-3 | half a byte for each digit and the sign: F without a sign, C or D with one; the unused half is zero | the digits of the picture |
+| COMP-3 | half a byte for each digit and the sign: F without a sign, C or D with one; the unused half is zero, else the point UAR020 | the digits of the picture |
 | COMP, BINARY, COMP-4 | the fewest which hold the digits, or 2, 4, 8, 16 with IBMCOMP; the high byte first | the digits of the picture; the bytes with NOTRUNC |
 | COMP-X, COMP-5 | the same; COMP-5 in the order of the machine | what the bytes hold |
 | COMP-1, COMP-2 | 4 and 8, IEEE | computing with them is the point UAR001, but for a COMPUTE of one item alone ([mf-move-floating.md](mf-move-floating.md)) |
@@ -40,7 +40,7 @@ A rule changed in `cobaltite-runtime` therefore has to be changed in `Cobol.java
 
 ### An arithmetic statement
 
-1. The operands are read. Bytes that are no number end the run with error 163.
+1. The operands are read. Bytes that are no number end the run with error 163. An item is read before the division it is in is looked at, so such bytes come before a division by zero, which is a size error; what is after that division is not read. Java has a test for it (`Cobol.isRead`), since it tests the divisors before it computes.
 2. The value is computed once, each intermediate result cut to 40 digits; for the dialects of the IBM mainframe to the digits which the compiler plans for it, 30 or 31 at most.
 3. For each receiving item in turn, its subscripts are evaluated, the value is rounded or cut to its decimals, and the size is checked after that.
 4. A result that fits is stored. With ON SIZE ERROR the picture of a NOTRUNC binary item decides, not its bytes (HRLHLHCLANU939); with NOT ON SIZE ERROR alone the picture only decides whether the phrase is carried out. Where it does not fit, the item keeps its value if the statement has ON SIZE ERROR. Without the phrase the value is undefined, so the run stops, except where a page gives the value (HOSTARITHMETIC, TRUNC, and NOTRUNC, COMP-5 and COMP-X while the bytes hold it).
@@ -57,7 +57,7 @@ A rule changed in `cobaltite-runtime` therefore has to be changed in `Cobol.java
 1. What is sent is evaluated once, before the first item.
 2. For each receiving item its subscripts are evaluated just before its own move, then the value is converted by the category of the item.
 3. A group on either side makes it a move of bytes.
-4. A text literal, or `ALL` with one, to a number or an edited item becomes a number in the lowering (`number_of_literal`), so the three ways share it. What it is decides `text_as_number` of `cobaltite-semantics` (`texts_as_numbers.rs`), which `check` asks too, and `Settings::texts_are_integers` whether the rule holds (not with RM). A literal which is no integer becomes zero, and the error of the page goes into `Program::reported`, which `run`, `compile` and `java` tell as a warning.
+4. A text literal, or `ALL` with one, to a number or an edited item becomes a number in the lowering (`number_of_literal`), so the three ways share it. What it is decides `text_as_number` of `cobaltite-semantics` (`texts_as_numbers.rs`), which `check` asks too for `MOVE` and `INITIALIZE … REPLACING`, and `Settings::texts_are_integers` whether the rule holds (not with RM). A literal which is no integer becomes zero, and the error of the page goes into `Program::reported`, which `run`, `compile` and `java` tell as a warning.
 
 ### A comparison of a number with characters
 
@@ -68,7 +68,9 @@ A rule changed in `cobaltite-runtime` therefore has to be changed in `Cobol.java
 ## Decisions
 
 - **The register has 40 digits and is truncated, not rounded** (HRLHLPDF603S005): `1 / 3 * 3` is below 1.
-- **REMAINDER is computed from the quotient as it is stored**, cut and not rounded (HRLHLHPDF80E).
+- **REMAINDER is computed from the quotient as it is stored**, cut and not rounded (HRLHLHPDF80E). So with `P` in its picture the last digits do not count, in every dialect and with each `ARITHMETIC` of Micro Focus, which tells only of expressions (HRLHLPDF603S005; `statements::quotient_scale`). Where the page does not tell the place of the last digit it is a point, decided when the program is lowered:
+  - UAR025, `REMAINDER"2"` with `P`: "enough digits" (HRCDRHCDIR96) can be the last ones too, which the item lacks. Without `P` nothing is open: an item has every digit before its last place, and that place is the one of identifier-3 (HRLHLHPDF80E).
+  - UAR026, IBM with `P` and `ROUNDED` or editing: the quotient is in an intermediate field without places (Language Reference of Enterprise COBOL 6.4, p. 338). Without them it is "identifier-3, the quotient". Its sign and first digits count also where identifier-3 has not got them (HRCDRHCDIR96), so the field of X3.23-1985, p. VI-81, with the digits and the sign of identifier-3, is not that of IBM, and its decimal point is no evidence for IBM either.
 - **A size error without ON SIZE ERROR stops the run**, because the page calls the value undefined (HRLHLHPDF60TU902). Storing some digits was ruled out: the program would go on with a value nobody promised.
 - **IBM: an intermediate result with more than 30 digits, or 31 with ARITH(EXTEND), loses its first ones** and is no size error; a warning tells it once in a run, as the message of the vendor does (Programming Guide of Enterprise COBOL 6.5, pp. 837-840; Language Reference 6.4, p. 297: SIZE ERROR "applies only to final results"). One whose plan has fewer digits can only be exceeded by a binary item whose bytes hold more than its picture, which stays a size error (`decimal::carried`, `HexFloat.carried`). Two things are not so: `**` with more than 30 digits is not done yet and stays a size error, as the page does not tell how many digits the internal results of a power have (p. 839, NUM-475); and `ARITHMETIC"VSC2"` and the like of Micro Focus have a size error, as no page of Micro Focus tells of cutting (HRLHLPDF603S005, NUM-472).
 - **Positions of a national item are characters** in reference modification, STRING, UNSTRING and INSPECT (Language Reference of Enterprise COBOL 6.4, pp. 75, 358, 459, 466). Java keeps the item as its bytes, and has one `char` for each position while such a statement works.
@@ -82,18 +84,36 @@ A rule changed in `cobaltite-runtime` therefore has to be changed in `Cobol.java
 - **A literal larger than the items is refused with B-OR and B-XOR**: with a result of "the size of the largest item used" its high bits are lost, with one of its own size they are not, and no page tells. With B-AND both give the same. A computed operand counts with its value, and is looked at when the program has it: `Bits` then has the largest value of the largest item used anywhere in the operands as its third number. So `N2 B-XOR N3 + 1` of the page runs.
 - **B-NOT takes the size of the storage**, 65533 for 2 in two bytes, not the digits of the picture (HRLHLPDF603S002).
 - **The rule for the operands wins over the examples of 6.0 to 12.0**, which have a DISPLAY item ([evidence](../docs/evidence/micro-focus.md#mf-bitwise-operands)).
+- **Operands which share storage** are the point URR061 for Micro Focus and IBM (HRLHLHDPF60RU031; pp. 326 and 327 of the Language Reference of Enterprise COBOL 6.4; [evidence](../docs/evidence/micro-focus.md#overlapping-operands)). `Operation::Shares` stands at the start of the statement with the pairs which may meet, so nothing is done before the refusal; whether a byte is shared is asked with the places of that moment.
+  - Bit items share storage only by a common bit: two in one byte beside each other do not (NUM-581, 582; HRLHLHPDF40V). Where a subscript which is no literal moves an item of several bytes, a pair which could have a common bit at some distance is asked by whole bytes, so that it can be refused without one.
+  - Micro Focus excepts operands of one data description entry in MOVE, STRING and arithmetic. The pages of UNSTRING, INSPECT, INITIALIZE and the files have no such exception. A redefinition is another entry, also where it starts at the same byte (NUM-574), and so are a group and its first item.
+  - IBM has no such exception, but tells two forms of MOVE: both operands start at the same byte (NUM-446), but not to a justified item (NUM-505), and the fill with one character (NUM-447).
+  - `unguaranteed` does the steps of the statement in order.
+  - MOVE and arithmetic find each receiver when its turn comes (HRLHLHPDFA02, HRLHLHDPF60RU032; IBM pp. 429, 326 and 366). A pair whose receiver an earlier receiver numbers, as in `MOVE X TO I T(I)`, is therefore asked right before that receiver is changed (`Pair::late`; NUM-484, 485, 488 to 491, 516 to 523, 527 to 529 and 580). The receivers before it have their values then. Its check stands right before the operation, which asks it; the sender is found at the start. A receiver is no pair with itself, as in `ADD 1 TO I T(I)`, where `I` can be 0 before (NUM-524 to 526). Java refuses a MOVE of a number whose receivers are such items and a group (NUM-529, 580).
+  - STRING, UNSTRING and INSPECT find all operands at the start, so the pairs are asked with the numbers of then (NUM-492 to 495).
+  - INTO, DELIMITER IN and COUNT IN of one UNSTRING are no pairs among themselves, as they only get something (HRLHLHPDFC0B; NUM-426, 427, 458, 565, 506, 507), nor are two counters of INSPECT (NUM-508, 509).
+  - Two items which get the result of an arithmetic statement are a pair for IBM, whose rule names all operands (p. 326; NUM-500, 502, 503). For Micro Focus each is a statement of its own (HRLHLHDPF60RU032; NUM-501).
+  - A function is no storage of the program (NUM-498, 499).
+  - STRING of Micro Focus within one entry goes one character at a time (NUM-422, HRLHLHPDFC07). Whether its delimiter is looked for before the characters are moved is the point URR068, asked only where that changes the result (NUM-496, 497).
+  - Characters which are not known after a statement of SQL stay so where they go one by one (`unknown::moved_over`), and the fill of IBM needs the characters before the item to be known, unless it is one (`characters_not_known_which_are_moved_again_usq076_hrcdrhcdir8g_hrlhlhpdfc07` in `guide_sqlerrd.rs`).
+  - GnuCOBOL has no point: what cobc 3.2 does is the rule (NUM-444, NUM-445).
 - **A COMP-3 item holds 38 digits at most.** Its bytes have room for one more, which is error 163 as other bytes that are no number.
 
 - **A text literal which is no integer is reported, and the program goes on with zero** (HRLHLHPDFA02: "an error is reported, and zero moved to the target"). `check` has it as an error; refusing the run was ruled out, as the page gives the result.
 - **A numeric VALUE of an edited item is edited without BLANK WHEN ZERO** (HRLHLHPDF40R), also in a report, and is the value of a level 88 as characters (`edited_value`), so SET and IF agree. SET with the literal 0 for an item with BLANK WHEN ZERO is UDT061 ([control-flow.md](control-flow.md)). A text of a level 88 goes into the item unedited (HRLHLHPDFC03).
 - **An edited item whose characters do not fit its picture is zero as a number** (HRLHLHPDFA02), for Micro Focus only (`Editing::with_zero_for_others`).
+- **The sign is moved independently of the digits which are cut** (HRLHLHDPF60RS005): `Number::put_result` and `Editing::edit_signed` take the sign of the whole value, before rounding and cutting. Only MOVE and arithmetic statements do so, which the page names; what else stores a number (SQL, the screen, XML) does not. Items without a sign, binary items and `BLANK WHEN ZERO` show none.
+- **A zero with that sign is moved to a number with its sign** ("the sign of the sending item is placed in the receiving item", HRLHLHPDFA02), and is zero in arithmetic and comparisons. Only an edited item is the point UAR022.
+- **In Java such a zero is a `Cobol.NegativeZero`**, a `BigDecimal`. An `int` cannot hold it, so `Translator::find_signed_zeros` finds the items which can get one: they are `BigDecimal` fields, and all others stay as they are.
+- **BINARY-CHAR, BINARY-SHORT, BINARY-LONG and BINARY-DOUBLE are refused as the source of a MOVE to characters**, also to a group (HRLHLHPDFA02).
+- **8 bytes of `COMP-X` have 18 digits up to 3.0**; from 4.0 on the page has 18 and 19, the point UAR021 (`Rules::mf_eight_bytes_have_18_digits`).
 
 ## Refusals
 
 | What | Where | Code |
 | --- | --- | --- |
 | COMP-1 and COMP-2 in an expression with another operand or in a comparison, or as a receiver where the nearest number and the cut one can be told apart ([mf-directive-values.md](mf-directive-values.md#stores-into-comp-1-and-comp-2)) | before the run | UAR001 |
-| An exponent that may not be an integer | before the run | UAR004 |
+| An exponent that may not be an integer; a COMP-1 or COMP-2 item is one, also where UAR001 is accepted | before the run | UAR004 |
 | A bitwise operator with an item which is not COMP-5 or COMP-X, or B-NOT next to another unary operator | before the run | - |
 | An operand of a bitwise operator with a sign; one computed and below zero | before the run; at the statement | UAR016 |
 | B-NOT of a literal or of an arithmetic result; B-OR and B-XOR with a literal larger than the items | before the run | UAR017 |
@@ -108,12 +128,24 @@ A rule changed in `cobaltite-runtime` therefore has to be changed in `Cobol.java
 | ALL with a literal, moved to a number not of USAGE DISPLAY or NATIONAL, where the result depends on the count of positions | before the run | UAR015 |
 | Characters that are no number | at the statement, error 163 | - |
 | A binary item with a numeric picture and more digits than it, moved to or compared with characters | at the statement | UAR013 |
+| `DIVIDE` with `REMAINDER` into an item with `P` after its digits, with `REMAINDER"2"` | when lowered | UAR025 |
+| The same for IBM, with `ROUNDED` or a numeric-edited item | when lowered | UAR026 |
+| A statement whose operands share a byte (Micro Focus, IBM), see Decisions | at the statement, before it changes anything; for a receiver which an earlier one numbers, before that receiver is changed | URR061 |
+| STRING of a part of an item into the item, where the moved characters cover or make its delimiter (Micro Focus) | when the turn of that item comes | URR068 |
+| `COMP-3` whose unused half byte is not zero, read or tested for NUMERIC | at the statement | UAR020 |
+| `X(8)` of `COMP-X` or `COMP-5` moved to or compared with characters, from 4.0 on | before the run | UAR021 |
+| Zero with the sign of a negative number, moved to an edited item which shows signs or from one | at the statement | UAR022 |
+| BINARY-CHAR, BINARY-SHORT, BINARY-LONG or BINARY-DOUBLE moved to characters or a group | before the run | - |
 
 Java refuses, before it translates: NOTRUNC binary items, the signs of SIGN"EBCDIC", changing some digits of a number, a currency string. Compiled programs refuse SPZERO, and Java does too.
 
 ## Known limits
 
-- A bitwise operator in a subscript is read as the name of one more subscript, so `E(I B-OR 1)` is refused.
+- The same of INTO, where the READ or RETURN sets what numbers the element (HRLHLHPDFB02, HRLHLHPDFB04; IBM p. 453 and 459): checked where every element is within the record (FILES-548 to 551), else not.
+- SET, ACCEPT, JSON and XML statements of IBM (p. 327) are not checked for operands which share storage.
+- Java refuses a MOVE of IBM between a group with OCCURS DEPENDING ON and an item later in it.
+- `check` tells an overlap (`check.storage.shared`) only for whole items, by their descriptions; not for parts, tables, addresses, the fill of IBM or two items which one statement changes. Of a statement for a file it compares only the record with `FROM` or `INTO`, not `FILE STATUS`, `ADVANCING`, keys or the length of the record.
+- Java does not translate INITIALIZE with FILLER, VALUE or DEFAULT yet (NUM-413): the methods which it writes for INITIALIZE set zero and spaces, and none puts the VALUE of an item back. It is refused before anything is written.
 - External floating-point pictures (`+9.9(3)E+99`) are not there yet: programs with them are refused. So are items of more than 8 bytes as operands of bitwise operators, and these operators with ARITHMETIC"OSVS".
 - The rows with the state `defect` in the table are known to differ from the page.
 - Rows with the state `unsettled` rest on no page. Where such a program is accepted, the three ways agree with each other, which is no evidence.

@@ -1,0 +1,36 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PST354.
+      * PST354: EXECUTE IMMEDIATE of a query at a connection which is
+      * not there.
+      * Expected: ORA-01012, before the point USQ133 is asked
+      * (Programmer's Guide 10.2, 3-1, 9-3; Database Error Messages 19,
+      * ORA-01012).
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+           EXEC SQL INCLUDE SQLCA END-EXEC.
+           EXEC SQL BEGIN DECLARE SECTION END-EXEC.
+       01 USR PIC X(9) VALUE "COBALTITE".
+       01 PWD PIC X(9) VALUE "COBALTITE".
+       01 ROWCNT PIC S9(9) COMP.
+       01 DBN PIC X(10).
+       01 N PIC S9(4) COMP.
+           EXEC SQL END DECLARE SECTION END-EXEC.
+       01 E1 PIC -(8)9.
+       PROCEDURE DIVISION.
+           EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
+           EXEC SQL EXECUTE BEGIN EXECUTE IMMEDIATE
+             'DROP TABLE CBL_PS354'; EXCEPTION WHEN OTHERS THEN NULL;
+             END; END-EXEC.
+           EXEC SQL CREATE TABLE CBL_PS354 (K NUMBER, V VARCHAR2(10))
+             END-EXEC.
+           EXEC SQL DECLARE DB2 DATABASE END-EXEC.
+           EXEC SQL AT DB2 EXECUTE IMMEDIATE 'SELECT K FROM CBL_PS354'
+             END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "execute" E1.
+           GO TO FINISH.
+       FINISH.
+           EXEC SQL ROLLBACK END-EXEC.
+           EXEC SQL DROP TABLE CBL_PS354 END-EXEC.
+           EXEC SQL COMMIT WORK RELEASE END-EXEC.
+           STOP RUN.

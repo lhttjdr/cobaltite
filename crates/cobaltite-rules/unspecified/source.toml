@@ -115,3 +115,35 @@ values = ["unedited"]
 [USR010.unguaranteed]
 value = "unedited"
 why = "the source is compiled as it is, as without the directive"
+
+# Conditional compilation of Micro Focus: decided where crates/cobaltite-cobol/src/sources/conditional_compilation.rs meets them, with
+# the levels of Dialect::with_unspecified.
+
+[USR011]
+name = "unspecified.source.second-else-of-if"
+class = "unknown"
+scope = "MF"
+what = "a second $ELSE of one $IF"
+searched = "docs/evidence/micro-focus.md#mf-else-and-end-without-if: $ELSE reverses \"the most recent $IF condition\" (HRLHLHCOMP0L of Enterprise Developer 2.1 to 11.0), which can be the condition of the $IF or what the first $ELSE made of it; no page has two, and the messages of Visual COBOL 12.0 name only a missing end (COBCH0767)"
+
+[USR013]
+name = "unspecified.source.replace-in-exec-sql"
+class = "unknown"
+scope = "SQL"
+what = "REPLACE of text in EXEC SQL with Pro*COBOL"
+searched = "docs/evidence/micro-focus.md#mf-replace-in-exec-sql: the guide of Pro*COBOL (GUID-0499C071 of 19) tells of COPY alone, which it does not do; the CP preprocessor returns information on the effects of REPLACE to the preprocessor above it, as in P(COBSQL) END-COBSQL P(CP), and its page does not tell what Pro*COBOL then reads (HRPPRHPREP0F of Visual COBOL 11.0)"
+values = ["replaced"]
+
+[USR013.unguaranteed]
+value = "replaced"
+why = "the text is replaced before Pro*COBOL reads it"
+
+[USR014]
+name = "unspecified.source.quotient-of-directive"
+class = "unknown"
+scope = "MF"
+what = "a quotient which is no integer in a calculation of >>DEFINE, >>IF or >>EVALUATE"
+searched = "docs/evidence/micro-focus.md#mf-quotient-of-directives: the pages from Visual COBOL 5.0 on tell that the operands are integers and the usual rules of arithmetic hold (GUID-1B6133F8), and not what a fraction becomes; those of levels 11 and 12 cut each result (lhcomp06 of Server Express 4.0 SP1), and the standard of 2002 only the last one"
+
+[retired]
+USR012 = "a $ELSE or $END without its $IF: the line is ignored, with COBCH0650 (ngz1742953186086 of the messages of Visual COBOL 12.0)"

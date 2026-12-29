@@ -170,6 +170,55 @@ fn columns_by_the_name_of_the_table_of_insert() {
     assert!(found.len() == 1 && found[0].starts_with("E.JOB: JOB is no column of the DECLARE TABLE of EMP"), "{found:?}");
 }
 
+/// insert_set_clause, by_name_position_clause and more than one row in VALUES (INSERT, SQL Language Reference 23ai, chapter 18, page 70; examples
+/// on pages 78 and 79): read as a whole, in SQL, in a multitable INSERT and in a block of PL/SQL.
+#[test]
+fn set_by_name_and_rows_of_insert() {
+    let one = |s: &str| (vec![s.to_string()], Vec::<String>::new());
+    for (sql, node, text) in [
+        ("INSERT INTO T SET A = :X, B = DEFAULT, C = NULL", "insertSet", "SET A = :X, B = DEFAULT, C = NULL"),
+        ("INSERT INTO T SET (A = :X, B = SYSDATE)", "insertSet", "SET (A = :X, B = SYSDATE)"),
+        ("INSERT INTO T SET (A = :X), (A = 2 + 1)", "insertSet", "SET (A = :X), (A = 2 + 1)"),
+        ("INSERT INTO T E SET E.A = :X RETURNING E.A INTO :X", "insertSet", "SET E.A = :X"),
+        ("FOR :X INSERT INTO T SET A = :X", "insertSet", "SET A = :X"),
+        ("EXECUTE BEGIN INSERT INTO T SET A = :X RETURNING A INTO :X; END;", "insertSet", "SET A = :X"),
+        ("INSERT ALL INTO T SET A = B SELECT B FROM U", "insertSet", "SET A = B"),
+        ("INSERT INTO T BY NAME SELECT B AS A FROM U WHERE C = :X", "insertOrder", "BY NAME"),
+        ("INSERT INTO T E (A) BY POSITION (SELECT B FROM U)", "insertOrder", "BY POSITION"),
+        ("INSERT INTO T BY NAME WITH Q AS (SELECT A FROM U) SELECT A FROM Q", "insertOrder", "BY NAME"),
+        ("EXECUTE BEGIN INSERT INTO T BY NAME SELECT A FROM U; END;", "insertOrder", "BY NAME"),
+        ("INSERT INTO T (A, B) VALUES (:X, 1), (2, DEFAULT), (NULL, :X)", "insertMoreRows", ", (2, DEFAULT), (NULL, :X)"),
+        ("EXECUTE BEGIN INSERT INTO T VALUES (1), (:X); END;", "insertMoreRows", ", (:X)"),
+    ] {
+        assert_eq!(nodes(sql, node), one(text), "{sql}");
+    }
+    assert_eq!(nodes("INSERT INTO T SET (A = 1), (A = 2)", "insertRow").0, ["(A = 1)", "(A = 2)"]);
+    // Neither a column without a value nor another word after BY.
+    assert_eq!(nodes("INSERT INTO T SET A", "insertSet"), (vec![], vec!["SET A".to_string()]));
+    assert_eq!(nodes("INSERT INTO T BY VALUE SELECT A FROM U", "insertOrder").0, Vec::<String>::new());
+}
+
+/// Strict mode reports them before 23, whose SQL Language Reference first has them (that of 21, 18-62, has not), and for OpenESQL
+/// (HRDBRHESQL0K of Visual COBOL 11.0).
+#[test]
+fn set_by_name_and_rows_of_insert_by_version() {
+    for (sql, what, open_esql) in [
+        ("INSERT INTO T SET A = :X", "SET in INSERT", "SET instead of VALUES"),
+        ("INSERT INTO T BY NAME SELECT A FROM U", "BY NAME and BY POSITION before the query of INSERT", "BY NAME or BY POSITION"),
+        ("INSERT INTO T (A) VALUES (:X), (2)", "more than one row in VALUES of INSERT", "more than one row in VALUES"),
+    ] {
+        for version in ["10.2", "19", "21"] {
+            let found = pro_cobol(version, &[], &[sql]);
+            assert!(found.len() == 1 && found[0].contains(what) && found[0].contains("23"), "{version} {sql}: {found:?}");
+        }
+        for version in ["23", "26"] {
+            assert_eq!(pro_cobol(version, &[], &[sql]), Vec::<String>::new(), "{version} {sql}");
+        }
+        let found = strict(Dialect::from_name("MF").unwrap().with_open_esql(true), &[sql]);
+        assert!(found.iter().any(|f| f.contains(open_esql) && f.contains("HRDBRHESQL0K")), "{sql}: {found:?}");
+    }
+}
+
 /// The syntax of INSERT of OpenESQL has no name after `table_name` (HRDBRHESQL0K of Visual COBOL
 /// 11.0): strict mode reports it.
 #[test]

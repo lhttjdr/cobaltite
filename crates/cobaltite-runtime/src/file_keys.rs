@@ -13,6 +13,8 @@ use crate::run_records::{parse_description, Description};
 const NAME: &[u8] = b"cobaltite indexed file ";
 /// The beginning of a file with the record of its keys.
 const RECORDED: &[u8; 32] = b"cobaltite indexed file 2\n\0\0\0\0\0\0\0";
+/// The same where a key has SUPPRESS, whose records can have no place in the orders: a version which does not know this refuses the file as a later one.
+const RECORDED_SPARSE: &[u8; 32] = b"cobaltite indexed file 3\n\0\0\0\0\0\0\0";
 /// So many letters of the beginning are the word `cobaltite`: a shorter file can be a record of a file without the record.
 const FEWEST: usize = 9;
 /// Where the description of the keys is: after the text, the length of all in 4 bytes, whether the orders follow, and the smallest record in 8.
@@ -49,13 +51,15 @@ impl FileKeys {
 
     /// What comes before the records: `orders` are those of the alternate keys, if the records alone do not tell them.
     pub(crate) fn beginning(&self, orders: Option<&[u8]>) -> Vec<u8> {
-        let description = self.description().bytes();
+        let description = self.description();
+        let name = if description.is_sparse() { RECORDED_SPARSE } else { RECORDED };
+        let description = description.bytes();
         let length = DESCRIPTION + description.len();
         let orders_length = orders.map_or(0, <[u8]>::len);
         // A version which does not know this takes a file whose length does not fit for no file of its own.
         let pad = usize::from(self.organization == Organization::Fixed && (length + orders_length).is_multiple_of(self.largest.max(1)));
         let mut out = Vec::with_capacity(length + pad + orders_length);
-        out.extend(RECORDED);
+        out.extend(name);
         out.extend(((length + pad) as u32).to_be_bytes());
         out.push(u8::from(orders.is_some()));
         out.extend((self.smallest as u64).to_be_bytes());
@@ -86,23 +90,26 @@ impl FileKeys {
         if pad > 1 || content.get(length - pad..length)?.iter().any(|&b| b != 0) {
             return None;
         }
-        let keys = description.keys.iter().map(|&(start, end, duplicates)| {
+        if description.is_sparse() != content.starts_with(RECORDED_SPARSE) {
+            return None;
+        }
+        let keys = description.keys.iter().map(|&(start, end, duplicates, sparse)| {
             let (start, end) = (usize::try_from(start).ok()?, usize::try_from(end).ok()?);
-            (start < end && end <= smallest).then_some(Key { place: start..end, duplicates })
+            (start < end && end <= smallest).then_some(Key { place: start..end, duplicates, sparse })
         });
         let keys = keys.collect::<Option<Vec<Key>>>()?;
         let has_sizes = if organization == Organization::Fixed { smallest == largest } else { smallest <= largest };
-        let is_right = !keys.is_empty() && !keys[0].duplicates && has_sizes;
+        let is_right = !keys.is_empty() && !keys[0].duplicates && keys[0].sparse.is_none() && has_sizes;
         is_right.then_some((FileKeys { smallest, largest, organization, keys }, has_orders, length))
     }
 }
 
 pub(crate) fn start(content: &[u8]) -> Start<'_> {
     if content.len() < RECORDED.len() {
-        let is_cut = content.len() >= FEWEST && (RECORDED.starts_with(content) || crate::keyed::ORDERS.starts_with(content));
+        let is_cut = content.len() >= FEWEST && ([RECORDED, RECORDED_SPARSE].iter().any(|r| r.starts_with(content)) || crate::keyed::ORDERS.starts_with(content));
         return if is_cut { Start::Broken } else { Start::Without };
     }
-    if content.starts_with(RECORDED) {
+    if content.starts_with(RECORDED) || content.starts_with(RECORDED_SPARSE) {
         return match FileKeys::read(content) {
             Some((keys, has_orders, length)) => Start::With { keys, has_orders, rest: &content[length..] },
             None => Start::Broken,
@@ -206,7 +213,7 @@ mod tests {
     use super::*;
 
     fn keys(organization: Organization, smallest: usize, largest: usize) -> FileKeys {
-        let keys = vec![Key { place: 0..1, duplicates: false }, Key { place: 1..3, duplicates: true }];
+        let keys = vec![Key { place: 0..1, duplicates: false, sparse: None }, Key { place: 1..3, duplicates: true, sparse: None }];
         FileKeys { smallest, largest, organization, keys }
     }
 
@@ -227,6 +234,28 @@ mod tests {
         assert_eq!(keys(Organization::Headed, 3, 4).beginning(None).len(), 92);
         assert_eq!(keys(Organization::Fixed, 6, 6).beginning(Some(&[0; 8])).len(), 100);
         assert_eq!(keys(Organization::Fixed, 5, 5).beginning(Some(&[0; 8])).len(), 101);
+    }
+
+    /// The same for a key with SUPPRESS "A" (fhmisc): number 3, and the character behind the byte of the duplicates.
+    #[test]
+    fn the_layout_with_a_suppressed_key() {
+        let mut own = keys(Organization::Fixed, 6, 6);
+        own.keys[1].sparse = Some(b'A');
+        let bytes = own.beginning(None);
+        let plain = keys(Organization::Fixed, 6, 6).beginning(None);
+        let mut expected = plain.clone();
+        (expected[23], expected[35], expected[91]) = (b'3', 93, 3);
+        expected.push(b'A');
+        assert_eq!(bytes, expected);
+        let Start::With { keys: read, has_orders: false, rest: b"" } = start(&bytes) else { panic!("{}", bytes.escape_ascii()) };
+        assert_eq!(read, own);
+        // The number and the keys have to go together.
+        for (of, number) in [(&bytes, b'2'), (&plain, b'3')] {
+            let mut wrong = of.clone();
+            wrong[23] = number;
+            assert!(matches!(start(&wrong), Start::Broken), "{}", wrong.escape_ascii());
+        }
+        assert!((FEWEST..bytes.len()).all(|n| matches!(start(&bytes[..n]), Start::Broken)));
     }
 
     #[test]
@@ -261,7 +290,7 @@ mod tests {
 
     #[test]
     fn versions_and_files_without_it() {
-        assert!(matches!(start(b"cobaltite indexed file 3\nand what it has behind that"), Start::Later));
+        assert!(matches!(start(b"cobaltite indexed file 4\nand what it has behind that"), Start::Later));
         assert!(matches!(start(b"cobaltite indexed file 12\nand what it has behind that"), Start::Later));
         for content in [&b""[..], b"c", b"cobaltit", b"cobalt blue", crate::keyed::ORDERS, b"cobaltite indexed file x\nand what it has behind that", b"1abc2abc"] {
             assert!(matches!(start(content), Start::Without), "{content:?}");

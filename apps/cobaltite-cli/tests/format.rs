@@ -1676,8 +1676,8 @@ fn kept_lines_run_the_same() {
         ("debugging", "           IF 1 = 1\n      D    DISPLAY   \"a\"\n               DISPLAY   \"b\".\n".into(), "      D    DISPLAY   \"a\"\n", "b\n".into()),
         (
             "directives",
-            "           DISPLAY   \"a\"\n      $IF 1 = 2\n             \"no\"\n      $ELSE\n             \"yes\"\n      $END\n             \"z\".\n".into(),
-            "      $IF 1 = 2\n",
+            "           DISPLAY   \"a\"\n      $IF K = 2\n             \"no\"\n      $ELSE\n             \"yes\"\n      $END\n             \"z\".\n".into(),
+            "      $IF K = 2\n",
             "ayesz\n".into(),
         ),
         (
@@ -1690,7 +1690,9 @@ fn kept_lines_run_the_same() {
         ("tab", "         DISPLAY   \"p\tq\" \"|\".\n".into(), "           DISPLAY \"p   q\" \"|\".\n", "p   q|\n".into()),
     ];
     for (name, lines, kept, shown) in cases {
-        let source = mf_program("", format!("{lines}           STOP RUN.\n").as_bytes());
+        // $IF compares a constant of level 78 or of CONSTANT (HRLHLHCOMP0N).
+        let set = if name == "directives" { "      $SET CONSTANT K(1)\n" } else { "" };
+        let source = mf_program(set, format!("{lines}           STOP RUN.\n").as_bytes());
         let (formatted, said, [before, after]) = before_and_after(name, &source, &["--dialect", "MF"], None);
         assert!(has(&formatted, kept.as_bytes()), "{name}: {}\n{said}", formatted.escape_ascii());
         assert!(before.1 && !before.0.is_empty(), "{name}: {}", before.0.escape_ascii());
@@ -1698,9 +1700,10 @@ fn kept_lines_run_the_same() {
         assert_eq!(after, before, "{name}");
     }
     // In the DATA DIVISION.
-    for (name, [condition, other, end]) in [("data", ["      $IF 1 = 2", "      $ELSE", "      $END"]), ("data-iso", ["       >>IF 1 = 2", "       >>ELSE", "       >>END-IF"])] {
+    for (name, [condition, other, end]) in [("data", ["      $IF K = 2", "      $ELSE", "      $END"]), ("data-iso", ["       >>IF 1 = 2", "       >>ELSE", "       >>END-IF"])] {
         let not_taken = format!("{condition}\n       01   B   PIC X(3) VALUE \"no\".\n{other}\n");
-        let source = format!("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01   A   PIC X(3) VALUE \"one\".\n{not_taken}       01   B   PIC X(3) VALUE \"yes\".\n{end}\n       01   C   PIC X VALUE \"z\".\n       PROCEDURE DIVISION.\n         DISPLAY   A B C.\n           STOP RUN.\n");
+        let set = if name == "data" { "      $SET CONSTANT K(1)\n" } else { "" };
+        let source = format!("{set}       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01   A   PIC X(3) VALUE \"one\".\n{not_taken}       01   B   PIC X(3) VALUE \"yes\".\n{end}\n       01   C   PIC X VALUE \"z\".\n       PROCEDURE DIVISION.\n         DISPLAY   A B C.\n           STOP RUN.\n");
         let (formatted, said, [before, after]) = before_and_after(name, source.as_bytes(), &["--dialect", "MF"], None);
         let kept = format!("       01 A PIC X(3) VALUE \"one\".\n{not_taken}       01 B PIC X(3) VALUE \"yes\".\n{end}\n       01 C PIC X VALUE \"z\".\n");
         assert!(has(&formatted, kept.as_bytes()), "{name}: {}\n{said}", formatted.escape_ascii());

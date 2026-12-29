@@ -68,6 +68,25 @@ fn what_is_done_with_arguments() {
     check("MOVE 1 TO A. CALL 'SUB' USING BY CONTENT A.", "GOBACK.", &[]);
 }
 
+/// A parameter in the WORKING-STORAGE SECTION: "the contents of that data item were moved to data-name-1 prior to executing the first
+/// statement", but in an initial program they "are overwritten" (HRLHLHDPF602 of Micro Focus).
+#[test]
+fn a_parameter_outside_the_linkage_section_is_a_copy_hrlhlhdpf602() {
+    let mf = |name: &str, caller: &str, using: &str, sub: &str| {
+        let caller = units_of(&program("MAIN", "01 L PIC X.", "", caller), Dialect::MicroFocus);
+        let sub = units_of(&program(name, P, &format!(" USING {using}"), sub), Dialect::MicroFocus);
+        link(&[caller, sub])[0].iter().map(|f| f.text.clone()).collect::<Vec<_>>()
+    };
+    let nothing: [&str; 0] = [];
+    assert_eq!(mf("SUB", "MOVE 1 TO A. CALL 'SUB' USING A.", "B", "GOBACK."), nothing);
+    assert_eq!(mf("SUB", "CALL 'SUB' USING A. DISPLAY A.", "B", "MOVE 2 TO B."), ["A is used by SUB, but never given a value"]);
+    assert_eq!(mf("SUB", "CALL 'SUB' USING V.", "W", "GOBACK."), ["SUB uses 8 bytes of W, but V has only 4 bytes"]);
+    assert_eq!(mf("SUB INITIAL", "MOVE 1 TO A. CALL 'SUB' USING A.", "B", "DISPLAY B."), [UNUSED]);
+    // In the program it has a value.
+    let issues: Vec<String> = model(&program("SUB", P, " USING B", "DISPLAY B."), Dialect::MicroFocus).programs[0].issues.iter().map(|i| i.text.clone()).collect();
+    assert_eq!(issues, nothing);
+}
+
 #[test]
 fn the_name_in_an_item() {
     let never = "A is used by SUB, but never given a value";
@@ -681,6 +700,39 @@ fn literal_names_with_a_prefix() {
     let p = &m.programs[0];
     assert!(p.calls.iter().all(|c| c.to == ["SUB"]), "{:?}", p.calls.iter().map(|c| &c.to).collect::<Vec<_>>());
     assert!(p.issues.iter().all(|i| i.id != remarks::UNKNOWN_PROGRAM), "{:?}", p.issues.iter().map(|i| &i.text).collect::<Vec<_>>());
+}
+
+/// A CALL finds a program by the name after AS in its PROGRAM-ID paragraph, and not by its own (HRLHLHPDFX02).
+#[test]
+fn a_call_by_the_external_name_hrlhlhpdfx02() {
+    let sub = program("SUB AS 'EXTY'", P, " USING P", "DISPLAY P.");
+    for (name, is_found) in [("EXTY", true), ("SUB", false)] {
+        let main = program("MAIN", "01 L PIC X.", "", &format!("CALL '{name}' USING A."));
+        let files = [units_of(&main, Dialect::MicroFocus), units_of(&sub, Dialect::MicroFocus)];
+        let text: Vec<String> = link(&files)[0].iter().map(|f| f.text.clone()).collect();
+        assert_eq!(text.contains(&format!("A is used by {name}, but never given a value")), is_found, "{text:?}");
+    }
+}
+
+/// A CALL in a COMMON program of its own name is of another program, but for a recursive one, as with a LOCAL-STORAGE
+/// SECTION around it (HRLHLHCLANU008, HRLHLHPDFX02).
+#[test]
+fn a_common_program_is_not_seen_inside_itself_hrlhlhclanu008() {
+    let nested = |header: &str| {
+        let main = program("MAIN", "01 L PIC X.", "", "CALL 'SUB' USING A.").replacen("LINKAGE", &format!("{header}LINKAGE"), 1);
+        let source = format!("{main}{}END PROGRAM SUB.\nEND PROGRAM MAIN.\n", program("SUB COMMON", P, " USING P", "MOVE 1 TO P. CALL 'SUB' USING A."));
+        let files = [units_of(&source, Dialect::MicroFocus), units_of(&program("SUB", P, " USING P", "DISPLAY P."), Dialect::MicroFocus)];
+        link(&files)[0].iter().filter(|f| f.text.contains("used by SUB")).count()
+    };
+    assert_eq!((nested(""), nested("LOCAL-STORAGE SECTION.\n01 LS PIC X.\n")), (1, 0));
+    // RECURSIVE of the program around it makes it recursive for Micro Focus only (HRLHLHPDFX02), as in the lowering.
+    let within_recursive = |dialect: Dialect| {
+        let main = program("MAIN RECURSIVE", "01 L PIC X.", "", "CALL 'SUB' USING A.");
+        let source = format!("{main}{}END PROGRAM SUB.\nEND PROGRAM MAIN.\n", program("SUB COMMON", P, " USING P", "MOVE 1 TO P. CALL 'SUB' USING A."));
+        let files = [units_of(&source, dialect), units_of(&program("SUB", P, " USING P", "DISPLAY P."), dialect)];
+        link(&files)[0].iter().filter(|f| f.text.contains("used by SUB")).count()
+    };
+    assert_eq!((within_recursive(Dialect::MicroFocus), within_recursive(Dialect::Ibm)), (0, 1));
 }
 
 /// [MF] The item after RETURNING of a CALL has the storage of that in the header of the called program (HRLHLHDPF602), so what

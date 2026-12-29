@@ -2224,7 +2224,11 @@ working-storage section.
 01 nn pic 999.
 procedure division.
 main-1.
-open i-o fb move "44zsDD" to fb-r write fb-r perform tell move "22xvBB" to fb-r rewrite fb-r perform tell move "11" to fb-a delete fb perform tell close fb open input fc perform tell move "s" to fc-c read fc key is fc-c display fc-r move "v" to fc-c read fc key is fc-c display fc-r move "q" to fc-c read fc key is fc-c perform tell move "p" to fc-c read fc key is fc-c perform tell
+open i-o fb move "44zsDD" to fb-r write fb-r perform tell move "22xvBB" to fb-r
+rewrite fb-r perform tell move "11" to fb-a delete fb perform tell close fb
+open input fc perform tell move "s" to fc-c read fc key is fc-c display fc-r
+move "v" to fc-c read fc key is fc-c display fc-r move "q" to fc-c read fc key is fc-c
+perform tell move "p" to fc-c read fc key is fc-c perform tell
 goback.
 tell.
 if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
@@ -3927,7 +3931,7 @@ if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
 coba
 === IXF-070 a later version, input
 --- status stops dialect MF run yes compiled yes java yes
---- in k.dat cobaltite indexed file 3\nand what a later version has there
+--- in k.dat cobaltite indexed file 4\nand what a later version has there
 --- source
 identification division.
 program-id. M.
@@ -3958,11 +3962,11 @@ goback.
 tell.
 if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
 --- out
---- file k.dat cobaltite indexed file 3\nand what a later version has there
+--- file k.dat cobaltite indexed file 4\nand what a later version has there
 --- told a later version of Cobaltite made it
 === IXF-070b a later version, i-o
 --- status stops dialect MF run yes compiled yes java yes
---- in k.dat cobaltite indexed file 3\nand what a later version has there
+--- in k.dat cobaltite indexed file 4\nand what a later version has there
 --- source
 identification division.
 program-id. M.
@@ -3993,11 +3997,11 @@ goback.
 tell.
 if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
 --- out
---- file k.dat cobaltite indexed file 3\nand what a later version has there
+--- file k.dat cobaltite indexed file 4\nand what a later version has there
 --- told a later version of Cobaltite made it
 === IXF-070c a later version, output
 --- status 0 dialect MF run yes compiled yes java yes
---- in k.dat cobaltite indexed file 3\nand what a later version has there
+--- in k.dat cobaltite indexed file 4\nand what a later version has there
 --- source
 identification division.
 program-id. M.
@@ -5435,7 +5439,10 @@ move "11xpAA" to fa-r write fa-r
 move "22xqBB" to fa-r write fa-r
 move "33yrCC" to fa-r write fa-r
 close fa
-open i-o fa perform tell move "22xqZZ" to fa-r rewrite fa-r perform tell close fa open extend fc move "44zsDD" to fc-r write fc-r perform tell close fc open input fa move "22" to fa-a start fa key is > fa-a perform tell read fa next display fa-r close fa sort wk on descending key wk-a using fa giving fb open input fb read fb display fb-r
+open i-o fa perform tell move "22xqZZ" to fa-r rewrite fa-r perform tell
+close fa open extend fc move "44zsDD" to fc-r write fc-r perform tell close fc
+open input fa move "22" to fa-a start fa key is > fa-a perform tell read fa next display fa-r
+close fa sort wk on descending key wk-a using fa giving fb open input fb read fb display fb-r
 goback.
 tell.
 if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
@@ -5504,7 +5511,10 @@ move "11xpAA" to fa-r write fa-r
 move "22xqBB" to fa-r write fa-r
 move "33yrCC" to fa-r write fa-r
 close fa
-open i-o fa perform tell move "22xqZZ" to fa-r rewrite fa-r perform tell close fa open extend fc move "44zsDD" to fc-r write fc-r perform tell close fc open input fa move "22" to fa-a start fa key is > fa-a perform tell read fa next display fa-r close fa sort wk on descending key wk-a using fa giving fb open input fb read fb display fb-r
+open i-o fa perform tell move "22xqZZ" to fa-r rewrite fa-r perform tell
+close fa open extend fc move "44zsDD" to fc-r write fc-r perform tell close fc
+open input fa move "22" to fa-a start fa key is > fa-a perform tell read fa next display fa-r
+close fa sort wk on descending key wk-a using fa giving fb open input fb read fb display fb-r
 goback.
 tell.
 if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.

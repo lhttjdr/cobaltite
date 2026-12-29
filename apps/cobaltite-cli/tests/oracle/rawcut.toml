@@ -13,7 +13,7 @@ statement = "SELECT R, R, R, L INTO :VR:I1, :RG:I2, :RW:I3, :LG:I4 FROM CBL_RAWC
 rows = [[{ hex = "4142434445" }, { hex = "4142434445" }, { hex = "4142434445" }, { hex = "4142434445" }]]
 
 [[sql]]
-statement = "UPDATE CBL_RAWCUT SET R = HEXTORAW('57585960')"
+statement = "UPDATE CBL_RAWCUT SET R = HEXTORAW('57585960') WHERE R IS NOT NULL"
 sqlcode = 0
 row-count = 1
 

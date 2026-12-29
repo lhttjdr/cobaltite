@@ -1,0 +1,76 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PST327.
+      * PST327: the same cursor in two runtime contexts, each with a row
+      * fetched, and UPDATE ... WHERE CURRENT OF in both.
+      * Expected: each UPDATE changes the row which the cursor of its
+      * own context fetched (Programmer's Guide 10.2, 12-6, 12-7, 5-12).
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+           EXEC SQL INCLUDE SQLCA END-EXEC.
+           EXEC SQL BEGIN DECLARE SECTION END-EXEC.
+       01 USR PIC X(9) VALUE "COBALTITE".
+       01 PWD PIC X(9) VALUE "COBALTITE".
+       01 ROWCNT PIC S9(9) COMP.
+       01 DBN PIC X(10).
+       01 N PIC S9(4) COMP.
+       01 CTX1 SQL-CONTEXT.
+       01 CTX2 SQL-CONTEXT.
+           EXEC SQL END DECLARE SECTION END-EXEC.
+       01 E1 PIC -(8)9.
+       PROCEDURE DIVISION.
+           EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
+           EXEC SQL EXECUTE BEGIN EXECUTE IMMEDIATE
+             'DROP TABLE CBL_PS327'; EXCEPTION WHEN OTHERS THEN NULL;
+             END; END-EXEC.
+           EXEC SQL CREATE TABLE CBL_PS327 (K NUMBER, V VARCHAR2(10))
+             END-EXEC.
+           EXEC SQL INSERT INTO CBL_PS327 VALUES (1, 'a') END-EXEC.
+           EXEC SQL INSERT INTO CBL_PS327 VALUES (2, 'a') END-EXEC.
+           EXEC SQL COMMIT END-EXEC.
+           EXEC SQL DECLARE C1 CURSOR FOR SELECT K FROM CBL_PS327 WHERE
+             K = :N FOR UPDATE END-EXEC.
+           EXEC SQL CONTEXT ALLOCATE :CTX1 END-EXEC.
+           EXEC SQL CONTEXT USE :CTX1 END-EXEC.
+           EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
+           MOVE 1 TO N.
+           EXEC SQL OPEN C1 END-EXEC.
+           EXEC SQL FETCH C1 INTO :N END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "fetch" E1.
+           EXEC SQL CONTEXT ALLOCATE :CTX2 END-EXEC.
+           EXEC SQL CONTEXT USE :CTX2 END-EXEC.
+           EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
+           MOVE 2 TO N.
+           EXEC SQL OPEN C1 END-EXEC.
+           EXEC SQL FETCH C1 INTO :N END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "fetch" E1.
+           EXEC SQL CONTEXT USE :CTX1 END-EXEC.
+           EXEC SQL UPDATE CBL_PS327 SET V = 'one' WHERE CURRENT OF C1
+             END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "update" E1.
+           EXEC SQL CONTEXT USE :CTX2 END-EXEC.
+           EXEC SQL UPDATE CBL_PS327 SET V = 'two' WHERE CURRENT OF C1
+             END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "update" E1.
+           EXEC SQL CONTEXT USE :CTX1 END-EXEC.
+           EXEC SQL COMMIT WORK RELEASE END-EXEC.
+           EXEC SQL CONTEXT USE :CTX2 END-EXEC.
+           EXEC SQL COMMIT WORK RELEASE END-EXEC.
+           EXEC SQL CONTEXT USE DEFAULT END-EXEC.
+           EXEC SQL SELECT COUNT(*) INTO :ROWCNT FROM CBL_PS327 WHERE K
+             = 1 AND V = 'one' END-EXEC.
+           MOVE ROWCNT TO E1.
+           DISPLAY "rows" E1.
+           EXEC SQL SELECT COUNT(*) INTO :ROWCNT FROM CBL_PS327 WHERE K
+             = 2 AND V = 'two' END-EXEC.
+           MOVE ROWCNT TO E1.
+           DISPLAY "rows" E1.
+           GO TO FINISH.
+       FINISH.
+           EXEC SQL ROLLBACK END-EXEC.
+           EXEC SQL DROP TABLE CBL_PS327 END-EXEC.
+           EXEC SQL COMMIT WORK RELEASE END-EXEC.
+           STOP RUN.

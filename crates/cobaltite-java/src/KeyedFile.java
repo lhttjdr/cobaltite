@@ -5,9 +5,11 @@ import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AccessDeniedException;
+import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.FileSystemException;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
+import java.nio.file.LinkOption;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -44,6 +46,9 @@ final class KeyedFile extends CobolFile {
 
     /** [MF] What a file starts with which has the record of its keys: design/indexed-file-format.md. */
     private static final String RECORDED = "cobaltite indexed file 2\n" + "\0".repeat(7);
+
+    /** The same where a key has SUPPRESS, whose records can have no place in the orders. */
+    private static final String RECORDED_SPARSE = "cobaltite indexed file 3\n" + "\0".repeat(7);
 
     /** Where the description of the keys is in it. */
     private static final int DESCRIPTION = 45;
@@ -82,9 +87,17 @@ final class KeyedFile extends CobolFile {
     }
 
     /** A part of the record. */
-    private record Key(String name, int position, int length, boolean hasDuplicates) {
+    private record Key(String name, int position, int length, boolean hasDuplicates, int sparse) {
+        /** `sparse` where the key has no SUPPRESS. */
+        static final int NOT_SPARSE = -1;
+
         String in(String record) {
             return record.substring(position - 1, position - 1 + length);
+        }
+
+        /** [MF] Whether a record with this value is not in the index of the key, as it has only the character of SUPPRESS (fhmisc, fhexfh). */
+        boolean suppresses(String value) {
+            return sparse != NOT_SPARSE && value.chars().allMatch(c -> c == sparse);
         }
     }
 
@@ -237,13 +250,20 @@ final class KeyedFile extends CobolFile {
 
     /** The first one is the key which each record has for itself. */
     KeyedFile key(String name, int position, int length) {
-        described.add(new Key(name, position, length, false));
+        described.add(new Key(name, position, length, false, Key.NOT_SPARSE));
         return this;
     }
 
     /** One which several records can have. */
     KeyedFile keyWithDuplicates(String name, int position, int length) {
-        described.add(new Key(name, position, length, true));
+        described.add(new Key(name, position, length, true, Key.NOT_SPARSE));
+        return this;
+    }
+
+    /** [MF] The key named last has SUPPRESS with this character. */
+    KeyedFile suppressing(int character) {
+        Key last = described.remove(described.size() - 1);
+        described.add(new Key(last.name(), last.position(), last.length(), last.hasDuplicates(), character));
         return this;
     }
 
@@ -337,21 +357,40 @@ final class KeyedFile extends CobolFile {
         WINS
     }
 
-    /** [MF] An indexed file which some statement opens. The points UFI050 and UFI051 are there where they are asked. */
-    record Handled(String name, Directive directive, String[] ofFormat, KeyCheck keyCheck, String[] ofKeys) {
+    /** [MF] What kind of file one is for INTEROP=RM, as `FileKind` of cobaltite-runtime. */
+    enum FileKind {
+        FIXED("a record sequential file"),
+        VARYING("a record sequential file with records of varying length"),
+        LINES("a line sequential file"),
+        PRINTED("a file for a printer"),
+        RELATIVE("a relative file"),
+        INDEXED("an indexed file");
+
+        private final String shown;
+
+        FileKind(String shown) {
+            this.shown = shown;
+        }
+    }
+
+    /** [MF] A file which some statement opens. The points UFI050, UFI051 and UFI062 are there where they are asked. */
+    record Handled(String name, FileKind kind, String[] ofInterop, Directive directive, String[] ofFormat, KeyCheck keyCheck, String[] ofKeys) {
     }
 
     /**
-     * [MF] Refuses the run before its first statement where the file handler configuration file has a format which is not done here, or
-     * KEYCHECK=ON against NOKEYCHECK, with the words of `refused_open` and `refused_key_check` of cobaltite-runtime. Of several files that with
+     * [MF] Refuses the run before its first statement where the file handler configuration file has INTEROP=RM, a format of indexed files which
+     * is not done here, or KEYCHECK=ON against NOKEYCHECK, with the words of `refused_interop`, `refused_open` and `refused_key_check` of cobaltite-runtime. Of several files that with
      * the first name.
      */
     static void refusedByHandler(Handled... files) {
         String first = null;
         String why = null;
         for (Handled f : files) {
-            String text = refusedFormat(f);
-            text = text == null ? refusedKeyCheck(f) : text;
+            String text = refusedInterop(f);
+            if (text == null && f.kind() == FileKind.INDEXED) {
+                text = refusedFormat(f);
+                text = text == null ? refusedKeyCheck(f) : text;
+            }
             int order = first == null ? -1 : f.name().compareTo(first);
             if (text != null && (order < 0 || order == 0 && text.compareTo(why) < 0)) {
                 first = f.name();
@@ -361,6 +400,20 @@ final class KeyedFile extends CobolFile {
         if (why != null) {
             throw new IllegalStateException(why);
         }
+    }
+
+    private static String refusedInterop(Handled f) {
+        if (Cobol.handlerInterop == null || f.kind() == FileKind.FIXED) {
+            return null;
+        }
+        String place = "not supported: opening " + f.name() + ", " + f.kind().shown + ", as the file handler configuration file " + Cobol.handlerFile
+                + " has INTEROP=RM under [" + Cobol.handlerInterop + "], with which the file handler of RM/COBOL has the files";
+        String remedy = "Take INTEROP out of the file, and the files are those of Micro Focus";
+        if (f.kind() == FileKind.LINES || f.kind() == FileKind.PRINTED) {
+            return refused(f.ofInterop(), place + " (GUID-D5474B13). " + remedy);
+        }
+        return place + ", and its format for this one is not read or written here; to which files a tag applies is not decided here (GUID-D5474B13,"
+                + " GUID-040699E3; RM/COBOL User's Guide 12, pp. 248 and 254). " + remedy;
     }
 
     private static String refusedFormat(Handled f) {
@@ -440,6 +493,12 @@ final class KeyedFile extends CobolFile {
     @Override
     KeyedFile withStatus() {
         super.withStatus();
+        return this;
+    }
+
+    @Override
+    KeyedFile withRmStatuses() {
+        super.withRmStatuses();
         return this;
     }
 
@@ -564,6 +623,24 @@ final class KeyedFile extends CobolFile {
     }
 
     @Override
+    KeyedFile declaringInSort(Declarative... all) {
+        super.declaringInSort(all);
+        return this;
+    }
+
+    @Override
+    KeyedFile endingSort(Declarative... all) {
+        super.endingSort(all);
+        return this;
+    }
+
+    @Override
+    KeyedFile asksForSecondOpen(String... point) {
+        super.asksForSecondOpen(point);
+        return this;
+    }
+
+    @Override
     KeyedFile unexpected() {
         super.unexpected();
         return this;
@@ -677,11 +754,12 @@ final class KeyedFile extends CobolFile {
 
         /** What comes before the records, as `beginning` of file_keys.rs: `orders` are those of the alternate keys, or null. */
         String beginning(String orders) {
-            byte[] description = description().bytes();
+            RunRecords.Description own = description();
+            byte[] description = own.bytes();
             int length = DESCRIPTION + description.length;
             // A version which does not know this takes a file whose length does not fit for no file of its own.
             boolean isPadded = kind == 1 && (length + (orders == null ? 0 : orders.length())) % Math.max(1, largest) == 0;
-            return RECORDED + bytes(length + (isPadded ? 1 : 0)).substring(4) + (orders == null ? "\0" : "\1") + bytes(smallest)
+            return (own.isSparse() ? RECORDED_SPARSE : RECORDED) + bytes(length + (isPadded ? 1 : 0)).substring(4) + (orders == null ? "\0" : "\1") + bytes(smallest)
                     + new String(description, StandardCharsets.ISO_8859_1) + (isPadded ? "\0" : "") + (orders == null ? "" : orders);
         }
     }
@@ -699,10 +777,10 @@ final class KeyedFile extends CobolFile {
     private static Start startOf(String content) {
         Start without = new Start(Begins.WITHOUT, null, false, 0);
         if (content.length() < RECORDED.length()) {
-            boolean isCut = content.length() >= 9 && (RECORDED.startsWith(content) || ORDERS.startsWith(content));
+            boolean isCut = content.length() >= 9 && (RECORDED.startsWith(content) || RECORDED_SPARSE.startsWith(content) || ORDERS.startsWith(content));
             return isCut ? new Start(Begins.BROKEN, null, false, 0) : without;
         }
-        if (content.startsWith(RECORDED)) {
+        if (content.startsWith(RECORDED) || content.startsWith(RECORDED_SPARSE)) {
             Start read = recordedIn(content);
             return read == null ? new Start(Begins.BROKEN, null, false, 0) : read;
         }
@@ -719,30 +797,41 @@ final class KeyedFile extends CobolFile {
         int kind = content.charAt(DESCRIPTION);
         long largest = number(content, DESCRIPTION + 1);
         long count = number("\0\0\0\0" + content.substring(DESCRIPTION + 9, DESCRIPTION + 13), 0);
-        long end = DESCRIPTION + 13 + 17 * count;
         boolean hasSizes = smallest >= 0 && largest <= Integer.MAX_VALUE && (kind == 1 ? smallest == largest : smallest <= largest);
-        if (kind < 1 || kind > 4 || !hasSizes || count < 1 || count > 1024 || length < end || length > end + 1 || content.length() < length
-                || length > end && content.charAt((int) end) != 0) {
+        if (kind < 1 || kind > 4 || !hasSizes || count < 1 || count > 1024 || content.length() < length) {
             return null;
         }
         List<Key> keys = new ArrayList<>();
+        int at = DESCRIPTION + 13;
+        boolean isSparse = false;
         for (int i = 0; i < count; i++) {
-            int at = DESCRIPTION + 13 + 17 * i;
+            if (at + 17 > content.length()) {
+                return null;
+            }
             long from = number(content, at);
             long to = number(content, at + 8);
             if (from < 0 || from >= to || to > smallest) {
                 return null;
             }
-            keys.add(new Key("", (int) from + 1, (int) (to - from), content.charAt(at + 16) != 0));
+            int how = content.charAt(at + 16);
+            boolean hasCharacter = (how & RunRecords.SPARSE) != 0;
+            at += 17;
+            if (hasCharacter && at == content.length()) {
+                return null;
+            }
+            int sparse = hasCharacter ? content.charAt(at++) : Key.NOT_SPARSE;
+            isSparse |= hasCharacter;
+            keys.add(new Key("", (int) from + 1, (int) (to - from), (how & ~RunRecords.SPARSE) != 0, sparse));
         }
-        if (keys.get(0).hasDuplicates()) {
+        if (length < at || length > at + 1 || length > at && content.charAt(at) != 0 || isSparse != content.startsWith(RECORDED_SPARSE)
+                || keys.get(0).hasDuplicates() || keys.get(0).sparse() != Key.NOT_SPARSE) {
             return null;
         }
         return new Start(Begins.WITH, new FileKeys((int) smallest, (int) largest, kind, keys), content.charAt(36) == 1, (int) length);
     }
 
     private static boolean isSameKey(Key a, Key b) {
-        return a.position() == b.position() && a.length() == b.length() && a.hasDuplicates() == b.hasDuplicates();
+        return a.position() == b.position() && a.length() == b.length() && a.hasDuplicates() == b.hasDuplicates() && a.sparse() == b.sparse();
     }
 
     /** The place among the keys of the file of this one of the program, or -1. */
@@ -922,13 +1011,15 @@ final class KeyedFile extends CobolFile {
     private static RunRecords.Description describe(int kind, int size, List<Key> keys) {
         long[] starts = new long[keys.size()], ends = new long[keys.size()];
         boolean[] duplicates = new boolean[keys.size()];
+        int[] sparse = new int[keys.size()];
         for (int i = 0; i < keys.size(); i++) {
             Key k = keys.get(i);
             starts[i] = k.position() - 1;
             ends[i] = k.position() - 1 + k.length();
             duplicates[i] = k.hasDuplicates();
+            sparse[i] = k.sparse();
         }
-        return new RunRecords.Description(kind, size, starts, ends, duplicates);
+        return new RunRecords.Description(kind, size, starts, ends, duplicates, sparse);
     }
 
     @Override
@@ -1312,7 +1403,7 @@ final class KeyedFile extends CobolFile {
         }
         lengths.remove(first);
         for (int i = 0; i < orders.size(); i++) {
-            orders.get(i).remove(entry(i, valueOf(i, first, old), first));
+            removeEntry(i, valueOf(i, first, old), first);
         }
     }
 
@@ -1602,6 +1693,7 @@ final class KeyedFile extends CobolFile {
         Stamp now = null;
         try {
             path = path();
+            decideOpen(path, OpenMode.valueOf(newMode.name()));
             refuseFolderName(path, newMode == Mode.OUTPUT || newMode != Mode.INPUT && isOptional(true));
             refuseOfRmCobol();
             look(newMode, false);
@@ -1611,11 +1703,30 @@ final class KeyedFile extends CobolFile {
             if (!isTakenFromRuns(path)) {
                 return FILE_LOCKED;
             }
+            InPlace.Left left = InPlace.left(RunLock.resolved(path));
+            if (left != null) {
+                Path copy = left.copy;
+                String at = "not supported: OPEN " + CobolFile.shown(OpenMode.valueOf(newMode.name())) + " of " + fileHere() + ": ";
+                if (left.stranger != null) {
+                    throw new IllegalStateException(at + "by " + left.note + " a run was broken off while it wrote the file where it is, or is writing it now, so it can"
+                            + " have parts of its old and its new content; the file was not opened. But this is from the user " + left.stranger + ", not from that of this"
+                            + " run, root or the owner of the file, and everybody can make files in " + InPlace.OF_NAMES + ". Only if " + left.stranger + " says that " + copy
+                            + " is from a run of theirs, copy that over the file; else delete " + left.note + ", or have " + left.stranger + " or root delete it");
+                }
+                throw new IllegalStateException(at + "a run was broken off"
+                        + " while it wrote the file where it is, or is writing it now, so it can have parts of its old and its new content; the file was not opened."
+                        + " All of the new content is in " + copy + ". Copy that over the file (cp " + copy + " " + path + ", which keeps other names of the"
+                        + " file), or delete " + copy + " to go on with the file as it is");
+            }
             // Something else can have put it there while this run waited for the lock.
             refuseOfRmCobol();
             String differs = look(newMode, true);
             if (differs != null) {
                 return differs;
+            }
+            // [MF] "OPEN attempted on a file which does not support the open mode" (HRLHLPDF613U907): CLOSE could not write it.
+            if (microFocus && (newMode == Mode.BOTH || newMode == Mode.EXTEND) && Files.isRegularFile(path) && !Files.isWritable(path)) {
+                return "37";
             }
             // Only now, as another run can have made it before this one had the lock.
             wasMissing = isOptional(newMode == Mode.EXTEND || newMode == Mode.BOTH) && newMode != Mode.OUTPUT && Files.notExists(path);
@@ -1639,7 +1750,7 @@ final class KeyedFile extends CobolFile {
                 // GnuCOBOL opens a directory for input as a relative file without records, and fails to read on.
             } else if (Files.isDirectory(path)) {
                 // GnuCOBOL cannot open it as an indexed file at all.
-                return isGnuCobol && !isRelative ? "30" : "37";
+                return isGnuCobol && !isRelative ? "30" : microFocus && newMode == Mode.OUTPUT ? IS_FOLDER : "37";
             } else if (wasMissing || newMode == Mode.OUTPUT && unlocked != null) {
                 // Made if it is not there, and never emptied: another run can have made it meanwhile, or have it open.
                 RunLock alone = wasMissing ? aloneToMake(path) : null;
@@ -1662,7 +1773,7 @@ final class KeyedFile extends CobolFile {
                 // Its records are those of the other one.
                 Files.newInputStream(path).close();
             } else {
-                content = new String(Files.readAllBytes(path), StandardCharsets.ISO_8859_1);
+                content = new String(InPlace.read(path), StandardCharsets.ISO_8859_1);
             }
         } catch (NotAllocated e) {
             return "98";
@@ -1672,12 +1783,12 @@ final class KeyedFile extends CobolFile {
                 isMissing = true;
             } else {
                 // The directory is missing if the file is to be created.
-                return newMode == Mode.OUTPUT || wasMissing ? "30" : "35";
+                return !(newMode == Mode.OUTPUT || wasMissing) ? "35" : microFocus ? NO_FOLDER : "30";
             }
         } catch (AccessDeniedException e) {
             return "37";
         } catch (IOException | InvalidPathException e) {
-            return "30";
+            return newMode != Mode.INPUT && isReadOnlyFileSystem(e) ? "37" : "30";
         }
         if (newMode == Mode.OUTPUT) {
             // It empties the file: changes which were kept beside the old one have nothing to be applied to.
@@ -2091,6 +2202,13 @@ final class KeyedFile extends CobolFile {
                     return false;
                 }
                 long place = number(content, ordersAt + 8 + (int) (((i - 1) * count + kept.entries) * 8));
+                if (keys.get(i).suppresses(keys.get(i).in(record))) {
+                    // It has no place.
+                    if (place != 0) {
+                        return false;
+                    }
+                    continue;
+                }
                 boolean isPlace = place >= 1 && place <= count;
                 if (!isPlace || orders.get(i).put(new Entry(keys.get(i).in(record), place), first) != null) {
                     return false;
@@ -2149,25 +2267,38 @@ final class KeyedFile extends CobolFile {
         // Not that of a symbolic link to it, which stays one.
         Path real = realPath;
         Path next = real.resolveSibling(real.getFileName() + "." + java.lang.ProcessHandle.current().pid() + ".new");
-        Path written = next;
         try {
-            try {
-                // All of it is written before it takes the place of the old one.
-                if (putsThrough()) {
-                    Files.write(next, content, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE, StandardOpenOption.DSYNC);
-                } else {
-                    Files.write(next, content);
+            // Hard links: a new file would be that of this name only, and the others would keep the old records.
+            boolean isInPlace = RunLock.numberOfLinked(real) != null;
+            if (!isInPlace) {
+                try {
+                    // All of it is written before it takes the place of the old one.
+                    if (putsThrough()) {
+                        Files.write(next, content, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE, StandardOpenOption.DSYNC);
+                    } else {
+                        Files.write(next, content);
+                    }
+                } catch (AccessDeniedException e) {
+                    // The folder is closed to this run, but the file need not be.
+                    isInPlace = true;
                 }
-            } catch (AccessDeniedException e) {
-                // The folder is closed to this run, but the file need not be.
-                written = real;
-                writeInPlace(real, content);
+            }
+            if (isInPlace) {
+                InPlace.write(this, real, next, content);
                 return "00";
             }
             replace(next, real);
             return "00";
+        } catch (InPlace.Broken e) {
+            IOException why = e.why;
+            unsaved = why.toString();
+            if (e.copy != null) {
+                unsaved += ". It has parts of its old and its new content now, and is not opened any more: all of the new content is in " + e.copy
+                        + ". Copy that over the file, or delete it";
+            }
+            return statusOf(why, e.at, content.length - e.at.toFile().length());
         } catch (IOException e) {
-            String result = statusOf(e, written, content.length - written.toFile().length());
+            String result = statusOf(e, next, content.length - next.toFile().length());
             next.toFile().delete();
             unsaved = e.toString();
             return result;
@@ -2341,15 +2472,321 @@ final class KeyedFile extends CobolFile {
         }
     }
 
-    /** As `write_in_place` of cobaltite-runtime: if this is broken off, the file has some of both contents. */
-    private static void writeInPlace(Path file, byte[] content) throws IOException {
-        try (FileChannel channel = FileChannel.open(file, StandardOpenOption.WRITE)) {
-            ByteBuffer rest = ByteBuffer.wrap(content);
+    /**
+     * As `in_place` of cobaltite-runtime, with the same names: writes a file where it is, with a complete copy on the disk before the first old byte is changed, and
+     * finds the copy which a run left that was broken off.
+     */
+    private static final class InPlace {
+        private static final Path OF_NAMES = Path.of("/var/tmp");
+        private static final String WHOLE = ".whole";
+        /** How long OPEN waits for a run which is writing the file now. */
+        private static final long WRITING = 5_000_000_000L;
+
+        /** Why the file could not be written, where that was, and where all of its new content is if it has parts of both now. */
+        static final class Broken extends IOException {
+            private static final long serialVersionUID = 1L;
+            final transient IOException why;
+            final transient Path at;
+            final transient Path copy;
+
+            Broken(IOException why, Path at, Path copy) {
+                super(why);
+                this.why = why;
+                this.at = at;
+                this.copy = copy;
+            }
+        }
+
+        /** The copy which a run left that was broken off. */
+        static final class Left {
+            final Path copy;
+            /** Who made the copy or the note of it, if this is neither the user of this run, root nor the owner of the file; or null. */
+            final String stranger;
+            final Path note;
+
+            Left(Path copy, String stranger, Path note) {
+                this.copy = copy;
+                this.stranger = stranger;
+                this.note = note;
+            }
+        }
+
+        private static String beginOfNames(Path path) {
+            try {
+                Map<String, Object> is = Files.readAttributes(path, "unix:dev,ino");
+                return "cobaltite-" + Long.toHexString(((Number) is.get("dev")).longValue()) + "-" + Long.toHexString(((Number) is.get("ino")).longValue()) + "-";
+            } catch (IOException | java.lang.UnsupportedOperationException | IllegalArgumentException e) {
+                return null;
+            }
+        }
+
+        private static Path noteOf(Path path) {
+            String begin = beginOfNames(path);
+            return begin == null ? null : OF_NAMES.resolve(begin + "unfinished");
+        }
+
+        /**
+         * Writes the content into `made`, which only this user can read, and gives it the name `whole` when it is on the disk. In `OF_NAMES` everybody can make files,
+         * and the name can be guessed: what is there is not written, nor what a link there leads to.
+         */
+        private static void copied(Path made, Path whole, byte[] content) throws IOException {
+            Set<StandardOpenOption> how = Set.of(StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE);
+            if (OF_NAMES.equals(made.getParent())) {
+                // One of another user stays, and then no file is made.
+                made.toFile().delete();
+                how = Set.of(StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
+            }
+            java.nio.file.attribute.FileAttribute<?>[] rights = File.separatorChar == '\\' ? new java.nio.file.attribute.FileAttribute<?>[0]
+                    : new java.nio.file.attribute.FileAttribute<?>[] {
+                        java.nio.file.attribute.PosixFilePermissions.asFileAttribute(java.nio.file.attribute.PosixFilePermissions.fromString("rw-------"))
+                    };
+            try {
+                try (FileChannel channel = FileChannel.open(made, how, rights)) {
+                    writeAt(channel, 0, ByteBuffer.wrap(content));
+                    channel.force(true);
+                }
+                Files.move(made, whole, StandardCopyOption.ATOMIC_MOVE);
+            } catch (IOException e) {
+                made.toFile().delete();
+                throw e;
+            }
+        }
+
+        private static void noted(Path note, Path copy) throws IOException {
+            // One of another user cannot be written there, whoever may write it.
+            note.toFile().delete();
+            try (FileChannel channel = FileChannel.open(note, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE)) {
+                writeAt(channel, 0, ByteBuffer.wrap(RunLock.bytesOf(copy)));
+                channel.force(true);
+            }
+        }
+
+        private static void writeAt(FileChannel channel, long at, ByteBuffer rest) throws IOException {
+            // A device has no places.
             while (rest.hasRemaining()) {
-                channel.write(rest);
+                at += at == 0 && rest.position() == 0 ? channel.write(rest) : channel.write(rest, at);
+            }
+        }
+
+        static void write(KeyedFile file, Path path, Path next, byte[] content) throws Broken {
+            boolean[] isTouched = {false};
+            Path copy = null;
+            Path note = noteOf(path);
+            Path at = path;
+            // One which cannot be written needs no copy.
+            try (FileChannel channel = FileChannel.open(path, StandardOpenOption.WRITE)) {
+                String own = next.getFileName().toString();
+                Path whole = next.resolveSibling(own.substring(0, own.length() - ".new".length()) + WHOLE);
+                String told = null;
+                at = next;
+                try {
+                    copied(next, whole, content);
+                    copy = whole;
+                } catch (AccessDeniedException | FileAlreadyExistsException e) {
+                    String begin = beginOfNames(path);
+                    IOException why = e;
+                    if (begin != null) {
+                        String process = begin + java.lang.ProcessHandle.current().pid();
+                        try {
+                            copied(OF_NAMES.resolve(process + ".new"), OF_NAMES.resolve(process + WHOLE), content);
+                            copy = OF_NAMES.resolve(process + WHOLE);
+                        } catch (IOException e2) {
+                            why = e2;
+                        }
+                    }
+                    told = copy == null ? "no copy of it can be made: " + why : null;
+                }
+                at = path;
+                if (copy != null && note != null) {
+                    try {
+                        noted(note, copy);
+                    } catch (IOException e) {
+                        told = note + " cannot be written: " + e;
+                    }
+                }
+                if (told != null) {
+                    warnOnce("warning: " + file.fileHere() + " is written where it is; if that is broken off, it has parts of its old and its new content,"
+                            + " and the next OPEN may not tell it: ", told);
+                }
+                over(channel, content, isTouched);
+            } catch (IOException e) {
+                Path kept = isTouched[0] ? copy : null;
+                if (kept == null) {
+                    remove(copy, note);
+                }
+                throw new Broken(e, at, kept);
+            }
+            remove(copy, note);
+        }
+
+        /** The copy first: a note without one tells nothing. */
+        private static void remove(Path copy, Path note) {
+            if (copy != null) {
+                copy.toFile().delete();
+                if (note != null) {
+                    note.toFile().delete();
+                }
+            }
+        }
+
+        /** What is longer than the old content comes first, so that on a full disk the file stays as it was. */
+        private static void over(FileChannel channel, byte[] content, boolean[] isTouched) throws IOException {
+            long old = channel.size();
+            int begin = (int) Math.min(content.length, old);
+            if (begin < content.length) {
+                try {
+                    writeAt(channel, old, ByteBuffer.wrap(content, begin, content.length - begin));
+                    channel.force(true);
+                } catch (IOException e) {
+                    try {
+                        channel.truncate(old);
+                    } catch (IOException e2) {
+                        // It is not as it was.
+                        isTouched[0] = true;
+                    }
+                    throw e;
+                }
+            }
+            isTouched[0] = true;
+            for (ByteBuffer rest = ByteBuffer.wrap(content, 0, begin); rest.hasRemaining();) {
+                channel.write(rest, rest.position());
             }
             channel.truncate(content.length);
             channel.force(true);
+        }
+
+        /** The copy which a run left that was broken off while it wrote the file, or null. One which is writing it now is waited for. */
+        static Left left(Path path) {
+            long start = System.nanoTime();
+            while (true) {
+                Left left = found(path);
+                if (left == null || System.nanoTime() - start >= WRITING || !isOfAnotherRun(left.copy)) {
+                    return left;
+                }
+                RunLock.pause();
+            }
+        }
+
+        private static boolean isOfAnotherRun(Path copy) {
+            String name = copy.getFileName().toString();
+            name = name.substring(0, name.length() - WHOLE.length());
+            try {
+                long process = Long.parseLong(name.substring(Math.max(name.lastIndexOf('.'), name.lastIndexOf('-')) + 1));
+                return process != java.lang.ProcessHandle.current().pid() && java.lang.ProcessHandle.of(process).isPresent();
+            } catch (NumberFormatException e) {
+                return false;
+            }
+        }
+
+        /** All of the file. Of one with several names a run which shares it can begin to write while it is read: then it is read again. */
+        static byte[] read(Path path) throws IOException {
+            if (RunLock.numberOfLinked(path) == null) {
+                return Files.readAllBytes(path);
+            }
+            long start = System.nanoTime();
+            while (true) {
+                BasicFileAttributes before = Files.readAttributes(path, BasicFileAttributes.class);
+                byte[] content = Files.readAllBytes(path);
+                boolean isBroken = left(path) != null;
+                BasicFileAttributes after = Files.readAttributes(path, BasicFileAttributes.class);
+                if (!isBroken && before.size() == after.size() && before.lastModifiedTime().equals(after.lastModifiedTime())) {
+                    return content;
+                }
+                if (System.nanoTime() - start >= WRITING) {
+                    throw new IOException("another run is writing the file, or was broken off while it did");
+                }
+            }
+        }
+
+        /** The copy for the file, if there is one with other content. One which is as the file goes. */
+        private static Left found(Path path) {
+            Path note = noteOf(path);
+            if (note == null) {
+                return null;
+            }
+            TreeSet<Path> beside = new TreeSet<>();
+            Path noted = notedCopy(note);
+            // The folder of temporary files can be another one for the run which wrote it.
+            if (RunLock.numberOfLinked(path) != null) {
+                String begin = path.getFileName() + ".";
+                try (Stream<Path> all = Files.list(path.toAbsolutePath().getParent())) {
+                    all.filter(p -> {
+                        String name = p.getFileName().toString();
+                        return name.startsWith(begin) && name.endsWith(WHOLE) && name.length() > begin.length() + WHOLE.length()
+                                && name.substring(begin.length(), name.length() - WHOLE.length()).chars().allMatch(c -> c >= '0' && c <= '9');
+                    }).forEach(beside::add);
+                } catch (IOException | java.io.UncheckedIOException e) {
+                    // The note is there for this one too.
+                }
+            }
+            TreeSet<Path> copies = new TreeSet<>(beside);
+            if (noted != null) {
+                copies.add(noted);
+            }
+            for (Path copy : copies) {
+                // Never the file itself, whatever the note says.
+                if (!Files.isRegularFile(copy, LinkOption.NOFOLLOW_LINKS) || java.util.Objects.equals(beginOfNames(copy), beginOfNames(path))) {
+                    continue;
+                }
+                try {
+                    if (Files.mismatch(copy, path) != -1) {
+                        return new Left(copy, beside.contains(copy) ? null : strangerOf(path, note, copy), note);
+                    }
+                    Files.deleteIfExists(copy);
+                } catch (NoSuchFileException e) {
+                    // The run which wrote the file has just ended that.
+                    continue;
+                } catch (IOException e) {
+                    return new Left(copy, beside.contains(copy) ? null : strangerOf(path, note, copy), note);
+                }
+                if (copy.equals(notedCopy(note))) {
+                    note.toFile().delete();
+                }
+            }
+            return null;
+        }
+
+        /** The first owner of these who is neither the user of this run, root nor the owner of the file: everybody can make files in `OF_NAMES`. */
+        private static String strangerOf(Path path, Path... made) {
+            for (Path one : made) {
+                try {
+                    java.nio.file.attribute.UserPrincipal owner = Files.getOwner(one, LinkOption.NOFOLLOW_LINKS);
+                    boolean isRoot = ((Number) Files.getAttribute(one, "unix:uid", LinkOption.NOFOLLOW_LINKS)).intValue() == 0;
+                    if (!isRoot && !owner.equals(ownUser()) && !owner.equals(Files.getOwner(path))) {
+                        return owner.getName();
+                    }
+                } catch (IOException | java.lang.UnsupportedOperationException | IllegalArgumentException e) {
+                    // It has just gone.
+                }
+            }
+            return null;
+        }
+
+        /** The user of this run, or null. The property has no name for one without an entry, as in many containers. */
+        private static java.nio.file.attribute.UserPrincipal ownUser() {
+            try {
+                return Files.getOwner(Path.of("/proc/self"));
+            } catch (IOException e) {
+                try {
+                    return Path.of("/").getFileSystem().getUserPrincipalLookupService().lookupPrincipalByName(System.getProperty("user.name"));
+                } catch (IOException e2) {
+                    return null;
+                }
+            }
+        }
+
+        /** The path in the note, or null. It can be of anybody: no link is followed, and nothing but a file is read, as a pipe would not end. */
+        private static Path notedCopy(Path note) {
+            if (!Files.isRegularFile(note, LinkOption.NOFOLLOW_LINKS)) {
+                return null;
+            }
+            try (InputStream in = Files.newInputStream(note, LinkOption.NOFOLLOW_LINKS)) {
+                // No path is longer.
+                Path copy = RunLock.ofBytes(in.readNBytes(8192));
+                return copy.isAbsolute() && copy.toString().endsWith(WHOLE) ? copy : null;
+            } catch (IOException | IllegalArgumentException e) {
+                return null;
+            }
         }
     }
 
@@ -2383,7 +2820,7 @@ final class KeyedFile extends CobolFile {
             for (TreeMap<Entry, String> others : orders.subList(1, orders.size())) {
                 Map<String, Integer> places = new HashMap<>();
                 others.values().forEach(first -> places.put(first, places.size() + 1));
-                records.keySet().forEach(first -> ordersOfAll.append(bytes(places.get(first))));
+                records.keySet().forEach(first -> ordersOfAll.append(bytes(places.getOrDefault(first, 0))));
             }
             order = new ArrayList<>(records.keySet());
         }
@@ -2509,6 +2946,14 @@ final class KeyedFile extends CobolFile {
         return null;
     }
 
+    /** Takes the entry of a record for a key away, if it has one. */
+    private void removeEntry(int key, String value, String first) {
+        Entry old = entry(key, value, first);
+        if (old != null) {
+            orders.get(key).remove(old);
+        }
+    }
+
     private Map<Entry, String> withValue(int key, String value) {
         return orders.get(key).subMap(new Entry(value, 0), true, new Entry(value, Long.MAX_VALUE), true);
     }
@@ -2545,9 +2990,10 @@ final class KeyedFile extends CobolFile {
         for (int i = 0; i < orders.size(); i++) {
             String value = valueOf(i, first, record);
             if (old != null && !valueOf(i, first, old).equals(value)) {
-                orders.get(i).remove(entry(i, valueOf(i, first, old), first));
+                removeEntry(i, valueOf(i, first, old), first);
             }
-            if (entry(i, value, first) == null) {
+            boolean isSuppressed = !isRelative && keys.get(i).suppresses(value);
+            if (!isSuppressed && entry(i, value, first) == null) {
                 orders.get(i).put(new Entry(value, kept.entries), first);
             }
         }
@@ -3131,7 +3577,7 @@ final class KeyedFile extends CobolFile {
             String old = records.remove(first);
             lengths.remove(first);
             for (int i = 0; i < orders.size(); i++) {
-                orders.get(i).remove(entry(i, valueOf(i, first, old), first));
+                removeEntry(i, valueOf(i, first, old), first);
             }
             if (recordLocks() != null && recordLocks().isMultiple()) {
                 free(first);

@@ -667,6 +667,32 @@ PROCEDURE DIVISION.
     assert!(texts(&built(source, Dialect::Ibm).0).is_empty());
 }
 
+/// A literal without a character is one space, with a message (1010, emsynt of Server Express 4.0 SP2; COBCH1178, son1742953227627): the
+/// remark `DAT013` at each `""` and `c""`. None for a space, nor for another dialect.
+#[test]
+fn literals_without_a_character_son1742953227627() {
+    let source = "\
+IDENTIFICATION DIVISION.
+PROGRAM-ID. T.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X VALUE \"\".
+01 B PIC X VALUE \" \".
+PROCEDURE DIVISION.
+    MOVE '' TO A
+    MOVE c\"\" TO B
+    DISPLAY A B
+    STOP RUN.
+";
+    let texts = |model: &Model| -> Vec<String> {
+        model.programs[0].issues.iter().filter(|i| i.id == remarks::EMPTY_LITERAL && i.certainty == Certainty::Remark).map(|i| i.text.clone()).collect()
+    };
+    let found = texts(&built(source, Dialect::MicroFocus).0);
+    assert_eq!(found.len(), 3, "{found:?}");
+    assert!(found[0].starts_with("\"\" has no character, so it is one space") && found[1].starts_with("''") && found[2].starts_with("c\"\""), "{found:?}");
+    assert!(texts(&built(&source.replace("c\"\"", "\"\""), Dialect::Ibm).0).is_empty());
+}
+
 /// `check` of `o"52"` for Micro Focus gives the point UDT064 with the pages which have it for managed COBOL only
 /// (Nskd_n6eAYpo1iRdMHiGag of Visual COBOL 12.0, GUID-B2EFD991 of Enterprise Developer 2.1), not the reason for `%377` of
 /// HP COBOL.

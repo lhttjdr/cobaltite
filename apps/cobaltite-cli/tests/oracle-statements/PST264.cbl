@@ -1,6 +1,6 @@
        IDENTIFICATION DIVISION.
        PROGRAM-ID. PST264.
-      * PST264: the program of PST274 with --unspecified
+      * PST264: the program of PST277 with --unspecified
       * USQ125=unguaranteed. Expected: the values of the last
       * place-holder which came back changed, with the warning
       * (Programmer's Guide 10.2, 6-14, 9-22).
@@ -22,7 +22,8 @@
            MOVE 6 TO TAB (2).
            MOVE SPACES TO TXT.
            STRING
-             "DECLARE PROCEDURE P(X DBMS_SQL.NUMBER_TABLE,"
+             "DECLARE PROCEDURE P("
+             "X IN OUT DBMS_SQL.NUMBER_TABLE,"
              " Y OUT DBMS_SQL.NUMBER_TABLE) IS BEGIN"
              " FOR I IN 1 .. X.COUNT LOOP Y(I) := X(I) + 1;"
              " END LOOP; END; BEGIN P(:T, :T); END;"

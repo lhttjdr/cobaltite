@@ -16,7 +16,7 @@ use cobaltite_semantics::{Dialect, Options, Rules};
 use std::sync::Arc;
 
 /// The rule file of the recipe, as it is in docs/execution/semantic-rules.md.
-const SOLARIS: &str = "format = 1\nname = \"mf-solaris\"\nextends = [\"MF\"]\nplatform = \"unix\"\n\n[run]\nbyte-order = \"big-endian\"\n";
+const SOLARIS: &str = "format = 1\nname = \"mf-solaris\"\nextends = [\"MF\"]\nplatform = \"unix\"\n\n[storage]\naddress = 4\n\n[run]\nbyte-order = \"big-endian\"\n";
 
 /// The rules of the recipe, read from a file as `--rules` and `rules = [...]` of cobaltite.toml read it.
 fn solaris() -> Arc<Rules> {
@@ -131,7 +131,8 @@ fn solaris_pointer_big_endian_user_guide_23_hrlhlhclanu944() {
                      GOBACK.";
     let source = program(data, procedure);
     assert_eq!(shown(&source, solaris()), "4\nBIG\n");
-    assert_eq!(shown(&source, Rules::of(Dialect::MicroFocus)), "4\nLITTLE\n");
+    // Without a platform the length of an address is not known (HRCDRHCDIR92).
+    assert_eq!(shown(&format!("$SET NOP64\n{source}"), Rules::of(Dialect::MicroFocus)), "4\nLITTLE\n");
 }
 
 /// The bytes of a record in a file are those of its items: a file written on Solaris has COMP-5

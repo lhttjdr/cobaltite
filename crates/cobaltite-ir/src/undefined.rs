@@ -15,7 +15,7 @@
 //!   marked bytes ends the program with [`message`].
 //! - A statement which [`forgetting`] has changes storage in ways which are not followed, such
 //!   as ACCEPT, STRING, INSPECT and CALL. Before each of its operations which is not followed, what
-//!   it uses is checked ([`forgetting_uses`]). Then, and before each end which is not
+//!   it uses is checked ([`used`]). Then, and before each end which is not
 //!   [`end_is_followed`], the marks of what [`forgotten`] or [`end_forgotten`] tell are forgotten,
 //!   those of the receiving items for STRING, UNSTRING and INSPECT, or if that is not known all of
 //!   the program's own storage ([`own_watched`]), not those of the programs which called it. A
@@ -26,7 +26,7 @@
 //! - Before a CALL its arguments are checked ([`call_uses`]), and then only the marks of what the
 //!   program called can change are forgotten ([`call_forgotten`]).
 //! - Before another EXEC CICS command or an EXEC DLI command its names and numbers are checked
-//!   ([`end_sent`]), and the bytes which it sends are checked where it takes them;
+//!   ([`command_uses`]), and the bytes which it sends are checked where it takes them;
 //!   it forgets no marks in advance ([`end_forgotten`]), nor does EXEC SQL ([`forgotten`]): the
 //!   storage through which CICS, DL/I and SQL put data forgets the marks of the bytes put,
 //!   and the storage through which SQL reads host variables checks them.
@@ -62,7 +62,8 @@ use cobaltite_rules::Surroundings;
 
 use cobaltite_runtime::markup::AtNull;
 
-use crate::{Address, Area, Condition, End, Expression, File, FileId, Given, Markup, Operand, Operation, Outside, Part, Place, Position, Program, Reading, Relation, RestOfArea, Rules, Unit};
+use crate::checks::{self, expression, inside, operand, place};
+use crate::{Area, Condition, End, Expression, File, FileId, Markup, Operand, Operation, Outside, Part, Place, Position, Program, Reading, Relation, RestOfArea, Rules, Unit};
 
 /// Where a statement is: the file, the line and the column of its [`Position`].
 pub type At = (Option<Rc<str>>, i32, i32);
@@ -211,10 +212,8 @@ fn reaches(program: &Program, argument: &Place, number: &Place) -> bool {
     argument.area == Area::Own && a.start < n.end && (n.start < a.end || same_record())
 }
 
-/// [MF] What a statement uses of the RELATIVE KEYs of [`Program::followed_numbers`] beside what [`uses`] and
-/// [`forgetting_uses`] tell: that of READ by a key, of START, and of WRITE, REWRITE and DELETE if the access is not
-/// sequential, and one which is also the item of ASSIGN, LINAGE, ADVANCING or DEPENDING ON of a file
-/// (`file_uses` in unknown.rs).
+/// [MF] What a statement uses of the RELATIVE KEYs of [`Program::followed_numbers`]: beside what [`uses`] tells, one which is also
+/// the item of ASSIGN, which a statement for its file reads for a message.
 pub fn number_uses<'a>(program: &'a Program, operation: &'a Operation) -> Vec<&'a Place> {
     let is_other = |o: &Operation| matches!(o, Operation::SwitchPaths { .. }) || crate::unknown::places(o, None).is_none();
     if program.followed_numbers.is_empty() || !is_other(operation) {
@@ -326,6 +325,7 @@ pub fn is_followed(operation: &Operation) -> bool {
             | Operation::Alter { .. }
             | Operation::Switch { .. }
             | Operation::ForgetException
+            | Operation::Shares { .. }
     )
 }
 
@@ -360,41 +360,27 @@ pub fn forgetting(program: &Program) -> HashSet<At> {
     out
 }
 
-/// The places whose bytes an operation which [`is_followed`] uses, in order: its sources, and
-/// all which subscripts, reference modification and OCCURS DEPENDING ON of its places use.
-/// WRITE and REWRITE use the part of the record which is written, which is only known when
-/// they are executed.
-pub fn uses(operation: &Operation) -> Vec<&Place> {
-    let mut out = Vec::new();
-    match operation {
-        Operation::Move { from, to } => {
-            operand(from, &mut out);
-            to.iter().for_each(|t| inside(t, &mut out));
-        }
-        Operation::Compute { value, stores, .. } => {
-            expression(value, &mut out);
-            for s in stores {
-                inside(&s.to, &mut out);
-                s.with.iter().for_each(|e| expression(e, &mut out));
-            }
-        }
-        Operation::Divide { dividend, divisor, quotient, remainder, .. } => {
-            expression(dividend, &mut out);
-            expression(divisor, &mut out);
-            inside(&quotient.to, &mut out);
-            quotient.with.iter().for_each(|e| expression(e, &mut out));
-            inside(remainder, &mut out);
-        }
-        Operation::Display { items, .. } => items.iter().for_each(|i| operand(i, &mut out)),
-        Operation::Fill { to, .. } => inside(to, &mut out),
-        Operation::CheckOccurrences { cut: c, .. } => cut(c, &mut out),
-        // It puts nothing into storage and writes the record, which the MOVE of FROM before it
-        // filled: RELEASE ... FROM is "MOVE identifier-1 TO record-name-1" and then the RELEASE
-        // ("RELEASE statement", FROM phrase, p. 430 of the Language Reference of 6.4).
-        Operation::Release { record, .. } => place(record, &mut out),
-        _ => {}
+/// The places whose bytes an operation uses, in order ([`crate::checks`]): its sources, and all which subscripts, reference
+/// modification and OCCURS DEPENDING ON of its places use. WRITE and REWRITE use the part of the record which is written,
+/// and JSON GENERATE, XML GENERATE and the PARSE statements the items which they come to: both are looked at when they are read.
+/// Items which only get something, as those of ACCEPT, SET and RETURNING of ALLOCATE, and the item of ADDRESS OF are not used,
+/// but what finds them is.
+/// [MF] Nor is a RELATIVE KEY of [`Program::followed_numbers`] which is an item of UNSTRING ... INTO, DELIMITER IN or COUNT IN:
+/// it gets all of its characters, or keeps its mark.
+pub fn uses<'a>(program: &'a Program, operation: &'a Operation) -> Vec<&'a Place> {
+    let mut out = checks::defined(checks::of_operation(operation, Some(program)).expect("the files of a statement are in its program"));
+    if let Operation::Unstring { into, .. } = operation {
+        let is_whole = |p: &Place| p.part.is_none() && p.subscripts.is_empty() && p.area == Area::Own && numbers(program).any(|n| n.extent() == p.extent());
+        let filled: Vec<&Place> = into.iter().flat_map(|x| std::iter::once(&x.to).chain(&x.delimiter).chain(&x.count)).filter(|p| is_whole(p)).collect();
+        out.retain(|p| !filled.iter().any(|f| std::ptr::eq(*f, *p)));
     }
     out
+}
+
+/// What a WRITE uses beside [`uses`] where it goes to the next page of a file with LINAGE: the values of LINAGE
+/// ([`crate::checks`]).
+pub fn page_uses(file: &File) -> Vec<&Place> {
+    checks::defined(checks::of_page(file))
 }
 
 /// What an end which calls passes: the name of what it calls, if it is in storage; each argument,
@@ -544,7 +530,8 @@ pub fn call_forgotten<'a>(program: &Program, end: &'a End) -> Vec<&'a Place> {
     out
 }
 
-/// What an EXEC CICS command which does not call ([`called`]), or an EXEC DLI command, uses of
+/// What an EXEC CICS command, or an EXEC DLI command, uses to find its storage, and its names and numbers, but not the storage which
+/// it sends or receives. Of one which does not call ([`called`]) it is what [`end_uses`] has: what the command uses of
 /// the program's items before it is done, checked before the command, which then forgets no marks
 /// ([`end_forgotten`]): the interpreter and compiled programs forget those of the bytes which the
 /// command puts into storage, where it puts them.
@@ -566,15 +553,6 @@ pub fn call_forgotten<'a>(program: &Program, end: &'a End) -> Vec<&'a Place> {
 ///   SYMCHKP, and the first bytes of ID of XRST; the values of WHERE are names. INTO and
 ///   KEYFEEDBACK of the GET commands and of RETRIEVE are received ("EXEC DLI commands" of IMS
 ///   Application Programming APIs).
-pub fn end_sent(end: &End) -> Vec<Cow<'_, Place>> {
-    match end {
-        End::Cics { command, .. } if matches!(command.command, CicsCommand::Link | CicsCommand::Xctl) => Vec::new(),
-        _ => command_uses(end).into_iter().map(Cow::Borrowed).collect(),
-    }
-}
-
-/// What an EXEC CICS or EXEC DLI uses to find its storage, and its names and numbers, but not the
-/// storage which it sends or receives.
 pub(crate) fn command_uses(end: &End) -> Vec<&Place> {
     use cobaltite_runtime::cics::Value as C;
     let mut out: Vec<&Place> = Vec::new();
@@ -635,8 +613,8 @@ fn dli_value<'a>(v: &'a cobaltite_runtime::dli::Value<crate::cics::InProgram>, o
 /// bytes as the longest target has: "excess characters on the right are truncated after the
 /// receiving item is filled" ("Elementary moves", p. 403 of the Language Reference of 6.4), and a
 /// move with a group is such a move ("Group moves", p. 405). With them the places of [`number_uses`].
-pub fn used<'o>(program: &Program, operation: &'o Operation) -> Vec<Cow<'o, Place>> {
-    let mut out: Vec<Cow<Place>> = uses(operation).into_iter().map(Cow::Borrowed).collect();
+pub fn used<'a>(program: &'a Program, operation: &'a Operation) -> Vec<Cow<'a, Place>> {
+    let mut out: Vec<Cow<Place>> = uses(program, operation).into_iter().map(Cow::Borrowed).collect();
     if let Operation::Move { from: Operand::Item(from), to } = operation {
         if carries(program, from, to) {
             out.retain(|p| !std::ptr::eq(&**p, from));
@@ -648,7 +626,8 @@ pub fn used<'o>(program: &Program, operation: &'o Operation) -> Vec<Cow<'o, Plac
             }
         }
     }
-    out.extend(number_uses(program, operation).into_iter().map(|p| Cow::Owned(p.clone())));
+    let numbers: Vec<&Place> = number_uses(program, operation).into_iter().filter(|n| !out.iter().any(|p| std::ptr::eq(&**p, *n))).collect();
+    out.extend(numbers.into_iter().map(Cow::Borrowed));
     out
 }
 
@@ -693,12 +672,12 @@ pub fn carries(program: &Program, from: &Place, to: &[Place]) -> bool {
 ///
 /// STRING, UNSTRING and INSPECT change only some characters of their items ("STRING statement",
 /// p. 461 of the Language Reference of 6.4), and ACCEPT from the arguments or the environment can leave
-/// its item as it is: a program with one of them carries no marks, so that there the MOVE is the error.
+/// its item as it is, as JSON PARSE and XML PARSE can: a program with one of them, or with JSON GENERATE or XML GENERATE, carries no marks, so that there the MOVE is the error.
 pub fn carries_marks(program: &Program) -> bool {
     let in_part = |o: &Operation| {
         matches!(
             o,
-            Operation::String { .. } | Operation::Unstring { .. } | Operation::Tally { .. } | Operation::Replace { .. } | Operation::Convert { .. } | Operation::Outside(_)
+            Operation::String { .. } | Operation::Unstring { .. } | Operation::Tally { .. } | Operation::Replace { .. } | Operation::Convert { .. } | Operation::Outside(_) | Operation::Markup(_)
         )
     };
     program.blocks.iter().all(|b| b.operations.iter().all(|(o, _)| is_followed(o) || (!in_part(o) && forgotten(program, o).is_some())) && (end_is_followed(&b.end) || end_forgotten(&b.end).is_some()))
@@ -779,7 +758,13 @@ pub fn forgotten<'a>(program: &Program, operation: &'a Operation) -> Option<Vec<
             .chain(tally)
             .filter(|p| !is_number(program, p))
             .collect(),
-        Operation::Tally { item, phrases } => std::iter::once(item).chain(phrases.iter().map(|(_, c)| c)).collect(),
+        Operation::Tally { item, phrases } => {
+            let item = match item {
+                Operand::Item(p) => Some(p),
+                _ => None,
+            };
+            item.into_iter().chain(phrases.iter().map(|(_, c)| c)).collect()
+        }
         Operation::Replace { item, .. } | Operation::Convert { item, .. } => vec![item],
         Operation::Outside(o) => match o {
             Outside::CountArguments(to) | Outside::Line(to) | Outside::Value(to) | Outside::Variable { to, .. } => vec![to],
@@ -801,7 +786,22 @@ pub fn forgotten<'a>(program: &Program, operation: &'a Operation) -> Option<Vec<
         // cursor it opens, of FROM, FOR, ABSOLUTE, of LOB buffers, descriptors and SQLDAs, is checked
         // where it is read (`bytes` of that storage), as many rows of a host table as it sends.
         Operation::Sql(_) => Vec::new(),
-        _ => return None,
+        // JSON and XML: the same, as each way of running puts what they give through one function (`change` of their storage), and
+        // reads each item with another (`bytes`), which looks for marks. After an exception their items keep both.
+        Operation::Markup(_) => Vec::new(),
+        // Those which are followed, and those of which it is not known here, as statements for the screen and messages.
+        Operation::Move { .. } | Operation::Compute { .. } | Operation::Divide { .. } | Operation::Display { .. }
+        | Operation::Unlock { .. } | Operation::FreeRecordLocks | Operation::ForgetException | Operation::Switch { .. }
+        | Operation::PointBy { .. } | Operation::Free { .. } | Operation::Fill { .. } | Operation::Alter { .. }
+        | Operation::Open { .. } | Operation::Close { .. } | Operation::Read { .. } | Operation::Write { .. }
+        | Operation::Print { .. } | Operation::PrintPage { .. } | Operation::SaveFrame(_) | Operation::RestoreFrame(_)
+        | Operation::Rewrite { .. } | Operation::Delete { .. } | Operation::Start { .. } | Operation::SortBegin { .. }
+        | Operation::SortUsing { .. } | Operation::SortRecords { .. } | Operation::SortGiving { .. } | Operation::SortEnd { .. }
+        | Operation::SortDeclared { .. } | Operation::Shares { .. }
+        | Operation::SortTable { .. } | Operation::Release { .. } | Operation::Return { .. } | Operation::Cancel { .. }
+        | Operation::Receive { .. } | Operation::Send { .. } | Operation::Purge { .. } | Operation::SwitchPaths { .. }
+        | Operation::MessageCount { .. } | Operation::DisplayOnScreen(_) | Operation::AcceptOnScreen(_)
+        | Operation::CallForScreen(_) => return None,
     })
 }
 
@@ -810,79 +810,12 @@ pub fn is_json_status(place: &Place) -> bool {
     place.item.is_none() && place.name == "JSON-STATUS"
 }
 
-/// What an operation which is not followed uses, checked before the marks are forgotten: all
-/// that STRING, UNSTRING and INSPECT use, also their receiving items, whose characters which they
-/// do not change stay as they are; the table which SORT sorts; the pointer which SET ... UP or DOWN BY
-/// moves, and that of FREE; the pointer, the object reference or the name after ENTRY from which SET takes
-/// what it puts into others; and what else is read, such as the names of ACCEPT and DISPLAY for the
-/// environment and those of CANCEL, and the size of ALLOCATE. Items which only get something, as those
-/// of ACCEPT, SET and RETURNING of ALLOCATE, and the item of ADDRESS OF are not used, but what finds them is.
-/// [MF] Nor is a RELATIVE KEY of [`Program::followed_numbers`] which is an item of UNSTRING ... INTO, DELIMITER IN or COUNT IN:
-/// it gets all of its characters, or keeps its mark.
-pub fn forgetting_uses<'a>(program: &Program, operation: &'a Operation) -> Vec<&'a Place> {
-    match operation {
-        Operation::Unstring { into, .. } => {
-            let mut out = crate::unknown::places(operation, None).unwrap_or_default();
-            let is_whole = |p: &Place| p.part.is_none() && p.subscripts.is_empty() && p.area == Area::Own && numbers(program).any(|n| n.extent() == p.extent());
-            let filled: Vec<&Place> = into.iter().flat_map(|x| std::iter::once(&x.to).chain(&x.delimiter).chain(&x.count)).filter(|p| is_whole(p)).collect();
-            out.retain(|p| !filled.iter().any(|f| std::ptr::eq(*f, *p)));
-            out
-        }
-        Operation::String { .. }
-        | Operation::Tally { .. }
-        | Operation::Replace { .. }
-        | Operation::Convert { .. }
-        | Operation::Accept { .. }
-        | Operation::Outside(_)
-        | Operation::Cancel { .. }
-        | Operation::SortTable { .. }
-        | Operation::PointBy { .. }
-        | Operation::Free { .. } => crate::unknown::places(operation, None).unwrap_or_default(),
-        // Of the statements for the screen only JSON-STATUS is asked for here.
-        Operation::DisplayOnScreen(_) | Operation::AcceptOnScreen(_) | Operation::CallForScreen(_) => {
-            crate::hostfd::special_operation_places(operation).unwrap_or_default().into_iter().filter(|p| is_json_status(p)).collect()
-        }
-        Operation::Allocate { size, first, to, .. } => {
-            let mut out = Vec::new();
-            expression(size, &mut out);
-            first.iter().for_each(|o| operand(o, &mut out));
-            to.iter().for_each(|p| inside(p, &mut out));
-            out
-        }
-        Operation::Point { to, at } => {
-            let mut out = Vec::new();
-            match at {
-                Address::In(p) => place(p, &mut out),
-                Address::Of(p) => inside(p, &mut out),
-                Address::Program(o) => operand(o, &mut out),
-                Address::Null => {}
-            }
-            to.iter().for_each(|p| inside(p, &mut out));
-            out
-        }
-        // It looks at what the CALL or INVOKE put there.
-        Operation::SetObject { returned: true, .. } => Vec::new(),
-        Operation::SetObject { to, from, .. } => {
-            let mut out = Vec::new();
-            from.iter().for_each(|p| place(p, &mut out));
-            inside(to, &mut out);
-            out
-        }
-        Operation::SetClass { to, .. } => {
-            let mut out = Vec::new();
-            inside(to, &mut out);
-            out
-        }
-        _ => Vec::new(),
-    }
-}
-
-/// The same for an end of a block: STOP RUN and the end of a program change nothing more. The
+/// What the end of a block changes, as [`forgotten`]: STOP RUN and the end of a program change nothing more. The
 /// marks which a MOVE carried are only in the program's own storage, which no other program uses
 /// (see [`carries`]).
 ///
 /// An EXEC CICS command which does not call and an EXEC DLI command forget no marks in advance
-/// either, after [`end_sent`] was checked: what they put into storage is put by the interpreter and
+/// either, after [`end_uses`] was checked: what they put into storage is put by the interpreter and
 /// compiled programs (`bytes_mut` of their CICS and DL/I storage), which forget the marks of those
 /// bytes there, and only of those. INTO gets only as many bytes as the data has, and nothing after
 /// QIDERR, ITEMERR, NOTFND or GE, so the rest keeps its marks.
@@ -960,122 +893,16 @@ fn overlaps(watched: &[(Area, Range<usize>)], p: &Place) -> bool {
     watched.iter().any(|(a, r)| *a == p.area && r.start < e.end && e.start < r.end)
 }
 
-/// The places which a comparison or a class condition uses. For NOT, AND and OR it is
+/// The places which one comparison uses ([`crate::checks`]). For NOT, AND and OR it is
 /// nothing: their conditions are evaluated in turn, and only as far as they matter.
 pub fn condition_uses(condition: &Condition) -> Vec<&Place> {
-    let mut out = Vec::new();
-    match condition {
-        Condition::Numbers(a, _, b) => {
-            expression(a, &mut out);
-            expression(b, &mut out);
-        }
-        Condition::Texts(a, _, b) | Condition::MixedTexts(a, _, b, _) => {
-            operand(a, &mut out);
-            operand(b, &mut out);
-        }
-        Condition::Class(p, _) | Condition::Characters(p, _) => place(p, &mut out),
-        // What it observes is the condition itself.
-        Condition::Observed { inner, .. } => return condition_uses(inner),
-        Condition::Like(a, b, _) => {
-            operand(a, &mut out);
-            operand(b, &mut out);
-        }
-        _ => {}
-    }
-    out
+    checks::defined(checks::of_condition(condition))
 }
 
-/// The places which the end of a block uses before it goes on: the expression of GO TO ... DEPENDING ON, and
-/// the item of GOBACK, EXIT PROGRAM or STOP RUN GIVING of Micro Focus, whose bytes go into the system area.
-pub fn end_uses(end: &End) -> Vec<&Place> {
-    let mut out = Vec::new();
-    match end {
-        End::Switch { on, .. } => expression(on, &mut out),
-        End::Leave { given: Some(p), .. } | End::Stop { given: Some(p) } => out.push(p),
-        _ => {}
-    }
-    out
-}
-
-/// A place and what it depends on.
-pub(crate) fn place<'a>(p: &'a Place, out: &mut Vec<&'a Place>) {
-    inside(p, out);
-    out.push(p);
-}
-
-/// What the bytes of a place depend on.
-pub(crate) fn inside<'a>(p: &'a Place, out: &mut Vec<&'a Place>) {
-    for s in &p.subscripts {
-        expression(&s.value, out);
-    }
-    if let Some(slides) = &p.slides {
-        slides.before.iter().chain(slides.strides.iter().flatten()).chain(&slides.size).for_each(|c| cut(c, out));
-    }
-    if let Some(c) = &p.cut {
-        cut(c, out);
-    }
-    if let Some(part) = &p.part {
-        expression(&part.start, out);
-        part.length.iter().for_each(|e| expression(e, out));
-    }
-}
-
-fn cut<'a>(c: &'a crate::Cut, out: &mut Vec<&'a Place>) {
-    expression(&c.count, out);
-    c.within.iter().for_each(|c| cut(c, out));
-}
-
-pub(crate) fn expression<'a>(e: &'a Expression, out: &mut Vec<&'a Place>) {
-    match e {
-        Expression::Item(p) => place(p, out),
-        Expression::Function(f) => {
-            f.text.iter().for_each(|o| operand(o, out));
-            for n in &f.numbers {
-                match n {
-                    Given::One(e) => expression(e, out),
-                    Given::Every(e) => every(e, out),
-                }
-            }
-            for t in &f.texts {
-                match t {
-                    Given::One(o) => operand(o, out),
-                    Given::Every(e) => every(e, out),
-                }
-            }
-        }
-        Expression::Negate(e) => expression(e, out),
-        Expression::Binary { left, right, .. } => {
-            expression(left, out);
-            expression(right, out);
-        }
-        Expression::Number(_) | Expression::Float(_) | Expression::Value(_) => {}
-    }
-}
-
-pub(crate) fn operand<'a>(o: &'a Operand, out: &mut Vec<&'a Place>) {
-    match o {
-        Operand::Item(p) => place(p, out),
-        Operand::Function(f) => {
-            for a in &f.arguments {
-                match a {
-                    Given::One(o) => operand(o, out),
-                    Given::Every(e) => every(e, out),
-                }
-            }
-            f.numbers.iter().for_each(|e| expression(e, out));
-            if let Some(part) = &f.part {
-                expression(&part.start, out);
-                part.length.iter().for_each(|e| expression(e, out));
-            }
-        }
-        Operand::Text(_) | Operand::National(_) | Operand::Number(..) | Operand::Figurative(_) => {}
-    }
-}
-
-/// ALL as a subscript: the first occurrence, and the numbers of occurrences.
-fn every<'a>(e: &'a crate::Every, out: &mut Vec<&'a Place>) {
-    for t in &e.tables {
-        expression(&t.count, out);
-    }
-    place(&e.place, out);
+/// The places which the end of a block uses before it goes on ([`crate::checks`]): what a CALL, INVOKE, LINK or XCTL passes
+/// ([`call_uses`]), what another command of EXEC CICS and EXEC DLI needs ([`command_uses`]), the expression of GO TO ...
+/// DEPENDING ON, the subscripts for USE FOR DEBUGGING, and the item of GOBACK, EXIT PROGRAM or STOP RUN GIVING of Micro Focus, whose
+/// bytes go into the system area.
+pub fn end_uses<'a>(program: &'a Program, end: &'a End) -> Vec<&'a Place> {
+    checks::defined(checks::of_end(program, end))
 }

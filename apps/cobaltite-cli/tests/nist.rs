@@ -188,6 +188,8 @@ fn tags() -> Vec<Tag> {
 
 /// All what it displays is for the operator.
 const WITH_OPERATOR: &str = "OBNC1M";
+/// They run, and use literals and special registers only, so that there is nothing to compare with the graph.
+const WITHOUT_ITEMS: [&str; 7] = ["NC110M", "ST102A", "ST110A", "ST113M", "ST116A", "ST120A", "ST123A"];
 const KILL: &str = "OPERATOR KILL";
 /// How long the operator waits before that, so that a program which does not wait itself
 /// goes on to the test which fails.
@@ -1116,6 +1118,7 @@ fn check(dialect: &'static str) {
             }
             // The operator ends it, or the table has that `run` refuses it.
             Err(_) if name == WITH_OPERATOR || rows[&name].split('\t').nth(1) != Some("ended") => println!("{dialect}: no data flow of {name}"),
+            Err(flow::Unusable::Empty) if WITHOUT_ITEMS.contains(&name.as_str()) => {}
             Err(why) => without_record.push(format!("{name}: {why:?}")),
         }
     }

@@ -257,7 +257,7 @@ no folder
 
 - **The run stops at `display return-code`:** which number a missing folder gives is the point [UCA057](../unspecified-behaviour.md#registered-points). `IF RETURN-CODE NOT = 0` is enough for most programs. `--unspecified UCA057=unguaranteed` gives the number of the run-time error which fits, here 14601 (9/009), with a warning.
 - **The status** is 0; 14605 (9/013) for a missing file; 14629 (9/037) for a copy onto a file which is read-only. `STOP RUN` looks at it too: `MOVE 0 TO RETURN-CODE` before it.
-- **`CBL_CHANGE_DIR`** changes the folder for every name which the program uses after it, in `OPEN`, routines and commands which `OPEN` starts. Files which are open, and the paths in the description of the input, stay where they are.
+- **`CBL_CHANGE_DIR`** changes the folder for every name which the program uses after it, in `OPEN`, routines and commands which `OPEN` starts. Files which are open, and the paths in the description of the input, stay where they are. `CBL_GET_CURRENT_DIR` gives the folder as the system writes it, on Windows `D:\data\in`.
 - **`CBL_CHECK_FILE_EXIST`** gives the time of the last change. After a missing file its details are not told (`UCA059`).
 - **`CBL_JOIN_FILENAME`** puts in "/", on Windows "\". It puts no quotation marks around a name with spaces; `OPEN` needs them.
 - **Refused at the `CALL`, before a file changes** (`UCA060`, `UCA061`), as no page tells what happens: names with `*` or `?`, also of folders, `CBL_CHECK_FILE_EXIST` of a folder, a rename to a name which exists or into another folder, also with a folder in only one of the names, a file which the run has open, a copy of a file onto itself, `CBL_DELETE_DIR` of the current folder, and values which the pages do not have.

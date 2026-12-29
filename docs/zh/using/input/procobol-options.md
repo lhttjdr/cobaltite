@@ -16,16 +16,16 @@
 
 | 选项 | 改变什么 |
 |---|---|
-| `MODE` | ORACLE、ANSI、ANSI14 或 ANSI13（也可写 ISO、ISO14、ISO13），设定其余选项（Table 14-1）。ANSI 和 ANSI14 时，状态变量是 `SQLCODE`、`SQLSTATE` 还是 SQLCA，取决于声明了哪些、声明在哪里，按 Table 8-5（8-28）；它不支持的组合会被拒绝。ANSI 时已打开的游标不会再次打开（5-11），没有指示变量时截断文本不算错误（5-5）。 |
+| `MODE` | ORACLE、ANSI、ANSI14 或 ANSI13（也可写 ISO、ISO14、ISO13），设定其余选项（Table 14-1）。ANSI 和 ANSI14 时，状态变量是 `SQLCODE`、`SQLSTATE` 还是 SQLCA，取决于声明了哪些、声明在哪里，按 Table 8-5（8-28）；它不支持的组合会被拒绝。ANSI 时已打开的游标不会再次打开（5-11），没有指示变量时截断文本不算错误（5-5）。ANSI 和 ISO 时，不是查询的预备语句在每次 COMMIT 或 ROLLBACK 之后都要重新准备，否则程序在它的 EXECUTE 处停止（[PREPARE](databases.md#prepare)，`USQ127`）。 |
 | `CLOSE_ON_COMMIT` | YES：COMMIT 和 ROLLBACK 关闭所有没有 WITH HOLD 的游标（5-11、14-11）。 |
 | `CWH_SQL99` | 从 11.2 起才有。YES 为默认值：ROLLBACK 也关闭 WITH HOLD 的游标；NO 让它们保持打开，与 11.2 之前的所有版本一样（Programmer's Guide 11.2，What's New xxvii、E-18；26，Table 14-2、E.14）。COMMIT 不受影响。对更早的版本拒绝；在 `EXEC ORACLE OPTION` 中也拒绝，因为它是 “command-line option”（11.2，E-18）。测试 `cwh_sql99_values`、`cwh_sql99_rollback_closes_held_cursor`。 |
 | `DECLARE_SECTION` | YES：只有 Declare Section 中的数据项才是宿主变量（2-15、14-13）。因此 SQL 语句中的名字只在这些数据项中查找：Declare Section 之外的同名数据项既不会使它有歧义，在嵌套程序中也不会遮蔽外层程序的 GLOBAL 数据项（2-17、2-18）。几个宿主变量共有的名字会被拒绝，Pro\*COBOL 也以 PCB-00224 "Ambiguously referenced variable" 拒绝它：必须写成 `GROUP.ITEM` 加以限定（4-17、4-18；8.0.5 到 26 的各版指南都相同）。默认值 NO 时，所有数据项都算。 |
 | `END_OF_FETCH` | 100 或 1403：没有行时的 `SQLCODE`（14-14）。描述中的 `not-found` 优先。 |
 | `DYNAMIC`、`TYPE_CODE` | ANSI：用于 ANSI 动态 SQL 的描述符（10-9）。 |
-| `UNSAFE_NULL` | YES：没有指示变量时，NULL 使宿主变量保持原样，其内容随后视为未知（5-4、14-30）。只能与 MODE=ORACLE 一起用。 |
+| `UNSAFE_NULL` | YES：没有指示变量时，NULL 使宿主变量保持原样，其内容随后视为未知（5-4、14-30）：程序继续运行，在查看它的地方停止，PICX=VARCHAR2 时也是如此。请在查询中对该列使用 `NVL`，或加上指示变量。只能与 MODE=ORACLE 一起用。 |
 | `VARCHAR` | YES：层号 49 的两项组成的组是 VARCHAR；默认 NO，此时它是两个宿主变量（4-21、14-31）。 |
 | `ASSUME_SQLCODE` | YES：MODE=ANSI 或 ANSI14 时，`SQLCODE` 在 Declare Section 之外也是状态变量，并且必须声明（Table 8-6，8-29）。不能与 DECLARE_SECTION=NO 一起用（8-28）。 |
-| `DBMS` | V7 或 V8：没有指示变量时截断文本不算错误（7-4）。没有指示变量表的宿主表会被拒绝，因为 8.0.5 版指南说这时以 ORA-01406 停止（10-6）。 |
+| `DBMS` | V7 或 V8：没有指示变量时截断文本不算错误（7-4）。没有指示变量表的宿主表也是如此：每行都被截断，并设置 SQLWARN1。版本 8.0 时会以 ORA-01406 停止（8.0.5，10-6），这尚未实现，因此被拒绝。 |
 | `PICX` | 默认的 CHARF 发送 `PIC X` 宿主变量时带着末尾空格（全是空格的也一样），经数据库时作为与数据项同样大小的 CHAR，Oracle 与 CHAR 比较时补空格比较，与 VARCHAR2 比较时不补；宿主表的元素也一样，各自作为其大小的 CHAR 发送，PL/SQL 块以元素为其字节数的 CHAR 表收到（6-11，Table 6-1；19c，6.6 GUID-F737A34F）；CONNECT 的用户名和密码不带末尾空格；PL/SQL 块也以数据项字节数的 CHAR 收到标量（19c，4.1.2.2 GUID-C6E97CC3），块赋给它的值比这些字节长时属于 `USQ051`（[未规定的行为](../../unspecified-behaviour.md#exec-sql-的点)）；Java 也把它放在块中的 CHAR 里，但 CALL 可能赋值的标量被拒绝（尚未支持）。VARCHAR2 去掉末尾空格，作为 VARCHAR2 发送，因此全是空格的成为空文本，Oracle 把它当作 NULL。VARCHAR2 时，`EXEC SQL VAR ... IS CHAR` 是 VARCHAR2（1），会去掉末尾空格；ANSI 动态 SQL 中 PIC X 的类型码是 1（4-23、4-37、14-25）。ANSI 描述符的 TYPE 和 SQLDA 的 BNDDVTYP 不论 PICX 如何都决定其值的发送方式：VARCHAR2（1）去掉空格，LONG（8）和 CHARF（96）保留空格，CHARF 作为 CHAR 发送（10-3，Table 11-2 on 11-12；`descriptor_texts_1_8_96_and_their_blanks_4_23`，tests/oracle `ansicharf`）。Java 用 setFixedCHAR 绑定 CHAR；字节原样发送时（在 AL32UTF8 的数据库中对不是有效 UTF-8 的字节用 setCHAR，或在 JA16SJIS 的数据库中作为 RAW），在语句文本中把它转换为 `CHAR(n BYTE)`，使其同样补空格比较，超过 CHAR 的 2000 字节时，以及字节以单独的 JA16SJIS 首字节结尾时（Oracle Free 23.26.4 在该转换中丢弃它）拒绝（tests/oracle `samecharset-charf`，tests/oracle-sjis `charf-82a0`、`invalid-82`、`invalid-4182`）。无论哪种，回答都按去掉末尾空格的值匹配。 |
 | `SELECT_ERROR` | NO：`SELECT ... INTO` 找到的行多于它能容纳的行时不算错误；有 ORDER BY 时取前面的行，没有时取哪些行未知，所以回答必须给出它实际得到的行（14-27）。 |
 | `COMMON_PARSER` | YES：没有冒号的宿主变量会被拒绝（Programmer's Guide 11.2，14-33）。那里的其他限制属于连接数据库的预编译器，这里没有。 |
@@ -33,8 +33,8 @@
 | `NESTED` | NO：`EXEC SQL INCLUDE` 给出的 SQLCA、ORACA 和 SQLDA 不是 GLOBAL（2-17、14-23）；见上文。 |
 | `ORACA` | YES：填写 ORACA（8-17）；见上文。也可写在 `EXEC ORACLE OPTION` 中。 |
 | `THREADS` | YES：允许 `ENABLE THREADS`，且每个可执行语句都必须位于某个运行时上下文的 `CONTEXT USE` 之后（12-5、14-29）。它不是 MODE 的微选项；默认值为 NO。 |
-| `MEMFORPREFETCH` | 与 `PREFETCH` 一样不改变结果：它是 OPEN 预先取行所用的内存，用于提高单行 FETCH 的速度，没有默认值（Programmer's Guide 12.2，14-35、14-36）。也可写在 `EXEC ORACLE OPTION` 中。从 12.1 起才有，所以更早的版本（`--sql oracle:11.2`）会拒绝；取值 0 到 4294967294（12.1 到 26 的选项表）。只有最后一个有效（26，14.3.1）。 |
-| `PREFETCH` | 不改变结果：OPEN 预先取行，只是减少与服务器的往返（10.2，5-13；26，14.8.50）。也可写在 `EXEC ORACLE OPTION` 中。8.1.5 到 26 的各版指南都没有说这样一来后面某行的错误会在 OPEN 时报告。它随 8.1.3 出现（Programmer's Guide 9.2，xli；8.1.5，A-2），所以对 8.0.5 和 1.8 拒绝。取值 0 到 9999（8.1.5，5-20；10.2，5-13）。从 11.1 起，可滚动游标下的第二节写的是 0 到 65535（11.1，5-16；26，5.6.3），与第一节的 9999（11.1，5-13；26，5.5.9）不一致，而各版选项本身那一页都没有给出范围，所以 10000 到 65535 被拒绝（测试 `prefetch_ranges_by_release`）；在还不知道版本的 `PREPROCESS(cobsql)` 中也被拒绝，因为每个版本都拒绝它们。只有最后一个有效（26，14.3.1）。 |
+| `MEMFORPREFETCH` | OPEN 预先取行所用的内存，用于提高单行 FETCH 的速度，没有默认值（Programmer's Guide 12.2，14-35、14-36）。它影响由哪条语句得到某行的错误；取值不为 0 时这是点 `USQ121`（[预取的行](databases.md#预取的行)）。也可写在 `EXEC ORACLE OPTION` 中。从 12.1 起才有，所以更早的版本（`--sql oracle:11.2`）会拒绝；取值 0 到 4294967294（12.1 到 26 的选项表）。只有最后一个有效（26，14.3.1）。 |
+| `PREFETCH` | OPEN 为单行 FETCH 预先取多少行，以减少与服务器的往返；默认为 1（10.2，5-13、14-26；26，14.8.50）。取得的行不变，但某行的错误在取得其所在批的语句处出现；对 `FOR UPDATE` 游标不预取（[预取的行](databases.md#预取的行)）。也可写在 `EXEC ORACLE OPTION` 中，从该处起有效。它随 8.1.3 出现（Programmer's Guide 9.2，xli；8.1.5，A-2），所以对 8.0.5 和 1.8 拒绝。取值 0 到 9999（8.1.5，5-20；10.2，5-13）。从 11.1 起，可滚动游标下的第二节写的是 0 到 65535（11.1，5-16；26，5.6.3），与第一节的 9999（11.1，5-13；26，5.5.9）不一致，而各版选项本身那一页都没有给出范围，所以 10000 到 65535 被拒绝（测试 `prefetch_ranges_by_release`）；在还不知道版本的 `PREPROCESS(cobsql)` 中也被拒绝，因为每个版本都拒绝它们。只有最后一个有效（26，14.3.1）。 |
 | `FORMAT`、`IRECLEN`、`ORECLEN` | Pro\*COBOL 读取源程序各行的方式，必须与 Cobaltite 读取它们的格式一致：见 [COMP5 与 FORMAT](#comp5-与-format)。不能写在 `EXEC ORACLE OPTION` 中。FORMAT=TERMINAL 被拒绝。 |
 | `COMP5` | YES 把可以作宿主变量的 COMP、COMP-4 和 BINARY 项变成 COMP-5；NO 被拒绝：见 [COMP5](#procobol-comp5)。不能写在 `EXEC ORACLE OPTION` 中。 |
 
@@ -58,7 +58,8 @@ UNSAFE_NULL=NO（默认）时，没有指示变量的 NULL 使语句以 SQLCODE 
 
 | 选项 | 接受 | 拒绝及理由 | 26，14.8 |
 |---|---|---|---|
-| `ERRORS`、`HOLD_CURSOR`、`LTYPE`、`MAXLITERAL`、`MAXOPENCURSORS`、`RELEASE_CURSOR`、`SQLCHECK`、`XREF` | 各自页面上的值：YES 或 NO；LTYPE 为 LONG、SHORT 或 NONE；MAXLITERAL 和 MAXOPENCURSORS 为整数，页面没有给出范围，因此不检查范围；SQLCHECK 为 SEMANTICS、FULL、SYNTAX 或 LIMITED，1.8 和 8.0.5 还有 NONE | 其他值（19c，14.7；测试 `values_of_the_options_which_do_nothing`）；程序中第一条 EXEC SQL 语句之后或第二次出现的 MAXLITERAL 由严格模式报告（[SQLCHECK](sql.md#procobol-的-sqlcheck)） | .16、.20、.29、.31、.32、.51、.54、.60 |
+| `ERRORS`、`HOLD_CURSOR`、`LTYPE`、`MAXLITERAL`、`MAXOPENCURSORS`、`SQLCHECK`、`XREF` | 各自页面上的值：YES 或 NO；LTYPE 为 LONG、SHORT 或 NONE；MAXLITERAL 和 MAXOPENCURSORS 为整数，页面没有给出范围，因此不检查范围；SQLCHECK 为 SEMANTICS、FULL、SYNTAX 或 LIMITED，1.8 和 8.0.5 还有 NONE | 其他值（19c，14.7；测试 `values_of_the_options_which_do_nothing`）；程序中第一条 EXEC SQL 语句之后或第二次出现的 MAXLITERAL 由严格模式报告（[SQLCHECK](sql.md#procobol-的-sqlcheck)） | .16、.20、.29、.31、.32、.54、.60 |
+| `RELEASE_CURSOR` | YES 或 NO，也可以内联。YES 时，预备语句每次执行之前都需要重新 `PREPARE`；不重新准备就再次执行属于 `USQ129`，默认拒绝（[PREPARE](databases.md#prepare)）。其他方面没有变化 | 其他值 | .51 |
 | `ASACC`、`LNAME`、`ONAME`、`PAGELEN`、`USERID` | 其允许的任何值 | 内联 | .1、.27、.36、.41、.58 |
 | `LRECLEN` | 不超过 132；小于 80 按 80 计 | 超过 132，因为 “an error occurs”；内联 | .28 |
 | `FIPS`、`LITDELIM` | YES、NO；APOST、QUOTE：标记器只给警告，分隔符只用于生成的代码 | | .18、.26 |

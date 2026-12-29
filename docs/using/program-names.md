@@ -1,0 +1,212 @@
+# Which program a CALL finds
+
+What to change when a `CALL` finds no program or another one than with an earlier Cobaltite, or when `AS` in a `PROGRAM-ID` or a `CANCEL` is refused.
+
+Related: [CALL refused because of a prototype](calls.md) · [your own rule files](rule-files.md) · [the rules](../execution/semantic-rules.md) · [all docs](../README.md)
+
+**A source is affected only if it has `AS` in a `PROGRAM-ID`, a contained program that calls its own name, a `SET … TO ENTRY` of a missing program, or, in Java, a `CANCEL` of a program that has not come back, an `INITIAL` program that an `entryCallback` calls or two programs with the same name.** An earlier Cobaltite ignored `AS`. What else `AS` changes, as a name which the directive `MAPNAME` would change, is in [A program with a name after AS](calls.md#a-program-with-a-name-after-as).
+
+| Your source has | Dialect | Earlier result | Result | What to do |
+| --- | --- | --- | --- | --- |
+| `S2 AS "EXTY"` and `CALL "S2"` | all | the program was called | `there is no program "S2"` | [Call `"EXTY"`](calls.md#a-program-with-a-name-after-as) |
+| `S2 AS "EXTY"` and `CALL "EXTY"` | all | no program was found, so `ON EXCEPTION` was executed | the program is called | Nothing, unless the `CALL` was for another program |
+| `AS` in a contained program | all but GnuCOBOL | `AS` was ignored | refused: `AS "…" in the PROGRAM-ID of …, which is in another program and cannot have it` | [Remove `AS`](#as-in-a-contained-program) |
+| `S2 AS "EXTY"` beside a program `EXTY`, and a statement with the name `"EXTY"` | all | `EXTY` was called | refused: `there are several programs EXTY` | [Change one of the names](#as-with-the-name-of-another-program) |
+| Two copies of a program with the same `AS`, and a statement with the name after `AS` | all | no program was found, so `ON EXCEPTION` was executed | the run stops there: `there are several programs EXTY` | [Give only one copy to the command](#without-as) |
+| Two programs or two `ENTRY` statements with the same name | all, in Java | the translation was refused | as with `cobaltite run`, the run stops at a statement which names them, and only there | [Give one of them another name](#without-as) |
+| A contained program which calls its own name | all | see [the section](#a-contained-program-which-calls-its-own-name) | | |
+| `SET … TO ENTRY` of a missing program | Micro Focus | the run stopped at the `SET` | the run goes on and stops at the `CALL` of the address | [Add the program](#set-to-entry-of-a-missing-program) |
+| `CANCEL` of a program that has not come back | all, in Java | the `CANCEL` did nothing | as with `cobaltite run`, the run stops there: `MAIN is cancelled before it came back`. For IBM a program which no `CALL` found dynamically, such as the main program, is left as it is | Remove the `CANCEL` |
+| An `INITIAL` program that an `entryCallback` calls | Micro Focus, in Java | each call found the values of the call before | as with `cobaltite run`, each call starts with the first values (HRLHLHPDFX02) | Nothing. To keep the values, remove `INITIAL` |
+| A rule file without `extends` and without `finding-programs` | all | the programs were executed | a source with a contained program is refused | [Add the rule](#a-rule-file-without-the-rule) |
+
+<a id="as-in-a-contained-program"></a>
+## AS in a contained program
+
+**Only a program which is not in another one can have `AS`** (Micro Focus: HRLHLHPDFX02). It is then found by the literal. For GnuCOBOL a contained program can have `AS` too. `INNER.cbl` is refused, and nothing is executed:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       PROCEDURE DIVISION.
+           CALL "INNER"
+           STOP RUN.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. INNER AS "EXTI".
+       PROCEDURE DIVISION.
+           DISPLAY "found"
+           GOBACK.
+       END PROGRAM INNER.
+       END PROGRAM MAIN.
+```
+
+```sh
+cobaltite run --dialect MF INNER.cbl
+```
+
+```
+AS "EXTI" in the PROGRAM-ID of INNER, which is in another program and cannot have it
+```
+
+- **Remedy:** remove `AS "EXTI"`. The `CALL "INNER"` stays as it is.
+
+<a id="as-with-the-name-of-another-program"></a>
+## AS with the name of another program
+
+**If one program has the name after `AS` of another one, a statement which names it is refused before the run.** Two programs of a run which are not in others cannot have the same name (HRLHLHCLANU008), and no page tells which of these two is meant. If the name is in an item, the run stops when it gets there. `TWO.cbl`:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       PROCEDURE DIVISION.
+           DISPLAY "start"
+           CALL "EXTY"
+           STOP RUN.
+       END PROGRAM MAIN.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. S2 AS "EXTY".
+       PROCEDURE DIVISION.
+           DISPLAY "S2"
+           GOBACK.
+       END PROGRAM S2.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. EXTY.
+       PROCEDURE DIVISION.
+           DISPLAY "EXTY"
+           GOBACK.
+       END PROGRAM EXTY.
+```
+
+```sh
+cobaltite run --dialect MF TWO.cbl
+```
+
+```
+there are several programs EXTY
+```
+
+- **Remedy:** remove `AS "EXTY"` to call the program `EXTY`, or give one of the two another name.
+- Without a statement which names `EXTY` the two programs are not refused.
+- The translation to Java refuses the same statements as `cobaltite run`, and nothing else.
+
+<a id="without-as"></a>
+**Without `AS`, two programs with the same name stop the run only where a statement names them**, in Java too: two files can each bring their own copy of a program. Two copies with the same `AS` count as such programs. Before the run, `check` tells of each such statement:
+
+```sh
+cobaltite check --json --for run,compile --dialect MF TWO.cbl
+```
+
+With `PROGRAM-ID. EXTY.` in place of `PROGRAM-ID. S2 AS "EXTY".` in `TWO.cbl`, the run shows `start` and stops at the `CALL`, and `check` has a warning with the ID `run.program.shared-name`:
+
+```
+there are several programs EXTY, so a run which gets to this statement ends there: two programs of a run which are not in others cannot have the same name (HRLHLHCLANU008)
+```
+
+- **Remedy:** give only one of the files with the program to the command, or give one of the programs another name.
+- For two programs contained in others the warning has another reason: they cannot have the same name in one compilation unit (HRLHLHPDFX02).
+- Two programs with an `ENTRY` of the same name stop the run in the same way, in Java too: `there are several entry points …`.
+
+<a id="a-contained-program-which-calls-its-own-name"></a>
+## A contained program which calls its own name
+
+**Whether `CALL "T"` in a contained program `T` finds `T` itself depends on whether it is recursive** (HRLHLHCLANU008). If it does not, the `CALL` finds a separate program of that name, or none.
+
+| The contained program is | Dialect | Earlier result | Result | What to do |
+| --- | --- | --- | --- | --- |
+| recursive, not `COMMON` | all but GnuCOBOL | the separate `T` was called, or none was found | it calls itself | To call the separate program, give it another name |
+| `COMMON`, not recursive | all but GnuCOBOL | the run stopped: `T is called again before it came back, but it is not RECURSIVE` | the separate `T` is called; without one, `there is no program "T"` | If it should call itself, make it recursive |
+| neither | GnuCOBOL | the separate `T` was called, or none was found | it calls itself, and the run stops: `T is called again before it came back, but it is not RECURSIVE` | Give the separate program another name. cobc 3.2 also calls the contained one |
+
+For Micro Focus a program is recursive if it has a `LOCAL-STORAGE SECTION`, or is in a recursive program. `SCOPE.cbl`:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       PROCEDURE DIVISION.
+           CALL "T"
+           STOP RUN.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. T.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 N PIC 9 VALUE 0.
+       LOCAL-STORAGE SECTION.
+       01 L PIC X.
+       PROCEDURE DIVISION.
+           ADD 1 TO N
+           DISPLAY "inner " N
+           IF N < 2 CALL "T" END-IF
+           GOBACK.
+       END PROGRAM T.
+       END PROGRAM MAIN.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. T.
+       PROCEDURE DIVISION.
+           DISPLAY "separate"
+           GOBACK.
+       END PROGRAM T.
+```
+
+```sh
+cobaltite run --dialect MF SCOPE.cbl
+```
+
+```
+inner 1
+inner 2
+```
+
+An earlier Cobaltite showed `inner 1` and `separate`. To have that result, call the separate program by another name, such as `T2`, in its `PROGRAM-ID` and in the `CALL` inside `T`.
+
+<a id="set-to-entry-of-a-missing-program"></a>
+## SET TO ENTRY of a missing program
+
+**For Micro Focus `SET … TO ENTRY` of a missing program gives the address of an error procedure** (HRLHLHPDFC03). The statements after the `SET` are executed, and the `CALL` of the address stops the run. The address is not `NULL`. `ENTRY.cbl`:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 P PROCEDURE-POINTER.
+       PROCEDURE DIVISION.
+           SET P TO ENTRY "NOPE"
+           DISPLAY "after SET"
+           CALL P
+           STOP RUN.
+       END PROGRAM MAIN.
+```
+
+```sh
+cobaltite run --dialect MF ENTRY.cbl
+```
+
+```
+after SET
+P is called, but there was no program "NOPE" when SET gave it the address (HRLHLHPDFC03)
+```
+
+An earlier Cobaltite stopped at the `SET`, with `there is no program "NOPE"`, and did not show `after SET`.
+
+- **Remedy:** give the program which has the name to the command, or correct the name.
+
+<a id="a-rule-file-without-the-rule"></a>
+## A rule file without the rule
+
+**A rule file which extends no dialect needs `finding-programs` for a source with a contained program.** Without it the message has:
+
+```
+there is no rule for run.finding-programs
+```
+
+- **Remedy:** add the rule, or extend a dialect. With `"gnucobol"` a contained program can have `AS` and always finds itself by its name, as with GnuCOBOL; `"standard"` is for all others:
+
+```toml
+[run]
+finding-programs = "standard"
+```

@@ -151,11 +151,11 @@ pub fn wrong<T, E: From<Problem>>(text: impl Into<String>) -> Result<T, E> {
     Err(Problem::Text(text.into()).into())
 }
 
-/// What the resolver decides at a point of CICS which no manual settles, found while running
-/// (docs/unspecified-behaviour.md; the points are in `crates/cobaltite-rules/unspecified/cics.toml`).
+/// What the resolver decides at a point of CICS or DL/I which no manual settles, found while running
+/// (docs/unspecified-behaviour.md; the points are in `cics.toml` and `dli.toml` of `crates/cobaltite-rules/unspecified`).
 ///
 /// It decides without the policy of the program, which does not reach the runtime: no point of
-/// CICS has a level which accepts it (no source may be measured for CICS, and none has a recorded
+/// them has a level which accepts it (no source may be measured for CICS or DL/I, and none has a recorded
 /// choice), so every policy refuses them alike, and the text of `refuse` says that none accepts it.
 /// `crates/cobaltite-rules/tests/unspecified_cics.rs` keeps it so; a point which gets a choice needs
 /// the policy of the program here first.
@@ -359,7 +359,7 @@ pub trait Executes {
             Some(Value::Number(e)) => match self.number(e)?.to_integer() {
                 // An item of more than 8 bytes, or of more than 18 digits, can hold more than a doubleword, the largest
                 // binary number of a command; as a length it would else be cut or taken as 0.
-                Some(n) if i64::try_from(n).is_err() => wrong(format!("{name} is {n}, which is more than the 8 bytes of a doubleword hold, the largest binary number of a command")),
+                Some(n) if i64::try_from(n).is_err() => wrong(format!("{name} is {n}, which does not fit into the 8 bytes of a doubleword, the largest binary number of a command")),
                 Some(n) => Ok(Some(n)),
                 None => wrong(format!("{name} is not an integer")),
             },

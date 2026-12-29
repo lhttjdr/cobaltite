@@ -11,6 +11,7 @@ use cobaltite_core::trees::Tree;
 use cobaltite_runtime::{Kind, Number, Signs, Repr};
 use cobaltite_semantics::{Definition, ItemId, Outcome, Section};
 
+use crate::length::Length;
 use crate::lower::Lowerer;
 use crate::operands::Value;
 use crate::syntax::{below, error, nodes, only, text_of, unsupported, upper, Result};
@@ -163,10 +164,11 @@ impl Lowerer<'_> {
                         (Text, Some(v)) => self.dli_name(&v, exec)?,
                         (Area, Some(v)) => {
                             let area = self.dli_area(&v, exec)?;
-                            if known == "KEYFEEDBACK" {
-                                self.unbounded_received(&area.place, &option)?;
-                            }
-                            DliValue::Area(area)
+                            // A receiving item, as that of a MOVE: for OCCURS UNBOUNDED too.
+                            DliValue::Area(match known {
+                                "KEYFEEDBACK" => Argument { place: self.with_length(area.place, Length::Received, &option)?, ..area },
+                                _ => area,
+                            })
                         }
                         (Count, Some(v)) => DliValue::Number(self.dli_number(&v)?),
                     };

@@ -60,12 +60,12 @@ impl<'a> Machine<'a> {
 
 impl<'a> Machine<'a> {
     /// Ends the program if the end of a block uses bytes which are not known. Those of a
-    /// condition, a CALL and GOBACK are checked where they are used, and so is the storage which
+    /// condition, the arguments of a CALL and what GOBACK gives are checked where they are used, and so is the storage which
     /// EXEC CICS, EXEC DLI and XML PARSE read ([`unknown::end_places`]).
     pub(crate) fn check_known_at_end(&self, end: &End) -> Result1<()> {
         match end {
-            End::Switch { .. } => self.check_known(&cobaltite_ir::undefined::end_uses(end)),
-            End::Call { program, .. } => self.check_known(&unknown::operand_uses(program)),
+            // What goes back is looked at where a program gets it (`given_back`).
+            End::Leave { .. } => Ok(()),
             _ => self.check_known(&unknown::end_places(end, &self.programs[self.current.program])),
         }
     }

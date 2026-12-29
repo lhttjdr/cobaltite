@@ -83,7 +83,7 @@ impl Translator<'_> {
             let (p, line, at) = (&i.place, &i.line, i.at);
             let get = format!("{line}.get({at}, {})", p.size);
             let (java, value, code) = match Format::of(p) {
-                Some(f) => match (f.java(p.size), f.decoded(p.size, &get), f.encoded(p.size, "value")) {
+                Some(f) => match (f.java(p.size), f.decoded(p.size, &get, &p.name), f.encoded(p.size, "value")) {
                     (Some(java), Some(value), Some(code)) => (java, value, code),
                     _ => return self.no("an item of this kind in a report"),
                 },

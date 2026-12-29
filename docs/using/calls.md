@@ -241,7 +241,7 @@ In Java these programs went on, or had another message, with an earlier build:
 | `IF` with nothing to do, as `IF E(I) = 1 CONTINUE END-IF`, and the condition cannot be evaluated | the condition was left out | the message of the condition, as for a subscript which is 0 (HRLHLHPDF90A) | Correct the subscript or the item, or take the `IF` away |
 | `BY VALUE` for an item which is not described as the parameter, or for a parameter `BY REFERENCE` | the `CALL` was executed, or `cobaltite java` refused the program | `B is passed BY VALUE, but is not described as the parameter X` at the `CALL` (HRLHLHPDF804) | Describe both alike |
 | for IBM, `RETURNING L`, and the program does not set `L` on its way to `GOBACK` | 0 came back; if no statement sets it, `cobaltite java` refuses the program, now as before | `L does not have a valid number in it` at its `GOBACK` (Enterprise COBOL for z/OS 6.5 Language Reference, p. 332) | Set `L` before `GOBACK` |
-| `LINAGE` with an item which has no number | the page was not valid, or the file not open | the item is not a number, at the `OPEN` or `WRITE` (HRLHLHPDF40E) | Give the item a value before `OPEN` |
+| `LINAGE` with an item which has no number | the page was not valid | the item is not a number, at the `OPEN` or at a `WRITE` which goes to the next page (HRLHLHPDF40E) | Give the item a value before `OPEN` |
 | `USE FOR DEBUGGING` which is wrong, as two for one procedure | left out without a word | `cobaltite java` refuses the program with the message of `run` | Correct the statement |
 
 - **Three kinds of program do not do in Java what `run` does, not yet:**
@@ -249,6 +249,56 @@ In Java these programs went on, or had another message, with an earlier build:
   - The first program is called too, by itself or by one which comes after it: `run` starts it without its parameters, but its class gets no `main`. Put the program which calls it first, or start it with `cobaltite run`.
   - The first program uses a parameter, and the class library can call programs, as with `entryCallback`: the class stops before the first statement with `not supported in Java: T, which the program was called without, is used, and the class library can call programs too`. Start a program which calls it.
 - **Whoever translates called programs one by one** gets the same classes as before for them: only their `main` is without parameters. Java code or a translated program which calls the class gives them.
+
+<a id="a-program-with-a-name-after-as"></a>
+## A program with a name after AS
+
+**`PROGRAM-ID. S AS "OTHER"` gives the program the name `OTHER` for the system (HRLHLHPDFX02): `CALL "OTHER"` and `CANCEL "OTHER"` find it, `CALL "S"` does not.** `run`, compiled programs, Java, `check`, `analyze`, `export` and `find` do the same. GnuCOBOL does so too.
+
+- **Who is affected:** a source which calls such a program by the name before `AS`. That ran before, and now the program is not found: the run stops with `there is no program "S"`, or `ON EXCEPTION` is executed.
+- **Also affected:** whoever uses the class which `cobaltite java` makes of such a program. It was `S` in `S.java`, and is now `Other` in `Other.java`. Start it with `java Other`, and write `Other` in Java code of your own; `S.java` of an earlier translation can be deleted.
+- **Remedy:** call it by the literal after `AS`, or take `AS` away.
+- `AS` with a name which the directive `MAPNAME` would change, as `AS "MY-PROG"`, is refused before the run: `PROGRAM-ID S AS "MY-PROG" with MAPNAME, which would make it MY0PROG`. Write a name of at most 8 letters and digits which starts with a letter.
+
+This program shows `CALLED`, and its translation has the classes `Main` and `Other`:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       PROCEDURE DIVISION.
+           CALL "OTHER"
+           STOP RUN.
+       END PROGRAM MAIN.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. S AS "OTHER".
+       PROCEDURE DIVISION.
+           DISPLAY "CALLED"
+           GOBACK.
+       END PROGRAM S.
+```
+
+```
+cobaltite java --dialect MF -o out MAIN.cbl
+```
+
+## Two EXTERNAL entries with one external name
+
+**The external names of the `EXTERNAL` records and files of a program have to differ (HRLHLHPDF409).** The external name is the literal after `AS` or `BY`, or else the name of the record or the file; capital and small letters are the same.
+
+- **Who is affected:** a Micro Focus program with `01 R1 PIC X EXTERNAL AS "SHARED".` and `01 R2 PIC X EXTERNAL AS "SHARED".`, or with the same `EXTERNAL` record twice, as from a copybook copied twice. That ran before, and both had one storage. Now it is refused before the run: `R2 has the external name SHARED, as R1 has`.
+- **Remedy:** give one of them another name after `AS`, or take the second away. For two views of one storage write `01 R2 REDEFINES R1.`
+- Programs of their own, also one contained in the other, can have the same external name: that is how they share the record.
+
+## A program named by a literal with a prefix
+
+**`PROGRAM-ID. z"SUB".`, `c"SUB"` and `x"535542"` name the program SUB, and `ENTRY z"E1"` the entry point E1, as in a `CALL` (HRLHLHPDFX02, HRLHLHPDF902).** For IBM and GnuCOBOL `PROGRAM-ID` is the same with `Z"SUB"` and `X"535542"`, which are the forms they have. Earlier builds took the prefix as part of the name of the program, and the null as part of the name of the entry point, so that no `CALL` found them.
+
+| The source has | Earlier builds | Now | What to do |
+| --- | --- | --- | --- |
+| `PROGRAM-ID. z"SUB".` and a `CALL "SUB"` | no program was found: the run stopped or did `ON EXCEPTION` | SUB is called; in Java its class is `Sub` | start or name the Java class `Sub` |
+| a call prototype of S and `CALL z"S" USING V` | `V` was passed as without the prototype | `V` is passed as the prototype has it, `BY VALUE` for a parameter `BY VALUE`; a `CALL` which does not fit is refused (`UCA030`) | make the `CALL` and the prototype alike |
+| `PROGRAM-ID. c"SUB\n".`, `ENTRY c"E\n"` or a name without a character, `x"00"` | the program ran | refused before anything runs: `a name cannot have the character X"0A"`, `the literal has no character of a name` | take the character out of the name. For IBM and GnuCOBOL this is so for `X"5355420A"` and `X"00"` |
+| `ENTRY "E1"` and `ENTRY z"E1"` in one program | two entry points | `ENTRY E1 twice in the program` | give one another name |
 
 ## The version
 

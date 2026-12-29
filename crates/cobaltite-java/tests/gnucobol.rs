@@ -54,8 +54,8 @@ fn arithmetic() {
         DISPLAY LENGTH OF A FUNCTION LENGTH(A) D.
         STOP RUN.";
     check_groups_by("gc-arithmetic", &[vec![source("ARITH", data, procedure)]], &[], Dialect::GnuCobol);
-    // A part of a text has to start at an integer.
-    let parts = "MOVE 6 TO N. DISPLAY X(N / 3:N / 2). MOVE 7 TO N. DISPLAY X(N / 3:1). DISPLAY 'NO'.";
+    // Each quotient in a position is cut; a position of 0 ends the run.
+    let parts = "MOVE 6 TO N. DISPLAY X(N / 3:N / 2). MOVE 7 TO N. DISPLAY X(N / 3:1) X(N / 2 * 2 - 3:1). MOVE 1 TO N. DISPLAY X(N / 3:1). DISPLAY 'NO'.";
     let fails = "DISPLAY 'A'. IF 1 / N = 2 DISPLAY 'TWO'. DISPLAY 'NO'.";
     let sources = [source("PARTS", "01 N PIC 9.\n01 X PIC X(5) VALUE 'abcde'.", parts), source("BYZERO", "01 N PIC 9.", fails)];
     check_groups_by("gc-parts", &sources.map(|s| vec![s]), &[], Dialect::GnuCobol);

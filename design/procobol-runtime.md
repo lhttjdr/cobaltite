@@ -49,6 +49,10 @@ One for the run. By the source and the name, as all programs of a source share t
 
 And by handle: cursor variables, locators, ROWIDs, runtime contexts. CONTEXT USE exchanges the statements, cursors and descriptors of the session with those of the context (`swap_context`).
 
+What belongs to a session of the database is kept by the context and the name of AT (`Executing::file_session`): the number of transactions which have ended, the locks, and, for a LOB of the answers, the session in which it was got (`Origin::Table`), opened (`Lob::opened_in`) or written without FLUSH (`Locator::written_in`). COMMIT, ROLLBACK and a data definition statement look only at the LOBs of their own session (PCR-110), as each context has its own connections (10.2, 12-6, 12-7).
+
+A locator remembers the session of the statement which gave it its LOB or file (`Locator::of`), with the answers and with a database. A statement of another session which reads it is refused before it runs (`Executing::locator_of_session`; PCR-111, PST-331): 13-3 does not let a locator be used in another session, and 13-7 has no distributed LOBs. A locator which only ALLOCATE made is of no session, as no page ties it to one.
+
 ### A cursor
 
 | State | Set by | OPEN | FETCH | CLOSE |
@@ -57,7 +61,7 @@ And by handle: cursor variables, locators, ROWIDs, runtime contexts. CONTEXT USE
 | Open | OPEN | opens again with MODE=ORACLE, else SQL-02117 | the next row | closes |
 | Open, its statement prepared again | PREPARE | opens again | refused, and CURRENT OF too | closes |
 | Closed | CLOSE | opens | `USQ077` | 0, or SQL-02114 with MODE=ANSI, ANSI14 |
-| Ended by COMMIT or ROLLBACK | `closes_cursors`, by FOR UPDATE, WITH HOLD, CLOSE_ON_COMMIT, CWH_SQL99 | opens | `USQ077`; for FOR UPDATE the database says it | as closed |
+| Ended by COMMIT or ROLLBACK | `closes_cursors`, by FOR UPDATE, WITH HOLD, CLOSE_ON_COMMIT, CWH_SQL99 | opens | `USQ077`; for FOR UPDATE the database is asked, ORA-01002 (3-16) | as closed |
 | Ended, but the pages disagree (`unsettled`) | COMMIT with MODE=ANSI14 | `USQ080` | `USQ080` | `USQ080` |
 | May be ended | REQUEST BEGIN, REQUEST END | refused unless MODE=ORACLE | only an answer or the database says it | the same |
 | Freed | RELEASE | opens | refused | refused |

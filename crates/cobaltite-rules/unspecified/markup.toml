@@ -10,6 +10,7 @@
 [retired]
 UXJ007 = "not a point: XML and JSON of dialects other than IBM, Micro Focus and GnuCOBOL have not been researched (docs/unspecified-behaviour.md, What is not in the registry)"
 UXJ026 = "not a point: SUPPRESS which leaves nothing in JSON GENERATE of Micro Focus is null in 3.0 and 4.0 and {} from 5.0 on (GUID-EA039140), a difference of versions for the rule files"
+UXJ031 = "settled for the receiver, the item of COUNT or the text in the room of a table of Micro Focus for occurrences which it does not have: with NOODOSLIDE a group with something behind the table always has the maximum number of occurrences (HRLHLHPDF40F), so such an item overlaps it"
 
 [UXJ001]
 name = "unspecified.markup.xml-references-mf"
@@ -216,13 +217,6 @@ values = ["stderr"]
 [UXJ030.unguaranteed]
 value = "stderr"
 why = "each reason is a line on the error output with the sentence of the tables of codes, in the order of the text, offsets in bytes from 1"
-
-[UXJ031]
-name = "unspecified.markup.unused-occurrences-mf"
-class = "unknown"
-scope = "MF"
-what = "JSON GENERATE, XML GENERATE and JSON PARSE of Micro Focus with NOODOSLIDE where the receiver, the item of COUNT or the text is in the room of a table for occurrences which it does not have: whether that room is a part of the group, which must not overlap them"
-searched = "HRLHLHPDF40F of Enterprise Developer 2.1 (with NOODOSLIDE a group is considered to have the most occurrences, by its general rules a sending group only those which there are); c5hUvFM3~REdTprn24lLIg and rO5PKRtYxXpyRfrc_2cbqw of Visual COBOL 11.0 and HRLHLHPDFC0G of Enterprise Developer 2.1 (the items must not overlap); docs/evidence/micro-focus.md#mf-json-unused-occurrences"
 
 [UXJ032]
 name = "unspecified.markup.json-status-after-null-mf"

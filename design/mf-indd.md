@@ -26,7 +26,7 @@ Cases: [cases/mf-indd.tsv](cases/mf-indd.tsv). For users: [ACCEPT from the file 
 
 1. If the file is not open: `OPEN INPUT`, with the mapping of external names and the sharing of the other files of the program. A status other than 0x ends the run, as the file has no `FILE STATUS` and no declarative.
 2. Read records until the item is full. Each fills as many characters as the record has; what is left of the last one is dropped.
-3. At the end of the file (status 1x, or 46 after it): the point `UDI078`.
+3. At the end of the file (status 1x, or 46 after it): the point `UDI078`. A part record at the end (9/018) is a status other than 0x and ends the run.
 4. Only then the item changes in the interpreter; in compiled programs each record is put in as it comes, which nobody can see, as the run ends or goes on with the same bytes.
 
 ## Decisions

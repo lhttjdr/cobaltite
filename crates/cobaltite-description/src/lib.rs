@@ -115,6 +115,8 @@ pub enum Clock {
 pub enum Value {
     Text(String),
     Number(Decimal),
+    /// A NUMBER of Oracle which is not among the numbers of a description for COBOL items: 1/3 has 40 digits.
+    Long(LongNumber),
     /// As they are, for any kind of item.
     Bytes(Vec<u8>),
     /// For Pro*COBOL, a text of CHAR data which a database gave: the bytes of the character set
@@ -122,6 +124,19 @@ pub enum Value {
     /// GUID-372A5104), which go into a character host variable as they are. The description
     /// itself never has it.
     Chars(sql::database::Chars),
+}
+
+/// A NUMBER of Oracle with more digits than a [`Decimal`] keeps: it has "up to 20 base-100 digits, which is equivalent to 39 or 40
+/// decimal digits depending on the position of the decimal point" (SQL Language Reference 10.2, 2-10; the same in 19 and 23, NUMBER
+/// Data Type). A row of an answer also has one of up to 38 digits so, if it is outside those which COBOL has (1e38, 1e-40).
+#[derive(Clone, Debug)]
+pub struct LongNumber {
+    /// Its first 38 digits, without those after them: cut, not rounded, so that cutting it again for an item is cutting it once.
+    pub cut: Decimal,
+    /// Whether `cut` lacks digits which it has.
+    pub is_cut: bool,
+    /// All its digits, without an exponent.
+    pub text: String,
 }
 
 /// `NAME OF GROUP (1, 2)`
@@ -1170,7 +1185,7 @@ fn bfile((table, span): Entry, source: &str) -> Read<Bfile> {
                 content = Some(match value_of(key, item, source)? {
                     Value::Text(t) => t.into_bytes(),
                     Value::Bytes(b) => b,
-                    Value::Number(_) | Value::Chars(_) => return Err(("content must be a text, or bytes as { hex = \"00FF\" }".into(), item.span())),
+                    Value::Number(_) | Value::Long(_) | Value::Chars(_) => return Err(("content must be a text, or bytes as { hex = \"00FF\" }".into(), item.span())),
                 })
             }
             _ => return Err(unknown(key, "a BFILE", item)),
@@ -1261,7 +1276,7 @@ fn answer((table, span): Entry, source: &str) -> Read<Answer> {
             "result-sets" => {
                 let wrong = || ("result-sets must be a list of the rows of each result set after that of rows: [[[\"A\"]], []]".to_string(), item.span());
                 let all = item.as_array().ok_or_else(wrong)?;
-                result_sets = all.iter().map(|set| rows_of(&Item::Value(set.clone()), source).map_err(|e| if e.0 == TOO_MANY_DIGITS { e } else { wrong() })).collect::<Read<_>>()?;
+                result_sets = all.iter().map(|set| rows_of(&Item::Value(set.clone()), source).map_err(|e| if e.0 == TOO_MANY_DIGITS || e.0 == TOO_MANY_FOR_ORACLE { e } else { wrong() })).collect::<Read<_>>()?;
             }
             "sets" => sets = items_or_null(key, item, source)?,
             "repeat" => repeats = yes_or_no(key, item)?,
@@ -1392,8 +1407,8 @@ fn rows_of(item: &Item, source: &str) -> Read<Rc<[Vec<Cell>]>> {
         if let Some(b) = v.as_bool() {
             return Ok(Cell::Boolean(b));
         }
-        let problem = || (not_a_value(Some(v), "a value must be a text, a number, true, false, { hex = \"00FF\" }, { date = \"2026-12-17\" }, { time = \"13:05:09\" }, { timestamp = \"2026-12-17 13:05:09.123456\" } or { null = true }".to_string()), v.span());
-        value_in(v, source).map(Cell::Value).ok_or_else(problem)
+        let problem = || (not_given(v, "a value must be a text, a number, true, false, { hex = \"00FF\" }, { date = \"2026-12-17\" }, { time = \"13:05:09\" }, { timestamp = \"2026-12-17 13:05:09.123456\" } or { null = true }".to_string()), v.span());
+        given_by_oracle(v, source).map(Cell::Value).ok_or_else(problem)
     };
     let row = |v: &Toml| v.as_array().ok_or_else(|| wrong(v.span()))?.iter().map(cell).collect::<Read<Vec<_>>>();
     item.as_array().ok_or_else(|| wrong(item.span()))?.iter().map(row).collect()
@@ -1426,7 +1441,10 @@ fn items_or_null(key: &str, item: &Item, source: &str) -> Read<Vec<(ItemName, Op
         match is_null {
             Some(true) => Ok((name_of, None)),
             Some(false) => Err((format!("{name} can be {{ null = true }}, but not {{ null = false }}"), value.span())),
-            None => Ok((name_of, Some(value_of(name, value, source)?))),
+            None => match value.as_value() {
+                Some(v) if matches!(v, Toml::Float(_)) => Ok((name_of, Some(given_by_oracle(v, source).ok_or_else(|| (not_given(v, String::new()), value.span()))?))),
+                _ => Ok((name_of, Some(value_of(name, value, source)?))),
+            },
         }
     };
     table(key, item)?.iter().map(one).collect()
@@ -1540,12 +1558,24 @@ fn value_of(key: &str, item: &Item, source: &str) -> Read<Value> {
 }
 
 /// Why a number is refused which a [`Decimal`] does not keep ([`exact`]).
-const TOO_MANY_DIGITS: &str = "a number can have 38 digits, those after the point included, and this one needs more";
+pub(crate) const TOO_MANY_DIGITS: &str = "a number can have 38 digits, those after the point included, and this one needs more";
+
+/// Why a number of `rows` and `sets` is refused which is no NUMBER of Oracle either ([`given_by_oracle`]).
+const TOO_MANY_FOR_ORACLE: &str = "a number can have 38 digits, those after the point included, or be a NUMBER of Oracle, which has 20 pairs of digits on both sides of \
+                                   the point, 39 or 40 digits, from 1e-130 to below 1e126 (SQL Language Reference 10.2, 2-10), and this one is neither";
 
 /// Why something is no value: `otherwise`, but for a number with more digits than a [`Decimal`] keeps ([`exact`]).
 fn not_a_value(value: Option<&Toml>, otherwise: String) -> String {
     match value {
         Some(Toml::Float(f)) if f.value().is_finite() => TOO_MANY_DIGITS.to_string(),
+        _ => otherwise,
+    }
+}
+
+/// Why a value of `rows` and `sets` is none, as [`not_a_value`].
+fn not_given(value: &Toml, otherwise: String) -> String {
+    match value {
+        Toml::Float(f) if f.value().is_finite() => TOO_MANY_FOR_ORACLE.to_string(),
         _ => otherwise,
     }
 }
@@ -1592,6 +1622,15 @@ fn exact(written: &str) -> Option<Decimal> {
     }
     let n: i128 = format!("{digits}{}", "0".repeat(more as usize)).parse().ok()?;
     Some(Decimal::new(if is_negative { -n } else { n }, scale as i32))
+}
+
+/// A value which a database gives, in `rows` and `sets`: as [`value_in`], and each other NUMBER of Oracle ([`Value::Long`]), which another
+/// database than Oracle does not have ([`sql::execute`] refuses it there).
+fn given_by_oracle(value: &Toml, source: &str) -> Option<Value> {
+    value_in(value, source).or_else(|| match value {
+        Toml::Float(_) => sql::database::long_number(&source.get(value.span()?)?.replace('_', "")).map(Value::Long),
+        _ => None,
+    })
 }
 
 /// A value of `source`, the text of the description.

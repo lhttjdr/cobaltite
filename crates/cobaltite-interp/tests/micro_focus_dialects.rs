@@ -325,16 +325,27 @@ fn display_with_outdd_hrcdrhcdir4z() {
     }
 }
 
-/// HRCDRHCDIR4Z names EXHIBIT and TRACE besides DISPLAY: EXHIBIT is refused before anything runs, with OUTDD as without it, and READY
-/// TRACE does nothing with NOTRACE, the default (HRCDRHCDIR71), and is refused with TRACE.
+/// HRCDRHCDIR4Z names EXHIBIT and TRACE besides DISPLAY: EXHIBIT writes to that file (its lines: apps/cobaltite-cli/tests/mf_outdd.rs), whose
+/// records of R are the point UDI030, uses the terminal with NOOUTDD, and
+/// READY TRACE does nothing with NOTRACE, the default (HRCDRHCDIR71), and is refused with TRACE.
 #[test]
 fn exhibit_and_trace_with_outdd_hrcdrhcdir4z_hrcdrhcdir71() {
     for set in ["DIALECT\"ENTCOBOL\"", "OUTDD", "DIALECT\"ENTCOBOL\" NOOUTDD"] {
         let program = |more: &str, statement: &str| fixed(&format!("{set}{more}"), "01 N PIC 9 VALUE 7.", &format!("    DISPLAY 'A' UPON CONSOLE\n    {statement}\n    DISPLAY 'B' UPON CONSOLE"));
         for level in LEVELS {
-            for (more, statement) in [("", "EXHIBIT NAMED N"), ("", "EXHIBIT N"), (" TRACE", "READY TRACE")] {
+            for (more, statement) in [("", "EXHIBIT NAMED N"), ("", "EXHIBIT N"), ("", "EXHIBIT CHANGED N"), (" TRACE", "READY TRACE")] {
+                if set.contains("NOOUTDD") && statement.starts_with("EXHIBIT") {
+                    let expected = if statement.contains("NAMED") { "A\nN = 7\nB\n" } else { "A\n7\nB\n" };
+                    assert_eq!(shown(accepting(&program(more, statement), "MF", level)), expected, "{set} {statement}");
+                    continue;
+                }
+                if statement.starts_with("EXHIBIT") && (set == "OUTDD" || level.ends_with("unguaranteed")) {
+                    assert!(accepting(&program(more, statement), "MF", level).is_ok(), "{set} {statement} {level}");
+                    continue;
+                }
                 let errors = accepting(&program(more, statement), "MF", level).map(|_| ()).unwrap_err();
-                assert!(errors.iter().any(|e| e.starts_with("not supported")), "{set}{more} {statement}: {errors:?}");
+                let expected = if statement.starts_with("EXHIBIT") { "not supported: EXHIBIT with OUTDD" } else { "not supported" };
+                assert!(errors.iter().any(|e| e.starts_with(expected) && (more == " TRACE" || e.contains("(UDI030 "))), "{set}{more} {statement}: {errors:?}");
             }
         }
         for statement in ["READY TRACE", "RESET TRACE"] {

@@ -48,8 +48,8 @@ pub trait Executes {
     fn put_first(&mut self, i: &Item<Self>, bytes: &[u8]) -> Done<()> {
         self.change(i, &[], |all| all[..bytes.len()].copy_from_slice(bytes))
     }
-    /// How many occurrences a table has now, if that is an integer, and at most.
-    fn occurrences(&mut self, t: &Table<Self>) -> Done<(Option<i128>, u64, u64)>;
+    /// How many occurrences the table `name` has now, which has to be a number it can have.
+    fn occurrences(&mut self, t: &Table<Self>, name: &str) -> Done<usize>;
     /// The characters of a literal or an item, and whether they are national ones.
     fn text(&mut self, t: &Text<Self>) -> Done<(Vec<u8>, bool)>;
     /// The value of an item which is a number.
@@ -144,8 +144,11 @@ struct Maker<'m, 'x, E: Executes + ?Sized> {
     dialect: Dialect,
     /// As the manuals of Micro Focus have it.
     micro_focus: bool,
-    /// As if there was no SUPPRESS.
+    /// As if there was no SUPPRESS: how much room the text would need. What an item has which SUPPRESS without WHEN leaves out is
+    /// used for nothing else.
     has_all: bool,
+    /// With `has_all`: SUPPRESS leaves out the item, or a group around it.
+    is_left_out: bool,
     /// The decisions at the points of behaviour no manual settles.
     unsettled: &'x Unsettled,
 }
@@ -162,22 +165,6 @@ fn dialect_of<E: Executes + ?Sized>(e: &E) -> Dialect {
     if e.markup_is_gnucobol() { Dialect::GnuCobol } else { Dialect::Ibm }
 }
 
-/// The place of UXJ031.
-fn unused_room(item: &str, group: &str) -> String {
-    format!("{item} in the room of {group} for occurrences which its table does not have now")
-}
-
-/// The number of occurrences of a table, which has to be one it can have.
-fn occurrences<E: Executes + ?Sized>(machine: &mut E, name: &str, table: &Table<E>) -> Done<usize> {
-    let (n, min, max) = machine.occurrences(table)?;
-    match n.filter(|n| (min as i128..=max as i128).contains(n)) {
-        Some(n) => Ok(n as usize),
-        None => {
-            let n = n.map_or("not an integer".to_string(), |n| n.to_string());
-            Err(Problem::Text(format!("the number of occurrences of {name} is {n}, and has to be from {min} to {max}")))
-        }
-    }
-}
 
 impl<'e, E: Executes + ?Sized> Maker<'_, '_, E> {
     /// `numbers`: how many occurrences are before this one, for each table it is in.
@@ -209,7 +196,7 @@ impl<'e, E: Executes + ?Sized> Maker<'_, '_, E> {
         if e.is_suppressed && !self.has_all {
             return Ok(Found::Never);
         }
-        let count = occurrences(self.machine, &e.name, table)?;
+        let count = self.machine.occurrences(table, &e.name)?;
         if count == 0 && self.micro_focus && self.xml.is_some() && !self.has_all {
             // JSON has "{"table-name":[]}" (c5hUvFM3~REdTprn24lLIg of Visual COBOL 11.0, general rule 8), as the output of the tutorial (cpb1742952288102).
             return Err(Problem::Text(self.unsettled.refusal("UXJ002", format_args!("{} without occurrences, as the manuals of Micro Focus do not tell what XML has then", e.name))));
@@ -227,7 +214,7 @@ impl<'e, E: Executes + ?Sized> Maker<'_, '_, E> {
         if missing > 0 && missing == count {
             return Ok(Found::Never);
         }
-        if missing > 0 && self.xml.is_none() {
+        if missing > 0 && self.xml.is_none() && !self.has_all {
             return unsupported(format_args!("an occurrence of {} for which SUPPRESS leaves nothing, while there are others", e.name));
         }
         Ok(Found::Node(Node::Array(all)))
@@ -244,21 +231,53 @@ impl<'e, E: Executes + ?Sized> Maker<'_, '_, E> {
                 }
             }
         }
-        // Each phrase for itself: null if one of them says so.
+        let around = self.is_left_out;
+        self.is_left_out |= e.is_suppressed;
+        let found = self.shown(e, numbers);
+        self.is_left_out = around;
+        found
+    }
+
+    /// What was read of an item. `None` if it cannot be read, as it has undefined bytes, bytes which are not known or no number, and
+    /// SUPPRESS leaves it out: it then counts as nothing for the room.
+    fn read<T>(&self, found: Done<T>) -> Done<Option<T>> {
+        match found {
+            Ok(found) => Ok(Some(found)),
+            Err(Problem::Text(_) | Problem::Fault(_)) if self.is_left_out => Ok(None),
+            Err(p) => Err(p),
+        }
+    }
+
+    /// Each phrase for itself: null if one of them says so.
+    fn is_null(&mut self, e: &Element<E::Parts>, numbers: &[usize]) -> Done<bool> {
         for i in &e.indicators {
             if has(&i.flag, self.machine.bytes(&i.place, numbers)?[0]) {
-                return Ok(Found::Node(Node::Null));
+                return Ok(true);
             }
         }
         for f in &e.nulls {
             if self.is(e, numbers, f)? {
-                return Ok(Found::Node(Node::Null));
+                return Ok(true);
             }
         }
-        if let Some(flag) = &e.boolean {
-            return Ok(Found::Node(Node::Boolean(has(flag, self.bytes(e, numbers)?[0]))));
+        Ok(false)
+    }
+
+    /// An item which is not left out.
+    fn shown(&mut self, e: &'e Element<E::Parts>, numbers: &mut Vec<usize>) -> Done<Found<'e, E::Parts>> {
+        let is_null = self.is_null(e, numbers);
+        match self.read(is_null)? {
+            Some(true) => return Ok(Found::Node(Node::Null)),
+            Some(false) => {}
+            None => return Ok(Found::Never),
         }
-        let Some(items) = &e.items else { return self.value(e, numbers).map(Found::Node) };
+        let Some(items) = &e.items else {
+            let node = match &e.boolean {
+                Some(flag) => self.bytes(e, numbers).map(|b| Node::Boolean(has(flag, b[0]))),
+                None => self.value(e, numbers),
+            };
+            return Ok(self.read(node)?.map_or(Found::Never, Found::Node));
+        };
         let mut all = Vec::new();
         let (mut has_never, mut has_not_now, mut has_nothing) = (false, false, false);
         for i in items {
@@ -273,7 +292,7 @@ impl<'e, E: Executes + ?Sized> Maker<'_, '_, E> {
         let is_left = match (self.dialect, self.xml) {
             _ if !all.is_empty() => true,
             (Dialect::Ibm, Some(form)) => !form.suppresses || self.has_all,
-            (Dialect::Ibm, None) => !(has_never || has_not_now || has_nothing),
+            (Dialect::Ibm, None) => self.has_all || !(has_never || has_not_now || has_nothing),
             // A group which was left out does not count as suppressed there.
             (Dialect::GnuCobol, Some(_)) => has_nothing || !has_not_now,
             (Dialect::GnuCobol, None) => has_nothing,
@@ -302,8 +321,8 @@ impl<'e, E: Executes + ?Sized> Maker<'_, '_, E> {
                 let is_right = matches!(kind, Kind::RightText | Kind::RightNational);
                 let characters = if kind.is_national() { characters_of_national(bytes)? } else { bytes.to_vec() };
                 let bytes = &characters[..];
-                if self.micro_focus && !bytes.is_ascii() {
-                    // They are converted to UTF-8, but from which code page is not told.
+                if self.micro_focus && self.xml.is_none() && !bytes.is_ascii() {
+                    // They are converted to UTF-8, but from which code page is not told. `Writer::characters` tells it for XML.
                     return Err(Problem::Text(self.unsettled.refusal("UXJ025", format_args!("characters other than ASCII in {} for JSON GENERATE of Micro Focus", e.name))));
                 }
                 let is_filled = |c: &u8| *c != b' ';
@@ -458,36 +477,6 @@ trait Shared: Executes {
         Ok(if self.kind(i).is_national() { characters_of_national(&bytes)? } else { bytes })
     }
 
-    /// Whether `span` is all in the room of one table of `e` for occurrences which it does not have now, and in no item:
-    /// no page of Micro Focus tells whether that room is a part of the group (UXJ031). A table with a number of
-    /// occurrences which it cannot have has no such room here.
-    fn is_in_unused_room(&mut self, e: &Element<Self::Parts>, span: &Range<usize>) -> Done<bool> {
-        let mut ranges = (Vec::new(), Vec::new());
-        self.used_and_unused(e, &mut ranges)?;
-        let (used, unused) = ranges;
-        // With ODOSLIDE the items after the table are in its room.
-        let is_used = used.iter().any(|r: &Range<usize>| r.start < span.end && span.start < r.end);
-        Ok(!is_used && unused.iter().any(|r: &Range<usize>| r.start <= span.start && span.end <= r.end))
-    }
-
-    /// Where the items of `e` are, a table as a whole, and the room of the tables for more occurrences.
-    fn used_and_unused(&mut self, e: &Element<Self::Parts>, ranges: &mut (Vec<Range<usize>>, Vec<Range<usize>>)) -> Done<()> {
-        if let (None, Some(items)) = (&e.occurs, &e.items) {
-            return items.iter().try_for_each(|i| self.used_and_unused(i, ranges));
-        }
-        let first = self.span(&e.place)?;
-        let (mut now, mut most) = (1, 1);
-        if let Some(table) = &e.occurs {
-            let (n, min, max) = self.occurrences(table)?;
-            most = max as usize;
-            now = n.filter(|n| (min as i128..=max as i128).contains(n)).map_or(most, |n| n as usize);
-        }
-        let end = first.start + now * first.len();
-        ranges.0.push(first.start..end);
-        ranges.1.push(end..first.start + most * first.len());
-        Ok(())
-    }
-
     // -- GENERATE ------------------------------------------------------------
 
     fn generate(&mut self, g: &Generate<Self::Parts>) -> Done<()> {
@@ -495,19 +484,10 @@ trait Shared: Executes {
         let from = self.span(&g.from.place)?;
         let overlaps = |a: &Range<usize>, b: &Range<usize>| a.start < b.end && b.start < a.end;
         let count = g.count.as_ref().map(|c| self.span(c)).transpose()?;
-        let mut in_room = None;
-        for (item, span) in std::iter::once((&g.into, &into)).chain(g.count.iter().zip(&count)) {
-            if overlaps(span, &from) && g.micro_focus && self.is_in_unused_room(&g.from.element, span)? {
-                in_room.get_or_insert(item);
-            } else if overlaps(span, &from) {
-                return Err(Problem::Text(format!("{} overlaps another item of the same statement", self.name(&g.into))));
-            }
-        }
-        if count.as_ref().is_some_and(|c| overlaps(c, &into)) {
+        // [MF] Under NOODOSLIDE a group with something behind such a table has all of its room, also that for occurrences which there are
+        // not now: "all group items containing the table are considered as always having the maximum number" (HRLHLHPDF40F).
+        if overlaps(&into, &from) || count.as_ref().is_some_and(|c| overlaps(c, &from) || overlaps(c, &into)) {
             return Err(Problem::Text(format!("{} overlaps another item of the same statement", self.name(&g.into))));
-        }
-        if let Some(item) = in_room {
-            return Err(Problem::Text(g.unsettled.refusal("UXJ031", unused_room(self.name(item), self.name(&g.from.place)))));
         }
         let is_gnucobol = self.markup_is_gnucobol();
         let text = match self.generated_text(g, false)? {
@@ -569,7 +549,7 @@ trait Shared: Executes {
         let encoded = |text: Vec<u8>| if is_national { national(&text) } else { Ok(text) };
         let e = &g.from.element;
         let mut numbers = self.numbers(&g.from.place)?;
-        let mut maker = Maker { machine: self, xml: g.xml.as_ref(), point: g.point, dialect, has_all, micro_focus: g.micro_focus, unsettled: &g.unsettled };
+        let mut maker = Maker { machine: self, xml: g.xml.as_ref(), point: g.point, dialect, has_all, is_left_out: false, micro_focus: g.micro_focus, unsettled: &g.unsettled };
         let found = maker.found(e, &mut numbers)?;
         if g.micro_focus && g.xml.is_none() && !matches!(found, Found::Node(_)) {
             // {"identifier-2":{}} from 5.0 on, null in 3.0 and 4.0.
@@ -640,9 +620,6 @@ trait Shared: Executes {
         let text = self.span(&p.text)?;
         let into = self.span(&p.into.place)?;
         if text.start < into.end && into.start < text.end {
-            if p.micro_focus && self.is_in_unused_room(&p.into.element, &text)? {
-                return Err(Problem::Text(p.unsettled.refusal("UXJ031", unused_room(self.name(&p.text), self.name(&p.into.place)))));
-            }
             return Err(Problem::Text(format!("{} overlaps {}", self.name(&p.text), self.name(&p.into.place))));
         }
         let mut status = 0;
@@ -934,7 +911,7 @@ impl<E: Executes + ?Sized> Filler<'_, '_, E> {
             return Ok(());
         }
         let Some(table) = &e.occurs else { return self.not_found_in(e, numbers) };
-        for i in 0..occurrences(self.machine, &e.name, table)? {
+        for i in 0..self.machine.occurrences(table, &e.name)? {
             numbers.push(i);
             let done = self.not_found_in(e, numbers);
             numbers.pop();
@@ -1049,7 +1026,7 @@ impl<E: Executes + ?Sized> Filler<'_, '_, E> {
         let Json::Array(values) = json else {
             return self.unknown(format_args!("a value for the table {} which is not an array", e.name));
         };
-        let count = occurrences(self.machine, &e.name, table)?;
+        let count = self.machine.occurrences(table, &e.name)?;
         match values.len().cmp(&count) {
             std::cmp::Ordering::Less => self.counts(8, None),
             std::cmp::Ordering::Greater => self.counts(16, None),

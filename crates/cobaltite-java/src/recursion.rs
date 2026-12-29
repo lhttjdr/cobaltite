@@ -19,7 +19,9 @@ impl Translator<'_> {
         // What is kept, and how it is given back from `f`.
         let mut kept: Vec<(String, String)> = local.iter().map(|n| (n.clone(), format!("{n} = Cobol.cast(f[@]);"))).collect();
         let interface = self.interface();
-        for p in interface.parameters.iter().chain(&interface.returning) {
+        // One which is not in the LINKAGE SECTION is a single item for all calls.
+        let own = interface.parameters.iter().enumerate().filter(|(n, _)| !crate::sharing::is_copied(self.ir, *n)).map(|(_, p)| p);
+        for p in own.chain(&interface.returning) {
             let Some(name) = p.name.clone().filter(|n| !local.contains(n)) else { continue };
             if kept.iter().any(|k| k.0 == name || k.0 == format!("{name}.saved()") || k.0 == format!("{name}.text()")) {
                 continue;

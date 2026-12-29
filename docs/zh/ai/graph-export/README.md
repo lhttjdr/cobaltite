@@ -1,10 +1,10 @@
-# 图导出：控制流与数据流的 JSON lines（格式 23）
+# 图导出：控制流与数据流的 JSON lines（格式 24）
 
 `cobaltite analyze` 输出的 JSON lines：每个程序的控制流和数据流，供图数据库使用。
 
 相关：[ai-loop](../ai-loop.md) · [json](../../using/json.md) · [performance](../../execution/performance.md) · [文档目录](../../README.md#文档目录)
 
-状态：格式 23。旧格式的基础层会被拒绝，请用 `analyze -o` 重新写。大小与速度见[压缩与速度](speed.md#压缩与速度)。每一部分都有测试固定其输出（见[测试](speed.md#测试)）。
+状态：格式 24。旧格式的基础层会被拒绝，请用 `analyze -o` 重新写。大小与速度见[压缩与速度](speed.md#压缩与速度)。每一部分都有测试固定其输出（见[测试](speed.md#测试)）。
 
 `cobaltite analyze` 为项目里的每个程序输出语句级控制流图和数据流，并输出把程序连起来的调用、文件、表和 CICS 数据。输出是一张由带类型的顶点和带类型的边组成的图，每行一个 JSON 对象，供图数据库使用。它按 ArcadeDB 设计，底层用的是 ArcadeDB 的 Neo4j 导入器能读的格式。
 
@@ -40,7 +40,7 @@ cobaltite analyze --project <dir> -o <base> [--level full|summary] [--compress g
 cobaltite analyze --project <dir> --base <base>/manifest.json -o <upper> [--whole-callers] [--apply-sql]
 ```
 
-- `--project <dir>`：项目及其设置 `cobaltite.toml`，与 `export`、`find` 相同：源文件、方言、格式、编码、copybook 路径、SQL 预编译器、CICS。
+- `--project <dir>`：项目及其设置 `cobaltite.toml`，与 `export`、`find` 相同：源文件、方言、格式、编码、copybook 路径、SQL 预编译器、CICS。默认是当前目录。命令行上的源文件和 `--dialect` 之类的选项不起作用，因此拒绝：请写在 `cobaltite.toml` 中。
 - `-o <dir>`：输出目录，必须不存在、为空，或是 `analyze` 以前的输出。以前的输出会重新写。其他目录一律拒绝（[输出目录](#输出目录)）。
 - `--base <manifest>`：输出上层，即与该底层的差异。不给这个选项时输出底层，即整个项目。上层的清单会被拒绝，因为上层的目录里只有与底层的差异。
 - `--whole-callers`：在上层里，把与其他程序之间的边有变化的程序整个作为一个单元输出。适用于索引工具只能整程序替换的情况。
@@ -121,8 +121,9 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 | kind | 名字 | 例 |
 |---|---|---|
 | `program` | PROGRAM-ID；嵌套程序为 `OUTER/INNER`；类、方法和重复的名字见[程序的名字](#程序的名字) | `program:PAYROLL`、`program:SHOWS/OBJECT/show(V:S9(9):BINARY)` |
+| `missing` | `CALL` 中找不到程序的名字，而项目中某个程序的 ID 正是 `program:` 加这个名字，只是没有 `CALL` 能找到它：带 `AS` 的程序（写了 `PROGRAM-ID. S2 AS "EXTY".` 之后，只有 `CALL "EXTY"` 能找到 `program:S2`）、调用原型，或没有 `PROCEDURE DIVISION` 的程序。它是 `found: false` 的 `Program`；没有程序使用该 ID 时，它的 ID 是 `program:` 加名字 | `missing:S2` |
 | `section` | `PROG/SECTION` | `section:PAYROLL/MAIN-SECTION` |
-| `paragraph` | `PROG/SECTION/PARA`；不属于任何节的段落节名为空：`PROG//PARA` | `paragraph:PAYROLL//MAIN` |
+| `paragraph` | `PROG/SECTION/PARA`；不属于任何节的段落节名为空：`PROG//PARA`；同一节中第二个同名段落为 `PARA~2`，第二个同名节也是如此 | `paragraph:PAYROLL//MAIN` |
 | `statement` | `<段落名>#<n>`，段落里第 n 个语句，从 1 起，嵌套语句按正文顺序计数 | `statement:PAYROLL//MAIN#3` |
 | `block` | `block:` 后接其第一个语句的 ID；没有语句的段落的入口为 `#0` | `block:PAYROLL//MAIN#3` |
 | `data` | `PROG/` 加限定名，最外层在前，用 `.` 连接；FILLER 写作 `FILLER~n`，即其所在组里第 n 个，从 1 起 | `data:PAYROLL/EMP-REC.EMP-NAME` |
@@ -147,7 +148,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 
 程序在 ID 里的名字是它的 PROGRAM-ID、CLASS-ID 等，大写，前面是包含它的程序的名字。没有这样的名字、或名字相同的程序，按下面的规则命名。`run` 的覆盖率用同样的名字（[coverage.md](../../execution/coverage.md#文件)）。
 
-- 类的工厂、对象和类对象（Micro Focus 的 `CLASS-OBJECT`，Object COBOL 4.1 lrooxt 的 17.4）为 `FACTORY`、`OBJECT` 和 `CLASS-OBJECT`；Micro Focus 的索引器为 `INDEXER` 加参数（见下）。什么也没给出名字的程序按其种类命名（`PROGRAM`、`METHOD`、`PROPERTY`、`ITERATOR`），所以没有 ID 以 `/` 结尾。
+- 类的工厂、对象和类对象（Micro Focus 的 `CLASS-OBJECT`，Object COBOL 4.1 lrooxt 的 17.4）为 `FACTORY`、`OBJECT` 和 `CLASS-OBJECT`；使用 `SELF` 或类对象数据的类的 `PROCEDURE DIVISION`，以及没有 `CLASS-OBJECT` 段而有 `LOCAL-STORAGE SECTION` 的类的 `PROCEDURE DIVISION`，为其中的 `INITIALIZATION`（`ACCOUNT/CLASS-OBJECT/INITIALIZATION`，Server Express 2.0 opclap 的 11.4.2）；Micro Focus 的索引器为 `INDEXER` 加参数（见下）。什么也没给出名字的程序按其种类命名（`PROGRAM`、`METHOD`、`PROPERTY`、`ITERATOR`），所以没有 ID 以 `/` 结尾。
 - 方法为名字加签名：参数的类型，包括 USING 的参数和方法名之后括号里的参数，每个写作 `[V:|O:|PARAMS:]<picture>[:<usage>][[n]]`（BY VALUE、BY OUTPUT、PARAMS，不带 AS 时也一样；组项为 `G<字节数>`，大小未知时为 `G?`：见[存储规则未知](#存储规则未知)，或缺失的 copybook），如 `show(V:S9(9):BINARY,V:X)`。RETURNING 不在其中，与 Enterprise COBOL 的签名相同（6.4 Language Reference，"Method signature" 第 111 页，"Method overloading" 第 112 页）。所以增加、删除或移动一个重载不会改变其他 ID。
   - 带 `AS` 的参数用其后所写的类型代替 picture，写成大写，OCCURS 的每一维写作 `[n]` 或 `[ANY]`：`show(V:STRING,O:BINARY-LONG UNSIGNED,PARAMS:STRING[ANY])`。类型按所写的样子：`AS TYPE X` 和 `AS X` 的 ID 不同，因为单独的 `X` 可以是 REPOSITORY 中代表另一类型的类名；`BINARY-LONG` 和 `BINARY-LONG SIGNED` 的也不同。
   - 没有写传递方式时，括号里的参数为 BY VALUE；USING 的参数为 BY REFERENCE（没有字母），但在 `EXTENSION` 方法中为 BY VALUE（Visual COBOL 12.0 的 Method Signature）。改变这一默认值的 `METHODDEFAULT"value"` 被拒绝。
@@ -190,12 +191,12 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 
 | 类型 | 是什么 | `id`、`unit` 和位置之外的属性 |
 |---|---|---|
-| `Program` | 程序，包括嵌套程序 | `name`、`source`（所在文件）、`dialect`、`entries`（ENTRY 名）、`using`（形参的 ID，按顺序）、`analysed`（分析失败时为 false）、`cut`（源程序无法读到该程序的结尾：[不完整的单元](units.md#不完整的单元)）、`storage_unknown`（为何没有数据项带偏移和长度：见[存储规则未知](#存储规则未知)）、`refused_options`（用于它的选项为何被拒绝：见[未知](#未知)） |
+| `Program` | 程序，包括嵌套程序 | `name`、`source`（所在文件）、`dialect`、`entries`（ENTRY 名）、`using`（形参的 ID，按顺序）、`analysed`（分析失败时为 false）、`cut`（源程序无法读到该程序的结尾：[不完整的单元](units.md#不完整的单元)）、`storage_unknown`（为何没有数据项带偏移和长度：见[存储规则未知](#存储规则未知)）、`hands_on_return_code`（它可能把图中没有语句读取的 RETURN-CODE 值交给调用者：见[数据流](#数据流)）、`refused_options`（用于它的选项为何被拒绝：见[未知](#未知)） |
 | `Section` | 过程部的节 | `name`、`declarative` |
 | `Paragraph` | 段落 | `name` |
-| `Statement` | 语句 | `verb`（`MOVE`、`EXEC SQL`、`EXEC CICS` 等）、`text`（源码原样，最多 200 个字符，按记号顺序生成：记号之间连续的空格、换行和注释写成一个空格，中间没有间隔的记号保持相连，如 `G-1`、`A-1B (3:2)`；续行的单词或字面量是一个整体；COPY REPLACING 或 REPLACE 的替换文本出现在被替换的位置，如 `(TAG)-WEEK` 写成 `PAYROLL-WEEK`）、`ends`：STOP RUN、GOBACK、EXIT PROGRAM 时为 `stop-run`、`goback`、`exit-program`；`mqi`：IBM MQ 的 CALL（`MQOPEN` 等；[IBM MQ](#ibm-mq)）；`bytes`：`text` 中某字符在源程序中的码位无法从文本得知时（[有两种码位的字符](#有两种码位的字符)） |
+| `Statement` | 语句 | `verb`（`MOVE`、`EXEC SQL`、`EXEC CICS` 等）、`text`（源码原样，最多 200 个字符，按记号顺序生成：记号之间连续的空格、换行和注释写成一个空格，中间没有间隔的记号保持相连，如 `G-1`、`A-1B (3:2)`；续行的单词或字面量是一个整体；COPY REPLACING 或 REPLACE 的替换文本出现在被替换的位置，如 `(TAG)-WEEK` 写成 `PAYROLL-WEEK`）、`ends`：STOP RUN、GOBACK、EXIT PROGRAM 时为 `stop-run`、`goback`、`exit-program`；`mqi`：IBM MQ 的 CALL（`MQOPEN` 等；[IBM MQ](#ibm-mq)）；`sets_return_code`（true）：可能设置本程序 RETURN-CODE 的 CALL（[数据流](#数据流)）；`bytes`：`text` 中某字符在源程序中的码位无法从文本得知时（[有两种码位的字符](#有两种码位的字符)） |
 | `BasicBlock` | 依次执行的一串语句 | `statements`（这些语句的 ID，按顺序） |
-| `DataItem` | 数据描述项 | `name`、`level`、`section`（`file`、`working-storage`、`local-storage`、`linkage` 等）、`picture`、`usage`（`display`、`binary`、`packed`、`national` 等）、`occurs`（最大次数）、`occurs_depending`、`redefines`（ID）、`offset`、`length`、`offset_varies`、`unbounded`（[数据流](#数据流)；存储规则未知时三者都没有） |
+| `DataItem` | 数据描述项 | `name`、`level`、`section`（`file`、`working-storage`、`local-storage`、`linkage` 等）、`picture`、`usage`（`display`、`binary`、`packed`、`national`、`index-name` 等）、`occurs`（最大次数）、`occurs_depending`、`redefines`（ID）、`index_of`（索引名所属表的 ID）、`offset`、`length`、`offset_varies`、`unbounded`（[数据流](#数据流)；存储规则未知时三者都没有）；特殊寄存器只有 `name` 和 `special_register`（[数据流](#数据流)） |
 | `Definitions` | 一个数据项的、到达它某次读的那些写的集合（[数据流](#数据流)） | `item`（数据项的 ID）；没有位置 |
 | `FileDescription` | 程序里的一个文件，即 SELECT 与 FD | `name`、`organization`（没写时为 `sequential`）、`access`（没写时为 `sequential`）、`assign`（照原写法）、`sort` |
 | `File` | 外部文件，程序之间共享 | `name` |
@@ -220,8 +221,9 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 
 `EXEC SQL CONNECT` 的 `text` 中，密码在语法的每种形式中都写作 `***`，这样的语句没有 `bytes`。含有 `CONNECT` 的外层语句（如 `IF`、`EVALUATE` 或内联 `PERFORM`）的 `text` 也是如此。`CONNECT` 中语法不认识的部分也写作 `***`。测试 `passwords_of_connect_are_not_in_the_graph_bcj1764777205979`、`passwords_of_nested_connects_are_not_in_the_graph_bcj1764777205979`。
 
-- 格式 16 及以前的图可能含有密码。用 `analyze -o` 重新写底层：旧格式的底层会被拒绝。请删除旧的图文件，并重新导入数据库。
-- 只隐藏 `CONNECT` 的密码。程序移到项目中的密码仍在那条 `MOVE` 的 `text` 中。
+- Oracle 其他带密码的语句也写作 `***`，包括 `EXECUTE IMMEDIATE`、`PREPARE` 或语句块的字面量中的语句：`IDENTIFIED BY`、`ALTER USER` 的 `REPLACE`，以及 `ADMINISTER KEY MANAGEMENT` 和可插拔数据库的密码与密钥。测试 `passwords_of_statements_of_oracle_are_not_in_the_graph`。
+- 格式 16 及以前的图可能含有 `CONNECT` 的密码，格式 23 及以前的图可能含有其他语句的密码。用 `analyze -o` 重新写底层：旧格式的底层会被拒绝。请删除旧的图文件，并重新导入数据库。
+- 只隐藏 `EXEC SQL` 中的密码。程序移到项目中的密码仍在那条 `MOVE` 的 `text` 中。其他数据库自己的语句（如 SQL Server 的 `CREATE LOGIN`）的密码尚未隐藏。
 
 ## 边
 
@@ -308,7 +310,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 ## 数据流
 
 - `USES` 把每个语句连到它读或写的每个数据项，取自使用分析的结果（`Program::uses`）：
-  - 被写的项：MOVE（含 CORRESPONDING，每个项一条边）、COMPUTE 等算术语句、INITIALIZE（它点名的项）、READ INTO、RETURN INTO、ACCEPT、STRING 和 UNSTRING 的接收项、SET，以及 CALL 和 INVOKE BY REFERENCE 的实参（`update`：被调程序或方法可能读也可能写它），但 IBM MQ 的调用给出参数方向时按方向（[IBM MQ](#ibm-mq)）；
+  - 被写的项：MOVE（含 CORRESPONDING，每个项一条边）、COMPUTE 等算术语句、INITIALIZE（它点名的项；有 REPLACING 时，是其中属于所列类别的各项，HRLHLHPDF90B）、READ INTO、RETURN INTO、ACCEPT、STRING 和 UNSTRING 的接收项、SET，以及 CALL 和 INVOKE BY REFERENCE 的实参（`update`：被调程序或方法可能读也可能写它），但 IBM MQ 的调用给出参数方向时按方向（[IBM MQ](#ibm-mq)）；
   - CALL 或 INVOKE 的 RETURNING 或 GIVING 之后的项是 `write`；Micro Focus 的是 `update`，因为被调程序或方法头部的项就使用它的存储（HRLHLHDPF602），使用调用约定 1024 时它是第一个参数（HHMXCHMIXL19）：被调程序可以读它，也可以让它保持原样。RM/COBOL 的 CALL 也是 `update`：它等同于 USING 的实参（Language Reference 12，第 283 页）；
   - EXEC SQL 的宿主变量按它在语句中的位置是 `read` 或 `write`。在 PL/SQL 块和存储过程的 CALL 中：
     - INTO 和 `:=` 的目标、函数的结果、`OUT` 绑定是 `write`；USING 的绑定不写方向时是 `IN`，即 `read`；
@@ -317,13 +319,15 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
     - `EXECUTE ... USING` 的宿主变量，在预备的文本可能给它们赋值时是 `update`（Pro*COBOL Programmer's Guide 10.2，9-22）：PL/SQL 块、CALL、RETURNING，或文件中不是字面量的文本。否则是 `read`；Db2 和 OpenESQL 总是 `read`；
     - 在 OpenESQL 中，CALL 的参数按所写的方向，不写时是输入；EXECSP 的参数只有写了 OUT 或 OUTPUT 才是输出（Visual COBOL 11.0，HRDBRHESQL04、HRDBRHESQL0F）；
     - 它们都不终止更早的写：语句可能失败，也可能执行不到赋值；
+  - INDEXED BY 的索引名自成一个 `DataItem`，带 `usage: index-name` 和 `index_of`（其表的 ID），没有 `level`、`offset` 和 `length`，因为它不属于记录（HRLHLHPDF40F）。SET、PERFORM VARYING 和下标像使用数据项一样使用它。SEARCH 读写该表的索引，VARYING 写的是同一个表的索引时则读写那个索引，带 `implicit`；SEARCH ALL 不读之前的值（HRLHLHPDFC01）；
+  - 含有表的组项会读该表 DEPENDING ON 的项，带 `implicit`：它决定组项的长度（HRLHLHPDF40F）。组项被赋值且该项就在其中时不读，只用表的一个元素时也不读；
   - WRITE FROM 和 REWRITE FROM 读 FROM 项，写记录；
   - READ 和 RETURN 写文件的每个 01 记录，它们共用存储（HRLHLHPDFB02）；
   - 有 Micro Focus 的 FDCLEAR 时（DIALECT"ENTCOBOL" 也会设置它），WRITE 读完记录后还写文件的每个 01 记录，所以之前移入的内容不到达后面的读（HRCDRHCDIR35）；SAME RECORD AREA 的文件除外。只有 SAME AREA 时，该页面没有说明，所以 WRITE 只是可能清除：两个值都到达后面的读。WRITE 失败后程序继续执行时也是如此，因为失败的 WRITE 不改变记录区（HRLHLHPDFC0E）：语句有 INVALID KEY，文件有 FILE STATUS，或者有处理错误的 USE 过程；
   - Micro Focus 指针解引用（`P1::X`、`X AT P1`、`DATA AT P1`）中的指针是 `read`，写它所指的存储时也是（la9sNSuv1cVrJ577_SFSKA）；
-  - `length`：只用到项的长度；`any`：用到它的地址，或文件的子句点名了它，而不知道该语句是否读或写它；
-  - 隐含的使用（FILE STATUS、SQLCODE 与 SQLCA、CRT STATUS、文件的记录和键）带 `implicit: true`；
-  - 一个语句以两种方式使用同一项时，每种一条边：`USES[read]` 和 `USES[write]`。
+  - `length`：只用到项的长度，如 `LENGTH OF X` 和 `FUNCTION LENGTH(X)`（HRLHLHPDF70O）；带 DYNAMIC LENGTH 的项在此为 `read`；`any`：用到它的地址，或文件的子句点名了它，而不知道该语句是否读或写它；
+  - 隐含的使用（FILE STATUS、SQLCODE 与 SQLCA、CRT STATUS、文件的记录和键、屏幕的各项）带 `implicit: true`；
+  - 一个语句以两种方式使用同一项时，每种一条边：`USES[read]` 和 `USES[write]`；用同一个名字既读又写一个表的语句，如 `MOVE T1(I) TO T1(J)`，只有一条 `update`。
 - 文件各子句点名的项，是该文件各语句的隐含使用：
 
   | 子句 | `read` | `write` |
@@ -348,7 +352,46 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 - 写到达读：写某个项的语句，在控制流的某条路径上可能是读它的语句之前对它的最后一次写。它按存储而不是按名字算：写一个组项能到达读其中项的语句；写一个项能到达读 REDEFINES 它或与它重叠的项（含 66 级 RENAMES）的语句。它表示"可能"：至少一条路径上成立。
   - 路径就是 `FLOWS_TO` 的路径，含 PERFORM、其返回和 declarative。
   - PERFORM 在每轮之后也有动作：把 BY 的值加到它所变化的项上，并在 WITH TEST AFTER 时判断条件（HRLHLHPDFB01）。循环内的写到达这些读；循环之前的写只有在一轮之后仍保留时才到达。`USES` 和 `REACHES` 把它们记在 PERFORM 语句上；被变化的项既被读也被写。
-  - 只有确定给前面写过的全部存储赋值的写，才终止前面的写：MOVE、INITIALIZE、SET，以及没有 ON SIZE ERROR 的算术语句，写的项等于或包含前面的项，且不是表的元素，也不是引用修饰的一部分。PERFORM VARYING 在第一次判断之前以 FROM 终止对其各项的写，并在每轮之后终止；有 AFTER 时，一轮之后只终止每轮都变化的那个项的写。`EXEC SQL` 语句也会终止它所隐式写入的项（SQLCODE 和 SQLCA）前面的写。READ INTO 和 ACCEPT 可能失败而不改变该项；STRING 和 UNSTRING 可能写不到全部；CALL 可能不写它。READ 或 RETURN 不成功之后，记录区的内容未定义（HRLHLHPDFB02），所以之前的内容仍是可能的来源。
+  - 按字节计算：`T(1)` 和 `T(2)`、`X(1:4)` 和 `X(5:4)`、REDEFINES 中没有共同字节的两部分互不到达。下标或引用修饰中有变量时，可能是任何一个元素，或该项的任何一部分。项的位置不可知时（例如在带 DEPENDING ON 的表之后），与它共用存储的所有项都算。BY REFERENCE 传递的项按其表的全部元素计算。
+  - 写只在它确定赋值的那些字节上终止前面的写：MOVE、INITIALIZE、SET，以及没有 ON SIZE ERROR 的算术语句。对组项的写，到其中的字段被写为止能到达该字段；到每个字节都被写为止能到达该组项。下标或引用修饰中有变量的写不终止任何写。INITIALIZE 不改变 FILLER、带 REDEFINES 的项、索引数据项，以及有 REPLACING 时其他类别的项（HRLHLHPDF90B）；对指针它不终止前面的写。PERFORM VARYING 在第一次判断之前以 FROM 终止对其各项的写，并在每轮之后终止；有 AFTER 时，一轮之后只终止每轮都变化的那个项的写。`EXEC SQL` 语句也会终止它所隐式写入的项（SQLCODE 和 SQLCA）前面的写。READ INTO 和 ACCEPT 可能失败而不改变该项；STRING 和 UNSTRING 可能写不到全部；CALL 可能不写它。READ 或 RETURN 不成功之后，记录区的内容未定义（HRLHLHPDFB02），所以之前的内容仍是可能的来源。
+  - PERFORM TIMES 的次数只在第一轮之前读一次：循环体中对它的写不到达它。
+  - 任何路径都不到达的语句中的写，例如 STOP RUN 之后没有 PERFORM 点名的段落，不到达可能执行的语句。
+- SCREEN SECTION 的屏幕不是 `DataItem`。点名它或其外层组的语句隐式地使用它的各项：
+  - DISPLAY 读 FROM 和 USING 的项（HRLHLHPDF50C、HRLHLHPDF50W）；
+  - ACCEPT 写 TO 和 USING 的项（HRLHLHPDF50T），也可能不改变它们。有指令 ACCEPTREFRESH 时先读 USING 的项（HRCDRHCDIR10）；
+  - 两者都读其他子句的项，如 LINE 和 COLUMN。
+- CRT STATUS 的项由从屏幕接收的 ACCEPT 写入（HRLHLHPDF205）。在 Micro Focus 程序中，它们是：接收屏幕的 ACCEPT，带位置、FROM CRT、WITH、MODE IS BLOCK 或异常短语的 ACCEPT，以及有 CONSOLE IS CRT 时其他格式 1 的 ACCEPT（HRLHLHPDF801）。
+- 特殊寄存器 RETURN-CODE 是带 `special_register: true` 而没有位置的 `DataItem`，即最外层程序的 `data:PROG/RETURN-CODE`，条件是该程序或其中的程序点名了这个寄存器。没有点名的程序没有它。
+  - CALL 隐式地写它，并终止之前的写：程序得到被调程序留在自己寄存器中的值（HRLHLHPDF804）。有 RETURNING 或 GIVING 时不写；RM/COBOL 的 GIVING 除外，它只是多一个实参（Language Reference 12，pp. 21、283）。
+  - CALL 带 ON EXCEPTION 或 ON OVERFLOW，或被调程序未知时，之前的值也是可能的来源。以 OMITTED 作为反馈代码调用 Language Environment 服务（`CALL "CEEDAYS" USING ... OMITTED`）之后也是如此（Enterprise COBOL 6.4 Programming Guide，p. 790）。
+  - 在 IBM 的程序中，执行 EXEC SQL 之后 RETURN-CODE “might not be valid”（同一手册，p. 509）：该语句写它，之前的值也是可能的来源，`unknown` 中有 `return-code`。
+  - Micro Focus 的逻辑例程（如 `CBL_AND`）不改变它（HRCLRHCALL0E），带第 2 位的调用约定也不改变它（HHMXCHMIXL19）。
+  - 没有自带值的 GOBACK、EXIT PROGRAM 和 STOP RUN 隐式地读它。
+  - 可能设置它的 CALL 在每个程序中都带 `sets_return_code: true`，没有点名该寄存器的程序也是如此。没有它的 CALL 不改变该寄存器。
+  - `Program` 可能把该寄存器的值交给调用者或运行环境，而图中没有语句读它时，带 `hands_on_return_code: true`：它没有点名该寄存器却有这样的 CALL 或 EXEC SQL，或者它不经 GOBACK、EXIT PROGRAM 或 STOP RUN 就到达末尾。这样就能沿 `CALLS` 从设置值的程序追到读取它的程序。
+  - Micro Focus 没有页面说明内含程序是否使用外层程序的寄存器。图把它当作同一个寄存器；内含程序点名它或有这样的 CALL 时，该项的 `unknown` 中有 `register`。
+- 其他特殊寄存器在被程序点名时也是这样的 `DataItem`。语句对它们的使用是隐含的：
+  - SORT-RETURN：文件的 SORT 和 MERGE 写它，RELEASE 和 RETURN 读它；IBM 的 SORT 还读 SORT-CONTROL 等寄存器；
+  - TALLY 由 EXAMINE 写；XML-CODE 和事件的寄存器由 XML PARSE 写；JSON-CODE 和 JSON-STATUS 由 JSON GENERATE 和 JSON PARSE 写；
+  - LINAGE-COUNTER：每个有 LINAGE 的文件各有一个，OPEN 设置它，WRITE 读并设置它；
+  - EIB 的字段：EIBRESP、EIBRESP2、EIBFN 和 EIBRCODE 由每条 CICS 命令写，其余由手册页点名它们的命令写。
+  - PAGE-COUNTER 和 LINE-COUNTER：每个报表各有一个，INITIATE 设置它们，GENERATE 和 TERMINATE 读并设置它们；
+  - 不知道由谁写的寄存器，如 DEBUG-ITEM，`unknown` 中有 `register`。WHEN-COMPILED、CURRENT-DATE 等是值，不是数据项。
+- RECEIVE、SEND、ENABLE、DISABLE、PURGE 和 ACCEPT MESSAGE COUNT 隐含地读写 CD 的字段。有 FOR INITIAL 时，队列在第一条语句之前就有值：它们的 `unknown` 中有 `register`。
+- GENERATE 和 TERMINATE 隐含地读 REPORT SECTION 的数据项（HRLHLHRWRI10、HRLHLHRWRI11、HRLHLHRWRI17）：
+  - GENERATE：CONTROL 的各项，SUM 的加数（有 UPON 时只限该 DETAIL），以及各标题、页脚、控制脚和所点名的 DETAIL 中 SOURCE 的各项。对报表本身的 GENERATE 不输出 DETAIL；
+  - TERMINATE：页标题和所有脚中 SOURCE 的各项。其中的控制项取最后一次 GENERATE 保存的值，因此不再读；
+  - 求和计数器不是 `DataItem`，图中看不出它的值从哪里来、到哪里去。
+- 对带参数的节的 PERFORM（Micro Focus）读实参并写形参，节执行后读节首部 RETURNING 的数据项。对应 BY REFERENCE 形参的实参是 `update`（GUID-5F718DAC、GUID-7241BE36、GUID-B798A606）。
+- Pro\*COBOL（Programmer's Guide 10.2）：
+  - 每条执行的语句隐含地读源程序中它之前的 CONTEXT USE 的上下文（12-6）；
+  - 有 ORACA=YES 时，语句读 ORACA 的标志，写说明该语句的字段（8-17 至 8-21）；没有这个选项时，ORACA 没有这些使用；
+  - 在 `SET DESCRIPTOR 'd' ... REF DATA = :A` 之后，使用 `'d'` 的 EXECUTE、OPEN 或 FETCH 读或写 A（10-6）。不带 REF 时，值经过描述符的传递不显示；
+  - SQLDA 由 DESCRIBE 写，由 OPEN、EXECUTE 和 FETCH 读。它的地址所指的数据项不可知。
+- 使用含 OCCURS DEPENDING ON 表的组项的语句，也隐式地读 DEPENDING ON 的项：它取的是“操作开始时”的出现次数（HRLHLHPDF40F）。对表本身的 SEARCH 和 SORT 也是如此。
+  - 该项在组内而组只接收值时不读：此时使用组的最大长度。
+  - 该项在组外时，写该组只在最少出现次数以内终止前面的写：其余元素可能不在计数之内，保留原来的值。
+  - 以 BY REFERENCE 传递的组不读：被调程序有自己的描述。
 - SET ADDRESS OF（HRLHLHPDFC03）之后，连接节的项代表它所得地址的那个项：用其中一个名字的写到达用另一个名字的读，按它们共有的字节计算。
   - 地址经过指针也会跟随：`SET P TO ADDRESS OF X`、`SET ADDRESS OF LK TO P`。对指针不计语句的先后：它含有该文件给它的每个地址。UP BY 或 DOWN BY 之后，它在该记录中的某处。
   - 用一个名字的写不终止用另一个名字的写。
@@ -398,9 +441,9 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 - 项在记录里的位置，与 `cobaltite layout` 显示的相同，来自同一个分析：
   - `offset`：从所在 01 或 77 级项开头算起的字节数；表里的项为第一次出现的位置；
   - `length`：一次出现所占的字节数（`occurs` 给出最多出现几次）；
-  - 两者都按设置中的大小计算指针：对 Micro Focus，没有给出 `P64` 时为 4 字节。它在 64 位 UNIX 上是默认值，所以对这样的程序请给出它（[设置方法](../../dialects/compatibility/option-effects.md)）；
+  - 两者都按设置中的大小计算指针：对 Micro Focus，有 `platform = "unix"` 或 `P64` 时为 8 字节，有 `platform = "windows"` 或 `NOP64` 时为 4 字节。没有平台时大小未知，`unknown` 会说明（[设置方法](../../using/directives.md#指针和-return-code-的大小)）；
   - `offset_varies: true`：前面有 OCCURS DEPENDING ON 使该项位置变化（`layout` 的 `~`）；此时偏移按最多出现次数计算；
-  - `assumed: ["layout"]`：取决于只是假定的规则（`layout` 的 `!`）；
+  - `assumed: ["layout"]`：取决于只是假定的规则，或含有多字节字符的货币字符串的长度（[UDT066](../../unspecified-behaviour.md#已登记的点)）（`layout` 的 `!`）；
   - 算不出时（`layout` 的 `?`，例如记录里有缺失的 copybook），两者都不写，`unknown` 里有 `layout`（[未知](#未知)）。
   - `unbounded: true`：因 OCCURS UNBOUNDED 而没有最大值。用于表本身（有 `occurs_depending`，没有 `occurs`）、含有它的组（没有 `length`）和它后面的项（没有 `offset`）；
   - 版本的存储规则未知时，以上都不写，`unknown` 里有 `storage-rules`（[存储规则未知](#存储规则未知)）。
@@ -415,6 +458,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
   - `PASSES` 从每个实参指向被调程序或 ENTRY 的 USING 里同一位置的形参，带 `order`（从 1）、`passing`（`reference`、`content`、`value`、`commarea`）和 `statement`（CALL 的 ID）；
   - 对 Micro Focus，`PASSES` 还把 CALL 的 RETURNING 或 GIVING 之后的项与被调程序头部的 RETURNING 项双向连接，`order` 为 0，`passing` 为 `returning`。头部没有 RETURNING 的程序没有这种边：该项得到它的 RETURN-CODE，或 GOBACK GIVING 指定的值（HRLHLHPDF804）。调用约定不同的程序之间也没有，因为没有资料说明被调程序此时得到什么；
   - BY REFERENCE 的实参和 COMMAREA 是双向传递的：返回边带 `back: true`；
+  - WORKING-STORAGE 或 FILE SECTION 中的参数是一份副本（Micro Focus），所以即使是 BY REFERENCE，也没有带 `back: true` 的边；
   - 一个语句在多条 CALLS 边里，或一对项在多条 PASSES 边里时，ID 里用方括号带上区分：`PASSES[<语句 ID>#<order>]`；程序把自己的参数传给自己时，返回边在序号后带 `<`：`PASSES[<语句 ID>#<order><]`；
   - 所有单元里都没有的被调程序是一个 `found: false` 的 `Program`；CALLS 边不输出，该语句带 `unknown`：`not-found`；
   - 不止一个程序以该名字进入时（项目的几个文件里 PROGRAM-ID 相同的程序，见 [程序的名字](#程序的名字)，或几个程序的同一 ENTRY 名），到每一个都有 CALLS 边，带 `ambiguous: true`，并有到各自 USING 的 PASSES：运行单元载入哪一个取决于构建和载入方式，源代码里看不出。
@@ -498,7 +542,7 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 - 实参比参数多或少，或有 OMITTED 时，语句带 `unknown: ["mq-arguments"]`，实参保持 `update`。
 - 队列名是数据：作为对象描述符（MQOD）传递的项里有队列名，`REACHES` 显示给它赋值的 MOVE。作为 ObjDesc 传递的实参（MQOPEN、MQPUT1）整体使用（input/output），其中落在 MQOD 某一个字段内的每个项按该字段使用：`access` 取自字段的方向，`mq_parameters` 为 `ObjDesc.<字段>`。
   - 字段是 MQOD 版本 4 的全部字段，偏移按 COBOL 声明（q098100_）逐个相接（没有 SYNCHRONIZED，所以没有填充字节）：ObjectName 是第 12-59 字节。
-  - 从 ObjectRecPtr 起，偏移取决于 POINTER 的大小。页面没有给出唯一的大小（MQOD_CURRENT_LENGTH “value differs by platform or version”；32 位应用中指针为 4 字节，64 位中为 8 字节）。副本把这些字段声明为 POINTER，所以它们和程序的 POINTER 一样长：方言 IBM 中为 4，Micro Focus 的 P64 下为 8。MQCHARV（ObjectString、SelectionString、ResObjectString）是一个 POINTER 加 16 字节（q094690_）。
+  - 从 ObjectRecPtr 起，偏移取决于 POINTER 的大小。页面没有给出唯一的大小（MQOD_CURRENT_LENGTH “value differs by platform or version”；32 位应用中指针为 4 字节，64 位中为 8 字节）。副本把这些字段声明为 POINTER，所以它们和程序的 POINTER 一样长：方言 IBM 中为 4；Micro Focus 有 P64 或 `platform = "unix"` 时为 8，否则为 4，没有平台时也是 4。MQCHARV（ObjectString、SelectionString、ResObjectString）是一个 POINTER 加 16 字节（q094690_）。
   - 存储规则没有给出 POINTER 的大小时（内置规则都给出；只有自己的规则文件没有 `storage.address` 时才会如此），含 POINTER 的组没有长度。这时该结构的字段都不加以区分，POINTER 之前的也不例外；只有实参整体的边。没有 POINTER 的结构（如 MQDMHO）仍然拆分。
   - 在存储规则未知的版本（如 MF:VC-3.0，见[存储规则未知](#存储规则未知)），字段按该方言的内置规则区分，即 POINTER 为 4 字节，尽管各项没有 `offset`。
   - 程序可以把指针字段声明为字节串（MQCHARV，q094690_，p. 238：`COPY CMQCHRVV REPLACING POINTER BY ==BINARY PIC S9(9)==`）。从第一个 POINTER 起，只有当实参中有一项恰好位于每个指针（或每个完整的 MQCHARV）应在的位置时，才区分字段。字节串长度不同时（例如 P64 下的这 4 字节），从第一个指针起的字段都不区分。
@@ -546,7 +590,7 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 分析不知道的地方明确标出，不猜。
 
 - 目标或对象未知的顶点带 `unknown`，即原因列表；在 `Statement` 上，只有 `assign` 例外，它在 `FileDescription` 上：
-  - `call-target`：CALL 一个数据项，或 CALL 一个名称未知的字面量：`c""`、不是 ASCII 的十六进制数字（`X"E2E4C2"`），以及使用 CHARSET"EBCDIC" 时、或在 Micro Focus、IBM、GnuCOBOL、RM/COBOL 和 ACUCOBOL-GT 之外的方言中的 `X"535542"`；
+  - `call-target`：CALL 一个数据项，或 CALL 一个名称未知的字面量：`c""`、不是 ASCII 的十六进制数字（`X"E2E4C2"`），以及使用 CHARSET"EBCDIC" 时的 `X"535542"`；
   - `assign`：ASSIGN 到数据项，或以其他不能得知文件名的方式指定（见[程序之间](#程序之间)）；
   - `sql-dynamic`：PREPARE 或 EXECUTE IMMEDIATE 的文本是宿主变量或表达式（字面量字符串按静态 SQL 分析）；
   - `sql-text`：SQL 语句（或 PREPARE、EXECUTE IMMEDIATE 的字面量字符串）有一部分或全部没有被语法读懂，其中的表或列可能缺失；其余部分的边照常；
@@ -560,11 +604,15 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
   - `pointer`：Micro Focus 的指针解引用，所指的存储未知，例如无类型指针的 `DATA(1:4) AT P1`，或 TYPEDEF 在外层程序中。指针是 `read`；没有到所指内容的边；
   - `alter`：ALTER 了未知的过程；
   - `file`：输入输出语句、SORT、MERGE、GENERATE 或 TERMINATE 点名的文件、记录或报表没有声明（例如缺少其 copybook），或点名的记录名为多个文件所有。它的 `READS`、`WRITES`、`declarative` 边和该文件各项的 `USES` 缺失；
+  - `use-global`：内含程序的输入输出语句，外层程序的 USE GLOBAL 过程可能处理它（HRLHLHPDFC0C）：没有到该过程的 `declarative` 边，也没有经过它的 `REACHES`；
+  - `use-reporting`：会执行 USE BEFORE REPORTING 过程的 GENERATE 或 TERMINATE（HRLHLHRWRI11）：没有到该过程的边，也没有经过它的 `REACHES`；
   - `not-found`：被调程序不在项目里的 CALL；
-  - `address`：把某项的 ADDRESS 设为不可知的地址的 SET，以 BY REFERENCE 传递某项的 ADDRESS OF 的 CALL 或 INVOKE，或给它地址的 EXEC CICS：此后用它的名字读写的是哪个项，图中没有（[数据流](#数据流)）；
+  - `address`：把某项的 ADDRESS 设为不可知的地址的 SET，以 BY REFERENCE 传递某项的 ADDRESS OF 的 CALL 或 INVOKE，或给它地址的 EXEC CICS：此后用它的名字读写的是哪个项，图中没有（[数据流](#数据流)）。在 Pro\*COBOL 中还有使用 SQLDA 的语句，以及使用 REF、或描述符可能带 REF 而名称在数据项中的语句；
+  - `oraca-text`：有 ORACA=YES 时，OPEN、CLOSE、ROLLBACK 这样的语句，没有手册页说明 ORACA 是否保存它的文本（8-20）；
   - `alias`：CALL 把 GLOBAL 或 EXTERNAL 项传给一个也用自己的名字使用它的程序，或 CALL、INVOKE 在两处传递同一存储：可能用一个名字写、用另一个名字读，而 `REACHES` 中没有（[数据流](#数据流)）；
   - `inherited-data`：类带 WITH DATA，而得不到那份数据（例如另一个类的源程序不在项目里），语句中的名字可能就在那份数据里：该语句没有这个名字的 `USES` 和 `REACHES`；
   - `member`：`TYPE C::` 或 `C::`（Micro Focus）之后的类成员名，而找不到这样的 STATIC 项、常量、方法或属性：它可能是别处某个类的项，该语句没有它的 `USES`；
+  - `return-code`：执行后不知道 RETURN-CODE 是什么的语句，没有点名它的程序中也有：对以下各项的 CALL，以及 IBM 程序中的 EXEC SQL。CALL 的对象是 Cobaltite 没有的 Micro Focus 库例程、SQLLIB 的函数（“unpredictable”，Pro*COBOL Programmer's Guide 10.2，A-2）、OpenTP1、DL/I 或 IBM MQ。语句之前的值和语句给的值都到达后面的读（[数据流](#数据流)）；
   - `mq-arguments`：IBM MQ 的 CALL，其实参与页面给出的参数不符；
   - `subscript`：Micro Focus 指定 `NOBOUND` 和 `NOBOUNDOPT`，且下标不是字面量：它可能指到表外，即记录中的另一个项。对这种记录中各项的值，`check` 和 `lint` 不作提示。其他设置下，认为每个下标都在自己的范围内；嵌套在另一个表中的表也是如此，虽然 `BOUND` 在那里只看整个表。
   本应生成的边不输出；`mq-arguments` 和 `subscript` 例外：前者的实参保留普通 CALL BY REFERENCE 的 `USES`（`update`）和 `REACHES`，后者保留带下标的项自己的边。
@@ -572,6 +620,7 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 - 分析失败的程序带 `analysed: false`，原因记在清单里。它只有解析得到的顶点，没有 `FLOWS_TO`、`USES`、`REACHES` 边。
 - 找不到的 copybook 带 `found: false`；原因在清单中该单元的 `warnings` 里（[单元](units.md#单元键与清单)）。
 - 有选项被拒绝的 `Program` 带 `refused_options`，即 `check` 对每个选项给出的文本：图中没有这些选项会改变的内容，例如数据项的长度。源文件中写在更早程序之前的选项也在其中。
+- 特殊寄存器不知道内含程序是否共用、或不知道由谁写时，以及 CD FOR INITIAL 的队列，其 `DataItem` 带 `unknown: ["register"]`（[数据流](#数据流)）。
 - 在记录里的位置算不出的 `DataItem` 带 `unknown: ["layout"]`，没有 `offset` 和 `length`。
 - 带 `STATIC` 的 `DataItem`（Micro Focus）在每个对象或每次调用各有一份的地方带 `unknown: ["static"]`：没有页面说明写了该词后是否共用一份（[UDT065](../../unspecified-behaviour.md#已登记的点)），所以可能缺少从一份到下一份的 `REACHES`。
 - 层号 01 或 77 的 `DataItem` 是 EXTERNAL、是带 EXTERNAL 的文件的记录，或是其他类可以使用的类或对象的数据时，带 `unknown: ["external"]`：其他源文件的程序可以读写它，`REACHES` 中没有这一点（[数据流](#数据流)）。
@@ -581,6 +630,8 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 ## 旧版本写出的图
 
 **旧格式的基础层会被拒绝，请用 `analyze -o` 重新写并重新导入。** 源程序中有下表所列内容时，同样的源程序得到不同的图（由 `apps/cobaltite-cli/tests/graph/cases` 和 `apps/cobaltite-cli/tests/graph_warnings.rs` 的用例测试）。
+
+格式 24 把 Oracle 语句中的密码写作 `***`（[密码](#密码)），另有下面第二个表中的差别。
 
 | 源程序中 | 格式 22 的图 | 格式 23 的图 |
 | --- | --- | --- |
@@ -609,8 +660,25 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 | 对 Cobaltite 执行的例程的 `CALL`，如 `CBL_TOUPPER` 或 `X"F4"` | 同上，每个 `BY REFERENCE` 参数的 `USES` 为 `update` | 带 `executed: true` 的 `Routine`；`USES` 按例程的页面为 `read`、`write` 或 `update`，`REACHES` 也照此。`USES` 不考虑另一个文件中的同名程序 |
 | 十六进制字面量的 `CALL` | 没有程序 | 它所指的程序或例程 |
 | 每个对象或每次调用各有一份的数据项上的 `STATIC`（Micro Focus） | 不说明 | `unknown` 中有 `static` |
+| 使用 `SELF` 或类对象数据的类的 `PROCEDURE DIVISION`，或类没有 `CLASS-OBJECT` 段而有 `LOCAL-STORAGE SECTION`（Micro Focus） | 语句属于类 `ACCOUNT` | 属于 `ACCOUNT/CLASS-OBJECT/INITIALIZATION`，并有类对象数据的 `USES` |
 
-格式 22 的读取程序不认识 `unknown` 的这些值：语句的 `abend`、`abend-program`、`handle-condition`、`handle-label`、`inherited-data`、`member`、`option`、`pointer`、`subscript`，以及 `DataItem` 的 `static`。不看它们，不可知的边就像不存在的边。
+| 源程序中 | 格式 23 的图 | 格式 24 的图 |
+| --- | --- | --- |
+| `T(1)` 和 `T(2)`、项的一部分、REDEFINES 和 RENAMES；在组项之后写的字段；对含 FILLER 的组项的 INITIALIZE，或带 REPLACING 的 INITIALIZE | 没有共同字节的项之间有 `REACHES`，写组项也到达该字段；INITIALIZE 之前的写都不再到达 | 按字节的 `REACHES`（[数据流](#数据流)）；带 REPLACING 的 INITIALIZE 有它所设置各项的 `USES` |
+| 含有带 DEPENDING ON 的表的组项 | 没有计数项的 `USES` | 带 `implicit` 的 `read`，以及它的 `REACHES` |
+| INDEXED BY 的索引名，如 `SET IX UP BY 1`、`T(IX)`、`PERFORM VARYING IX` 或 SEARCH 中的 | 不说明 | `usage: index-name` 的 `DataItem`，以及它的 `USES` 和 `REACHES` |
+| 程序中的 RETURN-CODE | 不说明 | 带 `special_register` 的 `DataItem`，每个 CALL、GOBACK、EXIT PROGRAM 和 STOP RUN 的 `USES`，以及 `REACHES`；不知道 CALL 或 EXEC SQL 留下什么时，`unknown` 中有 `return-code`；CALL 的 `sets_return_code` 和 `Program` 的 `hands_on_return_code` |
+| 其他特殊寄存器、CD 的字段、节的参数、Pro\*COBOL 的上下文和 ORACA | 不说明，或 `any` | 它们的 `USES` 和 `REACHES` |
+| GENERATE 和 TERMINATE | 没有 `USES` | 报表各项带 `implicit` 的 `read`，以及 `REACHES`；会执行 USE 过程时，`unknown` 中有 `use-reporting` |
+| EXEC CICS 的选项，如 LOAD 的 ENTRY 或 WEB READ 的 VALUELENGTH | `any` | 按其页面为 `read`、`write` 或 `update`，以及 `REACHES` |
+| 屏幕的 DISPLAY 和 ACCEPT | 没有 FROM、TO、USING 各项的 `USES` | 带 `implicit` 的 `read` 和 `write`，以及 `REACHES` |
+| 有 CRT STATUS 时格式 1 的 `ACCEPT X`（Micro Focus） | CRT STATUS 被写 | 不被写 |
+| `FUNCTION LENGTH(X)` | X 的 `read` | `length` |
+| 循环体中写 N 的 PERFORM N TIMES | 该写到 PERFORM 的 `REACHES` | 没有 |
+| 任何路径都不到达的段落中的写 | 到可能执行的语句的 `REACHES` | 没有 |
+| 内层程序的 I/O 语句，外层有 USE GLOBAL 过程 | 不说明 | `unknown` 中有 `use-global` |
+
+格式 22 的读取程序不认识 `unknown` 的这些值：语句的 `abend`、`abend-program`、`handle-condition`、`handle-label`、`inherited-data`、`member`、`option`、`pointer`、`subscript`，以及 `DataItem` 的 `static`。不看它们，不可知的边就像不存在的边。格式 23 的读取程序不认识语句的 `return-code`、`use-global`、`use-reporting` 和 `oraca-text`，以及 `DataItem` 的 `register`。
 
 - [单元、键与清单](units.md#单元键与清单)
 - [上层](units.md#上层)

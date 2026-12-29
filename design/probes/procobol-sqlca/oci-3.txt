@@ -1,0 +1,211 @@
+EXEC CREATE TABLE NG (K NUMBER, V NUMBER) | rc 0 rows 0 
+EXEC INSERT INTO NG SELECT LEVEL, CASE LEVEL WHEN 2 THEN NULL WHEN 3 THEN NULL ELSE LEVEL END FROM DUAL CONNECT BY  | rc 0 rows 6 
+CUR n 1 prefetch None SELECT 10/(K-1) FROM NG
+  execute -1 1476 ORA-01476: divisor is equal to zero
+CUR n 1 prefetch None SELECT 10/(K-2) FROM NG
+  execute 0 
+  fetch 1 rc 0 rows 1 
+      [[(0, 0, b'\xf6\xff')]]
+  fetch 2 rc -1 rows 1 1476 ORA-01476: divisor is equal to zero
+      [[(0, 0, b'\xf6\xff')]]
+CUR n 1 prefetch None SELECT 10/(K-1) FROM NG ORDER BY K
+  execute -1 1476 ORA-01476: divisor is equal to zero
+CUR n 1 prefetch None SELECT 10/(K-4) FROM NG ORDER BY 1
+  execute -1 1476 ORA-01476: divisor is equal to zero
+CUR n 1 prefetch None SELECT SUM(10/(K-4)) FROM NG
+  execute -1 1476 ORA-01476: divisor is equal to zero
+CUR n 1 prefetch None SELECT K FROM NG WHERE K > TO_NUMBER('x')
+  execute -1 1722 ORA-01722: unable to convert string value containing 'x' to a number: 
+CUR n 1 prefetch None SELECT 10/(K-1) FROM NG FOR UPDATE
+  execute -1 1476 ORA-01476: divisor is equal to zero
+CUR n 1 prefetch None SELECT COUNT(V) FROM NG
+  execute 0 
+  fetch 1 rc 1 rows 1 24347 ORA-24347: Warning of a NULL column in an aggregate function
+      [[(0, 0, b'\x04\x00')]]
+  fetch 2 rc 100 rows 1 1403 ORA-01403: no data found
+      [[(0, 0, b'\x04\x00')]]
+CUR n 1 prefetch 0 SELECT 10/(K-1) FROM NG
+  execute 0 
+  fetch 1 rc -1 rows 0 1476 ORA-01476: divisor is equal to zero
+      [[(77, 0, b'\x07\x07')]]
+  fetch 2 rc -1 rows 0 1002 ORA-01002: fetch out of sequence
+      [[(77, 0, b'\x07\x07')]]
+CUR n 1 prefetch 0 SELECT 10/(K-2) FROM NG
+  execute 0 
+  fetch 1 rc 0 rows 1 
+      [[(0, 0, b'\xf6\xff')]]
+  fetch 2 rc -1 rows 1 1476 ORA-01476: divisor is equal to zero
+      [[(0, 0, b'\xf6\xff')]]
+CUR n 1 prefetch 0 SELECT 10/(K-1) FROM NG ORDER BY K
+  execute 0 
+  fetch 1 rc -1 rows 0 1476 ORA-01476: divisor is equal to zero
+      [[(77, 0, b'\x07\x07')]]
+  fetch 2 rc -1 rows 0 1002 ORA-01002: fetch out of sequence
+      [[(77, 0, b'\x07\x07')]]
+CUR n 1 prefetch 0 SELECT 10/(K-4) FROM NG ORDER BY 1
+  execute 0 
+  fetch 1 rc -1 rows 0 1476 ORA-01476: divisor is equal to zero
+      [[(77, 0, b'\x07\x07')]]
+  fetch 2 rc -1 rows 0 1002 ORA-01002: fetch out of sequence
+      [[(77, 0, b'\x07\x07')]]
+CUR n 1 prefetch 0 SELECT SUM(10/(K-4)) FROM NG
+  execute 0 
+  fetch 1 rc -1 rows 0 1476 ORA-01476: divisor is equal to zero
+      [[(77, 0, b'\x07\x07')]]
+  fetch 2 rc -1 rows 0 1002 ORA-01002: fetch out of sequence
+      [[(77, 0, b'\x07\x07')]]
+CUR n 1 prefetch 0 SELECT K FROM NG WHERE K > TO_NUMBER('x')
+  execute 0 
+  fetch 1 rc -1 rows 0 1722 ORA-01722: unable to convert string value containing 'x' to a number: 
+      [[(77, 0, b'\x07\x07')]]
+  fetch 2 rc -1 rows 0 1002 ORA-01002: fetch out of sequence
+      [[(77, 0, b'\x07\x07')]]
+CUR n 1 prefetch 0 SELECT 10/(K-1) FROM NG FOR UPDATE
+  execute 0 
+  fetch 1 rc -1 rows 0 1476 ORA-01476: divisor is equal to zero
+      [[(77, 0, b'\x07\x07')]]
+  fetch 2 rc -1 rows 0 1002 ORA-01002: fetch out of sequence
+      [[(77, 0, b'\x07\x07')]]
+CUR n 1 prefetch 0 SELECT COUNT(V) FROM NG
+  execute 0 
+  fetch 1 rc 1 rows 1 24347 ORA-24347: Warning of a NULL column in an aggregate function
+      [[(0, 0, b'\x04\x00')]]
+  fetch 2 rc 100 rows 1 1403 ORA-01403: no data found
+      [[(0, 0, b'\x04\x00')]]
+CUR n 1 prefetch 1 SELECT 10/(K-1) FROM NG
+  execute -1 1476 ORA-01476: divisor is equal to zero
+CUR n 1 prefetch 1 SELECT 10/(K-2) FROM NG
+  execute 0 
+  fetch 1 rc 0 rows 1 
+      [[(0, 0, b'\xf6\xff')]]
+  fetch 2 rc -1 rows 1 1476 ORA-01476: divisor is equal to zero
+      [[(0, 0, b'\xf6\xff')]]
+CUR n 1 prefetch 1 SELECT 10/(K-1) FROM NG ORDER BY K
+  execute -1 1476 ORA-01476: divisor is equal to zero
+CUR n 1 prefetch 1 SELECT 10/(K-4) FROM NG ORDER BY 1
+  execute -1 1476 ORA-01476: divisor is equal to zero
+CUR n 1 prefetch 1 SELECT SUM(10/(K-4)) FROM NG
+  execute -1 1476 ORA-01476: divisor is equal to zero
+CUR n 1 prefetch 1 SELECT K FROM NG WHERE K > TO_NUMBER('x')
+  execute -1 1722 ORA-01722: unable to convert string value containing 'x' to a number: 
+CUR n 1 prefetch 1 SELECT 10/(K-1) FROM NG FOR UPDATE
+  execute -1 1476 ORA-01476: divisor is equal to zero
+CUR n 1 prefetch 1 SELECT COUNT(V) FROM NG
+  execute 0 
+  fetch 1 rc 1 rows 1 24347 ORA-24347: Warning of a NULL column in an aggregate function
+      [[(0, 0, b'\x04\x00')]]
+  fetch 2 rc 100 rows 1 1403 ORA-01403: no data found
+      [[(0, 0, b'\x04\x00')]]
+CUR n 1 prefetch 2 SELECT 10/(K-1) FROM NG
+  execute -1 1476 ORA-01476: divisor is equal to zero
+CUR n 1 prefetch 2 SELECT 10/(K-2) FROM NG
+  execute -1 1476 ORA-01476: divisor is equal to zero
+CUR n 1 prefetch 2 SELECT 10/(K-1) FROM NG ORDER BY K
+  execute -1 1476 ORA-01476: divisor is equal to zero
+CUR n 1 prefetch 2 SELECT 10/(K-4) FROM NG ORDER BY 1
+  execute -1 1476 ORA-01476: divisor is equal to zero
+CUR n 1 prefetch 2 SELECT SUM(10/(K-4)) FROM NG
+  execute -1 1476 ORA-01476: divisor is equal to zero
+CUR n 1 prefetch 2 SELECT K FROM NG WHERE K > TO_NUMBER('x')
+  execute -1 1722 ORA-01722: unable to convert string value containing 'x' to a number: 
+CUR n 1 prefetch 2 SELECT 10/(K-1) FROM NG FOR UPDATE
+  execute -1 1476 ORA-01476: divisor is equal to zero
+CUR n 1 prefetch 2 SELECT COUNT(V) FROM NG
+  execute 0 
+  fetch 1 rc 1 rows 1 24347 ORA-24347: Warning of a NULL column in an aggregate function
+      [[(0, 0, b'\x04\x00')]]
+  fetch 2 rc 100 rows 1 1403 ORA-01403: no data found
+      [[(0, 0, b'\x04\x00')]]
+CUR n 1 prefetch 0 SELECT 5 FROM DUAL
+  execute 0 
+  fetch 1 rc -1 rows 0 24353 ORA-24353: user buffer too small to accommodate COBOL display type
+      [[(77, 24353, b'777')]]
+CUR n 1 prefetch 0 SELECT -5 FROM DUAL
+  execute 0 
+  fetch 1 rc -1 rows 0 24353 ORA-24353: user buffer too small to accommodate COBOL display type
+      [[(77, 24353, b'777')]]
+CUR n 1 prefetch 0 SELECT 999 FROM DUAL
+  execute 0 
+  fetch 1 rc -1 rows 0 24353 ORA-24353: user buffer too small to accommodate COBOL display type
+      [[(77, 24353, b'777')]]
+CUR n 1 prefetch 0 SELECT 1000 FROM DUAL
+  execute 0 
+  fetch 1 rc -1 rows 0 24353 ORA-24353: user buffer too small to accommodate COBOL display type
+      [[(77, 24353, b'777')]]
+CUR n 1 prefetch 0 SELECT 99999 FROM DUAL
+  execute 0 
+  fetch 1 rc -1 rows 0 24353 ORA-24353: user buffer too small to accommodate COBOL display type
+      [[(77, 24353, b'777')]]
+CUR n 1 prefetch 0 SELECT 5 FROM DUAL
+  execute 0 
+  fetch 1 rc -1 rows 0 24353 ORA-24353: user buffer too small to accommodate COBOL display type
+      [[(77, 24353, b'7777')]]
+CUR n 1 prefetch 0 SELECT -5 FROM DUAL
+  execute 0 
+  fetch 1 rc -1 rows 0 24353 ORA-24353: user buffer too small to accommodate COBOL display type
+      [[(77, 24353, b'7777')]]
+CUR n 1 prefetch 0 SELECT 999 FROM DUAL
+  execute 0 
+  fetch 1 rc -1 rows 0 24353 ORA-24353: user buffer too small to accommodate COBOL display type
+      [[(77, 24353, b'7777')]]
+CUR n 1 prefetch 0 SELECT 1000 FROM DUAL
+  execute 0 
+  fetch 1 rc -1 rows 0 24353 ORA-24353: user buffer too small to accommodate COBOL display type
+      [[(77, 24353, b'7777')]]
+CUR n 1 prefetch 0 SELECT 99999 FROM DUAL
+  execute 0 
+  fetch 1 rc -1 rows 0 24353 ORA-24353: user buffer too small to accommodate COBOL display type
+      [[(77, 24353, b'7777')]]
+CUR n 1 prefetch 0 SELECT 5 FROM DUAL
+  execute 0 
+  fetch 1 rc -1 rows 0 24353 ORA-24353: user buffer too small to accommodate COBOL display type
+      [[(77, 24353, b'77777')]]
+CUR n 1 prefetch 0 SELECT -5 FROM DUAL
+  execute 0 
+  fetch 1 rc -1 rows 0 24353 ORA-24353: user buffer too small to accommodate COBOL display type
+      [[(77, 24353, b'77777')]]
+CUR n 1 prefetch 0 SELECT 999 FROM DUAL
+  execute 0 
+  fetch 1 rc -1 rows 0 24353 ORA-24353: user buffer too small to accommodate COBOL display type
+      [[(77, 24353, b'77777')]]
+CUR n 1 prefetch 0 SELECT 1000 FROM DUAL
+  execute 0 
+  fetch 1 rc -1 rows 0 24353 ORA-24353: user buffer too small to accommodate COBOL display type
+      [[(77, 24353, b'77777')]]
+CUR n 1 prefetch 0 SELECT 99999 FROM DUAL
+  execute 0 
+  fetch 1 rc -1 rows 0 24353 ORA-24353: user buffer too small to accommodate COBOL display type
+      [[(77, 24353, b'77777')]]
+CUR n 1 prefetch 0 SELECT 5 FROM DUAL
+  execute 0 
+  fetch 1 rc 0 rows 1 
+      [[(0, 0, b'+500')]]
+CUR n 1 prefetch 0 SELECT -5 FROM DUAL
+  execute 0 
+  fetch 1 rc 0 rows 1 
+      [[(0, 0, b'-500')]]
+CUR n 1 prefetch 0 SELECT 999 FROM DUAL
+  execute 0 
+  fetch 1 rc -1 rows 0 1457 ORA-01457: converting column overflows decimal datatype
+      [[(77, 1457, b'7777')]]
+CUR n 1 prefetch 0 SELECT 9999 FROM DUAL
+  execute 0 
+  fetch 1 rc -1 rows 0 1457 ORA-01457: converting column overflows decimal datatype
+      [[(77, 1457, b'7777')]]
+CUR n 1 prefetch 0 SELECT 5 FROM DUAL
+  execute 0 
+  fetch 1 rc 0 rows 1 
+      [[(0, 0, b'+0000')]]
+CUR n 1 prefetch 0 SELECT -5 FROM DUAL
+  execute 0 
+  fetch 1 rc 0 rows 1 
+      [[(0, 0, b'-0000')]]
+CUR n 1 prefetch 0 SELECT 999 FROM DUAL
+  execute 0 
+  fetch 1 rc -1 rows 0 1457 ORA-01457: converting column overflows decimal datatype
+      [[(77, 1457, b'77777')]]
+CUR n 1 prefetch 0 SELECT 9999 FROM DUAL
+  execute 0 
+  fetch 1 rc -1 rows 0 1457 ORA-01457: converting column overflows decimal datatype
+      [[(77, 1457, b'77777')]]
+EXEC DROP TABLE NG PURGE | rc 0 rows 0 

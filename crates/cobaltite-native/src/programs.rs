@@ -7,6 +7,7 @@ use std::io::Write;
 use cobaltite_rules::libraries;
 use cobaltite_runtime::connection::Connection;
 use cobaltite_runtime::files;
+use cobaltite_runtime::performs::{no_room_for_call, MOST_FOR_CALLS};
 use cobaltite_runtime::programs::{self, Named};
 use cobaltite_runtime::statements;
 
@@ -23,6 +24,10 @@ impl Named for ProgramMeta {
 
     fn is_common(&self) -> bool {
         self.is_common
+    }
+
+    fn is_seen_inside(&self) -> bool {
+        self.is_seen_inside
     }
 
     fn is_program(&self) -> bool {
@@ -46,6 +51,14 @@ pub(crate) unsafe fn name_in(ctx: &mut Ctx, ptr: *const u8, len: u64) -> String 
     // Of the program which makes the CALL, as in the interpreter: the programs of a run can be of several dialects.
     let library = ctx.meta.programs.get(ctx.running()).and_then(|p| p.library);
     ctx.name_as_in_item(bytes(ptr, len), library, |_| "the name of the program".to_string())
+}
+
+/// Puts what it has at first into an EXTERNAL record, whose global variable starts with zeros.
+pub(crate) fn start_external(record: *mut u8, size: u64, start: &crate::meta::ExternalStart) {
+    if start.first != 0 {
+        // SAFETY: the EXTERNAL record, which has at least this size, and which no program has used.
+        start.fill(unsafe { std::slice::from_raw_parts_mut(record, size as usize) });
+    }
 }
 
 impl Ctx {
@@ -216,10 +229,16 @@ impl Ctx {
             }
         }
         let p = &self.meta.programs[id];
-        for (g, name, size) in &p.externals {
+        for (g, name, size, start) in &p.externals {
             let g = *g as usize;
             match self.first_records[g] {
-                None => self.first_records[g] = Some(*size),
+                None => {
+                    self.first_records[g] = Some(*size);
+                    // Where it is is not known yet for the program which runs first, see `cbl_memories`.
+                    if let Some(&record) = self.externals.get(g) {
+                        start_external(record, *size, start);
+                    }
+                }
                 Some(first) => {
                     if let Err(text) = programs::external_record(name, *size as usize, &p.name, first as usize, p.rules.externals_can_be_shorter) {
                         self.fail(&text);
@@ -243,8 +262,11 @@ impl Ctx {
                 let displayed = self.out.flush().and(self.errors.flush());
                 result = result.and(displayed.map_err(|e| e.to_string()));
             }
-            if c.opened.is_open() && c.opened.close() != files::OK {
+            if c.opened.is_open() && c.opened.close_left() != files::OK {
                 result = result.and(Err(files::not_closed_text(&self.meta.files[f].name)));
+            }
+            if let Some(why) = c.opened.take_refusal() {
+                result = crate::refused_left(why, result, false, &mut self.errors, |why| why);
             }
             if let Some(text) = c.opened.take_unsaved() {
                 result = result.and(self.errors.write_all(text.as_bytes()).map_err(|e| e.to_string()));
@@ -257,7 +279,7 @@ impl Ctx {
         if let Err(e) = result {
             // As `cobaltite run` reports what cannot be written, without a place.
             self.close_after_failure();
-            if !self.failed_for_runner(&e, false) {
+            if !self.failed_for_runner(&e, e.starts_with("not supported")) {
                 eprintln!("{e}");
             }
             self.exit(3);
@@ -376,6 +398,10 @@ pub extern "C" fn cbl_calls(ctx: &mut Ctx, id: u32, is_dynamic: bool) {
     ctx.called_as(id as usize, is_dynamic);
 }
 
+/// So many bytes of the stack are not for calls of RECURSIVE programs: a statement and the message need some, and the stack of the
+/// main thread of Windows has 1 MB.
+const LEFT_OF_STACK: usize = 256 << 10;
+
 /// After the arguments of a CALL of program `id`: if it has not come back yet, the run ends unless
 /// it is RECURSIVE, as the interpreter's `is_called_again` decides.
 #[no_mangle]
@@ -389,6 +415,14 @@ pub extern "C" fn cbl_called_again(ctx: &mut Ctx, id: u32) {
         }
         if p.has_pointers {
             let text = statements::called_again_with_pointers(&p.name);
+            ctx.fail(&text);
+        }
+        // What `cbl_activation` gives each call, and the stack, of which some is left for what the program does in the call.
+        let own = p.local.iter().map(|&(_, end)| end as usize).max().unwrap_or(0);
+        let here = &own as *const usize as usize;
+        let is_full = ctx.end_of_stack.is_some_and(|end| here.saturating_sub(end) < LEFT_OF_STACK);
+        if is_full || (ctx.active[id] as usize).saturating_mul(own) > MOST_FOR_CALLS {
+            let text = no_room_for_call(&p.name);
             ctx.fail(&text);
         }
     }

@@ -8,7 +8,7 @@ Related: [the rule](../execution/semantic-rules.md) · [your own rule files](rul
 
 ## Who is affected
 
-- Dialects: `IBM`, `ISO:1985` and `MF`. GnuCOBOL converts as before.
+- Dialects: `IBM`, `ISO:1985` and `MF`. For GnuCOBOL see [below](#gnucobol).
 - The file has `RECORD VARYING`. For line sequential files of Micro Focus the clause has no effect, so `INTO` converts there.
 - The result can change in two cases:
   - The item after `INTO` is elementary and numeric, edited or `JUSTIFIED`, whatever the record is: an elementary item, a group, or several descriptions.
@@ -74,3 +74,37 @@ On the command line:
 ```sh
 cobaltite run --rules into.toml --dialect IBM shows.cbl
 ```
+
+## GnuCOBOL
+
+**With the dialect `GC`, `INTO` of `READ` and `RETURN` moves the characters of the record, as cobc 3.2 does, for every file.** Older versions of Cobaltite moved the number, so the result changes for a record which is one numeric item with decimals, a sign or another usage than `DISPLAY`.
+
+```cobol
+       identification division.
+       program-id. price.
+       environment division.
+       input-output section.
+       file-control.
+           select f assign to "f.dat".
+       data division.
+       file section.
+       fd f.
+       01 r             pic 9(3)v9.
+       working-storage section.
+       01 amount        pic zz9.99.
+       procedure division.
+       main-paragraph.
+           open output f.
+           move 12.3 to r.
+           write r.
+           close f.
+           open input f.
+           read f into amount.
+           display "into: " amount.
+           move r to amount.
+           display "move: " amount.
+           close f.
+           stop run.
+```
+
+It shows `into: 123.00` and `move:  12.30`; older versions showed 12.30 for both. A record with a sign or in `COMP-3` gives zero, or [stops the program](characters-to-numbers.md#when-the-program-stops) where the receiver is an integer of `USAGE DISPLAY`: cobc has no number there. To have the number, write `READ` without `INTO` and a `MOVE` after it.

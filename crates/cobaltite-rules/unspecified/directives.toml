@@ -470,6 +470,35 @@ values = ["written"]
 value = "written"
 why = "the text is written as a last record, so that nothing which was displayed is lost"
 
+[UDI081]
+name = "unspecified.directives.acusync-boundary"
+class = "unknown"
+scope = "MF"
+what = "the boundary of an item with SYNCHRONIZED under ACUSYNC which is longer than 8 bytes, or whose boundary is above the value of MFSYNC, the length of a group with such an item and an OCCURS DEPENDING ON, and the place of such an item which redefines one that is not on its boundary"
+searched = "GUID-363C40C7 (ACUSYNC) of 2.3 to 11.0 and wku1742953109718 of 12.0, which has groups with a DOUBLE SYNC item always on 8 bytes; HRCDRHCDIR83 (MFSYNC), whose value is the maximum boundary; BKRFRFDATAS046 of extend 10.2 and the Reference Manual of ACUCOBOL-GT 8.1.3, 5.7.1.11, whose boundaries end at 8 bytes; GUID-338E190E (ACU), which sets ACUSYNC with MFSYNC\"8\"; the option -Dl4 of ACUCOBOL-GT in BKRFRFDATAS046, which cuts the boundaries back to 4 bytes, and which no page says MFSYNC\"4\" to be; HRLHLHPDF40K (REDEFINES) and HRLHLHPDF40N (SYNCHRONIZED), which have nothing on the boundary of a redefinition (docs/evidence/micro-focus.md#mf-binlit-acusync-current-date)"
+
+[UDI082]
+name = "unspecified.directives.current-date-long-year"
+class = "unknown"
+scope = "MF"
+what = "the 8 characters of the special register CURRENT-DATE with CURRENT-DATE\"MMDDYYYY\", the default of Server Express 2.0 and 2.2, and \"DDMMYYYY\""
+searched = "cyadir of Server Express 2.0 to 5.1, which has the two values and not the form which they give, while the register stays X(8) with MM/DD/YY in the Language Reference (HRLHLHCLANU020); cyadir of Object COBOL 4.1 and HRCDRHCDIR2C of 2.1 to 11.0, which have only years of two digits (docs/evidence/micro-focus.md#mf-binlit-acusync-current-date)"
+
+[UDI083]
+name = "unspecified.directives.binlit-numeric-size"
+class = "unknown"
+scope = "MF"
+what = "how many digits a b\"\" literal has which is a number, by BINLIT\"NUMERIC\" or without BINLIT, where its size counts: in DISPLAY, a MOVE to or a comparison with characters, LENGTH OF, an argument of a CALL; and how many it can have, above the 64 which H\"\" can stand for"
+searched = "GUID-9B910ADC (BINLIT) of Visual COBOL and Enterprise Developer 2.3 to 11.0 and let1742953133352 of 12.0, which have the literal treated as numeric and nothing of its size; HRLHLHCLANU014F002 (numeric literals), which does not have the form (docs/evidence/micro-focus.md#mf-binlit-acusync-current-date)"
+
+# IDENTIFIERLEN, which cuts words and not literals.
+[UDI080]
+name = "unspecified.directives.identifierlen-whole-program-name"
+class = "unknown"
+scope = "MF"
+what = "which program a CALL or CANCEL finds with the whole name of a program whose word in PROGRAM-ID is longer than IDENTIFIERLEN"
+searched = "GUID-E0DE015B (IDENTIFIERLEN) of Visual COBOL 11.0 and its page of 12.0, which speak of identifier names; COBCH1006 of the messages of 12.0, by which the word is cut; HRCDRHCDIR99 (TRUNCCALLNAME), whose default does not cut the name of CALL; HRLHLHPDF902 (CALL), by which the system then looks for a file with that name, whose name is that of the user"
+
 [retired]
 UDI012 = "INIT of OpenESQL whose connection fails: SQLCODE is -1, \"Autoconnect failure\" (SQLCODE Values, hqm1742952528237 of the messages of Visual COBOL 12.0), which is executed (T0513)"
 UDI041 = "proposed by the inventory (T0356) for a test of OLDCOPY, the same place as UDI031 (T0361)"
@@ -485,3 +514,7 @@ UDI050 = "proposed by the inventory (T0356) for a test of CASE with FOLD-CALL-NA
 UDI051 = "proposed by the inventory (T0356) for a test of LITVAL-SIZE with addresses of 8 bytes, the same place as UDI038 (T0361)"
 UDI052 = "proposed by the inventory (T0356) for a test of CURRENCY-SIGN with a lower-case letter, the same place as UDI015 (T0361)"
 UDI060 = "proposed by the inventory (T0356) as UDI007 for AUTOCLOSE of PREPROCESS\"window1\": what it does is told (BKUIUIWNSYS004) and not done here, a limit of Cobaltite, not a point (T0361)"
+
+# The names which they had: a setting which still has one is told why it went away.
+[retired-names]
+"unspecified.directives.init-connect-fails" = "UDI012"

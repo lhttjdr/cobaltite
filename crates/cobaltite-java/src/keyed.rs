@@ -92,6 +92,9 @@ impl<'a> Translator<'a> {
             let method = if key.duplicates { "keyWithDuplicates" } else { "key" };
             let (start, length) = (key.place.start + 1, key.place.len());
             more += &format!(".{method}(\"{}\", {start}, {length})", self.key_name(file, i));
+            if let Some(character) = key.sparse {
+                more += &format!(".suppressing({character})");
+            }
         }
         match self.ir.files[file].organization {
             Organization::Varying => more += ".varying()",

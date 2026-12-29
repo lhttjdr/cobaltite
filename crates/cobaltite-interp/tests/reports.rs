@@ -280,6 +280,16 @@ fn refused_reports() {
     both(PAGE, DETAIL, "SUPPRESS PRINTING.", "SUPPRESS is only possible");
     both(PAGE, DETAIL, "MOVE 1 TO LINE-COUNTER.", "only the statements for reports can change LINE-COUNTER");
     both(PAGE, "01 D TYPE DE LINE PLUS 1.@D 01 P TYPE PH LINE 1.@PH", "GENERATE P.", "P is not a DETAIL");
+    // GENERATE of the report needs that there is at most one DETAIL (HRLHLHRWRI11, HRLHLHRWRI17; X3.23-1985, XIII-56 and 66). cobc 3.2
+    // takes several, and so does IBM (SC26-4301-03, p. 214).
+    let two = format!("{DETAIL}01 E TYPE DE LINE PLUS 1.@E ");
+    for dialect in [Dialect::Iso1985, Dialect::MicroFocus] {
+        report(PAGE, &two, "GENERATE R.").refused(dialect, "the report R has more than one DETAIL, and then GENERATE has to name one of them and not the report");
+        assert!(lowered(&report(PAGE, &two, "GENERATE E.").source("f"), dialect).is_ok());
+    }
+    for dialect in [Dialect::GnuCobol, Dialect::Ibm] {
+        assert!(lowered(&report(PAGE, &two, "GENERATE R.").source("f"), dialect).is_ok());
+    }
     // Unclear or wrong with cobc 3.2.
     let gnucobol = |description: &str, groups: &str, expected: &str| {
         report(description, groups, "").refused(Dialect::GnuCobol, expected);

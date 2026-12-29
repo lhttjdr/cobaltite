@@ -7,9 +7,11 @@ name = "IBM-run"
 arithmetic = "limited"
 division-by-zero = "error"
 # "The result of subtracting the product of the quotient and the divisor from the dividend" (DIVIDE
-# of the Language Reference of Enterprise COBOL 6.4, page 338) does not tell which quotient; by
-# REMAINDER"2" of Micro Focus all IBM compilers take one with a sign and digits enough (HRCDRHCDIR96).
-remainder = "whole-quotient"
+# of the Language Reference of Enterprise COBOL 6.4, page 338), and "identifier-3, the quotient": so its last
+# digit is that of identifier-3. Whether a sign, or first digits, which identifier-3 has not count, it does not
+# tell; by REMAINDER"2" of Micro Focus all IBM compilers take one with a sign and digits enough (HRCDRHCDIR96).
+# With P in the PICTURE of identifier-3, and ROUNDED or editing, it is the point UAR026.
+remainder = "intermediate-field"
 data-without-value = "low-values"
 separate-signs-without-value = "as-others"
 max-digits = 18
@@ -53,6 +55,10 @@ quote = "quotation-mark"
 integer-dates = "ansi"
 program-names = "ibm-compat"
 inspect = "by-position"
+# "Evaluation of subscripts, reference modification, variable-lengths, variable locations, and function-identifiers is
+# performed only once, at the beginning" (STRING, Language Reference of 6.4, p. 487; UNSTRING, pp. 498-499);
+# INSPECT "only once as the first operation" (p. 360).
+string-subscripts = "once"
 search-varying = "by-one"
 # "NOT in any other position is considered a logical operator", and is "not propagated through the abbreviated
 # combined relation condition" (Language Reference of 6.4, p. 287 and rule 3 of p. 288); no relational operator is a
@@ -85,24 +91,33 @@ objects = "java"
 # For the class library of Micro Focus, whose "isDBCSEnvironment" asks the system.
 dbcs-environment = "system"
 recursion = "local-storage"
+# A COMMON program can be called from the program around it and what is in that, but not from inside itself (Language
+# Reference 6.4, "Conventions for program-names", page 114 of the PDF).
+finding-programs = "standard"
 external-records = "same-length"
 collating-sequence = "inherited"
 ord-and-char = "by-sequence"
 # The argument of NUMVAL-F has its sign only before the number (p. 609 of SC27-8713-03).
 numval-f-sign = "before"
-# Not done for this dialect: what its manuals forbid was not looked up.
-string-operands = "not-checked"
-# Not done for this dialect: what it does was not looked up.
-fractional-position = "not-supported"
-# Not done for this dialect: what it does was not looked up.
-unstring = "display-only"
-# Not done for this dialect: what it does was not looked up.
-numval-comma = "not-supported"
+# The POINTER of STRING and UNSTRING holds 1 more than the size of the text (pp. 458, 466 of SC27-8713-03), DELIMITER IN and COUNT IN
+# need DELIMITED BY (p. 467), and REVERSE, UPPER-CASE, LOWER-CASE and TRIM take no number (pp. 627, 663, 589, 657). The target of
+# STRING can be a group: it only has to be of USAGE DISPLAY (p. 459).
+string-operands = "groups-allowed"
+# "a fixed-point noninteger, truncation occurs ... a floating-point noninteger, rounding occurs" (p. 110 of the Programming Guide of
+# 6.4, SC27-8714-03; the same in 2.2 of OS/390 & VM, p. 87, to 6.5, p. 116). To which side .5 goes is not told: UAR023.
+fractional-position = "cut-or-nearest"
+# The receiving items are of USAGE DISPLAY or NATIONAL and not edited (p. 466 of SC27-8713-03); a function which gives characters is
+# taken apart as an alphanumeric item (p. 498).
+unstring = "display-and-functions"
+# "a comma must be used in argument-1 rather than a decimal point" (pp. 605, 609 of SC27-8713-03), "the functions of the comma and
+# decimal point in argument-1 are reversed" (p. 608); the tests go by the same rules (pp. 651, 654, 655).
+numval-comma = "exchanged"
 communication = "none"
 configuration = "none"
 debug-item = "cause"
 debug-subjects = "procedures"
-reports = "cobol-85"
+# The pages of COBOL 85, and the sums of the COBOL Report Writer Precompiler, SC26-4301-03, pp. 182, 183 and 214.
+reports = "ibm"
 
 [run.files]
 assigned-name = "after-last-hyphen"
@@ -180,6 +195,7 @@ tables = "native"
 "run.integer-dates" = "manual"
 "run.program-names" = "manual"
 "run.inspect" = "manual"
+"run.string-subscripts" = "manual"
 "run.search-varying" = "manual"
 "run.abbreviated-not" = "manual"
 "run.set-condition" = "manual"
@@ -194,6 +210,7 @@ tables = "native"
 "run.byte-order" = "manual"
 "run.objects" = "manual"
 "run.recursion" = "manual"
+"run.finding-programs" = "manual"
 "run.files.assigned-name" = "manual"
 "run.files.variable-contents" = "manual"
 "run.files.length-of-record" = "manual"
@@ -212,10 +229,10 @@ tables = "native"
 "run.collating-sequence" = "manual"
 "run.ord-and-char" = "manual"
 "run.numval-f-sign" = "manual"
-"run.string-operands" = "open"
-"run.fractional-position" = "open"
-"run.unstring" = "open"
-"run.numval-comma" = "open"
+"run.string-operands" = "manual"
+"run.fractional-position" = "manual"
+"run.unstring" = "manual"
+"run.numval-comma" = "manual"
 "run.communication" = "manual"
 "run.configuration" = "manual"
 "run.debug-item" = "manual"

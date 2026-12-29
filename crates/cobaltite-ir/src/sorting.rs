@@ -6,6 +6,7 @@ use cobaltite_core::trees::Tree;
 use cobaltite_semantics::{Definition, ItemId, ProgramId, Target};
 use cobaltite_runtime::{Number, Repr};
 
+use crate::length::Length;
 use crate::lower::Lowerer;
 use crate::statements::{part, Context};
 use crate::syntax::{error, nodes, parts, unsupported, upper, Result};
@@ -15,8 +16,13 @@ type Part = crate::syntax::Part;
 
 impl Lowerer<'_> {
     fn sort_file(&self, name: &Rc<Tree>) -> Result<FileId> {
-        match self.definition(name)? {
-            Some(Definition::File(i)) if self.program.files[i].is_sort_file => Ok(i),
+        // [MF] The class initialization code uses the File Section of its class (17.4 of lrooxt in Object COBOL 4.1).
+        let found = match self.is_class_initialization() {
+            true => self.resolved(name)?,
+            false => self.definition(name)?.map(|definition| Target { program: self.id, definition }),
+        };
+        match found {
+            Some(Target { program, definition: Definition::File(i) }) if self.around(program).is_some_and(|(_, l)| l.program.files[i].is_sort_file) => Ok(self.file_in(program, i)),
             _ => error(name, format!("{} is not a file with an SD", upper(name))),
         }
     }
@@ -48,7 +54,7 @@ impl Lowerer<'_> {
                 self.fits(from, file, &n)?;
                 let merges = is_merge.then(|| keys.clone());
                 self.add(Operation::SortUsing { file, from, merges }, &n);
-                self.after_use(file, from, s);
+                self.after_file(file, from, is_merge, s, &n);
             }
         }
         self.sort_procedure(s, "input")?;
@@ -58,8 +64,8 @@ impl Lowerer<'_> {
                 let to = self.file(&n)?;
                 self.check_index_format(to, &n)?;
                 self.fits(file, to, &n)?;
-                self.add(Operation::SortGiving { file, to }, &n);
-                self.after_use(file, to, s);
+                self.add(Operation::SortGiving { file, to, is_merge }, &n);
+                self.after_file(file, to, is_merge, s, &n);
             }
         }
         self.sort_procedure(s, "output")?;
@@ -68,7 +74,17 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    /// After USING and GIVING of the file `used`: performs its USE procedure if that is needed. 16 in SORT-RETURN then ends the SORT
+    /// After USING and GIVING of the file `used`.
+    fn after_file(&mut self, file: FileId, used: FileId, is_merge: bool, s: &Tree, n: &Tree) {
+        if self.rules.lines_of_micro_focus {
+            self.sort_declares(used, is_merge, n);
+            self.can_stop_itself(file, is_merge, n);
+        } else {
+            self.after_use(file, used, s);
+        }
+    }
+
+    /// Not for Micro Focus: performs its USE procedure of the file `used` if that is needed. 16 in SORT-RETURN then ends the SORT
     /// (HRLHLHCLANU020). Without that the program ends there: see [`cobaltite_runtime::sorting::after_use_text`].
     fn after_use(&mut self, file: FileId, used: FileId, s: &Tree) {
         if !self.rules.sort_performs_use() {
@@ -84,11 +100,38 @@ impl Lowerer<'_> {
         self.end(End::Jump(next), s, next);
     }
 
+    /// [MF] After what was done with a file of USING or GIVING: "any associated USE AFTER EXCEPTION procedures are executed"
+    /// (HRLHLHPDFC04, HRLHLHPDFA01). Then the SORT goes on, which closes the file, and that can need the procedure again.
+    fn sort_declares(&mut self, file: FileId, is_merge: bool, n: &Tree) {
+        let has_some = self.files[file].as_ref().is_some_and(|f| !f.declaratives.is_empty());
+        if !has_some {
+            return;
+        }
+        let (again, otherwise) = (self.block(), self.block());
+        self.end(End::Declare { file, then: again, otherwise }, n, again);
+        self.back_at(n);
+        self.add(Operation::SortDeclared { file, is_merge }, n);
+        self.end(End::Declare { file, then: again, otherwise }, n, otherwise);
+    }
+
     /// After RELEASE and RETURN, with which 16 in SORT-RETURN ends the SORT.
     fn can_stop(&mut self, file: FileId, s: &Tree) {
+        self.stops(file, false, s);
+    }
+
+    /// [MF] After a file of USING or GIVING. "You can set the SORT-RETURN special register to 16 in an error declarative or
+    /// input/output procedure [...]. The operation is terminated on the next RETURN or RELEASE statement" (HRLHLHPDFC04), so also on
+    /// one which the SORT does itself for its files. The page of MERGE has that for its output procedure only (HRLHLHPDFA01).
+    fn can_stop_itself(&mut self, file: FileId, is_merge: bool, s: &Tree) {
+        if !is_merge && self.rules.lines_of_micro_focus {
+            self.stops(file, true, s);
+        }
+    }
+
+    fn stops(&mut self, file: FileId, implied: bool, s: &Tree) {
         if self.sort_return.is_some() && !self.rules.sorts_without_files {
             let next = self.block();
-            self.end(End::StopSort { file, next }, s, next);
+            self.end(End::StopSort { file, implied, next }, s, next);
         }
     }
 
@@ -202,7 +245,7 @@ impl Lowerer<'_> {
 
     fn sort_keys(&self, file: FileId, node: &Rc<Tree>, keys: &mut Vec<SortKey>) -> Result<()> {
         for n in node.children_named("qualifiedDataName") {
-            let key = self.place(&n)?;
+            let key = self.place(&n, Length::Sent)?;
             self.floating_key(&key.kind, &n)?;
             check_key(&key.kind, &n)?;
             let Some(f) = &self.files[file] else { continue };

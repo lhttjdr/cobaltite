@@ -11,7 +11,8 @@
 //!   `EXEC SQL INCLUDE`, `copy/Rnn<tag>.cob`, one for each record and prefix, as Pro*COBOL reads
 //!   host variables only there ("files included with the COPY command should not contain definitions
 //!   of Host variables", Programmer's Guide 26, 2.2.8, GUID-0499C071); one record of `PGM0000` stays
-//!   a COPY, which `check` refuses where the SQL uses it.
+//!   a COPY, which `check` refuses where the SQL uses it. The error paragraphs are members too,
+//!   `copy/Enn<number of the program>.cob`, as their EXEC SQL is not read in a copybook of COPY.
 //!
 //! Everything comes from the number of each program, so the same arguments give the same files.
 //! Check it with `--dialect MF --sql oracle --preprocess -I copy`.
@@ -59,6 +60,14 @@ pub fn write_corpus_with(dir: &Path, programs: usize, lines: usize, members: boo
                     std::fs::write(copy.join(format!("{}.cob", member_name(record, &tag))), text).unwrap();
                 }
             }
+        }
+    }
+    if members {
+        // The error paragraphs have EXEC SQL, which Pro*COBOL reads in members of EXEC SQL INCLUDE only.
+        for (n, e) in (0..programs).flat_map(|n| (0..ERRORS).map(move |e| (n, e))) {
+            let text = error_paragraph(e).replace(":TAG:", &format!("PGM{n:04}"));
+            written += text.lines().count();
+            std::fs::write(copy.join(format!("E{e:02}{n:04}.cob")), text).unwrap();
         }
     }
     for n in 0..programs {
@@ -255,7 +264,10 @@ pub fn program_with(n: usize, programs: usize, lines: usize, members: bool) -> S
     s.push_str("           EXEC SQL COMMIT WORK END-EXEC\n           GOBACK.\n");
     s.push_str(&body);
     for e in 0..ERRORS {
-        let _ = writeln!(s, "           COPY ERR{e:02} REPLACING ==:TAG:== BY =={name}==.");
+        let _ = match members {
+            true => writeln!(s, "           EXEC SQL INCLUDE E{e:02}{n:04} END-EXEC."),
+            false => writeln!(s, "           COPY ERR{e:02} REPLACING ==:TAG:== BY =={name}==."),
+        };
     }
     let _ = writeln!(s, "       END PROGRAM {name}.");
     s

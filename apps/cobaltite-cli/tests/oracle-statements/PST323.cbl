@@ -1,0 +1,46 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PST323.
+      * PST323: FOR :n UPDATE with WHERE CURRENT OF and a host table.
+      * Expected: refused before the run: FOR cannot be used with
+      * CURRENT OF, whose only logical count is 1 (Programmer's Guide
+      * 10.2, 7-13, 7-5).
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+           EXEC SQL INCLUDE SQLCA END-EXEC.
+           EXEC SQL BEGIN DECLARE SECTION END-EXEC.
+       01 USR PIC X(9) VALUE "COBALTITE".
+       01 PWD PIC X(9) VALUE "COBALTITE".
+       01 ROWCNT PIC S9(9) COMP.
+       01 DBN PIC X(10).
+       01 N PIC S9(4) COMP.
+       01 V1 PIC X(10) VALUE "new".
+       01 LIM PIC S9(9) COMP VALUE 1.
+       01 TABS.
+          05 KS PIC S9(4) COMP OCCURS 2.
+          05 VS PIC X(10) OCCURS 2.
+           EXEC SQL END DECLARE SECTION END-EXEC.
+       01 E1 PIC -(8)9.
+       PROCEDURE DIVISION.
+           EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
+           EXEC SQL EXECUTE BEGIN EXECUTE IMMEDIATE
+             'DROP TABLE CBL_PS323'; EXCEPTION WHEN OTHERS THEN NULL;
+             END; END-EXEC.
+           EXEC SQL CREATE TABLE CBL_PS323 (K NUMBER, V VARCHAR2(10))
+             END-EXEC.
+           EXEC SQL INSERT INTO CBL_PS323 VALUES (1, 'a') END-EXEC.
+           EXEC SQL INSERT INTO CBL_PS323 VALUES (2, 'a') END-EXEC.
+           EXEC SQL COMMIT END-EXEC.
+           EXEC SQL DECLARE C1 CURSOR FOR SELECT K FROM CBL_PS323 FOR
+             UPDATE END-EXEC.
+           EXEC SQL OPEN C1 END-EXEC.
+           EXEC SQL FETCH C1 INTO :N END-EXEC.
+           EXEC SQL FOR :LIM UPDATE CBL_PS323 SET V = :VS WHERE CURRENT
+             OF C1 END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "change" E1.
+           GO TO FINISH.
+       FINISH.
+           EXEC SQL ROLLBACK END-EXEC.
+           EXEC SQL DROP TABLE CBL_PS323 END-EXEC.
+           EXEC SQL COMMIT WORK RELEASE END-EXEC.
+           STOP RUN.

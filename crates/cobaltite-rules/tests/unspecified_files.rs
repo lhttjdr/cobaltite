@@ -5,14 +5,14 @@
 //! crates/cobaltite-interp/tests/mf_assign_printer.rs,
 //! those for UFI019 to UFI022 in crates/cobaltite-interp/tests/mf_pipes.rs, those for UFI024, UFI025, UFI028 and UFI030 in mf_one_path.rs, and
 //! those for UFI033 to UFI038 in mf_record_locks.rs there, those for UFI039 to UFI041 in mf_hostfd.rs, those for UFI053 in mf_organization.rs, that for
-//! UFI054 in apps/cobaltite-cli/tests/file_cases.txt, and those for UFI045 to UFI051 in
+//! UFI054, UFI057 and UFI058, UFI061 and UFI062 in apps/cobaltite-cli/tests/file_cases.txt, and those for UFI045 to UFI051 in
 //! apps/cobaltite-cli/tests/indexed_cases.txt, which `file_cases` runs. UFI052 is in
 //! apps/cobaltite-cli/tests/compile (external-advancing-mf, external-advancing-level-mf) and crates/cobaltite-java/tests/files_and_calls.rs.
 
 use cobaltite_rules::unspecified::{registry, Decision, Level, Policy, Why};
 
 /// The points of files.
-const POINTS: &[&str] = &["UFI015", "UFI016", "UFI017", "UFI018", "UFI019", "UFI020", "UFI021", "UFI022", "UFI023", "UFI024", "UFI025", "UFI026", "UFI027", "UFI028", "UFI029", "UFI030", "UFI032", "UFI033", "UFI034", "UFI035", "UFI036", "UFI037", "UFI038", "UFI039", "UFI040", "UFI041", "UFI045", "UFI046", "UFI047", "UFI049", "UFI050", "UFI051", "UFI052", "UFI053", "UFI054", "UFI056"];
+const POINTS: &[&str] = &["UFI009", "UFI015", "UFI016", "UFI017", "UFI018", "UFI019", "UFI020", "UFI021", "UFI022", "UFI023", "UFI024", "UFI025", "UFI026", "UFI027", "UFI028", "UFI029", "UFI030", "UFI032", "UFI033", "UFI034", "UFI035", "UFI036", "UFI037", "UFI038", "UFI039", "UFI040", "UFI041", "UFI042", "UFI043", "UFI044", "UFI045", "UFI046", "UFI047", "UFI049", "UFI050", "UFI051", "UFI052", "UFI053", "UFI054", "UFI055", "UFI056", "UFI057", "UFI058", "UFI060", "UFI061", "UFI062"];
 
 #[test]
 fn file_points_are_those_of_the_list() {
@@ -346,6 +346,48 @@ fn record_lock_points_hrlhlhpdfb03_bkfhfhshafs008_hrlhlhpdfc0a() {
     }
 }
 
+/// UFI042, WRITE with ADVANCING to a file which is LINE SEQUENTIAL: HRLHLHPDFC0E has the statement for it, and no page tells the
+/// control characters of AFTER, PAGE and 0 lines, which are there in addition to the end of the line (system-reference-2-54 of COBOL for
+/// UNIX 5.0).
+#[test]
+fn line_sequential_advancing_hrlhlhpdfc0e() {
+    let p = registry().point("UFI042").unwrap();
+    assert_eq!((p.scope.as_str(), p.name.as_str(), p.class, p.measured.is_empty()), ("MF", "unspecified.files.line-sequential-advancing", cobaltite_rules::unspecified::Class::Unknown, true));
+    assert!(p.searched.contains("HRLHLHPDFC0E") && p.searched.contains("system-reference-2-54") && p.searched.contains("docs/evidence/README.md#mf-line-sequential-advancing"), "{}", p.searched);
+    for (level, accepted) in [(Level::Refuse, false), (Level::Measured, false), (Level::Unguaranteed, true)] {
+        let mut policy = Policy::default();
+        policy.take(&format!("UFI042={}", level.name())).unwrap();
+        match registry().decide("UFI042", &policy) {
+            Decision::Accept { value, .. } => assert!(accepted && value == "with-line-ends", "{level}: {value}"),
+            Decision::Refuse(r) => assert!(!accepted && r.level == level && r.text.ends_with("accepts it with unguaranteed"), "{level}: {}", r.text),
+        }
+    }
+}
+
+/// UFI043, what follows a USE procedure for a file of USING or GIVING of SORT or MERGE (HRLHLHPDFC04 tells it for an OPEN or CLOSE of
+/// SORT, and HRLHLHPDFA01 only for a WRITE beyond the boundaries of the file), UFI044, a second OPEN with a USE for each of the two modes (X3.23-1985, VII-51),
+/// and UFI060, 16 in SORT-RETURN when no RELEASE or RETURN is left (HRLHLHPDFC04).
+#[test]
+fn use_procedures_of_sort_and_of_a_second_open_hrlhlhpdfc04() {
+    for (code, name, value, page, record) in [
+        ("UFI043", "unspecified.files.sort-after-use", "file-ends", "HRLHLHPDFC04", "mf-sort-use-procedures"),
+        ("UFI044", "unspecified.files.use-for-second-open", "open-mode", "VII-51", "mf-use-second-open"),
+        ("UFI060", "unspecified.files.sort-stopped-at-its-end", "ended", "HRLHLHPDFC04", "mf-sort-return-at-the-end"),
+    ] {
+        let p = registry().point(code).unwrap();
+        assert_eq!((p.scope.as_str(), p.name.as_str(), p.class, p.measured.is_empty()), ("MF", name, cobaltite_rules::unspecified::Class::Unknown, true));
+        assert!(p.searched.contains(page) && p.searched.contains(&format!("docs/evidence/README.md#{record}")), "{}", p.searched);
+        for (level, accepted) in [(Level::Refuse, false), (Level::Measured, false), (Level::Unguaranteed, true)] {
+            let mut policy = Policy::default();
+            policy.take(&format!("{code}={}", level.name())).unwrap();
+            match registry().decide(code, &policy) {
+                Decision::Accept { value: v, .. } => assert!(accepted && v == value, "{code} {level}: {v}"),
+                Decision::Refuse(r) => assert!(!accepted && r.level == level && r.text.ends_with("accepts it with unguaranteed"), "{code} {level}: {}", r.text),
+            }
+        }
+    }
+}
+
 /// UFI049, an indexed file of Micro Focus in a program of GnuCOBOL which has it SEQUENTIAL or LINE SEQUENTIAL: the manual of GnuCOBOL 3.2 is silent, and
 /// cobc 3.2 reads its bytes.
 #[test]
@@ -427,6 +469,70 @@ fn organization_points_ufi053_ufi054_hrlhlhpdf209_guid_de0af376_hrlhlhdrmf01u904
             match registry().decide(code, &policy) {
                 Decision::Accept { value, .. } => assert!(level == Level::Unguaranteed && value == choice, "{code} {level}: {value}"),
                 Decision::Refuse(r) => assert!(level != Level::Unguaranteed && r.level == level && r.text.ends_with("accepts it with unguaranteed"), "{}", r.text),
+            }
+        }
+    }
+}
+
+/// UFI057 and UFI058, SUPPRESS of ALTERNATE RECORD KEY (HRLHLHPDF209, fhmisc, fhexfh): a value which is not one character, and a key without DUPLICATES.
+/// No level accepts them: the rule of the language on the values of such a key (HRLHLHPDF209) speaks against leaving two of them out. Nothing may be measured for Micro Focus. HRLHLPDF613U903 settles the status of a second record with the value: UFI059 is retired.
+#[test]
+fn sparse_key_points_ufi057_ufi058_hrlhlhpdf209_fhmisc_fhexfh() {
+    assert!(registry().point("UFI059").is_none() && registry().retired.get("UFI059").is_some_and(|why| why.contains("HRLHLPDF613U903")));
+    let points = [
+        ("UFI057", "sparse-key-value", "fhexfh"),
+        ("UFI058", "sparse-key-without-duplicates", "fhmisc"),
+    ];
+    for (code, name, page) in points {
+        let p = registry().point(code).unwrap();
+        assert_eq!((p.scope.as_str(), p.name.as_str(), p.measured.is_empty()), ("MF", format!("unspecified.files.{name}").as_str(), true));
+        assert!(p.searched.contains(page) && p.searched.contains("docs/evidence/micro-focus.md#mf-sparse-keys"), "{code}");
+        for level in [Level::Refuse, Level::Measured, Level::Unguaranteed] {
+            let mut policy = Policy::default();
+            policy.take(&format!("{code}={}", level.name())).unwrap();
+            match registry().decide(code, &policy) {
+                Decision::Accept { value, .. } => panic!("{code} {level}: {value}"),
+                Decision::Refuse(r) => assert_eq!(r.level, level, "{}", r.text),
+            }
+        }
+    }
+}
+
+/// UFI061, the statuses which BKCGCGRMSCS003 does not have, and UFI062, line sequential files with INTEROP=RM (GUID-D5474B13), which no level accepts.
+#[test]
+fn points_of_rm_cobol_ufi061_ufi062_bkcgcgrmscs003_guid_d5474b13() {
+    let [statuses, lines] = ["UFI061", "UFI062"].map(|code| registry().point(code).unwrap());
+    assert!(statuses.searched.contains("BKCGCGRMSCS003") && statuses.searched.contains("docs/evidence/micro-focus.md#mf-rm-statuses"));
+    assert!(lines.searched.contains("GUID-D5474B13") && lines.searched.contains("docs/evidence/micro-focus.md#mf-interop-rm"));
+    for level in [Level::Refuse, Level::Measured, Level::Unguaranteed] {
+        for (code, accepted) in [("UFI061", Some("rm-cobol")), ("UFI062", None)] {
+            let mut policy = Policy::default();
+            policy.take(&format!("{code}={}", level.name())).unwrap();
+            match registry().decide(code, &policy) {
+                Decision::Accept { value, .. } => assert!(level == Level::Unguaranteed && Some(value) == accepted, "{code} {level}: {value}"),
+                Decision::Refuse(r) => assert!(level != Level::Unguaranteed || accepted.is_none(), "{code} {level}: {}", r.text),
+            }
+        }
+    }
+}
+
+/// UFI009 and UFI055: the rest of a line after REWRITE by a shorter one (HRLHLHPDFB05), and OPEN in a folder which is not there (HRLHLPDF613U907,
+/// HRERRHRERR0B). Of Micro Focus, so `measured` does not accept them. The places are driven by FILES-281, 287, 493, 494, 503 and 504 of apps/cobaltite-cli/tests/file_cases.txt.
+#[test]
+fn status_points_hrlhlhpdfb05_hrlhlpdf613u907() {
+    for (code, name, page, value) in [
+        ("UFI009", "rest-of-shorter-line", "HRLHLHPDFB05", "spaces"),
+        ("UFI055", "open-in-missing-folder", "HRERRHRERR0B", "35"),
+    ] {
+        let p = registry().point(code).unwrap();
+        assert_eq!((p.scope.as_str(), p.name.as_str(), p.measured.is_empty()), ("MF", format!("unspecified.files.{name}").as_str(), true), "{code}");
+        assert!(p.searched.contains(page) && p.searched.contains("docs/evidence/micro-focus.md#mf-status-readonly-folder"), "{code}: {}", p.searched);
+        for (level, accepted) in [(Level::Refuse, false), (Level::Measured, false), (Level::Unguaranteed, true)] {
+            let mut policy = Policy::default();
+            policy.take(&format!("{code}={}", level.name())).unwrap();
+            match registry().decide(code, &policy) {
+                Decision::Accept { value: v, .. } => assert!(accepted && v == value, "{code} {level}: {v}"),
+                Decision::Refuse(r) => assert!(!accepted && r.level == level && r.text.ends_with("accepts it with unguaranteed"), "{code} {level}: {}", r.text),
             }
         }
     }

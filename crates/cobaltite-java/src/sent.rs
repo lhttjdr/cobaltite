@@ -12,14 +12,17 @@
 
 use std::rc::Rc;
 
-use cobaltite_ir::{Expression, Operand, Place};
+use cobaltite_core::trees::Tree;
+use cobaltite_ir::shared::{is_certain, Pair};
+use cobaltite_ir::{Expression, Operand, Operation, Place};
+use cobaltite_runtime::shared::{self, Allows};
 use cobaltite_runtime::Kind;
 
 use crate::data::operand;
 use crate::encoded::quoted_text;
 use crate::numbers::{Num, PRIMARY};
 use crate::places::literal;
-use crate::syntax::Result;
+use crate::syntax::{position, Result};
 use crate::texts::Text;
 use crate::Translator;
 
@@ -68,6 +71,15 @@ enum Within {
     Area,
 }
 
+/// A pair of operands which is asked when the turn of a receiver comes.
+pub(crate) struct LateShares<'a> {
+    statement: &'a str,
+    pair: &'a Pair,
+    /// Where the first one is, in local variables, once it was found.
+    first: Option<Place>,
+    is_asked: bool,
+}
+
 impl<'a> Translator<'a> {
     /// Whether two places can be the same storage: by their names, or as a pointer says where one of them is.
     pub(crate) fn can_touch(&self, a: &Place, b: &Place) -> bool {
@@ -92,13 +104,14 @@ impl<'a> Translator<'a> {
         }
         let within = to.iter().map(|t| self.within(from, t)).collect::<Result<Vec<_>>>()?;
         let place = match from {
-            Operand::Item(p) if is_taken && self.ir.byte_moves == Some(true) && within.iter().any(|w| *w != Within::No) => Some(self.place_now(p)?),
+            Operand::Item(p) if is_taken && self.moves_forward() && within.iter().any(|w| *w != Within::No) => Some(self.place_now(p)?),
             _ => None,
         };
         let zoned = self.zoned_area(from, to)?;
         self.sent = Some(Sent { from, is_taken, first: self.method.lines.len(), text: None, number: None, float: None, place, distance: None });
         let sender = self.sender(from, &within)?;
         for (i, t) in to.iter().enumerate() {
+            self.shares_late(i)?;
             let distance = self.check_within(sender.as_ref(), within[i], t)?;
             if let Some(sent) = &mut self.sent {
                 sent.distance = distance.clone();
@@ -114,7 +127,7 @@ impl<'a> Translator<'a> {
             }
             let code = self.moved(from, t)?;
             self.method.line(code + ";");
-            if let (Some(distance), Some(sender), true) = (distance, &sender, i + 1 < to.len()) {
+            if let (Some(distance), Some(sender), true) = (distance, &sender, i + 1 < to.len() && !self.ir.fills_forward) {
                 self.method.line(format!("Cobol.notMovedOver({distance}, {}, {});", sender.size, sender.name));
             }
         }
@@ -173,7 +186,7 @@ impl<'a> Translator<'a> {
     }
 
     /// The place with everything which tells where it is, and how long, in local variables.
-    fn place_now(&mut self, p: &Place) -> Result<Place> {
+    pub(crate) fn place_now(&mut self, p: &Place) -> Result<Place> {
         let mut p = self.held_at(p)?;
         if let Some(cut) = p.cut.clone() {
             let count = self.count_in(&p, &cut)?;
@@ -301,7 +314,11 @@ impl<'a> Translator<'a> {
     /// Whether an item can start within the characters which are moved to it, after their start, so that Micro Focus
     /// does not move them as they were (`forward_overlap` of cobaltite-runtime).
     fn within(&self, from: &Operand, t: &Place) -> Result<Within> {
-        let (Some(_), Operand::Item(p)) = (self.ir.byte_moves, from) else { return Ok(Within::No) };
+        let Operand::Item(p) = from else { return Ok(Within::No) };
+        // [IBM] A justified item gets them as they were.
+        if self.ir.byte_moves.is_none() && !(self.ir.fills_forward && matches!(&*t.kind, Kind::Text)) {
+            return Ok(Within::No);
+        }
         let is_characters = |k: &Kind| matches!(k, Kind::Text | Kind::RightText);
         if !is_characters(&p.kind) || !is_characters(&t.kind) || !self.can_touch(p, t) {
             return Ok(Within::No);
@@ -339,21 +356,142 @@ impl<'a> Translator<'a> {
             self.method.line(format!("Cobol.Area {name} = {a};"));
             *a = name;
         }
-        let mut size = match (&p.part, &p.cut) {
-            (Some(part), Some(cut)) => self.part_with_cut(p, part, cut)?.1,
-            (Some(part), None) => {
-                let whole = self.whole_size(p);
-                self.bounds(part, whole)?.1
-            }
-            (None, Some(cut)) => self.length_after(0, p, cut)?,
-            (None, None) => p.size.to_string(),
-        };
+        let mut size = self.length_now(p)?;
         if !is_one && size.parse::<usize>().is_err() {
             let name = self.method.names.add("size");
             self.method.line(format!("int {name} = {size};"));
             size = name;
         }
         Ok(Some(Sender { start, area, size, name: quoted_text(&p.name) }))
+    }
+
+    /// Whether characters go one by one from left to right to an item which starts within them: with BYTE-MODE-MOVE of Micro Focus, and
+    /// for IBM (`fills_forward`).
+    fn moves_forward(&self) -> bool {
+        self.ir.byte_moves == Some(true) || self.ir.fills_forward
+    }
+
+    /// How far the second of two places in one record is behind the first one.
+    pub(crate) fn distance_between(&mut self, a: &Place, b: &Place) -> Result<String> {
+        let (a, b) = (self.start_of(a)?, self.start_of(b)?);
+        Ok(distance(&a, &b))
+    }
+
+    // -- operands which share storage (URR061) -------------------------------
+
+    /// Before everything which a statement does: its operands must not share a byte, as `cobaltite_runtime::shared` tells. Those which
+    /// are asked when the turn of a receiver comes ([`cobaltite_ir::shared::Late`]) are left for [`Self::shares_late`].
+    pub(crate) fn check_shared(&mut self, s: &Rc<Tree>) -> Result<()> {
+        let at = crate::key(&position(s));
+        let checks: Vec<_> = self.operations.get(&at).into_iter().flatten().copied().collect();
+        if checks.iter().any(|o| matches!(o, Operation::Shares { .. })) {
+            self.hold_for_check(s)?;
+        }
+        for &o in &checks {
+            let Operation::Shares { statement, pairs } = o else { continue };
+            for p in pairs {
+                let Some(late) = p.late else {
+                    self.check_pair(statement, p)?;
+                    continue;
+                };
+                // A statement of several operations numbers the receivers of each of them.
+                if checks.iter().filter(|o| matches!(o, Operation::Move { .. } | Operation::Compute { .. } | Operation::Divide { .. })).count() > 1 {
+                    return self.no(format!(
+                        "{statement} into an item, into one which that item numbers and into another kind of item: whether the second one shares storage with an operand then"
+                    ));
+                }
+                let first = if late.first.is_none() { Some(self.place_now(&p.a)?) } else { None };
+                self.late_shares.push(LateShares { statement, pair: p, first, is_asked: false });
+            }
+        }
+        Ok(())
+    }
+
+    fn check_pair(&mut self, statement: &str, p: &Pair) -> Result<()> {
+        let text = quoted_text(&shared::text(statement, &p.a.name, &p.b.name));
+        let decided = format!("CobolFile.decided({}, {text});", crate::files::SHARED);
+        if is_certain(p) {
+            self.method.line(decided);
+        } else if let Some(test) = self.shares_now(p)? {
+            self.method.line(format!("if ({test}) {decided}"));
+        }
+        Ok(())
+    }
+
+    /// Before the receiver `n` of the statement is changed: the pairs which are asked then.
+    pub(crate) fn shares_late(&mut self, n: usize) -> Result<()> {
+        for i in 0..self.late_shares.len() {
+            let LateShares { statement, pair, .. } = self.late_shares[i];
+            let late = pair.late.expect("asked late");
+            if late.first == Some(n) {
+                self.late_shares[i].first = Some(self.place_now(&pair.a)?);
+            }
+            if late.second != n {
+                continue;
+            }
+            let a = self.late_shares[i].first.clone().expect("found before");
+            self.check_pair(statement, &Pair { a, late: None, ..pair.clone() })?;
+            self.late_shares[i].is_asked = true;
+        }
+        Ok(())
+    }
+
+    /// After a statement: that each pair was asked where the statement was translated. No program gets the error: each translation with
+    /// several receivers ([`Self::move_to_all`], those of `Compute` and of `Divide`) asks for each of them.
+    pub(crate) fn all_shares_asked(&mut self) -> Result<()> {
+        match self.late_shares.iter().find(|l| !l.is_asked) {
+            Some(l) => self.no(format!("{} whose receivers were translated without asking whether they share storage, which is an internal error", l.statement)),
+            None => Ok(()),
+        }
+    }
+
+    /// Whether `group` is a whole group and `p` an item in it.
+    fn is_whole_group_of(&self, group: &Place, p: &Place) -> bool {
+        let (Some(outer), Some(inner)) = (group.item, p.item) else { return false };
+        let items = &self.program.items;
+        group.part.is_none() && group.subscripts.is_empty() && outer != inner && std::iter::successors(items[inner].parent, |&i| items[i].parent).any(|i| i == outer)
+    }
+
+    /// The condition that two operands share a byte where they are now, and that this is the point. `None`: they never do.
+    fn shares_now(&mut self, pair: &Pair) -> Result<Option<String>> {
+        let (a, b) = (&pair.a, &pair.b);
+        let allows = format!("Cobol.Allows.{}", match pair.allows {
+            Allows::Nothing => "NOTHING",
+            Allows::Itself => "ITSELF",
+            Allows::Characters => "CHARACTERS",
+            Allows::ByteMode => "BYTE_MODE",
+        });
+        // Only this one asks what the sender has.
+        let sent = match pair.allows {
+            Allows::Characters => format!(", {}", self.text_of(a)?.full),
+            _ => String::new(),
+        };
+        if a.area == b.area && !matches!(a.area, cobaltite_ir::Area::Based(_)) && a.slides.is_none() && b.slides.is_none() {
+            let distance = distance(&self.start_of(a)?, &self.start_of(b)?);
+            let (x, y) = (self.length_now(a)?, self.length_now(b)?);
+            return Ok(Some(format!("Cobol.isUndefined({allows}, {distance}, {x}, {y}{sent})")));
+        }
+        if !self.can_touch(a, b) {
+            return Ok(None);
+        }
+        // With OCCURS DEPENDING ON: a group and what is in it share a byte wherever that is.
+        if a.area == b.area && self.is_whole_group_of(a, b) || self.is_whole_group_of(b, a) {
+            let is_the_point = match pair.allows {
+                Allows::Nothing | Allows::Itself => Some(true),
+                Allows::Characters if a.address == b.address => Some(false),
+                Allows::Characters if self.is_whole_group_of(b, a) => Some(true),
+                Allows::Characters => None,
+                Allows::ByteMode => Some(a.address >= b.address),
+            };
+            if let Some(is) = is_the_point {
+                return Ok(is.then(|| "true".to_string()));
+            }
+        }
+        if ![a, b].iter().all(|q| q.item.is_some_and(|i| self.is_viewed(i))) {
+            return self.no(format!("{} and {}, which can be one storage and are not in areas: whether they share a byte when the statement runs", a.name, b.name));
+        }
+        let (x, y) = (self.area_at(a)?, self.area_at(b)?);
+        Ok(Some(format!("Cobol.isUndefined({allows}, {x}, {y}{sent})")))
     }
 
     /// Writes what Micro Focus does before a MOVE to an item which can start within the sender. Gives the variable with
@@ -366,7 +504,7 @@ impl<'a> Translator<'a> {
             _ => unreachable!("the sender has what its items need"),
         };
         let (size, name) = (&sender.size, &sender.name);
-        if self.ir.byte_moves != Some(true) {
+        if !self.moves_forward() {
             self.method.line(format!("Cobol.notWithin({distance}, {size}, {name});"));
             return Ok(None);
         }
@@ -379,10 +517,18 @@ impl<'a> Translator<'a> {
         Ok(Some(variable))
     }
 
-    /// The characters which a READ or RETURN INTO moves, where the item can start within the record.
-    pub(crate) fn read_into(&mut self, from: &Operand, to: &Place, text: Text) -> Result<Text> {
+    /// The characters which a READ or RETURN INTO moves, where the item can start within the record. `length`: how many were read, where only
+    /// these are moved, which the file knows and no item has.
+    pub(crate) fn read_into(&mut self, from: &Operand, to: &Place, text: Text, length: Option<String>) -> Result<Text> {
         let within = self.within(from, to)?;
-        let sender = self.sender(from, &[within])?;
+        let whole = match from {
+            Operand::Item(p) if length.is_some() => Some(Operand::Item(Place { cut: None, ..p.clone() })),
+            _ => None,
+        };
+        let mut sender = self.sender(whole.as_ref().unwrap_or(from), &[within])?;
+        if let (Some(s), Some(length)) = (&mut sender, length) {
+            s.size = length;
+        }
         let distance = self.check_within(sender.as_ref(), within, to)?;
         Ok(match distance {
             Some(distance) => moved_over(text, &distance),
@@ -397,7 +543,7 @@ impl<'a> Translator<'a> {
 
     /// Where a place starts, from the start of what has its record.
     fn start_of(&mut self, p: &Place) -> Result<Start> {
-        crate::lines::subscripts(self.method.lines.current, p);
+        crate::lines::subscripts(self.method.lines.current, p, &self.ir.files);
         let mut start = Start { bytes: p.address as i128, more: Vec::new() };
         let reached = self.reached_indexes(p)?;
         for (i, s) in p.subscripts.iter().enumerate() {

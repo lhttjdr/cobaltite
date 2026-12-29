@@ -30,11 +30,14 @@
 | `O` 执行 `P`，`P` 用 `GO TO O` 离开，而 `O` 第二次到达自己的末尾（[示例](#go-to-循环中的-perform)） | MF, GC, ISO:1985 | 回到 `PERFORM O` 之后 | 继续到 `O` 后面的段落 |
 | 一次运行中用 `GO TO` 离开 `PERFORM` 达 10,000,000 次，例如对大文件的记录循环 | MF, GC, ISO:1985 | 运行到结束；在 Java 中，几千次之后因栈溢出而结束 | 以错误 154 的文字停止；在 Java 中更早停止，即 512 MB 的栈用满时 |
 | `PERFORM P 3 TIMES`，其中 `P` 调用一个所含程序，该程序需要 `GLOBAL` 声明过程，而声明过程又执行同一个 `PERFORM`；在 `run` 和编译的程序中 | 全部 | 第一轮之后就结束 | 执行三次 |
+| 无休止地调用自己的 `RECURSIVE` 程序、有 `LOCAL-STORAGE SECTION` 的程序或方法 | 全部 | 内存或栈用尽时崩溃 | 停止，消息中有程序名 |
 | `IF A = 9 OR NOT >= 5 OR 3`，其中 `A` 是 5 | MF, IBM | 假 | 真 |
 | `IF A NOT >= 5 OR 3`，其中 `A` 是 5 | MF, IBM | 假 | 真 |
 | `IF A = 9 OR NOT EXCEEDS 4 OR 3`，其中 `A` 是 5；还有 `NOT EQUALS 5 OR 5`、`NOT UNEQUAL TO 7 OR 3`、`NOT <> 7 OR 3` | MF, IBM | 假 | 真 |
 | `SET XA TO TRUE`，其中 `X` 是 `PIC X(3) JUSTIFIED`，`XA` 是 `VALUE "A"` | MF, IBM, RM | `[  A]` | `[A  ]` |
 | `SET E7 TO TRUE`，其中 `E` 是 `PIC ZZ9`，`E7` 是 `VALUE "7"` | MF, IBM, RM | `[  7]` | `[7  ]` |
+| `SET EZ TO TRUE`，其中 `E` 是 `PIC ZZ9`，`EZ` 是 `VALUE ZERO` | MF, IBM, RM | `[  0]`，`IF EZ` 为假 | `[000]`，`IF EZ` 为真 |
+| `SET EF TO FALSE`，其中 `E` 是 `PIC ZZ9`，`EF` 是 `VALUE 5 FALSE ZERO` | MF, IBM, RM, GC | 拒绝 | `[000]`；GC 为 `[  0]` |
 | `SET E0 TO TRUE`，其中 `E` 是 `PIC ZZ9 BLANK WHEN ZERO`，`E0` 是 `VALUE 0` | MF | 空格 | 运行之前拒绝（`UDT061`） |
 | `IF G ALPHABETIC`，其中组 `G` 的长度为 0 | MF | 真 | 在该处停止（`UDT060`） |
 | 两个语句之间的 `$SET OLDNEXTSENTENCE` | MF | 拒绝 | 其后的 `NEXT SENTENCE` 与 `CONTINUE` 作用相同 |
@@ -63,6 +66,7 @@
 | 消息中有 | 办法 |
 | --- | --- |
 | `PERFORM nested too deeply: 10000000 of them have not come back; …`，在 Java 中为 `PERFORM or CALL nested too deeply: …` | 让范围[正常结束](#用-go-to-离开-perform)，不要用 `GO TO` 离开 |
+| `… is called again before it came back, and there is no room for one more call: …` | 程序无休止地调用自己，或调用得很深：请检查结束递归的条件。另见[调用可以嵌套多深](#调用可以嵌套多深) |
 | `not supported: SET of a condition-name of …, which has BLANK WHEN ZERO, with the numeric literal 0 (UDT061 …` | [改用 `MOVE`，或设置该点](#set-to-true) |
 | `not supported: a class condition for …, a group which has the length 0 (UDT060 …` | 先测试该组不为空：`IF N > 0 AND G ALPHABETIC`，其中 `N` 是 `DEPENDING ON` 后面的项。没有设置可用，因为 Micro Focus 的两个页面互相矛盾 |
 | `N cannot have this class condition`，对字母项使用 `NUMERIC` 时 | 把同样的字符作为字母数字项检查：`IF N(1:2) NUMERIC`，写出 `N` 的长度 |
@@ -183,6 +187,20 @@
 - `EXIT SECTION` 转到节的末尾，而不是其最后一个段落的末尾：执行该段落的 `PERFORM` 不会在那里返回。
 - 从 `DECLARATIVES` 转出的 `GO TO`、`RECURSIVE` 和 `XML PARSE` 与使用 `--dialect GC` 时一样，在程序运行之前就被拒绝。
 
+## 调用可以嵌套多深
+
+**调用次数没有固定上限：尚未返回的调用使空间不够再调用一次时，运行结束。** Micro Focus 只把操作系统的栈空间列为限制（Server Express 2.0 的 prlimi，4.1.2）。
+
+| 方式 | 限制 | 如何增加 |
+| --- | --- | --- |
+| `cobaltite run` | 所有尚未返回的调用共 1 GiB。有 `LOCAL-STORAGE SECTION` 的程序再次被调用时，每次占用该程序全部数据的大小，包括 `WORKING-STORAGE` | 没有设置 |
+| 编译后的程序 | 栈，最多用 1 GiB | 在 Linux 和 macOS 上用 `ulimit -s`，最多到 1 GiB；更大的值或 `unlimited` 不会更多 |
+| 编译后的程序 | 同一个程序尚未返回的调用共 1 GiB 的 `LOCAL-STORAGE` | 没有设置 |
+| Java | 512 MB 的栈 | 没有设置 |
+| Java | 堆，其中有每次调用的 `LOCAL-STORAGE` | `java -Xmx…` |
+
+没有设置时，请减小 `LOCAL-STORAGE`，或用循环代替调用。
+
 ## 缩写条件中的 NOT
 
 `NOT` 只在 `GREATER`、`>`、`LESS`、`<`、`EQUAL` 和 `=` 之前是运算符的一部分。如果想要别的含义，请写出完整的条件。
@@ -196,7 +214,7 @@
 
 ## SET TO TRUE
 
-条件名的字面量按 `VALUE` 子句的方式放置：在 `JUSTIFIED` 项中从左边开始，在编辑项中不编辑。数字字面量会被编辑。如果要让值右对齐或经过编辑，请改用 `MOVE`。
+条件名的字面量按 `VALUE` 子句的方式放置：在 `JUSTIFIED` 项中从左边开始，在编辑项中不编辑。数字字面量会被编辑，单词 `ZERO` 不会：它在 `PIC ZZ9` 中得到 `000`。`SET … TO FALSE` 以同样的方式放置 `FALSE` 之后的字面量。如果要让值右对齐或经过编辑，请改用 `MOVE`。
 
 对带 `BLANK WHEN ZERO` 的项使用数字字面量 0，默认拒绝，因为页面没有说明该项得到的是零还是空格（[UDT061](../unspecified-behaviour.md#已登记的点)）。
 

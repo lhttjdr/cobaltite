@@ -33,6 +33,11 @@ fn unquoted(text: &str) -> Option<&str> {
     text.strip_prefix(quote)?.strip_suffix(quote)
 }
 
+/// The name of a program, upper case, as a CALL in another file has it.
+fn called(p: &cobaltite_semantics::Program) -> String {
+    cobaltite_semantics::calls::outside_name(p).unwrap_or_else(|| unquoted(&p.name).unwrap_or(&p.name).to_string()).to_uppercase()
+}
+
 pub(crate) fn programs(retained: &Retained, model: &Model) -> Vec<ProgramEntry> {
     let mut out: Vec<ProgramEntry> = model
         .programs
@@ -41,20 +46,21 @@ pub(crate) fn programs(retained: &Retained, model: &Model) -> Vec<ProgramEntry> 
         .map(|p| {
             let name = first_below(&p.node, "identificationDivision").and_then(|d| first_below(&d, "programName"));
             ProgramEntry {
-                name: unquoted(&p.name).unwrap_or(&p.name).to_uppercase(),
+                name: called(p),
                 is_nested: p.parent.is_some(),
                 place: place(retained, name.as_ref().unwrap_or(&p.node)),
             }
         })
         .collect();
+    let owners = Owners::new(model);
     if let Some(tree) = &retained.tree {
         visit(tree, &mut |n| {
             if n.is_node_named("entryStatement") {
                 if let Some(literal) = n.child_named("literal") {
-                    let text = text_of(&literal);
-                    if let Some(name) = unquoted(&text) {
+                    // Also of Z"E1", C"E1" and X"4531" (HRLHLHPDF902, HRLHLHCLANU014F001).
+                    if let Some(name) = owners.owner_of(n).and_then(|p| p.name_in_literal(&text_of(&literal))) {
                         out.push(ProgramEntry {
-                            name: name.trim().to_uppercase(),
+                            name,
                             is_nested: false,
                             place: place(retained, &literal),
                         });
@@ -119,14 +125,12 @@ impl<'m> Owners<'m> {
     /// as a nested program's node is inside that of the program which contains it. The search was
     /// quadratic in the size of the file (docs/execution/performance.md, "Language server: latency per edit").
     fn program_of(&self, node: &Rc<Tree>) -> String {
-        let mut at = Some(node.clone());
-        while let Some(n) = at {
-            if let Some(p) = self.by_node.get(&Rc::as_ptr(&n)) {
-                return unquoted(&p.name).unwrap_or(&p.name).to_uppercase();
-            }
-            at = n.parent();
-        }
-        String::new()
+        self.owner_of(node).map(called).unwrap_or_default()
+    }
+
+    /// The innermost program which a node is in.
+    fn owner_of(&self, node: &Rc<Tree>) -> Option<&'m cobaltite_semantics::Program> {
+        std::iter::successors(Some(node.clone()), |n| n.parent()).find_map(|n| self.by_node.get(&Rc::as_ptr(&n)).copied())
     }
 }
 
@@ -429,6 +433,20 @@ mod tests {
            GOBACK.
        END PROGRAM MAINP.
 ";
+
+    /// The programs and entry points which a CALL finds, also by a literal with a prefix (HRLHLHPDFX02, HRLHLHPDF902,
+    /// HRLHLHCLANU014F001): their names are without it, and without the null of `Z"..."`.
+    #[test]
+    fn programs_and_entry_points_named_with_a_prefix_hrlhlhpdfx02_hrlhlhpdf902() {
+        let source = "       PROGRAM-ID. z\"Sub\".\n       PROCEDURE DIVISION.\n           CALL c\"E2\".\n           GOBACK.\n       ENTRY z\"E1\".\n           GOBACK.\n       ENTRY c\"E2\".\n           GOBACK.\n       ENTRY X\"4533\".\n           GOBACK.\n       ENTRY \"E4\".\n           GOBACK.\n       END PROGRAM z\"Sub\".\n";
+        let settings = ParserSettings { preprocessing: true, dialect: cobaltite_api::Dialect::Mf, ..Default::default() };
+        let retained = Session::default().parse_text("SUB.cbl", source.to_string(), &settings).unwrap().retained;
+        let model = crate::semantics::model(&retained, rules(&settings).unwrap());
+        let names: Vec<String> = programs(&retained, &model).into_iter().map(|p| p.name).collect();
+        assert_eq!(names, ["SUB", "E1", "E2", "E3", "E4"]);
+        let calls: Vec<_> = calls(&retained, &model).into_iter().map(|c| (c.programs.join(" "), c.caller)).collect();
+        assert_eq!(calls, [("E2".to_string(), "SUB".to_string())]);
+    }
 
     // T0158 review: a class whose methods are programs inside the object, inside the class.
     const CLASS: &str = "       IDENTIFICATION DIVISION.

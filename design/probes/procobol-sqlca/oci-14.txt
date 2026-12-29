@@ -1,0 +1,27 @@
+type 1 b'AB   ' rc 0 b'[AB] 2' 
+   SQL  rc 0 b'[AB] 2'
+type 1 b'     ' rc 0 b'[] 0' 
+   SQL  rc 0 b'[] 0'
+type 8 b'AB   ' rc 0 b'[AB   ] 5' 
+   SQL  rc 0 b'[AB   ] 5'
+type 8 b'     ' rc 0 b'[     ] 5' 
+   SQL  rc 0 b'[     ] 5'
+type 96 b'AB   ' rc 0 b'[AB   ] 5' 
+   SQL  rc 0 b'[AB   ] 5'
+type 96 b'     ' rc 0 b'[     ] 5' 
+   SQL  rc 0 b'[     ] 5'
+type 5 b'AB   ' rc 0 b'[AB   ] 5' 
+   SQL  rc 0 b'[AB   ] 5'
+type 5 b'     ' rc 0 b'[     ] 5' 
+   SQL  rc 0 b'[     ] 5'
+FLOAT 4 1E-30 rc 0 1.0000000031710769e-30 60 42 a2 0d 
+FLOAT 4 1E-37 rc 0 9.99999991097579e-38 ea 1c 08 02 
+FLOAT 4 1.2E-38 rc 0 1.199999978106707e-38 1e ab 82 00 
+FLOAT 4 1E-38 rc -1 1.0920505701506045e-05 37 37 37 37 (1426, 'ORA-01426: numeric overflow')
+FLOAT 4 1E-40 rc -1 1.0920505701506045e-05 37 37 37 37 (1426, 'ORA-01426: numeric overflow')
+FLOAT 4 1E-45 rc -1 1.0920505701506045e-05 37 37 37 37 (1426, 'ORA-01426: numeric overflow')
+FLOAT 4 7E-46 rc -1 1.0920505701506045e-05 37 37 37 37 (1426, 'ORA-01426: numeric overflow')
+FLOAT 4 1E-46 rc -1 1.0920505701506045e-05 37 37 37 37 (1426, 'ORA-01426: numeric overflow')
+FLOAT 4 3.4E38 rc 0 3.3999999521443642e+38 9e c9 7f 7f 
+FLOAT 4 3.4028235E38 rc -1 1.0920505701506045e-05 37 37 37 37 (1426, 'ORA-01426: numeric overflow')
+FLOAT 4 3.5E38 rc -1 1.0920505701506045e-05 37 37 37 37 (1426, 'ORA-01426: numeric overflow')

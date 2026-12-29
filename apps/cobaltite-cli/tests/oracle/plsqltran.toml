@@ -1,0 +1,38 @@
+# What the database gives, statement by statement, so that the answers run it alike.
+format = 1
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = """EXECUTE BEGIN
+  INSERT INTO CBL_PT VALUES (2);
+  RAISE_APPLICATION_ERROR(-20001, 'STOP');
+END;"""
+sqlcode = -20001
+
+[[sql]]
+statement = "SELECT COUNT(*) INTO :N FROM CBL_PT"
+rows = [[1]]
+repeat = true
+
+[[sql]]
+statement = "CALL CBL_PTP()"
+sqlcode = -1476
+
+[[sql]]
+statement = "CREATE OR REPLACE PROCEDURE CBL_PTP IS BEGIN NOWHERE; END;"
+sqlcode = 0
+sqlwarn = [5]
+
+[[sql]]
+statement = "CALL CBL_PTP()"
+sqlcode = -6575
+
+[[sql]]
+statement = "EXECUTE BEGIN :TXT := DATE '2024-01-31' || ' ' || 1.5; END;"
+sqlcode = 0
+sets = { TXT = "24-01-31 1.5" }
+
+[[sql]]
+statement = "EXECUTE BEGIN :TXT := DATE '2024-01-31' || ' ' || 1.5; END;"
+sqlcode = 0
+sets = { TXT = "31.01.24 1,5" }

@@ -67,6 +67,7 @@ fn operation_refused(operation: &Operation) -> Option<&'static str> {
         | Operation::Replace { .. }
         | Operation::Convert { .. }
         | Operation::Alter { .. }
+        | Operation::Shares { .. }
         | Operation::Fail(_)
         | Operation::SaveFrame(_)
         | Operation::RestoreFrame(_)
@@ -86,6 +87,7 @@ fn operation_refused(operation: &Operation) -> Option<&'static str> {
         | Operation::SortUsing { .. }
         | Operation::SortRecords { .. }
         | Operation::SortGiving { .. }
+        | Operation::SortDeclared { .. }
         | Operation::SortEnd { .. }
         | Operation::SortTable { .. }
         | Operation::Release { .. }

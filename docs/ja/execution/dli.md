@@ -100,7 +100,7 @@ DL/I LOG X'A1' 'text'
 | コマンドコード `D`、`F`、`L`、`N`、`P`、`U`、`V`、`C`、`Q`、`-` | ✔ `Q` のロッククラスは検査します。それ以外は、ほかのプログラムによってロックされることはありません |
 | メッセージ：I/O PCB と代替 PCB による `GU`、`GN`、`ISRT`、`PURG`、`CHNG` | ✔ |
 | `CHKP`、`SYNC`、`ROLB`、`ROLL`、`LOG`、`XRST`、`DEQ` | ✔ `XRST` は通常の開始の場合だけ。シンボリック `CHKP` は `XRST` の後だけ。`ROLL` はプログラムを U0778 で終了させます |
-| `EXEC DLI GU`、`GN`、`GNP`、`ISRT`、`REPL`、`DLET` | ✔ `SEGMENT`、`WHERE`、`FIELDLENGTH`、`KEYS`、`KEYLENGTH`、`INTO`、`FROM`、`SEGLENGTH`、`FIRST`、`LAST`、`CURRENT`、`SETPARENT`、`LOCKED`、`LOCKCLASS`、`KEYFEEDBACK`、`FEEDBACKLEN`、およびパス付き |
+| `EXEC DLI GU`、`GN`、`GNP`、`ISRT`、`REPL`、`DLET` | ✔ `SEGMENT`、`WHERE`、`FIELDLENGTH`、`KEYS`、`KEYLENGTH`、`INTO`、`FROM`、`SEGLENGTH`、`FIRST`、`LAST`、`CURRENT`、`SETPARENT`、`LOCKED`、`LOCKCLASS`、`KEYFEEDBACK`、`FEEDBACKLEN`、およびパス付き。連結キーより短い `KEYS` は拒否（[UDL004](../unspecified-behaviour.md#登録済みの点)） |
 | `EXEC DLI SCHD`、`TERM` | ✔ CICS の中だけ。`SYSSERVE` と `NODHABEND` 付き |
 | `EXEC DLI CHKP`、`SYMCHKP`、`XRST`、`ROLB`、`ROLL`、`LOG`、`DEQ`、`ACCEPT`、`QUERY`、`REFRESH`、`RETRIEVE` | ✔ |
 | DIB：`DIBSTAT`、`DIBSEGM`、`DIBSEGLV`、`DIBKFBL`、`DIBDBDNM`、`DIBDBORG` | ✔ `DIBVER` は設定しません |

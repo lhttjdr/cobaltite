@@ -394,3 +394,15 @@ fn keys_of_a_description() {
     let out = with_keys("ACCEPT A AT 0203 TIMEOUT 5.", "['ab{Enter}']");
     assert!(out.contains("not supported: TIMEOUT with keys in a description of the input"), "{out}");
 }
+
+/// TIMEOUT below 1 of GnuCOBOL is refused at the statement, before the screen is written: it was not measured.
+#[test]
+fn timeout_below_1() {
+    for time in ["0", "-1"] {
+        let lines = ["@data 01 A PIC X(5).".to_string(), format!("@code ACCEPT A AT 0203 TIMEOUT {time}.")];
+        match outcome(&lines, &[]) {
+            Outcome::Refused(text) => assert!(text.contains("TIMEOUT has to be an integer from 1 on"), "{text}"),
+            _ => panic!("TIMEOUT {time} is not refused"),
+        }
+    }
+}

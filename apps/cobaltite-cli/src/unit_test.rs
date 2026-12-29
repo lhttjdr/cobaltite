@@ -334,7 +334,10 @@ fn run_one(all: &Lowered, case: TestCase, runner: &Runner, counting: &mut Option
         crate::coverage::write(&path, counted, agent.append).map_err(|e| stop(CANNOT_CREATE, &format!("{}: {e}", path.display())))?;
         agent.append = true;
     }
-    let failure = called.failure.as_ref().map(|f| (all.explained(f), matches!(f, Failure::Program { text, .. } if text.starts_with("not supported"))));
+    let failure = called.failure.as_ref().map(|f| (all.explained(f), match f {
+        Failure::Program { text, .. } => text.starts_with("not supported"),
+        other => matches!(other, Failure::Output(_)) && other.to_string().starts_with("not supported"),
+    }));
     let failure_at = match (&called.failure, &runner.json) {
         (Some(Failure::Program { program, position, text }), Some(paths)) => Some((text.clone(), all.json_position(paths, *program, position))),
         _ => None,

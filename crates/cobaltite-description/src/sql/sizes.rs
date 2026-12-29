@@ -44,16 +44,26 @@ pub(super) fn text_chars(bytes: usize, widest: u32) -> u32 {
     u32::try_from(bytes.div_ceil(widest as usize)).unwrap_or(u32::MAX / widest)
 }
 
-/// The characters of the VARCHAR2 with which the text `b` goes into a block of PL/SQL or CALL, which may
+/// The bytes of the VARCHAR2 with which the text `b` goes into a block of PL/SQL or CALL, which may
 /// give it a longer value than the one which goes in, up to the declared length of the host variable
-/// (Pro*COBOL Programmer's Guide 10.2, VARCHAR2 on 4-7 and 4-8; T0571). So `text_chars` of the larger
-/// of the value and that length (`Bind::declared`), of which no more counts than the 32767 bytes of a
-/// buffer which is not dynamic: with more the database takes a LONG, which only a longer value needs.
+/// (Pro*COBOL Programmer's Guide 10.2, VARCHAR2 on 4-7 and 4-8; T0571): "Oracle returns the number of bytes
+/// specified for the output host variable" (Pro*COBOL Developer's Guide 26, 4.1.2.20). So for the larger of the
+/// value and that length (`Bind::declared`):
+/// - `TEXT_BIND` (8191) characters where it fits them, as `text_chars`;
+/// - else `DPI_MAX_BASIC_BUFFER_SIZE` (32767) bytes, the most of a VARCHAR2 of PL/SQL and of a buffer which is not
+///   dynamic, in a bind whose size counts bytes (`Statement::bind_varchar2_bytes`), as the size of a bind does in OCI
+///   (`value_sz` of OCIBindByName, OCI Programmer's Guide 19c). A size in characters has only 32764 of them in
+///   AL32UTF8 and 32766 in JA16SJIS (T0908);
+/// - else, only for a longer value and not for the declared length, a LONG of as many characters as it needs.
+///
 /// A statement of SQL gives no value back and has the bind of the value (`Oracle::bound`).
-pub(super) fn given_chars(b: &Bind, widest: u32) -> u32 {
+pub(super) fn given_bytes(b: &Bind, widest: u32) -> u32 {
     let widest = widest.max(1);
-    let declared = b.declared.min(DPI_MAX_BASIC_BUFFER_SIZE / widest * widest) as usize;
-    text_chars(b.value.as_ref().map_or(0, |v| v.0.len()).max(declared), widest)
+    let needed = b.value.as_ref().map_or(0, |v| v.0.len()).max(b.declared.min(DPI_MAX_BASIC_BUFFER_SIZE) as usize);
+    if needed > (TEXT_BIND * widest) as usize && needed <= DPI_MAX_BASIC_BUFFER_SIZE as usize {
+        return DPI_MAX_BASIC_BUFFER_SIZE;
+    }
+    text_chars(needed, widest) * widest
 }
 
 /// The characters of an element of a host table of VARCHAR2 in a block (`table_size`), where its elements
@@ -63,13 +73,12 @@ pub(super) const TABLE_TEXT: u32 = 8000;
 /// Those of a host table which goes as a table of CHAR and is no CHARF (`TableKind::Char`).
 pub(super) const TABLE_CHAR: u32 = 2000;
 
-/// The size with which the elements of a host table of `kind` go into a block of PL/SQL (T0569): characters
-/// of a set whose characters have up to `widest` bytes for VARCHAR2 and CHAR, bytes for CHARF and RAW, 0 for a
-/// NUMBER. The size of a bind is the program's (OCI Programmer's Guide 19c, GUID-2A4C92CD). So
-/// `TABLE_TEXT` or `TABLE_CHAR` characters where the longest element and the `declared` bytes of one, up to
+/// The bytes with which the elements of a host table of `kind` go into a block of PL/SQL (T0569), 0 for a
+/// NUMBER. The size of a bind is the program's (OCI Programmer's Guide 19c, GUID-2A4C92CD). So for VARCHAR2 and CHAR
+/// `TABLE_TEXT` or `TABLE_CHAR` characters of a set whose characters have up to `widest` bytes where the longest element and the `declared` bytes of one, up to
 /// which the block can give it a value (Pro*COBOL Programmer's Guide 10.2, VARCHAR2 on 4-7 and 4-8, as
-/// `given_chars`), fit them; else the most characters within the 32767 bytes of a buffer which is not
-/// dynamic. ODPI-C has no dynamic buffer for an array, and an element of a PL/SQL table of VARCHAR2 or CHAR
+/// `given_bytes`), fit them; else the 32767 bytes of a buffer which is not dynamic, in a bind whose size counts
+/// bytes (`Statement::bind_varchar2_array_bytes`, T0908). ODPI-C has no dynamic buffer for an array, and an element of a PL/SQL table of VARCHAR2 or CHAR
 /// has at most 32767 bytes (PL/SQL Language Reference 19, "VARCHAR2 Data Type"): a longer one is `Err`, the
 /// element (from 0), its bytes, and the most there are.
 pub(super) fn table_size(kind: TableKind, elements: &[Option<Chars>], declared: u32, widest: u32) -> Result<u32, (usize, usize, u32)> {
@@ -91,13 +100,45 @@ pub(super) fn table_size(kind: TableKind, elements: &[Option<Chars>], declared: 
             };
         }
     };
-    let most = DPI_MAX_BASIC_BUFFER_SIZE / widest;
+    let most = DPI_MAX_BASIC_BUFFER_SIZE;
     let bytes = |e: &Option<Chars>| e.as_ref().map_or(0, |c| c.0.len());
-    if let Some(i) = elements.iter().position(|e| bytes(e) > (most * widest) as usize) {
-        return Err((i, bytes(&elements[i]), most * widest));
+    if let Some(i) = elements.iter().position(|e| bytes(e) > most as usize) {
+        return Err((i, bytes(&elements[i]), most));
     }
-    let longest = elements.iter().map(bytes).max().unwrap_or(0).max(declared.min(most * widest) as usize);
-    Ok(if longest <= (default * widest) as usize { default } else { most })
+    let longest = elements.iter().map(bytes).max().unwrap_or(0).max(declared.min(most) as usize);
+    Ok(if longest <= (default * widest) as usize { default * widest } else { most })
+}
+
+/// The bytes of a CHARF element up to which Oracle Database Free 23.26.4 gave PL/SQL its LENGTH right with NLS_LANG in another set than the
+/// database (`short_char`).
+#[cfg(any(test, feature = "oracle"))]
+const CHARF_MEASURED: usize = 8001;
+
+/// Of a host table of `kind` which goes as a PL/SQL table of CHAR with NLS_LANG `client` in another set than the database: the first element (from 0) which
+/// PL/SQL may have with too small a LENGTH, its bytes, and the most which come right. No page tells it, as a CHAR of PL/SQL has up to 32767
+/// bytes (PL/SQL Language Reference 19, "CHAR Data Type"); measured on Oracle Database Free 23.26.4 (docs/evidence/sql.md, plsql-char-tables-in-another-set):
+/// - CHARZ and LONG (`TableKind::Char`): beyond `TABLE_CHAR` characters of the widest of NLS_LANG, but for ASCII characters in JA16SJIS;
+/// - CHARF: right up to 8001 bytes, and short at 32767 but with NLS_LANG in JA16SJIS.
+#[cfg(any(test, feature = "oracle"))]
+pub(super) fn short_char(kind: TableKind, elements: &[Option<Chars>], client: &str) -> Option<(usize, usize, usize)> {
+    let most = match kind {
+        TableKind::Char => (TABLE_CHAR * widest(client).max(1)) as usize,
+        TableKind::Charf(_) if !client.eq_ignore_ascii_case("JA16SJIS") => CHARF_MEASURED,
+        _ => return None,
+    };
+    // ASCII characters alone came right with NLS_LANG in JA16SJIS up to 8001 bytes; half-width katakana did not.
+    let right = |c: &Chars| c.0.len() <= most || client.eq_ignore_ascii_case("JA16SJIS") && c.0.is_ascii() && c.0.len() <= CHARF_MEASURED;
+    elements.iter().enumerate().find_map(|(i, e)| e.as_ref().filter(|c| !right(c)).map(|c| (i, c.0.len(), most)))
+}
+
+/// The refusal of `short_char`, before the block is executed, for the element `j` (from 1) of the host table of the bind variable `i` (from 1).
+#[cfg(feature = "oracle")]
+pub(super) fn short_char_text(i: usize, j: usize, bytes: usize, most: usize, client: &str, database: &str) -> String {
+    format!(
+        "not supported with a database yet: the element {j} of the host table of the bind variable {i} of a block of PL/SQL has {bytes} bytes and goes as a CHAR, \
+         with NLS_LANG in {client} and the database in {database}: of more than {most} bytes Oracle may give the block too small a LENGTH there; set NLS_LANG to the \
+         character set of the database, or let the host table go as VARCHAR2, with PICX=VARCHAR2 or EXEC SQL VAR"
+    )
 }
 
 /// The refusal of `table_size` for the element `j` (from 1) of the host table of the bind variable `i` (from 1),
@@ -107,13 +148,12 @@ pub(super) fn long_element(kind: TableKind, i: usize, j: usize, bytes: usize, mo
     if kind == TableKind::Raw {
         return format!(
             "not supported with a database yet: the element {j} of the host table of the bind variable {i} of a block of PL/SQL has {bytes} bytes, more \
-             than the {most} of a RAW of PL/SQL (PL/SQL Language Reference 19, Table 3-1; T0656)"
+             than the {most} of a RAW of PL/SQL (PL/SQL Language Reference 19, Table 3-1)"
         );
     }
     format!(
         "not supported with a database yet: the element {j} of the host table of the bind variable {i} of a block of PL/SQL has {bytes} bytes, more \
-         than the {most} of the largest buffer of whole characters of NLS_LANG with which Cobaltite binds an element of a PL/SQL table, which has at \
-         most 32767 bytes (PL/SQL Language Reference 19, \"VARCHAR2 Data Type\"; T0569)"
+         than the {most} of an element of a PL/SQL table of VARCHAR2 or CHAR (PL/SQL Language Reference 19, \"VARCHAR2 Data Type\")"
     )
 }
 
@@ -152,7 +192,7 @@ pub(super) fn text_bind(client: &str, database: &str) -> Option<(u32, Option<u32
     plsql_bytes(client_bind(client)?, client, database)
 }
 
-/// As [`text_bind`] for a text whose bind of the client has `client` bytes ([`given_chars`], T0551), or an
+/// As [`text_bind`] for a text whose bind of the client has `client` bytes ([`given_bytes`], T0551), or an
 /// element of a host table of VARCHAR2 or CHAR ([`table_size`], T0569): the bytes which PL/SQL has for it,
 /// those of the client where NLS_LANG (`set`) is the database character set, and else those times 3 at a
 /// database in AL32UTF8 and times 2 at one in JA16SJIS, at most 32767; and, in another set, the bytes of the
@@ -177,4 +217,25 @@ pub(super) fn plsql_bytes(client: u32, set: &str, database: &str) -> Option<(u32
 /// of its value has room for them.
 pub(super) fn widest(set: &str) -> u32 {
     client_bind(set).map_or(1, |b| b / TEXT_BIND)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Elements of a PL/SQL table of CHAR whose LENGTH comes short with NLS_LANG in another set than the database, as measured on Oracle Database Free
+    /// 23.26.4; Pro*COBOL Programmer's Guide 10.2, 6-11, Table 6-1, has CHARZ, LONG and CHARF as tables of CHAR.
+    #[test]
+    fn an_element_of_a_table_of_char_whose_length_comes_short_6_11() {
+        let of = |kind, bytes: usize, client: &str| short_char(kind, &[None, Some(Chars(vec![b'a'; bytes]))], client);
+        for (client, most) in [("US7ASCII", 2000), ("JA16SJIS", 8001), ("UTF8", 6000), ("AL32UTF8", 8000)] {
+            assert_eq!(of(TableKind::Char, most, client), None, "{client}");
+            let told = if client == "JA16SJIS" { 4000 } else { most };
+            assert_eq!(of(TableKind::Char, most + 1, client), Some((1, most + 1, told)), "{client}");
+        }
+        let katakana = |n: usize| short_char(TableKind::Char, &[Some(Chars(vec![0xB1; n]))], "JA16SJIS");
+        assert_eq!([katakana(4000), katakana(4001)], [None, Some((0, 4001, 4000))]);
+        assert_eq!([of(TableKind::Charf(8001), 8001, "US7ASCII"), of(TableKind::Charf(8002), 8002, "JA16SJIS"), of(TableKind::Varchar2, 32767, "US7ASCII")], [None; 3]);
+        assert_eq!(of(TableKind::Charf(8002), 8002, "AL32UTF8"), Some((1, 8002, 8001)));
+    }
 }

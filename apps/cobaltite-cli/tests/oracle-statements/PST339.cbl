@@ -1,0 +1,41 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PST339.
+      * PST339: DESCRIBE INPUT of a statement after its EXECUTE, with
+      * RELEASE_CURSOR=YES.
+      * Expected: refused where it runs (USQ129): no page says what it
+      * gives without another PREPARE (Programmer's Guide 10.2, 9-4,
+      * C-8, C-9).
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+           EXEC SQL INCLUDE SQLCA END-EXEC.
+           EXEC SQL BEGIN DECLARE SECTION END-EXEC.
+       01 USR PIC X(9) VALUE "COBALTITE".
+       01 PWD PIC X(9) VALUE "COBALTITE".
+       01 ROWCNT PIC S9(9) COMP.
+       01 DBN PIC X(10).
+       01 N PIC S9(4) COMP.
+           EXEC SQL END DECLARE SECTION END-EXEC.
+       01 E1 PIC -(8)9.
+       PROCEDURE DIVISION.
+           EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
+           EXEC SQL EXECUTE BEGIN EXECUTE IMMEDIATE
+             'DROP TABLE CBL_PS339'; EXCEPTION WHEN OTHERS THEN NULL;
+             END; END-EXEC.
+           EXEC SQL CREATE TABLE CBL_PS339 (K NUMBER, V VARCHAR2(10))
+             END-EXEC.
+           EXEC SQL PREPARE S1 FROM
+             'INSERT INTO CBL_PS339 (K) VALUES (:A)' END-EXEC.
+           MOVE 1 TO N.
+           EXEC SQL EXECUTE S1 USING :N END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "execute" E1.
+           EXEC SQL ALLOCATE DESCRIPTOR 'd' END-EXEC.
+           EXEC SQL DESCRIBE INPUT S1 USING DESCRIPTOR 'd' END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "describe" E1.
+           GO TO FINISH.
+       FINISH.
+           EXEC SQL ROLLBACK END-EXEC.
+           EXEC SQL DROP TABLE CBL_PS339 END-EXEC.
+           EXEC SQL COMMIT WORK RELEASE END-EXEC.
+           STOP RUN.

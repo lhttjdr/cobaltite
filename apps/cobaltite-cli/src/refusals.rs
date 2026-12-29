@@ -79,6 +79,9 @@ pub fn add(o: &Options, shared: &Shared, files: &[PathBuf], found: &mut Vec<Valu
             None => unless_refused(crate::run::lowered_with(o, false, &mut said))?,
         };
         let count = told.take(found, said, &lowering);
+        if let Some(all) = &lowered {
+            told.warn(found, shared_names(all, sink()));
+        }
         for &command in &lowering {
             match (command, &lowered) {
                 (Command::Compile, Some(all)) => {
@@ -327,6 +330,27 @@ fn runs(all: &Lowered, sink: &mut Sink) -> bool {
     refused.is_empty()
 }
 
+/// The statements which end a run, but only one which gets there: each names several programs or entry points, which AS did
+/// not make so. Two programs which are not in others cannot have the same name (HRLHLHCLANU008), nor can two contained ones of
+/// one compilation unit (HRLHLHPDFX02); the page on ENTRY (HRLHLHPDF902) does not tell of entry points with the same name.
+fn shared_names(all: &Lowered, mut sink: Sink) -> Sink {
+    for s in cobaltite_ir::shared_names(&all.programs).iter().filter(|s| !s.is_by_as) {
+        let file = all.file(s.program);
+        let is_micro_focus = all.programs[0].rules.pointers == cobaltite_rules::Pointers::MicroFocus;
+        let why = match (s.is_of_entries, is_micro_focus) {
+            (true, _) => "the page on ENTRY does not tell which one is meant (HRLHLHPDF902)",
+            (false, true) if s.is_contained => "two programs which are contained in others cannot have the same name in one compilation unit (HRLHLHPDFX02)",
+            (false, false) if s.is_contained => "two programs which are contained in others cannot have the same name in one compilation unit",
+            (false, true) => "two programs of a run which are not in others cannot have the same name (HRLHLHCLANU008)",
+            (false, false) => "two programs of a run which are not in others cannot have the same name",
+        };
+        let text = format!("{}, so a run which gets to this statement ends there: {why}", s.text);
+        let line = format!("{}: {text}", all.file_of(&s.position, &file));
+        sink.warning(&line, "not-executable", ids::RUN_SHARED_NAME, &text, |p| json::ir_position(p, Path::new(&file), &s.position));
+    }
+    sink
+}
+
 /// What was made, `None` if the sources were refused, or the exit code if they could not be read.
 fn unless_refused<T>(made: Result<T, ExitCode>) -> Result<Option<T>, ExitCode> {
     match made {
@@ -367,6 +391,11 @@ impl Told {
     fn add(&mut self, found: &mut Vec<Value>, d: Value) {
         self.at.entry(place(&d)).or_default().push(found.len());
         found.push(d);
+    }
+
+    /// Adds warnings of what the commands do not refuse.
+    fn warn(&mut self, found: &mut Vec<Value>, said: Sink) {
+        said.values().iter().for_each(|d| self.add(found, d.clone()));
     }
 
     /// Adds the diagnostics which the commands `by` gave to those which were found. One which is there already gets the

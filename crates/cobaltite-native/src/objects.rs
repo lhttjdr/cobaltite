@@ -445,9 +445,7 @@ impl Ctx {
         // again, as in the interpreter's `invoke_by_name`.
         let uninitialized = classes.iter().rev().find(|&&k| !self.objects.initialized.contains(&k) && matches!(self.unit(k), UnitMeta::Class { initializes: true, .. }));
         if let Some(&class) = uninitialized {
-            self.objects.initialized.push(class);
-            self.load(class);
-            return (2 * self.meta.programs.len() + class) as i32;
+            return self.initialize(class);
         }
         let is_class = self.objects.all[object].is_class;
         if let Some(method) = self.method_by_name(&classes, is_class, name) {
@@ -512,6 +510,24 @@ impl Ctx {
         // Without the arguments. It can ask for the message with "whatdidntIUnderstand" (clbase25).
         self.objects.not_understood.push((self.objects.current.len() + 1, object, name.to_string()));
         (self.enter_method(own, object, given) + self.meta.programs.len()) as i32
+    }
+
+    /// [MF] The PROCEDURE DIVISION of a class is about to be executed, as `initialize` of the interpreter: that of a class with
+    /// a CLASS-OBJECT paragraph is a method of its class object. Gives what [`cbl_invoke`] gives for it.
+    fn initialize(&mut self, class: usize) -> i32 {
+        self.objects.initialized.push(class);
+        let is_it = |id: &usize| matches!(self.unit(*id), UnitMeta::Method { name, .. } if name == cobaltite_runtime::objects::CLASS_INITIALIZATION) && self.class_of_method(*id) == class;
+        let code = (0..self.meta.programs.len()).find(is_it);
+        match code {
+            Some(code) => {
+                let object = self.class_object(class);
+                self.push_method(code, object);
+            }
+            None => {
+                self.load(class);
+            }
+        }
+        (2 * self.meta.programs.len() + class) as i32
     }
 
     /// What a method of the class library did, and what it leaves to the program, which

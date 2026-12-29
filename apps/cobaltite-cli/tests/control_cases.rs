@@ -169,6 +169,45 @@ fn control_cases() {
     assert!(wrong.is_empty(), "{} of {} cases differ:\n{}", wrong.len(), cases.len(), wrong.join("\n\n"));
 }
 
+/// The examples of docs/using/value.md, the same in the three languages, with their messages and remedies (HRLHLPDF603S001,
+/// HRLHLHPDF40R; SC27-8713-03, p. 245; X3.23-1985, VI-48).
+#[test]
+fn guide_on_value() {
+    let pages = [
+        include_str!("../../../docs/using/value.md"),
+        include_str!("../../../docs/zh/using/value.md"),
+        include_str!("../../../docs/ja/using/value.md"),
+    ];
+    let of = |page: &str| -> Vec<String> { page.replace('\r', "").split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect() };
+    let [english, chinese, japanese] = pages.map(of);
+    assert!(english == chinese && english == japanese && english.len() == 2);
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("guide-value-{}", std::process::id()));
+    fs::create_dir_all(&folder).unwrap();
+    let run = |dialect: &str, source: &str| {
+        fs::write(folder.join("m.cbl"), source).unwrap();
+        Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["run", "--dialect", dialect, "m.cbl"]).current_dir(&folder).stdin(Stdio::null()).output().unwrap()
+    };
+    let tells = |dialect: &str, source: &str, message: &str| {
+        assert!(pages.iter().all(|p| p.contains(&format!("`{message}`"))), "{message}");
+        let o = run(dialect, source);
+        assert!(!o.status.success() && o.stdout.is_empty() && String::from_utf8_lossy(&o.stderr).contains(message), "{dialect}: {}", shown(&o));
+    };
+    let shows = |dialect: &str, source: &str, line: &str| {
+        let o = run(dialect, source);
+        assert!(o.status.success() && String::from_utf8_lossy(&o.stdout).trim_end() == line, "{dialect}: {}", shown(&o));
+    };
+    let (constant, item) = (&english[0], &english[1]);
+    tells("MF", constant, "10 -1 in the VALUE of K is two numbers: an operator has a space after it (HRLHLPDF603S001), as in 10 - 1");
+    shows("GC", constant, "9");
+    shows("MF", &constant.replace("10 -1", "10 - 1"), "9");
+    for dialect in ["MF", "IBM", "ISO:1985", "RM"] {
+        tells(dialect, item, "the VALUE of N has more than the one literal which that of a data item can have");
+        shows(dialect, &item.replace("1 1", "1"), "1");
+    }
+    tells("GC", item, "not supported: the VALUE of N with several literals, FROM or REPEATED");
+    fs::remove_dir_all(&folder).unwrap();
+}
+
 /// Each row of the table has its program and each program its row, with the same marks; the state says what the marks say; and one
 /// program has one result.
 #[test]

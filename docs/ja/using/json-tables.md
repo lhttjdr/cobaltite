@@ -39,11 +39,11 @@ Micro Focus のプログラムが `JSON GENERATE`、`JSON PARSE`、`XML GENERATE
 
 項目が実際に取る最小の数を書きます：`occurs 1 to 5`。するとプログラムは `{"g":{"t":["v"]}}` を表示します。領域は常に上限の分があるので変わりません。
 
-`--unspecified URR060=unguaranteed` は[ほかの文](occurs-count.md)に小さい数を使わせますが、ここでは役に立ちません。実行は `the number of occurrences of t is 1, and has to be from 2 to 5` で終わります。
+プログラムを変えずに、[ほかの文](occurs-count.md)と同じく `--unspecified URR060=unguaranteed` で実行することもできます。小さい数をそのまま使い、警告を出し、同じテキストを表示します。コンパイラーが同じ動作をすることは、どのマニュアルも保証していません。0 より小さい数と上限を超える数では、この設定でも実行が終わります。`XML GENERATE` では 0 でも終わります（`UXJ002`）。空の表に何を書くかをどのマニュアルも述べていないからです。
 
 ## 受け取り側が表の使われていない領域にあるとき
 
-受け取り側、`COUNT` の項目、`JSON PARSE` のテキストが、`REDEFINES` によって、表が今持っていない出現の領域にあるときも、プログラムは止まります。`MF` だけのことで、表の下限にはよりません。その領域が集団項目の一部かどうかを述べるページがないので、`--unspecified` のどのレベルも受け入れません（`UXJ031`）。
+受け取り側、`COUNT` の項目、`JSON PARSE` のテキストが、`REDEFINES` によって、表が今持っていない出現の領域にあるときも、プログラムは止まります。`ODOSLIDE` のない `MF` で、レコードの中で表の後に項目が続く場合だけのことで、表の下限にはよりません。そのとき集団項目は常にすべての出現を持つので（HRLHLHPDF40F）、受け取り側は集団項目と重なり、文はそれを禁じています（c5hUvFM3~REdTprn24lLIg）。その項目が集団項目の中にあっても後にあっても同じです。レコードが表で終わるときだけ、集団項目は最後の出現で終わり、その後の領域は使えます。
 
 ```cobol
        identification division.
@@ -66,7 +66,36 @@ Micro Focus のプログラムが `JSON GENERATE`、`JSON PARSE`、`XML GENERATE
 
 | 版 | 結果 |
 | --- | --- |
-| 現在 | 実行が `not supported: D in the room of G for occurrences which its table does not have now` で終わり、コードは `UXJ031` |
+| 現在 | 実行が `D overlaps another item of the same statement` で終わる |
 | 古い版 | 実行前に拒否。`ODOSLIDE` なしで表の後ろに項目がある集団項目はすべて同じ |
 
 対処：集団項目の外の項目、たとえば `01 d pic x(40).` を受け取り側にします。するとプログラムは `{"g":{"t":["v"],"k":"k"}}` を表示します。
+
+次のプログラムでは、その項目が集団項目の後にあり、古い版はこれを実行していました：
+
+```cobol
+       identification division.
+       program-id. behind.
+       data division.
+       working-storage section.
+       01 n          pic 9 value 1.
+       01 rec.
+          03 g.
+             05 t    pic x(40) occurs 1 to 3 depending on n.
+          03 k       pic x value "k".
+       01 r redefines rec.
+          05         pic x(80).
+          05 d       pic x(40).
+       procedure division.
+           move "v" to t(1)
+           json generate d from g
+           display function trim(d)
+           stop run.
+```
+
+| 版 | 結果 |
+| --- | --- |
+| 現在 | 同じメッセージで実行が終わる |
+| 古い版 | `{"g":{"t":["v"]}}` |
+
+対処は同じで、プログラムは再び `{"g":{"t":["v"]}}` を表示します。

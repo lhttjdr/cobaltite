@@ -87,6 +87,17 @@ impl Unknown {
     }
 }
 
+/// The parts which are not known, as [`Unknown::taken`], of `size` characters which go one by one to a place `distance` bytes behind their
+/// start: each is the one `distance` before it, so those before that place are there again and again.
+pub fn moved_over(taken: &[(Range<usize>, String)], distance: usize, size: usize) -> Vec<(Range<usize>, String)> {
+    if distance == 0 {
+        return taken.to_vec();
+    }
+    let first: Vec<_> = taken.iter().filter(|(r, _)| r.start < distance).map(|(r, why)| (r.start..r.end.min(distance), why)).collect();
+    let again = (0..size).step_by(distance).flat_map(|at| first.iter().map(move |(r, why)| (at + r.start..(at + r.end).min(size), (*why).clone())));
+    again.filter(|(r, _)| r.start < r.end).collect()
+}
+
 /// Of what a function gives, the parts which are not known, from its start, with why: `taken` are those of its argument
 /// `name`, which has these bytes. The functions are TRIM, UPPER-CASE, LOWER-CASE and REVERSE of characters, which move them on
 /// (`cobaltite_ir::unknown::moved_by_function`). An error if where they are is not known: TRIM needs to know its first and

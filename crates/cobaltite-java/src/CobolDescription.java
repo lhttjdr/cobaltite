@@ -182,6 +182,11 @@ final class CobolDescription {
     static final class Value {
         final String text;
         final BigDecimal number;
+        /**
+         * `Value::Long`: a NUMBER of Oracle which is not among the numbers of a description for COBOL items, with all its digits, up to 40;
+         * `number` is null then.
+         */
+        BigDecimal longNumber;
         final byte[] bytes;
         final byte[] chars;
         /**
@@ -244,6 +249,13 @@ final class CobolDescription {
             return new Value(null, n, null, null);
         }
 
+        /** `Value::Long` */
+        static Value longNumber(BigDecimal n) {
+            Value v = new Value(null, null, null, null);
+            v.longNumber = n;
+            return v;
+        }
+
         static Value bytes(byte[] b) {
             return new Value(null, null, b, null);
         }
@@ -259,6 +271,10 @@ final class CobolDescription {
 
         boolean isNumber() {
             return number != null;
+        }
+
+        boolean isLong() {
+            return longNumber != null;
         }
 
         boolean isBytes() {
@@ -579,8 +595,15 @@ final class CobolDescription {
         final Value value;
         final Datetime datetime;
         final boolean truth;
+        /** The type of the column of the query which the database gave it from, as the JDBC driver names it; null where it is not known. */
+        final String column;
 
         private Cell(Is is, Value value, Datetime datetime, boolean truth) {
+            this(is, value, datetime, truth, null);
+        }
+
+        private Cell(Is is, Value value, Datetime datetime, boolean truth, String column) {
+            this.column = column;
             this.is = is;
             this.value = value;
             this.datetime = datetime;
@@ -591,6 +614,11 @@ final class CobolDescription {
 
         static Cell value(Value v) {
             return new Cell(Is.VALUE, v, null, false);
+        }
+
+        /** The same cell, of a column of the type `column`; a NULL stays without it. */
+        Cell of(String column) {
+            return is == Is.NULL ? this : new Cell(is, value, datetime, truth, column);
         }
 
         static Cell datetime(Datetime d) {
@@ -1157,7 +1185,7 @@ final class CobolDescription {
                         try {
                             a.resultSets.add(rowsOf(set));
                         } catch (Problem p) {
-                            throw TOO_MANY_DIGITS.equals(p.getMessage()) ? p : problem(wrong, item);
+                            throw TOO_MANY_DIGITS.equals(p.getMessage()) || TOO_MANY_FOR_ORACLE.equals(p.getMessage()) ? p : problem(wrong, item);
                         }
                     }
                 }
@@ -1370,9 +1398,9 @@ final class CobolDescription {
                     cells.add(Cell.bool(b.value));
                     continue;
                 }
-                Value value = valueIn(v);
+                Value value = givenByOracle(v);
                 if (value == null) {
-                    throw problem(notAValue(v, "a value must be a text, a number, true, false, { hex = \"00FF\" }, { date = \"2026-12-17\" }, { time = \"13:05:09\" }, "
+                    throw problem(notGiven(v, "a value must be a text, a number, true, false, { hex = \"00FF\" }, { date = \"2026-12-17\" }, { time = \"13:05:09\" }, "
                             + "{ timestamp = \"2026-12-17 13:05:09.123456\" } or { null = true }"), v);
                 }
                 cells.add(Cell.value(value));
@@ -1425,7 +1453,11 @@ final class CobolDescription {
                 }
                 throw problem(name + " can be { null = true }, but not { null = false }", value);
             }
-            out.add(new Pair<>(nameOf, valueOf(name, value)));
+            Value given = givenByOracle(value);
+            if (given == null && value instanceof TomlFloat) {
+                throw problem(notGiven(value, ""), value);
+            }
+            out.add(new Pair<>(nameOf, given != null ? given : valueOf(name, value)));
         }
         return out;
     }
@@ -1606,7 +1638,29 @@ final class CobolDescription {
     }
 
     /** `TOO_MANY_DIGITS` */
-    private static final String TOO_MANY_DIGITS = "a number can have 38 digits, those after the point included, and this one needs more";
+    static final String TOO_MANY_DIGITS = "a number can have 38 digits, those after the point included, and this one needs more";
+
+    /** `TOO_MANY_FOR_ORACLE` */
+    private static final String TOO_MANY_FOR_ORACLE = "a number can have 38 digits, those after the point included, or be a NUMBER of Oracle, which has 20 pairs of digits on both "
+            + "sides of the point, 39 or 40 digits, from 1e-130 to below 1e126 (SQL Language Reference 10.2, 2-10), and this one is neither";
+
+    /** `not_given`: why a value of `rows` and `sets` is none. One beyond a double is refused where Rust reads the TOML (`not_toml`). */
+    private static String notGiven(Object value, String otherwise) {
+        if (value instanceof TomlFloat f && f.isFinite()) {
+            return Double.isInfinite(Double.parseDouble(f.text.replace("_", ""))) ? TOO_MANY_DIGITS : TOO_MANY_FOR_ORACLE;
+        }
+        return otherwise;
+    }
+
+    /** `given_by_oracle`: a value which a database gives, in `rows` and `sets`, also a NUMBER which only Oracle has (`Value.longNumber`). */
+    private static Value givenByOracle(Object value) {
+        Value v = valueIn(value);
+        if (v == null && value instanceof TomlFloat f && f.isFinite()) {
+            BigDecimal n = CobolDatabase.longNumber(f.text.replace("_", ""));
+            return n == null ? null : Value.longNumber(n);
+        }
+        return v;
+    }
 
     /** `not_a_value`: `otherwise`, but for a number with more digits than `Decimal` keeps. */
     private static String notAValue(Object value, String otherwise) {
@@ -2607,6 +2661,17 @@ final class CobolDescription {
             };
         }
 
+        /** What `Executing::keep_sign` puts: zeros with a negative sign, into a Zoned item with a sign. */
+        void putNegativeZero(byte[] bytes) {
+            java.util.Arrays.fill(bytes, (byte) '0');
+            switch (place) {
+                case "Leading" -> bytes[0] = '-';
+                case "Trailing" -> bytes[bytes.length - 1] = '-';
+                case "First" -> bytes[0] = (byte) withSign('0', true);
+                default -> bytes[bytes.length - 1] = (byte) withSign('0', true);
+            }
+        }
+
         /** `Number::put`, not rounded: stores a number aligned by the decimal point; gives whether it fits. */
         boolean put(byte[] bytes, BigDecimal number, boolean checked) {
             BigInteger value = number.setScale(scale, RoundingMode.DOWN).unscaledValue();
@@ -2848,6 +2913,10 @@ final class CobolDescription {
             }
             moveText(kind.is == Kind.Is.RIGHT_TEXT ? kind : new Kind(Kind.Is.TEXT, null, null, false), target, t);
             return;
+        }
+        if (value.isLong()) {
+            // The SQL of Pro*COBOL has made another value of it (`Executing.numberFor`).
+            throw wrong(written(value.longNumber) + " for " + name + ": " + TOO_MANY_DIGITS);
         }
         BigDecimal n = value.number;
         if (kind.is == Kind.Is.NUMBER) {

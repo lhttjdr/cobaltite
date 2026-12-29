@@ -8,6 +8,7 @@ use cobaltite_ir::{Argument, Passing, Returning};
 use cobaltite_runtime::{is_little, Kind};
 
 use crate::description::mq::{self, Arguments};
+use crate::memory::STORAGE;
 use crate::{Machine, Problem, Result1};
 
 fn text(p: Problem) -> String {
@@ -83,7 +84,7 @@ impl Arguments for Args<'_, '_, '_> {
 
     fn long(&self, i: usize) -> Result<i32, String> {
         let (range, is_little) = self.long_at(i)?;
-        let bytes: [u8; 4] = self.m.memory[range].try_into().expect("4 bytes");
+        let bytes: [u8; 4] = self.m.memory.during(STORAGE, || &self.m.memory[range]).try_into().expect("4 bytes");
         Ok(if is_little { i32::from_le_bytes(bytes) } else { i32::from_be_bytes(bytes) })
     }
 
@@ -95,7 +96,7 @@ impl Arguments for Args<'_, '_, '_> {
 
     fn bytes(&self, i: usize) -> Result<Vec<u8>, String> {
         let range = self.range(i)?;
-        Ok(self.m.memory[range].to_vec())
+        Ok(self.m.memory.during(STORAGE, || self.m.memory[range].to_vec()))
     }
 
     fn set_bytes(&mut self, i: usize, offset: usize, bytes: &[u8]) -> Result<(), String> {

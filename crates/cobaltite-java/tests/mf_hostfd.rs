@@ -57,7 +57,7 @@ fn giving_of_a_record_area_as_in_the_interpreter_hrcdrhcdir8s_hrlhlhpdf907() {
     for (n, (statement, item)) in [("GOBACK GIVING", "FB"), ("GOBACK GIVING", "FB OF FR"), ("EXIT PROGRAM GIVING", "FB"), ("EXIT PROGRAM GIVING", "FB OF FR")].into_iter().enumerate() {
         for (open, code) in [("", "UFI039"), ("OPEN OUTPUT F ", "UFI040")] {
             let source = format!(
-                "$SET HOSTFD\nIDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+                "$SET HOSTFD NOP64\nIDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
                  SELECT F ASSIGN TO '{}/f.dat' ORGANIZATION SEQUENTIAL FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n\
                  01 FR.\n 05 FA PIC X(3).\n 05 FB PIC S9(9) COMP-5.\nWORKING-STORAGE SECTION.\n01 S PIC XX.\nPROCEDURE DIVISION.\n{open}{statement} {item}.\nSTOP RUN.\nEND PROGRAM T.\n",
                 dir.display()
@@ -77,7 +77,7 @@ fn giving_of_a_record_area_as_in_the_interpreter_hrcdrhcdir8s_hrlhlhpdf907() {
         }
         // With the file open and the item filled neither point is reached: the system gets its bytes, the number 5 as COMP-5.
         let source = format!(
-            "$SET HOSTFD\nIDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+            "$SET HOSTFD NOP64\nIDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
              SELECT F ASSIGN TO '{}/f.dat' ORGANIZATION SEQUENTIAL FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n\
              01 FR.\n 05 FA PIC X(3).\n 05 FB PIC S9(9) COMP-5.\nWORKING-STORAGE SECTION.\n01 S PIC XX.\nPROCEDURE DIVISION.\n\
              OPEN OUTPUT F MOVE 5 TO FB DISPLAY S {statement} {item}.\nSTOP RUN.\nEND PROGRAM T.\n",
@@ -89,7 +89,7 @@ fn giving_of_a_record_area_as_in_the_interpreter_hrcdrhcdir8s_hrlhlhpdf907() {
     }
     // A part of the record as the status is refused first (UCA041), whether the file is open or not; where that is accepted, the record area counts.
     let part = format!(
-        "$SET HOSTFD\nIDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+        "$SET HOSTFD NOP64\nIDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
          SELECT F ASSIGN TO '{}/f.dat' ORGANIZATION SEQUENTIAL FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n\
          01 FR PIC X(8).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\nPROCEDURE DIVISION.\nDISPLAY 'A' GOBACK GIVING FR(1:4).\nEND PROGRAM T.\n",
         dir.display()
@@ -107,7 +107,7 @@ fn giving_of_a_record_area_as_in_the_interpreter_hrcdrhcdir8s_hrlhlhpdf907() {
     // STOP RUN GIVING takes its item before the implicit CLOSE (HRLHLHPDFC06) which ends the record area; so does GOBACK in this program.
     let source = |open: &str, statement: &str| {
         format!(
-            "$SET HOSTFD\nIDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+            "$SET HOSTFD NOP64\nIDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
              SELECT F ASSIGN TO '{}/f.dat' ORGANIZATION SEQUENTIAL FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n\
              01 FR.\n 05 FA PIC X(3).\n 05 FB PIC S9(9) COMP-5.\nWORKING-STORAGE SECTION.\n01 S PIC XX.\nPROCEDURE DIVISION.\n{open} DISPLAY 'A' {statement}.\nEND PROGRAM T.\n",
             dir.display()

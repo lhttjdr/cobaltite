@@ -222,6 +222,9 @@ With `NOLENGTH` a command that leaves out `LENGTH` but has a data area is refuse
 #### Programs and conditions
 
 - There is one EIB for the task. After `LINK` the program has its own `EIBCALEN` again.
+- A number of a command which does not fit into 8 bytes, such as `LENGTH(18446744073709551616)`, is refused before the run if it
+  is made of literals and constants with `+`, `-` and `*`. Any other ends the program at the command. A `/` in a number of a command is not supported and refused
+  before the run.
 - Each `LINK` and `XCTL` gets a program with new storage. A program which `CALL` starts keeps it, as without CICS. If it
   has `EXEC CICS` as well it has to be called with `DFHEIBLK` and `DFHCOMMAREA` first, as the translator needs it.
 - What a program handles is not for one which it calls, as with `CBLPSHPOP(ON)`. It is refused if a contained program

@@ -47,6 +47,9 @@ on-exception-after-display = "of-call"
 program-names = "any-case"
 # (VI-97)
 inspect = "by-position"
+# Subscripts of STRING are evaluated "once, immediately before the execution" (XVII-68, change 33), those of UNSTRING once
+# before the sending field is examined (XVII-69, change 34), those of INSPECT "once as the first operation" (VI-96, rule 4; VI-99, rule 15).
+string-subscripts = "once"
 # (VI-125)
 search-varying = "by-one"
 # The value "must fall within the range of integer-1 through integer-2" (VI-27, general rule 3).
@@ -60,6 +63,8 @@ screens = "none"
 objects = "none"
 dbcs-environment = "system"
 recursion = "none"
+# A COMMON program is not called from inside itself (X3.23-1985, X-5 and X-29).
+finding-programs = "standard"
 environment = "none"
 # (X-23)
 external-records = "same-length"
@@ -68,14 +73,18 @@ collating-sequence = "inherited"
 ord-and-char = "by-sequence"
 # The standard has no NUMVAL-F; as the manual of IBM (p. 609), the sign only before the number.
 numval-f-sign = "before"
-# Not done for this dialect: what its manuals forbid was not looked up.
-string-operands = "not-checked"
-# Not done for this dialect: what it does was not looked up.
+# The POINTER holds 1 more than the size of the text (VI-131, syntax rule 5; VI-136, syntax rule 5), DELIMITER IN and COUNT IN need
+# DELIMITED BY (VI-136, syntax rule 6), the target of STRING and what UNSTRING takes apart have no reference modification (VI-131, syntax
+# rule 3; VI-136, syntax rule 7), and REVERSE, UPPER-CASE and LOWER-CASE take no number (X3.23a-1989, A-67, A-51;
+# for UPPER-CASE the draft of 2010, 15.90.2). TRIM is not in it.
+string-operands = "no-parts"
+# A position or length "must result in a positive nonzero integer" (IV-23, general rule 4).
 fractional-position = "not-supported"
-# Not done for this dialect: what it does was not looked up.
-unstring = "display-only"
-# Not done for this dialect: what it does was not looked up.
-numval-comma = "not-supported"
+# The receiving items are of USAGE DISPLAY (VI-136, syntax rule 3); a function which gives characters stands "anywhere in the general
+# formats that an identifier is permitted" (X3.23a-1989, A-11, syntax rule 3).
+unstring = "display-and-functions"
+# With DECIMAL-POINT IS COMMA the comma is the point in the arguments (X3.23a-1989, A-58, argument rule 3; A-59, argument rule 2).
+numval-comma = "exchanged"
 # (XIV)
 communication = "standard"
 # (XV-8 to XV-10)
@@ -140,6 +149,8 @@ sort-places = "restricted"
 unbounded-receiver = "not-told"
 occurs-unbounded = false
 unbounded-byte-length = false
+# INSPECT has ALL, LEADING, FIRST and CHARACTERS (VI-94).
+inspect-trailing = "none"
 
 [calls]
 # NULL is no figurative constant of COBOL 85, which has ZERO, SPACE, HIGH-VALUE, LOW-VALUE,
@@ -153,6 +164,7 @@ types = "open"
 "types.sort-places" = "manual"
 "types.occurs-unbounded" = "manual"
 "types.unbounded-byte-length" = "manual"
+"types.inspect-trailing" = "manual"
 calls = "open"
 "calls.null-arguments" = "manual"
 move = "open"
@@ -175,6 +187,7 @@ run = "open"
 "run.objects" = "manual"
 "run.dbcs-environment" = "open"
 "run.recursion" = "manual"
+"run.finding-programs" = "manual"
 "run.environment" = "manual"
 "run.communication" = "manual"
 "run.debug-subjects" = "manual"
@@ -183,6 +196,7 @@ run = "open"
 "run.whole-groups" = "manual"
 "run.program-names" = "manual"
 "run.inspect" = "manual"
+"run.string-subscripts" = "manual"
 "run.search-varying" = "manual"
 "run.occurs-count" = "manual"
 "run.initialize-depending" = "manual"
@@ -190,10 +204,10 @@ run = "open"
 "run.collating-sequence" = "manual"
 "run.ord-and-char" = "manual"
 "run.numval-f-sign" = "manual"
-"run.string-operands" = "open"
-"run.fractional-position" = "open"
-"run.unstring" = "open"
-"run.numval-comma" = "open"
+"run.string-operands" = "manual"
+"run.fractional-position" = "manual"
+"run.unstring" = "manual"
+"run.numval-comma" = "manual"
 "run.debug-item" = "manual"
 "run.files.write-without-advancing" = "manual"
 "run.files.missing-for-update" = "manual"

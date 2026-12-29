@@ -39,6 +39,7 @@ mod native;
 mod results;
 #[path = "three_ways/selection.rs"]
 mod selection;
+mod short_lines;
 #[path = "three_ways/ways.rs"]
 mod ways;
 
@@ -738,6 +739,34 @@ fn differences_need_a_line() {
     assert_eq!(unused.iter().filter(|w| w.starts_with("differences.tsv")).collect::<Vec<_>>(), ["differences.tsv: this does not differ any more: java\ta\ta defect"]);
 }
 
+/// A program of a test whose text is one line of more than 256 bytes (HRLHLHINTR01U008) runs, with the name of that text; one of a test about
+/// the length is refused.
+#[test]
+fn long_lines_of_programs_are_parted_hrlhlhintr01u008() {
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("run-results-{}9", std::process::id()));
+    Kit::new(&work);
+    let _lock = held(&work);
+    let body = format!("PROGRAM-ID. T. PROCEDURE DIVISION. {} DISPLAY '{}'. STOP RUN.\n", "DISPLAY 'one' UPON CONSOLE. ".repeat(12), "a  b ".repeat(20));
+    let case = |test: &str, dialect: &str| {
+        let sources = vec![body.clone()];
+        Case { id: named(&format!("x.rs::{test}"), dialect, &sources), sources, dialect: dialect.into(), is_only_read: false, is_only_run: true }
+    };
+    let (long, about, gc) = (case("long", "MF"), case("of_hrlhlhintr01u008", "MF"), case("long", "GC"));
+    assert!(long.written()[0].lines().count() > 2 && long.written()[0].lines().all(|l| l.len() <= 256));
+    assert_eq!((long.written()[0].replace('\n', " ").trim_end(), &long.sources[0]), (body.trim_end(), &body));
+    assert_eq!((about.written(), gc.written()), (about.sources.clone(), gc.sources.clone()));
+    let mut worker = Worker::start(&work, true);
+    let mut result = |n: usize, case: &Case| worker.ask(&work, n, case).unwrap().result.unwrap();
+    let (ran, refused) = (result(0, &long), result(1, &about));
+    assert!(ran.starts_with("0 ") && ran != "0 - - -" && refused.starts_with("refused "), "{ran}, {refused}");
+    // A part which began with `*` or `/` would be a comment.
+    let sum = format!("{}* 2 / 3 - 1 D OF E", "A ".repeat(76));
+    let parts = short_lines::parted(&sum);
+    assert!(parts.contains('\n') && !parts.lines().any(|l| l.starts_with(['*', '/', '-']) || l.starts_with("D ")), "{parts}");
+    drop(worker);
+    fs::remove_dir_all(&work).unwrap();
+}
+
 /// Programs are found where a test makes them, without being registered.
 #[test]
 fn programs_are_found_in_the_text_of_tests() {
@@ -807,4 +836,43 @@ fn a_worker_has_one_processor() {
     let limit = std::env::var("COBALTITE_TEST_JOBS").ok().and_then(|j| j.parse().ok()).filter(|j| *j > 0).unwrap_or(AT_ONCE);
     assert!(most.into_inner() <= all.len().min(limit));
     assert_eq!(processors(), all, "the thread of the test itself is not kept");
+}
+
+/// No two vertices of a graph have one id (docs/ai/graph-export/README.md, Ids): the programs of the case tables, each a project of its own. All cases of
+/// CALL, whose names can be those of programs which are missing, and a part of the others; all of them with `COBALTITE_GOLDEN=full`.
+#[test]
+fn ids_of_the_graphs_of_the_case_tables() {
+    let is_full = std::env::var("COBALTITE_GOLDEN").is_ok_and(|v| v == "full");
+    let work = std::env::temp_dir().join(format!("cobaltite-graph-ids-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    let mut cases = selection::table_cases(&root(), &Path::new(env!("CARGO_MANIFEST_DIR")).canonicalize().unwrap().join("tests"));
+    cases.retain(|c| is_full || c.place.contains("/call_cases.txt::") || is_in_part(&c.place));
+    let numbered: Vec<_> = cases.iter().enumerate().collect();
+    let wrong: Vec<String> = each(&numbered, || (), |_, (n, case)| {
+        let (project, out) = (work.join(format!("{n}/p")), work.join(format!("{n}/out")));
+        fs::create_dir_all(project.join("src")).unwrap();
+        let dialect = case.dialect.split(['+', ',']).next().unwrap();
+        // A project writes a dialect in small letters, but with a version as it is.
+        let dialect = if dialect.contains(':') { dialect.to_string() } else { dialect.to_lowercase() };
+        fs::write(project.join("cobaltite.toml"), format!("[project]\nname = \"p\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"{dialect}\"\n")).unwrap();
+        let mut files = case.source.split("*>file ");
+        fs::write(project.join("src/m.cbl"), files.next().unwrap()).unwrap();
+        for (name, text) in files.map(|f| f.split_once('\n').unwrap()) {
+            fs::write(project.join("src").join(name.trim()), text).unwrap();
+        }
+        let made = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["analyze", "--compress", "none", "--project"]).arg(&project).arg("-o").arg(&out).output().unwrap();
+        let graph = fs::read_to_string(out.join("graph.ndjson"));
+        let _ = fs::remove_dir_all(work.join(n.to_string()));
+        let Ok(graph) = graph else { return Some(format!("{}: no graph: {}", case.place, String::from_utf8_lossy(&made.stderr))) };
+        let mut ids = BTreeSet::new();
+        let vertices = graph.lines().map(|l| serde_json::from_str::<serde_json::Value>(l).unwrap()).filter(|v| v["type"] == "node");
+        let twice: Vec<String> = vertices.map(|v| v["id"].as_str().unwrap().to_string()).filter(|id| !ids.insert(id.clone())).collect();
+        (!twice.is_empty()).then(|| format!("{}: two vertices have the id {}", case.place, twice.join(", ")))
+    })
+    .into_iter()
+    .flatten()
+    .collect();
+    let _ = fs::remove_dir_all(&work);
+    eprintln!("ids of the graphs of {} programs", cases.len());
+    assert!(cases.len() > 600 && wrong.is_empty(), "{} of {} programs:\n{}", wrong.len(), cases.len(), wrong.join("\n"));
 }

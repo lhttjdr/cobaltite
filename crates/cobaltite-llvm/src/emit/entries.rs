@@ -33,7 +33,7 @@ impl Gen<'_> {
     /// in `name` stands for, if there is one, which is found when the CALL is executed. Goes on in
     /// a new block if there is none.
     pub(super) fn call_entry_named(&mut self, name: &str, len: &str, arguments: &[cobaltite_ir::Argument], returning: Option<&Returning>, convention: Convention, then: BlockId) {
-        let all: Vec<(usize, usize)> = self.programs.iter().enumerate().filter(|(_, p)| p.parent.is_none()).flat_map(|(i, p)| (0..p.entries.len()).map(move |k| (i, k))).collect();
+        let all = cobaltite_runtime::programs::entry_points(self.programs);
         if all.is_empty() {
             return;
         }

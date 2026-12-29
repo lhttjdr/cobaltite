@@ -10,7 +10,7 @@ With `sql = "openesql"` (`--sql openesql`) the statements of OpenESQL, the preco
 
 - `CHECKSINGLETON`, `NOCHECKSINGLETON` and `ANSI92ENTRY` (below).
 - `CLOSE_ON_COMMIT=NO` and `CLOSE_ON_ROLLBACK=NO` keep the cursors open after `COMMIT` and `ROLLBACK` (GUID-A6D23CA1, GUID-773F494B), but `ANSI92ENTRY` closes those which are not `WITH HOLD` (HRDBRHSQLO05).
-- `OPEN` of a cursor which is open closes it and opens it again, and with `CHECKDUPCURSOR` gives -19516 and `24000` without asking the description, but with `ANSI92ENTRY` it is refused, as the page does not tell what happens then (HRDBRHSQLO0A).
+- `OPEN` of a cursor which is open closes it and opens it again, and with `CHECKDUPCURSOR` gives -19516 and `24000`, and with `ANSI92ENTRY` -19516 and `07005`, without asking the description ([Errors of cursors, NULL and EXECUTE IMMEDIATE](#errors-of-cursors-null-and-execute-immediate)).
 - A `PIC X` host variable is sent up to its first NUL, and with `ALLOWNULLCHAR` whole (HRDBRHSQLO04).
 - With `CURSORCASE` the names of cursors are told apart by case, as they are written, and without it they are not (HRDBRHSQLO0F).
 - `BEHAVIOR` chooses whether a cursor which is not declared `SCROLL`, `KEYSET`, `DYNAMIC`, `STATIC` or `FORWARD` scrolls: with `OPTIMIZED` and `MAINFRAME`, the default, it is read only unless it is `FOR UPDATE`, with `ANSI` updatable unless it is `FOR READ ONLY` (or `READ ONLY` in `DECLARE`); a read only one only goes forward, while an updatable one is `KEYSET` or `DYNAMIC` and scrolls (HRDBRHSQLO08, GUID-F656FCDD, GUID-0B03FC41).
@@ -83,9 +83,96 @@ A cursor of several queries, each followed by `;`, gives a result set for each (
 whole text of the queries, as `"SELECT A FROM T; SELECT B FROM U;"`; the answer of its `OPEN` has the first result
 set in `rows`, and the others in `result-sets`.
 
+## Connections, cursors and other-sql
+
+With the answers of a description a connection which ends takes its cursors with it, and a statement which cannot succeed gets no 0 from `other-sql` (Visual COBOL and Enterprise Developer 12.0).
+
+| Statement | Cursors which it closes |
+| --- | --- |
+| `DISCONNECT` (iij1742952484981), `CONNECT RESET` (bcj1764777205979), `COMMIT` and `ROLLBACK` with `RELEASE` (vky1742952484548) | All of that connection, also those `WITH HOLD` |
+| `RESET CONNECTION` (epa1742952516327) | All |
+| `SYNCPOINT` (zzu1742952517334) | All but those `WITH HOLD` |
+| `COMMIT` and `ROLLBACK`, with or without `AT` | Those of that connection, by the options above. `AT` with the name of the current connection is that connection |
+
+- `FETCH` of such a cursor stops the run while another connection is left, as the pages tell what it gives only with `ANSI92ENTRY` (-19519, see the next section): the message is "DISCONNECT closed the cursor C1, or may have ...". An answer for the `FETCH` gives it.
+- `CLOSE` of such a cursor stops the run as well: a cursor "must be declared and opened before it can be closed" (upl1742952514415), and no page tells what it gives else. An answer for the `CLOSE` gives it.
+- `OPEN` of such a cursor opens it, also with `CHECKDUPCURSOR` (ssm1742952490517).
+- After the last connection ended, a statement gets -19701, and `DISCONNECT` and `CONNECT RESET` get -19702, until the next `CONNECT`. `SET CONNECTION` makes no connection.
+  - An answer with `sqlcode` for the statement decides, and so does an `other-sql` with an error. An answer with only `rows` does not: it is what the database gives, which needs a connection.
+  - `SQLSTATE` after it is refused without such an answer, and `SQLERRMC` is the point `USQ059`.
+- A name of no connection, as it ended or no `CONNECT` made it: `SET CONNECTION` and a statement `AT` that name are the point `USQ072`, refused by default and -19701 at `unguaranteed`; `DISCONNECT` and `CONNECT RESET` of it get -19702.
+- After the current connection ended while another one is left, no page says which one is current (iij1742952484981): a statement without `AT` is the point `USQ130`, which is always refused. `SET CONNECTION` chooses one.
+- A statement prepared before its connection ended has to be prepared again: `EXECUTE` of it, or `OPEN` of a cursor for it, is the point `USQ131`, which is always refused.
+- The value of a host variable names the connection as a name in the text does. A statement which succeeds before any `CONNECT` counts as a connection made elsewhere.
+- What dynamic SQL cannot have is the point `USQ064` with `other-sql` as it is through ODBC: `SELECT INTO`, a host variable or a comment in the text of `PREPARE`, `SELECT INTO`, a host variable or a parameter marker in that of `EXECUTE IMMEDIATE`, and `EXECUTE` with another number of host variables than parameter markers. It is refused by default; at `unguaranteed` the statement gets what `other-sql` says.
+
+**Who is affected**: programs of OpenESQL which run with the answers of a description, interpreted, compiled or in Java.
+
+| The program | Without this rule | Result | What to do |
+| --- | --- | --- | --- |
+| Reads a cursor on after one of the statements of the table | The next row, SQLCODE 0 | The run stops, or -19701 | Correct the program, or give the `FETCH` an answer |
+| Opens a cursor again after one, with `CHECKDUPCURSOR` | -19516 | 0 | Nothing |
+| Executes statements after the last `DISCONNECT` | What `other-sql` or the `rows` of its answer say | -19701 or -19702 | Correct the program, or give the statement an answer with `sqlcode` |
+| Goes on without `SET CONNECTION` after `DISCONNECT` of the current one of two connections | What `other-sql` or the `rows` say | The run stops with `USQ130` | Add `SET CONNECTION` or `AT` |
+| Uses the name of a connection which ended | What `other-sql` says | The run stops with `USQ072`, or -19702 | Correct the name, or connect again |
+| Closes a cursor after one of the statements of the table | 0 | The run stops, or -19701 | Close it before, or give the `CLOSE` an answer |
+| Executes after `DISCONNECT` and `CONNECT` what it prepared before | What `other-sql` says | The run stops with `USQ131` | Prepare it again |
+| Prepares or executes what dynamic SQL cannot have | What `other-sql` says | The run stops with `USQ064` | Correct the program, or give the statement an answer |
+
+With this answer a `FETCH` after `DISCONNECT` gets -501:
+
+```toml
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = "FETCH C1 INTO :NAME"
+sqlcode = -501
+```
+
+Tests: `cursors_closed_with_their_connection_iij1742952484981_vky1742952484548_epa1742952516327_zzu1742952517334`, `cursor_of_a_connection_which_another_program_ends_iij1742952484981`, `checkdupcursor_after_a_statement_which_closed_the_cursor_ssm1742952490517`, `statements_after_the_last_connection_ended_iij1742952484981`, `dynamic_sql_with_other_sql_usq064`; compiled: `sql-connections-mf.cbl`.
+
+## Errors of cursors, NULL and EXECUTE IMMEDIATE
+
+What the pages of Visual COBOL and Enterprise Developer 12.0 give for these statements, with the answers of a description and through ODBC. An answer of its own for the statement decides.
+
+| Statement | Without `ANSI92ENTRY` | With `ANSI92ENTRY` |
+| --- | --- | --- |
+| `OPEN` of a cursor which is open | It is closed and opened again; with `CHECKDUPCURSOR` -19516 and `24000` (ssm1742952490517) | -19516 and `07005` (pih1742952490398) |
+| `FETCH` of a cursor which is not open | The run stops and asks for an answer, as no page tells what it gives | -19519 and `24000` |
+| `FETCH` of a NULL for a host variable without an indicator (wyi1742952484157) | 0, `22002` and `SQLWARN2`; the other columns and rows are put | -19425, `22002` and `SQLWARN2`; the columns before it stay, and no further ones are put |
+| `EXECUTE IMMEDIATE` of a statement which returns rows (ezh1742952515167) | +1, and the rows are discarded | The same |
+
+- The page of `ANSI92ENTRY` gives only the SQLSTATE of a `FETCH` of a cursor which is not open. The -19519 is from the default SQLCODE mappings, which have it for -501 of Db2, "the cursor identified in a FETCH or CLOSE statement is not open" (rbd1742951809525; Db2 12 for z/OS, SC27-8845-02).
+- A cursor is not open before its `OPEN`, after `CLOSE`, and after a statement which closed it for certain. After autocommit mode that is not certain: the `FETCH` needs an answer.
+- An answer of its own with `sqlcode` for the `FETCH` keeps that SQLCODE, also 0 with `ANSI92ENTRY`; the other columns are put then.
+- `SQLERRMC` after -19516 is "Cursor is duplicated" (hqm1742952528237). No page has a text for -19519 and -19425: a program which looks at it is refused, and so is `SQLERRD(3)` after -19425.
+- No page tells what the host variable has after such a NULL. `run` and Java stop where the program looks at it; a compiled program, which cannot mark it, refuses the `FETCH`. `SELECT INTO` of such a NULL is refused, as its page does not tell of it.
+- `SQLSTATE` after the +1 of `EXECUTE IMMEDIATE` is on no page: a program which looks at it needs `sqlstate` in the answer.
+- A row with another number of values than host variables, and a text longer than its host variable, are mistakes of the answer: the run stops. The database would set `SQLWARN3` and `SQLWARN1`; give the row as the program gets it, with `sqlwarn = [3]`.
+
+**Who is affected**: programs of OpenESQL, interpreted, compiled or in Java.
+
+| The program | Without this rule | Result | What to do |
+| --- | --- | --- | --- |
+| Opens an open cursor again with `ANSI92ENTRY` | The run stops: "is open already" | -19516 and `07005` | Nothing |
+| Fetches from a cursor which is not open, with `ANSI92ENTRY` | The run stops: "is not open" or "is still open after" | -19519 and `24000` | Nothing |
+| Fetches a NULL without an indicator, interpreted or in Java | The run stops: "has NULL for" | The values of the table | Add an indicator if the program uses the value |
+| Executes a query by `EXECUTE IMMEDIATE`, with answers | The run stops: "has rows" | +1 | Nothing |
+| Reads `SQLERRMC` after -19516 of `CHECKDUPCURSOR` | Spaces | "Cursor is duplicated" | Nothing |
+
+With this answer a `FETCH` into `:N, :NAME, :PRICE` without indicators gives 0, `22002` and `SQLWARN2`, and `:N` and `:PRICE` get 1 and 1.5. With `ANSI92ENTRY` it gives -19425, and `:PRICE` stays as it was:
+
+```toml
+[[sql]]
+statement = "SELECT A, B, C FROM T"
+rows = [[1, { null = true }, 1.5], [2, "B2", 2.5]]
+```
+
+Tests: `checkdupcursor_of_open_esql`, `open_again_with_ansi92entry_before_its_answer_hrdbrhsqlo0a`, `fetch_of_a_cursor_not_open_with_ansi92entry_pih1742952490398_rbd1742951809525`, `null_without_an_indicator_in_fetch_of_open_esql_wyi1742952484157_iaf1742952518103`, `execute_immediate_which_returns_rows_ezh1742952515167`, `rows_which_do_not_fit_the_host_variables_of_open_esql_iaf1742952518103_ahi1742952516498`; through ODBC: `open_again_with_ansi92entry_through_odbc_hrdbrhsqlo0a`, `null_without_an_indicator_in_fetch_through_odbc_wyi1742952484157`; compiled: `sql-ansi92-mf.cbl`, `sql-immediate-mf.cbl`, `a_fetch_of_open_esql_which_gets_null_without_an_indicator_wyi1742952484157`.
+
 ## Dates and times
 
-A date, a time or a timestamp of the database is `{ date = "2026-12-07" }`, `{ time = "13:05:09" }` or `{ timestamp = "2026-12-07 13:05:09.123456" }`, as ISO 8601 has it, in rows and in `with`; it is only for OpenESQL, and only a `PIC X` host variable gets one. By default it gets it as written (GUID-E8BBD698, GUID-33CA5D04, GUID-E47A78EC, GUID-CEFF4D8D, GUID-B051F24F, GUID-297498B4):
+A date, a time or a timestamp of the database is `{ date = "2026-12-07" }`, `{ time = "13:05:09" }` or `{ timestamp = "2026-12-07 13:05:09.123456" }`, as ISO 8601 has it, in rows and in `with`; it is only for OpenESQL, and only a `PIC X` host variable or one of the [SQL types](#sql-types-of-text-dates-and-times) of dates and times gets one. By default it gets it as written (GUID-E8BBD698, GUID-33CA5D04, GUID-E47A78EC, GUID-CEFF4D8D, GUID-B051F24F, GUID-297498B4):
 
 - `DATE` (`USA` mm/dd/yyyy, `EUR` dd.mm.yyyy) and `DATEDELIM` change a date.
 - `TIME` (`ISO` and `EUR` hh.mm.ss, `USA` hh:mm AM or PM) and `TIMEDELIM` change a time. `TIME=USA` refuses a time before 1 AM, as its page has 00:00 AM as a special case but does not tell whether such a time is put as 12 or as 00.
@@ -97,6 +184,29 @@ With `DETECTDATE` (`CLIENT` or `PICX`) a `PIC X` host variable which is sent wit
 - `DETECTDATE=SERVER` does so only for the parameters which the database has for a date, a time or a timestamp (xcz1742952523748 of Visual COBOL 12.0).
   - Through ODBC `SQLDescribeParam` tells the type; a column of characters gets the characters as they are. The driver is asked only where the two differ, and where it does not tell, the statement is refused. Test `detectdate_server_through_odbc_xcz1742952523748`.
   - The answers of a description do not tell the type, so a host variable which `CLIENT` would send otherwise is refused. Test `dates_and_times_of_open_esql`.
+
+### SQL types of text, dates and times
+
+The data types `SQL TYPE IS` of OpenESQL for text, dates and times make the items which their pages give, and each is one host variable. `TYPE` and `IS` may be left out, as in `03 mf-col-date sql type date` (`dbdtyp.htm` of Server Express 5.1).
+
+| Type | Items (Visual COBOL 12.0) |
+| --- | --- |
+| `CHAR(n)`, `CHAR-VARYING(n)` | `PIC X(n)` (szi1742952543271, vae1742952543366) |
+| `LONG-VARCHAR(n)` | a group of `-LEN PIC S9(9) COMP-5` and `-VAL PIC X(n)` (nlr1742952543465) |
+| `DATE`, `TIME`, `TIMESTAMP`, `TIMESTAMP-OFFSET` | `PIC X(10)`, `X(8)`, `X(29)`, `X(36)` (igx1742952527848, wjt1742952527946, ymh1742952528027, jvj1742952544020) |
+| `DATE-RECORD` | a group of `-YEAR`, `-MONTH`, `-DAY`, all `COMP-5` (ick1742952543825) |
+| `TIME-RECORD` | a group of `-HOUR`, `-MIN`, `-SEC` (guj1742952543923) |
+| `TIMESTAMP-RECORD` | those of both, and `-FRAC PIC 9(9) COMP-5` (rkz1742952528124) |
+| `TIMESTAMP-OFFSET-RECORD` | those of `TIMESTAMP-RECORD`, `-TZ-HOUR` and `-TZ-MIN` (iht1742952544101) |
+
+- `CHAR-VARYING` is sent without the spaces at its end, and as one space if it is all spaces, whatever `PICXBINDING` says. `LONG-VARCHAR` is sent as the text which its length tells, and gets the length of what came.
+- `DATE`, `TIME` and `TIMESTAMP` are sent as ISO 8601 has them when their text is in the format of `DATE`, `TIME` and `TSTAMPSEP`, also without `DETECTDATE` (xcz1742952523748). In `with`, such a value is `{ date = ... }`, `{ time = ... }` or `{ timestamp = ... }`. Another text goes as it is.
+- A record is sent as a date, a time or a timestamp too, and gets its items from one. Its fraction is sent "left justified": 678000000 is .678.
+- In a description a value with an offset is a text, `'1994-05-24 12:34:00.000 +02:00'`.
+- The program stops, before anything is sent or stored, at a record which holds no date or time, such as month 13; at an offset whose hours and minutes are of different sign; at a value of another type for a record; and at a time with a fraction for a `TIME-RECORD`, which has no item for it. A fraction of zeros, `13:05:09.0000000`, is taken.
+- A fraction which is not 0 for a record is the point `USQ135`, refused by default; `unguaranteed` gives the number of its digits, 678 for .678. An offset before UTC with minutes, as `-02:30`, for a `TIMESTAMP-OFFSET-RECORD` is the point `USQ136`, refused by default; `unguaranteed` gives the minutes the sign of the hour, -2 and -30 ([unspecified behaviour](../../unspecified-behaviour.md#points-of-exec-sql)).
+- Without OpenESQL (`sql = "openesql"` or the directive `SQL`) these are no host variables, as they are "OpenESQL only", but for `TIMESTAMP`, which is of "OpenESQL and DB2 ECM" (ymh1742952528027): with another precompiler for the dialect MF it is a `PIC X(29)` host variable. Test `timestamp_of_db2_ecm_ymh1742952528027_goy1742952541121`.
+- Tests `characters_of_sql_types_of_open_esql_szi1742952543271_vae1742952543366_nlr1742952543465`, `dates_of_sql_types_of_open_esql_igx1742952527848_wjt1742952527946_ymh1742952528027_xcz1742952523748`, `records_of_dates_of_open_esql_ick1742952543825_guj1742952543923_rkz1742952528124_iht1742952544101`, `fractions_and_offsets_of_records_usq135_usq136_rkz1742952528124_iht1742952544101`, `sql_types_of_openesql_szi1742952543271_to_iht1742952544101_dbdtyp`, `sql_types_of_open_esql_without_it_szi1742952543271_ick1742952543825`; through ODBC `sql_types_through_odbc_vae1742952543366_nlr1742952543465_ick1742952543825_rkz1742952528124`.
 
 ### SET OPTION of dates and times
 
@@ -182,6 +292,9 @@ Refused:
 The rows of `OPEN` are those which the `FETCH` statements get, also for a `KEYSET` or `DYNAMIC` cursor,
 which shows what is changed in the rows while it is open. Where OpenESQL differs from Db2:
 
+- `DECLARE C1 CURSOR FOR S`, of a prepared statement, can have `FOR READ ONLY` or `FOR UPDATE [OF columns]` behind it (DECLARE CURSOR, vrs1742952484075 of Visual COBOL 12.0). Refused: `FOR UPDATE` of a cursor declared `READ ONLY` or `FAST FORWARD`, and, through ODBC, a prepared text which has the other clause, as no page says which one wins. Tests `prepared_cursor_for_read_only_and_update_dbdyna_vrs1742952484075`, `prepared_cursor_for_read_only_through_odbc_vrs1742952484075`.
+- `INCLUDE sqlca` finds the SQLCA of OpenESQL in either case, on every platform (GUID-0BEAA445 of Visual COBOL 9.0, rfw1742951802437 of Enterprise Developer 12.0). A file `sqlca.cpy` of your own in a folder of copybooks comes first. Test `sqlca_of_openesql_in_lower_case_guid_0beaa445_rfw1742951802437`.
+- `CALL ... INTO :result` is refused: OpenESQL has it for the directive `PROCOB`, which "Applies to .NET applications only" (iwp1742952484631, iaq1742951816041). `:result = CALL ...` gives the return value of a stored procedure. Test `call_into_of_open_esql_iaq1742951816041_iwp1742952484631`.
 - `WHENEVER SQLWARNING` is for the SQLCODE +1; another positive one than 100 is for none of the conditions.
 - A `SELECT ... INTO` whose answer has more rows keeps the first, with SQLCODE +1, `SQLSTATE` `21000` and
   `SQLWARN4`, unless the answer has `sqlcode`; with `NOCHECKSINGLETON` with 0 and `00000` (HRDBRHSQLO0B). With
@@ -412,7 +525,7 @@ With the cargo feature `odbc` and `[database]` of an ODBC kind, these statements
   - A host table in `USING` of `OPEN` is the point `USQ090`, refused at every level when the program is lowered, with a database or without: the page of host arrays does not name `OPEN`, and `OPEN` has no `FOR` (xth1742952515813 of 12.0). Test `host_tables_in_open_of_open_esql_usq090`.
 - `SELECT INTO`: one row; none is 100; more than one keeps the first, with the rules of `CHECKSINGLETON` above (HRDBRHSQLO0B). Only the first row goes into the host variables; the second only tells that there are more. With `CHECKSINGLETON` or `ANSI92ENTRY` more than one row is refused, as the pages do not say what the host variables get. Tests `select_into_and_cursors_through_odbc_hrdbrhsqlo0b`, `not_done_through_odbc_yet_hrdbrhsqlo0b`.
 - `DECLARE CURSOR` of a query, `OPEN`, `FETCH` (one row) and `CLOSE`. After the last row `FETCH` is 100 (HRDBRHESQL0I).
-  - `OPEN` of a cursor which is open, where it is refused (with `ANSI92ENTRY`, see above), is refused before the database runs the query. Test `open_again_with_ansi92entry_through_odbc_hrdbrhsqlo0a`.
+  - `OPEN` of a cursor which is open, where it is an error (with `ANSI92ENTRY` or `CHECKDUPCURSOR`, see above), gives it before the database runs the query. Test `open_again_with_ansi92entry_through_odbc_hrdbrhsqlo0a`.
   - `OPEN` asks the driver for the type, the concurrency and the sensitivity of the cursor before its query runs, and gives it the cursor name of the COBOL cursor. Tests `scrollable_cursors_through_odbc_wyi1742952484157`, `cursors_through_odbc_by_behavior_hrdbrhsqlo08`.
     - The type is the scroll option of `DECLARE CURSOR` (`KEYSET`, `DYNAMIC`, `STATIC`, `FORWARD`), the cursor types of ODBC of those names (DECLARE CURSOR, vrs1742952484075 of Visual COBOL 12.0).
     - Without one, `BEHAVIOR` decides: an updatable cursor gets `UPD_CURSOR`, by default `KEYSET`, or `DYNAMIC` with SQL Server; a read only one gets `RO_CURSOR`, by default `FORWARD` (HRDBRHSQLO08, BKDBDBESQL08F004, BKDBDBESQL08F006: "standard ODBC types"). With `kind = "sqlserver"` a read only cursor without `RO_CURSOR` is refused: its default is "FORWARD or IC_FH" (HRDBRHSQLO08), `IC_FH` becomes `FORWARD` on a connection with MARS (BKDBDBESQL08F004), and the description of the input does not tell whether the connection has MARS.
@@ -446,8 +559,8 @@ With the cargo feature `odbc` and `[database]` of an ODBC kind, these statements
   - The declarations of `VARBINARY` and `LONG-VARBINARY` make the items of OpenESQL with OpenESQL and, for the dialect MF, without a precompiler; elsewhere they make those of Db2 (SC27-8845-02, Table 61). `SQL TYPE IS ROWID` is refused, as it is "Valid for DB2 ECM but only for DB2 for z/OS servers" (rno1742952542912, eqd1742952542107). Tests `sql_types_by_precompiler_guid_03f56450_guid_b5be97b5_rno1742952542912`, `rowid_of_db2_ecm_rno1742952542912_eqd1742952542107`.
   - A `PIC X` host variable goes as `PICXBINDING` says (ski1742952487030 of Visual COBOL 12.0, GUID-B62C5427 of 11.0). `DEFAULT` drops the spaces at the end and sends one space for one of only spaces, as fixed-length data (`SQL_CHAR`). `PAD` and `FIXED` keep the spaces, as fixed-length data. `TRIM` and `VARIABLE` are `DEFAULT` as variable-length data (`SQL_VARCHAR`). `TRIMALL` sends an empty string for one of only spaces. Test `picxbinding_through_odbc_ski1742952487030`. A date, a time or a timestamp which `DETECTDATE` translates is padded with spaces to the length of the host variable with `PAD` and `FIXED`, and has no spaces at the end with the others. Test `detectdate_server_through_odbc_xcz1742952523748`.
   - With SQL Server, `DEFAULT` sends fixed-length data in an SBCS locale and variable-length data in a DBCS locale. The description does not tell the locale, so a `PIC X` host variable with `DEFAULT` and `kind = "sqlserver"` is refused.
-  - `CLOSE` of a cursor which is not open, or which `COMMIT` or `ROLLBACK` closed, is refused as `FETCH` is: the pages give no SQLCODE for it.
-  - A value longer than the buffer of `SQLGetData` comes in pieces, also when the driver gives `SQL_NO_TOTAL` for its length; another negative length is refused (test `lengths_of_sqlgetdata_with_sql_no_total`). Columns come back as text (`SQL_C_CHAR`), except binary columns and floating point columns for `COMP-1` and `COMP-2` (below): a number by its digits, a date, a time and a timestamp as such, which [Dates and times](#dates-and-times) puts into `PIC X`, a timestamp with the 1 to 9 digits of its fraction which the driver gives. They go into host variables as the same values of the answers do, with indicators and NULL (test `nulls_and_timestamps_through_odbc_guid_e8bbd698_hrdbrhesql13`). A date, time or timestamp longer than its `PIC X` host variable is refused, as are a number too large for its host variable and NULL for one without an indicator. A number for a host variable which is not numeric, such as `PIC X`, is refused, of a column and of a routine: the pages have only numeric host variables for numbers (uie1742952528511), and none tells how a number would be written as characters ([searched](../../evidence/sql.md#openesql-numbers-into-characters)); CAST in the SQL gives characters. `NaN` is refused yet, as is a date or time in a form which the answers do not have (test `cells_of_the_driver_hrdbrhesql13`); psqlODBC gives `infinity` as 9999-12-31 23:59:59. Test `not_done_through_odbc_yet_hrdbrhsqlo0b`.
+  - `CLOSE` of a cursor which is not open, or which `COMMIT` or `ROLLBACK` closed, is refused, as the pages give no SQLCODE for it; so is `FETCH` without `ANSI92ENTRY`.
+  - A value longer than the buffer of `SQLGetData` comes in pieces, also when the driver gives `SQL_NO_TOTAL` for its length; another negative length is refused (test `lengths_of_sqlgetdata_with_sql_no_total`). Columns come back as text (`SQL_C_CHAR`), except binary columns and floating point columns for `COMP-1` and `COMP-2` (below): a number by its digits, a date, a time and a timestamp as such, which [Dates and times](#dates-and-times) puts into `PIC X`, a timestamp with the 1 to 9 digits of its fraction which the driver gives. They go into host variables as the same values of the answers do, with indicators and NULL (test `nulls_and_timestamps_through_odbc_guid_e8bbd698_hrdbrhesql13`). A date, time or timestamp longer than its `PIC X` host variable is refused, as are a number too large for its host variable and NULL for one without an indicator in other than `FETCH` ([Errors of cursors, NULL and EXECUTE IMMEDIATE](#errors-of-cursors-null-and-execute-immediate)). A number for a host variable which is not numeric, such as `PIC X`, is refused, of a column and of a routine: the pages have only numeric host variables for numbers (uie1742952528511), and none tells how a number would be written as characters ([searched](../../evidence/sql.md#openesql-numbers-into-characters)); CAST in the SQL gives characters. `NaN` is refused yet, as is a date or time in a form which the answers do not have (test `cells_of_the_driver_hrdbrhesql13`); psqlODBC gives `infinity` as 9999-12-31 23:59:59. Test `not_done_through_odbc_yet_hrdbrhsqlo0b`.
     - A number for a `PIC X` stops the program with `not supported: the number 5 which the database gives for QTY-TEXT, which is no numeric host variable, …` and the statement. Take it into a numeric host variable, or let the database write the characters, in its own form:
 
       ```cobol
@@ -474,7 +587,7 @@ With the cargo feature `odbc` and `[database]` of an ODBC kind, these statements
   - The text goes to the driver as it is, so the driver decides whether an error comes at `PREPARE` or at `EXECUTE`; `SQLERRD(3)` and the end of a transaction are as for the statement written in the program. As there, only queries and the statements which go as written are done; the others are refused before the driver.
   - A result set of `EXECUTE IMMEDIATE` is discarded: "If any rows are returned, SQLCODE is set to +1" (ezh1742952515167). One of no row returns no rows, so it is 0. The page gives no SQLSTATE for the +1, and whether rows come is known only after the statement ran, so a program ends where it looks at SQLSTATE after a +1. With `TESTSQLSTATE`, where the statement goes by SQLSTATE, it is refused before the driver executes a statement which returns a result set (`EXECUTE IMMEDIATE` is prepared first to know it).
   - An empty text is -19957, "Statement text not found or empty" (hqm1742952528237).
-  - After `CONNECT RESET` of its connection a statement is no longer prepared, and `EXECUTE` of it is refused.
+  - After `CONNECT RESET` of its connection `EXECUTE` of a statement is the point `USQ131`, which is always refused: prepare it again.
   - `EXECUTE` of a statement which returns a result set is the point `USQ063`: the pages say only that it cannot be done. By default it is refused before the driver executes it; at `unguaranteed` the result set is discarded as by `EXECUTE IMMEDIATE`. Test `execute_of_a_query_through_odbc_usq063`.
   - What the pages say a dynamic statement cannot have is the point `USQ064`: `SELECT INTO`, a host variable or a comment in the text of `PREPARE`, `SELECT INTO`, a host variable or a parameter marker in that of `EXECUTE IMMEDIATE`, and `USING` with another number of host variables than parameter markers. By default it is refused before the driver is asked; at `unguaranteed` it goes to the driver as it is. Test `dynamic_sql_through_odbc_usq064`.
   - A prepared statement belongs to the connection of `PREPARE`. `EXECUTE`, or `OPEN` of its cursor, while another connection is current is the point `USQ065`, refused at every level, as no page says at which of the two it runs. Test `prepared_at_another_connection_through_odbc_usq065`.

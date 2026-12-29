@@ -238,15 +238,21 @@ pub fn layout(p: &Program) -> String {
     let mut out = format!("PROGRAM {}\n{}\n", p.name, HEADER);
     for (id, depth) in p.outline() {
         let item = &p.items[id];
+        let (is_offset_untold, is_length_untold) = p.untold_layout(id);
         let (offset, length, occurs) = match item.layout {
             None => ("?".into(), "?".into(), String::new()),
             Some(l) => (
                 // After OCCURS UNBOUNDED no place is the last one, and a group with it has no greatest length.
-                match p.is_after_unbounded(id) {
-                    true => "*".into(),
-                    false => format!("{}{}{}", l.offset, if l.moves { "~" } else { "" }, if l.assumed { "!" } else { "" }),
+                match () {
+                    _ if p.is_after_unbounded(id) => "*".into(),
+                    _ if is_offset_untold => "?".into(),
+                    _ => format!("{}{}{}", l.offset, if l.moves { "~" } else { "" }, if l.assumed { "!" } else { "" }),
                 },
-                if p.is_unbounded_group(id) { "*".into() } else { l.size.to_string() },
+                match () {
+                    _ if p.is_unbounded_group(id) => "*".into(),
+                    _ if is_length_untold => "?".into(),
+                    _ => l.size.to_string(),
+                },
                 match item.occurs {
                     Some(o) if o.unbounded => "*".into(),
                     Some(_) => l.occurrences.to_string(),

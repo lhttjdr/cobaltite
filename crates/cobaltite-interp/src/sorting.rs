@@ -1,6 +1,7 @@
 //! SORT and MERGE, with what `cobaltite_runtime::sorting` shares with compiled programs.
 
 use cobaltite_ir::{BlockId, File, FileId, Place, SortKey};
+use cobaltite_runtime::connection;
 use cobaltite_runtime::files::{self, OpenMode};
 use cobaltite_runtime::sorting::{self, Lengths, Work, FAILED};
 use cobaltite_runtime::Decimal;
@@ -72,6 +73,9 @@ impl<'a> Machine<'a> {
     pub(crate) fn sort_end(&mut self, id: FileId) -> Result1<()> {
         *self.sort(id) = None;
         if !self.rules().sorts_without_files {
+            if self.rules().lines_of_micro_focus && self.is_stopped()? {
+                return sorting::none_left(self.policy()).map_err(Problem::Text);
+            }
             self.not_stopped("after the last RETURN")?;
             self.set_sort_return(0)?;
         }
@@ -79,14 +83,28 @@ impl<'a> Machine<'a> {
     }
 
     /// Where to go on if the program has ended the SORT. All which is
-    /// performed for it is left.
-    pub(crate) fn stop_sort(&mut self, id: FileId) -> Result1<Option<BlockId>> {
-        if !self.is_stopped()? {
+    /// performed for it is left. `implied`: if [`Machine::stops_itself`] found it.
+    pub(crate) fn stop_sort(&mut self, id: FileId, implied: bool) -> Result1<Option<BlockId>> {
+        let is_stopped = match implied {
+            true => self.sort(id).as_ref().is_some_and(|s| s.is_stopped),
+            false => self.is_stopped()?,
+        };
+        if !is_stopped {
             return Ok(None);
         }
-        let Some(sort) = self.sort(id).take() else { unreachable!("RELEASE and RETURN need it") };
+        let Some(sort) = self.sort(id).take() else { unreachable!("RELEASE, RETURN, USING and GIVING need it") };
         self.current.performs.truncate(sort.performs);
         Ok(Some(sort.after))
+    }
+
+    /// [MF] After a RELEASE or RETURN which SORT did itself, for a file of USING or GIVING: whether 16 in SORT-RETURN ends it there
+    /// (HRLHLHPDFC04). The file is closed first, then `End::StopSort` ends the SORT. Not for MERGE, see `can_stop_itself` of the lowering.
+    fn stops_itself(&mut self, id: FileId, is_merge: bool) -> Result1<bool> {
+        let stops = !is_merge && self.rules().lines_of_micro_focus && self.is_stopped()?;
+        if let Some(sort) = self.sort(id).as_mut().filter(|_| stops) {
+            sort.is_stopped = true;
+        }
+        Ok(stops)
     }
 
     pub(crate) fn sort_table(&mut self, table: &Place, stride: usize, keys: &[SortKey]) -> Result1<()> {
@@ -103,22 +121,56 @@ impl<'a> Machine<'a> {
         sorting::add(self.sort(id), record, &lengths, &file.name).map_err(Problem::Text)
     }
 
-    /// For what SORT does with a file itself. There is no phrase for errors. `false`: a USE procedure is performed for it, and the rest of what
-    /// is done with the file is left out.
-    fn sort_file_done(&mut self, what: &str, id: FileId, status: files::Status) -> Result1<bool> {
+    /// For what SORT does with a file itself. There is no phrase for errors. `false`: a USE procedure is needed, and the rest of what is done
+    /// with the file is left out. For Micro Focus [`Machine::sort_declared`] goes on after it.
+    fn sort_file_done(&mut self, what: &'static str, id: FileId, status: files::Status) -> Result1<bool> {
         if self.rules().sort_sets_status {
             self.done(what, id, status, false)?;
+        }
+        if self.performs_for_sort() {
+            let connection = &mut self.home(id).connection;
+            match what {
+                "opening" => connection.forget_mode(false),
+                "closing" => connection.closed(connection::Closing::Simple, false),
+                _ => {}
+            }
         }
         if status[0] == b'0' {
             return Ok(true);
         }
         if self.rules().sort_performs_use() && self.declared.is_some() {
+            if self.performs_for_sort() {
+                self.home(id).connection.sorting = Some((what, status));
+            }
             return Ok(false);
         }
-        wrong(sorting::failed_text(what, &self.description(id).name, status))
+        let file = self.description(id);
+        wrong(sorting::failed_text(what, &file.name, status, file.rm_statuses))
     }
 
-    /// Opens a file of USING or GIVING. `false` if it is left out.
+    /// [MF] The USE procedures are for the files of USING and GIVING too (HRLHLHPDFC04, HRLHLHPDFA01).
+    fn performs_for_sort(&self) -> bool {
+        self.rules().lines_of_micro_focus
+    }
+
+    /// After a USE procedure which a file of USING or GIVING needed.
+    pub(crate) fn sort_declared(&mut self, id: FileId, is_merge: bool) -> Result1<()> {
+        let Some((what, status)) = self.home(id).connection.sorting.take() else { unreachable!("SORT needed the declarative") };
+        let program = &self.programs[self.current.program];
+        if sorting::ends_file(&program.files[id].name, what, status, is_merge, &program.unspecified).map_err(Problem::Text)? {
+            self.sort_close(id)?;
+        }
+        Ok(())
+    }
+
+    fn sort_close(&mut self, id: FileId) -> Result1<()> {
+        self.pass_displayed(id)?;
+        let status = self.file(id).close();
+        self.pass_output(id)?;
+        self.sort_file_done("closing", id, status).map(drop)
+    }
+
+    /// Opens a file of USING or GIVING. `false` if it is left out, or a USE procedure is needed.
     fn sort_open(&mut self, id: FileId, path: Result<Result<std::path::PathBuf, files::Device>, files::Status>, mode: OpenMode) -> Result1<bool> {
         self.check_print(id, "SORT with", false)?;
         let status = match path {
@@ -145,8 +197,11 @@ impl<'a> Machine<'a> {
         self.sort_file_done("opening", id, status)
     }
 
-    /// Closes a file of USING or GIVING whose reading or writing failed. What counts is that status.
+    /// Closes a file of USING or GIVING whose reading or writing failed. What counts is that status. [MF] It is closed after the procedure.
     fn sort_leaves(&mut self, id: FileId) -> Result1<()> {
+        if self.performs_for_sort() {
+            return Ok(());
+        }
         self.pass_displayed(id)?;
         self.file(id).close();
         self.pass_output(id)
@@ -154,11 +209,21 @@ impl<'a> Machine<'a> {
 
     /// `f` opens the file `id` for SORT, and closes it.
     fn with_mode_of_sort(&mut self, id: FileId, f: impl FnOnce(&mut Self) -> Result1<()>) -> Result1<()> {
+        if self.performs_for_sort() {
+            return f(self);
+        }
         let before = self.home(id).connection.mode;
         let result = f(self);
         let has_modes = self.rules().closed_files_have_modes;
         self.home(id).connection.sorted(before, has_modes);
         result
+    }
+
+    /// [MF] OPEN of SORT begins, before the name of the file is looked up.
+    fn sort_opens(&mut self, id: FileId, mode: OpenMode) {
+        if self.performs_for_sort() {
+            self.home(id).connection.starts_opening(mode);
+        }
     }
 
     pub(crate) fn sort_using(&mut self, id: FileId, from: FileId, merges: Option<&[SortKey]>) -> Result1<()> {
@@ -168,6 +233,7 @@ impl<'a> Machine<'a> {
     fn used_by_sort(&mut self, id: FileId, from: FileId, merges: Option<&[SortKey]>) -> Result1<()> {
         let (file, sorted) = (self.description(from), self.description(id));
         let (lengths, to) = (self.lengths(file), self.lengths(sorted));
+        self.sort_opens(from, OpenMode::Input);
         let path = self.located(file, false)?;
         if !self.sort_open(from, path, OpenMode::Input)? {
             return Ok(());
@@ -190,11 +256,11 @@ impl<'a> Machine<'a> {
             }
             let record = sorting::used(record, length, &lengths, &to, merges, &mut last, &file.name).map_err(Problem::Text)?;
             self.add(id, record)?;
+            if self.stops_itself(id, merges.is_some())? {
+                break;
+            }
         }
-        self.pass_displayed(from)?;
-        let status = self.file(from).close();
-        self.pass_output(from)?;
-        self.sort_file_done("closing", from, status).map(drop)
+        self.sort_close(from)
     }
 
     pub(crate) fn sort_records(&mut self, id: FileId, keys: &[SortKey]) -> Result1<()> {
@@ -202,20 +268,27 @@ impl<'a> Machine<'a> {
         sort.sorted(keys).map_err(Problem::Text)
     }
 
-    pub(crate) fn sort_giving(&mut self, id: FileId, to: FileId) -> Result1<()> {
-        self.with_mode_of_sort(to, |m| m.given_by_sort(id, to))
+    pub(crate) fn sort_giving(&mut self, id: FileId, to: FileId, is_merge: bool) -> Result1<()> {
+        self.with_mode_of_sort(to, |m| m.given_by_sort(id, to, is_merge))
     }
 
-    fn given_by_sort(&mut self, id: FileId, to: FileId) -> Result1<()> {
+    fn given_by_sort(&mut self, id: FileId, to: FileId, is_merge: bool) -> Result1<()> {
         let file = self.description(to);
         let lengths = self.lengths(file);
+        self.sort_opens(to, OpenMode::Output);
         let path = self.located(file, true)?;
-        self.not_stopped("and GIVING")?;
+        if is_merge || !self.rules().lines_of_micro_focus {
+            self.not_stopped("and GIVING")?;
+        }
         if !self.sort_open(to, path, OpenMode::Output)? {
             return Ok(());
         }
+        // The first RETURN, also where there are no records.
+        if self.stops_itself(id, is_merge)? {
+            return self.sort_close(to);
+        }
         let records = self.sort(id).as_mut().map(Work::take_records).unwrap_or_default();
-        let mut is_written = true;
+        let mut is_done = true;
         for (i, record) in records.iter().enumerate() {
             let given = match (&file.length, self.rules().sorts_whole_area) {
                 (Some(place), true) => Some(self.integer(place)?),
@@ -224,21 +297,15 @@ impl<'a> Machine<'a> {
             self.pass_displayed(to)?;
             let status = sorting::give(self.file(to), record, i, &lengths, given);
             self.pass_output(to)?;
-            is_written = self.sort_file_done("writing", to, status)?;
-            if !is_written {
+            is_done = self.sort_file_done("writing", to, status)?;
+            if !is_done {
                 break;
             }
         }
         if let Some(s) = self.sort(id) {
             s.put_back(records);
         }
-        if !is_written {
-            return self.sort_leaves(to);
-        }
-        self.pass_displayed(to)?;
-        let status = self.file(to).close();
-        self.pass_output(to)?;
-        self.sort_file_done("closing", to, status).map(drop)
+        if is_done { self.sort_close(to) } else { self.sort_leaves(to) }
     }
 
     pub(crate) fn release(&mut self, id: FileId, record: &Place) -> Result1<()> {

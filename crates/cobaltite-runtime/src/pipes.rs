@@ -269,6 +269,8 @@ pub(crate) struct Process {
     name: String,
     command: String,
     policy: Policy,
+    /// The program whose OPEN started it.
+    pub(crate) opener: usize,
 }
 
 impl Process {
@@ -314,7 +316,7 @@ impl Process {
             },
             output => output.map(Output::Pipe),
         };
-        Ok(Process { child, input, output, kept, wait, warning, refusal: None, read: 0, is_broken: false, name: name.into(), command: shown, policy: policy.clone() })
+        Ok(Process { child, input, output, kept, wait, warning, refusal: None, read: 0, is_broken: false, name: name.into(), command: shown, policy: policy.clone(), opener: crate::running::running() })
     }
 
     /// After READ: why the run ends at it.

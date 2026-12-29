@@ -29,6 +29,68 @@ pub struct Session {
     pub undefined_taken: bool,
     /// The bind variables of the last block, from 0, which are undefined at its end; the caller takes them.
     pub undefined_binds: Vec<usize>,
+    /// The formats of the session and its time zones, once a block has read them; none after ALTER SESSION ([`Session::altered`]).
+    formats: Option<crate::convert::SessionFormats>,
+    zones: Option<crate::zones::Zones>,
+    /// A database tells the formats: the session has one.
+    pub(super) with_database: bool,
+    /// A CALL since the last look at this ended with NO_DATA_FOUND, taken as no error (`Options::call_not_found` is `None`); the caller
+    /// sets it back.
+    pub call_not_found_taken: bool,
+    /// A block since the last look at this had a host variable in USING IN OUT (`Options::using_in_out` is `Old` or `New`); the caller sets it back.
+    pub using_in_out_taken: bool,
+}
+
+impl Session {
+    /// ALTER SESSION was executed: the next block reads the formats and the time zones of the session again.
+    pub fn altered(&mut self) {
+        // The block which runs may need them again.
+        self.stored.needs_zones |= self.zones.is_some();
+        self.formats = None;
+        self.zones = None;
+    }
+
+    /// The program changed settings of its session by `text`, a statement which an answer of the description took, so that nothing tells
+    /// what they are now: what goes by them is refused from here on.
+    pub fn unsettled(&mut self, text: &str) {
+        let Some(named) = session_settings(text) else { return };
+        let why = without_database(&named);
+        if named.contains("TIME_ZONE") {
+            self.zones = Some(crate::zones::Zones::unknown_session(why.clone()));
+        }
+        if named != "TIME_ZONE" {
+            self.formats = Some(crate::convert::SessionFormats::unknown(&why));
+        }
+    }
+
+    /// Gives the conversions, which have no access to the database, the formats of the session and, for a text which has a word of time
+    /// zones or a session with a stored unit which has one, the time zones; each is read from the database once.
+    pub(super) fn known(&mut self, text: &str, sql: &mut dyn Sql, options: &Options) -> Answered<()> {
+        let formats = match &self.formats {
+            Some(f) => f.clone(),
+            None => {
+                let told = sql.formats()?;
+                self.with_database = told.is_some();
+                told.unwrap_or_else(|| options.formats.clone())
+            }
+        };
+        if formats.characters_counted && tokens(text).unwrap_or_default().iter().any(|t| matches!(&t.kind, Kind::Word(w) if matches!(w.as_str(), "CHAR" | "VARCHAR2" | "VARCHAR" | "CHARACTER" | "STRING"))) {
+            return Err(Failed::Refused("not supported yet in PL/SQL: a text with CHAR or VARCHAR2 in a session with NLS_LENGTH_SEMANTICS = CHAR, as the interpreter counts a length without BYTE or CHAR in bytes".into()));
+        }
+        crate::convert::set_session(formats.clone());
+        self.formats = Some(formats);
+        if self.zones.is_none() && (self.stored.needs_zones || crate::zones::needs_zones(text)) {
+            self.zones = Some(crate::zones::Zones::of_texts(&sql.session_timezone()?, &sql.database_timezone()?));
+        }
+        crate::zones::set(self.zones.clone().unwrap_or_else(crate::zones::Zones::unread));
+        Ok(())
+    }
+
+    /// Whether a CREATE of this unit, or of the package `X` of `X.Y`, did not compile, for a CALL of it.
+    pub fn is_invalid(&self, name: &str) -> bool {
+        let name = name.split('.').next().unwrap_or(name).trim().to_uppercase();
+        self.stored.invalid.iter().any(|u| !u.body && u.name == name)
+    }
 }
 
 /// The buffer of DBMS_OUTPUT.

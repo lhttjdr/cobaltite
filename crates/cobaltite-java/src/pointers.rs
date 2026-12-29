@@ -37,7 +37,7 @@ impl<'a> Translator<'a> {
     /// Refuses the address of a parameter which Java has as a copy of the argument, or shares
     /// with it only for one call. One whose address the program uses itself is where the
     /// argument is (see `calls.rs`), but not when it is only passed on.
-    fn check_not_parameter(&mut self, record: ItemId) -> Result<()> {
+    pub(crate) fn check_not_parameter(&mut self, record: ItemId) -> Result<()> {
         if self.shared_parameter_area(record).is_some() {
             return Ok(());
         }
@@ -483,6 +483,7 @@ pub(crate) fn addressed_places(program: &crate::nest::Program, ir: &cobaltite_ir
     for b in &ir.blocks {
         for (o, _) in &b.operations {
             match o {
+                cobaltite_ir::Operation::Sql(s) => crate::sql::held_places(s).into_iter().for_each(|p| add(&Address::Of(p.clone()))),
                 cobaltite_ir::Operation::Point { to, .. } if !to.is_empty() && to.iter().all(of_parameter) => {}
                 cobaltite_ir::Operation::Point { at, .. } => add(at),
                 _ => {}
@@ -504,9 +505,21 @@ pub(crate) fn addressed_places(program: &crate::nest::Program, ir: &cobaltite_ir
 /// The records of its own WORKING-STORAGE and LOCAL-STORAGE of which a program takes the
 /// address, and whether they are of LOCAL-STORAGE. Their addresses are not good any more after
 /// a CANCEL, or for LOCAL-STORAGE after the call, as in the interpreter.
-pub(crate) fn addressed_storage(program: &crate::nest::Program, ir: &cobaltite_ir::Program) -> Vec<(ItemId, bool)> {
+///
+/// Also those which it passes to a program which takes the address of the parameter.
+pub(crate) fn addressed_storage(world: &crate::calls::World, id: usize) -> Vec<(ItemId, bool)> {
+    let (program, ir) = world.all[id];
+    let mut records = addressed_records(program, ir);
+    for b in &ir.blocks {
+        let cobaltite_ir::End::Call { program: name, arguments, .. } = &b.end else { continue };
+        for called in world.programs_called(id, name) {
+            let is_addressed = |n: usize| world.sharing.addressed[called].contains(&n) || world.sharing.based[called].contains(&n);
+            let items = arguments.iter().enumerate().filter(|(n, _)| is_addressed(*n)).filter_map(|(_, a)| a.place.item);
+            records.extend(items.filter_map(|i| std::iter::successors(Some(i), |&i| program.items[i].parent).last()));
+        }
+    }
     let mut out: Vec<(ItemId, bool)> = Vec::new();
-    for item in addressed_records(program, ir) {
+    for item in records {
         let section = program.items[item].section;
         let is_own = program.own_items.contains(&item) && matches!(section, Section::WorkingStorage | Section::LocalStorage);
         if is_own && !out.iter().any(|o| o.0 == item) {
@@ -518,11 +531,15 @@ pub(crate) fn addressed_storage(program: &crate::nest::Program, ir: &cobaltite_i
 }
 
 impl crate::calls::World<'_> {
+    /// Whether a program of the run keeps the address of a host variable, into which a statement of any other can put a value.
+    pub fn holds_host_variables(&self) -> bool {
+        self.all.iter().any(|(_, ir)| ir.holds_host_variables)
+    }
+
     /// Whether a program has storage whose addresses are not good after a call, and whether
     /// it, or one in it, has storage whose addresses CANCEL makes bad.
     pub fn forgets(&self, id: usize) -> (bool, bool) {
-        let (program, ir) = self.all[id];
-        let own = addressed_storage(program, ir);
+        let own = addressed_storage(self, id);
         let inner = (0..self.all.len()).any(|i| self.parents[i] == Some(id) && self.forgets(i).1);
         (own.iter().any(|o| o.1), !own.is_empty() || inner)
     }
@@ -535,7 +552,7 @@ impl Translator<'_> {
         if !any {
             return;
         }
-        let own = addressed_storage(self.program, self.ir);
+        let own = addressed_storage(self.world, self.id);
         let area = |t: &Self, r: ItemId| t.fields.areas.with(r).map(|a| format!("        {}.forget();", a.name));
         let all: Vec<String> = own.iter().filter_map(|o| area(self, o.0)).collect();
         let locals: Vec<String> = own.iter().filter(|o| o.1).filter_map(|o| area(self, o.0)).collect();

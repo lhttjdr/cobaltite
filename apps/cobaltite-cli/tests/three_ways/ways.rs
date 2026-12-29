@@ -13,7 +13,7 @@ use std::time::Duration;
 
 use serde_json::{json, Value};
 
-use super::{compiler, native};
+use super::{compiler, native, short_lines};
 
 /// The files of Micro Focus programs are those of UNIX: without a platform, line sequential files are refused.
 const UNIX: &str = "format = 1\nname = 'unix-mf'\nextends = ['MF']\nplatform = 'unix'\n";
@@ -42,6 +42,17 @@ impl Case {
     /// In fixed format, unless a line has something in the columns of the sequence number.
     fn is_fixed(&self) -> bool {
         self.sources.iter().flat_map(|s| s.lines()).filter(|l| !l.trim().is_empty()).all(|l| l.len() > 6 && l.chars().take(6).all(|c| c == ' ' || c.is_ascii_digit()))
+    }
+
+    /// The sources as the ways get them. Micro Focus refuses a longer line of free format (HRLHLHINTR01U008), and many programs of the tests
+    /// are one line: those are parted, only here, so the name and the hash of a program are those of its text in the test. Not parted are the
+    /// programs of the tests about that length, which have the page in their names.
+    pub fn written(&self) -> Vec<String> {
+        // Before 3.0 of Micro Focus 250 characters, which only a dialect with a version asks for.
+        let longest = if self.dialect.contains(':') { 250 } else { 256 };
+        let is_long = |s: &String| s.lines().any(|l| l.trim_end().len() > longest);
+        let is_kept = !self.dialect.starts_with("MF") || self.is_fixed() || self.id.contains("hrlhlhintr01u008");
+        self.sources.iter().map(|s| if !is_kept && is_long(s) { short_lines::parted(s) } else { s.clone() }).collect()
     }
 
     fn has_copies(&self) -> bool {
@@ -336,7 +347,7 @@ impl Kit {
             ["cobol", "java"].iter().for_each(|f| fs::create_dir_all(here.join(way).join(f)).unwrap());
         }
         fs::write(here.join("in"), INPUT).unwrap();
-        for (name, source) in case.names().iter().zip(&case.sources) {
+        for (name, source) in case.names().iter().zip(case.written()) {
             // `@` is the folder for files in the tests of cobaltite-java.
             fs::write(here.join("run").join(name), source.replace("@/", "./")).unwrap();
         }

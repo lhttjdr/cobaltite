@@ -8,8 +8,8 @@ use cobaltite_rules::{AfterTable, Bits, Boundaries, Placing, Rules};
 use crate::calls::text_in;
 use crate::picture::PictureSettings;
 use crate::picture::Category;
-use crate::storage::{has_untold_boundary, null_byte_before, size_of, sync_alignment, NoSize, MOST_BITS};
-use crate::syntax::{has_text, name_of};
+use crate::storage::{has_untold_boundary, is_binary, null_byte_before, size_of, sync_alignment, NoSize, MOST_BITS};
+use crate::syntax::{control_literal, has_text, name_of, EMPTY_LITERAL};
 use crate::*;
 use crate::ids;
 
@@ -21,6 +21,20 @@ pub(crate) fn compute(p: &mut Program, rules: &Rules) {
         l.place(r, Some(0), false);
     }
     l.renamed();
+    assume_wide_currency(p);
+}
+
+/// [MF] Where a currency string has a character of several bytes, it is counted by its bytes, which no page says (UDT066): the item, its
+/// groups and what comes behind it in the record are only assumed.
+fn assume_wide_currency(p: &mut Program) {
+    let is_wide = |i: &DataItem| i.picture.as_ref().is_some_and(|x| x.category == crate::Category::NumericEdited && p.pictures.currency_string(&x.text).is_some_and(crate::CurrencyString::is_wide));
+    let from: Vec<(ItemId, u64)> = (0..p.items.len()).filter(|&i| is_wide(&p.items[i])).filter_map(|i| Some((p.record_of(i), p.items[i].layout?.offset))).collect();
+    for id in 0..p.items.len() {
+        let record = p.record_of(id);
+        if let Some(l) = &mut p.items[id].layout {
+            l.assumed = from.iter().any(|&(of, offset)| of == record && l.offset + l.size > offset);
+        }
+    }
 }
 
 /// The bytes of a literal of characters: `"abc"` or `X"4142"`, or `Z"abc"` of Micro Focus with its null
@@ -32,6 +46,9 @@ fn literal_length(text: &str) -> Option<u64> {
     if let Some(digits) = text.strip_prefix(['X', 'x']) {
         let digits = text_in(digits)?;
         return (digits.len() % 2 == 0).then_some(digits.len() as u64 / 2);
+    }
+    if let Some(quoted) = text.strip_prefix(['C', 'c']) {
+        return control_literal(quoted).ok().filter(|t| t.is_ascii()).map(|t| t.len() as u64);
     }
     text_in(text).filter(|t| t.is_ascii()).map(|t| t.len() as u64)
 }
@@ -204,6 +221,13 @@ impl Layouter<'_> {
             self.p.issue(Certainty::Sure, ids::LAYOUT_ALIGNMENT, &node, text);
             return None;
         }
+        if let Some(boundary) = self.boundary_by_acusync(id).filter(|_| !self.is_even()) {
+            if let Err(why) = boundary {
+                let text = self.untold("UDI081", &format!("not supported: {name}, with SYNCHRONIZED and ACUSYNC, {why}"));
+                self.p.issue(Certainty::Sure, ids::LAYOUT_ALIGNMENT, &node, text);
+                return None;
+            }
+        }
         if self.boundary(id).is_none() {
             let text = self.untold_boundary(id, &name);
             self.p.issue(Certainty::Unsure, ids::LAYOUT_ALIGNMENT, &node, text);
@@ -248,7 +272,9 @@ impl Layouter<'_> {
         if has_other || self.rules.storage.picture_from_value != Some(true) {
             return;
         }
-        if let Some(n) = item.value.as_deref().and_then(literal_length).filter(|&n| n > 0) {
+        let length = item.value.as_deref().and_then(literal_length);
+        let empty_is_space = self.rules.empty_literal_is_space == Some(true);
+        if let Some(n) = length.map(|n| if n == 0 && empty_is_space { EMPTY_LITERAL.len() as u64 } else { n }).filter(|&n| n > 0) {
             item.picture = Picture::parse(&format!("X({n})"), &PictureSettings::default()).ok();
             return;
         }
@@ -320,17 +346,28 @@ impl Layouter<'_> {
     }
 
     /// The refusal of a point of SYNCHRONIZED which no page tells and no level accepts: UDT050, where a FILLER byte goes, or
-    /// UDT051, the boundary of a binary item of more than 8 bytes.
+    /// UDT051, the boundary of a binary item of more than 8 bytes, or UDI081, one with ACUSYNC.
     fn untold(&self, code: &str, place: &str) -> String {
         // Each code is written out, for the test which looks for the places that ask for a point.
         let decision = match code {
             "UDT050" => registry().decide("UDT050", &self.rules.unspecified),
+            "UDI081" => registry().decide("UDI081", &self.rules.unspecified),
             _ => registry().decide("UDT051", &self.rules.unspecified),
         };
         match decision.noted() {
             Err(refusal) => refusal.with(place),
             Ok(value) => unreachable!("{code} has no value, so the registry accepts none: {value}"),
         }
+    }
+
+    /// [MF] ACUSYNC puts an item with SYNCHRONIZED on its boundary "always" (GUID-363C40C7), and a redefinition starts where the item
+    /// does which it redefines (HRLHLHPDF40K): where that is no such boundary, no page tells which of the two counts.
+    fn redefines_beside_boundary(&mut self, id: ItemId, redefined: ItemId) {
+        let name = |i: ItemId| self.p.items[i].name.clone().unwrap_or_else(|| "FILLER".into());
+        let place = format!("not supported: {}, with SYNCHRONIZED and ACUSYNC, which redefines {}, as that does not start on its boundary", name(id), name(redefined));
+        let node = self.p.items[id].node.clone();
+        let text = self.untold("UDI081", &place);
+        self.p.issue(Certainty::Sure, ids::LAYOUT_ALIGNMENT, &node, text);
     }
 
     fn even_problem(&mut self, id: ItemId, text: String) {
@@ -493,7 +530,14 @@ impl Layouter<'_> {
                 }
                 Some(t) => {
                     let l = self.p.items[t].layout;
-                    (l.map(|l| l.offset), l.is_some_and(|l| l.moves))
+                    let at = l.map(|l| l.offset);
+                    match self.is_by_acusync() && at.is_some_and(|a| a % self.leading_alignment(c) != 0) {
+                        true => {
+                            self.redefines_beside_boundary(c, t);
+                            (None, false)
+                        }
+                        false => (at, l.is_some_and(|l| l.moves)),
+                    }
                 }
                 None if self.p.items[c].after_gap => (None, moves),
                 None => (next.map(|n| n.next_multiple_of(self.leading_alignment(c))), moves),
@@ -515,8 +559,17 @@ impl Layouter<'_> {
             return None;
         }
         let size = next? - start?;
-        // The occurrences of a table have to be aligned as well.
-        if self.p.items[id].occurs.is_some() {
+        // The occurrences of a table have to be aligned as well. [MF] With ACUSYNC each group is a multiple of its boundary long
+        // (GUID-363C40C7).
+        if self.p.items[id].occurs.is_some() || self.is_by_acusync() {
+            let boundary = self.largest_alignment(id);
+            if self.is_by_acusync() && boundary > 1 && self.has_variable_table(id) {
+                let (node, name) = (self.p.items[id].node.clone(), self.p.items[id].name.clone().unwrap_or_else(|| "FILLER".into()));
+                let place = format!("not supported: {name}, a group with an OCCURS DEPENDING ON and an item with SYNCHRONIZED and ACUSYNC, whose filler at the end would go by the largest number of occurrences or by the present one");
+                let text = self.untold("UDI081", &place);
+                self.p.issue(Certainty::Sure, ids::LAYOUT_ALIGNMENT, &node, text);
+                return None;
+            }
             return Some(size.next_multiple_of(self.largest_alignment(id)));
         }
         Some(size)
@@ -795,8 +848,8 @@ impl Layouter<'_> {
         let item = &self.p.items[id];
         if self.rules.micro_focus_types == Some(true) {
             let most = self.p.settings.synchronizes_up_to;
-            if self.rules.storage.sync.groups_unchanged.is_none() {
-                return format!("not supported: {name}, with SYNCHRONIZED and ACUSYNC, as its page does not tell in full where the groups with such an item go and how they are filled (GUID-363C40C7)");
+            if self.p.settings.synchronizes_groups {
+                return format!("not supported: {name}, with SYNCHRONIZED and ACUSYNC, as no page tells what that does with the SYNCHRONIZED of RM/COBOL (GUID-363C40C7)");
             }
             if most != 0 && self.goes_by_mfsync(&item.usage) {
                 let size = size_of(item.picture.as_ref(), &item.usage, item.sign, self.rules).unwrap_or(0);
@@ -832,9 +885,46 @@ impl Layouter<'_> {
         }
     }
 
+    /// [MF] Whether ACUSYNC tells where items with SYNCHRONIZED and their groups go (GUID-363C40C7). RM/COBOL has boundaries of its own.
+    fn is_by_acusync(&self) -> bool {
+        self.p.settings.synchronizes_groups && !self.is_even()
+    }
+
+    /// [MF] The boundary of an elementary item with SYNCHRONIZED by ACUSYNC, that of ACUCOBOL-GT: binary items of 1 to 2 bytes stand on a multiple of 2, of 3 to 4 on
+    /// 4 and of 5 to 8 on 8, and others are not moved (BKRFRFDATAS046 of extend 10.2). NOIBMCOMP, with which SYNCHRONIZED does nothing
+    /// else, does not count: ACU sets ACUSYNC and leaves it (GUID-338E190E). `None`: ACUSYNC does not count for it; an error: why no
+    /// page tells it.
+    fn boundary_by_acusync(&self, id: ItemId) -> Option<Result<u64, String>> {
+        let item = &self.p.items[id];
+        if !self.is_by_acusync() || !item.synchronized || item.is_group() {
+            return None;
+        }
+        if !is_binary(&item.usage) {
+            return Some(Ok(1));
+        }
+        let size = match size_of(item.picture.as_ref(), &item.usage, item.sign, self.rules) {
+            Ok(size) => size,
+            Err(_) => return Some(Ok(1)), // That is reported by itself.
+        };
+        if size > 8 {
+            return Some(Err(format!("whose boundaries are those of items of up to 8 bytes, and this one has {size}")));
+        }
+        let (boundary, most) = (size.next_power_of_two().max(2), self.p.settings.synchronizes_up_to);
+        Some(match most != 0 && most < boundary {
+            true => Err(format!("which puts it on a multiple of {boundary}, and MFSYNC\"{most}\", whose value is the largest boundary")),
+            false => Ok(boundary),
+        })
+    }
+
     /// What the item is aligned to; `None` if the rules do not tell.
     fn boundary(&self, id: ItemId) -> Option<u64> {
         let item = &self.p.items[id];
+        if self.p.settings.synchronizes_groups && self.is_even() && (item.synchronized || item.usage == Usage::Index) {
+            return None;
+        }
+        if let Some(boundary) = self.boundary_by_acusync(id) {
+            return boundary.ok();
+        }
         let most = self.p.settings.synchronizes_up_to;
         if most != 0 && item.synchronized && !item.is_group() && self.goes_by_mfsync(&item.usage) {
             return self.boundary_by_mfsync(id, most);
@@ -864,8 +954,12 @@ impl Layouter<'_> {
         }
     }
 
-    /// Slack bytes needed by the first item of a group go before the group.
+    /// Slack bytes needed by the first item of a group go before the group. [MF] With ACUSYNC the group is on the boundary of its most
+    /// restrictive item, wherever that is in it (GUID-363C40C7).
     fn leading_alignment(&self, id: ItemId) -> u64 {
+        if self.is_by_acusync() {
+            return self.largest_alignment(id);
+        }
         match self.p.items[id].children.first() {
             Some(&c) => self.leading_alignment(c),
             None => self.alignment(id),

@@ -317,10 +317,21 @@ fn own_files(operation: &Operation) -> Vec<FileId> {
         | Operation::Unlock { file, .. }
         | Operation::SortBegin { file, .. }
         | Operation::SortRecords { file, .. }
+        | Operation::SortDeclared { file, .. }
         | Operation::SortEnd { file, .. } => vec![*file],
         Operation::SortUsing { file, from, .. } => vec![*file, *from],
-        Operation::SortGiving { file, to } => vec![*file, *to],
-        _ => Vec::new(),
+        Operation::SortGiving { file, to, .. } => vec![*file, *to],
+        Operation::Count { .. } | Operation::Move { .. } | Operation::Compute { .. } | Operation::Divide { .. }
+        | Operation::Accept { .. } | Operation::Display { .. } | Operation::Pause { .. } | Operation::FreeRecordLocks { .. }
+        | Operation::ForgetException { .. } | Operation::CheckOccurrences { .. } | Operation::Switch { .. }
+        | Operation::SetObject { .. } | Operation::SetClass { .. } | Operation::Point { .. } | Operation::PointBy { .. }
+        | Operation::Allocate { .. } | Operation::Free { .. } | Operation::Fill { .. } | Operation::String { .. }
+        | Operation::Unstring { .. } | Operation::Tally { .. } | Operation::Replace { .. } | Operation::Convert { .. }
+        | Operation::Alter { .. } | Operation::Fail { .. } | Operation::SaveFrame { .. } | Operation::RestoreFrame { .. }
+        | Operation::SortTable { .. } | Operation::Cancel { .. } | Operation::Receive { .. } | Operation::Send { .. }
+        | Operation::Purge { .. } | Operation::SwitchPaths { .. } | Operation::MessageCount { .. }
+        | Operation::DisplayOnScreen { .. } | Operation::AcceptOnScreen { .. } | Operation::CallForScreen { .. }
+        | Operation::Outside { .. } | Operation::Markup { .. } | Operation::Sql { .. } | Operation::Shares { .. } => Vec::new(),
     }
 }
 

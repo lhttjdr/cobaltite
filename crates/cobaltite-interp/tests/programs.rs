@@ -176,6 +176,22 @@ fn set_to_true_of_a_justified_item_by_dialect_hrlhlhpdfc03() {
     }
 }
 
+/// SET condition-name TO FALSE places the literal after FALSE, by dialect as TO TRUE does: by the rules of VALUE for Micro Focus (HRLHLHPDFC03,
+/// HRLHLHPDF40R) and IBM (Language Reference of 6.4, pp. 198, 443) and RM/COBOL ("according to the rules for the VALUE clause", Language Reference 12, pp. 147, 408),
+/// and a MOVE for GnuCOBOL (cobc 3.2). Without the FALSE phrase it is refused.
+#[test]
+fn set_to_false_by_dialect_hrlhlhpdfc03() {
+    use cobaltite_semantics::Dialect;
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X PIC X(3) JUSTIFIED RIGHT.\n 88 XA VALUE 'A' FALSE 'B'.\n01 E PIC ZZ9.\n 88 E5 VALUE 5 WHEN SET TO FALSE IS ZERO.\nPROCEDURE DIVISION.\nMAIN-P.\n    SET XA E5 TO FALSE\n    DISPLAY '[' X '][' E ']'.\n    STOP RUN.\n";
+    for (dialect, expected) in [(Dialect::MicroFocus, "[B  ][000]\n"), (Dialect::Ibm, "[B  ][000]\n"), (Dialect::Rm, "[B  ][000]\n"), (Dialect::GnuCobol, "[  B][  0]\n")] {
+        let mut out = Vec::new();
+        run(&lowered_by(source, dialect).unwrap(), &mut out, &mut Vec::new()).unwrap();
+        assert_eq!(String::from_utf8(out).unwrap(), expected, "{dialect:?}");
+        let errors = lowered_by(&source.replace(" FALSE 'B'", ""), dialect).map(|_| ()).unwrap_err();
+        assert!(format!("{errors:?}").contains("XA has no FALSE phrase in its VALUE clause, and cannot be set to FALSE"), "{dialect:?}: {errors:?}");
+    }
+}
+
 /// Words of the statement itself, which go on on the next line.
 #[test]
 fn continued_words() {
@@ -316,7 +332,8 @@ fn string() {
 /// alphanumeric without space filling (general rule 4a): what is not written keeps its bytes, its sign too. cobc 3.2
 /// gives the same with every -std: 1234000000, and -1201 for "12" into PIC S9(4) VALUE -1 (measured 2026-12-25).
 /// Micro Focus requires an elementary alphanumeric item (HRLHLHPDFC07); edited, JUSTIFIED and binary receivers are
-/// refused in every dialect, each with its page, and dialects whose manuals were not looked up say so.
+/// refused, each with its page, and dialects whose manuals were not looked up say so. cobc 3.2 takes edited and JUSTIFIED
+/// ones and puts the characters there as they are (docs/evidence/README.md#string-rules-of-other-dialects).
 #[test]
 fn string_into_a_number_by_dialect_vi_131_hrlhlhpdfc07() {
     use cobaltite_semantics::Dialect;
@@ -342,12 +359,18 @@ fn string_into_a_number_by_dialect_vi_131_hrlhlhpdfc07() {
     let pages = [
         (Dialect::Iso1985, None, "(ANSI X3.23-1985 6.25.3, VI-131, syntax rules 2 and 4)"),
         (Dialect::Iso1985, Some("ISO:2002"), iso2002),
-        (Dialect::GnuCobol, None, iso2002),
         (Dialect::Ibm, None, "(Enterprise COBOL 4.2 Language Reference, STRING statement, p. 462)"),
         (Dialect::MicroFocus, None, "elementary alphanumeric data item without editing symbols or the JUSTIFIED clause (HRLHLHPDFC07)"),
         // The rules of IBM, for the run, with the syntax of Fujitsu, whose manuals were not looked up for this.
-        (Dialect::Ibm, Some("FUJITSU"), "looked up only in the manuals of Micro Focus, ISO, IBM and GnuCOBOL"),
+        (Dialect::Ibm, Some("FUJITSU"), "looked up only in the manuals of Micro Focus, ISO, IBM, RM/COBOL and GnuCOBOL"),
     ];
+    for (receiver, expected) in [("01 E PIC Z(5)9 VALUE '     7'.", "12   7\n"), ("01 E PIC X(6) JUSTIFIED RIGHT VALUE '------'.", "12----\n")] {
+        let mut out = Vec::new();
+        run(&at(Dialect::GnuCobol, None, receiver, "STRING '12' DELIMITED BY SIZE INTO E DISPLAY E.").unwrap(), &mut out, &mut Vec::new()).unwrap();
+        assert_eq!(String::from_utf8(out).unwrap(), expected, "{receiver}");
+    }
+    let errors = at(Dialect::GnuCobol, None, "01 E PIC 9(4) COMP.", "STRING '12' DELIMITED BY SIZE INTO E.").map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("E cannot be the target of STRING: not supported: a binary, packed,")), "{errors:?}");
     for (dialect, syntax, page) in pages {
         for receiver in ["01 E PIC Z(5)9.", "01 E PIC X(6) JUSTIFIED RIGHT.", "01 E PIC 9(4) COMP."] {
             let errors = at(dialect, syntax, receiver, "STRING '12' DELIMITED BY SIZE INTO E.").map(|_| ()).unwrap_err();
@@ -1242,6 +1265,8 @@ fn what_files_cannot_do() {
     };
     refused(format!("{FILES} OPEN INPUT R WRITE RR AFTER PAGE."), "reading a file which is written with ADVANCING");
     refused(format!("{FILES} OPEN I-O L."), "I-O for a file which is LINE SEQUENTIAL");
+    // Only Micro Focus has format 1 of WRITE for these files too (HRLHLHPDFC0E).
+    refused(format!("{FILES} OPEN OUTPUT L WRITE LR BEFORE 2 LINES."), "not supported: ADVANCING for a file which is LINE SEQUENTIAL");
     refused(FILES.replace("STATUS S.", "STATUS S ACCESS RANDOM.") + " STOP RUN.", "L has no key for this ACCESS MODE");
     refused(FILES.replace("LINE SEQUENTIAL", "INDEXED") + " STOP RUN.", "the keys of L do not fit its ORGANIZATION");
     refused(FILES.replace("LINE SEQUENTIAL", "INDEXED RECORD KEY S") + " STOP RUN.", "S is not in the records of L");
@@ -1519,7 +1544,7 @@ fn stopping_a_sort() {
     check_files("sort-stop", &text.replace("DISPLAY WK", "DISPLAY WK(1:)"),
         "REL\nREL\n0\n0\n+0000\nREL\n+0016\nREL\nREL\n2\n+0016\nREL\nREL\n+0000\n", &[("q", b"0\0\0\0".as_slice())].map(|f| (f.0, b"0\0\0\x000\0\0\0".as_slice())));
     let unclear = format!("{KEYED} MOVE 16 TO SORT-RETURN SORT W ASCENDING WK USING Q GIVING Q.");
-    check_files("sort-stopped", &unclear, "28:25: it is not known what SORT does with 16 in SORT-RETURN from before", &[]);
+    check_files("sort-stopped", &unclear, "28:25: it is not known what SORT or MERGE does with 16 in SORT-RETURN from before", &[]);
 }
 
 /// Several programs, each with its name, its data and its procedure division
@@ -2368,7 +2393,8 @@ fn changing_groups_before_other_items() {
     check(data, "MOVE '4abcdxyz' TO V MOVE 2 TO K MOVE '4ABCDE' TO VG DISPLAY V.", "4ABcdxyz\n");
     check(data, "MOVE 4 TO C MOVE 'abcdEE' TO O MOVE 2 TO C MOVE 'xxyyzz' TO O MOVE 4 TO C DISPLAY O.", "xxyyEE\n");
     let mixed = "01 C PIC 9.\n01 G.\n 02 N PIC 9.\n 02 T PIC X OCCURS 1 TO 3 DEPENDING ON N.\n 02 U PIC X OCCURS 1 TO 3 DEPENDING ON C.";
-    refused(mixed, "MOVE 'x' TO G.", "only some of the numbers of occurrences are in it");
+    // All occurrences of the table with its number in the group, and those by the number of the other.
+    check(mixed, "MOVE 3 TO C MOVE 3 TO N MOVE '3......' TO G MOVE 2 TO C MOVE 1 TO N MOVE '3abcXYZ' TO G MOVE 3 TO C DISPLAY G.", "3abcXY.\n");
 }
 
 #[test]
@@ -2926,4 +2952,69 @@ fn a_sign_with_digits_after_a_name_is_another_subscript_for_gnucobol() {
     }
     let errors = lowered("E(C+1)").map(|_| ()).unwrap_err();
     assert!(errors.iter().any(|e| e.contains("needs 1 subscripts, not 2")), "{errors:?}");
+}
+
+/// What a run of several programs shows, and the refusal or the message with which it stops.
+fn shown_by(dialect: cobaltite_semantics::Dialect, source: &str) -> String {
+    let programs = match lowered_by(source, dialect) {
+        Ok(programs) => programs,
+        Err(errors) => return errors.join("\n"),
+    };
+    let mut out = Vec::new();
+    let end = run(&programs, &mut out, &mut Vec::new());
+    let mut out = String::from_utf8(out).unwrap();
+    if let Err(Failure::Program { text, .. }) = end {
+        out += &text;
+    }
+    out
+}
+
+/// AS in the PROGRAM-ID paragraph: "the name of the program that is externalized to the operating environment"
+/// (HRLHLHPDFX02), by which alone a CALL finds the program. For GnuCOBOL (cobc 3.2, -std=default and ibm) the case of the literal
+/// counts, and a program in another one can have AS.
+#[test]
+fn the_external_name_of_a_program_hrlhlhpdfx02() {
+    use cobaltite_semantics::Dialect::{GnuCobol, MicroFocus};
+    let call = |name: &str| format!("    CALL \"{name}\" ON EXCEPTION DISPLAY \"no {name}\" END-CALL\n");
+    let main = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nPROCEDURE DIVISION.\n{}{}    GOBACK.\n", call("EXTY"), call("S2"));
+    let other = |name: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. S2 AS \"{name}\".\nPROCEDURE DIVISION.\n    DISPLAY \"Y\" GOBACK.\nEND PROGRAM S2.\n");
+    let next = |name: &str| format!("{main}END PROGRAM M.\n{}", other(name));
+    let within = format!("{main}{}END PROGRAM M.\n", other("EXTY"));
+    assert_eq!(shown_by(MicroFocus, &next("EXTY")), "Y\nno S2\n");
+    assert_eq!(shown_by(MicroFocus, &next("extY")), "Y\nno S2\n");
+    assert_eq!(shown_by(MicroFocus, &within), "AS \"EXTY\" in the PROGRAM-ID of S2, which is in another program and cannot have it");
+    // The page is of Micro Focus, so the message does not name it.
+    assert_eq!(shown_by(cobaltite_semantics::Dialect::Ibm, &within), "AS \"EXTY\" in the PROGRAM-ID of S2, which is in another program and cannot have it");
+    assert_eq!(shown_by(GnuCobol, &next("EXTY")), "Y\nno S2\n");
+    assert_eq!(shown_by(GnuCobol, &next("extY")), "no EXTY\nno S2\n");
+    assert_eq!(shown_by(GnuCobol, &within), "Y\nno S2\n");
+}
+
+/// The scope of the name of a COMMON program: in itself and in the programs in it only if it is recursive (HRLHLHCLANU008).
+/// GnuCOBOL finds it there all the same (cobc 3.2, -std=default and ibm).
+#[test]
+fn a_common_program_is_not_seen_inside_itself_hrlhlhclanu008() {
+    use cobaltite_semantics::Dialect::{GnuCobol, MicroFocus};
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nPROCEDURE DIVISION.\n    CALL \"T\" GOBACK.\n\
+                  IDENTIFICATION DIVISION.\nPROGRAM-ID. T IS COMMON.\nPROCEDURE DIVISION.\n    DISPLAY \"T\" CALL \"U\" GOBACK.\n\
+                  IDENTIFICATION DIVISION.\nPROGRAM-ID. U.\nPROCEDURE DIVISION.\n    CALL \"T\" ON EXCEPTION DISPLAY \"no T\" END-CALL GOBACK.\n\
+                  END PROGRAM U.\nEND PROGRAM T.\nEND PROGRAM M.\n";
+    assert_eq!(shown_by(MicroFocus, source), "T\nno T\n");
+    assert_eq!(shown_by(GnuCobol, source), format!("T\n{}", cobaltite_runtime::statements::called_again("T")));
+}
+
+/// OMITTED after BY VALUE gives a parameter BY VALUE 0 (HRLHLHPDF804), and its omitted-argument condition is true all the same,
+/// as that of a parameter for which it is passed on (HRLHLHPDF60L, general rules 1a and 1c).
+#[test]
+fn omitted_after_by_value_hrlhlhpdf804_hrlhlhpdf60l() {
+    let parameters = "DATA DIVISION.\nLINKAGE SECTION.\n01 A PIC S9(9) COMP-5.\n01 B PIC S9(9) COMP-5.\nPROCEDURE DIVISION USING BY VALUE A B.\n";
+    let asks = "    IF A IS OMITTED DISPLAY \"A-O \" NO ADVANCING END-IF\n    IF B IS OMITTED DISPLAY \"B-O \" NO ADVANCING END-IF\n    DISPLAY A \" \" B\n";
+    let source = format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X PIC S9(9) COMP-5 VALUE 8.\nPROCEDURE DIVISION.\n\
+             CALL \"S\" USING BY VALUE X OMITTED\n    CALL \"S\" USING BY VALUE X X\n    GOBACK.\nEND PROGRAM M.\n\
+         IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\n{parameters}{asks}    CALL \"T\" USING BY VALUE B A\n    GOBACK.\nEND PROGRAM S.\n\
+         IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\n{parameters}{asks}    GOBACK.\nEND PROGRAM T.\n"
+    );
+    let shown = shown_by(cobaltite_semantics::Dialect::MicroFocus, &source);
+    assert_eq!(shown, "B-O +0000000008 +0000000000\nA-O +0000000000 +0000000008\n+0000000008 +0000000008\n+0000000008 +0000000008\n");
 }

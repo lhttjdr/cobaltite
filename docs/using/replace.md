@@ -1,0 +1,175 @@
+# What COPY REPLACING and REPLACE change (Micro Focus)
+
+Which text of a program `REPLACE` and `COPY … REPLACING` change, up to where, and what to do where Cobaltite refuses it.
+
+Related: [when a copybook is not found](copybooks.md) · [execution, by dialect](../dialects/compatibility/execution.md) · [behaviour no manual settles](../unspecified-behaviour.md) · [all docs](../README.md)
+
+**A program is affected if it relies on `REPLACE` beyond the end of a program, in a comment-entry, or on a part of an operator, or if it has one of the forms below.** What is replaced follows the pages of the Language Reference. This program has each case:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ORDERS.
+       AUTHOR. REPLACE ==AMOUNT== BY ==TOTAL==.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 AMOUNT PIC 9(3) VALUE 7.
+       01 SHORT-NAME PIC X(4) VALUE "abcd".
+       PROCEDURE DIVISION.
+           REPLACE ==(1:2)== BY ==(3:1)==
+                   ==>== BY ==<==
+                   =="old"== BY =="new"==.
+           DISPLAY SHORT-NAME(1:2).
+           IF AMOUNT >= 6 DISPLAY "large" ELSE DISPLAY "small" END-IF.
+           DISPLAY "old".
+           DISPLAY "it"
+      -    "s".
+           CALL "TAIL".
+           STOP RUN.
+       END PROGRAM ORDERS.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. TAIL.
+       PROCEDURE DIVISION.
+           DISPLAY "old".
+           GOBACK.
+       END PROGRAM TAIL.
+```
+
+```
+cobaltite run --dialect MF --preprocess ORDERS.cbl
+```
+
+```
+c
+large
+new
+it"s
+old
+```
+
+| Text | What happens | Another result until now | Page |
+| --- | --- | --- | --- |
+| `REPLACE` after `END PROGRAM` of a separately compiled program, also one on a line with the sentence before it (`GOBACK. END PROGRAM ORDERS.`) | It ends there. Write it again in the next program | `new` in the last line | HRLHLHCOMP03 |
+| `REPLACE` or `COPY` in a comment-entry, as after `AUTHOR.` | A part of the comment. With `OSVS`, `COPY` is processed | It was carried out | HRLHLHCOMP03, HRLHLHCOMP02 |
+| `==(1:2)==`, `==W(1:==` | A colon is a text-word of its own, so they match | They did not match | HRLHLHGLOS01, HRLHLHCLANU904 |
+| `==:TAG==`, `==TAG:==` and `==:==` with `:TAG:` | They match, as `:TAG:` is three text-words. `==:TAG:==` and `==TAG==` match as before | `==:TAG==` did not match, and `==:==` only the second colon | HRLHLHCLANU904 |
+| `==>==` with `>=`, `==*==` with `**` | Not replaced: `>=`, `<=`, `<>` and `**` are one text-word each | `<=` | HRLHLHGLOS01 |
+| `==W==` with `W_A`, `==pid==` with `#pid`; the same in `COPY … REPLACING` | Not replaced: `_`, and `#` before a name, are a part of the text-word | `V_A` for `==W== BY ==V==`; `#"z"`, which was refused | HRLHLHCLANU005, tzq1742952433174 |
+| `"it"` with `"s"` on a line with a hyphen | The literal `"it""s"`, with a quotation mark in it | `its` | HRLHLHCPRO01U070 |
+| `/* it's */` in `EXEC SQL` | A comment | Refused | GUID-EA15DD4C |
+
+- **Other dialects:** the rows of `_` and of `:TAG:` hold for every dialect, so `==W==` leaves `W_A` as it is with `GC`, `IBM` and `RM`, too. The `#` counts for Micro Focus alone. The pages and measurements are in [REPLACING and REPLACE](../dialects/compatibility/execution.md#text-words-of-replacing-and-replace).
+- **Remedy** where a program needs the old result: write the whole name, as `==W_A== BY ==V_A==`, or `LEADING ==W== BY ==V==`; write `==>=== BY ==<===` for the whole operator, and leave out the hyphen and the second pair of quotation marks, or write `"it" & "s"`, for a literal in two parts.
+
+## REPLACE in EXEC SQL
+
+**With Pro\*COBOL a program is refused if its `REPLACE` changes, makes or takes away text of `EXEC SQL … END-EXEC`.** The guide of Pro\*COBOL tells of `COPY` alone (GUID-0499C071), and the page of the CP preprocessor only that it returns information on the effects of `REPLACE` (HRPPRHPREP0F). No page tells whether Pro\*COBOL reads the text before or after `REPLACE`, so this is the point `USR013`:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CLEANUP.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+           EXEC SQL INCLUDE SQLCA END-EXEC.
+       PROCEDURE DIVISION.
+           REPLACE ==WORK_T== BY ==ORDERS_T==.
+           EXEC SQL DELETE FROM WORK_T END-EXEC.
+           STOP RUN.
+```
+
+```
+cobaltite check --dialect MF --sql oracle --preprocess CLEANUP.cbl
+```
+
+```
+not supported: REPLACE of text in EXEC SQL, at CLEANUP.cbl:8:33
+```
+
+```
+cobaltite check --dialect MF --sql oracle --unspecified USR013=unguaranteed --preprocess CLEANUP.cbl
+```
+
+- **Remedy:** write the name in the SQL, or end the `REPLACE` before it with `REPLACE OFF`.
+- **To accept it,** the second command takes the replaced text, with a warning.
+
+## Forms which are refused
+
+**A program is affected if a `COPY` or `REPLACE` has a form which the pages forbid; it stops with a message before anything runs, and `check` tells it too.** For example:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. LISTING.
+       PROCEDURE DIVISION.
+           REPLACE ==,== BY ====.
+           DISPLAY "a", "b".
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF --preprocess LISTING.cbl
+```
+
+```
+not supported: REPLACE ==,==: the text to replace must not be a separator comma or semicolon alone (HRLHLHCOMP03)
+```
+
+- **Remedy:** take out the `REPLACE`, as a separator comma changes nothing, or replace it together with the words next to it.
+
+| Form | What to write | Page |
+| --- | --- | --- |
+| `REPLACE` of `====`, or of spaces or comments alone; the same in `COPY … REPLACING` | The text to replace, with a text-word | HRLHLHCOMP03, HRLHLHCOMP02 |
+| `REPLACE` of a comma or semicolon alone | The words around it too | HRLHLHCOMP03 |
+| `LEADING` or `TRAILING` with a literal or with more than one text-word, as `LEADING ==:TAG:==`; also with `IBM` and `GC` for the second | A part of a word, and in its place one text-word or none; `==:TAG:==` without `LEADING` | HRLHLHCOMP02, HRLHLHCOMP03 |
+| `COPY … REPLACING` in a copybook which a `COPY … REPLACING` copies | `REPLACING` in one of the two only | HRLHLHCOMP02 |
+| A `COPY` or `REPLACE` statement which the replacing itself makes | The statement in the source | HRLHLHCOMP02, HRLHLHCOMP03 |
+| Text in columns 8 to 11 of a line with a hyphen; `X` and the quote of `X"41"` on two lines (`N`, `G`, `H` too) | The text from column 12 on; both characters on one line | HRLHLHCPRO01U070 |
+| `REPLACE` with a text-word of more than 322 characters in one of its texts; a literal counts with its quotation marks | A shorter one, or `COPY … REPLACING`, whose page has no such limit | HRLHLHCOMP03 |
+| A line of free format with more than 256 bytes in UTF-8; with a release before 3.0, more than 250 characters, a double-byte one counted as two. A comment line may be longer | Two lines | HRLHLHINTR01U008 |
+
+## Long lines in free format
+
+**A source in free format is affected if one of its lines has more than 256 bytes in UTF-8, or, with a release before 3.0 in `--dialect`, more than 250 characters, a double-byte one counted as two.** The page of the format gives this as the longest line (HRLHLHINTR01U008).
+
+- **Not checked before:** the whole line was read, and the program ran.
+- **Now:** the program stops with a message before anything runs, and `check` tells it too.
+- **Not affected:** comment lines, spaces at the end of a line, the other formats and other dialects.
+
+This program has such a line:
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. TOTALS.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 9(3) VALUE 0.
+PROCEDURE DIVISION.
+ADD 1 TO N ADD 1 TO N ADD 1 TO N ADD 1 TO N ADD 1 TO N ADD 1 TO N ADD 1 TO N ADD 1 TO N ADD 1 TO N ADD 1 TO N ADD 1 TO N ADD 1 TO N ADD 1 TO N ADD 1 TO N ADD 1 TO N ADD 1 TO N ADD 1 TO N ADD 1 TO N ADD 1 TO N ADD 1 TO N ADD 1 TO N ADD 1 TO N ADD 1 TO N ADD 1 TO N DISPLAY N.
+STOP RUN.
+```
+
+```
+cobaltite run --dialect MF --format FREE TOTALS.cbl
+```
+
+```
+not supported: a line of free format with 274 bytes, as a source line has at most 256 bytes in UTF-8 (HRLHLHINTR01U008)
+```
+
+- **Remedy:** break the line at a space between two words, outside a literal. No other text changes:
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. TOTALS.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 9(3) VALUE 0.
+PROCEDURE DIVISION.
+ADD 1 TO N ADD 1 TO N ADD 1 TO N ADD 1 TO N ADD 1 TO N ADD 1 TO N ADD 1 TO N ADD 1 TO N ADD 1 TO N ADD 1 TO N ADD 1 TO N ADD 1 TO N
+ADD 1 TO N ADD 1 TO N ADD 1 TO N ADD 1 TO N ADD 1 TO N ADD 1 TO N ADD 1 TO N ADD 1 TO N ADD 1 TO N ADD 1 TO N ADD 1 TO N ADD 1 TO N DISPLAY N.
+STOP RUN.
+```
+
+It shows:
+
+```
+024
+```

@@ -17,6 +17,7 @@ use cobaltite_rules::options::CicsUnsupported;
 use cobaltite_rules::unspecified::{registry, Decision};
 use cobaltite_semantics::{Definition, ItemId, Outcome, Reference, Section, Target};
 
+use crate::length::Length;
 use crate::lower::Lowerer;
 use crate::operands::{binary, shape, Value};
 use crate::statements::Context;
@@ -646,7 +647,7 @@ impl<'l> Reader<'l, '_> {
                 self.takes(",");
             }
         }
-        let mut place = self.l.place_in(self.l.resolved(name)?, name, subscripts)?;
+        let mut place = self.l.place_in(self.l.resolved(name)?, name, subscripts, Length::Sent)?;
         if self.is_sign("(") && self.is_part() {
             self.at += 1;
             let start = self.sum()?;
@@ -695,6 +696,25 @@ fn unsettled(decision: Decision, place: &str) -> String {
     match decision {
         Decision::Refuse(r) => r.with(place),
         Decision::Accept { notice, .. } => unreachable!("{}: no point of CICS has a level which accepts it", notice.code),
+    }
+}
+
+/// The integer which an expression of literals has; none if it has an item, decimals, or more digits than are counted here:
+/// then the command tells it during the run.
+fn known_integer(e: &Expression) -> Option<i128> {
+    match e {
+        Expression::Number(n) => n.to_integer(),
+        Expression::Negate(e) => known_integer(e)?.checked_neg(),
+        Expression::Binary { operator, left, right, .. } => {
+            let (a, b) = (known_integer(left)?, known_integer(right)?);
+            match operator {
+                Operator::Add => a.checked_add(b),
+                Operator::Subtract => a.checked_sub(b),
+                Operator::Multiply => a.checked_mul(b),
+                _ => None,
+            }
+        }
+        _ => None,
     }
 }
 
@@ -805,6 +825,12 @@ impl Lowerer<'_> {
                         CicsValue::Target(p) => self.unbounded_received(p, node)?,
                         CicsValue::Area(a) if receives(form.command, option) => self.unbounded_received(&a.place, node)?,
                         _ => {}
+                    }
+                    // As `count` of cobaltite-description tells of an item during the run.
+                    if let CicsValue::Number(e) = &value {
+                        if let Some(n) = known_integer(e).filter(|n| i64::try_from(*n).is_err()) {
+                            return error(node, format!("{option} of EXEC CICS {name} is {n}, which does not fit into the 8 bytes of a doubleword, the largest binary number of a command"));
+                        }
                     }
                     out.push((option, value));
                 }
@@ -973,7 +999,7 @@ impl Lowerer<'_> {
             let is_it = |i: &ItemId| items[*i].name.as_deref() == Some(&name) && items[*i].parent.is_none() && !l.program.is_in_type(*i);
             if let Some(i) = (0..items.len()).find(is_it) {
                 let target = Target { program: l.id, definition: Definition::Item(i) };
-                let place = self.place_in(Some(target), &items[i].node, Vec::new())?;
+                let place = self.place_in(Some(target), &items[i].node, Vec::new(), Length::Sent)?;
                 return Ok(Place { name, kind: Rc::new(Kind::Text), ..place });
             }
         }
@@ -1246,6 +1272,10 @@ impl Lowerer<'_> {
         parameters
             .iter()
             .map(|&i| {
+                // [MF] All of it is copied, see `CopiedParameter`.
+                if self.copied_parameters.iter().any(|c| c.item == i) {
+                    return None;
+                }
                 let mut records = HashSet::from([self.program.record_of(i)]);
                 self.with_redefinitions(&mut records);
                 // Programs which it contains read a GLOBAL record, which are not looked at here.
@@ -1386,7 +1416,7 @@ impl Lowerer<'_> {
     /// has it.
     pub fn describe_eib(&mut self) {
         if !self.externals.iter().any(|e| e.name == EIB) {
-            self.externals.push(External { name: EIB.into(), size: EIB_SIZE, of_file: false });
+            self.externals.push(External { name: EIB.into(), size: EIB_SIZE, of_file: false, first: 0, nulls: Vec::new() });
         }
         // The copybooks which come with Cobaltite have some names without a
         // value.

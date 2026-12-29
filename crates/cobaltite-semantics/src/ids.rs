@@ -34,12 +34,14 @@ ids! {
     NAMES_ALL_OF_ITEM = "check.names.all-of-item", "ALL with a data item, not a symbolic character";
     NAMES_TYPE_AS_ITEM = "check.names.type-as-item", "a type where a data item is wanted";
     NAMES_PREXML = "check.names.prexml", "a name beginning PREXML--, which the XML preprocessor of Micro Focus keeps for itself";
+    NAMES_NUMBER_SIGN = "check.names.number-sign", "a name of Micro Focus with # after its first character";
 
     // Qualification and literals.
     QUALIFICATION_METHOD = "check.qualification.method", "`::` of NetCOBOL, which is an in-line method invocation";
     QUALIFICATION_LEVEL = "check.qualification.level", "qualification with `::` which the level of Micro Focus does not have";
     QUALIFICATION_FLAG = "check.qualification.flag", "qualification with `::` which FLAG and FLAGAS refuse";
     QUALIFICATION_SUBSCRIPTS = "check.qualification.subscripts", "more subscripts in a qualification than tables";
+    LITERALS_HEXADECIMAL = "check.literals.hexadecimal", "a hexadecimal literal which has none, or other characters than hexadecimal digits, or an odd number of them where the dialect does not take it";
     LITERALS_OCTAL = "check.literals.octal", "an octal literal, of HP COBOL or of Micro Focus";
 
     // Pointer dereferencing of Micro Focus (`::`, DATA AT).
@@ -66,11 +68,12 @@ ids! {
     DATA_VARYING = "check.data.varying", "VARYING of Pro*COBOL with a picture which is not alphanumeric";
     DATA_XD = "check.data.xd", "a clause which an item of an XD cannot have";
     DATA_XD_CONSTANT = "check.data.xd-constant", "a level 78 of an XD used outside it, or one used in an XD which does not describe it";
-    DATA_PICTURE = "check.data.picture", "a picture string which is wrong or not understood";
+    DATA_PICTURE = "check.data.picture", "a picture string which is wrong or not understood, or a PICTURE clause of a group";
     DATA_CURRENCY_SIGN = "check.data.currency-sign", "a CURRENCY SIGN which cannot be one";
     DATA_CURRENCY_SYMBOL = "check.data.currency-symbol", "a currency symbol which cannot be one";
     DATA_CURRENCY_CASE = "check.data.currency-case", "two currency symbols which differ only in case";
     DATA_BWZ_STAR = "check.data.bwz-star", "BLANK WHEN ZERO of a picture with * under NOBWZSTAR";
+    DATA_EXTERNAL_NAME = "check.data.external-name", "two EXTERNAL entries of a program with the same external name";
 
     // Types: TYPEDEF, USAGE and TYPE with a type, SAME AS.
     TYPES_TYPEDEF_LEVEL = "check.types.typedef-level", "TYPEDEF of an item which is not of level 01 or 77";
@@ -86,9 +89,11 @@ ids! {
     // Layout.
     LAYOUT_OCCURRENCES = "check.layout.occurrences", "the number of occurrences is not known";
     LAYOUT_LENGTH = "check.layout.length", "the length of an item is not known";
+    LAYOUT_RETURN_CODE = "check.layout.return-code", "RETURN-CODE shown or moved to characters, where it is not known whether it has 4 or 8 bytes";
     LAYOUT_ALIGNMENT = "check.layout.alignment", "SYNCHRONIZED, whose alignment depends on compiler settings";
     LAYOUT_BITS = "check.layout.bits", "occurrences which do not start at a byte";
     LAYOUT_BOOLEAN = "check.layout.boolean", "a boolean data item and a variable-length table in a record with ODOSLIDE";
+    LAYOUT_COUNT_ITEM = "check.layout.count-item", "the item of OCCURS DEPENDING ON after a variable-length table, or in the record of its own from the table on";
 
     // VALUE clauses.
     VALUE_NOT_A_NUMBER = "check.value.not-a-number", "a VALUE which is not a number, of a numeric item";
@@ -103,6 +108,9 @@ ids! {
     MOVES_NOT_INTEGER = "check.moves.not-integer", "a text literal which does not represent an integer, moved to a number, which gets zero";
     MOVES_DECIMALS = "check.moves.decimals", "a number with decimals moved where decimals are not taken";
 
+    // Any statement with a sender and a receiver.
+    STORAGE_SHARED = "check.storage.shared", "a statement which reads one item and changes another one that shares storage with it";
+
     // Arithmetic, comparisons, STRING, INSPECT.
     ARITHMETIC_NOT_NUMERIC = "check.arithmetic.not-numeric", "what is not a number in arithmetic";
     ARITHMETIC_NOT_INTEGER = "check.arithmetic.not-integer", "what is not an integer where one is needed";
@@ -111,6 +119,7 @@ ids! {
     STRING_RECEIVER = "check.string.receiver", "a group as the target of STRING";
     STRING_POINTER = "check.string.pointer", "a POINTER of STRING or UNSTRING which cannot hold 1 more than the size of the text";
     STRING_DELIMITED = "check.string.delimited", "DELIMITER IN or COUNT IN of an UNSTRING without DELIMITED BY";
+    STRING_PART = "check.string.part", "reference modification of the target of STRING or of what UNSTRING takes apart";
     STRING_ARGUMENT = "check.string.argument", "a number as the argument of REVERSE, UPPER-CASE, LOWER-CASE or TRIM";
     INSPECT_LENGTHS = "check.inspect.lengths", "operands of INSPECT which have to be of the same length";
 
@@ -160,6 +169,9 @@ ids! {
 
     // What is not supported.
     UNSUPPORTED = "check.unsupported.feature", "what Cobaltite does not support, or the rules do not tell";
+
+    // Of check --for only.
+    RUN_SHARED_NAME = "run.program.shared-name", "a CALL, CANCEL or SET ... TO ENTRY of a name which several programs or entry points have";
 
     // Of run and test only.
     RUN_NOT_EXECUTABLE = "run.program.not-executable", "what the sources have which cannot be executed";

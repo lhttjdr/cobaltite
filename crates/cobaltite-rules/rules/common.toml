@@ -33,7 +33,7 @@ FLOAT-DECIMAL-34 = 16
 empty-groups = "error"
 
 # SYNCHRONIZED gives groups no boundary and no padding of their own, beyond what their items get:
-# the model of each dialect here. ACUSYNC of Micro Focus makes it unknown.
+# the model of each dialect here. ACUSYNC of Micro Focus, a setting, pads them.
 [storage.sync]
 groups = "unchanged"
 # Each usage has its own boundary; "even" for all is that of RM/COBOL.
@@ -71,6 +71,9 @@ length-of-element-alone = false
 # MERGE: a dialect whose manual was read for them says so.
 composite-subscripts = false
 initialize-phrases = false
+# TRAILING of INSPECT, and a sign which follows an operand in the VALUE of a level 78, as in 10 -1: Micro Focus and GnuCOBOL say more.
+inspect-trailing = "none"
+constant-signs = "operators"
 sort-by-ebcdic-alphabet = false
 # The same of functions without FUNCTION by the REPOSITORY paragraph, a program without a Procedure Division or without a PROGRAM-ID,
 # VALUE with FROM, texts in a group with a USAGE of numbers, and RENAMES of a level 66.

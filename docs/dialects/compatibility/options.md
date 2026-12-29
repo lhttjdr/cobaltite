@@ -91,12 +91,12 @@ How a directive of Micro Focus is written (HRCDRHCDIR0X and HHBUCHCOMP08 of Visu
 - The `$` of `$SET` is in column 7 in fixed and variable format, and in column 1 in free format (elsewhere refused, see [input.md](../../using/input/README.md#directives-of-micro-focus)); and a line of `$SET` cannot end with a period.
 - `CONSTANT name` takes 0 or a positive integer in parentheses, or characters in quotes.
 - `DEFINE name` takes an integer with an optional sign, `TRUE` or `FALSE` in parentheses, or characters in quotes (GUID-57C303C9), and gives `>>DEFINE name AS PARAMETER` its value, from `$SET` or from the directives outside the source; `TRUE` and `FALSE` are then `B'1'` and `B'0'`.
-- A name in the parentheses of `CONSTANT` or `DEFINE` itself, no name, or a value without parentheses or quotes is refused.
+- `CONSTANT(name(3))` and `CONSTANT(name "x")`, with the name and its value in parentheses together, are the same as without them (HRCDRHCDIR24). For `DEFINE` no page has this, and it is refused; so are no name, and a value without parentheses or quotes.
 - Values which their pages list but which no rule here does are refused with the reason: `SEQUENTIAL"ADVANCING"` and `"ANSI"` (HRCDRHCDIR5X tells no more of such files than their names).
 
 Each of the 369 directives which have a syntax diagram in Visual COBOL 11.0, 376 names with their synonyms (371 of its 430 pages, HRCDRHCDIR01) was compared with the options here, by its name, its `NO` form and the values of its parameter. 62 are for .NET and JVM code (`IL…`, `JVM…`, `JAVA-…`, `DOTNET`, `MANAGED-FNC-PARAM-BY`), which Cobaltite does not produce. A directive without a rule here is refused as unknown.
 
-**Every directive, tested one by one.** Of the 277 directives with a page in the Japanese manual of Visual COBOL 11.0, 183 are accepted, 35 are refused in part and 59 are refused whole. `NCHAR` and `JAPANESE` are refused at level 1 only, and `DBSPACE"MIXED"` is accepted from 2.3 Update 1 on. Every refused form gives a reason; only forms which the pages do not allow are refused without one (see below).
+**Every directive, tested one by one.** Of the 277 directives with a page in the Japanese manual of Visual COBOL 11.0, 184 are accepted, 34 are refused in part and 59 are refused whole. `NCHAR` and `JAPANESE` are refused at level 1 only, and `DBSPACE"MIXED"` is accepted from 2.3 Update 1 on. Every refused form gives a reason; only forms which the pages do not allow are refused without one (see below).
 
 How it was tested:
 
@@ -135,13 +135,12 @@ Refused in part (some values, or the `NO` form of a directive which is on by def
 | `CALLFH` | HRCDRHCDIR1N | `"ACUFH"`, `"FHREDIR"`, a handler of the user |
 | `CALLSORT` | HRCDRHCDIR1P | without a value |
 | `CHECKDIV` | HRCDRHCDIR1U | `"ILZERO"` |
-| `CURRENT-DATE` | HRCDRHCDIR2C | without a value, `"DDMMYY"` |
 | `DATACOMPRESS` | HRCDRHCDIR2E | `"1"`, `"3"` |
 | `DBCS` | HRCDRHCDIR2I | without a value |
 | `DE-EDIT` | HRCDRHCDIR2K | without a value, and all but `"1"` and `"2"`; `"1"` for contents which are not all digits ([option-effects.md](option-effects.md)) |
 | `DEFAULTCALLS` | HRCDRHCDIR2M | every number but `"0"` and `"1024"`; `"1024"` before 2.1 |
 | `FDCLEAR` | HRCDRHCDIR35 | `"2"`, `"3"` |
-| `FILETYPE` | HRCDRHCDIR37 | `"1"`, `"3"` to `"6"`, `"8"` to `"20"`, `"22"` and up; `"21"` before 2.2 Update 2, and where a file has `FILE STATUS` ([execution.md](execution.md#the-file-handler-configuration-of-micro-focus)) |
+| `FILETYPE` | HRCDRHCDIR37 | `"1"`, `"3"` to `"6"`, `"8"` to `"20"`, `"22"` and up; `"21"` before 2.2 Update 2, and in 2.2 Update 2 where a file has `FILE STATUS` ([rm-files.md](../../using/rm-files.md)) |
 | `IDXFORMAT` | HRCDRHCDIR3N | without a value, `"2"`; the others but `"0"`, `"8"` and, from 2.2 Update 2 on, `"21"` where an indexed file is opened ([execution.md](execution.md#the-file-handler-configuration-of-micro-focus)) |
 | `JAPANESE` | HRCDRHCDIR8V | `"1"` |
 | `KEYCOMPRESS` | HRCDRHCDIR40 | `"1"`, `"2"`, `"4"` |
@@ -163,7 +162,7 @@ The `NO` forms of directives on by default, and `COMP` without a value, each dec
 
 - Accepted and done:
   - `NOALTER` (HRCDRHCDIR16): `ALTER` is refused, as the page tells only that the program has none.
-  - `NOBWZSTAR` (1L): `BLANK WHEN ZERO` of a picture with `*` is an error, `check.data.bwz-star`, at the clause, in every section of the data division, and nothing runs ("rejected" in cyadir of Server Express 1.0 to 2.2 SP1; "使用できない" in HRCDRHCDIR1L of Enterprise Developer 2.1 to 11.0). With `BWZSTAR`, the default, the item is blank when it is zero.
+  - `NOBWZSTAR` (1L): `BLANK WHEN ZERO` of a picture with `*` is an error, `check.data.bwz-star`, at the clause, in every section of the data division, and nothing runs ("rejected" in cyadir of Server Express 1.0 to 2.2 SP1; "使用できない" in HRCDRHCDIR1L of Enterprise Developer 2.1 to 11.0). With `BWZSTAR` the item is blank when it is zero. The default is `BWZSTAR` from level 12 on (rhcdir1l of Server Express 4.0 to 5.1, HRCDRHCDIR1L) and `NOBWZSTAR` up to level 11 (cyadir), where Object COBOL 4.1 and older need `EARLY-RELEASE` for `BWZSTAR`, so it is refused there.
   - `NOIOCONV` (3U): `READ INTO` and `WRITE FROM` move as a group is moved. `RETURN INTO`, which the page does not name, follows the rules of `MOVE`.
   - With either form, `READ INTO` and `RETURN INTO` move as a group is moved if the `FD` or `SD` has `RECORD VARYING` (HRLHLHPDFB04; X3.23-1985 VII-45 for `READ`). Not for line sequential files, where the clause has no effect (HRLHLHPDF40I).
   - `NOQUAL` and `NOQUALPROC` (5B, 5C): a qualified name, or a qualified procedure name, is refused, as the pages tell only that the source has none.
@@ -545,7 +544,9 @@ With `IGNOREEXEC` the EXEC statements of the procedure division are comments (GU
 - Both can be in `$SET` anywhere, and come from outside the source too.
 - In fixed format a continued line with text after column 72 is refused with `"CR"`, as the page does not tell whether the literal then goes on to the end of the line; the English pages of Visual COBOL 8.0 and 9.0 and the Language Reference of NetCOBOL 12.2 (1.5.8) tell no more.
 
-`BINLIT"NUMERIC"`, the default, and `BINLIT"BOOLEAN"` (GUID-9B910ADC) tell whether `b""` literals are numbers or booleans, from the directive on. An item of `PICTURE 1` sets `BOOLEAN` from its description on, also for a `VALUE` before its `PICTURE`. As numbers they are refused; as booleans they are taken with bit items ([note ²³](README.md)) and in a `MOVE` to alphanumeric items. Whether what an item has set still counts in the next program of the source is not told, so the literals are numbers there again. Test: `binlit_guid_9b910adc`.
+`BINLIT"NUMERIC"`, the default, and `BINLIT"BOOLEAN"` (GUID-9B910ADC) tell whether `b""` literals are numbers or booleans, from the directive on. An item of `PICTURE 1` sets `BOOLEAN` from its description on, also for a `VALUE` before its `PICTURE`. As numbers they have their value in base 2 (`b"101"` is 5) wherever a numeric literal may be, with up to 64 digits; where the number of its digits counts, as in `DISPLAY` or a `MOVE` to `PIC X`, and with more digits, they are refused by `UDI083` ([guide](../../using/directives.md#binary-literals-and-binlit)). As booleans they are taken with bit items ([note ²³](README.md)) and in a `MOVE` to alphanumeric items. Whether what an item has set still counts in the next program of the source is not told, so the literals are numbers there again. Tests: `binlit_guid_9b910adc`, `a_number_where_one_is_taken_guid_9b910adc`, `a_number_whose_size_counts_guid_9b910adc`, and the cases MDR-533 to MDR-538.
+
+`CURRENT-DATE"MMDDYY"`, the default, and `CURRENT-DATE"DDMMYY"` (HRCDRHCDIR2C) give the special register `CURRENT-DATE` the form `MM/DD/YY` or `DD/MM/YY`, from the directive on. The register can only be the sending area of a `MOVE` (HRLHLHCLANU020). `"MMDDYYYY"`, the default of Server Express 2.0 and 2.2, and `"DDMMYYYY"` are taken there, also from 4.0 to 5.1, but the `MOVE` is refused by `UDI082` ([guide](../../using/directives.md#the-special-register-current-date)). Tests: the cases MDR-549 to MDR-555, `current_date_elsewhere_hrlhlhclanu020`, `current_date_with_long_years_hrcdrhcdir2c`.
 
 `SOURCE-ENCODING` (GUID-8D8BB85B) and `RUNTIME-ENCODING` (GUID-12D27CD2): the source is read as the project or `--encoding` tells, a file with the byte order mark of UTF-8 in UTF-8 ([input.md](../../using/input/README.md#byte-order-mark)), but alphanumeric data is encoded as the source is by these directives:
 

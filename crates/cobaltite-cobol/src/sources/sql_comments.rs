@@ -1,8 +1,10 @@
 use std::any::Any;
 
-use cobaltite_core::data::tokens::subtoken;
-use cobaltite_core::sources::{Source, Unseen};
+use cobaltite_core::data::tokens::{join, subtoken};
+use cobaltite_core::sources::{ListSource, Source, TokenSeparationLogic, Unseen};
 use cobaltite_core::{Data, Tag, TokenRef};
+
+use super::InlineComments;
 
 /// Marks the comments of SQL in `EXEC SQL ... END-EXEC` as comments: from `/*` up to `*/`, and
 /// from `--` up to the end of the line, the styles of "Comments" (2.2.6) in the Pro*COBOL guide
@@ -162,6 +164,33 @@ impl SqlComments {
         is_it
     }
 
+    /// The rest of a line from a quotation mark in a comment on: the comment up to `*/`, and the text after it separated anew.
+    fn rest_after_quote(&mut self, first: TokenRef) -> Option<Data> {
+        self.opening = false;
+        let mut rest = vec![first];
+        while let Some(d) = self.source.next() {
+            match &d {
+                Data::Token(t) if !t.has_tag(Tag::END_OF_LINE) && t.has_any_tag(&[Tag::PROGRAM_TEXT_AREA, Tag::COMMENT]) => rest.push(t.clone()),
+                _ => {
+                    self.source.unshift(d);
+                    break;
+                }
+            }
+        }
+        let format = [Tag::FIXED, Tag::VARIABLE, Tag::FREE].into_iter().filter(|f| rest[0].has_tag(*f));
+        let line = join(&rest, &format.chain([Tag::PROGRAM_TEXT_AREA]).collect::<Vec<_>>());
+        let text: Vec<char> = line.text().chars().collect();
+        let Some(end) = text.windows(2).position(|w| w == ['*', '/']).map(|at| at + 2) else { return Some(comment(&line)) };
+        self.in_comment = false;
+        if end < text.len() {
+            let separated = TokenSeparationLogic::apply(&subtoken(&line, end, text.len())).into_iter().map(Data::Token);
+            let mut again = InlineComments::new(Box::new(ListSource::new(separated)));
+            let again: Vec<Data> = std::iter::from_fn(|| again.next()).collect();
+            again.into_iter().rev().for_each(|d| self.source.unshift(d));
+        }
+        Some(comment(&subtoken(&line, 0, end)))
+    }
+
     fn nxt1(&mut self) -> Option<Data> {
         let data = self.source.next()?;
         let Data::Token(token) = &data else { return Some(data) };
@@ -177,6 +206,11 @@ impl SqlComments {
         let token = token.clone();
         if self.in_line_comment {
             return Some(comment(&token));
+        }
+        // A quotation mark in the comment, as in `/* it's */`, starts no literal, so what comes after it on the line are not the tokens
+        // which it was taken for.
+        if self.in_comment && token.has_tag(Tag::STRING) {
+            return self.rest_after_quote(token);
         }
         if self.in_comment {
             // It ends with "*/".

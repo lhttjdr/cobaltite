@@ -25,6 +25,7 @@ const NOT_YET: &[(&str, &str)] = &[
     ("host_tables_which_a_block_only_gives_values_by_the_interpreter_6_10", "the interpreter of PL/SQL (T0007) is not in the Java runtime"),
     ("charf_host_variables_by_the_interpreter_guid_c6e97cc3", "the interpreter of PL/SQL (T0007) is not in the Java runtime"),
     ("variables_of_into_undefined_7_2_upl002", "the interpreter of PL/SQL is not in the Java runtime"),
+    ("ref_of_a_section_parameter_10_6", "the translation refuses it (`ref_of_a_section_parameter_is_refused_in_java_10_6`)"),
     ("a_text_bind_cut_usq056", "the interpreter of PL/SQL (T0007) is not in the Java runtime"),
     ("a_char_out_parameter_of_another_type_in_the_guide", "the interpreter of PL/SQL (T0007) is not in the Java runtime"),
     ("a_text_bind_cut_once_for_each_element_usq056", "the interpreter of PL/SQL (T0007) is not in the Java runtime"),
@@ -34,8 +35,15 @@ const NOT_YET: &[(&str, &str)] = &[
     ("a_value_over_32767_bytes_by_the_interpreter_guid_2a4c92cd", "the interpreter of PL/SQL (T0007) is not in the Java runtime"),
     ("picx_charf_keeps_the_blanks_of_table_elements_in_blocks_14_25", "the interpreter of PL/SQL (T0007) is not in the Java runtime"),
     ("cursors_and_dynamic_sql_by_the_interpreter", "the interpreter of PL/SQL (T0007) is not in the Java runtime"),
+    ("a_number_of_40_digits_of_the_interpreter_of_plsql_4_5", "the interpreter of PL/SQL (T0007) is not in the Java runtime"),
     ("rowtype_by_the_interpreter_with_answers", "the interpreter of PL/SQL (T0007) is not in the Java runtime"),
     ("session_functions_by_the_interpreter", "the interpreter of PL/SQL (T0007) is not in the Java runtime"),
+    ("alter_session_without_a_database_by_the_interpreter", "the interpreter of PL/SQL is not in the Java runtime"),
+    ("a_unit_which_does_not_compile_by_the_interpreter_6_16", "the interpreter of PL/SQL is not in the Java runtime"),
+    ("a_call_which_no_data_found_ends_upl003", "the interpreter of PL/SQL is not in the Java runtime"),
+    ("a_host_variable_in_using_in_out_upl005", "the interpreter of PL/SQL is not in the Java runtime"),
+    ("host_tables_of_string_and_varchar_are_tables_of_varchar2_6_11", "the interpreter of PL/SQL is not in the Java runtime"),
+    ("the_formats_of_nls_lang_by_the_interpreter", "the interpreter of PL/SQL is not in the Java runtime"),
     ("open_esql_through_odbc_without_a_driver_bcj1764777205979", "OpenESQL through ODBC is not in the Java runtime yet (T0063 split, part 2: JDBC)"),
     ("connect_through_odbc_bcj1764777205979", "OpenESQL through ODBC is not in the Java runtime yet (T0063 split, part 2: JDBC)"),
     ("sqlcode_of_the_driver_through_odbc_fne1742952527671", "OpenESQL through ODBC is not in the Java runtime yet (T0063 split, part 2: JDBC)"),
@@ -45,6 +53,7 @@ const NOT_YET: &[(&str, &str)] = &[
     ("autocommit_through_odbc_hrdbrhsqlo06", "OpenESQL through ODBC is not in the Java runtime yet (T0063 split, part 2: JDBC)"),
     ("a_run_which_ends_in_a_transaction_through_odbc_usq055", "OpenESQL through ODBC is not in the Java runtime yet (T0063 split, part 2: JDBC)"),
     ("not_done_through_odbc_yet_hrdbrhsqlo0b", "OpenESQL through ODBC is not in the Java runtime yet (T0063 split, part 2: JDBC)"),
+    ("null_without_an_indicator_in_fetch_through_odbc_wyi1742952484157", "OpenESQL through ODBC is not in the Java runtime yet (T0063 split, part 2: JDBC)"),
     ("open_again_with_ansi92entry_through_odbc_hrdbrhsqlo0a", "OpenESQL through ODBC is not in the Java runtime yet (T0063 split, part 2: JDBC)"),
     ("picxbinding_through_odbc_ski1742952487030", "OpenESQL through ODBC is not in the Java runtime yet (T0063 split, part 2: JDBC)"),
     ("what_a_run_changed_through_odbc_usq055", "OpenESQL through ODBC is not in the Java runtime yet (T0063 split, part 2: JDBC)"),
@@ -80,6 +89,9 @@ const NOT_YET: &[(&str, &str)] = &[
     ("options_and_information_through_odbc_zao1742952516965_dvh1742952516867", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
     ("get_diagnostics_through_odbc_ykl1742952515265", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
     ("hexadecimal_floating_point_through_odbc_uie1742952528511", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
+    ("sql_types_through_odbc_vae1742952543366_nlr1742952543465_ick1742952543825_rkz1742952528124", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
+    ("prepared_cursor_for_read_only_through_odbc_vrs1742952484075", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
+    ("fraction_of_a_record_through_odbc_usq135_rkz1742952528124", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
     ("varbinary_through_odbc_tvg1742952540748", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
     ("level_49_group_through_odbc_tvg1742952540748", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
     ("calls_through_odbc_iaq1742951816041", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
@@ -163,6 +175,7 @@ const OTHER_WORDS: &[(&str, &str, &str)] = &[
     ("the_sqlca_of_the_program_which_calls_8_9", "A-STATE is used", "SQLSTATE is used"),
     ("the_sqlca_of_the_program_which_calls_8_9", "B-STATE is used", "SQLSTATE is used"),
     ("the_sqlca_as_a_whole_goes_on_until_a_look_8_9", "S-ROWS is used", "SQLERRD is used"),
+    ("flags_of_sqlwarn_in_doubt_usq115_8_9_5_8", "D is used", "SQLWARN is used"),
     ("the_sqlca_as_a_whole_goes_on_until_a_look_8_9", "L-ROWS is used", "SQLERRD is used"),
     ("the_sqlca_as_a_whole_goes_on_until_a_look_8_9", "OF-ROWS is used", "SQLERRD is used"),
     ("the_sqlca_as_a_whole_goes_on_until_a_look_8_9", "S-STATE is used", "SQLSTATE is used"),
@@ -365,6 +378,20 @@ fn init_of_open_esql_is_refused_in_java_ibk1742952485065() {
     }
 }
 
+/// The translation refuses REF of SET DESCRIPTOR of a parameter of a parameterized section (Pro*COBOL Programmer's Guide 10.2, 10-6): Java has
+/// the parameter with its argument only for the PERFORM. Without REF it is translated.
+#[test]
+fn ref_of_a_section_parameter_is_refused_in_java_10_6() {
+    for (source, refused) in [(REF_OF_A_SECTION_PARAMETER.to_string(), true), (REF_OF_A_SECTION_PARAMETER.replace("REF DATA", "DATA"), false)] {
+        let model = micro_focus_model_with(&source, OracleOptions { dynamic_ansi: true, ..Default::default() });
+        let options = cobaltite_java::Options { utf8: true, files: vec!["source0.cbl".into()], ..Default::default() };
+        let texts: Vec<String> = cobaltite_java::translate(&[&model], options).map(|_| ()).err().into_iter().flatten().map(|e| e.text).collect();
+        let why = "the address of P, a parameter of a parameterized section, which Java shares with the argument only for the PERFORM, or has as a copy";
+        assert_eq!(texts.iter().any(|t| t.contains(why)), refused, "{texts:?}");
+        assert_eq!(texts.is_empty(), !refused, "{texts:?}");
+    }
+}
+
 /// UCA040 (HRLHLHPDF804; Pro*COBOL Programmer's Guide 10.2, A-2): where a level accepts an item after RETURNING of a CALL of
 /// SQLLIB, Java goes on and tells the warning when the run ends, as `cobaltite run` does. The refusal at the other levels is
 /// compared with the interpreter by `returning_of_a_call_of_sqllib_uca040_hrlhlhpdf804_a_2`.
@@ -427,6 +454,31 @@ fn comments_have_no_password_bcj1764777205979() {
         let comments: Vec<&str> = classes[0].source.lines().filter(|l| l.contains("/** EXEC SQL")).collect();
         assert!(comments.len() == 1 && comments[0].contains("***") && !comments[0].contains("Secret9"), "{form}: {comments:?}");
     }
+}
+
+/// The same comment for the other statements of Oracle with a password (SQL Language Reference 26, chapters 10 to 19), and for a CONNECT
+/// after EXECUTE SQL.
+#[test]
+fn comments_have_no_password_of_statements_of_oracle() {
+    let mut count = 0;
+    for form in include_str!("../../cobaltite-core/tests/data/statement-passwords.txt").lines().filter(|l| !l.starts_with('#')) {
+        // The grammar does not have it.
+        if form.starts_with("ADMINISTER") {
+            continue;
+        }
+        let model = model_with(&source(&format!("SQL{{{form}}}.")), Some(Default::default()));
+        let options = cobaltite_java::Options { utf8: true, files: vec!["source0.cbl".into()], ..Default::default() };
+        let classes = cobaltite_java::translate(&[&model], options).unwrap_or_else(|e| panic!("{form}: {:?}", e.iter().map(|e| &e.text).collect::<Vec<_>>()));
+        let comments: Vec<&str> = classes[0].source.lines().filter(|l| l.contains("/** EXEC SQL")).collect();
+        assert!(comments.len() == 1 && comments[0].contains(&form.replace("Secret9", "***")), "{form}: {comments:?}");
+        count += 1;
+    }
+    assert!(count > 20, "{count}");
+    let model = model_with(&source("EXECUTE SQL CONNECT 'Me' IDENTIFIED BY 'Secret9' USING 'E' END-EXEC."), None);
+    let options = cobaltite_java::Options { utf8: true, files: vec!["source0.cbl".into()], ..Default::default() };
+    let classes = cobaltite_java::translate(&[&model], options).unwrap_or_else(|e| panic!("{:?}", e.iter().map(|e| &e.text).collect::<Vec<_>>()));
+    let comments: Vec<&str> = classes[0].source.lines().filter(|l| l.contains("/** EXEC SQL")).collect();
+    assert!(comments.len() == 1 && comments[0].contains("IDENTIFIED BY '***' USING 'E'"), "{comments:?}");
 }
 
 /// Every test of [`NOT_YET`] is one of the interpreter.
@@ -618,6 +670,34 @@ fn description_gives_a_parameter_which_nothing_checks_hrlhlhpdf620s001() {
     assert_eq!((out.as_str(), result), ("STARTED\nabc\n", Ok(0)));
 }
 
+/// A statement which is longer than a constant of Java can be, 65535 bytes in the class (The Java Virtual Machine Specification, 4.4.7): a block
+/// of PL/SQL with kanji, of which each has 3 bytes in UTF-8, and a query of ASCII (Pro*COBOL Programmer's Guide 10.2, 6-6 and 5-6).
+#[test]
+fn statements_longer_than_a_constant_of_java_6_6() {
+    let lines: String = (0..1500).map(|i| format!("X := '{i}漢字仮名交じり文の長い定数';\n")).collect();
+    let block = format!("MOVE 1 TO N. SQL{{EXECUTE DECLARE X VARCHAR2(99);\nBEGIN\n{lines}:N := 7; END;}}. DISPLAY N.");
+    // The kanji of the block go in the character set of NLS_LANG (12.2, 4-33), which has to be that of the source: with UTF8 only ASCII may be in it
+    // (Pro*COBOL Programmer's Guide 19, 4.9, GUID-E8EED541).
+    let toml = format!("environment = {{ NLS_LANG = \"JAPANESE_JAPAN.JA16SJIS\" }}\n{}", answer("EXECUTE DECLARE ...", "sqlcode = 0\nsets = { N = 7 }"));
+    let (out, result, d) = encoded("Shift_JIS", || outcome_for(&toml, &source(&block), true));
+    assert_eq!((out.as_str(), result), ("+0007\n", Ok(0)));
+    assert!(d.statements()[0].text.len() > 65535 && d.statements()[0].text.contains("'1499漢字仮名交じり文の長い定数'"));
+
+    let list: String = (0..9000).map(|i| format!(" OR K = {}\n", 100000 + i)).collect();
+    let query = format!("SQL{{SELECT NAME INTO :NAME FROM T WHERE K = 1\n{list}}}. DISPLAY NAME.");
+    let (out, result, d) = outcome_for(&answer("SELECT NAME INTO ...", "rows = [['one']]"), &source(&query), true);
+    assert_eq!((out.as_str(), result), ("one  \n", Ok(0)));
+    assert!(d.statements()[0].text.len() > 65535 && d.statements()[0].text.contains("108999"));
+}
+
+/// `\u` in a statement: Java reads it as the start of a character in a comment too, and the statement is in the comment above it.
+#[test]
+fn a_backslash_before_u_in_a_statement() {
+    let (out, result, d) = outcome_for(&answer("SELECT NAME INTO ...", "rows = [['one']]"), &source("SQL{SELECT NAME INTO :NAME FROM T WHERE P = 'C:\\users'}. DISPLAY NAME."), true);
+    assert_eq!((out.as_str(), result), ("one  \n", Ok(0)));
+    assert!(d.statements()[0].text.contains("'C:\\users'"));
+}
+
 /// T0299: the same in EUC-JP, where 日本 is X'C6FCCBDC' and ｶ X'8EB6'.
 #[test]
 fn description_texts_parm_and_parameters_in_euc_jp_guid_12d27cd2() {
@@ -769,13 +849,13 @@ fn description_texts_user_defined_characters_of_shift_jis_guid_12d27cd2() {
     assert!(error.contains("not supported: \"\\u{3000}한\" for T has '한'"), "{error}");
 }
 
-/// T0299 re-review: `CobolSql.debug` escapes exactly the code points which Rust's `{:?}` of a text escapes
+/// T0299 re-review: `Cobol.debug` escapes exactly the code points which Rust's `{:?}` of a text escapes
 /// (`char::escape_debug` with grapheme extenders escaped), for all of U+0000 to U+10FFFF: its table `ESCAPED` is that
 /// of the Rust which builds this, so a new toolchain with another Unicode makes this fail until the table is made again.
 #[test]
 fn debug_escapes_what_rust_escapes() {
-    let source = cobaltite_java::SQL;
-    let from = source.find("static final String ESCAPED =").expect("ESCAPED in CobolSql.java");
+    let source = cobaltite_java::RUNTIME;
+    let from = source.find("static final String ESCAPED =").expect("ESCAPED in Cobol.java");
     let to = from + source[from..].find(';').unwrap();
     let text: String = source[from..to].split('"').skip(1).step_by(2).collect();
     let java: Vec<(u32, u32)> = text
@@ -922,6 +1002,7 @@ fn description_parameters_justified_right() {
 #[test]
 fn description_parameters_pointers_and_floating_point() {
     MICRO_FOCUS.with(|m| m.set(true));
+    WINDOWS.with(|w| w.set(true));
     let linkage = "01 G.\n 05 PT USAGE POINTER.\n 05 F USAGE COMP-2.\n 05 FX REDEFINES F PIC X(8).\n 05 S USAGE COMP-1.\n 05 SX REDEFINES S PIC X(4).\n 05 T PIC X(2).\n 05 OB OBJECT REFERENCE.";
     let show = "IF FX = LOW-VALUES AND SX = LOW-VALUES DISPLAY 'ZERO' END-IF. IF FX NOT = LOW-VALUES DISPLAY 'F' END-IF. DISPLAY T '|'.";
     let run = |values: &str| filled(linkage, "G", show, &format!("[[parameters]]\nname = 'G'\nrest = 'initialized'\n[parameters.values]\n{values}\n"));
@@ -937,6 +1018,7 @@ fn description_parameters_pointers_and_floating_point() {
         run("OB = 'x'"),
     ];
     MICRO_FOCUS.with(|m| m.set(false));
+    WINDOWS.with(|w| w.set(false));
     assert_eq!(results[7], of("OB is an object reference, and cannot get a value"));
     assert_eq!(results[0], of("PT is a pointer, and cannot get a value"));
     assert_eq!(results[1], of("PT is a pointer, and cannot get a value"));
@@ -956,9 +1038,11 @@ fn description_parameters_references_are_null_hrlhlhpdf40q_hrlhlhpdf620s008() {
     let show = "IF PT = NULL DISPLAY 'PT' END-IF. IF OB = NULL AND G(7:4) = LOW-VALUES DISPLAY 'OB' END-IF. IF P2(1) = NULL AND P2(2) = NULL DISPLAY 'P2' END-IF. \
                 IF O2(1) = NULL AND O2(2) = NULL DISPLAY 'O2' END-IF. DISPLAY T X2(1) X2(2) '|'. SET O2(2) TO OB. IF O2(2) = NULL DISPLAY 'SET' END-IF.";
     MICRO_FOCUS.with(|m| m.set(true));
+    WINDOWS.with(|w| w.set(true));
     let null = ["spaces", "initialized"].map(|rest| filled(linkage, "G", show, &format!("[[parameters]]\nname = 'G'\nrest = '{rest}'\n")));
     let texts = ["Shift_JIS", "EUC-JP"].map(|encoding| encoded(encoding, || filled(linkage, "G", show, "[[parameters]]\nname = 'G'\nrest = 'spaces'\n[parameters.values]\nOB = '日'\n")));
     MICRO_FOCUS.with(|m| m.set(false));
+    WINDOWS.with(|w| w.set(false));
     for null in null {
         assert_eq!(null, Ok("PT\nOB\nP2\nO2\n    |\nSET\n".to_string()));
     }
@@ -1008,6 +1092,37 @@ fn json_of_parameters_which_are_not_known() {
     let shown = |text: &str| Ok(format!("{text}\n"));
     assert_eq!(others, [why("N", "P"), why("N", "P"), shown("{\"G\":{\"B\":\"b\"}}"), shown("<G><B>b</B></G>"), shown("x")]);
     assert_eq!(known, Ok("{\"T\":{\"A\":\"a\",\"E\":[\"e\"]}}\n".to_string()));
+}
+
+/// The number of GO TO ... DEPENDING ON, the name which CALL calls and what finds its arguments end the run in Java as in the
+/// interpreter, when the description of the input leaves them not known (docs/using/input/README.md, "Parameters"): the statement after GO TO, and ON EXCEPTION,
+/// are not executed. GIVING of the first program is read by nobody (HRLHLHPDF907).
+#[test]
+fn numbers_and_names_which_are_not_known_at_the_end_of_a_statement() {
+    MICRO_FOCUS.with(|m| m.set(true));
+    let main = |procedure: &str| {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nDATA DIVISION.\nLINKAGE SECTION.\n01 P.\n 05 K PIC X.\n 05 N PIC S9(9) COMP-5.\n 05 P-NAME PIC X(4).\n\
+             PROCEDURE DIVISION USING P.\nDISPLAY 'BEFORE'.\n{procedure}\n"
+        ).replace("LINKAGE SECTION.", "WORKING-STORAGE SECTION.\n01 T.\n 05 E PIC XX OCCURS 9.\nLINKAGE SECTION.");
+        let (out, result, _) = ran(&[model_with(&source, None)], true, Some(&description("[[parameters]]\nname = 'P'\nrest = 'unknown'\n[parameters.values]\nK = 'k'\n")));
+        (out, result)
+    };
+    let all = [
+        main("GO TO A B DEPENDING ON N. DISPLAY 'ON'. GOBACK.\nA. DISPLAY 'A'.\nB. DISPLAY 'B'. GOBACK."),
+        main("CALL P-NAME ON EXCEPTION DISPLAY 'NONE' END-CALL. DISPLAY 'AFTER'. GOBACK."),
+        main("CALL 'SUB' USING E(N) ON EXCEPTION DISPLAY 'NONE' END-CALL. GOBACK."),
+        main("CALL 'SUB' USING E(1)(1:N) ON EXCEPTION DISPLAY 'NONE' END-CALL. GOBACK."),
+        main("GOBACK GIVING N."),
+        main("MOVE 2 TO N. GO TO A B DEPENDING ON N. DISPLAY 'ON'. GOBACK.\nA. DISPLAY 'A'.\nB. DISPLAY 'B'. GOBACK."),
+    ];
+    MICRO_FOCUS.with(|m| m.set(false));
+    let why = |name: &str| {
+        let told = format!("{name} is used, but what is in it is not known, as it comes from the parameter P, of which the description of the input does not tell all");
+        ("BEFORE\n".to_string(), Err(told))
+    };
+    let ends = |out: &str| (out.to_string(), Ok(0));
+    assert_eq!(all, [why("N"), why("P-NAME"), why("N"), why("N"), ends("BEFORE\n"), ends("BEFORE\nB\n")]);
 }
 
 /// T0317: names of the program in Japanese (HRLHLHDBCS01S007) are found by the names of the description: Java had
@@ -1510,6 +1625,52 @@ fn a_charf_in_sql_of_a_block_in_java_stays_a_char_where_it_is_compared() {
     let _ = std::fs::remove_dir_all(&folder);
 }
 
+/// The probe of `an_autonomous_block_in_java_has_its_pragma_in_the_block_around_it`.
+const AUTONOMOUS_PROBE: &str = r#"import java.util.List;
+
+public class Autonomous {
+    public static void main(String[] a) throws Exception {
+        for (String text : List.of(
+                "DECLARE PRAGMA AUTONOMOUS_TRANSACTION; BEGIN COMMIT; END;",
+                "DECLARE X NUMBER := 1; pragma\n autonomous_transaction ; BEGIN :1 := X; COMMIT; END;",
+                "DECLARE PROCEDURE P IS PRAGMA AUTONOMOUS_TRANSACTION; BEGIN COMMIT; END; BEGIN P; END;",
+                "DECLARE X EXCEPTION; PRAGMA EXCEPTION_INIT(X, -1); BEGIN NULL; END;")) {
+            System.out.println(CobolDatabase.wrapped(text, text.contains(":1") ? List.of("Number") : List.of(), false).text().replace('\n', '~'));
+        }
+    }
+}
+"#;
+
+/// Only a "schema-level (not nested) anonymous PL/SQL block" may have PRAGMA AUTONOMOUS_TRANSACTION (PL/SQL Language Reference 19,
+/// "AUTONOMOUS_TRANSACTION Pragma"), so the block around that of the program gets it, and blanks stand in its place; that of a
+/// subprogram stays. At a database: PST-318 and PST-343 of design/cases/procobol-statements.tsv.
+#[test]
+fn an_autonomous_block_in_java_has_its_pragma_in_the_block_around_it() {
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("autonomous-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(folder.join("Autonomous.java"), AUTONOMOUS_PROBE).unwrap();
+    javac(&folder, &["Autonomous.java".to_string()], Some(runtime()));
+    let separator = if cfg!(windows) { ";" } else { ":" };
+    let out = Command::new("java").args(compiler::JAVA_FLAGS).arg("-cp").arg(format!("{}{separator}{}", folder.display(), runtime().display())).arg("Autonomous").output().unwrap();
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let shown = String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n");
+    let blanks = |n: usize| " ".repeat(n);
+    assert_eq!(
+        shown.lines().collect::<Vec<_>>(),
+        [
+            format!("DECLARE PRAGMA AUTONOMOUS_TRANSACTION; BEGIN DECLARE {} BEGIN COMMIT; END; END;", blanks("PRAGMA AUTONOMOUS_TRANSACTION;".len())),
+            format!(
+                "DECLARE PRAGMA AUTONOMOUS_TRANSACTION; Q1 NUMBER := :i1; BEGIN DECLARE X NUMBER := 1; {}~{} BEGIN Q1 := X; COMMIT; END; :o1 := Q1; END;",
+                blanks("pragma".len()),
+                blanks(" autonomous_transaction ;".len())
+            ),
+            "DECLARE BEGIN DECLARE PROCEDURE P IS PRAGMA AUTONOMOUS_TRANSACTION; BEGIN COMMIT; END; BEGIN P; END; END;".to_string(),
+            "DECLARE BEGIN DECLARE X EXCEPTION; PRAGMA EXCEPTION_INIT(X, -1); BEGIN NULL; END; END;".to_string(),
+        ]
+    );
+    let _ = std::fs::remove_dir_all(&folder);
+}
+
 /// The probe of `a_charf_in_sql_of_a_block_in_java_stays_a_char_where_it_is_compared`.
 const STAYS_CHAR_PROBE: &str = r#"import java.util.List;
 
@@ -1758,16 +1919,16 @@ public class TextBind {
             chars.append(' ').append(CobolDatabase.textChars(s[0], s[1]));
         }
         System.out.println(chars);
-        int[][] given = {{1, 100, 1}, {1, 8191, 1}, {1, 8192, 1}, {1, 40000, 1}, {40000, 40000, 1}, {1, 16382, 2}, {1, 16383, 2}, {1, 40000, 2}, {32767, 40000, 2}, {1, 40000, 3}, {1, 40000, 4}, {9000, 0, 1}, {0, 9000, 1}};
+        int[][] given = {{1, 100, 1}, {1, 8191, 1}, {1, 8192, 1}, {1, 40000, 1}, {40000, 40000, 1}, {1, 16382, 2}, {1, 16383, 2}, {1, 40000, 2}, {32767, 40000, 2}, {1, 40000, 3}, {1, 40000, 4}, {9000, 0, 1}, {0, 9000, 1}, {1, 32764, 4}, {1, 32765, 4}};
         StringBuilder block = new StringBuilder("given");
         for (int[] s : given) {
-            block.append(' ').append(CobolDatabase.givenChars(s[0], s[1], s[2]));
+            block.append(' ').append(CobolDatabase.givenBytes(s[0], s[1], s[2]));
         }
         System.out.println(block);
-        int[][] tables = {{8000, 0, 1}, {8001, 0, 1}, {1, 8000, 1}, {1, 8001, 1}, {1, 40000, 1}, {16000, 0, 2}, {16001, 0, 2}, {32766, 0, 2}, {24001, 0, 3}, {32000, 0, 4}, {32001, 0, 4}, {1, 40000, 4}, {32767, 0, 2}, {32765, 0, 4}};
+        int[][] tables = {{8000, 0, 1}, {8001, 0, 1}, {1, 8000, 1}, {1, 8001, 1}, {1, 40000, 1}, {16000, 0, 2}, {16001, 0, 2}, {32766, 0, 2}, {24001, 0, 3}, {32000, 0, 4}, {32001, 0, 4}, {1, 40000, 4}, {32767, 0, 2}, {32765, 0, 4}, {32768, 0, 1}};
         StringBuilder elements = new StringBuilder("tables");
         for (int[] s : tables) {
-            elements.append(' ').append(CobolDatabase.tableChars(s[0], s[1], s[2]));
+            elements.append(' ').append(CobolDatabase.tableBytes(s[0], s[1], s[2]));
         }
         System.out.println(elements);
         System.out.println("cut sized " + CobolDatabase.mayBeCut("a".repeat(32764), "US7ASCII", 32767) + " " + CobolDatabase.mayBeCut("a".repeat(32767), "US7ASCII", 32767));
@@ -1810,10 +1971,10 @@ fn a_text_bind_where_nls_lang_is_another_set_guid_2a4c92cd() {
         "DECLARE Q1 RAW(32767) := :i1; BEGIN BEGIN Q1 := HEXTORAW('00'); END; :o1 := Q1; END;",
         // T0551: as `text_chars` of oracle.rs (`a_text_bind_is_sized_to_its_value_guid_2a4c92cd`, cobaltite-description).
         "chars 8191 32767 32767 32768 8191 8192 16383 16384 10922 10923 40000 8191",
-        // T0571: as `given_chars` of oracle.rs (`a_text_bind_of_a_block_has_the_declared_length_4_8`, cobaltite-description).
-        "given 8191 8191 32767 32767 40000 8191 16383 16383 16384 10922 8191 32767 32767",
+        // T0571: as `given_bytes` of sizes.rs (`a_text_bind_of_a_block_has_the_declared_length_4_8`, cobaltite-description).
+        "given 8191 8191 32767 32767 40000 16382 32767 32767 32767 32767 32767 32767 32767 32764 32767",
         // T0569: as `table_size` of oracle.rs (`an_element_of_a_host_table_is_sized_to_the_longest_t0569`), 0 for what it refuses.
-        "tables 8000 32767 8000 32767 32767 8000 16383 16383 10922 8000 8191 8191 0 0",
+        "tables 8000 32767 8000 32767 32767 16000 32767 32767 32767 32000 32767 32767 32767 32767 0",
         "cut sized false true",
     ];
     assert_eq!(shown.lines().collect::<Vec<_>>(), expected);
@@ -1953,10 +2114,10 @@ public class BlockTables {
         wrapped("BEGIN P(:1); END;", List.of("TextTable"));
         hex(java.util.Arrays.asList(text("AB", null), text(null, null), text("\u2252", new byte[] {(byte) 0x87, (byte) 0x90}), text("\u3042", null)));
         hex(java.util.Arrays.asList(text("A".repeat(16384), null), text("B", null)));
-        CobolDatabase.Wrapped w = CobolDatabase.wrapped("BEGIN :1(1) := :1(1) || 'A'; END;", List.of("TextTable"), true, k -> null, k -> false, k -> 16383);
+        CobolDatabase.Wrapped w = CobolDatabase.wrapped("BEGIN :1(1) := :1(1) || 'A'; END;", List.of("TextTable"), true, k -> null, k -> false, k -> 32767);
         System.out.println(w.text());
         System.out.println(w.slots());
-        System.out.println(CobolDatabase.longElement(2, 1, 32767, 32766));
+        System.out.println(CobolDatabase.longElement(2, 1, 32768, 32767));
         java.sql.SQLException e = new java.sql.SQLException("ORA-01476: divisor is equal to zero\nORA-06512: at line 1\nORA-06512: at \"SYS.DBMS_SQL\", line 1955\nORA-06512: at line 1\n\nhttps://docs.oracle.com/error-help/db/ora-01476/", "22012", 1476);
         System.out.println(CobolDatabase.withoutBlockLines(e).getMessage().replace("\n", "|"));
         wrapped("BEGIN :1(1) := UTL_RAW.REVERSE(:1(1)); END;", List.of("RawTable"));
@@ -1995,6 +2156,12 @@ public class BlockTables {
             System.out.println(p.text());
             System.out.println(p.slots() + " " + p.called());
         }
+        // An element of more bytes than the driver gives back.
+        for (String text : List.of("BEGIN :1(2) := :1(1); END;", "BEGIN IF :1(1) = 'A' THEN NULL; END IF; END;")) {
+            System.out.println(CobolDatabase.wrappedTables(text, List.of("PlainTable"), false, k -> 32767, k -> " VARCHAR2(32767 BYTE)").text());
+        }
+        System.out.println(CobolDatabase.givenOverDriver(20999, "ORA-20999: COBALTITE_OVER_DRIVER 12\nORA-06512: at line 1\n"));
+        System.out.println(CobolDatabase.givenOverDriver(20999, "ORA-20999: of the program") + " " + CobolDatabase.givenOverDriver(6502, "ORA-06502"));
     }
 
     static void plain(String text, List<String> kinds, boolean raw, java.util.function.IntFunction<String> type) throws Exception {
@@ -2015,7 +2182,7 @@ public class BlockTables {
 /// methods is refused before the block runs; the bytes of an element are those of its host
 /// variable, else its characters in JA16SJIS. Those after the first 16383, whose hexadecimal characters
 /// fill a VARCHAR2 of PL/SQL, go and come in a second table, by UTL_RAW.CONCAT (GUID-D193E419) and
-/// SUBSTR (GUID-B10F57A2), up to the 32766 with which run binds an element (T0569). A host table of RAW goes so at each database, as
+/// SUBSTR (GUID-B10F57A2), and the byte 32767 in a third (T0569, T0908). A host table of RAW goes so at each database, as
 /// a local table of RAW (Table 6-1 on 6-11; T0656): "the values can be only numeric or string" of a PL/SQL table which the driver binds
 /// (JDBC Java API Reference 19, setPlsqlIndexTable). An error at a FETCH through DBMS_SQL
 /// (FETCH_ROWS, GUID-B086571D) loses only the last lines ORA-06512, of the runtime's own block and
@@ -2033,7 +2200,7 @@ fn raw_route_host_tables_of_blocks_t0358() {
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     let shown = String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n");
     let lines: Vec<&str> = shown.lines().collect();
-    assert_eq!(lines.len(), 48, "{shown}");
+    assert_eq!(lines.len(), 52, "{shown}");
     assert_eq!(
         lines[0],
         "DECLARE TYPE COBALTITE_TT IS TABLE OF VARCHAR2(16000 BYTE) INDEX BY BINARY_INTEGER; \
@@ -2053,26 +2220,30 @@ fn raw_route_host_tables_of_blocks_t0358() {
         lines[9],
         "DECLARE TYPE COBALTITE_TT IS TABLE OF VARCHAR2(16000 BYTE) INDEX BY BINARY_INTEGER; \
          TYPE COBALTITE_HT IS TABLE OF VARCHAR2(32766) INDEX BY BINARY_INTEGER; COBALTITE_HI PLS_INTEGER; \
-         TYPE COBALTITE_T1 IS TABLE OF VARCHAR2(32766 BYTE) INDEX BY BINARY_INTEGER; \
-         Q1 COBALTITE_T1; COBALTITE_H1 COBALTITE_HT; COBALTITE_R1 COBALTITE_HT; \
-         BEGIN COBALTITE_H1 := :h1; COBALTITE_R1 := :r1; COBALTITE_HI := COBALTITE_H1.FIRST; WHILE COBALTITE_HI IS NOT NULL LOOP \
-         Q1(COBALTITE_HI) := UTL_RAW.CAST_TO_VARCHAR2(UTL_RAW.CONCAT(HEXTORAW(COBALTITE_H1(COBALTITE_HI)), HEXTORAW(COBALTITE_R1(COBALTITE_HI)))); \
+         TYPE COBALTITE_T1 IS TABLE OF VARCHAR2(32767 BYTE) INDEX BY BINARY_INTEGER; \
+         Q1 COBALTITE_T1; COBALTITE_H1 COBALTITE_HT; COBALTITE_R1 COBALTITE_HT; COBALTITE_L1 COBALTITE_HT; \
+         BEGIN COBALTITE_H1 := :h1; COBALTITE_R1 := :r1; COBALTITE_L1 := :t1; COBALTITE_HI := COBALTITE_H1.FIRST; WHILE COBALTITE_HI IS NOT NULL LOOP \
+         Q1(COBALTITE_HI) := UTL_RAW.CAST_TO_VARCHAR2(UTL_RAW.CONCAT(HEXTORAW(COBALTITE_H1(COBALTITE_HI)), HEXTORAW(COBALTITE_R1(COBALTITE_HI)), HEXTORAW(COBALTITE_L1(COBALTITE_HI)))); \
          COBALTITE_HI := COBALTITE_H1.NEXT(COBALTITE_HI); END LOOP; \
          BEGIN Q1(1) := Q1(1) || 'A'; END; \
-         COBALTITE_H1.DELETE; COBALTITE_R1.DELETE; COBALTITE_HI := Q1.FIRST; WHILE COBALTITE_HI IS NOT NULL LOOP \
+         COBALTITE_H1.DELETE; COBALTITE_R1.DELETE; COBALTITE_L1.DELETE; COBALTITE_HI := Q1.FIRST; WHILE COBALTITE_HI IS NOT NULL LOOP \
+         COBALTITE_L1(COBALTITE_HI) := NULL; IF LENGTHB(Q1(COBALTITE_HI)) > 32766 THEN \
+         COBALTITE_L1(COBALTITE_HI) := RAWTOHEX(UTL_RAW.SUBSTR(UTL_RAW.CAST_TO_RAW(Q1(COBALTITE_HI)), 32767)); END IF; \
          COBALTITE_R1(COBALTITE_HI) := NULL; IF LENGTHB(Q1(COBALTITE_HI)) > 16383 THEN \
          COBALTITE_H1(COBALTITE_HI) := RAWTOHEX(UTL_RAW.SUBSTR(UTL_RAW.CAST_TO_RAW(Q1(COBALTITE_HI)), 1, 16383)); \
-         COBALTITE_R1(COBALTITE_HI) := RAWTOHEX(UTL_RAW.SUBSTR(UTL_RAW.CAST_TO_RAW(Q1(COBALTITE_HI)), 16384)); \
+         COBALTITE_R1(COBALTITE_HI) := RAWTOHEX(UTL_RAW.SUBSTR(UTL_RAW.CAST_TO_RAW(Q1(COBALTITE_HI)), 16384, LEAST(16383, LENGTHB(Q1(COBALTITE_HI)) - 16383))); \
          ELSE COBALTITE_H1(COBALTITE_HI) := RAWTOHEX(UTL_RAW.CAST_TO_RAW(Q1(COBALTITE_HI))); END IF; \
-         COBALTITE_HI := Q1.NEXT(COBALTITE_HI); END LOOP; :g1 := COBALTITE_H1; :s1 := COBALTITE_R1; END;"
+         COBALTITE_HI := Q1.NEXT(COBALTITE_HI); END LOOP; :g1 := COBALTITE_H1; :s1 := COBALTITE_R1; :u1 := COBALTITE_L1; END;"
     );
-    assert_eq!(lines[10], "[Slot[k=1, how=TableIn], Slot[k=1, how=TableInRest], Slot[k=1, how=TableOut], Slot[k=1, how=TableOutRest]]");
+    assert_eq!(
+        lines[10],
+        "[Slot[k=1, how=TableIn], Slot[k=1, how=TableInRest], Slot[k=1, how=TableInLast], Slot[k=1, how=TableOut], Slot[k=1, how=TableOutRest], Slot[k=1, how=TableOutLast]]"
+    );
     // As `long_element` of oracle.rs, whose text `an_element_of_a_host_table_sized_to_it_t0569` has from run.
     assert_eq!(
         lines[11],
-        "not supported with a database yet: the element 1 of the host table of the bind variable 2 of a block of PL/SQL has 32767 bytes, more than the 32766 of \
-         the largest buffer of whole characters of NLS_LANG with which Cobaltite binds an element of a PL/SQL table, which has at most 32767 bytes (PL/SQL \
-         Language Reference 19, \"VARCHAR2 Data Type\"; T0569)"
+        "not supported with a database yet: the element 1 of the host table of the bind variable 2 of a block of PL/SQL has 32768 bytes, more than the 32767 of \
+         an element of a PL/SQL table of VARCHAR2 or CHAR (PL/SQL Language Reference 19, \"VARCHAR2 Data Type\")"
     );
     assert_eq!(lines[12], "ORA-01476: divisor is equal to zero|ORA-06512: at line 1||https://docs.oracle.com/error-help/db/ora-01476/");
     // A host table of RAW (T0656).
@@ -2108,7 +2279,7 @@ fn raw_route_host_tables_of_blocks_t0358() {
     assert_eq!(
         lines[19],
         "not supported with a database yet: the element 1 of the host table of the bind variable 2 of a block of PL/SQL has 32768 bytes, more than the 32767 of a \
-         RAW of PL/SQL (PL/SQL Language Reference 19, Table 3-1; T0656)"
+         RAW of PL/SQL (PL/SQL Language Reference 19, Table 3-1)"
     );
     // A table whose elements the block only gives values is OUT for Oracle: nothing goes in, and what is before the last which gets one comes back NULL
     // (measured with Oracle Database Free 23.26.4 by `a_host_table_which_a_block_only_gives_values_t0656`).
@@ -2130,6 +2301,22 @@ fn raw_route_host_tables_of_blocks_t0358() {
             "DECLARE TYPE COBALTITE_T1 IS TABLE OF NUMBER INDEX BY BINARY_INTEGER; Q1 COBALTITE_T1; Q2 NUMBER := :i2; \
              BEGIN Q1 := :h1; BEGIN Q2 := Q1(1); END; :o2 := Q2; END;",
             "[Slot[k=2, how=In], Slot[k=1, how=PlainIn], Slot[k=2, how=Out]]",
+        ]
+    );
+    // An element of 32767 bytes, which run gets (T0908) and the driver does not give back: an error of the wrapping, by which nothing of
+    // the block is done, and which becomes a refusal. Not where the block only reads the table.
+    assert_eq!(
+        lines[48..52],
+        [
+            "DECLARE COBALTITE_HI PLS_INTEGER; TYPE COBALTITE_T1 IS TABLE OF VARCHAR2(32767 BYTE) INDEX BY BINARY_INTEGER; Q1 COBALTITE_T1; \
+             BEGIN Q1 := :h1; BEGIN Q1(2) := Q1(1); END; COBALTITE_HI := Q1.FIRST; WHILE COBALTITE_HI IS NOT NULL LOOP \
+             IF LENGTHB(Q1(COBALTITE_HI)) > 32766 THEN RAISE_APPLICATION_ERROR(-20999, 'COBALTITE_OVER_DRIVER 1'); END IF; \
+             COBALTITE_HI := Q1.NEXT(COBALTITE_HI); END LOOP; :g1 := Q1; END;",
+            "DECLARE TYPE COBALTITE_T1 IS TABLE OF VARCHAR2(32767 BYTE) INDEX BY BINARY_INTEGER; Q1 COBALTITE_T1; \
+             BEGIN Q1 := :h1; BEGIN IF Q1(1) = 'A' THEN NULL; END IF; END; END;",
+            "not supported in Java yet: a block of PL/SQL gave an element of the host table of the bind variable 12 more than the 32766 bytes with which the \
+             runtime gets an element of a PL/SQL table from the JDBC driver; what the block did since its last COMMIT is taken back",
+            "null null",
         ]
     );
     // CHARF: a table of CHAR of the bytes of the element (Pro*COBOL Programmer's Guide 19c, 6.6 GUID-F737A34F), copied from and to
@@ -2373,6 +2560,22 @@ public class GivenValues {
         for (String kind : new String[] {"Number", "Text", "Char", "National", "Date", "Boolean", "Clob"}) {
             asked("BEGIN P(:1); END;", List.of(kind));
         }
+        System.out.println(CobolDatabase.notReached("BEGIN P(:1, ':1', :2); /* :1 */ END; ", 0).replace("\n", "~"));
+        System.out.println(CobolDatabase.notReached("DECLARE X NUMBER; BEGIN P(:1, :2); END; -- :2", 1).replace("\n", "~"));
+        System.out.println(CobolDatabase.notReached("BEGIN P(:1(2), :1 (:1(1) + F(')', 1)), :1.COUNT, :10); END;", 0).replace("\n", "~"));
+        System.out.println(CobolDatabase.notReached("BEGIN P(:1(:1)); END;", 0).replace("\n", "~"));
+        System.out.println(CobolDatabase.withoutCursors("BEGIN OPEN :1 FOR SELECT 1 FROM T; P(:2, :3); END;", 2, List.of(true, false, false)).replace("\n", "~"));
+        System.out.println(CobolDatabase.withoutCursors(CobolDatabase.asBlock("CALL F(:1) INTO :2", 2), 0, List.of(false, false)).replace("\n", "~"));
+        System.out.println(CobolDatabase.notReached("DECLARE pragma /* ; */ Autonomous_Transaction ; X CHAR(40) := 'PRAGMA AUTONOMOUS_TRANSACTION;'; BEGIN P(:1); END;", 0).replace("\n", "~"));
+        System.out.println(CobolDatabase.notAutonomous("DECLARE PRAGMA\nAUTONOMOUS_TRANSACTION; -- PRAGMA AUTONOMOUS_TRANSACTION;").replace("\n", "~"));
+        System.out.println(CobolDatabase.notAutonomous("DECLARE PRAGMA SERIALLY_REUSABLE; BEGIN NULL; END;"));
+        for (Integer code : new Integer[] {6550, null, 3113, 4068, 1013}) {
+            try {
+                System.out.println("compiles " + CobolDatabase.compiledSo(new CobolDatabase.Failed(code, "M")));
+            } catch (CobolDatabase.Failed f) {
+                System.out.println("error " + f.code);
+            }
+        }
     }
 
     static CobolDatabase.Argument argument(String t) {
@@ -2411,6 +2614,29 @@ fn binds_a_block_may_give_values_in_java_guid_edb24807() {
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     let shown = String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n");
     let lines: Vec<&str> = shown.lines().collect();
+    // The questions of host tables and the errors of a question, as in `asked_with_host_tables_table_8_2` and
+    // `only_a_compile_error_tells_of_a_parameter_table_8_2` of cobaltite-description.
+    let (lines, questions) = lines.split_at(lines.len() - 14);
+    assert_eq!(
+        questions,
+        [
+            "BEGIN IF SYSDATE IS NULL THEN BEGIN P((:1), ':1', :2); /* :1 */ END;~END IF; END;".to_string(),
+            "BEGIN IF SYSDATE IS NULL THEN DECLARE X NUMBER; BEGIN P(:1, (:2)); END; -- :2~END IF; END;".to_string(),
+            "BEGIN IF SYSDATE IS NULL THEN BEGIN P((CASE WHEN 1 = 1 THEN :1(2) END), (CASE WHEN 1 = 1 THEN :1 ((CASE WHEN 1 = 1 THEN :1(1) END) + F(')', 1)) END), :1.COUNT, :10); END;~END IF; END;".to_string(),
+            "BEGIN IF SYSDATE IS NULL THEN BEGIN P((CASE WHEN 1 = 1 THEN :1((:1)) END)); END;~END IF; END;".to_string(),
+            "DECLARE COBALTITE_B1 SYS_REFCURSOR; BEGIN IF SYSDATE IS NULL THEN BEGIN OPEN COBALTITE_B1 FOR SELECT 1 FROM T; P(:1, (:2)); END;~END IF; END;".to_string(),
+            "BEGIN IF SYSDATE IS NULL THEN :2 := F((:1));~END IF; END;".to_string(),
+            format!("BEGIN IF SYSDATE IS NULL THEN DECLARE {} X CHAR(40) := 'PRAGMA AUTONOMOUS_TRANSACTION;'; BEGIN P((:1)); END;~END IF; END;", " ".repeat(39)),
+            format!("DECLARE {}~{} -- PRAGMA AUTONOMOUS_TRANSACTION;", " ".repeat(6), " ".repeat(23)),
+            "DECLARE PRAGMA SERIALLY_REUSABLE; BEGIN NULL; END;".to_string(),
+            "compiles false".to_string(),
+            "compiles false".to_string(),
+            "error 3113".to_string(),
+            "error 4068".to_string(),
+            "error 1013".to_string(),
+        ],
+        "{shown}"
+    );
     assert_eq!(
         lines[..24],
         [

@@ -1,0 +1,49 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PST362.
+      * PST362: PREPARE from a host variable without its colon, then a
+      * cursor.
+      * Expected: as with the colon: the row with SMIT% (Programmer's
+      * Guide 10.2, 9-14).
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+           EXEC SQL INCLUDE SQLCA END-EXEC.
+           EXEC SQL BEGIN DECLARE SECTION END-EXEC.
+       01 USR PIC X(9) VALUE "COBALTITE".
+       01 PWD PIC X(9) VALUE "COBALTITE".
+       01 ROWCNT PIC S9(9) COMP.
+       01 DBN PIC X(10).
+       01 N PIC S9(4) COMP.
+       01 MY-STMT PIC X(60).
+           EXEC SQL END DECLARE SECTION END-EXEC.
+       01 E1 PIC -(8)9.
+       PROCEDURE DIVISION.
+           EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
+           EXEC SQL EXECUTE BEGIN EXECUTE IMMEDIATE
+             'DROP TABLE CBL_PS362'; EXCEPTION WHEN OTHERS THEN NULL;
+             END; END-EXEC.
+           EXEC SQL CREATE TABLE CBL_PS362 (K NUMBER, V VARCHAR2(10))
+             END-EXEC.
+           EXEC SQL INSERT INTO CBL_PS362 VALUES (1, 'SMITH') END-EXEC.
+           EXEC SQL INSERT INTO CBL_PS362 VALUES (2, 'JONES') END-EXEC.
+           EXEC SQL COMMIT END-EXEC.
+           MOVE "SELECT K FROM CBL_PS362 WHERE V LIKE 'SMIT%'" TO
+             MY-STMT.
+           EXEC SQL PREPARE S1 FROM MY-STMT END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "prepare" E1.
+           EXEC SQL DECLARE C1 CURSOR FOR S1 END-EXEC.
+           EXEC SQL OPEN C1 END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "open" E1.
+           EXEC SQL FETCH C1 INTO :N END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "fetch" E1.
+           MOVE N TO E1.
+           DISPLAY "k" E1.
+           EXEC SQL CLOSE C1 END-EXEC.
+           GO TO FINISH.
+       FINISH.
+           EXEC SQL ROLLBACK END-EXEC.
+           EXEC SQL DROP TABLE CBL_PS362 END-EXEC.
+           EXEC SQL COMMIT WORK RELEASE END-EXEC.
+           STOP RUN.

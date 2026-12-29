@@ -1,0 +1,10 @@
+id	situation	expected	source	run	compiled	java	test	state
+MDR-521	platform = "unix": $IF P64 SET; platform = "windows": the same; no platform	true; not true; refused as MDR-509	HRLHLHCOMP0N (VC 11.0 ja); HRCDRHCDIR92 (VC 11.0 ja), jgl1742953118159, sfv1742952353399 (VC 12.0 eclux en)	no	no	no		defect
+TLK-025	JSON GENERATE and JSON PARSE of such a group	stays refused, with the words it has today	HRLHLHPDF40F (ED 2.1 en), umc1742952254256 (VC 12.0 en), general rule 3	read	read	read		no-test
+NUM-448	ILE COBOL: the statements of NUM-420 to 432	as Micro Focus where both operands are of one data description, by the rule for all statements; for MOVE "unpredictable" without that exception. Not carried out today, as the storage of ILE is not known	ILE COBOL 7.5 Language Reference, PDF p. 278; Programmer's Guide, PDF p. 591	read	read	read		no-test
+PLB-050	A scalar of STRING, CHARZ and CHARF with 3000 characters in a block, both sets	3000 in each: no element of a table	Pro*COBOL Developer's Guide 26, 4.1.2.2, 4.1.2.3, 4.1.2.17; PL/SQL Language Reference 26, PDF p. 124, 146: a CHAR or VARCHAR2 has up to 32767 bytes	read	read	read		no-test
+PLB-051	INSERT, UPDATE and DELETE with these host tables, 3000 characters, into VARCHAR2(4000)	the rows have 3000 characters: Table 6-1 is for blocks	Pro*COBOL Developer's Guide 26, 4.1.2.17	read	read	read		no-test
+PLB-063	PIC X(32767) with PICX=CHARF, RAW of 32767 bytes	whole, as today: both are bound by their bytes	Pro*COBOL Developer's Guide 26, 4.1.2.2, 4.1.2.15	read	read	read		no-test
+PLB-066	PLB-060 with NLS_LANG in another set than the database	the point USQ056, as today	measured: docs/evidence/sql.md	read	read	read		no-test
+PLB-067	More than 32767 bytes for the item	the error of the database, or refused by the interpreter, as today	PL/SQL Language Reference 26, PDF p. 124, 146: a CHAR or VARCHAR2 has up to 32767 bytes	read	read	read		no-test
+PLB-068	PIC N of 8191 to 10923 characters	as today, the point USQ068: its size counts characters, not bytes	measured: docs/evidence/sql.md	read	read	read		no-test

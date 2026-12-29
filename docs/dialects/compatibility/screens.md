@@ -47,7 +47,7 @@ These are refused, as it is not known what they do:
 - A `DISPLAY` of a character below 32, but those which clear something: the book "Adis" shows the character of the code,
   such as a diamond for 7, "or in some environments a space" (BKCICIADISS011).
 
-Each of these refusals, and those of the window syntax and of the buffers of Adis below, is a point of the registry of behaviour no manual settles, `USC003` to `USC046` ([unspecified-behaviour.md](../../unspecified-behaviour.md)). The message keeps its text and adds the code and what was searched. No level of `[unspecified]` or `--unspecified` accepts them, as none has a source or a recorded choice (tests in `crates/cobaltite-interp/tests/unspecified_screens.rs` and `crates/cobaltite-rules/tests/unspecified_screens.rs`).
+Each of these refusals, and those of the window syntax and of the buffers of Adis below, is a point of the registry of behaviour no manual settles, `USC003` to `USC046` and `USC048` to `USC050` ([unspecified-behaviour.md](../../unspecified-behaviour.md)). The message keeps its text and adds the code and what was searched. No level of `[unspecified]` or `--unspecified` accepts them, as none has a source or a recorded choice (tests in `crates/cobaltite-interp/tests/unspecified_screens.rs` and `crates/cobaltite-rules/tests/unspecified_screens.rs`).
 
 Both disagreements are inside one version, not between versions. Object COBOL 4.1 and Server Express 4.0 SP2 each have them in their own
 Language Reference (lrpdf2; in Japanese for 4.0 SP2) and book of Adis (uiadis), and so do Visual COBOL 8.0 and 11.0 (HRLHLHPDF205 and
@@ -80,7 +80,14 @@ Backspace and Delete use the restore buffer and the overflow buffer of Adis, the
 - Not supported in numbers with zero suppression: Backspace to the left of the decimal point other than right after a digit was typed there (the pages only say it acts "slightly different"); taking back elsewhere a digit which made the number one digit longer. In all numbers: taking back what a clear took when it took more than digits, or took it from a number with zero suppression.
 - Search record: [evidence.md](../../evidence/micro-focus.md#mf-backspace-replace-mode).
 
-And these are not done yet: `SIZE` in `ACCEPT`; `TIME-OUT`; `PROTECT`, `GRID`, `LEFTLINE`, `OVERLINE`, `TAB` and
+`TIME-OUT AFTER` of `ACCEPT` is executed ([guide](../../using/screens.md); HRLHLHPDF801 of Enterprise Developer 2.1; search record: [evidence.md](../../evidence/micro-focus.md#mf-accept-time-out)):
+
+- The time counts from the start of the `ACCEPT` and runs on while keys are typed. At its end `ON EXCEPTION` or `ON ESCAPE` is executed, and the items have what was typed.
+- `X"AF"` with the function 1, `"6"` and the number 14 or 15 sets tenths of a second and a new start at each character (uiadis of Server Express 4.0 SP2). Options 32 and 33 of the ADISCTRL file are not read.
+- Not settled by the pages, and refused: two phrases which give a time (`USC048`), `CRT STATUS` when the time is over (`USC049`), and, with a new start at each character, a key which enters none (`USC050`).
+- Any phrase of the screen makes the `ACCEPT` one of format 5, also `TIME-OUT` alone without `CONSOLE IS CRT`, as in the example of the page. Strict mode takes it without `WITH`, but not without `AFTER`.
+
+And these are not done yet: `SIZE` in `ACCEPT`; `PROTECT`, `GRID`, `LEFTLINE`, `OVERLINE`, `TAB` and
 `ECHO` in the item of `CONTROL`; `OCCURS` and `GLOBAL` in the `SCREEN SECTION`;
 `SECURE` with `USING` or `FROM`; a number with a sign, unless it is `SEPARATE`; options after a screen item in a
 statement; screens of the program around a nested one.

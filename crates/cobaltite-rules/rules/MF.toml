@@ -140,12 +140,18 @@ computed-subscripts = "truncated"
 sort-table-by-indexes = true
 # Not in the declaratives, nor in a procedure of a SORT or MERGE (HRLHLHPDFC04, HRLHLHPDFA01).
 sort-places = "restricted"
+# SORT-CONTROL, SORT-CORE-SIZE, SORT-FILE-SIZE, SORT-MESSAGE and SORT-MODE-SIZE hold only spaces or zeros (HRLHLHCLANU020).
+sort-registers = "constant"
 occurs-unbounded = false
 # "Only the composite subscript is checked. If any of the individual subscripts or indices is beyond its limit, but the reference remains
 # within the table, no error is produced" (HRCDRHCDIR1H).
 composite-subscripts = true
 # INITIALIZE WITH FILLER, TO VALUE and TO DEFAULT (HRLHLHPDF90B).
 initialize-phrases = true
+# From level 16 on, see `since`: the books before, up to Net Express 5.1, have none.
+inspect-trailing = "none"
+# The arithmetic operators "must be preceded by a space and followed by a space" (HRLHLPDF603S001), so 10 -1 is two numbers.
+constant-signs = "numbers"
 # COLLATING SEQUENCE of SORT and MERGE with an alphabet which IS EBCDIC (HRLHLHPDF205).
 sort-by-ebcdic-alphabet = true
 # "Intrinsic-function-name-1 may be specified in a function-identifier without being preceded by the word FUNCTION", and "must not be
@@ -164,6 +170,17 @@ renames-of-renames = false
 # "The number of hexadecimal digits may be odd" (HRLHLHCLANU014F001 of Enterprise Developer 2.1, lrclan of Object COBOL
 # 4.1 on), with one zero before them (message 1080, emsynt of Server Express 4.0 SP2).
 odd-hexadecimal-digits = true
+# "Nonnumeric literal has length of zero. One SPACE assumed" (message 1010, emsynt of Server Express 4.0 SP2; COBCH1178,
+# son1742953227627 of Visual COBOL 12.0).
+empty-literal-is-space = true
+
+# HRLHLHPDF60C: a numeric operand which is an integer is compared with a nonnumeric one as characters, whatever its usage: it
+# is treated as if it were moved to an item of USAGE DISPLAY. A number with decimals is not named there.
+[compare]
+group = { computational-integer = true }
+alphabetic = { computational-integer = true }
+alphanumeric = { computational-integer = true }
+alphanumeric-edited = { computational-integer = true }
 
 [calls]
 # HRLHLHPDF804 of Visual COBOL 6.0 to 11.0: a numeric literal which is passed BY REFERENCE or
@@ -202,6 +219,11 @@ renames-of-renames = true
 [since."level 14".storage]
 bit = "packed"
 
+# INSPECT with TRAILING came with 2.1 of Visual COBOL and Enterprise Developer: format 5, one phrase without BEFORE and AFTER, whose
+# items and literals "must be single-character items" (HRLHLHPDF90C).
+[since."level 16".types]
+inspect-trailing = "format"
+
 # COMP, COMP-5 and COMP-X have at most 18 digits or 8 characters, and 38 or 16 with INTLEVEL"4" (HRLHLHCLANU943 of
 # Enterprise Developer 2.1 to 3.0, lrclan and lhclan of Net Express and Server Express). INTLEVEL is "2" by default up to
 # 2.2 Update 1; from 2.2 Update 2 (level 18) on it is always "7" (HRCDRHCDIR3T), and 38 digits need nothing (HRLHLHPDF40G).
@@ -227,6 +249,7 @@ occurs-unbounded = true
 constant-powers-and-bits = true
 
 [evidence]
+"compare" = "manual"
 "calls.numeric-literals" = "manual"
 "calls.null-arguments" = "manual"
 "storage.after-variable-table" = "manual"
@@ -234,6 +257,7 @@ constant-powers-and-bits = true
 "types.constant-logic" = "manual"
 "types.constant-powers-and-bits" = "manual"
 "types.odd-hexadecimal-digits" = "manual"
+"types.empty-literal-is-space" = "manual"
 "types.micro-focus" = "manual"
 "types.numbers-for-edited" = "manual"
 "types.moved-edited-values" = "manual"
@@ -242,9 +266,12 @@ constant-powers-and-bits = true
 "types.computed-subscripts" = "manual"
 "types.sort-table-by-indexes" = "manual"
 "types.sort-places" = "manual"
+"types.sort-registers" = "manual"
 "types.occurs-unbounded" = "manual"
 "types.composite-subscripts" = "manual"
 "types.initialize-phrases" = "manual"
+"types.inspect-trailing" = "manual"
+"types.constant-signs" = "manual"
 "types.sort-by-ebcdic-alphabet" = "manual"
 "types.functions-by-repository" = "manual"
 "types.optional-procedure-division" = "manual"

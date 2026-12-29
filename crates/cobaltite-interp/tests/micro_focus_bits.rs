@@ -234,6 +234,14 @@ fn condition_names_hrlhlhpdf60i() {
     refused("01 A1 PIC 1(4) BIT.\n  88 A-ON VALUE '1010'.", "    IF A-ON CONTINUE END-IF", "cannot be the VALUE of a bit data item, which is a boolean literal");
 }
 
+/// SET TO FALSE gives a bit item the boolean literal of the FALSE phrase (HRLHLHPDFC03, HRLHLHPDF40R).
+#[test]
+fn set_to_false_hrlhlhpdfc03() {
+    let data = "01 G.\n  05 REST PIC 1(7) BIT VALUE B\"1111111\".\n  05 ONE PIC 1 BIT VALUE B\"1\".\n    88 F-ON VALUE B\"1\" FALSE B\"0\".\n    88 F-LONG VALUE B\"1\" FALSE B\"00\".";
+    assert_eq!(shown(data, "    SET F-ON TO FALSE\n    DISPLAY REST ONE\n    IF F-ON DISPLAY 'ON' END-IF\n    SET F-ON TO TRUE\n    DISPLAY REST ONE"), "11111110\n11111111\n");
+    refused(data, "    SET F-LONG TO FALSE", "the VALUE is longer than the item");
+}
+
 /// INITIALIZE gives boolean items ZEROES, and with REPLACING BOOLEAN what is after BY; FILLER items stay (HRLHLHPDF90B).
 #[test]
 fn initialize_hrlhlhpdf90b() {
@@ -340,13 +348,21 @@ fn what_is_sent_is_taken_once_hrlhlhpdfa02() {
     // E(2) is 0101, which makes I 1.
     assert_eq!(show("    MOVE E(I) TO I FOUR\n    DISPLAY I ' ' FOUR"), "1 0101\n");
     assert_eq!(show("    MOVE E(I) TO FOUR I S\n    DISPLAY I ' ' FOUR ' ' S"), "1 0101 0101\n");
-    // Without bit items too: whether a receiver starts within what is sent is told by E(2), not by the new I.
-    assert_eq!(show("    MOVE E(I) TO I TE(2:4)\n    DISPLAY I ' ' TE"), "1 101011010011\n");
+    // Without bit items too: whether a receiver starts within what is sent is told by E(2), not by the new I. One which starts before it is
+    // the point URR061 (HRLHLHDPF60RU031), and nothing was moved.
+    let before = "    MOVE E(I) TO I TE(2:4)\n    DISPLAY I ' ' TE";
+    let refused_there = show(before);
+    assert!(refused_there.contains("MOVE with E and TE, which share storage") && refused_there.contains("(URR061 ") && !refused_there.contains("1 1010"), "{refused_there}");
+    let accepted = |procedure: &str| output(lowered(&fixed("", data, &format!("    MOVE '111101010011' TO TE\n{procedure}")), "MF", &["URR061=unguaranteed"]));
+    assert_eq!(accepted(before), "1 101011010011\n");
     let stopped = show("    MOVE E(I) TO I TE(6:4)\n    DISPLAY 'AFTER'");
     assert!(stopped.contains("starts within it, without BYTE-MODE-MOVE") && !stopped.contains("AFTER"), "{stopped}");
-    // By another name of the same bytes.
-    assert_eq!(show("    MOVE S TO SR FOUR\n    DISPLAY SR ' ' FOUR"), "1100 1100\n");
-    assert_eq!(show("    MOVE S(2:2) TO SR FOUR\n    DISPLAY SR ' ' FOUR"), "10   1000\n");
+    // By another name of the same bytes, which is another data description entry: URR061 too.
+    for (from, shown) in [("S", "1100 1100\n"), ("S(2:2)", "10   1000\n")] {
+        let moves = format!("    MOVE {from} TO SR FOUR\n    DISPLAY SR ' ' FOUR");
+        assert!(show(&moves).contains("MOVE with S and SR, which share storage"), "{from}");
+        assert_eq!(accepted(&moves), shown, "{from}");
+    }
     // A bit item with a subscript.
     let bits = "    MOVE B\"01000001\" TO BE(1) BE(3)\n    MOVE B\"01000010\" TO BE(2)\n";
     assert_eq!(show(&format!("{bits}    MOVE BE(I) TO W X8\n    DISPLAY W ' ' X8")), "01000010 01000010\n");
@@ -355,18 +371,20 @@ fn what_is_sent_is_taken_once_hrlhlhpdfa02() {
     // Two parameters at one address.
     let lines = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 S PIC X(4) VALUE '0110'.\nPROCEDURE DIVISION.\n    CALL 'IN1' USING S S\n    STOP RUN.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. IN1.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 FOUR PIC 1(4) BIT.\nLINKAGE SECTION.\n01 P PIC X(4).\n01 Q PIC X(2).\nPROCEDURE DIVISION USING P Q.\n    MOVE P(2:3) TO Q FOUR\n    DISPLAY P ' ' FOUR.\nEND PROGRAM IN1.\nEND PROGRAM T.";
     let source: String = lines.lines().map(|l| format!("       {l}\n")).collect();
-    assert_eq!(output(lowered(&source, "MF", &[])), "1110 1100\n");
+    assert!(output(lowered(&source, "MF", &[])).contains("MOVE with P and Q, which share storage"));
+    assert_eq!(output(lowered(&source, "MF", &["URR061=unguaranteed"])), "1110 1100\n");
 }
 
-/// BINLIT (GUID-9B910ADC): b"" literals are numbers, which are refused, unless BINLIT"BOOLEAN" is given or an item of PICTURE 1 has
+/// BINLIT (GUID-9B910ADC): b"" literals are numbers, which are refused as text (UDI083) and as booleans, unless BINLIT"BOOLEAN" is given or an item of PICTURE 1 has
 /// set it "at that point"; a later BINLIT"NUMERIC" counts again.
 #[test]
 fn binlit_guid_9b910adc() {
-    let number = "not supported: B\"101\" as a number, which it is without BINLIT\"BOOLEAN\" or an item of PICTURE 1 before it, and after BINLIT\"NUMERIC\" (GUID-9B910ADC)";
+    let number = "as a number, which it is without BINLIT\"BOOLEAN\" or an item of PICTURE 1 before it, and after BINLIT\"NUMERIC\" (GUID-9B910ADC)";
+    let text = "(UDI083 unspecified.directives.binlit-numeric-size";
     let (plain, bits, show) = ("01 X PIC X(3).", "01 X PIC X(3).\n01 A1 PIC 1(3) BIT.", "    MOVE B\"101\" TO X\n    DISPLAY X");
     let run = |options: &str, data: &str| output(lowered(&fixed(options, data, show), "MF", &[]));
-    refused(plain, show, number);
-    refused_with("BINLIT\"NUMERIC\"", plain, show, number);
+    refused(plain, show, text);
+    refused_with("BINLIT\"NUMERIC\"", plain, show, text);
     assert_eq!(run("BINLIT\"BOOLEAN\"", plain), "101\n");
     for options in ["", "BINLIT\"NUMERIC\"", "BINLIT\"BOOLEAN\""] {
         assert_eq!(run(options, bits), "101\n", "{options}");
@@ -375,7 +393,7 @@ fn binlit_guid_9b910adc() {
     let turned = |procedure: &str| fixed("", plain, procedure).replace("       @", "      $");
     assert_eq!(output(lowered(&turned(&format!("@SET BINLIT\"BOOLEAN\"\n{show}")), "MF", &[])), "101\n");
     let errors = lowered(&turned(&format!("{show}\n@SET BINLIT\"BOOLEAN\"\n{show}")), "MF", &[]).map(|_| ()).unwrap_err();
-    assert!(errors.len() == 1 && errors[0].contains(number), "{errors:?}");
+    assert!(errors.len() == 1 && errors[0].contains(text), "{errors:?}");
     // The item sets it, so its clauses can be in any order (HRLHLHPDF402), also after BINLIT"NUMERIC".
     let value_first = "01 A1 VALUE B\"101\" PIC 1(3) BIT.";
     for options in ["", "BINLIT\"NUMERIC\""] {
@@ -384,19 +402,19 @@ fn binlit_guid_9b910adc() {
     let source = fixed("", &format!("01 X PIC X.\n@SET BINLIT\"NUMERIC\"\n{value_first}"), "    DISPLAY A1").replace("       @", "      $");
     assert_eq!(output(lowered(&source, "MF", &[])), "101\n");
     // Before the item, and after a later directive, also for its VALUE and its condition-names.
-    refused("01 X PIC X(3) VALUE B\"101\".\n01 A1 PIC 1(3) BIT.", "    DISPLAY X", number);
+    refused("01 X PIC X(3) VALUE B\"101\".\n01 A1 PIC 1(3) BIT.", "    DISPLAY X", text);
     let again = |data: &str, procedure: &str| fixed("", data, procedure).replace("       @", "      $");
     let data = "01 X PIC X(3).\n01 A1 PIC 1(3) BIT.\n@SET BINLIT\"NUMERIC\"\n  88 A-ON VALUE B\"101\".";
-    for procedure in [show, "    IF A-ON CONTINUE END-IF", "    IF A1 = B\"101\" CONTINUE END-IF", "    MOVE ZERO TO A1\n    MOVE B\"101\" TO A1"] {
+    for (procedure, why) in [(show, text), ("    IF A-ON CONTINUE END-IF", number), ("    IF A1 = B\"101\" CONTINUE END-IF", number), ("    MOVE ZERO TO A1\n    MOVE B\"101\" TO A1", number)] {
         let errors = lowered(&again(data, procedure), "MF", &[]).map(|_| ()).unwrap_err();
-        assert!(errors.iter().any(|e| e.contains(number)), "{procedure}: {errors:?}");
+        assert!(errors.iter().any(|e| e.contains(why)), "{procedure}: {errors:?}");
     }
     let data = format!("{data}\n01 A2 PIC 1 BIT.");
     assert_eq!(output(lowered(&again(&data, show), "MF", &[])), "101\n");
     // The next program of the source: no page tells that what the item has set still counts.
     let next = fixed("", bits, show) + "       END PROGRAM T.\n" + &fixed("", plain, show).replace("PROGRAM-ID. T.", "PROGRAM-ID. U.");
     let errors = lowered(&next, "MF", &[]).map(|_| ()).unwrap_err();
-    assert!(errors.iter().any(|e| e.contains(number)), "{errors:?}");
+    assert!(errors.iter().any(|e| e.contains(text)), "{errors:?}");
 }
 
 /// "The JUSTIFIED clause cannot be specified for boolean data items" (GUID-653C3E8B).

@@ -111,13 +111,15 @@ named! {
     }
 }
 named! {
-    /// Which numbers STRING can have after INTO.
+    /// Which numbers, and other items, STRING can have after INTO.
     StringReceivers {
         None = "none",
         /// The point UDT043 decides on those of USAGE DISPLAY.
         Point = "point",
         Display = "display",
         DisplayOrNational = "display-or-national",
+        /// Those of USAGE DISPLAY and NATIONAL, and alphanumeric items which are edited or JUSTIFIED.
+        Characters = "characters",
     }
 }
 
@@ -176,6 +178,7 @@ of_dialect! {
     nchar_figurative_constants: bool = "nchar-figurative-constants", yes_or_no;
     rm_file_statuses_told: bool = "rm-file-statuses-told", yes_or_no;
     unlock_statement: bool = "unlock-statement", yes_or_no;
+    exhibit_statement: bool = "exhibit-statement", yes_or_no;
     cics_options_of_enterprise_developer: bool = "cics-options-of-enterprise-developer", yes_or_no;
     fill_character: bool = "fill-character", yes_or_no;
     index_bytes_untold: bool = "index-bytes-untold", yes_or_no;

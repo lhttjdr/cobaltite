@@ -326,3 +326,22 @@ fn micro_focus_advancing_by_floating_item_uar001_hrlhlhclanu941() {
         assert!(errors.iter().any(|e| e.contains(integer)), "{level:?}: {errors:?}");
     }
 }
+
+/// [MF] RECEIVE sets the greatest length of a group with the number of its occurrences in it, and SEND has the bytes by the number: a
+/// text of more bytes than that is the status 50 (HRLHLHPDF40F).
+#[test]
+fn groups_with_occurs_depending_on_hrlhlhpdf40f() {
+    let group = "01 GR.\n 03 G.\n  05 GN PIC 9.\n  05 GE PIC X OCCURS 1 TO 5 DEPENDING ON GN.\n";
+    let run = |procedure: &str| {
+        let text = format!("MOVE '5zzzzz' TO G. MOVE 2 TO GN. MOVE 1 TO OCNT. MOVE 'BACK' TO ODEST(1). MOVE 'Q' TO IQ.\n{procedure}");
+        let source = program(&format!("{IN}{OUT}"), &text).replacen("COMMUNICATION SECTION.", &format!("{group}COMMUNICATION SECTION."), 1);
+        let programs = micro_focus("MF:LEVEL-12", &source).unwrap_or_else(|e| panic!("{e:?}\n{source}"));
+        let mut mcs = local(None);
+        mcs.put(queue("B"), "T", vec![b"4ABCDE".to_vec()], false).unwrap();
+        outcome_of(&programs, Some(&mut mcs), None)
+    };
+    assert_eq!(run("MOVE 'B' TO IQ1. RECEIVE I MESSAGE INTO G. MOVE 5 TO GN. DISPLAY G."), "5ABCDE\n");
+    assert_eq!(run("MOVE 4 TO OLEN. SEND O FROM G WITH EMI. DISPLAY OSTAT."), "50\n");
+    let sent = "MOVE 3 TO OLEN. SEND O FROM G WITH EMI. DISPLAY OSTAT. MOVE 'B' TO IQ1. RECEIVE I MESSAGE INTO X. MOVE SPACES TO X. RECEIVE I MESSAGE INTO X. DISPLAY X(1:3).";
+    assert_eq!(run(sent), "00\n2zz\n");
+}

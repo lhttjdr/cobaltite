@@ -131,9 +131,9 @@ Micro Focus it decides:
   (GUID-BC811861);
 - the size of `RETURN-CODE` with `P64` from level 20 on: 8 bytes on UNIX (HRCDRHCDIR5S). On Windows, and without
   `platform`, such programs get layouts but are not run, as the pages disagree there (see `P64` in
-  [compatibility.md](../dialects/compatibility/README.md)). `platform = "unix"` does not set `P64`, though it is the default on
-  64-bit UNIX ([evidence](../evidence/micro-focus.md#mf-p64-default)): not yet. For such programs give
-  `directives = ['P64']` too; without it addresses and `RETURN-CODE` have 4 bytes.
+  [compatibility.md](../dialects/compatibility/README.md));
+- the size of pointers and of `RETURN-CODE` where neither `P64` nor `NOP64` is given: 8 bytes on UNIX, 4 on Windows. Without
+  `platform` a program is refused where the size shows ([who is affected](../using/directives.md#the-size-of-pointers-and-return-code)).
 
 Where `platform` is not set:
 
@@ -173,7 +173,7 @@ What follows from an `assumed` rule is not certain:
 
 | Command | With assumed rules |
 | --- | --- |
-| `layout` | `!` after the offset of items whose place or length depends on them |
+| `layout` | `!` after the offset of items whose place or length depends on them, or on the length of a currency string with a character of several bytes ([UDT066](../unspecified-behaviour.md#registered-points)) |
 | `check` | problems which depend on them are uncertain, and say so |
 | `run`, `compile` | name those in `storage` and `run`, as each can change what the program does; `run.moved-floats` only if the program gives a `COMP-1` or `COMP-2` item a number by `MOVE`, `VALUE` or the like |
 
@@ -693,9 +693,6 @@ What is still not known for Micro Focus, after all the manuals here were searche
 
 - Whether a program in another one has its own `SORT-RETURN` (`sort.sort-return`). Only `JSON-CODE` and `JSON-STATUS`
   are told to be `GLOBAL` in the outermost program (HRLHLHCLANU020).
-- For which files a declarative for `INPUT`, `OUTPUT`, `I-O` or `EXTEND` is, when the file is closed
-  (`files.declaratives-after-close`, HRLHLHPDFC0C), and so in which order declaratives of programs around are looked
-  for (`files.first-declarative`), which is only told for `USE BEFORE REPORTING` (HRLHLHRWRI1C).
 - Where `DISPLAY` puts the sign of `COMP-3`, of `SIGN LEADING` which is not separate, and of `COMP-X`: only that they
   get a separate sign (HRLHLHPDF80D, and the same rule in all the older books).
 - How `COMP-1` and `COMP-2` take part in arithmetic of 40 digits, also with exponents which are not integers, and the
@@ -756,6 +753,10 @@ These rules have values which are only for Micro Focus:
   - `"none"`: such a subscript is refused (IBM, RM/COBOL, Fujitsu, Hitachi).
 - `types.sort-table-by-indexes = true`: `SORT` of a table in another one, without subscripts, sorts the occurrence which the first index of each table around it has (Micro Focus, HRLHLHPDFC04). Otherwise the subscripts have to be written.
 - `types.sort-places = "restricted"`: `SORT` and `MERGE` of files are refused in the declaratives and in a procedure of a `SORT` or `MERGE`, and a file named twice in a `MERGE` (Micro Focus, HRLHLHPDFC04 and HRLHLHPDFA01; Enterprise COBOL 6.4 Language Reference, pp. 396 and 453; RM/COBOL, LRM p. 410; X3.23-1985, XI-16). `"any"`: they are not (the other dialects).
+- `types.sort-registers`: what `SORT-CONTROL`, `SORT-CORE-SIZE`, `SORT-FILE-SIZE`, `SORT-MESSAGE` and `SORT-MODE-SIZE` are in the data flow of the graph.
+  - `"read-by-sort"`: `SORT` and `MERGE` of files read what the program moved to them (Enterprise COBOL 6.4 Language Reference, pp. 21 to 30).
+  - `"constant"`: they hold only spaces or zeros, and no statement reads them by itself (Micro Focus, HRLHLHCLANU020).
+  - Without a value, as for the other dialects, the graph has them as `unknown`.
 - `performs-left`: what becomes of a `PERFORM` which a `GO TO` left, or which is executed again within itself ([guide](../using/control-flow.md)).
   - `"stay-active"`: it stays active, and each execution of `PERFORM … TIMES` has a count of its own (Micro Focus, HRLHLHPDFB01).
   - `"stay-active-with-one-count"`: the same, with one count for all executions (GnuCOBOL, measured).
@@ -769,6 +770,13 @@ These rules have values which are only for Micro Focus:
 - `types.occurs-unbounded`: whether there is `OCCURS UNBOUNDED` (Micro Focus from 3.0 on, HRLHLHPDF40F; Enterprise COBOL 6.5 Language Reference, p. 209; cobc 3.2, measured). `types.unbounded-byte-length`: whether `FUNCTION BYTE-LENGTH` takes a group with it, as `LENGTH` does (p. 547).
 - `types.length-of-element-alone`: whether `LENGTH OF` an element of a table needs no subscript, and is the length of one occurrence (Enterprise COBOL 6.5 Language Reference, p. 23).
 - `types.composite-subscripts = true`: the subscripts of an item are checked together, so the place has to be within the table (Micro Focus, HRCDRHCDIR1H). `false`: each has to be from 1 to its number of occurrences (the other dialects).
+- `types.inspect-trailing`: whether `INSPECT` has `TRAILING`.
+  - `"format"`: a format of its own, one phrase without `BEFORE` and `AFTER`, for a single character (Micro Focus from level 16 on, HRLHLHPDF90C).
+  - `"phrase"`: a phrase as `ALL` and `LEADING` (GnuCOBOL, measured).
+  - `"none"`: it is refused (the other dialects, and Micro Focus before level 16).
+- `types.constant-signs`: what a sign with its digits right after it is where it follows an operand in the `VALUE` of a level 78, as in `10 -1`.
+  - `"numbers"`: a second number, so the constant is refused (Micro Focus, HRLHLPDF603S001).
+  - `"operators"`: the operator (GnuCOBOL, measured; the other dialects).
 - `types.initialize-phrases = true`: `INITIALIZE` takes `WITH FILLER`, `TO VALUE` and `TO DEFAULT` (Micro Focus, HRLHLHPDF90B). `false`: it is refused with them (the other dialects).
 - `types.sort-by-ebcdic-alphabet = true`: `COLLATING SEQUENCE` of `SORT` and `MERGE` takes an alphabet which `IS EBCDIC` (Micro Focus, HRLHLHPDF205). `false`: it is refused (the other dialects).
 - `types.functions-by-repository = true`: an intrinsic function which the `REPOSITORY` paragraph names is taken without the word `FUNCTION`, and no name of the program can be that of one (Micro Focus from Net Express 3.1 and Server Express 2.0 on, HRLHLHPDF206). `false`: the paragraph changes nothing for `run` (the other dialects and the versions before).
@@ -782,6 +790,7 @@ These rules have values which are only for Micro Focus:
   - `"group-except-lines"`: the same, but by the rules of `MOVE` for line sequential files, where the clause has no effect
     (Micro Focus, HRLHLHPDFB04, HRLHLHPDF40I).
   - `"move"`: as from a file without the clause (GnuCOBOL, measured with cobc 3.2).
+  - GnuCOBOL moves the characters of the record with or without the clause, whatever its description is: `PIC 9(3)V9` with 12.3 is 123 in a number (measured).
 - `files.longer-in-indd-outdd`: what becomes of more characters than a record of the files of `INDD` and `OUTDD` has.
   - `"cut"`: they are dropped (Object COBOL 4.1, cyadir, `SYSIN`).
   - `"as-statement"`: `ACCEPT` stops as `READ` does, and `DISPLAY` goes on in the next record (from Net Express 3.0 and Server Express 2.0 on,
@@ -793,6 +802,9 @@ These rules have values which are only for Micro Focus:
   organization.
 - `reports = "micro-focus"`: as in COBOL 85, but a page ends with empty lines up to `PAGE LIMIT` in place of a form
   feed, and nothing comes before the first one.
+- `reports = "ibm"`: printed as in COBOL 85. An item after `SUM` without `UPON` which is the `SOURCE` of DETAILs is added only for these,
+  and `GENERATE` with the name of a report adds as if there were one for each DETAIL (COBOL Report Writer Precompiler, SC26-4301-03,
+  pp. 183 and 214). See [totals](../using/report-totals.md).
 - `string-operands = "checked"`: a group as the target of `STRING`, a `POINTER` too small for the text, `DELIMITER IN` and
   `COUNT IN` without `DELIMITED BY`, and a number as the argument of `REVERSE`, `UPPER-CASE`, `LOWER-CASE` or `TRIM` are errors
   (HRLHLHPDFC07, HRLHLHPDFC0B, HRLHLHPDF71A). See [what to change](../using/strings-functions.md).
@@ -926,7 +938,12 @@ These rules have values which are only for Micro Focus:
     digits than the picture, of `PIC 9(n) COMP-5` or `COMP-X`, of `COMP` with `NOTRUNC`, or of `COMP` whose bytes were filled through a group, is
     refused at the statement ([UAR013](../unspecified-behaviour.md#registered-points), [what to do](../using/numbers.md)). The item itself holds all that its bytes hold, as a PIC X
     COMP-X item gets the statuses 254 and 255 (pracon of Server Express 2.0). 9 to 16 bytes have 21, 24, 26, 28, 31, 33, 36
-    and 38 digits (HRLHLHPDF40Q from 4.0 on).
+    and 38 digits (HRLHLHPDF40Q from 4.0 on). 8 bytes have 18 digits
+    up to 3.0; from 4.0 on HRLHLHPDF40Q has both 18 and 19, so a `MOVE` of `PIC X(8) COMP-X` or `COMP-5` to characters or
+    a comparison with them is refused before the run ([UAR021](../unspecified-behaviour.md#registered-points)).
+- [MF] The sign of a negative number stays when `MOVE` or an arithmetic statement cuts it to zero (HRLHLHDPF60RS005):
+  `-0.04` is `0-` in a `PIC S9` and `  -0` in a `PIC ---9`. Items of `DISPLAY`, `NATIONAL` and `COMP-3` with a sign and
+  edited items which show signs keep it, binary ones do not. Who is affected: [the user guide](../using/numbers.md#zero-with-a-minus-sign).
 
 The manual only tells of the last, and that the sign is a separate one. The rest was seen in the vendor's forum, and [MF-run](../../crates/cobaltite-rules/rules/MF-run.toml)
 says where. What is shown of `COMP-3` with a sign, and of `COMP-X`, is still not known. Programs
@@ -982,6 +999,9 @@ name = "mf-solaris"
 extends = ["MF"]
 platform = "unix"
 
+[storage]
+address = 4
+
 [run]
 byte-order = "big-endian"
 ```
@@ -992,7 +1012,7 @@ Give it with `--rules mf-solaris.toml`, or `rules = ["mf-solaris.toml"]` under `
 - `COMP-5` and `POINTER` are "native format" and "32-bit quantities in native byte format" (COBOL
   for UNIX User Guide, HP MPE/iX 5.0 reprint of 3.2, `user-guide-23.htm`; HRLHLHCLANU943,
   HRLHLHCLANU944). With the file they have the highest byte first, in storage and in records of
-  files. Addresses stay 4 bytes, the default of `MF`.
+  files. `address = 4` keeps the addresses at 4 bytes, where `platform = "unix"` alone gives the 8 of 64-bit UNIX.
 - `COMP`, `BINARY` and `COMP-X` have the highest byte first under any rules ("In COBOL, the highest
   order byte is always first", `changes.1` of COBOL 3.2 for Sun).
 - `platform = "unix"` gives the copybook extensions and names of UNIX, with their case; lines of
@@ -1055,7 +1075,7 @@ IBM, Micro Focus, Fujitsu and Hitachi we [do not](../dialects/compatibility/READ
 the built-in rules for these are only from documents.
 
 The first kind is **done**, for the sizes and the alignment of the usages which most
-compilers have. So is the second, for most of the rules in `run`, `run.files` and `run.sort` (not `remainder`, which was measured by hand, `by-value`, `communication`, `pointers`, `environment`, `integer-dates`, `quote`, `objects`, `recursion`, `performs-left`, `dbcs-environment`, `files.line-sequential`, `files.variable-contents`, measured by hand too, the four for size errors, `size-error-decimal`, `size-error-binary`, `size-error-bytes` and `not-on-size-error-alone`, and `zoned-moves`, measured by hand with cobc 3.2 (see GC-run.toml), and the four for Micro Focus, `comp-5`, `comp-5-moves`, `screens` and `configuration`, and `json-and-xml`, whose statements were measured by themselves; `pointers` is from the manual of IBM and from running cobc 3.2), and the third, for moves
+compilers have. So is the second, for most of the rules in `run`, `run.files` and `run.sort` (not `remainder`, which was measured by hand, `by-value`, `communication`, `pointers`, `environment`, `integer-dates`, `quote`, `objects`, `recursion`, `finding-programs`, `performs-left`, `dbcs-environment`, `files.line-sequential`, `files.variable-contents`, measured by hand too, the four for size errors, `size-error-decimal`, `size-error-binary`, `size-error-bytes` and `not-on-size-error-alone`, and `zoned-moves`, measured by hand with cobc 3.2 (see GC-run.toml), and the four for Micro Focus, `comp-5`, `comp-5-moves`, `screens` and `configuration`, and `json-and-xml`, whose statements were measured by themselves; `pointers` is from the manual of IBM and from running cobc 3.2), and the third, for moves
 and comparisons:
 
 ```

@@ -3,13 +3,14 @@
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
+use cobaltite_ir::shared::goes_one_by_one;
 use cobaltite_ir::{Expression, Field, Input, Operand, Operation, Phrase, Place, Region};
 use cobaltite_runtime::text::{self, Search};
 use cobaltite_runtime::{figurative_bytes, Kind, Repr, SignPlace};
 
 use crate::areas::{assigned, characters_setter};
-use crate::data::{operand, place};
-use crate::numbers::{counting_range, power, storage, Num, Type, ADDITIVE, PRIMARY, UNARY};
+use crate::data::{operand, phrase, place};
+use crate::numbers::{counting_range, is_scaled, power, storage, Num, Type, ADDITIVE, PRIMARY, UNARY};
 use crate::places::number_of;
 use crate::statements::Reach;
 use crate::syntax::{body, unsupported, Result};
@@ -166,6 +167,8 @@ impl<'a> Translator<'a> {
         let n = self.number(&Expression::Item(p.clone()))?;
         let (number, _, max) = self.type_of(p)?;
         let (_, highest) = counting_range(&number, max);
+        // Characters which are no digits stay as they are where the pointer is not set.
+        let tested = tested || p.item.is_some_and(|i| self.fields.areas.tested.contains(&i));
         if !tested && n.kind == Type::Int && (n.max <= highest || size as u128 + 1 <= highest) {
             return Ok((n.code, None));
         }
@@ -210,7 +213,7 @@ impl<'a> Translator<'a> {
                 if phrases.iter().any(|(_, c)| c.name != counter.name || c.address != counter.address) {
                     return;
                 }
-                place(item, &mut sources);
+                operand(item, &mut sources);
                 counter
             }
             _ => return,
@@ -231,34 +234,104 @@ impl<'a> Translator<'a> {
 
     // -- STRING --------------------------------------------------------------
 
+    /// The operations of a statement without those before, which keep the subscripts and the like that the statement
+    /// evaluates once (`held.rs` of cobaltite-ir): each is a local variable, declared here.
+    fn after_held(&mut self, s: &Rc<Tree>) -> Result<Vec<&'a Operation>> {
+        let at = crate::key(&crate::syntax::position(s));
+        let held = match self.held.take() {
+            Some((statement, held)) if statement == at => held,
+            _ => self.declare_held(s)?,
+        };
+        Ok(self.operations(s)[held..].to_vec())
+    }
+
+    /// For the check of the operands of such a statement, which looks where they are: declares these variables before it.
+    pub(crate) fn hold_for_check(&mut self, s: &Rc<Tree>) -> Result<()> {
+        self.held = None;
+        let is_such = |o: &&Operation| matches!(o, Operation::String { .. } | Operation::Unstring { .. } | Operation::Tally { .. } | Operation::Replace { .. });
+        if self.operations(s).iter().any(is_such) {
+            self.held = Some((crate::key(&crate::syntax::position(s)), self.declare_held(s)?));
+        }
+        Ok(())
+    }
+
+    /// Declares the variables, and tells how many operations they are.
+    fn declare_held(&mut self, s: &Rc<Tree>) -> Result<usize> {
+        let all = self.operations(s);
+        let mut held = 0;
+        for o in &all {
+            let Operation::Compute { value, stores, .. } = o else { break };
+            let [store] = &stores[..] else { break };
+            // As `item_held` of cobaltite-ir makes them where the number has room there.
+            if !number_of(&store.to).is_some_and(|n| matches!(n.repr, Repr::Native { .. }) && !is_scaled(&n)) {
+                return self.no("a subscript, a position or a length which the statement changes, of an item with P in its PICTURE or with more than 18 digits");
+            }
+            // One which can be more than its PICTURE is told if it is no `int`, as everywhere where an `int` is needed.
+            let value = match self.number(value)? {
+                n if n.scale == 0 && (n.kind == Type::Big || matches!(value, Expression::Function(_)) || self.has_filled(value)) => self.integer(value)?,
+                n => n,
+            };
+            let name = self.method.names.add("at");
+            self.method.line(format!("{} {name} = {};", value.kind.name(), value.code));
+            self.temporaries.insert(store.to.address, name);
+            held += 1;
+        }
+        Ok(held)
+    }
+
+    /// For GnuCOBOL, which evaluates subscripts and the like in the course of the statement (`run.string-subscripts`):
+    /// refuses an operand whose place depends on what was changed before, as the text or piece is moved at once here.
+    fn no_later_place(&mut self, statement: &str, operands: &[&Place], changed: &[&Place]) -> Result<()> {
+        if self.ir.rules.evaluates_string_once {
+            return Ok(());
+        }
+        for p in operands {
+            let mut sources = Vec::new();
+            place(p, &mut sources);
+            if sources.iter().any(|x| !std::ptr::eq(*x, *p) && changed.iter().any(|c| self.can_overlap(x, c))) {
+                return self.no(format!("{statement} with {}, whose place it changes", p.name));
+            }
+        }
+        Ok(())
+    }
+
     pub fn string(&mut self, s: &Rc<Tree>) -> Result<Reach> {
-        let [Operation::String { items, into, pointer }] = self.operations(s)[..] else { return unsupported(s) };
+        let [Operation::String { items, into, pointer }] = self.after_held(s)?[..] else { return unsupported(s) };
         // ISO, IBM and GnuCOBOL take a number of USAGE DISPLAY, into which the characters go as they are (`string_receiver`
         // of cobaltite-ir); a field of Java for a number does not keep them.
         if matches!(&*into.kind, Kind::Number(_)) {
             return self.no(format!("STRING into {}, which is a number", into.name));
         }
         self.takes_national(into)?;
+        // GnuCOBOL also puts them into these as they are.
+        if matches!(&*into.kind, Kind::Edited(_) | Kind::RightText) {
+            return self.no(format!("STRING into {}, which is edited or JUSTIFIED", into.name));
+        }
         let is_cleared = std::mem::take(&mut self.method.is_cleared);
-        // The first items are there already when the next one is taken.
+        // The first items are there already when the next one is taken. What is evaluated once before is as it was: the
+        // functions, and where the items are.
+        let once = self.ir.rules.evaluates_string_once;
         let (mut taken, mut sources) = (Vec::new(), Vec::new());
         for o in items[1..].iter().flat_map(|(item, delimiter)| std::iter::once(item).chain(delimiter)) {
             match o {
                 Operand::Item(p) => {
                     taken.push(p);
-                    place(p, &mut sources);
-                    // Only what tells where it is, and how long.
-                    sources.retain(|q| !std::ptr::eq(*q, p));
+                    if !once {
+                        place(p, &mut sources);
+                        // Only what tells where it is, and how long.
+                        sources.retain(|q| !std::ptr::eq(*q, p));
+                    }
                 }
+                Operand::Function(_) if once => {}
                 _ => operand(o, &mut sources),
             }
         }
-        // A subscript, and what a function takes, is that of the beginning (p. 487 of the Language Reference of
-        // Enterprise COBOL 6.4), as the texts are put together before; but not where the names tell of the target.
+        // For GnuCOBOL a subscript, and what a function takes, is that of its turn, but the texts are put together before.
         if sources.iter().any(|p| self.can_overlap(p, into)) {
             return self.no(format!("STRING into {}, which is also one of the items it uses", into.name));
         }
-        if taken.into_iter().chain(pointer).any(|p| self.can_touch(p, into)) {
+        let goes_one_by_one = items.iter().any(|(item, _)| goes_one_by_one(self.ir, item, into));
+        if goes_one_by_one || taken.into_iter().chain(pointer).any(|p| self.can_touch(p, into)) {
             return self.string_by_items(s, items, into, pointer.as_ref());
         }
         let (mut text, size, can_end_with_space) = self.joined(items)?;
@@ -325,14 +398,32 @@ impl<'a> Translator<'a> {
         let (position, test) = pointer.map_or(Ok(("1".into(), None)), |p| self.pointer(p, room, false))?;
         let string = self.method.names.add("string");
         self.method.line(format!("Cobol.Stringing {string} = new Cobol.Stringing({room}, {position});"));
-        for piece in held {
+        for (piece, (source, _)) in held.into_iter().zip(items) {
+            // Where the item starts, from the start of the target, if it is a part of it. Only for Micro Focus, whose national and
+            // DBCS items are not translated: so in bytes, which are its characters.
+            let behind = match &piece.0 {
+                Held::Operand(Operand::Item(p)) if goes_one_by_one(self.ir, source, &into) => Some(self.distance_between(p, &into)?),
+                _ => None,
+            };
+            if let (Some(behind), (Held::Operand(Operand::Item(p)), Some(d))) = (&behind, &piece) {
+                let delimiter = match d {
+                    Held::Text(name) => name.clone(),
+                    Held::Operand(o) => self.characters(o, 1)?.full,
+                };
+                let all = self.text_of(p)?.full;
+                let told = crate::encoded::quoted_text(&cobaltite_runtime::shared::delimiter_text(&p.name));
+                self.method.line(format!("if ({string}.movesDelimiter({all}, {delimiter}, {behind})) CobolFile.decided({}, {told});", crate::files::MOVED_DELIMITER));
+            }
             let text = match piece {
                 (Held::Text(text), None) => text,
                 (item, delimiter) => self.held_piece(&item, delimiter.as_ref())?,
             };
             let old = self.taken(&Operand::Item(into.clone()), 1)?;
             let old = if self.is_group(&into) && into.part.is_none() { old.full } else { old.code };
-            let new = format!("{string}.put({old}, {text})");
+            let new = match behind {
+                Some(behind) => format!("{string}.putOneByOne({old}, {text}, {behind})"),
+                None => format!("{string}.put({old}, {text})"),
+            };
             let code = if self.is_wide { self.put_wide(&new, &into)? } else { self.moved_text(Text::known(new, room), &into)? };
             self.method.line(code + ";");
         }
@@ -422,15 +513,23 @@ impl<'a> Translator<'a> {
         if !constants.is_empty() || parts.is_empty() {
             parts.push(quoted(&constants));
         }
-        Ok((parts.join(" + "), size, can_end_with_space))
+        Ok((crate::encoded::concatenated(&parts), size, can_end_with_space))
     }
 
     // -- UNSTRING ------------------------------------------------------------
 
     pub fn unstring(&mut self, s: &Rc<Tree>) -> Result<Reach> {
-        let [Operation::Unstring { from, delimiters, into, pointer, tally }] = self.operations(s)[..] else {
+        let [Operation::Unstring { from, delimiters, into, pointer, tally }] = self.after_held(s)?[..] else {
             return unsupported(s);
         };
+        for f in into {
+            let others: Vec<&Place> = f.delimiter.iter().chain(&f.count).collect();
+            let changed: Vec<&Place> = std::iter::once(&f.to).chain(&f.delimiter).collect();
+            self.no_later_place("UNSTRING", &others, &changed)?;
+        }
+        if let Some(f) = into.iter().find(|f| f.to.is_float()) {
+            return self.no(format!("UNSTRING into {}, which is in floating point", f.to.name));
+        }
         let (text, name) = match from {
             Operand::Item(p) => {
                 self.takes_national(p)?;
@@ -442,9 +541,17 @@ impl<'a> Translator<'a> {
             true => format!("Cobol.split({}, {})", text.full, crate::encoded::quoted_text(name)),
             false => format!("Cobol.split({})", text.full),
         };
+        // [GC] A function as delimiter is evaluated once, though the items are read again.
+        let mut texts = Vec::new();
         for (d, all) in delimiters {
+            let text = match d {
+                Operand::Function(_) if self.ir.unstring_reads_again && into.len() > 1 => Some(self.held_operand(d)?),
+                _ => None,
+            };
+            let text = if let Some(Held::Text(name)) = text { Some(name) } else { None };
             let method = if *all { "atAll" } else { "at" };
-            code += &format!(".{method}({})", self.taken(d, 1)?.full);
+            code += &format!(".{method}({})", text.clone().map_or_else(|| self.taken(d, 1).map(|t| t.full), Ok)?);
+            texts.push(text);
         }
         let mut test = None;
         // A counter which holds more than it can be given stays as it is, too, if the position is not in the text.
@@ -462,7 +569,43 @@ impl<'a> Translator<'a> {
         }
         let pieces = self.method.names.add("pieces");
         self.method.line(format!("Cobol.Pieces {pieces} = {code};"));
-        for f in into {
+        // [GC] The sender and the delimiters are read again for each item: only the one before it can have changed them since. It has no
+        // national items here (`needs_national`).
+        let read_again = match from {
+            Operand::Item(p) if self.ir.unstring_reads_again => Some(p),
+            _ => None,
+        };
+        let changes = |t: &Self, p: &Place, f: &Field| {
+            let read = delimiters.iter().filter_map(|(d, _)| if let Operand::Item(d) = d { Some(d) } else { None }).chain([p]);
+            read.into_iter().any(|p| std::iter::once(&f.to).chain(&f.delimiter).chain(&f.count).any(|q| t.can_touch(p, q)))
+        };
+        // Where they are is found once.
+        let is_read_again = |t: &Self| read_again.is_some_and(|p| into.split_last().is_some_and(|(_, first)| first.iter().any(|f| changes(t, p, f))));
+        let (mut sender, mut held) = (None, Vec::new());
+        if is_read_again(self) {
+            sender = read_again.map(|p| self.place_now(p)).transpose()?;
+            for ((d, all), text) in delimiters.iter().zip(texts) {
+                let d = match (d, text) {
+                    (Operand::Item(d), _) => Held::Operand(Operand::Item(self.place_now(d)?)),
+                    (_, Some(name)) => Held::Text(name),
+                    _ => Held::Operand(d.clone()),
+                };
+                held.push((d, *all));
+            }
+        }
+        for (i, f) in into.iter().enumerate() {
+            if let Some(p) = sender.as_ref().filter(|_| i > 0 && read_again.is_some_and(|p| changes(self, p, &into[i - 1]))) {
+                let now = self.text_of(p)?.full;
+                let mut code = format!("{pieces}.readAgain({now})");
+                for (d, all) in &held {
+                    let text = match d {
+                        Held::Text(name) => name.clone(),
+                        Held::Operand(d) => self.characters(d, 1)?.full,
+                    };
+                    code += &format!(".{}({text})", if *all { "atAll" } else { "at" });
+                }
+                self.method.line(code + ";");
+            }
             self.piece(f, &pieces, text.size, delimiters.is_empty(), name)?;
         }
         if let Some(p) = pointer {
@@ -568,7 +711,7 @@ impl<'a> Translator<'a> {
     }
 
     pub fn inspect(&mut self, s: &Rc<Tree>) -> Result<()> {
-        for o in self.operations(s) {
+        for o in self.after_held(s)? {
             // Its digits change, and its sign stays, also if it becomes zero: so its field has its
             // characters (`Translator::items_with_any_characters`).
             if let Some(p) = changed(o).filter(|p| matches!(&*p.kind, Kind::Number(n) if n.signed)) {
@@ -576,7 +719,7 @@ impl<'a> Translator<'a> {
                     return self.no(format!("REPLACING or CONVERTING in {}, which has a sign and is not zoned", p.name));
                 }
             }
-            if let Operation::Tally { item, .. } | Operation::Replace { item, .. } | Operation::Convert { item, .. } = o {
+            if let Operation::Tally { item: Operand::Item(item), .. } | Operation::Replace { item, .. } | Operation::Convert { item, .. } = o {
                 self.takes_national(item)?;
             }
             match o {
@@ -617,6 +760,7 @@ impl<'a> Translator<'a> {
             let method = match p.search {
                 Search::Leading => "leading",
                 Search::First => "first",
+                Search::Trailing => "trailing",
                 _ => "all",
             };
             let pattern = self.inspected(pattern, 1)?;
@@ -648,12 +792,19 @@ impl<'a> Translator<'a> {
         Ok(code)
     }
 
-    fn tally(&mut self, item: &Place, phrases: &[(Phrase, Place)]) -> Result<()> {
+    fn tally(&mut self, item: &Operand, phrases: &[(Phrase, Place)]) -> Result<()> {
         let is_cleared = std::mem::take(&mut self.method.is_cleared);
-        let text = self.inspected(&Operand::Item(item.clone()), 1)?;
-        let item_name = item.name.clone();
+        let text = self.inspected(item, 1)?;
+        let item_name = match item {
+            Operand::Item(p) => p.name.clone(),
+            _ => "the result of the function".into(),
+        };
+        // What the phrases use is read before any counter is set.
+        let mut sources = Vec::new();
+        operand(item, &mut sources);
+        phrases.iter().for_each(|(p, _)| phrase(p, &mut sources));
         let is_simple = phrases.len() == 1
-            || (are_separate(phrases.iter().map(|p| &p.0)) && !phrases.iter().any(|p| self.can_overlap(&p.1, item)));
+            || (are_separate(phrases.iter().map(|p| &p.0)) && !phrases.iter().any(|p| sources.iter().any(|x| self.can_overlap(&p.1, x))));
         let mut counts: Vec<String> = Vec::new();
         if is_simple {
             for (p, _) in phrases {
@@ -701,8 +852,13 @@ impl<'a> Translator<'a> {
             let source = if is_to_space { &text.code } else { &text.full };
             return Ok(format!("{}.length()", self.region(source, &p.region, name)?));
         };
-        let source = if has_no_space(pattern) && ignores_spaces(&p.region) { &text.code } else { &text.full };
-        let method = if p.search == Search::Leading { "countLeading" } else { "count" };
+        // TRAILING looks at the end, where the spaces count.
+        let source = if p.search != Search::Trailing && has_no_space(pattern) && ignores_spaces(&p.region) { &text.code } else { &text.full };
+        let method = match p.search {
+            Search::Leading => "countLeading",
+            Search::Trailing => "countTrailing",
+            _ => "count",
+        };
         Ok(format!("Cobol.{method}({}, {}{})", self.region(source, &p.region, name)?, self.inspected(pattern, 1)?.full, self.name_argument(name)))
     }
 

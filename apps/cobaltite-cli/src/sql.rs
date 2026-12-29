@@ -185,7 +185,7 @@ fn print_program(file: &Path, model: &Model, id: usize, p: &Program, executed: &
         let StepKind::Statement(node) = &s.kind else { continue };
         let kinds = ["prepareStatement", "executeImmediateStatement"];
         let Some(s) = kinds.iter().find_map(|k| node.descendant(&["execSQLStatement", "sqlStatement", k])) else { continue };
-        lines.push(format!("  {}: {}", semantic::place(file, node), text_of(&s)));
+        lines.push(format!("  {}: {}", semantic::place(file, node), cobaltite_rules::password::in_statement(&text_of(&s))));
         let mut found = Vec::new();
         for (input, s) in executed.iter().filter(|(_, s)| s.step == step) {
             s.dynamic.iter().for_each(|text| add(&mut found, text, input));

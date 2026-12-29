@@ -89,6 +89,10 @@ unbounded-byte-length = true
 hp-octal-literals = false
 # E(I / 2) and E(I / 2 * 2) with 7 in I are E(3) and E(7), and an item with decimals in a subscript is an error.
 computed-subscripts = "of-integers"
+# INSPECT takes TRAILING beside ALL and LEADING, with texts of any length, BEFORE and AFTER.
+inspect-trailing = "phrase"
+# 78 K VALUE 10 -1 gives 9.
+constant-signs = "operators"
 
 [calls]
 # COMP-5 of 4 bytes if it fits, else of 8; always 8 with a decimal point, which
@@ -155,6 +159,8 @@ storage = "measured"
 "types.unbounded-receiver" = "measured"
 "types.occurs-unbounded" = "measured"
 "types.unbounded-byte-length" = "measured"
+"types.inspect-trailing" = "measured"
+"types.constant-signs" = "measured"
 "calls.null-arguments" = "measured"
 run = "measured"
 move = "measured"

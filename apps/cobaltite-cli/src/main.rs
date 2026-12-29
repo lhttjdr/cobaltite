@@ -502,6 +502,8 @@ struct Options {
     pro_cobol: Option<String>,
     /// What --sql gave, as it was written, if it was given.
     sql_given: Option<String>,
+    /// The last option which tells how to read the sources ([`READING`]).
+    reading: Option<String>,
     /// Those given with --precompiler-option, after those of PREPROCESS(cobsql).
     precompiler_options: Vec<String>,
     /// How many of them are of PREPROCESS(cobsql).
@@ -650,6 +652,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         sql: None,
         pro_cobol: None,
         sql_given: None,
+        reading: None,
         precompiler_options: Vec::new(),
         cobsql_options: 0,
         option_sources: Vec::new(),
@@ -906,6 +909,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         };
         return Err(format!("{a} cannot be used together with --project, which tells how to read the sources{setting}."));
     }
+    o.reading = reading.map(str::to_string);
     let given = match rules.is_empty() {
         true => None,
         false => Some(Rules::load(&rules, Path::new("")).map_err(|e| e.to_string())?),
@@ -1030,11 +1034,11 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         o.syntax = o.syntax.with_pro_cobol_options(&levels)?;
         // The release counts for what runs too, as in a project (cobaltite_backend::session::oracle):
         // the options it does not have, and CWH_SQL99, which only 11.2 and later have.
-        if let Some(release) = o.syntax.pro_cobol.and_then(cobaltite_rules::oracle::release_of) {
-            o.oracle = o.oracle.for_release(&levels, release)?;
+        if let Some((version, release)) = o.syntax.pro_cobol.and_then(|v| Some((v, cobaltite_rules::oracle::release_of(v)?))) {
+            o.oracle = o.oracle.for_release(&levels, release)?.of_version(version);
         }
         // DEFINE= of Pro*COBOL defines a symbol of its conditional precompilation (14-14).
-        o.config.defines.extend(cobaltite_rules::oracle::define_symbols(&levels));
+        o.config.symbols.extend(cobaltite_rules::oracle::define_symbols(&levels));
         // INCLUDE= of Pro*COBOL gives folders for EXEC SQL INCLUDE only (19c, 14.7.24, GUID-FEDE115B).
         let include = cobaltite_rules::oracle::include_folders(&levels);
         o.config.sql_include_folders = include.into_iter().map(|l| l.into_iter().map(PathBuf::from).collect()).collect();
@@ -1359,6 +1363,17 @@ fn start() -> ExitCode {
     if !o.asked.is_empty() && !(command == "check" && o.json) {
         eprintln!("--for is only for check --json.");
         return ExitCode::from(json::exit::USAGE);
+    }
+    // These read a project, also without --project, and would leave out what else is given without a word.
+    if matches!(command.as_str(), "export" | "find" | "analyze") {
+        if let Some(a) = &o.reading {
+            eprintln!("{a} is not for {command}, which reads the sources as the cobaltite.toml of the project tells: give it there, and the folder with --project (the current one by default).");
+            return ExitCode::from(2);
+        }
+        if let Some(source) = o.args.first().filter(|_| command != "find") {
+            eprintln!("{command} takes no sources, but the folder of a project with --project (the current one by default): {source}.");
+            return ExitCode::from(2);
+        }
     }
     if (o.index.is_some() || o.no_cache) && !matches!(command.as_str(), "export" | "find") {
         eprintln!("--index and --no-cache are only for export and find.");

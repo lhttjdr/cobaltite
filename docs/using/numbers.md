@@ -1,6 +1,6 @@
 # When a MOVE or a comparison of a number stops the program (Micro Focus)
 
-What to change or set when a program stops because the value of a binary item has more digits than its picture, when it is refused for [an index in a MOVE](#move-of-an-index), or when [a text literal](#a-text-literal-moved-to-a-number) or [an edited item](#a-numeric-edited-item-moved-to-a-number) gives zero as a number.
+What to change or set when a program stops because the value of a binary item has more digits than its picture, when it is refused for [an index in a MOVE](#move-of-an-index), or when [a text literal](#a-text-literal-moved-to-a-number) or [an edited item](#a-numeric-edited-item-moved-to-a-number) gives zero as a number; which other numbers of Micro Focus stop a program, and which [show a minus sign with zero](#zero-with-a-minus-sign).
 
 Related: [semantic rules](../execution/semantic-rules.md) · [behaviour no manual settles](../unspecified-behaviour.md) · [all docs](../README.md)
 
@@ -161,7 +161,7 @@ warning: "1.5" does not represent an integer, so zero is moved to R (HRLHLHPDFA0
 ```
 
 - Write the number without quotes: `MOVE 1.5 TO R`.
-- `check` reports it as an error, with the id `check.moves.not-integer`. It looks at `MOVE` only: for `INITIALIZE … REPLACING` only `run`, `compile` and `java` give the warning.
+- `check` reports it as an error, with the id `check.moves.not-integer`. It looks at `MOVE` and at `INITIALIZE … REPLACING`.
 - With the directive `RM` the characters are moved as they are, so there is neither a warning nor a refusal.
 - Of a text with more than 38 characters the last 38 count.
 
@@ -267,3 +267,100 @@ With `$SET DE-EDIT"1"` the digits are taken as they stand, without the picture, 
 | `MOVE "1.5" TO R` | stopped at the statement with the same message | [zero, with a warning](#a-text-literal-moved-to-a-number), and the program goes on; `check` reports an error and ends with 1 |
 | an edited item with characters such as `N/A`, moved to a number | stopped with error 163 (COBRT163) | [zero, and nothing is told](#a-numeric-edited-item-moved-to-a-number): test the characters before the `MOVE` if the program relied on the stop |
 | a text of more than 31 characters, moved to a number | the last 31 characters counted | the last 38 characters count |
+| a `PICTURE` clause of a group, as `01 A PIC X(3).` with `02 B PIC X.` after it | ran, and the picture was left out: `A` had the length of `B` | refused before the run, for every dialect: `A cannot have a PICTURE clause, as it has items in it`. Take the clause away, or give the items below it another level |
+| `BLANK WHEN ZERO` of a picture with `*`, as `PIC **9`, with a release up to level 11 (`--dialect MF:SX-2.2`, `MF:NE-3.1`, `MF:OC-4.1`) | ran, and the item was blank when it was zero | refused before the run, as `NOBWZSTAR` is the default of these releases: `BLANK WHEN ZERO cannot be given for the picture **9, which has *`. Give `BWZSTAR` (level 11), or take the clause away. In Object COBOL 4.1 and older `BWZSTAR` is refused too, as it needs `EARLY-RELEASE` |
+| `cobaltite java`: `DIVIDE A BY Z GIVING R ON SIZE ERROR …`, where Z is zero and the characters of A are no number, with the dialects of Micro Focus and IBM | the phrase `ON SIZE ERROR` was carried out | the program stops, as with `run` and compiled: A is read first (error 163 with Micro Focus). Test A with `IF A NUMERIC` before the `DIVIDE` if it can have other characters |
+
+## Zero with a minus sign
+
+A negative number which is cut to zero keeps its sign: "It is possible, therefore, for the numeric value to be zero but for the sign to be negative" (HRLHLHDPF60RS005). `MOVE`, `COMPUTE` and the other arithmetic statements do so, for items of `DISPLAY` and `COMP-3` with a sign, and for edited items with `+`, `-`, `CR` or `DB`.
+
+Who is affected: programs that store a number between -1 and 0 in an item without decimals, or a small negative amount in one with fewer decimals.
+
+| What is done | Older versions | Now |
+| --- | --- | --- |
+| `-0.04` stored in `PIC ---9` | `   0` | `  -0` |
+| `-0.04` stored in `PIC 9.9CR` | `0.0  ` | `0.0CR` |
+| `-0.04` stored in `PIC S9`, shown with `DISPLAY` | `0+` | `0-` |
+| the bytes of `-0.04` in `PIC S9 COMP-3` | `X"0C"` | `X"0D"` |
+
+Such a zero is equal to zero in a comparison, and a `MOVE` to another number with a sign takes the sign along. A `MOVE` of it to an edited item that shows signs stops the program, as no page tells whether it counts as negative there ([UAR022](../unspecified-behaviour.md#registered-points)). This program shows `  -0` and stops at the second `MOVE` to `SHOWN`:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. AMOUNTS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 AMOUNT PIC S9(3).
+       01 SHOWN PIC ---9.
+       PROCEDURE DIVISION.
+           MOVE -0.04 TO SHOWN
+           DISPLAY SHOWN
+           MOVE -0.04 TO AMOUNT
+           MOVE AMOUNT TO SHOWN
+           DISPLAY SHOWN
+           GOBACK.
+```
+
+with the message:
+
+```text
+not supported: moving zero with the sign of a negative number to or from a numeric-edited item (HRLHLHPDF40G, HRLHLHDPF60RS005)
+```
+
+To have zero without a sign, compute with the item first: the result of `ADD 0` is zero, which is not negative. This shows `  -0` and `   0`:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. AMOUNTS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 AMOUNT PIC S9(3).
+       01 SHOWN PIC ---9.
+       PROCEDURE DIVISION.
+           MOVE -0.04 TO SHOWN
+           DISPLAY SHOWN
+           MOVE -0.04 TO AMOUNT
+           ADD 0 TO AMOUNT
+           MOVE AMOUNT TO SHOWN
+           DISPLAY SHOWN
+           GOBACK.
+```
+
+`--unspecified UAR022=unguaranteed` does the same without a change of the program, with a warning.
+
+## Other numbers which stop or are refused
+
+| What the program has | Older versions | Now | What to do |
+| --- | --- | --- | --- |
+| `MOVE` of `BINARY-CHAR`, `BINARY-SHORT`, `BINARY-LONG` or `BINARY-DOUBLE` to characters or a group | the last 2, 4, 9 or 18 digits without the sign: -12 of a `BINARY-LONG` gave `000000012`, 2147483647 gave `147483647`. To a group: its bytes | refused before the run, as the receiver has to be numeric or numeric-edited (HRLHLHPDFA02) | `MOVE` to an edited item first, as below |
+| `MOVE` of `PIC X(8) COMP-X` or `COMP-5` to characters, or a comparison with them, from 4.0 on | ran with 18 digits, and the `MOVE` of still older ones with 20 | refused before the run: 18 or 19 digits ([UAR021](../unspecified-behaviour.md#registered-points)); with `unguaranteed` 18 | `MOVE` to a `DISPLAY` item with 20 digits first |
+| `COMP-3` with an even number of digits whose first half byte is not zero, as `X"12345F"` in a `PIC 9(4)` | `run` had 12345, and Java stopped | the program stops where it reads the number ([UAR020](../unspecified-behaviour.md#registered-points)); with `unguaranteed` it is 2345 | correct the data, or describe the item with one more digit |
+| A `COMP-1` or `COMP-2` item as an exponent, as `4 ** F`, with `UAR001=unguaranteed` | the exponent was taken without its decimal point: 1.5 as 15 | refused before the run, as the item may not hold an integer ([UAR004](../unspecified-behaviour.md#registered-points)); no level accepts it | where it holds an integer, `MOVE` it to an item such as `PIC 9(4)` first and use that as the exponent: with 2, `4 ** E` is 16 |
+
+**The first item has to be large enough, or digits or the sign are lost without a word:**
+
+- `BINARY-CHAR` has up to 3 digits, `BINARY-SHORT` 5, `BINARY-LONG` 10 and `BINARY-DOUBLE` 20. A `PIC X(8)` item has up to 20.
+- An edited item with `-` keeps the sign. A `DISPLAY` item with a sign loses it when it is moved to characters.
+
+This program shows `-2147483647` and `00000000000000000012`:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. DIGITS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 COUNT-L BINARY-LONG VALUE -2147483647.
+       01 COUNT-X PIC X(8) COMP-X VALUE 12.
+       01 COUNT-E PIC -(10)9.
+       01 COUNT-D PIC 9(20).
+       01 TEXT-X PIC X(20).
+       PROCEDURE DIVISION.
+           MOVE COUNT-L TO COUNT-E
+           MOVE COUNT-E TO TEXT-X
+           DISPLAY TEXT-X
+           MOVE COUNT-X TO COUNT-D
+           MOVE COUNT-D TO TEXT-X
+           DISPLAY TEXT-X
+           GOBACK.
+```

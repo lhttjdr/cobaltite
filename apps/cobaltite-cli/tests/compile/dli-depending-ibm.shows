@@ -1,0 +1,10 @@
+DL/I LOG '002'
+DL/I LOG '00299'
+DL/I LOG '02'
+  |002BOB
+  |002
+  |00z|0003
+0.
+with KEYS of 2 bytes for CUST, whose concatenated key has 3
+UDL004 unspecified.dli.short-concatenated-key
+!NOT HERE

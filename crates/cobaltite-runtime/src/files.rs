@@ -70,6 +70,14 @@ impl Page {
     pub fn is_valid(&self) -> bool {
         self.lines > 0 && self.footing.is_none_or(|f| (1..=self.lines).contains(&f))
     }
+
+    /// The line to which a WRITE advances from `line`, or `None` if that is on the next page.
+    fn line_after(&self, line: usize, advance: Advance) -> Option<usize> {
+        match advance {
+            Advance::Lines(n) => Some(line.saturating_add(n)).filter(|n| *n <= self.lines),
+            Advance::Page => None,
+        }
+    }
 }
 
 /// What WRITE did to a file with LINAGE.
@@ -105,6 +113,16 @@ pub const RECORD_LOCKED: Status = [b'9', 68];
 /// [MF] The extended file status 9/007: the disk is full, for every organization (BKFHFHFSTAS008 of
 /// Visual COBOL 2.3 Update 2 to 11.0; hfq1742952287070 of 12.0). 34 and 24 are for boundaries defined outside (HRFLRHFSTA01).
 pub const DISK_FULL: Status = [b'9', 7];
+/// [MF] The extended file status 9/021, "File is a directory": what is to be written is a folder (emrunt, COBRT021). A
+/// book calls it fatal or recoverable; with a FILE STATUS an I/O error of either kind gives 9 and its number (4.2.2 of emrunt).
+pub const IS_FOLDER: Status = [b'9', 21];
+
+/// [MF] The extended file status 9/009 of an OPEN which makes the file: "No room in directory or directory does not exist" (RT009,
+/// HRERRHRERR0B; emrunt, fhscod and fhfsta of Server Express 2.0).
+pub const NO_FOLDER: Status = [b'9', 9];
+/// [MF] The extended file status 9/018 of a READ: a part record at the end of the file (RT018; emrunt, fhscod and fhfsta of Server
+/// Express 2.0).
+pub const PART_RECORD: Status = [b'9', 18];
 
 /// [MF] Whether a WRITE with this status leaves the record area as it is: "the contents of the record area are unaffected"
 /// at an invalid key and at an attempt to write beyond the boundaries of the file (HRLHLHPDFC0E),
@@ -114,8 +132,8 @@ pub fn leaves_record_area(status: Status) -> bool {
 }
 
 /// Whether it is an extended file status, whose second byte is a number.
-fn is_extended(status: Status) -> bool {
-    matches!(status, BROKEN_PIPE | BROKEN_INDEX | FILE_LOCKED | RECORD_LOCKED | DISK_FULL)
+pub(crate) fn is_extended(status: Status) -> bool {
+    matches!(status, BROKEN_PIPE | BROKEN_INDEX | FILE_LOCKED | RECORD_LOCKED | DISK_FULL | NO_FOLDER | IS_FOLDER | PART_RECORD)
 }
 
 /// A status as FILE STATUS has it, in the characters of the run; the number of an extended one is no character.
@@ -134,12 +152,57 @@ pub fn status_text(status: Status) -> String {
 
 /// Why a file cannot be opened. 35 is for one which has to be there. If it is to be
 /// created, its directory is missing.
-pub(crate) fn not_opened(e: &std::io::Error, is_created: bool) -> Status {
+fn not_opened(e: &std::io::Error, is_created: bool, rules: &FileRules) -> Status {
     match e.kind() {
         ErrorKind::NotFound if !is_created => *b"35",
-        ErrorKind::PermissionDenied => *b"37",
+        ErrorKind::NotFound if rules.has_micro_focus_statuses => NO_FOLDER,
+        _ if is_protection(e) => *b"37",
         _ => FAILED,
     }
+}
+
+impl FileRules {
+    /// Why OPEN in the `mode` fails; `is_missing`: the file is not there, and would have been made.
+    pub(crate) fn not_opened(&self, e: &std::io::Error, mode: OpenMode, is_missing: bool) -> Status {
+        not_opened(e, is_missing || mode == OpenMode::Output, self)
+    }
+
+    /// The status of OPEN in the `mode` of a folder, where it is not opened.
+    pub(crate) fn is_folder(&self, mode: OpenMode) -> Status {
+        if mode == OpenMode::Output && self.has_micro_focus_statuses { IS_FOLDER } else { *b"37" }
+    }
+}
+
+/// OPEN with its mode, for a message.
+pub(crate) fn statement_of(mode: OpenMode) -> &'static str {
+    match mode {
+        OpenMode::Input => "OPEN INPUT",
+        OpenMode::Output => "OPEN OUTPUT",
+        OpenMode::Both => "OPEN I-O",
+        OpenMode::Extend => "OPEN EXTEND",
+    }
+}
+
+/// Whether what may not be changed is in the way: the file, its folder, or a file system which is mounted to be read only.
+fn is_protection(e: &std::io::Error) -> bool {
+    matches!(e.kind(), ErrorKind::PermissionDenied | ErrorKind::ReadOnlyFilesystem)
+}
+
+/// Whether the file at `path` is there and may only be read.
+pub(crate) fn is_write_protected(path: &Path) -> bool {
+    path.is_file() && OpenOptions::new().write(true).open(path).is_err_and(|e| is_protection(&e))
+}
+
+/// [MF] OPEN of a file `name` which it does not make, in a folder which is not there. HRLHLPDF613U907 has 35 for a file which is
+/// not present, and HRERRHRERR0B 9/009 for a folder: the point UFI055, `Err` with the refusal. Where it is accepted, OPEN goes on
+/// and gives 35.
+pub(crate) fn decide_folder(name: &str, path: &Path, statement: &str, policy: &cobaltite_rules::unspecified::Policy) -> Result<(), String> {
+    let folder = path.parent().filter(|f| !f.as_os_str().is_empty());
+    if folder.is_none_or(|f| !matches!(f.try_exists(), Ok(false))) {
+        return Ok(());
+    }
+    let decided = crate::running::decide("UFI055", policy).noted();
+    decided.map(drop).map_err(|r| r.with(&format!("not supported: {statement} of the file {name}, whose folder is not there")))
 }
 
 /// The values for LINAGE are not possible.
@@ -151,7 +214,6 @@ const HAS_CONTROL: Status = *b"09";
 /// Not statuses, but what it is not known what Micro Focus does for, in LINE SEQUENTIAL files.
 const LONGER_LINE: Status = *b"!L";
 const LONE_CONTROL: Status = *b"!C";
-const SHORTER_LINE: Status = *b"!S";
 /// Nor is this: a line of Micro Focus read or written where the rules do not tell the platform, which its end
 /// depends on (BKFHFHORGSS005).
 const NO_PLATFORM: Status = *b"!P";
@@ -170,7 +232,6 @@ pub fn not_known(status: Status) -> Option<&'static str> {
     match status {
         LONGER_LINE => Some("as it is not known what Micro Focus does with a line which is longer than the record"),
         LONE_CONTROL => Some("as it is not known what Micro Focus does with a control character without a NUL before it"),
-        SHORTER_LINE => Some("as it is not known what Micro Focus does with REWRITE of a line by one which is shorter on disk"),
         // The end is Platform::HOW_TO_SET of cobaltite-rules, which a test checks.
         NO_PLATFORM => Some(
             "as Micro Focus ends lines with x\"0D0A\" on Windows and with x\"0A\" on UNIX (BKFHFHORGSS005), and the rules do \
@@ -547,6 +608,21 @@ impl SequentialFile {
         status
     }
 
+    /// With a policy for UFI055 and UFI009, which counts where no run gave any.
+    #[cfg(test)]
+    fn under(self, policy: cobaltite_rules::unspecified::Policy) -> SequentialFile {
+        SequentialFile { policy, ..self }
+    }
+
+    /// [MF] Before an OPEN: why it is refused, if it is, at UFI055.
+    pub(crate) fn refused_before(&self, name: &str, path: &Path, mode: OpenMode) -> Result<(), String> {
+        let makes = self.is_optional || self.is_optional_for_update && matches!(mode, OpenMode::Both | OpenMode::Extend);
+        match (mode, makes || !self.rules.has_micro_focus_statuses) {
+            (OpenMode::Output, _) | (_, true) => Ok(()),
+            _ => decide_folder(name, path, statement_of(mode), &self.policy),
+        }
+    }
+
     /// For OPTIONAL: one which is not there is opened as if it had no records,
     /// or made.
     pub fn optional(self, is_optional: bool) -> SequentialFile {
@@ -861,6 +937,11 @@ impl SequentialFile {
         self.open.as_mut().is_some_and(|o| o.process().is_some())
     }
 
+    /// The program whose OPEN started the command of the pipe on which it is open.
+    pub(crate) fn opener(&mut self) -> Option<usize> {
+        self.open.as_mut().and_then(Open::process).map(|p| p.opener)
+    }
+
     /// After an operation: why the run is refused at it, which no status tells.
     pub fn take_refusal(&mut self) -> Option<String> {
         self.refusal.take().or_else(|| self.open.as_mut().and_then(Open::process).and_then(Process::take_refusal))
@@ -933,7 +1014,7 @@ impl SequentialFile {
     }
 
     /// WRITE to a two-way pipe.
-    fn write_two_way(&mut self, record: &[u8]) -> Status {
+    fn write_two_way(&mut self, record: &[u8], advance: Option<(Advance, bool)>) -> Status {
         let record = self.as_written(record).into_owned();
         let (is_lines, of_micro_focus) = (self.organization == Organization::Lines, self.rules.lines_of_micro_focus);
         let Some(Open { stream: Stream::TwoWay(r), .. }) = &mut self.open else { return *b"48" };
@@ -947,7 +1028,13 @@ impl SequentialFile {
         let bytes = match (is_lines, of_micro_focus, self.rules.windows) {
             (false, ..) => record,
             (true, true, None) => return NO_PLATFORM,
-            (true, true, Some(windows)) => [&on_disk(&record)[..], line_end(windows)].concat(),
+            (true, true, Some(windows)) => {
+                if let Err(why) = check_advance(self.called.as_ref(), advance, windows, &self.policy) {
+                    self.refusal = Some(why);
+                    return OK;
+                }
+                advanced_line(&record, windows, advance)
+            }
             (true, false, _) => [&record[..end], b"\n"].concat(),
         };
         self.rules.status(r.get_mut().write_all(&bytes))
@@ -1076,7 +1163,7 @@ impl SequentialFile {
                 self.open = Some(Open::new(Stream::Directory));
                 return OK;
             }
-            return *b"37";
+            return self.rules.is_folder(mode);
         }
         let rewrites_lines = mode == OpenMode::Both
             && self.organization == Organization::Lines
@@ -1108,7 +1195,7 @@ impl SequentialFile {
                 self.open = Some(Open::new(Stream::Uncreated));
                 return WAS_MISSING;
             }
-            Err(e) => return not_opened(&e, is_missing || mode == OpenMode::Output),
+            Err(e) => return self.rules.not_opened(&e, mode, is_missing),
         };
         if self.organization == Organization::Counted {
             // Only the first record tells whether it is a file of this kind.
@@ -1362,6 +1449,12 @@ impl SequentialFile {
         if n < record.len() && !self.rules.keeps_rest_of_area {
             record[n..].fill(charset::local(b' '));
         }
+        if n < record.len() && self.rules.has_micro_focus_statuses {
+            // The READ was unsuccessful, but not an end of the file: the next one is 46 (HRLHLPDF613U908).
+            open.last_read = None;
+            open.at_end = true;
+            return PART_RECORD;
+        }
         if n < record.len() && !self.rules.has_gnucobol_statuses { WRONG_LENGTH } else { OK }
     }
 
@@ -1380,7 +1473,7 @@ impl SequentialFile {
     pub fn write(&mut self, record: &[u8], advance: Option<(Advance, bool)>) -> Status {
         let printer = self.printer();
         let done = match self.open {
-            Some(Open { stream: Stream::TwoWay(_), .. }) => self.write_two_way(record),
+            Some(Open { stream: Stream::TwoWay(_), .. }) => self.write_two_way(record, advance),
             _ => self.write_record(record, advance),
         };
         self.after_writing(done, printer)
@@ -1407,8 +1500,11 @@ impl SequentialFile {
             Organization::Lines if self.rules.has_gnucobol_statuses && record.iter().any(|b| *b < b' ') => NOT_TEXT,
             Organization::Lines if self.rules.lines_of_micro_focus => {
                 let Some(windows) = self.rules.windows else { return NO_PLATFORM };
-                let line = [&on_disk(record)[..], line_end(windows)].concat();
-                self.rules.status(w.write_all(&line))
+                if let Err(why) = check_advance(self.called.as_ref(), advance, windows, &self.policy) {
+                    self.refusal = Some(why);
+                    return OK;
+                }
+                self.rules.status(w.write_all(&advanced_line(record, windows, advance)))
             }
             Organization::Lines => {
                 let end = record.iter().rposition(|b| *b != b' ').map_or(0, |i| i + 1);
@@ -1459,15 +1555,24 @@ impl SequentialFile {
         self.open.as_ref().map_or(0, |o| o.line)
     }
 
-    /// WRITE for a file with LINAGE. `next` is for the page after this one. If
+    /// Whether a WRITE which advances so goes to the next page of a file with LINAGE. Only then are the values of LINAGE used, for
+    /// that page ("LINAGE clause", p. 190 of the Language Reference of 6.4; HRLHLHPDF40E): with ADVANCING PAGE, and where the lines
+    /// left on the page are too few.
+    pub fn turns_page(&self, advance: Option<(Advance, bool)>) -> bool {
+        let Some(Open { stream: Stream::Writer(_), page: Some(page), line, .. }) = &self.open else { return false };
+        let (advance, _) = advance.unwrap_or((Advance::Lines(1), false));
+        *line > 0 && page.line_after(*line, advance).is_none()
+    }
+
+    /// WRITE for a file with LINAGE. `next` is for the page after this one, which is needed if it [`turns_page`](Self::turns_page). If
     /// that is not valid nothing more can be written, or only by some rules.
-    pub fn write_on_page(&mut self, record: &[u8], advance: Option<(Advance, bool)>, next: Page) -> Written {
+    pub fn write_on_page(&mut self, record: &[u8], advance: Option<(Advance, bool)>, next: Option<Page>) -> Written {
         let printer = self.printer();
         let written = self.write_line_on_page(record, advance, next);
         Written { status: self.after_writing(written.status, printer), ..written }
     }
 
-    fn write_line_on_page(&mut self, record: &[u8], advance: Option<(Advance, bool)>, next: Page) -> Written {
+    fn write_line_on_page(&mut self, record: &[u8], advance: Option<(Advance, bool)>, next: Option<Page>) -> Written {
         let converted = self.as_written(record);
         let record = &*converted;
         let done = |status| Written { status, at_end_of_page: false };
@@ -1501,10 +1606,8 @@ impl SequentialFile {
                 failed => self.rules.status(failed),
             });
         }
-        let to = match advance {
-            Advance::Lines(n) => Some(line.saturating_add(n)).filter(|n| *n <= current.lines),
-            Advance::Page => None,
-        };
+        let to = current.line_after(*line, advance);
+        let next = next.filter(|_| to.is_none());
         let mut is_wrong = false;
         // Where a record ends its line itself there is one less to go.
         let mut moved = |w: &mut BufWriter<Handle>| match (to, advance) {
@@ -1513,6 +1616,7 @@ impl SequentialFile {
             (Some(to), _) if to == *line => w.write_all(b"\r"),
             (Some(to), _) => lines(w, to - *line),
             (None, _) => {
+                let next = next.expect("the page turns");
                 is_wrong = !next.is_valid();
                 let rest = current.lines - *line + current.bottom + usize::from(!whole);
                 lines(w, rest + if is_wrong { 0 } else { next.top })
@@ -1532,8 +1636,8 @@ impl SequentialFile {
             *line = 0;
             return done(WRONG_PAGE);
         }
-        if to.is_none() {
-            *page = Some(next);
+        if next.is_some() {
+            *page = next;
         }
         *line = to.unwrap_or(1);
         if !is_text {
@@ -1630,7 +1734,13 @@ impl SequentialFile {
         let record = &*converted;
         if let Some(Open { stream: Stream::Lines(r), last_read, line_at, .. }) = &mut self.open {
             if self.rules.lines_of_micro_focus {
-                return rewrite_line_of_micro_focus(r, line_at.take(), record, self.rules);
+                return match rewrite_line_of_micro_focus(r, line_at.take(), record, self.rules, &self.policy) {
+                    Ok(status) => status,
+                    Err(refusal) => {
+                        self.stopped = Some(Stopped::ShorterLine(refusal));
+                        FAILED
+                    }
+                };
             }
             return rewrite_line(r, last_read.take(), record, self.rules);
         }
@@ -1713,6 +1823,43 @@ fn on_disk(record: &[u8]) -> Vec<u8> {
     line
 }
 
+/// [MF] Whether no page tells the bytes of WRITE BEFORE ADVANCING so many lines to a file which is LINE SEQUENTIAL: for 0 lines, and on
+/// Windows for the empty lines of 2 and more. A line ends with x"0D0A" there; the control characters "in addition to the delimiter"
+/// (system-reference-2-54 of COBOL for UNIX 5.0) can be x"0D0A" or x"0A", which a file for a printer has (fhorgs).
+pub fn is_untold_advance(lines: usize, windows: bool) -> bool {
+    lines == 0 || windows && lines > 1
+}
+
+/// [MF] BEFORE ADVANCING of a file which is LINE SEQUENTIAL is asked for at the point UFI042 when it happens, as the number of lines
+/// can be an item. The other phrases of that point are asked for when the program is lowered.
+fn check_advance(called: Option<&(String, PathBuf)>, advance: Option<(Advance, bool)>, windows: bool, policy: &cobaltite_rules::unspecified::Policy) -> Result<(), String> {
+    let Some((Advance::Lines(n), true)) = advance else { return Ok(()) };
+    if !is_untold_advance(n, windows) {
+        return Ok(());
+    }
+    let name = called.map_or(String::new(), |(name, _)| format!(" {name}"));
+    let place = format!("not supported: WRITE BEFORE ADVANCING {n} LINES for the file{name}, which is LINE SEQUENTIAL");
+    cobaltite_rules::unspecified::registry().decide("UFI042", policy).noted().map(drop).map_err(|r| r.with(&place))
+}
+
+/// [MF] What WRITE writes to a file which is LINE SEQUENTIAL. Without ADVANCING it is as BEFORE ADVANCING 1 LINE, and BEFORE
+/// ADVANCING n LINES ends the line and leaves n - 1 empty ones (HRLHLHPDFC0E), for which UFI042 is asked on Windows. The rest, which
+/// UFI042 accepted, has the
+/// end of a line after every record, and control characters in addition (system-reference-2-54 of COBOL for UNIX 5.0): x"0A" for each
+/// line of AFTER, x"0C" for a page, as in a file for a printer (BKFHFHORGS), and none for 0 lines.
+fn advanced_line(record: &[u8], windows: bool, advance: Option<(Advance, bool)>) -> Vec<u8> {
+    let text = on_disk(record);
+    let (advance, before) = advance.unwrap_or((Advance::Lines(1), true));
+    let end = line_end(windows);
+    let moved = match advance {
+        Advance::Lines(n @ 1..) if before => return [text, end.repeat(n)].concat(),
+        Advance::Lines(n) => vec![b'\n'; n],
+        Advance::Page => vec![0x0C],
+    };
+    let text = [&text[..], &end[..]].concat();
+    if before { [text, moved].concat() } else { [moved, text].concat() }
+}
+
 /// How Micro Focus reads a line with its run-time switch N on: the NUL before a control
 /// character is taken away, and a tab without one becomes spaces up to the next column after
 /// a multiple of 8. Spaces fill the rest of the record. Gives the length of the line on disk,
@@ -1764,24 +1911,32 @@ fn line_of_micro_focus(r: &mut BufReader<Handle>, record: &mut [u8], length: &mu
     Ok(Some(Ok(on_disk)))
 }
 
-/// As Micro Focus does it: the record replaces the line which was read last, if it is as long
-/// on disk; 44 if it is longer (HRLHLPDF613U908).
-fn rewrite_line_of_micro_focus(r: &mut BufReader<Handle>, at: Option<(u64, usize)>, record: &[u8], rules: FileRules) -> Status {
-    let Some((start, old)) = at else { return *b"43" };
-    let line = on_disk(record);
-    match line.len().cmp(&old) {
-        std::cmp::Ordering::Greater => *b"44",
-        std::cmp::Ordering::Less => SHORTER_LINE,
-        std::cmp::Ordering::Equal => {
-            let mut replaced = || -> io::Result<()> {
-                let after = r.stream_position()?;
-                r.seek(SeekFrom::Start(start))?;
-                r.get_mut().write_all(&line)?;
-                r.seek(SeekFrom::Start(after)).map(|_| ())
-            };
-            rules.status(replaced())
-        }
+/// As Micro Focus does it: the record replaces the line which was read last; 44 if it is longer on disk
+/// (HRLHLPDF613U908). A shorter one is successful too (HRLHLHPDFB05), but what is left of the old line is not told: the point
+/// UFI009, `Err` with the refusal. Where it is accepted, spaces are.
+fn rewrite_line_of_micro_focus(
+    r: &mut BufReader<Handle>,
+    at: Option<(u64, usize)>,
+    record: &[u8],
+    rules: FileRules,
+    policy: &cobaltite_rules::unspecified::Policy,
+) -> Result<Status, cobaltite_rules::unspecified::Refusal> {
+    let Some((start, old)) = at else { return Ok(*b"43") };
+    let mut line = on_disk(record);
+    if line.len() > old {
+        return Ok(*b"44");
     }
+    if line.len() < old {
+        let _spaces = crate::running::decide("UFI009", policy).noted()?;
+        line.resize(old, b' ');
+    }
+    let mut replaced = || -> io::Result<()> {
+        let after = r.stream_position()?;
+        r.seek(SeekFrom::Start(start))?;
+        r.get_mut().write_all(&line)?;
+        r.seek(SeekFrom::Start(after)).map(|_| ())
+    };
+    Ok(rules.status(replaced()))
 }
 
 fn lines(w: &mut BufWriter<Handle>, n: usize) -> io::Result<()> {
@@ -2087,6 +2242,36 @@ mod tests {
         });
     }
 
+    /// HRLHLHPDFC0E: format 1 of WRITE is for LINE SEQUENTIAL files too, and without ADVANCING it is as BEFORE ADVANCING 1 LINE; the
+    /// lines end as the platform has it (BKFHFHORGSS005). For 0 lines, and on Windows for 3, the point UFI042, nothing is written; with
+    /// `unguaranteed` each line has the end of the platform.
+    #[test]
+    fn advanced_lines_of_micro_focus() {
+        for windows in [false, true] {
+            let mf = FileRules { lines_of_micro_focus: true, windows: Some(windows), ..FileRules::default() };
+            with_file("mf-advancing", |path| {
+                let mut f = SequentialFile::new(Organization::Lines, 4, mf);
+                f.named("F", path);
+                assert_eq!(f.open(path, OpenMode::Output), OK);
+                assert_eq!(f.write(b"AB  ", Some((Advance::Lines(3), true))), OK);
+                let asked = f.take_refusal();
+                assert_eq!(asked.is_some(), windows, "{asked:?}");
+                assert!(asked.is_none_or(|why| why.starts_with("not supported: WRITE BEFORE ADVANCING 3 LINES for the file F, which is LINE SEQUENTIAL (UFI042 ")));
+                assert_eq!((f.write(b"CD  ", None), f.write(b"EF  ", Some((Advance::Lines(1), true)))), (OK, OK));
+                // Accepted at UFI042: the end of the line is there after every record (system-reference-2-54 of COBOL for UNIX 5.0).
+                assert_eq!((f.write(b"A2  ", Some((Advance::Lines(2), false))), f.write(b"P1  ", Some((Advance::Page, false))), f.write(b"P2  ", Some((Advance::Page, true)))), (OK, OK, OK));
+                f.write(b"GH  ", Some((Advance::Lines(0), true)));
+                assert!(f.take_refusal().is_some_and(|why| why.starts_with("not supported: WRITE BEFORE ADVANCING 0 LINES for the file F, which is LINE SEQUENTIAL (UFI042 ")));
+                assert_eq!(f.close(), OK);
+                let end = if windows { "\r\n" } else { "\n" };
+                let first = if windows { "" } else { "AB|||" };
+                let expected = format!("{first}CD|EF|\n\nA2|\x0CP1|P2|\x0C").replace('|', end);
+                assert_eq!(String::from_utf8(std::fs::read(path).unwrap()).unwrap(), expected);
+                assert_eq!(advanced_line(b"AB  ", windows, Some((Advance::Lines(3), true))), "AB|||".replace('|', end).as_bytes());
+            });
+        }
+    }
+
     fn lines_of_micro_focus_on(windows: bool) {
         let mf = FileRules { lines_of_micro_focus: true, windows: Some(windows), ..FileRules::default() };
         let end = if windows { "\r\n" } else { "\n" };
@@ -2138,7 +2323,9 @@ mod tests {
             assert_eq!(f.rewrite(b"ABCD"), *b"44");
             assert_eq!(f.read(&mut record).0, OK);
             // Spaces at the end do not count.
-            assert_eq!(f.rewrite(b"Q   "), SHORTER_LINE);
+            assert_eq!(f.rewrite(b"Q   "), FAILED);
+            let refused = f.refused_change("F", "REWRITE").unwrap();
+            assert!(refused.starts_with("not supported: REWRITE by a shorter one of the line of the file F which was read last (UFI009 "), "{refused}");
             assert_eq!(f.close(), OK);
             assert_eq!(std::fs::read(path).unwrap(), format!("WXYZ{end}e\0\x02{end}xy").into_bytes());
             // Not as GnuCOBOL does it: the file is made.
@@ -2208,18 +2395,22 @@ mod tests {
             assert_eq!((f.start_page(page), f.line()), (OK, 1));
             let advances = [Some((Advance::Lines(1), true)), Some((Advance::Lines(1), false)), None, Some((Advance::Page, false))];
             let written = advances.iter().zip([b"a ", b"b ", b"c ", b"d "]).map(|(a, r)| {
+                // The values of LINAGE are only there where the page turns (Language Reference of 6.4, p. 190; HRLHLHPDF40E).
+                let next = f.turns_page(*a).then_some(next);
+                let turned = if next.is_some() { " turned" } else { "" };
                 let w = f.write_on_page(r, *a, next);
-                format!("{} {}{}", String::from_utf8_lossy(&w.status), f.line(), if w.at_end_of_page { " end" } else { "" })
+                turned.to_string() + &format!("{} {}{}", String::from_utf8_lossy(&w.status), f.line(), if w.at_end_of_page { " end" } else { "" })
             });
             let written = written.collect::<Vec<_>>().join(", ");
             f.close();
+            assert!(!f.turns_page(Some((Advance::Page, false))));
             (written, String::from_utf8(std::fs::read(path).unwrap()).unwrap().replace('\n', "/"))
         };
         with_file("pages", |path| {
-            let same = "00 2, 00 3 end, 00 1 end, 00 1".to_string();
+            let same = "00 2, 00 3 end,  turned00 1 end,  turned00 1".to_string();
             assert_eq!(write(path, false, page), (same.clone(), "/a //b ///c /////d /".into()));
             assert_eq!(write(path, true, page), (same, "/a/b/c///////d/".into()));
-            let wrong = "00 2, 00 3 end, 57 0, 57 0".to_string();
+            let wrong = "00 2, 00 3 end,  turned57 0, 57 0".to_string();
             assert_eq!(write(path, true, Page { lines: 0, ..page }), (wrong, "/a/b/c//".into()));
         });
     }
@@ -2951,6 +3142,69 @@ mod tests {
         assert!(why(Device::Null, Organization::Lines, false, OpenMode::Input).is_some());
     }
 
+    /// [MF] The point UFI009 accepted: REWRITE of a line by a shorter one is successful (HRLHLHPDFB05), with spaces up to the end of the old line.
+    #[test]
+    fn a_shorter_line_is_filled_ufi009_hrlhlhpdfb05() {
+        with_file("mf-shorter", |path| {
+            std::fs::write(path, "abcd\nefgh\n").unwrap();
+            let mut policy = cobaltite_rules::unspecified::Policy::default();
+            policy.take("UFI009=unguaranteed").unwrap();
+            let rules = FileRules { has_micro_focus_statuses: true, lines_of_micro_focus: true, windows: Some(false), ..FileRules::default() };
+            let mut f = SequentialFile::new(Organization::Lines, 4, rules).under(policy);
+            let mut record = [0; 4];
+            assert_eq!((f.open(path, OpenMode::Both), f.read(&mut record).0, f.rewrite(b"xy  ")), (OK, OK, OK));
+            assert_eq!((f.read(&mut record).0, &record, f.close()), (OK, b"efgh", OK));
+            assert_eq!(std::fs::read(path).unwrap(), b"xy  \nefgh\n");
+        });
+    }
+
+    /// [MF] A part record at the end of the file is 9/018 (emrunt of Server Express 2.0), and the READ after it 46 (HRLHLPDF613U908); the others give 04.
+    #[test]
+    fn a_part_record_hrlhlpdf613u908() {
+        with_file("part-record", |path| {
+            std::fs::write(path, "aaaabb").unwrap();
+            let read = |rules| {
+                let mut f = SequentialFile::new(Organization::Fixed, 4, rules);
+                assert_eq!(f.open(path, OpenMode::Input), OK);
+                [(); 3].map(|_| f.read(&mut [0; 4]).0)
+            };
+            assert_eq!(read(FileRules { has_micro_focus_statuses: true, ..FileRules::default() }), [OK, PART_RECORD, *b"46"]);
+            assert_eq!(read(FileRules::default()), [OK, WRONG_LENGTH, AT_END]);
+        });
+    }
+
+    /// [MF] OPEN which makes a file in a folder which is not there: 9/009 (HRERRHRERR0B). One which does not make it is the point UFI055: 35 is for a file
+    /// which is not present (HRLHLPDF613U907).
+    #[test]
+    fn a_folder_which_is_not_there_hrerrhrerr0b_hrlhlpdf613u907() {
+        let path = std::env::temp_dir().join(format!("cobaltite-{}-no-folder", std::process::id())).join("f.dat");
+        let mf = FileRules { has_micro_focus_statuses: true, ..FileRules::default() };
+        for mode in [OpenMode::Output, OpenMode::Both, OpenMode::Extend] {
+            let mut f = SequentialFile::new(Organization::Fixed, 4, mf).optional_for_update(true);
+            assert_eq!((f.refused_before("F", &path, mode), f.open(&path, mode)), (Ok(()), NO_FOLDER), "{mode:?}");
+        }
+        let mut f = SequentialFile::new(Organization::Fixed, 4, mf);
+        let refused = f.refused_before("F", &path, OpenMode::Input).unwrap_err();
+        assert!(refused.starts_with("not supported: OPEN INPUT of the file F, whose folder is not there (UFI055 "), "{refused}");
+        assert_eq!(f.open(&path, OpenMode::Input), *b"35");
+        let mut policy = cobaltite_rules::unspecified::Policy::default();
+        policy.take("UFI055=unguaranteed").unwrap();
+        assert_eq!(f.under(policy).refused_before("F", &path, OpenMode::Input), Ok(()));
+        // Other dialects have no such point.
+        assert_eq!(SequentialFile::new(Organization::Fixed, 4, FileRules::default()).refused_before("F", &path, OpenMode::Input), Ok(()));
+    }
+
+    /// OPEN of what may only be read gives 37 (HRLHLPDF613U907; cobc 3.2), whether the file, its folder or the whole file system is protected.
+    #[test]
+    fn a_read_only_file_system_hrlhlpdf613u907() {
+        for rules in [FileRules::default(), FileRules { has_micro_focus_statuses: true, ..FileRules::default() }] {
+            for is_created in [false, true] {
+                let status = |kind: ErrorKind| not_opened(&kind.into(), is_created, &rules);
+                assert_eq!([ErrorKind::PermissionDenied, ErrorKind::ReadOnlyFilesystem, ErrorKind::StorageFull].map(status), [*b"37", *b"37", FAILED]);
+            }
+        }
+    }
+
     /// On a full disk CLOSE tells once in the run that records which WRITE left in the buffer (HRFLRHEXFH26) may be missing; a WRITE
     /// which has the status of a full disk itself leaves nothing to tell. That is 9/007 for Micro Focus (BKFHFHFSTAS008), 34 for the others.
     #[cfg(target_os = "linux")]
@@ -3022,7 +3276,7 @@ mod tests {
         let mut f = opened();
         let page = Page { lines: 5, footing: None, top: 1, bottom: 0 };
         assert_eq!(f.start_page(page), OK);
-        assert_eq!(f.write_on_page(b"AB", Some((Advance::Lines(2), false)), page).status, DISK_FULL);
+        assert_eq!(f.write_on_page(b"AB", Some((Advance::Lines(2), false)), None).status, DISK_FULL);
         assert_eq!((f.line(), f.close()), (1, OK));
     }
 
@@ -3125,8 +3379,10 @@ pub fn ending(status: Status) -> Ending {
 
 /// Why the program ends after an operation with a file, which it has neither a FILE STATUS
 /// nor a declarative for.
-pub fn failed_text(what: &str, name: &str, path: &Path, status: Status) -> String {
-    format!("{what} {name} ({}) failed with the status {}", path.display(), status_text(status))
+/// `rm_statuses`: FILETYPE"21", see [`crate::rm_statuses`].
+pub fn failed_text(what: &str, name: &str, path: &Path, status: Status, rm_statuses: bool) -> String {
+    let status = if rm_statuses { crate::rm_statuses::text(status) } else { status_text(status) };
+    format!("{what} {name} ({}) failed with the status {status}", path.display())
 }
 
 /// Why a file which was left open could not be closed at the end.

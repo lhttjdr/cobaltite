@@ -19,6 +19,7 @@
 **`RETURN-CODE` は `COMP` なので、引数として受け取るプログラムには `COMP-5` ではなく `COMP` が必要です**（HRCDRHCDIR5S、GUID-A34A0AD2）。影響するのは `CALL ... USING RETURN-CODE` があり、相手のプログラムが `COMP-5` を使う場合です。そこでは値 1 が 16777216 になります：
 
 ```cobol
+      $SET NOP64
        IDENTIFICATION DIVISION.
        PROGRAM-ID. MAIN.
        PROCEDURE DIVISION.
@@ -44,6 +45,7 @@
 ```
 
 - **対処：**引数を `PIC S9(9) COMP` と記述するか、`RETURN-CODE` を `COMP-5` にする `RTNCODE-TYPE"COMP5"` を設定します。どちらも 1 を表示します。
+- **プラットフォームが与えられないと `RETURN-CODE` の長さは分からず**、この `CALL` は拒否されます。この例のように `NOP64` で 4 バイトとするか、`platform` を設定してください（[長さが現れる場所](directives.md)）。8 バイトのときは、引数を `PIC S9(18) COMP` と書きます。
 - `COMP` の引数は以前は誤りで、現在は正しい値です。変更は不要です。
 - `RTNCODE-SIZE"2"` と `RTNCODE-TYPE"COMP5"` では引数は `PIC S9(4) COMP-5` です。以前は `COMP` として読まれました。
 - 影響しないもの：`CALL` の後の `RETURN-CODE`、実行の状態、`CALL ... GIVING`。

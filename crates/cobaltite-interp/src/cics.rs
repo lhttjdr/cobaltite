@@ -22,6 +22,7 @@ use crate::description::cics::exec::{
     eib, has, option, quoted, raised, wrong, Commands, Containers, Control, Done, Executes, Exit, Raise, State, Stop, Stores, Taken, Target, Tasks,
 };
 use crate::description::{Description, ItemName, Value};
+use crate::memory::STORAGE;
 use crate::{External, Frame, Loaded, Machine, Problem, Result1};
 
 /// What there is of CICS while a task is executed.
@@ -415,7 +416,7 @@ impl<'a> Machine<'a> {
         self.eib_number("EIBCALEN", length);
         let has_commarea = self.programs[id].cics.as_ref().is_some_and(|c| c.has_commarea);
         let parameters = if has_commarea { vec![commarea] } else { Vec::new() };
-        Ok(Frame { program: id, base, parameters, returning: None, performs: Vec::new(), ends: Default::default(), then, declarative: None, copies: Vec::new(), object: None, local: base, saved: Default::default(), again: None, given_null: Vec::new(), first_returned: None, held: Vec::new(), invoke_held: Vec::new() })
+        Ok(Frame { program: id, base, parameters, returning: None, performs: Vec::new(), ends: Default::default(), then, declarative: None, copies: Vec::new(), object: None, local: base, saved: Default::default(), again: None, given_null: Vec::new(), omitted_values: Vec::new(), first_returned: None, held: Vec::new(), invoke_held: Vec::new() })
     }
 
     fn transfer(&mut self, c: &'a Cics) -> Done<Next> {
@@ -443,7 +444,7 @@ impl<'a> Machine<'a> {
         // The one which the program got stays where it is, so that the one before
         // gets what is put into it.
         let is_same = commarea == self.cics.levels[level].commarea;
-        let copy = commarea.clone().filter(|_| !is_same).map(|c| (self.unknown.taken(&c), self.memory[c].to_vec()));
+        let copy = commarea.clone().filter(|_| !is_same).map(|c| (self.unknown.taken(&c), self.memory.during(STORAGE, || self.memory[c].to_vec())));
         self.give_up_memory(start);
         let commarea = match copy {
             Some((taken, copy)) => {
@@ -501,7 +502,11 @@ impl<'a> Machine<'a> {
             self.eib_number("EIBCALEN", l.length);
         }
         while self.callers.len() > depth {
-            self.current = self.callers.pop().expect("there are more");
+            let left = std::mem::replace(&mut self.current, self.callers.pop().expect("there are more"));
+            // The frame of a GLOBAL declarative only looks at the storage of a call.
+            if left.local != left.base && left.declarative.is_none() {
+                self.for_calls -= self.programs[left.program].memory.len();
+            }
         }
         self.cics.left(depth);
         self.came_back_to(depth);
@@ -595,7 +600,7 @@ impl<'a> Executes for Machine<'a> {
     }
 
     fn bytes(&self, at: usize, length: usize) -> &[u8] {
-        &self.memory[at..at + length]
+        self.memory.during(STORAGE, || &self.memory[at..at + length])
     }
 
     /// Exactly the bytes sent, which can go on past the item (FROM with FROMLENGTH).

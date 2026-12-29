@@ -2,7 +2,8 @@
 //! (alone, in a group, an element of a table, LINKAGE, EXTERNAL, LOCAL-STORAGE, a part by reference modification).
 //!
 //! Each statement meets each kind of target [`ROUNDS`] times, with a source and with places chosen by a fixed seed, so that the
-//! programs are the same in each run. One such meeting is a [`Snippet`]: a program of its own, with what it calls. Many of them go
+//! programs are the same in each run. After these come the statements with a number whose bytes are not one ([`Contents`]): the three ways have
+//! to stop at the same statement, or go on alike. One such meeting is a [`Snippet`]: a program of its own, with what it calls. Many of them go
 //! into one source, whose first program calls them in turn; when that source shows a difference, or does not come to its end, each
 //! snippet runs alone.
 
@@ -153,9 +154,75 @@ const STATEMENTS: &[(&str, &str, &str)] = &[
     ("call-name-in-item", "MOVE '{sub}' TO P CALL P USING {t}", "DISPLAY A MOVE {v} TO A EXIT PROGRAM."),
 ];
 
+/// Where a statement reads a number, besides [`STATEMENTS`]: `{t}` is the number, and [`MORE_DATA`] has the other items.
+const NUMBER_STATEMENTS: &[(&str, &str, &str)] = &[
+    ("display", "DISPLAY {t}", ""),
+    ("move-to-number", "MOVE {t} TO R DISPLAY R", ""),
+    ("move-to-text", "MOVE {t} TO X1 DISPLAY X1", ""),
+    ("move-to-edited", "MOVE {t} TO Z1 DISPLAY Z1", ""),
+    ("move-to-itself", "MOVE {t} TO {t}", ""),
+    ("add-to-number", "ADD {t} TO R DISPLAY R", ""),
+    ("add-one", "ADD 1 TO {t}", ""),
+    ("multiply-zero", "MULTIPLY 0 BY {t}", ""),
+    ("compute-times-zero", "COMPUTE R = {t} * 0 DISPLAY R", ""),
+    ("compute-power-zero", "COMPUTE R = {t} ** 0 ON SIZE ERROR DISPLAY 'SIZE' END-COMPUTE DISPLAY R", ""),
+    ("divide-zero", "DIVIDE {t} BY 0 GIVING R ON SIZE ERROR DISPLAY 'SIZE' END-DIVIDE DISPLAY R", ""),
+    ("relation-one", "IF {t} = 1 DISPLAY 'ONE' ELSE DISPLAY 'NOT' END-IF", ""),
+    ("relation-large", "IF {t} < 9999999 DISPLAY 'LESS' ELSE DISPLAY 'NOT' END-IF", ""),
+    ("relation-text", "IF {t} = 'ABC' DISPLAY 'ABC' ELSE DISPLAY 'NOT' END-IF", ""),
+    ("relation-item", "IF {t} = X1 DISPLAY 'SAME' ELSE DISPLAY 'NOT' END-IF", ""),
+    ("relation-zero", "IF {t} = ZERO DISPLAY 'ZERO' ELSE DISPLAY 'NOT' END-IF", ""),
+    ("relation-high", "IF {t} = HIGH-VALUES DISPLAY 'HIGH' ELSE DISPLAY 'NOT' END-IF", ""),
+    ("relation-itself", "IF {t} = {t} DISPLAY 'SAME' ELSE DISPLAY 'NOT' END-IF", ""),
+    ("relation-nothing", "IF {t} = 1 CONTINUE END-IF", ""),
+    ("relation-not-reached", "IF R = 7 AND {t} = 1 DISPLAY 'BOTH' ELSE DISPLAY 'NOT' END-IF", ""),
+    ("relation-second", "IF R = 0 AND {t} = 1 DISPLAY 'BOTH' ELSE DISPLAY 'NOT' END-IF", ""),
+    ("sign", "IF {t} IS POSITIVE DISPLAY 'POSITIVE' ELSE DISPLAY 'NOT' END-IF", ""),
+    ("evaluate-range", "EVALUATE {t} WHEN 1 THRU 5 DISPLAY 'LOW' WHEN 6 DISPLAY 'SIX' WHEN OTHER DISPLAY 'OTHER' END-EVALUATE", ""),
+    ("evaluate-any", "EVALUATE {t} WHEN ANY DISPLAY 'ANY' END-EVALUATE", ""),
+    ("evaluate-also", "EVALUATE R ALSO {t} WHEN 7 ALSO 1 DISPLAY 'BOTH' WHEN OTHER DISPLAY 'OTHER' END-EVALUATE", ""),
+    ("perform-until", "PERFORM UNTIL {t} NOT = 1 MOVE 0 TO {t} END-PERFORM", ""),
+    ("perform-times-nothing", "PERFORM {t} TIMES CONTINUE END-PERFORM", ""),
+    ("perform-varying-from", "PERFORM VARYING R FROM {t} BY 1 UNTIL R > 3 DISPLAY R END-PERFORM", ""),
+    ("perform-varying-by", "PERFORM VARYING R FROM 1 BY {t} UNTIL R > 0 DISPLAY R END-PERFORM", ""),
+    ("go-to-depending", "GO TO P1 P2 DEPENDING ON {t} DISPLAY 'ON'.\nP1.\nDISPLAY 'P1'.\nP2.\nDISPLAY 'P2'", ""),
+    ("set-index", "SET IX TO {t} SET R TO IX DISPLAY R", ""),
+    ("set-index-up", "SET IX TO 1 SET IX UP BY {t} SET R TO IX DISPLAY R", ""),
+    ("search-when", "SET IX TO 1 SEARCH E1 AT END DISPLAY 'END' WHEN {t} = 1 DISPLAY 'FOUND' END-SEARCH", ""),
+    ("search-varying", "SET IX TO 1 SEARCH E1 VARYING {t} AT END DISPLAY 'END' WHEN E1 (IX) = 'b' DISPLAY 'FOUND' END-SEARCH", ""),
+    ("string-from", "STRING {t} DELIMITED BY SIZE INTO Y1 DISPLAY Y1", ""),
+    ("string-pointer", "STRING X1 DELIMITED BY SIZE INTO Y1 POINTER {t} ON OVERFLOW DISPLAY 'OVER' END-STRING DISPLAY Y1", ""),
+    ("unstring-pointer", "UNSTRING X1 INTO Y1 POINTER {t} ON OVERFLOW DISPLAY 'OVER' END-UNSTRING DISPLAY Y1", ""),
+    ("unstring-tallying", "UNSTRING X1 DELIMITED BY ',' INTO Y1 TALLYING {t}", ""),
+    ("unstring-count", "UNSTRING X1 DELIMITED BY ',' INTO Y1 COUNT {t}", ""),
+    ("inspect-tallying-into", "INSPECT X1 TALLYING {t} FOR ALL 'A'", ""),
+    ("function-mod", "COMPUTE R = FUNCTION MOD(FUNCTION INTEGER({t}) 2) DISPLAY R", ""),
+    ("function-reverse", "MOVE FUNCTION REVERSE({t}) TO X1 DISPLAY X1", ""),
+    ("function-char", "MOVE FUNCTION CHAR({t}) TO X1", ""),
+    ("initialize-by", "INITIALIZE R REPLACING NUMERIC DATA BY {t} DISPLAY R", ""),
+    ("accept-date", "ACCEPT {t} FROM DATE MOVE 1 TO {t}", ""),
+];
+
+/// For [`NUMBER_STATEMENTS`].
+const MORE_DATA: &str = "01 X1 PIC X(8) VALUE 'ABCDEFGH'.\n01 Y1 PIC X(12) VALUE 'hijklmnopqrs'.\n01 Z1 PIC ZZ,ZZ9.99-.\n01 W1 VALUE 'abcde'.\n   05 E1 PIC X OCCURS 5 INDEXED BY IX.\n";
+
+/// What is in a number instead of a value.
+struct Contents {
+    name: &'static str,
+    /// What is moved to the group around it. `None`: nothing was ever put into it.
+    moved: Option<&'static str>,
+}
+
+const CONTENTS: &[Contents] = &[
+    Contents { name: "unset", moved: None },
+    Contents { name: "letters", moved: Some("ALL '1A5B'") },
+    Contents { name: "spaces", moved: Some("SPACES") },
+    Contents { name: "low", moved: Some("LOW-VALUES") },
+];
+
 #[derive(Clone, Debug)]
 pub struct Snippet {
-    /// `<dialect> <statement> <target> <its place> from <source> <its place>`.
+    /// `<dialect> <statement> <target> <its place> from <source> <its place>`, and for a number which has none `with <T or S> <contents>`.
     pub name: String,
     pub dialect: String,
     /// The programs of it, the first being `{id}`, which the first of the source calls; the others start with `{id}` too.
@@ -224,20 +291,33 @@ fn item(x: &str, kind: &Kind, place: Place, value: &str) -> Item {
     item
 }
 
-fn snippet(dialect: &str, statement: &(&str, &str, &str), target: (&Kind, Place, &str), source: (&Kind, Place, &str)) -> Snippet {
+fn snippet(dialect: &str, statement: &(&str, &str, &str), target: (&Kind, Place, &str), source: (&Kind, Place, &str), wrong: Option<(&str, &Contents)>) -> Snippet {
     let (name, form, sub) = statement;
-    let (t, s) = (item("T", target.0, target.1, target.2), item("S", source.0, source.1, source.2));
+    let (mut t, mut s) = (item("T", target.0, target.1, target.2), item("S", source.0, source.1, source.2));
     let has_source = form.contains("{s}");
     let mut title = format!("{dialect} {name} {} {:?}", target.0.name, target.1);
+    if let Some((x, contents)) = wrong {
+        let item = if x == "T" { &mut t } else { &mut s };
+        match contents.moved {
+            None => item.before.clear(),
+            Some(moved) => item.before.push_str(&format!("MOVE {moved} TO {}\n", item.whole)),
+        }
+    }
     let used: Vec<&Item> = if has_source { vec![&t, &s] } else { vec![&t] };
     if has_source {
         title.push_str(&format!(" from {} {:?}", source.0.name, source.1));
     }
+    if let Some((x, contents)) = wrong {
+        title.push_str(&format!(" with {x} {}", contents.name));
+    }
     let own = |f: fn(&Item) -> &String| used.iter().map(|i| f(i).as_str()).collect::<String>();
     let does = form.replace("{s}", &s.name).replace("{t}", &t.name).replace("{sub}", "{id}C");
     let shown: String = used.iter().map(|i| format!("DISPLAY {} '|' {} '|'\n", i.name, i.whole)).collect();
-    let body = format!("{}{does}\n{shown}", used.iter().map(|i| i.before.as_str()).collect::<String>());
-    let common = "01 I PIC 9(4) COMP VALUE 1.\n01 R PIC S9(5) VALUE 0.\n01 P PIC X(8).\n".replace("VALUE 1.", if form.contains("(I)") || t.name.contains("(I)") || s.name.contains("(I)") { "VALUE 2." } else { "VALUE 1." });
+    // Where it stops is seen: the item is shown after the statement, which would stop too.
+    let (first, last) = if wrong.is_some() { ("DISPLAY 'IN'\n", "DISPLAY 'DONE'\n") } else { ("", "") };
+    let body = format!("{}{first}{does}\n{last}{shown}", used.iter().map(|i| i.before.as_str()).collect::<String>());
+    let more = if NUMBER_STATEMENTS.iter().any(|n| n.0 == *name) { MORE_DATA } else { "" };
+    let common = "01 I PIC 9(4) COMP VALUE 1.\n01 R PIC S9(5) VALUE 0.\n01 P PIC X(8).\n".replace("VALUE 1.", if form.contains("(I)") || t.name.contains("(I)") || s.name.contains("(I)") { "VALUE 2." } else { "VALUE 1." }) + more;
     let local = match own(|i| &i.local) {
         l if l.is_empty() => l,
         l => format!("LOCAL-STORAGE SECTION.\n{l}"),
@@ -293,7 +373,35 @@ pub fn snippets() -> Vec<Snippet> {
                     };
                     let (to, source) = (place(&mut r, kind), r.one(KINDS));
                     let from = place(&mut r, source);
-                    let made = snippet(dialect, statement, (kind, to, r.one(kind.values)), (source, from, r.one(source.values)));
+                    let made = snippet(dialect, statement, (kind, to, r.one(kind.values)), (source, from, r.one(source.values)), None);
+                    if seen.insert(made.name.clone()) {
+                        all.push(made);
+                    }
+                }
+            }
+        }
+    }
+    // Last, so that few of them are in one source with those which come to their end.
+    for (d, dialect) in ["MF", "IBM", "GC"].into_iter().enumerate() {
+        for (n, statement) in STATEMENTS.iter().chain(NUMBER_STATEMENTS).enumerate() {
+            for (k, kind) in KINDS.iter().enumerate().filter(|(_, k)| can_be_no_number(k)) {
+                for x in ["T", "S"].into_iter().filter(|x| statement.1.contains(&format!("{{{}}}", x.to_lowercase()))) {
+                    let mut r = Random((((d + 3) * 1000 + n) * 1000 + k * 2 + usize::from(x == "S")) as u64);
+                    let contents = r.one(CONTENTS);
+                    // What is moved to it goes to the group around it.
+                    let place = |r: &mut Random| loop {
+                        let p = *r.one(PLACES);
+                        let is_in_group = !matches!(p, Place::Alone | Place::Linkage | Place::External | Place::Local | Place::Part);
+                        if p != Place::Part && (is_in_group || contents.moved.is_none()) {
+                            return p;
+                        }
+                    };
+                    let wrong = (kind, place(&mut r), kind.values[0]);
+                    let numbers: Vec<&Kind> = KINDS.iter().filter(|k| k.class == Class::Number).collect();
+                    let valid = *r.one(&numbers);
+                    let valid = (valid, *r.one(&[Place::Alone, Place::Field, Place::ElementByItem]), valid.values[0]);
+                    let (target, source) = if x == "T" { (wrong, valid) } else { (valid, wrong) };
+                    let made = snippet(dialect, statement, target, source, Some((x, contents)));
                     if seen.insert(made.name.clone()) {
                         all.push(made);
                     }
@@ -302,6 +410,11 @@ pub fn snippets() -> Vec<Snippet> {
         }
     }
     all
+}
+
+/// Whether some bytes are no number of this kind: not for binary and floating ones.
+fn can_be_no_number(kind: &Kind) -> bool {
+    kind.name.starts_with("display") || kind.name.starts_with("packed")
 }
 
 /// One source with these snippets, which are of one dialect.

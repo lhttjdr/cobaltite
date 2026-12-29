@@ -11,7 +11,8 @@
 //! `accept UCA042` runs it with `--unspecified UCA042=unguaranteed`. `compiled no`: it is refused before the run, by `compile` or by the compiled program before it
 //! displays anything, for the reason of `--- told`. `format`, `sql` and `preprocess yes` are options of the command. Then come the source, `--- input` (the description of the input), `--- out` (what the program displays),
 //! `--- warned` (the warnings before the first statement, one a line, or `nothing`), `--- told` (why the run stops) and
-//! `--- java` (the same in Java).
+//! `--- java` (the same in Java). Where Windows does something else than UNIX by the page: `--- windows status` with the status, `--- windows out` and
+//! `--- windows told`, and `--- windows has` with lines `<text> => <text>` for what its program and its description have there instead.
 #![allow(dead_code)]
 
 use std::fs;
@@ -64,10 +65,21 @@ pub fn cases() -> Vec<Case> {
         let facts: Vec<&str> = facts.split(' ').collect();
         let fact = |name: &str| facts.iter().position(|f| *f == name).map(|i| facts[i + 1].to_string());
         let sections: Vec<(&str, &str)> = parts.map(|p| p.split_once('\n').unwrap_or((p, ""))).collect();
-        let section = |name: &str| sections.iter().find(|(n, _)| *n == name).map(|(_, t)| t.trim_end_matches('\n').to_string());
+        let of_any = |name: &str| sections.iter().find(|(n, _)| *n == name).map(|(_, t)| t.trim_end_matches('\n').to_string());
+        let of_windows = |name: &str| of_any(&format!("windows {name}")).filter(|_| cfg!(windows));
+        // One which ends well on Windows is not told why it stops elsewhere.
+        let section = |name: &str| match of_windows(name) {
+            None if name == "told" && of_windows("status").is_some_and(|s| s == "0") => None,
+            found => found.or_else(|| of_any(name)),
+        };
+        let own = |text: String| of_windows("has").iter().flat_map(|t| t.lines()).fold(text, |text, line| {
+            let (from, to) = line.split_once(" => ").unwrap();
+            assert!(text.contains(from) || section("input").is_some_and(|i| i.contains(from)), "{title}: {from}");
+            text.replace(from, to)
+        });
         Case {
             place: format!("{}-{number}", title.split(' ').next().unwrap()),
-            ends_well: fact("status").unwrap() == "0",
+            ends_well: of_windows("status").or_else(|| fact("status")).unwrap() == "0",
             dialect: fact("dialect").unwrap(),
             encoding: fact("encoding"),
             format: fact("format").unwrap_or_else(|| "FREE".into()),
@@ -82,8 +94,8 @@ pub fn cases() -> Vec<Case> {
                 "stops" => Java::Stops,
                 other => panic!("{title}: java {other}"),
             },
-            source: format!("{source}\n"),
-            input: section("input"),
+            source: own(format!("{source}\n")),
+            input: section("input").map(own),
             out: section("out").unwrap(),
             warned: section("warned").filter(|w| w != "nothing"),
             told: section("told"),

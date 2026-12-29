@@ -195,6 +195,7 @@ fn what_rm_has_of_its_own_sjz1742952238557_rdi1742952335634() {
 #[test]
 fn subscripts_and_sort_by_dialect_hrlhlhclanu045f002_hrlhlhpdfc04() {
     use cobaltite_rules::ComputedSubscripts::{self, OfIntegers, Truncated};
+    use cobaltite_rules::SortRegisters::{Constant, ReadBySort};
     use cobaltite_rules::UnboundedReceiver::{ActualLength, BeyondStorage, NotTold};
     let f = Folder::new("subscripts-and-sort");
     let load = |key: &str, value: &str| {
@@ -212,6 +213,11 @@ fn subscripts_and_sort_by_dialect_hrlhlhclanu045f002_hrlhlhpdfc04() {
         assert_eq!(load("sort-places", value).unwrap().restricts_sort_places, expected, "{value}");
     }
     assert!(load("sort-places", "true").unwrap_err().contains("\"any\", \"restricted\""));
+    // Enterprise COBOL 6.4 Language Reference, pp. 21 to 30; HRLHLHCLANU020. What the graph does by them is DFL-687 to 690.
+    for (value, expected) in [("'read-by-sort'", Some(ReadBySort)), ("'constant'", Some(Constant)), ("'unknown'", None)] {
+        assert_eq!(load("sort-registers", value).unwrap().sort_registers, expected, "{value}");
+    }
+    assert!(load("sort-registers", "true").unwrap_err().contains("\"read-by-sort\", \"constant\""));
     // OCCURS UNBOUNDED: p. 210 of the Language Reference of Enterprise COBOL 6.5; HRLHLHPDF40F tells only of the greatest length.
     for (value, expected) in [("'actual-length'", Some(ActualLength)), ("'not-told'", Some(NotTold)), ("'beyond-storage'", Some(BeyondStorage)), ("'unknown'", None)] {
         assert_eq!(load("unbounded-receiver", value).unwrap().unbounded_receiver, expected, "{value}");
@@ -344,7 +350,7 @@ fn rules_for_executing() {
     let sets = sets.map(|s| format!("{:#?}", f.load(s).unwrap().run.complete().unwrap()));
     let [first, others @ ..] = &sets;
     // These are for Micro Focus, the standard, or for options of IBM.
-    let others_have = ["remainder_of_stored_quotient", "wraps_binaries", "cuts_comp_5_moves", "screens:", "surroundings", "quote_is_apostrophe", "has_lilian_dates", "lines_of_micro_focus", "missing_for_update", "size_errors", "takes_fractional_positions", "unstrings_any_usage", "numval_has_comma"];
+    let others_have = ["remainder:", "wraps_binaries", "cuts_comp_5_moves", "screens:", "surroundings", "quote_is_apostrophe", "has_lilian_dates", "lines_of_micro_focus", "missing_for_update", "size_errors", "fractional_position", "unstring_items", "numval_comma"];
     let is_other = |a: &str| others_have.iter().any(|k| a.contains(k));
     let same = |(n, a): &(usize, &str)| a.contains(':') && !is_other(a) && others.iter().all(|o| o.lines().nth(*n) == Some(*a));
     let same: Vec<_> = first.lines().enumerate().filter(same).collect();
@@ -352,18 +358,18 @@ fn rules_for_executing() {
 
     // run.configuration too, which is not set for Fujitsu: its manuals were not checked for it. All
     // but run.communication, which B1WD-3304-05ENZ0 chapter 2 tells (see below).
-    assert_eq!(Rules::of(Dialect::Fujitsu).run.complete().unwrap_err().len(), 81);
+    assert_eq!(Rules::of(Dialect::Fujitsu).run.complete().unwrap_err().len(), 83);
     // Not what the manual does not tell, or where what it tells is none of the values.
     let missing = Rules::of(Dialect::MicroFocus).run.complete().unwrap_err();
     // Since Micro Focus has its own classes, run.objects is known too.
-    assert_eq!(missing.len(), 3);
+    assert_eq!(missing.len(), 1);
     assert!(!missing.contains(&"run.objects") && !missing.contains(&"run.recursion"), "{missing:?}");
     assert_eq!(Rules::of(Dialect::MicroFocus).run.recursion, Some(cobaltite_rules::Recursion::MicroFocus));
     assert!(missing.contains(&"run.sort.sort-return"), "{missing:?}");
     assert!(!missing.contains(&"run.files.advancing-names"), "{missing:?}");
     // Programs which do not depend on these can be executed.
     assert_eq!(Rules::of(Dialect::MicroFocus).for_programs().unwrap().unknown, missing);
-    assert_eq!(Rules::of(Dialect::Fujitsu).for_programs().unwrap_err().len(), 81);
+    assert_eq!(Rules::of(Dialect::Fujitsu).for_programs().unwrap_err().len(), 83);
     f.write("x.toml", "format = 1\nname = 'x'\nextends = ['GC']\n[run]\ninspect = 'by-position'\n[run.sort]\nrecords = 'unknown'\n");
     let run = f.load(&["x.toml"]).unwrap().run;
     assert_eq!((run.inspects_by_phrase, run.complete()), (Some(false), Err(vec!["run.sort.records"])));
@@ -503,7 +509,8 @@ fn moves_and_comparisons() {
     let compared = |r: &Rules, a, b| (r.comparisons.get(a, b), r.comparisons.get(b, a));
     assert_eq!(compared(&ibm, ComputationalInteger, Alphanumeric), (Some(false), Some(false)));
     assert_eq!(compared(&gc, ComputationalInteger, Alphanumeric), (Some(true), Some(true)));
-    assert_eq!(compared(&mf, ComputationalInteger, Alphanumeric), (None, None));
+    // As if moved to an item of USAGE DISPLAY, whatever the usage of the integer (HRLHLHPDF60C).
+    assert_eq!(compared(&mf, ComputationalInteger, Alphanumeric), (Some(true), Some(true)));
     for r in [&ibm, &gc] {
         for (a, b) in ItemKind::ALL.into_iter().flat_map(|a| ItemKind::ALL.map(|b| (a, b))) {
             assert!(r.moves.get(a, b).is_some(), "{} {a:?} {b:?}", r.name);

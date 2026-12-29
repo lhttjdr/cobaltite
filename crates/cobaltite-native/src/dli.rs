@@ -145,12 +145,13 @@ impl Executes for DliRun<'_> {
 
     fn area(&self, a: &u32) -> Result<Range<usize>, Problem> {
         // All of its bytes are there, as the interpreter's `argument_range` finds them.
-        let (ptr, room) = self.located(*a, ARGUMENT, self.area_size(a) as u64);
+        let size = self.command().0.places[*a as usize].size;
+        let (ptr, room) = self.located(*a, ARGUMENT, size);
         Ok(ptr as usize..ptr as usize + room as usize)
     }
 
-    fn area_size(&self, a: &u32) -> usize {
-        self.command().0.places[*a as usize].size as usize
+    fn area_length(&self, a: &u32) -> Result<usize, Problem> {
+        Ok(self.place(*a).len())
     }
 
     fn block(&self, t: &u32) -> Result<Range<usize>, Problem> {

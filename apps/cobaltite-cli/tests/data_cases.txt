@@ -3994,7 +3994,7 @@ END PROGRAM M.
 --- told
 the length of A is not known: no PICTURE
 === DAT-186 a picture in a group is refused (HRLHLHPDF40G (ED 2.1 en))
---- status stops run wrong compiled wrong java wrong check wrong graph n/a
+--- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -4006,6 +4006,8 @@ DISPLAY "RAN"
 STOP RUN.
 END PROGRAM M.
 --- out
+--- told
+A cannot have a PICTURE clause, as it has items in it, and the clause is only for elementary items
 === DAT-187 names left out and FILLER (HRLHLHPDF408 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -5045,7 +5047,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 === DAT-242 two EXTERNAL records of one outside name are refused (HRLHLHPDF409 (ED 2.1 en))
---- status stops run wrong compiled wrong java wrong check wrong graph n/a
+--- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -5057,6 +5059,8 @@ DISPLAY "RAN"
 STOP RUN.
 END PROGRAM M.
 --- out
+--- told
+F has the external name N, as E has, but those of a program have to differ (HRLHLHPDF409)
 === DAT-243 GLOBAL: a contained program uses the item, its subordinates and its level 88 (HRLHLHPDF40A (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -7145,7 +7149,7 @@ END PROGRAM M.
 A=4 B=8 D=2
 === DAT-355 RENAMES of a level 77 (HRLHLHPDF40L (ED 2.1 en))
 --- status 0 run yes compiled yes java no check no graph yes
---- not yet not supported in Java: R, which RENAMES an item of level 77
+--- not yet not supported in Java: R, which RENAMES an item of level 01 or 77
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -7414,3 +7418,20 @@ END PROGRAM M.
 --- out
 --- told
 R is a level 66 itself, which another one cannot rename here (HRLHLHPDF40L, rule types.renames-of-renames)
+=== DAT-429 RENAMES of an elementary item of level 01 (HRLHLHPDF40L (ED 2.1 en))
+--- status 0 run yes compiled yes java no check no graph yes
+--- not yet not supported in Java: R, which RENAMES an item of level 01 or 77
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X(2) VALUE "AB".
+66 R RENAMES A.
+PROCEDURE DIVISION.
+DISPLAY R
+STOP RUN.
+END PROGRAM M.
+--- out
+AB
+--- items
+A R

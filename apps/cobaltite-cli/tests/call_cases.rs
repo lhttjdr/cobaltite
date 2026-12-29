@@ -4,7 +4,10 @@
 //!
 //! A case starts with `=== <id> <what it is> (<page>)`; `calls-012` is the row CALLS-012 of the table. The line after it has the status (`stops`: any but that of a program which ended
 //! well; with `windows` behind it that of Windows, which takes all of the number, where the others keep its low 8 bits), the dialect, and for compiled programs and Java `yes`, `no` (refused there, not yet, with the words of `--- not yet`: `not_yet/mod.rs`) or `wrong` (a known defect,
-//! `defect` in the table: not run here; who corrects it writes `yes`).
+//! `defect` in the table: what the case has is what the page tells, and the test fails when that way does it; who corrects it writes `yes`)
+//! or `open` (`unsettled` in the table: not run here). `run` can have them too, and is `yes` without. `unspecified URR061` is a point of
+//! `docs/unspecified-behaviour.md` which stops the program by default: each way is run so first, and then with the point accepted,
+//! which is what the case has. A line `*>file <name>` starts another file, given to the command after the first.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -17,17 +20,23 @@ mod selection;
 
 use not_yet::NotYet;
 
-const RULES: &str = "format = 1\nname = 'unix-mf'\nextends = ['MF']\nplatform = 'unix'\n";
+/// Addresses of 4 bytes, but for the cases with `$SET P64`, which is the default without the rule (micro_focus_p64.rs of cobaltite-interp).
+const RULES: &str = "format = 1\nname = 'unix-mf'\nextends = ['MF']\nplatform = 'unix'\n[storage]\naddress = 4\n";
 
 struct Case {
     title: String,
     status: Option<i32>,
     dialect: String,
+    run: String,
     compiled: String,
     java: String,
     source: String,
+    /// The other files, by their names.
+    others: Vec<(String, String)>,
     out: String,
     told: Option<String>,
+    /// The code of a point which stops the program by default: the case is what it does where the point is accepted.
+    unspecified: Option<String>,
 }
 
 fn cases() -> Vec<Case> {
@@ -40,6 +49,9 @@ fn cases() -> Vec<Case> {
         let fact = |name: &str| facts[facts.iter().position(|f| *f == name).unwrap_or_else(|| panic!("{title}: no {name}")) + 1].to_string();
         let (source, rest) = rest.split_once("--- out\n").unwrap();
         let (out, told) = rest.split_once("--- told\n").map_or((rest, None), |(out, told)| (out, Some(told.trim_end().to_string())));
+        let mut files = source.split("*>file ");
+        let source = files.next().unwrap();
+        let others = files.map(|f| f.split_once('\n').unwrap()).map(|(name, text)| (name.to_string(), text.to_string())).collect();
         all.push(Case {
             title: title.to_string(),
             status: match facts.iter().position(|f| *f == "windows").filter(|_| cfg!(windows)) {
@@ -47,14 +59,71 @@ fn cases() -> Vec<Case> {
                 None => fact("status").parse().ok(),
             },
             dialect: fact("dialect"),
+            run: if facts.contains(&"run") { fact("run") } else { "yes".to_string() },
             compiled: fact("compiled"),
             java: fact("java"),
             source: source.to_string(),
+            others,
             out: out.trim_end_matches('\n').to_string(),
             told,
+            unspecified: facts.iter().position(|f| *f == "unspecified").map(|at| facts[at + 1].to_string()),
         });
     }
     all
+}
+
+/// Each row of the table which names this test has its case, and each case its row, and both tell the same of it.
+#[test]
+fn table_and_cases() {
+    let table = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../design/cases/calls.tsv")).unwrap();
+    let cases = cases();
+    let id = |c: &Case| c.title.split(' ').next().unwrap().to_uppercase();
+    let mut wrong = Vec::new();
+    let mut rows = Vec::new();
+    for line in table.lines().skip(1) {
+        let row: Vec<&str> = line.split('\t').collect();
+        assert_eq!(row.len(), 9, "{line}");
+        rows.push(row[0].to_string());
+        let Some(case) = cases.iter().find(|c| id(c) == row[0]) else {
+            // A row of another test, or of a form which nobody looked at.
+            if row[7].contains("call_cases.rs") {
+                wrong.push(format!("{} has no case", row[0]));
+            }
+            continue;
+        };
+        let marks = [&case.run, &case.compiled, &case.java];
+        let state = match () {
+            _ if marks.iter().any(|m| *m == "open") => "unsettled",
+            _ if marks.iter().any(|m| *m == "wrong") => "defect",
+            _ => "ok",
+        };
+        // What Java does not do yet can be a defect of it, and what no page settles can be what the three ways agree on.
+        let is_other = row[8] == "refused" || row[8] == "unsettled" || row[8] == "defect" && marks.iter().any(|m| *m == "no");
+        if state != row[8] && !(state == "ok" && is_other) {
+            wrong.push(format!("{} is {} in the table, and {state} by its case", row[0], row[8]));
+        }
+        // One which is open is not run here.
+        if row[7].contains("apps/cobaltite-cli/tests/call_cases.rs::call_cases") == (state == "unsettled") {
+            wrong.push(format!("{} names another test", row[0]));
+        }
+        let known = ["yes", "no", "wrong", "open"];
+        wrong.extend(marks.iter().filter(|m| !known.contains(&m.as_str())).map(|m| format!("{}: {m}", row[0])));
+    }
+    let ids: Vec<String> = cases.iter().map(id).collect();
+    wrong.extend(ids.iter().filter(|i| !rows.contains(i)).map(|i| format!("{i} has no row")));
+    for all in [&ids, &rows] {
+        wrong.extend((1..all.len()).filter(|&i| all[..i].contains(&all[i])).map(|i| format!("{} is there twice", all[i])));
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// What is wrong with what a program did, by the mark of its case.
+fn compared(case: &Case, how: &str, mark: &str, o: &Output, accepts: bool) -> Option<String> {
+    match (mark, fits(case, o, accepts)) {
+        ("wrong", true) => Some(format!("{how}: right now; write `yes` in the case and change its row in the table")),
+        ("wrong", false) | (_, true) => None,
+        (_, false) => Some(format!("{how}: {}", shown(o))),
+    }
 }
 
 fn shown(o: &Output) -> String {
@@ -62,7 +131,12 @@ fn shown(o: &Output) -> String {
 }
 
 /// Whether the program did what the case has.
-fn fits(case: &Case, o: &Output) -> bool {
+///
+/// `accepts`: with the point accepted which stops it by default.
+fn fits(case: &Case, o: &Output, accepts: bool) -> bool {
+    if let (Some(code), false) = (&case.unspecified, accepts) {
+        return !o.status.success() && o.stdout.is_empty() && String::from_utf8_lossy(&o.stderr).contains(&format!("({code} "));
+    }
     let is_status = match case.status {
         Some(status) => o.status.code() == Some(status),
         None => !o.status.success(),
@@ -90,13 +164,30 @@ fn call_cases() {
     fs::write(&rules, RULES).unwrap();
     let cases = cases();
     assert!(cases.len() > 150, "{} cases", cases.len());
-    let cobaltite = |command: &str, case: &Case, folder: &Path| {
+    // The guide has the messages of a REDEFINES longer than an EXTERNAL record.
+    for id in ["calls-660 ", "calls-661 "] {
+        let told = cases.iter().find(|c| c.title.starts_with(id)).and_then(|c| c.told.clone()).unwrap();
+        for page in [include_str!("../../../docs/using/status.md"), include_str!("../../../docs/zh/using/status.md"), include_str!("../../../docs/ja/using/status.md")] {
+            assert!(page.contains(&format!("`{told}`")), "{told}");
+        }
+    }
+    // And that of a program which calls itself without end.
+    let told = cases.iter().find(|c| c.title.starts_with("calls-665 ")).and_then(|c| c.told.clone()).unwrap();
+    let message = told.strip_prefix("R ").unwrap();
+    for page in [include_str!("../../../docs/using/control-flow.md"), include_str!("../../../docs/zh/using/control-flow.md"), include_str!("../../../docs/ja/using/control-flow.md")] {
+        assert!(page.contains(&format!("`… {message}: …`")), "{message}");
+    }
+    let cobaltite = |command: &str, case: &Case, folder: &Path, accepts: bool| {
         let mut c = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
         c.arg(command).args(["--format", "FREE", "--dialect"]).arg(&case.dialect);
-        if case.dialect == "MF" {
+        // A release, as MF:SX-2.2, whose storage pages were not read runs only with storage rules given.
+        if case.dialect == "MF" || case.dialect.starts_with("MF:") {
             c.arg("--rules").arg(&rules);
         }
-        c.arg("../m.cbl").current_dir(folder).stdin(Stdio::null());
+        if let (Some(code), true) = (&case.unspecified, accepts) {
+            c.args(["--unspecified", &format!("{code}=unguaranteed")]);
+        }
+        c.arg("../m.cbl").args(case.others.iter().map(|(name, _)| format!("../{name}"))).current_dir(folder).stdin(Stdio::null());
         c
     };
     // The runtime of Java is the same for all: it is compiled once, from the first case which writes files. A part which
@@ -106,7 +197,7 @@ fn call_cases() {
     let folder = runtime.join("j");
     fs::create_dir_all(&folder).unwrap();
     fs::write(runtime.join("m.cbl"), &with_files.source).unwrap();
-    let made = cobaltite("java", with_files, &folder).args(["-o", "."]).output().unwrap();
+    let made = cobaltite("java", with_files, &folder, true).args(["-o", "."]).output().unwrap();
     assert!(made.status.success(), "{}", shown(&made));
     let files: Vec<String> = fs::read_dir(&folder).unwrap().flatten().filter_map(|e| e.file_name().into_string().ok()).filter(|n| n.ends_with(".java") && is_runtime(n)).collect();
     let made = javac(&folder, None, &files);
@@ -119,36 +210,38 @@ fn call_cases() {
 
     let cases = selection::selected(cases, |c| c.title.split(' ').next().unwrap());
     let wrong: Vec<String> = parallel::each(&cases, || (), |_, case| {
+        if case.run == "open" {
+            return None;
+        }
         let mut wrong = Vec::new();
         // A refusal which is what the case has is `yes`.
-        let holds = |way: &str, o: &Output| fits(case, o).then(|| format!("{way}, which is no in the case, holds"));
+        let holds = |way: &str, o: &Output| fits(case, o, true).then(|| format!("{way}, which is no in the case, holds"));
         let here = work.join(case.title.split(' ').next().unwrap());
-        let [run, compiled, java] = ["r", "c", "j"].map(|f| here.join(f));
-        [&run, &compiled, &java].iter().for_each(|f| fs::create_dir_all(f).unwrap());
+        fs::create_dir_all(&here).unwrap();
         fs::write(here.join("m.cbl"), &case.source).unwrap();
-        let ran = cobaltite("run", case, &run).output().unwrap();
-        if !fits(case, &ran) {
-            wrong.push(format!("run: {}", shown(&ran)));
-        }
-        if let (Ok(options), true) = (options, case.compiled != "wrong") {
-            let made = cobaltite("compile", case, &compiled).args(options).args(["-o", "program"]).output().unwrap();
-            // What run refuses before anything is executed, compile refuses too.
-            let ran = if made.status.success() { Command::new(compiled.join("program")).current_dir(&compiled).stdin(Stdio::null()).output().unwrap() } else { made };
-            if case.compiled == "no" {
-                wrong.extend(not_yet.differs(case.title.split(' ').next().unwrap(), "compiled", &ran).or_else(|| holds("compiled", &ran)));
-            } else if !fits(case, &ran) {
-                wrong.push(format!("compiled: {}", shown(&ran)));
+        case.others.iter().for_each(|(name, text)| fs::write(here.join(name), text).unwrap());
+        let levels: &[bool] = if case.unspecified.is_some() { &[false, true] } else { &[true] };
+        for &accepts in levels {
+            let [run, compiled, java] = ["r", "c", "j"].map(|f| here.join(if accepts { f.to_string() } else { format!("{f}-refused") }));
+            [&run, &compiled, &java].iter().for_each(|f| fs::create_dir_all(f).unwrap());
+            let ran = cobaltite("run", case, &run, accepts).output().unwrap();
+            wrong.extend(compared(case, "run", &case.run, &ran, accepts));
+            if let Ok(options) = options {
+                let made = cobaltite("compile", case, &compiled, accepts).args(options).args(["-o", "program"]).output().unwrap();
+                // What run refuses before anything is executed, compile refuses too.
+                let ran = if made.status.success() { Command::new(compiled.join("program")).current_dir(&compiled).stdin(Stdio::null()).output().unwrap() } else { made };
+                if case.compiled == "no" {
+                    wrong.extend(not_yet.differs(case.title.split(' ').next().unwrap(), "compiled", &ran).or_else(|| holds("compiled", &ran)));
+                } else {
+                    wrong.extend(compared(case, "compiled", &case.compiled, &ran, accepts));
+                }
             }
-        }
-        if case.java != "wrong" {
-            let made = cobaltite("java", case, &java).args(["-o", "."]).output().unwrap();
+            let made = cobaltite("java", case, &java, accepts).args(["-o", "."]).output().unwrap();
             if case.java == "no" {
                 wrong.extend(not_yet.differs(case.title.split(' ').next().unwrap(), "java", &made).or_else(|| holds("java", &made)));
             } else if !made.status.success() {
                 // What run refuses before anything is executed, java refuses too.
-                if !fits(case, &made) {
-                    wrong.push(format!("java: {}", shown(&made)));
-                }
+                wrong.extend(compared(case, "java", &case.java, &made, accepts));
             } else {
                 let files: Vec<String> = fs::read_dir(&java).unwrap().flatten().filter_map(|e| e.file_name().into_string().ok()).filter(|n| n.ends_with(".java") && !folder.join(n).with_extension("class").exists()).collect();
                 let made = javac(&java, Some(&folder), &files);
@@ -158,9 +251,7 @@ fn call_cases() {
                 } else {
                     made
                 };
-                if !fits(case, &ran) {
-                    wrong.push(format!("java: {}", shown(&ran)));
-                }
+                wrong.extend(compared(case, "java", &case.java, &ran, accepts));
             }
         }
         (!wrong.is_empty()).then(|| format!("{}\n{}", case.title, wrong.join("\n")))

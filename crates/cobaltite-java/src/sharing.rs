@@ -84,12 +84,14 @@ pub(crate) struct Sharing {
     /// The numbers of the parameters of each program which are where a pointer says, as the
     /// program gets the address of the argument.
     pub based: Vec<HashSet<usize>>,
-    /// By the outermost program: the records with an SQLCA which its program moves or passes as a whole, and those
+    /// By the outermost program: the records with an SQLCA which its program moves or passes as a whole, or whose SQLWARN it reads, and those
     /// which get its characters from them, by MOVE or as parameters, or whose storage a program called has as its SQLCA.
     /// What EXEC SQL leaves not known in it goes with the characters, which only areas know (`unknown.rs`).
     sqlca: HashSet<(usize, ItemId)>,
     /// The storage which each parameter can be, but for that of the program itself, with the item of RETURNING after them.
     held: Vec<Vec<Vec<Held>>>,
+    /// The storage into which each program puts characters, and not numbers (`areas::set_as_characters`), with that program.
+    characters: Vec<(usize, Held)>,
     /// The records which are where a pointer says, but for the parameters of sections.
     pointed: HashSet<Storage>,
     /// The storage whose address some program takes, or a parameter gets which is where its argument is.
@@ -270,6 +272,24 @@ impl World<'_> {
         }
     }
 
+    /// Finds [`Sharing::characters`]: those of parameters are also in the storage of the arguments.
+    fn find_characters(&mut self) {
+        let mut out: Vec<(usize, Held)> = Vec::new();
+        for (i, (p, lowered)) in self.all.iter().enumerate() {
+            let places = lowered.blocks.iter().flat_map(|b| &b.operations).flat_map(|(o, _)| crate::areas::set_as_characters(p, o));
+            out.extend(places.filter(|q| q.item.is_some()).flat_map(|q| self.held_by(i, q)).map(|h| (i, h)));
+        }
+        self.sharing.characters = out;
+    }
+
+    /// Whether another program, not one in it, puts characters into these bytes of a record of a program.
+    pub fn gets_characters(&self, program: usize, record: ItemId, bytes: &Range<usize>) -> bool {
+        let unit = self.sharing.units[program];
+        let first = self.sharing.firsts[unit].get(&record).copied().unwrap_or(record);
+        let storage = Storage::Record(unit, first);
+        self.sharing.characters.iter().any(|(by, (s, r))| *s == storage && touch(r, bytes) && !self.is_in(*by, program))
+    }
+
     /// Finds [`Sharing::pointed`] and [`Sharing::with_address`]. That of a record counts for all of it, as a pointer can be
     /// moved in it, and what is described where it says can be longer.
     fn find_pointed(&mut self) {
@@ -374,6 +394,10 @@ impl World<'_> {
         let below: Vec<Vec<usize>> = (0..count).map(|i| (0..count).filter(|&j| self.is_in(j, i)).collect()).collect();
         for (i, (p, lowered)) in all.iter().enumerate() {
             let of = |n: usize| {
+                // [MF] It gets what the argument has when the program starts, and nothing goes back.
+                if is_copied(lowered, n) {
+                    return (false, false);
+                }
                 let Some(item) = parameter_of(p, lowered, n) else { return (false, false) };
                 let first = Root::Record(first_of(p, item));
                 let mut all = below[i].iter().flat_map(|&j| &direct[j]).filter(|a| a.root == first).peekable();
@@ -396,6 +420,7 @@ impl World<'_> {
         self.sharing.pieces = pieces;
         self.sharing.accesses = direct;
         self.find_held();
+        self.find_characters();
         self.find_pointed();
         self.find_addressed();
         self.find_reaching();
@@ -491,6 +516,13 @@ impl World<'_> {
                 if let Operation::Point { at: ir::Address::Of(Place { area: Area::Parameter(n), .. }), .. } = o {
                     addressed[i].insert(*n);
                 }
+                // REF of SET DESCRIPTOR keeps the address of the argument (`CobolSql.Memory.kept`).
+                if let Operation::Sql(s) = o {
+                    addressed[i].extend(crate::sql::held_places(s).into_iter().filter_map(|p| match p.area {
+                        Area::Parameter(n) => Some(n),
+                        _ => None,
+                    }));
+                }
             }
         }
         // One with OCCURS UNBOUNDED has no size of its own: it is the storage of its argument, with the size of that. So is
@@ -551,7 +583,7 @@ impl World<'_> {
     /// the storage of its argument, so that a CALL does not read it.
     fn find_sqlca(&mut self) {
         let all = self.all.clone();
-        for (i, (_, lowered)) in all.iter().enumerate().filter(|(_, (_, l))| l.sql_area.passes_sqlca) {
+        for (i, (_, lowered)) in all.iter().enumerate().filter(|(_, (_, l))| l.sql_area.passes_sqlca || l.sql_area.reads_warnings) {
             let record = lowered.sql_area.code.as_ref().and_then(|c| self.record_with(i, c));
             self.sharing.sqlca.extend(record);
         }
@@ -783,8 +815,16 @@ fn is_new_for_a_call(item: &DataItem) -> bool {
     matches!(item.section, Section::Linkage | Section::LocalStorage | Section::Block)
 }
 
+/// Whether the item of a parameter is not in the LINKAGE SECTION, see `cobaltite_ir::CopiedParameter`.
+pub(crate) fn is_copied(lowered: &ir::Program, n: usize) -> bool {
+    lowered.copied_parameters.iter().any(|c| c.number == n)
+}
+
 /// The item of a parameter. One more is the item of RETURNING, see `cobaltite_ir::Program::returning_storage`.
 pub(crate) fn parameter_of(p: &Program, lowered: &ir::Program, n: usize) -> Option<ItemId> {
+    if let Some(c) = lowered.copied_parameters.iter().find(|c| c.number == n) {
+        return Some(c.item);
+    }
     let Some(name) = lowered.parameters.get(n) else {
         return lowered.returning.as_ref().filter(|r| r.area == ir::Area::Parameter(n)).and_then(|r| r.item);
     };

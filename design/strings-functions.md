@@ -6,7 +6,7 @@ How characters are joined, taken apart, counted and replaced, how a part of an i
 
 - Cases: [cases/strings-functions.tsv](cases/strings-functions.tsv). Each row is a program in `apps/cobaltite-cli/tests/strings_cases.txt`; `strings_cases` runs it with `run`, compiled and in Java, and `the_table_has_the_cases` keeps table and programs the same.
 - The pages here are those of Visual COBOL 11.0 in Japanese, and in the table too where a row names no other edition. Rows with `not looked at` have not run that way.
-- Not here: moves and numbers ([move-arithmetic.md](move-arithmetic.md)), items of dynamic length, the functions of other dialects, the level of Micro Focus from which a function exists ([national-dbcs.md](../docs/dialects/compatibility/national-dbcs.md)), which forms of the diagrams are parsed.
+- Not here: moves and numbers ([move-arithmetic.md](move-arithmetic.md)), items of dynamic length, other dialects ([strings-dialects.md](strings-dialects.md)), the level of Micro Focus from which a function exists ([national-dbcs.md](../docs/dialects/compatibility/national-dbcs.md)), which forms of the diagrams are parsed.
 
 ## Parts
 
@@ -71,7 +71,7 @@ A function gives an item of its own, with its own length: MAX and MIN that of th
 - **The rules of CONVERTING for equal lengths, figurative constants and a character given twice** stand in "Syntax rules for format 4", which the books have up to 6.0 and not from 7.0 on. Equal lengths are asked for at every release; a character given twice counts the first time (`unsettled` from 7.0 on, a defect up to 6.0, where it is forbidden).
 - **STRING looks at the position only before it moves a character**, so that an empty sender behind a full receiver is no overflow. A pointer of 0 breaks another rule, that it is 1 or more at the start, and no page tells what follows where nothing is moved: we take it as an overflow (`unsettled`).
 - **Results which are no integers keep all their digits.** The pages of NUMVAL, NUMVAL-C, MAX, MIN, SUM, RANGE and REM have them in floating point, and none tells its digits. Only a result with more digits than floating point has can differ.
-- **Items which overlap** are undefined where two entries describe them (HRLHLHDPF60RU031); the pages of UNSTRING and INSPECT have it so for one entry too, that of STRING does not say so.
+- **Items which overlap** are undefined where two entries describe them (HRLHLHDPF60RU031); the pages of UNSTRING and INSPECT have it so for one entry too, that of STRING does not say so, and its characters go one at a time. By default the run stops there (URR061, [operands which share storage](move-arithmetic.md)).
 
 - **UNSTRING without DELIMITED BY into a number which is not DISPLAY is refused at every level (UAR019).** The page takes as many characters as the receiver has, and does not tell how many a COMP-3 or COMP item has.
 - **NUMVAL, NUMVAL-C, MAX, MIN, RANGE, REM or SUM among other operands in a start or length** is in floating point only where its own result has decimals: `NUMVAL("5") / 2` is cut to 2, `NUMVAL("2.6") * 1` rounded to 3.
@@ -100,5 +100,5 @@ A function gives an item of its own, with its own length: MAX and MIN that of th
 - National items and their functions are not executed for Micro Focus: its manuals do not tell their bytes.
 - LENGTH-AN, UUID4 and the functions of UTF-8 text (ULENGTH, UPOS, USUBSTR, USUPPLEMENTARY, UVALID, UWIDTH) are not executed yet.
 - Java does not have TEST-NUMVAL, TEST-NUMVAL-C, TEST-NUMVAL-F, a part of the result of TRIM, ALL for functions of characters, items of class DBCS, nor the characters of a number with decimals yet.
-- Items which share storage in one of the three statements have an undefined result, which is not told: the statement runs in the order of its steps.
+- Items which share storage in one of the three statements are the point URR061 for Micro Focus and IBM (`cobaltite_ir::shared`, [move-arithmetic](move-arithmetic.md)). GnuCOBOL has no point: UNSTRING reads the sender and the delimiters again for each item (NUM-445); where they are is found once (NUM-510), and a function as delimiter is evaluated once (NUM-515).
 - The rows with the state `defect` in the table are known to be wrong.

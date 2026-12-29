@@ -179,3 +179,19 @@ fn unit_test_routines_refused() {
     let alone = "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n    CALL \"MFU_ASSERT_FAIL_Z\" USING BY REFERENCE z\"X\"\n    STOP RUN.\nEND PROGRAM P.\n";
     assert_eq!(shown(alone), "not supported: CALL \"MFU_ASSERT_FAIL_Z\" outside `cobaltite test`, as the pages tell only what it does in a test case which the Micro Focus Unit Testing Framework runs (GUID-D6AC86CD)");
 }
+
+/// PROGRAM-ID and ENTRY with a literal with a prefix (HRLHLHPDFX02, HRLHLHPDF902, HRLHLHCLANU014F001): what is no name is refused,
+/// `Z"E1"` is the name E1, and with CASE (HRCDRHCDIR1R) the name keeps its upper and lower case.
+#[test]
+fn names_in_literals_with_a_prefix_hrlhlhpdfx02_hrlhlhpdf902() {
+    let named = |name: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nPROCEDURE DIVISION.\n    DISPLAY \"S\"\n    GOBACK.\nEND PROGRAM {name}.\n");
+    refused(&named("x\"00\""), "PROGRAM-ID x\"00\": the literal has no character of a name (HRLHLHPDFX02)");
+    refused(&named("c\"SUB\\n\""), "PROGRAM-ID c\"SUB\\n\": a name cannot have the character X\"0A\" (HRLHLHPDFX02)");
+    refused(&suite("", "ENTRY x\"2000\".\n    GOBACK."), "ENTRY x\"2000\": the literal has no character of a name (HRLHLHPDF902, HRLHLHPDFX02)");
+    refused(&suite("", "ENTRY \"E1\".\n    GOBACK.\nENTRY z\"E1\".\n    GOBACK."), "ENTRY E1 twice in the program");
+    let calls = |name: &str| format!("$SET CASE\nIDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nPROCEDURE DIVISION.\n    CALL \"{name}\" ON EXCEPTION DISPLAY \"none\" END-CALL\n    STOP RUN.\nEND PROGRAM MAIN.\n");
+    for sub in ["c\"Sub\"", "z\"Sub\"", "x\"537562\""] {
+        assert_eq!(shown(&(calls("Sub") + &named(sub))), "S\n", "{sub}");
+        assert_eq!(shown(&(calls("SUB") + &named(sub))), "none\n", "{sub}");
+    }
+}

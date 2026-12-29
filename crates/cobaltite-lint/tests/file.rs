@@ -96,3 +96,27 @@ fn status_with_test_after() {
     }
     assert_eq!(of(&format!("    PERFORM {until}\n    READ F\n    END-PERFORM.\n    STOP RUN.\n")), [0; 0]);
 }
+
+/// FIL002: CLOSE WITH NO REWIND is there for record sequential files (HRLHLHPDF807), and for line sequential ones only with DIALECT"RM" (sjz1742952238557).
+/// The directives which make a file line sequential count (HRCDRHCDIR5X), and so does a GLOBAL file of the program around.
+#[test]
+fn close_no_rewind_of_lines_hrlhlhpdf807_sjz1742952238557() {
+    let of = |set: &str, organization: &str, body: &str| {
+        let head = HEAD.replace("'f' FILE", &format!("'f' {organization} FILE"));
+        lines_as("MF", &format!("{set}\n{head}{body}\n    STOP RUN.\n"), cobaltite_semantics::remarks::CLOSE_NO_REWIND)
+    };
+    let (line, none) = ("ORGANIZATION LINE SEQUENTIAL", [0; 0]);
+    assert_eq!(of("", line, "    CLOSE F WITH NO REWIND."), [19]);
+    assert_eq!(of("", line, "    CLOSE G\n        F NO REWIND."), [20]);
+    assert_eq!(of("", line, "    CLOSE G WITH NO REWIND F."), none);
+    assert_eq!(of("", line, "    CLOSE F WITH LOCK."), none);
+    for organization in ["", "ORGANIZATION SEQUENTIAL", "ORGANIZATION RECORD SEQUENTIAL"] {
+        assert_eq!(of("", organization, "    CLOSE F WITH NO REWIND."), none, "{organization}");
+    }
+    assert_eq!(of("$SET SEQUENTIAL\"LINE\"", "ORGANIZATION SEQUENTIAL", "    CLOSE F WITH NO REWIND."), [19]);
+    assert_eq!(of("$SET SEQUENTIAL\"LINE\"", "ORGANIZATION RECORD SEQUENTIAL", "    CLOSE F WITH NO REWIND."), none);
+    assert_eq!(of("$SET DIALECT\"RM\" SOURCEFORMAT\"FREE\"", line, "    CLOSE F WITH NO REWIND."), none);
+    let around = HEAD.replace("'f' FILE", "'f' ORGANIZATION LINE SEQUENTIAL FILE").replace("FD F.", "FD F GLOBAL.");
+    let within = "    CALL 'U'.\n    STOP RUN.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. U.\nPROCEDURE DIVISION.\n    CLOSE F WITH NO REWIND.\nEND PROGRAM U.\nEND PROGRAM T.\n";
+    assert_eq!(lines_as("MF", &format!("{around}{within}"), cobaltite_semantics::remarks::CLOSE_NO_REWIND), [23]);
+}

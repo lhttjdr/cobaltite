@@ -379,42 +379,74 @@ fn a_directive_of_a_user_in_a_directive_file() {
 
 /// The commands which only read a program take the rule file and its release, from the options and from a project: lint knows
 /// its directive, and the release is read as the one from which it comes. Without the file, and with a mistake in it, they stop.
+/// `analyze` takes both from its project only, and tells a mistake in the file as the error of each unit.
 #[test]
 fn lint_flow_analyze_and_format_with_a_rule_file() {
     let f = Folder::new("readers");
     f.write("cobaltite.toml", blocks(&PAGES[0], "toml")[1]);
     f.write("wrong.toml", "format = 1\nname = 'wrong'\nextends = ['MF']\n[run]\nquot = 'x'\n");
+    let of_the_guide = blocks(&PAGES[0], "toml")[1];
     for command in ["lint", "flow", "format --check", "analyze --compress none -o graph"] {
-        let of_parent = f.passes(&format!("{command} --dialect MF:VC-2.3-U2 PROG.cbl"));
-        // The files of the graph, but for the manifest, which has the options.
+        let is_of_project = command.starts_with("analyze");
+        // The command with these options, for analyze with a project which has them.
+        let with = |dialect: &str, rules: &str| {
+            if is_of_project {
+                f.write("cobaltite.toml", &format!("[project]\nsources = ['.']\n[source]\ndialect = '{dialect}'\nrules = [{}]\n", if rules.is_empty() { String::new() } else { format!("'{rules}'") }));
+                return command.to_string();
+            }
+            format!("{command}{} --dialect {dialect} PROG.cbl", if rules.is_empty() { String::new() } else { format!(" --rules {rules}") })
+        };
+        let of_parent = f.passes(&with("MF:VC-2.3-U2", ""));
+        // The files of the graph, but for the manifest and what is kept of each unit, which have the options.
         let graph = || -> Vec<(String, Vec<u8>)> {
             let mut left = vec![f.0.join("graph")];
             let mut all = Vec::new();
             while let Some(path) = left.pop().filter(|_| command.starts_with("analyze")) {
                 match std::fs::read_dir(&path) {
                     Ok(entries) => left.extend(entries.map(|e| e.unwrap().path())),
-                    Err(_) if path.ends_with("manifest.json") => {}
+                    Err(_) if path.ends_with("manifest.json") || path.parent().is_some_and(|p| p.ends_with("units")) => {}
                     Err(_) => all.push((path.strip_prefix(&f.0).unwrap().to_string_lossy().into_owned(), std::fs::read(&path).unwrap())),
                 }
             }
             all.sort();
             all
         };
-        let graph_of_parent = graph();
+        let mut graph_of_parent = graph();
+        // The program has the directive which its release does not know, and nothing else is different.
+        let refused = r#""refused_options":["not supported: the option OUR-TRACE"],"#;
+        for (_, bytes) in graph_of_parent.iter_mut().filter(|(name, _)| name.ends_with("graph.ndjson")) {
+            let text = String::from_utf8(std::mem::take(bytes)).unwrap();
+            assert!(text.contains(refused), "{command}: {text}");
+            *bytes = text.replace(refused, "").into_bytes();
+        }
         assert_eq!(graph_of_parent.iter().any(|(name, bytes)| name.ends_with("graph.ndjson") && !bytes.is_empty()), command.starts_with("analyze"), "{command}: {:?}", graph_of_parent.iter().map(|(name, _)| name).collect::<Vec<_>>());
         let is_refused = format!("{}{}", of_parent.0, of_parent.1).contains("not supported: the option OUR-TRACE");
         assert_eq!(is_refused, command == "lint", "{command}: {of_parent:?}");
         // flow takes no project.
-        let ways = &["--rules our.toml --dialect MF:VC-2.3-U2-OURS", "--project ."][..if command == "flow" { 1 } else { 2 }];
-        for options in ways {
-            let ours = f.passes(&format!("{command} {options} PROG.cbl"));
-            assert!(!format!("{}{}", ours.0, ours.1).contains("OUR-TRACE"), "{command} {options}: {ours:?}");
+        for by_project in if command == "flow" { &[false][..] } else { &[false, true] } {
+            let options = if *by_project {
+                f.write("cobaltite.toml", of_the_guide);
+                format!("{command} --project .{}", if is_of_project { "" } else { " PROG.cbl" })
+            } else {
+                with("MF:VC-2.3-U2-OURS", "our.toml")
+            };
+            let ours = f.passes(&options);
+            assert!(!format!("{}{}", ours.0, ours.1).contains("OUR-TRACE"), "{options}: {ours:?}");
             let differ: Vec<_> = graph().into_iter().filter(|file| !graph_of_parent.contains(file)).map(|(name, bytes)| (name, String::from_utf8_lossy(&bytes).chars().take(2000).collect::<String>())).collect();
-            assert!(differ.is_empty(), "{command} {options}: {differ:?}");
-            assert!(command == "lint" || ours.0 == of_parent.0, "{command} {options}: {ours:?}, {of_parent:?}");
+            assert!(differ.is_empty(), "{options}: {differ:?}");
+            assert!(command == "lint" || ours.0 == of_parent.0, "{options}: {ours:?}, {of_parent:?}");
         }
-        for (options, message) in [("--dialect MF:VC-2.3-U2-OURS", "Unknown dialect: MF:VC-2.3-U2-OURS"), ("--rules wrong.toml", "wrong.toml, line 5: run.quot is not a rule")] {
-            f.refuses(&format!("{command} {options} PROG.cbl"), message);
+        let unknown = if is_of_project { "unknown version in dialect = \"MF:VC-2.3-U2-OURS\"" } else { "Unknown dialect: MF:VC-2.3-U2-OURS" };
+        f.refuses(&with("MF:VC-2.3-U2-OURS", ""), unknown);
+        let (wrong, message) = (with("MF:VC-2.3-U2", "wrong.toml"), "wrong.toml, line 5: run.quot is not a rule");
+        if !is_of_project {
+            f.refuses(&wrong, message);
+            continue;
         }
+        // Each unit has the error, here and in the manifest, and nothing of it is in the graph.
+        let (_, out, errors) = f.command(&wrong);
+        assert!(out.is_empty() && errors.contains(message), "{wrong}: {out}{errors}");
+        assert!(std::fs::read_to_string(f.0.join("graph/manifest.json")).unwrap().contains(message));
+        assert!(graph().iter().all(|(name, bytes)| !name.ends_with("graph.ndjson") || !String::from_utf8_lossy(bytes).contains("statement:PROG")));
     }
 }

@@ -1,0 +1,6 @@
+XO NULL
+O NULL
+SPACES
+P NOT NULL
+LATER
+exit Some(0)

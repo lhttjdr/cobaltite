@@ -82,7 +82,7 @@
            PERFORM SHOW-INDICATORS.
       * Four bytes: no truncation, the indicator 0.
            EXEC SQL UPDATE CBL_RAWCUT SET R = HEXTORAW('57585960')
-           END-EXEC.
+             WHERE R IS NOT NULL END-EXEC.
            PERFORM SHOW-CODE.
            MOVE 9 TO I3.
            EXEC SQL SELECT R INTO :RW:I3 FROM CBL_RAWCUT END-EXEC.

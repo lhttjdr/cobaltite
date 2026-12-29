@@ -669,7 +669,9 @@ pub(crate) fn warn_of_mixed_values(model: &mut Model) {
         for r in &model.programs[id].references {
             let Outcome::Resolved(t) = &r.outcome else { continue };
             let Definition::Item(item) = t.definition else { continue };
-            let Some(values) = r.node.ancestor("insertValues") else { continue };
+            let Some(values) = ["insertValues", "insertMoreRows", "insertSet"].iter().find_map(|n| r.node.ancestor(n)) else { continue };
+            // All rows are of one execution.
+            let values = values.ancestor("insertSource").and_then(|s| ["insertValues", "insertSet"].iter().find_map(|n| s.child_named(n))).unwrap_or(values);
             if values.ancestor("execSQLStatement").is_none() {
                 continue;
             }
@@ -680,8 +682,9 @@ pub(crate) fn warn_of_mixed_values(model: &mut Model) {
             }
         }
         for (values, _, _) in found.into_iter().filter(|(_, table, scalar)| *table && *scalar) {
-            let text = "only the first element of the host tables in VALUES is used, as the host variables which are not tables count as tables of one element (Pro*COBOL Programmer's Guide 10.2, 7-10)";
-            model.programs[id].issue(crate::Certainty::Remark, crate::remarks::VALUES_FIRST_ELEMENT, &values, text.into());
+            let clause = if values.is_node_named("insertSet") { "SET" } else { "VALUES" };
+            let text = format!("only the first element of the host tables in {clause} is used, as the host variables which are not tables count as tables of one element (Pro*COBOL Programmer's Guide 10.2, 7-10)");
+            model.programs[id].issue(crate::Certainty::Remark, crate::remarks::VALUES_FIRST_ELEMENT, &values, text);
         }
     }
 }

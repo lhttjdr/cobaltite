@@ -87,13 +87,16 @@ pub(crate) fn summary(
             }
         }
     }
-    // A formal parameter: the item of level 01 or 77 of that name in the linkage section.
+    // A formal parameter: the item of level 01 or 77 of that name in the linkage section, or [MF] in another one, which gets
+    // a copy (HRLHLHDPF602).
     let parameter = |name: &str| {
         let name = name.to_uppercase();
-        p.items
-            .iter()
-            .position(|x| x.parent.is_none() && matches!(x.section, Section::Linkage) && x.name.as_deref().is_some_and(|n| n.eq_ignore_ascii_case(&name)))
-            .map(|i| data_ids[index][i].clone())
+        let in_section = |is_linkage: bool| {
+            p.items
+                .iter()
+                .position(|x| x.parent.is_none() && matches!(x.section, Section::Linkage) == is_linkage && x.name.as_deref().is_some_and(|n| n.eq_ignore_ascii_case(&name)))
+        };
+        in_section(true).or_else(|| in_section(false)).map(|i| (data_ids[index][i].clone(), !matches!(p.items[i].section, Section::Linkage)))
     };
     let mut seen = std::collections::HashSet::new();
     let entries: Vec<Value> = p
@@ -101,9 +104,17 @@ pub(crate) fn summary(
         .iter()
         .filter(|e| seen.insert((e.name.to_uppercase(), e.by_cics)))
         .map(|e| {
-            let using = e.parameters.as_ref().map(|ps| ps.iter().map(|x| parameter(&x.name).map_or(Value::Null, Value::String)).collect::<Vec<_>>());
+            let items = e.parameters.as_ref().map(|ps| ps.iter().map(|x| parameter(&x.name)).collect::<Vec<_>>());
+            // Those which get a copy, so that nothing goes back to the argument.
+            let copied: Vec<&String> = items.iter().flatten().flatten().filter(|x| x.1).map(|x| &x.0).collect();
+            let using = items.as_ref().map(|all| all.iter().map(|x| x.as_ref().map_or(Value::Null, |x| json!(x.0))).collect::<Vec<_>>());
             let mut entry = json!({"name": e.name.to_uppercase(), "cics": e.by_cics, "using": using});
-            if let (Some(id), Some(first)) = (e.returned.as_ref().and_then(|x| parameter(&x.name)), e.returning_is_first) {
+            if !copied.is_empty() {
+                entry["copied"] = json!(copied);
+            }
+            // The item of RETURNING is no copy.
+            let returned = e.returned.as_ref().and_then(|x| parameter(&x.name)).filter(|x| !x.1);
+            if let (Some((id, _)), Some(first)) = (returned, e.returning_is_first) {
                 entry["returning"] = json!({"data": id, "first": first});
             }
             entry
@@ -271,7 +282,8 @@ pub fn shared(summaries: &[Value]) -> Vec<String> {
 /// each program it can call, `PASSES` from each argument to the parameter in its place, both ways
 /// for BY REFERENCE and a COMMAREA. A program called that no unit has is a `Program` with
 /// `found: false`; its calls are not joined, and the statements of them are returned, for their
-/// `unknown` of `not-found`.
+/// `unknown` of `not-found`. Its id is `program:<name>`, or `missing:<name>` where a program which is there has that id and no CALL
+/// finds it: one with a name after AS by its own name (HRLHLHPDFX02), a call prototype (HRLHLHPDF601), one without a PROCEDURE DIVISION.
 pub fn links(summaries: &[Value], transactions: &std::collections::BTreeMap<String, String>, routine: &dyn Fn(&str) -> Option<&'static str>) -> (Vec<String>, Vec<String>) {
     let mut g = Graph::default();
     let unit = || {
@@ -284,6 +296,7 @@ pub fn links(summaries: &[Value], transactions: &std::collections::BTreeMap<Stri
     // The programs by their ids without `@<unit>` (docs/ai/graph-export/README.md#ids): a CICS transaction
     // names a program by its PROGRAM-ID.
     let mut programs: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    let mut copied: BTreeSet<String> = BTreeSet::new();
     for s in summaries {
         let program = s["program"].as_str().unwrap_or_default();
         if !program.is_empty() {
@@ -293,8 +306,14 @@ pub fn links(summaries: &[Value], transactions: &std::collections::BTreeMap<Stri
         for e in s["entries"].as_array().into_iter().flatten() {
             let name = e["name"].as_str().unwrap_or_default().to_string();
             by_name.entry(name).or_default().push((program.to_string(), e.clone(), e["cics"].as_bool().unwrap_or(false)));
+            copied.extend(e["copied"].as_array().into_iter().flatten().filter_map(Value::as_str).map(str::to_string));
         }
     }
+    let present: BTreeSet<&str> = summaries.iter().filter_map(|s| s["program"].as_str()).collect();
+    let missing_id = |name: &str| {
+        let id = format!("program:{name}");
+        if present.contains(id.as_str()) { format!("missing:{name}") } else { id }
+    };
     let mut missing = BTreeSet::new();
     let mut routines: BTreeMap<String, &'static str> = BTreeMap::new();
     let mut library_routines: BTreeMap<String, Value> = BTreeMap::new();
@@ -363,7 +382,7 @@ pub fn links(summaries: &[Value], transactions: &std::collections::BTreeMap<Stri
                         props.insert("passing".into(), json!(how));
                         props.insert("statement".into(), json!(statement));
                         passes.entry((from.to_string(), to.to_string())).or_default().push(props.clone());
-                        if matches!(how, "reference" | "commarea") {
+                        if matches!(how, "reference" | "commarea") && !copied.contains(to) {
                             props.insert("back".into(), json!(true));
                             passes.entry((to.to_string(), from.to_string())).or_default().push(props);
                         }
@@ -377,7 +396,7 @@ pub fn links(summaries: &[Value], transactions: &std::collections::BTreeMap<Stri
         props.insert("name".into(), json!(name));
         props.insert("found".into(), json!(false));
         props.insert("analysed".into(), json!(false));
-        g.node("Program", &format!("program:{name}"), props);
+        g.node("Program", &missing_id(name), props);
     }
     for (name, kind) in &routines {
         let mut props = unit();
@@ -429,6 +448,7 @@ pub fn links(summaries: &[Value], transactions: &std::collections::BTreeMap<Stri
     }
     for (t, p) in runs.keys() {
         let targets = programs.get(p).cloned().unwrap_or_default();
+        let absent = missing_id(p.trim_start_matches("program:"));
         if targets.is_empty() {
             let mut props = Map::new();
             props.insert("name".into(), json!(p.trim_start_matches("program:")));
@@ -436,13 +456,13 @@ pub fn links(summaries: &[Value], transactions: &std::collections::BTreeMap<Stri
             props.insert("analysed".into(), json!(false));
             props.insert("unit".into(), json!("links"));
             // The node may already be there from a missing CALL.
-            if !g.nodes.iter().any(|l| l.contains(&format!("\"id\":\"{p}\""))) {
-                g.node("Program", p, props);
+            if !g.nodes.iter().any(|l| l.contains(&format!("\"id\":\"{absent}\""))) {
+                g.node("Program", &absent, props);
             }
         }
         // Two programs of the transaction's PROGRAM-ID in the files of the project: each, ambiguous,
         // as for CALLS.
-        let ends = if targets.is_empty() { vec![p.clone()] } else { targets.clone() };
+        let ends = if targets.is_empty() { vec![absent] } else { targets.clone() };
         for end in &ends {
             let mut props = Map::new();
             props.insert("unit".into(), json!("links"));

@@ -216,7 +216,7 @@ impl KeyedLayout {
             _ if self.organization == Organization::Counted => 3,
             _ => 4,
         };
-        let keys = self.keys.iter().map(|k| (k.place.start as u64, k.place.end as u64, k.duplicates)).collect();
+        let keys = self.keys.iter().map(|k| (k.place.start as u64, k.place.end as u64, k.duplicates, k.sparse)).collect();
         Description { kind, largest: self.largest as u64, keys }
     }
 
@@ -249,6 +249,8 @@ pub(crate) struct Lease {
     shared: Option<Rc<RunLock>>,
     /// Of this file alone: what tells the other group of sequential files that it is open, see [`marked`].
     mark: Option<RunLock>,
+    /// For a file with several names: what tells the runs which open it by another one, see [`OnePath::apart_by_names`].
+    names: Option<RunLock>,
 }
 
 impl Lease {
@@ -285,6 +287,9 @@ const FOR_READERS: &str = ".cobaltite-for-readers";
 pub(crate) const RECORDS: &str = ".cobaltite-records";
 /// Who has the lock on this one makes one of the other two and then looks for the other one.
 const GATE: &str = ".cobaltite-gate";
+/// Where the runs tell each other of a file with several names, hard links, as no folder is that of all of them. It is the same for each user, other
+/// than that for temporary files, which a variable can move.
+pub(crate) const OF_NAMES: &str = "/var/tmp";
 /// How often it is waited for. It is given back at once, unless the system stops the run which has it; then the others go on without it.
 const TRIES_OF_GATE: usize = 100;
 
@@ -706,8 +711,10 @@ fn identity(path: &Path) -> Option<Identity> {
 #[cfg(windows)]
 fn identity(path: &Path) -> Option<Identity> {
     use std::os::windows::fs::OpenOptionsExt;
+    /// FILE_FLAG_BACKUP_SEMANTICS: without it a folder cannot be opened.
+    const FOLDERS_TOO: u32 = 0x0200_0000;
     // Without a right to read or write, which is enough for this, and possible whoever has the file open.
-    let file = match std::fs::OpenOptions::new().access_mode(0).open(path) {
+    let file = match std::fs::OpenOptions::new().access_mode(0).custom_flags(FOLDERS_TOO).open(path) {
         Ok(file) => file,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return None,
         Err(_) => return Some(Identity { number: None, made: None }),
@@ -741,6 +748,19 @@ fn identity_of(file: &File) -> Option<Identity> {
 
 #[cfg(not(any(unix, windows)))]
 fn identity_of(_: &File) -> Option<Identity> {
+    None
+}
+
+/// The device and the number of a file which has other names too, hard links. None on Windows, where Java does not tell them, so that no run
+/// would find the others.
+#[cfg(unix)]
+pub(crate) fn number_of_linked(path: &Path) -> Option<(u64, u64)> {
+    use std::os::unix::fs::MetadataExt;
+    std::fs::metadata(path).ok().filter(|m| m.is_file() && m.nlink() > 1).map(|m| (m.dev(), m.ino()))
+}
+
+#[cfg(not(unix))]
+pub(crate) fn number_of_linked(_: &Path) -> Option<(u64, u64)> {
     None
 }
 
@@ -1135,6 +1155,76 @@ impl OnePath {
         })
     }
 
+    /// For a file with several names, hard links, whose device and number are `number`: the table of OPEN is of the file and not of its name (HRLHLHPDFA07).
+    /// Each run which has it open makes a mark in [`OF_NAMES`] with the number of the file, a checksum of the name it uses, whether it writes (`w`) or
+    /// reads (`r`), and with whom it can be together: with a writer (`s`), if it writes with readers only (`o`), by the words of SHARING but not by the general
+    /// rule (`u`, UFI025), or none of these. Only one run at a time makes one and then looks for those of other names. `Ok(Err(()))`: 9/065.
+    /// `Err`: both could have it open, but relative and indexed files have their changes beside the name.
+    #[allow(clippy::type_complexity)]
+    fn apart_by_names(&self, name: &str, path: &Path, number: (u64, u64), mode: OpenMode, locking: Option<Locking>, is_keyed: bool) -> Result<Result<Option<RunLock>, ()>, String> {
+        let writes = mode != OpenMode::Input;
+        let ways = self.ways(locking);
+        let can_be = |is_settled| ways.iter().any(|&own| can_be_shared((mode, own, is_keyed), is_settled));
+        let shares = match () {
+            _ if !can_be(false) => "",
+            _ if !can_be(true) => "u",
+            _ if writes && !ways.iter().any(|&own| written(mode, own, is_keyed) == Sharing::AllOther) => "o",
+            _ => "s",
+        };
+        let file = format!("cobaltite-{:x}-{:x}-", number.0, number.1);
+        let ours = format!("{file}{:016x}-", run_records::sum(run_lock::resolved(path).as_os_str().as_encoded_bytes()));
+        let folder = Path::new(OF_NAMES);
+        let gate = run_lock::wait(&folder.join(format!("{file}gate")), TRIES_OF_GATE).unwrap_or(None);
+        let tries = if gate.is_some() { 1 } else { run_lock::TRIES };
+        let place = folder.join(format!("{ours}{}{}", if writes { "w" } else { "r" }, shares));
+        let mark = match run_lock::take(&place, false, run_lock::TRIES) {
+            Ok(run_lock::Taken::Lock(mark)) => Some(mark),
+            Ok(run_lock::Taken::Busy) => return Ok(Err(())),
+            // The locks beside the name are still there, and the marks of others are looked at.
+            Err(e) => {
+                warn_unlocked(name, path, place, &e);
+                None
+            }
+        };
+        let is_own = |place: &Path| OPEN.with_borrow(|open| open.all.iter().filter_map(|h| h.lease.as_ref()?.names.as_ref()).any(|m| m.path() == place));
+        let mut is_refused = false;
+        let others = std::fs::read_dir(folder).map_err(|e| warn_unlocked(name, path, folder.into(), &e));
+        for entry in others.into_iter().flatten().flatten() {
+            let other = entry.file_name().to_string_lossy().into_owned();
+            let Some(how) = other.strip_prefix(&file).filter(|_| !other.starts_with(&ours)).and_then(|rest| rest.split_once('-')).map(|(_, how)| how) else { continue };
+            if !how.starts_with(['w', 'r']) {
+                continue;
+            }
+            // Two which only read go together, and those of this run were looked at before.
+            if !writes && !how.starts_with('w') || is_own(&entry.path()) {
+                continue;
+            }
+            match run_lock::is_free(&entry.path(), tries) {
+                Ok(true) => continue,
+                Ok(false) => {}
+                // Whether a run has the file by that name is not known.
+                Err(e) => {
+                    warn_unlocked(name, path, entry.path(), &e);
+                    continue;
+                }
+            }
+            let (theirs, both_write) = (&how[1..], writes && how.starts_with('w'));
+            if shares.is_empty() || theirs.is_empty() || both_write && (shares == "o" || theirs == "o") {
+                return Ok(Err(()));
+            }
+            // The records of a sequential file are written where they are, so it can go on.
+            is_refused |= is_keyed || shares == "u" || theirs == "u";
+        }
+        if is_refused {
+            return Err(format!(
+                "{} by another name, a hard link: both could have it open (HRLHLHPDFA07), and only runs which open it by one name have their records together \
+                 here; the file was not opened. Use the same name in both programs",
+                refused_beside_a_run(name, path, mode)
+            ));
+        }
+        Ok(Ok(mark))
+    }
+
     /// Before OPEN of the file `name`, after [`OnePath::is_locked`]: takes the file for this run, or tells that another run has it, or that no lock
     /// can be had. `Err`: why the run is refused. Who reads has the lock together with others, and so have files which write where others can do
     /// it too ([`OnePath::writes_with_others`], and those which write and share only with readers); those of the groups which do not go together
@@ -1147,6 +1237,14 @@ impl OnePath {
         if is_other {
             return Ok(Elsewhere::Free(None));
         }
+        // The locks beside the data go by its name.
+        let names = match number_of_linked(path) {
+            Some(number) => match self.apart_by_names(name, path, number, mode, locking, is_keyed)? {
+                Ok(mark) => Cell::new(mark),
+                Err(()) => return Ok(Elsewhere::Locked),
+            },
+            None => Cell::new(None),
+        };
         let place = run_lock::beside(path, LOCK);
         let ways = self.ways(locking);
         // The programs of an EXTERNAL file agree in whether it is shared with no other (`externals` of cobaltite-ir).
@@ -1176,7 +1274,7 @@ impl OnePath {
             _ => Ok(None),
         };
         let had = |lock: Rc<RunLock>, shared: Option<Rc<RunLock>>, mark: Option<RunLock>, is_own: bool| -> Result<Elsewhere, String> {
-            let free = |member, lock, shared, mark| Rc::new(Lease { member, lock, shared, mark });
+            let free = |member, lock, shared, mark| Rc::new(Lease { member, lock, shared, mark, names: names.take() });
             let may_join = run_records::IS_POSSIBLE && !is_exclusive && (is_for_all || for_readers) && (layout.is_some() || keyed.is_some());
             if !may_join {
                 return Ok(Elsewhere::Free(Some(free(None, lock, shared, mark))));
@@ -1352,6 +1450,10 @@ mod tests {
         std::fs::hard_link(&there, &hard).unwrap();
         std::fs::write(&other, b"text").unwrap();
         assert_eq!((is_same(&there, &hard), is_same(&there, &other), is_same(&there, &folder.join("none"))), (Some(true), Some(false), Some(false)));
+        // Folders too, which Windows opens only when asked for one.
+        let below = folder.join("below");
+        std::fs::create_dir(&below).unwrap();
+        assert_eq!((is_same(&below, &folder), is_same(&below.join(".."), &folder)), (Some(false), Some(true)));
         // Also while it is open, for reading and for writing.
         let file = std::fs::OpenOptions::new().read(true).write(true).open(&there).unwrap();
         assert_eq!((is_same(&there, &hard), is_same(&hard, &other)), (Some(true), Some(false)));

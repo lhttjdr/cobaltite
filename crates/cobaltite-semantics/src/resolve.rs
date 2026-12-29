@@ -267,6 +267,10 @@ impl Resolver<'_> {
                     self.octal_literal(&c);
                     continue;
                 }
+                "alphanumericHexadecimal" => {
+                    self.hexadecimal_literal(&c);
+                    continue;
+                }
                 "mnemonicName" => {
                     self.provided = Some(if is("callStatement") { Provided::CallConvention } else { Provided::Device });
                     self.walk(&c, place);
@@ -409,6 +413,18 @@ impl Resolver<'_> {
                 _ => {}
             }
             self.walk(&c, place);
+        }
+    }
+
+    /// `X"41"`: pairs of hexadecimal digits, or an odd number of them where the dialect takes it ([`OddDigits`]). The spaces at the end of a line which a hyphen continues are in the literal
+    /// (HRLHLHCPRO01U070), so one which goes on before the end of the line has them.
+    fn hexadecimal_literal(&mut self, node: &Rc<Tree>) {
+        let text = text_of(node);
+        let inside = text.get(1..).and_then(|t| t.strip_prefix(['"', '\'']).and_then(|t| t.strip_suffix(['"', '\''])));
+        let odd = OddDigits::of(&self.model.programs[self.id].settings);
+        if inside.is_some_and(|digits| hexadecimal_bytes(digits, odd).is_none()) {
+            // The words of the lowering, which tells it for what it reads.
+            self.issues.push(Issue { id: ids::LITERALS_HEXADECIMAL, certainty: Certainty::Sure, text: format!("{text} is not a hexadecimal literal"), node: node.clone() });
         }
     }
 
@@ -1267,15 +1283,13 @@ impl Resolver<'_> {
 
     /// The source text of the value of a constant which holds here.
     fn constant_value(&self, name: &str) -> Option<String> {
-        let mut program = Some(self.id);
         let mut own = true;
-        while let Some(id) = program {
+        for id in self.scopes() {
             let p = &self.model.programs[id];
             if let Some(c) = p.constants.iter().rfind(|c| c.name == name && (own || c.global || p.is_object)) {
                 return Some(c.value.clone());
             }
             own = false;
-            program = p.parent;
         }
         None
     }
@@ -1454,10 +1468,20 @@ impl Resolver<'_> {
         self.candidates_where(name, qualifiers, &|_| true)
     }
 
+    /// This program and those around it, in the order in which a name is looked for in them.
+    fn scopes(&self) -> Vec<ProgramId> {
+        let programs = &self.model.programs;
+        let mut around: Vec<ProgramId> = std::iter::successors(Some(self.id), |&id| programs[id].parent).collect();
+        // [MF] The class initialization code is of the class, whose names go before those of the class object.
+        if crate::class_body::is_initialization(&programs[self.id].node) {
+            around.swap(1, 2);
+        }
+        around
+    }
+
     /// Those of [`Self::candidates`] which are `kept`.
     fn candidates_where(&self, name: &str, qualifiers: &[String], kept: &dyn Fn(&Target) -> bool) -> Vec<Target> {
-        let mut program = Some(self.id);
-        while let Some(id) = program {
+        for id in self.scopes() {
             let p = &self.model.programs[id];
             let found: Vec<Target> = p
                 .names
@@ -1491,7 +1515,6 @@ impl Resolver<'_> {
             if !found.is_empty() {
                 return found;
             }
-            program = p.parent;
         }
         Vec::new()
     }
@@ -1685,7 +1708,7 @@ impl Resolver<'_> {
             Outcome::Undefined if procedure => Some(format!("there is no section or paragraph {full}")),
             Outcome::Undefined => Some(match unfilled_after(node) {
                 Some(p) => format!("{full} is not defined; {}", cobaltite_core::placeholders::advice(&p)),
-                None => format!("{full} is not defined"),
+                None => crate::class_body::why_not_used(&self.model.programs[self.id].node, &name).unwrap_or_else(|| format!("{full} is not defined")),
             }),
             // Pro*COBOL: "Qualify elementary names to avoid ambiguity", as GROUP.ITEM (Pro*COBOL
             // Programmer's Guide 10.2, 4-17 and 4-18; 12.2, 4-18 and 4-19); its message PCB-00224

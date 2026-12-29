@@ -292,6 +292,8 @@ pub struct Unit<P = Rc<Tree>> {
     /// The library of run-time routines of its dialect.
     pub library: Option<Library>,
     pub is_common: bool,
+    /// It finds itself by its name, and so do those in it if it is COMMON: as `is_seen_inside` of `cobaltite_ir::Program`.
+    pub is_seen_inside: bool,
     /// Nothing is missing or was not understood, so it does nothing else with
     /// its parameters.
     pub is_complete: bool,
@@ -356,6 +358,7 @@ impl Unit {
             parent: self.parent,
             library: self.library,
             is_common: self.is_common,
+            is_seen_inside: self.is_seen_inside,
             is_complete: self.is_complete,
             entries: self.entries.clone(),
             calls: self.calls.iter().map(call).collect(),
@@ -383,7 +386,7 @@ pub(crate) struct Header {
     pub is_unsettled: bool,
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub(crate) struct Declared {
     pub node: Rc<Tree>,
     pub item: Option<ItemId>,
@@ -1151,7 +1154,7 @@ pub(crate) fn headers(p: &Program) -> Vec<Header> {
     let by_translator = p.parent.is_none() && p.settings.cics_linkage && parameters.as_ref().is_some_and(Vec::is_empty) && cics::is_used(&p.node);
     let has_returning = result.is_some();
     if let Some(step) = start {
-        let name = unquoted(&p.name).unwrap_or_else(|| p.name.clone());
+        let name = outside_name(p).map(|n| n.to_uppercase()).or_else(|| unquoted(&p.name)).unwrap_or_else(|| p.name.clone());
         let by_cics = p.parent.is_none().then(|| commarea_parameter(p, parameters.as_deref()));
         let parameters = parameters.filter(|_| !by_translator);
         out.push(Header { name: name.clone(), by_cics: false, step, parameters, returned: result, returns_unknown, is_unsettled: false });
@@ -1161,9 +1164,7 @@ pub(crate) fn headers(p: &Program) -> Vec<Header> {
     }
     for (step, entry) in entries {
         let Some(entry) = entry else { continue };
-        // The null of Z"SUB" stays in the name of an entry point, so that no CALL finds it: it is not told.
-        let text = entry.child_named("literal").map(|l| text_of(&l)).filter(|t| !t.trim().starts_with(['Z', 'z']));
-        let Some(name) = text.and_then(|t| name_in(p, &t)) else { continue };
+        let Some(name) = entry.child_named("literal").and_then(|l| name_in(p, &text_of(&l))) else { continue };
         let names = entry.children_named("dataName");
         let is_known = !says(&entry, "ANY") && !says(&entry, "REPEATED") && !has_skipped(&entry);
         let has_result = says(&entry, "GIVING") || says(&entry, "RETURNING");
@@ -1237,29 +1238,42 @@ fn mentions(node: &Rc<Tree>, words: &[&str]) -> bool {
     })
 }
 
-/// The bytes of a hexadecimal literal with an even number of digits, `X"43424C5F"`.
-fn hexadecimal(text: &str) -> Option<Vec<u8>> {
+/// The bytes of a hexadecimal literal, `X"43424C5F"`, also of one with an odd number of digits where the dialect has them.
+fn hexadecimal(settings: &Settings, text: &str) -> Option<Vec<u8>> {
     let digits = text_in(text.trim().strip_prefix(['X', 'x'])?)?;
-    crate::syntax::hexadecimal_bytes(&digits, crate::syntax::OddDigits::Refused)
+    crate::syntax::hexadecimal_bytes(&digits, crate::syntax::OddDigits::of(settings))
 }
 
 /// The name which the literal of a CALL gives, upper case: without the spaces and NULs around it, as the run takes it, so
 /// that `Z"SUB"` is SUB, but `C"SUB\n"` is not. For one byte from X"80" on it is the literal itself, `X"91"`, the number
 /// of a routine of the library. `None` where it is not known.
-fn name_in(p: &Program, literal: &str) -> Option<String> {
+pub(crate) fn name_in(p: &Program, literal: &str) -> Option<String> {
     if let Some(name) = unquoted(literal) {
         return Some(name);
     }
-    if let Some([n @ 0x80..=0xFF]) = hexadecimal(literal).as_deref().filter(|_| p.library().is_some()) {
+    let bytes = hexadecimal(&p.settings, literal).filter(|_| p.library().is_some());
+    let mut inside = bytes.iter().flatten().copied().filter(|b| !matches!(b, b' ' | 0));
+    if let (Some(n @ 0x80..=0xFF), None) = (inside.next(), inside.next()) {
         return Some(format!("X\"{n:02X}\""));
     }
-    characters_in(p, literal).map(|t| t.trim_matches([' ', '\0']).to_uppercase()).filter(|t| !t.is_empty())
+    name_with_prefix(&p.settings, literal).map(|t| t.to_uppercase())
+}
+
+/// The name of a program or an entry point in a literal with a prefix, `Z"Sub"`, `C"Sub"` or `X"537562"`, upper and lower case, and
+/// without the spaces and NULs around it. `None` for another literal or a word, and where the characters are not known here.
+pub fn name_with_prefix(settings: &Settings, literal: &str) -> Option<String> {
+    let text = Some(literal.trim()).filter(|t| !t.starts_with(['"', '\''])).and_then(|t| characters_of(settings, t))?;
+    Some(text.trim_matches([' ', '\0']).to_string()).filter(|t| !t.is_empty())
 }
 
 /// The characters of an alphanumeric literal, also of one with a prefix: `Z"SUB"` with its null (HRLHLHCLANU014F001),
 /// the control literal `C"SUB"` (8kfo6_Dgq24rHRNIhKKfRg) and `X"535542"`. `None` where they are not known: for a literal
 /// which is refused, and for hexadecimal digits which are no ASCII, or of a program whose characters are EBCDIC.
 pub(crate) fn characters_in(p: &Program, literal: &str) -> Option<String> {
+    characters_of(&p.settings, literal)
+}
+
+fn characters_of(settings: &Settings, literal: &str) -> Option<String> {
     let literal = literal.trim();
     let quoted = literal.get(1..).unwrap_or_default().trim_start();
     match literal.chars().next()? {
@@ -1267,18 +1281,23 @@ pub(crate) fn characters_in(p: &Program, literal: &str) -> Option<String> {
         'Z' | 'z' => text_in(quoted).filter(|t| !t.is_empty()).map(|t| t + "\0"),
         'C' | 'c' => {
             let text = crate::syntax::control_literal(quoted).ok()?;
-            crate::syntax::control_literal_refused(literal, &text, &p.settings.rules).is_none().then_some(text)
+            crate::syntax::control_literal_refused(literal, &settings.rules).is_none().then_some(text)
         }
-        'X' | 'x' if p.library().is_some() && p.settings.rules.storage.ebcdic != Some(true) => {
-            String::from_utf8(hexadecimal(literal)?).ok().filter(|t| t.is_ascii())
+        'X' | 'x' if settings.rules.storage.ebcdic != Some(true) => {
+            String::from_utf8(hexadecimal(settings, literal)?).ok().filter(|t| t.is_ascii())
         }
         _ => None,
     }
 }
 
 /// The text of a literal, as the name of a program. A national or DBCS literal has `N` or `G`
-/// before its quotes (Micro Focus: HRLHLHDBCS01; Program-ID. 日本 in `names_of_programs`).
+/// before its quotes (Micro Focus: HRLHLHDBCS01; Program-ID. 日本 in `names_of_programs`). In capitals.
 pub(crate) fn unquoted(text: &str) -> Option<String> {
+    as_written(text).map(|t| t.to_uppercase())
+}
+
+/// The same with the letters as they are written.
+fn as_written(text: &str) -> Option<String> {
     let text = text.trim();
     let rest = match text.chars().next()? {
         '"' | '\'' => text,
@@ -1293,7 +1312,7 @@ pub(crate) fn unquoted(text: &str) -> Option<String> {
         _ => return None,
     };
     let quote = rest.chars().next()?;
-    Some(rest.strip_prefix(quote)?.strip_suffix(quote)?.trim().to_uppercase())
+    Some(rest.strip_prefix(quote)?.strip_suffix(quote)?.trim().to_string())
 }
 
 /// The programs which an item can name: all of them, or some and why there may be others
@@ -1362,7 +1381,7 @@ fn in_item(model: &Model, id: ProgramId, targets: &HashMap<*const Tree, Target>,
     // A constant is its literal, also one written as X"91" or X"4142".
     if let Definition::Constant(c) = target.definition {
         let value = &model.programs[target.program].constants[c].value;
-        if let Some(name) = hexadecimal(value).and_then(|_| name_in(&model.programs[id], value)) {
+        if let Some(name) = hexadecimal(&model.programs[id].settings, value).and_then(|_| name_in(&model.programs[id], value)) {
             return Ok((vec![name], None));
         }
     }
@@ -1395,7 +1414,8 @@ pub(crate) fn addressed(model: &Model, id: ProgramId) -> Vec<Addressed> {
 /// The number of a routine of the library, as X"91", if the literal `text` is written as one: the byte stands for the
 /// routine, not for a character, whatever the characters of the program are.
 pub fn number_of_routine(text: &str, library: Option<Library>) -> Option<u8> {
-    let [n @ 0x80..=0xFF] = hexadecimal(text)?[..] else { return None };
+    let digits = text_in(text.trim().strip_prefix(['X', 'x'])?)?;
+    let [n @ 0x80..=0xFF] = crate::syntax::hexadecimal_bytes(&digits, crate::syntax::OddDigits::Refused)?[..] else { return None };
     let name = format!("X\"{n:02X}\"");
     let is_there = library.is_some_and(Library::has_numbers) && (libraries::routine(library, &name).is_some() || libraries::executed(library, &name).is_some());
     is_there.then_some(n)
@@ -1747,14 +1767,37 @@ fn statement_of(p: &Program, step: Option<StepId>) -> String {
     verb.unwrap_or_else(|| "something else than a statement".to_string())
 }
 
+/// Whether the PROGRAM-ID paragraph of a program has this word.
+fn is_said(p: &Program, word: &str) -> bool {
+    let paragraph = p.node.child_named("programDefinition").and_then(|d| first_below(&d, "programIdParagraph"));
+    paragraph.is_some_and(|i| says(&i, word))
+}
+
+/// Whether a program in another has COMMON.
+pub(crate) fn is_common(p: &Program) -> bool {
+    is_said(p, "COMMON")
+}
+
+/// Whether a program in another finds itself by its name, and those in it do if it is COMMON: if it is recursive, by
+/// RECURSIVE or, for Micro Focus, by a LOCAL-STORAGE SECTION, in it or in a program around it (HRLHLHCLANU008, HRLHLHPDFX02).
+/// For GnuCOBOL always (measured with cobc 3.2).
+pub(crate) fn is_seen_inside(model: &Model, p: &Program) -> bool {
+    let rules = &p.settings.rules;
+    let is_micro_focus = rules.run.recursion == Some(cobaltite_rules::Recursion::MicroFocus);
+    let has_storage = |p: &Program| p.node.child_named("programDefinition").is_some_and(|d| d.child_named("dataDivision").is_some_and(|d| first_below(&d, "localStorageSection").is_some()));
+    // As `is_recursive` of the lowering: what is around it counts for Micro Focus only.
+    let mut around = std::iter::successors(Some(p), |p| Some(&model.programs[p.parent?]));
+    rules.run.finds_like_gnucobol == Some(true) || is_said(p, "RECURSIVE") || is_micro_focus && around.any(|p| is_said(p, "RECURSIVE") || has_storage(p))
+}
+
 /// What the other programs need to know of those in a model.
 pub fn summarize(model: &Model) -> Vec<Unit> {
     let of = |p: &Program| {
-        let identification = p.node.child_named("programDefinition").and_then(|d| first_below(&d, "programIdParagraph"));
         Unit {
             parent: p.parent,
             library: p.library(),
-            is_common: identification.is_some_and(|i| says(&i, "COMMON")),
+            is_common: is_common(p),
+            is_seen_inside: is_seen_inside(model, p),
             is_complete: p.flow.complete && p.gaps.is_empty(),
             entries: p.entries.clone(),
             calls: p.calls.clone(),
@@ -1770,6 +1813,14 @@ pub(crate) fn entry(p: &Program, header: &Header, returning_is_first: Option<boo
     let parameter = |d: &Declared| {
         let item = d.item.map(|i| &p.items[i]);
         let (effect, is_tested) = match d.item {
+            // [MF] "The contents of that data item were moved to data-name-1 prior to executing the first statement"
+            // (HRLHLHDPF602): all of the argument is read, and nothing goes back.
+            // But "in an initial program, these values are overwritten".
+            Some(i) if p.is_initial && p.items[i].section == Section::WorkingStorage && !p.items[i].external => (Effect::default(), false),
+            Some(i) if matches!(p.items[i].section, Section::WorkingStorage | Section::File) => {
+                let extent = p.items[i].layout.map_or(0, |l| l.total());
+                (Effect { reads: Depends { always: true, on: Vec::new() }, needs: Depends { always: true, on: Vec::new() }, extent, ..Default::default() }, false)
+            }
             Some(i) => effect(i, header.step, d.by_value),
             None => (Effect::unknown(), true),
         };
@@ -1891,11 +1942,24 @@ pub fn parameters(p: &Program) -> HashMap<StepId, HashSet<ItemId>> {
     out
 }
 
+/// The literal after AS in PROGRAM-ID: "Literal-1, if specified, is the name of the program that is externalized to the
+/// operating environment" (HRLHLHPDFX02), so CALL and CANCEL find the program by it and not by its own name (cobc 3.2 too,
+/// measured). Only of a program which is not in another, as "Literal-1 must not be specified in a program that is contained
+/// within another program"; for GnuCOBOL also of one which is (measured with cobc 3.2). The letters are as written: whether they
+/// count, the rule of the names of programs tells.
+pub fn outside_name(p: &Program) -> Option<String> {
+    let has_it = p.parent.is_none() || p.settings.rules.run.finds_like_gnucobol == Some(true);
+    let definition = p.node.child_named("programDefinition").filter(|_| has_it)?;
+    let literal = first_below(&definition, "programIdParagraph")?.child_named("literal")?;
+    let text = text_of(&literal);
+    as_written(&text).or_else(|| name_with_prefix(&p.settings, &text)).or_else(|| name_in(p, &text))
+}
+
 /// The name of the storage which a record or a file with EXTERNAL has in the run unit, if its entry has that clause: the
-/// literal of AS or BY, or its own name (HRLHLHPDF409).
+/// literal of AS or BY as it is written, or its own name in capitals (HRLHLHPDF409).
 pub fn external_name(entry: &Rc<Tree>, name: &str) -> Option<String> {
     let clause = first_below(entry, "externalClause")?;
-    let literal = first_below(&clause, "literal").and_then(|l| unquoted(&text_of(&l)));
+    let literal = first_below(&clause, "literal").and_then(|l| as_written(&text_of(&l)));
     Some(literal.unwrap_or_else(|| name.to_uppercase()))
 }
 
@@ -1979,7 +2043,17 @@ impl<'a, P: Clone> Linker<'a, P> {
             };
         }
         let unit = self.unit(id);
-        Unit { parent: None, library: unit.library, is_common: unit.is_common, is_complete: unit.is_complete, entries: vec![entry], calls: Vec::new(), addressed: Vec::new(), pending: Vec::new() }
+        Unit {
+            parent: None,
+            library: unit.library,
+            is_common: unit.is_common,
+            is_seen_inside: unit.is_seen_inside,
+            is_complete: unit.is_complete,
+            entries: vec![entry],
+            calls: Vec::new(),
+            addressed: Vec::new(),
+            pending: Vec::new(),
+        }
     }
 
     fn unit(&self, (f, u, _): EntryId) -> &'a Unit<P> {
@@ -1997,8 +2071,10 @@ impl<'a, P: Clone> Linker<'a, P> {
         // CICS does not know the programs which are in others.
         let mut scope = Some(from).filter(|_| !by_cics);
         while let Some(s) = scope {
-            let nested = |u: &Unit<P>| u.parent == Some(s) && (s == from || u.is_common);
-            let found = units.iter().enumerate().filter(|(_, u)| nested(u)).find_map(|(i, u)| {
+            // As `is_in_scope` of `cobaltite_runtime::programs` (HRLHLHCLANU008).
+            let is_inside = |i: usize| std::iter::successors(Some(from), |&j| units[j].parent).any(|j| j == i);
+            let nested = |i: usize, u: &Unit<P>| u.parent == Some(s) && (s == from || (u.is_common || i == from) && (u.is_seen_inside || !is_inside(i)));
+            let found = units.iter().enumerate().filter(|(i, u)| nested(*i, u)).find_map(|(i, u)| {
                 let e = u.entries.iter().position(|e| !e.by_cics && e.name == name)?;
                 Some((f, i, e))
             });

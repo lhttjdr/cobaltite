@@ -271,8 +271,22 @@ fn numbers_with_too_many_digits_t0653() {
     let with = |n: &str| format!("[[sql]]\nstatement = 'INSERT INTO T VALUES (:A)'\nsqlcode = 0\nwith = {{ A = {n} }}\n");
     let sets = |n: &str| format!("[[sql]]\nstatement = 'BEGIN P(:A); END;'\nsqlcode = 0\nsets = {{ A = {n} }}\n");
     let result_sets = |n: &str| format!("[[sql]]\nstatement = 'CALL P'\nrows = [[1]]\nresult-sets = [[[{n}]]]\n");
-    let all: [fn(&str) -> String; 4] = [row, with, sets, result_sets];
-    for text in all {
+    let all: [(fn(&str) -> String, bool); 4] = [(row, true), (with, false), (sets, true), (result_sets, true)];
+    let forty = "0.3333333333333333333333333333333333333333";
+    for (text, by_oracle) in all {
+        // `rows`, `sets` and `result-sets` have what a database gives, so each NUMBER of Oracle, of up to 20 pairs of digits from the point
+        // to both sides (SQL Language Reference 10.2, 2-10) from 1E-130 to below 1E126 (23, 2-12); `with` what COBOL has.
+        for n in ["0.12345678901234567890123456789012345678", "1e38", "1e-130", "1e125", forty, "1.71428571428571428571428571428571428571", "3.333333333333333333333333333333333333333e-21"] {
+            assert_eq!(ours(&text(n)).starts_with("OK"), by_oracle, "{n}: {}", ours(&text(n)));
+            assert_eq!(theirs(&text(n)), ours(&text(n)), "{n}");
+        }
+        if by_oracle {
+            for n in ["0.33333333333333333333333333333333333333333", "1.714285714285714285714285714285714285714", "1e126", "1e-131"] {
+                let ours = ours(&text(n));
+                assert!(ours.starts_with("ERR ") && ours.contains("or be a NUMBER of Oracle, which has 20 pairs of digits on both sides of the point, 39 or 40 digits, from 1e-130 to below 1e126"), "{n}: {ours}");
+                assert_eq!(theirs(&text(n)), ours, "{n}");
+            }
+        }
         for n in ["9223372036854775807", "9223372036854775808.0", "0.1234567890123456789012345678901234567", "1_0.5e3", "-0.0", "0e99999999999"] {
             assert!(ours(&text(n)).starts_with("OK"), "{n}: {}", ours(&text(n)));
             assert_eq!(theirs(&text(n)), ours(&text(n)), "{n}");
@@ -281,11 +295,10 @@ fn numbers_with_too_many_digits_t0653() {
             ("9223372036854775808", "9223372036854775808 is too large for an integer of TOML"),
             ("-9_223_372_036_854_775_809", "-9_223_372_036_854_775_809 is too large for an integer of TOML"),
             ("0x8000000000000000", "0x8000000000000000 is too large for an integer of TOML"),
-            ("0.12345678901234567890123456789012345678", "a number can have 38 digits, those after the point included, and this one needs more"),
-            ("1e38", "a number can have 38 digits, those after the point included, and this one needs more"),
+            ("0.123456789012345678901234567890123456789012", if by_oracle { "a number can have 38 digits, those after the point included, or be a NUMBER of Oracle" } else { "a number can have 38 digits, those after the point included, and this one needs more" }),
             ("1e400", "a number can have 38 digits, those after the point included, and this one needs more"),
             ("100e2147483647", "a number can have 38 digits, those after the point included, and this one needs more"),
-            ("1e-99999999999", "a number can have 38 digits, those after the point included, and this one needs more"),
+            ("1e-99999999999", "a number can have 38 digits, those after the point included, "),
         ] {
             let ours = ours(&text(n));
             assert!(ours.starts_with("ERR ") && ours.contains(fragment) && (ours.contains("in.toml, line 4") || ours.contains("in.toml, line 5")), "{n}: {ours}");

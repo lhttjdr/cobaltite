@@ -17,6 +17,7 @@ Related: [what each directive does](../dialects/compatibility/option-effects.md)
 **`RETURN-CODE` is `COMP`, so a program which gets it as a parameter needs `COMP` and not `COMP-5`** (HRCDRHCDIR5S, GUID-A34A0AD2). Affected are programs with `CALL ... USING RETURN-CODE` where the other program has `COMP-5`; the value 1 is 16777216 there:
 
 ```cobol
+      $SET NOP64
        IDENTIFICATION DIVISION.
        PROGRAM-ID. MAIN.
        PROCEDURE DIVISION.
@@ -42,6 +43,7 @@ Related: [what each directive does](../dialects/compatibility/option-effects.md)
 ```
 
 - **Remedy:** describe the parameter as `PIC S9(9) COMP`, or set `RTNCODE-TYPE"COMP5"`, with which `RETURN-CODE` is `COMP-5`. Both show 1.
+- **Without a platform the size of `RETURN-CODE` is not known**, and this `CALL` is refused: give `NOP64` for 4 bytes, as here, or `platform` ([where the size shows](directives.md)). With 8 bytes the parameter is `PIC S9(18) COMP`.
 - Parameters with `COMP` were wrong before, and are right now: nothing to do.
 - With `RTNCODE-SIZE"2"` and `RTNCODE-TYPE"COMP5"` the parameter is `PIC S9(4) COMP-5`; before it was read as `COMP`.
 - Not affected: `RETURN-CODE` after a `CALL`, the status of the run, and `CALL ... GIVING`.

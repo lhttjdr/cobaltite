@@ -71,8 +71,8 @@ The manuals differ in what each version has: 8.0.5 has cursor variables, but no 
 applications are not supported in Pro\*COBOL"; 8.1.6 adds `ENABLE THREADS` and THREADS=YES. From 11.1
 on, `COMMON_PARSER=YES` does not take a host variable without a colon in `INTO`; its default, `NO`, is
 taken here unless `--precompiler-option COMMON_PARSER=YES` is given, which refuses it. With DBMS=V7 or V8
-a host table without indicators which gets a text too long is refused, as the guide of 8.0.5 has ORA-01406
-for it (10-6).
+a host table without indicators which gets a text too long is cut from 8.1 on (8.1.5 to 26, 7-4 of 10.2), and
+refused with the release 8.0, whose guide has ORA-01406 for it (8.0.5, 10-6), which is not done yet.
 
 What strict mode reports with `--sql oracle:V` for a version before the one which brought it (each guide's
 appendix of embedded SQL statements, and its "What's New"):
@@ -99,7 +99,7 @@ appendix of embedded SQL statements, and its "What's New"):
   `CONNECT_BY_ROOT` (10.1), `LOG ERRORS` (10.2), `PIVOT`, `UNPIVOT` and `SKIP LOCKED` (11.1), the recursive
   `WITH` (11.2), `LATERAL`, `APPLY`, `FETCH FIRST`, `MATCH_RECOGNIZE`, `IS JSON` and `JSON_TABLE` (12.1),
   `WINDOW` (20), `GRAPH_TABLE`, `SELECT` without `FROM`, the joins of `UPDATE` and `DELETE`, `OLD` and `NEW`
-  in `RETURNING` and `GROUP BY ALL` (23), `QUALIFY` and `JOIN TO ONE` (26), `PARTITION FOR` (11.1), `PERIOD FOR` (12.1), a table
+  in `RETURNING`, `GROUP BY ALL` and `SET`, `BY NAME` and several rows of `VALUES` in `INSERT` (23), `QUALIFY` and `JOIN TO ONE` (26), `PARTITION FOR` (11.1), `PERIOD FOR` (12.1), a table
   function without `TABLE` (18), `VALUES` in `FROM` (23) ([input.md](../../using/input/sql.md#oracles-own-sql-in-procobol)).
 - 12.2: names of database objects of up to 128 bytes, before it 30 ("Changes in This Release" of the
   12.2 guide, p. xxviii; Release Notes 12.2, p. 1). Host variables and the names of cursors and

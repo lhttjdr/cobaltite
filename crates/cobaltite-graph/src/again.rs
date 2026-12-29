@@ -108,8 +108,11 @@ impl Again {
 /// those which CICS passes to a program which it starts, with new data.
 fn is_called(p: &Program) -> bool {
     let by_cics = ["DFHEIBLK", "DFHCOMMAREA"];
+    // Without a list in the source, those which are not known are the two which the translator of CICS adds (SC34-7401-00, p. 89).
+    let header = p.node.child_named("programDefinition").and_then(|d| d.child_named("procedureDivision")).and_then(|d| d.child_named("header"));
+    let is_plain = header.is_none_or(|h| !h.has_child("using") && !h.has_child("copyStatement"));
     let has_parameters = |e: &cobaltite_semantics::calls::Entry| {
-        e.returned.is_some() || e.parameters.as_ref().is_none_or(|all| all.iter().any(|x| !by_cics.iter().any(|n| x.name.eq_ignore_ascii_case(n))))
+        e.returned.is_some() || e.parameters.as_ref().map_or(!is_plain, |all| all.iter().any(|x| !by_cics.iter().any(|n| x.name.eq_ignore_ascii_case(n))))
     };
     p.flow.entries.len() > 1 || p.entries.iter().filter(|e| !e.by_cics).any(has_parameters)
 }

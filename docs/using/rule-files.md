@@ -78,6 +78,7 @@ With it `QUOTE` is an apostrophe, `$SET OUR-TRACE` is passed over, and `$SET OUR
 - **A value without `since` holds at every release**, also where it is the one which Cobaltite has for the last release. For a rule that differs by release, put it under `since` if it is not meant for the older ones.
 - **`syntax = "MF:NE-3.0"` in a file gives the rules that the file does not name their values at that release.** Check this in a file which names a release there and relied on the values of the last one.
 - An option, such as a directive in the source, counts before all files.
+  - `P64` and `INTLEVEL` of Micro Focus only tell how many digits a binary item can have. Sizes of COMP, COMP-5 or COMP-X in your file which are not the built-in ones stay as they are, also for the number of digits. `IBMCOMP` and `NOIBMCOMP` tell the bytes and replace them.
 
 ## Patches which are not listed
 

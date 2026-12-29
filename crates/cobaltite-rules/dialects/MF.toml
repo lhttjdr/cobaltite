@@ -38,10 +38,11 @@ dbcs-items = true
 quoted-nchar-literals = true
 # The Japanese HRLHLHEDBC01 of Enterprise Developer 2.1 to 2.3 Update 2, s015 and s016.
 nchar-figurative-constants = true
-# HRLHLHDRMF01U923 of Enterprise Developer 2.1 says only that they are mapped.
+# HRLHLHDRMF01U923 of Enterprise Developer 2.1 to 2.2 Update 2 says only that they are mapped.
 rm-file-statuses-told = false
 # HRLHLHPDFC0A.
 unlock-statement = true
+exhibit-statement = true
 # HRCORHCPRE05.
 cics-options-of-enterprise-developer = true
 # The currency string (HRLHLHPDF711).
@@ -75,13 +76,15 @@ quoted-nchar-literals = false
 [since."level 18"]
 long-numbers-need-intlevel = false
 
+# With FILETYPE"21", not with RM alone (HRLHLHDRMF01U923 of 2.3); the table is BKCGCGRMSCS003 of 2.3 Update 1. 2.2 Update 2 is of level 18 too.
+[since."VC-2.3"]
+rm-file-statuses-told = true
+
 [since."level 19"]
 # HRLHLHDMSO01U906.
 ms-comp-0-digits = 5
 # HRLHLHEDBC01S010.
 nchar-figurative-constants = false
-# HRLHLHDRMF01U923 of 3.0.
-rm-file-statuses-told = true
 
 # Cumulative Changes 10.0, p. 22.
 [since."VC-9.0"]

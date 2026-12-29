@@ -4,10 +4,12 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_rules::of_dialect::StringReceivers;
+use cobaltite_rules::{InspectTrailing, UnstringItems};
 use cobaltite_runtime::{move_to, Fault, Repr};
 use cobaltite_semantics::{self as sem, Category, ItemId, Usage};
 
 use crate::functions::function_in;
+use crate::length::Length;
 use crate::lower::{source_of, zero_or_space, Lowerer};
 use crate::statements::{check_move, part};
 use crate::syntax::{error, nodes, parts, text_of, unsupported, upper, Result};
@@ -98,7 +100,7 @@ impl Lowerer<'_> {
 
     /// An item for an integer, such as that of a POINTER phrase.
     fn integer_item(&self, node: &Rc<Tree>) -> Result<Place> {
-        let place = self.place(node)?;
+        let place = self.place(node, Length::Sent)?;
         match &*place.kind {
             Kind::Number(n) if n.scale == 0 => Ok(place),
             _ => error(node, format!("{} is not an integer", place.name)),
@@ -163,7 +165,12 @@ impl Lowerer<'_> {
                                 all.push((c.to_string(), operand, node, false));
                             }
                             c => {
-                                let (operand, is_dbcs) = self.operand_or_dbcs_literal(&node)?;
+                                // [MF] A b"" literal is a number for numeric items (GUID-9B910ADC), whose size does not count there.
+                                let number = if matches!(c, "NUMERIC" | "NUMERIC-EDITED") { self.binary_number(&node)? } else { None };
+                                let (operand, is_dbcs) = match number {
+                                    Some(number) => (number, false),
+                                    None => self.operand_or_dbcs_literal(&node)?,
+                                };
                                 all.push((c.to_string(), operand, node, is_dbcs));
                             }
                         }
@@ -547,7 +554,7 @@ impl Lowerer<'_> {
         if self.bits_place(node)?.is_some() || self.pointer_target(node)?.is_some() || self.object_target(node)?.is_some() {
             return refused(&text_of(node));
         }
-        let place = self.changeable(node)?;
+        let place = self.changeable(node, Length::Sent)?;
         let owner = self.owner(&place);
         let mut waiting: Vec<ItemId> = place.item.into_iter().collect();
         while let Some(id) = waiting.pop() {
@@ -656,12 +663,17 @@ impl Lowerer<'_> {
         }
         // Those which are still without their delimiter.
         let (mut items, mut waiting) = (Vec::new(), Vec::new());
+        // How many items each DELIMITED phrase has.
+        let mut phrases = Vec::new();
         let (mut into, mut pointer, mut receiver) = (None, None, None);
         let mut phrase = String::new();
         for p in parts(s) {
             match p {
                 Part::Word(w) => match w.as_str() {
-                    "SIZE" => items.extend(waiting.drain(..).map(|i| (i, None))),
+                    "SIZE" => {
+                        phrases.push(waiting.len());
+                        items.extend(waiting.drain(..).map(|i| (i, None)));
+                    }
                     "DELIMITED" | "INTO" | "POINTER" => phrase = w,
                     "STRING" | "BY" | "WITH" => {}
                     _ => return unsupported(s),
@@ -675,6 +687,7 @@ impl Lowerer<'_> {
                     "POINTER" => pointer = Some(self.integer_item(&n)?),
                     "DELIMITED" if !waiting.is_empty() => {
                         let delimiter = self.text_with_dbcs(&n)?;
+                        phrases.push(waiting.len());
                         items.extend(waiting.drain(..).map(|i| (i, Some(delimiter.clone()))));
                         phrase.clear();
                     }
@@ -685,6 +698,7 @@ impl Lowerer<'_> {
                 },
             }
         }
+        phrases.push(waiting.len());
         items.extend(waiting.into_iter().map(|i| (i, None)));
         let (Some(into), Some(receiver)) = (into, receiver) else { return unsupported(s) };
         let rules = &self.program.settings.rules;
@@ -705,8 +719,7 @@ impl Lowerer<'_> {
         if space.is_none() {
             self.same_usage(into.kind.is_national(), items.iter().flat_map(|(i, d)| std::iter::once(i).chain(d)), s)?;
         }
-        self.add(Operation::String { items, into, pointer }, s);
-        Ok(())
+        self.add_with_held(Operation::String { items, into, pointer }, &phrases, s)
     }
 
     pub fn unstring(&mut self, s: &Rc<Tree>) -> Result<()> {
@@ -717,6 +730,7 @@ impl Lowerer<'_> {
         let (mut from, mut delimiters, mut into) = (None, Vec::new(), Vec::<Field>::new());
         let (mut pointer, mut tally, mut all) = (None, None, false);
         let mut phrase = String::new();
+        let items = self.rules.unstring_items;
         for p in parts(s) {
             let n = match p {
                 Part::Word(w) => {
@@ -732,9 +746,12 @@ impl Lowerer<'_> {
                 Part::Node(n) => n,
             };
             match (phrase.as_str(), into.last_mut()) {
-                // [MF] A function which gives characters is an item which only cannot be a receiver (HRLHLHPDF792).
-                ("UNSTRING", _) if self.rules.unstrings_any_usage && function_in(&n).is_some() => from = Some(self.characters(&n)?),
-                ("UNSTRING", _) => from = Some(Operand::Item(self.place(&n)?)),
+                // [MF] A function which gives characters is an item which only cannot be a receiver (HRLHLHPDF792). [IBM] It "can be
+                // specified anywhere ... that a data item of class and category alphanumeric is permitted" (p. 498 of SC27-8713-03);
+                // [ISO] X3.23a-1989, A-11, syntax rule 3. [GC] So is a literal (measured with cobc 3.2).
+                ("UNSTRING", _) if items.takes_functions() && function_in(&n).is_some() => from = Some(self.characters(&n)?),
+                ("UNSTRING", _) if items == UnstringItems::AnyUsageAndFloating && n.is_node_named("literal") => from = Some(self.text_with_dbcs(&n)?),
+                ("UNSTRING", _) => from = Some(Operand::Item(self.place(&n, Length::Sent)?)),
                 ("DELIMITED", _) => delimiters.push((self.text_with_dbcs(&n)?, std::mem::take(&mut all))),
                 ("INTO", _) => into.push(Field { to: self.receiver(&n, true)?, delimiter: None, count: None }),
                 ("DELIMITER", Some(last)) => {
@@ -761,10 +778,12 @@ impl Lowerer<'_> {
                 }
                 (from.name.clone(), dbcs_space(&from.kind))
             }
-            other => ("a function".into(), other.dbcs_space()),
+            Operand::Function(_) => ("a function".into(), from.dbcs_space()),
+            _ => ("a literal".into(), from.dbcs_space()),
         };
-        // The page counts the characters of the receiver, which are those of its picture only with USAGE DISPLAY.
-        if let Some(f) = into.iter().find(|f| delimiters.is_empty() && matches!(&*f.to.kind, Kind::Number(n) if !is_shown_as_stored(n.repr))) {
+        // The page counts the characters of the receiver, which are those of its picture only with USAGE DISPLAY. [GC] As many as it has
+        // bytes (measured with cobc 3.2).
+        if let Some(f) = into.iter().find(|f| delimiters.is_empty() && items != UnstringItems::AnyUsageAndFloating && matches!(&*f.to.kind, Kind::Number(n) if !is_shown_as_stored(n.repr))) {
             let place = format!("not supported: UNSTRING into {} without DELIMITED BY, as its USAGE is not DISPLAY and the page of UNSTRING does not tell how many characters such an item takes (HRLHLHPDFC0B)", f.to.name);
             if let Err(text) = self.decide("UAR019", &place) {
                 return error(s, text);
@@ -777,25 +796,25 @@ impl Lowerer<'_> {
             return error(s, format!("not supported: UNSTRING of {} into {}, as one is of class DBCS and the other not, and the MOVE of a piece could need padding which HRLHLHDBCS16 does not tell", name, p.name));
         }
         if space.is_some() {
-            self.add(Operation::Unstring { from, delimiters, into, pointer, tally }, s);
-            return Ok(());
+            return self.add_with_held(Operation::Unstring { from, delimiters, into, pointer, tally }, &[], s);
         }
         let is_national = from.is_national();
         self.same_usage(is_national, delimiters.iter().map(|d| &d.0), s)?;
         if into.iter().flat_map(|f| std::iter::once(&f.to).chain(&f.delimiter)).any(|p| p.kind.is_national() != is_national) {
             return error(s, "either all items and literals of this statement have national characters, or none");
         }
-        self.add(Operation::Unstring { from, delimiters, into, pointer, tally }, s);
-        Ok(())
+        self.add_with_held(Operation::Unstring { from, delimiters, into, pointer, tally }, &[], s)
     }
 
-    /// What can get a piece of a text (`is_piece`), or a delimiter. [MF] A piece can go into a number of any USAGE but
+    /// What can get a piece of a text (`is_piece`), or a delimiter. [GC] A piece can go into any of them (measured with cobc 3.2).
+    /// [MF] It can go into a number of any USAGE but
     /// floating point, and into an edited item: rule 4 of HRLHLHPDFC0B, in place of rules 2 and 3, forbids these only for
     /// delimiters.
     fn receiver(&self, node: &Rc<Tree>, is_piece: bool) -> Result<Place> {
         let place = self.changed(node)?;
-        let is_any = is_piece && self.rules.unstrings_any_usage;
+        let is_any = is_piece && self.rules.unstring_items.takes_any_usage();
         match &*place.kind {
+            Kind::Floating(_) if is_piece && self.rules.unstring_items == UnstringItems::AnyUsageAndFloating => Ok(place),
             Kind::Edited(_) if is_any => Ok(place),
             Kind::Number(n) if is_any && n.scale >= 0 => Ok(place),
             Kind::Edited(_) | Kind::NationalEdited(_) | Kind::Dbcs(_, cobaltite_runtime::DbcsForm::Edited(_), _) => {
@@ -814,28 +833,44 @@ impl Lowerer<'_> {
 
     pub fn inspect(&mut self, s: &Rc<Tree>) -> Result<()> {
         let target = part(s, "identifier")?;
-        for n in nodes(s) {
+        // Format 3 is executed as two statements, one after the other: the first one waits for the second.
+        let is_one = nodes(s).len() == 2;
+        let mut tally = None;
+        for n in nodes(s).into_iter().filter(|n| !n.is_node_named("identifier")) {
+            if n.is_node_named("tallyingPhrase") {
+                // It only sends, so it can be a function.
+                let item = match self.text_with_dbcs(&target)? {
+                    item @ (Operand::Item(_) | Operand::Function(_)) => item,
+                    _ => return unsupported(&target),
+                };
+                let mut phrases = self.tallying(&n)?;
+                self.check_trailing(phrases.iter().map(|(p, _)| (p, None)), is_one, &n)?;
+                let space = item.dbcs_space();
+                self.check_dbcs_text(space, phrases.iter_mut().flat_map(|p| operands_mut(&mut p.0)), &n, "HRLHLHDBCS15")?;
+                if space.is_none() {
+                    self.same_usage(item.is_national(), phrases.iter().flat_map(|p| operands(&p.0)), &n)?;
+                }
+                match is_one {
+                    true => self.add_tally(item, phrases, s)?,
+                    false => tally = Some((item, phrases)),
+                }
+                continue;
+            }
             let item = self.inspected_item(&target)?;
             match n.name().unwrap_or_default() {
-                "identifier" => {}
-                "tallyingPhrase" => {
-                    let mut phrases = self.tallying(&n)?;
-                    let space = dbcs_space(&item.kind);
-                    self.check_dbcs_text(space, phrases.iter_mut().flat_map(|p| operands_mut(&mut p.0)), &n, "HRLHLHDBCS15")?;
-                    if space.is_none() {
-                        self.same_usage(item.kind.is_national(), phrases.iter().flat_map(|p| operands(&p.0)), &n)?;
-                    }
-                    self.add(Operation::Tally { item, phrases }, s);
-                }
                 "replacingPhrase" => {
                     let mut phrases = self.replacing(&n)?;
+                    self.check_trailing(phrases.iter().map(|(p, by)| (p, Some(by))), is_one, &n)?;
                     let space = dbcs_space(&item.kind);
                     self.check_dbcs_text(space, phrases.iter_mut().flat_map(|(p, by)| operands_mut(p).chain([by])), &n, "HRLHLHDBCS15")?;
                     if space.is_none() {
                         let all = phrases.iter().flat_map(|p| operands(&p.0).chain([&p.1]));
                         self.same_usage(item.kind.is_national(), all, &n)?;
                     }
-                    self.add(Operation::Replace { item, phrases }, s);
+                    match tally.take() {
+                        Some(tally) => self.add_tally_and_replace(tally, (item, phrases), s)?,
+                        None => self.add(Operation::Replace { item, phrases }, s),
+                    }
                 }
                 "convertingPhrase" => {
                     let mut all = nodes(&n).into_iter();
@@ -861,6 +896,29 @@ impl Lowerer<'_> {
         Ok(())
     }
 
+    /// What INSPECT does with TRAILING: `types.inspect-trailing`. The books of IBM, ISO 1985 and RM/COBOL up to 9 have none; that of
+    /// RM/COBOL 12, whose BEFORE and AFTER count from the end, is not done.
+    fn trailing(&self) -> InspectTrailing {
+        self.program.settings.rules.inspect_trailing.unwrap_or(InspectTrailing::None)
+    }
+
+    /// [MF] TRAILING is a format of its own: one phrase without BEFORE and AFTER, whose items and literals "must be
+    /// single-character items" (HRLHLHPDF90C, format 5). Each phrase comes with what is after BY.
+    fn check_trailing<'p>(&self, phrases: impl Iterator<Item = (&'p Phrase, Option<&'p Operand>)>, is_one: bool, node: &Tree) -> Result<()> {
+        let phrases: Vec<_> = phrases.collect();
+        if self.trailing() != InspectTrailing::Format || !phrases.iter().any(|(p, _)| p.search == Search::Trailing) {
+            return Ok(());
+        }
+        let [(phrase, by)] = phrases[..] else { return error(node, NOT_ALONE) };
+        if !is_one || phrase.region.before.is_some() || phrase.region.after.is_some() {
+            return error(node, NOT_ALONE);
+        }
+        match phrase.pattern.iter().chain(by).all(is_single) {
+            true => Ok(()),
+            false => error(node, "what is after TRAILING, and after its BY, has to be a single character (HRLHLHPDF90C, format 5)"),
+        }
+    }
+
     fn location(&self, node: &Rc<Tree>, region: &mut Region) -> Result<()> {
         let [text] = nodes(node).try_into().or_else(|_| unsupported(node))?;
         let is_before = upper(node).starts_with("BEFORE");
@@ -875,7 +933,7 @@ impl Lowerer<'_> {
     fn tallying(&self, node: &Rc<Tree>) -> Result<Vec<(Phrase, Place)>> {
         let (mut out, mut counter) = (Vec::new(), None);
         for n in nodes(node) {
-            if n.is_node_named("qualifiedDataName") {
+            if n.is_node_named("qualifiedDataName") || n.is_node_named("identifier") {
                 counter = Some(self.integer_item(&n)?);
                 continue;
             }
@@ -910,6 +968,7 @@ impl Lowerer<'_> {
                     "ALL" => search = Search::All,
                     "LEADING" => search = Search::Leading,
                     "FIRST" => search = Search::First,
+                    "TRAILING" if self.trailing() != InspectTrailing::None => search = Search::Trailing,
                     "BY" => is_by = true,
                     _ => return unsupported(node),
                 },
@@ -983,6 +1042,8 @@ fn category(item: &sem::DataItem, kind: &Kind) -> &'static str {
     }
 }
 
+const NOT_ALONE: &str = "not supported: INSPECT with TRAILING and also BEFORE, AFTER or another phrase, which its format does not have (HRLHLHPDF90C, format 5)";
+
 /// All which a phrase of INSPECT has.
 fn operands(p: &Phrase) -> impl Iterator<Item = &Operand> {
     p.pattern.iter().chain(&p.region.before).chain(&p.region.after)
@@ -1019,9 +1080,9 @@ fn dbcs_space(kind: &Kind) -> Option<[u8; 2]> {
 ///   alphanumeric-edited, national-edited or external floating point, and not JUSTIFIED (Enterprise COBOL 4.2
 ///   Language Reference, STRING statement, p. 462).
 /// - [GC] cobc 3.2 takes a number of USAGE DISPLAY with every -std and puts the bytes there: "12" "34" into
-///   PIC 9(010) VALUE 0 gives 1234000000. It also takes edited, JUSTIFIED and binary items, into which it puts the
-///   bytes as well, left-justified (measured 2026-12-25); these are refused by the rules of ISO 2002, which no page
-///   of GnuCOBOL overrides.
+///   PIC 9(010) VALUE 0 gives 1234000000. It also puts the bytes into edited and JUSTIFIED items as they are,
+///   left-justified: "abcdef" into X/XX is abcd (measured). Binary and national edited items are not done.
+/// - [RM] The usage "must be DISPLAY", and identifier-3 is neither edited nor JUSTIFIED (Language Reference 12, PDF p. 441).
 fn string_receiver(rules: &cobaltite_rules::Rules, kind: &Kind) -> std::result::Result<(), String> {
     if matches!(kind, Kind::Text | Kind::National | Kind::Dbcs(Some(_), cobaltite_runtime::DbcsForm::Left, _)) {
         return Ok(());
@@ -1030,6 +1091,7 @@ fn string_receiver(rules: &cobaltite_rules::Rules, kind: &Kind) -> std::result::
     let takes = match rules.dialect().string_receivers {
         StringReceivers::Display => is_display_number(kind, false),
         StringReceivers::DisplayOrNational => is_display_number(kind, true),
+        StringReceivers::Characters => is_display_number(kind, true) || matches!(kind, Kind::Edited(_) | Kind::RightText),
         StringReceivers::None | StringReceivers::Point => false,
     };
     if takes {
@@ -1039,9 +1101,11 @@ fn string_receiver(rules: &cobaltite_rules::Rules, kind: &Kind) -> std::result::
     match family {
         "MF" => Err("identifier-3 must be an elementary alphanumeric data item without editing symbols or the JUSTIFIED clause (HRLHLHPDFC07)".into()),
         "ISO" if version == Some("1985") => Err("identifier-3 must be of USAGE DISPLAY, and neither edited nor JUSTIFIED (ANSI X3.23-1985 6.25.3, VI-131, syntax rules 2 and 4)".into()),
-        "ISO" | "GC" => Err("identifier-3 must be of USAGE DISPLAY or NATIONAL, and neither edited nor JUSTIFIED (ISO/IEC FCD 1989:2001 14.10.39.2, syntax rules 1 and 4)".into()),
+        "ISO" => Err("identifier-3 must be of USAGE DISPLAY or NATIONAL, and neither edited nor JUSTIFIED (ISO/IEC FCD 1989:2001 14.10.39.2, syntax rules 1 and 4)".into()),
+        "GC" => Err("not supported: a binary, packed, floating-point or national edited item there".into()),
+        "RM" => Err("identifier-3 must be of USAGE DISPLAY, and neither edited nor JUSTIFIED (RM/COBOL Language Reference 12, PDF p. 441)".into()),
         "IBM" => Err("identifier-3 must be of usage DISPLAY, DISPLAY-1 or NATIONAL, neither edited nor external floating point, and not JUSTIFIED (Enterprise COBOL 4.2 Language Reference, STRING statement, p. 462)".into()),
-        _ => Err("Cobaltite takes there only an alphanumeric, national or DBCS item which is not JUSTIFIED, as the rules for other receivers were looked up only in the manuals of Micro Focus, ISO, IBM and GnuCOBOL".into()),
+        _ => Err("Cobaltite takes there only an alphanumeric, national or DBCS item which is not JUSTIFIED, as the rules for other receivers were looked up only in the manuals of Micro Focus, ISO, IBM, RM/COBOL and GnuCOBOL".into()),
     }
 }
 
@@ -1054,10 +1118,9 @@ fn is_signed(kind: &Kind) -> bool {
     matches!(kind, Kind::Number(n) if n.signed)
 }
 
-/// `by` can be a figurative constant for any number of characters. Others are
-/// one character.
-fn same_size(a: &Operand, by: &Operand, node: &Tree) -> Result<()> {
-    let size = |o: &Operand| match o {
+/// How many characters an operand of INSPECT has, if that is known before the program runs.
+fn length(o: &Operand) -> Option<usize> {
+    match o {
         // Otherwise it is known when the program runs.
         Operand::Item(p) if p.part.is_some() || p.varies() => None,
         Operand::Item(p) => match &*p.kind {
@@ -1069,8 +1132,24 @@ fn same_size(a: &Operand, by: &Operand, node: &Tree) -> Result<()> {
         Operand::Text(t) => Some(t.len()),
         Operand::National(t) => Some(t.len() / 2),
         _ => Some(1),
-    };
-    match (size(a), size(by)) {
+    }
+}
+
+/// Whether an operand of INSPECT has one character whenever the program runs, as `X(3:1)`.
+fn is_single(o: &Operand) -> bool {
+    match o {
+        Operand::Item(p) => match p.part.as_deref() {
+            Some(part) => matches!(&part.length, Some(Expression::Number(n)) if n.value == 1 && n.scale == 0),
+            None => length(o) == Some(1),
+        },
+        _ => length(o) == Some(1),
+    }
+}
+
+/// `by` can be a figurative constant for any number of characters. Others are
+/// one character.
+fn same_size(a: &Operand, by: &Operand, node: &Tree) -> Result<()> {
+    match (length(a), length(by)) {
         _ if matches!(by, Operand::Figurative(_)) => Ok(()),
         (Some(a), Some(b)) if a != b => error(node, format!("{a} characters cannot be replaced by {b}")),
         _ => Ok(()),

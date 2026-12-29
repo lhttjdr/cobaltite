@@ -1,0 +1,1 @@
+as host tables cannot be used with CURRENT OF, which changes the one row that the cursor fetched last (Pro*COBOL Programmer's Guide 10.2, 7-5, 7-11)

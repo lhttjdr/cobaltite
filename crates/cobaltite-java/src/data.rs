@@ -273,7 +273,7 @@ pub(crate) fn operation_places<'p>(o: &'p Operation, out: &mut Vec<&'p Place>) {
             fields.chain(pointer).chain(tally).for_each(|p| place(p, out));
         }
         Operation::Tally { item, phrases } => {
-            place(item, out);
+            operand(item, out);
             for (p, counter) in phrases {
                 phrase(p, out);
                 place(counter, out);
@@ -419,7 +419,7 @@ pub(crate) fn end_places<'p>(end: &'p End, out: &mut Vec<&'p Place>) {
     }
 }
 
-fn phrase<'p>(p: &'p Phrase, out: &mut Vec<&'p Place>) {
+pub(crate) fn phrase<'p>(p: &'p Phrase, out: &mut Vec<&'p Place>) {
     p.pattern.iter().for_each(|o| operand(o, out));
     region(&p.region, out);
 }
@@ -824,7 +824,7 @@ impl<'a> Translator<'a> {
                     || p.items[*i].redefines.is_some()
                     || self.fields.areas.is_member(*i);
                 // Others can set those of files and parameters.
-                let is_own = p.items[*i].file.is_none() && p.items[*i].section != Section::Linkage;
+                let is_own = p.items[*i].file.is_none() && !p.is_given(*i);
                 is_own && p.has(*i) && p.items[*i].parent.is_none() && !p.items[*i].is_group() && !shares
             }
             Definition::Index(i) => p.own_indexes.contains(i),
@@ -873,7 +873,7 @@ impl<'a> Translator<'a> {
                 // Who calls the program sets its parameters.
                 let access = match () {
                     _ if is_shared => "private static ",
-                    _ if self.is_parameter(item) || self.has_inherited_data() => "",
+                    _ if self.is_given(item) || self.has_inherited_data() => "",
                     _ => "private ",
                 };
                 self.declare(item, "    ", access, &mut fields, &mut classes);
@@ -967,7 +967,12 @@ impl<'a> Translator<'a> {
         // [MF] Not of a class: see `objects.rs`.
         let is_program = |i: usize| matches!(self.world.all[i].1.unit, cobaltite_ir::Unit::Program);
         for (i, class) in self.world.classes.iter().enumerate().filter(|(i, _)| self.world.parents[*i] == Some(self.id) && is_program(*i)) {
-            fields.push(format!("    private {class} {} = new {class}();", self.fields.programs[&i]));
+            let field = &self.fields.programs[&i];
+            fields.push(format!("    private {class} {field} = new {class}();"));
+            // [MF] See `starts_anew_after_entering`. Its parameter tells it from the methods for names of the program.
+            if self.world.calls_back && self.world.all[i].1.is_initial {
+                fields.push(format!("\n    private void startAnew({class} before) {{\n        {field} = new {class}();\n    }}\n"));
+            }
         }
         if let Some(name) = &self.fields.start_local_storage {
             fields.push("\n    /** These data are new for each call. */".into());
@@ -1283,7 +1288,7 @@ impl<'a> Translator<'a> {
             }
         }
         classes.push(String::new());
-        let access = if self.is_parameter(group) { "" } else { "private " };
+        let access = if self.is_given(group) { "" } else { "private " };
         classes.push(format!("    {access}static class {} {{", self.fields.classes[&group]));
         classes.extend(fields);
         classes.push("    }".into());
@@ -1293,6 +1298,11 @@ impl<'a> Translator<'a> {
     /// Whether it is one, or a part of one.
     pub fn is_parameter(&self, item: ItemId) -> bool {
         self.program.items[self.fields.chain(self.program, item)[0]].section == Section::Linkage
+    }
+
+    /// Whether the callers of the program set it, or what it is a part of.
+    pub fn is_given(&self, item: ItemId) -> bool {
+        self.program.is_given(self.fields.chain(self.program, item)[0])
     }
 
     /// For the level 88 conditions of an item which are used.
@@ -1393,15 +1403,7 @@ impl<'a> Translator<'a> {
     pub fn edited_initial(&self, item: ItemId) -> Option<Vec<u8>> {
         let i = &self.program.items[item];
         let picture = i.picture.as_ref()?;
-        let comma = self.program.pictures.decimal_point_is_comma;
-        let numeric = || {
-            let e = Editing::numeric(&picture.text, picture.digits, picture.scale, comma, i.blank_when_zero).ok()?;
-            Some(match self.program.pictures.currency_string(&picture.text) {
-                // ASCII, as in the IR (`with_currency_string` of cobaltite-ir).
-                Some((symbol, string)) => e.with_currency_string(symbol, string.as_bytes()),
-                None => e,
-            })
-        };
+        let numeric = || cobaltite_ir::editing_of(&self.program.pictures, picture, i.blank_when_zero).ok();
         let (editing, source) = match picture.category {
             Category::NumericEdited => (numeric()?, Figurative::Zero),
             Category::Numeric if i.blank_when_zero => (numeric()?, Figurative::Zero),

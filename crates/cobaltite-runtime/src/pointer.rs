@@ -7,6 +7,7 @@
 //! [`Addresses`] keeps them for the interpreter, where storage is at positions of its memory,
 //! and for compiled programs, where it is at addresses of the machine.
 
+use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::ops::Range;
 
@@ -17,6 +18,16 @@ pub const MAX_ALLOCATED: usize = 1 << 30;
 
 /// So that small numbers are no addresses.
 pub const FIRST: u64 = 0x1_0000;
+
+/// Where the numbers of [`Addresses::hold`] start, far from those which a pointer gets.
+const FIRST_HELD: u64 = 0xC0BA_17E0_0000_0000;
+
+/// The storage which [`Addresses::hold`] was asked for, by its number.
+#[derive(Default)]
+struct Held {
+    by_number: BTreeMap<u64, Range<usize>>,
+    next: u64,
+}
 
 /// The addresses which were given, and the storage of ALLOCATE. Storage is at positions, which
 /// [`Addresses::give`] and the like take; `P` is what a program which has an address is.
@@ -33,11 +44,12 @@ pub struct Addresses<P> {
     /// Storage which was given back, by its size, for the interpreter to use again.
     pub free: BTreeMap<usize, Vec<usize>>,
     pub programs: BTreeMap<u64, P>,
+    held: RefCell<Held>,
 }
 
 impl<P> Default for Addresses<P> {
     fn default() -> Addresses<P> {
-        Addresses { next: FIRST, given: BTreeMap::new(), pieces: BTreeMap::new(), blocks: BTreeMap::new(), allocated: 0, free: BTreeMap::new(), programs: BTreeMap::new() }
+        Addresses { next: FIRST, given: BTreeMap::new(), pieces: BTreeMap::new(), blocks: BTreeMap::new(), allocated: 0, free: BTreeMap::new(), programs: BTreeMap::new(), held: RefCell::default() }
     }
 }
 
@@ -61,6 +73,25 @@ impl<P: PartialEq> Addresses<P> {
         address
     }
 
+    /// A number by which [`Addresses::storage_at`] finds this storage until it is gone: where a host variable was when a
+    /// statement took its address, which is no pointer of the program (REF of SET DESCRIPTOR, Pro*COBOL Programmer's Guide
+    /// 10.2, 10-6). It does not change the addresses which [`Addresses::give`] gives. The storage need not be a piece.
+    pub fn hold(&self, storage: Range<usize>) -> u64 {
+        let mut held = self.held.borrow_mut();
+        if let Some((&number, _)) = held.by_number.iter().find(|(_, r)| **r == storage) {
+            return number;
+        }
+        let number = FIRST_HELD + held.next;
+        held.next += (storage.len() as u64).next_multiple_of(16) + 16;
+        held.by_number.insert(number, storage);
+        number
+    }
+
+    /// Whether [`Addresses::storage_at`] finds something there.
+    pub fn is_there(&self, address: u64) -> bool {
+        self.storage_at(address, "").is_ok()
+    }
+
     /// The storage of ALLOCATE which `at` is in.
     pub fn block_with(&self, at: usize) -> Option<Range<usize>> {
         let (_, (block, _)) = self.blocks.range(..=at).next_back()?;
@@ -72,7 +103,9 @@ impl<P: PartialEq> Addresses<P> {
         if address == 0 {
             return Err(format!("{name} is used, but it has no address"));
         }
-        let found = self.pieces.range(..=address).next_back();
+        let held = self.held.borrow();
+        let all = if address >= FIRST_HELD { &held.by_number } else { &self.pieces };
+        let found = all.range(..=address).next_back();
         match found.map(|(first, piece)| (piece, address - first)).filter(|(piece, offset)| *offset <= piece.len() as u64) {
             Some((piece, offset)) => Ok(piece.start + offset as usize..piece.end),
             None => Err(format!("{name} is used, but its address is not that of any storage, or of storage which is gone")),
@@ -88,6 +121,7 @@ impl<P: PartialEq> Addresses<P> {
                 self.pieces.remove(&address);
             }
         }
+        self.held.get_mut().by_number.retain(|_, r| !gone.contains(&r.start));
     }
 
     /// How much storage ALLOCATE keeps for `size` bytes, if there is room for them.
@@ -181,18 +215,46 @@ pub enum Callable {
     Program(usize),
     /// One which is only described, by the description of the input.
     Described(String),
+    /// [MF] An entry point of an ENTRY statement: of which program, and which of its entry points.
+    Entry(usize, usize),
+    /// [MF] The error procedure of the COBOL system, which the address is of where the entry point was not available at the
+    /// SET, or there was no program of the name (HRLHLHPDFC03): why a CALL ends the run.
+    Unavailable(String),
+}
+
+/// [MF] What SET ... TO ENTRY has the address of for entry point `k`, called `entry`, of program `id`, called `program`:
+/// "If the referenced procedure is not available at the time of execution of the SET statement, then the sending value
+/// represents the address of a COBOL system error procedure" (HRLHLHPDFC03). `is_available`: the program itself was called
+/// and not cancelled since, which an entry point can only be used after (HRPGRHPROG03 of Visual COBOL 11.0).
+pub fn entry_point((id, k): (usize, usize), entry: &str, program: &str, is_available: bool) -> Callable {
+    if is_available { Callable::Entry(id, k) } else { Callable::Unavailable(unavailable(entry, program)) }
+}
+
+/// What follows the name of the pointer in the message of a CALL of [`Callable::Unavailable`].
+pub fn unavailable(entry: &str, program: &str) -> String {
+    format!(
+        " is called, but it does not have the address of the entry point {entry}, which was not available at SET ... TO ENTRY (HRLHLHPDFC03): \
+         {program} itself has to be called before (HRPGRHPROG03)"
+    )
+}
+
+/// The same where SET ... TO ENTRY found no program and no entry point of this name.
+pub fn missing(program: &str) -> String {
+    format!(" is called, but there was no program {program:?} when SET gave it the address (HRLHLHPDFC03)")
 }
 
 /// SET … TO ENTRY of the program `name`: what it has the address of, or `None` for NULL.
 /// `found` is the program which the name stands for, if there is one, with whether it is in
 /// another one; `is_described`: whether the description of the input tells of a program by that
-/// name.
-pub fn entry(name: &str, found: Option<(usize, bool)>, is_described: bool, has_gnucobol_pointers: bool) -> Result<Option<Callable>, String> {
+/// name; `point`: [MF] the entry point which has the name, by [`entry_point`], if no program has it.
+pub fn entry(name: &str, found: Option<(usize, bool)>, point: Option<Callable>, is_described: bool, pointers: cobaltite_rules::Pointers) -> Result<Option<Callable>, String> {
     match found {
         Some((_, true)) => Err(format!("not supported: the address of {name}, which is in another program")),
         Some((id, false)) => Ok(Some(Callable::Program(id))),
+        None if point.is_some() => Ok(point),
         None if is_described => Ok(Some(Callable::Described(name.to_string()))),
-        None if has_gnucobol_pointers => Ok(None),
+        None if pointers == cobaltite_rules::Pointers::GnuCobol => Ok(None),
+        None if pointers == cobaltite_rules::Pointers::MicroFocus => Ok(Some(Callable::Unavailable(missing(name)))),
         None => Err(format!("there is no program {name:?}")),
     }
 }
@@ -201,6 +263,7 @@ impl Addresses<Callable> {
     /// The program which a CALL through the pointer `name`, which has `address`, calls.
     pub fn called(&self, address: u64, name: &str) -> Result<&Callable, String> {
         match self.programs.get(&address) {
+            Some(Callable::Unavailable(why)) => Err(format!("{name}{why}")),
             Some(c) => Ok(c),
             None if address == 0 => Err(format!("the program in {name} is called, but it is NULL")),
             None => Err(format!("{name} is called, but it does not have the address of a program, or of one which was cancelled")),
@@ -210,7 +273,7 @@ impl Addresses<Callable> {
     /// CANCEL of program `id`: its addresses are not good any more, but for GnuCOBOL they are.
     pub fn cancelled(&mut self, id: usize, has_gnucobol_pointers: bool) {
         if !has_gnucobol_pointers {
-            self.programs.retain(|_, c| *c != Callable::Program(id));
+            self.programs.retain(|_, c| !matches!(c, Callable::Program(i) | Callable::Entry(i, _) if *i == id));
         }
     }
 }
@@ -336,5 +399,18 @@ mod tests {
         assert!(little.put(&mut eight, 0x1020));
         assert_eq!(eight, [0x20, 0x10, 0, 0, 0, 0, 0, 0]);
         assert_eq!(little.get(&eight), 0x1020);
+    }
+
+    /// Storage which is held is found by its number until it is gone, and takes no address from the pointers.
+    #[test]
+    fn held_storage() {
+        let mut all: Addresses<usize> = Addresses::default();
+        let (a, b) = (all.hold(100..110), all.hold(200..205));
+        assert_eq!((all.hold(100..110), all.give(100..140)), (a, FIRST));
+        assert_eq!((all.storage_at(a + 2, "X"), all.storage_at(b, "Y")), (Ok(102..110), Ok(200..205)));
+        assert!(all.storage_at(a + 11, "X").is_err());
+        all.forget(&(90..150));
+        assert_eq!((all.is_there(a), all.is_there(b), all.is_there(FIRST)), (false, true, false));
+        assert_ne!(all.hold(100..110), a);
     }
 }

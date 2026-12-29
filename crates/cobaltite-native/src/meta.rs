@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 
 /// Changes whenever [`Meta`] or the functions of the runtime change in a way which programs that
 /// were compiled before cannot go with.
-pub const VERSION: u32 = 46;
+pub const VERSION: u32 = 47;
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Meta {
@@ -30,8 +30,9 @@ pub struct Meta {
     /// Each call of a function.
     pub calls: Vec<crate::CallMeta>,
     /// The modes of the declaratives of each description of a file which has some, as
-    /// [`crate::INPUT`] and the like, or [`crate::ANY_MODE`]. The first has none.
-    pub declaratives: Vec<Vec<u8>>,
+    /// [`crate::INPUT`] and the like, or [`crate::ANY_MODE`], each with how many programs further out it is. The first has
+    /// none.
+    pub declaratives: Vec<Vec<(u8, u32)>>,
     /// The keys of each SORT, MERGE and SORT of a table.
     pub sort_keys: Vec<Vec<cobaltite_runtime::sorting::SortKey>>,
     /// Each EXTERNAL file which several descriptions of files have, in the order of the
@@ -81,6 +82,25 @@ pub struct Meta {
     pub source_encoding: Option<String>,
 }
 
+/// What an EXTERNAL record has when the first program of the run makes it, as `External` of cobaltite-ir.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct ExternalStart {
+    /// What each byte has.
+    pub first: u8,
+    /// Where it has the bytes 0 of null instead, and how many.
+    pub nulls: Vec<(u64, u64)>,
+}
+
+impl ExternalStart {
+    /// Puts it into the record.
+    pub(crate) fn fill(&self, record: &mut [u8]) {
+        record.fill(self.first);
+        for &(at, size) in &self.nulls {
+            record[at as usize..(at + size) as usize].fill(0);
+        }
+    }
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct ProgramMeta {
     pub name: String,
@@ -111,6 +131,8 @@ pub struct ProgramMeta {
     /// The program which contains it.
     pub parent: Option<u32>,
     pub is_common: bool,
+    /// As `cobaltite_ir::Program::is_seen_inside`.
+    pub is_seen_inside: bool,
     pub is_initial: bool,
     /// It can be called again before it came back.
     pub is_recursive: bool,
@@ -132,8 +154,8 @@ pub struct ProgramMeta {
     /// `cobaltite_ir::Program::records`: each is a piece of storage of its own for pointers.
     pub size: u64,
     pub records: Vec<(u64, u64)>,
-    /// Its EXTERNAL records: which of all it is, its name and its size.
-    pub externals: Vec<(u32, String, u64)>,
+    /// Its EXTERNAL records: which of all it is, its name, its size and what it has at first.
+    pub externals: Vec<(u32, String, u64, ExternalStart)>,
     /// Its EXTERNAL files, in the order of its files: which of [`Meta::external_files`], and
     /// which of the descriptions there.
     pub external_files: Vec<(u32, u32)>,
@@ -229,6 +251,10 @@ pub struct FileMeta {
     pub area_while_open: bool,
     /// RM-FILE-ERRORS of Micro Focus, see `Program::rm_file_errors` in cobaltite-ir.
     pub rm_file_errors: u8,
+    /// [MF] FILETYPE"21", see `File::rm_statuses` in cobaltite-ir.
+    pub rm_statuses: bool,
+    /// See `File::if_blank` in cobaltite-ir.
+    pub if_blank: Option<Vec<u8>>,
     /// See `File::mapping` in cobaltite-ir.
     pub mapping: cobaltite_runtime::files::Mapping,
 }

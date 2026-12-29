@@ -6,7 +6,7 @@ use std::rc::Rc;
 use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 
-use cobaltite_cobol::sources::{CompilerDirectives, DebuggingIndicators, LOCCount, ProgramArea, SourceCharacters};
+use cobaltite_cobol::sources::{CompilerDirectives, DebuggingIndicators, LOCCount, ProgramArea, Replacing, SourceCharacters};
 use cobaltite_cobol::{CobolProject, CopybookPaths, ParserKind, SourceFormat, StandardCobolProject, TabStops};
 use cobaltite_core::grammar::Grammars;
 use cobaltite_core::parse::{Kept, Parse};
@@ -16,10 +16,11 @@ use cobaltite_core::trees::{Tree, TreeBuilder};
 use cobaltite_core::{Data, Position, Tag, TokenRef};
 use cobaltite_grammars::dialects::{CodeTarget, Dialect};
 
-use crate::preprocessing::{BasisFindings, CopyInclude, Problem, Replace, SqlInclude};
+use crate::preprocessing::{BasisFindings, CopyInclude, Problem, ProblemPlace, Replace, SqlInclude};
 use crate::tokens::{cobol_tokens_with_codes, columns_for, Reading};
 use cobaltite_core::sources::{LineSplitter, SourceBytes};
 use cobaltite_core::util::ReadBytes;
+use cobaltite_rules::unspecified::{registry, Decision, Policy};
 
 /// How files get parsed. Turned into a [`StandardCobolProject`] by
 /// [`CobolParser::new`]; use [`CobolParser::with_project`] for other
@@ -42,6 +43,8 @@ pub struct ParserConfig {
     pub copy_extensions_first: Vec<String>,
     /// Variables for conditional compilation, as `NAME` or `NAME=value`.
     pub defines: Vec<String>,
+    /// Symbols which only EXEC ORACLE IFDEF and IFNDEF ask for: those of DEFINE= of Pro*COBOL.
+    pub symbols: Vec<String>,
     /// The folders of INCLUDE= of Pro*COBOL, by level, for EXEC SQL INCLUDE only (see
     /// [`cobaltite_cobol::CobolProject::sql_include_folders`]). Need not exist.
     pub sql_include_folders: Vec<Vec<PathBuf>>,
@@ -79,6 +82,7 @@ impl Default for ParserConfig {
             working_folder: None,
             copy_extensions_first: Vec::new(),
             defines: Vec::new(),
+            symbols: Vec::new(),
             sql_include_folders: Vec::new(),
             cobcpy: Vec::new(),
             tab_length: 8,
@@ -340,6 +344,7 @@ impl CobolParser {
         // Those which were given come after, so that they win.
         let predefined = config.dialect.map(|d| d.predefined(config.target)).unwrap_or_default();
         project.set_defines(predefined.into_iter().chain(config.defines).collect());
+        project.set_symbols(config.symbols);
         project.set_working_folder(config.working_folder);
         project.set_explicit_copybook_extensions(config.copy_extensions_first);
         project.set_sql_include_folders(config.sql_include_folders);
@@ -683,9 +688,67 @@ impl CobolParser {
         unclear.extend(parse.source_mut().find_source::<ProgramArea>().map(|a| a.problems_but(&refused, &block, executing)).unwrap_or_default());
         // Indented lines of free format which look like directives (CompilerDirectives::indented_directives).
         unclear.extend(parse.source_mut().find_source::<CompilerDirectives>().map(|d| d.indented_directives().to_vec()).unwrap_or_default());
+        // Conditions of directives which are not understood, and those without their end (ConditionalCompilation::problems), but
+        // where only the syntax of single sentences is asked for, whose names nothing defines.
+        let only_syntax = self.dialect.is_some_and(|d| !d.layout_checks);
+        unclear.extend(parse.source_mut().find_source::<CompilerDirectives>().filter(|_| !only_syntax).map(|d| d.condition_problems().to_vec()).unwrap_or_default());
+        // REPLACE of text in EXEC SQL, which Pro*COBOL reads before the compiler does it, or after a preprocessor which does it.
+        if let Some(dialect) = self.dialect.filter(|d| d.pro_cobol.is_some()) {
+            let replaced = parse.source_mut().find_source::<Replacing>().and_then(|r| r.replaced_in_sql().first().cloned());
+            if let Some(t) = replaced {
+                let place = format!("REPLACE of text in EXEC SQL, at {}", t.start());
+                match registry().decide("USR013", &Policy::all(dialect.level_of_condition_point("USR013"))) {
+                    Decision::Refuse(r) => unclear.push(format!("not supported: {}", r.with(&place))),
+                    Decision::Accept { notice, .. } => parse.messages().warn(Some(t), format!("{place}: {}", notice.text)),
+                }
+            }
+        }
+        // EXEC SQL in a copybook of COPY, which Pro*COBOL does not read. When executing, it is among what `precompiler_problems` tells.
+        if !self.executing {
+            unclear.extend(parse.source_mut().find_source::<CompilerDirectives>().map(|d| d.precompiler_problems_of("copybook")).unwrap_or_default());
+        }
+        // COPY and REPLACE which stayed in the program.
+        if self.project.is_preprocessing(file) {
+            let tree = parse.target::<TreeBuilder>().and_then(|t| t.tree());
+            let source = parse.source_mut();
+            let mut told: Vec<Option<ProblemPlace>> = source.find_source::<CopyInclude>().map(|s| s.problems().iter().map(|p| p.place.clone()).collect()).unwrap_or_default();
+            told.extend(source.find_source::<Replace>().map(|s| s.problems().iter().map(|p| p.place.clone()).collect::<Vec<_>>()).unwrap_or_default());
+            let mut left = Vec::new();
+            tree.iter().for_each(|t| not_done(t, &mut left));
+            for statement in left {
+                let Some(start) = statement.start_position() else { continue };
+                let is_told = told.contains(&ProblemPlace::of(&start));
+                let text = statement.program_text().split_whitespace().collect::<Vec<_>>().join(" ");
+                let is_replace = statement.is_node_named("replaceStatement");
+                match (is_told, is_replace) {
+                    // A COPY which is told stops the program as something which is missing.
+                    (true, false) => {}
+                    (true, true) if !self.executing => {}
+                    (true, true) => unclear.push(format!("not supported: {text}, at {start}, is not done, for the reason which is told for it")),
+                    (false, _) => {
+                        let why = match self.dialect.is_some_and(|d| d.has_one_replacing()) {
+                            true => "the text which COPY REPLACING or REPLACE makes must have no COPY and no REPLACE statement (HRLHLHCOMP02, HRLHLHCOMP03)",
+                            false => "it is in text which COPY REPLACING or REPLACE makes, or in another place where it is not looked for",
+                        };
+                        unclear.push(format!("not supported: {text}, at {start}, is not done: {why}"));
+                    }
+                }
+            }
+        }
+        // The words which IDENTIFIERLEN of Micro Focus cuts (cobaltite_grammars::long_words): a warning for each, and what is
+        // left of some is not known.
+        let long = parse.source_mut().find_source::<cobaltite_grammars::reserved::ReservedWords>().map(|w| (w.long_words().cuts().to_vec(), w.long_words().problems().to_vec()));
+        let (cuts, uncut) = long.unwrap_or_default();
+        unclear.extend(uncut);
+        for (token, text) in cuts {
+            parse.messages().warn(Some(token), text);
+        }
         // Copybooks in an encoding of their own with characters other than ASCII in program text.
         if let Some(own) = parse.source_mut().find_source::<crate::bad_bytes::BadByteTokens>() {
             unclear.extend(own.in_own_encoding().into_iter().map(|(_, text)| text));
+        }
+        for told in parse.source_mut().find_source::<CompilerDirectives>().map(|d| d.conditions_told().to_vec()).unwrap_or_default() {
+            parse.messages().warn(None, told);
         }
         for problem in unclear {
             if self.executing {
@@ -852,6 +915,17 @@ impl CobolParser {
             time: Duration::ZERO,
         }
     }
+}
+
+/// The COPY and REPLACE statements which were not done, but those of a resource, which goes into the object file.
+fn not_done(node: &Rc<Tree>, out: &mut Vec<Rc<Tree>>) {
+    if matches!(node.name(), Some("copyStatement" | "replaceStatement")) {
+        if !node.is_applied() && !node.has_child("copyResource") {
+            out.push(node.clone());
+        }
+        return;
+    }
+    node.children().iter().for_each(|c| not_done(c, out));
 }
 
 /// The first token at or after `best`, else the first token.

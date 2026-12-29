@@ -783,7 +783,23 @@ def propertyDefinition = %except(MF<12 MF=NE-4.0) %only(MF FUJITSU)
   where def accessor =
       ( %except(MF<16) 'GETTER' | %except(MF<16) 'SETTER' ) ([IS] modifier | attributeClause)* .
       [dataDivision]
-      ( procedureDivision | (sentence)* )
+      ( procedureDivision : accessorDivision
+      | (sentence)*
+      )
+  end
+
+  # A procedure division of an accessor's own, which no page draws: it ends at the next accessor, whose name would
+  # otherwise be that of a paragraph.
+  where private def accessorDivision =
+      procedureDivision$header
+      [ declaratives sectionsAfterDeclaratives ]
+      (sentence)*
+      ((%not nextAccessor) paragraph)*
+      (section : sectionHead (sentence)* ((%not nextAccessor) paragraph)*)*
+  end
+
+  where private def nextAccessor = %only(MF>=16)
+      ('GETTER' | 'SETTER') ('.' | [IS] modifier | attributeClause)
   end
 end
 
@@ -1797,8 +1813,8 @@ def selectStatement =
      # Reference Manual). [ACU] The same, for an indexed file (format 3, p. 4-25).
      | %only(ACU RM) collationClause : (SEQUENCE [IS] alphabetName)
      # [RM] CODE-SET Clause in the file control entry, p. 80 of the RM/COBOL Language Reference Manual.
-     # [MF] Only with DIALECT"RM" (GUID-B364669E), which is refused (GUID-FFB75D4D), so not taken for MF.
-     | %only(RM) codeSetClause
+     # [MF] Only with DIALECT"RM" (GUID-B364669E); without it the program is refused where the file is described.
+     | %only(MF RM) codeSetClause
      | recordDelimiterClause
      | reserveClause
      # [MF] Before level 21 the RELATIVE KEY phrase is a part of ACCESS MODE (lrpdf208 of 3.0,
@@ -1882,7 +1898,7 @@ def assignToClause =
               | 'MESSAGE' | 'PROCESSING' | 'SELECTED' | 'FUNCTION' | 'SESSION' | 'SYMBOLIC'
               | 'DESTINATION' | 'UNIT' 'CONTROL'
               # CODE-SET is a reserved word, not a name (HRLHLHARES01): it starts the CODE-SET clause of
-              # RM/COBOL (GUID-B364669E), which is not taken here.
+              # RM/COBOL (GUID-B364669E).
               | 'CODE-SET'
               ))
         # The data item with the name of the file can be qualified:
@@ -1926,7 +1942,8 @@ def checkValidityClause = %only(PREXML FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
 end
 
 def diskClause =
-    ( DISK FROM dataName
+    ( # [MF] "All data-names can be qualified" (HRLHLHPDF209).
+      DISK FROM dataName [%only(MF) qualifier]
     | %only(GC) (DISK | KEYBOARD | DISPLAY | PRINTER-1 | PRINTER) (USING | VARYING) dataName
     | # Devices of RM/COBOL, for which Micro Focus has its clause, too.
       %only(GC ACU RM) ('INPUT' | 'OUTPUT' | 'INPUT-OUTPUT' | 'MAGNETIC-TAPE') [dataName | literal]
@@ -3274,8 +3291,10 @@ def valueClause =
       )+
 
       # [MF] Format 1 with arithmetic-expression-1, boxed ROCKET: new in the English pages of Visual
-      # COBOL 11.0 and 12.0 (HRLHLHPDF414IMG), level 24.
-    | %only(MF>=24 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) arithmetic: ((%at (literal moreArithmeticOp)) arithmeticExpression)
+      # COBOL 11.0 and 12.0 (HRLHLHPDF414IMG), level 24. An operator has a space after it, so 1 -1 is no expression but two
+      # literals, as a condition-name has them (see signedNumber).
+    | %only(MF>=24 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) arithmetic:
+        ((%at (literal (%not (spaced signedNumber)) moreArithmeticOp)) arithmeticExpression)
 
     | ( [%except(MF) OR]       # GNU Cobol accepts this between the values.
         ( cicsValue
@@ -4131,10 +4150,18 @@ end
 
 # [IBM Db2] Host variables which have no counterpart in COBOL.
 def sqlType =
-    'SQL' 'TYPE' [IS]
+    ( 'SQL' 'TYPE' [IS]
     ( 'TABLE' 'LIKE' (cobolWord | alphanumericLiteral) 'AS' 'LOCATOR'
     | ( typeKeyword : anyWord ) ['VARYING'] [ 'AS' (typeKeyword : anyWord) ]
       [ '(' ((@NUMBER _) [@WORD _]) ')' ]
+    )
+    # [MF] OpenESQL: SQL [TYPE] [IS] type, "The tokens TYPE and IS are optional" (dbdtyp of Server Express 2.2 to 5.1 and
+    # Net Express 4.0 to 6.0, szi1742952543271 of Visual COBOL 12.0). Only its own types, as SQL may be the name of a typedef.
+    | %only(MF) 'SQL' [IS]
+      ( ('DATE' | 'DATE-RECORD' | 'TIME' | 'TIME-RECORD' | 'TIMESTAMP' | 'TIMESTAMP-RECORD'
+        | 'TIMESTAMP-OFFSET' | 'TIMESTAMP-OFFSET-RECORD')
+      | ('CHAR' | 'CHAR-VARYING' | 'LONG-VARCHAR' | 'BINARY' | 'VARBINARY' | 'LONG-VARBINARY') '(' (@NUMBER _) ')'
+      )
     )
 end
 
@@ -4371,13 +4398,17 @@ private def omittedUseSentence = %except(FLAGOSVS FLAGDOSVS ICONVSC2 ICONMF) %at
 # name of the paragraph after the header, as in `S SECTION FIRST-ONE DISPLAY A.`: a name there
 # is taken for the paragraph, and only a literal for the segment number.
 def section =
+    sectionHead
+    [ %except(ICONISO2002 ICONOSVS ICONVSC2 ICONMF) (sentence)+ ]
+    (paragraph)*
+end
+
+private def sectionHead =
     # [MF] OS/VS COBOL can do without the period (HRLHLHPDF601 of Enterprise Developer 11.0).
     ( %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) (sectionName SECTION (%at ('(' | RETURNING)) sectionParameters .)
     | sectionName SECTION [%except(ISO>=2002 STDSEG1 STDOBS) segmentNumber] .
     | %only(MF FLAGVSC2 ICONOSVS) (sectionName SECTION [%except(ISO>=2002 STDSEG1 STDOBS) (%at integerLiteral) segmentNumber])
     )
-    [ %except(ICONISO2002 ICONOSVS ICONVSC2 ICONMF) (sentence)+ ]
-    (paragraph)*
 end
 
 # [MF] A parameterized section, which PERFORM gives arguments and which can give back a value:
@@ -5138,7 +5169,7 @@ end
 # [MF] Formats 3 to 6 of ACCEPT, ON EXCEPTION, ESCAPE and END-ACCEPT are Micro Focus or X/Open,
 # DAY-OF-WEEK of the standard of 1985 (HRLHLHPDF801 of Enterprise Developer 11.0).
 def acceptFromMnemonic = %except(STDNUC2)
-    identifier_format2
+    (qualifiedByColons | identifier_format2)
     # [MF] FROM CRT is of format 5, not a mnemonic name (the rules of HRLHLHPDF801).
     FROM (%not (%only(MF) CRT)) mnemonicName
     ![%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONXOPEN ICONMF) onException | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONXOPEN ICONMF) notOnException | onEscape | notOnEscape]
@@ -5147,7 +5178,7 @@ def acceptFromMnemonic = %except(STDNUC2)
 end
 
 def acceptFromOther = %except(IBM ILE TANDEM FUJITSU ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
-    identifier_format2
+    (qualifiedByColons | identifier_format2)
     FROM
     # Micro Focus has only ESCAPE KEY, EXCEPTION STATUS, LINE NUMBER, USER NAME and COMMAND-LINE
     # of these (HRLHLHPDF801 of Visual COBOL 8.0), and ENVIRONMENT, format 6 of Enterprise
@@ -5228,12 +5259,18 @@ private def acceptWithPhrases =
 end
 
 private def acceptPhrasesWithoutWith =
-    ( screenPhraseWithoutWith | timePhraseWithoutWith )+
+    ( screenPhraseWithoutWith | timePhraseWithoutWith | timeoutPhraseWithoutWith )+
 end
 
 # Rules of their own for what is reported: "does not have this screen phrase without WITH".
 private def screenPhraseWithoutWith = %except(MF FUJITSU ILE)
-    (%not timePhrase) screenEntryPhrase
+    (%not (timePhrase | timeoutPhrase)) screenEntryPhrase
+end
+
+# [MF] TIME-OUT needs no WITH: the example of the rules has "ACCEPT INPUT-FIELD TIME-OUT AFTER +10" (HRLHLHPDF801 of
+# Enterprise Developer 2.1), though the diagram has the phrase after WITH. The words are reserved from level 7 on.
+private def timeoutPhraseWithoutWith = %except(MF<7 IBM ILE TANDEM ISO FUJITSU)
+    (screenEntryPhrase : timeoutPhrase)
 end
 
 private def timePhraseWithoutWith = %except(MF FUJITSU ILE WINDOW1)
@@ -5241,7 +5278,7 @@ private def timePhraseWithoutWith = %except(MF FUJITSU ILE WINDOW1)
 end
 
 def acceptFromDate = %except(STDNUC2)
-    identifier_format2
+    (qualifiedByColons | identifier_format2)
     FROM
     ( DATE [%except(FUJITSU ISO<2002) YYYYMMDD | %only(ACU GC) CENTURY-DATE]
     | DAY  [%except(FUJITSU ISO<2002) YYYYDDD | %only(ACU GC) CENTURY-DAY]
@@ -5292,8 +5329,8 @@ def addStatement =
 
   where private def format1 =
       ( corresponding :
-        %except(STDNUC2) (CORRESPONDING | CORR) (identifier : qualifiedDataName) )
-      ( to : TO qualifiedDataName [rounded])
+        %except(STDNUC2) (CORRESPONDING | CORR) (qualifiedByColons | identifier : qualifiedDataName) )
+      ( to : TO (qualifiedByColons | qualifiedDataName) [rounded])
   end
 
   where private def format2 =
@@ -5328,7 +5365,7 @@ def allocateStatement = %except(ILE ACU RM TANDEM IBM<6.1 MF<19 FUJITSU ISO<2002
     )
     [ INITIALIZED [ %only(GC) TO (literal | figurativeConstant | identifier) ] ]
     [ %only(IBM GC MF>=21) 'LOC' integer ]   # [IBM Enterprise COBOL for z/OS 6.4]
-    [ RETURNING qualifiedDataName ]
+    [ RETURNING (qualifiedByColons | qualifiedDataName) ]
 end
 
 
@@ -6123,8 +6160,11 @@ def timePhrase =
 end
 
 def timeoutPhrase =
-    (TIME-OUT | TIMEOUT) [AFTER] (identifier | integer)
+    (TIME-OUT | TIMEOUT) (AFTER | timeoutWithoutAfter) (identifier | integer)
 end
+
+# [MF] AFTER is there in each version (HRLHLHPDF805IMG). Without text, so a rule of its own to be reported.
+private def timeoutWithoutAfter = %except(MF) %at (%not AFTER) end
 
 def justificationPhrase =
     (LEFT-JUSTIFY | RIGHT-JUSTIFY)
@@ -6158,21 +6198,21 @@ def divideStatement =
   where private def format1 =
       (identifier | literal)
       ( into      : (INTO | BY) (identifier | literal) )
-      ( giving    : GIVING (identifier : qualifiedDataName) [rounded] )
-      ( remainder : %except(STDNUC2) REMAINDER qualifiedDataName )
+      ( giving    : GIVING (qualifiedByColons | identifier : qualifiedDataName) [rounded] )
+      ( remainder : %except(STDNUC2) REMAINDER (qualifiedByColons | qualifiedDataName) )
   end
 
   where private def format2 =
       (identifier | literal)
       ( into   : (INTO | BY) (identifier | literal) )
       ( giving : GIVING
-        ((identifier : qualifiedDataName) [rounded])+
+        ((qualifiedByColons | identifier : qualifiedDataName) [rounded])+
       )
   end
 
   where private def format3 =
       (identifier | literal)
-      (into : INTO (qualifiedDataName [rounded])+)
+      (into : INTO ((qualifiedByColons | qualifiedDataName) [rounded])+)
   end
 end
 
@@ -6563,7 +6603,7 @@ def freeStatement = %except(ILE ACU RM TANDEM IBM<6.1 MF<19 ISO<2002 FLAGOSVS FL
     # [MF] ADDRESS OF came with 10.0 (Cumulative Changes 12.0, p. 32), although GUID-AA225442 of
     # 10.0 and 11.0 still draws only data-name-1.
     # [MF] The English pages of 11.0 and 12.0 draw ADDRESS OF boxed ROCKET (GUID-AA225442).
-    FREE ( [%except(MF<23 ICONMF) ADDRESS [OF]] qualifiedDataName )+
+    FREE ( [%except(MF<23 ICONMF) ADDRESS [OF]] (qualifiedByColons | qualifiedDataName) )+
 end
 
 
@@ -6855,7 +6895,7 @@ def tallyingPhrase =
     [tallyingFor] (%except(FLAGOSVS FLAGDOSVS ICONANS85) tallyingFor)*
 
   where private def tallyingFor =
-      qualifiedDataName FOR
+      (qualifiedByColons | qualifiedDataName) FOR
       [tallyingCharactersPhrase | tallyingAllLeadingOrTrailingPhrase]
       (%except(FLAGOSVS FLAGDOSVS ICONANS85) (tallyingCharactersPhrase | tallyingAllLeadingOrTrailingPhrase))*
   end
@@ -6994,12 +7034,12 @@ def multiplyStatement =
   where private def format1 =
       (identifier | literal)
       ( by     : BY (identifier | literal) )
-      ( giving : GIVING (( identifier : qualifiedDataName ) [rounded])+ )
+      ( giving : GIVING ((qualifiedByColons | identifier : qualifiedDataName) [rounded])+ )
   end
 
   where private def  format2 =
       (identifier | literal)
-      ( by : BY (qualifiedDataName [rounded])+ )
+      ( by : BY ((qualifiedByColons | qualifiedDataName) [rounded])+ )
   end
 end
 
@@ -7278,7 +7318,7 @@ def readStatement =
     | %only(ACU) 'BACKWARD'           # [ACU] the same as PREVIOUS (format 1, p. 6-300)
     | %only(ILE) (FIRST | LAST)      # [IBM ILE COBOL]
     ]
-    [RECORD] [INTO identifier_format2]
+    [RECORD] [INTO (qualifiedByColons | identifier_format2)]
     
     [ %except(IBM ILE TANDEM ISO<2002) (ADVANCING [ON] LOCK | IGNORING LOCK)
     | retryPhrase
@@ -8820,6 +8860,14 @@ def identifier =
     )
 end
 
+# [MF] For the statements which take a data name and not every identifier: a name with :: which qualifiedDataName does
+# not have, format 5 of qualification with subscripts, x0(2)::x1(2) (MINrWe_o30Xc_kMAiR6GUg of Visual COBOL 10.0), the
+# member of an object, an element in square brackets, and what a pointer points to, pointer-1 :: DATA or
+# name AT pointer-2 (la9sNSuv1cVrJ577_SFSKA). What it is, the analysis tells, as where identifier takes it.
+private def qualifiedByColons = %only(MF)
+    (%at (qualifiedDataName memberStart | pointerDereferenceStart | pointerAtStart)) identifier
+end
+
 # [MF managed COBOL] Delegates combined with method groups: d + METHOD C::M (HRLHLHCPRO01U944).
 # Delegates combined with + and - from level 16 (HRLHLHCPRO01U944 of the English 2.1; Cumulative Changes 12.0, p. 92).
 def delegateCombination = %only(MF>=16)
@@ -9972,12 +10020,23 @@ def qualifiedDataName =
     # ID1 in PN1 ( BY VALUE ID1 ). Where the section call is not there, as with FLAG"ANS85" or
     # after 9.0, the sentence is then refused.
     where private def plainSubscript =
-        (%not ([BY] (REFERENCE | VALUE | CONTENT))) subscript
+        (%not ([BY] (REFERENCE | VALUE | CONTENT) | bitwiseNegation)) subscript (%not bitwiseOperator)
     end
     where private def qualifiedSubscript =
-        ( subscript (%not ('*' | '/' | (%not signOfNext) ('+' | '-')))
+        ( (%not bitwiseNegation) subscript (%not ('*' | '/' | (%not signOfNext) ('+' | '-') | bitwiseOperator))
         | arithmeticSubscript
         )
+    end
+    # [MF] A subscript which is an arithmetic expression can have the bitwise operators (HRLHLHCLANU045F002,
+    # HRLHLPDF603S002), which are no names there: E(I B-OR 1) has one subscript. As in arithmeticExpression, a dialect
+    # without them can have data items of these names.
+    where private def bitwiseOperator =
+        ( %except(IBM ILE TANDEM RM MF<12 MF=NE-4.0 MF=SX-4.0-SP1 ISO<2002) (B-AND | B-OR)
+        | %except(IBM ILE TANDEM FUJITSU ACU RM MF<12 MF=NE-4.0 MF=SX-4.0-SP1 ISO<2002) (B-XOR | %except(GC) B-EXOR)
+        )
+    end
+    where private def bitwiseNegation =
+        %except(IBM ILE TANDEM RM MF<12 MF=NE-4.0 MF=SX-4.0-SP1 ISO<2002) B-NOT
     end
 end
 

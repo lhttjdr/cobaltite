@@ -18,11 +18,15 @@ cobaltite java --dialect MF MAIN.cbl -o generated
 | `GLOBAL` 宣言部分、メソッド、または entryCallback が、まだ実行中のプログラムを呼ぶか取り消す（`CANCEL`） | プログラムが始めからやり直され、データが失われる | `cobaltite run` のメッセージで実行が終わる。`RECURSIVE` のプログラムは呼ぶことができ、呼び出しごとに自分のパラメータを持つ |
 | 引数の項目に、呼ばれたプログラムがポインター（`SET ADDRESS OF`）でも届く | 二つの変更の一方が失われる | 両方が一つの記憶域 |
 | 添字付きの引数 `USING I T(I)` で、呼ばれたプログラムが `I` を変える | 値が別の要素に入る | `CALL` の時点の要素 |
+| 添字または部分参照が範囲外の引数で、呼ばれたプログラムがそれを読まない場合、または `BY CONTENT` でそのプログラムがない場合 | 呼ばれたプログラムまたは `ON EXCEPTION` が実行される | 実行は `CALL` で終わる。`CALL` の前に、添字、開始位置または長さに範囲内の値を入れる |
+| `OCCURS DEPENDING ON` のある集団項目が引数で、`DEPENDING ON` の後の項目が表の最大回数より大きい | 呼ばれたプログラムが実行される | 実行は `CALL` で終わる。`CALL` の前に、その項目に最大回数以下の数を入れるか、最大回数を大きくする |
 | `USING` と `GIVING` の両方の後にある項目、またはその集団項目 | パラメータの値 | プログラムが返す値 |
 | 引数としての `RETURN-CODE` | パラメータの値 | プログラムが終わるときの `RETURN-CODE` |
 | `SELECT INTO` や `FETCH` など、`EXEC SQL` だけが設定するパラメータ | `CALL` の前の値 | その文が与えた値 |
 | 複数の項目への `MOVE`、`STRING`、または `TALLYING` の付いた `INSPECT` で、ポインター（`SET ADDRESS OF`）により受け取り側が文の使うものの中にある | 文の前の段階が残したもの、または `MOVE SPACES` の前の文字 | `cobaltite run` の結果 |
 | Micro Focus で、ポインターにより送り出し側の途中から始まる項目への `MOVE`（[例](#move-within-the-sender)） | すべての文字が元のまま | `BYTE-MODE-MOVE` があれば文字を一つずつ転記する。なければ `cobaltite run` のメッセージで実行が終わる |
+| `EXTERNAL` かつ `GLOBAL` の項目を、自分の項目を持つ内側のプログラムが使う | 内側のプログラムの項目がそれと取り違えられる。値が誤っているか、`(1:3) is not within 1 characters` で終わるか、`javac` が生成されたクラスを拒否する | それぞれの項目が自分の記憶域を持つ |
+| クラスの `EXTERNAL` の項目をメソッドが使う（Micro Focus） | 別の項目がそれと取り違えられるか、`cobaltite java` が内部エラーで終わる | クラスのその項目 |
 | 自分のアドレスを通じて別の文字が入る `USAGE DISPLAY` の数値 | その文字から作った数 | その文字 |
 | 呼ばれたプログラムの `STOP RUN`、または `GOBACK` や `EXIT PROGRAM` の `GIVING` | 終了コードが 0 か呼び出し側の値になることがある | `cobaltite run` の終了コード |
 
@@ -119,6 +123,8 @@ line 2
 
 <a id="right-before"></a>
 **拒否されるプログラムには、以前は結果が正しかったものもあります。** Cobaltite は文の順序を見ません。含まれるプログラムがパラメータを表示するだけで、その後に `GIVING` のない `CALL` を行うものも拒否します。その場合も写しを渡してください。
+
+この例は 4 バイトの `RETURN-CODE`、つまり `platform = "windows"` か `NOP64` のときのものです。`platform = "unix"` では 8 バイトで、パラメータは `PIC S9(18) COMP` です。どちらもなければ、この `CALL` は拒否されます（[指令](directives.md#ポインターと-return-code-の大きさ)）。
 
 ```cobol
        IDENTIFICATION DIVISION.

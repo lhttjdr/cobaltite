@@ -1,0 +1,10 @@
+#   -932      7
+# ORA-00932: expression is of data type TIMESTAMP, which is incompatible
+#   -932      7
+# ORA-00932: expression is of data type INTERVAL DAY TO SECOND, which is
+#   -932      7
+# ORA-00932: expression is of data type TIMESTAMP WITH TIME ZONE, which 
+#   -932      7
+# ORA-00932: expression is of data type INTERVAL YEAR TO MONTH, which is
+#   -932      7
+# ORA-00932: expression is of data type TIMESTAMP WITH LOCAL TIME ZONE, 

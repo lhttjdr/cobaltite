@@ -124,7 +124,7 @@ pub enum StepKind {
     /// Executes a section or paragraph, or the range from one to another.
     Perform { first: usize, last: usize },
     /// After each round of the PERFORM of a step: evaluates what comes BY,
-    /// and the condition WITH TEST AFTER.
+    /// and the condition WITH TEST AFTER. TIMES counts there.
     Round(StepId),
     /// The end of the procedure division.
     Finish,
@@ -909,9 +909,11 @@ impl Builder<'_> {
             until.is_some_and(|u| u.child_named("condition").is_none() && (says(&u, "EXIT") || says(&u, "FOREVER") || says(&u, "LIMIT")))
         });
         let Some(body) = s.child_named("nestedStatements") else { return self.link(step, after, Case::Next) };
+        let is_times = phrase.as_ref().is_some_and(|p| p.is_node_named("times"));
         let again = match phrase {
             None => after,
-            Some(_) if test_after || has_by => self.add(StepKind::Round(step), context.procedure),
+            // The count of TIMES is only read before the first round (HRLHLHPDFB01), so what is executed does not come back to that.
+            Some(_) if test_after || has_by || is_times => self.add(StepKind::Round(step), context.procedure),
             Some(_) => step,
         };
         let start = self.block(&body, again, Context { inline: Some((after, again)), ..context });
@@ -920,7 +922,7 @@ impl Builder<'_> {
         if test_after {
             self.link(again, start, Case::Loop);
         } else if again != step && again != after {
-            self.link(again, step, Case::Loop);
+            self.link(again, step, if is_times { Case::Next } else { Case::Loop });
         }
         if again != after && !forever {
             self.link(if test_after { again } else { step }, after, Case::LoopExit);

@@ -92,6 +92,7 @@ pub fn cobol_tokens_with_codes(
     let directives =
         CompilerDirectives::new(Box::new(read), format, directive_parser(grammars.clone()))
             .with_defines(project.defines())
+            .with_symbols(project.symbols())
             .with_not_known(&dialect.map(|d| d.not_known()).unwrap_or_default());
     // The members of EXEC SQL INCLUDE, whose lines a precompiler reads as those of the source.
     let members = cobaltite_cobol::sources::PrecompilerMembers::default();
@@ -129,13 +130,15 @@ pub fn cobol_tokens_with_codes(
             None => source,
         }
     };
+    let joins_literals = dialect.is_some_and(|d| d.joins_closed_literals());
+    let words_of_micro_focus = dialect.is_some_and(|d| d.has_text_words_of_micro_focus());
     if !preprocessing {
-        return words(Box::new(ContinuationOfLines::new(Box::new(crate::bad_bytes::BadByteTokens::new(Box::new(SqlComments::new(comments)))))));
+        return words(Box::new(ContinuationOfLines::new(Box::new(crate::bad_bytes::BadByteTokens::new(Box::new(SqlComments::new(comments))))).joining_closed_literals(joins_literals)));
     }
 
     let debugging_lines = dialect.is_none_or(|d| d.replaces_in_debugging_lines());
     let replacing = |source: Box<dyn Source>| {
-        Replacing::new(if debugging_lines { Box::new(DebuggingLines::new(source)) } else { source })
+        Replacing::new(if debugging_lines { Box::new(DebuggingLines::new(source)) } else { source }).with_words_of_micro_focus(words_of_micro_focus)
     };
     let ignores_libraries = dialect.is_some_and(|d| d.ignores_missing_libraries());
     let copy = CopyInclude::new(comments, grammars.clone(), grammar, project.clone(), debugging_lines)
@@ -148,9 +151,9 @@ pub fn cobol_tokens_with_codes(
         .with_members(members)
         .with_codes(codes.clone());
     // After the copybooks, which can have SQL as well.
-    let continuations = ContinuationOfLines::new(Box::new(crate::bad_bytes::BadByteTokens::new(Box::new(SqlComments::new(Box::new(sql))))));
+    let continuations = ContinuationOfLines::new(Box::new(crate::bad_bytes::BadByteTokens::new(Box::new(SqlComments::new(Box::new(sql)))))).joining_closed_literals(joins_literals);
     let replaced = replacing(Box::new(continuations));
-    let replace = Replace::new(Box::new(replaced), grammars.clone(), grammar, debugging_lines).with_codes(codes);
+    let replace = Replace::new(Box::new(replaced), grammars.clone(), grammar, debugging_lines).with_codes(codes).of_micro_focus(words_of_micro_focus).with_operand_rules(dialect.and_then(|d| d.operand_rules()));
     words(Box::new(replacing(Box::new(replace))))
 }
 

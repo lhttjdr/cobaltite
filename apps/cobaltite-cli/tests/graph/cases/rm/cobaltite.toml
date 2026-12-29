@@ -1,0 +1,6 @@
+[project]
+name="rm"
+sources=["src"]
+[source]
+format="free"
+dialect="rm"

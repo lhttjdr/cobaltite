@@ -26,7 +26,7 @@ MAIN.
     MOVE "WXYZ" TO TBL
     MOVE "Q" TO CELL (2)
     DISPLAY TBL
-*> In one storage: the redefining record replaces its field; the record it redefines does not.
+*> In one storage: each of the two records replaces the field.
     MOVE "L" TO BUF-L
     MOVE SPACES TO BUF-PARTS
     MOVE "12345678" TO BUF

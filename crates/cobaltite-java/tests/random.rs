@@ -296,7 +296,8 @@ fn strings() {
                 7 => {
                     let function = r.one(&["UPPER-CASE", "REVERSE", "TRIM", "LOWER-CASE"]);
                     let side = if function == "TRIM" { r.one(&["", " LEADING", " TRAILING"]) } else { "" };
-                    let from = r.one(&TEXTS);
+                    // Not N1: these take no number (SC27-8713-03, pp. 589, 627, 657, 663).
+                    let from = r.one(&TEXTS[..5]);
                     format!("DISPLAY FUNCTION {function}({from}{side}) '|' MOVE FUNCTION {function}({from}{side}) TO {x}")
                 }
                 _ => format!("COMPUTE C1 = FUNCTION LENGTH(FUNCTION TRIM({x})) + FUNCTION MOD(C1 7)"),

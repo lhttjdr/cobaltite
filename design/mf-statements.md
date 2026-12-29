@@ -11,10 +11,13 @@
 
 | Part | What | Used by |
 | --- | --- | --- |
-| `Cobol.kg`: `exhibitStatement`, `diskClause` | Reads every form of `EXHIBIT`; behind `DISK FROM` only a name without qualifiers, which has to change | all |
-| `crates/cobaltite-ir/src/statements.rs` | Lowers `EXHIBIT` to the operations of `DISPLAY` | run, compiled, Java |
-| `crates/cobaltite-semantics/src/assigned.rs`: `device` | Leaves out `DISK FROM` | run, compiled, Java, check, graph |
-| `crates/cobaltite-semantics/src/picture.rs`, `crates/cobaltite-runtime/src/edit.rs` | The size of an edited item, and editing with a currency string | run, compiled, Java |
+| `Cobol.kg`: `exhibitStatement`, `diskClause` | Reads every form of `EXHIBIT`, and behind `DISK FROM` a name with its qualifiers | all |
+| `crates/cobaltite-ir/src/exhibit.rs` | Lowers `EXHIBIT` to the operations of `DISPLAY` | run, compiled, Java (not `CHANGED`) |
+| `crates/cobaltite-semantics/src/assigned.rs`: `AssignedTo::DiskFrom` | The item of `DISK FROM` | run, compiled, Java, check, graph |
+| `crates/cobaltite-ir/src/files.rs`: `name_if_blank`; `crates/cobaltite-runtime/src/outside.rs`: `named_or`; `Cobol.java`: `namedOr` | The name after `SELECT` while the item is all spaces | run, compiled, Java |
+| `crates/cobaltite-ir/src/calls.rs`: `refused_given`, `refused_return_code` | What an item after `RETURNING` of a `CALL` can get, and when `RETURN-CODE` cannot | run, compiled, Java |
+| `crates/cobaltite-semantics/src/picture.rs`, `crates/cobaltite-runtime/src/edit.rs` | The size of an edited item, and editing with the bytes of a currency string | run, compiled, Java |
+| `crates/cobaltite-ir/src/currency.rs` | The editing of a picture with a currency string; refuses the places which need the length of a wide one | run, compiled, Java |
 | `crates/cobaltite-ir/src/markup.rs`: `parse_json`; `crates/cobaltite-description/src/markup.rs`: `Reason` | The line of the statement and the decision at `UXJ030`; the messages of `WITH DETAIL` | run, compiled |
 | `crates/cobaltite-java/src/CobolMarkup.java`: `Reason` | The same messages | Java |
 
@@ -33,9 +36,9 @@
 3. `CHANGED`: an identifier is compared with what is kept, and then kept anew. At the first execution each counts as changed (GC26-3857-3, p. 403). One that has not changed is as many spaces as its value has bytes; with `NAMED` it is left out with its name.
 4. The line is shown as by one `DISPLAY`.
 
-`ASSIGN TO DISK FROM`: at each `OPEN` the value of the item is the name, as with `ASSIGN DYNAMIC`; if it is all spaces, the name after `SELECT`.
+`ASSIGN TO DISK FROM`: at each `OPEN` the value of the item is the name, as with `ASSIGN DYNAMIC`, whatever the directive `ASSIGN` says; if it is all spaces, the name after `SELECT`.
 
-The currency string is put in by its bytes in the encoding of the source. `JSON GENERATE` converts them to UTF-8.
+The currency string is put in by its bytes in the encoding of the source. `JSON GENERATE` and `XML GENERATE` of the item end the run, as of all characters beyond ASCII (`UXJ025`).
 
 `JSON PARSE WITH DETAIL`:
 
@@ -55,23 +58,24 @@ The currency string is put in by its bytes in the encoding of the source. `JSON 
 
 ## Refusals
 
-What no page settles is a registered point, refused at the default level, before the run where nothing else is said. Only `UXJ030` is registered yet, as only `WITH DETAIL` is executed yet:
+What no page settles is a registered point, refused at the default level, before the run where nothing else is said:
 
 | What | Level that accepts it | Case |
 | --- | --- | --- |
-| The name of an item in a group which the statement does not qualify | `unguaranteed`: all its groups | MFS-005, 078, 079 |
-| The name of a subscripted item, and of a part of an item | none | MFS-006, 007, 080 |
-| `EXHIBIT CHANGED` after a `CANCEL` of its program, or in an `INITIAL` program: at the second execution | `unguaranteed`: the values are kept | MFS-081 to 083 |
-| Places which need the length of an item whose currency string has a character of several bytes | none | MFS-062 |
-| A currency sign of several bytes without `PICTURE SYMBOL` | none | MFS-121 |
-| An `EXTERNAL` file whose programs have other items after `DISK FROM`; `DISK FROM` with `VALUE OF FILE-ID` | none | MFS-113, 114 |
-| `RETURN-CODE` after a short alphanumeric item | none | MFS-106 |
+| `URR065`: the name of an item in a group which the statement does not qualify | `unguaranteed`: all its groups | MFS-005, 078, 079 |
+| `URR066`: the name of a subscripted item, and of a part of an item | none | MFS-006, 007, 080 |
+| `URR067`: `EXHIBIT CHANGED` after a `CANCEL` of its program, or in an `INITIAL` program: at the second execution | `unguaranteed`: the values are kept | MFS-081 to 083 |
+| `UDT066`: places which need the length of an item whose currency string has a character of several bytes | `unguaranteed`: its bytes | MFS-062, 144, 145 |
+| `UDT067`: a currency sign of several bytes without `PICTURE SYMBOL`: its item has no length in the analysis either | none | MFS-121, 143 |
+| `UCA050`: `RETURN-CODE` after a short alphanumeric item, when the program comes back | none | MFS-106 |
 | The messages of `WITH DETAIL` (`UXJ030`): at the statement, if one is due | `unguaranteed`: the error output | MFS-071 to 074, 130 to 140 |
 
-Refused without a point: literals which the page forbids, `UPON`, positions and `ERASE` of `MS`, `EXHIBIT` with `OUTDD`.
+Refused without a point: literals which the page forbids, `UPON`, positions and `ERASE` of `MS`; `DISK FROM` with `VALUE OF FILE-ID` (HRLHLHPDF40S), for a sort file, and for an `EXTERNAL` file with other items or items which are not `EXTERNAL` (HRLHLHPDF209); another item in a second program is refused when that program is called.
 
 ## Known limits
 
-- Of these statements only `JSON PARSE WITH DETAIL` is executed yet. `EXHIBIT`, `DISK FROM`, a currency string which is not ASCII and `RETURNING` of a short alphanumeric item are refused, before the run or at the `CALL`.
+- `EXHIBIT CHANGED` compares as a relation condition of texts does. Under an alphabet with `ALSO`, a change between two characters of the same rank is not seen.
+- `EXHIBIT CHANGED` is not in Java yet, nor of an item whose length changes or of bits. `EXHIBIT` with `UPON`, a position or `ERASE` of `MS`, and `EXHIBIT` of the register `TALLY`, are not there yet.
+- A part of an item after `GOBACK` and `EXIT PROGRAM` needs the size of the system area.
 - `CBL_ALLOC_MEM` is not there, so the example HRLHLHEXAM04 does not run as it is written.
-- Java does not have records of the `LINKAGE SECTION` which are not parameters and get an address, and no currency string of `PICTURE SYMBOL`.
+- Java does not have records of the `LINKAGE SECTION` which are not parameters and get an address.

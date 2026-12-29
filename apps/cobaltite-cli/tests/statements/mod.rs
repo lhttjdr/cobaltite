@@ -24,7 +24,8 @@ pub struct Case {
     pub state: String,
 }
 
-/// The rows of the table, all of them, or those whose id, without its hyphen, starts with COBALTITE_STATEMENTS.
+/// The rows of the table whose programs the two tests here run, `statements_of_pro_cobol` and `programs_which_are_refused`; the others name a
+/// test of another file, which `design_cases` looks for, and have no program in the folder. All of them, or those whose id, without its hyphen, starts with COBALTITE_STATEMENTS.
 pub fn cases() -> Vec<Case> {
     let text = fs::read_to_string(TABLE).unwrap();
     let mut lines = text.lines();
@@ -34,6 +35,10 @@ pub fn cases() -> Vec<Case> {
         .map(|line| {
             let f: Vec<&str> = line.split('\t').collect();
             assert_eq!(f.len(), 9, "{line}");
+            f
+        })
+        .filter(|f| ["::statements_of_pro_cobol", "::programs_which_are_refused"].iter().any(|t| f[7].contains(t)) || file(&f[0].replace('-', ""), "cbl").is_some())
+        .map(|f| {
             let way = |i: usize| match f[i] {
                 "yes" => true,
                 "no" => false,

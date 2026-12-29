@@ -401,11 +401,6 @@ fn translate_into(models: &[&sem::Model], lowerings: Vec<Lowering>, options: Opt
     let mut models_of = Vec::new();
     for (k, (m, l)) in models.iter().zip(&mut lowered).enumerate() {
         let before = errors.len();
-        // Its editing takes the picture, in which the symbol, in upper case, stands for itself.
-        for p in m.programs.iter().filter(|p| !p.pictures.currency_strings.is_empty()) {
-            let text = "not supported in Java: a currency sign which is not its symbol in upper case, as \"EUR\" WITH PICTURE SYMBOL \"@\" or \"f\"";
-            errors.extend(syntax::error::<()>(&p.node, text).err());
-        }
         for p in m.programs.iter().filter(|p| !matches!(p.settings.rules.storage.embedded_sign, None | Some(cobaltite_semantics::EmbeddedSign::Ascii))) {
             let text = "not supported in Java: signs in digits other than those of SIGN\"ASCII\", such as those of IBM (SIGN\"EBCDIC\")";
             errors.extend(syntax::error::<()>(&p.node, text).err());
@@ -439,6 +434,8 @@ fn translate_into(models: &[&sem::Model], lowerings: Vec<Lowering>, options: Opt
         in_file(&mut errors[before..], options.files.get(k));
     }
     let mut lowered: Vec<ir::Program> = lowered.into_iter().flatten().collect();
+    // The number of the program around one is that in its own source, and here among those of all.
+    lowered.iter_mut().zip(&programs).for_each(|(l, p)| l.parent = p.parent);
     // The point USQ097 at `unguaranteed`: a statement of Pro*COBOL gives COMP a number beyond its PICTURE.
     numbers::fill_binaries(lowered.iter().flat_map(|p| &p.blocks).flat_map(|b| &b.operations).any(|(o, _)| {
         matches!(o, ir::Operation::Sql(s) if s.oracle.is_some() && s.unspecified.iter().any(|(code, level)| code == "USQ097" && level == "unguaranteed"))
@@ -581,7 +578,9 @@ fn translate_into(models: &[&sem::Model], lowerings: Vec<Lowering>, options: Opt
         }
     }
     let routines = ir::library::refused_routines(&lowered).into_iter().map(|r| (r.program, r.position, r.text));
-    let refused = ir::undefined::refused_calls(&lowered).into_iter().chain(routines);
+    // [MF] And a literal which names several programs only by AS, which `run` refuses before the run (`ir::refused_calls`).
+    let by_as = ir::shared_names(&lowered).into_iter().filter(|s| s.is_by_as).map(|s| (s.program, s.position, s.text));
+    let refused = ir::undefined::refused_calls(&lowered).into_iter().chain(ir::untold_arguments(&lowered)).chain(routines).chain(by_as);
     let errors = placed(refused.map(|(n, position, text)| (n, Error { position, text: text.replacen("not supported: ", "not supported in Java: ", 1) })).collect());
     if !errors.is_empty() {
         return Err(errors);
@@ -875,9 +874,15 @@ struct Translator<'a> {
     occurrence: Option<(cobaltite_semantics::ItemId, String)>,
     /// What the MOVE which is being written sends.
     sent: Option<sent::Sent<'a>>,
+    /// The pairs which the statement asks when the turn of a receiver comes.
+    late_shares: Vec<sent::LateShares<'a>>,
+    /// The statement whose `held` is declared already, for the check of its operands, and how many operations that are.
+    held: Option<(At, usize)>,
     /// The decimals which are needed of the next quotient, if it is the whole
     /// of what is stored and has more of them than that.
     quotient: Option<u32>,
+    /// [MF] That quotient keeps its sign when it is cut to zero (HRLHLHDPF60RS005).
+    quotient_keeps_sign: bool,
     /// Sums are for a 4-byte COMP-5 item, where they wrap around as in Java.
     wraps: bool,
     /// The targets of the arithmetic statement without ON SIZE ERROR being translated whose value a
@@ -987,8 +992,11 @@ impl<'a> Translator<'a> {
             value_is_filled: false,
             occurrence: None,
             sent: None,
+            late_shares: Vec::new(),
+            held: None,
             catches_zero: false,
             quotient: None,
+            quotient_keeps_sign: false,
             wraps: false,
             unchecked: cobaltite_ir::Unchecked::CUT,
             limit: None,
@@ -1077,8 +1085,12 @@ impl<'a> Translator<'a> {
         let (uses_floats, uses_functions, uses_sql) = (uses_floats, uses("Functions."), uses("CobolSql.") || uses("CobolDescription.") || uses_markup);
         // COMMIT and ROLLBACK of a program without files.
         let calls_files = uses("CobolFile.") || uses("CobolByteFiles.");
+        // The check of the file handler configuration file is for the files of every organization.
+        let checks_files = uses("KeyedFile.");
         comments::javadoc(about, "", &mut lines);
-        lines.push(format!("public class {}{} {{", self.class, self.entered()));
+        // The fields for its DECLARATIVES are made with "this", which javac warns of (this-escape) in a class which others can extend.
+        let is_final = if matches!(self.ir.unit, ir::Unit::Program) && !self.declaratives.is_empty() { "final " } else { "" };
+        lines.push(format!("public {is_final}class {}{} {{", self.class, self.entered()));
         lines.extend(without_gaps(body).into_iter().flat_map(wrap::wrapped));
         let (mut lines, table, subscripts) = lines::table(lines);
         let table_start = table.clone();
@@ -1091,8 +1103,8 @@ impl<'a> Translator<'a> {
         Class {
             source,
             table: format!("{table_start}{} -\n", total + 1),
-            uses_files: files.clone().next().is_some() || calls_files,
-            uses_keys: files.clone().any(|f| f.keyed.is_some()),
+            uses_files: files.clone().next().is_some() || calls_files || checks_files,
+            uses_keys: files.clone().any(|f| f.keyed.is_some()) || checks_files,
             uses_sort: files.clone().any(|f| f.is_for_sort),
             uses_floats,
             uses_functions,
@@ -1123,6 +1135,7 @@ impl<'a> Translator<'a> {
             ir::Unit::Class { word, .. } => format!("Made from the COBOL class {word}."),
             ir::Unit::Factory => format!("Made from the CLASS-OBJECT paragraph of {}: the data of a class object.", class(self)),
             ir::Unit::Object => format!("Made from the OBJECT paragraph of {}: the data of an object.", class(self)),
+            ir::Unit::Method(m) if m.is_class_initialization() => "Made from the PROCEDURE DIVISION of the class, which is executed once.".into(),
             ir::Unit::Method(m) => format!("Made from the method {:?}: each invocation is an object.", m.name),
         });
         out

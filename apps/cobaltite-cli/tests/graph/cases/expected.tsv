@@ -7,41 +7,42 @@
 # rw S=...      all READS and WRITES of S
 # unknown ...   what the statements of the program tell as not known
 # told X=...    what the item X, or the program X, tells as not known
+# code S=...    what the CALL S does with RETURN-CODE: set, may-set, unknown; `code P=hands-on`: the program P hands one on
 # A line with `defect` is what the manual says and the graph does not have yet. One that holds fails the test: it is `ok` then.
 # The host variables on READS and WRITES of an SQL statement (`host`, `from`, `into`) are compared with its line `uses`.
 ok	DFL001	uses 1=r:A
 ok	DFL001	reach 1:A<P1.1
-defect	DFL002	uses 1=r:T2 r:IX w:X
+ok	DFL002	uses 1=r:T2 r:IX w:X
 ok	DFL002	uses 2=r:T1 r:I w:A
 ok	DFL003	uses 2=w:A
 ok	DFL003	uses 3=w:A
-defect	DFL003	uses 1=r:TE r:T1 u:IX r:B
-defect	DFL004	uses 1=w:IX
-defect	DFL004	uses 2=r:TE r:T2 u:IX u:I r:X
-defect	DFL005	uses 1=r:KE r:K1 w:KX r:A
-defect	DFL005	reach 2:KX<1
-defect	DFL006	uses 1=u:IX r:A
-defect	DFL006	uses 2=w:I r:IX
-defect	DFL006	uses 3=w:IX r:I
-defect	DFL006	uses 4=u:IX
+ok	DFL003	uses 1=r:TE r:T1 r:IX iu:IX r:B
+ok	DFL004	uses 1=w:IX
+ok	DFL004	uses 2=r:TE r:T2 r:IX iu:IX u:I r:X
+ok	DFL005	uses 1=r:KE r:K1 iw:KX r:A
+ok	DFL005	reach 3:KX<1
+ok	DFL006	uses 1=u:IX r:A
+ok	DFL006	uses 2=w:I r:IX
+ok	DFL006	uses 3=w:IX r:I
+ok	DFL006	uses 4=u:IX
 ok	DFL007	uses 1=u:I r:A r:B r:C r:D u:J r:K r:L r:N
-defect	DFL008	uses 1=u:IX r:T1
-defect	DFL008	uses P1.1=r:T2 r:IX
-defect	DFL008	reach P1.1:IX<1
-defect	DFL008	reach 1:IX<1
-defect	DFL009	reach 3:FG<1,2
-defect	DFL010	reach 3:G1<1
+ok	DFL008	uses 1=u:IX r:T1
+ok	DFL008	uses P1.1=r:T2 r:IX
+ok	DFL008	reach P1.1:IX<1
+ok	DFL008	reach 1:IX<1
+ok	DFL009	reach 3:FG<1,2
+ok	DFL010	reach 3:G1<1
 ok	DFL010	reach 4:G2<2
-defect	DFL010	reach 7:G1<5
-defect	DFL010	reach 8:G<5,6
+ok	DFL010	reach 7:G1<5
+ok	DFL010	reach 8:G<5,6
 ok	DFL011	reach 1:B<2
 ok	DFL011	reach 1:C<3
 ok	DFL011	reach 1:A<
 ok	DFL012	uses 1=iw:RA iw:RB
 ok	DFL012	reach 2:RB<1
-defect	DFL012	reach 4:RB2<3
+ok	DFL012	reach 4:RB2<3
 ok	DFL013	uses 4=r:RB
-defect	DFL013	reach 4:RB<2,3
+ok	DFL013	reach 4:RB<2,3
 ok	DFL014	reach P1.1:A<1
 ok	DFL014	reach P2.1:A<P1.2
 ok	DFL014	reach 3:A<P1.2
@@ -89,10 +90,10 @@ ok	DFL031	uses 1=r:RC r:I ir:VL
 ok	DFL032	uses 1=iw:RA iw:FS ia:RK
 ok	DFL033	uses 1=r:RL1 ir:A ir:B
 ok	DFL034	reach 2:RK<1
-defect	DFL035	uses 1=r:X r:Y r:I r:SG
-defect	DFL035	uses 2=w:X w:A r:I w:SG
-defect	DFL035	reach 3:X<2
-defect	DFL035	reach 3:A<2
+ok	DFL035	uses 1=ir:X ir:Y ir:I
+ok	DFL035	uses 2=iw:X iw:A ir:I
+ok	DFL035	reach 3:X<2
+ok	DFL035	reach 3:A<2
 ok	DFL036	uses 1=r:A r:B
 ok	DFL037	uses 1=r:A r:B
 ok	DFL037	reach 1:A<2
@@ -112,55 +113,55 @@ ok	DFL046	reach 3:HN<1,2
 ok	DFL047	uses 1=w:HV-ENO r:HV-NAME
 ok	DFL047	rw 1=W:EMP W:EMP.ENAME R:EMP R:EMP.EMPNO
 ok	DFL048	uses 1=r:X r:Y r:A
-defect	DFL048	uses 2=r:Y r:A w:B
+ok	DFL048	uses 2=r:Y r:A w:B
 ok	DFL049	reach P8.1:A<2
 ok	DFL049	reach P9.1:A<2
-defect	DFL050	uses 1=a:LK r:Y r:A w:B
-defect	DFL051	uses 1=w:X w:A r:B
-defect	DFL052	uses 1=r:X r:A w:Y u:B
-defect	DFL053	uses 1=w:A w:X
-defect	DFL054	uses 1=w:PT w:A w:PU
-defect	DFL055	uses 1=w:PT w:PU
-defect	DFL056	uses 1=r:X w:B r:A
-defect	DFL057	uses 1=r:Y r:A
-defect	DFL058	uses 1=w:X u:A w:B
-defect	DFL059	uses 1=r:X w:A
-defect	DFL060	uses 1=w:X r:A
-defect	DFL061	uses 1=r:PT
-defect	DFL062	uses 1=r:X r:Y w:A w:B
+ok	DFL050	uses 1=a:LK r:Y r:A w:B
+ok	DFL051	uses 1=w:X w:A r:B
+ok	DFL052	uses 1=r:X r:A w:Y u:B
+ok	DFL053	uses 1=w:A w:X
+ok	DFL054	uses 1=w:PT w:A w:PU
+ok	DFL055	uses 1=w:PT w:PU
+ok	DFL056	uses 1=r:X w:B r:A
+ok	DFL057	uses 1=r:Y r:A
+ok	DFL058	uses 1=w:X w:A w:B
+ok	DFL059	uses 1=r:X w:A
+ok	DFL060	uses 1=w:X r:A
+ok	DFL061	uses 1=r:PT
+ok	DFL062	uses 1=r:X r:Y w:A w:B
 ok	DFL063	uses 2=r:Y r:K w:X
-defect	DFL063	uses 1=r:B r:C r:T1 r:I l:X w:A
-defect	DFL064	uses 1=r:OG r:OC w:X
-defect	DFL064	uses 2=r:X r:OC w:OG
-defect	DFL065	reach 2:PR<
+ok	DFL063	uses 1=r:B r:C r:T1 r:I l:X w:A
+ok	DFL064	uses 1=r:OG ir:OC w:X
+ok	DFL064	uses 2=r:X ir:OC w:OG
+ok	DFL065	reach 2:PR<
 ok	DFL065	reach 3:PL<1
 ok	DFL065	reach 4:WH<1
-defect	DFL066	reach 3:T1<1
-defect	DFL066	reach 4:T1<2
-defect	DFL067	reach 3:G.G1<2
+ok	DFL066	reach 3:T1<1
+ok	DFL066	reach 4:T1<2
+ok	DFL067	reach 3:G.G1<2
 ok	DFL067	reach 4:G2<1
 ok	DFL067	reach 5:G<1,2
 defect	DFL068	reach 3:A<1
 defect	DFL068	reach 6:A<4
 ok	DFL069	reach 2:RN<1
-defect	DFL069	reach 4:GB<3
+ok	DFL069	reach 4:GB<3
 ok	DFL069	reach 4:GC<3
-defect	DFL069	reach 5:GA<
+ok	DFL069	reach 5:GA<
 ok	DFL070	reach 3:X<2
-defect	DFL071	reach 1:N<
+ok	DFL071	reach 1:N<
 ok	DFL071	reach 3:N<2
 ok	DFL072	reach 3:X<1,2
-defect	DFL072	reach 4:X<1
+ok	DFL072	reach 4:X<1
 ok	DFL073	reach 4:A<1
 ok	DFL074	reach 3:C1<1
-defect	DFL074	reach 4:C2<2
+ok	DFL074	reach 4:C2<2
 ok	DFL074	reach 5:CG<1,2
-defect	DFL075	reach 2:A<1
-defect	DFL075	reach 5:A<1
-defect	DFL075	reach 5:B<3
-defect	DFL075	reach 5:C<4
+ok	DFL075	reach 2:A<1
+ok	DFL075	reach 5:A<1
+ok	DFL075	reach 5:B<3
+ok	DFL075	reach 5:C<4
 ok	DFL076	uses 1=r:OB u:A r:B u:C
-defect	DFL077	reach 2:A<P1.3
+ok	DFL077	reach 2:A<P1.3
 ok	DFL077	flow P3.1>1[loop]
 ok	DFL078	uses 1=w:VC
 ok	DFL078	rw 1=R:EMP R:EMP.ENAME
@@ -168,7 +169,7 @@ ok	DFL079	uses 1=w:HV-NAME
 ok	DFL079	uses 2=w:HV-NAME
 ok	DFL080	uses 3=r:HN w:AENO
 ok	DFL081	uses 1=w:HN
-ok	DFL082	unknown
+ok	DFL082	unknown 1:return-code
 ok	DFL083	uses P1.1=r:HV-ENO
 ok	DFL083	reach P1.1:HV-ENO<P2.2
 ok	DFL084	uses 1=w:X r:G w:A
@@ -203,7 +204,7 @@ ok	DFL097	uses 1=r:X r:A r:B
 ok	DFL098	uses 1=r:X
 ok	DFL099	uses 1=r:X r:A
 ok	DFL100	uses 1=w:X u:A w:Y w:Z
-defect	DFL101	uses 1=r:X w:A w:Y
+ok	DFL101	uses 1=r:X w:A w:Y
 ok	DFL102	uses 1=r:X
 ok	DFL103	uses 1=
 ok	DFL104	uses 1=r:A
@@ -242,7 +243,7 @@ ok	DFL127	uses 1=w:F
 ok	DFL127	uses 2=w:F
 ok	DFL127	uses 3=r:F
 ok	DFL127	uses 5=w:FE r:I
-defect	DFL128	uses 1=w:G2 r:A
+ok	DFL128	uses 1=w:G2 r:A
 ok	DFL129	uses 1=r:A r:B r:C r:D r:E
 ok	DFL130	uses 1=r:N
 ok	DFL130	uses 3=r:I
@@ -315,7 +316,7 @@ ok	DFL167	reach 2:G1<1
 ok	DFL167	reach 4:G<1,3
 ok	DFL168	reach 5:A<1,3,4
 ok	DFL168	flow 2>3[when:1] 4[when:2] 5[when:other]
-defect	DFL169	reach 3:X<2
+ok	DFL169	reach 3:X<2
 ok	DFL170	reach 2:RE<1
 ok	DFL170	reach 4:WH<1,3
 ok	DFL171	reach 5:A<1
@@ -342,7 +343,7 @@ ok	DFL179	flow 3>4[next]
 ok	DFL180	flow 1>2[next]
 ok	DFL181	flow 1>2[invalid-key] 3[next]
 ok	DFL182	flow 1>2[eop] 3[next]
-defect	DFL183	reach 2:CS<
+ok	DFL183	reach 2:CS<
 ok	DFL184	uses 1=u:I u:J r:K r:L
 ok	DFL184	reach 1:K<P1.1
 ok	DFL185	flow 1>2[next]
@@ -387,7 +388,7 @@ ok	DFL202	uses 4=w:X
 ok	DFL203	uses 1=r:FE r:I
 ok	DFL203	reach 1:I<2
 ok	DFL204	reach 2:OE<1
-defect	DFL204	uses 1=r:X r:OC w:OG
+ok	DFL204	uses 1=r:X ir:OC w:OG
 ok	DFL205	uses 1=w:PT w:PU
 ok	DFL205	uses 2=u:PT r:A
 ok	DFL205	uses 3=r:PT r:PU
@@ -399,9 +400,9 @@ ok	DFL208	reach 2:V.T1<1
 ok	DFL208	reach 3:V.T1<2
 ok	DFL209	reach 3:A<1
 ok	DFL210	uses 1=r:G r:T1
-defect	DFL211	uses 1=r:X r:A l:Y r:B w:Z
+ok	DFL211	uses 1=r:X r:A l:Y r:B w:Z
 ok	DFL212	reach 2:A<1
-defect	DFL213	uses 2=r:TE r:T1 u:IX u:I
+ok	DFL213	uses 2=r:TE r:T1 r:IX iu:IX u:I
 ok	DFL213	reach 4:I<1,2
 ok	DFL214	uses 1=w:A
 ok	DFL214	uses 2=
@@ -582,6 +583,7 @@ ok	DFL287	reach P2.4:RA<P2.1
 ok	DFL287	flow P2.1>P2.2[at-end] P2.3[next]
 ok	DFL288	reach M1.2:RA<S1.1
 defect	DFL289	reach DP.1:FS<N1.1
+ok	DFL289	unknown N1.1:use-global
 ok	DFL290	reach DP.1:FS<M1.1
 ok	DFL290	reach M1.2:FS<M1.1
 ok	DFL291	reach DP.1:FS<M1.1,M1.2,M1.3
@@ -671,10 +673,10 @@ ok	DFL360	uses 1=w:HV-SAL r:HI r:HV-ENO
 ok	DFL360	rw 1=W:EMP W:EMP.SAL R:EMP R:EMP.SAL R:EMP.EMPNO
 ok	DFL360	uses 2=w:HV-NAME r:HV-ENO
 ok	DFL360	rw 2=W:EMP R:EMP R:EMP.ENAME R:EMP.EMPNO
-ok	DFL360	unknown
+ok	DFL360	unknown 1:return-code 2:return-code
 ok	DFL361	uses 1=w:HV-ENO r:HV-NAME
 ok	DFL361	rw 1=W:EMP W:EMP.EMPNO R:EMP R:EMP.EMPNO R:DEPT R:DEPT.DEPTNO R:DEPT.DNAME
-ok	DFL361	unknown
+ok	DFL361	unknown 1:return-code
 ok	DFL362	reach 4:X<3
 ok	DFL362	unknown
 ok	DFL363	reach 3:LK<1
@@ -1161,3 +1163,442 @@ ok	DFL583	reach DP.1:RB<M1.1,M1.2
 ok	DFL583	reach M1.3:RB<M1.1,M1.2
 ok	DFL584	reach 3:RB<2
 ok	DFL585	uses 1=r:E r:J w:X
+ok	DFL586	reach 3:RETURN-CODE<1
+ok	DFL587	reach 4:RETURN-CODE<1,2
+ok	DFL588	reach 3:RETURN-CODE<2,DFL588I.2
+ok	DFL588	reach DFL588I.1:RETURN-CODE<1
+ok	DFL588	reach DFL588I.3:RETURN-CODE<DFL588I.2
+ok	DFL589	reach M1.3:RETURN-CODE<M1.2
+ok	DFL589	reach S1.2:RETURN-CODE<S1.1
+ok	DFL590	reach 1:RETURN-CODE<2
+ok	DFL590	uses 2=iw:RETURN-CODE
+ok	DFL590	reach 3:RETURN-CODE<2
+ok	DFL591	reach 3:RETURN-CODE<1
+ok	DFL592	uses 2=r:A u:B
+ok	DFL592	reach 3:RETURN-CODE<1
+ok	DFL593	reach 3:RETURN-CODE<2
+ok	DFL594	unknown 2:return-code
+ok	DFL594	reach 3:RETURN-CODE<1,2
+ok	DFL595	unknown 3:call-target
+ok	DFL595	reach 4:RETURN-CODE<2,3
+ok	DFL596	uses 3=
+ok	DFL596	reach 4:RETURN-CODE<1
+ok	DFL597	reach 3:RETURN-CODE<1
+ok	DFL598	uses 2=u:RETURN-CODE iw:RETURN-CODE
+ok	DFL598	reach 2:RETURN-CODE<1
+ok	DFL598	reach 3:RETURN-CODE<2
+ok	DFL599	unknown 2:return-code
+ok	DFL599	reach 3:RETURN-CODE<1,2
+ok	DFL600	reach 3:RETURN-CODE<2
+ok	DFL601	uses 3=
+ok	DFL601	reach 4:RETURN-CODE<1
+ok	DFL602	uses 1=w:RETURN-CODE
+ok	DFL602	uses 2=iw:RETURN-CODE
+ok	DFL602	uses 3=r:RETURN-CODE
+ok	DFL602	uses 4=ir:RETURN-CODE
+ok	DFL602	reach 3:RETURN-CODE<2
+ok	DFL602	reach 4:RETURN-CODE<2
+ok	DFL603	reach 2:OC<
+ok	DFL603	uses 3=r:OG ir:OC w:X
+ok	DFL603	reach 3:OC<2
+ok	DFL604	uses 2=r:OG ir:OC
+ok	DFL604	uses 3=r:OG ir:OC
+ok	DFL604	reach 2:OC<1
+ok	DFL604	reach 3:OC<1
+ok	DFL604	reach 4:OC<
+ok	DFL604	reach 5:OC<1
+ok	DFL605	uses 2=r:RV ir:OC
+ok	DFL605	reach 2:OC<1
+ok	DFL606	reach 3:OC<1
+ok	DFL606	reach 5:OC<1
+ok	DFL606	reach 6:OC<
+ok	DFL610	reach 2:T1<1
+ok	DFL610	reach 3:T1<2
+ok	DFL610	reach 4:T1<1
+ok	DFL611	reach 3:T1<2
+ok	DFL611	reach 4:T1<1
+ok	DFL611	reach 5:T1<1,2
+ok	DFL611	reach 6:T2<
+ok	DFL612	reach 3:G<1,2
+ok	DFL612	reach 5:G<2,4
+ok	DFL613	reach 3:X<1,2
+ok	DFL614	reach 3:G<2
+ok	DFL614	reach 4:G1<2
+ok	DFL615	reach 3:F1<2
+ok	DFL615	reach 4:FE<1,2
+ok	DFL615	reach 5:FE<1,2
+ok	DFL616	reach 4:T1<3
+ok	DFL616	reach 5:T1<2
+ok	DFL617	uses 3=w:A
+ok	DFL617	reach 4:X<1
+ok	DFL617	reach 5:A<3
+ok	DFL618	uses 2=r:OG ir:OC w:X
+ok	DFL618	reach 2:OC<1
+ok	DFL618	uses 3=r:OE
+ok	DFL619	uses 2=r:OG ir:OC w:X
+ok	DFL619	reach 2:OC<1
+ok	DFL619	uses 3=r:X w:OG
+ok	DFL620	reach 2:T1<1
+ok	DFL621	reach M1.3:GA<N1.1
+ok	DFL621	reach M1.4:GB<M1.1
+ok	DFL621	reach M1.5:GG<M1.1,N1.1
+ok	DFL622	uses 2=r:TF u:FY
+ok	DFL622	reach 4:FX<1
+ok	DFL623	uses 2=r:TF r:FX iu:FX u:IX
+ok	DFL623	reach 4:IX<1,2
+ok	DFL624	uses 2=r:KE r:K1 iw:KX r:A
+ok	DFL624	reach 4:KX<2
+ok	DFL625	uses 3=r:OE r:OX iu:OX ir:OC
+ok	DFL625	reach 3:OC<1
+ok	DFL625	reach 3:OX<2
+ok	DFL626	reach M1.3:GX<N1.2
+ok	DFL626	reach N1.1:GX<M1.1
+ok	DFL627	uses 1=r:N l:X w:A
+ok	DFL627	uses 2=r:Y w:A
+ok	DFL628	reach 2:N<1
+ok	DFL628	reach 3:N<1,P1.1
+ok	DFL629	reach M1.2:A<M1.1
+ok	DFL629	reach P2.1:A<P1.1
+ok	DFL629	reach P3.3:A<
+ok	DFL630	uses 2=ir:Y
+ok	DFL630	uses 4=iw:A
+ok	DFL630	uses 5=iw:X
+ok	DFL630	reach 6:X<1,5
+ok	DFL630	reach 7:A<4
+ok	DFL631	reach 2:CS<1
+ok	DFL631	reach 4:CS<3
+ok	DFL631	reach 6:CS<5
+ok	DFL631	reach 8:CS<5
+ok	DFL632	reach 2:CS<1
+ok	DFL633	code M1.1=sets
+ok	DFL633	code M1.2=
+ok	DFL633	code M1.3=
+ok	DFL633	code DFL633=hands-on
+ok	DFL633	code DFL633S=
+ok	DFL633	code E1.1=sets
+ok	DFL633	code DFL633E=
+ok	DFL634	uses 1=iw:RETURN-CODE
+ok	DFL634	uses 2=ir:RETURN-CODE
+ok	DFL634	reach 2:RETURN-CODE<1,DFL634I.1
+ok	DFL634	code 1=sets
+ok	DFL634	code DFL634=
+ok	DFL634	told RETURN-CODE=register
+ok	DFL635	code DFL635=hands-on
+ok	DFL635	code DFL635B=hands-on
+ok	DFL635	code DFL635C=
+ok	DFL635	code DFL635D=
+ok	DFL636	uses 2=ir:RETURN-CODE
+ok	DFL636	reach 2:RETURN-CODE<1
+ok	DFL637	uses 2=u:A
+ok	DFL637	reach 3:RETURN-CODE<1
+ok	DFL638	reach 1:RETURN-CODE<
+ok	DFL638	reach 3:RETURN-CODE<2
+ok	DFL639	uses N1.1=w:RETURN-CODE
+ok	DFL639	uses M1.2=ir:RETURN-CODE
+ok	DFL639	reach M1.2:RETURN-CODE<M1.1,N1.1
+ok	DFL761	reach N2.1:RETURN-CODE<M1.1,N1.1
+ok	DFL763	reach A1.2:RETURN-CODE<A1.1
+ok	DFL763	code B1.1=sets
+ok	DFL763	code DFL763B=hands-on
+ok	DFL763	code DFL763=
+ok	DFL763	reach S1.2:RETURN-CODE<S1.1
+ok	DFL764	uses 1=u:A
+ok	DFL764	code 1=
+ok	DFL764	code DFL764=
+ok	DFL765	uses 2=r:A
+ok	DFL765	reach 2:RETURN-CODE<
+ok	DFL766	uses 2=r:A
+ok	DFL766	reach 2:RETURN-CODE<
+ok	DFL767	uses 1=u:A
+ok	DFL767	code 1=sets
+ok	DFL767	code DFL767=hands-on
+ok	DFL768	reach 6:OE<1,4
+ok	DFL768	reach 7:OE<4
+ok	DFL769	reach 3:OE<2
+ok	DFL770	reach 3:T1<1
+ok	DFL770	reach 4:T1<3
+ok	DFL771	reach 3:T1<1
+ok	DFL771	reach 5:T1<1
+ok	DFL771	reach 6:T1<1
+ok	DFL771	reach 7:T1<5
+ok	DFL771	reach 8:T1<6
+ok	DFL772	reach 3:RETURN-CODE<1,2
+ok	DFL773	reach 3:RETURN-CODE<2
+ok	DFL774	unknown 2:return-code
+ok	DFL774	reach 3:RETURN-CODE<1,2
+ok	DFL775	unknown 1:return-code
+ok	DFL775	code DFL775=hands-on
+ok	DFL776	reach 3:RETURN-CODE<1
+ok	DFL777	unknown 1:return-code
+ok	DFL777	code 1=sets
+ok	DFL777	code DFL777=hands-on
+ok	DFL640	uses P1.1=w:SORT-RETURN
+ok	DFL640	reach P1.2:SORT-RETURN<P1.1
+ok	DFL640	reach M1.2:SORT-RETURN<M1.1
+ok	DFL641	uses P1.1=w:SORT-RETURN
+ok	DFL641	reach P1.2:SORT-RETURN<P1.1
+ok	DFL641	reach M1.2:SORT-RETURN<M1.1
+ok	DFL642	reach 3:SORT-RETURN<1
+ok	DFL643	uses 1=iw:LINAGE-COUNTER
+ok	DFL643	reach 2:LINAGE-COUNTER<1
+ok	DFL643	uses 3=r:RA ir:LINAGE-COUNTER iw:LINAGE-COUNTER
+ok	DFL643	reach 3:LINAGE-COUNTER<1
+ok	DFL643	reach 4:LINAGE-COUNTER<3
+ok	DFL644	reach 3:F1.LINAGE-COUNTER<2
+ok	DFL644	reach 3:F2.LINAGE-COUNTER<1
+ok	DFL645	uses 2=r:X iw:TALLY
+ok	DFL645	reach 3:TALLY<2
+ok	DFL646	uses 2=r:X u:TALLY
+ok	DFL646	reach 2:TALLY<1
+ok	DFL646	reach 3:TALLY<1,2
+ok	DFL647	uses M1.1=r:X iw:XML-EVENT iw:XML-TEXT iw:XML-CODE ir:XML-CODE
+ok	DFL647	reach P1.1:XML-EVENT<M1.1
+ok	DFL647	reach P1.2:XML-TEXT<M1.1
+ok	DFL647	reach M1.2:XML-CODE<M1.1,P1.4
+ok	DFL647	reach M1.1:XML-CODE<M1.1,P1.4
+ok	DFL648	uses 2=w:X r:A iw:XML-CODE
+ok	DFL648	reach 3:XML-CODE<2
+ok	DFL649	reach 2:JSON-CODE<1
+ok	DFL649	reach 2:JSON-STATUS<
+ok	DFL649	reach 4:JSON-CODE<3
+ok	DFL649	reach 4:JSON-STATUS<3
+ok	DFL650	uses 1=w:X
+ok	DFL650	uses 2=w:A
+ok	DFL650	uses 3=w:Y
+ok	DFL651	uses 1=r:PAGE-COUNTER
+ok	DFL651	told PAGE-COUNTER=
+ok	DFL652	uses 2=w:X r:Y iw:EIBRESP iw:EIBRESP2
+ok	DFL652	reach 3:EIBRESP<2
+ok	DFL652	reach 4:EIBRESP2<2
+ok	DFL652	reach 6:EIBRESP<5
+ok	DFL653	reach 3:EIBAID<1
+ok	DFL653	reach 4:EIBCPOSN<1
+ok	DFL654	reach 1:EIBDATE<
+ok	DFL654	reach 3:EIBDATE<2
+ok	DFL654	reach 3:EIBTIME<2
+ok	DFL655	uses 2=r:EIBCALEN
+ok	DFL655	reach 2:EIBCALEN<
+ok	DFL656	uses 2=r:EIBFREE
+ok	DFL656	told EIBFREE=register
+ok	DFL657	uses 2=u:X r:A
+ok	DFL657	reach 3:X<1,2
+ok	DFL658	uses 1=w:CTX
+ok	DFL658	uses 2=r:CTX
+ok	DFL658	uses 3=ir:CTX iw:SQLCA iw:SQLCODE
+ok	DFL658	uses 4=u:CTX
+ok	DFL658	reach 2:CTX<1
+ok	DFL658	reach 3:CTX<1
+ok	DFL659	uses 1=r:CL u:A r:B u:X
+ok	DFL660	uses 1=r:CL w:A
+ok	DFL661	uses 2=ir:ORACCHF ir:ORADBGF ir:ORASTXTF iw:ORASTXT iw:ORASFNM iw:ORASLNR iw:SQLCA iw:SQLCODE
+ok	DFL661	reach 2:ORASTXTF<1
+ok	DFL662	uses 1=r:A w:PT
+ok	DFL662	uses 2=u:PT
+ok	DFL662	reach 2:PT<1
+ok	DFL662	reach 3:PT<1,2
+ok	DFL663	uses M1.2=r:B w:C ir:R iw:N
+ok	DFL663	uses S1.1=r:N w:R
+ok	DFL663	reach M1.2:B<M1.1
+ok	DFL663	reach M1.2:R<S1.1
+ok	DFL663	reach M1.3:C<M1.2
+ok	DFL663	reach S1.1:N<M1.2
+ok	DFL664	uses M1.1=r:B w:C ir:R iw:N
+ok	DFL664	uses S1.1=r:N w:R
+ok	DFL664	reach S1.1:N<M1.1
+ok	DFL664	reach M1.1:R<S1.1
+ok	DFL665	uses M1.2=u:B
+ok	DFL665	reach M1.3:B<M1.1,M1.2
+ok	DFL665	reach S1.1:I<M1.2
+ok	DFL666	uses 1=w:X r:A r:B w:Y
+ok	DFL667	uses 2=w:X ir:IQ ir:IQ1 iw:IQ iw:IQ1 iw:IDATE iw:ITIME iw:ISRC iw:ILEN iw:IEND iw:ISTAT
+ok	DFL667	reach 2:IQ<1
+ok	DFL667	reach 3:ISTAT<2
+ok	DFL667	reach 4:ILEN<2
+ok	DFL667	reach 4:ICNT<
+ok	DFL668	uses 1=ir:IQ ir:IQ1 iw:ICNT iw:ISTAT
+ok	DFL668	reach 2:ICNT<1
+ok	DFL669	uses 1=r:X ir:IQ ir:IQ1 iw:ISTAT
+ok	DFL669	uses 2=r:X ir:ISRC iw:ISTAT
+ok	DFL670	uses 3=r:X ir:OCNT ir:OLEN ir:ODEST iw:OSTAT iw:OERR
+ok	DFL670	reach 3:OLEN<2
+ok	DFL670	reach 4:OSTAT<3
+ok	DFL671	uses 1=r:X ir:OCNT ir:ODEST iw:OSTAT iw:OERR
+ok	DFL671	uses 2=ir:OCNT ir:ODEST iw:OSTAT iw:OERR
+ok	DFL672	uses 1=r:X r:A ir:OCNT ir:OLEN ir:ODEST iw:OSTAT iw:OERR
+ok	DFL673	uses 1=w:S
+ok	DFL673	uses 2=r:S
+ok	DFL673	reach 2:S<1
+ok	DFL674	uses 1=u:CL
+ok	DFL675	uses 2=r:TY r:LN r:A
+ok	DFL675	reach 2:A<1
+ok	DFL675	uses 4=iw:SQLCA iw:SQLCODE
+ok	DFL676	uses 1=r:DN
+ok	DFL676	uses 2=r:DN r:LN w:A w:IND
+ok	DFL676	reach 3:A<2
+ok	DFL677	uses 2=a:A
+ok	DFL677	uses 4=ir:A iw:SQLCA iw:SQLCODE
+ok	DFL677	reach 4:A<3
+ok	DFL678	uses 2=iw:A iw:IND iw:SQLCA iw:SQLCODE
+ok	DFL678	reach 3:A<2
+ok	DFL678	reach 3:IND<2
+ok	DFL679	uses 1=r:DN a:A
+ok	DFL679	uses 2=r:DN
+ok	DFL679	unknown 1:address
+ok	DFL680	uses 1=u:BNDDSC
+ok	DFL680	uses 2=r:BNDDSC
+ok	DFL680	uses 3=r:BNDDSC
+ok	DFL680	reach 2:BNDDSC<1
+ok	DFL680	unknown 1:address 2:address 3:address
+ok	DFL681	uses P1.2=r:SR ir:SORT-RETURN
+ok	DFL681	reach P1.2:SORT-RETURN<N1.1
+ok	DFL682	reach P1.2:SORT-RETURN<N1.1
+ok	DFL682	told SORT-RETURN=register
+ok	DFL683	uses N1.1=w:TALLY
+ok	DFL683	uses N2.1=r:TALLY
+ok	DFL683	reach N2.1:TALLY<N1.1
+ok	DFL684	uses M1.1=w:X r:G iw:JSON-CODE
+ok	DFL684	reach N1.1:JSON-CODE<M1.1
+ok	DFL685	uses 3=r:RA iw:LINAGE-COUNTER
+ok	DFL685	reach 2:LINAGE-COUNTER<1
+ok	DFL685	reach 3:LINAGE-COUNTER<
+ok	DFL685	reach 4:LINAGE-COUNTER<3
+ok	DFL686	uses 1=iw:LINAGE-COUNTER
+ok	DFL686	reach 2:LINAGE-COUNTER<1
+ok	DFL687	reach 6:SORT-CONTROL<1
+ok	DFL687	reach 6:SORT-CORE-SIZE<2
+ok	DFL687	reach 6:SORT-FILE-SIZE<3
+ok	DFL687	reach 6:SORT-MESSAGE<4
+ok	DFL687	reach 6:SORT-MODE-SIZE<5
+ok	DFL688	reach M1.3:SORT-CONTROL<M1.1
+ok	DFL688	reach M1.3:SORT-MESSAGE<M1.2
+ok	DFL688	reach M1.4:SORT-RETURN<M1.3
+ok	DFL688	reach P1.2:SORT-RETURN<P1.1
+ok	DFL689	uses 1=w:SORT-CORE-SIZE
+ok	DFL689	reach 2:SORT-CORE-SIZE<
+ok	DFL690	uses 1=r:SORT-CORE-SIZE
+ok	DFL690	reach 3:SORT-CORE-SIZE<
+ok	DFL691	uses M1.1=r:X iw:XML-EVENT iw:XML-TEXT iw:XML-NTEXT iw:XML-CODE ir:XML-CODE
+ok	DFL691	reach P1.1:XML-EVENT<M1.1
+ok	DFL691	reach P1.2:XML-TEXT<M1.1
+ok	DFL691	reach P1.3:XML-NTEXT<M1.1
+ok	DFL691	reach M1.2:XML-CODE<M1.1,P1.5
+ok	DFL691	reach M1.1:XML-CODE<M1.1,P1.5
+ok	DFL692	uses 2=w:X r:A iw:XML-CODE
+ok	DFL692	reach 3:XML-CODE<2
+ok	DFL693	reach 2:JSON-CODE<1
+ok	DFL693	reach 2:JSON-STATUS<
+ok	DFL693	reach 4:JSON-CODE<3
+ok	DFL693	reach 4:JSON-STATUS<3
+ok	DFL694	uses M1.2=r:B
+ok	DFL694	reach M1.2:B<M1.1
+ok	DFL694	reach M1.3:B<M1.1
+ok	DFL694	reach S1.1:I<M1.2
+ok	DFL695	uses M1.2=u:B
+ok	DFL695	reach M1.3:B<M1.1,M1.2
+ok	DFL695	reach S1.1:I<M1.2
+ok	DFL696	uses 4=ir:C1 iw:SQLCA iw:SQLCODE
+ok	DFL696	uses 6=ir:C2 iw:SQLCA iw:SQLCODE
+ok	DFL696	reach 4:C1<1
+ok	DFL696	reach 6:C2<2
+ok	DFL697	uses P3.1=ir:C1 iw:SQLCA iw:SQLCODE
+ok	DFL697	reach P3.1:C1<P1.1
+ok	DFL698	uses 3=ir:C1 iw:SQLCA iw:SQLCODE
+ok	DFL698	uses 5=iw:SQLCA iw:SQLCODE
+ok	DFL698	reach 5:C1<
+ok	DFL699	reach 2:ORASTXTF<1
+ok	DFL699	reach 3:ORASTXTF<1
+ok	DFL700	uses 2=ir:ORACCHF ir:ORADBGF iw:ORASFNM iw:ORASLNR iw:ORAHOC iw:ORAMOC iw:ORACOC iw:ORANOR iw:ORANPR iw:ORANEX iw:SQLCA iw:SQLCODE
+ok	DFL700	reach 2:ORASTXTF<
+ok	DFL700	reach 3:ORAHOC<2
+ok	DFL701	reach 3:EIBCOMPL<1
+ok	DFL701	reach 4:EIBRECV<1
+ok	DFL702	reach 2:EIBREQID<1
+ok	DFL702	reach 4:EIBREQID<1
+ok	DFL703	reach 3:EIBRSRCE<1
+ok	DFL703	reach 3:EIBDS<1
+ok	DFL703	reach 5:EIBRSRCE<4
+ok	DFL703	reach 5:EIBDS<1
+ok	DFL704	uses 1=w:RETURN-CODE
+ok	DFL704	reach 2:RETURN-CODE<1
+ok	DFL704	uses 4=r:RETURN-CODE
+ok	DFL704	reach 4:RETURN-CODE<3
+ok	DFL705	uses 2=r:X ir:ORACCHF ir:ORADBGF ir:ORAHCHF iw:ORASFNM iw:ORASLNR iw:SQLCA iw:SQLCODE
+ok	DFL705	reach 2:ORAHCHF<1
+ok	DFL705	uses 3=ir:ORACCHF ir:ORADBGF ir:ORASTXTF iw:ORASTXT iw:ORASFNM iw:ORASLNR iw:SQLCA iw:SQLCODE
+ok	DFL706	reach 3:ORASTXTC<1,2
+ok	DFL707	reach 3:ORASTXTC<1
+ok	DFL707	unknown
+ok	DFL708	uses 2=ir:ORACCHF ir:ORADBGF ir:ORASTXTF iw:ORASTXT iw:ORASFNM iw:ORASLNR iw:SQLCA iw:SQLCODE iw:ORAHOC iw:ORAMOC iw:ORACOC iw:ORANOR iw:ORANPR iw:ORANEX
+ok	DFL708	reach 3:ORASTXTC<1,2
+ok	DFL708	reach 3:ORAHOC<2
+ok	DFL708	unknown 2:oraca-text 4:oraca-text 5:oraca-text
+ok	DFL709	uses 2=iw:SQLCA iw:SQLCODE
+ok	DFL709	reach 3:ORASTXTC<
+ok	DFL778	uses 2=w:X ir:TTERM iw:TDATE iw:TTIME iw:TLEN iw:TEND iw:TSTAT
+ok	DFL778	reach 2:TTERM<1
+ok	DFL778	uses 3=r:X ir:TTERM ir:TLEN iw:TSTAT
+ok	DFL778	reach 3:TTERM<1
+ok	DFL778	reach 3:TLEN<2
+ok	DFL779	uses 1=r:X ir:TTERM iw:TSTAT
+ok	DFL779	uses 2=ir:TTERM iw:TSTAT
+ok	DFL779	uses 3=r:X ir:TTERM iw:TSTAT
+ok	DFL780	reach 1:IQ<
+ok	DFL780	told IQ=register
+ok	DFL781	uses 1=w:X ir:Q1 ir:Q2 ir:Q3 ir:Q4 iw:Q1 iw:Q2 iw:Q3 iw:Q4 iw:Q5 iw:Q6 iw:Q7 iw:Q8 iw:Q9 iw:Q10
+ok	DFL781	reach 2:Q10<1
+ok	DFL781	reach 2:Q11<
+ok	DFL782	reach 4:X<1,2
+ok	DFL783	reach 3:OERR<1,2
+ok	DFL783	reach 3:OSTAT<2
+ok	DFL784	uses 1=r:X r:A ir:OCNT ir:OLEN ir:ODEST iw:OSTAT iw:OERR
+ok	DFL785	uses M1.2=ir:CTX iw:SQLCA iw:SQLCODE
+ok	DFL785	uses P1.1=ir:CTX iw:SQLCA iw:SQLCODE
+ok	DFL786	reach 2:EIBREQID<1
+ok	DFL786	reach 4:EIBREQID<3
+ok	DFL786	reach 6:EIBREQID<5
+ok	DFL787	uses 1=r:CL w:A w:AI w:B
+ok	DFL788	reach 3:X<1,2
+ok	DFL710	uses 1=r:X w:A
+ok	DFL710	uses 2=r:X w:B
+ok	DFL710	uses 3=r:X r:B
+ok	DFL710	reach 3:B<2
+ok	DFL711	uses 1=w:PT w:A r:Y
+ok	DFL711	uses 2=w:X u:A
+ok	DFL711	reach 2:A<1
+ok	DFL712	uses 1=w:X w:A
+ok	DFL713	uses 1=w:X u:A w:Y u:B
+ok	DFL714	uses 1=w:X u:A r:B w:C
+ok	DFL747	uses 1=ir:B ir:A ir:C ir:D ir:E ir:I ir:K
+ok	DFL747	uses 2=ir:C ir:I ir:J ir:K ir:L
+ok	DFL748	uses 1=ir:B ir:A ir:C
+ok	DFL748	uses 2=ir:B ir:D ir:E
+ok	DFL749	uses 3=ir:B ir:C
+ok	DFL749	reach 3:C<2
+ok	DFL749	reach 3:A<
+ok	DFL749	reach 5:C<
+ok	DFL750	reach 2:B<1
+ok	DFL750	reach 4:B<
+ok	DFL751	uses 1=iw:PAGE-COUNTER iw:LINE-COUNTER
+ok	DFL751	reach 2:PAGE-COUNTER<1
+ok	DFL751	reach 2:LINE-COUNTER<1
+ok	DFL751	reach 4:PAGE-COUNTER<3
+ok	DFL751	reach 5:PAGE-COUNTER<3,4
+ok	DFL753	unknown M1.1:use-reporting
+ok	DFL754	unknown M1.1:use-reporting M1.2:use-reporting
+ok	DFL757	uses 3=ir:A ir:B ir:R1.PAGE-COUNTER iw:R1.PAGE-COUNTER
+ok	DFL757	uses 4=ir:C ir:R2.PAGE-COUNTER iw:R2.PAGE-COUNTER
+ok	DFL757	reach 5:R1.PAGE-COUNTER<1,3
+ok	DFL757	reach 5:R2.PAGE-COUNTER<2,4
+ok	DFL758	uses 1=ir:B ir:T1 ir:I
+ok	DFL789	reach 2:I.FILLER~1<1
+ok	DFL789	reach 3:R2<2
+ok	DFL789	reach 4:R3<
+ok	DFL790	uses 2=iw:SQLCODE iw:SQLSTATE
+ok	DFL790	reach 3:SQLCODE<2
+ok	DFL790	reach 4:SQLSTATE<2
+ok	DFL791	uses 2=r:A w:N
+ok	DFL791	reach 2:A<1
+ok	DFL791	reach 3:N<2
+ok	DFL792	uses 1=l:X w:A
+ok	DFL793	uses 1=r:X r:N
+ok	DFL793	uses 2=r:K w:R

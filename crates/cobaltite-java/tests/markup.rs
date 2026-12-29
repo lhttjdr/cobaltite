@@ -30,10 +30,11 @@ const REFUSED: &[(&str, &str)] = &[
 ];
 
 /// The classes of the runtime which the programs here need.
-fn runtime_classes() -> [(&'static str, &'static str); 11] {
+fn runtime_classes() -> [(&'static str, &'static str); 12] {
     [
         ("Cobol", cobaltite_java::RUNTIME),
         ("CobolFile", cobaltite_java::FILES),
+        ("KeyedFile", cobaltite_java::KEYED_FILES),
         ("CobolByteFiles", cobaltite_java::byte_files()),
         ("CobolWholeFiles", cobaltite_java::WHOLE_FILES),
         ("CobolSql", cobaltite_java::SQL),
@@ -106,8 +107,8 @@ fn in_java(classes: &[cobaltite_java::Class], name: &str) -> (String, Result<i32
     }
     let separator = if cfg!(windows) { ";" } else { ":" };
     let out = Command::new("java")
-        .arg("-XX:-UsePerfData")
-        .args(["-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-cp"])
+        .args(compiler::JAVA_FLAGS)
+        .arg("-cp")
         .arg(format!("{}{separator}{}", folder.display(), runtime().display()))
         .arg(&classes[0].name)
         .current_dir(&folder)

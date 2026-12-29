@@ -8,7 +8,7 @@
 
 ## 哪些程序受影响
 
-- 方言：`IBM`、`ISO:1985` 和 `MF`。GnuCOBOL 仍像以前一样转换。
+- 方言：`IBM`、`ISO:1985` 和 `MF`。GnuCOBOL 见[下文](#gnucobol)。
 - 文件有 `RECORD VARYING`。对 Micro Focus 的行顺序文件，该子句不起作用，因此 `INTO` 在那里仍作转换。
 - 结果在两种情况下可能不同：
   - `INTO` 后面的项是基本项，并且是数字项、编辑项或带 `JUSTIFIED`。这时记录可以是任何形式：基本项、组项或多个记录描述。
@@ -74,3 +74,37 @@ into-with-varying = "move"
 ```sh
 cobaltite run --rules into.toml --dialect IBM shows.cbl
 ```
+
+## GnuCOBOL
+
+**使用方言 `GC` 时，`READ` 和 `RETURN` 的 `INTO` 对所有文件都传送记录的字符，与 cobc 3.2 相同。** 旧版 Cobaltite 传送的是数字，因此当记录是一个带小数、带符号或用法不是 `DISPLAY` 的数字项时，结果会改变。
+
+```cobol
+       identification division.
+       program-id. price.
+       environment division.
+       input-output section.
+       file-control.
+           select f assign to "f.dat".
+       data division.
+       file section.
+       fd f.
+       01 r             pic 9(3)v9.
+       working-storage section.
+       01 amount        pic zz9.99.
+       procedure division.
+       main-paragraph.
+           open output f.
+           move 12.3 to r.
+           write r.
+           close f.
+           open input f.
+           read f into amount.
+           display "into: " amount.
+           move r to amount.
+           display "move: " amount.
+           close f.
+           stop run.
+```
+
+它显示 `into: 123.00` 和 `move:  12.30`；旧版两处都显示 12.30。带符号的记录或 `COMP-3` 的记录得到零；接收项是 `USAGE DISPLAY` 的整数时，[程序会停止](characters-to-numbers.md#程序何时停止)，因为 cobc 在那里得不到数。要得到数字，请写不带 `INTO` 的 `READ`，再写 `MOVE`。

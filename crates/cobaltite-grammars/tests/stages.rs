@@ -27,14 +27,17 @@ fn stage_files(dir: &Path) -> Vec<PathBuf> {
     v
 }
 
-fn run(dir: &str, grammars: &Grammars, key: &str, sample_source: &dyn Fn(&str) -> Box<dyn Source>) {
+/// The folder has `at_least` so many files.
+fn run(dir: &str, at_least: usize, grammars: &Grammars, key: &str, sample_source: &dyn Fn(&str) -> Box<dyn Source>) {
     let files = stage_files(&test_root().join(dir));
+    assert!(files.len() >= at_least, "{dir}: only {} files of {at_least}", files.len());
     let suite = cobaltite_stage::SuiteOfStages::load(&files, &|r, t| cobaltite_kg::tokens(r, t)).unwrap();
     let report = cobaltite_stage::run_suite(&suite, grammars, key, sample_source).unwrap();
     for f in &report.failures {
         eprintln!("FAIL {}", f);
     }
     eprintln!("{}: {} passed, {} failed", dir, report.passed, report.failures.len());
+    assert!(report.passed > 0 || !report.failures.is_empty(), "{dir}: no test ran");
     assert!(report.failures.is_empty(), "{} failures", report.failures.len());
 }
 
@@ -64,12 +67,12 @@ fn directives(format: SourceFormat) -> impl Fn(&str) -> Box<dyn Source> {
 
 #[test]
 fn sql_stages() {
-    run("test/sql/koopa/sql/grammar/test", &grammars(), cobaltite_grammars::SQL, &basic);
+    run("test/sql/koopa/sql/grammar/test", 38, &grammars(), cobaltite_grammars::SQL, &basic);
 }
 
 #[test]
 fn cics_stages() {
-    run("test/cics/koopa/cics/grammar/test", &grammars(), cobaltite_grammars::CICS, &basic);
+    run("test/cics/koopa/cics/grammar/test", 1, &grammars(), cobaltite_grammars::CICS, &basic);
 }
 
 #[test]
@@ -77,6 +80,7 @@ fn fixed_directives_stages() {
     let g = grammars();
     run(
         "test/cobol/koopa/cobol/grammar/directives/test/fixed",
+        1,
         &g,
         cobaltite_grammars::DIRECTIVES,
         &directives(SourceFormat::FIXED),
@@ -88,6 +92,7 @@ fn free_directives_stages() {
     let g = grammars();
     run(
         "test/cobol/koopa/cobol/grammar/directives/test/free",
+        1,
         &g,
         cobaltite_grammars::DIRECTIVES,
         &directives(SourceFormat::FREE),
@@ -98,13 +103,13 @@ fn free_directives_stages() {
 #[test]
 fn preprocessing_stages() {
     let g = grammars();
-    run("test/cobol/koopa/cobol/grammar/preprocessing/test", &g, cobaltite_grammars::COBOL, &cobol(&g));
+    run("test/cobol/koopa/cobol/grammar/preprocessing/test", 1, &g, cobaltite_grammars::COBOL, &cobol(&g));
 }
 
 #[test]
 fn cobol_stages() {
     let g = grammars();
-    run("test/cobol/koopa/cobol/grammar/test", &g, cobaltite_grammars::COBOL, &cobol(&g));
+    run("test/cobol/koopa/cobol/grammar/test", 79, &g, cobaltite_grammars::COBOL, &cobol(&g));
 }
 
 #[test]

@@ -18,11 +18,15 @@ cobaltite java --dialect MF MAIN.cbl -o generated
 | `GLOBAL` 声明部分、方法或 entryCallback 调用或取消（`CANCEL`）还在运行的程序 | 该程序重新开始，数据丢失 | 运行以 `cobaltite run` 的消息结束；`RECURSIVE` 程序可以再次调用，每次调用有自己的形参 |
 | 数据项作为实参，被调用的程序又通过指针（`SET ADDRESS OF`）访问它 | 两处修改丢失一处 | 两者是同一存储 |
 | 带下标的实参 `USING I T(I)`，被调用的程序修改 `I` | 值进入另一个元素 | `CALL` 时的那个元素 |
+| 实参的下标或引用修改越界，而被调用的程序不读取它；或 `BY CONTENT` 且该程序不存在 | 执行被调用的程序或 `ON EXCEPTION` | 运行在 `CALL` 处结束；请在 `CALL` 之前给下标、起始位置或长度一个范围内的值 |
+| 带 `OCCURS DEPENDING ON` 的组作为实参，而 `DEPENDING ON` 之后的数据项大于表的最大次数 | 执行被调用的程序 | 运行在 `CALL` 处结束；请在 `CALL` 之前给该数据项一个不超过最大次数的数，或增大最大次数 |
 | 同一数据项或其所在的组同时在 `USING` 和 `GIVING` 之后 | 形参的值 | 程序返回的值 |
 | `RETURN-CODE` 作为实参 | 形参的值 | 程序结束时的 `RETURN-CODE` |
 | 只由 `EXEC SQL`（如 `SELECT INTO`、`FETCH`）设置的形参 | `CALL` 之前的值 | 该语句给出的值 |
 | 向多个数据项的 `MOVE`、`STRING` 或带 `TALLYING` 的 `INSPECT`，指针（`SET ADDRESS OF`）使目标位于该语句所用的内容之中 | 语句前面的步骤留下的内容，或 `MOVE SPACES` 之前的字符 | `cobaltite run` 的结果 |
 | 对 Micro Focus，向指针使其从发送项内部（不是开头）开始的数据项 `MOVE`（[示例](#move-within-the-sender)） | 全部字符保持原样 | 有 `BYTE-MODE-MOVE` 时逐个传送字符；没有时运行以 `cobaltite run` 的消息结束 |
+| 既是 `EXTERNAL` 又是 `GLOBAL` 的数据项，由有自己数据项的内含程序使用 | 内含程序的某个数据项被当作它：值错误，或以 `(1:3) is not within 1 characters` 结束，或 `javac` 拒绝生成的类 | 各数据项有自己的存储 |
+| 类的 `EXTERNAL` 项，由方法使用（Micro Focus） | 另一个项被当作它，或 `cobaltite java` 以内部错误结束 | 类的该项 |
 | `USAGE DISPLAY` 的数字通过其地址得到其他字符 | 由这些字符得出的数 | 这些字符 |
 | 被调用的程序中的 `STOP RUN`，或 `GOBACK`、`EXIT PROGRAM` 的 `GIVING` | 退出码可能是 0 或调用者的值 | `cobaltite run` 的退出码 |
 
@@ -119,6 +123,8 @@ line 2
 
 <a id="right-before"></a>
 **被拒绝的程序中，有些以前的结果是对的。** Cobaltite 不看语句的先后顺序：被包含的程序只显示其形参，然后才执行不带 `GIVING` 的 `CALL`，也会被拒绝。这时同样传递副本。
+
+本例适用于 4 字节的 `RETURN-CODE`，即设置了 `platform = "windows"` 或 `NOP64` 时。`platform = "unix"` 时它有 8 字节，形参应为 `PIC S9(18) COMP`。两者都没有时拒绝该 `CALL`（[指令](directives.md#指针和-return-code-的大小)）。
 
 ```cobol
        IDENTIFICATION DIVISION.

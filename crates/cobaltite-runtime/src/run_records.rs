@@ -424,28 +424,42 @@ impl RunRecords {
     }
 }
 
+/// In the byte of a key which tells whether it has duplicates: it has SUPPRESS, whose character is the next byte.
+const SPARSE: u8 = 2;
+
 /// How a relative or indexed file describes its records, as the header of a side file with entries keeps it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Description {
     /// 0 relative, 1 fixed, 2 varying, 3 counted, 4 headed.
     pub(crate) kind: u8,
     pub(crate) largest: u64,
-    /// Where each key is: start, end, whether it has duplicates.
-    pub(crate) keys: Vec<(u64, u64, bool)>,
+    /// Where each key is: start, end, whether it has duplicates, and the character of SUPPRESS.
+    pub(crate) keys: Vec<(u64, u64, bool, Option<u8>)>,
 }
 
 impl Description {
     pub(crate) fn bytes(&self) -> Vec<u8> {
-        let mut out = Vec::with_capacity(13 + 17 * self.keys.len());
+        let mut out = Vec::with_capacity(self.length());
         out.push(self.kind);
         out.extend(self.largest.to_be_bytes());
         out.extend((self.keys.len() as u32).to_be_bytes());
-        for &(start, end, duplicates) in &self.keys {
+        for &(start, end, duplicates, sparse) in &self.keys {
             out.extend(start.to_be_bytes());
             out.extend(end.to_be_bytes());
-            out.push(u8::from(duplicates));
+            out.push(u8::from(duplicates) | if sparse.is_some() { SPARSE } else { 0 });
+            out.extend(sparse);
         }
         out
+    }
+
+    /// How many bytes [`Self::bytes`] has.
+    pub(crate) fn length(&self) -> usize {
+        13 + self.keys.iter().map(|k| 17 + usize::from(k.3.is_some())).sum::<usize>()
+    }
+
+    /// Whether some key has SUPPRESS.
+    pub(crate) fn is_sparse(&self) -> bool {
+        self.keys.iter().any(|k| k.3.is_some())
     }
 
     /// The number in the areas of layouts: the same for two runs which describe the records in the same way.
@@ -491,7 +505,7 @@ pub(crate) fn sum(bytes: &[u8]) -> u64 {
 
 /// Where the entries begin: after the magic, the count of changes, the description and the two states of the data file.
 pub(crate) fn entries_at(description: &Description) -> u64 {
-    16 + 13 + 17 * description.keys.len() as u64 + 32
+    16 + description.length() as u64 + 32
 }
 
 /// The description, the state of the data file when the entries began, and its state after they were applied (0, 0 if not written yet): length
@@ -521,10 +535,10 @@ pub(crate) fn read_header(file: &File) -> io::Result<Option<Header>> {
     if count > 1024 {
         return Err(not_the_format());
     }
-    let mut rest = vec![0u8; 17 * count + 32];
-    if read_at(file, &mut rest, 29)? != rest.len() {
-        return Err(not_the_format());
-    }
+    // The longest there can be: a key with SUPPRESS has one byte more. What is behind it can be entries or nothing.
+    let mut rest = vec![0u8; 18 * count + 32];
+    let read = read_at(file, &mut rest, 29)?;
+    rest.truncate(read);
     let mut all = first.to_vec();
     all.extend(&rest);
     let (description, used) = parse_description(&all)?;
@@ -540,17 +554,26 @@ pub(crate) fn parse_description(bytes: &[u8]) -> io::Result<(Description, usize)
     let kind = bytes[0];
     let largest = u64::from_be_bytes(bytes[1..9].try_into().unwrap());
     let count = u32::from_be_bytes(bytes[9..13].try_into().unwrap()) as usize;
-    if count > 1024 || bytes.len() < 13 + 17 * count {
+    if count > 1024 {
         return Err(not_the_format());
     }
     let mut keys = Vec::with_capacity(count);
-    for i in 0..count {
-        let at = 13 + 17 * i;
-        let start = u64::from_be_bytes(bytes[at..at + 8].try_into().unwrap());
-        let end = u64::from_be_bytes(bytes[at + 8..at + 16].try_into().unwrap());
-        keys.push((start, end, bytes[at + 16] != 0));
+    let mut at = 13;
+    for _ in 0..count {
+        let key = bytes.get(at..at + 17).ok_or_else(not_the_format)?;
+        let start = u64::from_be_bytes(key[..8].try_into().unwrap());
+        let end = u64::from_be_bytes(key[8..16].try_into().unwrap());
+        at += 17;
+        let sparse = match key[16] & SPARSE {
+            0 => None,
+            _ => {
+                at += 1;
+                Some(*bytes.get(at - 1).ok_or_else(not_the_format)?)
+            }
+        };
+        keys.push((start, end, key[16] & !SPARSE != 0, sparse));
     }
-    Ok((Description { kind, largest, keys }, 13 + 17 * count))
+    Ok((Description { kind, largest, keys }, at))
 }
 
 /// Writes the header at offset 16; the magic is not changed.
@@ -1059,6 +1082,30 @@ mod tests {
         std::fs::remove_dir_all(&folder).unwrap();
     }
 
+    /// A key with SUPPRESS has its character behind the byte of the duplicates; the header is read back, whether there are entries or not.
+    #[test]
+    fn header_with_a_suppressed_key() {
+        let side = folder("sparse").join("data.cobaltite-records");
+        let desc = Description { kind: 1, largest: 6, keys: vec![(0, 2, false, None), (2, 4, true, Some(b'A')), (4, 6, false, Some(0))] };
+        let bytes = desc.bytes();
+        assert_eq!((bytes.len(), &bytes[46..48], &bytes[64..]), (13 + 17 + 18 + 18, &[3, b'A'][..], &[2, 0][..]));
+        assert_eq!(parse_description(&bytes).unwrap(), (desc.clone(), bytes.len()));
+        assert!((13..bytes.len()).all(|n| parse_description(&bytes[..n]).is_err()));
+        let mut all = HEADER.to_vec();
+        all.resize(16, 0);
+        std::fs::write(&side, &all).unwrap();
+        let file = std::fs::OpenOptions::new().read(true).write(true).open(&side).unwrap();
+        let header = (desc.clone(), (1, 2), (3, 4));
+        write_header(&file, &header).unwrap();
+        assert_eq!(entries_at(&desc), file.metadata().unwrap().len());
+        assert_eq!(read_header(&file).unwrap(), Some(header.clone()));
+        write_at(&file, &[9; 40], entries_at(&desc)).unwrap();
+        assert_eq!(read_header(&file).unwrap(), Some(header));
+        // Without the character it is another description, so that two runs do not take each other for the same.
+        let other = Description { keys: vec![(0, 2, false, None), (2, 4, true, None), (4, 6, false, Some(0))], ..desc.clone() };
+        assert_ne!(other.number(), desc.number());
+    }
+
     /// The header and the entries of a relative or indexed file are read back, a half entry at the end is cut off, and what is beside the data
     /// says whether the changes are in it.
     #[test]
@@ -1066,7 +1113,7 @@ mod tests {
         let folder = folder("entries");
         let (side, data) = (folder.join("data.cobaltite-records"), folder.join("data"));
         std::fs::write(&data, b"old data").unwrap();
-        let desc = Description { kind: 1, largest: 6, keys: vec![(0, 3, false), (3, 6, true)] };
+        let desc = Description { kind: 1, largest: 6, keys: vec![(0, 3, false, None), (3, 6, true, None)] };
         let a = (b"old data".len() as u64, sum(b"old data"));
         let header = (desc.clone(), a, (0, 0));
         std::fs::write(&side, b"").unwrap();

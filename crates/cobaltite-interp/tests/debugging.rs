@@ -315,3 +315,12 @@ fn what_is_refused() {
         refused(&program(MODE, data, &section(on), &format!("M1. {statement}.")), Dialect::GnuCobol, "as there is USE FOR DEBUGGING for it");
     }
 }
+
+/// DEBUG-CONTENTS of a group with OCCURS DEPENDING ON has the bytes by the number: it is sent there (HRLHLHPDF40F).
+#[test]
+fn contents_of_a_group_with_occurs_depending_on_hrlhlhpdf40f() {
+    let data = "01 G.\n 02 N PIC 9.\n 02 E PIC X OCCURS 1 TO 5 DEPENDING ON N.";
+    let section = "DA SECTION. USE FOR DEBUGGING ON ALL REFERENCES OF G.\nD1. DISPLAY '[' DEBUG-CONTENTS (1:6) ']'.";
+    let text = program(MODE, data, section, "MAIN SECTION.\nM1. MOVE '5ABCDE' TO G. MOVE 2 TO N. DISPLAY 'X' G. STOP RUN.");
+    assert_eq!(outcome(&text, Dialect::MicroFocus, true), "[5ABCDE]\nX2AB\n[2AB   ]\n");
+}

@@ -453,6 +453,42 @@ pub struct Host<P> {
     /// It is declared SQL TYPE IS BINARY, which gets the bytes of a binary column as they are.
     #[serde(default)]
     pub binary: bool,
+    /// What its SQL TYPE of OpenESQL has it sent and received as, if not as an item of its picture.
+    #[serde(default)]
+    pub form: Option<SqlForm>,
+}
+
+/// See [`Host::form`]. The pages are those of Visual COBOL 12.0.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SqlForm {
+    pub kind: SqlFormKind,
+    /// The COMP-5 items of a record have the lowest byte first (`run.byte-order`).
+    pub is_little: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum SqlFormKind {
+    /// CHAR-VARYING(n): PIC X(n), sent without the spaces at its end, as SQL_VARCHAR (vae1742952543366).
+    CharVarying,
+    /// LONG-VARCHAR(n): a length item and the text, which is never the bytes of a binary column, as a group of two items at
+    /// level 49 may be (nlr1742952543465).
+    LongVarchar,
+    /// DATE, TIME, TIMESTAMP and TIMESTAMP-OFFSET: PIC X, whose text is found as a date or a time without DETECTDATE
+    /// (xcz1742952523748).
+    Datetime,
+    /// The groups of binary items: DATE-RECORD (ick1742952543825), TIME-RECORD (guj1742952543923), TIMESTAMP-RECORD
+    /// (rkz1742952528124) and TIMESTAMP-OFFSET-RECORD (iht1742952544101).
+    DateRecord,
+    TimeRecord,
+    TimestampRecord,
+    TimestampOffsetRecord,
+}
+
+impl SqlFormKind {
+    /// It is one of the groups, a single host variable of several items.
+    pub fn is_record(self) -> bool {
+        !matches!(self, SqlFormKind::CharVarying | SqlFormKind::LongVarchar | SqlFormKind::Datetime)
+    }
 }
 
 impl<P: Occurrence> Host<P> {
@@ -467,6 +503,7 @@ impl<P: Occurrence> Host<P> {
             arraylen: None,
             handle: self.handle,
             binary: self.binary,
+            form: self.form,
         }
     }
 }
@@ -729,6 +766,12 @@ pub struct Cursor<P> {
     /// character host variable gets (note 3 of Table 4-9).
     #[serde(default)]
     pub raws: Vec<bool>,
+    /// Pro*COBOL: whether a FETCH of the program is for one row, and whether one is for host tables or has
+    /// FOR, for which PREFETCH has "no effect" (Pro*COBOL Programmer's Guide 10.2, 14-26).
+    #[serde(default)]
+    pub row_fetches: bool,
+    #[serde(default)]
+    pub table_fetches: bool,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -1144,6 +1187,7 @@ impl<P> Host<P> {
             arraylen: self.arraylen.as_ref().map(|a| ArrayLen { dimension: f(&a.dimension), execute: a.execute }),
             handle: self.handle,
             binary: self.binary,
+            form: self.form,
         }
     }
 }
@@ -1168,12 +1212,12 @@ impl<P> Cursor<P> {
             Query::Text { text, uses } => Query::Text { text: text.clone(), uses: uses.iter().map(|h| h.map(f)).collect() },
             Query::Prepared(name) => Query::Prepared(name.clone()),
         };
-        let Cursor { holds, scrolls, counts_rows, has_rowsets, is_foreign, current_of, .. } = *self;
+        let Cursor { holds, scrolls, counts_rows, has_rowsets, is_foreign, current_of, row_fetches, table_fetches, .. } = *self;
         let locators = self.locators.clone();
         let nationals = self.nationals.clone();
         let raws = self.raws.clone();
         let at = self.at.as_ref().map(|t| t.map(f));
-        Cursor { name: self.name.clone(), query, holds, scrolls, scroll_option: self.scroll_option.clone(), updates: self.updates, concurrency: self.concurrency.clone(), written: self.written.clone(), sensitive: self.sensitive, counts_rows, has_rowsets, is_foreign, at, current_of, locators, nationals, raws }
+        Cursor { name: self.name.clone(), query, holds, scrolls, scroll_option: self.scroll_option.clone(), updates: self.updates, concurrency: self.concurrency.clone(), written: self.written.clone(), sensitive: self.sensitive, counts_rows, has_rowsets, is_foreign, at, current_of, locators, nationals, raws, row_fetches, table_fetches }
     }
 }
 

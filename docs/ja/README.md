@@ -16,21 +16,28 @@
 - [コマンドライン](../../README.ja.md#コマンドライン)：`cobaltite` のコマンドとよく使うオプション。
 - [デスクトップアプリケーションとプロジェクト](using/gui-features.md)：デスクトップアプリケーションのプロジェクト（`cobaltite.toml`）と、Java 版との比較。
 - [copybooks](using/copybooks.md)：Micro Focus プロジェクトのコピーブックが見つからないときに設定するもの：大文字と小文字、フォルダー、拡張子。
+- [replace](using/replace.md)：Micro Focus の `REPLACE` と `COPY … REPLACING` がどの文字列をどこまで変えるか、`EXEC SQL` の中の `REPLACE` が拒否されたときの対処。
 - [input](using/input/README.md)：`cobaltite run` のプログラムの入力と `EXEC SQL`：Pro*COBOL、Oracle データベース、PL/SQL インタープリター、OpenESQL、動的 SQL の発見、Micro Focus の指令。
 - [calls](using/calls.md)：Micro Focus の `CALL` がプロトタイプのために、または最初のプログラムがその `RETURNING` のために拒否されるとき、何を直し、何を設定するか。
+- [プログラムの名前](using/program-names.md)：`CALL` がどのプログラムを見つけるか、見つからないときや以前の Cobaltite と結果が違うときに何を直すか。
 - [コンパイラのライブラリのルーチン](using/library-routines.md)：Cobaltite にないルーチン（`PC_PRINT_FILE`、`X"91"`、`CEEDAYS` など）をプログラムが呼ぶときに何をするか、以前のビルドと何が違うか。
 - [Java での呼び出し](using/java-calls.md)：Java へ変換し直すと結果が変わるプログラムと、呼び出しが拒否されるときに直すこと。
-- [status](using/status.md)：Micro Focus の `STOP RUN` や `GOBACK` の `GIVING` の後の項目が拒否されるとき、何を直し、何を設定するか。また、以前の Cobaltite と違うテスト スイートの結果と、Java に翻訳したプログラムの終了コード。
+- [status](using/status.md)：Micro Focus の `STOP RUN` や `GOBACK` の `GIVING` の後の項目が拒否されるとき、何を直し、何を設定するか。また、以前の Cobaltite と違うテスト スイートの結果と、Java に翻訳したプログラムの終了コード。Micro Focus の値のない `EXTERNAL` レコードとファイルのレコード領域が何で始まるかも説明します。
 - [返される値](using/returning.md)：`CALL` や `INVOKE` の `RETURNING` や `GIVING` の後の項目や `RETURN-CODE` が以前の版と違う理由と、書き方。
 - [methods](using/methods.md)：Micro Focus の `METHOD-ID` の句や `OPERATOR-ID` が拒否されるとき、代わりに何を書くか。
 - [制御の流れ](using/control-flow.md)：Micro Focus の `PERFORM`、`NOT`、`SET … TO TRUE` が思ったように動かないとき、または実行が止まるとき、何を直すか。
+- [数が 2 つある `VALUE`](using/value.md)：`VALUE 10 -1` や `VALUE 1 1` が拒否されるとき、何を直すか。
 - [`WITH DATA`](using/with-data.md)：Micro Focus の、名前に数字があるクラスの結果が古い版と違う理由、または実行されるようになった理由。
 - [move](using/move.md)：GnuCOBOL で複数の項目への `MOVE` が古い版と違う値になる理由と、すること。
+- [クラスの `PROCEDURE DIVISION`](using/class-initialization.md)：Micro Focus のクラスを初期化する文が実行されるようになった理由と、クラスの `LOCAL-STORAGE` を使えなくなったメソッド。
 - [numbers](using/numbers.md)：Micro Focus のプログラムが数の `MOVE` や比較で止まるとき、実行前に拒否されるとき、ゼロになるとき、何を直し、何を設定するか。
+- [overlapping-operands](using/overlapping-operands.md)：1 つの文が同じ記憶域を読んで変えるとき、何を直し、何を設定するか（Micro Focus、IBM）。
 - [floating-moves](using/floating-moves.md)：Micro Focus の `COMP-1` や `COMP-2` の項目の `MOVE` で 8.7 が 8.6 になる理由と、代わりに何を書くか。
 - [literals](using/literals.md)：定数のすぐ前のデータ項目 `O` で Micro Focus のプログラムが止まるとき、何を直すか。
 - [ビット演算子](using/bitwise.md)：Micro Focus の `B-AND`、`B-OR`、`B-XOR`、`B-NOT` の作用対象が拒否されるとき、何を直すか。
-- [strings and functions](using/strings-functions.md)：Micro Focus の関数や文字列の文が拒否されるとき、プログラムを止めるとき、何を直すか。
+- [strings and functions](using/strings-functions.md)：関数や文字列の文が拒否されるとき、プログラムを止めるとき、何を直すか（Micro Focus、IBM、ISO 1985、RM/COBOL、GnuCOBOL）。
+- [`EXHIBIT`](using/exhibit.md)：Micro Focus の `EXHIBIT NAMED` や `EXHIBIT CHANGED` が拒否されるとき、実行を止めるとき、何を書き、何を設定するか。
+- [時間制限のある `ACCEPT`](using/screens.md)：Micro Focus の画面の `TIME-OUT AFTER`、その単位の設定のしかた、実行が止まる場合。
 - [other results](using/other-results.md)：どのプログラムが以前の Cobaltite と違うものを計算し、書き、表示するか、そして何をするか。
 - [directives](using/directives.md)：Micro Focus の指令やその値が拒否されるとき、何を直し、何を設定するか。
 - [指令と結果](using/directive-results.md)：指令のために以前の Cobaltite と結果が変わる Micro Focus のプログラムと、その対処。
@@ -39,8 +46,12 @@
 - [索引ファイルとそのキー](using/indexed-files.md)：ファイルと違うキーでの状態 39（Micro Focus）、影響を受けるプログラム、ファイルを作り直す方法。
 - [Java が書いた索引ファイル](using/java-files.md)：古い Java ランタイムが書いた、長さの異なるレコードの索引ファイルを変換する方法。
 - [コンパイルしたプログラム](using/compiled.md)：`cobaltite compile` で作ったプログラムが止まるか、古い版と違うものを表示する理由と、対処。
+- [自分の添字を変える `STRING`、`UNSTRING`、`INSPECT`](using/string-subscripts.md)：結果が古い版と違う理由と、書き方。
 - [`RECORD VARYING` があるときの `READ INTO`](using/read-into.md)：結果が古い版と違う理由と、書き方や設定。
+- [Micro Focus のファイル](using/files.md)：フォルダーに対する `OPEN OUTPUT` の状態と、`WRITE ADVANCING` が拒否されたときに何を書くか、`SORT`、`MERGE`、2 度目の `OPEN` がどの `USE` の手続きを実行するか。
 - [Micro Focus の `RECORD DELIMITER`](using/record-delimiter.md)：プログラムが `UFI053` で止まる理由と、書き方や設定。
+- [Micro Focus の副キーの抑制される値](using/sparse-keys.md)：`SUPPRESS` の動作と、プログラムが `UFI057`、`UFI058` で止まる理由。
+- [RM/COBOL 向けの Micro Focus プログラムのファイル](using/rm-files.md)：`FILETYPE"21"` のときの状態、`INTEROP=RM`、`CODE-SET`、`CLOSE WITH NO REWIND`。
 - [使われない値](using/unused-values.md)：`check` と `lint` の指摘が古い版と違う理由。
 - [`OCCURS DEPENDING ON` のある集団項目の `INITIALIZE`](using/initialize-depending.md)：どの方言が拒否するか、ほかの方言がいくつの反復を設定するか、書き方や設定。
 - [`OCCURS DEPENDING ON` のある表でプログラムが止まる場合](using/occurs-count.md)：各方言がどの回数を許すか、表を持つ集団項目の長さ、書き方や設定。
@@ -52,6 +63,9 @@
 - [JSON と XML での `#` 付きのデータ名](using/json-names.md)：Micro Focus のプログラムが読み書きする名前が以前と違う理由と、`#` を残す方法。
 - [JSON の null](using/json-null.md)：Micro Focus と IBM の `JSON GENERATE` と `JSON PARSE` が `null` をどう扱うか、また IBM のプログラムが `JSON-STATUS` を読むところで止まるようになった理由。
 - [JSON と XML での表の出現の数](using/json-tables.md)：Micro Focus のプログラムが `JSON GENERATE`、`JSON PARSE`、`XML GENERATE` で止まるようになった理由と、書き方。
+- [GnuCOBOL で文字を数へ `MOVE` するとき](using/characters-to-numbers.md)：結果が古い版と違う理由と、プログラムが止まるとき。
+- [ファイル状態](using/file-statuses.md)：Micro Focus のどのファイル状態が古い版と違うか、`OPEN` や `REWRITE` でプログラムが止まるときに何をするか。
+- [レポート名を書いた `GENERATE`](using/report-totals.md)：レポートの合計が古い版と違う理由、DETAIL が二つ以上あるプログラムが拒否される理由と、書き方。
 - [自分の規則ファイル](using/rule-files.md)：Cobaltite の知らないリリース、リリースごとの規則、指令の加え方と、規則の出どころ。
 - [上書きするファイル](using/written-files.md)：`-o` がどのファイルを上書きするか、コマンドが書き込みを拒否したときに何をするか。
 - [formatter](using/formatter.md)：レイアウトだけを変える `cobaltite format`。

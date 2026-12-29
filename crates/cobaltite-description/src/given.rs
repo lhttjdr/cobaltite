@@ -152,6 +152,8 @@ pub fn give_in(name: &str, kind: &Kind, target: &mut [u8], value: &Value, encodi
         }
         (Value::Number(n), Kind::Floating(_)) => move_to(kind, target, Source::Literal(*n, 1))?,
         (Value::Number(_), _) => return wrong(format_args!("{name} needs a text, not a number")),
+        // The SQL of Pro*COBOL has made another value of it (`Executing::number_for`).
+        (Value::Long(n), _) => return wrong(format_args!("{} for {name}: {}", n.text, crate::TOO_MANY_DIGITS)),
     }
     Ok(())
 }

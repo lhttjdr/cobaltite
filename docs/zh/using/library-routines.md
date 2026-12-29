@@ -259,7 +259,7 @@ no folder
 
 - **运行在 `display return-code` 处停止：** 缺少文件夹时给出哪个编号是未定点 [UCA057](../unspecified-behaviour.md#已登记的点)。对多数程序来说 `IF RETURN-CODE NOT = 0` 就够了。`--unspecified UCA057=unguaranteed` 给出相符的运行时错误的编号（这里是 14601，即 9/009），并给出警告。
 - **状态**：成功为 0；文件不存在为 14605（9/013）；复制到只读文件为 14629（9/037）。`STOP RUN` 也会查看它：请在之前写 `MOVE 0 TO RETURN-CODE`。
-- **`CBL_CHANGE_DIR`** 为程序之后使用的每个名字改变文件夹，包括 `OPEN`、例程以及 `OPEN` 启动的命令。已打开的文件和输入描述中的路径不变。
+- **`CBL_CHANGE_DIR`** 为程序之后使用的每个名字改变文件夹，包括 `OPEN`、例程以及 `OPEN` 启动的命令。已打开的文件和输入描述中的路径不变。`CBL_GET_CURRENT_DIR` 按系统的写法给出文件夹，在 Windows 上为 `D:\data\in`。
 - **`CBL_CHECK_FILE_EXIST`** 给出最后一次修改的时间。文件不存在时，没有页面说明其详细信息的内容（`UCA059`）。
 - **`CBL_JOIN_FILENAME`** 插入“/”，在 Windows 上插入“\”。它不给带空格的名字加引号，而 `OPEN` 需要引号。
 - **在 `CALL` 处拒绝，且不改变任何文件**（`UCA060`、`UCA061`），因为没有页面说明结果：带 `*` 或 `?` 的名字（文件夹也是）、对文件夹使用 `CBL_CHECK_FILE_EXIST`、重命名为已有的名字或移到其他文件夹（只有一个名字带文件夹时也是）、运行已打开的文件、把文件复制到它自己、用 `CBL_DELETE_DIR` 删除当前文件夹，以及页面中没有的值。

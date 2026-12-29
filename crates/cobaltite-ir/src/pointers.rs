@@ -12,6 +12,7 @@ use cobaltite_runtime::{Kind, Pointer};
 use cobaltite_semantics as sem;
 use sem::{Definition, ItemId, ProgramId, Section, Target, Usage};
 
+use crate::length::Length;
 use crate::lower::Lowerer;
 use crate::operands::{decimals, shape, Value};
 use crate::statements::check_move;
@@ -168,7 +169,7 @@ impl Lowerer<'_> {
     /// the name of it.
     fn register_of(&self, node: &Rc<Tree>) -> Result<(Place, Place)> {
         self.needs_pointers(node)?;
-        self.register_for(self.any_place(node)?, node)
+        self.register_for(self.any_place(node, Length::Sent)?, node)
     }
 
     /// The same for a record which is at `place`.
@@ -212,9 +213,7 @@ impl Lowerer<'_> {
         if !is_plain {
             return unsupported(node);
         }
-        let place = self.any_place(&item)?;
-        // Where it starts does not depend on the number of occurrences in it.
-        let place = if place.part.is_none() { crate::operands::without_counts(place) } else { place };
+        let place = self.any_place(&item, Length::Start)?;
         let owner = self.owner(&place);
         let Some(id) = place.item else { return error(node, format!("not supported: the address of {}", place.name)) };
         if !self.rules.has_gnucobol_pointers() {
@@ -249,7 +248,7 @@ impl Lowerer<'_> {
             Ok(Some(Target { definition: Definition::Item(_), .. })) => {}
             _ => return Ok(None),
         }
-        Ok(Some(self.any_place(node)?).filter(|p| pointer_in(p).is_some()))
+        Ok(Some(self.any_place(node, Length::Sent)?).filter(|p| pointer_in(p).is_some()))
     }
 
     // -- SET and MOVE --------------------------------------------------------
@@ -280,7 +279,9 @@ impl Lowerer<'_> {
 
     /// `ENTRY 'SUB'`
     fn entry_address(&self, node: &Rc<Tree>) -> Result<Address> {
-        self.not_cut(self.name_of_program(&only(node)?)?, node, "ENTRY").map(Address::Program)
+        let name = self.name_of_program(&only(node)?)?;
+        self.is_no_cut_program(&name, "SET ... TO ENTRY", node)?;
+        self.not_cut(name, node, "ENTRY").map(Address::Program)
     }
 
     pub fn point(&mut self, to: Vec<Place>, at: Address, node: &Tree, s: &Tree) -> Result<()> {
@@ -307,7 +308,7 @@ impl Lowerer<'_> {
         if (0..self.program.files.len()).any(|f| self.program.has_record_words(f)) {
             return error(s, "not supported: a pointer which goes up or down with RDW, as it could lead to the 4 bytes before the record area of a file, where RDW puts the length of the record, which only a subscript reaches here (HRCDRHCDIR95)");
         }
-        let by = self.integer_of(self.value(value)?, value)?;
+        let by = self.integer_of(self.number_value(value)?, value)?;
         if by.is_float() || matches!(&by, Expression::Number(n) if n.scale > 0) {
             return error(value, "not supported: this number for a pointer to go up or down by, as it is not an integer");
         }
@@ -402,7 +403,7 @@ impl Lowerer<'_> {
     }
 
     fn bytes_to_allocate(&self, node: &Rc<Tree>) -> Result<Expression> {
-        let mut e = self.integer_of(self.value(node)?, node)?;
+        let mut e = self.integer_of(self.number_value(node)?, node)?;
         let wanted = decimals(&e);
         shape(&mut e, wanted, crate::rules::most_digits(&self.rules));
         if e.is_float() || has_quotient(&e) {
@@ -422,7 +423,7 @@ impl Lowerer<'_> {
                 Part::Word(w) if w == "FREE" || is_gnucobol && matches!(w.as_str(), "ADDRESS" | "OF") => {}
                 Part::Word(_) => return error(s, "FREE needs a pointer, not ADDRESS OF"),
                 Part::Node(n) => {
-                    let place = self.any_place(&n)?;
+                    let place = self.any_place(&n, Length::Sent)?;
                     let is_based = is_gnucobol && place.item.is_some_and(|i| self.owner(&place).is_based(i));
                     let pointer = match pointer_in(&place) {
                         Some(_) if is_based => return error(&n, format!("not supported: FREE for {}, which is BASED and a pointer", place.name)),
@@ -607,7 +608,7 @@ impl Lowerer<'_> {
                 continue;
             }
             done.push(n);
-            let at = self.any_place(&pointer)?;
+            let at = self.any_place(&pointer, Length::Sent)?;
             self.add(Operation::Point { to: vec![self.based[n].pointer.clone()], at: Address::In(at) }, statement);
         }
         Ok(())

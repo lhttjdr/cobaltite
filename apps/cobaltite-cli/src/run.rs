@@ -434,12 +434,13 @@ pub fn lowered_together(each: Each, sink: &mut Sink) -> Result<Lowered, ExitCode
     Ok(Lowered { programs: cobaltite_ir::join(lowered), sources, texts, ids, models })
 }
 
-/// Two warnings of `check` which a command that executes or translates the program gives too, as it goes on: the SQLCA is moved as a
+/// Warnings of `check` which a command that executes or translates the program gives too, as it goes on: the SQLCA is moved as a
 /// whole or passed on, though the copy can be asked for fields which are not filled (docs/using/input/sql.md); and VALUE OF FILE-ID
-/// overrides the name in ASSIGN (docs/using/file-id.md).
+/// overrides the name in ASSIGN (docs/using/file-id.md); and the program shows the digits of a RETURN-CODE whose size is not told
+/// (docs/using/directives.md).
 pub fn warn_as_check(model: &Model, file: &Path, sink: &mut Sink) {
     use cobaltite_cli::semantic;
-    for (_, id, node, text) in semantic::issues(model).filter(|(_, id, _, _)| [ids::SQL_SQLCA_NOT_FILLED, ids::FILES_ID_OVERRIDES].contains(id)) {
+    for (_, id, node, text) in semantic::issues(model).filter(|(_, id, _, _)| [ids::SQL_SQLCA_NOT_FILLED, ids::FILES_ID_OVERRIDES, ids::LAYOUT_RETURN_CODE].contains(id)) {
         sink.warning(&format!("{}: warning: {text}", semantic::place(file, node)), "uncertain", id, text, |p| p.node(file, node));
     }
 }
@@ -614,6 +615,9 @@ fn run(o: &Options) -> Result<ExitCode, ExitCode> {
     warn_as_first(&all, &mut sink);
     warn_of_library(&all, described.as_ref().map(Described::description), &mut sink);
     report_assumed(&all, &mut sink);
+    if let Some(file) = crate::flow_trace::reads_file() {
+        return crate::flow_trace::write_reads(&file, &all).map(|()| ExitCode::SUCCESS).map_err(|e| wrong(format!("{}: {e}", file.display())));
+    }
     if let (true, Some(d)) = (has_described_one, &described) {
         let encoding = all.programs.first().and_then(|p| p.source_encoding.as_deref());
         local = described_system(d.description(), encoding)?;
@@ -747,6 +751,8 @@ fn run_document(o: &Options, sink: Sink, ran: Option<(&Lowered, &Result<i32, Fai
             let (end, position) = match f {
                 Failure::Program { program, position, .. } => ("error", all.json_position(&paths, *program, position)),
                 Failure::Input(_) => ("input", serde_json::Value::Null),
+                // The end of the run closed a pipe, whose command failed (UFI020).
+                Failure::Output(_) if f.id().is_some() => ("error", serde_json::Value::Null),
                 Failure::Output(_) => ("output", serde_json::Value::Null),
             };
             let text = match f {

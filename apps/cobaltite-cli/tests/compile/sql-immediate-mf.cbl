@@ -1,0 +1,13 @@
+      $SET SQL
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SQLIMM.
+      * EXECUTE IMMEDIATE discards the rows which it returns, and
+      * SQLCODE is +1 then (ezh1742952515167 of Visual COBOL 12.0).
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 SQLCODE PIC S9(9) COMP-5.
+       01 Q PIC X(40) VALUE 'SELECT A FROM T'.
+       PROCEDURE DIVISION.
+           EXEC SQL EXECUTE IMMEDIATE :Q END-EXEC
+           IF SQLCODE = 1 DISPLAY 'ROWS DISCARDED' END-IF
+           STOP RUN.

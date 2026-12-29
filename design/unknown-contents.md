@@ -30,14 +30,14 @@ A fifth question is not one of bytes but of time: with HOSTFD, whether the file 
 | `crates/cobaltite-native/src/undefined.rs`, `crates/cobaltite-llvm/src/emit/undefined.rs` | The same for compiled programs | compiled |
 | `crates/cobaltite-java/src/undefined.rs`, `unknown.rs`; `Cobol.java` | The same for translated programs. An unknown character is a character of its own (`Cobol.unknownChar`) and moves with the string | Java |
 
-Compiled programs follow `Unknown` for the fields of the SQLCA and the ORACA (`area_not_known`), and for the host variables a block of PL/SQL leaves undefined (`undefined_by_block`).
+Compiled programs follow `Unknown` for the fields of the SQLCA and the ORACA (`area_not_known`), for the host variables a block of PL/SQL leaves undefined (`undefined_by_block`) or does not give after ORA-01405 (`USQ034`), and for those which get a NULL with UNSAFE_NULL=YES (`host_not_known`).
 
 - `can_arise` tells from all programs of the run whether a statement can leave such bytes. Only then the checks are in the code (`follows_not_known` of `Gen` and `Meta`). Arithmetic in the code itself is checked before it as every operation is, and calls `knows` after each store.
 - Each check first asks the flag `cbl_some_not_known`, so a run in which nothing is unknown only tests it.
 - A MOVE of characters moves the marks on, and so does one of a number of the areas by its own name (`moves_number`); a CALL hands them to the called program with the storage. STRING, UNSTRING, INSPECT and TRIM, UPPER-CASE, LOWER-CASE and REVERSE move them too (`moved_on`, `moved_by_function`): the entries of the runtime get the name of the item they read, and end the program where a character that is not known has to be compared or converted. What a function gave carries its marks by its number in `Ctx::results` until the next operation (`forgets_results`).
-- A field that the program names and the answer of the description lacks is still an error of the description at the statement, in each way. Other host variables that would not be known (UNSAFE_NULL, `USQ034`, the rest of a VARRAW) a compiled program refuses at the statement: `can_arise` does not tell them, as nearly every program with SQL would then have the checks.
+- A field that the program names and the answer of the description lacks is still an error of the description at the statement, in each way. The rest of a VARRAW, which would not be known either, a compiled program refuses at the statement: `can_arise` does not tell it, as nearly every program with SQL would then have the checks.
 
-The rules are in `cobaltite-ir` and not in the three ways, so that all three stop at the same place with the same words. A new operation or end is added to `is_followed` or to `forgotten` and `forgetting_uses` there, and to `places`.
+The rules are in `cobaltite-ir` and not in the three ways, so that all three stop at the same place with the same words. What an operation, an end and a condition look at is one list, `checks.rs`, which does not compile without a line for a new one ([checks-of-operations.md](checks-of-operations.md)); a new operation is also added to `is_followed` or to `forgotten`.
 
 ## Data and states
 
@@ -69,7 +69,7 @@ A byte of storage has no mark, or one or more marks with a cause.
 2. The places the operation reads must have no marks (`used`, `places`). For an `Opened` mark the point UFI040 is asked, for a `Rest` mark UFI041, for a `Locked` one UFI037.
 3. The operation is done. The bytes it puts are defined.
 
-At the end of a block (`end_files`, `end_sent`, `end_places`) and at each leaf of a condition (`condition_files`, `condition_uses`) it is the same. A leaf that AND or OR does not reach is not asked.
+At the end of a block (`end_files`, `end_uses`, `end_places`) and at each leaf of a condition (`condition_files`, `condition_uses`) it is the same. A leaf that AND or OR does not reach is not asked.
 
 Nothing is changed or displayed by a statement that is stopped. Java works by statements and not by operations. It checks all places of a statement at its start, except those an earlier operation of the same statement fills.
 
@@ -104,7 +104,7 @@ The READ goes on with 9/068, and the item is marked; the next use of it is stopp
 - `followed_numbers` names the files for which each use is checked, when the program is lowered. `follows_number` leaves out those whose item a CALL passes BY REFERENCE, if a program of the run can keep where it is (`keeps_addresses`: it takes the address of a LINKAGE item, or has STICKY-LINKAGE"2", HRCDRHCDIR6S) or if the program can be called again before it came back. Of all other files the READ itself is refused (`check_number_of_locked`).
 - What a statement for a file uses of the item is in `number_uses`: READ by the key, START, and WRITE, REWRITE and DELETE unless the access is sequential; also where another file has the item for DEPENDING ON, ADVANCING, LINAGE or ASSIGN.
 - The mark stays with the item. A statement that moves the item on, also in a group, is a use (`carries`), so no copy has to be followed into each kind of statement.
-- The mark goes where something is put into the item, not before the statement: `store_result` with ON SIZE ERROR may put nothing there (`keeps_value`), RETURNING only after a program came back (`call_forgotten`), and UNSTRING only into the items it fills (`forgotten`, `forgetting_uses`). STRING is a use, as it leaves the rest of its item.
+- The mark goes where something is put into the item, not before the statement: `store_result` with ON SIZE ERROR may put nothing there (`keeps_value`), RETURNING only after a program came back (`call_forgotten`), and UNSTRING only into the items it fills (`forgotten`, `uses`). STRING is a use, as it leaves the rest of its item.
 - A program with a statement whose uses are told only while it runs (screen, XML, JSON, EXEC CICS, EXEC DLI, INVOKE, USE FOR DEBUGGING) is not followed, also if that statement does not name the item.
 - Other refusals come first for a key in a table, which RELATIVE KEY cannot name without a subscript, for STOP with an item, and for the statements of the communication module, which Micro Focus does not have.
 - Compiled programs with such a file have no operations inlined, as the checks are in the runtime. In Java the record of the item is an `Area`.

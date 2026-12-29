@@ -74,4 +74,5 @@ of USAGE COMP, is an operand of a bitwise operator, which takes only COMP-5 and 
 
 - 括弧がないときの順序は、`B-NOT` と符号、`**`、`*` と `/`、`+` と `-`、`B-AND`、`B-XOR` と `B-EXOR`、`B-OR` で、比較はそのすべての後です（HRLHLPDF603U007）。したがって `A B-AND B = A` は `A B-AND B` を `A` と比べます。
 - `B-NOT` は PICTURE の桁ではなく、項目のバイトのすべてのビットを反転します。2 バイトの 2 に対する `B-NOT` は 65533 です。括弧の中の `B-AND`、`B-OR`、`B-XOR` に対しては、その中で最も大きい項目のバイト数になります。
+- `E(I B-OR 1)` のように添字にも書けます。作用対象の規則は同じです（HRLHLHCLANU045F002）。
 - これらの演算子は Server Express 4.0 SP2 と Net Express 5.0 で入りました。それより前の版では[厳格モード](strict.md)が報告します。

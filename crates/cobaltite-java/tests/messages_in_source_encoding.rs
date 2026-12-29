@@ -204,7 +204,7 @@ fn messages_of_unknown_parameters_show_japanese_data_names() {
         assert!(shown.starts_with("BEFORE\nFAILED") && shown.contains(expected) && !shown.contains("AFTER"), "{what}: Java shows {shown}");
     }
     // EXIT PROGRAM in the program which runs first reads nothing of its GIVING (HRLHLHPDF907), whether the parameter is not known or missing.
-    let source = program("    EXIT PROGRAM GIVING 入力(1:4)");
+    let source = program("    EXIT PROGRAM GIVING 入力(1:8)");
     for recorded in [true, false] {
         let ran = if recorded { interpreted_with_description(&source, toml) } else { interpreted_described(&source, toml, false) };
         assert_eq!(ran, ("BEFORE\nAFTER\n".to_string(), None), "the interpreter");

@@ -6,8 +6,9 @@ use std::ops::Range;
 
 use cobaltite_description::markup::{Executes, Markups, XmlReading};
 use cobaltite_ir::{unknown, BlockId, InProgram, Markup, Operand, ParseXml, Place, Table};
-use cobaltite_runtime::{Collation, Decimal, Kind};
+use cobaltite_runtime::{statements, Collation, Decimal, Kind};
 
+use crate::memory::STORAGE;
 use crate::{Machine, Outcome, Performed, Problem, Result1};
 
 /// A document which XML PARSE is at.
@@ -41,14 +42,18 @@ impl<'m> Executes for Machine<'m> {
         self.range(i)
     }
 
-    /// They are right, as the place was found.
+    /// They are numbers, as the place was found. One which is not from 1 to the number of occurrences (NOBOUND) keeps its sign: `within`
+    /// reads it so.
     fn numbers(&mut self, i: &Place) -> Result1<Vec<usize>> {
-        let one = |n: Decimal| n.to_integer().expect("it was found") as usize - 1;
+        let one = |n: Decimal| statements::outside(n.to_integer().expect("it was found")) as usize;
         i.subscripts.iter().map(|s| Ok(one(self.evaluate(&s.value)?))).collect()
     }
 
     fn bytes(&mut self, i: &Place, numbers: &[usize]) -> Result1<Vec<u8>> {
-        Ok(self.memory[self.known_range_at(i, numbers)?].to_vec())
+        let range = self.known_range_at(i, numbers)?;
+        // An item which READ left undefined, which only its use tells: INDICATING leaves some out.
+        self.check_defined(&range, &i.name)?;
+        Ok(self.memory.during(STORAGE, || self.memory[range].to_vec()))
     }
 
     fn change<R>(&mut self, i: &Place, numbers: &[usize], f: impl FnOnce(&mut [u8]) -> R) -> Result1<R> {
@@ -69,9 +74,10 @@ impl<'m> Executes for Machine<'m> {
         Ok(())
     }
 
-    fn occurrences(&mut self, t: &Table) -> Result1<(Option<i128>, u64, u64)> {
+    fn occurrences(&mut self, t: &Table, name: &str) -> Result1<usize> {
         self.check_known(&unknown::expression_uses(&t.count))?;
-        Ok((self.memory.counting(|| self.evaluate(&t.count))?.to_integer(), t.min, t.max))
+        let n = self.memory.counting(|| self.evaluate(&t.count))?.to_integer();
+        statements::occurrences_of_table(n, t.min, t.max, t.is_point, name).map_err(Problem::Text)
     }
 
     fn text(&mut self, t: &Operand) -> Result1<(Vec<u8>, bool)> {
@@ -86,7 +92,7 @@ impl<'m> Executes for Machine<'m> {
 
     fn number_in(&mut self, i: &Place) -> Result1<Decimal> {
         self.check_known(&unknown::place_uses(i))?;
-        self.number(i)
+        self.memory.during(STORAGE, || self.number(i))
     }
 
     fn put_number(&mut self, i: &Place, n: i128) -> Result1<()> {

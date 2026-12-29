@@ -11,6 +11,7 @@
 //! never executed without some of its parts.
 
 pub mod arithmetic;
+mod checks;
 pub mod hostfd;
 pub mod programs;
 pub mod undefined;
@@ -23,6 +24,8 @@ mod conventions;
 mod cics;
 mod dli;
 mod entries;
+mod currency;
+mod exhibit;
 mod communication;
 mod conditions;
 mod data;
@@ -35,7 +38,9 @@ pub mod line_endings;
 mod files;
 mod floating_stores;
 mod functions;
+mod held;
 pub mod library;
+mod length;
 mod lower;
 mod markup;
 mod national;
@@ -52,6 +57,7 @@ mod rules;
 mod screens;
 mod searching;
 mod sections;
+pub mod shared;
 mod sorting;
 mod show;
 mod sql;
@@ -68,15 +74,21 @@ pub use cobaltite_runtime::keyed::{Access, Key, Start};
 use cobaltite_runtime::text::Search;
 use cobaltite_runtime::{Class, Collation, DateTimeFormat, Decimal, Figurative, Form, Kind};
 
+pub use currency::editing_of;
 pub use communication::{Communication, Direction, Ending, PathKind};
-pub use conventions::{check_called_by_system, refused_calls, returning_first, Convention, ReturningFirst};
-pub use calls::{beyond_system_area, check_main_program, check_parameter_count, check_return_codes, check_returning, given_size, holds_returning_subscripts, is_little, is_of_type, is_register_code, misplaced, not_of_size, not_of_type, passed, returned_size, returns_bytes, system_area, with_giving, Passed};
+pub use conventions::{check_called_by_system, refused_calls, returning_first, shared_names, untold_arguments, Convention, ReturningFirst, SharedName};
+/// The temporary which gets characters and the results of functions before RETURN-CODE does, where its size is not told.
+pub const RETURN_CODE_NUMBER: &str = "(number for RETURN-CODE)";
+/// [MF] How the text of an [`Operation::Fail`] begins which ends a run where a number beyond 4 bytes goes to a RETURN-CODE whose size is
+/// not told (HRCDRHCDIR5S).
+pub const RETURN_CODE_BEYOND: &str = "not supported: a RETURN-CODE which does not fit in 4 bytes";
+pub use calls::{beyond_system_area, check_main_program, check_parameter_count, check_return_codes, check_returning, given_size, holds_returning_subscripts, is_little, is_of_type, is_integer_given, is_register_code, misplaced, not_of_size, not_of_type, omitted_value, passed, refused_given, refused_return_code, returned_size, returns_bytes, system_area, with_giving, Passed};
 pub use syntax::{copies, end_of_statements, Copies};
 pub use data::Datum;
 pub use lower::{join, lower, lower_debugging, lower_suite, Options};
 pub use cobaltite_rules::{ByValue, Objects, Pointers, ProgramNames, Screens, Surroundings};
 pub use markup::{Element, Flag, Generate, Indicator, Markup, ParseJson, ParseXml, Role, Shape, XmlForm, XmlItems};
-pub use objects::{check_classes, ClassFaults, Invoke, Invoked, Java, Method, Sent, Unit, BASE, ROOT};
+pub use objects::{check_classes, class_initialization, ClassFaults, Invoke, Invoked, Java, Method, Sent, Unit, BASE, ROOT};
 pub use outside::Outside;
 pub use pointers::{Address, Based};
 pub use rules::{file_rules, handled_files, HandledFile, shape, style, DivisionByZero, FirstValue, IntoWithVarying, MissingForUpdate, Precision, RestOfArea, Rules};
@@ -104,19 +116,66 @@ pub struct ReportStorage {
     pub lines: Vec<(Place, Vec<Place>)>,
 }
 
+/// [MF] A name with which a program calls, cancels or points to another one, for [`check_classes`].
+#[derive(Clone, Debug, PartialEq)]
+pub struct CalledName {
+    pub name: NameGiven,
+    /// The statement, as a message has it.
+    pub what: &'static str,
+    pub position: Position,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum NameGiven {
+    /// The text of a literal, without the spaces at its ends.
+    Text(String),
+    /// An item, whose contents only the run has: its name, its bytes, and the encoding which they are in.
+    Item(String, usize, Option<String>),
+}
+
+/// [MF] The word of PROGRAM-ID as it is written, of which only so many characters or bytes count with IDENTIFIERLEN.
+#[derive(Clone, Debug, PartialEq)]
+pub struct CutName {
+    pub written: String,
+    pub cut: String,
+    pub most: usize,
+}
+
+/// [MF] A parameter after USING of the header which is a level 01 or 77 of the WORKING-STORAGE or FILE SECTION: the program
+/// "operates as if a data item had been declared in the Linkage Section with the same data declaration as data-name-1 and the
+/// contents of that data item were moved to data-name-1 prior to executing the first statement" (HRLHLHDPF602). So
+/// [`Area::Parameter`] is that item in the LINKAGE SECTION, which has no name, and the entry of the program copies its bytes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CopiedParameter {
+    /// Its number in [`Program::parameters`].
+    pub number: usize,
+    pub item: cobaltite_semantics::ItemId,
+    /// "In an initial program, these values are overwritten by the initialization of the program's working storage data":
+    /// nothing is copied.
+    pub is_overwritten: bool,
+}
+
 #[derive(Debug)]
 pub struct Program {
+    /// [MF] The names of other programs in its statements, each once.
+    pub called_names: Vec<CalledName>,
+    /// [MF] Its name, if IDENTIFIERLEN has cut it.
+    pub cut_name: Option<CutName>,
     /// As CALL finds it, see [`ProgramNames::defined`](cobaltite_rules::ProgramNames::defined).
     pub name: String,
     /// The name as it is written, in upper case if the case does not count. That of a module
     /// can be cut.
     pub written_name: String,
+    /// What `name` would be without AS in the PROGRAM-ID paragraph, whose literal it is otherwise (HRLHLHPDFX02).
+    pub name_without_as: Option<String>,
     /// The program which contains it: an index into what [`lower`] gives.
     pub parent: Option<usize>,
     /// The first program of the same source.
     pub source: usize,
     /// Programs next to it, and in these, can call it as well.
     pub is_common: bool,
+    /// See `cobaltite_runtime::programs::is_in_scope`.
+    pub is_seen_inside: bool,
     /// Every call starts with the data as it was at first.
     pub is_initial: bool,
     /// It can be called again before it came back: RECURSIVE, and methods.
@@ -157,6 +216,8 @@ pub struct Program {
     /// UCA001). Empty by the rules of dialects other than Micro Focus and GnuCOBOL, which do not execute the
     /// omitted-argument condition: there such a CALL fails, as before.
     pub parameter_items: Vec<cobaltite_semantics::ItemId>,
+    /// [MF] The parameters which are items of the WORKING-STORAGE or FILE SECTION, see [`CopiedParameter`].
+    pub copied_parameters: Vec<CopiedParameter>,
     /// [MF] The copies BY CONTENT and BY VALUE which a CALL makes of a whole formal parameter: where each copy is, and
     /// the number of the parameter. While the parameter is omitted, the copy is not made, and the program which is
     /// called finds its parameter omitted: general rule 1c of HRLHLHPDF60L names no way of passing. Empty by the rules
@@ -169,6 +230,10 @@ pub struct Program {
     /// [MF] The records with a bit data item (USAGE BIT, HRLHLHPDF40Q; GROUP-USAGE BIT, HRLHLHPDF40V): where the first in each
     /// is described, and what it is. Only the interpreter has places which are bits; the other back ends refuse them.
     pub bit_items: Vec<(Position, String)>,
+    /// [MF] The groups with a pointer whose size is not told which are given to MQOPEN, MQPUT or MQPUT1 of IBM MQ, which reads
+    /// and sets only what is before the first pointer: the name of the call, where, and why it is refused where a program of the
+    /// run has that name (`untold_arguments`).
+    pub untold_arguments: Vec<(String, Position, String)>,
     /// [GC] By the rules of GnuCOBOL: a parameter passed on while omitted, and a null address as an argument, are the
     /// points UCA001 and UCA002, as no document of GnuCOBOL tells them.
     pub gnucobol_omitted: bool,
@@ -194,6 +259,9 @@ pub struct Program {
     pub based: Vec<Based>,
     /// It has pointers, and uses them.
     pub uses_pointers: bool,
+    /// It has a SET DESCRIPTOR with REF, which keeps the address of a host variable for the statements after it, also
+    /// those of other programs (Pro*COBOL Programmer's Guide 10.2, 10-6).
+    pub holds_host_variables: bool,
     /// DECIMAL-POINT IS COMMA: DISPLAY shows numbers with a comma for the point.
     pub comma_is_point: bool,
     /// Its data and literals are EBCDIC (`CHARSET"EBCDIC"` of Micro Focus); see
@@ -287,6 +355,12 @@ pub struct Program {
     /// how many depends on the system (HRCDRHCDIR8G). `None` for others, where the source is taken
     /// before it is moved.
     pub byte_moves: Option<bool>,
+    /// [IBM] A MOVE of characters to an item which starts within them goes from left to right, one byte after the other, so that it
+    /// fills the item with what is before it (APAR PI92022, "overlapping MOVE to initialize"). Other such MOVEs are the point URR061.
+    pub fills_forward: bool,
+    /// [GC] UNSTRING takes each piece from what the sender is then, and by what the delimiters are then, as measured with cobc 3.2, and not by what
+    /// they were at the start.
+    pub unstring_reads_again: bool,
     /// The special register RETURN-CODE.
     pub return_code: Place,
     /// The special register SORT-RETURN, if the program uses it.
@@ -426,6 +500,10 @@ pub struct External {
     pub size: usize,
     /// It is that of the EXTERNAL file with this name.
     pub of_file: bool,
+    /// What each of its bytes has when the first program of the run makes it, see `first_of_external` in `lower.rs`.
+    pub first: u8,
+    /// Where it has the bytes 0 of null instead, and how many: its object references.
+    pub nulls: Vec<(usize, usize)>,
 }
 
 /// A file.
@@ -446,6 +524,8 @@ pub struct File {
     pub is_not_optional: bool,
     /// What it is assigned to: a text, or an item which has it.
     pub assigned: Operand,
+    /// [MF] DISK FROM: the name which counts while the item in `assigned` is all spaces, that after SELECT (HRLHLHPDF209).
+    pub if_blank: Option<Vec<u8>>,
     /// How its records are kept one after the other.
     pub organization: Organization,
     /// If it is indexed or relative.
@@ -479,6 +559,11 @@ pub struct File {
     pub has_control_byte: bool,
     /// RM-FILE-ERRORS of Micro Focus: see `stops_despite_status` in cobaltite-runtime.
     pub rm_file_errors: u8,
+    /// [MF] FILETYPE"21", which DIALECT"RM" sets: the program gets the file statuses of RM/COBOL (BKCGCGRMSCS003), see `rm_statuses` in
+    /// cobaltite-runtime.
+    pub rm_statuses: bool,
+    /// [MF] Some statement opens it, for the check of the file handler configuration file when the run starts.
+    pub is_opened: bool,
     /// AUTOLOCK or FILESHARE of Micro Focus (HRCDRHCDIR1F, HRCDRHCDIR36), LOCKING with MS (HRLHLHDMSO01U913), or LOCK MODE and SHARING
     /// (HRLHLHPDF209), see `one_path` in cobaltite-runtime.
     pub shares_file: Option<cobaltite_runtime::one_path::Shares>,
@@ -671,8 +756,8 @@ pub enum Operation {
         pointer: Option<Place>,
         tally: Option<Place>,
     },
-    /// INSPECT TALLYING: adds to a counter for each phrase.
-    Tally { item: Place, phrases: Vec<(Phrase, Place)> },
+    /// INSPECT TALLYING: adds to a counter for each phrase. The item only sends, so it can be a function.
+    Tally { item: Operand, phrases: Vec<(Phrase, Place)> },
     /// INSPECT REPLACING
     Replace { item: Place, phrases: Vec<(Phrase, Operand)> },
     /// INSPECT CONVERTING
@@ -697,6 +782,9 @@ pub enum Operation {
     /// For a report: goes to the next page of the printer. With `starts` only if
     /// something was printed before.
     PrintPage { file: FileId, starts: bool },
+    /// Before everything which a statement does: the operands of each pair must not share a byte, unless the pair allows it. Else it is
+    /// the point URR061. `statement` is its word.
+    Shares { statement: String, pairs: Vec<shared::Pair> },
     /// Ends the program with an error.
     Fail(String),
     /// Before a PERFORM of a parameterized section: keeps what this one of
@@ -718,7 +806,10 @@ pub enum Operation {
     /// All records are there, and can be returned.
     SortRecords { file: FileId, keys: Rc<[SortKey]> },
     /// GIVING: writes all records to the file `to`.
-    SortGiving { file: FileId, to: FileId },
+    SortGiving { file: FileId, to: FileId, is_merge: bool },
+    /// [MF] After a declarative which SortUsing or SortGiving needed for this file: ends what is done with the file, or
+    /// refuses to go on. It can need the declarative again.
+    SortDeclared { file: FileId, is_merge: bool },
     SortEnd { file: FileId },
     /// SORT for a table: puts its occurrences in order, each of which has
     /// `stride` bytes. The keys are parts of an occurrence.
@@ -818,8 +909,9 @@ pub enum End {
     /// it, performs that, and goes to `then`. If not, goes to `otherwise`.
     Declare { file: FileId, then: BlockId, otherwise: BlockId },
     /// After RELEASE and RETURN: goes to `next`, or if there is 16 in
-    /// SORT-RETURN, ends the SORT and goes on after it.
-    StopSort { file: FileId, next: BlockId },
+    /// SORT-RETURN, ends the SORT and goes on after it. [MF] `implied`: after a file of USING or GIVING, if the 16 was found
+    /// at a RELEASE or RETURN which the SORT did itself.
+    StopSort { file: FileId, implied: bool, next: BlockId },
     /// XML PARSE: performs the processing procedure for the next event, and comes back
     /// here. At the end of the document goes on elsewhere; failed if there was an
     /// exception.
@@ -921,7 +1013,7 @@ pub struct Table {
     pub least: u64,
     /// Whether a count below `least` is the point URR060.
     pub is_point: bool,
-    /// The fewest which JSON and XML take. The subscript ALL does not look at it.
+    /// The fewest which JSON and XML take, below which `is_point` counts for them. The subscript ALL does not look at it.
     pub min: u64,
     pub max: u64,
     /// Bytes from one occurrence to the next.
@@ -944,7 +1036,7 @@ pub struct TextCall {
     pub is_national: bool,
 }
 
-pub use cobaltite_runtime::calls::{BitOperator, NumberFunction, TextFunction};
+pub use cobaltite_runtime::calls::{BitOperator, NumberFunction, PositionRule, TextFunction};
 
 /// An intrinsic function which gives a number.
 #[derive(Clone, Debug)]

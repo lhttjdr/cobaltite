@@ -3889,6 +3889,11 @@ move 0 to return-code stop run.
 --- out
 --- told
 UCA063
+--- windows status
+0
+--- windows out
+00000
+01 01 03 01 05 01 05 02 00
 === mlf-077-accepted the same, accepted (HRCLRHCALL4D)
 --- status 0 dialect MF compiled yes java yes accept UCA063
 identification division.
@@ -4123,6 +4128,10 @@ move 0 to return-code stop run.
 00000
 /path/basename.ext      |
 00018
+--- windows out
+00000
+/path\basename.ext      |
+00018
 === mlf-048 a path which ends with a slash (HRCLRHCALL2S)
 --- status 0 dialect MF compiled yes java yes
 identification division.
@@ -4309,6 +4318,10 @@ move 0 to return-code stop run.
 00000
 /p q/a.ext
 nulls
+--- windows out
+00000
+/p q\a.ext
+nulls
 === mlf-050 in capitals (HRCLRHCALL2S)
 --- status 0 dialect MF compiled yes java yes
 identification division.
@@ -4354,6 +4367,9 @@ move 0 to return-code stop run.
 --- out
 00000
 /PATH/BASENAME.EXT      |
+--- windows out
+00000
+/PATH\BASENAME.EXT      |
 === mlf-051 the extension "." (HRCLRHCALL2S)
 --- status 0 dialect MF compiled yes java yes
 identification division.
@@ -4399,6 +4415,9 @@ move 0 to return-code stop run.
 --- out
 00000
 /path/basename.         |
+--- windows out
+00000
+/path\basename.         |
 === mlf-052 too small a buffer (HRCLRHCALL2S)
 --- status 0 dialect MF compiled yes java yes
 identification division.
@@ -4496,6 +4515,12 @@ move 0 to return-code stop run.
 /a b/c.d                |
 00000
 /a b/c.d                |
+--- windows out
+00000
+01 04 06 01 08 01 08 01 04
+/a b/c.d                |
+00000
+/a b\c.d                |
 === mlf-075 the join buffer is that of the path (HRCLRHCALL2S)
 --- status 0 dialect MF compiled yes java yes
 identification division.
@@ -4540,6 +4565,9 @@ move 0 to return-code stop run.
 --- out
 00000
 /path/basename.ext      |
+--- windows out
+00000
+/path\basename.ext      |
 === mlf-076 an empty path (HRCLRHCALL2S)
 --- status 0 dialect MF compiled yes java yes
 identification division.
@@ -4675,6 +4703,11 @@ move 0 to return-code stop run.
 --- out
 --- told
 UCA064
+--- windows status
+0
+--- windows out
+00000
+c:basename.ext          |
 === mlf-078-accepted the same, accepted (HRCLRHCALL2S)
 --- status 0 dialect MF compiled yes java yes accept UCA064
 identification division.
@@ -4720,6 +4753,9 @@ move 0 to return-code stop run.
 --- out
 00000
 c/basename.ext          |
+--- windows out
+00000
+c:basename.ext          |
 === mlf-055 CBL_LOCATE_FILE of a file without a variable (HRCLRHCALL2T)
 --- status 0 dialect MF compiled yes java yes
 identification division.
@@ -4810,6 +4846,11 @@ move 0 to return-code stop run.
 --- out
 00000
 32 two/a.dat           |
+--- windows has
+one:two => one;two
+--- windows out
+00000
+32 two\a.dat           |
 === mlf-057 a file in none of them (HRCLRHCALL2T)
 --- status 0 dialect MF compiled yes java yes
 identification division.
@@ -4839,6 +4880,11 @@ move 0 to return-code stop run.
 --- out
 00000
 01 one/a.dat           |
+--- windows has
+one:two => one;two
+--- windows out
+00000
+01 one\a.dat           |
 === mlf-058 one folder after the other (HRCLRHCALL2T)
 --- status 0 dialect MF compiled yes java yes
 identification division.
@@ -4877,6 +4923,14 @@ move 0 to return-code stop run.
 01 one/a.dat           |
 00000
 02 two/a.dat           |
+00002
+--- windows has
+one:two => one;two
+--- windows out
+00000
+01 one\a.dat           |
+00000
+02 two\a.dat           |
 00002
 === mlf-059 a variable which is not set (HRCLRHCALL2T)
 --- status 0 dialect MF compiled yes java yes
@@ -5318,6 +5372,8 @@ move 0 to return-code stop run.
 start
 --- told
 of a variable with an empty path
+--- windows has
+one::two => one;;two
 === mlf-072 a variable which the description does not have (docs/using/input/README.md)
 --- status stops dialect MF compiled yes java yes
 identification division.
@@ -5410,6 +5466,11 @@ environment = { DATA = "one:two" }
 --- out
 00000
 01 one/a.dat           |
+--- windows has
+one:two => one;two
+--- windows out
+00000
+01 one\a.dat           |
 === mlf-073 an error of the system for which no status is told (HRCLRHCALL2T)
 --- status stops dialect MF compiled yes java yes
 identification division.

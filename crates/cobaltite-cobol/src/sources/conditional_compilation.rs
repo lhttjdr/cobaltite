@@ -8,8 +8,11 @@
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
-use cobaltite_core::data::{Data, NodeName};
+use cobaltite_core::data::{Data, NodeName, Replaced};
 use cobaltite_core::trees::{constant_of_directive, Tree};
+
+use super::conditional_values::{self as values, Quotients, Value as Typed};
+use super::level_78::Level78;
 
 /// A compilation variable: defined without a value, or with one.
 type Value = Option<String>;
@@ -38,22 +41,97 @@ enum Branch {
     Waiting,
     /// An earlier branch was taken.
     Done,
-    /// We can't tell which branch counts, and so all of them do.
+    /// We can't tell which branch counts, and so all of them do. A program with one is refused
+    /// ([`ConditionalCompilation::problems`], or its directive is marked for the semantics).
     Unclear,
+}
+
+/// The directives of a block, which go together.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Kind {
+    /// `$IF`, `$ELSE`, `$END`.
+    Dollar,
+    /// `>>IF`, `>>ELSE`, `>>END-IF`.
+    If,
+    Evaluate,
+    Oracle,
 }
 
 struct Block {
     branch: Branch,
+    /// The directive which starts it, with its place.
+    opened: String,
+    kind: Kind,
+    /// The copybook which it is in.
+    copybook: Option<Rc<Replaced>>,
+    /// After its ELSE or WHEN OTHER.
+    has_else: bool,
     /// What `>>EVALUATE` compares with; `None` for `TRUE` and `FALSE`, and for `>>IF`.
     subject: Option<String>,
+    /// The same for Micro Focus, with its value.
+    operand: Option<Result<Typed, String>>,
     /// `>>EVALUATE FALSE` of Micro Focus: a `>>WHEN` is taken when its condition is false
     /// (GUID-6AF0F900).
     negated: bool,
 }
 
+/// Whether a directive holds which `$IF ... SET` names, after those given, the texts after `$SET`: `Err` with the reason if that
+/// is not known.
+pub type IsSet = Box<dyn Fn(&[String], &str) -> Result<bool, String>>;
+
+/// What conditional compilation of Micro Focus asks of its directives.
+pub struct MicroFocus {
+    /// The directives from outside the source, then each `$SET`, as text after `$SET`.
+    pub given: Vec<String>,
+    /// The text after `$SET` of a directive, with the files which it names in their place.
+    pub text_of: Box<dyn Fn(&Rc<Tree>) -> Option<String>>,
+    pub is_set: IsSet,
+    /// The names and values of CONSTANT and of DEFINE in such a text.
+    pub constants_of: fn(&str) -> Vec<(String, Typed)>,
+    pub parameters_of: fn(&str) -> Vec<(String, Typed)>,
+    /// Whether each result of a calculation is cut to an integer: see [`Quotients`].
+    pub cuts_quotients: bool,
+    /// What BINLIT in such a text sets last: whether b"" literals are booleans.
+    pub binlit_of: fn(&str) -> Option<bool>,
+    /// Whether a boolean value is a condition alone only with BINLIT"BOOLEAN".
+    pub booleans_need_binlit: bool,
+    /// Why a point of unspecified behaviour is refused, by its code, with where it is met.
+    pub refusal: Box<dyn Fn(&str, &str) -> String>,
+}
+
+/// Its state: `$IF` asks for constants of level 78 and of CONSTANT (HRLHLHCOMP0N), and `>>IF` for compilation variables
+/// (GUID-55BBB7F9).
+struct OfMicroFocus {
+    by: MicroFocus,
+    /// Why a quotient which is no integer is refused.
+    quotient: Option<String>,
+    constants: HashMap<String, Typed>,
+    variables: HashMap<String, Typed>,
+    parameters: HashMap<String, Typed>,
+    level_78: Level78,
+    /// The names of those which level 78 defined.
+    of_78: HashSet<String>,
+    /// Constants which are perhaps not there: those of a program before this one, and those whose name REPLACING may change.
+    perhaps: HashMap<String, String>,
+    /// Why another constant may be there: one had a name which REPLACING may change.
+    any: Option<String>,
+    /// BINLIT"BOOLEAN" is in effect, by the directive or by an item of PICTURE 1.
+    binlit_is_boolean: bool,
+    /// The last word of the program text is PICTURE or PIC, or IS after it.
+    after_picture: bool,
+}
+
 #[derive(Default)]
 pub struct ConditionalCompilation {
+    micro_focus: Option<OfMicroFocus>,
+    /// What is refused, each with its place.
+    problems: Vec<String>,
+    /// See [`ConditionalCompilation::told`].
+    told: Vec<String>,
     variables: HashMap<String, Value>,
+    /// The symbols of Pro*COBOL, of EXEC ORACLE DEFINE, of its option DEFINE= and of `--define`: only IFDEF and IFNDEF ask for them. No
+    /// page of Micro Focus has them among what `$IF` and `>>IF` know (HRLHLHCOMP0N, GUID-1A4F8633).
+    symbols: HashSet<String>,
     /// Those of the option DEFINE, which count when a directive asks for them.
     parameters: HashMap<String, Value>,
     /// `$SET DEFINE name value` of Micro Focus gives such a parameter (GUID-57C303C9 of Visual COBOL 11.0).
@@ -71,6 +149,11 @@ impl ConditionalCompilation {
     /// Defines a variable, as the command line of a compiler would.
     pub fn define(&mut self, name: &str, value: Value) {
         self.variables.insert(name.to_uppercase(), value);
+    }
+
+    /// Defines a symbol of Pro*COBOL.
+    pub fn define_symbol(&mut self, name: &str) {
+        self.symbols.insert(name.to_uppercase());
     }
 
     /// A variable which the compiler may define itself, by what is not known here; when one of them is defined,
@@ -133,13 +216,16 @@ impl ConditionalCompilation {
         };
         // A sequence number may come before the $ of Micro Focus, in columns 1 to 6.
         let Some(kind) = instruction.children().into_iter().find(|c| c.is_node() && !c.is_node_named("sequenceNumber")) else { return false };
+        if self.micro_focus.is_some() {
+            self.check_block(directive, &kind);
+        }
         match kind.name().unwrap_or_default() {
             "if" => {
-                let holds = self.condition_of(&kind);
-                self.open(holds, None);
+                let holds = if self.is_active() { self.condition_of(directive, &kind) } else { Some(false) };
+                self.open(directive, holds);
             }
             "elseIf" => {
-                let holds = self.condition_of(&kind);
+                let holds = if self.asks() { self.condition_of(directive, &kind) } else { Some(false) };
                 self.next_branch(holds);
             }
             "else" => self.next_branch(Some(true)),
@@ -150,20 +236,135 @@ impl ConditionalCompilation {
                 let subject = kind.child_named("condition").map(|c| c.all_text());
                 let negated = kind.has_child("false");
                 let clear = subject.is_some() || kind.has_child("true") || negated;
-                self.blocks.push(Block { branch: if clear { Branch::Waiting } else { Branch::Unclear }, subject, negated });
+                let operand = self.micro_focus.as_ref().and(subject.as_ref()).filter(|_| self.is_active()).map(|s| values::value(s, &|name| self.variable(name), self.quotients()));
+                if !clear && self.is_active() {
+                    self.not_understood(directive, "it has no operand which is known");
+                }
+                self.open(directive, if clear { Some(false) } else { None });
+                if let Some(block) = self.blocks.last_mut() {
+                    (block.subject, block.operand, block.negated) = (subject, operand, negated);
+                }
             }
             "when" => {
-                let holds = self.when(&kind);
+                let holds = if self.asks() { self.when(directive, &kind) } else { Some(false) };
                 self.next_branch(holds);
             }
-            "define" if self.is_active() => self.define_from(&kind),
+            "display" if self.is_active() && self.micro_focus.is_some() => self.display(directive, &kind),
+            "define" if self.is_active() => self.define_from(directive, &kind),
             "set" if self.is_active() => {
-                self.define_from(&kind);
-                self.define_constants(&kind);
+                if self.micro_focus.is_some() && directive.has_child("mf") {
+                    self.set_of_micro_focus(directive);
+                } else {
+                    self.define_from(directive, &kind);
+                    self.define_constants(&kind);
+                }
             }
             _ => return false,
         }
-        !matches!(kind.name(), Some("define" | "set"))
+        !matches!(kind.name(), Some("define" | "set" | "display"))
+    }
+
+    /// `$DISPLAY text`: "Text-data is displayed on the standard output device during compilation" (HRLHLHCOMP0K). It is told among the
+    /// messages, as what a program shows is on standard output here. `$DISPLAY VCS = version` goes into the object file.
+    fn display(&mut self, directive: &Rc<Tree>, node: &Rc<Tree>) {
+        let all = node.all_text();
+        let Some(at) = all.to_ascii_uppercase().find("DISPLAY") else { return };
+        let text = all[at + "DISPLAY".len()..].trim();
+        let is_version = text.get(..3).is_some_and(|w| w.eq_ignore_ascii_case("VCS")) && text[3..].trim_start().starts_with('=');
+        if !is_version {
+            let place = shown(directive);
+            let place = place.split(": $").next().unwrap_or(&place);
+            self.told.push(format!("{place}: $DISPLAY: {text}"));
+        }
+    }
+
+    /// Whether the condition of the next branch of the innermost block counts: no branch of it was taken, and it is in none
+    /// which is left out. The text of others is not read, as anything can be there.
+    fn asks(&self) -> bool {
+        let Some((last, outside)) = self.blocks.split_last() else { return false };
+        last.branch == Branch::Waiting && outside.iter().all(|b| matches!(b.branch, Branch::Taken | Branch::Unclear))
+    }
+
+    /// Micro Focus: whether a directive which goes on with a block or ends it has one. In text which is left out only the blocks
+    /// count, to find the end of what is left out.
+    fn check_block(&mut self, directive: &Rc<Tree>, node: &Rc<Tree>) {
+        let name = node.name().unwrap_or_default();
+        let kind = match name {
+            "end" => Kind::Dollar,
+            "else" if directive.has_child("mf") => Kind::Dollar,
+            "else" | "endIf" => Kind::If,
+            "when" | "endEvaluate" => Kind::Evaluate,
+            _ => return,
+        };
+        let is_seen = self.blocks.split_last().is_none_or(|(_, outside)| outside.iter().all(|b| matches!(b.branch, Branch::Taken | Branch::Unclear)));
+        if !is_seen {
+            return;
+        }
+        let decide = |code: &str, place: &str| self.micro_focus.as_ref().map(|mf| (mf.by.refusal)(code, place)).unwrap_or_default();
+        let is_last = name == "else" || node.has_child("other");
+        let why = match self.blocks.last() {
+            Some(block) if block.kind == kind => {
+                let same_text = match (&block.copybook, &copybook_of(directive)) {
+                    (Some(a), Some(b)) => Rc::ptr_eq(a, b),
+                    (None, None) => true,
+                    _ => false,
+                };
+                // "All of the parts of an IF directive have to be in the same library text, or all in the source text."
+                if !same_text && kind != Kind::Dollar {
+                    Some(format!("it goes with \"{}\" in another text, and all parts of such a directive have to be in one library text or in the source (GUID-FA468BC8, GUID-6AF0F900)", block.opened))
+                } else if block.has_else && kind == Kind::Dollar && is_last {
+                    Some(decide("USR011", "a second $ELSE of one $IF"))
+                } else if block.has_else && !matches!(name, "endIf" | "end" | "endEvaluate") {
+                    Some("it comes after the last branch of its block (GUID-FA468BC8, GUID-6AF0F900)".to_string())
+                } else {
+                    None
+                }
+            }
+            Some(block) => Some(format!("the innermost block there is \"{}\", which it does not go with", block.opened)),
+            None if kind == Kind::Dollar => {
+                // "The line was ignored" (ngz1742953186086 of the messages of Visual COBOL 12.0).
+                self.told.push(format!("{}: COBCH0650 No matching $IF - ignored", shown(directive)));
+                None
+            }
+            None => Some("it has no >>IF or >>EVALUATE to go with (GUID-FA468BC8, GUID-6AF0F900)".to_string()),
+        };
+        if let Some(why) = why {
+            self.not_understood(directive, &why);
+        }
+        if let Some(block) = self.blocks.last_mut().filter(|b| b.kind == kind) {
+            block.has_else |= is_last;
+        }
+    }
+
+    /// What is refused: a condition or value which is not understood, and a block without its end, each with its place. The
+    /// branches of such a condition are all left in, so that they can be read, but a program with one must not run.
+    pub fn problems(&self) -> &[String] {
+        &self.problems
+    }
+
+    /// What is told and stops no program: the `$ELSE` and `$END` of Micro Focus which have no `$IF`, which are ignored, and the text
+    /// of `$DISPLAY`.
+    pub fn told(&self) -> &[String] {
+        &self.told
+    }
+
+    /// The source has ended: the text after a directive whose end is missing was left out, or taken for its last branch.
+    pub fn end(&mut self) {
+        for block in std::mem::take(&mut self.blocks) {
+            // "COBOL source lines are ignored" (HRLHLHCOMP0N): a COPY among them, too, so that its copybook ends no block.
+            let left_out = matches!(block.branch, Branch::Waiting | Branch::Done);
+            let copy = if left_out { "; a COPY in the text which is left out is not read, and so no such line in its copybook" } else { "" };
+            self.problems.push(format!("{}: not supported: it has no {}, so all which follows would be a part of its last branch{copy}{}", block.opened, block.kind.end(), block.kind.page()));
+        }
+    }
+
+    fn not_understood(&mut self, directive: &Rc<Tree>, why: &str) {
+        self.problems.push(format!("{}: not supported: {why}", shown(directive)));
+    }
+
+    /// Takes the value of a condition, or tells why it has none.
+    fn settled(&mut self, directive: &Rc<Tree>, holds: Result<bool, String>) -> Option<bool> {
+        holds.map_err(|why| self.not_understood(directive, &why)).ok()
     }
 
     /// `EXEC ORACLE DEFINE`, `IFDEF`, `IFNDEF`, `ELSE` and `ENDIF` of Pro*COBOL (G 2-18).
@@ -175,13 +376,17 @@ impl ConditionalCompilation {
         match kind.name().unwrap_or_default() {
             "defines" => {
                 if self.is_active() {
-                    self.define(&symbol(), None);
+                    let name = symbol();
+                    if let Some(why) = refused_symbol(&name) {
+                        self.not_understood(oracle, &why);
+                    }
+                    self.define_symbol(&name);
                 }
                 false
             }
             "ifdef" | "ifndef" => {
                 let holds = if self.is_active() { self.is_defined(&kind, &symbol()) } else { Some(false) };
-                self.open(holds.map(|defined| defined == kind.is_node_named("ifdef")), None);
+                self.open(oracle, holds.map(|defined| defined == kind.is_node_named("ifdef")));
                 true
             }
             "otherwise" => {
@@ -204,7 +409,7 @@ impl ConditionalCompilation {
     fn is_defined(&self, condition: &Rc<Tree>, symbol: &str) -> Option<bool> {
         const PREDEFINED: [&str; 4] = ["CMS", "MVS", "UNIX", "VMS"];
         let symbol = symbol.to_uppercase();
-        if self.variables.contains_key(&symbol) {
+        if self.symbols.contains(&symbol) {
             return Some(true);
         }
         let unclear = PREDEFINED.contains(&symbol.as_str());
@@ -213,13 +418,19 @@ impl ConditionalCompilation {
         (!unclear).then_some(false)
     }
 
-    fn open(&mut self, holds: Option<bool>, subject: Option<String>) {
+    fn open(&mut self, directive: &Rc<Tree>, holds: Option<bool>) {
+        let kind = match () {
+            () if directive.has_child("mf") => Kind::Dollar,
+            () if directive.descendant(&["iso", "instruction", "evaluate"]).is_some() => Kind::Evaluate,
+            () if directive.has_child("iso") => Kind::If,
+            () => Kind::Oracle,
+        };
         let branch = match holds {
             Some(true) => Branch::Taken,
             Some(false) => Branch::Waiting,
             None => Branch::Unclear,
         };
-        self.blocks.push(Block { branch, subject, negated: false });
+        self.blocks.push(Block { branch, opened: shown(directive), kind, copybook: copybook_of(directive), has_else: false, subject: None, operand: None, negated: false });
     }
 
     fn next_branch(&mut self, holds: Option<bool>) {
@@ -232,8 +443,139 @@ impl ConditionalCompilation {
         };
     }
 
-    fn define_from(&mut self, node: &Rc<Tree>) {
-        let Some(name) = node.child_named("cdfVariable").map(|n| n.all_text()) else { return };
+    /// Micro Focus: `$SET`, which gives constants, parameters and the directives which `$IF ... SET` asks for.
+    fn set_of_micro_focus(&mut self, directive: &Rc<Tree>) {
+        let Some(mf) = &mut self.micro_focus else { return };
+        let Some(text) = (mf.by.text_of)(directive) else { return };
+        for (name, value) in (mf.by.constants_of)(&text) {
+            mf.perhaps.remove(&name);
+            mf.constants.insert(name, value);
+        }
+        mf.parameters.extend((mf.by.parameters_of)(&text));
+        mf.binlit_is_boolean = (mf.by.binlit_of)(&text).unwrap_or(mf.binlit_is_boolean);
+        mf.by.given.push(text);
+    }
+
+    /// Conditional compilation as Micro Focus has it.
+    pub fn with_micro_focus(&mut self, by: MicroFocus) {
+        let constants = by.given.iter().flat_map(|t| (by.constants_of)(t)).collect();
+        let parameters = by.given.iter().flat_map(|t| (by.parameters_of)(t)).collect();
+        let binlit_is_boolean = by.given.iter().filter_map(|t| (by.binlit_of)(t)).next_back().unwrap_or(false);
+        let level_78 = Level78::new();
+        let decide = |code: &str| (by.refusal)(code, "a quotient which is no integer");
+        let quotient = (!by.cuts_quotients).then(|| decide("USR014"));
+        self.micro_focus = Some(OfMicroFocus { by, quotient, constants, variables: HashMap::new(), parameters, level_78, of_78: HashSet::new(), perhaps: HashMap::new(), any: None, binlit_is_boolean, after_picture: false });
+    }
+
+    /// Reads the program text of a line which counts, for the constants of level 78 which it defines.
+    pub fn line(&mut self, text: &[char], in_copybook: bool) {
+        let Some(mf) = &mut self.micro_focus else { return };
+        // The constants of a program are not told to hold in the next one, nor not to.
+        let upper = text.iter().collect::<String>().to_uppercase();
+        if upper.split(|c: char| c.is_whitespace() || c == '.').any(|w| w == "PROGRAM-ID") {
+            for name in mf.level_78_names() {
+                let why = format!("{name} is of level 78 in a program before this one, and no page tells whether it is a constant of $IF here too (HRLHLHCOMP0N)");
+                mf.perhaps.insert(name, why);
+            }
+        }
+        for word in upper.split(|c: char| c.is_whitespace()).filter(|w| !w.is_empty()) {
+            // No other picture starts with 1.
+            mf.binlit_is_boolean |= mf.after_picture && word.starts_with('1');
+            mf.after_picture = matches!(word, "PIC" | "PICTURE") || mf.after_picture && word == "IS";
+        }
+        for constant in mf.level_78.line(text, in_copybook) {
+            let name = constant.name;
+            if constant.may_change {
+                let why = format!("{name} is of level 78 in text which REPLACING or REPLACE may change, which is done after $IF");
+                mf.any = Some(why.clone());
+                mf.perhaps.insert(name, why);
+                continue;
+            }
+            let value = constant.value.map_or_else(|| Typed::Unknown(format!("the value of {name} is not known here")), |words| mf.value_of_78(&name, &words));
+            mf.perhaps.remove(&name);
+            mf.constants.insert(name.clone(), value);
+            mf.of_78.insert(name);
+        }
+    }
+
+    /// What a name in `$IF` stands for.
+    fn constant(&self, name: &str) -> Result<Option<Typed>, String> {
+        let given = self.variables.get(name).map(of_define);
+        let Some(mf) = &self.micro_focus else { return Ok(given) };
+        if let Some(why) = mf.perhaps.get(name) {
+            return Err(why.clone());
+        }
+        match mf.constants.get(name).cloned().or(given) {
+            None => mf.any.as_ref().map_or(Ok(None), |why| Err(format!("{name} may be defined: {why}"))),
+            found => Ok(found),
+        }
+    }
+
+    fn quotients(&self) -> Quotients<'_> {
+        self.micro_focus.as_ref().and_then(|mf| mf.quotient.as_deref()).map_or(Quotients::Cut, Quotients::Refused)
+    }
+
+    /// "The BINLIT\"BOOLEAN\" Compiler directive must be in effect" for a boolean condition (YG_KLQcp4_rj44fxtt1Gug). An item of
+    /// PICTURE 1 sets it too, from there on (GUID-9B910ADC).
+    fn lone_booleans(&self) -> values::LoneBooleans<'_> {
+        let refuses = |mf: &OfMicroFocus| mf.by.booleans_need_binlit && !mf.binlit_is_boolean;
+        match self.micro_focus.as_ref().is_some_and(refuses) {
+            true => values::LoneBooleans::Refused("a boolean value is a condition alone only with BINLIT\"BOOLEAN\" in effect, whose default is NUMERIC (YG_KLQcp4_rj44fxtt1Gug, GUID-9B910ADC)"),
+            false => values::LoneBooleans::Taken,
+        }
+    }
+
+    /// What a name in `>>IF` stands for.
+    fn variable(&self, name: &str) -> Result<Option<Typed>, String> {
+        let own = self.micro_focus.as_ref().and_then(|mf| mf.variables.get(name).cloned());
+        Ok(own.or_else(|| self.variables.get(name).map(of_define)))
+    }
+
+    /// `>>DEFINE` of Micro Focus (GUID-1A4F8633).
+    fn define_of_micro_focus(&mut self, directive: &Rc<Tree>, node: &Rc<Tree>, name: String) {
+        let value = node.child_named("value").map(|v| values::value(&v.all_text(), &|name| self.variable(name), self.quotients()));
+        let is_off = node.has_child("off");
+        let parameter = node.has_child("parameter").then(|| self.micro_focus.as_ref().and_then(|mf| mf.parameters.get(&name).cloned()));
+        if let Some(Err(why)) = &value {
+            self.not_understood(directive, why);
+        }
+        // Without OVERRIDE or OFF, a variable which is defined keeps its value.
+        let new = parameter.clone().flatten().or_else(|| value.clone().and_then(Result::ok));
+        // One whose value is not known is told already.
+        let is_known = !matches!(value, Some(Err(_)));
+        let earlier = self.micro_focus.as_ref().and_then(|mf| mf.variables.get(&name));
+        if let (false, false, true, Some(earlier)) = (is_off, node.has_child("override"), is_known, earlier) {
+            // A parameter which no option gives is not defined, so it has not the same value either.
+            if new.as_ref() != Some(earlier) && !matches!(earlier, Typed::Unknown(_)) {
+                self.not_understood(directive, &format!("{name} is defined already, with another value, which needs OVERRIDE, or OFF before it (GUID-1A4F8633)"));
+            }
+        }
+        let Some(mf) = &mut self.micro_focus else { return };
+        if is_off {
+            mf.variables.remove(&name);
+            self.variables.remove(&name);
+        } else if let Some(parameter) = parameter {
+            // "If no DEFINE option is in effect for the name, it is not defined", whatever it was before.
+            match parameter {
+                Some(value) => mf.variables.insert(name, value),
+                None => mf.variables.remove(&name),
+            };
+        } else {
+            let value = value.unwrap_or(Ok(Typed::Plain)).unwrap_or_else(Typed::Unknown);
+            mf.variables.insert(name, value);
+        }
+    }
+
+    fn define_from(&mut self, directive: &Rc<Tree>, node: &Rc<Tree>) {
+        let Some(name) = node.child_named("cdfVariable").map(|n| n.all_text()) else {
+            if self.micro_focus.is_some() && node.has_child("unknown") {
+                self.not_understood(directive, "it has not the format of >>DEFINE (GUID-1A4F8633)");
+            }
+            return;
+        };
+        if self.micro_focus.is_some() {
+            return self.define_of_micro_focus(directive, node, name.trim().to_uppercase());
+        }
         if node.has_child("off") {
             self.variables.remove(&name.to_uppercase());
         } else if node.has_child("parameter") {
@@ -305,28 +647,47 @@ impl ConditionalCompilation {
         }
     }
 
-    fn condition_of(&self, node: &Rc<Tree>) -> Option<bool> {
-        let text = node.child_named("condition")?.all_text();
+    fn condition_of(&mut self, directive: &Rc<Tree>, node: &Rc<Tree>) -> Option<bool> {
+        let text = condition_text(node);
         if self.has_not_known(node, &text) {
             return None;
         }
-        Condition::new(self, &text).holds()
+        let holds = match &self.micro_focus {
+            Some(_) if directive.has_child("iso") => values::condition(&text, &|name| self.variable(name), self.quotients(), self.lone_booleans()),
+            Some(mf) => match setting_of(&text) {
+                Some(setting) => (mf.by.is_set)(&mf.by.given, setting),
+                None => values::of_constant(&text, &|name| self.constant(name)),
+            },
+            None => Condition::new(self, &text).holds().ok_or_else(|| NOT_UNDERSTOOD.to_string()),
+        };
+        self.settled(directive, holds)
     }
 
-    fn when(&self, node: &Rc<Tree>) -> Option<bool> {
+    fn when(&mut self, directive: &Rc<Tree>, node: &Rc<Tree>) -> Option<bool> {
         if node.has_child("other") {
             return Some(true);
         }
-        let text = node.child_named("condition")?.all_text();
-        let subject_text = self.blocks.last().and_then(|b| b.subject.clone()).unwrap_or_default();
-        if self.has_not_known(node, &format!("{subject_text} {text}")) {
+        let text = condition_text(node);
+        let block = self.blocks.last()?;
+        let subject = block.subject.clone();
+        if self.has_not_known(node, &format!("{} {text}", subject.as_deref().unwrap_or_default())) {
             return None;
         }
-        let Some(subject) = self.blocks.last().and_then(|b| b.subject.as_ref()) else {
-            let negated = self.blocks.last().is_some_and(|b| b.negated);
-            return Condition::new(self, &text).holds().map(|holds| holds != negated);
+        let negated = block.negated;
+        let holds = match (&self.micro_focus, &block.operand, &subject) {
+            (Some(_), Some(operand), _) => {
+                operand.as_ref().map_err(|why| format!("the operand of >>EVALUATE is not known: {why}")).and_then(|o| values::when(o, &text, &|name| self.variable(name), self.quotients()))
+            }
+            (Some(_), None, _) => values::condition(&text, &|name| self.variable(name), self.quotients(), self.lone_booleans()).map(|holds| holds != negated),
+            (None, _, Some(subject)) => self.is_selected(subject, &text).ok_or_else(|| NOT_UNDERSTOOD.to_string()),
+            (None, _, None) => Condition::new(self, &text).holds().map(|holds| holds != negated).ok_or_else(|| NOT_UNDERSTOOD.to_string()),
         };
-        let words = words(&text);
+        self.settled(directive, holds)
+    }
+
+    /// Whether `>>WHEN` with this text is taken for the operand of `>>EVALUATE`, for other dialects than Micro Focus.
+    fn is_selected(&self, subject: &str, text: &str) -> Option<bool> {
+        let words = words(text);
         match words.iter().position(|w| w == "THROUGH" || w == "THRU") {
             Some(at) => {
                 let (from, to) = (words[..at].join(" "), words[at + 1..].join(" "));
@@ -337,6 +698,103 @@ impl ConditionalCompilation {
             None => Condition::new(self, &format!("{subject} = {text}")).holds(),
         }
     }
+}
+
+impl OfMicroFocus {
+    fn level_78_names(&self) -> Vec<String> {
+        self.of_78.iter().cloned().collect()
+    }
+
+    /// The value of a constant of level 78, a literal, another constant or a calculation. One whose operators have two
+    /// precedences is only known if it has one value by both orders, from the left and by precedence, as LEVEL78-PREC tells
+    /// which holds (chq1747658133654).
+    fn value_of_78(&self, name: &str, words: &[String]) -> Typed {
+        let lookup = |n: &str| match self.perhaps.get(n) {
+            Some(why) => Err(why.clone()),
+            None => Ok(self.constants.get(n).cloned()),
+        };
+        let by_precedence = values::value(&words.join(" "), &lookup, Quotients::Cut);
+        let is_flat = words.iter().skip(1).step_by(2).all(|w| matches!(w.as_str(), "+" | "-" | "*" | "/")) && words.len() % 2 == 1;
+        let mixed = words.iter().any(|w| matches!(w.as_str(), "+" | "-")) && words.iter().any(|w| matches!(w.as_str(), "*" | "/"));
+        let from_the_left = || {
+            let text = words.iter().enumerate().fold(String::new(), |text, (i, w)| if i > 0 && i % 2 == 0 { format!("({text} {w})") } else { format!("{text} {w}") });
+            values::value(&text, &lookup, Quotients::Cut)
+        };
+        match by_precedence {
+            Ok(value) if !mixed || is_flat && from_the_left().as_ref() == Ok(&value) => value,
+            Ok(_) => Typed::Unknown(format!("the value of {name} depends on the order of its operators, which LEVEL78-PREC tells (chq1747658133654) and is not followed for $IF")),
+            Err(why) => Typed::Unknown(format!("the value of {name} is not known here: {why}")),
+        }
+    }
+}
+
+const NOT_UNDERSTOOD: &str = "its condition is not one which Cobaltite works out here: names and literals which are compared, DEFINED, SET, AND, OR and NOT, without calculations";
+
+/// What `--define` gives a name.
+fn of_define(value: &Value) -> Typed {
+    value.as_ref().map_or(Typed::Plain, |v| Typed::Given(v.clone()))
+}
+
+/// The condition of a directive, or the text where one should be.
+fn condition_text(node: &Rc<Tree>) -> String {
+    if let Some(condition) = node.child_named("condition").or_else(|| node.child_named("unknown")) {
+        return condition.all_text().trim().to_string();
+    }
+    let text = node.all_text();
+    let text = text.trim_start().trim_start_matches(['$', '>']).trim_start();
+    text.split_once(char::is_whitespace).map_or(String::new(), |(_, rest)| rest.trim().to_string())
+}
+
+/// The directive which `$IF directive SET` names.
+fn setting_of(text: &str) -> Option<&str> {
+    let at = text.trim_end().len().checked_sub(3)?;
+    let (setting, set) = (text.get(..at)?, text.get(at..)?);
+    (set.trim_end().eq_ignore_ascii_case("SET") && setting.ends_with([' ', ')', '"', '\''])).then(|| setting.trim())
+}
+
+impl Kind {
+    fn end(self) -> &'static str {
+        match self {
+            Kind::Dollar => "$END",
+            Kind::If => ">>END-IF",
+            Kind::Evaluate => ">>END-EVALUATE",
+            Kind::Oracle => "EXEC ORACLE ENDIF",
+        }
+    }
+
+    fn page(self) -> &'static str {
+        match self {
+            Kind::Dollar => " (HRLHLHCOMP0M; COBCH0767 \"$END-IF expected\", gsc1742953194279 of the messages of Visual COBOL 12.0)",
+            Kind::If => " (GUID-FA468BC8)",
+            Kind::Evaluate => " (GUID-6AF0F900)",
+            Kind::Oracle => " (GUID-945BCD1F of the Pro*COBOL Programmer's Guide 19)",
+        }
+    }
+}
+
+/// The copybook which a directive is in.
+fn copybook_of(directive: &Rc<Tree>) -> Option<Rc<Replaced>> {
+    directive.tokens().first().and_then(|t| t.replaced().cloned())
+}
+
+/// Why Pro*COBOL does not take the name of a symbol: "A DEFINE SYMBOL name beginning with a number, or that includes a dash, causes
+/// an unrecoverable error during precompilation" (Programmer's Guide 12.1 to 26, 2.5.2, GUID-1252DB09).
+pub fn refused_symbol(name: &str) -> Option<String> {
+    (name.starts_with(|c: char| c.is_ascii_digit()) || name.contains('-')).then(|| {
+        format!("the symbol {name}, as a name which begins with a digit or has a hyphen is an error for Pro*COBOL (Programmer's Guide, 2.5.2, GUID-1252DB09)")
+    })
+}
+
+/// A directive with its place, for a message.
+fn shown(directive: &Rc<Tree>) -> String {
+    let text = directive.all_text().split_whitespace().collect::<Vec<_>>().join(" ");
+    // The $ before one of Micro Focus is not in the tree.
+    let text = if directive.has_child("mf") && !text.starts_with('$') { format!("${text}") } else { text };
+    let place = directive.tokens().first().map(|t| {
+        let start = t.start();
+        format!("{}line {}: ", start.resource_name().map(|r| format!("{r}: ")).unwrap_or_default(), start.linenumber)
+    });
+    format!("{}{text}", place.unwrap_or_default())
 }
 
 /// The value of a parameter of Micro Focus: TRUE and FALSE in parentheses are B'1' and B'0'
@@ -354,7 +812,7 @@ fn unquoted(text: &str) -> String {
 }
 
 /// The words of a condition: names in uppercase, literals with their quotes.
-fn words(text: &str) -> Vec<String> {
+pub(super) fn words(text: &str) -> Vec<String> {
     let chars: Vec<char> = text.chars().collect();
     let mut words = Vec::new();
     let mut i = 0;

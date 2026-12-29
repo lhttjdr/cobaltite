@@ -23,12 +23,14 @@ Which policy counts for a point of [docs/unspecified-behaviour.md](../docs/unspe
 
 - The running program changes with each block in the interpreter (`run_at`), and when a program is entered or comes back in a compiled one (`cbl_performs`, `cbl_performs_end`). What executes programs within a statement names the earlier one again (`RunningAgain`).
 - A file keeps the policy of the program which describes it. It counts only where no run gave the policies, as in the tests of the runtime.
+- The runtime of Java keeps what is decided at UAR020 and UAR022, the points of numbers. Where programs which are translated together decide them differently, each takes its own when it starts, and the earlier ones count again when it comes back (`takes_points_of_numbers`).
 - In Java a file has the decided points of one program (`decidedBy`). An EXTERNAL file is one object for all programs, so each program reaches it only through a method of its own, which gives it the points of that program before each statement. The object asks by the dialect and the clauses of the program which made it, which can be another one: so each program decides every point that such an object can ask for (`POINTS_OF_OBJECTS`). Programs translated separately need nothing else.
 
 ## Decisions
 
 - **An EXTERNAL file takes the policy of the statement, not of the program which opened it.** The description of the point is about the statement.
 - **A statement from a copybook has the policy of the program which copies it.** An `[[override]]` for a copybook gives it only an encoding, so it has no policy.
+- **A pipe left open has the policy of the program whose `OPEN` started the command**, at `CANCEL` and at the end of the run (UFI020): no statement of its own closes it. Where the exit code of its command is refused, the run ends with exit code 3 and the text of the point without a place. After an error the run ends with that error, and the refusal is told before it. A text of `DISPLAY` which is lost at the end of the run (UDI079, [mf-outdd.md](mf-outdd.md)) is told before the refusal.
 - **A service program of OpenTP1 decides what it left undone when it comes back** (UTP010, UTP011), and its header (UTP008) is judged with its own policy: the statement which came back is there.
 - **The run-time configuration file and the command line take the policy of the first program**, as no statement reaches them.
 
@@ -38,5 +40,5 @@ The text of a refusal is that of the point. With a level that no value supports 
 
 ## Known limits
 
+- Java programs which are translated separately take UAR020 and UAR022 as the program with `main` decides them.
 - Compiled programs do not follow UCA001 and UCA018 where a level accepts them, whichever file has it.
-- A pipe which no CLOSE ended: at CANCEL and at the end of the run nothing stops for UFI020, whatever the level.

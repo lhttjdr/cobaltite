@@ -31,17 +31,18 @@ fn problem(parser: &CobolParser, source: &str) -> Option<String> {
     (!objections.is_empty()).then(|| format!("objections: {objections:?}"))
 }
 
-fn check(list: &str) {
-    check_for(list, None);
+fn check(list: &str, at_least: usize) {
+    check_for(list, None, at_least);
 }
 
-/// With a dialect, it has to have everything on the list, too.
-fn check_for(list: &str, dialect: Option<&str>) {
+/// With a dialect, it has to have everything on the list, too. The list has `at_least` so many sources.
+fn check_for(list: &str, dialect: Option<&str>, at_least: usize) {
     let strict = dialect.map(|d| Dialect::from_name(d).unwrap());
     let parser = CobolParser::new(ParserConfig { format: SourceFormat::FREE, strict, ..Default::default() }).unwrap();
-    let problems: Vec<String> = list
-        .lines()
-        .filter(|l| !l.trim().is_empty() && !l.starts_with('#'))
+    let sources: Vec<&str> = list.lines().filter(|l| !l.trim().is_empty() && !l.starts_with('#')).collect();
+    assert!(sources.len() >= at_least, "only {} sources of {at_least}", sources.len());
+    let problems: Vec<String> = sources
+        .iter()
         .filter_map(|l| problem(&parser, &source_for(l)).map(|p| format!("{l}\n    {p}")))
         .collect();
     assert!(problems.is_empty(), "{} not understood:\n{}", problems.len(), problems.join("\n"));
@@ -49,32 +50,32 @@ fn check_for(list: &str, dialect: Option<&str>) {
 
 #[test]
 fn ibm_and_iso() {
-    check(include_str!("understood/ibm_iso.txt"));
+    check(include_str!("understood/ibm_iso.txt"), 203);
 }
 
 #[test]
 fn gnucobol() {
-    check(include_str!("understood/gnucobol.txt"));
+    check(include_str!("understood/gnucobol.txt"), 189);
 }
 
 #[test]
 fn gnucobol_strictly() {
-    check_for(include_str!("understood/gnucobol_strict.txt"), Some("GC"));
+    check_for(include_str!("understood/gnucobol_strict.txt"), Some("GC"), 59);
 }
 
 #[test]
 fn micro_focus_and_managed() {
-    check(include_str!("understood/microfocus.txt"));
+    check(include_str!("understood/microfocus.txt"), 130);
 }
 
 #[test]
 fn fujitsu() {
-    check_for(include_str!("understood/fujitsu.txt"), Some("FUJITSU"));
+    check_for(include_str!("understood/fujitsu.txt"), Some("FUJITSU"), 25);
 }
 
 #[test]
 fn hitachi() {
-    check_for(include_str!("understood/hitachi.txt"), Some("HITACHI"));
+    check_for(include_str!("understood/hitachi.txt"), Some("HITACHI"), 109);
 }
 
 #[test]

@@ -1,0 +1,48 @@
+FOR UPDATE, fetch size 0 : type 1004 <> NEXT 1 | NEXT 2 | FIRST 1 | PRIOR none | LAST 6 | 
+FOR UPDATE, fetch size 0 : type 1004 NEXT 1 | <> NEXT 2 | NEXT 3 | FIRST 1 | PRIOR none | LAST 6 | 
+FOR UPDATE, fetch size 0 : type 1004 NEXT 1 | NEXT 2 | <> NEXT 3 | NEXT 4 | FIRST 1 | PRIOR none | LAST 6 | 
+FOR UPDATE, fetch size 0 : type 1004 <COMMIT> NEXT 1 | NEXT 2 | FIRST 1 | PRIOR none | LAST 6 | 
+FOR UPDATE, fetch size 0 : type 1004 NEXT 1 | <COMMIT> NEXT 2 | NEXT 3 | FIRST 1 | PRIOR none | LAST 6 | 
+FOR UPDATE, fetch size 0 : type 1004 NEXT 1 | NEXT 2 | <COMMIT> NEXT 3 | NEXT 4 | FIRST 1 | PRIOR none | LAST 6 | 
+FOR UPDATE, fetch size 0 : type 1004 <ROLLBACK> NEXT 1 | NEXT 2 | FIRST 1 | PRIOR none | LAST 6 | 
+FOR UPDATE, fetch size 0 : type 1004 NEXT 1 | <ROLLBACK> NEXT 2 | NEXT 3 | FIRST 1 | PRIOR none | LAST 6 | 
+FOR UPDATE, fetch size 0 : type 1004 NEXT 1 | NEXT 2 | <ROLLBACK> NEXT 3 | NEXT 4 | FIRST 1 | PRIOR none | LAST 6 | 
+FOR UPDATE, fetch size 0 : type 1004 <BEGIN COMMIT; END;> NEXT 1 | NEXT 2 | FIRST 1 | PRIOR none | LAST 6 | 
+FOR UPDATE, fetch size 0 : type 1004 NEXT 1 | <BEGIN COMMIT; END;> NEXT 2 | NEXT 3 | FIRST 1 | PRIOR none | LAST 6 | 
+FOR UPDATE, fetch size 0 : type 1004 NEXT 1 | NEXT 2 | <BEGIN COMMIT; END;> NEXT 3 | NEXT 4 | FIRST 1 | PRIOR none | LAST 6 | 
+FOR UPDATE, fetch size 1 : type 1004 <> NEXT 1 | NEXT 2 | FIRST 1 | PRIOR none | LAST 6 | 
+FOR UPDATE, fetch size 1 : type 1004 NEXT 1 | <> NEXT 2 | NEXT 3 | FIRST 1 | PRIOR none | LAST 6 | 
+FOR UPDATE, fetch size 1 : type 1004 NEXT 1 | NEXT 2 | <> NEXT 3 | NEXT 4 | FIRST 1 | PRIOR none | LAST 6 | 
+FOR UPDATE, fetch size 1 : type 1004 <COMMIT> NEXT 1 | NEXT ORA-1002 | FIRST 1 | PRIOR none | LAST ORA-1002 | 
+FOR UPDATE, fetch size 1 : type 1004 NEXT 1 | <COMMIT> NEXT ORA-1002 | NEXT ORA-1002 | FIRST 1 | PRIOR none | LAST ORA-1002 | 
+FOR UPDATE, fetch size 1 : type 1004 NEXT 1 | NEXT 2 | <COMMIT> NEXT ORA-1002 | NEXT ORA-1002 | FIRST 1 | PRIOR none | LAST ORA-1002 | 
+FOR UPDATE, fetch size 1 : type 1004 <ROLLBACK> NEXT 1 | NEXT ORA-1002 | FIRST 1 | PRIOR none | LAST ORA-1002 | 
+FOR UPDATE, fetch size 1 : type 1004 NEXT 1 | <ROLLBACK> NEXT ORA-1002 | NEXT ORA-1002 | FIRST 1 | PRIOR none | LAST ORA-1002 | 
+FOR UPDATE, fetch size 1 : type 1004 NEXT 1 | NEXT 2 | <ROLLBACK> NEXT ORA-1002 | NEXT ORA-1002 | FIRST 1 | PRIOR none | LAST ORA-1002 | 
+FOR UPDATE, fetch size 1 : type 1004 <BEGIN COMMIT; END;> NEXT 1 | NEXT ORA-1002 | FIRST 1 | PRIOR none | LAST ORA-1002 | 
+FOR UPDATE, fetch size 1 : type 1004 NEXT 1 | <BEGIN COMMIT; END;> NEXT ORA-1002 | NEXT ORA-1002 | FIRST 1 | PRIOR none | LAST ORA-1002 | 
+FOR UPDATE, fetch size 1 : type 1004 NEXT 1 | NEXT 2 | <BEGIN COMMIT; END;> NEXT ORA-1002 | NEXT ORA-1002 | FIRST 1 | PRIOR none | LAST ORA-1002 | 
+no FOR UPDATE, fetch size 0 : type 1004 <> NEXT 1 | NEXT 2 | FIRST 1 | PRIOR none | LAST 6 | 
+no FOR UPDATE, fetch size 0 : type 1004 NEXT 1 | <> NEXT 2 | NEXT 3 | FIRST 1 | PRIOR none | LAST 6 | 
+no FOR UPDATE, fetch size 0 : type 1004 NEXT 1 | NEXT 2 | <> NEXT 3 | NEXT 4 | FIRST 1 | PRIOR none | LAST 6 | 
+no FOR UPDATE, fetch size 0 : type 1004 <COMMIT> NEXT 1 | NEXT 2 | FIRST 1 | PRIOR none | LAST 6 | 
+no FOR UPDATE, fetch size 0 : type 1004 NEXT 1 | <COMMIT> NEXT 2 | NEXT 3 | FIRST 1 | PRIOR none | LAST 6 | 
+no FOR UPDATE, fetch size 0 : type 1004 NEXT 1 | NEXT 2 | <COMMIT> NEXT 3 | NEXT 4 | FIRST 1 | PRIOR none | LAST 6 | 
+no FOR UPDATE, fetch size 0 : type 1004 <ROLLBACK> NEXT 1 | NEXT 2 | FIRST 1 | PRIOR none | LAST 6 | 
+no FOR UPDATE, fetch size 0 : type 1004 NEXT 1 | <ROLLBACK> NEXT 2 | NEXT 3 | FIRST 1 | PRIOR none | LAST 6 | 
+no FOR UPDATE, fetch size 0 : type 1004 NEXT 1 | NEXT 2 | <ROLLBACK> NEXT 3 | NEXT 4 | FIRST 1 | PRIOR none | LAST 6 | 
+no FOR UPDATE, fetch size 0 : type 1004 <BEGIN COMMIT; END;> NEXT 1 | NEXT 2 | FIRST 1 | PRIOR none | LAST 6 | 
+no FOR UPDATE, fetch size 0 : type 1004 NEXT 1 | <BEGIN COMMIT; END;> NEXT 2 | NEXT 3 | FIRST 1 | PRIOR none | LAST 6 | 
+no FOR UPDATE, fetch size 0 : type 1004 NEXT 1 | NEXT 2 | <BEGIN COMMIT; END;> NEXT 3 | NEXT 4 | FIRST 1 | PRIOR none | LAST 6 | 
+no FOR UPDATE, fetch size 1 : type 1004 <> NEXT 1 | NEXT 2 | FIRST 1 | PRIOR none | LAST 6 | 
+no FOR UPDATE, fetch size 1 : type 1004 NEXT 1 | <> NEXT 2 | NEXT 3 | FIRST 1 | PRIOR none | LAST 6 | 
+no FOR UPDATE, fetch size 1 : type 1004 NEXT 1 | NEXT 2 | <> NEXT 3 | NEXT 4 | FIRST 1 | PRIOR none | LAST 6 | 
+no FOR UPDATE, fetch size 1 : type 1004 <COMMIT> NEXT 1 | NEXT 2 | FIRST 1 | PRIOR none | LAST 6 | 
+no FOR UPDATE, fetch size 1 : type 1004 NEXT 1 | <COMMIT> NEXT 2 | NEXT 3 | FIRST 1 | PRIOR none | LAST 6 | 
+no FOR UPDATE, fetch size 1 : type 1004 NEXT 1 | NEXT 2 | <COMMIT> NEXT 3 | NEXT 4 | FIRST 1 | PRIOR none | LAST 6 | 
+no FOR UPDATE, fetch size 1 : type 1004 <ROLLBACK> NEXT 1 | NEXT 2 | FIRST 1 | PRIOR none | LAST 6 | 
+no FOR UPDATE, fetch size 1 : type 1004 NEXT 1 | <ROLLBACK> NEXT 2 | NEXT 3 | FIRST 1 | PRIOR none | LAST 6 | 
+no FOR UPDATE, fetch size 1 : type 1004 NEXT 1 | NEXT 2 | <ROLLBACK> NEXT 3 | NEXT 4 | FIRST 1 | PRIOR none | LAST 6 | 
+no FOR UPDATE, fetch size 1 : type 1004 <BEGIN COMMIT; END;> NEXT 1 | NEXT 2 | FIRST 1 | PRIOR none | LAST 6 | 
+no FOR UPDATE, fetch size 1 : type 1004 NEXT 1 | <BEGIN COMMIT; END;> NEXT 2 | NEXT 3 | FIRST 1 | PRIOR none | LAST 6 | 
+no FOR UPDATE, fetch size 1 : type 1004 NEXT 1 | NEXT 2 | <BEGIN COMMIT; END;> NEXT 3 | NEXT 4 | FIRST 1 | PRIOR none | LAST 6 | 

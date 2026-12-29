@@ -24,6 +24,14 @@ format = 1
 commarea = { value = '0012' }
 ```
 
+## 没有行号的消息中的文件名
+
+**关于整个程序、带有 `:0:0:` 的消息，显示的是交给 `cobaltite compile` 的源文件名**，与 `cobaltite run` 相同。较早生成的程序显示它的完整路径，或某个 COPY 文件的完整路径。受影响的是在错误输出中查找该路径的脚本。请重新编译程序，并按给出的名称查找：
+
+```text
+sub/orders.cbl:0:0: the program needs CICS, but there is no `cics` in the description of the input
+```
+
 ## EXTERNAL 文件：有的用 ADVANCING，有的不用
 
 **如果运行中有一个程序用 `ADVANCING` 写该文件，另一个程序中没有该短语的 `WRITE` 会结束运行。**

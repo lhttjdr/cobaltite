@@ -484,6 +484,9 @@ fn named(folder: &Path, text_name: &str, extension: &str, source_file: Option<&P
     }
     let full = folder.join(&name);
     let (Some(within), Some(file)) = (full.parent(), full.file_name()) else { return None };
+    // The SQLCA which OpenESQL brings is found in either case: the examples have `include sqlca` (rfw1742951802437 of Enterprise
+    // Developer 12.0, GUID-0BEAA445 of Visual COBOL 9.0). A file of the user is compared as the platform does.
+    let case = if text_name.eq_ignore_ascii_case("SQLCA") && cobaltite_copybooks::is_built_in(folder) { NameCase::Ignored } else { case };
     let within = folder_in_case(within, Path::new(text_name).parent().map_or(0, parts_of), case)?;
     // A folder of the name is not the copybook: `COPY SUB` where the library SUB is a folder.
     let is_file: Box<dyn FilenameFilter> = Box::new(|dir: &Path, n: &str| dir.join(n).is_file());

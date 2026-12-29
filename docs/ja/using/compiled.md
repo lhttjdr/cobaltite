@@ -24,6 +24,14 @@ format = 1
 commarea = { value = '0012' }
 ```
 
+## 行番号のないメッセージのファイル名
+
+**プログラム全体についての `:0:0:` の付いたメッセージは、`cobaltite compile` に渡したとおりのソース名を示します**。`cobaltite run` と同じです。以前に作ったプログラムは、その完全なパスか、コピーブックの完全なパスを示しました。影響を受けるのは、エラー出力でそのパスを探すスクリプトです。プログラムをコンパイルし直し、渡したとおりの名前で探してください：
+
+```text
+sub/orders.cbl:0:0: the program needs CICS, but there is no `cics` in the description of the input
+```
+
 ## EXTERNAL のファイルと ADVANCING
 
 **実行するプログラムの一つが `ADVANCING` 付きでそのファイルに書くなら、別のプログラムの句のない `WRITE` で実行が終わります。**

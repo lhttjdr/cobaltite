@@ -33,8 +33,8 @@ pub struct Editing {
     blank_when_zero: bool,
     /// As it is written, for those which translate the program.
     picture: String,
-    /// The currency symbol of the picture and the currency string of PICTURE SYMBOL which it stands for,
-    /// in ASCII, where that is not the symbol itself.
+    /// The currency symbol of the picture, or [`BEYOND_ASCII`] for one which is not in ASCII, and the bytes of the currency
+    /// string which it stands for, where that is not the symbol itself.
     #[serde(default)]
     currency: Option<(u8, Vec<u8>)>,
     /// [MF] See [`Editing::with_zero_for_others`].
@@ -45,18 +45,25 @@ pub struct Editing {
     ignores_picture: bool,
 }
 
+/// The symbol which stands for a currency symbol of a picture which is not in ASCII, as `€` without PICTURE SYMBOL: no
+/// character of a picture is it.
+const BEYOND_ASCII: u8 = 1;
+
 impl Editing {
-    /// The same, where the currency symbol `symbol` of its picture stands for `string`, a currency string
-    /// of PICTURE SYMBOL in ASCII. The first occurrence of the symbol adds the characters of the string to
+    /// As [`Editing::numeric`], where the currency symbol `symbol` of the picture stands for `string`, the bytes of a
+    /// currency string in the encoding of the source. The first occurrence of the symbol adds the characters of the string to
     /// the size of the item, and each other one adds one; editing puts in the string where the symbol puts
     /// in itself (the CURRENCY SIGN clause and "Fixed insertion editing" and "Floating insertion editing" in
     /// the Language Reference of Enterprise COBOL 6.4, p. 129-130 and 221-223; HRLHLHPDF205, HRLHLHPDF40G).
-    pub fn with_currency_string(mut self, symbol: char, string: &[u8]) -> Editing {
-        let is_it = |c: u8| c.eq_ignore_ascii_case(&(symbol as u8));
-        if symbol.is_ascii() && self.symbols.iter().any(|s| matches!(*s, Symbol::Fixed(c) | Symbol::Floating(c) if is_it(c))) {
-            self.currency = Some((symbol as u8, string.to_vec()));
+    #[allow(clippy::too_many_arguments)]
+    pub fn with_currency_string(picture: &str, digits: u32, scale: i32, comma_is_point: bool, blank_when_zero: bool, symbol: char, string: &[u8]) -> Result<Editing, String> {
+        let mut editing = Editing::numeric_by(picture, digits, scale, comma_is_point, blank_when_zero, Some(symbol).filter(|c| !c.is_ascii()))?;
+        let byte = if symbol.is_ascii() { symbol as u8 } else { BEYOND_ASCII };
+        let is_it = |c: u8| c.eq_ignore_ascii_case(&byte);
+        if editing.symbols.iter().any(|s| matches!(*s, Symbol::Fixed(c) | Symbol::Floating(c) if is_it(c))) {
+            editing.currency = Some((byte, string.to_vec()));
         }
-        self
+        Ok(editing)
     }
 
     /// The currency string which the currency symbol of its picture stands for, if it is not the symbol.
@@ -108,6 +115,11 @@ impl Editing {
     /// For the picture of a numeric-edited item, with how many digits it has
     /// and how many of them are after the decimal point.
     pub fn numeric(picture: &str, digits: u32, scale: i32, comma_is_point: bool, blank_when_zero: bool) -> Result<Editing, String> {
+        Editing::numeric_by(picture, digits, scale, comma_is_point, blank_when_zero, None)
+    }
+
+    /// `beyond`: a currency symbol which is not in ASCII.
+    fn numeric_by(picture: &str, digits: u32, scale: i32, comma_is_point: bool, blank_when_zero: bool, beyond: Option<char>) -> Result<Editing, String> {
         let all = expanded(picture)?;
         let (point, comma) = if comma_is_point { ('.', ',') } else { (',', '.') };
         let (insert, point) = (point, comma);
@@ -133,6 +145,8 @@ impl Editing {
                 'D' if chars.next_if_eq(&'B').is_some() => Symbol::Debit,
                 c if c == insert => Symbol::Insert(c as u8),
                 c if c == point => Symbol::Point(c as u8),
+                c if Some(c) == beyond && count(c) > 1 => Symbol::Floating(BEYOND_ASCII),
+                c if Some(c) == beyond => Symbol::Fixed(BEYOND_ASCII),
                 c if !c.is_ascii() => return Err(format!("the currency sign {c} is not supported")),
                 c if count(c) > 1 => Symbol::Floating(c as u8),
                 c => Symbol::Fixed(c as u8),
@@ -190,14 +204,34 @@ impl Editing {
         out
     }
 
+    /// [`Editing::symbol_codes`] as bytes, with `S`, the currency symbol and its string at the end where that is not the
+    /// symbol itself.
+    pub fn codes(&self) -> Vec<u8> {
+        let mut out: Vec<u8> = self.symbol_codes().chars().map(|c| c as u8).collect();
+        if let Some((symbol, string)) = &self.currency {
+            out.extend([b'S', *symbol]);
+            out.extend(string);
+        }
+        out
+    }
+
     /// How many digits it has, and how many of them are decimals.
     pub(crate) fn size(&self) -> (usize, usize) {
         (self.digits as usize, self.scale.max(0) as usize)
     }
 
     /// Whether it shows that a number is negative.
-    pub(crate) fn has_sign(&self) -> bool {
+    pub fn has_sign(&self) -> bool {
         self.symbols.iter().any(|s| matches!(s, Symbol::Fixed(b'+' | b'-') | Symbol::Floating(b'+' | b'-') | Symbol::Credit | Symbol::Debit))
+    }
+
+    /// Whether its characters are only the digits of its number, with zeros, commas and spaces put between them, and the decimal
+    /// point where the number has it: no sign, currency symbol, `*` or `/`, and neither `V` nor `P`.
+    pub fn shows_number_alone(&self) -> bool {
+        let is_plain = |s: &Symbol| matches!(s, Symbol::Place | Symbol::Suppress(b' ') | Symbol::Insert(b',' | b'.' | b'0' | b' ') | Symbol::Point(_));
+        let point = self.symbols.iter().position(|s| matches!(s, Symbol::Point(_))).unwrap_or(self.symbols.len());
+        let decimals = self.symbols[point..].iter().filter(|s| matches!(s, Symbol::Place | Symbol::Suppress(_))).count();
+        self.symbols.iter().all(is_plain) && i32::try_from(decimals) == Ok(self.scale)
     }
 
     /// How many digits a value can have before the decimal point (below zero with `P` after the
@@ -223,8 +257,9 @@ impl Editing {
             return false;
         }
         let value = (value % range).to_i128().expect("a number which fits its field");
-        let number = Decimal::new(value, self.scale);
-        bytes.copy_from_slice(&self.edit_number(number));
+        // [MF] The sign is moved independently of the digits which are cut (HRLHLHDPF60RS005).
+        let minus = crate::number::zero_keeps_its_sign() && crate::number::is_below_zero(&number);
+        bytes.copy_from_slice(&self.edit_signed(Decimal::new(value, self.scale), minus));
         true
     }
 
@@ -271,10 +306,20 @@ impl Editing {
     }
 
     fn number_by_symbols(&self, bytes: &[u8]) -> Result<Decimal, Fault> {
+        let (value, negative) = self.signed_by_symbols(bytes)?;
+        // [MF] No page tells whether de-editing gives a zero which is shown with a minus sign the sign too.
+        if negative && value.is_zero() && crate::number::zero_keeps_its_sign() {
+            crate::number::negative_zero_edited()?;
+        }
+        Ok(value)
+    }
+
+    /// The number, and whether the item shows the sign of a negative one.
+    fn signed_by_symbols(&self, bytes: &[u8]) -> Result<(Decimal, bool), Fault> {
         let fill = if self.symbols.contains(&Symbol::Suppress(b'*')) { b'*' } else { b' ' };
         let is_zero = |c: &u8| *c == fill || fill == b'*' && self.symbols.contains(&Symbol::Point(*c));
         if bytes.iter().all(|&c| c == b' ') || !self.symbols.contains(&Symbol::Place) && bytes.iter().all(is_zero) {
-            return Ok(Decimal::new(0, self.scale));
+            return Ok((Decimal::new(0, self.scale), false));
         }
         let sign = self.symbols.iter().find_map(|s| if let Symbol::Floating(c) = *s { Some(c) } else { None });
         let (mut value, mut negative, mut started, mut in_string) = (0i128, false, false, false);
@@ -334,7 +379,7 @@ impl Editing {
                 return Err(Fault::NotNumeric);
             }
         }
-        Ok(Decimal::new(if negative { -value } else { value }, self.scale))
+        Ok((Decimal::new(if negative { -value } else { value }, self.scale), negative))
     }
 
     /// How many characters of a text an alphanumeric-edited item takes.
@@ -361,11 +406,16 @@ impl Editing {
     }
 
     pub(crate) fn edit_number(&self, number: Decimal) -> Vec<u8> {
+        self.edit_signed(number, crate::number::zero_keeps_its_sign() && number.is_negative())
+    }
+
+    /// The same; `minus`: with the sign of a negative number, also if the digits which are left are zero.
+    fn edit_signed(&self, number: Decimal, minus: bool) -> Vec<u8> {
         // Made as for ASCII, then converted (8.11 of prnals).
         if charset::ebcdic() {
-            return charset::from_ascii_view(&charset::as_ascii(|| self.edit_number(number)));
+            return charset::from_ascii_view(&charset::as_ascii(|| self.edit_signed(number, minus)));
         }
-        let out = self.edit_by_symbols(number);
+        let out = self.edit_by_symbols(number, minus);
         let Some((symbol, string)) = &self.currency else { return out };
         // The string where the symbol went, which is the first one there (CR and DB are after it). Without
         // it the value is zero and the item is all spaces, or all asterisks but the decimal point where `*`
@@ -382,12 +432,12 @@ impl Editing {
         if !self.blank_when_zero && self.symbols.contains(&Symbol::Suppress(b'*')) { b'*' } else { b' ' }
     }
 
-    fn edit_by_symbols(&self, number: Decimal) -> Vec<u8> {
+    fn edit_by_symbols(&self, number: Decimal, minus: bool) -> Vec<u8> {
         let value = number.rescaled(self.scale, false).abs() % num_bigint::BigInt::from(10).pow(self.digits);
         let digits = format!("{value:0>width$}", width = self.digits as usize).into_bytes();
         let zero = value.is_zero();
-        // Zero has no sign, also if other digits were cut off.
-        let negative = number.is_negative() && !zero;
+        // Zero has no sign, also if other digits were cut off, but for Micro Focus.
+        let negative = minus || number.is_negative() && !zero;
         let fill = if self.symbols.contains(&Symbol::Suppress(b'*')) { b'*' } else { b' ' };
         let suppresses = |s: &Symbol| matches!(s, Symbol::Suppress(_) | Symbol::Floating(_));
 
@@ -531,6 +581,32 @@ fn digits_as_they_stand(bytes: &[u8]) -> Result<Decimal, Fault> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Pictures whose characters are the number itself, and others (cobc 3.2, FILES-972 to 975 of `file_cases`).
+    #[test]
+    fn pictures_which_show_a_number_alone_cobc_3_2() {
+        for (picture, digits, scale, alone) in [
+            ("ZZ9", 3, 0, true), ("Z,ZZ9.99", 6, 2, true), ("9B99", 3, 0, true), ("ZZ909", 4, 0, true),
+            ("ZZ9-", 3, 0, false), ("+ZZ9", 3, 0, false), ("---9", 3, 0, false), ("ZZ9CR", 3, 0, false), ("ZZ9DB", 3, 0, false),
+            ("$ZZ9", 3, 0, false), ("***9", 4, 0, false), ("ZZ9/9", 4, 0, false), ("ZZ9V9", 4, 1, false), ("ZZ9PP", 3, -2, false),
+        ] {
+            assert_eq!(Editing::numeric(picture, digits, scale, false, false).unwrap().shows_number_alone(), alone, "{picture}");
+        }
+    }
+
+    /// A currency string by its bytes, whatever they are, and what other back ends get of it (HRLHLHPDF205, HRLHLHPDF40G).
+    #[test]
+    fn currency_strings_by_their_bytes_hrlhlhpdf205() {
+        for string in [&b"EUR"[..], b"\xE2\x82\xAC", b"\x80"] {
+            let e = Editing::with_currency_string("QQQ,QQ9", 5, 0, false, false, 'Q', string).unwrap();
+            assert_eq!(e.edit_number(Decimal::parse("1234").unwrap()), [b" ", string, b"1,234"].concat());
+            assert!(e.codes().ends_with(&[b"SQ", string].concat()), "{:?}", e.codes());
+        }
+        // A symbol which is not in ASCII, and stands for itself.
+        let e = Editing::with_currency_string("\u{20AC}99", 2, 0, false, false, '\u{20AC}', b"\x80").unwrap();
+        assert_eq!(e.edit_number(Decimal::parse("5").unwrap()), b"\x8005");
+        assert!(e.codes().ends_with(b"S\x01\x80"), "{:?}", e.codes());
+    }
 
     #[track_caller]
     fn check(picture: &str, digits: u32, scale: i32, number: &str, expected: &str) {

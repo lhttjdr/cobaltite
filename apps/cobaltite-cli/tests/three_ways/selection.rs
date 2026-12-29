@@ -219,6 +219,8 @@ fn of_table(file: &str, text: &str) -> Vec<TableCase> {
             }
             needs_more |= ["args", "arguments", "directives", "encoding", "env", "environment", "given", "in", "input", "protected"].contains(&part.split(' ').next().unwrap());
         }
+        // The other files of a case.
+        needs_more |= source.contains("\n*>file ");
         // As the tests of these tables write it.
         if !source.to_lowercase().contains("program-id") {
             let (set, rest) = if source.starts_with("$set") { source.split_at(source.find('\n').unwrap() + 1) } else { ("", source.as_str()) };
@@ -325,16 +327,18 @@ fn a_name_without_a_program_is_an_error() {
 fn programs_of_the_case_tables() {
     let text = "=== NUM-001 MOVE (P)\n--- run right compiled right java refused\n$set trunc\n01 a pic 9.\nprocedure division.\nmove 1 to a\n--- out\n1\n\
                 === calls-002 rc: x (P)\n--- status 0 dialect IBM compiled yes java yes\nPROGRAM-ID. M.\n--- out\nA\n--- told-java other\n\
+                === calls-252 fi: z (P)\n--- status 0 dialect MF run open compiled yes java yes\nPROGRAM-ID. M.\n*>file s.cbl\nPROGRAM-ID. S.\n--- out\n\
                 === FILES-003 f: y (P)\n--- status 0 dialect GC run wrong compiled yes java yes\n--- in f.dat a\n--- source\nprogram-id. M.\n--- out\n";
     let all = of_table("t_cases.txt", text);
     let shown: Vec<_> = all.iter().map(|c| (c.place.as_str(), c.dialect.as_str(), c.needs_more, c.known.clone())).collect();
     assert_eq!(shown, [
         ("t_cases.txt::NUM-001", "MF", false, vec!["java", "compiled errors", "java errors"]),
         ("t_cases.txt::calls-002", "IBM", false, vec!["compiled errors", "java errors"]),
+        ("t_cases.txt::calls-252", "MF", true, vec!["compiled", "java", "compiled errors", "java errors"]),
         ("t_cases.txt::FILES-003", "GC", true, vec!["compiled", "java", "compiled errors", "java errors"]),
     ]);
     assert_eq!(all[0].source, "$set trunc\nidentification division.\nprogram-id. M.\ndata division.\nworking-storage section.\n01 a pic 9.\nprocedure division.\nmove 1 to a\ngoback.\n");
-    assert_eq!((all[1].source.as_str(), all[2].source.as_str()), ("PROGRAM-ID. M.\n", "program-id. M.\n"));
+    assert_eq!((all[1].source.as_str(), all[3].source.as_str()), ("PROGRAM-ID. M.\n", "program-id. M.\n"));
     // Each case of the real tables has a row, and so a name which can be selected.
     let root = super::root();
     let rows = rows(&root);

@@ -1,0 +1,108 @@
+# Pro\*COBOL: host variables, indicators, host tables, cursors and SQLCA
+
+Cases: [cases/procobol-host-variables.tsv](cases/procobol-host-variables.tsv). Measurements: [probes/procobol-sqlca](probes/procobol-sqlca/README.md).
+
+## Purpose and limits
+
+What a static or dynamic statement of `EXEC SQL` sends from host variables, puts into them, and tells in the SQLCA and SQLSTATE, for `--sql oracle` with a database or with the answers of a description of the input.
+
+- For the releases 8.0 to 26 of Pro\*COBOL. Page numbers are those of the Programmer's Guide 10.2 unless another one is named.
+- Left to others: the types and sizes of binds in blocks of PL/SQL, descriptors (ANSI and SQLDA) but for what the SQLCA tells, LOBs, and OpenESQL, which shares the code.
+
+## Parts
+
+| Part | Does | Used by |
+| --- | --- | --- |
+| `crates/cobaltite-description/src/sql.rs` | the statement: sends (`host_value`), puts (`put_row`, `set_host`), ends (`tell`) | run, compiled |
+| `sql/to_database.rs`, `sql/database.rs` | a statement for a database, as an `Answer` | run, compiled |
+| `sql/oracle.rs`, `vendor/oracle`, `vendor/odpic-sys` | the database through ODPI-C | run, compiled |
+| `sql/variables.rs`, `sql/interpreted.rs` | cursor variables; the interpreter of PL/SQL beside a database | run, compiled |
+| `lib.rs` | reads the answers (`[[sql]]`: `rows`, `sqlcode`, `sqlwarn`, ...) | run, compiled |
+| `CobolSql.java`, `CobolDatabase.java`, `CobolDescription.java` | the same rules in Java, the database through JDBC | Java |
+| `crates/cobaltite-rules/unspecified/sql.toml` | the points no page settles | all |
+
+## Data and states
+
+- **Answer**: the rows of a statement, its `Ending` (SQLCODE, SQLSTATE, message, warnings, rows processed) and whether it is `from_database`. A database and a description of the input give the same form, so that one path puts and tells both.
+- **Open**: a cursor, with the rows not fetched yet of an answer, `fetched` (the running total for SQLERRD(3)), and `stopped`: its last FETCH ended at a number too large.
+- **Session**: the open and closed cursors, the prepared statements, and why something of the last statement is not known (`flags_not_known`, `cut_by_block`).
+- **`uses`**: which fields of the SQLCA a program looks at. What is not known is refused only where the program looks.
+
+## Steps
+
+1. The host variables are read and converted, before anything is sent: a refusal here leaves the database as it was.
+2. The statement goes to the database, or its answer is looked up. With a database the warnings of the client are taken with it (`Database::warnings`).
+3. Rows are put one after another, the host variables of a row from the first to the last (`put_row`). It stops at the first which cannot be put: a NULL without an indicator (ORA-01405), a number too large (ORA-01455, ORA-01457, ORA-24353, ORA-24355, ORA-01426). What was put before stays.
+4. An error of the database in a row of an array fetch arrives with the rows before it. They are put, and SQLERRD(3) counts them.
+5. `tell` writes SQLCODE, SQLSTATE, SQLERRD(3), SQLERRD(5), SQLERRM and SQLWARN.
+6. WHENEVER acts on what `tell` wrote.
+
+## Decisions
+
+- **The rows before an error are given** (7-6, 8-8). SQLERRD(3) has their number, of a FETCH the running total (8-6). An answer has them as `rows` beside a negative `sqlcode`, only for host tables. Measured: the client has them in its buffers.
+- **Rows are fetched ahead as PREFETCH says** (5-13, 14-26), 1 by default from 8.1 on (`OracleOptions::rows_ahead`), so that an error or a warning of a row comes with the call which fetches its batch, as the client has it. Ruled out: always 0, which gives the error of the first row at FETCH while a program of Pro*COBOL has it at OPEN.
+  - Taken from the statement OPEN: the options before it in the text hold (`Inline`, crates/cobaltite-ir/src/sql.rs).
+  - A cursor which only FETCH into host tables reads, a query with a LONG or LOB column, SELECT INTO and cursor variables fetch nothing ahead.
+  - Where the number is not told (a scrollable cursor, MEMFORPREFETCH, both kinds of FETCH, no FETCH in the program) nothing is fetched ahead, and only an error is the point USQ121 (`ahead_doubt`).
+  - No registered point: 5-13 and 14-26 state that n rows come at OPEN, and the rows are fetched by the client and the database of Oracle, not by rules of Cobaltite. What is only measured (n + 1 rows in later batches, the NEXTVAL of rows which no FETCH gets, the statement which has the error of a later row) is told as measured in docs/using/input/databases.md.
+  - **An OPEN with the error of a row leaves the cursor not open**: a FETCH or CLOSE after it is USQ077, whose message names PREFETCH (`ahead_failed`, by the name of the cursor with its runtime context). It is the error of a row when rows were fetched ahead, the database takes the text of the query (`describe`), and the error is none of the execution itself (`NOT_OF_A_ROW`). Ruled out: to open it again without rows ahead, which would execute the query and lock its rows twice.
+  - **A cursor FOR UPDATE, as CURRENT OF makes one too, fetches nothing ahead**, whatever PREFETCH says (`rows_ahead`): PREFETCH only saves round trips (14-26), and a row given after the transaction ended contradicts 3-16. The database answers each FETCH, whatever ended the transaction. A FETCH into host tables reads the rows which it asks for. Ruled out: to raise ORA-01002 after the COMMIT and ROLLBACK which the program executes, as a COMMIT in a block or a procedure is not seen.
+  - In Java such a cursor is a REF CURSOR which a block opens by dynamic SQL (`openedForUpdate`): executeQuery fetches the first row, a REF CURSOR none before the first FETCH and one with each (`oci-jdbc-2.txt`, `J8.java`). The driver has parsed the text before, so its errors keep their number and offset. A scrollable cursor stays with executeQuery, as a REF CURSOR does not scroll: the driver keeps its rows (`jdbc-12.txt`), so after the end of the transaction which the runtime sees a FETCH is ORA-01002 there, and after a block, CALL or ROLLBACK TO it is refused (`scrolledAfterEnd`).
+  - Java has a buffer of its own (`Ahead`, crates/cobaltite-java/src/CobolDatabase.java), as JDBC fetches as many rows as it likes.
+- **A number too large** (4-31, Table 8-4) is ORA-01455 for an INTEGER, which every binary item is, ORA-01457 for DECIMAL and the DISPLAY of type 91, ORA-24353 for the other types of DISPLAY, and ORA-01426 for COMP-1 (`too_large_for`); COMP-2 holds each NUMBER. The guides have no code; it is measured, with what is left in the item.
+- **A text for a number** (4-31) is a number only from a column of characters. The cell of a DATE is a text too (`column_define`), which NLS_DATE_FORMAT can make all digits, so the type of the column decides, not the text.
+  - `columns_of` asks `Database::columns` for the types after the query is open and before a row is fetched, where a host variable is numeric. A type which is not converted ends the statement there with ORA-00932, as the server refuses it by the types: also for a NULL, without a row, and before any host variable gets something (`oci-17.txt`). For a cursor that is each FETCH, not OPEN, and it leaves the cursor at its row (`oci-18.txt`). In Java: `columnsOf` with `columnTypes`.
+  - `number_of_column` decides on each text, and `put_row` goes on with the number as with a NUMBER; ORA-03400 ends the statement as a number too large does (`Put::NoNumber`). In Java: `numberOfColumn`. Both do each line of crates/cobaltite-description/src/sql/texts-into-numbers.tsv.
+  - A text comes as bytes in Rust and Java. A character which is not ASCII makes it no number, whatever it is; Java looks at the bytes, of which the lead byte of each such character is above X'7F'.
+  - The decimal character of the session is asked for only where a text has a character which it can be (`with_decimal`).
+  - Not known, so refused: the errors of a release before 23, and the forms and types which the probes do not have. The text of ORA-03400 has the name of the external datatype: SQLERRMC is not known after it.
+  - Ruled out: taking the text wherever it looks like a number. A DATE would be stored where Oracle has ORA-00932.
+  - A query whose first row has an error of its own, beside a column of such a type: Java has that error, as JDBC executes the query with its first row.
+- **More decimals than the item has** are cut for INTEGER and DECIMAL (4-5), by whatever way the number comes (`number_for`, `host_number`), but a block; a scale of `EXEC SQL VAR` rounds (4-35).
+  - A DISPLAY is five types (Table 4-6 on 4-12): only 91, `SIGN LEADING SEPARATE`, is cut; 152, 153, 154 (the `PIC S9(n)` without a SIGN clause) and 172 are rounded, a half away from zero (`rounds_decimals`, `without_decimals`). Measured with each type (`oci-13.txt`); a measurement of 91 says nothing of the others.
+  - Ruled out: the digits which the client writes behind the item for a number below one unit (PHV-249). They destroy the item behind, and no program can rely on them.
+- **The sign of a number which is 0 in the item**: a DISPLAY keeps it, a DECIMAL and an INTEGER do not (`keep_sign`). A number below 0 for a DISPLAY without a sign is ORA-24355 at a query; elsewhere refused (`needs_a_sign`), before its size is looked at. RETURNING is such another place, though it comes as a row (`changes_rows`).
+- **COMP-1 and COMP-2 get the number of the client**, bit for bit (`as_oracle` in crates/cobaltite-runtime/src/floating.rs, `Cobol.asOracle` in Java). The guide does not tell which it is (4-5); the arithmetic gives each number of `oci-16.txt` and each FLOAT of the other probes.
+  - The digits of base 100: the first 8 in groups of 4 from the last one, each group times the nearest double of its power of 100, added from the first group on. The 9th digit rounds, from 50 on, only where the first one is below 10. Beyond an exponent of 15, or below -15, the sum is made at that and multiplied with 100, or 0.01, to the 64, 32, 16, 8, 4, 2 and 1.
+  - A COMP-1 is the nearest float of that double. No more than 9 of the digits count, so the cut number of `Value::Long` is enough.
+  - Ruled out: the nearest binary number. 13929 of the 99999 numbers from 0.01 to 999.99 have another one, 1.9 among them.
+- **NULL** fills a VARCHAR2 with blanks (4-8), though the client leaves the buffer as it was: the page is of Pro\*COBOL, the measurement of the client below it (`null_into`). `give_back` does the same for a block and CALL. A host variable which is sent as NULL and only read, or given to a parameter IN, gets nothing ("If a NULL is returned"): `raw_kept`, with the question of `raw_reads` to the database for an argument of a call. For a block or CALL with host tables or cursor variables the question is that of `table_reads`, a block which is not executed (`not_reached`, `without_cursors`). There an element goes in a CASE, as Oracle takes the element `(T(2))` in parentheses for a parameter IN OUT, though not the variable `(T)` (measured with Oracle Database Free 23.26.4). It is asked once for a host table, not for each element: the table is only read where each of its places only reads it, else each of its elements sent as NULL counts as returned. Where the question does not compile, as with a cursor variable of a strong type, or the interpreter of PL/SQL runs the block, an argument counts as returned.
+- **A block rounds** what it gives to a DECIMAL or DISPLAY (`rounded_by_block`, before `give_back`), and CALL cuts. That the host variable is a NUMBER(p,s) in the block is inferred: 3-3 of the PL/SQL User's Guide 10.2 has the rounding of such a NUMBER, and the client shows both (`oci-11.txt`). Oracle ends the block with ORA-06502 where the rounded number is too large; here the statement has run, so it is refused ("does not fit into").
+- **A DECIMAL of an SQLDA** whose format has fewer decimals than the number is the point USQ128 (`decimal_of_sqlda`): 11-14, to which 11-7 sends for the format, says that a scale rounds, 4-5 that a DECIMAL is truncated. SQLLIB is not measured, and a probe of the client cannot tell what SQLLIB passes to it. `unguaranteed` rounds.
+- **A refusal comes before any host variable of the statement is set**, whichever item and row it is for. `put_row` and `oracle_put_row` run over all rows with `is_check` first, by the same code which then puts them, and end where Pro*COBOL stops: at a NULL without an indicator (ORA-01405) and at a number too large. `give_back` and the REF DATA of an ANSI descriptor do so too. The statement itself has run by then: a refusal for RETURNING, a block or CALL comes after its changes in the database, which the program has not committed. The messages name the number which Oracle gave, not the cut one.
+- **A NUMBER of 39 or 40 digits** (SQL Language Reference 10.2, 2-10), as 1/3 and most quotients have, is a value of its own, `Value::Long`: `Decimal` holds 38 digits. It has the number cut to 38 digits and the text of all.
+  - A numeric item takes the cut one: an item has at most 38 digits, and to cut twice is to cut once. Ruled out: rounding to 38 digits (2/3 would end in 7), and a second field beside `Value::Number`, which a caller could leave out without a word.
+  - What needs all the digits is refused by `long_not_yet`. The bind of the PL/SQL interpreter takes the text.
+  - What is a NUMBER is told by its 20 pairs of digits from the point, not by its length (`oracle_value`). Only rows and `sets` for Oracle can have one (`given_by_oracle`); other answers and ODBC keep 38 digits.
+  - Java has the whole BigDecimal (`Value.longNumber`) and cuts it with `MathContext(38, DOWN)`.
+- **Warnings only with SQLCODE 0**: the client hides ORA-24347 behind ORA-01403.
+- **SQLWARN2** (8-9) with the row of a query. The client tells nothing for INSERT, UPDATE, DELETE, MERGE and CREATE TABLE ... AS SELECT (JDBC does), nor for CREATE MATERIALIZED VIEW (nor does JDBC), though 8-9 does not leave them out: the point USQ115 (`has_group_function`, the group functions of the SQL Language Reference; COUNT(*) and one with OVER are none).
+- **SQLWARN3** for fewer host variables than columns (8-9). For more, 8-9 ("the lesser of the two") and the sample program on 9-17 (an error) disagree: the point USQ116.
+- **SQLWARN5** for a static CREATE of a procedure, function, package or package body which does not compile (8-9, 6-16): ORA-24344 is a success with a warning. For other statements it is the point USQ120, after a block USQ115, as only SQLCODE and SQLERRM are to be relied on there (8-9).
+- **SQLSTATE** 01000, the class of warnings of Table 8-4, beside SQLWARN3, 4 or 5 alone.
+- **UPDATE and DELETE without WHERE**: 5-8 and E-66 have a flag, 8-9 has none for it, and the client gives no ORA-24348: the point USQ115, at the statement and at its PREPARE. With the release 8.0 it is SQLWARN4 (8.0.5, 9-25).
+- **Only the flags in doubt are marked** (`FlagsInDoubt`, `mark_not_known_part`), so that a look at SQLWARN1 goes on, in `run`, compiled programs and Java.
+- **`vendor/odpic-sys`**: ODPI-C drops the warning of a fetch, so its `dpiOci__stmtFetch2` keeps it. It also drops the error of FETCH LAST, and gives a row which is still in its buffer without asking the database; both are corrected, as 3-16 wants ORA-01002 there. Ruled out: asking the database again for NULLs, which is another statement.
+- **Java**: JDBC throws ORA-24344 of a block as an error, and has the error of the first row at the execution. The runtime tells both as OCI does. Where it reads rows of a query with a group function through DBMS_SQL, no warning is told: SQLWARN2 is then the point USQ115.
+- **NULL and no row**: 4-18 and 5-11 leave the host variables open. They keep their values, as the client leaves them.
+
+## Refusals
+
+| What | Where | Code |
+| --- | --- | --- |
+| the flags of SQLWARN in doubt, and SQLSTATE after a block which compiled something with errors, where the program looks at them | `flags_in_doubt`, `tell` | USQ115 |
+| more host variables than columns | `put_row`, before a host variable gets anything | USQ116 |
+| the FETCH after one which ended at a number too large or a text which is no number | `after_a_stop`, before the FETCH | USQ117 |
+| FETCH or CLOSE after an OPEN which had the error of a row fetched ahead | `not_closed`, before anything is sent | USQ077 |
+| an error of a row where the number of rows fetched ahead is not told | `ahead_doubt`, at the FETCH | USQ121 |
+| a NUMBER of 39 or 40 digits into characters, NUMBER, VARNUM or a hexadecimal COMP-1 or COMP-2 | `long_not_yet` | none: not supported yet, 4-5 and 4-8 say what they get |
+| a number with more decimals than the format of a DECIMAL in an SQLDA | `decimal_of_sqlda`, before a buffer gets anything | USQ128 |
+| a number below 0 for DISPLAY or COMP-3 without a sign | `too_large_for` | none: 4-12 only lists the datatype |
+| rows beside an error in an answer, without host tables | `answered` | none: a wrong description |
+| a text cut without an indicator with MODE=ORACLE and DBMS=NATIVE | `cut_refused` | none: 4-20 against 5-5 |
+
+## Known limits
+
+- The rows with the state `defect` are not right yet. Each has a program in `apps/cobaltite-cli/tests/oracle-defects`, and `defects_with_the_database` fails when one is right, so that its row is changed.
+- `FOR :n` of 0 is refused, though 8.0.5 (10-12) says that no rows are processed.
+- Rows of Java through DBMS_SQL (a JA16SJIS database) tell no warnings.

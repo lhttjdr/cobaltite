@@ -1,0 +1,1 @@
+as the rollback of ORA-02091 ended the transaction after the PREPARE of S1: only without MODE=ANSI

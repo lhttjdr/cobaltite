@@ -2,7 +2,7 @@
 
 本文是英文版 [`docs/using/numbers.md`](../../using/numbers.md) 的翻译，以英文版为准。
 
-二进制项的值的位数多于它的 PICTURE 而使程序停止时，因 [`MOVE` 中的索引](#索引的-move)被拒绝时，或[文字常量](#把文字常量传送到数字项)、[数字编辑项](#把数字编辑项传送到数字项)作为数字得到零时，应该修改或设置什么。
+二进制项的值的位数多于它的 PICTURE 而使程序停止时，因 [`MOVE` 中的索引](#索引的-move)被拒绝时，或[文字常量](#把文字常量传送到数字项)、[数字编辑项](#把数字编辑项传送到数字项)作为数字得到零时，应该修改或设置什么；还有哪些 Micro Focus 的数字会使程序停止，或[显示带负号的零](#带负号的零)。
 
 相关：[文件中的语义规则](../execution/semantic-rules.md) · [手册没有确定的行为](../unspecified-behaviour.md) · [文档目录](../README.md#文档目录)
 
@@ -163,7 +163,7 @@ warning: "1.5" does not represent an integer, so zero is moved to R (HRLHLHPDFA0
 ```
 
 - 数字不要加引号：`MOVE 1.5 TO R`。
-- `check` 把它报告为错误，id 是 `check.moves.not-integer`。它只检查 `MOVE`：对于 `INITIALIZE … REPLACING`，只有 `run`、`compile` 和 `java` 给出警告。
+- `check` 把它报告为错误，id 是 `check.moves.not-integer`。它检查 `MOVE` 和 `INITIALIZE … REPLACING`。
 - 使用指令 `RM` 时，字符按原样传送，所以既没有警告，也不会被拒绝。
 - 超过 38 个字符的文字，取最后 38 个。
 
@@ -269,3 +269,100 @@ not supported: MOVE ALL to N, as no page tells how many character positions a nu
 | `MOVE "1.5" TO R` | 停在该语句处，消息相同 | [得到零并给出警告](#把文字常量传送到数字项)，程序继续运行；`check` 报告错误，以 1 结束 |
 | 把含有 `N/A` 之类字符的编辑项传送到数字项 | 以错误 163（COBRT163）停止 | [得到零，且没有任何提示](#把数字编辑项传送到数字项)：如果程序依赖这种停止，请在 `MOVE` 之前检查字符 |
 | 把超过 31 个字符的文字传送到数字项 | 只计最后 31 个字符 | 计最后 38 个字符 |
+| 组项的 `PICTURE` 子句，例如 `01 A PIC X(3).` 之后有 `02 B PIC X.` | 可以运行，图像被忽略：`A` 的长度是 `B` 的长度 | 在任何方言下都在运行前拒绝：`A cannot have a PICTURE clause, as it has items in it`。请去掉该子句，或者改变下面各项的层号 |
+| 图像中有 `*` 的项的 `BLANK WHEN ZERO`，如 `PIC **9`，并使用级别 11 及以前的版本（`--dialect MF:SX-2.2`、`MF:NE-3.1`、`MF:OC-4.1`） | 能运行，该项为零时显示为空白 | 在运行之前被拒绝，因为这些版本默认是 `NOBWZSTAR`：`BLANK WHEN ZERO cannot be given for the picture **9, which has *`。请指定 `BWZSTAR`（级别 11），或去掉该子句。Object COBOL 4.1 及更早的版本中 `BWZSTAR` 也被拒绝，因为它需要 `EARLY-RELEASE` |
+| `cobaltite java`：`DIVIDE A BY Z GIVING R ON SIZE ERROR …`，其中 Z 为零而 A 中的字符不是数字，方言为 Micro Focus 或 IBM | 执行 `ON SIZE ERROR` 短语 | 程序停止，与 `run` 和编译后的程序相同：先读取 A（Micro Focus 为错误 163）。如果 A 可能含有其他字符，请在 `DIVIDE` 之前用 `IF A NUMERIC` 检查 |
+
+## 带负号的零
+
+负数的数字被截成零时，符号仍然保留："It is possible, therefore, for the numeric value to be zero but for the sign to be negative"（HRLHLHDPF60RS005）。`MOVE`、`COMPUTE` 和其他算术语句都是这样，适用于带符号的 `DISPLAY` 和 `COMP-3` 项，以及带 `+`、`-`、`CR` 或 `DB` 的编辑项。
+
+受影响的程序：把 -1 与 0 之间的数存入没有小数位的项，或把很小的负金额存入小数位较少的项。
+
+| 操作 | 旧版 | 现在 |
+| --- | --- | --- |
+| `-0.04` 存入 `PIC ---9` | `   0` | `  -0` |
+| `-0.04` 存入 `PIC 9.9CR` | `0.0  ` | `0.0CR` |
+| `-0.04` 存入 `PIC S9`，用 `DISPLAY` 显示 | `0+` | `0-` |
+| `-0.04` 在 `PIC S9 COMP-3` 中的字节 | `X"0C"` | `X"0D"` |
+
+这样的零在比较中等于零，`MOVE` 到另一个带符号的数字项时符号一起传送。把它 `MOVE` 到显示符号的编辑项会使程序停止，因为没有页面说明它在那里是否算作负数（[UAR022](../unspecified-behaviour.md#已登记的点)）。下面的程序显示 `  -0`，并在第二个到 `SHOWN` 的 `MOVE` 处停止：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. AMOUNTS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 AMOUNT PIC S9(3).
+       01 SHOWN PIC ---9.
+       PROCEDURE DIVISION.
+           MOVE -0.04 TO SHOWN
+           DISPLAY SHOWN
+           MOVE -0.04 TO AMOUNT
+           MOVE AMOUNT TO SHOWN
+           DISPLAY SHOWN
+           GOBACK.
+```
+
+消息为：
+
+```text
+not supported: moving zero with the sign of a negative number to or from a numeric-edited item (HRLHLHPDF40G, HRLHLHDPF60RS005)
+```
+
+要得到不带符号的零，先用该项做一次运算：`ADD 0` 的结果是零，不是负数。下面的程序显示 `  -0` 和 `   0`：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. AMOUNTS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 AMOUNT PIC S9(3).
+       01 SHOWN PIC ---9.
+       PROCEDURE DIVISION.
+           MOVE -0.04 TO SHOWN
+           DISPLAY SHOWN
+           MOVE -0.04 TO AMOUNT
+           ADD 0 TO AMOUNT
+           MOVE AMOUNT TO SHOWN
+           DISPLAY SHOWN
+           GOBACK.
+```
+
+`--unspecified UAR022=unguaranteed` 不修改程序也能得到同样的结果，并给出警告。
+
+## 其他会停止或被拒绝的数字
+
+| 程序中的情况 | 旧版 | 现在 | 应该怎么做 |
+| --- | --- | --- | --- |
+| 把 `BINARY-CHAR`、`BINARY-SHORT`、`BINARY-LONG` 或 `BINARY-DOUBLE` `MOVE` 到字符项或组项 | 最后 2、4、9 或 18 位，不带符号：`BINARY-LONG` 的 -12 得到 `000000012`，2147483647 得到 `147483647`。到组项时是它的字节 | 在运行之前拒绝，因为接收项必须是数字项或数字编辑项（HRLHLHPDFA02） | 先 `MOVE` 到编辑项，见下文 |
+| 从 4.0 起，把 `PIC X(8)` 的 `COMP-X` 或 `COMP-5` `MOVE` 到字符项，或与字符比较 | 按 18 位运行，更早的版本 `MOVE` 时是 20 位 | 在运行之前拒绝：18 位还是 19 位（[UAR021](../unspecified-behaviour.md#已登记的点)）；使用 `unguaranteed` 时为 18 位 | 先 `MOVE` 到 20 位的 `DISPLAY` 项 |
+| 位数为偶数的 `COMP-3`，第一个半字节不为零，例如 `PIC 9(4)` 中的 `X"12345F"` | `run` 得到 12345，Java 停止 | 程序在读取该数字处停止（[UAR020](../unspecified-behaviour.md#已登记的点)）；使用 `unguaranteed` 时为 2345 | 改正数据，或把该项多描述一位 |
+| 在 `UAR001=unguaranteed` 下用 `COMP-1` 或 `COMP-2` 项作指数，如 `4 ** F` | 指数去掉了小数点：1.5 当作 15 | 运行之前拒绝，因为该项的内容可能不是整数（[UAR004](../unspecified-behaviour.md#已登记的点)）；没有任何级别接受它 | 内容是整数时，先 `MOVE` 到 `PIC 9(4)` 这样的项，再用它作指数：内容为 2 时，`4 ** E` 是 16 |
+
+**第一个接收项必须足够大，否则数位或符号会丢失，而且没有任何提示：**
+
+- `BINARY-CHAR` 最多 3 位，`BINARY-SHORT` 5 位，`BINARY-LONG` 10 位，`BINARY-DOUBLE` 20 位。`PIC X(8)` 的项最多 20 位。
+- 带 `-` 的编辑项保留符号。带符号的 `DISPLAY` 项在传送到字符项时会丢失符号。
+
+下面的程序显示 `-2147483647` 和 `00000000000000000012`：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. DIGITS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 COUNT-L BINARY-LONG VALUE -2147483647.
+       01 COUNT-X PIC X(8) COMP-X VALUE 12.
+       01 COUNT-E PIC -(10)9.
+       01 COUNT-D PIC 9(20).
+       01 TEXT-X PIC X(20).
+       PROCEDURE DIVISION.
+           MOVE COUNT-L TO COUNT-E
+           MOVE COUNT-E TO TEXT-X
+           DISPLAY TEXT-X
+           MOVE COUNT-X TO COUNT-D
+           MOVE COUNT-D TO TEXT-X
+           DISPLAY TEXT-X
+           GOBACK.
+```

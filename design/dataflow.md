@@ -13,17 +13,20 @@ Cases: [cases/dataflow.tsv](cases/dataflow.tsv); the item after RETURNING of a C
 | `crates/cobaltite-semantics/src/uses.rs` | `Use`: item, access, statement, implicit or named. `Judge`: the remarks on items never used, never set, used too early | check, lint, graph, Java translation, `calls.rs` (names of programs in items) |
 | `crates/cobaltite-semantics/src/flow.rs` | `Flow`: the steps of a program and what follows each, with the case of the link | check, lint, graph, uses |
 | `crates/cobaltite-semantics/src/dataflow.rs` | Stores (files, tables, queues, maps, terminal) which a program reads and writes, and what goes in a CALL | `cobaltite dataflow`, graph |
+| `crates/cobaltite-semantics/src/initialize.rs`, `counts.rs` | What INITIALIZE sets, by category; the reads of the items of DEPENDING ON | `uses.rs`, graph |
+| `crates/cobaltite-semantics/src/return_code.rs`, `registers.rs`, `areas.rs`, `report_groups.rs`, `index_items.rs` | What only the graph has: an item for RETURN-CODE and one for each other special register, with their uses; what statements do with CD areas, the items of reports, sections with parameters, and the ORACA, contexts and descriptors of Pro\*COBOL; an item for each index-name. They are added to the model before the graph is made | graph |
 | `crates/cobaltite-graph/src/control.rs` | `Cfg`: the flow between statements only, basic blocks, `FLOWS_TO`, `PERFORMS` | graph |
 | `crates/cobaltite-graph/src/returns.rs` | `Frames`: what the execution of each performed range reaches, and where it comes back to | graph |
 | `crates/cobaltite-graph/src/data.rs` | `USES`, `OVERLAPS`, `REACHES` with `Definitions`, `READS`, `WRITES` of SQL and of files | graph |
+| `crates/cobaltite-graph/src/pieces.rs` | The bytes of each write and read, and where the writes are cut | graph |
 | `crates/cobaltite-graph/src/sql.rs`, `cics.rs`, `mq.rs`, `calls.rs` | tables and columns, containers, parameters of the MQI, `CALLS` and `PASSES` | graph |
 
 ## Data and states
 
 - `Access`: `Read`, `Write`, `Update` (the old value only makes the new one), `ReadWrite`, `Length`, `Any` (it is not known, or its address is used). `REACHES` starts at writes and ends at reads; `Any` is neither, unless the item is passed by reference.
-- `implicit`: the statement does not name the item; a clause of the file, SPECIAL-NAMES or the SQLCA does.
+- `implicit`: the statement does not name the item; a clause of the file or of a table, SPECIAL-NAMES or the SQLCA does.
 - `may_keep`: a write which may leave the old value: the records after a READ, or an item of a PERFORM which only gets a value when an inner one is done.
-- Steps of the flow: `Statement`, `Start` and `End` of a procedure, `Perform`, `Round` (what a PERFORM does after each round), `Finish`. Only statements are vertices of the graph.
+- Steps of the flow: `Statement`, `Start` and `End` of a procedure, `Perform`, `Round` (what a PERFORM does after each round; for TIMES the way back past the count), `Finish`. Only statements are vertices of the graph.
 - Storage: level 01 and 77 items; one which REDEFINES another is in its storage. The records of a file, and of the files with SAME RECORD AREA, are one storage (`first_there`).
 
 ## Steps
@@ -33,7 +36,7 @@ Cases: [cases/dataflow.tsv](cases/dataflow.tsv); the item after RETURNING of a C
 3. `returns.rs` walks each performed range on its own, from its first procedure to the end of its last one, and goes on after a PERFORM in it only if that comes back. A range is left at its own end, and at the end of a range around it which a GO TO reaches. What follows a PERFORM is reached from the end of its range, and from the end of each range which is performed at its very end, however deep. An I/O statement with a USE procedure is such a PERFORM.
 4. `handles.rs` puts the ways of CICS to the labels of HANDLE into the copy of the flow: from the commands, not from the HANDLE as `flow.rs` has them for `check` and `lint`, which only ask what can be reached. What may be active at a command is a set of facts (condition, key or abend; what is said for it; how many PUSH HANDLE are above it), carried along the edges. New ways bring new facts, so it is repeated until there are no further ways. A statement which ends with a program check hands the facts on to the label of HANDLE ABEND, without an edge. What the entries of the program do not reach is looked at after that, from where all of it is reached, so that the order of the paragraphs does not count; it changes nothing for what is reached. `cics_conditions.tsv` has the conditions of each command, from its page in the reference, and which of them do not end the task by default, so that ERROR does not stand for them. DSIDERR is taken for FILENOTFOUND, and a condition which no row has is possible at every command (`handle-condition`).
 5. `control.rs` leaves out the steps which are no statements and joins what is before and after them. For the data (`Cfg::nodes`) each `Round` stays: what a PERFORM adds and tests there comes after its body. The conditions of a PERFORM VARYING are a node after its statement (`Cfg::tests`): FROM comes once before them, and a round comes back to them only.
-6. `data.rs` runs the reaching definitions over that graph: a write goes on until a statement surely gives all of its storage another value. The writes of one storage are a range of bits, ordered by the place in the record.
+6. `data.rs` runs the reaching definitions over that graph: a write goes on until a statement surely gives all of its storage another value. `pieces.rs` tells the bytes of each write and read: of an element or a part where literals say it (`shared::part`), else of the item, with all elements of its table. The writes are cut where a sure write begins or ends (`Cuts`), a bit for each piece, so that a sure write ends whole pieces. The pieces of one storage are a range of bits, ordered by the place; behind them are the writes of which the bytes are not known, which only a write of the item or of a group around it ends. The bits are solved in portions of at most 256 MB. Bytes alone do not tell for two items of one table, which can lie between each other: `share_storage` is asked too.
    - `address.rs` tells for each node which items a record of the linkage section stands for after SET ADDRESS OF. A write by its name is put into the storage of these too, and a read by its name looks there as well.
    - `again.rs` tells which programs of the file are called again. For these, one more node leads from where the program goes back to its entries; it lets only through what stays from one call to the next. `shared.rs` does so for a program that other files call. Where the source does not tell it, the flow is run a second time as if it were so, and `next-call` is told if that adds an edge.
    - `shared.rs` also has the data of classes and objects. What is there where a method goes back, and at each statement which can invoke another one (`again::leaves_file`), is one set for all methods: it is there when a method starts and after such a statement. The set grows until it does not change. Objects are not told apart (DFL-494 to 502, 506, 509 to 511, 516, 517, 519, 523).
@@ -43,6 +46,11 @@ Cases: [cases/dataflow.tsv](cases/dataflow.tsv); the item after RETURNING of a C
 ## Decisions
 
 - A write that may fail ends no earlier write: READ INTO, ACCEPT, STRING, arithmetic with ON SIZE ERROR. After an unsuccessful READ the record area is undefined (HRLHLHPDFB02), so its old contents are a possible source.
+- INITIALIZE writes what it sets (`initialize.rs`): with REPLACING or VALUE and without DEFAULT there is a `Use` for each item of the categories, which `check` and `lint` have too; else one of the group, which the graph cuts into runs of bytes without FILLER, REDEFINES and index data items (HRLHLHPDF90B; DFL-009, 010, 614 to 617). Whether pointers are set depends on the level and on INITPTR, so they are written and end nothing.
+- `MOVE T(1) TO T(2)` is one `Update` of T. The places read are those of the other names of T in the statement, all of T where one of them is not told by literals (DFL-610, 771).
+- No page of Micro Focus tells whether a contained program has the RETURN-CODE of the one around it (head of `crates/cobaltite-rules/rules/MF-run.toml`). The graph takes it as shared, so that no edge is missing, and tells `register` in `unknown` of the item where a contained program names it or calls (DFL-634).
+- The item of DEPENDING ON is an implicit read where the group is used (`counts.rs`; HRLHLHPDF40F; DFL-064, 204, 603 to 606, 618, 619, 625, JOD-035), also for its length. `NOODOSLIDE` counts a group with something behind the table as always of the greatest length; the graph has the read there too, as the same page has the other rule beside it, so there can be one too much and none too little. `check` does not look at implicit uses.
+- A write of a group whose tables an item outside counts is two pieces: up to the least number of occurrences it surely gives a value, behind that it may not (`counted_from_outside`, `counted_from` in `pieces.rs`; DFL-768). With the item in the group it is one write (DFL-769).
 - What a clause of a file names is read, set or `Any` by the statement and the access mode (`Finder::role`). `Any` stays where the page of the statement does not say that it is read or set, as for the keys with CLOSE.
 - What is not known is told (`unknown` of the statement), and its edges are left out.
 - What `check` refuses is still exported, so the graph tells it. A dereference without known storage reads its pointer (`Program::unknown_dereferences`, `pointer`). A refused FDCLEAR makes the WRITE one which may clear (`Program::may_clear`, `option`). All other refused options are on the program (`refused_options`).
@@ -56,12 +64,110 @@ Cases: [cases/dataflow.tsv](cases/dataflow.tsv); the item after RETURNING of a C
 - GETTER and SETTER of a property are entered each on its own, as the methods of a class are (`find_divisions` in `flow.rs`; DFL-518, 536 to 538, 542).
 - A command goes to the label of HANDLE ABEND also with RESP, and each command with a condition does: the program which LINK starts may abend, and so may the command (SC34-7401-00, p. 372). An edge from each statement for a program check would make a block of each statement, so those are told by `abend` instead.
 - A CALL has no edge to the labels: the called program has its own (CBLPSHPOP, SC34-7401-00, p. 27), or its condition is an error.
+- RETURN-CODE is no item of the source, so `check`, `lint`, the run and `flow-trace` have none; `add_return_code` gives the model of a graph one, as the last item of the outermost program and with GLOBAL, so that no other id changes and `shared.rs` follows it through contained programs (DFL-588). Only where it is named: a vertex for each program with a CALL would tell nothing. A CALL is a write which ends the earlier ones, whatever program it goes to (DFL-586 to 602): the rule is of the CALL, in each dialect. In a contained program it may keep, as what that writes is the same register.
+- What a CALL does with RETURN-CODE is told on the CALL in every program (`sets_return_code`), and a program which hands a value on without a statement that reads it has `hands_on_return_code` (DFL-633 to 635, 762 to 767). What is not known is told in a program which does not name it too (DFL-775, 777). EXEC SQL in a program for IBM is such a statement (DFL-774 to 776), and a service of Language Environment with OMITTED may leave the register (DFL-772, 773). An item in each program with a CALL would be noise, and no mark a value lost without a word.
+- An index-name is a `DataItem` of its own, not in the record of its table (HRLHLHPDF40F; DFL-002 to 008, 213, 622 to 626). `Program::index_uses` keeps its uses apart, so `check` and `lint` have no item more. SEARCH reads and sets the first index of the table, or the one after VARYING if it is of the table; SEARCH ALL ignores what was there (HRLHLHPDFC01).
+- `FUNCTION LENGTH(X)` is `Length`, as `LENGTH OF X` (DFL-063, 211, 627), but `Read` for an item with DYNAMIC LENGTH, whose value has the length.
+- The count of TIMES is a node of its own before the rounds, which come back behind it (HRLHLHPDFB01; DFL-071, 628).
+- Writes in statements which `Flow::reach` does not reach are taken off the reads which it does reach, at the end (`never_executed`; DFL-077, 629). Not where the flow is not complete.
+- USE GLOBAL is told and not followed: an I/O statement of a contained program without a procedure of its own has `use-global` (DFL-289).
+- The entries of a screen are kept with their items (`ScreenEntry`); DISPLAY and ACCEPT of one take those from it to the next of the same level (DFL-035, 630). What ACCEPT sets may keep. The uses are implicit, so `check` says what it did. A screen has no vertex.
+- Which ACCEPT sets the CRT STATUS follows `Lowerer::is_for_screen` of the run for Micro Focus (`Finder::is_on_screen`; DFL-183, 631, 632); for other dialects each of the format for screens does.
 - `check` counts `Any` as use and as value, so it says nothing where the use is not known; the graph gives `any` and no `REACHES`.
 - The expectations are written from the manual, before the output is looked at, and are compared by a test: `apps/cobaltite-cli/tests/graph_cases.rs`. The lines `defect` of `expected.tsv` are what the graph does not have yet; one that holds fails the test, so the table cannot stay behind the code.
 - The edges of a case are compared for the statements and items which its lines name. Others in its program are not looked at; the whole output is pinned by the fixtures in `apps/cobaltite-cli/tests/graph/*/expected.jsonl`.
 
 - A return goes only to a PERFORM whose range comes to its end (HRLHLHPDFB01): none through a PERFORM which is never executed, or which follows one that never comes back. The graph has one vertex for a statement, not one for each PERFORM: a paragraph performed from two places returns to both.
 - The end of an outer range which a GO TO reaches out of an inner one counts as a return of the outer one, for every dialect. With PERFORM-TYPE"MF" only the innermost end does (HRCDRHCDIR53), so there the edge may be more than the run does.
+
+### Special registers and CD areas (DFL-640 to 657, 667 to 673, 681 to 693, 701 to 704, 778 to 784, 786, 788)
+
+- **A register is an item of the graph where a program which shares it names it**: `data:P/SORT-RETURN` with `special_register`, by the same way as RETURN-CODE. Else each SORT and each command of CICS would have uses of items which nobody looks at.
+- A register that is GLOBAL in the outermost program belongs to that one, also if only programs in it name it: SORT-RETURN, TALLY, the registers of SORT, XML and JSON of IBM (Language Reference 6.4, pp. 21 to 28; DFL-681, 683), JSON-CODE and JSON-STATUS of Micro Focus (HRLHLHCLANU020 of ED 10.0; DFL-684).
+- No page of Micro Focus tells this for SORT-RETURN. The graph takes it as shared, so that no edge is missing, and tells `register` (DFL-682).
+- `LINAGE-COUNTER` is one for each file with `LINAGE` (HRLHLHPDF40E; DFL-644).
+- WHEN-COMPILED, CURRENT-DATE, TIME-OF-DAY, SHIFT-IN and SHIFT-OUT are values and no items (DFL-650).
+- PROGRAM-STATUS of NetCOBOL is RETURN-CODE by another name (Language Reference V11.1, 2.3.12; DFL-704).
+- PAGE-COUNTER and LINE-COUNTER are one for each report (HRLHLHRWRI0K, HRLHLHRWRI0L): that of the qualifier, the one in whose entries the name is, or the only one (DFL-651, 751, 757).
+- A register whose writers are not known here tells `register`: DEBUG-ITEM and its fields, and the fields of the EIB whose page names no command (DFL-656).
+
+| Statement | Reads | Sets |
+| --- | --- | --- |
+| SORT and MERGE of files | for IBM SORT-CONTROL, SORT-MESSAGE, SORT-CORE-SIZE and SORT-MODE-SIZE, and SORT also SORT-FILE-SIZE | SORT-RETURN |
+| RELEASE, RETURN | SORT-RETURN | |
+| OPEN of a file with LINAGE, for any mode | | its LINAGE-COUNTER |
+| WRITE of it; with ADVANCING PAGE | its LINAGE-COUNTER; nothing | the same |
+| EXAMINE ... TALLYING | | TALLY |
+| XML PARSE | XML-CODE, as the processing procedure left it | XML-CODE, XML-EVENT, XML-TEXT, XML-NTEXT and the others of the event |
+| XML GENERATE; JSON GENERATE; JSON PARSE | | XML-CODE; JSON-CODE; JSON-CODE and JSON-STATUS |
+| Each command of CICS | | EIBFN, EIBRCODE, EIBRESP, EIBRESP2 |
+| RECEIVE, RECEIVE MAP, CONVERSE of CICS | | EIBAID, EIBCPOSN |
+| RECEIVE of a terminal | | EIBCOMPL, EIBRECV (DFL-701) |
+| START and POST without REQID; START with NOCHECK and START ATTACH, to nulls | | EIBREQID (DFL-702, 786) |
+| commands with a resource (Table 19 of the reference, p. 904); commands for files | | EIBRSRCE; EIBDS (DFL-703). SYNCPOINT is not in the table, so it leaves EIBRSRCE: this follows from the table, no sentence says it |
+| ASKTIME | | EIBDATE, EIBTIME |
+| INITIATE | | PAGE-COUNTER, LINE-COUNTER |
+| GENERATE, TERMINATE | PAGE-COUNTER, LINE-COUNTER | the same, or they stay as they were |
+
+- SORT of a table reads and sets none of these (DFL-642, 689). For Micro Focus the five registers for SORT hold only spaces or zeros, so SORT has no use of them (HRLHLHCLANU020; DFL-690).
+
+The fields of a CD are items already. Their uses are `implicit`, and those of a clause that is not written are left out:
+
+| Statement | Reads | Sets |
+| --- | --- | --- |
+| RECEIVE of an input CD | queue and sub-queues | these, date, time, source, length, end key, status key |
+| ACCEPT MESSAGE COUNT | queue and sub-queues | count, status key |
+| ENABLE, DISABLE INPUT; with TERMINAL | queue and sub-queues; source | status key |
+| SEND | destination count, length, destinations | status key, error keys |
+| ENABLE, DISABLE OUTPUT, PURGE | destination count, destinations | status key, error keys |
+| RECEIVE of an I-O CD | terminal | date, time, length, end key, status key |
+| SEND of an I-O CD | terminal, length | status key |
+| ENABLE, DISABLE I-O TERMINAL, PURGE of an I-O CD | terminal | status key |
+
+- SEND also reads the item of its end indicator and that of ADVANCING (DFL-672, 784).
+- That PURGE reads the destination count follows from the destinations which it reads; no page says it.
+- An error key is set only where a destination is not known (General Rule 23), and RECEIVE may set nothing (NO DATA) or fill only a part of its item: the earlier write reaches the read after it too (DFL-782, 783, 788).
+- With FOR INITIAL the MCS has set the queues before the first statement: the field tells `register` (DFL-780).
+- Names by position, without clauses, are the same fields (DFL-781).
+
+### Sections with parameters (DFL-663 to 665, 694, 695)
+
+- PERFORM reads the argument and sets the parameter; at the return it reads the item of RETURNING in the header, and sets that of its own RETURNING.
+- BY REFERENCE: the parameter is another name of the argument, so the use is `u`, as for CALL. PERFORM gives the parameter its value, and a write in the section reaches the reads of the argument after the PERFORM as a write of the PERFORM. BY CONTENT: a copy, so the item is only read.
+- Where the modes of the two differ, that of the section counts (GUID-B798A606, example 6).
+
+### Pro\*COBOL: contexts, ORACA, descriptors (DFL-658 to 661, 674 to 680, 696 to 700, 705 to 709, 785, 787)
+
+- CONTEXT USE is a directive: it counts for the statements behind it in the source, whatever the flow is, until the next one or DEFAULT, also in the next program of the file (guide, 12-6; DFL-785). It has a use of the context though it is not executed: it is the place where the source names the item.
+- What the data flow has of a CD, the ORACA, contexts and descriptors is only in the model of a graph (`areas.rs`), as the registers (`registers.rs`): `run` and `check` do not see it.
+- With `ORACA=YES` statements read the flags of the ORACA, which only the program sets, and set the fields which tell about the statement (8-18 to 8-20). Without it the ORACA has no uses (DFL-709).
+- Only CONNECT reads ORAHCHF (8-19; DFL-705). COMMIT and ROLLBACK also set the numbers of the cursor cache (8-20).
+- Whether the text is saved depends on ORASTXTF, so ORASTXT may keep that of an earlier statement (DFL-706). The text of CONNECT, FETCH and COMMIT is not saved, so they neither read ORASTXTF nor set ORASTXT (DFL-707).
+- The page names these three as examples ("such as"). For ROLLBACK, OPEN and CLOSE it settles nothing: they are taken as statements which may save it, so that no edge is missing, and tell `oraca-text` (DFL-708).
+- A descriptor of ANSI dynamic SQL is no item and has no vertex. SET DESCRIPTOR reads the items and copies their values, GET DESCRIPTOR sets items. With REF it has the address: the statements which use the descriptor use the items then, where its name is a literal; else `address` is told.
+- That a value goes from SET DESCRIPTOR to EXECUTE, and from FETCH to GET DESCRIPTOR, is not shown.
+- The SQLDA of Method 4 is a group of the program: DESCRIBE is `u`, OPEN and FETCH read it. The buffers are behind its addresses: `address`.
+
+### Reports (DFL-075, 747 to 758)
+
+What GENERATE and TERMINATE do with the items of the REPORT SECTION is only in the model of a graph (`report_groups.rs`). The uses are `implicit`, of all groups which the statement can present: whether a control breaks or a page is full is not known.
+
+| Statement | Reads |
+| --- | --- |
+| GENERATE of a DETAIL | the controls; the addends of SUM without UPON and with UPON for this DETAIL; what the entries of the report, page and control headings, the page footing, the control footings but FINAL, and this DETAIL name |
+| GENERATE of the report | the same without the entries of a DETAIL (HRLHLHRWRI11, rule 11d). SUM with UPON counts for the only DETAIL, "as though a GENERATE data-name statement were being executed" |
+| TERMINATE | what the entries of the page heading and of all footings name; no addend |
+
+- During TERMINATE a control in the SOURCE of a control footing or the report footing has the value which the last GENERATE saved (HRLHLHRWRI11): no read there (DFL-750).
+- INITIATE has no use but those of the counters.
+- USE BEFORE REPORTING is performed inside the statement, before the lines of its group: `use-reporting`, not followed (DFL-753, 754).
+
+### Options of CICS (DFL-048 to 062, 101, 710 to 714)
+
+- `cics_options.tsv` has for each command of the CICS TS 5.3 reference what its options do with their arguments, with the pages. The command is the longest one whose words are there. An option which that one does not have is looked up in the shorter ones; a command without its second word, as READQ, has what all of its forms agree on.
+- What other options decide is in `cics_access`: a length is only set with SET, or with MAXLENGTH and MAXFLENGTH of RECEIVE and CONVERSE; RIDFLD of WRITE is set with RBA and XRBA; ITEM of WRITEQ TS is read with REWRITE.
+- `run` and `check` have the same uses here.
+- INQUIRE of the system programming interface reads the name after its second word, sets it with NEXT, and sets the rest. SYSID, POOLNAME, EXIT and ENTRYNAME, and the options of SET, stay `any`.
 
 ## Refusals
 
@@ -72,11 +178,12 @@ None: a program that cannot be analysed has `analysed: false` and the reason in 
 Not yet, with the rows (`defect`) which show each:
 
 - Whether a program is called again by a program of another file, or while it, or a program of the file which it calls, calls one: told as `next-call` where it matters (DFL-379, 385, 399, 401, 485 to 488).
-- Between programs: USE GLOBAL (DFL-289); EXTERNAL storage between source files, told as `external` (DFL-357, 386, 387); a program that is passed a GLOBAL item and uses it by its own name, told as `alias` (DFL-402).
+- Between programs: USE GLOBAL, told as `use-global` (DFL-289); EXTERNAL storage between source files, told as `external` (DFL-357, 386, 387); a program that is passed a GLOBAL item and uses it by its own name, told as `alias` (DFL-402).
 - Between classes: inherited data, properties and items which are not private are told as `external` (DFL-503 to 505, 512, 513); an item of the object passed to a method which also uses it by its name as `alias` (DFL-507, 508).
 - Data by WITH DATA of a class that is not found: told as `inherited-data` (DFL-514, 515).
 - The member after `::` is not looked up in the class of the object: a name that is no item of the object itself is taken as a property which can have statements (DFL-516, 517, 519), so `REACHES` can have too much there, not too little.
 - An item STATIC of a class of another file, `TYPE C::N`, is told as `member` (DFL-568), and so is one which a class inherits, by the name of that class (DFL-575).
-- Index-names, screens, the Report Writer, OCCURS DEPENDING ON (DFL-002 to 008, 035, 064, 075, 204, 213).
-- Options of CICS whose direction is not known (DFL-048, 050 to 062, 101).
-- Places in the storage: writes are ended by item, not by bytes (DFL-009, 010, 012, 013, 065 to 069, 071, 074, 169).
+- A sum counter of a report is no item, so what it takes from its addends and where it is shown is not in the graph. USE BEFORE REPORTING is told as `use-reporting`.
+- An item behind a table with DEPENDING ON, whose place the count tells with ODOSLIDE.
+- Options of CICS which are not in the reference: those of SET and some of INQUIRE stay `any`.
+- A paragraph performed from two places gives what is written before the second PERFORM to what follows the first: one edge too much (DFL-068).

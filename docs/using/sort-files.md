@@ -20,7 +20,8 @@ Dialects: `MF`, `IBM`, `RM` and `ISO:1985`. For `GC` only a `READ` of a closed f
 | an error in a file of `USING` or `GIVING` with a `USE` procedure | the run ended with `… for SORT failed with the status …` | the `USE` procedure is performed |
 | the same without a `USE` procedure | the run ended | as before |
 
-- If the `USE` procedure puts 16 in `SORT-RETURN`, `SORT` ends and the statement after it follows. If it comes to its end without that, the run ends: `not supported: SORT and MERGE after the USE procedure for … came to its end, …`.
+- For `MF`, `SORT` goes on when the `USE` procedure comes to its end; [files](files.md) tells how, how 16 in `SORT-RETURN` ends it, and where the run stops.
+- For the others the run ends then: `not supported: SORT and MERGE after the USE procedure for … came to its end, …`. For `IBM`, 16 in `SORT-RETURN` ends the `SORT` instead, and the statement after it follows.
 - A `SORT` in a program which such a procedure calls is executed, not refused: a known limit.
 
 The manuals ask for it: Micro Focus on `SORT` and `MERGE` (HRLHLHPDFC04, HRLHLHPDFA01) and on `SORT-RETURN` (HRLHLHCLANU020), Enterprise COBOL 6.4 Language Reference, pp. 396 and 447 to 453, and RM/COBOL 12 Language Reference, pp. 346 and 410. X3.23-1985 has the same rules.
@@ -114,4 +115,4 @@ Let the procedure come to its end, and write what follows after the first `SORT`
 - Write the second `SORT` before the first one, or after it. In the example its line goes before that of `sort s1`, and the program shows `01` and `03`.
 - If it needs the records which the procedure returns, write them to a file there, and sort that file after the first `SORT`.
 - In `MERGE`, give each file once. To write over a file which is read, name another one after `GIVING` and rename it afterwards.
-- In a `USE` procedure for a file of `USING` or `GIVING`, end the program with `stop run`, or for `MF` and `IBM` `move 16 to sort-return`. `RM` and `ISO:1985` have no `SORT-RETURN`.
+- In a `USE` procedure for a file of `USING` or `GIVING`, end the program with `stop run`, or for `MF` and `IBM` the `SORT` with `move 16 to sort-return`. For a `MERGE` of `MF` only `stop run` does it. `RM` and `ISO:1985` have no `SORT-RETURN`.

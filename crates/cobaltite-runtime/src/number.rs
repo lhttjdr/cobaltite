@@ -106,9 +106,14 @@ pub(crate) fn without_spaces_zero<T>(f: impl FnOnce() -> T) -> T {
     out
 }
 
-/// [MF] Whether a binary item with more digits than its picture is the point UAR013 where its characters are asked for,
-/// before the run unit starts, and whether a text which is moved to a number counts with 38 digits, the most a number has
-/// (HRLHLHPDF40G). For the other dialects the last digits of the picture are taken, and 31 of a text.
+/// [MF] Whether numbers have these rules of Micro Focus, before the run unit starts:
+/// - a binary item with more digits than its picture is the point UAR013 where its characters are asked for; for the other
+///   dialects the last digits of the picture are taken;
+/// - a text which is moved to a number counts with 38 digits, the most a number has (HRLHLHPDF40G); 31 for the others;
+/// - the sign of a negative number stays when its digits are cut to zero: "the sign is moved into the receiving item
+///   independently of any truncation of the absolute numeric data. It is possible, therefore, for the numeric value to be
+///   zero but for the sign to be negative" (HRLHLHDPF60RS005);
+/// - COMP-3 with an unused half byte which is not zero is the point UAR020.
 pub fn set_micro_focus_numbers(on: bool) {
     MICRO_FOCUS_NUMBERS.with(|b| b.set(on));
 }
@@ -116,6 +121,60 @@ pub fn set_micro_focus_numbers(on: bool) {
 /// The most digits which a text has as a number.
 pub(crate) fn most_digits_of_text() -> usize {
     if MICRO_FOCUS_NUMBERS.with(|b| b.get()) { 38 } else { 31 }
+}
+
+/// [MF] Whether zero can have the sign of a negative number (HRLHLHDPF60RS005).
+pub(crate) fn zero_keeps_its_sign() -> bool {
+    MICRO_FOCUS_NUMBERS.with(|m| m.get())
+}
+
+/// Whether a number is below zero, for the sign of what is left of it.
+pub(crate) fn is_below_zero<A: Arithmetic>(number: &A) -> bool {
+    number.order(&A::from(Decimal::ZERO)).is_lt()
+}
+
+/// [MF] COMP-3 has an unused half byte, `half`, which is not zero: decided with the policy of the running program (UAR020), `Err` with
+/// the refusal. Where it is accepted, the half byte is no digit of the number.
+fn unused_half(half: u8) -> Result<(), Fault> {
+    use cobaltite_rules::unspecified::Policy;
+    match crate::running::decide("UAR020", &Policy::default()).noted() {
+        Ok(_left_out) => Ok(()),
+        Err(_) => Err(Fault::UnusedHalf(half)),
+    }
+}
+
+/// What [`Fault::UnusedHalf`] says; the Java translation throws the same text.
+pub fn unused_half_text(half: u8) -> String {
+    use cobaltite_rules::unspecified::{Decision, Policy};
+    let place = format!(
+        "not supported: reading a COMP-3 item whose first half byte, which none of its digits uses, is {half:X} and not zero \
+         (HRLHLHCLANU942, HRLHLHDPF60RU033)"
+    );
+    match crate::running::decide("UAR020", &Policy::default()) {
+        Decision::Refuse(r) => r.with(&place),
+        Decision::Accept { .. } => unreachable!("internal error: UAR020 is accepted here"),
+    }
+}
+
+/// [MF] Zero with the sign of a negative number is moved to or from a numeric-edited item which shows signs: decided with
+/// the policy of the running program (UAR022), `Err` with the refusal. Where it is accepted, it is zero without a sign.
+pub(crate) fn negative_zero_edited() -> Result<(), Fault> {
+    use cobaltite_rules::unspecified::Policy;
+    match crate::running::decide("UAR022", &Policy::default()).noted() {
+        Ok(_not_negative) => Ok(()),
+        Err(_) => Err(Fault::NegativeZero),
+    }
+}
+
+/// What [`Fault::NegativeZero`] says; the Java translation throws the same text.
+pub fn negative_zero_text() -> String {
+    use cobaltite_rules::unspecified::{Decision, Policy};
+    let place = "not supported: moving zero with the sign of a negative number to or from a numeric-edited item \
+                 (HRLHLHPDF40G, HRLHLHDPF60RS005)";
+    match crate::running::decide("UAR022", &Policy::default()) {
+        Decision::Refuse(r) => r.with(place),
+        Decision::Accept { .. } => unreachable!("internal error: UAR022 is accepted here"),
+    }
 }
 
 /// How the run unit reads DISPLAY numbers whose bytes are not digits, before it starts: by
@@ -453,6 +512,18 @@ impl Number {
                 }
                 // With 38 digits the half byte which no digit uses can make 39 of them, more than a number has.
                 let value = value.filter(|v| *v < power(38)).ok_or(Fault::NotNumeric)?;
+                // [MF] "Any unused half bytes are set to zero" (HRLHLHCLANU942); with another one the contents are not
+                // valid, and no page tells what becomes of them.
+                let value = match bytes[0] >> 4 {
+                    half @ 1.. if self.digits % 2 == 0 && bytes.len() == self.digits as usize / 2 + 1 && zero_keeps_its_sign() => {
+                        if last & 15 <= 9 {
+                            return Err(Fault::NotNumeric);
+                        }
+                        unused_half(half)?;
+                        value % power(self.digits)
+                    }
+                    _ => value,
+                };
                 match last & 15 {
                     0..=9 => return Err(Fault::NotNumeric),
                     half if self.signed && self.signs.packed_negative(half) => -value,
@@ -842,10 +913,57 @@ impl Number {
         (!valid).then_some((at, new))
     }
 
+    /// [MF] The class test NUMERIC of a COMP-3 item with an unused half byte which is not zero is the point UAR020 too.
+    pub fn refuses_unused_half(&self, bytes: &[u8]) -> Result<(), Fault> {
+        match self.repr {
+            Repr::Packed => self.get(bytes).err().filter(|f| matches!(f, Fault::UnusedHalf(_))).map_or(Ok(()), Err),
+            _ => Ok(()),
+        }
+    }
+
+    /// [MF] Whether an item like this has the sign of a negative number whose digits are cut to zero (HRLHLHDPF60RS005):
+    /// one with digits and a sign, and not a binary one.
+    pub fn has_sign_of_zero(&self) -> bool {
+        self.signed && matches!(self.repr, Repr::Zoned(_) | Repr::National(_) | Repr::Packed | Repr::Decimal)
+    }
+
+    /// [MF] Whether it is zero with the sign of a negative number (HRLHLHDPF60RS005). Not where the bytes are no number.
+    pub fn is_negative_zero(&self, bytes: &[u8]) -> bool {
+        if !self.signed || !zero_keeps_its_sign() {
+            return false;
+        }
+        if let Some(n) = self.narrow() {
+            return charset::as_ascii(|| n.is_negative_zero(&narrow(bytes)));
+        }
+        if self.is_ebcdic() {
+            let ascii = charset::ascii_view(bytes);
+            return charset::as_ascii(|| self.is_negative_zero(&ascii));
+        }
+        let has_minus = match self.repr {
+            Repr::Zoned(_) => self.zoned(bytes).1,
+            Repr::Packed => bytes.last().is_some_and(|b| self.signs.packed_negative(b & 15)),
+            Repr::Decimal => bytes.last().copied().is_some_and(|b| Some(b) == self.signs.decimal(true)),
+            _ => false,
+        };
+        has_minus && self.get(bytes).is_ok_and(Decimal::is_zero)
+    }
+
     /// Stores a number, aligned by the decimal point. If digits are lost at
     /// the front that is a size error: it tells so and does not store
     /// anything if `checked`, and otherwise stores the others.
     pub fn put(&self, bytes: &mut [u8], number: impl Arithmetic, rounded: bool, checked: bool) -> bool {
+        self.put_signed(bytes, number, rounded, checked, false)
+    }
+
+    /// The same for a MOVE or an arithmetic statement: [MF] the sign is moved independently of the digits which are cut
+    /// (HRLHLHDPF60RS005).
+    pub fn put_result(&self, bytes: &mut [u8], number: impl Arithmetic, rounded: bool, checked: bool) -> bool {
+        let is_below_zero = zero_keeps_its_sign() && is_below_zero(&number);
+        self.put_signed(bytes, number, rounded, checked, is_below_zero)
+    }
+
+    /// The same; `minus`: it has the sign of a negative number, also if it is stored as zero.
+    pub(crate) fn put_signed(&self, bytes: &mut [u8], number: impl Arithmetic, rounded: bool, checked: bool, minus: bool) -> bool {
         let value = number.digits(self.scale, rounded);
         let bits = 8 * bytes.len() as u32;
         if let Repr::Wrapped { .. } = self.repr {
@@ -853,7 +971,7 @@ impl Number {
                 return false;
             }
             let value = value % (BigInt::from(1) << bits);
-            self.write(bytes, lowest_bits(value));
+            self.write(bytes, lowest_bits(value), false);
             return true;
         }
         let value = if self.signed { value } else { value.abs() };
@@ -882,7 +1000,7 @@ impl Number {
                 value % range
             }
         };
-        self.write(bytes, lowest_bits(value));
+        self.write(bytes, lowest_bits(value), minus && self.signed);
         true
     }
 
@@ -917,16 +1035,18 @@ impl Number {
         }
     }
 
-    fn write(&self, bytes: &mut [u8], value: i128) {
+    /// `minus`: with the sign of a negative number, also if it is zero.
+    fn write(&self, bytes: &mut [u8], value: i128, minus: bool) {
+        let minus = minus || value < 0;
         if let Some(n) = self.narrow() {
             let mut all = vec![0; bytes.len() / 2];
-            charset::as_ascii(|| n.write(&mut all, value));
+            charset::as_ascii(|| n.write(&mut all, value, minus));
             bytes.copy_from_slice(&widen(&all));
             return;
         }
         if self.is_ebcdic() {
             let mut ascii = vec![0; bytes.len()];
-            charset::as_ascii(|| self.write(&mut ascii, value));
+            charset::as_ascii(|| self.write(&mut ascii, value, minus));
             bytes.copy_from_slice(&charset::from_ascii_view(&ascii));
             return;
         }
@@ -940,7 +1060,7 @@ impl Number {
                 }
             }
             Repr::Packed => {
-                let sign = self.signs.packed(self.signed, value < 0);
+                let sign = self.signs.packed(self.signed, minus);
                 let mut rest = value.unsigned_abs();
                 let mut next = || {
                     let d = (rest % 10) as u8;
@@ -964,7 +1084,7 @@ impl Number {
             Repr::Decimal => {
                 let digits = match bytes.split_last_mut() {
                     Some((last, digits)) if self.signed => {
-                        *last = self.signs.decimal(value < 0).expect("signs which decimal numbers have");
+                        *last = self.signs.decimal(minus).expect("signs which decimal numbers have");
                         digits
                     }
                     _ => bytes,
@@ -977,7 +1097,7 @@ impl Number {
             }
             Repr::Zoned(place) => {
                 let separate = self.signed && matches!(place, SignPlace::Leading | SignPlace::Trailing);
-                let sign = if value < 0 { b'-' } else { b'+' };
+                let sign = if minus { b'-' } else { b'+' };
                 let digits = match place {
                     SignPlace::Leading if separate => {
                         bytes[0] = sign;
@@ -995,9 +1115,9 @@ impl Number {
                     rest /= 10;
                 }
                 // Positive numbers have a sign in the digit too with the signs of IBM.
-                if (value < 0 || self.signed && self.signs.in_positive_digits()) && !separate && !digits.is_empty() {
+                if (minus || self.signed && self.signs.in_positive_digits()) && !separate && !digits.is_empty() {
                     let at = if place == SignPlace::First { 0 } else { digits.len() - 1 };
-                    digits[at] = self.with_sign(digits[at], value < 0);
+                    digits[at] = self.with_sign(digits[at], minus);
                 }
             }
         }
@@ -1319,5 +1439,47 @@ mod tests {
         assert!(matches!(n.get(&least), Err(Fault::NotNumeric)));
         bytes[0] = 0x09;
         assert_eq!(n.get(&bytes).unwrap().value, 10i128.pow(38) - 1);
+    }
+    /// [MF] MOVE and arithmetic keep the sign of a number which is cut to zero, whatever is cut (HRLHLHDPF60RS005): in items
+    /// with digits, not in binary ones or without a sign, not for other dialects, and not for what else stores a number.
+    #[test]
+    fn the_sign_of_zero_hrlhlhdpf60rs005() {
+        let of = |repr, signed| Number { repr, digits: 1, scale: 0, signed, signs: Signs::Ascii };
+        let kept = |n: Number, size: usize, text: &str, rounded: bool| {
+            let mut bytes = vec![0; size];
+            assert!(n.put_result(&mut bytes, Decimal::parse(text).unwrap(), rounded, false));
+            assert_eq!(n.get(&bytes).unwrap().value, 0, "{n:?}");
+            (n.is_negative_zero(&bytes), bytes)
+        };
+        set_micro_focus_numbers(true);
+        for (repr, size) in [(Repr::Zoned(SignPlace::Last), 1), (Repr::Zoned(SignPlace::First), 1), (Repr::Packed, 1), (Repr::Zoned(SignPlace::Leading), 2)] {
+            for (text, rounded) in [("-0.04", false), ("-0.04", true), ("-10", false)] {
+                assert!(kept(of(repr, true), size, text, rounded).0, "{repr:?} {text}");
+                assert!(!kept(of(repr, false), size, text, rounded).0, "{repr:?} {text}");
+            }
+            assert!(!kept(of(repr, true), size, "0.04", false).0 && !kept(of(repr, true), size, "0", false).0, "{repr:?}");
+            let mut bytes = vec![0; size];
+            of(repr, true).put(&mut bytes, Decimal::parse("-0.04").unwrap(), false, false);
+            assert!(!of(repr, true).is_negative_zero(&bytes), "{repr:?}");
+        }
+        assert_eq!(kept(of(Repr::Packed, true), 1, "-0.04", false).1, [0x0D]);
+        assert_eq!(kept(of(Repr::Zoned(SignPlace::Last), true), 1, "-0.04", false).1, [0x70]);
+        assert!(!kept(of(Repr::Binary, true), 2, "-0.04", false).0);
+        set_micro_focus_numbers(false);
+        assert_eq!(kept(of(Repr::Packed, true), 1, "-0.04", false), (false, vec![0x0C]));
+    }
+
+    /// [MF] The unused half byte of COMP-3 is the point UAR020 where it is not zero, refused by default; other dialects read
+    /// it as before (HRLHLHCLANU942, HRLHLHDPF60RU033). An odd number of digits has none.
+    #[test]
+    fn the_unused_half_byte_hrlhlhclanu942_hrlhlhdpf60ru033() {
+        let n = |digits| Number { repr: Repr::Packed, digits, scale: 0, signed: false, signs: Signs::Ascii };
+        set_micro_focus_numbers(true);
+        assert!(matches!(n(4).get(&[0x12, 0x34, 0x5F]), Err(Fault::UnusedHalf(1))));
+        assert!(n(4).refuses_unused_half(&[0x12, 0x34, 0x5F]).is_err() && n(4).refuses_unused_half(&[0x02, 0x34, 0x5F]).is_ok());
+        assert_eq!(n(4).get(&[0x02, 0x34, 0x5F]).unwrap().value, 2345);
+        assert_eq!(n(5).get(&[0x12, 0x34, 0x5F]).unwrap().value, 12345);
+        set_micro_focus_numbers(false);
+        assert_eq!(n(4).get(&[0x12, 0x34, 0x5F]).unwrap().value, 12345);
     }
 }

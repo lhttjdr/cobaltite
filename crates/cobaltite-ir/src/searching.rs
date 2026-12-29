@@ -7,6 +7,7 @@ use cobaltite_rules::OccursCount;
 use cobaltite_runtime::{Decimal, Kind};
 use cobaltite_semantics::{Definition, ItemId, ProgramId, Target};
 
+use crate::length::Length;
 use crate::lower::Lowerer;
 use crate::operands::binary;
 use crate::statements::{part, Context};
@@ -82,7 +83,7 @@ impl Lowerer<'_> {
     }
 
     pub(crate) fn index_of(&self, program: ProgramId, index: usize, node: &Tree) -> Result<Place> {
-        let place = self.place_in(Some(Target { program, definition: Definition::Index(index) }), node, Vec::new())?;
+        let place = self.place_in(Some(Target { program, definition: Definition::Index(index) }), node, Vec::new(), Length::Sent)?;
         let (_, owner) = self.around(program).expect("the table was found there");
         Ok(Place { name: owner.program.indexes[index].name.to_uppercase(), ..place })
     }
@@ -102,7 +103,7 @@ impl Lowerer<'_> {
                     index = self.index_of(program, i, &name.node)?;
                 }
                 _ => {
-                    let place = self.place(&node)?;
+                    let place = self.place(&node, Length::Sent)?;
                     if !matches!(&*place.kind, Kind::Number(n) if n.scale == 0) {
                         return error(&node, format!("{} is not an integer", place.name));
                     }

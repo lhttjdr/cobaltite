@@ -1,0 +1,85 @@
+# 用报表名执行 `GENERATE`
+
+报表的合计与旧版 Cobaltite 不同，或者程序在 `GENERATE` 处被拒绝，消息为 `the report SALES-LIST has more than one DETAIL, and then GENERATE has to name one of them and not the report` 时，请看本页。
+
+相关：[报表功能中可以运行的部分](../dialects/compatibility/execution.md) · [全部文档](../README.md)
+
+**用报表名执行 `GENERATE` 时不打印 DETAIL，但现在会为它做其余的一切：`SUM … UPON` 会累加，它的 `USE BEFORE REPORTING` 会执行。** 旧版两者都不做，也没有消息，所以这样的合计偏小，常常是 0。
+
+**报表有多个 DETAIL 时，必须写其中一个的名字。** 否则 `MF` 和 `ISO:1985` 在运行前就拒绝程序，`IBM` 和 `GC` 则可以运行。
+
+## 哪些程序受影响
+
+| 程序中有 | 旧版 Cobaltite | 现在 | 依据 |
+| --- | --- | --- | --- |
+| 对报表的 `GENERATE`，以及对唯一 DETAIL 的 `SUM … UPON` | 不累加 | 累加 | HRLHLHRWRI11，一般规则 11；X3.23-1985，XIII-58 |
+| 对报表的 `GENERATE`，以及对唯一 DETAIL 的 `USE BEFORE REPORTING` | 不执行该过程 | 在累加合计之后执行 | 同上 |
+| `MF`、`ISO:1985`：对报表的 `GENERATE`，以及两个或更多 DETAIL | 可以运行；不带 `UPON` 的 `SUM` 会累加，`SUM … UPON` 不累加 | 被拒绝，合计原本正确的程序也一样 | HRLHLHRWRI11，语法规则；X3.23-1985，XIII-56 |
+| `IBM`：同上 | 同上 | 可以运行，相当于对每个 DETAIL 各执行一次 `GENERATE`：是多个 DETAIL 的 `SOURCE` 的数据项，为其中每个各累加一次。如果其中一个 DETAIL 有 `USE BEFORE REPORTING` 则被拒绝，因为没有手册说明是否执行它 | COBOL Report Writer Precompiler，SC26-4301-03，第 214 页 |
+| `GC`：同上 | 同上 | 可以运行，每个数据项累加一次，带 `UPON` 时也一样 | cobc 3.2，实测 |
+| `IBM`：有多个 DETAIL，且不带 `UPON` 的 `SUM` 的数据项只是其中一部分的 `SOURCE` | 对任何 DETAIL 的 `GENERATE` 都累加 | 只有对以它为 `SOURCE` 的 DETAIL 执行 `GENERATE` 时才累加 | COBOL Report Writer Precompiler，SC26-4301-03，第 183 页 |
+| `UPON` 两次写同一个 DETAIL | 累加一次 | 累加两次；`GC` 拒绝 `UPON` 后有多个名字，与 cobc 3.2 相同 | HRLHLHRWRI10；X3.23-1985，XIII-54 |
+
+不受影响的有：用 DETAIL 的名字执行的 `GENERATE`（最后两行的情况除外），以及最多有一个 DETAIL 的报表中不带 `UPON` 的 `SUM`。
+
+## 示例
+
+```cobol
+       identification division.
+       program-id. sales.
+       environment division.
+       input-output section.
+       file-control.
+           select list-file assign to "sales.txt"
+               organization line sequential.
+       data division.
+       file section.
+       fd list-file report is sales-list.
+       working-storage section.
+       01 branch       pic 9 value 1.
+       01 amount       pic 9(4) value 100.
+       report section.
+       rd sales-list control is branch.
+       01 sale type detail line plus 1.
+          03 column 1  pic x(6) value "sale".
+          03 column 8  pic zzz9 source amount.
+       01 type control footing branch line plus 1.
+          03 column 1  pic x(6) value "total".
+          03 column 8  pic zzz9 sum amount upon sale.
+       procedure division.
+           open output list-file.
+           initiate sales-list.
+           generate sales-list.
+           move 250 to amount.
+           generate sales-list.
+           terminate sales-list.
+           close list-file.
+           goback.
+```
+
+`sales.txt` 中只有合计：
+
+| 旧版 Cobaltite | 现在 |
+| --- | --- |
+| `total     0` | `total   350` |
+
+对 `IBM`，在示例中增加第二个不含 `amount` 的 DETAIL `other`，去掉 `upon sale`，并把第一个 `generate` 写成 `generate sale`，第二个写成 `generate other`：合计以前是 `total   350`，现在是 `total   100`。写上 `upon sale other` 后又是 `total   350`。
+
+## 应该怎么做
+
+- **合计变了**：不用改程序，新的合计符合手册。旧版用这样的程序打印的报表，请重新生成。
+- **`IBM` 只为部分 DETAIL 累加某个数据项，而您想为全部累加**：在 `UPON` 后写上所有 DETAIL 的名字。
+- **程序被拒绝**：把报表名换成一个 DETAIL 的名字。如果不想打印它的行，就抑制打印。在示例中，把 `generate sales-list` 换成 `generate sale`，并把过程部的开头写成下面这样，得到的文件相同：
+
+```cobol
+       procedure division.
+       declaratives.
+       hide section.
+           use before reporting sale.
+       hide-it.
+           suppress printing.
+       end declaratives.
+       main section.
+       start-it.
+           open output list-file.
+```

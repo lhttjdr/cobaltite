@@ -9,8 +9,8 @@
 use std::collections::{HashMap, HashSet};
 
 use cobaltite_ir::{Condition, End, Operand, Operation, Place, Returning};
-use cobaltite_runtime::{figurative_bytes, Class, Repr, SignPlace};
-use cobaltite_semantics::{ItemId, Section};
+use cobaltite_runtime::{figurative_bytes, Class, Figurative, Repr, SignPlace};
+use cobaltite_semantics::ItemId;
 
 use crate::calls::set_places;
 use crate::data::{is_text, number_of_item, size_of};
@@ -100,6 +100,31 @@ pub(crate) fn first_of(p: &Program, item: ItemId) -> ItemId {
     std::iter::successors(Some(item), |&i| p.items[i].redefines).last().expect("at least itself")
 }
 
+/// The places which get characters, and not a number, from an operation. The interpreter keeps the characters which are put there, and
+/// looks at them only when a number is used. Only digits are the same as the numbers which they stand for: those which DISPLAY numbers
+/// without a separate sign show for themselves.
+pub(crate) fn set_as_characters<'o>(p: &Program, o: &'o Operation) -> Vec<&'o Place> {
+    let changed = match o {
+        Operation::Fill { .. } | Operation::Compute { .. } | Operation::Divide { .. } => Vec::new(),
+        Operation::Move { from: Operand::Figurative(f), to } => {
+            let one = if let Figurative::All(text) | Figurative::AllNational(text) = f { text.len() } else { 1 };
+            let is_digits = figurative_bytes(f, one).iter().all(u8::is_ascii_digit);
+            to.iter().filter(|t| !is_digits || !zoned_only(p, t.item)).collect()
+        }
+        o => crate::calls::changed_by(o),
+    };
+    changed.into_iter().filter(|p| number_of(p).is_none()).collect()
+}
+
+/// Whether all numbers in a group are zoned and without a separate sign.
+fn zoned_only(p: &Program, group: Option<ItemId>) -> bool {
+    let Some(group) = group else { return false };
+    match number_of_item(p, group) {
+        Some(n) => matches!(n.repr, Repr::Zoned(SignPlace::Last | SignPlace::First)),
+        None => p.items[group].children.iter().all(|&c| zoned_only(p, Some(c))),
+    }
+}
+
 impl Translator<'_> {
     /// Whether methods get and set it.
     pub fn is_viewed(&self, item: ItemId) -> bool {
@@ -183,7 +208,7 @@ impl Translator<'_> {
         }
         for (&first, members) in in_use {
             // Who calls the program knows only the first one.
-            let is_parameter = p.items[first].section == Section::Linkage && p.items[first].parent.is_none();
+            let is_parameter = p.is_given(first) && p.items[first].parent.is_none();
             if members.len() > 1 || (is_parameter && !members.is_empty() && members != &[first]) {
                 self.add_views(first, members.clone());
             }
@@ -206,7 +231,7 @@ impl Translator<'_> {
             let record = &p.items[chain[0]];
             let is_shown = used.contains(i)
                 || p.items[*i].renames.is_none() && chain.iter().any(|x| used.contains(x)) && !chain.iter().any(|x| self.fields.hidden.contains(x));
-            let is_set = record.section == Section::Linkage || (is_read_inside && record.file.is_some()) || chain.iter().any(|x| given.contains(x));
+            let is_set = p.is_given(chain[0]) || (is_read_inside && record.file.is_some()) || chain.iter().any(|x| given.contains(x));
             is_shown && (is_set || number_of_item(p, *i).is_some_and(|n| n.repr != Repr::Binary))
         };
         let sixteen: Vec<ItemId> = p.own_items.clone().filter(is_sixteen).collect();
@@ -215,6 +240,18 @@ impl Translator<'_> {
         for item in others.into_iter().chain(self.items_with_any_characters()).chain(wide) {
             let first = first_of(p, item);
             self.add_views(first, in_use.get(&first).filter(|m| !m.is_empty()).cloned().unwrap_or(vec![item]));
+        }
+        // Characters which a program called puts there stay as they are, and are looked at only where a number is used.
+        for record in p.own_items.clone().filter(|r| p.items[*r].parent.is_none() && used.contains(r)) {
+            let base = bases.get(&record).copied().flatten().unwrap_or(0);
+            let mut numbers = HashSet::new();
+            self.with_characters(record, &mut numbers);
+            numbers.retain(|&i| self.world.gets_characters(self.id, record, &self.all_occurrences(i, base)));
+            if !numbers.is_empty() {
+                let first = first_of(p, record);
+                self.add_views(first, in_use.get(&first).filter(|m| !m.is_empty()).cloned().unwrap_or(vec![record]));
+                self.fields.areas.tested.extend(numbers);
+            }
         }
         // What a pointer reaches gets any characters through another description, so its zoned numbers keep theirs.
         for record in p.own_items.clone().filter(|&r| p.items[r].parent.is_none() && self.world.is_at_address(self.id, r)) {
@@ -415,6 +452,17 @@ impl Translator<'_> {
             self.fields.areas.all[a].members.clear();
         }
         self.fields.areas.set = self.lowered_below().flat_map(set_places).filter_map(|p| p.item).collect();
+        // INITIALIZE REPLACING of a group which is no area sets those of its items which are one by one (`initialize_replacing`).
+        for (o, at) in self.lowered_below().flat_map(|l| &l.blocks).flat_map(|b| &b.operations) {
+            let Operation::Fill { to: Place { item: Some(group), part: None, cut: None, .. }, pieces } = o else { continue };
+            let mut items = Vec::new();
+            if !replacing.contains(&crate::key(at)) || !p.has(*group) || !p.items[*group].is_group() || self.is_viewed(*group) || !self.elementary_in(*group, &mut items) {
+                continue;
+            }
+            let start = |i: ItemId| p.items[i].layout.map_or(0, |l| l.offset as usize);
+            let is_set = |i: ItemId| pieces.iter().any(|(at, bytes)| (*at..at + bytes.len()).contains(&(start(i) - start(*group))));
+            self.fields.areas.set.extend(items.into_iter().map(|(i, _)| i).filter(|&i| is_set(i)));
+        }
         self.find_leaving();
     }
 
@@ -525,18 +573,6 @@ impl Translator<'_> {
         let mut numbers = HashSet::new();
         for b in self.lowered_below().flat_map(|l| &l.blocks) {
             for (o, _) in &b.operations {
-                // The interpreter keeps the characters which are put there, and looks at
-                // them only when a number is used. Only digits are the same as the numbers
-                // which they stand for: those which DISPLAY numbers without a separate sign
-                // show for themselves.
-                let changed = match o {
-                    Operation::Fill { .. } | Operation::Compute { .. } | Operation::Divide { .. } => Vec::new(),
-                    Operation::Move { from: Operand::Figurative(f), to } => {
-                        let is_digits = figurative_bytes(f, 1).iter().all(u8::is_ascii_digit);
-                        to.iter().filter(|p| !is_digits || !self.zoned_only(p.item)).collect()
-                    }
-                    o => crate::calls::changed_by(o),
-                };
                 // INSPECT REPLACING and CONVERTING change the digits of a zoned number with a sign, whose
                 // sign stays as it is, also on a zero (`Number::put_characters`).
                 if let Operation::Replace { item, .. } | Operation::Convert { item, .. } = o {
@@ -544,7 +580,7 @@ impl Translator<'_> {
                         numbers.extend(item.item);
                     }
                 }
-                let as_characters: Vec<ItemId> = changed.into_iter().filter(|p| number_of(p).is_none()).filter_map(|p| p.item).collect();
+                let as_characters: Vec<ItemId> = set_as_characters(self.program, o).into_iter().filter_map(|p| p.item).collect();
                 // A MOVE from a group puts its characters into a number, as they are.
                 numbers.extend(as_characters.iter().filter(|&&i| number_of_item(self.program, i).is_some()));
                 out.extend(as_characters.into_iter().filter(|&i| self.program.items[i].is_group() && self.has_numbers(i)));
@@ -571,14 +607,11 @@ impl Translator<'_> {
         out
     }
 
-    /// Whether all numbers in a group are zoned and without a separate sign.
-    fn zoned_only(&self, group: Option<ItemId>) -> bool {
-        let Some(group) = group else { return false };
-        let i = &self.program.items[group];
-        match number_of_item(self.program, group) {
-            Some(n) => matches!(n.repr, Repr::Zoned(SignPlace::Last | SignPlace::First)),
-            None => i.children.iter().all(|&c| self.zoned_only(Some(c))),
-        }
+    /// The bytes of an item with all occurrences of the tables around it, where `base` is the address of its record.
+    fn all_occurrences(&self, item: ItemId, base: usize) -> std::ops::Range<usize> {
+        let items = &self.program.items;
+        let outermost = self.fields.chain(self.program, item).into_iter().find(|&i| items[i].occurs.is_some()).unwrap_or(item);
+        items[outermost].layout.map_or(0..0, |l| base + l.offset as usize..base + (l.offset + l.size * l.occurrences) as usize)
     }
 
     /// Whether it is a packed number, or a group which has one.
@@ -759,7 +792,8 @@ impl Translator<'_> {
             let key = if e.of_file { format!("FD {key}") } else { key };
             let (shorter, program) = (self.ir.rules.externals_can_be_shorter, crate::encoded::quoted_text(&self.ir.name));
             let (record, key) = (crate::encoded::quoted_text(&e.name), quoted(key.as_bytes()));
-            return Ok(format!("{indent}{access}final Cobol.Area {name} = Cobol.external({record}, {key}, {}, {program}, {shorter});", e.size));
+            let nulls: String = e.nulls.iter().map(|(at, size)| format!(", {}, {size}", at + 1)).collect();
+            return Ok(format!("{indent}{access}final Cobol.Area {name} = Cobol.external({record}, {key}, {}, {}, {program}, {shorter}{nulls});", e.size, e.first));
         }
         let record = self.fields.chain(self.program, area.members[0])[0];
         // One with OCCURS UNBOUNDED is only the storage of an argument, or that of a pointer.
@@ -843,7 +877,7 @@ impl Translator<'_> {
 
     /// The `Cobol.Area` which has an item, and nothing else.
     pub fn area_of(&mut self, item: ItemId, p: &Place) -> Result<String> {
-        crate::lines::subscripts(self.method.lines.current, p);
+        crate::lines::subscripts(self.method.lines.current, p, &self.ir.files);
         let items = &self.program.items;
         let i = &items[item];
         let (Some(own), None) = (i.layout, i.renames) else { return self.no(format!("CALL with {}", p.name)) };
@@ -980,7 +1014,7 @@ impl Translator<'_> {
                 format!("Cobol.pointerOf({area}part({at}, {size}).text(), false)"),
                 format!("Cobol.pointerBytes(value, {size}, false, {quoted_name})"),
             ),
-            Some((n, java)) => match (n.decoded(size as usize, &get), n.encoded(size as usize, "value")) {
+            Some((n, java)) => match (n.decoded(size as usize, &get, i.name.as_deref().unwrap_or("FILLER")), n.encoded(size as usize, "value")) {
                 (Some(value), Some(code)) => (java, value, code),
                 _ => return self.leave_out(item, &name),
             },
@@ -989,7 +1023,7 @@ impl Translator<'_> {
         };
         let setter = setter(&name);
         method(&about, format!("{java} {name}({index})"), format!("return {value}"));
-        if self.fields.areas.set.contains(&item) || (self.is_parameter(item) && i.parent.is_none()) {
+        if self.fields.areas.set.contains(&item) || (self.is_given(item) && i.parent.is_none()) {
             method(&[], format!("void {setter}({more}{java} value)"), format!("{area}put({at}, {size}, {code})"));
         }
         let is_reference = i.usage == cobaltite_semantics::Usage::ObjectReference;
@@ -1039,7 +1073,7 @@ impl Translator<'_> {
             }
             methods.push(format!("{inner}}}"));
         }
-        let access = if self.is_parameter(group) { "" } else { "private " };
+        let access = if self.is_given(group) { "" } else { "private " };
         classes.extend([String::new(), format!("    {access}static class {class} extends Cobol.Area {{")]);
         classes.extend(fields);
         classes.push(String::new());
@@ -1075,7 +1109,7 @@ pub(crate) fn characters(bytes: &[u8]) -> String {
     if start < at || parts.is_empty() {
         parts.push(quoted(&bytes[start..at]));
     }
-    parts.join(" + ")
+    crate::encoded::concatenated(&parts)
 }
 
 /// The name of the method which sets what another one gets.

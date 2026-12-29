@@ -19,6 +19,13 @@ pub fn text_of(node: &Tree) -> String {
     join(&node.tokens_after_preprocessing())
 }
 
+/// [MF] The word of a node as it is written, where IDENTIFIERLEN has cut it (GUID-E0DE015B); `None` where it has not.
+pub fn whole_word_of(node: &Tree) -> Option<String> {
+    let tokens = node.tokens_after_preprocessing();
+    let is_cut = tokens.iter().any(|t| t.has_tag(Tag::CUT_OFF));
+    is_cut.then(|| tokens.iter().filter(|t| counts(t) || t.has_tag(Tag::CUT_OFF)).map(|t| t.text()).collect())
+}
+
 fn join(tokens: &[TokenRef]) -> String {
     let mut s = String::new();
     let mut space = false;
@@ -26,6 +33,11 @@ fn join(tokens: &[TokenRef]) -> String {
     // The part of a literal before this, and where in the text the literal starts.
     let mut part: Option<(&TokenRef, usize)> = None;
     for t in tokens {
+        if t.has_tag(Tag::CUT_OFF) {
+            // The end of a word: what follows is no part of it, also where the rest of the word is on a line of its own.
+            (space, continued) = (false, false);
+            continue;
+        }
         if !counts(t) {
             // The `"-` at the end of a line: the literal ends just before it.
             if !continued && t.has_tag(Tag::SKIPPED) && matches!(t.text(), "\"-" | "'-") {
@@ -99,7 +111,7 @@ pub(crate) fn line_end_literals_past_margin(tokens: &[TokenRef]) -> Vec<TokenRef
 
 /// Whether a node has its own data and procedures, such as a program.
 pub(crate) fn is_unit(node: &Tree) -> bool {
-    const UNITS: [&str; 8] = [
+    const UNITS: [&str; 9] = [
         "sourceUnit",
         "factoryDefinition",
         "classObjectDefinition",
@@ -108,6 +120,7 @@ pub(crate) fn is_unit(node: &Tree) -> bool {
         "iteratorDefinition",
         "propertyDefinition",
         "operatorDefinition",
+        crate::class_body::INITIALIZATION,
     ];
     UNITS.iter().any(|u| node.is_node_named(u))
 }
@@ -144,12 +157,14 @@ fn refused_at(decision: Decision, place: &str) -> String {
     }
 }
 
-/// [MF] Why a control literal, given as `C"a\tb"`, is refused by a point of the registry, if it is: one without a character
-/// (UDT063), or an escape sequence with CHARSET"EBCDIC" (UDT062). No level accepts them.
-pub fn control_literal_refused(text: &str, characters: &str, rules: &cobaltite_rules::Rules) -> Option<String> {
-    if characters.is_empty() {
-        return Some(refused_at(registry().decide("UDT063", &rules.unspecified), &format!("not supported: the literal {text}, without a character")));
-    }
+/// [MF] What an alphanumeric literal without a character is: "Nonnumeric literal has length of zero. One SPACE assumed" (message
+/// 1010, emsynt of Server Express 4.0 SP2, COBCH1010 of Visual COBOL 12.0); "the literal is converted to a single character space"
+/// (COBCH1178, son1742953227627). A control literal is an alphanumeric literal as well.
+pub const EMPTY_LITERAL: &str = " ";
+
+/// [MF] Why a control literal, given as `C"a\tb"`, is refused by a point of the registry, if it is: one with an escape sequence with
+/// CHARSET"EBCDIC" (UDT062). No level accepts it.
+pub fn control_literal_refused(text: &str, rules: &cobaltite_rules::Rules) -> Option<String> {
     let is_ebcdic = rules.storage.ebcdic == Some(true);
     (is_ebcdic && text.contains('\\')).then(|| refused_at(registry().decide("UDT062", &rules.unspecified), &format!("not supported: the control literal {text} with CHARSET\"EBCDIC\"")))
 }
@@ -195,7 +210,7 @@ pub fn hexadecimal_bytes(digits: &str, odd: OddDigits) -> Option<Vec<u8>> {
 
 /// [MF] The characters of a control literal, given as it is after its C: `"a\tb"` with the quotes. The backslash and the
 /// character after it are one character, "and must be one of the following combinations", which "are case sensitive"
-/// (8kfo6_Dgq24rHRNIhKKfRg of Visual COBOL 12.0). `Err` says why it is none.
+/// (8kfo6_Dgq24rHRNIhKKfRg of Visual COBOL 12.0). One without a character is [`EMPTY_LITERAL`]. `Err` says why it is none.
 pub fn control_literal(quoted: &str) -> Result<String, String> {
     let page = "8kfo6_Dgq24rHRNIhKKfRg";
     let quote = quoted.chars().next().filter(|c| matches!(c, '"' | '\''));
@@ -230,6 +245,9 @@ pub fn control_literal(quoted: &str) -> Result<String, String> {
             Some(c) => return Err(format!("\\{c} is no escape sequence: they are \\' \\\" \\\\ \\0 \\a \\b \\f \\n \\r \\t \\v, in lower case ({page})")),
             None => return Err(format!("a backslash at its end is no escape sequence; a backslash is written \\\\ ({page})")),
         });
+    }
+    if out.is_empty() {
+        out.push_str(EMPTY_LITERAL);
     }
     Ok(out)
 }
@@ -405,12 +423,17 @@ pub struct NotUnderstood {
 }
 
 impl NotUnderstood {
-    /// Its text, for what is shown: `***` in a CONNECT of EXEC SQL, as it may be a password (`cobaltite_core::password`).
+    /// Its text, for what is shown: `***` in a CONNECT of EXEC SQL, as it may be a password, and for the passwords of another
+    /// statement of SQL (`cobaltite_core::password`).
     pub fn text(&self) -> String {
         if self.within.is_node_named("connectStatement") || self.within.ancestor("connectStatement").is_some() {
             return "***".into();
         }
-        join(&self.tokens)
+        let text = join(&self.tokens);
+        if self.within.is_node_named("execSQLStatement") || self.within.ancestor("execSQLStatement").is_some() {
+            return cobaltite_core::password::in_statement(&text).into_owned();
+        }
+        text
     }
 
     /// What a message adds to it: "; " and more, or nothing.

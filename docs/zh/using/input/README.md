@@ -325,7 +325,7 @@ keys = ["4711{Tab}Smith{Enter}", "{F3}"]
 
 - 带小数点或指数：`9223372036854775808.0`、`123456789.123456789`、`1.25e1`。末尾的零不计，因此 `12.50` 就是 12.5。
 - 不带小数点的整数为 TOML 的 64 位整数。更大的整数会被拒绝并指出行号；请在末尾加上 `.0`。
-- 需要超过 38 位（含小数点后的位数）的数字会被拒绝并指出行号。
+- 需要超过 38 位（含小数点后的位数）的数字会被拒绝并指出行号。在 Pro*COBOL 回答的 `rows` 和 `sets` 中，可以是 [Oracle 的任何 NUMBER](sqlca.md#数字)，最多 40 位。
 - Java 相同。测试：`numbers_keep_their_digits_t0653`、`numbers_of_answers_keep_their_digits_t0653_4_5_4_31`、`numbers_with_too_many_digits_t0653`。
 
 使用 Micro Focus 的 `CHARSET"EBCDIC"` 时，文本和数字和所有数据一样以 EBCDIC 放入；含 ASCII 以外字符的文本在运行开始前被拒绝（[兼容性](../../dialects/compatibility/README.md)，`CHARSET"EBCDIC"`）。
@@ -1126,6 +1126,26 @@ Micro Focus 的程序打开另一个运行正打开着的文件时，`OPEN` 得�
                DISPLAY "no room for the invoice"
            END-IF
 ```
+
+<a id="a-pipe-left-open-whose-command-fails"></a>
+## 仍然打开而命令失败的管道（Micro Focus）
+
+名称启动命令的文件（例如 `">cat >report.txt; exit 3"`）在程序结束或被 `CANCEL` 时可能仍然打开。运行结束和 `CANCEL` 像 `CLOSE` 一样关闭它，并检查命令的退出码。
+
+受影响的是没有对这种文件执行 `CLOSE` 就结束或被 `CANCEL`，并且命令以 0 以外的退出码结束的 Micro Focus 程序。运行以退出码 3 结束，而不是程序的退出码，消息是 `not supported: closing the file REPORT-FILE, whose command cat >report.txt; exit 3, which has done its work and does it again when the program is run again, ended with the exit code 3`。命令已经得到了全部记录。下面的例子就这样结束：
+
+```cobol
+           OPEN OUTPUT REPORT-FILE
+           WRITE REPORT-LINE FROM 'TOTAL'
+           STOP RUN.
+```
+
+处理办法：
+
+- 如果命令不应失败，请改正命令。
+- 如果退出码无关紧要，请加上 `--unspecified UFI020=unguaranteed`。这时运行的退出码是程序的退出码，并有一条关于该命令的警告。
+
+参见 [Micro Focus 的管道](../../dialects/compatibility/execution.md#micro-focus-的管道)。
 
 <a id="converted-file-statuses"></a>
 ## 转换文件状态（Micro Focus）

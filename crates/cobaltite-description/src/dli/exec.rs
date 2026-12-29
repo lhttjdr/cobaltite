@@ -77,8 +77,9 @@ pub trait Executes {
     fn number(&self, n: &<Self::Parts as Parts>::Number) -> Done<Decimal>;
     /// Where an area is, up to the end of its record.
     fn area(&self, a: &<Self::Parts as Parts>::Area) -> Done<Range<usize>>;
-    /// The size which the area has in its description.
-    fn area_size(&self, a: &<Self::Parts as Parts>::Area) -> usize;
+    /// The length which the area has now: of a group with OCCURS DEPENDING ON that by the number of its occurrences, of a part by
+    /// reference modification that of the part.
+    fn area_length(&self, a: &<Self::Parts as Parts>::Area) -> Done<usize>;
     /// Where the DL/I interface block is.
     fn block(&self, t: &<Self::Parts as Parts>::Target) -> Done<Range<usize>>;
     fn bytes(&self, r: Range<usize>) -> &[u8];

@@ -116,13 +116,6 @@ const ACCEPTED: &[(&str, &[&str], Expected)] = &[
     ("PROBE29", &[], Fails("--unspecified URR020=<level> accepts it with unguaranteed")),
     ("PROBE29", &["URR020=unguaranteed"], Shown("RULE run.sort.sort-return own\n")),
     ("PROBE29", &["measured"], Fails("measured was asked, but no source may be measured for MF")),
-    // URR014: HRLHLHPDFC0C (the USE statement) does not tell for which files a declarative for a mode is. With "no",
-    // the WRITE after CLOSE has no declarative, and ends the run.
-    ("PROBE39", &[], Fails("there is no rule for run.files.declaratives-after-close (URR014 ")),
-    ("PROBE39", &["URR014=unguaranteed"], Fails("RULE run.files.declaratives-after-close started\n")),
-    // URR015: only told for USE BEFORE REPORTING (HRLHLHRWRI1C); with URR014 refused, PROBE40 is refused for it first.
-    ("PROBE40", &["URR015=unguaranteed"], Fails("there is no rule for run.files.declaratives-after-close (URR014 ")),
-    ("PROBE40", &["URR=unguaranteed"], Shown("RULE run.files.first-declarative innermost\n")),
 ];
 
 /// What a probe has to give with the rules of Micro Focus.
@@ -170,10 +163,9 @@ const PROBES: &[(&str, &str, Expected, &str)] = &[
     ("PROBE36", "run.files.write-without-advancing", Shown("RULE run.files.write-without-advancing next-line\n"), "HRLHLHPDFC0E"),
     ("PROBE37", "run.files.too-large-length", Shown("RULE run.files.too-large-length started\nRULE run.files.too-large-length error\n"), "HRLHLHPDF40I"),
     ("PROBE38", "run.files.status", Shown("THE STATUS CODES ARE 020223\nRULE run.files.status ibm\n"), "assumed: the codes of COBOL 85 with 02 for duplicates (HRLHLHASTA02, HRLHLHASTA03; fhscod and fhfsta of Server Express 4.0 SP2)"),
-    ("PROBE39", "run.files.declaratives-after-close", Fails("there is no rule for run.files.declaratives-after-close"),
-        "未定: HRLHLHPDFC0C, 16.1.12 of Net Express 3.0, lrpdfc of Server Express 2.0 and 4.0 SP2, lhpdfc0c of Net Express 5.0 and Server Express 5.1 checked; none tells for which files; refused"),
-    ("PROBE40", "run.files.first-declarative", Fails("there is no rule for run.files.declaratives-after-close"),
-        "未定: only told for USE BEFORE REPORTING (HRLHLHRWRI1C) and lrpdf9 of Server Express 4.0 SP2; refused, first for run.files.declaratives-after-close"),
+    ("PROBE39", "run.files.declaratives-after-close", Fails("RULE run.files.declaratives-after-close started\n"),
+        "no: the files open in the mode or being opened in it (X3.23-1985, VII-51), so the WRITE after CLOSE has no declarative and ends the run"),
+    ("PROBE40", "run.files.first-declarative", Shown("RULE run.files.first-declarative innermost\n"), "X3.23-1985, X-34; HRLHLHRWRI1C has the same for USE BEFORE REPORTING"),
     ("PROBE41", "run.files.external-names", Shown("RULE run.files.external-names any-case\n"), "HRLHLHCLANU005"),
     ("PROBE42", "run.files.external-after-cancel", Shown("RULE run.files.external-after-cancel open\n"), "HRLHLHPDF805"),
     ("PROBE43", "run.sort.missing-files", Fails("failed with the status 35"), "opened as by OPEN (HRLHLHPDFC04)"),
@@ -209,6 +201,7 @@ const PROBES: &[(&str, &str, Expected, &str)] = &[
         "HRLHLHPDF40F, general rule 4b; 0 for OCCURS 1 TO 5: abk1742952287635"),
     ("PROBE67", "run.initialize-depending", Shown("RULE run.initialize-depending all\n"), "HRLHLHPDF90B, from 7.0 on"),
     ("PROBE69", "run.moved-floats", Shown("RULE run.moved-floats nearest\n"), "the powers of 2 \"that comes closest to the required value\": prwrit 1.4.4 of Object COBOL 4.1, 1.3.4 of Server Express 2.0"),
+    ("PROBE70", "run.string-subscripts", Shown("RULE run.string-subscripts once\n"), "HRLHLHPDFC0B rule 22 with HRLHLHNOTN; OLDSTRSUB of Object COBOL 4.1"),
 ];
 
 /// The rules which no probe is for, with the test which pins each, its file from `tests/` on, and its page.
@@ -228,6 +221,7 @@ const OTHERS: &[(&str, &str, &str, &str)] = &[
     ("run.dbcs-environment", "objects", "micro_focus_dbcs_environment", "clbase14, cldbar00, base.cbl of Personal COBOL 1.1, cyaenv"),
     ("run.pointers", "micro_focus", "pointers", "assumed in part: HRLHLHPDF60E, HRLHLHPDFC03, HRLHLHPDF90B"),
     ("run.recursion", "micro_focus", "recursion_by_local_storage", "HRLHLHPDFX02, HRLHLHPDF306"),
+    ("run.finding-programs", "programs", "a_common_program_is_not_seen_inside_itself_hrlhlhclanu008", "HRLHLHCLANU008, HRLHLHPDFX02"),
     ("run.objects", "objects", "micro_focus_class_initialization", "HRLHLHOOXT01 to 08"),
     ("run.quote", "micro_focus", "quote_of_micro_focus", "HRCDRHCDIRB7, HRCDRHCDIR5E; cyadir of Server Express 4.0 SP2"),
     ("run.integer-dates", "micro_focus", "integer_dates", "INTDATE\"ANSI\" (HRCDRHCDIR3S)"),

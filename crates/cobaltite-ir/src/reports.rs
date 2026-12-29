@@ -15,6 +15,7 @@ use cobaltite_core::trees::Tree;
 use cobaltite_runtime::{Decimal, Figurative, Kind, Number, Signs, Repr, SignPlace, MAX_DIGITS};
 use cobaltite_semantics::{Definition, Picture, Target};
 
+use crate::length::Length;
 use crate::lower::Lowerer;
 use crate::operands::{binary, decimals, report_counter, shape, Value};
 use crate::statements::Context;
@@ -90,11 +91,22 @@ struct Group {
     node: Rc<Tree>,
     lines: Vec<Line>,
     next: Option<At>,
+    /// The items after SOURCE in it, by [`item_text`].
+    sources: Vec<String>,
     /// The section with USE BEFORE REPORTING for it.
     declarative: Option<ProcedureId>,
     /// For GROUP INDICATE: 1 until it is printed.
     is_first: Place,
     routine: Routine,
+}
+
+/// An item after SUM which is not in the REPORT SECTION.
+struct Addend {
+    value: Expression,
+    /// The details which UPON names, none without it.
+    upon: Vec<usize>,
+    /// [IBM] Those which have it as SOURCE. Without UPON it is only added for them, or if there is none, once by each GENERATE.
+    sources: Vec<usize>,
 }
 
 /// An item with SUM.
@@ -103,8 +115,7 @@ struct Sum {
     /// In which group it is.
     group: usize,
     counter: Place,
-    /// Each with the details for which it is added, none for all.
-    items: Vec<(Expression, Vec<usize>)>,
+    items: Vec<Addend>,
     /// Other counters which are added to it.
     counters: Vec<usize>,
     /// The level after which it starts again.
@@ -210,6 +221,16 @@ fn integer(node: &Rc<Tree>) -> Result<u32> {
         Ok(n) if n < 1000 && !text.trim().starts_with('+') => Ok(n),
         _ => unsupported(node),
     }
+}
+
+/// An item as it is compared with others: IN is OF, and spaces and commas do not count (SC26-4301-03, p. 183).
+fn item_text(node: &Tree) -> String {
+    let mut text = upper(node);
+    for mark in ["(", ")", ":"] {
+        text = text.replace(mark, &format!(" {mark} "));
+    }
+    let words = text.split(|c: char| c.is_whitespace() || c == ',').filter(|w| !w.is_empty());
+    words.map(|w| if w == "IN" { "OF" } else { w }).collect::<Vec<_>>().join(" ")
 }
 
 fn is_plus(word: &str) -> bool {
@@ -340,7 +361,7 @@ impl Lowerer<'_> {
                 "controlClause" => {
                     has_final = parts(&c).iter().any(|p| matches!(p, Part::Word(w) if w == "FINAL"));
                     for n in nodes(&c) {
-                        let place = self.place(&n)?;
+                        let place = self.place(&n, Length::Sent)?;
                         if place.varies() || !place.subscripts.is_empty() {
                             return unsupported(&n);
                         }
@@ -367,6 +388,8 @@ impl Lowerer<'_> {
         }
         for g in &groups {
             self.describe_group(id, &g[0], has_final)?;
+            let sources = g.iter().filter_map(|e| e.child_named("sourceClause")).flat_map(|c| nodes(&c)).map(|n| item_text(&n)).collect();
+            self.reports[id].groups.last_mut().expect("was put there").sources = sources;
         }
         // Counters can be named before they are described.
         for (i, g) in groups.iter().enumerate() {
@@ -429,7 +452,7 @@ impl Lowerer<'_> {
             let is_final = has_final || self.as_cobc();
             return if is_final { Ok(0) } else { error(clause, "FINAL is not among the controls of the report") };
         };
-        let place = self.place(name)?;
+        let place = self.place(name, Length::Sent)?;
         let is_it = |c: &Control| (c.place.area, c.place.address, c.place.size) == (place.area, place.address, place.size);
         match self.reports[id].controls.iter().position(is_it) {
             Some(i) => Ok(i + 1),
@@ -475,7 +498,7 @@ impl Lowerer<'_> {
         let is_first = self.counter(&name, 9);
         let routine = self.routine(&name);
         let node = entry.clone();
-        self.reports[id].groups.push(Group { other, of, node, lines: Vec::new(), next, declarative: None, is_first, routine });
+        self.reports[id].groups.push(Group { other, of, node, lines: Vec::new(), next, sources: Vec::new(), declarative: None, is_first, routine });
         Ok(())
     }
 
@@ -534,7 +557,7 @@ impl Lowerer<'_> {
         let level = self.reports[id].sums[at].reset;
         let clause = entry.child_named("sumClause").expect("it has one");
         let mut word = String::new();
-        let (mut items, mut counters): (Vec<(Expression, Vec<usize>)>, Vec<usize>) = (Vec::new(), Vec::new());
+        let (mut items, mut counters): (Vec<Addend>, Vec<usize>) = (Vec::new(), Vec::new());
         // Where those of the last SUM start.
         let (mut start, mut reset, mut times) = (0, level, 0);
         for p in parts(&clause) {
@@ -560,7 +583,11 @@ impl Lowerer<'_> {
                         None => self.other_of(&self.name(&n)?.node)?,
                     };
                     let Some(other) = counter else {
-                        items.push((self.number_of(self.value(&n)?, &n)?, Vec::new()));
+                        let value = self.number_of(self.number_value(&n)?, &n)?;
+                        let (text, groups) = (item_text(&n), &self.reports[id].groups);
+                        let has_it = |g: &usize| groups[*g].of == Type::Detail && groups[*g].sources.contains(&text);
+                        let sources = if self.rules.sums_by_sources() { (0..groups.len()).filter(has_it).collect() } else { Vec::new() };
+                        items.push(Addend { value, upon: Vec::new(), sources });
                         continue;
                     };
                     let (sums, groups) = (&self.reports[id].sums, &self.reports[id].groups);
@@ -583,7 +610,10 @@ impl Lowerer<'_> {
                     if items.len() == start {
                         return error(&n, "UPON is only for items which are not in the REPORT SECTION");
                     }
-                    items[start..].iter_mut().for_each(|i| i.1.push(g));
+                    if self.as_cobc() && items[start..].iter().any(|i| !i.upon.is_empty()) {
+                        return error(&n, "cobc 3.2 takes only one name after UPON");
+                    }
+                    items[start..].iter_mut().for_each(|i| i.upon.push(g));
                 }
                 "RESET" => {
                     reset = self.level_in(id, &clause, Some(&n), has_final)?;
@@ -1008,16 +1038,43 @@ impl Lowerer<'_> {
                 None => return Ok(()),
             },
         };
+        // GENERATE of the report does for its only DETAIL what GENERATE of that does, but for the lines (HRLHLHRWRI11, general rule 11;
+        // X3.23-1985, XIII-58 and 59).
+        let groups = &self.reports[id].groups;
+        let details: Vec<usize> = (0..groups.len()).filter(|&g| groups[g].of == Type::Detail).collect();
+        let is_summary = detail.is_none();
+        // [IBM] As if there were a GENERATE for each DETAIL, but with one control break (SC26-4301-03, p. 214; GC26-3857-3, p. 277).
+        // cobc 3.2 takes several too, and adds once for all of them.
+        if is_summary && details.len() > 1 {
+            let report = &self.reports[id].name;
+            if !self.rules.sums_by_sources() && !self.as_cobc() {
+                return error(&name, format!("the report {report} has more than one DETAIL, and then GENERATE has to name one of them and not the report"));
+            }
+            if details.iter().any(|&g| groups[g].declarative.is_some()) {
+                return error(&name, format!("not supported: GENERATE of the report {report} with more than one DETAIL, as one of them has a USE BEFORE REPORTING, and no manual says whether it is performed"));
+            }
+        }
+        let is_once = is_summary && details.len() > 1 && self.as_cobc();
+        let added = detail.map_or_else(|| details.clone(), |d| vec![d]);
         self.run(self.reports[id].control, s);
         for i in 0..self.reports[id].sums.len() {
             let sum = &self.reports[id].sums[i];
-            let is_for = |upon: &[usize]| upon.is_empty() || detail.is_some_and(|d| upon.contains(&d));
-            let items = sum.items.iter().filter(|x| is_for(&x.1)).map(|x| x.0.clone()).collect();
+            // As many times as UPON names it (HRLHLHRWRI10; X3.23-1985, XIII-54). UPON counts before SOURCE (SC26-4301-03, p. 184).
+            let times = |x: &Addend| match (&x.upon[..], &x.sources[..]) {
+                ([], []) => 1,
+                (upon, _) if is_once && !upon.is_empty() => 1,
+                ([], named) | (named, _) => named.iter().filter(|g| added.contains(g)).count(),
+            };
+            let items = sum.items.iter().flat_map(|x| std::iter::repeat_n(x.value.clone(), times(x))).collect();
             let (counter, node) = (sum.counter.clone(), sum.node.clone());
             self.add_to(&counter, items, &node);
         }
         if let Some(g) = detail {
             self.run(self.reports[id].groups[g].routine, s);
+        } else if let Some(section) = details.first().and_then(|&g| self.reports[id].groups[g].declarative) {
+            let suppressed = self.reports[id].suppressed.clone();
+            self.set_to_number(&suppressed, number(0), s);
+            self.run(Routine { first: self.starts[section], last: section }, s);
         }
         if self.as_cobc() {
             if detail.is_none() {

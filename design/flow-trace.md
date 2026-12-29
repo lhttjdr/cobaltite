@@ -10,6 +10,7 @@ Cases: [cases/flow-trace.tsv](cases/flow-trace.tsv).
 - An edge which the graph has and the run does not show is only counted: another run may take that way.
 - Contents are not followed through files, databases and terminals: the writer of a record area is the READ, that of a host variable the EXEC SQL.
 - Only `cobaltite run` records. Compiled programs and Java have no recorder.
+- What no run comes to is compared with the lowered program: [reads.md](reads.md).
 
 ## Parts
 
@@ -19,6 +20,7 @@ Cases: [cases/flow-trace.tsv](cases/flow-trace.tsv).
 | `apps/cobaltite-cli/src/flow_trace.rs` | With `COBALTITE_FLOW_TRACE=<file>`, `cobaltite run` writes the graph of each source and the record of the run. For tests, not in the user's documentation |
 | `apps/cobaltite-cli/tests/flow/mod.rs` | Compares the two |
 | `apps/cobaltite-cli/tests/flow/known.tsv` | The defects which are known, by cause |
+| `apps/cobaltite-cli/tests/flow/unlisted.tsv` | What a run may read without a check of [checks-of-operations.md](checks-of-operations.md), with the reason |
 | `apps/cobaltite-cli/tests/flow/programs` | The smallest program for a cause, where `tests/compile` has none |
 | `apps/cobaltite-cli/tests/flow_trace.rs`, `nist.rs` | The programs which are compared: `tests/compile`, the small ones, and the COBOL 85 suite |
 
@@ -46,7 +48,8 @@ Cases: [cases/flow-trace.tsv](cases/flow-trace.tsv).
 - **The COBOL 85 suite** records only where it runs neither compiled programs nor Java: next to Java, `run` is executed as users do it. The record does not count for how much a program may write.
 
 - **Told** is `analysed: false`, `sql-text`, `mq-arguments` and `subscript` of the statement, `layout` and `storage-rules` of the item, and for `REACHES` an `alter` in the program. `any` is not told: it has no flow, and the graph does not say so there.
-- **Known defects** are lines of `known.tsv`: the edge, what the graph has instead, the verbs, the kind of item, and the programs where it may be (`*` for all). A finding which no line covers fails. A line fails when the program it names no longer shows it, so the list gets shorter with each correction.
+- **Known defects** are lines of `known.tsv`: the edge, what the graph has instead, the verbs, the kind of item, and the programs where it may be (`*` for all). A finding which no line covers fails. A line fails when the program it names no longer shows it, so the list gets shorter with each correction. A line with `reads` at its end is for the lowered program only.
+- **A special register** has an item in the graph only where the source names it ([docs/ai/graph-export](../docs/ai/graph-export/README.md)). One which no word of the outermost program names is counted as `register which no program names`, and one which a CALL uses only in another outermost program as `register of the program called`. The words are those of the text, not of the analysis: a register which the analysis lost is a finding.
 - **What the graph has instead** of a `REACHES`: `no-path`, its control flow has no way from the writer to the reader; `ended`, each way goes through a statement which it has as writing the item; `later-call`; `-`, the way is open.
 - **No cost for a run**: without the recorder each access asks once whether there is one.
 - **A run which is too long** is cut after 20 million records, and the test then fails instead of comparing a part.
@@ -60,12 +63,12 @@ What the recorder has no item for, printed as `skipped`:
 | `no place` | The registers which EXIT, GOBACK and STOP read and write; results of INVOKE and the copy of an object; the EIB which EXEC CICS writes; the interface block of EXEC DLI; the pointer of a based item, read by each statement which uses the item; pointers of ALLOCATE; some results of CALL |
 | `no item` | What the interpreter has for itself: counters of PERFORM TIMES and SEARCH, defaults of section parameters, the state of a report, the length of a record, copies of arguments BY CONTENT, lines of a screen, literals |
 | `no use for what reaches a read` | What was written under another name than the one it is read by, across programs (EXTERNAL, LINKAGE), or by a statement which has it under `no place`: no `USES` of the writer was looked for, so its `REACHES` is not either |
+| `register which no program names`, `register of the program called` | RETURN-CODE and the like, for which the graph has no item there |
 | `of the caller` | The item after RETURNING of an INVOKE, written while the method ends |
 
 Some lines of `known.tsv` cover more than their cause, so that a new defect of the same kind would not be seen:
 
-- `depending-on` for SEARCH: also a lost read of an item which its WHEN names; for MOVE in `registers-rm`: each lost read of a MOVE there.
-- `sql-locators`: the read of any host variable which the graph has as written only.
+- `depending-on` for MOVE in `registers-rm`: each lost read of a MOVE there.
 - `reports`: any item in the programs which it names.
 - `debugging`: in the programs which it names, any item of WORKING-STORAGE which is read where the graph has no way from the write, in and out of the debugging procedures.
 
@@ -75,19 +78,22 @@ The causes of `known.tsv`, each not yet right in the graph:
 | --- | --- |
 | `handlers` | That the program of HANDLE ABEND PROGRAM is entered again after HANDLE ABEND RESET, with the COMMAREA as it left it |
 | `index-names` | Index-names |
-| `registers` | Special registers, the EIB and the fields of DEBUG-ITEM, also at the end of a program without a statement |
+| `sqlda` | The items to which an SQLDA points |
+| `lob-locators` | That a LOB statement reads the locator in the item which it fills |
+| `cics-below` | What a program below a CALL uses without getting it: the EIB, which is one for the task, and the RETURN-CODE of the first program at EXEC CICS RETURN |
+| `communication` | Nothing: the whole area of a CD goes to the message control system, and the graph has the fields which the page of the statement names |
+| `returning` | The item after RETURNING of the PROCEDURE DIVISION as given back by GOBACK and at the end of the program |
+| `initialize` | That INITIALIZE of a table with FASTINIT gives all occurrences the FILLER of the first (HRLHLHPDF90B) |
+| `function-length` | Nothing: the argument of FUNCTION LENGTH is lowered as read, and only its length counts |
 | `later-call` | What one call of a program leaves for the next: in its parameters. The program that calls it has these edges, from CALL to CALL |
 | `global-across-call` | GLOBAL items used by a called program (`global:` before the kind; an argument which the CALL passes has `below:`, and its loss is a finding); also GLOBAL and EXTERNAL items which the CALL has as a subscript after GIVING: the graph has only that read |
-| `reports` | The items which the report groups use: GENERATE, INITIATE and TERMINATE have none of them |
-| `depending-on`, `after-a-table` | The number of occurrences as read, also by COUNT OF (RM/COBOL); that a move to such a group leaves what is behind its present end; that what is behind the table moves |
-| `initialize` | That INITIALIZE leaves FILLER and pointers |
+| `reports` | The run has what a group reads at the entry of the group, and the graph at GENERATE and TERMINATE |
+| `depending-on`, `after-a-table` | The number of occurrences as read for where the items behind a table are, for the length of XML-TEXT and the like, and by COUNT OF (RM/COBOL); that EXEC SQL and READ read it, which it has as written only; that what is behind the table moves |
 | `sort-status` | That SORT leaves the FILE STATUS of its USING and GIVING files as it is in `run`. Which of the two is right is not settled |
-| `communication` | The items of a CD |
 | `debugging` | What USE FOR DEBUGGING reads, DEBUG-ITEM as written where a procedure starts, and the way into its procedures (docs/ai/graph-export tells it) |
-| `screens`, `accept-old-contents`, `windows` | The items of a screen, the old contents which ACCEPT shows, window handles |
-| `exec-sql`, `sql-context`, `sql-locators` | Descriptors, contexts and locators, which are `any`, missing or only written |
-| `exec-cics`, `link-commarea`, `exec-dli` | Options which are `any`, and the COMMAREA as written by LINK |
-| `address-of`, `allocate` | Addresses of LINKAGE items, pointers of ALLOCATE and FREE |
+| `screens`, `accept-old-contents` | The items of a screen, the old contents which ACCEPT shows |
+| `exec-sql` | Descriptors which are `any` |
+| `link-commarea` | The COMMAREA as written by LINK |
+| `address-of` | Addresses of LINKAGE items |
 | `invoke` | The item whose intrinsic method changes it |
-| `section-parameters` | Parameters and results of sections |
 | `signs-in-the-source` | That MOVE makes a wrong sign of its source valid (GnuCOBOL) |

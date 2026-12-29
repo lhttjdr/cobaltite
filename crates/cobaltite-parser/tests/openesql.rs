@@ -147,6 +147,10 @@ fn statements_of_openesql() {
         ("CONNECT DSN 'DSN=X'", "connectStatement"),
         // DECLARE CURSOR
         ("DECLARE C1 CURSOR FOR SELECT last_name, first_name FROM staff", "declareCursorStatement"),
+        // The example of dbdyna.htm of Server Express 5.1, and FOR UPDATE [OF column_list] (vrs1742952484075 of Visual COBOL 12.0).
+        ("declare c1 scroll cursor for dsql2 for read only", "declareCursorStatement"),
+        ("DECLARE C1 CURSOR FOR S1 FOR UPDATE", "declareCursorStatement"),
+        ("DECLARE C1 CURSOR FOR S1 FOR UPDATE OF A, B", "declareCursorStatement"),
         ("DECLARE C2 CURSOR FOR QUERY ODBC COLUMNS TABLENAME 'staff'", "declareCursorStatement"),
         ("AT DB1 DECLARE C3 SCROLL OPTCC CURSOR WITH HOLD FOR SELECT A FROM T FOR UPDATE OF A, B", "declareCursorStatement"),
         ("DECLARE C4 INSENSITIVE KEYSET READ ONLY CURSOR FOR S1", "declareCursorStatement"),

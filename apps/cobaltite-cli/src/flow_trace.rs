@@ -3,11 +3,14 @@
 //!
 //! The lines of the graph come first, as `analyze` has them for each source, and then one object with the record.
 
+use std::collections::BTreeSet;
 use std::io::{self, BufWriter, Write};
 use std::path::{Path, PathBuf};
 
 use cobaltite_interp::{Flow, Named};
-use cobaltite_ir::{Datum, Position};
+use cobaltite_ir::{undefined, unknown, Address, CicsValue, Condition, Cut, Datum, End, Expression, Invoked, Operand, Operation, Passing, Place, Position, Program};
+use cobaltite_runtime::dli::Value as DliValue;
+use cobaltite_semantics::{Access, Model};
 use serde_json::{json, Value};
 
 use crate::run::Lowered;
@@ -16,42 +19,324 @@ pub fn file() -> Option<PathBuf> {
     std::env::var_os("COBALTITE_FLOW_TRACE").filter(|f| !f.is_empty()).map(PathBuf::from)
 }
 
+/// The file for what the statements of the programs use as they are lowered (design/reads.md): with it `cobaltite run` writes that
+/// and executes nothing.
+pub fn reads_file() -> Option<PathBuf> {
+    std::env::var_os("COBALTITE_READS").filter(|f| !f.is_empty()).map(PathBuf::from)
+}
+
 pub fn write(file: &Path, all: &Lowered, flow: &Flow) -> io::Result<()> {
     let mut out = BufWriter::new(std::fs::File::create(file)?);
-    // For each program of the run, the ids of its items in the graph.
-    let mut ids: Vec<Vec<String>> = Vec::new();
-    let mut index_names: Vec<Vec<&str>> = Vec::new();
-    for (source, model) in &all.models {
+    let models = models_of_graphs(all);
+    let names = graphs(&models, &mut out)?;
+    let ids = &names.ids;
+    let sites: Vec<Value> = flow.sites.iter().map(|(program, p)| site(all, *program, p)).collect();
+    let uses: Vec<Value> = flow.uses.iter().map(|u| json!({ "site": u.site, "of": named(&u.named, ids), "writes": u.writes, "count": u.is_count, "below": u.is_below, "global": u.is_global })).collect();
+    let reaches: Vec<Value> = flow.reaches.iter().map(|r| json!({ "writer": r.writer, "reader": r.reader, "of": named(&r.named, ids), "later": r.is_later_call })).collect();
+    let without_place: Vec<Value> = flow.without_place.iter().map(|(site, writes)| json!({ "site": site, "writes": writes })).collect();
+    let unlisted: Vec<Value> = flow.unlisted.iter().map(|u| json!({ "site": u.site, "of": u.of, "check": u.check, "role": u.role, "name": u.name })).collect();
+    writeln!(out, "{}", json!({ "type": "run", "programs": programs(all, &names), "sites": sites, "uses": uses, "reaches": reaches, "without_place": without_place, "unlisted": unlisted, "cut": flow.is_cut }))?;
+    out.flush()
+}
+
+/// The same lines without a run: what each operation and each end of a block of the lowered programs uses, whether it is
+/// executed or not, and under `any` where the graph has no table for a statement.
+pub fn write_reads(file: &Path, all: &Lowered) -> io::Result<()> {
+    let mut out = BufWriter::new(std::fs::File::create(file)?);
+    let models = models_of_graphs(all);
+    let names = graphs(&models, &mut out)?;
+    let (mut sites, mut uses) = (Vec::new(), Vec::new());
+    for (i, p) in all.programs.iter().enumerate() {
+        // The records which READ and RETURN filled, with their statements: INTO moves them, in a block after that.
+        let mut records: Vec<(Value, &Place)> = Vec::new();
+        let mut add = |at: Value, used: Vec<Used>| {
+            if used.is_empty() {
+                return;
+            }
+            sites.push(at);
+            for u in used {
+                let of = named(&cobaltite_interp::named(&all.programs, i, &u.place), &names.ids);
+                uses.push(json!({ "site": sites.len() - 1, "of": of, "writes": u.how == How::Written, "either": u.how == How::Either, "count": u.is_count, "below": false, "global": false }));
+            }
+        };
+        let statement = |position: &Position| site(all, i, &cobaltite_interp::statement_of(p, position));
+        for b in &p.blocks {
+            // What a statement reads of what it wrote itself, as RELEASE the record which its FROM filled, is no read of the program.
+            let mut own: Vec<(Value, Place)> = Vec::new();
+            let without_own = |at: &Value, used: Vec<Used>, own: &[(Value, Place)], records: &[(Value, &Place)]| -> Vec<Used> {
+                let is_own = |u: &Used| u.how == How::Read && own.iter().map(|(s, w)| (s, w)).chain(records.iter().map(|(s, w)| (s, *w))).any(|(s, w)| s == at && has_all(w, &u.place));
+                used.into_iter().filter(|u| !is_own(u)).collect()
+            };
+            for (o, position) in &b.operations {
+                let at = statement(position);
+                let used = without_own(&at, of_operation(p, o), &own, &records);
+                own.extend(used.iter().filter(|u| u.how == How::Written && !is_kept(o, &u.place)).map(|u| (at.clone(), u.place.clone())));
+                if let Operation::Read { file, .. } | Operation::Return { file } = o {
+                    records.extend(p.files.get(*file).map(|f| (at.clone(), &f.record)));
+                }
+                add(at, used);
+            }
+            let at = statement(&b.end_position);
+            let used = without_own(&at, of_end(p, &b.end), &own, &records);
+            add(at, used);
+        }
+    }
+    let mut any: BTreeSet<(String, String)> = BTreeSet::new();
+    for p in models.iter().flat_map(|(_, m)| &m.programs) {
+        any.extend(p.uses.iter().chain(&p.index_uses).filter(|u| u.access == Access::Any && u.step.is_some()).filter_map(|u| cobaltite_semantics::undecided(&u.node)));
+    }
+    writeln!(out, "{}", json!({ "type": "run", "programs": programs(all, &names), "sites": sites, "uses": uses, "reaches": [], "without_place": [], "unlisted": [], "cut": false, "any": any }))?;
+    out.flush()
+}
+
+/// What the lowered program does with a place.
+#[derive(Clone, Copy, PartialEq)]
+enum How {
+    Read,
+    Written,
+    /// cobaltite-ir tells that the statement uses it, and not in which way.
+    Either,
+}
+
+struct Used {
+    place: Place,
+    how: How,
+    /// It is read for the number of occurrences of a table.
+    is_count: bool,
+}
+
+/// The places with what each of them depends on, which is read.
+fn with_what_they_depend_on<'a>(places: impl IntoIterator<Item = (&'a Place, How)>) -> Vec<Used> {
+    let mut found: Vec<(&Place, How)> = Vec::new();
+    for (place, how) in places {
+        for p in unknown::place_uses(place) {
+            let how = if std::ptr::eq(p, place) { how } else { How::Read };
+            if !found.iter().any(|(f, _)| std::ptr::eq(*f, p)) {
+                found.push((p, how));
+            }
+        }
+    }
+    let mut counts = Vec::new();
+    found.iter().for_each(|(p, _)| numbers_of(p, &mut counts));
+    let is_count = |p: &Place| counts.iter().any(|c| std::ptr::eq(*c, p));
+    found.iter().map(|&(p, how)| Used { place: p.clone(), how, is_count: is_count(p) }).collect()
+}
+
+/// The places which have the numbers of occurrences of the tables in or before a place.
+fn numbers_of<'a>(p: &'a Place, out: &mut Vec<&'a Place>) {
+    let slides = p.slides.iter().flat_map(|s| s.before.iter().chain(s.strides.iter().flatten()).chain(&s.size));
+    let mut cuts: Vec<&Cut> = slides.chain(p.cut.as_deref()).collect();
+    while let Some(c) = cuts.pop() {
+        out.extend(unknown::expression_uses(&c.count));
+        cuts.extend(&c.within);
+    }
+}
+
+/// Whether a place has all bytes of another one, both where they are known here.
+fn has_all(whole: &Place, p: &Place) -> bool {
+    let is_fixed = |p: &Place| p.subscripts.is_empty() && p.part.is_none() && p.cut.is_none() && p.slides.is_none();
+    let (w, e) = (whole.extent(), p.extent());
+    is_fixed(whole) && is_fixed(p) && whole.area == p.area && w.start <= e.start && e.end <= w.end
+}
+
+/// Whether a statement can leave some characters of what it fills as they were: STRING changes only some characters of its item (p. 461 of
+/// the Language Reference of Enterprise COBOL 6.4), and UNSTRING need not come to each of its items. The checks of cobaltite-ir look
+/// at them, as what is there stays; the statement does not read it, and the graph has that the write may keep it.
+fn is_kept(o: &Operation, p: &Place) -> bool {
+    match o {
+        Operation::String { into, .. } => is_same(into, p),
+        Operation::Unstring { into, .. } => into.iter().flat_map(|f| std::iter::once(&f.to).chain(&f.delimiter).chain(&f.count)).any(|x| is_same(x, p)),
+        _ => false,
+    }
+}
+
+fn is_same(a: &Place, b: &Place) -> bool {
+    a.area == b.area && a.extent() == b.extent() && a.name == b.name
+}
+
+#[allow(clippy::wildcard_enum_match_arm)] // `places` names each operation: what is not told here is compared as `Either`.
+fn of_operation(p: &Program, o: &Operation) -> Vec<Used> {
+    let mut reads = undefined::uses(p, o);
+    match o {
+        Operation::String { into, .. } => reads.retain(|r| !std::ptr::eq(*r, into)),
+        Operation::Unstring { into, .. } => {
+            let filled = |r: &Place| into.iter().flat_map(|f| std::iter::once(&f.to).chain(&f.delimiter).chain(&f.count)).any(|x| std::ptr::eq(x, r));
+            reads.retain(|r| !filled(r));
+        }
+        _ => {}
+    }
+    // The checks look at more than a file statement uses: at the name of the file, which only OPEN takes from its item, and at the record of DELETE and START.
+    let unused = |x: &Place| match o {
+        Operation::Open { .. } => false,
+        Operation::Delete { file, .. } | Operation::Start { file, .. } if p.files.get(*file).is_some_and(|f| std::ptr::eq(&f.record, x)) => true,
+        _ => p.files.iter().any(|f| matches!(&f.assigned, Operand::Item(name) if std::ptr::eq(name, x))),
+    };
+    reads.retain(|r| !unused(r));
+    let changes = undefined::forgotten(p, o).unwrap_or_default();
+    let is_in = |all: &[&Place], one: &Place| all.iter().any(|a| std::ptr::eq(*a, one));
+    // Those of `places` which are neither: for a file the areas and keys, which the statement gives to the file or gets.
+    let all = unknown::places(o, Some(p)).unwrap_or_default();
+    let others = all.into_iter().filter(|x| !is_in(&reads, x) && !is_in(&changes, x) && !unused(x)).map(|x| (x, How::Either));
+    let written: Vec<&Place> = match o {
+        Operation::Move { to, .. } => to.iter().collect(),
+        Operation::Compute { stores, .. } => stores.iter().map(|s| &s.to).collect(),
+        Operation::Divide { quotient, remainder, .. } => vec![&quotient.to, remainder],
+        Operation::Fill { to, .. } | Operation::Receive { into: to, .. } => vec![to],
+        // `forgotten` has the others which it knows.
+        _ => changes.clone(),
+    };
+    let reads = reads.iter().map(|r| (*r, How::Read));
+    with_what_they_depend_on(reads.chain(written.into_iter().map(|w| (w, How::Written))).chain(others))
+}
+
+fn of_end(p: &Program, end: &End) -> Vec<Used> {
+    let called = undefined::called(end);
+    // What a CALL, INVOKE, LINK or XCTL passes is no read of its own: the program called says what it does with it. The checks look at it
+    // before, and at the records of GLOBAL files too.
+    let mut reads: Vec<&Place> = if called.is_some() { Vec::new() } else { undefined::end_uses(p, end) };
+    let mut others: Vec<(&Place, How)> = Vec::new();
+    match end {
+        End::Branch { condition, .. } => of_condition(condition, &mut reads),
+        End::Cics { command, .. } => {
+            // The storage which it gives or gets.
+            others.extend(command.options.iter().filter_map(|(_, v)| match v {
+                CicsValue::Area(a) => Some((&a.place, How::Either)),
+                CicsValue::Target(t) => Some((t, How::Written)),
+                // `end_places` has them.
+                CicsValue::None | CicsValue::Name(..) | CicsValue::Number(_) | CicsValue::Label(_) => None,
+            }));
+            others.extend(command.resp.iter().chain(&command.resp2).map(|t| (t, How::Written)));
+            // A number in an item, as LENGTH: some commands take it, some give it back and some do both. `end_places` has it.
+            let is_number = |r: &Place| command.options.iter().any(|(_, v)| matches!(v, CicsValue::Number(Expression::Item(n)) if std::ptr::eq(n, r)));
+            reads.retain(|r| !is_number(r));
+        }
+        End::Dli { command, .. } => {
+            let areas = command.segments.iter().flat_map(|s| s.area.iter().chain(s.keys.iter().map(|(a, _)| a)));
+            others.extend(areas.map(|a| (&a.place, How::Either)));
+            others.extend(command.options.iter().filter_map(|(_, v)| match v {
+                DliValue::Area(a) => Some((&a.place, How::Either)),
+                DliValue::None | DliValue::Text(_) | DliValue::Number(_) => None,
+            }));
+        }
+        // DEBUG-ITEM, before the declarative.
+        End::Debug { subscripts, .. } => {
+            for (to, n) in subscripts {
+                others.push((to, How::Written));
+                reads.extend(unknown::expression_uses(n));
+            }
+        }
+        // `end_uses`, `called` and `end_places` have what these use.
+        End::Invoke(i) => {
+            if let Invoked::Object(object) = &i.target {
+                reads.push(object);
+            }
+        }
+        End::Switch { .. } | End::Leave { .. } | End::Stop { .. } | End::Call { .. } | End::StopSort { .. } => {}
+        End::Jump(_) | End::Altered { .. } | End::Perform { .. } | End::Return { .. } | End::Declare { .. } | End::XmlEvent(_) => {}
+    }
+    if let Some(called) = called {
+        reads.extend(called.name.into_iter().flat_map(unknown::operand_uses));
+        others.extend(called.arguments.iter().map(|&(a, _)| (a, How::Either)));
+        others.extend(called.returning.map(|r| (r, How::Written)));
+    }
+    if let End::Call { arguments, .. } = end {
+        for a in arguments {
+            if let Passing::Value(o) = &a.passing {
+                reads.extend(unknown::operand_uses(o));
+            }
+        }
+    }
+    others.extend(unknown::end_places(end, p).into_iter().map(|x| (x, How::Either)));
+    with_what_they_depend_on(reads.into_iter().map(|r| (r, How::Read)).chain(others))
+}
+
+/// The places of a condition and of those in it, whether they are evaluated or not.
+fn of_condition<'a>(c: &'a Condition, out: &mut Vec<&'a Place>) {
+    match c {
+        Condition::Not(c) => of_condition(c, out),
+        Condition::And(a, b) | Condition::Or(a, b) => {
+            of_condition(a, out);
+            of_condition(b, out);
+        }
+        Condition::Same(a, b) => out.extend(std::iter::once(a).chain(b)),
+        Condition::InstanceOf { object, .. } => out.extend(object),
+        Condition::Addresses(a, _, b) => {
+            for address in [a, b] {
+                if let Address::In(p) = address {
+                    out.push(p);
+                }
+            }
+        }
+        Condition::Observed { inner, .. } => of_condition(inner, out),
+        Condition::Numbers(..) | Condition::Texts(..) | Condition::MixedTexts(..) | Condition::Class(..) | Condition::Characters(..) | Condition::Like(..) => {
+            out.extend(undefined::condition_uses(c));
+        }
+        // They look at no item.
+        Condition::Always(_) | Condition::Switch(..) | Condition::Debugging | Condition::Failed | Condition::Succeeded | Condition::AreaKept => {}
+        Condition::Sql(_) | Condition::Fail(_) | Condition::Omitted(_) | Condition::Called => {}
+    }
+}
+
+/// Of each program of the run, the names of its items and index-names.
+struct Names<'a> {
+    /// The ids of the items in the graph.
+    ids: Vec<Vec<String>>,
+    index_names: Vec<Vec<&'a str>>,
+    /// The words of the source of the program, with those around it and in it: which special registers they name. The graph has an
+    /// item for no other one.
+    words: Vec<BTreeSet<String>>,
+}
+
+/// The models with what only a graph has of them, as `CobaltiteBackend::graph_shared` adds it: the special registers, the areas
+/// which statements use without naming them, and what a call of a section does with its parameters.
+fn models_of_graphs(all: &Lowered) -> Vec<(PathBuf, Model)> {
+    let mut models = all.models.clone();
+    for (_, model) in &mut models {
+        cobaltite_semantics::return_code::add_return_code(model);
+        cobaltite_semantics::registers::add_registers(model);
+        cobaltite_semantics::areas::add_areas(model);
+    }
+    models
+}
+
+/// Writes the lines of the graph of each source.
+fn graphs<'a>(models: &'a [(PathBuf, Model)], out: &mut impl Write) -> io::Result<Names<'a>> {
+    let mut names = Names { ids: Vec::new(), index_names: Vec::new(), words: Vec::new() };
+    for (source, model) in models {
         let Some(first) = model.programs.first() else { continue };
         let root = source.parent().unwrap_or(Path::new(""));
         let unit = source.file_name().unwrap_or_default().to_string_lossy();
         let of = cobaltite_graph::Source { unit: &unit, root, file: source, parse_sql: &|_| None, shared_names: &[], storage_unknown: None, is_broken: false };
         let lines = cobaltite_graph::unit(&first.node.root(), model, &of).lines;
-        // The graph has the items of each program in their order.
-        let mut items = lines.iter().filter(|l| l.contains("\"labels\":[\"DataItem\"]")).map(|l| {
+        // The graph has the items of each program in their order; the index-names behind them are none for the run.
+        let mut items = lines.iter().filter(|l| l.contains("\"labels\":[\"DataItem\"]") && !l.contains("\"usage\":\"index-name\"")).map(|l| {
             let line: Value = serde_json::from_str(l).expect("the graph is JSON");
             line["id"].as_str().expect("a vertex has an id").to_string()
         });
-        for p in &model.programs {
+        for (id, p) in model.programs.iter().enumerate() {
             let own: Vec<String> = items.by_ref().take(p.items.len()).collect();
             assert_eq!(own.len(), p.items.len(), "the graph has each item");
             // The run has none for the prototypes of Micro Focus.
             if !p.is_prototype() {
-                ids.push(own);
-                index_names.push(p.indexes.iter().map(|i| i.name.as_str()).collect());
+                names.ids.push(own);
+                names.index_names.push(p.indexes.iter().map(|i| i.name.as_str()).collect());
+                let outermost = std::iter::successors(Some(id), |&q| model.programs[q].parent).last().unwrap_or(id);
+                names.words.push(model.programs[outermost].node.tokens().iter().map(|t| t.text().trim().to_uppercase()).filter(|t| is_name(t)).collect());
             }
         }
         for line in &lines {
             writeln!(out, "{line}")?;
         }
     }
-    let programs: Vec<Value> = all.programs.iter().enumerate().map(|(i, p)| json!({ "id": all.ids[i], "items": items(&p.data, &ids[i]), "index_names": index_names[i] })).collect();
-    let sites: Vec<Value> = flow.sites.iter().map(|(program, p)| site(all, *program, p)).collect();
-    let uses: Vec<Value> = flow.uses.iter().map(|u| json!({ "site": u.site, "of": named(&u.named, &ids), "writes": u.writes, "count": u.is_count, "below": u.is_below, "global": u.is_global })).collect();
-    let reaches: Vec<Value> = flow.reaches.iter().map(|r| json!({ "writer": r.writer, "reader": r.reader, "of": named(&r.named, &ids), "later": r.is_later_call })).collect();
-    let without_place: Vec<Value> = flow.without_place.iter().map(|(site, writes)| json!({ "site": site, "writes": writes })).collect();
-    writeln!(out, "{}", json!({ "type": "run", "programs": programs, "sites": sites, "uses": uses, "reaches": reaches, "without_place": without_place, "cut": flow.is_cut }))?;
-    out.flush()
+    Ok(names)
+}
+
+fn is_name(word: &str) -> bool {
+    word.starts_with(|c: char| c.is_ascii_alphabetic()) && word.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+}
+
+fn programs(all: &Lowered, names: &Names) -> Vec<Value> {
+    all.programs.iter().enumerate().map(|(i, p)| json!({ "id": all.ids[i], "items": items(&p.data, &names.ids[i]), "index_names": names.index_names[i], "words": names.words[i] })).collect()
 }
 
 /// Where each item is, all of its occurrences.

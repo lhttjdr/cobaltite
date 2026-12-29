@@ -1,8 +1,8 @@
-# 関数や文字列の文が拒否されるとき（Micro Focus）
+# 関数や文字列の文が拒否されるとき
 
 この文書は英語版 [`docs/using/strings-functions.md`](../../using/strings-functions.md) の翻訳です。正式なのは英語版です。
 
-Micro Focus のプログラムが `NUMVAL-F` で止まるとき、または `STRING`、`UNSTRING`、文字の関数で拒否されるとき、何を直すか。
+Micro Focus のプログラムが `NUMVAL-F` で止まるとき、または `STRING`、`UNSTRING`、文字の関数で拒否されるとき、何を直すか。IBM、ISO 1985、RM/COBOL、GnuCOBOL については[その節](#ibmiso-1985rmcobolgnucobol-のプログラム)を見てください。
 
 関連：[ファイルに書かれた意味の規則](../execution/semantic-rules.md) · [マニュアルが定めていない動作](../unspecified-behaviour.md) · [文書の目次](../README.md#文書の目次)
 
@@ -38,11 +38,11 @@ NUMVAL-F cannot get a number from "1.5E3   "
 
 `VALUE "1.5E+3"` にすると `0150000` と表示します。
 
-## マニュアルが許さない項目を使う STRING、UNSTRING、関数
+## Micro Focus のマニュアルが許さない項目を使う STRING、UNSTRING、関数
 
 **プログラムは実行前に拒否され、何も表示せず、何も書きません。** `check` はそれぞれの場所をエラーとして報告し、`run`、`compile`、`java` は同じメッセージでプログラムを拒否します。
 
-- 影響を受けるもの：次の 4 つの書き方のどれかがある Micro Focus のプログラム。ほかの方言のプログラムには影響しません。
+- 影響を受けるもの：次の 4 つの書き方のどれかがある Micro Focus のプログラム。ほかの方言には[それぞれの規則](#ibmiso-1985rmcobolgnucobol-のプログラム)があります。
 - STRING、UNSTRING、REVERSE、UPPER-CASE、LOWER-CASE の規則は、Object COBOL 4.1、Net Express 3.0 ～ 5.1、Server Express 1.0 ～ 5.1、Visual COBOL と Enterprise Developer 2.1 ～ 12.0 のマニュアルにあります。TRIM の規則は 7.0 ～ 12.0 のマニュアルにあります。エラーは Micro Focus のすべての方言で出ます。
 - `OCCURS DEPENDING ON` のある集団項目のように長さが一定でないときは、`POINTER` を検査しません。
 - `COMP-5` と `COMP-X` の項目、`NOTRUNC` のときの `COMP` の項目は、PICTURE ではなくバイトで判断します。実行中に、`PICTURE` が `9` の `COMP-5` または `COMP-X` の項目の位置が PICTURE の桁数を超えると、そこで止まります。桁数を十分に取ってください。
@@ -151,3 +151,91 @@ RANGE cannot be a name of the program, as the REPOSITORY paragraph has it as an 
        REPOSITORY.
            FUNCTION UPPER-CASE INTRINSIC.
 ```
+
+## IBM、ISO 1985、RM/COBOL、GnuCOBOL のプログラム
+
+**IBM、ISO 1985、RM/COBOL のプログラムに、そのマニュアルが禁じる作用対象があると、実行前に拒否され、何も表示せず、何も書きません。** `check` はそれぞれの場所をエラーとして報告します。GnuCOBOL は cobc 3.2 と同じく、これらの書き方をすべて受け付けます。
+
+| 書き方 | 以前の結果 | 直し方 | IBM | ISO 1985 | RM/COBOL 12 |
+| --- | --- | --- | --- | --- | --- |
+| 受け取り側の長さに 1 を加えた値には桁数が足りない `STRING` の `POINTER` | 実行され、位置が入らなくなった所で止まった | 桁数の足りる項目を使う | SC27-8713-03、458 ページ | X3.23-1985、VI-131 | PDF 441 ページ |
+| `UNSTRING` の `POINTER` で同じもの | 同じ | 同じ | 466 ページ | VI-136 | エラーではない |
+| `DELIMITED BY` のない `UNSTRING` の `DELIMITER IN` または `COUNT IN` | 個数は受け取り側の長さだった | 取り除くか、`DELIMITED BY` を加える | 467 ページ | VI-136 | PDF 448 ページ |
+| 数に対する `REVERSE`、`UPPER-CASE`、`LOWER-CASE`、`TRIM` | 数字を文字として扱った | その数を再定義する英数字項目を使う | 627、663、589、657 ページ | X3.23a-1989、A-67、A-51 | 関数がない |
+| `STRING ... INTO A(2:3)`、`UNSTRING A(1:4)` | その部分を使った | その項目を再定義する集団項目の中に、その部分の基本項目を書く | エラーではない | VI-131、VI-136 | PDF 441、448 ページ |
+
+次のプログラムは拒否されます。以前は IBM と ISO 1985 で `AB12044321` と表示しました。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ORDERS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 LINE-X PIC X(12) VALUE "AB12CD".
+       01 ORDER-ID PIC X(4).
+       01 POS PIC 9 VALUE 1.
+       01 CNT PIC 99.
+       01 AMOUNT PIC 9(4) VALUE 1234.
+       PROCEDURE DIVISION.
+           UNSTRING LINE-X INTO ORDER-ID COUNT IN CNT POINTER POS
+           DISPLAY ORDER-ID CNT FUNCTION REVERSE(AMOUNT)
+           STOP RUN.
+```
+
+IBM のメッセージは次のとおりです。ISO 1985 のメッセージはその規格のページを示します。
+
+```text
+COUNT IN CNT is in an UNSTRING without DELIMITED BY, which it needs (SC27-8713-03, p. 467)
+POS cannot hold 13, 1 more than the size of LINE-X, as the POINTER of UNSTRING has to (SC27-8713-03, p. 466)
+AMOUNT is a number, but the argument of REVERSE has to be of letters or other characters (SC27-8713-03, p. 627)
+```
+
+次のプログラムは受け付けられ、同じ内容を表示します。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ORDERS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 LINE-X PIC X(12) VALUE "AB12CD".
+       01 ORDER-ID PIC X(4).
+       01 POS PIC 99 VALUE 1.
+       01 CNT PIC 99.
+       01 AMOUNT PIC 9(4) VALUE 1234.
+       01 AMOUNT-X REDEFINES AMOUNT PIC X(4).
+       PROCEDURE DIVISION.
+           UNSTRING LINE-X INTO ORDER-ID POINTER POS
+           MOVE 4 TO CNT
+           DISPLAY ORDER-ID CNT FUNCTION REVERSE(AMOUNT-X)
+           STOP RUN.
+```
+
+表示は次のとおりです。
+
+```text
+AB12044321
+```
+
+### 小数のある位置
+
+`N` に小数があるとき、`A(N:1)` や `A(1:N)` の動作は方言によって違います。
+
+| 方言 | 規則 | `N` が 2.6 のとき |
+| --- | --- | --- |
+| IBM | 固定小数点では切り捨て、浮動小数点では丸める（SC27-8714-03、110 ページ）。浮動小数点でちょうど .5 で終わる値では実行が止まる。点 `UAR023` | 2、浮動小数点では 3 |
+| ISO 1985 | 整数でなければならないので、そこで実行が止まる（X3.23-1985、IV-23） | 止まる |
+| RM/COBOL | そこで実行が止まる。点 `UAR024`（Language Reference 12、PDF 199 ページ） | 止まる |
+| GnuCOBOL | cobc 3.2 と同じく、作用対象と商をそれぞれ切り捨てる | 2 |
+
+- **ISO 1985 の式**は全体の値で判断します。`K PIC 9 VALUE 5` のとき、`A(K / 2 * 2:1)` は以前と同じく `A(5:1)` です。`A(K / 2:1)` は `a start or length of reference modification is 2.5` で止まり、`A(K / 3 * 3:1)` は 3 分の 1 に最後の桁がないので `4.99999999999999` で止まります。どちらも以前から別のメッセージで止まっていました。このような位置は、先に整数項目に計算するか、`FUNCTION INTEGER` を使ってください。
+- **GnuCOBOL で結果が変わるもの：** 小数のある数から計算した位置と、除算のある位置。`W` が 1.5 のとき、`A(W + W:1)` は `A(2:1)` です。以前は `A(3:1)` でした。商に小数が出る整数も同じです。`K` が 5 のとき、`A(K / 2 * 2:1)` は `A(4:1)` で、以前は `A(5:1)` でした。和が必要なら、先に位置を整数項目に計算してください。
+- **GnuCOBOL で実行前に拒否するもの：** 位置に書いた小数のある定数（`A(1.5:1)` など）と、`USAGE DISPLAY` でない小数のある項目。cobc 3.2 は小数点を除いた数字を取り、項目の外を読みます。以前は、計算した位置が項目の中の整数になれば動きました。`K` が 5 のとき、`A(K * 0.6:1)` は `A(3:1)` でした。
+- **どの方言でも正しくするには、** 自分で切り捨てるか丸めてください：`COMPUTE POS ROUNDED = N`（`POS` は整数項目）。
+- 以前は、このような位置があると、多くのプログラムが `A(0:1) is not within its 6 characters` のようなメッセージで止まりました。
+
+### 今は動くもの
+
+- **`UNSTRING`** は、IBM、ISO 1985、GnuCOBOL で、`UNSTRING FUNCTION UPPER-CASE(S)` のように文字を返す関数を分解できます。GnuCOBOL では定数も書け、どの `USAGE` の数にも編集項目にも入れられます。受け取り側が浮動小数点のとき、数字以外の文字を含む部分で実行が止まります。
+- **`NUMVAL`、`NUMVAL-C`、`NUMVAL-F`** は `DECIMAL-POINT IS COMMA` のときも使えます。`NUMVAL("1,5")` は IBM、ISO 1985、GnuCOBOL で 1,5 です（`NUMVAL-F` は ISO 1985 にはありません）。`NUMVAL("1.5")` は、IBM と ISO 1985 では実行が止まり、ピリオドを読み飛ばす GnuCOBOL では 15 です。
+- GnuCOBOL の **`STRING`** は、編集項目と `JUSTIFIED` の項目に文字をそのまま入れます。RM/COBOL の `STRING` は `USAGE DISPLAY` の数を受け取り側にできます。
+- Java で未対応：浮動小数点の項目への `UNSTRING`、編集項目または `JUSTIFIED` の項目への `STRING`、関数 `TEST-NUMVAL`、`TEST-NUMVAL-C`、`TEST-NUMVAL-F`。

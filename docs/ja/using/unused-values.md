@@ -19,12 +19,15 @@
 | Micro Focus：プロパティの `GETTER` と `SETTER` の後の文 | 指摘なし | メソッドと同じく `DAT001`、`DAT003` |
 | Micro Focus：`SELF::N` | ほかで N を名指さなければ `lint` が `DAT010`（参照されない） | 指摘なし：N は参照されている |
 | Micro Focus：クラス C の中の `C::N`（[その STATIC の項目](methods.md#クラスの名前で指す項目)） | ほかで N を名指さなければ `lint` が `DAT010` | 指摘なし：N は参照されている |
+| `INITIALIZE G REPLACING NUMERIC DATA BY 5` | G の中のすべての項目が値を受け取るとみなした | その項類の項目だけ（HRLHLHPDF90B）：値を受け取らない他の項目には `DAT003` |
+| `FUNCTION LENGTH(X)` | X は使われたとみなした | `LENGTH OF X` と同じく長さだけを使う（HRLHLHPDF70O）：X の値がほかで使われなければ `DAT001`、この関数だけでは `DAT003` は出ない |
+| Micro Focus：`SPECIAL-NAMES` の `CURSOR IS` の項目で、プログラムのどの `ACCEPT` も `ACCEPT X` のように画面を使わない場合 | 指摘なし | 項目が値を得れば `DAT001`：この項目を使うのは画面からの `ACCEPT` だけ（HRLHLHPDF801） |
 | RM/COBOL：`CALL` の `GIVING` の後の項目 | ほかで使われなければ `DAT001` | 指摘なし：プログラムが項目をその値とともに受け取る |
 | Micro Focus：`CALL 'SUB' USING A RETURNING A` で、SUB の見出しに `RETURNING` がなく、SUB がパラメーターを使う場合 | 指摘のない版と、`DAT002` の版がある | `CALL` の前に A に値がなければ `DAT002` |
 
 - このような `CALL` の `RETURNING` の後の項目が値を得るのは、プログラムの終了時です（HRLHLHPDF804）。
 - ストアドプロシージャの引数（`CALL P(:A)` の `:A` など）は読まれることも書かれることもあるので、指摘はありません。
-- 根拠：Pro\*COBOL Programmer's Guide 10.2 の 6-3 ～ 6-9、6-16、9-22、HRLHLHDPF602、HRLHLHCLANU045F001、Enterprise Developer 11.0 の GUID-DC9A6B61 と GUID-C5989ABA、RM/COBOL Language Reference 12 の p. 283。
+- 根拠：Pro\*COBOL Programmer's Guide 10.2 の 6-3 ～ 6-9、6-16、9-22、HRLHLHDPF602、HRLHLHPDF801、HRLHLHCLANU045F001、Enterprise Developer 11.0 の GUID-DC9A6B61 と GUID-C5989ABA、RM/COBOL Language Reference 12 の p. 283。
 
 ## 新しい指摘：CALL に同じ項目が 2 回ある場合
 
@@ -193,3 +196,30 @@
 | `rate` | `RATE is used, but never given a value` | 指摘なし |
 
 `cobaltite lint --dialect MF` は、`self::total` が名指す `total` に `DAT010` を出しません。古い版は `data item TOTAL is never referenced` と言います。
+
+## 新しい指摘：CURSOR IS の項目
+
+```cobol
+       identification division.
+       program-id. asks.
+       environment division.
+       configuration section.
+       special-names.
+           cursor is cur.
+       data division.
+       working-storage section.
+       01 cur     pic 9(4).
+       01 answer  pic x(10).
+       procedure division.
+       main-paragraph.
+           move 101 to cur
+           accept answer
+           display answer
+           stop run.
+```
+
+| 項目 | `cobaltite check --dialect MF` | 古い版 |
+| --- | --- | --- |
+| `cur` | `CUR is given a value, but it is never used` | 指摘なし |
+
+`accept answer` は画面からの入力ではないので、カーソルは `cur` の位置に移りません。画面を使うつもりなら `accept answer at 0101` と書けば、指摘は消えます。そうでなければ `cur` とその句を取り除きます。画面名、`AT`、`FROM CRT`、`WITH`、`MODE IS BLOCK`、`EXCEPTION` 句のどれかがある `ACCEPT` は画面からの入力です。プログラムに `CONSOLE IS CRT` がある場合も同じです。

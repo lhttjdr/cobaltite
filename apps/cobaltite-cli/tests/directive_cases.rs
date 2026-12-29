@@ -12,6 +12,7 @@
 //! Then the source, and lines which start with `--- `:
 //! - `directives`, `arguments`: options of the command, and arguments of the program;
 //! - `release`: the release of Micro Focus, as `VC-3.0`, where it is another than the latest;
+//! - `preprocess`: COPY and REPLACE are done (`--preprocess`), with the folder of the program for copybooks;
 //! - `encoding`: that of the source and the data (`--encoding`);
 //! - `environment <name>=<value>`: a variable of the environment of the command;
 //! - `given <name>`: another file, which is there before; one ending in `.cbl` is a source of the same run;
@@ -43,6 +44,7 @@ struct Case {
     release: Option<String>,
     directives: Option<String>,
     encoding: Option<String>,
+    preprocesses: bool,
     arguments: Vec<String>,
     environment: Vec<(String, String)>,
     given: Vec<(String, String)>,
@@ -69,6 +71,7 @@ fn cases() -> Vec<Case> {
                 "release" => c.release = Some(rest.to_string()),
                 "directives" => c.directives = Some(rest.to_string()),
                 "arguments" => c.arguments = rest.split(' ').map(str::to_string).collect(),
+                "preprocess" => c.preprocesses = true,
                 "encoding" => c.encoding = Some(rest.to_string()),
                 "environment" => {
                     let (name, value) = rest.split_once('=').unwrap_or_else(|| panic!("{}: --- {head}: no `=`", c.title));
@@ -146,7 +149,7 @@ fn directive_cases() {
     let cases = cases();
     assert!(cases.len() > 350, "{} cases", cases.len());
     let cobaltite = |command: &str, case: &Case, folder: &Path| {
-        fs::write(folder.join("m.cbl"), &case.source).unwrap();
+        fs::write(folder.join("m.cbl"), cobaltite_core::util::encode_with(&case.source, case.encoding.as_deref()).unwrap()).unwrap();
         for (name, text) in &case.given {
             let path = folder.join(name);
             fs::create_dir_all(path.parent().unwrap()).unwrap();
@@ -157,6 +160,9 @@ fn directive_cases() {
         c.arg("--dialect").arg(case.release.as_ref().map_or("MF".to_string(), |r| format!("MF:{r}")));
         if let Some(directives) = &case.directives {
             c.arg("--directives").arg(directives);
+        }
+        if case.preprocesses {
+            c.args(["--preprocess", "-I", "."]);
         }
         if let Some(encoding) = &case.encoding {
             c.arg("--encoding").arg(encoding);

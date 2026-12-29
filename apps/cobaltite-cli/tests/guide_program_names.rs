@@ -1,0 +1,240 @@
+//! The user guide on which program a CALL finds (docs/using/program-names.md; the same examples in the three languages): each
+//! program and command is run as it is there, with its message and its remedies, and so are the rows of its tables.
+
+use std::path::PathBuf;
+use std::process::Command;
+
+const PAGES: [&str; 3] = [
+    include_str!("../../../docs/using/program-names.md"),
+    include_str!("../../../docs/zh/using/program-names.md"),
+    include_str!("../../../docs/ja/using/program-names.md"),
+];
+
+/// What `of` takes from a page, which has to be the same in the three languages.
+fn same(of: impl Fn(&str) -> Vec<String>) -> Vec<String> {
+    let [english, chinese, japanese] = PAGES.map(|p| of(&p.replace('\r', "")));
+    assert_eq!(english, chinese);
+    assert_eq!(english, japanese);
+    english
+}
+
+/// The one example between fences which has this text.
+#[track_caller]
+fn example(text: &str) -> String {
+    let all = same(|page| page.split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect());
+    let found: Vec<String> = all.into_iter().filter(|e| e.contains(text)).collect();
+    let [one] = &found[..] else { panic!("{text}: {found:?}") };
+    one.clone()
+}
+
+/// The message in the tables of the page which has this text.
+#[track_caller]
+fn told(text: &str) -> String {
+    let rows = same(|page| {
+        let rows = page.lines().filter(|l| l.starts_with("| "));
+        rows.flat_map(|l| l.split('`').skip(1).step_by(2)).filter(|m| [" program", "PROGRAM-ID of", " is called again ", " is cancelled "].iter().any(|t| m.contains(t))).map(str::to_string).collect()
+    });
+    rows.into_iter().find(|m| m.contains(text)).unwrap_or_else(|| panic!("{text}"))
+}
+
+/// `text` with the one place which has `old` changed.
+#[track_caller]
+fn changed(text: &str, old: &str, new: &str) -> String {
+    assert_eq!(text.matches(old).count(), 1, "{old}: {text}");
+    text.replace(old, new)
+}
+
+struct Folder(PathBuf);
+
+impl Folder {
+    fn new(name: &str) -> Folder {
+        let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("guide-program-names-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        Folder(dir)
+    }
+
+    fn write(&self, name: &str, text: &str) {
+        std::fs::write(self.0.join(name), text).unwrap();
+    }
+
+    /// Runs a command of the guide in this folder: whether it ended well, its output and its errors.
+    fn command(&self, command: &str) -> (bool, String, String) {
+        let mut words = command.split_whitespace();
+        assert_eq!(words.next(), Some("cobaltite"), "{command}");
+        let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(words).current_dir(&self.0).env_remove("COBDIR").env_remove("COBOPT").output().unwrap();
+        (out.status.success(), String::from_utf8(out.stdout).unwrap().replace('\r', ""), String::from_utf8(out.stderr).unwrap())
+    }
+
+    /// The command with this source ends well and shows this.
+    #[track_caller]
+    fn shows(&self, command: &str, source: &str, expected: &str) {
+        self.write(command.split_whitespace().last().unwrap(), source);
+        let (ended, out, errors) = self.command(command);
+        assert_eq!((ended, out.as_str()), (true, expected), "{command}: {errors}");
+    }
+
+    /// The command with this source shows `shown` and ends with this message of the guide, whose left out parts are "…".
+    #[track_caller]
+    fn tells(&self, command: &str, source: &str, shown: &str, message: &str) {
+        self.write(command.split_whitespace().last().unwrap(), source);
+        let (ended, out, errors) = self.command(command);
+        assert_eq!((ended, out.as_str()), (false, shown), "{command}: {errors}");
+        let mut rest = errors.as_str();
+        for piece in message.trim().split('…').filter(|p| !p.is_empty()) {
+            let Some((_, after)) = rest.split_once(piece) else { panic!("{command}: {piece}: {errors}") };
+            rest = after;
+        }
+    }
+}
+
+impl Drop for Folder {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+/// A program with AS.
+const NAMES: &str = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. MAIN.\n       PROCEDURE DIVISION.\n           CALL \"S2\"\n           STOP RUN.\n       END PROGRAM MAIN.\n\n\
+                     \x20      IDENTIFICATION DIVISION.\n       PROGRAM-ID. S2 AS \"EXTY\".\n       PROCEDURE DIVISION.\n           DISPLAY \"found\"\n           GOBACK.\n       END PROGRAM S2.\n";
+
+/// A program with AS is found by the literal alone (HRLHLHPDFX02; GnuCOBOL: measured with cobc 3.2), and AS cannot be in a contained
+/// program (HRLHLHPDFX02), but for GnuCOBOL.
+#[test]
+fn names_after_as_hrlhlhpdfx02() {
+    let f = Folder::new("as");
+    for dialect in ["GC", "MF", "IBM"] {
+        let run = format!("cobaltite run --dialect {dialect} NAMES.cbl");
+        f.tells(&run, NAMES, "", &told("there is no program \"S2\""));
+        f.shows(&run, &changed(NAMES, "CALL \"S2\"", "CALL \"EXTY\""), "found\n");
+        f.shows(&run, &changed(NAMES, " AS \"EXTY\"", ""), "found\n");
+    }
+    f.tells("cobaltite run --dialect GC NAMES.cbl", &changed(NAMES, "CALL \"S2\"", "CALL \"exty\""), "", "there is no program \"exty\"");
+
+    let (inner, run) = (example("INNER AS \"EXTI\"."), example("MF INNER.cbl"));
+    f.tells(&run, &inner, "", &example("AS \"EXTI\" in the PROGRAM-ID"));
+    f.shows(&run, &changed(&inner, " AS \"EXTI\"", ""), "found\n");
+    for dialect in ["MF", "IBM"] {
+        f.tells(&run.replace("MF", dialect), &inner, "", &told("cannot have it"));
+    }
+    f.shows(&run.replace("MF", "GC"), &changed(&inner, "CALL \"INNER\"", "CALL \"EXTI\""), "found\n");
+}
+
+/// One program has the name after AS of another one (HRLHLHPDFX02), which is refused before the run where a literal names it.
+#[test]
+fn as_with_the_name_of_another_program_hrlhlhpdfx02_hrlhlhclanu008() {
+    let f = Folder::new("two");
+    let (two, run, message) = (example("DISPLAY \"start\""), example("cobaltite run --dialect MF TWO.cbl"), example("there are several programs EXTY\n"));
+    assert_eq!(told("there are several programs"), message.trim());
+    f.tells(&run, &two, "", &message);
+    f.shows(&run, &changed(&two, " AS \"EXTY\"", ""), "start\nEXTY\n");
+    let unnamed = changed(&two, "           CALL \"EXTY\"\n", "");
+    f.shows(&run, &unnamed, "start\n");
+    // The translation to Java refuses what is refused before the run, and nothing else: `call_cases` runs what it makes.
+    f.tells("cobaltite java --dialect MF -o out TWO.cbl", &two, "", &message);
+    f.write("TWO.cbl", &unnamed);
+    let (translated, _, errors) = f.command("cobaltite java --dialect MF -o out TWO.cbl");
+    assert!(translated, "{errors}");
+    // For GnuCOBOL, whose program has the name after AS alone, as well.
+    f.tells(&run.replace("MF", "GC"), &two, "", &message);
+    // Without AS the run stops where the name is used, and check warns of it (HRLHLHCLANU008).
+    let same = changed(&two, "S2 AS \"EXTY\"", "EXTY").replace("END PROGRAM S2", "END PROGRAM EXTY");
+    f.tells(&run, &same, "start\n", &message);
+    f.shows(&run, &changed(&same, "           CALL \"EXTY\"\n", ""), "start\n");
+    let (translated, _, errors) = f.command("cobaltite java --dialect MF -o out TWO.cbl");
+    assert!(translated, "{errors}");
+    // Copies with the same AS as well.
+    let copies = changed(&changed(&two, "PROGRAM-ID. EXTY.", "PROGRAM-ID. S2 AS \"EXTY\"."), "END PROGRAM EXTY", "END PROGRAM S2");
+    f.tells(&run, &copies, "start\n", &message);
+    let (accepted, document, errors) = f.command(&example("check --json --for run,compile"));
+    assert!(accepted, "{errors}");
+    assert!(document.contains("run.program.shared-name"), "{document}");
+    f.write("TWO.cbl", &same);
+    let (accepted, document, errors) = f.command(&example("check --json --for run,compile"));
+    assert!(accepted, "{errors}");
+    for text in [example("there are several programs EXTY, so").trim(), "\"run.program.shared-name\""] {
+        assert!(document.contains(text), "{text}: {document}");
+    }
+    let item = "       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 N PIC X(8) VALUE \"EXTY\".\n       PROCEDURE DIVISION.\n           DISPLAY \"start\"\n           CALL N\n";
+    f.tells(&run, &changed(&two, "       PROCEDURE DIVISION.\n           DISPLAY \"start\"\n           CALL \"EXTY\"\n", item), "start\n", &message);
+}
+
+/// A contained program which calls its own name finds itself if it is recursive (HRLHLHCLANU008), for Micro Focus also by a
+/// LOCAL-STORAGE SECTION in it or in a program around it (HRLHLHPDFX02), and for GnuCOBOL always (measured with cobc 3.2).
+#[test]
+fn a_contained_program_which_calls_its_own_name_hrlhlhclanu008() {
+    let f = Folder::new("scope");
+    let (scope, run) = (example("DISPLAY \"inner \" N"), example("MF SCOPE.cbl"));
+    let again = told("T is called again before it came back");
+    let without = |source: &str| source.split_once("END PROGRAM MAIN.\n").unwrap().0.to_string() + "END PROGRAM MAIN.\n";
+    let storage = "       LOCAL-STORAGE SECTION.\n       01 L PIC X.\n";
+    let plain = changed(&scope, storage, "");
+    let itself = example("inner 1\ninner 2");
+
+    f.shows(&run, &scope, &itself);
+    f.shows(&run, &without(&scope), &itself);
+    let around = plain.replacen("PROGRAM-ID. MAIN.\n", &format!("PROGRAM-ID. MAIN.\n       DATA DIVISION.\n{storage}"), 1);
+    f.shows(&run, &around, &itself);
+    // The separate program by another name, as the guide says.
+    let (contained, separate) = scope.rsplit_once("       IDENTIFICATION DIVISION.\n").unwrap();
+    let renamed = format!("{}       IDENTIFICATION DIVISION.\n{}", changed(contained, "IF N < 2 CALL \"T\"", "IF N < 2 CALL \"T2\""), separate.replace("PROGRAM-ID. T.", "PROGRAM-ID. T2.").replace("END PROGRAM T.", "END PROGRAM T2."));
+    f.shows(&run, &renamed, "inner 1\nseparate\n");
+
+    let common = plain.replacen("PROGRAM-ID. T.\n", "PROGRAM-ID. T IS COMMON.\n", 1);
+    for dialect in ["MF", "IBM"] {
+        let run = run.replace("MF", dialect);
+        f.shows(&run, &common, "inner 1\nseparate\n");
+        f.tells(&run, &without(&common), "inner 1\n", &told("there is no program \"T\""));
+        f.shows(&run, &plain, "inner 1\nseparate\n");
+    }
+    for source in [&plain, &without(&plain), &common] {
+        f.tells(&run.replace("MF", "GC"), source, "inner 1\n", &again);
+    }
+}
+
+/// SET TO ENTRY of a missing program gives the address of an error procedure (HRLHLHPDFC03), and CANCEL of a program which has not
+/// come back is an error (HRLHLHPDF805), in Java too.
+#[test]
+fn missing_and_active_programs_hrlhlhpdfc03_hrlhlhpdf805() {
+    let f = Folder::new("missing");
+    let (entry, run, shown) = (example("SET P TO ENTRY"), example("MF ENTRY.cbl"), example("after SET\nP is called"));
+    let (out, message) = shown.split_once('\n').unwrap();
+    f.tells(&run, &entry, &format!("{out}\n"), message);
+    f.shows(&run, &changed(&entry, "CALL P", "IF P NOT = NULL DISPLAY \"no NULL\" END-IF"), "after SET\nno NULL\n");
+    let given = "\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. NOPE.\n       PROCEDURE DIVISION.\n           DISPLAY \"called\"\n           GOBACK.\n       END PROGRAM NOPE.\n";
+    f.shows(&run, &format!("{entry}{given}"), "after SET\ncalled\n");
+
+    let cancel = |name: &str| {
+        format!(
+            "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. MAIN.\n       PROCEDURE DIVISION.\n           CALL \"SUB\"\n           STOP RUN.\n       END PROGRAM MAIN.\n\n\
+             \x20      IDENTIFICATION DIVISION.\n       PROGRAM-ID. SUB.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 N PIC X(8) VALUE \"MAIN\".\n       PROCEDURE DIVISION.\n           CANCEL {name}\n           GOBACK.\n       END PROGRAM SUB.\n"
+        )
+    };
+    for name in ["\"MAIN\"", "N"] {
+        f.tells("cobaltite run --dialect MF CANCEL.cbl", &cancel(name), "", "MAIN is cancelled before it came back");
+    }
+    assert_eq!(told("is cancelled before"), "MAIN is cancelled before it came back");
+    // The cases calls-032 and calls-384 run the classes, and calls-760 that of IBM.
+    for name in ["\"MAIN\"", "N"] {
+        f.write("CANCEL.cbl", &cancel(name));
+        let (translated, _, errors) = f.command("cobaltite java --dialect MF -o out CANCEL.cbl");
+        assert!(translated, "{errors}");
+        let class = std::fs::read_to_string(f.0.join("out/Sub.java")).unwrap();
+        assert!(class.contains("MAIN is cancelled before it came back"), "{class}");
+    }
+    f.shows("cobaltite run --dialect IBM CANCEL.cbl", &cancel("\"MAIN\""), "");
+}
+
+/// Rules without that on names: a contained program is refused, other ones run, and the rule of the guide is enough.
+/// HRLHLHPDFX02 and HRLHLHCLANU008 have what depends on it.
+#[test]
+fn a_rule_file_without_the_rule_hrlhlhpdfx02() {
+    let f = Folder::new("rule");
+    let nested = changed(&example("INNER AS \"EXTI\"."), " AS \"EXTI\"", "");
+    f.write("without.toml", "format = 1\nname = 'without'\nextends = ['GC']\n[run]\nfinding-programs = 'unknown'\n");
+    let line = same(|page| vec![page.rsplit("```toml\n").next().unwrap().split("```").next().unwrap().to_string()]).remove(0);
+    f.write("with.toml", &format!("format = 1\nname = 'with'\n{line}"));
+    f.tells("cobaltite run --rules without.toml RULE.cbl", &nested, "", &example("there is no rule for"));
+    f.shows("cobaltite run --rules without.toml --rules with.toml RULE.cbl", &nested, "found\n");
+    f.shows("cobaltite run --rules without.toml RULE.cbl", &changed(NAMES, "CALL \"S2\"", "CALL \"EXTY\""), "found\n");
+}

@@ -36,7 +36,7 @@ Tab-separated, with this header:
   - A test that runs a folder of cases is named with the file, and the case if the file has several: `…/compile.rs::compiled_programs_do_what_run_does[undefined-ibm.cbl]`, `…/cases.rs::cases[control.toml/WHILE: the condition before each pass; NULL is not TRUE]`.
   - A script which is a test is named with a text it has at the case: `tools/oracle-pdb-test.sh::No place`.
   - A test that runs only where something is there has a mark behind it: ` (ignored)` for `#[ignore]`, as those with a database, ` (windows)` for one only on Windows.
-- `state`: `ok`, `defect`, `no-test`, `refused`, `unsettled`.
+- `state`: `ok`, `defect` (wrong, or valid code which is refused), `no-test`, `refused` (refused on purpose, or not yet where the page leaves room), `unsettled` (no page decides it).
 
 A table can have three more columns behind these, `forms	check	graph`. `check` (check and lint) and `graph` (`analyze`, and `sql`) have the words of `run`, for areas which are about them. `forms` names forms of the syntax diagrams (below) and can be empty.
 
@@ -67,7 +67,7 @@ COBALTITE_CASES=NUM-024,NUM-199 cargo test --locked -p cobaltite-cli --test arit
 | `call_cases` | `call_cases` | |
 | `control_cases` | `control_cases` | `rows_and_programs` |
 | `directive_cases` | `directive_cases` | |
-| `file_cases` | `file_cases`, for `files.tsv` and `indexed-file-format.tsv` | `every_row_has_its_program`, `rows_of_indexed_files_have_their_programs` |
+| `file_cases` | `file_cases`, for `files.tsv`, `indexed-file-format.tsv` and `checks-of-operations.tsv` | `every_row_has_its_program`, `rows_of_indexed_files_have_their_programs`, `rows_of_checks_have_their_programs` |
 | `table_cases` | `table_cases` | |
 | `graph_cases` | `cases_of_the_table` | `rows_and_lines_agree` |
 | `library_routines` | `library_cases` (run and compiled) | |

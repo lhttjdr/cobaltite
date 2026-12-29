@@ -204,7 +204,7 @@ pub fn options(path: &str, text: &str, settings: &ParserSettings) -> Result<Pars
         // Without strict mode it does not have to be known.
         dialect: syntax_of(settings).ok(),
         executing: false,
-        defines: match settings.sql {
+        symbols: match settings.sql {
             SqlPrecompiler::Oracle => {
                 let levels: Vec<&[String]> = settings.precompiler_options.iter().map(Vec::as_slice).collect();
                 cobaltite_rules::oracle::define_symbols(&levels)
@@ -310,7 +310,7 @@ pub fn oracle(settings: &ParserSettings) -> Result<OracleOptions, ApiError> {
     // The release, for the texts of the messages: the latest if none is given, as for the syntax.
     let version = if settings.pro_cobol.is_empty() { cobaltite_grammars::pro_cobol::LATEST } else { settings.pro_cobol.as_str() };
     let release = cobaltite_rules::oracle::release_of(version).ok_or_else(|| ApiError::new(format!("{version} is not a version of Pro*COBOL")))?;
-    options.for_release(&levels, release).map_err(ApiError::new)
+    options.for_release(&levels, release).map(|o| o.of_version(version)).map_err(ApiError::new)
 }
 
 /// Whether the lines end as the parser of cobaltite_parser reads them.
@@ -493,7 +493,7 @@ impl Session {
             build_trees: true,
             strict: opts.strict,
             dialect: opts.dialect,
-            defines: opts.defines,
+            symbols: opts.symbols,
             sql_include_folders: opts.sql_include_folders,
             cobcpy: opts.cobcpy,
             ..Default::default()
@@ -546,7 +546,7 @@ impl Session {
             build_trees: true,
             keep_tokens: true,
             dialect: None,
-            defines: opts.defines,
+            symbols: opts.symbols,
             sql_include_folders: opts.sql_include_folders,
             cobcpy: opts.cobcpy,
             ..Default::default()

@@ -2426,7 +2426,7 @@ move 16 to sort-return sort s ascending k using a giving o if sort-return = 0 di
 --- out
 
 --- told
-it is not known what SORT does with 16 in SORT-RETURN from before
+it is not known what SORT or MERGE does with 16 in SORT-RETURN from before
 === table-122 fsort-sr-16: SORT-RETURN 16 set in the INPUT PROCEDURE stops SORT at the next RELEASE (HRLHLHCLANU020)
 --- status 0 dialect MF run yes compiled yes java no check yes graph yes
 --- not yet not supported in Java: SORT-RETURN
@@ -6586,7 +6586,11 @@ working-storage section.
 01 b pic x.
 01 i pic 9.
 procedure division.
-set q to address of b perform varying i from 1 by 1 until i > 3 set p(i) to null move i to a(i) end-perform move 2 to n initialize t replacing data-pointer by q move 3 to n perform varying i from 1 by 1 until i > 3 if p(i) = q display "Q" no advancing else display "-" no advancing end-if if i < 3 display a(i) no advancing end-if end-perform display "."
+set q to address of b perform varying i from 1 by 1 until i > 3 set p(i) to null
+move i to a(i) end-perform move 2 to n initialize t replacing data-pointer by q
+move 3 to n perform varying i from 1 by 1 until i > 3 if p(i) = q display "Q" no advancing
+else display "-" no advancing end-if if i < 3 display a(i) no advancing
+end-if end-perform display "."
 goback.
 --- out
 Q1Q2Q.
@@ -6606,7 +6610,11 @@ working-storage section.
 01 b pic x.
 01 i pic 9.
 procedure division.
-set q to address of b perform varying i from 1 by 1 until i > 3 set p(i) to null move i to a(i) end-perform move 2 to n set p(1) to q initialize t move 3 to n perform varying i from 1 by 1 until i > 3 if p(i) = q display "Q" no advancing else display "-" no advancing end-if display a(i) no advancing end-perform display "."
+set q to address of b perform varying i from 1 by 1 until i > 3 set p(i) to null
+move i to a(i) end-perform move 2 to n set p(1) to q initialize t move 3 to n
+perform varying i from 1 by 1 until i > 3 if p(i) = q display "Q" no advancing
+else display "-" no advancing end-if display a(i) no advancing end-perform
+display "."
 goback.
 --- out
 Q0Q0Q0.
@@ -6630,7 +6638,11 @@ working-storage section.
 01 k pic x(4) comp-5 value 5.
 01 i pic 9.
 procedure division.
-invoke ordered "ofReferences" using k returning q perform varying i from 1 by 1 until i > 3 set p(i) to null move i to a(i) end-perform move 2 to n initialize t replacing object-reference by q move 3 to n perform varying i from 1 by 1 until i > 3 if p(i) = q display "Q" no advancing else display "-" no advancing end-if if i < 3 display a(i) no advancing end-if end-perform display "."
+invoke ordered "ofReferences" using k returning q perform varying i from 1 by 1 until i > 3 set p(i) to null
+move i to a(i) end-perform move 2 to n initialize t replacing object-reference by q
+move 3 to n perform varying i from 1 by 1 until i > 3 if p(i) = q display "Q" no advancing
+else display "-" no advancing end-if if i < 3 display a(i) no advancing
+end-if end-perform display "."
 goback.
 --- out
 Q1Q2Q.
@@ -8885,7 +8897,7 @@ outp. return s at end continue end-return.
 --- out
 
 === table-369 fsort-use-mode: a USE procedure for INPUT is performed for a missing file after USING (HRLHLHPDFC04)
---- status 0 dialect MF run yes compiled yes java yes check yes graph yes level URR014=unguaranteed
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 environment division.
@@ -8921,7 +8933,7 @@ m1. sort s ascending k using a giving o display "NOT HERE" stop run.
 --- out
 D
 === table-370 fsort-giving-use-mode: one for OUTPUT for a file after GIVING; that for INPUT is not (HRLHLHPDFC04)
---- status 0 dialect MF run yes compiled yes java yes check yes graph yes level URR014=unguaranteed
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 environment division.
@@ -8966,7 +8978,7 @@ sort s ascending k using a giving o display "NOT HERE" stop run.
 --- out
 D
 === table-371 fsort-use-other-mode: a USE procedure for another mode is not performed, and the run stops (HRLHLHPDFC04)
---- status stops dialect MF run yes compiled yes java yes check yes graph yes level URR014=unguaranteed
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 environment division.
@@ -9003,8 +9015,8 @@ m1. display "A" sort s ascending k using a giving o display "NOT HERE" stop run.
 A
 --- told
 failed with the status 35
-=== table-372 fsort-use-returns: a USE procedure which comes to its end without 16 in SORT-RETURN stops the run (HRLHLHPDFC04)
---- status stops dialect MF run yes compiled yes java yes check yes graph yes
+=== table-372 fsort-use-returns: SORT goes on after a USE procedure which comes to its end (HRLHLHPDFC04)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 environment division.
@@ -9043,13 +9055,12 @@ move "2C" to ar write ar
 move "1D" to ar write ar
 move "3E" to ar write ar
 close a
-sort s ascending k using a giving o display "NOT HERE" stop run.
+sort s ascending k using a giving o display "GOES ON" stop run.
 --- out
 D
---- told
-after the USE procedure for O came to its end
-=== table-373 merge-sr-16-use: SORT-RETURN 16 set in a USE procedure stops MERGE (HRLHLHPDFA01, HRLHLHCLANU020)
---- status 0 dialect MF run yes compiled yes java no check yes graph yes
+GOES ON
+=== table-373 merge-sr-16-use: SORT-RETURN 16 set in a USE procedure: MERGE does not go on, as the page has it for the OUTPUT PROCEDURE (HRLHLHPDFA01)
+--- status stops dialect MF run yes compiled yes java no check yes graph yes
 --- not yet not supported in Java: SORT-RETURN
 identification division.
 program-id. M.
@@ -9085,11 +9096,12 @@ m section.
 m1. open output a
 move "1A" to ar write ar
 close a
-merge s ascending k using a b giving o display "Z" stop run.
+merge s ascending k using a b giving o display "NOT HERE" stop run.
 --- out
 D
-Z
-=== table-374 fsort-giving-sr-16-use: the same for a file after GIVING: the next file is not written (HRLHLHPDFC04, HRLHLHCLANU020)
+--- told
+not supported: going on with SORT or MERGE after the USE procedure, as opening B failed with the status 35
+=== table-374 fsort-giving-sr-16-use: 16 set in the USE procedure for a file after GIVING: the next file is opened and stays empty (HRLHLHPDFC04, HRLHLHCLANU020)
 --- status 0 dialect MF run yes compiled yes java no check yes graph yes
 --- not yet not supported in Java: SORT-RETURN
 identification division.
@@ -9134,7 +9146,7 @@ sort s ascending k using a giving o b display "Z" open input b display st stop r
 --- out
 D
 Z
-35
+00
 === table-375 fsort-in-output-performed: SORT of another file which an OUTPUT PROCEDURE performs stops the run (HRLHLHPDFC04)
 --- status stops dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
@@ -13284,7 +13296,7 @@ goback.
 B goes up to byte 6, but there are only 5 bytes from the address of its record on
 === table-557 sub-nobound-returning-area: NOBOUND and NOBOUNDOPT: the item of RETURNING which gets the system area, with a subscript behind its table which the program called changes: that of before counts, and behind the record the run stops before the CALL (HRCDRHCDIR1I)
 --- status stops dialect MF run yes compiled yes java yes check yes graph unknown
-$SET NOBOUND NOBOUNDOPT
+$SET NOP64 NOBOUND NOBOUNDOPT
 identification division.
 program-id. M.
 data division.
@@ -13469,3 +13481,3067 @@ G
 ABCX7Z
 --- told
 a subscript of E is 7, and has to be from 1 to 3
+=== table-618 sub-nobound-json: NOBOUND and NOBOUNDOPT: JSON GENERATE from an occurrence beyond the table takes what is behind it (HRCDRHCDIR1I)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph unknown
+$SET NOBOUND NOBOUNDOPT
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 03 a pic 9(3) value 456.
+ 03 e occurs 3.
+  05 n pic 9.
+ 03 z pic 9(3) value 789.
+01 i pic 99 value 5.
+01 o pic x(40).
+01 l pic 99.
+procedure division.
+json generate o from e(i) count in l
+display o(1:l)
+goback.
+--- out
+{"e":{"n":8}}
+=== table-619 sub-nobound-json-zero: NOBOUND and NOBOUNDOPT: JSON GENERATE from occurrence 0 takes what is before the table (HRCDRHCDIR1I)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph unknown
+$SET NOBOUND NOBOUNDOPT
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 03 a pic 9(3) value 456.
+ 03 e occurs 3.
+  05 n pic 9.
+ 03 z pic 9(3) value 789.
+01 i pic 99 value 0.
+01 o pic x(40).
+01 l pic 99.
+procedure division.
+json generate o from e(i) count in l
+display o(1:l)
+goback.
+--- out
+{"e":{"n":6}}
+=== table-620 sub-bound-json-tables: BOUND: JSON GENERATE from an occurrence of the inner table beyond its number, within the outermost table (HRCDRHCDIR1H)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 03 a occurs 2.
+  05 e occurs 3.
+   07 n pic 9.
+01 i pic 99 value 4.
+01 o pic x(40).
+01 l pic 99.
+procedure division.
+move "123456" to t
+json generate o from e(1 i) count in l
+display o(1:l)
+goback.
+--- out
+{"e":{"n":4}}
+=== table-621 sub-nobound-json-parse: NOBOUND and NOBOUNDOPT: JSON PARSE into an occurrence beyond the table changes what is behind it (HRCDRHCDIR1I)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph unknown
+$SET NOBOUND NOBOUNDOPT
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 03 a pic 9(3) value 456.
+ 03 e occurs 3.
+  05 n pic 9.
+ 03 z pic 9(3) value 789.
+01 i pic 99 value 5.
+01 o pic x(13) value '{"e":{"n":1}}'.
+procedure division.
+json parse o into e(i)
+display z
+goback.
+--- out
+719
+=== table-622 sub-nobound-xml: NOBOUND and NOBOUNDOPT: XML GENERATE from an occurrence beyond the table takes what is behind it (HRCDRHCDIR1I)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph unknown
+$SET NOBOUND NOBOUNDOPT
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 03 a pic 9(3) value 456.
+ 03 e occurs 3.
+  05 n pic 9.
+ 03 z pic 9(3) value 789.
+01 i pic 99 value 5.
+01 o pic x(40).
+01 l pic 99.
+procedure division.
+xml generate o from e(i) count in l
+display o(1:l)
+goback.
+--- out
+<e><n>8</n></e>
+=== table-580 corr-to-group: MOVE CORRESPONDING to a group with the count in it sets its greatest length (HRLHLHPDF40F)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a.
+ 03 g pic x(6) value "4ABCDE".
+01 b.
+ 03 g.
+  05 n pic 9.
+  05 e pic x occurs 1 to 5 depending on n.
+procedure division.
+move "5zzzzz" to g of b
+move 2 to n
+move corresponding a to b
+move 5 to n
+display "[" b "]"
+goback.
+--- out
+[5ABCDE]
+=== table-581 corr-to-group-ibm: MOVE CORRESPONDING to a group with the count in it sets its greatest length (Enterprise COBOL 6.4 Language Reference, p. 206)
+--- status 0 dialect IBM run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a.
+ 03 g pic x(6) value "4ABCDE".
+01 b.
+ 03 g.
+  05 n pic 9.
+  05 e pic x occurs 1 to 5 depending on n.
+procedure division.
+move "5zzzzz" to g of b
+move 2 to n
+move corresponding a to b
+move 5 to n
+display "[" b "]"
+goback.
+--- out
+[5ABCDE]
+=== table-582 odoslide-move: ODOSLIDE: MOVE sets the greatest length of a group, also where an item of the record follows it (HRLHLHPDF40F, HRCDRHCDIR18)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+$set odoslide
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b.
+ 03 g.
+  05 n pic 9.
+  05 e pic x occurs 1 to 5 depending on n.
+ 03 y pic x.
+01 x redefines b pic x(7).
+procedure division.
+move "2abYdeZ" to x
+move "1A" to g
+display "[" x "]"
+move "2abYdeZ" to x
+move "2AB" to g
+display "[" x "]"
+move "2abYdeZ" to x
+move "3ABC" to g
+display "[" x "]"
+move "2abYdeZ" to x
+move "5ABCDE" to g
+display "[" x "]"
+goback.
+--- out
+[1A    Z]
+[2AB   Z]
+[3ABC  Z]
+[5ABCDEZ]
+=== table-583 odoslide-into: ODOSLIDE: UNSTRING INTO, READ INTO and RETURN INTO set the greatest length of a group which an item follows (HRLHLHPDF40F, HRCDRHCDIR18)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+$set odoslide
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select v assign to "v.dat" organization sequential.
+select s assign to "s.tmp".
+data division.
+file section.
+fd v.
+01 vr pic x(4).
+sd s.
+01 sr pic x(4).
+working-storage section.
+01 b.
+ 03 g.
+  05 n pic 9.
+  05 e pic x occurs 1 to 5 depending on n.
+ 03 y pic x.
+01 x redefines b pic x(7).
+01 u pic x(8) value "3ABC,Q".
+procedure division.
+move "2abYdeZ" to x
+unstring u delimited by "," into g
+display "[" x "]"
+open output v
+write vr from "3FGH"
+close v
+open input v
+move "2abYdeZ" to x
+read v into g
+display "[" x "]"
+close v
+sort s ascending key sr using v output procedure o1
+stop run.
+o1.
+move "2abYdeZ" to x
+return s into g at end display "NOT HERE" end-return
+display "[" x "]".
+--- out
+[3ABC  Z]
+[3FGH  Z]
+[3FGH  Z]
+=== table-584 odoslide-write-from: ODOSLIDE: WRITE FROM into a record in which an item follows the group with the count (HRLHLHPDF40F, HRCDRHCDIR18)
+--- status 0 dialect MF run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: VR, as its place or length depends on an OCCURS DEPENDING ON which is not at the end
+$set odoslide
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select v assign to "v.dat" organization sequential.
+data division.
+file section.
+fd v.
+01 vr.
+ 03 vg.
+  05 vn pic 9.
+  05 ve pic x occurs 1 to 5 depending on vn.
+ 03 vz pic x.
+working-storage section.
+01 w pic x(7).
+procedure division.
+open output v
+move 1 to vn
+write vr from "5ABCDEQ"
+move 1 to vn
+write vr from "2ABQ"
+close v
+open input v
+read v
+move vr to w
+display "[" w "]"
+read v
+move vr to w
+display "[" w "]"
+close v
+goback.
+--- out
+[5ABCDEQ]
+[2ABQ   ]
+=== table-585 odoslide-giving: ODOSLIDE: CALL GIVING a group in which an item is behind the table sets its greatest length, whatever the count is (HRLHLHPDF620S007)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+$set odoslide
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 1.
+01 g.
+ 03 e pic x occurs 1 to 3 depending on n.
+ 03 z pic x.
+01 x redefines g pic x(4).
+procedure division.
+move "...." to x
+call "S" giving g
+display "[" x "]"
+stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 k pic x(4) value "wxyz".
+procedure division.
+goback giving k.
+end program S.
+--- out
+[wxyz]
+=== table-592 corr-to-group-gc: MOVE CORRESPONDING to a group with the count in it sets its greatest length (cobc 3.2, measured)
+--- status 0 dialect GC run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a.
+ 03 g pic x(6) value "4ABCDE".
+01 b.
+ 03 g.
+  05 n pic 9.
+  05 e pic x occurs 1 to 5 depending on n.
+procedure division.
+move "5zzzzz" to g of b
+move 2 to n
+move corresponding a to b
+move 5 to n
+display "[" b "]"
+goback.
+--- out
+[5ABCDE]
+=== table-648 corr-followed-ibm: MOVE CORRESPONDING to a group with the count in it, which an item follows, sets its actual length (Enterprise COBOL 6.4 Language Reference, p. 206)
+--- status 0 dialect IBM run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a.
+ 03 g pic x(6) value "4ABCDE".
+01 b.
+ 03 g.
+  05 n pic 9.
+  05 e pic x occurs 1 to 5 depending on n.
+ 03 y pic x.
+01 x redefines b pic x(7).
+procedure division.
+move "2abYdeZ" to x
+move corresponding a to b
+display "[" x "]"
+goback.
+--- out
+[4ABYdeZ]
+=== table-649 set-group: SET of a condition-name to TRUE and FALSE sets the greatest length of a group with the count in it (HRLHLHPDFC03, HRLHLHPDF40F)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b.
+ 03 g.
+  88 full value "4ABCDE" when set to false "3FGHIJ".
+  05 n pic 9.
+  05 e pic x occurs 1 to 5 depending on n.
+procedure division.
+move "5zzzzz" to g of b
+move 2 to n
+set full to true
+move 5 to n
+display "[" b "]"
+move "5zzzzz" to g of b
+move 2 to n
+set full to false
+move 5 to n
+display "[" b "]"
+goback.
+--- out
+[5ABCDE]
+[5FGHIJ]
+=== table-650 set-group-ibm: SET of a condition-name to TRUE and FALSE sets the greatest length of a group with the count in it (Enterprise COBOL 6.4 Language Reference, pp. 205 and 443)
+--- status 0 dialect IBM run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b.
+ 03 g.
+  88 full value "4ABCDE" when set to false "3FGHIJ".
+  05 n pic 9.
+  05 e pic x occurs 1 to 5 depending on n.
+procedure division.
+move "5zzzzz" to g of b
+move 2 to n
+set full to true
+move 5 to n
+display "[" b "]"
+move "5zzzzz" to g of b
+move 2 to n
+set full to false
+move 5 to n
+display "[" b "]"
+goback.
+--- out
+[5ABCDE]
+[5FGHIJ]
+=== table-651 set-group-gc: SET of a condition-name to TRUE sets the greatest length of a group with the count in it (cobc 3.2, measured)
+--- status 0 dialect GC run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b.
+ 03 g.
+  88 full value "4ABCDE".
+  05 n pic 9.
+  05 e pic x occurs 1 to 5 depending on n.
+procedure division.
+move "5zzzzz" to g of b
+move 2 to n
+set full to true
+move 5 to n
+display "[" b "]"
+goback.
+--- out
+[5ABCDE]
+=== table-652 corr-set-group-gc-ibm: MOVE CORRESPONDING and SET of a condition-name move only as much as the number says (cobc 3.2, measured)
+--- status 0 dialect GC+IBM run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a.
+ 03 g pic x(6) value "4ABCDE".
+01 b.
+ 03 g.
+  88 full value "4ABCDE".
+  05 n pic 9.
+  05 e pic x occurs 1 to 5 depending on n.
+procedure division.
+move 5 to n
+move "5zzzzz" to g of b
+move 2 to n
+move corresponding a to b
+move 5 to n
+display "[" b "]"
+move "5zzzzz" to g of b
+move 2 to n
+set full to true
+move 5 to n
+display "[" b "]"
+goback.
+--- out
+[5ABzzz]
+[5ABzzz]
+=== table-623 odoslide-corr: ODOSLIDE: MOVE CORRESPONDING sets the greatest length of a group which an item follows (HRLHLHPDF40F, HRCDRHCDIR18)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+$set odoslide
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a.
+ 03 g pic x(6) value "3ABC".
+01 b.
+ 03 g.
+  05 n pic 9.
+  05 e pic x occurs 1 to 5 depending on n.
+ 03 y pic x.
+01 x redefines b pic x(7).
+procedure division.
+move "2abYdeZ" to x
+move corresponding a to b
+display "[" x "]"
+goback.
+--- out
+[3ABC  Z]
+=== table-624 corr-from-group: MOVE CORRESPONDING from a group with the count in it moves as much as the number says (HRLHLHPDF40F)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b.
+ 03 g.
+  05 n pic 9.
+  05 e pic x occurs 1 to 5 depending on n.
+01 c.
+ 03 g pic x(6) value all "q".
+procedure division.
+move "5abcde" to g of b
+move 2 to n
+move corresponding b to c
+display "[" g of c "]"
+goback.
+--- out
+[2ab   ]
+=== table-629 odoslide-accept: ODOSLIDE: ACCEPT sets the greatest length of a group which an item follows (HRLHLHPDF40F, HRCDRHCDIR18)
+--- status 0 dialect MF run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: accept g from environment-value
+$set odoslide
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b.
+ 03 g.
+  05 n pic 9.
+  05 e pic x occurs 1 to 5 depending on n.
+ 03 y pic x.
+01 x redefines b pic x(7).
+procedure division.
+display "T1" upon environment-name
+display "2JK" upon environment-value
+move "2abYdeZ" to x
+accept g from environment-value
+display "[" x "]"
+goback.
+--- out
+[2JK   Z]
+=== table-628 two-counts-ibm: a group with two tables, one number in it and one outside, gets all of the first and the second by its number (Enterprise COBOL 6.4 Language Reference, p. 205)
+--- status 0 dialect IBM run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: G, as its place or length depends on an OCCURS DEPENDING ON which is not at the end
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n2 pic 9 value 1.
+01 a.
+ 03 g pic x(8) value "3xABC".
+01 b.
+ 03 g.
+  88 full value "3xABC".
+  05 n pic 9.
+  05 f pic x occurs 1 to 2 depending on n2.
+  05 e pic x occurs 1 to 5 depending on n.
+01 x redefines b pic x(8).
+procedure division.
+move "2......." to x
+move "3xABC" to g of b
+display "[" x "]"
+move "2......." to x
+move corresponding a to b
+display "[" x "]"
+move "2......." to x
+set full to true
+display "[" x "]"
+goback.
+--- out
+[3xABC  .]
+[3xABC  .]
+[3xABC  .]
+=== table-631 two-counts-odoslide: ODOSLIDE: the same, also where an item follows the group (HRLHLHPDF40F, HRCDRHCDIR18)
+--- status 0 dialect MF run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: G, as its place or length depends on an OCCURS DEPENDING ON which is not at the end
+$set odoslide
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n2 pic 9 value 1.
+01 a.
+ 03 g pic x(8) value "3xABC".
+01 b.
+ 03 g.
+  88 full value "3xABC".
+  05 n pic 9.
+  05 f pic x occurs 1 to 2 depending on n2.
+  05 e pic x occurs 1 to 5 depending on n.
+ 03 y pic x.
+01 x redefines b pic x(9).
+procedure division.
+move "2........" to x
+move "3xABC" to g of b
+display "[" x "]"
+move "2........" to x
+move corresponding a to b
+display "[" x "]"
+move "2........" to x
+set full to true
+display "[" x "]"
+goback.
+--- out
+[3xABC  ..]
+[3xABC  ..]
+[3xABC  ..]
+=== table-632 two-counts-followed-ibm: the same where an item follows the group: its actual length (Enterprise COBOL 6.4 Language Reference, p. 206)
+--- status 0 dialect IBM run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: G, as its place or length depends on an OCCURS DEPENDING ON which is not at the end
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n2 pic 9 value 1.
+01 a.
+ 03 g pic x(8) value "3xABC".
+01 b.
+ 03 g.
+  88 full value "3xABC".
+  05 n pic 9.
+  05 f pic x occurs 1 to 2 depending on n2.
+  05 e pic x occurs 1 to 5 depending on n.
+ 03 y pic x.
+01 x redefines b pic x(9).
+procedure division.
+move "2........" to x
+move "3xABC" to g of b
+display "[" x "]"
+move "2........" to x
+move corresponding a to b
+display "[" x "]"
+move "2........" to x
+set full to true
+display "[" x "]"
+goback.
+--- out
+[3xAB.....]
+[3xAB.....]
+[3xAB.....]
+=== table-634 corr-set-group-iso: MOVE CORRESPONDING and SET of a condition-name set the greatest length of a group with the number in it (ANSI X3.23-1985, VI-27)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a.
+ 03 g pic x(6) value "4ABCDE".
+01 b.
+ 03 g.
+  88 full value "4ABCDE".
+  05 n pic 9.
+  05 e pic x occurs 1 to 5 depending on n.
+procedure division.
+move "5zzzzz" to g of b
+move 2 to n
+move corresponding a to b
+move 5 to n
+display "[" b "]"
+move "5zzzzz" to g of b
+move 2 to n
+set full to true
+move 5 to n
+display "[" b "]"
+goback.
+--- out
+[5ABCDE]
+[5ABCDE]
+=== table-635 corr-set-group-rm: MOVE CORRESPONDING and SET of a condition-name set the greatest length of a group with the number in it (RM/COBOL 12 Language Reference, p. 121)
+--- status 0 dialect RM run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: signs in digits other than those of SIGN"ASCII", such as those of IBM (SIGN"EBCDIC")
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a.
+ 03 g pic x(6) value "4ABCDE".
+01 b.
+ 03 g.
+  88 full value "4ABCDE".
+  05 n pic 9.
+  05 e pic x occurs 1 to 5 depending on n.
+procedure division.
+move "5zzzzz" to g of b
+move 2 to n
+move corresponding a to b
+move 5 to n
+display "[" b "]"
+move "5zzzzz" to g of b
+move 2 to n
+set full to true
+move 5 to n
+display "[" b "]"
+goback.
+--- out
+[5ABCDE]
+[5ABCDE]
+=== table-633 unb-corr: a group with OCCURS UNBOUNDED and the number in it as the receiver of CORRESPONDING is refused (HRLHLHPDF40F gives a receiver its maximum length, which an unbounded group does not have)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 a.
+ 03 g pic x(6) value "2zzzzz".
+linkage section.
+01 l.
+ 03 g.
+  88 full value "2yyyyy".
+  05 n pic 9.
+  05 e pic x occurs 1 to unbounded depending on n.
+procedure division.
+set address of l to address of r
+move corresponding a to l display r(1:6)
+goback.
+--- out
+--- told
+changing L, which has OCCURS UNBOUNDED and the number of its occurrences in it (URR069
+=== table-636 unb-set: a group with OCCURS UNBOUNDED and the number in it as the receiver of SET of its condition-name is refused (HRLHLHPDF40F gives a receiver its maximum length, which an unbounded group does not have)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 a.
+ 03 g pic x(6) value "2zzzzz".
+linkage section.
+01 l.
+ 03 g.
+  88 full value "2yyyyy".
+  05 n pic 9.
+  05 e pic x occurs 1 to unbounded depending on n.
+procedure division.
+set address of l to address of r
+set full to true display r(1:6)
+goback.
+--- out
+--- told
+changing FULL, which has OCCURS UNBOUNDED and the number of its occurrences in it (URR069
+=== table-637 unb-corr-set-level: URR069 accepted: CORRESPONDING and SET give such a group its actual length (HRLHLHPDF40F gives a receiver its maximum length, which an unbounded group does not have)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes level URR069=unguaranteed
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 a.
+ 03 g pic x(6) value "2zzzzz".
+linkage section.
+01 l.
+ 03 g.
+  88 full value "2yyyyy".
+  05 n pic 9.
+  05 e pic x occurs 1 to unbounded depending on n.
+procedure division.
+set address of l to address of r
+move corresponding a to l display r(1:6)
+set full to true display r(1:6)
+goback.
+--- out
+2zzzDE
+2yyzDE
+--- told
+URR069
+=== table-593 odo-invoke-returning: INVOKE RETURNING a group with the count in it sets its greatest length (HRLHLHPDF620S007)
+--- status 0 dialect MF run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: G, whose length depends on an item
+identification division.
+program-id. M.
+environment division.
+object section.
+class-control.
+    C is class "c".
+data division.
+working-storage section.
+01 g.
+ 05 n pic 9.
+ 05 e pic x occurs 1 to 5 depending on n.
+procedure division.
+move "5zzzzz" to g
+move 2 to n
+invoke C "fill" returning g
+move 5 to n
+display "[" g "]"
+stop run.
+end program M.
+class-id. C inherits from Base.
+object section.
+class-control.
+    C is class "c"
+    Base is class "base".
+class-object.
+method-id. "fill".
+linkage section.
+01 r pic x(6).
+procedure division returning r.
+move "4ABCDE" to r
+exit method.
+end method "fill".
+method-id. "set".
+linkage section.
+01 l pic x(6).
+procedure division using l.
+move "4ABCDE" to l
+exit method.
+end method "set".
+end class-object.
+end class C.
+--- out
+[5ABCDE]
+=== table-598 odo-inspect: INSPECT REPLACING and CONVERTING change a group as far as the number says (Kp29mOgq4tk4dBri1FfUww)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b.
+ 03 g.
+  05 n pic 9.
+  05 e pic x occurs 1 to 5 depending on n.
+procedure division.
+move "5aaaaa" to g
+move 2 to n
+inspect g replacing all "a" by "b"
+move 5 to n
+display "[" g "]"
+move 3 to n
+inspect g converting "ab" to "cd"
+move 5 to n
+display "[" g "]"
+goback.
+--- out
+[5bbaaa]
+[5ddcaa]
+=== table-599 odo-inspect-ibm: IBM: INSPECT REPLACING changes a group as far as the number says (Enterprise COBOL 6.4 Language Reference, p. 206)
+--- status 0 dialect IBM run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b.
+ 03 g.
+  05 n pic 9.
+  05 e pic x occurs 1 to 5 depending on n.
+procedure division.
+move "5aaaaa" to g
+move 2 to n
+inspect g replacing all "a" by "b"
+move 5 to n
+display "[" g "]"
+goback.
+--- out
+[5bbaaa]
+=== table-600 odo-delimiter-in: UNSTRING DELIMITER IN sets the greatest length of a group with the count in it (HRLHLHPDF40F)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b.
+ 03 g.
+  05 n pic 9.
+  05 e pic x occurs 1 to 5 depending on n.
+01 u pic x(8) value "QR5ABCDE".
+01 p pic x(3).
+procedure division.
+move "5zzzzz" to g
+move 2 to n
+unstring u delimited by "5ABCDE" into p delimiter in g
+move 5 to n
+display "[" g "]"
+display p
+goback.
+--- out
+[5ABCDE]
+QR 
+=== table-601 odo-delimiter-in-ibm: IBM: UNSTRING DELIMITER IN sets the greatest length of a group with the count in it (Enterprise COBOL 6.4 Language Reference, p. 206)
+--- status 0 dialect IBM run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b.
+ 03 g.
+  05 n pic 9.
+  05 e pic x occurs 1 to 5 depending on n.
+01 u pic x(8) value "QR5ABCDE".
+01 p pic x(3).
+procedure division.
+move "5zzzzz" to g
+move 2 to n
+unstring u delimited by "5ABCDE" into p delimiter in g
+move 5 to n
+display "[" g "]"
+display p
+goback.
+--- out
+[5ABCDE]
+QR 
+=== table-602 odo-unstring-from: UNSTRING examines a group as far as the number says (HRLHLHPDF40F)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b.
+ 03 g.
+  05 n pic 9.
+  05 e pic x occurs 1 to 5 depending on n.
+01 p pic x(3).
+01 q pic x(3).
+procedure division.
+move "5a,bcd" to g
+move 3 to n
+unstring g delimited by "," into p q
+display "[" p "][" q "]"
+goback.
+--- out
+[3a ][b  ]
+=== table-603 odo-string-into-ibm: IBM: STRING INTO a group with the count in it has its greatest length (Enterprise COBOL 6.4 Language Reference, p. 206)
+--- status 0 dialect IBM run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b.
+ 03 g.
+  05 n pic 9.
+  05 e pic x occurs 1 to 5 depending on n.
+procedure division.
+move "5zzzzz" to g
+move 2 to n
+string "5ABCDE" delimited by size into g
+ on overflow display "overflow"
+end-string
+move 5 to n
+display "[" g "]"
+goback.
+--- out
+[5ABCDE]
+=== table-606 odo-generate-into: XML GENERATE and JSON GENERATE set the greatest length of a group with the count in it (HRLHLHPDF40F)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b.
+ 03 g.
+  05 n pic 99.
+  05 e pic x occurs 1 to 20 depending on n.
+01 d.
+ 03 k pic x value "v".
+procedure division.
+move 20 to n
+move all "z" to g
+move 2 to n
+xml generate g from d
+ on exception display "exception"
+end-xml
+move 20 to n
+display "[" g "]"
+move 20 to n
+move all "z" to g
+move 2 to n
+json generate g from d
+ on exception display "exception"
+end-json
+move 20 to n
+display "[" g "]"
+goback.
+--- out
+[20><k>v</k></d>zzzzzzz]
+[20d":{"k":"v"}}zzzzzzz]
+=== table-607 odo-parse: XML PARSE reads a group as far as the number says (HRLHLHPDF40F)
+--- status 0 dialect MF run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: XML PARSE
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 99.
+01 b.
+ 03 e pic x occurs 1 to 20 depending on n.
+procedure division.
+move 20 to n
+move "<a>b</a><<<<<<" to b
+move 8 to n
+xml parse b processing procedure h
+if xml-code = 0 display "read to its end" end-if
+goback.
+h.
+if xml-event = "CONTENT-CHARACTERS" display xml-text end-if
+if xml-event = "EXCEPTION" display "exception" end-if.
+--- out
+b
+read to its end
+=== table-653 odo-json-parse: JSON PARSE reads a group as far as the number says (HRLHLHPDF40F)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 99.
+01 b.
+ 03 e pic x occurs 1 to 20 depending on n.
+01 d.
+ 03 k pic x value "v".
+procedure division.
+move 20 to n
+move '{"d":{"k":"w"}}}}}}}' to b
+move 15 to n
+json parse b into d
+display k
+goback.
+--- out
+w
+=== table-610 odo-part-beyond: a part of a group which goes beyond the number is set (HRLHLHPDF40F)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b.
+ 03 g.
+  05 n pic 9.
+  05 e pic x occurs 1 to 5 depending on n.
+procedure division.
+move "5zzzzz" to g
+move 2 to n
+move "XY" to g(4:2)
+move 5 to n
+display "[" g "]"
+goback.
+--- out
+[5zzXYz]
+=== table-611 odo-section-reference: PERFORM of a section USING BY REFERENCE gives it the whole storage of a group (GUID-FF194F09-5D0D-4AC3-BF72-1550018197C4)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9.
+01 tg typedef.
+ 03 e pic x occurs 1 to 5 depending on n.
+01 g usage tg.
+procedure division.
+move 5 to n
+move "zzzzz" to g
+move 2 to n
+perform a(reference g)
+move 5 to n
+display "[" g "]"
+goback.
+a section(reference k as tg).
+move 5 to n
+display "[" k "]"
+move "ABCDE" to k.
+--- out
+[zzzzz]
+[ABCDE]
+=== table-612 odo-section-content: PERFORM of a section USING BY CONTENT gives it a copy of the greatest length (GUID-FF194F09-5D0D-4AC3-BF72-1550018197C4)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9.
+01 tg typedef.
+ 03 e pic x occurs 1 to 5 depending on n.
+01 g usage tg.
+procedure division.
+move 5 to n
+move "zzzzz" to g
+move 2 to n
+perform a(content g)
+move 5 to n
+display "[" g "]"
+goback.
+a section(reference k as tg).
+move 5 to n
+display "[" k "]"
+move "ABCDE" to k.
+--- out
+[zz   ]
+[zzzzz]
+=== table-613 odo-section-returning: PERFORM of a section RETURNING a group with the count in it sets its greatest length (HRLHLHPDF40F)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t6 typedef pic x(6).
+01 b.
+ 03 g.
+  05 n pic 9.
+  05 e pic x occurs 1 to 5 depending on n.
+procedure division.
+move "5zzzzz" to g
+move 2 to n
+perform a(1) returning g
+move 5 to n
+display "[" g "]"
+goback.
+a section(i as binary-long) returning k as t6.
+move "4ABCDE" to k.
+--- out
+[5ABCDE]
+=== table-614 odo-invoke-reference: INVOKE USING BY REFERENCE passes the whole storage of a group, also with a count outside its limits (HRLHLHPDF40F)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+object section.
+class-control.
+    C is class "c".
+data division.
+working-storage section.
+01 g.
+ 05 n pic 9.
+ 05 e pic x occurs 1 to 5 depending on n.
+procedure division.
+move "5zzzzz" to g
+move 9 to n
+invoke C "set" using g
+move 5 to n
+display "[" g "]"
+stop run.
+end program M.
+class-id. C inherits from Base.
+object section.
+class-control.
+    C is class "c"
+    Base is class "base".
+class-object.
+method-id. "fill".
+linkage section.
+01 r pic x(6).
+procedure division returning r.
+move "4ABCDE" to r
+exit method.
+end method "fill".
+method-id. "set".
+linkage section.
+01 l pic x(6).
+procedure division using l.
+move "4ABCDE" to l
+exit method.
+end method "set".
+end class-object.
+end class C.
+--- out
+[5ABCDE]
+=== table-616 odo-report-control: a control item of a report which is a group with the count in it (not yet)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.prt" organization line sequential.
+data division.
+file section.
+fd f report is r.
+working-storage section.
+01 b.
+ 03 g.
+  05 n pic 9.
+  05 e pic x occurs 1 to 5 depending on n.
+report section.
+rd r control is g page 10.
+01 d type de line plus 1.
+ 03 column 1 pic x value "x".
+procedure division.
+open output f
+initiate r
+terminate r
+close f
+goback.
+--- out
+--- told
+not supported: g
+=== table-617 odo-screen-group: a group with OCCURS DEPENDING ON on the screen (not yet)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b.
+ 03 g.
+  05 n pic 9.
+  05 e pic x occurs 1 to 5 depending on n.
+procedure division.
+display g at 0101
+goback.
+--- out
+--- told
+not supported: G on the screen, as it has an OCCURS DEPENDING ON
+=== table-641 odo-generate-into-ibm: IBM: XML GENERATE and JSON GENERATE set the greatest length of a group with the count in it (Enterprise COBOL 6.4 Language Reference, p. 205)
+--- status 0 dialect IBM run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b.
+ 03 g.
+  05 n pic 99.
+  05 e pic x occurs 1 to 20 depending on n.
+01 d.
+ 03 k pic x value "v".
+procedure division.
+move 20 to n
+move all "z" to g
+move 2 to n
+xml generate g from d
+ on exception display "exception"
+end-xml
+move 20 to n
+display "[" g "]"
+move 20 to n
+move all "z" to g
+move 2 to n
+json generate g from d
+ on exception display "exception"
+end-json
+move 20 to n
+display "[" g "]"
+goback.
+--- out
+[20><k>v</k></d>zzzzzzz]
+[20d":{"k":"v"}}zzzzzzz]
+=== table-642 odo-function-argument: an argument of a function has as much of a group as the number says (HRLHLHPDF40F)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b.
+ 03 g.
+  05 n pic 9.
+  05 e pic x occurs 1 to 5 depending on n.
+procedure division.
+move "5abcde" to g
+move 2 to n
+display "[" function reverse(g) "][" function upper-case(g) "]"
+goback.
+--- out
+[ba2][2AB]
+=== table-643 odo-inner-group: a group within the one with the count is filled as far as the number says (HRLHLHPDF40F)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b.
+ 03 n pic 9.
+ 03 h.
+  05 e pic x occurs 1 to 5 depending on n.
+01 c.
+ 03 h pic x(5) value "FGHIJ".
+procedure division.
+move "5zzzzz" to b
+move 2 to n
+move "ABCDE" to h of b
+move 5 to n
+display "[" b "]"
+move "5zzzzz" to b
+move 2 to n
+move corresponding c to b
+move 5 to n
+display "[" b "]"
+goback.
+--- out
+[5ABzzz]
+[5FGzzz]
+=== table-644 odo-inner-group-ibm: IBM: a group within the one with the count is filled as far as the number says (Enterprise COBOL 6.4 Language Reference, p. 205)
+--- status 0 dialect IBM run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b.
+ 03 n pic 9.
+ 03 h.
+  05 e pic x occurs 1 to 5 depending on n.
+01 c.
+ 03 h pic x(5) value "FGHIJ".
+procedure division.
+move "5zzzzz" to b
+move 2 to n
+move "ABCDE" to h of b
+move 5 to n
+display "[" b "]"
+move "5zzzzz" to b
+move 2 to n
+move corresponding c to b
+move 5 to n
+display "[" b "]"
+goback.
+--- out
+[5ABzzz]
+[5FGzzz]
+=== table-645 unb-receives-ibm: IBM: a group with OCCURS UNBOUNDED has its actual length as a receiver (Enterprise COBOL 6.4 Language Reference, p. 206)
+--- status 0 dialect IBM run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(6) value "3ABCDE".
+procedure division.
+call "S" using r display r
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n.
+procedure division using l.
+move "2zzzzz" to l
+goback.
+end program S.
+--- out
+2zzzDE
+=== table-646 odo-sort-using: SORT USING and GIVING keep the length of records with OCCURS DEPENDING ON (HRLHLHPDF40F)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.tmp".
+select a assign to "a.dat" organization sequential.
+select c assign to "c.dat" organization sequential.
+select o assign to "o.dat" organization sequential.
+data division.
+file section.
+sd s record varying from 2 to 6.
+01 sr.
+ 03 sn pic 9.
+ 03 se pic x occurs 1 to 5 depending on sn.
+fd a record varying from 2 to 6.
+01 ar.
+ 03 an pic 9.
+ 03 ae pic x occurs 1 to 5 depending on an.
+fd c record varying from 2 to 6.
+01 cr.
+ 03 cn pic 9.
+ 03 ce pic x occurs 1 to 5 depending on cn.
+fd o record varying from 2 to 6 depending m.
+01 ot pic x(6).
+working-storage section.
+01 m pic 9.
+procedure division.
+open output a
+move "3ABCzz" to ar write ar
+move "1Xzzzz" to ar write ar
+move "5PQRST" to ar write ar
+close a
+sort s ascending key sn using a giving o
+open input o
+perform 3 times read o display m with no advancing display ot(1:m) with no advancing display "," with no advancing end-perform
+close o
+display "."
+goback.
+--- out
+21X,43ABC,65PQRST,.
+=== table-647 odo-merge-using: MERGE USING and GIVING keep the length of records with OCCURS DEPENDING ON (HRLHLHPDF40F)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.tmp".
+select a assign to "a.dat" organization sequential.
+select c assign to "c.dat" organization sequential.
+select o assign to "o.dat" organization sequential.
+data division.
+file section.
+sd s record varying from 2 to 6.
+01 sr.
+ 03 sn pic 9.
+ 03 se pic x occurs 1 to 5 depending on sn.
+fd a record varying from 2 to 6.
+01 ar.
+ 03 an pic 9.
+ 03 ae pic x occurs 1 to 5 depending on an.
+fd c record varying from 2 to 6.
+01 cr.
+ 03 cn pic 9.
+ 03 ce pic x occurs 1 to 5 depending on cn.
+fd o record varying from 2 to 6 depending m.
+01 ot pic x(6).
+working-storage section.
+01 m pic 9.
+procedure division.
+open output a c
+move "1Xzzzz" to ar write ar
+move "5PQRST" to ar write ar
+move "3ABCzz" to cr write cr
+close a c
+merge s ascending key sn using a c giving o
+open input o
+perform 3 times read o display m with no advancing display ot(1:m) with no advancing display "," with no advancing end-perform
+close o
+display "."
+goback.
+--- out
+21X,43ABC,65PQRST,.
+=== report-001 summary-upon: GENERATE of the report adds the SUM with UPON for its only DETAIL, and does not print it (HRLHLHRWRI11, HRLHLHRWRI10)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "r.txt" organization line sequential.
+    select i assign to "r.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd i.
+01 l pic x(7).
+working-storage section.
+01 a pic 9(4) value 1.
+01 c pic 9 value 1.
+01 e pic 9 value 0.
+report section.
+rd r1 control is c.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x value "D".
+ 02 column 2 pic 9(6) source a.
+01 type control footing c line plus 1.
+ 02 column 1 pic x value "T".
+ 02 column 2 pic 9(6) sum a upon d1.
+procedure division.
+s section.
+p.
+    open output f
+    initiate r1
+    generate r1
+    move 20 to a
+    generate r1
+    move 2 to c
+    move 300 to a
+    generate r1
+    terminate r1
+    close f
+    open input i
+    perform until e = 1
+      read i at end move 1 to e
+        not at end if l not = spaces display l end-if
+      end-read
+    end-perform
+    close i
+    goback.
+--- out
+T000021
+T000300
+=== report-002 summary-use: GENERATE of the report performs the USE BEFORE REPORTING of its only DETAIL, after the control break and the sums, and prints no line of it (HRLHLHRWRI11)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph unknown
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "r.txt" organization line sequential.
+    select i assign to "r.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd i.
+01 l pic x(7).
+working-storage section.
+01 a pic 9(4) value 1.
+01 c pic 9 value 1.
+01 e pic 9 value 0.
+report section.
+rd r1 control is c.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x value "D".
+ 02 column 2 pic 9(6) source a.
+01 type control footing c line plus 1.
+ 02 column 1 pic x value "T".
+ 02 column 2 pic 9(6) sum a upon d1.
+procedure division.
+declaratives.
+u section.
+    use before reporting d1.
+q.
+    display "use " a
+    add 100 to a
+    suppress printing.
+end declaratives.
+s section.
+p.
+    open output f
+    initiate r1
+    generate r1
+    generate r1
+    move 2 to c
+    generate r1
+    terminate r1
+    close f
+    open input i
+    perform until e = 1
+      read i at end move 1 to e
+        not at end if l not = spaces display l end-if
+      end-read
+    end-perform
+    close i
+    goback.
+--- out
+use 0001
+use 0101
+use 0201
+T000102
+T000201
+=== report-003 summary-and-detail: GENERATE of the DETAIL and of the report in turn: both add, one prints (HRLHLHRWRI11, HRLHLHRWRI17)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "r.txt" organization line sequential.
+    select i assign to "r.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd i.
+01 l pic x(7).
+working-storage section.
+01 a pic 9(4) value 1.
+01 c pic 9 value 1.
+01 e pic 9 value 0.
+report section.
+rd r1 control is c.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x value "D".
+ 02 column 2 pic 9(6) source a.
+01 type control footing c line plus 1.
+ 02 column 1 pic x value "T".
+ 02 column 2 pic 9(6) sum a upon d1.
+procedure division.
+s section.
+p.
+    open output f
+    initiate r1
+    generate d1
+    move 20 to a
+    generate r1
+    move 300 to a
+    generate d1
+    terminate r1
+    close f
+    open input i
+    perform until e = 1
+      read i at end move 1 to e
+        not at end if l not = spaces display l end-if
+      end-read
+    end-perform
+    close i
+    goback.
+--- out
+D000001
+D000300
+T000321
+=== report-004 upon-twice: UPON names the DETAIL twice: the item is added twice, with GENERATE of the DETAIL and of the report (HRLHLHRWRI10)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "r.txt" organization line sequential.
+    select i assign to "r.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd i.
+01 l pic x(7).
+working-storage section.
+01 a pic 9(4) value 1.
+01 c pic 9 value 1.
+01 e pic 9 value 0.
+report section.
+rd r1 control is c.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x value "D".
+ 02 column 2 pic 9(6) source a.
+01 type control footing c line plus 1.
+ 02 column 1 pic x value "T".
+ 02 column 2 pic 9(6) sum a upon d1 d1.
+procedure division.
+s section.
+p.
+    open output f
+    initiate r1
+    generate d1
+    move 20 to a
+    generate r1
+    terminate r1
+    close f
+    open input i
+    perform until e = 1
+      read i at end move 1 to e
+        not at end if l not = spaces display l end-if
+      end-read
+    end-perform
+    close i
+    goback.
+--- out
+D000001
+T000042
+=== report-005 summary-no-detail: GENERATE of a report without a DETAIL adds the SUM without UPON (HRLHLHRWRI11)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "r.txt" organization line sequential.
+    select i assign to "r.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd i.
+01 l pic x(7).
+working-storage section.
+01 a pic 9(4) value 1.
+01 c pic 9 value 1.
+01 e pic 9 value 0.
+report section.
+rd r1 control is c.
+01 type control footing c line plus 1.
+ 02 column 1 pic x value "T".
+ 02 column 2 pic 9(6) sum a.
+procedure division.
+s section.
+p.
+    open output f
+    initiate r1
+    generate r1
+    move 20 to a
+    generate r1
+    move 2 to c
+    move 300 to a
+    generate r1
+    terminate r1
+    close f
+    open input i
+    perform until e = 1
+      read i at end move 1 to e
+        not at end if l not = spaces display l end-if
+      end-read
+    end-perform
+    close i
+    goback.
+--- out
+T000021
+T000300
+=== report-006 summary-two-details: GENERATE of a report with two DETAILs is refused (HRLHLHRWRI11, HRLHLHRWRI17)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "r.txt" organization line sequential.
+    select i assign to "r.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd i.
+01 l pic x(7).
+working-storage section.
+01 a pic 9(4) value 1.
+01 c pic 9 value 1.
+01 e pic 9 value 0.
+report section.
+rd r1 control is c.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x value "D".
+ 02 column 2 pic 9(6) source a.
+01 d2 type detail line plus 1.
+ 02 column 1 pic x value "E".
+ 02 column 2 pic 9(6) source a.
+01 type control footing c line plus 1.
+ 02 column 1 pic x value "T".
+ 02 column 2 pic 9(6) sum a upon d1.
+procedure division.
+s section.
+p.
+    open output f
+    initiate r1
+    generate r1
+    move 20 to a
+    generate r1
+    move 2 to c
+    move 300 to a
+    generate r1
+    terminate r1
+    close f
+    open input i
+    perform until e = 1
+      read i at end move 1 to e
+        not at end if l not = spaces display l end-if
+      end-read
+    end-perform
+    close i
+    goback.
+--- out
+--- told
+the report R1 has more than one DETAIL, and then GENERATE has to name one of them and not the report
+=== report-007 two-details: two DETAILs, each with GENERATE by its name: UPON adds for its own only (HRLHLHRWRI10)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "r.txt" organization line sequential.
+    select i assign to "r.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd i.
+01 l pic x(7).
+working-storage section.
+01 a pic 9(4) value 1.
+01 c pic 9 value 1.
+01 e pic 9 value 0.
+report section.
+rd r1 control is c.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x value "D".
+ 02 column 2 pic 9(6) source a.
+01 d2 type detail line plus 1.
+ 02 column 1 pic x value "E".
+ 02 column 2 pic 9(6) source a.
+01 type control footing c line plus 1.
+ 02 column 1 pic x value "T".
+ 02 column 2 pic 9(6) sum a upon d2.
+procedure division.
+s section.
+p.
+    open output f
+    initiate r1
+    generate d1
+    move 20 to a
+    generate d2
+    terminate r1
+    close f
+    open input i
+    perform until e = 1
+      read i at end move 1 to e
+        not at end if l not = spaces display l end-if
+      end-read
+    end-perform
+    close i
+    goback.
+--- out
+D000001
+E000020
+T000020
+=== report-008 two-reports: another report of the program has a DETAIL too: it does not count (HRLHLHRWRI11)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "r.txt" organization line sequential.
+    select i assign to "r.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1 r2.
+fd i.
+01 l pic x(7).
+working-storage section.
+01 a pic 9(4) value 1.
+01 c pic 9 value 1.
+01 e pic 9 value 0.
+report section.
+rd r1 control is c.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x value "D".
+ 02 column 2 pic 9(6) source a.
+01 type control footing c line plus 1.
+ 02 column 1 pic x value "T".
+ 02 column 2 pic 9(6) sum a upon d1.
+rd r2.
+01 d2 type detail line plus 1.
+ 02 column 1 pic x value "E".
+ 02 column 2 pic 9(6) source a.
+procedure division.
+s section.
+p.
+    open output f
+    initiate r1
+    initiate r2
+    generate r1
+    move 20 to a
+    generate r1
+    move 2 to c
+    move 300 to a
+    generate r1
+    terminate r2
+    terminate r1
+    close f
+    open input i
+    perform until e = 1
+      read i at end move 1 to e
+        not at end if l not = spaces display l end-if
+      end-read
+    end-perform
+    close i
+    goback.
+--- out
+T000021
+T000300
+=== report-009 summary-upon-ibm: the same for IBM, with one DETAIL (COBOL Report Writer Precompiler, SC26-4301-03, p. 214; ANSI X3.23-1985, XIII-58)
+--- status 0 dialect IBM run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "r.txt" organization line sequential.
+    select i assign to "r.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd i.
+01 l pic x(7).
+working-storage section.
+01 a pic 9(4) value 1.
+01 c pic 9 value 1.
+01 e pic 9 value 0.
+report section.
+rd r1 control is c.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x value "D".
+ 02 column 2 pic 9(6) source a.
+01 type control footing c line plus 1.
+ 02 column 1 pic x value "T".
+ 02 column 2 pic 9(6) sum a upon d1.
+procedure division.
+s section.
+p.
+    open output f
+    initiate r1
+    generate r1
+    move 20 to a
+    generate r1
+    move 2 to c
+    move 300 to a
+    generate r1
+    terminate r1
+    close f
+    open input i
+    perform until e = 1
+      read i at end move 1 to e
+        not at end if l not = spaces display l end-if
+      end-read
+    end-perform
+    close i
+    goback.
+--- out
+T000021
+T000300
+=== report-010 summary-two-details-ibm: IBM: GENERATE of a report with two DETAILs, both with the item as SOURCE: added for each, with one control break (COBOL Report Writer Precompiler, SC26-4301-03, p. 214)
+--- status 0 dialect IBM run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "r.txt" organization line sequential.
+    select i assign to "r.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd i.
+01 l pic x(7).
+working-storage section.
+01 a pic 9(4) value 1.
+01 c pic 9 value 1.
+01 e pic 9 value 0.
+report section.
+rd r1 control is c.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x value "D".
+ 02 column 2 pic 9(6) source a.
+01 d2 type detail line plus 1.
+ 02 column 1 pic x value "E".
+ 02 column 2 pic 9(6) source a.
+01 type control footing c line plus 1.
+ 02 column 1 pic x value "T".
+ 02 column 2 pic 9(6) sum a.
+procedure division.
+s section.
+p.
+    open output f
+    initiate r1
+    generate r1
+    move 20 to a
+    generate r1
+    move 2 to c
+    move 300 to a
+    generate r1
+    terminate r1
+    close f
+    open input i
+    perform until e = 1
+      read i at end move 1 to e
+        not at end if l not = spaces display l end-if
+      end-read
+    end-perform
+    close i
+    goback.
+--- out
+T000042
+T000600
+=== report-011 summary-upon-gc: GnuCOBOL: GENERATE of the report adds the SUM with UPON (measured with cobc 3.2)
+--- status 0 dialect GC run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "r.txt" organization line sequential.
+    select i assign to "r.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd i.
+01 l pic x(7).
+working-storage section.
+01 a pic 9(4) value 1.
+01 c pic 9 value 1.
+01 e pic 9 value 0.
+report section.
+rd r1 control is c page limit 20 lines heading 1 first detail 3 last detail 15 footing 18.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x value "D".
+ 02 column 2 pic 9(6) source a.
+01 type control footing c line plus 1.
+ 02 column 1 pic x value "T".
+ 02 column 2 pic 9(6) sum a upon d1.
+procedure division.
+s section.
+p.
+    open output f
+    initiate r1
+    generate r1
+    move 20 to a
+    generate r1
+    move 2 to c
+    move 300 to a
+    generate r1
+    terminate r1
+    close f
+    open input i
+    perform until e = 1
+      read i at end move 1 to e
+        not at end if l not = spaces display l end-if
+      end-read
+    end-perform
+    close i
+    goback.
+--- out
+T000021
+T000300
+=== report-012 summary-two-details-gc: GnuCOBOL takes a report with two DETAILs, and adds for both (measured with cobc 3.2)
+--- status 0 dialect GC run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "r.txt" organization line sequential.
+    select i assign to "r.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd i.
+01 l pic x(7).
+working-storage section.
+01 a pic 9(4) value 1.
+01 c pic 9 value 1.
+01 e pic 9 value 0.
+report section.
+rd r1 control is c page limit 20 lines heading 1 first detail 3 last detail 15 footing 18.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x value "D".
+ 02 column 2 pic 9(6) source a.
+01 d2 type detail line plus 1.
+ 02 column 1 pic x value "E".
+ 02 column 2 pic 9(6) source a.
+01 type control footing c line plus 1.
+ 02 column 1 pic x value "T".
+ 02 column 2 pic 9(6) sum a upon d1.
+procedure division.
+s section.
+p.
+    open output f
+    initiate r1
+    generate r1
+    move 20 to a
+    generate r1
+    move 2 to c
+    move 300 to a
+    generate r1
+    terminate r1
+    close f
+    open input i
+    perform until e = 1
+      read i at end move 1 to e
+        not at end if l not = spaces display l end-if
+      end-read
+    end-perform
+    close i
+    goback.
+--- out
+T000021
+T000300
+=== report-013 detail-suppressed: GENERATE of each of two DETAILs by its name, one with SUPPRESS in its USE BEFORE REPORTING: its line is not printed, and it adds (HRLHLHRWRI11, HRLHLHRWRI10)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph unknown
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "r.txt" organization line sequential.
+    select i assign to "r.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd i.
+01 l pic x(7).
+working-storage section.
+01 a pic 9(4) value 1.
+01 c pic 9 value 1.
+01 e pic 9 value 0.
+report section.
+rd r1 control is c.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x value "D".
+ 02 column 2 pic 9(6) source a.
+01 d2 type detail line plus 1.
+ 02 column 1 pic x value "E".
+ 02 column 2 pic 9(6) source a.
+01 type control footing c line plus 1.
+ 02 column 1 pic x value "T".
+ 02 column 2 pic 9(6) sum a upon d1.
+procedure division.
+declaratives.
+u section.
+    use before reporting d1.
+q.
+    display "use " a
+    suppress printing.
+end declaratives.
+s section.
+p.
+    open output f
+    initiate r1
+    generate d1
+    move 20 to a
+    generate d2
+    terminate r1
+    close f
+    open input i
+    perform until e = 1
+      read i at end move 1 to e
+        not at end if l not = spaces display l end-if
+      end-read
+    end-perform
+    close i
+    goback.
+--- out
+use 0001
+E000020
+T000001
+=== report-014 summary-two-details-upon-ibm: IBM: GENERATE of a report with two DETAILs adds the SUM with UPON for the one named (COBOL Report Writer Precompiler, SC26-4301-03, p. 214)
+--- status 0 dialect IBM run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "r.txt" organization line sequential.
+    select i assign to "r.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd i.
+01 l pic x(7).
+working-storage section.
+01 a pic 9(4) value 1.
+01 c pic 9 value 1.
+01 e pic 9 value 0.
+report section.
+rd r1 control is c.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x value "D".
+ 02 column 2 pic 9(6) source a.
+01 d2 type detail line plus 1.
+ 02 column 1 pic x value "E".
+ 02 column 2 pic 9(6) source a.
+01 type control footing c line plus 1.
+ 02 column 1 pic x value "T".
+ 02 column 2 pic 9(6) sum a upon d1.
+procedure division.
+s section.
+p.
+    open output f
+    initiate r1
+    generate r1
+    move 20 to a
+    generate r1
+    move 2 to c
+    move 300 to a
+    generate r1
+    terminate r1
+    close f
+    open input i
+    perform until e = 1
+      read i at end move 1 to e
+        not at end if l not = spaces display l end-if
+      end-read
+    end-perform
+    close i
+    goback.
+--- out
+T000021
+T000300
+=== report-015 summary-no-detail-ibm: IBM: GENERATE of a report without a DETAIL adds the SUM without UPON (COBOL Report Writer Precompiler, SC26-4301-03, p. 214; p. 183)
+--- status 0 dialect IBM run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "r.txt" organization line sequential.
+    select i assign to "r.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd i.
+01 l pic x(7).
+working-storage section.
+01 a pic 9(4) value 1.
+01 c pic 9 value 1.
+01 e pic 9 value 0.
+report section.
+rd r1 control is c.
+01 type control footing c line plus 1.
+ 02 column 1 pic x value "T".
+ 02 column 2 pic 9(6) sum a.
+procedure division.
+s section.
+p.
+    open output f
+    initiate r1
+    generate r1
+    move 20 to a
+    generate r1
+    move 2 to c
+    move 300 to a
+    generate r1
+    terminate r1
+    close f
+    open input i
+    perform until e = 1
+      read i at end move 1 to e
+        not at end if l not = spaces display l end-if
+      end-read
+    end-perform
+    close i
+    goback.
+--- out
+T000021
+T000300
+=== report-016 summary-two-details-use-ibm: IBM: GENERATE of a report with two DETAILs, one with USE BEFORE REPORTING (COBOL Report Writer Precompiler, SC26-4301-03, p. 214; pp. 216 and 231 have USE for a DETAIL which is generated)
+--- status stops dialect IBM run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "r.txt" organization line sequential.
+    select i assign to "r.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd i.
+01 l pic x(7).
+working-storage section.
+01 a pic 9(4) value 1.
+01 c pic 9 value 1.
+01 e pic 9 value 0.
+report section.
+rd r1 control is c.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x value "D".
+ 02 column 2 pic 9(6) source a.
+01 d2 type detail line plus 1.
+ 02 column 1 pic x value "E".
+ 02 column 2 pic 9(6) source a.
+01 type control footing c line plus 1.
+ 02 column 1 pic x value "T".
+ 02 column 2 pic 9(6) sum a.
+procedure division.
+declaratives.
+u section.
+    use before reporting d1.
+q.
+    display "use " a
+    suppress printing.
+end declaratives.
+s section.
+p.
+    open output f
+    initiate r1
+    generate r1
+    move 20 to a
+    generate r1
+    move 2 to c
+    move 300 to a
+    generate r1
+    terminate r1
+    close f
+    open input i
+    perform until e = 1
+      read i at end move 1 to e
+        not at end if l not = spaces display l end-if
+      end-read
+    end-perform
+    close i
+    goback.
+--- out
+--- told
+not supported: GENERATE of the report R1 with more than one DETAIL, as one of them has a USE BEFORE REPORTING, and no manual says whether it is performed
+=== report-017 upon-twice-gc: GnuCOBOL: UPON with two names is a syntax error of cobc (measured with cobc 3.2)
+--- status stops dialect GC run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "r.txt" organization line sequential.
+    select i assign to "r.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd i.
+01 l pic x(7).
+working-storage section.
+01 a pic 9(4) value 1.
+01 c pic 9 value 1.
+01 e pic 9 value 0.
+report section.
+rd r1 control is c page limit 20 lines heading 1 first detail 3 last detail 15 footing 18.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x value "D".
+ 02 column 2 pic 9(6) source a.
+01 type control footing c line plus 1.
+ 02 column 1 pic x value "T".
+ 02 column 2 pic 9(6) sum a upon d1 d1.
+procedure division.
+s section.
+p.
+    open output f
+    initiate r1
+    generate d1
+    terminate r1
+    close f
+    open input i
+    perform until e = 1
+      read i at end move 1 to e
+        not at end if l not = spaces display l end-if
+      end-read
+    end-perform
+    close i
+    goback.
+--- out
+--- told
+cobc 3.2 takes only one name after UPON
+=== report-018 summary-two-details-iso: COBOL 85: GENERATE of a report with two DETAILs is refused (X3.23-1985, XIII-56 and 66)
+--- status stops dialect ISO:1985 run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "r.txt" organization line sequential.
+    select i assign to "r.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd i.
+01 l pic x(7).
+working-storage section.
+01 a pic 9(4) value 1.
+01 c pic 9 value 1.
+01 e pic 9 value 0.
+report section.
+rd r1 control is c.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x value "D".
+ 02 column 2 pic 9(6) source a.
+01 d2 type detail line plus 1.
+ 02 column 1 pic x value "E".
+ 02 column 2 pic 9(6) source a.
+01 type control footing c line plus 1.
+ 02 column 1 pic x value "T".
+ 02 column 2 pic 9(6) sum a.
+procedure division.
+s section.
+p.
+    open output f
+    initiate r1
+    generate r1
+    move 20 to a
+    generate r1
+    move 2 to c
+    move 300 to a
+    generate r1
+    terminate r1
+    close f
+    open input i
+    perform until e = 1
+      read i at end move 1 to e
+        not at end if l not = spaces display l end-if
+      end-read
+    end-perform
+    close i
+    goback.
+--- out
+--- told
+the report R1 has more than one DETAIL, and then GENERATE has to name one of them and not the report
+=== report-019 summary-no-detail-iso: COBOL 85: GENERATE of a report without a DETAIL adds the SUM without UPON (X3.23-1985, XIII-58)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "r.txt" organization line sequential.
+    select i assign to "r.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd i.
+01 l pic x(7).
+working-storage section.
+01 a pic 9(4) value 1.
+01 c pic 9 value 1.
+01 e pic 9 value 0.
+report section.
+rd r1 control is c.
+01 type control footing c line plus 1.
+ 02 column 1 pic x value "T".
+ 02 column 2 pic 9(6) sum a.
+procedure division.
+s section.
+p.
+    open output f
+    initiate r1
+    generate r1
+    move 20 to a
+    generate r1
+    move 2 to c
+    move 300 to a
+    generate r1
+    terminate r1
+    close f
+    open input i
+    perform until e = 1
+      read i at end move 1 to e
+        not at end if l not = spaces display l end-if
+      end-read
+    end-perform
+    close i
+    goback.
+--- out
+T000021
+T000300
+=== report-020 sum-by-source-ibm: IBM: SUM without UPON, the item is the SOURCE of one of two DETAILs: only GENERATE of that adds (COBOL Report Writer Precompiler, SC26-4301-03, pp. 182 and 183)
+--- status 0 dialect IBM run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "r.txt" organization line sequential.
+    select i assign to "r.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd i.
+01 l pic x(7).
+working-storage section.
+01 a pic 9(4) value 1.
+01 c pic 9 value 1.
+01 e pic 9 value 0.
+01 b pic 9(4) value 5.
+report section.
+rd r1 control is c.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x value "D".
+ 02 column 2 pic 9(6) source a.
+01 d2 type detail line plus 1.
+ 02 column 1 pic x value "E".
+ 02 column 2 pic 9(6) source b.
+01 type control footing c line plus 1.
+ 02 column 1 pic x value "T".
+ 02 column 2 pic 9(6) sum b.
+procedure division.
+s section.
+p.
+    open output f
+    initiate r1
+    generate d1
+    generate d2
+    generate d1
+    terminate r1
+    close f
+    open input i
+    perform until e = 1
+      read i at end move 1 to e
+        not at end if l not = spaces display l end-if
+      end-read
+    end-perform
+    close i
+    goback.
+--- out
+D000001
+E000005
+D000001
+T000005
+=== report-021 sum-by-source-mf: the same program for Micro Focus: each GENERATE adds (HRLHLHRWRI10)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "r.txt" organization line sequential.
+    select i assign to "r.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd i.
+01 l pic x(7).
+working-storage section.
+01 a pic 9(4) value 1.
+01 c pic 9 value 1.
+01 e pic 9 value 0.
+01 b pic 9(4) value 5.
+report section.
+rd r1 control is c.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x value "D".
+ 02 column 2 pic 9(6) source a.
+01 d2 type detail line plus 1.
+ 02 column 1 pic x value "E".
+ 02 column 2 pic 9(6) source b.
+01 type control footing c line plus 1.
+ 02 column 1 pic x value "T".
+ 02 column 2 pic 9(6) sum b.
+procedure division.
+s section.
+p.
+    open output f
+    initiate r1
+    generate d1
+    generate d2
+    generate d1
+    terminate r1
+    close f
+    open input i
+    perform until e = 1
+      read i at end move 1 to e
+        not at end if l not = spaces display l end-if
+      end-read
+    end-perform
+    close i
+    goback.
+--- out
+D000001
+E000005
+D000001
+T000015
+=== report-022 summary-by-source-ibm: IBM: GENERATE of a report with two DETAILs, one of them with the item as SOURCE: added once (COBOL Report Writer Precompiler, SC26-4301-03, p. 214)
+--- status 0 dialect IBM run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "r.txt" organization line sequential.
+    select i assign to "r.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd i.
+01 l pic x(7).
+working-storage section.
+01 a pic 9(4) value 1.
+01 c pic 9 value 1.
+01 e pic 9 value 0.
+01 b pic 9(4) value 5.
+report section.
+rd r1 control is c.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x value "D".
+ 02 column 2 pic 9(6) source a.
+01 d2 type detail line plus 1.
+ 02 column 1 pic x value "E".
+ 02 column 2 pic 9(6) source b.
+01 type control footing c line plus 1.
+ 02 column 1 pic x value "T".
+ 02 column 2 pic 9(6) sum b.
+procedure division.
+s section.
+p.
+    open output f
+    initiate r1
+    generate r1
+    generate r1
+    terminate r1
+    close f
+    open input i
+    perform until e = 1
+      read i at end move 1 to e
+        not at end if l not = spaces display l end-if
+      end-read
+    end-perform
+    close i
+    goback.
+--- out
+T000010
+=== report-023 sum-without-source-ibm: IBM: SUM without UPON, the item is the SOURCE of no DETAIL: each GENERATE adds, of a DETAIL and of the report (COBOL Report Writer Precompiler, SC26-4301-03, pp. 183 and 214)
+--- status 0 dialect IBM run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "r.txt" organization line sequential.
+    select i assign to "r.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd i.
+01 l pic x(7).
+working-storage section.
+01 a pic 9(4) value 1.
+01 c pic 9 value 1.
+01 e pic 9 value 0.
+01 b pic 9(4) value 5.
+report section.
+rd r1 control is c.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x value "D".
+ 02 column 2 pic 9(6) source a.
+01 d2 type detail line plus 1.
+ 02 column 1 pic x value "E".
+ 02 column 2 pic 9(6) source a.
+01 type control footing c line plus 1.
+ 02 column 1 pic x value "T".
+ 02 column 2 pic 9(6) sum b.
+procedure division.
+s section.
+p.
+    open output f
+    initiate r1
+    generate d1
+    generate d2
+    generate d1
+    generate r1
+    terminate r1
+    close f
+    open input i
+    perform until e = 1
+      read i at end move 1 to e
+        not at end if l not = spaces display l end-if
+      end-read
+    end-perform
+    close i
+    goback.
+--- out
+D000001
+E000001
+D000001
+T000020
+=== report-024 sum-source-twice-ibm: IBM: the item is twice a SOURCE of the DETAIL: added once (COBOL Report Writer Precompiler, SC26-4301-03, p. 183)
+--- status 0 dialect IBM run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "r.txt" organization line sequential.
+    select i assign to "r.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd i.
+01 l pic x(7).
+working-storage section.
+01 a pic 9(4) value 1.
+01 c pic 9 value 1.
+01 e pic 9 value 0.
+01 b pic 9(4) value 5.
+report section.
+rd r1 control is c.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x value "D".
+ 02 column 2 pic 9(6) source a.
+01 d2 type detail line plus 1.
+ 02 column 1 pic x value "E".
+ 02 column 2 pic 9(6) source b.
+ 02 pic 9(4) source b.
+01 type control footing c line plus 1.
+ 02 column 1 pic x value "T".
+ 02 column 2 pic 9(6) sum b.
+procedure division.
+s section.
+p.
+    open output f
+    initiate r1
+    generate d1
+    generate d2
+    generate d1
+    terminate r1
+    close f
+    open input i
+    perform until e = 1
+      read i at end move 1 to e
+        not at end if l not = spaces display l end-if
+      end-read
+    end-perform
+    close i
+    goback.
+--- out
+D000001
+E000005
+D000001
+T000005
+=== report-025 sum-source-of-in-ibm: IBM: OF in SOURCE and IN in SUM are the same item, also with a subscript written with other spaces (COBOL Report Writer Precompiler, SC26-4301-03, p. 183)
+--- status 0 dialect IBM run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "r.txt" organization line sequential.
+    select i assign to "r.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd i.
+01 l pic x(7).
+working-storage section.
+01 a pic 9(4) value 1.
+01 c pic 9 value 1.
+01 e pic 9 value 0.
+01 g.
+ 02 n pic 9(4) value 5 occurs 2.
+01 h.
+ 02 k pic 9(4) value 7.
+01 ix pic 9 value 1.
+report section.
+rd r1 control is c.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x value "D".
+ 02 column 2 pic 9(6) source a.
+01 d2 type detail line plus 1.
+ 02 column 1 pic x value "E".
+ 02 column 2 pic 9(6) source n of g (1).
+01 type control footing c line plus 1.
+ 02 column 1 pic x value "T".
+ 02 column 2 pic 9(6) sum n in g(1).
+procedure division.
+s section.
+p.
+    open output f
+    initiate r1
+    generate d1
+    generate d2
+    generate d1
+    terminate r1
+    close f
+    open input i
+    perform until e = 1
+      read i at end move 1 to e
+        not at end if l not = spaces display l end-if
+      end-read
+    end-perform
+    close i
+    goback.
+--- out
+D000001
+E000005
+D000001
+T000005
+=== report-026 sum-source-qualified-ibm: IBM: another subscript or qualifier is another item, and then each GENERATE adds (COBOL Report Writer Precompiler, SC26-4301-03, p. 183)
+--- status 0 dialect IBM run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "r.txt" organization line sequential.
+    select i assign to "r.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd i.
+01 l pic x(7).
+working-storage section.
+01 a pic 9(4) value 1.
+01 c pic 9 value 1.
+01 e pic 9 value 0.
+01 g.
+ 02 n pic 9(4) value 5 occurs 2.
+01 h.
+ 02 k pic 9(4) value 7.
+01 ix pic 9 value 1.
+report section.
+rd r1 control is c.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x value "D".
+ 02 column 2 pic 9(6) source a.
+01 d2 type detail line plus 1.
+ 02 column 1 pic x value "E".
+ 02 column 2 pic 9(6) source n(1).
+01 type control footing c line plus 1.
+ 02 column 1 pic x value "T".
+ 02 column 2 pic 9(6) sum n(ix) k of h.
+procedure division.
+s section.
+p.
+    open output f
+    initiate r1
+    generate d1
+    generate d2
+    generate d1
+    terminate r1
+    close f
+    open input i
+    perform until e = 1
+      read i at end move 1 to e
+        not at end if l not = spaces display l end-if
+      end-read
+    end-perform
+    close i
+    goback.
+--- out
+D000001
+E000005
+D000001
+T000036
+=== report-027 sum-upon-before-source-ibm: IBM: UPON counts, and not the SOURCE (COBOL Report Writer Precompiler, SC26-4301-03, p. 184)
+--- status 0 dialect IBM run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "r.txt" organization line sequential.
+    select i assign to "r.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd i.
+01 l pic x(7).
+working-storage section.
+01 a pic 9(4) value 1.
+01 c pic 9 value 1.
+01 e pic 9 value 0.
+01 b pic 9(4) value 5.
+report section.
+rd r1 control is c.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x value "D".
+ 02 column 2 pic 9(6) source a.
+01 d2 type detail line plus 1.
+ 02 column 1 pic x value "E".
+ 02 column 2 pic 9(6) source b.
+01 type control footing c line plus 1.
+ 02 column 1 pic x value "T".
+ 02 column 2 pic 9(6) sum b upon d1.
+procedure division.
+s section.
+p.
+    open output f
+    initiate r1
+    generate d1
+    generate d2
+    generate d1
+    terminate r1
+    close f
+    open input i
+    perform until e = 1
+      read i at end move 1 to e
+        not at end if l not = spaces display l end-if
+      end-read
+    end-perform
+    close i
+    goback.
+--- out
+D000001
+E000005
+D000001
+T000010
+=== report-028 sum-one-detail-ibm: IBM: one DETAIL which does not have the item as SOURCE: each GENERATE adds (COBOL Report Writer Precompiler, SC26-4301-03, pp. 182 and 183)
+--- status 0 dialect IBM run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "r.txt" organization line sequential.
+    select i assign to "r.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd i.
+01 l pic x(7).
+working-storage section.
+01 a pic 9(4) value 1.
+01 c pic 9 value 1.
+01 e pic 9 value 0.
+01 b pic 9(4) value 5.
+report section.
+rd r1 control is c.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x value "D".
+ 02 column 2 pic 9(6) source a.
+01 type control footing c line plus 1.
+ 02 column 1 pic x value "T".
+ 02 column 2 pic 9(6) sum b.
+procedure division.
+s section.
+p.
+    open output f
+    initiate r1
+    generate d1
+    generate r1
+    terminate r1
+    close f
+    open input i
+    perform until e = 1
+      read i at end move 1 to e
+        not at end if l not = spaces display l end-if
+      end-read
+    end-perform
+    close i
+    goback.
+--- out
+D000001
+T000010
+=== table-560 colons-multiply-divide: MULTIPLY BY and DIVIDE INTO an item with :: and subscripts (MINrWe_o30Xc_kMAiR6GUg, HRLHLHPDFA03, HRLHLHPDF80E)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 02 tt occurs 3.
+  03 e pic 9(4) occurs 3.
+01 k pic 9(4) value 3.
+procedure division.
+move 5 to e(1 2) move 7 to e(2 3)
+multiply k by tt(1)::e(2) tt(2)::e(3) rounded
+display e(1 2) " " e(2 3)
+divide k into tt(1)::e(2)
+display e(1 2)
+goback.
+--- out
+0015 0021
+0005
+=== table-561 colons-giving: GIVING and REMAINDER with :: and subscripts (MINrWe_o30Xc_kMAiR6GUg, HRLHLHPDFA03, HRLHLHPDF80E)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 02 tt occurs 3.
+  03 e pic 9(4) occurs 3.
+01 k pic 9(4) value 3.
+procedure division.
+multiply 4 by k giving tt(1)::e(1) tt(k)::e(k) rounded
+divide 3 into 17 giving tt(2)::e(1) remainder tt(2)::e(2)
+divide 17 by 3 giving tt(3)::e(1) rounded
+display e(1 1) " " e(3 3) " " e(2 1) " " e(2 2) " " e(3 1)
+goback.
+--- out
+0012 0012 0005 0002 0006
+=== table-562 colons-compute: COMPUTE of two items with :: and subscripts (MINrWe_o30Xc_kMAiR6GUg, HRLHLHPDF809)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 02 tt occurs 3.
+  03 e pic 9(4) occurs 3.
+01 k pic 9(4) value 3.
+procedure division.
+compute tt(1)::e(2) tt(k)::e(1) rounded = k / 2
+display e(1 2) " " e(3 1)
+goback.
+--- out
+0001 0002
+=== table-563 colons-tallying: INSPECT TALLYING of two counters with :: and subscripts (MINrWe_o30Xc_kMAiR6GUg, HRLHLHPDF90C)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 02 tt occurs 3.
+  03 e pic 9(4) occurs 3.
+01 k pic 9(4) value 3.
+01 a pic x(5) value "ABABA".
+procedure division.
+move 0 to e(1 2) e(3 1)
+inspect a tallying tt(1)::e(2) for all "A" tt(k)::e(1) for all "B"
+display e(1 2) " " e(3 1)
+goback.
+--- out
+0003 0002
+=== table-564 colons-add-corresponding: ADD CORRESPONDING of two groups with :: and subscripts (MINrWe_o30Xc_kMAiR6GUg, HRLHLHPDF802)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 ga.
+ 02 ta occurs 2.
+  03 q pic 9(4).
+01 gb.
+ 02 tb occurs 2.
+  03 q pic 9(4).
+procedure division.
+move 5 to q of ta(1) move 9 to q of ta(2) move 2 to q of tb(2)
+add corresponding gb::tb(2) to ga::ta(1)
+display q of ta(1) " " q of ta(2)
+goback.
+--- out
+0007 0009
+=== table-565 colons-read-into: READ INTO an item with :: whose subscript is in the record: it is taken after the record is read (MINrWe_o30Xc_kMAiR6GUg, HRLHLHPDFB02)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" organization line sequential.
+data division.
+file section.
+fd f.
+01 r.
+ 02 i pic 9.
+ 02 n pic 9(4).
+working-storage section.
+01 g.
+ 02 tt occurs 3.
+  03 e pic x(5) occurs 3.
+procedure division.
+open output f move 2 to i move 4711 to n write r close f
+move spaces to g
+open input f move 3 to i
+read f into tt(i)::e(1) at end display "END" end-read
+close f
+display "[" e(2 1) "][" e(3 1) "]"
+goback.
+--- out
+[24711][     ]
+=== table-566 colons-read-into-part: READ INTO a part of an item with ::, and NEXT (MINrWe_o30Xc_kMAiR6GUg, HRLHLHPDFB02)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" organization line sequential.
+data division.
+file section.
+fd f.
+01 r.
+ 02 i pic 9.
+ 02 n pic 9(4).
+working-storage section.
+01 g.
+ 02 tt occurs 3.
+  03 e pic x(5) occurs 3.
+procedure division.
+open output f move 2 to i move 4711 to n write r close f
+move spaces to g
+open input f
+read f next record into tt(1)::e(2)(2:3)
+close f
+display "[" e(1 2) "]"
+goback.
+--- out
+[ 247 ]
+=== table-567 colons-accept: ACCEPT FROM DAY-OF-WEEK into an item with :: (MINrWe_o30Xc_kMAiR6GUg, HRLHLHPDF801)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 02 tt occurs 3.
+  03 e pic 9(4) occurs 3.
+01 k pic 9(4) value 3.
+procedure division.
+move 0 to e(1 2)
+accept tt(1)::e(2) from day-of-week
+if e(1 2) > 0 and < 8 display "day" end-if
+goback.
+--- out
+day
+=== table-569 colons-not-a-number: MULTIPLY BY an item with :: which is no number (MINrWe_o30Xc_kMAiR6GUg, HRLHLHPDFA03)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 02 tt occurs 3.
+  03 e pic 9(4) occurs 3.
+01 k pic 9(4) value 3.
+01 h.
+ 02 u occurs 2.
+  03 x pic x occurs 2.
+procedure division.
+display "A"
+multiply k by u(1)::x(2)
+goback.
+--- out
+--- told
+is not a number
+=== table-570 colons-allocate-free: ALLOCATE RETURNING and FREE of a pointer in a table with :: (MINrWe_o30Xc_kMAiR6GUg, GUID-EE81BF4C-1152-4654-A509-77E0C90B0444, GUID-FBF60E44-0B22-4C04-9450-5BA39779FBF1)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph unknown
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 02 tt occurs 2.
+  03 p pointer occurs 2.
+linkage section.
+01 l pic x(4).
+procedure division.
+allocate 4 characters returning tt(1)::p(2)
+set address of l to p(1 2) move "abcd" to l display l
+free tt(1)::p(2)
+display "freed"
+goback.
+--- out
+abcd
+freed
+=== table-572 colons-exit-giving: EXIT PROGRAM RETURNING and GIVING an element of two tables, also with :: (HRLHLHPDF907, MINrWe_o30Xc_kMAiR6GUg)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+$SET NOP64
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic s9(9) comp-5.
+01 w pic 9.
+procedure division.
+move 1 to w call "S" using w giving r if r = 47 display "returning" end-if
+move 2 to w call "S" using w giving r if r = 48 display "giving" end-if
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 g.
+ 02 tt occurs 2.
+  03 e pic s9(9) comp-5 occurs 2.
+linkage section.
+01 w pic 9.
+procedure division using w.
+move 47 to e(1 2) move 48 to e(2 1)
+if w = 1 exit program returning e(1 2) end-if
+exit program giving tt(2)::e(1).
+end program S.
+--- out
+returning
+giving

@@ -602,7 +602,10 @@ private def cdfOperand =
     ( @STRING _
     # [MF] A boolean literal, B"1" or B"0" (GUID-0A232387 of Enterprise Developer 11.0).
     | 'B' ++ (@STRING _)
+    # [MF] A hexadecimal literal is an alphanumeric one (GUID-1A4F8633 of Visual COBOL 11.0).
+    | %only(MF) ('X' ++ (@STRING _))
     | ('+' | '-') ++ cdfNumber
+    | %only(MF) digitName
     | cdfNumber
     | '(' cdfExpression ')'
     | (%not (AND | OR | NOT | IS | DEFINED | SET | OFF | OVERRIDE | THROUGH | THRU)) cdfName
@@ -671,8 +674,12 @@ end
 private def cdfName =
     ( (@WORD _) [++ ((@WORD _ | @NUMBER _ | '-' | '_')+)]
     | %only(MF) '_' ++ ((@WORD _ | @NUMBER _ | '-' | '_')+)
+    | %only(MF) digitName
     )
 end
+
+# [MF] A name which begins with a digit, as 64BIT in the first example of GUID-73FD3C1D of Visual COBOL 11.0.
+private def digitName =  (@NUMBER _) ++ (@WORD _) [++ ((@WORD _ | @NUMBER _ | '-' | '_')+)]  end
 
 private def inlineCommentIndicator =  '*' ++ '>'                 end
 

@@ -21,6 +21,7 @@ mod cics;
 mod control;
 mod data;
 mod handles;
+mod pieces;
 mod shared;
 pub mod mq;
 mod returns;
@@ -32,7 +33,7 @@ use control::{control, Cfg};
 
 /// The version of the format, part of the key of a unit. It rises when a shape or a value is new, not when a result is
 /// corrected: the key has the hash of the executable too.
-pub const FORMAT: u32 = 23;
+pub const FORMAT: u32 = 24;
 
 /// How the path of a copybook which comes with cobaltite begins, as `<builtin>/oracle/SQLCA.cpy`.
 const BUILT_IN: &str = "<builtin>";
@@ -234,6 +235,9 @@ pub fn build(tree: &Rc<Tree>, model: &Model, source: &Source) -> Graph {
 /// is false.
 pub fn build_with(tree: &Rc<Tree>, model: &Model, source: &Source, with_reaches: bool) -> Graph {
     let mut g = Graph::default();
+    // An index-name is a vertex as an item is, with a storage of its own.
+    let with_indexes = cobaltite_semantics::with_index_names(model);
+    let model = with_indexes.as_ref().unwrap_or(model);
     let places = Places::new(tree, source, &model.source_bytes);
     let sizes = source.storage_unknown.is_none();
     let ids = program_ids_in_sized(model, source.unit, source.shared_names, sizes);
@@ -375,6 +379,20 @@ fn copybook_of(places: &Places, copy: &Rc<Tree>) -> (String, Map<String, Value>)
     (id, props)
 }
 
+/// The names of the sections and paragraphs of a program in their ids: the second and later sections of one name, and paragraphs of one
+/// name in the same section or in none, are `NAME~n`, from 2. Such paragraphs are valid if no statement names them (HRLHLHCLANU045F001). Each is given with its
+/// name in capitals, whether it is a section, and the number of the section which it is in.
+pub fn procedure_names(procedures: impl Iterator<Item = (String, bool, Option<usize>)>) -> Vec<String> {
+    let mut seen: HashMap<(String, bool, Option<usize>), usize> = HashMap::new();
+    procedures
+        .map(|(name, is_section, section)| {
+            let n = seen.entry((name.clone(), is_section, section.filter(|_| !is_section))).or_insert(0);
+            *n += 1;
+            if *n > 1 { format!("{name}~{n}") } else { name }
+        })
+        .collect()
+}
+
 #[allow(clippy::too_many_arguments)]
 fn program(g: &mut Graph, places: &Places, model: &Model, index: usize, (prog, own, is_cut): (&str, &str, bool), source: &Source, data_ids: &[Vec<String>], inner: &HashSet<*const Tree>, (calls, shared, addresses): (&[Vec<cobaltite_semantics::calls::Local>], &shared::Shared, &address::Addresses)) -> Cfg {
     let p = &model.programs[index];
@@ -392,8 +410,12 @@ fn program(g: &mut Graph, places: &Places, model: &Model, index: usize, (prog, o
     if !p.refused_options.is_empty() {
         program_props.insert("refused_options".into(), json!(p.refused_options));
     }
+    if p.return_code.handed_on {
+        program_props.insert("hands_on_return_code".into(), json!(true));
+    }
+    let sets_return_code: HashSet<*const Tree> = p.return_code.calls.iter().map(Rc::as_ptr).collect();
     let mut unknown = calls::unknowns(p);
-    for (node, reasons) in cics::unknowns(p).into_iter().chain(sql::unknowns(p, source.parse_sql)).chain(mq::unknowns(p)).chain(data::files_unknown(&model.programs, index)).chain(data::subscripts_unknown(&model.programs, index)).chain(data::storage_unknown(&model.programs, index)).chain(shared.aliases(model, calls, index)).chain(shared::twice(model, (shared, addresses), calls, index)).chain(addresses.unknowns(model, index)).chain(calls::inherited_unknown(p)).chain(again::members_unknown(model, index)) {
+    for (node, reasons) in cics::unknowns(p).into_iter().chain(sql::unknowns(p, source.parse_sql)).chain(mq::unknowns(p)).chain(data::files_unknown(&model.programs, index)).chain(data::subscripts_unknown(&model.programs, index)).chain(data::storage_unknown(&model.programs, index)).chain(data::return_code_unknown(p)).chain(control::use_global_unknown(&model.programs, index)).chain(shared.aliases(model, calls, index)).chain(shared::twice(model, (shared, addresses), calls, index)).chain(addresses.unknowns(model, index)).chain(calls::inherited_unknown(p)).chain(again::members_unknown(model, index)) {
         let all = unknown.entry(node).or_default();
         for reason in reasons {
             if !all.contains(&reason) {
@@ -422,7 +444,8 @@ fn program(g: &mut Graph, places: &Places, model: &Model, index: usize, (prog, o
     }
 
     // Sections and paragraphs.
-    let section_name = |i: usize| name(&p.procedures[i].name);
+    let names = procedure_names(p.procedures.iter().map(|x| (name(&x.name), x.is_section, x.section)));
+    let section_name = |i: usize| names[i].as_str();
     let mut procedure_ids = Vec::new();
     let mut children: HashMap<String, usize> = HashMap::new();
     for (i, proc) in p.procedures.iter().enumerate() {
@@ -434,7 +457,7 @@ fn program(g: &mut Graph, places: &Places, model: &Model, index: usize, (prog, o
                 Some(s) => ("Section", format!("section:{prog}/{}", section_name(s))),
                 None => ("Program", id.clone()),
             };
-            ("Paragraph", format!("paragraph:{prog}/{section}/{}", name(&proc.name)), parent)
+            ("Paragraph", format!("paragraph:{prog}/{section}/{}", names[i]), parent)
         };
         let mut props = places.of(&proc.node);
         props.insert("name".into(), json!(name(&proc.name)));
@@ -490,6 +513,9 @@ fn program(g: &mut Graph, places: &Places, model: &Model, index: usize, (prog, o
             if let Some(end) = ends(&words) {
                 props.insert("ends".into(), json!(end));
             }
+            if sets_return_code.contains(&Rc::as_ptr(s)) {
+                props.insert("sets_return_code".into(), json!(true));
+            }
             if let Some(m) = mq_calls.get(&Rc::as_ptr(s)) {
                 props.insert("mqi".into(), json!(m.mqi.name));
             }
@@ -521,7 +547,8 @@ fn program(g: &mut Graph, places: &Places, model: &Model, index: usize, (prog, o
     let mut seen_entries = std::collections::HashSet::new();
     let entry_names: Vec<Value> = entries.iter().map(|e| e["name"].clone()).filter(|n| seen_entries.insert(n.clone())).collect();
     program_props.insert("entries".into(), json!(entry_names));
-    if let Some(main) = entries.iter().find(|e| e["name"] == json!(own) && e["cics"] == json!(false)).or(entries.first()) {
+    let called = cobaltite_semantics::calls::outside_name(p).map_or_else(|| own.to_string(), |n| n.to_uppercase());
+    if let Some(main) = entries.iter().find(|e| e["name"] == json!(called) && e["cics"] == json!(false)).or(entries.first()) {
         if !main["using"].is_null() {
             program_props.insert("using".into(), main["using"].clone());
         }
@@ -627,7 +654,7 @@ pub(crate) fn source_words(s: &Tree) -> Vec<String> {
     out
 }
 
-/// `source`, the text of the statement `s`, with `***` for the passwords of each CONNECT of EXEC SQL in it: the statement
+/// `source`, the text of the statement `s`, with `***` for the passwords of each statement of EXEC SQL in it: the statement
 /// itself, or one in a branch or a phrase of it, as those of IF, EVALUATE and READ. To be asked for the whole text, before it is
 /// cut: the cut may be within a CONNECT.
 fn without_passwords(s: &Rc<Tree>, source: &str) -> String {

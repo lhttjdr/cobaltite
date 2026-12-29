@@ -336,7 +336,7 @@ A number keeps all the digits which are written, up to 38, and is refused otherw
 
 - With a point or an exponent: `9223372036854775808.0`, `123456789.123456789`, `1.25e1`. Zeros at the end count for nothing, so `12.50` is 12.5.
 - An integer without a point has the 64 bits of TOML. A larger one is refused with its line; write it with `.0` at its end.
-- A number which needs more than 38 digits, those after the point included, is refused with its line.
+- A number which needs more than 38 digits, those after the point included, is refused with its line. In `rows` and `sets` of an answer for Pro*COBOL it can be [each NUMBER of Oracle](sqlca.md#numbers), of up to 40 digits.
 - The same in Java. Tests: `numbers_keep_their_digits_t0653`, `numbers_of_answers_keep_their_digits_t0653_4_5_4_31`, `numbers_with_too_many_digits_t0653`.
 
 With `CHARSET"EBCDIC"` of Micro Focus texts and numbers are put in EBCDIC, as all data; a text beyond ASCII is
@@ -1175,6 +1175,26 @@ Each `WRITE`, `REWRITE` and `DELETE` then waits for the disk. For a relative or 
                DISPLAY "no room for the invoice"
            END-IF
 ```
+
+<a id="a-pipe-left-open-whose-command-fails"></a>
+## A pipe left open whose command fails (Micro Focus)
+
+A file whose name starts a command, such as `">cat >report.txt; exit 3"`, can still be open when the program ends or is canceled. The end of the run and `CANCEL` close it as `CLOSE` does, and look at the exit code of the command.
+
+This concerns programs of Micro Focus which end, or are canceled, without `CLOSE` of such a file, and whose command ends with another exit code than 0. The run ends with exit code 3, not with that of the program, and with `not supported: closing the file REPORT-FILE, whose command cat >report.txt; exit 3, which has done its work and does it again when the program is run again, ended with the exit code 3`. The command has already had all the records. The example ends so:
+
+```cobol
+           OPEN OUTPUT REPORT-FILE
+           WRITE REPORT-LINE FROM 'TOTAL'
+           STOP RUN.
+```
+
+What to do:
+
+- Correct the command, if it should not fail.
+- If its exit code does not matter, add `--unspecified UFI020=unguaranteed`. The run then has the exit code of the program, and a warning tells of the command.
+
+See [pipes of Micro Focus](../../dialects/compatibility/execution.md#pipes-of-micro-focus).
 
 <a id="converted-file-statuses"></a>
 ## Converted file statuses (Micro Focus)

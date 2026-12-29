@@ -223,12 +223,18 @@ impl<'a> Machine<'a> {
         }
     }
 
+    /// The name to which `file` is assigned, in ASCII: it is in the characters of the run unit (8.11.1 of prnals).
+    fn assigned_bytes(&self, file: &File) -> Result1<Vec<u8>> {
+        let ascii = |b: &[u8]| cobaltite_runtime::charset::to_ascii_bytes(b).to_vec();
+        let name = ascii(&self.characters(&file.assigned, 1)?);
+        let if_blank = file.if_blank.as_deref().map(ascii);
+        Ok(cobaltite_runtime::outside::named_or(&name, if_blank.as_deref()).to_vec())
+    }
+
     /// Where the file is, a path or a device of Micro Focus, or the status of OPEN if it cannot be found out (see
     /// `assigned_os_path`); `creating`: as OPEN OUTPUT makes it, which takes the first path of a list (`files::Search`).
     pub(crate) fn located(&self, file: &File, creating: bool) -> Result1<Result<Result<PathBuf, files::Device>, Status>> {
-        let bytes = self.characters(&file.assigned, 1)?;
-        // The name is in the characters of the run unit (8.11.1 of prnals).
-        let bytes = cobaltite_runtime::charset::to_ascii_bytes(&bytes);
+        let bytes = self.assigned_bytes(file)?;
         let bytes = trimmed_name(&bytes);
         // Its characters are those of the encoding of the source, as those of a literal (T0261): bytes of no
         // character are refused.
@@ -288,8 +294,7 @@ impl<'a> Machine<'a> {
         match self.located(file, creating)? {
             Ok(Ok(path)) => Ok(self.shown_path(path)),
             _ => {
-                let name = self.characters(&file.assigned, 1)?;
-                let name = cobaltite_runtime::charset::to_ascii_bytes(&name);
+                let name = self.assigned_bytes(file)?;
                 let name = self.name_in_source(trimmed_name(&name), &format!("the name to which the file {} is assigned", file.name))?;
                 Ok(name.into())
             }
@@ -324,11 +329,16 @@ impl<'a> Machine<'a> {
     }
 
     pub(crate) fn done(&mut self, what: &str, id: FileId, status: Status, handled: bool) -> Result1<()> {
+        self.memory.after();
         self.pass_output(id)?;
         let file = &self.programs[self.current.program].files[id];
-        let mode = self.home(id).connection.mode;
-        let done = connection::done(status, handled, file.declaratives.iter().map(|d: &Declarative| d.mode), mode);
+        let (mode, opening) = self.home(id).connection.modes();
+        let second = opening.filter(|_| self.rules().lines_of_micro_focus);
+        let done = connection::done(status, handled, file.declaratives.iter().map(|d: &Declarative| (d.mode, d.outer)), mode, second);
         let done = done.map_err(|case| Problem::Text(files::not_known_text(what, &file.name, case)))?;
+        if let Some(second) = done.second {
+            connection::second_open(&file.name, mode, second, &self.programs[self.current.program].unspecified).map_err(Problem::Text)?;
+        }
         self.note_status(id, status);
         let file = &self.programs[self.current.program].files[id];
         self.outcome = match done.ending {
@@ -340,17 +350,20 @@ impl<'a> Machine<'a> {
         self.is_area_kept = files::leaves_record_area(status);
         if let Some(place) = &file.status {
             let range = self.range(place)?;
+            // [MF] FILETYPE"21": the statuses of RM/COBOL (BKCGCGRMSCS003).
+            let told = if file.rm_statuses { cobaltite_runtime::rm_statuses::told(what, &file.name, file.keyed.is_some(), status).map_err(Problem::Text)? } else { status };
             self.defines(&range);
-            self.memory[range].copy_from_slice(&files::status_bytes(status));
+            self.memory[range].copy_from_slice(&files::status_bytes(told));
         }
         let stops = file.status.is_none() || connection::stops_despite_status(status, file.rm_file_errors);
         if stops && done.is_open && self.declared.is_none() {
-            return Err(Problem::Text(files::failed_text(what, &file.name, &self.path(file, mode == Some(OpenMode::Output))?, status)));
+            return Err(Problem::Text(files::failed_text(what, &file.name, &self.path(file, mode == Some(OpenMode::Output))?, status, file.rm_statuses)));
         }
         Ok(())
     }
 
     pub(crate) fn open(&mut self, id: FileId, mode: OpenMode, no_rewind: bool, locking: Option<cobaltite_runtime::one_path::Locking>) -> Result1<()> {
+        self.home(id).connection.starts_opening(mode);
         let path = self.located(&self.programs[self.current.program].files[id], mode == OpenMode::Output)?;
         self.check_print(id, "reading", matches!(mode, OpenMode::Output | OpenMode::Extend))?;
         let mut status = match path {
@@ -458,6 +471,24 @@ impl<'a> Machine<'a> {
         }
     }
 
+    /// For a file with LINAGE: what LINAGE has now, if a WRITE which advances so goes to the next page. Then its items must be
+    /// known and not have undefined bytes ([`undefined::page_uses`]).
+    fn next_page(&mut self, id: FileId, advance: Option<(files::Advance, bool)>) -> Result1<Option<Option<Page>>> {
+        let file = &self.programs[self.current.program].files[id];
+        let Some(linage) = &file.linage else { return Ok(None) };
+        if !self.file(id).turns_page(advance) {
+            return Ok(Some(None));
+        }
+        let lists = || [undefined::page_uses(file), cobaltite_ir::unknown::page_places(file)];
+        self.memory.listed_within(self.callers.len(), linage, lists, || {
+            if !self.undefined.is_empty() {
+                self.check_all(&undefined::page_uses(file))?;
+            }
+            self.check_known(&cobaltite_ir::unknown::page_places(file))?;
+            self.page(id).map(Some)
+        })
+    }
+
     /// The values which LINAGE has now, if the file has it.
     fn page(&self, id: FileId) -> Result1<Option<Page>> {
         let Some(l) = &self.programs[self.current.program].files[id].linage else { return Ok(None) };
@@ -470,6 +501,7 @@ impl<'a> Machine<'a> {
 
     /// Sets LINAGE-COUNTER after OPEN and WRITE.
     fn set_line(&mut self, id: FileId, status: Status, line: usize) -> Result1<()> {
+        self.memory.after();
         let file = &self.programs[self.current.program].files[id];
         let Some(l) = &file.linage else { return Ok(()) };
         if status == files::WRONG_PAGE && !self.rules().has_gnucobol_statuses {
@@ -581,6 +613,7 @@ impl<'a> Machine<'a> {
         };
         self.feed(id)?;
         let (status, length, number) = self.file(id).read_locking(&mut record, by, number, lock);
+        self.memory.after();
         self.refuse_change(id, "READ")?;
         // Otherwise the record stays as it is. One which another file has locked is there too (BKFHFHSHAFS010), but as the READ failed, not the items
         // which only a successful one sets.
@@ -656,7 +689,8 @@ impl<'a> Machine<'a> {
             }
             checked => checked?,
         }
-        let page = self.page(id)?;
+        let advance = advance.map(|a| (a, before));
+        let page = self.next_page(id, advance)?;
         let file = &self.programs[self.current.program].files[id];
         // NOADV of IBM: that byte is for the printer.
         let has_control_byte = file.has_control_byte && file.organization == Organization::Print;
@@ -664,7 +698,8 @@ impl<'a> Machine<'a> {
         let (area, number) = self.keyed_operands(id, bytes.is_some())?;
         self.pass_displayed(id)?;
         self.refuse_state(id, "WRITE", bytes.as_deref())?;
-        let wrote = self.file(id).write(bytes.as_deref(), has_control_byte, advance.map(|a| (a, before)), page, &area, number);
+        let wrote = self.file(id).write(bytes.as_deref(), has_control_byte, advance, page, &area, number);
+        self.memory.after();
         self.refuse_change(id, "WRITE")?;
         if let Some(line) = wrote.line {
             self.set_line(id, wrote.status, line)?;
@@ -707,7 +742,7 @@ impl<'a> Machine<'a> {
         // The file of a path list which OPEN OUTPUT made (`files::Search`).
         let creating = self.home(id).connection.mode == Some(OpenMode::Output);
         let file = &self.programs[self.current.program].files[id];
-        Err(Problem::Text(files::failed_text("printing a report to", &file.name, &self.path(file, creating)?, status)))
+        Err(Problem::Text(files::failed_text("printing a report to", &file.name, &self.path(file, creating)?, status, file.rm_statuses)))
     }
 
     /// What is written. `None` if the length given for it is not valid.
@@ -939,6 +974,7 @@ impl<'a> Machine<'a> {
                 if let Err(e) = close(&mut self.files[f], &mut *out, &mut *errors) {
                     result = result.and(Err(e));
                 }
+                result = refused(&mut self.files[f], &mut *errors, result, false);
             }
         }
         // [MF] HOSTFD (HRCDRHCDIR8S): with the files closed, the marks of nothing filled since OPEN are gone.
@@ -957,11 +993,20 @@ impl<'a> Machine<'a> {
         result
     }
 
-    pub(crate) fn close_all(&mut self) -> io::Result<()> {
+    /// Closes what is still open at the end of the run. `is_failed`: after an error, which is what the run ends with.
+    pub(crate) fn close_all(&mut self, is_failed: bool) -> io::Result<()> {
         let displayed = self.end_displayed();
         let (out, errors) = (&mut *self.out, &mut *self.errors);
-        let closed = self.files.iter_mut().map(|c| close(c, out, errors)).fold(displayed, Result::and);
-        closed.and_then(|_| out.flush()).and_then(|_| errors.flush())
+        let is_text_lost = !is_failed && displayed.is_err();
+        let mut closed = if is_failed { Err(io::Error::other("the run has failed")) } else { displayed };
+        for c in &mut self.files {
+            closed = closed.and(close(c, out, errors));
+            closed = refused(c, errors, closed, is_text_lost);
+            // No statement comes any more which would take what was accepted (UFI020).
+            crate::unspecified::place(c.program, &cobaltite_ir::Position::default());
+        }
+        let flushed = out.flush().and(errors.flush());
+        closed.and(flushed)
     }
 }
 
@@ -971,11 +1016,25 @@ fn close(c: &mut Connector, out: &mut dyn io::Write, errors: &mut dyn io::Write)
         out.flush()?;
         errors.flush()?;
     }
-    let closed = match c.connection.opened.is_open() && c.connection.opened.close() != files::OK {
+    let closed = match c.connection.opened.is_open() && c.connection.opened.close_left() != files::OK {
         true => Err(io::Error::other(files::not_closed_text(&c.file.name))),
         false => Ok(()),
     };
     closed.and(pass(&mut c.connection.opened, out, errors))
+}
+
+/// After the end or CANCEL closed a pipe whose command failed (UFI020): the run ends with that, as at CLOSE, or tells it before what it ends with already.
+/// `is_text_lost`: that is the text of a DISPLAY which is lost ([`Machine::end_displayed`]). It comes first, and the refusal is a line after it.
+fn refused(c: &mut Connector, errors: &mut dyn io::Write, closed: io::Result<()>, is_text_lost: bool) -> io::Result<()> {
+    match (c.connection.opened.take_refusal(), closed) {
+        (None, closed) => closed,
+        (Some(why), Ok(())) => Err(io::Error::other(why)),
+        (Some(why), Err(lost)) if is_text_lost => Err(io::Error::other(format!("{lost}\n{why}"))),
+        (Some(why), Err(first)) => {
+            let _ = writeln!(errors, "{why}").and_then(|()| errors.flush());
+            Err(first)
+        }
+    }
 }
 
 /// See [`Machine::pass_output`].

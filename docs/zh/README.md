@@ -16,21 +16,28 @@
 - [命令行](../../README.zh.md#命令行)：`cobaltite` 的命令及常用选项。
 - [桌面应用程序与项目](using/gui-features.md)：桌面应用程序中的项目（`cobaltite.toml`），与 Java 版本比较。
 - [copybooks](using/copybooks.md)：找不到 Micro Focus 项目的副本时要设置什么：大小写、文件夹、扩展名。
+- [replace](using/replace.md)：Micro Focus 的 `REPLACE` 和 `COPY … REPLACING` 改动哪些文本、作用到哪里，以及 `EXEC SQL` 中的 `REPLACE` 被拒绝时该怎么做。
 - [input](using/input/README.md)：`cobaltite run` 的程序输入，以及 `EXEC SQL`：Pro*COBOL、Oracle 数据库、PL/SQL 解释器、OpenESQL、查找动态 SQL、Micro Focus 的指令。
 - [calls](using/calls.md)：Micro Focus 的 `CALL` 因原型被拒绝，或第一个程序因其 `RETURNING` 被拒绝时，应该修改或设置什么。
+- [程序名](using/program-names.md)：`CALL` 会找到哪个程序，以及找不到程序或与较早的 Cobaltite 结果不同时应该修改什么。
 - [编译器库的例程](using/library-routines.md)：程序调用 Cobaltite 没有的例程（如 `PC_PRINT_FILE`、`X"91"`、`CEEDAYS`）时应该做什么，以及与早期构建的不同。
 - [Java 中的调用](using/java-calls.md)：哪些程序重新翻译成 Java 后结果会不同，调用被拒绝时应该修改什么。
-- [status](using/status.md)：Micro Focus 的 `STOP RUN` 或 `GOBACK` 的 `GIVING` 之后的数据项被拒绝时，应该修改或设置什么；以及哪些测试套件的结果和翻译成 Java 的程序的退出码与较早的 Cobaltite 不同。
+- [status](using/status.md)：Micro Focus 的 `STOP RUN` 或 `GOBACK` 的 `GIVING` 之后的数据项被拒绝时，应该修改或设置什么；以及哪些测试套件的结果和翻译成 Java 的程序的退出码与较早的 Cobaltite 不同。还有 Micro Focus 中没有值的 `EXTERNAL` 记录和文件记录区以什么开始。
 - [返回的值](using/returning.md)：为什么 `CALL` 或 `INVOKE` 的 `RETURNING` 或 `GIVING` 之后的数据项或 `RETURN-CODE` 与较早的版本不同，以及应该怎样写。
 - [methods](using/methods.md)：Micro Focus 的 `METHOD-ID` 中的短语或 `OPERATOR-ID` 被拒绝时，应该改写成什么。
 - [控制流](using/control-flow.md)：Micro Focus 的 `PERFORM`、`NOT` 或 `SET … TO TRUE` 结果出乎意料或使运行停止时，应该修改什么。
+- [有两个数的 `VALUE`](using/value.md)：`VALUE 10 -1` 或 `VALUE 1 1` 被拒绝时，应该修改什么。
 - [`WITH DATA`](using/with-data.md)：Micro Focus 中名字带数字的类，结果为什么与旧版不同，或者为什么现在可以执行。
 - [move](using/move.md)：GnuCOBOL 中对多个项的 `MOVE` 为什么与旧版的值不同，以及该怎么做。
+- [类的 `PROCEDURE DIVISION`](using/class-initialization.md)：Micro Focus 中初始化类的语句为什么现在可以执行，以及哪些方法不能再使用类的 `LOCAL-STORAGE`。
 - [numbers](using/numbers.md)：Micro Focus 的程序在数字的 `MOVE` 或比较处停止、在运行之前被拒绝或得到零时，应该修改或设置什么。
+- [overlapping-operands](using/overlapping-operands.md)：一条语句读取并改变同一存储时，应该修改或设置什么（Micro Focus、IBM）。
 - [floating-moves](using/floating-moves.md)：Micro Focus 的 `COMP-1` 或 `COMP-2` 项的 `MOVE` 为什么把 8.7 变成 8.6，以及应该怎样写。
 - [literals](using/literals.md)：Micro Focus 的程序因数据项 `O` 紧挨着字面量而停止时，应该修改什么。
 - [位运算符](using/bitwise.md)：Micro Focus 的 `B-AND`、`B-OR`、`B-XOR` 或 `B-NOT` 的操作数被拒绝时，应该修改什么。
-- [strings and functions](using/strings-functions.md)：Micro Focus 的函数或字符串语句被拒绝或使程序停止时，应该修改什么。
+- [strings and functions](using/strings-functions.md)：函数或字符串语句被拒绝或使程序停止时，应该修改什么（Micro Focus、IBM、ISO 1985、RM/COBOL 和 GnuCOBOL）。
+- [`EXHIBIT`](using/exhibit.md)：Micro Focus 的 `EXHIBIT NAMED` 或 `EXHIBIT CHANGED` 被拒绝或使运行停止时，应该写什么或设置什么。
+- [有时限的 `ACCEPT`](using/screens.md)：Micro Focus 屏幕上的 `TIME-OUT AFTER`，如何设置其单位，以及何时会停止运行。
 - [other results](using/other-results.md)：哪些程序计算、写出或显示的内容与早期 Cobaltite 不同，以及应该怎么做。
 - [directives](using/directives.md)：Micro Focus 的指令或指令的值被拒绝时，应该修改或设置什么。
 - [指令与结果](using/directive-results.md)：Micro Focus 的哪些程序因指令而得到与旧版 Cobaltite 不同的结果，以及应该怎么做。
@@ -39,8 +46,12 @@
 - [索引文件及其键](using/indexed-files.md)：键与文件不同时的状态 39（Micro Focus）、谁会受影响，以及怎样重新创建文件。
 - [Java 写出的索引文件](using/java-files.md)：如何转换旧的 Java 运行时写出的、记录长度不同的索引文件。
 - [编译后的程序](using/compiled.md)：用 `cobaltite compile` 生成的程序为什么停止或显示的内容与旧版不同，以及怎么办。
+- [改变自己下标的 `STRING`、`UNSTRING` 和 `INSPECT`](using/string-subscripts.md)：结果为什么与旧版不同，以及应该怎么写。
 - [带 `RECORD VARYING` 的 `READ INTO`](using/read-into.md)：结果为什么与旧版不同，以及应写什么或设置什么。
+- [Micro Focus 的文件](using/files.md)：`OPEN OUTPUT` 遇到文件夹时给出什么状态，`WRITE ADVANCING` 被拒绝时应写什么，以及 `SORT`、`MERGE` 和再次 `OPEN` 执行哪个 `USE` 过程。
 - [Micro Focus 的 `RECORD DELIMITER`](using/record-delimiter.md)：程序为什么因 `UFI053` 停止，以及应写什么或设置什么。
+- [Micro Focus 副键中被抑制的值](using/sparse-keys.md)：`SUPPRESS` 做什么，以及程序为什么因 `UFI057` 或 `UFI058` 停止。
+- [面向 RM/COBOL 的 Micro Focus 程序的文件](using/rm-files.md)：`FILETYPE"21"` 下的状态、`INTEROP=RM`、`CODE-SET` 和 `CLOSE WITH NO REWIND`。
 - [未使用的值](using/unused-values.md)：`check` 和 `lint` 对它们的提示为什么与旧版不同。
 - [对含 `OCCURS DEPENDING ON` 的组项执行 `INITIALIZE`](using/initialize-depending.md)：哪些方言拒绝它、其他方言设置多少次出现，以及应写什么或设置什么。
 - [程序在带 `OCCURS DEPENDING ON` 的表处停止](using/occurs-count.md)：每种方言允许哪些出现次数、含该表的组项有多长，以及应写什么或设置什么。
@@ -52,6 +63,9 @@
 - [JSON 和 XML 中带 `#` 的数据名](using/json-names.md)：Micro Focus 程序读写的名字为什么与以前不同，以及如何保留 `#`。
 - [JSON 中的 null](using/json-null.md)：Micro Focus 和 IBM 的 `JSON GENERATE` 和 `JSON PARSE` 如何处理 `null`，以及 IBM 程序为什么现在停在读取 `JSON-STATUS` 的地方。
 - [JSON 和 XML 中表的元素个数](using/json-tables.md)：Micro Focus 程序为什么现在停在 `JSON GENERATE`、`JSON PARSE` 或 `XML GENERATE`，以及应写什么。
+- [GnuCOBOL 中把字符 `MOVE` 到数字](using/characters-to-numbers.md)：结果为什么与旧版不同，以及程序何时停止。
+- [文件状态](using/file-statuses.md)：Micro Focus 的哪些文件状态与旧版不同，以及 `OPEN` 或 `REWRITE` 使程序停止时怎么办。
+- [用报表名执行 `GENERATE`](using/report-totals.md)：报表的合计为什么与旧版不同，有多个 DETAIL 的程序为什么被拒绝，以及应写什么。
 - [自己的规则文件](using/rule-files.md)：如何添加 Cobaltite 不知道的发行版、随发行版而不同的规则和指令，以及规则来自哪里。
 - [覆盖哪些文件](using/written-files.md)：`-o` 会覆盖哪些文件，以及命令拒绝写入时怎么办。
 - [formatter](using/formatter.md)：只改变版式的 `cobaltite format`。

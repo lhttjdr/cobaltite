@@ -607,11 +607,21 @@ message = [
 database = true
 
 [[case]]
-name = "BULK COLLECT is of a later unit"
+name = "BULK COLLECT INTO a bind of a number is PLS-00497"
 manual = "LR 23, ch. 13, BULK COLLECT Clause"
 block = "BEGIN SELECT N BULK COLLECT INTO :1 FROM PLSQL_T; END;"
 binds = [{ type = "number" }]
-refused = "BULK COLLECT"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 7:",
+  "PLS-00497: cannot mix between single row and multi-row (BULK) in INTO list",
+  "ORA-06550: line 1, column 7:",
+  "PL/SQL: ORA-03056: invalid expression in SELECT INTO clause",
+  "ORA-06550: line 1, column 7:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
 
 [[case]]
 name = "SELECT INTO with a WITH clause"
@@ -744,11 +754,21 @@ message = [
 database = true
 
 [[case]]
-name = "BULK COLLECT INTO a variable which is no collection is refused"
+name = "BULK COLLECT INTO a variable which is no collection is PLS-00497"
 manual = "LR 23, ch. 13, BULK COLLECT Clause"
 block = "DECLARE v NUMBER; BEGIN SELECT N BULK COLLECT INTO v FROM PLSQL_T; END;"
 binds = []
-refused = "BULK COLLECT INTO a target which is no collection"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 25:",
+  "PLS-00497: cannot mix between single row and multi-row (BULK) in INTO list",
+  "ORA-06550: line 1, column 52:",
+  "PL/SQL: ORA-03056: invalid expression in SELECT INTO clause",
+  "ORA-06550: line 1, column 25:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
 
 [[case]]
 name = "RETURNING INTO of INSERT, UPDATE and DELETE gives the values and SQL%ROWCOUNT is 1"

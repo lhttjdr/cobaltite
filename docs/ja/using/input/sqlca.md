@@ -43,22 +43,219 @@ rows = [[1500]]
 sqlwarn = [2]          # グループ関数が NULL を無視した
 ```
 
-- SQLWARN1 はテキストが切り詰められたときに設定されます。SQLWARN5 は[コンパイルできない PL/SQL の単位](sql.md)のもので、SQLWARN6 と 7 は使われていません。
+- SQLWARN1 はテキストが切り詰められたときに設定されます。SQLWARN4、6、7 は使われていません（8-9）。リリース 8.0 では、WHERE のない UPDATE と DELETE の後に SQLWARN4 が設定されます（8.0.5、9-25）。
+- データベースを使うときは次のとおりで、どれも SQLCODE は 0 です（6-16、8-7）：
+  - SQLWARN2：グループ関数が NULL を無視したとき。SQLSTATE は 01003 です（8-9、8-22）。`SELECT INTO`、その行を取り込む `FETCH` で設定され、行を先読みするとき（[`PREFETCH`](databases.md#先読みする行)）はその行を含むまとまりを取り込む `FETCH` で設定されます。NOT FOUND で終わる `FETCH` では、Oracle のクライアントが警告を出さないので設定されません。
+  - SQLWARN3：問合せの列がホスト変数より多いとき。ホスト変数には先頭の列が入ります（8-9）。ホスト変数が列より多い場合は点 `USQ116` で、拒否します。
+  - SQLWARN5：プロシージャ、ファンクション、パッケージ、パッケージ本体の静的な `EXEC SQL CREATE` がコンパイルできないとき（6-16、8-9）。ほかの文（型、トリガー、ビュー、`ALTER`、動的 SQL）がエラーのあるものをコンパイルした後のフラグは点 [`USQ120`](../../unspecified-behaviour.md#exec-sql-の点)、ブロックの後は `USQ115` です。
+  - SQLWARN3、SQLWARN4、SQLWARN5 だけのとき、SQLSTATE は表 8-4 のクラス「warning」の 01000 で、テキストが切り詰められたときは 01004 です。
+- どのページや測定からも決まらないフラグがあります：[わからないフラグ](#わからないフラグ)。
+- テスト：tests/oracle/sqlwarn と sqlstate（run、コンパイル、Java）、`flags_of_sqlwarn_in_doubt_usq115_8_9_5_8`、`flags_of_sqlwarn_which_are_not_known_8_9_5_8_usq115`。
 - `WHENEVER SQLWARNING` は SQLWARN0 のときも、`sqlcode = 0` でも働きます（8-11）。
 - ホスト変数より長いテキストは切り詰められ、その長さが標識変数に入ります。`PIC N` と `PIC G` ではどちらも文字数で数えます（4-30）。
 
+### わからないフラグ
+
+次の文の後では、挙げたフラグは点 [`USQ115`](../../unspecified-behaviour.md#exec-sql-の点) です。ほかのフラグが設定されていなければ SQLWARN0 もそうです：
+
+| 文 | フラグ |
+| --- | --- |
+| WHERE のない UPDATE か DELETE。静的な文、`EXECUTE IMMEDIATE` の文、またはその `PREPARE` で、リリース 8.1 から（5-8、E-66 と 8-9 が食い違う） | SQLWARN4、SQLWARN5 |
+| グループ関数のある INSERT、UPDATE、DELETE、MERGE、CREATE TABLE ... AS SELECT、CREATE MATERIALIZED VIEW（8-9）。準備した文の `EXECUTE` も同じ。データベースを使うとき、`CREATE` は `PREPARE` が実行するので（9-4）、その `PREPARE` で決まる。`COUNT(*)` と `OVER` の付いた関数、問合せを実行しない BUILD DEFERRED か ON PREBUILT TABLE のビューは除く | SQLWARN2 |
+| リリース 8.0 でのデータベースの警告（8.0.5 の 9-20 と 9-25 が食い違う） | SQLWARN2、SQLWARN5 |
+| エラーのあるオブジェクトをコンパイルしたブロック（8-9） | SQLWARN5、SQLSTATE |
+
+- これらを見ないプログラムは動きます。`cobaltite run`、コンパイルしたプログラム、Java は、プログラムがそのフラグを見るところで止まり、ほかのフラグが設定されていなければ `WHENEVER SQLWARNING` でも止まります。テキストの切り詰めを示す SQLWARN1 だけを見るときは続きます。
+- メッセージには `SQLWARN after DELETE without WHERE`、`SQLWARN after INSERT with a group function` などと、食い違うページが入ります。
+- ビューの問合せにグループ関数がある場合は知らせません。プログラムにはフラグが見えません。
+
+続けるには、疑問の残らない文を書きます：
+
+```cobol
+           EXEC SQL DELETE FROM CBL_SWT WHERE 1 = 1 END-EXEC.
+```
+
+```cobol
+           EXEC SQL SELECT SUM(V) INTO :N FROM CBL_SWT END-EXEC.
+           IF SQLWARN2 = "W" DISPLAY "NULLS LEFT OUT" END-IF.
+           EXEC SQL INSERT INTO CBL_SWT VALUES (2, :N) END-EXEC.
+```
+
+SQLWARN2 は 2 つの文の間で調べます。関数が NULL を無視したときに `SELECT` が設定し、`INSERT` が元に戻します。
+
+または、`--unspecified USQ115=unguaranteed` で空白のフラグを受け入れます。このとき警告が出ます。
+
+**影響を受けるプログラム。** 以前のバージョンでは、`run`、コンパイル、Java のどれでも、上の表のフラグは空白でした。
+
+| プログラムの書き方 | 以前の結果 | 新しい結果 | 対処 |
+| --- | --- | --- | --- |
+| 表の文の後で、そのフラグか SQLWARN0 を見る | 空白が見え、続行した | 見るところで止まる。その文と、間にあるものは実行済み | 文を上のように書くか、空白のフラグを受け入れる |
+| その文で、動作のある `WHENEVER SQLWARNING` が有効である | 動作は行われなかった | その文の後で止まる。文は実行済み | 同上 |
+| データベースからの `SELECT INTO` か `FETCH` でグループ関数が NULL を無視し、プログラムが SQLWARN2 を見るか、動作のある `WHENEVER SQLWARNING` が有効である | フラグは空白だった | SQLWARN0 と SQLWARN2 が「W」になり、動作が行われる | NULL が警告の理由にならないなら、`WHERE V IS NOT NULL` のように問合せで除く |
+| 静的な `CREATE` で作るプロシージャ、ファンクション、パッケージがコンパイルできず、プログラムが SQLWARN5 を見るか、動作のある `WHENEVER SQLWARNING` が有効である | フラグは空白だった | SQLWARN0 と SQLWARN5 が「W」になり、動作が行われる | そのプログラム単位のテキストを直す |
+
+次のプログラムは `DELETED` を表示し、`IF` で止まります：
+
+```cobol
+           EXEC SQL DELETE FROM CBL_SWT END-EXEC.
+           DISPLAY "DELETED".
+           IF SQLWARN0 = "W" DISPLAY "WARNING" END-IF.
+```
+
+メッセージには次の文が入ります：
+
+```text
+what is in it is not known, as it comes from SQLWARN after DELETE without WHERE
+```
+
+`DELETE` に `WHERE 1 = 1` を書けば続行します。ソースを変えずに続けるには次のコマンドを使います。このとき警告が出ます：
+
+```sh
+cobaltite run --dialect ibm --sql oracle --preprocess --input input.toml --unspecified USQ115=unguaranteed PROG.cbl
+```
+
 ## 数値
 
-- ホスト変数に対して大きすぎる数値は Oracle のエラーで、SQLSTATE 22003、ORA-01438 または ORA-01455 です（4-31、Table 8-4、8-24）。ガイドはどちらかを区別していないので、回答で `sqlcode` と `sqlstate` として与えなければならず、そのような数値のある行は拒否されます。
+- ホスト変数に対して大きすぎる数値は Oracle のエラーで、回答でもデータベースでも同じです。コードは項目によって決まります。
+
+  | ホスト変数 | エラー | SQLSTATE |
+  | --- | --- | --- |
+  | COMP、BINARY、COMP-4、COMP-5 | ORA-01455 | 22003 |
+  | COMP-3 と、`SIGN LEADING SEPARATE` の DISPLAY | ORA-01457 | 22003 |
+  | ほかの形の DISPLAY：`PIC S9(n)`、`PIC 9(n)`、`SIGN LEADING`、`SIGN TRAILING SEPARATE` | ORA-24353 | 99999 |
+  | COMP-1。1E-38 のように小さすぎる数値も同じ。COMP-2 にはどの NUMBER も入る | ORA-01426 | 22003 |
+
+  - SQLSTATE は Table 8-4（8-24）のもので、この表に ORA-24353 はありません。コードは Oracle Database Free 23.26.4 のクライアントで測定し、テキストは Error Messages 10.2 にあります。DISPLAY の項目について `SQLCODE = -1457` を調べるプログラムは、-24353 も調べるか、`SQLCODE < 0` を調べてください。
+  - このとき 2 進項目には、数値が 8 バイトに収まれば下位のバイトが入ります。65543 を `PIC S9(4) COMP` に入れると 7 です。`PIC S9(3)` への 999.5 のように、丸めたために大きすぎる数値では、DISPLAY の項目の各桁が `:` になります。ほかの項目は元の値のままです。それより前のホスト変数には値が入り、後のホスト変数とその標識変数は変わりません（Oracle Database Free 23.26.4 で測定）。
+  - そのカーソルの次の `FETCH` は点 `USQ117` で、拒否します。`CLOSE` して `OPEN` し直してください。
+  - 問い合わせが符号のない DISPLAY の項目に 0 未満の数値を渡すと ORA-24355、SQLSTATE は 99999 で、項目にはその数字が入ります。`PIC 9(3)` への -1.5 は 002 です（測定）。項目に `S` を付けて宣言してください。CALL、RETURNING、ブロック、記述子からのものは未対応で、拒否します。符号のない COMP-3 の項目では、どうなるかを述べたページがないので拒否します（4-12）。
+  - テスト：tests/oracle/sqlrows、tests/oracle/hostdisp、tests/oracle-refused/negative-unsigned、`a_number_too_large_for_its_host_variable_4_31_8_24`、`the_sign_of_a_number_cut_to_0_and_the_limits_of_comp_1_4_5`。
 - `PIC N` が送るのはその文字です。
 - 文字のホスト変数（`PIC X`、`VARCHAR`、そして `EXEC SQL VAR` の CHAR、CHARF、LONG、LONG VARCHAR、VARCHAR、VARCHAR2）への数値はその文字になり、左詰めで空白を詰めます。入りきらなければ、ガイドの例のとおり科学表記にします：123456789 を 6 文字に入れると `1.2E08` です（12.2 の 4-8。Precompilers 1.8 のガイドから 26 まで同じ）。
-- `COMP`、`COMP-4`、`COMP-5`、`BINARY`、`COMP-3`、`PACKED-DECIMAL` のホスト変数（ガイドはこれらを INTEGER と DECIMAL として宣言します。12.2 の Table 4-6、4-12）より小数の桁が多い数値は、その小数を失います：「digits after the decimal point are truncated」（4-5、4-6）。
-- `rows` の数値とデータベースからの数値は、Oracle の NUMBER と同じく 38 桁まで、指数は -130 から 125 まで持てます（SQL Language Reference 23、2-12）。それを超えるものは拒否します。
+- 数値のホスト変数より小数の桁が多い数値は、その小数を失います。切り捨てるか丸めるかは項目によって決まります。`SELECT 2 / 3 INTO :D FROM DUAL` の結果は次のとおりです。
 
-ガイドが示していないものは拒否します：
+  | ホスト変数 | 小数 | 2 / 3 |
+  | --- | --- | --- |
+  | `PIC S9(4) COMP`、BINARY、COMP-4、COMP-5 | 切り捨て | 0 |
+  | `PIC S9(5)V99 COMP-3` | 切り捨て | .66 |
+  | `PIC S9(5)V99 SIGN LEADING SEPARATE` | 切り捨て | .66 |
+  | `PIC S9(5)V99`、`PIC 9(5)V99`、`SIGN LEADING`、`SIGN TRAILING SEPARATE` | 四捨五入（半分は 0 から遠い方へ） | .67 |
 
-- 数値を文字にするとき：-1 と 1 の間の数の小数点の前に 0 があるか、違いが出るときに省く桁を丸めるか切り捨てるか、3 桁の指数、例の形 `d.dEdd` より短いホスト変数、そして終端文字が長さに入るかもしれない CHARZ と STRING。
-- 数字の `DISPLAY` 項目の小数の切り捨て。ガイドが示していません。
+  - COMP、COMP-4、COMP-5、BINARY は INTEGER、COMP-3 と PACKED-DECIMAL は DECIMAL です（Table 4-6、4-12）：「digits after the decimal point are truncated」（4-5）。DISPLAY について述べたページはなく、Table 4-6 にある DISPLAY の 5 つの型のそれぞれを Oracle Database Free 23.26.4 のクライアントで測定しました。
+  - 項目どうしを一致させるには、問い合わせに `TRUNC(x, 2)` か `ROUND(x, 2)` を書いてください。どの項目にも同じ数値が入ります。
+  - 丸める DISPLAY の項目では、最後の桁の 1 単位より小さい数値は 0 ですが、0.9995 単位からは 1 単位です。`PIC S9(3)` で .9 は 0、.9995 は 1 です（測定）。
+  - 値がどの方法で来ても同じです：SELECT、FETCH、RETURNING、CALL、ANSI 記述子、SQLDA の INTEGER。
+  - ブロックが COMP-3 や DISPLAY の項目に渡す数値は丸めます：`EXEC SQL EXECUTE BEGIN :D := 1.999; END; END-EXEC` で `PIC S9(5)V99 COMP-3` は 2.00 になり、問い合わせなら 1.99 です。ブロックの中でこの項目は `NUMBER(7,2)` で、その小数桁数が「determines where rounding occurs」だからです（PL/SQL User's Guide 10.2、3-3。Oracle Database Free 23.26.4 のクライアントで測定）。COMP と COMP-5 はブロックでも切り捨てます。
+  - `EXEC SQL VAR ... IS DECIMAL(p,s)` と `DISPLAY(p,s)` の小数桁数では丸めます（4-35）：2 / 3 は .67 です。
+  - SQLDA の DECIMAL（7）の書式の小数桁数が数値より少ないときは、既定で拒否します。点 `USQ128` です：11-14 は小数桁数の位置で丸めると述べ、4-5 は DECIMAL を切り捨てると述べ、書式にどちらが当たるかを述べたページはありません。このような FETCH のあるプログラムは `not supported: the number ... for select-list item 1, a DECIMAL whose format has 2 decimals` で終わります。問い合わせで `ROUND(X, 2)` のように丸めるか、`--unspecified USQ128=unguaranteed` で実行してください。後者は丸めます：書式 `05.+02` なら 2 / 3 は .67 です。
+  - 0 未満で、切り捨てると 0 になる数値は、COMP や COMP-3 の項目には、符号のない項目でも 0 として入ります。符号のある DISPLAY の項目は符号を残します。-1 / 3 は `PIC S9(3) SIGN LEADING SEPARATE` で `-000`、`PIC S9(3)` で `00p` で、ブロックからは負号のない 0 です（測定）。数値の比較では 0 で、違うのはバイトだけです。
+  - テキストの切り捨てではないので、標識変数は 0、SQLWARN1 は空白です（5-3、8-9）。
+  - テスト：tests/oracle/hostcut、tests/oracle/hostdisp、tests/oracle/hostsign、tests/oracle/hostlong、`numbers_with_more_decimals`、`a_number_of_40_digits_by_each_way_into_a_numeric_item_4_5_10_12_11_12`。
+- COMP-1 と COMP-2 は最大 15 桁で送られます。COMP-2 の .1 は NUMBER では .1、2 進浮動小数点で正確に表せない COMP-1 の .1 は .100000001490116 です（Oracle Database Free 23.26.4 で測定）。`WHERE` は、その COMP-2 の値を格納した行を見つけます。テスト：tests/oracle/hostfloat、hostfloat-sent、hostfloat-mf、hostfloat-where、hostfloat-fetched。
+- COMP-1 と COMP-2 には、Oracle のクライアントが NUMBER から作る 2 進数がビット単位で同じく入ります。最も近い数でないことも多く、最後の桁の単位で、1.9、.35、.7 は最も近い数より 1 単位大きく、12 / 7 は 20 単位小さくなります。
+  - ガイドには「FLOAT stores binary (not decimal) numbers」（4-5）としかありません。ここで使う計算は、Oracle Database Free 23.26.4 のクライアントで測定したすべての数と一致します。1 桁から 40 桁、指数 -130 から 125 の 10000 個を超える数で、問い合わせ、ブロック、CALL によるものです（[測定プログラム](../../../../design/probes/procobol-sqlca/README.md)）。ほかのリリースは測定していません。
+  - クライアントが使うのは最初の 18 桁までなので、1 / 3 のような 39 桁か 40 桁の NUMBER も入ります。COMP-1 は COMP-2 の数から作ります。
+  - 2 進数は 10 進数より少し小さいことがあります。.29 がそうで、10 進の項目に `MOVE` すると切り捨てられて .28 になります。小数のある列は COMP-3 の項目に取り出してください。
+  - テスト：tests/oracle/hostfloat-digits、hostmf、`a_number_into_floating_point_is_that_of_the_client_4_5`、`a_number_of_40_digits_into_floating_point_4_5`、`numbers_as_the_client_of_oracle_gives_them_4_5`。
+- 問い合わせの CHAR、VARCHAR2、NCHAR、NVARCHAR2 の列は、テキストが数値なら数値のホスト変数に入ります。'1234' は 1234 です（4-31）。その後はその値の NUMBER と同じです。
+  - 数値とみなすテキストは、符号、小数点のある数字、`E` と指数からなり、前後に空白、タブ、改行があってもかまいません。' 12 '、'-1.5'、'.5'、'5.'、'1E3'、'1e-3' がそうです（Oracle Database Free 23.26.4 のクライアントで測定）。
+  - '10F'、'- 5'、'5-'、'1E'、'1.2.3'、空白のような数値でないテキストは、Oracle Database 23 では SQLCODE -3400、SQLSTATE 99999 です。全角の数字や全角の空白のように ASCII でない文字のあるテキストも同じです。項目と標識変数はそのままで、同じ行でそれより前のホスト変数には値が入ります。SQLERRMC は、プログラムがそれを見るところで拒否します。
+  - -3400 の後、そのカーソルの次の `FETCH` は点 `USQ117` で、拒否します。`CLOSE` して `OPEN` し直すか、問い合わせで `TO_NUMBER(x)` を使ってください。
+  - '1E126' のように NUMBER の範囲を超えるテキストは、Oracle がどの規則で変換するかわからないので拒否します。問い合わせに `TO_NUMBER(x)` と書けば、テキストはクライアントで変換されません。
+  - 小数点の文字はセッションの NLS_NUMERIC_CHARACTERS のものです。コンマなら '1,5' は 1.5 で、'1.5' は数値ではありません（4-31）。
+- 数値のホスト変数に取り出す DATE、TIMESTAMP、INTERVAL、RAW、BLOB、CLOB、NCLOB、BFILE の列は、Oracle Database 23 では SQLCODE -932、SQLSTATE 42000 です（Table 4-9、23.26.4 で測定）。
+  - 値ではなく型で決まります。NULL でも、行のない問い合わせでも同じです。その文のホスト変数には何も入らず、その列より前のものも同じです。`OPEN` はエラーにならず、数値に取り出す `FETCH` は毎回エラーになります。
+  - カーソルはその行にとどまります。`PIC X` に取り出す `FETCH` は、-932 で終わった `FETCH` が取り出さなかった行を取り出します（カーソルとカーソル変数で測定）。
+  - Java では、`SELECT INTO` の最初の行にそれ自身のエラーがあると（DATE の隣の 0 による除算など）、SQLCODE はそのエラーのものです。JDBC は実行と同時に最初の行を取り出すからです。`run` とコンパイルしたプログラムは、Oracle と同じ -932 です。
+  - ROWID、UROWID、LONG、LONG RAW、JSON の列を数値に取り出すと拒否します。BINARY_FLOAT と BINARY_DOUBLE の値も拒否します。この 2 つは未対応で、Oracle がどの規則で変換するかわかりません。
+- 23 より古いリリースでは、数値であるテキストは受け取ります。数値でないテキストと上の型の列は、どのエラーになるかを書いたマニュアルがないので拒否します。
+- 未対応で拒否するもの：ブロック、CALL、RETURNING、記述子、説明ファイルの回答から数値へのテキスト。
+- テスト：tests/oracle/hosttextnum、tests/oracle/hosttextnum-time、tests/oracle/hosttextnum-cursor、tests/oracle-refused/text-number-*、tests/oracle-refused/fetch-after-no-number、`texts_into_numbers_4_31`、`texts_into_numbers_as_in_rust_4_31`。
+- `rows` と `sets` の数値、データベースからの数値は、Oracle のどの NUMBER でもかまいません。
+  - NUMBER は小数点から両側へ合わせて 20 組までの 2 桁の数字、つまり 39 桁か 40 桁を持ち（SQL Language Reference 10.2、2-10）、指数は -130 から 125 までです（23、2-12）。1 / 3 は 40 桁、12 / 7 は 39 桁で、割り算と AVG の結果の多くもそうです。20 組を超えるものは拒否します。
+  - 39 桁か 40 桁の数値は COMP、COMP-5、COMP-3、DISPLAY、COMP-1、COMP-2 に入ります。すべての桁が要る `PIC X`、`VARCHAR`、`EXEC SQL VAR` の NUMBER と VARNUM、そして IBM の方言の 16 進の COMP-1 と COMP-2 にはまだ入らず、プログラムは `not supported yet: the number ... of 40 digits into :H` で終わります。問い合わせの `ROUND(x, 10)` は NUMBER と VARNUM に入る数値を、`TO_CHAR(x, 'FM0.9999999999')` は残りの変数のためのテキストを返します。
+  - Oracle 以外の SQL への回答と、ODBC を通したデータベースでは 38 桁までです。
+  - テスト：tests/oracle-refused/long-*、`a_number_of_40_digits_is_refused_where_its_digits_are_needed_4_5_4_8_8_0_5_4_13`、`a_number_of_40_digits_is_of_oracle_only_sql_2_10`。
+
+-1 と 1 の間の数値を文字にするとき、小数点の前に 0 は付きません。.5 と -.5 です（Oracle Database Free 23.26.4 で測定。ガイドには書かれていません）。0 が必要なら、問い合わせに `TO_CHAR(x, 'FM0.99')` と書いてください。テスト：tests/oracle/hosttext、`numbers_into_character_host_variables`。
+
+数値を文字にするとき、ガイドが示していないものは拒否します：違いが出るときに省く桁を丸めるか切り捨てるか、3 桁の指数、例の形 `d.dEdd` より短いホスト変数、そして終端文字が長さに入るかもしれない CHARZ と STRING。
+
+## ホスト変数のテキストと NULL
+
+文字のホスト変数に入るものは、そのデータ型で決まります（Table 4-6、4-12）。`EXEC SQL VAR` の型、または `PIC X` では `PICX` の型で、既定は CHARF です。
+
+| データ型 | NULL（標識変数があるとき） | 短いテキスト |
+| --- | --- | --- |
+| PICX=CHARF の `PIC X`、`VAR ... IS CHARF`、`LONG` | 元の値のまま（4-4） | 後ろに空白 |
+| PICX=VARCHAR2 の `PIC X`、`VAR ... IS VARCHAR2` | 空白（4-8） | 後ろに空白 |
+| `VAR ... IS CHAR` | PICX により CHARF か VARCHAR2 と同じ（4-4） | 後ろに空白 |
+| `VAR ... IS STRING`、`CHARZ` | 元の値のまま | 直後に X'00'、項目の残りはそのまま（Oracle Database Free 23.26.4 で測定） |
+
+- 問い合わせ、ブロック、CALL のどれでも同じです。ブロックが読むだけのホスト変数や、IN のパラメータに渡すホスト変数には NULL は返りません。標識変数を -1 にして NULL として送ったものは、元の文字のままです（tests/oracle/hostnull-in）。ホスト表の要素を NULL として送ったときも、ブロックがその表を読むだけか、表やその要素を IN のパラメータにだけ渡すなら、元の文字のままです。ブロックの中に 1 か所でもその表に書き込むところがあれば、NULL として送った要素はすべて空白になります（tests/oracle/hostnull-in-tab）。
+- FETCH で NULL を受け取った後は、テキストではなく標識変数を調べてください。CHARF の項目には前の行のテキストが残っています。
+- STRING や CHARZ の項目を読むプログラムは、`INSPECT H TALLYING N FOR CHARACTERS BEFORE LOW-VALUE` のように最初の X'00' を探してください。その後ろに意味はありません。
+- `JUSTIFIED` は効きません。テキストは左に置かれ、後ろは空白です（4-4、4-24）。JUSTIFIED に触れたページはなく、推論です。右に寄せるには、テキストを JUSTIFIED の項目に `MOVE` してください。
+- 空白だけの `PIC N` は、NULL ではなく空白を 1 つ送ります（4-30）。
+- SQLDA のバッファでも、データ型 VARCHAR2（1）は NULL で空白になります（4-8、11-12）。
+- テスト：tests/oracle/hostnull-picx、hostnull-var、hostnull-in、hostnull-in-tab、hoststring、hostjust、hostpicn-blank、`texts_in_and_out_of_a_host_variable_4_4_4_7_4_8_4_24_4_30`、`oracle_method_4_cut_text_warns_8_8_8_9_4_20`。
+
+## 数値とテキストの結果が変わるプログラム
+
+以前のバージョンでは、`run`、コンパイル、Java のどれでも、これらのプログラムは別の結果になっていました。表に「止まった」と書いてある場合を除き、何も知らせませんでした。
+
+| プログラムの書き方 | 以前の結果 | 新しい結果 | 対処 |
+| --- | --- | --- | --- |
+| 問い合わせ、ブロック、CALL で数値を COMP-2 か COMP-1 に取り出す | それ以下の 2 進数か、Oracle の数の隣の数。1.9 を `PIC S9(5)V99` に転記すると 1.89 | Oracle のクライアントが渡す数。1.90 になる | 項目を COMP-3 で宣言する。COMP-2 は `=` ではなく範囲で比較する |
+| データベースから、項目に対して大きすぎる数値を取り出す、または負の数を符号なしの DISPLAY 項目に取り出す | `does not fit into` で止まった | SQLCODE が -1455、-1457、-24353、-1426、-24355 のどれか（[数値](#数値)）になり、WHENEVER SQLERROR が働く。そのカーソルの次の `FETCH` では止まる（`USQ117`） | 文の後で SQLCODE を調べ、このエラーの後はカーソルを `CLOSE` して `OPEN` し直す |
+| データベースから、ホスト変数より多くの列を問い合わせる | 止まった | 先頭の列が入り、SQLWARN0 と SQLWARN3 が「W」になり、`WHENEVER SQLWARNING` が働く | ホスト変数で受け取る列だけを書く |
+| CHAR、VARCHAR2、NCHAR、NVARCHAR2 を数値の項目に取り出す | `needs a number, not a text` で止まった | テキストの数値、または SQLCODE が -3400。'1E126' のようなテキストと、-3400 の次の `FETCH`（`USQ117`）ではまだ止まり、23 より古いリリースでは数値でないどのテキストでも止まる | 文の後で SQLCODE を調べ、-3400 の後はカーソルを `CLOSE` して `OPEN` し直す。または問い合わせで `TO_NUMBER(x)` を使う |
+| DATE、TIMESTAMP、INTERVAL、RAW、BLOB、CLOB、NCLOB、BFILE を数値の項目に取り出す | 同じメッセージで止まった。NULL なら標識変数が -1 か SQLCODE が -1405、行がなければ SQLCODE が 1403 | どの場合も、どの `FETCH` でも SQLCODE は -932。23 より古いリリースでは止まる | 問い合わせで列を変換する。例：`TO_NUMBER(TO_CHAR(D, 'YYYYMMDD'))` |
+| ROWID、UROWID、LONG を数値の項目に取り出す | 値があれば同じメッセージで止まった。NULL か行がなければ続行した | その文で止まる | `PIC X` の項目に取り出す |
+| コンパイルしたプログラムで、UNSAFE_NULL=YES のとき標識変数なしで NULL を受け取る、またはブロックが ORA-01405 になる | その文で止まった | 続行し、その項目かブロックのほかのホスト変数を見るところで止まる | 標識変数を付けるか、問い合わせで `NVL` を使う |
+| COMP-1 を送る | 元の値に戻る最短の数値 .1 | 2 進数としての値 .100000001490116。Oracle と同じで、`WHERE V = :C1` は NUMBER が .1 の行を見つけない | COMP-3 か COMP-2 を使うか、`ROUND(:C1, 6)` と比較する |
+| 15 桁を超える COMP-2 を送る | すべての桁 | 15 桁。Oracle と同じ | それより多い桁が必要なら COMP-3 を使う |
+| 1E-38 のように 1.18E-38 より小さい数値を COMP-1 に取り出す | 桁の少ない数値か 0 | SQLCODE は -1426 | 項目を COMP-2 で宣言する |
+| 標識変数を付けて NULL を VARCHAR2 に受け取る：PICX=VARCHAR2 の `PIC X`、`VAR ... IS VARCHAR2`、SQLDA の型 1。問い合わせ、ブロック、CALL のどれでも。NULL として IN OUT パラメータに渡したホスト表の要素も同じ | 項目は元のテキストのまま | 空白 | テキストを使う前に標識変数を調べる |
+| テキストを `VAR ... IS STRING` か CHARZ に受け取る | テキストの後ろは空白、項目の最後に X'00' | テキストの直後に X'00'、項目の残りはそのまま | 最初の X'00' を探す |
+| テキストを `JUSTIFIED` の項目に受け取る | テキストは右 | テキストは左 | JUSTIFIED のない項目から `MOVE` する |
+| PICX=VARCHAR2 で `VAR ... IS CHAR` を送る | 末尾の空白を付けて送る | 末尾の空白を付けない | 空白を残すには `VAR ... IS CHARF` で宣言する |
+| 空白だけの `PIC N` を送る | 空のテキスト、つまり NULL | 空白 1 つ | NULL は標識変数 -1 で送る |
+| データベースにエラーがあるときに `FETCH LAST` を使う。たとえば FOR UPDATE カーソルの `COMMIT` の後 | 行がないときの SQLCODE | データベースのエラー。たとえば -1002 | `SQLCODE < 0` も調べる |
+| ホスト表もあるブロックで、長さフィールドがデータより小さい `VAR ... IS VARRAW` をプロシージャの IN パラメータに渡す | ブロックの後に `USQ078` で止まった。Java で長さが 0 のときは別のメッセージだった | 続行し、項目のデータは元のまま（[ブロックの RAW](sql.md#procobol-の-exec-sql-var-と-arraylen)） | 何もしなくてよい |
+| `--dialect ibm` で実行し、COMP-1 と COMP-2 の項目に数値を入れるのが SQL 文だけ | エラー出力に "What the program does may depend on rules which are only assumed: run.moved-floats" というメッセージが出た | 出ない。その数値は Oracle のクライアントの数値だから。`MOVE` や `VALUE` で 0 以外の数値を入れる場合は今も出る | 何もしなくてよい。このメッセージを前提にしたスクリプトは直す |
+
+次の項目があり
+
+```cobol
+       01 RATE COMP-2.
+       01 AMOUNT PIC S9(5)V99 COMP-3.
+       01 SHOWN PIC -(5)9.99.
+```
+
+列の値が 1.9 のとき、このプログラムは
+
+```cobol
+           EXEC SQL SELECT RATE INTO :RATE FROM CBL_PAY
+             END-EXEC.
+           MOVE RATE TO AMOUNT.
+           MOVE AMOUNT TO SHOWN.
+           DISPLAY SHOWN.
+```
+
+次のように表示します
+
+```text
+     1.90
+```
+
+以前は 1.89 と表示していました。実行するコマンドは次のとおりです：
+
+```sh
+cobaltite run --dialect mf --sql oracle --preprocess --input input.toml PROG.cbl
+```
+
+テスト：`the_example_of_a_number_in_comp_2_4_5`、`a_number_into_floating_point_is_that_of_the_client_4_5`、`a_number_of_40_digits_into_floating_point_4_5`、`the_sign_of_a_number_cut_to_0_and_the_limits_of_comp_1_4_5`、`blocks_which_give_back_null`、`texts_in_and_out_of_a_host_variable_4_4_4_7_4_8_4_24_4_30`、`a_cursor_for_update_is_answered_by_the_database_3_16`、`a_raw_in_a_block_or_call_t0526`（VARRAW）、`samples_of_the_guide`（sample9、メッセージなし）、`moved_floats_are_told_where_a_program_has_them`、tests/oracle/hostfloat-sent、hostnull-picx、hostnull-in-tab、hoststring、hostjust、hostpicn-blank。
 
 ## 文字セット
 
@@ -181,9 +378,9 @@ Cobaltite は、OCI が Pro\*COBOL のためにするのと同じく NLS_LANG �
 - データベースのエラーのメッセージは、NLS_LANG の文字セットの文字として末尾の空白を除きます（U+3000 は JA16SJIS の X'8140'。テストは sql/nls.rs の `messages_without_the_white_space_at_their_end`）。
 - Java も AL32UTF8 のこのようなデータベースではバイトをそのまま送り、受け取ります（JA16SJIS では不可、後述）。ガイドによれば JDBC ドライバはすべての文字データを UCS2 で扱います（JDBC Developer's Guide 19、4.4.3、GUID-CFA6BCB6）が、実際にはデータベースの文字セットの `oracle.sql.CHAR` のバイトをそのまま送り、`getBytes` で列のバイトを返します（実測、[根拠](../../evidence/sql.md#jdbc-bytes)）。
   - 送る側：ホスト変数のバイトを `run` と同じく送ります。AL32UTF8 の X'E38182FF' のように、その文字セットの文字でないバイトも送ります（tests/oracle/samecharset-bytes.cbl）。PL/SQL ブロックの中では、変わってしまうものと文字でないものは引き続き拒否します。
-  - 受け取る側：行と FETCH の CHAR、VARCHAR2、LONG の列、RETURNING の値、ブロックや CALL がバインド変数に返す値を、`run` と同じホスト変数に入れ、同じホスト変数（PIC N、数値）では拒否します。
+  - 受け取る側：行と FETCH の CHAR、VARCHAR2、LONG の列、RETURNING の値、ブロックや CALL がバインド変数に返す値を、`run` と同じホスト変数に入れ、同じホスト変数（PIC N）では拒否します。
   - バイトが分からないため引き続き拒否：行の CLOB や LOB READ で読む CLOB と、ブロックが返すホスト表の要素（どちらもドライバは文字で返す）と、文のテキストのコード（上記）。
-  - Oracle Database Free でのテスト（`run`、コンパイル、Java）：tests/oracle/samecharset-bytes.cbl（AL32UTF8 で X'E38182FF' を SELECT、FETCH、RETURNING、ブロック、VARCHAR、切り捨てで受け取る）、samecharset-paths.cbl（WHERE CURRENT OF、EXEC SQL VAR の CHARF と STRING、Method 4、文字の CLOB）、samecharset-ansi.cbl（ANSI 記述子）、samecharset-fffd.cbl、samecharset-bytes-picn.cbl（各国語文字セットで `PIC N` へ。X'FF' は Oracle の変換どおり U+FFFD）、tests/oracle-refused/samecharset-number.cbl。samecharset-clob.cbl と samecharset-lobread.cbl（U+FFFD を持つ CLOB）は Java だけが拒否します。
+  - Oracle Database Free でのテスト（`run`、コンパイル、Java）：tests/oracle/samecharset-bytes.cbl（AL32UTF8 で X'E38182FF' を SELECT、FETCH、RETURNING、ブロック、VARCHAR、切り捨てで受け取る）、samecharset-paths.cbl（WHERE CURRENT OF、EXEC SQL VAR の CHARF と STRING、Method 4、文字の CLOB）、samecharset-ansi.cbl（ANSI 記述子）、samecharset-fffd.cbl、samecharset-bytes-picn.cbl（各国語文字セットで `PIC N` へ。X'FF' は Oracle の変換どおり U+FFFD）、samecharset-number.cbl（数値へ。SQLCODE -3400）。samecharset-clob.cbl と samecharset-lobread.cbl（U+FFFD を持つ CLOB）は Java だけが拒否します。
 - データベースの文字セットは NLS_DATABASE_PARAMETERS の NLS_CHARACTERSET で、CONNECT のたびに、セッションを設定するブロックの中で問い合わせます。
 - テスト：`bytes_as_they_are_guid_372a5104` と `codes_which_do_not_come_back_as_they_are_guid_372a5104`（sql/nls.rs）、`pic_n_with_the_bytes_of_nls_lang_4_33`（sql.rs）、`the_connection_is_in_the_character_set_of_nls_lang_guid_372a5104`（sql/database.rs）、`a_user_name_or_password_which_is_not_ascii_dpi_common_create_params`（sql/oracle.rs）、`oracle_method_4` の JA16SJIS の名前（cobaltite-interp tests/sql/cases.rs）。AL32UTF8 の Oracle Database Free で：`texts_go_as_bytes_guid_372a5104` と `clobs_and_the_statement_cache`（sql/oracle.rs、JA16SJIS で接続するのでデータベースが変換）、tests/oracle/nls.cbl、samecharset-fffd.cbl（両側が AL32UTF8 で、U+FFFD はそのバイトで返る）、lobvarchar.cbl、nchar-plane16-picx.cbl と nchar-plane16-picn.cbl（NVARCHAR2 の U+100041）。
 - 何も変換しない JA16SJIS のデータベース（`COBALTITE_ORACLE_CHARSET=JA16SJIS bash tools/oracle-db.sh`）でのテスト：tests/oracle-sjis（tests/oracle_sjis.rs）、インタプリタ、コンパイル後、Java。インタプリタとコンパイル後はバイトを保持します。JA16SJIS は X'8790' と X'81E0' を同じ文字と読み、X'ED40' と X'FA5C' も同様です：

@@ -8,6 +8,7 @@ use cobaltite_runtime::{Kind, Repr};
 use cobaltite_semantics as sem;
 use sem::{Definition, ItemId, Section, Target};
 
+use crate::length::Length;
 use crate::lower::Lowerer;
 use crate::statements::Context;
 use crate::syntax::{below, error, nodes, parts, position, unsupported, upper, Part, Result};
@@ -101,7 +102,7 @@ impl Lowerer<'_> {
                 return error(&items[i].node, format!("only the first record for {name} can have a VALUE"));
             }
         }
-        let area = self.record(area, entry)?;
+        let area = self.record(area, entry, Length::Sent)?;
         Ok(Communication { name, direction, area, is_initial: says("INITIAL"), position: position(entry) })
     }
 
@@ -217,7 +218,7 @@ impl Lowerer<'_> {
                     match n.name().unwrap_or_default() {
                         "cdName" => cd = Some(self.communication(&n, |d| d != Direction::Input, "OUTPUT or I-O")?),
                         "identifier" if last == "FROM" => {
-                            let place = self.place(&n)?;
+                            let place = self.place(&n, Length::Sent)?;
                             from = Some(self.with_characters(&n, place)?);
                         }
                         "identifier" | "mnemonicName" | "integer" | "zero" if before.is_some() => {
@@ -227,11 +228,11 @@ impl Lowerer<'_> {
                                     after_one = true;
                                     Advance::Lines(Expression::Number(Decimal::new(1, 0)))
                                 }
-                                None => Advance::Lines(self.integer_of(self.value(&n)?, &n)?),
+                                None => Advance::Lines(self.integer_of(self.number_value(&n)?, &n)?),
                             });
                         }
                         "identifier" if end.is_none() => {
-                            let place = self.place(&n)?;
+                            let place = self.place(&n, Length::Sent)?;
                             let is_digit = matches!(&*place.kind, Kind::Number(n) if matches!(n.repr, Repr::Zoned(_)) && n.scale == 0 && !n.signed);
                             if place.size != 1 || !is_digit {
                                 return error(&n, format!("{} must be an integer of one digit without a sign", place.name));

@@ -3,7 +3,7 @@
 # pool-run.sh --seed <machine> [<commit>]     builds main (or <commit>) once, for the tasks to start from
 # pool-run.sh --clean <machine> <name>        removes the folders of a finished task
 #
-# Sends a worktree (tracked and new files, also what is not committed, without reference/) to a machine of the
+# Sends a worktree (tracked and new files, also what is not committed; of reference/ only two manuals) to a machine of the
 # build pool and runs the command there. Ends with the exit code of the command.
 # The commits are sent too, so tools/dev/precheck.sh runs there as well:
 #   tools/dev/pool-run.sh "$id" ../koopa-rs-<task> 'tools/dev/precheck.sh'
@@ -229,6 +229,10 @@ receive) # the files of the worktree as a tar on stdin
   # Without the times of the development machine: a file which changes gets the time of now, and is newer than any build
   # before. With its own time an edit made before that build, and sent after it, would look built.
   rsync -rlp --checksum --delete --exclude /target --exclude /.git "$H/new-$name/" "$H/src-$name/"; rm -rf "$H/new-$name" ;;
+manuals) # those which the machine does not have, as a tar on stdin
+  new=$(mktemp -d "$H/ref.new.XXXXXX"); tar -xzf - -C "$new"; mkdir -p "$H/ref"
+  for manual in "$new"/*; do [ -e "$H/ref/${manual##*/}" ] || mv -T "$manual" "$H/ref/${manual##*/}" || [ -e "$H/ref/${manual##*/}" ]; done
+  rm -rf "$new" ;;
 run)
   room; idle
   export POOL_COMMAND=$what
@@ -275,6 +279,15 @@ fi
 git ls-files -z --cached --others --exclude-standard | grep -zv '^reference/' |
   while IFS= read -r -d '' file; do if [ -e "$file" ] || [ -L "$file" ]; then printf '%s\0' "$file"; fi; done |
   tar --null -T - -czf - | box receive "$name"
+
+# Manuals which tests read and git does not have (pcw.rs, oracle.rs), from the main checkout, as a worktree has none: with
+# the names and variables of pool-merge.sh and pool-lane.sh.
+if ! there -n 'test -s ~/ref/personal-cobol-1.1/base.cbl && test -s ~/ref/pro-cobol-12.1-programmers-guide-ja/pco02prc.htm'; then
+  reference=${POOL_REFERENCE:-$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/reference}
+  tar -C "$reference" -czf - --transform 's,^\(micro-focus\|oracle\)/,,' \
+    micro-focus/personal-cobol-1.1 oracle/pro-cobol-12.1-programmers-guide-ja | box manuals "$name" ||
+    { echo "pool-run: the manuals which tests read did not come from $reference (POOL_REFERENCE)" >&2; exit 2; }
+fi
 
 # The history comes from the public repository without its contents, the commits it does not have from here, and so do
 # the contents of the three trees a comparison with main reads: fetched one by one from there they would take minutes.

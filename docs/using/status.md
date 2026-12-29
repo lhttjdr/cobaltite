@@ -71,7 +71,7 @@ not supported: RC after GIVING as the status of the run, as it is not COMP-5 (UC
 | Visual COBOL 3.0 and later | that of `RETURN-CODE`, which the directive `RTNCODE-SIZE` gives: 2, 4 (the default with `NOP64`) or 8 bytes. The dialects of IBM set 2, and `P64` sets 8 |
 | before 3.0, Server Express, Net Express | 4 bytes, whatever `RTNCODE-SIZE` says; with addresses of 8 bytes (`P64`) also 8 |
 
-**On 64-bit UNIX `P64` is the default of Micro Focus, so the size there is 8 bytes** ([evidence](../evidence/micro-focus.md#mf-p64-default)). Not yet: Cobaltite takes 4 bytes unless `P64` is given. For such programs set `platform = "unix"` in a [rule file](copybooks.md#set-the-platform), and `directives = ['P64']` under `[source]` in `cobaltite.toml`.
+**On 64-bit UNIX `P64` is the default of Micro Focus, so the size there is 8 bytes** ([evidence](../evidence/micro-focus.md#mf-p64-default)). For such programs set `platform = "unix"` in a [rule file](copybooks.md#set-the-platform) ([what changes](directives.md#the-size-of-pointers-and-return-code)).
 
 ```cobol
       $SET RTNCODE-SIZE"2"
@@ -146,6 +146,33 @@ Translate the program again, and look at the scripts which start it: a step whic
 | --- | --- | --- | --- |
 | A `CALL` passes a record of the `LINKAGE SECTION` after `SET ADDRESS OF` it `TO NULL`, and the called program does not use the parameter | the `CALL` was done | the run ends at the `CALL`: `L is used, but it has no address` | give the record an address before the `CALL`, or leave the argument out |
 | `DISPLAY`, `ACCEPT` or `INSPECT` of a number of an `EXTERNAL` record which nothing has set | the run ended | the characters are used as they are | nothing |
+
+## EXTERNAL records and record areas of Micro Focus without a value
+
+**An `EXTERNAL` record of the `WORKING-STORAGE SECTION` which nothing has set starts with spaces, not with `LOW-VALUES`, and so does the record area of a file, also of an `EXTERNAL` file and of a sort file (`SD`).** It has the byte of `DEFAULTBYTE`, as other data without a `VALUE`, in `cobaltite run`, in compiled programs and in Java. Who is affected: Micro Focus programs which use such a record before they set it, or write a record of which they set only a part. Compile and translate them again.
+
+Object references in these records are null, as before. Pointers have the byte of `DEFAULTBYTE`, as those of other records, so they are not `NULL` with the default.
+
+| In the program | An earlier Cobaltite | Now | What to do |
+| --- | --- | --- | --- |
+| `05 P POINTER` in such a record, and `IF P = NULL` before anything sets it | true | false | `SET P TO NULL` in the program which runs first |
+| `01 STATE EXTERNAL PIC X(4)` and `IF STATE = LOW-VALUES` as the test for the first call | true | false | test `STATE = SPACES`, or set `DEFAULTBYTE"0"` |
+| `01 COUNTS EXTERNAL` with `05 C1 PIC 9(4) COMP-5`, and `DISPLAY C1` | 00000 | 08224 | `MOVE 0 TO C1` in the program which runs first, or set `DEFAULTBYTE"0"` |
+| `MOVE "ABCD" TO NAME-OF` and `WRITE R`, where `R` has another item `REST` which nothing sets | `REST` is `X"00"` in the file | `REST` is spaces in the file | `MOVE LOW-VALUES TO REST` if a reader of the file needs that, or set `DEFAULTBYTE"0"` |
+| The same with `ORGANIZATION LINE SEQUENTIAL` | `X"0000"` in the file for each byte of `REST` | nothing if `REST` is at the end of the record, as spaces there are not written; spaces if another item follows | the same |
+| `IF R = LOW-VALUES` after `READ` with `AT END` on an empty file, where `R` is its record | true | false | test the file status or use a switch set in `AT END`: after the end of the file the record has nothing to rely on |
+
+`$SET DEFAULTBYTE"0"` before the program gives the old values, also to its other data without a `VALUE`. A dialect or directive which sets `DEFAULTBYTE"0"`, such as `CHARSET"EBCDIC"`, is not affected.
+
+## A record which redefines a shorter EXTERNAL record
+
+**For Micro Focus the longer record is storage of the `EXTERNAL` record, and every program which has that record needs a redefinition of the same length** (HRLHLHPDF409). The others do not allow it: X3.23-1985 (VI-38), Enterprise COBOL 6.4 (Language Reference, p. 226) and GnuCOBOL (measured with cobc 3.2). In the examples `01 E PIC X(3) EXTERNAL` is redefined by a record `G` of 7 bytes.
+
+| Program | An earlier Cobaltite | Now | What to do |
+| --- | --- | --- | --- |
+| `MF`, `G` is in every program | could crash, or change other data | runs | nothing |
+| `MF`, the called program `S` has no `G` | the `CALL` was done | the run ends at the `CALL`: `the EXTERNAL record E has 3 bytes in S, but 7 bytes in the program before` | give `S` the same `G`, or make `E` as long as `G` in each program |
+| all others | as for `MF` | refused before the run: `G has 7 bytes, and cannot have more than the EXTERNAL record E, which it redefines and which has 3` | make `E` as long as `G` in each program |
 
 ## The exit status on Windows
 

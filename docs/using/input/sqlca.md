@@ -41,22 +41,219 @@ rows = [[1500]]
 sqlwarn = [2]          # NULLs were left out of a group function
 ```
 
-- SQLWARN1 is set when a text is cut. SQLWARN5 is that of a [unit of PL/SQL which does not compile](sql.md), and SQLWARN6 and 7 are not in use.
+- SQLWARN1 is set when a text is cut. SQLWARN4, 6 and 7 are not in use (8-9); with the release 8.0 SQLWARN4 is set after UPDATE and DELETE without WHERE (8.0.5, 9-25).
+- With a database, each with SQLCODE 0 (6-16, 8-7):
+  - SQLWARN2: a group function left out NULLs, with SQLSTATE 01003 (8-9, 8-22): at `SELECT INTO`, and at the `FETCH` which gets the row, or, with rows fetched ahead ([`PREFETCH`](databases.md#rows-fetched-ahead)), its batch. The `FETCH` which ends with NOT FOUND has none, as the client of Oracle gives none then.
+  - SQLWARN3: the query has more columns than there are host variables, which get the first ones (8-9). More host variables than columns are the point `USQ116`, refused.
+  - SQLWARN5: a static `EXEC SQL CREATE` of a procedure, function, package or package body which does not compile (6-16, 8-9). After other statements which compile something with errors (types, triggers, views, `ALTER`, dynamic SQL) the flag is the point [`USQ120`](../../unspecified-behaviour.md#points-of-exec-sql), and after a block `USQ115`.
+  - SQLSTATE is 01000, the class "warning" of Table 8-4, with SQLWARN3, SQLWARN4 or SQLWARN5 alone, and 01004 for a cut text.
+- Some flags are not settled by a page or a measurement: [flags which are not known](#flags-which-are-not-known).
+- Tests: tests/oracle/sqlwarn and sqlstate (run, compiled and Java), `flags_of_sqlwarn_in_doubt_usq115_8_9_5_8`, `flags_of_sqlwarn_which_are_not_known_8_9_5_8_usq115`.
 - `WHENEVER SQLWARNING` is for SQLWARN0 too, also with `sqlcode = 0` (8-11).
 - A text longer than its host variable is cut, with its length in the indicator; for `PIC N` and `PIC G` both count in characters (4-30).
 
+### Flags which are not known
+
+After these statements the flags named are the point [`USQ115`](../../unspecified-behaviour.md#points-of-exec-sql), and SQLWARN0 with them, unless another flag is set:
+
+| Statement | Flags |
+| --- | --- |
+| UPDATE or DELETE without WHERE, static, of `EXECUTE IMMEDIATE`, or at its `PREPARE`, from release 8.1 on (5-8, E-66 against 8-9) | SQLWARN4, SQLWARN5 |
+| INSERT, UPDATE, DELETE, MERGE, CREATE TABLE ... AS SELECT or CREATE MATERIALIZED VIEW with a group function (8-9), also at the `EXECUTE` of a prepared one, or with a database at the `PREPARE` of a `CREATE`, which executes it (9-4); not for `COUNT(*)` nor a function with `OVER`, nor for a view BUILD DEFERRED or ON PREBUILT TABLE, which executes no query | SQLWARN2 |
+| a warning of the database with release 8.0 (9-20 against 9-25 of 8.0.5) | SQLWARN2, SQLWARN5 |
+| a block which compiled an object with errors (8-9) | SQLWARN5, SQLSTATE |
+
+- A program which does not look at them runs. `cobaltite run`, a compiled program and Java stop where the program looks at such a flag, or at `WHENEVER SQLWARNING` where no other flag is set; a look at SQLWARN1 alone, for a cut text, goes on.
+- The message has `SQLWARN after DELETE without WHERE`, `SQLWARN after INSERT with a group function` or the like, and the pages which disagree.
+- A view whose query has the group function is not told: the program sees no flag.
+
+To go on, write the statement so that nothing is in doubt:
+
+```cobol
+           EXEC SQL DELETE FROM CBL_SWT WHERE 1 = 1 END-EXEC.
+```
+
+```cobol
+           EXEC SQL SELECT SUM(V) INTO :N FROM CBL_SWT END-EXEC.
+           IF SQLWARN2 = "W" DISPLAY "NULLS LEFT OUT" END-IF.
+           EXEC SQL INSERT INTO CBL_SWT VALUES (2, :N) END-EXEC.
+```
+
+Look at SQLWARN2 between the two statements: the `SELECT` sets it when the function left out NULLs, and the `INSERT` resets it.
+
+Or accept blank flags with `--unspecified USQ115=unguaranteed`, which gives a warning.
+
+**Programs this changes.** In earlier versions the flags of the table above were blank, by `run`, compiled and in Java.
+
+| A program which | Old result | New result | What to do |
+| --- | --- | --- | --- |
+| looks at such a flag, or at SQLWARN0, after a statement of the table | it saw a blank and went on | it stops at the look; the statement, and what stands between the two, is done | Write the statement as above, or accept blank flags |
+| has `WHENEVER SQLWARNING` with an action in force at such a statement | the action was not taken | it stops after the statement, which is done | The same |
+| has `WHENEVER SQLWARNING` with an action in force, or looks at SQLWARN2, at a `SELECT INTO` or `FETCH` from a database whose group function leaves out NULLs | the flag was blank | SQLWARN0 and SQLWARN2 are "W", and the action is taken | Leave the NULLs out in the query, as with `WHERE V IS NOT NULL`, if they are no reason for a warning |
+| makes a procedure, function or package with a static `CREATE` which does not compile, and looks at SQLWARN5 or has `WHENEVER SQLWARNING` with an action in force | the flag was blank | SQLWARN0 and SQLWARN5 are "W", and the action is taken | Correct the text of the unit |
+
+This program displays `DELETED` and stops at the `IF`:
+
+```cobol
+           EXEC SQL DELETE FROM CBL_SWT END-EXEC.
+           DISPLAY "DELETED".
+           IF SQLWARN0 = "W" DISPLAY "WARNING" END-IF.
+```
+
+The message has:
+
+```text
+what is in it is not known, as it comes from SQLWARN after DELETE without WHERE
+```
+
+With `WHERE 1 = 1` in the `DELETE` it goes on. Without a change of the source it goes on, with a warning, by:
+
+```sh
+cobaltite run --dialect ibm --sql oracle --preprocess --input input.toml --unspecified USQ115=unguaranteed PROG.cbl
+```
+
 ## Numbers
 
-- A number too large for its host variable is an error of Oracle, SQLSTATE 22003 with ORA-01438 or ORA-01455 (4-31, Table 8-4 on 8-24), which the guide does not tell apart: the answer has to give it as `sqlcode` and `sqlstate`, and a row with such a number is refused.
+- A number too large for its host variable is an error of Oracle, with an answer as with a database. The code depends on the item:
+
+  | Host variable | Error | SQLSTATE |
+  | --- | --- | --- |
+  | COMP, BINARY, COMP-4, COMP-5 | ORA-01455 | 22003 |
+  | COMP-3, and DISPLAY with `SIGN LEADING SEPARATE` | ORA-01457 | 22003 |
+  | DISPLAY of any other form: `PIC S9(n)`, `PIC 9(n)`, `SIGN LEADING`, `SIGN TRAILING SEPARATE` | ORA-24353 | 99999 |
+  | COMP-1, also for a number too small for it, as 1E-38; COMP-2 holds each NUMBER | ORA-01426 | 22003 |
+
+  - The SQLSTATE is that of Table 8-4 (8-24), which has no entry for ORA-24353. The codes were measured with the client of Oracle Database Free 23.26.4; Error Messages 10.2 has the texts. A program which tests `SQLCODE = -1457` for a DISPLAY item tests -24353 too, or `SQLCODE < 0`.
+  - A binary item then has the low-order bytes of the number where 8 bytes hold it, as 7 for 65543 in `PIC S9(4) COMP`. A DISPLAY item has `:` in the places of its digits where the number is too large only as it is rounded, as 999.5 for `PIC S9(3)`. The others keep their value. The host variables before it have their values, those after it and its indicator do not change (measured with Oracle Database Free 23.26.4).
+  - The next `FETCH` of the cursor is the point `USQ117`, refused: `CLOSE` and `OPEN` it again.
+  - A number below 0 which a query gives to a DISPLAY item without a sign is ORA-24355, SQLSTATE 99999, and the item has its digits: 002 for -1.5 in `PIC 9(3)` (measured). Declare the item with `S`. From CALL, RETURNING, a block or a descriptor it is refused, not yet done. For a COMP-3 item without a sign it is refused, as no page tells what it becomes (4-12).
+  - Tests: tests/oracle/sqlrows, tests/oracle/hostdisp, tests/oracle-refused/negative-unsigned, `a_number_too_large_for_its_host_variable_4_31_8_24`, `the_sign_of_a_number_cut_to_0_and_the_limits_of_comp_1_4_5`.
 - What `PIC N` sends are its characters.
 - A number for a character host variable (`PIC X`, `VARCHAR`, and CHAR, CHARF, LONG, LONG VARCHAR, VARCHAR and VARCHAR2 of `EXEC SQL VAR`) becomes its characters, left-justified and blank-padded, and if they do not fit, scientific notation as in the guide's example, 123456789 in 6 characters as `1.2E08` (4-8 of 12.2; the same from the Precompilers 1.8 guide to 26).
-- A number with more decimals than a host variable of `COMP`, `COMP-4`, `COMP-5`, `BINARY`, `COMP-3` or `PACKED-DECIMAL` has, which the guide declares as INTEGER and DECIMAL (Table 4-6 on 4-12 of 12.2), loses those decimals: "digits after the decimal point are truncated" (4-5, 4-6).
-- Numbers in `rows` and from the database can have up to 38 digits and an exponent from -130 to 125, as Oracle's NUMBER (SQL Language Reference 23, 2-12); one beyond that is refused.
+- A number with more decimals than a numeric host variable has loses them. Whether it is cut or rounded depends on the item: `SELECT 2 / 3 INTO :D FROM DUAL` gives
 
-What the guides do not show is refused:
+  | Host variable | The decimals are | 2 / 3 |
+  | --- | --- | --- |
+  | `PIC S9(4) COMP`, BINARY, COMP-4, COMP-5 | cut | 0 |
+  | `PIC S9(5)V99 COMP-3` | cut | .66 |
+  | `PIC S9(5)V99 SIGN LEADING SEPARATE` | cut | .66 |
+  | `PIC S9(5)V99`, `PIC 9(5)V99`, `SIGN LEADING`, `SIGN TRAILING SEPARATE` | rounded, a half away from zero | .67 |
 
-- for a number as characters: whether a number between -1 and 1 has a 0 before its point, whether the digits left out are rounded or cut where that makes a difference, an exponent of three digits, a host variable shorter than the form `d.dEdd` of the example, and CHARZ and STRING, whose terminator may count;
-- for a numeric `DISPLAY` item, the cutting of decimals, which the guide does not tell.
+  - COMP, COMP-4, COMP-5 and BINARY are INTEGER, COMP-3 and PACKED-DECIMAL are DECIMAL (Table 4-6 on 4-12): "digits after the decimal point are truncated" (4-5). For DISPLAY no page tells it: measured with the client of Oracle Database Free 23.26.4, with each of the five types which Table 4-6 has for it.
+  - A program whose items have to agree uses `TRUNC(x, 2)` or `ROUND(x, 2)` in the query: then each item has the same number.
+  - A number below one unit of the last place of a DISPLAY item which is rounded gives 0, but 1 unit from 0.9995 units on: .9 is 0 in `PIC S9(3)`, .9995 is 1 (measured).
+  - It is so for each way a value comes: SELECT, FETCH, RETURNING, CALL, an ANSI descriptor and an INTEGER of an SQLDA.
+  - A block rounds what it gives to a COMP-3 or DISPLAY item: `EXEC SQL EXECUTE BEGIN :D := 1.999; END; END-EXEC` gives `PIC S9(5)V99 COMP-3` the number 2.00, where a query gives 1.99. In the block the item is a `NUMBER(7,2)`, whose scale "determines where rounding occurs" (PL/SQL User's Guide 10.2, 3-3; measured with the client of Oracle Database Free 23.26.4). COMP and COMP-5 are cut there too.
+  - A scale of `EXEC SQL VAR ... IS DECIMAL(p,s)` or `DISPLAY(p,s)` rounds (4-35): 2 / 3 is .67.
+  - A DECIMAL (7) of an SQLDA whose format has fewer decimals than the number is refused by default, the point `USQ128`: 11-14 says that a scale rounds, 4-5 that a DECIMAL is truncated, and no page tells which holds for the format. A program with such a FETCH ends with `not supported: the number ... for select-list item 1, a DECIMAL whose format has 2 decimals`. Round it in the query, as `ROUND(X, 2)`, or run with `--unspecified USQ128=unguaranteed`, which rounds: 2 / 3 is .67 with the format `05.+02`.
+  - A number below 0 which is 0 after the cut goes into a COMP or COMP-3 item as 0, also without a sign. A DISPLAY item with a sign keeps it: -1 / 3 is `-000` in `PIC S9(3) SIGN LEADING SEPARATE` and `00p` in `PIC S9(3)`; from a block it is a zero without a minus (measured). In a comparison of numbers it is 0; only the bytes differ.
+  - The indicator is 0 and SQLWARN1 blank, as no text is truncated (5-3, 8-9).
+  - Tests: tests/oracle/hostcut, tests/oracle/hostdisp, tests/oracle/hostsign, tests/oracle/hostlong, `numbers_with_more_decimals`, `a_number_of_40_digits_by_each_way_into_a_numeric_item_4_5_10_12_11_12`.
+- COMP-1 and COMP-2 are sent with at most 15 digits: .1 of COMP-2 is .1 in a NUMBER, and .1 of COMP-1, which binary floating point does not have exactly, is .100000001490116 (measured with Oracle Database Free 23.26.4). A `WHERE` finds the row whose COMP-2 value was stored. Tests: tests/oracle/hostfloat, hostfloat-sent, hostfloat-mf, hostfloat-where, hostfloat-fetched.
+- COMP-1 and COMP-2 get the binary number which the client of Oracle makes of a NUMBER, bit for bit. It is often not the nearest one: 1.9, .35 and .7 are one unit in the last place above it, 12 / 7 is 20 units below.
+  - The guide has only that "FLOAT stores binary (not decimal) numbers" (4-5). The arithmetic is that which gives each number measured with the client of Oracle Database Free 23.26.4, more than 10000 of 1 to 40 digits with exponents from -130 to 125, by a query, a block and CALL ([probes](../../../design/probes/procobol-sqlca/README.md)). Other releases are not measured.
+  - The client uses at most the first 18 digits, so a NUMBER of 39 or 40 digits, as 1 / 3, goes there too. A COMP-1 is made from the number for a COMP-2.
+  - A binary number can be a little below the decimal one, .29 is, and a `MOVE` to a decimal item cuts it to .28. A column with decimals belongs into a COMP-3 item.
+  - Tests: tests/oracle/hostfloat-digits, hostmf, `a_number_into_floating_point_is_that_of_the_client_4_5`, `a_number_of_40_digits_into_floating_point_4_5`, `numbers_as_the_client_of_oracle_gives_them_4_5`.
+- A CHAR, VARCHAR2, NCHAR or NVARCHAR2 column of a query goes into a numeric host variable if its text is a number: '1234' gives 1234 (4-31). Then it is as a NUMBER of that value.
+  - Numbers are texts with a sign, digits with a point, and `E` with an exponent, and blanks, tabs and line feeds around them: ' 12 ', '-1.5', '.5', '5.', '1E3', '1e-3' (measured with the client of Oracle Database Free 23.26.4).
+  - A text which is no number, as '10F', '- 5', '5-', '1E', '1.2.3' or blanks, is SQLCODE -3400, SQLSTATE 99999, from Oracle Database 23. So is one with a character which is not ASCII, as a full-width digit or space. The item and its indicator stay; host variables before it in the row have their values. SQLERRMC is refused where the program looks at it.
+  - After -3400 the next `FETCH` of the cursor is the point `USQ117`, refused: `CLOSE` and `OPEN` it again, or use `TO_NUMBER(x)` in the query.
+  - Refused, as the rule by which Oracle converts it is not known: a text beyond the range of a NUMBER, as '1E126'. With `TO_NUMBER(x)` in the query the database converts the text, not the client.
+  - The decimal character is that of the session, NLS_NUMERIC_CHARACTERS: with a comma there, '1,5' is 1.5 and '1.5' is no number (4-31).
+- A DATE, TIMESTAMP, INTERVAL, RAW, BLOB, CLOB, NCLOB or BFILE column for a numeric host variable is SQLCODE -932, SQLSTATE 42000, from Oracle Database 23 (Table 4-9; measured with 23.26.4).
+  - The type decides, not the value: it is so for a NULL and for a query without a row too. No host variable of the statement gets anything, also none before that column. `OPEN` is no error, each `FETCH` into the number is.
+  - The cursor stays at its row: a `FETCH` into a `PIC X` gets the row which the one with -932 did not (measured for a cursor and a cursor variable).
+  - In Java a `SELECT INTO` whose first row has an error of its own, as a division by zero beside the DATE, has the SQLCODE of that error, as JDBC fetches the first row with the execution. `run` and compiled programs have -932, as Oracle does.
+  - A column of the type ROWID, UROWID, LONG, LONG RAW or JSON for a number is refused, as is a value of BINARY_FLOAT or BINARY_DOUBLE. Not yet: the rule by which Oracle converts the latter is not known.
+- From a release before 23 a text which is a number is taken; one which is none, and a column of such a type, are refused, as no manual tells which error they give.
+- Not yet, and refused: texts for a number from a block, CALL, RETURNING, a descriptor and an answer of a description.
+- Tests: tests/oracle/hosttextnum, tests/oracle/hosttextnum-time, tests/oracle/hosttextnum-cursor, tests/oracle-refused/text-number-*, tests/oracle-refused/fetch-after-no-number, `texts_into_numbers_4_31`, `texts_into_numbers_as_in_rust_4_31`.
+- Numbers in `rows` and `sets` and from the database can be each NUMBER of Oracle.
+  - A NUMBER has up to 20 pairs of digits from the decimal point to both sides, 39 or 40 digits (SQL Language Reference 10.2, 2-10), and an exponent from -130 to 125 (23, 2-12). 1 / 3 has 40 digits, 12 / 7 has 39, and so have most divisions and results of AVG. One with more pairs is refused.
+  - With 39 or 40 digits it goes into COMP, COMP-5, COMP-3, DISPLAY, COMP-1 and COMP-2. Into `PIC X`, `VARCHAR`, and NUMBER or VARNUM of `EXEC SQL VAR`, which need all its digits, and into the hexadecimal COMP-1 and COMP-2 of the IBM dialects, not yet: the program ends with `not supported yet: the number ... of 40 digits into :H`. In the query, `ROUND(x, 10)` gives a number for NUMBER and VARNUM, and `TO_CHAR(x, 'FM0.9999999999')` a text for the others.
+  - An answer for another SQL than that of Oracle, and a database through ODBC, have at most 38 digits.
+  - Tests: tests/oracle-refused/long-*, `a_number_of_40_digits_is_refused_where_its_digits_are_needed_4_5_4_8_8_0_5_4_13`, `a_number_of_40_digits_is_of_oracle_only_sql_2_10`.
+
+A number between -1 and 1 has no 0 before its point as characters: .5 and -.5 (measured with Oracle Database Free 23.26.4; the guides do not say it). `TO_CHAR(x, 'FM0.99')` in the query writes one. Tests: tests/oracle/hosttext, `numbers_into_character_host_variables`.
+
+What the guides do not show is refused for a number as characters: whether the digits left out are rounded or cut where that makes a difference, an exponent of three digits, a host variable shorter than the form `d.dEdd` of the example, and CHARZ and STRING, whose terminator may count.
+
+## Texts and NULL in host variables
+
+What a host variable of characters gets depends on its datatype (Table 4-6 on 4-12): that of `EXEC SQL VAR`, or for a `PIC X` that of `PICX`, CHARF by default.
+
+| Datatype | NULL, with an indicator | A shorter text |
+| --- | --- | --- |
+| `PIC X` with PICX=CHARF, `VAR ... IS CHARF`, `LONG` | keeps what it has (4-4) | blanks behind it |
+| `PIC X` with PICX=VARCHAR2, `VAR ... IS VARCHAR2` | blanks (4-8) | blanks behind it |
+| `VAR ... IS CHAR` | as CHARF or VARCHAR2, by PICX (4-4) | blanks behind it |
+| `VAR ... IS STRING`, `CHARZ` | keeps what it has | X'00' right behind it, and the rest of the item stays (measured with Oracle Database Free 23.26.4) |
+
+- It is so for a query, a block and CALL. A block returns no NULL for a host variable which it only reads, or gives to a parameter IN: one sent as NULL, with -1 in its indicator, keeps its text (tests/oracle/hostnull-in). An element of a host table sent as NULL keeps its text where the block only reads the table, or gives the table or its elements only to parameters IN; where one place in the block writes the table, all its elements sent as NULL get blanks (tests/oracle/hostnull-in-tab).
+- After a FETCH of NULL, test the indicator, not the text: with CHARF the item still has the text of the row before.
+- A program which reads a STRING or CHARZ item looks for the first X'00', as with `INSPECT H TALLYING N FOR CHARACTERS BEFORE LOW-VALUE`; what is behind it has no meaning.
+- `JUSTIFIED` has no effect: the text is at the left, with blanks behind it (4-4, 4-24). No page names JUSTIFIED: it is inferred. `MOVE` the text into a JUSTIFIED item to have it at the right.
+- A `PIC N` of blanks only sends one blank (4-30), not NULL.
+- In a buffer of an SQLDA the datatype VARCHAR2 (1) gets blanks for NULL too (4-8, 11-12).
+- Tests: tests/oracle/hostnull-picx, hostnull-var, hostnull-in, hostnull-in-tab, hoststring, hostjust and hostpicn-blank, `texts_in_and_out_of_a_host_variable_4_4_4_7_4_8_4_24_4_30`, `oracle_method_4_cut_text_warns_8_8_8_9_4_20`.
+
+## Programs whose numbers and texts change
+
+In earlier versions these programs had another result, by `run`, compiled and in Java. It came without a word, except where the table says that the program stopped.
+
+| A program which | Old result | New result | What to do |
+| --- | --- | --- | --- |
+| fetches a number into COMP-2 or COMP-1, by a query, a block or CALL | the binary number at or below it, or one next to that of Oracle: 1.9 moved to `PIC S9(5)V99` gives 1.89 | the number of the client of Oracle: 1.90 | Declare the item COMP-3; compare a COMP-2 with a range, not with `=` |
+| fetches a number too large for its item, or one below 0 into a DISPLAY item without a sign, from a database | it stopped with `does not fit into` | SQLCODE -1455, -1457, -24353, -1426 or -24355 ([numbers](#numbers)), and WHENEVER SQLERROR acts; it stops at the next `FETCH` of the cursor (`USQ117`) | Test SQLCODE after the statement, and `CLOSE` and `OPEN` the cursor after such an error |
+| selects more columns than it has host variables, from a database | it stopped | the first columns, with "W" in SQLWARN0 and SQLWARN3; `WHENEVER SQLWARNING` acts | Name only the columns which the host variables take |
+| fetches a CHAR, VARCHAR2, NCHAR or NVARCHAR2 into a number | it stopped with `needs a number, not a text` | the number of the text, or SQLCODE -3400; it still stops for a text such as '1E126', at the next `FETCH` after -3400 (`USQ117`), and for each text which is no number from a release before 23 | Test SQLCODE after the statement, and `CLOSE` and `OPEN` the cursor after -3400; or use `TO_NUMBER(x)` in the query |
+| fetches a DATE, TIMESTAMP, INTERVAL, RAW, BLOB, CLOB, NCLOB or BFILE into a number | it stopped with that message; with a NULL the indicator was -1 or SQLCODE -1405, and without a row SQLCODE was 1403 | SQLCODE -932 in each of these cases, by each `FETCH` again; it stops from a release before 23 | Convert the column in the query, as with `TO_NUMBER(TO_CHAR(D, 'YYYYMMDD'))` |
+| fetches a ROWID, UROWID or LONG into a number | it stopped with that message at a value; with a NULL or without a row it went on | it stops at the statement | Fetch it into a `PIC X` |
+| is compiled, and gets a NULL without an indicator with UNSAFE_NULL=YES, or ORA-01405 from a block | it stopped at the statement | it goes on, and stops where it looks at the item, or at another host variable of the block | Use an indicator, or `NVL` in the query |
+| sends a COMP-1 | the shortest number which gives it back, .1 | its binary value, .100000001490116, as Oracle has it: `WHERE V = :C1` finds no row with .1 in a NUMBER | Use COMP-3 or COMP-2, or compare with `ROUND(:C1, 6)` |
+| sends a COMP-2 of more than 15 digits | all its digits | 15 digits, as Oracle has it | Use COMP-3 for more digits |
+| fetches a number below 1.18E-38, as 1E-38, into COMP-1 | a number with fewer digits, or 0 | SQLCODE -1426 | Declare the item COMP-2 |
+| gets NULL, with an indicator, into a VARCHAR2: `PIC X` with PICX=VARCHAR2, `VAR ... IS VARCHAR2`, or type 1 of an SQLDA; by a query, a block or CALL, also into an element of a host table which was sent as NULL to a parameter IN OUT | the item kept its text | blanks | Test the indicator before the text is used |
+| gets a text into `VAR ... IS STRING` or CHARZ | blanks behind the text, X'00' at the end of the item | X'00' right behind the text, and the rest of the item stays | Look for the first X'00' |
+| gets a text into a `JUSTIFIED` item | the text at the right | the text at the left | `MOVE` it from an item without JUSTIFIED |
+| sends `VAR ... IS CHAR` with PICX=VARCHAR2 | with its blanks at the end | without them | Declare it `VAR ... IS CHARF` to keep them |
+| sends a `PIC N` of blanks | an empty text, which is NULL | one blank | Send NULL by the indicator, -1 |
+| uses `FETCH LAST` where the database has an error, as after the `COMMIT` of a cursor FOR UPDATE | SQLCODE of no row | the error of the database, as -1002 | Test `SQLCODE < 0` too |
+| gives a `VAR ... IS VARRAW`, whose length field is less than its data, to a parameter IN of a procedure, in a block which has a host table too | it stopped after the block, with `USQ078`, in Java with a length of 0 with another message | it goes on, and the item keeps its data ([RAW in a block](sql.md#exec-sql-var-and-arraylen-of-procobol)) | Nothing |
+| runs with `--dialect ibm`, and only SQL statements give its COMP-1 and COMP-2 items numbers | the message "What the program does may depend on rules which are only assumed: run.moved-floats" on the error output | no such message, as these numbers are those of the client of Oracle; it stays where a `MOVE` or `VALUE` gives such an item a number other than 0 | Nothing; correct a script which expects the message |
+
+With these items
+
+```cobol
+       01 RATE COMP-2.
+       01 AMOUNT PIC S9(5)V99 COMP-3.
+       01 SHOWN PIC -(5)9.99.
+```
+
+and 1.9 in the column, this program
+
+```cobol
+           EXEC SQL SELECT RATE INTO :RATE FROM CBL_PAY
+             END-EXEC.
+           MOVE RATE TO AMOUNT.
+           MOVE AMOUNT TO SHOWN.
+           DISPLAY SHOWN.
+```
+
+displays
+
+```text
+     1.90
+```
+
+where it displayed 1.89. It is run by:
+
+```sh
+cobaltite run --dialect mf --sql oracle --preprocess --input input.toml PROG.cbl
+```
+
+Tests: `the_example_of_a_number_in_comp_2_4_5`, `a_number_into_floating_point_is_that_of_the_client_4_5`, `a_number_of_40_digits_into_floating_point_4_5`, `the_sign_of_a_number_cut_to_0_and_the_limits_of_comp_1_4_5`, `blocks_which_give_back_null`, `texts_in_and_out_of_a_host_variable_4_4_4_7_4_8_4_24_4_30`, `a_cursor_for_update_is_answered_by_the_database_3_16`, `a_raw_in_a_block_or_call_t0526` (the VARRAW), `samples_of_the_guide` (sample9, without the message), `moved_floats_are_told_where_a_program_has_them`, tests/oracle/hostfloat-sent, hostnull-picx, hostnull-in-tab, hoststring, hostjust and hostpicn-blank.
 
 ## Character sets
 
@@ -179,9 +376,9 @@ Cobaltite connects to Oracle Database in the character set of NLS_LANG, as OCI d
 - The message of an error of the database loses the white space at its end, as characters of the set of NLS_LANG (U+3000 is X'8140' of JA16SJIS; test `messages_without_the_white_space_at_their_end` in sql/nls.rs).
 - Java sends and gets the bytes as they are at such a database in AL32UTF8 too (not in JA16SJIS, below). Its guide says that the JDBC driver handles all character data in UCS2 (JDBC Developer's Guide 19, 4.4.3, GUID-CFA6BCB6), but the driver sends an `oracle.sql.CHAR` in the set of the database with its bytes and gives those of a column by `getBytes` (measured, [evidence](../../evidence/sql.md#jdbc-bytes)).
   - Going in: the bytes of host variables, as `run` sends them, also bytes which are no character of the set, such as X'E38182FF' in AL32UTF8 (tests/oracle/samecharset-bytes.cbl); in blocks of PL/SQL they stay refused where they would change or are no characters.
-  - Coming back: CHAR, VARCHAR2 and LONG columns of rows and of FETCH, what RETURNING gives, and what a block or CALL gives back in a bind variable, into the same host variables as with `run`, and refused into the same ones (PIC N, numbers).
+  - Coming back: CHAR, VARCHAR2 and LONG columns of rows and of FETCH, what RETURNING gives, and what a block or CALL gives back in a bind variable, into the same host variables as with `run`, and refused into the same ones (PIC N).
   - Still refused where the bytes are not known: a CLOB, of a row or by LOB READ, and the elements of host tables which a block gives back, both of which the driver gives as characters, and the codes in the text of a statement (above).
-  - Tests with Oracle Database Free, `run`, compiled and in Java: tests/oracle/samecharset-bytes.cbl (X'E38182FF' at AL32UTF8 through SELECT, FETCH, RETURNING, a block, a VARCHAR and a cut), samecharset-paths.cbl (WHERE CURRENT OF, CHARF and STRING of EXEC SQL VAR, Method 4, a CLOB of characters), samecharset-ansi.cbl (an ANSI descriptor), samecharset-fffd.cbl and samecharset-bytes-picn.cbl (into `PIC N`, in the national character set: X'FF' is U+FFFD, as Oracle converts it), and tests/oracle-refused/samecharset-number.cbl; samecharset-clob.cbl and samecharset-lobread.cbl (a CLOB with U+FFFD) are refused in Java only.
+  - Tests with Oracle Database Free, `run`, compiled and in Java: tests/oracle/samecharset-bytes.cbl (X'E38182FF' at AL32UTF8 through SELECT, FETCH, RETURNING, a block, a VARCHAR and a cut), samecharset-paths.cbl (WHERE CURRENT OF, CHARF and STRING of EXEC SQL VAR, Method 4, a CLOB of characters), samecharset-ansi.cbl (an ANSI descriptor), samecharset-fffd.cbl and samecharset-bytes-picn.cbl (into `PIC N`, in the national character set: X'FF' is U+FFFD, as Oracle converts it), and samecharset-number.cbl (into a number: SQLCODE -3400); samecharset-clob.cbl and samecharset-lobread.cbl (a CLOB with U+FFFD) are refused in Java only.
 - The character set of the database is NLS_CHARACTERSET of NLS_DATABASE_PARAMETERS, asked at each CONNECT in the block which sets the session.
 - Tests: `bytes_as_they_are_guid_372a5104` and `codes_which_do_not_come_back_as_they_are_guid_372a5104` (sql/nls.rs), `pic_n_with_the_bytes_of_nls_lang_4_33` (sql.rs), `the_connection_is_in_the_character_set_of_nls_lang_guid_372a5104` (sql/database.rs), `a_user_name_or_password_which_is_not_ascii_dpi_common_create_params` (sql/oracle.rs), and the name of JA16SJIS in `oracle_method_4` (cobaltite-interp tests/sql/cases.rs). With Oracle Database Free, which is AL32UTF8: `texts_go_as_bytes_guid_372a5104` and `clobs_and_the_statement_cache` (sql/oracle.rs, connected in JA16SJIS, so the database converts), tests/oracle/nls.cbl, samecharset-fffd.cbl (AL32UTF8 on both sides, U+FFFD comes as its bytes), lobvarchar.cbl, and nchar-plane16-picx.cbl and nchar-plane16-picn.cbl (U+100041 of NVARCHAR2).
 - Tests with a database in JA16SJIS, which converts nothing (`COBALTITE_ORACLE_CHARSET=JA16SJIS bash tools/oracle-db.sh`): tests/oracle-sjis (tests/oracle_sjis.rs), with `run`, compiled and in Java. `run` and compiled keep the bytes, although JA16SJIS reads X'8790' and X'81E0' as one character, and X'ED40' and X'FA5C' too:

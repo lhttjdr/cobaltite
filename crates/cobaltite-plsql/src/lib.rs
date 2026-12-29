@@ -29,11 +29,12 @@ mod run;
 pub mod value;
 pub mod zones;
 
+pub use convert::{measured_taken, Basis, SessionFormats};
 pub use charset::{DatabaseCharset, Encode};
 pub use number::Number;
-pub use run::{create, drop_object, run, run_block, BlockBind, Options, OUT_CHAR, Session, TableKind, UNDEFINED_INTO, USERENV};
+pub use run::{clock_columns, create, database_error, drop_object, is_alter_session, only_the_database_has, run, run_block, BlockBind, CALL_NOT_FOUND, Options, OUT_CHAR, Session, TableKind, UNDEFINED_INTO, USERENV, USING_IN_OUT, UsingInOut};
 // Shared with the grammars and the database, which do not depend on the interpreter.
-pub use cobaltite_plsql_base::{reserved, Answered, Bind, BindKind, Failed, LobType};
+pub use cobaltite_plsql_base::{reserved, Answered, Bind, BindKind, Failed, LobType, Zoned};
 
 /// What the database tells of a statement of SQL which it parsed, without executing it.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -79,6 +80,18 @@ pub enum ReturnKind {
     Number,
     Text,
     Boolean,
+    /// A DATE, as `BindKind::Date` has it.
+    Date,
+}
+
+impl ReturnKind {
+    /// For a target of a text or date type.
+    pub(crate) fn of(ty: &value::Type) -> ReturnKind {
+        match ty {
+            value::Type::Date => ReturnKind::Date,
+            _ => ReturnKind::Text,
+        }
+    }
 }
 
 /// A column of a query of SQL: its name, and its type code as DBMS_SQL.DESCRIBE_COLUMNS gives
@@ -175,6 +188,34 @@ pub trait Sql {
     /// this machine, in +00:00.
     fn system_time(&mut self) -> Answered<Option<String>> {
         Ok(None)
+    }
+
+    /// The formats, characters and date language of the session (NLS_SESSION_PARAMETERS), which conversions without a format go by.
+    /// `None` without a database: those of [`Options::formats`].
+    fn formats(&mut self) -> Answered<Option<SessionFormats>> {
+        Ok(None)
+    }
+
+    /// Whether the database has a unit, or another object, of the name `name` of a block, `X` or `X.Y`, which the interpreter does
+    /// not have; `false` without a database.
+    fn knows(&mut self, _name: &str) -> Answered<bool> {
+        Ok(false)
+    }
+
+    /// The type (OBJECT_TYPE of ALL_OBJECTS, such as `PROCEDURE` or `TABLE`) of the object of the current schema whose name a CREATE of a
+    /// procedure, function or package named `name` would take, which is as in the dictionary; `None` where there is none, and without a
+    /// database.
+    fn owns(&mut self, _name: &str) -> Answered<Option<String>> {
+        Ok(None)
+    }
+
+    /// A block begins, also one of EXECUTE IMMEDIATE within another: [`Sql::end_block`] ends the innermost.
+    fn begin_block(&mut self) {}
+
+    /// The block ended. One which `failed`, with an exception which no handler took or with a refusal, leaves nothing of what it changed
+    /// since its last COMMIT or ROLLBACK, as the database undoes a statement which fails (measured on Oracle Database Free 23.26.4).
+    fn end_block(&mut self, _failed: bool) -> Answered<()> {
+        Ok(())
     }
 }
 

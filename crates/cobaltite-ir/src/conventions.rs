@@ -15,7 +15,7 @@ use cobaltite_rules::unspecified::{registry, Decision, Notice, Policy};
 use cobaltite_semantics as sem;
 
 use crate::lower::Lowerer;
-use crate::programs::{find_entry, find_program};
+use crate::programs::{find_entry, find_program, is_shared_by_as, programs_named};
 use crate::syntax::{below, error, unsupported, upper, Result};
 use crate::*;
 
@@ -117,11 +117,68 @@ pub fn check_called_by_system(called: &Program, what: &str, policy: &Policy) -> 
     Err(crate::syntax::refused_point(registry().decide("UCA021", policy), &place))
 }
 
-/// Before the run: each CALL of a program by a literal which [`returning_first`] refuses, or, with 1024, of a routine
-/// which `routine` refuses: the index of the program, the position and why. A CALL of a name in an item or of a pointer is
-/// checked when it is executed.
-pub fn refused_calls(programs: &[Program], routine: &dyn Fn(&str, &Policy) -> Option<String>) -> Vec<(usize, Position, String)> {
+/// A CALL, CANCEL or SET ... TO ENTRY with a literal which several programs or entry points have for a name.
+pub struct SharedName {
+    /// The index of the program which has the statement.
+    pub program: usize,
+    pub position: Position,
+    /// What the run ends with where the statement is executed.
+    pub text: String,
+    /// AS gives one program the name of another one (HRLHLHPDFX02): refused before the run, see [`refused_calls`].
+    pub is_by_as: bool,
+    /// Entry points of ENTRY statements have it, and no program.
+    pub is_of_entries: bool,
+    /// The programs which have it are in others: contained programs of one compilation unit cannot have the same name (HRLHLHPDFX02).
+    pub is_contained: bool,
+}
+
+/// All of them. Two programs which are not in others cannot have the same name (HRLHLHCLANU008), but two files can each bring
+/// their own copy of one: only a statement which names it, and is executed, ends the run.
+pub fn shared_names(programs: &[Program]) -> Vec<SharedName> {
     let mut out = Vec::new();
+    for (i, p) in programs.iter().enumerate() {
+        // `finds_entries`: a name which no program has can be that of an entry point, but not for CANCEL.
+        let mut check = |bytes: &[u8], position: &Position, is_dynamic: bool, finds_entries: bool| {
+            // What else is wrong with the name is told when the statement is executed.
+            let Ok(name) = p.called_name(bytes) else { return };
+            let name = name.as_str();
+            let found = find_program(programs, i, name, is_dynamic);
+            let is_of_entries = finds_entries && matches!(found, Ok(None));
+            let text = if is_of_entries { find_entry(programs, name, is_dynamic).err() } else { found.err() };
+            if let Some(text) = text {
+                let is_by_as = is_shared_by_as(programs, i, name, is_dynamic);
+                let is_contained = programs_named(programs, i, name, is_dynamic).iter().any(|&j| programs[j].parent.is_some());
+                out.push(SharedName { program: i, position: position.clone(), text, is_by_as, is_of_entries, is_contained });
+            }
+        };
+        for b in &p.blocks {
+            for (o, position) in &b.operations {
+                match o {
+                    Operation::Cancel { programs } => {
+                        for name in programs {
+                            if let Operand::Text(bytes) = name {
+                                check(bytes, position, true, false);
+                            }
+                        }
+                    }
+                    Operation::Point { at: Address::Program(Operand::Text(bytes)), .. } => check(bytes, position, !p.calls_statically, true),
+                    _ => {}
+                }
+            }
+            if let End::Call { program: Operand::Text(bytes), .. } = &b.end {
+                check(bytes, &b.end_position, !p.calls_statically, true);
+            }
+        }
+    }
+    out
+}
+
+/// Before the run: each CALL, CANCEL and SET ... TO ENTRY with a literal which is the name of several programs only by AS
+/// ([`SharedName::is_by_as`]); each CALL of a program by a literal which [`returning_first`] refuses, or, with 1024, of a
+/// routine which `routine` refuses: the index of the program, the position and why. A name in an item and a pointer are checked
+/// when the statement is executed, and so is a name which several programs or entry points have without AS.
+pub fn refused_calls(programs: &[Program], routine: &dyn Fn(&str, &Policy) -> Option<String>) -> Vec<(usize, Position, String)> {
+    let mut out: Vec<_> = shared_names(programs).into_iter().filter(|s| s.is_by_as).map(|s| (s.program, s.position, s.text)).collect();
     for (i, p) in programs.iter().enumerate() {
         // That of the source file of the CALL.
         let policy = &p.unspecified;
@@ -150,6 +207,18 @@ pub fn refused_calls(programs: &[Program], routine: &dyn Fn(&str, &Policy) -> Op
         }
     }
     out
+}
+
+/// [MF] Before the run: each CALL of MQOPEN, MQPUT or MQPUT1 with a group whose length is not told ([`Program::untold_arguments`])
+/// where a program or an entry point of the run has that name, and so gets the whole group: the index of the program, the
+/// position and why. What `calls` of a description answers sets items by their names, and needs no length.
+pub fn untold_arguments(programs: &[Program]) -> Vec<(usize, Position, String)> {
+    let is_given = |i: usize, name: &str| {
+        let is_dynamic = !programs[i].calls_statically;
+        !matches!(find_program(programs, i, name, is_dynamic), Ok(None)) || !matches!(find_entry(programs, name, is_dynamic), Ok(None))
+    };
+    let of = |i: usize| programs[i].untold_arguments.iter().filter(move |(name, ..)| is_given(i, name)).map(move |(_, position, text)| (i, position.clone(), text.clone()));
+    (0..programs.len()).flat_map(of).collect()
 }
 
 pub(crate) use sem::prototypes::conventions_of;

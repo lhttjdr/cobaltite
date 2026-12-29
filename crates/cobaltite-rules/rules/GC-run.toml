@@ -43,6 +43,10 @@ quote = "quotation-mark"
 integer-dates = "ansi"
 program-names = "same-case"
 inspect = "by-phrase"
+# Measured with cobc 3.2 (PROBE70), the same with all values of -std: the items of STRING and the fields of UNSTRING each when
+# their turn comes, POINTER and the delimiter of a DELIMITED phrase once, TALLYING at the end. INSPECT TALLYING does one phrase
+# after the other, each with what the counters before it have then.
+string-subscripts = "in-turn"
 search-varying = "as-index"
 # Measured with cobc 3.2 (PROBE65), the same with all values of -std.
 abbreviated-not = "before-any-operator"
@@ -68,6 +72,9 @@ objects = "none"
 dbcs-environment = "system"
 # It has RECURSIVE, but what it does with the storage was not measured.
 recursion = "not-supported"
+# Measured with cobc 3.2: with a literal after AS the word is no name, also of a program in another one; a program in
+# another one is found inside itself without RECURSIVE too, COMMON or not.
+finding-programs = "gnucobol"
 pointers = "gnucobol"
 byte-order = "little-endian"
 external-records = "can-be-shorter"
@@ -75,14 +82,14 @@ collating-sequence = "own"
 ord-and-char = "native"
 # Measured with cobc 3.2 (PROBE63), also with -std=ibm and mf (cobol85 has no TEST-NUMVAL-F): 1.5- is taken.
 numval-f-sign = "before-or-after"
-# Not done for this dialect: what its manuals forbid was not looked up.
+# Measured with cobc 3.2: none of them is an error (docs/evidence/README.md#string-rules-of-other-dialects).
 string-operands = "not-checked"
-# Not done for this dialect: what it does was not looked up.
-fractional-position = "not-supported"
-# Not done for this dialect: what it does was not looked up.
-unstring = "display-only"
-# Not done for this dialect: what it does was not looked up.
-numval-comma = "not-supported"
+# Measured with cobc 3.2: A(N:1) with N 2.6 is A(2:1), also in COMP-1 and COMP-2, and N + N with N 1.5 is 2.
+fractional-position = "operands-cut"
+# Measured with cobc 3.2: numbers of any USAGE, floating point too, and edited items; functions and literals are taken apart.
+unstring = "any-usage-and-floating"
+# Measured with cobc 3.2: NUMVAL("1,5") is 1,5, NUMVAL("1.5") is 15 and NUMVAL("1,234,5") is 1,2345.
+numval-comma = "exchanged-and-passed-over"
 # cobc 3.2 accepts it, but what it makes of it does nothing. So this is not what it
 # does, but what the COBOL 85 standard says.
 communication = "standard"

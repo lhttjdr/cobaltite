@@ -22,6 +22,8 @@ Programs with the dialect `MF` in which these statements write or fill items who
 
 A data name with a digit after the `#`, as `#1st`, was refused with `not understood`. It runs now, as `1st` in JSON and `_1st` in XML.
 
+A `#` between two characters of a name, as in `a#c`, makes no name (HRLHLHCLANU002, HRLHLHCLANU005). Such a program is refused before it runs, as earlier, now with `A#C is no name: a # can only be before a data name`. Write `a-c`. A `#` at the end, as in `01 a# PIC 9.`, is refused with `A# is no name: a # can only be before a data name`; a program with a statement which uses that name, as `DISPLAY a#`, is refused with the syntax error `Incomplete parse`.
+
 ## Example
 
 ```cobol

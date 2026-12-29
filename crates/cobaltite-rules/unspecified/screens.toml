@@ -226,3 +226,27 @@ class = "unknown"
 scope = "MF"
 what = "ACCEPT of fields on the screen for a source in ISO-2022-JP, whose escape sequences are bytes of the items: where the cursor goes over one and what typing over one does"
 searched = "docs/evidence/README.md#iso-2022-jp-outside-cobsql-t0567: BKCICIADISS008 of Visual COBOL 11.0 (an item takes as many places as it has bytes, except in an encoding such as EUC, without telling how), BKCICIADISS043, GUID-12D27CD2 (the bytes of the code of each character), HRLHLHEDBC01 (Shift JIS and EUC only)"
+[USC048]
+name = "unspecified.screens.two-times"
+class = "unknown"
+scope = "MF"
+what = "two phrases which give a time in one ACCEPT, TIME-OUT twice or TIME-OUT and BEFORE TIME: which one counts"
+searched = "HRLHLHPDF801 of Enterprise Developer 2.1 and Visual COBOL 11.0, whose diagram repeats the options and whose rules do not speak of one given twice (docs/evidence/micro-focus.md#mf-accept-time-out)"
+
+[USC049]
+name = "unspecified.screens.time-out-status"
+class = "unknown"
+scope = "MF"
+what = "CRT STATUS after an ACCEPT which ended by TIME-OUT: which values it gets"
+searched = "HRLHLHPDF801 of Enterprise Developer 2.1 (only that the keys are updated), HRLHLHPDF205 (no row for a time-out), uiadis of Server Express 4.0 SP2 (docs/evidence/micro-focus.md#mf-accept-time-out)"
+
+[USC050]
+name = "unspecified.screens.time-out-other-key"
+class = "unknown"
+scope = "MF"
+what = "a key which enters no character, in an ACCEPT with TIME-OUT whose time starts again by X\"AF\": whether it starts the time again"
+searched = "HRLHLHPDF801 of Enterprise Developer 2.1 (\"a new keyboard action\", and in its example \"a new character\"), option 33 in BKCICIADCFS023 of Visual COBOL 11.0 and uiadis of Server Express 4.0 SP2 (a character) (docs/evidence/micro-focus.md#mf-accept-time-out)"
+
+# The names which they had: a setting which still has one is told why it went away.
+[retired-names]
+"unspecified.screens.window-phrase" = "USC025"

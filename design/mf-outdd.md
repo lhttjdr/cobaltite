@@ -4,7 +4,7 @@ Cases: [cases/mf-outdd.tsv](cases/mf-outdd.tsv). For users: [DISPLAY to the file
 
 ## Purpose and limits
 
-`OUTDD` makes each `DISPLAY` of format 1 without `UPON`, or upon `SYSOUT` or its mnemonic-name, a `WRITE` to "the file with the specified external name" (HRCDRHCDIR4Z). Only Micro Focus has it; the dialects of the mainframe set it ([mf-mainframe-dialects.md](mf-mainframe-dialects.md)). `EXHIBIT` and the output of `TRACE`, which the page names too, are not executed with or without it.
+`OUTDD` makes each `DISPLAY` of format 1 without `UPON`, or upon `SYSOUT` or its mnemonic-name, a `WRITE` to "the file with the specified external name" (HRCDRHCDIR4Z). Only Micro Focus has it; the dialects of the mainframe set it ([mf-mainframe-dialects.md](mf-mainframe-dialects.md)). `EXHIBIT`, which the page names too, writes its line in the same way ([mf-statements.md](mf-statements.md)). The output of `TRACE` is not executed with or without it.
 
 ## Parts
 
@@ -53,5 +53,5 @@ Cases: [cases/mf-outdd.tsv](cases/mf-outdd.tsv). For users: [DISPLAY to the file
 
 ## Known limits
 
-- `EXHIBIT`, and `READY TRACE` with `TRACE`: not yet, as without `OUTDD`.
+- `READY TRACE` with `TRACE`: not yet, as without `OUTDD`.
 - A character of more than one byte can be cut at the end of a record, as records are told in bytes.

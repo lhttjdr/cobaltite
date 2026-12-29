@@ -125,13 +125,13 @@ COBOL 如何翻译为 Java，面向修改 `crates/cobaltite-java` 的人。
   - 块中 VARCHAR2 的宿主表（Programmer's Guide 10.2，6-10 至 6-13）是块的包装中的局部表 `Qk`，所以其元素按字节送入和返回（`blocktable-4182`、`blocktable-8790`）：
     - 块执行前，元素由一个绑定的表取得，该表存放其字节的十六进制字符，驱动按原样发送，经 `UTL_RAW.CAST_TO_VARCHAR2(HEXTORAW(..))`（UTL_RAW，GUID-E972F35F）转换；块执行后经 `RAWTOHEX(UTL_RAW.CAST_TO_RAW(..))`（GUID-E837A246）放回另一个绑定的表，下标不变；
     - 元素的字节就是其宿主变量的字节，X'8790' 和 X'ED40' 也一样；元素可能超过 16383 字节时，其十六进制字符放不进 PL/SQL 的 VARCHAR2，超出的字节经 `UTL_RAW.CONCAT`（GUID-D193E419）和 `UTL_RAW.SUBSTR`（GUID-B10F57A2）用第二个表送入和返回（`blocktable-long`）；
-    - 局部表的元素为 8000 个双字节字符的字节数，即 16000 字节，需要更多时为 32766 字节，与 `run` 的绑定相同；该表可以在块中出现多次；不按元素 `:k(i)` 或方法 `:k.COUNT` 而整体使用它的块在执行前被拒绝，因为局部表是自己的类型，不是参数的类型（`blocktable-whole.java.out`）。
+    - 局部表的元素为 8000 个双字节字符的字节数，即 16000 字节，需要更多时为 32767 字节，与 `run` 的绑定相同（第 32767 个字节放在第三个表中）；该表可以在块中出现多次；不按元素 `:k(i)` 或方法 `:k.COUNT` 而整体使用它的块在执行前被拒绝，因为局部表是自己的类型，不是参数的类型（`blocktable-whole.java.out`）。
   - 块中的 CHARF 宿主变量（PICX 的默认值）在任何数据库上都是包装中的变量 `CHAR(n BYTE)`，CHARF 的宿主表是由这种元素组成的局部表，大小为数据项的字节数，与 `run` 的绑定相同（Programmer's Guide 19c，4.1.2.2 GUID-C6E97CC3，6.6 GUID-F737A34F；`block-4182`、`blocktable-charf`、`raw_route_host_tables_of_blocks_t0358`）：
     - 驱动不能绑定 CHAR 的表：元素经由 VARCHAR2 的表送入和返回，在 JA16SJIS 的数据库上则作为十六进制字符；
     - 块赋的值比数据项长时属于 `USQ051`，与 `run` 相同（`a_longer_value_for_a_charf_table_in_a_block_usq051`）；
     - NLS_LANG 与数据库的字符集不同时，块只读取的变量是其值在数据库字符集中的字节数的 CHAR。块可能赋值的变量在块执行前被拒绝，`USQ051=measured` 时也一样，因为 PL/SQL 不告诉那里绑定的大小；元素在该字符集中字节数不同的表也被拒绝；
     - 值以数据库字符集的不完整字符结尾时（例如 JA16SJIS 的 X'82'、AL32UTF8 的 X'E3'），`run` 完整送入，但 Oracle 会从 CHAR 变量中去掉该字符（`a_charf_which_ends_with_an_incomplete_character_in_a_block_guid_c6e97cc3`）。此时块只读取的宿主变量作为块的 `IN CHAR` 参数，保留该字符，比较时补空格。块可能赋值的宿主变量，以及送入块的宿主表元素，在块执行前被拒绝；
-    - 块执行前拒绝：整体使用的 CHARF 宿主表，以及 `EXEC SQL VAR` 的 STRING 或 CHARZ 的宿主表（`host_tables_of_char_which_java_refuses_in_a_block_guid_f737a34f`）。CALL 之前拒绝：CALL 可能赋值的 CHARF 宿主变量，因为 CALL 没有自己的变量，而 JDBC 没有以字节为大小的 CHAR 绑定（`a_longer_value_by_call_usq051`，`binds_a_block_may_give_values_in_java_guid_edb24807`）。
+    - 块执行前拒绝：整体使用的 CHARF 宿主表，以及 `EXEC SQL VAR` 的 CHARZ 或 LONG 的宿主表（`host_tables_of_char_which_java_refuses_in_a_block_guid_f737a34f`）。NLS_LANG 和数据库都是 JA16SJIS 时，整体使用的 STRING、VARCHAR 或 LONG VARCHAR 宿主表也拒绝（`host_tables_of_string_varchar_and_charz_in_a_block_6_11`）。CALL 之前拒绝：CALL 可能赋值的 CHARF 宿主变量，因为 CALL 没有自己的变量，而 JDBC 没有以字节为大小的 CHAR 绑定（`a_longer_value_by_call_usq051`，`binds_a_block_may_give_values_in_java_guid_edb24807`）。
   - 驱动能够绑定的文本或数字的宿主表，在块读取其元素或在多处使用其元素时，也是局部表，驱动按原样送入和取回其元素（`host_tables_of_limit_and_bulk_collect_t0686`，`a_host_table_which_a_block_only_gives_values_t0656`）。只被读取的表驱动无法取回：会失败，或返回与表中不同的字符；而且一个占位符它只能绑定一次（ORA-17041）。
     - 块只读取的表完全不返回：宿主变量保持原样。
     - 唯一的使用处得到值时，以及块整体使用该表（需要参数的类型）时，由驱动绑定表本身。只作为 INTO 的目标整体使用（如 `FETCH ... BULK COLLECT INTO`）、又在别处被读取的表是局部表。
@@ -155,6 +155,7 @@ COBOL 如何翻译为 Java，面向修改 `crates/cobaltite-java` 的人。
     - 这些行从最内层的调用向外排列，所以只去掉最后的行：末尾没有单元名的行（运行时的块），然后是 SYS.DBMS_SQL 的行；它们之前没有单元名的行（程序的块用动态 SQL 打开的查询的 WITH 中函数的行）保留（`curvar-with-4182`）。带这种函数的游标查询不在运行时自己的块中打开，因为那里的行无法与函数的行区分：它与其他查询一样处理（`raw`，有 CHAR 数据时在那里被拒绝，`raw-withfunction`）；
     - LONG 不用 DEFINE_COLUMN_LONG 和 COLUMN_VALUE_LONG 读取：FETCH_ROWS 与定义不在同一次调用中时（每次 FETCH 都是如此），对于第二行 LONG 为 NULL 的两行，它们没有给出第一行的任何字节（用 Oracle Free 23.26.4 实测）；
     - NOT FOUND 之后不再发送 FETCH_ROWS，因为 DBMS_SQL 此时会引发 ORA-01002（用 Oracle Free 23.26.4 实测）；CLOSE 发送 CLOSE_CURSOR；
+    - DBMS_SQL 不告知组函数忽略了 NULL：有组函数的查询的 SQLWARN2 此时是点 `USQ115`（[无法得知的标志](../using/input/sqlca.md#无法得知的标志)；测试 `flags_of_rows_which_java_gets_through_dbms_sql_8_9_usq115`）；
     - 关闭的游标变量（`curvar-shared`），或在 COMMIT WORK（它在数据库中保留游标打开）之后被块再次打开的游标变量（`curvar-commit`），丢掉其行；打开它的块的语句，其 REF CURSOR 可能仍被其他游标变量读取，只在没有游标变量再读取时才关闭。
   - 拒绝：驱动只按字符给出下列文本，运行时的包装也够不到它们。这种文本末尾的 JA16SJIS 首字节会无声无息地丢失，因为服务器为驱动转换成 UTF-8 时会丢掉它（GUID-B53EF51C）。NULL 不被拒绝。
     - 可滚动游标的 LONG 列、WITH 中带函数的查询的 LONG 列，或与定位符或 CHAR、VARCHAR2、LONG、NUMBER 以外类型的列并列的 LONG 列（`longscroll-4182`、`longwith-4182`、`longdate-4182`）；对于可滚动游标，`run` 在 FETCH FIRST 时得到 SQLCODE -24390（`longscroll-4182.out`），Java 则拒绝该 FETCH；
@@ -174,7 +175,7 @@ COBOL 如何翻译为 Java，面向修改 `crates/cobaltite-java` 的人。
     - `tests/oracle/samecharset-ansi.cbl`：FETCH INTO ANSI 描述符和 GET DESCRIPTOR DATA；
     - `tests/oracle/samecharset-clob.cbl` 和 `samecharset-lobread.cbl`：含 U+FFFD 的 CLOB，只有 Java 拒绝；
     - `tests/oracle/samecharset-bytes-picn.cbl`：按国家字符集放入 PIC N，X'FF' 按 Oracle 的转换成为 U+FFFD，三者相同；
-    - `tests/oracle-refused/samecharset-number.cbl`：放入数值，三者都拒绝。
+    - `tests/oracle/samecharset-number.cbl`：放入数值，三者都是 SQLCODE -3400。
 
 **PL/SQL 块被放在运行时自己的块里发送。** JDBC 无法绑定在块中出现多次的占位符（按序号绑定为 ORA-17041，每处都绑定为 ORA-01006），而且对块只读取的绑定变量返回 NULL，OCI 则保持原值。所以每个占位符 `:k` 变成同样长度的局部变量 `Qk`，按其类型声明，通过运行时自己的绑定变量设值和取回：
 
@@ -295,6 +296,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
   - `GOBACK` 的 `GIVING` 之后的数据项不能作为状态时（`UCA041`），如果该程序最先运行，`main` 在第一条语句之前以它的消息结束（[应该改写成什么](../using/status.md)）。
   - 在 UNIX 上系统只保留低 8 位：300 变成 44。
   - 退出码不是 0 时，测试把它写在程序显示的内容之后（`tests/common/mod.rs` 的 `with_code`），所以与解释器的每次比较都会比较它。用例在 `design/cases/calls.tsv` 中。
+- **长文本** 是由多个常量组成的 `String.join`，因为 Java 的一个常量最多 65535 字节：长的 `EXEC SQL` 语句或 PL/SQL 块、`VALUE`、`DISPLAY` 或 `STRING` 的字面量，中间有数据项时也一样。测试：`statements_longer_than_a_constant_of_java_6_6`、`texts_longer_than_a_constant_of_java` 和 `literals_with_items_between_them_longer_than_a_constant_of_java`。
 - **带字面量的 STOP** 是 `Cobol.pause(text)`：与解释器一样，显示该文本并等待标准输入的一行（IBM SC27-8713-03 第 457 页：字面量传给操作员，操作员介入后程序继续）。有输入描述（`COBALTITE_INPUT`）时立即继续，与解释器中没有 `accept = "standard-input"` 的描述相同。`main` 在程序开始之前读取描述，Java 在那里拒绝该键，此时什么都还没有执行。单独翻译、不经过那个 `main` 启动的程序（例如由 Java 代码启动）在第一条语句之前读取描述（`Cobol.describe`；测试 `stop_with_a_literal`）。使用屏幕的运行中带字面量的 STOP 会被拒绝：Java 没有屏幕。
 - **运行时错误** 像解释器那样说明出错的位置，在标准错误上输出 `<文件>:<行>:<列>: <文本>`，程序以 3 结束。每个类都有字段 `COBOL_LINES`，对 Java 源码的每一行给出它所翻译自的 COBOL 语句的位置（文件名与传给 `cobaltite java` 的相同，副本文件相对于程序所在的文件夹）；`main` 捕获异常，由 `Cobol.failed` 在其中查找第一个属于翻译出的类的栈帧。类库启动的程序或方法如果在第一条语句之前失败，则说明调用类库的那条语句。除以零、下标超出表、部分引用超出数据项时，虽然由 Java 类库发现，文字仍与解释器相同：字段 `COBOL_SUBSCRIPTS` 记有每条语句中带下标的数据项。一条语句中有几个大小相同而下标不同的表时，信息列出所有这些表（`a subscript of A or B is 4`）。位数可能超过 `int` 的下标、位置或出现次数，在变成 `int` 之前先检查（`Cobol.occurrence`、`Cobol.position`），所以 4294967297 不会被当作 1。位置的信息用 Java 自己的文字。对 Micro Focus，指定 BOUND 时，嵌套表的下标可以超出自己的范围，只要仍在最外层表之内（HRCDRHCDIR1H）：记录是 `Cobol.Area` 时，`Area.reachInTable` 只看该位置。表是 Java 数组时仍为数组，运行在那里结束，尚未支持（测试 `table_cases`，TABLE-009、414 至 416、449、546 至 550、556）。指定 NOBOUND 和 NOBOUNDOPT 时，下标可以到达记录的其余部分：带这种下标的记录是一个 `Cobol.Area`，`Area.reach` 把一个位置的所有下标合起来看；含有这种表的参数就是其实参的存储区（测试 `table_cases`，TABLE-055、421 至 425、540 至 545）。
   - 语句的一部分出错时，给出的是该部分的位置，它在 Java 源码中自成一行：`SEARCH` 和 `EVALUATE` 的 `WHEN`、`SORT` 和 `MERGE` 的文件。
@@ -452,7 +454,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 | 程序使用其地址的参数，在程序开始时 | `pointers.rs` 的 `tell_addresses` | `calls.rs` 的 `tell_addresses`：在 `run()` 之前 `pointTo` |
 | `GOBACK` 和 `EXIT PROGRAM` 的 `GIVING ADDRESS OF`（Micro Focus） | `address` | `calls.rs` 的 `give_back` |
 | `ALLOCATE` | `pointers.rs` 的 `new_storage` | `pointers.rs` 的 `allocate` 生成的 `Cobol.Addresses.allocate` |
-| `SET ... TO ENTRY`、程序的 `ADDRESS OF` | `pointers.rs` 的 `address_of_program` | `calls.rs` 的 `program_address` 生成的 `Cobol.Addresses.ofProgram` |
+| `SET ... TO ENTRY`、程序的 `ADDRESS OF` | `pointers.rs` 的 `address_of_program` | `calls.rs` 的 `program_address` 生成的 `Cobol.Addresses.ofProgram`，入口点用 `ofEntry` |
 | Pro*COBOL 的 `CALL "SQLADR"` | `sql.rs` | `sql.rs` 的 `sqllib`：参数的 `Cobol.address`，交给 `CobolSql.sqllib` |
 | `EXEC CICS ADDRESS`、`GETMAIN`、`DFHCOMMAREA` | `cics.rs` | ✘ Java 没有 `EXEC CICS` |
 | DL/I 的 PCB | `dli.rs` | ✘ Java 没有 `EXEC DLI` |
@@ -497,8 +499,8 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 
 ### 字符串
 
-- **STRING** 是文本的和，由 `Cobol.insert` 放入其目标。如果前一行只是清空目标或 `INSPECT TALLYING` 的计数器，语句会自己设置它（`take_clearing`）。后面的数据项、分隔符或指针项可能在目标中时，`Cobol.Stringing` 像解释器那样逐项放入（`string_by_items`）；没有手册说明此时什么是正确的。下标、长度或函数的参数按名字就在目标中时，被拒绝（报错）。
-- **UNSTRING** 从一个对象 `Cobol.Pieces` 中取得其各片段。在没有短语从另一个短语那里拿走内容的地方，**INSPECT** 使用 `String.replace`、`Cobol.count` 等，否则使用 `Cobol.tally` 和 `Cobol.replacing`。
+- **STRING** 是文本的和，由 `Cobol.insert` 放入其目标。如果前一行只是清空目标或 `INSPECT TALLYING` 的计数器，语句会自己设置它（`take_clearing`）。后面的数据项、分隔符或指针项可能在目标中时，`Cobol.Stringing` 像解释器那样逐项放入（`string_by_items`）；没有手册说明此时什么是正确的。GnuCOBOL 依次计算它们，因此下标、长度或函数的参数按名字就在目标中时，被拒绝（报错）。
+- **UNSTRING** 从一个对象 `Cobol.Pieces` 中取得其各片段。语句只计算一次的下标是它之前的局部变量。在没有短语从另一个短语那里拿走内容的地方，**INSPECT** 使用 `String.replace`、`Cobol.count` 等，否则使用 `Cobol.tally` 和 `Cobol.replacing`。
 - **INSPECT** 在带符号的数字中统计不含符号的数字，与解释器相同（`inspected`）。对这类数字（只允许区位十进制数）的 `REPLACING` 和 `CONVERTING` 改变它的数字并保留符号，即使变成零也一样，与 `Number::put_characters` 相同；放入非数字字符时程序结束。Java 的数字没有负零，所以这个数字保留它的字符：它在 `Cobol.Area` 中（`items_with_any_characters`），由 `Cobol.fieldDigits` 和 `Cobol.putDigits` 读取和设置。
 - **PICTURE 中带 `P` 的数字**：`DISPLAY` 显示它的数字，加上 `P` 代表的零或其前面的小数点，与运行库 `moves.rs` 的 `display` 相同（`Cobol.showScaled`）。把带 `P` 的编辑项 `MOVE` 到数字时，取它显示的数，包括 `P` 代表的零（`Cobol.deEdit`，标度为负）。按 Micro Focus 的规则（`run.display-numbers = "micro-focus"`），`DISPLAY` 只显示存储的数字，不加 `P` 代表的零，也没有小数点：其他数字也同样转换为 USAGE DISPLAY（HRLHLHPDF80D），而 `P` 不是该项的字符（HRLHLHPDF40G）；`moves.rs` 的 `display_as` 也是如此。
 - 变得过大的**计数器和指针**用 `Cobol.counted` 结束程序。
@@ -517,9 +519,10 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 - 对 IBM，**READ 留下的未定义字节**在较短记录之后，在解释器结束程序的地方结束程序，按 `cobaltite_ir::undefined` 的规则（`undefined.rs`）。这种文件的记录是一个区域，`Cobol` 保存区域的未定义字节：`READ` 之后的 `Cobol.readTo`，语句所用内容的 `Cobol.used`（在语句开始时检查），条件中的 `Cobol.defined`，`WRITE` 和 `REWRITE` 之前的 `checking`，以及在解释器不跟踪的语句（例如 `ACCEPT`）开始时的 `Cobol.forget`。放入区域的内容不再是未定义的；向这种数据项的一部分 `MOVE` 只放入那一部分。
 - **`SAME RECORD AREA`**：共用它的文件，其记录在同一个 `Cobol.Area` 中，大小取最大的记录；较小的记录是它的一部分。即使程序只用到其中另一个文件的记录名，`READ` 也会填充这个区。`SORT` 文件的记录也是如此。不论 `SELECT` 的顺序如何，这个区都在最先描述的记录之前声明。
 - **字符数多于记录的 `RECORD CONTAINS`**（`has_longer_area`）：记录是一个与该子句一样长的 `Cobol.Area`，与解释器的存储相同；第一条记录之后的字节开始时与解释器中的相同。所有记录都是该子句的长度时（IBM，以及带 `RECMODE"F"` 的 Micro Focus），较短记录的 `WRITE` 和 `REWRITE` 把整个区交给文件。带它的 `SORT` 文件仍被拒绝。
-- **`EXTERNAL`** 记录是区域，其存储由 `Cobol.external(record, name, size, program, canBeShorter)` 给出：第一个程序创建它，字节都为 0，其他程序在长度允许时得到同一个存储。把它描述得更长的程序（或在规则不允许时更短的程序）在第一次被调用时结束运行，什么都不执行，消息与解释器相同（`the EXTERNAL record 共有 has 6 bytes in 副, but 4 bytes in the program before`）：它的对象此时在类的初始化中创建，`main` 报告 `ExceptionInInitializerError` 里的失败（`Cobol.failed`）。对尚未调用的程序的 `CANCEL` 与解释器一样什么都不做，也不触及它的类（`Cobol.isLoaded`）。`EXTERNAL` 文件是同一个 `CobolFile`，由 `CobolFile.external(name, () -> ...)` 为第一个程序创建；每个程序仍设置自己的 `FILE STATUS`，并有自己的说明性过程。
-- **`LINAGE`**：每次 `OPEN` 和 `WRITE` 之前，文件取得该子句此时的值 `f.paged(lines, footing, top, bottom)`，并像运行时的 `write_on_page` 那样自己记住页面和 `LINAGE-COUNTER`（`f.linageCounter()`）。带 `END-OF-PAGE` 的 `WRITE` 之后询问 `f.isAtEndOfPage()`；`WRITE` 没有出错且没有到达页尾时执行 `NOT END-OF-PAGE`。
+- **`EXTERNAL`** 记录是区域，其存储由 `Cobol.external(record, name, size, byteAtFirst, program, canBeShorter, nulls...)` 给出：第一个程序创建它，Micro Focus 用该程序的 `DEFAULTBYTE` 的字节填满，只有对象引用为空（`nulls` 给出每个的位置和大小），其他方言字节都为 0；其他程序在长度允许时得到同一个存储。把它描述得更长的程序（或在规则不允许时更短的程序）在第一次被调用时结束运行，什么都不执行，消息与解释器相同（`the EXTERNAL record 共有 has 6 bytes in 副, but 4 bytes in the program before`）：它的对象此时在类的初始化中创建，`main` 报告 `ExceptionInInitializerError` 里的失败（`Cobol.failed`）。对尚未调用的程序的 `CANCEL` 与解释器一样什么都不做，也不触及它的类（`Cobol.isLoaded`）。`EXTERNAL` 文件是同一个 `CobolFile`，由 `CobolFile.external(name, () -> ...)` 为第一个程序创建；每个程序仍设置自己的 `FILE STATUS`，并有自己的说明性过程。
+- **`LINAGE`**：每次 `OPEN` 之前，文件取得该子句此时的值 `f.paged(lines, footing, top, bottom)`；`WRITE` 之前只在它转到下一页时才取得，`if (f.turnsPage(1)) { f.paged(...); }`。文件像运行时的 `write_on_page` 那样自己记住页面和 `LINAGE-COUNTER`（`f.linageCounter()`）。带 `END-OF-PAGE` 的 `WRITE` 之后询问 `f.isAtEndOfPage()`；`WRITE` 没有出错且没有到达页尾时执行 `NOT END-OF-PAGE`。
 - **文件错误的说明性过程**是类 `CobolFile.Declarative` 的字段，执行它们的节。语句告诉文件程序为它准备了哪些说明性过程：`f.declaring(errors).openInput()`；`f.declare()` 执行此时需要的那个，即对文件打开方式而言的第一个。如果执行了，语句的其余部分就被略过：`if (!f.declare()) { ... }`。`unexpected()` 表示文件结束或无效键是错误，因为语句没有处理它的短语。外层程序中的 `USE GLOBAL` 说明性过程是该程序的类的字段，这个类包含本程序的类：`Outer.this.errUse`。除 Micro Focus 外，所有方言都是 `Outer.this.errUse.apart()`，它有自己的 PERFORM 和 `TIMES` 计数。
+- **文件错误的说明性过程**是类 `CobolFile.Declarative` 的字段，执行它们的节。语句告诉文件程序为它准备了哪些说明性过程：`f.declaring(errors).openInput()`；`f.declare()` 执行此时需要的那个，即对文件打开方式而言的第一个。如果执行了，语句的其余部分就被略过：`if (!f.declare()) { ... }`。`unexpected()` 表示文件结束或无效键是错误，因为语句没有处理它的短语。外层程序中的 `USE GLOBAL` 说明性过程是该程序的类的字段，这个类包含本程序的类：`Outer.this.errUse`。对 Micro Focus，`SORT` 和 `MERGE` 也为 `USING` 和 `GIVING` 的每个文件调用 `f.declare()`；过程返回后语句是否继续，由 `CobolSort.goOn` 决定（`UFI043`）。
 - **SORT** 是 `CobolSort`（`sorting.rs`），一个内存中的列表。每个键是一个比较器，从记录的文本中取出它的部分。区位数字按解释器的读法读取（`Cobol.fromZoned`），字符不是数字时也一样：按规则 `run.invalid-zoned`，对 GnuCOBOL 取每个字符的最后四位，对其他方言则结束程序，对 Micro Focus 给出错误 163。程序的 main 方法按该规则设置 `Cobol.readsLowBits` 和 `Cobol.stopsWith163`。如果记录长度不同，每个记录保留属于它的末尾空格，但按 GnuCOBOL 的规则（`asGnuCobol`），所有记录都与记录区一样长。
 - **报表**（`reports.rs`）：IR 把报表语句做成其他操作，作用于不属于任何数据项的位置（`ReportStorage`）。LINE-COUNTER、PAGE-COUNTER、SUM 的计数器以及控制项的已知内容是字段；每个要打印的行是一个 `Cobol.Area`，其中的项像区域中的项一样有方法。IR 的每个例程（例如打印一个组的例程）是一个方法：控制会返回时，它的块是循环中 `switch` 的各个 case，否则依次排列。`CobolFile.print` 和 `printPage` 打印行并换到下一页，与解释器相同。
 

@@ -2655,7 +2655,7 @@ goback.
 --- out
 24
 === mdr-146 CURRENT-DATE current-date"ddmmyy" (HRCDRHCDIR2C)
---- status 0 run wrong compiled wrong java wrong
+--- status 0 run yes compiled yes java yes
 $set current-date"ddmmyy"
 identification division.
 program-id. M.
@@ -2672,7 +2672,7 @@ goback.
 --- out
 D
 === mdr-147 CURRENT-DATE  (HRCDRHCDIR2C)
---- status 0 run wrong compiled wrong java wrong
+--- status 0 run yes compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -2707,7 +2707,7 @@ goback.
 --- out
 d
 === mdr-149 BINLIT(NUMERIC): a binary literal is a number (GUID-9B910ADC)
---- status 0 run wrong compiled wrong java wrong
+--- status 0 run yes compiled yes java yes
 $set binlit"numeric"
 identification division.
 program-id. M.
@@ -5294,7 +5294,7 @@ end program S.
 2
 === mdr-253 LITVAL-SIZE"2": a literal by value (HRCDRHCDIR47)
 --- status 0 run yes compiled yes java yes
-$set litval-size"2"
+$set nop64 litval-size"2"
 identification division.
 program-id. M.
 data division.
@@ -6022,7 +6022,7 @@ goback.
 --- out
 --- told with INITIAL, as the page of INITIAL makes the two together an error
 === mdr-287 IDENTIFIERLEN"30": names which differ after 30 (GUID-E0DE015B)
---- status 0 run wrong compiled wrong java wrong
+--- status 0 run yes compiled yes java yes
 $set identifierlen"30"
 identification division.
 program-id. M.
@@ -6476,7 +6476,7 @@ goback.
 --- out
 --- told HOST-NUMMOVE
 === mdr-314 ACUSYNC (GUID-363C40C7)
---- status 0 run wrong compiled wrong java wrong
+--- status 0 run yes compiled yes java yes
 $set acusync
 identification division.
 program-id. M.
@@ -7423,21 +7423,6 @@ display n
 goback.
 --- out
 08
-=== mdr-437 ACUSYNC with an item with SYNC (GUID-363C40C7)
---- status stops run yes compiled yes java yes
-$set acusync
-identification division.
-program-id. M.
-data division.
-working-storage section.
-01 g.
- 02 a pic x.
- 02 b pic 9(4) comp sync.
-procedure division.
-display a
-goback.
---- out
---- told with SYNCHRONIZED and ACUSYNC
 === mdr-438 APOST between two items and a constant (HRCDRHCDIR19 HRCDRHCDIR5E)
 --- status 0 run yes compiled yes java yes
 identification division.
@@ -7704,7 +7689,7 @@ ent a
 prt hello
 === mdr-450 RDW with a table of tables: the subscripts are checked together, and reach the length of the record (HRCDRHCDIR95 HRCDRHCDIR1H)
 --- status 0 run yes compiled yes java stops
---- not yet a subscript of C is 3, and has to be from 1 to 2
+--- not yet a subscript of C is 3, and has to be from 1 to 2: what else RDW lets it reach
 $set rdw recmode"v"
 identification division.
 program-id. M.
@@ -8132,6 +8117,7 @@ goback.
 000001
 === mdr-479 LITVAL-SIZE"2" within a program: for the CALL after it (HRCDRHCDIR47 HHBUCHCOMP08)
 --- status 0 run yes compiled yes java yes
+$set nop64
 identification division.
 program-id. M.
 procedure division.
@@ -8422,14 +8408,14 @@ display a
 goback.
 --- out
 --- told its page lets it be in any $SET (HRCDRHCDIR97), but only one before a program is done here
-=== mdr-495 P64 within a program (HRCDRHCDIR92)
+=== mdr-495 NOP64 within a program (HRCDRHCDIR92)
 --- status stops run yes compiled yes java yes
 identification division.
 program-id. M.
 data division.
 working-storage section.
 01 a pic x value "A".
-$set p64
+$set nop64
 procedure division.
 display a
 goback.
@@ -8622,6 +8608,671 @@ goback.
 --- out
 T
 F
+=== mdr-533 BINLIT not given: a b"" literal is a number in MOVE, VALUE, ADD, IF and COMPUTE (GUID-9B910ADC)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(3).
+01 m pic 9(3) value b"101".
+01 k pic s9(4) comp-5 value 5.
+procedure division.
+move b"101" to n
+display n
+display m
+add b"11" to n
+display n
+if k = b"101" display "T" else display "F" end-if
+evaluate k when b"101" display "W" when other display "O" end-evaluate
+compute n = b"1" + 1
+display n
+goback.
+--- out
+005
+005
+008
+T
+W
+002
+=== mdr-534 BINLIT not given: a number before the first item of PIC 1, a boolean after it (GUID-9B910ADC)
+--- status 0 run yes compiled no java no
+--- not yet (compiled) not supported when compiling: A1 has USAGE BIT
+--- not yet (java) not supported in Java yet: A1 has USAGE BIT
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(3) value b"101".
+01 a1 pic 1(3) bit value b"101".
+01 x pic x(3).
+procedure division.
+display n
+display a1
+move b"101" to x
+display x
+goback.
+--- out
+005
+101
+101
+=== mdr-535 BINLIT changes in the code: each literal by the last one before it (GUID-9B910ADC)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(3).
+01 x pic x(3).
+procedure division.
+move b"101" to n
+display n
+$set binlit"boolean"
+move b"101" to x
+display x
+$set binlit"numeric"
+move b"11" to n
+display n
+goback.
+--- out
+005
+101
+003
+=== mdr-536 BINLIT"NUMERIC": zeros in front, a capital B, and 64 digits (GUID-9B910ADC)
+--- status 0 run yes compiled yes java yes
+$set binlit"numeric"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(20).
+procedure division.
+move b"0" to n
+display n
+move b"0000" to n
+display n
+move B"101" to n
+display n
+move b"1111111111111111111111111111111111111111111111111111111111111111"
+ to n
+display n
+goback.
+--- out
+00000000000000000000
+00000000000000000000
+00000000000000000005
+18446744073709551615
+=== mdr-537 BINLIT"NUMERIC": more than 64 digits (GUID-9B910ADC HRLHLHCLANU014F002)
+--- status stops run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(20).
+procedure division.
+display "BEFORE"
+move b"11111111111111111111111111111111111111111111111111111111111111111"
+ to n
+goback.
+--- out
+--- told UDI083 unspecified.directives.binlit-numeric-size
+=== mdr-538 BINLIT"NUMERIC": DISPLAY, where the size of the number counts (GUID-9B910ADC)
+--- status stops run yes compiled yes java yes
+$set binlit"numeric"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9.
+procedure division.
+display "BEFORE"
+display b"101"
+goback.
+--- out
+--- told UDI083 unspecified.directives.binlit-numeric-size
+=== mdr-539 ACUSYNC: DOUBLE SYNC behind and before a PIC X (GUID-363C40C7)
+--- status 0 run yes compiled yes java yes
+$set acusync
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 99.
+01 g.
+ 02 g0 pic x.
+ 02 g1 comp-2 sync.
+01 h.
+ 02 h0 comp-2 sync.
+ 02 h1 pic x.
+procedure division.
+move length of g to n
+display n
+move length of h to n
+display n
+goback.
+--- out
+16
+16
+=== mdr-540 ACUSYNC: COMP SYNC of 2, 4 and 8 bytes between two PIC X (GUID-363C40C7 BKRFRFDATAS046)
+--- status 0 run yes compiled yes java yes
+$set acusync
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 99.
+01 g.
+ 02 g0 pic x.
+ 02 g1 pic s9(4) comp sync.
+ 02 g2 pic x.
+01 h.
+ 02 h0 pic x.
+ 02 h1 pic s9(9) comp sync.
+ 02 h2 pic x.
+01 j.
+ 02 j0 pic x.
+ 02 j1 pic s9(18) comp sync.
+ 02 j2 pic x.
+procedure division.
+move length of g to n
+display n
+move length of h to n
+display n
+move length of j to n
+display n
+goback.
+--- out
+06
+12
+24
+=== mdr-541 ACUSYNC: COMP SYNC of 3 bytes (GUID-363C40C7 BKRFRFDATAS046)
+--- status 0 run yes compiled yes java yes
+$set acusync
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 99.
+01 g.
+ 02 g0 pic x.
+ 02 g1 pic s9(6) comp sync.
+ 02 g2 pic x.
+procedure division.
+move length of g to n
+display n
+goback.
+--- out
+08
+=== mdr-542 ACUSYNC: a group in a group (GUID-363C40C7 BKRFRFDATAS046)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: G is used as a whole
+$set acusync
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 99.
+01 o.
+ 02 a pic x.
+ 02 g.
+  03 d comp-2 sync.
+  03 e pic x.
+ 02 z pic x.
+procedure division.
+move length of g to n
+display n
+move length of o to n
+display n
+move spaces to o
+move "E" to e
+move "Z" to z
+display o(17:1) o(25:1)
+goback.
+--- out
+16
+32
+EZ
+=== mdr-543 ACUSYNC: a table whose occurrences have DOUBLE SYNC and PIC X (GUID-363C40C7 BKRFRFDATAS046)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: T is used as a whole
+$set acusync
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 99.
+01 o.
+ 02 t occurs 2.
+  03 d comp-2 sync.
+  03 e pic x.
+procedure division.
+move length of o to n
+display n
+move spaces to o
+move "1" to e(1)
+move "2" to e(2)
+display o(9:1) o(25:1)
+goback.
+--- out
+32
+12
+=== mdr-544 ACUSYNC: PIC X(3) SYNC and COMP-3 SYNC are not moved (GUID-363C40C7 BKRFRFDATAS046)
+--- status 0 run yes compiled yes java yes
+$set acusync
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 99.
+01 g.
+ 02 g0 pic x.
+ 02 g1 pic x(3) sync.
+ 02 g2 pic x.
+01 h.
+ 02 h0 pic x.
+ 02 h1 pic s9(3) comp-3 sync.
+ 02 h2 pic x.
+procedure division.
+move length of g to n
+display n
+move length of h to n
+display n
+goback.
+--- out
+05
+04
+=== mdr-545 ACUSYNC and no SYNC (GUID-363C40C7)
+--- status 0 run yes compiled yes java yes
+$set acusync
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 99.
+01 g.
+ 02 g0 pic x.
+ 02 g1 comp-2.
+ 02 g2 pic x.
+procedure division.
+move length of g to n
+display n
+goback.
+--- out
+10
+=== mdr-546 ACUSYNC with IBMCOMP (GUID-338E190E GUID-363C40C7 HRCDRHCDIR3M)
+--- status 0 run yes compiled yes java yes
+$set acusync ibmcomp
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 99.
+01 g.
+ 02 g0 pic x.
+ 02 g1 comp-2 sync.
+01 h.
+ 02 h0 comp-2 sync.
+ 02 h1 pic x.
+procedure division.
+move length of g to n
+display n
+move length of h to n
+display n
+goback.
+--- out
+16
+16
+=== mdr-547 ACUSYNC with MFSYNC"8" (GUID-338E190E HRCDRHCDIR83)
+--- status 0 run yes compiled yes java yes
+$set acusync mfsync"8"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 99.
+01 g.
+ 02 g0 pic x.
+ 02 g1 comp-2 sync.
+01 h.
+ 02 h0 comp-2 sync.
+ 02 h1 pic x.
+01 j.
+ 02 j0 pic x.
+ 02 j1 pic s9(9) comp sync.
+ 02 j2 pic x.
+procedure division.
+move length of g to n
+display n
+move length of h to n
+display n
+move length of j to n
+display n
+goback.
+--- out
+16
+16
+12
+=== mdr-548 ACUSYNC with MFSYNC"4" and an item of 8 bytes with SYNC (HRCDRHCDIR83 GUID-363C40C7)
+--- status stops run yes compiled yes java yes
+$set acusync mfsync"4"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 02 a pic x.
+ 02 b pic s9(18) comp sync.
+procedure division.
+display "BEFORE"
+goback.
+--- out
+--- told UDI081 unspecified.directives.acusync-boundary
+=== mdr-549 CURRENT-DATE not given: MM/DD/YY (HRCDRHCDIR2C HRLHLHCLANU020)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 d pic x(8).
+01 f pic x(21).
+procedure division.
+move current-date to d
+move function current-date to f
+if d(1:2) = f(5:2) and d(3:1) = "/" and d(4:2) = f(7:2) and d(6:1) = "/" and d(7:2) = f(3:2) display "MM/DD/YY" end-if
+goback.
+--- out
+MM/DD/YY
+=== mdr-550 CURRENT-DATE"DDMMYY": DD/MM/YY (HRCDRHCDIR2C HRLHLHCLANU020)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 d pic x(8).
+01 f pic x(21).
+procedure division.
+move current-date to d
+move function current-date to f
+if d(1:2) = f(7:2) and d(3:1) = "/" and d(4:2) = f(5:2) and d(6:1) = "/" and d(7:2) = f(3:2) display "DD/MM/YY" end-if
+goback.
+--- directives current-date"DDMMYY"
+--- out
+DD/MM/YY
+=== mdr-551 CURRENT-DATE changes in the code: each MOVE by the last one before it (HRCDRHCDIR2C HRLHLHCLANU020)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 d pic x(8).
+01 e pic x(8).
+01 g pic x(8).
+01 f pic x(21).
+procedure division.
+move function current-date to f
+move current-date to d
+$set current-date"DDMMYY"
+move current-date to e
+$set current-date"MMDDYY"
+move current-date to g
+if d(1:2) = f(5:2) and d(4:2) = f(7:2) display "M" end-if
+if e(1:2) = f(7:2) and e(4:2) = f(5:2) display "D" end-if
+if g = d display "M" end-if
+goback.
+--- out
+M
+D
+M
+=== mdr-552 CURRENT-DATE to receivers of other lengths, and to two (HRCDRHCDIR2C HRLHLHCLANU020 HRLHLHPDFA02)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 d pic x(8).
+01 s pic x(5).
+01 l pic x(10).
+01 j pic x(10) justified.
+procedure division.
+move current-date to d s
+move current-date to l
+move current-date to j
+if s = d(1:5) display "CUT" end-if
+if l(1:8) = d and l(9:2) = spaces display "LEFT" end-if
+if j(3:8) = d and j(1:2) = spaces display "RIGHT" end-if
+goback.
+--- out
+CUT
+LEFT
+RIGHT
+=== mdr-553 CURRENT-DATE in a DISPLAY (HRLHLHCLANU020)
+--- status stops run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 d pic x(8).
+procedure division.
+display "BEFORE"
+display current-date
+goback.
+--- out
+--- told valid only as the sending area of a MOVE statement
+=== mdr-554 CURRENT-DATE"DDMMYYYY" in a release without years of four digits (HRCDRHCDIR2C)
+--- status stops run yes compiled yes java yes
+$set current-date"DDMMYYYY"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 d pic x(8).
+procedure division.
+display "BEFORE"
+goback.
+--- out
+--- told only Server Express 2.0 to 5.1 have years of four digits
+=== mdr-555 FUNCTION CURRENT-DATE with CURRENT-DATE"DDMMYY" (HRLHLHPDF709)
+--- status 0 run yes compiled yes java yes
+$set current-date"DDMMYY"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 f pic x(21).
+procedure division.
+move function current-date to f
+if f(1:2) = "20" and f(3:14) is numeric and f(5:2) >= "01" and f(5:2) <= "12" and (f(17:1) = "+" or "-") display "YYYYMMDD" end-if
+goback.
+--- out
+YYYYMMDD
+=== mdr-556 INITIALIZE REPLACING NUMERIC and NUMERIC-EDITED by a b"" literal, which is a number (GUID-9B910ADC HRLHLHPDF90B)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 02 n pic 9(3) value 7.
+ 02 p pic s9(3) comp-3 value 7.
+ 02 e pic zz9.
+ 02 x pic x(3) value "abc".
+procedure division.
+initialize g replacing numeric data by b"101" numeric-edited data by b"11"
+display n "/" e "/" x
+if p = 5 display "T" end-if
+goback.
+--- out
+005/  3/abc
+T
+=== mdr-557 INITIALIZE REPLACING ALPHANUMERIC by a b"" literal, where the size of the number counts (GUID-9B910ADC)
+--- status stops run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(3).
+procedure division.
+display "BEFORE"
+initialize x replacing alphanumeric data by b"101"
+goback.
+--- out
+--- told UDI083 unspecified.directives.binlit-numeric-size
+=== mdr-558 GOBACK and EXIT PROGRAM GIVING a b"" literal (GUID-9B910ADC HRLHLHPDF907 HRLHLHPDF908)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 filler pic x.
+procedure division.
+call "S1"
+if return-code = 5 display "T" else display "F" end-if
+call "S2"
+if return-code = 1 display "T" else display "F" end-if
+move 0 to return-code
+goback.
+end program M.
+identification division.
+program-id. S1.
+procedure division.
+goback giving b"101".
+end program S1.
+identification division.
+program-id. S2.
+procedure division.
+exit program giving b"1".
+end program S2.
+--- out
+T
+T
+=== mdr-559 STOP RUN GIVING a b"" literal (GUID-9B910ADC HRLHLHPDFC06)
+--- status 3 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 filler pic x.
+procedure division.
+display "A"
+stop run giving b"11".
+--- out
+A
+=== mdr-560 CALL BY VALUE of a b"" literal with SIZE and without (GUID-9B910ADC HRLHLHPDF804)
+--- status 0 run yes compiled yes java yes
+$set nop64
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 filler pic x.
+procedure division.
+call "S" using by value b"1" size 4 b"101"
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic s9(9) comp-5.
+01 b pic s9(9) comp-5.
+procedure division using by value a b.
+if a = 1 and b = 5 display "T" else display "F" end-if
+goback.
+end program S.
+--- out
+T
+=== mdr-561 SET TO FALSE and TO TRUE of a numeric item with b"" literals (GUID-9B910ADC HRLHLHPDFC03)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(3) value 7.
+ 88 c value b"11" false b"101".
+procedure division.
+set c to false
+display n
+if c display "T" else display "F" end-if
+set c to true
+display n
+if c display "T" else display "F" end-if
+goback.
+--- out
+005
+F
+003
+T
+=== mdr-562 ACUSYNC: an item with SYNC which redefines one that is not on its boundary (GUID-363C40C7 HRLHLHPDF40K)
+--- status stops run yes compiled yes java yes
+$set acusync
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 02 a pic x.
+ 02 b pic x(8).
+ 02 c redefines b comp-2 sync.
+procedure division.
+display "BEFORE"
+goback.
+--- out
+--- told UDI081 unspecified.directives.acusync-boundary
+=== mdr-563 ACUSYNC: an item with SYNC which redefines one on its boundary (GUID-363C40C7 HRLHLHPDF40K)
+--- status 0 run yes compiled yes java yes
+$set acusync
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 99.
+01 g.
+ 02 a pic x.
+ 02 b comp-2 sync.
+ 02 c redefines b pic s9(18) comp sync.
+ 02 d pic x.
+procedure division.
+move length of g to n
+display n
+goback.
+--- out
+24
+=== mdr-564 A level 88 of a numeric-edited item with b"" literals, SET TO TRUE and TO FALSE (GUID-9B910ADC HRLHLHPDF40R HRLHLHPDFC03)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 e pic zz9.
+ 88 c value b"101" false b"11".
+procedure division.
+set c to true
+display "[" e "]"
+if c display "T" else display "F" end-if
+set c to false
+display "[" e "]"
+if c display "T" else display "F" end-if
+goback.
+--- out
+[  5]
+T
+[  3]
+F
+=== mdr-565 EVALUATE of a level 78 whose value is a b"" literal, and WHEN with one (GUID-9B910ADC HRLHLHPDF903)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+78 k value b"101".
+01 n pic 9 value 5.
+procedure division.
+evaluate k when 5 display "T" when other display "F" end-evaluate
+evaluate n when k display "T" when other display "F" end-evaluate
+goback.
+--- out
+T
+T
 === mpt-003-rocket PERFORM-TYPE"ROCKET" at 11.0: the end of the innermost PERFORM only (vab1742952253850_2)
 --- status 0 run yes compiled yes java yes
 $set perform-type"rocket"
@@ -10096,3 +10747,1083 @@ display "[" x "][" y "]"
 goback.
 --- out
 [  7][  7]
+=== mdr-566 RDW: subscript 0 in an item, the length before the record (HRCDRHCDIR95)
+--- status 0 run yes compiled yes java stops
+--- not yet a subscript of T is 0, and has to be from 1 to 2: what else RDW lets it reach
+$set rdw recmode"v"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "o".
+data division.
+file section.
+fd f.
+01 r pic x(8).
+01 r2.
+ 02 t pic x(4) occurs 2.
+01 r3 pic x(4).
+working-storage section.
+01 z pic 9 value 0.
+01 a.
+ 02 l pic 9(4) comp.
+ 02 filler pic 9(4) comp.
+procedure division.
+open output f
+move "ABCDEFGH" to r
+write r
+close f
+open input f
+read f
+move t(z) to a
+display l
+close f
+goback.
+--- out
+0012
+=== mdv-034 IDENTIFIERLEN"30": a use which differs from the definition after 30 characters (GUID-E0DE015B)
+--- status 0 run yes compiled yes java yes
+$set identifierlen"30"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 customer-balance-of-last-month-2024 pic x value "1".
+procedure division.
+display customer-balance-of-last-month-2025
+goback.
+--- out
+1
+=== mdv-135-30 IDENTIFIERLEN"30": names of that length, and longer ones (GUID-E0DE015B)
+--- status 0 run yes compiled yes java yes
+$set identifierlen"30"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 customer-balance-of-last-monta pic x value "1".
+01 customer-balance-of-last-montb pic x value "2".
+procedure division.
+display customer-balance-of-last-monta customer-balance-of-last-montb
+display customer-balance-of-last-montax customer-balance-of-last-montbcd
+goback.
+--- out
+12
+12
+=== mdv-135-31 IDENTIFIERLEN"31": names of that length, and longer ones (GUID-E0DE015B)
+--- status 0 run yes compiled yes java yes
+$set identifierlen"31"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 customer-balance-of-last-montha pic x value "1".
+01 customer-balance-of-last-monthb pic x value "2".
+procedure division.
+display customer-balance-of-last-montha customer-balance-of-last-monthb
+display customer-balance-of-last-monthax customer-balance-of-last-monthbcd
+goback.
+--- out
+12
+12
+=== mdv-135-62 IDENTIFIERLEN"62": names of that length, and longer ones (GUID-E0DE015B)
+--- status 0 run yes compiled yes java yes
+$set identifierlen"62"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 customer-balance-of-last-month-and-the-one-before-it-of-everya pic x value "1".
+01 customer-balance-of-last-month-and-the-one-before-it-of-everyb pic x value "2".
+procedure division.
+display customer-balance-of-last-month-and-the-one-before-it-of-everya customer-balance-of-last-month-and-the-one-before-it-of-everyb
+display customer-balance-of-last-month-and-the-one-before-it-of-everyax customer-balance-of-last-month-and-the-one-before-it-of-everybcd
+goback.
+--- out
+12
+12
+=== mdv-135-128 IDENTIFIERLEN"128": names of that length, and longer ones (GUID-E0DE015B)
+--- status 0 run yes compiled yes java yes
+$set identifierlen"128"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 customer-balance-of-last-month-and-the-one-before-it-of-every-branch-and-every-customer-in-the-country-and-abroad-with-its-disca pic x value "1".
+01 customer-balance-of-last-month-and-the-one-before-it-of-every-branch-and-every-customer-in-the-country-and-abroad-with-its-discb pic x value "2".
+procedure division.
+display customer-balance-of-last-month-and-the-one-before-it-of-every-branch-and-every-customer-in-the-country-and-abroad-with-its-disca
+ customer-balance-of-last-month-and-the-one-before-it-of-every-branch-and-every-customer-in-the-country-and-abroad-with-its-discb
+display customer-balance-of-last-month-and-the-one-before-it-of-every-branch-and-every-customer-in-the-country-and-abroad-with-its-discax
+ customer-balance-of-last-month-and-the-one-before-it-of-every-branch-and-every-customer-in-the-country-and-abroad-with-its-discbcd
+goback.
+--- out
+12
+12
+=== mdv-136 IDENTIFIERLEN"30" counts bytes in UTF-8: 10 kanji, and a letter more (GUID-E0DE015B)
+--- status 0 run yes compiled yes java yes
+$set identifierlen"30"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 得意先別売上合計金額 pic x value "1".
+procedure division.
+display 得意先別売上合計金額a
+goback.
+--- out
+1
+=== mdv-137 IDENTIFIERLEN"30" counts characters in Shift_JIS: names of 20 and of 31 kanji which differ in the last one (GUID-E0DE015B)
+--- status 0 run yes compiled yes java yes
+$set identifierlen"30"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢字 pic x value "1".
+01 漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢数 pic x value "2".
+01 漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢字 pic x value "3".
+procedure division.
+display 漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢字 漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢数 漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢数
+goback.
+--- encoding shift_jis
+--- out
+123
+=== mdv-186 IDENTIFIERLEN"30": a word of which only digits and hyphens are left (GUID-E0DE015B does not tell what it is)
+--- status stops run yes compiled yes java yes
+$set identifierlen"30"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 1234567890-1234567890-12345678-A pic x.
+procedure division.
+display "NOT HERE"
+goback.
+--- told they are 1234567890-1234567890-12345678, which is no word
+--- out
+=== mdv-035-30 IDENTIFIERLEN"30": two items of one group which become one, both used (GUID-E0DE015B, HRLHLHCLANU045F001)
+--- status stops run yes compiled yes java yes
+$set identifierlen"30"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 02 customer-balance-of-last-month-2024 pic x value "1".
+ 02 customer-balance-of-last-month-2025 pic x value "2".
+
+procedure division.
+display customer-balance-of-last-month-2024
+display customer-balance-of-last-month-2025
+goback.
+--- told is ambiguous
+--- out
+=== mdv-035-31 IDENTIFIERLEN"31": two items of one group which become one, both used (GUID-E0DE015B, HRLHLHCLANU045F001)
+--- status stops run yes compiled yes java yes
+$set identifierlen"31"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 02 customer-balance-of-last-month-2024 pic x value "1".
+ 02 customer-balance-of-last-month-2025 pic x value "2".
+
+procedure division.
+display customer-balance-of-last-month-2024
+display customer-balance-of-last-month-2025
+goback.
+--- told is ambiguous
+--- out
+=== mdv-138 the same two items, neither used (GUID-E0DE015B, HRLHLHCLANU045F001)
+--- status 0 run yes compiled yes java yes
+$set identifierlen"30"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 02 customer-balance-of-last-month-2024 pic x value "1".
+ 02 customer-balance-of-last-month-2025 pic x value "2".
+
+procedure division.
+display g
+goback.
+--- out
+12
+=== mdv-036 the same two items in two groups, used with OF (GUID-E0DE015B, HRLHLHCLANU045F001)
+--- status 0 run yes compiled yes java yes
+$set identifierlen"30"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 02 customer-balance-of-last-month-2024 pic x value "1".
+01 h.
+ 02 customer-balance-of-last-month-2025 pic x value "2".
+procedure division.
+display customer-balance-of-last-month-2024 of g customer-balance-of-last-month-2024 of h
+goback.
+--- out
+12
+=== mdv-037 IDENTIFIERLEN"30": paragraphs (GUID-E0DE015B)
+--- status 0 run yes compiled yes java yes
+$set identifierlen"30"
+identification division.
+program-id. M.
+data division.
+procedure division.
+perform customer-balance-of-last-month-2025
+goback.
+customer-balance-of-last-month-2024.
+ display "P".
+--- out
+P
+=== mdv-139 IDENTIFIERLEN"30": sections (GUID-E0DE015B)
+--- status 0 run yes compiled yes java yes
+$set identifierlen"30"
+identification division.
+program-id. M.
+data division.
+procedure division.
+m section.
+m1. perform customer-balance-of-last-month-2025
+ goback.
+customer-balance-of-last-month-2024 section.
+s1. display "S".
+--- out
+S
+=== mdv-140 IDENTIFIERLEN"30": files (GUID-E0DE015B)
+--- status 0 run yes compiled yes java yes
+$set identifierlen"30"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select customer-balance-of-last-month-2024 assign to "o.txt".
+data division.
+file section.
+fd customer-balance-of-last-month-2025.
+01 r pic x(4).
+procedure division.
+open output customer-balance-of-last-month-2024
+move "ABCD" to r
+write r
+close customer-balance-of-last-month-2025
+goback.
+--- wrote o.txt "ABCD"
+--- out
+=== mdv-141 IDENTIFIERLEN"30": constants of level 78 (GUID-E0DE015B)
+--- status 0 run yes compiled yes java yes
+$set identifierlen"30"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+78 customer-balance-of-last-month-2024 value 7.
+01 n pic 9.
+procedure division.
+move customer-balance-of-last-month-2025 to n
+display n
+goback.
+--- out
+7
+=== mdv-142 IDENTIFIERLEN"30": condition-names (GUID-E0DE015B)
+--- status 0 run yes compiled yes java yes
+$set identifierlen"30"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 1.
+ 88 customer-balance-of-last-month-2024 value 1.
+procedure division.
+if customer-balance-of-last-month-2025 display "T" end-if
+goback.
+--- out
+T
+=== mdv-143 IDENTIFIERLEN"30": index-names (GUID-E0DE015B)
+--- status 0 run yes compiled yes java yes
+$set identifierlen"30"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t value "abc".
+ 02 e pic x occurs 3 indexed by customer-balance-of-last-month-2024.
+procedure division.
+set customer-balance-of-last-month-2025 to 2
+display e(customer-balance-of-last-month-2024)
+goback.
+--- out
+b
+=== mdv-144 IDENTIFIERLEN"30": mnemonic-names (GUID-E0DE015B)
+--- status 0 run yes compiled yes java yes
+$set identifierlen"30"
+identification division.
+program-id. M.
+environment division.
+special-names.
+console is customer-balance-of-last-month-2024.
+data division.
+procedure division.
+display "C" upon customer-balance-of-last-month-2025
+goback.
+--- out
+C
+=== mdv-146-performed IDENTIFIERLEN"30": two paragraphs of a section which become one, performed (GUID-E0DE015B, HRLHLHCLANU045F001)
+--- status stops run yes compiled yes java yes
+$set identifierlen"30"
+identification division.
+program-id. M.
+data division.
+procedure division.
+m section.
+m1. perform customer-balance-of-last-month-2024
+ goback.
+s section.
+customer-balance-of-last-month-2024. display "1".
+customer-balance-of-last-month-2025. display "2".
+--- told is ambiguous
+--- out
+=== mdv-146-not the same, neither performed (GUID-E0DE015B, HRLHLHCLANU045F001)
+--- status 0 run yes compiled yes java yes
+$set identifierlen"30"
+identification division.
+program-id. M.
+data division.
+procedure division.
+m section.
+m1. perform s
+ goback.
+s section.
+customer-balance-of-last-month-2024. display "1".
+customer-balance-of-last-month-2025. display "2".
+--- out
+1
+2
+=== mdv-147 IDENTIFIERLEN"30": MOVE CORRESPONDING of names which are the same after the cut (GUID-E0DE015B, HRLHLHPDF60U)
+--- status 0 run yes compiled yes java yes
+$set identifierlen"30"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 02 customer-balance-of-last-month-2024 pic x value "1".
+01 h.
+ 02 customer-balance-of-last-month-2025 pic x value "2".
+procedure division.
+move corresponding g to h
+display h
+goback.
+--- out
+1
+=== mdv-148-copy IDENTIFIERLEN"30": COPY REPLACING compares the whole words (HRLHLHCOMP02)
+--- status 0 run yes compiled yes java yes
+$set identifierlen"30"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+copy "r.cpy" replacing customer-balance-of-last-month-2024 by first-one customer-balance-of-last-month-2026 by other-one.
+procedure division.
+display first-one customer-balance-of-last-month-2025
+goback.
+--- preprocess
+--- given r.cpy
+01 customer-balance-of-last-month-2024 pic x value "1".
+01 customer-balance-of-last-month-2025 pic x value "2".
+--- out
+12
+=== mdv-148-replace IDENTIFIERLEN"30": REPLACE compares the whole words (HRLHLHCOMP03)
+--- status 0 run yes compiled yes java yes
+$set identifierlen"30"
+replace ==customer-balance-of-last-month-2024== by ==first-one==.
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 customer-balance-of-last-month-2024 pic x value "1".
+01 customer-balance-of-last-month-2025 pic x value "2".
+procedure division.
+display first-one customer-balance-of-last-month-2025
+goback.
+--- preprocess
+--- out
+12
+=== mdv-038-62 IDENTIFIERLEN"62": a use which differs after that many bytes (GUID-E0DE015B)
+--- status 0 run yes compiled yes java yes
+$set identifierlen"62"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 customer-balance-of-last-month-and-the-one-before-it-of-every--a pic x value "1".
+procedure division.
+display customer-balance-of-last-month-and-the-one-before-it-of-every--b
+goback.
+--- out
+1
+=== mdv-038-128 IDENTIFIERLEN"128": a use which differs after that many bytes (GUID-E0DE015B)
+--- status 0 run yes compiled yes java yes
+$set identifierlen"128"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 customer-balance-of-last-month-and-the-one-before-it-of-every-branch-and-every-customer-in-the-country-and-abroad-with-its-disco-a pic x value "1".
+procedure division.
+display customer-balance-of-last-month-and-the-one-before-it-of-every-branch-and-every-customer-in-the-country-and-abroad-with-its-disco-b
+goback.
+--- out
+1
+=== mdv-039-30 IDENTIFIERLEN"30" in UTF-8: the last byte which counts is within a character (GUID-E0DE015B)
+--- status stops run yes compiled yes java yes
+$set identifierlen"30"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a得意先別売上合計金額 pic x value "1".
+procedure division.
+display a得意先別売上合計金額
+goback.
+--- told is within a character, and the page does not tell what is left of it
+--- out
+=== mdv-039-31 IDENTIFIERLEN"31" in UTF-8: the last byte which counts is within a character (GUID-E0DE015B)
+--- status stops run yes compiled yes java yes
+$set identifierlen"31"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 得意先別売上合計金額得 pic x value "1".
+procedure division.
+display 得意先別売上合計金額得
+goback.
+--- told is within a character, and the page does not tell what is left of it
+--- out
+=== mdv-039-62 IDENTIFIERLEN"62" in UTF-8: the last byte which counts is within a character (GUID-E0DE015B)
+--- status stops run yes compiled yes java yes
+$set identifierlen"62"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a得意先別売上合計金額得意先別売上合計金額得 pic x value "1".
+procedure division.
+display a得意先別売上合計金額得意先別売上合計金額得
+goback.
+--- told is within a character, and the page does not tell what is left of it
+--- out
+=== mdv-039-128 IDENTIFIERLEN"128" in UTF-8: the last byte which counts is within a character (GUID-E0DE015B)
+--- status stops run yes compiled yes java yes
+$set identifierlen"128"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 得意先別売上合計金額得意先別売上合計金額得意先別売上合計金額得意先別売上合計金額得意先 pic x value "1".
+procedure division.
+display 得意先別売上合計金額得意先別売上合計金額得意先別売上合計金額得意先別売上合計金額得意先
+goback.
+--- told is within a character, and the page does not tell what is left of it
+--- out
+=== mdv-152-vc-2.1 IDENTIFIERLEN"30" of VC-2.1 (HRCDRHCDIR0W)
+--- status 0 run yes compiled yes java yes
+$set identifierlen"30"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 customer-balance-of-last-month-2024 pic x value "1".
+procedure division.
+display customer-balance-of-last-month-2025
+goback.
+--- release VC-2.1
+--- out
+1
+=== mdv-152-vc-2.2-u2 IDENTIFIERLEN"30" of VC-2.2-U2 (HRCDRHCDIR0W)
+--- status 0 run yes compiled yes java yes
+$set identifierlen"30"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 customer-balance-of-last-month-2024 pic x value "1".
+procedure division.
+display customer-balance-of-last-month-2025
+goback.
+--- release VC-2.2-U2
+--- out
+1
+=== mdv-152-sx-4.0-sp2 a word of 129 characters in a release without IDENTIFIERLEN (HRCDRHCDIR0W)
+--- status stops run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa pic x value "1".
+procedure division.
+display aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+goback.
+--- release SX-4.0-SP2
+--- told which has more than 128 bytes
+--- out
+=== mdv-153 IDENTIFIERLEN after the first line (GUID-E0DE015B)
+--- status stops run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+$SET identifierlen"30"
+working-storage section.
+01 a pic x value "1".
+procedure division.
+display a
+goback.
+--- told not before the first line
+--- out
+=== mdv-175 IDENTIFIERLEN"30": PROGRAM-ID with a longer word, called by its first 30 characters (GUID-E0DE015B, COBCH1006)
+--- status 0 run yes compiled yes java yes
+$set identifierlen"30"
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "CUSTOMER-BALANCE-OF-LAST-MONTH"
+goback.
+end program M.
+identification division.
+program-id. CUSTOMER-BALANCE-OF-LAST-MONTH-2024.
+data division.
+procedure division.
+display "SUB"
+goback.
+end program CUSTOMER-BALANCE-OF-LAST-MONTH-2024.
+--- out
+SUB
+=== mdv-176 the same, END PROGRAM with another word which is the same after the cut (GUID-E0DE015B, COBCH1006)
+--- status 0 run yes compiled yes java yes
+$set identifierlen"30"
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "CUSTOMER-BALANCE-OF-LAST-MONTH"
+goback.
+end program M.
+identification division.
+program-id. CUSTOMER-BALANCE-OF-LAST-MONTH-2024.
+data division.
+procedure division.
+display "SUB"
+goback.
+end program CUSTOMER-BALANCE-OF-LAST-MONTH-2025.
+--- out
+SUB
+=== mdv-177-call CALL of a literal with the whole word of PROGRAM-ID (HRCDRHCDIR99, HRLHLHPDF902)
+--- status stops run yes compiled yes java yes
+$set identifierlen"30"
+identification division.
+program-id. M.
+data division.
+procedure division.
+display "A"
+call "CUSTOMER-BALANCE-OF-LAST-MONTH-2024"
+goback.
+end program M.
+identification division.
+program-id. CUSTOMER-BALANCE-OF-LAST-MONTH-2024.
+data division.
+procedure division.
+display "SUB"
+goback.
+end program CUSTOMER-BALANCE-OF-LAST-MONTH-2024.
+--- told (UDI080 
+--- out
+=== mdv-177-item CALL of an item which can have the whole word (HRCDRHCDIR99, HRLHLHPDF902)
+--- status stops run yes compiled yes java yes
+$set identifierlen"30"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic x(40) value "CUSTOMER-BALANCE-OF-LAST-MONTH".
+procedure division.
+display "A"
+call n
+goback.
+end program M.
+identification division.
+program-id. CUSTOMER-BALANCE-OF-LAST-MONTH-2024.
+data division.
+procedure division.
+display "SUB"
+goback.
+end program CUSTOMER-BALANCE-OF-LAST-MONTH-2024.
+--- told not supported: CALL of a name in 
+--- out
+=== mdv-177-short CALL of an item which cannot have it (HRCDRHCDIR99, HRLHLHPDF902)
+--- status 0 run yes compiled yes java yes
+$set identifierlen"30"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic x(34) value "CUSTOMER-BALANCE-OF-LAST-MONTH".
+procedure division.
+call n
+goback.
+end program M.
+identification division.
+program-id. CUSTOMER-BALANCE-OF-LAST-MONTH-2024.
+data division.
+procedure division.
+display "SUB"
+goback.
+end program CUSTOMER-BALANCE-OF-LAST-MONTH-2024.
+--- out
+SUB
+=== mdv-177-cancel CANCEL of a literal with the whole word (HRCDRHCDIR99, HRLHLHPDF902)
+--- status stops run yes compiled yes java yes
+$set identifierlen"30"
+identification division.
+program-id. M.
+data division.
+procedure division.
+display "A"
+call "CUSTOMER-BALANCE-OF-LAST-MONTH"
+cancel "CUSTOMER-BALANCE-OF-LAST-MONTH-2024"
+goback.
+end program M.
+identification division.
+program-id. CUSTOMER-BALANCE-OF-LAST-MONTH-2024.
+data division.
+procedure division.
+display "SUB"
+goback.
+end program CUSTOMER-BALANCE-OF-LAST-MONTH-2024.
+--- told not supported: CANCEL of CUSTOMER-BALANCE-OF-LAST-MONTH-2024
+--- out
+=== mdv-177-entry SET ... TO ENTRY with the whole word (HRCDRHCDIR99, HRLHLHPDF902)
+--- status stops run yes compiled yes java yes
+$set identifierlen"30"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 p procedure-pointer.
+procedure division.
+display "A"
+set p to entry "CUSTOMER-BALANCE-OF-LAST-MONTH-2024"
+goback.
+end program M.
+identification division.
+program-id. CUSTOMER-BALANCE-OF-LAST-MONTH-2024.
+data division.
+procedure division.
+display "SUB"
+goback.
+end program CUSTOMER-BALANCE-OF-LAST-MONTH-2024.
+--- told not supported: SET ... TO ENTRY of CUSTOMER-BALANCE-OF-LAST-MONTH-2024
+--- out
+=== mdv-178 IDENTIFIERLEN"30": literals in PROGRAM-ID and ENTRY are not cut (GUID-E0DE015B, HRCDRHCDIR99)
+--- status 0 run yes compiled yes java yes
+$set identifierlen"30"
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "CUSTOMER-BALANCE-OF-LAST-MONTH-2024"
+call "CUSTOMER-BALANCE-OF-LAST-MONTH-2025"
+goback.
+end program M.
+identification division.
+program-id. "CUSTOMER-BALANCE-OF-LAST-MONTH-2024".
+data division.
+procedure division.
+display "SUB"
+exit program.
+entry "CUSTOMER-BALANCE-OF-LAST-MONTH-2025"
+display "ENT"
+exit program.
+end program "CUSTOMER-BALANCE-OF-LAST-MONTH-2024".
+--- out
+SUB
+ENT
+=== mdv-179 IDENTIFIERLEN"30": an EXTERNAL record of two programs, whose words are the same after the cut (HRLHLHPDF409, COBCH1006)
+--- status 0 run yes compiled yes java yes
+$set identifierlen"30"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 customer-balance-of-last-month-2024 pic x external.
+procedure division.
+move "X" to customer-balance-of-last-month-2024
+call "S"
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 customer-balance-of-last-month-2025 pic x external.
+procedure division.
+display customer-balance-of-last-month-2025
+goback.
+end program S.
+--- out
+X
+=== mdv-180 two EXTERNAL records of a program which are the same after the cut (HRLHLHPDF409)
+--- status stops run yes compiled yes java yes
+$set identifierlen"30"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 customer-balance-of-last-month-2024 pic x external.
+01 customer-balance-of-last-month-2025 pic x external.
+procedure division.
+display "A"
+goback.
+--- told those of a program have to differ (HRLHLHPDF409)
+--- out
+=== mdv-181 IDENTIFIERLEN"30": the literal of EXTERNAL AS is not cut (HRLHLHPDF409)
+--- status 0 run yes compiled yes java yes
+$set identifierlen"30"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x external as "CUSTOMER-BALANCE-OF-LAST-MONTH-2024".
+01 b pic x external as "CUSTOMER-BALANCE-OF-LAST-MONTH-2025".
+procedure division.
+move "X" to a
+move "Y" to b
+call "S"
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 c pic x external as "CUSTOMER-BALANCE-OF-LAST-MONTH-2025".
+01 d pic x external as "CUSTOMER-BALANCE-OF-LAST-MONTH-2024".
+procedure division.
+display c d
+goback.
+end program S.
+--- out
+YX
+=== mdv-182-word IDENTIFIERLEN"30": ASSIGN TO a longer word (GUID-E0DE015B, COBCH1006)
+--- status 0 run yes compiled yes java yes
+$set identifierlen"30" assign"external"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to customerbalanceofthelastmonths2024.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+procedure division.
+open output f
+move "ABCD" to r
+write r
+close f
+goback.
+--- wrote CUSTOMERBALANCEOFTHELASTMONTHS "ABCD"
+--- out
+=== mdv-182-literal IDENTIFIERLEN"30": ASSIGN TO a longer literal (GUID-E0DE015B, COBCH1006)
+--- status 0 run yes compiled yes java yes
+$set identifierlen"30"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "customerbalanceofthelastmonths2024".
+data division.
+file section.
+fd f.
+01 r pic x(4).
+procedure division.
+open output f
+move "ABCD" to r
+write r
+close f
+goback.
+--- wrote customerbalanceofthelastmonths2024 "ABCD"
+--- out
+=== mdv-183 IDENTIFIERLEN"30": the tags of XML and JSON GENERATE are the cut names (HRLHLHPDFC0G, GUID-EA039140, COBCH1006)
+--- status 0 run yes compiled yes java yes
+$set identifierlen"30"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 02 customer-balance-of-last-month-2024 pic x value "1".
+01 o pic x(120).
+01 l pic 999.
+procedure division.
+xml generate o from g count in l
+display o(1:l)
+json generate o from g count in l
+display o(1:l)
+goback.
+--- out
+<g><customer-balance-of-last-month>1</customer-balance-of-last-month></g>
+{"g":{"customer-balance-of-last-month":"1"}}
+=== mdv-184 a word which is longer than what counts does not stop the program (GUID-E0DE015B, COBCH1006)
+--- status 0 run yes compiled yes java yes
+$set identifierlen"30"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 customer-balance-of-last-month-2024 pic x value "1".
+procedure division.
+display customer-balance-of-last-month-2024
+goback.
+--- out
+1
+=== mdv-185 IDENTIFIERLEN"30" and words of 30 characters (GUID-E0DE015B)
+--- status 0 run yes compiled yes java yes
+$set identifierlen"30" assign"external"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 customerbalanceofthelastmonths pic x external.
+procedure division.
+move "X" to customerbalanceofthelastmonths
+call "CUSTOMER-BALANCE-OF-LAST-MONTH"
+goback.
+end program M.
+identification division.
+program-id. CUSTOMER-BALANCE-OF-LAST-MONTH.
+environment division.
+input-output section.
+file-control.
+select f assign to customerbalanceofthelastmonthx.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 customerbalanceofthelastmonths pic x external.
+procedure division.
+display customerbalanceofthelastmonths
+open output f
+move "ABCD" to r
+write r
+close f
+goback.
+end program CUSTOMER-BALANCE-OF-LAST-MONTH.
+--- wrote CUSTOMERBALANCEOFTHELASTMONTHX "ABCD"
+--- out
+X
+=== mdv-187-call CALL of a literal with the whole word of PROGRAM-ID of another source (HRCDRHCDIR99, HRLHLHPDF902)
+--- status stops run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+display "A"
+call "CUSTOMER-BALANCE-OF-LAST-MONTH-2024" on exception display "NONE" end-call
+goback.
+end program M.
+--- given SUB.cbl
+$set identifierlen"30"
+identification division.
+program-id. CUSTOMER-BALANCE-OF-LAST-MONTH-2024.
+data division.
+procedure division.
+display "SUB"
+goback.
+end program CUSTOMER-BALANCE-OF-LAST-MONTH-2024.
+--- told CALL of CUSTOMER-BALANCE-OF-LAST-MONTH-2024, the word of PROGRAM-ID which IDENTIFIERLEN"30" cuts to CUSTOMER-BALANCE-OF-LAST-MONTH 
+--- out
+=== mdv-187-cancel CANCEL of the same (HRCDRHCDIR99, HRLHLHPDF902)
+--- status stops run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+display "A"
+cancel "CUSTOMER-BALANCE-OF-LAST-MONTH-2024"
+goback.
+end program M.
+--- given SUB.cbl
+$set identifierlen"30"
+identification division.
+program-id. CUSTOMER-BALANCE-OF-LAST-MONTH-2024.
+data division.
+procedure division.
+display "SUB"
+goback.
+end program CUSTOMER-BALANCE-OF-LAST-MONTH-2024.
+--- told CANCEL of CUSTOMER-BALANCE-OF-LAST-MONTH-2024
+--- out
+=== mdv-187-item CALL of an item which can have the whole word of PROGRAM-ID of another source (HRCDRHCDIR99, HRLHLHPDF902)
+--- status stops run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic x(40) value "CUSTOMER-BALANCE-OF-LAST-MONTH".
+procedure division.
+display "A"
+call n
+goback.
+end program M.
+--- given SUB.cbl
+$set identifierlen"30"
+identification division.
+program-id. CUSTOMER-BALANCE-OF-LAST-MONTH-2024.
+data division.
+procedure division.
+display "SUB"
+goback.
+end program CUSTOMER-BALANCE-OF-LAST-MONTH-2024.
+--- told CALL of a name in 
+--- out
+=== mdv-187-cut CALL of the cut name of a program of another source (GUID-E0DE015B, COBCH1006)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "CUSTOMER-BALANCE-OF-LAST-MONTH"
+goback.
+end program M.
+--- given SUB.cbl
+$set identifierlen"30"
+identification division.
+program-id. CUSTOMER-BALANCE-OF-LAST-MONTH-2024.
+data division.
+procedure division.
+display "SUB"
+goback.
+end program CUSTOMER-BALANCE-OF-LAST-MONTH-2024.
+--- out
+SUB
+=== mdv-187-literal CALL of the whole name, which another program has by a literal, beside the cut one (HRCDRHCDIR99)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "CUSTOMER-BALANCE-OF-LAST-MONTH-2024"
+goback.
+end program M.
+identification division.
+program-id. "CUSTOMER-BALANCE-OF-LAST-MONTH-2024".
+data division.
+procedure division.
+display "WHOLE"
+goback.
+end program "CUSTOMER-BALANCE-OF-LAST-MONTH-2024".
+--- given SUB.cbl
+$set identifierlen"30"
+identification division.
+program-id. CUSTOMER-BALANCE-OF-LAST-MONTH-2024.
+data division.
+procedure division.
+display "SUB"
+goback.
+end program CUSTOMER-BALANCE-OF-LAST-MONTH-2024.
+--- out
+WHOLE
+=== mdv-188 IDENTIFIERLEN"30": PROGRAM-ID with a longer word and AS, called by the literal of AS (HRLHLHPDFX02)
+--- status 0 run yes compiled yes java yes
+$set identifierlen"30"
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "CUSTOMER-BALANCE-OF-LAST-MONTH-2024" on exception display "NONE" end-call
+call "EXT"
+goback.
+end program M.
+identification division.
+program-id. CUSTOMER-BALANCE-OF-LAST-MONTH-2024 as "EXT".
+data division.
+procedure division.
+display "SUB"
+goback.
+end program CUSTOMER-BALANCE-OF-LAST-MONTH-2024.
+--- out
+NONE
+SUB
+=== mdv-189-cut IDENTIFIERLEN"30": METHOD-ID with a longer word, INVOKE with its first 30 characters (GUID-E0DE015B, COBCH1006)
+--- status 0 run yes compiled yes java yes
+$set identifierlen"30"
+identification division.
+program-id. M.
+class-control.
+    Acc is class "acc".
+data division.
+working-storage section.
+01 o object reference.
+procedure division.
+display "A"
+invoke Acc "customer-balance-of-last-month"
+goback.
+end program M.
+identification division.
+class-id. Acc inherits from Base.
+class-control.
+    Base is class "base"
+    Acc is class "acc".
+class-object.
+method-id. customer-balance-of-last-month-2024.
+procedure division.
+display "IN"
+exit method.
+end method customer-balance-of-last-month-2024.
+end class-object.
+end class Acc.
+--- out
+A
+IN
+=== mdv-189-whole INVOKE with a literal which has the whole word of METHOD-ID: no method of that name (GUID-E0DE015B, HRCDRHCDIR99)
+--- status stops run yes compiled yes java yes
+$set identifierlen"30"
+identification division.
+program-id. M.
+class-control.
+    Acc is class "acc".
+data division.
+working-storage section.
+01 o object reference.
+procedure division.
+display "A"
+invoke Acc "customer-balance-of-last-month-2024"
+goback.
+end program M.
+identification division.
+class-id. Acc inherits from Base.
+class-control.
+    Base is class "base"
+    Acc is class "acc".
+class-object.
+method-id. customer-balance-of-last-month-2024.
+procedure division.
+display "IN"
+exit method.
+end method customer-balance-of-last-month-2024.
+end class-object.
+end class Acc.
+--- told does not understand "customer-balance-of-last-month-2024"
+--- out
+A

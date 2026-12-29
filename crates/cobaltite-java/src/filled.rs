@@ -16,14 +16,19 @@
 //!   and what is given BY REFERENCE or gets what RETURNING gives,
 //! - what is used before it is set, without a VALUE (`assigned.rs`),
 //! - what EXEC SQL sees with all the bits of its bytes.
+//!
+//! [MF] And items with digits and a sign which can be zero with the sign of a negative number, which an `int` has not
+//! (HRLHLHDPF60RS005): [`Translator::find_signed_zeros`].
 
 use std::collections::HashSet;
 
-use cobaltite_ir::{End, Operation, Passing, Place, Returning};
-use cobaltite_runtime::{Kind, Repr};
-use cobaltite_semantics::{ItemId, Section};
+use cobaltite_ir::{End, Expression, Given, Operand, Operation, Operator, Passing, Place, Returning};
+use cobaltite_runtime::{Decimal, Kind, Number, Repr};
+use cobaltite_semantics::ItemId;
 
-use crate::data::number_of_item;
+use crate::data::{description_of, number_of_item};
+use crate::numbers::decimals_of;
+use crate::places::number_of;
 use crate::Translator;
 
 impl Translator<'_> {
@@ -64,16 +69,110 @@ impl Translator<'_> {
         let p = self.program;
         let (given, is_read_inside) = self.given_to_others();
         let mut filled = p.filled.borrow_mut();
+        let is_mf = self.ir.rules.surroundings == cobaltite_rules::Surroundings::MicroFocus;
         for item in p.own_items.clone() {
-            if number_of_item(p, item).is_none_or(|n| n.repr != Repr::Binary) {
+            if number_of_item(p, item).is_none_or(|n| n.repr != Repr::Binary && !(is_mf && n.has_sign_of_zero())) {
                 continue;
             }
             let chain = self.fields.chain(p, item);
             let record = &p.items[chain[0]];
             let is_set = |i: &ItemId| self.fields.areas.filled.contains(i) || given.contains(i);
-            if record.section == Section::Linkage || (is_read_inside && record.file.is_some()) || chain.iter().any(is_set) {
+            if p.is_given(chain[0]) || (is_read_inside && record.file.is_some()) || chain.iter().any(is_set) {
                 filled.insert(item);
             }
+        }
+        if is_mf {
+            self.find_signed_zeros(&mut filled);
+        }
+    }
+
+    /// [MF] Adds the items which a MOVE or an arithmetic statement can set to zero with the sign of a negative number
+    /// (HRLHLHDPF60RS005): those which get fewer digits than a number can have, and those which get such a zero by MOVE.
+    fn find_signed_zeros(&self, found: &mut HashSet<ItemId>) {
+        loop {
+            let before = found.len();
+            for (o, _) in self.lowered_below().flat_map(|l| &l.blocks).flat_map(|b| &b.operations) {
+                match o {
+                    Operation::Move { from, to } => {
+                        let set = to.iter().filter(|t| signed_digits(t).is_some_and(|n| self.can_move_signed_zero(from, &n, t.size, found)));
+                        let set: Vec<ItemId> = set.filter_map(|t| self.own_description(t)).collect();
+                        found.extend(set);
+                    }
+                    Operation::Compute { value, stores, checked, unchecked, .. } => {
+                        let decimals = decimals_of(value, None);
+                        // Any number can become zero where the first digits are left out: without a size error and where its result is not
+                        // undefined, as for MOVE of a function (`Unchecked::CUT`).
+                        let cuts = |to: &Place| !checked && unchecked.undefined_for(&to.kind).is_none();
+                        let set = stores.iter().filter(|s| {
+                            let Some(n) = signed_digits(&s.to) else { return false };
+                            let e = s.with.as_ref().unwrap_or(value);
+                            if let Expression::Number(literal) = e {
+                                return becomes_signed_zero(*literal, &n, s.to.size);
+                            }
+                            let loses = decimals_of(e, decimals).is_none_or(|d| d > n.scale) || cuts(&s.to);
+                            loses && (can_be_negative(e) || s.with.is_some() && can_be_negative(value))
+                        });
+                        found.extend(set.filter_map(|s| self.own_description(&s.to)));
+                    }
+                    Operation::Divide { dividend, divisor, quotient, remainder, .. } if can_be_negative(dividend) || can_be_negative(divisor) => {
+                        found.extend([&quotient.to, remainder].into_iter().filter(|t| signed_digits(t).is_some()).filter_map(|t| self.own_description(t)));
+                    }
+                    _ => {}
+                }
+            }
+            if found.len() == before {
+                return;
+            }
+        }
+    }
+
+    /// The item of this program which describes a place.
+    fn own_description(&self, p: &Place) -> Option<ItemId> {
+        p.item.filter(|i| self.program.has(*i)).map(|i| description_of(self.program, i))
+    }
+
+    fn can_move_signed_zero(&self, from: &Operand, to: &Number, size: usize, found: &HashSet<ItemId>) -> bool {
+        let p = match from {
+            Operand::Number(n, _) => return becomes_signed_zero(*n, to, size),
+            Operand::Item(p) => p,
+            _ => return false,
+        };
+        let Some(n) = number_of(p) else { return p.is_float() || p.kind.numeric_editing().is_some_and(|e| e.has_sign()) };
+        let is_cut = n.scale > to.scale || n.digits as i32 - n.scale > to.digits as i32 - to.scale || !n.has_sign_of_zero();
+        // An item of a program around this one is not looked at.
+        let has_it = || self.own_description(p).is_none_or(|i| found.contains(&i));
+        n.signed && (is_cut || has_it())
+    }
+}
+
+/// The number of an item which has the sign of zero.
+fn signed_digits(p: &Place) -> Option<Number> {
+    number_of(p).filter(|n| n.has_sign_of_zero())
+}
+
+fn becomes_signed_zero(literal: Decimal, to: &Number, size: usize) -> bool {
+    let mut bytes = vec![0; size];
+    to.put(&mut bytes, literal, false, false);
+    literal.value < 0 && to.get(&bytes).is_ok_and(Decimal::is_zero)
+}
+
+/// Whether the value of an expression can be below zero, as far as its items tell.
+fn can_be_negative(e: &Expression) -> bool {
+    let of_item = |p: &Place| number_of(p).is_none_or(|n| n.signed);
+    match e {
+        Expression::Number(n) => n.value < 0,
+        Expression::Item(p) => of_item(p),
+        // The caller looks at it by itself.
+        Expression::Value(_) => false,
+        Expression::Float(_) | Expression::Negate(_) => true,
+        Expression::Binary { operator: Operator::Subtract, .. } => true,
+        Expression::Binary { left, right, .. } => can_be_negative(left) || can_be_negative(right),
+        Expression::Function(f) => {
+            f.numbers.is_empty()
+                || f.numbers.iter().any(|n| match n {
+                    Given::One(e) => can_be_negative(e),
+                    Given::Every(every) => of_item(&every.place),
+                })
         }
     }
 }

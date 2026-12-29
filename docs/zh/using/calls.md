@@ -248,7 +248,7 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
 | 什么也不做的 `IF`，如 `IF E(I) = 1 CONTINUE END-IF`，而条件无法求值 | 略去条件 | 条件的消息，例如下标为 0 时（HRLHLHPDF90A） | 改正下标或数据项，或去掉该 `IF` |
 | 对描述与参数不同的数据项，或对 `BY REFERENCE` 的参数使用 `BY VALUE` | 执行该 `CALL`，或 `cobaltite java` 拒绝该程序 | 在 `CALL` 处 `B is passed BY VALUE, but is not described as the parameter X`（HRLHLHPDF804） | 把两者描述成一致 |
 | 对于 IBM，`RETURNING L` 而程序在到达 `GOBACK` 之前没有设置 `L` | 返回 0；如果没有任何语句设置它，`cobaltite java` 现在仍与以前一样拒绝该程序 | 在其 `GOBACK` 处 `L does not have a valid number in it`（Enterprise COBOL for z/OS 6.5 Language Reference，第 332 页） | 在 `GOBACK` 之前设置 `L` |
-| `LINAGE` 所用的数据项中没有数值 | 页无效，或文件未打开 | 在 `OPEN` 或 `WRITE` 处说明该数据项不是数值（HRLHLHPDF40E） | 在 `OPEN` 之前给该数据项赋值 |
+| `LINAGE` 所用的数据项中没有数值 | 页无效 | 在 `OPEN` 或转到下一页的 `WRITE` 处说明该数据项不是数值（HRLHLHPDF40E） | 在 `OPEN` 之前给该数据项赋值 |
 | 错误的 `USE FOR DEBUGGING`，例如对一个过程写了两个 | 不作说明地略去 | `cobaltite java` 以 `run` 的消息拒绝该程序 | 改正该语句 |
 
 - **有三类程序在 Java 中尚不能与 `run` 一样执行：**
@@ -256,6 +256,57 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
   - 第一个程序也被调用，由它自己或由排在它之后的程序调用：`run` 不带参数启动它，而它的类没有 `main`。请把调用它的程序放在最前，或用 `cobaltite run` 启动它。
   - 第一个程序使用参数，而类库可以调用程序，例如有 `entryCallback` 时：该类在第一条语句之前以 `not supported in Java: T, which the program was called without, is used, and the class library can call programs too` 停止。请从调用它的程序开始运行。
 - **把被调用的程序逐个翻译的人** 得到的类与以前作用相同：只有它们自己的 `main` 没有参数。调用该类的 Java 代码或翻译出的程序会给出参数。
+
+<a id="a-program-with-a-name-after-as"></a>
+## AS 后带有名称的程序
+
+**`PROGRAM-ID. S AS "OTHER"` 让程序对系统的名称是 `OTHER`（HRLHLHPDFX02）：`CALL "OTHER"` 和 `CANCEL "OTHER"` 能找到它，`CALL "S"` 找不到。** `run`、编译后的程序、Java、`check`、`analyze`、`export` 和 `find` 都一样。GnuCOBOL 也是如此。
+
+- **受影响的人：** 源程序用 `AS` 之前的名称调用这种程序的人。以前可以运行，现在找不到该程序：运行停止并显示 `there is no program "S"`，或者执行 `ON EXCEPTION`。
+- **同样受影响的人：** 使用 `cobaltite java` 为这种程序生成的类的人。以前是 `S.java` 中的 `S`，现在是 `Other.java` 中的 `Other`。请用 `java Other` 启动，在自己的 Java 代码中写 `Other`；以前翻译出的 `S.java` 可以删除。
+- **办法：** 用 `AS` 之后的字面量调用，或者去掉 `AS`。
+- 如果指令 `MAPNAME` 会改变 `AS` 后的名称，例如 `AS "MY-PROG"`，则在运行前拒绝：`PROGRAM-ID S AS "MY-PROG" with MAPNAME, which would make it MY0PROG`。请使用以字母开头、最多 8 个字母和数字的名称。
+
+这个程序显示 `CALLED`，其翻译结果有类 `Main` 和 `Other`：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       PROCEDURE DIVISION.
+           CALL "OTHER"
+           STOP RUN.
+       END PROGRAM MAIN.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. S AS "OTHER".
+       PROCEDURE DIVISION.
+           DISPLAY "CALLED"
+           GOBACK.
+       END PROGRAM S.
+```
+
+```
+cobaltite java --dialect MF -o out MAIN.cbl
+```
+
+## 两个 EXTERNAL 描述的外部名相同
+
+**一个程序中各个 `EXTERNAL` 记录和文件的外部名必须不同（HRLHLHPDF409）。** 外部名是 `AS` 或 `BY` 之后的文字，没有时是记录或文件的名字；不区分大小写。
+
+- **受影响的程序：** Micro Focus 程序中同时有 `01 R1 PIC X EXTERNAL AS "SHARED".` 和 `01 R2 PIC X EXTERNAL AS "SHARED".`，或同一个 `EXTERNAL` 记录出现两次，例如同一个副本文件被复制了两次。以前能运行，两者共用一块存储。现在在运行之前被拒绝：`R2 has the external name SHARED, as R1 has`。
+- **办法：** 给其中一个在 `AS` 之后写另一个名字，或去掉第二个。要对一块存储作两种描述，请写 `01 R2 REDEFINES R1.`
+- 不同的程序可以有相同的外部名，包括一个程序包含另一个的情形：它们正是这样共用记录的。
+
+<a id="a-program-named-by-a-literal-with-a-prefix"></a>
+## 用带前缀的字面量命名的程序
+
+**`PROGRAM-ID. z"SUB".`、`c"SUB"` 和 `x"535542"` 把程序命名为 SUB，`ENTRY z"E1"` 把入口点命名为 E1，与 `CALL` 中相同（HRLHLHPDFX02、HRLHLHPDF902）。** IBM 和 GnuCOBOL 有 `Z"SUB"` 和 `X"535542"` 这两种写法，它们的 `PROGRAM-ID` 也是如此。较早的构建把前缀当作程序名的一部分，把 null 当作入口点名的一部分，所以没有 `CALL` 能找到它们。
+
+| 源程序中有 | 较早的构建 | 现在 | 怎么办 |
+| --- | --- | --- | --- |
+| `PROGRAM-ID. z"SUB".` 和 `CALL "SUB"` | 找不到程序：运行停止，或执行 `ON EXCEPTION` | 调用 SUB；在 Java 中它的类是 `Sub` | 启动或引用 Java 类时用 `Sub` |
+| S 的调用原型和 `CALL z"S" USING V` | `V` 按没有原型时的方式传递 | `V` 按原型传递，形参为 `BY VALUE` 时就是 `BY VALUE`；与原型不符的 `CALL` 被拒绝（`UCA030`） | 使 `CALL` 与原型一致 |
+| `PROGRAM-ID. c"SUB\n".`、`ENTRY c"E\n"`，或没有字符的名称 `x"00"` | 程序运行 | 在运行任何内容之前拒绝：`a name cannot have the character X"0A"`、`the literal has no character of a name` | 从名称中去掉该字符。IBM 和 GnuCOBOL 的 `X"5355420A"` 和 `X"00"` 也是如此 |
+| 一个程序中有 `ENTRY "E1"` 和 `ENTRY z"E1"` | 两个入口点 | `ENTRY E1 twice in the program` | 给其中一个换名 |
 
 <a id="the-version"></a>
 ## 版本

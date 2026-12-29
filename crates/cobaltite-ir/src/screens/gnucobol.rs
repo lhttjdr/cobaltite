@@ -286,6 +286,7 @@ impl Lowerer<'_> {
             cursor: self.special_item("cursorIs", &[4, 6])?,
             comma_is_point: self.program.pictures.decimal_point_is_comma,
             timeout,
+            is_time_out: false,
         };
         self.add(Operation::AcceptOnScreen(Box::new(form)), s);
         let failed = if phrase.has_child("onEscape") { "onEscape" } else { "onException" };

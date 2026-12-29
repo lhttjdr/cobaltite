@@ -1,0 +1,1 @@
+was executed after its PREPARE with RELEASE_CURSOR=YES, with which "the statement has to be prepared again before each execution"

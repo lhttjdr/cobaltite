@@ -6,10 +6,11 @@ use std::ops::Range;
 use std::rc::Rc;
 
 use cobaltite_description::sql::{self, Memory, Seen};
-use cobaltite_ir::{declared_uses, Address, AreasUse, Argument, Expression, Passing, Place, Position, Returning, Sql, SqlAction, Subscript};
+use cobaltite_ir::{declared_uses, occurrence, Address, Area, AreasUse, Argument, Expression, Passing, Place, Position, Returning, Sql, SqlAction, Subscript};
 use cobaltite_runtime::statements::Wrong;
 use cobaltite_runtime::{Decimal, Kind};
 
+use crate::memory::STORAGE;
 use crate::{Machine, Problem, Result1};
 
 pub(crate) use sql::Session;
@@ -78,6 +79,10 @@ impl Memory for Machine<'_> {
     }
 
     fn size(&self, p: &Place) -> Result<usize, Wrong> {
+        // Of what SET DESCRIPTOR kept, also where its storage is gone: DATA without REF has its values.
+        if matches!(p.area, Area::Address(_)) {
+            return Ok(p.size);
+        }
         Ok(self.range(p).map_err(to_wrong)?.len())
     }
 
@@ -147,6 +152,35 @@ impl Memory for Machine<'_> {
         let first = Subscript { value: Expression::Number(Decimal::new(1, 0)), max: count, stride: size, within: None };
         Place { size, kind: Rc::new(kind), subscripts: vec![first], ..p.clone() }
     }
+
+    fn lasting(&self, p: &Place, occurs: Option<u64>) -> Result<Place, Wrong> {
+        if matches!(p.area, Area::Address(_)) {
+            return Ok(p.clone());
+        }
+        let at = |p: &Place| self.range(p).map_err(to_wrong);
+        // A table, whose elements are one after the other.
+        let (all, size, subscripts) = match occurs.filter(|_| !p.subscripts.is_empty()) {
+            Some(count) => {
+                let first = at(&occurrence(p, 1))?;
+                let stride = if count > 1 { at(&occurrence(p, 2))?.start - first.start } else { first.len() };
+                let element = Subscript { value: Expression::Number(Decimal::new(1, 0)), max: count, stride, within: None };
+                (first.start..first.start + (count.max(1) as usize - 1) * stride + first.len(), first.len(), vec![element])
+            }
+            None => {
+                let all = at(p)?;
+                (all.clone(), all.len(), Vec::new())
+            }
+        };
+        let area = Area::Address(self.addresses.borrow().hold(all));
+        Ok(Place { name: p.name.clone(), area, address: 0, size, kind: p.kind.clone(), subscripts, cut: None, slides: None, part: None, item: None })
+    }
+
+    fn is_there(&self, p: &Place) -> bool {
+        match p.area {
+            Area::Address(address) => self.addresses.borrow().is_there(address),
+            _ => true,
+        }
+    }
 }
 
 impl Machine<'_> {
@@ -161,7 +195,7 @@ impl Machine<'_> {
 
     /// The integer in an argument of a routine of SQLLIB.
     fn oracle_argument(&self, a: &Argument, what: &str) -> Result1<i128> {
-        let value = self.evaluate(&Expression::Item(a.place.clone()))?;
+        let value = self.memory.during(STORAGE, || self.evaluate(&Expression::Item(a.place.clone())))?;
         value.to_integer().ok_or_else(|| Problem::Text(format!("{what} {} is not an integer", a.place.name)))
     }
 
@@ -169,7 +203,7 @@ impl Machine<'_> {
     fn oracle_handle(&self, a: &Argument, what: &str) -> Result1<u64> {
         let range = self.range(&a.place)?;
         self.unknown.check(range.clone(), &a.place.name).map_err(Problem::Text)?;
-        sql::handle_in(&a.place.kind, &self.memory[range], what).map_err(Problem::Text)
+        sql::handle_in(&a.place.kind, self.memory.during(STORAGE, || &self.memory[range]), what).map_err(Problem::Text)
     }
 
     /// The runtime context of CALL "SQLROWIDGET", `None` for the default one: a null address, as
@@ -181,7 +215,7 @@ impl Machine<'_> {
         }
         let range = self.range(&a.place)?;
         self.unknown.check(range.clone(), &a.place.name).map_err(Problem::Text)?;
-        let bytes = &self.memory[range];
+        let bytes = self.memory.during(STORAGE, || &self.memory[range]);
         match a.passing {
             Passing::Value(_) => sql::default_context_in(&a.place.kind, bytes).map(|()| None),
             _ => sql::context_in(&a.place.kind, bytes).map(Some),
@@ -357,8 +391,9 @@ impl Machine<'_> {
         let d = self.described.as_mut().expect("it is there");
         d.answers = given;
         if let (Some(all), Some(Seen { dynamic, executes, values, code, partial, ending })) = (d.statements.as_mut(), seen) {
-            // Who looks at the statements does not see the password of a CONNECT.
-            let (position, text) = (position.clone(), cobaltite_rules::password::in_statement(&s.text).into_owned());
+            // Who looks at the statements does not see a password.
+            let shown = |t: &str| cobaltite_rules::password::in_statement(t).into_owned();
+            let (position, text, dynamic, executes) = (position.clone(), shown(&s.text), dynamic.as_deref().map(shown), executes.as_deref().map(shown));
             all.push(Statement { program: id, position, step: s.step, text, dynamic, executes, values, code, partial, ending });
         }
         result.map_err(|w| match w {

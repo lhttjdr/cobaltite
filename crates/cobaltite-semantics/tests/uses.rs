@@ -4,9 +4,13 @@ use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
 use cobaltite_semantics::*;
 
 fn analyzed(data: &str, procedure: &str, options: Options) -> Model {
+    analyzed_with("ASSIGN TO WS-PATH", data, procedure, options)
+}
+
+fn analyzed_with(assign: &str, data: &str, procedure: &str, options: Options) -> Model {
     let source = format!(
         "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
-         SELECT F ASSIGN TO WS-PATH FILE STATUS IS WS-FS.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n01 F-REC PIC X(9).\n\
+         SELECT F {assign} FILE STATUS IS WS-FS.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n01 F-REC PIC X(9).\n\
          WORKING-STORAGE SECTION.\n01 WS-PATH PIC X(9).\n01 WS-FS PIC XX.\n{data}\n\
          LINKAGE SECTION.\n01 LK PIC 9.\nPROCEDURE DIVISION.\n{procedure}\n"
     );
@@ -79,6 +83,9 @@ fn the_name_of_a_file_by_file_id_hrlhlhpdf40s() {
 #[test]
 fn items_never_given_a_value() {
     check("DISPLAY A.", &[NEVER]);
+    // [MF] EXHIBIT shows its items as DISPLAY does (HRLHLHPDF906).
+    check("EXHIBIT NAMED A.", &[NEVER]);
+    check("MOVE 1 TO A. EXHIBIT CHANGED A.", &[]);
     check("DISPLAY V.", &[]);
     check("ADD 1 TO A. DISPLAY A.", &[NEVER]);
     check("IF A = 1 DISPLAY 'X'.", &[NEVER]);
@@ -107,7 +114,8 @@ fn items_used_too_early() {
     check("PERFORM VARYING A FROM 1 BY 1 UNTIL A > 5 CONTINUE END-PERFORM.", &[]);
     check("PERFORM UNTIL A = 5 MOVE 5 TO A END-PERFORM.", &[]);
     check("PERFORM P WITH TEST AFTER UNTIL A = 5. STOP RUN.\nP. MOVE 5 TO A.", &[]);
-    check("STRING V DELIMITED BY SIZE INTO WS-PATH WITH POINTER A.", &["WS-PATH is given a value, but it is never used", NEVER]);
+    // A holds 1 more than the size of WS-PATH (SC27-8713-03, p. 458).
+    check_with(&ITEMS.replace("A PIC 9.", "A PIC 99."), "STRING V DELIMITED BY SIZE INTO WS-PATH WITH POINTER A.", &["WS-PATH is given a value, but it is never used", NEVER]);
     check("UNSTRING WS-PATH DELIMITED BY ',' INTO A B. DISPLAY A B.", &["WS-PATH is used, but never given a value"]);
 }
 
@@ -123,6 +131,15 @@ fn groups() {
     check_with(data, "MOVE 1 TO E (2). DISPLAY E (1). DISPLAY N.", &["N is used, but never given a value"]);
     // The qualifier does not use the group.
     check_with(data, "MOVE 1 TO A OF G.", &[UNUSED]);
+}
+
+/// INITIALIZE with REPLACING gives a value only to the items of the categories (HRLHLHPDF90B; docs/using/unused-values.md).
+#[test]
+fn initialize_replacing_by_category_hrlhlhpdf90b() {
+    let data = "01 G.\n  05 A PIC 9.\n  05 B PIC X.\n  05 FILLER PIC 9.";
+    check_with(data, "INITIALIZE G REPLACING NUMERIC DATA BY 5. DISPLAY A.", &[]);
+    check_with(data, "INITIALIZE G REPLACING NUMERIC DATA BY 5. DISPLAY A B.", &["B is used, but never given a value"]);
+    check_with(data, "INITIALIZE B REPLACING NUMERIC DATA BY 5. DISPLAY B.", &["B is used, but never given a value"]);
 }
 
 #[test]
@@ -189,6 +206,16 @@ fn files() {
         let m = analyzed(ITEMS, "MOVE 'X' TO WS-PATH. OPEN INPUT F.", Options::of(dialect));
         let found: Vec<&str> = m.programs[0].issues.iter().map(|i| i.text.as_str()).collect();
         assert_eq!(found, expected);
+    }
+}
+
+/// [MF] The item after DISK FROM has the name of the file at OPEN (HRLHLHPDF209), so that its value is used, also behind a qualifier.
+#[test]
+fn item_of_disk_from_is_used_hrlhlhpdf209() {
+    for (assign, item) in [("ASSIGN TO DISK FROM WS-PATH", "WS-PATH"), ("ASSIGN TO DISK FROM P OF G", "P OF G")] {
+        let m = analyzed_with(assign, "01 G.\n  05 P PIC X(9).", &format!("MOVE 'X' TO {item}. OPEN INPUT F."), Options::of(Dialect::MicroFocus));
+        let found: Vec<&str> = m.programs[0].issues.iter().map(|i| i.text.as_str()).filter(|t| t.contains("never used")).collect();
+        assert_eq!(found, Vec::<&str>::new(), "{assign}");
     }
 }
 
@@ -367,6 +394,10 @@ fn how_statements_use_names() {
     // Its length is not its value.
     check("MOVE 1 TO A. MOVE LENGTH OF A TO V. DISPLAY V.", &[UNUSED]);
     check("MOVE LENGTH OF A TO V. DISPLAY V A.", &[NEVER]);
+    // So with the function (HRLHLHPDF70O); what tells which part is taken is read.
+    check("MOVE 1 TO A. MOVE FUNCTION LENGTH(A) TO V. DISPLAY V.", &[UNUSED]);
+    check("MOVE FUNCTION LENGTH(A) TO V. DISPLAY V A.", &[NEVER]);
+    check("MOVE FUNCTION LENGTH(V(1:A)) TO V. DISPLAY V.", &[NEVER]);
     check("EXEC CICS SEND TEXT FROM(V) LENGTH(LENGTH OF A) END-EXEC. DISPLAY A.", &[NEVER]);
     check("EXEC CICS READ FILE('X') INTO(WS-PATH) RIDFLD(V) RESP2(A) END-EXEC. DISPLAY WS-PATH.", &[UNUSED]);
     check("CALL 'X' USING BY CONTENT LENGTH OF A.", &[]);
@@ -651,6 +682,12 @@ fn names_after_a_group_hrlhlhclanu045f001() {
         ("ADD 1 TO #.", &[unused]),
         ("MOVE 3 TO #. DISPLAY #.", &[]),
         ("DISPLAY #.", &["E is used, but never given a value"]),
+        ("MULTIPLY 2 BY #.", &[unused]),
+        ("DIVIDE 2 INTO #.", &[unused]),
+        ("MULTIPLY I BY 2 GIVING #. DISPLAY H(1).", &[unused, never]),
+        ("DIVIDE I BY 2 GIVING I REMAINDER #. DISPLAY H(1).", &[unused, never]),
+        ("ACCEPT # FROM DAY-OF-WEEK. DISPLAY H(1).", &[unused, never]),
+        ("INSPECT I TALLYING # FOR ALL '1'.", &[unused]),
     ] {
         assert_eq!(issues(&statement.replace('#', "T(I)::E(2)")), expected, "{statement}");
         assert_eq!(issues(&statement.replace('#', "E(I 2)")), expected, "{statement}");
@@ -709,4 +746,111 @@ fn assign_to_dynamic_reads_the_item_hrlhlhpdf209() {
         assert_eq!(of("DYNAMIC F-NAME", options), ["F-NAME Read"]);
     }
     assert_eq!(of("F-NAME", Options::of(Dialect::Ibm)), [""; 0]);
+}
+
+/// Two operands which share storage by their descriptions: undefined for Micro Focus (HRLHLHDPF60RU031, HRLHLHPDFC0B, HRLHLHPDF90C)
+/// and IBM (pp. 326 and 327 of the Language Reference of Enterprise COBOL 6.4). Nothing is told where only the run can know it.
+#[test]
+fn operands_which_share_storage_hrlhlhdpf60ru031() {
+    let told = |dialect: Dialect, statement: &str| -> Vec<String> {
+        let data = "01 X PIC X(8).\n01 XR REDEFINES X.\n 02 XA PIC X(2).\n 02 XB PIC X(6).\n01 Y PIC X(8).\n01 N PIC 9(4).\n01 NR REDEFINES N.\n 02 N1 PIC 99.\n 02 N2 PIC 99.\n01 N9 REDEFINES N PIC 9(4).\n01 NX REDEFINES N PIC X(4).\n01 XJ REDEFINES X PIC X(8) JUSTIFIED.\n01 M PIC 9.\n01 T.\n 02 TE PIC X OCCURS 8.\n01 I PIC 9.";
+        analyzed(data, statement, Options::of(dialect)).programs[0]
+            .issues
+            .iter()
+            .filter(|i| i.id == "check.storage.shared")
+            .map(|i| {
+                assert!(i.text.contains("URR061"), "{}", i.text);
+                i.text.split(',').next().unwrap().to_string()
+            })
+            .collect()
+    };
+    let (mf, ibm) = (Dialect::MicroFocus, Dialect::Ibm);
+    for (statement, in_mf, in_ibm) in [
+        ("MOVE XB TO X.", "MOVE with XB and X", "MOVE with XB and X"),
+        ("ADD N1 TO N.", "ADD with N1 and N", "ADD with N1 and N"),
+        ("STRING XB DELIMITED BY SIZE INTO X.", "STRING with XB and X", "STRING with XB and X"),
+        ("UNSTRING X DELIMITED BY 'c' INTO XB Y.", "UNSTRING with X and XB", "UNSTRING with X and XB"),
+        ("INSPECT X REPLACING ALL 'a' BY XA.", "INSPECT with XA and X", "INSPECT with XA and X"),
+        // The same byte: another data description entry for Micro Focus, told by IBM.
+        ("MOVE XA TO X.", "MOVE with XA and X", ""),
+        ("MOVE XR TO XA.", "MOVE with XR and XA", ""),
+        ("MOVE X TO XR.", "MOVE with X and XR", ""),
+        // Depends on BYTE-MODE-MOVE; and on the characters.
+        ("MOVE X TO XB.", "", ""),
+        ("MOVE X TO X.", "", ""),
+        ("ADD N TO N.", "", ""),
+        ("MOVE XA TO XB.", "", ""),
+        ("MOVE XB TO Y.", "", ""),
+        // To the end of a justified item, and a number to characters: no such MOVE is told by IBM.
+        ("MOVE XA TO XJ.", "MOVE with XA and XJ", "MOVE with XA and XJ"),
+        ("MOVE N TO NX.", "MOVE with N and NX", "MOVE with N and NX"),
+        // Each a statement of its own for Micro Focus (HRLHLHDPF60RU032); all operands for IBM (p. 326).
+        ("ADD 1 TO N N9.", "", "ADD with N9 and N"),
+        // What only gets something, and one counter twice.
+        ("INSPECT Y TALLYING M FOR ALL 'a' M FOR ALL 'b'.", "", ""),
+        ("UNSTRING Y DELIMITED BY 'c' INTO X COUNT IN M X COUNT IN M.", "", ""),
+        ("MOVE XB(1:2) TO X.", "", ""),
+        ("MOVE TE(I) TO TE(1).", "", ""),
+    ] {
+        for (dialect, expected) in [(mf, in_mf), (ibm, in_ibm)] {
+            assert_eq!(told(dialect, statement).join("; "), expected, "{dialect:?} {statement}");
+        }
+        assert!(told(Dialect::GnuCobol, statement).is_empty(), "{statement}");
+    }
+}
+
+/// Of the statements for files only the record with FROM or INTO is a pair (HRLHLHPDFB02, HRLHLHPDFB04, HRLHLHPDFC0E, HRLHLHPDFB03,
+/// HRLHLHPDFB05): not FILE STATUS, the lines of ADVANCING, or the item with the length of the record.
+#[test]
+fn records_which_share_storage_hrlhlhpdfb02_hrlhlhpdfb04_hrlhlhpdfc0e_hrlhlhpdfb03_hrlhlhpdfb05() {
+    let told = |dialect: Dialect, statement: &str| -> Vec<String> {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+             SELECT F ASSIGN TO 'F' FILE STATUS IS FS.\nSELECT S ASSIGN TO 'S'.\nSELECT O ASSIGN TO 'O' FILE STATUS IS R2.\n\
+             DATA DIVISION.\nFILE SECTION.\nFD F RECORD VARYING FROM 1 TO 8 DEPENDING ON LEN.\n01 R.\n 02 RA PIC X(6).\n 02 RN PIC 99.\n01 R2 PIC XX.\n\
+             SD S.\n01 SR.\n 02 SA PIC X(4).\n 02 SB PIC X(4).\nFD O.\n01 OREC PIC X(8).\n\
+             WORKING-STORAGE SECTION.\n01 WS.\n 02 WA PIC X(4).\n 02 LEN PIC 99.\n 02 FS PIC XX.\n01 LINE-AREA.\n 02 LA PIC X(6).\n 02 SPACING-N PIC 99.\n\
+             PROCEDURE DIVISION.\n{statement}\n"
+        );
+        let results = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap().parse_string(&source);
+        assert!(results.valid, "{:?}\n{source}", results.errors);
+        let m = analyze(&results.tree.unwrap(), Options::of(dialect));
+        let shared = m.programs[0].issues.iter().filter(|i| i.id == "check.storage.shared");
+        shared.map(|i| i.text.split(',').next().unwrap().to_string()).collect()
+    };
+    for (statement, expected) in [
+        ("READ F INTO RA AT END CONTINUE.", "READ with R and RA"),
+        ("READ F INTO R AT END CONTINUE.", "READ with R and R"),
+        // FILE STATUS and the length are in WS; the FILE STATUS of O is in the record of F.
+        ("READ F INTO WS AT END CONTINUE.", ""),
+        ("READ O INTO R AT END CONTINUE.", ""),
+        ("READ F AT END CONTINUE.", ""),
+        ("RETURN S INTO SB AT END CONTINUE.", "RETURN with SR and SB"),
+        ("RETURN S INTO WS AT END CONTINUE.", ""),
+        ("WRITE R FROM RA.", "WRITE with RA and R"),
+        ("WRITE R FROM R.", "WRITE with R and R"),
+        ("WRITE R FROM R2 AFTER ADVANCING SPACING-N LINES.", "WRITE with R2 and R"),
+        ("WRITE R FROM LINE-AREA AFTER ADVANCING SPACING-N LINES.", ""),
+        ("WRITE R AFTER ADVANCING RN LINES.", ""),
+        ("WRITE R FROM LINE-AREA AFTER ADVANCING RN LINES.", ""),
+        ("REWRITE R FROM RA.", "REWRITE with RA and R"),
+        ("REWRITE R FROM WS.", ""),
+        ("REWRITE R.", ""),
+        ("RELEASE SR FROM SB.", "RELEASE with SB and SR"),
+        ("RELEASE SR FROM WS.", ""),
+        ("RELEASE SR.", ""),
+    ] {
+        for dialect in [Dialect::MicroFocus, Dialect::Ibm] {
+            assert_eq!(told(dialect, statement).join("; "), expected, "{dialect:?} {statement}");
+        }
+        assert!(told(Dialect::GnuCobol, statement).is_empty(), "{statement}");
+    }
+}
+
+/// ACCEPT with TIME-OUT AFTER reads the item of the time and gives a value to that which is typed (HRLHLHPDF801 of
+/// Enterprise Developer 2.1).
+#[test]
+fn time_out_of_accept_hrlhlhpdf801() {
+    check("ACCEPT A AT 0101 WITH TIME-OUT AFTER B.", &[UNUSED, "B is used, but never given a value"]);
+    check("MOVE 5 TO B. ACCEPT A AT 0101 WITH TIME-OUT AFTER B. DISPLAY A.", &[]);
 }

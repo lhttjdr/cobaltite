@@ -39,6 +39,8 @@ pub struct ZoneInfo {
 pub struct Zones {
     pub session: ZoneInfo,
     pub database: ZoneInfo,
+    /// They are what a block goes by, and need not be read.
+    settled: bool,
 }
 
 thread_local! {
@@ -54,19 +56,28 @@ impl Zones {
                 Err(_) => Err(format!("{what} {t}: a time zone region, whose offsets and daylight saving times need the time zone file of the database")),
             },
         };
-        Zones { session: zone("the time zone of the session", session), database: zone("the time zone of the database", database) }
+        Zones { session: zone("the time zone of the session", session), database: zone("the time zone of the database", database), settled: true }
     }
 
     pub fn unread() -> Zones {
         let why = "the time zones of the session and of the database, which this block did not read".to_string();
+        Zones { settled: false, ..Zones::unknown(why) }
+    }
+
+    /// Without a database, after a statement changed the time zone of the session, which nothing tells then, as `why` says.
+    pub fn unknown_session(why: String) -> Zones {
+        Zones { session: Zones::unknown(why).session, ..Zones::of_texts("+00:00", "+00:00") }
+    }
+
+    fn unknown(why: String) -> Zones {
         let unread = ZoneInfo { text: String::new(), offset: Err(why) };
-        Zones { session: unread.clone(), database: unread }
+        Zones { session: unread.clone(), database: unread, settled: true }
     }
 }
 
 /// Whether the time zones of the block which runs were read.
 pub fn are_read() -> bool {
-    ZONES.with(|c| !c.borrow().session.text.is_empty())
+    ZONES.with(|c| c.borrow().settled)
 }
 
 pub fn set(z: Zones) {

@@ -11,9 +11,9 @@
           05 E3 PIC 9(3) COMP-3.
           05 E4 PIC 9(4) COMP.
        PROCEDURE DIVISION.
-           IF X = LOW-VALUES DISPLAY "X LOW" END-IF
-           IF G = LOW-VALUES DISPLAY "G LOW" END-IF
-           INSPECT X REPLACING ALL X"00" BY "?"
+           IF X = SPACES DISPLAY "X SPACES" END-IF
+           IF G = SPACES DISPLAY "G SPACES" END-IF
+           INSPECT X REPLACING ALL " " BY "?"
            DISPLAY "<" X ">"
            DISPLAY "<" E4 ">"
            MOVE 12 TO X

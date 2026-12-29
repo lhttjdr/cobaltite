@@ -513,6 +513,71 @@ fn subscript_of_the_item_after_returning_ansi_1985_iv_18() {
     }
 }
 
+/// The arguments of a CALL are found before the program is entered (HRLHLHPDF804), and what is copied before it is looked for, whether
+/// the program uses them or not: a subscript (ANSI X3.23-1985 4.3.8, page IV-18) or a part out of range ends the run at the CALL. The
+/// first CALL has them in range and is executed.
+#[test]
+fn argument_out_of_range_which_the_program_does_not_use_hrlhlhpdf804() {
+    let source = |set: &str, statement: &str| {
+        format!(
+            "IDENTIFICATION DIVISION. PROGRAM-ID. ARGOUT. DATA DIVISION. WORKING-STORAGE SECTION. 01 T. 05 E PIC X(4) OCCURS 3 VALUE 'abcd'. 01 I PIC 9 VALUE 2. 01 W PIC X(4) VALUE 'wxyz'. 01 U. 05 V PIC S9(9) COMP OCCURS 3 VALUE 1.
+01 G. 05 H PIC X VALUE 'h'. 05 Q PIC X(4) OCCURS 1 TO 3 DEPENDING ON I.
+PROCEDURE DIVISION. {statement} DISPLAY 'BEFORE ' E(2) MOVE {set} TO I {statement} DISPLAY 'AFTER' STOP RUN.
+END PROGRAM ARGOUT.
+IDENTIFICATION DIVISION. PROGRAM-ID. UNUSED. DATA DIVISION. LINKAGE SECTION. 01 K PIC X(4). 01 M PIC X(4). PROCEDURE DIVISION USING K M. DISPLAY 'CALLED' GOBACK.
+END PROGRAM UNUSED.
+IDENTIFICATION DIVISION. PROGRAM-ID. SETS. DATA DIVISION. LINKAGE SECTION. 01 K PIC X(4). PROCEDURE DIVISION USING K. DISPLAY 'CALLED' MOVE 'new' TO K GOBACK.
+END PROGRAM SETS.
+IDENTIFICATION DIVISION. PROGRAM-ID. READS. DATA DIVISION. LINKAGE SECTION. 01 K PIC X. PROCEDURE DIVISION USING K. DISPLAY 'CALLED ' K GOBACK.
+END PROGRAM READS.
+IDENTIFICATION DIVISION. PROGRAM-ID. BYVAL. DATA DIVISION. LINKAGE SECTION. 01 K PIC S9(9) COMP. PROCEDURE DIVISION USING BY VALUE K. DISPLAY 'CALLED' GOBACK.
+END PROGRAM BYVAL.
+"
+        )
+    };
+    let cases = [
+        ("4", "CALL 'UNUSED' USING E(I) W"),
+        ("0", "CALL 'UNUSED' USING W E(I)"),
+        ("4", "CALL 'UNUSED' USING BY CONTENT E(I) W"),
+        ("5", "CALL 'UNUSED' USING W E(1)(I:1)"),
+        ("4", "CALL 'UNUSED' USING W E(1)(1:I + 1)"),
+        ("4", "CALL 'SETS' USING E(I)"),
+        ("4", "CALL 'SETS' USING W E(I)"),
+        ("4", "CALL 'BYVAL' USING BY VALUE V(I)"),
+        ("4", "CALL 'NONE' USING BY CONTENT E(I) ON EXCEPTION DISPLAY 'NONE' END-CALL"),
+        // OCCURS DEPENDING ON above its maximum in what is copied (HRLHLHPDF40F), and a part after the occurrences which are there. The group
+        // BY REFERENCE is its storage, whatever the number is.
+        ("4", "CALL 'UNUSED' USING BY CONTENT G W"),
+        ("1", "CALL 'UNUSED' USING G(9:1) W"),
+    ];
+    for (what, dialect) in [("argout-ibm", Dialect::Ibm), ("argout-mf", Dialect::MicroFocus)] {
+        let groups: Vec<Vec<String>> = cases.iter().map(|(set, statement)| vec![source(set, statement)]).collect();
+        for (group, (_, statement)) in groups.iter().zip(&cases) {
+            let shown = common::interpreted_by(group, dialect);
+            assert!(shown.contains("BEFORE") && shown.contains("FAILED") && !shown.contains("AFTER"), "{dialect:?} {statement}: {shown}");
+            assert_eq!(shown.matches("CALLED").count() + shown.matches("NONE").count(), 1, "{dialect:?} {statement}: {shown}");
+        }
+        for (n, group) in groups.into_iter().enumerate() {
+            check_groups_by(&format!("{what}-{n}"), &[group], &[], dialect);
+        }
+    }
+}
+
+/// A subscript out of range beside a group BY REFERENCE whose OCCURS DEPENDING ON is above its maximum, in either order: the program gets the
+/// storage of the group (HRLHLHPDF804), so only the subscript ends the run (ANSI X3.23-1985, 4.3.8, page IV-18).
+#[test]
+fn number_of_occurrences_of_an_argument_by_reference_is_not_looked_at_hrlhlhpdf804() {
+    for name in ["argument-order-mf", "argument-order-count-mf"] {
+        assert_eq!(common::interpreted_by(&[fixture(name)], Dialect::MicroFocus), "CALLED\nBEFORE\nFAILED", "{name}");
+        check_groups_by(name, &[vec![fixture(name)]], &[], Dialect::MicroFocus);
+        let failures = java_failures(name, &[vec![fixture(name)]], Dialect::MicroFocus);
+        assert!(failures.contains("a subscript of E is 4, and has to be from 1 to 3") && !failures.contains("occurrences in G"), "{name}: {failures}");
+    }
+    let name = "argument-occurrences-mf";
+    assert_eq!(common::interpreted_by(&[fixture(name)], Dialect::MicroFocus), "CALLED\nBEFORE\nCALLED\nAFTER\n");
+    check_groups_by(name, &[vec![fixture(name)]], &[], Dialect::MicroFocus);
+}
+
 /// [MF] A part of an item after RETURNING and GIVING of a CALL (HRLHLHPDF804, HRLHLHCLANU045F005): only it is set, and where it starts
 /// counts as before the CALL (ANSI X3.23-1985, 4.3.8, page IV-18). The programs of the tests of `cobaltite compile`, with what they show.
 #[test]
@@ -1244,10 +1309,111 @@ fn external_numbers_without_a_value_hrlhlhpdf409() {
     }
 }
 
+/// [MF] EXTERNAL records of the WORKING-STORAGE SECTION start with the byte of DEFAULTBYTE (HRCDRHCDIR2L), also with INIT-BY-TYPE
+/// (GUID-FC6FFD2F), and keep what they have after CANCEL (HRLHLHCPRO01U961).
+#[test]
+fn external_records_start_with_defaultbyte_hrcdrhcdir2l() {
+    for (name, number) in [("external-start-mf", "08224"), ("external-start-defaultbyte-mf", "00000"), ("external-start-by-type-mf", "08224")] {
+        let group = [vec![fixture(name)]];
+        check_groups_by(name, &group, &[], Dialect::MicroFocus);
+        assert_eq!(common::java_shown(name, &group, Dialect::MicroFocus), [format!("FIRST\n{number}\nLATER\nBUSY\n")]);
+    }
+}
+
+/// [MF] An object reference of an EXTERNAL record or of the record area of a file is null at first (HRLHLHPDF40R).
+#[test]
+fn object_references_of_external_and_file_records_are_null_hrlhlhpdf40r() {
+    for (name, shown) in [
+        ("external-object-reference-mf", "XO NULL\nO NULL\nSPACES\nP NOT NULL\nLATER\n"),
+        ("file-record-object-reference-mf", "O NULL\nSPACES\nP NOT NULL\n"),
+    ] {
+        let group = [vec![fixture(name)]];
+        check_groups_by(name, &group, &[], Dialect::MicroFocus);
+        assert_eq!(common::java_shown(name, &group, Dialect::MicroFocus), [shown.to_string()]);
+    }
+}
+
+/// [MF] DEFAULTBYTE is for a source file (HRCDRHCDIR2L): of two programs which set another one, that which runs first makes the EXTERNAL
+/// record of both.
+#[test]
+fn external_record_of_two_programs_with_another_defaultbyte_hrcdrhcdir2l() {
+    let source = |set: &str, name: &str, own: &str, last: &str| {
+        format!(
+            "{set}       IDENTIFICATION DIVISION.\n       PROGRAM-ID. {name}.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 STATE EXTERNAL PIC X(4).\n       \
+             01 {own} EXTERNAL PIC X(2).\n       PROCEDURE DIVISION.\n           IF STATE = SPACES DISPLAY \"{name} STATE\" END-IF.\n           \
+             IF {own} = SPACES DISPLAY \"{name} SPACES\" END-IF.\n           IF {own} = LOW-VALUES DISPLAY \"{name} LOW\" END-IF.\n           {last}.\n       END PROGRAM {name}.\n"
+        )
+    };
+    let group = vec![source("", "TWOFIRST", "ONE", "CALL \"TWOLATER\" STOP RUN"), source("$SET DEFAULTBYTE\"0\"\n", "TWOLATER", "TWO", "GOBACK")];
+    let expected = "TWOFIRST STATE\nTWOFIRST SPACES\nTWOLATER STATE\nTWOLATER LOW\n";
+    assert_eq!(common::interpreted_by(&group, Dialect::MicroFocus), expected);
+    check_groups_by("two-defaultbytes", &[group], &[], Dialect::MicroFocus);
+}
+
+/// [MF] The record area of a file starts with the byte of DEFAULTBYTE, and has it again after CANCEL (HRLHLHCPRO01U052), also with
+/// INIT-BY-TYPE, which is for the WORKING-STORAGE SECTION.
+#[test]
+fn file_records_start_with_defaultbyte_hrlhlhcpro01u052() {
+    for (name, number) in [("file-record-start-mf", "08224"), ("file-record-start-defaultbyte-mf", "00000"), ("file-record-start-by-type-mf", "08224")] {
+        let group = [vec![fixture(name)]];
+        check_groups_by(name, &group, &[], Dialect::MicroFocus);
+        assert_eq!(common::java_shown(name, &group, Dialect::MicroFocus), [format!("FIRST\n{number}\nNEW\nBUSY\nNEW\n")]);
+    }
+}
+
+/// A program with DECLARATIVES which another one calls: nothing can extend its class, so that javac does not warn of "this" in the
+/// field of the section (`-Xlint:all -Werror`). ours: how the Java is written.
+#[test]
+fn class_with_declaratives_is_final() {
+    let source = "IDENTIFICATION DIVISION. PROGRAM-ID. DCLMAIN. PROCEDURE DIVISION. CALL 'DCLSUB' STOP RUN.
+END PROGRAM DCLMAIN.
+IDENTIFICATION DIVISION. PROGRAM-ID. DCLSUB. ENVIRONMENT DIVISION. INPUT-OUTPUT SECTION. FILE-CONTROL. SELECT F ASSIGN TO '@/none.dat' FILE STATUS ST.
+DATA DIVISION. FILE SECTION. FD F. 01 R PIC X. WORKING-STORAGE SECTION. 01 ST PIC XX.
+PROCEDURE DIVISION. DECLARATIVES. E SECTION. USE AFTER ERROR PROCEDURE ON F. E1. DISPLAY 'D ' ST. END DECLARATIVES.
+M SECTION. M1. OPEN INPUT F GOBACK.
+END PROGRAM DCLSUB.
+".to_string();
+    for (name, dialect) in [("dclfin-ibm", Dialect::Ibm), ("dclfin-mf", Dialect::MicroFocus)] {
+        let classes = translated_together(&[source.clone()], dialect).unwrap();
+        let header = |class: &str| classes.iter().find(|c| c.name.eq_ignore_ascii_case(class)).unwrap().source.lines().find(|l| l.starts_with("public ")).unwrap().to_string();
+        assert!(header("DCLSUB").starts_with("public final class "), "{}", header("DCLSUB"));
+        assert!(header("DCLMAIN").starts_with("public class "), "{}", header("DCLMAIN"));
+        check_groups_by(name, &[vec![source.clone()]], &[], dialect);
+    }
+}
+
+/// LINAGE-COUNTER of a GLOBAL file in a contained program (HRLHLHPDF40E, HRLHLHPDF40A), which writes to the file; where no other
+/// statement there uses the file, Java says so.
+#[test]
+fn linage_counter_of_a_global_file_hrlhlhpdf40e_hrlhlhpdf40a() {
+    let source = |statements: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\nSELECT F ASSIGN TO \"@/lin.dat\" ORGANIZATION SEQUENTIAL.\n\
+             DATA DIVISION.\nFILE SECTION.\nFD F GLOBAL LINAGE 20.\n01 R PIC X(6).\nPROCEDURE DIVISION.\nOPEN OUTPUT F WRITE R FROM 'a' CALL 'S' DISPLAY LINAGE-COUNTER CLOSE F STOP RUN.\n\
+             IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nPROCEDURE DIVISION.\n{statements} GOBACK.\nEND PROGRAM S.\nEND PROGRAM M.\n"
+        )
+    };
+    let writes = [vec![source("WRITE R FROM 'b' DISPLAY LINAGE-COUNTER IF LINAGE-COUNTER = 3 DISPLAY 'three' END-IF")]];
+    check_groups_by("linage-global", &writes, &[], Dialect::MicroFocus);
+    assert!(common::java_shown("linage-global", &writes, Dialect::MicroFocus)[0].contains("three"));
+    let errors = translated_together(&[source("DISPLAY LINAGE-COUNTER")], Dialect::MicroFocus).map(|_| ()).unwrap_err().join("\n");
+    assert!(errors.contains("not supported in Java: LINAGE-COUNTER of a file of another program, which no other statement here uses"), "{errors}");
+}
+
 /// The examples and messages of docs/using/java-calls.md, which are the same in the three languages: the record of an EXTERNAL file
 /// (HRLHLHPDF409), and RETURN-CODE as an argument of a contained program (HRLHLHPDF804) with its remedy.
+/// They are for a RETURN-CODE of 4 bytes, as the guide says; without a platform and NOP64 its CALL is refused (HRCDRHCDIR5S).
 #[test]
 fn examples_of_the_guide_on_calls_in_java_hrlhlhpdf409_hrlhlhpdf804() {
+    let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
+    rules.platform = Some(cobaltite_rules::Platform::Windows);
+    common::with_rules(rules, examples_of_the_guide);
+    let program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nPROCEDURE DIVISION.\nCALL 'S' USING RETURN-CODE STOP RUN.\n";
+    let errors = translated_together(&[program.to_string()], Dialect::MicroFocus).map(|_| ()).unwrap_err().join("\n");
+    assert!(errors.contains("not supported: RETURN-CODE as an argument BY REFERENCE, as addresses and RETURN-CODE have 8 bytes with P64"), "{errors}");
+}
+
+fn examples_of_the_guide() {
     let blocks = |page: &str| -> Vec<String> { page.replace('\r', "").split("```").skip(1).step_by(2).map(str::to_string).collect() };
     let page = include_str!("../../../docs/using/java-calls.md");
     let messages = |page: &str| -> Vec<String> { page.split("| `not supported in Java: ").skip(1).map(|m| m.split('`').next().unwrap().to_string()).collect() };
@@ -1383,4 +1549,43 @@ fn edited_items_of_returning_for_ibm() {
     let failed = cobaltite_java::translate(&models.iter().collect::<Vec<_>>(), options()).expect_err("a refusal");
     let told: Vec<String> = failed.iter().map(|e| format!("{}:{}: {}", e.position.line, e.position.column, e.text)).collect();
     assert_eq!(told, ["7:1: not supported in Java: MOVE to the national-edited item R"]);
+}
+
+/// Characters which are no digits stay where a MOVE to the group puts them, also one in a program called, or in one which that calls: a MOVE to
+/// a group is one of characters, and an argument BY REFERENCE is the same storage (Enterprise COBOL 6.4 Language Reference, pp. 320, 405).
+#[test]
+fn characters_which_are_no_digits_stay_in_a_group() {
+    let data = "01 G.\n   05 N PIC 9(4) VALUE 0.\n   05 K PIC S9(5) COMP-3 VALUE 0.\n01 H.\n   05 T PIC S9(3) SIGN LEADING SEPARATE OCCURS 2 VALUE 0.";
+    for (d, dialect) in [Dialect::GnuCobol, Dialect::Ibm, Dialect::MicroFocus].into_iter().enumerate() {
+        let main = main_program(&format!("CHRM{d}"), data, &format!("MOVE ALL '1A' TO H\nDISPLAY H '|'\nCALL 'CHRB{d}' USING G H\nDISPLAY G '|' H '|'\nSTOP RUN."));
+        let between = subprogram(&format!("CHRB{d}"), "", "01 P PIC X(7).\n01 Q PIC X(8).", "P Q", &format!("CALL 'CHRS{d}' USING Q P\nGOBACK."));
+        let last = subprogram(&format!("CHRS{d}"), "", "01 Q PIC X(8).\n01 P PIC X(7).", "Q P", "MOVE 'x1y2z3+-' TO Q\nMOVE ALL '1A' TO P\nGOBACK.");
+        let group = vec![main, between, last];
+        assert_eq!(interpreted_by(&group, dialect).trim_end(), "1A1A1A1A|\n1A1A1A1|x1y2z3+-|", "{dialect:?}");
+        check_groups_by(&format!("no-digits-group-{d}"), &[group], &[], dialect);
+    }
+}
+
+/// A number with a sign is compared with characters, and moved to them, by its own characters without the sign, also if they are no digits
+/// (Enterprise COBOL 6.4 Language Reference, pp. 276, 403).
+#[test]
+fn characters_of_signed_numbers_which_are_no_digits() {
+    let data = "01 G.\n   05 S PIC S9(3) SIGN LEADING SEPARATE.\n   05 L PIC S9(3) SIGN LEADING.\n01 X PIC X(4).";
+    let test = "MOVE 'A1B2C3D' TO G\nIF S = '1B2' DISPLAY 'separate' END-IF\nIF L = 'C3D' DISPLAY 'leading' END-IF\nMOVE S TO X\nDISPLAY X '|'\nMOVE L TO X\nDISPLAY X '|'\nDISPLAY G\nSTOP RUN.";
+    for (d, dialect) in [Dialect::Ibm, Dialect::MicroFocus].into_iter().enumerate() {
+        let group = vec![main_program(&format!("CHRN{d}"), data, test)];
+        assert_eq!(interpreted_by(&group, dialect).trim_end(), "separate\nleading\n1B2 |\nC3D |\nA1B2C3D", "{dialect:?}");
+        check_groups_by(&format!("no-digits-signed-{d}"), &[group], &[], dialect);
+    }
+}
+
+/// POINTER of STRING and UNSTRING whose characters are no digits stays as it is where the statement does nothing (cobc 3.2).
+#[test]
+fn pointer_which_is_no_number_stays() {
+    let data = "01 G.\n   05 T PIC S9(3) SIGN LEADING.\n01 X PIC X(4) VALUE 'wxyz'.";
+    let test = "MOVE SPACES TO G\nUNSTRING 'ab' INTO X POINTER T ON OVERFLOW DISPLAY 'over' END-UNSTRING\nDISPLAY G '|' X\n\
+                STRING 'ab' DELIMITED BY SIZE INTO X POINTER T ON OVERFLOW DISPLAY 'over' END-STRING\nDISPLAY G '|' X\nSTOP RUN.";
+    let group = vec![main_program("CHRP", data, test)];
+    assert_eq!(interpreted_by(&group, Dialect::GnuCobol).trim_end(), "over\n   |wxyz\nover\n   |wxyz");
+    check_groups_by("no-digits-pointer", &[group], &[], Dialect::GnuCobol);
 }

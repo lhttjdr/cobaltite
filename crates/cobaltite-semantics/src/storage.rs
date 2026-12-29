@@ -351,6 +351,18 @@ pub(crate) fn has_untold_boundary(usage: &Usage, size: u64, rules: &Rules) -> bo
     by_size && size > 8 && (is_by_words || usage.given_bytes().is_some())
 }
 
+/// Whether the bytes of an item of this usage are a binary number, a floating-point one or an address, and not characters, packed
+/// decimal or bits: "Only data items whose underlying representation is binary are affected by the SYNCHRONIZED clause"
+/// (5.7.1.11 of the Reference Manual of ACUCOBOL-GT 8.1.3).
+pub(crate) fn is_binary(usage: &Usage) -> bool {
+    match usage {
+        Usage::Display | Usage::Display1 | Usage::National | Usage::Packed | Usage::Decimal | Usage::Unpacked | Usage::Bit => false,
+        // COMP-6 is packed decimal.
+        Usage::Other(u) => !matches!(first_word(u), "COMP-6" | "COMPUTATIONAL-6"),
+        _ => true,
+    }
+}
+
 /// The boundary a SYNCHRONIZED item of this size is put on; `None` if it is
 /// not known.
 pub fn sync_alignment(usage: &Usage, size: u64, rules: &Rules) -> Option<u64> {

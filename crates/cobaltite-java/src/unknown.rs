@@ -141,7 +141,7 @@ impl Translator<'_> {
                         moved.extend(x.count.iter());
                     }
                 }
-                Operation::Tally { item, .. } | Operation::Replace { item, .. } | Operation::Convert { item, .. } if is_text(item) => moved.push(item),
+                Operation::Tally { item: Operand::Item(item), .. } | Operation::Replace { item, .. } | Operation::Convert { item, .. } if is_text(item) => moved.push(item),
                 _ => {}
             }
             for p in places {
@@ -175,6 +175,15 @@ impl Translator<'_> {
         }
         for line in lines {
             self.method.line(line);
+        }
+        // The end of the statement: the number of GO TO ... DEPENDING ON and the name of what is called. An INVOKE is looked at by
+        // `check_known_for_invoke`, and GIVING where the program which called gets it.
+        for e in self.ends.get(&crate::key(&crate::syntax::position(s))).cloned().unwrap_or_default() {
+            if matches!(e, End::Switch { .. } | End::Call { .. } | End::Debug { .. }) {
+                for line in self.check_known_places(&unknown::end_places(e, ir))? {
+                    self.method.line(line);
+                }
+            }
         }
         Ok(())
     }
@@ -307,14 +316,7 @@ impl Translator<'_> {
             if p.slides.is_some() || (p.cut.is_some() && p.part.is_some()) {
                 return self.no(format!("{}, which the description of the input can leave out, with an OCCURS DEPENDING ON", p.name));
             }
-            let area = match &p.cut {
-                Some(cut) => {
-                    let length = self.length_after(0, p, cut)?;
-                    let whole = self.area_of(item, &Place { cut: None, ..p.clone() })?;
-                    format!("{whole}.part(1, {length})")
-                }
-                None => self.area_of(item, p)?,
-            };
+            let area = self.area_now(item, p)?;
             let line = format!("Cobol.reach({area}, {});", quoted_text(&p.name));
             if !lines.contains(&line) {
                 lines.push(line);

@@ -13,6 +13,7 @@ pub struct StandardCobolProject {
     basic: BasicCobolProject,
     copybook_paths: Vec<PathBuf>,
     defines: Vec<String>,
+    symbols: Vec<String>,
     working_folder: Option<PathBuf>,
     explicit_copybook_extensions: Vec<String>,
     sql_include_folders: Vec<Vec<PathBuf>>,
@@ -49,6 +50,11 @@ impl StandardCobolProject {
     /// Sets the variables for conditional compilation.
     pub fn set_defines(&mut self, defines: Vec<String>) {
         self.defines = defines;
+    }
+
+    /// Symbols of Pro*COBOL alone.
+    pub fn set_symbols(&mut self, symbols: Vec<String>) {
+        self.symbols = symbols;
     }
 }
 
@@ -145,6 +151,10 @@ impl CobolProject for StandardCobolProject {
 
     fn defines(&self) -> &[String] {
         &self.defines
+    }
+
+    fn symbols(&self) -> &[String] {
+        &self.symbols
     }
 
     fn duplicate(&self) -> Box<dyn CobolProject> {

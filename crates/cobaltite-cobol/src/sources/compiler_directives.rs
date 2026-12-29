@@ -16,7 +16,7 @@ use cobaltite_core::trees::Tree;
 use cobaltite_core::data::{tokens, DialectUse};
 use cobaltite_core::{Data, Replaced, Tag, TokenRef};
 
-use super::conditional_compilation::ConditionalCompilation;
+use super::conditional_compilation::{ConditionalCompilation, MicroFocus};
 use super::source_characters::Characters;
 use super::{get_line, SourceFormat};
 
@@ -280,13 +280,22 @@ impl CompilerDirectives {
     /// What the check of [`CompilerDirectives::with_precompiler_lines`] found which is refused: each
     /// kind of problem with the first line which has it, and how many more have it.
     pub fn precompiler_problems(&self) -> Vec<String> {
+        self.precompiler_problems_where(|p| p.refused)
+    }
+
+    /// Those of one kind.
+    pub fn precompiler_problems_of(&self, kind: &str) -> Vec<String> {
+        self.precompiler_problems_where(|p| p.refused && p.kind == kind)
+    }
+
+    fn precompiler_problems_where(&self, is_asked: impl Fn(&LineProblem) -> bool) -> Vec<String> {
         let Some(lines) = &self.precompiler_lines else { return Vec::new() };
         let more = |n: usize| match n {
             1 => String::new(),
             2 => " (and 1 more line)".to_string(),
             n => format!(" (and {} more lines)", n - 1),
         };
-        lines.problems.iter().filter(|(p, _)| p.refused).map(|(p, n)| format!("{}{}", p.text, more(*n))).collect()
+        lines.problems.iter().filter(|(p, _)| is_asked(p)).map(|(p, n)| format!("{}{}", p.text, more(*n))).collect()
     }
 
     /// Each line with a problem which [`CompilerDirectives::precompiler_problems`] refuses, so that the
@@ -569,10 +578,17 @@ impl CompilerDirectives {
         self
     }
 
+    /// Defines symbols of Pro*COBOL alone, those of its option DEFINE=.
+    pub fn with_symbols(mut self, symbols: &[String]) -> CompilerDirectives {
+        symbols.iter().for_each(|s| self.conditions.define_symbol(s.trim()));
+        self
+    }
+
     /// Defines variables for conditional compilation, given as `NAME` or
-    /// `NAME=value`.
+    /// `NAME=value`, which are symbols of Pro*COBOL too.
     pub fn with_defines(mut self, defines: &[String]) -> CompilerDirectives {
         for define in defines {
+            self.conditions.define_symbol(define.split_once('=').map_or(&define[..], |(name, _)| name).trim());
             match define.split_once('=') {
                 Some((name, value)) => self.conditions.define(name.trim(), Some(value.trim().to_string())),
                 None => self.conditions.define(define.trim(), None),
@@ -588,6 +604,22 @@ impl CompilerDirectives {
             self.conditions.not_known(name);
         }
         self
+    }
+
+    /// Conditional compilation as Micro Focus has it: see [`ConditionalCompilation::with_micro_focus`].
+    pub fn with_micro_focus(mut self, by: MicroFocus) -> CompilerDirectives {
+        self.conditions.with_micro_focus(by);
+        self
+    }
+
+    /// What of conditional compilation is refused: see [`ConditionalCompilation::problems`].
+    pub fn condition_problems(&self) -> &[String] {
+        self.conditions.problems()
+    }
+
+    /// What of conditional compilation is told and stops no program: see [`ConditionalCompilation::told`].
+    pub fn conditions_told(&self) -> &[String] {
+        self.conditions.told()
     }
 
     /// The currently active source format.
@@ -611,7 +643,11 @@ impl CompilerDirectives {
         }
 
         // Grab a line from the source.
-        let line: Vec<Data> = get_line(self.source.as_mut())?.into();
+        let Some(line) = get_line(self.source.as_mut()) else {
+            self.conditions.end();
+            return None;
+        };
+        let line: Vec<Data> = line.into();
         self.enter_or_leave_copybooks(&line);
         self.check_precompiler_line(&line);
 
@@ -643,6 +679,10 @@ impl CompilerDirectives {
             if was_active && !self.blocks.inside {
                 self.check_indented(&line);
                 self.check_comment_set(&line);
+                let in_copybook = line.iter().find_map(|d| d.as_token()).is_some_and(|t| t.replaced().is_some());
+                if let Some(text) = program_text(&line, self.format) {
+                    self.conditions.line(&text, in_copybook);
+                }
             }
             self.blocks = exec_after(&line, self.format, self.blocks);
         }
@@ -881,6 +921,19 @@ fn areas(format: SourceFormat) -> (i32, i32, i32) {
         SourceFormat::FIXED => (7, 8, 72),
         SourceFormat::VARIABLE => (7, 8, i32::MAX),
     }
+}
+
+/// The program text of a line, without a comment line and a debugging line.
+fn program_text(line: &[Data], format: SourceFormat) -> Option<Vec<char>> {
+    let tokens = line.iter().filter_map(|d| d.as_token()).filter(|t| !t.has_tag(Tag::END_OF_LINE));
+    let text: Vec<char> = tokens.flat_map(|t| t.text().chars().collect::<Vec<_>>()).collect();
+    let (indicator, program) = match format {
+        SourceFormat::FREE => (text.first().filter(|c| matches!(c, '*' | '/')), &text[..]),
+        SourceFormat::TANDEM => (text.first(), text.get(1..).unwrap_or(&[])),
+        SourceFormat::FIXED => (text.get(6), text.get(7..text.len().min(72)).unwrap_or(&[])),
+        SourceFormat::VARIABLE => (text.get(6), text.get(7..).unwrap_or(&[])),
+    };
+    (!indicator.is_some_and(|c| matches!(c, '*' | '/' | 'D' | 'd'))).then(|| program.to_vec())
 }
 
 /// Where the line after this one is, as for the blocks of a precompiler, when this one was at

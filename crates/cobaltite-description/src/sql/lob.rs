@@ -20,6 +20,10 @@ pub(super) struct Locator {
     /// ENABLE BUFFERING, and whether something was written through the buffers since FLUSH.
     buffering: bool,
     unflushed: bool,
+    /// The session of the database in which a statement gave it its LOB or file: it is for no other (13-3, 13-7).
+    of: Option<SessionKey>,
+    /// The session of the database in which that was written: its COMMIT needs the FLUSH (13-7).
+    written_in: SessionKey,
     /// A READ by polling goes on from this offset.
     reading: Option<u64>,
     /// A WRITE by polling: where the next piece goes, what was written and what was wanted.
@@ -27,6 +31,10 @@ pub(super) struct Locator {
     /// With a database: it has a LOB of the database, which keeps it by the handle.
     database: bool,
 }
+
+/// A session of the database: the runtime context and the name of AT (`Executing::file_session`). Each
+/// context has its own connections (12-6, 12-7), and a transaction is of one session.
+pub(super) type SessionKey = (Option<u64>, Option<String>);
 
 struct Writing {
     at: u64,
@@ -36,7 +44,7 @@ struct Writing {
 
 impl Locator {
     fn new(kind: HandleKind, lob: Option<usize>) -> Locator {
-        Locator { kind, lob, file: None, is_open: false, buffering: false, unflushed: false, reading: None, writing: None, database: false }
+        Locator { kind, lob, file: None, is_open: false, buffering: false, unflushed: false, of: None, written_in: (None, None), reading: None, writing: None, database: false }
     }
 }
 
@@ -46,6 +54,9 @@ pub(super) struct Lob {
     origin: Origin,
     /// OPEN, READ WRITE or READ ONLY (13-14).
     open: Option<bool>,
+    /// The session of the database in which it was opened: its COMMIT needs the CLOSE, and its
+    /// ROLLBACK discards the LOB (13-9).
+    opened_in: SessionKey,
     /// FREE TEMPORARY freed it.
     freed: bool,
 }
@@ -67,9 +78,9 @@ enum Origin {
     Allocated,
     /// CREATE TEMPORARY (13-10).
     Temporary,
-    /// A statement got it from a table: at this database, before so many transactions ended
-    /// there, and whether the statement locked its row (13-3, 13-5).
-    Table { database: Option<String>, ended: u64, locked: bool },
+    /// A statement got it from a table: in this session of the database, before so many of its
+    /// transactions ended, and whether the statement locked its row (13-3, 13-5).
+    Table { session: SessionKey, ended: u64, locked: bool },
 }
 
 /// In the words of the manual.
@@ -210,7 +221,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     self.session.locators.insert(handle, Locator::new(kind, None));
                     return;
                 }
-                self.session.lobs.push(Lob { units: Vec::new(), origin: Origin::Allocated, open: None, freed: false });
+                self.session.lobs.push(Lob { units: Vec::new(), origin: Origin::Allocated, open: None, opened_in: (None, None), freed: false });
                 let lob = self.session.lobs.len() - 1;
                 self.session.locators.insert(handle, Locator::new(kind, Some(lob)));
             }
@@ -291,6 +302,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if kind != HandleKind::Rowid && self.lobs_on_database() {
             let mut locator = Locator::new(kind, None);
             locator.database = !matches!(cell, Cell::Null);
+            locator.of = locator.database.then(|| self.session_of_statement());
             self.session.locators.insert(handle, locator);
             if let Some(i) = &h.indicator {
                 self.set_place(i, &Value::Number(Decimal::new(if matches!(cell, Cell::Null) { -1 } else { 0 }, 0)))?;
@@ -326,6 +338,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 Some(_) => return wrong(format!("in the description of the input, the BFILE for {} needs a text \"directory/filename\"", h.name)),
             };
             let mut locator = Locator::new(kind, None);
+            locator.of = file.is_some().then(|| self.session_of_statement());
             locator.file = file;
             self.session.locators.insert(handle, locator);
         } else {
@@ -340,13 +353,15 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     // INSERT or UPDATE whose RETURNING gives it (13-5).
                     let w = words(&s.text);
                     let locked = w.windows(2).any(|p| p[0] == "FOR" && p[1] == "UPDATE") || w.first().is_some_and(|f| f == "INSERT" || f == "UPDATE");
-                    let database = self.at.as_ref().map(|(_, name)| name.clone());
-                    let ended = self.session.transactions.get(&database).copied().unwrap_or(0);
-                    self.session.lobs.push(Lob { units, origin: Origin::Table { database, ended, locked }, open: None, freed: false });
+                    let session = self.session_of_statement();
+                    let ended = self.session.transactions.get(&session).copied().unwrap_or(0);
+                    self.session.lobs.push(Lob { units, origin: Origin::Table { session, ended, locked }, open: None, opened_in: (None, None), freed: false });
                     Some(self.session.lobs.len() - 1)
                 }
             };
-            self.session.locators.insert(handle, Locator::new(kind, lob));
+            let mut locator = Locator::new(kind, lob);
+            locator.of = lob.is_some().then(|| self.session_of_statement());
+            self.session.locators.insert(handle, locator);
         }
         if let Some(i) = &h.indicator {
             self.set_place(i, &Value::Number(Decimal::new(if value.is_some() { 0 } else { -1 }, 0)))?;
@@ -354,45 +369,111 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         Ok(true)
     }
 
-    /// Before COMMIT, or a data definition statement, which commits: all LOBs must be closed,
-    /// and what was written through the buffers flushed (13-7, 13-9).
+    /// Before COMMIT, or a data definition statement, which commits: all LOBs of the session must be
+    /// closed, and what was written through the buffers flushed (13-7, 13-9). Those of another
+    /// connection or runtime context are of another transaction.
     pub(super) fn before_commit(&self, s: &Sql<M::Place>) -> Done<()> {
-        if self.session.lobs.iter().any(|l| l.open.is_some()) {
+        if self.lob_is_open() {
             return self.lob_error(s, "a LOB is open", "13-9");
         }
-        if self.session.locators.values().any(|l| l.unflushed) {
+        if self.session.locators.values().any(|l| l.unflushed && l.written_in == self.session_of_statement()) {
             return self.lob_error(s, "a LOB was written through the LOB Buffering Subsystem and not flushed", "13-7");
         }
         Ok(())
     }
 
-    /// Whether a LOB is open (13-9).
+    /// Whether a LOB is open in the session of the statement (13-9).
     pub(super) fn lob_is_open(&self) -> bool {
-        self.session.lobs.iter().any(|l| l.open.is_some())
+        let session = self.session_of_statement();
+        self.session.lobs.iter().any(|l| l.open.is_some() && l.opened_in == session)
     }
 
-    /// After a transaction ended: the locators of LOBs of tables are no more for them (13-3),
-    /// and ROLLBACK discards the LOBs which are open (13-9).
+    /// After a transaction of a session ended: the locators of LOBs of tables got in it are no more
+    /// for them (13-3), and ROLLBACK discards the LOBs which are open in it (13-9).
     pub(super) fn transaction_ended(&mut self, database: Option<String>, rolls_back: bool) {
-        let key = self.file_session(database.clone());
+        let key = self.file_session(database);
         self.session.locks_maybe.remove(&key);
-        *self.session.transactions.entry(database).or_default() += 1;
         if rolls_back {
-            for lob in &mut self.session.lobs {
+            for lob in self.session.lobs.iter_mut().filter(|l| l.opened_in == key) {
                 lob.open = None;
             }
         }
+        *self.session.transactions.entry(key).or_default() += 1;
     }
 
     /// A statement of the session of the statement may have locked rows (T0508; `copied_into`).
     pub(super) fn lock_may_be_held(&mut self) {
-        let key = self.file_session(self.at.as_ref().map(|(_, name)| name.clone()));
+        let key = self.session_of_statement();
         self.session.locks_maybe.insert(key);
     }
 
     /// The session of the database of the statement: that of its runtime context and of AT.
-    fn file_session(&self, database: Option<String>) -> (Option<u64>, Option<String>) {
-        (self.context, database)
+    fn file_session(&self, database: Option<String>) -> SessionKey {
+        // AT takes a name in upper and lower case as the same (`same_connection`).
+        (self.context, database.map(|name| name.to_uppercase()))
+    }
+
+    /// Refuses a locator which a statement in another session of the database got: "LOB locators cannot be saved in one transaction or
+    /// session and used again in a later transaction or session" (Pro*COBOL Programmer's Guide 10.2, 13-3), and "Distributed LOBs are not
+    /// supported" (13-7). What ALLOCATE alone gave is of no session.
+    fn locator_of_session(&self, s: &Sql<M::Place>, h: &Host<M::Place>) -> Done<()> {
+        if !h.handle.is_some_and(|k| k.is_lob()) {
+            return Ok(());
+        }
+        let here = self.session_of_statement();
+        let Some(of) = self.handle_of(h).ok().and_then(|handle| self.session.locators.get(&handle)?.of.clone()) else { return Ok(()) };
+        if of == here {
+            return Ok(());
+        }
+        let named = |at: &Option<String>| at.as_ref().map_or("the default connection".to_string(), |name| format!("the connection {name}"));
+        let (there, now) = (named(&of.1), named(&here.1));
+        let (there, now) = if of.0 == here.0 { (there, now) } else { (format!("{there} of another runtime context"), format!("{now} of this one")) };
+        wrong(format!(
+            "not supported: {}, as {} has a locator which was got at {there}, and the statement is at {now}: a locator is not for another session, and LOBs of another connection are not supported (Pro*COBOL Programmer's Guide 10.2, 13-3, 13-7)",
+            short(&s.text),
+            h.name
+        ))
+    }
+
+    /// `locator_of_session` for the host variables which a statement reads. `text`: that of dynamic SQL, whose host variables after
+    /// RETURNING ... INTO it sets. `rows`: how many elements of tables FOR takes. A block of PL/SQL and CALL may set each of theirs, so they are not looked at.
+    pub(super) fn locators_of_session(&self, s: &Sql<M::Place>, text: Option<&str>, rows: Option<u64>) -> Done<()> {
+        let sets = |t: &str| super::is_plsql_block(t) || words(t).first().is_some_and(|w| w == "CALL");
+        if sets(&s.text) || text.is_some_and(sets) || matches!(s.action, SqlAction::Call) {
+            return Ok(());
+        }
+        let read = match text {
+            Some(t) if !s.uses.is_empty() => super::binds(t).0.len().min(s.uses.len()),
+            _ => s.uses.len(),
+        };
+        let of_cursor: &[Host<M::Place>] = match &s.action {
+            SqlAction::Open { .. } if s.uses.is_empty() => match &self.cursor().query {
+                Query::Text { uses, .. } => uses,
+                Query::Prepared(_) => &[],
+            },
+            _ => &[],
+        };
+        for h in s.uses[..read].iter().chain(of_cursor) {
+            match h.occurs.filter(|_| h.handle.is_some()) {
+                Some(all) => (1..=rows.unwrap_or(all).min(all)).try_for_each(|n| self.locator_of_session(s, &h.occurrence(n)))?,
+                None => self.locator_of_session(s, h)?,
+            }
+        }
+        Ok(())
+    }
+
+    /// The session of the database which has the LOB: for one of a table that in which it was got,
+    /// else that of the statement.
+    fn session_of_lob(&self, i: usize) -> SessionKey {
+        match &self.session.lobs[i].origin {
+            Origin::Table { session, .. } => session.clone(),
+            _ => self.session_of_statement(),
+        }
+    }
+
+    /// The session of the database of the statement.
+    fn session_of_statement(&self) -> SessionKey {
+        self.file_session(self.at.as_ref().map(|(_, name)| name.clone()))
     }
 
     /// A session of the database began (CONNECT), ended (COMMIT or ROLLBACK ... RELEASE) or may
@@ -468,8 +549,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if lob.freed {
             return self.lob_error(s, &format!("the temporary LOB of {} was freed", h.name), "13-13");
         }
-        if let Origin::Table { database, ended, .. } = &lob.origin {
-            if self.session.transactions.get(database).copied().unwrap_or(0) != *ended {
+        if let Origin::Table { session, ended, .. } = &lob.origin {
+            if self.session.transactions.get(session).copied().unwrap_or(0) != *ended {
                 let text = format!("not supported: {}, as the LOB of {} is of a table, and the transaction in which it was got ended: the manual says that its locator is then not for it, but not what happens (Pro*COBOL Programmer's Guide 10.2, 13-3)", short(&s.text), h.name);
                 return wrong(text);
             }
@@ -530,8 +611,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             return Ok(None);
         }
         let why = if read_only { format!("the LOB of {} is open READ ONLY", h.name) } else { format!("the row of the LOB of {} is not locked", h.name) };
-        if let (false, Origin::Table { database, .. }) = (read_only, &lob.origin) {
-            if self.session.locks_maybe.contains(&self.file_session(database.clone())) {
+        if let (false, Origin::Table { session, .. }) = (read_only, &lob.origin) {
+            if self.session.locks_maybe.contains(session) {
                 return wrong(format!("not supported: {}, as {why} by the statement which got it, but another statement of the transaction may have locked it, and the database looks at the lock of the row when the LOB is written, whichever statement took it (measured on Oracle Database Free 23.26.4): whether it is locked only the database knows", short(&s.text)));
             }
         }
@@ -573,8 +654,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// transaction ended which may lock rows (`cannot_lock`) it is ORA-22292; after one, whether it locked a
     /// row only the database knows, and it is refused at every level. `Ok(None)`: nothing stops it.
     fn opened_without_transaction(&self, s: &Sql<M::Place>, h: &Host<M::Place>, i: usize) -> Done<Option<Result2>> {
-        let Origin::Table { database, locked: false, .. } = &self.session.lobs[i].origin else { return Ok(None) };
-        if self.session.locks_maybe.contains(&self.file_session(database.clone())) {
+        let Origin::Table { session, locked: false, .. } = &self.session.lobs[i].origin else { return Ok(None) };
+        if self.session.locks_maybe.contains(session) {
             return wrong(format!("not supported: {}, as the row of the LOB of {} is not locked by the statement which got it, and the database opens a LOB READ WRITE only in a transaction which changed or locked a row (Database Error Messages 19, 84-11; measured on Oracle Database Free 23.26.4): another statement of the transaction may have, but whether it did only the database knows", short(&s.text), h.name));
         }
         self.documented_by(s, 22292, NO_TRANSACTION, "Database Error Messages 19, 84-11").map(Some)
@@ -677,26 +758,27 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
 
     /// The statements of LOBs (13-8 to 13-19).
     pub(super) fn lob_statement(&mut self, s: &Sql<M::Place>, l: &LobStatement<M::Place>) -> Done<Result2> {
+        let source = Self::role(l, LobRole::Source);
+        let target = Self::role(l, LobRole::Target);
+        // Locators of different databases cannot be mixed (13-7).
+        let databases: Vec<&SessionKey> =
+            [source, target].into_iter().flatten().filter_map(|h| self.handle_of(h).ok()).filter_map(|handle| self.session.locators.get(&handle)?.of.as_ref()).collect();
+        if databases.windows(2).any(|d| d[0] != d[1]) {
+            return self.lob_error(s, "its locators are of different databases", "13-7");
+        }
+        // Those which the statement does not set.
+        let read = match l.verb {
+            LobVerb::CreateTemporary | LobVerb::FileSet => [None, None],
+            LobVerb::Assign => [source, None],
+            _ => [source, target],
+        };
+        for h in read.into_iter().flatten() {
+            self.locator_of_session(s, h)?;
+        }
         if self.lobs_on_database() {
             return self.lob_on_database(s, l);
         }
         let mut result = Result2::default();
-        let source = Self::role(l, LobRole::Source);
-        let target = Self::role(l, LobRole::Target);
-        // Locators of different databases cannot be mixed (13-7).
-        let databases: Vec<&Option<String>> = [source, target]
-            .into_iter()
-            .flatten()
-            .filter_map(|h| self.handle_of(h).ok())
-            .filter_map(|handle| self.session.locators.get(&handle)?.lob)
-            .filter_map(|i| match &self.session.lobs[i].origin {
-                Origin::Table { database, .. } => Some(database),
-                _ => None,
-            })
-            .collect();
-        if databases.windows(2).any(|d| d[0] != d[1]) {
-            return self.lob_error(s, "its locators are of different databases", "13-7");
-        }
         // Only ASSIGN, READ and WRITE work with buffering, and those for buffering.
         let with_buffering = matches!(l.verb, LobVerb::Assign | LobVerb::Read | LobVerb::Write { .. } | LobVerb::EnableBuffering | LobVerb::DisableBuffering | LobVerb::FlushBuffer);
         if !with_buffering && !matches!(l.verb, LobVerb::Describe) {
@@ -730,6 +812,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 let (lob, file) = (self.session.locators[&from].lob, self.session.locators[&from].file.clone());
                 let mut locator = Locator::new(kind, lob);
                 locator.file = file;
+                locator.of = self.session.locators[&from].of.clone();
                 locator.buffering = self.session.locators[&to].buffering;
                 self.session.locators.insert(to, locator);
             }
@@ -792,11 +875,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 if kind == HandleKind::Bfile {
                     return self.lob_error(s, &format!("{} is a BFILE, and a temporary LOB is a BLOB, CLOB or NCLOB", src.name), "13-10");
                 }
-                self.session.lobs.push(Lob { units: Vec::new(), origin: Origin::Temporary, open: None, freed: false });
+                self.session.lobs.push(Lob { units: Vec::new(), origin: Origin::Temporary, open: None, opened_in: (None, None), freed: false });
                 let lob = self.session.lobs.len() - 1;
                 let buffering = self.session.locators[&handle].buffering;
                 let mut locator = Locator::new(kind, Some(lob));
                 locator.buffering = buffering;
+                locator.of = Some(self.session_of_statement());
                 self.session.locators.insert(handle, locator);
             }
             LobVerb::Describe => result = self.lob_describe(s, l)?,
@@ -854,6 +938,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 }
                 let mut locator = Locator::new(kind, None);
                 locator.file = Some((alias, filename));
+                locator.of = Some(self.session_of_statement());
                 self.session.locators.insert(handle, locator);
             }
             LobVerb::FlushBuffer => {
@@ -875,6 +960,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 self.session.lobs[i].open = None;
                 // The locator is not initialized then (13-13).
                 self.session.locators.get_mut(&handle).expect("it is allocated").lob = None;
+                self.session.locators.get_mut(&handle).expect("it is allocated").of = None;
             }
             LobVerb::Load => {
                 let (file, dst) = (source.expect("LOAD has a file"), target.expect("LOAD has a target"));
@@ -975,7 +1061,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     if self.session.lobs.iter().filter(|l| l.open.is_some()).count() >= OPEN_LOBS {
                         return self.lob_error(s, "32 LOBs are open, and that is the most", "13-14");
                     }
+                    let session = self.session_of_lob(i);
                     self.session.lobs[i].open = Some(write);
+                    self.session.lobs[i].opened_in = session;
                 }
             }
             LobVerb::Read => result = self.lob_read(s, l)?,
@@ -1185,8 +1273,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
         write_at(&mut self.session.lobs[i].units, at, units, filler(kind));
         let n = units.len() as u64;
+        let session = self.session_of_lob(i);
         let locator = self.session.locators.get_mut(&handle).expect("it is allocated");
-        locator.unflushed |= buffering;
+        if buffering {
+            locator.unflushed = true;
+            locator.written_in = session;
+        }
         match piece {
             LobPiece::One => self.put_number(amount_host, n)?,
             LobPiece::First => locator.writing = Some(Writing { at: at + n, written: n, wanted: amount }),

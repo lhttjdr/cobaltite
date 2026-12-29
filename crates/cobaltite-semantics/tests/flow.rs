@@ -241,3 +241,11 @@ fn accessors_of_a_property_guid_dc9a6b61() {
     let next = |step: usize| flow.steps[step].next.iter().map(|&n| line(n)).collect::<Vec<_>>();
     assert_eq!(flow.entries.iter().map(|&e| next(e)).collect::<Vec<_>>(), [[Some(7)], [None]]);
 }
+
+/// ACCEPT with TIME-OUT goes on in ON EXCEPTION or in NOT ON EXCEPTION, also with a negative number, whose value is not
+/// looked at (HRLHLHPDF801 of Enterprise Developer 2.1).
+#[test]
+fn time_out_of_accept_hrlhlhpdf801() {
+    let accept = "ACCEPT N AT 0101 WITH TIME-OUT AFTER -1 ON EXCEPTION GO TO B NOT ON EXCEPTION GO TO C END-ACCEPT. STOP RUN.";
+    drawn(&format!("A. {accept}\nB. STOP RUN.\nC. STOP RUN.\nD. STOP RUN."), "A=B A=C ^A B$ C$ D?");
+}

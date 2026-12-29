@@ -110,7 +110,7 @@ CREATE compiles the subprogram and keeps it in the session; nothing goes to the 
 
 - Everything `NotYet` ends with "not supported yet in PL/SQL: …" and is found before the block runs where the types show it.
 - A refusal which depends on a value comes while the block runs. What the block sent to the database before it stays.
-- Points: `UPL001` (length of a CHAR parameter OUT), `UPL002` (variables of INTO after an exception), `USQ051` (CHARF binds), `USQ056` (texts cut to the bind), `USQ096` (a VARCHAR longer than its length field).
+- Points: `UPL001` (length of a CHAR parameter OUT), `UPL002` (variables of INTO after an exception), `UPL005` (a host variable, or a bind variable of a block of EXECUTE IMMEDIATE, in USING IN OUT), `USQ051` (CHARF binds), `USQ056` (texts cut to the bind), `USQ096` (a VARCHAR longer than its length field).
 - Settings are refused when the description is read: no version in `kind`, a version not listed, `[database.session]` where nobody reads it.
 
 ## Known limits

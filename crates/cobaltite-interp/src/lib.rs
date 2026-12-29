@@ -19,7 +19,8 @@ mod functions;
 mod library;
 mod markup;
 mod memory;
-pub use memory::{Flow, Named, Reached, Used};
+use memory::RETURNING;
+pub use memory::{named, statement_of, Flow, Named, Reached, Unlisted, Used};
 mod mq;
 mod opentp1;
 mod objects;
@@ -45,7 +46,7 @@ use cobaltite_ir::{
 };
 use cobaltite_rules::PerformsLeft;
 use cobaltite_runtime::functions::Now;
-use cobaltite_runtime::performs::{too_deep, Ends, KeptFrames, MOST_PERFORMS};
+use cobaltite_runtime::performs::{no_room_for_call, too_deep, Ends, KeptFrames, MOST_FOR_CALLS, MOST_PERFORMS};
 use cobaltite_runtime::statements::{self, Unchecked};
 use cobaltite_ir::arithmetic::{self, Evaluated, Numbers, Ordered};
 use cobaltite_ir::undefined;
@@ -92,10 +93,11 @@ impl Failure {
     /// `failure.id`.
     pub fn id(&self) -> Option<&'static str> {
         let text = match self {
-            Failure::Program { text, .. } | Failure::Input(text) => text,
-            Failure::Output(_) => return None,
+            Failure::Program { text, .. } | Failure::Input(text) => text.clone(),
+            // A pipe which the end of the run closed (UFI020).
+            Failure::Output(e) => e.to_string(),
         };
-        cobaltite_rules::unspecified::registry().named_in(text).map(|p| p.code.as_str())
+        cobaltite_rules::unspecified::registry().named_in(&text).map(|p| p.code.as_str())
     }
 }
 
@@ -208,6 +210,8 @@ pub fn refused(programs: &[Program]) -> Vec<(usize, Position, String)> {
         out.push((i, Position::default(), text));
     }
     out.extend(undefined::refused_calls(programs));
+    // [MF] A group with a pointer given to a program with the name of a call of IBM MQ (HRCDRHCDIR92).
+    out.extend(cobaltite_ir::untold_arguments(programs));
     // [MF] The call conventions of a CALL and of what it calls (HRLHLHPDF804, HHMXCHMIXL19).
     out.extend(cobaltite_ir::refused_calls(programs, &description::services::refused_with_1024));
     // [MF] What the page of a routine of the library does not have (HRCLRHCALL53 and others). A run leaves out those which
@@ -229,9 +233,10 @@ fn start<'a>(programs: &'a [Program], world: World<'a>) -> Result<Machine<'a>, F
         // NATIVE-FLOATING-POINT of each program decides whether MAINFRAME_FLOATING_POINT counts for it (HRCDRHCDIRBD).
         let native = cobaltite_runtime::configuration::NativeFloats::of(programs.iter().map(|p| p.native_floating_point));
         cobaltite_runtime::configuration::start(first.windows, first.configuration_edition, native, &first.unspecified).map_err(Failure::Input)?;
-        // [MF] A format of indexed files of the file handler configuration file which is not done here: a run with a
-        // statement which opens such a file is refused before anything runs (HRFLRHEXFH15; `cobaltite_runtime::handler`).
+        // [MF] A format of the file handler configuration file which is not done here: a run with a statement which opens such a file is refused
+        // before anything runs (HRFLRHEXFH15 for indexed files, GUID-D5474B13 for all; `cobaltite_runtime::handler`).
         // Of several, that with the first name, as compiled programs tell (`cbl_start` of cobaltite-native).
+        use cobaltite_runtime::handler::FileKind;
         let handler = cobaltite_runtime::handler::current();
         let (all, parents): (Vec<_>, Vec<_>) = programs.iter().map(|p| (p, p.parent)).unzip();
         let refused = cobaltite_ir::handled_files(&all, &parents)
@@ -239,7 +244,8 @@ fn start<'a>(programs: &'a [Program], world: World<'a>) -> Result<Machine<'a>, F
             .filter_map(|f| {
                 let (name, policy) = (&programs[f.program].files[f.file].name, &programs[f.program].unspecified);
                 let key_check = || handler.refused_key_check(name, f.key_check, policy);
-                handler.refused_open(name, f.directive, policy).or_else(key_check).map(|text| (name.clone(), text))
+                let of_indexed = || (f.kind == FileKind::Indexed).then(|| handler.refused_open(name, f.directive, policy).or_else(key_check)).flatten();
+                handler.refused_interop(name, f.kind, policy).or_else(of_indexed).map(|text| (name.clone(), text))
             })
             .min();
         if let Some((_, text)) = refused {
@@ -286,8 +292,11 @@ fn start<'a>(programs: &'a [Program], world: World<'a>) -> Result<Machine<'a>, F
     cobaltite_runtime::charset::set(if programs.first().is_some_and(|p| p.ebcdic) { cobaltite_runtime::charset::Charset::Ebcdic } else { cobaltite_runtime::charset::Charset::Ascii });
     cobaltite_runtime::set_invalid_zoned(programs.first().map_or(cobaltite_rules::InvalidZoned::Error, |p| p.rules.invalid_zoned));
     cobaltite_runtime::set_zoned_moves(programs.first().map_or(cobaltite_rules::ZonedMoves::ByValue, |p| p.rules.zoned_moves));
+    // [GC] What `.` and `,` are in characters which are moved to a number.
+    cobaltite_runtime::set_commas(programs.iter().map(|p| p.comma_is_point).collect());
     // [MF] What reading an item of COMP"UNPACKED" with other bytes says (UDI016) is decided with this policy.
     cobaltite_runtime::set_unspecified(programs.iter().map(|p| p.unspecified.clone()).collect());
+    // [MF] The sign of a number which is cut to zero, COMP-3 with an unused half byte which is not zero, and the digits of characters.
     cobaltite_runtime::set_micro_focus_numbers(programs.first().is_some_and(|p| p.rules.surroundings == cobaltite_rules::Surroundings::MicroFocus));
     cobaltite_runtime::set_cuts_digits(programs.first().is_none_or(|p| p.rules.cuts_digits()));
     cobaltite_runtime::set_nearest_floats(programs.first().is_some_and(|p| p.rules.rounds_moved_floats));
@@ -358,14 +367,14 @@ fn machine<'a>(programs: &'a [Program], world: World<'a>) -> Machine<'a> {
     let terminal = terminal.map(|t| -> &mut dyn Terminal { t });
     let mcs = mcs.map(|m| -> &mut dyn cobaltite_mcs::Control { m });
     let loaded = programs.iter().map(|_| None).collect();
-    let current = Frame { program: 0, base: 0, parameters: Vec::new(), returning: None, performs: Vec::new(), ends: Ends::default(), then: 0, declarative: None, copies: Vec::new(), object: None, local: 0, saved: KeptFrames::default(), again: None, given_null: Vec::new(), first_returned: None, held: Vec::new(), invoke_held: Vec::new() };
+    let current = Frame { program: 0, base: 0, parameters: Vec::new(), returning: None, performs: Vec::new(), ends: Ends::default(), then: 0, declarative: None, copies: Vec::new(), object: None, local: 0, saved: KeptFrames::default(), again: None, given_null: Vec::new(), omitted_values: Vec::new(), first_returned: None, held: Vec::new(), invoke_held: Vec::new() };
     let outcome = Outcome::Succeeded;
     let (memory, callers) = (Default::default(), Vec::new());
     let (started, random) = (None, Cell::new(0));
     let declared = None;
     let (exceptions, asks_exceptions) = (Exceptions::default(), programs.iter().any(|p| p.asks_exceptions));
     let forgetting = programs.iter().map(undefined::forgetting).collect();
-    Machine { exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, is_area_kept: false, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], first_switches: [None; LAST_SWITCH as usize + 1], switch_setters: [None; LAST_SWITCH as usize + 1], kept_copies: Default::default(), debugging: None, is_back: false, block: 0, repeats: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses: Default::default(), cics: Default::default(), dli: Default::default(), mq: None, opentp1: Default::default(), opentp1_files: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: outside::Changed::of_run(converts_file_status(programs).map(str::to_string)), first_input: Default::default(), objects: Vec::new(), class_objects: HashMap::new(), extensions: Vec::new(), initialized: Vec::new(), delegates: HashMap::new(), dependents: Default::default(), notifying: Vec::new(), shared: HashMap::new(), not_understood: Vec::new(), handlers: Vec::new(), system_handler: None, is_stopping: false, has_stopped: false, unit_test: false, asserted: Vec::new(), sortings: Default::default(), finalizings: Vec::new(), iterations: Default::default(), askings: Default::default(), ways: Default::default(), undefined: Default::default(), forgetting, unknown: Default::default(), components: Default::default(), signalling: Vec::new(), coverage: None, coverage_shared: None, observed: Default::default(), returned_at: None, pending_returned: None, pending_held: None, pending_nulls: Vec::new(), servers: Vec::new(), others_open: Vec::new(), serving: None, has_given_back: false, group: None, service_areas: Vec::new(), failed_inside: None }
+    Machine { late_shares: Vec::new(), exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, for_calls: 0, outcome, is_area_kept: false, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], first_switches: [None; LAST_SWITCH as usize + 1], switch_setters: [None; LAST_SWITCH as usize + 1], kept_copies: Default::default(), debugging: None, is_back: false, block: 0, repeats: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses: Default::default(), cics: Default::default(), dli: Default::default(), mq: None, opentp1: Default::default(), opentp1_files: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: outside::Changed::of_run(converts_file_status(programs).map(str::to_string)), first_input: Default::default(), objects: Vec::new(), class_objects: HashMap::new(), extensions: Vec::new(), initialized: Vec::new(), delegates: HashMap::new(), dependents: Default::default(), notifying: Vec::new(), shared: HashMap::new(), not_understood: Vec::new(), handlers: Vec::new(), system_handler: None, is_stopping: false, has_stopped: false, unit_test: false, asserted: Vec::new(), sortings: Default::default(), finalizings: Vec::new(), iterations: Default::default(), askings: Default::default(), ways: Default::default(), undefined: Default::default(), forgetting, unknown: Default::default(), components: Default::default(), signalling: Vec::new(), coverage: None, coverage_shared: None, observed: Default::default(), returned_at: None, pending_returned: None, pending_held: None, pending_nulls: Vec::new(), pending_omitted: Vec::new(), servers: Vec::new(), others_open: Vec::new(), serving: None, has_given_back: false, group: None, service_areas: Vec::new(), failed_inside: None }
 }
 
 impl Machine<'_> {
@@ -383,10 +392,12 @@ impl Machine<'_> {
         let result = result.and_then(|code| self.opentp1_ends().map(|_| code).map_err(|p| p.at(0, &Position::default())));
         let result = result.and_then(|code| self.leave_screen().map(|_| code).map_err(|p| p.at(0, &Position::default())));
         // Also after a failure, so that they have what was written before it.
-        if result.is_err() {
+        let is_failed = result.is_err();
+        if is_failed {
             self.tell_lost_text();
         }
-        let closed = self.close_all().and(self.close_servers());
+        let closed = self.close_all(is_failed);
+        let closed = self.close_servers(is_failed, closed);
         cobaltite_runtime::keyed::forget_unsaved();
         // [MF] The files of CBL_OPEN_FILE and CBL_CREATE_FILE (HRCLRHCALL1K).
         cobaltite_runtime::byte_files::close_all();
@@ -437,6 +448,8 @@ struct Frame<'a> {
     /// [GC] Which of them were omitted as a null address was given, NULL or an item without an address, or passed on
     /// from such a parameter: whether the omitted-argument condition is then true is the point UCA002.
     given_null: Vec<bool>,
+    /// The parameters BY VALUE which got 0 for OMITTED (`cobaltite_ir::omitted_value`).
+    omitted_values: Vec<usize>,
     /// Where the CALL takes what this program gives back.
     returning: Option<&'a Returning>,
     performs: Vec<Performed>,
@@ -482,7 +495,13 @@ enum Outcome {
     Error,
 }
 
+/// A pair which an operation asks when the turn of a receiver comes: the name of the statement, and where the first operand is, once
+/// it was found.
+type LateShares = (String, cobaltite_ir::shared::Pair, Option<Range<usize>>);
+
 struct Machine<'a> {
+    /// The pairs of the next operation which it asks when the turn of a receiver comes.
+    late_shares: Vec<LateShares>,
     /// [MF] Where the item after RETURNING of the CALL or INVOKE which came back last is, if that was settled when it was
     /// made ([`Machine::place_returning`], [`Machine::returned_first`]): the program or method can have changed a subscript of
     /// the item since.
@@ -493,6 +512,8 @@ struct Machine<'a> {
     pending_held: Option<Vec<usize>>,
     /// For the next frame, from `parameters_for`: which parameters were given a null address, see `Frame::given_null`.
     pending_nulls: Vec<bool>,
+    /// For the next frame, from `parameters_for`: see `Frame::omitted_values`.
+    pending_omitted: Vec<usize>,
     /// Coverage: what is counted (see [`run_counted`]).
     coverage: Option<&'a mut Coverage>,
     /// Coverage shared with a thread which dumps it while the program runs (`cobaltite coverage dump`).
@@ -509,6 +530,8 @@ struct Machine<'a> {
     externals: Vec<(&'a External, usize)>,
     current: Frame<'a>,
     callers: Vec<Frame<'a>>,
+    /// How many bytes `activation` gave to calls which have not come back.
+    for_calls: usize,
     outcome: Outcome,
     /// See [`Condition::AreaKept`].
     is_area_kept: bool,
@@ -829,7 +852,10 @@ impl<'a> Machine<'a> {
         }
         let Some((first, base)) = self.externals.iter().find(|x| cobaltite_ir::externals::is_same_record(program, e, x.0)) else {
             let base = self.memory.len();
-            self.memory.resize(base + e.size, 0);
+            self.memory.resize(base + e.size, e.first);
+            for &(at, size) in &e.nulls {
+                self.memory[base + at..base + at + size].fill(0);
+            }
             self.externals.push((e, base));
             return Ok(base);
         };
@@ -918,6 +944,12 @@ impl<'a> Machine<'a> {
         if p.uses_pointers || !p.based.is_empty() {
             return Err(Problem::Text(statements::called_again_with_pointers(&p.name)));
         }
+        // The frames of all which have not come back, what `activation` gave them, and what it gives this one.
+        let own = if p.local.is_empty() { 0 } else { p.memory.len() };
+        let frames = self.callers.len().saturating_mul(std::mem::size_of::<Frame>());
+        if frames.saturating_add(self.for_calls).saturating_add(own) > MOST_FOR_CALLS {
+            return Err(Problem::Text(no_room_for_call(&p.name)));
+        }
         Ok(true)
     }
 
@@ -929,6 +961,7 @@ impl<'a> Machine<'a> {
         if p.local.is_empty() {
             return self.loaded[id].as_ref().expect("it was called").base;
         }
+        self.for_calls += p.memory.len();
         let spare = self.loaded[id].as_mut().expect("it was called").spare.pop();
         let start = spare.unwrap_or_else(|| {
             let start = self.memory.len();
@@ -963,7 +996,7 @@ impl<'a> Machine<'a> {
                  is told for the arguments of the activating statement (HRLHLHPDF60L; ISO/IEC FCD 1989:2001 8.8.4.1.7)"
             )));
         }
-        let omitted = self.parameter(program, n).is_none();
+        let omitted = self.parameter(program, n).is_none() || self.current.omitted_values.contains(&n);
         let given_null = self.current.given_null.get(n).copied().unwrap_or(false);
         // [GC] What its address is now, which SET ADDRESS can have changed (cobc 3.2, measured 2026-12-25); Micro Focus
         // tells the condition of the argument of the activating statement.
@@ -1127,6 +1160,8 @@ impl<'a> Machine<'a> {
         self.returned_at = None;
         self.pending_held = None;
         let id = match self.callable(program)? {
+            Callable::Unavailable(why) => unreachable!("`called` refuses it: {why}"),
+            Callable::Entry(id, k) => return self.call_entry_with(id, self.programs[id].entries[k].start, arguments, returning, convention, then),
             Callable::Program(id) => {
                 if !matches!(program, Operand::Item(p) if matches!(&*p.kind, Kind::Pointer(_))) {
                     self.called_as(id, program)?;
@@ -1135,15 +1170,7 @@ impl<'a> Machine<'a> {
             }
             Callable::Described(name) => {
                 if let Some((id, start)) = self.entry_named(&name, self.is_dynamic(program))? {
-                    // An ENTRY with RETURNING is refused.
-                    let returning = match self.returning_first(id, false, convention, arguments, returning)? {
-                        Some(all) => {
-                            self.pending_returned = self.returned_first(returning);
-                            all.returning(returning)
-                        }
-                        None => returning,
-                    };
-                    return self.call_entry(id, start, returning, then);
+                    return self.call_entry_with(id, start, arguments, returning, convention, then);
                 }
                 // [MF] The name of a class extension is that of its file, which CLASS-CONTROL gives
                 // (17.3), as that of a class.
@@ -1202,18 +1229,21 @@ impl<'a> Machine<'a> {
         self.check_call(id, returning)?;
         // RM/COBOL: the item of GIVING is one more argument, and nothing is given back.
         let giving;
+        // Which argument is the item after RETURNING or GIVING.
+        let mut returned = with_first.as_ref().map(|_| 0);
         let (arguments, returning) = match self.rules().by_value {
             cobaltite_ir::ByValue::GivingByReference => {
                 giving = cobaltite_ir::with_giving(self.rules().by_value, &self.programs[id], arguments, returning).map_err(Problem::Text)?;
+                returned = giving.len().checked_sub(1).filter(|_| returning.is_some() && giving.len() > arguments.len());
                 (giving.as_slice(), None)
             }
             _ => (arguments, returning),
         };
         cobaltite_ir::check_parameter_count(&self.programs[id], arguments.len()).map_err(Problem::Text)?;
-        let parameters = self.parameters_for(id, arguments)?;
+        let parameters = self.parameters_for(id, arguments, returned)?;
         // [MF] STICKY-LINKAGE"2" keeps links, also to copies, see `tell_addresses`.
         let keeps = self.programs[id].based.iter().any(|b| b.kept);
-        let copies = match keeps || self.programs.iter().any(|p| p.uses_pointers) {
+        let copies = match keeps || self.programs.iter().any(|p| p.uses_pointers || p.holds_host_variables) {
             true => arguments.iter().filter(|a| a.is_copy).map(|a| self.range(&a.place)).collect::<Result1<_>>()?,
             false => Vec::new(),
         };
@@ -1269,7 +1299,7 @@ impl<'a> Machine<'a> {
     /// nowhere, whose check then says so.
     fn returned_first(&self, returning: Option<&Returning>) -> Option<Range<usize>> {
         match returning {
-            Some(Returning::Item(to)) if matches!(&*to.kind, Kind::Object) => self.range(to).ok(),
+            Some(Returning::Item(to)) if matches!(&*to.kind, Kind::Object) => self.memory.during(RETURNING, || self.range(to)).ok(),
             _ => None,
         }
     }
@@ -1285,7 +1315,7 @@ impl<'a> Machine<'a> {
             // "For an operand that is described as a variable-occurrence data item, the maximum length is used"
             // (HRLHLHPDF620S007).
             Some(Returning::Item(to)) => {
-                let start = self.range_at(&Place { cut: None, ..to.clone() }, held)?.start;
+                let start = self.memory.during(RETURNING, || self.range_at(&Place { cut: None, ..to.clone() }, held))?.start;
                 Some(start..start + held_length(to, held).unwrap_or_else(|| cobaltite_ir::returned_size(to)))
             }
             _ => None,
@@ -1319,7 +1349,7 @@ impl<'a> Machine<'a> {
             false => std::mem::take(&mut self.loaded[id].as_mut().expect("it was loaded").sticky),
             true => Vec::new(),
         };
-        let frame = Frame { program: id, base, parameters, returning, performs, ends: Ends::default(), then, declarative: None, copies, object: None, local, saved: KeptFrames::default(), again: None, given_null: std::mem::take(&mut self.pending_nulls), first_returned: self.pending_returned.take(), held, invoke_held: Vec::new() };
+        let frame = Frame { program: id, base, parameters, returning, performs, ends: Ends::default(), then, declarative: None, copies, object: None, local, saved: KeptFrames::default(), again: None, given_null: std::mem::take(&mut self.pending_nulls), omitted_values: std::mem::take(&mut self.pending_omitted), first_returned: self.pending_returned.take(), held, invoke_held: Vec::new() };
         self.callers.push(std::mem::replace(&mut self.current, frame));
         self.tell_addresses_at(start != self.programs[id].entry)?;
         Ok(start)
@@ -1361,13 +1391,20 @@ impl<'a> Machine<'a> {
     }
 
     /// Where the parameters of a program are. Those BY VALUE are in the copies which were
-    /// made for them, as they are described.
-    fn parameters_for(&mut self, id: usize, arguments: &[Argument]) -> Result1<Vec<Option<Range<usize>>>> {
+    /// made for them, as they are described. `returned`: which of the arguments is the item after RETURNING or GIVING.
+    fn parameters_for(&mut self, id: usize, arguments: &[Argument], returned: Option<usize>) -> Result1<Vec<Option<Range<usize>>>> {
         let arguments = self.without_eib(id, arguments)?;
         let program = &self.programs[id];
         let mut out = Vec::new();
         let mut nulls = Vec::new();
+        let mut omitted_values = Vec::new();
         for (i, a) in arguments.iter().enumerate() {
+            let omitted_value = cobaltite_ir::omitted_value(program, i, a);
+            let a = omitted_value.as_ref().unwrap_or(a);
+            // The omitted-argument condition of the parameter is true all the same, and of one it is passed on for.
+            if omitted_value.is_some() || self.whole_parameter(a).is_some_and(|n| self.current.omitted_values.contains(&n)) {
+                omitted_values.push(i);
+            }
             let mut null = false;
             let range = match a.passing {
                 Passing::Omitted => {
@@ -1385,6 +1422,7 @@ impl<'a> Machine<'a> {
                         null = true;
                         None
                     }
+                    None if returned == Some(i) => Some(self.memory.during(RETURNING, || self.argument_range(a))?),
                     None => Some(self.argument_range(a)?),
                 },
             };
@@ -1404,6 +1442,7 @@ impl<'a> Machine<'a> {
             });
         }
         self.pending_nulls = nulls;
+        self.pending_omitted = omitted_values;
         Ok(out)
     }
 
@@ -1415,14 +1454,7 @@ impl<'a> Machine<'a> {
     /// - [MF] BY CONTENT and BY VALUE: the copy of it, which was not made (`Program::parameter_copies`).
     fn passes_omitted(&self, a: &Argument) -> Result1<Option<usize>> {
         let program = &self.programs[self.current.program];
-        let n = match a.place.area {
-            _ if a.is_copy && matches!(a.place.area, Area::Own) => program.parameter_copies.iter().find(|(at, _)| *at == a.place.address).map(|&(_, n)| n),
-            _ if !matches!(a.passing, Passing::Reference) || a.place.address != 0 || a.place.part.is_some() || !a.place.subscripts.is_empty() => None,
-            Area::Parameter(n) => program.parameter_items.get(n).filter(|&&i| a.place.item == Some(i)).map(|_| n),
-            Area::Based(b) => program.based.get(b).filter(|b| a.place.item == Some(b.record)).and_then(|b| b.parameter).filter(|&n| program.parameter_items.len() > n),
-            _ => None,
-        };
-        let Some(n) = n else { return Ok(None) };
+        let Some(n) = self.whole_parameter(a) else { return Ok(None) };
         let omitted = self.parameter(self.current.program, n).is_none();
         match self.parameter_address(n) {
             // [MF] The page tells only of the condition, not of the storage which SET ADDRESS gave the parameter.
@@ -1437,6 +1469,18 @@ impl<'a> Machine<'a> {
             Some(true) => Ok(None),
             Some(false) if !omitted => Ok(None),
             _ => Ok(omitted.then_some(n)),
+        }
+    }
+
+    /// The formal parameter of the current program which the argument is, whole, or is the copy of.
+    fn whole_parameter(&self, a: &Argument) -> Option<usize> {
+        let program = &self.programs[self.current.program];
+        match a.place.area {
+            _ if a.is_copy && matches!(a.place.area, Area::Own) => program.parameter_copies.iter().find(|(at, _)| *at == a.place.address).map(|&(_, n)| n),
+            _ if !matches!(a.passing, Passing::Reference) || a.place.address != 0 || a.place.part.is_some() || !a.place.subscripts.is_empty() => None,
+            Area::Parameter(n) => program.parameter_items.get(n).filter(|&&i| a.place.item == Some(i)).map(|_| n),
+            Area::Based(b) => program.based.get(b).filter(|b| a.place.item == Some(b.record)).and_then(|b| b.parameter).filter(|&n| program.parameter_items.len() > n),
+            _ => None,
         }
     }
 
@@ -1587,9 +1631,15 @@ impl<'a> Machine<'a> {
         };
         // What GIVING of the CALL names has the type and usage of what was given (HRLHLHPDF804).
         if let (Some(Returning::Item(to)), true) = (self.current.returning, is_area) {
-            if !cobaltite_ir::is_of_type(&from.kind, &to.kind, program.rules.is_little_endian) {
+            if let Some(text) = cobaltite_ir::refused_given(program, &from, to) {
                 self.callers.push(caller);
-                return Err(Problem::Text(cobaltite_ir::not_of_type(&program.name, &from, to)));
+                return Err(Problem::Text(text));
+            }
+        }
+        if let (None, true) = (self.current.returning, is_area) {
+            if let Some(text) = cobaltite_ir::refused_return_code(program, &from, &self.programs[caller.program].unspecified) {
+                self.callers.push(caller);
+                return Err(Problem::Text(text));
             }
         }
         // [MF] It gives its RETURN-CODE back, of which a routine for byte-stream files need not have told what it is (UCA051, UCA053).
@@ -1634,7 +1684,9 @@ impl<'a> Machine<'a> {
                 if cobaltite_ir::is_register_code(to) {
                     move_to(&to.kind, &mut self.memory[range], Source::Item(&from.kind, &given)).map_err(|f| not_valid(f, &Operand::Item(from.clone()), &given))?;
                 } else {
-                    self.memory[range].copy_from_slice(&given);
+                    // Of an integer a shorter alphanumeric item gets the first bytes.
+                    let size = range.len();
+                    self.memory[range].copy_from_slice(&given[..size]);
                 }
             }
             Some(Returning::Item(to)) if cobaltite_ir::returns_bytes(program.rules.by_value, &to.kind) => {
@@ -1674,6 +1726,7 @@ impl<'a> Machine<'a> {
             self.forget(left.local + part.start..left.local + part.end);
         }
         if left.local != left.base {
+            self.for_calls -= self.programs[left.program].memory.len();
             self.loaded[left.program].as_mut().expect("it was called").spare.push(left.local);
         }
         for copy in left.copies {
@@ -1752,25 +1805,22 @@ impl<'a> Machine<'a> {
     fn next(&mut self, at: BlockId, end: &'a End) -> Result1<Option<BlockId>> {
         // [MF] HOSTFD (HRCDRHCDIR8S): files whose record area is there only while they are open.
         self.check_hostfd_end(end)?;
+        self.memory.listed(self.callers.len(), end, || {
+            let program = &self.programs[self.current.program];
+            [undefined::end_uses(program, end), cobaltite_ir::unknown::end_places(end, program)]
+        });
+        if !self.undefined.is_empty() {
+            self.check_all(&undefined::end_uses(&self.programs[self.current.program], end))?;
+        }
         if undefined::called(end).is_some() {
             if !self.undefined.is_empty() {
-                self.check_all(&undefined::call_uses(&self.programs[self.current.program], end))?;
                 self.forget_called(end);
             }
         } else if !undefined::end_is_followed(end) {
-            if !self.undefined.is_empty() {
-                let sent = undefined::end_sent(end);
-                self.check_all(&sent.iter().map(|p| &**p).collect::<Vec<_>>())?;
-                // [MF] GOBACK or EXIT PROGRAM GIVING: its bytes go into the system area.
-                let used = undefined::end_uses(end);
-                self.check_all(&used)?;
-            }
             match undefined::end_forgotten(end) {
                 None => self.forget_own(),
                 Some(places) => self.forget_places(places),
             }
-        } else if !self.undefined.is_empty() {
-            self.check_all(&undefined::end_uses(end))?;
         }
         if !self.unknown.is_empty() {
             self.check_known_at_end(end)?;
@@ -1855,9 +1905,9 @@ impl<'a> Machine<'a> {
                     }
                     let (base, _) = self.area_of(Area::Outer(outer))?;
                     let around = self.callers.iter().rev().find(|f| f.program == program);
-                    let (parameters, given_null) = around.map_or((Vec::new(), Vec::new()), |f| (f.parameters.clone(), f.given_null.clone()));
+                    let (parameters, given_null, omitted_values) = around.map_or_else(Default::default, |f| (f.parameters.clone(), f.given_null.clone(), f.omitted_values.clone()));
                     let local = self.local_of(program);
-                    let frame = Frame { program, base, parameters, returning: None, performs: Vec::new(), ends: Ends::default(), then, declarative: Some(last), copies: Vec::new(), object: None, local, saved: KeptFrames::default(), again: None, given_null, first_returned: None, held: Vec::new(), invoke_held: Vec::new() };
+                    let frame = Frame { program, base, parameters, returning: None, performs: Vec::new(), ends: Ends::default(), then, declarative: Some(last), copies: Vec::new(), object: None, local, saved: KeptFrames::default(), again: None, given_null, omitted_values, first_returned: None, held: Vec::new(), invoke_held: Vec::new() };
                     self.callers.push(std::mem::replace(&mut self.current, frame));
                     if let Some(n) = self.programs[program].declared_counts {
                         self.save_frame(n);
@@ -1866,7 +1916,7 @@ impl<'a> Machine<'a> {
                 }
             },
             End::XmlEvent(ref p) => self.xml_event(at, p)?,
-            End::StopSort { file, next } => match self.stop_sort(file)? {
+            End::StopSort { file, implied, next } => match self.stop_sort(file, implied)? {
                 Some(after) => {
                     self.is_back = true;
                     after
@@ -1907,14 +1957,15 @@ impl<'a> Machine<'a> {
         }
         // [MF] HOSTFD (HRCDRHCDIR8S): files whose record area is there only while they are open.
         self.check_hostfd_operation(operation, position)?;
+        self.memory.listed(self.callers.len(), operation, || {
+            let program = &self.programs[self.current.program];
+            [undefined::uses(program, operation), cobaltite_ir::unknown::places(operation, Some(program)).unwrap_or_default()]
+        });
         if !self.undefined.is_empty() {
+            let program = &self.programs[self.current.program];
+            self.check_all(&undefined::used(program, operation).iter().map(|p| &**p).collect::<Vec<_>>())?;
             if !undefined::is_followed(operation) && self.forgetting[self.current.program].contains(&undefined::at(position)) {
-                self.check_all(&undefined::forgetting_uses(&self.programs[self.current.program], operation))?;
-                self.check_all(&undefined::number_uses(&self.programs[self.current.program], operation))?;
                 self.forget_changed(operation);
-            } else {
-                let program = &self.programs[self.current.program];
-                self.check_all(&undefined::used(program, operation).iter().map(|p| &**p).collect::<Vec<_>>())?;
             }
         }
         self.check_known_in(operation)?;
@@ -1942,6 +1993,7 @@ impl<'a> Machine<'a> {
                 }
             }
             Operation::Move { from, to } => {
+                let mut late = std::mem::take(&mut self.late_shares);
                 // Of a function, which `check_known_in` let it use: before it is settled.
                 let of_function = match from {
                     Operand::Function(f) => self.unknown_of_function(f)?,
@@ -1973,6 +2025,7 @@ impl<'a> Machine<'a> {
                 };
                 let mut moved_over = false;
                 for (i, t) in to.iter().enumerate() {
+                    self.shares_late(&mut late, i)?;
                     // [GC] What is there now, as an earlier target can have changed it, or the number of occurrences which tells
                     // how long it is and where.
                     if let (Operand::Item(p), true) = (from, again && i > 0) {
@@ -2011,19 +2064,27 @@ impl<'a> Machine<'a> {
                     if let (true, Operand::Item(p)) = (moved_over, from) {
                         return Err(Problem::Text(cobaltite_runtime::moved_over(&p.name)));
                     }
+                    let fills = self.programs[self.current.program].fills_forward && matches!(&*t.kind, Kind::Text);
                     let overlap = match (byte_moves, from) {
                         // Where it was: an earlier target can have changed a subscript of it.
-                        (Some(_), Operand::Item(p)) => {
+                        (_, Operand::Item(p)) if byte_moves.is_some() || fills => {
                             let at = source_at.clone().expect("an item has a place");
                             cobaltite_runtime::forward_overlap(&p.kind, at.clone(), &t.kind, range.start).map(|d| (at, d, p))
                         }
                         _ => None,
                     };
-                    if let (Some(by_bytes), Some((at, distance, p))) = (byte_moves, overlap) {
+                    // What is not known of characters which go one by one.
+                    let mut over = None;
+                    if let Some((at, distance, p)) = overlap {
+                        let by_bytes = byte_moves.unwrap_or(fills);
                         // What is there now: an earlier target can have changed it.
-                        let now = self.memory[at].to_vec();
+                        let now = self.memory[at.clone()].to_vec();
+                        if !self.unknown.is_empty() {
+                            over = Some(cobaltite_runtime::unknown::moved_over(&self.unknown.taken(&at), distance, at.len()));
+                        }
                         cobaltite_runtime::move_overlapping(by_bytes, &now, distance, &t.kind, &mut self.memory[range.clone()], &p.name).map_err(Problem::Text)?;
-                        moved_over = true;
+                        // [IBM] The items after it get what was there, as the sender was taken before.
+                        moved_over = !fills;
                     } else {
                         move_to(&t.kind, &mut self.memory[range.clone()], source).map_err(|f| not_valid(f, from, &copy))?;
                         // [GC] run.zoned-moves: cobc 3.2 makes a sign which is not valid valid in the source.
@@ -2040,7 +2101,9 @@ impl<'a> Machine<'a> {
                     if let Some(carried) = carried.as_ref().filter(|c| !c.is_empty()) {
                         self.undefined.carry(carried, range.clone(), undefined::is_justified(t));
                     }
-                    if !taken.is_empty() {
+                    if let Some(over) = over {
+                        self.unknown.put(&over, range);
+                    } else if !taken.is_empty() {
                         match from {
                             // Another form of a number of the SQLCA: nothing of it is known.
                             Operand::Item(p) if cobaltite_ir::unknown::moves_number(&self.programs[self.current.program], p, t) => self.unknown.mark(range, &taken[0].1),
@@ -2069,17 +2132,20 @@ impl<'a> Machine<'a> {
                     Some(_) => return self.divide::<Exact>(dividend, divisor, quotient, remainder, *checked, *unchecked),
                     None => {}
                 }
+                let mut late = std::mem::take(&mut self.late_shares);
                 let values = self.arithmetic(*checked, |m| {
                     Ok((m.evaluate(dividend)?, m.evaluate(divisor)?))
                 })?;
                 let Some((a, b)) = values else { return Ok(()) };
-                let decimals = statements::quotient_decimals(&quotient.to.kind);
+                let scale = statements::quotient_scale(&quotient.to.kind);
                 let most = self.rules().most_digits().expect("is limited");
-                let stored = self.rules().remainder_of_stored_quotient.then(|| statements::stored_quotient(&quotient.to.kind));
-                let result = self.arithmetic(*checked, |_| Ok(statements::limited_division(a, b, decimals, quotient.rounded, most, stored)?))?;
+                let stored = self.rules().remainder_of_stored_quotient().then(|| statements::stored_quotient(&quotient.to.kind));
+                let result = self.arithmetic(*checked, |_| Ok(statements::limited_division(a, b, scale, quotient.rounded, most, stored)?))?;
                 let Some((rounding, rest)) = result else { return Ok(()) };
+                self.shares_late(&mut late, 0)?;
                 self.store(quotient, rounding, *checked, *unchecked)?;
                 if self.outcome == Outcome::Succeeded {
+                    self.shares_late(&mut late, 1)?;
                     self.put_result(remainder, rest, false, *checked, *unchecked)?;
                 }
             }
@@ -2173,6 +2239,17 @@ impl<'a> Machine<'a> {
             }
             Operation::Print { file, lines, text } => self.print(*file, lines, text.as_ref())?,
             Operation::PrintPage { file, starts } => self.print_page(*file, *starts)?,
+            Operation::Shares { statement, pairs } => {
+                for p in pairs.iter() {
+                    if let Some(late) = p.late {
+                        let first = if late.first.is_none() { Some(self.range(&p.a)?) } else { None };
+                        self.late_shares.push((statement.clone(), p.clone(), first));
+                        continue;
+                    }
+                    let (a, b) = (self.range(&p.a)?, self.range(&p.b)?);
+                    self.shares(statement, p, &a, &b)?;
+                }
+            }
             Operation::Fail(text) => return Err(Problem::Text(text.clone())),
             Operation::SaveFrame(n) => self.save_frame(*n),
             Operation::RestoreFrame(n) => self.restore_frame(*n),
@@ -2187,7 +2264,8 @@ impl<'a> Machine<'a> {
             Operation::SortBegin { file, after } => self.sort_begin(*file, *after)?,
             Operation::SortUsing { file, from, merges } => self.sort_using(*file, *from, merges.as_deref())?,
             Operation::SortRecords { file, keys } => self.sort_records(*file, keys)?,
-            Operation::SortGiving { file, to } => self.sort_giving(*file, *to)?,
+            Operation::SortGiving { file, to, is_merge } => self.sort_giving(*file, *to, *is_merge)?,
+            Operation::SortDeclared { file, is_merge } => self.sort_declared(*file, *is_merge)?,
             Operation::SortEnd { file } => self.sort_end(*file)?,
             Operation::SortTable { table, stride, keys } => self.sort_table(table, *stride, keys)?,
             Operation::Receive { cd, into, segment, waits } => self.receive(*cd, into, *segment, *waits)?,
@@ -2217,10 +2295,39 @@ impl<'a> Machine<'a> {
         Ok(())
     }
 
-    /// Evaluates the value, and sets the targets in turn.
+    /// Asks the point URR061 if two operands which start and end there share a byte.
+    fn shares(&self, statement: &str, p: &cobaltite_ir::shared::Pair, a: &Range<usize>, b: &Range<usize>) -> Result1<()> {
+        // [IBM] Whether they are all the same has to be known; one is.
+        if p.allows == cobaltite_runtime::shared::Allows::Characters && a.start + 1 < b.start && b.start < a.end && b.len() <= a.len() {
+            self.check_known_at(&(a.start..b.start), &p.a.name)?;
+        }
+        let sent = |n: usize| self.memory.peek(a.start..a.start + n).to_vec();
+        if cobaltite_runtime::shared::is_undefined(p.allows, a, b, sent) {
+            cobaltite_runtime::shared::undefined(statement, &p.a.name, &p.b.name, self.policy()).map_err(Problem::Text)?;
+        }
+        Ok(())
+    }
+
+    /// Before the receiver `n` of an operation is changed: the pairs which are asked then, see `cobaltite_ir::shared::Late`.
+    fn shares_late(&self, late: &mut [LateShares], n: usize) -> Result1<()> {
+        for (statement, p, first) in late {
+            let when = p.late.expect("asked late");
+            if when.first == Some(n) {
+                *first = Some(self.range(&p.a)?);
+            }
+            if let (true, Some(a)) = (when.second == n, &*first) {
+                self.shares(statement, p, a, &self.range(&p.b)?)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Evaluates the value of an arithmetic statement, and sets the receivers in turn.
     fn compute<N: Arithmetic>(&mut self, value: &Expression, stores: &[Store], checked: bool, unchecked: Unchecked) -> Result1<()> {
+        let mut late = std::mem::take(&mut self.late_shares);
         let Some(value) = self.arithmetic(checked, |m| m.value_of::<N>(value, None))? else { return Ok(()) };
-        for s in stores {
+        for (n, s) in stores.iter().enumerate() {
+            self.shares_late(&mut late, n)?;
             let number = match &s.with {
                 None => Some(value.clone()),
                 Some(e) => self.arithmetic(checked, |m| m.value_of(e, Some(&value)))?,
@@ -2234,6 +2341,7 @@ impl<'a> Machine<'a> {
 
     /// DIVIDE with REMAINDER.
     fn divide<N: Arithmetic>(&mut self, a: &Expression, b: &Expression, quotient: &Store, rest: &Place, checked: bool, unchecked: Unchecked) -> Result1<()> {
+        let mut late = std::mem::take(&mut self.late_shares);
         let values = self.arithmetic(checked, |m| {
             let (a, b) = (m.value_of::<N>(a, None)?, m.value_of::<N>(b, None)?);
             let all = statements::whole_quotient(&a, &b)?;
@@ -2241,13 +2349,15 @@ impl<'a> Machine<'a> {
         })?;
         let Some((a, b, all)) = values else { return Ok(()) };
         let scale = statements::quotient_scale(&quotient.to.kind);
-        let stored = self.rules().remainder_of_stored_quotient.then(|| statements::stored_quotient(&quotient.to.kind));
+        let stored = self.rules().remainder_of_stored_quotient().then(|| statements::stored_quotient(&quotient.to.kind));
         let remainder = statements::remainder_after(&a, &b, &all, scale, stored)?;
         // GnuCOBOL sets the remainder even if the quotient is too large.
+        self.shares_late(&mut late, 0)?;
         self.store(quotient, all, checked, unchecked)?;
         if self.outcome == Outcome::Failed && !self.rules().is_exact() {
             return Ok(());
         }
+        self.shares_late(&mut late, 1)?;
         self.put_result(rest, remainder, false, checked, unchecked)
     }
 
@@ -2392,7 +2502,7 @@ impl<'a> Machine<'a> {
     /// how many characters it has if no number in the program tells that. A subscript which may leave its table (`Subscript::within`) is held
     /// too, and where it leads to is looked at here, before the CALL does anything.
     fn held_subscripts(&self, returning: Option<&Returning>) -> Result1<Vec<usize>> {
-        match returning {
+        self.memory.during(RETURNING, || match returning {
             Some(Returning::Item(to)) if cobaltite_ir::holds_returning_subscripts(self.rules()) => {
                 let mut is_outside = false;
                 let mut held = Vec::new();
@@ -2419,7 +2529,7 @@ impl<'a> Machine<'a> {
                 Ok(held)
             }
             _ => Ok(Vec::new()),
-        }
+        })
     }
 
     /// Where in its area a place starts, and how many bytes it has.
@@ -2615,6 +2725,7 @@ impl<'a> Machine<'a> {
     fn condition(&self, c: &Condition) -> Result1<bool> {
         // [MF] HOSTFD (HRCDRHCDIR8S): files whose record area is there only while they are open.
         self.check_hostfd_condition(c)?;
+        self.memory.listed(self.callers.len(), c, || [undefined::condition_uses(c), undefined::condition_uses(c)]);
         if !self.undefined.is_empty() {
             // [MF] Of a status which is not 0 this is known without its number (UCA053).
             match undefined::compared_with_zero(c).filter(|p| undefined::is_watched(&self.programs[self.current.program], p)) {
@@ -2668,6 +2779,7 @@ impl<'a> Machine<'a> {
                 // [MF] SPZERO: no page tells whether a numeric item with spaces is NUMERIC then (HRCDRHCDIR64).
                 if let (Kind::Number(n), cobaltite_runtime::Class::Numeric) = (&*p.kind, class) {
                     n.refuses_spaces(bytes, "tested for the class NUMERIC")?;
+                    n.refuses_unused_half(bytes)?;
                 }
                 class_test(&p.kind, bytes, *class)
             }

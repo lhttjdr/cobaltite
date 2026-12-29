@@ -1,8 +1,8 @@
 //! Intrinsic functions.
 
-use cobaltite_ir::{BitOperator, Every, Expression, Given, NumberCall, NumberFunction, Operand, Operator, TextCall, TextFunction};
+use cobaltite_ir::{BitOperator, Every, Expression, Given, NumberCall, NumberFunction, Operand, Operator, PositionRule, TextCall, TextFunction};
 use cobaltite_ir::style;
-use cobaltite_rules::NumvalFSign;
+use cobaltite_rules::{NumvalComma, NumvalFSign};
 use cobaltite_runtime::{Decimal, Elementary, Kind, Style, MAX_DIGITS};
 
 use crate::numbers::{carried, limited, of_floating, power, without, Num, Type, ADDITIVE, MULTIPLICATIVE, PRIMARY, RANDOM_DECIMALS};
@@ -43,6 +43,9 @@ impl Translator<'_> {
         let argument = match (call.function, &call.arguments[..]) {
             // When the run started, as in the interpreter.
             (TextFunction::WhenCompiled, _) => return self.current_date(call, "started"),
+            (TextFunction::DateRegister { day_first }, _) => {
+                return Ok(Text::known(format!("Cobol.now(\"{}/yy\")", if day_first { "dd/MM" } else { "MM/dd" }), 8));
+            }
             (TextFunction::CompiledAt, _) => return self.no("the special register WHEN-COMPILED of RM/COBOL"),
             (TextFunction::NationalOf, _) => return self.no("FUNCTION NATIONAL-OF"),
             (TextFunction::DisplayOf, _) => return self.no("FUNCTION DISPLAY-OF"),
@@ -141,6 +144,7 @@ impl Translator<'_> {
             TextFunction::CurrentDate
             | TextFunction::WhenCompiled
             | TextFunction::CompiledAt
+            | TextFunction::DateRegister { .. }
             | TextFunction::NationalOf
             | TextFunction::DisplayOf
             | TextFunction::ExceptionStatus
@@ -319,7 +323,7 @@ impl Translator<'_> {
                 None => Num::new(format!("{}.charAt(0) + 1", text.full), ADDITIVE, Type::Int, 256, 0, false),
             },
             NumberFunction::Numval { comma } => {
-                let comma = if comma { "Comma" } else { "" };
+                let comma = self.numval_suffix(comma);
                 let code = match &call.texts[..] {
                     [Given::One(sign)] => {
                         let sign = self.characters(sign, 1)?;
@@ -335,7 +339,7 @@ impl Translator<'_> {
             }
             NumberFunction::NumvalError { .. } => return self.no("FUNCTION TEST-NUMVAL"),
             NumberFunction::NumvalFloat { comma } if self.keeps_digits() => {
-                let comma = if comma { "Comma" } else { "" };
+                let comma = self.numval_suffix(comma);
                 of_floating(format!("Functions.numvalF{comma}({}, {DIGITS_OF_NUMVAL_F}, {})", text.code, signs_of_numval_f(&self.ir.rules)))
             }
             NumberFunction::NumvalFloat { .. } => return self.no("FUNCTION NUMVAL-F"),
@@ -466,6 +470,17 @@ impl Translator<'_> {
                 });
                 Num::new(format!("Cobol.bits('{sign}', {}, {}, {negative}{size})", first.big(), second.big()), PRIMARY, Type::Big, max, 0, false)
             }
+            // It is in fixed point here; in floating point see `hexadecimal_function`.
+            NumberFunction::Position(rule) => {
+                let text = self.position_text(rule);
+                let max = without(first.max, first.scale).saturating_add(1);
+                // The error shows it with the digits which it has.
+                let value = match call.numbers.first() {
+                    Some(Given::One(e)) if self.keeps_digits() => self.exact(e)?,
+                    _ => first.big(),
+                };
+                Num::new(format!("Cobol.position({value}, {}, {text})", rule == PositionRule::Nearest), PRIMARY, Type::Big, max, 0, first.can_be_negative)
+            }
             NumberFunction::Maximum => extreme("max", &all),
             NumberFunction::Minimum => extreme("min", &all),
             NumberFunction::Sum => {
@@ -488,6 +503,20 @@ impl Translator<'_> {
 }
 
 impl Translator<'_> {
+    /// The end of the name of the methods which read a text for NUMVAL, NUMVAL-C and NUMVAL-F (`run.numval-comma`).
+    pub(crate) fn numval_suffix(&self, comma: bool) -> &'static str {
+        match (comma, self.ir.rules.numval_comma) {
+            (false, _) => "",
+            (true, NumvalComma::ExchangedAndPassedOver) => "CommaOnly",
+            (true, _) => "Comma",
+        }
+    }
+
+    /// The text of the error for a position which is no integer, as a literal of Java.
+    pub(crate) fn position_text(&self, rule: PositionRule) -> String {
+        crate::encoded::quoted_text(&cobaltite_runtime::calls::position_text(rule, &self.ir.unspecified))
+    }
+
     /// For SUM and RANGE of a binary item whose bytes hold more than its PICTURE, or of a function in floating point: the
     /// digits before the point which each step has room for, and all of its digits, if one can have more. The PICTUREs
     /// keep below that.

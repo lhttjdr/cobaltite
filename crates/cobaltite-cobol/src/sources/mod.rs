@@ -6,11 +6,13 @@
 
 pub mod compiler_directives;
 pub mod conditional_compilation;
+pub mod conditional_values;
 pub mod continuation_of_lines;
 pub mod debugging_lines;
 pub mod debugging_mode;
 pub mod inline_comments;
 pub mod is_sql_include_named;
+pub mod level_78;
 pub mod loc_count;
 pub mod program_area;
 pub mod replacement_data;
@@ -28,7 +30,7 @@ pub use is_sql_include_named::{locate_sql_include_file, locate_sql_include_in_or
 pub use loc_count::LOCCount;
 pub use program_area::{AreaProblem, ProgramArea};
 pub use replacement_data::{ReplacementData, ReplacingPhrase, ReplacingPhrases};
-pub use replacing::{splits_word, Replacing};
+pub use replacing::{is_operator_of_two, is_sign_of_name, splits_word, Replacing};
 pub use source_characters::{Characters, SourceCharacters, Tabs};
 pub use sql_comments::SqlComments;
 pub use source_format::SourceFormat;

@@ -11,7 +11,7 @@ const LINES: &str = "ab\nc\n";
 
 /// The programs of `source` (free format) on UNIX under the syntax `syntax`, with the levels of `--unspecified`.
 fn lowered(source: &str, syntax: &str, levels: &[&str]) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
-    let parser = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
+    let parser = CobolParser::new(ParserConfig { format: SourceFormat::FREE, dialect: cobaltite_parser::Dialect::from_name("MF"), ..Default::default() }).unwrap();
     let results = parser.parse_string(source);
     if !results.valid {
         return Err(results.errors.iter().map(|e| format!("{e:?}")).collect());
@@ -153,4 +153,49 @@ fn record_delimiter_of_other_files_hrlhlhpdf209() {
             assert_eq!(out, b"ok\n", "{syntax} {level} {organization}");
         }
     }
+}
+
+/// Why a program with DIALECT"RM" is refused, besides for its dialect, with which none runs (sjz1742952238557). `clauses` are those of the SELECT,
+/// `description` those of the FD, and `open` is the OPEN statement.
+fn refused_with_dialect_rm(clauses: &str, description: &str, open: &str) -> Vec<String> {
+    let source = format!(
+        "$SET DIALECT\"RM\" SOURCEFORMAT\"FREE\"\nIDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSPECIAL-NAMES.\n\
+         \x20   ALPHABET A IS STANDARD-1\n    ALPHABET B IS STANDARD-2.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F ASSIGN TO \"f\" {clauses}.\n\
+         DATA DIVISION.\nFILE SECTION.\nFD F {description}.\n01 R PIC X(4).\nPROCEDURE DIVISION.\n    {open} CLOSE F\n    STOP RUN.\n"
+    );
+    let errors = lowered(&source, "MF", &[]).map(|_| ()).unwrap_err();
+    let (dialect, others): (Vec<String>, Vec<String>) = errors.into_iter().partition(|e| e.starts_with("not supported: running a program with DIALECT\"RM\", "));
+    assert_eq!(dialect.len(), 1, "{others:?}");
+    others
+}
+
+/// With DIALECT"RM" RECORD DELIMITER tells the organization of a file with ORGANIZATION SEQUENTIAL or none; with another organization, and with another
+/// word, it is ignored (GUID-C343BC7C), so UFI053 is not asked. Only a line sequential
+/// file is refused for SHARING in its OPEN (HRLHLHPDFA07), which tells what it is.
+#[test]
+fn record_delimiter_with_dialect_rm_guid_c343bc7c() {
+    let is_lines = "F is line sequential, so its OPEN cannot have SHARING (HRLHLHPDFA07)";
+    for (clauses, expected) in [
+        ("", false),
+        ("RECORD DELIMITER IS LINE-SEQUENTIAL", true),
+        ("ORGANIZATION SEQUENTIAL RECORD DELIMITER IS LINE-SEQUENTIAL", true),
+        ("RECORD DELIMITER IS BINARY-SEQUENTIAL", false),
+        ("ORGANIZATION SEQUENTIAL RECORD DELIMITER IS BINARY-SEQUENTIAL", false),
+        ("RECORD DELIMITER IS STANDARD-1", false),
+        ("ORGANIZATION RECORD SEQUENTIAL RECORD DELIMITER IS LINE-SEQUENTIAL", false),
+        ("ORGANIZATION LINE SEQUENTIAL RECORD DELIMITER IS BINARY-SEQUENTIAL", true),
+    ] {
+        let refused: &[&str] = if expected { &[is_lines] } else { &[] };
+        assert_eq!(refused_with_dialect_rm(clauses, "", "OPEN OUTPUT SHARING WITH NO OTHER F"), refused, "{clauses}");
+        assert_eq!(refused_with_dialect_rm(clauses, "", "OPEN OUTPUT F"), [""; 0], "{clauses}");
+    }
+}
+
+/// With DIALECT"RM" CODE-SET can be in the SELECT, and where the FD has it too both have to name the same alphabet (GUID-B364669E).
+#[test]
+fn code_set_in_the_select_with_dialect_rm_guid_b364669e() {
+    assert_eq!(refused_with_dialect_rm("CODE-SET IS A", "", "OPEN OUTPUT F"), [""; 0]);
+    assert_eq!(refused_with_dialect_rm("CODE-SET IS A", "CODE-SET IS A", "OPEN OUTPUT F"), [""; 0]);
+    let errors = refused_with_dialect_rm("CODE-SET IS A", "CODE-SET IS B", "OPEN OUTPUT F");
+    assert!(errors.len() == 1 && errors[0].ends_with("in its FD: they have to name the same alphabet (GUID-B364669E)"), "{errors:?}");
 }

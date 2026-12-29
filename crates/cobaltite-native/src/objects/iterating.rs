@@ -94,10 +94,8 @@ impl Ctx {
         // The INVOKE is executed again after it, and goes on.
         let uninitialized = classes.iter().rev().find(|&&k| !self.objects.initialized.contains(&k) && matches!(self.unit(k), UnitMeta::Class { initializes: true, .. }));
         if let Some(&k) = uninitialized {
-            self.objects.initialized.push(k);
-            self.load(k);
             self.objects.iterations.last_mut().expect("an iteration waits").is_waiting = true;
-            return Ok((2 * self.meta.programs.len() + k) as i32);
+            return Ok(self.initialize(k));
         }
         // Out of the stack while the class library reads the objects.
         let mut w = self.objects.iterations.pop().expect("an iteration waits");

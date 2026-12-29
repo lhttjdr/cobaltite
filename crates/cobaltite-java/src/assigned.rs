@@ -153,7 +153,7 @@ impl Translator<'_> {
         let is_followed = self.ir.blocks.iter().all(|b| {
             !matches!(b.end, End::Altered { .. } | End::XmlEvent(_) | End::Invoke(_) | End::Cics { .. } | End::Dli { .. } | End::Debug { .. })
         });
-        if self.ir.uses_pointers || !is_followed {
+        if self.ir.uses_pointers || self.world.holds_host_variables() || !is_followed {
             unknown(&candidates, &mut out);
             return (out, by_value);
         }
@@ -225,6 +225,9 @@ impl Translator<'_> {
     /// (`run.data-without-value`), and what it gives back are numbers. The same analysis as for
     /// [`Translator::unset_numbers`], with the end of the program as a read.
     pub fn sets_parameter_first(&self, n: usize) -> bool {
+        if crate::sharing::is_copied(self.ir, n) {
+            return false;
+        }
         let p = self.program;
         let Some(item) = crate::sharing::parameter_of(p, self.ir, n) else { return false };
         let size = size_of(&p.items[item]);
@@ -247,7 +250,7 @@ impl Translator<'_> {
         });
         // ENTRY points start elsewhere; programs in this one can use it.
         let has_others = self.programs_below().into_iter().any(|(id, _)| id != self.id);
-        if self.ir.uses_pointers || !is_followed || !self.ir.entries.is_empty() || has_others || !self.ir.files.is_empty() {
+        if self.ir.uses_pointers || self.world.holds_host_variables() || !is_followed || !self.ir.entries.is_empty() || has_others || !self.ir.files.is_empty() {
             return false;
         }
         let records = [0..size];
@@ -721,6 +724,10 @@ impl Translator<'_> {
         }
         for b in &self.ir.blocks {
             for (o, _) in &b.operations {
+                // It asks where the operands are, and not what is in them.
+                if matches!(o, Operation::Shares { .. }) {
+                    continue;
+                }
                 let (mut reads, mut writes, mut all) = (Vec::new(), Vec::new(), Vec::new());
                 by_value(o, &mut reads, &mut writes);
                 data_places(o, &mut all);
@@ -728,7 +735,7 @@ impl Translator<'_> {
                 if all.iter().any(|q| touches(q) && !fine(q)) {
                     return Some(operation_name(o));
                 }
-                if !matches!(o, Operation::Move { .. } | Operation::Compute { .. } | Operation::Divide { .. } | Operation::Tally { .. } | Operation::Accept { .. } | Operation::Display { .. } | Operation::Fill { .. } | Operation::String { .. } | Operation::Unstring { .. } | Operation::Replace { .. } | Operation::Convert { .. } | Operation::Write { .. } | Operation::Rewrite { .. } | Operation::Release { .. } | Operation::Open { .. } | Operation::Close { .. } | Operation::Read { .. } | Operation::Return { .. } | Operation::Delete { .. } | Operation::Start { .. } | Operation::Pause { .. } | Operation::CheckOccurrences { .. } | Operation::Unlock { .. } | Operation::FreeRecordLocks | Operation::ForgetException | Operation::Switch { .. } | Operation::Alter { .. } | Operation::SortBegin { .. } | Operation::SortUsing { .. } | Operation::SortRecords { .. } | Operation::SortGiving { .. } | Operation::SortEnd { .. } | Operation::Cancel { .. } | Operation::Print { .. } | Operation::PrintPage { .. }) {
+                if !matches!(o, Operation::Move { .. } | Operation::Compute { .. } | Operation::Divide { .. } | Operation::Tally { .. } | Operation::Accept { .. } | Operation::Display { .. } | Operation::Fill { .. } | Operation::String { .. } | Operation::Unstring { .. } | Operation::Replace { .. } | Operation::Convert { .. } | Operation::Write { .. } | Operation::Rewrite { .. } | Operation::Release { .. } | Operation::Open { .. } | Operation::Close { .. } | Operation::Read { .. } | Operation::Return { .. } | Operation::Delete { .. } | Operation::Start { .. } | Operation::Pause { .. } | Operation::CheckOccurrences { .. } | Operation::Unlock { .. } | Operation::FreeRecordLocks | Operation::ForgetException | Operation::Switch { .. } | Operation::Alter { .. } | Operation::SortBegin { .. } | Operation::SortUsing { .. } | Operation::SortRecords { .. } | Operation::SortGiving { .. } | Operation::SortDeclared { .. } | Operation::SortEnd { .. } | Operation::Cancel { .. } | Operation::Print { .. } | Operation::PrintPage { .. }) {
                     // Places which `operation_places` does not list.
                     return Some("a statement which is not followed");
                 }

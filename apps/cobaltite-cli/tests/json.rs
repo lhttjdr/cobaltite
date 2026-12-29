@@ -32,7 +32,11 @@ impl Drop for Folder {
 
 /// The document on standard output, what is on standard error, and the exit code.
 fn run(folder: &Path, args: &[&str]) -> (Value, String, Option<i32>) {
-    let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).env_remove("ORACLE_HOME").current_dir(folder).args(args).output().unwrap();
+    document_of(Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(folder).args(args))
+}
+
+fn document_of(command: &mut Command) -> (Value, String, Option<i32>) {
+    let out = command.env_remove("ORACLE_HOME").output().unwrap();
     let text = String::from_utf8(out.stdout).unwrap();
     let document: Value = serde_json::from_str(&text).unwrap_or_else(|e| panic!("{e}: {text}"));
     // Every diagnostic has one of the IDs (docs/using/json.md, "IDs").
@@ -256,6 +260,31 @@ fn run_keeps_what_a_command_writes_bkfhfhnames013_ufi020() {
     }
 }
 
+/// A pipe which no CLOSE ended (HRLHLHPDFC06, HRLHLHPDF805): the end of the run and CANCEL refuse the exit code of its command
+/// (UFI020), as an error without a position; what the command wrote is in the document. `test --json` has it as `error`.
+#[cfg(unix)]
+#[test]
+fn a_pipe_left_open_is_in_the_document_ufi020_hrlhlhpdfc06_hrlhlhpdf805() {
+    let program = |name: &str, procedure: &str| {
+        format!(
+            "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. {name}.\n       ENVIRONMENT DIVISION.\n       INPUT-OUTPUT SECTION.\n       FILE-CONTROL.\n\
+             \x20          SELECT F ASSIGN TO \">cat; exit 3\"\n           LINE SEQUENTIAL.\n       DATA DIVISION.\n       FILE SECTION.\n       FD F.\n\
+             \x20      01 R PIC X(5).\n       PROCEDURE DIVISION.\n{procedure}           GOBACK.\n       END PROGRAM {name}.\n"
+        )
+    };
+    let write = "           OPEN OUTPUT F\n           WRITE R FROM 'PIPED'\n";
+    let canceled = format!("{}{}", program("P", "           CALL 'Q'\n           CANCEL 'Q'\n           DISPLAY 'NOT HERE'\n"), program("Q", write));
+    for (name, source) in [("end", program("P", write)), ("cancel", canceled)] {
+        let f = Folder::new(&format!("pipe-left-{name}"), &[("P.cbl", &source), ("unix.toml", UNIX)]);
+        let (document, errors, exit) = run(&f.0, &["run", "--json", "--dialect", "mf", "--rules", "unix.toml", "P.cbl"]);
+        assert_eq!((errors.as_str(), exit), ("", Some(3)), "{name}: {document}");
+        assert_eq!((&document["end"], &document["output"], &document["return_code"]), (&json!("error"), &json!("PIPED\n"), &Value::Null), "{name}: {document}");
+        let failure = &document["failure"];
+        assert_eq!((&failure["id"], &failure["position"]), (&json!("UFI020"), &Value::Null), "{name}: {document}");
+        assert!(failure["text"].as_str().is_some_and(|t| t.starts_with("not supported: closing the file F, whose command cat; exit 3")), "{name}: {document}");
+    }
+}
+
 /// A test suite of the Micro Focus Unit Testing Framework, as in tests/unit_test.rs.
 fn suite(procedure: &str) -> String {
     let lines = format!(
@@ -280,34 +309,33 @@ fn a_test_case_keeps_what_a_command_writes_bkfhfhnames013() {
 #[cfg(unix)]
 #[test]
 fn changes_which_close_cannot_save_are_in_the_document() {
-    use std::os::unix::fs::PermissionsExt;
+    // The file, of 13 million bytes, is larger than what a process may write into one, which only CLOSE meets: one which may only be read has 37 at OPEN
+    // (HRLHLPDF613U907).
+    let limited = |folder: &Path, args: &[&str]| {
+        let mut c = Command::new("sh");
+        c.args(["-c", "trap '' XFSZ && ulimit -f 8192 && exec \"$@\"", "sh", env!("CARGO_BIN_EXE_cobaltite")]).args(args);
+        document_of(c.current_dir(folder))
+    };
     let files = "       environment division.\n       input-output section.\n       file-control.\n           select f assign to \"kept/data\"\n\
                  \x20          organization relative access dynamic relative key n\n           file status s.\n\
-                 \x20      data division.\n       file section.\n       fd f.\n       01 r pic x(5).\n\
-                 \x20      working-storage section.\n       01 n pic 9(3).\n       01 s pic x(2).\n";
+                 \x20      data division.\n       file section.\n       fd f.\n       01 r pic x(9000).\n\
+                 \x20      working-storage section.\n       01 n pic 9(4).\n       01 s pic x(2).\n";
     let steps = "perform 2 times\n  open i-o f\n  move 1 to n\n  write r from \"piped\"\n  close f\n  display s\nend-perform";
     let lines: String = steps.lines().map(|l| format!("           {l}\n")).collect();
     let program = format!("       identification division.\n       program-id. p.\n{files}       procedure division.\n{lines}           stop run.\n");
     let case = suite(&format!("entry MFU-TC-PREFIX & \"Saves\".\n{steps}\ngoback returning MFU-PASS-RETURN-CODE."))
         .replace("       data division.\n       working-storage section.\n", files);
-    let f = Folder::new("unsaved", &[("P.cbl", &program), ("suite.cbl", &case), ("kept/data", "")]);
-    let mode = |name: &str, mode: u32| std::fs::set_permissions(f.0.join(name), std::fs::Permissions::from_mode(mode)).unwrap();
-    mode("kept/data", 0o444);
-    mode("kept", 0o555);
-    let is_closed = std::fs::write(f.0.join("kept/probe"), "").is_err();
+    let makes = program.replace(&lines, "           open output f\n           move 1500 to n\n           write r from \"last\"\n           close f\n           display s\n");
+    let f = Folder::new("unsaved", &[("P.cbl", &program), ("makes.cbl", &makes), ("suite.cbl", &case), ("kept/none", "")]);
+    assert_eq!(run(&f.0, &["run", "--json", "--dialect", "MF", "makes.cbl"]).0["output"], "00\n");
     let documents: Vec<Value> = [
         &["run", "--json", "--dialect", "MF", "P.cbl"][..],
         &["test", "--json", "-report:noprintfile", "suite.cbl"],
         &["test", "--json", "-report:noprintfile", "--java", "suite.cbl"],
     ]
     .iter()
-    .filter(|_| is_closed)
-    .map(|args| run(&f.0, args).0)
+    .map(|args| limited(&f.0, args).0)
     .collect();
-    mode("kept", 0o755);
-    if !is_closed {
-        return eprintln!("Skipped: the user can write every folder.");
-    }
     for document in documents {
         let ran = if document["command"] == "run" { &document } else { &document["cases"][0] };
         assert_eq!(ran["output"], "30\n30\n", "{document}");
@@ -565,6 +593,58 @@ PROCEDURE DIVISION.
     }
 }
 
+/// RETURN-CODE shown, moved to characters and written without a platform: a warning at each place in check, run and java, as text and as JSON, and the
+/// program runs; RETURN-CODE moved to a group is refused before anything runs (HRCDRHCDIR5S). With NOP64 or RTNCODE-SIZE there is no warning.
+/// That of compile is `return-code-untold-mf` in compile.rs.
+#[test]
+fn digits_of_a_return_code_of_untold_size_are_a_warning_of_each_command_hrcdrhcdir5s() {
+    let source = |set: &str, last: &str| {
+        format!("{set}IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F ASSIGN 'f.dat'.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n01 R PIC X(20).\n\
+                 WORKING-STORAGE SECTION.\n01 C PIC X(20).\n01 N PIC 9(4).\n01 G.\n    05 GA PIC X(20).\nPROCEDURE DIVISION.\n    MOVE 0 TO RETURN-CODE\n    DISPLAY RETURN-CODE\n    MOVE RETURN-CODE TO N C\n    OPEN OUTPUT F\n    WRITE R FROM RETURN-CODE\n    CLOSE F\n{last}    STOP RUN.\n")
+    };
+    let files = [("m.cob", source("", "")), ("nop64.cob", source("$SET NOP64\n", "")), ("size.cob", source("$SET RTNCODE-SIZE\"4\"\n", "")), ("group.cob", source("", "    MOVE RETURN-CODE TO G\n"))];
+    let f = Folder::new("untold-return-code", &files.each_ref().map(|(name, text)| (*name, text.as_str())));
+    let expected = [
+        (18, "DISPLAY shows RETURN-CODE with 9 digits, and with 18 where it has 8 bytes, as addresses and RETURN-CODE have 8 bytes with P64"),
+        (19, "C gets RETURN-CODE with 9 digits, and with 18 where it has 8 bytes, so that others can be cut off, as addresses"),
+        (21, "R gets RETURN-CODE with 9 digits, and with 18 where it has 8 bytes, so that others can be cut off, as addresses"),
+    ];
+    let options = ["--format", "FREE", "--dialect", "MF"];
+    for command in ["check", "run"] {
+        let found = |file: &str| {
+            let (document, errors, code) = run(&f.0, &[&[command, "--json"][..], &options, &[file]].concat());
+            assert_eq!((errors.as_str(), code), ("", Some(0)), "{command} {file}: {document}");
+            let all = document["diagnostics"].as_array().cloned().unwrap_or_default();
+            all.into_iter().filter(|d| d["id"] == ids::LAYOUT_RETURN_CODE).collect::<Vec<Value>>()
+        };
+        let all = found("m.cob");
+        assert_eq!(all.len(), expected.len(), "{command}: {all:?}");
+        for (d, (line, text)) in all.iter().zip(expected) {
+            assert_eq!((&d["severity"], &d["kind"], &d["position"]["line"]), (&json!("warning"), &json!("uncertain"), &json!(line)), "{command}: {d}");
+            assert!(d["text"].as_str().is_some_and(|t| t.starts_with(text)), "{command}: {d}");
+        }
+        assert_eq!((found("nop64.cob").len(), found("size.cob").len()), (0, 0), "{command}");
+    }
+    let text_of = |args: &[&str]| {
+        let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(&f.0).args(args).output().unwrap();
+        (out.status.code(), String::from_utf8_lossy(&out.stdout).into_owned(), String::from_utf8_lossy(&out.stderr).into_owned())
+    };
+    for (command, more) in [("run", &["m.cob"][..]), ("java", &["-o", "java", "m.cob"])] {
+        let (code, out, errors) = text_of(&[&[command][..], &options, more].concat());
+        assert_eq!(code, Some(0), "{command}: {errors}");
+        assert!(command == "java" || out == "+000000000\n", "{out}");
+        for (line, text) in expected {
+            let is_it = |l: &&str| l.contains(&format!("m.cob:{line}:")) && l.contains(&format!(": warning: {text}"));
+            assert_eq!(errors.lines().filter(is_it).count(), 1, "{command} {line}: {errors}");
+        }
+    }
+    for (command, more) in [("check", &["group.cob"][..]), ("run", &["group.cob"]), ("java", &["-o", "java-group", "group.cob"])] {
+        let (code, out, errors) = text_of(&[&[command][..], &options, more].concat());
+        let text = "not supported: moving RETURN-CODE to the group G, which gets its 4 or 8 bytes, as addresses and RETURN-CODE have 8 bytes with P64";
+        assert!(code != Some(0) && !out.contains("+000000000") && format!("{out}{errors}").contains(text), "{command}: {code:?} {out} {errors}");
+    }
+}
+
 /// The last statement with an error is shown without its password when it is a CONNECT (CONNECT, bcj1764777205979 of Visual
 /// COBOL 12.0).
 #[test]
@@ -581,6 +661,71 @@ PROCEDURE DIVISION.
     assert_eq!((errors.as_str(), code), ("", Some(0)), "{document}");
     assert_eq!(document["sql"]["last_error"]["statement"], "CONNECT TO 'D' USER 'APP.***'", "{document}");
     assert!(!document.to_string().contains("Secret9"), "{document}");
+}
+
+/// The password of ALTER USER (SQL Language Reference 26, chapter 12) is not in what `sql`, `unknown` and `run --json` print, and
+/// neither is that of a CONNECT in a statement of COBOL which `ir` refuses with its text.
+#[test]
+fn commands_show_no_password() {
+    let alter = "ALTER USER U IDENTIFIED BY Secret9";
+    let program = format!(
+        "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. M.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 SQLCA.
+          05 SQLCAID PIC X(8).
+          05 SQLCABC PIC S9(9) COMP-5.
+          05 SQLCODE PIC S9(9) COMP-5.
+          05 SQLERRM.
+             49 SQLERRML PIC S9(4) COMP-5.
+             49 SQLERRMC PIC X(70).
+          05 SQLERRP PIC X(8).
+          05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMP-5.
+          05 SQLWARN PIC X(8).
+          05 SQLEXT PIC X(8).
+       01 Q PIC X(80).
+       PROCEDURE DIVISION.
+           MOVE \"{alter}\" TO Q.
+           EXEC SQL EXECUTE IMMEDIATE :Q END-EXEC.
+           EXEC SQL EXECUTE IMMEDIATE
+             '{alter}' END-EXEC.
+           EXEC SQL {alter} END-EXEC.
+           STOP RUN.
+"
+    );
+    let input = format!("format = 1\n{}", format!("[[sql]]\nstatement = \"{alter}\"\nsqlcode = 0\n").repeat(2) + &format!("[[sql]]\nstatement = \"{alter}\"\nsqlcode = -1031\n"));
+    let read = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. R.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT F ASSIGN TO \"F\" ORGANIZATION INDEXED
+               ACCESS DYNAMIC RECORD KEY R.
+       DATA DIVISION.
+       FILE SECTION.
+       FD F.
+       01 R PIC X(4).
+       PROCEDURE DIVISION.
+           READ F PREVIOUS AT END
+             EXEC SQL CONNECT 'U/Secret9' END-EXEC
+           END-READ
+           STOP RUN.
+";
+    let f = Folder::new("no-password", &[("m.cbl", program.as_str()), ("in.toml", input.as_str()), ("r.cbl", read)]);
+    let said = |args: &[&str]| {
+        let run = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(args).current_dir(&f.0).output().unwrap();
+        format!("{}{}", String::from_utf8_lossy(&run.stdout), String::from_utf8_lossy(&run.stderr))
+    };
+    for (args, shown) in [
+        (&["sql", "--sql", "oracle", "--input", "in.toml", "m.cbl"][..], "      ALTER USER U IDENTIFIED BY ***\n"),
+        (&["unknown", "--sql", "oracle", "m.cbl"][..], "USER U IDENTIFIED BY ***"),
+        (&["run", "--json", "--sql", "oracle", "--input", "in.toml", "m.cbl"][..], "ALTER USER U IDENTIFIED BY ***"),
+        (&["ir", "--dialect", "ibm", "--sql", "openesql", "r.cbl"][..], "READ F PREVIOUS AT END EXEC SQL CONNECT 'U/***' END-EXEC"),
+    ] {
+        let said = said(args);
+        assert!(said.contains(shown) && !said.contains("Secret9"), "{args:?}: {said}");
+    }
 }
 
 /// A lowering error (run.program.not-executable) in a copybook has the COPY chain too, as the

@@ -18,7 +18,7 @@ const WAYS: [&str; 5] = ["yes", "read", "no", "n/a", "not looked at"];
 const STATES: [&str; 5] = ["ok", "defect", "no-test", "refused", "unsettled"];
 
 /// The tests which run whatever is in a folder: a row names the file, and in a `.toml` the case.
-const OF_A_FOLDER: [(&str, &str); 7] = [
+const OF_A_FOLDER: [(&str, &str); 8] = [
     ("crates/cobaltite-plsql/tests/cases.rs::cases", "crates/cobaltite-plsql/tests/cases"),
     ("crates/cobaltite-description/src/sql/oracle.rs::cases_of_plsql_by_oracle", "crates/cobaltite-plsql/tests/cases"),
     ("crates/cobaltite-description/src/sql/interpreted.rs::cases_in_ja16sjis", "crates/cobaltite-plsql/tests/cases-ja16sjis"),
@@ -26,6 +26,7 @@ const OF_A_FOLDER: [(&str, &str); 7] = [
     ("apps/cobaltite-cli/tests/oracle.rs::with_the_database_and_with_the_answers", "apps/cobaltite-cli/tests/oracle"),
     ("apps/cobaltite-cli/tests/oracle.rs::in_java_with_the_database", "apps/cobaltite-cli/tests/oracle"),
     ("apps/cobaltite-cli/tests/oracle.rs::refused_with_the_database", "apps/cobaltite-cli/tests/oracle-refused"),
+    ("apps/cobaltite-cli/tests/oracle.rs::defects_with_the_database", "apps/cobaltite-cli/tests/oracle-defects"),
 ];
 
 /// The products of Micro Focus and Rocket Software, as an edition begins, and their folders in `reference/micro-focus`. VCM: the error messages of
@@ -307,6 +308,23 @@ fn case_tables_name_tests_which_are_there() {
         out.extend(faults(name, text, &mut ids, &repository));
     }
     assert!(out.is_empty(), "design/cases, {}:\n{}", out.len(), out.join("\n"));
+}
+
+/// Each row of the host variables of Pro*COBOL with the state `defect` has its program with what the page says, which
+/// `defects_with_the_database` of cobaltite-cli runs at a database, and each program its row: one which is right goes.
+#[test]
+fn defects_of_host_variables_have_their_programs() {
+    let table = read("design/cases/procobol-host-variables.tsv").unwrap();
+    let rows: Vec<Vec<&str>> = table.lines().skip(1).map(|l| l.split('\t').collect()).collect();
+    let defects: BTreeMap<String, &str> = rows.iter().filter(|r| r[8] == "defect").map(|r| (r[0].replace('-', "").to_lowercase(), r[7])).collect();
+    let programs: BTreeSet<String> = files("apps/cobaltite-cli/tests/oracle-defects", "cbl").into_iter().map(|(name, _)| name.trim_end_matches(".cbl").to_string()).collect();
+    assert_eq!(defects.keys().cloned().collect::<BTreeSet<_>>(), programs);
+    for (name, test) in defects {
+        assert_eq!(test, format!("apps/cobaltite-cli/tests/oracle.rs::defects_with_the_database[{name}.cbl] (ignored)"));
+        // What it displays, or why it is refused.
+        let folder = "apps/cobaltite-cli/tests/oracle-defects";
+        assert!(read(&format!("{folder}/{name}.out")).is_some() != read(&format!("{folder}/{name}.why")).is_some(), "{name}");
+    }
 }
 
 #[test]

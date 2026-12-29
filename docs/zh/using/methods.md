@@ -205,7 +205,7 @@ END OPERATOR.
 END CLASS Account.
 ```
 
-下面的类用 `INVOKE Account "sum"` 对 20 和 15 显示 `0035`：
+下面的类用 `INVOKE Account "sum" USING M K RETURNING R` 对 20 和 15 显示 `0035`。结果要用单独的项：写 `RETURNING M` 时 A 和 C 是同一存储，`ADD` 会[使程序停止](overlapping-operands.md)。
 
 ```cobol
 CLASS-ID. Account INHERITS FROM Base.

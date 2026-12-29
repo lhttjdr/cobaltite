@@ -118,6 +118,7 @@ impl Entries {
             cursor: f.cursor.as_ref().map(|p| self.item(p)),
             comma_is_point: f.comma_is_point,
             timeout: f.timeout.as_ref().map(|e| self.number(e)),
+            is_time_out: f.is_time_out,
         }
     }
 }

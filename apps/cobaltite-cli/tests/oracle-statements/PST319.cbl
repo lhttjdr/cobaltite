@@ -1,0 +1,40 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PST319.
+      * PST319: DESCRIBE OUTPUT of a prepared query after COMMIT, with
+      * MODE=ANSI.
+      * Expected: as before the COMMIT: 0; the point USQ127 is of a
+      * statement which is no query (Programmer's Guide 10.2, 9-10,
+      * 10-11, C-6).
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+           EXEC SQL INCLUDE SQLCA END-EXEC.
+           EXEC SQL BEGIN DECLARE SECTION END-EXEC.
+       01 USR PIC X(9) VALUE "COBALTITE".
+       01 PWD PIC X(9) VALUE "COBALTITE".
+       01 ROWCNT PIC S9(9) COMP.
+       01 DBN PIC X(10).
+       01 N PIC S9(4) COMP.
+           EXEC SQL END DECLARE SECTION END-EXEC.
+       01 E1 PIC -(8)9.
+       PROCEDURE DIVISION.
+           EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
+           EXEC SQL EXECUTE BEGIN EXECUTE IMMEDIATE
+             'DROP TABLE CBL_PS319'; EXCEPTION WHEN OTHERS THEN NULL;
+             END; END-EXEC.
+           EXEC SQL CREATE TABLE CBL_PS319 (K NUMBER, V VARCHAR2(10))
+             END-EXEC.
+           EXEC SQL PREPARE S1 FROM 'SELECT K FROM CBL_PS319' END-EXEC.
+           EXEC SQL COMMIT END-EXEC.
+           EXEC SQL ALLOCATE DESCRIPTOR 'd' END-EXEC.
+           EXEC SQL DESCRIBE OUTPUT S1 USING DESCRIPTOR 'd' END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "describe" E1.
+           EXEC SQL GET DESCRIPTOR 'd' :N = COUNT END-EXEC.
+           MOVE N TO E1.
+           DISPLAY "count" E1.
+           GO TO FINISH.
+       FINISH.
+           EXEC SQL ROLLBACK END-EXEC.
+           EXEC SQL DROP TABLE CBL_PS319 END-EXEC.
+           EXEC SQL COMMIT WORK RELEASE END-EXEC.
+           STOP RUN.

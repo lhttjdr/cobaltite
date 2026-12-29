@@ -10,7 +10,7 @@ Related: [compatibility](../dialects/compatibility/README.md) · [indexed files 
 - **An existing file is never changed into one with the record**, also not by `OPEN I-O` or `EXTEND`. So nothing below happens to a file until it is made anew.
 - `run`, compiled programs and programs translated to Java write and read the same file.
 - Programs of other dialects make files without the record. They read one with it, and keep it.
-- A file has the record if its first line is `cobaltite indexed file 2`; `head -c 24 <file>` shows it.
+- A file has the record if its first line is `cobaltite indexed file 2`, or `cobaltite indexed file 3` where a key has [`SUPPRESS`](sparse-keys.md); `head -c 24 <file>` shows it.
 
 ## Who is affected
 
@@ -18,7 +18,7 @@ These programs do something else with a file which has the record than with one 
 
 | Program | File without the record | File with the record | What to do |
 | --- | --- | --- | --- |
-| Names fewer or more keys, a key at another place or with another length, or `DUPLICATES` for a key where the file has none, or the other way | `OPEN` gives 00, or 39 where two records contradict a key | 39 | Name all keys as the file has them. With fewer keys `NOKEYCHECK` helps too; for a key which the file does not have it depends on the release: [below](#nokeycheck) |
+| Names fewer or more keys, a key at another place or with another length, or `DUPLICATES` or `SUPPRESS` for a key where the file has none, or the other way | `OPEN` gives 00, or 39 where two records contradict a key | 39 | Name all keys as the file has them. With fewer keys `NOKEYCHECK` helps too; for a key which the file does not have it depends on the release: [below](#nokeycheck) |
 | Has records of another fixed length | 00 where the length of the file is a multiple of it | 39 | Use the record length of the file |
 | Has records of several lengths, with another shortest or longest one | 00 | refused: `UFI045` | Use the sizes of the file, or accept the point |
 | Is one of Micro Focus, IBM or ISO and reads the file with `ORGANIZATION SEQUENTIAL` or `RELATIVE` | `SEQUENTIAL`: the records | 39 | Open it as `INDEXED` with `ACCESS SEQUENTIAL` |
@@ -85,7 +85,7 @@ stops before its first statement: `not supported: opening FA, an indexed file, a
 
 ## `IDXFORMAT"21"` and `FILETYPE"21"`
 
-A program with one of them runs, from 2.2 Update 2 on. Its indexed files are the same as without it, not files of RM/COBOL, and the error output says so once for each file. A file with the mark of RM/COBOL is refused and left as it is. `FILETYPE"21"` together with `FILE STATUS` is refused, as the statuses would be those of RM/COBOL.
+A program with one of them runs, from 2.2 Update 2 on. Its indexed files are the same as without it, not files of RM/COBOL, and the error output says so once for each file. A file with the mark of RM/COBOL is refused and left as it is. With `FILETYPE"21"` the statuses of all files are those of RM/COBOL: [files for RM/COBOL](rm-files.md).
 
 ## Make an existing file anew
 
@@ -140,3 +140,37 @@ A program with one of them runs, from 2.2 Update 2 on. Its indexed files are the
 - **No alternate keys**: leave out the two `alternate record key` phrases, the `start` and the `if` around the first `read`.
 - **One alternate key with `DUPLICATES`**: read the old file by it, as `old-name` here. Records with the same value then stay in the order in which they were written.
 - **Two or more alternate keys with `DUPLICATES`**: no order of copying keeps the order of the duplicates of all of them in every case. Read by the key whose order matters. If it matters for more than one, leave the file without the record.
+
+## A file with a second name (hard link)
+
+On UNIX all names of a relative or indexed file have what `CLOSE` wrote (HRLHLHPDFA07: the table of `OPEN` is of the file).
+
+| | Old | New |
+| --- | --- | --- |
+| a program changes the file by one name | the other name keeps the old records | both names have the change |
+| two runs open it by different names | both open it, and each loses the changes of the other | the second one gets the status 9/065 |
+| the same with `LOCK MODE`, `SHARING` or `AUTOLOCK` in both | as above | the second `OPEN` is refused: use one name in both programs |
+
+What to do: a hard link is no backup. Make a real copy (`cp`, not `ln` or `cp -l`). Details: [execution notes](../dialects/compatibility/execution.md).
+
+## A file which was not written to its end
+
+`CLOSE` writes a relative or indexed file where it is, not as a new file, in two cases: the file has a second name (hard link), or the program can make no file in its folder. If the run is killed, or the disk fails, in the middle of that, the file has parts of its old and its new content. Every later `OPEN` stops the program then, in every dialect:
+
+```text
+not supported: OPEN INPUT of the file F (data): a run was broken off while it wrote the file where it is, or is writing it now, so it can have parts of its old and its new content; the file was not opened. All of the new content is in /data/data.4711.whole. Copy that over the file (cp /data/data.4711.whole data, which keeps other names of the file), or delete /data/data.4711.whole to go on with the file as it is
+```
+
+- **Take the changes of that run**: `cp` the copy over the file, as the message says. Do not use `mv`: the other names of the file would keep the broken content. The next `OPEN` removes the copy.
+- **Go on with the file as it is**: delete the copy. The file can be damaged.
+- The copy is beside the file, or in `/var/tmp` where the folder is closed to the program. Only the user who ran the program can read it.
+- Use or delete a copy in `/var/tmp` soon. Many systems delete old files there by themselves (systemd: after 30 days). The message goes with the copy, and the damaged file is opened without a word.
+- Another user can block an `OPEN` with a file in `/var/tmp`. The message then names that user and says `not from that of this run, root or the owner of the file, and everybody can make files in /var/tmp`: ask them before you copy anything over the file. Keep data files with several names in a folder where the program may write: the copy is beside them then.
+
+| | Old | New |
+| --- | --- | --- |
+| a file in a closed folder whose `CLOSE` was broken off | opened, with records missing or mixed, or 9/041 | refused with this message |
+
+If no copy can be made, a warning says so before the file is written: `is written where it is; if that is broken off, it has parts of its old and its new content`.
+
+Runs in different containers, services with `PrivateTmp` and hosts which share the file by NFS have no `/var/tmp` in common. They do not find each other by different names of a file: use one name there.

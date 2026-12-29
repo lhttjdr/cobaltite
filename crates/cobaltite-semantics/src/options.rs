@@ -136,7 +136,7 @@ impl OptionsSoFar {
         let mut order = Vec::new();
         let mut turned: Vec<(Rc<Tree>, Arc<Settings>)> = Vec::new();
         let early = before_statements(unit);
-        let whole = |s: &Settings| ((s.own_switches, s.iso_switches), s.rules.run.remainder_of_stored_quotient);
+        let whole = |s: &Settings| ((s.own_switches, s.iso_switches), s.rules.run.remainder);
         let mut names = names.into_iter().peekable();
         for (i, (d, _)) in directives.iter().enumerate().skip(before) {
             while let Some((name, _)) = names.next_if(|(_, after)| *after <= i) {
@@ -154,7 +154,7 @@ impl OptionsSoFar {
                 if now == whole(&settings) || early.contains(&(Rc::as_ptr(d) as usize)) {
                     let settings = Arc::make_mut(&mut settings);
                     (settings.own_switches, settings.iso_switches) = now.0;
-                    Arc::make_mut(&mut settings.rules).run.remainder_of_stored_quotient = now.1;
+                    Arc::make_mut(&mut settings.rules).run.remainder = now.1;
                 } else {
                     let (name, page) = if now.0 != was_whole.0 { ("SWITCH-TYPE", "HRCDRHCDIR6V") } else { ("REMAINDER", "HRCDRHCDIR96") };
                     let why = "but only one before the first statement is done here, for the whole program";

@@ -624,3 +624,107 @@ END;"""
 binds = [{ type = "text" }, { type = "text" }]
 gives = [{ value = "2020-01-02" }, { value = "1 ein" }]
 database = true
+
+[[case]]
+name = "SELECT, FETCH and RETURNING BULK COLLECT INTO a field which is a collection"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; measured on Oracle Free 23.26.4"
+block = """
+DECLARE
+  TYPE nums IS TABLE OF NUMBER;
+  TYPE rec IS RECORD (a NUMBER := 9, l nums);
+  V rec;
+  CURSOR c IS SELECT ID + 10 FROM CBL_ROW_T ORDER BY ID;
+BEGIN
+  SELECT ID BULK COLLECT INTO V.l FROM CBL_ROW_T ORDER BY ID;
+  :1 := V.a || ' ' || V.l(1) || ' ' || V.l(2);
+  OPEN c; FETCH c BULK COLLECT INTO V.l; CLOSE c;
+  :2 := V.a || ' ' || V.l(1) || ' ' || V.l(2);
+  UPDATE CBL_ROW_T SET NAME = NAME WHERE ID = 1 RETURNING ID + 20 BULK COLLECT INTO V.l;
+  :3 := V.a || ' ' || V.l(1) || ' ' || V.l.COUNT;
+END;"""
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "9 1 2" }, { value = "9 11 12" }, { value = "9 21 1" }]
+database = true
+
+[[case]]
+name = "a field of a constant record as a target of INTO is ORA-06550"
+manual = "LR 23, ch. 14, SELECT INTO Statement; ch. 6, Record Variables; measured on Oracle Free 23.26.4"
+block = "DECLARE TYPE rec IS RECORD (a NUMBER := 1); C CONSTANT rec := rec(1); BEGIN SELECT ID INTO C.a FROM CBL_ROW_T WHERE ID = 1; END;"
+error = 6550
+database = true
+
+[[case]]
+name = "NULL into a NOT NULL field of a record by INTO is ORA-06502"
+manual = "LR 23, ch. 14, SELECT INTO Statement; measured on Oracle Free 23.26.4"
+block = "DECLARE TYPE rec IS RECORD (a NUMBER NOT NULL := 1); V rec; BEGIN SELECT NULL INTO V.a FROM CBL_ROW_T WHERE ID = 1; END;"
+error = 6502
+database = true
+
+[[case]]
+name = "BULK COLLECT INTO a scalar field is PLS-00497 at the statement, with ORA-03056 at the target"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; measured on Oracle Free 23.26.4"
+block = "DECLARE TYPE rec IS RECORD (a NUMBER); V rec; BEGIN SELECT ID BULK COLLECT INTO V.a FROM CBL_ROW_T; END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 53:",
+  "PLS-00497: cannot mix between single row and multi-row (BULK) in INTO list",
+  "ORA-06550: line 1, column 81:",
+  "PL/SQL: ORA-03056: invalid expression in SELECT INTO clause",
+  "ORA-06550: line 1, column 53:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "BULK COLLECT INTO a collection and a scalar is one PLS-00497, with ORA-03056 at the first target"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; measured on Oracle Free 23.26.4"
+block = "DECLARE TYPE nums IS TABLE OF NUMBER; X nums; N NUMBER; BEGIN SELECT ID, ID BULK COLLECT INTO X, N FROM CBL_ROW_T; END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 63:",
+  "PLS-00497: cannot mix between single row and multi-row (BULK) in INTO list",
+  "ORA-06550: line 1, column 95:",
+  "PL/SQL: ORA-03056: invalid expression in SELECT INTO clause",
+  "ORA-06550: line 1, column 63:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "BULK COLLECT INTO a record is PLS-00497 at the record"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; measured on Oracle Free 23.26.4"
+block = "DECLARE TYPE rec IS RECORD (a NUMBER); V rec; BEGIN SELECT ID BULK COLLECT INTO V FROM CBL_ROW_T; END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 81:",
+  "PLS-00497: cannot mix between single row and multi-row (BULK) in INTO list",
+  "ORA-06550: line 1, column 81:",
+  "PL/SQL: ORA-03056: invalid expression in SELECT INTO clause",
+  "ORA-06550: line 1, column 53:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "EXECUTE IMMEDIATE of a block USING IN OUT and OUT an element of a table of RAW and a field"
+manual = "LR 23, ch. 14, EXECUTE IMMEDIATE Statement; measured on Oracle Free 23.26.4"
+block = """
+DECLARE
+  TYPE raws IS TABLE OF RAW(3);
+  V raws := raws(HEXTORAW('0102'));
+  TYPE rec IS RECORD (f RAW(3));
+  Z rec;
+BEGIN
+  EXECUTE IMMEDIATE 'BEGIN :1 := UTL_RAW.CONCAT(:1, ''09''); END;' USING IN OUT V(1);
+  :1 := RAWTOHEX(V(1));
+  EXECUTE IMMEDIATE 'BEGIN :1 := ''0A0B0C''; END;' USING OUT V(1);
+  :2 := RAWTOHEX(V(1));
+  EXECUTE IMMEDIATE 'BEGIN :1 := NVL(:1, ''CC''); END;' USING IN OUT Z.f;
+  :3 := RAWTOHEX(Z.f);
+END;"""
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "010209" }, { value = "0A0B0C" }, { value = "CC" }]
+database = true

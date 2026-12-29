@@ -184,7 +184,7 @@ GnuCOBOL の規則では、`VALUE` を持たないデータの後に `SYNCHRONIZ
 
 `-std=ibm` と `-std=mf` では、cobc は `BINARY` と `COMP` の数値を `PICTURE` の桁数に切り詰めません：`COMP-5` と同じく、そのバイト数に収まる任意の数値を持つことができます。これは `[run]` の規則 `binary = "bytes"` です。`COMP-5` について `ADD` と `SUBTRACT` に関して上で述べたことは、これらにも当てはまります。
 
-プログラムは `--rules GC,GC+MF` で、cobc 3.2 の `-std=mf` と同じように実行することもできます。その場合、`VALUE` を持たないすべてのデータは、任意の `USAGE` の数値や指標も含めて、空白で始まります。`SIGN SEPARATE` を持つ項目だけはゼロで、`EXTERNAL` とファイルのレコードは `LOW-VALUES` です。Micro Focus 自身が同じことをするかはわかっていません。レベル 01 または 77 の項目で、別の項目を再定義し、`SIGN SEPARATE` を持つものは、cobc 3.2 では、もう一方が `VALUE` を持っていても最初からゼロです。これは誤りとみなし、従いません。
+プログラムは `--rules GC,GC+MF` で、cobc 3.2 の `-std=mf` と同じように実行することもできます。その場合、`VALUE` を持たないすべてのデータは、任意の `USAGE` の数値や指標も含めて、空白で始まります。`SIGN SEPARATE` を持つ項目だけはゼロで、`EXTERNAL` とファイルのレコードは `LOW-VALUES` です。Micro Focus 自身はこれらのレコードも `DEFAULTBYTE` のバイトで埋め、`--dialect MF` も同じです。レベル 01 または 77 の項目で、別の項目を再定義し、`SIGN SEPARATE` を持つものは、cobc 3.2 では、もう一方が `VALUE` を持っていても最初からゼロです。これは誤りとみなし、従いません。
 
 `SEARCH ALL` は、表の残りの部分を毎回半分にします。表は順に並んでいる必要があり、キーを持つ出現は高々一つでなければなりません。そうでない場合、どれが見つかるか、あるいは見つかるかどうかは定義されていません。何も見つからなかった場合に指標がどこを指すかは、IBM のマニュアルに書かれていません。どちらも cobc 3.2 と同じであり、cobc では指標は最後に調べたものを指します。`WHEN` は GnuCOBOL についても IBM のマニュアルが求める形でなければなりません：cobc は指標以外の添字も受け付け、他のキーより前にあるキーを必要としません。`VARYING` の後の項目は、GnuCOBOL では指標が進むたびにその値を受け取ります。IBM では 1 ずつ増えます。
 
@@ -285,7 +285,11 @@ COBOL 85 の 1989 年の追補（ISO 1989:1985/Amd 1）の 42 の関数は、COB
 - cobc 3.2 は記号だけを入れ、GnuCOBOL ではそれに従います。
 - 第 2 引数がないとき、`NUMVAL-C` は Micro Focus では通貨文字列を（HRLHLHPDF711）、IBM では「the currency symbol specified for the program」を使います（607 ページ）。GnuCOBOL は示さないので拒否します。
 
-ほかに拒否するもの：ASCII にない文字を含む通貨文字列（ここでは数値を ASCII で編集するため）と、記号がそれ自身を表す編集をする Java バックエンドです（cobaltite-interp のテスト `currency_signs`）。
+ASCII にない文字を含む通貨文字列、たとえば `"€" WITH PICTURE SYMBOL "Q"` は、Micro Focus ではソースのエンコーディングでのバイトで編集します。`run`、コンパイルしたプログラム、Java で同じです（HRLHLHPDF205、`JSON GENERATE` のチュートリアル abk1742952287635）。この項目の `JSON GENERATE` と `XML GENERATE` は、ASCII にない文字すべてと同じく実行を終了させます（[UXJ025](../../unspecified-behaviour.md#登録済みの点)）。IBM では拒否します。
+
+- **複数バイトの文字**（UTF-8 のユーロ記号など）：項目の大きさに加わる "the number of characters"（HRLHLHPDF40G）がバイト数かどうかを、ページは示していません。値は `MOVE`、`DISPLAY`、比較、算術で使えます。長さが要る場所は、バイトで数える `unguaranteed` を [UDT066](../../unspecified-behaviour.md#登録済みの点) に指定しないかぎり、実行の前に拒否します：`LENGTH OF`、集団の中でその後にある項目、`REDEFINES`、表、ファイルのレコード、その集団の `MOVE`。`cobaltite layout` とグラフはバイトで数え、その長さを仮定として示します。
+- **`PICTURE SYMBOL` がないとき**、複数バイトの記号は拒否します（[UDT067](../../unspecified-behaviour.md#登録済みの点)）。windows-1252 のユーロ記号のように 1 バイトなら、PICTURE の記号にもなります。このような複数バイトの記号を持つ項目の長さは不明とし、`cobaltite check` が理由を示します。
+- ほかに拒否するもの：このような文字列を `CHARSET"EBCDIC"` や `RUNTIME-ENCODING` と使うこと、`USAGE NATIONAL` の項目で使うこと。
 
 `NUMVAL-F` と `TEST-NUMVAL-F` の引数の符号をどこに置けるかは、規則 `run.numval-f-sign` が決めます。IBM は `"before"`、Micro Focus は `"before-and-in-exponent"` です。それらのページは符号を数値の前にだけ描いています（SC27-8713-03 の 609 ページ、GUID-5166B535 と GUID-65449310）。そのため `1.5-` や `12CR` はそこでは数値ではなく、`TEST-NUMVAL-F` は符号の位置を返します。Micro Focus の構文図には指数の符号を通らない道がなく、`1.5E+3` は数値ですが `1.5E3` は数値ではなく、指数の前が 16 桁を超えるものも数値ではありません（[何を直すか](../../using/strings-functions.md)）。GnuCOBOL は `"before-or-after"` で、cobc 3.2 で実測しました（`PROBE63`、`-std=default`、`ibm`、`mf`）。指数がなければ、`NUMVAL` と同じく符号を数値の後に置くことができ、`CR` や `DB` でもかまいません。COBOL 85 規格には `NUMVAL-F` がなく、`ISO1985` は IBM と同じく `"before"` です。
 

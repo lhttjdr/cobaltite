@@ -64,13 +64,15 @@ pub(crate) struct Num {
     /// there are too many digits for `max`, as in a quotient.
     pub whole: u128,
     pub can_be_negative: bool,
+    /// [MF] It can be zero with the sign of a negative number, a `Cobol.NegativeZero` (HRLHLHDPF60RS005).
+    pub can_be_negative_zero: bool,
     pub literal: Option<Decimal>,
 }
 
 impl Num {
     pub fn new(code: String, precedence: u8, kind: Type, max: u128, scale: u32, can_be_negative: bool) -> Num {
         let whole = if max == u128::MAX { max } else { (max / power(scale)).saturating_add((scale > 0) as u128) };
-        Num { code, precedence, kind, max, scale, whole, can_be_negative, literal: None }
+        Num { code, precedence, kind, max, scale, whole, can_be_negative, can_be_negative_zero: false, literal: None }
     }
 
     pub fn literal(n: Decimal) -> Num {
@@ -136,7 +138,27 @@ impl Num {
         }
         let code = format!("{}{}", self.big(), set_scale(scale, rounded));
         let max = self.max_with(scale).saturating_add(rounded as u128);
-        Num::new(code, PRIMARY, Type::Big, max, scale, self.can_be_negative).within(self.whole.saturating_add(rounded as u128))
+        let cut = Num::new(code, PRIMARY, Type::Big, max, scale, self.can_be_negative).within(self.whole.saturating_add(rounded as u128));
+        Num { can_be_negative_zero: self.can_be_negative_zero, ..cut }
+    }
+
+    /// The same for what `to` gets: [MF] with `keeps_sign` a negative number keeps its sign when it is cut to zero
+    /// (HRLHLHDPF60RS005).
+    pub fn cut(self, scale: u32, rounded: bool, keeps_sign: bool) -> Num {
+        if !keeps_sign || self.scale <= scale || !self.can_be_negative {
+            return self.with_scale(scale, rounded);
+        }
+        let code = format!("Cobol.{}({}, {scale})", if rounded { "rounded" } else { "cut" }, self.argument());
+        Num { code, can_be_negative_zero: true, ..self.with_scale(scale, rounded) }
+    }
+
+    /// [MF] Without the sign which zero can have: what is computed has none.
+    pub fn without_sign_of_zero(self) -> Num {
+        if !self.can_be_negative_zero {
+            return self;
+        }
+        let code = format!("Cobol.computed({})", self.argument());
+        Num { code, precedence: PRIMARY, can_be_negative_zero: false, ..self }
     }
 
     /// No value is larger than this with its decimals.
@@ -245,6 +267,7 @@ pub(crate) fn shifted(v: Num, by: i32) -> Num {
         return v;
     }
     let negative = v.can_be_negative;
+    let can_be_negative_zero = v.can_be_negative_zero;
     if by < 0 || v.kind == Type::Big || v.scale > 0 {
         // A BigDecimal with the same digits; the decimals change.
         let code = match v.kind {
@@ -257,7 +280,7 @@ pub(crate) fn shifted(v: Num, by: i32) -> Num {
             true => (v.max.saturating_mul(power(scale.unsigned_abs())), 0),
             false => (v.max, scale as u32),
         };
-        return Num::new(code, PRIMARY, Type::Big, max, scale, negative);
+        return Num { can_be_negative_zero, ..Num::new(code, PRIMARY, Type::Big, max, scale, negative) };
     }
     let factor = power(by as u32);
     let max = v.max.saturating_mul(factor);
@@ -328,6 +351,8 @@ pub(crate) fn field_type(n: &Number, size: usize, is_filled: bool) -> Option<(Ty
     };
     let kind = match size {
         _ if n.scale > 0 => Type::Big,
+        // [MF] Zero can have the sign of a negative number, see `Translator::find_signed_zeros`.
+        _ if is_filled && n.has_sign_of_zero() => Type::Big,
         4 if by_bytes && n.signed => Type::Int,
         8 if by_bytes && n.signed => Type::Long,
         _ => Type::holding(max),
@@ -523,8 +548,24 @@ impl Translator<'_> {
         }
     }
 
+    /// [MF] Whether what is moved or computed keeps the sign of a negative number there, also if it is cut to zero
+    /// (HRLHLHDPF60RS005): in an item which `find_signed_zeros` found, or an edited one which shows signs.
+    pub(crate) fn keeps_sign(&self, to: &Place) -> bool {
+        self.ir.rules.surroundings == cobaltite_rules::Surroundings::MicroFocus
+            && match number_of(to) {
+                Some(n) => n.has_sign_of_zero() && self.is_filled(to),
+                None => to.kind.numeric_editing().is_some_and(|e| e.has_sign()),
+            }
+    }
+
+    /// [MF] Whether an item can have zero with the sign of a negative number.
+    fn can_be_negative_zero(&self, p: &Place) -> bool {
+        number_of(p).is_some_and(|n| n.has_sign_of_zero()) && self.is_filled(p)
+    }
+
     pub fn number(&mut self, e: &Expression) -> Result<Num> {
         let quotient = self.quotient.take();
+        let keeps_sign = std::mem::take(&mut self.quotient_keeps_sign);
         let is_function = matches!(e, Expression::Function(f) if f.computes_float());
         if has_hexadecimal_floats(&self.ir.rules) && (e.is_float() || is_function) {
             return self.hexadecimal_number(e);
@@ -549,6 +590,7 @@ impl Translator<'_> {
                 let n = number_of(p).expect("a number");
                 let (kind, max) = self.field_type_of(&storage(n), p).map_or_else(|| self.no(format!("the PICTURE of {}", p.name)), Ok)?;
                 let digits = Num::new(self.path(p)?, PRIMARY, kind, max, 0, n.signed);
+                let digits = Num { can_be_negative_zero: self.can_be_negative_zero(p), ..digits };
                 return Ok(shifted(digits, -n.scale));
             }
             Expression::Item(p) => {
@@ -557,10 +599,19 @@ impl Translator<'_> {
                 if let Some((_, limit)) = self.limit.as_ref().filter(|l| l.0 == path) {
                     max = max.min(*limit);
                 }
-                return Ok(Num::new(path, PRIMARY, kind, max, n.scale as u32, n.signed));
+                let can_be_negative_zero = self.can_be_negative_zero(p);
+                return Ok(Num { can_be_negative_zero, ..Num::new(path, PRIMARY, kind, max, n.scale as u32, n.signed) });
             }
             Expression::Value(_) => return Ok(self.value.clone().expect("a value in a target only")),
-            Expression::Function(f) => return self.number_function(f),
+            Expression::Function(f) => {
+                // Some give one of their arguments.
+                let gives_one = f.numbers.iter().any(|n| match n {
+                    Given::One(e) => matches!(e, Expression::Item(p) if self.can_be_negative_zero(p)),
+                    Given::Every(every) => self.can_be_negative_zero(&every.place),
+                });
+                let n = self.number_function(f)?;
+                return Ok(Num { can_be_negative_zero: gives_one && n.kind == Type::Big, ..n });
+            }
             Expression::Negate(e) => {
                 let n = self.number(e)?;
                 if let Some(literal) = n.literal {
@@ -601,7 +652,18 @@ impl Translator<'_> {
             let code = format!("Functions.divisor({})", b.argument());
             b = Num { code, precedence: PRIMARY, kind: Type::Big, literal: None, ..b };
         }
-        let result = self.within_forty(self.computed(operator, a, b, decimals));
+        // javac refuses a division by the literal zero (`-Xlint:divzero`), also where a test keeps control from it.
+        if operator == Operator::Divide && b.literal.is_some_and(|n| n.is_zero()) {
+            b = Num { code: "BigDecimal.ZERO".into(), precedence: PRIMARY, kind: Type::Big, literal: None, ..b };
+        }
+        let signed_quotient = (operator == Operator::Divide && keeps_sign && (a.can_be_negative || b.can_be_negative))
+            .then(|| format!("Cobol.cutQuotient({}, {}, {decimals})", a.argument(), b.argument()));
+        let mut result = self.computed(operator, a, b, decimals);
+        if let Some(code) = signed_quotient {
+            result = Num { code, precedence: PRIMARY, kind: Type::Big, can_be_negative_zero: true, ..result };
+        }
+        let can_be_negative_zero = result.can_be_negative_zero;
+        let result = Num { can_be_negative_zero, ..self.within_forty(result) };
         if self.cuts_digits(form) {
             let fits = !has_any_size && self.result_bound(e, self.value_bound()).is_some_and(|b| b <= power(form.integer));
             return Ok(if fits { result } else { carried(result, form.integer, form.integer + form.decimals) });
@@ -638,14 +700,14 @@ impl Translator<'_> {
     /// Whether it is computed with a binary item whose bytes can hold more than its PICTURE.
     pub(crate) fn has_filled(&self, e: &Expression) -> bool {
         match e {
-            Expression::Item(p) => self.is_filled(p),
+            Expression::Item(p) => self.is_filled(p) && !self.can_be_negative_zero(p),
             Expression::Negate(e) => self.has_filled(e),
             Expression::Binary { left, right, .. } => self.has_filled(left) || self.has_filled(right),
             // ADD, SUBTRACT and MULTIPLY without GIVING compute the target with what `set_value` set.
             Expression::Value(_) => self.value_is_filled,
             Expression::Function(f) => f.numbers.iter().any(|n| match n {
                 Given::One(e) => self.has_filled(e),
-                Given::Every(every) => self.is_filled(&every.place),
+                Given::Every(every) => self.is_filled(&every.place) && !self.can_be_negative_zero(&every.place),
             }),
             Expression::Number(_) | Expression::Float(_) => false,
         }
@@ -667,7 +729,7 @@ impl Translator<'_> {
         Some(match f.function {
             Absolute | IntegerPart | Maximum | Minimum => largest()?,
             // Below zero it is the next one away from zero.
-            Integer => largest()?.saturating_add(1),
+            Integer | Position(_) => largest()?.saturating_add(1),
             Sum => f.numbers.iter().try_fold(0, |all: u128, n| Some(all.saturating_add(of(n)?.saturating_mul(count(n)))))?,
             Range => largest()?.saturating_mul(2),
             // Less than the divisor.
@@ -903,7 +965,17 @@ impl Translator<'_> {
     pub fn number_for(&mut self, e: &Expression, decimals: u32) -> Result<Num> {
         // A sum, for example, needs all the decimals of a quotient in it.
         self.quotient = Some(decimals).filter(|_| matches!(e, Expression::Binary { operator: Operator::Divide, .. }));
+        self.quotient_keeps_sign &= self.quotient.is_some();
         self.number(e)
+    }
+
+    /// The same for a statement which computes what `to` gets: [MF] a quotient below zero which is cut to zero keeps its
+    /// sign (HRLHLHDPF60RS005), and zero itself has none, whatever item it comes from.
+    pub(crate) fn computed_for(&mut self, e: &Expression, decimals: u32, keeps_sign: bool) -> Result<Num> {
+        self.quotient_keeps_sign = keeps_sign;
+        let n = self.number_for(e, decimals)?;
+        // What an `Expression::Value` stands for was computed before.
+        Ok(if matches!(e, Expression::Item(_) | Expression::Function(_)) { n.without_sign_of_zero() } else { n })
     }
 
     /// The result has no more decimals than these.
@@ -998,11 +1070,11 @@ impl Translator<'_> {
                 if !stored.compare(literal).is_eq() {
                     self.note(format!("{} becomes {} in {}", plain(literal), plain(stored), p.name));
                 }
-                return Ok(constant(own, kind));
+                return Ok(self.constant_with_sign(own, literal, p, kind));
             }
         }
         // An integer loses its last digits by a division, which cuts off as COBOL does.
-        if n.scale < 0 && !rounded && value.kind != Type::Big && value.scale == 0 {
+        if n.scale < 0 && !rounded && value.kind != Type::Big && value.scale == 0 && !(value.can_be_negative && self.keeps_sign(p)) {
             let factor = power(n.scale.unsigned_abs());
             let suffix = if value.kind == Type::Long { "L" } else { "" };
             let code = format!("{} / {factor}{suffix}", value.at(MULTIPLICATIVE));
@@ -1031,10 +1103,12 @@ impl Translator<'_> {
                 return self.keeps_bytes(p);
             }
             self.note(format!("{} becomes {} in {}", plain(literal), plain(stored), p.name));
-            return Ok(constant(stored, kind));
+            return Ok(self.constant_with_sign(stored, literal, p, kind));
         }
         let scale = n.scale as u32;
-        let mut v = if rounded { value.with_scale(scale, true) } else { value };
+        let keeps_sign = self.keeps_sign(p) && kind == Type::Big;
+        let value = if keeps_sign || !n.signed { value } else { value.without_sign_of_zero() };
+        let mut v = if rounded { value.cut(scale, true, keeps_sign) } else { value };
         // COMP-5 of Micro Focus keeps the last bytes of a number with its sign,
         // which one without a sign reads as a large number.
         let is_wrapped = matches!(n.repr, Repr::Wrapped { .. });
@@ -1078,12 +1152,15 @@ impl Translator<'_> {
                 }
             };
         }
+        if keeps_sign && overflows && v.can_be_negative && v.kind != Type::Big {
+            (v.code, v.precedence, v.kind) = (v.big(), PRIMARY, Type::Big);
+        }
         if v.kind == Type::Big {
             if overflows {
                 // This drops decimals as well.
                 v.code = format!("Cobol.truncate({}, {}, {scale})", v.code, n.digits - scale);
             } else if kind == Type::Big {
-                v = v.with_scale(scale, false);
+                v = v.cut(scale, false, keeps_sign);
             }
             return Ok(match kind {
                 Type::Int => format!("{}.intValue()", v.primary()),
@@ -1105,6 +1182,14 @@ impl Translator<'_> {
         })
     }
 
+    /// What `p` gets of a literal: [MF] zero has the sign of a negative one (HRLHLHDPF60RS005).
+    fn constant_with_sign(&self, stored: Decimal, literal: Decimal, p: &Place, kind: Type) -> String {
+        match literal.value < 0 && stored.is_zero() && kind == Type::Big && self.keeps_sign(p) {
+            true => format!("new Cobol.NegativeZero({})", stored.scale.max(0)),
+            false => constant(stored, kind),
+        }
+    }
+
     /// `to = value`, or a shorter way to write that.
     pub fn assignment(&mut self, to: &Place, e: &Expression, rounded: bool) -> Result<String> {
         if has_hexadecimal_floats(&self.ir.rules) && (e.is_float() || to.is_float()) {
@@ -1119,8 +1204,9 @@ impl Translator<'_> {
             if rounded && decimals < 0 {
                 return self.no(format!("ROUNDED for {}, which has P in its picture", to.name));
             }
-            let value = self.number_for(e, decimals.max(0) as u32 + rounded as u32)?;
-            let value = if rounded { value.with_scale(decimals.max(0) as u32, true) } else { value };
+            let keeps_sign = self.keeps_sign(to);
+            let value = self.computed_for(e, decimals.max(0) as u32 + rounded as u32, keeps_sign)?;
+            let value = if rounded { value.cut(decimals.max(0) as u32, true, keeps_sign) } else { value };
             return Ok(assigned(&target, &self.edited(value, to)));
         }
         let sum = match e {
@@ -1142,7 +1228,8 @@ impl Translator<'_> {
             // Not where a sum beyond the bytes ends the run, which needs the whole sum.
             && self.unchecked.undefined_for(&to.kind).is_none()
             && sum.is_some_and(|(_, left, right)| is_simple(left) && is_simple(right));
-        let value = self.number_for(e, decimals);
+        let keeps_sign = self.keeps_sign(to);
+        let value = self.computed_for(e, decimals, keeps_sign);
         self.wraps = false;
         let value = value?;
         let whole = value.code.clone();

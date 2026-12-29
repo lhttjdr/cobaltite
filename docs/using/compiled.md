@@ -24,6 +24,14 @@ format = 1
 commarea = { value = '0012' }
 ```
 
+## The file in a message without a line
+
+**A message about the whole program, with `:0:0:`, names the source as it was given to `cobaltite compile`**, as `cobaltite run` does. Earlier programs showed its whole path, or that of a copybook. Who is affected: scripts which look for that path in the error output. Compile the program again and look for the name as it was given:
+
+```text
+sub/orders.cbl:0:0: the program needs CICS, but there is no `cics` in the description of the input
+```
+
 ## An EXTERNAL file with and without ADVANCING
 
 **If one program of the run writes the file with `ADVANCING`, a `WRITE` without it in another program ends the run.**

@@ -77,7 +77,7 @@ fn ran_by(source: &str, dialect: Dialect, syntax: Option<&str>, platform: Option
     let ended = match run(&programs, &mut out, &mut Vec::new()) {
         Ok(_) => None,
         Err(Failure::Program { text, .. }) => Some(text),
-        Err(_) => Some("another failure".into()),
+        Err(other) => Some(other.to_string()),
     };
     let noticed = cobaltite_interp::reached().reached.iter().map(|r| r.notice.code.clone()).collect();
     Ran { out: String::from_utf8(out).unwrap(), ended, noticed, dir }
@@ -140,17 +140,25 @@ fn pipes_by_version_fhname_bkfhfhnames012() {
     }
 }
 
-/// The end of a program and CANCEL close the pipe as CLOSE does, but no status is asked for then: a command which failed is
-/// not looked at.
+/// The end of a run and CANCEL close the pipe with an implicit CLOSE (HRLHLHPDFC06, HRLHLHPDF805): the command gets the end of its
+/// input and is waited for, and one which failed is refused as at CLOSE (UFI020), or accepted by its level.
 #[test]
-fn a_pipe_left_open_is_closed_at_the_end_bkfhfhnames013() {
-    let r = ran(&program("\">cat > @/a.txt; exit 3\"", LINES, "OPEN OUTPUT F MOVE 'AB' TO R WRITE R DISPLAY S"), &[]).shows("00\n");
-    assert_eq!(r.file("a.txt").as_deref(), Some("AB\n"));
+fn a_pipe_left_open_is_closed_at_the_end_ufi020_bkfhfhnames013_hrlhlhpdfc06_hrlhlhpdf805() {
+    let refusal = ["not supported: closing the file F, whose command cat", "exit code 3", "(UFI020 "];
+    let accepts = ["UFI020=unguaranteed"];
+    let left = |command: &str| program(command, LINES, "OPEN OUTPUT F MOVE 'AB' TO R WRITE R DISPLAY S");
+    let fails = left("\">cat > @/a.txt; exit 3\"");
+    let all = [ran(&fails, &[]).refused(&refusal), ran(&fails, &accepts).shows("00\n"), ran(&left("\">cat > @/a.txt\""), &[]).shows("00\n")];
+    assert_eq!(all.each_ref().map(|r| r.file("a.txt")), [(); 3].map(|()| Some("AB\n".to_string())));
+    assert_eq!(all.each_ref().map(|r| r.noticed.len()), [0, 1, 0]);
     // CANCEL waits for the command: the file is whole after it.
-    let called = program("\">cat > @/b.txt; exit 3\"", LINES, "OPEN OUTPUT F MOVE 'AB' TO R WRITE R EXIT PROGRAM").replace("PROGRAM-ID. T.", "PROGRAM-ID. SUB.").replace("    STOP RUN.\n", "    .\nEND PROGRAM SUB.\n");
+    let called = |command: &str| program(command, LINES, "OPEN OUTPUT F MOVE 'AB' TO R WRITE R EXIT PROGRAM").replace("PROGRAM-ID. T.", "PROGRAM-ID. SUB.").replace("    STOP RUN.\n", "    .\nEND PROGRAM SUB.\n");
     let caller = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT G ASSIGN TO '@/b.txt' LINE SEQUENTIAL.\n\
                   DATA DIVISION.\nFILE SECTION.\nFD G.\n01 Q PIC X(5).\nPROCEDURE DIVISION.\n    CALL 'SUB' CANCEL 'SUB' OPEN INPUT G READ G DISPLAY Q CLOSE G STOP RUN.\nEND PROGRAM T.\n";
-    ran(&format!("{caller}{called}"), &[]).shows("AB   \n");
+    let fails = format!("{caller}{}", called("\">cat > @/b.txt; exit 3\""));
+    assert_eq!(ran(&fails, &[]).refused(&refusal).out, "");
+    ran(&fails, &accepts).shows("AB   \n");
+    ran(&format!("{caller}{}", called("\">cat > @/b.txt\"")), &[]).shows("AB   \n");
 }
 
 /// 2.3.6.1 of fhname (Object COBOL 4.1) and "OPEN EXTEND on a pipe" of the changes of COBOL 3.2: it is OPEN OUTPUT.

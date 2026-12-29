@@ -38,8 +38,8 @@ pub(crate) struct Cfg {
     pub edges: Vec<(Node, Node)>,
     /// The PERFORM of each step that is a round of it.
     pub rounds: HashMap<StepId, StepId>,
-    /// The PERFORM VARYING statements whose conditions are a node of their own, [`Node::Test`]: the item gets its FROM value
-    /// once, before that, and a round comes back to the conditions only.
+    /// The PERFORM VARYING and TIMES statements whose conditions are a node of their own, [`Node::Test`]: the item gets its
+    /// FROM value once, before that, as the count of TIMES is read, and a round comes back to the conditions only.
     pub tests: HashSet<StepId>,
     /// The nodes with which each entry of the program ([`Flow::entries`]) begins.
     pub entries: HashMap<StepId, Vec<Node>>,
@@ -98,7 +98,9 @@ impl Walk<'_> {
             StepKind::Round(_) if self.rounds => out.push((Node::Round(step), case)),
             StepKind::Round(_) => {
                 for (t, c) in &s.cases {
-                    self.follow(*t, c.clone(), seen, out, ends);
+                    // The round of an inline TIMES keeps how it was come to.
+                    let c = if matches!(c, Case::Next) { case.clone() } else { c.clone() };
+                    self.follow(*t, c, seen, out, ends);
                 }
             }
             StepKind::Finish => {}
@@ -400,7 +402,7 @@ pub(crate) fn control(
     let walk = Walk { rounds: true, ..walk };
     let edges = edges_of(&walk, &frames, &declaratives, &nodes);
     let varies = |s: StepId| match &flow.steps[s].kind {
-        StepKind::Statement(t) => t.child_named("performStatement").is_some_and(|t| t.has_child("varying")),
+        StepKind::Statement(t) => t.child_named("performStatement").is_some_and(|t| t.has_child("varying") || t.has_child("times")),
         _ => false,
     };
     let tests: HashSet<StepId> = rounds.values().copied().filter(|&s| varies(s)).collect();
@@ -470,10 +472,11 @@ const IO: [&str; 8] = [
 
 const MODES: [&str; 4] = ["INPUT", "OUTPUT", "I-O", "EXTEND"];
 
-/// The files that the names in a program mean, also by a record.
+/// The files of a program `owner` that the names in a program mean, also by a record: each is one of its own, or a GLOBAL one of a
+/// program around it.
 type Targets = HashMap<*const Tree, Vec<usize>>;
 
-fn targets_of(p: &Program, index: usize) -> Targets {
+fn targets_of(p: &Program, (owner, index): (&Program, usize)) -> Targets {
     use cobaltite_semantics::{Definition, Outcome};
     let mut targets = Targets::new();
     for r in &p.references {
@@ -487,7 +490,7 @@ fn targets_of(p: &Program, index: usize) -> Targets {
             .filter(|t| t.program == index)
             .filter_map(|t| match t.definition {
                 Definition::File(f) => Some(f),
-                Definition::Item(i) => p.files.iter().position(|f| f.records.contains(&i)),
+                Definition::Item(i) => owner.files.iter().position(|f| f.records.contains(&i)),
                 _ => None,
             })
             .collect();
@@ -546,9 +549,9 @@ fn handlers(p: &Program, targets: &Targets) -> Vec<Handler> {
 
 /// The I/O statements of a program, by their step, with the USE section for errors of files which
 /// can be executed for each: the section names the file, or the mode that the program opens it
-/// in. GLOBAL declaratives of an outer program are not followed.
+/// in. GLOBAL declaratives of an outer program are not followed, which [`use_global_unknown`] tells.
 fn declaratives(p: &Program, index: usize, steps: &[Step]) -> Vec<(StepId, usize)> {
-    let targets = targets_of(p, index);
+    let targets = targets_of(p, (p, index));
     let (mut io, mut returns) = (Vec::new(), Vec::new());
     // The modes each file is opened in, and the files which a MERGE reads for each file of an SD.
     let mut modes: HashMap<usize, BTreeSet<String>> = HashMap::new();
@@ -597,6 +600,43 @@ fn declaratives(p: &Program, index: usize, steps: &[Step]) -> Vec<(StepId, usize
     out
 }
 
+/// The reason `use-global`: an I/O statement which has no USE procedure for errors in its own program, but one with GLOBAL in a program
+/// around it (HRLHLHPDFC0C), which is not followed.
+pub(crate) fn use_global_unknown(programs: &[Program], q: usize) -> HashMap<*const Tree, Vec<&'static str>> {
+    let p = &programs[q];
+    let is_global = |outer: &Program, h: &Handler| {
+        let clause = outer.procedures[h.section].node.descendant(&["sentence", "statement", "useStatement"]);
+        clause.is_some_and(|c| c.tokens().iter().any(|t| t.text().eq_ignore_ascii_case("GLOBAL")))
+    };
+    let mut global: Vec<(Targets, Vec<Handler>)> = Vec::new();
+    for up in std::iter::successors(p.parent, |&up| programs[up].parent) {
+        let outer = &programs[up];
+        let all: Vec<Handler> = handlers(outer, &targets_of(outer, (outer, up))).into_iter().filter(|h| is_global(outer, h)).collect();
+        if !all.is_empty() {
+            global.push((targets_of(p, (outer, up)), all));
+        }
+    }
+    if global.is_empty() {
+        return HashMap::new();
+    }
+    let handled: HashSet<StepId> = declaratives(p, q, &p.flow.steps).into_iter().map(|x| x.0).collect();
+    let of_step = |(i, s): (usize, &Step)| {
+        let StepKind::Statement(t) = &s.kind else { return None };
+        let inner = t.children().into_iter().find(|c| c.is_node())?;
+        let kind = inner.name().unwrap_or_default();
+        if handled.contains(&i) || !IO.contains(&kind) && !["sortStatement", "mergeStatement", "returnStatement"].contains(&kind) {
+            return None;
+        }
+        // One for a mode is for each file which is open in it.
+        let applies = |(targets, all): &(Targets, Vec<Handler>)| {
+            let files = files_named(&inner, targets);
+            all.iter().any(|h| h.mode.is_some() || files.iter().any(|(f, _)| h.files.contains(f)))
+        };
+        global.iter().any(applies).then(|| (Rc::as_ptr(t), vec!["use-global"]))
+    };
+    p.flow.steps.iter().enumerate().filter_map(of_step).collect()
+}
+
 impl Handler {
     /// Whether it can be executed for a file which is open in a mode.
     fn is_for(&self, file: usize, mode: &str) -> bool {
@@ -610,7 +650,7 @@ impl Handler {
 /// USING. A section can be executed more than once: for each file, and when a file is opened, read or written, and closed.
 fn with_uses_of_sort(p: &Program, index: usize) -> Flow {
     let mut flow = p.flow.clone();
-    let targets = targets_of(p, index);
+    let targets = targets_of(p, (p, index));
     let handlers = handlers(p, &targets);
     if handlers.is_empty() {
         return flow;

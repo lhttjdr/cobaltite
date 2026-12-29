@@ -218,6 +218,10 @@ impl<'a> Translator<'a> {
         if !of_one.is_empty() {
             return Ok(format!("{}.{of_one}()", self.arguments(call)?[0]));
         }
+        if let NumberFunction::Position(rule) = call.function {
+            let text = self.position_text(rule);
+            return Ok(format!("{}.position({text})", self.arguments(call)?[0]));
+        }
         let of_all = match call.function {
             NumberFunction::Maximum => "max",
             NumberFunction::Minimum => "min",
@@ -250,14 +254,14 @@ impl<'a> Translator<'a> {
                 return Ok(format!("HexFloat.of(Functions.random({seed}))"));
             }
             NumberFunction::NumvalFloat { comma } => {
-                let comma = if comma { "Comma" } else { "" };
+                let comma = self.numval_suffix(comma);
                 let text = self.characters(call.text.as_ref().expect("has a text"), 1)?;
                 return Ok(format!("HexFloat.numvalF{comma}({}, {})", text.code, signs_of_numval_f(&self.ir.rules)));
             }
             // The number which the text has, made a long floating-point number, as the
             // interpreter does.
             NumberFunction::Numval { comma } => {
-                let comma = if comma { "Comma" } else { "" };
+                let comma = self.numval_suffix(comma);
                 let text = self.characters(call.text.as_ref().expect("has a text"), 1)?;
                 let code = match &call.texts[..] {
                     [Given::One(sign)] => {
@@ -373,7 +377,8 @@ impl<'a> Translator<'a> {
     /// Evaluates the value, and sets the targets in turn.
     pub fn compute_hexadecimal(&mut self, value: &'a Expression, stores: &'a [Store]) -> Result<()> {
         let value = self.shared_hexadecimal(value, stores)?;
-        for s in stores {
+        for (n, s) in stores.iter().enumerate() {
+            self.shares_late(n)?;
             let code = self.store_hexadecimal(s.with.as_ref().unwrap_or(&value), &s.to)?;
             self.method.line(code + ";");
         }
@@ -414,7 +419,8 @@ impl<'a> Translator<'a> {
         self.is_checked = true;
         let done = self.attempt(&flag, |t| {
             let value = t.shared_hexadecimal(value, stores)?;
-            for s in stores {
+            for (n, s) in stores.iter().enumerate() {
+                t.shares_late(n)?;
                 let e = s.with.as_ref().unwrap_or(&value);
                 if stores.len() > 1 {
                     // The others are stored in any case.

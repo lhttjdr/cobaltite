@@ -1115,6 +1115,11 @@ NOBWZSTAR rejects `BLANK WHEN ZERO` of a picture with `*`, and without CURRENCY-
 - BWZSTAR, English: "If NOBWZSTAR is specified, a BLANK WHEN ZERO clause associated with a PIC * field is rejected", phase syntax check (cyadir of Object COBOL 4.1, Server Express 1.0, 2.0, 2.0.11 SP1 and 2.2 SP1).
 - BWZSTAR, Japanese: "NOBWZSTARを指定すると、PIC*フィールドに関連するBLANK WHEN ZERO句は使用できない", default BWZSTAR, phase 構文チェック (HRCDRHCDIR1L of Enterprise Developer 2.1 to 11.0, 2.3 Update 1 and 2 included, and Visual COBOL 2.3 Update 2 to 11.0).
 - BWZSTAR, Japanese of Server Express 4.0 SP2, 5.0 and 5.1 (cyadir): "無効になります"; read as "rejected", the English text, as the word does not tell between an error and no effect.
+- The default by release:
+  - `NOBWZSTAR`: system-reference-2-33 of COBOL for UNIX 5.0, cyadir of Object COBOL 4.1 and Developer Suite 4.1.40 and 4.2 (these say "You must set the EARLY-RELEASE directive to enable this feature"), and of Server Express 1.0, 2.0, 2.0.11 SP1 and 2.2 SP1 (without that sentence).
+  - `BWZSTAR`: rhcdir1l of Server Express 4.0, 4.0 SP2, 5.0 and 5.1 (level 12) and of REUZE Developer 6.0d (level 14), HRCDRHCDIR1L of Enterprise Developer 2.1 to 11.0, tzv1742953130986 of Visual COBOL 12.0.
+  - The Japanese cyadir of Server Express 4.0 SP2, 5.0 and 5.1 still has `NOBWZSTAR`. It ends at level 11, so rhcdir1l of the same products is followed.
+  - Net Express 3.0 and 3.1: mcdire does not name the directive, and no other book of theirs here has it. They have the default of the products before them and beside them.
 - CURRENCY-SIGN: default `CURRENCY-SIGN"36"` (すなわち "$"), $SET 初期 (HRCDRHCDIR2B of Enterprise Developer 2.1 to 2.3 Update 2 and Visual COBOL 2.3 Update 2).
 - The other dialects keep `$`, `\` and `¥` as before (from the support of Fujitsu and Hitachi, 2026-12-12): no page of theirs was checked in this task.
 
@@ -1182,7 +1187,7 @@ Below level 16, `DIALECT"MF"` and `DIALECT"ANS85"` follow the lists of the onlin
 | --- | --- | --- |
 | 13 to 15, level 12 given alone, Net Express 5.1 | rhcdirb7 (MF) and rhcdirb0 (ANS85) of Server Express 5.1, 5.1 WrapPack 2, Net Express 5.1 WrapPack 1, REUZE Developer 6.0d | the lists of Enterprise Developer 2.1 (HRCDRHCDIRB7, B0), word for word |
 | 12: Net Express 4.0 and 5.0, Server Express 4.0 SP1, 4.0 SP2 and 5.0 | rhcdirb7 and rhcdirb0 of Server Express 4.0, 4.0 SP2 and 5.0 and of Net Express 5.0 | the same lists, plus `NOAMODE`, without `COMP5-BYTE-ORDER"NATIVE"` (MF) and `DPC-IN-SUBSCRIPT` (ANS85) |
-| 11: Server Express 2.0 and 2.2 | cyadir of Server Express 2.0 and 2.2 SP1 | MF changes nothing (`NOAPOST` is `QUOTE`, also in the list; `MF"11"`: below); ANS85 is refused for `CURRENT-DATE"MMDDYYYY"` |
+| 11: Server Express 2.0 and 2.2 | cyadir of Server Express 2.0 and 2.2 SP1 | MF changes nothing (`NOAPOST` is `QUOTE`, also in the list; `MF"11"`: below); ANS85 is refused for `NODBCSOSSI`, which no page of a directive has |
 | 11: Net Express 3.0 and 3.1 | none here | refused |
 | 10 and below | cyadir of Object COBOL 4.1 has no `DIALECT` | refused |
 
@@ -1416,7 +1421,7 @@ These are read from `options.rs` (`dialect-rm-came-with-2.3-u1` of `directives/M
 | RM | `ASSIGN-PRINTER""` | settled (T0597) and done (T0604), see [the section below](#mf-comp-unpacked-assign-printer): the syntax has `""`, and the comments say `ASSIGN-PRINTER()` "results in the same behavior as" `select filename-1 assign to printer filename-1`, the internal file name as the output file (sej1742953123279); the comment writes `()` for the `""` of the syntax |
 | RM | `COMP"UNPACKED"` | settled (T0597) and done from 2.3 Update 2 on (T0603): the bytes of RM/COBOL 12, see [the section below](#mf-comp-unpacked-assign-printer); UDI016 is now only the reading of another digit or sign byte |
 | RM | `DEFAULTCALLS"1024"` | settled and done from 2.1 on (T0595): bit 10 is defined ([what was searched](README.md#micro-focus-call-convention-1024-t0595-2026-12-26)); what the pages leave open are the points UCA018 to UCA021. The other bits are refused |
-| RM | `FILETYPE"21"`: opening an indexed file, and `FILE STATUS` with a file of any organization | only indexed files have the RM format: sequential, line sequential and relative files stay those of the File Handler (GUID-8F9ACEE9, GUID-D5474B13), so the OPEN of an indexed file of format 21 is refused; the statuses with `FILETYPE"21"` are those of RM/COBOL (BKCGCGRMSCS003, uxs1742952241456), so `FILE STATUS` is refused, at every level and whatever `IDXFORMAT` follows; the RM file formats are described by no Micro Focus page (see [the format record](README.md#rm-cobol-file-formats)) |
+| RM | `FILETYPE"21"`: opening an indexed file, and `FILE STATUS` with a file of any organization | only indexed files have the RM format: sequential, line sequential and relative files stay those of the File Handler (GUID-8F9ACEE9, GUID-D5474B13), so the OPEN of an indexed file of format 21 is refused; the statuses with `FILETYPE"21"` are those of RM/COBOL (BKCGCGRMSCS003, uxs1742952241456), whatever `IDXFORMAT` follows (see [the statuses](#mf-rm-statuses)); the RM file formats are described by no Micro Focus page (see [the format record](README.md#rm-cobol-file-formats)) |
 | BS2000, BS2000-OFFLOAD | `BS2000` (the chapter leaves the rest to the Siemens manual) | the chapter pages above, with the COBOL85 V2.3 manual now in `reference/fujitsu/` |
 | BS2000, BS2000-OFFLOAD | `NOANS85` (ANS'74 file statuses), `ISO2002` | no: shared refusals, see their own records |
 | BS2000, BS2000-OFFLOAD | `FLAG"BS2000"` with `FLAGAS"S"` (UDI003, what BS2000 lacks) | perhaps, by the COBOL85 V2.3 manual |
@@ -1768,7 +1773,14 @@ Programs with another result on 64-bit UNIX than with `NOP64`:
 
 The pages name no difference for a program which has none of these.
 
-How it is said to Cobaltite: `platform = "unix"` in a [rule file](../using/copybooks.md#set-the-platform) and `P64` or `NOP64` in the `directives` of the project. `platform` alone does not set `P64`: not yet, as the executor takes `NOP64` wherever `P64` is not given.
+What this gives for the setting `platform` ([rows](../../design/cases/mf-p64.tsv)):
+
+- **`unix`:** `P64` before all given directives, for a dialect from level 16 on or without a level.
+- **`windows`,** and levels up to 15: `NOP64`.
+- **No platform:** the pages have two defaults, so a program is refused where the size shows, and only there.
+- **An example with its result:** HHCLCHCALL12 of Enterprise Developer 7.0: `SET myhandle TO NULL` in the called program "would work as you expected" with 4 bytes and "would corrupt the value othervalue on a 64-bit system".
+
+How it is said to Cobaltite: `platform` in a [rule file](../using/copybooks.md#set-the-platform), or `P64` or `NOP64` in the `directives` of the project.
 
 Searched without result:
 
@@ -1904,8 +1916,24 @@ A name longer than `IDENTIFIERLEN` is valid; only its first characters count. Na
 
 - **Page:** GUID-E0DE015B (2.3 to 11.0) and `WtViNMIXbc2Dj1YdsIgxtQ` (Visual COBOL 12.0): "Specifies the portion of an identifier name that the compiler will consider to be significant". `"62"` and `"128"` are bytes. `"30"` and `"31"` are characters in ASCII, UTF-16, Shift_JIS and EUC, but bytes in UTF-8: "識別子が UTF-8 エンコードの場合、integer はバイト数を示します". The default is `"128"`.
 - **Two items** whose names have the same first 30 characters therefore have the same name with `"30"`, with the rules for names defined twice: valid when a qualifier tells them apart or when neither is referred to (HRLHLHCLANU045F001).
-- **Not told:** whether the names in `PROGRAM-ID`, `CALL`, `CANCEL`, `ENTRY`, `EXTERNAL` and `ASSIGN` are cut; what happens when the last byte that counts is within a character.
+- **Names which leave the program:** [below](#mf-names-cut).
+- **Not told:** what happens when the last byte that counts is within a character.
+- **Not told:** what `CALL` or `CANCEL` finds with the whole name of a program whose word was cut; what happens when the last byte that counts is within a character.
 - **Not found:** an example with a result.
+
+<a id="mf-names-cut"></a>
+
+## Micro Focus: a name longer than IDENTIFIERLEN which leaves the program
+
+A COBOL word which is too long is cut to its first characters also where its name leaves the program: `PROGRAM-ID`, `EXTERNAL`, `ASSIGN`, the tags of XML and JSON. The text of a literal is not cut.
+
+- **The word is cut:** COBCH1006 (`lbi1742953213863` of the messages of 12.0): "The name that you have specified is longer than the maximum amount of characters allowed under the current COBOL dialect. Your COBOL system treats this as a name consisting of the first nn characters specified." It makes no exception for a kind of name. That it holds for the names outside follows from it; no page says it of `PROGRAM-ID` or `EXTERNAL`.
+- **`EXTERNAL`** (HRLHLHPDF409): without `AS` the external name comes from the data name; with it "Literal-1 identifies the external name". The externalized names of one program must differ.
+- **XML and JSON** (HRLHLHPDFC0G, GUID-EA039140): the tag is made of the data name.
+- **Literals:** the page of `IDENTIFIERLEN` speaks of identifier names. Names in `CALL` have a directive of their own, `TRUNCCALLNAME` (HRCDRHCDIR99), whose default is `NOTRUNCCALLNAME`.
+- **Not told:** a `CALL` or `CANCEL` with the whole name of a program whose word was cut. The system then looks for a file with that name (HRLHLHPDF902), and the name of the file is that of the user.
+- **Entry points** are cut to 127 bytes (HRPGRHPROG03 of Visual COBOL 11.0).
+- **Web, in English, Japanese and Chinese:** searched with WebSearch/WebFetch, no browser: `IDENTIFIERLEN` with `PROGRAM-ID`, `CALL` and `EXTERNAL`. The pages of the directive only.
 
 <a id="mf-comp-6-binary"></a>
 
@@ -1913,7 +1941,7 @@ A name longer than `IDENTIFIERLEN` is valid; only its first characters count. Na
 
 With `COMP-6"1"` an item of n digits has n/2 bytes, rounded up. It is a binary number, and the bytes it does not need are null bytes on its left.
 
-- **Page:** COBOL Compatibility Guide of COBOL for UNIX on HP MPE/iX 5.0 (`compatibility-guide-32`): "pads the space with a byte containing a zero"; the bytes are "required to precede COMP". "The padding byte precedes the converted field and is therefore included in any redefinition of group fields"; it "would not be included if you redefined only the converted field". So `REDEFINES` of the item alone begins after the null byte (11 digits and more). The page has a row `9(1)` twice; the second is read as `9(2)`.
+- **Page:** COBOL Compatibility Guide of COBOL for UNIX on HP MPE/iX 5.0 (`compatibility-guide-32`): "pads the space with a byte containing a zero"; the bytes are "required to precede COMP". "The padding byte precedes the converted field and is therefore included in any redefinition of group fields"; it "would not be included if you redefined only the converted field". So `REDEFINES` of the item alone begins after the null byte (11 digits and more). The records of a file are "implicit redefinitions of the same area" (HRLHLHPDF40K), so a record over one with such an item has its null byte too. The page has a row `9(1)` twice; the second is read as `9(2)`.
 
 | Digits | Null bytes on the left | Bytes of the number |
 | --- | --- | --- |
@@ -1986,7 +2014,7 @@ These places were searched for the six sections above.
 
 A data name can begin with one `#`. It cannot have `#` inside: `#item` is a name, `a#c` is not.
 
-- **At the start:** "You can use the "#" character at the start of a COBOL data name in order to give an item a name that might otherwise be a reserved word (for example #Move)" (Avoiding data name conflicts, `MAiFIN4xY6iPJGWv~M5oZA` of Visual COBOL 12.0). It is under Mixed Language Programming, and its example is an enum. The `#` is taken off "when the name is externalised".
+- **At the start:** "You can use the "#" character at the start of a COBOL data name in order to give an item a name that might otherwise be a reserved word (for example #Move)" (Avoiding data name conflicts, `tzq1742952433174` of Visual COBOL 12.0). It is under Mixed Language Programming, and its example is an enum. The `#` is taken off "when the name is externalised".
 - **In native COBOL too:** `JSON GENERATE`, `JSON PARSE` and `XML GENERATE` take the `#` off a data name "prefixed with a # character" (`bo4qNheOXKz7ZQdSPlaI1g`, `0XzbXWBW9bhXp3~yn9vloQ`, `LrNmIPuroB1cJ7hTMHqSIg` of 12.0; the same in 11.0).
 - **Inside:** a COBOL word is made of letters, digits, the hyphen and the underscore (HRLHLHCLANU005 and `E~D65Ehw8WpU05otl_OlEg`), and `#` is not in the character set, to which "this COBOL implementation is restricted" (HRLHLHCLANU002).
 - **`#1st`:** no page has a digit after the `#`. It follows from two rules: `1st` is a valid name, as a name needs only one letter anywhere, and a `#` can stand before a data name.
@@ -2042,7 +2070,9 @@ No page of native COBOL has `o"52"`. The octal literal of native COBOL is `O#52`
 
 ## Micro Focus: control literals with EBCDIC, and without a character
 
-No page tells which characters the escape sequences are with `CHARSET"EBCDIC"`, nor what `c""` is. Conclusion: both are refused at every level (`UDT062`, `UDT063`).
+No page tells which characters the escape sequences are with `CHARSET"EBCDIC"`. Conclusion: refused at every level (`UDT062`). A literal without a character, `""` or `c""`, is one space.
+
+- **Without a character:** "Nonnumeric literal has length of zero. One SPACE assumed" (message 1010, `emsynt` of Server Express 4.0 SP2; COBCH1010, `qbf1742953214218` of Visual COBOL 12.0). COBCH1178 (`son1742953227627`): "the literal is converted to a single character space". A control literal is an alphanumeric literal, and its page gives no least length. Message 1011 has the same for a DBCS literal, with one DBCS space.
 
 - **Control Literals** (`8kfo6_Dgq24rHRNIhKKfRg` and `gwr1776773775637` of Visual COBOL 12.0): "a string of alphanumeric characters that can also contain escaped characters". Table 1 gives each sequence the code it has in ASCII, as `0x000A` for `\n`. There is no other character set on the page, no least length, and one example, which has neither case.
 - **Where one can be written:** it is a category of alphanumeric literals (`iwm1742953019027`, `sDXRGYUoaJHOkfAISrLPSQ` of 12.0), so also in `CURRENCY SIGN IS literal-6 PICTURE SYMBOL literal-7`, which "must be an alphanumeric literal" (`oLEqF36k47ngfVeYoHp92w` of 12.0).
@@ -2142,6 +2172,33 @@ Searched for subscripts and for a name without qualifiers:
 - **Local:** every page and sample of `reference/micro-focus/` with `EXHIBIT`. The unit test tutorials (`kvw1742952960731` of 12.0, GUID-0BEAA445 and GUID-03EA7C79 of 11.0) use `exhibit named` but show no output.
 - **IBM:** the four manuals above and the COBOL F Programmer's Guide GC28-6380-3 (1968), from the bitsavers copy at https://archive.decromancer.ca/bitsavers.org/pdf/ibm/360/os/cobol/. Their examples have neither subscripts nor qualifiers.
 - **Web, in English, Japanese and Chinese:** searched with WebSearch/WebFetch, no browser. microfocus.com answered 403 (`EXHIBIT NAMED` of COBOL-IT).
+
+<a id="mf-currency-string"></a>
+
+## Micro Focus: a currency string with a character of several bytes
+
+The value is known, the length of the item is not. Conclusion: the points UDT066 and UDT067 of [unspecified-behaviour.md](../unspecified-behaviour.md#registered-points).
+
+- **The clause** (HRLHLHPDF205 of Enterprise Developer 2.1): with `PICTURE SYMBOL` the string "may consist of any characters from the computer's coded character set" but digits and `+ - , . *`; without it "literal-6 must consist of a single character". The items with the symbol have usage display.
+- **The size** (HRLHLHPDF40G of 2.1, and of Visual COBOL 11.0 in Japanese): "The first occurrence of the currency symbol adds the number of characters in the currency string to the size of the item." Whether a character of several bytes is one position is not told.
+- **The limit of the string** (HRLHLHPDF205): 32 bytes in 6.0 to 11.0 in Japanese and 7.0 in English; "any length" in 2.1. So these editions count the literal by bytes, but do not say that its characters in the size of the item are bytes.
+- **`NLS-CURRENCY-LENGTH`** (fpk1742953132486_2 of Visual COBOL 12.0; GUID-6508FD4C-B346-4318-B077-0455676A5D6F of 2.3 to 11.0): "the number of bytes to allocate for the currency symbol in a PIC field", 1 to 32. It needs `NLS`, and is for the sign of the locale, not for a string of `PICTURE SYMBOL`.
+- **So** the bytes are the likely reading, and `unguaranteed` of UDT066 takes it. No page says it for a string without `NLS`.
+- **A sign without `PICTURE SYMBOL`** (UDT067): `CURRENCY-SIGN"integer"` takes the code of one ANSI or ASCII character (HRCDRHCDIR2B); the sign "must not be a DBCS literal" (HRLHLHDBCS0P) and no NCHAR literal (HRLHLHEDBC0J). Neither speaks of an alphanumeric literal with one character of several bytes.
+- **The example** (abk1742952287635, cpb1742952288102 of Enterprise Developer 12.0): `CURRENCY SIGN IS '€' WITH PICTURE SYMBOL 'Q'`, `PIC Q99,999` and the text `€40,000`. The item is the last one of its group, so nothing tells its length.
+- **Searched without more:** every page of `reference/micro-focus/` with "currency string", "currency symbol", "currency sign", `PICTURE SYMBOL`, 通貨文字列 or 通貨ストリング, among them HRLHLHPDF60J, HRLHLHPDF620S004, HRLHLHPDF711 and HRCDRHCDIR2K.
+
+<a id="mf-returning-short-item"></a>
+
+## Micro Focus: an alphanumeric item shorter than the system area after RETURNING
+
+A caller with `RETURNING` gets the item. For `RETURN-CODE` two pages give the same area two descriptions, with different results. Conclusion: the point UCA050 of [unspecified-behaviour.md](../unspecified-behaviour.md#registered-points).
+
+- **EXIT PROGRAM** (HRLHLHPDF907 of Enterprise Developer 2.1): the item has "the same number of character positions as is required to hold the return value in the system area", which "is never smaller than 4 bytes in size"; without `ADDRESS OF` it is "no larger than 8 bytes". With an integer the area is as if it were `COMP-5`. With an item "the object program operates as if a MOVE statement had been executed with identifier-1 as the sending item and the system area as the receiving item"; what the area is described as is not said there.
+- **The example** (HRLHLHEXAM03 of 2.1): `exit program returning exit-option`, `PIC X`, and `exit program returning 1`, both taken by a `PIC X` item of `call current-proc returning next-option`.
+- **CALL** (HRLHLHPDF804): the item after `RETURNING` has the type and usage of what was given; without the phrase "the object program operates as if the system area were declared as a COBOL numeric data item with USAGE COMP-5 [...] and as if a MOVE statement had been executed with the system area as the sending item and the RETURN-CODE special register as the receiving item".
+- **Why it is refused:** a `MOVE` to an alphanumeric area puts spaces behind the item, and one to a numeric area takes the item as a number. `RETURN-CODE` then has another value in each case.
+- **Searched without more:** every page in English of `reference/micro-focus/` with `EXIT PROGRAM` or `GOBACK` and `RETURNING` or `GIVING`.
 
 <a id="mf-json-detail"></a>
 
@@ -2251,24 +2308,30 @@ The result of each directive follows from its page. The pages show no program wi
   - An item of `PIC 1` sets `BINLIT(BOOLEAN)` "at that point" of the program.
   - The value in base 2 is supported by an example: GUID-B2EFD991 declares three bytes with `h"2a"`, `o"52"` and `b"101010"`, which are the same number, 42, in three bases. It is managed COBOL.
   - `"BOOLEAN"` is needed for a boolean literal as a constant condition (`YG_KLQcp4_rj44fxtt1Gug` of Visual COBOL 11.0).
-  - Not told: the most digits of a numeric `b""`, and its size where the size counts (`DISPLAY`, `MOVE` to an alphanumeric item, `LENGTH OF`). The page of numeric literals (HRLHLHCLANU014F002) does not have the form.
+  - Not told: the most digits of a numeric `b""`, and its size where the size counts (`DISPLAY`, `MOVE` to an alphanumeric item, `LENGTH OF`). The page of numeric literals (HRLHLHCLANU014F002) does not have the form; its `H""` has at most 16 hexadecimal digits. So `UDI083` refuses it there; its `H""` has at most 16 hexadecimal digits.
 - **`ACUSYNC`** (GUID-363C40C7 of 2.3 to 11.0, `wku1742953109718` of 12.0): a group with a synchronized item is aligned on the boundary of its most restrictive synchronized item, and is padded at its end to a multiple of that size. A group with a `DOUBLE SYNC` item is always on an 8-byte boundary and a multiple of 8 bytes long. Without the directive `SYNC` works as usual.
   - ACUCOBOL-GT, whose `SYNC` the directive follows: data of 1 to 2 bytes stand on a multiple of 2, 3 to 4 bytes on 4, 5 to 8 bytes on 8; only binary items are affected; the filler counts in the size of the group; a group begins where its first elementary item begins (BKRFRFDATAS046 of extend 10.2; Reference Manual 8.1.3, p. 5-79 to 5-80).
   - `DOUBLE` has 8 bytes (BKRFRFDATAS043 of extend 10.2).
   - Worked out: a group with a `DOUBLE SYNC` item and then a `PIC X` has 16 bytes, and so has one with the `PIC X` first.
-  - Not told: `ACUSYNC` together with `NOIBMCOMP`, with which "the SYNCHRONIZED clause is treated as documentary only" (HRLHLHPDF40N); and whether `MFSYNC` lowers its boundary.
+  - With `NOIBMCOMP` it works too. HRLHLHPDF40N has "the SYNCHRONIZED clause is treated as documentary only" for `NOIBMCOMP`, but the directive `ACU` (GUID-338E190E) sets `ACUSYNC` and `MFSYNC"8"` and leaves `NOIBMCOMP`, the default; without effect there, `ACUSYNC` would do nothing in the dialect it is made for. The page of `ACUSYNC` says "always".
+  - Not told: `ACUSYNC` with `MFSYNC"2"` or `"4"` and an item of 8 bytes: "maximum boundary" (HRCDRHCDIR83) stands against "always". Nor the boundary of an item of more than 8 bytes, nor the filler of a group with `OCCURS DEPENDING ON`, nor an item with `SYNC` which redefines one that is not on its boundary (HRLHLHPDF40K and HRLHLHPDF40N have nothing on it). These are `UDI081`.
+    - Nearest to `MFSYNC"4"` is the option `-Dl4` of ACUCOBOL-GT (BKRFRFDATAS046): items of 1 or 2 bytes then stand on a multiple of 2, and all others on 4. It does not settle the point: it is an option of another compiler, no page says that `MFSYNC` does the same, and the page of `ACUSYNC` has a group with `DOUBLE SYNC` "always" on 8.
 - **`CURRENT-DATE`** (HRCDRHCDIR2C of 2.1 to 11.0, `eov1742953131336` of 12.0; Object COBOL 4.1; Reuze 6.0D): the values are `DDMMYY` and `MMDDYY`, in upper or lower case. `MMDDYY` is the default; `DDMMYY` stores the register "in European format".
   - The register (HRLHLHCLANU020) is `X(8)` in the form `MM/DD/YY`, and "The format of the contents of the CURRENT-DATE special register is sensitive to the CURRENT-DATE directive". So `DDMMYY` gives `DD/MM/YY`. No page writes this form out.
   - It is "valid only as the sending area of a MOVE statement".
-  - Server Express 2.0 to 5.1 has the values `DDMMYYYY` and `MMDDYYYY`, the latter as default, on the page of the directive, while the register stays `X(8)` with `MM/DD/YY`. Server Express 1.0 names both spellings. How a year of four digits is stored is not told.
+  - Server Express 2.0 to 5.1 has the values `DDMMYYYY` and `MMDDYYYY`, the latter as default, in the User's Guide (cyadir), while the register stays `X(8)` with `MM/DD/YY`. Server Express 1.0 names both spellings. How a year of four digits is stored is not told: `UDI082`.
+  - The online help of Server Express 4.0 to 5.1 has `CURRENT-DATE"MMDDYY"` among what `DIALECT"MF"` sets, the default there (rhcdirb7, rhcdir2p). The page of the directive in the same help was read in that of Net Express 5.0 (rhcdir2c, Wayback Machine, 2010): `DDMMYY` or `MMDDYY`, the latter as default. For the lists of `DIALECT` the online help counts, not the cyadir of the same products, so it does here: from 4.0 on `MMDDYY` is the default, and all four values are taken.
 - **Searched for examples:** every page and program of `reference/micro-focus/` with the three names, with a `b""` literal and with the register `CURRENT-DATE`. There is no example with a result.
-- **Web, in English:** searched with WebSearch/WebFetch, no browser: the same pages, and a knowledge base entry on `CURRENT-DATE` in the Rocket community (19528), which repeats the page.
+- **Place:** the pages of `BINLIT` and `CURRENT-DATE` have "$SET: any", so either may change in the middle of a program.
+- **Web, in English, Japanese and Chinese:** searched with WebSearch/WebFetch, no browser: the same pages, and a knowledge base entry on `CURRENT-DATE` in the Rocket community (19528), which repeats the page.
 
 <a id="mf-value-zero-edited"></a>
 
 ## Micro Focus: VALUE ZERO of a numeric-edited item
 
 No page and no example shows the contents of `PIC ZZ9 VALUE ZERO`. The text of the rules speaks for zeros (`000`), not for the edited zero (`  0`), but does not say so outright. It is settled that `SET` puts in the same as `VALUE` does.
+
+Cobaltite takes zeros in both: the text of the rules counts more than the two sentences against it (rows NUM-400 to 411 and 413 of [the table](../../design/cases/move-arithmetic.tsv)).
 
 - **For zeros:**
   - The value is as if moved only "if the value is a numeric literal" (HRLHLHPDF40R of Enterprise Developer 2.1 and 7.0, `dtw1742952255520` of Visual COBOL 12.0). The same page names "the figurative constant ZERO, or a numeric literal representing the value zero" as two things.
@@ -2289,7 +2352,7 @@ No page and no example shows the contents of `PIC ZZ9 VALUE ZERO`. The text of t
 
 ## Micro Focus: SUPPRESS of ALTERNATE RECORD KEY
 
-A record whose alternate key consists only of the suppressed character has no entry in the index of that key. The record itself is stored, and is read by the prime key. What `READ`, `START` and `REWRITE` do follows from this; no page writes it out.
+A record whose alternate key consists only of the suppressed character has no entry in the index of that key. The record itself is stored, and is read by the prime key. What `READ`, `START`, `WRITE` and `REWRITE` do follows from this; no page writes it out.
 
 - **Rule:** "If an alternate key is defined as a sparse key and the key value in the record is the specified sparse value, the key is not stored. However, enough information is stored for the record to be read via the normal primary key path" (fhmisc 12.7.1 of Object COBOL 4.1; 11.4.1 of Server Express 4.0 SP2; system-reference-1-30 of COBOL for UNIX 5.0). fhorgs 2.1.3.4 of Server Express 2.0 has the same definition.
 - **Syntax** (diagram of HRLHLHPDF209, Enterprise Developer 2.1): `SUPPRESS [WHEN] {ZEROS | ZEROES | SPACES | [ALL] literal}`, after `WITH DUPLICATES` and `PASSWORD`, each optional by itself.
@@ -2298,16 +2361,23 @@ A record whose alternate key consists only of the suppressed character has no en
 - **Releases and files:**
   - in the language reference of every version up to 13.0, "available only through the File Handler and are not available on all systems" (HRLHLHPDF209);
   - not for C-ISAM files on UNIX (fhmisc);
-  - for records of variable length from the release whose change list is in `cobol-3.2-sun` and `object-cobol-4.1.10-dgux`;
+  - for records of variable length from COBOL/2 1.2.0: the note is in the section "Compatible changes in COBOL/2 V1.2.0" of the change lists of COBOL 3.2 (Sun: changes.1; DG/UX), 4.0.5 and Object COBOL 4.1.10 (DG/UX). So COBOL 3.2 and every later product have them; the language levels before it are taken as 3.2;
   - no page names a `FILETYPE` or `IDXFORMAT` which it needs.
 - **What follows:**
   - `READ` by the suppressed value finds no record: "If no record can be so identified, the INVALID KEY condition exists" (HRLHLHPDFB02), status 23. `START` with `=` likewise (HRLHLHPDFC05).
   - `READ NEXT` along the alternate key passes over these records.
+  - `WRITE` and `REWRITE` of a second record with the suppressed value give 00: 02 is for "the record just written created a duplicate key value for at least one alternate record key for which duplicates are allowed" (HRLHLPDF613U903 and HRLHLPDF613U904 of Enterprise Developer 2.1), and the value is not stored.
   - `REWRITE` "uses the contents of the record key data items" so that the record can be reached by them (HRLHLHPDFB05): to the suppressed value the entry goes, from it an entry comes.
-- **Examples:** `with duplicates suppress when all "A"` in fhorgs, fhmisc and system-reference-1-30. The program of fhmisc writes ten records with a key of `"A"` only and closes the file. None reads by the key or shows output.
-- **Message:** COBCH1751 "Operand '%1$s' incompatible with SUPPRESS WHEN %2$s" (Enterprise Developer 7.0). Its page has no text, so which operands are meant is not told.
-- **Not told:** a literal of more than one character; `SUPPRESS` without `DUPLICATES`, and whether two suppressed values are then duplicates; whether a second record with the suppressed value gives status 02.
-- **Web, in English and Japanese:** searched with WebSearch/WebFetch, no browser: the same pages (HHFLCHFILE07, BKFHFHORGSS012), no post on `READ`, `START` or `REWRITE`.
+- **Examples:** `with duplicates suppress when all "A"` in fhorgs, fhmisc and system-reference-1-30. The program of fhmisc has a `FILE STATUS`, writes ten records with a key of `"A"` only, with `INVALID KEY` alone behind the `WRITE`, and closes the file; read by the prime key "each record" is there (system-reference-1-30). None reads by the key or shows output.
+- **Message:** COBCH1751 "Operand '%1$s' incompatible with SUPPRESS WHEN %2$s" (Enterprise Developer 7.0). Its page has no text, so which operands are meant is not told, nor whether the message is about keys: `XML GENERATE` and `JSON GENERATE` have the phrase too.
+- **One character repeated over the whole key is settled in every release:** "If the entire key contains this character ... the key will be suppressed" (system-reference-1-31 of COBOL for UNIX 5.0, offset 6; the same field in tfx1742953306603 of Visual COBOL 12.0). So `ALL "AA"` is `ALL "A"`.
+- **The rule of the language on a key without `DUPLICATES`:** "If the DUPLICATES phrase is not specified, the value of the associated record key must not be duplicated among any of the records in the file" (HRLHLHPDF209; rdi1742952335634 of Visual COBOL 12.0; lhpdf20c of Server Express 5.1). It speaks of the records, not of the index, and has no exception for `SUPPRESS`.
+- **Not told, the points `UFI057` and `UFI058`:** a literal of different characters, a numeric literal, a key with national or DBCS characters; `SUPPRESS` without `DUPLICATES`, and whether two suppressed values are then duplicates. The examples of the vendor all have `DUPLICATES` and `all "A"`; those of the rebuild utility (fhrebu, fhmntg) have `d` and `s` together.
+- **Web, in English, Japanese and Chinese:** the queries joined `SUPPRESS WHEN`, sparse key, `without duplicates`, unique alternate key, status 02 and 22, `COBCH1751`, スパースキー, 副レコードキー, 重複, 稀疏 and 备用键, some with `site:docs.rocketsoftware.com`.
+  - docs-be.rocketsoftware.com, Enterprise Developer 9.0: https://docs-be.rocketsoftware.com/bundle/entdevelopervs_ug_90/page/vki1743705374290.html (Sparse Keys, the text of BKFHFHORGSS012), mpy1743705374222.html (Duplicate Keys) and mpk1743705880163.html (Organization of Indexed Files, nothing on sparse keys).
+  - Yahoo! JAPAN: the same pages (Sparse Keys, fhorgs of Server Express, HRLHLHPDF209 of Visual COBOL 5.0), and no post on a longer value, a key without `DUPLICATES`, or `READ`, `START` and `REWRITE`.
+  - No post in the Rocket community, tek-tips or Stack Overflow; the help of Microsoft COBOL and Bing have nothing on the subject. DuckDuckGo asked for a captcha, Mojeek and Brave refused, www.microfocus.com answers 403.
+  - Not opened: the fix lists of Net Express 5.1 WrapPack 6 and Visual COBOL 3.0 Patch Update 13 on amc.rocketsoftware.co.jp, whose certificate could not be verified.
 
 <a id="mf-accept-time-out"></a>
 
@@ -2317,6 +2387,8 @@ A record whose alternate key consists only of the suppressed character has no en
 
 - **Unit:** seconds by default, tenths of a second by a setting of Adis (`gqy1742953103909` of Visual COBOL 12.0): option 32 of the configuration utility, or `X"AF"` function 1 with `"6"` and the number 14 (uiadis, uiadcf of Server Express 4.0 SP2 and Object COBOL 4.1; system-reference-1-13 of COBOL for UNIX 5.0). A post in the Rocket community (16422) also names seconds as the default.
 - **Clock:** by default it is never reset; option 33, or the number 15, resets it at each character (same pages).
+  - BKCICIADCFS023 of Visual COBOL 11.0 (Japanese), the same option: its heading has "each keystroke", its text each character which is entered.
+  - HRLHLHPDF801 has both, "each time a new keyboard action is detected" and in its example "each time a new character were entered". So a character resets it, and whether Tab, Left, Backspace or a refused key does is not settled ([USC050](../unspecified-behaviour.md#registered-points)).
 - **Rules** (HRLHLHPDF801 of Enterprise Developer 2.1 and 7.0, `byr1742952255172` of Visual COBOL 12.0; language-reference-50, rules 38 to 44):
   - a negative value: no time-out;
   - zero: no time-out if characters are waiting, else one at once;
@@ -2471,12 +2543,13 @@ The pages settle definition, reference, arguments and state. They also settle th
 
 ## Micro Focus: file status of OPEN on a write-protected file or in a missing folder, and of short records
 
-The statuses are settled but for `OPEN INPUT`: 37 for a file which may only be read, 9/009 for a folder which is not there, 9/018 for a part record at the end.
+The statuses are settled but for `OPEN INPUT` in a missing folder: 37 for a file which may only be read, 9/009 for a folder which is not there, 9/018 for a part record at the end.
 
 - **`OPEN I-O` and `EXTEND` of a file which may only be read:** 37, with `NOANS85` 9/037, for every organization.
   - "OPEN attempted on a file which does not support the open mode" (HRLHLPDF613U907 of Enterprise Developer 2.1).
   - COBRT037 (HRERRHRERR13 of Enterprise Developer 7.0): "tried to write to a write-protected file". fhscod of Server Express 2.0 has 37 beside RT035, "Attempt to access a file with incorrect permission".
   - 9/021 (HRERRHRERR0N) is in the first place "File is a directory". It names the read-only attribute too, but the status of the language is the more exact one.
+- **`OPEN INPUT` of a file which may only be read:** 00 in every organization. Table 1 of HRLHLHPDFA07 (Enterprise Developer 2.1) has "Normal open" for `INPUT` of a file which is available, and available is one which is "physically present and is recognized by the file handling system". The User Guide of COBOL for UNIX on HP MPE/iX 5.0 (user-guide-35) wants more for an indexed file, "WRITE permission to the index portion of the file"; the later manual counts.
 - **`OPEN OUTPUT`, and `I-O` or `EXTEND` which would make the file, in a folder which is not there:** 9/009. HRERRHRERR0B of Enterprise Developer 7.0: "Directory not found".
 - **A part record at the end:** 9/018. "A part record has been found at the end of a file" (emrunt of Server Express 2.0). A further `READ` gives 46, as the one before was "unsuccessful but did not cause an at end condition" (HRLHLPDF613U908).
 - **`REWRITE` of a line by a shorter one:** successful (HRLHLHPDFB05).
@@ -2484,8 +2557,7 @@ The statuses are settled but for `OPEN INPUT`: 37 for a file which may only be r
 Not told:
 
 - `OPEN INPUT` in a folder which is not there: 35 and 9/009 both fit.
-- The status of `OPEN INPUT` of an indexed file whose index may only be read. That it fails is in the User Guide of COBOL for UNIX on HP MPE/iX 5.0 (user-guide-35): "you can open an indexed file only if you have WRITE permission to the index portion of the file".
-- What is left of the old line after a shorter `REWRITE`, and what the record area holds after 9/018.
+- What is left of the old line after a shorter `REWRITE`, and what the record area holds after 9/018: it stays as it was here, and [the guide](../using/file-statuses.md) says that no page tells it.
 
 Searched without result: all pages of `reference/micro-focus` by the numbers and the texts of the errors, and the web in English, Japanese and Chinese (searched with WebSearch/WebFetch, no browser): only pages of the vendor, no post with a status measured.
 
@@ -2520,6 +2592,82 @@ After an invalid key and after a boundary violation the record area is unchanged
 - **Other failures** (48, 44, 30, 9/nnn): this follows, no page names them. The record is "available in the record area only if the associated file is named in a SAME RECORD AREA clause, or the execution of the WRITE statement is unsuccessful due to an INVALID KEY condition"; for sequential files the only exception is the boundary violation. The directive clears "after every write operation" (HRCDRHCDIR35).
 - **The web in English, Japanese and Chinese** (searched with WebSearch/WebFetch, no browser): the page of the directive in several versions, and two articles of the vendor's community (community.rocketsoftware.com, 10890 and 15281), on a successful `WRITE` only: `DIALECT(ENTCOBOL)` sets FDCLEAR.
 
+<a id="overlapping-operands"></a>
+
+## Operands which share storage (Micro Focus and IBM)
+
+A sender and a receiver which share a byte give an undefined result, by a rule for all statements. Micro Focus excepts two parts of one data description; IBM does not. Page IDs of Micro Focus are of Enterprise Developer 2.1, page numbers of IBM of the PDF of the Enterprise COBOL 6.4 Language Reference.
+
+| Statement | Micro Focus | IBM |
+| --- | --- | --- |
+| all | HRLHLHDPF60RU031: undefined for operands which share storage "yet are not defined by the same data description entry" | p. 327: all statements which manipulate data; p. 326: "unpredictable" for arithmetic |
+| `STRING` | the rule for all; HRLHLHPDFC07: the characters move "one at a time" | p. 487: "even if the identifiers are defined by the same data description entry" |
+| `UNSTRING` | HRLHLHPDFC0B: "even if they are defined by the same data description entry" | p. 327 |
+| `INSPECT` | HRLHLHPDF90C: "even if" | p. 387 |
+| `INITIALIZE` | HRLHLHPDF90B: "even if" | p. 327 |
+| `MOVE` | the rule for all; COBCH0643 (`wiq1742953185665` of the messages of 12.0): "If the source and target items in a move overlap, the result of the move is undefined" | p. 327, 429 |
+| `READ INTO`, `RETURN INTO`, `WRITE`, `REWRITE`, `RELEASE FROM` | HRLHLHPDFB02, B04, C0E, B03, B05: "must not be the same storage area" | p. 453, 459, 501, 458, 461 |
+
+- **The mark ANS85** of the Micro Focus page: "this COBOL system does allow such statements". They compile; the result stays undefined.
+- **`STRING` within one data description** is defined for Micro Focus, as the exception has it and the characters move one at a time: `STRING x(1:4) INTO x(2:7)` with `abcdefgh` gives `aaaaafgh`.
+- **`MOVE` with `BYTE-MODE-MOVE`** (HRCDRHCDIR8G) goes byte by byte.
+- **One item as parameter and as result of `INVOKE`** (`opusob` of Server Express 2.0 and 4.0 SP2, "Message Sending"): "The results are unpredictable if you send a message and use the same variable for sending a parameter and returning a result. For example, do not code: `invoke myObject "add" using aValue returning aValue`".
+- **`STRING` in the APARs of IBM:** PH53261 and PH53969 call an overlapping `STRING` undefined and add only a warning.
+- **ILE COBOL** 7.5: the rule for all statements excepts operands "defined by the same data description entry" (Language Reference, PDF p. 278), as Micro Focus does; for `MOVE` the Programmer's Guide has "unpredictable" without an exception, and other results than OPM COBOL/400 (PDF p. 591).
+
+An overlapping `MOVE` of Enterprise COBOL, by what IBM shows:
+
+| Form | Source | What it tells |
+| --- | --- | --- |
+| `MOVE x(1:18) TO x`, the same first byte | program NET750 of github.com/IBM/bob-demo, commit db77e3c | the comment "TRUNCATE TO 18": the first 18 characters stay, the rest is blank |
+| `MOVE ' ' TO A(1:1)`, `MOVE A TO A(2:999999)` | APARs PI92022, PI92326 | used "to initialize alphanumeric or group identifier": all blanks. The compiler has "special processing" for it |
+| a group with 4 bytes `LOW-VALUES` in front, moved to the rest behind them | the answer in COBOLVUE-I-294 of the IBM Ideas portal | `MOVE LOW-VALUES` to the group gives "the same result" |
+| a record of a file to another record with a shared part | APAR PI55476 | "The target file record may contain incorrect data", corrected in 5.2; no result named |
+
+- The first three are settled. No output is printed for them; the result is told in words. The answer in the portal rejects the idea in the name of the compiler team, without the name of its author.
+- **Shift to the left** (`MOVE x(3:6) TO x(1:6)`) and a fill with different characters: no result by IBM. The author of idea COBOLVUE-I-144, a customer, writes that the first "works fine" and the second overwrites data; that is no evidence. IBM did not take up the idea of a safe move.
+- **Examples read:** every `MOVE` with the same item on both sides in the 55 books of IBM in `reference/ibm/` (COBOL, CICS, Db2, IMS); 19 public repositories of IBM, CICS and the Open Mainframe COBOL course, and the 18 COBOL files of IBM-Z-zOS. NET750 is the only one.
+- **Web, in English, Japanese and Chinese:** searched with WebSearch/WebFetch, no browser: overlapping `MOVE`, shift with reference modification, fill, results after a migration. The APARs and ideas above, the usage note of `MOVE` ("Overlapping operands in a MOVE statement can cause unpredictable results", Language Reference 6.5, PDF p. 440), and forums, which are no evidence.
+
+GnuCOBOL 3.2 by measurement, with `x` = `abcdefgh`, `b` its last 6 characters by `REDEFINES`. These are the values of the GnuCOBOL dialects and say nothing about the other two.
+
+| Statement | `-std=default` | `-std=ibm` |
+| --- | --- | --- |
+| `STRING x(1:3) x(4:3) DELIMITED BY SIZE INTO b` | `b` = `ababcbcf` in `x` | the same |
+| `STRING x(1:4) DELIMITED BY SIZE INTO x(2:7)` | `aabcdfgh` | the same |
+| `UNSTRING x DELIMITED BY "c" INTO b y` | `x` = `abab`, `y` = `b` | the same |
+| `INSPECT x REPLACING ALL "a" BY x(2:1)` | `bbcdefgh` | the same |
+| `INSPECT x REPLACING CHARACTERS BY "z" BEFORE INITIAL x(3:1)` | `zzcdefgh` | the same |
+| `INSPECT x CONVERTING x(1:2) TO x(3:2)` | `cdcdefgh` | the same |
+| `MOVE x TO b` | `ababcdef` | `abababab` |
+
+<a id="string-delimiter-in-itself"></a>
+
+## Micro Focus: the delimiter of STRING from an item into itself
+
+`STRING X DELIMITED BY SPACE INTO X(2:7)` moves characters over its own delimiter. No page tells whether the delimiter is looked for before the characters are moved, or when their turn comes. The two readings differ only where a moved character covers the delimiter or makes one.
+
+- **Rules** (HRLHLHPDFC07, Enterprise Developer 2.1): the characters go "until the character(s) specified by literal-2 [...] are encountered"; "the moves behave as though the characters were moved one at a time". The first sentence names no moment, the second one speaks of the moves only.
+- **The result is not undefined** by the rule for overlapping operands, which excepts operands of one data description entry (HRLHLHDPF60RU031).
+- **Other versions:** the sentence "one at a time" was looked for in the English manuals of `reference/micro-focus/`; only the page of 2.1 has it.
+- **Examples:** the manuals and samples in `reference/micro-focus/` and `reference/oracle/` were searched for a `STRING` whose items name the item of `INTO`. None shows a delimiter which is covered. The class library of Personal COBOL 1.1 (1996, `persist.cbl`) puts characters behind a name in this way: `string anObjStoreFileName delimited by space "," delimited by size into anObjStoreFileName`. There each character goes to its own place, so both readings give the same (NUM-514).
+- **Web:** headless Chromium, in English, Japanese and Chinese, for the form (`STRING`, one item as sender and target, `DELIMITED BY SPACE`) and for its effect (overlapping, unpredictable).
+  - Yahoo! JAPAN answered: the language references above, courses and forums, none on a sender which is the target.
+  - The search of community.rocketsoftware.com: nothing on it.
+  - Bing gave nothing to the question; Google, DuckDuckGo, Brave, Mojeek and Startpage asked for a proof that no robot searches, or refused.
+
+<a id="mf-count-item-place"></a>
+
+## Micro Focus: where the item of OCCURS DEPENDING ON may stand
+
+The count item may stand neither behind a variable table nor between its own table and the end of the record. The page has it as rules for the programmer, without a message of the compiler.
+
+- **Behind another variable table:** general rule 3 of `OCCURS` (HRLHLHPDF40F of Enterprise Developer 2.1, `umc1742952254256` of Visual COBOL 12.0): it "must have a fixed location, and must not follow an item that contains an OCCURS DEPENDING ON clause".
+- **Within its own record:** the syntax rule on data-name-1 of the same page: it "must not occupy a character position within the range" from the first position of the table to the last of its record.
+- **What happens without it:** with `NOODOSLIDE` the places after a table do not move with its count, so the item is where its description says. With `ODOSLIDE`, which `ODOOSVS` sets, its place would depend on a count.
+- **Messages:** none names the rule. COBCH0144, 1863, 1962 and 1980 of the messages of 12.0 are about other faults of the phrase.
+- **Web, in English, Japanese and Chinese:** searched with WebSearch/WebFetch, no browser: `OCCURS DEPENDING ON` with "fixed location", with `ODOSLIDE` and with a count item after a table. The page of the clause only.
+
 <a id="mf-web-search-of-points"></a>
 
 ## Micro Focus: open points searched on the web
@@ -2529,7 +2677,7 @@ Searched with WebSearch/WebFetch, no browser, for the feature and for its effect
 Settled:
 
 - **`$ELSE` or `$END` without `$IF`** (`USR012`): the line is ignored, with a message. COBCH0650 "No matching $IF - ignored": "A $END or $ELSE conditional compilation statement has been found without a preceding $IF. The line was ignored" (`ngz1742953186086` of the messages of 12.0).
-- **The control literal `c""`** (`UDT063`): one space, in native code. This follows: COBCH1178 (`son1742953227627`) has "the literal is converted to a single character space" for a nonnumeric literal without a character, with the warning COBCH1010 (`qbf1742953214218`), and a control literal is an alphanumeric literal.
+- **The control literal `c""`**: one space, in native code. This follows: COBCH1178 (`son1742953227627`) has "the literal is converted to a single character space" for a nonnumeric literal without a character, with the warning COBCH1010 (`qbf1742953214218`), and a control literal is an alphanumeric literal.
 - **`SORT` after a `USE` procedure** (a part of `UFI043`): the sort goes on, unless the procedure sets `SORT-RETURN` to 16. "You can set the SORT-RETURN special register to 16 in an error declarative or input/output procedure to terminate a sort operation before all records are processed" (HRLHLHPDFC04). Not told: what becomes of the file with the error, and `MERGE`, whose page names the output procedure only (HRLHLHPDFA01).
 
 Still open, with what the search gave:
@@ -2540,14 +2688,14 @@ Still open, with what the search gave:
 | `UAR019`, `UNSTRING` without `DELIMITED BY` into `COMP-3` | English, Japanese, Chinese | the page of `UNSTRING`; "one less than the size" for a separate sign counts character positions, and `COMP-3` is not named |
 | `UDI078`, `UDI079`, the ends of the files of `INDD` and `OUTDD` | English, Japanese, Chinese | the pages of the directives only |
 | `UDT062`, control literals with EBCDIC; `UDT064`, `o"52"` | English, Japanese; Chinese for `UDT062` | nothing; COBCH2408 repeats the table with the codes of ASCII |
-| `UFI042`, `WRITE ADVANCING` of a line sequential file | English, Japanese, Chinese | the page of `WRITE`; bytes are told for GnuCOBOL and ACUCOBOL-GT only, which are no evidence |
+| `UFI042`, `WRITE ADVANCING` of a line sequential file | English, Japanese, Chinese | the page of `WRITE`; the control characters are told for GnuCOBOL and ACUCOBOL-GT only, which are no evidence |
 | `UFI050`, `UFI051`, directives and `extfh.cfg` | English, Japanese, Chinese | the pages of `IDXFORMAT` from 2.3 on; two pages of Net Express 5.1 updates (GUID-01072D4B, GUID-017C330D) could not be read (403); no result on `KEYCHECK` |
 | `UFI052`, an `EXTERNAL` file with and without `ADVANCING` | English, Japanese, Chinese | IBM asks for the phrase in all programs; nothing for Micro Focus |
 | `UFI053`, `UFI054`, `RECORD DELIMITER` and `BINARY SEQUENTIAL` | English, Japanese, Chinese | the pages known |
 | `URR059`, `INITIALIZE` under `ODOSLIDE` | English, Japanese, Chinese | the pages known, and a defect of ACUCOBOL-GT, which is no evidence |
 | `URR060`, fewer occurrences than the first number | English, Japanese, Chinese | COBCH1015, on the two numbers only |
 | `USC048` to `USC050`, `TIME-OUT` of `ACCEPT` | Japanese, after English and Chinese | the page of `ACCEPT`, COBOL-IT and ACUCOBOL-GT |
-| `UXJ030`, `UXJ031`, JSON | English, Japanese, Chinese | "generates run-time error messages", not where they go; nothing on unused occurrences |
+| `UXJ030`, JSON | English, Japanese, Chinese | "generates run-time error messages", not where they go |
 | `USR011`, a second `$ELSE` | English, Japanese, Chinese | no message for it among the titles of 12.0 |
 | the counter of `INSPECT` as a subscript | English, Japanese, Chinese | the two sentences known; `OLDSTRSUB` (cyadir of Object COBOL 4.1) tells that the default evaluates subscripts before the moves, which does not decide between them |
 | a passing phrase in the parentheses of a method header | English, Japanese, Chinese | the page known; "the keyword VALUE is assumed for subsequent consecutive parameters" has a procedure division header as its example |
@@ -2739,10 +2887,10 @@ The text is UTF-8, and no page tells to which code page its characters come in `
 <a id="mf-json-unused-occurrences"></a>
 ## Micro Focus: whether the unused room of a table is a part of the group
 
-With `NOODOSLIDE` a group keeps the room for all occurrences of a table with `DEPENDING ON`. No page settles whether the room of those which it does not have now is a part of the group which JSON GENERATE, XML GENERATE and JSON PARSE must not find overlapped. Conclusion: the point UXJ031 of [unspecified-behaviour.md](../unspecified-behaviour.md#registered-points).
+Conclusion: with `NOODOSLIDE` it is where something follows the table in its record. A receiver, an item of `COUNT` or a text in that room overlaps the group, which the statements forbid. A group in a record which ends with the table goes to its last occurrence, and so does every group with `ODOSLIDE`.
 
-- HRLHLHPDF40F of Enterprise Developer 2.1 for the group as a whole: with `NOODOSLIDE` it is "considered as always having the maximum number of occurrences".
-- The general rules of the same page for the operation: of a sending group "only that part of the table area that is specified by the value of the data item referenced by data-name-1 at the start of the operation is used".
+- HRLHLHPDF40F of Enterprise Developer 2.1: with `NOODOSLIDE` "all group items containing the table are considered as always having the maximum number of occurrences".
+- The general rules of the same page, by which only the occurrences up to the count are used of a sending group, are for the other groups: [the length of such groups](#mf-noodoslide-initialize).
 - The statements (c5hUvFM3~REdTprn24lLIg and rO5PKRtYxXpyRfrc_2cbqw of Visual COBOL 11.0, HRLHLHPDFC0G of Enterprise Developer 2.1): the items must not overlap, without a word on such tables.
 
 <a id="mf-json-null"></a>
@@ -2768,7 +2916,7 @@ The pages settle the values of the indicator, and not what the statement does ar
 - **All of them:** "all group items containing the table are considered as always having the maximum number of occurrences" makes no difference between the group which the item is in and one before it.
 - **Where the sentence stands:** in every edition in the syntax rule on items which follow the table, as its exception, with their unchanged place as the purpose. In Net Express 3.0 and 3.1 (`lrpdf4.htm`) the places of the entries behind the table vary "unless the NOODOSLIDE Compiler directive is set. In this case, the containing record is considered as always containing the maximum number".
 - **The rules it would undo for a record which ends with the table:** the general rules on the length of the group as a sender and a receiver, with the count outside and inside it, stand without an exception in the same editions, Net Express 3.0 to Visual COBOL 12.0.
-- **Other pages which use the count, without naming the directive:** HRLHLHPDF70O (FUNCTION LENGTH), HRLHLHCLANU020 (LENGTH OF), HRLHLHPDF40I (the length of a record at output).
+- **Other pages which use the count, without naming the directive:** HRLHLHPDF70O (FUNCTION LENGTH), HRLHLHCLANU020 (LENGTH OF), HRLHLHPDF40I (the length of a record at output; question 3).
 - **The directive itself:** HRCDRHCDIR4N speaks of the items behind the table; so do cyadir of Object COBOL 4.1 and Server Express 2.0, urw1742952254369 of Visual COBOL 12.0 and system-reference-2-39 of HP MPE/iX 5.0. Language-reference-35 of HP MPE/iX 5.0 has the sentence for "the containing record".
 - **Searched without a result:** an example with an item behind the table and what it shows: the `SQLDA` of HRDBRHESQL18, fnw1742952544182 and zvh1743377775320 have the table at the end; Yahoo! JAPAN and Bing, in English, Japanese and Chinese, found only these pages.
 - **Programs of Micro Focus with the default:**
@@ -2789,6 +2937,16 @@ The pages settle the values of the indicator, and not what the statement does ar
 - **Not told:** which of the two rules counts from Net Express 4.0 to 6.0. Both stand in the Japanese pages of 2.3 Update 2 and 6.0. Without ODOSLIDE Cobaltite follows the general rule; with ODOSLIDE, whose results 7.0 calls unexpected, it is the point `URR059`.
 - **What is above a lowered count:** HRLHLHPDF40F says that its contents cannot be foretold.
 
+**Question 3:** HRLHLHPDF40I takes the length of a record of `RECORD VARYING` without `DEPENDING ON` from its fixed part and the table "described by the number of occurrences at the time of execution of the output statement". How long is a written record with an item behind the table under NOODOSLIDE?
+
+**Answer:** all of its room. HRLHLHPDF40F tells which number of occurrences counts there: always the maximum, "irrespective of the value of data-name-1". The two pages do not contradict each other.
+
+- **The record itself is named:** `lrpdf4.htm` of Net Express 3.0 and 3.1 and `language-reference-35.htm` of `cobol-for-unix-hp-mpeix-5.0` say it of "the containing record".
+- **The count alone would lose data:** the item behind the table keeps its place behind the maximum, so a record cut at the count would be written without it.
+- **Where the length follows the count:** with ODOSLIDE, and in a record which ends with the table. `object-cobol-4.1/fhform.htm` has such a record for `RECORD VARYING FROM 3 TO 80`: `OCCURS 3 TO 80 TIMES DEPENDING`, with nothing behind it.
+- **Examples:** 5 programs of the manuals at hand have a file and `OCCURS DEPENDING ON`; none writes a record with an item behind the table.
+- **The web in English, Japanese and Chinese,** Yahoo! JAPAN, also for the sites of Rocket Software alone: the pages above and lists of directives, nothing on the length written. No browser was at hand, and DuckDuckGo and Bing gave no readable results.
+
 <a id="mf-charset-sign"></a>
 ## Micro Focus: SIGN after CHARSET"EBCDIC"
 
@@ -2806,6 +2964,74 @@ Searched for an example with both directives:
 - `reference/micro-focus`, all pages and the 76 COBOL sources: none gives `CHARSET"EBCDIC"` and `SIGN"ASCII"` together. The table of the signs (HRLHLHCLANU933, lhclan) has three columns, `CHARSET(ASCII)` with each `SIGN` and `CHARSET(EBCDIC)` with `SIGN(EBCDIC)` only. prnals of Object COBOL 4.1 and Server Express 4.0 SP2: with `CHARSET(EBCDIC)` "you also have the behavior of" `SIGN(EBCDIC)`.
 - The web in English, Japanese and Chinese, with `site:` for docs.rocketsoftware.com and amc.rocketsoftware.co.jp: Yahoo! JAPAN gave pages which are in `reference/` and pages of other vendors; Bing in a browser gave nothing on COBOL. Google and DuckDuckGo gave a browser without a window no results. The pages "Default Sign Representation", "ASCII/EBCDIC" and "Setting Compiler Directives" of Enterprise Developer 9.0 on docs.rocketsoftware.com do not name the order of the two directives.
 
+
+## Micro Focus: the start value of EXTERNAL records and of record areas
+
+Question: what does an `EXTERNAL` record of the `WORKING-STORAGE SECTION` have before a program sets it? The byte of `DEFAULTBYTE`, as other data without a `VALUE`.
+
+- `DEFAULTBYTE` "Initializes each otherwise undefined byte of the Working-Storage Section to the character given" (xjs1742953131426 of Visual COBOL 12.0; HRCDRHCDIR2L of the Japanese releases). `cyadir` of Object COBOL 4.1 and Server Express 2.0 has the Data Division there.
+- `INIT-BY-TYPE`: "Normally, the compiler initializes all data items to spaces or the value specified by the DEFAULTBYTE directive, except for those items given a VALUE clause". Only the values by type do not apply to an item which "is EXTERNAL" (wal1742951264133 of Visual COBOL 12.0, GUID-FC6FFD2F).
+- "External data is always in the last-used state except when the run unit is activated" (HRLHLHCPRO01U961 of Enterprise Developer 2.1, wcf1742953030910 of Visual COBOL 12.0), so `CANCEL` and `INITIAL` do not set it again.
+- HRLHLHCPRO01U052 (hii1742953030835 of 12.0) names only *internal* data items. It tells what the initial state of a program sets, which `EXTERNAL` data do not have part in.
+- HRLHLHPDF40R: without a `VALUE` "the initial value of that data item is undefined". That is the rule of the language for every item, and the directive settles it for this compiler. The Visual COBOL compatibility guide (Japanese, 8.0, 5.7) says so: the start value is not defined by the language, and depends on `DEFAULTBYTE`, 32 unless it is set.
+- HRLHLHPDF409, the `EXTERNAL` clause, says nothing of a start value.
+
+The record area of a file: the byte of `DEFAULTBYTE` too.
+
+- "Internal data items in the Working-Storage Section that are not subject to VALUE clauses and internal data items in the File Section are initialized in accordance with the setting of the DEFAULTBYTE Compiler directive" (HRLHLHCPRO01U052 of Enterprise Developer 2.1 and 3.0 to 11.0, hii1742953030835 of Visual COBOL 12.0, `lhcpro` of Server Express 4.0 SP2). It holds for the first call and after `CANCEL`.
+- `cyadir` of Object COBOL 4.1 and Server Express 2.0: `DEFAULTBYTE` "Initializes each otherwise undefined byte of the Data Division". That holds for the record of an `EXTERNAL` file as well, of which the later pages say nothing: that of the directive has only the Working-Storage Section, and HRLHLHCPRO01U052 internal items. It is external data, so it is set once, when the run unit is activated (HRLHLHCPRO01U961).
+- The compatibility guide (5.8) says that the language does not define the value of an item of the `FILE SECTION`, and that a `VALUE` there has no effect. That does not contradict the sentence above, which is about this compiler.
+- `INIT-BY-TYPE` "applies only to Working-Storage".
+- After a `READ` which fails the area is undefined (YNPoslprFnsiBccVCsA9Jw of Visual COBOL 12.0), and with `HOSTFD` it can only be used while the file is open (HRCDRHCDIR8S). Neither tells what it starts with.
+
+IBM: undefined (Enterprise COBOL 6.4 Programming Guide, p. 608).
+
+The web, with a browser, in English, Japanese and Chinese: Yahoo! JAPAN found the compatibility guide and copies of the pages named here; Bing found nothing on the subject; Google and DuckDuckGo asked for a captcha.
+
+<a id="mf-quotient-of-directives"></a>
+## Micro Focus: a quotient which is no integer in a directive
+
+What `5 / 2` gives in `>>DEFINE`, `>>IF` or `>>EVALUATE` is told for levels 11 and 12 only: 2. No page of Visual COBOL or Enterprise Developer tells it.
+
+- **Levels 11 and 12** (lrcomp of Net Express 3.0, 3.1 and 4.0, Server Express 1.0 to 4.0 and Mainframe Express 2.5 SP1 and 3.0; lhcomp06 of Server Express 4.0 SP1 and Mainframe Express 3.0): "After each arithmetic operation, the result is truncated to the integer part". Server Express 4.0 SP2 and the later releases before Visual COBOL have no such page.
+- **From Visual COBOL 5.0 on** (GUID-1B6133F8 of 5.0 to 11.0; uGWRUf7bcjtJejCqoY7RNw of Visual COBOL 11.0; yyz1742953058060 of Visual COBOL 12.0): the usual rules of arithmetic expressions hold, without exponentiation; operands are integers, and there is no division by zero. Nothing is told of a fraction.
+- **Why it matters:** the standard of 2002 (ISO FCD 1989:2001, 7.2.5.2) truncates only the final result, so `5 / 2 * 2` is 5 there and 4 with the rule of levels 11 and 12.
+- **Examples:** those of GUID-73FD3C1D have no division.
+- **Web**, in English, Japanese and Chinese: Yahoo! JAPAN (5 queries) found docs.rocketsoftware.com, `enterprisedevelopervs2022_ug_110/en-us/yyz1742953058060`, with the same text, pages of IBM, and HRLHLPDF603S005 on intermediate results, which does not speak of directives. Google answered one of 5 queries, without a further page. Bing gave unrelated hits, DuckDuckGo none.
+
+<a id="mf-else-and-end-without-if"></a>
+## Micro Focus: a second $ELSE, and $ELSE or $END without $IF
+
+A `$ELSE` or `$END` which has no `$IF` is ignored with a message. No Micro Focus page tells what the compiler does with a second `$ELSE` of one `$IF`.
+
+- **Without `$IF`** (ngz1742953186086 of the messages of Visual COBOL 12.0): COBCH0650 "No matching $IF - ignored": "A $END or $ELSE conditional compilation statement has been found without a preceding $IF. The line was ignored".
+- **A second `$ELSE`** (HRLHLHCOMP0L of Enterprise Developer 2.1 to 11.0): the opposite of "the most recent $IF condition" is applied. For a second one that is the condition of the `$IF`, or what the first `$ELSE` made of it: the two readings compile different lines.
+- **Messages** (gsc1742953194279 of the messages of Visual COBOL 12.0): COBCH0767 "$END-IF expected" is for a missing end. None is for a second `$ELSE`.
+- **Searched without more:** every html page of `reference/micro-focus/` with `$ELSE`, in English and Japanese: no example has two of one `$IF`.
+
+<a id="mf-if-and-end-in-two-texts"></a>
+## Micro Focus: $IF in one text and its $END in another
+
+No Micro Focus page has a sentence on a `$IF` whose `$END` is in another text, a copybook or the source. Two rules together settle it: it is taken.
+
+- **COPY** (HRLHLHCOMP02 of Enterprise Developer 2.1 and Visual COBOL 7.0): the compilation "is logically equivalent to the processing of all COPY statements before the processing of the resultant compilation group", the text "logically replacing the entire COPY statement".
+- **$END** (HRLHLHCOMP0M): it ends "the innermost $IF".
+- **A COPY in the text which is left out** (HRLHLHCOMP0N): its line is one of those which "are ignored", so its copybook is not read.
+- **One text for all parts** is a rule on the pages of `>>IF` and `>>EVALUATE` only (GUID-FA468BC8, GUID-6AF0F900).
+- **Messages** of Visual COBOL 12.0: COBCH0650 "No matching $IF - ignored" and COBCH0767 "$END-IF expected" name no copybook.
+- **Examples:** the blocks with `$IF` in the pages of Visual COBOL 12.0, Server Express 4.0 SP2 and Net Express 5.1, and `copybooks/c2.cpy` of Personal COBOL 1.1, each begin and end in one text.
+- **Web**, in English, Japanese and Chinese: Yahoo! JAPAN led to pages held here or to nothing on it. Bing gave no usable hits, DuckDuckGo an error page and Google no results page.
+
+<a id="mf-replace-in-exec-sql"></a>
+## Pro*COBOL and Micro Focus: REPLACE of text in EXEC SQL
+
+No page tells whether Pro\*COBOL gets the text of EXEC SQL before or after `REPLACE`.
+
+- **Pro\*COBOL** (GUID-0499C071 of the Programmer's Guide 19): the precompiler does not carry out `COPY`. It does not mention `REPLACE`.
+- **Integrated preprocessors** (prprep 17.3.3 of Object COBOL 4.1): `REPLACE` is "not supported by the Compiler when a preprocessor is active and must be handled by the preprocessor".
+- **CP** (HRPPRHPREP0F of Visual COBOL 11.0 ja): it reads and expands the copybooks, and returns further information on the effects of `REPLACE` and `REPLACING` to the preprocessor above it, as in `P(COBSQL) END-COBSQL P(CP)`. It does not tell whether the text which that one gets is replaced.
+- **So it is open:** a source which Pro\*COBOL translates by itself has its SQL as written, as nothing before it does `REPLACE`; for one behind CP and COBSQL no page tells which text is translated.
+
 <a id="mf-structure-by-release"></a>
 
 ## Micro Focus: from which release on REPOSITORY has functions, a file names its program, and a level 66 renames another
@@ -2821,3 +3047,121 @@ Searched for an example with both directives:
 | A level 66 renames another | `lrpdf4` of Server Express 2.0.11 SP1 and 2.2 SP1, Object COBOL 4.1.40 and 4.2, Mainframe Express 2.5 SP1, Net Express 4.0, and later | `lrpdf4` of Object COBOL 4.1 and 4.1.20, Net Express 3.0 and 3.1, Server Express 1.0 and 2.0: "cannot" alone |
 
 The releases which have no name of their own as a version (Server Express 2.0.11 SP1, Object COBOL 4.1.40 and 4.2) are not versions which can be set. `MF:SX-2.2` has the third form for the first of them; `MF:OC-4.1` refuses it.
+
+<a id="mf-remainder-quotient-p"></a>
+
+## Micro Focus and IBM: the quotient for a REMAINDER with P in its picture
+
+Question: which quotient does `DIVIDE 1234 BY 7 GIVING Q REMAINDER R` use with `Q PIC 9(3)PP`: 100, which `Q` can have, so that `R` is 534, or 176, so that it is 2?
+
+Result: 534 for IBM without `ROUNDED`, and for Micro Focus with each `ARITHMETIC`. No page tells it for IBM with `ROUNDED` or an edited quotient (the point UAR026), nor with `REMAINDER"2"` of Micro Focus (UAR025).
+
+Micro Focus with `REMAINDER"1"`, the default:
+
+- HRLHLHPDF80E: the quotient for the remainder is identifier-3, cut and not rounded. HRCDRHCDIR96: `"1"` is the algorithm of ANSI 85.
+- HRLHLPDF603S005: `ARITHMETIC` is about the intermediate results of arithmetic expressions. The rules which `"OSVS"` follows have none here either: "In the case of an arithmetic statement containing only a single pair of operands, no intermediate results are generated, except when the TRUNC option is specified for COMPUTATIONAL items" (GC26-3857-3, p. 419).
+
+IBM:
+
+- Language Reference of Enterprise COBOL 6.4, p. 338: "identifier-3, the quotient". With `ROUNDED` it is in an intermediate field, "truncated rather than rounded", and for an edited item in one "that contains the unedited quotient", both without their places. The same in COBOL for OS/390 & VM 2.2, Enterprise COBOL 4.2 and 6.5, COBOL/400 and ILE COBOL.
+- VS COBOL for OS/VS, GC26-3857-3, p. 170: an intermediate field only for an edited quotient and with `ROUNDED`.
+- X3.23-1985, p. VI-81: that field "contains the same number of digits, the same decimal point location" and the sign or none of identifier-3. Enterprise COBOL supports the required modules of this standard "at the highest level" (6.4, p. 785). That its field has this decimal point would be an inference from these two pages, and the field is not that of IBM in its digits and its sign (HRCDRHCDIR96).
+- HRCDRHCDIR96 says that the IBM compilers keep a sign and enough digits. That is about the first digits, not the last.
+
+Micro Focus with `REMAINDER"2"`:
+
+- HRCDRHCDIR96, Japanese editions 2.1 to 11.0: a subsidiary quotient with a sign and enough digits. The later editions call it compatible with all IBM compilers and with ANSI 2002; edition 2.1 calls it the nonstandard algorithm of the mainframe compilers. Neither tells the place of the last digit.
+- The basis of the value `places-of-item`: ISO/IEC FCD 1989:2001 and FCD 1989:2010, `DIVIDE`, general rule 6c, have a subsidiary quotient "derived from the quotient by truncation of digits at the least significant end and that has the same number of digits and the same decimal point location as the data item referenced by identifier-3".
+- Micro Focus does not follow that sentence as a whole: its quotient is "of sufficient size" and not of the number of digits of identifier-3 (HRCDRHCDIR96). So 534 is not guaranteed, and it stays a point.
+- Examples: none with `P` in the pages of `DIVIDE`, `REMAINDER` or `ARITHMETIC` of any edition in `reference/`.
+
+Searched on the web, in English, Japanese and Chinese, for `ARITHMETIC VSC2`, the directive `REMAINDER`, subsidiary quotient, `DIVIDE REMAINDER` with `PP`, 剰余, 補助商 and 余数, one query with `site:docs.rocketsoftware.com`:
+
+- Yahoo! JAPAN: the page of intermediate results, the directive list of Server Express 5.0 (cyadir) and that of REUZE Developer 6.0d, IBM's page of `DIVIDE`, and `cobol.gr.jp/technical/tec004l`. None tells the places of the quotient. The tutorials and the questions on Stack Overflow which came up were not opened.
+- Bing: nothing on the subject. DuckDuckGo (captcha), Mojeek (403) and Brave (429) gave no results.
+- An article of the vendor (12621, https://community.rocketsoftware.com/rocket-net-express-server-express-30/unexpected-results-in-remainder-target-in-divide-statement-without-on-size-12621): a quotient too small for its item, with the words of HRCDRHCDIR96, "of sufficient size to hold any valid value". Nothing on the last digit.
+- IBM: the results for `DIVIDE` of Enterprise COBOL 6.3 and 6.5 have the sentence of p. 338. The APARs on wrong remainders (PI97620 read; PH14291, PI90580, PH51837 and PH53320 from the results) are about overlapping items, ARCH and OPT, with no `P`.
+- Not read: docs.rocketsoftware.com, whose text shows only in a browser, and www.microfocus.com, which answers 403.
+
+
+<a id="string-subscripts"></a>
+## When STRING and UNSTRING evaluate subscripts
+
+Question: `UNSTRING S DELIMITED BY "," INTO I C(I)`: is C(I) that of before the statement, or that of the new I?
+
+Once, before anything is changed, for Micro Focus, IBM and ISO 1985.
+
+- Micro Focus, UNSTRING (HRLHLHPDFC0B): rule 21 evaluates the subscripts of the receiving items late, rule 22, with the mark ANS85, "once, immediately before the examination of the sending fields". Rules with this mark hold for Micro Focus (HRLHLHNOTN).
+- Micro Focus, STRING (HRLHLHPDFC07): silent. What settles it, and rule 21 against rule 22, is the directive OLDSTRSUB (`cyadir.htm` of Object COBOL 4.1, `system-reference-2-39.htm` of COBOL for UNIX 5.0): with it subscripts are evaluated "after implicit move operations with STRING, UNSTRING or INSPECT", which is "not ANSI'85 compliant". The default is NOOLDSTRSUB.
+- IBM: "performed only once, at the beginning" (Language Reference of 6.4, p. 487 for STRING, pp. 498 and 499 for UNSTRING; the same in 3.1, 6.5, VSE and Linux). OS/VS COBOL (GC26-3857-3, p. 210) evaluates those of UNSTRING late, and ILE COBOL (SC09-2539-11, p. 476) says both.
+- X3.23-1985: XVII-68, change 33, for STRING; XVII-69, change 34, for UNSTRING.
+- GnuCOBOL: measured with cobc 3.2, `-std=default`, `ibm`, `mf`, `cobol85` and four others: in turn.
+- BS2000 (p. 353): late. RM/COBOL 8.0 (chapter 6), Fujitsu and Hitachi: nothing found.
+- INSPECT: "only once as the first operation" in HRLHLHPDF90C, X3.23-1985 (VI-96, rule 4), the IBM Language Reference of 6.4 (p. 360) and RM/COBOL 8.0 (p. 6-100, rule 4). GnuCOBOL, measured with cobc 3.2: one phrase after the other.
+- INSPECT with TALLYING and REPLACING: X3.23-1985, VI-99, rule 15: the subscripts of the REPLACING part are "evaluated only once before executing the format 1 statement". RM/COBOL 7.5, 8.0, 9 and 12 say the same. IBM (6.4) and HRLHLHPDF90C say that it is executed as two statements, and for every format that subscripts are evaluated "only once as the first operation in the execution of the INSPECT statement". GnuCOBOL, measured with cobc 3.2: one statement after the other.
+
+<a id="inspect-trailing"></a>
+## Whether TRAILING of INSPECT has to reach the end
+
+Question: format 5 of INSPECT (HRLHLHPDF90C, from Visual COBOL and Enterprise Developer 2.1 on; also Studio Enterprise Edition 6.0) counts characters with TRAILING. Does `"A00B"` have two trailing zeros, or none?
+
+None: they have to end at the last character.
+
+- HRLHLHPDF90C: silent.
+- ACUCOBOL-GT 9.2.5 (TnbI2WyBZwb62_BIGhsACg), where the format comes from: "If the rightmost character is not comp-value, then counter is not incremented".
+- Visual COBOL 11.0 for REPLACING: GUID-86484959 and jDnDALhUG4jkf8wMGJ4Yug, the same.
+- GnuCOBOL: measured with cobc 3.2, the same.
+
+
+<a id="mf-rm-statuses"></a>
+
+## Micro Focus: the file statuses with FILETYPE"21"
+
+Settled for the 19 statuses of the table; 9/007, 9/009, 9/018, 9/021, 9/041 and 9/042 are the point `UFI061`.
+
+- **The table:** BKCGCGRMSCS003 of Enterprise Developer 2.3 Update 1 to 11.0 and uxs1742952241456 of 12.0: 35 (9/013, 9/188), 37 (9/035, 9/037), 38 (9/138, 9/210), 41, 42, 43, 46 to 49 (9/141 to 9/149), 93 (9/065), 98 (9/071, 9/139), 99 (9/068).
+- **When it counts:** always with `FILETYPE"21"`, from 2.3 on (HRLHLHDRMF01U923). That page of 2.2 Update 2 names only the directive `RM`, and has no table. BKCGCGRMSCS003 of 2.2 Update 2 and 2.3 is not in `reference/`, and the mirror did not answer.
+- **39 and 44 are 98:** fhscod of Server Express 2.0 has RT139 for both, and the table gives 98 for 9/139.
+- **9/051 for 93 in the message of a run which ends:** the same page, from 2.3 Update 2 on. 9/057 for 99 and 9/056 for 98 follow from it.
+- **Statuses with two digits which the table does not have:** our reading is that they stay. Appendix A of the RM/COBOL User's Guide 12 (pp. 419 to 427) has 00, 02, 04, 05, 07, 10, 14, 21 to 24, 30 and 34 with the same meaning.
+- **A full disk, a corrupt index file, a broken pipe:** the appendix has 34 for a full disk with a sequential file, 24 with a relative or indexed one, and 98 for an invalid structure (pp. 423, 424, 436); no page of Micro Focus takes these over. A broken pipe has none: Table 39 (p. 439) names it as an error of the C library, and errors of the operating system are 30 (p. 424), so 30 is an inference. A moderator of the vendor (2012, community.rocketsoftware.com, thread 15987) says that the file handler of RM/COBOL gives the statuses which RM/COBOL programs return; the question was on 35. The table for `CONVERTSTATUS` in fhscod of Server Express 2.0 and 4.0 (16.1.1), of the statuses of ANSI'74, does not have the three either.
+- **A folder which is not there (9/009), a part record (9/018), a folder opened as a file (9/021):** neither table has them. The appendix has 35 for a file which cannot be found by its path (p. 424), and 98 for a sequential or relative file whose description does not match the record length (p. 436). It names no folder in place of a file; as an error of the operating system it is 30 (p. 424), an inference.
+
+Searched for `UFI061` and `UFI062`:
+
+- `reference/micro-focus` and `reference/rm-cobol`, all pages which name RM/COBOL with files; no example has a status of a full disk or a program with `INTEROP=RM`.
+- The web in English, Japanese and Chinese, 15 queries with a browser without a window. Yahoo! JAPAN answered: BKCGCGRMSCS003, GUID-8F9ACEE9 and fhscod of the editions above, "Access to data of COBOL applications" (white_paper_072.pdf) and the tutorial of the file handler (MFVC_1100_VSFLHD01.pdf), which name neither `INTEROP` nor these statuses, a thread on status 98 of ACUCOBOL-GT, and the RM/COBOL File Connector of isCOBOL, which tells only how to set it up. Bing gave pages on other subjects; Google and DuckDuckGo gave no results.
+- docs.rocketsoftware.com opened without its text in that browser.
+- The community of Rocket Software, threads and articles 11014, 22951, 11903, 1651, 16413 and 6952: none tells what line sequential files are with `INTEROP=RM`. Article 22724 has 9/007, 9/041 and 9/042 as the numbers of Micro Focus itself. www.microfocus.com answers 403.
+
+<a id="mf-interop-rm"></a>
+
+## Micro Focus: INTEROP=RM in the file handler configuration file
+
+Settled but for line sequential files and those for a printer, the point `UFI062`.
+
+- **What it does:** with `RM` the file handler of RM/COBOL has the files of every organization in the folder; the value is in capitals, an invalid one is ignored, and `INTEROP` wins over `IDXFORMAT` (GUID-D5474B13). Without it the file handler of Micro Focus has the sequential and relative files (GUID-8F9ACEE9 of 2.2 Update 2 to 11.0).
+- **Record sequential, records of one length:** one record after the other without anything between them (RM/COBOL User's Guide 12, p. 248), which are the bytes of Micro Focus.
+- **Records of varying length, relative files:** formats of their own (pp. 248 and 254), which are not read or written here.
+- **Line sequential:** the device of `ASSIGN` tells whether trailing spaces are kept (`DISC`, `DISK`, `RANDOM`) or not (`PRINT`, `PRINTER` and others), and whether a record which is read is filled (p. 248). Neither page of Micro Focus tells which device a compiled program passes on.
+- Searched without result: as for [the statuses](#mf-rm-statuses).
+
+
+<a id="mf-bwzstar-asterisk"></a>
+## Micro Focus: BLANK WHEN ZERO of a picture with an asterisk
+
+Two pages differ on zero in `PIC **** BLANK WHEN ZERO`. The page of the directive is followed: the item is blank.
+
+- BWZSTAR, which is about this case alone: "BLANK WHEN ZERO is effective when the field is the target of an editing operation and the result is zero" (rhcdir1l of REUZE Developer 6.0d; tzv1742953130986 of Visual COBOL 12.0; HRCDRHCDIR1L of Enterprise Developer 2.1 to 11.0 in Japanese). The default there is `BWZSTAR`.
+- The clause and the PICTURE clause (HRLHLHPDF404, HRLHLHPDF40G of Enterprise Developer 2.1 to 11.0; lrpdf4 of Mainframe Express 2.5 and 3.0): the two "should not appear in the same entry. This construct is, however, permitted, in which case zero suppression overrides the BLANK WHEN ZERO clause". They do not name the directive.
+- Up to level 11 (cyadir of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1, system-reference-2-33 of COBOL for UNIX 5.0) the default is `NOBWZSTAR`, with which the clause "is rejected". From level 12 on it is `BWZSTAR` (rhcdir1l of Server Express 4.0 to 5.1).
+
+<a id="mf-pointer-first-value"></a>
+## Micro Focus: a pointer without a VALUE
+
+Without `ISO2002"2"` a pointer of the Working-Storage Section has the bytes of `DEFAULTBYTE`, as other items, and so is not `NULL` by default.
+
+- `ISO2002"2"` adds "USAGE POINTER initialized to NULL"; the default is `NOISO2002` (HRCDRHCDIR3V of Enterprise Developer 10.0 and 11.0, rlh1742953111580 of Visual COBOL 12.0).
+- "A data item of class pointer is initialized to null" has the mark of ISO2002 alone (HRLHLHPDF40R of Enterprise Developer 2.1, dtw1742952255520 of Visual COBOL 12.0).
+- Items "that are not subject to VALUE clauses" are "initialized in accordance with the setting of the DEFAULTBYTE Compiler directive" (HRLHLHCPRO01U052 of Enterprise Developer 2.1).
+- ACUCOBOL-GT: "If a pointer is not explicitly given an initial value, then its initial value is arbitrary" (rhC1zzwej2S5ma7v6ZdsiA of Visual COBOL 12.0).

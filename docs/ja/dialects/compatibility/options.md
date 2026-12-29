@@ -82,12 +82,12 @@ Micro Focus の指令の書き方（Visual COBOL 11.0 の HRCDRHCDIR0X と HHBUC
 - 固定形式と可変形式では `$SET` の `$` は 7 桁目、自由形式では 1 桁目です（それ以外は拒否。[input.md](../../using/input/README.md#micro-focus-の指令) を参照）。`$SET` の行はピリオドで終われません。
 - `CONSTANT name` は括弧に入れた 0 か正の整数、または引用符に入れた文字を取ります。
 - `DEFINE name` は括弧に入れた符号付きでもよい整数、`TRUE` か `FALSE`、または引用符に入れた文字を取り（GUID-57C303C9）、その値を `>>DEFINE name AS PARAMETER` に与えます。値は `$SET` からでも、ソースの外の指令からでも来ます。このとき `TRUE` と `FALSE` は `B'1'` と `B'0'` です。
-- `CONSTANT` や `DEFINE` 自身の括弧に名前を書いたもの、名前がないもの、値が括弧にも引用符にも入っていないものは拒否します。
+- 名前と値をまとめて括弧に入れた `CONSTANT(name(3))` と `CONSTANT(name "x")` は、外側の括弧がないものと同じです（HRCDRHCDIR24）。`DEFINE` にはこの書き方のページがないので拒否します。名前がないもの、値が括弧にも引用符にも入っていないものも拒否します。
 - ページに挙がっていても、ここにそれを行う規則がない値は、理由を付けて拒否します：`SEQUENTIAL"ADVANCING"` と `"ANSI"`（HRCDRHCDIR5X はそのようなファイルの名前しか述べていません）。
 
 Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 376 の名前、430 ページ中 371 ページ、HRCDRHCDIR01）を 1 つずつ、名前、`NO` の形、パラメータの値でここのオプションと照らし合わせました。そのうち 62 は .NET と JVM のコード用（`IL…`、`JVM…`、`JAVA-…`、`DOTNET`、`MANAGED-FNC-PARAM-BY`）で、Cobaltite はそのようなコードを生成しません。ここに規則のない指令は未知の指令として拒否します。
 
-**すべての指令を 1 つずつ実測。** Visual COBOL 11.0 日本語マニュアルにページがある 277 個の指令のうち、183 個は受け付け、35 個は一部を拒否、59 個は全体を拒否します。`NCHAR` と `JAPANESE` を拒否するのはレベル 1 だけで、`DBSPACE"MIXED"` は 2.3 Update 1 から受け付けます。拒否される形式にはすべて理由が付きます。理由なしで拒否されるのは、ページが許さない形式だけです（下記参照）。
+**すべての指令を 1 つずつ実測。** Visual COBOL 11.0 日本語マニュアルにページがある 277 個の指令のうち、184 個は受け付け、34 個は一部を拒否、59 個は全体を拒否します。`NCHAR` と `JAPANESE` を拒否するのはレベル 1 だけで、`DBSPACE"MIXED"` は 2.3 Update 1 から受け付けます。拒否される形式にはすべて理由が付きます。理由なしで拒否されるのは、ページが許さない形式だけです（下記参照）。
 
 テストの方法：
 
@@ -126,13 +126,12 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
 | `CALLFH` | HRCDRHCDIR1N | `"ACUFH"`、`"FHREDIR"`、ユーザー独自のハンドラー |
 | `CALLSORT` | HRCDRHCDIR1P | 値なし |
 | `CHECKDIV` | HRCDRHCDIR1U | `"ILZERO"` |
-| `CURRENT-DATE` | HRCDRHCDIR2C | 値なし、`"DDMMYY"` |
 | `DATACOMPRESS` | HRCDRHCDIR2E | `"1"`、`"3"` |
 | `DBCS` | HRCDRHCDIR2I | 値なし |
 | `DE-EDIT` | HRCDRHCDIR2K | 値なし、`"1"` と `"2"` 以外の値。`"1"` で内容がすべて数字ではない場合（[option-effects.md](option-effects.md)） |
 | `DEFAULTCALLS` | HRCDRHCDIR2M | `"0"` と `"1024"` 以外のすべての数。2.1 より前の `"1024"` |
 | `FDCLEAR` | HRCDRHCDIR35 | `"2"`、`"3"` |
-| `FILETYPE` | HRCDRHCDIR37 | `"1"`、`"3"` ～ `"6"`、`"8"` ～ `"20"`、`"22"` 以上、2.2 Update 2 より前と、ファイルに `FILE STATUS` があるときの `"21"`（[execution.md](execution.md#micro-focus-のファイル-ハンドラー構成)） |
+| `FILETYPE` | HRCDRHCDIR37 | `"1"`、`"3"` ～ `"6"`、`"8"` ～ `"20"`、`"22"` 以上、2.2 Update 2 より前の `"21"` と、2.2 Update 2 でファイルに `FILE STATUS` があるときの `"21"`（[rm-files.md](../../using/rm-files.md)） |
 | `IDXFORMAT` | HRCDRHCDIR3N | 値なし、`"2"`。`"0"`、`"8"`、2.2 Update 2 以降の `"21"` 以外の値は索引ファイルを開くところで拒否（[execution.md](execution.md#micro-focus-のファイル-ハンドラー構成)） |
 | `JAPANESE` | HRCDRHCDIR8V | `"1"` |
 | `KEYCOMPRESS` | HRCDRHCDIR40 | `"1"`、`"2"`、`"4"` |
@@ -154,7 +153,7 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
 
 - 受け付けて実装：
   - `NOALTER`（HRCDRHCDIR16）：`ALTER` を拒否します。ページはプログラムにそれがないとしか書いていないためです。
-  - `NOBWZSTAR`（1L）：PICTURE に `*` がある項目の `BLANK WHEN ZERO` はエラー `check.data.bwz-star` で、その句で報告し、データ部のどの節でも同じで、何も実行しません（Server Express 1.0 から 2.2 SP1 の cyadir は "rejected"、Enterprise Developer 2.1 から 11.0 の HRCDRHCDIR1L は「使用できない」）。省略値の `BWZSTAR` では、ゼロのとき項目は空白になります。
+  - `NOBWZSTAR`（1L）：PICTURE に `*` がある項目の `BLANK WHEN ZERO` はエラー `check.data.bwz-star` で、その句で報告し、データ部のどの節でも同じで、何も実行しません（Server Express 1.0 から 2.2 SP1 の cyadir は "rejected"、Enterprise Developer 2.1 から 11.0 の HRCDRHCDIR1L は「使用できない」）。`BWZSTAR` では、ゼロのとき項目は空白になります。省略値はレベル 12 から `BWZSTAR`（Server Express 4.0 から 5.1 の rhcdir1l、HRCDRHCDIR1L）、レベル 11 までは `NOBWZSTAR`（cyadir）です。Object COBOL 4.1 以前では `BWZSTAR` に `EARLY-RELEASE` が要るので、そこでは拒否されます。
   - `NOIOCONV`（3U）：`READ INTO` と `WRITE FROM` は集団項目として転記します。このページにない `RETURN INTO` は `MOVE` の規則に従います。
   - どちらの形でも、`FD` または `SD` に `RECORD VARYING` があれば、`READ INTO` と `RETURN INTO` は集団項目として転記します（HRLHLHPDFB04、`READ` は X3.23-1985 VII-45）。行順ファイルではこの句に効果がないため（HRLHLHPDF40I）、対象外です。
   - `NOQUAL` と `NOQUALPROC`（5B、5C）：修飾された名前、または修飾された手続き名を拒否します。ページはソースにそれがないとしか書いていないためです。
@@ -536,7 +535,9 @@ Micro Focus のあるレベルにどの指令があるかは、その手引き�
 - どちらも `$SET` のどこにでも書け、ソースの外から来ることもあります。
 - 固定形式で継続される行の 72 桁目より後にテキストがあると、`"CR"` では拒否します。そのときリテラルが行末まで続くかどうかをそのページが述べていないためです。Visual COBOL 8.0 と 9.0 の英語のページ、NetCOBOL 12.2 の言語リファレンス（1.5.8）にもそれ以上の記述はありません。
 
-既定の `BINLIT"NUMERIC"` と `BINLIT"BOOLEAN"`（GUID-9B910ADC）は、指令の位置から後の `b""` リテラルを数とするかブール値とするかを決めます。`PICTURE 1` の項目は、その記述から `BOOLEAN` を設定し、`PICTURE` より前の `VALUE` も含みます。数であれば拒否し、ブール値であればビット項目とともに使え（[注 ²³](README.md)）、英数字項目への `MOVE` もできます。項目が設定した値がソースの次のプログラムでも有効かは述べられていないので、そこではリテラルは再び数です。テスト：`binlit_guid_9b910adc`。
+既定の `BINLIT"NUMERIC"` と `BINLIT"BOOLEAN"`（GUID-9B910ADC）は、指令の位置から後の `b""` リテラルを数とするかブール値とするかを決めます。`PICTURE 1` の項目は、その記述から `BOOLEAN` を設定し、`PICTURE` より前の `VALUE` も含みます。数であれば 2 進数としての値になり（`b"101"` は 5）、数字リテラルを書ける場所ならどこでも、64 桁まで使えます。`DISPLAY` や `PIC X` への `MOVE` のように桁数が結果に関わる場所と、それより多い桁は `UDI083` として拒否します（[ガイド](../../using/directives.md#2-進リテラルと-binlit)）。ブール値であればビット項目とともに使え（[注 ²³](README.md)）、英数字項目への `MOVE` もできます。項目が設定した値がソースの次のプログラムでも有効かは述べられていないので、そこではリテラルは再び数です。テスト：`binlit_guid_9b910adc`、`a_number_where_one_is_taken_guid_9b910adc`、`a_number_whose_size_counts_guid_9b910adc`、およびケース MDR-533 から MDR-538。
+
+既定の `CURRENT-DATE"MMDDYY"` と `CURRENT-DATE"DDMMYY"`（HRCDRHCDIR2C）は、指令の位置から後の特殊レジスタ `CURRENT-DATE` の形を `MM/DD/YY` とするか `DD/MM/YY` とするかを決めます。このレジスタは `MOVE` の送り出し側にだけ書けます（HRLHLHCLANU020）。Server Express 2.0 と 2.2 の既定 `"MMDDYYYY"` と `"DDMMYYYY"` はそこと 4.0 から 5.1 で受け付けますが、その `MOVE` は `UDI082` として拒否します（[ガイド](../../using/directives.md#特殊レジスタ-current-date)）。テスト：ケース MDR-549 から MDR-555、`current_date_elsewhere_hrlhlhclanu020`、`current_date_with_long_years_hrcdrhcdir2c`。
 
 `SOURCE-ENCODING`（GUID-8D8BB85B）と `RUNTIME-ENCODING`（GUID-12D27CD2）：ソースはプロジェクトまたは `--encoding` の指定どおりに、UTF-8 のバイト順マークを持つファイルは UTF-8 で読みますが（[input.md](../../using/input/README.md#byte-order-mark)）、英数字データはこれらの指令によるソースのエンコーディングで符号化します：
 

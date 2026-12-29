@@ -88,15 +88,27 @@ impl Tables {
         self.meta.constants.len() as u32 - 1
     }
 
-    pub fn position(&mut self, p: &Position, source: &str) -> u32 {
-        let place = match &p.file {
-            Some(f) => (f.to_string(), true),
-            None => (source.to_string(), false),
-        };
+    /// The file of the first program goes first: a message without a position has its name, as it was given.
+    pub fn of_sources(sources: &[String]) -> Tables {
+        let mut t = Tables::default();
+        if let Some(first) = sources.first() {
+            t.place((first.clone(), false));
+        }
+        t
+    }
+
+    fn place(&mut self, place: (String, bool)) -> u32 {
         let next = self.places.len() as u32;
-        let place = *self.places.entry(place.clone()).or_insert_with(|| {
+        *self.places.entry(place.clone()).or_insert_with(|| {
             self.meta.places.push(place);
             next
+        })
+    }
+
+    pub fn position(&mut self, p: &Position, source: &str) -> u32 {
+        let place = self.place(match &p.file {
+            Some(f) => (f.to_string(), true),
+            None => (source.to_string(), false),
         });
         let key = (place, p.line, p.column);
         let next = self.positions.len() as u32;

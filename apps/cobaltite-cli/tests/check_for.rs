@@ -72,7 +72,9 @@ fn a_number_in_the_element_of_its_table_hrlhlhpdf40f() {
         assert_eq!(code, Some(1), "{dialect}: {all}");
         assert!(refusals(&all).iter().any(|d| d["text"].as_str().is_some_and(|m| m.contains(text))), "{dialect}: {all}");
         assert_eq!(cobaltite(&dir, &["check", "--dialect", dialect, "T.cbl"]).status.code(), Some(0), "{dialect}");
-        let graph = cobaltite(&dir, &["analyze", "--dialect", dialect, "-o", "graph", "T.cbl"]);
+        // analyze reads a project.
+        std::fs::write(dir.join("cobaltite.toml"), format!("[project]\nname = \"t\"\nsources = [\".\"]\n\n[source]\nformat = \"fixed\"\ndialect = \"{dialect}\"\n")).unwrap();
+        let graph = cobaltite(&dir, &["analyze", "-o", "graph"]);
         assert_eq!(graph.status.code(), Some(0), "{dialect}: {}", String::from_utf8_lossy(&graph.stderr));
     }
 }
@@ -381,19 +383,19 @@ fn programs_with_different_characters_prnals_8_11() {
 }
 
 /// What `java` refuses of all sources together has the file of the program which it is about, in check and in java
-/// itself. No manual page: two programs of the same name give one class.
+/// itself. No manual page: the class of a program has one object, so it cannot be called again before it came back.
 #[test]
 fn a_refusal_of_java_has_its_file() {
-    let text = program("", "X", TEXTS, "           STOP RUN.\n");
-    let dir = folder("java-file", &[("A.cbl", &text), ("B.cbl", &format!("      * The second.\n{text}"))]);
+    let text = |name: &str, statements: &str| program("", name, TEXTS, &format!("{statements}           STOP RUN.\n"));
+    let dir = folder("java-file", &[("A.cbl", &text("A", "")), ("B.cbl", &text("X", "           CALL 'X'.\n"))]);
     let (all, code) = check(&dir, "java", &["A.cbl", "B.cbl"]);
     let told = refusals(&all);
     assert_eq!((code, told.len()), (Some(1), 1), "{all}");
-    assert_eq!((&told[0]["text"], &told[0]["position"]["file"]), (&json!("there are several programs X"), &json!("B.cbl")), "{all}");
+    assert_eq!((&told[0]["text"], &told[0]["position"]["file"]), (&json!("not supported in Java: X can be called again before it came back"), &json!("B.cbl")), "{all}");
     let out = cobaltite(&dir, &["java", "--dialect", "mf", "-o", "out", "A.cbl", "B.cbl"]);
     let errors = String::from_utf8_lossy(&out.stderr);
     assert_eq!(out.status.code(), Some(1), "{errors}");
-    assert!(errors.lines().any(|l| l.starts_with("B.cbl:") && l.contains("there are several programs X")), "{errors}");
+    assert!(errors.lines().any(|l| l.starts_with("B.cbl:") && l.contains("X can be called again before it came back")), "{errors}");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -534,8 +536,8 @@ fn a_refusal_of_all_classes_together_has_its_file_udt058_hrlhlhpdfx06() {
 fn unused_values_as_the_guide_tells() {
     let docs = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs");
     let pages = ["", "zh/", "ja/"].map(|l| std::fs::read_to_string(docs.join(l).join("using/unused-values.md")).unwrap().replace("\r\n", "\n"));
-    // The example of DAT002 has a test of its own.
-    let pages = pages.map(|p| p.split("\n## ").filter(|s| !s.contains("program-id. pays.")).collect::<Vec<_>>().join("\n## "));
+    // The examples of DAT002 and of CURSOR IS have tests of their own.
+    let pages = pages.map(|p| p.split("\n## ").filter(|s| !s.contains("program-id. pays.") && !s.contains("program-id. asks.")).collect::<Vec<_>>().join("\n## "));
     let programs = pages.each_ref().map(|p| p.split("```cobol\n").skip(1).map(|b| b.split_once("```").unwrap().0.to_string()).collect::<Vec<_>>());
     assert!(programs[0].len() == 6 && programs.iter().all(|p| *p == programs[0]));
     let work = std::env::temp_dir().join(format!("cobaltite-unused-values-{}", std::process::id()));
@@ -594,6 +596,50 @@ fn item_twice_in_a_call_as_the_guide_tells_hrlhlhpdf804() {
     std::fs::remove_dir_all(&work).unwrap();
 }
 
+/// `docs/using/unused-values.md`: the item of `CURSOR IS` has the remark which each language tells with an ACCEPT which is not from the
+/// screen, and none with each form which the page names as one from the screen (HRLHLHPDF801).
+#[test]
+fn item_of_cursor_as_the_guide_tells_hrlhlhpdf801() {
+    let docs = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs");
+    let sections = ["", "zh/", "ja/"].map(|l| {
+        let page = std::fs::read_to_string(docs.join(l).join("using/unused-values.md")).unwrap().replace("\r\n", "\n");
+        page.split("\n## ").find(|s| s.contains("program-id. asks.")).unwrap().to_string()
+    });
+    let programs = sections.each_ref().map(|s| s.split_once("```cobol\n").unwrap().1.split_once("```").unwrap().0);
+    assert!(programs.iter().all(|p| *p == programs[0]));
+    let remark = "CUR is given a value, but it is never used";
+    assert!(sections.iter().all(|s| s.contains("`cobaltite check --dialect MF`") && s.contains(&format!("| `cur` | `{remark}` |")) && s.contains("`accept answer at 0101`")));
+    let changed = |from: &str, to: &str| {
+        assert_eq!(programs[0].matches(from).count(), 1, "{from}");
+        programs[0].replace(from, to)
+    };
+    let accept = |to: &str| changed("accept answer\n", &format!("{to}\n"));
+    let screen = "       01 answer  pic x(10).\n       screen section.\n       01 form.\n          05 line 1 column 1 pic x(10) using answer.\n";
+    let on_screen = [
+        accept("accept answer at 0101"),
+        accept("accept answer from crt"),
+        accept("accept answer with highlight"),
+        accept("accept answer mode is block"),
+        accept("accept answer on exception continue end-accept"),
+        changed("cursor is cur.", "console is crt cursor is cur."),
+        changed("       01 answer  pic x(10).\n", screen).replace("accept answer\n", "accept form\n"),
+    ];
+    let work = std::env::temp_dir().join(format!("cobaltite-item-of-cursor-{}", std::process::id()));
+    std::fs::create_dir_all(&work).unwrap();
+    let file = work.join("asks.cbl");
+    for (program, expected) in std::iter::once((programs[0], 1)).chain(on_screen.iter().map(|p| (p.as_str(), 0))) {
+        std::fs::write(&file, program).unwrap();
+        for command in ["check", "lint"] {
+            let out = std::process::Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg(command).args(["--dialect", "MF"]).arg(&file).output().unwrap();
+            let text = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+            assert!(!text.contains("error"), "{command}: {text}\n{program}");
+            let found: Vec<&str> = text.lines().filter(|l| ["[DAT001]", "[DAT002]", "[DAT003]"].iter().any(|c| l.contains(c))).collect();
+            assert!(found.len() == expected && found.iter().all(|l| l.contains("[DAT001]") && l.contains(remark)), "{command}: {text}\n{program}");
+        }
+    }
+    std::fs::remove_dir_all(&work).unwrap();
+}
+
 /// `JSON GENERATE`, `JSON PARSE` and `XML GENERATE` of a group with items after a table with `OCCURS DEPENDING ON`: nothing is
 /// refused with `NOODOSLIDE`, the default (HRLHLHPDF40F of Enterprise Developer 2.1), nor is a `MOVE` of the group, which always
 /// has "the maximum number of occurrences" then. With `ODOSLIDE` only Java refuses it.
@@ -610,4 +656,88 @@ fn json_after_a_variable_table_hrlhlhpdf40f() {
     assert!(!refusals(&all).is_empty() && refusals(&all).iter().all(|d| d["refused_by"] == json!(["java"])), "{all}");
     let (all, code) = check(&dir, "run,compile,java", &["M.cbl"]);
     assert_eq!((code, refusals(&all).len()), (Some(0), 0), "{all}");
+}
+
+/// ACCEPT with TIME-OUT (HRLHLHPDF801): `run` and compiled programs have it, and Java, which has no screen, refuses it.
+#[test]
+fn accept_time_out_hrlhlhpdf801() {
+    let source = program("", "P", TEXTS, "           ACCEPT X AT 0101 WITH TIME-OUT AFTER N.\n           STOP RUN.\n");
+    let dir = folder("time-out", &[("P.cbl", &source)]);
+    let (all, _) = check(&dir, "run,compile,java", &["P.cbl"]);
+    let told = refusals(&all);
+    assert!(told.len() == 1 && told[0]["refused_by"] == json!(["java"]), "{all}");
+    assert!(told[0]["text"].as_str().unwrap().contains("ACCEPT on the screen"), "{all}");
+}
+
+/// A count item behind a variable table (HRLHLHPDF40F, general rule 3): check and check --strict warn at DEPENDING ON and end with 0,
+/// and what run writes does not change.
+#[test]
+fn count_item_behind_a_variable_table_hrlhlhpdf40f() {
+    let data = "       01 N PIC 9 VALUE 2.\n       01 G.\n           05 T1 PIC X OCCURS 1 TO 3 DEPENDING ON N.\n           05 C PIC 9 VALUE 1.\n           05 T2 PIC X OCCURS 1 TO 4 DEPENDING ON C.\n";
+    let dir = folder("count-item", &[("A.cbl", program("", "A", data, "           MOVE 'X' TO T2(1).\n           DISPLAY C T2(1).\n           STOP RUN.\n"))]);
+    for strict in [&[][..], &["--strict"]] {
+        let (all, code) = document(&dir, &[&["check", "--json", "--dialect", "mf"][..], strict, &["A.cbl"]].concat());
+        let told: Vec<&Value> = all["diagnostics"].as_array().unwrap().iter().filter(|d| d["id"] == "check.layout.count-item").collect();
+        let [one] = told[..] else { panic!("{strict:?}: {all}") };
+        assert_eq!((code, &one["severity"], &one["kind"], &one["position"]["line"]), (Some(0), &json!("warning"), &json!("uncertain"), &json!(9)), "{strict:?}: {all}");
+        assert_eq!(one["text"], "C, a number of occurrences, must not follow T1, which has an OCCURS DEPENDING ON itself (HRLHLHPDF40F, general rule 3)");
+    }
+    let out = cobaltite(&dir, &["run", "--dialect", "mf", "A.cbl"]);
+    assert_eq!((out.status.code(), String::from_utf8_lossy(&out.stdout).trim()), (Some(0), "1X"), "{out:?}");
+    assert!(!String::from_utf8_lossy(&out.stderr).contains("HRLHLHPDF40F"), "{out:?}");
+}
+
+/// A statement which ends the run where it is executed, as several programs (HRLHLHCLANU008) or entry points (HRLHLHPDF902) have
+/// its name, refuses nothing: check warns of it, once for run and compile. Contained programs have another rule (HRLHLHPDFX02)
+/// than separate ones. What AS makes so (HRLHLHPDFX02) is refused, but not two copies of a program with the same AS.
+#[test]
+fn names_of_several_programs_hrlhlhclanu008_hrlhlhpdf902_hrlhlhpdfx02() {
+    let statements = "           CALL 'D'.\n           CANCEL 'D'.\n           SET PP TO ENTRY 'D'.\n           CALL 'E'.\n           SET PP TO ENTRY 'E'.\n           CANCEL 'E'.\n           STOP RUN.\n";
+    let main = program("", "M", "       01 PP PROCEDURE-POINTER.\n", statements);
+    let other = |name: &str| program("", name, "       01 X PIC X.\n", &format!("           GOBACK.\n       ENTRY 'E'.\n           GOBACK.\n       END PROGRAM {name}.\n"));
+    let copy = |name: &str| program("", name, "       01 X PIC X.\n", &format!("           GOBACK.\n       END PROGRAM {}.\n", name.split(' ').next().unwrap()));
+    let dir = folder("shared-names", &[("M.cbl", &main), ("A.cbl", &(other("A") + &copy("D"))), ("B.cbl", &(other("B") + &copy("D")))]);
+    let files = ["M.cbl", "A.cbl", "B.cbl"];
+    let (all, code) = check(&dir, "run,compile", &files);
+    let count = json!({ "refused": 0, "withheld": 0, "complete": true });
+    assert_eq!((code, &all["for"], refusals(&all).len()), (Some(0), &json!({ "run": count, "compile": count }), 0), "{all}");
+    let told: Vec<&Value> = all["diagnostics"].as_array().unwrap().iter().filter(|d| d["id"] == ids::RUN_SHARED_NAME).collect();
+    let lines: Vec<i64> = told.iter().map(|d| d["position"]["line"].as_i64().unwrap()).collect();
+    // CANCEL does not look for entry points.
+    let mut sorted = lines.clone();
+    sorted.sort_unstable();
+    assert_eq!(sorted, [7, 8, 9, 10, 11], "{all}");
+    for (d, line) in told.iter().zip(lines) {
+        let (start, page) = if line < 10 { ("there are several programs D", "(HRLHLHCLANU008)") } else { ("there are several entry points E", "(HRLHLHPDF902)") };
+        let text = d["text"].as_str().unwrap();
+        assert!(text.starts_with(start) && text.ends_with(page), "{d}");
+        assert_eq!((&d["severity"], &d["kind"], &d["position"]["file"]), (&json!("warning"), &json!("not-executable"), &json!("M.cbl")), "{d}");
+    }
+    // The text for other dialects does not have the page of Micro Focus.
+    std::fs::write(dir.join("G.cbl"), program("", "G", "       01 X PIC X.\n", "           CALL 'D'.\n           STOP RUN.\n       END PROGRAM G.\n") + &copy("D") + &copy("D")).unwrap();
+    let (gnucobol, _) = document(&dir, &["check", "--json", "--dialect", "gc", "--for", "run", "G.cbl"]);
+    let of_programs = gnucobol["diagnostics"].as_array().unwrap().iter().find(|d| d["id"] == ids::RUN_SHARED_NAME).unwrap_or_else(|| panic!("{gnucobol}"));
+    assert!(of_programs["text"].as_str().unwrap().ends_with("cannot have the same name"), "{gnucobol}");
+    // Contained programs.
+    for (dialect, reason) in [("mf", " cannot have the same name in one compilation unit (HRLHLHPDFX02)"), ("gc", " cannot have the same name in one compilation unit")] {
+        std::fs::write(dir.join("N.cbl"), program("", "N", "       01 X PIC X.\n", "           CALL 'D'.\n           STOP RUN.\n") + &copy("D") + &copy("D") + "       END PROGRAM N.\n").unwrap();
+        let (contained, _) = document(&dir, &["check", "--json", "--dialect", dialect, "--for", "run,compile", "N.cbl"]);
+        let told: Vec<&Value> = contained["diagnostics"].as_array().unwrap().iter().filter(|d| d["id"] == ids::RUN_SHARED_NAME).collect();
+        assert_eq!(told.len(), 1, "{contained}");
+        let text = told[0]["text"].as_str().unwrap();
+        assert!(text.starts_with("there are several programs D, ") && text.ends_with(&format!("two programs which are contained in others{reason}")), "{text}");
+    }
+    // Two copies with the same AS.
+    let calls = "           CALL 'D'.\n           STOP RUN.\n       END PROGRAM C.\n";
+    std::fs::write(dir.join("C.cbl"), program("", "C", "       01 X PIC X.\n", calls) + &copy("F AS 'D'") + &copy("F AS 'D'")).unwrap();
+    let (copies, code) = check(&dir, "run,compile", &["C.cbl"]);
+    let told: Vec<&str> = copies["diagnostics"].as_array().unwrap().iter().filter(|d| d["id"] == ids::RUN_SHARED_NAME).map(|d| d["text"].as_str().unwrap()).collect();
+    assert_eq!((code, told.len(), refusals(&copies).len()), (Some(0), 1, 0), "{copies}");
+    assert!(told[0].starts_with("there are several programs D, "), "{copies}");
+    // By AS.
+    std::fs::write(dir.join("B.cbl"), other("B") + &copy("F AS 'D'")).unwrap();
+    let (by_as, code) = check(&dir, "run,compile", &files);
+    let told: Vec<i64> = refusals(&by_as).iter().filter(|d| d["text"] == "there are several programs D").map(|d| d["position"]["line"].as_i64().unwrap()).collect();
+    assert_eq!((code, told.len()), (Some(1), 3), "{by_as}");
+    let _ = std::fs::remove_dir_all(&dir);
 }

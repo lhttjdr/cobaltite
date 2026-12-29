@@ -22,6 +22,8 @@ struct Found {
     unknown: Vec<String>,
     /// `unknown` of the items and of the programs, by the name.
     told: Sets,
+    /// `sets` for a CALL with `sets_return_code`, `hands-on` for a program with `hands_on_return_code`.
+    code: Sets,
 }
 
 fn graph_of(root: &Path, name: &str) -> Vec<serde_json::Value> {
@@ -36,7 +38,13 @@ fn graph_of(root: &Path, name: &str) -> Vec<serde_json::Value> {
     assert!(done.status.success(), "{}", String::from_utf8_lossy(&done.stderr));
     let text = std::fs::read_to_string(out.join("graph.ndjson")).unwrap();
     let _ = std::fs::remove_dir_all(&out);
-    text.lines().map(|l| serde_json::from_str(l).unwrap()).collect()
+    let graph: Vec<serde_json::Value> = text.lines().map(|l| serde_json::from_str(l).unwrap()).collect();
+    // An id is that of one vertex.
+    let ids: Vec<&str> = graph.iter().filter(|v| v["type"] == "node").map(|v| v["id"].as_str().unwrap()).collect();
+    let mut seen = BTreeSet::new();
+    let twice: Vec<&&str> = ids.iter().filter(|id| !seen.insert(**id)).collect();
+    assert!(twice.is_empty(), "{name}: two vertices have the id {twice:?}");
+    graph
 }
 
 /// The program of an id, `statement:P//A#1` or `data:P/G.X`.
@@ -83,10 +91,16 @@ fn found(graph: &[serde_json::Value]) -> BTreeMap<String, Found> {
             *names.entry((program(&id).to_string(), last)).or_default() += 1;
         } else if id.starts_with("block:") {
             let list = v["properties"]["statements"].as_array().map(|a| a.iter().map(text).collect()).unwrap_or_default();
-            blocks.insert(id, list);
+            blocks.insert(id.clone(), list);
         } else if id.starts_with("definitions:") {
-            item_of.insert(id, text(&v["properties"]["item"]));
-        } else if let (true, Some(why)) = (id.starts_with("statement:"), v["properties"]["unknown"].as_array()) {
+            item_of.insert(id.clone(), text(&v["properties"]["item"]));
+        } else if v["properties"]["hands_on_return_code"] == true {
+            out.entry(case(&id)).or_default().code.entry(program(&id).to_string()).or_default().insert("hands-on".into());
+        }
+        if v["properties"]["sets_return_code"] == true {
+            out.entry(case(&id)).or_default().code.entry(statement(&id)).or_default().insert("sets".into());
+        }
+        if let (true, Some(why)) = (id.starts_with("statement:"), v["properties"]["unknown"].as_array()) {
             let why: Vec<String> = why.iter().map(text).collect();
             out.entry(case(&id)).or_default().unknown.push(format!("{}:{}", statement(&id), why.join(",")));
         }
@@ -191,6 +205,7 @@ fn difference(f: &Found, expectation: &str) -> Option<String> {
         "flow" => (&f.flow, '>'),
         "rw" => (&f.rw, '='),
         "told" => (&f.told, '='),
+        "code" => (&f.code, '='),
         _ => panic!("{expectation}"),
     };
     let (of, list) = rest.split_once(by).unwrap();
@@ -241,7 +256,7 @@ fn check(folder: &str, taken: &[String]) -> Vec<String> {
     wrong
 }
 
-const FOLDERS: [&str; 6] = ["mf", "ibm", "ora", "oes", "db2", "gc"];
+const FOLDERS: [&str; 8] = ["mf", "ibm", "ora", "oes", "db2", "gc", "rm", "fj"];
 
 #[test]
 fn cases_of_the_table() {
@@ -293,6 +308,53 @@ fn rows_and_lines_agree() {
         }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// Fujitsu (NetCOBOL V11.1 Language Reference, 2.3.12 and p. 265) and Hitachi (3021-3-602-50, 17.1) too: a CALL without RETURNING sets
+/// RETURN-CODE. The register is in the graph as an item without a place, and only of a program which names it.
+#[test]
+fn return_code_of_a_call_3021_3_602_50() {
+    for dialect in ["fujitsu", "hitachi", "mf"] {
+        let root: PathBuf = std::env::temp_dir().join(format!("cobaltite-graph-return-code-{dialect}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(root.join("src")).unwrap();
+        std::fs::write(root.join("cobaltite.toml"), format!("[project]\nname = \"p\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"{dialect}\"\n")).unwrap();
+        let program = |name: &str, code: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X PIC S9(9) COMP-5.\nPROCEDURE DIVISION.\n{code}\nEXIT PROGRAM.\n");
+        std::fs::write(root.join("src/ma.cbl"), program("MA", "MOVE 1 TO RETURN-CODE. CALL \"SUBX\". MOVE RETURN-CODE TO X. CALL \"SUBX\" RETURNING X. MOVE RETURN-CODE TO X.")).unwrap();
+        std::fs::write(root.join("src/mb.cbl"), program("MB", "CALL \"SUBX\". MOVE 1 TO X.")).unwrap();
+        let graph = graph_of(&root, &format!("return-code-{dialect}"));
+        let _ = std::fs::remove_dir_all(&root);
+        let of = &found(&graph)["MA"];
+        let set = |names: &[&str]| names.iter().map(|n| n.to_string()).collect::<BTreeSet<_>>();
+        assert_eq!((&of.reach["3:RETURN-CODE"], &of.reach["5:RETURN-CODE"]), (&set(&["2"]), &set(&["2"])), "{dialect}");
+        let register = graph.iter().find(|v| v["id"] == "data:MA/RETURN-CODE").unwrap();
+        assert_eq!(register["properties"]["special_register"], true, "{dialect}");
+        assert!(["line", "level", "section", "offset"].iter().all(|p| register["properties"].get(p).is_none()), "{dialect}: {register}");
+        assert!(!graph.iter().any(|v| v["id"] == "data:MB/RETURN-CODE"), "{dialect}");
+    }
+}
+
+/// A value handed on between two files (HRLHLHCLANU020, HRLHLHPDF804): the CALL and the program tell it, and the program has no item for a
+/// register which it does not name; the other one has it, and its GOBACK reads it. With GIVING nothing is handed on.
+#[test]
+fn return_code_handed_on_to_another_file_hrlhlhclanu020_hrlhlhpdf804() {
+    let root: PathBuf = std::env::temp_dir().join(format!("cobaltite-graph-handed-on-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::copy(cases().join("mf/cobaltite.toml"), root.join("cobaltite.toml")).unwrap();
+    let program = |name: &str, code: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC S9(9) COMP-5.\nPROCEDURE DIVISION.\n{code}\n");
+    std::fs::write(root.join("src/ma.cbl"), program("MA", "CALL \"SUBX\". STOP RUN.")).unwrap();
+    std::fs::write(root.join("src/mb.cbl"), program("MB", "CALL \"SUBX\" GIVING A. STOP RUN.")).unwrap();
+    std::fs::write(root.join("src/subx.cbl"), program("SUBX", "MOVE 8 TO RETURN-CODE. GOBACK.")).unwrap();
+    let graph = graph_of(&root, "handed-on");
+    let _ = std::fs::remove_dir_all(&root);
+    let found = found(&graph);
+    let set = |name: &str| BTreeSet::from([name.to_string()]);
+    assert_eq!(found["MA"].code, BTreeMap::from([("1".to_string(), set("sets")), ("MA".to_string(), set("hands-on"))]));
+    assert!(found["MB"].code.is_empty() && found["SUBX"].code.is_empty(), "{:?} {:?}", found["MB"].code, found["SUBX"].code);
+    assert_eq!(found["SUBX"].reach["2:RETURN-CODE"], set("1"));
+    let items: Vec<&str> = graph.iter().filter_map(|v| v["id"].as_str()).filter(|id| id.starts_with("data:") && id.ends_with("RETURN-CODE")).collect();
+    assert_eq!(items, ["data:SUBX/RETURN-CODE"]);
 }
 
 /// The records of a file share their storage (HRLHLHPDFB02), and those of the files with SAME RECORD AREA (HRLHLHPDF20A).
@@ -461,7 +523,8 @@ fn passes_of_arguments_hrlhlhpdf804() {
 
 /// The program which a CALL names by a literal with a prefix, itself or in an item or a constant: `Z"..."` has a null at its end
 /// and `X"..."` the characters in hexadecimal (HRLHLHCLANU014F001), `C"..."` escape sequences (8kfo6_Dgq24rHRNIhKKfRg of 12.0); the
-/// name is without the spaces and nulls around it, as `run` takes it (HRLHLHPDF804). ENTRY has such a name too (HRLHLHPDF902). What
+/// name is without the spaces and nulls around it, as `run` takes it (HRLHLHPDF804). PROGRAM-ID (HRLHLHPDFX02) and ENTRY (HRLHLHPDF902) have such names too, and
+/// the number of hexadecimal digits may be odd. What
 /// is not known is told, and `X"91"` stays a routine of the library.
 #[test]
 fn names_in_literals_with_a_prefix_hrlhlhpdf804_hrlhlhclanu014f001() {
@@ -479,6 +542,9 @@ fn names_in_literals_with_a_prefix_hrlhlhpdf804_hrlhlhclanu014f001() {
         (r#"CALL X"535542""#, sub("SUB")),
         (r#"CALL x"53554200""#, sub("SUB")),
         (r#"CALL c"SUB\0""#, sub("SUB")),
+        (r#"CALL X"0535542""#, sub("SUB")),
+        (r#"CALL "PN""#, sub("PN")),
+        (r#"CALL "E3""#, sub("PN")),
         (r#"CALL c"""#, None),
         (r#"CALL X"E2E4C2""#, None),
         ("CALL OF-VALUE", sub("SUB")),
@@ -489,6 +555,7 @@ fn names_in_literals_with_a_prefix_hrlhlhpdf804_hrlhlhclanu014f001() {
         (r#"CALL X"91""#, routine("X\"91\"")),
         (r#"CALL z"CBL_TOUPPER""#, routine("CBL_TOUPPER")),
     ];
+    let calls_there = calls.len();
     let head = |id: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {id}.\n");
     let data = "DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 OF-VALUE PIC X(8) VALUE z\"SUB\".\n01 OF-MOVE PIC X(8).\n78 OF-CONSTANT VALUE c\"SUB\".\n";
     let statements: String = calls.iter().map(|(c, _)| format!("{c}.\n")).collect();
@@ -497,6 +564,7 @@ fn names_in_literals_with_a_prefix_hrlhlhpdf804_hrlhlhclanu014f001() {
     std::fs::write(root.join("src/ma.cbl"), main).unwrap();
     std::fs::write(root.join("src/sub.cbl"), format!("{}PROCEDURE DIVISION.\nGOBACK.\n", head("SUB"))).unwrap();
     std::fs::write(root.join("src/en.cbl"), format!("{}PROCEDURE DIVISION.\nGOBACK.\nENTRY c\"E1\".\nGOBACK.\nENTRY X\"4532\".\nGOBACK.\n", head("EN"))).unwrap();
+    std::fs::write(root.join("src/pn.cbl"), format!("{}PROCEDURE DIVISION.\nGOBACK.\nENTRY z\"E3\".\nGOBACK.\n", head("z\"PN\""))).unwrap();
     // The digits are characters of EBCDIC there, those of the other literals are changed to it.
     let ebcdic = format!("$SET CHARSET\"EBCDIC\"\n{}PROCEDURE DIVISION.\nCALL X\"535542\".\nCALL z\"SUB\".\nCALL c\"SUB\".\nSTOP RUN.\n", head("EB"));
     std::fs::write(root.join("src/eb.cbl"), ebcdic).unwrap();
@@ -516,9 +584,31 @@ fn names_in_literals_with_a_prefix_hrlhlhpdf804_hrlhlhclanu014f001() {
     for (n, (call, expected)) in calls.into_iter().enumerate() {
         check(&format!("statement:MA//#{}", n + 1), call, expected);
     }
-    let other = to(&format!("statement:MA//#{}", 16));
+    let other = to(&format!("statement:MA//#{}", calls_there + 1));
     assert!(!other.contains(&"program:SUB".to_string()), "{other:?}");
     for (n, expected) in [(1, None), (2, sub("SUB")), (3, sub("SUB"))] {
         check(&format!("statement:EB//#{n}"), "CHARSET\"EBCDIC\"", expected);
+    }
+}
+
+/// The name of a program in a hexadecimal literal is that of its characters for the other dialects too, as the run takes it: cobc 3.2
+/// finds `X"535542"` by CALL "SUB", and Enterprise COBOL has an alphanumeric literal there (6.4 Language Reference, p. 102).
+#[test]
+fn names_of_programs_in_hexadecimal_of_other_dialects() {
+    for dialect in ["gc", "ibm", "fujitsu"] {
+        let root: PathBuf = std::env::temp_dir().join(format!("cobaltite-graph-hexadecimal-{dialect}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(root.join("src")).unwrap();
+        std::fs::write(root.join("cobaltite.toml"), format!("[project]\nname = \"p\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"{dialect}\"\n")).unwrap();
+        let program = |id: &str, statements: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {id}.\nPROCEDURE DIVISION.\n{statements}\nGOBACK.\n");
+        std::fs::write(root.join("src/ma.cbl"), program("MA", "CALL \"SUB\".\nCALL X\"535542\".")).unwrap();
+        std::fs::write(root.join("src/sub.cbl"), program("X\"535542\"", "DISPLAY \"S\".")).unwrap();
+        let graph = graph_of(&root, &format!("hexadecimal-{dialect}"));
+        let _ = std::fs::remove_dir_all(&root);
+        for id in ["statement:MA//#1", "statement:MA//#2"] {
+            let to: Vec<&str> = graph.iter().filter(|v| v["label"] == "CALLS" && v["start"]["id"] == id).map(|v| v["end"]["id"].as_str().unwrap()).collect();
+            assert_eq!(to, ["program:SUB"], "{dialect} {id}");
+        }
+        assert!(graph.iter().any(|v| v["type"] == "node" && v["id"] == "program:SUB" && v["properties"]["found"] != false), "{dialect}");
     }
 }

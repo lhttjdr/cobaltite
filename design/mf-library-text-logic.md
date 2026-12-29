@@ -63,5 +63,4 @@ The length is `X(4) COMP-5`, in programs with addresses of 8 bytes also `X(8) CO
 
 - Java: a CALL by a name in an item ends the run; an argument whose place depends on `OCCURS DEPENDING ON`, or whose length does and which is itself a parameter, and a length over the end of an item of the `LINKAGE SECTION`, are refused, as the class has no storage behind them.
 - SET ... TO ENTRY of a routine ends the run.
-- The data flow has `RETURN-CODE` for no CALL.
 - The graph takes the `access` of an argument from the page also if a program in another file has the name of the routine.

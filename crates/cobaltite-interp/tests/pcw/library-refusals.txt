@@ -8,15 +8,6 @@ base.cbl:530:15: not supported: AHASHVALUE, as it does not have storage of its o
 collectn.cbl:234:51: not supported: DEPENDENT here
 collectn.cbl:516:47: not supported: DEPENDENT here
 intrnsic.cbl:129:25: not supported: INTRINSIC here
-associtn.cbl:49:16: KEYTEMPLATE is not defined
-associtn.cbl:50:16: DATATEMPLATE is not defined
-associtn.cbl:51:17: OBJECTREFERENCESIZE is not defined
-associtn.cbl:51:40: KEYSIZE is not defined
-associtn.cbl:52:40: DATASIZE is not defined
-associtn.cbl:53:40: STORAGEREQUIREMENTS is not defined
-associtn.cbl:54:16: OBJECTREFERENCESIZE is not defined
-guibase.cbl:46:45: THEEVENT is not defined
-guibase.cbl:47:35: THEEVENT is not an object reference, NULL or SELF
 guibase.cbl:339:21: not supported: CALL-CONVENTION 2 IS WINAPI, as of the call conventions only 0 and 1024 are supported here: the bits 0 to 3, 6, 8 and 9 tell how machine code passes and removes parameters, how names are linked, and that RETURN-CODE is not updated (HRCDRHCDIR2M, HHMXCHMIXL19)
 guibase.cbl:363:21: not supported: CALL-CONVENTION 2 IS WINAPI, as of the call conventions only 0 and 1024 are supported here: the bits 0 to 3, 6, 8 and 9 tell how machine code passes and removes parameters, how names are linked, and that RETURN-CODE is not updated (HRCDRHCDIR2M, HHMXCHMIXL19)
 guibase.cbl:368:21: not supported: CALL-CONVENTION 2 IS WINAPI, as of the call conventions only 0 and 1024 are supported here: the bits 0 to 3, 6, 8 and 9 tell how machine code passes and removes parameters, how names are linked, and that RETURN-CODE is not updated (HRCDRHCDIR2M, HHMXCHMIXL19)
@@ -35,16 +26,6 @@ guibase.cbl:1242:17: not supported: CALL-CONVENTION 2 IS WINAPI, as of the call 
 guibase.cbl:1249:12: a method ends with EXIT METHOD or GOBACK, not EXIT PROGRAM
 callback.cbl:221:31: not supported: setting the address of BLOCKEVAL, which is after RETURNING
 chararry.cbl:1075:57: (2 : lsSize) is not within lnkRealValue, which has 1 character
-comp5.cbl:33:22: STORAGEREQUIREMENTS is not defined
-comp5.cbl:34:19: SELF is only in an instance method, the object it was invoked on
-compasoc.cbl:21:16: KEYTEMPLATE is not defined
-compasoc.cbl:22:16: DATATEMPLATE is not defined
-compasoc.cbl:23:17: OBJECTREFERENCESIZE is not defined
-compasoc.cbl:23:40: KEYSIZE is not defined
-compasoc.cbl:24:40: DATASIZE is not defined
-compasoc.cbl:25:40: STORAGEREQUIREMENTS is not defined
-compasoc.cbl:26:21: STORAGEREQUIREMENTS is not defined
-compx.cbl:27:22: STORAGEREQUIREMENTS is not defined
 valueset.cbl:509:16: not supported: REMAINDER with the quotient TEMP, as the remainder is computed with the quotient as its item has it, which can have more digits than its picture
 valueset.cbl:616:12: not supported: REMAINDER with the quotient TEMP, as the remainder is computed with the quotient as its item has it, which can have more digits than its picture
 valueset.cbl:636:16: not supported: REMAINDER with the quotient TEMP, as the remainder is computed with the quotient as its item has it, which can have more digits than its picture
@@ -54,11 +35,6 @@ valueset.cbl:746:12: not supported: REMAINDER with the quotient ANOFFSET, as the
 valueset.cbl:784:12: not supported: REMAINDER with the quotient ANOFFSET, as the remainder is computed with the quotient as its item has it, which can have more digits than its picture
 dictinry.cbl:878:16: not supported: REMAINDER with the quotient TEMP, as the remainder is computed with the quotient as its item has it, which can have more digits than its picture
 dictinry.cbl:937:16: not supported: REMAINDER with the quotient TEMP, as the remainder is computed with the quotient as its item has it, which can have more digits than its picture
-exptnmgr.cbl:66:50: SYSTEMHANDLER is not defined
-exptnmgr.cbl:68:50: BACKUPSYSTEMHANDLER is not defined
-exptnmgr.cbl:71:58: EXCEPTIONLIST is not defined
-exptnmgr.cbl:65:40: SELF is only in an instance method, the object it was invoked on
-exptnmgr.cbl:67:40: SELF is only in an instance method, the object it was invoked on
 horiscrl.cbl: not supported: WITH DATA of HORIZONTALSCROLLBAR with SCROLLBAR, whose source does not come before it: the Checker takes the data of SCROLLBAR from files which compiling it made, so it is compiled first (15.2.1)
 idictnry.cbl:133:43: HASHVALUE has no characters to take a part of
 idictnry.cbl:157:16: not supported: REMAINDER with the quotient TEMP, as the remainder is computed with the quotient as its item has it, which can have more digits than its picture
@@ -66,16 +42,9 @@ idictnry.cbl:243:58: HASHVALUE has no characters to take a part of
 idictnry.cbl:259:16: not supported: REMAINDER with the quotient TEMP, as the remainder is computed with the quotient as its item has it, which can have more digits than its picture
 iset.cbl:87:48: HASHVALUE has no characters to take a part of
 iset.cbl:95:16: not supported: REMAINDER with the quotient TEMP, as the remainder is computed with the quotient as its item has it, which can have more digits than its picture
-mouse.cbl:73:45: INVISIBLESET is not defined
-mouse.cbl:75:51: SHAPEDICTIONARY is not defined
-p2emgr.cbl:112:49: SYSTEMEVENTS is not defined
-p2emgr.cbl:114:46: SYSTEMEVENTS is not defined
-p2emgr.cbl:116:19: SYSTEMEVENTS is not a class in the CLASS-CONTROL paragraph
 persist.cbl:10:18: PERSIST is not a class in the CLASS-CONTROL paragraph
 persist.cbl:12:34: not supported: a file assigned to DYNPRT, which the program neither declares nor has anywhere else, so that it never gets the name of a file: if DYNPRT is the name, write the literal "DYNPRT" in place of the word, else declare DYNPRT and move the name to it before OPEN (HRCDRHCDIR1D, HRLHLHPDF209) (UFI027 unspecified.files.assigned-word-only, unknown: which file ASSIGN TO a word opens without EXTERNAL and ASSIGN"EXTERNAL" when the program neither declares the word nor has it anywhere else: that of the name of the word, or none, as the word is an item which the program never sets is not settled by the manuals (searched: docs/evidence/README.md#mf-assign-undeclared-word: HRCDRHCDIR1D of Enterprise Developer 2.1 to 11.0 and Visual COBOL 2.3 Update 2 to 11.0 (with DYNAMIC the clause has a data name or literal, but in 2.3 Update 1, 2.3 Update 2 and 6.0 an external file reference), HRLHLHPDF209 and BKFHFHNAMES005 (an item which the compiler makes and the program has to set before OPEN), fhname of Object COBOL 4.1, Net Express 3.0 to 5.1 and Server Express 1.0 to 5.1 and Dynamic File Assignment of B2433-90044 (the same); none tells what OPEN does when the program could never set it); [unspecified] in cobaltite.toml or --unspecified UFI027=<level> accepts it with unguaranteed)
 persist.cbl:512:33: (5:moveLength) is not within recordBuffer, which has 4 characters
 persist.cbl:566:45: not supported: OBJECTDELETED, as it does not have storage of its own, nor is it a parameter
-picx.cbl:34:22: STORAGEREQUIREMENTS is not defined
-picx32.cbl:20:23: STORAGEREQUIREMENTS is not defined
 systemd.cbl: BASE is not a class in the CLASS-CONTROL paragraph of SYSTEMDICTIONARY
 vertscrl.cbl: not supported: WITH DATA of VERTICALSCROLLBAR with SCROLLBAR, whose source does not come before it: the Checker takes the data of SCROLLBAR from files which compiling it made, so it is compiled first (15.2.1)

@@ -252,8 +252,8 @@ of these as well.
 
 Programs can also be executed as with `-std=mf` of cobc 3.2, by `--rules GC,GC+MF`. All data without
 a `VALUE` starts as spaces then, even numbers of any `USAGE` and indexes. Only items with `SIGN SEPARATE`
-are zero, and `EXTERNAL` and file records are `LOW-VALUES`. Whether Micro Focus itself does the same
-is not known. An item of level 01 or 77 which redefines another one, and has `SIGN SEPARATE`, is
+are zero, and `EXTERNAL` and file records are `LOW-VALUES`. Micro Focus itself fills
+those too with the byte of `DEFAULTBYTE`, as `--dialect MF` does. An item of level 01 or 77 which redefines another one, and has `SIGN SEPARATE`, is
 zero from the start with cobc 3.2, even if the other one has a `VALUE`. This is taken for a mistake, and
 not followed.
 
@@ -427,7 +427,11 @@ How the currency string is edited:
 - cobc 3.2 puts in only the symbol, which is followed for GnuCOBOL.
 - Without its second argument, `NUMVAL-C` takes the currency string for Micro Focus (HRLHLHPDF711) and "the currency symbol specified for the program" for IBM (p. 607); for GnuCOBOL, which does not tell, it is refused.
 
-Refused as well: a currency string with characters not in ASCII, in which numbers are edited here, and the Java backend, whose editing has the symbol for itself (the test `currency_signs` in cobaltite-interp).
+A currency string with characters which are not in ASCII, as `"€" WITH PICTURE SYMBOL "Q"`, is edited with the bytes which it has in the encoding of the source, for Micro Focus in `run`, compiled programs and Java (HRLHLHPDF205; the tutorial on `JSON GENERATE`, abk1742952287635). `JSON GENERATE` and `XML GENERATE` of such an item end the run, as of all characters beyond ASCII ([UXJ025](../../unspecified-behaviour.md#registered-points)). For IBM it is refused.
+
+- **A character of several bytes**, as the euro in UTF-8: "the number of characters" which it adds to the size of the item (HRLHLHPDF40G) does not tell whether these are bytes. The value can be used in `MOVE`, `DISPLAY`, comparisons and arithmetic. Each place which needs the length is refused before the run, unless [UDT066](../../unspecified-behaviour.md#registered-points) is `unguaranteed`, which counts bytes: `LENGTH OF`, an item behind it in its group, `REDEFINES`, a table, the record of a file, a `MOVE` of its group. `cobaltite layout` and the graph count bytes and mark the length as assumed.
+- **Without `PICTURE SYMBOL`** a sign of several bytes is refused ([UDT067](../../unspecified-behaviour.md#registered-points)); one of one byte, as the euro in windows-1252, is the symbol too. The length of an item with such a sign of several bytes is not known, and `cobaltite check` tells why.
+- Refused as well: such a string with `CHARSET"EBCDIC"` or `RUNTIME-ENCODING`, and in an item of `USAGE NATIONAL`.
 
 Where the sign of the argument of `NUMVAL-F` and `TEST-NUMVAL-F` can be, the rule `run.numval-f-sign` decides. For IBM it is `"before"` and for Micro Focus `"before-and-in-exponent"`: their pages draw the sign only before the number (p. 609 of SC27-8713-03; GUID-5166B535 and GUID-65449310), so `1.5-` and `12CR` are not numbers there, and `TEST-NUMVAL-F` gives the position of the sign. The diagram of Micro Focus has no way around the sign of the exponent: `1.5E+3` is a number, `1.5E3` is not, nor is one with more than 16 digits before an exponent ([what to change](../../using/strings-functions.md)). For GnuCOBOL it is `"before-or-after"`, measured with cobc 3.2 (`PROBE63`, with `-std=default`, `ibm` and `mf`): without an exponent the sign can come after the number, also as `CR` or `DB`, as for `NUMVAL`. The COBOL 85 standard has no `NUMVAL-F`; `ISO1985` has `"before"`, as IBM.
 

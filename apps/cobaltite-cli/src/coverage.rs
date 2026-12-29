@@ -73,14 +73,16 @@ impl SharedIds {
     }
 }
 
-/// The id of a procedure without its kind: `PROG/SEC`, `PROG/SEC/PARA` or `PROG//PARA`.
-fn procedure_path(program: &str, p: &Program, i: usize) -> String {
-    let name = p.procedures[i].to_uppercase();
-    match p.procedure_sections.get(i) {
-        Some((true, _)) => format!("{program}/{name}"),
-        Some((false, Some(s))) => format!("{program}/{}/{name}", p.procedures[*s].to_uppercase()),
+/// The ids of the procedures without their kind: `PROG/SEC`, `PROG/SEC/PARA` or `PROG//PARA`, with the names of the graph.
+fn procedure_paths(program: &str, p: &Program) -> Vec<String> {
+    let place = |i: usize| p.procedure_sections.get(i).copied().unwrap_or((false, None));
+    let names = cobaltite_graph::procedure_names(p.procedures.iter().enumerate().map(|(i, name)| (name.to_uppercase(), place(i).0, place(i).1)));
+    let path = |(i, name): (usize, &String)| match place(i) {
+        (true, _) => format!("{program}/{name}"),
+        (false, Some(s)) => format!("{program}/{}/{name}", names[s]),
         _ => format!("{program}//{name}"),
-    }
+    };
+    names.iter().enumerate().map(path).collect()
 }
 
 /// What a run of these programs counted: one entry for each, with its procedures, statements,
@@ -91,12 +93,13 @@ pub fn counted(programs: &[Program], files: &[std::path::PathBuf], texts: &[Stri
     for (i, p) in programs.iter().enumerate() {
         let file = &files[i];
         let id = program_ids[i].clone();
+        let paths = procedure_paths(&id, p);
         let counts = coverage.counts.get(i).map(Vec::as_slice).unwrap_or_default();
         let count = |probe: &Probe| p.probes.iter().position(|q| q == probe).and_then(|k| counts.get(k).copied()).unwrap_or(0);
         let procedures: Vec<Value> = (0..p.procedures.len())
             .map(|k| {
                 let kind = if p.procedure_sections.get(k).is_some_and(|s| s.0) { "section" } else { "paragraph" };
-                json!({ "id": format!("{kind}:{}", procedure_path(&id, p, k)), "position": position(&p.procedure_positions[k], file), "count": count(&Probe::Procedure(k)) })
+                json!({ "id": format!("{kind}:{}", paths[k]), "position": position(&p.procedure_positions[k], file), "count": count(&Probe::Procedure(k)) })
             })
             .collect();
         // Statements are numbered from 1 in each paragraph, or section, in the order of the source.
@@ -105,7 +108,7 @@ pub fn counted(programs: &[Program], files: &[std::path::PathBuf], texts: &[Stri
             .statements
             .iter()
             .map(|s| {
-                let owner = s.procedure.map_or_else(|| format!("{id}//"), |k| procedure_path(&id, p, k));
+                let owner = s.procedure.map_or_else(|| format!("{id}//"), |k| paths[k].clone());
                 let n = numbers.entry(owner.clone()).and_modify(|n| *n += 1).or_insert(1);
                 format!("statement:{owner}#{n}")
             })
@@ -369,6 +372,7 @@ pub fn templates(programs: &[Program], files: &[std::path::PathBuf], texts: &[St
     for (i, p) in programs.iter().enumerate() {
         let file = &files[i];
         let id = program_ids[i].clone();
+        let paths = procedure_paths(&id, p);
         let marker = |probe: &Probe| -> String {
             let k = p.probes.iter().position(|q| q == probe).unwrap_or(0);
             format!("@COUNT:{k}@")
@@ -376,7 +380,7 @@ pub fn templates(programs: &[Program], files: &[std::path::PathBuf], texts: &[St
         let procedures: Vec<Value> = (0..p.procedures.len())
             .map(|k| {
                 let kind = if p.procedure_sections.get(k).is_some_and(|s| s.0) { "section" } else { "paragraph" };
-                json!({ "id": format!("{kind}:{}", procedure_path(&id, p, k)), "position": position(&p.procedure_positions[k], file), "count": marker(&Probe::Procedure(k)) })
+                json!({ "id": format!("{kind}:{}", paths[k]), "position": position(&p.procedure_positions[k], file), "count": marker(&Probe::Procedure(k)) })
             })
             .collect();
         let mut numbers = std::collections::HashMap::new();
@@ -384,7 +388,7 @@ pub fn templates(programs: &[Program], files: &[std::path::PathBuf], texts: &[St
             .statements
             .iter()
             .map(|s| {
-                let owner = s.procedure.map_or_else(|| format!("{id}//"), |k| procedure_path(&id, p, k));
+                let owner = s.procedure.map_or_else(|| format!("{id}//"), |k| paths[k].clone());
                 let n = numbers.entry(owner.clone()).and_modify(|n| *n += 1).or_insert(1);
                 format!("statement:{owner}#{n}")
             })
@@ -545,12 +549,13 @@ pub fn dumpable(programs: &[Program], files: &[std::path::PathBuf], texts: &[Str
     for (i, p) in programs.iter().enumerate() {
         let file = &files[i];
         let id = program_ids[i].clone();
+        let paths = procedure_paths(&id, p);
         let mut numbers = std::collections::HashMap::new();
         let ids: Vec<String> = p
             .statements
             .iter()
             .map(|s| {
-                let owner = s.procedure.map_or_else(|| format!("{id}//"), |k| procedure_path(&id, p, k));
+                let owner = s.procedure.map_or_else(|| format!("{id}//"), |k| paths[k].clone());
                 let n = numbers.entry(owner.clone()).and_modify(|n| *n += 1).or_insert(1);
                 format!("statement:{owner}#{n}")
             })

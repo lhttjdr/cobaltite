@@ -918,7 +918,7 @@ fn number_arg(v: &Value, at: Pos) -> Done<Number> {
     match v {
         Value::Number(n) => Ok(n.clone()),
         Value::Integer(i, _) => Ok(Number::from_i32(*i)),
-        Value::Text(s) | Value::Char(s) => convert::parse_number(s, &Nls::default()).map_err(|_| value_error(None, at)),
+        Value::Text(s) | Value::Char(s) => convert::parse_number(s, &Nls::session()).map_err(|_| value_error(None, at)),
         _ => Err(not_yet("this value as a NUMBER")),
     }
 }

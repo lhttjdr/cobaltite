@@ -38,6 +38,7 @@ fn shown(o: &Output) -> String {
 fn names() -> Vec<String> {
     let mut names: Vec<String> = fs::read_dir(PROGRAMS).unwrap().flatten().filter_map(|e| e.file_name().to_str()?.strip_suffix(".cbl").map(String::from)).collect();
     names.sort();
+    assert!(names.len() >= 140, "only {} programs in {PROGRAMS}", names.len());
     names
 }
 
@@ -150,6 +151,13 @@ fn with_database(work: &Path, name: &str, interpreter: bool) -> PathBuf {
     path
 }
 
+/// What `run` writes to standard error with the program `name`, and the warnings of it, which compiled programs and Java write too.
+fn notes_of(name: &str) -> (String, String) {
+    let notes = fs::read_to_string(Path::new(PROGRAMS).join(format!("{name}.err"))).unwrap_or_default().replace("\r\n", "\n");
+    let warnings = notes.lines().filter(|l| l.starts_with("warning: ")).map(|l| format!("{l}\n")).collect();
+    (notes, warnings)
+}
+
 /// What `with_the_database_and_with_the_answers` says of the program `name`, if anything.
 fn with_the_database_one(name: &str, work: &Path, options: &[String]) -> Vec<String> {
     let mut wrong = Vec::new();
@@ -198,11 +206,11 @@ fn with_the_database_one(name: &str, work: &Path, options: &[String]) -> Vec<Str
         ("compiled with the interpreter of PL/SQL beside the database", interpreted_compiled.as_ref()),
     ];
     // With `<name>.err` that is what `run` writes to standard error besides, such as the note of
-    // the rules which are only assumed; compiled programs write nothing there.
-    let notes = fs::read_to_string(Path::new(PROGRAMS).join(format!("{name}.err"))).unwrap_or_default().replace("\r\n", "\n");
+    // the rules which are only assumed; compiled programs write its warnings only.
+    let (notes, warnings) = notes_of(name);
     for (how, o) in all.into_iter().filter_map(|(how, o)| Some((how, o?))) {
         let o = shown(o);
-        let errors = if how.starts_with("compiled") { "" } else { notes.as_str() };
+        let errors = if how.starts_with("compiled") { &warnings } else { &notes };
         if o != format!("exit Some(0)\n--- out\n{expected}--- errors\n{errors}") {
             wrong.push(format!("{name} {how}:\n{o}"));
         }
@@ -344,7 +352,7 @@ fn in_java_one(name: &str, work: &Path, jar: &Path, separator: &str) -> Vec<Stri
     let check = |wrong: &mut Vec<String>, name: &str, how: &str, o: &Output, expected: &str| match refused_in_java(name, how) {
         Some(why) if o.status.success() || !String::from_utf8_lossy(&o.stderr).contains(why) => wrong.push(format!("{name} in Java {how} is not refused with \"{why}\":\n{}", shown(o))),
         Some(_) => {}
-        None if shown(o) != format!("exit Some(0)\n--- out\n{expected}--- errors\n") => wrong.push(format!("{name} in Java {how}:\n{}", shown(o))),
+        None if shown(o) != format!("exit Some(0)\n--- out\n{expected}--- errors\n{}", notes_of(name).1) => wrong.push(format!("{name} in Java {how}:\n{}", shown(o))),
         None => {}
     };
     let answers = Path::new(PROGRAMS).join(format!("{name}.toml"));
@@ -437,9 +445,22 @@ fn refused_one(name: &str, work: &Path, options: &[String]) -> Vec<String> {
 /// The programs of `tests/oracle-refused` which are refused in Java as well, through JDBC, as the
 /// Java runtime has the same rule (`CobolSql.java`).
 const REFUSED_ALSO_IN_JAVA: &[&str] = &[
+    "columns-fewer",
+    "fetch-after-no-number",
+    "fetch-after-too-large",
     "lob-write-first-twice",
     "lob-write-next-no-first",
     "lob-write-next-offset",
+    "long-comp1",
+    "long-comp2",
+    "long-number",
+    "long-picx",
+    "long-second",
+    "long-second-row",
+    "long-sqlda-decimal",
+    "long-varchar",
+    "long-varnum",
+    "negative-unsigned",
     "picn-clob",
     "picn-descriptor-char",
     "picn-descriptor-mixed",
@@ -460,11 +481,18 @@ const REFUSED_ALSO_IN_JAVA: &[&str] = &[
     "raw-table-block",
     "raw-variable-later",
     "raw-variable-mixed",
-    "samecharset-number",
     "sqltext-other-set",
+    "sqlwarn-group-insert",
+    "sqlwarn-no-where",
+    "sqlwarn-release-8",
     "text-block-warned",
+    "text-number-double",
+    "text-number-form",
+    "text-number-message",
+    "text-number-type",
     "twocodes",
     "twocodes2",
+    "unsafe-null-picx",
     "varraw-rest",
 ];
 
@@ -491,8 +519,16 @@ fn java_command(name: &str, source: &Path, args: &[String], database: &Path, wor
         return Err(format!("not translated\n{}", shown(&translated)));
     }
     let sources: Vec<PathBuf> = fs::read_dir(&folder).unwrap().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "java")).collect();
-    let main = sources.iter().find(|p| fs::read_to_string(p).unwrap().contains("public static void main(")).and_then(|p| p.file_stem()).map(|s| s.to_string_lossy().into_owned());
-    let main = main.ok_or("no class with main")?;
+    // Each program has a main: the first of the source is started, as `run` does.
+    let mains: Vec<String> = sources.iter().filter(|p| fs::read_to_string(p).unwrap().contains("public static void main(")).filter_map(|p| p.file_stem()).map(|s| s.to_string_lossy().into_owned()).collect();
+    let plain = |s: &str| s.chars().filter(char::is_ascii_alphanumeric).collect::<String>().to_ascii_uppercase();
+    let text = String::from_utf8_lossy(&fs::read(source).unwrap()).to_ascii_uppercase();
+    let first = text.split_once("PROGRAM-ID.").and_then(|(_, rest)| rest.split_whitespace().next()).map(plain);
+    let main = match &mains[..] {
+        [] => return Err("no class with main".to_string()),
+        [one] => one.clone(),
+        several => several.iter().find(|m| Some(plain(m)) == first).cloned().ok_or_else(|| format!("which class is the first program, {first:?}, of {several:?}"))?,
+    };
     let made = Command::new("javac").args(["-J-XX:-UsePerfData", "-encoding", "UTF-8", "-nowarn", "-d"]).arg(&folder).args(&sources).output().expect("javac has to be on the PATH");
     if !made.status.success() {
         return Err(format!("not compiled by javac\n{}", shown(&made)));
@@ -1247,10 +1283,71 @@ fn refused_with_the_database() {
     let options = native::options().unwrap_or_else(|why| panic!("{why}"));
     let mut names: Vec<String> = fs::read_dir(REFUSED).unwrap().flatten().filter_map(|e| e.file_name().to_str()?.strip_suffix(".cbl").map(String::from)).collect();
     names.sort();
+    assert!(names.len() >= 66, "only {} programs in {REFUSED}", names.len());
     // A program at a time before; now the programs which share no table at once, each with its
     // own files, and the messages in the order of the names as before.
     let wrong = about_each_program(Path::new(REFUSED), &names, |name| refused_one(name, &work, options));
     assert!(wrong.is_empty(), "{} of {} programs are not refused as they should be:\n{}", wrong.len(), names.len(), wrong.join("\n\n"));
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// The programs of the rows with the state `defect` in design/cases/procobol-host-variables.tsv: `<id>.out` is what the
+/// program should show, or `<id>.why` what the message which should refuse it has, both from the page of the row.
+const DEFECTS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/oracle-defects");
+
+/// Whether the program `name` of `folder` does what its `.out` or `.why` says with `run`, compiled and in Java; else
+/// what it does.
+fn does_what_the_page_says(folder: &Path, name: &str, work: &Path, options: &[String]) -> Result<(), String> {
+    let source = folder.join(format!("{name}.cbl"));
+    let read = |extension: &str| fs::read_to_string(folder.join(format!("{name}.{extension}"))).ok();
+    let (out, why) = (read("out"), read("why"));
+    let right = |o: &Output| match &why {
+        Some(why) => !o.status.success() && String::from_utf8_lossy(&o.stderr).contains(why.trim()),
+        None => o.status.success() && Some(String::from_utf8_lossy(&o.stdout).into_owned()) == out,
+    };
+    let more: Vec<String> = read("args").unwrap_or_default().split_whitespace().map(String::from).collect();
+    let database = with_database(work, name, false);
+    let ran = cobaltite().arg("run").arg("--input").arg(&database).args(&more).arg(&source).current_dir(work).output().unwrap();
+    let program = work.join(name);
+    let mut compiled = cobaltite().arg("compile").args(options).args(&more).arg(&source).arg("-o").arg(&program).output().unwrap();
+    if compiled.status.success() {
+        compiled = Command::new(&program).env("COBALTITE_INPUT", &database).current_dir(work).output().unwrap();
+    }
+    for (how, o) in [("run", &ran), ("compiled", &compiled)] {
+        if !right(o) {
+            return Err(format!("{name} {how}:\n{}", shown(o)));
+        }
+    }
+    match refused_in_java_one(name, &source, &more, &database, work) {
+        Ok(o) if right(&o) => Ok(()),
+        Ok(o) => Err(format!("{name} in Java:\n{}", shown(&o))),
+        Err(e) if why.as_ref().is_some_and(|w| e.contains(w.trim())) => Ok(()),
+        Err(e) => Err(format!("{name} in Java: {e}")),
+    }
+}
+
+/// A row with the state `defect` is still one: when its program does what the page says, the row gets the state `ok`,
+/// and the program goes to `tests/oracle` or `tests/oracle-refused`. That each such row has its program and each
+/// program its row: `tests/design_cases.rs` of cobaltite-rules.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn defects_with_the_database() {
+    let _serially = COBALTITE_PROGRAM_TABLES.lock().unwrap_or_else(|e| e.into_inner());
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-defects-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let options = native::options().unwrap_or_else(|why| panic!("{why}"));
+    // One which is right, so that a database which does not answer is not taken for defects.
+    does_what_the_page_says(Path::new(PROGRAMS), "hostnum", &work, options).unwrap_or_else(|e| panic!("{e}"));
+    let mut names: Vec<String> = fs::read_dir(DEFECTS).unwrap().flatten().filter_map(|e| e.file_name().to_str()?.strip_suffix(".cbl").map(String::from)).collect();
+    names.sort();
+    let right = about_each_program(Path::new(DEFECTS), &names, |name| match does_what_the_page_says(Path::new(DEFECTS), name, &work, options) {
+        Ok(()) => vec![name.to_uppercase()],
+        Err(how) => {
+            println!("{how}");
+            Vec::new()
+        }
+    });
+    assert!(right.is_empty(), "no defects any more: {}: give their rows in design/cases/procobol-host-variables.tsv the state `ok` and move their programs to tests/oracle or tests/oracle-refused", right.join(", "));
     fs::remove_dir_all(&work).unwrap();
 }
 
@@ -1440,7 +1537,7 @@ fn typed_at(command: &mut Command, typed: &[u8]) -> Output {
 }
 
 /// The sample programs of the guide, with `run`, each after the tables are made again: each
-/// displays what `tests/oracle-samples/<name>.out` has. Skipped where the guide is not there.
+/// displays what `tests/oracle-samples/<name>.out` has. Without the guide it fails.
 /// `<program>-<case>` is another input of the program. Sample Programs 10 and 12 take any statement
 /// (Pro*COBOL Programmer's Guide 10.2, 11-34, 10-22): with an INSERT, UPDATE, DELETE or CREATE TABLE, OPEN
 /// executes it (11-22), DESCRIBE finds no select-list items (11-25), and SQLERRD(3) has the rows; these cases
@@ -1448,13 +1545,10 @@ fn typed_at(command: &mut Command, typed: &[u8]) -> Output {
 #[test]
 #[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
 fn samples_of_the_guide() {
-    let guide = match guide() {
-        Ok(g) => g,
-        Err(why) => {
-            println!("skipped: {why}");
-            return;
-        }
-    };
+    let guide = guide().unwrap_or_else(|why| panic!("{why}"));
+    let expected: Vec<String> = fs::read_dir(SAMPLES).unwrap().flatten().filter_map(|e| e.file_name().to_str()?.strip_suffix(".out").map(String::from)).collect();
+    let without: Vec<&str> = SAMPLE_PROGRAMS.iter().map(|(_, n)| *n).filter(|n| !expected.iter().any(|e| e.split('-').next() == Some(*n))).collect();
+    assert!(without.is_empty(), "programs of SAMPLE_PROGRAMS without a .out in {SAMPLES}: {without:?}");
     let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-samples-{}", std::process::id()));
     fs::create_dir_all(&work).unwrap();
@@ -1487,9 +1581,7 @@ fn samples_of_the_guide() {
         if std::env::var_os("COBALTITE_WRITE_SAMPLES").is_some() {
             fs::write(Path::new(SAMPLES).join(format!("{name}.out")), String::from_utf8_lossy(&o.stdout).as_ref()).unwrap();
         }
-        // Its salaries are COMP-2 items which the database fills, and how a number becomes such an item is only assumed for IBM.
-        let told = if program == "sample9" { "What the program does may depend on rules which are only assumed: run.moved-floats\n" } else { "" };
-        if got != format!("exit Some(0)\n--- out\n{expected}--- errors\n{told}") {
+        if got != format!("exit Some(0)\n--- out\n{expected}--- errors\n") {
             wrong.push(format!("{name}:\n{got}"));
         }
         if program == name {
@@ -1530,8 +1622,8 @@ fn samples_of_the_guide() {
 /// did not commit (Pro*COBOL Developer's Guide 26, 3.5, 3.6, 3.9). So on Windows (CSTOP "is not available on UNIX")
 /// CSTOP is taken and changes nothing, as each way of running a program does that rollback: a COBSQL program with
 /// CSTOP inserts a row and then ends with a
-/// run-time error (OPEN of a file which is not there, no FILE STATUS), with a refusal (bytes which are no
-/// character of AL32UTF8, as `samecharset-number` of `tests/oracle-refused`), or with STOP RUN and no COMMIT,
+/// run-time error (OPEN of a file which is not there, no FILE STATUS), with a refusal (a text beyond the
+/// range of a NUMBER for a number, as `text-number-form` of `tests/oracle-refused`), or with STOP RUN and no COMMIT,
 /// `run`, compiled and in Java (JDBC). After each a session of its own finds no row, and can lock the table at
 /// once, so the transaction is over; after a COMMIT and the same error the row is there.
 #[test]
@@ -1590,11 +1682,11 @@ fn cstop_abnormal_end_rolls_back_kzt1742952534548() {
         path
     };
     let open = "    OPEN INPUT ABSENT-FILE.";
-    let not_a_character = ["    EXEC SQL SELECT UTL_RAW.CAST_TO_VARCHAR2(", "        HEXTORAW('E38182FF')) INTO :NUM FROM DUAL END-EXEC."];
+    let not_known = ["    EXEC SQL SELECT '1E126' INTO :NUM FROM DUAL END-EXEC."];
     // The name, how it ends, what standard error has, and whether the row is kept.
     let endings: [(&str, Vec<&str>, Option<i32>, &str, u64); 4] = [
         ("CSTOPERR", vec![open], Some(3), "status 35", 0),
-        ("CSTOPREF", not_a_character.to_vec(), Some(3), "no character of AL32UTF8", 0),
+        ("CSTOPREF", not_known.to_vec(), Some(3), "beyond the range of a NUMBER", 0),
         ("CSTOPRUN", vec![], Some(0), "", 0),
         ("CSTOPCOM", vec!["    EXEC SQL COMMIT END-EXEC.", open], Some(3), "status 35", 1),
     ];
@@ -2069,7 +2161,7 @@ fn a_text_bind_sized_to_its_value_guid_2a4c92cd() {
         ("clob", 40000, printed(&[], ok, 1, Some(40000))),
         ("returning", 9000, printed(&["RETURNED 0000009000"], ok, 1, Some(9000))),
         ("returning", 40000, printed(&["RETURNED 0000000000"], long, 0, None)),
-        // OPEN of 40000 ends with ORA-01461 and leaves the cursor not open (below, after the cases which Java refuses).
+        // OPEN of 40000 ends with ORA-01460 and leaves the cursor not open (below, after the cases which Java refuses).
         ("open", 9000, printed(&["FETCHED 0000009000"], ok, 0, None)),
         ("table", 9000, printed(&[], ok, 2, Some(9000))),
         ("table", 40000, printed(&[], long, 0, None)),
@@ -2156,14 +2248,14 @@ fn a_text_bind_sized_to_its_value_guid_2a4c92cd() {
         }
     }
     // OPEN of a cursor with a text of more than 32767 bytes (C1), or in run with a PIC N of more than 32764 bytes of UTF-8 (C2,
-    // which Java refuses above), ends with ORA-01461, as SQL takes the bind as a LONG, and leaves the cursor not open. The FETCH
+    // which Java refuses above), ends with ORA-01460, by the row fetched ahead (PREFETCH, 14-26), and leaves the cursor not open. The FETCH
     // which follows is then the point USQ077 (T0552; Pro*COBOL Programmer's Guide 10.2, 5-11, E-10: a program cannot fetch from
     // a closed cursor), refused by default when it is reached, in run and in Java; with `USQ077=unguaranteed` it ends with
     // ORA-01001 "invalid cursor" (Oracle Database Error Messages 19, 72-13), with a warning, and no row is kept.
     let failed_open = [("open", 40000, "C1", true), ("nopen", 33000, "C2", false)];
     for (how, n, cursor, in_java) in failed_open {
         let source = program(n, how);
-        let place = format!("FETCH {cursor} INTO :N, as the cursor {cursor} is not open: it was not opened, or its OPEN failed");
+        let place = format!("FETCH {cursor} INTO :N, as the cursor {cursor} is not open: its OPEN, which fetches rows ahead and has their errors, ended with ORA-01460");
         for java in [false, true] {
             if java && !in_java {
                 continue;
@@ -2355,11 +2447,11 @@ fn a_text_bind_cut_in_a_host_table_usq056_t0535() {
 
 /// T0569: the elements of a host table of VARCHAR2 in a block of PL/SQL (Pro*COBOL Programmer's Guide 10.2, 6-10 to 6-13; PICX=VARCHAR2,
 /// 4-34 to 4-37) go with the size which the longest of them and their declared length (4-7, 4-8) need, as the OCI Programmer's Guide
-/// 19c, GUID-2A4C92CD leaves the size of a bind to the program: 8000 characters of NLS_LANG, else the most within 32767 bytes, the most
+/// 19c, GUID-2A4C92CD leaves the size of a bind to the program: 8000 characters of NLS_LANG, else 32767 bytes, the most
 /// of a VARCHAR2 of PL/SQL (PL/SQL Language Reference 19, "VARCHAR2 Data Type"). Before, an element of more than the bytes of 8000
 /// characters ended run with DPI-1019. Each program has two elements of a PIC X(n), gives the length of the first and gets n bytes
-/// into the second; `run` and Java have to show the same, at databases in AL32UTF8 and JA16SJIS. A longer element than whole
-/// characters of NLS_LANG have room for in 32767 bytes, and a CHARF of more than 32767, is refused before the block, at the default
+/// into the second; `run` and Java have to show the same, at databases in AL32UTF8 and JA16SJIS. An element or a CHARF of more
+/// than 32767 bytes is refused before the block, at the default
 /// level and with `unguaranteed` (a limit of the client, no point of the policy).
 ///
 /// "over", a PIC X(10) which gets 9000 bytes: both get the whole value and cut it to the ten of the element (26, 6.1.3.2). At the database in AL32UTF8 the JDBC driver binds the table, which it takes only once in a
@@ -2399,7 +2491,9 @@ fn an_element_of_a_host_table_sized_to_it_t0569() {
         ("AL32UTF8", "AL32UTF8", 8001, "both"),
         ("AL32UTF8", "AL32UTF8", 32001, "both"),
         ("AL32UTF8", "AL32UTF8", 32764, "both"),
-        ("AL32UTF8", "AL32UTF8", 32765, "refused"),
+        ("AL32UTF8", "AL32UTF8", 32766, "both"),
+        ("AL32UTF8", "AL32UTF8", 32767, "java"),
+        ("AL32UTF8", "AL32UTF8", 32768, "refused"),
         // A CHARF is a CHAR of its bytes (6.6 GUID-F737A34F).
         ("AL32UTF8", "AL32UTF8", 32768, "charf"),
         ("AL32UTF8", "AL32UTF8", 32767, "charf-java"),
@@ -2408,7 +2502,8 @@ fn an_element_of_a_host_table_sized_to_it_t0569() {
         ("JA16SJIS", "JA16SJIS", 10000, "both"),
         ("JA16SJIS", "JA16SJIS", 16001, "both"),
         ("JA16SJIS", "JA16SJIS", 32766, "both"),
-        ("JA16SJIS", "JA16SJIS", 32767, "refused"),
+        ("JA16SJIS", "JA16SJIS", 32767, "both"),
+        ("JA16SJIS", "JA16SJIS", 32768, "refused"),
     ];
     let jars = [jdbc::ojdbc(), jdbc::orai18n()];
     let mut wrong = Vec::new();
@@ -2452,12 +2547,9 @@ fn an_element_of_a_host_table_sized_to_it_t0569() {
         };
         let runs = if at == "AL32UTF8" { vec![&by_elements, &source] } else { vec![&source] };
         let printed = |last: &str| format!("exit Some(0)\n--- out\nBEFORE\n 000000000 {n:09} a {last}|\n--- errors\n");
-        let most = if set == "AL32UTF8" { 32764 } else if set == "JA16SJIS" { 32766 } else { 32767 };
         let both = format!(
-            "not supported with a database yet: the element 1 of the host table of the bind variable 2 of a block of PL/SQL has {n} bytes, more than the {} of \
-             the largest buffer of whole characters of NLS_LANG with which Cobaltite binds an element of a PL/SQL table, which has at most 32767 bytes (PL/SQL \
-             Language Reference 19, \"VARCHAR2 Data Type\"; T0569)",
-            if how == "charf" { 32767 } else { most }
+            "not supported with a database yet: the element 1 of the host table of the bind variable 2 of a block of PL/SQL has {n} bytes, more than the 32767 of \
+             an element of a PL/SQL table of VARCHAR2 or CHAR (PL/SQL Language Reference 19, \"VARCHAR2 Data Type\")"
         );
         let alone = match how {
             "java" | "charf-java" => format!("not supported in Java yet: the element 1 of the host table of the bind variable 2 of a block of PL/SQL has {n} bytes, more than the 32766"),
@@ -2497,7 +2589,7 @@ fn an_element_of_a_host_table_sized_to_it_t0569() {
             continue;
         }
         // As an argument IN OUT the elements come back with exactly the bytes of the bind, which may be cut (USQ056).
-        let whole = runs.len() > 1 && gives == 0;
+        let whole = runs.len() > 1 && gives == 0 && set != at;
         if whole {
             let refusal = format!("a block of PL/SQL gave a text bind variable a value which came back with {n} bytes");
             refuses("run", &t0535_way(&source, &[option], false, None, &database, &work), &refusal);
@@ -2505,14 +2597,14 @@ fn an_element_of_a_host_table_sized_to_it_t0569() {
                 refuses("java", &java(None), &refusal);
             }
         }
-        let expected = printed(if whole { "aa" } else { "cd" });
+        let expected = printed(if gives == 0 { "aa" } else { "cd" });
         for source in if whole { &runs[..1] } else { &runs[..] } {
             let ran = shown(&t0535_way(source, &[option], false, None, &database, &work));
             if expected != ran {
                 wrong.push(format!("{} {how} run, expected\n{expected}\n{ran}", source.display()));
             }
         }
-        if !whole {
+        if !whole && how != "java" {
             let translated = shown(&java(None));
             if translated != expected {
                 wrong.push(format!("{name} {how} java, expected\n{expected}\n{translated}"));
@@ -4969,16 +5061,15 @@ fn a_shared_cursor_with_binds_of_other_lengths_t0605() {
         db.commit().unwrap();
         rows
     };
-    for (set, widest) in [("US7ASCII", 1), ("AL32UTF8", 4), ("JA16SJIS", 2)] {
+    for set in ["US7ASCII", "AL32UTF8", "JA16SJIS"] {
         let database = work.join(format!("database-{set}.toml"));
         fs::write(&database, format!("format = 1\nenvironment = {{ NLS_LANG = \"AMERICAN_AMERICA.{set}\", NLS_NCHAR = \"AL16UTF16\" }}\n\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\nplsql = \"database\"\n")).unwrap();
         // Left out, as Java refuses them before the statement is sent: a CHARF of more than 32766 characters in SQL (ORA-17157 of
         // the JDBC driver, tests/oracle/indminus2-long.cbl) and of more than 32767 bytes in a block
-        // (`a_text_in_the_set_of_the_database_t0605`), and in a block a text of more than the 32767 bytes of the buffer of ODPI-C
-        // which is not dynamic, of whole characters of NLS_LANG (`text_chars`), which run sends as a LONG
+        // (`a_text_in_the_set_of_the_database_t0605`), and in a block a text of more than 32767 bytes, which run sends as a LONG
         // (`a_text_bind_sized_to_its_value_guid_2a4c92cd`).
         let charf = |_: &str, n: usize| n > 32766;
-        let varchar2 = move |name: &str, n: usize| name == "BLK" && n > 32767 / widest * widest;
+        let varchar2 = move |name: &str, n: usize| name == "BLK" && n > 32767;
         let none = |_: &str, _: usize| false;
         let modes: [(&str, bool, &[usize], &[&str], &dyn Fn(&str, usize) -> bool); 3] = [
             ("charf", false, texts, &[], &charf),
@@ -5930,8 +6021,8 @@ fn a_longer_value_read_back_in_a_block_6_1_3_2() {
 }
 
 /// T0570: at the ends of the 32767 bytes of a VARCHAR2 of PL/SQL (OCI Programmer's Guide 19c, GUID-2A4C92CD), with NLS_LANG in the set
-/// of the database, AL32UTF8. A PIC X(32767) with PICX=VARCHAR2 gets 32764 bytes, the 8191 characters of its bind, and a value of
-/// 32765 is ORA-06502, in run, a compiled program and Java, and by the interpreter as by the database. A PIC X of 40000 bytes full
+/// of the database, AL32UTF8. A PIC X(32767) with PICX=VARCHAR2 gets all its bytes, "the number of bytes specified for the output host
+/// variable" (Pro*COBOL Developer's Guide 26, 4.1.2.20), in run, a compiled program and Java, and by the interpreter as by the database (T0908). A PIC X of 40000 bytes full
 /// of text is a LONG for Oracle: with `plsql = "interpreter"` run and a compiled program refuse the block before it runs, and the
 /// example of docs/using/input/interpreters.md, `plsql = "database"`, runs it (Java refuses it there, as not supported yet).
 #[test]
@@ -5943,8 +6034,8 @@ fn a_text_at_the_most_of_a_varchar2_of_plsql_guid_2a4c92cd() {
     let options = ["--precompiler-option", "PICX=VARCHAR2"].map(String::from);
     let hosts = ["01 CODE PIC -9(9).", "01 N PIC S9(9) COMP-5 VALUE 0.", "01 BIG PIC X(32767) VALUE \"q\".", "01 LNG PIC X(40000) VALUE ALL \"a\"."];
     let mut most = Vec::new();
-    for n in [32764, 32765] {
-        most.extend([format!("    EXEC SQL EXECUTE BEGIN :BIG := RPAD('a', {n}, 'b');"), "    END; END-EXEC.".into(), "    MOVE SQLCODE TO CODE.".into(), "    DISPLAY BIG(32763:3) \"|\" CODE.".into()]);
+    for n in [32764, 32765, 32767] {
+        most.extend([format!("    EXEC SQL EXECUTE BEGIN :BIG := RPAD('a', {n}, 'b');"), "    END; END-EXEC.".into(), "    MOVE SQLCODE TO CODE.".into(), "    DISPLAY BIG(32763:5) \"|\" CODE.".into()]);
     }
     let long = ["    EXEC SQL EXECUTE BEGIN", "      IF :LNG IS NULL THEN :N := 1; ELSE :N := 2; END IF;", "    END; END-EXEC.", "    DISPLAY N."].map(String::from).to_vec();
     let mut wrong = Vec::new();
@@ -5966,7 +6057,7 @@ fn a_text_at_the_most_of_a_varchar2_of_plsql_guid_2a4c92cd() {
             for (how, o) in ways {
                 // What it prints, and why it ends, where the block is refused.
                 let (printed, refused) = match (name, plsql, how) {
-                    ("most", ..) => ("BEFORE\nbb |000000000\nbb |-000006502\n", None),
+                    ("most", ..) => ("BEFORE\nbb   |000000000\nbbb  |000000000\nbbbbb|000000000\n", None),
                     (_, "database", "run" | "compiled") => ("BEFORE\n0000000002\n", None),
                     (_, _, "Java") => ("BEFORE\n", Some("32767 bytes")),
                     _ => ("BEFORE\n", Some("not supported yet in PL/SQL: the value of the text bind variable 1 of a block of PL/SQL or CALL has 40000 bytes")),
@@ -5998,7 +6089,7 @@ fn a_text_at_the_most_of_a_varchar2_of_plsql_guid_2a4c92cd() {
 ///
 /// At databases in AL32UTF8 and JA16SJIS, with texts of one, two (X'82A0' of JA16SJIS) and three bytes: the bytes which come back, a DATE
 /// into such a bind (PLS-00382 for a bind of more than 32767 bytes), CALL of a procedure and of a function with INTO, and the point
-/// USQ056 at the end of the larger bind, 32767 bytes in US7ASCII and 32766 in JA16SJIS, at the default level and with `measured`. Run
+/// USQ056 at the end of the larger bind, 32767 bytes, at the default level and with `measured`. Run
 /// and Java alike.
 #[test]
 #[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
@@ -6034,7 +6125,10 @@ fn a_text_bind_of_a_block_has_the_declared_length_t0571() {
         ("AL32UTF8", "US7ASCII", "61", 40000, "block 32766", 32766, None),
         ("AL32UTF8", "US7ASCII", "61", 32767, "block 32767", 32767, Some(32767)),
         ("AL32UTF8", "JA16SJIS", "82A0", 20000, "block 10000", 20000, None),
-        ("AL32UTF8", "JA16SJIS", "61", 32767, "block 32767", 32766, Some(32766)),
+        ("AL32UTF8", "JA16SJIS", "61", 32767, "block 32767", 32767, Some(32767)),
+        ("JA16SJIS", "JA16SJIS", "82A0", 32767, "block 16383", 32766, None),
+        ("JA16SJIS", "JA16SJIS", "61", 32767, "block 32767", 32767, None),
+        ("JA16SJIS", "AL32UTF8", "61", 32767, "block 32767", 32767, Some(32767)),
         ("AL32UTF8", "AL32UTF8", "E38182", 20000, "block 6666", 19998, None),
         ("JA16SJIS", "JA16SJIS", "61", 20000, "block 20000", 20000, None),
         ("JA16SJIS", "JA16SJIS", "82A0", 20000, "block 10000", 20000, None),
@@ -6053,10 +6147,10 @@ fn a_text_bind_of_a_block_has_the_declared_length_t0571() {
         ("AL32UTF8", "US7ASCII", "61", 20000, "into 4000", 4000, None),
         ("AL32UTF8", "US7ASCII", "61", 20000, "into 4001", 0, None),
         ("AL32UTF8", "US7ASCII", "61", 20000, "var 9000 VARCHAR2", 9000, None),
-        ("AL32UTF8", "US7ASCII", "61", 20000, "var 9000 STRING(20000)", 9000, None),
+        // With the LOW-VALUE right behind the text of STRING (4-7).
+        ("AL32UTF8", "US7ASCII", "61", 20000, "var 9000 STRING(20000)", 9001, None),
         ("JA16SJIS", "JA16SJIS", "82A0", 20000, "var 10000 VARCHAR2", 20000, None),
-        // The last byte is the LOW-VALUE of STRING (4-7).
-        ("JA16SJIS", "JA16SJIS", "82A0", 20000, "var 9500 STRING(20000)", 19000, None),
+        ("JA16SJIS", "JA16SJIS", "82A0", 20000, "var 9500 STRING(20000)", 19001, None),
     ];
     for (i, &(at, set, hex, size, how, back, point)) in given.iter().enumerate() {
         let Some((_, connect)) = databases.iter().find(|(d, _)| *d == at) else { continue };
@@ -6217,7 +6311,7 @@ fn a_varchar_with_a_short_length_field_usq096_t0634() {
 ///
 /// A VARRAW whose length field is less than its data, as an argument of a procedure: with an IN parameter it keeps all of its data, also
 /// with a length of 0; with IN OUT its rest is USQ078. The direction is asked before the block runs (`raw_reads` of to_database.rs), by
-/// compiling it only (PL/SQL Packages and Types Reference 19, GUID-9723D6EA). In a block with a host table it is not asked: USQ078. Java
+/// compiling it only (PL/SQL Packages and Types Reference 19, GUID-9723D6EA), in a block with a host table too (`table_reads`). Java
 /// refuses an IN argument of CALL, as the driver does not tell NULL from a value which stays (`calledBack`).
 #[test]
 #[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
@@ -6362,7 +6456,8 @@ fn a_raw_in_a_block_or_call_t0526() {
                     let o = ways(&source, java, None);
                     let refusal = match (procedure, how) {
                         ("R", "call") if java => Some("not supported in Java: what CALL leaves in the bind variable 1"),
-                        ("R", "block" | "dynamic" | "call") => None,
+                        // Asked of the database beside a host table too (`table_reads`).
+                        ("R", _) => None,
                         _ => Some("USQ078 unspecified.sql.varraw-rest"),
                     };
                     let right = match refusal {
@@ -6513,10 +6608,12 @@ fn a_host_table_which_a_block_only_gives_values_t0656() {
                 }
                 let source = work.join(format!("t0656-{set}-{kind}-given-{how}.cbl"));
                 fs::write(&source, t0535_program("T0656", &data, &statements)).unwrap();
+                // A NULL fills a VARCHAR2 with blanks (4-8).
+                let null = if kind == "text" { "    " } else { kept };
                 let elements: String = if how == "gap" {
-                    format!(" 0 {given}\n-1 {kept}\n 0 {given}\n")
+                    format!(" 0 {given}\n-1 {null}\n 0 {given}\n")
                 } else {
-                    (1..=3).map(|j| format!("{} {}\n", if j <= nulls { "-1" } else { " 0" }, if j == gets { given } else { kept })).collect()
+                    (1..=3).map(|j| format!("{} {}\n", if j <= nulls { "-1" } else { " 0" }, if j == gets { given } else if j <= nulls { null } else { kept })).collect()
                 };
                 let all = format!("exit Some(0)\n--- out\nBEFORE\n{elements}--- errors\n");
                 jobs.push(Box::new(move || {
@@ -6798,7 +6895,7 @@ fn the_mode_of_a_parameter_by_the_data_dictionary_guid_1f535054() {
 ///
 /// - one of CHARF, with NLS_LANG in JA16SJIS at a database in AL32UTF8, whose elements have different numbers of bytes there, as X'82A0'
 ///   has three, and one whose elements have 32767 there, one more than the driver takes; one whose elements have the same number is right;
-/// - one of EXEC SQL VAR STRING, which run binds as a table of CHAR and the JDBC driver as one of VARCHAR2.
+/// - one of EXEC SQL VAR CHARZ, which run binds as a table of CHAR and the JDBC driver as one of VARCHAR2. One of STRING is a table of VARCHAR2 (Table 6-1).
 #[test]
 #[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
 fn host_tables_of_char_which_java_refuses_in_a_block_guid_f737a34f() {
@@ -6816,7 +6913,7 @@ fn host_tables_of_char_which_java_refuses_in_a_block_guid_f737a34f() {
         "   05 E PIC X(4) OCCURS 2.",
         "   05 S PIC X(4) OCCURS 2.",
         "   05 L PIC X(21845) OCCURS 2.",
-        "EXEC SQL VAR S IS STRING(4) END-EXEC.",
+        "EXEC SQL VAR S IS CHARZ(4) END-EXEC.",
         "01 N PIC S9(9) COMP-5 VALUE 0.",
         "01 SHOWN PIC -9(4).",
     ];
@@ -6835,7 +6932,7 @@ fn host_tables_of_char_which_java_refuses_in_a_block_guid_f737a34f() {
             "LENGTH(:E(1)) + LENGTH(:E(2))",
             Some("whose elements have different numbers of bytes in the character set of the database, 5 and 4"),
         ),
-        ("string", "MOVE LOW-VALUES TO TS. MOVE \"A\" TO S(1)(1:1).", "LENGTH(:S(1))", Some("a host table of EXEC SQL VAR STRING or CHARZ in a block of PL/SQL")),
+        ("charz", "MOVE LOW-VALUES TO TS. MOVE \"A\" TO S(1)(1:1).", "LENGTH(:S(1))", Some("a host table of EXEC SQL VAR CHARZ or LONG in a block of PL/SQL")),
     ];
     for (name, moved, expression, refused) in cases {
         let mut statements: Vec<String> = format!("    {moved}").lines().map(String::from).collect();
@@ -6862,6 +6959,164 @@ fn host_tables_of_char_which_java_refuses_in_a_block_guid_f737a34f() {
         }
     }
     let _ = fs::remove_dir_all(&work);
+}
+
+/// A block which gives an element of a host table 32767 bytes, the most of a VARCHAR2 of PL/SQL (PL/SQL Language Reference 19, "VARCHAR2 Data Type"): run
+/// gets it whole; Java refuses it after the block, as its driver gives back at most 32766 bytes, and what the block did since its last COMMIT is
+/// undone. The element is at the only place of the table in the block, or at one of two. It is the first one, as one before it which gets no value would
+/// be NULL, without an indicator ORA-01405 (Pro*COBOL Programmer's Guide 10.2, 14-30).
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn an_element_of_32767_bytes_which_a_block_gives_t0908() {
+    use cobaltite_description::sql::database::Database;
+    let connect = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-t0908-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let mut db = cobaltite_description::sql::Oracle::new(connect.clone(), None);
+    db.connect("COBALTITE", "COBALTITE", None).unwrap_or_else(|e| panic!("COBALTITE/COBALTITE, which tools/oracle-db.sh makes: {e:?}"));
+    let _ = db.execute(&"DROP TABLE CBL_T0908G".into(), &mut []);
+    db.execute(&"CREATE TABLE CBL_T0908G (N NUMBER)".into(), &mut []).unwrap();
+    let database = work.join("database.toml");
+    fs::write(&database, format!("format = 1\nenvironment = {{ NLS_LANG = \"AMERICAN_AMERICA.AL32UTF8\" }}\n\n[database]\nkind = \"oracle:23\"\nconnect = \"{connect}\"\nplsql = \"database\"\n")).unwrap();
+    let data = ["01 TS.", "   05 ELEM PIC X(32767) OCCURS 2.", "01 N PIC S9(9) COMP-5 VALUE 0.", "01 SHOWN PIC -9(6)."];
+    let program = |name: &str, statements: &[&str]| {
+        let source = work.join(format!("{name}.cbl"));
+        fs::write(&source, t0535_program("T0908G", &data, &statements.iter().map(|s| format!("    {s}")).collect::<Vec<_>>())).unwrap();
+        source
+    };
+    let option = ["PICX=VARCHAR2"];
+    let count = program("count", &["EXEC SQL SELECT COUNT(*) INTO :N FROM CBL_T0908G END-EXEC.", "MOVE N TO SHOWN. DISPLAY SHOWN."]);
+    let mut wrong = Vec::new();
+    // How many rows are there after run, and after Java too.
+    for (name, read, rows) in [("alone", "", [" 000002", " 000003"]), ("read-too", ":N := LENGTHB(:ELEM(2));", [" 000005", " 000006"])] {
+        let source = program(name, &[
+            "MOVE SPACES TO TS. MOVE \"a\" TO ELEM(1)(1:1) ELEM(2)(1:1).",
+            "EXEC SQL EXECUTE BEGIN",
+            read,
+            "INSERT INTO CBL_T0908G VALUES (1); COMMIT;",
+            "INSERT INTO CBL_T0908G VALUES (2);",
+            ":ELEM(1) := RPAD('c', 32767, 'd'); END;",
+            "END-EXEC.",
+            "MOVE SQLCODE TO SHOWN.",
+            "DISPLAY SHOWN ELEM(1)(1:1) ELEM(1)(32767:1).",
+        ]);
+        let ran = t0535_way(&source, &option, false, None, &database, &work);
+        if !ran.status.success() || String::from_utf8_lossy(&ran.stdout) != "BEFORE\n 000000cd\n" {
+            wrong.push(format!("{name} run: {}", shown(&ran)));
+        }
+        let after = |wrong: &mut Vec<String>, way: &str, rows: &str| {
+            let counted = t0535_way(&count, &option, false, None, &database, &work);
+            if String::from_utf8_lossy(&counted.stdout) != format!("BEFORE\n{rows}\n") {
+                wrong.push(format!("{name}, rows after {way}, not {rows}: {}", shown(&counted)));
+            }
+        };
+        after(&mut wrong, "run", rows[0]);
+        let java = t0535_way(&source, &option, true, None, &database, &work);
+        let why = "gave an element of the host table of the bind variable";
+        let refused = String::from_utf8_lossy(&java.stderr).contains(why) && String::from_utf8_lossy(&java.stderr).contains("what the block did since its last COMMIT is taken back");
+        if java.status.success() || String::from_utf8_lossy(&java.stdout) != "BEFORE\n" || !refused {
+            wrong.push(format!("{name} Java: {}", shown(&java)));
+        }
+        after(&mut wrong, "Java", rows[1]);
+    }
+    let _ = db.execute(&"DROP TABLE CBL_T0908G".into(), &mut []);
+    let _ = fs::remove_dir_all(&work);
+    assert!(wrong.is_empty(), "{}", wrong.join("\n\n"));
+}
+
+/// The PL/SQL tables of the host tables of texts (Pro*COBOL Programmer's Guide 10.2, 6-11, Table 6-1; Developer's Guide 26, 6.6), with PICX=CHARF, at
+/// databases in AL32UTF8 and JA16SJIS, run and Java:
+///
+/// - STRING and VARCHAR are a table of VARCHAR2: an element has its own length, 3000 characters too with NLS_LANG in another set, what the block gives
+///   it has no blanks behind it, and a parameter TABLE OF VARCHAR2 takes it;
+/// - one passed to a parameter TABLE OF CHAR is ORA-06550 with PLS-00418 (array bind type must match PL/SQL table row type), as Oracle has it, and so
+///   is another error of the block with its own text, also where the table goes whole;
+/// - Java refuses a table as a whole where NLS_LANG and the database are in JA16SJIS, before the block;
+/// - CHARZ, a table of CHAR, whose element has more than 2000 characters of the widest of NLS_LANG in another set than the database is refused in run before
+///   the block, as Oracle gives it too small a LENGTH; one which the block only gives a value is not.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn host_tables_of_string_varchar_and_charz_in_a_block_6_11() {
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-table-6-1-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let data = [
+        "01 TS.",
+        "   05 S PIC X(3001) OCCURS 2.",
+        "   05 Z PIC X(3001) OCCURS 2.",
+        "EXEC SQL VAR S IS STRING(3001) END-EXEC.",
+        "EXEC SQL VAR Z IS CHARZ(3001) END-EXEC.",
+        "01 VT.",
+        "   05 V OCCURS 2.",
+        "      49 VL PIC S9(4) COMP-5.",
+        "      49 VA PIC X(20).",
+        "01 N PIC S9(9) COMP-5 VALUE 0.",
+        "01 SHOWN PIC -9(6).",
+        "01 CODE PIC -9(9).",
+        "01 TYPES PIC 9 VALUE 0.",
+        "01 NAMES PIC 9 VALUE 0.",
+    ];
+    let and = |of: &str, table: &str, more: &str| {
+        format!("DECLARE TYPE T IS TABLE OF {of}\nINDEX BY BINARY_INTEGER; K NUMBER;\nPROCEDURE P(A T) IS\nBEGIN K := LENGTH(A(1)); END;\nBEGIN P(:{table}); {more}\n:N := K; END;")
+    };
+    let to = |of: &str, table: &str| and(of, table, "");
+    // The name, the block, what is displayed (N, SQLCODE, S(2), whether SQLERRMC has PLS-00418 and PLS-00201), and what run and Java refuse, in a
+    // database set of NLS_LANG (0) or another (1). WHOLE: what Java refuses with NLS_LANG and the database in JA16SJIS.
+    type Refused = Option<&'static str>;
+    const WHOLE: &str = "in a block of PL/SQL other than by its elements";
+    let java_charz: Refused = Some("a host table of EXEC SQL VAR CHARZ or LONG in a block of PL/SQL");
+    let short: Refused = Some("has 3000 bytes and goes as a CHAR, with NLS_LANG in US7ASCII");
+    let cases: Vec<(&str, String, &str, [Refused; 2], Refused)> = vec![
+        ("length", "BEGIN :N := LENGTH(:S(1)); END;".into(), " 003000| 000000000|A|00", [None; 2], None),
+        ("given", "BEGIN :S(2) := 'ZZ'; :N := LENGTH(:S(2)); END;".into(), " 000002| 000000000|Z|00", [None; 2], None),
+        ("varying", "BEGIN :V(2) := :V(1) || 'ZZ'; :N := LENGTH(:V(2)); END;".into(), " 000005| 000000000|A|00", [None; 2], None),
+        ("varchar2", to("VARCHAR2(4000)", "S"), " 003000| 000000000|A|00", [None; 2], None),
+        ("char", to("CHAR(4000)", "S"), " 000000|-000006550|A|10", [None; 2], None),
+        ("varying-char", to("CHAR(20)", "V"), " 000000|-000006550|A|10", [None; 2], None),
+        ("wrong-whole", and("VARCHAR2(4000)", "S", "K := NO_SUCH_NAME;"), " 000000|-000006550|A|01", [None; 2], None),
+        ("wrong-read", "BEGIN :N := LENGTH(:S(1)) + NO_SUCH_NAME; END;".into(), " 000000|-000006550|A|01", [None; 2], None),
+        ("wrong", "BEGIN :S(1) := NO_SUCH_NAME; END;".into(), " 000000|-000006550|A|01", [None; 2], None),
+        ("charz", "BEGIN :N := LENGTH(:Z(1)); END;".into(), " 003000| 000000000|A|00", [None, short], java_charz),
+        ("charz-given", "BEGIN :Z(1) := 'ZZ'; :N := 1; END;".into(), " 000001| 000000000|A|00", [None; 2], java_charz),
+    ];
+    let mut wrong = Vec::new();
+    for (set, at) in database_of_each_set() {
+        for (other, client) in [(0, set), (1, "US7ASCII")] {
+            let database = work.join(format!("{set}-{client}.toml"));
+            fs::write(&database, format!("format = 1\nenvironment = {{ NLS_LANG = \"AMERICAN_AMERICA.{client}\" }}\n\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\nplsql = \"database\"\n")).unwrap();
+            for (name, block, shown_, by_run, by_java) in &cases {
+                let mut statements: Vec<String> = [
+                    "    MOVE LOW-VALUES TO TS.",
+                    "    MOVE ALL \"A\" TO S(1)(1:3000) Z(1)(1:3000).",
+                    "    MOVE \"A\" TO S(2)(1:1). MOVE \"A\" TO Z(2)(1:1).",
+                    // An output VARCHAR has its greatest length before the block (19, 6.4.3 GUID-823348E3; 10.2, 6-8).
+                    "    MOVE 3 TO VL(1). MOVE 20 TO VL(2). MOVE \"AAA\" TO VA(1) VA(2).",
+                    "    EXEC SQL EXECUTE",
+                ]
+                .map(String::from)
+                .to_vec();
+                statements.extend(block.lines().map(|l| format!("    {}", l.trim_start())));
+                statements.extend(["    END-EXEC.", "    MOVE N TO SHOWN. MOVE SQLCODE TO CODE.",
+                    "    INSPECT SQLERRMC TALLYING TYPES FOR ALL \"PLS-00418\"", "      NAMES FOR ALL \"PLS-00201\".", "    DISPLAY SHOWN \"|\" CODE \"|\" S(2)(1:1) \"|\" TYPES NAMES."].map(String::from));
+                let source = work.join(format!("{set}-{client}-{name}.cbl"));
+                let text = t0535_program("TABLES61", &data, &statements);
+                assert!(text.lines().all(|l| l.len() <= 72), "{text}");
+                fs::write(&source, text).unwrap();
+                let is_whole = block.contains("P(:") && set == "JA16SJIS" && other == 0;
+                for (java, refused) in [(false, by_run[other]), (true, if is_whole { Some(WHOLE) } else { *by_java })] {
+                    let out = t0535_way(&source, &["VARCHAR=YES"], java, None, &database, &work);
+                    let right = match refused {
+                        Some(why) => !out.status.success() && String::from_utf8_lossy(&out.stdout) == "BEFORE\n" && String::from_utf8_lossy(&out.stderr).contains(why),
+                        None => out.status.success() && String::from_utf8_lossy(&out.stdout) == format!("BEFORE\n{shown_}\n"),
+                    };
+                    if !right {
+                        wrong.push(format!("{set} {client} {name} {}: {}", if java { "Java" } else { "run" }, shown(&out)));
+                    }
+                }
+            }
+        }
+    }
+    let _ = fs::remove_dir_all(&work);
+    assert!(wrong.is_empty(), "{}", wrong.join("\n\n"));
 }
 
 /// The databases of the tests which need one in AL32UTF8 and one in JA16SJIS, by their character set.
@@ -7765,7 +8020,7 @@ fn a_host_table_of_raw_in_a_block_t0656() {
             let source = work.join(format!("t0656-{set}-long-{n}.cbl"));
             fs::write(&source, t0535_program("T0656", &data, &statements)).unwrap();
             for java in [false, true] {
-                let why = "the element 1 of the host table of the bind variable 2 of a block of PL/SQL has 32768 bytes, more than the 32767 of a RAW of PL/SQL (PL/SQL Language Reference 19, Table 3-1; T0656)";
+                let why = "the element 1 of the host table of the bind variable 2 of a block of PL/SQL has 32768 bytes, more than the 32767 of a RAW of PL/SQL (PL/SQL Language Reference 19, Table 3-1)";
                 let levels: &[Option<&str>] = if n == 32768 { &[None, Some("unguaranteed")] } else { &[None] };
                 for level in levels {
                     let o = ways(&source, java, *level);
@@ -8217,13 +8472,14 @@ fn a_text_in_the_set_of_the_database_t0605() {
         _ => n,
     };
     // The bytes of the bind of `run` for a value of `n` bytes: a CHAR of the characters of a CHARF, of its bytes in a block
-    // (`Oracle::bind_one`), and a VARCHAR2 as `text_chars` has it.
+    // (`Oracle::bind_one`), and a VARCHAR2 as `text_chars` has it, in a block `given_bytes`.
     let bind = |name: &str, picx: &str, set: &str, n: usize| {
         let w = widest(set);
         match picx {
             "CHARF" if name == "BLK" => n,
             "CHARF" => n * w,
             _ if n <= 8191 * w => 8191 * w,
+            _ if name == "BLK" && n <= 32767 => 32767,
             _ if n <= 32767 / w * w => 32767 / w * w,
             _ => n.div_ceil(w) * w,
         }
@@ -8452,6 +8708,60 @@ fn a_text_in_the_set_of_the_database_t0605() {
         db.disconnect().unwrap();
     }
     assert!(wrong.is_empty() && kept.is_empty(), "{}\n\n{}", kept.join("\n"), wrong.join("\n\n"));
+    let _ = fs::remove_dir_all(&work);
+}
+
+/// INSERT with SET, BY NAME and more than one row in VALUES (SQL Language Reference 23ai, chapter 18) in run and Java at a database of 23ai: scalars,
+/// host tables (Pro*COBOL Programmer's Guide 10.2, 7-10), and what the table then has.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn set_by_name_and_rows_of_insert_t0627() {
+    use cobaltite_description::sql::database::Database;
+    let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let mut db = cobaltite_description::sql::Oracle::new(at.clone(), None);
+    db.connect("COBALTITE", "COBALTITE", None).unwrap_or_else(|e| panic!("COBALTITE/COBALTITE, which tools/oracle-db.sh makes: {e:?}"));
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-t0627-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let _ = db.execute(&"DROP TABLE CBL_T0627".into(), &mut []);
+    db.execute(&"CREATE TABLE CBL_T0627 (A NUMBER, B VARCHAR2(3))".into(), &mut []).unwrap();
+    let database = work.join("database.toml");
+    fs::write(&database, format!("format = 1\nenvironment = {{ NLS_LANG = \"AMERICAN_AMERICA.AL32UTF8\" }}\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\n")).unwrap();
+    let data = ["01 A PIC S9(4) COMP VALUE 1.", "01 B PIC X(3) VALUE \"abc\".", "01 TAS.", "   05 TA PIC S9(4) COMP OCCURS 3.", "01 N PIC S9(9) COMP VALUE 0.", "01 S PIC S9(9) COMP VALUE 0.",
+        "01 CODE1 PIC -(8)9.", "01 ROWS1 PIC -(8)9."];
+    let mut statements: Vec<String> = vec!["    MOVE 11 TO TA(1). MOVE 12 TO TA(2). MOVE 13 TO TA(3).".to_string()];
+    let mut printed = "BEFORE\n".to_string();
+    // The statement, and SQLERRD(3) after it.
+    for (name, lines, rows) in [
+        ("ONE", &["INSERT INTO CBL_T0627 SET A = :A, B = :B"][..], 1),
+        ("ROWS", &["INSERT INTO CBL_T0627 SET (A = :A, B = :B),", "(A = 2, B = DEFAULT)"], 2),
+        ("TABLE", &["INSERT INTO CBL_T0627 SET A = :TA"], 3),
+        ("VALUES", &["INSERT INTO CBL_T0627 (B, A) VALUES (:B, :A),", "('z', 100)"], 2),
+        ("NAME", &["INSERT INTO CBL_T0627 BY NAME", "SELECT :B AS B, 1000 AS A FROM DUAL"], 1),
+        ("BLOCK", &["EXECUTE BEGIN", "INSERT INTO CBL_T0627 SET A = :A; END;"], 1),
+    ] {
+        statements.push("    EXEC SQL".to_string());
+        statements.extend(lines.iter().map(|l| format!("      {l}")));
+        statements.push("    END-EXEC.".to_string());
+        statements.push(format!("    MOVE SQLCODE TO CODE1. MOVE SQLERRD(3) TO ROWS1.\n           DISPLAY \"{name}\" CODE1 ROWS1."));
+        printed.push_str(&format!("{name}{:>9}{rows:>9}\n", 0));
+    }
+    statements.push("    EXEC SQL SELECT COUNT(*), SUM(A) INTO :N, :S\n             FROM CBL_T0627 END-EXEC.".to_string());
+    statements.push("    MOVE N TO CODE1. MOVE S TO ROWS1. DISPLAY CODE1 ROWS1.\n           EXEC SQL ROLLBACK END-EXEC.".to_string());
+    printed.push_str(&format!("{:>9}{:>9}\n", 10, 1 + 3 + 36 + 101 + 1000 + 1));
+    let text = t0535_program("T0627", &data, &statements);
+    assert!(text.lines().all(|l| l.trim_end().len() <= 72), "{text}");
+    let source = work.join("t0627.cbl");
+    fs::write(&source, text).unwrap();
+    let mut wrong = Vec::new();
+    for java in [false, true] {
+        let o = t0535_way(&source, &[], java, None, &database, &work);
+        if shown(&o) != format!("exit Some(0)\n--- out\n{printed}--- errors\n") {
+            wrong.push(format!("java {java}, not\n{printed}\n{}", shown(&o)));
+        }
+    }
+    db.execute(&"DROP TABLE CBL_T0627".into(), &mut []).unwrap();
+    db.disconnect().unwrap();
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
     let _ = fs::remove_dir_all(&work);
 }
 
@@ -8781,7 +9091,7 @@ fn is_distinct_from_is_refused_by_the_database_t0646() {
     let mut db = cobaltite_description::sql::Oracle::new(at, None);
     db.connect("COBALTITE", "COBALTITE", None).unwrap_or_else(|e| panic!("COBALTITE/COBALTITE, which tools/oracle-db.sh makes: {e:?}"));
     let mut ask = |condition: &str| {
-        let answer = db.open("C1", &format!("SELECT 1 FROM (SELECT DUMMY A, DUMMY B FROM DUAL) WHERE {condition}").as_str().into(), &[], false, &[], &[], &[]);
+        let answer = db.open("C1", &format!("SELECT 1 FROM (SELECT DUMMY A, DUMMY B FROM DUAL) WHERE {condition}").as_str().into(), &[], 0, false, &[], &[], &[]);
         if answer.is_ok() {
             db.close("C1").unwrap();
         }
@@ -8983,8 +9293,9 @@ fn prepare_in_java_needs_dbms_sql_9_14() {
 /// A unit which does not compile is kept as INVALID: "The failure generates a warning, not an error" (6-16), SQLWARN5 with SQLWARN0 (8-9),
 /// ORA-24344 (Database Error Messages 19), for WHENEVER SQLWARNING (8-11) and an ORACA with ORASTXTF 2 (8-19) too.
 /// SQLWARN5 is for a static CREATE of a procedure, function, package or package body only (8-9). At any other statement which the database
-/// ends with ORA-24344 it is the point USQ120: the program stops by default, and `measured` sets the flag. Another warning, ORA-24347 of
-/// CREATE TABLE ... AS SELECT with NULLs in an aggregate function, is none of these, and CREATE MATERIALIZED VIEW gives none for them.
+/// ends with ORA-24344 it is the point USQ120: the program stops by default, and `measured` sets the flag. Another warning, ORA-24347 for
+/// the NULLs which an aggregate function leaves out, comes for neither CREATE TABLE ... AS SELECT (JDBC gives it) nor CREATE MATERIALIZED VIEW,
+/// though 8-9 has SQLWARN2 for such NULLs without a limit to queries: the point USQ115, which this program accepts, so that the flags are blank.
 /// By run, compiled and Java, at databases in AL32UTF8 and JA16SJIS.
 #[test]
 #[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
@@ -9177,7 +9488,7 @@ PROCEDURE DIVISION.
     // By run, Java and compiled, with these arguments, and `clear` after each.
     let ways = |name: &str, source: &Path, args: &[&str], database: &Path, jars: &[PathBuf], clear: &dyn Fn()| -> Vec<(String, Output)> {
         let program = work.join(name);
-        let made = cobaltite().args(["compile", "--dialect", "ibm", "--sql", "oracle"]).args(args).arg(source).arg("-o").arg(&program).output().unwrap();
+        let made = cobaltite().args(["compile", "--dialect", "ibm", "--sql", "oracle"]).args(native::options().unwrap_or_else(|why| panic!("{why}"))).args(args).arg(source).arg("-o").arg(&program).output().unwrap();
         assert!(made.status.success(), "{name} not compiled: {}", shown(&made));
         let strings: Vec<String> = args.iter().map(|a| a.to_string()).collect();
         let mut all = Vec::new();
@@ -9192,7 +9503,7 @@ PROCEDURE DIVISION.
         }
         all
     };
-    let noticed = |o: &Output| String::from_utf8_lossy(&o.stderr).lines().filter(|l| !l.trim().is_empty()).all(|l| l.contains("USQ120"));
+    let noticed = |o: &Output| String::from_utf8_lossy(&o.stderr).lines().filter(|l| !l.trim().is_empty()).all(|l| l.contains("USQ120") || l.contains("USQ115"));
     for (set, at) in database_of_each_set() {
         let clear = || {
             let mut db = cobaltite_description::sql::Oracle::new(at.clone(), None);
@@ -9207,7 +9518,7 @@ PROCEDURE DIVISION.
         fs::write(&database, format!("format = 1\nenvironment = {{ NLS_LANG = \"AMERICAN_AMERICA.{set}\" }}\n\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\nplsql = \"database\"\n")).unwrap();
         let source = work.join(format!("{set}-units.cbl"));
         fs::write(&source, t0535_program("ATDB", &data, &statements)).unwrap();
-        for (how, o) in ways(&format!("{set}-units"), &source, &["--precompiler-option", "ORACA=YES", "--unspecified", "USQ120=measured"], &database, jars, &clear) {
+        for (how, o) in ways(&format!("{set}-units"), &source, &["--precompiler-option", "ORACA=YES", "--unspecified", "USQ120=measured", "--unspecified", "USQ115=unguaranteed"], &database, jars, &clear) {
             if !o.status.success() || !noticed(&o) || String::from_utf8_lossy(&o.stdout) != expected {
                 wrong.push(format!("{how}:\n{}", shown(&o)));
             }
@@ -9238,9 +9549,877 @@ PROCEDURE DIVISION.
     let _ = fs::remove_dir_all(&work);
 }
 
+/// What a program with `statements` (`t0535_program`) shows after "BEFORE" by run, in Java and compiled: `out`, and with `why` the message which stops it
+/// then.
+struct Shows {
+    name: &'static str,
+    args: &'static [&'static str],
+    statements: Vec<String>,
+    out: String,
+    why: Option<&'static str>,
+    /// The programs after it in its source.
+    others: &'static str,
+}
+
+impl Shows {
+    fn new(name: &'static str, args: &'static [&'static str], statements: &str, out: &str) -> Shows {
+        let statements = statements.lines().map(|l| l.trim_end().to_string()).filter(|l| !l.is_empty()).collect();
+        Shows { name, args, statements, out: out.to_string(), why: None, others: "" }
+    }
+    fn followed_by(self, others: &'static str) -> Shows {
+        Shows { others, ..self }
+    }
+    fn stops(self, why: &'static str) -> Shows {
+        Shows { why: Some(why), ..self }
+    }
+}
+
+/// What is wrong with these programs at the database `at` in `set`.
+fn shown_wrong(folder: &str, set: &str, at: &str, data: &[&str], programs: &[Shows], jars: &[PathBuf]) -> Vec<String> {
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-{folder}-{set}-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let database = work.join("database.toml");
+    fs::write(&database, format!("format = 1\nenvironment = {{ NLS_LANG = \"AMERICAN_AMERICA.{set}\" }}\n\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\nplsql = \"database\"\n")).unwrap();
+    let mut wrong = Vec::new();
+    for p in programs {
+        let source = work.join(format!("{}.cbl", p.name));
+        let mut text = t0535_program("SHOWS", data, &p.statements);
+        if !p.others.is_empty() {
+            text += "       END PROGRAM SHOWS.\n";
+            text += &p.others.lines().map(|l| format!("       {l}\n")).collect::<String>();
+        }
+        fs::write(&source, text).unwrap();
+        let program = work.join(p.name);
+        let made = cobaltite().args(["compile", "--dialect", "ibm", "--sql", "oracle"]).args(native::options().unwrap_or_else(|why| panic!("{why}"))).args(p.args).arg(&source).arg("-o").arg(&program).output().unwrap();
+        if !made.status.success() {
+            wrong.push(format!("{} not compiled: {}", p.name, shown(&made)));
+            continue;
+        }
+        let args: Vec<String> = p.args.iter().map(|a| a.to_string()).collect();
+        let ran = cobaltite().args(["run", "--dialect", "ibm", "--sql", "oracle"]).args(p.args).arg("--input").arg(&database).arg(&source).current_dir(&work).output().unwrap();
+        let java = java_one_with(p.name, &source, &args, &database, &work, None, jars).unwrap_or_else(|e| panic!("{}: {e}", p.name));
+        let executed = Command::new(&program).env("COBALTITE_INPUT", &database).current_dir(&work).output().unwrap();
+        for (how, o) in [("run", ran), ("java", java), ("compiled", executed)] {
+            let out = &p.out;
+            let errors = String::from_utf8_lossy(&o.stderr);
+            // A warning is only of a point which the arguments accept.
+            let ended = match p.why {
+                Some(why) => !o.status.success() && errors.contains(why),
+                None => o.status.success() && errors.lines().filter(|l| !l.trim().is_empty()).all(|l| p.args.iter().any(|a| a.split_once('=').is_some_and(|(code, _)| l.contains(code)))),
+            };
+            if !ended || String::from_utf8_lossy(&o.stdout) != format!("BEFORE\n{out}") {
+                wrong.push(format!("{} {how}, expected\n{out}{}\nbut\n{}", p.name, p.why.unwrap_or(""), shown(&o)));
+            }
+        }
+    }
+    let _ = fs::remove_dir_all(&work);
+    wrong
+}
+
+/// Which flags of SQLWARN are known after a statement, and which are the point USQ115 (Pro*COBOL Programmer's Guide 10.2, 5-8, 8-9, 9-5, 9-10, E-66;
+/// 8.0.5, 9-20, 9-25): only those are refused, where the program looks at them, so that a look at SQLWARN1 goes on. COUNT(*) leaves out no NULL and a function with OVER is no group function (SQL Language Reference 10.2,
+/// 5-8, 5-10). By run, in Java and compiled. PHV-098, PHV-107, PHV-171, PHV-172, PHV-177, PHV-184, PHV-187 to PHV-190.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn flags_of_sqlwarn_which_are_not_known_8_9_5_8_usq115() {
+    let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let data = ["01 N PIC S9(4) COMP.", "01 ST PIC X(120).", "01 G PIC X(4)."];
+    let table = "    EXEC SQL CREATE TABLE CBL_SWT (K NUMBER, V NUMBER)
+      END-EXEC.
+    EXEC SQL INSERT INTO CBL_SWT VALUES (1, NULL) END-EXEC.
+    EXEC SQL INSERT INTO CBL_SWT VALUES (1, 5) END-EXEC.
+";
+    let with = |statements: &str| format!("{table}{statements}");
+    // SQLWARN1, which is known; then the whole. A statement which fails has blank flags too, so its message is shown.
+    let looks = "    IF SQLCODE < 0 DISPLAY SQLERRMC END-IF.
+    DISPLAY \"1 [\" SQLWARN(2:1) \"]\".
+    DISPLAY \"[\" SQLWARN \"]\".
+";
+    let bad = "    EXEC SQL EXECUTE BEGIN EXECUTE IMMEDIATE
+      'CREATE OR REPLACE PROCEDURE CBL_SWP IS BEGIN X; END;';
+      END; END-EXEC.
+";
+    let immediate = |text: &str| format!("    MOVE\n      \"{text}\"\n      TO ST.\n    EXEC SQL EXECUTE IMMEDIATE :ST END-EXEC.\n");
+    let prepared = |text: &str| format!("    MOVE\n      \"{text}\"\n      TO ST.\n    EXEC SQL PREPARE S1 FROM :ST END-EXEC.\n");
+    let execute = "    EXEC SQL EXECUTE S1 END-EXEC.\n";
+    let delete = "    EXEC SQL DELETE FROM CBL_SWT END-EXEC.\n";
+    let sum = "INSERT INTO CBL_SWT SELECT 2, SUM(V) FROM CBL_SWT";
+    const NO_WHERE: &str = "without WHERE, as the Pro*COBOL Programmer's Guide 10.2 tells of a warning";
+    const GROUP: &str = "SQLWARN after INSERT with a group function";
+    const CREATED: &str = "SQLWARN after CREATE with a group function";
+    const OLD: &str = "SQLWARN after a warning of the database with the release 8.0";
+    const BLOCK: &str = "SQLWARN and SQLSTATE after a block which compiled an object with errors";
+    let (known, blank) = ("1 [ ]\n", "1 [ ]\n[        ]\n");
+    let (v80, v81): (&[&str], &[&str]) = (&["--sql", "oracle:8.0.5"], &["--sql", "oracle:8.1.7"]);
+    let accepted: &[&str] = &["--unspecified", "USQ115=unguaranteed"];
+    let old_accepted: &[&str] = &["--sql", "oracle:8.0.5", "--unspecified", "USQ115=unguaranteed"];
+    let nulls = "    EXEC SQL SELECT COUNT(V) INTO :N FROM CBL_SWT END-EXEC.\n";
+    let programs = [
+        // UPDATE and DELETE without WHERE: from 8.1 on in doubt, in 8.0 SQLWARN4.
+        Shows::new("delete", &[], &with(&format!("{delete}{looks}")), known).stops(NO_WHERE),
+        Shows::new("delete81", v81, &with(&format!("{delete}{looks}")), known).stops(NO_WHERE),
+        Shows::new("delete80", v80, &with(&format!("{delete}{looks}")), "1 [ ]\n[W   W   ]\n"),
+        Shows::new("deleteok", accepted, &with(&format!("{delete}{looks}")), blank),
+        // The two ways to write them of the guide (docs/using/input/sqlca.md): the SELECT has the flag of the NULLs, and the INSERT resets it.
+        Shows::new("deleteall", &[], &with(&format!("    EXEC SQL DELETE FROM CBL_SWT WHERE 1 = 1 END-EXEC.\n{looks}")), blank),
+        Shows::new("sumfirst", &[], &with(&format!("    EXEC SQL SELECT SUM(V) INTO :N FROM CBL_SWT END-EXEC.\n    EXEC SQL INSERT INTO CBL_SWT VALUES (2, :N) END-EXEC.\n{looks}").replacen("    EXEC SQL INSERT", &format!("{looks}    EXEC SQL INSERT"), 1)), &format!("1 [ ]\n[W W     ]\n{blank}")),
+        // PREPARE is where the program checks it; EXECUTE resets the flags.
+        Shows::new("prepare", &[], &with(&format!("{}{looks}", prepared("UPDATE CBL_SWT SET V = 1"))), known).stops(NO_WHERE),
+        Shows::new("prepare80", v80, &with(&format!("{}{looks}{execute}{looks}", prepared("UPDATE CBL_SWT SET V = 1"))), &format!("1 [ ]\n[W   W   ]\n{blank}")),
+        Shows::new("executed", &[], &with(&format!("{}{execute}{looks}", prepared("UPDATE CBL_SWT SET V = 1"))), blank),
+        // A group function which leaves out NULLs.
+        Shows::new("sum", &[], &with(&format!("{}{looks}", immediate(sum))), known).stops(GROUP),
+        Shows::new("sumprep", &[], &with(&format!("{}{looks}{execute}{looks}", prepared(sum))), &format!("{blank}{known}")).stops(GROUP),
+        Shows::new("sumok", accepted, &with(&format!("{}{looks}", immediate(sum))), blank),
+        Shows::new("median", &[], &with(&format!("{}{looks}", immediate("INSERT INTO CBL_SWT SELECT 2, MEDIAN(V) FROM CBL_SWT"))), known).stops(GROUP),
+        Shows::new("countall", &[], &with(&format!("{}{looks}", immediate("INSERT INTO CBL_SWT SELECT 2, COUNT(*) FROM CBL_SWT"))), blank),
+        Shows::new("over", &[], &with(&format!("{}{looks}", immediate("INSERT INTO CBL_SWT SELECT 2, SUM(V) OVER () FROM CBL_SWT"))), blank),
+        Shows::new("ctas", &[], &with(&format!("    EXEC SQL CREATE TABLE CBL_SWU AS\n      SELECT SUM(V) S FROM CBL_SWT END-EXEC.\n{looks}")), known).stops(CREATED),
+        Shows::new("ctasok", accepted, &with(&format!("    EXEC SQL CREATE TABLE CBL_SWU AS\n      SELECT SUM(V) S FROM CBL_SWT END-EXEC.\n{looks}")), blank),
+        Shows::new("ctasdyn", &[], &with(&format!("{}{looks}", immediate("CREATE TABLE CBL_SWU AS SELECT SUM(V) S FROM CBL_SWT"))), known).stops(CREATED),
+        // PREPARE executes it at the database, and EXECUTE after it nothing (9-4).
+        Shows::new("ctasprep", &[], &with(&format!("{}{looks}", prepared("CREATE TABLE CBL_SWU AS SELECT SUM(V) S FROM CBL_SWT"))), known).stops(CREATED),
+        Shows::new("ctasexec", &[], &with(&format!("{}{execute}{looks}", prepared("CREATE TABLE CBL_SWU AS SELECT SUM(V) S FROM CBL_SWT"))), blank),
+        // CREATE MATERIALIZED VIEW executes its query, for which 8-9 has the flag and the client tells nothing; not with BUILD DEFERRED, nor
+        // with a table which has the rows already (SQL Language Reference 19, ch. 14, ON PREBUILT TABLE).
+        Shows::new("mview", &[], &with(&format!("    EXEC SQL CREATE MATERIALIZED VIEW CBL_SWU AS\n      SELECT SUM(V) S FROM CBL_SWT END-EXEC.\n{looks}")), known).stops(CREATED),
+        Shows::new("mviewok", accepted, &with(&format!("    EXEC SQL CREATE MATERIALIZED VIEW CBL_SWU AS\n      SELECT SUM(V) S FROM CBL_SWT END-EXEC.\n{looks}")), blank),
+        Shows::new("mviewlater", &[], &with(&format!("    EXEC SQL CREATE MATERIALIZED VIEW CBL_SWU\n      BUILD DEFERRED AS\n      SELECT SUM(V) S FROM CBL_SWT END-EXEC.\n{looks}")), blank),
+        Shows::new("mviewtable", &[], &with(&format!("    EXEC SQL CREATE TABLE CBL_SWU (S NUMBER) END-EXEC.\n    EXEC SQL CREATE MATERIALIZED VIEW CBL_SWU\n      ON PREBUILT TABLE AS\n      SELECT SUM(V) S FROM CBL_SWT END-EXEC.\n{looks}")), blank),
+        Shows::new("nulls80", v80, &with(&format!("{nulls}    DISPLAY SQLWARN(4:1).\n    DISPLAY SQLWARN(3:1).\n")), " \n").stops(OLD),
+        Shows::new("nullsok80", old_accepted, &with(&format!("{nulls}{looks}")), blank),
+        Shows::new("create80", v80, &format!("    EXEC SQL CREATE PROCEDURE CBL_SWP IS\n      BEGIN X; END; END-EXEC.\n{looks}"), known).stops(OLD),
+        Shows::new("createok80", old_accepted, &format!("    EXEC SQL CREATE PROCEDURE CBL_SWP IS\n      BEGIN X; END; END-EXEC.\n{looks}"), blank),
+        // A block which compiled something with errors.
+        Shows::new("block", &[], &format!("{bad}{looks}"), known).stops(BLOCK),
+        Shows::new("blockok", accepted, &format!("{bad}{looks}"), blank),
+    ];
+    let clear = || {
+        let mut db = cobaltite_description::sql::Oracle::new(at.clone(), None);
+        use cobaltite_description::sql::database::Database;
+        db.connect("COBALTITE", "COBALTITE", None).unwrap();
+        for unit in ["MATERIALIZED VIEW CBL_SWU", "TABLE CBL_SWT", "TABLE CBL_SWU", "PROCEDURE CBL_SWP"] {
+            let _ = db.execute(&format!("DROP {unit}").as_str().into(), &mut []);
+        }
+    };
+    let mut wrong = Vec::new();
+    for mut p in programs {
+        // Each way makes the objects again.
+        p.statements.splice(0..0, ["MATERIALIZED VIEW CBL_SWU", "TABLE CBL_SWT", "TABLE CBL_SWU", "PROCEDURE CBL_SWP"].iter().flat_map(|u| ["    EXEC SQL EXECUTE BEGIN EXECUTE IMMEDIATE".to_string(), format!("      'DROP {u}';"), "      EXCEPTION WHEN OTHERS THEN NULL; END; END-EXEC.".to_string()]));
+        wrong.extend(shown_wrong("sqlwarn-known", "AL32UTF8", &at, &data, &[p], &[ojdbc()]));
+    }
+    clear();
+    assert!(wrong.is_empty(), "{}", wrong.join("\n\n"));
+}
+
+/// In Java the rows of a LONG column at a database of another character set than AL32UTF8 come through DBMS_SQL, which does not tell of NULLs which a
+/// group function left out, SQLWARN2 (Pro*COBOL Programmer's Guide 10.2, 8-9): the point USQ115, only for a query with a group function and only
+/// for SQLWARN0 and SQLWARN2. By run the client of Oracle tells it. PHV-195.
+#[test]
+#[ignore = "needs an Oracle database in JA16SJIS: set COBALTITE_ORACLE_JA16SJIS, see tools/oracle-db.sh"]
+fn flags_of_rows_which_java_gets_through_dbms_sql_8_9_usq115() {
+    let Ok(at) = std::env::var("COBALTITE_ORACLE_JA16SJIS") else {
+        eprintln!("Skipped: no database in JA16SJIS (COBALTITE_ORACLE_JA16SJIS), see tools/oracle-db.sh");
+        return;
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-sqlwarn-dbms-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let database = work.join("database.toml");
+    fs::write(&database, format!("format = 1\nenvironment = {{ NLS_LANG = \"AMERICAN_AMERICA.JA16SJIS\" }}\n\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\nplsql = \"database\"\n")).unwrap();
+    let data = ["01 L PIC X(4)."];
+    let program = |inner: &str, looks: &str| {
+        let text = format!(
+            "    EXEC SQL EXECUTE BEGIN EXECUTE IMMEDIATE
+      'DROP TABLE CBL_SWL'; EXCEPTION WHEN OTHERS THEN NULL;
+      END; END-EXEC.
+    EXEC SQL CREATE TABLE CBL_SWL (K NUMBER, L LONG)
+      END-EXEC.
+    EXEC SQL INSERT INTO CBL_SWL VALUES (1, 'ab') END-EXEC.
+    EXEC SQL SELECT L INTO :L FROM CBL_SWL
+      WHERE K = (SELECT {inner} FROM CBL_SWL) END-EXEC.
+    DISPLAY L \"[\" SQLWARN(2:1) \"]\".
+    {looks}
+    EXEC SQL DROP TABLE CBL_SWL END-EXEC."
+        );
+        text.lines().map(str::to_string).collect::<Vec<_>>()
+    };
+    let whole = "DISPLAY \"[\" SQLWARN \"]\".";
+    const WHY: &str = "SQLWARN after rows of a query with a group function which the Java runtime gets through DBMS_SQL";
+    let (known, blank) = ("BEFORE\nab  [ ]\n", "BEFORE\nab  [ ]\n[        ]\n");
+    let level = |l: &str| vec!["--unspecified".to_string(), format!("USQ115={l}")];
+    // The name, the value in the subquery, what is looked at, the arguments, by Java or run, what it shows, and why it stops.
+    let programs = [
+        ("GROUP", "MAX(K)", whole, vec![], true, known, Some(WHY)),
+        ("GROUPM", "MAX(K)", whole, level("measured"), true, known, Some(WHY)),
+        ("GROUPU", "MAX(K)", whole, level("unguaranteed"), true, blank, None),
+        ("GROUP3", "MAX(K)", "DISPLAY \"[\" SQLWARN(4:5) \"]\".", vec![], true, "BEFORE\nab  [ ]\n[     ]\n", None),
+        ("GROUPR", "MAX(K)", whole, vec![], false, blank, None),
+        ("NOGROUP", "K", whole, vec![], true, blank, None),
+    ];
+    let jars = [jdbc::ojdbc(), jdbc::orai18n()];
+    let mut wrong = Vec::new();
+    for (name, inner, looks, args, java, out, why) in programs {
+        let source = work.join(format!("{name}.cbl"));
+        fs::write(&source, t0535_program(name, &data, &program(inner, looks))).unwrap();
+        let o = match java {
+            true => java_one_with(name, &source, &args, &database, &work, None, &jars).unwrap_or_else(|e| panic!("{name}: {e}")),
+            false => cobaltite().args(["run", "--dialect", "ibm", "--sql", "oracle"]).args(&args).arg("--input").arg(&database).arg(&source).current_dir(&work).output().unwrap(),
+        };
+        let errors = String::from_utf8_lossy(&o.stderr);
+        let ended = match why {
+            Some(why) => !o.status.success() && errors.contains(why) && errors.contains("USQ115 unspecified.sql.sqlwarn-in-doubt"),
+            None => o.status.success() && (args.is_empty() && errors.trim().is_empty() || !args.is_empty() && errors.contains("USQ115")),
+        };
+        if !ended || String::from_utf8_lossy(&o.stdout) != out {
+            wrong.push(format!("{name}, expected\n{out}{}\nbut\n{}", why.unwrap_or(""), shown(&o)));
+        }
+    }
+    let _ = fs::remove_dir_all(&work);
+    assert!(wrong.is_empty(), "{}", wrong.join("\n\n"));
+}
+
+/// PREFETCH: "the number of rows pre-fetched" by an OPEN (Pro*COBOL Programmer's Guide 10.2, 14-26; 5-13; 26, 14.8.50), 1 by default, 0 for none. An error
+/// of a row, and the warning of NULLs which a group function left out, comes with the statement which fetches its batch, as the client of Oracle
+/// has it (design/probes/procobol-sqlca). It has no effect for host tables, nor for LONG and LOB columns, and cursor variables have none.
+/// Where the rows are not known, an error is the point USQ121. By run, in Java and compiled. PHV-152, PHV-180, PHV-191 to PHV-194, PHV-200 to PHV-202.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn rows_which_an_open_fetches_ahead_14_26_5_13_usq121() {
+    let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let data = ["01 E PIC S9(4) COMP.", "01 N PIC S9(4) COMP.", "01 K PIC S9(9) COMP.", "01 C PIC X(3).", "01 C-ED PIC -(6)9.", "01 CV SQL-CURSOR.", "01 TB.", "   05 T PIC S9(4) COMP OCCURS 2."];
+    let query = "SELECT 12 /\n      (:E - LEVEL) FROM DUAL CONNECT BY LEVEL < 7";
+    // Opens for an error in the row E = 1 to 7, the last one without, and fetches up to the end or ORA-01002. The DECLARE is before the FETCH in the
+    // source (5-10).
+    let tries = |before: &str, declared: &str, fetch: &str| {
+        format!(
+            "{before}
+    {declared}
+    GO TO MAIN-PART.
+\u{8}SHOW.
+    MOVE SQLCODE TO C-ED.
+    DISPLAY E \" \" N C-ED \" [\" SQLWARN(1:3) \"]\".
+\u{8}FETCH-IT.
+    ADD 1 TO N.
+    {fetch}
+    PERFORM SHOW.
+\u{8}MAIN-PART.
+    PERFORM VARYING E FROM 1 BY 1 UNTIL E > 7
+      MOVE 0 TO N
+      EXEC SQL OPEN C1 END-EXEC
+      PERFORM SHOW
+      IF SQLCODE = 0 PERFORM FETCH-IT UNTIL SQLCODE = -1002
+        OR SQLCODE = 1403
+      EXEC SQL CLOSE C1 END-EXEC END-IF
+    END-PERFORM.
+"
+        )
+    };
+    let shows = |e: usize, n: usize, code: i32| format!("{e:0>4} {n:0>4}{code:>7} [   ]\n");
+    // The batches of the client: `ahead` rows with the OPEN, one more with each FETCH which finds none left.
+    let batches = |ahead: usize| {
+        let mut out = String::new();
+        for e in 1..=7usize {
+            if e <= ahead {
+                out += &shows(e, 0, -1476);
+                continue;
+            }
+            out += &shows(e, 0, 0);
+            let mut got = ahead;
+            for n in 1.. {
+                if n > got && n <= 6 {
+                    got += ahead + 1;
+                    if (n..=got).contains(&e) && e <= 6 {
+                        out += &shows(e, n, -1476);
+                        out += &shows(e, n + 1, -1002);
+                        break;
+                    }
+                }
+                if n > 6 {
+                    out += &shows(e, n, 1403);
+                    break;
+                }
+                out += &shows(e, n, 0);
+            }
+        }
+        out
+    };
+    let option = |o: &str| format!("    EXEC ORACLE OPTION ({o}) END-EXEC.");
+    let plain = format!("EXEC SQL DECLARE C1 CURSOR FOR {query} END-EXEC.");
+    let one = "EXEC SQL FETCH C1 INTO :K END-EXEC.";
+    let scrolls = plain.replace("CURSOR", "SCROLL CURSOR");
+    let lob = "EXEC SQL DECLARE C1 CURSOR FOR SELECT TO_CLOB('ab'),\n      12 / (:E - LEVEL) FROM DUAL CONNECT BY LEVEL < 7 END-EXEC.";
+    // One FETCH for host tables beside the one for a row, which no E reaches.
+    let both = "IF N > 90 EXEC SQL FETCH C1 INTO :T END-EXEC.\n    EXEC SQL FETCH C1 INTO :K END-EXEC.";
+    const ROWS: &str = "at which statement the program gets it, as the rows are fetched ahead";
+    let accepted: &[&str] = &["--unspecified", "USQ121=unguaranteed"];
+    // With an error at the first row the default level stops at the first FETCH.
+    let first = shows(1, 0, 0);
+    let mut programs = vec![
+        Shows::new("default", &[], &tries("", &plain, one), &batches(1)),
+        Shows::new("none", &[], &tries(&option("PREFETCH=0"), &plain, one), &batches(0)),
+        Shows::new("two", &[], &tries(&option("PREFETCH=2"), &plain, one), &batches(2)),
+        Shows::new("five", &["--precompiler-option", "PREFETCH=5"], &tries("", &plain, one), &batches(5)),
+        Shows::new("old", &["--sql", "oracle:8.0.5"], &tries("", &plain, one), &batches(0)),
+        Shows::new("since", &["--sql", "oracle:8.1.5"], &tries("", &plain, one), &batches(1)),
+        Shows::new("memnone", &["--precompiler-option", "MEMFORPREFETCH=0"], &tries("", &plain, one), &batches(0)),
+        Shows::new("memory", &["--precompiler-option", "MEMFORPREFETCH=100"], &tries("", &plain, one), &first).stops(ROWS),
+        Shows::new("memoryok", &["--precompiler-option", "MEMFORPREFETCH=100", "--unspecified", "USQ121=unguaranteed"], &tries("", &plain, one), &batches(0)),
+        Shows::new("lob", &[], &tries("", lob, "EXEC SQL FETCH C1 INTO :C, :K END-EXEC."), &batches(0)),
+        Shows::new("scroll0", &[], &tries(&option("PREFETCH=0"), &scrolls, one).replace("-1002", "-1476"), &batches(0).lines().filter(|l| !l.contains("-1002")).map(|l| format!("{l}\n")).collect::<String>()),
+        Shows::new("scroll", &[], &tries("", &scrolls, one), &first).stops(ROWS),
+        Shows::new("scrollok", accepted, &tries("", &scrolls, one).replace("-1002", "-1476"), &batches(0).lines().filter(|l| !l.contains("-1002")).map(|l| format!("{l}\n")).collect::<String>()),
+        Shows::new("mixed", &[], &tries("", &plain, both), &first).stops(ROWS),
+    ];
+    // NULLs in the third of four groups: with the second FETCH, whose batch has it, or with the third. Where the database makes
+    // all groups before it gives the first, as it sorts them, with the first FETCH.
+    let counted = |n: usize| format!("SELECT COUNT({}) FROM DUAL", if n == 3 { "NULLIF(DUMMY, 'X')" } else { "DUMMY" });
+    let one_by_one = format!("EXEC SQL DECLARE C1 CURSOR FOR\n      {} END-EXEC.", (1..5).map(counted).collect::<Vec<_>>().join("\n      UNION ALL "));
+    let sorted = "EXEC SQL DECLARE C1 CURSOR FOR SELECT COUNT(V) FROM\n      (SELECT LEVEL K, DECODE(LEVEL, 3, NULL, 1) V FROM DUAL\n      CONNECT BY LEVEL < 5) GROUP BY K ORDER BY K END-EXEC.".to_string();
+    for (name, before, groups, at) in [("nulls", String::new(), &one_by_one, 2), ("nulls0", option("PREFETCH=0"), &one_by_one, 3), ("sorted", String::new(), &sorted, 1), ("sorted0", option("PREFETCH=0"), &sorted, 1)] {
+        let out: String = (0..=5).map(|n| shows(1, n, if n == 5 { 1403 } else { 0 }).replace("[   ]", if n == at { "[W W]" } else { "[   ]" })).collect();
+        programs.push(Shows::new(name, &[], &tries(&before, groups, one).replace("UNTIL E > 7", "UNTIL E > 1"), &out));
+    }
+    // A cursor variable, whose rows come one by one however many were fetched.
+    let variable = "    EXEC SQL ALLOCATE :CV END-EXEC.
+    EXEC SQL EXECUTE BEGIN OPEN :CV FOR
+      SELECT 840 / (8 - LEVEL) FROM DUAL CONNECT BY LEVEL < 10;
+      END; END-EXEC.
+    PERFORM VARYING N FROM 1 BY 1 UNTIL N > 8
+      EXEC SQL FETCH :CV INTO :K END-EXEC
+      MOVE SQLCODE TO C-ED
+      DISPLAY N C-ED
+    END-PERFORM.
+";
+    let out: String = (1..=8).map(|n| format!("{n:0>4}{:>7}\n", if n == 8 { -1476 } else { 0 })).collect();
+    programs.push(Shows::new("variable", &[], variable, &out));
+    // The program which does not test SQLCODE after OPEN: the cursor is not open, so that its FETCH or CLOSE is the point USQ077 (5-11), whose
+    // message names PREFETCH where the OPEN had the error of a row. PHV-200 to PHV-202.
+    let told = "    MOVE SQLCODE TO C-ED.\n    DISPLAY N C-ED.\n";
+    let step = |e: usize, n: usize, statement: &str| format!("    MOVE {e} TO E. MOVE {n} TO N.\n    EXEC SQL {statement} END-EXEC.\n");
+    let fetch = "FETCH C1 INTO :K";
+    let declares = |before: &str| format!("{before}\n    {plain}\n");
+    let line = |n: usize, code: i32| format!("{n:0>4}{code:>7}\n");
+    const AHEAD: &str = "as the cursor C1 is not open: its OPEN, which fetches rows ahead and has their errors, ended with ORA-01476 (PREFETCH=1, 14-26; test SQLCODE after OPEN, or set PREFETCH=0)";
+    const AHEAD_5: &str = "ended with ORA-01476 (PREFETCH=5, 14-26; test SQLCODE after OPEN, or set PREFETCH=0)";
+    const NOT_OPENED: &str = "as the cursor C1 is not open: it was not opened, or its OPEN failed";
+    let closed_ok: &[&str] = &["--unspecified", "USQ077=unguaranteed"];
+    let (opens, fetches, closes) = (step(1, 0, "OPEN C1"), step(1, 1, fetch), step(1, 2, "CLOSE C1"));
+    let missing = "    EXEC SQL DECLARE C1 CURSOR FOR\n      SELECT K FROM CBL_NOT_THERE END-EXEC.\n";
+    programs.extend([
+        Shows::new("untested", &[], &format!("{}{opens}{fetches}{told}", declares("")), "").stops(AHEAD),
+        Shows::new("untestedm", &["--unspecified", "USQ077=measured"], &format!("{}{opens}{fetches}{told}", declares("")), "").stops(AHEAD),
+        // Its FETCH is not executed: of a cursor which no FETCH takes rows from it is not known whether rows are fetched ahead.
+        Shows::new("unclosed", &[], &format!("{}{opens}{told}    IF N > 90 EXEC SQL {fetch} END-EXEC END-IF.\n{closes}{told}", declares("")), &line(0, -1476)).stops(AHEAD),
+        Shows::new("untested5", &[], &format!("{}{}{fetches}{told}", declares(&option("PREFETCH=5")), step(4, 0, "OPEN C1")), "").stops(AHEAD_5),
+        Shows::new("untested0", &[], &format!("{}{opens}{told}{fetches}{told}{closes}{told}", declares(&option("PREFETCH=0"))), &(line(0, 0) + &line(1, -1476) + &line(2, 0))),
+        Shows::new("untestedok", closed_ok, &format!("{}{opens}{told}{fetches}{told}{closes}{told}", declares("")), &(line(0, -1476) + &line(1, -1001) + &line(2, 0))),
+        // An OPEN again, without CLOSE and after it, whose first row has the error; a CLOSE after CLOSE is settled (14-22).
+        Shows::new("again", &[], &format!("{}{}{}{told}{opens}{told}{fetches}{told}", declares(""), step(7, 0, "OPEN C1"), step(7, 1, fetch)), &(line(1, 0) + &line(0, -1476))).stops(AHEAD),
+        Shows::new("closed", &[], &format!("{}{}{}{opens}{told}{closes}{told}{fetches}{told}", declares(""), step(7, 0, "OPEN C1"), step(7, 1, "CLOSE C1")), &(line(0, -1476) + &line(2, 0))).stops(AHEAD),
+        // It opens well the next time.
+        Shows::new("better", &[], &format!("{}{opens}{told}{}{}{told}", declares(""), step(7, 0, "OPEN C1"), step(7, 1, fetch)), &(line(0, -1476) + &line(1, 0))),
+        // The error of the text is none of a row.
+        Shows::new("notable", &[], &format!("{missing}{opens}{told}{fetches}{told}"), &line(0, -942)).stops(NOT_OPENED),
+    ]);
+    for p in &mut programs {
+        for l in &mut p.statements {
+            if let Some(name) = l.trim_start().strip_prefix('\u{8}') {
+                *l = name.to_string();
+            }
+        }
+    }
+    let wrong = shown_wrong("prefetch", "AL32UTF8", &at, &data, &programs, &[ojdbc()]);
+    assert!(wrong.is_empty(), "{}", wrong.join("\n\n"));
+}
+
+/// "If you try to fetch from a FOR UPDATE cursor after a commit, Oracle9i generates a Fetch out of Sequence error" (Pro*COBOL Programmer's Guide
+/// 10.2, 3-16), and COMMIT, ROLLBACK and a data definition statement end the transaction (3-11, 3-12): however many rows were fetched, and whatever
+/// PREFETCH says, such a FETCH is ORA-01002 and gives no row, as no row of it is fetched ahead. So it is for a cursor of CURRENT OF,
+/// which Pro*COBOL makes FOR UPDATE (3-16), and into host tables. A cursor without FOR UPDATE goes on after COMMIT (3-16, "Fetching Across
+/// Commits"). By run, in Java and compiled. PHV-203 to PHV-206.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn no_row_of_a_cursor_for_update_after_commit_or_rollback_3_16() {
+    let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let data = ["01 E PIC S9(4) COMP.", "01 N PIC S9(4) COMP.", "01 K PIC S9(9) COMP.", "01 K-ED PIC Z9.", "01 C-ED PIC -(6)9.", "01 TB.", "   05 T PIC S9(4) COMP OCCURS 2."];
+    let program = |options: &str| {
+        format!(
+            "{options}
+    EXEC SQL EXECUTE BEGIN EXECUTE IMMEDIATE
+      'DROP TABLE CBL_FUA'; EXCEPTION WHEN OTHERS THEN NULL;
+      END; END-EXEC.
+    EXEC SQL CREATE TABLE CBL_FUA (K NUMBER, V NUMBER)
+      END-EXEC.
+    EXEC SQL INSERT INTO CBL_FUA (K) SELECT LEVEL FROM DUAL
+      CONNECT BY LEVEL < 7 END-EXEC.
+    EXEC SQL COMMIT END-EXEC.
+    EXEC SQL DECLARE C1 CURSOR FOR SELECT K FROM CBL_FUA
+      ORDER BY K FOR UPDATE END-EXEC.
+    EXEC SQL DECLARE C2 CURSOR FOR SELECT K FROM CBL_FUA
+      WHERE K < 5 END-EXEC.
+    EXEC SQL DECLARE C3 CURSOR FOR SELECT K FROM CBL_FUA
+      ORDER BY K FOR UPDATE END-EXEC.
+    EXEC SQL DECLARE C4 CURSOR FOR SELECT K FROM CBL_FUA
+      ORDER BY K END-EXEC.
+    PERFORM VARYING E FROM 0 BY 1 UNTIL E > 6
+      PERFORM VARYING N FROM 1 BY 1 UNTIL N > 3
+        MOVE 0 TO K
+        EXEC SQL OPEN C1 END-EXEC
+        PERFORM E TIMES
+          EXEC SQL FETCH C1 INTO :K END-EXEC
+        END-PERFORM
+        EVALUATE N
+          WHEN 1 EXEC SQL COMMIT END-EXEC
+          WHEN 2 EXEC SQL ROLLBACK END-EXEC
+          WHEN 3 EXEC SQL COMMENT ON TABLE CBL_FUA IS 'A'
+            END-EXEC
+        END-EVALUATE
+        EXEC SQL FETCH C1 INTO :K END-EXEC
+        MOVE K TO K-ED
+        MOVE SQLCODE TO C-ED
+        DISPLAY E \" \" N \" \" K-ED C-ED \" \" SQLERRMC(1:32)
+        EXEC SQL FETCH C1 INTO :K END-EXEC
+        MOVE K TO K-ED
+        MOVE SQLCODE TO C-ED
+        DISPLAY \"  AGAIN \" K-ED C-ED
+        EXEC SQL CLOSE C1 END-EXEC
+      END-PERFORM
+    END-PERFORM.
+    EXEC SQL OPEN C2 END-EXEC.
+    EXEC SQL FETCH C2 INTO :K END-EXEC.
+    EXEC SQL UPDATE CBL_FUA SET V = 1 WHERE CURRENT OF C2
+      END-EXEC.
+    EXEC SQL FETCH C2 INTO :K END-EXEC.
+    EXEC SQL COMMIT END-EXEC.
+    EXEC SQL FETCH C2 INTO :K END-EXEC.
+    MOVE SQLCODE TO C-ED.
+    DISPLAY \"CURRENT OF\" C-ED.
+    EXEC SQL CLOSE C2 END-EXEC.
+    MOVE 0 TO T(1) T(2).
+    EXEC SQL OPEN C3 END-EXEC.
+    EXEC SQL COMMIT END-EXEC.
+    EXEC SQL FETCH C3 INTO :T END-EXEC.
+    MOVE SQLCODE TO C-ED.
+    DISPLAY \"TABLE\" C-ED \" \" T(1) T(2).
+    EXEC SQL CLOSE C3 END-EXEC.
+    EXEC SQL OPEN C4 END-EXEC.
+    PERFORM 6 TIMES
+      EXEC SQL FETCH C4 INTO :K END-EXEC
+      MOVE K TO K-ED
+      MOVE SQLCODE TO C-ED
+      DISPLAY \"ACROSS \" K-ED C-ED
+      EXEC SQL COMMIT END-EXEC
+    END-PERFORM.
+    EXEC SQL CLOSE C4 END-EXEC.
+    EXEC SQL DROP TABLE CBL_FUA END-EXEC.
+"
+        )
+    };
+    let mut out = String::new();
+    for e in 0..=6usize {
+        for n in 1..=3 {
+            let k = e;
+            out += &format!("{e:0>4} {n:0>4} {k:>2}{:>7} ORA-01002: fetch out of sequence\n  AGAIN {k:>2}{:>7}\n", -1002, -1002);
+        }
+    }
+    out += &format!("CURRENT OF{:>7}\nTABLE{:>7} 00000000\n", -1002, -1002);
+    out += &(1..=6).map(|k| format!("ACROSS {k:>2}{:>7}\n", 0)).collect::<String>();
+    let programs = [
+        Shows::new("ahead1", &[], &program(""), &out),
+        Shows::new("ahead0", &["--precompiler-option", "PREFETCH=0"], &program(""), &out),
+        Shows::new("ahead2", &[], &program("    EXEC ORACLE OPTION (PREFETCH=2) END-EXEC."), &out),
+        Shows::new("ahead9", &["--precompiler-option", "PREFETCH=9"], &program(""), &out),
+    ];
+    let wrong = shown_wrong("for-update-ahead", "AL32UTF8", &at, &data, &programs, &[ojdbc()]);
+    assert!(wrong.is_empty(), "{}", wrong.join("\n\n"));
+}
+
+/// The database answers each FETCH of a cursor FOR UPDATE itself, whatever ended its transaction (Pro*COBOL Programmer's Guide 10.2, 3-16): a COMMIT in
+/// a block of PL/SQL, in a procedure which a block or CALL calls, and in another program of the run; with two such cursors open; ROLLBACK TO a
+/// savepoint from before the OPEN, which gives back the locks (SQL Language Reference 19, ROLLBACK; design/probes/procobol-sqlca, m8). A cursor
+/// without FOR UPDATE goes on after each, also WITH HOLD (3-11), and one FOR UPDATE after a COMMIT at another connection (3-3 to 3-6). As no row is
+/// fetched ahead, the error of a row comes at its FETCH, though PREFETCH is 1, and that of the WHERE at the OPEN, which locks the rows (3-16). A
+/// long query with quotes and bind variables, which Java sends in a block, is the same query. By run, in Java and compiled. PHV-209 to PHV-216,
+/// PHV-233 to PHV-237.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn a_cursor_for_update_is_answered_by_the_database_3_16() {
+    let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let data = [
+        "01 E PIC S9(4) COMP.",
+        "01 N PIC S9(4) COMP.",
+        "01 K PIC S9(9) COMP.",
+        "01 L PIC S9(9) COMP VALUE 2.",
+        "01 T PIC X(3) VALUE \"A'B\".",
+        "01 K-ED PIC Z9.",
+        "01 C-ED PIC -(6)9.",
+        "01 WHO PIC X(8).",
+        "01 ST PIC X(9000).",
+        "01 CUR SQL-CURSOR.",
+    ];
+    let program = |table: &str, rest: &str| {
+        format!(
+            "    EXEC SQL EXECUTE BEGIN EXECUTE IMMEDIATE
+      'DROP TABLE {table}'; EXCEPTION WHEN OTHERS THEN NULL;
+      END; END-EXEC.
+    EXEC SQL CREATE TABLE {table} (K NUMBER, V NUMBER)
+      END-EXEC.
+    EXEC SQL INSERT INTO {table} (K) SELECT LEVEL FROM DUAL
+      CONNECT BY LEVEL < 7 END-EXEC.
+    EXEC SQL COMMIT END-EXEC.
+    EXEC SQL DECLARE C1 CURSOR FOR SELECT K FROM {table}
+      ORDER BY K FOR UPDATE END-EXEC.
+{rest}
+    EXEC SQL DROP TABLE {table} END-EXEC.
+    GO TO THE-END.
+SHOW-IT.
+    MOVE K TO K-ED.
+    MOVE SQLCODE TO C-ED.
+    DISPLAY WHO K-ED C-ED.
+THE-END.
+"
+        )
+    };
+    let blocks = "    EXEC SQL EXECUTE BEGIN EXECUTE IMMEDIATE
+      'CREATE OR REPLACE PROCEDURE CBL_FUP IS ' ||
+      'BEGIN COMMIT; END;'; END; END-EXEC.
+    PERFORM VARYING E FROM 0 BY 1 UNTIL E > 3
+      PERFORM VARYING N FROM 1 BY 1 UNTIL N > 3
+        MOVE 0 TO K
+        EXEC SQL OPEN C1 END-EXEC
+        PERFORM E TIMES
+          EXEC SQL FETCH C1 INTO :K END-EXEC
+        END-PERFORM
+        EVALUATE N
+          WHEN 1 EXEC SQL EXECUTE BEGIN COMMIT; END; END-EXEC
+          WHEN 2 EXEC SQL EXECUTE BEGIN CBL_FUP; END; END-EXEC
+          WHEN 3 EXEC SQL CALL CBL_FUP() END-EXEC
+        END-EVALUATE
+        EXEC SQL FETCH C1 INTO :K END-EXEC
+        MOVE \"BLOCK\" TO WHO
+        PERFORM SHOW-IT
+        EXEC SQL CLOSE C1 END-EXEC
+      END-PERFORM
+    END-PERFORM.
+    EXEC SQL DROP PROCEDURE CBL_FUP END-EXEC.";
+    let mut blocks_out = String::new();
+    for e in 0..=3 {
+        for _ in 0..3 {
+            blocks_out += &format!("BLOCK   {e:>2}{:>7}\n", -1002);
+        }
+    }
+    let several = "    EXEC SQL DECLARE C2 CURSOR FOR SELECT K FROM CBL_FUC
+      WHERE K > 1 ORDER BY K FOR UPDATE END-EXEC.
+    EXEC SQL DECLARE C3 CURSOR WITH HOLD FOR
+      SELECT K FROM CBL_FUC ORDER BY K END-EXEC.
+    EXEC SQL DECLARE C4 CURSOR FOR
+      SELECT K FROM CBL_FUC WHERE K > 2 END-EXEC.
+    PERFORM VARYING N FROM 1 BY 1 UNTIL N > 2
+      EXEC SQL OPEN C1 END-EXEC
+      EXEC SQL OPEN C2 END-EXEC
+      EXEC SQL OPEN C3 END-EXEC
+      EXEC SQL OPEN C4 END-EXEC
+      EXEC SQL FETCH C1 INTO :K END-EXEC
+      EXEC SQL FETCH C2 INTO :K END-EXEC
+      EXEC SQL FETCH C3 INTO :K END-EXEC
+      EXEC SQL FETCH C4 INTO :K END-EXEC
+      EXEC SQL UPDATE CBL_FUC SET V = 1 WHERE CURRENT OF C4
+        END-EXEC
+      EVALUATE N
+        WHEN 1 EXEC SQL COMMIT END-EXEC
+        WHEN 2 EXEC SQL EXECUTE BEGIN COMMIT; END; END-EXEC
+      END-EVALUATE
+      MOVE 0 TO K
+      EXEC SQL FETCH C1 INTO :K END-EXEC
+      MOVE \"FIRST\" TO WHO
+      PERFORM SHOW-IT
+      EXEC SQL FETCH C2 INTO :K END-EXEC
+      MOVE \"SECOND\" TO WHO
+      PERFORM SHOW-IT
+      EXEC SQL FETCH C4 INTO :K END-EXEC
+      MOVE \"CURRENT\" TO WHO
+      PERFORM SHOW-IT
+      EXEC SQL FETCH C3 INTO :K END-EXEC
+      MOVE \"HELD\" TO WHO
+      PERFORM SHOW-IT
+      EXEC SQL CLOSE C1 END-EXEC
+      EXEC SQL CLOSE C2 END-EXEC
+      EXEC SQL CLOSE C3 END-EXEC
+      EXEC SQL CLOSE C4 END-EXEC
+    END-PERFORM.";
+    let one = format!("FIRST    0{0:>7}\nSECOND   0{0:>7}\nCURRENT  0{0:>7}\nHELD     2{1:>7}\n", -1002, 0);
+    let elsewhere = "    EXEC SQL DECLARE DB1 DATABASE END-EXEC.
+    EXEC SQL AT DB1 CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
+    EXEC SQL OPEN C1 END-EXEC.
+    EXEC SQL FETCH C1 INTO :K END-EXEC.
+    EXEC SQL FETCH C1 INTO :K END-EXEC.
+    EXEC SQL AT DB1 COMMIT END-EXEC.
+    EXEC SQL FETCH C1 INTO :K END-EXEC.
+    MOVE \"AT DB1\" TO WHO.
+    PERFORM SHOW-IT.
+    CALL \"FUAEND\".
+    EXEC SQL FETCH C1 INTO :K END-EXEC.
+    MOVE \"PROGRAM\" TO WHO.
+    PERFORM SHOW-IT.
+    EXEC SQL CLOSE C1 END-EXEC.
+    EXEC SQL AT DB1 COMMIT RELEASE END-EXEC.";
+    let ends = "IDENTIFICATION DIVISION.
+PROGRAM-ID. FUAEND.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SQLCA.
+   05 SQLCAID PIC X(8).
+   05 SQLCABC PIC S9(9) COMP-5.
+   05 SQLCODE PIC S9(9) COMP-5.
+   05 SQLERRM.
+      49 SQLERRML PIC S9(4) COMP-5.
+      49 SQLERRMC PIC X(70).
+   05 SQLERRP PIC X(8).
+   05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMP-5.
+   05 SQLWARN PIC X(8).
+   05 SQLEXT PIC X(8).
+PROCEDURE DIVISION.
+    EXEC SQL COMMIT END-EXEC.
+    GOBACK.
+END PROGRAM FUAEND.";
+    let savepoint = "    EXEC SQL SAVEPOINT A8 END-EXEC.
+    EXEC SQL OPEN C1 END-EXEC.
+    EXEC SQL FETCH C1 INTO :K END-EXEC.
+    EXEC SQL FETCH C1 INTO :K END-EXEC.
+    EXEC SQL ROLLBACK TO SAVEPOINT A8 END-EXEC.
+    EXEC SQL FETCH C1 INTO :K END-EXEC.
+    MOVE \"BACK\" TO WHO.
+    PERFORM SHOW-IT.
+    EXEC SQL CLOSE C1 END-EXEC.";
+    let errors = "    EXEC SQL DECLARE C2 CURSOR FOR
+      SELECT 10 / (K - 1) FROM CBL_FUR WHERE K < 2
+      FOR UPDATE END-EXEC.
+    EXEC SQL DECLARE C3 CURSOR FOR
+      SELECT K FROM CBL_FUR WHERE 10 / (K - 3) < 20
+      FOR UPDATE END-EXEC.
+    EXEC SQL DECLARE C4 CURSOR FOR S4 END-EXEC.
+    MOVE 0 TO K.
+    EXEC SQL OPEN C2 END-EXEC.
+    MOVE \"OPEN\" TO WHO.
+    PERFORM SHOW-IT.
+    MOVE \"FETCH\" TO WHO.
+    PERFORM 2 TIMES
+      EXEC SQL FETCH C2 INTO :K END-EXEC
+      PERFORM SHOW-IT
+    END-PERFORM.
+    EXEC SQL CLOSE C2 END-EXEC.
+    MOVE 0 TO K.
+    EXEC SQL OPEN C3 END-EXEC.
+    MOVE \"WHERE\" TO WHO.
+    PERFORM SHOW-IT.
+    MOVE \"SELECT K FROM CBL_FUR WHERE 'A''B' = :T\" TO ST.
+    MOVE \"AND K > :L ORDER BY K FOR UPDATE\" TO ST(8900:32).
+    EXEC SQL PREPARE S4 FROM :ST END-EXEC.
+    EXEC SQL OPEN C4 USING :T, :L END-EXEC.
+    MOVE \"LONG\" TO WHO.
+    PERFORM SHOW-IT.
+    EXEC SQL FETCH C4 INTO :K END-EXEC.
+    PERFORM SHOW-IT.
+    EXEC SQL CLOSE C4 END-EXEC.
+    MOVE 0 TO K.
+    MOVE \"SELECT K FROM CBL_FUX FOR UPDATE\" TO ST.
+    EXEC SQL PREPARE S4 FROM :ST END-EXEC.
+    MOVE \"NOTABLE\" TO WHO.
+    PERFORM SHOW-IT.";
+    // PHV-233 to PHV-235: a query FOR UPDATE which PREPARE got; a cursor which only CURRENT OF of another program of the source names; and a
+    // cursor variable, which a block opens.
+    let prepared = "    EXEC SQL DECLARE C5 CURSOR FOR S5 END-EXEC.
+    MOVE \"SELECT K FROM CBL_FUP2 ORDER BY K FOR UPDATE\" TO ST.
+    EXEC SQL PREPARE S5 FROM :ST END-EXEC.
+    EXEC SQL OPEN C5 END-EXEC.
+    EXEC SQL FETCH C5 INTO :K END-EXEC.
+    EXEC SQL COMMIT END-EXEC.
+    EXEC SQL FETCH C5 INTO :K END-EXEC.
+    MOVE \"PREPARED\" TO WHO.
+    PERFORM SHOW-IT.
+    EXEC SQL CLOSE C5 END-EXEC.";
+    // PHV-236: "you cannot use the CURRENT OF clause in dynamic SQL" (5-13): the database refuses it, and it adds no FOR UPDATE to the cursor.
+    let dynamic = "    EXEC SQL DECLARE C6 CURSOR FOR SELECT K FROM CBL_FUY
+      ORDER BY K END-EXEC.
+    EXEC SQL OPEN C6 END-EXEC.
+    EXEC SQL FETCH C6 INTO :K END-EXEC.
+    MOVE \"UPDATE CBL_FUY SET V = 1 WHERE CURRENT OF C6\" TO ST.
+    EXEC SQL EXECUTE IMMEDIATE :ST END-EXEC.
+    MOVE \"DYNAMIC\" TO WHO.
+    PERFORM SHOW-IT.
+    EXEC SQL COMMIT END-EXEC.
+    EXEC SQL FETCH C6 INTO :K END-EXEC.
+    PERFORM SHOW-IT.
+    EXEC SQL CLOSE C6 END-EXEC.";
+    // PHV-237: with SCROLL, where the driver of JDBC keeps the rows itself (design/probes/procobol-sqlca/oci-12.txt, jdbc-12.txt).
+    let scrolls = "    EXEC SQL DECLARE C7 SCROLL CURSOR FOR
+      SELECT K FROM CBL_FUZ ORDER BY K FOR UPDATE END-EXEC.
+    PERFORM VARYING N FROM 1 BY 1 UNTIL N > 4
+      EXEC SQL OPEN C7 END-EXEC
+      EXEC SQL FETCH C7 INTO :K END-EXEC
+      EXEC SQL FETCH C7 INTO :K END-EXEC
+      EXEC SQL FETCH FIRST C7 INTO :K END-EXEC
+      EXEC SQL FETCH NEXT C7 INTO :K END-EXEC
+      MOVE \"BEFORE\" TO WHO
+      PERFORM SHOW-IT
+      EVALUATE N
+        WHEN 1 EXEC SQL COMMIT END-EXEC
+        WHEN 2 EXEC SQL ROLLBACK END-EXEC
+        WHEN 3 EXEC SQL COMMENT ON TABLE CBL_FUZ IS 'A' END-EXEC
+        WHEN 4 EXEC SQL EXECUTE BEGIN COMMIT; END; END-EXEC
+      END-EVALUATE
+      MOVE 0 TO K
+      MOVE \"SCROLL\" TO WHO
+      EXEC SQL FETCH NEXT C7 INTO :K END-EXEC
+      PERFORM SHOW-IT
+      EXEC SQL FETCH FIRST C7 INTO :K END-EXEC
+      PERFORM SHOW-IT
+      EXEC SQL FETCH LAST C7 INTO :K END-EXEC
+      PERFORM SHOW-IT
+      EXEC SQL CLOSE C7 END-EXEC
+    END-PERFORM.
+    EXEC SQL OPEN C7 END-EXEC.
+    EXEC SQL FETCH FIRST C7 INTO :K END-EXEC.
+    EXEC SQL COMMIT END-EXEC.
+    MOVE \"SAME\" TO WHO.
+    EXEC SQL FETCH FIRST C7 INTO :K END-EXEC.
+    PERFORM SHOW-IT.
+    EXEC SQL CLOSE C7 END-EXEC.";
+    let variable = "    EXEC SQL ALLOCATE :CUR END-EXEC.
+    EXEC SQL EXECUTE BEGIN
+      OPEN :CUR FOR SELECT K FROM CBL_FUV ORDER BY K FOR UPDATE;
+      END; END-EXEC.
+    EXEC SQL FETCH :CUR INTO :K END-EXEC.
+    EXEC SQL COMMIT END-EXEC.
+    EXEC SQL FETCH :CUR INTO :K END-EXEC.
+    MOVE \"VARIABLE\" TO WHO.
+    PERFORM SHOW-IT.
+    EXEC SQL CLOSE :CUR END-EXEC.";
+    let named = "    EXEC SQL DECLARE C8 CURSOR FOR SELECT K FROM CBL_FUW
+      ORDER BY K END-EXEC.
+    EXEC SQL OPEN C8 END-EXEC.
+    EXEC SQL FETCH C8 INTO :K END-EXEC.
+    EXEC SQL COMMIT END-EXEC.
+    EXEC SQL FETCH C8 INTO :K END-EXEC.
+    MOVE \"NAMED\" TO WHO.
+    PERFORM SHOW-IT.
+    EXEC SQL CLOSE C8 END-EXEC.";
+    // It is never called.
+    let names_it = "IDENTIFICATION DIVISION.
+PROGRAM-ID. FUANAMES.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SQLCA.
+   05 SQLCAID PIC X(8).
+   05 SQLCABC PIC S9(9) COMP-5.
+   05 SQLCODE PIC S9(9) COMP-5.
+   05 SQLERRM.
+      49 SQLERRML PIC S9(4) COMP-5.
+      49 SQLERRMC PIC X(70).
+   05 SQLERRP PIC X(8).
+   05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMP-5.
+   05 SQLWARN PIC X(8).
+   05 SQLEXT PIC X(8).
+PROCEDURE DIVISION.
+    EXEC SQL UPDATE CBL_FUW SET V = 1 WHERE CURRENT OF C8
+      END-EXEC.
+    GOBACK.
+END PROGRAM FUANAMES.";
+    let line = |who: &str, k: i32, code: i32| format!("{who:<8}{k:>2}{code:>7}\n");
+    let scrolls_out = (line("BEFORE", 2, 0) + &line("SCROLL", 0, -1002).repeat(3)).repeat(4) + &line("SAME", 1, -1002);
+    let errors_out = [
+        line("OPEN", 0, 0),
+        line("FETCH", 0, -1476),
+        line("FETCH", 0, -1002),
+        line("WHERE", 0, -1476),
+        line("LONG", 0, 0),
+        line("LONG", 3, 0),
+        line("NOTABLE", 0, -942),
+    ]
+    .concat();
+    let programs = [
+        Shows::new("fuablock", &[], &program("CBL_FUB", blocks), &blocks_out),
+        Shows::new("fuablock2", &["--precompiler-option", "PREFETCH=5"], &program("CBL_FUB", blocks), &blocks_out),
+        Shows::new("fuatwo", &[], &program("CBL_FUC", several), &one.repeat(2)),
+        Shows::new("fuaother", &[], &program("CBL_FUD", elsewhere), &(line("AT DB1", 3, 0) + &line("PROGRAM", 3, -1002))).followed_by(ends),
+        Shows::new("fuasave", &[], &program("CBL_FUS", savepoint), &line("BACK", 2, -1002)),
+        Shows::new("fuaerror", &[], &program("CBL_FUR", errors), &errors_out),
+        Shows::new("fuaprep", &[], &program("CBL_FUP2", prepared), &line("PREPARED", 1, -1002)),
+        Shows::new("fuanamed", &[], &program("CBL_FUW", named), &line("NAMED", 1, -1002)).followed_by(names_it),
+        Shows::new("fuavar", &[], &program("CBL_FUV", variable), &line("VARIABLE", 1, -1002)),
+        Shows::new("fuadyn", &[], &program("CBL_FUY", dynamic), &(line("DYNAMIC", 1, -3001) + &line("DYNAMIC", 2, 0))),
+        Shows::new("fuascrol", &[], &program("CBL_FUZ", scrolls), &scrolls_out),
+    ];
+    let wrong = shown_wrong("for-update-answered", "AL32UTF8", &at, &data, &programs, &[ojdbc()]);
+    assert!(wrong.is_empty(), "{}", wrong.join("\n\n"));
+}
+
+/// Java keeps the rows of a cursor FOR UPDATE with SCROLL in the driver, which gives them after the transaction ended too, where the database has
+/// ORA-01002 (Pro*COBOL Programmer's Guide 10.2, 3-16; design/probes/procobol-sqlca/jdbc-12.txt). After a statement of which only the database
+/// knows whether it ended the transaction, a procedure or ROLLBACK TO, the FETCH of a row which the driver has is refused in Java; `run` asks the
+/// database, also for the row which it got last. PHV-238.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn a_scrollable_cursor_for_update_after_a_procedure_in_java_3_16() {
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-scroll-for-update-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let data = ["01 K PIC S9(9) COMP.", "01 K-ED PIC Z9.", "01 C-ED PIC -(6)9."];
+    let ends = [
+        ("BLOCK", "EXECUTE BEGIN CBL_FSP; END;"),
+        ("CALL", "CALL CBL_FSP()"),
+        ("BACK", "ROLLBACK TO SAVEPOINT A8"),
+    ];
+    let mut wrong = Vec::new();
+    for (name, end) in ends {
+        let statements: Vec<String> = [
+            "    EXEC SQL EXECUTE BEGIN EXECUTE IMMEDIATE",
+            "      'CREATE OR REPLACE PROCEDURE CBL_FSP IS ' ||",
+            "      'BEGIN COMMIT; END;'; END; END-EXEC.",
+            "    EXEC SQL EXECUTE BEGIN EXECUTE IMMEDIATE",
+            "      'DROP TABLE CBL_FST'; EXCEPTION WHEN OTHERS THEN NULL;",
+            "      END; END-EXEC.",
+            "    EXEC SQL CREATE TABLE CBL_FST (K NUMBER) END-EXEC.",
+            "    EXEC SQL INSERT INTO CBL_FST SELECT LEVEL FROM DUAL",
+            "      CONNECT BY LEVEL < 7 END-EXEC.",
+            "    EXEC SQL COMMIT END-EXEC.",
+            "    EXEC SQL SAVEPOINT A8 END-EXEC.",
+            "    EXEC SQL DECLARE C7 SCROLL CURSOR FOR",
+            "      SELECT K FROM CBL_FST ORDER BY K FOR UPDATE END-EXEC.",
+            "    EXEC SQL OPEN C7 END-EXEC.",
+            "    EXEC SQL FETCH C7 INTO :K END-EXEC.",
+            "    PERFORM SHOW-IT.",
+            &format!("    EXEC SQL {end} END-EXEC."),
+            "    EXEC SQL FETCH NEXT C7 INTO :K END-EXEC.",
+            "    PERFORM SHOW-IT.",
+            "    EXEC SQL FETCH FIRST C7 INTO :K END-EXEC.",
+            "    PERFORM SHOW-IT.",
+            "    GO TO THE-END.",
+            "SHOW-IT.",
+            "    MOVE K TO K-ED. MOVE SQLCODE TO C-ED.",
+            "    DISPLAY K-ED C-ED.",
+            "THE-END.",
+        ]
+        .map(String::from)
+        .to_vec();
+        let ran = at_a_database("AL32UTF8", &at, &format!("run{name}"), &data, &statements, &[], false, &work);
+        // The driver has the first row still, and asks the database for the second.
+        let first = "BEFORE\n 1      0\n 1  -1002\n";
+        if !ran.status.success() || String::from_utf8_lossy(&ran.stdout) != format!("{first} 1  -1002\n") {
+            wrong.push(format!("{name} run:\n{}", shown(&ran)));
+        }
+        let java = at_a_database("AL32UTF8", &at, &format!("java{name}"), &data, &statements, &[], true, &work);
+        let errors = String::from_utf8_lossy(&java.stderr);
+        if java.status.success() || String::from_utf8_lossy(&java.stdout) != first || !errors.contains("with a cursor FOR UPDATE and SCROLL: if that ended the transaction, the FETCH is ORA-01002") {
+            wrong.push(format!("{name} java:\n{}", shown(&java)));
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    let _ = fs::remove_dir_all(&work);
+}
+
 /// A value of the database which is longer than its host variable without an indicator is refused with MODE=ORACLE (Pro*COBOL
-/// Programmer's Guide 10.2, 4-20 against 5-5), and in a host table without an indicator table with DBMS=V7 (7-4 against 10-6 of 8.0.5):
-/// the message names the database, which gave it, not a description of the input. By run, compiled and Java.
+/// Programmer's Guide 10.2, 4-20 against 5-5), in a host table too: the message names the database, which gave it, not a description of the input. By run, compiled and Java.
 #[test]
 #[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
 fn a_longer_value_of_the_database_is_refused_by_its_name_4_20() {
@@ -9250,7 +10429,7 @@ fn a_longer_value_of_the_database_is_refused_by_its_name_4_20() {
     let data = ["01 V PIC X(4).", "01 TB.", "   05 T PIC X(4) OCCURS 2."];
     let programs: [(&str, &[&str], &[&str], &str); 2] = [
         ("SCALAR", &["    EXEC SQL SELECT 'ABCDE' INTO :V FROM DUAL END-EXEC."], &[], "not supported: the database has \"ABCDE\" for :V, which has 4 "),
-        ("TABLE", &["    EXEC SQL SELECT 'ABCDE' INTO :T FROM DUAL", "      CONNECT BY LEVEL < 3 END-EXEC."], &["DBMS=V7"], "not supported: the database has \"ABCDE\" for :T(1), which has 4 "),
+        ("TABLE", &["    EXEC SQL SELECT 'ABCDE' INTO :T FROM DUAL", "      CONNECT BY LEVEL < 3 END-EXEC."], &[], "not supported: the database has \"ABCDE\" for :T(1), which has 4 "),
     ];
     let mut wrong = Vec::new();
     for (name, statements, options, why) in programs {
@@ -9259,7 +10438,7 @@ fn a_longer_value_of_the_database_is_refused_by_its_name_4_20() {
             let o = if how == "compiled" {
                 let program = work.join(name);
                 let options = options.iter().flat_map(|o| ["--precompiler-option", o]);
-                let made = cobaltite().args(["compile", "--dialect", "ibm", "--sql", "oracle"]).args(options).arg(work.join(format!("AL32UTF8-run{name}.cbl"))).arg("-o").arg(&program).output().unwrap();
+                let made = cobaltite().args(["compile", "--dialect", "ibm", "--sql", "oracle"]).args(native::options().unwrap_or_else(|why| panic!("{why}"))).args(options).arg(work.join(format!("AL32UTF8-run{name}.cbl"))).arg("-o").arg(&program).output().unwrap();
                 assert!(made.status.success(), "not compiled: {}", shown(&made));
                 Command::new(&program).env("COBALTITE_INPUT", work.join("AL32UTF8.toml")).current_dir(&work).output().unwrap()
             } else {

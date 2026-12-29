@@ -196,7 +196,8 @@ impl Display for Operation {
                 write!(f, "sort each {stride} bytes of {table} by")?;
                 keys.iter().try_for_each(|k| write!(f, " {k}"))
             }
-            Operation::SortGiving { file, to } => write!(f, "return all of {file} to {to}"),
+            Operation::SortGiving { file, to, .. } => write!(f, "return all of {file} to {to}"),
+            Operation::SortDeclared { file, .. } => write!(f, "go on with the sorting after the declarative for {file}"),
             Operation::SortEnd { file } => write!(f, "end of sorting {file}"),
             Operation::Release { file, record } => write!(f, "release {record} to {file}"),
             Operation::Return { file } => write!(f, "return from {file}"),
@@ -208,6 +209,10 @@ impl Display for Operation {
             Operation::Print { file, lines, text: None } => write!(f, "print {lines} empty lines to {file}"),
             Operation::PrintPage { file, starts } => {
                 write!(f, "print a new page to {file}{}", if *starts { " unless it is empty" } else { "" })
+            }
+            Operation::Shares { statement, pairs } => {
+                write!(f, "check that {statement} has no shared storage in")?;
+                pairs.iter().enumerate().try_for_each(|(i, p)| write!(f, "{} {} and {}{}", if i > 0 { "," } else { "" }, p.a, p.b, if p.late.is_some() { " when its turn comes" } else { "" }))
             }
             Operation::Fail(text) => write!(f, "fail: {text}"),
             Operation::SaveFrame(n) => write!(f, "save frame {n}"),
@@ -412,7 +417,8 @@ impl Display for End {
                 write!(f, "perform a declarative of {file}, then {then}; or go to {otherwise}")
             }
             End::XmlEvent(p) => write!(f, "perform {} to the end of #{} for an event, then {}; or go to {}", p.first, p.last, p.ask, p.done),
-            End::StopSort { file, next } => write!(f, "go to {next}, unless the sorting of {file} is stopped"),
+            End::StopSort { file, implied: false, next } => write!(f, "go to {next}, unless the sorting of {file} is stopped"),
+            End::StopSort { file, implied: true, next } => write!(f, "go to {next}, unless the sorting of {file} was stopped there"),
             End::Call { program, arguments, returning, convention, then, otherwise } => {
                 write!(f, "call {program} (")?;
                 for (i, a) in arguments.iter().enumerate() {

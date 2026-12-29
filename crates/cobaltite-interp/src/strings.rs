@@ -1,15 +1,20 @@
 //! STRING, UNSTRING and INSPECT, step by step as in `cobaltite_runtime::strings`, which compiled
-//! programs share. Each item is found when the statement comes to it.
+//! programs share. Each item is found when the statement comes to it; what is evaluated once at the start is kept by the
+//! operations before (`held.rs` of cobaltite-ir).
 
 use std::cell::Cell;
+use std::ops::Range;
 
-use cobaltite_ir::{unknown, Field, Operand, Phrase, Place, Region};
+use cobaltite_ir::{shared, unknown, Field, Operand, Phrase, Place, Region};
 use cobaltite_runtime::statements;
 use cobaltite_runtime::strings::{self, Inspecting, Stringing, Unstringing};
 use cobaltite_runtime::unknown::Symbol;
 use cobaltite_runtime::{Kind, Source};
 
 use crate::{Machine, Outcome, Problem, Result1};
+
+/// The characters which a function gave, and which of them are not known, with why.
+type Given = (Vec<u16>, Vec<(Range<usize>, String)>);
 
 impl Machine<'_> {
     pub(crate) fn integer(&self, place: &Place) -> Result1<i128> {
@@ -35,19 +40,49 @@ impl Machine<'_> {
         }
     }
 
+    /// What a function gives now, with what is not known of its characters, if the operand is one and `now`.
+    fn function_at(&self, operand: &Operand, national: bool, now: bool) -> Result1<Option<Given>> {
+        let Operand::Function(f) = operand else { return Ok(None) };
+        if !now {
+            return Ok(None);
+        }
+        let unknown = if national { Vec::new() } else { self.unknown_of_function(f)? };
+        Ok(Some((self.text_of(operand, national, 1)?, unknown)))
+    }
+
     pub(crate) fn string(&mut self, items: &[(Operand, Option<Operand>)], into: &Place, pointer: Option<&Place>) -> Result1<()> {
         self.outcome = Outcome::Failed;
         let national = into.kind.is_wide();
         let target = self.range(into)?;
         let Some(mut s) = Stringing::start(national, target.len(), self.pointer(pointer)?) else { return Ok(()) };
         self.outcome = Outcome::Succeeded;
+        // The functions, if they are evaluated once before anything is changed (`run.string-subscripts`). Where the items
+        // are then does not change either: the lowering sees to that (`held.rs` of cobaltite-ir).
+        let once = self.rules().evaluates_string_once;
+        let mut first = Vec::new();
         for (item, delimiter) in items {
-            let all = self.text_of(item, national, 1)?;
-            let delimiter = delimiter.as_ref().map(|d| self.text_of(d, national, 1)).transpose()?;
+            let until = match delimiter {
+                Some(d) => self.function_at(d, national, once)?,
+                None => None,
+            };
+            first.push((self.function_at(item, national, once)?, until));
+        }
+        for ((item, delimiter), (function, until)) in items.iter().zip(first) {
+            let (all, of_function) = match function {
+                Some(found) => found,
+                None => match self.function_at(item, national, true)? {
+                    Some(found) => found,
+                    None => (self.text_of(item, national, 1)?, Vec::new()),
+                },
+            };
+            let delimiter = match until {
+                Some((text, _)) => Some(text),
+                None => delimiter.as_ref().map(|d| self.text_of(d, national, 1)).transpose()?,
+            };
             // What is not known of the characters it moves, which `check_known_in` let it move.
-            let (taken, name) = match item {
+            let (mut taken, name) = match item {
                 Operand::Item(p) if !self.unknown.is_empty() && unknown::moves_characters(p, into) => (self.unknown.taken(&self.range(p)?), p.name.as_str()),
-                Operand::Function(f) if !national => (self.unknown_of_function(f)?, "the result of the function"),
+                Operand::Function(_) => (of_function, "the result of the function"),
                 _ => (Vec::new(), ""),
             };
             // Where the delimiter is has to be known, whatever the characters which are not.
@@ -61,7 +96,19 @@ impl Machine<'_> {
                 }
             }
             let at = s.at;
-            let fits = s.item(self.memory.part(target.clone()), &all, delimiter.as_deref());
+            let fits = match item {
+                Operand::Item(p) if shared::goes_one_by_one(&self.programs[self.current.program], item, into) => {
+                    if let Some(distance) = s.behind(self.range(p)?.start, target.start) {
+                        taken = cobaltite_runtime::unknown::moved_over(&taken, distance * if national { 2 } else { 1 }, self.range(p)?.len());
+                    }
+                    let (part, is_settled) = s.one_by_one(&all, delimiter.as_deref(), self.range(p)?.start, target.clone());
+                    if !is_settled {
+                        cobaltite_runtime::shared::unsettled_delimiter(&p.name, self.policy()).map_err(Problem::Text)?;
+                    }
+                    s.item(self.memory.part(target.clone()), &part, None)
+                }
+                _ => s.item(self.memory.part(target.clone()), &all, delimiter.as_deref()),
+            };
             let width = if national { 2 } else { 1 };
             let written = target.start + at * width..target.start + s.at * width;
             self.memory.wrote(written.clone());
@@ -95,8 +142,18 @@ impl Machine<'_> {
         let national = item.map_or(from.is_national(), |p| p.kind.is_wide());
         let text = self.characters(from, 0)?;
         let Some(mut u) = Unstringing::start(national, &text, self.pointer(pointer)?) else { return Ok(()) };
+        // [GC] Where they are is found once, though their characters are read again; the text of one which is no item stays.
+        let reads_again = item.is_some() && self.programs[self.current.program].unstring_reads_again;
+        let mut delimiters_at = Vec::new();
         for (d, all) in delimiters {
-            u.delimiter(self.text_of(d, national, 1)?, *all);
+            let text = self.text_of(d, national, 1)?;
+            if reads_again {
+                delimiters_at.push(match d {
+                    Operand::Item(d) => Ok(self.range(d)?),
+                    _ => Err(text.clone()),
+                });
+            }
+            u.delimiter(text, *all);
         }
         // What is not known of the characters, which `check_known_in` let it take apart: where
         // each piece ends has to be known, and the pieces move it on into characters.
@@ -108,12 +165,26 @@ impl Machine<'_> {
             if !u.has_more() {
                 break;
             }
+            if let Some(at) = source.as_ref().filter(|_| reads_again) {
+                u.read_again(&self.memory[at.clone()]);
+                for ((_, all), at) in delimiters.iter().zip(&delimiters_at) {
+                    let text = match at {
+                        Ok(at) => strings::read(&self.memory[at.clone()], national),
+                        Err(text) => text.clone(),
+                    };
+                    u.delimiter(text, *all);
+                }
+            }
             if let Some((positions, why)) = &unknown {
                 if !u.next_is_known(positions) {
                     return Err(Problem::Text(cobaltite_runtime::unknown::text(name, why)));
                 }
             }
+            // GnuCOBOL finds where the delimiter and the count go before it moves the piece (measured with cobc 3.2); for
+            // the others the lowering keeps where they were at the start.
             let range = self.range(&field.to)?;
+            let delimiter = field.delimiter.as_ref().map(|d| Ok::<_, Problem>((d, self.range(d)?))).transpose()?;
+            let count = field.count.as_ref().map(|c| Ok::<_, Problem>((c, self.range(c)?))).transpose()?;
             // That what is not known goes into a number is told before what it is not.
             let took = u.take(&field.to.kind, &mut self.memory[range.clone()], &field.to.name);
             if !self.unknown.is_empty() {
@@ -128,13 +199,11 @@ impl Machine<'_> {
                 took?;
             }
             self.undefined.defines(range);
-            if let Some(d) = &field.delimiter {
-                let range = self.range(d)?;
+            if let Some((d, range)) = delimiter {
                 u.delimiter_in(&d.kind, &mut self.memory[range.clone()], &d.name)?;
                 self.defines(&range);
             }
-            if let Some(c) = &field.count {
-                let range = self.range(c)?;
+            if let Some((c, range)) = count {
                 u.count_in(&c.kind, &mut self.memory[range.clone()], &c.name)?;
                 self.defines(&range);
             }
@@ -187,16 +256,20 @@ impl Machine<'_> {
         Ok(i.put(&item.kind, &mut self.memory[range], &item.name)?)
     }
 
-    pub(crate) fn tally(&mut self, item: &Place, phrases: &[(Phrase, Place)]) -> Result1<()> {
-        let mut i = self.inspecting(item)?;
+    pub(crate) fn tally(&mut self, item: &Operand, phrases: &[(Phrase, Place)]) -> Result1<()> {
+        let (mut i, unknown, name) = match item {
+            Operand::Item(p) => (self.inspecting(p)?, self.unknown_positions(p)?, p.name.as_str()),
+            // `check_known_in` has seen to it that all of what it uses is known.
+            o => (Inspecting::of_characters(self.text_of(o, o.is_national(), 1)?, o.is_national()), None, ""),
+        };
         for (p, _) in phrases {
             self.phrase(&mut i, p)?;
         }
         // A count is only known if it is the same whatever the characters which are not known.
         let by_phrase = self.rules().inspects_by_phrase;
-        if let Some((positions, why)) = self.unknown_positions(item)? {
+        if let Some((positions, why)) = unknown {
             if !i.finds_the_same(&positions, by_phrase) {
-                return Err(Problem::Text(cobaltite_runtime::unknown::text(&item.name, &why)));
+                return Err(Problem::Text(cobaltite_runtime::unknown::text(name, &why)));
             }
         }
         i.search(by_phrase);

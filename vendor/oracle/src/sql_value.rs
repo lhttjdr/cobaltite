@@ -202,17 +202,17 @@ impl SqlValue<'_> {
         Ok(val)
     }
 
-    /// As [`SqlValue::for_array_bind`], an array of CHAR whose `size` counts bytes, not
-    /// characters (`Statement::bind_char_array_bytes`).
-    pub(crate) fn for_char_array_bind_bytes(
+    /// As [`SqlValue::for_array_bind`], an array of `oratype`, a CHAR or VARCHAR2 whose size counts bytes, not
+    /// characters (`Statement::bind_char_array_bytes`, `Statement::bind_varchar2_array_bytes`).
+    pub(crate) fn for_array_bind_bytes(
         conn: Conn,
         query_params: QueryParams,
-        size: u32,
+        oratype: &OracleType,
         count: u32,
     ) -> Result<SqlValue<'static>> {
         let mut val = SqlValue::new(conn, LobBindType::Locator, query_params, count);
         val.is_array = true;
-        val.new_var(&OracleType::Char(size), true)?;
+        val.new_var(oratype, true)?;
         Ok(val)
     }
 
@@ -304,6 +304,11 @@ impl SqlValue<'_> {
     /// (`Statement::bind_char_bytes`).
     pub(crate) fn init_char_bytes_handle(&mut self, size: u32) -> Result<()> {
         self.new_var(&OracleType::Char(size), true)
+    }
+
+    /// As [`SqlValue::init_char_bytes_handle`], a VARCHAR2 (`Statement::bind_varchar2_bytes`).
+    pub(crate) fn init_varchar2_bytes_handle(&mut self, size: u32) -> Result<()> {
+        self.new_var(&OracleType::Varchar2(size), true)
     }
 
     /// A new variable of `oratype`; with `size_in_bytes` its size counts bytes, not characters

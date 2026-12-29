@@ -1,0 +1,1 @@
+as ROLLBACK ended the transaction after the PREPARE of S1: only without MODE=ANSI

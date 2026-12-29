@@ -118,7 +118,7 @@ sources ──cobaltite run's front end──▶ cobaltite_ir::Program ──cob
     - 在程序跟踪未定义字节的地方，因为运行时在存储内容时会遗忘这些字节；
     - 带 `USE FOR DEBUGGING` 时；
     - 编译时设置了 `COBALTITE_NO_INLINE`（测试使用它）时。
-- **顺序。** 解释器在执行到语句时才确定每个位置，这在下标依赖于该语句之前所存内容的情况下很重要，例如 `UNSTRING … INTO A(I) COUNT IN I`。因此，其操作数是在执行过程中逐个确定的语句（`STRING`、`UNSTRING`、`INSPECT` 和内部函数）由多次调用构成：一次开始，每个操作数在代码找到它之后立即一次，以及一次结束。
+- **顺序。** 解释器在执行到语句时才确定每个位置，这在下标依赖于该语句之前所存内容的情况下很重要，例如 GnuCOBOL 的 `UNSTRING … INTO I A(I)`。如果方言在开始时只计算一次（`run.string-subscripts`），其值在语句之前保存到程序自己的一个数据项中。因此，其操作数是在执行过程中逐个确定的语句（`STRING`、`UNSTRING`、`INSPECT` 和内部函数）由多次调用构成：一次开始，每个操作数在代码找到它之后立即一次，以及一次结束。
 - **独立段。** 在规则要求重新初始化的地方，从一个段进入独立段的路径会经过一个块，这个块重置 `ALTER` 在那里所做的改动，与解释器的 `renew_segment` 相同；从 `PERFORM` 返回则不会。
 - **说明性过程（declaratives）。** 在文件语句之后，`cbl_declared` 告知状态要求哪个说明性过程，由 `connection::done` 决定；它像段落一样被执行，从它返回到失败语句之后的语句。
   - 文件所在程序的外层程序中的说明性过程（`USE GLOBAL`）在另一个函数中：拥有这种说明性过程的程序的函数把说明性过程的编号作为最后一个参数（调用时为 -1），转到该说明性过程，并在其结束时、`cbl_return` 给出 `DECLARED` 时返回。
@@ -230,7 +230,7 @@ sources ──cobaltite run's front end──▶ cobaltite_ir::Program ──cob
 | `cbl_accept`、`cbl_accept_clock` | 一行或 80 字符记录的 `ACCEPT`；日期、星期或时间的 `ACCEPT`。 |
 | `cbl_string_start`、`cbl_string_item`、`cbl_string_pointer` | `STRING`。 |
 | `cbl_unstring_start`、`cbl_unstring_delimiter`、`cbl_unstring_more`、`cbl_unstring_field`、`cbl_unstring_end`、`cbl_unstring_count` | `UNSTRING`。 |
-| `cbl_inspect_start`、`cbl_inspect_operand`、`cbl_inspect_phrase`、`cbl_inspect_search`、`cbl_inspect_tallied`、`cbl_inspect_put` | `INSPECT`。 |
+| `cbl_inspect_start`、`cbl_inspect_start_text`、`cbl_inspect_operand`、`cbl_inspect_phrase`、`cbl_inspect_search`、`cbl_inspect_tallied`、`cbl_inspect_put` | `INSPECT`。 |
 | `cbl_call_begin`、`cbl_call_number`、`cbl_call_text`、`cbl_call_currency`、`cbl_call_integer`、`cbl_call_seconds` | 内部函数的实参，按 `cobaltite_ir::NumberCall::steps` 等的顺序。 |
 | `cbl_every_begin`、`cbl_every_table`、`cbl_every_texts`、`cbl_every_numbers` | 下标 `ALL` 所代表的实参。 |
 | `cbl_number_function`、`cbl_n_from`、`cbl_text_function`、`cbl_as_stored`、`cbl_result_part`、`cbl_display_result` | 内部函数，以及对其结果的处理。 |

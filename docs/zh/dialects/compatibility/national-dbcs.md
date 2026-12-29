@@ -184,7 +184,7 @@ Micro Focus 的 UTF-8 数据项（`PIC U`、`U"…"`、`UX"…"`）在每个级�
 
 使用 `-std=ibm` 和 `-std=mf` 时，cobc 不会将 `BINARY` 和 `COMP` 中的数字截断为 `PICTURE` 的位数：它们可以容纳其字节所能放下的任何数，与 `COMP-5` 一样。这是 `[run]` 下的规则 `binary = "bytes"`。上文关于 `COMP-5` 的 `ADD` 和 `SUBTRACT` 的说明同样适用于它们。
 
-程序也可以按 cobc 3.2 的 `-std=mf` 方式执行，即 `--rules GC,GC+MF`。此时所有没有 `VALUE` 的数据开始时都是空格，包括任何 `USAGE` 的数字和索引。只有带 `SIGN SEPARATE` 的数据项为零，`EXTERNAL` 数据和文件记录为 `LOW-VALUES`。Micro Focus 本身是否也这样做，尚不清楚。重定义另一数据项且带 `SIGN SEPARATE` 的 01 层或 77 层数据项，在 cobc 3.2 中一开始就为零，即使另一数据项有 `VALUE`。这被视为错误，不予遵循。
+程序也可以按 cobc 3.2 的 `-std=mf` 方式执行，即 `--rules GC,GC+MF`。此时所有没有 `VALUE` 的数据开始时都是空格，包括任何 `USAGE` 的数字和索引。只有带 `SIGN SEPARATE` 的数据项为零，`EXTERNAL` 数据和文件记录为 `LOW-VALUES`。Micro Focus 本身则把这些记录也用 `DEFAULTBYTE` 的字节填充，`--dialect MF` 也是如此。重定义另一数据项且带 `SIGN SEPARATE` 的 01 层或 77 层数据项，在 cobc 3.2 中一开始就为零，即使另一数据项有 `VALUE`。这被视为错误，不予遵循。
 
 `SEARCH ALL` 每次将表中剩余部分对半分。表必须有序，且最多只能有一个元素具有这些键；否则找到哪一个（如果能找到的话）是未定义的。IBM 的手册没有说明找不到时索引位于何处。这两点都与 cobc 3.2 相同，对 cobc 3.2 而言，索引位于最后查看的那个元素。`WHEN` 必须符合 IBM 手册的要求，对 GnuCOBOL 也是如此：cobc 还接受索引以外的其他下标，并且不要求排在其他键之前的键。对 GnuCOBOL，`VARYING` 之后的数据项在每次继续时获得索引的值。对 IBM，它每次加一。
 
@@ -285,7 +285,11 @@ COBOL 85 的 1989 年修正（ISO 1989:1985/Amd 1）的 42 个函数，就是 CO
 - cobc 3.2 只放入符号，GnuCOBOL 照此执行。
 - 没有第二个实参时，`NUMVAL-C` 对 Micro Focus 取货币字符串（HRLHLHPDF711），对 IBM 取 “the currency symbol specified for the program”（第 607 页）；GnuCOBOL 没有说明，因此被拒绝。
 
-同样被拒绝的有：含非 ASCII 字符的货币字符串（这里数字以 ASCII 编辑），以及 Java 后端，其编辑中符号只代表它自己（cobaltite-interp 中的测试 `currency_signs`）。
+含非 ASCII 字符的货币字符串，例如 `"€" WITH PICTURE SYMBOL "Q"`，对 Micro Focus 按它在源程序编码中的字节编辑，`run`、编译后的程序和 Java 都是如此（HRLHLHPDF205；关于 `JSON GENERATE` 的教程，abk1742952287635）。对这种数据项执行 `JSON GENERATE` 或 `XML GENERATE` 会终止运行，与所有非 ASCII 字符相同（[UXJ025](../../unspecified-behaviour.md#已登记的点)）。对 IBM 则被拒绝。
+
+- **占多个字节的字符**，例如 UTF-8 中的欧元符号：它给数据项的大小加上 "the number of characters"（HRLHLHPDF40G），页面没有说明这是不是字节数。它的值可以用于 `MOVE`、`DISPLAY`、比较和算术运算。凡是需要长度的地方，都在运行之前被拒绝，除非把 [UDT066](../../unspecified-behaviour.md#已登记的点) 设为 `unguaranteed`，即按字节计算：`LENGTH OF`、组中位于其后的数据项、`REDEFINES`、表、文件的记录、其所在组的 `MOVE`。`cobaltite layout` 和图按字节计算，并把该长度标为假定。
+- **没有 `PICTURE SYMBOL` 时**，占多个字节的符号被拒绝（[UDT067](../../unspecified-behaviour.md#已登记的点)）；只占一个字节的，例如 windows-1252 中的欧元符号，同时也是图像中的符号。带有这种多字节符号的数据项长度未知，`cobaltite check` 会说明原因。
+- 同样被拒绝的：这样的字符串与 `CHARSET"EBCDIC"` 或 `RUNTIME-ENCODING` 一起使用，以及用于 `USAGE NATIONAL` 的数据项。
 
 `NUMVAL-F` 和 `TEST-NUMVAL-F` 实参的符号可以放在哪里，由规则 `run.numval-f-sign` 决定。IBM 为 `"before"`，Micro Focus 为 `"before-and-in-exponent"`：它们的页面只把符号画在数之前（SC27-8713-03 第 609 页；GUID-5166B535 和 GUID-65449310），因此 `1.5-` 和 `12CR` 在那里不是数，`TEST-NUMVAL-F` 给出符号的位置。Micro Focus 的语法图没有绕过指数符号的路径：`1.5E+3` 是数，`1.5E3` 不是，指数前超过 16 位的也不是（[应该修改什么](../../using/strings-functions.md)）。GnuCOBOL 为 `"before-or-after"`，用 cobc 3.2 实测（`PROBE63`，`-std=default`、`ibm` 和 `mf`）：没有指数时，符号可以在数之后，也可以是 `CR` 或 `DB`，与 `NUMVAL` 相同。COBOL 85 标准没有 `NUMVAL-F`；`ISO1985` 与 IBM 一样为 `"before"`。
 

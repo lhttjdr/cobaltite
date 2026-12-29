@@ -201,8 +201,7 @@ IN S
 --- items
 data:M/M=1 data:M/S=1 program:S
 === STR-015 AS: the name outside of the source (HRLHLHPDFX02 (ED 2.1 en))
---- status 0 run no compiled no java no check yes graph yes
---- not yet there is no program "OTHER"
+--- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 PROCEDURE DIVISION.
@@ -217,7 +216,7 @@ END PROGRAM S.
 --- out
 IN S
 === STR-016 AS: the name inside is not one to call (HRLHLHPDFX02 (ED 2.1 en))
---- status 0 run wrong compiled wrong java wrong check yes graph yes
+--- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 PROCEDURE DIVISION.
@@ -232,7 +231,7 @@ END PROGRAM S.
 --- out
 NONE
 === STR-017 AS in a contained program is refused (HRLHLHPDFX02 (ED 2.1 en))
---- status stops run wrong compiled wrong java wrong check wrong graph n/a
+--- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 PROCEDURE DIVISION.
@@ -245,6 +244,8 @@ GOBACK.
 END PROGRAM S.
 END PROGRAM M.
 --- out
+--- told
+AS "OTHER" in the PROGRAM-ID of S, which is in another program and cannot have it
 === STR-018 a comment entry behind the program-name with PROGID-COMMENT (HRLHLHPDFX02 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 $SET PROGID-COMMENT
@@ -1983,8 +1984,7 @@ END PROGRAM M.
  F12.50
 1250
 === STR-110 CURRENCY SIGN with a string and PICTURE SYMBOL: the item has the length of the string (HRLHLHPDF205 (ED 2.1 en))
---- status 0 run yes compiled yes java no check no graph yes
---- not yet not supported in Java: a currency sign which is not its symbol in upper case
+--- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 ENVIRONMENT DIVISION.
@@ -2006,8 +2006,7 @@ EUR5.00
 --- items
 data:M/A=7
 === STR-111 CURRENCY SIGN with a string: the value back from the edited item (HRLHLHPDF205 (ED 2.1 en))
---- status 0 run yes compiled yes java no check no graph yes
---- not yet not supported in Java: a currency sign which is not its symbol in upper case
+--- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 ENVIRONMENT DIVISION.
@@ -2025,8 +2024,7 @@ END PROGRAM M.
 --- out
 0525
 === STR-112 two currency strings, each with its symbol (HRLHLHPDF205 (ED 2.1 en))
---- status 0 run yes compiled yes java no check no graph yes
---- not yet not supported in Java: a currency sign which is not its symbol in upper case
+--- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 ENVIRONMENT DIVISION.
@@ -2182,8 +2180,7 @@ END PROGRAM M.
 --- told
 "XY" cannot be a currency symbol, as it must be one character
 === STR-122 one PICTURE SYMBOL for two currency strings is refused (HRLHLHPDF205 (ED 2.1 en))
---- status stops run wrong compiled wrong java no check wrong graph n/a
---- not yet not supported in Java: a currency sign which is not its symbol in upper case
+--- status stops run wrong compiled wrong java wrong check wrong graph n/a
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 ENVIRONMENT DIVISION.
@@ -2888,7 +2885,7 @@ P. DISPLAY "A1".
 END PROGRAM M.
 --- out
 --- told
-Incomplete parse. Last successful match: managedStart < identifier < times < performStatement
+The text which could not be parsed starts at 5:44
 === STR-159 COPY of a text-name, and of one IN and OF a library (HRLHLHCLANU045F001 (ED 2.1 en))
 --- options --preprocess -I ..
 --- status 0 run yes compiled yes java yes check yes graph yes
@@ -3644,7 +3641,7 @@ GOBACK.
 END PROGRAM S.
 --- out
 --- told
-A is not in the LINKAGE SECTION
+PROCEDURE DIVISION USING A, which is in the LOCAL-STORAGE SECTION, is not permitted (HRLHLHPDF306)
 === STR-196 EXTERNAL in Local-Storage is refused (HRLHLHPDF306 (ED 2.1 en))
 --- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.

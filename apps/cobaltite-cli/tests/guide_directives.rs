@@ -180,6 +180,80 @@ fn level78_prec_with_logical_operators_chq1747658133654() {
     f.shows(&command, "132 3");
 }
 
+/// Conditions of $IF (HRLHLHCOMP0N): constants of CONSTANT and of level 78, a directive from the command line, and a constant which
+/// nothing defines, with the message and the remedy.
+#[test]
+fn conditions_of_if_hrlhlhcomp0n() {
+    let f = Folder::new("conditions");
+    let (program, command) = (starting("      $SET CONSTANT SITE"), starting("cobaltite run --dialect MF --directives IBMCOMP BUILD.cbl"));
+    f.write("BUILD.cbl", &program);
+    f.tells(&command, starting("not supported: TRACE-LEVEL").trim());
+    let remedy = starting("      $SET CONSTANT TRACE-LEVEL(0)");
+    f.write("BUILD.cbl", &format!("{remedy}{program}"));
+    f.shows(&command, starting("pc\n").trim());
+    f.shows(&changed(&command, " --directives IBMCOMP", ""), "pc\nlong");
+    f.write("BUILD.cbl", &changed(&program, "TRACE-LEVEL = 1", "TRACE-LEVEL DEFINED"));
+    f.shows(&command, starting("pc\n").trim());
+}
+
+/// The last rows of the table of conditions: a boolean value alone (YG_KLQcp4_rj44fxtt1Gug, GUID-9B910ADC), the name of a symbol of
+/// Pro*COBOL (GUID-1252DB09), and the text of $DISPLAY (HRLHLHCOMP0K).
+#[test]
+fn booleans_symbols_and_display_yg_klqcp4_rj44fxtt1gug_guid_9b910adc_guid_1252db09_hrlhlhcomp0k() {
+    let f = Folder::new("condition-rows");
+    let program = |body: &str| format!("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       PROCEDURE DIVISION.\n{body}           DISPLAY \"ran\".\n           STOP RUN.\n");
+    let command = "cobaltite run --dialect MF --preprocess P.cbl";
+    let boolean = program("       >>DEFINE V AS B'1'\n       >>IF V\n           DISPLAY \"true\".\n       >>END-IF\n");
+    f.write("P.cbl", &boolean);
+    f.tells(command, "a boolean value is a condition alone only with BINLIT\"BOOLEAN\" in effect");
+    f.write("P.cbl", &format!("      $SET BINLIT\"BOOLEAN\"\n{boolean}"));
+    f.shows(command, "true\nran");
+    // The same after >>EVALUATE TRUE, and with a value of the directive DEFINE (kof1742953057980 of Visual COBOL 12.0).
+    let when = program("       >>DEFINE V AS B'1'\n       >>EVALUATE TRUE\n       >>WHEN V\n           DISPLAY \"true\".\n       >>END-EVALUATE\n");
+    let given = format!("      $SET DEFINE V(TRUE)\n{}", program("       >>DEFINE V AS PARAMETER\n       >>IF V\n           DISPLAY \"true\".\n       >>END-IF\n"));
+    for source in [&when, &given] {
+        f.write("P.cbl", source);
+        f.tells(command, "a boolean value is a condition alone only with BINLIT\"BOOLEAN\" in effect");
+        f.write("P.cbl", &format!("      $SET BINLIT\"BOOLEAN\"\n{source}"));
+        f.shows(command, "true\nran");
+    }
+    let sql = "cobaltite run --dialect MF --sql oracle --preprocess P.cbl";
+    let symbol = |name: &str| program(&format!("           EXEC ORACLE DEFINE {name} END-EXEC.\n           EXEC ORACLE IFDEF {name} END-EXEC.\n           DISPLAY \"defined\".\n           EXEC ORACLE ENDIF END-EXEC.\n"));
+    for name in ["2SITE", "SITE-2"] {
+        f.write("P.cbl", &symbol(name));
+        f.tells(sql, "GUID-1252DB09");
+    }
+    f.write("P.cbl", &symbol("SITE_2"));
+    f.shows(sql, "defined\nran");
+    f.write("P.cbl", &program("      $DISPLAY step one\n"));
+    f.shows(command, "ran");
+    let (_, out, errors) = f.command(command);
+    assert!(!out.contains("step one") && errors.contains("$DISPLAY: step one"), "{out}{errors}");
+}
+
+/// `$IF` in the source and its `$END` in a copybook, and the other way round (HRLHLHCOMP02, HRLHLHCOMP0M); a COPY in the text which is
+/// left out is not read (HRLHLHCOMP0N), so its `$END` ends nothing.
+#[test]
+fn if_and_end_in_two_texts_hrlhlhcomp02_hrlhlhcomp0m_hrlhlhcomp0n() {
+    let f = Folder::new("two-texts");
+    f.write("BEGIN.cpy", "      $IF V DEFINED\n");
+    f.write("END.cpy", "      $END\n");
+    let program = |body: &str| format!("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       PROCEDURE DIVISION.\n{body}           DISPLAY \"ran\".\n           STOP RUN.\n");
+    let command = "cobaltite run --dialect MF -I . --preprocess P.cbl";
+    let begins = program("           COPY BEGIN.\n           DISPLAY \"defined\".\n      $END\n");
+    let ends = program("      $IF V DEFINED\n           DISPLAY \"defined\".\n           COPY END.\n");
+    for source in [&begins, &ends] {
+        f.write("P.cbl", &format!("      $SET CONSTANT V\"1\"\n{source}"));
+        f.shows(command, "defined\nran");
+    }
+    f.write("P.cbl", &begins);
+    f.shows(command, "ran");
+    f.write("P.cbl", &ends);
+    f.tells(command, "a COPY in the text which is left out is not read");
+    f.write("P.cbl", &ends.replace("           COPY END.\n", "           COPY END.\n      $END\n"));
+    f.shows(command, "ran");
+}
+
 /// ODOSLIDE with a boolean data item after a variable-length table (GUID-653C3E8B, HRCDRHCDIR4N): the message, a record of its own,
 /// the item before the table up to 4.0, and NOODOSLIDE. The other two messages of the table with the same program changed.
 #[test]
@@ -215,6 +289,45 @@ fn odoslide_with_boolean_data_items_guid_653c3e8b_hrcdrhcdir4n() {
     let booleans = changed(&changed(&program, "DEPENDING ON N PIC X.", "DEPENDING ON N.\n             10 IS-SENT PIC 1."), "05 IS-PAID PIC 1.", "05 REST PIC X.");
     f.write("FLAGS.cbl", &booleans);
     f.tells(&command, &rows[1]);
+}
+
+/// A count item after a variable-length table (HRLHLHPDF40F, general rule 3): check tells it and ends with 0 and the program runs, and
+/// with ODOSLIDE, or ODOOSVS, which sets it (HRCDRHCDIR8Z), nothing runs; the remedies have no message.
+#[test]
+fn count_item_after_a_variable_table_hrlhlhpdf40f_hrcdrhcdir8z() {
+    let f = Folder::new("count-item");
+    let program = starting("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. NOTES.");
+    let (check, message) = (starting("cobaltite check --dialect MF NOTES.cbl"), starting("uncertain: NOTES-USED"));
+    let run = changed(&check, " check ", " run ");
+    let text = message.trim().strip_prefix("uncertain: ").unwrap();
+    f.write("NOTES.cbl", &program);
+    let (code, out, errors) = f.command(&check);
+    assert_eq!(code, Some(0), "{out}{errors}");
+    has_pieces(&format!("{out}{errors}"), message.trim(), &check);
+    f.shows(&run, "done");
+    for set in ["ODOSLIDE", "ODOOSVS"] {
+        f.write("NOTES.cbl", &format!("      $SET {set}\n{program}"));
+        f.tells(&run, text);
+    }
+    // Behind its own table, with the text which the pages have for it.
+    let count = "          05 NOTES-USED PIC 9 VALUE 1.\n";
+    let table = "          05 NOTE-CODE PIC X OCCURS 1 TO 4 DEPENDING ON NOTES-USED.\n";
+    let first = "          05 ITEM-CODE PIC X OCCURS 1 TO 3 DEPENDING ON ITEMS-USED.\n";
+    let own = "NOTES-USED, the number of occurrences of NOTE-CODE, must not be between the start of NOTE-CODE and the end of its record (HRLHLHPDF40F, data-name-1 of OCCURS)";
+    assert!(PAGES.iter().all(|page| page.contains(own)));
+    f.write("NOTES.cbl", &format!("      $SET ODOSLIDE\n{}", changed(&changed(&changed(&program, first, ""), count, ""), table, &format!("{table}{count}"))));
+    f.tells(&run, own);
+
+    let (group, count) = ("       01 ORDER-REC.\n", "          05 NOTES-USED PIC 9 VALUE 1.\n");
+    let without = changed(&program, count, "");
+    let own = changed(&without, group, &format!("       01 NOTES-REC.\n{count}{group}"));
+    for remedy in [changed(&without, group, &format!("{group}{count}")), own] {
+        let remedy = format!("      $SET ODOSLIDE\n{remedy}");
+        f.write("NOTES.cbl", &remedy);
+        f.shows(&run, "done");
+        let (code, out, errors) = f.command(&check);
+        assert!(code == Some(0) && !format!("{out}{errors}").contains("HRLHLHPDF40F"), "{remedy}: {out}{errors}");
+    }
 }
 
 /// A COBDIR with several folders, one of which has `etc/cobol.dir` (HHBUCHCOMP09), `etc/cobopt` (GUID-BC811861, UNIX alone) or a file which USE
@@ -351,7 +464,7 @@ fn files_of_directives_by_version_hhbuchcomp09_cycobc() {
     for command in [command, in_project, "cobaltite analyze --project . -o graph"].into_iter().chain(others.iter().map(String::as_str)) {
         tells(command, &cobdir, no_version);
     }
-    shows(starting("cobaltite run --dialect MF:SX-5.0").trim(), &cobdir);
+    shows(starting("cobaltite run --dialect MF:SX-5.0 --rules MF HELLO.cbl").trim(), &cobdir);
     project("MF:SX-5.0");
     shows(in_project, &cobdir);
     // That file is the one which was read.
@@ -1015,4 +1128,183 @@ fn constants_in_if_hrlhlhcomp0n_hrcdrhcdir24() {
     f.shows(&command, "another release");
     f.write("BUILD.cbl", &changed(&program, "RELEASE = 2", "RELEASE DEFINED"));
     f.shows(&command, "release 2");
+}
+
+/// SYNC with ACUSYNC (GUID-363C40C7): the filler, no SYNC, and what no page tells with MFSYNC"4" (HRCDRHCDIR83).
+#[test]
+fn sync_with_acusync_guid_363c40c7_hrcdrhcdir83() {
+    let f = Folder::new("acusync");
+    let (program, command) = (starting("      $SET ACUSYNC\n"), starting("cobaltite run --dialect MF RATES.cbl"));
+    for (set, length) in [("ACUSYNC", starting("16\n").trim()), ("ACUSYNC MFSYNC\"8\"", "16")] {
+        f.write("RATES.cbl", &changed(&program, "ACUSYNC", set));
+        f.shows(&command, length);
+    }
+    // DISPLAY of DIALECT"ACU" needs a screen.
+    f.write("RATES.cbl", &changed(&changed(&program, "ACUSYNC", "DIALECT\"ACU\""), "DISPLAY N", "MOVE N TO RETURN-CODE"));
+    let (code, _, errors) = f.command(&command);
+    assert_eq!(code, Some(16), "{errors}");
+    f.write("RATES.cbl", &changed(&program, "COMP SYNC", "COMP"));
+    f.shows(&command, "09");
+    f.write("RATES.cbl", &changed(&program, "ACUSYNC", "ACUSYNC MFSYNC\"4\""));
+    f.tells(&command, quoted().iter().find(|m| m.contains("UDI081")).unwrap());
+}
+
+/// A b"" literal is a number by default (GUID-9B910ADC), refused where its digits count, and characters with BINLIT"BOOLEAN".
+#[test]
+fn binary_literals_guid_9b910adc() {
+    let f = Folder::new("binlit");
+    let (program, command) = (starting("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. BITS."), starting("cobaltite run --dialect MF BITS.cbl"));
+    let refusal = quoted().into_iter().find(|m| m.contains("UDI083")).unwrap();
+    f.write("BITS.cbl", &program);
+    f.shows(&command, starting("005\n").trim());
+    f.write("BITS.cbl", &changed(&program, "MOVE B\"101\" TO N", "DISPLAY B\"101\""));
+    f.tells(&command, &refusal);
+    let characters = changed(&program, "PIC 9(3)", "PIC X(3)");
+    f.write("BITS.cbl", &characters);
+    f.tells(&command, &refusal);
+    f.write("BITS.cbl", &format!("{}{characters}", starting("      $SET BINLIT\"BOOLEAN\"")));
+    f.shows(&command, "101");
+}
+
+/// The special register CURRENT-DATE (HRLHLHCLANU020) by its directive (HRCDRHCDIR2C), and where it is refused.
+#[test]
+fn current_date_hrcdrhcdir2c_hrlhlhclanu020() {
+    let f = Folder::new("current-date");
+    let (program, command) = (starting("      $SET CURRENT-DATE\"DDMMYY\""), starting("cobaltite run --dialect MF TODAY.cbl"));
+    let line = "      $SET CURRENT-DATE\"DDMMYY\"\n";
+    // Both orders in one run, with the date of the function, so that midnight between two runs does not count.
+    let both = changed(&changed(&program, "           DISPLAY D\n", "           DISPLAY D\n      $SET CURRENT-DATE\"MMDDYY\"\n           MOVE CURRENT-DATE TO D\n           DISPLAY D\n           DISPLAY FUNCTION CURRENT-DATE\n"), line, line);
+    f.write("TODAY.cbl", &both);
+    let (code, out, errors) = f.command(&command);
+    assert_eq!(code, Some(0), "{errors}");
+    let lines: Vec<&str> = out.lines().collect();
+    let [day_first, month_first, now] = &lines[..] else { panic!("{out}") };
+    let (year, month, day) = (&now[2..4], &now[4..6], &now[6..8]);
+    assert_eq!((*day_first, *month_first), (&*format!("{day}/{month}/{year}"), &*format!("{month}/{day}/{year}")));
+    f.write("TODAY.cbl", &program);
+    let (code, out, errors) = f.command(&command);
+    assert_eq!((code, out.trim().len()), (Some(0), 8), "{errors}");
+    let rows = quoted();
+    f.write("TODAY.cbl", &changed(&program, "DISPLAY D", "DISPLAY CURRENT-DATE"));
+    f.tells(&command, rows.iter().find(|m| m.contains("valid only as the sending area")).unwrap());
+    let server_express = starting("cobaltite run --dialect MF:SX-2.2 --rules MF TODAY.cbl");
+    let without = changed(&program, line, "");
+    f.write("TODAY.cbl", &program);
+    f.tells(&server_express, "its value is DDMMYYYY or MMDDYYYY in Server Express 2.0 and 2.2");
+    // Also "MMDDYY", in a program without the register, which runs when the directive is removed.
+    let no_register = changed(&program, "MOVE CURRENT-DATE TO D", "MOVE \"X\" TO D");
+    f.write("TODAY.cbl", &changed(&no_register, line, "      $SET CURRENT-DATE\"MMDDYY\"\n"));
+    f.tells(&server_express, "its value is DDMMYYYY or MMDDYYYY in Server Express 2.0 and 2.2");
+    f.write("TODAY.cbl", &changed(&no_register, line, ""));
+    let (code, out, errors) = f.command(&server_express);
+    assert_eq!((code, out.trim()), (Some(0), "X"), "{errors}");
+    f.write("TODAY.cbl", &without);
+    f.tells(&server_express, rows.iter().find(|m| m.contains("UDI082")).unwrap());
+    f.write("TODAY.cbl", &changed(&without, "MOVE CURRENT-DATE", "MOVE FUNCTION CURRENT-DATE"));
+    let (code, out, errors) = f.command(&server_express);
+    assert!(code == Some(0) && out.starts_with("20") && out.trim().len() == 8, "{out} {errors}");
+}
+
+/// The size of pointers by the platform, as the guide has it (HRCDRHCDIR92, wxl1742952461947): refused without one, then the two outputs.
+#[test]
+fn size_of_pointers_of_the_guide_hrcdrhcdir92_wxl1742952461947() {
+    let f = Folder::new("p64");
+    f.write("SIZES.cbl", &starting("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. SIZES."));
+    let refused = "not supported: NODE, whose length or contents depend on the size of a pointer, as addresses and RETURN-CODE have 8 bytes with P64, …";
+    assert!(PAGES.iter().all(|page| page.contains(refused)));
+    let (code, out, errors) = f.command(starting("cobaltite run --dialect MF SIZES.cbl").trim());
+    assert!(code != Some(0) && !out.contains("a node has"), "{code:?} {out}");
+    has_pieces(&(out + &errors), refused, "run");
+    let command = starting("cobaltite run --dialect MF --rules unix.toml SIZES.cbl");
+    for (platform, length) in [("unix", 14), ("windows", 10)] {
+        assert!(PAGES.iter().all(|page| page.contains(&format!("| `{platform}` | `a node has {length:09} bytes` |"))));
+        f.write("unix.toml", &format!("format = 1\nname = \"unix-mf\"\nextends = [\"MF\"]\nplatform = \"{platform}\"\n"));
+        let (code, out, errors) = f.command(command.trim());
+        assert_eq!((code, out.trim()), (Some(0), format!("a node has {length:09} bytes").as_str()), "{platform}: {errors}");
+    }
+}
+
+/// The two uses of RETURN-CODE which give another result with 8 bytes (HRCDRHCDIR5S), as the guide has them with each remedy, and
+/// LITVAL-SIZE, which is refused with 8 bytes (HRCDRHCDIR47).
+#[test]
+fn return_code_of_eight_bytes_of_the_guide_hrcdrhcdir5s_hrcdrhcdir47() {
+    let f = Folder::new("return-code");
+    f.write("unix.toml", "format = 1\nname = \"unix-mf\"\nextends = [\"MF\"]\nplatform = \"unix\"\n");
+    let command = starting("cobaltite run --dialect MF --rules unix.toml CODES.cbl");
+    let program = starting("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. CODES.");
+    let shows = |source: &str, text: &str, argument: &str| {
+        f.write("CODES.cbl", source);
+        f.shows(command.trim(), &format!("{}\n{}", quoted_in_text(&format!("as text {text}")), quoted_in_text(&format!("as argument {argument}"))));
+    };
+    let (small, none) = ("000000012", "000000000");
+    shows(&program, none, none);
+    let by_number = changed(&program, "           MOVE RETURN-CODE TO SHORT-TEXT.", "           MOVE RETURN-CODE TO SHORT-NUMBER.\n           MOVE SHORT-NUMBER TO SHORT-TEXT.");
+    let as_text = changed(&by_number, "       01 SHORT-TEXT PIC X(9).", "       01 SHORT-TEXT PIC X(9).\n       01 SHORT-NUMBER PIC 9(9).");
+    shows(&as_text, small, none);
+    shows(&changed(&program, "PIC S9(9) COMP", quoted_in_text("PIC S9(18) COMP")), none, small);
+    for directive in ["NOP64", "RTNCODE-SIZE\"4\"", "NOP64 LITVAL-SIZE\"2\""] {
+        shows(&format!("      $SET {directive}\n{program}"), small, small);
+    }
+    f.write("CODES.cbl", &format!("      $SET LITVAL-SIZE\"2\"\n{program}"));
+    f.tells(command.trim(), "LITVAL-SIZE");
+}
+
+/// CALL with GIVING takes the system area, which has the size of an address (HRLHLHPDFC06, HRLHLHPDF602): with 8 bytes an item of 4 stops
+/// the run, and each remedy of the guide gives the 7. RTNCODE-SIZE is none.
+#[test]
+fn call_giving_with_eight_bytes_of_the_guide_hrlhlhpdfc06_hrlhlhpdf602() {
+    let f = Folder::new("call-giving");
+    f.write("unix.toml", "format = 1\nname = \"unix-mf\"\nextends = [\"MF\"]\nplatform = \"unix\"\n");
+    let command = starting("cobaltite run --dialect MF --rules unix.toml ASKS.cbl");
+    let program = starting("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. ASKS.");
+    let message = starting("GIVES gives back 8 bytes");
+    f.write("ASKS.cbl", &program);
+    f.tells(command.trim(), message.trim());
+    f.write("ASKS.cbl", &format!("      $SET RTNCODE-SIZE\"4\"\n{program}"));
+    f.tells(command.trim(), message.trim());
+    f.write("ASKS.cbl", &format!("      $SET NOP64\n{program}"));
+    f.shows(command.trim(), quoted_in_text("answer +0000000007"));
+    f.write("ASKS.cbl", &changed(&program, "PIC S9(9) COMP-5", quoted_in_text("PIC S9(18) COMP-5")));
+    f.shows(command.trim(), "answer +0000000000000000007");
+    // After the CALL, RETURN-CODE has what the program gave back, which is also the status of the run.
+    f.write("ASKS.cbl", &changed(&changed(&program, " GIVING ANSWER", ""), "DISPLAY \"answer \" ANSWER.", "DISPLAY \"answer \" RETURN-CODE."));
+    let (code, out, errors) = f.command(command.trim());
+    assert_eq!((code, out.trim()), (Some(7), "answer +000000000000000007"), "{errors}");
+    let by_code = changed(&changed(&program, " GIVING ANSWER", ""), "DISPLAY \"answer \" ANSWER.", "DISPLAY \"answer \" RETURN-CODE.");
+    f.write("ASKS.cbl", &changed(&by_code, "           STOP RUN.", &format!("           {}.\n           STOP RUN.", quoted_in_text("MOVE 0 TO RETURN-CODE"))));
+    f.shows(command.trim(), "answer +000000000000000007");
+}
+
+/// IDENTIFIERLEN (GUID-E0DE015B): the messages of the table, the program with the remedy, and the warning with the written word
+/// and the cut one, from `run` and `check`. The literal of CALL is not cut (HRCDRHCDIR99).
+#[test]
+fn names_longer_than_identifierlen_guid_e0de015b_hrcdrhcdir99() {
+    let f = Folder::new("identifierlen");
+    let (program, command) = (starting("      $SET IDENTIFIERLEN\"30\"\n"), starting("cobaltite run --dialect MF BALANCES.cbl"));
+    f.write("BALANCES.cbl", &program);
+    f.tells(&command, starting("not supported: CALL of CUSTOMER-").trim());
+    f.tells(&command, quoted().iter().find(|m| m.contains("UDI080")).unwrap());
+    // No level has a value to take, and it is the same where the program is in another file.
+    let (main, called) = program.split_once("       END PROGRAM BALANCES.\n").unwrap();
+    f.write("MAIN.cbl", main);
+    f.write("PRINT.cbl", &format!("{}{called}", starting("      $SET IDENTIFIERLEN\"30\"\n").lines().next().unwrap().to_string() + "\n"));
+    for level in ["refuse", "measured", "unguaranteed"] {
+        for files in ["BALANCES.cbl", "MAIN.cbl PRINT.cbl"] {
+            let (code, out, errors) = f.command(&command.replace("BALANCES.cbl", files).replace(" run ", &format!(" run --unspecified {level} ")));
+            assert!(code == Some(1) && out.is_empty() && errors.contains("(UDI080 "), "{level} {files}: {code:?} {out} {errors}");
+        }
+    }
+    let call = starting("           CALL \"CUSTOMER-");
+    let right = changed(&program, "           CALL \"CUSTOMER-BALANCE-OF-LAST-MONTH-PRINT\"\n", &call);
+    f.write("BALANCES.cbl", &right);
+    f.shows(&command, starting("120\n").trim());
+    let warning = starting("BALANCES.cbl: warning: 6:11: the word CUSTOMER-");
+    for command in [command.clone(), command.replace(" run ", " check ")] {
+        let (code, _, errors) = f.command(&command);
+        assert_eq!(code, Some(0), "{command}: {errors}");
+        has_pieces(&errors, warning.trim(), &command);
+    }
+    // The last byte which counts is within a character.
+    f.write("BALANCES.cbl", &right.replace("CUSTOMER-BALANCE-OF-LAST-MONTH-202", "A漢漢漢漢漢漢漢漢漢漢-"));
+    f.tells(&command, quoted().iter().find(|m| m.contains("is within a character")).unwrap());
 }

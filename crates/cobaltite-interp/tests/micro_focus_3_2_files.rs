@@ -365,7 +365,8 @@ fn cobconfig_of_cobol_3_2_run() {
     };
     let mut programs = Vec::new();
     if let Ok(first) = std::env::var("COBALTITE_FIRST") {
-        let caller = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nPROCEDURE DIVISION.\n    DISPLAY 'called'\n    CALL 'T'\n    STOP RUN.\n";
+        // COBOL 3.2 has a RETURN-CODE of 4 bytes, so that the caller has to have one too (HRCDRHCDIR92).
+        let caller = "$SET NOP64\nIDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nPROCEDURE DIVISION.\n    DISPLAY 'called'\n    CALL 'T'\n    STOP RUN.\n";
         programs.extend(lowered(caller, &first, platform).unwrap());
     }
     programs.extend(lowered(source, &syntax, platform).unwrap());

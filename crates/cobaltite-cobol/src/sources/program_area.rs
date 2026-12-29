@@ -42,11 +42,16 @@ pub struct ProgramArea {
     last_file: crate::util::LastFile,
     /// See [`ProgramArea::problems`].
     problems: Vec<AreaProblem>,
+    /// See [`ProgramArea::with_free_lines_of_250`].
+    free_lines_of_250: bool,
     /// See [`ProgramArea::with_dialect`].
     dialect: Option<&'static str>,
     /// In the dialects IBM and MF, whether the last line of program text left a literal open, the first
     /// character of more than one byte in it if it has one, and its prefix N or G (else a space): see [`ProgramArea::check_continued_literal`].
     open_literal: Option<(Option<char>, char)>,
+    /// The letter X, N, G or H which stands alone at the end of the program text of the last line: a hyphen on the next one would join
+    /// a quotation mark to it.
+    open_prefix: Option<char>,
     /// See [`ProgramArea::with_dollar_column`].
     dollar_column: Option<Box<dyn Fn(SourceFormat) -> Option<i32>>>,
     /// A kept double-byte space at the end of a directive, by the file and number of its line, its column and
@@ -155,7 +160,9 @@ impl ProgramArea {
             last_file: Default::default(),
             problems: Vec::new(),
             dialect: None,
+            free_lines_of_250: false,
             open_literal: None,
+            open_prefix: None,
             dollar_column: None,
             kept_after_directive: None,
         }
@@ -252,7 +259,9 @@ impl ProgramArea {
     /// - Text after column 250 of a line of variable format, but for GnuCOBOL: [`ProgramArea::check_beyond`].
     /// - A line of directives (`$SET`, `$IF`, ...) whose `$` is not where the dialect takes it:
     ///   [`ProgramArea::with_dollar_column`].
-    /// - In the dialect IBM, a literal with a multibyte character continued: [`ProgramArea::check_continued_literal`].
+    /// - In the dialect IBM, a literal with a multibyte character continued, and with Micro Focus a line with a hyphen which its
+    ///   pages forbid: [`ProgramArea::check_continued_literal`].
+    /// - With Micro Focus, a line of free format which is too long: [`ProgramArea::check_long_line`].
     /// - A double-byte space which CONVSPACE and NODBSPACE would convert in a source in UTF-8, where the number
     ///   of single-byte spaces matters (kind `convspace`): [`ProgramArea::check_kept_spaces`].
     /// - Where the columns are bytes, a source in UTF-16: no page found tells what a column of fixed or
@@ -299,6 +308,11 @@ impl ProgramArea {
             }
         }
         out
+    }
+
+    /// Whether a line of free format has at most 250 single-byte characters, as before 3.0 of Micro Focus, and not 256 bytes.
+    pub fn with_free_lines_of_250(self, yes: bool) -> ProgramArea {
+        ProgramArea { free_lines_of_250: yes, ..self }
     }
 
     /// The dialect, by its name, for the evidence which [`ProgramArea::problems`] names.
@@ -745,6 +759,32 @@ impl ProgramArea {
         self.note(line, "beyond", text);
     }
 
+    /// Takes note of a line of free format which is too long for Micro Focus, `offset` columns on in its line:
+    /// - from 3.0 on "this implementation restricts the maximum length of a source line to 256 bytes of source when represented in
+    ///   UTF8 encoding" (HRLHLHINTR01U008 of Visual COBOL 3.0 to 11.0; qEqyn_rdUHZxTI1S~ofKyA of 12.0);
+    /// - before, to "250 single-byte or 125 double-byte characters" (the same page of Enterprise Developer 2.1 to 2.3).
+    ///
+    /// Blanks at its end are no text, and a comment line is not looked at.
+    fn check_long_line(&mut self, line: &TokenRef, offset: i32) {
+        let text = line.text();
+        let is_comment = offset == 0 && text.starts_with(['*', '/']) || text.trim_start().starts_with("*>");
+        if self.dialect != Some("MF") || is_comment || self.noted(line) {
+            return;
+        }
+        let text = text.trim_end();
+        let before = usize::try_from(offset).unwrap_or(0);
+        let (length, longest, page) = if self.free_lines_of_250 {
+            let width = |c: char| encoded_length(c, self.encoding.as_deref()).map_or(2, |n| n.min(2));
+            (text.chars().map(width).sum::<usize>(), 250, "250 single-byte or 125 double-byte characters before Visual COBOL 3.0 (HRLHLHINTR01U008 of Enterprise Developer 2.1)")
+        } else {
+            (text.len(), 256, "256 bytes in UTF-8 (HRLHLHINTR01U008)")
+        };
+        let length = before + length;
+        if length > longest {
+            self.note(line, "beyond", format!("not supported: a line of free format with {length} bytes, as a source line has at most {page}"));
+        }
+    }
+
     /// Takes note of a continuation line (`continued`) which goes on with a literal that may not be
     /// continued:
     /// - IBM: one with a character of more than one byte in the encoding of the source, before or after
@@ -756,7 +796,8 @@ impl ProgramArea {
     /// - Micro Focus: an N literal "can not be split over two lines" (HRLHLHDBCS01S012), a DBCS literal (`G"`)
     ///   "cannot be continued across lines" (HRLHLHDBCS01S013; Enterprise Developer 2.1, and the same in the
     ///   Japanese pages up to Visual COBOL 11.0). A mixed literal, an alphanumeric one with DBCS characters,
-    ///   may be: "This restriction has been removed" (HRLHLHDBCS01S015).
+    ///   may be: "This restriction has been removed" (HRLHLHDBCS01S015). And of any continuation line (HRLHLHCPRO01U070): "Area A of
+    ///   a continuation line must be blank", and the two characters of `X"`, `G"`, `H"` and `N"` "must be on the same line".
     ///
     /// `comment` lines are skipped, and so are blank lines, which may be anywhere (SC28-3117-01, p. 51);
     /// any other line ends what the line before left open. The program text ends at column 72, or 250 in
@@ -777,10 +818,13 @@ impl ProgramArea {
             return;
         }
         let before = self.open_literal.take();
+        let letter = self.open_prefix.take().filter(|_| continued);
         let end = if format == SourceFormat::FIXED { 72 } else { VARIABLE_LAST_COLUMN };
         let encoding = self.encoding.clone();
         let multibyte = |c: char| !c.is_ascii() && encoding.as_deref().is_none_or(|e| encoded_length(c, Some(e)).is_none_or(|n| n > 1));
         let mut columns = offset;
+        // Micro Focus: the first character in area A and in the program text, and the last two with the one before them.
+        let (mut in_area_a, mut first, mut last, mut second_last) = (false, None, ' ', ' ');
         // The delimiter of the open literal, its prefix (`N` or `G`, else a space), the first character of
         // more than one byte in it, the delimiter which closed the last one (a doubled one goes on with it),
         // how many literals were opened, and the first character of more than one byte in the first, which
@@ -794,6 +838,10 @@ impl ProgramArea {
             columns = self.advance(start, c);
             if start < 7 {
                 continue;
+            }
+            if !c.is_whitespace() {
+                in_area_a |= start < 11;
+                first = first.or(Some(c));
             }
             match open {
                 Some(d) if c == d => {
@@ -826,8 +874,25 @@ impl ProgramArea {
                 None if c == '*' && chars.get(i + 1) == Some(&'>') => break,
                 None => closed = None,
             }
+            if !c.is_whitespace() {
+                let j = i.checked_sub(1).filter(|_| start > 7);
+                (last, second_last) = (if open.is_none() && closed.is_none() { c.to_ascii_uppercase() } else { ' ' }, j.map_or(' ', |j| chars[j]));
+            }
         }
         self.open_literal = open.map(|_| (wide, prefix));
+        if !ibm {
+            let is_alone = !second_last.is_alphanumeric() && !matches!(second_last, '-' | '_');
+            self.open_prefix = Some(last).filter(|l| is_alone && matches!(l, 'X' | 'N' | 'G' | 'H'));
+            let why = match (letter, first) {
+                _ if continued && in_area_a => Some("not supported: text in area A, columns 8 to 11, of a line with a hyphen: \"Area A of a continuation line must be blank\" (HRLHLHCPRO01U070)".to_string()),
+                (Some(l), Some(quote @ ('"' | '\''))) => Some(format!("not supported: {l} and {quote} of a literal on two lines: both characters must be on one line (HRLHLHCPRO01U070)")),
+                _ => None,
+            };
+            if let Some(why) = why.filter(|_| !self.noted(line)) {
+                self.note(line, "continued", why);
+                return;
+            }
+        }
         let Some((before_wide, before_prefix)) = before.filter(|_| continued) else { return };
         if self.noted(line) {
             return;
@@ -1031,8 +1096,12 @@ impl ProgramArea {
 
         match format {
             // An indicator can only be at the start of the line.
-            SourceFormat::FREE if offset > 0 => self.extract_all(line, Tag::PROGRAM_TEXT_AREA),
+            SourceFormat::FREE if offset > 0 => {
+                self.check_long_line(line, offset);
+                self.extract_all(line, Tag::PROGRAM_TEXT_AREA)
+            }
             SourceFormat::FREE => {
+                self.check_long_line(line, 0);
                 let mut chars = text.chars();
                 let c = chars.next().unwrap_or(' ');
                 if c == 'D' || c == 'd' {

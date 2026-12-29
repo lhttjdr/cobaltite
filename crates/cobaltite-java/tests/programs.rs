@@ -189,8 +189,6 @@ const PROGRAMS: &[(&str, &str)] = &[
                NOT ON OVERFLOW DISPLAY 'FITS' END-STRING DISPLAY L P. STRING B B INTO L POINTER P ON OVERFLOW DISPLAY 'OVER' END-STRING DISPLAY L P.
                STRING 'Z' INTO L POINTER P ON OVERFLOW DISPLAY 'OVER' END-STRING DISPLAY L P. MOVE 0 TO P STRING 'Z' INTO L POINTER P NOT OVERFLOW DISPLAY 'NO'
                END-STRING DISPLAY L P."),
-    (STRINGS, "MOVE 1 TO K STRING 'abcdef' 'xyz' INTO L POINTER K DISPLAY L K."),
-    (STRINGS, "MOVE 1 TO K STRING 'abcdef' 'xyzw' INTO L POINTER K DISPLAY 'NO'."),
     (STRINGS, "STRING N P M G INTO L DISPLAY L '|'. STRING 'Q' DELIMITED BY SIZE 'x y' DELIMITED BY SPACE 'x-y' DELIMITED BY '-' INTO L(3:5) DISPLAY L.
                MOVE SPACES TO G STRING 'XY' '7' INTO G DISPLAY G1 '|'. STRING 'c' INTO E(2) DISPLAY T. STRING L DELIMITED BY D B DELIMITED BY A INTO S DISPLAY S '|'."),
     (STRINGS, "MOVE SPACES TO L *> first
@@ -239,7 +237,7 @@ const PROGRAMS: &[(&str, &str)] = &[
     (VALUES, "DISPLAY FUNCTION UPPER-CASE(X) '|' FUNCTION LOWER-CASE(X) '|' FUNCTION REVERSE(X) '|'. DISPLAY FUNCTION TRIM(X) '|' FUNCTION TRIM(X LEADING) '|' FUNCTION TRIM(X TRAILING) '|'.
               MOVE FUNCTION REVERSE(X) TO W DISPLAY W '|'. MOVE FUNCTION UPPER-CASE(FUNCTION TRIM(X)) TO W(3:5) DISPLAY W '|'. MOVE FUNCTION TRIM(X) TO X DISPLAY X '|'.
               IF FUNCTION UPPER-CASE(X) = 'ABC D' DISPLAY 1. IF FUNCTION TRIM(W) > X DISPLAY 2. COMPUTE N = FUNCTION LENGTH(FUNCTION TRIM(X)) DISPLAY N.
-              MOVE 3 TO N DISPLAY FUNCTION UPPER-CASE(X)(N:2) '|'. COMPUTE N = FUNCTION LENGTH(X(N:)) DISPLAY N. MOVE SPACES TO X DISPLAY FUNCTION TRIM(X) '|'. DISPLAY FUNCTION UPPER-CASE(N)."),
+              MOVE 3 TO N DISPLAY FUNCTION UPPER-CASE(X)(N:2) '|'. COMPUTE N = FUNCTION LENGTH(X(N:)) DISPLAY N. MOVE SPACES TO X DISPLAY FUNCTION TRIM(X) '|'. DISPLAY FUNCTION UPPER-CASE(N(1:3))."),
     (VALUES, "DISPLAY FUNCTION CHAR(66) FUNCTION CHAR(N + 49) FUNCTION CHAR(33) '|'. MOVE FUNCTION CHAR(98) TO C DISPLAY C. DISPLAY FUNCTION HEX-OF(FUNCTION CHAR(201)).
               DISPLAY FUNCTION HEX-OF(X) '|' FUNCTION HEX-OF(I) '|' FUNCTION BIT-OF(C) '|' FUNCTION BIT-OF(FUNCTION TRIM(X)) '|'. DISPLAY FUNCTION HEX-TO-CHAR('414a6B') '|'.
               DISPLAY FUNCTION BIT-TO-CHAR('0100000101000010') '|' FUNCTION HEX-OF(X)(3:4) '|'. MOVE '4142' TO V DISPLAY FUNCTION HEX-TO-CHAR(FUNCTION TRIM(V)) '|'.
@@ -369,6 +367,13 @@ const OF_GNUCOBOL: &[&str] = &[
      DISPLAY FUNCTION SUBSTITUTE(V '-' '=' '.50' '!!!') '|'. MOVE FUNCTION SUBSTITUTE(X ' ' '00') TO W DISPLAY W '|'. DISPLAY FUNCTION SUBSTITUTE(FUNCTION TRIM(V) ' ' X) '|'.",
     "COMPUTE R = FUNCTION FRACTION-PART(M) DISPLAY R. COMPUTE R = FUNCTION FRACTION-PART(N / 3) DISPLAY R. COMPUTE R = FUNCTION FRACTION-PART(I) + 1 DISPLAY R.",
 ];
+
+/// A POINTER which gets too small. The other dialects refuse it before the run (`run.string-operands`).
+#[test]
+fn pointers_which_get_too_small() {
+    let sources = ["xy", "xyz", "xyzw"].map(|end| vec![source(&format!("P{}", end.len()), STRINGS, &format!("MOVE 1 TO K STRING 'abcdef' '{end}' INTO L POINTER K DISPLAY L K."))]);
+    check_groups_by("gc-small-pointers", &sources, &[], Dialect::GnuCobol);
+}
 
 #[test]
 fn functions_of_gnucobol() {
@@ -526,7 +531,6 @@ fn what_is_refused() {
     }
     refused("01 T.\n 05 E PIC X OCCURS 3.", "SORT E ASCENDING.", "not supported in Java: SORT");
     refused("01 N PIC 9(4).", "MOVE SORT-RETURN TO N.", "not supported in Java: SORT-RETURN");
-    refused("01 G.\n 05 I PIC 9 VALUE 1.\n 05 R PIC X(3).\n01 T.\n 05 E PIC X OCCURS 4.", "STRING '3' E(I) DELIMITED BY SIZE INTO G.", "STRING into G, which is also one of the items it uses");
     // IBM takes a number of usage DISPLAY there (Enterprise COBOL 4.2 Language Reference, STRING statement, p. 462),
     // whose characters Java does not keep.
     refused("01 K PIC 9(10) VALUE 0.", "STRING '12' '34' DELIMITED BY SIZE INTO K.", "not supported in Java: STRING into K, which is a number");
@@ -1039,6 +1043,64 @@ fn initialize_replacing() {
     }
 }
 
+/// INITIALIZE REPLACING by a literal of a group which is no area, with items in it which never get a value otherwise and are bytes
+/// therefore: each of the category is set (HRLHLHPDF90B).
+#[test]
+fn initialize_replacing_of_items_which_are_bytes_hrlhlhpdf90b() {
+    let data = "01 G.\n  05 A PIC 9.\n  05 B PIC X.\n  05 FILLER PIC 9.";
+    let does = ["INITIALIZE G REPLACING NUMERIC DATA BY 5. DISPLAY A.", "INITIALIZE G REPLACING NUMERIC DATA BY 5. DISPLAY A B '|'."];
+    for (what, dialect) in [("mf-replaced-bytes", Dialect::MicroFocus), ("ibm-replaced-bytes", Dialect::Ibm), ("gc-replaced-bytes", Dialect::GnuCobol)] {
+        let sources: Vec<_> = does.iter().enumerate().map(|(i, p)| vec![source(&format!("B{i}"), data, p)]).collect();
+        check_groups_by(what, &sources, &[], dialect);
+        assert_eq!(interpreted_by(&sources[0], dialect), "5\n", "{what}");
+    }
+}
+
+/// A division by zero, also by the literal, which javac does not translate (`-Xlint:divzero`): with ON SIZE ERROR that is done. But
+/// what comes before the division is read before its divisor is looked at: characters which are no number end the run
+/// (error 163 of Micro Focus, HRRTRHRTSW0E), and those after it are not read.
+#[test]
+fn numbers_are_read_before_a_division_by_zero_hrrtrhrtsw0e() {
+    let data = "01 G.\n 05 X PIC X(3) VALUE '1A5'.\n01 GR REDEFINES G.\n 05 TV PIC 9(3).\n01 H.\n 05 Y PIC X(2) VALUE SPACES.\n01 HR REDEFINES H.\n 05 P PIC 9(3) COMP-3.\n\
+                01 Z PIC 9 VALUE 0.\n01 N PIC 9(3) VALUE 7.\n01 R PIC S9(5) VALUE 0.\n01 Q PIC S9(5) VALUE 0.";
+    let end = "ON SIZE ERROR DISPLAY 'SIZE'";
+    const PACKED: usize = 2;
+    let read = [
+        format!("DIVIDE TV BY 0 GIVING R {end}"),
+        format!("DIVIDE TV BY Z GIVING R {end}"),
+        format!("DIVIDE P BY 0 GIVING R {end}"),
+        format!("DIVIDE Z INTO TV {end}"),
+        format!("DIVIDE TV BY Z GIVING R REMAINDER Q {end}"),
+        format!("DIVIDE TV BY 0 GIVING R REMAINDER Q {end}"),
+        format!("COMPUTE R = 5 / 1 + TV / Z {end}"),
+        format!("COMPUTE R Q = TV / Z {end}"),
+        "DIVIDE TV BY Z GIVING R".to_string(),
+        "DIVIDE TV BY Z GIVING R REMAINDER Q".to_string(),
+    ];
+    let not_read = [
+        format!("COMPUTE R = 5 / Z + TV {end}"),
+        format!("DIVIDE N BY 0 GIVING R {end}"),
+        format!("DIVIDE N BY 0 GIVING R REMAINDER Q {end}"),
+        format!("COMPUTE R Q = N / 0 {end}"),
+    ];
+    let of = |all: &[String], name: &str| -> Vec<Vec<String>> {
+        all.iter().enumerate().map(|(i, p)| vec![source(&format!("{name}{i}"), data, &format!("DISPLAY 'IN'. {p}. DISPLAY 'DONE' R Q."))]).collect()
+    };
+    let (read, not_read) = (of(&read, "RD"), of(&not_read, "NR"));
+    for (what, dialect) in [("mf-read-before-zero", Dialect::MicroFocus), ("ibm-read-before-zero", Dialect::Ibm), ("gc-read-before-zero", Dialect::GnuCobol)] {
+        for (n, g) in read.iter().enumerate() {
+            // GnuCOBOL takes the last four bits of the characters as digits (`run.invalid-zoned`), which is for USAGE DISPLAY: the packed number ends the run.
+            let is_digits = dialect == Dialect::GnuCobol && n != PACKED;
+            let shown = interpreted_by(g, dialect);
+            assert!(if is_digits { shown.starts_with("IN\n") && !shown.contains("FAILED") } else { shown == "IN\nFAILED" }, "{what}: {shown} {}", g[0]);
+        }
+        for g in &not_read {
+            assert!(interpreted_by(g, dialect).starts_with("IN\nSIZE\nDONE"), "{what}: {}", g[0]);
+        }
+        check_groups_by(what, &[read.clone(), not_read.clone()].concat(), &[], dialect);
+    }
+}
+
 /// INITIALIZE with an item after BY of a group with tables in it: each occurrence gets it
 /// ("INITIALIZE statement", p. 352 of the Language Reference of Enterprise COBOL 6.4), also of a
 /// table in a table, and of one occurrence of the outer table, with a number or an item as subscript.
@@ -1212,4 +1274,34 @@ fn trim_of_a_character_for_acu() {
     let procedure = "DISPLAY '[' FUNCTION TRIM(X C) ']'. DISPLAY '[' FUNCTION TRIM('xxxx' 'x') ']'. DISPLAY '[' FUNCTION TRIM(X) ']'.
         MOVE FUNCTION TRIM(X(1:7) '*') TO W DISPLAY W '|'. COMPUTE N = FUNCTION LENGTH(FUNCTION TRIM(X(1:7) C)) DISPLAY N.";
     common::with_rules(rules, || check_all("acu-trim", &[source("ACUTRIM", data, procedure)]));
+}
+
+/// Literals next to each other in a DISPLAY, a VALUE and a MOVE which are longer than a constant of Java can be, 65535 bytes in the class (The
+/// Java Virtual Machine Specification, 4.4.7). Each literal has at most 160 characters (Enterprise COBOL 6.5 Language Reference, alphanumeric
+/// literals).
+#[test]
+fn texts_longer_than_a_constant_of_java() {
+    let literals = |from: usize, to: usize| (from..to).map(|i| format!("'{i:0>160}'\n")).collect::<String>();
+    let data = "01 N PIC 9 VALUE 5.\n01 X PIC X(70000) VALUE ALL 'abc'.\n01 Y PIC X(70000).\n01 H PIC X(40000) VALUE ALL X'80FF'.";
+    let procedure = format!(
+        "DISPLAY {}. DISPLAY {} N {}. DISPLAY X(69990:11) H(39999:2). MOVE ALL 'xyz' TO Y DISPLAY Y(69998:3). IF X = ALL 'abc' DISPLAY 'same' END-IF.",
+        literals(0, 450),
+        literals(0, 250),
+        literals(250, 500)
+    );
+    check_all("long-texts", &[source("LONGTEXTS", data, &procedure)]);
+}
+
+/// Items between literals which are each shorter than such a constant and together longer: javac makes one constant of all the literals
+/// of a `+`, so DISPLAY, STRING (Enterprise COBOL 6.5 Language Reference, STRING statement) and a VALUE with repeated parts are split.
+#[test]
+fn literals_with_items_between_them_longer_than_a_constant_of_java() {
+    let piece = |i: usize| (0..40).map(|k| format!("'{:0>160}'\n", i * 100 + k)).collect::<String>();
+    let data = "01 N PIC 9 VALUE 5.\n01 A PIC X(3) VALUE 'a b'.\n01 T PIC X(99000).\n01 P PIC 9(6) VALUE 1.";
+    let display: String = (0..14).map(|i| format!("{}N A\n", piece(i))).collect();
+    let string: String = (0..14).map(|i| format!("{}N A\n", piece(i))).collect();
+    let procedure = format!(
+        "DISPLAY {display}. MOVE SPACES TO T. STRING {string} DELIMITED BY SIZE INTO T POINTER P END-STRING. DISPLAY P. DISPLAY T(1:170) T(6241:170) T(89400:260)."
+    );
+    check_all("long-with-items", &[source("LONGITEMS", data, &procedure)]);
 }

@@ -18,6 +18,7 @@ use cobaltite_semantics as sem;
 use sem::calls::Passing;
 use sem::{Definition, LocalRole, Target};
 
+use crate::length::Length;
 use crate::lower::Lowerer;
 use crate::operands::Value;
 use crate::pointers::Address;
@@ -250,7 +251,7 @@ impl Lowerer<'_> {
     /// Where a local is.
     fn local_place(&self, item: ItemId) -> Result<Place> {
         let target = Target { program: self.id, definition: Definition::Item(item) };
-        let place = self.place_in(Some(target), &self.program.items[item].node, Vec::new())?;
+        let place = self.place_in(Some(target), &self.program.items[item].node, Vec::new(), Length::Sent)?;
         Ok(Place { name: self.program.items[item].name.clone().unwrap_or_default(), ..place })
     }
 
@@ -488,7 +489,7 @@ impl Lowerer<'_> {
             self.add(Operation::Move { from: Operand::Item(from), to: vec![copy.clone()] }, node);
             return Ok(Pass::Point(to, copy));
         }
-        Ok(Pass::Point(to, self.passed_whole(place)))
+        Ok(Pass::Point(to, self.with_length(place, Length::Passed, node)?))
     }
 
     /// PERFORM with arguments, or with RETURNING (GUID-FF194F09). The section says how each

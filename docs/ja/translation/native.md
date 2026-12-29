@@ -118,7 +118,7 @@ sources ──cobaltite run's front end──▶ cobaltite_ir::Program ──cob
     - プログラムが未定義のバイトを追跡する場合（ランタイムは何かを格納するときにそれらを忘れるため）
     - `USE FOR DEBUGGING` がある場合
     - テストが使う `COBALTITE_NO_INLINE` がコンパイル時に設定されている場合
-- **順序。** インタプリタは、文がそこに来たときに各場所を求めます。これは、`UNSTRING … INTO A(I) COUNT IN I` のように、添字がその文が前に格納したものに依存する場合に問題になります。オペランドが進むにつれて求められる文（`STRING`、`UNSTRING`、`INSPECT`、組み込み関数）は、そのため複数の呼び出しになります：開始のための 1 回、コードが各オペランドを求めた直後にそれぞれ 1 回、終了のための 1 回です。
+- **順序。** インタプリタは、文がそこに来たときに各場所を求めます。これは、GnuCOBOL の `UNSTRING … INTO I A(I)` のように、添字がその文が前に格納したものに依存する場合に問題になります。方言が最初に一度だけ評価する場合（`run.string-subscripts`）は、その値を文の前にプログラム自身の項目に保存します。オペランドが進むにつれて求められる文（`STRING`、`UNSTRING`、`INSPECT`、組み込み関数）は、そのため複数の呼び出しになります：開始のための 1 回、コードが各オペランドを求めた直後にそれぞれ 1 回、終了のための 1 回です。
 - **独立セグメント。** 規則が独立セグメントを更新する場合、あるセグメントから独立セグメントへの経路は、インタプリタの `renew_segment` と同じく、そこで `ALTER` が行ったことを元に戻すブロックを通ります。`PERFORM` からの戻りは通りません。
 - **宣言部分。** ファイルに対する文の後、`cbl_declared` は、`connection::done` が決めるとおりに、状態がどの宣言手続きを求めるかを知らせます。宣言手続きは段落のように実行され、そこからの戻り先は失敗した文の次の文です。
   - ファイルのプログラムを囲むプログラムの宣言手続き（`USE GLOBAL`）は別の関数にあります：そのような宣言手続きを持つプログラムの関数は、その番号を最後の引数として受け取り（呼び出しでは -1）、宣言手続きに行き、`cbl_return` が `DECLARED` を返すその終わりで戻ります。
@@ -230,7 +230,7 @@ sources ──cobaltite run's front end──▶ cobaltite_ir::Program ──cob
 | `cbl_accept`、`cbl_accept_clock` | 1 行または 80 文字のレコードの `ACCEPT`。日付、曜日、時刻の `ACCEPT`。 |
 | `cbl_string_start`、`cbl_string_item`、`cbl_string_pointer` | `STRING`。 |
 | `cbl_unstring_start`、`cbl_unstring_delimiter`、`cbl_unstring_more`、`cbl_unstring_field`、`cbl_unstring_end`、`cbl_unstring_count` | `UNSTRING`。 |
-| `cbl_inspect_start`、`cbl_inspect_operand`、`cbl_inspect_phrase`、`cbl_inspect_search`、`cbl_inspect_tallied`、`cbl_inspect_put` | `INSPECT`。 |
+| `cbl_inspect_start`、`cbl_inspect_start_text`、`cbl_inspect_operand`、`cbl_inspect_phrase`、`cbl_inspect_search`、`cbl_inspect_tallied`、`cbl_inspect_put` | `INSPECT`。 |
 | `cbl_call_begin`、`cbl_call_number`、`cbl_call_text`、`cbl_call_currency`、`cbl_call_integer`、`cbl_call_seconds` | 組み込み関数の引数。`cobaltite_ir::NumberCall::steps` などの順です。 |
 | `cbl_every_begin`、`cbl_every_table`、`cbl_every_texts`、`cbl_every_numbers` | 添字 `ALL` が表す引数。 |
 | `cbl_number_function`、`cbl_n_from`、`cbl_text_function`、`cbl_as_stored`、`cbl_result_part`、`cbl_display_result` | 組み込み関数と、その結果に対して行うこと。 |

@@ -72,4 +72,5 @@ With an item of `COMP-5` it shows `0002`:
 
 - The order without parentheses is: `B-NOT` and a sign, `**`, `*` and `/`, `+` and `-`, `B-AND`, `B-XOR` and `B-EXOR`, `B-OR`, and a relation after all of them (HRLHLPDF603U007). So `A B-AND B = A` compares `A B-AND B` with `A`.
 - `B-NOT` turns over all bits of the bytes of its item, not only the digits of the picture: `B-NOT` of 2 in two bytes is 65533. After `B-AND`, `B-OR` or `B-XOR` in parentheses these are the bytes of the largest item in them.
+- A subscript can have them, as in `E(I B-OR 1)`, with the same rules for the operands (HRLHLHCLANU045F002).
 - The operators came with Server Express 4.0 SP2 and Net Express 5.0. For an earlier version [strict mode](strict.md) reports them.

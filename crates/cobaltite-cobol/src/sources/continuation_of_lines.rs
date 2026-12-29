@@ -50,6 +50,7 @@ pub struct ContinuationOfLines {
     /// Lines read ahead. `None` stands for the end of the input having been
     /// reached (Java stored `null` in this list).
     pending_lines: VecDeque<Option<Line>>,
+    joins_closed_literals: bool,
 }
 
 impl ContinuationOfLines {
@@ -59,7 +60,15 @@ impl ContinuationOfLines {
             unseen: Unseen::default(),
             pending: VecDeque::new(),
             pending_lines: VecDeque::new(),
+            joins_closed_literals: false,
         }
+    }
+
+    /// Whether `"x"` continued by `"y"` is the literal `"x""y"`, as with Micro Focus: the first character of the line with the hyphen
+    /// follows the last one of the line before, and only a literal without its closing quotation mark takes the mark away
+    /// (HRLHLHCPRO01U070). GnuCOBOL 3.2 joins the two without the mark (measured).
+    pub fn joining_closed_literals(self, joins: bool) -> ContinuationOfLines {
+        ContinuationOfLines { joins_closed_literals: joins, ..self }
     }
 
     fn nxt1(&mut self) -> Option<Data> {
@@ -374,6 +383,21 @@ impl ContinuationOfLines {
             .and_then(|i| i.as_token())
             .map(|t| t.has_tag(Tag::STRING) && t.len() == 2)
             .unwrap_or(false);
+
+        // The mark at the end of the one and that at the start of the other are the two which stand for one in a literal.
+        let opens_as_closed = |i: &Item| {
+            let (Some(first), Some(closed)) = (i.as_token(), closed_literal.as_token()) else { return false };
+            first.has_tag(Tag::STRING) && first.text().chars().next() == closed.text().chars().last() && closed.len() > 1
+        };
+        if !ok && self.joins_closed_literals && first_non_blank.as_ref().is_some_and(opens_as_closed) {
+            continued_line.push_back(closed_literal);
+            shift_all_and_skip(&mut end_of_continued_line, &mut continued_line);
+            mark_fixed_indicator_as_handled(&mut start_of_continuing_line);
+            shift_all_and_skip(&mut start_of_continuing_line, &mut continued_line);
+            continued_line.extend(first_non_blank);
+            continued_line.append(&mut continuing_line);
+            return continued_line;
+        }
 
         if !ok {
             // Not according to spec. We ignore the continuation and try to

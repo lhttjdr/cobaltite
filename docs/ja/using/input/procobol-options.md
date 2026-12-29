@@ -16,16 +16,16 @@
 
 | オプション | 変わること |
 |---|---|
-| `MODE` | ORACLE、ANSI、ANSI14 または ANSI13（ISO、ISO14、ISO13 も可）。ほかのオプションを設定します（Table 14-1）。ANSI と ANSI14 では、状態変数が `SQLCODE`、`SQLSTATE`、SQLCA のどれになるかは、どれをどこで宣言したかにより Table 8-5（8-28）のとおりです。そこでサポートされない組み合わせは拒否されます。ANSI では、開いているカーソルは再び開かれず（5-11）、標識変数なしでテキストが切り詰められてもエラーになりません（5-5）。 |
+| `MODE` | ORACLE、ANSI、ANSI14 または ANSI13（ISO、ISO14、ISO13 も可）。ほかのオプションを設定します（Table 14-1）。ANSI と ANSI14 では、状態変数が `SQLCODE`、`SQLSTATE`、SQLCA のどれになるかは、どれをどこで宣言したかにより Table 8-5（8-28）のとおりです。そこでサポートされない組み合わせは拒否されます。ANSI では、開いているカーソルは再び開かれず（5-11）、標識変数なしでテキストが切り詰められてもエラーになりません（5-5）。ANSI と ISO では、問合せでない準備済みの文を COMMIT や ROLLBACK のたびに準備し直す必要があり、そうしないとその EXECUTE でプログラムが止まります（[PREPARE](databases.md#prepare)、`USQ127`）。 |
 | `CLOSE_ON_COMMIT` | YES：COMMIT と ROLLBACK が WITH HOLD のないカーソルをすべて閉じます（5-11、14-11）。 |
 | `CWH_SQL99` | 11.2 からです。既定の YES では ROLLBACK が WITH HOLD のカーソルも閉じます。NO では 11.2 より前のすべてのリリースと同じく開いたままです（Programmer's Guide 11.2、What's New xxvii、E-18；26、Table 14-2、E.14）。COMMIT は変わりません。それより前のリリースでは拒否し、「command-line option」であるため（11.2、E-18）`EXEC ORACLE OPTION` でも拒否します。テスト `cwh_sql99_values`、`cwh_sql99_rollback_closes_held_cursor`。 |
 | `DECLARE_SECTION` | YES：Declare Section の中の項目だけがホスト変数になります（2-15、14-13）。そのため SQL 文の名前はそれらの中だけで探します：Declare Section の外にある同じ名前の項目は、名前をあいまいにせず、ネストしたプログラムで外側のプログラムの GLOBAL 項目を隠すこともありません（2-17、2-18）。いくつかのホスト変数が持つ名前は拒否されます。Pro\*COBOL も PCB-00224 "Ambiguously referenced variable" で拒否します：`GROUP.ITEM` と修飾する必要があります（4-17、4-18。8.0.5 から 26 までのどのガイドも同じ）。デフォルトの NO では、すべての項目が対象です。 |
 | `END_OF_FETCH` | 100 または 1403：行がないときの `SQLCODE`（14-14）。記述の `not-found` が優先されます。 |
 | `DYNAMIC`、`TYPE_CODE` | ANSI：ANSI 動的 SQL の記述子のため（10-9）。 |
-| `UNSAFE_NULL` | YES：標識変数がないとき、NULL はホスト変数をそのままにし、その内容は以後不明になります（5-4、14-30）。MODE=ORACLE のときだけです。 |
+| `UNSAFE_NULL` | YES：標識変数がないとき、NULL はホスト変数をそのままにし、その内容は以後不明になります（5-4、14-30）。プログラムは続行し、それを見るところで止まります。PICX=VARCHAR2 でも同じです。問い合わせで列に `NVL` を使うか、標識変数を付けてください。MODE=ORACLE のときだけです。 |
 | `VARCHAR` | YES：レベル 49 の 2 項目からなる集団項目は VARCHAR です。既定の NO では 2 つのホスト変数です（4-21、14-31）。 |
 | `ASSUME_SQLCODE` | YES：MODE=ANSI または ANSI14 では、`SQLCODE` は Declare Section の外でも状態変数で、宣言が必要です（Table 8-6、8-29）。DECLARE_SECTION=NO とは併用できません（8-28）。 |
-| `DBMS` | V7 または V8：標識変数なしでテキストが切り詰められてもエラーになりません（7-4）。標識変数の表がないホスト表は拒否されます。8.0.5 版のガイドがそのとき ORA-01406 で止まると述べているからです（10-6）。 |
+| `DBMS` | V7 または V8：標識変数なしでテキストが切り詰められてもエラーになりません（7-4）。標識変数の表がないホスト表でも同じで、各行が切り詰められ、SQLWARN1 が設定されます。リリース 8.0 では ORA-01406 で止まりますが（8.0.5、10-6）、未対応なので拒否します。 |
 | `PICX` | 既定の CHARF は `PIC X` のホスト変数を末尾の空白ごと送り（空白だけのものも同じ）、データベースへはデータ項目と同じ大きさの CHAR として送ります。Oracle は CHAR とは空白を補って比較し、VARCHAR2 とは補わずに比較します。ホスト表の要素も同じで、それぞれその大きさの CHAR として送られ、PL/SQL ブロックは要素がそのバイト数の CHAR の表として受け取ります（6-11、Table 6-1、19c、6.6 GUID-F737A34F）。CONNECT のユーザー名とパスワードは末尾の空白なしです。PL/SQL ブロックはスカラーもデータ項目のバイト数の CHAR として受け取り（19c、4.1.2.2 GUID-C6E97CC3）、ブロックがそれより長い値を与えるときは `USQ051` です（[マニュアルが定めていない動作](../../unspecified-behaviour.md#exec-sql-の点)）。Java もブロックの中の CHAR に入れますが、CALL が値を与えうるスカラーは拒否します（まだ）。VARCHAR2 は末尾の空白を取り除いて VARCHAR2 として送るので、空白だけのものは空のテキストになり、Oracle は NULL とします。VARCHAR2 では、`EXEC SQL VAR ... IS CHAR` は VARCHAR2（1）になり、末尾の空白を取り除きます。ANSI 動的 SQL での PIC X の型コードは 1 です（4-23、4-37、14-25）。ANSI 記述子の TYPE と SQLDA の BNDDVTYP は、PICX にかかわらずその値の送り方を決めます。VARCHAR2（1）は空白を取り除き、LONG（8）と CHARF（96）は残し、CHARF は CHAR として送られます（10-3、Table 11-2 on 11-12、`descriptor_texts_1_8_96_and_their_blanks_4_23`、tests/oracle `ansicharf`）。Java は CHAR を setFixedCHAR でバインドし、バイトをそのまま送るところ（AL32UTF8 のデータベースで正しい UTF-8 でないバイトに使う setCHAR、または JA16SJIS のデータベースでの RAW）では文の中で `CHAR(n BYTE)` にキャストして同じく空白を補って比較させ、そこで CHAR の 2000 バイトを超えるものと、JA16SJIS の第 1 バイトだけで終わるもの（Oracle Free 23.26.4 はそのキャストでそれを捨てます）は拒否します（tests/oracle `samecharset-charf`、tests/oracle-sjis `charf-82a0`、`invalid-82`、`invalid-4182`）。どちらでも、回答は末尾の空白を除いた値で照合されます。 |
 | `SELECT_ERROR` | NO：`SELECT ... INTO` が受け取れるより多くの行を見つけてもエラーになりません。ORDER BY があれば先頭の行を取り、なければどの行かは分からないので、回答には実際に得る行を書きます（14-27）。 |
 | `COMMON_PARSER` | YES：コロンのないホスト変数は拒否されます（Programmer's Guide 11.2、14-33）。そこにあるほかの制限は、データベースにつながるプリコンパイラのもので、ここにはありません。 |
@@ -33,8 +33,8 @@
 | `NESTED` | NO：`EXEC SQL INCLUDE` による SQLCA、ORACA、SQLDA は GLOBAL になりません（2-17、14-23）。上を参照。 |
 | `ORACA` | YES：ORACA が埋められます（8-17）。上を参照。`EXEC ORACLE OPTION` にも書けます。 |
 | `THREADS` | YES：`ENABLE THREADS` を使え、各実行文は実行時コンテキストの `CONTEXT USE` の後になければなりません（12-5、14-29）。MODE のマイクロ・オプションではなく、デフォルトは NO です。 |
-| `MEMFORPREFETCH` | `PREFETCH` と同じく結果は変わりません：OPEN が行を先に取り出すためのメモリーで、単一行の FETCH を速くするもので、既定値はありません（Programmer's Guide 12.2、14-35、14-36）。`EXEC ORACLE OPTION` にも書けます。12.1 からのオプションなので、それより前のリリース（`--sql oracle:11.2`）では拒否します。値は 0 から 4294967294 です（12.1 から 26 のオプションの表）。最後のものだけが有効です（26、14.3.1）。 |
-| `PREFETCH` | 結果は変わりません：OPEN が行を先に取り出し、サーバーとの往復を減らすだけです（10.2、5-13；26、14.8.50）。`EXEC ORACLE OPTION` にも書けます。8.1.5 から 26 までのどのガイドも、そのために後の行のエラーが OPEN で報告されるとは述べていません。8.1.3 で入ったため（Programmer's Guide 9.2、xli；8.1.5、A-2）、8.0.5 と 1.8 では拒否します。値は 0 から 9999 です（8.1.5、5-20；10.2、5-13）。11.1 以降はスクロール可能カーソルの下の 2 つ目の節が 0 から 65535 とし（11.1、5-16；26、5.6.3）、1 つ目の節の 9999（11.1、5-13；26、5.5.9）と食い違います。オプションのページはどのガイドでも範囲を示さないため、10000 から 65535 は拒否します（テスト `prefetch_ranges_by_release`）。リリースがまだわからない `PREPROCESS(cobsql)` でも、どのリリースも拒否するため拒否します。最後のものだけが有効です（26、14.3.1）。 |
+| `MEMFORPREFETCH` | OPEN が行を先に取り出すためのメモリーで、単一行の FETCH を速くするものです。既定値はありません（Programmer's Guide 12.2、14-35、14-36）。どの文が行のエラーを受けるかが変わり、0 以外の値ではそれが点 `USQ121` です（[先読みする行](databases.md#先読みする行)）。`EXEC ORACLE OPTION` にも書けます。12.1 からのオプションなので、それより前のリリース（`--sql oracle:11.2`）では拒否します。値は 0 から 4294967294 です（12.1 から 26 のオプションの表）。最後のものだけが有効です（26、14.3.1）。 |
+| `PREFETCH` | 単一行の FETCH のために OPEN が先に取り出す行の数で、サーバーとの往復を減らします。既定値は 1 です（10.2、5-13、14-26；26、14.8.50）。得られる行は同じですが、行のエラーはその行を含むまとまりを取り出す文で出ます。`FOR UPDATE` カーソルでは先読みしません（[先読みする行](databases.md#先読みする行)）。`EXEC ORACLE OPTION` にも書け、そこから先で有効です。8.1.3 で入ったため（Programmer's Guide 9.2、xli；8.1.5、A-2）、8.0.5 と 1.8 では拒否します。値は 0 から 9999 です（8.1.5、5-20；10.2、5-13）。11.1 以降はスクロール可能カーソルの下の 2 つ目の節が 0 から 65535 とし（11.1、5-16；26、5.6.3）、1 つ目の節の 9999（11.1、5-13；26、5.5.9）と食い違います。オプションのページはどのガイドでも範囲を示さないため、10000 から 65535 は拒否します（テスト `prefetch_ranges_by_release`）。リリースがまだわからない `PREPROCESS(cobsql)` でも、どのリリースも拒否するため拒否します。最後のものだけが有効です（26、14.3.1）。 |
 | `FORMAT`、`IRECLEN`、`ORECLEN` | Pro\*COBOL がソースの行を読む方法で、Cobaltite がそれを読む形式と一致しなければなりません。[COMP5 と FORMAT](#comp5-と-format) を参照してください。`EXEC ORACLE OPTION` には書けません。FORMAT=TERMINAL は拒否します。 |
 | `COMP5` | YES は、ホスト変数になりうる COMP、COMP-4、BINARY の項目を COMP-5 にします。NO は拒否します。[COMP5](#procobol-comp5) を参照してください。`EXEC ORACLE OPTION` には書けません。 |
 
@@ -58,7 +58,8 @@ UNSAFE_NULL=NO（デフォルト）のとき、標識変数のない NULL は文
 
 | オプション | 受け付ける値 | 拒否とその理由 | 26、14.8 |
 |---|---|---|---|
-| `ERRORS`、`HOLD_CURSOR`、`LTYPE`、`MAXLITERAL`、`MAXOPENCURSORS`、`RELEASE_CURSOR`、`SQLCHECK`、`XREF` | それぞれのページの値：YES か NO、LTYPE は LONG、SHORT、NONE、MAXLITERAL と MAXOPENCURSORS は整数で、範囲はページにないので検査しない、SQLCHECK は SEMANTICS、FULL、SYNTAX、LIMITED で、1.8 と 8.0.5 は NONE も | ほかの値（19c、14.7、テスト `values_of_the_options_which_do_nothing`）。プログラム中で最初の EXEC SQL 文の後、または 2 回目の MAXLITERAL は厳格モードが報告する（[SQLCHECK](sql.md#procobol-の-sqlcheck)） | .16、.20、.29、.31、.32、.51、.54、.60 |
+| `ERRORS`、`HOLD_CURSOR`、`LTYPE`、`MAXLITERAL`、`MAXOPENCURSORS`、`SQLCHECK`、`XREF` | それぞれのページの値：YES か NO、LTYPE は LONG、SHORT、NONE、MAXLITERAL と MAXOPENCURSORS は整数で、範囲はページにないので検査しない、SQLCHECK は SEMANTICS、FULL、SYNTAX、LIMITED で、1.8 と 8.0.5 は NONE も | ほかの値（19c、14.7、テスト `values_of_the_options_which_do_nothing`）。プログラム中で最初の EXEC SQL 文の後、または 2 回目の MAXLITERAL は厳格モードが報告する（[SQLCHECK](sql.md#procobol-の-sqlcheck)） | .16、.20、.29、.31、.32、.54、.60 |
+| `RELEASE_CURSOR` | YES か NO。インラインでも指定できる。YES では、準備済みの文は実行のたびに `PREPARE` し直す必要がある。し直さずにもう一度実行すると `USQ129` で、既定では拒否する（[PREPARE](databases.md#prepare)）。ほかの動作は変わらない | ほかの値 | .51 |
 | `ASACC`、`LNAME`、`ONAME`、`PAGELEN`、`USERID` | 認められるどの値も | インライン | .1、.27、.36、.41、.58 |
 | `LRECLEN` | 132 まで。80 未満は 80 として扱う | 132 超。「an error occurs」のため。インライン | .28 |
 | `FIPS`、`LITDELIM` | YES、NO；APOST、QUOTE：フラガーは警告だけ、区切り文字は生成されるコードのもの | | .18、.26 |

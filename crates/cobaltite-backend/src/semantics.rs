@@ -281,9 +281,15 @@ fn describe(retained: &Retained, p: &Program, definition: Definition, node: &Rc<
     let (kind, name, detail) = match definition {
         Definition::Item(i) => {
             let item = &p.items[i];
+            let (is_offset_untold, is_length_untold) = p.untold_layout(i);
             layout = item.layout.map(|l| {
-                let offset = if l.moves { format!("up to {}", l.offset) } else { l.offset.to_string() };
-                format!("offset {}, length {}{}", offset, l.size, if l.assumed { " (assumed)" } else { "" })
+                let offset = match (is_offset_untold, l.moves) {
+                    (true, _) => "?".to_string(),
+                    (false, true) => format!("up to {}", l.offset),
+                    (false, false) => l.offset.to_string(),
+                };
+                let length = if is_length_untold { "?".to_string() } else { l.size.to_string() };
+                format!("offset {}, length {}{}", offset, length, if l.assumed { " (assumed)" } else { "" })
             });
             let kind = match (item.parent, item.section) {
                 (Some(_), _) if item.level == 66 => "renaming",
@@ -325,12 +331,13 @@ fn describe(retained: &Retained, p: &Program, definition: Definition, node: &Rc<
 
 fn layout_row(retained: &Retained, p: &Program, id: ItemId, depth: usize) -> LayoutRow {
     let item = &p.items[id];
+    let (is_offset_untold, is_length_untold) = p.untold_layout(id);
     LayoutRow {
         depth,
         level: item.level,
         name: item.name.clone().unwrap_or_else(|| "FILLER".into()),
-        offset: item.layout.map(|l| l.offset),
-        size: item.layout.map(|l| l.size),
+        offset: item.layout.filter(|_| !is_offset_untold).map(|l| l.offset),
+        size: item.layout.filter(|_| !is_length_untold).map(|l| l.size),
         occurs: item.occurs.filter(|o| !o.unbounded).and(item.layout).map(|l| l.occurrences),
         moves: item.layout.is_some_and(|l| l.moves),
         assumed: item.layout.is_some_and(|l| l.assumed),

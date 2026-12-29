@@ -8,7 +8,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::ops::{Deref, DerefMut, RangeBounds};
 
-use cobaltite_ir::{Place, Position};
+use cobaltite_ir::{File, Place, Position, RECORD_WORD};
 
 /// What a mark begins with: no line of Java code does.
 const MARK: char = '\u{1}';
@@ -29,14 +29,22 @@ struct Subscripted {
     value: String,
 }
 
+/// What `Cobol.told` takes off the name of an item, to tell that Java does not have what RDW does.
+const WITH_RDW: &str = " RDW";
+
 /// Notes the subscripts and the reference modification of an item for the statement `place`, for the message where one is outside
-/// its table or item.
-pub(crate) fn subscripts(place: Option<u32>, p: &Place) {
+/// its table or item. [MF] The name has [`WITH_RDW`] after it where RDW lets the subscripts leave their table (`files`: those of the program).
+pub(crate) fn subscripts(place: Option<u32>, p: &Place, files: &[File]) {
     let Some(place) = place else { return };
+    let has_word = |from: usize| files.iter().any(|f| f.record_word.is_some() && f.record.area == p.area && f.record.address == from + RECORD_WORD);
+    let name = match p.subscripts.iter().any(|s| s.within.is_some_and(|w| has_word(w.from))) {
+        true => format!("{}{WITH_RDW}", p.name),
+        false => p.name.clone(),
+    };
     let subscripts = p.subscripts.iter().filter(|s| crate::places::literal(&s.value).is_none()).map(|s| (s.max.to_string(), format!("{:?}", s.value)));
     let part = p.part.iter().map(|part| (format!("({}", p.size / part.width), format!("{:?} {:?}", part.start, part.length)));
     for (max, value) in subscripts.chain(part) {
-        let one = Subscripted { name: p.name.clone(), max, value };
+        let one = Subscripted { name: name.clone(), max, value };
         SUBSCRIPTS.with(|all| {
             let mut all = all.borrow_mut();
             let of_place = all.entry(place).or_default();

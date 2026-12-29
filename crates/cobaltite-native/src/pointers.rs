@@ -272,12 +272,21 @@ pub unsafe extern "C" fn cbl_program_address(ctx: &mut Ctx, caller: u32, name: *
     if found.is_none() && is_item {
         name = ctx.number_for_letter(caller, &raw, &name, "SET ... TO ENTRY").unwrap_or(name);
     }
+    // [MF] An entry point of an ENTRY statement, as the interpreter's `address_of_program`.
+    let point = match found {
+        Some(_) => None,
+        None => cobaltite_runtime::programs::find_entry(&ctx.meta.programs, &name, is_dynamic).unwrap_or_else(|text| ctx.fail(&text)),
+    };
+    let point = point.map(|(id, k)| {
+        let program = &ctx.meta.programs[id];
+        addresses::entry_point((id, k), &program.entries[k], &program.name, ctx.called[id] && !ctx.renew[id])
+    });
     let is_described = found.is_none() && ctx.is_described(caller, &name);
-    if let Some(text) = ctx.lacks_routine(caller, &name, "SET ... TO ENTRY").filter(|_| found.is_none()) {
+    if let Some(text) = ctx.lacks_routine(caller, &name, "SET ... TO ENTRY").filter(|_| found.is_none() && point.is_none()) {
         ctx.fail(&text);
     }
-    let has_gnucobol_pointers = ctx.rules(caller).has_gnucobol_pointers();
-    match addresses::entry(&name, found, is_described, has_gnucobol_pointers) {
+    let pointers = ctx.rules(caller).pointers;
+    match addresses::entry(&name, found, point, is_described, pointers) {
         Ok(None) => 0,
         Ok(Some(callable)) => {
             if let Callable::Program(id) = callable {
@@ -291,12 +300,18 @@ pub unsafe extern "C" fn cbl_program_address(ctx: &mut Ctx, caller: u32, name: *
 
 /// CALL through the pointer at `ptr`, which is called `name`: the program which it has the
 /// address of, as the interpreter's `callable`, or -1 for one which is only described, whose name
-/// then goes to `called` and `called_len`.
+/// then goes to `called` and `called_len`. [MF] An entry point has the numbers after those of the
+/// programs, by its place in `cobaltite_runtime::programs::entry_points`.
 #[no_mangle]
 pub unsafe extern "C" fn cbl_called(ctx: &mut Ctx, ptr: *const u8, len: u64, is_little: bool, name: u32, called: *mut *const u8, called_len: *mut u64) -> i32 {
     let address = cbl_get_address(ptr, len, is_little);
     let found = match ctx.storage.addresses.called(address, ctx.text(name)) {
         Ok(Callable::Program(id)) => Ok(*id),
+        Ok(&Callable::Entry(id, k)) => {
+            let all = cobaltite_runtime::programs::entry_points(&ctx.meta.programs);
+            Ok(ctx.meta.programs.len() + all.iter().position(|e| *e == (id, k)).expect("it is one of them"))
+        }
+        Ok(Callable::Unavailable(why)) => unreachable!("`called` refuses it: {why}"),
         Ok(Callable::Described(n)) => Err(n.clone()),
         Err(text) => ctx.fail(&text),
     };

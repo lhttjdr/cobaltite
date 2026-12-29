@@ -138,24 +138,30 @@ impl Terminal for Console {
     }
 
     fn key_within(&mut self, limit: Duration) -> io::Result<Waited> {
-        let end = Instant::now().checked_add(limit);
-        loop {
-            if let Some(end) = end {
-                let left = end.saturating_duration_since(Instant::now());
-                if left.is_zero() || !poll(left)? {
-                    return Ok(Waited::Late);
-                }
+        first_key(limit, poll, read)
+    }
+}
+
+/// The first key which comes within `limit`, or which waits already. `poll` tells whether there is an event within a
+/// time and `read` gives it: also with no time left the events which wait are looked at, as a key which was typed before
+/// counts (TIME-OUT AFTER 0 of HRLHLHPDF801), and those which are no key are passed over.
+fn first_key(limit: Duration, mut poll: impl FnMut(Duration) -> io::Result<bool>, mut read: impl FnMut() -> io::Result<Event>) -> io::Result<Waited> {
+    let end = Instant::now().checked_add(limit);
+    loop {
+        if let Some(end) = end {
+            if !poll(end.saturating_duration_since(Instant::now()))? {
+                return Ok(Waited::Late);
             }
-            let Event::Key(k) = read()? else { continue };
-            if k.kind == KeyEventKind::Release {
-                continue;
-            }
-            if k.code == KeyCode::Char('c') && k.modifiers == KeyModifiers::CONTROL {
-                return Err(io::Error::new(io::ErrorKind::Interrupted, "ended by Ctrl+C"));
-            }
-            if let Some(key) = key_of(&k) {
-                return Ok(Waited::Key(key));
-            }
+        }
+        let Event::Key(k) = read()? else { continue };
+        if k.kind == KeyEventKind::Release {
+            continue;
+        }
+        if k.code == KeyCode::Char('c') && k.modifiers == KeyModifiers::CONTROL {
+            return Err(io::Error::new(io::ErrorKind::Interrupted, "ended by Ctrl+C"));
+        }
+        if let Some(key) = key_of(&k) {
+            return Ok(Waited::Key(key));
         }
     }
 }
@@ -211,6 +217,23 @@ mod tests {
         assert_eq!(of(KeyCode::F(11), KeyModifiers::ALT), Some(Key::Function(97)));
         assert_eq!(of(KeyCode::Char('b'), KeyModifiers::ALT), Some(Key::Function(66)));
         assert_eq!(of(KeyCode::Char('@'), KeyModifiers::CONTROL | KeyModifiers::ALT), Some(Key::Character('@')));
+    }
+
+    /// A key which waits is given also with a limit of zero, behind a release and a change of the size, which are no
+    /// keys; without one the time is over (TIME-OUT AFTER 0, HRLHLHPDF801; BEFORE TIME 0, ours:
+    /// a reading of BKUIUIWNSYS003F001, which speaks neither of 0 nor of keys typed before).
+    #[test]
+    fn a_waiting_key_with_no_time_hrlhlhpdf801() {
+        let press = |c| Event::Key(KeyEvent::new(KeyCode::Char(c), KeyModifiers::NONE));
+        let release = Event::Key(KeyEvent::new_with_kind(KeyCode::Char('x'), KeyModifiers::NONE, KeyEventKind::Release));
+        let first = |events: Vec<Event>| {
+            let waiting = std::cell::RefCell::new(std::collections::VecDeque::from(events));
+            first_key(Duration::ZERO, |_| Ok(!waiting.borrow().is_empty()), || Ok(waiting.borrow_mut().pop_front().expect("poll told so"))).unwrap()
+        };
+        assert_eq!(first(vec![press('a')]), Waited::Key(Key::Character('a')));
+        assert_eq!(first(vec![release.clone(), Event::Resize(80, 25), press('a')]), Waited::Key(Key::Character('a')));
+        assert_eq!(first(vec![release, Event::Resize(80, 25)]), Waited::Late);
+        assert_eq!(first(Vec::new()), Waited::Late);
     }
 
     #[test]

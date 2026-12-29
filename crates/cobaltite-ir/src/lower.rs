@@ -12,9 +12,11 @@ use cobaltite_rules::{AfterTable, FirstValue, ProgramNames};
 use cobaltite_runtime::charset::{self, Charset};
 use cobaltite_runtime::{move_to, DbcsForm, Editing, Floating, Kind, Number, Signs, Pointer, Repr, SignPlace, Source};
 use cobaltite_semantics as sem;
+use sem::calls::outside_name;
 use sem::{Category, Certainty, Definition, ItemId, Outcome, ProgramId, Section, SqlPseudo, Target, Usage};
 
 use crate::files::wrong_files;
+use crate::length::{ByCount, Length};
 use crate::nested::{agree_on_files, elsewhere, Outer};
 use crate::syntax::{*, Part};
 use crate::*;
@@ -43,7 +45,7 @@ pub(crate) struct Unknown {
     /// The bytes of an address.
     address: Option<u64>,
     /// See [`crate::pointers::addressed`].
-    addressed: HashSet<(ProgramId, ItemId)>,
+    pub(crate) addressed: HashSet<(ProgramId, ItemId)>,
 }
 
 /// More than any compiler allows.
@@ -51,6 +53,8 @@ const MAX_MEMORY: u64 = 1 << 31;
 
 pub(crate) struct Lowerer<'a> {
     pub program: &'a sem::Program,
+    /// Whether the SQL is for the preprocessor of HiRDB.
+    pub hirdb: bool,
     /// The options of the precompiler, if the SQL is for Pro*COBOL.
     pub oracle: Option<cobaltite_rules::oracle::OracleOptions>,
     /// If the SQL is for OpenESQL of Micro Focus, by `sql = "openesql"` or the SQL directive in the
@@ -60,7 +64,11 @@ pub(crate) struct Lowerer<'a> {
     pub error_map: Option<String>,
     pub id: sem::ProgramId,
     /// The names of all programs of the source.
-    pub programs_named: Vec<&'a str>,
+    pub programs_named: Vec<String>,
+    /// [MF] The programs of the source whose word IDENTIFIERLEN cuts: as it is written, and the name they have.
+    pub cut_programs: Vec<crate::CutName>,
+    /// [MF] See [`Program::called_names`].
+    pub(crate) called_names: std::cell::RefCell<Vec<crate::CalledName>>,
     /// The names of the programs of the source which are in others.
     pub nested_named: Vec<&'a str>,
     /// The program which contains it.
@@ -82,7 +90,7 @@ pub(crate) struct Lowerer<'a> {
     /// Which cases the edges of the next branch are, for coverage: see [`crate::statements::Cases`].
     pub cases: Option<crate::statements::Cases>,
     pub rules: Rules,
-    unknown: &'a Unknown,
+    pub(crate) unknown: &'a Unknown,
     outcomes: HashMap<*const Tree, &'a Outcome>,
     /// Where level 01 and 77 items start. Not for those of the LINKAGE SECTION
     /// which are not parameters.
@@ -95,6 +103,8 @@ pub(crate) struct Lowerer<'a> {
     /// [`Self::based`] they are in, and the name of the pointer (see `pointers.rs`).
     pub(crate) dereferenced: HashMap<*const Tree, (usize, Rc<Tree>)>,
     pub uses_pointers: Cell<bool>,
+    /// See [`Program::holds_host_variables`].
+    pub holds_host_variables: Cell<bool>,
     /// [MF] Where EXIT PROGRAM closes the files of the program: with RM.
     pub closing_exits: Vec<Position>,
     /// [MF] Where a DBCS literal can be: `None` where it cannot, else whether one was lowered.
@@ -132,10 +142,14 @@ pub(crate) struct Lowerer<'a> {
     pub parameters: Vec<ItemId>,
     /// [MF] The copies BY CONTENT and BY VALUE of a whole formal parameter, see [`crate::Program::parameter_copies`].
     pub(crate) parameter_copies: Vec<(usize, usize)>,
+    /// See [`crate::Program::copied_parameters`].
+    pub(crate) copied_parameters: Vec<crate::CopiedParameter>,
     /// See [`crate::Program::prototype_copies`].
     pub(crate) prototype_copies: Vec<Position>,
     /// See [`crate::Program::bit_items`].
     pub(crate) bit_items: Vec<(Position, String)>,
+    /// See [`crate::Program::untold_arguments`].
+    pub(crate) untold_arguments: Vec<(String, Position, String)>,
     /// [MF] The bit data item or bit group whose place is being lowered as bits, see `bits.rs`; elsewhere it is refused.
     pub(crate) bits_shown: Cell<Option<ItemId>>,
     /// [MF] Set where BOOLEAN-OF-INTEGER, which is lowered next, can be, see `booleans.rs`: whether its argument-2 has to be a
@@ -229,6 +243,8 @@ pub(crate) struct Lowerer<'a> {
     /// [MF] SPZERO of the statement which is lowered, `None` outside statements: what [`crate::Block::spaces_zero`] has for the
     /// operations it adds (HRCDRHCDIR64).
     pub spaces_zero: Option<bool>,
+    /// Where the checks of the operands of the statement which is lowered go, see `shared.rs`: a block, and before which operation.
+    pub shared_at: Option<(BlockId, usize)>,
     /// For each token which a COPY statement brought in, where that statement is: see [`crate::syntax::copies`].
     pub copies: crate::syntax::Copies,
     /// The statements so far, see [`crate::Program::statements`].
@@ -272,7 +288,7 @@ pub(crate) struct Lowerer<'a> {
     pub whenever: HashMap<*const Tree, crate::sql::Whenever>,
     /// For each SQL statement: the CONTEXT USE before it.
     pub contexts: HashMap<*const Tree, crate::sql::ContextUse>,
-    /// For each SQL statement after an EXEC ORACLE OPTION of ORACA or SELECT_ERROR: what they set.
+    /// For each SQL statement after an EXEC ORACLE OPTION of ORACA, SELECT_ERROR, PREFETCH or MEMFORPREFETCH: what they set.
     pub inline_options: HashMap<*const Tree, crate::sql::InlineOptions>,
     pub errors: Vec<Error>,
 }
@@ -323,6 +339,12 @@ fn lower_as(model: &sem::Model, options: Options, debugs: bool, has_suite: bool)
     let rules = model.programs.iter().map(|p| known(&*p.settings)).collect::<std::result::Result<Vec<_>, _>>()?;
     if model.programs.is_empty() {
         return Err(whole("there is no program"));
+    }
+    // [MF] A name such as A#C was read as two, so nothing else which would be told is about the program as it is meant.
+    let no_names = model.programs.iter().flat_map(|p| &p.issues).filter(|i| i.id == sem::ids::NAMES_NUMBER_SIGN);
+    let no_names: Vec<Error> = no_names.map(|i| Error { position: position(&i.node), text: i.text.clone() }).collect();
+    if !no_names.is_empty() {
+        return Err(no_names);
     }
     let (mut out, mut errors) = (Vec::new(), Vec::new());
     // Pro*COBOL: WHENEVER holds to the end of the source file, also in the program units after
@@ -434,6 +456,8 @@ fn program<'a>(
     let heading = match unit {
         None => below(&p.node, "programIdParagraph").filter(|_| !p.is_object).or_else(|| by_file.then(|| p.node.clone())),
         Some("class") => below(&p.node, "classIdParagraph"),
+        // [MF] The class initialization code has no header of its own.
+        Some("method") if crate::objects::is_class_initialization(&p.node) => Some(p.node.clone()),
         Some("method") => below(&p.node, "methodIdParagraph"),
         Some("factory" | "object") => Some(p.node.clone()),
         _ => None,
@@ -479,12 +503,15 @@ fn program<'a>(
     let dbcs_space_turned = outer.as_ref().map_or_else(Rc::default, |o| o.dbcs_space_turned.clone());
     let l = lowerer.insert(Lowerer {
         program: p,
+        hirdb: model.hirdb,
         oracle: model.pro_cobol.then_some(model.oracle),
         source_bytes: &model.source_bytes,
         open_esql: p.settings.open_esql.or(model.open_esql.then(Default::default)),
         error_map: p.settings.error_map.clone(),
         id,
-        programs_named: model.programs.iter().filter(|q| !q.is_prototype()).map(|q| q.name.as_str()).collect(),
+        programs_named: model.programs.iter().filter(|q| !q.is_prototype()).map(|q| outside_name(q).map_or_else(|| q.name.clone(), |n| n.to_uppercase())).collect(),
+        cut_programs: model.programs.iter().filter(|q| !q.is_prototype()).filter_map(cut_name).collect(),
+        called_names: Default::default(),
         nested_named: model.programs.iter().filter(|q| q.parent.is_some()).map(|q| q.name.as_str()).collect(),
         externals: outer.as_ref().map_or(Vec::new(), |o| o.externals.clone()),
         outer,
@@ -506,6 +533,7 @@ fn program<'a>(
         based: Vec::new(),
         dereferenced: HashMap::new(),
         uses_pointers: Cell::new(false),
+        holds_host_variables: Cell::new(false),
         closing_exits: Vec::new(),
         dbcs_literals: Cell::new(None),
         moved_dbcs_literal: Cell::new(false),
@@ -521,8 +549,10 @@ fn program<'a>(
         moves_floats: Cell::new(false),
         parameters: Vec::new(),
         parameter_copies: Vec::new(),
+        copied_parameters: Vec::new(),
         prototype_copies: Vec::new(),
         bit_items: Vec::new(),
+        untold_arguments: Vec::new(),
         bits_shown: Cell::new(None),
         takes_boolean: Cell::new(None),
         bit_values: Vec::new(),
@@ -567,6 +597,7 @@ fn program<'a>(
         mentions: None,
         segment: None,
         spaces_zero: None,
+        shared_at: None,
         copies: crate::syntax::copies(&p.node.root()),
         statements: Vec::new(),
         taken: Vec::new(),
@@ -629,6 +660,7 @@ fn program<'a>(
     };
     (l.parameters, l.by_value, l.returning, l.has_giving) = (header.parameters, header.by_value, header.returning, header.has_giving);
     l.returning_is_first = header.returning_is_first;
+    l.copied_parameters = header.copied;
     if let Some(division) = &division {
         if l.parameters.is_empty() && l.returning.is_none() {
             match l.dli_entry(division) {
@@ -638,6 +670,11 @@ fn program<'a>(
             }
         }
         (l.cics_area, l.parameters) = l.cics_header(division, l.parameters.clone());
+        if let (true, Some(c)) = (l.cics_area.is_some(), l.copied_parameters.first()) {
+            let name = p.items[c.item].name.as_deref().unwrap_or("FILLER");
+            let text = format!("not supported: the parameter {name}, which is not in the LINKAGE SECTION, in a program for CICS, which gives it DFHEIBLK and DFHCOMMAREA");
+            l.fail(Error { position: position(division), text });
+        }
         for e in l.without_linkage() {
             l.fail(e);
         }
@@ -686,6 +723,7 @@ fn program<'a>(
     values.extend(l.initial_values());
     values.extend(std::mem::take(&mut l.sqlca_values));
     l.describe_files();
+    l.check_wide_currency();
     l.describe_communications();
     values.extend(l.describe_debugging().unwrap_or_else(|e| {
         l.fail(e);
@@ -776,13 +814,22 @@ fn program<'a>(
     records.sort_by_key(|r| r.start);
     let written_name = match &unit {
         Unit::Program if by_file => p.name.clone(),
-        Unit::Program => written_name(&heading, &p.name, rules.program_names),
+        Unit::Program => match l.name_with_prefix(&heading).map_err(|e| vec![e])? {
+            Some(name) if rules.program_names.has_case() => name,
+            Some(name) => name.to_uppercase(),
+            None => written_name(&heading, &p.name, rules.program_names),
+        },
         Unit::Class { name, .. } => name.clone(),
         Unit::Factory => "FACTORY".into(),
         Unit::Object => "OBJECT".into(),
+        Unit::Method(m) if m.is_class_initialization() => "class initialization".into(),
         Unit::Method(m) => m.name.clone(),
     };
     if matches!(unit, Unit::Program) {
+        // MAPNAME tells of the names in PROGRAM-ID (HRCDRHCDIR8X), and nothing of a literal after AS.
+        if let Some(outside) = outside_name(p).filter(|n| p.settings.maps_names && cobaltite_rules::options::mapped_name(n) != *n) {
+            return Err(wrong(format!("not supported: PROGRAM-ID {} AS \"{outside}\" with MAPNAME, which would make it {}", p.name, cobaltite_rules::options::mapped_name(&outside))));
+        }
         if p.settings.maps_names && p.parent.is_none() {
             let bytes = l.bytes_of_name(&written_name, "PROGRAM-ID", &heading).map_err(|e| vec![e])?;
             l.refuses_mapname(&bytes, &written_name, "PROGRAM-ID", &heading).map_err(|e| vec![e])?;
@@ -792,9 +839,21 @@ fn program<'a>(
         }
     }
     let name = match &unit {
-        Unit::Program => rules.program_names.defined(&by_mapname(p, &written_name), p.parent.is_none()),
+        Unit::Program => match outside_name(p) {
+            Some(outside) => rules.program_names.defined(outside.trim(), p.parent.is_none()),
+            None => rules.program_names.defined(&by_mapname(p, &written_name), p.parent.is_none()),
+        },
         _ => written_name.clone(),
     };
+    let name_without_as = outside_name(p).filter(|_| matches!(unit, Unit::Program)).map(|_| rules.program_names.defined(&by_mapname(p, &written_name), p.parent.is_none()));
+    if matches!(unit, Unit::Program) && p.parent.is_some() {
+        // Which CALL sees it from where, and whether it can have AS, depends on the rule.
+        l.needs("run.finding-programs", &heading).map_err(|e| vec![e])?;
+        // HRLHLHPDFX02 of Micro Focus; not in the message, as other dialects have it too.
+        if let Some(literal) = heading.child_named("literal").filter(|_| name_without_as.is_none()) {
+            return Err(wrong(format!("AS {} in the PROGRAM-ID of {}, which is in another program and cannot have it", text_of(&literal).trim(), p.name)));
+        }
+    }
     // [MF] HOSTFD (HRCDRHCDIR8S): the implicit MOVE of WRITE and REWRITE FROM and the FILL of FDCLEAR.
     let hostfd_implicit: Vec<(Position, FileId)> = l
         .blocks
@@ -806,11 +865,16 @@ fn program<'a>(
         })
         .collect();
     let mut program = Program {
+        called_names: l.called_names.take(),
+        cut_name: matches!(unit, Unit::Program).then(|| cut_name(p)).flatten(),
         name,
         written_name,
+        name_without_as,
         parent: p.parent,
         source: 0,
         is_common: says("COMMON"),
+        // For GnuCOBOL it need not be RECURSIVE (measured with cobc 3.2).
+        is_seen_inside: rules.finds_like_gnucobol || is_recursive,
         is_initial: p.is_initial,
         is_recursive,
         calls_statically: p.settings.calls_statically(),
@@ -828,9 +892,11 @@ fn program<'a>(
             OmittedArguments::Refused => Vec::new(),
             OmittedArguments::MicroFocus | OmittedArguments::GnuCobol => l.parameters.clone(),
         },
+        copied_parameters: l.copied_parameters.clone(),
         parameter_copies: l.parameter_copies.clone(),
         prototype_copies: std::mem::take(&mut l.prototype_copies),
         bit_items: std::mem::take(&mut l.bit_items),
+        untold_arguments: std::mem::take(&mut l.untold_arguments),
         library: p.library(),
         gnucobol_omitted: p.settings.rules.dialect().omitted_arguments == OmittedArguments::GnuCobol,
         by_value,
@@ -850,6 +916,7 @@ fn program<'a>(
         records,
         based: l.based.clone(),
         uses_pointers: l.uses_pointers.get(),
+        holds_host_variables: l.holds_host_variables.get(),
         comma_is_point: p.pictures.decimal_point_is_comma,
         ebcdic: p.settings.rules.storage.ebcdic == Some(true),
         source_encoding: l.source_encoding(),
@@ -873,6 +940,8 @@ fn program<'a>(
         system_area: (rules.by_value == ByValue::SystemArea).then(|| l.address_size()).flatten(),
         buckets: buckets(p),
         byte_moves: p.settings.moves_overlapping(),
+        unstring_reads_again: rules.surroundings == crate::Surroundings::GnuCobol,
+        fills_forward: p.settings.overlapping_operands() == Some(cobaltite_rules::options::Overlapping::Ibm),
         return_code: l.return_code.clone(),
         sort_return: l.sort_return.clone(),
         collation: l.order.clone(),
@@ -907,6 +976,7 @@ fn program<'a>(
         .map(|(&i, r)| r.1..r.1 + size(i))
         .collect();
     program.addresses_linkage = (l.unknown.addressed.iter()).any(|&(of, i)| of == l.id && p.items[i].section == Section::Linkage);
+    crate::shared::keep_possible(&mut program);
     // Of the files of `program`, which are those of `l` in their order; one of another program is no file of `p`.
     let global: Vec<bool> = l.files.iter().enumerate().filter(|(_, f)| f.is_some()).map(|(i, _)| p.files.get(i).is_none_or(|f| f.global)).collect();
     program.followed_numbers = crate::undefined::followed_numbers(&program, &global);
@@ -1019,11 +1089,17 @@ pub(crate) fn sign_place(sign: Option<sem::Sign>) -> SignPlace {
     }
 }
 
+/// [MF] The name of a program, if IDENTIFIERLEN has cut the word of PROGRAM-ID. With AS that word is no name for other programs.
+fn cut_name(p: &sem::Program) -> Option<crate::CutName> {
+    let written = sem::whole_program_name(p).filter(|_| outside_name(p).is_none())?;
+    Some(crate::CutName { written, cut: p.name.clone(), most: p.settings.identifier_length.unwrap_or_default() })
+}
+
 /// Another outermost program of the source to which MAPNAME gives the same name.
 fn same_by_mapname<'m>(model: &'m sem::Model, id: sem::ProgramId) -> Option<&'m str> {
     let p = &model.programs[id];
-    let named = |q: &sem::Program| by_mapname(q, &q.name.to_uppercase());
-    let changes = |q: &sem::Program| named(q) != q.name.to_uppercase();
+    let named = |q: &sem::Program| outside_name(q).map_or_else(|| by_mapname(q, &q.name.to_uppercase()), |n| n.to_uppercase());
+    let changes = |q: &sem::Program| outside_name(q).is_none() && named(q) != q.name.to_uppercase();
     let others = model.programs.iter().enumerate().filter(|(i, q)| *i != id && q.parent.is_none() && !q.is_object && !q.is_prototype());
     others.map(|(_, q)| q).find(|q| (changes(p) || changes(q)) && named(q) == named(p)).map(|q| q.name.as_str())
 }
@@ -1091,6 +1167,7 @@ impl<'a> Lowerer<'a> {
 
     /// The same for the statements: MOVE, and what puts a number into its receivers as MOVE does. Of the statements whose receivers are
     /// not looked at here, for SQL, XML, JSON, screens, CICS and DL/I, it is taken for used if the program has such an item at all.
+    /// Not for the SQL of Pro*COBOL, which gives such an item the number of the client of Oracle whatever the rule is (`Floating::put_as_oracle`).
     fn numbers_into_floats(&mut self) {
         let is_float = |p: &Place| matches!(*p.kind, Kind::Floating(_));
         let has_items = self.program.items.iter().any(|i| matches!(i.usage, Usage::Float | Usage::Double));
@@ -1098,7 +1175,8 @@ impl<'a> Lowerer<'a> {
             Operation::Move { from, to } => to.iter().any(is_float) && !is_zero_or_figurative(from),
             Operation::Accept { to, .. } => is_float(to),
             Operation::Unstring { into, .. } => into.iter().any(|f| is_float(&f.to)),
-            Operation::Sql(_) | Operation::Markup(_) | Operation::Outside(_) | Operation::AcceptOnScreen(_) => has_items,
+            Operation::Sql(_) => has_items && self.oracle.is_none(),
+            Operation::Markup(_) | Operation::Outside(_) | Operation::AcceptOnScreen(_) => has_items,
             // Arithmetic rounds or cuts by its own rules, and the others put no number into an item.
             Operation::Count(_) | Operation::Compute { .. } | Operation::Divide { .. } | Operation::Display { .. }
             | Operation::Pause { .. } | Operation::Unlock { .. } | Operation::FreeRecordLocks | Operation::ForgetException
@@ -1109,11 +1187,11 @@ impl<'a> Lowerer<'a> {
             | Operation::Close { .. } | Operation::Read { .. } | Operation::Write { .. } | Operation::Print { .. }
             | Operation::PrintPage { .. } | Operation::Fail(_) | Operation::SaveFrame(_) | Operation::RestoreFrame(_)
             | Operation::Rewrite { .. } | Operation::Delete { .. } | Operation::Start { .. } | Operation::SortBegin { .. }
-            | Operation::SortUsing { .. } | Operation::SortRecords { .. } | Operation::SortGiving { .. }
+            | Operation::SortUsing { .. } | Operation::SortRecords { .. } | Operation::SortGiving { .. } | Operation::SortDeclared { .. }
             | Operation::SortEnd { .. } | Operation::SortTable { .. } | Operation::Release { .. } | Operation::Return { .. }
             | Operation::Cancel { .. } | Operation::Receive { .. } | Operation::Send { .. } | Operation::Purge { .. }
             | Operation::SwitchPaths { .. } | Operation::MessageCount { .. } | Operation::DisplayOnScreen(_)
-            | Operation::CallForScreen(_) => false,
+            | Operation::CallForScreen(_) | Operation::Shares { .. } => false,
         };
         let by_statement = self.blocks.iter().flat_map(|b| &b.operations).find(|(o, _)| uses(o)).map(|(_, at)| at.clone());
         let by_end = self.blocks.iter().any(|b| has_items && matches!(b.end, End::Cics { .. } | End::Dli { .. }));
@@ -1244,11 +1322,13 @@ impl<'a> Lowerer<'a> {
                 text: format!("not supported: the name {name}, which has more than 30 characters, of which only so many count with MF, MFLEVEL or LANGLEVEL \"10\" and below (HRCDRHCDIR4E)"),
             }));
         }
-        // IDENTIFIERLEN: only so much of a name counts, so that two names which differ after it would
-        // be the same. Such names are refused rather than cut. The parser takes words of any length.
+        // IDENTIFIERLEN: only so much of a word counts, and the parser has cut the longer ones (long_words.rs of
+        // cobaltite-grammars), by the encoding of their file. The versions without the directive do not cut, and their
+        // pages tell no length: 128 bytes are taken there too, and longer names are refused.
         if let Some(n) = p.settings.identifier_length {
             // 30 and 31 are characters, 62 and 128 bytes (GUID-E0DE015B).
-            let length = |name: &str| if n < 62 { name.chars().count() } else { name.len() };
+            let is_cut = p.settings.cuts_long_words();
+            let length = |name: &str| if n < 62 || is_cut { name.chars().count() } else { name.len() };
             let what = if n < 62 { "characters" } else { "bytes" };
             all.extend(names.filter(|(name, _)| length(name) > n).map(|(name, node)| Error {
                 position: position(node),
@@ -1417,7 +1497,7 @@ impl<'a> Lowerer<'a> {
                 }
                 let repr = if self.rules.cuts_binaries { Repr::Binary } else { Repr::WholeBinary };
                 let (size, parts) = crate::sql::hirdb_area(self.externals.len(), repr);
-                self.externals.push(External { name: "SQLCA".into(), size, of_file: false });
+                self.externals.push(External { name: "SQLCA".into(), size, of_file: false, first: 0, nulls: Vec::new() });
                 self.sqlca = parts;
             }
         }
@@ -1505,7 +1585,14 @@ impl<'a> Lowerer<'a> {
                     let name = self.external_name(file).expect("it is EXTERNAL");
                     let size = p.files[file].records.iter().filter_map(|&r| p.items[r].layout).map(|l| l.total() as usize).max();
                     let size = size.unwrap_or(0).max(self.longest_by_clause(file));
-                    self.externals.push(External { name, size, of_file: true });
+                    let nulls = match self.nulls_of(&p.files[file].records) {
+                        Ok(nulls) => nulls,
+                        Err(e) => {
+                            self.fail(e);
+                            continue;
+                        }
+                    };
+                    self.externals.push(External { name, size, of_file: true, first: self.first_of_external(), nulls });
                     (Area::External(self.externals.len() - 1), 0)
                 }
                 _ if item.external => match self.external(i) {
@@ -1629,11 +1716,11 @@ impl<'a> Lowerer<'a> {
                 self.fail(Error { position: position(&p.indexes[i].name_node), text });
             }
             // [MF] With EXTINDEX those of the tables of an EXTERNAL record are EXTERNAL as well, each by its name
-            // (cyadir of Object COBOL 4.1, 0107), and so have no first value here.
+            // (cyadir of Object COBOL 4.1, 0107), and so have what that record has.
             let in_external = self.records.get(&p.record_of(p.indexes[i].item)).is_some_and(|r| matches!(r.0, Area::External(_)));
             if p.settings.external_indexes && in_external {
                 let name = format!("INDEX-NAME {}", p.indexes[i].name.to_uppercase());
-                self.externals.push(External { name, size: self.index_size(), of_file: false });
+                self.externals.push(External { name, size: self.index_size(), of_file: false, first: self.first_of_external(), nulls: Vec::new() });
                 self.indexes.push((Area::External(self.externals.len() - 1), 0));
                 continue;
             }
@@ -1674,9 +1761,69 @@ impl<'a> Lowerer<'a> {
                 ),
             );
         }
-        let size = self.layout(id, &item.node)?.total() as usize;
-        self.externals.push(External { name, size, of_file: false });
+        let size = self.size_of_external(id)?;
+        let nulls = self.nulls_of(&[id])?;
+        self.externals.push(External { name, size, of_file: false, first: self.first_of_external(), nulls });
         Ok(self.externals.len() - 1)
+    }
+
+    /// How many bytes an EXTERNAL record has. [MF] A record which redefines it can be longer, and is storage of it then: the other programs
+    /// need the same one (HRLHLHPDF409, HRLHLHPDF40K). For the others it must not be longer (X3.23-1985, VI-38, syntax rule 6; p. 226
+    /// of the Language Reference of Enterprise COBOL 6.4; cobc 3.2).
+    fn size_of_external(&self, id: ItemId) -> Result<usize> {
+        let items = &self.program.items;
+        let own = self.layout(id, &items[id].node)?.total();
+        let mut size = own;
+        for (i, item) in items.iter().enumerate().filter(|(_, x)| x.redefines.is_some() && x.parent.is_none()) {
+            let redefined = std::iter::successors(Some(i), |&i| items[i].redefines).last();
+            let Some(total) = item.layout.map(|l| l.total()).filter(|&n| redefined == Some(id) && n > own) else { continue };
+            if self.rules.surroundings != cobaltite_rules::Surroundings::MicroFocus {
+                let name = |i: ItemId| items[i].name.as_deref().unwrap_or("FILLER").to_uppercase();
+                return error(&item.node, format!("{} has {total} bytes, and cannot have more than the EXTERNAL record {}, which it redefines and which has {own}", name(i), name(id)));
+            }
+            size = size.max(total);
+        }
+        Ok(size as usize)
+    }
+
+    /// Where the object references of these records are in their storage, and how many bytes each has: "A data item of class object is
+    /// initialized to null", also "when storage for the data item is allocated" (HRLHLHPDF40R). So for the null bytes of COMP-6"1".
+    fn nulls_of(&self, records: &[ItemId]) -> Result<Vec<(usize, usize)>> {
+        let mut nulls = Vec::new();
+        for (i, item) in self.program.items.iter().enumerate() {
+            if item.usage == Usage::ObjectReference && records.contains(&self.program.record_of(i)) {
+                let size = item.layout.map_or(0, |l| l.size as usize);
+                nulls.extend(self.offsets(i)?.into_iter().map(|at| (at, size)));
+            }
+        }
+        nulls.extend(self.null_bytes_of(records)?.into_iter().map(|at| (at, 1)));
+        Ok(nulls)
+    }
+
+    /// [MF] Where the null bytes of COMP-6"1" are in the storage of these records: "a byte containing a zero" (compatibility-guide-32).
+    pub(crate) fn null_bytes_of(&self, records: &[ItemId]) -> Result<Vec<usize>> {
+        let mut out = Vec::new();
+        for (i, item) in self.program.items.iter().enumerate() {
+            let is_redefined = std::iter::successors(Some(i), |&i| self.program.items[i].parent).any(|i| self.program.items[i].redefines.is_some());
+            let has_null_byte = item.parent.is_some() && !is_redefined && sem::storage::null_byte_before(item, &self.program.settings.rules);
+            if has_null_byte && records.contains(&self.program.record_of(i)) {
+                out.extend(self.offsets(i)?.into_iter().map(|at| at - 1));
+            }
+        }
+        Ok(out)
+    }
+
+    /// [MF] What the bytes of an EXTERNAL record have when the run unit starts, that of a file too: DEFAULTBYTE "initializes each otherwise
+    /// undefined byte of the Data Division" (cyadir of Object COBOL 4.1 and Server Express 2.0), of the Working-Storage Section by the later
+    /// page (HRCDRHCDIR2L), so "all data items [...] except for those items given
+    /// a VALUE clause", and INIT-BY-TYPE leaves those which are EXTERNAL out (GUID-FC6FFD2F). They are as at first only "when the run unit
+    /// is activated" (HRLHLHCPRO01U961), so CANCEL and INITIAL do not set them again. Bytes 0 for the other dialects: for IBM what they have
+    /// is undefined (Enterprise COBOL 6.4 Programming Guide, p. 608).
+    fn first_of_external(&self) -> u8 {
+        match self.rules.first_value {
+            FirstValue::Byte(byte) if self.rules.surroundings == cobaltite_rules::Surroundings::MicroFocus => byte,
+            _ => 0,
+        }
     }
 
     /// Whether another file has its records at the same place.
@@ -1711,7 +1858,7 @@ impl<'a> Lowerer<'a> {
     }
 
     /// What items have which are without a VALUE. Those which redefine others
-    /// do not count, nor do the records of files.
+    /// do not count, nor do the records of files, but for Micro Focus.
     fn cleared(&mut self) -> Vec<(usize, Vec<u8>)> {
         let p = self.program;
         let mut out = Vec::new();
@@ -1724,9 +1871,20 @@ impl<'a> Lowerer<'a> {
                 for (&i, r) in records {
                     out.push((r.1, vec![byte; p.items[i].layout.map_or(0, |l| l.total() as usize)]));
                 }
-                // [MF] The null bytes of COMP-6"1".
+                // [MF] "Internal data items in the File Section are initialized in accordance with the setting of the DEFAULTBYTE
+                // Compiler directive" (HRLHLHCPRO01U052): the whole record area, which the RECORD clause can make longer than each
+                // record. That of an EXTERNAL file has it once, see `first_of_external`.
+                if self.rules.surroundings == cobaltite_rules::Surroundings::MicroFocus {
+                    for (&i, r) in &self.records {
+                        let Some(file) = p.items[i].file.filter(|_| r.0 == Area::Own) else { continue };
+                        let size = p.items[i].layout.map_or(0, |l| l.total() as usize).max(self.longest_by_clause(file));
+                        // As the storage which was reserved for it, which MAX_MEMORY limits.
+                        out.push((r.1, vec![byte; size.min(self.size - r.1)]));
+                    }
+                }
+                // [MF] The null bytes of COMP-6"1", also in the record area of a file.
                 for (i, item) in p.items.iter().enumerate() {
-                    let is_own = self.records.get(&p.record_of(i)).is_some_and(|r| r.0 == Area::Own) && p.items[p.record_of(i)].file.is_none();
+                    let is_own = self.records.get(&p.record_of(i)).is_some_and(|r| r.0 == Area::Own);
                     let is_redefined = std::iter::successors(Some(i), |&i| p.items[i].parent).any(|i| p.items[i].redefines.is_some());
                     if !is_own || is_redefined || item.parent.is_none() || !sem::storage::null_byte_before(item, &p.settings.rules) {
                         continue;
@@ -1743,10 +1901,10 @@ impl<'a> Lowerer<'a> {
                 }
                 // "A data item of class object is initialized to null" (lrpdf4 of Server Express
                 // 2.0, HRLHLHPDF40R), which ISO2002"2" does not change, as it does for pointers
-                // (HRCDRHCDIR3V).
+                // (HRCDRHCDIR3V). Also in the record area of a file.
                 for (i, item) in p.items.iter().enumerate() {
                     let is_own = self.records.get(&p.record_of(i)).is_some_and(|r| r.0 == Area::Own);
-                    if item.usage == Usage::ObjectReference && item.value.is_none() && is_own && p.items[p.record_of(i)].file.is_none() {
+                    if item.usage == Usage::ObjectReference && item.value.is_none() && is_own {
                         let size = item.layout.map_or(0, |l| l.size as usize);
                         match self.everywhere(i, vec![0; size]) {
                             Ok(values) => out.extend(values),
@@ -1884,12 +2042,17 @@ impl<'a> Lowerer<'a> {
 
     /// The same bytes for all occurrences of an item.
     pub(crate) fn everywhere(&self, id: ItemId, bytes: Vec<u8>) -> Result<Vec<(usize, Vec<u8>)>> {
-        let layout = self.layout(id, &self.program.items[id].node)?;
-        let mut addresses = vec![self.records[&self.program.record_of(id)].1 + layout.offset as usize];
+        let record = self.records[&self.program.record_of(id)].1;
+        Ok(self.offsets(id)?.into_iter().map(|a| (record + a, bytes.clone())).collect())
+    }
+
+    /// Where each occurrence of an item is in its record.
+    fn offsets(&self, id: ItemId) -> Result<Vec<usize>> {
+        let mut offsets = vec![self.layout(id, &self.program.items[id].node)?.offset as usize];
         for (_, stride, max) in self.tables(id)? {
-            addresses = addresses.iter().flat_map(|a| (0..max as usize).map(move |n| a + n * stride)).collect();
+            offsets = offsets.iter().flat_map(|a| (0..max as usize).map(move |n| a + n * stride)).collect();
         }
-        Ok(addresses.into_iter().map(|a| (a, bytes.clone())).collect())
+        Ok(offsets)
     }
 
     /// [MF] "Intrinsic-function-name-1 must not be specified as a user-defined word within the scope of this Repository paragraph", nor
@@ -2065,6 +2228,12 @@ impl<'a> Lowerer<'a> {
         }
         // [MF] An item of class DBCS has a DBCS literal (HRLHLHDBCS0X).
         let before = self.dbcs_literals.replace(matches!(*kind, Kind::Dbcs(Some(_), ..)).then_some(false));
+        // [MF] A b"" literal which is a number (GUID-9B910ADC).
+        let is_number = matches!(&*kind, Kind::Number(_) | Kind::Floating(_)) || kind.numeric_editing().is_some();
+        let named_constant = match named_constant {
+            None if is_number => self.binary_number(one)?,
+            constant => constant,
+        };
         let lowered = (|| -> Result<Operand> { Ok(match (self.floating_literal(one), &*kind) {
             _ if named_constant.is_some() => named_constant.clone().expect("a constant"),
             (Some(number), Kind::Floating(_)) => Operand::Number(number?, 1),
@@ -2608,7 +2777,7 @@ impl<'a> Lowerer<'a> {
         let name = there.name(on)?;
         let target = there.resolved(&name.node)?;
         let Some(Target { program, definition: Definition::Item(id) }) = target else {
-            return self.place(on).map(Some);
+            return self.place(on, Length::Sent).map(Some);
         };
         let (_, owner) = self.around(program).expect("it is this one or around it");
         if owner.program.items[id].layout.is_some_and(|l| l.moves) {
@@ -2625,20 +2794,20 @@ impl<'a> Lowerer<'a> {
         }
         let is_copied = items[table].copy_of.is_some() || owner.program.is_in_type(id);
         if !is_copied {
-            return self.place(on).map(Some);
+            return self.place(on, Length::Sent).map(Some);
         }
         if !name.subscripts.is_empty() || name.modifier.is_some() {
             return unsupported(on);
         }
         if program != self.id && !owner.program.is_in_type(id) {
             let is_clear = owner.copies(owner.origin(id)).count() == 1;
-            return if is_clear { self.place_in(target, &name.node, Vec::new()).map(Some) } else { Ok(None) };
+            return if is_clear { self.place_in(target, &name.node, Vec::new(), Length::Sent).map(Some) } else { Ok(None) };
         }
         // What is in a type is as if written in each item of it (HRLHLHPDF40Q), and the type
         // itself is not a data item: the name stands for the one copy here, or is ambiguous.
         let mut all = self.copies(owner.origin(id));
         match (all.next(), all.next()) {
-            (Some(one), None) => self.fixed_enough(one, on, false).and_then(|()| self.place_of(Some(Definition::Item(one)), &name.node, Vec::new())).map(Some),
+            (Some(one), None) => self.fixed_enough(one, on, false).and_then(|()| self.place_of(Some(Definition::Item(one)), &name.node, Vec::new(), Length::Sent)).map(Some),
             (Some(_), Some(_)) => error(on, format!("{} is ambiguous: it is in a TYPEDEF which is used more than once", upper(on))),
             (None, _) => Ok(None),
         }
@@ -2910,18 +3079,6 @@ impl<'a> Lowerer<'a> {
         }
     }
 
-    /// Editing where the currency symbol of `picture` stands for a currency string of PICTURE SYMBOL.
-    /// The string is ASCII, whose bytes are the same in every encoding of a source: a picture with
-    /// one of other characters is refused (`Picture` of the semantics; the test
-    /// `currency_string_beyond_ascii_is_refused_in_a_picture_hrlhlhpdf205`).
-    pub fn with_currency_string(&self, editing: Editing, picture: &str) -> Editing {
-        let editing = if self.program.settings.rules.texts_as_integers == Some(true) { editing.with_zero_for_others() } else { editing };
-        match self.program.pictures.currency_string(picture) {
-            Some((symbol, string)) => editing.with_currency_string(symbol, string.as_bytes()),
-            None => editing,
-        }
-    }
-
     /// What an item with a picture holds, or why that is not supported.
     pub fn kind_by_picture(
         &self,
@@ -2930,11 +3087,8 @@ impl<'a> Lowerer<'a> {
         blank_when_zero: bool,
         justified: bool,
     ) -> std::result::Result<Kind, String> {
-        let comma = self.program.pictures.decimal_point_is_comma;
         // NOBWZSTAR of Micro Focus rejects BLANK WHEN ZERO with `*` (HRCDRHCDIR1L): see `check.data.bwz-star`.
-        let numeric = || {
-            Editing::numeric(&picture.text, picture.digits, picture.scale, comma, blank_when_zero).map(|e| Kind::Edited(self.with_currency_string(e, &picture.text)))
-        };
+        let numeric = || crate::currency::numeric_editing(self.program, picture, blank_when_zero).map(Kind::Edited);
         Ok(match picture.category {
             Category::Numeric if picture.digits > self.rules.max_digits => {
                 return Err(format!("has more than {} digits", self.rules.max_digits));
@@ -2965,12 +3119,24 @@ impl<'a> Lowerer<'a> {
             Some(Outcome::Resolved(_)) => elsewhere(name),
             Some(Outcome::BuiltIn) => Ok(None),
             Some(Outcome::Ambiguous(_)) => error(name, format!("{} is ambiguous", upper(name))),
-            _ => error(name, format!("{} is not defined", upper(name))),
+            _ => match cobaltite_semantics::class_body::why_not_used(&self.program.node, &upper(name)) {
+                Some(why) => error(name, why),
+                None => error(name, format!("{} is not defined", upper(name))),
+            },
         }
     }
 
-    /// An item or an index, with subscripts.
-    pub fn place_of(&self, definition: Option<Definition>, name: &Tree, subscripts: Vec<Expression>) -> Result<Place> {
+    /// An item or an index of this program, with subscripts, and the length for what it is used for.
+    pub fn place_of(&self, definition: Option<Definition>, name: &Tree, subscripts: Vec<Expression>, length: Length) -> Result<Place> {
+        self.by_length(self.place_by_count(definition, name, subscripts)?, length, name)
+    }
+
+    /// The same without a length: [`Self::length_of`] takes it.
+    pub(crate) fn place_by_count(&self, definition: Option<Definition>, name: &Tree, subscripts: Vec<Expression>) -> Result<ByCount> {
+        self.storage_of(definition, name, subscripts).map(ByCount::new)
+    }
+
+    fn storage_of(&self, definition: Option<Definition>, name: &Tree, subscripts: Vec<Expression>) -> Result<Place> {
         let text = upper(name);
         let alone = |place: Place| {
             if subscripts.is_empty() { Ok(place) } else { error(name, format!("{text} cannot have subscripts")) }
@@ -2982,7 +3148,8 @@ impl<'a> Lowerer<'a> {
                 let (area, address) = self.indexes[i];
                 return alone(Place { kind, area, ..hidden(&text, address, self.index().digits) });
             }
-            None if text == "RETURN-CODE" => return alone(self.return_code.clone()),
+            // PROGRAM-STATUS of NetCOBOL is another name of it (Language Reference V11.1, 2.3.12, p. 67).
+            None if matches!(text.as_str(), "RETURN-CODE" | "PROGRAM-STATUS") => return alone(self.return_code.clone()),
             None if matches!(text.as_str(), "LIN" | "COL") && self.lin_col.is_some() => {
                 let (lin, col) = self.lin_col.clone().expect("it is there");
                 return alone(if text == "LIN" { lin } else { col });
@@ -3032,12 +3199,12 @@ impl<'a> Lowerer<'a> {
     pub(crate) fn place_by_items(&self, id: ItemId, name: &Tree, subscripts: Vec<Expression>) -> Result<Place> {
         let stays = self.after_table() == Some(AfterTable::Stays) && self.program.items[id].renames.is_none();
         let Some(&at) = self.records.get(&self.program.record_of(id)).filter(|_| stays) else {
-            return self.place_of(Some(Definition::Item(id)), name, subscripts);
+            return self.place_of(Some(Definition::Item(id)), name, subscripts, Length::Sent);
         };
         let left_out = self.left_out_in(id, id, name)?;
         let is_last = matches!(&left_out[..], [one] if one.within.is_empty()) && self.is_at_end(id);
         if left_out.is_empty() || is_last {
-            return self.place_of(Some(Definition::Item(id)), name, subscripts);
+            return self.place_of(Some(Definition::Item(id)), name, subscripts, Length::Sent);
         }
         if left_out.iter().any(|c| !c.within.is_empty()) || self.tables(id)?.iter().any(|t| self.varies(t.0)) {
             return error(name, format!("not supported: {}, as an OCCURS DEPENDING ON is in another table, which needs ODOSLIDE", upper(name)));
@@ -3193,8 +3360,8 @@ impl<'a> Lowerer<'a> {
     }
 
     /// A whole record.
-    pub fn record(&self, id: ItemId, node: &Tree) -> Result<Place> {
-        self.place_of(Some(Definition::Item(id)), node, Vec::new()).map(|p| Place {
+    pub fn record(&self, id: ItemId, node: &Tree, length: Length) -> Result<Place> {
+        self.place_of(Some(Definition::Item(id)), node, Vec::new(), length).map(|p| Place {
             name: self.program.items[id].name.clone().unwrap_or_else(|| "FILLER".into()),
             ..p
         })

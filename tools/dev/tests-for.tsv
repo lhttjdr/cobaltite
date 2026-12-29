@@ -25,7 +25,7 @@
 @dli	interp:dli java:descriptions
 @communication	interp:communication java:communication mcs
 @screens	interp:screens interp:screens_gnucobol interp:unspecified_screens
-@reports	interp:reports java:reports
+@reports	interp:reports java:reports cli:table_cases
 @national	interp:national interp:micro_focus_dbcs java:names_in_source_encoding
 @unknown	interp:mf_hostfd java:mf_hostfd interp:sql java:files_and_calls
 @prototypes	interp:micro_focus_prototypes interp:micro_focus_conventions semantics:prototypes
@@ -122,6 +122,7 @@ crates/cobaltite-ir/src/cics.rs	@cics
 crates/cobaltite-ir/src/communication.rs	@communication
 crates/cobaltite-ir/src/conditions.rs	@control
 crates/cobaltite-ir/src/conventions.rs	@prototypes cli:call_cases
+crates/cobaltite-ir/src/currency.rs	interp:currency_signs java:mf_statements
 crates/cobaltite-ir/src/cvda.txt	@cics
 crates/cobaltite-ir/src/data.rs	@language @languagejava
 crates/cobaltite-ir/src/debugging.rs	@debugging
@@ -130,11 +131,14 @@ crates/cobaltite-ir/src/dli.rs	@dli
 crates/cobaltite-ir/src/ebcdic.rs	interp:ebcdic
 crates/cobaltite-ir/src/entries.rs	interp:entries @calls
 crates/cobaltite-ir/src/environment.rs	interp:programs interp:described
+crates/cobaltite-ir/src/exhibit.rs	interp:mf_statements java:mf_statements cli:guide_exhibit
 crates/cobaltite-ir/src/externals.rs	@calls
 crates/cobaltite-ir/src/files.rs	@files interp:mf_assign_printer
 crates/cobaltite-ir/src/floating_stores.rs	@arithmetic cli:directive_cases
 crates/cobaltite-ir/src/functions.rs	@strings @prototypes
+crates/cobaltite-ir/src/held.rs	@strings cli:string_subscripts
 crates/cobaltite-ir/src/hostfd.rs	interp:mf_hostfd java:mf_hostfd
+crates/cobaltite-ir/src/length.rs	@tables @calls @strings interp:dli interp:cics interp:communication interp:debugging interp:pcw java:sql
 crates/cobaltite-ir/src/lib.rs	@language @languagejava @compiled
 crates/cobaltite-ir/src/library.rs	@library
 crates/cobaltite-ir/src/line_endings.rs	cli:line_endings
@@ -159,8 +163,10 @@ crates/cobaltite-ir/src/show.rs	@directives interp:programs
 crates/cobaltite-ir/src/sorting.rs	@tables
 crates/cobaltite-ir/src/sql.rs	@sql @database
 crates/cobaltite-ir/src/statements.rs	@control @language
+crates/cobaltite-ir/src/shared.rs	@arithmetic cli:file_cases cli:call_cases interp:micro_focus_bits
 crates/cobaltite-ir/src/strings.rs	@strings
 crates/cobaltite-ir/src/syntax.rs	@language
+crates/cobaltite-ir/src/checks.rs	@unknown cli:file_cases cli:flow_trace
 crates/cobaltite-ir/src/undefined.rs	@unknown
 crates/cobaltite-ir/src/unknown.rs	@unknown
 crates/cobaltite-java/src/areas.rs	java:pointers java:files_and_calls java:starting_values

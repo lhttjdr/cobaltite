@@ -531,6 +531,7 @@ impl Stmt {
                 &mut more_rows
             )
         );
+        self.ctxt().set_warning();
         self.shared_buffer_row_index
             .store(new_index, Ordering::Relaxed);
         self.last_buffer_row_index = new_index + num_rows;
@@ -1146,6 +1147,34 @@ impl Statement {
         }
     }
 
+    /// As [`Statement::bind_char_bytes`], a VARCHAR2 of `size` bytes, not characters as with
+    /// `OracleType::Varchar2(size)`: OCI binds it as SQLT_CHR with `value_sz` of `size` bytes, so that a
+    /// block of PL/SQL can give it all of the 32767 bytes of a VARCHAR2 in every character set
+    /// (README.cobaltite.md).
+    pub fn bind_varchar2_bytes<I>(&mut self, bindidx: I, value: Option<&[u8]>, size: u32) -> Result<()>
+    where
+        I: BindIndex,
+    {
+        let pos = bindidx.idx(self)?;
+        self.bind_values[pos].init_varchar2_bytes_handle(size)?;
+        chkerr!(
+            self.ctxt(),
+            bindidx.bind(self.handle(), self.bind_values[pos].handle()?)
+        );
+        match value {
+            Some(v) => self.bind_values[pos].set_char_bytes(v),
+            None => self.bind_values[pos].set_null(),
+        }
+    }
+
+    /// As [`Statement::bind_char_array_bytes`], an array of VARCHAR2 whose elements have `size` bytes.
+    pub fn bind_varchar2_array_bytes<I>(&mut self, bindidx: I, values: &[Option<&[u8]>], size: u32) -> Result<()>
+    where
+        I: BindIndex,
+    {
+        self.bind_sized_array_bytes(bindidx, values, &OracleType::Varchar2(size))
+    }
+
     /// As [`Statement::bind_array_bytes`], an array of CHAR whose elements have `size` bytes
     /// (the `sizeIsBytes` of `dpiConn_newVar`), not `size` characters as with
     /// `OracleType::Char(size)`, so that OCI binds it as SQLT_AFC with `value_sz` of `size` bytes
@@ -1157,11 +1186,19 @@ impl Statement {
     where
         I: BindIndex,
     {
+        self.bind_sized_array_bytes(bindidx, values, &OracleType::Char(size))
+    }
+
+    /// An array of `oratype`, a CHAR or VARCHAR2 whose size counts bytes.
+    fn bind_sized_array_bytes<I>(&mut self, bindidx: I, values: &[Option<&[u8]>], oratype: &OracleType) -> Result<()>
+    where
+        I: BindIndex,
+    {
         let pos = bindidx.idx(self)?;
-        let mut val = SqlValue::for_char_array_bind_bytes(
+        let mut val = SqlValue::for_array_bind_bytes(
             self.conn().clone(),
             self.stmt.query_params.clone(),
-            size,
+            oratype,
             values.len() as u32,
         )?;
         for (i, value) in values.iter().enumerate() {

@@ -106,6 +106,36 @@ impl Stringing {
     pub fn pointer(&self) -> i128 {
         self.at as i128 + 1
     }
+
+    /// How many characters behind the start `item` of an item what it adds is put, if it is behind it, into the target which starts at `target`.
+    pub fn behind(&self, item: usize, target: usize) -> Option<usize> {
+        let width = width(self.national);
+        let to = target + self.at * width;
+        (to > item && (to - item) % width == 0).then(|| (to - item) / width)
+    }
+
+    /// [MF] What an item adds, up to its delimiter, which is a part of the target itself: characters go "one at a time" (HRLHLHPDFC07),
+    /// so where they go to starts within them, those which were moved are moved again. `item` is where it starts, and `target` where that is.
+    /// Also gives whether it does not matter when the delimiter is looked for: in the characters as they were (this is what is
+    /// given), or in those which are there when their turn comes, the point URR068.
+    pub fn one_by_one(&self, all: &[u16], delimiter: Option<&[u16]>, item: usize, target: Range<usize>) -> (Vec<u16>, bool) {
+        let mut part = delimiter.map_or(all, |d| text::before(all, d)).to_vec();
+        let Some(distance) = self.behind(item, target.start) else { return (part, true) };
+        (distance..part.len()).for_each(|i| part[i] = part[i - distance]);
+        // More than one behind the room is an overflow like any other.
+        let room = (target.len() / width(self.national)).saturating_sub(self.at);
+        let is_same = delimiter.is_none_or(|d| {
+            let (mut now, mut i) = (all.to_vec(), 0);
+            while i < now.len() && !now[i..].starts_with(d) {
+                if i < room && i + distance < now.len() {
+                    now[i + distance] = now[i];
+                }
+                i += 1;
+            }
+            i.min(room + 1) == part.len().min(room + 1)
+        });
+        (part, is_same)
+    }
 }
 
 // -- UNSTRING -----------------------------------------------------------------
@@ -134,6 +164,13 @@ impl Unstringing {
         let text = read(from, national);
         let at = start(pointer, text.len())?;
         Some(Unstringing { national, text, at, delimiters: Vec::new(), count: 0, piece: None })
+    }
+
+    /// [GC] Before the next field: the sender is what it is now, as cobc 3.2 reads it again for each, and the delimiters too, which
+    /// are given again after this.
+    pub fn read_again(&mut self, from: &[u8]) {
+        self.text = read(from, self.national);
+        self.delimiters.clear();
     }
 
     /// A delimiter, with ALL or not.
@@ -222,11 +259,18 @@ fn put_text(kind: &Kind, to: &mut [u8], text: &[u16], national: bool, name: &str
     let source = match kind {
         _ if !text.is_empty() && national => Source::National(text),
         _ if !text.is_empty() => Source::Text(text),
-        Kind::Number(_) => Source::Figurative(&Figurative::Zero),
+        Kind::Number(_) | Kind::Floating(_) => Source::Figurative(&Figurative::Zero),
         k if k.numeric_editing().is_some() => Source::Figurative(&Figurative::Zero),
         _ => Source::Figurative(&Figurative::Space),
     };
-    move_to(kind, to, source).map_err(|_| Wrong::Text(format!("{name} cannot get {:?}, which is not a number", String::from_utf8_lossy(text))))
+    // [GC] Of anything but digits cobc 3.2 makes another number in floating point: "-3.4" is 13444 (measured).
+    if matches!(kind, Kind::Floating(_)) && !text.iter().all(|b| crate::charset::local(b'0') <= *b && *b <= crate::charset::local(b'9')) {
+        return Err(Wrong::Text(format!("not supported: UNSTRING of {:?} into {name}, which is in floating point and gets digits only", String::from_utf8_lossy(text))));
+    }
+    move_to(kind, to, source).map_err(|fault| match fault {
+        crate::Fault::NotMoved => Wrong::Text(crate::characters_moved::NOT_MOVED.to_string()),
+        _ => Wrong::Text(format!("{name} cannot get {:?}, which is not a number", String::from_utf8_lossy(text))),
+    })
 }
 
 // -- INSPECT ------------------------------------------------------------------
@@ -260,7 +304,12 @@ impl Inspecting {
             true => inspected(Source::Item(kind, bytes), national, 1)?,
             false => read(bytes, national),
         };
-        Ok(Inspecting { national, text, phrases: Vec::new(), by: Vec::new(), pattern: None, before: None, after: None, from: Vec::new(), to: Vec::new(), found: Vec::new(), bounds: Vec::new() })
+        Ok(Inspecting::of_characters(text, national))
+    }
+
+    /// Of characters which are no item, as those which a function gives, for TALLYING.
+    pub fn of_characters(text: Vec<u16>, national: bool) -> Inspecting {
+        Inspecting { national, text, phrases: Vec::new(), by: Vec::new(), pattern: None, before: None, after: None, from: Vec::new(), to: Vec::new(), found: Vec::new(), bounds: Vec::new() }
     }
 
     pub fn is_national(&self) -> bool {

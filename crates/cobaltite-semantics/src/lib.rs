@@ -17,13 +17,17 @@
 //! known for sure is left out (a `None` layout) or reported as uncertain
 //! ([`Certainty::Unsure`]), never guessed.
 
+mod address_size;
 pub mod assigned;
 mod boolean_tables;
 mod build;
 pub mod class_body;
-pub use build::oracle_option;
+pub use counts::counted_from_outside;
+pub use build::{oracle_option, whole_program_name};
 pub use embedded::sets_sqlcode;
 mod constant_expressions;
+mod count_items;
+mod counts;
 pub use constant_expressions::{compile_date, why_constant_has_no_value};
 pub mod calls;
 pub mod chart;
@@ -35,20 +39,29 @@ pub mod dli;
 mod embedded;
 pub mod flow;
 mod functions;
+mod index_items;
+mod initialize;
 pub mod inherited;
 pub mod invoked;
 pub mod hirdb;
 pub mod ids;
 mod layout;
 mod never;
+mod no_rewind;
+mod number_signs;
 pub mod line_endings;
 pub mod open_esql;
 mod options;
+mod overlaps;
 pub mod picture;
 pub mod pro_cobol;
 pub mod prototypes;
 mod resolve;
 mod sort_places;
+pub mod areas;
+pub mod registers;
+mod report_groups;
+pub mod return_code;
 pub mod sqlca;
 pub mod storage;
 pub mod water;
@@ -71,13 +84,15 @@ use cobaltite_core::trees::Tree;
 
 pub use options::names_terminal_format;
 pub use flow::Flow;
-pub use picture::{Category, Picture, PictureSettings};
+pub use picture::{Category, CurrencyString, Picture, PictureSettings};
 pub use cobaltite_rules::directives::Directives;
 pub use cobaltite_rules::options::Settings;
 pub use cobaltite_rules::{Dialect, EmbeddedSign, NumericArguments, Platform, Rules, UsageSize};
+pub use index_items::with_index_names;
+pub use initialize::initialized;
 pub use storage::{given_binary_size, Sign, SqlPseudo, Usage};
-pub use uses::{correspond, first_there, leaves_its_table, share_storage, Access, Use};
-pub use syntax::{at_pointer, operator_symbol, control_literal, control_literal_refused, hexadecimal_bytes, high_low_modifier, high_low_names, is_member_called, member_names, is_copied, screen_at, not_understood, octal_literal, octal_literal_refused, qualifier_names, NotUnderstood, OddDigits, text_of, word_count};
+pub use uses::{correspond, first_there, leaves_its_table, share_storage, undecided, Access, Use};
+pub use syntax::{at_pointer, operator_symbol, control_literal, control_literal_refused, EMPTY_LITERAL, hexadecimal_bytes, high_low_modifier, high_low_names, is_member_called, member_names, is_copied, screen_at, not_understood, octal_literal, octal_literal_refused, qualifier_names, NotUnderstood, OddDigits, text_of, word_count, whole_word_of};
 
 #[derive(Clone, Debug)]
 pub struct Options {
@@ -139,13 +154,15 @@ pub type ItemId = usize;
 /// The programs of one source file, in source order. Nested programs follow
 /// the program which contains them. Functions, classes and methods count as
 /// programs.
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub struct Model {
     /// The whole source. A node only knows its parent while that is kept, so that the programs before one in the source are found from it.
     pub tree: Option<Rc<Tree>>,
     pub programs: Vec<Program>,
     /// What the preprocessor of HiRDB adds to each of them.
     pub sqlca: AddedSqlca,
+    /// Its SQL is for the preprocessor of HiRDB.
+    pub hirdb: bool,
     /// Its SQL is for Pro*COBOL, of Oracle.
     pub pro_cobol: bool,
     /// Its SQL is for OpenESQL of Micro Focus.
@@ -241,7 +258,7 @@ pub struct UnknownDereference {
     pub pointer: Rc<Tree>,
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct Program {
     pub name: String,
     pub parent: Option<ProgramId>,
@@ -314,6 +331,8 @@ pub struct Program {
     pub flow: Flow,
     /// Those of the program's items, also in the programs it contains.
     pub uses: Vec<Use>,
+    /// The same for the index-names: [`Use::item`] is the number in [`Program::indexes`].
+    pub index_uses: Vec<Use>,
     /// Its CALL statements, and those commands of CICS which do the same.
     pub calls: Vec<calls::Call>,
     /// The programs whose address its SET ... TO ENTRY statements take.
@@ -327,6 +346,14 @@ pub struct Program {
     pub prototyped: HashMap<usize, prototypes::Prototyped>,
     /// [MF] Whether a prototype of its name in the source specifies the call convention 1024 (sjz1742952238557).
     pub has_first_prototype: bool,
+    /// Only of the model of a graph: what stands for the special register RETURN-CODE ([`return_code::add_return_code`]).
+    pub return_code: return_code::ReturnCode,
+    /// The same for the other special registers ([`registers::add_registers`]).
+    pub registers: Vec<registers::Register>,
+    /// The same: the items which something outside gives a value before the first statement ([`areas::add_areas`]).
+    pub from_outside: Vec<ItemId>,
+    /// The same: statements which use something that is not known, each with the reason that `unknown` gets.
+    pub untold: Vec<(Rc<Tree>, &'static str)>,
     pub issues: Vec<Issue>,
     /// Places where definitions may be missing: COPY statements which were
     /// not expanded, and source text the grammar did not understand.
@@ -513,7 +540,7 @@ pub struct Layout {
     /// Whether an OCCURS DEPENDING ON before it makes the item move. The
     /// offset is then that for the maximum number of occurrences.
     pub moves: bool,
-    /// Whether it depends on rules which are only assumed.
+    /// Whether it depends on rules which are only assumed, or on a point which no manual settles (UDT066).
     pub assumed: bool,
     /// Of an item which follows others bit by bit: which bits of these bytes it has.
     pub bits: Option<BitSpan>,
@@ -576,7 +603,7 @@ pub struct Index {
     pub item: ItemId,
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct Constant {
     pub name: String,
     pub node: Rc<Tree>,
@@ -595,7 +622,7 @@ pub struct Constant {
     pub(crate) in_normal_order: bool,
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct File {
     pub name: String,
     pub name_node: Rc<Tree>,
@@ -612,7 +639,7 @@ pub struct File {
 }
 
 /// A section or a paragraph.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct Procedure {
     pub name: String,
     pub node: Rc<Tree>,
@@ -622,7 +649,7 @@ pub struct Procedure {
     pub section: Option<usize>,
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct OtherName {
     pub name: String,
     pub name_node: Rc<Tree>,
@@ -653,7 +680,7 @@ pub struct Target {
 }
 
 /// A use of a name.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct Reference {
     /// Upper case, without qualifiers.
     pub name: String,
@@ -741,6 +768,11 @@ pub mod remarks {
     pub const IMPLICIT_DATA_NAME: &str = "lint.names.implicit-data-name";
     /// A hexadecimal literal of Micro Focus with an odd number of digits, which has one zero before them (message 1080).
     pub const ODD_HEXADECIMAL: &str = "lint.data.odd-hexadecimal";
+    /// An alphanumeric literal of Micro Focus without a character, which is one space (message 1010).
+    pub const EMPTY_LITERAL: &str = "lint.data.empty-literal";
+
+    /// CLOSE WITH NO REWIND of a line sequential file, which Micro Focus has for record sequential files only (HRLHLHPDF807).
+    pub const CLOSE_NO_REWIND: &str = "lint.file.close-no-rewind";
 
     pub const ALL: &[&str] = &[
         NEVER_EXECUTED,
@@ -767,6 +799,8 @@ pub mod remarks {
         EMPTY_GROUP,
         IMPLICIT_DATA_NAME,
         ODD_HEXADECIMAL,
+        EMPTY_LITERAL,
+        CLOSE_NO_REWIND,
     ];
 }
 
@@ -783,6 +817,12 @@ impl Program {
     /// The library of run-time routines of its dialect.
     pub fn library(&self) -> Option<cobaltite_rules::libraries::Library> {
         self.settings.rules.library()
+    }
+
+    /// The name of a program or an entry point which a literal of this program gives, upper case, as a CALL finds it. `None`
+    /// where it is not known.
+    pub fn name_in_literal(&self, literal: &str) -> Option<String> {
+        calls::name_in(self, literal)
     }
 
     /// The routine of the library which `call` names by `name`, which Cobaltite does not have, or which it executes
@@ -1016,7 +1056,7 @@ impl Program {
     fn doubt(&mut self, other: &Program) {
         for (i, item) in self.items.iter_mut().enumerate() {
             if let Some(l) = &mut item.layout {
-                l.assumed = other.items.get(i).and_then(|o| o.layout) != Some(*l);
+                l.assumed |= other.items.get(i).and_then(|o| o.layout) != Some(*l);
             }
         }
         for (c, o) in self.calls.iter_mut().zip(&other.calls) {
@@ -1077,6 +1117,7 @@ fn skipped_clauses(tree: &Rc<Tree>, model: &mut Model) {
 fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
     class_body::to_class_object_paragraphs(tree);
     let mut model = Model { tree: Some(tree.clone()), ..Model::default() };
+    model.hirdb = options.hirdb;
     model.pro_cobol = options.pro_cobol;
     model.open_esql = options.open_esql;
     model.oracle = options.oracle;
@@ -1092,15 +1133,19 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
     }
     for p in &mut model.programs {
         layout::compute(p, &p.settings.clone().rules);
+        p.tell_untold_addresses();
         boolean_tables::check(p, &p.settings.clone().rules);
         constant_expressions::after_layout(p);
         constant_expressions::refuse_in_data(p);
         constant_expressions::refuse_wrong_date(p);
+        constant_expressions::refuse_signs_as_operators(p);
     }
     resolve::references(&mut model, options);
+    count_items::check(&mut model);
     xml_syntax::check(&mut model, tree);
     invoked::check(&mut model);
     prototypes::check(&mut model);
+    address_size::tell_return_code_digits(&mut model);
     // Pro*COBOL: WHENEVER holds to the end of the source file, across program units (G 8-15, E-69).
     let whenevers = options.pro_cobol.then(|| pro_cobol::whenevers(tree));
     for p in &mut model.programs {
@@ -1123,6 +1168,7 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
         pro_cobol::warn_of_mixed_values(&mut model);
     }
     uses::analyze(&mut model, options);
+    overlaps::check(&mut model);
     for id in 0..model.programs.len() {
         model.programs[id].addressed = calls::addressed(&model, id);
     }
@@ -1131,6 +1177,7 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
         calls::check_data_lengths(&mut model, id);
     }
     types::check(&mut model);
+    no_rewind::remark(&mut model);
     for p in &mut model.programs {
         p.remark_assigned_words();
         calls::check_literals(p, &p.settings.clone().rules);
@@ -1141,5 +1188,6 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
             p.issue(certainty, ids::UNSUPPORTED, &node, why);
         }
     }
+    number_signs::check(&mut model, tree);
     model
 }

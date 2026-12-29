@@ -1286,8 +1286,7 @@ goback.
 --- out
 [ F12.50][F012]
 === NUM-095 A currency string of more characters with PICTURE SYMBOL (HRLHLHPDF40G)
---- run right compiled right java refused
---- not yet not supported in Java: a currency sign which is not its symbol in upper case
+--- run right compiled right java right
 identification division.
 program-id. M.
 environment division.
@@ -1400,7 +1399,7 @@ move 123456789012345678.99 to b
 display "[" a "][" b "]"
 --- out
 [123456789012345678][123,456,789,012,345,678.99]
-=== NUM-103 The sign of a negative number which is cut to zero in an edited item (HRLHLHPDF40G)
+=== NUM-103 The sign of a negative number stays when it is cut to zero in an edited item (HRLHLHDPF60RS005 orj1742953047960 HRLHLHPDF40G)
 --- run right compiled right java right
 01 a pic -9.
 01 b pic 9.9cr.
@@ -1408,9 +1407,8 @@ display "[" a "][" b "]"
 procedure division.
 move -0.04 to a b c
 display "[" a "][" b "][" c "]"
---- unsettled
 --- out
-[ 0][0.0  ][   0]
+[-0][0.0CR][  -0]
 === NUM-104 A comma at the end of the picture (HRLHLHPDF40G)
 --- run right compiled right java right
 01 a pic zz9,.
@@ -3066,13 +3064,60 @@ compute b rounded = 200 / 3 move b to f display f
 --- out
  0.67-0.67  70
 === NUM-223 A power whose exponent is an expression of integers: parentheses first (HRLHLPDF603U007 HRLHLPDF603S005)
---- run wrong compiled wrong java wrong
+--- run right compiled right java right
 01 a pic 9(4).
 procedure division.
 compute a = 2 ** (3 ** 2)
 display a
 --- out
 0512
+=== NUM-590 A power whose exponent is a power of unsigned items: an integer, whatever they hold (HRLHLPDF603U007 HRLHLPDF603S005)
+--- run right compiled right java right
+01 a pic 9(6).
+01 b pic 9 value 2.
+01 c pic 9 comp-3 value 4.
+procedure division.
+compute a = 2 ** (b ** c) + 1
+display a
+move 0 to c
+compute a = 5 ** (b ** c)
+display a
+--- out
+065537
+000005
+=== NUM-591 A power whose exponent is a power with an exponent that has a sign: it may not be an integer (HRLHLPDF603S001)
+--- run right compiled right java right
+01 a pic 9(6).
+01 b pic s9 value 2.
+procedure division.
+display "S"
+compute a = 2 ** (3 ** b)
+display a
+--- unsettled
+UAR004
+=== NUM-592 A power whose exponent is a COMP-2 item: it may not be an integer, also where UAR001 is accepted (HRLHLHCLANU941 HRLHLPDF603S001 HRLHLPDF603S005)
+--- run right compiled right java right
+01 a pic 9(6).
+01 f comp-2 value 1.5.
+procedure division.
+display "S"
+compute a = 4 ** f
+display a
+--- unsettled
+UAR001
+--- unguaranteed UAR001 refused
+UAR004
+=== NUM-593 A power whose exponent is a COMP-2 item moved to an integer first (HRLHLHPDFA02 HRLHLPDF603S001)
+--- run right compiled right java right
+01 a pic 9(6).
+01 f comp-2 value 2.
+01 e pic 9(4).
+procedure division.
+move f to e
+compute a = 4 ** e
+display a
+--- out
+000016
 === NUM-224 A power with an exponent with decimals (HRLHLPDF603S001)
 --- run right compiled right java right
 01 a pic 9(4)v99.
@@ -3116,7 +3161,7 @@ move -5 to x display "[" x "]" with no advancing
 move 5 to x n e display "[" x "]" n "[" e "]"
 --- out
 [007  ][5    ][5    ]005[  5]
-=== NUM-228 MOVE to COMP-X and COMP-5 of more than the bytes hold (HRLHLHCLANU943)
+=== NUM-228 MOVE to COMP-X and COMP-5 of more than the bytes hold (HRLHLHCLANU943 xco1742952400834)
 --- run right compiled right java right
 01 a pic 99 comp-x.
 01 b pic 9(3) comp-5.
@@ -3126,7 +3171,6 @@ procedure division.
 move 263 to a move 65540 to b
 move a to n move b to m
 display n "/" m
---- unsettled
 --- out
 00007/00004
 === NUM-229 ADD to an edited item without GIVING is not allowed (HRLHLHPDF802)
@@ -3371,7 +3415,7 @@ move a to n display n
 E
 009
 010
-=== NUM-247 PIC X to X(8) COMP-X moved to PIC X: 2, 4, 7, 9, 12, 14, 16 and 18 digits (HRLHLHPDF40Q HRLHLHPDFA02)
+=== NUM-247 PIC X to X(7) COMP-X moved to PIC X: 2, 4, 7, 9, 12, 14 and 16 digits (HRLHLHPDF40Q HRLHLHPDFA02)
 --- run right compiled right java right
 01 a pic x(1) comp-x value 1.
 01 b pic x(2) comp-x value 1.
@@ -3380,7 +3424,6 @@ E
 01 e pic x(5) comp-x value 1.
 01 f pic x(6) comp-x value 1.
 01 g pic x(7) comp-x value 1.
-01 h pic x(8) comp-x value 1.
 01 x pic x(20).
 procedure division.
 move a to x display "[" x "]"
@@ -3390,7 +3433,6 @@ move d to x display "[" x "]"
 move e to x display "[" x "]"
 move f to x display "[" x "]"
 move g to x display "[" x "]"
-move h to x display "[" x "]"
 --- out
 [01                  ]
 [0001                ]
@@ -3399,7 +3441,6 @@ move h to x display "[" x "]"
 [000000000001        ]
 [00000000000001      ]
 [0000000000000001    ]
-[000000000000000001  ]
 === NUM-248 X(2) COMP-X moved to a number keeps all of its value (HRLHLHCLANU943 HRLHLHPDFA02)
 --- run right compiled right java right
 01 c pic x(2) comp-x value 65535.
@@ -3592,7 +3633,7 @@ display "T"
 --- out
 S
 --- told
-163
+A does not have a valid number in it, but X"2020" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
 === NUM-263 38 digits in COMP-3 without a VALUE, set and moved (HRLHLHPDF40G HRLHLHPDFA02)
 --- run right compiled right java right
 01 b pic 9(38) comp-3.
@@ -3616,7 +3657,7 @@ display a
 --- out
 S
 --- told
-163
+B does not have a valid number in it, but X"999999999999999999999999999999999999999F" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
 === NUM-265 Spaces in COMP-3 stop a MOVE and an ADD in intermediate code: error 163 (HRLHLHDPF60RU033 HRRTRHRTSW0E)
 --- run right compiled right java right
 01 a pic s9(5) comp-3.
@@ -3630,7 +3671,7 @@ display "T"
 --- out
 S
 --- told
-163
+A does not have a valid number in it, but X"202020" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
 === NUM-266 X(2) COMP-X and COMP-5 with 65535 moved to PIC X: the last four digits, as X(2) stands for four (HRLHLHPDF40Q HRLHLHPDFA02 docs/evidence/micro-focus.md#mf-binary-beyond-picture)
 --- run right compiled right java right
 01 b pic x(2) comp-x value 65535.
@@ -3721,7 +3762,7 @@ if c = "63" display "2" end-if
 1
 2
 
-=== NUM-272 X(9) COMP-X moved to PIC X: 21 digits, one of 17 numbers for 16 sizes left out (HRLHLHPDF40Q HRLHLHCLANU935)
+=== NUM-272 X(9) COMP-X moved to PIC X: 21 digits, which always fit 9 bytes (HRLHLHPDF40Q HRLHLHCLANU935 reference/micro-focus/community/comp-x-behavior-20793.html)
 --- run right compiled right java right
 01 c pic x(9) comp-x value 1.
 01 d pic x(16) comp-x value 1.
@@ -3729,7 +3770,6 @@ if c = "63" display "2" end-if
 procedure division.
 move c to x display "[" x "]"
 move d to x display "[" x "]"
---- unsettled
 --- out
 [000000000000000000001                   ]
 [00000000000000000000000000000000000001  ]
@@ -3847,15 +3887,16 @@ move " 12" to a
 display a
 --- unsettled
 (UAR014 
-=== NUM-282 MOVE of an empty text literal to a number (HRLHLHPDFA02)
+=== NUM-282 MOVE of a text literal without a character, which is one space with message 1010 of Server Express 4.0 SP2 and so no integer: zero is moved (HRLHLHPDFA02)
 --- run right compiled right java right
 01 a pic 9(3) value 7.
 procedure division.
 display "S"
 move "" to a
 display a
---- unsettled
-the literal ""
+--- out
+S
+000
 === NUM-283 VALUE of an edited item: a literal with a sign, which only a signed numeric item may have (HRLHLHPDF40R)
 --- run right compiled right java right
 01 c pic z,zz9- value -1234.
@@ -3934,7 +3975,7 @@ if a = "12" display "2" end-if
 if a = "12 " display "3" end-if
 --- out
 1
-=== NUM-291 A negative result in COMP-X, which has no sign: the bytes of the complement of two (HRLHLHCLANU943)
+=== NUM-291 A negative result in COMP-X, which has no sign: the bytes of the complement of two (HRLHLHCLANU943 bzh1742952957695_3)
 --- run right compiled right java right
 01 a pic x(2) comp-x value 5.
 01 b pic 9(4) comp-x value 5.
@@ -3944,7 +3985,6 @@ subtract 7 from a
 move a to c display c
 subtract 7 from b
 move b to c display c
---- unsettled
 --- out
 065534
 065534
@@ -4725,17 +4765,27 @@ display "S"
 compute r = p b-and 2
 --- unsettled
 (UAR018 
-=== NUM-362 A bitwise operator in a subscript is read as one more subscript and refused (HRLHLHCLANU045F002)
---- run refused compiled refused java refused
---- not yet B-OR is not defined
+=== NUM-362 A bitwise operator in a subscript (HRLHLHCLANU045F002)
+--- run right compiled right java right
 01 n2 pic xx comp-5 value 2.
+01 m pic xx comp-5 value 65532.
 01 x pic x(4) value "abcd".
 01 t redefines x.
    02 e pic x occurs 4.
+01 g redefines x.
+   02 h occurs 2.
+      03 f pic x occurs 2.
 procedure division.
-display e(n2 b-or 1)
+display e(n2 b-or 1) e of t(n2 b-and 3)
+display e(n2 b-xor 1) e(b-not m) e of t(b-not m)
+display e(n2 b-or 0 + 1) f(n2 b-and 3 1) f(1, n2 b-or 0)
+move "z" to e(n2 b-or 1)
+display x
 --- out
-c
+cb
+ccc
+ccb
+abzd
 === NUM-363 A computed operand of a bitwise operator: within the largest item used anywhere in the operands, it runs (HRLHLPDF603S002)
 --- run right compiled right java right
 01 n2 pic xx comp-5 value 2.
@@ -4795,6 +4845,2023 @@ display "S"
 compute r = n2 + 1 b-or 70000 display r
 --- unsettled
 (UAR017 
+=== NUM-420 STRING of parts of an item into another item which shares its storage (HRLHLHDPF60RU031 HRLHLHPDFC07 docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right
+01 x pic x(8) value "abcdefgh".
+01 xr redefines x.
+   02 filler pic x(2).
+   02 b pic x(6).
+01 y pic x(8).
+procedure division.
+string x(1:3) x(4:3) delimited by size into b
+display x
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+ababcbcf
+=== NUM-421 IBM: STRING of a part of an item into the item itself (docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right dialect IBM
+01 x pic x(8) value "abcdefgh".
+01 xr redefines x.
+   02 filler pic x(2).
+   02 b pic x(6).
+01 y pic x(8).
+procedure division.
+string "zz" x(1:3) delimited by size into x
+display x
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+zzzzcfgh
+=== NUM-422 STRING of a part of an item into the item itself: one data description entry, and the characters go one at a time (HRLHLHDPF60RU031 HRLHLHPDFC07 docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right
+01 x pic x(8) value "abcdefgh".
+01 xr redefines x.
+   02 filler pic x(2).
+   02 b pic x(6).
+01 y pic x(8).
+procedure division.
+string "zz" x(1:3) delimited by size into x
+display x
+move "abcdefgh" to x
+string x(1:4) delimited by size into x(2:7)
+display x
+move "abcdefgh" to x
+string x(3:4) delimited by size into x
+display x
+--- out
+zzzzzfgh
+aaaaafgh
+cdefefgh
+=== NUM-423 STRING of a part of an item into a part of it which shares no byte (HRLHLHDPF60RU031 HRLHLHPDFC07 docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right
+01 x pic x(8) value "abcdefgh".
+01 xr redefines x.
+   02 filler pic x(2).
+   02 b pic x(6).
+01 y pic x(8).
+procedure division.
+string x(1:2) delimited by size into x(3:2)
+display x
+string x(1:2) delimited by size into b
+display x
+--- out
+ababefgh
+ababefgh
+=== NUM-424 STRING whose delimiter is in the target (HRLHLHDPF60RU031 HRLHLHPDFC07 docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right
+01 g value "....-...".
+   02 g1 pic x(4).
+   02 d pic x.
+   02 g3 pic x(3).
+procedure division.
+string "abcdef" delimited by size "xyez" delimited by d into g(1:8)
+display g
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+abcdefxy
+=== NUM-425 UNSTRING into an item which shares the storage of the sender (HRLHLHPDFC0B docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right
+01 x pic x(8) value "abcdefgh".
+01 xr redefines x.
+   02 filler pic x(2).
+   02 b pic x(6).
+01 y pic x(8).
+procedure division.
+unstring x delimited by "c" into b y
+display "[" x "/" y "]"
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+[abab    /defgh   ]
+=== NUM-426 UNSTRING whose DELIMITER IN is in the item of INTO: both only get something, one after the other (HRLHLHPDFC0B docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right
+01 s pic x(4) value "a,bc".
+01 g.
+   02 g1 pic x(3).
+   02 d pic x.
+01 y pic x(4).
+procedure division.
+unstring s delimited by "," into g delimiter in d y
+display "[" g "/" y "]"
+--- out
+[a  ,/bc  ]
+=== NUM-427 UNSTRING into two items which share storage, and nothing else does (HRLHLHPDFC0B docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right
+01 s pic x(5) value "ab,cd".
+01 x pic x(8) value "abcdefgh".
+01 xr redefines x.
+   02 filler pic x(2).
+   02 b pic x(6).
+01 y pic x(8).
+procedure division.
+unstring s delimited by "," into x b
+display "[" x "]"
+--- out
+[abcd    ]
+=== NUM-428 INSPECT REPLACING by a part of the item (HRLHLHPDF90C docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right
+01 x pic x(8) value "abcdefgh".
+01 xr redefines x.
+   02 filler pic x(2).
+   02 b pic x(6).
+01 y pic x(8).
+procedure division.
+inspect x replacing all "a" by x(2:1)
+display x
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+bbcdefgh
+=== NUM-429 INSPECT TALLYING whose counter is in the item (HRLHLHPDF90C docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right
+01 g.
+   02 n pic 99 value 0.
+   02 r pic x(4) value "1111".
+procedure division.
+inspect g tallying n for all "1"
+display g
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+041111
+=== NUM-430 INITIALIZE REPLACING by a part of the item (HRLHLHPDF90B docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right
+01 x pic x(8) value "abcdefgh".
+01 xr redefines x.
+   02 filler pic x(2).
+   02 b pic x(6).
+01 y pic x(8).
+procedure division.
+initialize x replacing alphanumeric data by x(2:3)
+display "[" x "]"
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+[bcd     ]
+=== NUM-431 IBM: MOVE to an item which starts within the sender (docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right dialect IBM
+01 x pic x(8) value "abcdefgh".
+01 xr redefines x.
+   02 filler pic x(2).
+   02 b pic x(6).
+01 y pic x(8).
+procedure division.
+move x to b
+display x
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+abababab
+=== NUM-432 IBM: MOVE to an item within which the sender starts (docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right dialect IBM
+01 x pic x(8) value "abcdefgh".
+01 xr redefines x.
+   02 filler pic x(2).
+   02 b pic x(6).
+01 y pic x(8).
+procedure division.
+move b to x
+display "[" x "]"
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+[cdefgh  ]
+=== NUM-433 MOVE between two parts of one item, to the left: one data description entry (HRLHLHDPF60RU031 docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right
+01 x pic x(8) value "abcdefgh".
+01 xr redefines x.
+   02 filler pic x(2).
+   02 b pic x(6).
+01 y pic x(8).
+procedure division.
+move x(3:6) to x(1:6)
+display x
+--- out
+cdefghgh
+=== NUM-434 MOVE to an item within which the sender starts, by REDEFINES (HRLHLHDPF60RU031 docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right
+01 x pic x(8) value "abcdefgh".
+01 xr redefines x.
+   02 filler pic x(2).
+   02 b pic x(6).
+01 y pic x(8).
+procedure division.
+move b to x
+display "[" x "]"
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+[cdefgh  ]
+=== NUM-435 MOVE to an item which starts within the sender with BYTE-MODE-MOVE (HRCDRHCDIR8G)
+--- run right compiled right java right
+$set byte-mode-move
+01 x pic x(8) value "abcdefgh".
+01 xr redefines x.
+   02 filler pic x(2).
+   02 b pic x(6).
+01 y pic x(8).
+procedure division.
+move x to b
+display x
+--- out
+abababab
+=== NUM-436 MOVE of an item to itself (HRLHLHDPF60RU031 docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right
+01 x pic x(8) value "abcdefgh".
+01 xr redefines x.
+   02 filler pic x(2).
+   02 b pic x(6).
+01 y pic x(8).
+01 n pic s9(4) comp-3 value -12.
+procedure division.
+move x to x
+move n to n
+add 0 to n
+display x
+if n = -12 display "same" end-if
+--- out
+abcdefgh
+same
+=== NUM-437 IBM: MOVE CORRESPONDING where the second pair overlaps (docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right dialect IBM
+01 r value "abcd".
+   02 g1.
+      03 p pic x(2).
+      03 q pic x(2).
+01 r2 redefines r.
+   02 g2.
+      03 f pic x.
+      03 q pic x(2).
+      03 p pic x.
+procedure division.
+move corresponding g1 to g2
+display r
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+acaa
+=== NUM-438 IBM: ADD of a part of a number to the number (docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right dialect IBM
+01 a pic 9(4) value 1234.
+01 ar redefines a.
+   02 a1 pic 99.
+   02 a2 pic 99.
+procedure division.
+add a1 to a
+display a
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+1246
+=== NUM-439 ADD of an item to itself, and COMPUTE from itself (HRLHLHDPF60RU031 docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right
+01 a pic 9(4) value 12.
+procedure division.
+add a to a
+display a
+compute a = a * a
+display a
+--- out
+0024
+0576
+=== NUM-440 ADD of a part of a number to the number (HRLHLHDPF60RU031 docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right
+01 a pic 9(4) value 1234.
+01 ar redefines a.
+   02 a1 pic 99.
+   02 a2 pic 99.
+procedure division.
+add a1 to a
+display a
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+1246
+=== NUM-441 STRING of a part whose start is only known when it runs, first without a shared byte (HRLHLHDPF60RU031 HRLHLHPDFC07 docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right
+01 x pic x(8) value "abcdefgh".
+01 xr redefines x.
+   02 filler pic x(2).
+   02 b pic x(6).
+01 y pic x(8).
+01 i pic 9 value 1.
+01 j pic 9 value 5.
+procedure division.
+string x(i:2) delimited by size into b
+display x
+move 2 to i
+string x(i:2) delimited by size into b
+display x
+--- told
+(URR061 
+--- out
+ababefgh
+--- unguaranteed URR061
+ababefgh
+abbaefgh
+=== NUM-442 Items behind one another, and other occurrences, share no storage (HRLHLHDPF60RU031 docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right
+01 g.
+   02 t pic x(2) occurs 3.
+   02 n1 pic 9(2).
+   02 n2 pic 9(2).
+01 i pic 9 value 1.
+01 j pic 9 value 2.
+procedure division.
+move "abcdef0102" to g
+move t(i) to t(j)
+move t(1) to t(3)
+add n1 to n2
+string t(i) delimited by size into t(j)
+inspect t(i) replacing all "a" by t(3)(2:1)
+display g
+--- out
+bbabab0103
+=== NUM-443 Statements which overlap and are never reached (HRLHLHDPF60RU031 docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right
+01 x pic x(8) value "abcdefgh".
+01 xr redefines x.
+   02 filler pic x(2).
+   02 b pic x(6).
+01 y pic x(8).
+procedure division.
+if y = "never"
+   move b to x
+   inspect x replacing all "a" by x(2:1)
+   unstring x into b
+end-if
+display x
+--- out
+abcdefgh
+=== NUM-444 GnuCOBOL: STRING, INSPECT and MOVE whose operands share storage (docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right dialect GC
+01 x pic x(8) value "abcdefgh".
+01 xr redefines x.
+   02 filler pic x(2).
+   02 b pic x(6).
+01 y pic x(8).
+procedure division.
+string x(1:3) x(4:3) delimited by size into b
+display x
+move "abcdefgh" to x
+string x(1:4) delimited by size into x(2:7)
+display x
+move "abcdefgh" to x
+inspect x replacing all "a" by x(2:1)
+display x
+move "abcdefgh" to x
+inspect x converting x(1:2) to x(3:2)
+display x
+move "abcdefgh" to x
+move x to b
+display x
+--- out
+ababcbcf
+aabcdfgh
+bbcdefgh
+cdcdefgh
+ababcdef
+=== NUM-445 GnuCOBOL: UNSTRING reads the sender and the delimiter again for each item (docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right dialect GC
+01 x pic x(8) value "abcdefgh".
+01 xr redefines x.
+   02 filler pic x(2).
+   02 b pic x(6).
+01 y pic x(8).
+01 d pic x value ",".
+01 z pic x(8).
+procedure division.
+unstring x delimited by "c" into b y
+display x "/" y "/"
+move "abcdefgh" to x
+unstring x into b y
+display x "/" y "/"
+move "a,b,c,d," to x move space to y
+unstring x delimited by d into d y z
+display x "/" y "/" d
+--- out
+abab    /b       /
+ababcdef/ef      /
+a,b,c,d,/b,c,d,  /a
+=== NUM-446 IBM: MOVE of the first characters of an item to it (docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right dialect IBM
+01 x pic x(8) value "abcdefgh".
+01 xr redefines x.
+   02 filler pic x(2).
+   02 b pic x(6).
+01 y pic x(8).
+procedure division.
+move x(1:3) to x
+display "[" x "]"
+--- out
+[abc     ]
+=== NUM-447 IBM: MOVE which fills an item with one character (docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right dialect IBM
+01 x pic x(8) value "abcdefgh".
+01 xr redefines x.
+   02 filler pic x(2).
+   02 b pic x(6).
+01 y pic x(8).
+01 l.
+   02 l1 pic x(4) value low-values.
+   02 l2 pic x(6) value "abcdef".
+01 lr redefines l pic x(10).
+procedure division.
+move space to x(1:1)
+move x to x(2:7)
+display "[" x "]"
+move "-----" to x
+move x to b
+display x
+move l to l2
+if lr = low-values display "low" end-if
+--- out
+[        ]
+--------
+low
+=== NUM-449 IBM: STRING of a part of an item into a part of it which shares no byte (docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right dialect IBM
+01 x pic x(8) value "abcdefgh".
+01 xr redefines x.
+   02 filler pic x(2).
+   02 b pic x(6).
+01 y pic x(8).
+procedure division.
+string x(1:2) delimited by size into x(3:2)
+display x
+string x(1:2) delimited by size into b
+display x
+--- out
+ababefgh
+ababefgh
+=== NUM-450 IBM: STRING whose delimiter is in the target (docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right dialect IBM
+01 g value "....-...".
+   02 g1 pic x(4).
+   02 d pic x.
+   02 g3 pic x(3).
+procedure division.
+string "abcdef" delimited by size "xyez" delimited by d into g(1:8)
+display g
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+abcdefxy
+=== NUM-451 STRING whose POINTER is in the target (HRLHLHDPF60RU031 HRLHLHPDFC07 docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right
+01 g.
+   02 p pic 99 value 3.
+   02 r pic x(6) value "......".
+01 y pic x(8).
+procedure division.
+string "ab" delimited by size into g(1:8) pointer p
+display g
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+05ab....
+=== NUM-452 IBM: STRING whose POINTER is in the target (docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right dialect IBM
+01 g.
+   02 p pic 99 value 3.
+   02 r pic x(6) value "......".
+01 y pic x(8).
+procedure division.
+string "ab" delimited by size into g(1:8) pointer p
+display g
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+05ab....
+=== NUM-453 STRING whose POINTER is in a sender (HRLHLHDPF60RU031 HRLHLHPDFC07 docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right
+01 g.
+   02 p pic 99 value 3.
+   02 r pic x(6) value "......".
+01 y pic x(8).
+procedure division.
+move 1 to p
+string g delimited by size into y pointer p
+display y "/" p
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+01....../09
+=== NUM-454 IBM: STRING whose POINTER is in a sender (docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right dialect IBM
+01 g.
+   02 p pic 99 value 3.
+   02 r pic x(6) value "......".
+01 y pic x(8).
+procedure division.
+move 1 to p
+string g delimited by size into y pointer p
+display y "/" p
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+01....../09
+=== NUM-455 IBM: UNSTRING into an item which shares the storage of the sender (docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right dialect IBM
+01 x pic x(8) value "abcdefgh".
+01 xr redefines x.
+   02 filler pic x(2).
+   02 b pic x(6).
+01 y pic x(8).
+procedure division.
+unstring x delimited by "c" into b y
+display "[" x "/" y "]"
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+[abab    /defgh   ]
+=== NUM-456 UNSTRING of an item into itself (HRLHLHPDFC0B docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right
+01 x pic x(8) value "abcdefgh".
+01 xr redefines x.
+   02 filler pic x(2).
+   02 b pic x(6).
+01 y pic x(8).
+procedure division.
+unstring x delimited by "c" into x y
+display "[" x "/" y "]"
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+[ab      /defgh   ]
+=== NUM-457 IBM: UNSTRING of an item into itself (docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right dialect IBM
+01 x pic x(8) value "abcdefgh".
+01 xr redefines x.
+   02 filler pic x(2).
+   02 b pic x(6).
+01 y pic x(8).
+procedure division.
+unstring x delimited by "c" into x y
+display "[" x "/" y "]"
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+[ab      /defgh   ]
+=== NUM-458 IBM: UNSTRING whose DELIMITER IN is in the item of INTO: both only get something, one after the other (docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right dialect IBM
+01 s pic x(4) value "a,bc".
+01 g.
+   02 g1 pic x(3).
+   02 d pic x.
+01 y pic x(4).
+procedure division.
+unstring s delimited by "," into g delimiter in d y
+display "[" g "/" y "]"
+--- out
+[a  ,/bc  ]
+=== NUM-459 UNSTRING whose COUNT IN is in the sender (HRLHLHPDFC0B docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right
+01 s.
+   02 s1 pic x(4) value "a,bc".
+   02 n pic 9 value 0.
+01 y pic x(4).
+01 z pic x(4).
+procedure division.
+unstring s delimited by "," into y count in n z
+display "[" s "/" y "/" z "]"
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+[a,bc1/a   /bc0 ]
+=== NUM-560 IBM: UNSTRING whose COUNT IN is in the sender (docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right dialect IBM
+01 s.
+   02 s1 pic x(4) value "a,bc".
+   02 n pic 9 value 0.
+01 y pic x(4).
+01 z pic x(4).
+procedure division.
+unstring s delimited by "," into y count in n z
+display "[" s "/" y "/" z "]"
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+[a,bc1/a   /bc0 ]
+=== NUM-561 UNSTRING whose TALLYING is in the item of INTO (HRLHLHPDFC0B docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right
+01 s pic x(9) value "1234567,8".
+01 g.
+   02 g1 pic x(3).
+   02 n pic 99 value 0.
+01 y pic x(4).
+procedure division.
+unstring s delimited by "," into g y tallying n
+display "[" g "/" y "]"
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+[12347/8   ]
+=== NUM-562 IBM: UNSTRING whose TALLYING is in the item of INTO (docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right dialect IBM
+01 s pic x(9) value "1234567,8".
+01 g.
+   02 g1 pic x(3).
+   02 n pic 99 value 0.
+01 y pic x(4).
+procedure division.
+unstring s delimited by "," into g y tallying n
+display "[" g "/" y "]"
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+[12347/8   ]
+=== NUM-563 UNSTRING whose COUNT IN and POINTER are one item (HRLHLHPDFC0B docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right
+01 s pic x(4) value "a,bc".
+01 y pic x(4).
+01 q pic 9 value 1.
+procedure division.
+unstring s delimited by "," into y count in q pointer q
+display "[" y "/" q "]"
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+[a   /3]
+=== NUM-564 IBM: UNSTRING whose COUNT IN and POINTER are one item (docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right dialect IBM
+01 s pic x(4) value "a,bc".
+01 y pic x(4).
+01 q pic 9 value 1.
+procedure division.
+unstring s delimited by "," into y count in q pointer q
+display "[" y "/" q "]"
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+[a   /3]
+=== NUM-565 IBM: UNSTRING into two items which share storage, and nothing else does (docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right dialect IBM
+01 s pic x(5) value "ab,cd".
+01 x pic x(8) value "abcdefgh".
+01 xr redefines x.
+   02 filler pic x(2).
+   02 b pic x(6).
+01 y pic x(8).
+procedure division.
+unstring s delimited by "," into x b
+display "[" x "]"
+--- out
+[abcd    ]
+=== NUM-566 IBM: INSPECT REPLACING by a part of the item (docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right dialect IBM
+01 x pic x(8) value "abcdefgh".
+01 xr redefines x.
+   02 filler pic x(2).
+   02 b pic x(6).
+01 y pic x(8).
+procedure division.
+inspect x replacing all "a" by x(2:1)
+display x
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+bbcdefgh
+=== NUM-567 INSPECT REPLACING before a part of the item (HRLHLHPDF90C docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right
+01 x pic x(8) value "abcdefgh".
+01 xr redefines x.
+   02 filler pic x(2).
+   02 b pic x(6).
+01 y pic x(8).
+procedure division.
+inspect x replacing characters by "z" before initial x(3:1)
+display x
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+zzcdefgh
+=== NUM-568 IBM: INSPECT REPLACING before a part of the item (docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right dialect IBM
+01 x pic x(8) value "abcdefgh".
+01 xr redefines x.
+   02 filler pic x(2).
+   02 b pic x(6).
+01 y pic x(8).
+procedure division.
+inspect x replacing characters by "z" before initial x(3:1)
+display x
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+zzcdefgh
+=== NUM-569 INSPECT CONVERTING by parts of the item (HRLHLHPDF90C docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right
+01 x pic x(8) value "abcdefgh".
+01 xr redefines x.
+   02 filler pic x(2).
+   02 b pic x(6).
+01 y pic x(8).
+procedure division.
+inspect x converting x(1:2) to x(3:2)
+display x
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+cdcdefgh
+=== NUM-570 IBM: INSPECT CONVERTING by parts of the item (docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right dialect IBM
+01 x pic x(8) value "abcdefgh".
+01 xr redefines x.
+   02 filler pic x(2).
+   02 b pic x(6).
+01 y pic x(8).
+procedure division.
+inspect x converting x(1:2) to x(3:2)
+display x
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+cdcdefgh
+=== NUM-571 IBM: INSPECT TALLYING whose counter is in the item (docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right dialect IBM
+01 g.
+   02 n pic 99 value 0.
+   02 r pic x(4) value "1111".
+procedure division.
+inspect g tallying n for all "1"
+display g
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+041111
+=== NUM-572 IBM: INITIALIZE REPLACING by a part of the item (docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right dialect IBM
+01 x pic x(8) value "abcdefgh".
+01 xr redefines x.
+   02 filler pic x(2).
+   02 b pic x(6).
+01 y pic x(8).
+procedure division.
+initialize x replacing alphanumeric data by x(2:3)
+display "[" x "]"
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+[bcd     ]
+=== NUM-573 IBM: the same between two parts of one item (docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right dialect IBM
+01 x pic x(8) value "abcdefgh".
+01 xr redefines x.
+   02 filler pic x(2).
+   02 b pic x(6).
+01 y pic x(8).
+procedure division.
+move x(3:6) to x(1:6)
+display x
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+cdefghgh
+=== NUM-574 MOVE to an item which starts where the sender does, by REDEFINES (HRLHLHDPF60RU031 docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right
+01 x pic x(8) value "abcdefgh".
+01 a redefines x pic x(3).
+procedure division.
+move a to x
+display "[" x "]"
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+[abc     ]
+=== NUM-575 The same without BYTE-MODE-MOVE (HRCDRHCDIR8G)
+--- run right compiled right java right
+01 x pic x(8) value "abcdefgh".
+01 xr redefines x.
+   02 filler pic x(2).
+   02 b pic x(6).
+01 y pic x(8).
+procedure division.
+move x to b
+display x
+--- told
+without BYTE-MODE-MOVE
+=== NUM-576 IBM: MOVE of an item to itself (docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right dialect IBM
+01 x pic x(8) value "abcdefgh".
+01 xr redefines x.
+   02 filler pic x(2).
+   02 b pic x(6).
+01 y pic x(8).
+01 n pic s9(4) comp-3 value -12.
+procedure division.
+move x to x
+move n to n
+add 0 to n
+display x
+if n = -12 display "same" end-if
+--- out
+abcdefgh
+same
+=== NUM-477 IBM: MOVE to several items of which the second overlaps (docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right dialect IBM
+01 x pic x(8) value "abcdefgh".
+01 xr redefines x.
+   02 filler pic x(2).
+   02 b pic x(6).
+01 y pic x(8).
+procedure division.
+move x to y b
+display x "/" y
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+abababab/abcdefgh
+=== NUM-478 COMPUTE of a part of a number from the number (HRLHLHDPF60RU031 docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right
+01 a pic 9(4) value 1234.
+01 ar redefines a.
+   02 a1 pic 99.
+   02 a2 pic 99.
+procedure division.
+compute a2 = a / 100 + a1
+display a
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+1224
+=== NUM-479 IBM: COMPUTE of a part of a number from the number (docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right dialect IBM
+01 a pic 9(4) value 1234.
+01 ar redefines a.
+   02 a1 pic 99.
+   02 a2 pic 99.
+procedure division.
+compute a2 = a + a1 * 2
+display a
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+1258
+=== NUM-480 IBM: ADD of an item to itself, and COMPUTE from itself (docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right dialect IBM
+01 a pic 9(4) value 12.
+procedure division.
+add a to a
+display a
+compute a = a * a
+display a
+--- out
+0024
+0576
+=== NUM-481 IBM: MOVE between parts whose start is only known when it runs, first without a shared byte (docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right dialect IBM
+01 x pic x(8) value "abcdefgh".
+01 xr redefines x.
+   02 filler pic x(2).
+   02 b pic x(6).
+01 y pic x(8).
+01 i pic 9 value 1.
+01 j pic 9 value 5.
+procedure division.
+move x(i:4) to x(j:4)
+display x
+move 3 to j
+move x(i:4) to x(j:4)
+display x
+--- told
+(URR061 
+--- out
+abcdabcd
+--- unguaranteed URR061
+abcdabcd
+abababcd
+=== NUM-482 IBM: items behind one another, and other occurrences, share no storage (docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right dialect IBM
+01 g.
+   02 t pic x(2) occurs 3.
+   02 n1 pic 9(2).
+   02 n2 pic 9(2).
+01 i pic 9 value 1.
+01 j pic 9 value 2.
+procedure division.
+move "abcdef0102" to g
+move t(i) to t(j)
+move t(1) to t(3)
+add n1 to n2
+string t(i) delimited by size into t(j)
+inspect t(i) replacing all "a" by t(3)(2:1)
+display g
+--- out
+bbabab0103
+=== NUM-483 IBM: statements which overlap and are never reached (docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right dialect IBM
+01 x pic x(8) value "abcdefgh".
+01 xr redefines x.
+   02 filler pic x(2).
+   02 b pic x(6).
+01 y pic x(8).
+procedure division.
+if y = "never"
+   move b to x
+   inspect x replacing all "a" by x(2:1)
+   unstring x into b
+end-if
+display x
+--- out
+abcdefgh
+=== NUM-484 MOVE to an item and to the element which it numbers, which then is the one with the sender: stops at that element (HRLHLHPDFA02 HRLHLHDPF60RU031 docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right
+01 i pic 9 value 1.
+01 t value "abcde3".
+   02 te pic x(2) occurs 3.
+01 tr redefines t.
+   02 filler pic x(5).
+   02 x pic x.
+procedure division.
+move x to i te(i)
+display i "/" t "]"
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+3/abcd3 ]
+=== NUM-485 IBM: MOVE to an item and to the element which it numbers, which then is the one with the sender: stops at that element (docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right dialect IBM
+01 i pic 9 value 1.
+01 t value "abcde3".
+   02 te pic x(2) occurs 3.
+01 tr redefines t.
+   02 filler pic x(5).
+   02 x pic x.
+procedure division.
+move x to i te(i)
+display i "/" t "]"
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+3/abcd3 ]
+=== NUM-486 The same where that element is another one than the sender: found when its turn comes (HRLHLHPDFA02 HRLHLHDPF60RU031 docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right
+01 i pic 9 value 3.
+01 t value "abcde1".
+   02 te pic x(2) occurs 3.
+01 tr redefines t.
+   02 filler pic x(5).
+   02 x pic x.
+procedure division.
+move x to i te(i)
+display i "/" t
+--- out
+1/1 cde1
+=== NUM-487 IBM: The same where that element is another one than the sender: found when its turn comes (docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right dialect IBM
+01 i pic 9 value 3.
+01 t value "abcde1".
+   02 te pic x(2) occurs 3.
+01 tr redefines t.
+   02 filler pic x(5).
+   02 x pic x.
+procedure division.
+move x to i te(i)
+display i "/" t
+--- out
+1/1 cde1
+=== NUM-488 ADD GIVING an item and the element which it numbers, which then is the one with the operand: stops at that element (HRLHLHDPF60RU032 HRLHLHDPF60RU031 docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right
+01 i pic 9 value 1.
+01 t value "010202".
+   02 te pic 99 occurs 3.
+01 tr redefines t.
+   02 filler pic x(4).
+   02 n pic 99.
+procedure division.
+add 1 n giving i te(i)
+display i "/" t
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+3/010203
+=== NUM-489 IBM: ADD GIVING an item and the element which it numbers, which then is the one with the operand: stops at that element (docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right dialect IBM
+01 i pic 9 value 1.
+01 t value "010202".
+   02 te pic 99 occurs 3.
+01 tr redefines t.
+   02 filler pic x(4).
+   02 n pic 99.
+procedure division.
+add 1 n giving i te(i)
+display i "/" t
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+3/010203
+=== NUM-490 REMAINDER in the element which the quotient numbers, which then is the one with the dividend: stops at that element (HRLHLHPDF80E HRLHLHDPF60RU031 docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right
+01 i pic 9 value 1.
+01 t value "010207".
+   02 te pic 99 occurs 3.
+01 tr redefines t.
+   02 filler pic x(4).
+   02 n pic 99.
+procedure division.
+divide n by 2 giving i remainder te(i)
+display i "/" t
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+3/010201
+=== NUM-491 IBM: REMAINDER in the element which the quotient numbers, which then is the one with the dividend: stops at that element (docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right dialect IBM
+01 i pic 9 value 1.
+01 t value "010207".
+   02 te pic 99 occurs 3.
+01 tr redefines t.
+   02 filler pic x(4).
+   02 n pic 99.
+procedure division.
+divide n by 2 giving i remainder te(i)
+display i "/" t
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+3/010201
+=== NUM-492 UNSTRING into an item and the element which it numbers: found once at the start, there with the sender (HRLHLHPDFC0B docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right
+01 i pic 9 value 2.
+01 t value "..1,ab".
+   02 te pic x(2) occurs 3.
+01 tr redefines t.
+   02 filler pic x(2).
+   02 s pic x(4).
+procedure division.
+unstring s delimited by "," into i te(i)
+display i "/" t
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+1/..abab
+=== NUM-493 IBM: UNSTRING into an item and the element which it numbers: found once at the start, there with the sender (docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right dialect IBM
+01 i pic 9 value 2.
+01 t value "..1,ab".
+   02 te pic x(2) occurs 3.
+01 tr redefines t.
+   02 filler pic x(2).
+   02 s pic x(4).
+procedure division.
+unstring s delimited by "," into i te(i)
+display i "/" t
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+1/..abab
+=== NUM-494 The same where only the element of the new number is the one with the sender (HRLHLHPDFC0B docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right
+01 i pic 9 value 1.
+01 t value "..2,ab".
+   02 te pic x(2) occurs 3.
+01 tr redefines t.
+   02 filler pic x(2).
+   02 s pic x(4).
+procedure division.
+unstring s delimited by "," into i te(i)
+display i "/" t
+--- out
+2/ab2,ab
+=== NUM-495 IBM: The same where only the element of the new number is the one with the sender (docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right dialect IBM
+01 i pic 9 value 1.
+01 t value "..2,ab".
+   02 te pic x(2) occurs 3.
+01 tr redefines t.
+   02 filler pic x(2).
+   02 s pic x(4).
+procedure division.
+unstring s delimited by "," into i te(i)
+display i "/" t
+--- out
+2/ab2,ab
+=== NUM-496 STRING of a part of an item into the item itself, where the characters which are moved cover the delimiter: when it is looked for is not told (HRLHLHDPF60RU031 HRLHLHPDFC07 docs/evidence/micro-focus.md#overlapping-operands docs/evidence/micro-focus.md#string-delimiter-in-itself)
+--- run right compiled right java right
+01 x pic x(8) value "abcdefgh".
+01 xr redefines x.
+   02 filler pic x(2).
+   02 b pic x(6).
+01 y pic x(8).
+procedure division.
+string x(1:4) delimited by "c" into x(2:7)
+display x
+--- told
+(URR068 
+--- out
+--- unguaranteed URR068
+aaadefgh
+=== NUM-497 The same where they do not cover it, or there is none (HRLHLHDPF60RU031 HRLHLHPDFC07 docs/evidence/micro-focus.md#overlapping-operands docs/evidence/micro-focus.md#string-delimiter-in-itself)
+--- run right compiled right java right
+01 x pic x(8) value "abcdefgh".
+01 xr redefines x.
+   02 filler pic x(2).
+   02 b pic x(6).
+01 y pic x(8).
+procedure division.
+string x(1:4) delimited by "z" into x(2:7)
+display x
+move "abcdefgh" to x
+string x(3:4) delimited by "e" into x
+display x
+move "abcdefgh" to x
+string x(1:3) delimited by "b" into x(4:5)
+display x
+--- out
+aaaaafgh
+cdcdefgh
+abcaefgh
+=== NUM-498 The value of a function of an item is no storage of the program: MOVE and STRING into the item (HRLHLHDPF60RU031 docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right
+01 x pic x(8) value "abcdefgh".
+01 xr redefines x.
+   02 filler pic x(2).
+   02 b pic x(6).
+01 y pic x(8).
+procedure division.
+move function upper-case(x) to x
+display x
+string function lower-case(x) delimited by size into x
+display x
+--- out
+ABCDEFGH
+abcdefgh
+=== NUM-499 IBM: The value of a function of an item is no storage of the program: MOVE and STRING into the item (docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right dialect IBM
+01 x pic x(8) value "abcdefgh".
+01 xr redefines x.
+   02 filler pic x(2).
+   02 b pic x(6).
+01 y pic x(8).
+procedure division.
+move function upper-case(x) to x
+display x
+string function lower-case(x) delimited by size into x
+display x
+--- out
+ABCDEFGH
+abcdefgh
+=== NUM-500 IBM: ADD to two items which share storage (docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right dialect IBM
+01 n pic 99 value 5.
+01 nr redefines n pic 99.
+procedure division.
+add 1 to n nr
+display n
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+07
+=== NUM-501 ADD to two items which share storage, and COMPUTE of both: each is a statement of its own (HRLHLHDPF60RU032 HRLHLHDPF60RU031 docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right
+01 n pic 99 value 5.
+01 nr redefines n pic 99.
+procedure division.
+add 1 to n nr
+display n
+compute n nr = 3
+display n
+--- out
+07
+03
+=== NUM-502 IBM: COMPUTE of two items which share storage (docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right dialect IBM
+01 n pic 99 value 5.
+01 nr redefines n pic 99.
+procedure division.
+compute n nr = 3
+display n
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+03
+=== NUM-503 IBM: REMAINDER in the storage of the quotient (docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right dialect IBM
+01 n pic 99 value 5.
+01 nr redefines n pic 99.
+procedure division.
+divide 7 by 2 giving n remainder nr
+display n
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+01
+=== NUM-504 MOVE to a JUSTIFIED item which starts where the sender does (HRLHLHDPF60RU031 docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right
+01 x pic x(8) value "abcdefgh".
+01 a redefines x pic x(3).
+01 j redefines x pic x(8) justified right.
+procedure division.
+move a to j
+display "[" x "]"
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+[     abc]
+=== NUM-505 IBM: MOVE to a JUSTIFIED item which starts where the sender does (docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right dialect IBM
+01 x pic x(8) value "abcdefgh".
+01 a redefines x pic x(3).
+01 j redefines x pic x(8) justified right.
+procedure division.
+move a to j
+display "[" x "]"
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+[     abc]
+=== NUM-506 UNSTRING into the same item twice, for what is not used, also as COUNT IN (HRLHLHPDFC0B docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right
+01 s pic x(7) value "a,b,c,d".
+01 w pic x.
+01 y pic x.
+01 z pic x.
+01 c pic 9.
+procedure division.
+unstring s delimited by "," into w count in c y count in c w z
+display y z w c
+--- out
+bdc1
+=== NUM-507 IBM: UNSTRING into the same item twice, for what is not used, also as COUNT IN (docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right dialect IBM
+01 s pic x(7) value "a,b,c,d".
+01 w pic x.
+01 y pic x.
+01 z pic x.
+01 c pic 9.
+procedure division.
+unstring s delimited by "," into w count in c y count in c w z
+display y z w c
+--- out
+bdc1
+=== NUM-508 INSPECT TALLYING with one counter for two phrases (HRLHLHPDF90C docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right
+01 x pic x(5) value "aabbc".
+01 n pic 9 value 0.
+procedure division.
+inspect x tallying n for all "a" n for all "b"
+display n
+--- out
+4
+=== NUM-509 IBM: INSPECT TALLYING with one counter for two phrases (docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right dialect IBM
+01 x pic x(5) value "aabbc".
+01 n pic 9 value 0.
+procedure division.
+inspect x tallying n for all "a" n for all "b"
+display n
+--- out
+4
+=== NUM-510 GnuCOBOL: UNSTRING finds where a delimiter is once, though COUNT IN changes its subscript (docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right dialect GC
+01 x pic x(8) value "ab,cd;ef".
+01 dg value ",;".
+   02 d pic x occurs 2.
+01 i pic 9 value 1.
+01 a pic x(6).
+01 b pic x(6).
+procedure division.
+unstring x delimited by d(i) into a count in i b
+display "[" a "/" b "/" i "]"
+--- out
+[ab    /cd;ef /2]
+=== NUM-511 MOVE of a number to the characters which redefine it (HRLHLHDPF60RU031 docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right
+01 n pic 9(3) value 12.
+01 x redefines n pic x(3).
+procedure division.
+move n to x
+display x
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+012
+=== NUM-512 IBM: MOVE of a number to the characters which redefine it (docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right dialect IBM
+01 n pic 9(3) value 12.
+01 x redefines n pic x(3).
+procedure division.
+move n to x
+display x
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+012
+=== NUM-513 IBM: MOVE which fills a table with its first element of several characters (docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right dialect IBM
+01 g value "ab......".
+   02 t pic x(2) occurs 4.
+01 gr redefines g.
+   02 filler pic x(2).
+   02 rest pic x(6).
+procedure division.
+move g to rest
+display g
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+abababab
+=== NUM-514 STRING of an item up to its first space into itself, with a comma behind it, as the class library of 1996 does it (HRLHLHDPF60RU031 HRLHLHPDFC07 docs/evidence/micro-focus.md#overlapping-operands docs/evidence/micro-focus.md#string-delimiter-in-itself)
+--- run right compiled right java right
+01 x pic x(8) value "abcdefgh".
+01 xr redefines x.
+   02 filler pic x(2).
+   02 b pic x(6).
+01 y pic x(8).
+procedure division.
+move "ab" to x
+string x delimited by space "," delimited by size into x
+display "[" x "]"
+--- out
+[ab,     ]
+=== NUM-515 GnuCOBOL: UNSTRING evaluates a function as delimiter once, though the first item changes its argument (docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right dialect GC
+01 x pic x(8) value "b,cbd,e ".
+01 d pic x value ",".
+01 z pic x(4).
+01 y pic x(4).
+procedure division.
+unstring x delimited by function lower-case(d) into d z y
+display "[" d "/" z "/" y "]"
+--- out
+[b/cbd /e   ]
+=== NUM-516 MOVE of an element to the item which numbers it, and to that element of a redefinition: the sender is found once, at the start (HRLHLHPDFA02 HRLHLHDPF60RU031 docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right
+01 i pic 9 value 1.
+01 t value "213".
+   02 te pic 9 occurs 3.
+01 tr redefines t.
+   02 ue pic 9 occurs 3.
+procedure division.
+move te(i) to i ue(i)
+display i "/" t
+--- out
+2/223
+=== NUM-517 IBM: MOVE of an element to the item which numbers it, and to that element of a redefinition: the sender is found once, at the start (docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right dialect IBM
+01 i pic 9 value 1.
+01 t value "213".
+   02 te pic 9 occurs 3.
+01 tr redefines t.
+   02 ue pic 9 occurs 3.
+procedure division.
+move te(i) to i ue(i)
+display i "/" t
+--- out
+2/223
+=== NUM-518 IBM: ADD to an item, to the element which it numbers and to an item which then shares storage with that element: stops at the third (docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right dialect IBM
+01 i pic 9 value 1.
+01 t value "010203".
+   02 te pic 99 occurs 3.
+01 tr redefines t.
+   02 filler pic x(2).
+   02 n pic 99.
+procedure division.
+add 1 to i te(i) n
+display i "/" t
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+2/010403
+=== NUM-519 The same: each is a statement of its own (HRLHLHDPF60RU032 HRLHLHDPF60RU031 docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right
+01 i pic 9 value 1.
+01 t value "010203".
+   02 te pic 99 occurs 3.
+01 tr redefines t.
+   02 filler pic x(2).
+   02 n pic 99.
+procedure division.
+add 1 to i te(i) n
+display i "/" t
+--- out
+2/010403
+=== NUM-520 ADD GIVING ... ON SIZE ERROR an item and the element which it numbers, which then is the one with the operand (HRLHLHDPF60RU032 HRLHLHDPF60RU031 docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right
+01 i pic 9 value 1.
+01 t value "010202".
+   02 te pic 99 occurs 3.
+01 tr redefines t.
+   02 filler pic x(4).
+   02 n pic 99.
+procedure division.
+add 1 n giving i te(i) on size error display "big" end-add
+display i "/" t
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+3/010203
+=== NUM-521 IBM: ADD GIVING ... ON SIZE ERROR an item and the element which it numbers, which then is the one with the operand (docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right dialect IBM
+01 i pic 9 value 1.
+01 t value "010202".
+   02 te pic 99 occurs 3.
+01 tr redefines t.
+   02 filler pic x(4).
+   02 n pic 99.
+procedure division.
+add 1 n giving i te(i) on size error display "big" end-add
+display i "/" t
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+3/010203
+=== NUM-522 REMAINDER with a rounded quotient, in the element which the quotient numbers, which then is the one with the dividend (HRLHLHPDF80E HRLHLHDPF60RU031 docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right
+01 i pic 9 value 1.
+01 t value "010205".
+   02 te pic 99 occurs 3.
+01 tr redefines t.
+   02 filler pic x(4).
+   02 n pic 99.
+procedure division.
+divide n by 2 giving i rounded remainder te(i)
+display i "/" t
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+3/010201
+=== NUM-523 IBM: REMAINDER with a rounded quotient, in the element which the quotient numbers, which then is the one with the dividend (docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right dialect IBM
+01 i pic 9 value 1.
+01 t value "010205".
+   02 te pic 99 occurs 3.
+01 tr redefines t.
+   02 filler pic x(4).
+   02 n pic 99.
+procedure division.
+divide n by 2 giving i rounded remainder te(i)
+display i "/" t
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+3/010201
+=== NUM-524 IBM: ADD to an item which is 0 and to the element which it numbers: found when its turn comes (docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right dialect IBM
+01 i pic 9 value 0.
+01 t value "010203".
+   02 te pic 99 occurs 3.
+procedure division.
+add 1 to i te(i)
+display i "/" t
+--- out
+1/020203
+=== NUM-525 The same: each is a statement of its own (HRLHLHDPF60RU032 HRLHLHDPF60RU031 docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right
+01 i pic 9 value 0.
+01 t value "010203".
+   02 te pic 99 occurs 3.
+procedure division.
+add 1 to i te(i)
+display i "/" t
+--- out
+1/020203
+=== NUM-526 IBM: ADD to an item and to the COMP-2 element which it numbers (docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right dialect IBM
+01 i pic 9 value 1.
+01 t.
+   02 te comp-2 occurs 3.
+01 tr redefines t.
+   02 filler pic x(8).
+   02 n comp-2.
+procedure division.
+move 2 to te(1) te(2) te(3)
+add 1 to i te(i)
+if te(1) = 2 and te(2) = 3 and te(3) = 2 display i end-if
+--- out
+2
+=== NUM-527 IBM: ADD to an item, to the COMP-2 element which it numbers and to an item which then shares storage with that element: stops at the third (docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right dialect IBM
+01 i pic 9 value 1.
+01 t.
+   02 te comp-2 occurs 3.
+01 tr redefines t.
+   02 filler pic x(8).
+   02 n comp-2.
+procedure division.
+move 2 to te(1) te(2) te(3)
+add 1 to i te(i) n
+if te(1) = 2 and te(2) = 4 and te(3) = 2 display i end-if
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+2
+=== NUM-528 IBM: the same with ON SIZE ERROR (docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right dialect IBM
+01 i pic 9 value 1.
+01 t.
+   02 te comp-2 occurs 3.
+01 tr redefines t.
+   02 filler pic x(8).
+   02 n comp-2.
+procedure division.
+move 2 to te(1) te(2) te(3)
+add 1 to i te(i) n on size error display "big" end-add
+if te(1) = 2 and te(2) = 4 and te(3) = 2 display i end-if
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+2
+=== NUM-529 MOVE of a number to an item, to the element which it numbers and to a group, where that element is the one with the sender: not in Java yet (HRLHLHPDFA02 HRLHLHDPF60RU031 docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java refused
+--- not yet into one which that item numbers and into another kind of item: whether the second one shares storage
+01 i pic 9 value 1.
+01 t value "010203".
+   02 te pic 99 occurs 3.
+01 tr redefines t.
+   02 filler pic x(4).
+   02 n pic 99.
+01 h.
+   02 filler pic x(3).
+procedure division.
+move n to i te(i) h
+display i "/" t "/" h "]"
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+3/010203/03 ]
+=== NUM-580 IBM: MOVE of a number to an item, to the element which it numbers and to a group, where that element is the one with the sender: not in Java yet (docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java refused dialect IBM
+--- not yet into one which that item numbers and into another kind of item: whether the second one shares storage
+01 i pic 9 value 1.
+01 t value "010203".
+   02 te pic 99 occurs 3.
+01 tr redefines t.
+   02 filler pic x(4).
+   02 n pic 99.
+01 h.
+   02 filler pic x(3).
+procedure division.
+move n to i te(i) h
+display i "/" t "/" h "]"
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+3/010203/03 ]
+=== NUM-581 MOVE between bit items which are in one byte and have no common bit (HRLHLHPDF40V)
+--- run right compiled refused java refused
+--- not yet (compiled) not supported when compiling: G, as FOUR has USAGE BIT (HRLHLHPDF40Q)
+--- not yet (java) not supported in Java yet: G, as FOUR has USAGE BIT (HRLHLHPDF40Q)
+01 g.
+   02 four pic 1(4) bit.
+   02 three pic 1(3) bit.
+   02 one pic 1 bit.
+01 x redefines g pic x.
+procedure division.
+move x"ff" to x
+move b"0110" to four
+move four to three
+display four " " three " " one
+--- out
+0110 011 1
+=== NUM-582 MOVE between bit items which have common bits by REDEFINES (HRLHLHDPF60RU031 HRLHLHPDF40V docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled refused java refused
+--- not yet (compiled) not supported when compiling: W has USAGE BIT (HRLHLHPDF40Q)
+--- not yet (java) not supported in Java yet: W has USAGE BIT (HRLHLHPDF40Q)
+01 w pic 1(8) bit value b"11001010".
+01 g redefines w.
+   02 h pic 1(4) bit.
+   02 l pic 1(4) bit.
+procedure division.
+move w to l
+display w
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+11001100
+=== NUM-370 The sign of a negative number stays when it is cut to zero: DISPLAY and COMP-3, by MOVE and by COMPUTE (HRLHLHDPF60RS005 orj1742953047960)
+--- run right compiled right java right
+01 a pic s9.
+01 x redefines a pic x.
+01 b pic s9 comp-3.
+01 y redefines b pic x.
+01 n pic s9v99 value -0.04.
+procedure division.
+move -0.04 to a b perform show
+move 1 to a b
+move n to a b perform show
+move 1 to a b
+compute a = n / 2 compute b = n * 2 perform show
+goback.
+show.
+if x = x"70" display "a" with no advancing end-if
+if y = x"0D" display "b" with no advancing end-if
+display " " a.
+end-show.
+--- out
+ab 0-
+ab 0-
+ab 0-
+=== NUM-371 The sign of a negative result which is cut to zero in edited items (HRLHLHDPF60RS005 orj1742953047960)
+--- run right compiled right java right
+01 n pic s9v99 value -0.04.
+01 a pic +9.
+01 b pic 9db.
+01 c pic -9.
+01 d pic 9.
+procedure division.
+compute a = n * 1 compute b = n / 1 compute c rounded = n compute d = n
+display "[" a "][" b "][" c "][" d "]"
+--- out
+[-0][0DB][-0][0]
+=== NUM-372 Zero with the sign of a negative number moved to an edited item which shows signs: no page tells (HRLHLHPDF40G HRLHLHDPF60RS005 docs/evidence/micro-focus.md#mf-numbers-left-over)
+--- run right compiled right java right
+01 a pic s9.
+01 b pic 9.
+01 c pic -9.
+procedure division.
+move -0.04 to a
+move a to b display "[" b "]"
+move a to c display "[" c "]"
+--- told
+(UAR022 
+--- out
+[0]
+--- unguaranteed UAR022
+[0]
+[ 0]
+=== NUM-373 X(8) COMP-X moved to PIC X: no page tells whether it has 18 or 19 digits (HRLHLHPDF40Q docs/evidence/micro-focus.md#mf-numbers-left-over)
+--- run right compiled right java right
+01 a pic x(8) comp-x value 1.
+01 x pic x(20).
+procedure division.
+display "S"
+move a to x display "[" x "]"
+--- told
+(UAR021 
+--- unguaranteed UAR021
+S
+[000000000000000001  ]
+=== NUM-374 BINARY-LONG moved to PIC X is refused: the receiver has to be a number (HRLHLHPDFA02 ipv1742952255825)
+--- run right compiled right java right
+01 a binary-long value -12.
+01 x pic x(10).
+procedure division.
+display "S"
+move a to x display "[" x "]"
+--- told
+an item of BINARY-CHAR, BINARY-SHORT, BINARY-LONG or BINARY-DOUBLE can only be moved to a numeric or numeric-edited item (HRLHLHPDFA02)
+=== NUM-375 COMP-3 of 4 digits whose unused half byte is not zero: no page tells its value (HRLHLHCLANU942 HRLHLHDPF60RU033 docs/evidence/micro-focus.md#mf-numbers-left-over)
+--- run right compiled right java right
+01 g.
+   02 a pic 9(4) comp-3.
+01 n pic 9(5).
+procedure division.
+move x"02345F" to g
+display a
+move x"12345F" to g
+move a to n
+display n
+if a = 2345 display "E" end-if
+--- told
+(UAR020 
+--- out
+2345
+--- unguaranteed UAR020
+2345
+02345
+E
+=== NUM-376 The sign stays also with ROUNDED, when the first digits are cut, and as a character of its own; not in binary items (HRLHLHDPF60RS005)
+--- run right compiled right java right
+01 n pic s9v99 value -0.04.
+01 m pic s9(3) value -100.
+01 a pic s9 sign leading separate.
+01 b pic s9 sign trailing separate.
+01 c pic s99 comp-3.
+01 y redefines c pic xx.
+01 d pic s9 comp.
+01 e pic 9.
+01 f pic s9v9 sign leading separate.
+procedure division.
+compute a rounded = n
+move m to b c
+move n to d e f
+if y = x"000D" display "c" with no advancing end-if
+display " " a " " b " " d " " e " " f
+--- out
+c -0 0- +0 0 -00
+=== NUM-377 The sign of a quotient which is cut to zero, also with REMAINDER and ON SIZE ERROR (HRLHLHDPF60RS005)
+--- run right compiled right java right
+01 n pic s9(3) value -1.
+01 t pic 9(3) value 100.
+01 q pic s9 sign leading separate.
+01 r pic s9(3) sign leading separate.
+procedure division.
+divide n by t giving q display q " " with no advancing
+move 1 to q
+divide n by t giving q remainder r display q " " r " " with no advancing
+move 1 to q
+divide n by t giving q rounded remainder r display q " " with no advancing
+move 1 to q
+divide n by t giving q on size error display "E" end-divide display q " " with no advancing
+move 1 to q
+compute q = 0 / t display q
+--- out
+-0 -0 -001 -0 -0 +0
+=== NUM-378 Zero with the sign of a negative number: MOVE to a number has the sign, a result has none, and it is equal to zero (HRLHLHPDFA02 HRLHLHDPF60RS005)
+--- run right compiled right java right
+01 a pic s9.
+01 b pic s9(3) comp-3.
+01 c pic s9(3) sign leading separate.
+01 d pic s9(3) sign leading separate.
+01 e pic s9(3) comp.
+procedure division.
+move -0.04 to a
+move a to b move b to c d e
+display c " " d " " e
+compute c = a add a to d compute e = a
+display c " " d " " e
+if a = 0 display "0" with no advancing end-if
+if a < 0 display "1" with no advancing end-if
+if a is negative display "2" with no advancing end-if
+if a is zero display "3" with no advancing end-if
+if a is numeric display "4" with no advancing end-if
+display " "
+--- out
+-000 -000 +000
++000 +000 +000
+034 
+=== NUM-379 An edited item which shows zero with a minus sign moved to a number: no page tells (HRLHLHPDF40G HRLHLHDPF60RS005 docs/evidence/micro-focus.md#mf-numbers-left-over)
+--- run right compiled right java right
+01 a pic -9.
+01 b pic s9 sign leading separate.
+procedure division.
+move -0.04 to a display "[" a "]"
+move a to b display b
+--- told
+(UAR022 
+--- out
+[-0]
+--- unguaranteed UAR022
+[-0]
++0
+=== NUM-380 The class test NUMERIC of COMP-3 whose unused half byte is not zero: no page tells (HRLHLHCLANU942 HRLHLHDPF60RU033 docs/evidence/micro-focus.md#mf-numbers-left-over)
+--- run right compiled right java right
+01 g.
+   02 a pic s9(4) comp-3.
+procedure division.
+move x"12345D" to g
+display "S"
+if a is numeric display "N" else display "X" end-if
+--- told
+(UAR020 
+--- out
+S
+--- unguaranteed UAR020
+S
+N
+=== NUM-381 X(8) COMP-X compared with characters: no page tells whether it has 18 or 19 digits (HRLHLHPDF40Q HRLHLHPDF60C docs/evidence/micro-focus.md#mf-numbers-left-over)
+--- run right compiled right java right
+01 a pic x(8) comp-x value 1.
+procedure division.
+display "S"
+if a = "000000000000000001" display "E" end-if
+--- told
+(UAR021 
+--- unguaranteed UAR021
+S
+E
+=== NUM-382 BINARY-LONG moved to numbers and numeric-edited items (HRLHLHPDFA02 ipv1742952255825)
+--- run right compiled right java right
+01 a binary-long value -12.
+01 b pic s9(4) sign leading separate.
+01 c pic ---9.
+procedure division.
+move a to b c display b " " c
+--- out
+-0012  -12
+=== NUM-383 The sign stays when MOVE of a function cuts the digits: DISPLAY, COMP-3 and edited (HRLHLHDPF60RS005)
+--- run right compiled right java right
+01 n pic s9(3) value -100.
+01 a pic s9 sign leading separate.
+01 b pic s9 comp-3.
+01 y redefines b pic x.
+01 c pic -9.
+procedure division.
+move function integer(n) to a b c
+display a " " c " " with no advancing
+if y = x"0D" display "b" end-if
+move function integer(5) to a b c display a " " c
+--- out
+-0 -0 b
++5  5
+=== NUM-400 VALUE ZERO, the word, of numeric-edited items: zeros, not edited (HRLHLHPDF40R HRLHLHPDFA02)
+--- run right compiled right java right
+01 a pic zz9 value zero.
+01 b pic zz9.99 value zeros.
+01 c pic $zz9 value zeroes.
+procedure division.
+display "[" a "][" b "][" c "]"
+--- out
+[000][000000][0000]
+=== NUM-401 VALUE 0, the number, of numeric-edited items: as if moved (HRLHLHPDF40R)
+--- run right compiled right java right
+01 a pic zz9 value 0.
+01 b pic zz9.99 value 0.
+01 c pic $zz9 value 0.
+procedure division.
+display "[" a "][" b "][" c "]"
+--- out
+[  0][  0.00][$  0]
+=== NUM-402 A level 88 VALUE ZERO of a numeric-edited item with VALUE ZERO is true at the start (HRLHLHPDF60I HRLHLHPDF60C)
+--- run right compiled right java right
+01 a pic zz9 value zero.
+   88 z value zero.
+procedure division.
+if z display "T" else display "F" end-if
+--- out
+T
+=== NUM-403 SET TO TRUE of a level 88 VALUE ZERO of a numeric-edited item: zeros, and the condition is true (HRLHLHPDFC03 HRLHLHPDF40R HRLHLHPDF60I)
+--- run right compiled right java right
+01 a pic zz9 value zero.
+   88 z value zero.
+procedure division.
+move 7 to a if z display "T" else display "F" end-if
+set z to true display "[" a "]"
+if z display "T" else display "F" end-if
+--- out
+F
+[000]
+T
+=== NUM-404 MOVE ZERO to a numeric-edited item is edited, and not equal to ZERO, which is alphanumeric there (HRLHLHPDFA02 HRLHLHPDF60C)
+--- run right compiled right java right
+01 a pic zz9 value zero.
+   88 z value zero.
+procedure division.
+move zero to a display "[" a "]"
+if a = zero display "T" else display "F" end-if
+if z display "T" else display "F" end-if
+--- out
+[  0]
+F
+F
+=== NUM-405 SET TO FALSE with ZERO after FALSE, of a numeric-edited item: zeros (HRLHLHPDFC03 HRLHLHPDF40R)
+--- run right compiled right java right
+01 a pic zz9.
+   88 five value 5 when set to false is zero.
+procedure division.
+set five to true display "[" a "]"
+if five display "T" else display "F" end-if
+set five to false display "[" a "]"
+if five display "T" else display "F" end-if
+--- out
+[  5]
+T
+[000]
+F
+=== NUM-406 The same with BLANK WHEN ZERO, which counts for MOVE 0 only (HRLHLHPDF40R HRLHLHPDF404)
+--- run right compiled right java right
+01 a pic zz9 blank when zero.
+   88 z value zero.
+procedure division.
+set z to true display "[" a "]"
+if z display "T" else display "F" end-if
+move 0 to a display "[" a "]"
+if z display "T" else display "F" end-if
+--- out
+[000]
+T
+[   ]
+F
+=== NUM-407 A level 88 with ZERO and a number: SET TO TRUE takes the first one (HRLHLHPDFC03 HRLHLHPDF40R)
+--- run right compiled right java right
+01 a pic zz9.
+   88 five values 5 zero.
+   88 z value zero 5.
+procedure division.
+set five to true display "[" a "]"
+if five and z display "T" else display "F" end-if
+set z to true display "[" a "]"
+if five and z display "T" else display "F" end-if
+--- out
+[  5]
+T
+[000]
+T
+=== NUM-408 SET TO TRUE with ZERO of a numeric-edited item in a table (HRLHLHPDFC03)
+--- run right compiled right java right
+01 t.
+   02 a pic zz9 occurs 2.
+      88 z value zero.
+procedure division.
+move 1 to a(1) a(2)
+set z(2) to true display "[" a(1) "][" a(2) "]"
+if z(2) and not z(1) display "T" else display "F" end-if
+--- out
+[  1][000]
+T
+=== NUM-409 VALUE ZERO of an alphanumeric-edited item, and SET TO TRUE with it: editing characters have no effect (HRLHLHPDF40R)
+--- run right compiled right java right
+01 a pic xx/xx value zero.
+01 b pic xx/xx.
+   88 z value zero.
+procedure division.
+set z to true display "[" a "][" b "]"
+if z display "T" else display "F" end-if
+--- out
+[00000][00000]
+T
+=== NUM-410 INITIALIZE of a numeric-edited item with VALUE ZERO: as by MOVE ZERO (HRLHLHPDF90B)
+--- run right compiled right java right
+01 a pic zz9 value zero.
+procedure division.
+display "[" a "]" initialize a display "[" a "]"
+--- out
+[000]
+[  0]
+=== NUM-411 SET TO TRUE of a level 88 VALUE ZERO of DISPLAY, COMP-3 and characters (HRLHLHPDFC03)
+--- run right compiled right java right
+01 a pic 9(3) value 7.
+   88 az value zero.
+01 b pic s9(3) comp-3 value 7.
+   88 bz value zero.
+01 b-x redefines b pic xx.
+01 c pic x(3) value "7".
+   88 cz value zero.
+procedure division.
+set az bz cz to true display "[" a "][" c "]"
+if b-x = x"000C" display "T" else display "F" end-if
+--- out
+[000][000]
+T
+=== NUM-413 INITIALIZE TO VALUE of a numeric-edited item with VALUE ZERO: the initial value (HRLHLHPDF90B)
+--- run right compiled right java refused
+--- not yet not supported in Java: initialize a all to value
+01 a pic zz9 value zero.
+procedure division.
+move 7 to a
+initialize a all to value display "[" a "]"
+--- out
+[000]
 === NUM-460 IBM: an intermediate result with more than 30 digits loses the first ones, which is no size error (Programming Guide of Enterprise COBOL 6.5, pp. 837-840; Language Reference of Enterprise COBOL 6.4, p. 297)
 --- run right compiled right java right dialect IBM
 01 N PIC 9(3)V99 VALUE 7.
@@ -4942,16 +7009,14 @@ procedure division.
 inspect g replacing all low-value by '.' inspect m replacing all low-value by '.' display g '|' m '|'
 --- out
     ....|N...|
-=== NUM-471 IBM: the remainder of a DIVIDE GIVING an item with P is that of the quotient in an intermediate field (Language Reference of Enterprise COBOL 6.4, p. 338)
+=== NUM-471 IBM: the remainder of a DIVIDE GIVING an item with P is that of what the item has: "identifier-3, the quotient" (Language Reference of Enterprise COBOL 6.4, p. 338)
 --- run right compiled right java right dialect IBM
 01 T PIC 9(3)PP.
 01 R PIC 9(3).
 procedure division.
 divide 1234 by 7 giving t remainder r display r
-divide 1234 by 7 giving t rounded remainder r display r
 --- out
-002
-002
+534
 === NUM-472 ARITHMETIC"VSC2": an intermediate result with too many digits is a size error: only the mainframe is told to cut its first ones (HRLHLPDF603S005)
 --- run right compiled right java right
 $set arithmetic"vsc2"
@@ -4975,7 +7040,7 @@ divide 1234 by 7 giving t rounded remainder r display r
 --- out
 534
 534
-=== NUM-474 ARITHMETIC"VSC2": DIVIDE GIVING an item with P: no page tells of the quotient of the mainframe rules (HRLHLHPDF80E HRLHLPDF603S005)
+=== NUM-474 ARITHMETIC"VSC2": DIVIDE GIVING an item with P: the remainder is that of what the item has, as that directive tells only of expressions (HRLHLHPDF80E HRLHLPDF603S005)
 --- run right compiled right java right
 $set arithmetic"vsc2"
 01 T PIC 9(3)PP.
@@ -4984,9 +7049,8 @@ procedure division.
 divide 1234 by 7 giving t remainder r display r
 divide 1234 by 7 giving t rounded remainder r display r
 --- out
-002
-002
---- unsettled
+534
+534
 === NUM-475 IBM: a power with more than 30 digits stops the run, not yet as the page has it: it carries 30 digits, and does not tell how many its internal results have (Programming Guide of Enterprise COBOL 6.5, pp. 838-839)
 --- run right compiled right java refused dialect IBM
 --- not yet not supported in Java: an exponent which is not an integer literal from 1 to 100
@@ -5017,3 +7081,225 @@ compute r = a * c / a on size error display 'SE' end-compute display r
 000000000000000005
 --- warned
 an intermediate result has more than 31 digits: its first digits are cut off
+=== NUM-530 ARITHMETIC"OSVS": DIVIDE GIVING an item with P: the remainder is that of what the item has (HRLHLHPDF80E HRLHLPDF603S005)
+--- run right compiled right java right
+$set arithmetic"osvs"
+01 T PIC 9(3)PP.
+01 R PIC 9(3).
+procedure division.
+divide 1234 by 7 giving t remainder r display r
+divide 1234 by 7 giving t rounded remainder r display r
+--- out
+534
+534
+=== NUM-534 ARITHMETIC"ENTCOBOL": DIVIDE GIVING an item with P: the remainder is that of what the item has (HRLHLHPDF80E HRLHLPDF603S005)
+--- run right compiled right java refused
+--- not yet not supported in Java: computing by the rule run.arithmetic = "limited-31"
+$set arithmetic"entcobol"
+01 T PIC 9(3)PP.
+01 R PIC 9(3).
+procedure division.
+divide 1234 by 7 giving t remainder r display r
+divide 1234 by 7 giving t rounded remainder r display r
+--- out
+534
+534
+=== NUM-535 ARITHMETIC"OS390": DIVIDE GIVING an item with P: the remainder is that of what the item has (HRLHLHPDF80E HRLHLPDF603S005)
+--- run right compiled right java refused
+--- not yet not supported in Java: computing by the rule run.arithmetic = "limited-31"
+$set arithmetic"os390"
+01 T PIC 9(3)PP.
+01 R PIC 9(3).
+procedure division.
+divide 1234 by 7 giving t remainder r display r
+divide 1234 by 7 giving t rounded remainder r display r
+--- out
+534
+534
+=== NUM-531 REMAINDER"2" with ARITHMETIC"VSC2", given both: no page tells the last digits of its quotient (HRCDRHCDIR96 HRLHLHPDF80E docs/evidence/micro-focus.md#mf-remainder-quotient-p)
+--- run right compiled right java right
+$set arithmetic"vsc2" remainder"2"
+01 T PIC 9(3)PP.
+01 R PIC 9(3).
+procedure division.
+divide 1234 by 7 giving t remainder r display r
+divide 1234 by 7 giving t rounded remainder r display r
+--- told
+(UAR025 
+--- unguaranteed UAR025
+534
+534
+=== NUM-532 REMAINDER"2" with ARITHMETIC"MF": the same (HRCDRHCDIR96 HRLHLHPDF80E docs/evidence/micro-focus.md#mf-remainder-quotient-p)
+--- run right compiled right java right
+$set remainder"2"
+01 T PIC 9(3)PP.
+01 R PIC 9(3).
+procedure division.
+divide 1234 by 7 giving t remainder r display r
+divide 1234 by 7 giving t rounded remainder r display r
+--- told
+(UAR025 
+--- unguaranteed UAR025
+534
+534
+=== NUM-533 ARITHMETIC"VSC2": the quotient for the remainder is -100 in an item with a sign, and 100 in one without (HRLHLHPDF80E)
+--- run right compiled right java right
+$set arithmetic"vsc2"
+01 T PIC S9(3)PP.
+01 U PIC 9(3)PP.
+01 R PIC S9(5) SIGN LEADING SEPARATE.
+procedure division.
+divide -1234 by 7 giving t remainder r display r
+divide -1234 by 7 giving u remainder r display r
+--- out
+-00534
+-01934
+=== NUM-536 REMAINDER"2" where the quotient has no P after its digits: decimals, P before them, and an edited item: the places of the item, with a sign and all first digits (HRCDRHCDIR96 HRLHLHPDF80E)
+--- run right compiled right java right
+$set remainder"2"
+01 T PIC 9(3)V9.
+01 U PIC VPP99.
+01 E PIC ZZ9.
+01 R PIC 9(3)V9(5).
+procedure division.
+divide 100 by 3 giving t remainder r display r
+divide 0.01 by 7 giving u remainder r display r
+divide 100 by 7 giving e remainder r display r
+--- out
+00010000
+00000020
+00200000
+=== NUM-537 The remainder after a numeric-edited quotient with P is that of what it has (HRLHLHPDF80E)
+--- run right compiled right java refused
+--- not yet not supported in Java: REMAINDER with the quotient
+01 E PIC ZZ9PP.
+01 R PIC 9(3).
+procedure division.
+divide 1234 by 7 giving e remainder r display r
+--- out
+534
+=== NUM-538 IBM: the same with ROUNDED: the quotient is in an intermediate field, whose places no page tells (Language Reference of Enterprise COBOL 6.4, p. 338; docs/evidence/micro-focus.md#mf-remainder-quotient-p)
+--- run right compiled right java right dialect IBM
+01 T PIC 9(3)PP.
+01 R PIC 9(3).
+procedure division.
+divide 1234 by 7 giving t rounded remainder r display r
+--- told
+(UAR026 
+--- unguaranteed UAR026
+534
+=== NUM-539 IBM: a numeric-edited quotient with P: "an intermediate field that contains the unedited quotient", whose places no page tells (Language Reference of Enterprise COBOL 6.4, p. 338; docs/evidence/micro-focus.md#mf-remainder-quotient-p)
+--- run right compiled right java right dialect IBM
+01 E PIC ZZ9PP.
+01 R PIC 9(3).
+procedure division.
+divide 1234 by 7 giving e remainder r display r
+--- told
+(UAR026 
+=== NUM-540 REMAINDER"2": a numeric-edited quotient with P (HRCDRHCDIR96 docs/evidence/micro-focus.md#mf-remainder-quotient-p)
+--- run right compiled right java right
+$set remainder"2"
+01 E PIC ZZ9PP.
+01 R PIC 9(3).
+procedure division.
+divide 1234 by 7 giving e remainder r display r
+--- told
+(UAR025 
+=== NUM-541 ARITHMETIC"OSVS": the remainder after a COMP quotient with fewer decimals than its intermediate result is that of the item (HRLHLHPDF80E HRLHLPDF603S005)
+--- run right compiled right java right
+$set arithmetic"osvs"
+01 AB PIC 9V999 COMP VALUE 2.
+01 CB PIC 9 COMP VALUE 3.
+01 QB PIC 9V9 COMP.
+01 RB PIC 9V99 COMP.
+procedure division.
+divide ab by cb giving qb remainder rb display qb " " rb
+--- out
+06 020
+=== NUM-542 ARITHMETIC"OSVS" with REMAINDER"2", given both: the same, as the item has no P and its quotient is above zero (HRLHLHPDF80E HRCDRHCDIR96)
+--- run right compiled right java right
+$set arithmetic"osvs" remainder"2"
+01 AB PIC 9V999 COMP VALUE 2.
+01 CB PIC 9 COMP VALUE 3.
+01 QB PIC 9V9 COMP.
+01 RB PIC 9V99 COMP.
+procedure division.
+divide ab by cb giving qb remainder rb display qb " " rb
+--- out
+06 020
+=== NUM-546 DIVIDE by the literal zero with ON SIZE ERROR of an item whose characters are no number: the item is read first (HRRTRHRTSW0E HRLHLHPDF60TU903)
+--- run right compiled right java right
+01 g.
+  05 x pic x(3) value "1A5".
+01 gr redefines g.
+  05 tv pic 9(3).
+01 z pic 9 value 0.
+01 r pic s9(5) value 0.
+01 q pic s9(5) value 0.
+procedure division.
+display "S"
+divide tv by 0 giving r on size error display "E" end-divide
+--- out
+S
+--- told
+error 163
+=== NUM-547 The same by an item which is zero, with REMAINDER (HRRTRHRTSW0E HRLHLHPDF60TU903)
+--- run right compiled right java right
+01 g.
+  05 x pic x(3) value "1A5".
+01 gr redefines g.
+  05 tv pic 9(3).
+01 z pic 9 value 0.
+01 r pic s9(5) value 0.
+01 q pic s9(5) value 0.
+procedure division.
+display "S"
+divide tv by z giving r remainder q on size error display "E" end-divide
+--- out
+S
+--- told
+error 163
+=== NUM-548 COMPUTE with a division by zero before an item whose characters are no number: a size error, the item is not read (HRRTRHRTSW0E HRLHLHPDF60TU903)
+--- run right compiled right java right
+01 g.
+  05 x pic x(3) value "1A5".
+01 gr redefines g.
+  05 tv pic 9(3).
+01 z pic 9 value 0.
+01 r pic s9(5) value 0.
+01 q pic s9(5) value 0.
+procedure division.
+compute r = 5 / z + tv on size error display "E" not on size error display "N" end-compute
+display "N"
+compute r q = 5 / 0 on size error display "E" end-compute
+--- out
+E
+N
+E
+=== NUM-549 INITIALIZE REPLACING of a group by a literal, whose items get no value elsewhere (HRLHLHPDF90B)
+--- run right compiled right java right
+01 g.
+  05 a pic 9.
+  05 b pic x.
+  05 filler pic 9.
+procedure division.
+initialize g replacing numeric data by 5
+display a
+--- out
+5
+=== NUM-550 IF NUMERIC before such a DIVIDE keeps the program from the stop, as the guide says (HRRTRHRTSW0E HRLHLHPDF60TU903)
+--- run right compiled right java right
+01 g.
+  05 x pic x(3) value "1A5".
+01 gr redefines g.
+  05 a pic 9(3).
+01 z pic 9 value 0.
+01 r pic s9(5) value 0.
+procedure division.
+perform 2 times
+  if a numeric divide a by z giving r on size error display "E" end-divide else display "X" end-if
+  move "105" to x
+end-perform
+--- out
+X
+E

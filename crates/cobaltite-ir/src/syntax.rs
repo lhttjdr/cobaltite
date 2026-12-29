@@ -85,14 +85,36 @@ pub fn copies(root: &Rc<Tree>) -> Copies {
     out
 }
 
-/// The error `text` at a node. The text of a CONNECT in it has `***` for its password ([`cobaltite_rules::password`]).
-pub(crate) fn error<T>(node: &Tree, text: impl Into<String>) -> Result<T> {
-    let mut text = text.into();
-    let own = if node.is_node_named("connectStatement") { Some(text_of(node)) } else { node.ancestor("connectStatement").map(|c| text_of(&c)) };
-    if let Some(own) = own {
-        text = text.replace(&own, &cobaltite_rules::password::in_statement(&own));
+/// `text`, which has the text of `node` in it, with `***` for the passwords of the statements of EXEC SQL: of the one which the
+/// node is in, or of each which is in the node ([`cobaltite_rules::password`]). To be asked for before the text is cut.
+fn without_passwords(node: &Tree, text: String) -> String {
+    fn collect(node: &Tree, out: &mut Vec<String>) {
+        if node.is_node_named("execSQLStatement") {
+            out.push(text_of(node));
+        } else {
+            node.children().iter().for_each(|c| collect(c, out));
+        }
     }
-    Err(Error { position: position(node), text })
+    let mut all = Vec::new();
+    match node.ancestor("execSQLStatement") {
+        Some(around) => {
+            all.push(text_of(&around));
+            // Only a part of the statement is in the message.
+            all.push(text_of(node));
+        }
+        None => collect(node, &mut all),
+    }
+    // The longest first, so that one which begins as another does is not taken for it.
+    all.sort_by_key(|own| std::cmp::Reverse(own.len()));
+    all.iter().filter(|own| !own.is_empty()).fold(text, |text, own| match cobaltite_rules::password::in_statement(own) {
+        std::borrow::Cow::Owned(shown) => text.replace(own.as_str(), &shown),
+        std::borrow::Cow::Borrowed(_) => text,
+    })
+}
+
+/// The error `text` at a node, without the passwords of EXEC SQL ([`without_passwords`]).
+pub(crate) fn error<T>(node: &Tree, text: impl Into<String>) -> Result<T> {
+    Err(Error { position: position(node), text: without_passwords(node, text.into()) })
 }
 
 /// The text of a refusal at a point of the registry of behaviour no manual settles which has no value to take, so that
@@ -118,8 +140,7 @@ pub(crate) fn internal<T>(node: &Tree, what: &str) -> Result<T> {
 
 /// The text of a node, cut after 60 characters.
 pub(crate) fn shortened(node: &Tree) -> String {
-    let text = text_of(node);
-    let text = cobaltite_rules::password::in_statement(&text);
+    let text = without_passwords(node, text_of(node));
     let short: String = text.chars().take(60).collect();
     let dots = if short.len() < text.len() { "..." } else { "" };
     format!("{short}{dots}")
@@ -161,7 +182,7 @@ pub(crate) fn below(unit: &Rc<Tree>, name: &str) -> Option<Rc<Tree>> {
     unit.children().iter().find_map(|c| match c.name()? {
         n if n == name => Some(c.clone()),
         "sourceUnit" | "factoryDefinition" | "instanceDefinition" | "methodDefinition" | "propertyDefinition" | "iteratorDefinition"
-        | "operatorDefinition" => None,
+        | "operatorDefinition" | cobaltite_semantics::class_body::INITIALIZATION => None,
         _ => below(c, name),
     })
 }

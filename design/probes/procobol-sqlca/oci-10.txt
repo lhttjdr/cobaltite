@@ -1,0 +1,182 @@
+--- C08 a double and a float sent: 15 digits, ties at the 15th, large and small, negative, 0
+0 0.0 SEND INSERT INTO T0912_M10 VALUES (0,:1) rc 0 rows 1 
+1 -0.1 SEND INSERT INTO T0912_M10 VALUES (1,:1) rc 0 rows 1 
+2 0.3333333333333333 SEND INSERT INTO T0912_M10 VALUES (2,:1) rc 0 rows 1 
+3 100000000000000.5 SEND INSERT INTO T0912_M10 VALUES (3,:1) rc 0 rows 1 
+4 100000000000001.5 SEND INSERT INTO T0912_M10 VALUES (4,:1) rc 0 rows 1 
+5 -100000000000000.5 SEND INSERT INTO T0912_M10 VALUES (5,:1) rc 0 rows 1 
+6 1000000000000005.0 SEND INSERT INTO T0912_M10 VALUES (6,:1) rc 0 rows 1 
+7 1000000000000015.0 SEND INSERT INTO T0912_M10 VALUES (7,:1) rc 0 rows 1 
+8 1.2345678901234568e+17 SEND INSERT INTO T0912_M10 VALUES (8,:1) rc 0 rows 1 
+9 1000000000000000.0 SEND INSERT INTO T0912_M10 VALUES (9,:1) rc 0 rows 1 
+10 1e-20 SEND INSERT INTO T0912_M10 VALUES (10,:1) rc 0 rows 1 
+11 1.5e-07 SEND INSERT INTO T0912_M10 VALUES (11,:1) rc 0 rows 1 
+12 1e+200 SEND INSERT INTO T0912_M10 VALUES (12,:1) rc -1 rows 0 1426 ORA-01426: numeric overflow
+13 1e-200 SEND INSERT INTO T0912_M10 VALUES (13,:1) rc 0 rows 1 
+14 2.5e+125 SEND INSERT INTO T0912_M10 VALUES (14,:1) rc 0 rows 1 
+15 1e+126 SEND INSERT INTO T0912_M10 VALUES (15,:1) rc -1 rows 0 1426 ORA-01426: numeric overflow
+100 0.1 SEND INSERT INTO T0912_M10 VALUES (100,:1) rc 0 rows 1 
+101 0.3333333333333333 SEND INSERT INTO T0912_M10 VALUES (101,:1) rc 0 rows 1 
+102 16777217.0 SEND INSERT INTO T0912_M10 VALUES (102,:1) rc 0 rows 1 
+103 3.4e+38 SEND INSERT INTO T0912_M10 VALUES (103,:1) rc 0 rows 1 
+104 1e-38 SEND INSERT INTO T0912_M10 VALUES (104,:1) rc 0 rows 1 
+105 123456.789 SEND INSERT INTO T0912_M10 VALUES (105,:1) rc 0 rows 1 
+106 -0.1 SEND INSERT INTO T0912_M10 VALUES (106,:1) rc 0 rows 1 
+SQL SELECT K||' '||TO_CHAR(N,'TM9') FROM T0912_M10 ORDER BY K
+  fetch rc 100 rows 21 1403 ORA-01403: no data found
+   ind 0 rlen 3 rcode 0 b'0 0                                                                                                                                                                                                                                                       '
+   ind 0 rlen 5 rcode 0 b'1 -.1                                                                                                                                                                                                                                                     '
+   ind 0 rlen 18 rcode 0 b'2 .333333333333333                                                                                                                                                                                                                                        '
+   ind 0 rlen 17 rcode 0 b'3 100000000000001                                                                                                                                                                                                                                         '
+   ind 0 rlen 17 rcode 0 b'4 100000000000002                                                                                                                                                                                                                                         '
+   ind 0 rlen 18 rcode 0 b'5 -100000000000001                                                                                                                                                                                                                                        '
+   ind 0 rlen 18 rcode 0 b'6 1000000000000010                                                                                                                                                                                                                                        '
+   ind 0 rlen 18 rcode 0 b'7 1000000000000020                                                                                                                                                                                                                                        '
+   ind 0 rlen 20 rcode 0 b'8 123456789012346000                                                                                                                                                                                                                                      '
+   ind 0 rlen 18 rcode 0 b'9 1000000000000000                                                                                                                                                                                                                                        '
+   ind 0 rlen 24 rcode 0 b'10 .00000000000000000001                                                                                                                                                                                                                                  '
+   ind 0 rlen 12 rcode 0 b'11 .00000015                                                                                                                                                                                                                                              '
+   ind 0 rlen 4 rcode 0 b'13 0                                                                                                                                                                                                                                                      '
+   ind 0 rlen 11 rcode 0 b'14 2.5E+125                                                                                                                                                                                                                                               '
+   ind 0 rlen 20 rcode 0 b'100 .100000001490116                                                                                                                                                                                                                                      '
+   ind 0 rlen 20 rcode 0 b'101 .333333343267441                                                                                                                                                                                                                                      '
+   ind 0 rlen 12 rcode 0 b'102 16777216                                                                                                                                                                                                                                              '
+   ind 0 rlen 43 rcode 0 b'103 339999995214436000000000000000000000000                                                                                                                                                                                                               '
+   ind 0 rlen 57 rcode 0 b'104 .0000000000000000000000000000000000000099999993504564                                                                                                                                                                                                 '
+   ind 0 rlen 18 rcode 0 b'105 123456.7890625                                                                                                                                                                                                                                        '
+   ind 0 rlen 21 rcode 0 b'106 -.100000001490116                                                                                                                                                                                                                                     '
+   ind 77 rlen 0 rcode 0 b'                                                                                                                                                                                                                                                          '
+   ind 77 rlen 0 rcode 0 b'                                                                                                                                                                                                                                                          '
+--- C11 STRING and CHARZ: the byte after the text and the rest; a text as long as the room, and longer
+  STRING 6  'ab' rc 0 ind 0 rlen 2 b'ab\x00777' 
+  STRING 6  'abcd' rc 0 ind 0 rlen 4 b'abcd\x007' 
+  STRING 6  'abcde' rc 0 ind 0 rlen 5 b'abcde\x00' 
+  STRING 6  'abcdefgh' rc 1 ind 8 rlen 5 b'abcde\x00' 24345 ORA-24345: A Truncation or null fetch error occurred
+  STRING 6  '' rc 0 ind -1 rlen 0 b'777777' 
+  STRING 6  CAST('ab' AS CHAR(4)) rc 0 ind 0 rlen 4 b'ab  \x007' 
+  CHARZ 6  'ab' rc 0 ind 0 rlen 3 b'ab\x00777' 
+  CHARZ 6  'abcd' rc 0 ind 0 rlen 5 b'abcd\x007' 
+  CHARZ 6  'abcde' rc 0 ind 0 rlen 6 b'abcde\x00' 
+  CHARZ 6  'abcdefgh' rc 1 ind 8 rlen 6 b'abcde\x00' 24345 ORA-24345: A Truncation or null fetch error occurred
+  CHARZ 6  '' rc 0 ind -1 rlen 0 b'777777' 
+  CHARZ 6  CAST('ab' AS CHAR(4)) rc 0 ind 0 rlen 5 b'ab  \x007' 
+--- C04 C02 NULL into each type of characters
+  STRING 8  NULL rc 0 ind -1 rlen 0 b'77777777' 
+  CHARZ 8  NULL rc 0 ind -1 rlen 0 b'77777777' 
+  VARCHAR2 8  NULL rc 0 ind -1 rlen 0 b'77777777' 
+  LONG 8  NULL rc 0 ind -1 rlen 0 b'77777777' 
+  CHARF 8  NULL rc 0 ind -1 rlen 0 b'77777777' 
+  VARCHAR 8  NULL rc 0 ind -1 rlen 0 b'77777777' 
+--- C13 C14 C15 texts into numbers
+  INTEGER 2  '1234' rc 0 ind 0 rlen 2 d2 04 
+  DECIMAL 3 (5, 2) '1234' rc -1 ind 77 rlen 0 37 37 37 1457 ORA-01457: converting column overflows decimal datatype
+  DISPLAY 6 (5, 2) '1234' rc -1 ind 77 rlen 0 b'777777' 1457 ORA-01457: converting column overflows decimal datatype
+  FLOAT 8  '1234' rc 0 ind 0 rlen 8 00 00 00 00 00 48 93 40 
+  FLOAT 4  '1234' rc 0 ind 0 rlen 4 00 40 9a 44 
+  INTEGER 2  '-1.5' rc 0 ind 0 rlen 2 ff ff 
+  DECIMAL 3 (5, 2) '-1.5' rc 0 ind 0 rlen 3 00 15 0d 
+  DISPLAY 6 (5, 2) '-1.5' rc 0 ind 0 rlen 6 b'-00150' 
+  FLOAT 8  '-1.5' rc 0 ind 0 rlen 8 00 00 00 00 00 00 f8 bf 
+  FLOAT 4  '-1.5' rc 0 ind 0 rlen 4 00 00 c0 bf 
+  INTEGER 2  ' 12 ' rc 0 ind 0 rlen 2 0c 00 
+  DECIMAL 3 (5, 2) ' 12 ' rc 0 ind 0 rlen 3 01 20 0c 
+  DISPLAY 6 (5, 2) ' 12 ' rc 0 ind 0 rlen 6 b'+01200' 
+  FLOAT 8  ' 12 ' rc 0 ind 0 rlen 8 00 00 00 00 00 00 28 40 
+  FLOAT 4  ' 12 ' rc 0 ind 0 rlen 4 00 00 40 41 
+  INTEGER 2  '+5' rc 0 ind 0 rlen 2 05 00 
+  DECIMAL 3 (5, 2) '+5' rc 0 ind 0 rlen 3 00 50 0c 
+  DISPLAY 6 (5, 2) '+5' rc 0 ind 0 rlen 6 b'+00500' 
+  FLOAT 8  '+5' rc 0 ind 0 rlen 8 00 00 00 00 00 00 14 40 
+  FLOAT 4  '+5' rc 0 ind 0 rlen 4 00 00 a0 40 
+  INTEGER 2  '1E3' rc 0 ind 0 rlen 2 e8 03 
+  DECIMAL 3 (5, 2) '1E3' rc -1 ind 77 rlen 0 37 37 37 1457 ORA-01457: converting column overflows decimal datatype
+  DISPLAY 6 (5, 2) '1E3' rc -1 ind 77 rlen 0 b'777777' 1457 ORA-01457: converting column overflows decimal datatype
+  FLOAT 8  '1E3' rc 0 ind 0 rlen 8 00 00 00 00 00 40 8f 40 
+  FLOAT 4  '1E3' rc 0 ind 0 rlen 4 00 00 7a 44 
+  INTEGER 2  '.5' rc 0 ind 0 rlen 2 00 00 
+  DECIMAL 3 (5, 2) '.5' rc 0 ind 0 rlen 3 00 05 0c 
+  DISPLAY 6 (5, 2) '.5' rc 0 ind 0 rlen 6 b'+00050' 
+  FLOAT 8  '.5' rc 0 ind 0 rlen 8 00 00 00 00 00 00 e0 3f 
+  FLOAT 4  '.5' rc 0 ind 0 rlen 4 00 00 00 3f 
+  INTEGER 2  '10F' rc -1 ind 77 rlen 0 37 37 3400 ORA-03400: Conversion failed from column type CHAR to define type NUMBER for column name '10F' at define position or name 1
+  DECIMAL 3 (5, 2) '10F' rc -1 ind 77 rlen 0 37 37 37 3400 ORA-03400: Conversion failed from column type CHAR to define type DECIMAL for column name '10F' at define position or name 1
+  DISPLAY 6 (5, 2) '10F' rc -1 ind 77 rlen 0 b'777777' 3400 ORA-03400: Conversion failed from column type CHAR to define type DISPLAY SIGN for column name '10F' at define position or name 1
+  FLOAT 8  '10F' rc -1 ind 77 rlen 0 37 37 37 37 37 37 37 37 3400 ORA-03400: Conversion failed from column type CHAR to define type FLOAT for column name '10F' at define position or name 1
+  FLOAT 4  '10F' rc -1 ind 77 rlen 0 37 37 37 37 3400 ORA-03400: Conversion failed from column type CHAR to define type FLOAT for column name '10F' at define position or name 1
+  INTEGER 2  ' ' rc -1 ind 77 rlen 0 37 37 3400 ORA-03400: Conversion failed from column type CHAR to define type NUMBER for column name '' at define position or name 1
+  DECIMAL 3 (5, 2) ' ' rc -1 ind 77 rlen 0 37 37 37 3400 ORA-03400: Conversion failed from column type CHAR to define type DECIMAL for column name '' at define position or name 1
+  DISPLAY 6 (5, 2) ' ' rc -1 ind 77 rlen 0 b'777777' 3400 ORA-03400: Conversion failed from column type CHAR to define type DISPLAY SIGN for column name '' at define position or name 1
+  FLOAT 8  ' ' rc -1 ind 77 rlen 0 37 37 37 37 37 37 37 37 3400 ORA-03400: Conversion failed from column type CHAR to define type FLOAT for column name '' at define position or name 1
+  FLOAT 4  ' ' rc -1 ind 77 rlen 0 37 37 37 37 3400 ORA-03400: Conversion failed from column type CHAR to define type FLOAT for column name '' at define position or name 1
+  INTEGER 2  '1,5' rc -1 ind 77 rlen 0 37 37 3400 ORA-03400: Conversion failed from column type CHAR to define type NUMBER for column name '1,5' at define position or name 1
+  DECIMAL 3 (5, 2) '1,5' rc -1 ind 77 rlen 0 37 37 37 3400 ORA-03400: Conversion failed from column type CHAR to define type DECIMAL for column name '1,5' at define position or name 1
+  DISPLAY 6 (5, 2) '1,5' rc -1 ind 77 rlen 0 b'777777' 3400 ORA-03400: Conversion failed from column type CHAR to define type DISPLAY SIGN for column name '1,5' at define position or name 1
+  FLOAT 8  '1,5' rc -1 ind 77 rlen 0 37 37 37 37 37 37 37 37 3400 ORA-03400: Conversion failed from column type CHAR to define type FLOAT for column name '1,5' at define position or name 1
+  FLOAT 4  '1,5' rc -1 ind 77 rlen 0 37 37 37 37 3400 ORA-03400: Conversion failed from column type CHAR to define type FLOAT for column name '1,5' at define position or name 1
+  INTEGER 2  '0x10' rc -1 ind 77 rlen 0 37 37 3400 ORA-03400: Conversion failed from column type CHAR to define type NUMBER for column name '0X10' at define position or name 1
+  DECIMAL 3 (5, 2) '0x10' rc -1 ind 77 rlen 0 37 37 37 3400 ORA-03400: Conversion failed from column type CHAR to define type DECIMAL for column name '0X10' at define position or name 1
+  DISPLAY 6 (5, 2) '0x10' rc -1 ind 77 rlen 0 b'777777' 3400 ORA-03400: Conversion failed from column type CHAR to define type DISPLAY SIGN for column name '0X10' at define position or name 1
+  FLOAT 8  '0x10' rc -1 ind 77 rlen 0 37 37 37 37 37 37 37 37 3400 ORA-03400: Conversion failed from column type CHAR to define type FLOAT for column name '0X10' at define position or name 1
+  FLOAT 4  '0x10' rc -1 ind 77 rlen 0 37 37 37 37 3400 ORA-03400: Conversion failed from column type CHAR to define type FLOAT for column name '0X10' at define position or name 1
+  INTEGER 2  '65543' rc -1 ind 77 rlen 0 07 00 1455 ORA-01455: converting column overflows integer datatype
+  DECIMAL 3 (5, 2) '65543' rc -1 ind 77 rlen 0 37 37 37 1457 ORA-01457: converting column overflows decimal datatype
+  DISPLAY 6 (5, 2) '65543' rc -1 ind 77 rlen 0 b'777777' 1457 ORA-01457: converting column overflows decimal datatype
+  FLOAT 8  '65543' rc 0 ind 0 rlen 8 00 00 00 00 70 00 f0 40 
+  FLOAT 4  '65543' rc 0 ind 0 rlen 4 80 03 80 47 
+  INTEGER 2  '1000000' rc -1 ind 77 rlen 0 40 42 1455 ORA-01455: converting column overflows integer datatype
+  DECIMAL 3 (5, 2) '1000000' rc -1 ind 77 rlen 0 37 37 37 1457 ORA-01457: converting column overflows decimal datatype
+  DISPLAY 6 (5, 2) '1000000' rc -1 ind 77 rlen 0 b'777777' 1457 ORA-01457: converting column overflows decimal datatype
+  FLOAT 8  '1000000' rc 0 ind 0 rlen 8 00 00 00 00 80 84 2e 41 
+  FLOAT 4  '1000000' rc 0 ind 0 rlen 4 00 24 74 49 
+  INTEGER 2  '1.999' rc 0 ind 0 rlen 2 01 00 
+  DECIMAL 3 (5, 2) '1.999' rc 0 ind 0 rlen 3 00 19 9c 
+  DISPLAY 6 (5, 2) '1.999' rc 0 ind 0 rlen 6 b'+00199' 
+  FLOAT 8  '1.999' rc 0 ind 0 rlen 8 96 43 8b 6c e7 fb ff 3f 
+  FLOAT 4  '1.999' rc 0 ind 0 rlen 4 3b df ff 3f 
+--- C16 other types into numbers
+  INTEGER 2  DATE'2026-12-29' rc -1 ind 77 rlen 0 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+  DECIMAL 3 (5, 2) DATE'2026-12-29' rc -1 ind 77 rlen 0 37 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+  DISPLAY 6 (5, 2) DATE'2026-12-29' rc -1 ind 77 rlen 0 b'777777' 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+  FLOAT 8  DATE'2026-12-29' rc -1 ind 77 rlen 0 37 37 37 37 37 37 37 37 932 ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER
+  INTEGER 2  TIMESTAMP'2026-12-29 01:02:03' rc -1 ind 77 rlen 0 37 37 932 ORA-00932: expression is of data type TIMESTAMP, which is incompatible with expected data type NUMBER
+  DECIMAL 3 (5, 2) TIMESTAMP'2026-12-29 01:02:03' rc -1 ind 77 rlen 0 37 37 37 932 ORA-00932: expression is of data type TIMESTAMP, which is incompatible with expected data type NUMBER
+  DISPLAY 6 (5, 2) TIMESTAMP'2026-12-29 01:02:03' rc -1 ind 77 rlen 0 b'777777' 932 ORA-00932: expression is of data type TIMESTAMP, which is incompatible with expected data type NUMBER
+  FLOAT 8  TIMESTAMP'2026-12-29 01:02:03' rc -1 ind 77 rlen 0 37 37 37 37 37 37 37 37 932 ORA-00932: expression is of data type TIMESTAMP, which is incompatible with expected data type NUMBER
+  INTEGER 2  INTERVAL '5' DAY rc -1 ind 77 rlen 0 37 37 932 ORA-00932: expression is of data type INTERVAL DAY TO SECOND, which is incompatible with expected data type NUMBER
+  DECIMAL 3 (5, 2) INTERVAL '5' DAY rc -1 ind 77 rlen 0 37 37 37 932 ORA-00932: expression is of data type INTERVAL DAY TO SECOND, which is incompatible with expected data type NUMBER
+  DISPLAY 6 (5, 2) INTERVAL '5' DAY rc -1 ind 77 rlen 0 b'777777' 932 ORA-00932: expression is of data type INTERVAL DAY TO SECOND, which is incompatible with expected data type NUMBER
+  FLOAT 8  INTERVAL '5' DAY rc -1 ind 77 rlen 0 37 37 37 37 37 37 37 37 932 ORA-00932: expression is of data type INTERVAL DAY TO SECOND, which is incompatible with expected data type NUMBER
+  INTEGER 2  HEXTORAW('1234') rc -1 ind 77 rlen 0 37 37 932 ORA-00932: expression is of data type BINARY, which is incompatible with expected data type NUMBER
+  DECIMAL 3 (5, 2) HEXTORAW('1234') rc -1 ind 77 rlen 0 37 37 37 932 ORA-00932: expression is of data type BINARY, which is incompatible with expected data type NUMBER
+  DISPLAY 6 (5, 2) HEXTORAW('1234') rc -1 ind 77 rlen 0 b'777777' 932 ORA-00932: expression is of data type BINARY, which is incompatible with expected data type NUMBER
+  FLOAT 8  HEXTORAW('1234') rc -1 ind 77 rlen 0 37 37 37 37 37 37 37 37 932 ORA-00932: expression is of data type BINARY, which is incompatible with expected data type NUMBER
+  INTEGER 2  ROWID rc -1 ind 77 rlen 0 37 37 932 ORA-00932: expression is of data type DTYRID, which is incompatible with expected data type NUMBER
+  DECIMAL 3 (5, 2) ROWID rc -1 ind 77 rlen 0 37 37 37 932 ORA-00932: expression is of data type DTYRID, which is incompatible with expected data type NUMBER
+  DISPLAY 6 (5, 2) ROWID rc -1 ind 77 rlen 0 b'777777' 932 ORA-00932: expression is of data type DTYRID, which is incompatible with expected data type NUMBER
+  FLOAT 8  ROWID rc -1 ind 77 rlen 0 37 37 37 37 37 37 37 37 932 ORA-00932: expression is of data type DTYRID, which is incompatible with expected data type NUMBER
+  INTEGER 2  TO_CLOB('12') rc -1 ind 77 rlen 0 37 37 932 ORA-00932: expression is of data type CLOB, which is incompatible with expected data type NUMBER
+  DECIMAL 3 (5, 2) TO_CLOB('12') rc -1 ind 77 rlen 0 37 37 37 932 ORA-00932: expression is of data type CLOB, which is incompatible with expected data type NUMBER
+  DISPLAY 6 (5, 2) TO_CLOB('12') rc -1 ind 77 rlen 0 b'777777' 932 ORA-00932: expression is of data type CLOB, which is incompatible with expected data type NUMBER
+  FLOAT 8  TO_CLOB('12') rc -1 ind 77 rlen 0 37 37 37 37 37 37 37 37 932 ORA-00932: expression is of data type CLOB, which is incompatible with expected data type NUMBER
+--- C09 a number beyond a float, and the largest of a double
+  FLOAT 4  1E100 rc -1 ind 77 rlen 0 37 37 37 37 1426 ORA-01426: numeric overflow
+  FLOAT 4  -1E100 rc -1 ind 77 rlen 0 37 37 37 37 1426 ORA-01426: numeric overflow
+  FLOAT 4  1E-100 rc -1 ind 77 rlen 0 37 37 37 37 1426 ORA-01426: numeric overflow
+  FLOAT 8  9.9E125 rc 0 ind 0 rlen 8 21 b3 f5 65 6a 66 17 5a 
+  FLOAT 8  BINARY_DOUBLE_INFINITY rc 0 ind 0 rlen 8 40 a0 14 c4 ec a2 17 5a 
+  FLOAT 8  CAST(1/3 AS BINARY_DOUBLE) rc 0 ind 0 rlen 8 54 55 55 55 55 55 d5 3f 
+--- C17 numbers into characters
+  CHARF 8  .5 rc 0 ind 0 rlen 2 b'.5777777' 
+  VARCHAR2 8  .5 rc 0 ind 0 rlen 2 b'.5777777' 
+  CHARF 8  -.5 rc 0 ind 0 rlen 3 b'-.577777' 
+  VARCHAR2 8  -.5 rc 0 ind 0 rlen 3 b'-.577777' 
+  CHARF 8  0 rc 0 ind 0 rlen 1 b'07777777' 
+  VARCHAR2 8  0 rc 0 ind 0 rlen 1 b'07777777' 
+  CHARF 8  12.50 rc 0 ind 0 rlen 4 b'12.57777' 
+  VARCHAR2 8  12.50 rc 0 ind 0 rlen 4 b'12.57777' 
+  CHARF 8  100 rc 0 ind 0 rlen 3 b'10077777' 
+  VARCHAR2 8  100 rc 0 ind 0 rlen 3 b'10077777' 
+  CHARF 8  1E-20 rc 1 ind 21 rlen 8 b'.0000000' 24345 ORA-24345: A Truncation or null fetch error occurred
+  VARCHAR2 8  1E-20 rc 1 ind 21 rlen 8 b'.0000000' 24345 ORA-24345: A Truncation or null fetch error occurred
+  CHARF 8  1E40 rc 1 ind 41 rlen 8 b'10000000' 24345 ORA-24345: A Truncation or null fetch error occurred
+  VARCHAR2 8  1E40 rc 1 ind 41 rlen 8 b'10000000' 24345 ORA-24345: A Truncation or null fetch error occurred

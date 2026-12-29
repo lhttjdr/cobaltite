@@ -29,9 +29,33 @@ pub struct Flow {
     pub reaches: Vec<Reached>,
     /// The statements which read (`false`) or wrote (`true`) bytes for which they found no place, so that no item is known.
     pub without_place: Vec<(usize, bool)>,
+    /// Reads of a place which the list of checks does not have for what was executed.
+    pub unlisted: Vec<Unlisted>,
     /// The run was too long to be recorded to its end.
     pub is_cut: bool,
 }
+
+/// An operation, the end of a block or a condition read a place for which `cobaltite_ir::undefined` or `cobaltite_ir::unknown`
+/// has no check there (design/checks-of-operations.md).
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct Unlisted {
+    pub site: usize,
+    /// The variant of the IR, such as `Write`.
+    pub of: String,
+    /// `defined` or `known`.
+    pub check: &'static str,
+    /// Which part of the statement read it, for a part whose reads the list does not have ([`AFTER`], [`RETURNING`], [`STORAGE`]); else empty.
+    pub role: &'static str,
+    /// The place, in brackets if it is no item of the program, as the record area of a file.
+    pub name: String,
+}
+
+/// The statement was done, and puts there what came of it: FILE STATUS, RELATIVE KEY, the lengths.
+const AFTER: &str = "after";
+/// Where the item after GIVING or RETURNING is.
+pub(crate) const RETURNING: &str = "returning";
+/// Storage which a statement or a routine looks at itself, as only it knows how much of it it reads.
+pub(crate) const STORAGE: &str = "storage";
 
 /// The bytes of an item, as the statement of a program names them.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
@@ -85,6 +109,7 @@ const NONE: u32 = u32::MAX;
 
 /// A place which the statement has found.
 struct Found {
+    place: Key,
     at: Range<usize>,
     program: usize,
     item: Option<usize>,
@@ -92,6 +117,22 @@ struct Found {
     area: Area,
     /// Where the area starts.
     base: usize,
+}
+
+/// Which place of the IR it is, for one of an item any place of this item with the same description: a function which goes through a
+/// table makes places of its own.
+type Key = (Option<usize>, usize, usize);
+
+fn key(place: &Place) -> Key {
+    (place.item, std::rc::Rc::as_ptr(&place.kind).addr(), if place.item.is_some() { 0 } else { place.address })
+}
+
+/// The checks which the lists have for what is executed.
+struct Listed {
+    depth: usize,
+    of: String,
+    defined: Vec<Key>,
+    known: Vec<Key>,
 }
 
 /// A program which has not come back.
@@ -120,6 +161,10 @@ struct Recorder {
     uses: HashSet<Used>,
     reaches: HashSet<Reached>,
     without_place: HashSet<(usize, bool)>,
+    listed: Option<Listed>,
+    /// The role of what is read now ([`Unlisted::role`]).
+    role: &'static str,
+    unlisted: HashSet<Unlisted>,
     /// While the number of occurrences of a table is looked up.
     is_counting: bool,
     is_cut: bool,
@@ -137,6 +182,17 @@ fn same_text(a: &Position, b: &Position) -> bool {
             (Some(a), Some(b)) => same(a, b),
             _ => false,
         }
+}
+
+/// The statement of the program whose operation has this position, by where it starts.
+pub fn statement_of(program: &Program, position: &Position) -> Position {
+    let statements: Vec<(Position, Position)> = program.statements.iter().map(|s| (s.position.clone(), s.end.clone())).collect();
+    statement_at(&statements, position).clone()
+}
+
+/// The bytes which a place of the program `of` can have, with all occurrences of its tables, as a run would name them.
+pub fn named(programs: &[Program], of: usize, place: &Place) -> Named {
+    Named { program: owner(programs, of, place), item: place.item, name: place.name.clone(), area: own(place.area), at: place.extent() }
 }
 
 /// Where the innermost statement around a position starts: an operation can be of a phrase of its statement.
@@ -176,6 +232,7 @@ impl Recorder {
     /// The statement which is executed next, in a program which so many others wait for.
     fn at(&mut self, program: usize, depth: usize, position: &Position) {
         let site = self.site(program, position);
+        self.role = "";
         self.levels.truncate(depth + 1);
         // XCTL and the like put another program into the place of one.
         if self.levels.get(depth).is_some_and(|l| l.program != program) {
@@ -256,6 +313,7 @@ impl Recorder {
         if at.is_empty() || !self.is_on() {
             return;
         }
+        self.look_in_lists(&at);
         self.writers.resize(size, NONE);
         let mut start = at.start;
         while start < at.end {
@@ -263,6 +321,21 @@ impl Recorder {
             let end = (start..at.end).find(|&i| self.writers[i] != writer).unwrap_or(at.end);
             self.read_of(writer, start..end);
             start = end;
+        }
+    }
+
+    /// Whether the lists of checks have the place which is read. Not for what a statement does after a program which it called has
+    /// come back.
+    fn look_in_lists(&mut self, at: &Range<usize>) {
+        let (Some(level), Some(listed)) = (self.levels.last(), &self.listed) else { return };
+        let mut found = level.found.iter().rev().filter(|f| f.at.start <= at.start && at.end <= f.at.end).peekable();
+        let Some(last) = found.peek().filter(|_| listed.depth + 1 == self.levels.len()) else { return };
+        let name = if last.item.is_some() { last.name.clone() } else { format!("({})", last.name) };
+        let places: Vec<Key> = found.map(|f| f.place).collect();
+        for (check, list) in [("defined", &listed.defined), ("known", &listed.known)] {
+            if !places.iter().any(|p| list.contains(p)) {
+                self.unlisted.insert(Unlisted { site: level.site as usize, of: listed.of.clone(), check, role: self.role, name: name.clone() });
+            }
         }
     }
 
@@ -316,7 +389,7 @@ impl Memory {
     pub(crate) fn recorded(&mut self) -> Flow {
         let Some(r) = self.recorder.take() else { return Flow::default() };
         let r = r.into_inner();
-        Flow { sites: r.sites, uses: joined(r.uses, |u| &mut u.named.at), reaches: joined(r.reaches, |f| &mut f.named.at), without_place: r.without_place.into_iter().collect(), is_cut: r.is_cut }
+        Flow { sites: r.sites, uses: joined(r.uses, |u| &mut u.named.at), reaches: joined(r.reaches, |f| &mut f.named.at), without_place: r.without_place.into_iter().collect(), unlisted: r.unlisted.into_iter().collect(), is_cut: r.is_cut }
     }
 
     /// Before each operation, and before the end of each block.
@@ -327,13 +400,49 @@ impl Memory {
         }
     }
 
+    /// What the lists of checks have for `what`, an operation, the end of a block or a condition, which is executed next: the places
+    /// which must not have undefined bytes, and those which have to be known.
+    #[inline]
+    pub(crate) fn listed<'p>(&self, depth: usize, what: &dyn std::fmt::Debug, lists: impl FnOnce() -> [Vec<&'p Place>; 2]) {
+        if let Some(r) = &self.recorder {
+            let [defined, known] = lists().map(|l| l.into_iter().map(key).collect());
+            r.borrow_mut().listed = Some(Listed { depth, of: variant(what), defined, known });
+        }
+    }
+
+    /// The same for a part of what is executed, which has a list of its own.
+    pub(crate) fn listed_within<'p, T>(&self, depth: usize, what: &dyn std::fmt::Debug, lists: impl FnOnce() -> [Vec<&'p Place>; 2], look: impl FnOnce() -> T) -> T {
+        let Some(r) = &self.recorder else { return look() };
+        let before = r.borrow_mut().listed.take();
+        self.listed(depth, what, lists);
+        let found = look();
+        r.borrow_mut().listed = before;
+        found
+    }
+
+    /// What is read meanwhile has this role ([`Unlisted::role`]).
+    pub(crate) fn during<T>(&self, role: &'static str, look: impl FnOnce() -> T) -> T {
+        let Some(r) = &self.recorder else { return look() };
+        let before = std::mem::replace(&mut r.borrow_mut().role, role);
+        let found = look();
+        r.borrow_mut().role = before;
+        found
+    }
+
+    /// The statement was done: what is read from here on is only for where its results go.
+    pub(crate) fn after(&self) {
+        if let Some(r) = &self.recorder {
+            r.borrow_mut().role = AFTER;
+        }
+    }
+
     /// Where a statement of the program at this depth has found a place, which is an item of the program `owner` says: of
     /// the one which called, when a program gives something back.
     #[inline]
     pub(crate) fn found(&self, depth: usize, place: &Place, base: usize, at: &Range<usize>, owner: impl FnOnce() -> usize) {
         if let Some(r) = &self.recorder {
             if let Some(level) = r.borrow_mut().levels.get_mut(depth) {
-                level.found.push(Found { at: at.clone(), program: owner(), item: place.item, name: place.name.clone(), area: own(place.area), base });
+                level.found.push(Found { place: key(place), at: at.clone(), program: owner(), item: place.item, name: place.name.clone(), area: own(place.area), base });
             }
         }
     }
@@ -437,6 +546,22 @@ impl DerefMut for Memory {
     fn deref_mut(&mut self) -> &mut Vec<u8> {
         &mut self.bytes
     }
+}
+
+/// The name of the variant: what its `Debug` writes first.
+fn variant(what: &dyn std::fmt::Debug) -> String {
+    struct Name(String);
+    impl std::fmt::Write for Name {
+        fn write_str(&mut self, s: &str) -> std::fmt::Result {
+            let name: &str = s.split(|c: char| !c.is_alphanumeric()).next().unwrap_or_default();
+            self.0 += name;
+            // The rest is not asked for.
+            if name.len() == s.len() { Ok(()) } else { Err(std::fmt::Error) }
+        }
+    }
+    let mut name = Name(String::new());
+    let _ = std::fmt::write(&mut name, format_args!("{what:?}"));
+    name.0
 }
 
 /// Those which differ only in their bytes, as the elements of a table, as one with all bytes from the first to the last.

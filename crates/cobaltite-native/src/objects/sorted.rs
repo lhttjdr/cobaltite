@@ -268,10 +268,8 @@ impl Ctx {
         // The INVOKE is executed again after it, and asks again.
         let uninitialized = classes.iter().rev().find(|&&k| !self.objects.initialized.contains(&k) && matches!(self.unit(k), UnitMeta::Class { initializes: true, .. }));
         if let Some(&k) = uninitialized {
-            self.objects.initialized.push(k);
-            self.load(k);
             self.objects.sortings.last_mut().expect("a sort waits").is_waiting = true;
-            return Ok((2 * self.meta.programs.len() + k) as i32);
+            return Ok(self.initialize(k));
         }
         let is_class = self.objects.all[receiver].is_class;
         let Some(method) = self.method_named(&classes, is_class, &message)? else {

@@ -22,6 +22,8 @@ Micro Focus 程序有 `#pid` 这样的数据名，并且读写的 JSON 或 XML �
 
 `#` 后面是数字的数据名，如 `#1st`，原来以 `not understood` 拒绝，现在可以运行：JSON 中的名字是 `1st`，XML 中是 `_1st`。
 
+`#` 位于名字的两个字符之间的写法，如 `a#c`，不是名字（HRLHLHCLANU002、HRLHLHCLANU005）。这样的程序和以前一样在运行之前被拒绝，现在的消息是 `A#C is no name: a # can only be before a data name`。请改写为 `a-c`。末尾的 `#`，如 `01 a# PIC 9.`，以 `A# is no name: a # can only be before a data name` 拒绝；如果有语句使用这个名字，如 `DISPLAY a#`，程序以语法错误 `Incomplete parse` 拒绝。
+
 ## 示例
 
 ```cobol

@@ -69,6 +69,8 @@ pub(crate) struct Program {
     /// [MF] OOCTRL(+W): the WORKING-STORAGE of a method is its Local-Storage Section (cyadir).
     pub has_local_working_storage: bool,
     pub locals: Vec<sem::BlockLocal>,
+    /// [MF] The parameters of the programs of the source unit which are not in a LINKAGE SECTION, see `ir::CopiedParameter`.
+    pub copied: Rc<HashSet<sem::ItemId>>,
 }
 
 impl Program {
@@ -119,6 +121,11 @@ impl Program {
     /// See `sem::Program::most_occurrences`.
     pub fn most_occurrences(&self, item: sem::ItemId) -> Option<u64> {
         self.items[item].most_occurrences()
+    }
+
+    /// Whether a record is one which the callers of its program set: of the LINKAGE SECTION, or a parameter in another one.
+    pub fn is_given(&self, record: sem::ItemId) -> bool {
+        self.items[record].section == sem::Section::Linkage || self.copied.contains(&record)
     }
 
     /// Whether this item is a binary one whose bytes can hold more than its PICTURE.
@@ -174,6 +181,8 @@ pub(crate) fn programs(model: &sem::Model, lowered: &mut [ir::Program], first: u
         }
         let (items, conditions, indexes) = (Rc::new(items), Rc::new(conditions), Rc::new(indexes));
         let filled: Rc<RefCell<HashSet<sem::ItemId>>> = Rc::default();
+        let copied = members.iter().filter_map(|&m| places[m].map(|i| (m, i)));
+        let copied: Rc<HashSet<sem::ItemId>> = Rc::new(copied.flat_map(|(m, i)| lowered[i].copied_parameters.iter().map(move |c| (m, c.item))).map(|(m, i)| before[m].items + i).collect());
         for &m in &members {
             let Some(own) = places[m].map(|i| &lowered[i]) else { continue };
             let p = &all[m];
@@ -238,6 +247,7 @@ pub(crate) fn programs(model: &sem::Model, lowered: &mut [ir::Program], first: u
                     .collect(),
                 implicit: p.uses.iter().filter(|u| u.implicit).map(|u| u.item + start.items).collect(),
                 filled: filled.clone(),
+                copied: copied.clone(),
                 pictures: p.pictures.clone(),
                 is_little_endian: own.rules.is_little_endian,
                 cuts_binaries: own.rules.cuts_binaries,
@@ -253,13 +263,20 @@ pub(crate) fn programs(model: &sem::Model, lowered: &mut [ir::Program], first: u
             });
         }
     }
+    let around = |m: usize| std::iter::successors(Some(m), |&i| all[i].parent);
+    let externals: Vec<usize> = places.iter().map(|place| place.map_or(0, |i| lowered[i].externals.len())).collect();
     for (m, l) in (0..all.len()).filter(|&m| places[m].is_some()).zip(lowered.iter_mut()) {
         for b in &mut l.based {
             b.record += before[m].items;
         }
+        for c in &mut l.copied_parameters {
+            c.item += before[m].items;
+        }
         for_each_place(l, &mut |p: &mut Place| {
             let up = match p.area {
                 Area::Outer(up) | Area::OuterParameter(up, _) | Area::OuterBased(up, _) => up,
+                // It can be of a program around this one, or of the class: each has those of the programs around it first.
+                Area::External(n) => around(m).skip(1).take_while(|&i| n < externals[i]).count(),
                 _ => 0,
             };
             let owner = (0..up).fold(m, |i, _| all[i].parent.expect("there are as many"));
@@ -378,6 +395,10 @@ fn operation(o: &mut Operation, f: Change) {
             expression(lines, f);
             text.iter_mut().for_each(|t| place(t, f));
         }
+        Operation::Shares { pairs, .. } => pairs.iter_mut().for_each(|p| {
+            place(&mut p.a, f);
+            place(&mut p.b, f);
+        }),
         Operation::PrintPage { .. } | Operation::Fail(_) | Operation::SaveFrame(_) | Operation::RestoreFrame(_) => {}
         Operation::Accept { to, .. } | Operation::Fill { to, .. } => place(to, f),
         Operation::Display { items, .. } | Operation::Cancel { programs: items } => {
@@ -399,7 +420,7 @@ fn operation(o: &mut Operation, f: Change) {
             pointer.iter_mut().chain(tally).for_each(|p| place(p, f));
         }
         Operation::Tally { item, phrases } => {
-            place(item, f);
+            operand(item, f);
             for (p, counter) in phrases {
                 phrase(p, f);
                 place(counter, f);
@@ -429,7 +450,7 @@ fn operation(o: &mut Operation, f: Change) {
         Operation::Alter { .. } => {}
         Operation::Open { .. } | Operation::Close { .. } | Operation::Read { .. } | Operation::Delete { .. } => {}
         Operation::Start { .. } | Operation::SortBegin { .. } | Operation::SortUsing { .. } => {}
-        Operation::SortRecords { .. } | Operation::SortGiving { .. } | Operation::SortEnd { .. } => {}
+        Operation::SortRecords { .. } | Operation::SortGiving { .. } | Operation::SortDeclared { .. } | Operation::SortEnd { .. } => {}
         Operation::Return { .. } => {}
         Operation::Sql(s) => {
             let mapped = s.map(&mut |p| {

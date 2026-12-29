@@ -396,13 +396,13 @@ why = "the pages say only that such a statement cannot be executed with EXECUTE 
 name = "unspecified.sql.openesql-dynamic-text-not-allowed"
 class = "unknown"
 scope = "MF"
-what = "dynamic SQL of OpenESQL through ODBC with what the pages say it cannot have: a text of PREPARE with SELECT INTO, a host variable or a comment, one of EXECUTE IMMEDIATE with SELECT INTO, a host variable or a parameter marker, and EXECUTE or OPEN of a prepared statement with another number of host variables in USING than it has parameter markers"
-searched = "Visual COBOL 12.0 OpenESQL: PREPARE jmt1742952515913, EXECUTE IMMEDIATE ezh1742952515167, EXECUTE xhp1742952515067, OPEN xth1742952515813; messages, SQLCODE Values hqm1742952528237 (-19199 \"ESQL Keyword(s) detected in PREPARE/EXECUTE IMMEDIATE statement\" lists no keywords, -19313 \"Too few host variables\" says not when it comes); Visual COBOL 11.0 HRDBRHESQL0M, HRDBRHESQL0H, HRDBRHESQL0G, HRDBRHESQL0L; Server Express 5.1 WrapPack 2 and 4.0 SP2 dbdyna.htm; docs/evidence/sql.md, points of EXEC SQL (ledger T0510)"
+what = "dynamic SQL of OpenESQL, through ODBC or with the answer `other-sql`, with what the pages say it cannot have: a text of PREPARE with SELECT INTO, a host variable or a comment, one of EXECUTE IMMEDIATE with SELECT INTO, a host variable or a parameter marker, and EXECUTE or OPEN of a prepared statement with another number of host variables in USING than it has parameter markers"
+searched = "Visual COBOL 12.0 OpenESQL: PREPARE jmt1742952515913, EXECUTE IMMEDIATE ezh1742952515167, EXECUTE xhp1742952515067, OPEN xth1742952515813; messages, SQLCODE Values hqm1742952528237 (-19199 \"ESQL Keyword(s) detected in PREPARE/EXECUTE IMMEDIATE statement\" lists no keywords, -19313 \"Too few host variables\" says not when it comes); Visual COBOL 11.0 HRDBRHESQL0M, HRDBRHESQL0H, HRDBRHESQL0G, HRDBRHESQL0L; Server Express 5.1 WrapPack 2 and 4.0 SP2 dbdyna.htm; the web; docs/evidence/sql.md, points of EXEC SQL (ledger T0510)"
 values = ["as-written"]
 
 [USQ064.unguaranteed]
 value = "as-written"
-why = "the pages say what the text and USING cannot have or must match, and not what the program gets otherwise; Cobaltite sends the text and the host variables to the driver as they are, which then answers"
+why = "the pages say what the text and USING cannot have or must match, and not what the program gets otherwise; Cobaltite sends the text and the host variables to the driver as they are, which then answers, or gives what `other-sql` says"
 
 [USQ065]
 name = "unspecified.sql.openesql-prepared-at-another-connection"
@@ -431,7 +431,7 @@ why = "no page of Pro*COBOL says what a statement after RELEASE gives (3-1, 3-11
 name = "unspecified.sql.openesql-set-connection-unknown"
 class = "unknown"
 scope = "MF"
-what = "SET CONNECTION of OpenESQL through ODBC to a name of no connection, for which both -19701 and -19702 fit"
+what = "SET CONNECTION of OpenESQL to a name of no connection, or a statement AT such a name, for which both -19701 and -19702 fit"
 searched = "Visual COBOL 12.0 OpenESQL: SET CONNECTION yfj1742952516683, CONNECT bcj1764777205979; messages, SQLCODE Values hqm1742952528237 (-19701 \"NULL connection name\" or \"Connection name not found\", -19702 \"Connection name not found\" or \"Attempt to close non-existent connection\", both for \"a program refers to a connection which does not exist\"); SET CONNECTION HRDBRHESQL0W of Visual COBOL 3.0 to 11.0 and Enterprise Developer 2.1 to 11.0 (no error named); Net Express 4.0 dbesql.htm; docs/evidence/sql.md, points of EXEC SQL (ledger T0511)"
 values = ["minus-19701"]
 
@@ -588,8 +588,8 @@ searched = "Visual COBOL 12.0: SQLSTATE fne1742952527671 (the message of a warni
 name = "unspecified.sql.openesql-cut-and-other-warning"
 class = "unknown"
 scope = "MF"
-what = "a statement of OpenESQL which cuts a value to fit its host variable and also gives another SQLCODE or warning, as +1, 21000 and SQLWARN4 of a SELECT INTO of more than one row"
-searched = "Visual COBOL 12.0: iaf1742952518103 (one SQLCODE, SQLSTATE and the SQLWARN flags), fne1742952527671; Visual COBOL 11.0: SELECT INTO HRDBRHESQL0T and HRDBRHSQLO0B (21000, SQLWARN4), HRDBRHESQL15, HRDBRHESQL16; no page says which SQLCODE and SQLSTATE come when both apply; docs/evidence/sql.md, points of EXEC SQL (ledger T0512)"
+what = "a statement of OpenESQL which cuts a value to fit its host variable, or gets a NULL without an indicator in a FETCH, and also gives another SQLCODE or warning, as +1, 21000 and SQLWARN4 of a SELECT INTO of more than one row"
+searched = "Visual COBOL 12.0: iaf1742952518103 (one SQLCODE, SQLSTATE and the SQLWARN flags), fne1742952527671; Visual COBOL 11.0: SELECT INTO HRDBRHESQL0T and HRDBRHSQLO0B (21000, SQLWARN4), HRDBRHESQL15, HRDBRHESQL16; FETCH wyi1742952484157 of 12.0 (a NULL without an indicator: 0 or -19425, 22002, SQLWARN2, and nothing of another warning); no page says which SQLCODE and SQLSTATE come when both apply; the web; docs/evidence/sql.md, points of EXEC SQL (ledger T0512)"
 
 [USQ085]
 name = "unspecified.sql.openesql-select-into-tables-more-rows"
@@ -822,6 +822,36 @@ scope = "MF"
 what = "what the host variables of the return value and the output parameters of a stored procedure of OpenESQL get at CLOSE of the cursor of its call when it gives no row, or more than one, for them, as a function of PostgreSQL which returns a set"
 searched = "Visual COBOL 12.0: OPEN xth1742952515813, Working with Stored Procedures and Result Sets yiw1742952217328, CALL iaq1742951816041; HRDBRHESQL0L of 5.0 to 11.0 (CLOSE updates the output host variables of a procedure which gives a return value, output parameters or both and a result set), HRDBRHESQL05 and BKDBDBESQLS017 of 11.0; dbesql.htm of Net Express 5.1; the web (docs/evidence/sql.md, points of EXEC SQL, USQ114: Yahoo! JAPAN in English and Japanese the same pages and the known issue GUID-1F1C4505 of Enterprise Developer 2.3 Update 1, in Chinese nothing; Bing unrelated; Google no answer; DuckDuckGo a challenge)"
 
+# No measured level: Oracle Database Free gives no ORA-24348 for an UPDATE or DELETE without WHERE and ORA-24347 only with the rows of a query, but
+# which flags SQLLIB sets is no matter of the database.
+[USQ115]
+name = "unspecified.sql.sqlwarn-in-doubt"
+class = "unknown"
+scope = "SQL"
+what = "single flags of SQLWARN of Pro*COBOL: SQLWARN4 and SQLWARN5 after an UPDATE or DELETE without WHERE, executed or prepared, from 8.1 on; SQLWARN2 after an INSERT, UPDATE, DELETE, MERGE, CREATE TABLE ... AS SELECT or CREATE MATERIALIZED VIEW with a group function, and in Java after rows with a group function which come through DBMS_SQL; SQLWARN2 and SQLWARN5 after a warning of the database with the release 8.0; SQLWARN5 and SQLSTATE after a block which compiled an object with errors; and SQLWARN0 with any of them"
+searched = "Pro*COBOL Programmer's Guide 10.2, 5-8, 9-10 and E-66 (a warning for an unconditional update, in SQLWARN(5) or the fifth component), 8-9 (SQLWARN4 no longer in use, SQLWARN5 for CREATE, SQLWARN2 for NULLs left out by a group function; after a block only SQLCODE and SQLERRM), Table 8-4 (8-22); the same pages of 8.1.5, 19 and 26; 8.0.3 and 8.0.5, chapter 9 (SQLWARN2 and SQLWARN5 not in use, 9-20, and described, 9-25; SQLWARN4 for UPDATE and DELETE without WHERE); Pro*C/C++ Programmer's Guide 2.2 to 26 (sqlwarn[4]), Programmer's Guide to the Oracle Precompilers 9.2, 19 and 21 (the flag is set); ORA-24347 and ORA-24348 of the Error Messages manuals; the web; docs/evidence/sql.md, points of EXEC SQL (USQ115)"
+values = ["blank"]
+
+[USQ115.unguaranteed]
+value = "blank"
+why = "8-9 has no flag in use for an UPDATE or DELETE without WHERE, and the client of Oracle gives no warning for a group function in a statement which gets no rows; the flags stay blank, as they are without a warning; SQLSTATE is 00000 after a block"
+
+# No choice for USQ116: SQLWARN3 with the first host variables and an error are both on a page.
+[USQ116]
+name = "unspecified.sql.fewer-columns-than-host-variables"
+class = "unknown"
+scope = "SQL"
+what = "what a SELECT INTO or FETCH of Pro*COBOL with more host variables than the query has columns does"
+searched = "Pro*COBOL Programmer's Guide 10.2, 8-9 (SQLWARN3; the number of items returned is the lesser of the two), 5-5 (the numbers should be equal), Sample Program 8 (9-17: an Oracle error); the same in 8.0.5, 19 and 26; ORA-01007 of the Error Messages manuals (a variable not in the select list; in OCI from a define beyond it), which Oracle Database Free 23.26.4 gives to OCI; docs/evidence/sql.md, points of EXEC SQL (USQ116)"
+
+# No choice for USQ117: the row depends on how many rows were fetched ahead.
+[USQ117]
+name = "unspecified.sql.fetch-after-number-too-large"
+class = "unknown"
+scope = "SQL"
+what = "which row a FETCH of Pro*COBOL gets after one which ended at a row whose number its host variable cannot hold or whose text is no number for it"
+searched = "Pro*COBOL Programmer's Guide 10.2, 7-6 (processing stops at the row that caused the error), 8-8, 5-13 (PREFETCH), 4-31; the same in 19 and 26; OCI Programmer's Guide 19c, OCIStmtFetch2; Oracle Database Free 23.26.4 through OCI goes on at another row for each number of rows fetched ahead and of elements; docs/evidence/sql.md, points of EXEC SQL (USQ117)"
+
 [USQ118]
 name = "unspecified.sql.sqlerrd3-after-failure"
 class = "undefined"
@@ -861,6 +891,20 @@ source = "oracle-free"
 version = "23.26.4"
 value = "sqlwarn5"
 test = "apps/cobaltite-cli/tests/oracle.rs::the_units_of_plsql_which_a_program_makes_6_15_8_9"
+
+# How many rows an OPEN fetches ahead decides at which statement the error of a row comes. PREFETCH is followed for a cursor
+# of single rows; here are the cursors for which its rows are not known.
+[USQ121]
+name = "unspecified.sql.row-error-of-rows-fetched-ahead"
+class = "unknown"
+scope = "SQL"
+what = "at which statement a program of Pro*COBOL gets the error of a row where rows are fetched ahead and how many is not told: with a scrollable cursor, with MEMFORPREFETCH other than 0, and with a cursor from which FETCH statements for one row and FETCH statements for host tables take rows, or no FETCH of the program does"
+searched = "Pro*COBOL Programmer's Guide 10.2, 5-13 and 14-26 (PREFETCH, default 1; no effect for array fetches; off for LONG and LOB columns), 5-9, 5-10, 7-6; the same in 8.1.5 (5-20, 14-36), 19 and 26 (5.5.9, 5.6.3, 14.8.49, 14.8.50: MEMFORPREFETCH); OCI Programmer's Guide 19c, OCI_ATTR_PREFETCH_ROWS and OCI_ATTR_PREFETCH_MEMORY; Oracle Database Free 23.26.4 through OCI (design/probes/procobol-sqlca): an error comes at the call which fetches the batch, and a scrollable cursor hides it behind the end of the rows; docs/evidence/sql.md, points of EXEC SQL (USQ121)"
+values = ["at-the-fetch"]
+
+[USQ121.unguaranteed]
+value = "at-the-fetch"
+why = "the rows are fetched when they are wanted, so that the error is that of the FETCH which gets the row; SQLLIB may give it at an earlier statement"
 
 [USQ122]
 name = "unspecified.sql.data-definition-executed-again"
@@ -909,6 +953,125 @@ values = ["last-written"]
 value = "last-written"
 why = "no page says which value the host variable keeps (10.2, 9-22); Cobaltite takes that of the last place-holder in the text of the block to which the block gives a value"
 
+[USQ126]
+name = "unspecified.sql.prepared-at-another-connection"
+class = "unknown"
+scope = "ORACLE"
+what = "EXECUTE or DESCRIBE of a statement of Pro*COBOL, or OPEN of a cursor for it, at another connection than that of its PREPARE, as after a change of the host variable of AT in DECLARE STATEMENT or DECLARE CURSOR"
+searched = "Pro*COBOL Programmer's Guide 8.0.3 to 26 (10.2, 3-6, 9-21, E-21, E-55, E-56, with their examples, which prepare and execute at one database); Programmer's Guide to the Oracle Precompilers 1.8, 19 and 26; Pro*C/C++ 9.2, 19 and 26; the sample programs; Database Error Messages 10.2 and 19 (SQL-02122 is of a cursor which is open); the web (docs/evidence/sql.md, points of EXEC SQL, USQ126)"
+values = ["there"]
+
+[USQ126.unguaranteed]
+value = "there"
+why = "the statement is parsed and executed at the connection which AT names now, as AT tells where a statement is executed (Pro*COBOL Programmer's Guide 10.2, 3-6, 9-21); whether SQLLIB does it without a PREPARE there no page says"
+
+[USQ127]
+name = "unspecified.sql.prepared-before-commit-mode-ansi"
+class = "unknown"
+scope = "ORACLE"
+what = "EXECUTE or DESCRIBE of a statement of Pro*COBOL which is no query, or OPEN of a cursor for it, after its PREPARE and the end of a transaction at its connection, without another PREPARE, with MODE=ANSI"
+searched = "Pro*COBOL Programmer's Guide 8.0.3 to 26 (10.2, 9-10: \"If you have not specified MODE=ANSI, you need not re-prepare the SQL statement after a COMMIT or ROLLBACK\"; E-55; C-6, C-8; 14-11, 14-16, 14-22) and the Japanese editions; Programmer's Guide to the Oracle Precompilers 1.8, 19 and 26 and Pro*C/C++ 9.2, 19 and 26, which have the sentence without the condition; the sample programs; Database Error Messages 10.2 and 19; the web (docs/evidence/sql.md, points of EXEC SQL, USQ127)"
+values = ["executed"]
+
+# That a database keeps a parsed statement after a COMMIT would not show what SQLLIB does with MODE=ANSI, so no value is measured.
+[USQ127.unguaranteed]
+value = "executed"
+why = "the statement is executed as without MODE=ANSI: a statement \"is prepared only once, but can be executed any number of times\" (Pro*COBOL Programmer's Guide 10.2, E-55), and no page names an error; the guide says only of the other modes that no other PREPARE is needed (9-10)"
+
+[USQ128]
+name = "unspecified.sql.decimal-of-sqlda-with-more-decimals"
+class = "unknown"
+scope = "SQL"
+what = "what a DECIMAL (7) of an SQLDA of Pro*COBOL Method 4 gets for a number with more decimals than its format has: the number rounded, or cut, at the scale of the format"
+searched = "Pro*COBOL Programmer's Guide 10.2, 11-7 and 11-8 (SELDFMT, which sends to 11-14 for the scale), 11-14 (the scale tells where rounding will occur, 3.456 becomes 3.46, of the scale of a column), 4-5 (a DECIMAL is truncated to the declared length); the same in 8.0.3 to 26 and in the Programmer's Guide to the Oracle Precompilers 1.8, chapter 4; Programmer's Guide to the Oracle Call Interface 7.3, chapter 3, PACKED DECIMAL (only significant digits); docs/evidence/sql.md, points of EXEC SQL (USQ128)"
+values = ["rounded"]
+
+[USQ128.unguaranteed]
+value = "rounded"
+why = "11-14 says of a scale that the value is rounded there; SQLLIB may cut it, as 4-5 says of a DECIMAL"
+
+[USQ129]
+name = "unspecified.sql.prepared-executed-release-cursor"
+class = "unknown"
+scope = "ORACLE"
+what = "EXECUTE or DESCRIBE of a prepared statement of Pro*COBOL, or OPEN of a cursor for it, which was executed with RELEASE_CURSOR=YES after its PREPARE, or whose cursor was opened with it and closed, without another PREPARE"
+searched = "Pro*COBOL Programmer's Guide 8.1.6 to 26 (10.2, 9-4: \"the statement has to be prepared again before each execution\"; C-6, C-8, C-9; 14-6, 14-7, 14-16, 14-26) and the Japanese editions; those of 8.0.3 to 8.1.5 and the Programmer's Guide to the Oracle Precompilers 1.8, which let it be executed many times; Pro*C/C++ 9.2; the sample programs and readme files; Database Error Messages 10.2 and 19; the web in English, Japanese and Chinese (docs/evidence/sql.md, points of EXEC SQL, USQ129)"
+values = ["executed"]
+
+# That a database keeps a parsed statement as long as its cursor would not show what SQLLIB does with RELEASE_CURSOR=YES, so no value is measured.
+[USQ129.unguaranteed]
+value = "executed"
+why = "the statement is executed as with RELEASE_CURSOR=NO: a statement \"is prepared only once, but can be executed any number of times\" (Pro*COBOL Programmer's Guide 10.2, E-55), and no page names an error; with RELEASE_CURSOR=YES the guide asks for another PREPARE before each execution (9-4)"
+
+[USQ133]
+name = "unspecified.sql.execute-of-a-query"
+class = "unknown"
+scope = "ORACLE"
+what = "EXECUTE or EXECUTE IMMEDIATE of Pro*COBOL whose statement is a query, which the guides say it must not be"
+searched = "Pro*COBOL Programmer's Guide 8.0.3 to 26 (10.2, 9-3, 9-6, 9-10: the statement \"must not be a query\", \"cannot be a query\"; 9-21; E-29, E-31, E-32) and the Japanese editions; Programmer's Guide to the Oracle Precompilers 1.8, 19 and 26; Pro*C/C++ 9.2, 19 and 26; the readme files and release notes; the sample programs, of which 6 and 7 execute no query; Database Error Messages 8.0.5, 10.2 and 19 (no message of SQLLIB for it; ORA-24374 is of an OCI program which executes with a row count and has defined no output variables); the web in English, Japanese and Chinese (docs/evidence/sql.md, points of EXEC SQL, USQ133)"
+values = ["discarded"]
+
+# That a database executes a query without a fetch would not show what SQLLIB does with it, so no value is measured.
+[USQ133.unguaranteed]
+value = "discarded"
+why = "the query is executed and none of its rows is fetched, as OPEN and CLOSE of a cursor for it do, with SQLCODE 0; no page says that Pro*COBOL does so, nor names an error"
+
+[USQ134]
+name = "unspecified.sql.execute-using-tables-and-items"
+class = "unknown"
+scope = "ORACLE"
+what = "EXECUTE of Pro*COBOL whose USING has host tables beside host variables which are none, without ARRAYLEN ... EXECUTE"
+searched = "Pro*COBOL Programmer's Guide 8.0.3 to 26 (10.2, E-30: the host variables \"must be either all scalars or all arrays\", in every edition; 9-11: \"all must be arrays. Otherwise, only one record is then processed\", from 8.1.6 on, which can mean one record for tables beside single items or for single items only, up to 8.1.5 without the second sentence; 7-10 of INSERT, UPDATE and DELETE) and the Japanese editions; Programmer's Guide to the Oracle Precompilers 1.8, 19 and 26 and Pro*C/C++ 9.2, 19 and 26, which have \"all must be arrays\" only; the sample programs, of which 7 has EXECUTE ... USING with single items only; the web in English, Japanese and Chinese (docs/evidence/sql.md, points of EXEC SQL, USQ134)"
+values = ["first-elements"]
+
+# What a database gets depends on what SQLLIB binds, so no value is measured.
+[USQ134.unguaranteed]
+value = "first-elements"
+why = "one record is processed, of the single items and the first element of each table, as INSERT with both in VALUES does (Pro*COBOL Programmer's Guide 10.2, 7-10); no page says that EXECUTE does so"
+
+[USQ135]
+name = "unspecified.sql.openesql-record-fraction"
+class = "unknown"
+scope = "MF"
+what = "of how many digits the fraction of a second is which the item -FRAC of SQL TYPE IS TIMESTAMP-RECORD or TIMESTAMP-OFFSET-RECORD of OpenESQL gets, where it is not 0"
+searched = "Visual COBOL 12.0: TIMESTAMP-RECORD rkz1742952528124 (sent \"left justified\", 678000000 for 678, and \"right justified when returned from a SELECT or FETCH statement\", without the number of digits), TIMESTAMP-OFFSET-RECORD iht1742952544101, SQL/COBOL Data Type Mappings uie1742952528511, DESCRIBEDTREC GUID-D9FDAD96; the same pages of Visual COBOL 9.0 and Enterprise Developer 2.1 to 12.0; dbdtyp.htm of Server Express 2.2 to 5.1 and Net Express 4.0 to 6.0, whose example only inserts, and whose note in Net Express 6.0 has a value of six digits only, 123456, which .NET gives as 123000; docs/evidence/sql.md, points of EXEC SQL (USQ135)"
+values = ["digits-of-the-value"]
+
+[USQ135.unguaranteed]
+value = "digits-of-the-value"
+why = "the digits which the value has, as a whole number: .678 is 678, which is \"right justified\" (rkz1742952528124); a value which comes as .678000 is 678000, as Net Express 6.0 has 123000 with its zeros (dbdtyp.htm)"
+
+[USQ136]
+name = "unspecified.sql.openesql-record-offset-minutes"
+class = "unknown"
+scope = "MF"
+what = "whether the item -TZ-MIN of SQL TYPE IS TIMESTAMP-OFFSET-RECORD of OpenESQL gets the minutes of an offset before UTC, as -02:30, with a sign"
+searched = "Visual COBOL 12.0: TIMESTAMP-OFFSET-RECORD iht1742952544101 (both items of the offset are PIC S9(4) COMP-5), TIMESTAMP-OFFSET jvj1742952544020, the format of the text obn1742952541195; GUID-9D145A42 of Enterprise Developer 2.1 to 11.0; docs/evidence/sql.md, points of EXEC SQL (USQ136)"
+values = ["sign-of-the-hour"]
+
+[USQ136.unguaranteed]
+value = "sign-of-the-hour"
+why = "as SQL_SS_TIMESTAMPOFFSET_STRUCT of the ODBC driver of SQL Server has it (Microsoft, Type support, ODBC Date and Time), whose items have the order and the types of the record; no page of Micro Focus says that the record is that structure; -02:30 is -2 and -30, -00:30 is 0 and -30"
+
+# Two codes of OpenESQL itself, for which no source may be measured.
+[USQ130]
+name = "unspecified.sql.openesql-no-current-connection"
+class = "unknown"
+scope = "MF"
+what = "a statement of OpenESQL without AT after the current connection ended while others are open: which connection is current then, if any, and which SQLCODE the statement gets"
+searched = "Visual COBOL and Enterprise Developer 12.0 OpenESQL: DISCONNECT iij1742952484981 (\"The current connection is either the most recent connection established by a CONNECT statement or a subsequent connection set by a SET CONNECTION statement\"), CONNECT bcj1764777205979, SET CONNECTION yfj1742952516683, COMMIT vky1742952484548, SET :h = CURRENT CONNECTION dvh1742952516867 (NONE \"if there is no current open connection\"); messages, SQLCODE Values hqm1742952528237 (-19701 is for no connection or \"after all connections have been disconnected\"); every page with \"current connection\" of Enterprise Developer 10.0 to 12.0 in English and Japanese; the web; docs/evidence/sql.md, points of EXEC SQL"
+
+[USQ131]
+name = "unspecified.sql.openesql-prepared-before-disconnect"
+class = "unknown"
+scope = "MF"
+what = "EXECUTE or DESCRIBE of a statement of OpenESQL whose connection ended after its PREPARE, or OPEN of a cursor for it, after a new CONNECT and without another PREPARE"
+searched = "Visual COBOL and Enterprise Developer 12.0 OpenESQL: PREPARE jmt1742952515913, EXECUTE xhp1742952515067, DISCONNECT iij1742952484981 (tells only that all cursors are closed), CONNECT bcj1764777205979, RESET CONNECTION epa1742952516327; messages, SQLCODE Values hqm1742952528237; the web; docs/evidence/sql.md, points of EXEC SQL"
+
 [retired]
 USQ013 = "RETURNING ... INTO of no row: no place reaches it, as UPDATE and DELETE of no row end with NOT FOUND first, INSERT ... SELECT takes no RETURNING (ORA-03049) and INSERT ... VALUES returns its row; only MERGE returns no row without an error on Oracle Database Free 23ai, whose RETURNING the grammar does not take (T0362, 2026-12-24)"
 USQ027 = "a statement with RETURNING ... INTO executed with INTO DESCRIPTOR: the guide tells it (10.2, 10-18: INTO DESCRIPTOR names the descriptor of the variables in the RETURNING clause), and it is executed"
+
+# The names which they had: a setting which still has one is told why it went away.
+[retired-names]
+"unspecified.sql.returning-no-row" = "USQ013"

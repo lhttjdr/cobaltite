@@ -497,3 +497,21 @@ The 55 places of CICS and DL/I in [unspecified-inventory.tsv](../unspecified-inv
   - What the description does not tell: the START requests of a remote system (`UCI011`), local queuing of START NOCHECK (`UCI012`), the order of roots of a database (`UDL002`, `UDL003`).
   - The bytes of the load module of a program of the run (`UCI027`).
 - **Tests**: `points_of_cics_and_dli_are_these`, `cics_points_are_refused_at_every_level` (cobaltite-rules, `tests/unspecified_cics.rs`); `default_actions_of_conditions_sc33_0514_2`, `points_no_manual_settles_dfhp473` and the refusals pinned with `point` (cobaltite-interp, `tests/cics.rs`).
+
+<a id="cics-and-dli-short-concatenated-key"></a>
+## EXEC DLI: an area shorter than the concatenated key
+
+**KEYFEEDBACK is settled: the key is cut. For KEYS no page tells what a shorter key does, so it is the point `UDL004`.**
+
+- KEYFEEDBACK: "If the area is not long enough, the key is truncated" (EXEC DLI Commands for CICS and IMS, IMS 9, SC18-7811-02, p. 38; the same at every Get command). DIBKFBL then "indicates the actual length of the full concatenated key" (p. 8). IMS 10 Application Programming Guide, SC18-9698-01, pp. 326 and 327, says both too. CICS/MVS 2.1.2 (SC33-0512-1, p. 105) has the key truncated as well, but DIBKFBL as "the actual length of the key returned to the KEYFEEDBACK area"; the later manuals are clear, and count.
+- KEYS and KEYLENGTH, read without an answer:
+  - SC18-7811-02 p. 40: KEYLENGTH "Specifies the length of the concatenated key when you use the KEYS option", optional for IBM COBOL; nothing on another length. The same text in IMS 13 Application Programming APIs, SC19-3647-01.
+  - The examples in COBOL, PL/I and assembler of SC18-7811-02 and of SC18-9698-01 (pp. 306 to 310): `KEYS(CONKEYB) KEYLENGTH(8)` with a key of 8 bytes, never a shorter one.
+  - SC18-7811-02 p. 103: KEYS is the option for the command code C. The page of that command code (SC19-3647-01, p. 215) has the key within parentheses, and no word on a short one.
+  - The status AJ (IMS/ESA 6 Messages and Codes, GC26-8739-05, p. 1021): for calls, "The specified size for the SSA is too small" among the reasons; for commands only an ISRT of a logical child with a path command. So AJ for a short KEYS would be a guess.
+  - CICS/MVS 2.1.2, SC33-0512-1, pp. 102 to 105, its examples with `KEYS(CONKEYB) KEYLENGTH(8)`, and SC33-0514-2: the syntax and that KEYS goes with the highest segment, no word on a short key.
+  - Enterprise Developer 11.0, GUID-32A6B455: the syntax only.
+- The web, in English, Japanese and Chinese (`EXEC DLI KEYS KEYLENGTH shorter than concatenated key`, `EXEC DLI KEYLENGTH 連結キー 状況コード AJ`, `EXEC DLI KEYLENGTH 连接键 状态码 AJ`, and the same for the command code C):
+  - Yahoo! JAPAN: the IBM pages above in other versions, and lists of status codes, whose AJ is "SSA specified for the call is invalid".
+  - Bing gave nothing on DL/I. Google and DuckDuckGo asked for a captcha. The browser of the search was not available.
+  - ibm.com/docs (IMS 12, 15.3 and 15.4) answered 403, so its page of AJ was not read.

@@ -1,0 +1,212 @@
+# CALL 会找到哪个程序
+
+`CALL` 找不到程序，或找到的程序与较早的 Cobaltite 不同，以及 `PROGRAM-ID` 中的 `AS` 或 `CANCEL` 被拒绝时，应该修改什么。
+
+相关：[CALL 因原型被拒绝时](calls.md) · [自己的规则文件](rule-files.md) · [规则](../execution/semantic-rules.md) · [文档目录](../README.md#文档目录)
+
+**只有下列源程序受影响：`PROGRAM-ID` 中有 `AS`；嵌套程序调用自己的名字；对不存在的程序执行 `SET … TO ENTRY`；在 Java 中，对尚未返回的程序执行 `CANCEL`，由 `entryCallback` 调用 `INITIAL` 程序，或有两个同名的程序。** 较早的 Cobaltite 忽略 `AS`。`AS` 的其他影响，例如指令 `MAPNAME` 会改变的名字，见 [AS 后带有名称的程序](calls.md#a-program-with-a-name-after-as)。
+
+| 源程序中有 | 方言 | 原来的结果 | 现在的结果 | 办法 |
+| --- | --- | --- | --- | --- |
+| `S2 AS "EXTY"` 和 `CALL "S2"` | 全部 | 调用了该程序 | `there is no program "S2"` | [调用 `"EXTY"`](calls.md#a-program-with-a-name-after-as) |
+| `S2 AS "EXTY"` 和 `CALL "EXTY"` | 全部 | 找不到程序，因此执行 `ON EXCEPTION` | 调用该程序 | 无需修改，除非这个 `CALL` 指的是另一个程序 |
+| 嵌套程序中有 `AS` | GnuCOBOL 以外 | 忽略 `AS` | 拒绝：`AS "…" in the PROGRAM-ID of …, which is in another program and cannot have it` | [去掉 `AS`](#as-in-a-contained-program) |
+| `S2 AS "EXTY"`，另有程序 `EXTY`，且有语句使用名字 `"EXTY"` | 全部 | 调用了 `EXTY` | 拒绝：`there are several programs EXTY` | [更改其中一个名字](#as-with-the-name-of-another-program) |
+| 同一程序的两个副本有相同的 `AS`，且有语句使用 `AS` 后的名字 | 全部 | 找不到程序，因此执行 `ON EXCEPTION` | 运行在该处停止：`there are several programs EXTY` | [只向命令提供一个副本](#without-as) |
+| 两个同名的程序，或两个同名的 `ENTRY` | 全部，在 Java 中 | 翻译被拒绝 | 与 `cobaltite run` 一样，只在使用该名字的语句处停止运行 | [更改其中一个名字](#without-as) |
+| 嵌套程序调用自己的名字 | 全部 | 见[该节](#a-contained-program-which-calls-its-own-name) | | |
+| 对不存在的程序执行 `SET … TO ENTRY` | Micro Focus | 运行在 `SET` 处停止 | 继续运行，到 `CALL` 该地址时停止 | [补上该程序](#set-to-entry-of-a-missing-program) |
+| 对尚未返回的程序执行 `CANCEL` | 全部，在 Java 中 | `CANCEL` 不起作用 | 与 `cobaltite run` 一样，运行在该处停止：`MAIN is cancelled before it came back`。对 IBM 来说，没有被动态 `CALL` 过的程序（例如主程序）保持不变 | 去掉该 `CANCEL` |
+| `entryCallback` 调用的 `INITIAL` 程序 | Micro Focus，在 Java 中 | 每次调用都保留上一次调用的值 | 与 `cobaltite run` 一样，每次调用都从初始值开始（HRLHLHPDFX02） | 无需修改。要保留这些值，请去掉 `INITIAL` |
+| 规则文件既没有 `extends`，也没有 `finding-programs` | 全部 | 程序会执行 | 带有嵌套程序的源程序被拒绝 | [补上这条规则](#a-rule-file-without-the-rule) |
+
+<a id="as-in-a-contained-program"></a>
+## 嵌套程序中的 AS
+
+**只有不在其他程序中的程序才能带有 `AS`**（Micro Focus：HRLHLHPDFX02）。这时，用 `AS` 后的名字能找到它。在 GnuCOBOL 中，嵌套程序也可以带有 `AS`。`INNER.cbl` 会被拒绝，什么都不执行：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       PROCEDURE DIVISION.
+           CALL "INNER"
+           STOP RUN.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. INNER AS "EXTI".
+       PROCEDURE DIVISION.
+           DISPLAY "found"
+           GOBACK.
+       END PROGRAM INNER.
+       END PROGRAM MAIN.
+```
+
+```sh
+cobaltite run --dialect MF INNER.cbl
+```
+
+```
+AS "EXTI" in the PROGRAM-ID of INNER, which is in another program and cannot have it
+```
+
+- **办法：** 去掉 `AS "EXTI"`。`CALL "INNER"` 保持不变。
+
+<a id="as-with-the-name-of-another-program"></a>
+## AS 后的名字与另一个程序相同
+
+**如果一个程序的名字与另一个程序 `AS` 后的名字相同，使用这个名字的语句会在运行之前被拒绝。** 一次运行中，不包含在其他程序中的两个程序不能同名（HRLHLHCLANU008），手册也没有说明这里指的是哪一个。如果名字在数据项中，运行到该语句时停止。`TWO.cbl`：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       PROCEDURE DIVISION.
+           DISPLAY "start"
+           CALL "EXTY"
+           STOP RUN.
+       END PROGRAM MAIN.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. S2 AS "EXTY".
+       PROCEDURE DIVISION.
+           DISPLAY "S2"
+           GOBACK.
+       END PROGRAM S2.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. EXTY.
+       PROCEDURE DIVISION.
+           DISPLAY "EXTY"
+           GOBACK.
+       END PROGRAM EXTY.
+```
+
+```sh
+cobaltite run --dialect MF TWO.cbl
+```
+
+```
+there are several programs EXTY
+```
+
+- **办法：** 要调用程序 `EXTY`，去掉 `AS "EXTY"`；或者更改其中一个名字。
+- 如果没有语句使用 `EXTY` 这个名字，这两个程序不会被拒绝。
+- 翻译成 Java 时，拒绝的语句与 `cobaltite run` 相同，其他的都不拒绝。
+
+<a id="without-as"></a>
+**没有 `AS` 时，两个同名的程序只在有语句使用这个名字的地方使运行停止**，在 Java 中也是如此：两个文件可以各自带有同一个程序的副本。`AS` 相同的两个副本也算作这样的程序。运行之前，`check` 会指出每个这样的语句：
+
+```sh
+cobaltite check --json --for run,compile --dialect MF TWO.cbl
+```
+
+如果把 `TWO.cbl` 中的 `PROGRAM-ID. S2 AS "EXTY".` 换成 `PROGRAM-ID. EXTY.`，运行会显示 `start`，然后在 `CALL` 处停止，`check` 则给出 ID 为 `run.program.shared-name` 的警告：
+
+```
+there are several programs EXTY, so a run which gets to this statement ends there: two programs of a run which are not in others cannot have the same name (HRLHLHCLANU008)
+```
+
+- **办法：** 含有该程序的文件只向命令提供一个，或者更改其中一个程序的名字。
+- 对于包含在其他程序中的两个程序，警告给出另一个原因：它们在同一个编译单元中不能同名（HRLHLHPDFX02）。
+- 两个程序有同名的 `ENTRY` 时，运行以同样的方式停止，在 Java 中也是如此：`there are several entry points …`。
+
+<a id="a-contained-program-which-calls-its-own-name"></a>
+## 嵌套程序调用自己的名字
+
+**嵌套程序 `T` 中的 `CALL "T"` 是否找到 `T` 自己，取决于它是否递归**（HRLHLHCLANU008）。如果找不到自己，`CALL` 会找到同名的独立程序，或找不到程序。
+
+| 嵌套程序 | 方言 | 原来的结果 | 现在的结果 | 办法 |
+| --- | --- | --- | --- | --- |
+| 递归，没有 `COMMON` | GnuCOBOL 以外 | 调用独立的 `T`，或找不到程序 | 调用自己 | 要调用独立程序，请给它另一个名字 |
+| 有 `COMMON`，不递归 | GnuCOBOL 以外 | 运行停止：`T is called again before it came back, but it is not RECURSIVE` | 调用独立的 `T`；没有时，`there is no program "T"` | 如果应该调用自己，请使它成为递归程序 |
+| 两者都不是 | GnuCOBOL | 调用独立的 `T`，或找不到程序 | 调用自己，运行停止：`T is called again before it came back, but it is not RECURSIVE` | 给独立程序另一个名字。cobc 3.2 调用的也是嵌套程序 |
+
+在 Micro Focus 中，带有 `LOCAL-STORAGE SECTION` 的程序，以及递归程序中的程序，是递归的。`SCOPE.cbl`：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       PROCEDURE DIVISION.
+           CALL "T"
+           STOP RUN.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. T.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 N PIC 9 VALUE 0.
+       LOCAL-STORAGE SECTION.
+       01 L PIC X.
+       PROCEDURE DIVISION.
+           ADD 1 TO N
+           DISPLAY "inner " N
+           IF N < 2 CALL "T" END-IF
+           GOBACK.
+       END PROGRAM T.
+       END PROGRAM MAIN.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. T.
+       PROCEDURE DIVISION.
+           DISPLAY "separate"
+           GOBACK.
+       END PROGRAM T.
+```
+
+```sh
+cobaltite run --dialect MF SCOPE.cbl
+```
+
+```
+inner 1
+inner 2
+```
+
+较早的 Cobaltite 显示 `inner 1` 和 `separate`。如果需要这个结果，请把独立程序的 `PROGRAM-ID` 和 `T` 中的 `CALL` 改为另一个名字，例如 `T2`。
+
+<a id="set-to-entry-of-a-missing-program"></a>
+## 对不存在的程序执行 SET TO ENTRY
+
+**在 Micro Focus 中，对不存在的程序执行 `SET … TO ENTRY` 会得到一个错误过程的地址**（HRLHLHPDFC03）。`SET` 之后的语句会执行，`CALL` 该地址时运行停止。该地址不是 `NULL`。`ENTRY.cbl`：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 P PROCEDURE-POINTER.
+       PROCEDURE DIVISION.
+           SET P TO ENTRY "NOPE"
+           DISPLAY "after SET"
+           CALL P
+           STOP RUN.
+       END PROGRAM MAIN.
+```
+
+```sh
+cobaltite run --dialect MF ENTRY.cbl
+```
+
+```
+after SET
+P is called, but there was no program "NOPE" when SET gave it the address (HRLHLHPDFC03)
+```
+
+较早的 Cobaltite 在 `SET` 处停止，消息是 `there is no program "NOPE"`，不会显示 `after SET`。
+
+- **办法：** 把具有该名字的程序也交给命令，或改正名字。
+
+<a id="a-rule-file-without-the-rule"></a>
+## 规则文件中没有这条规则
+
+**不继承任何方言的规则文件，要处理带有嵌套程序的源程序，就需要 `finding-programs`。** 没有时，消息中有：
+
+```
+there is no rule for run.finding-programs
+```
+
+- **办法：** 补上这条规则，或继承一个方言。值为 `"gnucobol"` 时，与 GnuCOBOL 一样，嵌套程序可以带有 `AS`，并且总能用自己的名字找到自己；其他情况为 `"standard"`：
+
+```toml
+[run]
+finding-programs = "standard"
+```

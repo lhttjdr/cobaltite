@@ -8,9 +8,10 @@ use cobaltite_semantics::{Definition, Target};
 use cobaltite_runtime::{Decimal, Elementary, Number, Repr, Zone, MAX_DIGITS};
 
 use crate::environment::all_below;
+use crate::length::Length;
 use crate::lower::Lowerer;
 use crate::national::display_of;
-use crate::operands::{binary, computes, has_floating, shape, Value};
+use crate::operands::{address_untold, binary, computes, has_floating, shape, Value};
 use crate::rules::most_digits;
 use crate::statements::{check_move, part, Context};
 use crate::syntax::{error, nodes, only, parts, text_of, unsupported, upper, Result};
@@ -211,7 +212,7 @@ impl Lowerer<'_> {
         // "except as an argument to the LENGTH intrinsic function" (HRLHLHPDF40F); IBM has them for BYTE-LENGTH too (p. 547 of the
         // Language Reference of Enterprise COBOL 6.5).
         if name != "LENGTH" && !(name == "BYTE-LENGTH" && self.program.settings.rules.byte_length_takes_unbounded == Some(true)) {
-            if let Some(a) = arguments.iter().find(|a| self.any_place(a).is_ok_and(|p| self.is_unbounded_group(&p))) {
+            if let Some(a) = arguments.iter().find(|a| self.any_place(a, Length::Sent).is_ok_and(|p| self.is_unbounded_group(&p))) {
                 return error(a, format!("{} cannot be an argument of FUNCTION {name}, as it has OCCURS UNBOUNDED (HRLHLHPDF40F; Enterprise COBOL 6.5 Language Reference, p. 209)", upper(a)));
             }
         }
@@ -433,9 +434,9 @@ impl Lowerer<'_> {
                 "STORED-CHAR-LENGTH" => (NumberFunction::StoredLength, form(9, 0)),
                 // What it can have at most.
                 _ => {
-                    // [MF] The comma and the point change places (HRLHLHPDF710, HRLHLHPDF711, GUID-5166B535).
+                    // The comma and the point change places: `run.numval-comma`.
                     let comma = self.program.pictures.decimal_point_is_comma;
-                    if comma && !self.rules.numval_has_comma {
+                    if comma && self.rules.numval_comma == cobaltite_rules::NumvalComma::NotSupported {
                         return unsupported(node);
                     }
                     if name == "NUMVAL-F" {
@@ -485,7 +486,7 @@ impl Lowerer<'_> {
             let every = self.every(a).filter(|_| repeats(&name, i)).transpose()?;
             let value = match &every {
                 Some(every) => Value::Operand(Operand::Item(every.place.clone())),
-                None => self.value(a)?,
+                None => self.number_value(a)?,
             };
             let e = self.computed_of(value, a)?;
             self.computed_argument(&e, a)?;
@@ -784,7 +785,7 @@ impl Lowerer<'_> {
         let mut arguments = arguments.iter();
         let mut next = || arguments.next().expect("is there");
         let day = if has_date { self.day(self.integer(next(), name)?, Operator::Subtract, node) } else { zero() };
-        let seconds = if has_time { self.number_of(self.value(next())?, first)? } else { zero() };
+        let seconds = if has_time { self.number_of(self.number_value(next())?, first)? } else { zero() };
         let offset = arguments.next().map_or_else(|| Ok(zero()), |a| self.integer(a, name))?;
         self.text_call(node, TextFunction::Formatted(format), Vec::new(), vec![day, seconds, offset])
     }
@@ -819,7 +820,7 @@ impl Lowerer<'_> {
 
     /// An argument which has to be an integer.
     pub(crate) fn integer(&self, node: &Rc<Tree>, function: &str) -> Result<Expression> {
-        let mut e = self.integer_of(self.value(node)?, node)?;
+        let mut e = self.integer_of(self.number_value(node)?, node)?;
         self.computed_argument(&e, node)?;
         if has_floating(&e) {
             return error(node, format!("not supported: a function of {}, which is in floating point", upper(node)));
@@ -833,6 +834,12 @@ impl Lowerer<'_> {
 
     /// The bytes of something, known now if it always has as many.
     pub fn length(&self, of: Operand, node: &Tree) -> Result<Expression> {
+        if let Operand::Item(p) = &of {
+            let is_untold_pointer = p.item.is_some_and(|id| self.owner(p).program.has_untold_address(id));
+            if is_untold_pointer || self.program.settings.return_code_untold && self.is_return_code(p) {
+                return error(node, address_untold(&format!("the length of {}", p.name)));
+            }
+        }
         let known = match &of {
             Operand::Item(p) if p.part.is_none() && !p.varies() => p.size,
             Operand::Text(t) | Operand::National(t) => t.len(),
@@ -860,6 +867,9 @@ impl Lowerer<'_> {
             return error(node, format!("{} cannot be the argument of {function}", upper(node)));
         }
         let Some(size) = self.address_size() else { return error(node, "the length of addresses is not known") };
+        if self.program.settings.address_untold {
+            return error(node, address_untold(&format!("the length of {}", upper(node))));
+        }
         Ok(Some(Decimal::new(size as i128, 0)))
     }
 
@@ -872,6 +882,12 @@ impl Lowerer<'_> {
     pub fn length_of(&self, literal: &Rc<Tree>) -> Option<Result<Value>> {
         let itself = || Some(literal.clone()).filter(|n| n.is_node_named("lengthOf"));
         let of = itself().or_else(|| literal.descendant(&["literalValue", "numericLiteral"])).or_else(|| literal.child_named("numericLiteral"))?;
+        // [MF] Of a b"" literal which is a number.
+        if let Some(measured) = of.child_named("literal").filter(|_| upper(&of).starts_with("LENGTH ")) {
+            if let Ok(Some(_)) = self.binary_digits(&measured) {
+                return Some(self.binary_size_untold(&measured, "LENGTH OF is its size, and no page tells how many digits the number has"));
+            }
+        }
         let item = of.child_named("identifier")?;
         if !upper(&of).starts_with("LENGTH OF ") && !upper(&of).starts_with("LENGTH IN ") {
             return Some(unsupported(literal));
@@ -921,7 +937,7 @@ impl Lowerer<'_> {
         }
         let place = match is_table {
             true => owner.whole_table(id, &name.node, subscripts)?.0,
-            false => owner.place_of(Some(Definition::Item(id)), &name.node, subscripts)?,
+            false => owner.place_of(Some(Definition::Item(id)), &name.node, subscripts, Length::Sent)?,
         };
         Ok(Some(Operand::Item(self.seen(place, up))))
     }

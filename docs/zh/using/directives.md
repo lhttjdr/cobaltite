@@ -10,6 +10,8 @@ Cobaltite 因某个指令、因所设版本的指令没有某个值，因缺少�
 - [使用 `FDCLEAR` 时 `WRITE` 之后的记录](#使用-fdclear-时-write-之后的记录)；
 - 在[单独占一行的 `READY TRACE.`](#单独占一行的-ready-tracereset-trace-和-enter) 处结束的 `IF`。
 
+以及 [`$IF` 和 `>>IF` 的条件](#if-和-if-的条件)：取手册所说的分支，或者被拒绝。
+
 相关：[指令的效果](../dialects/compatibility/option-effects.md) · [各版本之间的差异](../dialects/dialect-versions.md) · [Micro Focus 的指令](input/README.md#micro-focus-的指令) · [文档目录](../README.md#文档目录)
 
 **程序在运行之前被拒绝，其中任何部分都不会执行。** 带有代码 [`UDI007`](#没有-dbcs-的-pic-n-和-pic-g)、[`UDI073` 或 `UDI074`](#较晚版本才有的值) 的消息可以接受，程序随后带警告运行；[`INDD` 和 `OUTDD`](#大型机方言) 的文件的 `UDI030`、`UDI078` 和 `UDI079` 也可以接受，其中后两个在程序运行时才出现。其他情形不能用 `--unspecified` 的任何级别接受：手册对它们已有规定，或没有页面说明结果（[大型机方言](#大型机方言)），或者由你来选定文件（[多个文件夹](#含有多个文件夹的-cobdir)、[版本](#cobol-dir-and-cobopt-by-version)、[`directives.mf`](#directives-mf)）。
@@ -57,6 +59,12 @@ Cobaltite 因某个指令、因所设版本的指令没有某个值，因缺少�
 | `not supported: the option …, which is not before a program: its page lets it be in any $SET …` | 这里 `CASE`、`FLAG`、`FLAGAS`、`SAA`、`OOCTRL` 和 `P64` 对整个程序只有一个值 | 如果它是给整个程序的，[在程序之前设置](#程序中间的指令) |
 | `not supported: …, a COMP-6 item of 11 digits or more with COMP-6"1" …` | 这样的数据项之前有一个空字节，而没有页面说明它在表中、文件记录中或该数据项重定义另一种数据项时是否计入 | 如果数据是压缩十进制，去掉 `COMP-6"1"`；否则把数据项放进一个组：`05 T OCCURS 2.`，其中 `10 A PIC 9(11) COMP-6.` |
 | `not supported: …, with SYNCHRONIZED and MFSYNC"4", as its page has only the boundaries of items of 2, 4 and 8 bytes …` | 带 `SYNC` 的数据项是别的大小，例如 3 个字节 | 让该项为 2、4 或 8 个字节，或去掉 `SYNC`：`NOMFSYNC` 对所有项有同样的作用 |
+| `not supported: …, with SYNCHRONIZED and ACUSYNC, … (UDI081 …` | 使用 `ACUSYNC` 时，没有页面说明超过 8 字节的项的边界，也没有说明 `MFSYNC` 的值更小时、或所重定义的项不在该边界上时的边界 | [写 `MFSYNC"8"`，或把填充写成一个项](#使用-acusync-时的-sync) |
+| `not supported: … as a number here, as … (UDI083 …` | `b""` 字面量默认是数，没有页面说明它有几位 | [写 `BINLIT"BOOLEAN"`，或先传送给数字项](#二进制字面量与-binlit) |
+| `the special register CURRENT-DATE is "valid only as the sending area of a MOVE statement" …` | 该寄存器不是 `MOVE` 的发送项 | [把它传送给一个项，再使用该项](#特殊寄存器-current-date) |
+| `not supported: the special register CURRENT-DATE with the directive CURRENT-DATE"MMDDYYYY" … (UDI082 …` | Server Express 2.0 和 2.2 的年份是四位，没有页面说明这 8 个字符 | [使用 `FUNCTION CURRENT-DATE`](#特殊寄存器-current-date) |
+| `not supported: CALL of …, the word of PROGRAM-ID which IDENTIFIERLEN"30" cuts to … (UDI080 …` | `PROGRAM-ID` 的字比有效长度长，因此被截断；字面量或数据项的内容不截断 | [用截断后的名称调用程序](#比-identifierlen-长的名称) |
+| `not supported: the word …, of which only … count with IDENTIFIERLEN"…": the last of them is within a character …` | 含有多字节字符（例如汉字）的名称比有效长度长，而界限落在某个字符中间 | [缩短名称，或设置更大的 `IDENTIFIERLEN`](#比-identifierlen-长的名称) |
 
 ## ODOSLIDE 与布尔数据项
 
@@ -100,6 +108,38 @@ not supported: IS-PAID, a boolean data item after the variable-length table ITEM
 ```
 
   这时每个数据项都位于元素个数最多时的位置。记录的布局会因此改变：如果该记录要写入文件，或传给需要较短记录的程序，请不要这样做。
+
+## 可变长表之后的计数项
+
+**`DEPENDING ON` 后面的数据项必须有固定位置：不能在同一记录中另一个可变长表之后，也不能在它自己的表的开头与记录末尾之间。** 下面的程序可以运行，`check` 会报告这一点：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. NOTES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 ITEMS-USED PIC 9 VALUE 2.
+       01 ORDER-REC.
+          05 ITEM-CODE PIC X OCCURS 1 TO 3 DEPENDING ON ITEMS-USED.
+          05 NOTES-USED PIC 9 VALUE 1.
+          05 NOTE-CODE PIC X OCCURS 1 TO 4 DEPENDING ON NOTES-USED.
+       PROCEDURE DIVISION.
+           DISPLAY "done"
+           STOP RUN.
+```
+
+```
+cobaltite check --dialect MF NOTES.cbl
+```
+
+```
+uncertain: NOTES-USED, a number of occurrences, must not follow ITEM-CODE, which has an OCCURS DEPENDING ON itself (HRLHLHPDF40F, general rule 3)
+```
+
+- **没有 `ODOSLIDE`（默认）时**，该数据项不移动。程序照常运行，`check` 的退出码与没有这条消息时相同。
+- **有 `ODOSLIDE` 时**（包括由 `ODOOSVS` 设置），该数据项随前面的元素个数移动。程序在运行前被拒绝，文字相同，即使没有语句使用该表。以前这样的程序有时可以运行，但 `NOTES-USED` 显示为空格而不是 `1`，因为读取的位置与它的值所在的位置不同。
+- **计数项在它自己的表之后时**，文字不同，例如 `NOTES-USED, the number of occurrences of NOTE-CODE, must not be between the start of NOTE-CODE and the end of its record (HRLHLHPDF40F, data-name-1 of OCCURS)`。处理方式相同。
+- **解决方法：** 把计数项移到记录中第一个可变长表之前，或者放进单独的记录。前一种做法会改变记录的布局，使用该记录的文件和程序也要一起修改。
 
 ## 较晚版本才有的值
 
@@ -579,6 +619,61 @@ not supported: opening ORDERS, an indexed file, whose SELECT has IDXFORMAT"0" an
 - **`KEYCHECK` 影响谁：** 在索引文件的 `SELECT` 和 `OPEN` 之间有 `$SET NOKEYCHECK` 或 `KEYCHECK` 的程序。它在 `OPEN` 处停止；把指令移到 `SELECT` 之前。
 - **在程序之内尚未支持：** `CASE`、`FLAG`、`FLAGAS`、`SAA`、`OOCTRL` 和 `P64`；以及第一条语句之后的 `SWITCH-TYPE` 和 `REMAINDER`。
 
+## 比 IDENTIFIERLEN 长的名称
+
+**比 `IDENTIFIERLEN` 长的 COBOL 字按其开头的字符运行：只在其后才不同的名称是同一个名称。** `"30"` 和 `"31"` 按字符计，但在 UTF-8 的源程序中按字节计；`ACU` 设定的 `"62"` 和默认的 `"128"` 按字节计（GUID-E0DE015B）。这适用于数据（包括 `EXEC SQL` 中的宿主变量）、段落和文件，也适用于 `PROGRAM-ID`、`EXTERNAL` 和 `ASSIGN` 的字，以及 `XML GENERATE` 和 `JSON GENERATE` 的标签。字面量的内容不截断（HRCDRHCDIR99）。因此下面程序中的 `CALL` 被拒绝：
+
+```cobol
+      $SET IDENTIFIERLEN"30"
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. BALANCES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 CUSTOMER-BALANCE-OF-LAST-MONTH-2024 PIC 9(3) VALUE 120.
+       PROCEDURE DIVISION.
+           DISPLAY CUSTOMER-BALANCE-OF-LAST-MONTH-2025
+           CALL "CUSTOMER-BALANCE-OF-LAST-MONTH-PRINT"
+           STOP RUN.
+       END PROGRAM BALANCES.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CUSTOMER-BALANCE-OF-LAST-MONTH-PRINT.
+       PROCEDURE DIVISION.
+           DISPLAY "PRINTED"
+           GOBACK.
+```
+
+```
+cobaltite run --dialect MF BALANCES.cbl
+```
+
+```
+not supported: CALL of CUSTOMER-BALANCE-OF-LAST-MONTH-PRINT, the word of PROGRAM-ID which IDENTIFIERLEN"30" cuts to CUSTOMER-BALANCE-OF-LAST-MONTH
+```
+
+- **办法：** 写程序实际的名称，即前 30 个字符。程序随后显示：
+
+```cobol
+           CALL "CUSTOMER-BALANCE-OF-LAST-MONTH"
+```
+
+```
+120
+PRINTED
+```
+
+- **每个被截断的字都有一条警告，** `run`、`check` 和其他命令都会给出：
+
+```
+BALANCES.cbl: warning: 6:11: the word CUSTOMER-BALANCE-OF-LAST-MONTH-2024 is taken as CUSTOMER-BALANCE-OF-LAST-MONTH, as only 30 bytes of a name count with IDENTIFIERLEN"30"
+```
+
+- **要检查什么：** 在界限之前相同的两个名称。同一组中的两个数据项，或同一节中的两个段落，在使用该名称处就成为错误（`… is ambiguous`）；如果在两个组中，可以用 `OF` 区分。一个程序的两个 `EXTERNAL` 记录不能变成同名（HRLHLHPDF409）。
+- **程序可以在同一次运行的另一个文件中：** 那里的 `CALL` 同样被拒绝，有 `ON EXCEPTION` 时也是。`CANCEL` 和 `SET ... TO ENTRY` 与 `CALL` 一样被拒绝。
+- **方法：** `METHOD-ID` 的字被截断，`INVOKE` 的字面量不截断。用整个字的 `INVOKE` 会使运行停止，并显示 `does not understand`；请写有效的前若干个字符。
+- **`CALL` 或 `CANCEL` 中的数据项** 如果长到能容纳整个字，也会被拒绝。让它与截断后的名称一样长，或者写字面量。
+- **`COPY REPLACING` 和 `REPLACE`** 在截断之前进行，比较的是整个字。
+- **要让名称保持不同，** 请设置更大的值，例如 `IDENTIFIERLEN"128"`，或者去掉该指令。
+
 ## $IF 中由 CONSTANT 定义的常量
 
 **`$IF` 查询 `$SET CONSTANT` 的常量，与查询 78 级常量一样，所以在 `$SET CONSTANT RELEASE (2)` 之后，`$IF RELEASE = 2` 和 `$IF RELEASE DEFINED` 成立**（HRLHLHCOMP0N、HRCDRHCDIR24）。这决定哪些行属于程序：
@@ -683,3 +778,294 @@ DONE
 - **使用 Micro Focus 的指令 `TRACE` 时，** `READY TRACE` 和 `RESET TRACE` 会被拒绝，单独占一行时也是如此，因为没有页面说明段落名如何显示。较旧版本的 Cobaltite 会运行含有这种行的程序，但不做跟踪。没有 `TRACE`，或使用默认的 `NOTRACE` 时，这两个语句什么也不做。
 - **`ENTER COBOL.`** 在 `MF` 和 `IBM` 中是注释，它的句点同样会结束 `IF`。较旧版本的 Cobaltite 拒绝这样的行，所以原来能运行的程序没有变化。在 `GC` 中它与以前一样被拒绝：GnuCOBOL 没有这个语句。请删去这一行。
 - **其他方言** 把这样的行读作指令，它的句点不结束任何语句。
+
+## 使用 ACUSYNC 时的 SYNC
+
+**如果程序有 `ACUSYNC`（或设定它的 `DIALECT"ACU"`）以及带 `SYNC` 的项，就会受影响。它现在可以运行；旧版本的 Cobaltite 拒绝它。** 二进制项按自身大小位于 2、4 或 8 字节的倍数。组位于其中带 `SYNC` 的项的最大边界，并填充到它的倍数（GUID-363C40C7）。所以下面这个 9 字节的记录有 16 字节：
+
+```cobol
+      $SET ACUSYNC
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. RATES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 RATE-REC.
+          05 RATE-VALUE PIC S9(18) COMP SYNC.
+          05 RATE-KIND PIC X.
+       01 N PIC 99.
+       PROCEDURE DIVISION.
+           MOVE LENGTH OF RATE-REC TO N
+           DISPLAY N
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF RATES.cbl
+```
+
+```
+16
+```
+
+- **要检查什么：** 使用不带填充的该记录的文件和其他程序。要保持 9 字节的记录，请去掉 `SYNC`：没有指令 `NOACUSYNC`。
+- **仍然拒绝：** 超过 8 字节的带 `SYNC` 的项、使用 `MFSYNC"4"` 时 8 字节的项、使用 `MFSYNC"2"` 时 4 或 8 字节的项，同时含有 `OCCURS DEPENDING ON` 和带 `SYNC` 的项的组，以及带 `SYNC` 而所重定义的项不在其边界上的项，例如 `B` 位于 `PIC X` 之后时的 `C REDEFINES B COMP-2 SYNC`（`UDI081`），因为没有页面说明其边界或长度。这样的程序即使不使用该项也会停止。请写 `MFSYNC"8"`，或去掉 `SYNC` 并把填充写成一个项。对于重定义，请去掉它的 `SYNC`，或在被重定义的项之前加上填充。
+
+## 二进制字面量与 BINLIT
+
+**`B"101"` 是数 5，除非给出 `BINLIT"BOOLEAN"` 或它前面有 `PIC 1` 的项**（GUID-9B910ADC）。旧版本的 Cobaltite 拒绝这样的程序。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. BITS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 N PIC 9(3).
+       PROCEDURE DIVISION.
+           MOVE B"101" TO N
+           DISPLAY N
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF BITS.cbl
+```
+
+```
+005
+```
+
+- **仍然拒绝：** 位数有影响的地方的这种数，例如 `DISPLAY B"101"` 或 `MOVE` 到 `PIC X` 的项，以及超过 64 位的字面量（`UDI083`），因为没有页面说明它有几位。作为下标的这种字面量（例如 `C(B"11")`）和 `TIMES` 前的这种字面量尚不支持：请写 `C(3)` 和 `3 TIMES`。
+- **如果需要字符 `101`，** 在程序之前写这条指令。`MOVE` 到 `PIC X(3)` 就得到 `101`：
+
+```
+      $SET BINLIT"BOOLEAN"
+```
+
+- **如果需要数，** 先把字面量传送给数字项，再使用该项。
+
+## 特殊寄存器 CURRENT-DATE
+
+**`MOVE CURRENT-DATE` 给出 `MM/DD/YY` 形式的日期，在 `CURRENT-DATE"DDMMYY"` 之后则是 `DD/MM/YY`**（HRCDRHCDIR2C、HRLHLHCLANU020）。旧版本的 Cobaltite 拒绝该寄存器和值 `"DDMMYY"`。下面的程序先显示日：
+
+```cobol
+      $SET CURRENT-DATE"DDMMYY"
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. TODAY.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 D PIC X(8).
+       PROCEDURE DIVISION.
+           MOVE CURRENT-DATE TO D
+           DISPLAY D
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF TODAY.cbl
+```
+
+- **仍然拒绝：** 该寄存器出现在 `MOVE` 的发送项以外的任何位置，因为它的页面只允许在那里使用。请把它传送给 `PIC X(8)` 的项，再使用该项。
+- **Server Express 2.0 和 2.2** 的值是默认的 `"MMDDYYYY"` 和 `"DDMMYYYY"`，没有页面说明四位的年份如何放进 8 个字符。因此在这些版本中该 `MOVE` 被拒绝（`UDI082`）。这些版本没有 `"DDMMYY"`，所以这里去掉了 `$SET`：
+
+```
+cobaltite run --dialect MF:SX-2.2 --rules MF TODAY.cbl
+```
+
+  在那里请使用 `FUNCTION CURRENT-DATE`：它的前 8 个字符是四位的年份、月和日。
+- **Server Express 2.0 和 2.2 中的 `CURRENT-DATE"MMDDYY"`**：旧版本的 Cobaltite 接受它，但它不起作用。现在程序在运行之前停止，即使不使用该寄存器也一样，因为这些版本没有这个值：`its value is DDMMYYYY or MMDDYYYY in Server Express 2.0 and 2.2`。请删除该指令；不使用该寄存器的程序随后照旧运行。
+
+
+## $IF 和 >>IF 的条件
+
+**如果程序中 Micro Focus 的 `$IF`、`>>IF` 或 `>>EVALUATE` 的条件结果由手册给出，而 Cobaltite 取了另一个分支或两个分支，或者条件无法求出，程序就会受影响。** 前一种情形编译手册所说的分支。后一种情形在运行之前以一条消息停止，其中任何分支都不会执行。下面的程序被拒绝：
+
+```cobol
+      $SET CONSTANT SITE"PC"
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. BUILD.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       78 MAX-LINES VALUE 60.
+       PROCEDURE DIVISION.
+      $IF SITE = "PC"
+           DISPLAY "pc"
+      $ELSE
+           DISPLAY "unix"
+      $END
+      $IF MAX-LINES > 50
+           DISPLAY "long"
+      $END
+      $IF IBMCOMP SET
+           DISPLAY "ibmcomp"
+      $END
+      $IF TRACE-LEVEL = 1
+           DISPLAY "trace"
+      $END
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF --directives IBMCOMP BUILD.cbl
+```
+
+```
+not supported: TRACE-LEVEL is not defined, so it has no value to compare
+```
+
+- **解决办法：** 定义该常量，或改用 `$IF TRACE-LEVEL DEFINED` 询问。在第一个 `$IF` 之前加上下面这一行，程序显示：
+
+```cobol
+      $SET CONSTANT TRACE-LEVEL(0)
+```
+
+```
+pc
+long
+ibmcomp
+```
+
+哪些条件起作用，哪些被拒绝：
+
+| 条件 | 结果 | 页面 |
+| --- | --- | --- |
+| `$IF` 使用指令 `CONSTANT` 或 78 级的常量 | 比较其值，数字按数值比较 | HRLHLHCOMP0N、HRCDRHCDIR24 |
+| `$IF … SET` | 按生效的指令，来自 `$SET`、`--directives`、`cobol.dir`、方言和默认值 | HRLHLHCOMP0N |
+| `>>DEFINE`、`>>IF`、`>>EVALUATE` 中的计算 | 用整数计算 | GUID-1B6133F8 |
+| 其中不是整数的商，如 `5 / 2` | 在级别 11 和 12 截为整数；否则拒绝：没有页面说明它变成什么（`USR014`），`--unspecified` 的任何级别都不接受。请直接写出想要的整数 | lhcomp06、GUID-1B6133F8 |
+| `>>IF` 比较长度不同的文本 | 较短的一方用空格补齐；在 `>>EVALUATE` 中二者不相等 | GUID-EA3F430A、GUID-6AF0F900 |
+| 比较没有定义的名字 | 拒绝；可以用 `DEFINED` 询问 | HRLHLHCOMP0N、GUID-1A4F8633 |
+| `EXEC ORACLE DEFINE` 或 Pro\*COBOL 选项 `DEFINE` 的符号 | 只有 `EXEC ORACLE IFDEF` 和 `IFNDEF` 查询它；对 `$IF` 和 `>>IF` 来说它没有定义 | HRLHLHCOMP0N、GUID-1A4F8633 |
+| `>>DEFINE … AS PARAMETER`，但没有指令 `DEFINE` 给出值 | 该名字没有定义。如果它原来有值，则需要 `OVERRIDE` | GUID-1A4F8633 |
+| 带 `REPLACING` 的副本中有 78 级，其后的 `$IF X DEFINED` | 如果没有别处定义 `X`，则拒绝，因为替换后的文本可能定义它 | HRLHLHCOMP0N |
+| `>>DEFINE` 一个已有其他值的名字，且没有 `OVERRIDE` | 拒绝 | GUID-1A4F8633 |
+| 数字与文本比较，文本用 `<` 或 `>` 比较，`V = 1 OR 5` | 拒绝 | GUID-EA3F430A |
+| 块没有 `$END`、`>>END-IF` 或 `>>END-EVALUATE`；`>>IF` 或 `>>EVALUATE` 的块一部分在副本中、一部分在源程序中 | 拒绝 | HRLHLHCOMP0M、GUID-FA468BC8 |
+| `$IF` 在源程序中而它的 `$END` 在副本中，或者相反 | 接受，因为复制进来的文本处于 `COPY` 的位置。被略去的文本中的 `COPY` 不会被读取，所以其中的 `$END` 不算，块就没有结束：请把 `$END` 写在源程序中 | HRLHLHCOMP02、HRLHLHCOMP0M、HRLHLHCOMP0N |
+| 第二个 `$ELSE` | 拒绝：没有页面说明结果（`USR011`），`--unspecified` 的任何级别都不接受 | HRLHLHCOMP0L |
+| 没有对应 `$IF` 的 `$ELSE` 或 `$END` | 忽略该行，并给出警告 `COBCH0650 No matching $IF - ignored` | ngz1742953186086 |
+| 单独的布尔值，如 `>>DEFINE V AS B'1'` 之后的 `>>IF V`，或 `>>EVALUATE TRUE` 之后的 `>>WHEN V`；由 `DEFINE V(TRUE)` 给出值的 `>>DEFINE V AS PARAMETER` 的 `V` 也一样 | 在 11.0、12.0 以及不指定版本时，没有 `BINLIT"BOOLEAN"` 就拒绝。请在它之前写 `$SET BINLIT"BOOLEAN"` | YG_KLQcp4_rj44fxtt1Gug、kof1742953057980、GUID-9B910ADC |
+| `EXEC ORACLE DEFINE` 或选项 `DEFINE` 的符号以数字开头或含连字符 | 拒绝。请换一个名字 | GUID-1252DB09 |
+| 带文本的 `$DISPLAY` | 文本出现在消息中，不在程序的输出中 | HRLHLHCOMP0K |
+
+
+## 指针和 RETURN-CODE 的大小
+
+在 64 位 UNIX 上，指针和 `RETURN-CODE` 为 8 字节，因为那里默认的是 `P64`；在 Windows 上为 4 字节，因为默认的是 `NOP64`（[证据](../../evidence/micro-focus.md#mf-p64-default)）。所以在大小会显现的地方，Cobaltite 需要知道平台。
+
+| 规则中写的 | 指针和 `RETURN-CODE` |
+| --- | --- |
+| `platform = "unix"` | 8 字节，从级别 16（Visual COBOL 和 Enterprise Developer 2.1）起以及只写 `MF` 时；更早的为 4 字节 |
+| `platform = "windows"` | 4 字节 |
+| 没有 `platform` | 4 字节，大小会显现的程序被拒绝 |
+| 指令 `P64`、`NOP64` 或 `RTNCODE-SIZE`，由 `DIALECT` 设置的也算（`DIALECT"MF"` 设置 `RTNCODE-SIZE"4"`） | 按指令 |
+
+大小会在这些地方显现：指针或 `RETURN-CODE` 的 `LENGTH OF`；含有指针的组被显示、移动、比较、写出或传递；重定义指针的数据项；`BY VALUE` 的 5 至 8 字节；作为 `CALL` 实参的 `RETURN-CODE`；`RETURN-CODE` 与组之间的 `MOVE`；超出 4 字节的 `RETURN-CODE`。下面的程序被拒绝，消息为 `not supported: NODE, whose length or contents depend on the size of a pointer, as addresses and RETURN-CODE have 8 bytes with P64, …`
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SIZES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 NODE.
+          05 NEXT-NODE POINTER.
+          05 NODE-TEXT PIC X(6) VALUE "FIRST".
+       PROCEDURE DIVISION.
+           DISPLAY "a node has " LENGTH OF NODE " bytes"
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF SIZES.cbl
+```
+
+设置程序的[平台](copybooks.md#设置平台)，UNIX 时写成 `unix.toml`：
+
+```
+cobaltite run --dialect MF --rules unix.toml SIZES.cbl
+```
+
+| 平台 | 输出 |
+| --- | --- |
+| `unix` | `a node has 000000014 bytes` |
+| `windows` | `a node has 000000010 bytes` |
+
+使用 `platform = "unix"` 时，`RETURN-CODE` 的两种用法与 4 字节时结果不同，而且没有任何消息：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CODES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 SHORT-TEXT PIC X(9).
+       PROCEDURE DIVISION.
+           MOVE 12 TO RETURN-CODE.
+           MOVE RETURN-CODE TO SHORT-TEXT.
+           DISPLAY "as text " SHORT-TEXT.
+           CALL "TAKES" USING RETURN-CODE.
+           STOP RUN.
+       END PROGRAM CODES.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. TAKES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 SHOWN PIC 9(9).
+       LINKAGE SECTION.
+       01 CODE-GIVEN PIC S9(9) COMP.
+       PROCEDURE DIVISION USING CODE-GIVEN.
+           MOVE CODE-GIVEN TO SHOWN.
+           DISPLAY "as argument " SHOWN.
+           GOBACK.
+       END PROGRAM TAKES.
+```
+
+```
+cobaltite run --dialect MF --rules unix.toml CODES.cbl
+```
+
+| 语句 | 4 字节时 | 8 字节时 | 处理方法 |
+| --- | --- | --- | --- |
+| `MOVE RETURN-CODE TO` 一个 `PIC X(9)`，它得到 18 位中的前 9 位 | `as text 000000012` | `as text 000000000` | 先传送到 `PIC 9(9)`，再传送到字符项 |
+| 带 `USING RETURN-CODE` 的 `CALL`，参数是 `PIC S9(9) COMP`，它得到高位的 4 字节 | `as argument 000000012` | `as argument 000000000` | 把参数描述为 `PIC S9(18) COMP` |
+
+必须保持 4 字节的程序，请改为设置 `NOP64` 或 `RTNCODE-SIZE"4"`：这两条语句的结果就与 4 字节时相同。
+
+**使用 `platform = "unix"` 时，带 `GIVING` 或 `RETURNING` 和 4 字节数据项的 `CALL` 会使运行停止。** 被调用的程序交回系统区域，它的大小与地址相同，在那里是 8 字节。旧版本的 Cobaltite 取 4 字节，显示 `answer +0000000007`。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ASKS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 ANSWER PIC S9(9) COMP-5.
+       PROCEDURE DIVISION.
+           CALL "GIVES" GIVING ANSWER.
+           DISPLAY "answer " ANSWER.
+           STOP RUN.
+       END PROGRAM ASKS.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. GIVES.
+       PROCEDURE DIVISION.
+           MOVE 7 TO RETURN-CODE.
+           GOBACK.
+       END PROGRAM GIVES.
+```
+
+```
+cobaltite run --dialect MF --rules unix.toml ASKS.cbl
+```
+
+```
+GIVES gives back 8 bytes, but ANSWER after RETURNING has 4
+```
+
+- **处理方法：** 把数据项描述为 `PIC S9(18) COMP-5`，或者去掉 `GIVING`，在 `CALL` 之后使用 `RETURN-CODE`。这时运行以状态 7 结束，因为 `STOP RUN` 把 `RETURN-CODE` 交给系统；在它之前写 `MOVE 0 TO RETURN-CODE`，状态就是 0。对 32 位程序请设置 `NOP64`，结果就与以前相同。
+- `RTNCODE-SIZE"4"` 在这里没有用：系统区域的大小仍与地址相同。
+- `GOBACK GIVING` 和 `EXIT PROGRAM GIVING` 之后的数据项，请看[数据项的大小不同](status.md#数据项的大小不同)。
+
+- **结果会不同的程序：** 有 `platform = "unix"` 而没有 `P64` 的程序。含有指针的组变长，`DISPLAY` 中的 `RETURN-CODE` 有 18 位数字，表中的两条语句给出不同的值，`LITVAL-SIZE` 被拒绝：请去掉它，或者设置 `NOP64`。对 32 位程序（`cob32`、`COBMODE=32`），请在 `cobaltite.toml` 的 `[source]` 下设置 `directives = ['NOP64']`。
+- **被拒绝的程序：** 没有 `platform` 而大小会显现的程序。只设置、比较和传递指针的程序照常运行，记录互相指向的程序也是如此。把可能超过 31 个的字符（例如 `PIC X(80)`）或字符函数的结果（例如 `FUNCTION TRIM(X)`）用 `MOVE` 传送到 `RETURN-CODE` 也会被拒绝，因为只能对最多 31 位数字与 4 字节作比较：请先把它传送到 `PIC S9(18) COMP-5` 数据项，再传送到 `RETURN-CODE`，或者设置平台。
+- **使用 IBM MQ 的程序：** 拷贝簿 `CMQODV`、`CMQODL`、`CMQPMOV` 和 `CMQPMOL` 中含有指针，但 `CALL "MQOPEN"`、`"MQPUT"` 和 `"MQPUT1"` 没有 `platform` 也能运行：它们只接受版本 1 的 MQOD 和 MQPMO，而版本 1 在第一个指针之前结束。没有 `platform` 时被拒绝的是对整个组的其他使用（如 `MOVE`、`DISPLAY`、`LENGTH OF` 或 `BY CONTENT`）、名称放在数据项中的 `CALL`，以及您自己的名为 `MQOPEN`、`MQPUT` 或 `MQPUT1` 的程序。请设置平台，32 位程序也可设置 `NOP64`。
+- **会收到警告的程序：** 没有 `platform`，并且用 `DISPLAY` 显示 `RETURN-CODE` 或把它传送到字符项的程序。`check`、`run`、`compile` 和 `java` 会警告：这时 `RETURN-CODE` 有 9 位数字，而 8 字节时有 18 位。在较长的数据项中只有前导零不同，但 `PIC X(9)` 得到 18 位中的前 9 位，值较小时全是零。对每个含有指针的记录，`check` 也给出一次警告。请设置平台。
+- **没有平台时不会提示的情况：** 把字符传给一个含有指针的组形参。指针之后的内容按 4 字节读取。
+- **放在 `PIC X(4)` 或 `S9(9) COMP-5` 中的指针：** 指针为 8 字节时，被调用的程序会覆盖其后的数据项。请把参数描述为 `POINTER`。
+- **使用 `P64` 时以 `SELF`、`SELFCLASS` 或类传递的对象：** 方法现在能收到它们，`raiseException` 的异常处理程序也一样，它返回的对象不会丢失。旧版 Cobaltite 在这里传递的是空对象。对象引用在两种模式下都是 4 字节（HRLHLHPDF40Q）。无需修改，只需去掉为绕开此问题而写的代码。

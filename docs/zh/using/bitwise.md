@@ -74,4 +74,5 @@ of USAGE COMP, is an operand of a bitwise operator, which takes only COMP-5 and 
 
 - 没有括号时的次序是：`B-NOT` 和正负号，`**`，`*` 和 `/`，`+` 和 `-`，`B-AND`，`B-XOR` 和 `B-EXOR`，`B-OR`，最后是关系运算符（HRLHLPDF603U007）。所以 `A B-AND B = A` 是把 `A B-AND B` 与 `A` 比较。
 - `B-NOT` 把数据项各字节的所有位取反，而不只是 PICTURE 的位数：两个字节中的 2 经 `B-NOT` 得到 65533。对括号中的 `B-AND`、`B-OR` 或 `B-XOR` 使用时，是其中最大数据项的字节数。
+- 下标中也可以使用，如 `E(I B-OR 1)`，对操作数的规则相同（HRLHLHCLANU045F002）。
 - 这些运算符从 Server Express 4.0 SP2 和 Net Express 5.0 起才有。对于更早的版本，[严格模式](strict.md)会报告它们。

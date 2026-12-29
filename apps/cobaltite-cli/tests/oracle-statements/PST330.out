@@ -1,0 +1,10 @@
+select        0
+open        0
+commit        0
+read        0
+HELLO
+rollback        0
+read        0
+HELLO
+close        0
+commit        0

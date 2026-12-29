@@ -491,6 +491,7 @@ From level 22: `::` qualification (9.0, p. 37; Cumulative Changes 10.0, p. 22), 
 From level 23: `::` qualification with subscripts, each name with its own, given from the highest name down, so `x0(2)::x1(2)` is `x1(2, 2)` (format 5 of Qualification, MINrWe_o30Xc_kMAiR6GUg of the English pages of 10.0, and of Uniqueness of Reference, rdKjEpNx2UUJISRjn3bDAA of 12.0; format 5 of 9.0, GUID-CC7AE3C9, has none).
 
 - The parser reads these words as the access of members of managed COBOL; the analysis resolves them when the first name is an item which is no object reference and no pointer, and the last an item in it.
+- They stand in every statement which takes the item by its name, as `MULTIPLY 2 BY x0(2)::x1(2)`, `READ F INTO x0(2)::x1(2)` or `INSPECT A TALLYING x0(2)::x1(2) FOR ALL "X"`. The `KEY` of `READ` and `SORT` names a key and has no subscripts.
 - A subscript needs an OCCURS on its name or on an item it is in (General Rules for Format 5).
 - The analysis reports them before level 23, and with `FLAG` of any dialect but MF, as the page boxes format 5 ROCKET only.
 - Tests: `qualification_with_colons_and_subscripts`, of the interpreter and of Java.

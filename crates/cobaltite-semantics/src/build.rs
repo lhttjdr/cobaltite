@@ -95,6 +95,14 @@ fn units(tree: &Rc<Tree>, parent: Option<ProgramId>, directives: &mut Vec<Rc<Tre
                     p.issue(Certainty::Remark, remarks::ODD_HEXADECIMAL, &l, what);
                 }
             }
+            if parent.is_none() && p.settings.rules.empty_literal_is_space == Some(true) {
+                for l in all_below(&c, "alphanumericLiteral") {
+                    let text = text_of(&l);
+                    if matches!(text.strip_prefix(['C', 'c']).unwrap_or(&text), "\"\"" | "''") {
+                        p.issue(Certainty::Remark, remarks::EMPTY_LITERAL, &l, format!("{text} has no character, so it is one space (message 1010, COBCH1178)"));
+                    }
+                }
+            }
             if parent.is_none() {
                 for t in crate::syntax::line_end_literals_past_margin(&c.tokens_after_preprocessing()) {
                     let at = c.find(&t).unwrap_or_else(|| c.clone());
@@ -138,6 +146,12 @@ fn name_by_file(unit: &Rc<Tree>, rules: &Rules) -> Option<String> {
     Some(base.to_str()?.to_uppercase())
 }
 
+/// [MF] The word of PROGRAM-ID as it is written, where IDENTIFIERLEN has cut it (GUID-E0DE015B).
+pub fn whole_program_name(p: &Program) -> Option<String> {
+    let name = part(&p.node, "identificationDivision").and_then(|d| first_below(&d, "programName").or_else(|| first_below(&d, "name")))?;
+    crate::syntax::whole_word_of(&name)
+}
+
 /// `before`: the programs of the file which come before this one. `assigned`: see [`Program::assigned`].
 #[allow(clippy::too_many_arguments)]
 fn program(
@@ -156,7 +170,11 @@ fn program(
     let rules = &settings.rules.clone();
     let name = part(unit, "identificationDivision")
         .and_then(|d| first_below(&d, "programName").or_else(|| first_below(&d, "name")).or_else(|| first_below(&d, "valuetypeName")))
-        .map(|n| name_of(&n).trim_matches(['"', '\'']).to_string())
+        .map(|n| {
+            // [MF] The name in a literal with a prefix, as `Z"SUB"`, is that which a CALL gives (HRLHLHPDFX02, HRLHLHCLANU014F001).
+            let of_literal = Some(&n).filter(|n| n.is_node_named("programName")).and_then(|n| crate::calls::name_with_prefix(&settings, &text_of(n)));
+            of_literal.map_or_else(|| name_of(&n).trim_matches(['"', '\'']).to_string(), |name| name.to_uppercase())
+        })
         .or_else(|| (parent.is_none() && before.is_empty()).then(|| name_by_file(unit, rules)).flatten())
         .unwrap_or_default();
     let contained = ["classDefinition", "valueTypeDefinition", "interfaceDefinition"];
@@ -185,6 +203,7 @@ fn program(
         items: Vec::new(),
         conditions: Vec::new(),
         indexes: Vec::new(),
+        index_uses: Vec::new(),
         constants: Vec::new(),
         files: Vec::new(),
         procedures: Vec::new(),
@@ -201,6 +220,10 @@ fn program(
         pending: Vec::new(),
         prototyped: HashMap::new(),
         has_first_prototype: false,
+        return_code: Default::default(),
+        registers: Vec::new(),
+        from_outside: Vec::new(),
+        untold: Vec::new(),
         issues: Vec::new(),
         gaps: Vec::new(),
         utf32_alphabets: Vec::new(),
@@ -282,6 +305,7 @@ fn program(
         let (section, file, open, last) = (Section::Other, None, Vec::new(), None);
         DataBuilder { p: &mut p, precompiler, before, rules, section, file, open, last, after_gap: false, last_communication: None, in_xd: false }.walk(&d);
         p.blank_when_zero_with_star(&d);
+        p.pictures_of_groups();
     }
     // [MF] The entries of a call prototype without the header of the data division or of a section:
     // the TYPEDEFs of sample.cpy, the example of call prototypes (HRLHLHEXAM02 of 3.0 to 11.0,
@@ -312,6 +336,7 @@ fn program(
         DataBuilder { p: &mut p, precompiler, before, rules, section, file, open, last, after_gap: false, last_communication: None, in_xd: false }.block_locals(&d, None);
     }
     p.names_of_files(before);
+    p.external_names_differ();
     p.record_areas(unit);
     p
 }
@@ -328,7 +353,7 @@ fn pictures(settings: &Settings) -> PictureSettings {
     // lower case is also the currency string, which editing puts in as it is, as pictures are read in upper case.
     // `CURRENCY('f')` keeps the case of its literal (Programming Guide of 6.4, SC27-8714-03, p. 358).
     let currency_strings = match settings.currency {
-        Some(c) if c.to_ascii_uppercase() != c && whose != CurrencySign::GnuCobol => vec![(c, c.to_string())],
+        Some(c) if c.to_ascii_uppercase() != c && whose != CurrencySign::GnuCobol => vec![CurrencyString { symbol: c, string: c.to_string(), bytes: c.is_ascii().then(|| vec![c as u8]), untold: None }],
         _ => Vec::new(),
     };
     // [MF] Without CURRENCY-SIGN the currency symbol is `$` alone: "省略値: CURRENCY-SIGN"36" (すなわち "$")"
@@ -372,6 +397,20 @@ impl Program {
         }
     }
 
+    /// A PICTURE clause is only for an elementary item: "can be specified only at the elementary item level" (HRLHLHPDF40G;
+    /// p. 207 of the Language Reference of Enterprise COBOL 6.4, SC27-8713-03; NetCOBOL V12.2, B1WD-3477-04, the PICTURE
+    /// clause; cobc 3.2 with any -std). A 01 with PIC and items below it has the length of these, so the picture would be
+    /// dropped without a word. `PIC X(n) VARYING` of Pro*COBOL is no group in the source: what is in it has no entry.
+    fn pictures_of_groups(&mut self) {
+        let certainty = if self.gaps.is_empty() { Certainty::Sure } else { Certainty::Unsure };
+        let is_written = |i: &DataItem| i.copy_of.is_none() && i.renames.is_none() && i.node.name().unwrap_or_default().ends_with("DescriptionEntry");
+        let wrong = self.items.iter().filter(|g| g.copy_of.is_none() && g.children.iter().any(|&c| is_written(&self.items[c])));
+        let wrong: Vec<_> = wrong.filter_map(|g| Some((g.node.child_named("pictureClause")?, name_of_item(g).to_string()))).collect();
+        for (clause, name) in wrong {
+            self.issue(certainty, ids::DATA_PICTURE, &clause, format!("{name} cannot have a PICTURE clause, as it has items in it, and the clause is only for elementary items"));
+        }
+    }
+
     /// [MF] With NOBWZSTAR "a BLANK WHEN ZERO clause associated with a PIC * field is rejected" (BWZSTAR, cyadir of
     /// Server Express 1.0 to 2.2 SP1 and Object COBOL 4.1); "NOBWZSTARを指定すると、PIC*フィールドに関連するBLANK WHEN
     /// ZERO句は使用できない" (HRCDRHCDIR1L of Enterprise Developer 2.1 to 11.0). Its phase is the syntax check, so the
@@ -386,10 +425,46 @@ impl Program {
             let picture = entry.and_then(|e| e.children().iter().find(|c| c.is_node_named("pictureClause")).cloned());
             let Some(string) = picture.and_then(|p| first_below(&p, "pictureString")).map(|s| text_of(&s)) else { continue };
             if string.contains('*') {
+                let which = if self.settings.is_without_bwz_star_by_default() { ", the default up to level 11 (BWZSTAR, cyadir)" } else { " (HRCDRHCDIR1L)" };
                 self.issue(Certainty::Sure, ids::DATA_BWZ_STAR, &clause, format!(
-                    "BLANK WHEN ZERO cannot be given for the picture {string}, which has *, with NOBWZSTAR (HRCDRHCDIR1L)"
+                    "BLANK WHEN ZERO cannot be given for the picture {string}, which has *, with NOBWZSTAR{which}"
                 ));
             }
+        }
+    }
+
+    /// [MF] "In the same source element, the externalized name of the subject of the entry that includes the EXTERNAL clause must
+    /// not be the same as the externalized name of any other entry that includes the EXTERNAL clause" (HRLHLHPDF409 of Enterprise
+    /// Developer 2.1). A contained program is a source element of its own. Capitals do not count, as for the storage.
+    fn external_names_differ(&mut self) {
+        if !self.settings.external_names_differ() {
+            return;
+        }
+        // The names as they are written, also where IDENTIFIERLEN has cut them. The cut is the reason only between two names,
+        // of which it has cut one or both: a literal is as it is written (HRCDRHCDIR99).
+        let of_items = self.items.iter().filter(|i| i.external).filter_map(|i| Some((&i.node, i.name.as_deref()?, i.name_node.as_ref()?)));
+        let of_files = self.files.iter().filter_map(|f| Some((f.description.as_ref()?, f.name.as_str(), &f.name_node)));
+        let mut first: HashMap<String, (String, bool, bool)> = HashMap::new();
+        let mut twice = Vec::new();
+        for (entry, name, name_node) in of_files.chain(of_items) {
+            let Some(external) = crate::calls::external_name(entry, name) else { continue };
+            let whole = whole_word_of(name_node);
+            let (is_cut, by_literal) = (whole.is_some(), first_below(entry, "externalClause").is_some_and(|c| first_below(&c, "literal").is_some()));
+            let name = whole.unwrap_or_else(|| name.to_string());
+            match first.get(&external.to_ascii_uppercase()) {
+                Some((other, other_is_cut, other_by_literal)) => {
+                    let by_cut = (is_cut || *other_is_cut) && !by_literal && !other_by_literal && !name.eq_ignore_ascii_case(other);
+                    let reason = if by_cut { format!(", as IDENTIFIERLEN\"{}\" cuts their names (GUID-E0DE015B)", self.settings.identifier_length.unwrap_or_default()) } else { String::new() };
+                    twice.push((entry.clone(), format!(
+                        "{name} has the external name {external}, as {other} has{reason}, but those of a program have to differ (HRLHLHPDF409)"
+                    )));
+                }
+                None => _ = first.insert(external.to_ascii_uppercase(), (name, is_cut, by_literal)),
+            }
+        }
+        for (entry, text) in twice {
+            let clause = first_below(&entry, "externalClause").unwrap_or(entry);
+            self.issue(Certainty::Sure, ids::DATA_EXTERNAL_NAME, &clause, text);
         }
     }
 
@@ -637,8 +712,27 @@ impl Program {
         // also a symbol in lower case without PICTURE SYMBOL, as "f", is put in as it is. cobc 3.2 puts in the
         // symbol instead: "EUR" WITH PICTURE SYMBOL "@" edits 5 as " @5.00" in @@9.99, which GnuCOBOL
         // follows.
-        if value != c.to_ascii_uppercase().to_string() && whose != CurrencySign::GnuCobol {
-            self.pictures.currency_strings.push((c, value));
+        //
+        // [MF] A string with other characters than ASCII is put in by its bytes in the encoding of the source; no page of
+        // the other dialects is read for it. Without PICTURE SYMBOL their symbol keeps its one position, and editing refuses it.
+        let is_micro_focus = whose == CurrencySign::MicroFocus;
+        if (value != c.to_ascii_uppercase().to_string() || !c.is_ascii() && is_micro_focus) && whose != CurrencySign::GnuCobol {
+            let bytes = match encodings.of(&sign) {
+                _ if value.is_ascii() => Some(value.clone().into_bytes()),
+                FileEncoding::Known(e) if is_micro_focus => cobaltite_core::util::encode_with(&value, e.as_deref()).ok(),
+                _ => None,
+            };
+            let untold = bytes.as_ref().filter(|b| symbol.is_none() && b.len() > 1).map(|bytes| {
+                let place = format!(
+                    "not supported: the currency sign {value:?} without PICTURE SYMBOL, which has {} bytes in the encoding of the source, as the page asks for \"a single character\" and does not tell whether that is a byte (HRLHLHPDF205): write PICTURE SYMBOL",
+                    bytes.len()
+                );
+                match cobaltite_rules::unspecified::registry().decide("UDT067", &self.settings.rules.unspecified).noted() {
+                    Err(refusal) => refusal.with(&place),
+                    Ok(value) => unreachable!("UDT067 has no value, so the registry accepts none: {value}"),
+                }
+            });
+            self.pictures.currency_strings.push(CurrencyString { symbol: c, string: value, bytes, untold });
         }
     }
 
@@ -1830,13 +1924,15 @@ impl DataBuilder<'_> {
         let Some(clause) = node.child_named("usageClause") else { return };
         let Some(sql) = first_below(&clause, "sqlType") else { return };
         let text = name_of(&sql).replace('(', " ( ").replace(')', " ) ");
-        let words: Vec<&str> = text.split_whitespace().skip(2).filter(|w| *w != "IS").collect();
+        // SQL [TYPE] [IS]: the grammar lets TYPE be left out for the types of OpenESQL.
+        let words: Vec<&str> = text.split_whitespace().filter(|w| !matches!(*w, "SQL" | "TYPE" | "IS")).collect();
         // An XML AS CLOB is kept like a CLOB.
         let words = words.strip_prefix(&["XML", "AS"]).unwrap_or(&words);
         let number = || made_up("S9(9)");
         // The precompilers of Micro Focus: OpenESQL, by the option or the directive SQL, and DB2 ECM or OpenESQL for a
         // program in its dialect whose precompiler is not given.
         let of_micro_focus = self.precompiler.open_esql || self.rules.dialect().open_esql_types;
+        let of_open_esql = of_micro_focus && !self.precompiler.pro_cobol;
         let level_of_part = if matches!(self.p.items[id].level, 1 | 2 | 77) { 3 } else { 49 };
         match words {
             [name, ..] | [.., name] if name.ends_with("LOCATOR") => {
@@ -1892,6 +1988,40 @@ impl DataBuilder<'_> {
                 } else {
                     self.part_at(&clause, id, "LEN", number(), Usage::NativeBinary, level_of_part, None);
                     self.part_at(&clause, id, "VAL", bytes, Usage::Display, level_of_part, None);
+                }
+            }
+            // The types of OpenESQL of characters, dates and times (all "OpenESQL only" but TIMESTAMP, "OpenESQL and DB2 ECM
+            // only"; Visual COBOL 12.0): CHAR szi1742952543271, CHAR-VARYING vae1742952543366, DATE igx1742952527848, TIME
+            // wjt1742952527946, TIMESTAMP ymh1742952528027 and TIMESTAMP-OFFSET jvj1742952544020 are one item.
+            [..] if of_open_esql && sql_picture(words).is_some() => {
+                self.p.items[id].picture = sql_picture(words);
+                self.p.items[id].usage = Usage::Display;
+            }
+            // LONG-VARCHAR(n) makes `03 NAME-LEN PIC S9(9) COMP-5` and `03 NAME-VAL PIC X(n)` (nlr1742952543465).
+            ["LONG-VARCHAR", "(", length, ")"] if of_open_esql && length.parse::<u32>().is_ok_and(|n| n > 0) => {
+                self.part_at(&clause, id, "LEN", number(), Usage::NativeBinary, level_of_part, None);
+                self.part_at(&clause, id, "VAL", made_up(&format!("X({length})")), Usage::Display, level_of_part, None);
+            }
+            // The records are groups of COMP-5 items: DATE-RECORD ick1742952543825, TIME-RECORD guj1742952543923,
+            // TIMESTAMP-RECORD rkz1742952528124 and TIMESTAMP-OFFSET-RECORD iht1742952544101.
+            [kind @ ("DATE-RECORD" | "TIME-RECORD" | "TIMESTAMP-RECORD" | "TIMESTAMP-OFFSET-RECORD")] if of_open_esql => {
+                let date = [("YEAR", "S9(4)"), ("MONTH", "9(4)"), ("DAY", "9(4)")];
+                let time = [("HOUR", "9(4)"), ("MIN", "9(4)"), ("SEC", "9(4)")];
+                let mut parts = Vec::new();
+                if *kind != "TIME-RECORD" {
+                    parts.extend(date);
+                }
+                if *kind != "DATE-RECORD" {
+                    parts.extend(time);
+                }
+                if kind.starts_with("TIMESTAMP") {
+                    parts.push(("FRAC", "9(9)"));
+                }
+                if *kind == "TIMESTAMP-OFFSET-RECORD" {
+                    parts.extend([("TZ-HOUR", "S9(4)"), ("TZ-MIN", "S9(4)")]);
+                }
+                for (suffix, picture) in parts {
+                    self.part_at(&clause, id, suffix, made_up(picture), Usage::NativeBinary, level_of_part, None);
                 }
             }
             // DB2 ECM makes `03 NAME-LEN PIC S9(4) COMP` and `03 NAME-TEXT PIC X(40)` of it; it is "Valid for DB2 ECM
@@ -1964,6 +2094,16 @@ impl DataBuilder<'_> {
         child
     }
 
+    /// Why VALUE of a data item cannot have several literals, FROM or REPEATED, which only BS2000 COBOL has: the page of the dialect
+    /// with the format, which has one literal. GnuCOBOL takes such a list after VALUES ARE for a table (measured with cobc 3.2), and
+    /// the values are not set here.
+    fn several_values(&self, name: String) -> String {
+        match self.p.settings.rules.page_of_one_value() {
+            Some(page) => format!("the VALUE of {name} has more than the one literal which that of a data item can have ({page})"),
+            None => format!("not supported: the VALUE of {name} with several literals, FROM or REPEATED"),
+        }
+    }
+
     fn item(&mut self, node: &Rc<Tree>, level: u32, name_node: Option<Rc<Tree>>, parent: Option<ItemId>) -> DataItem {
         let clause = |n: &str| node.child_named(n);
         let mut picture = None;
@@ -1971,7 +2111,11 @@ impl DataBuilder<'_> {
             self.with_lengths_of_items(&text_of(&s));
             match Picture::parse(&self.with_constants(&text_of(&s)), &self.p.pictures) {
                 Ok(pic) => picture = Some(pic),
-                Err(e) => self.p.issue(Certainty::Unsure, ids::DATA_PICTURE, &s, e.to_string()),
+                Err(e) => {
+                    // The refusal of a point which no manual settles is an error, as `run` refuses the program for it.
+                    let is_point = cobaltite_rules::unspecified::registry().named_in(&e).is_some();
+                    self.p.issue(if is_point { Certainty::Sure } else { Certainty::Unsure }, ids::DATA_PICTURE, &s, e);
+                }
             }
         }
         // [MF] "The USAGE IS FLOAT-SHORT clause is equivalent to specifying USAGE IS COMPUTATIONAL-1", and FLOAT-LONG to
@@ -2160,6 +2304,10 @@ impl DataBuilder<'_> {
             let default = (max.is_some() || unbounded).then_some(least);
             Occurs { min: if variable { number("min").or(default) } else { max }, max, variable, unbounded }
         });
+        if let Some(c) = clause("bs2000ValueClause") {
+            let why = self.several_values(name_node.as_ref().map_or("FILLER".into(), |n| name_of(n)));
+            self.p.refused.push((c, why));
+        }
         DataItem {
             level,
             name: name_node.as_ref().map(|n| name_of(n)),
@@ -2365,6 +2513,19 @@ fn collect(p: &Program, id: ItemId, out: &mut Vec<ItemId>) {
     }
 }
 
+/// The picture of the types of OpenESQL which are one item of characters, by the words after `SQL TYPE IS`.
+fn sql_picture(words: &[&str]) -> Option<Picture> {
+    let length = match words {
+        ["CHAR" | "CHAR-VARYING", "(", n, ")"] => n.parse::<u32>().ok().filter(|&n| n > 0)?,
+        ["DATE"] => 10,
+        ["TIME"] => 8,
+        ["TIMESTAMP"] => 29,
+        ["TIMESTAMP-OFFSET"] => 36,
+        _ => return None,
+    };
+    Some(made_up(&format!("X({length})")))
+}
+
 /// The picture of an item which is not in the source.
 fn made_up(picture: &str) -> Picture {
     Picture::parse(picture, &PictureSettings::default()).expect("a valid picture")
@@ -2434,10 +2595,12 @@ pub fn oracle_option(exec: &Tree) -> Option<(String, String)> {
 /// entered on the command line, inline, or from a configuration file" (Pro*COBOL Developer's Guide
 /// 26, 14.8). Taken, as they do nothing: those for the listing, for messages, or for how fast it
 /// runs, ERRORS, HOLD_CURSOR, LTYPE, MAXLITERAL, MAXOPENCURSORS, RELEASE_CURSOR, SQLCHECK and XREF
-/// with a value which their pages allow ([`only_how`](cobaltite_rules::oracle::only_how)), PREFETCH with a value which the guides allow (see [`prefetch`](cobaltite_rules::oracle::prefetch)),
-/// MEMFORPREFETCH from 12.1 on ([`memforprefetch`](cobaltite_rules::oracle::memforprefetch)), and
+/// with a value which their pages allow ([`only_how`](cobaltite_rules::oracle::only_how); RELEASE_CURSOR is followed for prepared
+/// statements where the statements are lowered, 10.2, 9-4, 14-26), and
 /// what [`other_option`](cobaltite_rules::oracle::other_option) takes, each from the release which
-/// has it ([`option_release`](cobaltite_rules::oracle::option_release)). ORACA=YES and NO are followed
+/// has it ([`option_release`](cobaltite_rules::oracle::option_release)). Followed where the statements are
+/// lowered: PREFETCH with a value which the guides allow ([`prefetch`](cobaltite_rules::oracle::prefetch)) and
+/// MEMFORPREFETCH from 12.1 on ([`memforprefetch`](cobaltite_rules::oracle::memforprefetch)). ORACA=YES and NO are followed
 /// where the statements are lowered (G 14-24, 14-6). Refused, each with its reason: the options which
 /// cannot be inline ([`not_inline`](cobaltite_rules::oracle::not_inline)), the values which
 /// `other_option` refuses, OUTLINE, OUTLNPREFIX, RUNOUTLINE and PLAN_RUN other than their defaults
@@ -2601,7 +2764,7 @@ fn currency_literal(text: &str, encoding: &FileEncoding, odd: OddDigits, rules: 
     }
     if let Some(control) = text.strip_prefix(['C', 'c']) {
         let characters = control_literal(control).map_err(|why| format!("as it is no control literal: {why}"))?;
-        return match control_literal_refused(text, &characters, rules) {
+        return match control_literal_refused(text, rules) {
             Some(why) => Err(format!("as it is {why}")),
             None => Ok(characters),
         };

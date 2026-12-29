@@ -143,6 +143,33 @@ fn before_time_bkuiuiwnsys003f001() {
     refused_when_lowered("USC020", WINDOW1, "CRT STATUS IS S", data, "ACCEPT A AT 0101 BEFORE TIME 5.", "BEFORE TIME with CRT STATUS");
 }
 
+/// USC048: two phrases which give a time, when lowered; USC049: CRT STATUS at a time-out, with and without ON EXCEPTION;
+/// USC050: a key which enters no character, or is refused, once X"AF" made the time start again (HRLHLHPDF801 of
+/// Enterprise Developer 2.1; HRLHLHPDF205; uiadis of Server Express 4.0 SP2; BKCICIADCFS023 of Visual COBOL 11.0).
+#[test]
+fn time_out_hrlhlhpdf801_hrlhlhpdf205_bkciciadcfs023() {
+    let data = "01 A PIC X(3) VALUE 'abc'.\n01 S PIC X(3).\n01 F PIC 99 COMP-X VALUE 1.\n01 P.\n 03 FILLER PIC 99 COMP-X VALUE 1.\n 03 FILLER PIC X VALUE '6'.\n 03 FILLER PIC 99 COMP-X VALUE 15.\n 03 FILLER PIC 99 COMP-X VALUE 1.";
+    let two = "not supported: two phrases which give a time in one ACCEPT";
+    refused_when_lowered("USC048", "", "", data, "ACCEPT A AT 0101 WITH TIME-OUT AFTER 10 TIME-OUT AFTER 5.", two);
+    for phrases in ["TIME-OUT AFTER 10 BEFORE TIME 500", "BEFORE TIME 500 TIME-OUT AFTER 10"] {
+        refused_when_lowered("USC048", WINDOW1, "", data, &format!("ACCEPT A AT 0101 WITH {phrases}."), two);
+    }
+    let status = "not supported: CRT STATUS after the ACCEPT ended by TIME-OUT";
+    for phrase in ["", "ON EXCEPTION DISPLAY 'E' AT 0201 END-ACCEPT"] {
+        refused_when_run_with("USC049", "", "CRT STATUS IS S", data, &format!("ACCEPT A AT 0101 WITH TIME-OUT AFTER 10 {phrase}"), "['x']", status);
+    }
+    let accept = "CALL X\"AF\" USING F P\nACCEPT A AT 0101 WITH TIME-OUT AFTER 10";
+    // Refused with the bell is Tab in the only field.
+    for (keys, key) in [("['x{Tab}']", "Tab"), ("['x{Left}']", "Left"), ("['x{Backspace}']", "Backspace"), ("['{F3}']", "Function(3)")] {
+        refused_when_run("USC050", "", data, accept, keys, &format!("not supported: {key} in an ACCEPT with TIME-OUT whose time starts again"));
+    }
+    // So is a letter in a number.
+    let number = "01 A PIC 99 VALUE 12.\n01 F PIC 99 COMP-X VALUE 1.\n01 P.\n 03 FILLER PIC 99 COMP-X VALUE 1.\n 03 FILLER PIC X VALUE '6'.\n 03 FILLER PIC 99 COMP-X VALUE 15.\n 03 FILLER PIC 99 COMP-X VALUE 1.";
+    refused_when_run("USC050", "", number, accept, "['x']", "not supported: Character('x') in an ACCEPT with TIME-OUT whose time starts again");
+    // A key which ends the ACCEPT needs no answer.
+    assert!(!run(&source("", "", data, &format!("{accept}\nSTOP RUN.")), &[], "['xy{Enter}']").contains("not supported"));
+}
+
 /// USC023, USC024 and the values of WITH COLOR, USC030, USC036, USC037, when they are literals
 /// (BKUIUIWNSYS003F001 to F003; docs/evidence/micro-focus.md#acu-window-characters).
 #[test]
@@ -207,6 +234,8 @@ fn adis_buffers_when_run_bkciciadiss043() {
     let group = "01 G.\n 05 A PIC X(2) VALUE 'AB'.\n 05 B PIC X(2) VALUE 'CD'.";
     refused_when_run("USC031", "", group, "ACCEPT G AT 0101", "['x{Tab}{BackTab}{Right}{Backspace}']", "before the cursor came into this field");
     refused_when_run("USC032", "", "01 X PIC X(4) VALUE 'ABCD'.", "ACCEPT X AT 0101\nACCEPT X AT 0101", "['x{Enter}', '{Right}{Backspace}']", "after an earlier ACCEPT left characters in it");
+    // The end by TIME-OUT leaves the buffers as Enter does.
+    refused_when_run("USC032", "", "01 X PIC X(4) VALUE 'ABCD'.", "ACCEPT X AT 0101 WITH TIME-OUT AFTER 10\nACCEPT X AT 0101", "['x', '{Right}{Backspace}']", "after an earlier ACCEPT left characters in it");
     let number = "01 E PIC ZZZ99.99 VALUE '   12.34'.";
     refused_when_run("USC033", "", number, "ACCEPT E AT 0101", "['{Right}{Right}{ClearToEnd}{Backspace}']", "what Clear to End of Field or Clear Field took");
     refused_when_run("USC035", "", number, "ACCEPT E AT 0101", "['{Right}{Backspace}']", "Backspace to the left of the decimal point");

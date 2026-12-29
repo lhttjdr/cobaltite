@@ -15,6 +15,8 @@ const KNOWN: &str = include_str!("known.tsv");
 
 /// A line of `known.tsv`. Each field has alternatives, separated by `|`; `*` is any.
 struct Known {
+    /// Only the lowered program shows it, not a run ([`By::Reads`]).
+    is_of_reads: bool,
     line: &'static str,
     fields: Vec<Vec<&'static str>>,
     shown_by: &'static str,
@@ -23,15 +25,17 @@ struct Known {
 fn known() -> Vec<Known> {
     let read = |line: &'static str| {
         let all: Vec<&str> = line.split('\t').collect();
-        assert_eq!(all.len(), 8, "tests/flow/known.tsv: {line}");
-        Known { line, fields: all[1..7].iter().map(|f| f.split('|').collect()).collect(), shown_by: all[7] }
+        assert!(all.len() == 8 || all.len() == 9 && all[8] == "reads", "tests/flow/known.tsv: {line}");
+        Known { is_of_reads: all.len() == 9, line, fields: all[1..7].iter().map(|f| f.split('|').collect()).collect(), shown_by: all[7] }
     };
     KNOWN.lines().skip(1).map(read).collect()
 }
 
 impl Known {
     fn covers(&self, program: &str, f: &Finding) -> bool {
-        let of = [f.edge, &f.has, &f.verb, &f.writer, &f.kind, program];
+        // A statement which only has to have the item, in whatever way, lacks a read or a write.
+        let edge = if f.edge == "use" && !self.fields[0].contains(&"use") { self.fields[0].iter().find(|e| ["read", "write"].contains(e)).unwrap_or(&f.edge) } else { f.edge };
+        let of = [edge, &f.has, &f.verb, &f.writer, &f.kind, program];
         self.fields.iter().zip(of).all(|(all, one)| all.iter().any(|a| *a == "*" || *a == one))
     }
 }
@@ -39,17 +43,34 @@ impl Known {
 /// The findings by program.
 pub type Found = BTreeMap<String, Vec<Finding>>;
 
-/// What is wrong with them: a finding which no line of `known.tsv` covers, and a line which its program, if it is one
-/// of these, does not show.
+/// What shows a finding.
+#[derive(Clone, Copy, PartialEq)]
+#[allow(dead_code)] // Each test has only one of them.
+pub enum By {
+    /// A run (design/flow-trace.md).
+    Run,
+    /// The lowered program (design/reads.md).
+    Reads,
+}
+
+/// [`differences_by`] a run.
+#[allow(dead_code)] // reads.rs has the other ones.
 pub fn differences(found: &Found) -> Vec<String> {
-    let known = known();
+    differences_by(found, By::Run)
+}
+
+/// What is wrong with them: a finding which no line of `known.tsv` covers, and a line which its program, if it is one
+/// of these, does not show. A line for a run covers what the lowered program shows too, but need not be shown by it: a run
+/// has more, as the statements below a CALL.
+pub fn differences_by(found: &Found, by: By) -> Vec<String> {
+    let known: Vec<Known> = known().into_iter().filter(|k| by == By::Reads || !k.is_of_reads).collect();
     let mut out = Vec::new();
     for (program, findings) in found {
         for f in findings.iter().filter(|f| !known.iter().any(|k| k.covers(program, f))) {
             out.push(format!("not in the graph: {program}: {}\t{}\t{}\t{}\t{}\t{}", f.edge, f.has, f.verb, f.writer, f.kind, f.example));
         }
     }
-    for k in &known {
+    for k in known.iter().filter(|k| k.is_of_reads == (by == By::Reads)) {
         if found.get(k.shown_by).is_some_and(|findings| !findings.iter().any(|f| k.covers(k.shown_by, f))) {
             out.push(format!("no longer so, take it out of tests/flow/known.tsv: {}", k.line));
         }
@@ -59,14 +80,52 @@ pub fn differences(found: &Found) -> Vec<String> {
 
 /// The programs which the lines of `known.tsv` need.
 #[allow(dead_code)] // nist.rs has only some of them.
-pub fn needed() -> BTreeSet<&'static str> {
-    known().iter().map(|k| k.shown_by).collect()
+pub fn needed(by: By) -> BTreeSet<&'static str> {
+    known().iter().filter(|k| k.is_of_reads == (by == By::Reads)).map(|k| k.shown_by).collect()
+}
+
+/// What a run may read without a check in the lists of `cobaltite_ir::undefined` and `cobaltite_ir::unknown`: the check (`both` for the two), the
+/// operation, end or condition, the role in which the run reads it (`after`, `returning`, `storage`: `Recorder::during` of the interpreter; `-` for
+/// none, `*` where the operation has no list at all), the place (`*` for any, `(*)` for any which is no item, as the record area of a file), and
+/// why (design/checks-of-operations.md). No line names an item: a check which is taken out of the list is a read without a role, and is found.
+const UNLISTED: &str = include_str!("unlisted.tsv");
+
+/// What the runs read without such a check: the check, the variant, the role and the name of the place, with an example of each.
+pub type Unlisted = BTreeMap<(String, String, String, String), String>;
+
+/// Of the record of one run.
+#[allow(dead_code)] // nist.rs looks at the graph only.
+pub fn unlisted(file: &Path) -> Unlisted {
+    let all = std::fs::read_to_string(file).unwrap_or_default();
+    let Some(run) = all.lines().last().and_then(|l| serde_json::from_str::<Value>(l).ok()) else { return Unlisted::new() };
+    let of = |u: &Value| {
+        let site = &run["sites"][u["site"].as_u64().unwrap() as usize];
+        ((text(&u["check"]), text(&u["of"]), text(&u["role"]), text(&u["name"])), format!("{}:{}:{}", text(&site["file"]), site["line"], site["column"]))
+    };
+    run["unlisted"].as_array().into_iter().flatten().map(of).collect()
+}
+
+/// What is not on the list `unlisted.tsv`, and, if these are all programs, the lines of the list which no run needs.
+#[allow(dead_code)]
+pub fn unlisted_differences(found: &Unlisted, is_whole: bool) -> Vec<String> {
+    let known: Vec<Vec<&str>> = UNLISTED.lines().skip(1).map(|l| l.split('\t').collect()).collect();
+    assert!(known.iter().all(|k| k.len() == 5 && !k[4].is_empty()), "tests/flow/unlisted.tsv: a line without a reason");
+    // `-` for no role, `*` for an operation which has no list. An item of the program without a role is never covered by its name.
+    let covers = |k: &[&str], (check, of, role, name): &(String, String, String, String)| {
+        (k[0] == "both" || k[0] == check) && k[1] == of && (k[2] == "*" || k[2] == role || k[2] == "-" && role.is_empty()) && (k[3] == "*" || k[3] == "(*)" && name.starts_with('('))
+    };
+    assert!(known.iter().all(|k| k[3] == "(*)" || k[3] == "*" && k[2] != "-"), "tests/flow/unlisted.tsv: a line which covers items without a role");
+    let more = found.iter().filter(|(f, _)| !known.iter().any(|k| covers(k, f)));
+    let more = more.map(|((check, of, role, name), place)| format!("read without a check in cobaltite_ir::checks: {check}\t{of}\t{}\t{name}\tat {place}", if role.is_empty() { "-" } else { role }));
+    let less = known.iter().filter(|k| is_whole && !found.keys().any(|f| covers(k, f)));
+    more.chain(less.map(|k| format!("no longer so, take it out of tests/flow/unlisted.tsv: {}", k.join("\t")))).collect()
 }
 
 /// An edge which the run shows and the graph lacks.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Finding {
-    /// `read` or `write`: the statement has no such USES. `reaches`: it has no REACHES from the other statement.
+    /// `read` or `write`: the statement has no such USES. `use`: it has none at all, and the lowered program does not tell
+    /// which it should be. `reaches`: it has no REACHES from the other statement.
     pub edge: &'static str,
     /// The access which the graph has instead, such as `any`; `-` for none. For `reaches`: `later-call` if a
     /// later call of the program reads it, `no-path` if the control flow of the graph has no way there, `ended` if each way
@@ -136,6 +195,8 @@ struct Graph {
     statements: HashMap<String, Statement>,
     sections: HashMap<String, String>,
     without_layout: HashSet<String>,
+    /// The names of the special registers which are items of the graph, by their ids.
+    registers: HashMap<String, String>,
     /// By statement: the items with the access.
     uses: HashMap<String, Vec<(String, String)>>,
     /// By the statement which reads: the item and the statement which writes.
@@ -204,6 +265,9 @@ fn graph(lines: &[Value]) -> Graph {
                 // `external` tells of other files, not of its place.
                 if list(&p["unknown"]).iter().any(|u| u != "external") {
                     g.without_layout.insert(id.clone());
+                }
+                if p["special_register"] == true {
+                    g.registers.insert(id.clone(), text(&p["name"]));
                 }
                 g.sections.insert(id, text(&p["section"]));
             }
@@ -288,6 +352,8 @@ struct Compared<'a> {
     extents: HashMap<String, Extent>,
     /// Of each program.
     index_names: Vec<HashSet<String>>,
+    /// Of each program, the words of its source.
+    words: Vec<HashSet<String>>,
     run: &'a Value,
 }
 
@@ -299,9 +365,37 @@ impl Compared<'_> {
         }
         match (self.extents.get(item), &b.item) {
             (Some((program, area, from, to)), _) => *program == b.program && *area == b.area && *from < b.to && b.from < *to,
+            // The run has the register by its name only.
+            (None, None) => self.is_register(item, b),
             // The run tells no fixed place for it: a level 66 item, or one after an OCCURS DEPENDING ON.
             (None, Some(own)) => record(own) == record(item),
-            (None, None) => false,
+        }
+    }
+
+    fn is_register(&self, item: &str, b: &Bytes) -> bool {
+        b.item.is_none() && self.g.registers.get(item) == Some(&b.name)
+    }
+
+    /// Whether a program describes an item of this name.
+    fn has_item(&self, program: usize, name: &str) -> bool {
+        self.extents.iter().any(|(id, (p, ..))| *p == program && id.rsplit(['/', '.']).next() == Some(name) && !self.g.registers.contains_key(id))
+    }
+
+    /// Why the graph has no item for a special register which a statement of `site` uses, if that is meant
+    /// (docs/ai/graph-export/README.md, "Data flow"): it has one where the source names the register, by the text and not by what the
+    /// analysis made of it, so that a register which it lost is found. A CALL has that of its own program, not that of the one it calls.
+    fn without_register(&self, site: &str, b: &Bytes, is_below: bool) -> Option<&'static str> {
+        let outermost = |id: &str| id.split('/').next().unwrap_or_default().to_string();
+        let words = &self.words[b.program];
+        let name = b.name.split('(').next().unwrap_or_default();
+        // PROGRAM-STATUS of NetCOBOL is the same one (Language Reference V11.1, 2.3.12).
+        let is_named = words.contains(name) || name == "RETURN-CODE" && words.contains("PROGRAM-STATUS");
+        match () {
+            _ if is_below && outermost(self.run["programs"][b.program]["id"].as_str().unwrap()) != outermost(site) => Some("register of the program called"),
+            // What the source names is an item of its own then, as SQLCODE beside that of the SQLCA of GEN-SQLCA.
+            _ if !b.area.starts_with("Address") && self.has_item(b.program, name) => Some("register which no program names"),
+            _ if !is_named => Some("register which no program names"),
+            _ => None,
         }
     }
 
@@ -309,6 +403,7 @@ impl Compared<'_> {
     fn writes_all(&self, statement: &str, b: &Bytes) -> bool {
         let is_all = |item: &str| {
             b.item.as_deref() == Some(item)
+                || self.is_register(item, b)
                 || self.extents.get(item).is_some_and(|(program, area, from, to)| *program == b.program && *area == b.area && *from <= b.from && b.to <= *to)
         };
         self.g.uses.get(statement).into_iter().flatten().any(|(item, access)| matches!(access.as_str(), "write" | "update") && is_all(item))
@@ -330,6 +425,8 @@ impl Compared<'_> {
             }
             None if b.name.starts_with("ADDRESS OF ") => "address".to_string(),
             None if self.index_names[b.program].contains(&b.name) => "index".to_string(),
+            // The EIB is storage of its own; what has the name of a field elsewhere is a copy of it, for BY CONTENT.
+            None if b.name.starts_with("EIB") && b.area == "Own" => return None,
             None if REGISTERS.iter().any(|r| b.name.starts_with(r)) => "register".to_string(),
             // What the run has for itself, as the copy of an argument BY CONTENT.
             None => return None,
@@ -338,7 +435,7 @@ impl Compared<'_> {
     }
 }
 
-/// Compares a file which `COBALTITE_FLOW_TRACE` of `cobaltite run` made.
+/// Compares a file which `COBALTITE_FLOW_TRACE` or `COBALTITE_READS` of `cobaltite run` made.
 pub fn compare(file: &Path) -> Outcome {
     let all = std::fs::read_to_string(file).map_err(|_| Unusable::Missing)?;
     let mut lines: Vec<Value> = all.lines().map(|l| serde_json::from_str(l).unwrap()).collect();
@@ -347,15 +444,16 @@ pub fn compare(file: &Path) -> Outcome {
     if run["cut"] != false {
         return Err(Unusable::Cut);
     }
-    let (mut extents, mut index_names) = (HashMap::new(), Vec::new());
+    let (mut extents, mut index_names, mut words) = (HashMap::new(), Vec::new(), Vec::new());
     for (i, p) in run["programs"].as_array().unwrap().iter().enumerate() {
         for item in p["items"].as_array().unwrap() {
             let at = |k: &str| item[k].as_u64().unwrap() as usize;
             extents.insert(text(&item["id"]), (i, text(&item["area"]), at("from"), at("to")));
         }
         index_names.push(list(&p["index_names"]).into_iter().collect());
+        words.push(list(&p["words"]).into_iter().collect());
     }
-    let c = Compared { g: graph(&lines), extents, index_names, run: &run };
+    let c = Compared { g: graph(&lines), extents, index_names, words, run: &run };
     // What a method gives back is written while the one which called it goes on, and that has no name for it.
     let is_foreign = |site: &Value, b: &Bytes| {
         let of = |program: usize| run["programs"][program]["id"].as_str().unwrap();
@@ -372,15 +470,17 @@ pub fn compare(file: &Path) -> Outcome {
     for w in c.run["without_place"].as_array().unwrap() {
         skipped.insert(("no place", w["writes"] == true, site(&w["site"])));
     }
-    let has = |s: &Statement, b: &Bytes, writes: bool| {
+    let has = |s: &Statement, b: &Bytes, writes: bool, either: bool| {
         let all = c.accesses(&s.id, b);
-        let is_there = all.iter().any(|a| *a == "update" || *a == if writes { "write" } else { "read" });
+        let is_there = either && !all.is_empty() || all.iter().any(|a| *a == "update" || *a == if writes { "write" } else { "read" });
         (is_there, all.into_iter().collect::<Vec<_>>().join("+"))
     };
     let is_told = |s: &Statement, b: &Bytes| {
         s.unknown.iter().any(|u| matches!(u.as_str(), "sql-text" | "mq-arguments" | "subscript"))
             || c.g.not_analysed.contains(program_of(&s.id))
             || b.item.as_ref().is_some_and(|i| c.g.without_layout.contains(i))
+            || c.g.without_layout.iter().any(|i| c.is_register(i, b))
+            || b.item.is_none() && b.name == "RETURN-CODE" && s.unknown.iter().any(|u| u == "return-code")
     };
     for u in c.run["uses"].as_array().unwrap() {
         let (s, at) = &sites[site(&u["site"])];
@@ -393,8 +493,16 @@ pub fn compare(file: &Path) -> Outcome {
             skipped.insert(("no item", writes, site(&u["site"])));
             continue;
         };
+        if kind.ends_with("register") {
+            let of = run["sites"][site(&u["site"])]["program"].as_str().unwrap();
+            if let Some(why) = c.without_register(of, &b, u["below"] == true) {
+                skipped.insert((why, writes, site(&u["site"])));
+                continue;
+            }
+        }
         counts.uses += 1;
-        let edge = if writes { "write" } else { "read" };
+        let either = u["either"] == true;
+        let edge = if either { "use" } else if writes { "write" } else { "read" };
         let example = format!("{} at {at}", b.name);
         let Some(s) = s else {
             match c.g.not_analysed.contains(run["sites"][site(&u["site"])]["program"].as_str().unwrap()) {
@@ -405,7 +513,7 @@ pub fn compare(file: &Path) -> Outcome {
             }
             continue;
         };
-        let (is_there, instead) = has(s, &b, writes);
+        let (is_there, instead) = has(s, &b, writes, either);
         if is_there {
             continue;
         }
@@ -440,7 +548,7 @@ pub fn compare(file: &Path) -> Outcome {
             continue;
         }
         // Without the USES there can be no REACHES: that is one defect, not two.
-        if !has(reader, &b, false).0 || !has(writer, &b, true).0 {
+        if !has(reader, &b, false, false).0 || !has(writer, &b, true, false).0 {
             // A CALL for what the called program wrote by a name of its own (EXTERNAL): no USES was looked for.
             let is_same = |w: &Bytes| w.program == b.program && w.area == b.area && w.from < b.to && b.from < w.to;
             if !written.get(&site(&r["writer"])).is_some_and(|all| all.iter().any(is_same)) {

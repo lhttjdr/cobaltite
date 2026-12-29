@@ -1,0 +1,10 @@
+read   [aa  ][zz  ][vv  ]   -1   -1    7    0
+assign [    ][    ][vv  ]   -1   -1    0    0
+tabin  [aa  ][zz  ][vv  ]   -1   -1    0    0
+tabio  [aa  ][    ][vv  ]   -1   -1    0    0
+elin   [aa  ][zz  ][vv  ]   -1   -1    0    0
+elio   [aa  ][    ][vv  ]   -1   -1    0    0
+both   [aa  ][zz  ][vv  ]   -1   -1    0    0
+bothio [aa  ][zz  ][    ]   -1   -1    0    0
+cursor [aa  ][zz  ][vv  ]   -1   -1    0    0
+curio  [aa  ][zz  ][    ]   -1   -1    0    0

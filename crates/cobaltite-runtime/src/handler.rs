@@ -21,6 +21,10 @@
 //!   with a statement which opens an indexed file is then refused when it starts, unless the program has IDXFORMAT and
 //!   that wins over the file, which depends on the release ([`Directive`]); as which files a tag applies to is not
 //!   decided here, that is so for any tag. 17 to 21 cannot be under [XFH-DEFAULT], and are refused there;
+//! - INTEROP=RM keeps the files of every organization in the formats of RM/COBOL and wins over IDXFORMAT (GUID-D5474B13). Those of record
+//!   sequential files with records of one length are the bytes which are kept here (RM/COBOL User's Guide 12, p. 248). A run with a statement
+//!   which opens another file is refused when it starts, under any tag; for line sequential files that is the point UFI062. INTEROP=ACU
+//!   is not done here. Another value "is ignored";
 //! - SEARCHONCREATE is OFF or, under [XFH-DEFAULT] alone, ON, which the mapping of path lists does (HRFLRHEXFH29;
 //!   [`crate::files::Search`]);
 //! - the others are taken only with their defaults, as what another value does is not done here; those without a
@@ -31,6 +35,8 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
+
+use crate::files::Organization;
 
 /// What a value of an option does here.
 #[derive(Clone, Copy, Debug)]
@@ -47,8 +53,11 @@ enum Value {
 
 use Value::*;
 
+/// The values of INTEROP (GUID-D5474B13), names of file systems, and whether what each does is done here.
+const INTEROP: [(&str, bool); 2] = [("RM", true), ("ACU", false)];
+
 /// The options of the file handler configuration file of Visual COBOL 2.3 Update 2 (HRFLRHEXFH0P), with their pages,
-/// but IDXFORMAT (HRFLRHEXFH15), which [`parse`] takes itself.
+/// but IDXFORMAT (HRFLRHEXFH15) and INTEROP (GUID-D5474B13), which [`parse`] takes itself.
 #[rustfmt::skip]
 const OPTIONS: &[(&str, &str, Value)] = &[
     // The file handler of ACUCOBOL-GT, for the formats 17 to 21 of IDXFORMAT.
@@ -86,7 +95,6 @@ const OPTIONS: &[(&str, &str, Value)] = &[
     ("INDEXFILE", "HRFLRHEXFH19", Not),
     ("INSERTNULL", "HRFLRHEXFH1A", Default("ON")),
     ("INSERTTAB", "HRFLRHEXFH1B", Default("OFF")),
-    ("INTEROP", "GUID-D5474B13", Not),
     ("KEYCHECK", "HRFLRHEXFH1C", Default("ON")),
     ("KEYCOMPRESS", "HRFLRHEXFH1D", Default("0")),
     // Whether the file is kept in memory while it is open.
@@ -170,6 +178,48 @@ pub enum KeyCheck {
     Wins,
 }
 
+/// The point of line sequential files with INTEROP=RM.
+pub const LINES_OF_RM: &str = "UFI062";
+
+/// [MF] What kind of file one is for INTEROP=RM. Of an EXTERNAL file the greatest of the programs which describe it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum FileKind {
+    /// Record sequential, with records of one length.
+    Fixed,
+    Varying,
+    Lines,
+    /// Written with ADVANCING, or a line advancing file.
+    Printed,
+    Relative,
+    Indexed,
+}
+
+impl FileKind {
+    /// `is_indexed`: none for a sequential file.
+    pub fn of(organization: Organization, is_indexed: Option<bool>) -> FileKind {
+        match (is_indexed, organization) {
+            (Some(true), _) => FileKind::Indexed,
+            (Some(false), _) => FileKind::Relative,
+            (None, Organization::Fixed) => FileKind::Fixed,
+            (None, Organization::Varying | Organization::Counted | Organization::Headed) => FileKind::Varying,
+            (None, Organization::Lines) => FileKind::Lines,
+            (None, Organization::Print | Organization::LineAdvancing) => FileKind::Printed,
+        }
+    }
+
+    /// Its name in the refusal.
+    pub fn shown(self) -> &'static str {
+        match self {
+            FileKind::Fixed => "a record sequential file",
+            FileKind::Varying => "a record sequential file with records of varying length",
+            FileKind::Lines => "a line sequential file",
+            FileKind::Printed => "a file for a printer",
+            FileKind::Relative => "a relative file",
+            FileKind::Indexed => "an indexed file",
+        }
+    }
+}
+
 /// What the file sets which counts here.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Handler {
@@ -185,6 +235,8 @@ pub struct Handler {
     /// applies to is not decided here, so under any tag it is for all files: OFF, "Flush modifications later", does not tell when, and at once
     /// is right for it too.
     pub writes_through: bool,
+    /// The first tag with INTEROP=RM: a run which opens a file that RM/COBOL keeps otherwise is refused at its start.
+    pub interop: Option<String>,
     /// KEYCHECK=ON, with the tags it is under. [`KeyCheck`] tells what it is against NOKEYCHECK.
     pub key_checks: Vec<String>,
 }
@@ -213,6 +265,30 @@ impl Handler {
         }
         let decided = cobaltite_rules::unspecified::registry().decide("UFI050", policy).noted();
         decided.err().map(|r| r.with(&place))
+    }
+
+    /// Why a run with a statement which opens the file `name` is refused when it starts: with INTEROP=RM the file handler of RM/COBOL has the
+    /// file, also where the program has IDXFORMAT, over which INTEROP wins (GUID-D5474B13).
+    pub fn refused_interop(&self, name: &str, kind: FileKind, policy: &cobaltite_rules::unspecified::Policy) -> Option<String> {
+        let (path, tag) = (self.path.as_ref()?, self.interop.as_ref()?);
+        let place = format!(
+            "not supported: opening {name}, {}, as the file handler configuration file {} has INTEROP=RM under [{tag}], with which the file handler \
+             of RM/COBOL has the files",
+            kind.shown(),
+            path.display()
+        );
+        let remedy = "Take INTEROP out of the file, and the files are those of Micro Focus";
+        match kind {
+            FileKind::Fixed => None,
+            FileKind::Lines | FileKind::Printed => {
+                let place = format!("{place} (GUID-D5474B13). {remedy}");
+                cobaltite_rules::unspecified::registry().decide("UFI062", policy).noted().err().map(|r| r.with(&place))
+            }
+            FileKind::Varying | FileKind::Relative | FileKind::Indexed => Some(format!(
+                "{place}, and its format for this one is not read or written here; to which files a tag applies is not decided here (GUID-D5474B13, \
+                 GUID-040699E3; RM/COBOL User's Guide 12, pp. 248 and 254). {remedy}"
+            )),
+        }
     }
 
     /// Why a run with a statement which opens the indexed file `name` of a program with NOKEYCHECK is refused when it starts, as the file has
@@ -343,7 +419,7 @@ pub fn file(
 
 /// What the text of the file `path` sets, or why it is refused.
 pub fn parse(text: &str, path: &Path, windows: Option<bool>) -> Result<Handler, String> {
-    let mut handler = Handler { path: Some(path.to_path_buf()), index_formats: Vec::new(), search_on_create: false, writes_through: false, key_checks: Vec::new() };
+    let mut handler = Handler { path: Some(path.to_path_buf()), index_formats: Vec::new(), search_on_create: false, writes_through: false, interop: None, key_checks: Vec::new() };
     let mut tag: Option<String> = None;
     for line in text.lines() {
         let line = line.trim();
@@ -403,6 +479,17 @@ pub fn parse(text: &str, path: &Path, windows: Option<bool>) -> Result<Handler, 
                     return Err(refused("as SEARCHONCREATE can be set only under [XFH-DEFAULT], not for single files (HRFLRHEXFH29)".into()))
                 }
                 _ => return Err(refused("as SEARCHONCREATE is ON or OFF (HRFLRHEXFH29)".into())),
+            }
+            continue;
+        }
+        // INTEROP = {ACU} {RM}: the values have to be in capitals, and invalid ones are ignored (GUID-D5474B13).
+        if name == "INTEROP" {
+            match INTEROP.iter().find(|(v, _)| *v == value) {
+                Some((_, true)) => {
+                    handler.interop.get_or_insert_with(|| tag.clone());
+                }
+                Some((_, false)) => return Err(refused(format!("as what INTEROP={value} does is not done here (GUID-D5474B13)"))),
+                None => {}
             }
             continue;
         }
@@ -487,10 +574,10 @@ pub(crate) fn writes_through() -> bool {
 mod tests {
     use super::*;
 
-    /// HRFLRHEXFH0P of Visual COBOL 2.3 Update 2 lists 71 options; IDXFORMAT and WRITETHRU are not in [`OPTIONS`].
+    /// HRFLRHEXFH0P of Visual COBOL 2.3 Update 2 lists 71 options; IDXFORMAT, INTEROP and WRITETHRU are not in [`OPTIONS`].
     #[test]
     fn options_of_the_list_hrflrhexfh0p() {
-        assert_eq!(OPTIONS.len() + 2, 71);
+        assert_eq!(OPTIONS.len() + 3, 71);
         // And the 6 of striping (BKFHFHCNFGS008): STRIPE-x and these, none of them in the list.
         assert_eq!(STRIPING.len() + 1, 6);
         assert!(STRIPING.iter().all(|(s, _)| OPTIONS.iter().all(|(n, ..)| n != s)));
@@ -554,7 +641,22 @@ mod tests {
         assert!(refused("[*.dat]\nKEYCHECK=OFF\n", unix).ends_with("(HRFLRHEXFH1C)"));
         // No default.
         assert!(refused("[file1.dat]\nDATAFILE=a.dat\n", unix).ends_with("as what DATAFILE does is not done here (HRFLRHEXFH0X)"));
-        assert!(refused("[FOLDER:usr/files/rmfiles]\nINTEROP=RM\n", unix).ends_with("(GUID-D5474B13)"));
+        // INTEROP (GUID-D5474B13): RM under any tag, ACU not, other values are ignored.
+        let interop = |text: &str| parse(text, p, unix).unwrap().interop;
+        assert_eq!(interop("[FOLDER:usr/files/rmfiles]\nINTEROP=RM\n[*.dat]\nINTEROP=RM\n").as_deref(), Some("FOLDER:usr/files/rmfiles"));
+        assert!(["rm", "acu", "", "MF"].iter().all(|v| interop(&format!("[XFH-DEFAULT]\nINTEROP={v}\n")).is_none()));
+        assert!(refused("[FOLDER:usr/files/acufiles]\nINTEROP=ACU\n", unix).ends_with("as what INTEROP=ACU does is not done here (GUID-D5474B13)"));
+        let rm = parse("[*.dat]\nINTEROP=RM\n", p, unix).unwrap();
+        assert_eq!(rm.refused_interop("F", FileKind::Fixed, &policy), None);
+        assert_eq!(Handler::default().refused_interop("F", FileKind::Indexed, &policy), None);
+        for kind in [FileKind::Varying, FileKind::Relative, FileKind::Indexed] {
+            let text = rm.refused_interop("F", kind, &policy).unwrap();
+            assert!(text.starts_with(&format!("not supported: opening F, {}, as the file handler configuration file extfh.cfg has INTEROP=RM under [*.dat]", kind.shown())), "{text}");
+            assert!(text.contains("pp. 248 and 254") && !text.contains("UFI062"), "{text}");
+        }
+        for kind in [FileKind::Lines, FileKind::Printed] {
+            assert!(rm.refused_interop("F", kind, &policy).unwrap().contains("(UFI062 "));
+        }
         // By platform.
         assert!(parse("[XFH-DEFAULT]\nLSRECDELIM=0A\nIDXNAMETYPE=1\nLSFILETERM=OFF\n", p, unix).is_ok());
         assert!(parse("[XFH-DEFAULT]\nLSRECDELIM=0D0A\nIDXNAMETYPE=0\nLSFILETERM=ON\n", p, Some(true)).is_ok());

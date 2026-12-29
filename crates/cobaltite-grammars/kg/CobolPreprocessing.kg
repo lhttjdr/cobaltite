@@ -98,7 +98,15 @@ def replacementOperand =
 	( pseudoLiteral
 	| literal
 	| %except(MF) cobolWord ++ '-'   # GNU Cobol: part of a word.
-	| (%at (cobolWord (OF | IN | '('))) replacementIdentifier
+	| (%at (dataWord (OF | IN | '('))) replacementIdentifier
+	| dataWord
+	)
+end
+
+# [MF] # stands before a data name, also one which is a reserved word otherwise, as #Move (tzq1742952433174 of Visual COBOL
+# 12.0). #12 has no letter and is no name (HRLHLHCLANU005).
+private def dataWord =
+	( %only(MF) cobolWord : ('#' ++ (cobolWord | (%at (@WORD _)) word))
 	| cobolWord
 	)
 end
@@ -106,7 +114,7 @@ end
 # An identifier: a name with qualifiers, subscripts or a reference modification (identifier-1 of
 # HRLHLHCOMP02IMG, and of the standard). It is matched as the words it is made of.
 def replacementIdentifier =
-	cobolWord ((OF | IN) cobolWord)* (parenthesized)*
+	dataWord ((OF | IN) dataWord)* (parenthesized)*
 
   where private def parenthesized =  '(' (parenthesized | (%not (')' | '(')) _)* ')'  end
 end

@@ -730,7 +730,7 @@ pub trait Maps: Executes {
                 Given::Text(t) => self.text_in_program(&format!("{} in the input in line {line} of the description of the input", name.text), t)?,
                 Given::Bytes(b) => b.clone(),
                 Given::Chars(_) => unreachable!("only a database gives the bytes of a text"),
-                Given::Number(_) => return wrong(format!("in the input in line {line} of the description of the input, {} is a number, but what is typed is a text: {}", name.text, c.text)),
+                Given::Number(_) | Given::Long(_) => return wrong(format!("in the input in line {line} of the description of the input, {} is a number, but what is typed is a text: {}", name.text, c.text)),
             };
             if data.len() > f.length {
                 return wrong(format!("in the input in line {line} of the description of the input, {} has {} characters, but the field has {}: {}", name.text, data.len(), f.length, c.text));

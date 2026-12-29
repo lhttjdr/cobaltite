@@ -7,8 +7,9 @@ use cobaltite_rules::ByValue;
 use cobaltite_runtime::{Decimal, Floating, Number, Repr};
 use cobaltite_semantics::{Definition, ItemId, Section, Target};
 
+use crate::length::Length;
 use crate::lower::Lowerer;
-use crate::operands::Value;
+use crate::operands::{address_untold, Value};
 use crate::pointers::pointer_in;
 use crate::statements::{part, Context};
 use crate::syntax::{error, nodes, only, text_of, unsupported, upper, Result};
@@ -19,6 +20,8 @@ use crate::*;
 pub(crate) struct Header {
     pub parameters: Vec<ItemId>,
     pub by_value: Vec<ItemId>,
+    /// See [`Program::copied_parameters`].
+    pub copied: Vec<CopiedParameter>,
     pub returning: Option<ItemId>,
     /// See [`Program::has_giving`].
     pub has_giving: bool,
@@ -58,6 +61,13 @@ pub fn passed(rule: ByValue, called: &Program, i: usize, a: &Argument, has_stora
         (Passing::Omitted, Some(Some(_))) => text("as nothing", "BY VALUE"),
         _ => Ok(Passed::AsIs),
     }
+}
+
+/// [MF] What the parameter `i` of `called` gets for OMITTED after BY VALUE, if it is a parameter BY VALUE: 0 BY VALUE, which
+/// the place of the argument has (HRLHLHPDF804). One BY REFERENCE gets a null address, as for any OMITTED.
+pub fn omitted_value(called: &Program, i: usize, a: &Argument) -> Option<Argument> {
+    let is_value = matches!(a.passing, Passing::Omitted) && a.is_copy && matches!(called.by_value.get(i), Some(Some(_)));
+    is_value.then(|| Argument { passing: Passing::Value(Operand::Number(Decimal::new(0, 0), 1)), ..a.clone() })
 }
 
 /// A copy BY VALUE in `from` for the parameter `to`: its bytes are in the other order if one
@@ -170,7 +180,9 @@ pub fn check_main_program(program: &Program, given: usize) -> std::result::Resul
 pub fn check_return_codes(caller: &Program, called: &Program, returning: Option<&Returning>) -> std::result::Result<(), String> {
     let gets_area = caller.rules.by_value == ByValue::SystemArea && returning.is_none() && called.returning.is_none();
     let (size, other) = (caller.return_code.size, called.return_code.size);
-    if gets_area && size != other {
+    // "S9(18) COMP" of the program which is called for one of 4 bytes: its low bytes come back (HRCDRHCDIR5S).
+    let gets_low_bytes = caller.system_area == Some(8) && size == 4 && other == 8;
+    if gets_area && size != other && !gets_low_bytes {
         let why = "as some of its bytes are then undefined or lost (RTNCODE-SIZE)";
         return Err(format!("not supported: {} calls {}, whose RETURN-CODE has {other} bytes and its own {size}, {why}", caller.name, called.name));
     }
@@ -202,7 +214,7 @@ pub fn check_returning(rule: ByValue, called: &Program, returning: Option<&Retur
     let own = |to: &Place| length.unwrap_or_else(|| returned_size(to));
     if rule == ByValue::SystemArea && called.returning.is_none() {
         return match returning {
-            Some(Returning::Item(to)) if own(to) != size => Err(not_of_size(rule, called, to, own(to))),
+            Some(Returning::Item(to)) if own(to) != size && !can_take_less(called, to, size) => Err(not_of_size(rule, called, to, own(to))),
             _ => Ok(()),
         };
     }
@@ -301,6 +313,58 @@ pub fn is_of_type(given: &Kind, to: &Kind, is_little_endian: bool) -> bool {
     }
 }
 
+/// Whether `to` after RETURNING of a CALL, an alphanumeric item shorter than the system area of `size` bytes, can get what
+/// `called` gives back at one of its ends: as many positions "as is required to hold the return value" (HRLHLHPDF907), as in
+/// the example HRLHLHEXAM03. Which end it was is known when the program comes back: see [`refused_given`]. A part whose length is
+/// only known when the program is executed has to have the size of the area.
+fn can_take_less(called: &Program, to: &Place, size: usize) -> bool {
+    let given = called.blocks.iter().filter_map(|b| if let End::Leave { given: Some(g), .. } = &b.end { Some(g) } else { None });
+    to.known_size().is_some_and(|own| own < size && given.into_iter().any(|g| takes_less(g, to, own)))
+}
+
+/// Whether `to`, whose `own` bytes are fewer than those of the system area, gets `given`: an alphanumeric item of its size, or an integer, of which it gets the
+/// first bytes of the area.
+fn takes_less(given: &Place, to: &Place, own: usize) -> bool {
+    let is_text = |p: &Place| matches!(*p.kind, Kind::Text | Kind::RightText);
+    is_text(to) && (is_text(given) && given.size == own || is_integer_given(given))
+}
+
+/// Whether what is in the system area is the integer which the statement has, and not an item: the place has the text of the
+/// operand as its name, and no name of an item is a number, a literal in quotes or ZERO.
+pub fn is_integer_given(given: &Place) -> bool {
+    let name = given.name.to_ascii_uppercase();
+    let is_literal = name.contains(['"', '\'']) || !name.contains(|c: char| c.is_alphabetic());
+    matches!(*given.kind, Kind::Number(_)) && (is_literal || matches!(name.as_str(), "ZERO" | "ZEROS" | "ZEROES"))
+}
+
+/// Why `to` after RETURNING of the CALL cannot get what `called` gave back in `given`, its system area: another type or usage
+/// (HRLHLHPDF804), or another size of an alphanumeric item.
+pub fn refused_given(called: &Program, given: &Place, to: &Place) -> Option<String> {
+    let own = to.known_size().or_else(|| system_area(called).ok().map(|a| a.0)).unwrap_or(to.size);
+    if given.size != own {
+        return (!takes_less(given, to, own)).then(|| match is_of_type(&given.kind, &to.kind, called.rules.is_little_endian) {
+            true => format!("{} gives back {} with {} bytes, but {} after RETURNING has {}", called.name, given.name, given.size, to.name, own),
+            false => not_of_type(&called.name, given, to),
+        });
+    }
+    (!is_of_type(&given.kind, &to.kind, called.rules.is_little_endian)).then(|| not_of_type(&called.name, given, to))
+}
+
+/// Why the RETURN-CODE of the program which called `called` without RETURNING cannot get `given`, an alphanumeric item shorter
+/// than the system area: the point UCA050, which no level accepts. `None` if it is not shorter.
+pub fn refused_return_code(called: &Program, given: &Place, policy: &cobaltite_rules::unspecified::Policy) -> Option<String> {
+    let is_text = matches!(*given.kind, Kind::Text | Kind::RightText);
+    let size = system_area(called).ok()?.0;
+    (is_text && given.size < size).then(|| {
+        let place = format!(
+            "not supported: RETURN-CODE after a CALL of {} without RETURNING, which gives back {} with {} of the {size} bytes of the system area, \
+             as no page tells what the others have (HRLHLHPDF907, HRLHLHPDF804)",
+            called.name, given.name, given.size
+        );
+        crate::syntax::refused_point(cobaltite_rules::unspecified::registry().decide("UCA050", policy), &place)
+    })
+}
+
 /// Whether what goes back into an item after RETURNING is its bytes as they are, for Micro Focus: both have the same
 /// description ([`check_returning`]), and a MOVE would edit an edited item again. The item of a CALL or INVOKE of a program
 /// or method with RETURNING gets nothing at all, as both are the same storage ([`Program::returning_storage`]).
@@ -356,7 +420,13 @@ impl Lowerer<'_> {
                 if !a.is_node_named("arg") || !name.is_node_named("dataName") {
                     return unsupported(&a);
                 }
-                let item = self.linkage_item(&name)?;
+                let item = match self.copied_parameter(&name, out.parameters.len())? {
+                    Some(copied) => {
+                        out.copied.push(copied);
+                        copied.item
+                    }
+                    None => self.linkage_item(&name)?,
+                };
                 if out.returning.or(first) == Some(item) {
                     return error(&name, format!("{} cannot be a parameter and after RETURNING", upper(&name)));
                 }
@@ -375,6 +445,7 @@ impl Lowerer<'_> {
         }
         if let Some(item) = first {
             out.parameters.insert(0, item);
+            out.copied.iter_mut().for_each(|c| c.number += 1);
             out.has_giving = true;
         }
         Ok(out)
@@ -406,6 +477,47 @@ impl Lowerer<'_> {
             return error(node, format!("{} after GIVING must have level 01 or 77, and no REDEFINES", upper(&name)));
         }
         Ok((item, name))
+    }
+
+    /// [MF] The parameter `number`, if it is a level 01 or 77 of the WORKING-STORAGE or FILE SECTION, see [`CopiedParameter`].
+    fn copied_parameter(&self, name: &Tree, number: usize) -> Result<Option<CopiedParameter>> {
+        if self.rules.by_value != ByValue::SystemArea || self.is_method() {
+            return Ok(None);
+        }
+        let Some(Definition::Item(i)) = self.definition(name)? else { return Ok(None) };
+        let item = &self.program.items[i];
+        match item.section {
+            Section::WorkingStorage | Section::File if item.parent.is_some() || !matches!(item.level, 1 | 77) => {
+                error(name, format!("the parameter {} must have level 01 or 77 (HRLHLHDPF602)", upper(name)))
+            }
+            Section::WorkingStorage | Section::File if self.program.settings.keeps_all_links => error(
+                name,
+                format!(
+                    "not supported: the parameter {}, which is not in the LINKAGE SECTION, with STICKY-LINKAGE\"2\": the page tells of \
+                     items of the LINKAGE SECTION, which keep their links (HRCDRHCDIR6S)",
+                    upper(name)
+                ),
+            ),
+            Section::WorkingStorage | Section::File => {
+                let is_overwritten = self.program.is_initial && item.section == Section::WorkingStorage && !item.external;
+                Ok(Some(CopiedParameter { number, item: i, is_overwritten }))
+            }
+            Section::LocalStorage => error(name, format!("PROCEDURE DIVISION USING {}, which is in the LOCAL-STORAGE SECTION, is not permitted (HRLHLHPDF306)", upper(name))),
+            _ => Ok(None),
+        }
+    }
+
+    /// [MF] Before the first statement: what [`CopiedParameter`] tells. Its bytes, as both items have the same description.
+    pub fn copy_parameters(&mut self, division: &Rc<Tree>) {
+        let Some(header) = division.child_named("header") else { return };
+        for c in self.copied_parameters.clone().into_iter().filter(|c| !c.is_overwritten) {
+            // The errors of the item itself are told where it is described.
+            let Ok(to) = self.record(c.item, &header, Length::Passed) else { continue };
+            let Some(size) = self.program.items[c.item].layout.map(|l| l.total() as usize) else { continue };
+            let to = Place { kind: Rc::new(Kind::Text), size, cut: None, slides: None, ..to };
+            let from = Place { area: Area::Parameter(c.number), address: 0, item: None, ..to.clone() };
+            self.add(Operation::Move { from: Operand::Item(from), to: vec![to] }, &header);
+        }
     }
 
     fn linkage_item(&self, name: &Tree) -> Result<ItemId> {
@@ -441,21 +553,30 @@ impl Lowerer<'_> {
     pub fn passed_in_header(&self) -> Result<(Vec<Option<Place>>, Option<Place>)> {
         let by_value = |&i: &ItemId| {
             let node = &self.program.items[i].node;
-            self.by_value.contains(&i).then(|| self.record(i, node).and_then(|p| self.check_by_value(p, i, node))).transpose()
+            self.by_value.contains(&i).then(|| self.record(i, node, Length::Sent).and_then(|p| self.check_by_value(p, i, node))).transpose()
         };
-        let returning = self.returning.map(|i| self.record(i, &self.program.items[i].node)).transpose()?;
+        let returning = self.returning.map(|i| self.record(i, &self.program.items[i].node, Length::Sent)).transpose()?;
         // [MF] With the call convention 1024 the item of RETURNING is the first parameter.
         if let Some(&i) = self.parameters.first().filter(|_| self.returning_is_first && self.has_giving) {
             let node = &self.program.items[i].node;
-            self.check_returned_item(&self.record(i, node)?, node)?;
+            self.check_returned_item(&self.record(i, node, Length::Sent)?, node)?;
         }
         Ok((self.parameters.iter().map(by_value).collect::<Result<_>>()?, returning))
+    }
+
+    /// [MF] Refuses 5 to 8 bytes in the system area, which has the size of an address (HRLHLHPDF804), where that is not told.
+    pub(crate) fn fits_untold_area(&self, size: usize, what: &str, node: &Tree) -> Result<()> {
+        match self.program.settings.address_untold && (5..=8).contains(&size) {
+            true => error(node, address_untold(&format!("{what}, which has {size} bytes"))),
+            false => Ok(()),
+        }
     }
 
     fn check_by_value(&self, p: Place, item: ItemId, node: &Tree) -> Result<Place> {
         let area = self.address_size().unwrap_or(0);
         if self.rules.by_value == ByValue::SystemArea {
             // It is as the argument is described, which is passed in the system area.
+            self.fits_untold_area(p.size, &format!("the parameter {} BY VALUE", p.name), node)?;
             if matches!(&*p.kind, Kind::Floating(_)) || p.size > area {
                 return error(node, format!("the parameter {} is BY VALUE, and so has to have at most {area} bytes, and not be in floating point", p.name));
             }
@@ -485,8 +606,9 @@ impl Lowerer<'_> {
             Some(p) if pointer_in(&p).is_some_and(|p| p.of_program) => Ok(Operand::Item(p)),
             Some(p) => error(node, format!("{} cannot be called, as it is not a pointer to a program", p.name)),
             None => {
-                let name = self.mapped(self.name_of_program(node)?, node)?;
-                self.cut_name(name, node)
+                let name = self.name_of_program(node)?;
+                self.is_no_cut_program(&name, "CALL", node)?;
+                self.cut_name(self.mapped(name, node)?, node)
             }
         }
     }
@@ -575,7 +697,7 @@ impl Lowerer<'_> {
     fn cut_name(&self, name: Operand, node: &Rc<Tree>) -> Result<Operand> {
         let Some(most) = self.program.settings.call_names_cut else { return Ok(name) };
         let names = self.rules.program_names;
-        let long = self.programs_named.iter().copied().filter(|n| n.len() > most).collect::<Vec<_>>();
+        let long = self.programs_named.iter().map(String::as_str).filter(|n| n.len() > most).collect::<Vec<_>>();
         match name {
             Operand::Text(mut t) => {
                 // As the backends take it: without the spaces and NULs at its ends.
@@ -614,6 +736,34 @@ impl Lowerer<'_> {
             }
             other => Ok(other),
         }
+    }
+
+    /// [MF] IDENTIFIERLEN cuts the word of PROGRAM-ID, but not the text of a literal nor what an item has: with the whole
+    /// name of such a program the system does not find it, and looks for a file with that name (HRCDRHCDIR99, HRLHLHPDF902),
+    /// which is not known here. An item which can have that name is refused too, as its contents are not known before the run.
+    /// The other sources of the run are looked at when all are there, see [`crate::check_classes`].
+    pub(crate) fn is_no_cut_program(&self, name: &Operand, what: &'static str, node: &Rc<Tree>) -> Result<()> {
+        if self.program.settings.identifier_length.is_none() {
+            return Ok(());
+        }
+        let encoding = self.source_encoding();
+        let name = match name {
+            Operand::Text(t) => {
+                let from = t.iter().position(|b| !is_blank(*b)).unwrap_or(t.len());
+                let to = t.iter().rposition(|b| !is_blank(*b)).map_or(from, |i| i + 1);
+                NameGiven::Text(cobaltite_core::util::decode_bytes_with(&t[from..to], encoding.as_deref()))
+            }
+            Operand::Item(p) => NameGiven::Item(p.name.to_string(), p.size, encoding.as_deref().map(str::to_string)),
+            _ => return Ok(()),
+        };
+        if let Some(place) = self.cut_programs.iter().find_map(|c| c.refused(&name, what)) {
+            return self.decide("UDI080", &place).map(drop).or_else(|why| error(node, why));
+        }
+        let mut called = self.called_names.borrow_mut();
+        if !called.iter().any(|c| c.name == name && c.what == what) {
+            called.push(CalledName { name, what, position: crate::syntax::position(node) });
+        }
+        Ok(())
     }
 
     /// The names of CANCEL and ENTRY are not those which CALL calls, and TRUNCCALLNAME tells
@@ -683,9 +833,14 @@ impl Lowerer<'_> {
                                 Some(m) => Some(self.size_by_value(&m)?),
                                 None => None,
                             };
-                            arguments.push(match derived {
-                                Some(d) => self.prototyped_argument(&a, d, size, s)?,
-                                None => self.argument(&a, by, size, s)?,
+                            let structure = match by {
+                                By::Reference if derived.is_none() => self.mq_structure(program.as_ref(), arguments.len(), &a, s)?,
+                                _ => None,
+                            };
+                            arguments.push(match (derived, structure) {
+                                (_, Some(structure)) => structure,
+                                (Some(d), None) => self.prototyped_argument(&a, d, size, s)?,
+                                (None, None) => self.argument(&a, by, size, s)?,
                             });
                         }
                     }
@@ -796,7 +951,7 @@ impl Lowerer<'_> {
             }
         }
         // Before what a receiver has to be: no accepted point (URR069) gives it a maximum length.
-        if let Some(p) = self.any_place(&name).ok().filter(|p| self.is_unbounded_group(p)) {
+        if let Some(p) = self.any_place(&name, Length::Sent).ok().filter(|p| self.is_unbounded_group(p)) {
             return error(&name, format!("not supported: {} after RETURNING, as it has OCCURS UNBOUNDED and so no maximum length (HRLHLHPDF620S007)", p.name));
         }
         let to = self.target(&name)?;
@@ -808,9 +963,7 @@ impl Lowerer<'_> {
         }
         if self.rules.by_value == ByValue::SystemArea && !is_first && !matches!(&*to.kind, Kind::Number(_) | Kind::Floating(_)) {
             self.check_nonnumeric(&to, &name)?;
-            // "For an operand that is described as a variable-occurrence data item, the maximum length is used"
-            // (HRLHLHPDF620S007).
-            return Ok(Returning::Item(Place { cut: None, ..to }));
+            return Ok(Returning::Item(self.with_length(to, Length::Returned, &name)?));
         }
         Ok(Returning::Item(to))
     }
@@ -839,26 +992,55 @@ impl Lowerer<'_> {
     /// address: with a longer item "the system" may become "catastrophically corrupt" (HRLHLHDPF602), the point UCA022.
     fn check_nonnumeric(&self, to: &Place, name: &Rc<Tree>) -> Result<()> {
         let Some(size) = self.address_size() else { return error(name, "the length of addresses is not known") };
-        self.check_not_moved(to, name)?;
+        self.fits_untold_area(to.known_size().unwrap_or(0), &format!("{} after RETURNING", to.name), name)?;
         match to.known_size() {
             Some(own) if own > size => error(name, beyond_system_area(&to.name, own, size, &self.program.settings.rules.unspecified)),
             _ => Ok(()),
         }
     }
 
-    /// [MF] An item after RETURNING in which an OCCURS DEPENDING ON moves what comes after it is refused, as only its maximum length is told
-    /// (HRLHLHPDF620S007).
-    pub(crate) fn check_not_moved(&self, to: &Place, name: &Rc<Tree>) -> Result<()> {
-        if to.slides.as_ref().is_some_and(|s| !s.size.is_empty()) {
-            return error(name, format!("not supported: {} after RETURNING, as an OCCURS DEPENDING ON in it moves what comes after it", to.name));
+    /// [MF] An MQOD or MQPMO BY REFERENCE of a CALL of IBM MQ where the size of its pointers is not told (HRCDRHCDIR92). In the
+    /// mode "ibm-mq" the call takes only version 1 of either, which ends before the first pointer: 168 bytes of MQOD (IBM MQ 9.4
+    /// q098100_) and 128 of MQPMO (q098650_). So the call does not depend on that size if no pointer of the group is before that
+    /// end. A program of the run with the name of the call gets the whole group: [`untold_arguments`] refuses it.
+    fn mq_structure(&mut self, called: Option<&Operand>, which: usize, a: &Rc<Tree>, s: &Tree) -> Result<Option<Argument>> {
+        if !self.program.settings.address_untold || a.has_child("omitted") {
+            return Ok(None);
         }
-        Ok(())
+        let Some(Operand::Text(name)) = called else { return Ok(None) };
+        let name = String::from_utf8_lossy(name).trim().to_ascii_uppercase();
+        let end = match (name.as_str(), which) {
+            ("MQOPEN" | "MQPUT1", 1) => 168,
+            ("MQPUT" | "MQPUT1", 3) => 128,
+            _ => return Ok(None),
+        };
+        let node = only(a)?;
+        if !node.is_node_named("identifier") {
+            return Ok(None);
+        }
+        let Ok(place) = self.any_place(&node, Length::Sent) else { return Ok(None) };
+        let Some(item) = place.item.filter(|_| place.part.is_none()) else { return Ok(None) };
+        let program = self.owner(&place).program;
+        if !program.shows_untold_address(item) || !program.bytes_before_address(item).is_some_and(|n| n >= end) {
+            return Ok(None);
+        }
+        let why = address_untold(&format!("{}, whose length or contents depend on the size of a pointer", place.name));
+        self.untold_arguments.push((name, crate::syntax::position(s), why));
+        let place = self.with_length(place, Length::Passed, &node)?;
+        Ok(Some(Argument { end: self.end_of(&place), place, passing: Passing::Reference, is_copy: false, null: false }))
     }
 
     /// `size` is that of SIZE, which only follows something BY VALUE.
     pub(crate) fn argument(&mut self, a: &Rc<Tree>, by: By, size: Option<usize>, s: &Tree) -> Result<Argument> {
         if a.has_child("omitted") {
             self.needs("run.by-value", a)?;
+            if by == By::Value && self.rules.by_value == ByValue::SystemArea {
+                // "If BY REFERENCE does not immediately precede OMITTED, subsequent parameters are passed by the convention
+                // previously in force and the omitted parameter is treated as if the program had specified BY VALUE 0"
+                // (HRLHLHPDF804): see `omitted_value`.
+                let place = Place { name: "OMITTED".into(), ..self.number_to_pass(Decimal::new(0, 0), 1, (false, true), None, a, s)? };
+                return Ok(Argument { end: self.end_of(&place), place, passing: Passing::Omitted, is_copy: true, null: false });
+            }
             if by == By::Value {
                 return unsupported(a);
             }
@@ -959,7 +1141,7 @@ impl Lowerer<'_> {
             return self.value_argument(node, size, s);
         }
         let is_length = self.length_of(node).is_some();
-        if by == By::Content && !is_length && self.any_place(node).is_ok_and(|p| self.is_unbounded_group(&p)) {
+        if by == By::Content && !is_length && self.any_place(node, Length::Sent).is_ok_and(|p| self.is_unbounded_group(&p)) {
             return error(node, format!("{} cannot be passed BY CONTENT, as it has OCCURS UNBOUNDED (HRLHLHPDF40F; Enterprise COBOL 6.5 Language Reference, p. 209)", upper(node)));
         }
         // COBOL2002 passes a constant BY CONTENT as if BY REFERENCE: an alphanumeric one as an
@@ -978,9 +1160,14 @@ impl Lowerer<'_> {
             return self.passed_pointer(node, at, by == By::Reference, s);
         }
         let Value::Operand(operand) = value else { return unsupported(node) };
+        // Its 4 or 8 bytes, whose value depends on their number too where the highest is the first (HRCDRHCDIR5S).
+        if matches!(&operand, Operand::Item(p) if self.program.settings.return_code_untold && self.is_return_code(p)) {
+            let how = if by == By::Reference { "REFERENCE" } else { "CONTENT" };
+            return error(node, address_untold(&format!("RETURN-CODE as an argument BY {how}")));
+        }
         let (size, from) = match operand {
             Operand::Item(place) if by == By::Reference => {
-                let place = self.passed_whole(place);
+                let place = self.with_length(place, Length::Passed, node)?;
                 return Ok(Argument { end: self.end_of(&place), place, passing: Passing::Reference, is_copy: false, null: false });
             }
             // Its bytes as they are.
@@ -1048,12 +1235,21 @@ impl Lowerer<'_> {
         }
     }
 
+    /// [MF] Whether BY REFERENCE ADDRESS OF this item passes a pointer of its own: with an item that is not a record of the
+    /// linkage section it is "equivalent to passing the item BY CONTENT; the address of identifier-3 cannot be modified by the
+    /// called subprogram" (HRLHLHPDF804).
+    fn is_address_of_copy(&self, place: &Place) -> bool {
+        let item = place.item.map(|i| &self.owner(place).program.items[i]);
+        let is_record = item.is_some_and(|i| i.parent.is_none() && i.section == cobaltite_semantics::Section::Linkage);
+        self.rules.by_value == ByValue::SystemArea && !(is_record && place.part.is_none())
+    }
+
     /// A pointer, ADDRESS OF or NULL.
     fn passed_pointer(&mut self, node: &Rc<Tree>, at: Address, by_reference: bool, s: &Tree) -> Result<Argument> {
         let place = match (&at, by_reference) {
             (Address::In(p), true) => p.clone(),
             // The program gets the special register, and can change it.
-            (Address::Of(_), true) if !self.rules.has_gnucobol_pointers() => self.passed_register(node)?,
+            (Address::Of(p), true) if !self.rules.has_gnucobol_pointers() && !self.is_address_of_copy(p) => self.passed_register(node)?,
             // For cobc it does not.
             (Address::In(_) | Address::Of(_), _) => {
                 let place = self.passed_address(node, at, s)?;
@@ -1100,6 +1296,10 @@ impl Lowerer<'_> {
                 let place = format!("not supported: {} BY VALUE without SIZE with LITVAL-SIZE, {why}", text_of(node));
                 return error(node, crate::syntax::refused_point(cobaltite_rules::unspecified::registry().decide("UDI038", &self.program.settings.rules.unspecified), &place));
             }
+            self.fits_untold_area(size.unwrap_or(0), &format!("{} BY VALUE", text_of(node)), node)?;
+            if size.or(literal_size).is_none() && !(i32::MIN as i128..1 << 32).contains(&n.value) {
+                self.fits_untold_area(8, &format!("{} BY VALUE", text_of(node)), node)?;
+            }
             let size = size.or(literal_size).unwrap_or(area);
             if !(1..=area).contains(&size) {
                 return error(node, format!("{} cannot be passed BY VALUE in {size} bytes: it has to be from 1 to {area}", text_of(node)));
@@ -1137,7 +1337,7 @@ impl Lowerer<'_> {
         let text = text_of(node);
         let is_length = self.length_of(node).is_some();
         // "Use the BY VALUE LENGTH OF directory-name SIZE 4 construct" (HRCLRHCALL2C); HRLHLHPDF804 has SIZE after a literal.
-        if size.is_some() && !is_length && !matches!(self.value(node)?, Value::Operand(Operand::Number(..))) {
+        if size.is_some() && !is_length && !matches!(self.number_value(node)?, Value::Operand(Operand::Number(..))) {
             return error(node, format!("SIZE can only follow a numeric literal, and not {text}"));
         }
         if let Some(n) = self.floating_literal(node).filter(|_| !is_length) {
@@ -1152,7 +1352,8 @@ impl Lowerer<'_> {
             let from = Operand::Number(n?, 16);
             return Ok(self.copied(node, 8, Rc::new(kind), from.clone(), Passing::Value(from), s));
         }
-        let value = self.value(node)?;
+        // A b"" literal too: SIZE, LITVAL-SIZE or the system area tells its bytes (HRLHLHPDF804), not its digits.
+        let value = self.number_value(node)?;
         if let Some(at) = self.as_address(&value) {
             if self.rules.has_gnucobol_pointers() && !matches!(at, Address::In(_)) {
                 return error(node, "not supported: an address BY VALUE which is not in a pointer, as cobc passes something else");
@@ -1182,6 +1383,10 @@ impl Lowerer<'_> {
                 if p.part.is_some() {
                     return error(node, format!("not supported: a part of {} BY VALUE", p.name));
                 }
+                if self.program.settings.return_code_untold && self.is_return_code(p) {
+                    return error(node, address_untold("RETURN-CODE as an argument BY VALUE"));
+                }
+                self.fits_untold_area(p.size, &format!("{text} BY VALUE"), node)?;
                 if p.size > area {
                     return error(node, format!("{text} cannot be passed BY VALUE, as it has more than {area} bytes"));
                 }
@@ -1230,6 +1435,7 @@ impl Lowerer<'_> {
             // characters.
             Operand::Text(t) | Operand::National(t) if self.rules.by_value == ByValue::SystemArea => {
                 let area = self.address_size().unwrap_or(0);
+                self.fits_untold_area(t.len(), &format!("{text} BY VALUE"), node)?;
                 if t.len() > area {
                     return error(node, format!("{text} cannot be passed BY VALUE, as it has more than {area} bytes"));
                 }
@@ -1270,13 +1476,18 @@ impl Lowerer<'_> {
             // The names must still be those of programs.
             return nodes(s).iter().try_for_each(|n| self.name_of_program(n).map(drop));
         }
-        let programs = nodes(s).iter().map(|n| self.not_cut(self.name_of_program(n)?, n, "CANCEL")).collect::<Result<Vec<_>>>()?;
+        let named = |n: &Rc<Tree>| {
+            let name = self.name_of_program(n)?;
+            self.is_no_cut_program(&name, "CANCEL", n)?;
+            self.not_cut(name, n, "CANCEL")
+        };
+        let programs = nodes(s).iter().map(named).collect::<Result<Vec<_>>>()?;
         self.add(Operation::Cancel { programs }, s);
         Ok(())
     }
 }
 
-fn is_blank(b: u8) -> bool {
+pub(crate) fn is_blank(b: u8) -> bool {
     b == b' ' || b == 0
 }
 
@@ -1290,4 +1501,22 @@ fn width(p: &Place) -> usize {
 pub fn misplaced(body: &Rc<Tree>) -> Option<Rc<Tree>> {
     let last = nodes(body).pop().filter(|n| n.is_node_named("statement"))?;
     last.child_named("displayStatement")?.child_named("notOnException")
+}
+
+impl CutName {
+    /// What is not supported if a statement has `name`, where that is, or can be, the whole name of this program.
+    pub(crate) fn refused(&self, name: &NameGiven, what: &str) -> Option<String> {
+        let CutName { written, cut, most } = self;
+        let of_item = match name {
+            NameGiven::Text(text) => written.eq_ignore_ascii_case(text).then(String::new)?,
+            NameGiven::Item(item, size, encoding) => {
+                let length = cobaltite_core::util::encode_with(written, encoding.as_deref()).map_or(written.len(), |b| b.len());
+                (length <= *size).then(|| format!("a name in {item}, which can have "))?
+            }
+        };
+        Some(format!(
+            "not supported: {what} of {of_item}{written}, the word of PROGRAM-ID which IDENTIFIERLEN\"{most}\" cuts to {cut} (GUID-E0DE015B), \
+             while this name is not cut (HRCDRHCDIR99): the system then looks for a file with that name (HRLHLHPDF902), which is not known here"
+        ))
+    }
 }

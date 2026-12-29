@@ -51,6 +51,8 @@ nchar-figurative-constants = false
 rm-file-statuses-told = true
 # UNLOCK also without MS.
 unlock-statement = false
+# EXHIBIT, a DISPLAY with the names of the items (HRLHLHPDF906 of Micro Focus).
+exhibit-statement = false
 # EXEC CICS has only the options which Enterprise Developer lists.
 cics-options-of-enterprise-developer = false
 # EXTERNAL records without a VALUE have the fill character of the run unit.
@@ -72,5 +74,6 @@ operands-in-parentheses = "numeric"
 # JSON and XML statements, and their registers, are those of Micro Focus where its pages differ from those of IBM. Which compiler
 # executes them is run.json-and-xml.
 json-and-xml-of-micro-focus = false
-# Numbers which STRING can have after INTO: "none", "point" (UDT043), "display" or "display-or-national".
+# Numbers which STRING can have after INTO: "none", "point" (UDT043), "display" or "display-or-national"; or "characters", which
+# are the last and the edited and JUSTIFIED items.
 string-receivers = "none"

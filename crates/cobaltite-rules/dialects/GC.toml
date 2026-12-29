@@ -16,5 +16,5 @@ line-endings = "gnucobol"
 condition-names-as-operands = "gnucobol"
 # Measured with cobc 3.2.
 operands-in-parentheses = "any"
-# Measured with cobc 3.2.
-string-receivers = "display-or-national"
+# Measured with cobc 3.2: the bytes go into edited and JUSTIFIED items as they are.
+string-receivers = "characters"

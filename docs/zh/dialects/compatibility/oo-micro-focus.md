@@ -32,6 +32,13 @@
 - 它在第一个发给该类、该类的对象或继承它的类的消息之前执行；它所继承的类的 `PROCEDURE DIVISION` 先执行，因为每个类都有它们数据的副本。
 - 类究竟何时装入，手册说 "you can't predict"，所以输出依赖于此的程序，手册并没有说明其结果。
 - 类扩展的 `PROCEDURE DIVISION` 会被拒绝，因为手册没有说明它何时执行：类 "is guaranteed to be loaded and initialized by the time it receives its first message"（Server Express 4.0 SP2 的 opclap），而扩展收不到消息。
+- 它像类方法一样使用类对象的数据，自己的和用 `WITH DATA` 继承的："You can use it for initializing class object data"（11.4.2）；内部类的初始化 "must set a default size in bytes ... in data item STORAGEREQUIREMENTS"，该项由 Intrinsic 声明（18.3.1，opfwin）。类体的两种格式都是这样（17.4）。类的项先于类对象的同名项：类对象 "is nested inside" 类（11.4），名字 "is to the item which that source element describes"（"Scope of Names"，HRLHLHCLANU007；[检索记录](../../../evidence/README.md#mf-class-initialization-names)）。
+- 其中的 `SELF` 是类对象，Personal COBOL 1.1（1996）的类库就这样使用：comp5.cbl 的 `invoke self "reset"`，以及 exptnmgr.cbl。
+- 它只设置自己的类对象的数据。继承它的类有自己的副本，"whether or not it inherits with data"（11.4.1），在自己的类设置之前保持 `VALUE`，如 picx32.cbl 在 picx.cbl 之后所做的。
+- 类体没有 `CLASS-OBJECT` 时，只有它能使用类的 `LOCAL-STORAGE SECTION`：它 "may be referenced only from the statements in the Procedure Division of this class, not from any methods"（17.4 格式 2，HRLHLHOOXT04）。有 `CLASS-OBJECT` 时，实例方法和类方法也能使用它，它在方法调用之间保留最后的值（格式 1）。
+- 没有 `CLASS-OBJECT` 段、类数据和类方法的类，以及有 `REPORT`、`SCREEN` 或 `COMMUNICATION SECTION`（其中的名字只有类本身能使用）的类，尚不如此：那里既没有 `SELF`，也没有类对象的数据，使用时被拒绝。
+- 它可以使用类的 File Section（17.4），包括 `SORT`、`MERGE` 和 `LINAGE-COUNTER`，也可以使用类的 `EXTERNAL` 项。
+- 测试：`micro_focus_class_initialization_sets_class_data_11_4_2`、`class_initialization_uses_the_files_of_the_class_17_4`，以及 `oo-initialize-data-mf`，编译后的程序和 Java 也执行它。与旧版的区别见[指南](../../using/class-initialization.md)。
 
 ## WITH DATA
 
@@ -340,7 +347,7 @@ Personal COBOL 1.1 类库中有五个类按原样运行，每个都有一个注�
 
 - 它从 `reference/` 或 COBALTITE_PCW 指定的文件夹读取源程序；源程序不在仓库中，没有时输出 "Skipped"。
 - 类库的 76 个源程序都能用 `check --dialect MF:OC-4.1 --preprocess` 解析；最后一个是 guibase.cbl，其中有一个既没有 DATA DIVISION 标题也没有 WORKING-STORAGE SECTION 标题的方法（测试 `micro_focus_method_without_data_headers`）。
-- 按继承顺序运行它们（`run --dialect MF:OC-4.1 --rules MF --preprocess`）会给出 81 条消息，由测试 `class_library_refusals_pcw` 固定（`tests/pcw/library-refusals.txt`）。
+- 按继承顺序运行它们（`run --dialect MF:OC-4.1 --rules MF --preprocess`）会给出 50 条消息，由测试 `class_library_refusals_pcw` 固定（`tests/pcw/library-refusals.txt`）。
 - 有四条语句在 `RETURNING` 之后使用数据项的一部分，不在这些消息之中，但执行到时运行结束：
   - associtn.cbl 第 405 和 412 行：`"finalize"` 返回对象引用，而这一部分是字符；
   - collectn.cbl 第 1280 和 1284 行：这一部分超出了 `lnkRealString` 仅有的一个字符。

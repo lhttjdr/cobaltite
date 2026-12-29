@@ -89,10 +89,23 @@ pub struct OracleOptions {
     /// they are declared.
     #[serde(default)]
     pub comp5: bool,
+    /// PREFETCH, as given: how many rows an OPEN fetches ahead, see [`OracleOptions::rows_ahead`]. Inline
+    /// it holds for the OPEN statements after it in the source (10.2, 14-26).
+    #[serde(default)]
+    pub prefetch: Option<u32>,
+    /// MEMFORPREFETCH, as given: the memory for those rows (26, 14.8.49).
+    #[serde(default)]
+    pub memforprefetch: Option<u32>,
     /// The release of Pro*COBOL (`--sql oracle:V`, `pro-cobol`), as major * 100 + minor: 1202 for
     /// 12.2, 2600 for 26, see [`release_of`]. The texts of the messages of Oracle are by the Error
     /// Messages manual of the release.
     pub release: u16,
+    /// RELEASE_CURSOR (14-26): with YES a prepared statement "has to be prepared again before each execution" (9-4).
+    #[serde(default)]
+    pub release_cursor: bool,
+    /// Whether the guide of the version lets it be executed many times all the same, see [`OracleOptions::of_version`].
+    #[serde(default)]
+    pub prepared_once: bool,
 }
 
 impl Default for OracleOptions {
@@ -117,7 +130,11 @@ impl Default for OracleOptions {
             oraca: false,
             cwh_sql99: true,
             comp5: false,
+            prefetch: None,
+            memforprefetch: None,
             release: 2600,
+            release_cursor: false,
+            prepared_once: false,
         }
     }
 }
@@ -187,7 +204,8 @@ fn include_value(value: &str) -> Result<(), String> {
 }
 
 /// The options which only tell how the precompiler works: for the listing, for messages, or
-/// for how fast a program runs.
+/// for how fast a program runs. Of RELEASE_CURSOR this list is for its values: YES counts for the statements of
+/// PREPARE ([`OracleOptions::release_cursor`]).
 pub const ONLY_HOW: [&str; 8] = ["ERRORS", "HOLD_CURSOR", "LTYPE", "MAXLITERAL", "MAXOPENCURSORS", "RELEASE_CURSOR", "SQLCHECK", "XREF"];
 
 /// Why the value of an option of [`ONLY_HOW`] is none which its page allows, `name` its full name and
@@ -230,10 +248,9 @@ pub fn only_how(name: &str, value: &str, release: u16) -> Result<(), String> {
     }
 }
 
-/// PREFETCH (G 5-13, 14-26): how many rows an OPEN fetches ahead, which only saves round trips to
-/// the server; it is off for LONG and LOB columns and does nothing for array fetches. No page of
-/// the guides 8.1.5 to 26 says that it changes when an error of a row is reported, so it does
-/// nothing here. `Err` is why `value` is not taken, `release` as [`OracleOptions::release`]
+/// PREFETCH (G 5-13, 14-26): how many rows an OPEN fetches ahead, which saves round trips to the
+/// server; it is off for LONG and LOB columns and does nothing for array fetches. An error of a row comes at the
+/// statement which fetches the row, so it is followed ([`OracleOptions::rows_ahead`]). `Err` is why `value` is not taken, `release` as [`OracleOptions::release`]
 /// (`u16::MAX` if not known yet). The page of the option gives no range in any guide (8.1.5, 14-36;
 /// 10.2, 14-26; 11.1, 14-29; 26, 14.8.50):
 /// - before 8.1 it is not there: it came with 8.1.3 (Programmer's Guide 9.2, xli; 8.1.5, A-2), and
@@ -255,7 +272,7 @@ pub fn prefetch(value: &str, release: u16) -> Result<(), String> {
 
 /// MEMFORPREFETCH (Programmer's Guide 12.2, 14-35, 14-36), from 12.1 on: the memory for the rows
 /// which an OPEN fetches ahead. As PREFETCH it only speeds up single row fetches, inline before the
-/// OPEN as well, and has no default; so it does nothing here. `Err` is why `value` is not taken:
+/// OPEN as well, and has no default; see [`OracleOptions::rows_ahead`]. `Err` is why `value` is not taken:
 /// the tables of options of the guides from 12.1 to 26 allow 0 to 4294967294 (in the text of the
 /// PDF of 12.1 to 23 the last digit is on the next line), and a release before 12.1 does not have it.
 pub fn memforprefetch(value: &str, release: u16) -> Result<(), String> {
@@ -1129,6 +1146,36 @@ fn mode_of(value: &str) -> Option<Mode> {
 }
 
 impl OracleOptions {
+    /// How many rows an OPEN of an explicit cursor fetches ahead: PREFETCH, whose default is 1 in every guide
+    /// which has it (8.1.5, 14-36; 10.2, 14-26; 26, 14.8.50), and none before 8.1, which does not have it
+    /// ([`option_release`]). It decides at which statement the error of a row comes: at the one which fetches
+    /// its batch, the OPEN for the first rows. MEMFORPREFETCH=0 turns it off (26, 14.8.49). `Err` is why it is
+    /// not known: how many rows the memory of MEMFORPREFETCH takes no page tells.
+    pub fn rows_ahead(&self) -> Result<u32, String> {
+        match (self.prefetch, self.memforprefetch) {
+            _ if self.release < 801 => Ok(0),
+            (Some(0), _) | (None, Some(0)) => Ok(0),
+            (Some(n), None | Some(0)) => Ok(n),
+            (None, None) => Ok(1),
+            (_, Some(m)) => Err(format!("MEMFORPREFETCH={m}, of which no page tells how many rows it fetches ahead")),
+        }
+    }
+
+    /// These options for this version, such as 8.1.5, whose third number `release` does not have. Up to 8.1.5 the statement of a
+    /// PREPARE "is parsed just once (unless you specify RELEASE_CURSOR=YES), but it can be executed many times" (8.0.5, 11-6;
+    /// 8.1.5, 9-6); from 8.1.6 on "this is not true when RELEASE_CURSOR=YES is also specified, because the statement has to be prepared
+    /// again before each execution" (8.1.6, 9-6; 10.2, 9-4; 26).
+    pub fn of_version(self, version: &str) -> OracleOptions {
+        let mut parts = version.split('.').map(|p| p.parse::<u16>().ok());
+        let mut next = || parts.next().flatten();
+        let prepared_once = match (next(), next(), next()) {
+            (Some(8), Some(1), third) => third.is_some_and(|n| n < 6),
+            (Some(major), ..) => major <= 8,
+            _ => false,
+        };
+        OracleOptions { prepared_once, ..self }
+    }
+
     /// These options of [`OracleOptions::of`] for this release, which refuses those it does not have.
     /// `u16::MAX` where the release is not known yet (PREPROCESS(cobsql), see `cobsql::take`): then no
     /// option is refused by its release, and PREFETCH 10000 to 65535 with the text of 11.1 on, as every
@@ -1216,6 +1263,9 @@ impl OracleOptions {
                     if value.is_empty() || value.split_whitespace().count() != 1 {
                         return Err(format!("DEFINE={value} needs one symbol (14-14)"));
                     }
+                    if value.starts_with(|c: char| c.is_ascii_digit()) || value.contains('-') {
+                        return Err(format!("DEFINE={value}: a symbol which begins with a digit or has a hyphen is an error for Pro*COBOL (Programmer's Guide, 2.5.2, GUID-1252DB09)"));
+                    }
                     continue;
                 }
                 // INCLUDE gives folders for EXEC SQL INCLUDE, each occurrence one, see [`include_folders`].
@@ -1232,6 +1282,8 @@ impl OracleOptions {
         }
         // The release is not known yet: PREFETCH of 10000 to 65535, which the release tells the text
         // of, and MEMFORPREFETCH by release, see [`OracleOptions::for_release`].
+        let prefetch_given = last_prefetch.as_ref().and_then(|v| v.parse().ok());
+        let memforprefetch_given = last_memforprefetch.as_ref().and_then(|v| v.parse().ok());
         if let Some(value) = last_prefetch {
             if let Err(why) = prefetch(&value, u16::MAX) {
                 if !(matches!(value.parse::<u32>(), Ok(10000..=65535)) && value.bytes().all(|b| b.is_ascii_digit())) {
@@ -1325,7 +1377,11 @@ impl OracleOptions {
                 false if plain("COMP5").is_some() => return Err(COMP5_NO_REFUSED.into()),
                 yes => yes,
             },
+            prefetch: prefetch_given,
+            memforprefetch: memforprefetch_given,
             release: 2600,
+            release_cursor: plain_yes_no("RELEASE_CURSOR", false)?,
+            prepared_once: false,
         };
         if out.unsafe_null && mode != Mode::Oracle {
             return Err("UNSAFE_NULL=YES is allowed only with MODE=ORACLE (14-30)".into());
@@ -1347,6 +1403,23 @@ mod tests {
         let config: Vec<String> = config.iter().map(|s| s.to_string()).collect();
         let line: Vec<String> = line.iter().map(|s| s.to_string()).collect();
         OracleOptions::of(&[&config, &line])
+    }
+
+    /// PREFETCH is 1 by default in each guide which has it (Pro*COBOL Programmer's Guide 8.1.5, 14-36; 10.2, 14-26; 26, 14.8.50), and 8.0.5
+    /// does not have it; MEMFORPREFETCH=0 turns it off, and how many rows another value fetches no page tells (26, 14.8.49).
+    #[test]
+    fn rows_ahead_of_prefetch_14_26() {
+        let ahead = |options: &[&str]| of(&[], options).unwrap().rows_ahead();
+        assert_eq!(ahead(&[]), Ok(1));
+        assert_eq!(ahead(&["PREFETCH=0"]), Ok(0));
+        assert_eq!(ahead(&["PREFETCH=0", "PREFETCH=9999"]), Ok(9999));
+        assert_eq!(ahead(&["MEMFORPREFETCH=0"]), Ok(0));
+        assert_eq!(ahead(&["MEMFORPREFETCH=0", "PREFETCH=3"]), Ok(3));
+        assert_eq!(ahead(&["MEMFORPREFETCH=8", "PREFETCH=0"]), Ok(0));
+        assert!(ahead(&["MEMFORPREFETCH=8", "PREFETCH=3"]).unwrap_err().contains("MEMFORPREFETCH=8, of which no page tells"));
+        for (release, rows) in [(800, 0), (801, 1), (902, 1), (1002, 1), (2600, 1)] {
+            assert_eq!(OracleOptions { release, ..OracleOptions::default() }.rows_ahead(), Ok(rows), "{release}");
+        }
     }
 
     #[test]
@@ -1446,7 +1519,9 @@ mod tests {
             let defaults: Vec<String> = shown.iter().filter_map(|o| o.value.as_ref().map(|v| format!("{}={v}", o.name))).collect();
             let release = release_of(version).unwrap();
             let taken = OracleOptions::of(&[&defaults]).and_then(|o| o.for_release(&[&defaults], release));
-            assert_eq!(taken, OracleOptions::default().for_release(&[], release), "{version}");
+            // PREFETCH and MEMFORPREFETCH keep whether they were given: only how many rows it is has to be the same.
+            let same = |o: Result<OracleOptions, String>| o.map(|o| (o.rows_ahead(), OracleOptions { prefetch: None, memforprefetch: None, ..o }));
+            assert_eq!(same(taken), same(OracleOptions::default().for_release(&[], release)), "{version}");
             let has = |name: &str| shown.iter().any(|o| o.name == name);
             assert_eq!((has("PICX"), has("THREADS"), has("CHARSET_PICX")), (version != "1.8", !matches!(version, "1.8" | "8.0.5"), release >= 1002), "{version}");
             assert_eq!((has("STMT_CACHE"), has("COMMON_PARSER"), has("MEMFORPREFETCH")), (release >= 1101, release >= 1101, release >= 1201), "{version}");
@@ -2182,6 +2257,18 @@ mod tests {
         assert_eq!(inline_option("ORACA", "FALSE"), ("ORACA".to_string(), "NO".to_string()));
         assert_eq!(inline_option("MAXOPENCURSORS", "1"), ("MAXOPENCURSORS".to_string(), "1".to_string()));
         assert_eq!(inline_option("NOSUCH", "1"), ("NOSUCH".to_string(), "1".to_string()));
+    }
+
+    /// RELEASE_CURSOR=YES wants another PREPARE before each execution from 8.1.6 on (8.1.6, 9-6; 10.2, 9-4), not in the guides
+    /// before it (8.0.5, 11-6; 8.1.5, 9-6). NO is the default (14-26).
+    #[test]
+    fn release_cursor_and_the_versions_9_4_14_26() {
+        assert!(!OracleOptions::default().release_cursor && !OracleOptions::default().prepared_once);
+        assert!(of(&["RELEASE_CURSOR=YES"], &[]).unwrap().release_cursor);
+        assert!(!of(&["RELEASE_CURSOR=NO"], &[]).unwrap().release_cursor);
+        for (version, once) in [("8.0.3", true), ("8.0.5", true), ("8.1.5", true), ("8.1.6", false), ("8.1.7", false), ("9.0", false), ("10.2", false), ("19", false), ("26", false)] {
+            assert_eq!(OracleOptions::default().of_version(version).prepared_once, once, "{version}");
+        }
     }
 
     /// The options which do nothing here take only the values of their pages (Programmer's Guide

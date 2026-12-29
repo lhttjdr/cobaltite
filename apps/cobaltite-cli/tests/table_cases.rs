@@ -1,6 +1,7 @@
 //! Tables, OCCURS DEPENDING ON, SEARCH, SORT and MERGE of Micro Focus: the rows of `design/cases/tables-sort.tsv`, each a program
 //! in `table_cases.txt` with the page it rests on. `run`, the compiled program and Java have to show the same, end with the
-//! same status of the process, and tell the same where the run stops.
+//! same status of the process, and tell the same where the run stops. The cases `report-…` are the rows of `design/cases/reports.tsv`:
+//! they read the file of the report and display its lines.
 //!
 //! A case starts with `=== <id> <name>: <what it is> (<page>)`; `table-012` is the row TABLE-012 of the table. The line after it
 //! has the status (`stops`: any but that of a program which ended well), the dialect, and for `run`, compiled programs, Java,

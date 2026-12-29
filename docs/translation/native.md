@@ -228,8 +228,9 @@ writes LLVM IR as text. What the generated code does itself:
     - with `USE FOR DEBUGGING`;
     - when `COBALTITE_NO_INLINE` is set when compiling, which the tests use.
 - **Order.** The interpreter finds each place when a statement comes to it, which matters where
-  a subscript depends on what the statement stored before, as in
-  `UNSTRING … INTO A(I) COUNT IN I`. Statements whose operands are found as they go on
+  a subscript depends on what the statement stored before, as in `UNSTRING … INTO I A(I)` of
+  GnuCOBOL. Where the dialect evaluates it once at the beginning (`run.string-subscripts`), its
+  value is kept in an item of the program's own before the statement. Statements whose operands are found as they go on
   (`STRING`, `UNSTRING`, `INSPECT` and intrinsic functions) are thus several calls: one to
   start, one for each operand right after the code found it, and one to end.
 - **Independent segments.** Where the rules renew them, a way from one segment into an
@@ -478,7 +479,7 @@ runtime checks, as a program and its runtime have to be of the same version of c
 | `cbl_accept`, `cbl_accept_clock` | `ACCEPT` of a line, or of records of 80 characters; of the date, the day or the time. |
 | `cbl_string_start`, `cbl_string_item`, `cbl_string_pointer` | `STRING`. |
 | `cbl_unstring_start`, `cbl_unstring_delimiter`, `cbl_unstring_more`, `cbl_unstring_field`, `cbl_unstring_end`, `cbl_unstring_count` | `UNSTRING`. |
-| `cbl_inspect_start`, `cbl_inspect_operand`, `cbl_inspect_phrase`, `cbl_inspect_search`, `cbl_inspect_tallied`, `cbl_inspect_put` | `INSPECT`. |
+| `cbl_inspect_start`, `cbl_inspect_start_text`, `cbl_inspect_operand`, `cbl_inspect_phrase`, `cbl_inspect_search`, `cbl_inspect_tallied`, `cbl_inspect_put` | `INSPECT`. |
 | `cbl_call_begin`, `cbl_call_number`, `cbl_call_text`, `cbl_call_currency`, `cbl_call_integer`, `cbl_call_seconds` | The arguments of an intrinsic function, in the order of `cobaltite_ir::NumberCall::steps` and the like. |
 | `cbl_every_begin`, `cbl_every_table`, `cbl_every_texts`, `cbl_every_numbers` | The arguments which the subscript `ALL` stands for. |
 | `cbl_number_function`, `cbl_n_from`, `cbl_text_function`, `cbl_as_stored`, `cbl_result_part`, `cbl_display_result` | Intrinsic functions, and what is done with what they give. |

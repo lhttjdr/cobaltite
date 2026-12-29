@@ -20,7 +20,8 @@
 | `USING` 或 `GIVING` 的文件出错，且有 `USE` 过程 | 运行以 `… for SORT failed with the status …` 结束 | 执行 `USE` 过程 |
 | 同上，没有 `USE` 过程 | 运行结束 | 与以前相同 |
 
-- 如果 `USE` 过程把 16 放入 `SORT-RETURN`，`SORT` 结束，接着执行其后的语句。如果没有这样做就执行到过程末尾，运行结束：`not supported: SORT and MERGE after the USE procedure for … came to its end, …`。
+- 对 `MF`，`USE` 过程执行到末尾后 `SORT` 继续进行；如何继续、`SORT-RETURN` 中的 16 怎样结束它、运行在哪里停止，见[文件](files.md)。
+- 对其他方言，此时运行结束：`not supported: SORT and MERGE after the USE procedure for … came to its end, …`。对 `IBM`，如果过程把 16 放入 `SORT-RETURN`，则结束的是 `SORT`，接着执行其后的语句。
 - 这种过程所调用的程序中的 `SORT` 会被执行，不会被拒绝：这是已知的限制。
 
 依据是手册：Micro Focus 关于 `SORT` 和 `MERGE`（HRLHLHPDFC04、HRLHLHPDFA01）以及 `SORT-RETURN`（HRLHLHCLANU020）的页面，Enterprise COBOL 6.4 Language Reference 第 396 页和第 447 至 453 页，RM/COBOL 12 Language Reference 第 346 页和第 410 页。X3.23-1985 的规则相同。
@@ -114,4 +115,4 @@
 - 把第二个 `SORT` 写在第一个之前或之后。示例中把它那一行移到 `sort s1` 之前，程序就显示 `01` 和 `03`。
 - 如果它需要该过程返回的记录，就在过程中把记录写入一个文件，在第一个 `SORT` 之后再对该文件排序。
 - 在 `MERGE` 中，每个文件只写一次。要覆盖正在读取的文件，请在 `GIVING` 后写另一个文件，之后再改名。
-- 在 `USING` 或 `GIVING` 的文件的 `USE` 过程中，用 `stop run` 结束程序；对 `MF` 和 `IBM` 也可以写 `move 16 to sort-return`。`RM` 和 `ISO:1985` 没有 `SORT-RETURN`。
+- 在 `USING` 或 `GIVING` 的文件的 `USE` 过程中，用 `stop run` 结束程序；对 `MF` 和 `IBM` 也可以用 `move 16 to sort-return` 结束 `SORT`。对 `MF` 的 `MERGE` 只能用 `stop run`。`RM` 和 `ISO:1985` 没有 `SORT-RETURN`。

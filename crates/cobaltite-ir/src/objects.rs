@@ -13,9 +13,11 @@ use std::fmt;
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
+use cobaltite_runtime::objects::CLASS_INITIALIZATION;
 use cobaltite_runtime::{Figurative, Floating, Kind, Number, Signs, Repr};
 use cobaltite_semantics::{Definition, ItemId, Target, Usage};
 
+use crate::length::Length;
 use crate::lower::Lowerer;
 use crate::operands::Value;
 use crate::statements::{part, Context};
@@ -81,6 +83,20 @@ pub struct Method {
     pub is_abstract: bool,
     /// Where its METHOD-ID is.
     pub position: Position,
+}
+
+impl Method {
+    /// [MF] Whether it is the class initialization code of its class, which no message starts.
+    pub fn is_class_initialization(&self) -> bool {
+        self.name == CLASS_INITIALIZATION
+    }
+}
+
+/// [MF] The class initialization code of a class which `initializes`: the method in its CLASS-OBJECT paragraph, or without
+/// such a paragraph the class itself.
+pub fn class_initialization(programs: &[Program], class: usize) -> usize {
+    let is_it = |p: &Program| matches!(&p.unit, Unit::Method(m) if m.is_class_initialization()) && p.parent.and_then(|unit| programs[unit].parent) == Some(class);
+    programs.iter().position(is_it).unwrap_or(class)
 }
 
 /// The types which COBOL and Java have in common: a method is found by them.
@@ -186,11 +202,18 @@ pub(crate) fn unit_node(node: &Tree) -> Option<&'static str> {
     match node.name()? {
         "factoryDefinition" | "classObjectDefinition" => Some("factory"),
         "instanceDefinition" => Some("object"),
-        "methodDefinition" => Some("method"),
+        // [MF] The class initialization code sees what a class method sees.
+        "methodDefinition" | cobaltite_semantics::class_body::INITIALIZATION => Some("method"),
         "valueTypeDefinition" | "interfaceDefinition" | "propertyDefinition" | "iteratorDefinition" | "operatorDefinition" => Some("other"),
         _ if node.has_child("valueTypeDefinition") || node.has_child("interfaceDefinition") => Some("other"),
         _ => None,
     }
+}
+
+/// [MF] Whether the unit is the class initialization code: the PROCEDURE DIVISION of a class, in its CLASS-OBJECT paragraph
+/// (`cobaltite_semantics::class_body`).
+pub(crate) fn is_class_initialization(node: &Tree) -> bool {
+    node.is_node_named(cobaltite_semantics::class_body::INITIALIZATION)
 }
 
 /// [MF] What the phrases of a METHOD-ID tell the rest of the lowering.
@@ -285,9 +308,26 @@ struct Known<'a> {
 /// - The point UDT058: a method with the name of a PRIVATE one of a class above. No page tells whether a PRIVATE method is
 ///   inherited, and so which of the two INVOKE SELF executes in that class. `unguaranteed` finds the method by its name from
 ///   the class of the object on, as any other.
+/// - The point UDI080, of programs and not of classes: a call with the whole name of a program of another source, whose word
+///   IDENTIFIERLEN has cut. Within one source the lowering has refused it.
 pub fn check_classes(sources: &[Vec<Program>]) -> ClassFaults {
     use cobaltite_rules::unspecified::{registry, Decision};
     let mut found = ClassFaults::default();
+    for (source, p) in sources.iter().enumerate().flat_map(|(s, all)| all.iter().map(move |p| (s, p))) {
+        for called in &p.called_names {
+            // A program which has the name as it is given is found.
+            let is_found = |text: &str| sources.iter().flatten().any(|q| q.parent.is_none() && matches!(q.unit, Unit::Program) && q.name.eq_ignore_ascii_case(text));
+            if matches!(&called.name, crate::NameGiven::Text(text) if is_found(text)) {
+                continue;
+            }
+            let others = sources.iter().enumerate().filter(|(s, _)| *s != source).flat_map(|(_, all)| all).filter(|q| q.parent.is_none());
+            let Some(place) = others.filter_map(|q| q.cut_name.as_ref()).find_map(|c| c.refused(&called.name, called.what)) else { continue };
+            match registry().decide("UDI080", &p.unspecified) {
+                Decision::Accept { notice, .. } => found.notices.push((source, notice)),
+                Decision::Refuse(refusal) => found.errors.push((source, Error::refused(called.position.clone(), &place, &refusal))),
+            }
+        }
+    }
     let mut classes: Vec<Known> = Vec::new();
     for (source, programs) in sources.iter().enumerate() {
         for (id, p) in programs.iter().enumerate().filter(|(_, p)| p.rules.objects == cobaltite_rules::Objects::MicroFocus) {
@@ -369,8 +409,14 @@ pub fn check_classes(sources: &[Vec<Program>]) -> ClassFaults {
 }
 
 impl<'a> Lowerer<'a> {
+    /// Not the class initialization code, which ends with EXIT PROGRAM as a program does (11.4 of opclap in Server Express 2.0).
     pub fn is_method(&self) -> bool {
         self.program.node.is_node_named("methodDefinition")
+    }
+
+    /// [MF] Whether this is the class initialization code.
+    pub fn is_class_initialization(&self) -> bool {
+        is_class_initialization(&self.program.node)
     }
 
     /// RECURSIVE, and a method, which is recursive by itself; for Micro Focus also a program with
@@ -550,7 +596,8 @@ impl<'a> Lowerer<'a> {
         let mut divisions = Vec::new();
         crate::environment::all_below(&self.program.node, "procedureDivision", &mut divisions);
         let class = self.program.node.child_named("classDefinition");
-        let initializes = divisions.iter().any(|d| d.parent().is_some_and(|p| class.as_ref().is_some_and(|c| Rc::ptr_eq(&p, c))));
+        let is_its = |p: &Rc<Tree>| is_class_initialization(p) || class.as_ref().is_some_and(|c| Rc::ptr_eq(p, c));
+        let initializes = divisions.iter().any(|d| d.parent().is_some_and(|p| is_its(&p)));
         // Refused when the class is lowered, before any run unit exists, so with the policy of
         // the class's own source and not that of the first program, as the class library asks at
         // run time. Every source of one `cobaltite run` or compile takes the same rules, so the
@@ -580,6 +627,16 @@ impl<'a> Lowerer<'a> {
     pub fn method_unit(&mut self, by_value: &[Option<Place>], returning: &Option<Place>) -> Result<Unit> {
         let node = self.program.node.clone();
         self.objects_allowed(&node)?;
+        // [MF] SELF is the class object, to which the class library of Personal COBOL 1.1 sends messages there (comp5.cbl,
+        // exptnmgr.cbl).
+        if self.is_class_initialization() {
+            let size = self.reference_size();
+            let myself = Place { kind: Rc::new(Kind::Object), ..self.temporary("SELF", size) };
+            self.local.push(myself.address..myself.address + size);
+            self.registers.push(("SELF", myself.clone()));
+            let (name, position) = (CLASS_INITIALIZATION.to_string(), crate::syntax::position(&node));
+            return Ok(Unit::Method(Method { name, is_factory: true, parameters: Vec::new(), returning: None, myself: Some(myself), selfclass: None, is_private: false, is_abstract: false, position }));
+        }
         let Some(heading) = crate::syntax::below(&node, "methodIdParagraph") else { return unsupported(&node) };
         if self.is_micro_focus_objects() {
             return self.method_of_micro_focus(&heading, returning.is_some());
@@ -610,7 +667,7 @@ impl<'a> Lowerer<'a> {
             None => None,
         };
         let myself = (!is_factory).then(|| {
-            let size = self.address_size().unwrap_or(8);
+            let size = self.reference_size();
             let place = Place { kind: Rc::new(Kind::Object), ..self.temporary("SELF", size) };
             self.local.push(place.address..place.address + size);
             self.registers.push(("SELF", place.clone()));
@@ -652,7 +709,7 @@ impl<'a> Lowerer<'a> {
             Some(accessor) => format!("{accessor}{}", name.to_uppercase()),
         };
         let mut register = |name: &'static str| {
-            let size = self.address_size().unwrap_or(8);
+            let size = self.reference_size();
             let place = Place { kind: Rc::new(Kind::Object), ..self.temporary(name, size) };
             self.local.push(place.address..place.address + size);
             self.registers.push((name, place.clone()));
@@ -672,7 +729,10 @@ impl<'a> Lowerer<'a> {
     fn myself(&self, node: &Tree) -> Result<Place> {
         match self.registers.iter().find(|r| r.0 == "SELF") {
             Some((_, p)) => Ok(p.clone()),
-            None => error(node, "SELF is only in an instance method, the object it was invoked on"),
+            None => match cobaltite_semantics::class_body::why_not_used(&self.program.node, "SELF") {
+                Some(why) => error(node, why),
+                None => error(node, "SELF is only in an instance method, the object it was invoked on"),
+            },
         }
     }
 
@@ -834,7 +894,7 @@ impl<'a> Lowerer<'a> {
             Ok(Some(Target { definition: Definition::Item(_), .. })) => {}
             _ => return Ok(None),
         }
-        let place = self.any_place(node)?;
+        let place = self.any_place(node, Length::Sent)?;
         Ok(matches!(&*place.kind, Kind::Object).then_some(place))
     }
 
@@ -881,7 +941,7 @@ impl<'a> Lowerer<'a> {
     /// [MF] NIL as an item: "An object handle with value x"0000" always refers to the NilObject"
     /// (14.2.1), which a null object handle is (10.6.1). Nothing sets it.
     pub(crate) fn nil(&mut self) -> Place {
-        let size = self.address_size().unwrap_or(8);
+        let size = self.reference_size();
         Place { kind: Rc::new(Kind::Object), ..self.temporary("NIL", size) }
     }
 
@@ -985,10 +1045,19 @@ impl<'a> Lowerer<'a> {
 
     /// [MF] An object reference made for the class object of a class.
     fn class_object_of(&mut self, class: String, s: &Rc<Tree>) -> Place {
-        let size = self.address_size().unwrap_or(8);
+        let size = self.reference_size();
         let place = Place { kind: Rc::new(Kind::Object), ..self.temporary("class", size) };
         self.add(Operation::SetClass { to: place.clone(), class }, s);
         place
+    }
+
+    /// The bytes of an object reference which no item describes (SELF, SELFCLASS, NIL, a class), as of one which an item does:
+    /// a method can get it as a parameter. For Micro Focus 4, also where addresses have 8 (HRLHLHPDF40Q).
+    fn reference_size(&self) -> usize {
+        match self.program.settings.rules.storage.usage("OBJECT-REFERENCE") {
+            Some(cobaltite_rules::UsageSize::Bytes(n)) => *n as usize,
+            _ => self.address_size().unwrap_or(8),
+        }
     }
 
     /// SELF as an operand.
@@ -1084,7 +1153,7 @@ impl<'a> Lowerer<'a> {
                 Part::Word(w) if w == "REFERENCE" || w == "CONTENT" => return error(s, "the arguments of INVOKE are BY VALUE"),
                 Part::Word(w) if w == "RETURNING" => (using, is_returning) = (false, true),
                 Part::Node(n) if is_returning => {
-                    let place = self.any_place(&n)?;
+                    let place = self.any_place(&n, Length::Sent)?;
                     if place.part.is_some() {
                         return error(&n, format!("a part of {} cannot be after RETURNING: identifier-4 \"Must not be reference-modified\" (Enterprise COBOL 6.4 Language Reference, p. 364)", place.name));
                     }
@@ -1132,7 +1201,7 @@ impl<'a> Lowerer<'a> {
                         return error(&n, format!("{} has to be a universal object reference, as the name of the method is in an item", p.name));
                     }
                 }
-                let place = self.place(&n)?;
+                let place = self.place(&n, Length::Sent)?;
                 if !matches!(&*place.kind, Kind::Text | Kind::National) {
                     return error(&n, format!("{} cannot have the name of a method", place.name));
                 }
@@ -1225,7 +1294,7 @@ impl<'a> Lowerer<'a> {
             return error(s, format!("not supported: {}", text_of(s)));
         };
         let target = match special(&first).as_deref() {
-            _ if as_object => Invoked::Object(self.any_place(&first)?),
+            _ if as_object => Invoked::Object(self.any_place(&first, Length::Sent)?),
             _ if !sent_to_data.is_empty() => Invoked::Data,
             Some("SELF") => Invoked::Object(self.myself(&first)?),
             Some("SELFCLASS") => Invoked::Object(self.selfclass(&first)?),
@@ -1246,7 +1315,7 @@ impl<'a> Lowerer<'a> {
                 _ => return error(&second, "the name of a method is an alphanumeric literal"),
             }
         } else {
-            let place = self.place(&second)?;
+            let place = self.place(&second, Length::Sent)?;
             if !matches!(&*place.kind, Kind::Text) {
                 return error(&second, format!("{} cannot have the name of a method, as it is not alphanumeric", place.name));
             }
@@ -1267,15 +1336,13 @@ impl<'a> Lowerer<'a> {
                     if self.has_returning_first(None, s)? {
                         return self.no_returning_first(&n, "INVOKE with RETURNING");
                     }
-                    let place = self.any_place(&n)?;
+                    let place = self.any_place(&n, Length::Sent)?;
                     // [MF] Reference modification "is allowed anywhere an identifier referencing a data item of the class alphanumeric or
                     // national is permitted" (HRLHLHCLANU045F005), and the page of INVOKE does not say otherwise (HRLHLHPDF90D). Of an item
-                    // with an OCCURS DEPENDING ON "the maximum length is used" (HRLHLHPDF620S007).
+                    // with an OCCURS DEPENDING ON "the maximum length is used" (HRLHLHPDF620S007). The whole item is the storage of the
+                    // one of the method, which has no length of its own.
                     returning = Returning::Item(match place.part.is_some() {
-                        true => {
-                            self.check_not_moved(&place, &n)?;
-                            Place { cut: None, ..place }
-                        }
+                        true => self.with_length(place, Length::Returned, &n)?,
                         false => place,
                     });
                     is_returning = false;

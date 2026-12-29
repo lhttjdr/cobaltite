@@ -11,13 +11,22 @@
 | IBM 大型机方言：[中间结果超过 30 位](#中间结果超过-30-位)，`ARITH(EXTEND)` 时超过 31 位 | 执行 `ON SIZE ERROR`，或运行停止；Java 按全部位数计算 | 丢掉最前面的位，给出警告，运行继续 | 改变运算的顺序 |
 | GnuCOBOL：文件没有为此打开时，[`WRITE` 或 `REWRITE` 过短的记录，或 `REWRITE` 过长的记录](#过短或过长的记录) | 状态 44 | `WRITE` 为 48，`REWRITE` 为 49，没有先 `READ` 的 `REWRITE` 为 43 | 也要检查这些状态 |
 | 其他所有方言：同样的情况，以及 `WRITE` 过长的记录 | 状态 44 | 运行在该处以 `UFI056` 停止 | 先打开文件，或用 `--unspecified UFI056=unguaranteed` 接受 GnuCOBOL 的状态 |
+| IBM、ISO 1985 和 Micro Focus：[`STRING`、`UNSTRING` 或 `INSPECT TALLYING` 改变自己操作数的下标](string-subscripts.md) | 部分操作数使用改变后的下标 | 全部使用语句执行前的下标 | 需要改变后的下标时，用两条语句 |
+| GnuCOBOL：[由带小数的数或除法算出的位置](strings-functions.md)，如 `A(W + W:1)` | 对总和截去小数 | 每个操作数和每个商都截去小数，与 cobc 3.2 相同 | 先把位置算到整数项中 |
 | Java：文件已打开，`OCCURS DEPENDING ON` 使 `WRITE` 或 `REWRITE` 的记录过短 | 写出记录，状态 00 | 不写出，状态 44，与 `run` 相同；[Micro Focus 和 IBM 会停止运行](occurs-count.md) | 重新翻译，并重新生成文件 |
 | Java：`DISPLAY … UPON ENVIRONMENT-VALUE` 或 `ENVIRONMENT-NAME` 的 [`ON EXCEPTION` 和 `NOT ON EXCEPTION`](#environment-value-的异常) | Micro Focus：两者都不执行；GnuCOBOL：拒绝 | 执行，与 `run` 相同 | 重新翻译 |
 | Java：[`PIC N` 项](#java-中的国家字符)与 `ZERO` 或 `SPACE` 的比较、类别条件、引用修改、`STRING`、`UNSTRING` 和 `INSPECT` | 把字节当作字符 | 每个国家字符是一个位置，与 `run` 相同 | 重新翻译 |
-| Java，IBM 大型机方言和 Micro Focus 的 `ARITHMETIC"VSC2"` 除外：商的 `PICTURE` 中有 `P` 的 [`DIVIDE … REMAINDER`](#商中有-p-时的余数) | 余数不同 | 按商中实际保存的值求余数 | 重新翻译 |
+| Java：商的 `PICTURE` 中有 `P` 的 [`DIVIDE … REMAINDER`](#商中有-p-时的余数) | 余数不同 | 按商中实际保存的值求余数 | 重新翻译 |
+| `run`、编译后的程序和 Java，使用 IBM 大型机方言，或使用 Micro Focus 和 `ARITHMETIC"OSVS"`、`"VSC2"`、`"ENTCOBOL"` 或 `"OS390"`：[同一语句](#商中有-p-时的余数) | 按整个商求余数 | 按商中实际保存的值求余数 | 重新编译和翻译。需要整个商时，把商放入没有 `P` 的项 |
+| IBM 大型机方言：带 `ROUNDED` 或商为数字编辑项的[同一语句](#商中有-p-时的余数) | 可以运行 | 运行前拒绝（`UAR026`） | 把商放入没有 `P` 的项，或接受按商中实际保存的值求出的余数 |
+| 使用 `REMAINDER"2"` 的 Micro Focus：[同一语句](#商中有-p-时的余数) | 可以运行 | 运行前拒绝（`UAR025`） | 把商放入没有 `P` 的项，或接受按商中实际保存的值求出的余数 |
+| 没有预编译器选项的 Micro Focus：`EXEC SQL` 使用[超过 8 字节的二进制宿主变量](input/sql.md#没有-procobol-时超过-8-字节的二进制宿主变量)，如 `PIC S9(19) COMP-5` | 能运行 | 运行之前被拒绝 | 给出预编译器的选项，或改用 `COMP-3` 项再转存 |
 | Java：Micro Focus 的 [`INIT-BY-TYPE` 下的索引名](#索引名的初始值) | 其他值 | 1 | 重新翻译 |
 | Java：[`SYNCHRONIZED` 空出的字节](#synchronized-空出的字节) | X'00' 处是空格 | 与 `run` 相同 | 重新翻译 |
+| Java：由对组的 `MOVE` 或被调用的程序放入组内数值项的[非数字字符](#非数字字符) | 变成了数字 | 保持不变，与 `run` 相同 | 重新翻译 |
 | Java：IBM 大型机方言，读入较短的记录后 [`MOVE` 到记录区的一部分](#记录区的其余部分) | 其余部分当作已有定义 | 使用其余部分时运行停止，与 `run` 相同 | 只读取记录中有的内容，或填满整个记录区 |
+| IBM 大型机方言：在指针比较、`ADVANCING`、`LINAGE`、`JSON GENERATE`、`XML GENERATE` 中，或作为 `RELATIVE KEY`、`LINK` 与 `XCTL` 的程序名，使用[较短的记录留下的未定义数据项](#较短的记录留下的未定义数据项) | 用这些字节里原有的内容继续运行 | 运行在该处停止 | 先检查记录的长度 |
+| Java，且[输入描述](input/README.md)没有说明参数的全部内容：`GO TO … DEPENDING ON` 的数字或 `CALL` 的名称[在没有说明的部分中](#描述没有说明的数字和名称) | `GO TO` 继续执行下一条语句；`CALL` 停止，消息中没有可读的程序名 | 运行在该处停止，与 `run` 相同 | 在描述中给该数据项一个值，并重新翻译 |
 | Java：[类名会与翻译所用的 Java 类同名的程序](#java-的类名)，例如 `SHORT`、`INTEGER` 或 `LOCAL-DATE` | javac 拒绝这些类 | 类名带数字，如 `Short2` 或 `LocalDate2` | 启动带数字的类 |
 
 ## 中间结果超过 30 位
@@ -200,7 +209,14 @@ bc
 
 ## 商中有 P 时的余数
 
-**在 Java 中，余数按商的项中保存的值计算。** 商 176 在 `PIC 9(3)PP` 中是 100，1234 - 7 * 100 是 534。IBM 大型机方言没有变化：商在中间字段中，余数是 2（第 338 页）。Micro Focus 的 `$SET ARITHMETIC"VSC2"` 按大型机的方式计算，也没有变化。
+**余数按商的项中保存的值计算。** 商 176 在 `PIC 9(3)PP` 中是 100，1234 - 7 * 100 是 534。IBM 大型机方言也是如此：“identifier-3, the quotient”（Enterprise COBOL 6.4 Language Reference，第 338 页）。用 `--dialect IBM` 时程序显示 `001 534`，以前显示 `001 002`。
+
+**对 IBM，带 `ROUNDED` 或商为数字编辑项的同一语句在运行前被拒绝。** 这时商在中间字段中，该页没有说明中间字段是否有该项所没有的那些位。这是 [UAR026](../unspecified-behaviour.md#已登记的点) 这一点；这样的程序以前可以运行，得到 002。请把商放入没有 `P` 的项，或接受 534 并得到警告：`cobaltite run --dialect IBM --unspecified UAR026=unguaranteed PROG.cbl`，或在 `cobaltite.toml` 的 `[unspecified]` 下写 `rules = { UAR026 = "unguaranteed" }`。
+
+**对 Micro Focus，`ARITHMETIC` 不改变余数，而 `REMAINDER"2"` 在这里被拒绝。**
+
+- 用 `$SET ARITHMETIC"VSC2"` 时程序显示 `001 534`，以前显示 `001 002`。求余数用的商是该项中的商（HRLHLHPDF80E）；`ARITHMETIC` 只涉及表达式的中间结果。
+- 用 `$SET REMAINDER"2"` 时程序在运行前被拒绝，因为该指令的页面没有说明其商的最后一位在哪里（HRCDRHCDIR96）。这是 [UAR025](../unspecified-behaviour.md#已登记的点) 这一点。请把商放入没有 `P` 的项，或接受 534 并得到警告：`cobaltite run --dialect MF --unspecified UAR025=unguaranteed PROG.cbl`，或在 `cobaltite.toml` 的 `[unspecified]` 下写 `rules = { UAR025 = "unguaranteed" }`。
 
 ```cobol
        IDENTIFICATION DIVISION.
@@ -270,6 +286,29 @@ bc
 N...
 ```
 
+## 非数字字符
+
+**在 Java 中，组保留 `MOVE` 放入的字符，即使其中的数据项是数值。** 被调用的程序放入其参数的字符也是如此。把这样的数值项与字符比较或移动到字符项时，使用它自己的字符；符号在前或单独存放时，早期 Java 会停止。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. LETTERS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 G.
+          02 N PIC 9(4) VALUE 0.
+       PROCEDURE DIVISION.
+           MOVE ALL '1A' TO G
+           DISPLAY G
+           GOBACK.
+```
+
+用 `--dialect GC`、`IBM` 或 `MF` 时显示如下；早期 Java 显示 `1111`：
+
+```text
+1A1A
+```
+
 ## 记录区的其余部分
 
 **在 Java 中，`MOVE` 到记录区的一部分不会使其余部分有定义。** 读入较短的记录后，其余部分 "is undefined"（Enterprise COBOL 6.4 的 Language Reference，第 429 页），使用它时运行停止。
@@ -312,6 +351,123 @@ ABCXY
 
 ```text
 R is used, but READ left it undefined
+```
+
+## 较短的记录留下的未定义数据项
+
+**使用 IBM 大型机方言时，语句用到所读记录末尾之后的字节时，运行就在该语句停止。** 这些字节的内容 "is undefined"（Enterprise COBOL 6.4 的 Language Reference，第 429 页）。有两种使用尚未检查，运行会带着字节中的内容继续：`FILE STATUS` 或 `RELATIVE KEY` 之前的表的元素个数，以及 `GIVING` 或 `RETURNING` 之后的数据项的下标和长度。以下也算使用：
+
+- 条件中的指针，如 `IF P = NULL`；
+- `WRITE … ADVANCING` 的行数；
+- `LINAGE` 的数据项，在一页开始时：`OPEN OUTPUT` 和 `OPEN EXTEND`，以及带 `ADVANCING PAGE` 的或本页已写不下的 `WRITE`（第 190 页）。不换页的 `WRITE` 不使用它们；
+- `JSON GENERATE` 和 `XML GENERATE` 写出的内容，以及带 `SUPPRESS … WHEN` 的数据项，因为条件要用到它。不带 `WHEN` 的 `SUPPRESS` 略去的数据项不算使用：因此可以用它略去较短的记录中没有的数据项；
+- 语句需要的 `RELATIVE KEY`；
+- `JSON GENERATE`、`JSON PARSE` 或 `XML GENERATE` 没有写入、而在其后使用的数据项。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SHORTREC.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT F ASSIGN TO 'short.dat'.
+       DATA DIVISION.
+       FILE SECTION.
+       FD F RECORD VARYING FROM 1 TO 6 DEPENDING ON L.
+       01 R.
+          05 K PIC X(3).
+          05 N PIC 9(3).
+       WORKING-STORAGE SECTION.
+       01 L PIC 9.
+       01 J PIC X(40).
+       01 C PIC 99.
+       PROCEDURE DIVISION.
+           OPEN OUTPUT F
+           MOVE 'ABC123' TO R
+           MOVE 3 TO L
+           WRITE R
+           CLOSE F
+           OPEN INPUT F
+           READ F
+           IF L < 6
+              JSON GENERATE J FROM K COUNT C
+              DISPLAY J(1:C)
+           END-IF
+           JSON GENERATE J FROM R COUNT C
+           DISPLAY J(1:C)
+           CLOSE F
+           GOBACK.
+```
+
+用 `--dialect IBM` 时，第一个 `JSON GENERATE` 显示如下，第二个使运行停止：
+
+```text
+{"K":"ABC"}
+```
+
+消息：
+
+```text
+N is used, but READ left it undefined
+```
+
+使用这样的数据项之前先检查记录的长度，如程序中对 `L` 的检查，或者在 `READ` 之后向该数据项写入内容。
+
+## 描述没有说明的数字和名称
+
+**在 Java 中，如果数字或名称位于输入描述留作未知的参数部分，`GO TO … DEPENDING ON` 和 `CALL` 会使运行停止。** 早期 Java 把这些字节当作数字，所以 `GO TO` 继续执行下一条语句；`CALL` 停止时的消息中，程序名无法读出。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CHOICE.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 P.
+          05 K PIC X.
+          05 N PIC S9(9) COMP-5.
+          05 P-NAME PIC X(8).
+       PROCEDURE DIVISION USING P.
+           DISPLAY K
+           GO TO FIRST-WAY OTHER-WAY DEPENDING ON N.
+           DISPLAY 'NONE'
+           GOBACK.
+       FIRST-WAY.
+           DISPLAY 'FIRST'
+           GOBACK.
+       OTHER-WAY.
+           DISPLAY 'OTHER'
+           GOBACK.
+```
+
+使用下面的描述（其文件由 `COBALTITE_INPUT` 指定）：
+
+```toml
+format = 1
+
+[[parameters]]
+name = "P"
+rest = "unknown"
+[parameters.values]
+K = "A"
+```
+
+程序显示如下并停止：
+
+```text
+A
+```
+
+消息：
+
+```text
+N is used, but what is in it is not known, as it comes from the parameter P, of which the description of the input does not tell all
+```
+
+在 `[parameters.values]` 下给这样的数据项一个值：
+
+```toml
+N = 2
+P-NAME = "SUBPROG"
 ```
 
 ## Java 的类名

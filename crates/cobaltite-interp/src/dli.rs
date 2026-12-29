@@ -11,6 +11,7 @@ use cobaltite_runtime::{Decimal, Kind, Repr};
 
 use crate::description::cics::exec::Store;
 use crate::description::dli::exec::{self, is_dli_call, Calls, Counts, Executes, Session};
+use crate::memory::STORAGE;
 use crate::{Machine, Problem, Result1};
 
 fn wrong<T>(text: impl Into<String>) -> Result1<T> {
@@ -82,7 +83,7 @@ impl Machine<'_> {
         // A count of the rest can come first, as a binary fullword.
         if let Some(first) = arguments.first() {
             if matches!(&*first.place.kind, Kind::Number(n) if !matches!(n.repr, Repr::Zoned(_) | Repr::Packed | Repr::UnsignedPacked | Repr::Decimal)) {
-                count = Some(Machine::number(self, &first.place)?.to_integer());
+                count = Some(self.memory.during(STORAGE, || Machine::number(self, &first.place))?.to_integer());
                 arguments = &arguments[1..];
             }
         }
@@ -115,8 +116,8 @@ impl<'a> Executes for Machine<'a> {
         self.argument_range(a)
     }
 
-    fn area_size(&self, a: &Argument) -> usize {
-        a.place.size
+    fn area_length(&self, a: &Argument) -> Result1<usize> {
+        Ok(self.range(&a.place)?.len())
     }
 
     fn block(&self, p: &Place) -> Result1<Range<usize>> {
@@ -124,7 +125,7 @@ impl<'a> Executes for Machine<'a> {
     }
 
     fn bytes(&self, r: Range<usize>) -> &[u8] {
-        &self.memory[r]
+        self.memory.during(STORAGE, || &self.memory[r])
     }
 
     /// Exactly the bytes sent, which can go on past the item (FROM without SEGLENGTH).

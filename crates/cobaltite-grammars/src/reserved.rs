@@ -16,6 +16,7 @@ use cobaltite_core::trees::Tree;
 use cobaltite_rules::Word;
 
 use crate::dialects::{as_directive, set_text, Dialect};
+use crate::long_words::LongWords;
 use crate::notes::NotePlaces;
 
 pub struct ReservedWords {
@@ -41,19 +42,29 @@ pub struct ReservedWords {
     /// words are not those of COBOL.
     word: String,
     in_exec: bool,
+    /// IDENTIFIERLEN: the words which are cut, those of the last word which are still to come, and what was read after it.
+    long: LongWords,
+    of_word: VecDeque<Data>,
+    after_word: Option<Data>,
 }
 
 impl ReservedWords {
     pub fn new(source: Box<dyn Source>, dialect: Dialect) -> ReservedWords {
         let words = dialect.words.cloned().unwrap_or_default();
         let hyphens = dialect.has_underscores_as_hyphens();
-        ReservedWords { source, dialect, words, unseen: Unseen::default(), pending: VecDeque::new(), problems: Vec::new(), last_directive: None, dollar_line: None, in_note: false, places: NotePlaces::default(), note_parts: VecDeque::new(), hyphens, word: String::new(), in_exec: false }
+        let long = LongWords::new(dialect.identifier_length());
+        ReservedWords { source, dialect, words, unseen: Unseen::default(), pending: VecDeque::new(), problems: Vec::new(), last_directive: None, dollar_line: None, in_note: false, places: NotePlaces::default(), note_parts: VecDeque::new(), hyphens, word: String::new(), in_exec: false, long, of_word: VecDeque::new(), after_word: None }
     }
 
     /// What cobc objects to in the directives which change reserved words, and in where
     /// directives are.
     pub fn problems(&self) -> &[String] {
         &self.problems
+    }
+
+    /// The words which IDENTIFIERLEN of Micro Focus cuts.
+    pub fn long_words(&self) -> &LongWords {
+        &self.long
     }
 
     /// What comes next, with the literals in the text of NOTE split up. That text ends at the
@@ -67,6 +78,7 @@ impl ReservedWords {
             if let Some(directive) = as_directive(t).filter(|_| self.dialect.name == "MF") {
                 self.dialect = self.dialect.with_directives([directive.clone()]);
                 self.hyphens = self.dialect.underscores_as_hyphens_after(&directive, self.hyphens);
+                self.long.set_most(self.dialect.identifier_length_after(&directive, self.long.most()));
                 if let Some(text) = set_text(&directive) {
                     let text = self.dialect.outside.and_then(|o| o.expand(&text).ok()).unwrap_or(text);
                     self.problems.extend(self.dialect.set_words(&text, &mut self.words));
@@ -76,6 +88,9 @@ impl ReservedWords {
             return Some(d);
         }
         let Some(t) = d.as_token() else { return Some(d) };
+        if t.has_tag(Tag::CUT_OFF) && self.hyphens && !self.in_exec {
+            return Some(Data::Token(t.with_text(t.text().replace('_', "-"))));
+        }
         if !t.has_tag(Tag::PROGRAM_TEXT_AREA) || t.has_tag(Tag::COMMENT) || t.text().trim().is_empty() {
             self.end_word();
             return Some(d);
@@ -182,7 +197,38 @@ impl ReservedWords {
         parts
     }
 
+    /// What comes next, with the words cut which are longer than IDENTIFIERLEN.
     fn nxt2(&mut self) -> Option<Data> {
+        if let Some(d) = self.of_word.pop_front() {
+            return Some(d);
+        }
+        let d = match self.after_word.take() {
+            Some(d) => d,
+            None => self.nxt3()?,
+        };
+        if self.long.most().is_none() {
+            return Some(d);
+        }
+        if part(&d).is_none() {
+            self.long.pass(&d);
+            return Some(d);
+        }
+        // A word can be several tokens, and goes on over what the continuation of a line skips.
+        let mut run = vec![d];
+        loop {
+            match self.nxt3() {
+                Some(n) if part(&n).is_some() || n.as_token().is_some_and(|t| t.has_tag(Tag::SKIPPED)) => run.push(n),
+                n => {
+                    self.after_word = n;
+                    break;
+                }
+            }
+        }
+        self.of_word.extend(self.long.word(run, self.in_note));
+        self.of_word.pop_front()
+    }
+
+    fn nxt3(&mut self) -> Option<Data> {
         if let Some(d) = self.pending.pop_front() {
             return Some(d);
         }
@@ -307,7 +353,7 @@ fn has_second_directive(text: &str) -> bool {
 }
 
 /// A token of program text which is (part of) a word.
-fn part(d: &Data) -> Option<&TokenRef> {
+pub(crate) fn part(d: &Data) -> Option<&TokenRef> {
     let t = d.as_token()?;
     let is_part = |c: char| c.is_alphanumeric() || matches!(c, '-' | '_');
     let fits = t.has_tag(Tag::PROGRAM_TEXT_AREA)

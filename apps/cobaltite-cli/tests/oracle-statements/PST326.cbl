@@ -1,0 +1,39 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PST326.
+      * PST326: FOR :n before a LOB statement.
+      * Expected: refused before the run: the FOR clause is not allowed
+      * in embedded SQL LOB statements (Programmer's Guide 10.2, 13-6).
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+           EXEC SQL INCLUDE SQLCA END-EXEC.
+           EXEC SQL BEGIN DECLARE SECTION END-EXEC.
+       01 USR PIC X(9) VALUE "COBALTITE".
+       01 PWD PIC X(9) VALUE "COBALTITE".
+       01 ROWCNT PIC S9(9) COMP.
+       01 DBN PIC X(10).
+       01 N PIC S9(4) COMP.
+       01 V1 PIC X(10) VALUE "new".
+       01 LIM PIC S9(9) COMP VALUE 1.
+       01 TABS.
+          05 KS PIC S9(4) COMP OCCURS 2.
+          05 VS PIC X(10) OCCURS 2.
+       01 LOC SQL-CLOB.
+           EXEC SQL END DECLARE SECTION END-EXEC.
+       01 E1 PIC -(8)9.
+       PROCEDURE DIVISION.
+           EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
+           EXEC SQL EXECUTE BEGIN EXECUTE IMMEDIATE
+             'DROP TABLE CBL_PS326'; EXCEPTION WHEN OTHERS THEN NULL;
+             END; END-EXEC.
+           EXEC SQL CREATE TABLE CBL_PS326 (K NUMBER, V VARCHAR2(10))
+             END-EXEC.
+           EXEC SQL ALLOCATE :LOC END-EXEC.
+           EXEC SQL FOR :LIM LOB TRIM :LOC TO 1 END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "trim" E1.
+           GO TO FINISH.
+       FINISH.
+           EXEC SQL ROLLBACK END-EXEC.
+           EXEC SQL DROP TABLE CBL_PS326 END-EXEC.
+           EXEC SQL COMMIT WORK RELEASE END-EXEC.
+           STOP RUN.

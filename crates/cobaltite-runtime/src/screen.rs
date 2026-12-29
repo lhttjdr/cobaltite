@@ -28,10 +28,15 @@ pub trait Terminal {
     fn bell(&mut self) -> std::io::Result<()>;
     /// Waits for a key. `None` if there will not be any more.
     fn key(&mut self) -> std::io::Result<Option<Key>>;
-    /// Waits for a key at most so long, for TIMEOUT of GnuCOBOL.
+    /// Waits for a key at most so long, for TIMEOUT of GnuCOBOL, and BEFORE TIME and TIME-OUT of Micro Focus. A key
+    /// which was typed before is given also if the limit is zero.
     fn key_within(&mut self, limit: std::time::Duration) -> std::io::Result<Waited> {
         let _ = limit;
         Err(std::io::Error::new(std::io::ErrorKind::Unsupported, "this terminal cannot wait for a key for a limited time"))
+    }
+    /// The clock by which the time of an ACCEPT is counted.
+    fn now(&self) -> std::time::Instant {
+        std::time::Instant::now()
     }
 }
 
@@ -1185,6 +1190,12 @@ impl Form {
         let of = |f: &Field| (f.at / self.columns, f.at % self.columns);
         let others = self.fields.iter().enumerate().filter(|(_, f)| if down { of(f).0 > line } else { of(f).0 < line });
         others.min_by_key(|(_, f)| (of(f).0.abs_diff(line), of(f).1.abs_diff(column))).map(|(i, _)| i)
+    }
+
+    /// The end by TIME-OUT: what was typed stays as Enter would leave it, but FULL and REQUIRED are not asked
+    /// (HRLHLHPDF801).
+    pub fn time_is_over(&mut self) {
+        self.fields[self.current].leave();
     }
 
     pub fn key(&mut self, key: Key) -> Reaction {

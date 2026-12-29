@@ -11,15 +11,20 @@ use sem::Definition;
 use crate::conditions::{and, or, Subject};
 use crate::debugging::Mention;
 use crate::environment::all_below;
+use crate::length::Length;
 use crate::lower::Lowerer;
-use crate::national::{as_bytes, display_of};
-use crate::operands::{Name, as_number, binary, decimals, has_floating, is_floating, shape, Value};
+use crate::national::{as_bytes, display_of, DbcsLiteral};
+use crate::operands::{Name, address_untold, as_number, binary, decimals, has_floating, is_floating, shape, Value};
 use crate::rules::most_digits;
 use crate::sections::Kept;
 use crate::syntax::{error, nodes, only, only_of, parts, position, text_of, unsupported, upper, Result};
 use crate::*;
 
 type Part = crate::syntax::Part;
+
+/// [MF] The digits of the temporary for what goes to RETURN-CODE where its size is not told, see `check_untold_return_code`: as
+/// many as a binary item can have at most (HRCDRHCDIR3T).
+const UNTOLD_DIGITS: u32 = 31;
 
 /// Coverage: which case each edge of the next branch is (docs/ai/graph-export/README.md, "Control flow"); `None`
 /// for one which is not counted.
@@ -208,6 +213,7 @@ impl Lowerer<'_> {
             }
         }
         self.with_spaces_zero(node);
+        self.check_shared(&operation, node);
         let at = self.source_place(node);
         self.blocks[self.current].operations.push((operation, at));
     }
@@ -329,6 +335,7 @@ impl Lowerer<'_> {
             self.blocks[self.current].end = End::Leave { or: None, given: None };
             self.current = entry;
         }
+        self.copy_parameters(division);
         self.starts_program(division);
         self.connects_at_start(division);
         self.contents(division, None);
@@ -504,11 +511,19 @@ impl Lowerer<'_> {
     }
 
     fn lower_statement(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
+        let outer = self.shared_at.replace((self.current, self.blocks[self.current].operations.len()));
+        let done = self.lower_statement_itself(s, context);
+        self.shared_at = outer;
+        done
+    }
+
+    fn lower_statement_itself(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
         match s.name().unwrap_or_default() {
             "readyTraceStatement" | "resetTraceStatement" if self.program.settings.ignores_trace() => Ok(()),
             "enterStatement" if self.program.settings.ignores_enter() => Ok(()),
             "moveStatement" => self.move_statement(&s),
             "displayStatement" => self.display(&s, context),
+            "exhibitStatement" => self.exhibit(s),
             "acceptStatement" => self.accept(&s, context),
             "addStatement" | "subtractStatement" | "multiplyStatement" | "divideStatement" | "computeStatement" => {
                 self.rounds_all.set(self.program.settings_at(s).rounds_after_floating && has_floating_literal(&s));
@@ -626,6 +641,9 @@ impl Lowerer<'_> {
                     _ => return unsupported(&s),
                 };
                 let target = self.return_code.clone();
+                if self.program.settings.return_code_untold {
+                    self.check_untold_return_code(&from, false, &operand, &s)?;
+                }
                 self.add(Operation::Move { from, to: vec![target] }, &s);
                 self.leave(End::Stop { given: None }, &s);
                 Ok(())
@@ -719,7 +737,8 @@ impl Lowerer<'_> {
         if self.moves_bits(&from, &all, s)? {
             return Ok(());
         }
-        let (from, is_dbcs_literal) = self.value_or_dbcs_literal(&from)?;
+        let sent = from.clone();
+        let (from, is_dbcs_literal) = self.sent_value(&sent, s)?;
         if let Value::Operand(Operand::Item(p)) = &from {
             if matches!(&*p.kind, Kind::Object) {
                 return error(s, format!("{} is an object reference, which is set with SET, not moved", p.name));
@@ -744,10 +763,14 @@ impl Lowerer<'_> {
             Value::Expression(mut value) => {
                 let mut stores = Vec::new();
                 let targets = all.map(|n| Ok((self.target(&n)?, n))).collect::<Result<Vec<_>>>()?;
-                let (targets, after) = self.cut_comp_5(targets, s)?;
-                for (to, n) in targets {
+                let (targets, mut after) = self.cut_comp_5(targets, s)?;
+                for (mut to, n) in targets {
                     if !matches!(&*to.kind, Kind::Number(_) | Kind::Floating(_)) && to.kind.numeric_editing().is_none() {
                         return error(&n, format!("not supported: moving the number from a function to {}", to.name));
+                    }
+                    if self.program.settings.return_code_untold && self.is_return_code(&to) {
+                        let number = self.untold_return_code();
+                        after.push((number.clone(), std::mem::replace(&mut to, number), n));
                     }
                     stores.push(Store { to, rounded: false, with: None });
                 }
@@ -762,6 +785,12 @@ impl Lowerer<'_> {
             }
         };
         let to = all.map(|n| Ok((self.target(&n)?, n))).collect::<Result<Vec<_>>>()?;
+        if is_dbcs_literal == DbcsLiteral::Binary {
+            let is_number = |p: &Place| matches!(&*p.kind, Kind::Number(_) | Kind::Floating(_)) || p.kind.numeric_editing().is_some();
+            if let Some((place, _)) = to.iter().find(|(p, _)| !is_number(p)) {
+                return self.binary_size_untold(&sent, &format!("it is moved to {}, which has characters, and no page tells how many digits the number has", place.name));
+            }
+        }
         let (to, after) = self.cut_comp_5(to, s)?;
         self.check_moved(&from, s);
         self.moved_dbcs_literal.set(is_dbcs_literal.is());
@@ -840,8 +869,13 @@ impl Lowerer<'_> {
         if let Some(l) = node.child_named("literal") {
             return Some(text_of(&l));
         }
-        let operand = node.child_named("sending").or_else(|| node.child_named("constant"))?;
-        let named = only(&operand).ok()?;
+        // After BY of INITIALIZE the name itself is the node.
+        let named = match node.child_named("sending").or_else(|| node.child_named("constant")) {
+            Some(operand) => only(&operand),
+            None if node.is_node_named("identifier") => only(node),
+            None => return None,
+        };
+        let named = named.ok()?;
         match self.resolved(&self.name(&named).ok()?.node) {
             Ok(Some(sem::Target { program, definition: Definition::Constant(i) })) => self.around(program).map(|(_, l)| l.program.constants[i].value.clone()),
             _ => None,
@@ -1094,6 +1128,50 @@ impl Lowerer<'_> {
         Ok((before, after))
     }
 
+    /// [MF] "If identifier-1 is a data item described with USAGE BINARY-CHAR, USAGE BINARY-SHORT, USAGE BINARY-LONG or USAGE
+    /// BINARY-DOUBLE, identifier-2 must be a numeric or numeric-edited item" (HRLHLHPDFA02), so a group is none either.
+    fn check_binary_to_characters(&self, from: &Operand, to: &Place, node: &Tree) -> Result<()> {
+        let Operand::Item(p) = from else { return Ok(()) };
+        let is_number = matches!(&*to.kind, Kind::Number(_) | Kind::Floating(_)) || to.kind.numeric_editing().is_some();
+        if self.rules.surroundings != cobaltite_rules::Surroundings::MicroFocus || is_number || p.part.is_some() || !self.is_binary_char_to_double(p) {
+            return Ok(());
+        }
+        error(
+            node,
+            format!(
+                "{} cannot be moved to {}: an item of BINARY-CHAR, BINARY-SHORT, BINARY-LONG or BINARY-DOUBLE can only be moved to a \
+                 numeric or numeric-edited item (HRLHLHPDFA02)",
+                p.name, to.name
+            ),
+        )
+    }
+
+    /// Whether an item has USAGE BINARY-CHAR, BINARY-SHORT, BINARY-LONG or BINARY-DOUBLE.
+    fn is_binary_char_to_double(&self, p: &Place) -> bool {
+        let usage = |i: sem::ItemId| match &self.owner(p).program.items[i].usage {
+            sem::Usage::Other(u) => u.split_whitespace().next().is_some_and(|u| ["BINARY-CHAR", "BINARY-SHORT", "BINARY-LONG", "BINARY-DOUBLE"].contains(&u)),
+            _ => false,
+        };
+        matches!(&*p.kind, Kind::Number(_)) && p.item.is_some_and(usage)
+    }
+
+    /// [MF] The digits of PIC X(8) COMP-X or COMP-5, `how`: from 4.0 on HRLHLHPDF40Q has 17 numbers of
+    /// digits for 16 sizes, and both 18 and 19 can be that of 8 bytes: the point UAR021, whose value is 18.
+    pub(crate) fn digits_of_eight_bytes(&self, p: &Place, how: &str, node: &Tree) -> Result<()> {
+        let is_one = self.rules.surroundings == cobaltite_rules::Surroundings::MicroFocus
+            && !self.program.settings.rules.mf_eight_bytes_have_18_digits()
+            && p.size == 8
+            && matches!(&*p.kind, Kind::Number(n) if matches!(n.repr, Repr::Wrapped { .. }) && n.scale == 0 && n.digits == Number::digits_held(8));
+        if !is_one {
+            return Ok(());
+        }
+        let place = format!("not supported: {}, PIC X(8) COMP-X or COMP-5, {how}, as it is not told whether it has 18 or 19 digits (HRLHLHPDF40Q)", p.name);
+        match self.decide("UAR021", &place) {
+            Ok(_eighteen) => Ok(()),
+            Err(text) => error(node, text),
+        }
+    }
+
     /// Adds a MOVE. If one of the two is a group, the bytes are moved as they
     /// are, even if the other one is a number. Only JUSTIFIED still counts. A
     /// national group is like an item with its characters.
@@ -1114,7 +1192,9 @@ impl Lowerer<'_> {
         };
         let mut has_digits_only = false;
         let mut moves: Vec<(Operand, Vec<Place>)> = Vec::new();
+        let mut untold = Vec::new();
         for (place, node) in to {
+            self.check_binary_to_characters(&from, &place, &node)?;
             // [MF] NCHAR: an alphanumeric literal gets its characters converted for an item of class NCHAR.
             let converted = self.nchar_literal(&from, &place, &node)?;
             let is_dbcs_move = converted.is_some() || self.check_micro_focus_dbcs_move(&from, &place, &node)?;
@@ -1158,6 +1238,24 @@ impl Lowerer<'_> {
             if !is_dbcs_move {
                 check_move(&from, &place.name, &place.kind, &node)?;
             }
+            let from = if from_group || is_dbcs_move { from } else { self.characters_as_cobc(from, &place, &node)? };
+            // [GC] cobc 3.2 puts the characters of a literal which are not all digits there as they are, or half bytes of them.
+            if let (Operand::Text(t), Kind::Number(n), cobaltite_rules::ZonedMoves::ByCharacters) = (&from, &*place.kind, self.rules.zoned_moves) {
+                let keeps = matches!(n.repr, Repr::Zoned(SignPlace::First | SignPlace::Last) if n.scale <= 0) || matches!(n.repr, Repr::Packed | Repr::UnsignedPacked);
+                if keeps && !t.iter().all(u8::is_ascii_digit) {
+                    let text = format!(
+                        "not supported: moving to {} a nonnumeric literal whose characters are not all digits: cobc 3.2 makes no number of \
+                         them there, as it does of an item with these characters",
+                        place.name
+                    );
+                    return error(&node, text);
+                }
+            }
+            if !matches!(&*place.kind, Kind::Number(_) | Kind::Floating(_)) && place.kind.numeric_editing().is_none() {
+                if let Operand::Item(p) = &from {
+                    self.digits_of_eight_bytes(p, "moved to characters", &node)?;
+                }
+            }
             if place.kind.is_national() {
                 self.check_characters(&from, &node)?;
             }
@@ -1175,6 +1273,12 @@ impl Lowerer<'_> {
                 Operand::Number(n, digits) => (None, None, Some((n.value, n.scale, *digits))),
                 _ => (None, None, None),
             };
+            let mut place = place;
+            if self.program.settings.return_code_untold && self.is_return_code(&place) {
+                if let Some(number) = self.check_untold_return_code(&from, from_group, &node, s)? {
+                    untold.push((number.clone(), std::mem::replace(&mut place, number), node.clone()));
+                }
+            }
             match moves.last_mut().filter(|m| kind(&m.0) == kind(&from)) {
                 Some(last) => last.1.push(place),
                 None => moves.push((from, vec![place])),
@@ -1196,7 +1300,59 @@ impl Lowerer<'_> {
         for (from, to) in moves {
             self.add(Operation::Move { from, to }, s);
         }
+        for (number, place, node) in untold {
+            self.move_to(Operand::Item(number), vec![(place, node)], s)?;
+        }
         Ok(())
+    }
+
+    /// [MF] Stops the run at a MOVE of a number beyond 4 bytes to RETURN-CODE where it is not told whether it has 4 or 8
+    /// (HRCDRHCDIR5S). An arithmetic statement stops there anyway, as its result does not fit in the bytes of the target.
+    /// Characters are a number only once they are moved: then it gives a temporary which gets them first, and from which
+    /// RETURN-CODE gets the number. A group gives its bytes as they are, 4 or 8 of them, so it is refused.
+    fn check_untold_return_code(&mut self, from: &Operand, is_group: bool, node: &Tree, s: &Tree) -> Result<Option<Place>> {
+        let beyond = || address_untold("a RETURN-CODE which does not fit in 4 bytes");
+        // What is after the point is cut off, so these are the first numbers which do not fit.
+        let (low, high) = (Decimal::new(i32::MIN as i128 - 1, 0), Decimal::new(i32::MAX as i128 + 1, 0));
+        let characters = match from {
+            Operand::Number(n, _) => {
+                if n.compare(low).is_le() || n.compare(high).is_ge() {
+                    self.add(Operation::Fail(beyond()), s);
+                }
+                return Ok(None);
+            }
+            // ZERO; `check_move` refuses the others.
+            Operand::Figurative(_) => return Ok(None),
+            Operand::Item(p) if is_group => {
+                return error(node, address_untold(&format!("moving the group {} to RETURN-CODE, which gets 4 or 8 of its bytes", p.name)));
+            }
+            Operand::Item(p) if matches!(&*p.kind, Kind::Number(_) | Kind::Floating(_)) => {
+                // Fewer digits always fit.
+                if p.size > 1 {
+                    let is = |relation, limit| Condition::Numbers(Expression::Item(p.clone()), relation, Expression::Number(limit));
+                    let is_beyond = Condition::Or(Box::new(is(Relation::LessOrEqual, low)), Box::new(is(Relation::GreaterOrEqual, high)));
+                    self.when(is_beyond, s, |l| l.add(Operation::Fail(beyond()), s));
+                }
+                return Ok(None);
+            }
+            // Its picture has no more digits than a number can have. With DE-EDIT"1" each character is one.
+            Operand::Item(p) if p.kind.numeric_editing().is_some() => Some(if self.ignores_picture_of(p, s) { p.size } else { 1 }),
+            Operand::Item(p) => Some(if p.kind.is_wide() { p.size / 2 } else { p.size }),
+            Operand::Text(t) => Some(t.len()),
+            Operand::National(t) => Some(t.len() / 2),
+            Operand::Function(_) => None,
+        };
+        if characters.is_none_or(|n| n > UNTOLD_DIGITS as usize) {
+            let what = format!("moving characters to RETURN-CODE which can be more than {UNTOLD_DIGITS}");
+            return error(node, address_untold(&what));
+        }
+        Ok(Some(self.untold_return_code()))
+    }
+
+    /// A number with room for what goes to RETURN-CODE where its size is not told.
+    fn untold_return_code(&mut self) -> Place {
+        let number = Number { repr: Repr::Packed, digits: UNTOLD_DIGITS, scale: 0, signed: true, signs: Signs::Ascii };
+        Place { kind: Rc::new(Kind::Number(number)), ..self.temporary(crate::RETURN_CODE_NUMBER, UNTOLD_DIGITS as usize / 2 + 1) }
     }
 
     /// [MF] The edited item `p` as the sender of a MOVE to a number or an edited number with DE-EDIT"1", which "ignores the
@@ -1248,13 +1404,13 @@ impl Lowerer<'_> {
                 }
                 "up" | "down" => {
                     let value = only(&n)?;
-                    let by = self.integer_of(self.value(&value)?, &value)?;
+                    let by = self.integer_of(self.number_value(&value)?, &value)?;
                     let operator = if n.is_node_named("up") { Operator::Add } else { Operator::Subtract };
                     for t in std::mem::take(&mut targets) {
                         if self.move_pointer(&t, &value, n.is_node_named("down"), s)? {
                             continue;
                         }
-                        let item = Target { place: self.place(&t)?, rounded: false, node: None };
+                        let item = Target { place: self.place(&t, Length::Sent)?, rounded: false, node: None };
                         self.integer_receiver(&item.place, &t)?;
                         let sum = binary(operator, item.as_expression(&t)?, by.clone());
                         self.assign(item.place, sum, s);
@@ -1282,18 +1438,20 @@ impl Lowerer<'_> {
         }
         if let Some(i) = self.condition_name(target) {
             // The literal of the FALSE phrase is placed as that of the VALUE clause by TRUE ([MF] HRLHLHPDFC03; Enterprise COBOL 6.4
-            // Language Reference, format 4 of SET; RM/COBOL 12 Language Reference, pp. 406 and 408). It has to be there. It is no syntax of
+            // Language Reference, format 4 of SET; RM/COBOL 12 Language Reference, pp. 406 and 408; cobc 3.2 moves it). It has to be there. It is no syntax of
             // the standard of 1985, which only `strict` tells.
             let first = match value.name().unwrap_or_default() {
                 "true" => self.condition_values(i)?.into_iter().next(),
-                "false" if self.rules.surroundings != cobaltite_rules::Surroundings::GnuCobol => match self.false_condition_value(i)? {
+                "false" => match self.false_condition_value(i)? {
                     None => return error(target, format!("{} has no FALSE phrase in its VALUE clause, and cannot be set to FALSE", text_of(target))),
                     literal => literal,
                 },
                 _ => None,
             };
             let Some(mut first) = first else { return unsupported(s) };
-            let mut place = self.conditional_variable(target, i)?;
+            // A group with the number of its occurrences in it is a receiving item here (HRLHLHPDF40F; Enterprise COBOL 6.4 Language
+            // Reference, p. 205; cobc 3.2, measured).
+            let mut place = self.conditional_variable(target, i, Length::Received)?;
             // [MF] The boolean literal of the VALUE clause, or ZERO.
             if let Kind::Bits(bits) = &*place.kind {
                 self.fits_bits(&first.low, *bits, target)?;
@@ -1322,11 +1480,11 @@ impl Lowerer<'_> {
             self.add(Operation::Move { from: first.low, to: vec![place] }, s);
             return Ok(());
         }
-        let place = self.place(target)?;
+        let place = self.place(target, Length::Sent)?;
         if !matches!(&*place.kind, Kind::Number(_)) {
             return unsupported(s);
         }
-        let value = self.number_of(self.value(value)?, value)?;
+        let value = self.number_of(self.number_value(value)?, value)?;
         self.assign(place, value, s);
         Ok(())
     }
@@ -1346,7 +1504,7 @@ impl Lowerer<'_> {
     }
 
     /// What DISPLAY shows of an item, or of what a function gives.
-    fn displayed(&self, node: &Rc<Tree>) -> Result<Operand> {
+    pub(crate) fn displayed(&self, node: &Rc<Tree>) -> Result<Operand> {
         // [MF] "converted to USAGE DISPLAY" (HRLHLHPDF80D): a character for each bit.
         if let Some(place) = self.bits_place(node)? {
             return Ok(Operand::Item(place));
@@ -1604,8 +1762,8 @@ impl Lowerer<'_> {
         let mut out: Vec<Target> = Vec::new();
         for p in parts(node) {
             match p {
-                Part::Node(n) if matches!(n.name(), Some("identifier" | "qualifiedDataName")) => {
-                    let place = self.place(&n)?;
+                Part::Node(n) if matches!(n.name(), Some("identifier" | "qualifiedDataName" | "managedExpression")) => {
+                    let place = self.place(&n, Length::Sent)?;
                     if !matches!(&*place.kind, Kind::Number(_) | Kind::Floating(_)) && place.kind.numeric_editing().is_none() {
                         return error(&n, format!("{} is not a number", place.name));
                     }
@@ -1654,7 +1812,7 @@ impl Lowerer<'_> {
     /// The operands right in `node`: those before TO, FROM and so on.
     fn addends(&self, node: &Rc<Tree>) -> Result<Vec<Expression>> {
         let is_operand = |n: &Rc<Tree>| matches!(n.name(), Some("identifier" | "literal"));
-        nodes(node).iter().filter(|n| is_operand(n)).map(|n| self.computed_of(self.value(n)?, n)).collect()
+        nodes(node).iter().filter(|n| is_operand(n)).map(|n| self.computed_of(self.number_value(n)?, n)).collect()
     }
 
     /// The items of two groups which have the same names, as the program sees
@@ -1699,21 +1857,23 @@ impl Lowerer<'_> {
         }
         // None of them is in a table which the group is not in. Each is named by its own name, not that of
         // the group, for what is said about it.
-        let place = |name: &Name, program, item, own: &sem::Program| {
+        // A group which is moved to one gets what the written MOVE gives it; the items of ADD and SUBTRACT are numbers.
+        let received = if s.is_node_named("moveStatement") { Length::Received } else { Length::Sent };
+        let place = |name: &Name, program, item, own: &sem::Program, length| {
             let target = sem::Target { program, definition: Definition::Item(item) };
             let subscripts = self.subscripts(&name.subscripts)?;
             // [MF] Bit data items are moved; ADD and SUBTRACT, which cannot have them, refuse them.
             let is_moved = s.is_node_named("moveStatement") && self.around(program).is_some_and(|(_, l)| l.is_bits(item));
             let place = match is_moved {
                 true => self.bits_place_of(program, item, &name.node, subscripts)?,
-                false => self.place_in(Some(target), &name.node, subscripts)?,
+                false => self.place_in(Some(target), &name.node, subscripts, length)?,
             };
             Ok(match own.items[item].name.as_deref() {
                 Some(own) => Place { name: own.to_uppercase(), ..place },
                 None => place,
             })
         };
-        pairs.into_iter().map(|(i, j)| Ok((place(&a, a_id, i, a_in)?, place(&b, b_id, j, b_in)?))).collect()
+        pairs.into_iter().map(|(i, j)| Ok((place(&a, a_id, i, a_in, Length::Sent)?, place(&b, b_id, j, b_in, received)?))).collect()
     }
 
     /// ADD and SUBTRACT with CORRESPONDING. All are computed, also if one of them
@@ -1861,22 +2021,40 @@ impl Lowerer<'_> {
         // The remainder is computed with the quotient as its item has it, which can have more
         // digits than its picture in these.
         let holds_more = |n: &Number| matches!(n.repr, Repr::WholeBinary | Repr::Native { .. } | Repr::Wrapped { .. } | Repr::Integer { .. });
-        if self.rules.remainder_of_stored_quotient && !t.rounded && matches!(&*t.place.kind, Kind::Number(n) if holds_more(n)) {
+        if self.rules.remainder_of_stored_quotient() && !t.rounded && matches!(&*t.place.kind, Kind::Number(n) if holds_more(n)) {
             let why = "as the remainder is computed with the quotient as its item has it, which can have more digits than its picture";
             return error(s, format!("not supported: REMAINDER with the quotient {}, {why}", t.place.name));
+        }
+        // With P the item lacks the last digits of the quotient. REMAINDER"2" of Micro Focus has a quotient with a sign and enough digits,
+        // and its page does not tell the place of the last one; IBM has an intermediate field with ROUNDED and for an edited item, and
+        // does not tell its places. Else the quotient is that of the item.
+        if cobaltite_runtime::statements::quotient_scale(&t.place.kind) < 0 {
+            use cobaltite_rules::Remainder;
+            let is_edited = matches!(&*t.place.kind, Kind::Edited(_) | Kind::NationalEdited(_));
+            let of = format!("not supported: DIVIDE with REMAINDER into {}, whose PICTURE has P,", t.place.name);
+            let decided = match self.rules.remainder {
+                Remainder::SignedQuotient => {
+                    let place = format!("{of} with REMAINDER\"2\", as no page tells whether the quotient of the remainder has the digits which the item has not (HRCDRHCDIR96)");
+                    self.decide("UAR025", &place).map(|_| ())
+                }
+                Remainder::IntermediateField if t.rounded || is_edited => {
+                    let how = if t.rounded { "with ROUNDED" } else { "which is numeric-edited" };
+                    let place = format!("{of} {how}, as no page tells whether the intermediate field of its quotient has the digits which the item has not (Language Reference of Enterprise COBOL 6.4, p. 338)");
+                    self.decide("UAR026", &place).map(|_| ())
+                }
+                // The whole quotient of GnuCOBOL is measured.
+                Remainder::WholeQuotient | Remainder::StoredQuotient | Remainder::IntermediateField => Ok(()),
+            };
+            if let Err(why) = decided {
+                return error(s, why);
+            }
         }
         // The quotient as an intermediate result.
         if self.program.settings.has_host_arithmetic() {
             let mut quotient = binary(Operator::Divide, dividend.clone(), divisor.clone());
             if self.rules.precision == cobaltite_rules::Precision::OsVs {
                 // A single pair, which TRUNC can make an intermediate result (GC26-3857-3, p. 419).
-                // The places of the quotient, from which the remainder is computed (p. 170); edited ones as with none
-                // before the point, which can only refuse more.
-                let places = match &*t.place.kind {
-                    Kind::Number(n) => n.form(),
-                    _ => cobaltite_runtime::Form { integer: 0, decimals: t.places() },
-                };
-                let r = crate::os_vs::Receiver { pair: true, binary: crate::os_vs::is_cut_binary(&t.place), binary_operand: false, stored: Some(places) };
+                let r = crate::os_vs::Receiver { pair: true, binary: crate::os_vs::is_cut_binary(&t.place), binary_operand: false, has_remainder: true };
                 self.shaped_for(&mut quotient, &[t.receiver()], 0, Some(r), s)?;
             } else {
                 shape(&mut quotient, t.decimals(), most_digits(&self.rules));
@@ -1997,7 +2175,7 @@ impl Lowerer<'_> {
                 Update::Replace => None,
                 Update::With(operator) => {
                     let mut e = binary(operator, t.as_expression(s)?, Expression::Value(form));
-                    let r = crate::os_vs::Receiver { pair: alone, binary: crate::os_vs::is_cut_binary(&t.place), binary_operand, stored: None };
+                    let r = crate::os_vs::Receiver { pair: alone, binary: crate::os_vs::is_cut_binary(&t.place), binary_operand, has_remainder: false };
                     self.shaped_for(&mut e, &[t.receiver()], 0, Some(r), s)?;
                     Some(e)
                 }
@@ -2013,6 +2191,17 @@ impl Lowerer<'_> {
 
     /// For the program's own assignments, and those without other phrases.
     pub fn assign(&mut self, to: Place, mut value: Expression, node: &Tree) {
+        // [MF] SET and PERFORM VARYING with RETURN-CODE, whose size is not told, see `check_untold_return_code`.
+        if self.program.settings.return_code_untold && self.is_return_code(&to) {
+            let number = self.untold_return_code();
+            self.assign(number.clone(), value, node);
+            let from = Operand::Item(number);
+            if let Err(e) = self.check_untold_return_code(&from, false, node, node) {
+                self.fail(e);
+            }
+            self.add(Operation::Move { from, to: vec![to] }, node);
+            return;
+        }
         let target = Target { place: to, rounded: false, node: None };
         let r = crate::os_vs::Receiver {
             pair: crate::os_vs::operations(&value) == 1,
@@ -2253,7 +2442,7 @@ impl Lowerer<'_> {
             "times" => {
                 let n = only(&phrase)?;
                 self.no_mentions(&n)?;
-                let times = self.integer_of(self.value(&n)?, &n)?;
+                let times = self.integer_of(self.number_value(&n)?, &n)?;
                 let left = self.counter("(times)", 18);
                 self.sections.counts.push(left.address..left.address + left.size);
                 self.assign(left.clone(), times, s);
@@ -2327,14 +2516,14 @@ impl Lowerer<'_> {
         let mut out = Vec::new();
         for node in std::iter::once(phrase.clone()).chain(phrase.children_named("after")) {
             let target = part(&node, "identifier")?;
-            let item = self.place(&target)?;
+            let item = self.place(&target, Length::Sent)?;
             if !matches!(&*item.kind, Kind::Number(_) | Kind::Floating(_)) {
                 return error(&target, format!("{} is not a number", item.name));
             }
             self.changed_number(&item, &target)?;
             let value = |n: &str| -> Result<Expression> {
                 let inner = only(&*part(&node, n)?)?;
-                self.number_of(self.value(&inner)?, &inner)
+                self.number_of(self.number_value(&inner)?, &inner)
             };
             let by = if node.has_child("by") { value("by")? } else { Expression::Number(Decimal::new(1, 0)) };
             let phrase = part(&node, "until")?;
@@ -2433,7 +2622,7 @@ impl Lowerer<'_> {
         match (s.child_named("dependingOn"), targets.as_slice()) {
             (Some(on), [_, ..]) => {
                 let item = only(&on)?;
-                let on = self.integer_of(self.value(&item)?, &item)?;
+                let on = self.integer_of(self.number_value(&item)?, &item)?;
                 self.debug_statement(s)?;
                 self.because("", s);
                 let otherwise = self.block();
@@ -2529,14 +2718,15 @@ impl Lowerer<'_> {
             8 => 19,
             _ => return error(given, format!("not supported: a system area of {size} bytes")),
         };
-        let area = Place { kind: Rc::new(Kind::Number(self.native(digits))), ..self.temporary(&text_of(given), size) };
+        let mut area = Place { kind: Rc::new(Kind::Number(self.native(digits))), ..self.temporary(&text_of(given), size) };
         // The formats have an identifier or an integer here, a numeric literal without decimals (HRLHLHNOTN), also H"nn"
         // (HRLHLHCLANU014F002).
         let neither = |given: &Rc<Tree>| error(given, format!("{} after GIVING is neither an identifier nor an integer (HRLHLHPDF907, HRLHLHPDF908, HRLHLHPDFC06)", text_of(given)));
-        if given.is_node_named("numericLiteral") {
+        // A b"" literal is an integer where it is a number (GUID-9B910ADC).
+        if given.is_node_named("numericLiteral") && self.binary_digits(given)?.is_none() {
             return neither(given);
         }
-        let from = match self.value(given)? {
+        let from = match self.number_value(given)? {
             // An item of USAGE POINTER, by its bytes as every item.
             Value::Address(Address::In(p)) => Value::Operand(Operand::Item(p)),
             // ZERO stands for a literal also where only a numeric one can be (HRLHLHCLANU014F004), and 0 is taken in
@@ -2576,6 +2766,10 @@ impl Lowerer<'_> {
                 self.refuse_in(roles, called, first, given, s)?;
                 // The system gets the low 4 bytes of the area, as those of a RETURN-CODE which is longer than it.
                 let n = if fits(area.size) { n } else { Decimal::new(n.value as i32 as i128, 0) };
+                // A constant (level 78) stands for its literal: the area has that as its name, not the name of the constant.
+                if !crate::is_integer_given(&area) {
+                    area.name = n.value.to_string();
+                }
                 Operand::Number(n, digits)
             }
             // RETURN-CODE is what the area gets without GIVING too, as a MOVE to COMP-5, whatever size and usage it has here
@@ -2602,8 +2796,60 @@ impl Lowerer<'_> {
         }
     }
 
+    /// [GC] What a MOVE of characters to a number sends where cobc 3.2 does not go by the characters alone (measured, see
+    /// docs/evidence/README.md): to RETURN-CODE and SORT-RETURN, and from a function whose first argument is a number.
+    fn characters_as_cobc(&self, from: Operand, to: &Place, node: &Tree) -> Result<Operand> {
+        /// The longest item which cobc takes digit by digit.
+        const BY_DIGITS: usize = 9;
+        let is_number = matches!(&*to.kind, Kind::Number(_) | Kind::Floating(_)) || to.kind.numeric_editing().is_some();
+        if self.rules.zoned_moves != cobaltite_rules::ZonedMoves::ByCharacters || !is_number {
+            return Ok(from);
+        }
+        if let Operand::Function(call) = &from {
+            if let Some((name, is_edited)) = number_as_first_argument(call) {
+                let what = match is_edited {
+                    true => {
+                        "a numeric-edited item whose characters are not all digits, spaces, commas and a point of its number: cobc 3.2 \
+                         takes its number, but loses the sign for some functions"
+                    }
+                    false => "a number with a sign: cobc 3.2 keeps the sign for some functions and receivers only",
+                };
+                let text = format!("not supported: moving to {} the result of a function of characters whose argument {name} is {what}", to.name);
+                return error(node, text);
+            }
+        }
+        let is_sort_return = self.sort_return.as_ref().is_some_and(|r| to.part.is_none() && (to.area, to.address, to.size) == (r.area, r.address, r.size));
+        if !self.is_return_code(to) && !is_sort_return {
+            return Ok(from);
+        }
+        match from {
+            Operand::Item(p) if matches!(&*p.kind, Kind::Text | Kind::RightText) && p.size <= BY_DIGITS => {
+                if p.part.is_some() {
+                    let text = format!(
+                        "not supported: moving a part of {} to {}: of an item of up to {BY_DIGITS} characters cobc 3.2 takes others than \
+                         those of the part",
+                        p.name, to.name
+                    );
+                    return error(node, text);
+                }
+                // Each character is a digit there, by its last four bits, as those of an item PIC 9(n) are.
+                let digits = Number { repr: Repr::Zoned(SignPlace::Last), signed: false, ..Number::counter(p.size as u32) };
+                Ok(Operand::Item(Place { kind: Rc::new(Kind::Number(digits)), ..p }))
+            }
+            Operand::Text(t) if !t.iter().all(u8::is_ascii_digit) => {
+                let text = format!(
+                    "not supported: moving to {} a nonnumeric literal whose characters are not all digits: cobc 3.2 makes another number \
+                     of them there than of an item with these characters",
+                    to.name
+                );
+                error(node, text)
+            }
+            other => Ok(other),
+        }
+    }
+
     /// Whether it is the special register RETURN-CODE, all of it.
-    fn is_return_code(&self, p: &Place) -> bool {
+    pub(crate) fn is_return_code(&self, p: &Place) -> bool {
         let code = &self.return_code;
         p.part.is_none() && p.item == code.item && (&p.name, &p.area, p.address, p.size) == (&code.name, &code.area, code.address, code.size)
     }
@@ -2666,7 +2912,11 @@ impl Lowerer<'_> {
             }
             unless.map(Some).ok_or_else(|| wrong.to_string())
         };
-        let called = sized(&[area.size], &of_area);
+        // An alphanumeric item can have fewer: as many "as is required to hold the return value" (HRLHLHPDF907), as in HRLHLHEXAM03.
+        let is_short = roles.called && p.size < area.size && p.part.is_none() && !p.varies() && matches!(*p.kind, Kind::Text | Kind::RightText) && !self.is_plain_group(&p);
+        let called = if is_short { Ok(None) } else { sized(&[area.size], &of_area) };
+        // What a program which called this one gets.
+        let given_area = Place { kind: p.kind.clone(), size: if is_short { p.size } else { area.size }, ..area.clone() };
         let mut first = sized(&sizes, &of_status);
         // What the runner of a test suite gets is no status, but a MOVE of the item, as RETURN-CODE does (HRLHLHPDF804).
         let to_runner = self.is_suite && roles.called;
@@ -2710,7 +2960,7 @@ impl Lowerer<'_> {
         // of the area would be.
         let bytes = Operation::Move {
             from: Operand::Item(Place { kind: Rc::new(Kind::Text), ..p.clone() }),
-            to: vec![Place { kind: Rc::new(Kind::Text), ..area.clone() }],
+            to: vec![Place { kind: Rc::new(Kind::Text), ..given_area.clone() }],
         };
         let checked = |l: &mut Self, size: std::result::Result<Option<Condition>, String>, wrong: String| match size {
             Err(text) => {
@@ -2731,7 +2981,7 @@ impl Lowerer<'_> {
         };
         if !roles.first || is_the_same {
             to_caller(self);
-            return Ok(Place { kind: p.kind, ..area });
+            return Ok(given_area);
         }
         // For the system: "as if a MOVE statement had been executed" to COMP-5 (HRLHLHPDFC06). A group is moved by its bytes, those
         // of the status, so it is COMP-5 of them.
@@ -2760,7 +3010,7 @@ impl Lowerer<'_> {
         let mut moved = Ok(());
         self.choose(Condition::Called, s, to_caller, |l| moved = to_system(l));
         moved?;
-        Ok(Place { kind: p.kind, ..area })
+        Ok(given_area)
     }
 
     /// EXIT PROGRAM: in a program which was not called it goes on, or, with EXITPROGRAM"GOBACK" of
@@ -3138,6 +3388,23 @@ fn kind_for_value(kind: &Kind, literal: &Operand) -> Option<Kind> {
         Kind::RightNational => Some(Kind::National),
         Kind::Edited(_) if !is_numeric => Some(Kind::Text),
         Kind::NationalEdited(_) if !is_numeric => Some(Kind::National),
+        _ => None,
+    }
+}
+
+/// The first argument of a function of characters, also in a function there, if cobc 3.2 makes another number of the result than
+/// its characters are, as it gives it the description of that argument: the name of a number with a sign, or (true) of a
+/// numeric-edited item which shows more than its number.
+fn number_as_first_argument(call: &TextCall) -> Option<(&str, bool)> {
+    let of_place = |p: &Place| match &*p.kind {
+        _ if p.part.is_some() => None,
+        Kind::Number(n) if n.signed => Some(false),
+        kind => kind.numeric_editing().filter(|e| !e.shows_number_alone()).map(|_| true),
+    };
+    match call.arguments.first()? {
+        Given::One(Operand::Item(p)) => of_place(p).map(|e| (p.name.as_str(), e)),
+        Given::One(Operand::Function(inner)) => number_as_first_argument(inner),
+        Given::Every(every) => of_place(&every.place).map(|e| (every.place.name.as_str(), e)),
         _ => None,
     }
 }

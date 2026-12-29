@@ -60,7 +60,10 @@ fn refused(dialect: Dialect, data: &str, procedure: &str, why: &str) {
 #[test]
 fn as_cobc() {
     let mut wrong = Vec::new();
-    for case in include_str!("cobc.txt").replace('\r', "").split("=== ").skip(1) {
+    let text = include_str!("cobc.txt").replace('\r', "");
+    let cases: Vec<&str> = text.split("=== ").skip(1).collect();
+    assert!(cases.len() >= 173, "only {} statements", cases.len());
+    for case in cases {
         let (head, rest) = case.split_once('\n').unwrap();
         let (name, width) = head.split_once(' ').unwrap();
         let (environment, rest) = rest.split_once("--- data\n").unwrap();
@@ -103,8 +106,10 @@ fn json_generate() {
         &format!("{STUFF} JSON GENERATE d FROM GRP COUNT i NAME OF Stuff IS 'Value' SUPPRESS SSN {show}."),
         r#"{"GRP":{"Ac-No":"SX1234","MORE":{"Value":[7.8,-9.0]}}}"#,
     );
-    // The numbers are read also where they are suppressed, as d has to be large enough without SUPPRESS.
+    // d has to be large enough without SUPPRESS (Language Reference of Enterprise COBOL 6.4, p. 376); what is no number there does not matter.
     ibm(GRP, &format!("{STUFF} JSON GENERATE d FROM GRP COUNT i SUPPRESS Ac-No MORE SSN {show}."), r#"{"GRP":{}}"#);
+    // What SUPPRESS leaves out without WHEN is not used, so it need not be a number, also not for the room "before any suppression".
+    ibm(GRP, &format!("MOVE SPACE TO MORE JSON GENERATE d FROM GRP COUNT i SUPPRESS MORE SSN {show}."), r#"{"GRP":{"Ac-No":"SX1234"}}"#);
     // Too small: 1, and as much as there is room for.
     let small = "01 s PIC X(9).\n01 i PIC 9(5).\n01 A.\n 02 B PIC X(9) VALUE 'x'.";
     ibm(

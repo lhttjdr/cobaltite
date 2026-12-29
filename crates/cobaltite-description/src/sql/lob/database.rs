@@ -161,6 +161,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             Ok(_) => {
                 if let Some((handle, held)) = changes {
                     self.set_held(handle, held);
+                    let of = held.then(|| self.session_of_statement());
+                    if let Some(locator) = self.session.locators.get_mut(&handle) {
+                        locator.of = of;
+                    }
                 }
                 Ok(Result2::default())
             }

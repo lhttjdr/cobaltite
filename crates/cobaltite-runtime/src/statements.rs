@@ -30,7 +30,7 @@ pub fn why_not_read(fault: Fault, name: &str, bytes: &[u8]) -> String {
 /// too large for floating point is an error without `checked`.
 pub fn put_number(kind: &Kind, bytes: &mut [u8], number: impl Arithmetic, rounded: bool, checked: bool) -> Result<bool, Fault> {
     Ok(match kind {
-        Kind::Number(n) => n.put(bytes, number, rounded, checked),
+        Kind::Number(n) => n.put_result(bytes, number, rounded, checked),
         // Only arithmetic of Micro Focus rounds one (`Floating::put_nearest`).
         Kind::Floating(f) => match if rounded { f.put_nearest(bytes, &number.exact()) } else { f.put(bytes, &number.exact()) } {
             Err(fault) if !checked => return Err(fault),
@@ -381,20 +381,11 @@ pub fn displayed_item(style: Style, kind: &Kind, bytes: &[u8], comma_is_point: b
     Ok(shown)
 }
 
-/// The decimals of the quotient of a DIVIDE with REMAINDER, by its target.
-pub fn quotient_decimals(kind: &Kind) -> u32 {
-    match kind {
-        Kind::Number(n) => n.form().decimals,
-        Kind::Edited(e) | Kind::NationalEdited(e) => e.decimals(),
-        _ => 0,
-    }
-}
-
-/// The scale of the quotient of a DIVIDE with REMAINDER, by its target, where all digits count.
+/// The scale of the quotient of a DIVIDE with REMAINDER, by its target: below zero with P in its PICTURE.
 pub fn quotient_scale(kind: &Kind) -> i32 {
     match kind {
         Kind::Number(n) => n.scale,
-        Kind::Edited(e) | Kind::NationalEdited(e) => e.decimals() as i32,
+        Kind::Edited(e) | Kind::NationalEdited(e) => e.scale(),
         _ => unreachable!("the target is a number"),
     }
 }
@@ -420,13 +411,17 @@ fn as_stored(digits: BigInt, stored: Option<(u32, bool)>) -> BigInt {
 
 /// DIVIDE with REMAINDER where intermediate results have at most `most` digits: the quotient,
 /// rounded if it is to be, and the remainder, with the quotient which is not rounded, as
-/// [`remainder_after`] has it.
-pub fn limited_division(a: Decimal, b: Decimal, decimals: u32, rounded: bool, most: u32, stored: Option<(u32, bool)>) -> Result<(Decimal, Decimal), Fault> {
+/// [`remainder_after`] has it. `scale` is that of the item of the quotient, below zero with P in its PICTURE: ARITHMETIC of Micro
+/// Focus tells only of the results of expressions (HRLHLPDF603S005), and for IBM the quotient is identifier-3 (Language Reference of
+/// Enterprise COBOL 6.4, p. 338). Where a page does not tell it, UAR025 and UAR026 were asked before.
+pub fn limited_division(a: Decimal, b: Decimal, scale: i32, rounded: bool, most: u32, stored: Option<(u32, bool)>) -> Result<(Decimal, Decimal), Fault> {
+    let decimals = scale.max(0) as u32;
     let form = |decimals: u32| Form { integer: most - decimals, decimals };
     let rounding = a.divided_by(b, form(decimals + rounded as u32))?;
     // That for the remainder is not rounded.
     let exact = a.divided_by(b, form(decimals))?;
-    let exact = Decimal::new(as_stored(exact.digits(decimals as i32, false), stored).to_i128().expect("it has at most `most` digits"), decimals as i32);
+    let digits = as_stored(exact.digits(scale, false), stored) * BigInt::from(10).pow(scale.min(0).unsigned_abs());
+    let exact = Decimal::new(digits.to_i128().expect("it has at most `most` digits"), decimals as i32);
     let wide = |x: i32, y: i32| form(x.max(y).clamp(0, most as i32) as u32);
     let product = exact.times(b, wide(exact.scale + b.scale, 0))?;
     Ok((rounding, a.plus(product.negated(), wide(a.scale, product.scale))?))
@@ -656,6 +651,15 @@ pub fn in_class(bytes: &[u8], class: &[u8]) -> bool {
 pub fn occurrences(n: Option<i128>, least: u64, max: u64, is_point: bool, name: &str) -> Result<usize, String> {
     let n = n.unwrap_or(-1);
     within(n, 0, least, max, is_point, || format!("the number of occurrences in {name} is {n}, and has to be from {least} to {max}"))
+}
+
+/// The same for a table which JSON and XML use, whatever is behind it: `name` is that of the table.
+pub fn occurrences_of_table(n: Option<i128>, least: u64, max: u64, is_point: bool, name: &str) -> Result<usize, String> {
+    let place = |n: &str| format!("the number of occurrences of {name} is {n}, and has to be from {least} to {max}");
+    match n {
+        Some(n) => within(n, 0, least, max, is_point, || place(&n.to_string())),
+        None => Err(place("not an integer")),
+    }
 }
 
 /// The number of occurrences `n`, which can be from `least` to `max`, or from `lowest` where the point URR060 is accepted;

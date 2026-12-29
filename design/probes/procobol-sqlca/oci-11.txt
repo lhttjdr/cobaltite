@@ -1,0 +1,195 @@
+--- INTEGER
+  fetched INTEGER  1.999 rc 0 ind 0 01 00 
+  block INTEGER  BEGIN :1 := 1.999; END; rc 0 ind 0 01 00 
+  block, procedure INTEGER  BEGIN T0912_P(:1); END; rc 0 ind 0 01 00 
+  block, SELECT INTO INTEGER  BEGIN SELECT 1.999 INTO :1 FROM DUAL; END; rc 0 ind 0 01 00 
+  block, variable INTEGER  DECLARE V NUMBER := 1.999; BEGIN :1 := V; END; rc 0 ind 0 01 00 
+  CALL INTEGER  CALL T0912_P(:1) rc 0 ind 0 01 00 
+  CALL INTO INTEGER  CALL T0912_F(1.999) INTO :1 rc 0 ind 0 01 00 
+  RETURNING INTEGER  1.999 rc 0 ind 0 01 00 
+  fetched INTEGER  -1.999 rc 0 ind 0 ff ff 
+  block INTEGER  BEGIN :1 := -1.999; END; rc 0 ind 0 ff ff 
+  block, procedure INTEGER  BEGIN T0912_P(:1); END; rc 0 ind 0 ff ff 
+  block, SELECT INTO INTEGER  BEGIN SELECT -1.999 INTO :1 FROM DUAL; END; rc 0 ind 0 ff ff 
+  block, variable INTEGER  DECLARE V NUMBER := -1.999; BEGIN :1 := V; END; rc 0 ind 0 ff ff 
+  CALL INTEGER  CALL T0912_P(:1) rc 0 ind 0 ff ff 
+  CALL INTO INTEGER  CALL T0912_F(-1.999) INTO :1 rc 0 ind 0 ff ff 
+  RETURNING INTEGER  -1.999 rc 0 ind 0 ff ff 
+  fetched INTEGER  1.995 rc 0 ind 0 01 00 
+  block INTEGER  BEGIN :1 := 1.995; END; rc 0 ind 0 01 00 
+  block, procedure INTEGER  BEGIN T0912_P(:1); END; rc 0 ind 0 01 00 
+  block, SELECT INTO INTEGER  BEGIN SELECT 1.995 INTO :1 FROM DUAL; END; rc 0 ind 0 01 00 
+  block, variable INTEGER  DECLARE V NUMBER := 1.995; BEGIN :1 := V; END; rc 0 ind 0 01 00 
+  CALL INTEGER  CALL T0912_P(:1) rc 0 ind 0 01 00 
+  CALL INTO INTEGER  CALL T0912_F(1.995) INTO :1 rc 0 ind 0 01 00 
+  RETURNING INTEGER  1.995 rc 0 ind 0 01 00 
+  fetched INTEGER  2/3 rc 0 ind 0 00 00 
+  block INTEGER  BEGIN :1 := 2/3; END; rc 0 ind 0 00 00 
+  block, procedure INTEGER  BEGIN T0912_P(:1); END; rc 0 ind 0 00 00 
+  block, SELECT INTO INTEGER  BEGIN SELECT 2/3 INTO :1 FROM DUAL; END; rc 0 ind 0 00 00 
+  block, variable INTEGER  DECLARE V NUMBER := 2/3; BEGIN :1 := V; END; rc 0 ind 0 00 00 
+  CALL INTEGER  CALL T0912_P(:1) rc 0 ind 0 00 00 
+  CALL INTO INTEGER  CALL T0912_F(2/3) INTO :1 rc 0 ind 0 00 00 
+  RETURNING INTEGER  2/3 rc 0 ind 0 00 00 
+  fetched INTEGER  -0.004 rc 0 ind 0 00 00 
+  block INTEGER  BEGIN :1 := -0.004; END; rc 0 ind 0 00 00 
+  block, procedure INTEGER  BEGIN T0912_P(:1); END; rc 0 ind 0 00 00 
+  block, SELECT INTO INTEGER  BEGIN SELECT -0.004 INTO :1 FROM DUAL; END; rc 0 ind 0 00 00 
+  block, variable INTEGER  DECLARE V NUMBER := -0.004; BEGIN :1 := V; END; rc 0 ind 0 00 00 
+  CALL INTEGER  CALL T0912_P(:1) rc 0 ind 0 00 00 
+  CALL INTO INTEGER  CALL T0912_F(-0.004) INTO :1 rc 0 ind 0 00 00 
+  RETURNING INTEGER  -0.004 rc 0 ind 0 00 00 
+  fetched INTEGER  -0.005 rc 0 ind 0 00 00 
+  block INTEGER  BEGIN :1 := -0.005; END; rc 0 ind 0 00 00 
+  block, procedure INTEGER  BEGIN T0912_P(:1); END; rc 0 ind 0 00 00 
+  block, SELECT INTO INTEGER  BEGIN SELECT -0.005 INTO :1 FROM DUAL; END; rc 0 ind 0 00 00 
+  block, variable INTEGER  DECLARE V NUMBER := -0.005; BEGIN :1 := V; END; rc 0 ind 0 00 00 
+  CALL INTEGER  CALL T0912_P(:1) rc 0 ind 0 00 00 
+  CALL INTO INTEGER  CALL T0912_F(-0.005) INTO :1 rc 0 ind 0 00 00 
+  RETURNING INTEGER  -0.005 rc 0 ind 0 00 00 
+  fetched INTEGER  999.999 rc 0 ind 0 e7 03 
+  block INTEGER  BEGIN :1 := 999.999; END; rc 0 ind 0 e7 03 
+  block, procedure INTEGER  BEGIN T0912_P(:1); END; rc 0 ind 0 e7 03 
+  block, SELECT INTO INTEGER  BEGIN SELECT 999.999 INTO :1 FROM DUAL; END; rc 0 ind 0 e7 03 
+  block, variable INTEGER  DECLARE V NUMBER := 999.999; BEGIN :1 := V; END; rc 0 ind 0 e7 03 
+  CALL INTEGER  CALL T0912_P(:1) rc 0 ind 0 e7 03 
+  CALL INTO INTEGER  CALL T0912_F(999.999) INTO :1 rc 0 ind 0 e7 03 
+  RETURNING INTEGER  999.999 rc 0 ind 0 e7 03 
+  fetched INTEGER  1000 rc 0 ind 0 e8 03 
+  block INTEGER  BEGIN :1 := 1000; END; rc 0 ind 0 e8 03 
+  block, procedure INTEGER  BEGIN T0912_P(:1); END; rc 0 ind 0 e8 03 
+  block, SELECT INTO INTEGER  BEGIN SELECT 1000 INTO :1 FROM DUAL; END; rc 0 ind 0 e8 03 
+  block, variable INTEGER  DECLARE V NUMBER := 1000; BEGIN :1 := V; END; rc 0 ind 0 e8 03 
+  CALL INTEGER  CALL T0912_P(:1) rc 0 ind 0 e8 03 
+  CALL INTO INTEGER  CALL T0912_F(1000) INTO :1 rc 0 ind 0 e8 03 
+  RETURNING INTEGER  1000 rc 0 ind 0 e8 03 
+--- DECIMAL
+  fetched DECIMAL (5, 2) 1.999 rc 0 ind 0 00 19 9c 
+  block DECIMAL (5, 2) BEGIN :1 := 1.999; END; rc 0 ind 0 00 20 0c 
+  block, procedure DECIMAL (5, 2) BEGIN T0912_P(:1); END; rc 0 ind 0 00 20 0c 
+  block, SELECT INTO DECIMAL (5, 2) BEGIN SELECT 1.999 INTO :1 FROM DUAL; END; rc 0 ind 0 00 20 0c 
+  block, variable DECIMAL (5, 2) DECLARE V NUMBER := 1.999; BEGIN :1 := V; END; rc 0 ind 0 00 20 0c 
+  CALL DECIMAL (5, 2) CALL T0912_P(:1) rc 0 ind 0 00 19 9c 
+  CALL INTO DECIMAL (5, 2) CALL T0912_F(1.999) INTO :1 rc 0 ind 0 00 19 9c 
+  RETURNING DECIMAL (5, 2) 1.999 rc 0 ind 0 00 19 9c 
+  fetched DECIMAL (5, 2) -1.999 rc 0 ind 0 00 19 9d 
+  block DECIMAL (5, 2) BEGIN :1 := -1.999; END; rc 0 ind 0 00 20 0d 
+  block, procedure DECIMAL (5, 2) BEGIN T0912_P(:1); END; rc 0 ind 0 00 20 0d 
+  block, SELECT INTO DECIMAL (5, 2) BEGIN SELECT -1.999 INTO :1 FROM DUAL; END; rc 0 ind 0 00 20 0d 
+  block, variable DECIMAL (5, 2) DECLARE V NUMBER := -1.999; BEGIN :1 := V; END; rc 0 ind 0 00 20 0d 
+  CALL DECIMAL (5, 2) CALL T0912_P(:1) rc 0 ind 0 00 19 9d 
+  CALL INTO DECIMAL (5, 2) CALL T0912_F(-1.999) INTO :1 rc 0 ind 0 00 19 9d 
+  RETURNING DECIMAL (5, 2) -1.999 rc 0 ind 0 00 19 9d 
+  fetched DECIMAL (5, 2) 1.995 rc 0 ind 0 00 19 9c 
+  block DECIMAL (5, 2) BEGIN :1 := 1.995; END; rc 0 ind 0 00 20 0c 
+  block, procedure DECIMAL (5, 2) BEGIN T0912_P(:1); END; rc 0 ind 0 00 20 0c 
+  block, SELECT INTO DECIMAL (5, 2) BEGIN SELECT 1.995 INTO :1 FROM DUAL; END; rc 0 ind 0 00 20 0c 
+  block, variable DECIMAL (5, 2) DECLARE V NUMBER := 1.995; BEGIN :1 := V; END; rc 0 ind 0 00 20 0c 
+  CALL DECIMAL (5, 2) CALL T0912_P(:1) rc 0 ind 0 00 19 9c 
+  CALL INTO DECIMAL (5, 2) CALL T0912_F(1.995) INTO :1 rc 0 ind 0 00 19 9c 
+  RETURNING DECIMAL (5, 2) 1.995 rc 0 ind 0 00 19 9c 
+  fetched DECIMAL (5, 2) 2/3 rc 0 ind 0 00 06 6c 
+  block DECIMAL (5, 2) BEGIN :1 := 2/3; END; rc 0 ind 0 00 06 7c 
+  block, procedure DECIMAL (5, 2) BEGIN T0912_P(:1); END; rc 0 ind 0 00 06 7c 
+  block, SELECT INTO DECIMAL (5, 2) BEGIN SELECT 2/3 INTO :1 FROM DUAL; END; rc 0 ind 0 00 06 7c 
+  block, variable DECIMAL (5, 2) DECLARE V NUMBER := 2/3; BEGIN :1 := V; END; rc 0 ind 0 00 06 7c 
+  CALL DECIMAL (5, 2) CALL T0912_P(:1) rc 0 ind 0 00 06 6c 
+  CALL INTO DECIMAL (5, 2) CALL T0912_F(2/3) INTO :1 rc 0 ind 0 00 06 6c 
+  RETURNING DECIMAL (5, 2) 2/3 rc 0 ind 0 00 06 6c 
+  fetched DECIMAL (5, 2) -0.004 rc 0 ind 0 00 00 0c 
+  block DECIMAL (5, 2) BEGIN :1 := -0.004; END; rc 0 ind 0 00 00 0c 
+  block, procedure DECIMAL (5, 2) BEGIN T0912_P(:1); END; rc 0 ind 0 00 00 0c 
+  block, SELECT INTO DECIMAL (5, 2) BEGIN SELECT -0.004 INTO :1 FROM DUAL; END; rc 0 ind 0 00 00 0c 
+  block, variable DECIMAL (5, 2) DECLARE V NUMBER := -0.004; BEGIN :1 := V; END; rc 0 ind 0 00 00 0c 
+  CALL DECIMAL (5, 2) CALL T0912_P(:1) rc 0 ind 0 00 00 0c 
+  CALL INTO DECIMAL (5, 2) CALL T0912_F(-0.004) INTO :1 rc 0 ind 0 00 00 0c 
+  RETURNING DECIMAL (5, 2) -0.004 rc 0 ind 0 00 00 0c 
+  fetched DECIMAL (5, 2) -0.005 rc 0 ind 0 00 00 0c 
+  block DECIMAL (5, 2) BEGIN :1 := -0.005; END; rc 0 ind 0 00 00 1d 
+  block, procedure DECIMAL (5, 2) BEGIN T0912_P(:1); END; rc 0 ind 0 00 00 1d 
+  block, SELECT INTO DECIMAL (5, 2) BEGIN SELECT -0.005 INTO :1 FROM DUAL; END; rc 0 ind 0 00 00 1d 
+  block, variable DECIMAL (5, 2) DECLARE V NUMBER := -0.005; BEGIN :1 := V; END; rc 0 ind 0 00 00 1d 
+  CALL DECIMAL (5, 2) CALL T0912_P(:1) rc 0 ind 0 00 00 0c 
+  CALL INTO DECIMAL (5, 2) CALL T0912_F(-0.005) INTO :1 rc 0 ind 0 00 00 0c 
+  RETURNING DECIMAL (5, 2) -0.005 rc 0 ind 0 00 00 0c 
+  fetched DECIMAL (5, 2) 999.999 rc 0 ind 0 99 99 9c 
+  block DECIMAL (5, 2) BEGIN :1 := 999.999; END; rc -1 ind 0 00 00 0c 6502 ORA-06502: PL/SQL: value or conversion error: number precision too large
+  block, procedure DECIMAL (5, 2) BEGIN T0912_P(:1); END; rc -1 ind 0 00 00 0c 6502 ORA-06502: PL/SQL: value or conversion error: number precision too large
+  block, SELECT INTO DECIMAL (5, 2) BEGIN SELECT 999.999 INTO :1 FROM DUAL; END; rc -1 ind 0 00 00 0c 6502 ORA-06502: PL/SQL: value or conversion error: number precision too large
+  block, variable DECIMAL (5, 2) DECLARE V NUMBER := 999.999; BEGIN :1 := V; END; rc -1 ind 0 00 00 0c 6502 ORA-06502: PL/SQL: value or conversion error: number precision too large
+  CALL DECIMAL (5, 2) CALL T0912_P(:1) rc 0 ind 0 99 99 9c 
+  CALL INTO DECIMAL (5, 2) CALL T0912_F(999.999) INTO :1 rc 0 ind 0 99 99 9c 
+  RETURNING DECIMAL (5, 2) 999.999 rc 0 ind 0 99 99 9c 
+  fetched DECIMAL (5, 2) 1000 rc -1 ind 77 37 37 37 1457 ORA-01457: converting column overflows decimal datatype
+  block DECIMAL (5, 2) BEGIN :1 := 1000; END; rc -1 ind 0 00 00 0c 6502 ORA-06502: PL/SQL: value or conversion error: number precision too large
+  block, procedure DECIMAL (5, 2) BEGIN T0912_P(:1); END; rc -1 ind 0 00 00 0c 6502 ORA-06502: PL/SQL: value or conversion error: number precision too large
+  block, SELECT INTO DECIMAL (5, 2) BEGIN SELECT 1000 INTO :1 FROM DUAL; END; rc -1 ind 0 00 00 0c 6502 ORA-06502: PL/SQL: value or conversion error: number precision too large
+  block, variable DECIMAL (5, 2) DECLARE V NUMBER := 1000; BEGIN :1 := V; END; rc -1 ind 0 00 00 0c 6502 ORA-06502: PL/SQL: value or conversion error: number precision too large
+  CALL DECIMAL (5, 2) CALL T0912_P(:1) rc -1 ind 0 00 00 0c 1457 ORA-01457: converting column overflows decimal datatype
+  CALL INTO DECIMAL (5, 2) CALL T0912_F(1000) INTO :1 rc -1 ind 0 00 00 0c 1457 ORA-01457: converting column overflows decimal datatype
+  RETURNING DECIMAL (5, 2) 1000 rc -1 ind 77 37 37 37 1457 ORA-01457: converting column overflows decimal datatype
+--- DISPLAY
+  fetched DISPLAY (5, 2) 1.999 rc 0 ind 0 b'+00199' 
+  block DISPLAY (5, 2) BEGIN :1 := 1.999; END; rc 0 ind 0 b'+00200' 
+  block, procedure DISPLAY (5, 2) BEGIN T0912_P(:1); END; rc 0 ind 0 b'+00200' 
+  block, SELECT INTO DISPLAY (5, 2) BEGIN SELECT 1.999 INTO :1 FROM DUAL; END; rc 0 ind 0 b'+00200' 
+  block, variable DISPLAY (5, 2) DECLARE V NUMBER := 1.999; BEGIN :1 := V; END; rc 0 ind 0 b'+00200' 
+  CALL DISPLAY (5, 2) CALL T0912_P(:1) rc 0 ind 0 b'+00199' 
+  CALL INTO DISPLAY (5, 2) CALL T0912_F(1.999) INTO :1 rc 0 ind 0 b'+00199' 
+  RETURNING DISPLAY (5, 2) 1.999 rc 0 ind 0 b'+00199' 
+  fetched DISPLAY (5, 2) -1.999 rc 0 ind 0 b'-00199' 
+  block DISPLAY (5, 2) BEGIN :1 := -1.999; END; rc 0 ind 0 b'-00200' 
+  block, procedure DISPLAY (5, 2) BEGIN T0912_P(:1); END; rc 0 ind 0 b'-00200' 
+  block, SELECT INTO DISPLAY (5, 2) BEGIN SELECT -1.999 INTO :1 FROM DUAL; END; rc 0 ind 0 b'-00200' 
+  block, variable DISPLAY (5, 2) DECLARE V NUMBER := -1.999; BEGIN :1 := V; END; rc 0 ind 0 b'-00200' 
+  CALL DISPLAY (5, 2) CALL T0912_P(:1) rc 0 ind 0 b'-00199' 
+  CALL INTO DISPLAY (5, 2) CALL T0912_F(-1.999) INTO :1 rc 0 ind 0 b'-00199' 
+  RETURNING DISPLAY (5, 2) -1.999 rc 0 ind 0 b'-00199' 
+  fetched DISPLAY (5, 2) 1.995 rc 0 ind 0 b'+00199' 
+  block DISPLAY (5, 2) BEGIN :1 := 1.995; END; rc 0 ind 0 b'+00200' 
+  block, procedure DISPLAY (5, 2) BEGIN T0912_P(:1); END; rc 0 ind 0 b'+00200' 
+  block, SELECT INTO DISPLAY (5, 2) BEGIN SELECT 1.995 INTO :1 FROM DUAL; END; rc 0 ind 0 b'+00200' 
+  block, variable DISPLAY (5, 2) DECLARE V NUMBER := 1.995; BEGIN :1 := V; END; rc 0 ind 0 b'+00200' 
+  CALL DISPLAY (5, 2) CALL T0912_P(:1) rc 0 ind 0 b'+00199' 
+  CALL INTO DISPLAY (5, 2) CALL T0912_F(1.995) INTO :1 rc 0 ind 0 b'+00199' 
+  RETURNING DISPLAY (5, 2) 1.995 rc 0 ind 0 b'+00199' 
+  fetched DISPLAY (5, 2) 2/3 rc 0 ind 0 b'+00066' 
+  block DISPLAY (5, 2) BEGIN :1 := 2/3; END; rc 0 ind 0 b'+00067' 
+  block, procedure DISPLAY (5, 2) BEGIN T0912_P(:1); END; rc 0 ind 0 b'+00067' 
+  block, SELECT INTO DISPLAY (5, 2) BEGIN SELECT 2/3 INTO :1 FROM DUAL; END; rc 0 ind 0 b'+00067' 
+  block, variable DISPLAY (5, 2) DECLARE V NUMBER := 2/3; BEGIN :1 := V; END; rc 0 ind 0 b'+00067' 
+  CALL DISPLAY (5, 2) CALL T0912_P(:1) rc 0 ind 0 b'+00066' 
+  CALL INTO DISPLAY (5, 2) CALL T0912_F(2/3) INTO :1 rc 0 ind 0 b'+00066' 
+  RETURNING DISPLAY (5, 2) 2/3 rc 0 ind 0 b'+00066' 
+  fetched DISPLAY (5, 2) -0.004 rc 0 ind 0 b'-00000' 
+  block DISPLAY (5, 2) BEGIN :1 := -0.004; END; rc 0 ind 0 b'+00000' 
+  block, procedure DISPLAY (5, 2) BEGIN T0912_P(:1); END; rc 0 ind 0 b'+00000' 
+  block, SELECT INTO DISPLAY (5, 2) BEGIN SELECT -0.004 INTO :1 FROM DUAL; END; rc 0 ind 0 b'+00000' 
+  block, variable DISPLAY (5, 2) DECLARE V NUMBER := -0.004; BEGIN :1 := V; END; rc 0 ind 0 b'+00000' 
+  CALL DISPLAY (5, 2) CALL T0912_P(:1) rc 0 ind 0 b'-00000' 
+  CALL INTO DISPLAY (5, 2) CALL T0912_F(-0.004) INTO :1 rc 0 ind 0 b'-00000' 
+  RETURNING DISPLAY (5, 2) -0.004 rc 0 ind 0 b'-00000' 
+  fetched DISPLAY (5, 2) -0.005 rc 0 ind 0 b'-00000' 
+  block DISPLAY (5, 2) BEGIN :1 := -0.005; END; rc 0 ind 0 b'-00001' 
+  block, procedure DISPLAY (5, 2) BEGIN T0912_P(:1); END; rc 0 ind 0 b'-00001' 
+  block, SELECT INTO DISPLAY (5, 2) BEGIN SELECT -0.005 INTO :1 FROM DUAL; END; rc 0 ind 0 b'-00001' 
+  block, variable DISPLAY (5, 2) DECLARE V NUMBER := -0.005; BEGIN :1 := V; END; rc 0 ind 0 b'-00001' 
+  CALL DISPLAY (5, 2) CALL T0912_P(:1) rc 0 ind 0 b'-00000' 
+  CALL INTO DISPLAY (5, 2) CALL T0912_F(-0.005) INTO :1 rc 0 ind 0 b'-00000' 
+  RETURNING DISPLAY (5, 2) -0.005 rc 0 ind 0 b'-00000' 
+  fetched DISPLAY (5, 2) 999.999 rc 0 ind 0 b'+99999' 
+  block DISPLAY (5, 2) BEGIN :1 := 999.999; END; rc -1 ind 0 b'+00000' 6502 ORA-06502: PL/SQL: value or conversion error: number precision too large
+  block, procedure DISPLAY (5, 2) BEGIN T0912_P(:1); END; rc -1 ind 0 b'+00000' 6502 ORA-06502: PL/SQL: value or conversion error: number precision too large
+  block, SELECT INTO DISPLAY (5, 2) BEGIN SELECT 999.999 INTO :1 FROM DUAL; END; rc -1 ind 0 b'+00000' 6502 ORA-06502: PL/SQL: value or conversion error: number precision too large
+  block, variable DISPLAY (5, 2) DECLARE V NUMBER := 999.999; BEGIN :1 := V; END; rc -1 ind 0 b'+00000' 6502 ORA-06502: PL/SQL: value or conversion error: number precision too large
+  CALL DISPLAY (5, 2) CALL T0912_P(:1) rc 0 ind 0 b'+99999' 
+  CALL INTO DISPLAY (5, 2) CALL T0912_F(999.999) INTO :1 rc 0 ind 0 b'+99999' 
+  RETURNING DISPLAY (5, 2) 999.999 rc 0 ind 0 b'+99999' 
+  fetched DISPLAY (5, 2) 1000 rc -1 ind 77 b'777777' 1457 ORA-01457: converting column overflows decimal datatype
+  block DISPLAY (5, 2) BEGIN :1 := 1000; END; rc -1 ind 0 b'+00000' 6502 ORA-06502: PL/SQL: value or conversion error: number precision too large
+  block, procedure DISPLAY (5, 2) BEGIN T0912_P(:1); END; rc -1 ind 0 b'+00000' 6502 ORA-06502: PL/SQL: value or conversion error: number precision too large
+  block, SELECT INTO DISPLAY (5, 2) BEGIN SELECT 1000 INTO :1 FROM DUAL; END; rc -1 ind 0 b'+00000' 6502 ORA-06502: PL/SQL: value or conversion error: number precision too large
+  block, variable DISPLAY (5, 2) DECLARE V NUMBER := 1000; BEGIN :1 := V; END; rc -1 ind 0 b'+00000' 6502 ORA-06502: PL/SQL: value or conversion error: number precision too large
+  CALL DISPLAY (5, 2) CALL T0912_P(:1) rc -1 ind 0 b'+00000' 1457 ORA-01457: converting column overflows decimal datatype
+  CALL INTO DISPLAY (5, 2) CALL T0912_F(1000) INTO :1 rc -1 ind 0 b'+00000' 1457 ORA-01457: converting column overflows decimal datatype
+  RETURNING DISPLAY (5, 2) 1000 rc -1 ind 77 b'777777' 1457 ORA-01457: converting column overflows decimal datatype

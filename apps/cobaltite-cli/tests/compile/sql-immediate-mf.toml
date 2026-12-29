@@ -1,0 +1,5 @@
+format = 1
+
+[[sql]]
+statement = "SELECT A FROM T"
+rows = [["A1"], ["A2"]]

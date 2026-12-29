@@ -109,7 +109,7 @@ message of an express PCB is written at `PURG`.
 | Command codes `D`, `F`, `L`, `N`, `P`, `U`, `V`, `C`, `Q`, `-` | ✔ the lock class of `Q` is checked; nothing else is locked by another program |
 | Messages: `GU`, `GN`, `ISRT`, `PURG`, `CHNG` with the I/O PCB and alternate PCBs | ✔ |
 | `CHKP`, `SYNC`, `ROLB`, `ROLL`, `LOG`, `XRST`, `DEQ` | ✔ `XRST` only for a normal start; symbolic `CHKP` only after `XRST`; `ROLL` ends the program with U0778 |
-| `EXEC DLI GU`, `GN`, `GNP`, `ISRT`, `REPL`, `DLET` | ✔ with `SEGMENT`, `WHERE`, `FIELDLENGTH`, `KEYS`, `KEYLENGTH`, `INTO`, `FROM`, `SEGLENGTH`, `FIRST`, `LAST`, `CURRENT`, `SETPARENT`, `LOCKED`, `LOCKCLASS`, `KEYFEEDBACK`, `FEEDBACKLEN`, and paths |
+| `EXEC DLI GU`, `GN`, `GNP`, `ISRT`, `REPL`, `DLET` | ✔ with `SEGMENT`, `WHERE`, `FIELDLENGTH`, `KEYS`, `KEYLENGTH`, `INTO`, `FROM`, `SEGLENGTH`, `FIRST`, `LAST`, `CURRENT`, `SETPARENT`, `LOCKED`, `LOCKCLASS`, `KEYFEEDBACK`, `FEEDBACKLEN`, and paths; `KEYS` shorter than the concatenated key is refused ([UDL004](../unspecified-behaviour.md#registered-points)) |
 | `EXEC DLI SCHD`, `TERM` | ✔ only in CICS, with `SYSSERVE` and `NODHABEND` |
 | `EXEC DLI CHKP`, `SYMCHKP`, `XRST`, `ROLB`, `ROLL`, `LOG`, `DEQ`, `ACCEPT`, `QUERY`, `REFRESH`, `RETRIEVE` | ✔ |
 | The DIB: `DIBSTAT`, `DIBSEGM`, `DIBSEGLV`, `DIBKFBL`, `DIBDBDNM`, `DIBDBORG` | ✔ `DIBVER` is not set |

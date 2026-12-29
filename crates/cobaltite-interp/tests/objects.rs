@@ -1183,9 +1183,17 @@ fn example_of_the_user_guide_on_methods_hrlhlhpdfx06() {
     assert_eq!(outcome_in(&[&client, of_class], Dialect::MicroFocus), "0035\n");
     refused(&[&client, before], Dialect::MicroFocus, "not supported: STATIC of a method in the OBJECT paragraph");
     assert_eq!(outcome_in(&[&client, after], Dialect::MicroFocus), "0003\n");
-    let client = mf_client("01 M PIC 9(4) VALUE 20.\n01 K PIC 9(4) VALUE 15.", "INVOKE Account \"sum\" USING M K RETURNING M\nDISPLAY M");
+    let sum = |result: &str| mf_client("01 M PIC 9(4) VALUE 20.\n01 K PIC 9(4) VALUE 15.\n01 R PIC 9(4).", &format!("INVOKE Account \"sum\" USING M K RETURNING {result}\nDISPLAY {result}"));
+    let client = sum("R");
     refused(&[&client, with_operator], Dialect::MicroFocus, "not supported: OPERATOR-ID +, as only managed COBOL has operators");
     assert_eq!(outcome_in(&[&client, without_operator], Dialect::MicroFocus), "0035\n");
+    // One item for a parameter and the result: "The results are unpredictable if you send a message and use the same variable
+    // for sending a parameter and returning a result" (opusob of Server Express 2.0 and 4.0 SP2).
+    let client = sum("M");
+    reached(&outcome_in(&[&client, without_operator], Dialect::MicroFocus), "URR061", "ADD with A and C, which share storage");
+    let mut rules = (*Rules::of(Dialect::MicroFocus)).clone();
+    rules.unspecified.take("URR061=unguaranteed").unwrap();
+    assert_eq!(outcome_of(&lowered_by(&[&client, without_operator], Dialect::MicroFocus, rules.into()).unwrap(), ""), "0035\n");
 }
 
 /// [MF] What a program displays with this class.
@@ -4029,6 +4037,70 @@ fn micro_focus_class_initialization() {
          PROCEDURE DIVISION.\n    EXIT PROGRAM.\nCLASS-OBJECT.\nEND CLASS-OBJECT.\nOBJECT.\nEND OBJECT.\nEND CLASS Extra.\n"
     );
     refused(&[&client(""), &extension], mf, unsettled("UOO012", "not supported: the PROCEDURE DIVISION of a class extension, as the manual does not tell when it is executed: a class \"is guaranteed to be loaded and initialized by the time it receives its first message\" (opclap), and an extension gets none"));
+}
+
+/// [MF] The PROCEDURE DIVISION of a class sets the data of its class object: "You can use it for initializing class object data"
+/// (11.4.2), and that of an intrinsic class sets "data item STORAGEREQUIREMENTS", which Intrinsic declares (18.3.1). SELF is
+/// the class object. A class has "its own unique copy of the data declared in its superclasses" (11.4.1), which the code of the
+/// superclass does not set.
+#[test]
+fn micro_focus_class_initialization_sets_class_data_11_4_2() {
+    let mf = Dialect::MicroFocus;
+    let sources = ["oo-initialize-data-mf", "with-data/sized", "with-data/picked"].map(free_fixture);
+    let shown = "go\nin it 0003 040 y\nmade 0003\nagain 0003\nbody 0007\npicked 0032\nplain 0009\nsized 0001\n";
+    assert_eq!(outcome_in(&sources.each_ref().map(|s| s.as_str()), mf), shown);
+
+    let client = "PROGRAM-ID. Bank.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Account IS CLASS \"account\".\nDATA DIVISION.\n\
+                  WORKING-STORAGE SECTION.\n01 N PIC 9.\nPROCEDURE DIVISION.\n    INVOKE Account \"get\" RETURNING N\n    DISPLAY N\n    STOP RUN.\n";
+    let class = |own: &str, statements: &str, got: &str| {
+        let shared = format!("01 Item PIC 9 VALUE 1.\n{own}PROCEDURE DIVISION.\n    {statements}\n    EXIT PROGRAM.");
+        let class_object = format!("OBJECT-STORAGE SECTION.\n01 Item PIC 9 VALUE 2.\n{}", mf_method("get", "LINKAGE SECTION.\n01 L PIC 9.", " RETURNING L", &format!("MOVE {got} TO L")));
+        mf_class("Account INHERITS FROM Base", &shared, &class_object, "OBJECT-STORAGE SECTION.\n01 Balance PIC 9 VALUE 3.")
+    };
+    // An item of the class goes before one of the class object with the same name, as the statements are of the class (2.2.3 of
+    // lrclan, HRLHLHCLANU007), also where they use the class object otherwise; a class method takes that of the class object.
+    let both = |statements: &str, got: &str| class("", statements, got).replace("01 Item PIC 9 VALUE 2.", "01 Item PIC 9 VALUE 2.\n01 Made PIC 9 VALUE 0.");
+    assert_eq!(outcome_in(&[client, &class("", "ADD 5 TO Item", "Item")], mf), "2\n");
+    assert_eq!(outcome_in(&[client, &both("ADD 5 TO Item", "Item")], mf), "2\n");
+    assert_eq!(outcome_in(&[client, &both("ADD 5 TO Item MOVE Item TO Made", "Made")], mf), "6\n");
+    let local = "LOCAL-STORAGE SECTION.\n01 Own PIC 9 VALUE 4.\n";
+    let made = |statements: &str, got: &str| class(local, statements, got).replace("01 Item PIC 9 VALUE 2.", "01 Item PIC 9 VALUE 2.\n01 Made PIC 9 VALUE 0.");
+    assert_eq!(outcome_in(&[client, &made("MOVE Own TO Made", "Made")], mf), "4\n");
+    // The data of an object is only for its methods.
+    refused(&[client, &class("", "MOVE Balance TO Item", "Item")], mf, "BALANCE is not defined");
+    refused(&[client, &class("", "EXIT METHOD", "Item")], mf, "not supported: EXIT METHOD");
+}
+
+/// [MF] The Local-Storage Section of a class. Format 1 of the class body, with CLASS-OBJECT: "Data items declared in the Data
+/// Division may be referenced from instance methods and class methods", and "remain in their last used state between method
+/// invocations". Format 2, without it: they "may be referenced only from the statements in the Procedure Division of this class,
+/// not from any methods" (17.4 of lrooxt, HRLHLHOOXT04).
+#[test]
+fn micro_focus_local_storage_of_a_class_by_format_17_4_hrlhlhooxt04() {
+    let mf = Dialect::MicroFocus;
+    let client = "PROGRAM-ID. Bank.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Account IS CLASS \"account\".\nDATA DIVISION.\n\
+                  WORKING-STORAGE SECTION.\n01 N PIC 9.\n01 A OBJECT REFERENCE.\nPROCEDURE DIVISION.\n    INVOKE Account \"get\" RETURNING N\n    DISPLAY N\n\
+                  \x20   INVOKE Account \"new\" RETURNING A\n    INVOKE A \"own\" RETURNING N\n    DISPLAY N\n    INVOKE Account \"get\" RETURNING N\n    DISPLAY N\n    STOP RUN.\n";
+    let gives = |name: &str, item: &str| mf_method(name, "LINKAGE SECTION.\n01 L PIC 9.", " RETURNING L", &format!("ADD 1 TO {item}\nMOVE {item} TO L"));
+    let head = "CLASS-ID. Account INHERITS FROM Base.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Account IS CLASS \"account\"\n    Base IS CLASS \"base\".\nDATA DIVISION.\n\
+                WORKING-STORAGE SECTION.\n01 V PIC 9 VALUE 0.\n";
+    let own = "LOCAL-STORAGE SECTION.\n01 Own PIC 9 VALUE 4.\n";
+    let made = "OBJECT-STORAGE SECTION.\n01 Made PIC 9 VALUE 0.\n";
+    let class = |format: usize, statements: &str, by_class: &str, by_object: &str| {
+        let division = format!("PROCEDURE DIVISION.\n    {statements}\n    EXIT PROGRAM.\n");
+        let (get, object) = (gives("get", by_class), format!("OBJECT.\n{}END OBJECT.\nEND CLASS Account.\n", gives("own", by_object)));
+        match format {
+            1 => format!("{head}{own}{division}CLASS-OBJECT.\n{made}{get}END CLASS-OBJECT.\n{object}"),
+            _ => format!("{head}{own}{made}{division}{get}{object}"),
+        }
+    };
+    // Also where the statements use the class object, and so are a unit of it.
+    for statements in ["ADD 1 TO Own", "ADD 1 TO Own MOVE 9 TO Made"] {
+        assert_eq!(outcome_in(&[client, &class(1, statements, "Own", "Own")], mf), "6\n7\n8\n", "{statements}");
+        refused(&[client, &class(2, statements, "Own", "V")], mf, "OWN is not defined");
+        refused(&[client, &class(2, statements, "V", "Own")], mf, "OWN is not defined");
+    }
+    assert_eq!(outcome_in(&[client, &class(2, "ADD 1 TO Own MOVE Own TO Made MOVE Own TO V", "Made", "V")], mf), "6\n6\n7\n");
 }
 
 #[test]

@@ -27,8 +27,8 @@ use crate::syntax::{all_named, position, Result};
 use crate::{key, Translator};
 
 /// The statements which evaluate all that is in them before anything can end them, but for what [`is_always_used`] leaves out.
-const STATEMENTS: [&str; 12] = [
-    "moveStatement", "setStatement", "displayStatement", "initializeStatement", "addStatement", "subtractStatement", "multiplyStatement",
+const STATEMENTS: [&str; 13] = [
+    "moveStatement", "setStatement", "displayStatement", "exhibitStatement", "initializeStatement", "addStatement", "subtractStatement", "multiplyStatement",
     "divideStatement", "computeStatement", "goToStatement", "inspectStatement", "acceptStatement",
 ];
 
@@ -126,6 +126,9 @@ fn unchecked(world: &World, id: usize) -> HashSet<usize> {
             find(format!("{:?}", p.area), &outer);
         }
     }
+    // [MF] One which is not in the LINKAGE SECTION is used once, where the program starts, and the CALL looks for it (`call_one`),
+    // or `main` does.
+    out.retain(|&n| !crate::sharing::is_copied(lowered, n));
     out
 }
 

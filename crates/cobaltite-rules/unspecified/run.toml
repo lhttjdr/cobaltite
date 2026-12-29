@@ -6,30 +6,6 @@
 # (POINTS of src/run.rs). The first of their values is what the rule has while the point is refused:
 # only places where every value does the same read it, and `needs` of cobaltite-ir refuses the others.
 
-[URR014]
-name = "unspecified.run.declaratives-after-close-mf"
-class = "unknown"
-scope = "MF"
-what = "for which files a declarative for INPUT, OUTPUT, I-O or EXTEND is after they are closed, for Micro Focus (run.files.declaratives-after-close)"
-searched = "MF-run.toml, files.declaratives-after-close: the USE statement (HRLHLHPDFC0C; 16.1.12 of Net Express 3.0; lrpdfc of Server Express 2.0 and 4.0 SP2; lhpdfc0c of Net Express 5.0 and Server Express 5.1) does not tell it"
-values = ["no", "yes"]
-
-[URR014.unguaranteed]
-value = "no"
-why = "the value of IBM Enterprise COBOL in IBM-run.toml; GC-run.toml has yes"
-
-[URR015]
-name = "unspecified.run.first-declarative-mf"
-class = "unknown"
-scope = "MF"
-what = "whether a GLOBAL declarative for a file comes before one for a mode in a program further in, for Micro Focus (run.files.first-declarative)"
-searched = "MF-run.toml, files.first-declarative: only told for USE BEFORE REPORTING (HRLHLHRWRI1C; the report writer of Object COBOL 4.1); lrpdf9 of Server Express 4.0 SP2 only forbids EXIT PROGRAM and GOBACK in them"
-values = ["innermost", "for-the-file"]
-
-[URR015.unguaranteed]
-value = "innermost"
-why = "the order which HRLHLHRWRI1C tells for USE BEFORE REPORTING, and the value of IBM-run.toml"
-
 [URR020]
 name = "unspecified.run.sort-return-mf"
 class = "unknown"
@@ -205,6 +181,61 @@ values = ["as-it-is"]
 value = "as-it-is"
 why = "the group has as many occurrences as the item after DEPENDING ON says, as for a number which is allowed"
 
+[URR061]
+name = "unspecified.run.overlapping-operands"
+class = "undefined"
+scope = "MF, IBM"
+what = "a statement which reads one operand and changes another one that shares storage with it"
+searched = "docs/evidence/micro-focus.md#overlapping-operands: HRLHLHDPF60RU031 of Enterprise Developer 2.1 (the result is undefined when the operands share a part of their storage and are not defined by the same data description entry) and the pages of STRING, UNSTRING, INSPECT, INITIALIZE, READ, RETURN and WRITE; pp. 326, 327, 387, 429, 453, 458, 459, 461, 487 and 501 of the Language Reference of Enterprise COBOL 6.4 (undefined, or unpredictable); none tells the result"
+values = ["in-order"]
+
+[URR061.unguaranteed]
+value = "in-order"
+why = "the statement does its steps in the order in which the manual tells them, each with what is in the storage then; a MOVE takes the sender once, before the first item, and only with BYTE-MODE-MOVE of Micro Focus and for IBM do characters go one by one to an item which starts within them"
+
+[URR068]
+name = "unspecified.run.string-delimiter-in-itself"
+class = "unknown"
+scope = "MF"
+what = "when STRING of a part of an item into the item itself looks for the delimiter, where the characters which are moved cover or make one"
+searched = "docs/evidence/micro-focus.md#string-delimiter-in-itself: HRLHLHPDFC07 of Enterprise Developer 2.1 (the characters are moved one at a time, until the delimiter is encountered); the other English manuals and the samples in reference/ have nothing on it; none tells whether it is looked for before"
+values = ["before-the-move"]
+
+[URR068.unguaranteed]
+value = "before-the-move"
+why = "the delimiter is looked for in the characters which the item has when its turn comes, and those before it are then moved one at a time"
+
+[URR065]
+name = "unspecified.run.exhibit-unqualified-name-mf"
+class = "unknown"
+scope = "MF"
+what = "the name which EXHIBIT NAMED shows of an item in a group which the statement does not qualify: alone, or with its groups"
+searched = "docs/evidence/micro-focus.md#mf-exhibit: HRLHLHPDF906 has \"including any qualifiers\"; the picture of the tutorial (urd1742952287901, omh1742952288002) shows all the groups of a name with one qualifier; GC26-3857-3 of IBM, p. 402, has \"including qualifiers if written\""
+values = ["all-groups"]
+
+[URR065.unguaranteed]
+value = "all-groups"
+why = "all the groups of the item, as the picture of the tutorial has them for a name with one qualifier"
+
+[URR066]
+name = "unspecified.run.exhibit-subscripted-name-mf"
+class = "unknown"
+scope = "MF"
+what = "the name which EXHIBIT NAMED shows of an item with subscripts, as written or with their values, or of a part of an item"
+searched = "docs/evidence/micro-focus.md#mf-exhibit: HRLHLHPDF906 has \"including any qualifiers and subscripts\" without an example and does not name reference modification; GC26-3857-3, p. 402 to 405, and the manuals of IBM before it do not tell it, so no reading is recorded as a choice"
+
+[URR067]
+name = "unspecified.run.exhibit-changed-after-cancel-mf"
+class = "unknown"
+scope = "MF"
+what = "what EXHIBIT CHANGED compares with when it was executed before the CANCEL of its program, or before the last call of its INITIAL program: the values shown then, or none"
+searched = "docs/evidence/micro-focus.md#mf-exhibit: HRLHLHPDF906 has \"since the last execution\"; GC26-3857-3, p. 405, leaves the reinitialization of a called program to the programmer; neither tells what CANCEL does"
+values = ["kept"]
+
+[URR067.unguaranteed]
+value = "kept"
+why = "the values shown last are kept, as they belong to the statement in the run unit"
+
 # Asked while a program is made, where a statement changes the group. IBM tells the length (Enterprise COBOL 6.5 Language Reference,
 # p. 210) and cobc 3.2 writes behind the storage, so it is no point there (types.unbounded-receiver).
 [URR069]
@@ -218,3 +249,12 @@ values = ["actual-length"]
 [URR069.unguaranteed]
 value = "actual-length"
 why = "as many occurrences as the number says before the statement, as for a sender (HRLHLHPDF40F), and as IBM has it (Enterprise COBOL 6.5 Language Reference, p. 210)"
+
+[retired]
+URR014 = "a page settles it: X3.23-1985, VII-51, general rule 5: a declarative for INPUT, OUTPUT, I-O or EXTEND is for the files which are open in the mode or being opened in it (run.files.declaratives-after-close = no)"
+URR015 = "a page settles it: X3.23-1985, X-34, general rule 1: the declaratives of the program with the statement come first, then the GLOBAL ones of each program around it (run.files.first-declarative = innermost)"
+
+# The names which they had: a setting which still has one is told why it went away.
+[retired-names]
+"unspecified.run.declaratives-after-close-mf" = "URR014"
+"unspecified.run.first-declarative-mf" = "URR015"

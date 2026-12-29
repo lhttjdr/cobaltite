@@ -13,6 +13,7 @@ use cobaltite_runtime::{figurative_bytes, Decimal, Figurative, Kind, Repr, SignP
 use cobaltite_semantics::{Category, Definition, ItemId, OtherName, Target};
 
 use crate::environment::all_below;
+use crate::length::Length;
 use crate::lower::{zero_or_space, Lowerer};
 use crate::operands::{binary, shape, Value};
 use crate::rules::most_digits;
@@ -62,6 +63,10 @@ struct Options {
     control: Option<Place>,
     /// BEFORE TIME of the window syntax, in hundredths of a second (BKUIUIWNSYS003F001).
     time: Option<Expression>,
+    /// TIME-OUT AFTER, in seconds or tenths of a second (HRLHLHPDF801).
+    time_out: Option<Expression>,
+    /// Two of these phrases, one of them TIME-OUT.
+    has_two_times: bool,
 }
 
 /// An entry of the SCREEN SECTION.
@@ -205,6 +210,9 @@ impl<'a> Lowerer<'a> {
             }
             if options.time.is_some() {
                 return error(s, "not supported: BEFORE TIME in DISPLAY, as the page has it only for ACCEPT");
+            }
+            if options.time_out.is_some() {
+                return error(s, "not supported: TIME-OUT in DISPLAY, as only format 5 of ACCEPT has it (HRLHLHPDF801)");
             }
             // Items of the SCREEN SECTION have their own places, also with MS.
             let is_screen = matches!(&shown, Some(Some(n)) if self.screen_item(n)?.is_some());
@@ -498,7 +506,14 @@ impl<'a> Lowerer<'a> {
                 Operand::Item(p) if matches!(&*p.kind, Kind::Text | Kind::RightText) => o.control = Some(p),
                 _ => return error(n, "the item of CONTROL has to be one of characters"),
             },
-            "timePhrase" => o.time = Some(self.raw(&only(n)?)?),
+            "timePhrase" => {
+                o.has_two_times |= o.time_out.is_some();
+                o.time = Some(self.raw(&only(n)?)?);
+            }
+            "timeoutPhrase" => {
+                o.has_two_times |= o.time.is_some() || o.time_out.is_some();
+                o.time_out = Some(self.time_out(n)?);
+            }
             "sizePhrase" => {
                 o.size = match self.raw(&only(n)?)? {
                     Expression::Number(n) if n.is_zero() => None,
@@ -508,6 +523,20 @@ impl<'a> Lowerer<'a> {
             _ => return unsupported(n),
         }
         Ok(())
+    }
+
+    /// "identifier-8 or integer-7" of TIME-OUT (HRLHLHPDF801): an integer, with a sign or not.
+    fn time_out(&self, n: &Rc<Tree>) -> Result<Expression> {
+        let what = only(n)?;
+        let is_integer = match self.value(&what)? {
+            Value::Operand(Operand::Item(p)) => matches!(&*p.kind, Kind::Number(k) if k.scale <= 0),
+            Value::Operand(Operand::Number(d, ..)) => d.scale <= 0,
+            _ => false,
+        };
+        if !is_integer {
+            return error(&what, "TIME-OUT has to be an integer: a literal, or an item without places after the decimal point (HRLHLHPDF801)");
+        }
+        self.raw(&what)
     }
 
     /// DISPLAY-AT of Micro Focus (GUID-3EEF8A6D), for DISPLAY and ACCEPT with AT which tell no colour. With one of them
@@ -561,6 +590,9 @@ impl<'a> Lowerer<'a> {
         let Some(target) = target else { return unsupported(s) };
         if options.size.is_some() {
             return error(s, "not supported: ACCEPT with SIZE");
+        }
+        if options.has_two_times {
+            return error(s, unsettled(registry().decide("USC048", &self.program.settings.rules.unspecified), "not supported: two phrases which give a time in one ACCEPT, as the page does not tell which one counts"));
         }
         if options.time.is_some() {
             let ends = ["onException", "notOnException", "onEscape", "notOnEscape"];
@@ -632,7 +664,8 @@ impl<'a> Lowerer<'a> {
             status: self.special_item("crtStatusIs", &[3])?,
             cursor: self.special_item("cursorIs", &[4, 6])?,
             comma_is_point: self.program.pictures.decimal_point_is_comma,
-            timeout: options.time.clone(),
+            timeout: options.time_out.clone().or_else(|| options.time.clone()),
+            is_time_out: options.time_out.is_some(),
         };
         self.add(Operation::AcceptOnScreen(Box::new(form)), s);
         let failed = if phrase.has_child("onEscape") { "onEscape" } else { "onException" };
@@ -708,7 +741,7 @@ impl<'a> Lowerer<'a> {
             let mut all = Vec::new();
             all_below(&l.program.node, clause, &mut all);
             let Some(clause) = all.first() else { continue };
-            let place = l.place(&only(clause)?)?;
+            let place = l.place(&only(clause)?, Length::Sent)?;
             if !sizes.contains(&place.size) {
                 let sizes: Vec<_> = sizes.iter().map(|n| n.to_string()).collect();
                 return error(clause, format!("{} has to have {} bytes", place.name, sizes.join(" or ")));
@@ -842,7 +875,7 @@ impl<'a> Lowerer<'a> {
         if self.rules.screens != Screens::MicroFocus {
             return unsupported(s);
         }
-        let area = self.place(&only(&n)?)?;
+        let area = self.place(&only(&n)?, Length::Sent)?;
         if area.size != 10 || !matches!(&*area.kind, Kind::Text) || area.varies() {
             return error(&n, format!("{} of CLOSE WINDOW has to be an item of PIC X(10)", area.name));
         }

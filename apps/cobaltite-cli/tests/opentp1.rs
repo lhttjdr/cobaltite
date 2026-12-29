@@ -933,6 +933,52 @@ fn service_groups_have_files_of_their_own_pcbl0114() {
     assert_eq!((had("CLIENT").as_str(), had("SERVER").as_str()), ("CLIENT 1CLIENT 2", "SERVER 1SERVER 2"));
 }
 
+/// Pipes which no CLOSE ended (HRLHLHPDFC06), in the client and in the processes of two service groups (PCBL0114, (9)): the end of
+/// the run refuses the exit code of each command (UFI020) and tells every one, whichever process opened it; the run ends with the
+/// first. With `unguaranteed` each has a warning, and the run ends as the program does.
+#[cfg(unix)]
+#[test]
+fn pipes_left_open_in_service_groups_ufi020_hrlhlhpdfc06_pcbl0114() {
+    let p = Place::new("process-pipes");
+    p.write("unix.toml", "format = 1\nname = 'unix-mf'\nextends = ['MF']\nplatform = 'unix'\n");
+    let pipe = |name: &str, code: u32| {
+        fixed(&format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT {name}-F ASSIGN TO '>cat >{name}.txt; exit {code}'\n        LINE SEQUENTIAL.\n\
+             DATA DIVISION.\nFILE SECTION.\nFD {name}-F.\n01 R PIC X(5).\nPROCEDURE DIVISION.\n    OPEN OUTPUT {name}-F\n    WRITE R FROM 'PIPED'\n    EXIT PROGRAM.\n"
+        ))
+    };
+    let serves = |name: &str, pipe: &str| service(name, &format!("    CALL '{pipe}'\n{OK}"));
+    let description = programs(&[("G", "ONE", "SVONE"), ("H", "TWO", "SVTWO")]).replace("format = 1\n", "format = 1\nother-files = \"environment\"\n");
+    let services = [call("G", "ONE", 0, 10, "ONE"), call("H", "TWO", 0, 10, "TWO")].concat();
+    let out_of_services = "ONE 00000\n  0002 [OK        ]\nTWO 00000\n  0002 [OK        ]\n";
+    // Which commands fail: the client's, and those of the two service groups.
+    for codes in [[3, 4, 5], [0, 4, 5], [0, 0, 5], [3, 0, 5], [0, 0, 0]] {
+        let [own, one, two] = codes;
+        let others = [pipe("OWN", own), pipe("ONE", one), pipe("TWO", two), serves("SVONE", "ONE"), serves("SVTWO", "TWO")];
+        let procedure = [&rpc1("OPEN", "OPEN"), "    CALL 'OWN'\n", &services].concat();
+        let failed: Vec<(&str, u32)> = ["OWN", "ONE", "TWO"].into_iter().zip(codes).filter(|(_, code)| *code != 0).collect();
+        for level in ["refuse", "unguaranteed"] {
+            let rule = format!("UFI020={level}");
+            let (code, out, messages) = p.run_programs(&["--rules", "unix.toml", "--unspecified", &rule], &description, &procedure, &others);
+            let is_refused = level == "refuse" && !failed.is_empty();
+            assert_eq!((code, out), (if is_refused { 3 } else { 0 }, format!("OPEN 00000\n{out_of_services}")), "{codes:?} {level}: {messages}");
+            for name in ["OWN", "ONE", "TWO"] {
+                assert_eq!(std::fs::read_to_string(p.0.join(format!("{name}.txt"))).unwrap(), "PIPED\n", "{codes:?} {level}: {messages}");
+            }
+            let told: Vec<&str> = messages.lines().filter(|l| l.contains("not supported: closing the file ") && l.contains("(UFI020 ")).collect();
+            assert_eq!(told.len(), if is_refused { failed.len() } else { 0 }, "{codes:?} {level}: {messages}");
+            for (name, exit) in failed.iter().filter(|_| is_refused) {
+                let text = format!("closing the file {name}-F, whose command cat >{name}.txt; exit {exit}, ");
+                assert_eq!(told.iter().filter(|l| l.contains(&text)).count(), 1, "{codes:?} {level}: {messages}");
+            }
+            assert_eq!(messages.contains("warning: UFI020 "), level == "unguaranteed" && !failed.is_empty(), "{codes:?} {level}: {messages}");
+            if is_refused {
+                assert!(told.last().unwrap().contains(&format!("the file {}-F,", failed[0].0)), "{codes:?} {level}: {messages}");
+            }
+        }
+    }
+}
+
 /// A file which one process of the run has open (PCBL0114, (9)) is not opened by another unless both
 /// only read it: each would have its own copy, and one would lose what the other wrote. With Micro Focus the OPEN has the
 /// status 9/065 (BKFHFHSHAFS012), as the file is shared with no other user (BKFHFHSHAFS002; Sharing Mode, HRLHLHCPRO01U019, and

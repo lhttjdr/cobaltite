@@ -171,7 +171,7 @@ pub struct Point {
     /// `unspecified.<area>.<name>`.
     pub name: String,
     pub class: Class,
-    /// One of [`SCOPES`].
+    /// One of [`SCOPES`], or several with `, ` between them, for a rule which dialects share: `MF, IBM`. See [`Point::scopes`].
     pub scope: String,
     /// What a program does there, as a phrase: "READ UPDATE of a record which ...".
     pub what: String,
@@ -184,9 +184,14 @@ pub struct Point {
 }
 
 impl Point {
-    /// The sources allowed for its scope.
+    /// The scopes it is for, each one of [`SCOPES`].
+    pub fn scopes(&self) -> impl Iterator<Item = &str> {
+        self.scope.split(", ")
+    }
+
+    /// The sources allowed for each of its scopes.
     pub fn allowed_sources(&self) -> Vec<&'static str> {
-        SOURCES.iter().filter(|(_, _, scopes)| scopes.contains(&self.scope.as_str())).map(|(s, _, _)| *s).collect()
+        SOURCES.iter().filter(|(_, _, scopes)| self.scopes().all(|s| scopes.contains(&s))).map(|(s, _, _)| *s).collect()
     }
 
     /// The levels other than `refuse` which can accept it: `measured` where a value is recorded
@@ -290,6 +295,8 @@ pub struct Registry {
     points: BTreeMap<String, Point>,
     /// Codes never used again, with why they went away.
     pub retired: BTreeMap<String, String>,
+    /// The names which some of them had, with their codes.
+    pub retired_names: BTreeMap<String, String>,
 }
 
 /// A mistake in a file of the registry, or in a policy.
@@ -335,6 +342,14 @@ impl Registry {
                 for (code, why) in table.iter() {
                     let why = why.as_str().ok_or_else(|| wrong(format!("retired {code}: not a text")))?;
                     self.retired.insert(code.to_string(), why.to_string());
+                }
+                continue;
+            }
+            if key == "retired-names" {
+                let table = item.as_table_like().ok_or_else(|| wrong("retired-names is not a table".into()))?;
+                for (name, code) in table.iter() {
+                    let code = code.as_str().ok_or_else(|| wrong(format!("retired {name}: not a text")))?;
+                    self.retired_names.insert(name.to_string(), code.to_string());
                 }
                 continue;
             }
@@ -409,7 +424,8 @@ fn point(code: &str, area: &str, table: &Table) -> Result<Point, String> {
     let class = text("class")?;
     let class = Class::of(&class).ok_or_else(|| format!("no class {class}"))?;
     let scope = text("scope")?;
-    if !SCOPES.contains(&scope.as_str()) {
+    let scopes: Vec<&str> = scope.split(", ").collect();
+    if scopes.iter().enumerate().any(|(i, s)| !SCOPES.contains(s) || scopes[..i].contains(s)) {
         return Err(format!("no scope {scope}"));
     }
     let values = texts(table.get("values"))?;
@@ -431,7 +447,7 @@ fn point(code: &str, area: &str, table: &Table) -> Result<Point, String> {
             match SOURCES.iter().find(|s| s.0 == source) {
                 None => return Err(format!("measured: no source {source}")),
                 // Never a source outside its scopes: GnuCOBOL is no evidence for Micro Focus (docs/evidence/README.md).
-                Some((_, _, scopes)) if !scopes.contains(&scope.as_str()) => return Err(format!("measured: {source} is no source for {scope}")),
+                Some((_, _, allowed)) if !scopes.iter().all(|s| allowed.contains(s)) => return Err(format!("measured: {source} is no source for {scope}")),
                 Some(_) => {}
             }
             measured.push(Measured { source, version: get(m, "version", "measured")?, value: value_of(m, "measured")?, test: get(m, "test", "measured")? });
@@ -591,6 +607,9 @@ fn code_of(key: &str) -> Result<String, Mistake> {
     let is_prefix = (3..6).contains(&key.len()) && AREAS.iter().any(|a| key.starts_with(a.0)) && key.bytes().skip(3).all(|b| b.is_ascii_digit());
     if is_prefix {
         return Ok(key.to_string());
+    }
+    if let Some(why) = all.retired.get(all.retired_names.get(key).map_or(key, |code| code)) {
+        return Err(Mistake(format!("{key} is no longer a point, so remove this setting: {why}")));
     }
     if is_code(key) {
         return Err(Mistake(format!("{key} is not in the registry of behaviour no manual settles")));

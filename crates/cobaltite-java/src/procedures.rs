@@ -462,8 +462,9 @@ impl Translator<'_> {
             // STOP with a literal goes on after the operator.
             "stopStatement" if self.pauses(s) => Flow::default(),
             "stopStatement" | "gobackStatement" => stops,
-            "exitStatement" if upper(s) == "EXIT PROGRAM" && self.exit_program_leaves(s) => stops,
-            "exitStatement" if upper(s) == "EXIT METHOD" => stops,
+            // Also with GIVING or RETURNING (HRLHLHPDF907).
+            "exitStatement" if upper(s).starts_with("EXIT PROGRAM") && self.exit_program_leaves(s) => stops,
+            "exitStatement" if upper(s).starts_with("EXIT METHOD") => stops,
             "exitStatement" if upper(s) == "EXIT SECTION" && self.any_end_comes_back() => match self.leaves_through(unit) {
                 Some(_) => Flow { jumps: true, ..stops },
                 None => Flow { returns: true, ..stops },
@@ -863,6 +864,14 @@ impl Translator<'_> {
             }
             surround(&mut out, 0, after);
         }
+        if let Some((before, after)) = crate::files::takes_points_of_numbers(self.world, self.id).filter(|_| self.world.parents[self.id].is_none()) {
+            if let Some(entered) = out.iter().position(|l| l == "    void enterAt(int entry) {") {
+                surround(&mut out, entered, after.clone());
+                out.insert(entered + 1, before.clone());
+            }
+            surround(&mut out, 0, after);
+            out.insert(1, before);
+        }
         if let Some((before, after)) = crate::files::reads_no_handler_file(self.world, self.id).filter(|_| self.world.parents[self.id].is_none() && self.has_files()) {
             surround(&mut out, 0, after);
             out.insert(1, before);
@@ -967,7 +976,7 @@ impl Translator<'_> {
             let (saved, given_back): (Vec<String>, Vec<String>) = kept.into_iter().unzip();
             let apart = if is_apart { format!(", () -> {{ {} try {body} finally {{ {} }} }}", saved.join(" "), given_back.join(" ")) } else { String::new() };
             let name = &self.program.procedures[section].name;
-            out.push(format!("    private final CobolFile.Declarative {field} = new CobolFile.Declarative(\"{name}\", {mode}, () -> {body}{apart});"));
+            out.push(format!("    private final CobolFile.Declarative {field} = new CobolFile.Declarative(\"{name}\", {mode}, this, () -> {body}{apart});"));
         }
     }
 
@@ -1165,8 +1174,14 @@ impl Translator<'_> {
         let mut parameters = Vec::new();
         for (n, name) in self.ir.parameters.iter().enumerate() {
             let item = crate::sharing::parameter_of(self.program, self.ir, n)?;
-            let field = self.fields.areas.field_name(item)?.to_string();
-            parameters.push(format!("new CobolSql.Parameter({}, program.{field})", crate::encoded::quoted_text(name)));
+            // [MF] The WORKING-STORAGE of an INITIAL program keeps its first values (HRLHLHDPF602).
+            let copied = self.ir.copied_parameters.iter().find(|c| c.number == n);
+            let is_overwritten = copied.is_some_and(|c| c.is_overwritten);
+            let area = match is_overwritten {
+                true => format!("new Cobol.Area({})", crate::data::size_of(&self.program.items[item])),
+                false => format!("program.{}", self.fields.areas.field_name(item)?),
+            };
+            parameters.push(format!("new CobolSql.Parameter({}, {area}, {})", crate::encoded::quoted_text(name), copied.is_some()));
         }
         let parts: Vec<String> = (0..self.ir.data.len().div_ceil(ITEMS_IN_A_METHOD)).map(|i| format!("items{i}()")).collect();
         // The texts go in in the encoding of the source (`given::text_bytes`): the decoder of `Cobol.nameOf` for it, ""
@@ -1265,6 +1280,7 @@ impl Translator<'_> {
         if rule == cobaltite_runtime::InvalidZoned::Error163 {
             out.push("        Cobol.stopsWith163 = true;".into());
         }
+        out.extend(Self::micro_focus_numbers(self.ir));
         if self.ir.rules.rounds_moved_floats {
             out.push("        Cobol.nearestFloats = true;".into());
         }
@@ -1327,6 +1343,23 @@ impl Translator<'_> {
         }
         // A PERFORM is a call of a method, also one which stays active. A called program can have some of its own.
         let nests = self.nests || self.ir.rules.performs_left.stays() && self.calls_others();
+        // So is a CALL of a RECURSIVE program or an INVOKE of a method, of which many can have not come back.
+        // As Java names the class of one in another: `C$Factory$Again`.
+        let class_of = |id: usize| {
+            let mut class = self.world.classes[id].clone();
+            let mut at = id;
+            while let Some(outer) = self.world.parents[at] {
+                class = format!("{}${class}", self.world.classes[outer]);
+                at = outer;
+            }
+            class
+        };
+        let recursive: Vec<String> = (0..self.world.all.len())
+            .map(|id| (id, self.world.all[id].1))
+            .filter(|(_, l)| l.is_recursive && matches!(l.unit, cobaltite_ir::Unit::Program | cobaltite_ir::Unit::Method(_)))
+            .map(|(id, l)| format!(", \"{}\", {}", class_of(id), crate::encoded::quoted_text(&l.name)))
+            .collect();
+        let nests = (nests || !recursive.is_empty()).then(|| recursive.concat());
         if !stops && !self.uses_return_code && !has_files && !gives && parameters.is_none() && self.arguments_given.is_none() {
             out.push(format!("        {instance}.run();"));
             return catch_failure(out, start, nests);
@@ -1334,6 +1367,12 @@ impl Translator<'_> {
         out.push(format!("        {class} program = {instance};"));
         if let Some(call) = &parameters {
             out.push(format!("        {call};"));
+            // [MF] The program starts with a MOVE of each parameter which is not in its LINKAGE SECTION, see `ir::CopiedParameter`.
+            for c in self.ir.copied_parameters.iter().filter(|c| !c.is_overwritten) {
+                if let Some(field) = self.fields.areas.field_name(c.item) {
+                    out.push(format!("        Cobol.reach(program.{field}, {});", crate::encoded::quoted_text(&self.ir.parameters[c.number])));
+                }
+            }
         }
         // Only a description of the input gives the first program its parameters.
         if let Some(field) = &self.arguments_given {
@@ -1423,8 +1462,8 @@ fn performing(node: &Rc<Tree>) -> Vec<Rc<Tree>> {
 /// Puts what catches a GOBACK from other methods into `run`, if there is any.
 /// The end of `main`, whose lines from `start` on are what the program does: a run-time error is told
 /// with where it happened in COBOL, as `cobaltite run` tells it (see `lines.rs`).
-/// With `nests` it runs with a deep stack.
-fn catch_failure(out: &mut Vec<String>, start: usize, nests: bool) {
+/// With `nests` it runs with a deep stack; it has the RECURSIVE programs as further arguments, see `Cobol.nesting`.
+fn catch_failure(out: &mut Vec<String>, start: usize, nests: Option<String>) {
     out[start..].iter_mut().filter(|l| !l.is_empty()).for_each(|l| l.insert_str(0, "    "));
     out.insert(start, "        try {".into());
     out.push("        } catch (RuntimeException e) {".into());
@@ -1433,10 +1472,10 @@ fn catch_failure(out: &mut Vec<String>, start: usize, nests: bool) {
     out.push("        } catch (ExceptionInInitializerError e) {".into());
     out.push("            Cobol.failed(e);".into());
     out.push("        }".into());
-    if nests {
+    if let Some(recursive) = nests {
         out[start..].iter_mut().filter(|l| !l.is_empty()).for_each(|l| l.insert_str(0, "    "));
         out.insert(start, "        Cobol.nesting(() -> {".into());
-        out.push("        });".into());
+        out.push(format!("        }}{recursive});"));
     }
     out.push("    }".into());
 }

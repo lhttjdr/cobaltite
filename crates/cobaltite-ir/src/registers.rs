@@ -10,6 +10,7 @@ use cobaltite_runtime::{Decimal, Kind, Repr};
 use cobaltite_semantics::{Definition, ItemId, Target};
 
 use crate::lower::Lowerer;
+use crate::national::DbcsLiteral;
 use crate::operands::Value;
 use crate::syntax::{below, error, text_of, unsupported, upper, Result};
 use crate::*;
@@ -34,6 +35,55 @@ impl Lowerer<'_> {
         }
         let call = TextCall { function: TextFunction::CompiledAt, arguments: Vec::new(), numbers: Vec::new(), part: None, is_national: false };
         Some(Operand::Function(Box::new(call)))
+    }
+
+    /// [MF] Whether `node` is the special register CURRENT-DATE (HRLHLHCLANU020), and no item of the program with that name.
+    fn is_current_date(&self, node: &Rc<Tree>) -> Result<bool> {
+        let is_micro_focus = self.rules.surroundings == cobaltite_rules::Surroundings::MicroFocus;
+        if !is_micro_focus || !upper(node).starts_with("CURRENT-DATE") || !matches!(node.name(), Some("identifier" | "identifier_format2" | "qualifiedDataName" | "dataName" | "sending" | "operand")) {
+            return Ok(false);
+        }
+        let mut node = node.clone();
+        while matches!(node.name(), Some("sending" | "operand")) {
+            node = crate::syntax::only(&node)?;
+        }
+        if !matches!(node.name(), Some("identifier" | "identifier_format2" | "qualifiedDataName" | "dataName")) {
+            return Ok(false);
+        }
+        let name = self.name(&node)?.node;
+        Ok(upper(&name) == "CURRENT-DATE" && self.resolved(&name)?.is_none())
+    }
+
+    /// [MF] Refuses the special register CURRENT-DATE other than as the sending area of a MOVE.
+    pub(crate) fn refuse_current_date(&self, node: &Rc<Tree>) -> Result<()> {
+        match self.is_current_date(node)? {
+            true => error(node, "the special register CURRENT-DATE is \"valid only as the sending area of a MOVE statement\" (HRLHLHCLANU020)"),
+            false => Ok(()),
+        }
+    }
+
+    /// What a MOVE sends: also the special register CURRENT-DATE of Micro Focus, of 8 characters, MM/DD/YY (HRLHLHCLANU020), or DD/MM/YY
+    /// after CURRENT-DATE"DDMMYY" (HRCDRHCDIR2C), and a b"" literal which is a number, see [`Self::compared_value`].
+    pub(crate) fn sent_value(&self, node: &Rc<Tree>, s: &Tree) -> Result<(Value, DbcsLiteral)> {
+        use cobaltite_rules::options::CurrentDate;
+        // With reference modification it is not the register alone, and is refused where it is lowered.
+        if upper(node).trim() != "CURRENT-DATE" || !self.is_current_date(node)? {
+            return self.compared_value(node);
+        }
+        let day_first = match self.program.settings_at(s).current_date {
+            CurrentDate::MonthFirst => false,
+            CurrentDate::DayFirst => true,
+            form @ (CurrentDate::MonthFirstLongYear | CurrentDate::DayFirstLongYear) => {
+                let value = if form == CurrentDate::DayFirstLongYear { "DDMMYYYY" } else { "MMDDYYYY" };
+                let place = format!("not supported: the special register CURRENT-DATE with the directive CURRENT-DATE\"{value}\", whose year has four digits");
+                return match self.decide("UDI082", &place) {
+                    Err(text) => error(node, text),
+                    Ok(value) => unreachable!("UDI082 has no value, so the registry accepts none: {value}"),
+                };
+            }
+        };
+        let call = TextCall { function: TextFunction::DateRegister { day_first }, arguments: Vec::new(), numbers: Vec::new(), part: None, is_national: false };
+        Ok((Value::Operand(Operand::Function(Box::new(call))), DbcsLiteral::No))
     }
 
     /// The value of the register `node`, an `rmSpecialRegister`.

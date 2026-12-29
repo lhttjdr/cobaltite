@@ -5,7 +5,8 @@ use std::ops::Range;
 use cobaltite_runtime::dli::{Command, DliCommand, Parts, Segment, Value, DIB_FIELDS};
 
 use super::store::{Level, Ordering2, Status, Test};
-use super::{kind_of, name_text, quoted, segment_data, wrong, Done, Executes, Function, Pcbs, Units, BLANK};
+use super::{chain, kind_of, name_text, quoted, segment_data, wrong, Done, Executes, Function, Pcbs, Units, BLANK};
+use crate::cics::exec::{decide, unsettled};
 use crate::dli::{Database, PcbKind};
 use crate::executing::Problem;
 
@@ -146,7 +147,7 @@ trait Executing: Executes {
                 let length = self.dli_count(c, "LENGTH")?;
                 let Some(Value::Area(a)) = option(c, "FROM") else { unreachable!("it has FROM") };
                 let r = self.area(a)?;
-                let length = length.unwrap_or(self.area_size(a));
+                let length = length.map_or_else(|| self.area_length(a), Ok)?;
                 if length > r.len() {
                     return wrong(format!("LENGTH of EXEC DLI LOG is {length}, but FROM has {} bytes", r.len()));
                 }
@@ -224,7 +225,7 @@ trait Executing: Executes {
                     let r = self.area(a)?;
                     let length = match length {
                         Some(e) => self.dli_number(e)?,
-                        None => self.area_size(a),
+                        None => self.area_length(a)?,
                     };
                     self.sent(a, r.start..r.start + length.min(r.len()))?;
                     Some(self.bytes(r.start..r.start + length.min(r.len())).to_vec())
@@ -242,6 +243,14 @@ trait Executing: Executes {
                 concatenated,
                 ..Level::default()
             });
+        }
+        for l in &levels {
+            let Some(keys) = &l.concatenated else { continue };
+            let lengths = chain(d, l.kind).into_iter().map(|k| d.segments[k].key.as_ref().map(|key| key.length));
+            if let Some(needed) = lengths.sum::<Option<usize>>().filter(|&n| keys.len() < n) {
+                let (has, name) = (keys.len(), &d.segments[l.kind].name);
+                return unsettled(decide("UDL004"), format!("not supported: EXEC DLI {} with KEYS of {has} bytes for {name}, whose concatenated key has {needed}, as no manual tells what it does then", c.command.name()));
+            }
         }
         let status = match c.command {
             GetUnique | GetNext | GetNextInParent => {
@@ -438,14 +447,13 @@ trait Executing: Executes {
         }
     }
 
-    /// KEYFEEDBACK, with FEEDBACKLEN bytes if that is there.
+    /// KEYFEEDBACK, with FEEDBACKLEN bytes if that is there, else as many as the item has. "If the area is not long enough, the key is
+    /// truncated" (EXEC DLI Commands for CICS and IMS, SC18-7811-02, p. 38), and DIBKFBL has the length of the full key.
     fn key_feedback(&mut self, c: &CommandOf<Self>, key: &[u8]) -> Done<()> {
         let Some(Value::Area(a)) = option(c, "KEYFEEDBACK") else { return Ok(()) };
         let r = self.area(a)?;
-        let room = self.dli_count(c, "FEEDBACKLEN")?.unwrap_or(self.area_size(a)).min(r.len());
-        if key.len() > room {
-            return wrong(format!("the concatenated key after EXEC DLI {} has {} bytes, but KEYFEEDBACK has {room}", c.command.name(), key.len()));
-        }
+        let room = self.dli_count(c, "FEEDBACKLEN")?.map_or_else(|| self.area_length(a), Ok)?.min(r.len());
+        let key = &key[..key.len().min(room)];
         self.bytes_mut(r.start..r.start + key.len()).copy_from_slice(key);
         Ok(())
     }

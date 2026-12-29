@@ -12,7 +12,7 @@ use super::FieldOptions;
 /// docs/unspecified-behaviour.md). The others are decided when the statement is lowered.
 pub const RUNNING: &[&str] = &[
     "USC003", "USC004", "USC005", "USC030", "USC031", "USC032", "USC033", "USC034", "USC035", "USC036", "USC037", "USC038", "USC039",
-    "USC040", "USC041", "USC042", "USC043", "USC044", "USC045", "USC046", "USC047",
+    "USC040", "USC041", "USC042", "USC043", "USC044", "USC045", "USC046", "USC047", "USC049", "USC050",
 ];
 
 /// The levels of the points of [`RUNNING`] under the policy of the source file of a statement, as
@@ -197,6 +197,10 @@ pub struct Form<P: Parts> {
     /// Seconds for GnuCOBOL; for Micro Focus the hundredths of a second of BEFORE TIME of the
     /// window syntax (BKUIUIWNSYS003F001), until something is typed.
     pub timeout: Option<P::Number>,
+    /// Of Micro Focus: `timeout` is that of TIME-OUT AFTER (HRLHLHPDF801), in seconds or, by X"AF", tenths of a second,
+    /// and not that of BEFORE TIME.
+    #[serde(default)]
+    pub is_time_out: bool,
 }
 
 /// A routine of the runtime system for the screen and the keyboard, which is called by a

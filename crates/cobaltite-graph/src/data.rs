@@ -10,11 +10,12 @@ use cobaltite_core::trees::Tree;
 use cobaltite_semantics::assigned::FileName;
 use cobaltite_semantics::dataflow::files_by_step;
 use cobaltite_semantics::flow::{StepId, StepKind};
-use cobaltite_semantics::{first_there, leaves_its_table, share_storage, Access, Model, Program, Section, Use};
+use cobaltite_semantics::{counted_from_outside, first_there, leaves_its_table, share_storage, Access, Definition, Model, Outcome, Program, Section, Target, Use};
 use serde_json::json;
 
 use super::{Graph, Places};
 use crate::control::{Cfg, Node};
+use crate::pieces::{counted_from, initialized_runs, is_one_place, meet, named, Bytes, Cuts};
 
 /// `with_reaches` false leaves out the reaching definitions (`Definitions`, `DEFINES_INTO`, `REACHES`),
 /// which nothing else here needs: the control level of `analyze` has none of them. `sizes` false where the storage
@@ -26,7 +27,7 @@ pub(crate) fn build(g: &mut Graph, places: &Places, model: &Model, ids: &[String
             let is_record = p.items[item].parent.is_none() && p.items[item].level != 66;
             let is_external = is_record && (crate::shared::is_external(p, item) || crate::shared::is_open(p, item));
             let is_static = cobaltite_semantics::static_in_copies(&model.programs, i, item).is_some();
-            [(is_external, "external"), (is_static, "static")].into_iter().filter(|(is, _)| *is).map(|(_, reason)| reason).collect()
+            [(is_external, "external"), (is_static, "static"), (p.from_outside.contains(&item), "register")].into_iter().filter(|(is, _)| *is).map(|(_, reason)| reason).collect()
         });
         files(g, places, p, &ids[i], &data_ids[i]);
     }
@@ -45,6 +46,7 @@ pub(crate) fn build(g: &mut Graph, places: &Places, model: &Model, ids: &[String
     let again = crate::again::Again::new(model, cfgs, calls);
     // The programs for which what is there in a later call is not told.
     let mut left: BTreeSet<usize> = BTreeSet::new();
+    let never = if with_reaches { never_executed(model, cfgs) } else { HashSet::new() };
     let mut between = if with_reaches { crate::shared::reaches(model, cfgs, &by_program, data_ids, shared, (&again, calls), &mut left) } else { Vec::new() };
     for (q, list) in by_program.iter().enumerate() {
         uses(g, places, model, &cfgs[q], list, data_ids);
@@ -61,6 +63,13 @@ pub(crate) fn build(g: &mut Graph, places: &Places, model: &Model, ids: &[String
                     into.entry((&data_ids[owner][item], to)).or_default().insert(from);
                 }
             }
+            // What is never executed gives nothing to what can be.
+            into.retain(|(_, to), writes| {
+                if !never.contains(to) {
+                    writes.retain(|from| !never.contains(from));
+                }
+                !writes.is_empty()
+            });
             definitions(g, places, into, &mut sets);
         }
     }
@@ -69,6 +78,17 @@ pub(crate) fn build(g: &mut Graph, places: &Places, model: &Model, ids: &[String
         file_edges(g, places, model, q, ids, &cfgs[q]);
     }
     left
+}
+
+/// The statements which no way leads to from the entries of their program, its declaratives or a HANDLE of CICS. None of a program
+/// whose flow is not known as a whole.
+fn never_executed<'a>(model: &Model, cfgs: &'a [Cfg]) -> HashSet<&'a String> {
+    let mut out = HashSet::new();
+    for (p, cfg) in model.programs.iter().zip(cfgs).filter(|(p, _)| p.flow.complete && p.gaps.is_empty() && !p.flow.entries.is_empty()) {
+        let reach = p.flow.reach();
+        out.extend(cfg.statements.iter().filter(|(&step, _)| reach.steps.get(step) == Some(&false)).map(|(_, id)| id));
+    }
+    out
 }
 
 /// Whether an item of a program whose storage stays from one call to the next is written and read, by it or by one in it.
@@ -147,8 +167,32 @@ fn kebab(debug: &str) -> String {
 
 fn items(g: &mut Graph, places: &Places, p: &Program, prog: &str, ids: &[String], sizes: bool, unknown: &dyn Fn(usize) -> Vec<&'static str>) {
     let program = format!("program:{prog}");
+    let first_index = p.items.len() - p.indexes.len().min(p.items.len());
     for (i, item) in p.items.iter().enumerate() {
+        // A special register: no text describes it, so it has no place, level, section or offset.
+        let register = p.registers.iter().find(|r| r.item == i).map(|r| (r.name.as_str(), r.is_untold));
+        if let Some((name, is_untold)) = register.or((p.return_code.item == Some(i)).then_some(("RETURN-CODE", p.return_code.is_shared_untold))) {
+            let mut props = places.unit();
+            props.insert("name".into(), json!(name));
+            props.insert("special_register".into(), json!(true));
+            if is_untold {
+                props.insert("unknown".into(), json!(["register"]));
+            }
+            g.node("DataItem", &ids[i], props);
+            g.edge("DEFINES", ("Program", &program), ("DataItem", &ids[i]), places.unit());
+            continue;
+        }
         let mut props = places.of(&item.node);
+        // An index-name: with its table, and without what only an entry has.
+        if let Some(index) = p.indexes.get(i.wrapping_sub(first_index)).filter(|x| Rc::ptr_eq(&x.name_node, &item.node)) {
+            props.insert("name".into(), json!(index.name.to_uppercase()));
+            props.insert("section".into(), json!(section(&item.section)));
+            props.insert("usage".into(), json!("index-name"));
+            props.insert("index_of".into(), json!(ids[index.item]));
+            g.node("DataItem", &ids[i], props);
+            g.edge("DEFINES", ("Program", &program), ("DataItem", &ids[i]), places.unit());
+            continue;
+        }
         props.insert("name".into(), json!(item.name.as_deref().map(str::to_uppercase).unwrap_or_else(|| "FILLER".into())));
         props.insert("level".into(), json!(item.level));
         props.insert("section".into(), json!(section(&item.section)));
@@ -167,7 +211,7 @@ fn items(g: &mut Graph, places: &Places, p: &Program, prog: &str, ids: &[String]
         if let Some(r) = item.redefines {
             props.insert("redefines".into(), json!(ids[r]));
         }
-        layout(&mut props, item, sizes, (p.is_after_unbounded(i), p.is_unbounded_group(i)));
+        layout(&mut props, item, sizes, p.untold_layout(i), (p.is_after_unbounded(i), p.is_unbounded_group(i)));
         for reason in unknown(i) {
             let all = props.entry("unknown").or_insert_with(|| json!([]));
             all.as_array_mut().expect("a list").push(json!(reason));
@@ -203,11 +247,19 @@ fn items(g: &mut Graph, places: &Places, p: &Program, prog: &str, ids: &[String]
 /// `offset` from the start of the level 01 or 77 item, of the first occurrence in a table, and
 /// `length`, the bytes of one occurrence. `offset_varies` is the `~` of `layout`: an OCCURS
 /// DEPENDING ON before the item moves it, and the offset is that for the most occurrences.
-/// `assumed` has `layout` for its `!`: rules which are only assumed decide it. Where it cannot be
+/// `assumed` has `layout` for its `!`: rules which are only assumed, or a point which no manual settles, decide it. Where it cannot be
 /// told, its `?`, `unknown` has `layout`. Where the storage rules of the version are not known (`sizes`
 /// false, T0436), as `layout` refuses such a version, none of this is told: `unknown` has `storage-rules`, and
 /// the program has the reason as `storage_unknown`.
-fn layout(props: &mut serde_json::Map<String, serde_json::Value>, item: &cobaltite_semantics::DataItem, sizes: bool, (is_after_unbounded, is_unbounded_group): (bool, bool)) {
+/// `untold`: whether the offset and whether the length are not told, as the size of an address is not (`Program::untold_layout`).
+/// `unbounded`: whether it is after OCCURS UNBOUNDED, and whether it is a group with it.
+fn layout(
+    props: &mut serde_json::Map<String, serde_json::Value>,
+    item: &cobaltite_semantics::DataItem,
+    sizes: bool,
+    untold: (bool, bool),
+    (is_after_unbounded, is_unbounded_group): (bool, bool),
+) {
     match item.layout {
         _ if !sizes => {
             props.insert("unknown".into(), json!(["storage-rules"]));
@@ -217,14 +269,17 @@ fn layout(props: &mut serde_json::Map<String, serde_json::Value>, item: &cobalti
             if is_after_unbounded || is_unbounded_group || item.occurs.is_some_and(|o| o.unbounded) {
                 props.insert("unbounded".into(), json!(true));
             }
-            if !is_after_unbounded {
+            if !is_after_unbounded && !untold.0 {
                 props.insert("offset".into(), json!(l.offset));
             }
             // A group with OCCURS UNBOUNDED in it has no greatest length.
-            if !is_unbounded_group {
+            if !is_unbounded_group && !untold.1 {
                 props.insert("length".into(), json!(l.size));
             }
-            if l.moves {
+            if untold.0 && !is_after_unbounded || untold.1 && !is_unbounded_group {
+                props.insert("unknown".into(), json!(["layout"]));
+            }
+            if l.moves && !untold.0 {
                 props.insert("offset_varies".into(), json!(true));
             }
             if l.assumed {
@@ -386,6 +441,16 @@ pub(crate) fn storage_unknown(programs: &[Program], q: usize) -> HashMap<*const 
     out
 }
 
+/// The CALLs of which it is not known whether, or to what, they set RETURN-CODE: `return-code`; and what is not known of the areas
+/// of Pro*COBOL: `address`, `oraca-text`; and the statements which perform a USE BEFORE REPORTING: `use-reporting`.
+pub(crate) fn return_code_unknown(p: &Program) -> HashMap<*const Tree, Vec<&'static str>> {
+    let mut out: HashMap<*const Tree, Vec<&'static str>> = HashMap::new();
+    for (t, reason) in p.return_code.untold.iter().map(|t| (t, "return-code")).chain(p.untold.iter().map(|(t, reason)| (t, *reason))) {
+        out.entry(Rc::as_ptr(t)).or_default().push(reason);
+    }
+    out
+}
+
 fn fd_id(prog: &str, file: &str) -> String {
     format!("fd:{prog}/{}", file.to_uppercase())
 }
@@ -507,6 +572,23 @@ fn uses(g: &mut Graph, places: &Places, model: &Model, cfg: &Cfg, list: &[(usize
     }
 }
 
+/// The nearest statement around a name.
+fn own_statement(node: &Rc<Tree>) -> Option<*const Tree> {
+    std::iter::successors(node.parent(), |n| n.parent()).find(|n| n.is_node_named("statement")).map(|n| Rc::as_ptr(&n))
+}
+
+/// The names of items which the statements of a program have and do not write, by the statement, the program of the item and the item.
+fn names_beside(model: &Model, q: usize, list: &[(usize, &Use)]) -> HashMap<(Option<*const Tree>, usize, usize), Vec<Rc<Tree>>> {
+    let written: HashSet<*const Tree> = list.iter().filter(|(_, u)| matches!(u.access, Access::Write | Access::Update | Access::ReadWrite)).map(|(_, u)| Rc::as_ptr(&u.node)).collect();
+    let mut out: HashMap<(Option<*const Tree>, usize, usize), Vec<Rc<Tree>>> = HashMap::new();
+    for r in model.programs[q].references.iter().filter(|r| !written.contains(&Rc::as_ptr(&r.node))) {
+        if let Outcome::Resolved(Target { program, definition: Definition::Item(item) }) = r.outcome {
+            out.entry((own_statement(&r.node), program, item)).or_default().push(r.node.clone());
+        }
+    }
+    out
+}
+
 /// The statements which always give what they write a value: MOVE, INITIALIZE, SET, PERFORM VARYING
 /// one item, and the arithmetic statements without ON SIZE ERROR. Others may leave it as it was: READ INTO and
 /// ACCEPT when they fail, STRING and UNSTRING for the positions they do not reach, a size error.
@@ -516,6 +598,8 @@ fn always_stores(statement: &Rc<Tree>) -> bool {
         "moveStatement" | "initializeStatement" | "setStatement" => true,
         // What it writes are the items which it varies, FROM, before its test.
         "performStatement" => inner.has_child("varying"),
+        // The index of the table, whose value from before is ignored (HRLHLHPDFC01).
+        "searchStatement" => inner.child_tokens().iter().any(|t| t.text().eq_ignore_ascii_case("ALL")),
         "computeStatement" | "addStatement" | "subtractStatement" | "multiplyStatement" | "divideStatement" => {
             find(&inner, "onSizeError").is_none() && find(&inner, "notOnSizeError").is_none()
         }
@@ -582,15 +666,11 @@ pub(crate) fn storage_root(p: &Program, item: usize) -> usize {
     first_there(p, p.record_of(item))
 }
 
-/// The bytes of an item in its record; `by`: those of the item of the linkage section there which has its address
-/// ([`Def::by`]). None if they are not known.
-fn bytes(model: &Model, owner: usize, item: usize, by: Option<(usize, usize, bool)>) -> Option<(u64, u64)> {
-    let at = crate::shared::range(&model.programs[owner], item)?;
-    match by {
-        None => Some(at),
-        Some((_, _, true)) => None,
-        Some((owner, item, false)) => crate::shared::range(&model.programs[owner], item).map(|(from, to)| (at.0 + from, at.0 + to)),
-    }
+/// The bytes `at` of a record of the linkage section, in the record of the item which has its address: `item`, or something in
+/// it (`moved`). None if they are not known.
+fn bytes_there(p: &Program, item: usize, moved: bool, at: Option<Bytes>) -> Option<Bytes> {
+    let (start, _) = crate::shared::range(p, item).filter(|_| !moved)?;
+    at.map(|(from, to)| (start + from, start + to))
 }
 
 /// Clears the bits `from..to`.
@@ -615,11 +695,19 @@ pub(crate) struct Def {
     pub first: usize,
     pub node: usize,
     pub item: usize,
+    /// It gives all of the item a value.
     pub kills: bool,
+    /// The bytes which it writes, if they are known.
+    pub at: Option<Bytes>,
+    /// It gives all of these bytes a value.
+    pub sets: bool,
     /// Written by the name of an item of the linkage section, for which the storage from `item` on is after SET ADDRESS OF:
     /// its program, the item, and whether it is not known where in the record it begins.
     pub by: Option<(usize, usize, bool)>,
 }
+
+/// A read: the node, the program of the item, the item, and the bytes, if they are known.
+pub(crate) type Read = (usize, usize, usize, Option<Bytes>);
 
 /// The reads of a program, by the item and the statement, with the writes which reach them.
 pub(crate) type Into<'a> = BTreeMap<(&'a String, &'a String), BTreeSet<&'a String>>;
@@ -628,14 +716,14 @@ pub(crate) fn node_index(cfg: &Cfg) -> HashMap<Node, usize> {
     cfg.nodes.iter().enumerate().map(|(i, n)| (*n, i)).collect()
 }
 
-/// The writes of the statements of a program, and its reads: the node, the program of the item and the item. Both in
-/// order, each once.
-pub(crate) fn events(model: &Model, q: usize, cfg: &Cfg, list: &[(usize, &Use)], spans_of: &mut HashMap<usize, Vec<(usize, usize)>>) -> (Vec<Def>, Vec<(usize, usize, usize)>) {
+/// The writes of the statements of a program, and its reads. Both in order, each once.
+pub(crate) fn events(model: &Model, q: usize, cfg: &Cfg, list: &[(usize, &Use)], spans_of: &mut HashMap<usize, Vec<(usize, usize)>>) -> (Vec<Def>, Vec<Read>) {
     let flow = &model.programs[q].flow;
     let stores = |u: &Use| match u.step.map(|s| &flow.steps[s].kind) {
-        // The item which a PERFORM varies the most often, before its test.
-        Some(StepKind::Round(_)) => u.access == Access::Update && !u.may_keep,
-        Some(StepKind::Statement(t)) => always_stores(t) || (u.implicit && u.access == Access::Write && crate::sql::below(t, "execSQLStatement").is_some()),
+        // What a statement sets after the procedures it performs, and the item which a PERFORM varies the most often, before its
+        // test.
+        Some(StepKind::Round(of)) => !u.may_keep && (u.access == Access::Update || matches!(&flow.steps[*of].kind, StepKind::Statement(t) if always_stores(t))),
+        Some(StepKind::Statement(t)) => !u.may_keep && (always_stores(t) || u.implicit && u.access == Access::Write && crate::sql::below(t, "execSQLStatement").is_some()),
         _ => false,
     };
     let index = node_index(cfg);
@@ -654,8 +742,10 @@ pub(crate) fn events(model: &Model, q: usize, cfg: &Cfg, list: &[(usize, &Use)],
             _ => (n, None),
         }
     };
+    let counted = std::cell::OnceCell::new();
+    let beside = std::cell::OnceCell::new();
     let mut defs: Vec<Def> = Vec::new();
-    let mut reads: Vec<(usize, usize, usize)> = Vec::new();
+    let mut reads: Vec<Read> = Vec::new();
     // The records which WRITE and REWRITE FROM fill: the keys in them are read after that, so no earlier write reaches these.
     let mut filled: HashMap<Option<usize>, Vec<(usize, usize)>> = HashMap::new();
     for (owner, u) in list.iter().filter(|(_, u)| !u.implicit && u.access == Access::Write) {
@@ -679,20 +769,61 @@ pub(crate) fn events(model: &Model, q: usize, cfg: &Cfg, list: &[(usize, &Use)],
             None => (u.access, u.access == Access::Any && (u.argument.is_some() || u.in_out)),
         };
         let p = &model.programs[*owner];
+        let all = crate::shared::range(p, u.item).filter(|(from, to)| from < to);
+        // What is called gets the address, and can go to the other elements.
+        let (at, is_part) = if by_reference || access != u.access { (all, false) } else { named(p, u) };
         if matches!(access, Access::Write | Access::Update | Access::ReadWrite) || by_reference {
-            let kills = !by_reference && (stores(u) && whole(p, u) || (u.implicit && access == Access::Write && !u.may_keep));
+            let is_whole = whole(p, u);
+            let is_set = !by_reference && u.implicit && access == Access::Write && !u.may_keep;
+            let is_stored = !by_reference && stores(u);
+            let kills = is_stored && is_whole || is_set;
+            let sets = at.is_some() && (is_stored && (is_whole || is_part) || is_set && is_whole);
             let first = spans_of.entry(*owner).or_insert_with(|| spans(p))[u.item].0;
-            defs.push(Def { owner: *owner, root: storage_root(p, u.item), first, node: n, item: u.item, kills, by: None });
+            let def = Def { owner: *owner, root: storage_root(p, u.item), first, node: n, item: u.item, kills, at, sets, by: None };
+            let runs = at.filter(|_| sets).and_then(|at| initialized_runs(p, &model.programs[q], u, at));
+            let is_group = |t: &Rc<Tree>| t.has_child("initializeStatement") && p.items[u.item].is_group();
+            // Not a part by reference modification.
+            let is_all = |&(from, to): &Bytes| p.items[u.item].layout.is_some_and(|l| l.size == to - from);
+            match (runs, u.step.map(|s| &flow.steps[s].kind)) {
+                (Some(runs), _) => {
+                    // All of the group in one run: that is a write of the group as any other.
+                    let is_all = matches!(runs[..], [(run, true)] if Some(run) == at);
+                    defs.extend(runs.into_iter().map(|(run, is_sure)| Def { kills: kills && is_all, at: Some(run), sets: is_sure, ..def }));
+                }
+                // An INITIALIZE of which it is not known what it leaves.
+                (None, Some(StepKind::Statement(t))) if is_group(t) => defs.push(Def { kills: false, sets: false, ..def }),
+                _ => match counted.get_or_init(|| counted_from_outside(model)).get(&(*owner, u.item)).zip(at).filter(|(_, at)| sets && is_all(at)) {
+                    // The occurrences which DEPENDING ON does not count keep what they have.
+                    Some((tables, at)) => {
+                        let from = counted_from(p, u.item, tables, at);
+                        let runs = [((at.0, from), true), ((from, at.1), false)].into_iter().filter(|((from, to), _)| from < to);
+                        defs.extend(runs.map(|(run, is_sure)| Def { kills: false, at: Some(run), sets: is_sure, ..def }));
+                    }
+                    None => defs.push(def),
+                },
+            }
         }
         if matches!(access, Access::Read | Access::Update | Access::ReadWrite) || by_reference {
-            reads.extend(std::iter::once(n).chain(again).map(|n| (n, *owner, u.item)));
+            let places = match access {
+                Access::Read => vec![at],
+                _ if is_one_place(u) => vec![at],
+                // `MOVE T(1) TO T(2)`: what is read is named beside what is written.
+                Access::Update if access == u.access => beside.get_or_init(|| names_beside(model, q, list)).get(&(own_statement(&u.node), *owner, u.item)).map_or(vec![all], |names| {
+                    let places: Option<Vec<_>> = names.iter().map(|node| named(p, &Use { node: node.clone(), ..(*u).clone() })).map(|(at, is_part)| is_part.then_some(at)).collect();
+                    places.unwrap_or_else(|| vec![all])
+                }),
+                _ => vec![all],
+            };
+            for at in places {
+                reads.extend(std::iter::once(n).chain(again).map(|n| (n, *owner, u.item, at)));
+            }
         }
         // A known field of a structure of the MQI passed whole, which the call reads: what
         // reaches the call reaches it under the item in that field too. The writes of the call
         // are those of the argument, above.
         for f in mq_fields(model, *owner, u) {
             if f.direction != crate::mq::Direction::Output {
-                reads.push((n, *owner, f.item));
+                reads.push((n, *owner, f.item, crate::shared::range(p, f.item).filter(|(from, to)| from < to)));
             }
         }
     }
@@ -704,12 +835,12 @@ pub(crate) fn events(model: &Model, q: usize, cfg: &Cfg, list: &[(usize, &Use)],
 }
 
 /// Reaching definitions: a write reaches a read of storage it shares if some path between them
-/// has no write that gives all of the written item a value.
+/// leaves some of the bytes which both have as that write made them.
 ///
-/// The writes are ordered by the storage they are in (program, then [`storage_root`]), and in
-/// it by [`spans`], so that the writes of one storage are a range of bits and those that a write
-/// of all of an item replaces are a range inside it. The data flow runs over the nodes in
-/// reverse postorder, and a read looks only at the bits of its own storage.
+/// Each write is cut into pieces ([`Bits`]), one bit each. They are ordered by the storage they are in (program, then
+/// [`storage_root`]), and in it by the place, so that the pieces of one storage are a range of bits and those that a write
+/// replaces are a range inside it. The data flow runs over the nodes in reverse postorder, for some of the bits at a time, as a
+/// program with large records has many. A read looks only at the bits of its own storage.
 /// Gives the node of the write, that of the read, and the program and the number of the item read. `is_called`: the program is
 /// called again, so what it leaves is there at its entries.
 fn reaches(model: &Model, q: usize, cfg: &Cfg, list: &[(usize, &Use)], (shared, addresses): (&crate::shared::Shared, &crate::address::Addresses), again: &crate::again::Again, is_called: bool) -> BTreeSet<(usize, usize, usize, usize)> {
@@ -718,7 +849,7 @@ fn reaches(model: &Model, q: usize, cfg: &Cfg, list: &[(usize, &Use)], (shared, 
     let (mut defs, mut reads) = events(model, q, cfg, list, &mut spans_of);
     // What other programs can name is done for all programs together.
     defs.retain(|d| !shared.has(d.owner, d.root));
-    reads.retain(|&(_, owner, item)| !shared.has(owner, storage_root(&model.programs[owner], item)));
+    reads.retain(|&(_, owner, item, _)| !shared.has(owner, storage_root(&model.programs[owner], item)));
     // What is written by the name of an item of the linkage section is also in the items whose address it has: it goes on
     // there when that name gets another address.
     let standing = addresses.places(q, cfg, &|record, entry| is_called && again.keeps_link(model, q, record, entry));
@@ -728,7 +859,7 @@ fn reaches(model: &Model, q: usize, cfg: &Cfg, list: &[(usize, &Use)], (shared, 
         .flat_map(|d| {
             stands_for(d.node, (d.owner, d.root)).map(|x| {
                 let root = storage_root(&model.programs[x.owner], x.item);
-                Def { owner: x.owner, root, first: usize::MAX, node: d.node, item: x.item, kills: false, by: Some((d.owner, d.item, x.moved)) }
+                Def { owner: x.owner, root, first: usize::MAX, node: d.node, item: x.item, kills: false, at: bytes_there(&model.programs[x.owner], x.item, x.moved, d.at), sets: false, by: Some((d.owner, d.item, x.moved)) }
             })
         })
         .collect();
@@ -737,37 +868,28 @@ fn reaches(model: &Model, q: usize, cfg: &Cfg, list: &[(usize, &Use)], (shared, 
     if defs.is_empty() || reads.is_empty() {
         return BTreeSet::new();
     }
-    // The range of the writes of each storage.
-    let mut storage: HashMap<(usize, usize), (usize, usize)> = HashMap::new();
-    for (d, def) in defs.iter().enumerate() {
-        storage.entry((def.owner, def.root)).and_modify(|r| r.1 = d + 1).or_insert((d, d + 1));
-    }
+    let pieces = Bits::new(&defs);
+    let storage = &pieces.storage;
     // The last nodes are from the end of one call to the start of the next, one for each entry.
     let next_calls: Vec<(usize, StepId)> = model.programs[q].flow.entries.iter().enumerate().map(|(i, &e)| (cfg.nodes.len() + i, e)).collect();
     let n = cfg.nodes.len() + next_calls.len();
     let mut gen: Vec<Vec<usize>> = vec![Vec::new(); n];
     let mut kill: Vec<Vec<(usize, usize)>> = vec![Vec::new(); n];
-    for (d, def) in defs.iter().enumerate() {
-        gen[def.node].push(d);
-        if def.kills {
-            // The writes of the item and of the items in it. Those of the same node are in
-            // `gen` as well, which wins.
-            let (lo, hi) = storage[&(def.owner, def.root)];
-            let end = spans_of[&def.owner][def.item].1;
-            let range = &defs[lo..hi];
-            let from = lo + range.partition_point(|e| e.first < def.first);
-            let to = lo + range.partition_point(|e| e.first < end);
-            kill[def.node].push((from, to));
-        }
+    for (bit, &(d, _)) in pieces.list.iter().enumerate() {
+        gen[defs[d].node].push(bit);
+    }
+    // Those of the same node are in `gen` as well, which wins.
+    for def in &defs {
+        pieces.ended(&defs, def, &spans_of, &mut kill[def.node]);
     }
     for (node, x) in cfg.nodes.iter().enumerate() {
         let Node::Statement(step) = *x else { continue };
-        for (lo, hi) in addresses.renewed(q, step).filter_map(|record| storage.get(&record)) {
-            kill[node].push((*lo, lo + defs[*lo..*hi].partition_point(|e| e.first < usize::MAX)));
+        for range in addresses.renewed(q, step).filter_map(|record| storage.get(&record)) {
+            runs_of((range.from..range.to).filter(|&bit| defs[pieces.list[bit].0].by.is_none()), &mut kill[node]);
         }
     }
     for &(next_call, entry) in &next_calls {
-        kill[next_call].extend(storage.iter().filter(|((owner, root), _)| !again.is_kept(model, *owner, *root, entry)).map(|(_, range)| *range));
+        kill[next_call].extend(storage.iter().filter(|((owner, root), _)| !again.is_kept(model, *owner, *root, entry)).map(|(_, range)| (range.from, range.to)));
     }
     let mut preds: Vec<Vec<usize>> = vec![Vec::new(); n];
     let mut succs: Vec<Vec<usize>> = vec![Vec::new(); n];
@@ -817,83 +939,194 @@ fn reaches(model: &Model, q: usize, cfg: &Cfg, list: &[(usize, &Use)], (shared, 
     for (i, &x) in order.iter().enumerate() {
         rank[x] = i;
     }
-    let words = defs.len().div_ceil(64);
-    let set = |bits: &mut [u64], i: usize| bits[i / 64] |= 1 << (i % 64);
-    let mut out: Vec<Vec<u64>> = (0..n)
-        .map(|x| {
-            let mut bits = vec![0u64; words];
-            gen[x].iter().for_each(|&d| set(&mut bits, d));
-            bits
-        })
-        .collect();
-    let mut queued = vec![true; n];
-    let mut scratch = vec![0u64; words];
-    // Whole passes in this order, until nothing changes. A node behind waits for the next pass:
-    // the end of a paragraph which thousands of statements perform is computed once in a pass,
-    // not once for each of them.
-    let mut again = true;
-    while std::mem::take(&mut again) {
-        for (r, &x) in order.iter().enumerate() {
-            if !std::mem::take(&mut queued[x]) {
-                continue;
-            }
-            scratch.iter_mut().for_each(|w| *w = 0);
-            for &p in &preds[x] {
-                for (w, v) in scratch.iter_mut().zip(&out[p]) {
-                    *w |= v;
-                }
-            }
-            for &(from, to) in &kill[x] {
-                clear_bits(&mut scratch, from, to);
-            }
-            gen[x].iter().for_each(|&d| set(&mut scratch, d));
-            if scratch != out[x] {
-                std::mem::swap(&mut out[x], &mut scratch);
-                for &s in &succs[x] {
-                    queued[s] = true;
-                    again |= rank[s] <= r;
-                }
-            }
-        }
-    }
+    let words = pieces.list.len().div_ceil(64);
+    let most = (MOST_WORDS / n.max(1)).max(1);
     let statement = |node: usize| cfg.of_node(cfg.nodes[node]);
     let mut share: HashMap<(usize, usize, usize), bool> = HashMap::new();
     let mut pairs: BTreeSet<(usize, usize, usize, usize)> = BTreeSet::new();
-    for &(node, owner, item) in &reads {
-        if statement(node).is_none() {
-            continue;
+    for chunk in (0..words).step_by(most) {
+        let words = most.min(words - chunk);
+        // The bits of this round, counted from its first one.
+        let (first_bit, last_bit) = (chunk * 64, (chunk + words) * 64);
+        let gen: Vec<Vec<usize>> = gen.iter().map(|all| all.iter().filter(|&&b| (first_bit..last_bit).contains(&b)).map(|b| b - first_bit).collect()).collect();
+        let kill: Vec<Vec<(usize, usize)>> = kill
+            .iter()
+            .map(|all| all.iter().map(|&(from, to)| (from.max(first_bit), to.min(last_bit))).filter(|(from, to)| from < to).map(|(from, to)| (from - first_bit, to - first_bit)).collect())
+            .collect();
+        let set = |bits: &mut [u64], i: usize| bits[i / 64] |= 1 << (i % 64);
+        let mut out: Vec<Vec<u64>> = (0..n)
+            .map(|x| {
+                let mut bits = vec![0u64; words];
+                gen[x].iter().for_each(|&d| set(&mut bits, d));
+                bits
+            })
+            .collect();
+        let mut queued = vec![true; n];
+        let mut scratch = vec![0u64; words];
+        // Whole passes in this order, until nothing changes. A node behind waits for the next pass:
+        // the end of a paragraph which thousands of statements perform is computed once in a pass,
+        // not once for each of them.
+        let mut again = true;
+        while std::mem::take(&mut again) {
+            for (r, &x) in order.iter().enumerate() {
+                if !std::mem::take(&mut queued[x]) {
+                    continue;
+                }
+                scratch.iter_mut().for_each(|w| *w = 0);
+                for &p in &preds[x] {
+                    for (w, v) in scratch.iter_mut().zip(&out[p]) {
+                        *w |= v;
+                    }
+                }
+                for &(from, to) in &kill[x] {
+                    clear_bits(&mut scratch, from, to);
+                }
+                gen[x].iter().for_each(|&d| set(&mut scratch, d));
+                if scratch != out[x] {
+                    std::mem::swap(&mut out[x], &mut scratch);
+                    for &s in &succs[x] {
+                        queued[s] = true;
+                        again |= rank[s] <= r;
+                    }
+                }
+            }
         }
-        let p = &model.programs[owner];
-        let root = storage_root(p, item);
-        // Its own storage, and that of the items whose address it has.
-        for place in std::iter::once(None).chain(stands_for(node, (owner, root)).map(Some)) {
-            let at = place.map_or((owner, root), |x| (x.owner, storage_root(&model.programs[x.owner], x.item)));
-            let Some(&(lo, hi)) = storage.get(&at) else { continue };
-            for w in lo / 64..hi.div_ceil(64) {
-                let mut bits = preds[node].iter().fold(0u64, |acc, &x| acc | out[x][w]);
-                while bits != 0 {
-                    let d = w * 64 + bits.trailing_zeros() as usize;
-                    bits &= bits - 1;
-                    if d < lo || d >= hi {
+        for &(node, owner, item, read) in &reads {
+            if statement(node).is_none() {
+                continue;
+            }
+            let p = &model.programs[owner];
+            let root = storage_root(p, item);
+            // Its own storage, and that of the items whose address it has.
+            for place in std::iter::once(None).chain(stands_for(node, (owner, root)).map(Some)) {
+                let at = place.map_or((owner, root), |x| (x.owner, storage_root(&model.programs[x.owner], x.item)));
+                let read = place.map_or(read, |x| bytes_there(&model.programs[x.owner], x.item, x.moved, read));
+                for (lo, hi) in pieces.of_read(at, read) {
+                    let (lo, hi) = (lo.max(first_bit), hi.min(last_bit));
+                    if lo >= hi {
                         continue;
                     }
-                    let def = &defs[d];
-                    let meets = match (place, def.by) {
-                        (None, None) => *share.entry((owner, def.item, item)).or_insert_with(|| share_storage(p, def.item, item)),
-                        _ => {
-                            let written = bytes(model, def.owner, def.item, def.by);
-                            let read = bytes(model, at.0, place.map_or(item, |x| x.item), place.map(|x| (owner, item, x.moved)));
-                            !matches!((written, read), (Some(a), Some(b)) if a.1 <= b.0 || b.1 <= a.0)
+                    for w in lo / 64..hi.div_ceil(64) {
+                        let mut bits = preds[node].iter().fold(0u64, |acc, &x| acc | out[x][w - chunk]);
+                        while bits != 0 {
+                            let bit = w * 64 + bits.trailing_zeros() as usize;
+                            bits &= bits - 1;
+                            if bit < lo || bit >= hi {
+                                continue;
+                            }
+                            let (d, written) = pieces.list[bit];
+                            let def = &defs[d];
+                            // Items of one table can lie between each other, so that their bytes alone do not tell.
+                            let shares = place.is_some() || def.by.is_some() || *share.entry((owner, def.item, item)).or_insert_with(|| share_storage(p, def.item, item));
+                            if shares && !matches!((written, read), (Some(a), Some(b)) if !meet(a, b)) {
+                                pairs.insert((def.node, node, owner, item));
+                            }
                         }
-                    };
-                    if meets {
-                        pairs.insert((def.node, node, owner, item));
                     }
                 }
             }
         }
     }
     pairs
+}
+
+/// The most words of bits which the data flow holds at a time, over all nodes: 256 MB.
+const MOST_WORDS: usize = 1 << 25;
+
+/// Adds numbers, which go up, as ranges.
+fn runs_of(numbers: impl Iterator<Item = usize>, out: &mut Vec<(usize, usize)>) {
+    let mut run: Option<(usize, usize)> = None;
+    for i in numbers {
+        match &mut run {
+            Some((_, to)) if *to == i => *to += 1,
+            _ => out.extend(run.replace((i, i + 1))),
+        }
+    }
+    out.extend(run);
+}
+
+/// The bits of one storage: first the pieces of writes with known bytes, by their section ([`Cuts`]), then, from `unknown` on,
+/// the writes of which the bytes are not known, by [`Def::first`].
+struct Range {
+    from: usize,
+    unknown: usize,
+    to: usize,
+    cuts: Cuts,
+    /// Where each section begins, and at last `unknown`.
+    sections: Vec<usize>,
+}
+
+/// The writes cut into pieces, a bit each: the number of the write, and the bytes of the piece.
+struct Bits {
+    list: Vec<(usize, Option<Bytes>)>,
+    storage: HashMap<(usize, usize), Range>,
+}
+
+impl Bits {
+    /// `defs`: sorted.
+    fn new(defs: &[Def]) -> Bits {
+        let (mut list, mut storage) = (Vec::new(), HashMap::new());
+        let mut start = 0;
+        for all in defs.chunk_by(|a, b| (a.owner, a.root) == (b.owner, b.root)) {
+            let from = list.len();
+            let cuts = Cuts::new(all.iter().filter(|d| d.sets).filter_map(|d| d.at));
+            let mut known: Vec<(usize, usize, Bytes)> = Vec::new();
+            for (i, def) in all.iter().enumerate() {
+                if let Some(at) = def.at {
+                    let (first, end) = cuts.sections(at);
+                    known.extend((first..end).map(|section| (section, start + i, cuts.within(section, at))));
+                }
+            }
+            known.sort_unstable();
+            let last = known.last().map_or(0, |k| k.0 + 1);
+            let sections = (0..=last).map(|section| from + known.partition_point(|k| k.0 < section)).collect();
+            list.extend(known.into_iter().map(|(_, d, bytes)| (d, Some(bytes))));
+            let unknown = list.len();
+            list.extend(all.iter().enumerate().filter(|(_, d)| d.at.is_none()).map(|(i, _)| (start + i, None)));
+            storage.insert((all[0].owner, all[0].root), Range { from, unknown, to: list.len(), cuts, sections });
+            start += all.len();
+        }
+        Bits { list, storage }
+    }
+
+    /// The bits of the pieces with some of these bytes. A piece of the first or the last section may have others.
+    fn sections(range: &Range, at: Bytes) -> (usize, usize) {
+        let (first, end) = range.cuts.sections(at);
+        let of = |section: usize| range.sections.get(section).copied().unwrap_or(range.unknown);
+        (of(first), of(end))
+    }
+
+    /// The bits which a read of these bytes looks at.
+    fn of_read(&self, storage: (usize, usize), at: Option<Bytes>) -> Vec<(usize, usize)> {
+        let Some(range) = self.storage.get(&storage) else { return Vec::new() };
+        match at {
+            Some(at) => vec![Bits::sections(range, at), (range.unknown, range.to)],
+            None => vec![(range.from, range.to)],
+        }
+    }
+
+    /// The bits which a write ends: the pieces in its bytes, if it gives all of them a value; and what is written to the item
+    /// and the items in it at bytes which are not known, if it gives all of the item one.
+    fn ended(&self, defs: &[Def], def: &Def, spans_of: &HashMap<usize, Vec<(usize, usize)>>, out: &mut Vec<(usize, usize)>) {
+        let range = &self.storage[&(def.owner, def.root)];
+        if let Some(at) = def.at.filter(|_| def.sets) {
+            out.push(Bits::sections(range, at));
+        }
+        if !def.kills {
+            return;
+        }
+        let end = spans_of[&def.owner][def.item].1;
+        let unknown = &self.list[range.unknown..range.to];
+        let below = |first: usize| range.unknown + unknown.partition_point(|&(d, _)| defs[d].first < first);
+        out.push((below(def.first), below(end)));
+        if !def.sets {
+            let inside = |&bit: &usize| {
+                let e = &defs[self.list[bit].0];
+                e.by.is_none() && (def.first..end).contains(&e.first)
+            };
+            runs_of((range.from..range.unknown).filter(inside), out);
+        }
+    }
 }
 
 /// The sets of writes of a unit which have an id: each id with the item and the writes, sorted,

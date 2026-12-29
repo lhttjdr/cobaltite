@@ -703,6 +703,15 @@ The CALL statement of the 標準仕様編 (10.8.4) is still not to be had, but 2
 - **ARITH(EXTEND), what is told.** Programming Guide of 6.4, pp. 794-800, "Intermediate results and arithmetic precision" and "Floating-point data and intermediate results": in extended mode single precision "if all receivers and operands are COMP-1 data items and the expression contains no multiplication or exponentiation operations", long precision if they are COMP-1 or COMP-2 with at least one COMP-2 and no such operations, "in all other cases, extended precision"; in compatibility mode single precision on the same condition and long precision otherwise. So those two cases are computed alike with either option, which Cobaltite executes.
 - **ARITH(EXTEND), not told.** How many hexadecimal digits each extended-precision operation keeps and how it rounds to them; how many digits a fixed-point receiver gets ("Conversions and precision" has 9 for COMP-1 and 18 for COMP-2 only); the results of the floating-point functions in extended precision. Searched as above; the Principles of Operation (SA22-7832-13) describes the instructions, not which ones the compiler uses.
 - **GnuCOBOL CALLFH, measured with cobc 3.2** (Windows MSYS2 build): `cobc -C` with `$SET CALLFH`, `CALLFH"EXTFH"`, `CALLFH(EXTFH)`, `CALL-FH "EXTFH"` and `>>SET CALLFH"EXTFH"` generates no `cob_extfh_*` call, as without it, and so does `-fcallfh=EXTFH`; `CALLFH"MYFH"` and `CALLFH"extfh"` call that program for each OPEN, WRITE, READ and CLOSE (`cob_extfh_open (MYFH, …)`), and linking fails without it. `NOCALLFH` does not undo an earlier handler. The GnuCOBOL 3.2 manual has only "-fcallfh=name specifies name to be used for I/O as external provided EXTFH interface module"; the test suite (`run_file.at`) compiles with `-fcallfh=EXTFH` "back to our own EXTFH entry point" and with a C handler `TSTFH`.
+- **GnuCOBOL: MOVE of characters to a number, measured with cobc 3.2** (`-std=default`, `ibm` and `mf` alike; 60 texts, 25 receivers; also `READ INTO`, `RETURN INTO`, `UNSTRING INTO`, `INITIALIZE REPLACING`, a part of an item and the result of a function).
+  - A number is made of digits with one sign before them and one decimal point. Spaces, X"09" to X"0D" and commas are dropped wherever they are; `DECIMAL-POINT IS COMMA` changes the two marks, for the statements of the program which has the clause: in a run of programs with and without it each has its own, also after a `CALL` and in a contained program.
+  - Any other character, a second sign or point, or a sign after a digit or the point gives 0 in `COMP-3`, `COMP-6`, `COMP`, `COMP-5`, `COMP-X`, `BINARY-LONG`, items with decimals and numeric-edited items.
+  - In an integer of `USAGE DISPLAY` such text gives its first digits (`12-`: 12), 0 (`1-2`: 0) or the last ones in a shorter item (`r012` to `99`: 12). No rule was found which explains all of them, so it is refused.
+  - `COMP-1` and `COMP-2` take the last four bits of each character as a digit (`1.5 `: 2450).
+  - A nonnumeric literal which is not all digits is put as it is into an integer of `USAGE DISPLAY` (`-5` to `9(4)`: `00-5`), and gives other digits in `COMP-3` and `COMP-6`.
+  - More than 38 digits: the last 38 before the point count.
+  - `RETURN-CODE` and `SORT-RETURN` take an alphanumeric item of up to 9 characters digit by digit, the last four bits of each character (`X(5)` with `12`: 12000; `-3`: 133000; `1.5`: 24500), also one with `JUSTIFIED` or in a table. From 10 characters on, and for the result of a function, the rule above counts. A part of an item of up to 9 characters gives as many characters as the whole item has, from the start of the part, also those behind the item (`X(5)` with `12`, `(1:2)`: 12000, `(2:3)`: 20000). A literal gives the sum of its character codes less 48, each by its place (`-3`: -27, `1.5`: 85). A group gives its bytes.
+  - The result of a character function with a numeric item as its first argument keeps the description of that item, not that of its characters: `PIC S9(3)` with -45 gives 45 with `UPPER-CASE`, -45 with `TRIM` and 540 with `REVERSE` in `COMP-5`, and 40 with `UPPER-CASE` in an integer of `USAGE DISPLAY`. No rule was found for the signs. Without a sign the number is that of the characters. A numeric-edited item gives the number which it shows: `ZZ9-` with -45 gives -45 with `UPPER-CASE` and `TRIM`, `-ZZ9` -54 with `REVERSE`, and `$ZZ9`, `***9` and `ZZ9/9` give 45 with `TRIM`; but `ZZ9CR` gives 45 with `LOWER-CASE`, and `ZZ9DB` 45 with each. Where the item has only digits, spaces, commas and the point of its number, that is the number of the characters.
 - **GnuCOBOL REMOVE, measured with cobc 3.2.** Any `$SET REMOVE` ("TITLE", (TITLE), a word which is not reserved; `-std=default`, `mf`, `ibm`) ends cobc with status 127 and no message on Windows, and with "unknown (signal)" and a floating point exception on Linux (EC2 build). The manual does not describe REMOVE (only `-fno-reserved=word`); `syn_misc.at` calls the form valid, in a test whose compile fails for other lines.
 
 ## Separators of literals: spaces around `&`, the other vendors (T0321, 2026-12-23)
@@ -1559,7 +1568,7 @@ Question: what `EXECUTE ... USING` gives when it has fewer or more host variable
 Local `reference/oracle/` (text from `pdftotext`, HTML grepped):
 
 - Pro\*COBOL guides 8.0.5, 8.1.5, 8.1.6, 9.0, 9.2, 10.1, 10.2, 11.1, 11.2, 12.1, 12.2, 18, 19, 20, 21, 23 and 26: "Every place-holder in the dynamic SQL statement after PREPARE must correspond to a host variable in the USING clause" (10.2, 9-11), not what happens otherwise. None names ORA-01006 or ORA-01008.
-- The same guides on one host variable for several place-holders of a block: "each appearance must correspond to a host variable in the USING clause" and "output (column) values are assigned to output host variables" (10.2, 9-22); an example gives one host table for two parameters IN, `USING :INTTAB, :II, :INTTAB` (6-14; the same in 11.1 to 26). So a place-holder which the block only reads gives no value, and one which it writes gives its own (PST-239, PST-269 to PST-271, PST-276). Nothing on which value the host variable keeps where the block writes two: refused (`USQ125`, PST-262, PST-265, PST-272 to PST-275).
+- The same guides on one host variable for several place-holders of a block: "each appearance must correspond to a host variable in the USING clause" and "output (column) values are assigned to output host variables" (10.2, 9-22); an example gives one host table for two parameters IN, `USING :INTTAB, :II, :INTTAB` (6-14; the same in 11.1 to 26). So a place-holder which the block only reads gives no value, and one which it writes gives its own (PST-239, PST-269 to PST-271, PST-274, PST-276, PST-279). Nothing on which value the host variable keeps where the block writes two: refused (`USQ125`, PST-262, PST-265, PST-272, PST-273, PST-275, PST-277, PST-278).
 - Table 8-4 of the same guides: SQLSTATE 07001 "using clause does not match parameter specs", without an error number (10.2, 8-23).
 - Database Error Messages 19: ORA-01008 "not all variables bound" (72-15), ORA-01006 "bind variable does not exist" (72-14), which "may also be caused by a mismatch between a Precompiler program and the related library, SQLLIB". No SQL-02xxx is of the number of host variables.
 - Precompiler guide 1.8: the same rule and the same 07001 without a number.
@@ -1622,6 +1631,71 @@ Question: what OPEN of a cursor which is open at another connection gives with M
 - Pro\*COBOL Programmer's Guide 10.2, 3-6 (the same in 19 and 26): such an OPEN "is illegal because emp_cursor is still open", with no error and no mode; 14-22, MODE; Table 8-4 (8-24 and 8-27) has a SQLSTATE for each of the two errors. For Methods 2 to 4 AT is only in DECLARE STATEMENT (3-6, 9-21); nothing on an EXECUTE after the host variable of AT has changed. Searched as well: Pro\*C/C++ 19 and 26, Precompilers 1.8, chapter 8, Pro\*COBOL 8.0.3, chapter 9.
 - Whether a cursor is closed by REQUEST BEGIN or REQUEST END: Pro\*COBOL 26, 5.10, tells of the connection and of an uncommitted transaction, which REQUEST END rolls back, not of cursors; the other guides do not have the statements. COMMIT with MODE=ANSI14 is the point USQ080.
 - The web, without a browser, as none starts on the machine of the search: Yahoo! JAPAN in English, Japanese and Chinese gave the message pages of Oracle, guides of other vendors, and one report on Pro\*C (mozi.tistory.com/156): a statement executed without AT, where the program had connected only with AT, ended with SQL-02122, and AT at the EXECUTE corrected it. It is a report on one program, no page of the vendor, so it settles nothing; it does show that an EXECUTE elsewhere is not simply done there.
+- Two reports of programs, neither a page of the vendor: the one above, and stackoverflow.com/questions/37280992, where the FETCH of a Pro\*C cursor declared AT a host variable gave -2122 though every cursor was closed; it has no answer.
+- The sample programs of `reference/oracle/procobol-samples` (7 to 10 and 12 use PREPARE) have one connection each, and so have the examples of dynamic SQL in the guides. The examples with AT (10.2, 3-6, 9-21, E-21; Precompilers 1.8, chapters 3 and 10) prepare and execute at one database.
+
+## Pro\*COBOL: EXECUTE after COMMIT without a new PREPARE, with MODE=ANSI
+
+Question: whether a prepared statement has to be prepared again after COMMIT or ROLLBACK with MODE=ANSI, and what EXECUTE gives where it is not. The guides imply the first for Method 2 from 8.1.6 on; no page tells the second.
+
+- "If you have not specified MODE=ANSI, you need not re-prepare the SQL statement after a COMMIT or ROLLBACK (unless you log off and reconnect)": Pro\*COBOL 8.1.6, 9.0, 9.2, 10.1, 10.2 (9-10), 11.1, 11.2, 12.1, 12.2, 18 to 21, 23 and 26, under "Using Method 2". It does not say that EXECUTE fails without it, nor with which error.
+- The same sentence without the condition: Pro\*COBOL 8.0.3, 8.0.5 (11-13, 11-14) and 8.1.5; Programmer's Guide to the Oracle Precompilers 1.8, chapter 10, and 19 and 26 (docs.oracle.com, zzpre, "Using Dynamic SQL"); Pro\*C/C++ 9.2, 19 and 26 (lnpcc, "Oracle Dynamic SQL"). These products have MODE=ANSI too.
+- The Japanese guides 10.1, 10.2, 11.2 to 20 and 26 have "MODE=ANSI と指定しなかった場合も", "also where MODE=ANSI is not specified", which makes no condition of it.
+- For every method: "A SQL statement is prepared only once, but can be executed any number of times" (10.2, E-55, PREPARE). It speaks for running, of an EXECUTE as of an OPEN, but names neither COMMIT nor MODE=ANSI.
+- Methods 3 and 4, queries: no sentence on COMMIT in any guide. "Re-open the cursor every time the value of a host variable changes, re-prepare the SQL statement ... if the SQL statement changes" (C-6). The same page has "the parsed statement is available until a CLOSE statement is executed", but with MODE=ANSI a cursor is always closed before it is opened again (C-6, 14-22), and the page has it opened again without a PREPARE. So an OPEN of a query after COMMIT runs. COMMIT with MODE=ANSI closes the cursors (3-11, 14-11), not the statements.
+- MODE=ANSI14 and ANSI13 are not in the condition: only MODE=ISO "is" MODE=ANSI (14-22), so they run.
+- Options: "because a prepared cursor must remain active, its link is maintained even when HOLD_CURSOR=NO" (C-8), which speaks for running and names no COMMIT. HOLD_CURSOR (14-16), CLOSE_ON_COMMIT (14-11) and MODE (14-22) say nothing on prepared statements. With RELEASE_CURSOR=YES the statement "has to be prepared again before each execution" (9-4), again without an error; Appendix C (C-8) has Oracle parse the statement again before it executes it.
+- Examples: no sample program and no example of the guides executes a prepared statement after a COMMIT. Sample program 7 says "A REPREPARE IS NOT NECESSARY" between two EXECUTE of one transaction; 10 and 12 prepare each text. None is precompiled with MODE=ANSI.
+- Database Error Messages 10.2 and 19: no message names a statement which a COMMIT ended. ORA-01003 is of a cursor without a parsed statement. ORA-02091 (10.2, 4-42; 19, 73-63) is "transaction rolled back", so a COMMIT which ends with it ended the transaction too.
+- Whether the MODE of the program with the COMMIT or that of the program with the EXECUTE counts: no page. A data definition statement "issues an implicit COMMIT statement before and after" itself (E-57).
+- That a database keeps a parsed statement after a COMMIT shows nothing of SQLLIB with MODE=ANSI, so it is no measurement of the point.
+- The web, without a browser, as none starts on the machine of the search: Yahoo! JAPAN in English, Japanese and Chinese gave the chapters above and pages on ORA-01003 of other products, none with EXECUTE after a COMMIT under MODE=ANSI. DuckDuckGo showed a challenge; Bing gave no result on it.
+
+## Pro\*COBOL: EXECUTE without a new PREPARE, with RELEASE_CURSOR=YES
+
+Question: what `EXECUTE` or `OPEN` of a statement gives which was executed with RELEASE_CURSOR=YES and not prepared again, and what HOLD_CURSOR changes. No page tells the first; HOLD_CURSOR changes nothing.
+
+- The need of another PREPARE: "This is not true when RELEASE_CURSOR=YES is also specified, because the statement has to be prepared again before each execution", Pro\*COBOL 8.1.6 (9-6) to 26 (10.2, 9-4), the Japanese editions 10.1 and 10.2 too. No page names an error for an EXECUTE without it.
+- Before: "parsed just once (unless you specify RELEASE_CURSOR=YES), but it can be executed many times", 8.0.3, 8.0.5 (11-6), 8.1.5 (9-6) and the Programmer's Guide to the Oracle Precompilers 1.8. The statement is parsed again there, and nothing is asked of the program.
+- Appendix C (10.2): with RELEASE_CURSOR=YES "the parsed statement" is lost after the execution (C-8); YES overrides HOLD_CURSOR=YES (Table C-1, C-9); "the parsed statement is available until a CLOSE statement is executed" (C-6).
+- The option inline: positional (14-6, 14-7), set before the statement is executed or before the cursor is opened (14-26). Pro\*C/C++ 9.2 says before CLOSE.
+- For running: "A SQL statement is prepared only once, but can be executed any number of times" (E-55), which does not name the option.
+- Samples and readme files: sample program 6 has RELEASE_CURSOR=YES, with EXECUTE IMMEDIATE only. No other has the option.
+- Database Error Messages 10.2 and 19: no message names the option. ORA-01003 is of a cursor without a parsed statement, ORA-01001 of an invalid cursor; no page ties one of them to this.
+- That a database executes a parsed statement again shows nothing of what SQLLIB does with the option, so it is no measurement of the point.
+- The web, in English, Japanese and Chinese, 2026-12-29, without a browser: `EXECUTE` again and `OPEN` after `CLOSE` with RELEASE_CURSOR=YES, with ORA-01001, ORA-01003, SQL-02114 and "no statement parsed". It gave the chapters of the guides on dynamic SQL and on the options, 8.0.4 to 26, with the two sentences above. No page of Oracle names an error for it.
+  - Read: a thread of comp.databases.oracle of 1996 on ORA-01003 in Pro\*C (orafaq.com), whose cause is an `OPEN` which failed and not the option.
+  - Not read: two threads of forums.oracle.com on ORA-01001 in Pro\*C (3269, 4583) did not answer, and the pages at chinaunix and csdn were empty or not available. By the text of the search, 3269 has "HOLD_CURSOR and RELEASE_CURSOR to YES and NO, no change", so its error does not come from the option.
+  - DuckDuckGo asked for a captcha.
+
+## Pro\*COBOL: EXECUTE and EXECUTE IMMEDIATE of a query
+
+Question: what the program gets when the statement of `EXECUTE` or `EXECUTE IMMEDIATE` is a query. No page tells.
+
+- The rule: "The SQL statement must not be a query (SELECT statement)" (10.2, 9-3, for Method 1, and the like for Method 2), "which cannot be a query" (9-6, 9-10), "EXECUTE can be used for non-queries with Method 4" (9-21), and a DELETE, INSERT, UPDATE or a block in the reference (E-29, E-31, E-32). The same in Pro\*COBOL 8.0.3 to 26, the Japanese editions 10.1 and 10.2, the Programmer's Guide to the Oracle Precompilers 1.8, 19 and 26 and Pro\*C/C++ 9.2, 19 and 26. None names an error or a result.
+- Readme files and release notes of Pro\*COBOL (1.8 to 23): on `EXECUTE IMMEDIATE` only bug 414298, the rows processed of CREATE TABLE ... AS SELECT.
+- Samples: 6 (`EXECUTE IMMEDIATE`) and 7 (`EXECUTE`) execute CREATE, INSERT, DROP and DELETE; 8, 10 and 12 use a cursor for a query.
+- Database Error Messages 8.0.5, 10.2 and 19: no SQL-02nnn is of it. ORA-24374, "define not done before fetch or execute and fetch", is of a program of OCI which executes a query with a row count and has defined no output variables; whether SQLLIB does so is not told.
+- A database which executes a query without a fetch shows nothing of what SQLLIB does, so it is no measurement of the point.
+- The web, without a browser, 2026-12-29, in English, Japanese and Chinese:
+  - Yahoo! JAPAN: the chapters of the guides, pages on PL/SQL, a Japanese page on Pro\*C (uralowl.my.coocan.jp, which has the rule only), the readme of Pro\*C 11.1 and GaussDB; none tells the result. A thread of Stack Overflow (30213146) did not open (403).
+  - Bing gave pages which have nothing to do with the question; Google gave no result to read; DuckDuckGo asked for a captcha.
+  - A web search tool, two queries in English and one in Japanese (`EXECUTE IMMEDIATE` and a prepared `EXECUTE` of a SELECT, SQLCODE, methods 1 and 2): the guides of Oracle only (Pro\*C 8.1.5 to 26, Pro\*COBOL 8.0 to 26, Oracle Precompilers 21, Japanese 12.1). All say that the statement must not be a query, none what happens; no thread of a forum.
+
+## Pro\*COBOL: EXECUTE with tables and single items in USING
+
+Question: what `EXECUTE ... USING` does when only some of its host variables are tables, without `ARRAYLEN ... EXECUTE`. The guides say that it must not be, and none says what happens then.
+
+- The rule in the entry of EXECUTE: "The host and indicator variables must be either all scalars or all arrays", in every guide of Pro\*COBOL from 8.0.3 to 26 (10.2, E-30) and in the Japanese editions.
+- Chapter 9: "If one of the host variables in the USING clause is an array, all must be arrays. Otherwise, only one record is then processed", 8.1.6 to 26 (10.2, 9-11). The guides 8.0.3, 8.0.5 and 8.1.5, the Oracle Precompilers 1.8, 19 and 26 and Pro\*C/C++ 9.2, 19 and 26 have the first sentence only. The second sentence has two readings, and neither settles the point:
+  - with tables beside single items one record is processed; then no page tells of which element of the tables;
+  - with single items only, so with no table, one record is processed; then 9-11 says nothing of a mix.
+- For running: in VALUES of INSERT and the like the mix "causes only the first element of any host table to be processed" (10.2, 7-10), of static statements.
+- Samples: `EXECUTE ... USING` is in sample program 7 only, with single items.
+- The web, 2026-12-29, in English, Japanese and Chinese, by the result pages of the search engines and not in a real browser, as none was connected on the machine of the search:
+  - Yahoo! JAPAN gave the chapters of the guides and pages on Pro\*C. Read: the chapters of Pro\*C and Pro\*COBOL 19 in Japanese and of 11.1, uralowl.my.coocan.jp, ranger.uta.edu, PolarDB (help.aliyun.com) and cnblogs.com; none has more than the guides. A thread of Stack Overflow (1749691) did not open (403), and a page of juejin.cn came without its text.
+  - Bing and Google gave no result to read; DuckDuckGo asked for a captcha.
+  - Another search without a browser: [chapter 8 of the Pro\*C/C++ guide 9.2](https://docs.oracle.com/cd/B10500_01/appdev.920/a97269/pc_08arr.htm), "If any of the host variables is an array, all must be arrays", of the clauses VALUES, SET, INTO and WHERE; nothing on USING, nor on what a mix does. No post of Oracle staff.
 
 ## Pro\*COBOL: OPEN and FETCH of a cursor whose statement is no query
 
@@ -1742,6 +1816,7 @@ The filename mapping applies to the name which `ASSIGN-PRINTER()` takes from the
 
 The pages tell how a pipe is named and opened, and the status 9/042 of a write to a process which has ended. None tells the status of `OPEN` in another mode (`UFI019`), what `CLOSE` gives for a command which failed (`UFI020`), what the marker `X"1A"` does on UNIX (`UFI021`), `REWRITE` on a two-way pipe (`UFI022`), or whether `ASSIGN-PRINTER()` names the file of `PRINTER-1` (`UFI023`).
 
+- A pipe left open at the end of the run or at `CANCEL`: HRLHLHPDFC06 (`STOP RUN`) and HRLHLHPDF805 (`CANCEL`) of Enterprise Developer 2.1 execute "an implicit CLOSE statement without any optional phrases" for each open file, and no `USE` procedure. So `UFI020` is reached there as at `CLOSE`; no page tells of the exit code there either.
 - Local manuals (`reference/micro-focus/`, all sets), for `Setting Up Pipes`, `パイプ`, `broken pipe`, `popen` and `PRINTER-1`:
   - BKFHFHNAMES012 of Visual COBOL 2.3 Update 2: a name can start another process, for LINE SEQUENTIAL and RECORD SEQUENTIAL files.
   - fhname of Net Express 3.0, 3.1, 4.0 and 5.0 and Server Express 1.0, 2.0, 2.2, 4.0 SP2, 5.0 and 5.1, and BKFHFHNAME of Enterprise Developer 2.1 to 2.3 Update 1: the three pipes. The two-way example of Server Express 1.0 and 2.0 is `"| sort"` without a marker, that of 2.2 `"| cat"`, the later ones sort with `x"1a"`.
@@ -1927,6 +2002,74 @@ The manuals settle who can open a file together with whom, by `LOCK MODE`, `SHAR
   - Google answered with a CAPTCHA (429) and DuckDuckGo with a bot challenge. Neither was gone round.
   - 404 at amc.rocketsoftware.co.jp: the seven how-to pages on file sharing (VC23U2, VC110, ED60) and NX50/rhexfh1w.htm. The copies on microfocus.com deny access.
 - Not searched: the Level II manuals (PDF); `reference/microsoft` in depth.
+
+<a id="mf-line-sequential-advancing"></a>
+
+## Micro Focus: WRITE ADVANCING of a line sequential file
+
+Which bytes `WRITE ... ADVANCING` writes to a file which is `LINE SEQUENTIAL`, from Object COBOL 4.1 on.
+
+- **Settled: `BEFORE ADVANCING 1 LINE`, and on UNIX `BEFORE ADVANCING n LINES` with 2 or more.** HRLHLHPDFC0E has format 1 of `WRITE` for line sequential files too, and without the phrase it is as `BEFORE ADVANCING 1 LINE`. On UNIX the end of a line and the line feed are the same character, x"0A", so n lines are n of them.
+- **Open: `BEFORE ADVANCING n LINES` with 2 or more on Windows** (`UFI042`): whether the empty lines have x"0D0A" or x"0A".
+  - COBOL for UNIX 5.0 (system-reference-2-54) counts these phrases among those which add control characters, and has x"0D0A" as the delimiter on DOS, Windows and OS/2.
+  - `fhorgs` of Net Express 3.0 has x"0A" for each line of a printer sequential file, which is another kind of file.
+  - It can be seen in the bytes of the file, and by a program which reads it.
+- **Settled: every record gets its delimiter, whatever the phrase.** COBOL for UNIX 5.0 (system-reference-2-54, "Line Sequential Organization"): "A record delimiter is written after every record", and "Inclusion of ADVANCING phrases other than BEFORE 1 causes control characters in addition to the delimiter to be output".
+- **Open: which control characters `AFTER ADVANCING`, `PAGE` and 0 lines add, how many and where** (`UFI042`).
+  - By the page `AFTER ADVANCING 1 LINE` adds at least one, so it is not the same as `BEFORE ADVANCING 1 LINE`; the number is not told.
+  - Not told either: whether x"0C" of `BEFORE ADVANCING PAGE` comes before or after the delimiter, and what 0 lines add.
+- **COBOL 3.2 does not have the phrase for such a file.** `file.1` (COBOL 3.2, Sun) and `file` (3.2.20, DG/UX): "A line sequential file must not be described as a printer destined file and must not use the BEFORE or AFTER clause in the WRITE statement." It is refused there, and in the versions before, which have no page.
+
+Searched:
+
+- All pages of `reference/micro-focus`, as text, for `ADVANCING` close to `line sequential`, line feed, carriage return and form feed, in English and Japanese. The pages on file formats (file.1 of COBOL 3.2, fhorgs, BKFHFHORGS) tell x"0A", x"0C", x"0B" and x"0D" for printer sequential files only. HRLHLHPDF205: `FORMFEED` inserts x"0C" and `TAB` x"0B" "in the output record as appropriate".
+- The run-time switch L2 (Server Express 5.1 WrapPack 2, Visual COBOL Development Hub 7.0, Visual COBOL 7.0 for Visual Studio 2019, docs.rocketsoftware.com): it is for "correctly reading files written using a WRITE ... AFTER ADVANCING statement", with x"0A" as the end on UNIX and x"0D0A" on Windows. What is written is not told.
+- Programs as examples: the pages of `reference/micro-focus`, the class library of Personal COBOL 1.1 and the samples of Pro*COBOL have none with `WRITE ... AFTER` or `BEFORE`. The public samples of the vendor on GitHub (BankDemo, Airport, COBOL, Dialog System, Rocket Unit Testing Framework, Visual COBOL, Book) have one, `mfjdem12.cbl`, whose file is not line sequential.
+- X-COBOL (Zenodo 7968845, 930 programs): six programs of others write a line sequential file so. That shows the form is in use, not its bytes.
+- docs.rocketsoftware.com and Yahoo! JAPAN, in English and Japanese: nothing on the bytes. Bing and DuckDuckGo gave no readable result.
+
+<a id="mf-sort-use-procedures"></a>
+
+## Micro Focus: USE procedures of SORT and MERGE
+
+Whether `SORT` and `MERGE` execute the `USE` procedures for the files of `USING` and `GIVING`, and what follows them.
+
+- **Settled: they are executed.** HRLHLHPDFC04 (`SORT`) and HRLHLHPDFA01 (`MERGE`), in the editions from COBOL for UNIX 5.0 on, and X3.23-1985 (XI-11, XI-19): the implicit statements are done so that "any associated USE AFTER EXCEPTION procedures are executed".
+- **Settled: a `WRITE` beyond the boundaries of a file of `GIVING`.** After the procedure nothing more is written to it, and it is closed as by `CLOSE` (the same pages).
+- **Settled: a `SORT` goes on after the procedure**, also if that sets `SORT-RETURN` to 16, up to the next record: "You can set the SORT-RETURN special register to 16 in an error declarative or input/output procedure to terminate a sort operation before all records are processed. The operation is terminated on the next RETURN or RELEASE statement" (HRLHLHPDFC04). An error declarative of a file of `USING` or `GIVING` has no such statement of its own, so those which the `SORT` does itself count: the records of `USING` are "released to the sort operation", those of `GIVING` "returned and written to the file". With a file whose `OPEN` or `CLOSE` failed nothing is left to do.
+- **Open** (`UFI043`): what becomes of a file whose `READ` or `WRITE` failed, and how a `MERGE` goes on, whose page has `SORT-RETURN` for the output procedure only (HRLHLHPDFA01).
+  - The draft of ISO/IEC 1989 of 2001 says of the standard of 1985 that it "did not define the behavior in many error cases".
+  - The drafts of 2001 to 2010 have two rules for `GIVING`: `MERGE` leaves the file out, `SORT` ends. They are no evidence for Micro Focus.
+
+<a id="mf-sort-return-at-the-end"></a>
+
+## Micro Focus: 16 in SORT-RETURN when no RELEASE or RETURN is left
+
+What `SORT` and `MERGE` do when the program sets 16 in a `USE` procedure for the last file of `GIVING`, or in an `OUTPUT PROCEDURE` after its last `RETURN`.
+
+- **Settled: where 16 ends the operation.** "On the next RETURN or RELEASE statement" (HRLHLHPDFC04; `RETURN` only for `MERGE`, HRLHLHPDFA01), "after the next RELEASE or RETURN" (HRLHLHCLANU020).
+- **Open: what follows if there is none** (`UFI060`). `SORT-RETURN` "contains a return code of 0 (successful) or 16 (unsuccessful) at the completion of a sort operation"; whether a 16 of the program stays there is not told.
+
+Searched:
+
+- All pages of `reference/micro-focus` which name `SORT-RETURN`, in English and Japanese, from COBOL for UNIX 5.0 to Visual COBOL 12.0: the pages of `SORT`, `MERGE` and the special registers have the same sentences in each, the others only list the word. The chapters on the sort handler (`fhsort`, BKFHFHSORT) do not name it.
+- Programs as examples: none in `reference/micro-focus`, the class library of Personal COBOL 1.1 or the samples of Pro*COBOL uses `SORT-RETURN`.
+- Web, in English, Japanese and Chinese, for `SORT-RETURN` with 16, `GIVING` and Micro Focus, also only on docs.rocketsoftware.com, community.rocketsoftware.com, amc.rocketsoftware.co.jp and GitHub: Yahoo! JAPAN gave the same pages and those of IBM and GnuCOBOL. DuckDuckGo asked for a check and Bing gave no readable list. No browser was there.
+
+<a id="mf-use-second-open"></a>
+
+## Micro Focus: USE for the OPEN of a file which is open
+
+Which `USE` procedure for a mode an `OPEN` needs whose file is open already in another mode.
+
+- **Settled: one for either mode is for the file.** X3.23-1985, VII-51, general rule 5: it is for the files open in the mode "or in the process of being opened in" it. The one for the new mode is executed if it is the only one.
+- **Open: which one runs if a program has both** (`UFI044`). HRLHLHPDFC0C (`USE`) and HRLHLHPDFA07 (`OPEN`) do not tell the files. IBM Enterprise COBOL for z/OS 3.2 (Language Reference, page 497) and the drafts of ISO/IEC 1989 of 2001, 2009 and 2010 have the same rule and no order.
+
+Searched for both questions:
+
+- All pages of `reference/micro-focus` and `reference/ibm` as text, and the folders of Acucobol, Fujitsu, Hitachi and Oracle: only the pages of the statements, and one example of `USE` in the ACUCOBOL manual without `SORT` and without a second `OPEN`.
+- Programs as examples: the public samples of the vendor on GitHub (Airport, BankDemo, Book, COBOL, Dialog System, Visual COBOL, Rocket Unit Testing Framework) and X-COBOL (Zenodo 7968845): none has a `USE` procedure with `SORT USING` or `GIVING`, or with a second `OPEN`.
+- The web in English, Japanese and Chinese: Yahoo! JAPAN gave the text of IBM and older manuals, community.rocketsoftware.com nothing. Bing and DuckDuckGo gave no usable result, and Google asked for a captcha.
 
 <a id="mf-read-previous"></a>
 
@@ -2382,3 +2525,129 @@ Result: no manual of IBM or Micro Focus tells it, so it is the point `UFI056` fo
 - Measured with cobc 3.2, for sequential and relative files: 48, 49 and 43.
 - Examples: those of the pages named here check no status of such a record.
 - The web, in English, Japanese and Chinese, with the statuses, the statements and "record length", "not open", "order" and "precedence", also with `site:` for ibm.com, docs.rocketsoftware.com and amc.rocketsoftware.co.jp: Google and Yahoo! JAPAN answered, Bing gave pages about COBOL in general, DuckDuckGo gave nothing. Read: APAR PQ29656 of IBM (48 for 44 at a `WRITE` to a VSAM file which was open; a defect, and one state only), simotime.com/vsmfsk01.htm, ibmmainframes.com and konkomaji.com (one condition for each status).
+
+<a id="string-rules-of-other-dialects"></a>
+
+## Fractional positions, UNSTRING, NUMVAL with a comma and the operands of STRING: IBM, ISO, RM/COBOL and GnuCOBOL
+
+### Positions of reference modification with decimals
+
+IBM cuts in fixed point and rounds in floating point. ISO and RM/COBOL demand an integer and give no value. GnuCOBOL cuts each operand.
+
+- **IBM:** "If the leftmost character position or the length value is a fixed-point noninteger, truncation occurs to create an integer. If either is a floating-point noninteger, rounding occurs to create an integer." Programming Guides of COBOL for OS/390 & VM 2.2 (p. 87), Enterprise COBOL 4.2 (p. 109), 6.2 (p. 110), 6.4 (p. 110) and 6.5 (p. 116), COBOL for Linux on x86 1.2 (p. 100). COBOL/VSE 1.1 (p. 60) and the ILE COBOL Language References 7.3 (p. 53) and 7.5 (p. 56) say it of an arithmetic expression.
+- The Language References of Enterprise COBOL (4.2 to 6.5) only demand "a positive nonzero integer".
+- **No page tells** to which side IBM rounds a value which ends in exactly .5.
+- **ISO:** "must result in a positive nonzero integer" (ANSI X3.23-1985, IV-23). The drafts of 2001, 2009 and 2010 (p. 97) add: with "a noninteger value ... the EC-BOUND-REF-MOD exception condition is set to exist".
+- **RM/COBOL:** "The evaluation must result in a positive integer" (Language Reference 12, PDF p. 199; 7.5, PDF p. 210). Message 107 of the User's Guide 12.20 (PDF p. 484) is for values up to zero and beyond the item only.
+
+### UNSTRING
+
+- **IBM:** identifier-4 is "alphabetic, alphanumeric, numeric, DBCS ..., and its usage must be DISPLAY or NATIONAL" (Language Reference 6.4, p. 466; the same in 4.2, p. 471, to 6.5, p. 480). ILE COBOL 7.5 (p. 452) has the same with USAGE DISPLAY.
+- **ISO:** ANSI X3.23-1985, VI-136, syntax rule 3; draft of 2010, p. 589, syntax rule 4. **RM/COBOL:** Language Reference 12, PDF p. 448.
+- **A function as the sender:** allowed by the general rule for alphanumeric functions, as the pages of UNSTRING do not forbid it: IBM Language Reference 6.4, p. 498; ANSI X3.23a-1989, A-11. RM/COBOL has no functions.
+
+### NUMVAL with DECIMAL-POINT IS COMMA
+
+- **IBM** Language Reference 6.4: NUMVAL (p. 605) and NUMVAL-F (p. 609) "a comma must be used in argument-1 rather than a decimal point"; NUMVAL-C (p. 608) and TEST-NUMVAL-C (p. 654) "the functions of the comma and decimal point in argument-1 are reversed". TEST-NUMVAL (p. 651) and TEST-NUMVAL-F (p. 655) go by the rules of their functions.
+- **ISO:** ANSI X3.23a-1989, A-58 and A-59; draft of 2010, p. 682, 684, 685.
+
+### Operands of STRING, UNSTRING and four functions
+
+| Rule | IBM Language Reference 6.4 | ISO 85 | RM/COBOL 12, PDF pages |
+| --- | --- | --- | --- |
+| The receiver of STRING is elementary | not said: USAGE DISPLAY, p. 459 | not said: VI-131. Draft of 2010, p. 580: only a strongly-typed group is forbidden | not said: 441 |
+| POINTER of STRING holds the size plus 1 | p. 458 | VI-131, rule 5 | 441 |
+| POINTER of UNSTRING holds the size plus 1 | p. 466 | VI-136, rule 5 | not said: 448 |
+| DELIMITER IN and COUNT IN only with DELIMITED BY | p. 467 | VI-136, rule 6 | 448 |
+| REVERSE, UPPER-CASE, LOWER-CASE: no number | p. 627, 663, 589 | X3.23a-1989, A-67, A-51; UPPER-CASE by the table of the draft of 2010 and its 15.90.2 | no functions |
+| TRIM: no number | p. 657 | not in ISO 85; draft of 2010, p. 710 | no functions |
+| No reference modification of the receiver of STRING and the sender of UNSTRING | not said | VI-131, rule 3; VI-136, rule 7. In the draft of 2010 for STRING only | 441, 448 |
+
+### GnuCOBOL, measured with cobc 3.2.0
+
+With `-std=default`, `ibm`, `mf`, `rm`, `cobol2002` and `cobol2014`, the same where nothing else is said. A is `abcdefghijklmnopqrstuvwxyz` or its first 6 characters, N is PIC 9V9.
+
+| Statement | Result |
+| --- | --- |
+| `A(N:1)`, `A(1:N)`, N 2.6 in DISPLAY, COMP-1, COMP-2 | position and length 2 |
+| `A(N + N:1)`, `A(N * 2:1)`, N 1.5; `A(4 - N:1)` with the 4 in an item; `A(FUNCTION SQRT(8) * 2:1)` | 2, 2, 3, 4 |
+| `A(1.5:1)`, `A(N + 0.5:1)`, `A(N + 1.5:1)`, N 1.5 | 15, 6, 16 |
+| `A(N:1)`, N 1.5 in COMP, COMP-3, COMP-5 | 15 |
+| `UNSTRING "ab,12,-3.4" ... INTO A N B`, N in COMP, COMP-3, COMP-5, COMP-1, COMP-2, BINARY-LONG, PIC ZZ9, PIC X/XX | 12, and `1/2` |
+| the same from `FUNCTION UPPER-CASE(S)`, `FUNCTION TRIM(S)` and a literal | taken apart |
+| `UNSTRING "123456789" INTO N`, N PIC 9(5) in COMP-3; in COMP | 123; 1234, and 123 with `-std=mf` |
+| DECIMAL-POINT IS COMMA: `NUMVAL("1,5")`, `NUMVAL-C("1.234,5")`, `NUMVAL-F("1,5E+1")` | 1,5; 1234,5; 15 |
+| `NUMVAL("1.5")`, `NUMVAL("1,234,5")`, `NUMVAL-C("1,234.5")`, `NUMVAL-F("1.5E+1")` | 15; 1,2345; 1,2345; 150 |
+| `TEST-NUMVAL("1,5")`, `TEST-NUMVAL("1.5")`, `TEST-NUMVAL-C("1,234.5")` | 0; 2; 6 |
+| `STRING ... INTO` a group; an item PIC X/XX, ZZ9, X(8) JUSTIFIED; a POINTER PIC 9 beyond 9 | runs; `abcd`, `abc`, `abcdef`; its last digit |
+| `UNSTRING ... DELIMITER IN Q COUNT IN N` without DELIMITED BY | spaces, and the count |
+| REVERSE, UPPER-CASE, LOWER-CASE, TRIM of a number | its characters |
+| a STRING sender in COMP-3, a POINTER with decimals, a subscript with decimals | refused by cobc |
+
+### Searched without result
+
+- **IBM, the side of .5:** all guides above; for positions which are no integer also WebSearch/WebFetch, no browser, in English, Japanese and Chinese: only the sentence above (`ibm.com/docs/en/SS6SG3_6.4.0/pg/tasks/tpstr08.html`).
+- **RM/COBOL, a position with decimals:** Language References 7.5, 8, 9 and 12, User's Guides 7.5 to 12.20, supplements 12.07 to 12.14, searched for noninteger, fraction and truncation; WebSearch, no browser. The Language Reference 12.20 (`www.microfocus.com/documentation/rm-cobol/1220/RMC-LRM.pdf`) answers 404.
+
+<a id="level-88-two-literals"></a>
+## Two literals or an expression in VALUE of a level 88
+
+`VALUE 1 -1` has two literals. A binary operator has a space before and after it: Micro Focus HRLHLPDF603S001; ISO/IEC FCD 1989:2001, 8.7.1; Enterprise COBOL Language Reference 6.4, p. 267. An expression in VALUE is only in the format of a data item (HRLHLHPDF40R of Visual COBOL 11.0 in English), not in that of a condition-name (HRLHLHPDF415IMG).
+
+Measured with cobc 3.2.0, `-std=default`, for N PIC S9V9:
+
+| VALUE of the level 88 | True for |
+| --- | --- |
+| `1 -1`, `1, -1` | 1 and -1 |
+| `1 +1` | 1 |
+| `1 -.5` | 1 and -0.5 |
+| `1 -1 THRU 0` | 1, and -1 to 0 |
+| `1 - 1`, `1 + -1`, `1-1` | refused by cobc |
+
+A level 78 has a constant expression (HRLHLHPDF40R), whose operators have the same spaces, so Micro Focus has no meaning for `10 -1` there. cobc 3.2, `-std=default` and `mf`, takes the sign for the operator: `10 -1` is 9, `10 +1` is 11 and `10 * 2 -1` is 19; it refuses `10-1`.
+
+VALUE of a data item has one literal: Micro Focus HRLHLHPDF40R; Enterprise COBOL Language Reference 6.4, p. 245; ANSI X3.23-1985, VI-48; RM/COBOL Language Reference 12, PDF p. 162. Several literals, a subscript before them and REPEATED are only in format 4 of Siemens BS2000 COBOL (HRLHLHDSNI01U936). Measured with cobc 3.2, `-std=default`:
+
+| VALUE of a data item | cobc |
+| --- | --- |
+| `VALUE 1 1`, `VALUE 1, 2`, `VALUE 1 -1`, `VALUE "a" "b"` | refused |
+| `OCCURS 3 VALUE 1 2 3` | refused |
+| `OCCURS 3 VALUES ARE 1 2 3` | sets each element |
+
+
+<a id="mf-class-initialization-names"></a>
+
+## Micro Focus: one name in a class and in its class object, used in the PROCEDURE DIVISION of the class
+
+The name is that of the class. No page has the case itself; two rules together decide it:
+
+- "When identically named items exist, a source elements's reference to such a name ... is to the item which that source element describes rather than to the item possessing the same name, described in another source element", for source elements contained in others: "Scope of Names", 2.2.3 of lrclan in Server Express 2.0; HRLHLHCLANU007 of Visual COBOL 11.0; jeg1742953018445 of Visual COBOL 12.0. Object COBOL 4.1 (2.2.3 of lrclan) has it for programs.
+- "The Class-Object program is nested inside an Object COBOL class": 11.4 of opclap in Server Express 2.0. The PROCEDURE DIVISION is that of the class, so its own names go first.
+
+Read, without a rule on equal names:
+
+- 17.4 and 17.5 of lrooxt in Object COBOL 4.1, Server Express 1.0 and 2.0, Mainframe Express 2.5 SP1 and 3.0, and HRLHLHOOXT04 of Visual COBOL 11.0: which sections can be used from where;
+- 11.4.1 and 11.4.2 of opclap, Server Express 2.0.
+
+Examples: the 76 class sources of Personal COBOL for Windows 1.1 (1996) and every page in `reference/micro-focus` with `CLASS-ID` and `OBJECT-STORAGE`, 319 classes, 19 of them with statements in the PROCEDURE DIVISION of the class. None has one name in both. The web was not searched.
+
+
+<a id="ibm-generate-report"></a>
+
+## IBM: when a report adds the items after SUM
+
+The COBOL Report Writer Precompiler Programmer's Manual, SC26-4301-03 (`reference/ibm/cobol-report-writer-precompiler-programmers-manual-sc26-4301-03.pdf`), decides. Enterprise COBOL supports the Report Writer with this product (6.4 Language Reference, appendix on the standards; 6.4 Migration Guide, pp. 53 and 289).
+
+| Page | What it says |
+| --- | --- |
+| 3, 53, 182 | the product as supplied has the option OSVS, and with it SOURCE SUM correlation, as OS/VS COBOL |
+| 183 | with it, an item without `UPON` which is a `SOURCE` in DETAILs is added only for these, once for each; any other by each `GENERATE`. `IN` and `OF` are the same, other subscripts or qualifiers are not |
+| 184 | `UPON` counts before the correlation |
+| 214 | `GENERATE` of a report: as if each DETAIL were generated in turn; an item which is no `SOURCE` once |
+| 183 | a report needs no DETAIL for its sums |
+| 216, 231 | `USE BEFORE REPORTING` for a DETAIL is performed after the sums while the group is processed |
+
+- OSVS is the underlined default in Installation and Operation for z/OS, SC26-4302-11, p. 34 (`reference/ibm/cobol-report-writer-precompiler-installation-zos-sc26-4302-11.pdf`), and it sets the correlation. Pages 18 and 53 of the Programmer's Manual also name `ALLOW NO SOURCE SUM CORR` as the default; page 53 gives OSVS as its reason, so this is taken as a misprint.
+- VS COBOL for OS/VS, GC26-3857-3, pp. 274 and 277, has the same for DETAILs with the item. It never adds an item which is no `SOURCE`, and nothing without a DETAIL. The later manual counts.
+- ANSI X3.23-1985 has at most one DETAIL with `GENERATE` of a report (XIII-56, XIII-66).
+- Not found: whether the `USE BEFORE REPORTING` of a DETAIL is performed by `GENERATE` of a report with several DETAILs. Searched: pp. 213 to 216, 227, 230 and 231 of SC26-4301-03, the chapter Report Writer of GC26-3857-3 and module XIII of X3.23-1985. Refused.

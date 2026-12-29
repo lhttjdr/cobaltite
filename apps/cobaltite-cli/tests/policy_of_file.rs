@@ -354,6 +354,74 @@ fn the_caller_again_after_a_call_uar013_hrlhlhpdfa02() {
     }
 }
 
+/// UAR020, the half byte of COMP-3 which no digit uses, and UAR022, zero with a minus sign to an edited item: in `sub`, and in A.cbl
+/// after `sub` came back, in `run`, compiled and in Java (HRLHLHCLANU942, HRLHLHDPF60RU033, HRLHLHPDF40G, HRLHLHDPF60RS005).
+#[test]
+fn numbers_uar020_uar022_hrlhlhclanu942_hrlhlhdpf60rs005() {
+    let half = ("01 G.\n    05 N PIC 9(4) COMP-3.\n01 E PIC 9(5).\n", "MOVE X'12345F' TO G", "MOVE N TO E\n    DISPLAY E", "02345");
+    let zero = ("01 N PIC S9(3).\n01 E PIC ---9.\n", "MOVE -0.04 TO N", "MOVE N TO E\n    DISPLAY E", "   0");
+    for (code, (items, before, statement, shown_there)) in [("UAR020", half), ("UAR022", zero)] {
+        let program = |name: &str, call: &str, end: &str| {
+            format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{items}PROCEDURE DIVISION.\n    {before}\n{call}    {statement}\n    {end}.\n")
+        };
+        let start = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nPROCEDURE DIVISION.\n    DISPLAY 'START'\n    CALL 'P'\n    STOP RUN.\n";
+        let below = program("P", "    DISPLAY 'P'\n", "GOBACK");
+        let files = [("A.cbl", start), ("sub/B.cbl", &*below)];
+        decided_below(&code.to_lowercase(), "mf", code, "unguaranteed", true, Compiled::Same, &files);
+        decided_below_in_java(&code.to_lowercase(), "mf", code, "unguaranteed", true, &files);
+
+        let main = program("M", "    CALL 'P'\n", "STOP RUN");
+        let called = "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n    DISPLAY 'P'\n    GOBACK.\n";
+        let f = Folder::new(&format!("back-{}", code.to_lowercase()), &[("A.cbl", &main), ("sub/B.cbl", called)]);
+        let sources = ["A.cbl", "sub/B.cbl"];
+        for (first, other) in [("refuse", "unguaranteed"), ("unguaranteed", "refuse")] {
+            f.levels("mf", code, first, other);
+            let mut all = vec![f.cobaltite(&[&["run", "--project", "."], &sources[..]].concat()), f.java(&sources, "M")];
+            match compile_options() {
+                Ok(options) => {
+                    let o = f.cobaltite(&[&["compile", "--project", ".", "-o", "program"], &sources[..], &options[..]].concat());
+                    assert!(o.status.success(), "{first}: {}", shown(&o));
+                    all.push(f.output(&mut Command::new(f.0.join("program"))));
+                }
+                Err(why) => eprintln!("Skipped: {why}."),
+            }
+            let accepts = first == "unguaranteed";
+            for o in all {
+                let errors = text(&o.stderr);
+                let expected = if accepts { format!("P\n{shown_there}\n") } else { "P\n".into() };
+                assert_eq!((o.status.success(), text(&o.stdout)), (accepts, expected), "{code} {first}: {}", shown(&o));
+                assert_eq!((errors.contains(&format!("({code} unspecified.")), errors.contains(&format!("warning: {code} "))), (!accepts, accepts), "{code} {first}: {}", shown(&o));
+            }
+        }
+    }
+}
+
+/// UFI055 at OPEN in a folder which is not there, and UFI009 at REWRITE of a line by a shorter one, in a program of `sub`: of a file of its
+/// own, and of an EXTERNAL one which A.cbl has too (HRERRHRERR0B, HRLHLPDF613U907, HRLHLHPDFB05).
+#[test]
+fn folder_and_shorter_line_ufi055_ufi009_hrerrhrerr0b_hrlhlhpdfb05() {
+    let open = "OPEN INPUT F\n    DISPLAY ST";
+    let rewrite = "OPEN I-O F\n    READ F\n    MOVE 'ab' TO R\n    REWRITE R\n    DISPLAY ST\n    CLOSE F";
+    for (code, path, statements) in [("UFI055", "none/F.DAT", open), ("UFI009", "L.DAT", rewrite)] {
+        for external in ["", " IS EXTERNAL"] {
+            let program = |name: &str, procedure: &str| {
+                format!(
+                    "IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F ASSIGN TO \"{path}\" LINE SEQUENTIAL FILE STATUS ST.\n\
+                     DATA DIVISION.\nFILE SECTION.\nFD F{external}.\n01 R PIC X(4).\nWORKING-STORAGE SECTION.\n01 ST PIC XX.\nPROCEDURE DIVISION.\n    {procedure}\n"
+                )
+            };
+            let main = program("M", "DISPLAY 'START'\n    CALL 'P'\n    STOP RUN.");
+            let below = program("P", &format!("DISPLAY 'P'\n    {statements}\n    GOBACK."));
+            // Accepted, the line keeps its length, so that each run has a longer one there.
+            let files = [("A.cbl", &*main), ("sub/B.cbl", &*below), ("L.DAT", "abcd\nefgh\n"), UNIX];
+            let dialect = "mf\"\nrules = [\"unix.toml\"]\nencoding = \"UTF-8";
+            let name = format!("{}{}", code.to_lowercase(), if external.is_empty() { "" } else { "-external" });
+            decided_below(&name, dialect, code, "unguaranteed", true, Compiled::Same, &files);
+            decided_below_in_java(&name, dialect, code, "unguaranteed", true, &files);
+        }
+    }
+}
+
 /// UCA021: "invoke" of an entryCallback in `sub` (clentr08) calls a program with RETURNING and the convention 1024
 /// (HHMXCHMIXL19), whose file is in the root.
 #[test]
@@ -648,5 +716,174 @@ fn run_time_configuration_takes_the_policy_of_the_first_program_urr047_hrrtrhrtc
             assert!(!o.status.success() && o.stdout.is_empty() && errors.contains("(URR047 "), "{first} {way:?}: {}", shown(&o));
             assert_eq!(errors.contains("unguaranteed was asked"), first == "unguaranteed", "{first} {way:?}: {}", shown(&o));
         }
+    }
+}
+
+/// Two files on pipes which write what they get to f.txt and g.txt.
+#[cfg(unix)]
+fn with_pipes(name: &str, [f, g]: [&str; 2], declaratives: &str, procedure: &str) -> String {
+    format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F ASSIGN TO \">cat >f.txt; {f}\" LINE SEQUENTIAL.\n    \
+         SELECT G ASSIGN TO \">cat >g.txt; {g}\" LINE SEQUENTIAL.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n01 FR PIC X(5).\nFD G.\n01 GR PIC X(5).\nWORKING-STORAGE SECTION.\n01 NAM PIC X(8) VALUE 'NOWHERE'.\n\
+         PROCEDURE DIVISION.\n{declaratives}    {procedure}\n"
+    )
+}
+
+/// `run`, compiled and Java, each in the folder without what an earlier one wrote.
+#[cfg(unix)]
+fn all_ways(f: &Folder, sources: &[&str], class: &str, mut each: impl FnMut(&str, Output)) {
+    let clean = || ["f.txt", "g.txt", "report.txt"].iter().for_each(|n| drop(std::fs::remove_file(f.0.join(n))));
+    clean();
+    each("run", f.cobaltite(&[&["run", "--project", "."], sources].concat()));
+    match compile_options() {
+        Ok(options) => {
+            let o = f.cobaltite(&[&["compile", "--project", ".", "-o", "program"], sources, &options[..]].concat());
+            assert!(o.status.success(), "{}", shown(&o));
+            clean();
+            each("compiled", f.output(&mut Command::new(f.0.join("program"))));
+        }
+        Err(why) => eprintln!("Skipped: {why}."),
+    }
+    clean();
+    each("java", f.java(sources, class));
+}
+
+/// UFI020 of a pipe which no CLOSE ended: STOP RUN (HRLHLHPDFC06) and CANCEL (HRLHLHPDF805) execute an implicit CLOSE for it and no
+/// USE procedure. The end of the run is refused as CLOSE is, in the main program and in a called one; after an error the run ends
+/// with the error, and the refusal is told before it.
+#[cfg(unix)]
+#[test]
+fn a_pipe_left_open_ufi020_hrlhlhpdfc06_hrlhlhpdf805() {
+    let write = "OPEN OUTPUT F WRITE FR FROM 'PIPED'";
+    let both = format!("{write} OPEN OUTPUT G WRITE GR FROM 'OTHER'");
+    let declared = "DECLARATIVES.\nE SECTION.\n    USE AFTER ERROR PROCEDURE ON F.\nE1.\n    DISPLAY 'NOT HERE'.\nEND DECLARATIVES.\nM SECTION.\nM1.\n";
+    let fails = ["exit 3", "exit 4"];
+    let main = |procedure: &str| with_pipes("M", fails, "", procedure);
+    let below = |procedure: &str| with_pipes("P", fails, "", procedure);
+    let none = || below("GOBACK.");
+    let calls = |after: &str| main(&format!("CALL 'P' DISPLAY 'BACK' {after}"));
+    // The programs; what they show where the exit code is refused and where it is accepted, with the exit code there; the refusals;
+    // and whether the run ends with another error.
+    let cases: Vec<(&str, String, String, &str, &str, i32, &[u32], bool)> = vec![
+        ("stop-run", main(&format!("{write} STOP RUN.")), none(), "", "", 0, &[3], false),
+        ("stop-run-code", main(&format!("{write} MOVE 5 TO RETURN-CODE STOP RUN.")), none(), "", "", 5, &[3], false),
+        ("goback", main(&format!("{write} GOBACK.")), none(), "", "", 0, &[3], false),
+        ("declarative", with_pipes("M", fails, declared, &format!("{write} STOP RUN.")), none(), "", "", 0, &[3], false),
+        ("called-stop-run", calls("STOP RUN."), below(&format!("{write} STOP RUN.")), "", "", 0, &[3], false),
+        ("called-goback", calls("GOBACK."), below(&format!("{write} GOBACK.")), "BACK\n", "BACK\n", 0, &[3], false),
+        ("cancel", calls("CANCEL 'P' DISPLAY 'CANCELED' GOBACK."), below(&format!("{write} GOBACK.")), "BACK\n", "BACK\nCANCELED\n", 0, &[3], false),
+        ("two", main(&format!("{both} STOP RUN.")), none(), "", "", 0, &[3, 4], false),
+        ("two-canceled", calls("CANCEL 'P' DISPLAY 'CANCELED' GOBACK."), below(&format!("{both} GOBACK.")), "BACK\n", "BACK\nCANCELED\n", 0, &[3, 4], false),
+        ("error", main(&format!("{write} CALL NAM STOP RUN.")), none(), "", "", 3, &[3], true),
+        ("called-error", calls("STOP RUN."), below(&format!("{write} CALL NAM GOBACK.")), "", "", 3, &[3], true),
+        ("no-failure", with_pipes("M", ["exit 0", "exit 0"], "", &format!("{both} STOP RUN.")), none(), "", "", 0, &[], false),
+    ];
+    for (name, first, second, stops, goes_on, code, exits, is_error) in cases {
+        let f = Folder::new(&format!("left-{name}"), &[("A.cbl", &first), ("sub/B.cbl", &second), UNIX]);
+        for level in ["refuse", "measured", "unguaranteed"] {
+            f.levels("mf\"\nrules = [\"unix.toml\"]\nencoding = \"UTF-8", "UFI020", level, level);
+            all_ways(&f, &["A.cbl", "sub/B.cbl"], "M", |way, o| {
+                let (at, errors) = (format!("{name}, {level}, {way}: {}", shown(&o)), text(&o.stderr));
+                let accepts = level == "unguaranteed" || exits.is_empty();
+                assert_eq!((o.status.code(), text(&o.stdout).as_str()), if accepts { (Some(code), goes_on) } else { (Some(3), stops) }, "{at}");
+                assert_eq!(std::fs::read_to_string(f.0.join("f.txt")).unwrap(), "PIPED\n", "{at}");
+                let refusals: Vec<&str> = errors.lines().filter(|l| l.contains("(UFI020 unspecified.files.pipe-exit-status")).collect();
+                assert_eq!(refusals.len(), if accepts { 0 } else { exits.len() }, "{at}");
+                for exit in exits.iter().filter(|_| !accepts) {
+                    let (file, to) = if *exit == 3 { ("F", "f") } else { ("G", "g") };
+                    let told = format!("not supported: closing the file {file}, whose command cat >{to}.txt; exit {exit}, which has done its work and does it again when the program is run again, ended with the exit code {exit} (UFI020 ");
+                    assert_eq!(refusals.iter().filter(|l| l.starts_with(&told)).count(), 1, "{at}");
+                }
+                assert_eq!(errors.contains("warning: UFI020 "), accepts && !exits.is_empty(), "{at}");
+                // The error is what the run ends with: after the refusal.
+                let last = errors.lines().rfind(|l| !l.is_empty()).unwrap_or_default();
+                assert_eq!(errors.contains("NOWHERE"), is_error, "{at}");
+                if is_error && !accepts {
+                    assert!(errors.find("(UFI020 ") < errors.find("NOWHERE") && !last.contains("(UFI020 "), "{at}");
+                }
+            });
+        }
+    }
+}
+
+/// A pipe left open (UFI020, HRLHLHPDFC06) and the text of a DISPLAY WITH NO ADVANCING for the file of OUTDD which no other one ended (UDI079,
+/// HRCDRHCDIR4Z): both are told, the text first, at STOP RUN and before an error, which comes last.
+#[cfg(unix)]
+#[test]
+fn a_pipe_left_open_and_lost_text_ufi020_udi079_hrlhlhpdfc06_hrcdrhcdir4z() {
+    let lost = "not supported: the end of the run after a DISPLAY WITH NO ADVANCING to the file list of OUTDD (HRCDRHCDIR4Z), whose text \"two\" is not written (UDI079 ";
+    let refusal = |file: &str, to: &str, exit: u32| format!("not supported: closing the file {file}, whose command cat >{to}.txt; exit {exit}, which has done its work");
+    let one = "OPEN OUTPUT F WRITE FR FROM 'PIPED'";
+    let two = format!("{one} OPEN OUTPUT G WRITE GR FROM 'OTHER'");
+    let shown = "DISPLAY 'one' DISPLAY 'two' WITH NO ADVANCING";
+    let cases = [
+        ("stop-run", format!("{one} {shown} STOP RUN."), vec![refusal("F", "f", 3)], false),
+        ("two", format!("{two} {shown} STOP RUN."), vec![refusal("F", "f", 3), refusal("G", "g", 4)], false),
+        ("error", format!("{one} {shown} CALL NAM STOP RUN."), vec![refusal("F", "f", 3)], true),
+    ];
+    for (name, procedure, refusals, is_error) in cases {
+        let source = format!("$SET OUTDD\"list\"\n{}", with_pipes("M", ["exit 3", "exit 4"], "", &procedure));
+        let f = Folder::new(&format!("left-lost-{name}"), &[("A.cbl", &source), UNIX]);
+        f.levels("mf\"\nrules = [\"unix.toml\"]\nencoding = \"UTF-8", "UFI020", "refuse", "refuse");
+        all_ways(&f, &["A.cbl"], "M", |way, o| {
+            let (at, errors) = (format!("{name}, {way}: {}", self::shown(&o)), text(&o.stderr));
+            assert_eq!((o.status.code(), text(&o.stdout).as_str()), (Some(3), ""), "{at}");
+            assert_eq!(std::fs::read_to_string(f.0.join("list")).unwrap(), "one\n", "{at}");
+            // The next way writes behind what is there.
+            std::fs::remove_file(f.0.join("list")).unwrap();
+            let lines: Vec<&str> = errors.lines().filter(|l| ["(UDI079 ", "(UFI020 ", "NOWHERE"].iter().any(|t| l.contains(t))).collect();
+            assert_eq!(lines.len(), 1 + refusals.len() + usize::from(is_error), "{at}");
+            assert!(lines[0].contains(lost), "{at}");
+            for refusal in &refusals {
+                assert_eq!(lines[1..].iter().filter(|l| l.starts_with(refusal.as_str())).count(), 1, "{at}");
+            }
+            assert_eq!(lines[lines.len() - 1].contains("NOWHERE"), is_error, "{at}");
+        });
+    }
+}
+
+/// The policy of a pipe left open is that of the program whose OPEN started the command: of the program of `sub`, for a file of its
+/// own and for an EXTERNAL one to which A.cbl wrote after it (HRLHLHPDFC06).
+#[cfg(unix)]
+#[test]
+fn the_policy_of_a_pipe_left_open_ufi020_hrlhlhpdfc06() {
+    let program = |name: &str, external: &str, procedure: &str| with_pipes(name, ["exit 3", "exit 0"], "", &format!("{procedure} GOBACK.")).replace("FD F.", &format!("FD F{external}."));
+    let own = (program("M", "", "CALL 'P'"), program("P", "", "OPEN OUTPUT F WRITE FR FROM 'PIPED'"));
+    let external = (program("M", " IS EXTERNAL", "CALL 'P' WRITE FR FROM 'PIPED'"), program("P", " IS EXTERNAL", "OPEN OUTPUT F"));
+    for (name, (first, below)) in [("ufi020-left-own", own), ("ufi020-left-external", external)] {
+        let files = [("A.cbl", first.as_str()), ("sub/B.cbl", below.as_str()), UNIX];
+        let dialect = "mf\"\nrules = [\"unix.toml\"]\nencoding = \"UTF-8";
+        decided_below(name, dialect, "UFI020", "unguaranteed", true, Compiled::Same, &files);
+        decided_below_in_java(name, dialect, "UFI020", "unguaranteed", true, &files);
+    }
+}
+
+/// The example of the user guide on a pipe left open (docs/using/input/README.md, the same in the three languages; HRLHLHPDFC06): the
+/// run stops with the message it quotes, and goes on with what it advises.
+#[cfg(unix)]
+#[test]
+fn example_of_the_guide_on_a_pipe_left_open_ufi020_hrlhlhpdfc06() {
+    let pages = [include_str!("../../../docs/using/input/README.md"), include_str!("../../../docs/zh/using/input/README.md"), include_str!("../../../docs/ja/using/input/README.md")].map(|page| {
+        let page = page.replace('\r', "");
+        let part = page.split_once("<a id=\"a-pipe-left-open-whose-command-fails\"></a>\n## ").expect("the section").1;
+        let part = part.split("\n## ").next().unwrap().to_string();
+        let block = part.split("```").nth(1).unwrap().split_once('\n').unwrap().1.to_string();
+        let quoted = |what: &str| part.split('`').find(|t| t.starts_with(what)).expect(what).to_string();
+        (block, quoted("\">"), quoted("not supported: "), quoted("--unspecified "))
+    });
+    assert_eq!((&pages[0], &pages[0]), (&pages[1], &pages[2]));
+    let (statements, name, message, advice) = &pages[0];
+    let source = format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT REPORT-FILE ASSIGN TO {name} LINE SEQUENTIAL.\nDATA DIVISION.\nFILE SECTION.\nFD REPORT-FILE.\n01 REPORT-LINE PIC X(5).\nPROCEDURE DIVISION.\n    MOVE 5 TO RETURN-CODE\n{statements}"
+    );
+    let f = Folder::new("guide-left", &[("A.cbl", &source), UNIX]);
+    let (code, level) = advice.strip_prefix("--unspecified ").unwrap().split_once('=').unwrap();
+    for (level, accepts) in [("refuse", false), (level, true)] {
+        f.levels("mf\"\nrules = [\"unix.toml\"]\nencoding = \"UTF-8", code, level, level);
+        all_ways(&f, &["A.cbl"], "M", |way, o| {
+            let (at, errors) = (format!("{level}, {way}: {}", shown(&o)), text(&o.stderr));
+            assert_eq!((o.status.code(), std::fs::read_to_string(f.0.join("report.txt")).unwrap().as_str()), (Some(if accepts { 5 } else { 3 }), "TOTAL\n"), "{at}");
+            assert_eq!((errors.contains(&format!("{message} ({code} ")), errors.contains(&format!("warning: {code} "))), (!accepts, accepts), "{at}");
+        });
     }
 }

@@ -89,6 +89,8 @@ since."VC-11.0" = false
 "comp-6-3-untold" = "as the page of COMP-6 up to 4.0 has only 1 and 2 (HRCDRHCDIR21), and the list of the directive ACU of Enterprise Developer 2.2 Update 2 is the first to name 3 (GUID-338E190E), so that no page tells whether it is there before"
 "comp-value-came-with-2.3-u2" = "which came with Visual COBOL and Enterprise Developer 2.3 Update 2: the page of COMP of 2.3 and 2.3 Update 1 (HRCDRHCDIR1Z of Enterprise Developer 2.3 and 2.3 Update 1) has only COMP and NOCOMP, with no parameter, as those of the products before it have"
 "comp5-byte-order-gone-with-2.3" = "which went with Visual COBOL and Enterprise Developer 2.3: its page (HRCDRHCDIRCD) is in the books of the directives of Enterprise Developer 2.1 to 2.2 Update 2 only, not in those of 2.3, 2.3 Update 1 and 2.3 Update 2, nor in their lists of the directives (HRCDRHCDIR0W)"
+"current-date-long-year" = "as its value is DDMMYY or MMDDYY (HRCDRHCDIR2C): only Server Express 2.0 to 5.1 have years of four digits (cyadir)"
+"current-date-short-year" = "as its value is DDMMYYYY or MMDDYYYY in Server Express 2.0 and 2.2 (cyadir)"
 "dbcheck-not-first" = "which is not before the first line of COBOL code (HRCDRHCDIR2H; Initial: lEF4ca4sYyeWktZC6C4gow)"
 "dbspace-mixed-came-with-2.3-u1" = "which came with Visual COBOL and Enterprise Developer 2.3 Update 1: the page of DBSPACE of 2.3 (HRCDRHCDIR2J of Enterprise Developer 2.3) has only DBSPACE and NODBSPACE, and those of the levels before 18 have no MIXED either"
 "dialect-acu-came-with-2.3-u1" = "which came with Visual COBOL and Enterprise Developer 2.3 Update 1: the page of DIALECT of 2.3 (HRCDRHCDIR2P of Enterprise Developer 2.3) does not have ACU, nor do the books of the products before it"
@@ -213,7 +215,7 @@ since."VC-2.1" = { has = true }
 
 [[ACUSYNC.form]]
 plain = true
-rules = { "storage.sync.groups" = "unknown" }
+setting = { "synchronizes_groups" = true }
 
 [ACUUNDERSCORE]
 has = false
@@ -2145,6 +2147,8 @@ plain = true
 nothing = true
 
 [IDENTIFIERLEN]
+page = "GUID-E0DE015B"
+set = "first-line"
 has = false
 since."VC-2.1" = { has = true }
 
@@ -4208,7 +4212,7 @@ rules = { "run.remainder" = "stored-quotient" }
 
 [[REMAINDER.form]]
 value = "2"
-rules = { "run.remainder" = "whole-quotient" }
+rules = { "run.remainder" = "signed-quotient" }
 
 [REMOVE]
 page = "HRCDRHCDIR5L"
@@ -5660,15 +5664,44 @@ nothing = true
 plain = true
 refused = "as a program called again at a deeper link level of CICS does not get data of its own here (HRCDRHCDIR2D)"
 
+# The User's Guide of Server Express 2.0 to 5.1 has the values DDMMYYYY and MMDDYYYY, and the latter as the default (cyadir). From 4.0 on
+# the online help, which counts more there (directive-sets/MF.toml), has CURRENT-DATE"MMDDYY" among what DIALECT"MF" sets, the default
+# (rhcdirb7), and the page of the directive with DDMMYY and MMDDYY (rhcdir2c of Net Express 5.0): both kinds of values are taken.
 [CURRENTDATE]
+page = "HRCDRHCDIR2C"
+set = "any"
+since."SX-2.0" = { default = 'CURRENTDATE"MMDDYYYY"' }
+since."SX-4.0-SP1" = { default = 'CURRENTDATE"MMDDYY"' }
 
 [[CURRENTDATE.form]]
 value = "MMDDYY"
-nothing = true
+since."SX-2.0" = { has = false, why = "current-date-short-year" }
+since."SX-4.0-SP1" = { has = true }
+setting = { "current_date" = "MMDDYY" }
+
+[[CURRENTDATE.form]]
+value = "DDMMYY"
+since."SX-2.0" = { has = false, why = "current-date-short-year" }
+since."SX-4.0-SP1" = { has = true }
+setting = { "current_date" = "DDMMYY" }
+
+[[CURRENTDATE.form]]
+value = "MMDDYYYY"
+has = false
+why = "current-date-long-year"
+since."SX-2.0" = { has = true }
+setting = { "current_date" = "MMDDYYYY" }
+
+[[CURRENTDATE.form]]
+value = "DDMMYYYY"
+has = false
+why = "current-date-long-year"
+since."SX-2.0" = { has = true }
+setting = { "current_date" = "DDMMYYYY" }
 
 [[CURRENTDATE.form]]
 any = true
-refused = "as the special register CURRENT-DATE of OS/VS COBOL is not supported here (HRCDRHCDIR2C)"
+refused = "as its value is DDMMYY or MMDDYY (HRCDRHCDIR2C)"
 
 [DEEDIT]
 page = "HRCDRHCDIR2K"
@@ -5699,13 +5732,21 @@ plain = true
 unsettled = "UDI039"
 unsettled-why = "as the record area after a READ which fails is not told (HRCDRHCDIR4R)"
 
+# "Default: NOBWZSTAR" in the books up to level 11: system-reference-2-33 of COBOL for UNIX 5.0, cyadir of Object COBOL 4.1 and
+# Server Express 1.0, 2.0, 2.0.11 SP1 and 2.2 SP1. No book of Net Express 3.0 or 3.1 has its page, so they are as the products
+# of their level. "Default: BWZSTAR" from level 12 on: rhcdir1l of Server Express 4.0, 4.0 SP2, 5.0 and 5.1 and of REUZE
+# Developer 6.0d, HRCDRHCDIR1L of Enterprise Developer 2.1 to 11.0, tzv1742953130986 of Visual COBOL 12.0.
 [BWZSTAR]
 page = "HRCDRHCDIR1L"
 set = "any"
+default = "NOBWZSTAR"
+since."level 12" = { default = "BWZSTAR" }
 
+# Up to Object COBOL 4.1 "You must set the EARLY-RELEASE directive to enable this feature"; no longer in Server Express 1.0.
 [[BWZSTAR.form]]
 no-value = true
-setting = { "flags.bwz_star" = true }
+refused = "as it needs EARLY-RELEASE, which is not supported (BWZSTAR in cyadir of Object COBOL 4.1)"
+since."level 11" = { setting = { "flags.bwz_star" = true } }
 
 [[BWZSTAR.form]]
 no = true

@@ -85,6 +85,11 @@ pub(crate) fn unsupported_in(world: &World) -> Vec<(usize, Error)> {
     errors
 }
 
+/// [MF] The class whose class initialization code a program is, as a method of its class object.
+fn class_initialized_by(world: &World, id: usize) -> Option<usize> {
+    matches!(world.unit(id), ir::Unit::Method(m) if m.is_class_initialization()).then(|| world.class_of_method(id))
+}
+
 /// [MF] Whether `Cobol.Objects` executes a class of the class library, by its file.
 fn is_java_library(class: &str) -> bool {
     library_class(class).is_some()
@@ -169,6 +174,25 @@ impl<'a> Translator<'a> {
             (ir::Unit::Method(_) | ir::Unit::Program, true) => " implements Cobol.Objects.Entered",
             _ => "",
         }
+    }
+
+    /// [MF] An INITIAL program which the class library called starts with its first data again, as after a CALL (`start_anew`):
+    /// its files are closed, and its object is replaced. This one still has what it gives back.
+    fn starts_anew_after_entering(&mut self, lines: &mut Vec<String>) {
+        if !self.ir.is_initial || !matches!(self.ir.unit, ir::Unit::Program) {
+            return;
+        }
+        if self.world.forgets(self.id).1 {
+            lines.push("        forgetStorage();".into());
+        }
+        if self.files_of(self.id) {
+            self.closed.push(self.id);
+            lines.push("        closeFiles();".into());
+        }
+        lines.push(match self.program.parent {
+            Some(around) => format!("        {}.this.startAnew(this);", self.world.classes[around]),
+            None => format!("        program = new {}();", self.class),
+        });
     }
 
     /// [MF] The methods of `Cobol.Objects.Entered`, with which the class library calls this method
@@ -296,12 +320,16 @@ impl<'a> Translator<'a> {
                     lines.push(format!("        Object result = {back};"));
                     back = "result".into();
                 }
-                lines.push("        restoreFrame(frame);".into());
             }
+            // The LOCAL-STORAGE of the call which has ended, before the call around it gets its own back.
             if self.world.forgets(self.id).0 {
                 lines.push("        forgetLocalStorage();".into());
             }
+            if is_again {
+                lines.push("        restoreFrame(frame);".into());
+            }
             lines.extend(backs.into_iter().map(|(i, set, code)| format!("        arguments[{i}].{set}({code});")));
+            self.starts_anew_after_entering(&mut lines);
             lines.push(format!("        return {back};"));
             lines.push("    }".into());
         }
@@ -531,6 +559,10 @@ impl<'a> Translator<'a> {
         let mut first = true;
         for id in 0..world.all.len() {
             let ir::Unit::Method(m) = world.unit(id) else { continue };
+            // No message starts it.
+            if m.is_class_initialization() {
+                continue;
+            }
             let is_named = known.as_ref().is_none_or(|k| m.name.eq_ignore_ascii_case(k));
             let does_not_understand = m.name.eq_ignore_ascii_case("doesNotUnderstand");
             if !is_named && !does_not_understand {
@@ -761,18 +793,23 @@ impl<'a> Translator<'a> {
             out.push("        }".into());
             out.push(String::new());
         }
-        if !self.units.is_empty() {
+        // That of a class with a CLASS-OBJECT paragraph is a method of its class object.
+        let code = (0..world.all.len()).filter(|&i| i != self.id).find(|&i| class_initialized_by(world, i) == Some(self.id));
+        if code.is_some() || !self.units.is_empty() {
             out.push("        /** Its PROCEDURE DIVISION, before the first message to it or a class which inherits from it. */".into());
             out.push("        @Override".into());
             out.push("        void initialize() {".into());
-            out.push("            program.run();".into());
+            out.push(match code {
+                Some(code) => format!("            (({}) Cobol.Objects.classPart(this)).new {}().run();", world.classes[world.parents[code].expect("it is in a paragraph")], world.classes[code]),
+                None => "            program.run();".into(),
+            });
             out.push("        }".into());
             out.push(String::new());
         }
         out.push("        @Override".into());
         out.push("        Object method(Cobol.Objects.Part part, String name) {".into());
         for u in [factory, object].into_iter().flatten() {
-            let methods: Vec<(usize, &ir::Method)> = world.methods_in(u).collect();
+            let methods: Vec<(usize, &ir::Method)> = world.methods_in(u).filter(|(_, m)| !m.is_class_initialization()).collect();
             if methods.is_empty() {
                 continue;
             }

@@ -19,12 +19,15 @@ Related: [lint](lint.md) · [the graph](../ai/graph-export/README.md#a-graph-wri
 | Micro Focus: the statements after `GETTER` and `SETTER` of a property | nothing | `DAT001` and `DAT003`, as in a method |
 | Micro Focus: `SELF::N` | `lint` said `DAT010` (never referenced) for N if nothing else named it | nothing: N is referenced |
 | Micro Focus: `C::N` in the class C ([its STATIC item](methods.md#an-item-named-by-its-class)) | `lint` said `DAT010` for N if nothing else named it | nothing: N is referenced |
+| `INITIALIZE G REPLACING NUMERIC DATA BY 5` | all items in G were taken as given a value | only those of the category (HRLHLHPDF90B): `DAT003` for another one which never gets a value |
+| `FUNCTION LENGTH(X)` | X was taken as used | only its length is (HRLHLHPDF70O), as for `LENGTH OF X`: `DAT001` if the value of X is not used elsewhere, and no `DAT003` for the function alone |
+| Micro Focus: the item of `CURSOR IS` in `SPECIAL-NAMES`, if each `ACCEPT` of the program is without the screen, as `ACCEPT X` | nothing | `DAT001` if the item gets a value: only an `ACCEPT` from the screen uses it (HRLHLHPDF801) |
 | RM/COBOL: the item after `GIVING` of `CALL` | `DAT001` if nothing else used it | nothing: the program gets the item, with its value |
 | Micro Focus: `CALL 'SUB' USING A RETURNING A`, if SUB has no `RETURNING` in its header and uses its parameter | nothing in some versions, `DAT002` in others | `DAT002` if A has no value before the `CALL` |
 
 - The value after `RETURNING` of such a `CALL` comes when the program is done, not before (HRLHLHPDF804).
 - An argument of a stored procedure, as `:A` in `CALL P(:A)`, can be read and written: it has no remark.
-- The pages: Pro\*COBOL Programmer's Guide 10.2, 6-3 to 6-9, 6-16 and 9-22; HRLHLHDPF602; HRLHLHCLANU045F001; GUID-DC9A6B61 and GUID-C5989ABA of Enterprise Developer 11.0; RM/COBOL Language Reference 12, p. 283.
+- The pages: Pro\*COBOL Programmer's Guide 10.2, 6-3 to 6-9, 6-16 and 9-22; HRLHLHDPF602; HRLHLHPDF801; HRLHLHCLANU045F001; GUID-DC9A6B61 and GUID-C5989ABA of Enterprise Developer 11.0; RM/COBOL Language Reference 12, p. 283.
 
 ## New remarks: a CALL with the same item twice
 
@@ -193,3 +196,30 @@ Older versions: `RESULT is given a value, but it is never used`. `cobaltite chec
 | `rate` | `RATE is used, but never given a value` | nothing |
 
 `cobaltite lint --dialect MF` does not say `DAT010` for `total`, which `self::total` names; older versions said `data item TOTAL is never referenced`.
+
+## New remarks: the item of CURSOR IS
+
+```cobol
+       identification division.
+       program-id. asks.
+       environment division.
+       configuration section.
+       special-names.
+           cursor is cur.
+       data division.
+       working-storage section.
+       01 cur     pic 9(4).
+       01 answer  pic x(10).
+       procedure division.
+       main-paragraph.
+           move 101 to cur
+           accept answer
+           display answer
+           stop run.
+```
+
+| Item | `cobaltite check --dialect MF` | Older versions |
+| --- | --- | --- |
+| `cur` | `CUR is given a value, but it is never used` | nothing |
+
+`accept answer` is not from the screen, so the cursor does not go to the place in `cur`. Write `accept answer at 0101` if the screen is meant, and the remark is gone; else take `cur` and its clause out. An `ACCEPT` is from the screen with a screen-name, with `AT`, `FROM CRT`, `WITH`, `MODE IS BLOCK` or an `EXCEPTION` phrase, or with `CONSOLE IS CRT` in the program.

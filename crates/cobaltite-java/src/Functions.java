@@ -398,6 +398,11 @@ final class Functions {
         return Cobol.withComma(text, t -> numvalF(t, digits, signsAfter, signedExponent));
     }
 
+    /** The same as GnuCOBOL. */
+    static BigDecimal numvalFCommaOnly(String text, int digits, boolean signsAfter, boolean signedExponent) {
+        return Cobol.withCommaOnly(text, t -> numvalF(t, digits, signsAfter, signedExponent));
+    }
+
     // -- how they are computed ----------------------------------------------
 
     /** The next term of a series, from the one before and its number. */

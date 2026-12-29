@@ -1,10 +1,10 @@
-# Graph export: control flow and data flow as JSON lines (format 23)
+# Graph export: control flow and data flow as JSON lines (format 24)
 
 The JSON lines that `cobaltite analyze` writes: control flow and data flow of each program, for a graph database.
 
 Related: [ai-loop](../ai-loop.md) · [json](../../using/json.md) · [performance](../../execution/performance.md) · [all docs](../../README.md)
 
-Status: format 23. A base layer of an older format is refused: write a new one with `analyze -o`. Size and speed:
+Status: format 24. A base layer of an older format is refused: write a new one with `analyze -o`. Size and speed:
 [Compression and speed](speed.md#compression-and-speed). Each part is fixed by a test which pins its output (see
 [Tests](speed.md#tests)).
 
@@ -46,7 +46,9 @@ cobaltite analyze --project <dir> --base <base>/manifest.json -o <upper> [--whol
 ```
 
 - `--project <dir>`: the project and its settings, `cobaltite.toml`, as for `export` and `find`:
-  sources, dialect, format, encoding, copybook paths, SQL precompiler, CICS.
+  sources, dialect, format, encoding, copybook paths, SQL precompiler, CICS. The current folder by default.
+  Sources and options such as `--dialect` on the command line are refused, as they would have no effect: write them in
+  `cobaltite.toml`.
 - `-o <dir>`: the output folder: one which is absent, empty or an earlier output of `analyze`. An earlier
   output is written anew. Any other folder is refused ([The output folder](#the-output-folder)).
 - `--base <manifest>`: write the upper layer: what differs from that base. Without it, the base layer
@@ -173,8 +175,9 @@ nested program) from `section:A/B`. Names are written in upper case, as COBOL co
 | Kind | Name | Example |
 |---|---|---|
 | `program` | the PROGRAM-ID; a nested program is `OUTER/INNER`; classes, methods and repeated names in [Names of programs](#names-of-programs) | `program:PAYROLL`, `program:SHOWS/OBJECT/show(V:S9(9):BINARY)` |
+| `missing` | the name in a `CALL` for which there is no program, where a program of the project has the id `program:` with this name, but no `CALL` finds it: one with `AS` (after `PROGRAM-ID. S2 AS "EXTY".` only `CALL "EXTY"` finds `program:S2`), a call prototype, or one without a `PROCEDURE DIVISION`. A `Program` with `found: false`; where no program has that id, it is `program:` with the name | `missing:S2` |
 | `section` | `PROG/SECTION` | `section:PAYROLL/MAIN-SECTION` |
-| `paragraph` | `PROG/SECTION/PARA`; a paragraph in no section has an empty section, `PROG//PARA` | `paragraph:PAYROLL//MAIN` |
+| `paragraph` | `PROG/SECTION/PARA`; a paragraph in no section has an empty section, `PROG//PARA`; a second paragraph of one name in the same section is `PARA~2`, as is a second section of one name | `paragraph:PAYROLL//MAIN` |
 | `statement` | `<paragraph name>#<n>`, the n-th statement of the paragraph, from 1, nested statements counted in the order of the text | `statement:PAYROLL//MAIN#3` |
 | `block` | the id of its first statement, after `block:`; the entry of a paragraph with no statement is `#0` | `block:PAYROLL//MAIN#3` |
 | `data` | `PROG/` and the qualified name, outermost first, with `.`; a FILLER is `FILLER~n`, the n-th of its group, from 1 | `data:PAYROLL/EMP-REC.EMP-NAME` |
@@ -206,7 +209,8 @@ names of the programs which contain it. Programs without such a name, or with th
 as follows. Coverage of `run` uses the same names ([coverage.md](../../execution/coverage.md#the-file)).
 
 - The factory, the object and the class object (`CLASS-OBJECT` of Micro Focus, 17.4 of lrooxt in
-  Object COBOL 4.1) of a class are `FACTORY`, `OBJECT` and `CLASS-OBJECT`; an indexer of Micro Focus
+  Object COBOL 4.1) of a class are `FACTORY`, `OBJECT` and `CLASS-OBJECT`; the `PROCEDURE DIVISION` of a class which uses
+  `SELF` or data of the class object, or whose class has a `LOCAL-STORAGE SECTION` and no `CLASS-OBJECT` paragraph, is `INITIALIZATION` in that (`ACCOUNT/CLASS-OBJECT/INITIALIZATION`, 11.4.2 of opclap in Server Express 2.0); an indexer of Micro Focus
   is `INDEXER` with its parameters (below). A program which nothing names is named by its kind (`PROGRAM`, `METHOD`, `PROPERTY`,
   `ITERATOR`), so no id ends with `/`.
 - A method is its name and its signature: the types of its parameters, those of USING and those in
@@ -297,12 +301,12 @@ Only here are the properties flat.
 
 | Type | What | Properties besides `id`, `unit` and the position |
 |---|---|---|
-| `Program` | a program, a nested one included | `name`, `source` (its file), `dialect`, `entries` (the ENTRY names), `using` (the ids of the formal parameters, in order), `analysed` (false if the analysis failed), `cut` (the source could not be read to the end of the program: [Incomplete units](units.md#incomplete-units)), `storage_unknown` (why no data item has an offset or a length: [Storage rules not known](#storage-rules-not-known)), `refused_options` (why options for it are refused: [Unknown](#unknown)) |
+| `Program` | a program, a nested one included | `name`, `source` (its file), `dialect`, `entries` (the ENTRY names), `using` (the ids of the formal parameters, in order), `analysed` (false if the analysis failed), `cut` (the source could not be read to the end of the program: [Incomplete units](units.md#incomplete-units)), `storage_unknown` (why no data item has an offset or a length: [Storage rules not known](#storage-rules-not-known)), `hands_on_return_code` (it can give its caller a value of RETURN-CODE which no statement of the graph reads: [Data flow](#data-flow)), `refused_options` (why options for it are refused: [Unknown](#unknown)) |
 | `Section` | a section of the procedure division | `name`, `declarative` |
 | `Paragraph` | a paragraph | `name` |
-| `Statement` | a statement | `verb` (`MOVE`, `EXEC SQL`, `EXEC CICS`, ...), `text` (the source as written, at most 200 characters, from the tokens in order: each run of spaces, line ends and comments between them is one space, tokens with nothing between them stay together, as in `G-1` or `A-1B (3:2)`, a continued word or literal is one piece, and the text of COPY REPLACING or REPLACE stands where it replaces, as `PAYROLL-WEEK` for `(TAG)-WEEK`), `ends` for STOP RUN, GOBACK and EXIT PROGRAM (`stop-run`, `goback`, `exit-program`), `mqi` for a CALL of IBM MQ (`MQOPEN`, ...; [IBM MQ](#ibm-mq)), `bytes` where a character of `text` has a code of the encoding which the text does not tell ([Characters with two codes](#characters-with-two-codes)) |
+| `Statement` | a statement | `verb` (`MOVE`, `EXEC SQL`, `EXEC CICS`, ...), `text` (the source as written, at most 200 characters, from the tokens in order: each run of spaces, line ends and comments between them is one space, tokens with nothing between them stay together, as in `G-1` or `A-1B (3:2)`, a continued word or literal is one piece, and the text of COPY REPLACING or REPLACE stands where it replaces, as `PAYROLL-WEEK` for `(TAG)-WEEK`), `ends` for STOP RUN, GOBACK and EXIT PROGRAM (`stop-run`, `goback`, `exit-program`), `mqi` for a CALL of IBM MQ (`MQOPEN`, ...; [IBM MQ](#ibm-mq)), `sets_return_code` (true) for a CALL which can set RETURN-CODE of its program ([Data flow](#data-flow)), `bytes` where a character of `text` has a code of the encoding which the text does not tell ([Characters with two codes](#characters-with-two-codes)) |
 | `BasicBlock` | statements run one after the other | `statements` (their ids, in order) |
-| `DataItem` | a data description entry | `name`, `level`, `section` (`file`, `working-storage`, `local-storage`, `linkage`, ...), `picture`, `usage` (`display`, `binary`, `packed`, `national`, ...), `occurs` (the most), `occurs_depending`, `redefines` (an id), `offset`, `length`, `offset_varies`, `unbounded` ([Data flow](#data-flow); none of the three where the storage rules are not known) |
+| `DataItem` | a data description entry | `name`, `level`, `section` (`file`, `working-storage`, `local-storage`, `linkage`, ...), `picture`, `usage` (`display`, `binary`, `packed`, `national`, ..., `index-name`), `occurs` (the most), `occurs_depending`, `index_of` (the id of the table of an index-name), `redefines` (an id), `offset`, `length`, `offset_varies`, `unbounded` ([Data flow](#data-flow); none of the three where the storage rules are not known); for a special register only `name` and `special_register` ([Data flow](#data-flow)) |
 | `Definitions` | a set of the writes of a data item that reach a read of it ([Data flow](#data-flow)) | `item` (the id of the data item); no position |
 | `FileDescription` | a file of a program, SELECT and FD | `name`, `organization` (`sequential` if none), `access` (`sequential` if none), `assign` (as written), `sort` |
 | `File` | an external file, shared by programs | `name` |
@@ -327,8 +331,9 @@ A `Statement` whose `text` has a character with another code in the source than 
 
 The `text` of an `EXEC SQL CONNECT` has `***` for the password, in every form of the grammar, and such a statement has no `bytes`. So has the `text` of a statement which has the `CONNECT` in it, as an `IF`, an `EVALUATE` or an inline `PERFORM`. What of a `CONNECT` the grammar does not know is `***` too. Tests `passwords_of_connect_are_not_in_the_graph_bcj1764777205979`, `passwords_of_nested_connects_are_not_in_the_graph_bcj1764777205979`.
 
-- Graphs of format 16 and before can hold passwords. Write a new base layer with `analyze -o`: a base of an older format is refused. Delete the old graph files, and load the database anew.
-- Only `CONNECT` is masked. A password which the program moves to an item is in the `text` of that `MOVE`.
+- The other statements of Oracle with a password have `***` for it too, also in a literal of `EXECUTE IMMEDIATE`, `PREPARE` or a block: `IDENTIFIED BY`, `REPLACE` of `ALTER USER`, and the passwords and secrets of `ADMINISTER KEY MANAGEMENT` and of pluggable databases. Test `passwords_of_statements_of_oracle_are_not_in_the_graph`.
+- Graphs of format 16 and before can hold the passwords of `CONNECT`, those of format 23 and before the others. Write a new base layer with `analyze -o`: a base of an older format is refused. Delete the old graph files, and load the database anew.
+- Only `EXEC SQL` is masked. A password which the program moves to an item is in the `text` of that `MOVE`. The passwords of the own statements of other databases, as `CREATE LOGIN` of SQL Server, are not masked yet.
 
 ## Edges
 
@@ -448,7 +453,7 @@ How the edges are made:
 - `USES` joins each statement to each data item it reads or writes, as the analysis of uses finds
   them (`Program::uses`):
   - the items written are those of MOVE (CORRESPONDING too, one edge for each item), COMPUTE and the
-    other arithmetic statements, INITIALIZE (the item it names), READ INTO, RETURN INTO, ACCEPT, the
+    other arithmetic statements, INITIALIZE (the item it names; with REPLACING, the items in it of the categories named, HRLHLHPDF90B), READ INTO, RETURN INTO, ACCEPT, the
     receiving items of STRING and UNSTRING, SET, and the arguments of CALL and INVOKE BY REFERENCE (`update`:
     the called program or method may read and write them), except where a call of IBM MQ gives the direction
     of the parameter ([IBM MQ](#ibm-mq));
@@ -469,6 +474,12 @@ How the edges are made:
     - for OpenESQL a parameter of CALL goes the way its word says and is an input without one, one of EXECSP is an
       output only with OUT or OUTPUT (Visual COBOL 11.0, HRDBRHESQL04, HRDBRHESQL0F);
     - none of these ends an earlier write: the statement may fail, or not get to the assignment;
+  - an index-name of INDEXED BY is a `DataItem` of its own, with `usage: index-name`, `index_of` (the id of its table) and no `level`,
+    `offset` or `length`, as it is no part of the record (HRLHLHPDF40F). SET, PERFORM VARYING and subscripts use it as an item. SEARCH
+    reads and writes the index of the table, or that of VARYING if it is one of the same table, with `implicit`; SEARCH ALL
+    does not read the value from before (HRLHLHPDFC01);
+  - a group with a table in it reads the item of its DEPENDING ON, with `implicit`: it says how long the group is (HRLHLHPDF40F).
+    Not where the group gets a value and the item is in it, nor for one element of the table;
   - WRITE FROM and REWRITE FROM read the FROM item and write the record;
   - READ and RETURN write every 01 record of the file, which share their storage (HRLHLHPDFB02);
   - with FDCLEAR of Micro Focus, which DIALECT"ENTCOBOL" sets too, a WRITE also writes every 01 record of the file after it
@@ -478,11 +489,13 @@ How the edges are made:
     the file has FILE STATUS, or there is a USE procedure for errors;
   - the pointer of a Micro Focus dereference (`P1::X`, `X AT P1`, `DATA AT P1`) is `read`, also where the storage at its address is
     written (la9sNSuv1cVrJ577_SFSKA);
-  - `length`: only the length of the item matters; `any`: its address is used, or a clause of a file names it and the
+  - `length`: only the length of the item matters, as in `LENGTH OF X` and `FUNCTION LENGTH(X)` (HRLHLHPDF70O); an item with DYNAMIC
+    LENGTH is `read` there; `any`: its address is used, or a clause of a file names it and the
     statement is not known to read or set it;
-  - implicit uses (FILE STATUS, SQLCODE and the SQLCA, CRT STATUS, the records and keys of a file) have
+  - implicit uses (FILE STATUS, SQLCODE and the SQLCA, CRT STATUS, the records and keys of a file, the items of a screen) have
     `implicit: true`;
-  - a statement that uses an item in two ways has an edge for each, `USES[read]` and `USES[write]`.
+  - a statement that uses an item in two ways has an edge for each, `USES[read]` and `USES[write]`; one
+    that reads and writes a table by one name, as `MOVE T1(I) TO T1(J)`, has one `update`.
 - The items which the clauses of a file name are implicit uses of its statements:
 
   | Clause | `read` | `write` |
@@ -515,14 +528,78 @@ How the edges are made:
   - A PERFORM works after each round, too: it adds the BY value to the item it varies, and tests the condition WITH TEST AFTER
     (HRLHLHPDFB01). A write in the loop reaches these reads, a write before the loop only where it is still there after a round.
     `USES` and `REACHES` have them on the PERFORM statement; the item varied is read and written.
-  - A write ends the earlier ones only where it surely gives all of their storage a value: MOVE,
-    INITIALIZE, SET, and the arithmetic statements without ON SIZE ERROR, of an item that is or holds
-    the earlier one, not an element of a table nor a part by reference modification. PERFORM VARYING ends those of its
+  - It counts bytes: `T(1)` and `T(2)`, `X(1:4)` and `X(5:4)`, and two parts of a REDEFINES which have no byte in common do not
+    reach each other. With a variable in the subscript or the reference modifier it can be any element, or any part of the item.
+    Where the place of an item is not known, as after a table with DEPENDING ON, all items which share its storage count. What
+    is passed BY REFERENCE counts with all elements of its table.
+  - A write ends the earlier ones for the bytes to which it surely gives a value: MOVE, INITIALIZE, SET, and the
+    arithmetic statements without ON SIZE ERROR. A write of a group reaches a field only until the field is written, and the group
+    until each byte is. With a variable in the subscript or the reference modifier a write ends none. INITIALIZE
+    leaves FILLER, items with REDEFINES, index data items and, with REPLACING, those of other categories
+    (HRLHLHPDF90B); for pointers it ends none. PERFORM VARYING ends those of its
     items with FROM, before its first test, and after each round; with AFTER, after a round only those of the item which
     changes in each one. An `EXEC SQL` statement ends the earlier writes of the items it writes implicitly (SQLCODE and the SQLCA). READ
     INTO and ACCEPT may fail and leave the item; STRING and UNSTRING may not reach all of it; a CALL
     may not write it. After an unsuccessful READ or RETURN the record area is undefined (HRLHLHPDFB02),
     so what was in it before stays a possible source.
+  - The count of PERFORM TIMES is read once, before the first round: a write of it in the body does not reach it.
+  - A write in statements which nothing reaches, as a paragraph that no PERFORM names behind a STOP RUN, gives nothing to those which
+    can be executed.
+- A screen of the SCREEN SECTION is no `DataItem`. Its items are implicit uses of the statements which name it or a group around them:
+  - DISPLAY reads the items of FROM and USING (HRLHLHPDF50C, HRLHLHPDF50W);
+  - ACCEPT writes those of TO and USING (HRLHLHPDF50T), and may leave them. With the directive ACCEPTREFRESH it reads those of USING
+    first (HRCDRHCDIR10);
+  - both read the items of the other clauses, as LINE and COLUMN.
+- The item of CRT STATUS is written by an ACCEPT from the screen (HRLHLHPDF205). In Micro Focus programs that is one of a screen, one with
+  a position, FROM CRT, WITH, MODE IS BLOCK or an exception phrase, and any other of format 1 with CONSOLE IS CRT (HRLHLHPDF801).
+- The special register RETURN-CODE is a `DataItem` with `special_register: true` and no place, `data:PROG/RETURN-CODE`, of the outermost
+  program, if that or a program in it names the register. A program which does not has none of it.
+  - A CALL writes it, implicitly, and ends what was there: the program gets what the called one leaves in its own (HRLHLHPDF804). With
+    RETURNING or GIVING it does not, but for GIVING of RM/COBOL, which is one more argument (Language Reference 12, pp. 21, 283).
+  - After a CALL with ON EXCEPTION or ON OVERFLOW, and one whose program is not known, the earlier value is a possible source too. So it
+    is after a service of Language Environment with OMITTED for the feedback code, `CALL "CEEDAYS" USING ... OMITTED` (Enterprise COBOL
+    6.4 Programming Guide, p. 790).
+  - After an EXEC SQL which is executed, in a program for IBM, RETURN-CODE "might not be valid" (the same guide, p. 509): the statement
+    writes it, the earlier value is a possible source too, and `return-code` is in `unknown`.
+  - The logic routines of Micro Focus, as `CBL_AND`, leave it as it is (HRCLRHCALL0E), and so does a call convention with bit 2
+    (HHMXCHMIXL19).
+  - GOBACK, EXIT PROGRAM and STOP RUN without a value of their own read it, implicitly.
+  - A CALL which can set it has `sets_return_code: true` in every program, also where nothing names the register. A CALL without it
+    leaves the register alone.
+  - A `Program` has `hands_on_return_code: true` where it can give its caller, or the run, a value of the register and no statement of
+    the graph reads it: it does not name the register and has such a CALL or EXEC SQL, or it comes to its end without GOBACK, EXIT PROGRAM or
+    STOP RUN. So a value can be followed over `CALLS` from the program which sets it to the one which reads it.
+  - No page of Micro Focus tells whether a contained program has the register of the program around it. The graph takes it as one
+    register, and the item has `register` in `unknown` where a contained program names it or has such a CALL.
+- Other special registers are such a `DataItem` too, where a program names them. What a statement does with one is implicit:
+  - SORT-RETURN: written by SORT and MERGE of files, read by RELEASE and RETURN; for IBM, SORT reads SORT-CONTROL and the others for it;
+  - TALLY: written by EXAMINE; XML-CODE and the registers of an event by XML PARSE; JSON-CODE and JSON-STATUS by JSON GENERATE and JSON PARSE;
+  - LINAGE-COUNTER, one for each file with LINAGE: set by OPEN, read and set by WRITE;
+  - the fields of the EIB: EIBRESP, EIBRESP2, EIBFN and EIBRCODE by each command of CICS, the others by the commands whose page names them.
+  - PAGE-COUNTER and LINE-COUNTER, one for each report: set by INITIATE, read and set by GENERATE and TERMINATE;
+  - `register` is in `unknown` of one whose writers are not known, as DEBUG-ITEM. WHEN-COMPILED, CURRENT-DATE and the like are values and no items.
+- The fields of a CD are read and written, implicitly, by RECEIVE, SEND, ENABLE, DISABLE, PURGE and ACCEPT MESSAGE COUNT. With FOR INITIAL the
+  queues have a value before the first statement: `register` is in their `unknown`.
+- GENERATE and TERMINATE read, implicitly, the items of the REPORT SECTION (HRLHLHRWRI10, HRLHLHRWRI11, HRLHLHRWRI17):
+  - GENERATE: those of CONTROL, the addends of SUM (with UPON only for that DETAIL), and the items of SOURCE in the headings, the page and
+    control footings and the DETAIL which it names. GENERATE of the report itself presents no DETAIL.
+  - TERMINATE: the items of SOURCE in the page heading and in all footings. A control there has the value which the last GENERATE saved,
+    so it is not read again.
+  - A sum counter is no `DataItem`, so nothing shows how it gets its value and where it goes.
+- PERFORM of a section with parameters (Micro Focus) reads the argument and writes the parameter. After the section it reads the item of RETURNING
+  in the header. An argument for a parameter BY REFERENCE is `update` (GUID-5F718DAC, GUID-7241BE36, GUID-B798A606).
+- Pro\*COBOL (Programmer's Guide 10.2):
+  - each executed statement reads, implicitly, the context of the CONTEXT USE before it in the source (12-6);
+  - with ORACA=YES it reads the flags of the ORACA and writes the fields which tell about it (8-17 to 8-21); without the option the ORACA has none of these;
+  - after `SET DESCRIPTOR 'd' ... REF DATA = :A` the EXECUTE, OPEN or FETCH with `'d'` reads or writes A (10-6). That a value goes through a
+    descriptor without REF is not shown;
+  - an SQLDA is written by DESCRIBE and read by OPEN, EXECUTE and FETCH. The items at its addresses are not known.
+- A statement which uses a group with a table with OCCURS DEPENDING ON reads the item of DEPENDING ON too, implicitly: it takes the
+  occurrences which there are "at the start of the operation" (HRLHLHPDF40F). SEARCH and SORT of the table itself do so as well.
+  - Not where that item is in the group and the group only gets a value: then its greatest length is used.
+  - A write of the group with the item outside of it ends the earlier writes up to the least number of occurrences only: the
+    others can be ones which the item does not count, and keep what they have.
+  - Not for a group passed BY REFERENCE: the called program has a description of its own.
 - After SET ADDRESS OF (HRLHLHPDFC03) an item of the linkage section stands for the item whose address it has: a write by one of
   the two names reaches a read by the other, for the bytes which they share.
   - An address is followed through pointers: `SET P TO ADDRESS OF X`, `SET ADDRESS OF LK TO P`. For the pointers the order of
@@ -626,11 +703,13 @@ How the edges are made:
   - `offset`: the bytes from the start of its level 01 or 77 item; for an item in a table, of its
     first occurrence;
   - `length`: the bytes of one occurrence (`occurs` tells how many there may be);
-  - both count a pointer with the size of the settings, for Micro Focus 4 bytes unless `P64` is given. It is the default on
-    64-bit UNIX, so give it for such programs ([how](../../dialects/compatibility/option-effects.md));
+  - both count a pointer with the size of the settings, for Micro Focus 8 bytes with `platform = "unix"` or `P64`,
+    and 4 with `platform = "windows"` or `NOP64`. Without a platform the size is not known, and `unknown` says so
+    ([how to set it](../../using/directives.md#the-size-of-pointers-and-return-code));
   - `offset_varies: true` where an OCCURS DEPENDING ON before the item moves it (the `~` of
     `layout`); the offset is then that for the most occurrences;
-  - `assumed: ["layout"]` where rules which are only assumed decide it (the `!` of `layout`);
+  - `assumed: ["layout"]` where rules which are only assumed decide it, or the length of a currency string with a character of several bytes
+    ([UDT066](../../unspecified-behaviour.md#registered-points)) (the `!` of `layout`);
   - where it cannot be told (the `?` of `layout`, such as in a record with a missing copybook),
     neither is written, and `unknown` has `layout` ([Unknown](#unknown));
   - `unbounded: true` where OCCURS UNBOUNDED leaves no greatest number: on the table, which has `occurs_depending` and no
@@ -656,6 +735,8 @@ program (see [Units](units.md#units-keys-and-the-manifest)).
     header has none: the item gets its RETURN-CODE, or what GOBACK GIVING names (HRLHLHPDF804).
     Programs with different call conventions have none either, as no page tells what the program gets then;
   - BY REFERENCE arguments and COMMAREA are passed both ways: the return edge has `back: true`;
+  - a parameter in the WORKING-STORAGE or FILE SECTION is a copy (Micro Focus), so nothing has
+    `back: true` for it, also BY REFERENCE;
   - where a statement is in several CALLS edges, or a pair of items in several PASSES edges, the id
     has it in brackets: `PASSES[<statement id>#<order>]`; where a program passes its own parameter to itself, the return edge
     has `<` after the order: `PASSES[<statement id>#<order><]`;
@@ -796,7 +877,8 @@ as the parameter's direction says.
   - From ObjectRecPtr on the offsets depend on the size of a POINTER. The pages give no one size
     (MQOD_CURRENT_LENGTH "value differs by platform or version"; a pointer is 4 bytes in 32-bit
     and 8 in 64-bit applications). The copybook declares those fields POINTER, so they are as
-    long as a POINTER of the program: 4 in the dialect IBM, 8 with P64 of Micro Focus. An
+    long as a POINTER of the program: 4 in the dialect IBM, and in Micro Focus 8 with P64
+    or `platform = "unix"`, otherwise 4, also without a platform. An
     MQCHARV (ObjectString, SelectionString, ResObjectString) is a POINTER and 16 bytes (q094690_).
   - Where the storage rules give no size of a POINTER (none of the built-in ones; a rule file of
     your own without `storage.address`), a group with a POINTER in it has no length. No field of
@@ -878,7 +960,7 @@ What the analysis cannot know is said so, never guessed.
 - A vertex whose target or object is not known has `unknown`, a list of reasons; on a `Statement`,
   except `assign` which is on the `FileDescription`:
   - `call-target`: CALL of a data item, or of a literal whose name is not known: `c""`, hexadecimal digits which are no ASCII (`X"E2E4C2"`), and
-    `X"535542"` with CHARSET"EBCDIC" or in another dialect than Micro Focus, IBM, GnuCOBOL, RM/COBOL and ACUCOBOL-GT;
+    `X"535542"` with CHARSET"EBCDIC";
   - `assign`: ASSIGN to a data item, or in another way which does not tell the name ([Between programs](#between-programs));
   - `sql-dynamic`: PREPARE or EXECUTE IMMEDIATE whose text is a host variable or an expression
     (a literal string is analyzed as static SQL);
@@ -900,9 +982,15 @@ What the analysis cannot know is said so, never guessed.
   - `file`: an input-output statement, SORT, MERGE, GENERATE or TERMINATE that names a file, a record or a report which is
     not declared, as when its copybook is missing, or a record name which more than one file has. Its `READS`, `WRITES`,
     `declarative` edges and the `USES` of the items of that file are missing;
+  - `use-global`: an input-output statement of a contained program that a USE GLOBAL procedure of a program around it can handle
+    (HRLHLHPDFC0C): it has no `declarative` edge to it, and no `REACHES` goes through it;
+  - `use-reporting`: a GENERATE or TERMINATE that performs a USE BEFORE REPORTING procedure (HRLHLHRWRI11): it has no edge to it, and no
+    `REACHES` goes through it;
   - `not-found`: a CALL whose program is not in the project;
   - `address`: SET ADDRESS OF an item to an address which is not known, a CALL or INVOKE which passes ADDRESS OF an item BY
-    REFERENCE, or an EXEC CICS which gives it one: which item is written and read by its name after that is not told ([Data flow](#data-flow));
+    REFERENCE, or an EXEC CICS which gives it one: which item is written and read by its name after that is not told ([Data flow](#data-flow)). In Pro\*COBOL also a statement
+    with an SQLDA, and one with REF, or a descriptor that can have it, whose name is in an item;
+  - `oraca-text`: with ORACA=YES, a statement as OPEN, CLOSE or ROLLBACK, of which no page tells whether the ORACA gets its text (8-20);
   - `alias`: a CALL which passes a GLOBAL or EXTERNAL item to a program that also uses it by its own name, or a CALL or INVOKE
     which passes one storage at two places: something can be written by one name and read by the other, which `REACHES` does not
     have ([Data flow](#data-flow));
@@ -910,6 +998,10 @@ What the analysis cannot know is said so, never guessed.
     in the project: the name may be in that data, and the statement has no `USES` and `REACHES` for it;
   - `member`: a name of a class after `TYPE C::` or `C::` (Micro Focus) which is no STATIC item, constant, method or property that
     is found: it may be an item of a class elsewhere, and the statement has no `USES` for it;
+  - `return-code`: a statement after which it is not known what RETURN-CODE has, also in a program which does not name it: a CALL of a
+    routine of the Micro Focus library which Cobaltite does not have, of SQLLIB ("unpredictable", Pro*COBOL Programmer's Guide 10.2,
+    A-2), of OpenTP1, DL/I or IBM MQ, and an EXEC SQL in a program for IBM. Both the value before the statement and one of the statement
+    reach a read ([Data flow](#data-flow));
   - `mq-arguments`: a CALL of IBM MQ whose arguments are not as the parameters of its page;
   - `subscript`: Micro Focus with `NOBOUND` and `NOBOUNDOPT`, and a subscript which is not a literal: it can lead outside its table, to
     another item of the record. `check` and `lint` tell nothing of the values of the items of such a record. With other settings each subscript is
@@ -918,6 +1010,8 @@ What the analysis cannot know is said so, never guessed.
   the `USES` (`update`) and `REACHES` of any CALL BY REFERENCE, and the item with the subscript has its own.
 - A `Program` with options which are refused has `refused_options`, the text of `check` for each: the graph is without what they
   would change, such as the length of an item. Those before an earlier program of the source are there too.
+- A `DataItem` has `unknown: ["register"]` for a special register of which it is not known whether contained programs share it, or what writes it, and for
+  the queues of a CD FOR INITIAL ([Data flow](#data-flow)).
 - A `DataItem` whose place in its record cannot be told has `unknown: ["layout"]` and no `offset`
   or `length`.
 - A `DataItem` with `STATIC` (Micro Focus) has `unknown: ["static"]` where each object or each call has a copy of its own: whether they share one with this
@@ -938,6 +1032,8 @@ What the analysis cannot know is said so, never guessed.
 ## A graph written by an older version
 
 **A base layer of an older format is refused, so write a new one with `analyze -o` and load it anew.** The same sources give another graph where they have what this table names (tested by the cases of `apps/cobaltite-cli/tests/graph/cases` and `apps/cobaltite-cli/tests/graph_warnings.rs`).
+
+Format 24 has `***` for the passwords of the statements of Oracle ([Passwords](#passwords)), and the differences of the second table below.
 
 | In the source | Graph of format 22 | Graph of format 23 |
 | --- | --- | --- |
@@ -966,8 +1062,25 @@ What the analysis cannot know is said so, never guessed.
 | `CALL` of a routine which Cobaltite executes, as `CBL_TOUPPER` or `X"F4"` | the same as above, and `USES` with `update` for each argument `BY REFERENCE` | a `Routine` with `executed: true`; `USES` has `read`, `write` or `update` as the page of the routine tells, and `REACHES` follows it. A program of the name in another file is not looked at for `USES` |
 | `CALL` of a hexadecimal literal | no program | the program or routine it names |
 | `STATIC` on an item of which each object or call has a copy (Micro Focus) | nothing told | `static` in `unknown` |
+| the `PROCEDURE DIVISION` of a class which uses `SELF` or data of the class object, or whose class has a `LOCAL-STORAGE SECTION` and no `CLASS-OBJECT` paragraph (Micro Focus) | the statements are of the class, `ACCOUNT` | they are of `ACCOUNT/CLASS-OBJECT/INITIALIZATION`, with the `USES` of the class object's data |
 
-A reader of format 22 does not know these values of `unknown`: `abend`, `abend-program`, `handle-condition`, `handle-label`, `inherited-data`, `member`, `option`, `pointer` and `subscript` of a statement, and `static` of a `DataItem`. If it does not look at them, an edge which is not known looks like one that is not there.
+| In the source | Graph of format 23 | Graph of format 24 |
+| --- | --- | --- |
+| `T(1)` and `T(2)`, parts of an item, REDEFINES and RENAMES; a field written after its group; INITIALIZE of a group with FILLER or with REPLACING | `REACHES` between items without a common byte, and from the write of the group to the field; none past the INITIALIZE | `REACHES` by the bytes ([Data flow](#data-flow)); INITIALIZE with REPLACING has `USES` of the items it sets |
+| a group with a table with DEPENDING ON | no `USES` of the item which counts | `read` with `implicit`, and its `REACHES` |
+| an index-name of INDEXED BY, as in `SET IX UP BY 1`, `T(IX)`, `PERFORM VARYING IX` or SEARCH | nothing told | a `DataItem` with `usage: index-name`, its `USES` and `REACHES` |
+| RETURN-CODE in a program | nothing told | a `DataItem` with `special_register`, `USES` of each CALL, GOBACK, EXIT PROGRAM and STOP RUN, and `REACHES`; `return-code` in `unknown` where it is not known what a CALL or EXEC SQL leaves there; `sets_return_code` of a CALL and `hands_on_return_code` of a `Program` |
+| other special registers, the fields of a CD, parameters of sections, contexts and the ORACA of Pro\*COBOL | nothing told, or `any` | their `USES` and `REACHES` |
+| GENERATE and TERMINATE | no `USES` | `read` with `implicit` of the items of the report, and `REACHES`; `use-reporting` in `unknown` where they perform a USE procedure |
+| an option of EXEC CICS, as ENTRY of LOAD or VALUELENGTH of WEB READ | `any` | `read`, `write` or `update`, as its page tells, and `REACHES` |
+| DISPLAY and ACCEPT of a screen | no `USES` of the items of FROM, TO and USING | `read` and `write` with `implicit`, and `REACHES` |
+| `ACCEPT X` of format 1 with CRT STATUS (Micro Focus) | CRT STATUS is written | it is not |
+| `FUNCTION LENGTH(X)` | `read` of X | `length` |
+| PERFORM N TIMES with a write of N in its body | `REACHES` from that write to the PERFORM | none |
+| a write in a paragraph which nothing reaches | `REACHES` to statements which can be executed | none |
+| an I/O statement of a contained program with a USE GLOBAL procedure around it | nothing told | `use-global` in `unknown` |
+
+A reader of format 22 does not know these values of `unknown`: `abend`, `abend-program`, `handle-condition`, `handle-label`, `inherited-data`, `member`, `option`, `pointer` and `subscript` of a statement, and `static` of a `DataItem`. If it does not look at them, an edge which is not known looks like one that is not there. A reader of format 23 does not know `return-code`, `use-global`, `use-reporting` and `oraca-text` of a statement, and `register` of a `DataItem`.
 
 - [Units, keys and the manifest](units.md#units-keys-and-the-manifest)
 - [The upper layer](units.md#the-upper-layer)

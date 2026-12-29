@@ -558,6 +558,11 @@ fn statement(sql: &Rc<Tree>, out: &mut Vec<(TokenRef, String)>) {
         "insertStatement" => {
             // The name of its own which Oracle gives the table of INSERT.
             put(out, node("correlationName"), "a name of its own for the table", pages);
+            // And what its 23ai has more.
+            let source = s.child_named("insertSource");
+            for (name, what) in [("insertSet", "SET instead of VALUES"), ("insertOrder", "BY NAME or BY POSITION"), ("insertMoreRows", "more than one row in VALUES")] {
+                put(out, source.as_ref().and_then(|x| x.child_named(name)).and_then(|c| c.start_token()), what, pages);
+            }
             if let Some(c) = s.child_named("insertRows") {
                 put(out, c.start_token(), &text(&c), pages);
             }

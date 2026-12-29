@@ -460,7 +460,7 @@ impl Machine<'_> {
                 Some(_) => continue,
                 None => {
                     if let Ok(p) = self.place(t) {
-                        self.variable_mut(p).value.undefine();
+                        self.at_place(p).value.undefine();
                     }
                     continue;
                 }
@@ -471,7 +471,7 @@ impl Machine<'_> {
             });
             let keys = if plain { self.keys(&path).ok() } else { None };
             let Some(keys) = keys else {
-                self.variable_mut(path.place).value.undefine();
+                self.at_place(path.place).value.undefine();
                 continue;
             };
             if self.crosses_undefined(&path, &keys, true) {
@@ -520,7 +520,7 @@ impl Machine<'_> {
         }
         let name = self.variable(p).name.clone();
         self.taken_as_left(&name)?;
-        self.variable_mut(p).value.define();
+        self.at_place(p).value.define();
         Ok(())
     }
 

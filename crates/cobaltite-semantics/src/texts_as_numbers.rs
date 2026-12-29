@@ -124,15 +124,16 @@ pub fn refusal(found: TextAsNumber, written: &str, name: &str, policy: &Policy) 
     }
 }
 
-/// The characters of a nonnumeric literal as the source has it, with whether it is ALL with one: quoted, hexadecimal or
-/// null-terminated. They are in ASCII, or UTF-8, whose other characters are no digits either. `None` for all others.
+/// The characters of a nonnumeric literal as the source has it, with whether it is ALL with one: quoted, a control literal,
+/// hexadecimal or null-terminated. One without a character is a space. They are in ASCII, or UTF-8, whose other characters are no digits either. `None` for all others.
 pub(crate) fn characters_of(source: &str, settings: &Settings) -> Option<(Vec<u8>, bool)> {
     let source = source.trim();
     if source.get(..4).is_some_and(|w| w.eq_ignore_ascii_case("ALL ")) {
         return characters_of(&source[4..], settings).filter(|(_, is_all)| !is_all).map(|(text, _)| (text, true));
     }
     let text = match source.chars().next()? {
-        '"' | '\'' => unquoted(source)?.into_bytes(),
+        '"' | '\'' => unquoted(source).map(|t| if t.is_empty() { crate::EMPTY_LITERAL.to_string() } else { t })?.into_bytes(),
+        'C' | 'c' => crate::control_literal(&source[1..]).ok()?.into_bytes(),
         'Z' | 'z' => {
             let mut text = unquoted(&source[1..])?.into_bytes();
             text.push(0);

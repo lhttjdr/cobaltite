@@ -29,6 +29,71 @@ pub enum NumvalFSign {
     BeforeOrAfter,
 }
 
+/// What becomes of a start or length of reference modification which is no integer.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum FractionalPosition {
+    /// The run stops there: it has to be an integer.
+    NotSupported,
+    /// The same, but the manual tells nothing of one: a point which nothing settles (UAR024).
+    NotTold,
+    /// Cut where it is in fixed point, and rounded where it is in floating point.
+    CutOrRounded,
+    /// The same, but to which side one which ends in exactly .5 is rounded is not told (UAR023).
+    CutOrNearest,
+    /// Each operand and each quotient is cut before it is computed with, in floating point too.
+    OperandsCut,
+}
+
+/// What UNSTRING takes apart, and where its pieces can go.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum UnstringItems {
+    /// Items only, into items of USAGE DISPLAY which are not edited.
+    Display,
+    /// Also a function which gives characters, into the same.
+    DisplayAndFunctions,
+    /// Also such a function, into numbers of any USAGE but floating point and into edited items, as by MOVE.
+    AnyUsage,
+    /// Also a function or a literal, into the same and into floating point. Without DELIMITED BY a number takes as many
+    /// characters as it has bytes.
+    AnyUsageAndFloating,
+}
+
+impl UnstringItems {
+    pub fn takes_functions(self) -> bool {
+        self != UnstringItems::Display
+    }
+
+    pub fn takes_any_usage(self) -> bool {
+        matches!(self, UnstringItems::AnyUsage | UnstringItems::AnyUsageAndFloating)
+    }
+}
+
+/// What DECIMAL-POINT IS COMMA does to the arguments of NUMVAL, NUMVAL-C, NUMVAL-F and their tests.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum NumvalComma {
+    /// The functions are refused with it.
+    NotSupported,
+    /// The comma and the point change places.
+    Exchanged,
+    /// The same, but NUMVAL, NUMVAL-C and NUMVAL-F pass over the points, and over each comma after the first.
+    ExchangedAndPassedOver,
+}
+
+/// Which operands of STRING, UNSTRING, REVERSE, UPPER-CASE, LOWER-CASE and TRIM are errors of the check.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum StringOperands {
+    NotChecked,
+    /// A group as the target of STRING, a POINTER which is too small, DELIMITER IN and COUNT IN without DELIMITED BY, and a
+    /// number as the argument of the functions.
+    Checked,
+    /// The same, but the target of STRING can be a group.
+    GroupsAllowed,
+    /// The same as that, and no reference modification of the target of STRING and of what UNSTRING takes apart.
+    NoParts,
+    /// The same as that, but any POINTER of UNSTRING.
+    NoPartsAnyPointer,
+}
+
 /// Which digits an intermediate result has.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Precision {
@@ -195,6 +260,11 @@ impl RunRules {
         self.reports == Reports::GnuCobol
     }
 
+    /// See [`Reports::Ibm`].
+    pub fn sums_by_sources(&self) -> bool {
+        self.reports == Reports::Ibm
+    }
+
     /// See [`Reports::MicroFocus`].
     pub fn fills_report_pages(&self) -> bool {
         self.reports == Reports::MicroFocus
@@ -222,6 +292,11 @@ impl RunRules {
 
     pub fn takes_longest_record(&self) -> bool {
         self.record_lengths == RecordLengths::OrLonger
+    }
+
+    /// See [`Remainder::StoredQuotient`].
+    pub fn remainder_of_stored_quotient(&self) -> bool {
+        self.remainder == Remainder::StoredQuotient
     }
 
     /// As GnuCOBOL computes.
@@ -278,6 +353,21 @@ impl FirstValue {
             FirstValue::Initialized => None,
         }
     }
+}
+
+/// The quotient with which DIVIDE computes the REMAINDER.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum Remainder {
+    /// With all digits before the point, and its sign.
+    WholeQuotient,
+    /// As its item has it: its digits, its decimals, and its sign or none, also where it is edited or ROUNDED.
+    StoredQuotient,
+    /// [IBM] As [`Remainder::WholeQuotient`]; ROUNDED or edited it is in an intermediate field (Language Reference of Enterprise COBOL 6.4,
+    /// p. 338).
+    IntermediateField,
+    /// [MF] REMAINDER"2": as [`Remainder::WholeQuotient`], but no page tells whether it has the digits which an item with P has not
+    /// (HRCDRHCDIR96).
+    SignedQuotient,
 }
 
 /// What a division by zero does in a statement without ON SIZE ERROR.
@@ -560,6 +650,10 @@ pub enum Reports {
     /// The lines are where COBOL 85 has them, but a page is filled with empty lines up to
     /// PAGE LIMIT in place of a form feed, and nothing comes before the first one.
     MicroFocus,
+    /// Printed as with COBOL 85, but an item after SUM without UPON which is the SOURCE of a DETAIL is only added for the DETAILs
+    /// which have it, and GENERATE of a report adds as if there were one for each DETAIL (COBOL Report Writer Precompiler
+    /// Programmer's Manual, SC26-4301-03, pp. 182, 183 and 214, with its option OSVS, which is the default).
+    Ibm,
 }
 
 /// What SAME AREA does. Files in it are never open at the same time, by the standard.
@@ -642,18 +736,22 @@ const SELDOM_NEEDED: Run = Run {
     // Those which RM/COBOL does not have or tells no value of (rules/RM-run.toml), each refused where
     // cobaltite-ir asks for it (`needs`). run.arithmetic and run.program-names, which its manuals leave
     // open, are points of the registry (URR041, URR042).
-    // Rules which are points of the registry for some scopes (URR014, URR015, URR041, URR042): where
+    // Rules which are points of the registry for some scopes (URR041, URR042): where
     // a point is looked up, the resolver sets the rule; for a rule file without a point for them (a
     // syntax of the user), they are refused only where needed, as before (ledger T0375 removes this).
     closed_files_have_modes: Some(false),
     finds_files_before_modes: Some(false),
     precision: Some(Precision::Limited),
     program_names: Some(ProgramNames::AnyCase),
+    // For rule files which do not have it: asked for only by a program in another one.
+    finds_like_gnucobol: Some(false),
     // COMP-5 items.
     wraps_binaries: Some(false),
     // COMP-1 and COMP-2 in floating point, of which RM/COBOL has none.
     has_binary_floats: Some(true),
     rounds_moved_floats: Some(false),
+    // STRING and UNSTRING which change what their own operands depend on.
+    evaluates_string_once: Some(true),
     // Intrinsic functions, of which RM/COBOL has none (run.integer-dates is above).
     numbers_by_collation: Some(false),
     numval_f_sign: Some(NumvalFSign::Before),
@@ -689,9 +787,7 @@ const SELDOM_NEEDED: Run = Run {
 /// the point, which is read only where every value does the same, as `exact_without_rule` of
 /// cobaltite-ir reads `run.arithmetic` (`needs` refuses the rest).
 pub const POINTS: &[(&str, &str, &str)] = &[
-    // MF-run.toml: the manuals checked do not tell them (PROBE39, PROBE40, PROBE29 of the probes).
-    ("MF", "run.files.declaratives-after-close", "URR014"),
-    ("MF", "run.files.first-declarative", "URR015"),
+    // MF-run.toml: the manuals checked do not tell it (PROBE29 of the probes).
     ("MF", "run.sort.sort-return", "URR020"),
     // GC+ACU and GC+RM: the probe could not measure it with -std=acu and -std=rm (tests/files.rs of
     // cobaltite-rules, other_standards_of_cobc).
@@ -803,10 +899,10 @@ impl crate::Rules {
         crate::unspecified::SCOPES.iter().copied().find(|s| *s == scope)
     }
 
-    /// Whether the point `code` of the registry is one for these rules: whether its scope is theirs.
+    /// Whether the point `code` of the registry is one for these rules: whether one of its scopes is theirs.
     pub fn has_point(&self, code: &str) -> bool {
         let point = crate::unspecified::registry().point(code).unwrap_or_else(|| panic!("no point {code}"));
-        self.scope() == Some(point.scope.as_str())
+        self.scope().is_some_and(|scope| point.scopes().any(|s| s == scope))
     }
 
     /// [`Run::for_programs`] with the scope of these rules and the policy they carry.
@@ -889,10 +985,10 @@ run_rules! {
     division_by_zero: DivisionByZero = "division-by-zero", |v| {
         choice(v, &[("error", DivisionByZero::Error), ("ignored", DivisionByZero::Ignored), ("dividend", DivisionByZero::Dividend), ("undefined", DivisionByZero::Undefined)])
     };
-    /// DIVIDE with REMAINDER computes the remainder with the quotient as its item has it: its
-    /// digits, its decimals, and its sign or none, also where it is edited or ROUNDED. Otherwise
-    /// with all digits of the quotient before the point, and its sign.
-    remainder_of_stored_quotient: bool = "remainder", |v| choice(v, &[("whole-quotient", false), ("stored-quotient", true)]);
+    /// See [`Remainder`].
+    remainder: Remainder = "remainder", |v| {
+        choice(v, &[("whole-quotient", Remainder::WholeQuotient), ("stored-quotient", Remainder::StoredQuotient), ("intermediate-field", Remainder::IntermediateField), ("signed-quotient", Remainder::SignedQuotient)])
+    };
     first_value: FirstValue = "data-without-value", |v| match v.as_integer() {
         Some(n) => u8::try_from(n).ok().filter(|n| *n != 255).map(FirstValue::Byte).ok_or_else(|| "must be a byte from 0 to 254".into()),
         None => choice(v, &[("low-values", FirstValue::LowValues), ("initialized", FirstValue::Initialized), ("spaces", FirstValue::Spaces)]),
@@ -1012,6 +1108,9 @@ run_rules! {
     /// for the next one. Otherwise all phrases are tried at a position before
     /// it goes on to the next one.
     inspects_by_phrase: bool = "inspect", |v| choice(v, &[("by-position", false), ("by-phrase", true)]);
+    /// STRING and UNSTRING evaluate the subscripts, the reference modification, the lengths and the functions of all their
+    /// operands once, before they change anything. Otherwise as GnuCOBOL does: each operand when its turn comes.
+    evaluates_string_once: bool = "string-subscripts", |v| choice(v, &[("in-turn", false), ("once", true)]);
     /// The item which SEARCH has after VARYING gets what the index has, each
     /// time that this goes on. Otherwise it goes up by one as well.
     sets_varying_to_index: bool = "search-varying", |v| choice(v, &[("by-one", false), ("as-index", true)]);
@@ -1073,6 +1172,9 @@ run_rules! {
             ("micro-focus", Recursion::MicroFocus),
         ])
     };
+    /// How CALL finds a program in another one, as cobc 3.2 does it: it can have AS, whose literal is then its name, and it is
+    /// found inside itself, COMMON or not. Otherwise it cannot have AS, and is only found inside itself if it is recursive.
+    finds_like_gnucobol: bool = "finding-programs", |v| choice(v, &[("standard", false), ("gnucobol", true)]);
     /// PROGRAM COLLATING SEQUENCE is also for the programs in the one which has
     /// it, unless they have one themselves.
     inherits_collation: bool = "collating-sequence", |v| choice(v, &[("own", false), ("inherited", true)]);
@@ -1087,18 +1189,44 @@ run_rules! {
             ("before-or-after", NumvalFSign::BeforeOrAfter),
         ])
     };
-    /// A start or length of reference modification can have decimals: cut where it is in fixed point, rounded where it is in
-    /// floating point. Otherwise the run stops there.
-    takes_fractional_positions: bool = "fractional-position", |v| choice(v, &[("not-supported", false), ("cut-or-rounded", true)]);
-    /// UNSTRING takes a function which gives characters apart, and its pieces can go into numbers of any USAGE but floating
-    /// point and into edited items, as by MOVE. Otherwise it needs items of USAGE DISPLAY.
-    unstrings_any_usage: bool = "unstring", |v| choice(v, &[("display-only", false), ("any-usage", true)]);
-    /// With DECIMAL-POINT IS COMMA the comma and the point change places in the arguments of NUMVAL, NUMVAL-C, NUMVAL-F and
-    /// their tests. Otherwise these are refused with it.
-    numval_has_comma: bool = "numval-comma", |v| choice(v, &[("not-supported", false), ("exchanged", true)]);
-    /// The target and POINTER of STRING, the POINTER, DELIMITER IN and COUNT IN of UNSTRING and the arguments of REVERSE,
-    /// UPPER-CASE, LOWER-CASE and TRIM have to be what the manual of Micro Focus allows. Otherwise nothing is said of them.
-    checks_string_operands: bool = "string-operands", |v| choice(v, &[("not-checked", false), ("checked", true)]);
+    /// What becomes of a start or length of reference modification which is no integer.
+    fractional_position: FractionalPosition = "fractional-position", |v| {
+        choice(v, &[
+            ("not-supported", FractionalPosition::NotSupported),
+            ("not-told", FractionalPosition::NotTold),
+            ("cut-or-rounded", FractionalPosition::CutOrRounded),
+            ("cut-or-nearest", FractionalPosition::CutOrNearest),
+            ("operands-cut", FractionalPosition::OperandsCut),
+        ])
+    };
+    /// What UNSTRING takes apart, and where its pieces can go.
+    unstring_items: UnstringItems = "unstring", |v| {
+        choice(v, &[
+            ("display-only", UnstringItems::Display),
+            ("display-and-functions", UnstringItems::DisplayAndFunctions),
+            ("any-usage", UnstringItems::AnyUsage),
+            ("any-usage-and-floating", UnstringItems::AnyUsageAndFloating),
+        ])
+    };
+    /// What DECIMAL-POINT IS COMMA does to the arguments of NUMVAL, NUMVAL-C, NUMVAL-F and their tests.
+    numval_comma: NumvalComma = "numval-comma", |v| {
+        choice(v, &[
+            ("not-supported", NumvalComma::NotSupported),
+            ("exchanged", NumvalComma::Exchanged),
+            ("exchanged-and-passed-over", NumvalComma::ExchangedAndPassedOver),
+        ])
+    };
+    /// The target and POINTER of STRING, the sender, POINTER, DELIMITER IN and COUNT IN of UNSTRING and the arguments of
+    /// REVERSE, UPPER-CASE, LOWER-CASE and TRIM have to be what the manual allows.
+    string_operands: StringOperands = "string-operands", |v| {
+        choice(v, &[
+            ("not-checked", StringOperands::NotChecked),
+            ("checked", StringOperands::Checked),
+            ("groups-allowed", StringOperands::GroupsAllowed),
+            ("no-parts", StringOperands::NoParts),
+            ("no-parts-any-pointer", StringOperands::NoPartsAnyPointer),
+        ])
+    };
     /// DEBUG-ITEM tells what made control go to a procedure, and which statement
     /// did. Otherwise the statement is the last one executed, and a loop of
     /// PERFORM only counts the first time.
@@ -1206,7 +1334,7 @@ run_rules! {
     ]);
 
     /// See [`Reports`].
-    reports: Reports = "reports", |v| choice(v, &[("cobol-85", Reports::Cobol85), ("gnucobol", Reports::GnuCobol), ("micro-focus", Reports::MicroFocus)]);
+    reports: Reports = "reports", |v| choice(v, &[("cobol-85", Reports::Cobol85), ("gnucobol", Reports::GnuCobol), ("micro-focus", Reports::MicroFocus), ("ibm", Reports::Ibm)]);
 
     /// SORT leaves out files which it cannot open, with 16 in SORT-RETURN,
     /// which is only set by it. Otherwise it is an error, and the program can

@@ -22,7 +22,8 @@ use cobaltite_semantics::{share_storage, Access, Model, Program, Section, Usage,
 
 use crate::again::Again;
 use crate::control::Cfg;
-use crate::data::{events, node_index, storage_root, Def, Into};
+use crate::data::{events, node_index, storage_root, Def, Into, Read};
+use crate::pieces::{meet, Bytes, Cuts};
 
 /// The storage of an item which other programs of the run unit can name.
 #[derive(Clone, PartialEq, Eq, Hash)]
@@ -54,10 +55,10 @@ impl Shared {
                 let file = item.file.map(|f| &p.files[f]);
                 let external_file = file.and_then(|f| external_name(f.description.as_ref()?, &f.name));
                 if let Some(name) = external_file {
-                    out.insert(root, Storage::ExternalFile(name));
+                    out.insert(root, Storage::ExternalFile(name.to_uppercase()));
                 } else if item.external {
                     let name = item.name.as_deref().unwrap_or_default();
-                    out.insert(root, Storage::External(external_name(&item.node, name).unwrap_or_else(|| name.to_uppercase())));
+                    out.insert(root, Storage::External(external_name(&item.node, name).unwrap_or_else(|| name.to_string()).to_uppercase()));
                 } else if item.global || file.is_some_and(|f| f.global) || (calls_itself || p.is_object) && !matches!(item.section, Section::LocalStorage | Section::Linkage | Section::Block) {
                     out.entry(root).or_insert(Storage::Global(owner, root));
                 }
@@ -182,13 +183,13 @@ fn are_apart(p: &Program, a: &Use, b: &Use) -> bool {
 
 /// The first byte of what a use names and the one after its last, in its record, if literals say which: with a subscript for
 /// each OCCURS, and with the part by a reference modifier.
-fn part(p: &Program, u: &Use) -> Option<(u64, u64)> {
+pub(crate) fn part(p: &Program, u: &Use) -> Option<(u64, u64)> {
     let number = |n: &Rc<Tree>| n.all_text().trim().parse::<u64>().ok().filter(|&k| k > 0);
     let mut name = u.node.clone();
     while !name.is_node_named("identifier_format2") {
         name = name.parent().filter(|n| !n.is_node_named("statement") && !n.is_node_named("managedExpression"))?;
     }
-    let own = p.items[u.item].layout.filter(|l| !l.moves && l.bits.is_none())?;
+    let own = p.items[u.item].layout.filter(|l| !l.moves && !l.assumed && l.bits.is_none())?;
     let mut tables: Vec<usize> = std::iter::successors(Some(u.item), |&i| p.items[i].parent).filter(|&i| p.items[i].occurs.is_some()).collect();
     tables.reverse();
     let subscripts: Vec<u64> = name.child_named("qualifiedDataName")?.children_named("subscript").iter().map(number).collect::<Option<_>>()?;
@@ -416,7 +417,7 @@ impl Solver<'_> {
 }
 
 /// The first byte of an item and the one after its last, in its record, if they are known: of an item in a table those of the
-/// whole table.
+/// whole table. Not where they depend on a rule which is only assumed.
 pub(crate) fn range(p: &Program, item: usize) -> Option<(u64, u64)> {
     let mut of = item;
     let mut at = Some(item);
@@ -427,7 +428,7 @@ pub(crate) fn range(p: &Program, item: usize) -> Option<(u64, u64)> {
         at = p.items[i].parent;
     }
     let l = p.items[of].layout?;
-    (!l.moves && l.bits.is_none()).then(|| (l.offset, l.offset + l.total()))
+    (!l.moves && !l.assumed && l.bits.is_none()).then(|| (l.offset, l.offset + l.total()))
 }
 
 /// For each program its reads of shared storage, with the writes that reach them. `left` gets the programs for which it is not
@@ -439,36 +440,62 @@ pub(crate) fn reaches<'a>(model: &Model, cfgs: &'a [Cfg], by_program: &[Vec<(usi
     }
     // Every write of shared storage: its program and what it is there.
     let mut defs: Vec<(usize, Def)> = Vec::new();
-    let mut reads: Vec<(usize, usize, usize, usize)> = Vec::new();
+    let mut reads: Vec<(usize, Read)> = Vec::new();
     let mut spans: HashMap<usize, Vec<(usize, usize)>> = HashMap::new();
     for (q, list) in by_program.iter().enumerate() {
         let (writes, gets) = events(model, q, &cfgs[q], list, &mut spans);
         defs.extend(writes.into_iter().filter(|d| shared.has(d.owner, d.root)).map(|d| (q, d)));
-        reads.extend(gets.into_iter().filter(|&(_, owner, item)| shared.has(owner, storage_root(&model.programs[owner], item))).map(|(node, owner, item)| (q, node, owner, item)));
+        reads.extend(gets.into_iter().filter(|&(_, owner, item, _)| shared.has(owner, storage_root(&model.programs[owner], item))).map(|read| (q, read)));
     }
     if defs.is_empty() || reads.is_empty() {
         return out;
     }
     let storage = |owner: usize, item: usize| &shared.storage[owner][&storage_root(&model.programs[owner], item)];
+    // Cut into pieces, so that a write ends each piece of another one either whole or not at all.
+    let mut sure: HashMap<&Storage, Vec<Bytes>> = HashMap::new();
+    for (_, def) in defs.iter().filter(|(_, d)| d.sets) {
+        sure.entry(storage(def.owner, def.item)).or_default().extend(def.at);
+    }
+    let cuts: HashMap<&Storage, Cuts> = sure.into_iter().map(|(of, all)| (of, Cuts::new(all.into_iter()))).collect();
+    // What each write ends is with its first piece: all pieces of one are at one node.
+    let mut pieces: Vec<(usize, Def)> = Vec::new();
+    let mut writes: Vec<Option<Def>> = Vec::new();
+    for (q, def) in defs {
+        match (def.at, cuts.get(storage(def.owner, def.item))) {
+            (Some(at), Some(cuts)) => {
+                let (first, end) = cuts.sections(at);
+                pieces.extend((first..end).map(|section| (q, Def { at: Some(cuts.within(section, at)), ..def })));
+            }
+            _ => pieces.push((q, def)),
+        }
+        writes.push(Some(def));
+        writes.resize(pieces.len(), None);
+    }
+    let defs = pieces;
     let mut of_storage: HashMap<&Storage, Vec<usize>> = HashMap::new();
     for (d, (_, def)) in defs.iter().enumerate() {
         of_storage.entry(storage(def.owner, def.item)).or_default().push(d);
     }
     let words = defs.len().div_ceil(64);
-    let ends = defs
+    let ends = writes
         .iter()
-        .map(|(_, d)| {
-            d.kills.then(|| {
+        .map(|write| {
+            write.filter(|d| d.kills || d.sets).map(|d| {
                 let mut bits = vec![0; words];
                 let p = &model.programs[d.owner];
                 for &e in &of_storage[storage(d.owner, d.item)] {
                     let other = &defs[e].1;
-                    let ended = if other.owner == d.owner {
-                        other.root == d.root && (d.first..spans[&d.owner][d.item].1).contains(&other.first)
+                    let is_in_its_bytes = d.sets && matches!((d.at, other.at), (Some(a), Some(b)) if a.0 <= b.0 && b.1 <= a.1);
+                    let ended = if is_in_its_bytes {
+                        true
+                    } else if !d.kills {
+                        false
+                    } else if other.owner == d.owner {
+                        // Where the bytes are not known: the item and the items in it.
+                        !(d.sets && other.at.is_some()) && other.root == d.root && (d.first..spans[&d.owner][d.item].1).contains(&other.first)
                     } else {
-                        // Another description of an EXTERNAL record: a write of all of the record, or of all its bytes.
-                        let is_record = p.items[d.item].parent.is_none() && p.items[d.item].redefines.is_none() && p.items[d.item].file.is_none();
-                        is_record || matches!((range(p, d.item), range(&model.programs[other.owner], other.item)), (Some(a), Some(b)) if a.0 <= b.0 && b.1 <= a.1)
+                        // Another description of an EXTERNAL record: a write of all of the record.
+                        p.items[d.item].parent.is_none() && p.items[d.item].redefines.is_none() && p.items[d.item].file.is_none()
                     };
                     if ended {
                         set(&mut bits, e);
@@ -614,7 +641,7 @@ pub(crate) fn reaches<'a>(model: &Model, cfgs: &'a [Cfg], by_program: &[Vec<(usi
         }
         let start = solver.entries.iter().map(|(of, _)| if *of == q { end.clone() } else { none.clone() }).collect();
         let (then, _) = spread(&solver, start, false);
-        let is_read = |&(of, node, owner, item): &(usize, usize, usize, usize)| {
+        let is_read = |&(of, (node, owner, item, _)): &(usize, Read)| {
             let there = |d: usize| then[of][node][d / 64] & (1 << (d % 64)) != 0;
             of_storage.get(storage(owner, item)).into_iter().flatten().any(|&d| there(d))
         };
@@ -623,21 +650,15 @@ pub(crate) fn reaches<'a>(model: &Model, cfgs: &'a [Cfg], by_program: &[Vec<(usi
         }
     }
     let statement = |q: usize, node: usize| cfgs[q].of_node(cfgs[q].nodes[node]);
-    for (q, node, owner, item) in reads {
+    for (q, (node, owner, item, read)) in reads {
         let Some(to) = statement(q, node) else { continue };
         for &d in of_storage.get(storage(owner, item)).into_iter().flatten() {
             if before[q][node][d / 64] & (1 << (d % 64)) == 0 {
                 continue;
             }
             let (from, def) = &defs[d];
-            let shares = if def.owner == owner {
-                share_storage(&model.programs[owner], def.item, item)
-            } else {
-                match (range(&model.programs[def.owner], def.item), range(&model.programs[owner], item)) {
-                    (Some(a), Some(b)) => a.0 < b.1 && b.0 < a.1,
-                    _ => true,
-                }
-            };
+            // Items of one table can lie between each other, so that their bytes alone do not tell.
+            let shares = !matches!((def.at, read), (Some(a), Some(b)) if !meet(a, b)) && (def.owner != owner || share_storage(&model.programs[owner], def.item, item));
             if let Some(from) = statement(*from, def.node).filter(|_| shares) {
                 out[q].entry((&data_ids[owner][item], to)).or_default().insert(from);
             }

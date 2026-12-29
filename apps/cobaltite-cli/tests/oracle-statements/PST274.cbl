@@ -1,10 +1,9 @@
        IDENTIFICATION DIVISION.
        PROGRAM-ID. PST274.
       * PST274: a call in a dynamic block with a parameter IN and one
-      * OUT, both PL/SQL tables, and one host table for both. The
-      * database is not asked for the modes of tables. Expected:
-      * refused after the block (USQ125): no page says which values the
-      * host table keeps (Programmer's Guide 10.2, 6-14, 9-22).
+      * OUT, both PL/SQL tables, and one host table for both. Expected:
+      * the values of the one OUT, as output values are assigned to
+      * output host variables (Programmer's Guide 10.2, 6-14, 9-22).
        DATA DIVISION.
        WORKING-STORAGE SECTION.
            EXEC SQL INCLUDE SQLCA END-EXEC.

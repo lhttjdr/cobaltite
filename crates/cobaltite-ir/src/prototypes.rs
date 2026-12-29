@@ -202,6 +202,7 @@ impl Lowerer<'_> {
         let Kind::Number(own) = *from.kind else { return unsupported(node) };
         let Some(own_is_little) = cobaltite_runtime::is_little(&own) else { return unsupported(node) };
         let (size, area) = (binary.size as usize, self.address_size().unwrap_or(0));
+        self.fits_untold_area(from.size.max(size), &format!("{} BY VALUE, or the parameter of the call prototype", text_of(node)), node)?;
         if from.size > area || size > area {
             return error(node, format!("{} cannot be passed BY VALUE, as it or the parameter of the call prototype has more than {area} bytes (HRLHLHPDF804)", text_of(node)));
         }
@@ -229,6 +230,7 @@ impl Lowerer<'_> {
             return error(node, format!("not supported: {what}, with the call convention 1024, by which it is the first parameter (HHMXCHMIXL19)"));
         }
         let (size, area) = (binary.size as usize, self.address_size().unwrap_or(0));
+        self.fits_untold_area(to.size.max(size), &what, node)?;
         if to.size > area || size > area {
             return error(node, format!("not supported: {what}, as one of the two has more than {area} bytes, the most which that page allows"));
         }
@@ -270,7 +272,8 @@ impl Lowerer<'_> {
         cut.within.iter_mut().for_each(|c| self.settle_cut(c, s));
     }
 
-    fn settle(&mut self, value: &mut Expression, s: &Tree) {
+    /// Puts the number into a place of the program's own, which the expression then is.
+    pub(crate) fn settle(&mut self, value: &mut Expression, s: &Tree) {
         if matches!(value, Expression::Number(_)) {
             return;
         }

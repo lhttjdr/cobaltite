@@ -14,6 +14,7 @@ use cobaltite_core::Tag;
 use cobaltite_runtime::{Figurative, Kind, Number, Signs, Repr, SignPlace};
 use cobaltite_semantics::{Definition, ItemId};
 
+use crate::length::Length;
 use crate::lower::Lowerer;
 use crate::syntax::{below, error, nodes, parts, position, text_of, unsupported, upper, Result};
 use crate::*;
@@ -486,7 +487,7 @@ impl Lowerer<'_> {
             let is_known = match kind {
                 "addStatement" | "subtractStatement" => !is_corresponding,
                 "moveStatement" | "multiplyStatement" | "divideStatement" | "computeStatement" | "setStatement" | "initializeStatement" | "allocateStatement" | "freeStatement" => true,
-                "ifStatement" | "evaluateStatement" | "goToStatement" | "displayStatement" | "searchStatement" | "callStatement"
+                "ifStatement" | "evaluateStatement" | "goToStatement" | "displayStatement" | "exhibitStatement" | "searchStatement" | "callStatement"
                 | "stringStatement" | "unstringStatement" | "inspectStatement" | "acceptStatement" => m.always,
                 _ => false,
             };
@@ -509,7 +510,7 @@ impl Lowerer<'_> {
         };
         for c in changed {
             for (node, has_modifier) in std::iter::once(&(m.node.clone(), m.has_modifier)).chain(&m.again) {
-                if is_same(c, &self.place(node)?) {
+                if is_same(c, &self.place(node, Length::Sent)?) {
                     return Ok(Mention { node: node.clone(), has_modifier: *has_modifier, ..m.clone() });
                 }
             }
@@ -551,8 +552,8 @@ impl Lowerer<'_> {
         let name = self.name(&m.node)?;
         let condition = self.condition_name(&m.node);
         let place = match condition {
-            Some(c) => self.conditional_variable_shown(&m.node, c)?,
-            None => self.place(&m.node)?,
+            Some(c) => self.conditional_variable_shown(&m.node, c, Length::Sent)?,
+            None => self.place(&m.node, Length::Sent)?,
         };
         let mut text = self.program.items[m.item].name_node.as_ref().map_or(String::new(), |n| self.spelled(n));
         // Those of a condition name are not for the item.

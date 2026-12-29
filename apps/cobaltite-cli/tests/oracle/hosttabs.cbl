@@ -1,0 +1,624 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ORAHOSTTABS.
+      * Pro*COBOL with a database: Host tables: the smallest one
+      * counts, FOR, NULL and cut texts by element, the last batch,
+      * running totals and errors in the middle (Programmer's Guide
+      * 10.2, 7-3 to 7-14, 8-8). Rows of design/cases/procobol-host-
+      * variables.tsv. The rows are read back by queries of the
+      * database, as text. Only the database decides whether it can
+      * delete from the first query: without it the program is refused
+      * there.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 SQLCA.
+          05 SQLCAID PIC X(8).
+          05 SQLCABC PIC S9(9) COMP-5.
+          05 SQLCODE PIC S9(9) COMP-5.
+          05 SQLERRM.
+             49 SQLERRML PIC S9(4) COMP-5.
+             49 SQLERRMC PIC X(70).
+          05 SQLERRP PIC X(8).
+          05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMP-5.
+          05 SQLWARN.
+             10 SQLWARN0 PIC X.
+             10 SQLWARN1 PIC X.
+             10 SQLWARN2 PIC X.
+             10 SQLWARN3 PIC X.
+             10 SQLWARN4 PIC X.
+             10 SQLWARN5 PIC X.
+             10 SQLWARN6 PIC X.
+             10 SQLWARN7 PIC X.
+          05 SQLEXT PIC X(8).
+       01 USR PIC X(9) VALUE "COBALTITE".
+       01 PWD PIC X(9) VALUE "COBALTITE".
+       01 C-ED PIC -(6)9.
+       01 R-ED PIC -(6)9.
+       01 W8 PIC X(8).
+       01 N-ED PIC -(9)9.9(4).
+       01 I-ED PIC -(19)9.
+       01 ROW-TEXT PIC X(80).
+       01 ROW-IND PIC S9(4) COMP.
+       01 T02-TT.
+           05 T02-TK PIC S9(4) COMP OCCURS 3 TIMES.
+           05 T02-TV PIC X(3) OCCURS 3 TIMES.
+           05 T02-TI PIC S9(4) COMP OCCURS 3 TIMES.
+           05 T02-TK2 PIC S9(4) COMP OCCURS 2 TIMES.
+       01 T02-N PIC S9(4) COMP.
+       01 T02-J PIC S9(4) COMP.
+       01 T07-TT.
+           05 T07-TK PIC S9(4) COMP OCCURS 3 TIMES.
+           05 T07-TV PIC X(3) OCCURS 3 TIMES.
+           05 T07-TI PIC S9(4) COMP OCCURS 3 TIMES.
+           05 T07-TK2 PIC S9(4) COMP OCCURS 2 TIMES.
+       01 T07-N PIC S9(4) COMP.
+       01 T07-J PIC S9(4) COMP.
+       01 T14-TT.
+           05 T14-TK PIC S9(4) COMP OCCURS 3 TIMES.
+           05 T14-TV PIC X(3) OCCURS 3 TIMES.
+           05 T14-TI PIC S9(4) COMP OCCURS 3 TIMES.
+           05 T14-TK2 PIC S9(4) COMP OCCURS 2 TIMES.
+       01 T14-N PIC S9(4) COMP.
+       01 T14-J PIC S9(4) COMP.
+           EXEC SQL DECLARE T14C1 CURSOR FOR SELECT K, V FROM CBL_T14
+               ORDER BY K END-EXEC.
+       01 T15-TT.
+           05 T15-TK PIC S9(4) COMP OCCURS 3 TIMES.
+           05 T15-TV PIC X(3) OCCURS 3 TIMES.
+           05 T15-TI PIC S9(4) COMP OCCURS 3 TIMES.
+           05 T15-TK2 PIC S9(4) COMP OCCURS 2 TIMES.
+       01 T15-N PIC S9(4) COMP.
+       01 T15-J PIC S9(4) COMP.
+           EXEC SQL DECLARE T15C1 CURSOR FOR SELECT K, V FROM CBL_T15
+               ORDER BY K END-EXEC.
+       01 T17-TT.
+           05 T17-TK PIC S9(4) COMP OCCURS 3 TIMES.
+           05 T17-TV PIC X(3) OCCURS 3 TIMES.
+           05 T17-TI PIC S9(4) COMP OCCURS 3 TIMES.
+           05 T17-TK2 PIC S9(4) COMP OCCURS 2 TIMES.
+       01 T17-N PIC S9(4) COMP.
+       01 T17-J PIC S9(4) COMP.
+       01 T20-TT.
+           05 T20-TK PIC S9(4) COMP OCCURS 3 TIMES.
+           05 T20-TV PIC X(4) VARYING OCCURS 3 TIMES.
+       01 T21-TT.
+           05 T21-A PIC S9(3)V99 COMP-3 OCCURS 2 TIMES.
+           05 T21-B PIC S9(3)V99 SIGN LEADING SEPARATE OCCURS 2 TIMES.
+           05 T21-D COMP-2 OCCURS 2 TIMES.
+           05 T21-E PIC S9(3)V9 OCCURS 2 TIMES.
+       01 T24-TT.
+           05 T24-TK PIC S9(4) COMP OCCURS 3 TIMES.
+           05 T24-TV PIC X(3) OCCURS 3 TIMES.
+           05 T24-TI PIC S9(4) COMP OCCURS 3 TIMES.
+           05 T24-TK2 PIC S9(4) COMP OCCURS 2 TIMES.
+       01 T24-N PIC S9(4) COMP.
+       01 T24-J PIC S9(4) COMP.
+       01 T25-TT.
+           05 T25-TK PIC S9(4) COMP OCCURS 3 TIMES.
+           05 T25-TV PIC X(3) OCCURS 3 TIMES.
+           05 T25-TI PIC S9(4) COMP OCCURS 3 TIMES.
+           05 T25-TK2 PIC S9(4) COMP OCCURS 2 TIMES.
+       01 T25-N PIC S9(4) COMP.
+       01 T25-J PIC S9(4) COMP.
+           EXEC SQL DECLARE T25C1 CURSOR FOR SELECT K FROM CBL_T25 ORDER
+               BY K END-EXEC.
+           EXEC SQL DECLARE T25C2 CURSOR FOR SELECT K FROM CBL_T25 ORDER
+               BY K END-EXEC.
+       01 M15-TT.
+           05 M15-TK PIC S9(4) COMP OCCURS 3 TIMES.
+           05 M15-TV PIC X(3) OCCURS 3 TIMES.
+           05 M15-TI PIC S9(4) COMP OCCURS 3 TIMES.
+           05 M15-TK2 PIC S9(4) COMP OCCURS 2 TIMES.
+       01 M15-N PIC S9(4) COMP.
+       01 M15-J PIC S9(4) COMP.
+       01 M23-TT.
+           05 M23-TK PIC S9(4) COMP OCCURS 3 TIMES.
+           05 M23-TV PIC X(3) OCCURS 3 TIMES.
+           05 M23-TI PIC S9(4) COMP OCCURS 3 TIMES.
+           05 M23-TK2 PIC S9(4) COMP OCCURS 2 TIMES.
+       01 M23-N PIC S9(4) COMP.
+       01 M23-J PIC S9(4) COMP.
+           EXEC SQL DECLARE M23C1 CURSOR FOR SELECT K, V FROM CBL_M23
+               ORDER BY K END-EXEC.
+       01 P22-TT.
+           05 P22-A PIC S9(3)V99 COMP-3 OCCURS 3 TIMES.
+           05 P22-AI PIC S9(4) COMP OCCURS 3 TIMES.
+           05 P22-B PIC S9(3) SIGN TRAILING SEPARATE OCCURS 3 TIMES.
+           05 P22-BI PIC S9(4) COMP OCCURS 3 TIMES.
+       01 T13-TT.
+           05 T13-TK PIC S9(4) COMP OCCURS 3 TIMES.
+           05 T13-TV PIC X(3) OCCURS 3 TIMES.
+           05 T13-TI PIC S9(4) COMP OCCURS 3 TIMES.
+           05 T13-TK2 PIC S9(4) COMP OCCURS 2 TIMES.
+       01 T13-N PIC S9(4) COMP.
+       01 T13-J PIC S9(4) COMP.
+           EXEC SQL DECLARE T13C1 CURSOR FOR SELECT K, V FROM CBL_T13
+               ORDER BY K END-EXEC.
+       01 M04-TT.
+           05 M04-TK PIC S9(4) COMP OCCURS 3 TIMES.
+           05 M04-TV PIC X(3) OCCURS 3 TIMES.
+           05 M04-TI PIC S9(4) COMP OCCURS 3 TIMES.
+           05 M04-TK2 PIC S9(4) COMP OCCURS 2 TIMES.
+       01 M04-N PIC S9(4) COMP.
+       01 M04-J PIC S9(4) COMP.
+       01 M04-ST PIC X(60).
+       PROCEDURE DIVISION.
+       MAIN-P.
+           EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
+           EXEC SQL DELETE FROM (SELECT K, V FROM (SELECT 1 K, 1 V
+             FROM DUAL) MODEL DIMENSION BY (K) MEASURES (V)
+             RULES (V[2] = V[1])) END-EXEC.
+      * t02: tables of 3 and 2: the smallest counts (10.2 7-3).
+           EXEC SQL EXECUTE BEGIN EXECUTE IMMEDIATE
+             'DROP TABLE CBL_T02'; EXCEPTION WHEN OTHERS THEN NULL; END;
+             END-EXEC.
+           EXEC SQL CREATE TABLE CBL_T02 (K NUMBER PRIMARY KEY, V
+             VARCHAR2(10)) END-EXEC.
+           EXEC SQL COMMIT WORK END-EXEC.
+           MOVE 11 TO T02-TK(1). MOVE 12 TO T02-TK(2). MOVE 13 TO
+               T02-TK(3).
+           MOVE "aaa" TO T02-TV(1). MOVE "bbb" TO T02-TV(2). MOVE "ccc"
+               TO T02-TV(3).
+           MOVE 0 TO T02-TI(1) T02-TI(2) T02-TI(3).
+           MOVE 1 TO T02-TK2(1). MOVE 2 TO T02-TK2(2).
+           EXEC SQL INSERT INTO CBL_T02 VALUES (:T02-TK2, :T02-TV)
+             END-EXEC.
+           PERFORM SHOW.
+           EXEC SQL DECLARE T02-R CURSOR FOR SELECT K||' ['||V||']' FROM
+             CBL_T02 ORDER BY K END-EXEC.
+           EXEC SQL OPEN T02-R END-EXEC.
+           MOVE 0 TO SQLCODE.
+           PERFORM UNTIL SQLCODE NOT = 0
+             MOVE SPACES TO ROW-TEXT
+             EXEC SQL FETCH T02-R INTO :ROW-TEXT:ROW-IND END-EXEC
+             IF SQLCODE = 0 DISPLAY "db: " ROW-TEXT END-IF
+           END-PERFORM.
+           EXEC SQL CLOSE T02-R END-EXEC.
+           EXEC SQL DROP TABLE CBL_T02 END-EXEC.
+      * t07: UPDATE with tables: elements which find none, one, more
+      * (10.2 7-10).
+           EXEC SQL EXECUTE BEGIN EXECUTE IMMEDIATE
+             'DROP TABLE CBL_T07'; EXCEPTION WHEN OTHERS THEN NULL; END;
+             END-EXEC.
+           EXEC SQL CREATE TABLE CBL_T07 (K NUMBER PRIMARY KEY, V
+             VARCHAR2(10)) END-EXEC.
+           EXEC SQL INSERT INTO CBL_T07 VALUES (1,'v1') END-EXEC.
+           EXEC SQL INSERT INTO CBL_T07 VALUES (2,'v2') END-EXEC.
+           EXEC SQL INSERT INTO CBL_T07 VALUES (3,'v3') END-EXEC.
+           EXEC SQL INSERT INTO CBL_T07 VALUES (4,'v4') END-EXEC.
+           EXEC SQL INSERT INTO CBL_T07 VALUES (5,'v5') END-EXEC.
+           EXEC SQL COMMIT WORK END-EXEC.
+           MOVE 11 TO T07-TK(1). MOVE 12 TO T07-TK(2). MOVE 13 TO
+               T07-TK(3).
+           MOVE "aaa" TO T07-TV(1). MOVE "bbb" TO T07-TV(2). MOVE "ccc"
+               TO T07-TV(3).
+           MOVE 0 TO T07-TI(1) T07-TI(2) T07-TI(3).
+           MOVE 1 TO T07-TK2(1). MOVE 2 TO T07-TK2(2).
+           EXEC SQL UPDATE CBL_T07 SET V = :T07-TV WHERE K >= :T07-TK
+             AND K < :T07-TK + 1 END-EXEC.
+           PERFORM SHOW.
+           MOVE 2 TO T07-TK(1). MOVE 99 TO T07-TK(2). MOVE 99 TO
+               T07-TK(3).
+           EXEC SQL UPDATE CBL_T07 SET V = :T07-TV WHERE K >= :T07-TK
+             END-EXEC.
+           PERFORM SHOW.
+      * One row for elements 1 and 3, none for element 2.
+           MOVE 3 TO T07-TK(1). MOVE 5 TO T07-TK(3).
+           MOVE "one" TO T07-TV(1).
+           EXEC SQL UPDATE CBL_T07 SET V = :T07-TV WHERE K = :T07-TK
+             END-EXEC.
+           PERFORM SHOW.
+           EXEC SQL DECLARE T07-R CURSOR FOR SELECT K||' ['||V||']' FROM
+             CBL_T07 ORDER BY K END-EXEC.
+           EXEC SQL OPEN T07-R END-EXEC.
+           MOVE 0 TO SQLCODE.
+           PERFORM UNTIL SQLCODE NOT = 0
+             MOVE SPACES TO ROW-TEXT
+             EXEC SQL FETCH T07-R INTO :ROW-TEXT:ROW-IND END-EXEC
+             IF SQLCODE = 0 DISPLAY "db: " ROW-TEXT END-IF
+           END-PERFORM.
+           EXEC SQL CLOSE T07-R END-EXEC.
+           EXEC SQL DROP TABLE CBL_T07 END-EXEC.
+      * t14: the rows are a multiple of the table: the next fetch has
+      * none (10.2 7-6).
+           EXEC SQL EXECUTE BEGIN EXECUTE IMMEDIATE
+             'DROP TABLE CBL_T14'; EXCEPTION WHEN OTHERS THEN NULL; END;
+             END-EXEC.
+           EXEC SQL CREATE TABLE CBL_T14 (K NUMBER PRIMARY KEY, V
+             VARCHAR2(10)) END-EXEC.
+           EXEC SQL INSERT INTO CBL_T14 VALUES (1,'v1') END-EXEC.
+           EXEC SQL INSERT INTO CBL_T14 VALUES (2,'v2') END-EXEC.
+           EXEC SQL INSERT INTO CBL_T14 VALUES (3,'v3') END-EXEC.
+           EXEC SQL COMMIT WORK END-EXEC.
+           MOVE 11 TO T14-TK(1). MOVE 12 TO T14-TK(2). MOVE 13 TO
+               T14-TK(3).
+           MOVE "aaa" TO T14-TV(1). MOVE "bbb" TO T14-TV(2). MOVE "ccc"
+               TO T14-TV(3).
+           MOVE 0 TO T14-TI(1) T14-TI(2) T14-TI(3).
+           MOVE 1 TO T14-TK2(1). MOVE 2 TO T14-TK2(2).
+           EXEC SQL OPEN T14C1 END-EXEC.
+           PERFORM SHOW.
+           EXEC SQL FETCH T14C1 INTO :T14-TK, :T14-TV END-EXEC.
+           PERFORM SHOW.
+           EXEC SQL FETCH T14C1 INTO :T14-TK, :T14-TV END-EXEC.
+           PERFORM SHOW.
+           MOVE T14-TK(1) TO I-ED. DISPLAY "#" I-ED " " T14-TV(1).
+           MOVE T14-TK(2) TO I-ED. DISPLAY "#" I-ED " " T14-TV(2).
+           MOVE T14-TK(3) TO I-ED. DISPLAY "#" I-ED " " T14-TV(3).
+           EXEC SQL DROP TABLE CBL_T14 END-EXEC.
+      * t15: FETCH with FOR :n, changing (10.2 7-12, 7-13).
+           EXEC SQL EXECUTE BEGIN EXECUTE IMMEDIATE
+             'DROP TABLE CBL_T15'; EXCEPTION WHEN OTHERS THEN NULL; END;
+             END-EXEC.
+           EXEC SQL CREATE TABLE CBL_T15 (K NUMBER PRIMARY KEY, V
+             VARCHAR2(10)) END-EXEC.
+           EXEC SQL INSERT INTO CBL_T15 VALUES (1,'v1') END-EXEC.
+           EXEC SQL INSERT INTO CBL_T15 VALUES (2,'v2') END-EXEC.
+           EXEC SQL INSERT INTO CBL_T15 VALUES (3,'v3') END-EXEC.
+           EXEC SQL INSERT INTO CBL_T15 VALUES (4,'v4') END-EXEC.
+           EXEC SQL INSERT INTO CBL_T15 VALUES (5,'v5') END-EXEC.
+           EXEC SQL COMMIT WORK END-EXEC.
+           MOVE 11 TO T15-TK(1). MOVE 12 TO T15-TK(2). MOVE 13 TO
+               T15-TK(3).
+           MOVE "aaa" TO T15-TV(1). MOVE "bbb" TO T15-TV(2). MOVE "ccc"
+               TO T15-TV(3).
+           MOVE 0 TO T15-TI(1) T15-TI(2) T15-TI(3).
+           MOVE 1 TO T15-TK2(1). MOVE 2 TO T15-TK2(2).
+           EXEC SQL OPEN T15C1 END-EXEC.
+           PERFORM SHOW.
+           MOVE 2 TO T15-N.
+           EXEC SQL FOR :T15-N FETCH T15C1 INTO :T15-TK, :T15-TV
+             END-EXEC.
+           PERFORM SHOW.
+           MOVE T15-TK(1) TO I-ED. DISPLAY "#" I-ED " " T15-TV(1).
+           MOVE T15-TK(2) TO I-ED. DISPLAY "#" I-ED " " T15-TV(2).
+           MOVE T15-TK(3) TO I-ED. DISPLAY "#" I-ED " " T15-TV(3).
+           MOVE 1 TO T15-N.
+           EXEC SQL FOR :T15-N FETCH T15C1 INTO :T15-TK, :T15-TV
+             END-EXEC.
+           PERFORM SHOW.
+           MOVE T15-TK(1) TO I-ED. DISPLAY "#" I-ED " " T15-TV(1).
+           MOVE T15-TK(2) TO I-ED. DISPLAY "#" I-ED " " T15-TV(2).
+           MOVE T15-TK(3) TO I-ED. DISPLAY "#" I-ED " " T15-TV(3).
+           MOVE 3 TO T15-N.
+           EXEC SQL FOR :T15-N FETCH T15C1 INTO :T15-TK, :T15-TV
+             END-EXEC.
+           PERFORM SHOW.
+           MOVE T15-TK(1) TO I-ED. DISPLAY "#" I-ED " " T15-TV(1).
+           MOVE T15-TK(2) TO I-ED. DISPLAY "#" I-ED " " T15-TV(2).
+           MOVE T15-TK(3) TO I-ED. DISPLAY "#" I-ED " " T15-TV(3).
+           EXEC SQL DROP TABLE CBL_T15 END-EXEC.
+      * t17: NULL and cut texts in a table with indicators (10.2 7-4,
+      * 7-7).
+           EXEC SQL EXECUTE BEGIN EXECUTE IMMEDIATE
+             'DROP TABLE CBL_T17'; EXCEPTION WHEN OTHERS THEN NULL; END;
+             END-EXEC.
+           EXEC SQL CREATE TABLE CBL_T17 (K NUMBER PRIMARY KEY, V
+             VARCHAR2(10)) END-EXEC.
+           EXEC SQL INSERT INTO CBL_T17 VALUES (1,'v1') END-EXEC.
+           EXEC SQL INSERT INTO CBL_T17 VALUES (2,'v2') END-EXEC.
+           EXEC SQL INSERT INTO CBL_T17 VALUES (3,'v3') END-EXEC.
+           EXEC SQL UPDATE CBL_T17 SET V = NULL WHERE K = 2 END-EXEC.
+           EXEC SQL UPDATE CBL_T17 SET V = 'longer' WHERE K = 3
+             END-EXEC.
+           EXEC SQL COMMIT WORK END-EXEC.
+           MOVE 11 TO T17-TK(1). MOVE 12 TO T17-TK(2). MOVE 13 TO
+               T17-TK(3).
+           MOVE "aaa" TO T17-TV(1). MOVE "bbb" TO T17-TV(2). MOVE "ccc"
+               TO T17-TV(3).
+           MOVE 0 TO T17-TI(1) T17-TI(2) T17-TI(3).
+           MOVE 1 TO T17-TK2(1). MOVE 2 TO T17-TK2(2).
+           EXEC SQL SELECT K, V INTO :T17-TK, :T17-TV:T17-TI FROM
+             CBL_T17 ORDER BY K END-EXEC.
+           PERFORM SHOW.
+           MOVE T17-TI(1) TO I-ED. DISPLAY "#" I-ED.
+           MOVE T17-TI(2) TO I-ED. DISPLAY "#" I-ED.
+           MOVE T17-TI(3) TO I-ED. DISPLAY "#" I-ED.
+           MOVE T17-TK(1) TO I-ED. DISPLAY "#" I-ED " " T17-TV(1).
+           MOVE T17-TK(2) TO I-ED. DISPLAY "#" I-ED " " T17-TV(2).
+           MOVE T17-TK(3) TO I-ED. DISPLAY "#" I-ED " " T17-TV(3).
+           EXEC SQL DROP TABLE CBL_T17 END-EXEC.
+      * t20: a table of VARYING sent and fetched (10.2 7-5, 7-9).
+           EXEC SQL EXECUTE BEGIN EXECUTE IMMEDIATE
+             'DROP TABLE CBL_T20'; EXCEPTION WHEN OTHERS THEN NULL; END;
+             END-EXEC.
+           EXEC SQL CREATE TABLE CBL_T20 (K NUMBER PRIMARY KEY, V
+             VARCHAR2(10)) END-EXEC.
+           EXEC SQL COMMIT WORK END-EXEC.
+           MOVE 1 TO T20-TK(1). MOVE 2 TO T20-TK(2). MOVE 3 TO
+               T20-TK(3).
+           MOVE "abcd" TO T20-TV-ARR(1) T20-TV-ARR(2) T20-TV-ARR(3).
+           MOVE 1 TO T20-TV-LEN(1). MOVE 4 TO T20-TV-LEN(2). MOVE 0 TO
+               T20-TV-LEN(3).
+           EXEC SQL INSERT INTO CBL_T20 VALUES (:T20-TK, :T20-TV)
+             END-EXEC.
+           PERFORM SHOW.
+           MOVE 9 TO T20-TV-LEN(1) T20-TV-LEN(2).
+           EXEC SQL SELECT K, NVL(V, 'xyz') INTO :T20-TK, :T20-TV FROM
+             CBL_T20 ORDER BY K END-EXEC.
+           PERFORM SHOW.
+           MOVE T20-TV-LEN(1) TO I-ED. DISPLAY "#" I-ED.
+           MOVE T20-TV-LEN(2) TO I-ED. DISPLAY "#" I-ED.
+           MOVE T20-TV-LEN(3) TO I-ED. DISPLAY "#" I-ED.
+           DISPLAY T20-TV-ARR(1)(1:1) T20-TV-ARR(2) T20-TV-ARR(3)(1:3).
+           EXEC SQL DECLARE T20-R CURSOR FOR SELECT K||' ['||V||']' FROM
+             CBL_T20 ORDER BY K END-EXEC.
+           EXEC SQL OPEN T20-R END-EXEC.
+           MOVE 0 TO SQLCODE.
+           PERFORM UNTIL SQLCODE NOT = 0
+             MOVE SPACES TO ROW-TEXT
+             EXEC SQL FETCH T20-R INTO :ROW-TEXT:ROW-IND END-EXEC
+             IF SQLCODE = 0 DISPLAY "db: " ROW-TEXT END-IF
+           END-PERFORM.
+           EXEC SQL CLOSE T20-R END-EXEC.
+           EXEC SQL DROP TABLE CBL_T20 END-EXEC.
+      * t21: tables of COMP-3, DISPLAY and COMP-2 sent and fetched
+      * (10.2 7-5, 4-15).
+           EXEC SQL EXECUTE BEGIN EXECUTE IMMEDIATE
+             'DROP TABLE CBL_T21'; EXCEPTION WHEN OTHERS THEN NULL; END;
+             END-EXEC.
+           EXEC SQL CREATE TABLE CBL_T21 (A NUMBER, B NUMBER, D NUMBER,
+             E NUMBER) END-EXEC.
+           EXEC SQL COMMIT WORK END-EXEC.
+           MOVE -1.25 TO T21-A(1) T21-B(1) T21-D(1). MOVE 999.75 TO
+               T21-A(2) T21-B(2) T21-D(2). MOVE -1.2 TO T21-E(1). MOVE 3
+               TO T21-E(2).
+           EXEC SQL INSERT INTO CBL_T21 VALUES (:T21-A, :T21-B, :T21-D,
+             :T21-E) END-EXEC.
+           PERFORM SHOW.
+           MOVE 0 TO T21-A(1) T21-A(2) T21-B(1) T21-B(2) T21-D(1)
+               T21-D(2) T21-E(1) T21-E(2).
+           EXEC SQL SELECT A, B, D, E INTO :T21-A, :T21-B, :T21-D,
+             :T21-E FROM CBL_T21 ORDER BY A END-EXEC.
+           PERFORM SHOW.
+           MOVE T21-A(1) TO N-ED. DISPLAY "#" N-ED.
+           MOVE T21-A(2) TO N-ED. DISPLAY "#" N-ED.
+           MOVE T21-B(1) TO N-ED. DISPLAY "#" N-ED.
+           MOVE T21-B(2) TO N-ED. DISPLAY "#" N-ED.
+           MOVE T21-D(1) TO N-ED. DISPLAY "#" N-ED.
+           MOVE T21-D(2) TO N-ED. DISPLAY "#" N-ED.
+           MOVE T21-E(1) TO N-ED. DISPLAY "#" N-ED.
+           MOVE T21-E(2) TO N-ED. DISPLAY "#" N-ED.
+           EXEC SQL DECLARE T21-R CURSOR FOR SELECT
+             A||' '||B||' '||D||' '||E FROM CBL_T21 ORDER BY A END-EXEC.
+           EXEC SQL OPEN T21-R END-EXEC.
+           MOVE 0 TO SQLCODE.
+           PERFORM UNTIL SQLCODE NOT = 0
+             MOVE SPACES TO ROW-TEXT
+             EXEC SQL FETCH T21-R INTO :ROW-TEXT:ROW-IND END-EXEC
+             IF SQLCODE = 0 DISPLAY "db: " ROW-TEXT END-IF
+           END-PERFORM.
+           EXEC SQL CLOSE T21-R END-EXEC.
+           EXEC SQL DROP TABLE CBL_T21 END-EXEC.
+      * t24: a table in a subquery of UPDATE (10.2 7-14).
+           EXEC SQL EXECUTE BEGIN EXECUTE IMMEDIATE
+             'DROP TABLE CBL_T24'; EXCEPTION WHEN OTHERS THEN NULL; END;
+             END-EXEC.
+           EXEC SQL CREATE TABLE CBL_T24 (K NUMBER PRIMARY KEY, V
+             VARCHAR2(10)) END-EXEC.
+           EXEC SQL INSERT INTO CBL_T24 VALUES (1,'v1') END-EXEC.
+           EXEC SQL INSERT INTO CBL_T24 VALUES (2,'v2') END-EXEC.
+           EXEC SQL INSERT INTO CBL_T24 VALUES (3,'v3') END-EXEC.
+           EXEC SQL COMMIT WORK END-EXEC.
+           MOVE 1 TO T24-TK(1). MOVE 3 TO T24-TK(2). MOVE 9 TO
+               T24-TK(3). MOVE "aaa" TO T24-TV(1). MOVE "bbb" TO
+               T24-TV(2). MOVE "ccc" TO T24-TV(3).
+           EXEC SQL UPDATE CBL_T24 SET V = :T24-TV WHERE K IN (SELECT K
+             FROM CBL_T24 WHERE K = :T24-TK) END-EXEC.
+           PERFORM SHOW.
+           EXEC SQL DECLARE T24-R CURSOR FOR SELECT K||' ['||V||']' FROM
+             CBL_T24 ORDER BY K END-EXEC.
+           EXEC SQL OPEN T24-R END-EXEC.
+           MOVE 0 TO SQLCODE.
+           PERFORM UNTIL SQLCODE NOT = 0
+             MOVE SPACES TO ROW-TEXT
+             EXEC SQL FETCH T24-R INTO :ROW-TEXT:ROW-IND END-EXEC
+             IF SQLCODE = 0 DISPLAY "db: " ROW-TEXT END-IF
+           END-PERFORM.
+           EXEC SQL CLOSE T24-R END-EXEC.
+           EXEC SQL DROP TABLE CBL_T24 END-EXEC.
+      * t25: running totals of two cursors (10.2 7-6).
+           EXEC SQL EXECUTE BEGIN EXECUTE IMMEDIATE
+             'DROP TABLE CBL_T25'; EXCEPTION WHEN OTHERS THEN NULL; END;
+             END-EXEC.
+           EXEC SQL CREATE TABLE CBL_T25 (K NUMBER PRIMARY KEY, V
+             VARCHAR2(10)) END-EXEC.
+           EXEC SQL INSERT INTO CBL_T25 VALUES (1,'v1') END-EXEC.
+           EXEC SQL INSERT INTO CBL_T25 VALUES (2,'v2') END-EXEC.
+           EXEC SQL INSERT INTO CBL_T25 VALUES (3,'v3') END-EXEC.
+           EXEC SQL INSERT INTO CBL_T25 VALUES (4,'v4') END-EXEC.
+           EXEC SQL INSERT INTO CBL_T25 VALUES (5,'v5') END-EXEC.
+           EXEC SQL INSERT INTO CBL_T25 VALUES (6,'v6') END-EXEC.
+           EXEC SQL INSERT INTO CBL_T25 VALUES (7,'v7') END-EXEC.
+           EXEC SQL INSERT INTO CBL_T25 VALUES (8,'v8') END-EXEC.
+           EXEC SQL INSERT INTO CBL_T25 VALUES (9,'v9') END-EXEC.
+           EXEC SQL COMMIT WORK END-EXEC.
+           EXEC SQL OPEN T25C1 END-EXEC.
+           EXEC SQL OPEN T25C2 END-EXEC.
+           EXEC SQL FETCH T25C1 INTO :T25-TK2 END-EXEC.
+           PERFORM SHOW.
+           EXEC SQL FETCH T25C2 INTO :T25-TK END-EXEC.
+           PERFORM SHOW.
+           EXEC SQL FETCH T25C1 INTO :T25-TK2 END-EXEC.
+           PERFORM SHOW.
+           EXEC SQL FETCH T25C2 INTO :T25-TK END-EXEC.
+           PERFORM SHOW.
+           EXEC SQL OPEN T25C1 END-EXEC.
+           PERFORM SHOW.
+           EXEC SQL FETCH T25C1 INTO :T25-TK2 END-EXEC.
+           PERFORM SHOW.
+           EXEC SQL DROP TABLE CBL_T25 END-EXEC.
+      * m15: UPDATE and DELETE with tables stop at an error in element
+      * 2 (10.2 7-6, 8-8).
+           EXEC SQL EXECUTE BEGIN EXECUTE IMMEDIATE
+             'DROP TABLE CBL_M15'; EXCEPTION WHEN OTHERS THEN NULL; END;
+             END-EXEC.
+           EXEC SQL CREATE TABLE CBL_M15 (K NUMBER PRIMARY KEY, V
+             VARCHAR2(10)) END-EXEC.
+           EXEC SQL INSERT INTO CBL_M15 VALUES (1,'v1') END-EXEC.
+           EXEC SQL INSERT INTO CBL_M15 VALUES (2,'v2') END-EXEC.
+           EXEC SQL INSERT INTO CBL_M15 VALUES (3,'v3') END-EXEC.
+           EXEC SQL INSERT INTO CBL_M15 VALUES (4,'v4') END-EXEC.
+           EXEC SQL INSERT INTO CBL_M15 VALUES (5,'v5') END-EXEC.
+           EXEC SQL COMMIT WORK END-EXEC.
+           MOVE 1 TO M15-TK(1). MOVE 0 TO M15-TK(2). MOVE 3 TO
+               M15-TK(3).
+           EXEC SQL UPDATE CBL_M15 SET V = 'u' WHERE K >= 3 / :M15-TK
+             END-EXEC.
+           PERFORM SHOW.
+           EXEC SQL DECLARE M15-R CURSOR FOR SELECT K||' ['||V||']' FROM
+             CBL_M15 ORDER BY K END-EXEC.
+           EXEC SQL OPEN M15-R END-EXEC.
+           MOVE 0 TO SQLCODE.
+           PERFORM UNTIL SQLCODE NOT = 0
+             MOVE SPACES TO ROW-TEXT
+             EXEC SQL FETCH M15-R INTO :ROW-TEXT:ROW-IND END-EXEC
+             IF SQLCODE = 0 DISPLAY "db: " ROW-TEXT END-IF
+           END-PERFORM.
+           EXEC SQL CLOSE M15-R END-EXEC.
+           EXEC SQL DELETE FROM CBL_M15 WHERE K >= 5 / :M15-TK
+             END-EXEC.
+           PERFORM SHOW.
+           EXEC SQL OPEN M15-R END-EXEC.
+           MOVE 0 TO SQLCODE.
+           PERFORM UNTIL SQLCODE NOT = 0
+             MOVE SPACES TO ROW-TEXT
+             EXEC SQL FETCH M15-R INTO :ROW-TEXT:ROW-IND END-EXEC
+             IF SQLCODE = 0 DISPLAY "db: " ROW-TEXT END-IF
+           END-PERFORM.
+           EXEC SQL CLOSE M15-R END-EXEC.
+           EXEC SQL DROP TABLE CBL_M15 END-EXEC.
+      * m23: the smallest table counts in FETCH and SELECT INTO (10.2
+      * 7-7).
+           EXEC SQL EXECUTE BEGIN EXECUTE IMMEDIATE
+             'DROP TABLE CBL_M23'; EXCEPTION WHEN OTHERS THEN NULL; END;
+             END-EXEC.
+           EXEC SQL CREATE TABLE CBL_M23 (K NUMBER PRIMARY KEY, V
+             VARCHAR2(10)) END-EXEC.
+           EXEC SQL INSERT INTO CBL_M23 VALUES (1,'v1') END-EXEC.
+           EXEC SQL INSERT INTO CBL_M23 VALUES (2,'v2') END-EXEC.
+           EXEC SQL INSERT INTO CBL_M23 VALUES (3,'v3') END-EXEC.
+           EXEC SQL INSERT INTO CBL_M23 VALUES (4,'v4') END-EXEC.
+           EXEC SQL INSERT INTO CBL_M23 VALUES (5,'v5') END-EXEC.
+           EXEC SQL COMMIT WORK END-EXEC.
+           MOVE 11 TO M23-TK(1). MOVE 12 TO M23-TK(2). MOVE 13 TO
+               M23-TK(3).
+           MOVE "aaa" TO M23-TV(1). MOVE "bbb" TO M23-TV(2). MOVE "ccc"
+               TO M23-TV(3).
+           MOVE 0 TO M23-TI(1) M23-TI(2) M23-TI(3).
+           MOVE 1 TO M23-TK2(1). MOVE 2 TO M23-TK2(2).
+           EXEC SQL OPEN M23C1 END-EXEC.
+           EXEC SQL FETCH M23C1 INTO :M23-TK2, :M23-TV END-EXEC.
+           PERFORM SHOW.
+           EXEC SQL FETCH M23C1 INTO :M23-TK2, :M23-TV END-EXEC.
+           PERFORM SHOW.
+           EXEC SQL FETCH M23C1 INTO :M23-TK2, :M23-TV END-EXEC.
+           PERFORM SHOW.
+           DISPLAY M23-TV(1) M23-TV(2) M23-TV(3).
+           MOVE M23-TK2(1) TO I-ED. DISPLAY "#" I-ED.
+           MOVE M23-TK2(2) TO I-ED. DISPLAY "#" I-ED.
+           EXEC SQL DROP TABLE CBL_M23 END-EXEC.
+      * p22: a multi-row INSERT with NULLs in COMP-3 and DISPLAY
+      * tables by indicators (10.2 7-4, 7-12).
+           EXEC SQL EXECUTE BEGIN EXECUTE IMMEDIATE
+             'DROP TABLE CBL_P22'; EXCEPTION WHEN OTHERS THEN NULL; END;
+             END-EXEC.
+           EXEC SQL CREATE TABLE CBL_P22 (A NUMBER, B NUMBER) END-EXEC.
+           EXEC SQL COMMIT WORK END-EXEC.
+           MOVE 1.5 TO P22-A(1). MOVE -2.25 TO P22-A(2). MOVE 3 TO
+               P22-A(3). MOVE -7 TO P22-B(1). MOVE 8 TO P22-B(2). MOVE 9
+               TO P22-B(3).
+           MOVE 0 TO P22-AI(1) P22-AI(3) P22-BI(1) P22-BI(2). MOVE -1 TO
+               P22-AI(2) P22-BI(3).
+           EXEC SQL INSERT INTO CBL_P22 VALUES (:P22-A:P22-AI,
+             :P22-B:P22-BI) END-EXEC.
+           PERFORM SHOW.
+           EXEC SQL DECLARE P22-R CURSOR FOR SELECT
+             NVL(TO_CHAR(A),'-')||' '||NVL(TO_CHAR(B),'-') FROM CBL_P22
+             ORDER BY ROWID END-EXEC.
+           EXEC SQL OPEN P22-R END-EXEC.
+           MOVE 0 TO SQLCODE.
+           PERFORM UNTIL SQLCODE NOT = 0
+             MOVE SPACES TO ROW-TEXT
+             EXEC SQL FETCH P22-R INTO :ROW-TEXT:ROW-IND END-EXEC
+             IF SQLCODE = 0 DISPLAY "db: " ROW-TEXT END-IF
+           END-PERFORM.
+           EXEC SQL CLOSE P22-R END-EXEC.
+           EXEC SQL DROP TABLE CBL_P22 END-EXEC.
+      * t13: batches of 3 of 5 rows, and after the end (10.2 7-5,
+      * 7-6).
+           EXEC SQL EXECUTE BEGIN EXECUTE IMMEDIATE
+             'DROP TABLE CBL_T13'; EXCEPTION WHEN OTHERS THEN NULL; END;
+             END-EXEC.
+           EXEC SQL CREATE TABLE CBL_T13 (K NUMBER PRIMARY KEY, V
+             VARCHAR2(10)) END-EXEC.
+           EXEC SQL INSERT INTO CBL_T13 VALUES (1,'v1') END-EXEC.
+           EXEC SQL INSERT INTO CBL_T13 VALUES (2,'v2') END-EXEC.
+           EXEC SQL INSERT INTO CBL_T13 VALUES (3,'v3') END-EXEC.
+           EXEC SQL INSERT INTO CBL_T13 VALUES (4,'v4') END-EXEC.
+           EXEC SQL INSERT INTO CBL_T13 VALUES (5,'v5') END-EXEC.
+           EXEC SQL COMMIT WORK END-EXEC.
+           MOVE 11 TO T13-TK(1). MOVE 12 TO T13-TK(2). MOVE 13 TO
+               T13-TK(3).
+           MOVE "aaa" TO T13-TV(1). MOVE "bbb" TO T13-TV(2). MOVE "ccc"
+               TO T13-TV(3).
+           MOVE 0 TO T13-TI(1) T13-TI(2) T13-TI(3).
+           MOVE 1 TO T13-TK2(1). MOVE 2 TO T13-TK2(2).
+           EXEC SQL OPEN T13C1 END-EXEC.
+           PERFORM SHOW.
+           EXEC SQL FETCH T13C1 INTO :T13-TK, :T13-TV END-EXEC.
+           PERFORM SHOW.
+           EXEC SQL FETCH T13C1 INTO :T13-TK, :T13-TV END-EXEC.
+           PERFORM SHOW.
+           MOVE T13-TK(1) TO I-ED. DISPLAY "#" I-ED " " T13-TV(1).
+           MOVE T13-TK(2) TO I-ED. DISPLAY "#" I-ED " " T13-TV(2).
+           MOVE T13-TK(3) TO I-ED. DISPLAY "#" I-ED " " T13-TV(3).
+           EXEC SQL FETCH T13C1 INTO :T13-TK, :T13-TV END-EXEC.
+           PERFORM SHOW.
+           MOVE T13-TK(1) TO I-ED. DISPLAY "#" I-ED " " T13-TV(1).
+           MOVE T13-TK(2) TO I-ED. DISPLAY "#" I-ED " " T13-TV(2).
+           MOVE T13-TK(3) TO I-ED. DISPLAY "#" I-ED " " T13-TV(3).
+           EXEC SQL CLOSE T13C1 END-EXEC.
+           PERFORM SHOW.
+           EXEC SQL DROP TABLE CBL_T13 END-EXEC.
+      * m04: EXECUTE USING host tables without FOR; UPDATE by EXECUTE
+      * (10.2 9-23, 7-12).
+           EXEC SQL EXECUTE BEGIN EXECUTE IMMEDIATE
+             'DROP TABLE CBL_M04'; EXCEPTION WHEN OTHERS THEN NULL; END;
+             END-EXEC.
+           EXEC SQL CREATE TABLE CBL_M04 (K NUMBER PRIMARY KEY, V
+             VARCHAR2(10)) END-EXEC.
+           EXEC SQL COMMIT WORK END-EXEC.
+           MOVE 11 TO M04-TK(1). MOVE 12 TO M04-TK(2). MOVE 13 TO
+               M04-TK(3).
+           MOVE "aaa" TO M04-TV(1). MOVE "bbb" TO M04-TV(2). MOVE "ccc"
+               TO M04-TV(3).
+           MOVE 0 TO M04-TI(1) M04-TI(2) M04-TI(3).
+           MOVE 1 TO M04-TK2(1). MOVE 2 TO M04-TK2(2).
+           MOVE "INSERT INTO CBL_M04 VALUES (:a, :b)" TO M04-ST.
+           EXEC SQL PREPARE M04S1 FROM :M04-ST END-EXEC.
+           EXEC SQL EXECUTE M04S1 USING :M04-TK, :M04-TV END-EXEC.
+           PERFORM SHOW.
+           MOVE "UPDATE CBL_M04 SET V = :a WHERE K = :b" TO M04-ST.
+           EXEC SQL PREPARE M04S1 FROM :M04-ST END-EXEC.
+           MOVE "new" TO M04-TV(1). MOVE 99 TO M04-TK(2).
+           EXEC SQL EXECUTE M04S1 USING :M04-TV, :M04-TK END-EXEC.
+           PERFORM SHOW.
+           EXEC SQL DECLARE M04-R CURSOR FOR SELECT K||' ['||V||']' FROM
+             CBL_M04 ORDER BY K END-EXEC.
+           EXEC SQL OPEN M04-R END-EXEC.
+           MOVE 0 TO SQLCODE.
+           PERFORM UNTIL SQLCODE NOT = 0
+             MOVE SPACES TO ROW-TEXT
+             EXEC SQL FETCH M04-R INTO :ROW-TEXT:ROW-IND END-EXEC
+             IF SQLCODE = 0 DISPLAY "db: " ROW-TEXT END-IF
+           END-PERFORM.
+           EXEC SQL CLOSE M04-R END-EXEC.
+           EXEC SQL DROP TABLE CBL_M04 END-EXEC.
+           EXEC SQL COMMIT WORK RELEASE END-EXEC.
+           STOP RUN.
+       SHOW.
+           MOVE SQLCODE TO C-ED.
+           MOVE SQLERRD(3) TO R-ED.
+           MOVE SQLWARN TO W8.
+           INSPECT W8 REPLACING ALL " " BY ".".
+           DISPLAY "# " C-ED " " R-ED " " W8.

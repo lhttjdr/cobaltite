@@ -10,3 +10,5 @@ fill-character = true
 index-bytes-untold = true
 # Language Reference Manual, second edition, p. 22.
 when-compiled-register = true
+# Language Reference 12, p. 441 (PDF).
+string-receivers = "display"

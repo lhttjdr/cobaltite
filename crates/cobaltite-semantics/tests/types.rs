@@ -108,6 +108,14 @@ fn moves_of_constants() {
     }
     check("MOVE ALL '0' TO P B.", &[]);
     check("MOVE ALL 'AB' TO P.", &["ALL 'AB' does not represent an integer, so zero is moved to P (HRLHLHPDFA02)"]);
+    // One without a character is one space (COBCH1178, son1742953227627), and so no integer.
+    for literal in ["''", "c''"] {
+        let found = found(ITEMS, &format!("MOVE {literal} TO N."));
+        assert!(found.iter().any(|f| f == &format!("{literal} does not represent an integer, so zero is moved to N (HRLHLHPDFA02)")), "{found:?}");
+    }
+    // INITIALIZE REPLACING is a MOVE to each item of the category (HRLHLHPDF90B).
+    check("INITIALIZE N NE REPLACING NUMERIC DATA BY 'AB'.", &["'AB' does not represent an integer, so zero is moved to N (HRLHLHPDFA02)"]);
+    check("INITIALIZE X G N REPLACING NUMERIC DATA BY '12' ALPHANUMERIC DATA BY 'AB'.", &[]);
     // Not to a floating-point item, of which the page does not tell it, and which the lowering refuses.
     check("MOVE '1.5' TO F.", &["~'1.5' is not a number, but it is moved to F, which is floating point"]);
     check("MOVE '1' TO IX.", &["IX is an index, which cannot be an operand of MOVE, only of SET (HRLHLHPDFA02)"]);
@@ -263,20 +271,31 @@ fn comparisons() {
     check("IF N = 1.5 CONTINUE END-IF.", &["~N can never be equal to 1.5"]);
 }
 
+/// [MF] An integer of any usage is compared with characters (HRLHLHPDF60C): `check` tells nothing of it, but of a number with
+/// decimals.
+#[test]
+fn integers_with_characters_for_micro_focus_hrlhlhpdf60c() {
+    let data = format!("{ITEMS}\n01 Q PIC S9(3) COMP-3.\n01 W PIC 9(4) COMP-5.").replace("LINKAGE SECTION.\n01 LK PIC X.", "");
+    let found = |procedure| found_with(&data, procedure, Options::of(Dialect::MicroFocus));
+    assert_eq!(found("IF X = B OR Q = X OR W = XE OR G = B CONTINUE END-IF."), [""; 0]);
+    assert_eq!(found("IF X = P CONTINUE END-IF."), ["~X is alphanumeric, which not all compilers can compare with P, which is packed decimal"]);
+}
+
 #[test]
 fn characters() {
     check("INSPECT X REPLACING ALL 'A' BY 'B'.", &[]);
     check("INSPECT X REPLACING ALL 'AB' BY 'C'.", &["'AB' and 'C' have to be of the same length, not 2 and 1"]);
     check("INSPECT X CONVERTING 'AB' TO 'C'.", &["'AB' and 'C' have to be of the same length, not 2 and 1"]);
     check("INSPECT X REPLACING ALL 'AB' BY SPACES.", &[]);
-    check("INSPECT X TALLYING X FOR ALL '1'.", &["X is alphanumeric, so it cannot be used in arithmetic"]);
+    let shared = "~INSPECT with X and X, which share storage: the manual calls the result undefined, and the run stops here by default (URR061)";
+    check("INSPECT X TALLYING X FOR ALL '1'.", &[shared, "X is alphanumeric, so it cannot be used in arithmetic"]);
     check("STRING N X DELIMITED BY SIZE 'A' DELIMITED BY X INTO G1 WITH POINTER B.", &[]);
     check("STRING X P DELIMITED BY SIZE INTO G1.", &["~P is packed decimal, which not all compilers can use in STRING"]);
     check("STRING X DELIMITED BY SIZE INTO G1 POINTER X.", &["X is alphanumeric, but has to be an integer"]);
     check("STRING PT DELIMITED BY SIZE INTO G1.", &["PT is a pointer, so it cannot be used in STRING"]);
     // Only the first after COUNT is the counter.
-    check("UNSTRING X DELIMITED BY ',' INTO G1 DELIMITER IN A COUNT IN N X T(1) POINTER B.", &[]);
-    check("UNSTRING X DELIMITED BY ',' INTO G1 COUNT IN X T(1) POINTER B.", &["X is alphanumeric, but has to be an integer"]);
+    check("UNSTRING X DELIMITED BY ',' INTO G1 DELIMITER IN A COUNT IN N X T(1) POINTER B.", &[&shared.replace("INSPECT", "UNSTRING")]);
+    check("UNSTRING X DELIMITED BY ',' INTO G1 COUNT IN X T(1) POINTER B.", &[&shared.replace("INSPECT", "UNSTRING"), "X is alphanumeric, but has to be an integer"]);
 }
 
 /// [MF] The target of STRING is an elementary item (HRLHLHPDFC07), so not a group, but a part of one is; other dialects take a
@@ -315,8 +334,15 @@ fn pointers_which_are_too_small_hrlhlhpdfc07_hrlhlhpdfc0b() {
     assert_eq!(found(&data(20, "9"), "UNSTRING R(3:9) DELIMITED BY ',' INTO A POINTER K.").len(), 1);
     assert_eq!(found(&data(20, "9"), "UNSTRING R(K:) DELIMITED BY ',' INTO A POINTER K."), [""; 0]);
     assert_eq!(found(&data(20, "9"), "UNSTRING G DELIMITED BY ',' INTO A POINTER K."), [""; 0]);
-    for dialect in [Dialect::Ibm, Dialect::GnuCobol] {
-        assert_eq!(found_with(&data(20, "9"), &format!("{string} {unstring}"), Options::of(dialect)), [""; 0], "{dialect:?}");
+    // SC27-8713-03; X3.23-1985; Language Reference 12 of RM/COBOL, whose page of UNSTRING tells no size.
+    let too_small = |statement: &str, page: &str| format!("K cannot hold 21, 1 more than the size of R, as the POINTER of {statement} has to ({page})");
+    for (dialect, expected) in [
+        (Dialect::Ibm, vec![too_small("STRING", "SC27-8713-03, p. 458"), too_small("UNSTRING", "SC27-8713-03, p. 466")]),
+        (Dialect::Iso1985, vec![too_small("STRING", "X3.23-1985, VI-131, syntax rule 5"), too_small("UNSTRING", "X3.23-1985, VI-136, syntax rule 5")]),
+        (Dialect::Rm, vec![too_small("STRING", "RM/COBOL Language Reference 12, PDF p. 441")]),
+        (Dialect::GnuCobol, vec![]),
+    ] {
+        assert_eq!(found_with(&data(20, "9"), &format!("{string} {unstring}"), Options::of(dialect)), expected, "{dialect:?}");
     }
 }
 
@@ -328,15 +354,19 @@ fn unstring_without_delimited_by_hrlhlhpdfc0b() {
     assert_eq!(found(ITEMS, "UNSTRING X INTO G1 COUNT IN N."), [needs("COUNT", "N")]);
     assert_eq!(found(ITEMS, "UNSTRING X INTO G1 DELIMITER IN A COUNT N T(1)."), [needs("DELIMITER", "A"), needs("COUNT", "N")]);
     check("UNSTRING X INTO G1 T(1) POINTER B TALLYING IN N.", &[]);
-    for dialect in [Dialect::Ibm, Dialect::GnuCobol] {
-        assert_eq!(found_with(ITEMS, "UNSTRING X INTO G1 COUNT IN N.", Options::of(dialect)), [""; 0], "{dialect:?}");
+    let count = |page: &str| vec![needs("COUNT", "N").replace("HRLHLHPDFC0B", page)];
+    for (dialect, expected) in [
+        (Dialect::Ibm, count("SC27-8713-03, p. 467")), (Dialect::Iso1985, count("X3.23-1985, VI-136, syntax rule 6")),
+        (Dialect::Rm, count("RM/COBOL Language Reference 12, PDF p. 448")), (Dialect::GnuCobol, vec![]),
+    ] {
+        assert_eq!(found_with("01 X PIC X(4).\n01 G1 PIC X(4).\n01 N PIC 9(4).", "UNSTRING X INTO G1 COUNT IN N.", Options::of(dialect)), expected, "{dialect:?}");
     }
 }
 
 /// [MF] The argument of REVERSE, UPPER-CASE, LOWER-CASE and TRIM is of letters or other characters, not a number.
 #[test]
 fn functions_of_characters_with_numbers_hrlhlhpdf71a_hrlhlhpdf71h_hrlhlhpdf70s_guid_9de0bf67() {
-    for (name, page) in [("REVERSE", "HRLHLHPDF71A"), ("UPPER-CASE", "HRLHLHPDF71H"), ("LOWER-CASE", "HRLHLHPDF70S"), ("TRIM", "GUID-9DE0BF67")] {
+    for (name, page, ibm) in [("REVERSE", "HRLHLHPDF71A", 627), ("UPPER-CASE", "HRLHLHPDF71H", 663), ("LOWER-CASE", "HRLHLHPDF70S", 589), ("TRIM", "GUID-9DE0BF67", 657)] {
         for argument in ["N", "B", "P", "F", "123", "N + 1", "FUNCTION LENGTH(X)", "FUNCTION MAX(N 5)"] {
             let text = format!("{argument} is a number, but the argument of {name} has to be of letters or other characters ({page})");
             assert_eq!(found(ITEMS, &format!("DISPLAY FUNCTION {name}({argument}).")), [text]);
@@ -344,9 +374,10 @@ fn functions_of_characters_with_numbers_hrlhlhpdf71a_hrlhlhpdf71h_hrlhlhpdf70s_g
         for argument in ["X", "A", "G", "NE", "N(1:2)", "T(2)", "'12'", "FUNCTION TRIM(X)", "FUNCTION MAX(X A)"] {
             assert_eq!(found(ITEMS, &format!("DISPLAY FUNCTION {name}({argument}).")), [""; 0], "{name} {argument}");
         }
-        for dialect in [Dialect::Ibm, Dialect::GnuCobol] {
-            assert_eq!(found_with(ITEMS, &format!("DISPLAY FUNCTION {name}(N)."), Options::of(dialect)), [""; 0], "{dialect:?} {name}");
-        }
+        let number = format!("DISPLAY FUNCTION {name}(N).");
+        let text = format!("N is a number, but the argument of {name} has to be of letters or other characters (SC27-8713-03, p. {ibm})");
+        assert_eq!(found_with(ITEMS, &number, Options::of(Dialect::Ibm)), [text]);
+        assert_eq!(found_with(ITEMS, &number, Options::of(Dialect::GnuCobol)), [""; 0], "{name}");
     }
 }
 

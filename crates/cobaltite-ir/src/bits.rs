@@ -12,6 +12,7 @@ use cobaltite_runtime::{charset, move_to, Bits};
 use cobaltite_semantics::{self as sem, Category, Definition, ItemId, Target, Usage};
 
 use crate::booleans::{is_boolean_call, positions, Positions};
+use crate::length::Length;
 use crate::lower::{source_of, Lowerer};
 use crate::national::DbcsLiteral;
 use crate::operands::{unquoted, Value};
@@ -27,6 +28,10 @@ pub(crate) const EXECUTED: &str = "VALUE, MOVE, INITIALIZE, DISPLAY, COMPUTE, EV
 
 /// INITIALIZE makes no more than so many of them.
 const MOST_MOVES: usize = 100_000;
+
+/// Why a b"" literal is refused where a boolean one is needed.
+const BINARY_IS_A_NUMBER: &str =
+    "as a number, which it is without BINLIT\"BOOLEAN\" or an item of PICTURE 1 before it, and after BINLIT\"NUMERIC\" (GUID-9B910ADC)";
 
 impl Lowerer<'_> {
     // -- which items they are ------------------------------------------------
@@ -115,7 +120,7 @@ impl Lowerer<'_> {
     pub(crate) fn bits_place_of(&self, program: sem::ProgramId, id: ItemId, name: &Tree, subscripts: Vec<Expression>) -> Result<Place> {
         let Some((_, there)) = self.around(program) else { return unsupported(name) };
         there.bits_shown.set(Some(id));
-        let place = self.place_in(Some(Target { program, definition: Definition::Item(id) }), name, subscripts);
+        let place = self.place_in(Some(Target { program, definition: Definition::Item(id) }), name, subscripts, Length::Sent);
         there.bits_shown.set(None);
         let place = place?;
         if place.varies() {
@@ -139,16 +144,105 @@ impl Lowerer<'_> {
     }
 
     /// Whether the b"" literal which `node` is, or has, is a boolean one, see `sem::Program::boolean_literals`.
-    fn is_boolean_literal(&self, node: &Tree) -> bool {
+    pub(crate) fn is_boolean_literal(&self, node: &Tree) -> bool {
         let boolean = &self.program.boolean_literals;
         !boolean.is_empty() && (boolean.contains(&(node as *const Tree as usize)) || node.children().iter().any(|c| c.is_node() && self.is_boolean_literal(c)))
+    }
+
+    /// The digits of the b"" literal which `node` is, or of the one which is the value of the constant which it names, where that is
+    /// a number and no boolean (BINLIT, GUID-9B910ADC).
+    pub(crate) fn binary_digits(&self, node: &Rc<Tree>) -> Result<Option<String>> {
+        if !self.program.settings.rules.has_micro_focus_bits() {
+            return Ok(None);
+        }
+        let written = |text: &str| text.trim().to_uppercase().strip_prefix('B').and_then(unquoted).map(Option::unwrap_or_default);
+        let text = text_of(node);
+        if let Some(digits) = written(&text) {
+            return Ok(Some(digits).filter(|_| !self.is_boolean_literal(node)));
+        }
+        let is_word = !text.trim().is_empty() && text.trim().chars().all(|c| c.is_alphanumeric() || matches!(c, '-' | '_'));
+        if !is_word || !matches!(node.name(), Some("identifier" | "conditionName" | "identifierAtom" | "numericAtom" | "name" | "integer" | "numeric" | "operand" | "arithmeticExpression")) {
+            return Ok(None);
+        }
+        let mut identifier = node.clone();
+        while !identifier.is_node_named("identifier") {
+            let [one] = &nodes(&identifier)[..] else { return Ok(None) };
+            identifier = one.clone();
+        }
+        // LINAGE-COUNTER and SELF have no name of data, and so are no constant.
+        let Ok(name) = self.name(&identifier) else { return Ok(None) };
+        let Some(Target { program, definition: Definition::Constant(i) }) = self.resolved(&name.node)? else { return Ok(None) };
+        let Some((_, there)) = self.around(program) else { return Ok(None) };
+        let constant = &there.program.constants[i];
+        Ok(written(&constant.value).filter(|_| !there.is_boolean_literal(&constant.node)))
+    }
+
+    /// [MF] The number which `node` is as a b"" literal: "NUMERIC", the default of BINLIT, treats them as numeric (GUID-9B910ADC), and
+    /// their digits are those in base 2, as `b"101010"` is the 42 of `h"2a"` (GUID-B2EFD991). Only for a place where the size of
+    /// the number as characters does not count: no page tells it, nor the most digits, the point UDI083. H"" has at most 16
+    /// hexadecimal digits, 64 binary ones (HRLHLHCLANU014F002).
+    pub(crate) fn binary_number(&self, node: &Rc<Tree>) -> Result<Option<Operand>> {
+        let Some(digits) = self.binary_digits(node)? else { return Ok(None) };
+        if digits.is_empty() || !digits.bytes().all(|c| matches!(c, b'0' | b'1')) {
+            return error(node, format!("{} is no binary literal, which has only the digits 0 and 1 (GUID-9B910ADC)", shortened(node)));
+        }
+        if digits.len() > 64 {
+            return self.binary_size_untold(node, &format!("it has {} digits, and H\"\" has at most 64 binary ones (HRLHLHCLANU014F002)", digits.len()));
+        }
+        let n = u64::from_str_radix(&digits, 2).expect("at most 64 digits 0 and 1");
+        Ok(Some(Operand::Number(Decimal::new(n.into(), 0), n.to_string().len() as u32)))
+    }
+
+    /// Refuses a b"" literal which is a number, for the point UDI083, which no level accepts.
+    pub(crate) fn binary_size_untold<T>(&self, node: &Tree, why: &str) -> Result<T> {
+        let place = format!("not supported: {} as a number here, as {why}", shortened(node));
+        match self.decide("UDI083", &place) {
+            Err(text) => error(node, text),
+            Ok(value) => unreachable!("UDI083 has no value, so the registry accepts none: {value}"),
+        }
+    }
+
+    /// [`Self::value`] where a number is needed, also a b"" literal which is one.
+    pub(crate) fn number_value(&self, node: &Rc<Tree>) -> Result<Value> {
+        match self.binary_number(node)? {
+            Some(number) => Ok(Value::Operand(number)),
+            None => self.value(node),
+        }
+    }
+
+    /// [`Self::value_or_dbcs_literal`] of an operand which is compared, or is moved: also a b"" literal which is a number, which
+    /// the caller has to check with [`Self::takes_binary`].
+    pub(crate) fn compared_value(&self, node: &Rc<Tree>) -> Result<(Value, DbcsLiteral)> {
+        match self.binary_number(node)? {
+            Some(number) => Ok((Value::Operand(number), DbcsLiteral::Binary)),
+            None => self.value_or_dbcs_literal(node),
+        }
+    }
+
+    /// Refuses a comparison of a b"" literal which is a number with what is none.
+    pub(crate) fn takes_binary(&self, a: &(Value, DbcsLiteral), b: &(Value, DbcsLiteral), node: &Tree) -> Result<()> {
+        for (one, other) in [(a, b), (b, a)] {
+            if one.1 != DbcsLiteral::Binary {
+                continue;
+            }
+            match &other.0 {
+                Value::Expression(_) | Value::Operand(Operand::Number(..) | Operand::Figurative(Figurative::Zero)) => {}
+                Value::Operand(Operand::Item(p)) if matches!(&*p.kind, Kind::Number(_) | Kind::Floating(_)) => {}
+                Value::Operand(Operand::Item(p)) if matches!(&*p.kind, Kind::Bits(_)) => {
+                    return error(node, format!("not supported: comparing {} with a b\"\" literal {BINARY_IS_A_NUMBER}", p.name));
+                }
+                _ if other.1 == DbcsLiteral::Boolean => return error(node, format!("not supported: comparing a boolean literal with a b\"\" literal {BINARY_IS_A_NUMBER}")),
+                _ => return self.binary_size_untold(node, "it is compared with characters, and no page tells how many it has"),
+            }
+        }
+        Ok(())
     }
 
     /// Why a b"" literal is refused which is a number, by BINLIT, or is where no boolean literal is taken.
     pub(crate) fn binary_literal_refused<T>(&self, node: &Tree) -> Result<T> {
         let why = match self.is_boolean_literal(node) {
             true => "here, as it is a boolean literal (HRLHLHPDF40G)",
-            false => "as a number, which it is without BINLIT\"BOOLEAN\" or an item of PICTURE 1 before it, and after BINLIT\"NUMERIC\" (GUID-9B910ADC)",
+            false => BINARY_IS_A_NUMBER,
         };
         error(node, format!("not supported: {} {why}", shortened(node)))
     }
@@ -192,7 +286,7 @@ impl Lowerer<'_> {
     pub(crate) fn relation_operand(&self, node: &Rc<Tree>) -> Result<(Value, DbcsLiteral)> {
         match self.boolean_operand(node)? {
             Some((operand, literal)) => Ok((Value::Operand(operand), literal)),
-            None => self.value_or_dbcs_literal(node),
+            None => self.compared_value(node),
         }
     }
 
@@ -253,8 +347,9 @@ impl Lowerer<'_> {
         }
         let sent = match sent {
             Some((operand, _)) => operand,
-            None => match self.value(from)? {
-                Value::Operand(operand) => operand,
+            None => match self.sent_value(from, s)? {
+                (_, DbcsLiteral::Binary) => return self.binary_literal_refused(from),
+                (Value::Operand(operand), _) => operand,
                 _ => return error(from, format!("not supported: moving {} to a bit data item", text_of(from))),
             },
         };

@@ -15,6 +15,7 @@ use cobaltite_description::screens::Screens;
 use cobaltite_ir::{is_little, Argument, BlockId, Invoke, Invoked, Java, Operand, Passing, Place, Returning, Unit, BASE, ROOT};
 use cobaltite_runtime::{statements, Kind};
 
+use crate::memory::RETURNING;
 use crate::{held_length, Frame, Machine, Problem, Result1};
 
 pub(crate) mod asking;
@@ -458,7 +459,7 @@ impl<'a> Machine<'a> {
                 return wrong(format!("{} cannot refer to an object of {}, which is not {c} and does not inherit from it", to.name, self.name_of_object(object)));
             }
         }
-        let range = self.range(to)?;
+        let range = self.memory.during(RETURNING, || self.range(to))?;
         self.put_object(range, Some(object));
         Ok(invoke.then)
     }
@@ -467,7 +468,7 @@ impl<'a> Machine<'a> {
     fn equals(&mut self, is_same: bool, invoke: &Invoke) -> Result1<()> {
         match (&invoke.returning, &invoke.returning_type) {
             (Returning::Item(to), Some(Java::Boolean)) => {
-                let range = self.range(to)?;
+                let range = self.memory.during(RETURNING, || self.range(to))?;
                 self.defines(&range);
                 self.memory[range].copy_from_slice(&[is_same as u8]);
                 Ok(())
@@ -533,6 +534,7 @@ impl<'a> Machine<'a> {
             saved: Default::default(),
             again: None,
             given_null: Vec::new(),
+            omitted_values: Vec::new(),
             first_returned: None,
             held: Vec::new(),
             invoke_held: Vec::new(),
@@ -795,6 +797,16 @@ impl<'a> Machine<'a> {
     fn initialize(&mut self, class: usize, invoke: &'a Invoke) -> Result1<BlockId> {
         const NOTHING: &Returning = &Returning::Nothing;
         self.initialized.push(class);
+        // That of a class with a CLASS-OBJECT paragraph is executed as a method of its own class object, whose copy of the
+        // data it sets: each class object has its own (11.4.1).
+        let code = cobaltite_ir::class_initialization(self.programs, class);
+        if code != class {
+            let object = self.class_object(class)?;
+            let entry = self.enter_method(code, object, invoke, Vec::new(), Vec::new(), false)?;
+            self.current.returning = Some(NOTHING);
+            self.current.again = Some(self.block);
+            return Ok(entry);
+        }
         let base = self.load(class)?;
         let frame = Frame {
             program: class,
@@ -811,6 +823,7 @@ impl<'a> Machine<'a> {
             saved: Default::default(),
             again: Some(self.block),
             given_null: Vec::new(),
+            omitted_values: Vec::new(),
             first_returned: None,
             held: Vec::new(),
             invoke_held: Vec::new(),
@@ -897,14 +910,14 @@ impl<'a> Machine<'a> {
     /// [MF] Calls a method, which gets the arguments as a program which is called does.
     fn enter_by_name(&mut self, id: usize, object: usize, invoke: &'a Invoke, arguments: &'a [Argument]) -> Result1<BlockId> {
         self.check_method_returning(id, invoke)?;
-        let parameters = self.parameters_for(id, arguments)?;
+        let parameters = self.parameters_for(id, arguments, None)?;
         let copies = self.copies_of(arguments)?;
         self.enter_method(id, object, invoke, parameters, copies, true)
     }
 
-    /// The copies made BY CONTENT for a call, if a program of the run uses pointers.
+    /// The copies made BY CONTENT for a call, if a program of the run uses pointers or keeps the address of a host variable.
     fn copies_of(&self, arguments: &[Argument]) -> Result1<Vec<Range<usize>>> {
-        match self.programs.iter().any(|p| p.uses_pointers) {
+        match self.programs.iter().any(|p| p.uses_pointers || p.holds_host_variables) {
             true => arguments.iter().filter(|a| a.is_copy).map(|a| self.range(&a.place)).collect(),
             false => Ok(Vec::new()),
         }
@@ -963,6 +976,7 @@ impl<'a> Machine<'a> {
             saved: Default::default(),
             again: None,
             given_null: std::mem::take(&mut self.pending_nulls),
+            omitted_values: std::mem::take(&mut self.pending_omitted),
             first_returned: None,
             held: Vec::new(),
             invoke_held: Vec::new(),
@@ -2369,7 +2383,7 @@ impl Host for Call<'_, '_, '_> {
 
     fn put_returning(&mut self, bytes: &[u8]) -> Result1<()> {
         let Returning::Item(to) = &self.invoke.returning else { unreachable!("the method checked that INVOKE has RETURNING") };
-        let start = self.m.range_at(to, &self.m.current.invoke_held)?.start;
+        let start = self.m.memory.during(RETURNING, || self.m.range_at(to, &self.m.current.invoke_held))?.start;
         let range = start..start + bytes.len();
         self.m.defines(&range);
         // For the check of its class, see `Machine::check_returned`.
@@ -2386,7 +2400,7 @@ impl Host for Call<'_, '_, '_> {
 
     fn put_address(&mut self, address: u64) -> Result1<()> {
         let Returning::Item(to) = &self.invoke.returning else { unreachable!("the method checked that INVOKE has RETURNING") };
-        let range = self.m.range_at(to, &self.m.current.invoke_held)?;
+        let range = self.m.memory.during(RETURNING, || self.m.range_at(to, &self.m.current.invoke_held))?;
         self.m.defines(&range);
         self.m.put_address_at(to, range, address)
     }

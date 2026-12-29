@@ -13,7 +13,7 @@
 //! indicator, replaced by a bind variable `:1`, `:2` and so on, in their order; and without the
 //! INTO of a query, whose host variables get the rows.
 
-use crate::Cell;
+use crate::{Cell, LongNumber, Value};
 use cobaltite_runtime::Decimal;
 
 pub use cobaltite_plsql_base::{BindKind, LobType};
@@ -163,6 +163,14 @@ pub struct Offset {
 
 pub type Answered<T> = Result<T, Failed>;
 
+/// What a fetch of rows gave: the rows, and whether it ended well. With an error the rows are those before its row.
+pub type Fetched = (Vec<Vec<Cell>>, Answered<()>);
+
+/// The rows of a fetch for a caller to whom those before the row of an error are of no use.
+pub fn all_rows((rows, ended): Fetched) -> Answered<Vec<Vec<Cell>>> {
+    ended.map(|()| rows)
+}
+
 /// Where a FETCH moves a scrollable cursor (Pro*COBOL Programmer's Guide 23, 5.6.1.3).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Scroll {
@@ -199,8 +207,8 @@ pub enum Bound {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TableKind {
     Number,
-    /// A CHAR of 2000 characters: a text of EXEC SQL VAR, such as STRING or CHARZ, which the
-    /// manuals give no PL/SQL table for (Table 6-1).
+    /// A CHAR of 2000 characters, or of 32767 bytes where they need more: a text of EXEC SQL VAR CHARZ or LONG
+    /// (Pro*COBOL Programmer's Guide 10.2, 6-11, Table 6-1).
     Char,
     /// CHARF, a CHAR whose elements have this many bytes, those of an element of the host table:
     /// "Oracle reads the number of bytes specified for the input host variable" (Pro*COBOL
@@ -297,6 +305,8 @@ pub enum Returning {
     National,
     Boolean,
     Raw,
+    /// A DATE, as `Bind` has it.
+    Date,
     Lob(u64, LobKind),
 }
 
@@ -309,6 +319,29 @@ pub enum LobDone {
     Data(LobData),
     /// The alias of the DIRECTORY and the FILENAME of a BFILE.
     Names(String, String),
+}
+
+/// See [`Database::columns`].
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Columns {
+    /// The major version of the server.
+    pub release: i32,
+    /// The decimal character of the session, the first of NLS_NUMERIC_CHARACTERS, where it was asked for.
+    pub decimal: Option<char>,
+    pub types: Vec<ColumnType>,
+}
+
+/// What a column is for a numeric host variable.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ColumnType {
+    /// CHAR, VARCHAR2, NCHAR or NVARCHAR2, whose text may be a number.
+    Text,
+    /// A type which Oracle does not convert to a number (ORA-00932), by its name in the text of that error.
+    NoNumber(&'static str),
+    /// A type, by its name, of which it is not known whether Oracle converts it, or how it is named in the text of that error.
+    Unknown(&'static str),
+    /// NUMBER and any other type whose cells say what they are: a text is one of BINARY_FLOAT or BINARY_DOUBLE.
+    Other,
 }
 
 /// A column of the select list of a query, as the database describes it without executing the
@@ -378,6 +411,11 @@ pub trait Database {
         let _ = answers;
         self.execute_block(text, binds)
     }
+    /// Whether [`Database::execute_block`] has a database compile the block, which can so be asked for the parameters of a
+    /// call ([`super::to_database`]); the interpreter of PL/SQL finds an argument which no parameter OUT takes only as it calls.
+    fn compiles_blocks(&self) -> bool {
+        false
+    }
     /// INSERT, UPDATE, DELETE or MERGE with host tables: one execution for all `rows`, each with
     /// the binds of one element of the tables (Pro*COBOL Programmer's Guide 10.2, 7-9 to 7-12).
     /// The rows which it processed, also when it stopped at an error, which is then the second
@@ -406,7 +444,9 @@ pub trait Database {
     fn returning_plsql_bulk(&mut self, text: &Chars, binds: &[Bind], into: &[Returning], _held: Option<u64>) -> Answered<(u64, Vec<Vec<Option<Chars>>>)> {
         self.returning(text, binds, into)
     }
-    /// Opens a cursor for a query, and fetches nothing yet; `scrollable` for one whose rows
+    /// Opens a cursor for a query, and fetches `ahead` rows with it and with each FETCH which finds none of them
+    /// left (PREFETCH, `OracleOptions::rows_ahead`), so that an error of a row comes where its batch is fetched;
+    /// none for LONG and LOB columns; `scrollable` for one whose rows
     /// [`Database::scroll`] fetches in any order; `locators` for the columns which are locators
     /// of LOBs, `true` from the first (see `Cursor::locators`), which it must get as locators;
     /// `nationals` for those which go into PIC N host variables (see `Cursor::nationals`), which it
@@ -416,7 +456,14 @@ pub trait Database {
     /// or LONG VARRAW (see `Cursor::raws`), of which it gets a RAW column as its bytes
     /// (`Value::Bytes`), and not as the hexadecimal characters of a character host variable
     /// (Pro*COBOL Programmer's Guide 10.2, Table 4-9 on 4-31; 23, 4.1.2.15, 4.1.2.22).
-    fn open(&mut self, cursor: &str, text: &Chars, binds: &[Bind], scrollable: bool, locators: &[bool], nationals: &[bool], raws: &[bool]) -> Answered<()>;
+    fn open(&mut self, cursor: &str, text: &Chars, binds: &[Bind], ahead: u32, scrollable: bool, locators: &[bool], nationals: &[bool], raws: &[bool]) -> Answered<()>;
+    /// Opens a cursor for a query of a block which the interpreter runs: as [`Database::open`], but DATE and TIMESTAMP columns come as
+    /// they are (`Cell::Datetime`), with the time of day and the century, which the default formats of the session may not have, as the
+    /// database gives them to the variables of a block. Gives which columns have a time zone, whose texts are by the formats of the session,
+    /// by their places.
+    fn open_of_block(&mut self, cursor: &str, text: &Chars, binds: &[Bind]) -> Answered<Vec<Option<cobaltite_plsql_base::Zoned>>> {
+        self.open(cursor, text, binds, 0, false, &[], &[], &[]).map(|()| Vec::new())
+    }
     /// Defines the columns of the cursor variable `cursor`, from which nothing has been fetched,
     /// which go into PIC N host variables, `true` from the first, in the national character set,
     /// and those which go into RAW host variables (`raws`) as bytes, as [`Database::open`] does
@@ -441,15 +488,19 @@ pub trait Database {
     /// locator as NULL, or an empty text (Pro*COBOL Programmer's Guide 10.2, 7-5, 13-5, 13-8).
     fn scroll(&mut self, cursor: &str, to: Scroll, into: &[Option<LobInto>]) -> Answered<Option<(Vec<Cell>, u64)>>;
     /// The next `n` rows of an open cursor, each fetched when it is wanted; fewer when there are
-    /// no more. `into` as of [`Database::scroll`].
-    fn fetch(&mut self, cursor: &str, n: usize, into: &[Option<LobInto>]) -> Answered<Vec<Vec<Cell>>>;
-    /// [`Database::fetch`] for host tables: with an error, the rows before the one which it stopped at too ("An error is
-    /// detected while processing a row", Pro*COBOL Programmer's Guide 10.2, 7-6).
-    fn fetch_until_error(&mut self, cursor: &str, n: usize, into: &[Option<LobInto>]) -> (Vec<Vec<Cell>>, Answered<()>) {
-        match self.fetch(cursor, n, into) {
-            Ok(rows) => (rows, Ok(())),
-            Err(e) => (Vec::new(), Err(e)),
-        }
+    /// no more, and with an error those before its row, as "processing stops at the row that caused the
+    /// error" (Pro*COBOL Programmer's Guide 10.2, 7-6). `into` as of [`Database::scroll`].
+    fn fetch(&mut self, cursor: &str, n: usize, into: &[Option<LobInto>]) -> Fetched;
+    /// What decides how the texts of the rows of an open cursor go into numeric host variables: the types of its columns, and with
+    /// `decimal` the decimal character of the session. `None` where it is not known.
+    fn columns(&mut self, _cursor: &str, _decimal: bool) -> Answered<Option<Columns>> {
+        Ok(None)
+    }
+    /// The numbers of the warnings which the database gave with the statements and rows since this was
+    /// asked last, ORA-24344 and ORA-24347 (SQLWARN5 and SQLWARN2 of the SQLCA, Pro*COBOL Programmer's
+    /// Guide 10.2, 8-9). Taken, so that the next statement starts without one.
+    fn warnings(&mut self) -> Vec<i32> {
+        Vec::new()
     }
     fn close(&mut self, cursor: &str) -> Answered<()>;
     fn commit(&mut self) -> Answered<()>;
@@ -487,6 +538,18 @@ pub trait Database {
     /// The decision at UPL002, before each statement: whether the interpreter of PL/SQL takes what a statement left in a variable of
     /// INTO whose value the pages call undefined. The others do nothing with it: Oracle has a value there.
     fn undefined_into(&mut self, _decided: Result<cobaltite_rules::unspecified::Decision<'static>, String>) {}
+    /// The decision at UPL003, before each statement: whether the interpreter of PL/SQL takes a CALL whose subprogram ends with a
+    /// NO_DATA_FOUND which no handler took as Oracle Database Free does. The others do nothing with it: Oracle answers there.
+    fn call_not_found(&mut self, _decided: Result<cobaltite_rules::unspecified::Decision<'static>, String>) {}
+    /// The decision at UPL004, before each statement: whether the interpreter of PL/SQL, where no database tells the session, takes the
+    /// default formats and characters of a territory which no manual gives, as Oracle Database Free does. The others do nothing with it.
+    fn territory_formats(&mut self, _decided: Result<cobaltite_rules::unspecified::Decision<'static>, String>) {}
+    /// The decision at UPL005, before each statement: what the interpreter of PL/SQL gives the program of a host variable which a block has in
+    /// USING IN OUT of EXECUTE IMMEDIATE. The others do nothing with it: Oracle has a value there.
+    fn using_in_out(&mut self, _decided: Result<cobaltite_rules::unspecified::Decision<'static>, String>) {}
+    /// The program executed `text` without error, by an answer of the description: the interpreter of PL/SQL, which has no database then,
+    /// does not know the settings of the session which an ALTER SESSION changes.
+    fn session_changed(&mut self, _text: &str) {}
     /// After a block of the interpreter of PL/SQL: which of its bind variables, from 0, have no defined value (UPL002), where that
     /// is refused. Taken, so that a second call gives none.
     fn undefined_binds(&mut self) -> Vec<usize> {
@@ -611,7 +674,10 @@ pub fn open(description: &crate::Description) -> Result<Box<dyn Database>, Strin
     match (d.plsql, database) {
         (crate::Plsql::Interpreter, database) => {
             let version = d.version.expect("plsql = \"interpreter\" has the version of kind");
-            Ok(Box::new(super::interpreted::Interpreted::new(database, version).with_client(Texts::of(description).0)))
+            // Without NLS_LANG it is AMERICAN_AMERICA (Database Globalization Support Guide 19, "Choosing a Locale with the NLS_LANG
+            // Environment Variable").
+            let nls = session_nls(description).map(|n| n.unwrap_or(SessionNls { language: "AMERICAN".into(), territory: "AMERICA".into() }));
+            Ok(Box::new(super::interpreted::Interpreted::new(database, version).with_client(Texts::of(description).0).with_session(nls)))
         }
         (_, Some(database)) => Ok(database),
         (_, None) => unreachable!("without connect only the blocks of plsql = \"interpreter\" are for the database"),
@@ -796,6 +862,7 @@ fn kind_name(kind: BindKind) -> &'static str {
         BindKind::Date => "Date",
         BindKind::Boolean => "Boolean",
         BindKind::Raw => "Raw",
+        BindKind::Zoned(_) => "Zoned",
         BindKind::Locator(kind) => lob_kind_name(match kind {
             LobType::Blob => LobKind::Blob,
             LobType::Clob => LobKind::Clob,
@@ -956,6 +1023,7 @@ impl Database for Logged {
                 Returning::Text => Json::Bool(false),
                 Returning::National => Json::Text("National"),
                 Returning::Boolean => Json::Text("boolean"),
+                Returning::Date => Json::Text("date"),
                 Returning::Raw => Json::Text("Raw"),
                 Returning::Lob(_, kind) => Json::Text(lob_kind_name(*kind)),
             })
@@ -972,7 +1040,7 @@ impl Database for Logged {
         self.inner.returning_plsql_bulk(text, binds, into, held)
     }
 
-    fn open(&mut self, cursor: &str, text: &Chars, binds: &[Bind], scrollable: bool, locators: &[bool], nationals: &[bool], raws: &[bool]) -> Answered<()> {
+    fn open(&mut self, cursor: &str, text: &Chars, binds: &[Bind], ahead: u32, scrollable: bool, locators: &[bool], nationals: &[bool], raws: &[bool]) -> Answered<()> {
         let which = Json::List(locators.iter().map(|&b| Json::Bool(b)).collect());
         let mut entry = vec![Json::Text("open"), Json::Text(cursor), Json::Chars(text), binds_json(binds), Json::Bool(scrollable), which];
         // The columns into PIC N, and then those into RAW host variables, only where there are
@@ -984,7 +1052,12 @@ impl Database for Logged {
             entry.push(flags_json(raws));
         }
         self.log(entry);
-        self.inner.open(cursor, text, binds, scrollable, locators, nationals, raws)
+        self.inner.open(cursor, text, binds, ahead, scrollable, locators, nationals, raws)
+    }
+
+    fn open_of_block(&mut self, cursor: &str, text: &Chars, binds: &[Bind]) -> Answered<Vec<Option<cobaltite_plsql_base::Zoned>>> {
+        self.log(vec![Json::Text("open"), Json::Text(cursor), Json::Chars(text), binds_json(binds), Json::Bool(false), Json::List(Vec::new())]);
+        self.inner.open_of_block(cursor, text, binds)
     }
 
     fn nationals(&mut self, cursor: &str, nationals: &[bool], raws: &[bool]) -> Answered<()> {
@@ -994,6 +1067,11 @@ impl Database for Logged {
         }
         self.log(entry);
         self.inner.nationals(cursor, nationals, raws)
+    }
+
+    // Not logged: it is no statement of the program.
+    fn columns(&mut self, cursor: &str, decimal: bool) -> Answered<Option<Columns>> {
+        self.inner.columns(cursor, decimal)
     }
 
     fn describe(&mut self, text: &Chars) -> Answered<Vec<Described>> {
@@ -1021,14 +1099,13 @@ impl Database for Logged {
         self.inner.scroll(cursor, to, into)
     }
 
-    fn fetch(&mut self, cursor: &str, n: usize, into: &[Option<LobInto>]) -> Answered<Vec<Vec<Cell>>> {
-        self.log(vec![Json::Text("fetch"), Json::Text(cursor), Json::Number(n as u64), locators_json(into)]);
-        self.inner.fetch(cursor, n, into)
+    fn warnings(&mut self) -> Vec<i32> {
+        self.inner.warnings()
     }
 
-    fn fetch_until_error(&mut self, cursor: &str, n: usize, into: &[Option<LobInto>]) -> (Vec<Vec<Cell>>, Answered<()>) {
+    fn fetch(&mut self, cursor: &str, n: usize, into: &[Option<LobInto>]) -> Fetched {
         self.log(vec![Json::Text("fetch"), Json::Text(cursor), Json::Number(n as u64), locators_json(into)]);
-        self.inner.fetch_until_error(cursor, n, into)
+        self.inner.fetch(cursor, n, into)
     }
 
     fn close(&mut self, cursor: &str) -> Answered<()> {
@@ -1080,8 +1157,24 @@ impl Database for Logged {
     fn undefined_into(&mut self, decided: Result<cobaltite_rules::unspecified::Decision<'static>, String>) {
         self.inner.undefined_into(decided)
     }
+    fn call_not_found(&mut self, decided: Result<cobaltite_rules::unspecified::Decision<'static>, String>) {
+        self.inner.call_not_found(decided)
+    }
+    fn territory_formats(&mut self, decided: Result<cobaltite_rules::unspecified::Decision<'static>, String>) {
+        self.inner.territory_formats(decided)
+    }
+    fn using_in_out(&mut self, decided: Result<cobaltite_rules::unspecified::Decision<'static>, String>) {
+        self.inner.using_in_out(decided)
+    }
+    fn session_changed(&mut self, text: &str) {
+        self.inner.session_changed(text)
+    }
     fn undefined_binds(&mut self) -> Vec<usize> {
         self.inner.undefined_binds()
+    }
+
+    fn compiles_blocks(&self) -> bool {
+        self.inner.compiles_blocks()
     }
 
     fn compiled_with_errors(&mut self) -> bool {
@@ -1457,12 +1550,10 @@ pub(super) fn raw_bytes(text: &str) -> Option<Vec<u8>> {
     (0..text.len()).step_by(2).map(|i| u8::from_str_radix(text.get(i..i + 2)?, 16).ok()).collect()
 }
 
-/// A NUMBER of Oracle as the client gives it as a text: digits with a point, or with an exponent as
-/// in `1.5E+125`. A NUMBER has from 1 to 38 significant digits and an absolute value from 1.0 x
-/// 10^-130 to below 1.0 x 10^126 (SQL Language Reference 23, ch. 2, "NUMBER Data Type", 2-12), for
-/// which a [`Decimal`] has room: the digits in its value, the exponent in its scale, which is below 0
-/// only when 38 digits cannot hold the number with its zeros. `None` if it is no such number.
-pub fn oracle_number(text: &str) -> Option<Decimal> {
+/// The parts of a number as a text, digits with a point, or with an exponent as in `1.5E+125`: whether it is below 0, its digits
+/// from the first which is not 0, and how many of them are after the point, which is below 0 for zeros left out. `None` if it is no
+/// number.
+fn parts_of_number(text: &str) -> Option<(bool, String, i64)> {
     let t = text.trim();
     let (negative, t) = match t.strip_prefix('-') {
         Some(rest) => (true, rest),
@@ -1476,8 +1567,23 @@ pub fn oracle_number(text: &str) -> Option<Decimal> {
     if before.is_empty() && after.is_empty() || !before.bytes().chain(after.bytes()).all(|b| b.is_ascii_digit()) {
         return None;
     }
-    let mut digits = format!("{before}{after}").trim_start_matches('0').to_string();
-    let mut scale = (after.len() as i64).checked_sub(exponent as i64)?;
+    let digits = format!("{before}{after}").trim_start_matches('0').to_string();
+    Some((negative, digits, (after.len() as i64).checked_sub(exponent as i64)?))
+}
+
+/// Whether a number written as a text is 0 or from 1.0 x 10^-130 to below 1.0 x 10^126 without its sign, as a NUMBER is (SQL Language
+/// Reference 23, 2-12).
+pub fn is_in_range(text: &str) -> bool {
+    parts_of_number(text).is_some_and(|(_, digits, scale)| digits.is_empty() || (-129..=126).contains(&(digits.len() as i64 - scale)))
+}
+
+/// A NUMBER of Oracle of up to 38 digits as the client gives it as a text. It has an absolute value from 1.0 x
+/// 10^-130 to below 1.0 x 10^126 (SQL Language Reference 23, ch. 2, "NUMBER Data Type", 2-12), for
+/// which a [`Decimal`] has room: the digits in its value, the exponent in its scale, which is below 0
+/// only when 38 digits cannot hold the number with its zeros. `None` if it is no such number: one of 39 or 40 digits is
+/// a [`long_number`].
+pub fn oracle_number(text: &str) -> Option<Decimal> {
+    let (negative, mut digits, mut scale) = parts_of_number(text)?;
     if digits.is_empty() {
         return Some(Decimal::ZERO);
     }
@@ -1494,6 +1600,40 @@ pub fn oracle_number(text: &str) -> Option<Decimal> {
     }
     let value: i128 = digits.parse().ok()?;
     Some(Decimal::new(if negative { -value } else { value }, i32::try_from(scale).ok()?))
+}
+
+/// A NUMBER of Oracle as the client gives it as a text, with all its digits: [`oracle_number`], or a [`long_number`].
+pub fn oracle_value(text: &str) -> Option<Value> {
+    oracle_number(text).map(Value::Number).or_else(|| long_number(text).map(Value::Long))
+}
+
+/// A NUMBER of Oracle with all its digits: up to 20 digits of base 100, which are pairs of decimal digits from the point to both
+/// sides, so 39 or 40 decimal digits "depending on the position of the decimal point" (SQL Language Reference 10.2, 2-10; the same in
+/// 19 and 23, NUMBER Data Type), from 1.0 x 10^-130 to below 1.0 x 10^126 (23, 2-12). `None` for 0, and if it is no such number.
+pub fn long_number(text: &str) -> Option<LongNumber> {
+    let (negative, digits, scale) = parts_of_number(text)?;
+    let kept = digits.trim_end_matches('0');
+    let scale = scale - (digits.len() - kept.len()) as i64;
+    // Where the point is, from the left of the digits.
+    let point = kept.len() as i64 - scale;
+    // The first digit is alone in its pair where a pair ends at an odd place.
+    let alone = point.rem_euclid(2) as usize;
+    if kept.is_empty() || !(-129..=126).contains(&point) || (kept.len() + alone).div_ceil(2) > 20 {
+        return None;
+    }
+    let first = &kept[..kept.len().min(38)];
+    let value: i128 = first.parse().ok()?;
+    let cut = Decimal::new(if negative { -value } else { value }, i32::try_from(scale - (kept.len() - first.len()) as i64).ok()?);
+    let sign = if negative { "-" } else { "" };
+    let text = if point <= 0 {
+        format!("{sign}0.{}{kept}", "0".repeat(point.unsigned_abs() as usize))
+    } else if scale <= 0 {
+        format!("{sign}{kept}{}", "0".repeat(scale.unsigned_abs() as usize))
+    } else {
+        let (before, after) = kept.split_at(point as usize);
+        format!("{sign}{before}.{after}")
+    };
+    Some(LongNumber { cut, is_cut: first.len() < kept.len(), text })
 }
 
 /// The SQLSTATE of an error of the database, by Table 8-4 of the Pro*COBOL Programmer's Guide
@@ -1985,5 +2125,39 @@ mod tests {
         assert_eq!(n("123456789012345678901234567890123456789"), None);
         assert_eq!(n("1.2.3"), None);
         assert_eq!(n("E5"), None);
+    }
+
+    /// A NUMBER has "up to 20 base-100 digits, which is equivalent to 39 or 40 decimal digits depending on the position of the decimal
+    /// point" (SQL Language Reference 10.2, 2-10): not its length decides, but how many pairs it has from the point to both sides.
+    /// PHV-227.
+    #[test]
+    fn numbers_of_oracle_of_20_pairs_of_digits_2_10() {
+        let n = |t: &str| long_number(t).map(|n| (n.cut.value, n.cut.scale, n.is_cut, n.text));
+        let threes = |count: usize| "3".repeat(count).parse::<i128>().unwrap();
+        // 1/3, as ODPI-C and as a BigDecimal write it, and -1/3.
+        let third = "3".repeat(40);
+        for text in [format!(".{third}"), format!("0.{third}"), format!("3.{}E-1", &third[1..])] {
+            assert_eq!(n(&text), Some((threes(38), 38, true, format!("0.{third}"))), "{text}");
+        }
+        assert_eq!(n(&format!("-.{third}")), Some((-threes(38), 38, true, format!("-0.{third}"))));
+        // Cut, not rounded: 2/3.
+        assert_eq!(n(&format!(".{}7", "6".repeat(39))).map(|n| n.0 % 100), Some(66));
+        // 12/7 has one digit before the point, alone in its pair: 39 digits.
+        let sevenths = "1.71428571428571428571428571428571428571";
+        assert_eq!(n(sevenths), Some((17142857142857142857142857142857142857, 37, true, sevenths.into())));
+        // 40 digits with an odd count before the point have 21 pairs, and 41 digits always have.
+        assert_eq!(n(&format!("{sevenths}4")), None);
+        assert_eq!(n(&format!("0.{third}3")), None);
+        assert_eq!(n(&format!("0.0{third}")), None);
+        assert_eq!(n(&format!("0.0{}", &third[1..])).map(|n| n.3), Some(format!("0.0{}", &third[1..])));
+        // Its zeros are no digits, and it has an exponent as each NUMBER.
+        assert_eq!(n(&format!("{third}00")), Some((threes(38), -4, true, format!("{third}00"))));
+        assert_eq!(n("1E-130").map(|n| (n.0, n.1, n.2)), Some((1, 130, false)));
+        assert_eq!(n("1E+125").map(|n| (n.0, n.1, n.2)), Some((1, -125, false)));
+        assert_eq!((n("1E-131"), n("1E+126"), n("0"), n("1.2.3")), (None, None, None, None));
+        // What a Decimal holds is a Number, and only the rest is long.
+        assert!(matches!(oracle_value("12.50"), Some(Value::Number(_))));
+        assert!(matches!(oracle_value(&format!(".{third}")), Some(Value::Long(_))));
+        assert!(oracle_value(&format!(".{third}3")).is_none());
     }
 }

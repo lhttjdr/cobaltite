@@ -39,11 +39,11 @@ Micro Focus 程序在 `JSON GENERATE`、`JSON PARSE` 或 `XML GENERATE` 处停�
 
 写出该数据项实际会有的最小个数：`occurs 1 to 5`。程序随后显示 `{"g":{"t":["v"]}}`。存储不变，因为它总是按上限分配。
 
-`--unspecified URR060=unguaranteed` 能让[其他语句](occurs-count.md)使用较小的个数，但在这里不起作用：运行仍会结束，消息为 `the number of occurrences of t is 1, and has to be from 2 to 5`。
+也可以不修改程序，用 `--unspecified URR060=unguaranteed` 运行，与[其他语句](occurs-count.md)相同。此时按较小的个数处理并给出警告，程序显示同样的文本。没有手册保证编译器也这样做。小于 0 或大于上限的个数仍使运行结束；对 `XML GENERATE`，0 也是如此（`UXJ002`），因为没有手册说明它对空表写什么。
 
 ## 接收项位于表的未用存储中
 
-接收项、`COUNT` 的数据项或 `JSON PARSE` 的文本通过 `REDEFINES` 位于表当前没有的元素的存储中时，程序也会停止。这只涉及 `MF`，与表的下限无关。没有页面说明这部分存储是否属于组项，所以 `--unspecified` 的任何级别都不接受（`UXJ031`）。
+接收项、`COUNT` 的数据项或 `JSON PARSE` 的文本通过 `REDEFINES` 位于表当前没有的元素的存储中时，程序也会停止。这只涉及没有 `ODOSLIDE` 的 `MF`，并且记录中表之后还有数据项，与表的下限无关：此时组项始终具有所有元素（HRLHLHPDF40F），所以接收项与它重叠，而语句禁止重叠（c5hUvFM3~REdTprn24lLIg）。该数据项在组项之内还是在组项之后都一样。只有记录以该表结尾时，组项才到最后一个现有元素为止，其后的存储可以使用。
 
 ```cobol
        identification division.
@@ -66,7 +66,36 @@ Micro Focus 程序在 `JSON GENERATE`、`JSON PARSE` 或 `XML GENERATE` 处停�
 
 | 版本 | 结果 |
 | --- | --- |
-| 现在 | 运行结束，消息为 `not supported: D in the room of G for occurrences which its table does not have now`，代码为 `UXJ031` |
+| 现在 | 运行结束，消息为 `D overlaps another item of the same statement` |
 | 旧版 | 运行前就拒绝，与没有 `ODOSLIDE` 时表后面有数据项的所有组项一样 |
 
 怎么办：用组项之外的数据项作接收项，例如 `01 d pic x(40).`。程序随后显示 `{"g":{"t":["v"],"k":"k"}}`。
+
+下面的程序中，该数据项在组项之后，旧版能运行它：
+
+```cobol
+       identification division.
+       program-id. behind.
+       data division.
+       working-storage section.
+       01 n          pic 9 value 1.
+       01 rec.
+          03 g.
+             05 t    pic x(40) occurs 1 to 3 depending on n.
+          03 k       pic x value "k".
+       01 r redefines rec.
+          05         pic x(80).
+          05 d       pic x(40).
+       procedure division.
+           move "v" to t(1)
+           json generate d from g
+           display function trim(d)
+           stop run.
+```
+
+| 版本 | 结果 |
+| --- | --- |
+| 现在 | 运行以同样的消息结束 |
+| 旧版 | `{"g":{"t":["v"]}}` |
+
+解决办法相同，程序随后重新显示 `{"g":{"t":["v"]}}`。

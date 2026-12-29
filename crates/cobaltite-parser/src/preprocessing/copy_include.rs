@@ -18,7 +18,8 @@ use cobaltite_core::{Data, Position, Replaced, Tag};
 use cobaltite_cobol::sources::ReplacingPhrase;
 use cobaltite_grammars::dialects::{as_directive, CopyRenaming, Dialect, Platform};
 
-use super::replacing::{all_phrases_from, phrases_for_joining, RenameNames, Renaming};
+use super::places::Places;
+use super::replacing::{all_phrases_from, phrases_for_joining, refused_operand, PhrasesOf, RenameNames, Renaming};
 use super::statement::{self, Line};
 use super::{Problem, ProblemPlace};
 use crate::tokens::columns_for;
@@ -54,6 +55,10 @@ pub struct CopyInclude {
     bad_bytes: crate::bad_bytes::MemberBytes,
     /// Whether the warning of PANVALET with LIBRARIAN was given.
     warned_of_both: bool,
+    /// Where comment-entries are.
+    places: Places,
+    /// Micro Focus: where each COPY with REPLACING is which was done.
+    with_replacing: Vec<Position>,
 }
 
 impl CopyInclude {
@@ -82,6 +87,8 @@ impl CopyInclude {
             problems: Vec::new(),
             bad_bytes: Default::default(),
             warned_of_both: false,
+            places: Places::default(),
+            with_replacing: Vec::new(),
         }
     }
 
@@ -235,7 +242,10 @@ impl CopyInclude {
         let mut text_seen = false;
         while let Some(d) = line.front() {
             if let Data::Token(t) = d {
+                // In a comment-entry COPY is a part of it, but with OSVS it is processed (HRLHLHCOMP02).
+                let in_comment_entry = self.dialect.is_some_and(|d| d.has_no_copy_in_comment_entries()) && self.places.in_comment_entry(t);
                 if can_start_copy_here
+                    && !in_comment_entry
                     && t.has_tag(Tag::PROGRAM_TEXT_AREA)
                     && eq_ignore_case(t.text(), "copy")
                     && statement::is_space(line, 1)
@@ -252,6 +262,9 @@ impl CopyInclude {
                 }
             }
             let mut d = line.pop_front().unwrap();
+            if let Data::Token(t) = &d {
+                self.places.see(t);
+            }
             // TRUNCCOPY, which changes the names of the COPY statements after it.
             if let (Data::Tree(t), Some(dialect)) = (&d, self.dialect) {
                 if let Some(directive) = as_directive(t).filter(|_| dialect.follows_directives_in_source()) {
@@ -496,6 +509,23 @@ impl CopyInclude {
         Some(next_to_the_program(&beside, first, working.as_deref(), paths, self.dialect?.working_folder_why(false)))
     }
 
+    /// Where a COPY with REPLACING is whose copybook has this statement, also through other copybooks.
+    fn copied_with_replacing(&self, copy: &Tree) -> Option<String> {
+        let mut context = copy.start_token().and_then(|t| t.replaced().cloned());
+        while let Some(outer) = context {
+            let p = &outer.start;
+            let is_same = |q: &Position| (q.resource_name(), q.linenumber, q.position_in_line) == (p.resource_name(), p.linenumber, p.position_in_line);
+            if self.with_replacing.iter().any(is_same) {
+                return Some(match p.resource_name() {
+                    Some(file) => format!("{file} line {}", p.linenumber),
+                    None => format!("line {}", p.linenumber),
+                });
+            }
+            context = outer.context.clone();
+        }
+        None
+    }
+
     fn handle_copy_statement(&mut self, copy: &Rc<Tree>, line: &mut Line) -> bool {
         let at = || copy.start_position().as_ref().and_then(ProblemPlace::of);
         let Some(mut text_name) = statement::all_text_of(copy, "textName") else { return false };
@@ -555,6 +585,20 @@ impl CopyInclude {
                 return false;
             }
         };
+
+        let instructions = statement::replacement_instructions(copy);
+        if let Some(why) = self.dialect.and_then(|d| d.operand_rules()).and_then(|rules| refused_operand(&instructions, PhrasesOf::Copy, rules)) {
+            self.problems.push(Problem::new(format!("not supported: COPY {text_name} REPLACING {why}"), at()));
+            return false;
+        }
+        if self.dialect.is_some_and(|d| d.has_one_replacing()) && !instructions.is_empty() {
+            if let Some(outer) = self.copied_with_replacing(copy) {
+                self.problems.push(Problem::new(format!(
+                    "not supported: COPY {text_name} REPLACING in a copybook of a COPY with REPLACING, {outer}: \"One of the COPY statements in this structure may include the REPLACING phrase\" (HRLHLHCOMP02)"
+                ), at()));
+                return false;
+            }
+        }
 
         let file = self.current_file();
         // The folder of the main source or the current one, by the dialect.
@@ -639,21 +683,20 @@ impl CopyInclude {
         // OF names a data item, which the rules above cover.
 
         // Any REPLACING instructions which need to be activated.
-        let instructions = statement::replacement_instructions(copy);
         let replacements = match (renaming, copy.child_named("joining")) {
             (Some(how), _) => {
                 let dialect = self.dialect.expect("the renaming needs one");
                 let reserves = Box::new(move |w: &str| dialect.reserves(w) != Some(false));
-                let phrase: Rc<dyn ReplacingPhrase> = Rc::new(RenameNames::new(how, reserves));
+                let phrase: Rc<dyn ReplacingPhrase> = Rc::new(RenameNames::new(how, reserves, dialect.has_text_words_of_micro_focus()));
                 Some(Rc::new(vec![phrase]))
             }
             // [Fujitsu] One group of DISJOINING and JOINING after another (p. 430 of V12.2).
             (None, Some(_)) => {
-                let all: Vec<_> = copy.children_named("joining").iter().filter_map(|j| phrases_for_joining(j, &self.bad_bytes.codes)).flat_map(|p| p.iter().cloned().collect::<Vec<_>>()).collect();
+                let all: Vec<_> = copy.children_named("joining").iter().filter_map(|j| phrases_for_joining(j, &self.bad_bytes.codes, self.dialect.is_some_and(|d| d.has_text_words_of_micro_focus()))).flat_map(|p| p.iter().cloned().collect::<Vec<_>>()).collect();
                 (!all.is_empty()).then(|| Rc::new(all))
             }
             (None, None) if instructions.is_empty() => None,
-            (None, None) => Some(all_phrases_from(&instructions, self.debugging_lines, &self.bad_bytes.codes)),
+            (None, None) => Some(all_phrases_from(&instructions, self.debugging_lines, &self.bad_bytes.codes, self.dialect.is_some_and(|d| d.has_text_words_of_micro_focus()))),
         };
 
         let Some(replaced) = replaced(copy) else { return false };
@@ -675,6 +718,9 @@ impl CopyInclude {
             stack.push(Box::new(ListSource::new([Data::from(ReplacementData::new(true, false, r.clone()))])));
         }
 
+        if !instructions.is_empty() {
+            self.with_replacing.extend(copy.start_position());
+        }
         copy.set_applied();
         copy.set_copybook(&copybook);
         self.handled.push(copy.clone());

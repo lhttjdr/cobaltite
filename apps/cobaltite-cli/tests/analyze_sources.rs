@@ -107,6 +107,35 @@ fn class_object_and_literal_method_names_lrooxt_17_4_hrlhlhooxt07_hrlhlhooxt01()
     }
 }
 
+/// The PROCEDURE DIVISION of a class of Micro Focus with a class object is a unit of that, which writes its data ("You can use it
+/// for initializing class object data", 11.4.2 of opclap in Server Express 2.0).
+#[test]
+fn class_initialization_writes_the_data_of_the_class_object_11_4_2() {
+    let source = "CLASS-ID. Account INHERITS FROM Base.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Account IS CLASS \"account\"\n    Base IS CLASS \"base\".\n\
+                  PROCEDURE DIVISION.\n    MOVE 5 TO Made\n    EXIT PROGRAM.\nCLASS-OBJECT.\nOBJECT-STORAGE SECTION.\n01 Made PIC 9 VALUE 0.\n\
+                  END CLASS-OBJECT.\nOBJECT.\nEND OBJECT.\nEND CLASS Account.\n";
+    let graph = analyzed("mf-class-initialization", "mf", source);
+    let ids = ["program:ACCOUNT", "program:ACCOUNT/CLASS-OBJECT", "program:ACCOUNT/CLASS-OBJECT/INITIALIZATION", "program:ACCOUNT/OBJECT"];
+    assert_eq!(programs(&graph), set(&ids));
+    let item = graph.iter().find(|v| v["labels"][0] == "DataItem" && v["properties"]["name"] == "MADE").unwrap_or_else(|| panic!("{graph:#?}"));
+    assert!(item["id"].as_str().unwrap().starts_with("data:ACCOUNT/CLASS-OBJECT/"), "{item}");
+    let writes = |v: &&serde_json::Value| v["label"] == "USES" && v["end"]["id"] == item["id"] && v["properties"]["access"] == "write";
+    let from: Vec<_> = graph.iter().filter(writes).map(|v| v["start"]["id"].as_str().unwrap()).collect();
+    assert!(!from.is_empty() && from.iter().all(|id| id.contains("ACCOUNT/CLASS-OBJECT/INITIALIZATION")), "{from:?}");
+    // Statements which use nothing of the class object are of the class. Without CLASS-OBJECT they are of the class object if there is a
+    // LOCAL-STORAGE SECTION, which no method can use then (format 2 of 17.4, HRLHLHOOXT04).
+    let class_object = "CLASS-OBJECT.\nOBJECT-STORAGE SECTION.\n01 Made PIC 9 VALUE 0.\nEND CLASS-OBJECT.\n";
+    let initialization = Some("program:ACCOUNT/CLASS-OBJECT/INITIALIZATION");
+    for (format, section, unit) in [(1, "WORKING-STORAGE", None), (1, "LOCAL-STORAGE", None), (2, "WORKING-STORAGE", None), (2, "LOCAL-STORAGE", initialization)] {
+        let (in_body, paragraph) = if format == 1 { ("", class_object) } else { ("OBJECT-STORAGE SECTION.\n01 Made PIC 9 VALUE 0.\n", "") };
+        let data = format!("DATA DIVISION.\n{section} SECTION.\n01 Own PIC 9 VALUE 0.\n{in_body}PROCEDURE DIVISION.\n    MOVE 5 TO Own\n");
+        let class = source.replace("PROCEDURE DIVISION.\n    MOVE 5 TO Made\n", &data).replace(class_object, paragraph);
+        let graph = analyzed(&format!("mf-class-initialization-{section}-{format}"), "mf", &class);
+        let expected: Vec<&str> = ["program:ACCOUNT", "program:ACCOUNT/CLASS-OBJECT", "program:ACCOUNT/OBJECT"].into_iter().chain(unit).collect();
+        assert_eq!(programs(&graph), set(&expected), "{section}, format {format}");
+    }
+}
+
 /// A class with FACTORY and OBJECT paragraphs, as `class` and `method` of the tests of objects build
 /// it: the factory and the object are `FACTORY` and `OBJECT`, not both the empty name; the method
 /// name keeps its case, which Enterprise COBOL processes "in a case-sensitive manner" (Enterprise
@@ -490,4 +519,60 @@ fn coverage_ids_are_graph_ids() {
         assert!(covered.contains(&format!("program:SHOWS/OBJECT/{id}")), "{id}: {covered:?}");
     }
     assert!(covered.contains("program:CLIENT"), "{covered:?}");
+}
+
+/// A parameter in the WORKING-STORAGE SECTION gets the contents of the argument (HRLHLHDPF602): `using` of the program and of its
+/// entry names it as one of the LINKAGE SECTION.
+#[test]
+fn a_parameter_in_working_storage_hrlhlhdpf602() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X PIC X(3).\n01 Y PIC X(3).\n\
+                  PROCEDURE DIVISION.\n    CALL \"S\" USING X Y\n    GOBACK.\nEND PROGRAM M.\n\
+                  IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X(3).\nLINKAGE SECTION.\n01 B PIC X(3).\n\
+                  PROCEDURE DIVISION USING A B.\n    DISPLAY A B\n    GOBACK.\nEND PROGRAM S.\n";
+    let graph = analyzed("mf-ws-parameter", "mf", source);
+    let program = graph.iter().find(|v| v["type"] == "node" && v["id"] == "program:S").unwrap();
+    assert_eq!(program["properties"]["using"], serde_json::json!(["data:S/A", "data:S/B"]), "{program}");
+    // Nothing goes back from the copy.
+    let passes = graph.iter().filter(|v| v["label"] == "PASSES").map(|v| v["properties"]["id"].as_str().unwrap().to_string());
+    assert_eq!(passes.collect::<BTreeSet<_>>(), set(&["data:M/X PASSES data:S/A", "data:M/Y PASSES data:S/B", "data:S/B PASSES data:M/Y"]));
+}
+
+/// A CALL by the name after AS in the PROGRAM-ID paragraph is of that program (HRLHLHPDFX02): its only name for others.
+#[test]
+fn a_call_by_the_external_name_hrlhlhpdfx02() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nPROCEDURE DIVISION.\n    CALL \"EXTY\"\n    GOBACK.\nEND PROGRAM M.\n\
+                  IDENTIFICATION DIVISION.\nPROGRAM-ID. S2 AS \"EXTY\".\nPROCEDURE DIVISION.\n    GOBACK.\nEND PROGRAM S2.\n";
+    let graph = analyzed("mf-external-name", "mf", source);
+    let program = graph.iter().find(|v| v["type"] == "node" && v["id"] == "program:S2").unwrap();
+    assert_eq!(program["properties"]["entries"], serde_json::json!(["EXTY"]), "{program}");
+    let called: Vec<&serde_json::Value> = graph.iter().filter(|v| v["label"] == "CALLS").collect();
+    assert!(called.len() == 1 && called[0]["end"]["id"] == "program:S2", "{called:?}");
+}
+
+/// Two paragraphs of one name in a section, and two outside sections, are valid if no statement names them (HRLHLHCLANU045F001): the later one has
+/// `~2` in its ids, so that each
+/// has its own statements, in the graph and in the coverage file of `run`.
+#[test]
+fn paragraphs_of_one_name_have_their_own_ids_hrlhlhclanu045f001() {
+    let root = folder("paragraphs-of-one-name");
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nPROCEDURE DIVISION.\nQ. DISPLAY \"0\".\nQ. DISPLAY \"1\".\n\
+                  MAIN SECTION.\nP. DISPLAY \"2\".\nP. DISPLAY \"3\" DISPLAY \"4\".\nR. DISPLAY \"5\".\nEND1 SECTION.\nP. DISPLAY \"6\".\nSTOP RUN.\nEND PROGRAM M.\n";
+    let graph = analyzed_files(&root, "mf", &[("m.cbl", source)]);
+    let run = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(&root).args(["run", "--free-format", "--dialect", "mf", "--coverage=cov.json", "m.cbl"]).output().unwrap();
+    assert_eq!(String::from_utf8_lossy(&run.stdout).lines().collect::<String>(), "0123456", "{}", String::from_utf8_lossy(&run.stderr));
+    let coverage: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(root.join("cov.json")).unwrap()).unwrap();
+    let _ = std::fs::remove_dir_all(&root);
+    let paragraphs = ["M//Q", "M//Q~2", "M/MAIN/P", "M/MAIN/P~2", "M/MAIN/R", "M/END1/P"].map(|p| format!("paragraph:{p}"));
+    let statements = ["M//Q#1", "M//Q~2#1", "M/MAIN/P#1", "M/MAIN/P~2#1", "M/MAIN/P~2#2", "M/MAIN/R#1", "M/END1/P#1", "M/END1/P#2"].map(|s| format!("statement:{s}"));
+    for (label, expected) in [("Paragraph", &paragraphs[..]), ("Statement", &statements[..])] {
+        assert_eq!(ids(&graph, label), (expected.iter().cloned().collect(), Vec::new()));
+    }
+    let covered = |key: &str, kind: &str| -> Vec<String> {
+        let all = coverage["programs"][0][key].as_array().unwrap().iter().map(|v| v["id"].as_str().unwrap().to_string());
+        all.filter(|id| id.starts_with(kind)).collect()
+    };
+    assert_eq!((covered("procedures", "paragraph:"), covered("statements", "statement:")), (paragraphs.to_vec(), statements.to_vec()));
+    // The name is as written.
+    let second = graph.iter().find(|v| v["type"] == "node" && v["id"] == "paragraph:M/MAIN/P~2").unwrap();
+    assert_eq!(second["properties"]["name"], "P");
 }

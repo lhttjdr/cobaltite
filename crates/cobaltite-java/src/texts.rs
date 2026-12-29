@@ -70,7 +70,7 @@ fn edited_size(e: &cobaltite_runtime::Editing, picture: Option<&cobaltite_semant
     (digits, digits as i32 - e.digits_before_point())
 }
 
-const LONGEST_CONSTANT: usize = 32_000;
+const LONGEST_CONSTANT: usize = crate::encoded::Literals::MOST;
 
 /// A string literal for characters which are a single byte each.
 pub(crate) fn quoted(bytes: &[u8]) -> String {
@@ -82,22 +82,23 @@ pub(crate) fn quoted(bytes: &[u8]) -> String {
     // one constant of constants with + between them.
     if bytes.len() > LONGEST_CONSTANT {
         let period = (1..=500).find(|n| bytes[*n..].iter().zip(bytes).all(|(a, b)| a == b));
-        return match period {
-            Some(n) if bytes.len() % n == 0 => format!("{}.repeat({})", quoted(&bytes[..n]), bytes.len() / n),
-            Some(n) => format!("{}.repeat({}).concat({})", quoted(&bytes[..n]), bytes.len() / n, quoted(&bytes[bytes.len() / n * n..])),
-            None => format!("String.join(\"\", {})", bytes.chunks(LONGEST_CONSTANT).map(quoted).collect::<Vec<_>>().join(", ")),
-        };
-    }
-    let mut out = String::from("\"");
-    for b in bytes {
-        match b {
-            b'"' => out.push_str("\\\""),
-            b'\\' => out.push_str("\\\\"),
-            b' '..=b'~' => out.push(*b as char),
-            _ => out.push_str(&format!("\\{b:03o}")),
+        match period {
+            Some(n) if bytes.len() % n == 0 => return format!("{}.repeat({})", quoted(&bytes[..n]), bytes.len() / n),
+            Some(n) => return format!("{}.repeat({}).concat({})", quoted(&bytes[..n]), bytes.len() / n, quoted(&bytes[bytes.len() / n * n..])),
+            // `Literals` makes several of it.
+            None => {}
         }
     }
-    out + "\""
+    let mut out = crate::encoded::Literals::default();
+    for b in bytes {
+        match b {
+            b'"' => out.push("\\\"", 1),
+            b'\\' => out.push("\\\\", 1),
+            b' '..=b'~' => out.push((*b as char).encode_utf8(&mut [0; 4]), 1),
+            _ => out.push(&format!("\\{b:03o}"), 2),
+        }
+    }
+    out.code()
 }
 
 /// A `Cobol.Order` for an order of characters: the position of each of the 256, and the
@@ -242,6 +243,30 @@ impl Translator<'_> {
         })
     }
 
+    /// How many bytes a place has now: the one place which tells it for a group with an OCCURS DEPENDING ON, for a part, and for both.
+    /// Which occurrences count for a statement is told by the place itself (`Length` of cobaltite-ir).
+    pub(crate) fn length_now(&mut self, p: &Place) -> Result<String> {
+        Ok(match (&p.part, &p.cut) {
+            (Some(part), Some(cut)) => self.part_with_cut(p, part, cut)?.1,
+            (Some(part), None) => {
+                let whole = self.whole_size(p);
+                self.bounds(part, whole)?.1
+            }
+            (None, Some(cut)) => self.length_after(0, p, cut)?,
+            (None, None) => p.size.to_string(),
+        })
+    }
+
+    /// The area of a place which is no part, as long as it is now.
+    pub(crate) fn area_now(&mut self, item: cobaltite_semantics::ItemId, p: &Place) -> Result<String> {
+        if p.cut.is_none() {
+            return self.area_of(item, p);
+        }
+        let length = self.length_now(p)?;
+        let whole = self.area_of(item, &Place { cut: None, ..p.clone() })?;
+        Ok(format!("{whole}.part(1, {length})"))
+    }
+
     /// The whole area of a group whose length depends on a count, if its record is the storage of an argument or of a pointer,
     /// which can have room for less than the most occurrences: only what is in use may be read or written there.
     fn area_in_use(&mut self, p: &Place) -> Result<Option<String>> {
@@ -271,6 +296,10 @@ impl Translator<'_> {
     /// where the other one is a group.
     fn number_as_bytes(&self, p: &Place) -> Option<Format> {
         let is_text = matches!(&*p.kind, Kind::Text) && p.part.is_none() && p.cut.is_none() && !self.is_group(p);
+        // RETURN-CODE is no item of the program, and a MOVE from or to a group sees its bytes too.
+        if is_text && crate::calls::is_return_code(p) {
+            return Format::of(&self.ir.return_code);
+        }
         self.format(p.item.filter(|_| is_text)?)
     }
 
@@ -330,8 +359,18 @@ impl Translator<'_> {
             }
             let is_plain = matches!(n.repr, Repr::Zoned(_)) && !n.signed;
             let all = Place { part: None, size: whole, ..p.clone() };
+            // With a sign too its characters are as they are, without the sign (`Number::characters`).
+            let signed = match matches!(n.repr, Repr::Zoned(_)) && !is_plain {
+                true => self.tested_text(&all, &path).zip(crate::stored::picture(&storage(n))),
+                false => None,
+            };
             let digits = match self.tested_text(&all, &path).filter(|_| is_plain) {
                 Some(text) => text,
+                None if signed.is_some() => {
+                    let (text, picture) = signed.expect("is there");
+                    let full = format!("Cobol.fieldDigits({}, {picture})", text.full);
+                    Text { code: format!("Cobol.strip({full})"), full, size: n.digits as usize, is_constant: false, varies: false }
+                }
                 None => {
                     // [MF] PIC X(2) COMP-X as an integer item of 4 digits (HRLHLHPDF40Q), as `Number::characters`.
                     let digits = n.digits_shown(whole);
@@ -439,7 +478,7 @@ impl Translator<'_> {
             let code = if number_of(to).is_none() { self.edited(value, to) } else { self.stored(value, to, false)? };
             return Ok(assigned(&target, &code));
         }
-        let code = format!("Cobol.{}({text}, {}, {scale})", if e.others_are_zero() { "deEditOrZero" } else { "deEdit" }, quoted(e.symbol_codes().as_bytes()));
+        let code = format!("Cobol.{}({text}, {}, {scale})", if e.others_are_zero() { "deEditOrZero" } else { "deEdit" }, quoted(&e.codes()));
         // With P at its end the number which it shows is its digits times 10^-scale, which
         // `Cobol.deEdit` gives as a `BigDecimal` with that (negative) scale, as `Editing::number_by_symbols` of
         // the interpreter; as an integer it has the zeros which P stands for.
@@ -552,20 +591,29 @@ impl Translator<'_> {
         if let Some(held) = self.sent_float(from, to)? {
             return self.moved(&held, to);
         }
+        // [GC] Characters which RETURN-CODE takes as digits, see `characters_as_cobc` in cobaltite-ir.
+        if let Operand::Item(p) = from {
+            let is_number = self.world.run[self.id].zoned_moves == cobaltite_runtime::ZonedMoves::ByCharacters
+                && matches!(&*p.kind, Kind::Number(n) if matches!(n.repr, Repr::Zoned(_)) && !n.signed);
+            if is_number && !self.is_group(p) && p.item.is_some_and(|i| crate::data::number_of_item(self.program, i).is_none()) && number_of(to).is_some() {
+                let characters = Operand::Item(Place { kind: std::rc::Rc::new(Kind::Text), ..p.clone() });
+                let text = self.text(&characters, 1)?;
+                let value = self.number_of_digits(&text);
+                let target = self.path(to)?;
+                return Ok(assigned(&target, &self.stored(value, to, false)?));
+            }
+        }
         let is_edited = |p: &Place| matches!(&*p.kind, Kind::Edited(e) if e.is_numeric);
         if let Operand::Item(p) = from {
             if is_edited(p) && (is_edited(to) || matches!(&*to.kind, Kind::Number(_))) {
                 return self.de_edited(from, p, to);
             }
         }
-        if let Some(cut) = &to.cut {
+        if to.cut.is_some() {
             let known = to.part.as_ref().and_then(|p| literal(p.length.as_ref()?)).map(|n| n as usize);
             let text = match (from, known) {
                 (Operand::Figurative(f), None) if *f != Figurative::Space => {
-                    let length = match &to.part {
-                        Some(part) => self.part_with_cut(to, part, cut)?.1,
-                        None => self.length_after(0, to, cut)?,
-                    };
+                    let length = self.length_now(to)?;
                     self.repeated(f, &length, self.whole_size(to))?
                 }
                 _ => self.text(from, known.unwrap_or(1))?,
@@ -619,7 +667,7 @@ impl Translator<'_> {
             }
         }
         if number_of(to).is_some() {
-            let value = self.numeric(from)?;
+            let value = self.moved_number(from, to)?;
             return Ok(assigned(&target, &self.stored(value, to, false)?));
         }
         if let Some(part) = &to.part {
@@ -644,7 +692,11 @@ impl Translator<'_> {
         }
         if let Kind::Edited(e) = &*to.kind {
             if e.is_numeric {
-                let n = self.numeric(from)?;
+                let mut n = self.moved_number(from, to)?;
+                // [MF] The point UAR022, where the item shows signs.
+                if n.can_be_negative_zero && e.has_sign() {
+                    n = Num { code: format!("Cobol.movedToEdited({})", n.argument()), precedence: PRIMARY, can_be_negative_zero: false, ..n };
+                }
                 return Ok(assigned(&target, &self.edited(n, to)));
             }
         }
@@ -832,12 +884,12 @@ impl Translator<'_> {
         }
         let target = self.path(to)?;
         if number_of(to).is_some() {
-            let value = self.number_in(&text);
+            let value = self.number_in(&text, to);
             return Ok(assigned(&target, &self.stored(value, to, false)?));
         }
         Ok(match &*to.kind {
             Kind::Edited(e) if e.is_numeric => {
-                let value = self.number_in(&text);
+                let value = self.number_in(&text, to);
                 assigned(&target, &self.edited(value, to))
             }
             Kind::Edited(_) => assigned(&target, &format!("Cobol.editText({}, \"{}\")", text.full, self.picture(to))),
@@ -859,8 +911,39 @@ impl Translator<'_> {
         })
     }
 
-    /// The number which some characters are when they are moved to a number.
-    fn number_in(&self, text: &Text) -> Num {
+    /// The number which an operand is when it is moved to the number `to`.
+    fn moved_number(&mut self, from: &Operand, to: &Place) -> Result<Num> {
+        let is_text = match from {
+            Operand::Item(p) => matches!(&*p.kind, Kind::Text | Kind::RightText) || matches!(&*p.kind, Kind::Edited(e) if !e.is_numeric),
+            Operand::Text(t) => !t.iter().all(u8::is_ascii_digit),
+            Operand::Function(f) => !f.is_national,
+            _ => false,
+        };
+        if !is_text {
+            return self.numeric(from);
+        }
+        let text = self.text(from, 1)?;
+        Ok(self.number_in(&text, to))
+    }
+
+    /// The number which some characters are when they are moved to the number `to`: [GC] as `characters_moved` of
+    /// cobaltite-runtime makes it.
+    fn number_in(&self, text: &Text, to: &Place) -> Num {
+        let (scale, is_zoned_integer) = match &*to.kind {
+            Kind::Number(n) => (n.scale, matches!(n.repr, Repr::Zoned(_) | Repr::National(_)) && n.scale <= 0),
+            Kind::Edited(e) | Kind::NationalEdited(e) => (e.scale(), false),
+            _ => return self.number_of_digits(text),
+        };
+        if self.world.run[self.id].zoned_moves != cobaltite_runtime::ZonedMoves::ByCharacters {
+            return self.number_of_digits(text);
+        }
+        let scale = scale.clamp(0, 38) as u32;
+        let max = power((text.size as u32).min(38 - scale) + scale) - 1;
+        Num::new(format!("Cobol.movedCharacters({}, {scale}, {is_zoned_integer}, {})", text.full, self.ir.comma_is_point), PRIMARY, Type::Big, max, scale, true)
+    }
+
+    /// Some characters as an unsigned integer of their last 31, [MF] 38.
+    fn number_of_digits(&self, text: &Text) -> Num {
         // [MF] A number has up to 38 digits (HRLHLHPDF40G).
         let is_mf = self.ir.rules.surroundings == cobaltite_rules::Surroundings::MicroFocus;
         let most = if is_mf { 38 } else { 31 };
@@ -904,7 +987,7 @@ impl Translator<'_> {
         // The symbols of its picture, as the interpreter edits by them (`Editing::edit_by_symbols`).
         let (Kind::Edited(e) | Kind::NationalEdited(e)) = &*p.kind else { unreachable!("a numeric-edited item") };
         let (digits, scale) = edited_size(e, p.item.and_then(|i| self.program.items[description_of(self.program, i)].picture.as_ref()));
-        let more = format!(", {}, {digits}, {scale}, {blank_when_zero}", quoted(e.symbol_codes().as_bytes()));
+        let more = format!(", {}, {digits}, {scale}, {blank_when_zero}", quoted(&e.codes()));
         // In an arithmetic statement without ON SIZE ERROR a size error leaves its value undefined
         // (Micro Focus: yaGIFm~isanvDJYFRzN45g), which ends the run, as `statements::check_result` of
         // cobaltite-runtime does.
@@ -946,7 +1029,7 @@ impl Translator<'_> {
             }
             _ => {
                 let text = self.text(from, 1)?;
-                Ok(self.number_in(&text))
+                Ok(self.number_of_digits(&text))
             }
         }
     }
@@ -1221,10 +1304,7 @@ impl Translator<'_> {
             Condition::Debugging => return self.no("USE FOR DEBUGGING"),
             // Only of EXIT PROGRAM, which `give_back` writes.
             Condition::Called => return self.no("this condition"),
-            Condition::Addresses(a, relation, b) => {
-                let code = self.addresses_test(a, *relation, b)?;
-                Test::simple(code, negated)
-            }
+            Condition::Addresses(a, r, b) => Test { code: self.addresses_test(a, relation(r), b)?, precedence: RELATION },
             Condition::Same(a, b) => {
                 let other = match b {
                     Some(b) => self.path(b)?,

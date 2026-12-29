@@ -19,12 +19,15 @@
 | Micro Focus：属性的 `GETTER` 和 `SETTER` 之后的语句 | 没有提示 | 与方法中相同，有 `DAT001` 和 `DAT003` |
 | Micro Focus：`SELF::N` | 别处都不提到 N 时，`lint` 给出 `DAT010`（从未引用） | 没有提示：N 已被引用 |
 | Micro Focus：类 C 中的 `C::N`（[其 STATIC 项](methods.md#用类名指明的数据项)） | 别处都不提到 N 时，`lint` 给出 `DAT010` | 没有提示：N 已被引用 |
+| `INITIALIZE G REPLACING NUMERIC DATA BY 5` | G 中的所有项都算已赋值 | 只有该类别的项算（HRLHLHPDF90B）：从未赋值的其他项有 `DAT003` |
+| `FUNCTION LENGTH(X)` | X 算被使用 | 只用到长度（HRLHLHPDF70O），与 `LENGTH OF X` 相同：X 的值别处都不使用时为 `DAT001`，仅因该函数不会有 `DAT003` |
+| Micro Focus：`SPECIAL-NAMES` 中 `CURSOR IS` 的项，而程序的每个 `ACCEPT` 都不使用屏幕，如 `ACCEPT X` | 没有提示 | 该项得到值时为 `DAT001`：只有从屏幕输入的 `ACCEPT` 使用它（HRLHLHPDF801） |
 | RM/COBOL：`CALL` 的 `GIVING` 之后的项 | 别处都不使用它时为 `DAT001` | 没有提示：程序得到该项及其值 |
 | Micro Focus：`CALL 'SUB' USING A RETURNING A`，SUB 的程序头中没有 `RETURNING`，并且使用了它的形参 | 部分版本没有提示，其他版本为 `DAT002` | A 在 `CALL` 之前没有值时为 `DAT002` |
 
 - 这种 `CALL` 的 `RETURNING` 之后的项，要到程序结束时才得到值（HRLHLHPDF804）。
 - 存储过程的实参（如 `CALL P(:A)` 中的 `:A`）可以被读也可以被写，没有提示。
-- 依据：Pro\*COBOL Programmer's Guide 10.2 的 6-3 至 6-9、6-16 和 9-22；HRLHLHDPF602；HRLHLHCLANU045F001；Enterprise Developer 11.0 的 GUID-DC9A6B61 和 GUID-C5989ABA；RM/COBOL Language Reference 12 的 p. 283。
+- 依据：Pro\*COBOL Programmer's Guide 10.2 的 6-3 至 6-9、6-16 和 9-22；HRLHLHDPF602；HRLHLHPDF801；HRLHLHCLANU045F001；Enterprise Developer 11.0 的 GUID-DC9A6B61 和 GUID-C5989ABA；RM/COBOL Language Reference 12 的 p. 283。
 
 ## 新的提示：同一项在 CALL 中出现两次
 
@@ -193,3 +196,30 @@
 | `rate` | `RATE is used, but never given a value` | 没有提示 |
 
 `cobaltite lint --dialect MF` 对 `self::total` 所指的 `total` 不给出 `DAT010`；旧版给出 `data item TOTAL is never referenced`。
+
+## 新的提示：CURSOR IS 的项
+
+```cobol
+       identification division.
+       program-id. asks.
+       environment division.
+       configuration section.
+       special-names.
+           cursor is cur.
+       data division.
+       working-storage section.
+       01 cur     pic 9(4).
+       01 answer  pic x(10).
+       procedure division.
+       main-paragraph.
+           move 101 to cur
+           accept answer
+           display answer
+           stop run.
+```
+
+| 项 | `cobaltite check --dialect MF` | 旧版 |
+| --- | --- | --- |
+| `cur` | `CUR is given a value, but it is never used` | 没有提示 |
+
+`accept answer` 不是从屏幕输入，所以光标不会移到 `cur` 所指的位置。如果要用屏幕，写成 `accept answer at 0101`，提示就会消失；否则删去 `cur` 及其子句。带有屏幕名、`AT`、`FROM CRT`、`WITH`、`MODE IS BLOCK` 或 `EXCEPTION` 短语的 `ACCEPT` 从屏幕输入；程序中有 `CONSOLE IS CRT` 时也是如此。

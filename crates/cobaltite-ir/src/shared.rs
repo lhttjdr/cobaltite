@@ -1,0 +1,435 @@
+//! Operands of a statement which share storage, for which Micro Focus and IBM call the result undefined (the point URR061,
+//! `cobaltite_runtime::shared`): which pairs of operands a statement has, and which of them can share a byte.
+//!
+//! The check of a pair is put before everything which the statement does, also before the READ of READ INTO and before the first
+//! MOVE of MOVE CORRESPONDING, so that nothing is changed when it refuses. A pair which cannot share a byte has none.
+//!
+//! MOVE and arithmetic find each receiver when its turn comes. A pair whose receiver is somewhere else then, as an earlier one numbers it
+//! (`MOVE X TO I T(I)`), is asked right before that receiver is changed, see [`Late`]: its check stands right before its operation.
+
+use std::ops::Range;
+
+use cobaltite_rules::options::Overlapping;
+use cobaltite_runtime::shared::Allows;
+use cobaltite_runtime::Kind;
+use cobaltite_core::trees::Tree;
+
+use crate::lower::Lowerer;
+use crate::checks::inside;
+use crate::{Area, Expression, File, Operand, Operation, Place, Program};
+
+/// Two operands of a statement, the sender first.
+#[derive(Clone, Debug)]
+pub struct Pair {
+    pub a: Place,
+    pub b: Place,
+    pub allows: Allows,
+    /// Asked when the turn of a receiver comes, and not before the statement.
+    pub late: Option<Late>,
+}
+
+/// When the operation after the check asks for a pair, by the numbers of its receivers in their order. (NUM-484, 485, 488 to 491, 516 to
+/// 519: HRLHLHPDFA02, HRLHLHDPF60RU032; pp. 326, 366 and 429 of the Language Reference of Enterprise COBOL 6.4.)
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Late {
+    /// The receiver which is the first operand of the pair, found when its turn comes. `None`: a sender, found at the start.
+    pub first: Option<usize>,
+    /// The receiver which is the second operand, before whose change the pair is asked.
+    pub second: usize,
+}
+
+/// The receivers of an operation which are found one after the other.
+fn receivers(o: &Operation) -> Vec<&Place> {
+    match o {
+        Operation::Move { to, .. } => to.iter().collect(),
+        Operation::Compute { stores, .. } => stores.iter().map(|s| &s.to).collect(),
+        Operation::Divide { quotient, remainder, .. } => vec![&quotient.to, remainder],
+        _ => Vec::new(),
+    }
+}
+
+/// The pairs of the operands of an operation of the statement with this name.
+fn pairs(family: Overlapping, statement: &str, operation: &Operation) -> Vec<Pair> {
+    let mut out = Pairs { family, all: Vec::new(), late: None };
+    let is_file = matches!(statement, "readStatement" | "returnStatement" | "writeStatement" | "rewriteStatement" | "releaseStatement");
+    match operation {
+        // INTO and FROM: not "the same storage area" (HRLHLHPDFB02, HRLHLHPDFB04, HRLHLHPDFC0E, HRLHLHPDFB03, HRLHLHPDFB05). The whole
+        // record counts, and not only what the last READ got.
+        Operation::Move { from: Operand::Item(from), to } if is_file => {
+            let from = Place { cut: from.cut.clone().filter(|_| !matches!(statement, "readStatement" | "returnStatement")), ..from.clone() };
+            for (n, t) in to.iter().enumerate() {
+                out.late = Some(Late { first: None, second: n });
+                out.add(&from, t, Allows::Nothing, false);
+            }
+        }
+        // INITIALIZE REPLACING: "even if they are defined by the same data description entry" (HRLHLHPDF90B).
+        Operation::Move { from: Operand::Item(from), to } if statement == "initializeStatement" => {
+            for (n, t) in to.iter().enumerate() {
+                out.late = Some(Late { first: None, second: n });
+                out.add(from, t, Allows::Nothing, false);
+            }
+        }
+        Operation::Move { from: Operand::Item(from), to } if statement == "moveStatement" => {
+            for (n, t) in to.iter().enumerate() {
+                out.late = Some(Late { first: None, second: n });
+                let is_text = |p: &Place| matches!(&*p.kind, Kind::Text | Kind::RightText);
+                let allows = match family {
+                    _ if !is_text(from) || !is_text(t) => itself(from, t),
+                    // Not to a justified item, whose characters go to its end.
+                    Overlapping::Ibm if matches!(&*t.kind, Kind::Text) => Allows::Characters,
+                    Overlapping::Ibm => itself(from, t),
+                    Overlapping::MicroFocus => Allows::ByteMode,
+                };
+                out.add(from, t, allows, true);
+            }
+        }
+        Operation::Compute { value, stores, .. } if is_arithmetic(statement) => {
+            for (n, s) in stores.iter().enumerate() {
+                out.late = Some(Late { first: None, second: n });
+                let mut read = Vec::new();
+                // `with` has the value and the receiver itself (`ADD 1 TO I T(I)`), and only at its turn is it told which one that is.
+                operands(value, &mut read);
+                read.iter().for_each(|r| out.add(r, &s.to, itself(r, &s.to), true));
+            }
+            // "When operands in an arithmetic statement share part of their storage" (IBM, p. 326): also two which get the result. For
+            // Micro Focus each of them is a statement of its own (HRLHLHDPF60RU032).
+            if family == Overlapping::Ibm {
+                for (i, s) in stores.iter().enumerate() {
+                    for (n, r) in stores[..i].iter().enumerate() {
+                        out.late = Some(Late { first: Some(n), second: i });
+                        out.add(&r.to, &s.to, itself(&r.to, &s.to), true);
+                    }
+                }
+            }
+        }
+        Operation::Divide { dividend, divisor, quotient, remainder, .. } => {
+            let mut read = Vec::new();
+            operands(dividend, &mut read);
+            operands(divisor, &mut read);
+            for (n, t) in [&quotient.to, remainder].into_iter().enumerate() {
+                out.late = Some(Late { first: None, second: n });
+                read.iter().for_each(|r| out.add(r, t, itself(r, t), true));
+            }
+            if family == Overlapping::Ibm {
+                out.late = Some(Late { first: Some(0), second: 1 });
+                out.add(&quotient.to, remainder, itself(&quotient.to, remainder), true);
+            }
+        }
+        Operation::String { items, into, pointer } => {
+            for o in items.iter().flat_map(|(item, delimiter)| std::iter::once(item).chain(delimiter)) {
+                out.operand(o, into, true);
+                pointer.iter().for_each(|p| out.operand(o, p, true));
+            }
+            pointer.iter().for_each(|p| out.add(p, into, Allows::Nothing, true));
+        }
+        // "Even if they are defined by the same data description entry": the sender and the delimiters with all which get something, and
+        // the items of INTO, DELIMITER IN and COUNT IN with POINTER and TALLYING, and these two with one another. Not the items of
+        // INTO, DELIMITER IN and COUNT IN among themselves, which only get something (HRLHLHPDFC0B).
+        Operation::Unstring { from, delimiters, into, pointer, tally } => {
+            let got: Vec<&Place> = into.iter().flat_map(|f| std::iter::once(&f.to).chain(&f.delimiter).chain(&f.count)).collect();
+            let counters: Vec<&Place> = pointer.iter().chain(tally).collect();
+            for t in got.iter().chain(&counters) {
+                out.operand(from, t, false);
+                delimiters.iter().for_each(|(d, _)| out.operand(d, t, false));
+            }
+            for c in &counters {
+                got.iter().for_each(|t| out.add(c, t, Allows::Nothing, false));
+            }
+            if let (Some(p), Some(t)) = (pointer, tally) {
+                out.add(p, t, Allows::Nothing, false);
+            }
+        }
+        // "Even if they are defined by the same data description entry" (HRLHLHPDF90C).
+        Operation::Tally { item, phrases } => {
+            for (phrase, counter) in phrases {
+                out.operand(item, counter, false);
+                let region = phrase.region.before.iter().chain(&phrase.region.after);
+                phrase.pattern.iter().chain(region).for_each(|o| out.operand(o, counter, false));
+            }
+        }
+        Operation::Replace { item, phrases } => {
+            for (phrase, by) in phrases {
+                let region = phrase.region.before.iter().chain(&phrase.region.after);
+                phrase.pattern.iter().chain(region).chain([by]).for_each(|o| out.operand(o, item, false));
+            }
+        }
+        Operation::Convert { item, from, to, region } => {
+            [from, to].into_iter().chain(&region.before).chain(&region.after).for_each(|o| out.operand(o, item, false));
+        }
+        // Nothing is asked for these, nor for a MOVE or a computation which belongs to another statement.
+        Operation::Count { .. }
+        | Operation::Move { .. }
+        | Operation::Compute { .. }
+        | Operation::Accept { .. }
+        | Operation::Display { .. }
+        | Operation::Pause { .. }
+        | Operation::Unlock { .. }
+        | Operation::FreeRecordLocks { .. }
+        | Operation::ForgetException { .. }
+        | Operation::CheckOccurrences { .. }
+        | Operation::Switch { .. }
+        | Operation::SetObject { .. }
+        | Operation::SetClass { .. }
+        | Operation::Point { .. }
+        | Operation::PointBy { .. }
+        | Operation::Allocate { .. }
+        | Operation::Free { .. }
+        | Operation::Fill { .. }
+        | Operation::Alter { .. }
+        | Operation::Open { .. }
+        | Operation::Close { .. }
+        | Operation::Read { .. }
+        | Operation::Write { .. }
+        | Operation::Print { .. }
+        | Operation::PrintPage { .. }
+        | Operation::Shares { .. }
+        | Operation::Fail { .. }
+        | Operation::SaveFrame { .. }
+        | Operation::RestoreFrame { .. }
+        | Operation::Rewrite { .. }
+        | Operation::Delete { .. }
+        | Operation::Start { .. }
+        | Operation::SortBegin { .. }
+        | Operation::SortUsing { .. }
+        | Operation::SortRecords { .. }
+        | Operation::SortGiving { .. }
+        | Operation::SortDeclared { .. }
+        | Operation::SortEnd { .. }
+        | Operation::SortTable { .. }
+        | Operation::Release { .. }
+        | Operation::Return { .. }
+        | Operation::Cancel { .. }
+        | Operation::Receive { .. }
+        | Operation::Send { .. }
+        | Operation::Purge { .. }
+        | Operation::SwitchPaths { .. }
+        | Operation::MessageCount { .. }
+        | Operation::DisplayOnScreen { .. }
+        | Operation::AcceptOnScreen { .. }
+        | Operation::CallForScreen { .. }
+        | Operation::Outside { .. }
+        | Operation::Markup { .. }
+        | Operation::Sql { .. } => {}
+    }
+    out.all
+}
+
+struct Pairs {
+    family: Overlapping,
+    all: Vec<Pair>,
+    /// Which receivers the next pair is of. `None` in a statement which finds all its operands at its start.
+    late: Option<Late>,
+}
+
+impl Pairs {
+    /// `excepts`: [MF] two operands of one data description entry are no pair.
+    fn add(&mut self, a: &Place, b: &Place, allows: Allows, excepts: bool) {
+        let is_one_entry = excepts && self.family == Overlapping::MicroFocus && a.item.is_some() && a.item == b.item && a.area == b.area;
+        if !is_one_entry && can_share(a, b) && !(allows == Allows::ByteMode && starts_behind(a, b)) {
+            self.all.push(Pair { a: a.clone(), b: b.clone(), allows, late: self.late });
+        }
+    }
+
+    /// The value of a function is no storage of the program.
+    fn operand(&mut self, a: &Operand, b: &Place, excepts: bool) {
+        if let Operand::Item(a) = a {
+            self.add(a, b, Allows::Nothing, excepts);
+        }
+    }
+}
+
+/// [MF] Whether an item of STRING is defined by the data description entry of the target, so that the result is defined, and its
+/// characters go one at a time (HRLHLHDPF60RU031, HRLHLHPDFC07).
+pub fn goes_one_by_one(program: &Program, item: &Operand, into: &Place) -> bool {
+    let is_micro_focus = program.byte_moves.is_some();
+    matches!(item, Operand::Item(p) if is_micro_focus && p.item.is_some() && p.item == into.item && can_share(p, into))
+}
+
+/// An item of the same description is an operand twice, or no overlap: where it is another occurrence.
+fn itself(a: &Place, b: &Place) -> Allows {
+    match a.item.is_some() && a.item == b.item && a.kind == b.kind {
+        true => Allows::Itself,
+        false => Allows::Nothing,
+    }
+}
+
+fn is_arithmetic(statement: &str) -> bool {
+    matches!(statement, "addStatement" | "subtractStatement" | "multiplyStatement" | "divideStatement" | "computeStatement")
+}
+
+/// The items with which something is computed, without those in the arguments of functions and in subscripts.
+fn operands<'a>(e: &'a Expression, out: &mut Vec<&'a Place>) {
+    match e {
+        Expression::Item(p) => out.push(p),
+        Expression::Negate(e) => operands(e, out),
+        Expression::Binary { left, right, .. } => {
+            operands(left, out);
+            operands(right, out);
+        }
+        Expression::Number(_) | Expression::Float(_) | Expression::Value(_) | Expression::Function(_) => {}
+    }
+}
+
+fn literal(e: &Expression) -> Option<i128> {
+    match e {
+        Expression::Number(n) if n.scale == 0 => Some(n.value),
+        _ => None,
+    }
+}
+
+/// The bytes which a place has, or can have, and whether it has exactly these.
+pub fn bytes(p: &Place) -> (Range<usize>, bool) {
+    let mut is_exact = p.cut.is_none() && p.slides.is_none();
+    let (mut start, mut more) = (p.address, 0);
+    for s in &p.subscripts {
+        match literal(&s.value).and_then(|n| usize::try_from(n - 1).ok()).filter(|_| p.slides.is_none()) {
+            Some(n) => start += n * s.stride,
+            None => {
+                is_exact = false;
+                more += s.stride * (s.max.max(1) as usize - 1);
+            }
+        }
+    }
+    let mut size = p.size;
+    // With OCCURS DEPENDING ON everything can only be nearer.
+    if let Some(part) = p.part.as_ref().filter(|_| p.slides.is_none()) {
+        // The characters of a national item have two bytes: then all of it.
+        let first = literal(&part.start).and_then(|n| usize::try_from(n - 1).ok()).filter(|_| !p.kind.is_wide());
+        let length = part.length.as_ref().map(|l| literal(l).and_then(|n| usize::try_from(n).ok()));
+        match (first, length) {
+            (Some(first), length) if first < size => {
+                start += first;
+                size -= first;
+                match length {
+                    Some(Some(n)) => size = size.min(n),
+                    Some(None) => is_exact = false,
+                    None => {}
+                }
+            }
+            _ => is_exact = false,
+        }
+    }
+    (start..start + size + more, is_exact)
+}
+
+fn meet(a: &Range<usize>, b: &Range<usize>) -> bool {
+    a.start < b.end && b.start < a.end
+}
+
+/// Whether two places can have a byte in common, as far as that is known here. See also [`keep_possible`].
+fn can_share(a: &Place, b: &Place) -> bool {
+    let can_meet = match a.area == b.area {
+        true => meet(&bytes(a).0, &bytes(b).0),
+        false => is_elsewhere(a.area) || is_elsewhere(b.area),
+    };
+    can_meet && can_share_bits(a, b)
+}
+
+/// [MF] Two bit items can be in one byte without a common bit (HRLHLHPDF40V): then they share no storage. Whether they can have one, at any
+/// number of bytes between them, or at the one there is where both places are known.
+fn can_share_bits(a: &Place, b: &Place) -> bool {
+    let (Kind::Bits(x), Kind::Bits(y)) = (&*a.kind, &*b.kind) else { return true };
+    let bits = |b: &cobaltite_runtime::Bits| (i64::from(b.first), i64::from(b.first) + i64::from(b.length));
+    let ((x, x_end), (y, y_end)) = (bits(x), bits(y));
+    let meets = |bytes: i64| x < y_end + 8 * bytes && y + 8 * bytes < x_end;
+    match (bytes(a), bytes(b)) {
+        ((at, true), (other, true)) if a.area == b.area => meets(other.start as i64 - at.start as i64),
+        _ => (1 - b.size as i64..a.size as i64).any(meets),
+    }
+}
+
+/// [MF] Whether the second starts within the first in any case, which BYTE-MODE-MOVE settles.
+fn starts_behind(a: &Place, b: &Place) -> bool {
+    let ((x, one), (y, other)) = (bytes(a), bytes(b));
+    a.area == b.area && one && other && x.start < y.start
+}
+
+/// Whether the storage of an area can be that of another one: that of parameters and at pointers.
+fn is_elsewhere(a: Area) -> bool {
+    matches!(a, Area::Parameter(_) | Area::OuterParameter(..) | Area::Based(_) | Area::OuterBased(..) | Area::Address(_))
+}
+
+/// Whether two operands of a pair share a byte whenever the statement runs, by their descriptions alone, and that is the point.
+pub fn is_certain(p: &Pair) -> bool {
+    let ((a, x), (b, y)) = (bytes(&p.a), bytes(&p.b));
+    // Whether the first characters are all the same is only known when it runs.
+    p.late.is_none() && x && y && p.a.area == p.b.area && !(p.allows == Allows::Characters && a.start < b.start && b.len() <= a.len()) && cobaltite_runtime::shared::is_undefined(p.allows, &a, &b, |_| Vec::new())
+}
+
+/// Leaves only the pairs which can share a byte in the whole program: storage of its own which no pointer or other program can reach
+/// is not that of a parameter.
+pub fn keep_possible(program: &mut Program) {
+    let global = program.global_storage.clone();
+    let is_reached = |p: &Place| p.area != Area::Own || global.iter().any(|g| meet(g, &bytes(p).0));
+    for b in &mut program.blocks {
+        for (o, _) in &mut b.operations {
+            if let Operation::Shares { pairs, .. } = o {
+                pairs.retain(|p| p.a.area == p.b.area || is_reached(&p.a) && is_reached(&p.b));
+            }
+        }
+        b.operations.retain(|(o, _)| !matches!(o, Operation::Shares { pairs, .. } if pairs.is_empty()));
+    }
+}
+
+/// The items which a READ of a file sets beside its record.
+fn gets(f: &File) -> Vec<&Place> {
+    let number = f.keyed.as_ref().and_then(|k| k.number.as_ref());
+    f.status.iter().chain(&f.length).chain(&f.length_read).chain(number).collect()
+}
+
+/// The name of a statement in the source.
+pub fn word(statement: &str) -> String {
+    statement.trim_end_matches("Statement").to_uppercase()
+}
+
+impl Lowerer<'_> {
+    /// Puts the checks of the operands of an operation before the statement `node` whose operation it is; those of [`Late`] right
+    /// before the operation, which is added next.
+    pub(crate) fn check_shared(&mut self, operation: &Operation, node: &Tree) {
+        let (Some(family), Some((block, at))) = (self.program.settings.overlapping_operands(), self.shared_at) else { return };
+        let Some(statement) = node.name().filter(|n| n.ends_with("Statement")) else { return };
+        let mut pairs = pairs(family, statement, operation);
+        // STRING, UNSTRING and INSPECT find all their operands before they change anything (HRLHLHPDFC0B, HRLHLHPDF90C; pp. 387, 487 and
+        // 498 of the Language Reference of Enterprise COBOL 6.4), MOVE and arithmetic each receiver when its turn comes.
+        let receivers = receivers(operation);
+        let is_read = matches!(statement, "readStatement" | "returnStatement");
+        pairs.retain_mut(|p| {
+            let late = p.late.take();
+            let mut on = Vec::new();
+            inside(&p.b, &mut on);
+            // The item of INTO is found after the record was read (HRLHLHPDFB02, HRLHLHPDFB04; pp. 453 and 459).
+            if is_read && !on.is_empty() {
+                let first = Place { subscripts: Vec::new(), slides: None, cut: None, part: None, ..p.b.clone() };
+                let ((all, is_all), (record, is_exact)) = (bytes(&p.b), bytes(&p.a));
+                // Each occurrence is within the record: it does not matter which one it is.
+                if p.a.area == p.b.area && p.b.part.is_none() && is_exact && !is_all && record.start <= all.start && all.end <= record.end {
+                    p.b = first;
+                    return true;
+                }
+                return !on.iter().any(|d| can_share(d, &p.a) || self.files.iter().flatten().any(|f| gets(f).iter().any(|g| can_share(d, g))));
+            }
+            if let Some(late) = late {
+                // What an earlier receiver, as a first operand, is numbered by.
+                if late.first.is_some() {
+                    inside(&p.a, &mut on);
+                }
+                if receivers[..late.second].iter().any(|c| on.iter().any(|d| can_share(d, c))) {
+                    p.late = Some(late);
+                }
+            }
+            true
+        });
+        if pairs.is_empty() {
+            return;
+        }
+        let position = self.source_place(node);
+        let (late, pairs): (Vec<_>, Vec<_>) = pairs.into_iter().partition(|p| p.late.is_some());
+        if !pairs.is_empty() {
+            self.blocks[block].operations.insert(at, (Operation::Shares { statement: word(statement), pairs }, position.clone()));
+            self.shared_at = Some((block, at + 1));
+        }
+        if !late.is_empty() {
+            self.blocks[self.current].operations.push((Operation::Shares { statement: word(statement), pairs: late }, position));
+        }
+    }
+}

@@ -25,6 +25,30 @@ fn told(p: &Program) -> Vec<(Certainty, &str)> {
     p.issues.iter().map(|i| (i.certainty, i.text.as_str())).filter(|(_, t)| t.contains("support") || t.contains("ambiguous")).collect()
 }
 
+/// `types.sort-registers`: SORT of files reads what the program moved to SORT-CORE-SIZE and the like (Enterprise COBOL 6.4 Language
+/// Reference, pp. 21 to 30); for Micro Focus they hold only spaces or zeros (HRLHLHCLANU020). Without the rule the graph tells
+/// that what sets and reads them is not known.
+#[test]
+fn registers_of_sort_by_rule_hrlhlhclanu020() {
+    let source: String = "IDENTIFICATION DIVISION.\nPROGRAM-ID. A.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F1 ASSIGN TO 'F1'.\n    SELECT F2 ASSIGN TO 'F2'.\n    SELECT SF ASSIGN TO 'SF'.\nDATA DIVISION.\nFILE SECTION.\nFD F1.\n01 R1 PIC X.\nFD F2.\n01 R2 PIC X.\nSD SF.\n01 SR.\n  05 SK PIC X.\nPROCEDURE DIVISION.\n    MOVE 9000 TO SORT-CORE-SIZE.\n    SORT SF ON ASCENDING KEY SK USING F1 GIVING F2.\n    GOBACK.\n"
+        .lines().map(|l| format!("       {l}\n")).collect();
+    let of = |rules: std::sync::Arc<Rules>| {
+        let parser = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap();
+        let results = parser.parse_string(&source);
+        assert!(results.valid, "{:?}", results.errors);
+        let mut model = analyze(&results.tree.unwrap(), Options { rules, ..Options::of(Dialect::Ibm) });
+        registers::add_registers(&mut model);
+        let p = &model.programs[0];
+        let register = p.registers.iter().find(|r| r.name == "SORT-CORE-SIZE").unwrap();
+        (register.is_untold, p.uses.iter().filter(|u| u.item == register.item && u.access == Access::Read).count())
+    };
+    assert_eq!(of(Rules::of(Dialect::Ibm)), (false, 1));
+    assert_eq!(of(Rules::of(Dialect::MicroFocus)), (false, 0));
+    for dialect in [Dialect::Ibm, Dialect::MicroFocus] {
+        assert_eq!(of(std::sync::Arc::new(Rules { sort_registers: None, ..(*Rules::of(dialect)).clone() })), (true, 0));
+    }
+}
+
 #[test]
 fn sizes() {
     let data = "01 G.\n  05 P POINTER.\n  05 X PIC X.\n01 B PIC 9 COMP.";
@@ -179,6 +203,19 @@ fn intlevel_in_set_hrcdrhcdir3t() {
         assert!(told(&m.programs[0]).is_empty(), "{directive}: {:?}", told(&m.programs[0]));
         assert!(remarks(&at("MF:VC-3.0", directive)).is_empty(), "{directive}");
     }
+    // P64 sets INTLEVEL"5" (HRCDRHCDIR92): a low INTLEVEL after it takes the items of more than 18 digits away, which are then
+    // refused where they are; it is no more than a remark for the others.
+    let long = |directives: &str, picture: &str| {
+        let parser = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap();
+        let results = parser.parse_string(&format!("      $SET {directives}\n{}", program("A", &format!("01 B PIC {picture} COMP."), "CONTINUE")));
+        analyze(&results.tree.unwrap(), Options { rules: Rules::of(Dialect::MicroFocus).with_syntax("MF:VC-2.1"), ..Options::of(Dialect::MicroFocus) })
+    };
+    let needs = |m: &Model| m.programs[0].issues.iter().any(|i| i.text.contains("more than 18 digits, or 8 characters, need INTLEVEL\"4\""));
+    assert!(!needs(&long("P64", "S9(20)")));
+    let m = long("P64 INTLEVEL\"2\"", "S9(20)");
+    assert!(needs(&m) && remarks(&m).len() == 1, "{:?}", m.programs[0].issues);
+    let m = long("P64 INTLEVEL\"2\"", "S9(18)");
+    assert!(!needs(&m) && remarks(&m).len() == 1, "{:?}", m.programs[0].issues);
     let m = at("MF:VC-2.1", "INTLEVEL\"4\"");
     assert!(remarks(&m).is_empty());
     assert!(told(&m.programs[0]).iter().any(|(_, t)| t.starts_with("not supported: the option INTLEVEL\"4\", in the source, as its page does not let it be in $SET")), "{:?}", told(&m.programs[0]));
@@ -361,4 +398,106 @@ fn blank_when_zero_with_star_hrcdrhcdir1l() {
     assert!(issues[0].2.to_uppercase().starts_with("BLANK"), "{:?}", issues[0].2);
     assert!(of("").is_empty());
     assert!(of("      $SET BWZSTAR\n").is_empty());
+}
+
+/// PICTURE "can be specified only at the elementary item level" (HRLHLHPDF40G; Enterprise COBOL 6.4, SC27-8713-03, p. 207): an
+/// error at the clause of a group, for every dialect; not of an item with only a level 88 or 66 after it.
+#[test]
+fn picture_of_a_group_hrlhlhpdf40g() {
+    let of = |dialect: Dialect, data: &str| {
+        let m = model(dialect, &program("A", data, "CONTINUE"));
+        let found = m.programs[0].issues.iter().filter(|i| i.id == ids::DATA_PICTURE);
+        found.map(|i| (i.certainty, i.text.clone(), text_of(&i.node))).collect::<Vec<_>>()
+    };
+    for dialect in [Dialect::MicroFocus, Dialect::Ibm, Dialect::GnuCobol, Dialect::Fujitsu] {
+        let found = of(dialect, "01 G.\n    02 H PIC X(3).\n        03 I PIC X.");
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert_eq!(found[0].0, Certainty::Sure);
+        assert_eq!(found[0].1, "H cannot have a PICTURE clause, as it has items in it, and the clause is only for elementary items");
+        assert!(found[0].2.to_uppercase().starts_with("PIC"), "{found:?}");
+        assert!(of(dialect, "01 G.\n    02 H PIC X(3).\n        88 C VALUE \"ABC\".\n    02 I PIC X.\n    66 J RENAMES H THRU I.").is_empty());
+    }
+}
+
+/// "In the same source element, the externalized name" of an EXTERNAL entry "must not be the same as the externalized name of any
+/// other entry that includes the EXTERNAL clause" (HRLHLHPDF409): an error at the clause of the second, `check.data.external-name`.
+#[test]
+fn external_names_of_a_program_differ_hrlhlhpdf409() {
+    let of = |dialect: Dialect, source: &str| {
+        let m = model(dialect, source);
+        let of_program = |p: &Program| p.issues.iter().filter(|i| i.id == ids::DATA_EXTERNAL_NAME).map(|i| (i.certainty, i.text.clone(), text_of(&i.node))).collect::<Vec<_>>();
+        m.programs.iter().map(of_program).collect::<Vec<_>>()
+    };
+    let one = |data: &str| of(Dialect::MicroFocus, &program("A", data, "CONTINUE")).remove(0);
+    let told = |name: &str, external: &str, other: &str| {
+        format!("{name} has the external name {external}, as {other} has, but those of a program have to differ (HRLHLHPDF409)")
+    };
+    let two = one("01 R1 PIC X EXTERNAL AS \"SHARED\".\n01 R2 PIC X EXTERNAL BY \"SHARED\".");
+    assert_eq!(two.len(), 1, "{two:?}");
+    assert_eq!((two[0].0, two[0].1.as_str()), (Certainty::Sure, told("R2", "SHARED", "R1").as_str()));
+    assert!(two[0].2.contains("SHARED"), "{two:?}");
+    // The literal of one is the name of the other, in whatever letters: the storage would be the same.
+    for literal in ["R1", "r1"] {
+        let two = one(&format!("01 R1 PIC X EXTERNAL.\n01 R2 PIC X EXTERNAL AS \"{literal}\"."));
+        assert_eq!(two.iter().map(|i| i.1.clone()).collect::<Vec<_>>(), [told("R2", literal, "R1")]);
+    }
+    assert_eq!(one("01 R PIC X EXTERNAL.\n01 R PIC X EXTERNAL.").len(), 1);
+    // Not of an item without the clause, nor of two whose external names differ.
+    assert!(one("01 R1 PIC X.\n01 R2 PIC X EXTERNAL AS \"R1\".").is_empty());
+    assert!(one("01 R1 PIC X EXTERNAL AS \"X1\".\n01 R2 PIC X EXTERNAL AS \"R1\".").is_empty());
+    // Two programs, one in the other too, are two source elements.
+    let shared = "01 R1 PIC X EXTERNAL AS \"SHARED\".";
+    let apart = program("A", shared, "CONTINUE") + &program("B", shared, "CONTINUE");
+    assert!(of(Dialect::MicroFocus, &apart).iter().all(Vec::is_empty));
+    let inner = program("B", shared, "CONTINUE");
+    let outer = program("A", shared, "CONTINUE").replace("       END PROGRAM A.", &format!("{inner}       END PROGRAM A."));
+    let nested = of(Dialect::MicroFocus, &outer);
+    assert!(nested.len() == 2 && nested.iter().all(Vec::is_empty), "{nested:?}");
+    // A record and a file.
+    let file = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. A.\n       ENVIRONMENT DIVISION.\n       INPUT-OUTPUT SECTION.\n       FILE-CONTROL.\n           SELECT F ASSIGN \"F\".\n       DATA DIVISION.\n       FILE SECTION.\n       FD F EXTERNAL.\n       01 FR PIC X.\n       WORKING-STORAGE SECTION.\n       01 R PIC X EXTERNAL AS \"F\".\n       PROCEDURE DIVISION.\n           GOBACK.\n";
+    assert_eq!(of(Dialect::MicroFocus, file)[0].iter().map(|i| i.1.clone()).collect::<Vec<_>>(), [told("R", "F", "F")]);
+    // The cut of IDENTIFIERLEN is told only where it is the reason: not beside a literal, nor for a name given twice.
+    let (long, literal) = ("CUSTOMER-BALANCE-OF-LAST-MONTH-2024", "CUSTOMER-BALANCE-OF-LAST-MONTH");
+    let cut = |data: &str| {
+        // The parser cuts the words, by its dialect.
+        let config = ParserConfig { format: SourceFormat::FIXED, dialect: cobaltite_parser::Dialect::from_name("MF"), ..Default::default() };
+        let results = CobolParser::new(config).unwrap().parse_string(&format!("      $SET IDENTIFIERLEN\"30\"\n{}", program("A", data, "CONTINUE")));
+        let m = analyze(&results.tree.unwrap(), Options::of(Dialect::MicroFocus));
+        let found: Vec<_> = m.programs[0].issues.iter().filter(|i| i.id == ids::DATA_EXTERNAL_NAME).map(|i| i.text.clone()).collect();
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].contains("those of a program have to differ (HRLHLHPDF409)"), "{found:?}");
+        found[0].contains("cuts their names (GUID-E0DE015B)")
+    };
+    assert!(cut(&format!("01 {long} PIC X EXTERNAL.\n01 {literal}-X PIC X EXTERNAL.")));
+    assert!(cut(&format!("01 {long} PIC X EXTERNAL.\n01 {literal} PIC X EXTERNAL.")) && cut(&format!("01 {literal} PIC X EXTERNAL.\n01 {long} PIC X EXTERNAL.")));
+    assert!(!cut(&format!("01 {long} PIC X EXTERNAL.\n01 R PIC X EXTERNAL AS \"{literal}\".")));
+    assert!(!cut(&format!("01 R PIC X EXTERNAL AS \"{literal}\".\n01 {long} PIC X EXTERNAL.")));
+    assert!(!cut(&format!("01 {long} PIC X EXTERNAL AS \"S\".\n01 {literal}-X PIC X EXTERNAL AS \"S\".")));
+    assert!(!cut(&format!("01 {long} PIC X EXTERNAL.\n01 {long} PIC X EXTERNAL.")));
+    // The page is of Micro Focus.
+    assert!(of(Dialect::GnuCobol, &program("A", "01 R1 PIC X EXTERNAL AS \"S\".\n01 R2 PIC X EXTERNAL AS \"S\".", "CONTINUE"))[0].is_empty());
+}
+
+/// `check` tells a name with # after its start once, and not that a part of it is not defined (HRLHLHCLANU002, HRLHLHCLANU005).
+#[test]
+fn number_sign_within_a_name_hrlhlhclanu002() {
+    let of = |data: &str, procedure: &str| {
+        let m = model(Dialect::MicroFocus, &program("A", data, procedure));
+        m.programs[0].issues.iter().filter(|i| i.id.starts_with("check.names") || i.id.starts_with("check.layout")).map(|i| (i.id, i.certainty, text_of(&i.node))).collect::<Vec<_>>()
+    };
+    let told = [(ids::NAMES_NUMBER_SIGN, Certainty::Sure, "A".to_string())];
+    let upper = |all: Vec<(&'static str, Certainty, String)>| all.into_iter().map(|(id, c, t)| (id, c, t.to_uppercase())).collect::<Vec<_>>();
+    assert_eq!(upper(of("01 G.\n  05 a#c PIC 9.", "MOVE 1 TO a#c DISPLAY a#c")), told);
+    assert!(of("01 #c PIC 9.\n01 #1st PIC 9.\n01 a PIC X(3) VALUE 'a#c'.", "MOVE #c TO #1st DISPLAY a #c").is_empty());
+    // In EXEC SQL the names are those of the database.
+    assert!(of("01 a PIC X.", "EXEC SQL SELECT emp#x INTO :a FROM t#u END-EXEC").iter().all(|i| i.0 != ids::NAMES_NUMBER_SIGN));
+    // With ACU, B#, O#, X# and H# write numbers (GUID-E09B1605); other names are told as without it.
+    let signs = |set: &str, number: &str| {
+        let m = model(Dialect::MicroFocus, &format!("{set}{}", program("A", "01 N PIC 9(10).", &format!("MOVE {number} TO N"))));
+        m.programs[0].issues.iter().filter(|i| i.id == ids::NAMES_NUMBER_SIGN).count()
+    };
+    for number in ["B#101", "O#377", "X#00FF", "x#ff", "H#FF"] {
+        assert_eq!((signs("      $SET ACU\n", number), signs("", number)), (0, 1), "{number}");
+    }
+    assert_eq!(signs("      $SET ACU\n", "a#c"), 1);
 }

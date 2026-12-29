@@ -25,6 +25,57 @@ pub enum Floating {
 /// first one.
 const TOLERANCE: f64 = 1e-7;
 
+/// The binary number which the client of Oracle gives for a NUMBER, often not the nearest one: 1.9 is 190 * 0.01 there, one unit above it.
+/// The guides have only that "FLOAT stores binary (not decimal) numbers" (Pro*COBOL Programmer's Guide 10.2, 4-5). This is the arithmetic
+/// which gives each measured number of the client of Oracle Database Free 23.26.4, bit for bit
+/// (design/probes/procobol-sqlca/oci-9.txt, oci-10.txt, oci-14.txt, oci-16.txt):
+///
+/// - The NUMBER has digits of base 100. The first 8 are taken in groups of 4 from the last one, and the products of each group and
+///   its power of 100 are added, the first group first.
+/// - The 9th digit rounds, from 50 on, where the first one is below 10; else it is cut, and those after it always are.
+/// - The powers of 100 are the nearest numbers. Where the exponent is beyond 15, the sum is made at 15 and then multiplied with
+///   100 to the 64, 32, 16, 8, 4, 2 and 1, as the rest needs them; below -15 with 0.01 to them.
+pub fn as_oracle(number: &Exact) -> f64 {
+    let (value, scale) = number.parts();
+    let mut digits = value.magnitude().to_string();
+    if digits == "0" {
+        return 0.0;
+    }
+    // The power of 100 of the last pair of digits.
+    let mut last = -i64::from(scale);
+    if last % 2 != 0 {
+        digits.push('0');
+        last -= 1;
+    }
+    last /= 2;
+    if digits.len() % 2 != 0 {
+        digits.insert(0, '0');
+    }
+    let mut pairs: Vec<u32> = digits.as_bytes().chunks(2).map(|c| u32::from(c[0] - b'0') * 10 + u32::from(c[1] - b'0')).collect();
+    let exponent = last + pairs.len() as i64 - 1;
+    while pairs.last() == Some(&0) {
+        pairs.pop();
+    }
+    let power = |n: i64| format!("1e{}", 2 * n).parse::<f64>().expect("is a number");
+    let start = exponent.clamp(-15, 15);
+    let first = &pairs[..pairs.len().min(8)];
+    let mut at = start + 1;
+    let mut sum = 0.0;
+    let (head, rest) = first.split_at(first.len() % 4);
+    for group in std::iter::once(head).chain(rest.chunks(4)).filter(|g| !g.is_empty()) {
+        at -= group.len() as i64;
+        sum += f64::from(group.iter().fold(0, |n, d| n * 100 + d)) * power(at);
+    }
+    if pairs[0] < 10 && pairs.get(8).is_some_and(|d| *d >= 50) {
+        sum += power(start - 7);
+    }
+    let beyond = (exponent - start).abs();
+    for bit in (0..7).rev().map(|n| 1 << n).filter(|bit| beyond & bit != 0) {
+        sum *= power(if exponent > 0 { bit } else { -bit });
+    }
+    if value.sign() == Sign::Minus { -sum } else { sum }
+}
+
 impl Floating {
     pub fn is_hexadecimal(self) -> bool {
         matches!(self, Floating::HexadecimalShort | Floating::HexadecimalLong)
@@ -93,6 +144,21 @@ impl Floating {
         Ok(())
     }
 
+    /// The same, as the client of Oracle gives a NUMBER to a host variable of COMP-1 or COMP-2 ([`as_oracle`]); a COMP-1 is made from the
+    /// number for a COMP-2, at the nearest one.
+    pub fn put_as_oracle(self, bytes: &mut [u8], number: &Exact) -> Result<(), Fault> {
+        if self.is_hexadecimal() {
+            return self.put(bytes, number);
+        }
+        let value = as_oracle(number);
+        match self {
+            Floating::Short if (value as f32).is_finite() => bytes.copy_from_slice(&(value as f32).to_le_bytes()),
+            Floating::Long if value.is_finite() => bytes.copy_from_slice(&value.to_le_bytes()),
+            _ => return Err(Fault::OutOfRange),
+        }
+        Ok(())
+    }
+
     /// What a MOVE gives it: with `run.moved-floats` = nearest the nearest binary number, which can be above the decimal one, and
     /// else as [`Floating::put`] (`with_nearest_floats` of number.rs).
     pub fn put_moved(self, bytes: &mut [u8], number: &Exact) -> Result<(), Fault> {
@@ -135,6 +201,23 @@ impl Floating {
         let exponent = if number.is_zero() { 0 } else { text.len() as i32 - 1 - number.scale };
         let sign = if number.is_negative() { "-" } else { "" };
         Ok(format!("{sign}{}.{:0<decimals$}E{}{:02}", &text[..1], &text[1..], if exponent < 0 { '-' } else { '+' }, exponent.abs()))
+    }
+
+    /// With 15 digits, rounded half away from zero, as the client of Oracle sends a host variable of COMP-1 or COMP-2 (measured with that of
+    /// Oracle Database Free 23.26.4, design/probes/procobol-sqlca/oci-4.txt and oci-10.txt), and with an exponent as [`Floating::display`].
+    pub fn with_15_digits(self, bytes: &[u8]) -> Result<String, Fault> {
+        let number = significant(&self.get(bytes)?, 15);
+        let text = number.value.unsigned_abs().to_string();
+        let exponent = if number.is_zero() { 0 } else { text.len() as i32 - 1 - number.scale };
+        let sign = if number.is_negative() { "-" } else { "" };
+        let with_point = |before: &str, after: &str| if after.is_empty() { before.to_string() } else { format!("{before}.{after}") };
+        Ok(sign.to_string()
+            + &match exponent {
+                -4..=-1 => format!("0.{}{text}", "0".repeat((-1 - exponent) as usize)),
+                0..=15 if text.len() <= exponent as usize => format!("{text}{}", "0".repeat(exponent as usize + 1 - text.len())),
+                0..=15 => with_point(&text[..=exponent as usize], &text[exponent as usize + 1..]),
+                _ => format!("{}E{}{:02}", with_point(&text[..1], &text[1..]), if exponent < 0 { '-' } else { '+' }, exponent.abs()),
+            })
     }
 
     /// With as many digits as are certain, and an exponent if it needs one.
@@ -307,6 +390,48 @@ mod tests {
         assert_eq!(u32::from_le_bytes(bytes), 0x3DCCCCCD);
         assert_eq!(Floating::Short.put_nearest(&mut bytes, &Exact::new(big_power(39), 0)), Err(Fault::OutOfRange));
         assert_eq!(Floating::Long.put_nearest(&mut [0; 8], &Exact::new(big_power(309), 0)), Err(Fault::OutOfRange));
+    }
+
+    /// The numbers which the client of Oracle gave for a NUMBER, all of design/probes/procobol-sqlca/oci-16.txt: by a fetch, and by a block and CALL
+    /// (Pro*COBOL Programmer's Guide 10.2, 4-5).
+    #[test]
+    fn numbers_as_the_client_of_oracle_gives_them_4_5() {
+        let hex = |bytes: &[u8]| bytes.iter().map(|b| format!("{b:02x}")).collect::<String>();
+        let mut compared = 0;
+        for line in include_str!("../../../design/probes/procobol-sqlca/oci-16.txt").lines() {
+            let words: Vec<&str> = line.split_whitespace().collect();
+            let (text, double, float) = match words[..] {
+                ["fetch", text, .., double, float, "0"] => (text, Some(double), Some(float).filter(|f| *f != "-")),
+                ["block" | "call", "8", text, double, "0"] => (text, Some(double), None),
+                ["block" | "call", "4", text, float, "0"] => (text, None, Some(float)),
+                // The two statements which make and drop the procedure for CALL, and a float beyond its range.
+                ["SEND", ..] => continue,
+                _ => {
+                    assert!(line.contains("ORA-01426"), "{line}");
+                    continue;
+                }
+            };
+            let (text, divisor) = text.split_once('/').unwrap_or((text, "1"));
+            let (digits, exponent) = text.split_once('E').unwrap_or((text, "0"));
+            let (whole, decimals) = digits.split_once('.').unwrap_or((digits, ""));
+            let value: BigInt = format!("{whole}{decimals}").parse().unwrap();
+            // A quotient with more digits than the client takes.
+            let more = if divisor == "1" { 0 } else { 40 };
+            let value = value * big_power(more) / divisor.parse::<BigInt>().unwrap();
+            let number = Exact::new(value, decimals.len() as i32 - exponent.parse::<i32>().unwrap() + more as i32);
+            let mut bytes = [0; 8];
+            if let Some(double) = double {
+                Floating::Long.put_as_oracle(&mut bytes, &number).unwrap();
+                assert_eq!(hex(&bytes), double, "{line}");
+                compared += 1;
+            }
+            if let Some(float) = float {
+                Floating::Short.put_as_oracle(&mut bytes[..4], &number).unwrap();
+                assert_eq!(hex(&bytes[..4]), float, "{line}");
+                compared += 1;
+            }
+        }
+        assert_eq!(compared, 10194);
     }
 
     /// 8.7, the example of HRCDRHCDIR8R, is 8.69999980926513671875 in a COMP-1 as the nearest and as the cut number; 1.1 is not

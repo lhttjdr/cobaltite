@@ -72,6 +72,7 @@
 | `preprocessing` | `warning` | いいえ | 前処理の問題。copybook が見つからないなど |
 | `problem` | `error` | はい | 確かな問題 |
 | `not-executable` | `error` | はい | 実行、コンパイル、変換ができないもの。`run` が示し、`check` も `--for` があれば示す |
+| `not-executable` | `warning` | いいえ | そこに来たときにだけ実行を終わらせるもの。`--for run` または `compile` を付けた `check` が示す（`run.program.shared-name`） |
 | `uncertain` | `warning` | いいえ | copybook の欠落や未対応の構文によるかもしれない問題 |
 | `remark` | `info` | いいえ | 注記 |
 | `lint` | ルールの重大度 | `error` と `warning` がはい | linter のルールの結果（`lint --json`、[lint.md](lint.md) を参照） |
@@ -115,10 +116,12 @@
 | `check.names.all-of-item` | ALL のあとが記号文字でなくデータ項目 |
 | `check.names.type-as-item` | データ項目が要るところの型 |
 | `check.names.prexml` | PREXML-- で始まる名前。Micro Focus の XML プリプロセッサが自分用に予約している |
+| `check.names.number-sign` | Micro Focus で、# が先頭以外にある名前 |
 | `check.qualification.method` | NetCOBOL の `::`。インライン メソッド呼び出し |
 | `check.qualification.level` | Micro Focus のそのレベルにまだない `::` の修飾 |
 | `check.qualification.flag` | FLAG と FLAGAS が拒否する `::` の修飾 |
 | `check.qualification.subscripts` | 修飾の中の添字が表より多い |
+| `check.literals.hexadecimal` | 数字のない 16 進リテラル、16 進数字以外の文字がある 16 進リテラル、または方言が受け付けないのに数字の数が奇数である 16 進リテラル |
 | `check.literals.octal` | HP COBOL または Micro Focus の 8 進リテラル |
 | `check.dereference.level` | Micro Focus のレベルにないポインター間接参照 |
 | `check.dereference.flag` | FLAG と FLAGAS が拒否するポインター間接参照 |
@@ -141,11 +144,12 @@
 | `check.data.varying` | 英数字でない PICTURE の Pro*COBOL の VARYING |
 | `check.data.xd` | XD の項目が持てない句 |
 | `check.data.xd-constant` | XD のレベル 78 をその XD の外で使う、または記述していない XD で使う |
-| `check.data.picture` | 誤った、または理解できない PICTURE 文字列 |
+| `check.data.picture` | 誤った、または理解できない PICTURE 文字列、または集団項目の PICTURE 句 |
 | `check.data.currency-sign` | 通貨記号になれない CURRENCY SIGN |
 | `check.data.currency-symbol` | 通貨記号になれない記号 |
 | `check.data.currency-case` | 大文字小文字だけが違う 2 つの通貨記号 |
 | `check.data.bwz-star` | NOBWZSTAR での、PICTURE に * がある項目の BLANK WHEN ZERO |
+| `check.data.external-name` | 一つのプログラムの二つの EXTERNAL の記述が同じ外部名を持つ |
 | `check.types.typedef-level` | レベル 01 でも 77 でもない項目の TYPEDEF |
 | `check.types.typedef-filler` | 名前のない TYPEDEF |
 | `check.types.beside-typedef` | TYPEDEF と並べられない句 |
@@ -157,9 +161,11 @@
 | `check.types.group-local` | 局所項目の型としての集団 TYPEDEF |
 | `check.layout.occurrences` | 出現回数が分からない |
 | `check.layout.length` | 項目の長さが分からない |
+| `check.layout.return-code` | 表示するか文字の項目に転記する RETURN-CODE で、4 バイトか 8 バイトか分からないもの（[指令](directives.md#ポインターと-return-code-の大きさ)） |
 | `check.layout.alignment` | SYNCHRONIZED。境界合わせがコンパイラーの設定による |
 | `check.layout.bits` | バイトの境界から始まらない出現 |
 | `check.layout.boolean` | ODOSLIDE での同じレコードのブール項目と可変長テーブル |
+| `check.layout.count-item` | OCCURS DEPENDING ON の項目が、可変長テーブルの後、または自分のテーブルの始まりから後の同じレコードの中にある |
 | `check.value.not-a-number` | 数字項目の数でない VALUE |
 | `check.value.unsigned` | 符号なし項目の負の VALUE |
 | `check.value.edited` | 数字編集項目の VALUE が数 |
@@ -169,14 +175,16 @@
 | `check.moves.literal` | その項目に転記できないリテラル |
 | `check.moves.not-integer` | 整数を表さない文字定数の数への転記で、ゼロになるもの |
 | `check.moves.decimals` | 小数を取らないところへの小数のある数の転記 |
+| `check.storage.shared` | ある項目を読み、それと記憶域を共有する別の項目を変える文。Micro Focus と IBM の場合（[記憶域を共有する作用対象](overlapping-operands.md)） |
 | `check.arithmetic.not-numeric` | 算術演算の中の数でないもの |
 | `check.arithmetic.not-integer` | 整数が要るところの整数でないもの |
 | `check.compare.kinds` | 比較できない種類の項目の比較 |
 | `check.string.operand` | STRING に使えない項目 |
-| `check.string.receiver` | STRING の受け取り側にある集団項目（HRLHLHPDFC07） |
-| `check.string.pointer` | STRING または UNSTRING の POINTER で、テキストの長さに 1 を加えた値が入らないもの（HRLHLHPDFC07、HRLHLHPDFC0B） |
-| `check.string.delimited` | DELIMITED BY のない UNSTRING の DELIMITER IN または COUNT IN（HRLHLHPDFC0B） |
-| `check.string.argument` | REVERSE、UPPER-CASE、LOWER-CASE、TRIM の引数にある数（HRLHLHPDF71A、HRLHLHPDF71H、HRLHLHPDF70S、GUID-9DE0BF67） |
+| `check.string.receiver` | STRING の受け取り側にある集団項目（Micro Focus：HRLHLHPDFC07） |
+| `check.string.pointer` | STRING または UNSTRING の POINTER で、テキストの長さに 1 を加えた値が入らないもの（HRLHLHPDFC07、HRLHLHPDFC0B。IBM、ISO 1985、RM/COBOL の STRING も） |
+| `check.string.delimited` | DELIMITED BY のない UNSTRING の DELIMITER IN または COUNT IN（HRLHLHPDFC0B。IBM、ISO 1985、RM/COBOL も） |
+| `check.string.part` | STRING の受け取り側、または UNSTRING で分ける項目の部分参照（ISO 1985、RM/COBOL） |
+| `check.string.argument` | REVERSE、UPPER-CASE、LOWER-CASE、TRIM の引数にある数（HRLHLHPDF71A、HRLHLHPDF71H、HRLHLHPDF70S、GUID-9DE0BF67。IBM と、TRIM を除く ISO 1985 も） |
 | `check.inspect.lengths` | INSPECT で同じ長さでなければならない作用対象 |
 | `check.subscripts.not-table` | 表にない項目の添字 |
 | `check.subscripts.count` | 表の数と合わない添字の数 |
@@ -207,6 +215,7 @@
 | `check.cics.commarea-size` | DFHCOMMAREA と長さの違う COMMAREA |
 | `check.sql.sqlca-not-filled` | 全体を転記するか渡す SQLCA。設定しないフィールドや値が不明になりうるフィールドがある（[SQL](input/sql.md#sqlca-全体)） |
 | `check.unsupported.feature` | Cobaltite が対応していない、または規則が示さないもの |
+| `run.program.shared-name` | 複数のプログラムまたは入口点が持つ名前の CALL、CANCEL、SET ... TO ENTRY |
 | `run.program.not-executable` | ソースにある、実行できないもの |
 | `run.program.inherited-data` | 継承できないクラスのデータ |
 | `run.rules.assumed` | プログラムの動作が依存する、仮定にすぎない規則 |
@@ -296,6 +305,7 @@ cobaltite check --json --dialect mf --for run,compile,java P.cbl
 - check 自身が見つけたエラー（定義されていない名前など）は繰り返されず、`refused_by` が付きます。
 - ポリシーが受け入れた点は、`run` が示すのと同じ警告で、拒否ではありません。
 - Cobaltite にない[コンパイラのライブラリのルーチン](library-routines.md)の `CALL` は拒否ではありません。実行はそこに達したときだけ終わるからです。`--for` があるとき、注意 `CAL003` の重大度は `[lint]` のそのルールの重大度で、既定は `warning` です。警告かエラーなら終了コードは 1 です。
+- 複数のプログラムまたは入口点が持つ名前の `CALL`、`CANCEL`、`SET ... TO ENTRY` も警告で（`run.program.shared-name`）、`refused_by` は付きません。実行はそこに来たときにだけ終わります（[program-names.md](program-names.md#as-with-the-name-of-another-program)）。
 
 オブジェクト `for` には、書いたコマンドごとに項目があります。
 
@@ -395,7 +405,7 @@ COPY の連鎖には `--preprocess` が必要です。これがないと copyboo
 - `return_code`：実行単位が終わったときの戻りコード（RETURN-CODE）。それ以外は `null`。
 - `failure`：`error`、`input`、`output` のとき `{"text", "id", "position"}`、それ以外は `null`。
   - `id`：実行が拒否した、マニュアルが定めていない動作の点のコード。`UMQ001` など。それ以外は `null`。
-  - 実行時エラーの位置はその文の位置です。`copy` は check と同じで、`end_line` と `end_column` はありません。
+  - 実行時エラーの位置はその文の位置です。`copy` は check と同じで、`end_line` と `end_column` はありません。実行の終わりや `CANCEL` が閉じたパイプのコマンドが失敗したとき（`error`、`UFI020`）の位置は `null` です。
   - 残りの 2 つの position は `null` です。
 - `unspecified`：実行中に到達して受け入れた、マニュアルが定めていない動作の点。[マニュアルが定めていない動作](#マニュアルが定めていない動作)を参照。なければ `[]`。
 - `sql`：実行した EXEC SQL 文の結果。下を参照。EXEC SQL 文を 1 つも実行しなかったときは `null`。
@@ -426,7 +436,7 @@ COPY の連鎖には `--preprocess` が必要です。これがないと copyboo
 - `codes`：SQLCODE と SQLSTATE の組ごとの文の数。SQLCODE、次に SQLSTATE の順です。
   - 入力の記述もデータベースも SQLSTATE を返さなかったときは `sqlstate` が `null` です。
   - 結果を得られなかった文は両方 `null` です。入力の記述に必要なものがなかったか、文のテキストが一部しか分からなかった場合です。このとき実行は `error` で終わり、`failure` が理由を示します。
-- `last_error`：SQLCODE が 0 未満で終わった最後の文。なければ `null`。その中の `CONNECT` のパスワードは `***` です。
+- `last_error`：SQLCODE が 0 未満で終わった最後の文。なければ `null`。その中のパスワードは `***` です：`CONNECT` のものと、Oracle の文のもの（[パスワード](input/sql.md#oracle-の文の中のパスワード)）。
   - `message`：SQLERRMC。返されなかったときは `null`。
   - `statement`：プログラム中の文のテキスト。上のパスワードだけは除きます。
   - `position`：文の位置。実行時エラーと同じで、`copy` が付きます。

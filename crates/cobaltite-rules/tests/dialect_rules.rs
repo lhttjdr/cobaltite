@@ -84,8 +84,10 @@ fn values_are_those_of_the_questions_for_the_dialect() {
             dbcs_items: mf,
             quoted_nchar_literals: up_to(15),
             nchar_figurative_constants: up_to(18),
-            rm_file_statuses_told: !up_to(18),
+            // 2.2 Update 2 has the level of 2.3, so the product tells it.
+            rm_file_statuses_told: !up_to(17) && version != Some("VC-2.2-U2"),
             unlock_statement: mf,
+            exhibit_statement: mf,
             cics_options_of_enterprise_developer: mf,
             fill_character: is(&["RM"]),
             index_bytes_untold: is(&["RM"]),
@@ -107,7 +109,9 @@ fn values_are_those_of_the_questions_for_the_dialect() {
             string_receivers: match (name, version) {
                 ("MF", _) => StringReceivers::Point,
                 ("ISO", Some("1985")) => StringReceivers::Display,
-                ("ISO" | "IBM" | "GC", _) => StringReceivers::DisplayOrNational,
+                ("RM", _) => StringReceivers::Display,
+                ("GC", _) => StringReceivers::Characters,
+                ("ISO" | "IBM", _) => StringReceivers::DisplayOrNational,
                 _ => StringReceivers::None,
             },
         };

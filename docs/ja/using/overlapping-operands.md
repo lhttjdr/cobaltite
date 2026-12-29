@@ -1,0 +1,153 @@
+# 1 つの文が同じ記憶域を読んで変えるとき（Micro Focus、IBM）
+
+この文書は英語版 [`docs/using/overlapping-operands.md`](../../using/overlapping-operands.md) の翻訳です。正式なのは英語版です。
+
+文の 2 つの作用対象が記憶域を共有するためにプログラムが止まるとき、何を直し、何を設定するか。
+
+関連：[マニュアルが定めていない動作](../unspecified-behaviour.md) · [ファイルに書かれた意味の規則](../execution/semantic-rules.md) · [文書の目次](../README.md#文書の目次)
+
+**プログラムは、その文が何かを変える前に止まります。それまでに表示したもの、書いたものは残ります。** 文の途中で止まる場合が 2 つあります。1 つは、前の受取り側が番号を決める受取り側です。例えば `MOVE X TO I T(I)` で、I の新しい値によって T(I) が X と重なるときです（I はすでに新しい値です）。もう 1 つは URR068（後述）で止まる `STRING` で、その項目の番になったときに止まります。`run`、コンパイルしたプログラム、Java のどれも同じです。最もよい対処は、2 つの間に[別の項目を使う](#別の項目を使う)ことです。
+
+## 止まるプログラム
+
+文が 1 つの作用対象を読んで別の作用対象を変え、その 2 つに共通のバイトがあるとき、プログラムは止まります。`REDEFINES`、集団とその中の項目、部分参照や添字、またはアドレスによるものです。`CALL` や `INVOKE` に同じ項目を 2 度渡すと、呼ばれるプログラムやメソッドの 2 つの名前は同じ記憶域になります。`USING` に 2 度書く場合と、`USING` と `RETURNING` の両方に書く場合です。Micro Focus は `INVOKE … USING X RETURNING X` と書かないよう注意しています（Server Express 4.0 SP2 の `opusob`）。Micro Focus と IBM は、結果は定義されないとしています。対象の文は次のとおりです。
+
+- `MOVE`、`STRING`、`UNSTRING`、`INSPECT`、`INITIALIZE`
+- `ADD`、`SUBTRACT`、`MULTIPLY`、`DIVIDE`、`COMPUTE`
+- 項目がレコードと記憶域を共有する場合の、`INTO` のある `READ` と `RETURN`、`FROM` のある `WRITE`、`REWRITE`、`RELEASE`
+
+次のものは続きます。
+
+| 文 | Micro Focus | IBM |
+| --- | --- | --- |
+| 項目からそれ自身への `MOVE`、`ADD A TO A` | 続く | 続く |
+| 1 つの項目の部分の間の `MOVE`、`STRING`、算術。例：`MOVE X(3:6) TO X(1:6)` | 続く。右への `MOVE` は `BYTE-MODE-MOVE` による | 止まる |
+| 同じバイトから始まる別の項目への文字の `MOVE` | 止まる | 続く。`JUSTIFIED` の項目へは止まる |
+| 数を、それを再定義する文字へ移す `MOVE`。例：`MOVE WS-9 TO WS-X` | 止まる | 止まる |
+| B が A を再定義するときの `ADD 1 TO A B` | 続き、順に行う | 止まる |
+| 埋める文字のすぐ後ろの項目への文字の `MOVE`。例：`MOVE SPACE TO X(1:1)` の後の `MOVE X TO X(2:7)` | `BYTE-MODE-MOVE` による | 続き、項目を埋める |
+| 同じことを複数の文字で行うもの。例：最初の要素で表を埋める `MOVE TAB TO REST-OF-TAB` | `BYTE-MODE-MOVE` による | 止まる |
+
+このプログラムは止まります。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. NAMES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 NAME-FIELD PIC X(9) VALUE "KATOYUMI".
+       01 NAME-PARTS REDEFINES NAME-FIELD.
+          05 LAST-NAME PIC X(4).
+          05 FIRST-NAME PIC X(5).
+       PROCEDURE DIVISION.
+           STRING FIRST-NAME DELIMITED BY SPACE
+                  " " LAST-NAME DELIMITED BY SIZE
+                  INTO NAME-FIELD
+           DISPLAY NAME-FIELD
+           GOBACK.
+```
+
+メッセージは次のとおりです。
+
+```text
+not supported: STRING with FIRST-NAME and NAME-FIELD, which share storage, as the manual calls the result undefined
+```
+
+これは [URR061](../unspecified-behaviour.md#登録済みの点) の点です。項目の記述だけで分かる場合、`cobaltite check` はそのような文を `check.storage.shared` として報告します。
+
+## 別の項目を使う
+
+記憶域を共有しない項目を文に変えさせ、それを転記します。これは `YUMI KATO` と表示します。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. NAMES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 NAME-FIELD PIC X(9) VALUE "KATOYUMI".
+       01 NAME-PARTS REDEFINES NAME-FIELD.
+          05 LAST-NAME PIC X(4).
+          05 FIRST-NAME PIC X(5).
+       01 NEW-NAME PIC X(9).
+       PROCEDURE DIVISION.
+           MOVE SPACE TO NEW-NAME
+           STRING FIRST-NAME DELIMITED BY SPACE
+                  " " LAST-NAME DELIMITED BY SIZE
+                  INTO NEW-NAME
+           MOVE NEW-NAME TO NAME-FIELD
+           DISPLAY NAME-FIELD
+           GOBACK.
+```
+
+## 手順の順に続ける
+
+プログラムを変えずに実行するには、この点を受け入れます。文は手順を順に行い、それぞれがそのときの記憶域の内容を使います。ここでは、`LAST-NAME` を読むときにはすでに名が入っているので `YUMI YUMI` です。警告が出て、ベンダーのコンパイラが同じことをする保証はありません。
+
+```sh
+cobaltite run --dialect MF --unspecified URR061=unguaranteed NAMES.cbl
+```
+
+プロジェクトでは `cobaltite.toml` に書きます。`cobaltite run --project . NAMES.cbl` がそれを読みます。
+
+```toml
+[project]
+sources = ["."]
+
+[source]
+dialect = "mf"
+
+[unspecified]
+rules = { URR061 = "unguaranteed" }
+```
+
+## 先頭のバイトが同じ 2 つの名前の間の MOVE（Micro Focus）
+
+同じバイトから始まる 2 つの項目の間の `MOVE` も止まります。項目とその再定義、集団とその最初の項目などです。Micro Focus が例外とするのは 1 つのデータ記述項の作用対象だけで（HRLHLHDPF60RU031）、これは 2 つです。IBM はこの形の結果を示しているので、IBM では続きます。
+
+このプログラムは止まります。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CODES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 CODE-FIELD PIC X(8) VALUE "ABC-1234".
+       01 CODE-PARTS REDEFINES CODE-FIELD.
+          05 CODE-KIND PIC X(3).
+          05 FILLER PIC X(5).
+       PROCEDURE DIVISION.
+           MOVE CODE-KIND TO CODE-FIELD
+           DISPLAY "[" CODE-FIELD "]"
+           GOBACK.
+```
+
+`cobaltite check` は、実行の前にこれを `uncertain` として知らせます。その文に達しないこともあるからです。
+
+```text
+MOVE with CODE-KIND and CODE-FIELD, which share storage: the manual calls the result undefined, and the run stops here by default (URR061)
+```
+
+項目自身の部分参照で文字を示します。すると 2 つの作用対象は 1 つの記述項のものになり、`[ABC     ]` と表示します。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CODES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 CODE-FIELD PIC X(8) VALUE "ABC-1234".
+       01 CODE-PARTS REDEFINES CODE-FIELD.
+          05 CODE-KIND PIC X(3).
+          05 FILLER PIC X(5).
+       PROCEDURE DIVISION.
+           MOVE CODE-FIELD(1:3) TO CODE-FIELD
+           DISPLAY "[" CODE-FIELD "]"
+           GOBACK.
+```
+
+## 結果が変わる文
+
+次の文はメッセージなしで動き、結果は文字や項目の順によります。
+
+- **Micro Focus、項目からそれ自身への `STRING`：** 文字は 1 つずつ移るので、入れた文字がまた読まれます。`STRING X(1:4) DELIMITED BY SIZE INTO X(2:7)` は `abcdefgh` を `aaaaafgh` にします。`STRING X DELIMITED BY SPACE INTO X(2:7)` のように文字が区切り文字を覆う場合、プログラムは [URR068](../unspecified-behaviour.md#登録済みの点) の点で止まります。
+- **IBM、項目を埋める `MOVE`：** `X(1:1)` が空白のとき、`MOVE X TO X(2:7)` は `X` 全体を空白にします。
+- **GnuCOBOL、自身の送り出し側や区切り文字への `UNSTRING`：** `INTO` の項目ごとに両方を読み直します。

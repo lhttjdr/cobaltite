@@ -34,6 +34,13 @@ The `PROCEDURE DIVISION` of a class, which holds "class initialization code", in
 - It is executed just before the first message to the class, to an object of it or of a class which inherits from it; those of the classes it inherits from first, as each has a copy of their data.
 - When exactly a class is loaded the manual says "you can't predict", so a program whose output depends on it is not one which the manual tells the outcome of.
 - Refused for a class extension, as the manual does not tell when it is executed: a class "is guaranteed to be loaded and initialized by the time it receives its first message" (opclap of Server Express 4.0 SP2), and an extension gets none.
+- It uses the data of the class object as a class method does, its own and what it inherits `WITH DATA`: "You can use it for initializing class object data" (11.4.2), and that of an intrinsic class "must set a default size in bytes ... in data item STORAGEREQUIREMENTS", which Intrinsic declares (18.3.1, opfwin). This holds for both formats of the class body (17.4). An item of the class goes before one of the class object with the same name: the class object "is nested inside" the class (11.4), and a name "is to the item which that source element describes" ("Scope of Names", HRLHLHCLANU007; [search record](../../evidence/README.md#mf-class-initialization-names)).
+- `SELF` in it is the class object, as the class library of Personal COBOL 1.1 (1996) uses it: `invoke self "reset"` in comp5.cbl, and exptnmgr.cbl.
+- It sets the data of its own class object only. A class which inherits from it has a copy of its own, "whether or not it inherits with data" (11.4.1), which keeps its `VALUE` until its own class sets it, as picx32.cbl does after picx.cbl.
+- In a class body without `CLASS-OBJECT` only it can use the `LOCAL-STORAGE SECTION` of the class: that "may be referenced only from the statements in the Procedure Division of this class, not from any methods" (17.4, format 2, HRLHLHOOXT04). With `CLASS-OBJECT`, instance methods and class methods can use it too, and it remains "in" its "last used state between method invocations" (format 1).
+- Not so yet for a class without a `CLASS-OBJECT` paragraph, class data or class methods, and one with a `REPORT`, `SCREEN` or `COMMUNICATION SECTION`, whose names only the class itself can use: there it has neither `SELF` nor the data of the class object, which are refused.
+- It uses the File Section of the class (17.4), with `SORT`, `MERGE` and `LINAGE-COUNTER`, and its `EXTERNAL` items.
+- Tests: `micro_focus_class_initialization_sets_class_data_11_4_2`, `class_initialization_uses_the_files_of_the_class_17_4`, and `oo-initialize-data-mf`, which compiled programs and Java run too. What differs from older versions: [the guide](../../using/class-initialization.md).
 
 ## WITH DATA
 
@@ -341,7 +348,7 @@ Five classes of the Personal COBOL 1.1 class library run as they are, each with 
 
 - It reads the sources from `reference/` or from the folder that COBALTITE_PCW names, and says "Skipped" without them, as they are not in the repository.
 - All 76 sources of the library parse with `check --dialect MF:OC-4.1 --preprocess`; guibase.cbl was the last, with a method which has neither a DATA DIVISION nor a WORKING-STORAGE SECTION header (test `micro_focus_method_without_data_headers`).
-- Run in the order of their inheritance (`run --dialect MF:OC-4.1 --rules MF --preprocess`), they give 81 messages, which the test `class_library_refusals_pcw` pins (`tests/pcw/library-refusals.txt`).
+- Run in the order of their inheritance (`run --dialect MF:OC-4.1 --rules MF --preprocess`), they give 50 messages, which the test `class_library_refusals_pcw` pins (`tests/pcw/library-refusals.txt`).
 - Four statements with a part of an item after `RETURNING` are not among them, but end the run where they are executed:
   - associtn.cbl, lines 405 and 412: `"finalize"` gives back an object reference, and the part has characters;
   - collectn.cbl, lines 1280 and 1284: the part is beyond the one character of `lnkRealString`.

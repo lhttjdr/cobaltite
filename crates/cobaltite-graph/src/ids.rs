@@ -49,7 +49,8 @@ pub(crate) fn program_ids_sized(model: &Model, sizes: bool) -> Vec<String> {
 ///
 /// - The parts of a class which have no name are named by their header: `FACTORY`, `OBJECT`,
 ///   `CLASS-OBJECT` (Micro Focus, 17.4 "Class-body" of lrooxt in Object COBOL 4.1), and an indexer of
-///   Micro Focus `INDEXER`.
+///   Micro Focus `INDEXER`. The class initialization code, the PROCEDURE DIVISION of a class of Micro Focus,
+///   is `INITIALIZATION` in the class object whose data it sets (11.4.2 of opclap in Server Express 2.0).
 /// - A method has its name and its signature, `name(…)` ([`signature`]). A name written as a literal
 ///   (`METHOD-ID. "show".`) keeps its case: Enterprise COBOL processes it "in a case-sensitive manner"
 ///   (Enterprise COBOL 6.4 Language Reference, chapter 19, p. 111), and Micro Focus folds the names
@@ -100,6 +101,9 @@ pub(crate) fn own_name(p: &Program, sizes: bool) -> String {
             _ => String::new(),
         };
         return format!("{}{end}", escaped(&unquoted(p.name.trim()).to_uppercase()));
+    }
+    if node.is_node_named(cobaltite_semantics::class_body::INITIALIZATION) {
+        return "INITIALIZATION".into();
     }
     let kind = ["factoryDefinition", "instanceDefinition", "classObjectDefinition", "propertyDefinition", "iteratorDefinition"]
         .into_iter()
@@ -200,7 +204,9 @@ fn signature(p: &Program, sizes: bool) -> Vec<String> {
             let data = a.child_named("value").and_then(|v| v.child_named("dataName"));
             let item = data.as_ref().and_then(|d| {
                 let name = source_words(d).concat();
-                p.items.iter().find(|i| i.section == Section::Linkage && i.parent.is_none() && i.name.as_deref().is_some_and(|n| n.eq_ignore_ascii_case(&name)))
+                let is_it = |i: &&DataItem| i.parent.is_none() && i.name.as_deref().is_some_and(|n| n.eq_ignore_ascii_case(&name));
+                // [MF] One of another section gets a copy (HRLHLHDPF602).
+                p.items.iter().filter(|i| i.section == Section::Linkage).find(is_it).or_else(|| p.items.iter().find(is_it))
             });
             // The grammar has the AS phrase after the parameter, not in it.
             let ty = match (item, parts.get(k + 1).filter(|n| n.is_node_named("asTypeName"))) {

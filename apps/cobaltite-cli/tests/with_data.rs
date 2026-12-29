@@ -527,20 +527,228 @@ fn example_of_the_user_guide_compiled_and_in_java_hrlhlhooxt02() {
     let [one, two, sav] = [0, 1, 2].map(|i| examples[0][i].clone());
     let dir = folder("guide", &[("bank.cbl", client.to_string()), ("one.cbl", one), ("two.cbl", two), ("sav.cbl", sav)]);
     let files = ["--format", "FREE", "bank.cbl", "one.cbl", "two.cbl", "sav.cbl"];
-    let (code, out, errors) = cobaltite(&dir, &[&["run"], &MF[..], &files].concat());
-    assert_eq!((code, out.trim_end()), (Some(0), "2"), "{errors}");
+    shown_three_ways(&dir, &files, "Bank", "2");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The example of docs/using/class-initialization.md (11.4.2 of "OO Programming with Object COBOL"), the same in each language:
+/// `check` tells nothing, and the program displays what the PROCEDURE DIVISION of the class puts into the data of its class object.
+#[test]
+fn example_of_the_user_guide_on_class_initialization_11_4_2() {
+    let docs = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs");
+    let pages = ["", "zh/", "ja/"].map(|l| std::fs::read_to_string(docs.join(l).join("using/class-initialization.md")).unwrap().replace("\r\n", "\n"));
+    let examples = pages.each_ref().map(|p| p.split("```cobol\n").skip(1).map(|b| b.split("```").next().unwrap().to_string()).collect::<Vec<_>>());
+    assert!(examples[0].len() == 2 && examples.iter().all(|e| *e == examples[0]));
+    let dir = folder("guide-initialization", &[("shop.cbl", examples[0][0].clone()), ("account.cbl", examples[0][1].clone())]);
+    let files = ["--format", "FREE", "shop.cbl", "account.cbl"];
+    assert_eq!(check(&dir, &[&MF[..], &files].concat()), (vec![], Some(0)));
+    shown_three_ways(&dir, &files, "Shop", "5");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// `check` finds the data which the PROCEDURE DIVISION of a class inherits WITH DATA (18.3.1 of opfwin), and says what is in none.
+#[test]
+fn check_of_class_initialization_18_3_1() {
+    let of = |name: &str| std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/compile/with-data").join(name)).unwrap();
+    let dir = folder("initialization", &[("sized.cbl", of("sized.cbl")), ("picked.cbl", of("picked.cbl"))]);
+    let files = [&MF[..], &["sized.cbl", "picked.cbl"]].concat();
+    assert_eq!(check(&dir, &files), (vec![], Some(0)));
+    std::fs::write(dir.join("picked.cbl"), of("picked.cbl").replace("TO storageRequirements", "TO storageRequirement")).unwrap();
+    let (told, code) = check(&dir, &files);
+    let told: Vec<_> = told.iter().map(|d| (&d["position"]["file"], &d["position"]["line"], &d["text"])).collect();
+    assert_eq!((told, code), (vec![(&json!("picked.cbl"), &json!(7), &json!("STORAGEREQUIREMENT is not defined"))], Some(1)));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A program which gets the number which the method "get" of the class Account gives, and the class: more entries of its
+/// FILE-CONTROL and its Data Division, the statements of its PROCEDURE DIVISION, those of "get", which moves to L, and what is
+/// before all.
+fn shop_and_class(before: &str, selects: &str, data: &str, statements: &str, method: &str) -> [(&'static str, String); 2] {
+    let shop = "PROGRAM-ID. Shop.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Account IS CLASS \"account\".\nDATA DIVISION.\n\
+                WORKING-STORAGE SECTION.\n01 W PIC X(3) VALUE \"shp\".\n01 Y PIC 9 EXTERNAL.\n01 N PIC 9.\nPROCEDURE DIVISION.\n    MOVE 1 TO Y\n\
+                \x20   INVOKE Account \"get\" RETURNING N\n    DISPLAY N Y\n    STOP RUN.\nEND PROGRAM Shop.\n";
+    let class = format!(
+        "{before}CLASS-ID. Account INHERITS FROM Base.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F ASSIGN TO \"f.dat\".\n{selects}\
+         OBJECT SECTION.\nCLASS-CONTROL.\n    Account IS CLASS \"account\"\n    Base IS CLASS \"base\".\nDATA DIVISION.\nFILE SECTION.\n{data}\
+         PROCEDURE DIVISION.\n    {statements}\n    EXIT PROGRAM.\nCLASS-OBJECT.\nOBJECT-STORAGE SECTION.\n01 Made PIC 9 VALUE 0.\n01 Other PIC X(4) VALUE \"four\".\n\
+         METHOD-ID. \"get\".\nLINKAGE SECTION.\n01 L PIC 9.\nPROCEDURE DIVISION RETURNING L.\n    {method}\n    EXIT METHOD.\nEND METHOD \"get\".\nEND CLASS-OBJECT.\n\
+         OBJECT.\nEND OBJECT.\nEND CLASS Account.\n"
+    );
+    [("shop.cbl", shop.into()), ("account.cbl", class)]
+}
+
+const SHOP: [&str; 4] = ["--format", "FREE", "shop.cbl", "account.cbl"];
+
+/// The PROCEDURE DIVISION of a class uses the File Section of the class ("can be referenced from ... the Procedure Division of
+/// this class", 17.4 of lrooxt), also a file with an SD and LINAGE-COUNTER, with and without data of the class object.
+#[test]
+fn class_initialization_uses_the_files_of_the_class_17_4() {
+    let selects = "    SELECT G ASSIGN TO \"g.dat\".\n    SELECT H ASSIGN TO \"h.dat\".\n    SELECT SF ASSIGN TO \"s.tmp\".\n";
+    let sorted = "SD SF.\n01 SR PIC X(5).\nFD F.\n01 R PIC X(5).\nFD G.\n01 Q PIC X(5).\nFD H.\n01 HR PIC X(5).\nWORKING-STORAGE SECTION.\n01 V PIC 9 VALUE 0.\n";
+    let sort = "OPEN OUTPUT F MOVE \"bbb\" TO R WRITE R MOVE \"aaa\" TO R WRITE R CLOSE F\n    SORT SF ASCENDING KEY SR USING F GIVING G\n    \
+                OPEN INPUT G READ G DISPLAY Q(1:3) CLOSE G";
+    let merge = "OPEN OUTPUT F WRITE R FROM \"bbb\" CLOSE F OPEN OUTPUT G WRITE Q FROM \"aaa\" CLOSE G\n    \
+                 MERGE SF ASCENDING KEY SR USING F G GIVING H\n    OPEN INPUT H READ H DISPLAY HR(1:3) READ H DISPLAY HR(1:3) CLOSE H";
+    let lines = "FD F LINAGE IS 5 LINES.\n01 R PIC X(5).\nWORKING-STORAGE SECTION.\n01 V PIC 9 VALUE 0.\n";
+    let linage = "OPEN OUTPUT F WRITE R FROM \"x\" MOVE LINAGE-COUNTER TO V DISPLAY V CLOSE F";
+    let named = linage.replace("LINAGE-COUNTER", "LINAGE-COUNTER OF F");
+    let cases = [("sort", selects, sorted, sort, "aaa"), ("merge", selects, sorted, merge, "aaa\nbbb"), ("linage", "", lines, linage, "2"), ("named", "", lines, &named, "2")];
+    for (name, selects, data, statements, shown) in cases {
+        for (kind, target) in [("class", "V"), ("object", "Made")] {
+            let sources = shop_and_class("", selects, data, &format!("{statements}\n    MOVE 3 TO {target}"), &format!("MOVE {target} TO L"));
+            let dir = folder(&format!("files-{name}-{kind}"), &sources);
+            assert_eq!(check(&dir, &[&MF[..], &SHOP].concat()), (vec![], Some(0)), "{name} {kind}");
+            shown_three_ways(&dir, &SHOP, "Shop", &format!("{shown}\n31"));
+            let _ = std::fs::remove_dir_all(&dir);
+        }
+    }
+}
+
+/// With HOSTFD (HRCDRHCDIR8S) Cobaltite does not follow a file of another program unit: a class whose PROCEDURE DIVISION uses nothing of the
+/// class object is one unit with its files.
+#[test]
+fn class_initialization_with_hostfd_hrcdrhcdir8s() {
+    let data = "FD F.\n01 R PIC X(5).\nWORKING-STORAGE SECTION.\n01 V PIC 9 VALUE 0.\n";
+    let statements = "OPEN OUTPUT F MOVE \"abc\" TO R WRITE R CLOSE F MOVE 3 TO V";
+    let dir = folder("hostfd", &shop_and_class("$SET HOSTFD\n", "", data, statements, "MOVE V TO L"));
+    shown_three_ways(&dir, &SHOP, "Shop", "31");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// An EXTERNAL item of the class (HRLHLHPDF409), with items before it and in the units which use it: a class method, and the
+/// PROCEDURE DIVISION of the class, with and without data of the class object.
+#[test]
+fn external_item_of_a_class_hrlhlhpdf409() {
+    let data = "FD F.\n01 R PIC X(5).\nWORKING-STORAGE SECTION.\n01 A PIC X(5) VALUE \"first\".\n01 V PIC 9 VALUE 0.\n01 Y PIC 9 EXTERNAL.\n";
+    let cases = [
+        ("method", "MOVE 2 TO V", "ADD 5 TO Y DISPLAY Other Y MOVE V TO L", "four6\n26"),
+        ("class", "ADD 3 TO Y MOVE Y TO V", "MOVE V TO L", "44"),
+        ("object", "ADD 3 TO Y MOVE Y TO Made DISPLAY A Other", "MOVE Made TO L", "firstfour\n44"),
+    ];
+    for (name, statements, method, shown) in cases {
+        let dir = folder(&format!("external-{name}"), &shop_and_class("", "", data, statements, method));
+        shown_three_ways(&dir, &SHOP, "Shop", shown);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+/// The names of a Report, Screen or Communication Section can be used only by the unit which has it, not yet by methods, so the PROCEDURE
+/// DIVISION of the class stays with it, and cannot use SELF or the data of the class object: each command says why, and nothing runs. In a
+/// class body without CLASS-OBJECT the pages have it so for the first two (17.4, format 2, HRLHLHOOXT04), and the message names them.
+#[test]
+fn class_object_in_a_class_with_a_section_of_its_own_17_4() {
+    let storage = "WORKING-STORAGE SECTION.\n01 V PIC 9 VALUE 0.\n";
+    let plain = format!("FD F.\n01 R PIC X(5).\n{storage}");
+    let cases = [
+        ("report", "REPORT SECTION", &MF[..], format!("FD F REPORT IS RR.\n{storage}REPORT SECTION.\nRD RR PAGE 20.\n01 DD TYPE DETAIL LINE PLUS 1.\n 02 COLUMN 1 PIC X(3) VALUE \"abc\".\n")),
+        ("screen", "SCREEN SECTION", &MF, format!("{plain}SCREEN SECTION.\n01 SC1.\n 02 LINE 1 COLUMN 1 VALUE \"hi\".\n")),
+        ("communication", "COMMUNICATION SECTION", &["--dialect", "mf:level-11", "--rules", "MF"], format!("{plain}COMMUNICATION SECTION.\nCD C1 FOR INPUT.\n01 CR PIC X(87).\n")),
+    ];
+    for (name, section, dialect, data) in cases {
+        for (used, statement) in [("MADE", "MOVE 5 TO Made"), ("SELF", "INVOKE SELF \"get\" RETURNING V")] {
+            let text = format!(
+                "not supported: {used} of the class object in the PROCEDURE DIVISION of a class with a {section}, not yet, as only the class itself can use that section here: use it in a class method"
+            );
+            let dir = folder(&format!("own-{name}-{used}"), &shop_and_class("", "", &data, &format!("DISPLAY \"in\" {statement}"), "MOVE Made TO L"));
+            let options: Vec<&str> = native::options().unwrap_or_default().iter().map(String::as_str).chain(["-o", "program"]).collect();
+            for (command, more) in [("run", &[][..]), ("java", &["-o", "java"]), ("compile", &options)] {
+                let (code, out, errors) = cobaltite(&dir, &[&[command], dialect, &SHOP[..], more].concat());
+                assert!(code == Some(1) && out.is_empty() && errors.contains(&text), "{command} {name} {used}: {code:?} {out}{errors}");
+            }
+            if used == "MADE" {
+                let (told, code) = check(&dir, &[dialect, &SHOP].concat());
+                assert!(code == Some(1) && told.iter().any(|d| d["text"] == json!(text)), "{name}: {told:?}");
+            }
+            let _ = std::fs::remove_dir_all(&dir);
+        }
+        // Without them it runs; a CD needs a message control system then.
+        let dir = folder(&format!("own-{name}"), &shop_and_class("", "", &data, "MOVE 5 TO V", "MOVE V TO L"));
+        let (code, out, errors) = cobaltite(&dir, &[&["run"], dialect, &SHOP[..]].concat());
+        match name {
+            "communication" => assert!(code == Some(3) && errors.contains("C1 needs a message control system"), "{code:?} {out}{errors}"),
+            _ => assert_eq!((code, out.trim_end()), (Some(0), "51"), "{name}: {errors}"),
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+/// The same in a class body without CLASS-OBJECT.
+#[test]
+fn class_object_in_a_class_body_with_a_section_of_its_own_17_4() {
+    let class = "CLASS-ID. Account INHERITS FROM Base.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Account IS CLASS \"account\"\n    Base IS CLASS \"base\".\nDATA DIVISION.\n\
+                 OBJECT-STORAGE SECTION.\n01 Made PIC 9 VALUE 0.\nSCREEN SECTION.\n01 SC1.\n 02 LINE 1 COLUMN 1 VALUE \"hi\".\nPROCEDURE DIVISION.\n    MOVE 5 TO Made\n    EXIT PROGRAM.\n\
+                 METHOD-ID. \"get\".\nLINKAGE SECTION.\n01 L PIC 9.\nPROCEDURE DIVISION RETURNING L.\n    MOVE Made TO L\n    EXIT METHOD.\nEND METHOD \"get\".\nOBJECT.\nEND OBJECT.\nEND CLASS Account.\n";
+    let [shop, _] = shop_and_class("", "", "", "", "");
+    let dir = folder("own-body", &[shop, ("account.cbl", class.to_string())]);
+    let (code, out, errors) = cobaltite(&dir, &[&["run"], &MF[..], &SHOP].concat());
+    let text = "with a SCREEN SECTION, not yet, as only the class itself can use that section here (17.4 \"Class-body\", format 2): use it in a class method";
+    assert!(code == Some(1) && out.is_empty() && errors.contains(text), "{code:?} {out}{errors}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The Local-Storage Section of a class with CLASS-OBJECT is for its methods too, and keeps its values (17.4, format 1, HRLHLHOOXT04), also
+/// where the PROCEDURE DIVISION of the class uses the class object.
+#[test]
+fn local_storage_of_a_class_with_class_object_17_4_hrlhlhooxt04() {
+    let data = "FD F.\n01 R PIC X(5).\nWORKING-STORAGE SECTION.\n01 V PIC 9 VALUE 0.\nLOCAL-STORAGE SECTION.\n01 Own PIC 9 VALUE 4.\n";
+    for (name, statements) in [("class", "ADD 1 TO Own"), ("object", "ADD 1 TO Own MOVE 9 TO Made")] {
+        let [(_, shop), (_, class)] = shop_and_class("", "", data, statements, "ADD 1 TO Own MOVE Own TO L");
+        let shop = shop.replace("01 N PIC 9.", "01 N PIC 9.\n01 A OBJECT REFERENCE.").replace(
+            "    STOP RUN.",
+            "    INVOKE Account \"new\" RETURNING A\n    INVOKE A \"own\" RETURNING N\n    DISPLAY N\n    INVOKE Account \"get\" RETURNING N\n    DISPLAY N\n    STOP RUN.",
+        );
+        let method = "METHOD-ID. \"own\".\nLINKAGE SECTION.\n01 L PIC 9.\nPROCEDURE DIVISION RETURNING L.\n    ADD 1 TO Own MOVE Own TO L\n    EXIT METHOD.\nEND METHOD \"own\".\n";
+        let dir = folder(&format!("local-{name}"), &[("shop.cbl", shop), ("account.cbl", class.replace("\nOBJECT.\n", &format!("\nOBJECT.\n{method}")))]);
+        shown_three_ways(&dir, &SHOP, "Shop", "61\n7\n8");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+/// An object reference has 4 bytes, also on 64-bit UNIX, where an address has 8 (HRLHLHPDF40Q, HRCDRHCDIR92): SELF, SELFCLASS, NIL and a
+/// class get to a method as a parameter, and to the exception handler of "raiseException" (clexpt06), on each platform.
+#[test]
+fn references_without_an_item_as_parameters_by_platform_hrlhlhpdf40q() {
+    let shop = "PROGRAM-ID. Shop.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Guard IS CLASS \"guard\"\n    Callback IS CLASS \"callback\"\n    ExceptionManager IS CLASS \"exptnmgr\".\n\
+                WORKING-STORAGE SECTION.\n01 G OBJECT REFERENCE.\n01 C OBJECT REFERENCE.\n01 R OBJECT REFERENCE.\nPROCEDURE DIVISION.\n\
+                \x20   INVOKE Guard \"new\" RETURNING G\n    INVOKE Callback \"new\" USING G \"onError\" RETURNING C\n    INVOKE ExceptionManager \"register\" USING G C\n\
+                \x20   INVOKE G \"fail\" RETURNING R\n    IF R = G DISPLAY \"returned\" ELSE DISPLAY \"lost\" END-IF\n    INVOKE G \"pass\"\n    INVOKE Guard \"ofClass\"\n    STOP RUN.\n";
+    let same = "METHOD-ID. \"same\".\nLINKAGE SECTION.\n01 O OBJECT REFERENCE.\n01 R OBJECT REFERENCE.\nPROCEDURE DIVISION USING O RETURNING R.\n    SET R TO O\n    EXIT METHOD.\nEND METHOD \"same\".\n";
+    let shown = |sent: &str, to: &str| format!("    INVOKE SELF \"same\" USING {sent} RETURNING R\n    IF R = {to} DISPLAY \"{sent}\" ELSE DISPLAY \"lost {sent}\" END-IF\n");
+    let method = |name: &str, body: &str| format!("METHOD-ID. \"{name}\".\nLOCAL-STORAGE SECTION.\n01 R OBJECT REFERENCE.\nPROCEDURE DIVISION.\n{body}    EXIT METHOD.\nEND METHOD \"{name}\".\n");
+    let guard = format!(
+        "CLASS-ID. Guard INHERITS FROM Base.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Guard IS CLASS \"guard\"\n    Base IS CLASS \"base\".\nPROCEDURE DIVISION.\n\
+         \x20   INVOKE SELF \"same\" USING SELF RETURNING Mine\n    EXIT PROGRAM.\nCLASS-OBJECT.\nOBJECT-STORAGE SECTION.\n01 Mine OBJECT REFERENCE.\n{same}{}END CLASS-OBJECT.\nOBJECT.\n{same}{}\
+         METHOD-ID. \"fail\".\nLOCAL-STORAGE SECTION.\n01 Num PIC X(4) COMP-5.\nLINKAGE SECTION.\n01 R OBJECT REFERENCE.\nPROCEDURE DIVISION RETURNING R.\n    MOVE 18 TO Num\n\
+         \x20   INVOKE SELF \"raiseException\" USING Num RETURNING R\n    EXIT METHOD.\nEND METHOD \"fail\".\n\
+         METHOD-ID. \"onError\".\nLINKAGE SECTION.\n01 O OBJECT REFERENCE.\n01 N PIC X(4) COMP-5.\n01 R OBJECT REFERENCE.\nPROCEDURE DIVISION USING O N RETURNING R.\n    SET R TO O\n\
+         \x20   EXIT METHOD.\nEND METHOD \"onError\".\nEND OBJECT.\nEND CLASS Guard.\n",
+        method("ofClass", &format!("{}    IF Mine = SELF DISPLAY \"initialized\" ELSE DISPLAY \"lost\" END-IF\n", shown("SELF", "SELF"))),
+        method("pass", &[shown("SELF", "SELF"), shown("SELFCLASS", "SELFCLASS"), shown("Guard", "SELFCLASS"), shown("NIL", "NULL")].concat()),
+    );
+    for platform in ["unix", "windows"] {
+        let rules = format!("format = 1\nname = '{platform}-mf'\nextends = ['MF']\nplatform = '{platform}'\n");
+        let dir = folder(&format!("references-{platform}"), &[("shop.cbl", shop.to_string()), ("guard.cbl", guard.clone()), ("rules.toml", rules)]);
+        let files = ["--rules", "rules.toml", "--format", "FREE", "shop.cbl", "guard.cbl"];
+        shown_three_ways(&dir, &files, "Shop", "returned\nSELF\nSELFCLASS\nGuard\nNIL\nSELF\ninitialized");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+/// What `run`, the compiled program and the Java program display, whose first class is `class`.
+fn shown_three_ways(dir: &Path, files: &[&str], class: &str, expected: &str) {
+    let (code, out, errors) = cobaltite(dir, &[&["run"], &MF[..], files].concat());
+    assert_eq!((code, out.trim_end()), (Some(0), expected), "{errors}");
     match native::options() {
         Err(why) => eprintln!("Skipped: compiled programs: {why}."),
         Ok(options) => {
             let options: Vec<&str> = options.iter().map(String::as_str).collect();
-            let (code, out, errors) = cobaltite(&dir, &[&["compile"], &MF[..], &files, &options[..], &["-o", "program"]].concat());
+            let (code, out, errors) = cobaltite(dir, &[&["compile"], &MF[..], files, &options[..], &["-o", "program"]].concat());
             assert_eq!(code, Some(0), "{out}{errors}");
-            let ran = Command::new(dir.join("program")).current_dir(&dir).output().unwrap();
-            assert_eq!((ran.status.code(), String::from_utf8_lossy(&ran.stdout).trim_end()), (Some(0), "2"), "{}", String::from_utf8_lossy(&ran.stderr));
+            let ran = Command::new(dir.join("program")).current_dir(dir).output().unwrap();
+            assert_eq!((ran.status.code(), String::from_utf8_lossy(&ran.stdout).trim_end()), (Some(0), expected), "{}", String::from_utf8_lossy(&ran.stderr));
         }
     }
-    assert_eq!(in_java(&dir, &files, "Bank"), (Some(0), "2".to_string()));
-    let _ = std::fs::remove_dir_all(&dir);
+    assert_eq!(in_java(dir, files, class), (Some(0), expected.to_string()));
 }
 
 /// The exit code and the output of the Java program made from the files, whose first class is `class`.

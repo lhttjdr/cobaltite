@@ -524,7 +524,7 @@ impl Machine<'_> {
         // A character function takes a BINARY_FLOAT or a BINARY_DOUBLE as its text ("Implicit Data Conversion", SQL Language
         // Reference 19, ch. 2; measured: LTRIM(1.5d) is 1.5E+000, SUBSTR(1d, 1) 1.0E+000). As its number of characters one is refused.
         let values = if takes_binary_as_text(f, &values) {
-            values.into_iter().map(|x| binary::text_form(&x).map_or(x, Value::text)).collect()
+            values.into_iter().map(|x| binary::text_form(&x, at).map_or(Ok(x), |t| t.map(Value::text))).collect::<Done<Vec<Value>>>()?
         } else {
             values
         };
@@ -568,7 +568,7 @@ impl Machine<'_> {
                         Zone::Local => zones::from_utc(st.at, session_zone()?),
                     },
                     _ => match v[0].text_of() {
-                        Some(t) => convert::parse_datetime(t, convert::DEFAULT_TIMESTAMP_FORMAT, &Nls::default()).map_err(|l| lost(l, at))?,
+                        Some(t) => convert::parse_datetime(t, &convert::timestamp_format(), &Nls::session()).map_err(|l| lost(l, at))?,
                         None => return Err(Stop::Refused("a value which is no timestamp in FROM_TZ, which the compilation refuses".into())),
                     },
                 };
@@ -711,7 +711,7 @@ impl Machine<'_> {
                     (Some(fmt), Some(t)) => {
                         let nls = match v.get(2) {
                             Some(p) => convert::nls_params(&text(p, at)?, false).map_err(|l| lost(l, at))?,
-                            None => Nls::default(),
+                            None => Nls::session(),
                         };
                         let n = convert::parse_number_format(t, &text(fmt, at)?, &nls).map_err(|l| lost(l, at))?;
                         binary::number_to_double(&n)
@@ -898,7 +898,7 @@ impl Machine<'_> {
                     return Err(not_yet(&format!(
                         "{f} {what} with characters other than ASCII: n is the length of the result as displayed on a terminal \
                          (SQL Language Reference 23, ch. 7, {f}), and no manual gives the display length of such a character, \
-                         which Oracle has as 1 or 2 by the character and the character set (T0497)"
+                         which Oracle has as 1 or 2 by the character and the character set"
                     )));
                 }
                 let padded: String = if s.len() >= n {
@@ -2258,7 +2258,7 @@ fn number(v: &Value, at: Pos) -> Done<Number> {
         return Ok(n);
     }
     match v.text_of() {
-        Some(t) => convert::parse_number(t, &Nls::default()).map_err(|l| lost(l, at)),
+        Some(t) => convert::parse_number(t, &Nls::session()).map_err(|l| lost(l, at)),
         None => Err(not_yet("a value which is not a number or a text where a number is wanted")),
     }
 }
@@ -2450,6 +2450,7 @@ fn months_between(a: DateTime, b: DateTime) -> Done<Value> {
 fn next_day(d: DateTime, day: &str, national: bool, at: Pos) -> Done<Value> {
     let d = gregorian(d, "NEXT_DAY")?;
     const DAYS: [&str; 7] = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+    Nls::session().american().map_err(|l| lost(l, at))?;
     let day = case_map::lower_text(day, national);
     let target = DAYS.iter().position(|a| day.starts_with(a)).ok_or_else(|| raised(1846, "ORA-01846: not a valid day of the week", at))?;
     let ahead = (target as i64 - i64::from(d.weekday()) + 6).rem_euclid(7) + 1;
@@ -2560,7 +2561,7 @@ fn date_rounded(round: bool, v: &Value, format: Option<&Value>, at: Pos) -> Done
         Unit::Minute => of_time(60),
         Unit::Hour => of_time(3600),
         Unit::Day => midnight(if round && seconds >= SECONDS_PER_DAY / 2 { d.days + 1 } else { d.days }),
-        Unit::Week => of_week(d.days - i64::from(d.weekday())),
+        Unit::Week => of_week(d.days - i64::from(convert::day_of_week(&d).map_err(|l| lost(l, at))?)),
         Unit::IsoWeek => of_week(d.days - i64::from((d.weekday() + 6) % 7)),
         Unit::YearWeek => {
             let jan1 = days_from_civil(y, 1, 1);

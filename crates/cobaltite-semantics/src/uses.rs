@@ -50,14 +50,20 @@ pub struct Use {
 
 pub(crate) fn analyze(model: &mut Model, options: &Options) {
     let mut found: Vec<Vec<Use>> = model.programs.iter().map(|_| Vec::new()).collect();
-    let mut files = HashMap::new();
+    let (mut files, mut screens) = (HashMap::new(), HashMap::new());
+    let mut of_indexes: Vec<(ProgramId, Use)> = Vec::new();
     for id in 0..model.programs.len() {
-        Finder::new(model, id, &mut found, &mut files, options).run();
+        of_indexes.extend(Finder::new(model, id, &mut found, (&mut files, &mut screens), options).run());
     }
     let complete: Vec<bool> = model.programs.iter().map(|p| p.flow.complete && p.gaps.is_empty()).collect();
     let all_complete = complete.iter().all(|&c| c);
+    crate::counts::add_counts(model, &mut found);
     for (p, uses) in model.programs.iter_mut().zip(found) {
         p.uses = uses;
+        p.index_uses.clear();
+    }
+    for (program, u) in of_indexes {
+        model.programs[program].index_uses.push(u);
     }
     let first: Vec<Option<bool>> = (0..model.programs.len()).map(|id| crate::prototypes::header_is_first(model, id)).collect();
     for id in 0..model.programs.len() {
@@ -103,6 +109,17 @@ pub(crate) fn analyze(model: &mut Model, options: &Options) {
             p.issue(Certainty::Remark, rule, &node, text);
         }
     }
+}
+
+/// The items which an INITIALIZE with REPLACING, or with VALUE and without DEFAULT, gives a value in the item that it names, each
+/// with whether it surely does. `None` for other statements: they are for all of what is named.
+fn initialized_by_category(model: &Model, t: Target, node: &Rc<Tree>) -> Option<Vec<(ItemId, bool)>> {
+    let Definition::Item(item) = t.definition else { return None };
+    let path = path(node);
+    let statement = path.first().filter(|s| s.is_node_named("initializeStatement"))?;
+    let is_by_category = (statement.has_child("replacing") || statement.has_child("toValue")) && !statement.has_child("toDefault");
+    let is_target = path.get(1).is_some_and(|n| n.is_node_named("identifier")) && access(node) == Access::Write;
+    (is_by_category && is_target).then(|| crate::initialize::initialized(&model.programs[t.program], item, statement))
 }
 
 // -- finding the uses --------------------------------------------------------
@@ -162,12 +179,35 @@ enum Deed {
 
 type Named = (Target, Rc<Tree>);
 
+/// An entry of the SCREEN SECTION, with the items which its clauses name.
+struct ScreenEntry {
+    level: u32,
+    /// The node of its name.
+    name: Option<*const Tree>,
+    items: Vec<(Named, OnScreen)>,
+}
+
+/// What DISPLAY and ACCEPT of an entry of the SCREEN SECTION do with an item which it names.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum OnScreen {
+    /// FROM: DISPLAY shows it (HRLHLHPDF50C).
+    Shown,
+    /// TO: ACCEPT gives it what is typed (HRLHLHPDF50T).
+    Typed,
+    /// USING: both (HRLHLHPDF50W).
+    Both,
+    /// In another clause, such as LINE, or in a subscript: both read it.
+    Placed,
+}
+
 struct Finder<'a> {
     model: &'a Model,
     id: ProgramId,
     found: &'a mut Vec<Vec<Use>>,
     /// Also of the programs before this one, which may contain it.
     files: &'a mut HashMap<(ProgramId, usize), OfFile>,
+    /// The same for the entries of the SCREEN SECTION, in their order.
+    screens: &'a mut HashMap<ProgramId, Vec<ScreenEntry>>,
     options: &'a Options,
     behind: Behind,
     references: HashMap<*const Tree, &'a Outcome>,
@@ -186,6 +226,8 @@ struct Finder<'a> {
     pointers: HashSet<*const Tree>,
     /// [MF] By what stands for the storage at the address in a pointer: the pointer.
     dereferenced: HashMap<*const Tree, Vec<Rc<Tree>>>,
+    /// The uses of index-names, with the program which has the table.
+    of_indexes: Vec<(ProgramId, Use)>,
 }
 
 /// Where we are.
@@ -204,7 +246,7 @@ impl<'a> Finder<'a> {
         model: &'a Model,
         id: ProgramId,
         found: &'a mut Vec<Vec<Use>>,
-        files: &'a mut HashMap<(ProgramId, usize), OfFile>,
+        (files, screens): (&'a mut HashMap<(ProgramId, usize), OfFile>, &'a mut HashMap<ProgramId, Vec<ScreenEntry>>),
         options: &'a Options,
     ) -> Finder<'a> {
         let p = &model.programs[id];
@@ -242,10 +284,11 @@ impl<'a> Finder<'a> {
         for (node, pointer) in p.dereferences.iter().map(|d| (&d.node, &d.pointer)).chain(p.unknown_dereferences.iter().map(|d| (&d.node, &d.pointer))) {
             dereferenced.entry(Rc::as_ptr(node)).or_default().push(pointer.clone());
         }
-        Finder { model, id, found, files, options, pointers, dereferenced, behind: Behind::default(), references, by_name, steps, rounds, opened, only_reads, arguments }
+        Finder { model, id, found, files, screens, options, pointers, dereferenced, behind: Behind::default(), references, by_name, steps, rounds, opened, only_reads, arguments, of_indexes: Vec::new() }
     }
 
-    fn run(&mut self) {
+    /// Gives the uses of the index-names.
+    fn run(&mut self) -> Vec<(ProgramId, Use)> {
         let sizes: Vec<usize> = self.found.iter().map(|f| f.len()).collect();
         for name in ["SQLCA", "SQLCODE", "SQLSTATE", "ORACA"] {
             self.behind.sqlcode.extend(self.named(name));
@@ -259,6 +302,7 @@ impl<'a> Finder<'a> {
         for (found, from) in self.found.iter_mut().zip(sizes) {
             counters(found, from);
         }
+        std::mem::take(&mut self.of_indexes)
     }
 
     /// The items with a name, in this program or those which contain it.
@@ -340,7 +384,14 @@ impl<'a> Finder<'a> {
                 self.embedded(c, place);
                 return;
             }
-            "acceptScreenFormat" | "acceptFromWindow" | "acceptFromOther" => {
+            "screenDescriptionEntry" => {
+                place.clause = &name;
+                let level = c.child_named("levelNumber").and_then(|l| text_of(&l).trim().parse().ok()).unwrap_or(1);
+                let entry = ScreenEntry { level, name: c.child_named("screenName").map(|n| Rc::as_ptr(&n)), items: Vec::new() };
+                self.screens.entry(self.id).or_default().push(entry);
+            }
+            "screenFromClause" | "screenToClause" | "screenUsingClause" => place.clause = &name,
+            "acceptScreenFormat" | "acceptFromWindow" if self.is_on_screen(c) => {
                 let items: Vec<(Named, Access)> =
                     self.behind.accept.iter().map(|((t, n), a)| ((*t, n.clone()), *a)).collect();
                 for (item, access) in items {
@@ -427,8 +478,16 @@ impl<'a> Finder<'a> {
             _ => return,
         };
         for &t in targets {
+            if let Definition::Index(index) = t.definition {
+                self.index_name(t.program, index, node, place, certain);
+                continue;
+            }
+            if let (Definition::Other(other), true) = (t.definition, certain && place.step.is_some()) {
+                self.screen(t.program, other, node, place.step);
+            }
             if place.step.is_some() {
                 self.file_of(t, node, place.step);
+                self.searched(t, node, place.step);
                 let known = certain && !self.is_argument(node);
                 match self.corresponding(t, node) {
                     Some(items) if known => {
@@ -445,7 +504,17 @@ impl<'a> Finder<'a> {
                             self.found[t.program][from..].iter_mut().for_each(|u| u.in_out = true);
                             continue;
                         }
+                        if let Some(items) = initialized_by_category(self.model, t, node).filter(|_| known) {
+                            for (item, is_sure) in items {
+                                let from = self.found[t.program].len();
+                                self.add(Target { program: t.program, definition: Definition::Item(item) }, Access::Write, node, place.step);
+                                self.found[t.program][from..].iter_mut().for_each(|u| u.may_keep = !is_sure);
+                            }
+                            continue;
+                        }
                         let access = if known { crate::prototypes::access(&self.model.programs[self.id], node, access(node)) } else { Access::Any };
+                        let is_dynamic = matches!(t.definition, Definition::Item(i) if access == Access::Length && has_dynamic_length(&self.model.programs[t.program], i));
+                        let access = if is_dynamic { Access::Read } else { access };
                         if let Some(always) = place.varied.filter(|_| access == Access::Write) {
                             let from = self.found[t.program].len();
                             self.add(t, Access::Update, node, place.step);
@@ -466,6 +535,19 @@ impl<'a> Finder<'a> {
                     for copy in self.copies(t) {
                         self.add(copy, Access::Read, node, None);
                     }
+                }
+                (clause @ ("screenDescriptionEntry" | "screenFromClause" | "screenToClause" | "screenUsingClause"), _) => {
+                    let is_inside = ["subscript", "referenceModifier"].iter().any(|n| node.ancestor(n).is_some());
+                    let role = match clause {
+                        "screenFromClause" if !is_inside => OnScreen::Shown,
+                        "screenToClause" if !is_inside => OnScreen::Typed,
+                        "screenUsingClause" if !is_inside => OnScreen::Both,
+                        _ => OnScreen::Placed,
+                    };
+                    if let Some(entry) = self.screens.get_mut(&self.id).and_then(|all| all.last_mut()) {
+                        entry.items.push((named, role));
+                    }
+                    self.add(t, Access::Any, node, None);
                 }
                 ("crtStatusIs", _) => self.behind.accept.push((named, Access::Write)),
                 ("cursorIs", _) => self.behind.accept.push((named, Access::ReadWrite)),
@@ -769,6 +851,111 @@ impl<'a> Finder<'a> {
         }
     }
 
+    /// What DISPLAY or ACCEPT of a screen does with the items which its entry and those in it name. An ACCEPT can end without
+    /// what is typed. With ACCEPTREFRESH it shows the items of USING first (HRCDRHCDIR10).
+    fn screen(&mut self, program: ProgramId, other: usize, node: &Rc<Tree>, step: Option<StepId>) {
+        let path = path(node);
+        let is_accept = match path.first() {
+            Some(s) if s.is_node_named("acceptStatement") => true,
+            Some(s) if s.is_node_named("displayStatement") => false,
+            _ => return,
+        };
+        let name = Rc::as_ptr(&self.model.programs[program].others[other].name_node);
+        let Some(all) = self.screens.get(&program) else { return };
+        let Some(at) = all.iter().position(|e| e.name == Some(name)) else { return };
+        let inside = all[at + 1..].iter().take_while(|e| e.level > all[at].level);
+        let items: Vec<(Named, OnScreen)> = std::iter::once(&all[at]).chain(inside).flat_map(|e| &e.items).map(|((t, n), role)| ((*t, n.clone()), *role)).collect();
+        let refreshes = self.model.programs[self.id].settings.accept_refresh;
+        for (item, role) in items {
+            let item = [item];
+            if role == OnScreen::Placed || !is_accept && role != OnScreen::Typed || is_accept && refreshes && role == OnScreen::Both {
+                self.implicit(&item, Access::Read, step);
+            }
+            if is_accept && matches!(role, OnScreen::Typed | OnScreen::Both) {
+                self.may_set(&item, step);
+            }
+        }
+    }
+
+    /// Whether an ACCEPT is from the screen, and so sets the CRT STATUS. [MF] "An ACCEPT statement whose operand is not a screen-name"
+    /// is so with AT, FROM CRT, WITH, MODE IS BLOCK or an EXCEPTION phrase, or with CONSOLE IS CRT (HRLHLHPDF801). For the other
+    /// dialects each one counts.
+    fn is_on_screen(&self, accept: &Rc<Tree>) -> bool {
+        let programs = &self.model.programs;
+        if !accept.is_node_named("acceptScreenFormat") || programs[self.id].settings.rules.run.screens != Some(cobaltite_rules::Screens::MicroFocus) {
+            return true;
+        }
+        let has_phrase = accept.children().iter().any(|c| (c.is_node() && !c.is_node_named("identifier")) || !c.is_node() && c.text().eq_ignore_ascii_case("CRT"));
+        let is_screen = |n: &Rc<Tree>| match self.first_reference(n) {
+            Some(Target { program, definition: Definition::Other(i) }) => programs[program].others[i].kind == "screen item",
+            _ => false,
+        };
+        let is_console = |p: &Program| !all_below(&p.node, "consoleIsCRT").is_empty();
+        has_phrase
+            || accept.child_named("identifier").is_some_and(|n| is_screen(&n))
+            || std::iter::successors(Some(self.id), |&id| programs[id].parent).any(|id| is_console(&programs[id]))
+    }
+
+    /// The use of an index-name by a statement which names it.
+    fn index_name(&mut self, program: ProgramId, index: usize, node: &Rc<Tree>, place: Place, certain: bool) {
+        // SEARCH ALL ignores the value from before, also where its condition names the index (HRLHLHPDFC01).
+        let path = path(node);
+        let is_of_search_all = || match path.first().filter(|s| s.is_node_named("searchStatement") && has_keyword(s, "ALL")) {
+            Some(s) => self.searched_index(s, false) == Some((program, index)),
+            None => false,
+        };
+        if place.step.is_none() || is_of_search_all() {
+            return;
+        }
+        let (mut access, mut may_keep) = (if certain { access(node) } else { Access::Any }, false);
+        if let Some(always) = place.varied.filter(|_| access == Access::Write) {
+            (access, may_keep) = (Access::Update, !always);
+        }
+        self.push_index(program, index, access, node, (place.step, false, may_keep));
+    }
+
+    fn push_index(&mut self, program: ProgramId, item: usize, access: Access, node: &Rc<Tree>, (step, implicit, may_keep): (Option<StepId>, bool, bool)) {
+        self.of_indexes.push((program, Use { item, access, node: node.clone(), program: self.id, step, implicit, may_keep, argument: None, in_out: false, new_address: None }));
+    }
+
+    /// The index-name which a SEARCH uses for its table: the first one of the table, or that after VARYING if it is one of the
+    /// table (HRLHLHPDFC01), where `but_named` gives none, as the statement names it itself.
+    fn searched_index(&self, search: &Rc<Tree>, but_named: bool) -> Option<(ProgramId, usize)> {
+        let target = |n: &Rc<Tree>| match self.references.get(&Rc::as_ptr(&first_below(n, "dataName")?)) {
+            Some(Outcome::Resolved(t)) => Some(*t),
+            _ => None,
+        };
+        let mut names = search.children_named("identifier").into_iter();
+        let table = target(&names.next()?)?;
+        let Definition::Item(item) = table.definition else { return None };
+        let indexes = &self.model.programs[table.program].indexes;
+        let varied = names.next().and_then(|n| target(&n)).and_then(|t| match t.definition {
+            Definition::Index(i) if t.program == table.program && indexes[i].item == item => Some((t.program, i)),
+            _ => None,
+        });
+        match varied {
+            Some(_) if but_named => None,
+            Some(x) => Some(x),
+            None => indexes.iter().position(|x| x.item == item).map(|i| (table.program, i)),
+        }
+    }
+
+    /// The index-name of the table of a SEARCH: it goes up, or gets the place which SEARCH ALL finds.
+    fn searched(&mut self, t: Target, node: &Rc<Tree>, step: Option<StepId>) {
+        let path = path(node);
+        let Some(search) = path.first().filter(|s| s.is_node_named("searchStatement")) else { return };
+        let is_table = path.get(1).is_some_and(|n| n.is_node_named("identifier") && !keywords_before(search, n).contains(" VARYING"));
+        // Not one of its subscripts.
+        let is_named = || first_below(&path[1], "dataName").is_some_and(|n| Rc::ptr_eq(&n, node));
+        if !is_table || !is_named() || !matches!(t.definition, Definition::Item(_)) {
+            return;
+        }
+        if let Some((program, index)) = self.searched_index(search, true) {
+            let access = if has_keyword(search, "ALL") { Access::Write } else { Access::Update };
+            self.push_index(program, index, access, node, (step, true, false));
+        }
+    }
+
     fn push(&mut self, t: Target, access: Access, node: &Rc<Tree>, step: Option<StepId>, implicit: bool) {
         let item = match t.definition {
             Definition::Item(i) => i,
@@ -782,7 +969,7 @@ impl<'a> Finder<'a> {
 
 /// `COMPUTE X = X + 1` is an update, as `ADD 1 TO X` is. But in
 /// `COMPUTE X Y = X + 1` the value of X is used for more than that.
-fn counters(uses: &mut Vec<Use>, from: usize) {
+pub(crate) fn counters(uses: &mut Vec<Use>, from: usize) {
     let mut by_step: HashMap<(ProgramId, StepId), Vec<usize>> = HashMap::new();
     for (i, u) in uses.iter().enumerate().skip(from) {
         if let Some(step) = u.step {
@@ -950,6 +1137,23 @@ fn member_after(name: &Rc<Tree>) -> Option<Rc<Tree>> {
 
 /// How the statement it is in uses a name.
 pub(crate) fn access(node: &Rc<Tree>) -> Access {
+    decided(node).unwrap_or(Access::Any)
+}
+
+/// The kind of the statement and its part, as nodes of the grammar, where nothing here says how it uses the name, so that
+/// [`access`] is `Any` for that reason alone. Each is a line of `tests/reads/any.tsv` of cobaltite-cli (design/reads.md).
+pub fn undecided(node: &Rc<Tree>) -> Option<(String, String)> {
+    let path = path(node);
+    // What these do with a name `embedded` says.
+    if path.first().is_some_and(|s| ["execSQLStatement", "execCICSStatement", "execHTMLStatement"].iter().any(|e| s.is_node_named(e))) {
+        return None;
+    }
+    let name = |i: usize| path.get(i).and_then(|n| n.name()).unwrap_or_default().to_string();
+    (!path.is_empty() && decided(node).is_none()).then(|| (name(0), name(1)))
+}
+
+/// `None` where nothing here says it.
+fn decided(node: &Rc<Tree>) -> Option<Access> {
     use Access::*;
     let path = path(node);
     let names: Vec<&str> = path.iter().map(|n| n.name().unwrap_or_default()).collect();
@@ -957,7 +1161,7 @@ pub(crate) fn access(node: &Rc<Tree>) -> Access {
     // [MF] What `::` is applied to is only read, whatever is done with the member: the reference OB in
     // `SET OB::P TO 5` (GUID-DC9A6B61) and in `P OF OB`.
     if names.iter().rev().nth(1) == Some(&"qualifier") || member_after(node).is_some() {
-        return Read;
+        return Some(Read);
     }
     // [MF] So are the subscripts after it. Whether the parentheses have subscripts or arguments, which can be given a value,
     // depends on what the name before them is: `Finder::is_method_argument`.
@@ -967,33 +1171,33 @@ pub(crate) fn access(node: &Rc<Tree>) -> Access {
         let is_passed = words.iter().any(|t| t.text().eq_ignore_ascii_case("REFERENCE") || t.text().eq_ignore_ascii_case("OUTPUT"));
         let has = |wanted: &[&str]| after.iter().any(|n| wanted.contains(n));
         if has(&["lengthOf", "byteLengthOf"]) && measures(node) {
-            return Length;
+            return Some(Length);
         }
-        return if has(&["addressOf", "pointedAt"]) || is_passed && !has(&VALUES) { Any } else { Read };
+        return Some(if has(&["addressOf", "pointedAt"]) || is_passed && !has(&VALUES) { Any } else { Read });
     }
     if measures(node) {
-        return Length;
+        return Some(Length);
     }
     if within(&["addressOf", "pointedAt"]) {
-        return Any;
+        return Some(Any);
     }
     // What the grammar says, if it does. Not for what is in a subscript and the like.
     if let Some(i) = path.iter().rposition(|n| n.access().is_some()) {
         let is_value = names[i + 1..].iter().any(|n| VALUES.contains(n));
-        return if is_value { Read } else { path[i].access().unwrap_or(Any) };
+        return Some(if is_value { Read } else { path[i].access().unwrap_or(Any) });
     }
-    let [kind, top, ..] = names.as_slice() else { return Any };
+    let [kind, top, ..] = names.as_slice() else { return None };
     let (kind, top, second) = (*kind, *top, names.get(2).copied().unwrap_or_default());
     let s = &path[0];
     if is_corresponding(&path) {
-        return Any; // It depends on the other group, which is not known.
+        return Some(Any); // It depends on the other group, which is not known.
     }
     if kind == "performStatement" {
-        return match top {
+        return Some(match top {
             _ if within(&["from", "by", "until", "times", "subscript", "referenceModifier"]) => Read,
             "varying" => Write,
-            _ => Any,
-        };
+            _ => return None,
+        });
     }
     if kind == "enterStatement" {
         // By reference, unless it is an expression.
@@ -1001,16 +1205,16 @@ pub(crate) fn access(node: &Rc<Tree>) -> Access {
             let parts: Vec<Rc<Tree>> = n.children().into_iter().filter(|c| c.is_node()).collect();
             n.is_node_named("arithmeticExpression") && matches!(parts.as_slice(), [p] if p.is_node_named("identifierAtom"))
         };
-        return match path.iter().find(sole) {
+        return Some(match path.iter().find(sole) {
             Some(_) if !within(&["subscript", "referenceModifier"]) => Any,
             _ if within(&["arithmeticExpression"]) => Read,
             _ => Write,
-        };
+        });
     }
     if within(&VALUES) {
-        return Read;
+        return Some(Read);
     }
-    match (kind, top) {
+    Some(match (kind, top) {
         ("moveStatement", "sending") => Read,
         ("moveStatement", "identifier") => Write,
         ("addStatement" | "subtractStatement" | "multiplyStatement" | "divideStatement", _) => match top {
@@ -1019,12 +1223,16 @@ pub(crate) fn access(node: &Rc<Tree>) -> Access {
             _ => Read,
         },
         ("computeStatement", "qualifiedDataName" | "managedExpression") => Write,
-        ("acceptStatement", "acceptFromOther") if second != "identifier_format2" => Read,
+        ("acceptStatement", "acceptFromOther") if path.get(2).is_some_and(|n| keywords_before(&path[1], n).contains(" FROM")) => Read,
         ("acceptStatement", "acceptScreenFormat") if second != "identifier" => Read,
         ("acceptStatement", "acceptScreenFormat") if says(&path[1], "UPDATE") => ReadWrite,
         ("acceptStatement", "acceptFromWindow") => Any,
         ("acceptStatement", _) => Write,
         ("displayStatement", "identifier") => Read,
+        // [MF] The handle of a window, which POP-UP sets and CLOSE WINDOW takes; the other phrases have values
+        // (BKUIUIWNSYS003F002 and BKUIUIWNSYS003F003 of Visual COBOL 11.0).
+        ("displayStatement", "displayWindow") => if within(&["windowPopUp"]) { Write } else { Read },
+        ("closeStatement", "closeWindow") => Read,
         ("displayStatement", "positionSpecification" | "dtAtPositioning" | "dtLineColPositioning" | "screenEntryPhrase") => Read,
         ("callStatement", "programName") | ("cancelStatement" | "chainStatement" | "exhibitStatement", "identifier") => Read,
         ("callStatement", "using") if matches!(second, "byContent" | "byValue") => Read,
@@ -1032,7 +1240,7 @@ pub(crate) fn access(node: &Rc<Tree>) -> Access {
         ("initializeStatement", "identifier") => Write,
         ("initializeStatement", "replacing") => Read,
         ("inspectStatement", "identifier") if s.has_child("convertingPhrase") || s.has_child("replacingPhrase") => Update,
-        ("inspectStatement", "tallyingPhrase") if second == "qualifiedDataName" => Update,
+        ("inspectStatement", "tallyingPhrase") if matches!(second, "qualifiedDataName" | "identifier") => Update,
         ("inspectStatement", _) => Read,
         ("stringStatement", "identifier") => match keywords_before(s, &path[1]).as_str() {
             k if k.contains(" POINTER") => ReadWrite,
@@ -1051,10 +1259,10 @@ pub(crate) fn access(node: &Rc<Tree>) -> Access {
             match after.into_iter().find_map(|c| c.name().filter(|n| matches!(*n, "to" | "up" | "down")).map(String::from)) {
                 Some(n) if n == "to" => Write,
                 Some(_) => Update,
-                None => Any,
+                None => return None,
             }
         }
-        ("readStatement", "identifier_format2") | ("returnStatement", "into") => Write,
+        ("readStatement", "identifier_format2" | "identifier") | ("returnStatement", "into") => Write,
         ("readStatement", "qualifiedDataName") => Read,
         // [MF] START of a thread gives the handle and the return code (fku0q6E4gsbdnxs7LoAIHg, VC 11.0 en).
         ("startStatement", "startThread") => match path.get(2).map(|n| keywords_before(&path[1], n)) {
@@ -1073,7 +1281,10 @@ pub(crate) fn access(node: &Rc<Tree>) -> Access {
         ("sortStatement" | "mergeStatement", "key") => Read,
         ("receiveStatement", "identifier") if s.has_child("cdName") => Write,
         ("sendStatement", "identifier") if keywords_before(s, &path[1]).contains(" RECEIVING") => Write,
-        ("sendStatement", "identifier" | "dataName") => Read,
+        // The number of lines after ADVANCING is an `integer`.
+        ("sendStatement", "identifier" | "dataName" | "integer") => Read,
+        // The password after KEY.
+        ("enableStatement" | "disableStatement", "identifier") => Read,
         ("writeStatement" | "rewriteStatement" | "releaseStatement", "identifier") => Read,
         ("examineStatement", "identifier") if has_keyword(s, "REPLACING") => Update,
         ("examineStatement", "identifier") => Read,
@@ -1101,14 +1312,32 @@ pub(crate) fn access(node: &Rc<Tree>) -> Access {
             }
         }
         ("goToStatement", "dependingOn") => Read,
+        // The pointer of RETURNING, and the value of TO. An item which is allocated gets an address.
+        // [MF] DECLARE sets the items it declares to the value after = (GUID-A509BE56 of Visual COBOL 9.0).
+        ("declareStatement", "dataName") => Write,
+        ("declareStatement", _) => Read,
+        ("allocateStatement", _) => match keywords_before(s, &path[1]).as_str() {
+            k if k.contains(" RETURNING") => Write,
+            k if k.ends_with(" TO") => Read,
+            _ => Any,
+        },
+        // A pointer is taken, and is then NULL (Enterprise COBOL 6.4 Language Reference SC27-8713-03, p. 345); after ADDRESS OF
+        // it is the address of the item, and not its value.
+        ("freeStatement", _) if !follows_address(s, &path[1]) => Update,
         ("execDLIStatement", _) => match names.get(3).copied().unwrap_or_default() {
             "into" => Write,
             "from" | "using" | "segment" | "where" => Read,
-            _ => Any,
+            // The key feedback area is set, and lengths are only read (IMS 10 Application Programming Guide
+            // SC18-9698-01, pp. 305, 326, 327).
+            _ => match path.get(2).and_then(|o| o.child_named("optionName")).map(|n| n.all_text().trim().to_uppercase()).as_deref() {
+                Some("KEYFEEDBACK") => Write,
+                Some("FEEDBACKLEN" | "SEGLENGTH" | "LENGTH" | "KEYS") => Read,
+                _ => return None,
+            },
         },
         ("exitStatement" | "gobackStatement" | "stopStatement", _) => Read,
-        _ => Any,
-    }
+        _ => return None,
+    })
 }
 
 /// The word which tells how INVOKE takes the operand `node`: the last of these before it.
@@ -1120,20 +1349,35 @@ fn invoke_phrase(statement: &Rc<Tree>, node: &Rc<Tree>) -> Option<&'static str> 
     keywords_before(statement, node).split(' ').rev().find_map(|w| WORDS.into_iter().find(|k| *k == w))
 }
 
-/// Whether a name comes after LENGTH OF.
+/// Whether a function gives the length of its argument, which it does not read (HRLHLHPDF70O).
+fn is_length_function(function: &Rc<Tree>) -> bool {
+    let at = usize::from(function.is_node_named("function"));
+    let words = function.tokens_after_preprocessing();
+    let name = words.iter().filter(|t| counts(t)).nth(at);
+    name.is_some_and(|t| ["LENGTH", "BYTE-LENGTH"].iter().any(|w| t.text().eq_ignore_ascii_case(w)))
+}
+
+/// Whether the length of an item is that of its value: it or an item in it has DYNAMIC LENGTH.
+fn has_dynamic_length(p: &Program, item: ItemId) -> bool {
+    p.items[item].node.has_child("dynamicLengthClause") || p.items[item].children.iter().any(|&c| has_dynamic_length(p, c))
+}
+
+/// Whether a name comes after LENGTH OF, or is the argument of FUNCTION LENGTH or BYTE-LENGTH.
 pub(crate) fn measures(node: &Rc<Tree>) -> bool {
     let mut at = node.clone();
     while let Some(parent) = at.parent().filter(|p| !p.is_node_named("statement")) {
         match parent.name().unwrap_or_default() {
             "subscript" | "referenceModifier" => return false,
             "lengthOf" | "byteLengthOf" => return true,
+            // An item in the argument of another function in it is read.
+            "function" | "functionWithoutKeyword" => return is_length_function(&parent),
             // [RM] COUNT OF, MAX-VALUE OF and the like tell of the description of the item, not of its value
             // (RM/COBOL Language Reference Manual, second edition, pp. 14-21).
             "rmSpecialRegister" => return true,
             _ => {}
         }
         let words = keywords_before(&parent, &at);
-        if at.is_node_named("identifier") && ["LENGTH", "LENGTH OF", "BYTE-LENGTH", "BYTE-LENGTH OF"].iter().any(|w| words.ends_with(&format!(" {w}"))) {
+        if at.is_node_named("identifier") && ["LENGTH", "LENGTH OF", "LENGTH IN", "BYTE-LENGTH", "BYTE-LENGTH OF"].iter().any(|w| words.ends_with(&format!(" {w}"))) {
             return true;
         }
         at = parent;
@@ -1159,6 +1403,22 @@ pub(crate) fn keywords_before(statement: &Rc<Tree>, node: &Rc<Tree>) -> String {
         }
     }
     out
+}
+
+/// Whether a name of FREE comes after ADDRESS OF.
+fn follows_address(statement: &Rc<Tree>, node: &Rc<Tree>) -> bool {
+    let mut is_address = false;
+    for c in statement.children() {
+        if Rc::ptr_eq(&c, node) {
+            return is_address;
+        }
+        match c.token().filter(|t| counts(t)) {
+            Some(t) => is_address = t.text().eq_ignore_ascii_case("ADDRESS") || is_address && t.text().eq_ignore_ascii_case("OF"),
+            None if c.is_node() => is_address = false,
+            None => {}
+        }
+    }
+    false
 }
 
 /// The keyword right after a node of a statement, if one is.
@@ -1561,8 +1821,8 @@ impl<'a> Judge<'a> {
         let Some(statement) = path.first() else { return false };
         match statement.name().unwrap_or_default() {
             "moveStatement" | "performStatement" | "setStatement" => true,
-            // FILLER keeps its value.
-            "initializeStatement" => !self.p.items[w.item].is_group() && !statement.has_child("replacing"),
+            // FILLER keeps its value. With REPLACING only the items of its categories are written.
+            "initializeStatement" => !self.p.items[w.item].is_group(),
             kind => ARITHMETIC.contains(&kind) && !self.may_keep_target(statement, kind),
         }
     }
@@ -1615,7 +1875,7 @@ impl<'a> Judge<'a> {
         let is_all = match (u.access, kind.as_str()) {
             (Access::Any | Access::Length, _) => false,
             _ if is_number => true,
-            (Access::Read, "displayStatement") => true,
+            (Access::Read, "displayStatement" | "exhibitStatement") => true,
             // As much as the receiving items can take.
             (Access::Read, "moveStatement") if !is_corresponding(&path) => {
                 let takes_all = |o: &&Use| {

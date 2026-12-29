@@ -1,12 +1,16 @@
 # The places which still ask for the dialect, see dialect_questions.rs. May only get shorter.
 apps/cobaltite-cli/src/detect.rs	name of a dialect compared	2
 apps/cobaltite-cli/src/main.rs	"ISO:	1
-apps/cobaltite-cli/src/main.rs	name of a dialect compared	2
+apps/cobaltite-cli/src/main.rs	match on the name of a dialect	3
+apps/cobaltite-cli/src/main.rs	name of a dialect compared	3
 apps/cobaltite-cli/src/reading.rs	name of a dialect compared	2
+crates/cobaltite-backend/src/session.rs	match on the name of a dialect	1
 crates/cobaltite-interp/src/lib.rs	is_exact	2
 crates/cobaltite-ir/src/arithmetic.rs	is_exact	6
 crates/cobaltite-ir/src/calls.rs	dialect_for_texts	1
+crates/cobaltite-ir/src/calls.rs	match on the name of a dialect	1
 crates/cobaltite-ir/src/conditions.rs	dialect_for_texts	4
+crates/cobaltite-ir/src/conditions.rs	match on the name of a dialect	3
 crates/cobaltite-ir/src/conditions.rs	mf_level	1
 crates/cobaltite-ir/src/conventions.rs	name of a dialect compared	1
 crates/cobaltite-ir/src/environment.rs	is_exact	1
@@ -16,11 +20,13 @@ crates/cobaltite-ir/src/functions.rs	name of a dialect compared	1
 crates/cobaltite-ir/src/lower.rs	dialect_for_texts	1
 crates/cobaltite-ir/src/national.rs	dialect_for_texts	3
 crates/cobaltite-ir/src/national.rs	is_exact	1
+crates/cobaltite-ir/src/national.rs	match on the name of a dialect	1
 crates/cobaltite-ir/src/national.rs	mf_level	1
 crates/cobaltite-ir/src/national.rs	name of a dialect compared	1
 crates/cobaltite-ir/src/operands.rs	is_exact	2
 crates/cobaltite-ir/src/statements.rs	is_exact	1
 crates/cobaltite-ir/src/strings.rs	dialect_for_texts	1
+crates/cobaltite-ir/src/strings.rs	match on the name of a dialect	1
 crates/cobaltite-java/src/functions.rs	is_exact	1
 crates/cobaltite-java/src/numbers.rs	is_exact	2
 crates/cobaltite-java/src/rules.rs	is_exact	1

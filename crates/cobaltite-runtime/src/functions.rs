@@ -216,7 +216,10 @@ pub fn numval(text: &[u8], currency: Option<&[u8]>) -> Option<Decimal> {
 }
 
 fn numval_with(text: &[u8], currency: Option<&[u8]>, most: usize) -> Option<Decimal> {
-    let mut rest = std::str::from_utf8(text).ok()?.trim_matches(' ');
+    // Each byte as a character: a currency string has the bytes of the encoding of the source.
+    let characters = |bytes: &[u8]| bytes.iter().map(|b| char::from(*b)).collect::<String>();
+    let text = characters(text);
+    let mut rest = text.trim_matches(' ');
     let mut negative = None;
     if let Some(r) = rest.strip_prefix(['+', '-']) {
         negative = Some(rest.starts_with('-'));
@@ -235,7 +238,7 @@ fn numval_with(text: &[u8], currency: Option<&[u8]>, most: usize) -> Option<Deci
     }
     let mut digits = rest.to_string();
     if let Some(currency) = currency {
-        digits = rest.strip_prefix(std::str::from_utf8(currency).ok()?).unwrap_or(rest).trim_start_matches(' ').to_string();
+        digits = rest.strip_prefix(characters(currency).as_str()).unwrap_or(rest).trim_start_matches(' ').to_string();
         let (whole, decimals) = digits.split_once('.').unwrap_or((&digits, ""));
         // Each comma between digits (HRLHLHPDF738IMG, HRLHLHPDF739IMG), none after the point.
         if (!whole.is_empty() && whole.split(',').any(str::is_empty)) || decimals.contains(',') {
@@ -322,6 +325,18 @@ pub fn with_points(text: &[u8]) -> Vec<u8> {
         b => *b,
     };
     text.iter().map(other).collect()
+}
+
+/// The text without its commas, and without each point after the first: so GnuCOBOL reads what [`with_points`] gives (measured with
+/// cobc 3.2: with DECIMAL-POINT IS COMMA NUMVAL("1.5") is 15, and NUMVAL("1,234,5") is 1,2345).
+pub fn with_one_point(text: &[u8]) -> Vec<u8> {
+    let mut has_point = false;
+    let stays = |b: &u8| match b {
+        b',' => false,
+        b'.' => !std::mem::replace(&mut has_point, true),
+        _ => true,
+    };
+    text.iter().copied().filter(stays).collect()
 }
 
 /// NUMVAL-F: as [`numval`], but an exponent can come after it. `most`: how many digits

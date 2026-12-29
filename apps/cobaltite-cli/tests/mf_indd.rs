@@ -47,7 +47,8 @@ fn a_long_item_takes_more_records_hrlhlhpdf801() {
     shows(&f, &[read("INDD\"in 4 R\"")], &[], &[], "<abcdefghij><mnop>\n");
 }
 
-/// A line longer than the record, which is refused there, and a last record which is not complete: as READ of a file with these records has them.
+/// A line longer than the record, which is refused there, a last line without its end, and a last record of R which is not complete, for which READ
+/// is not successful with 9/018 (RT018, emrunt of Server Express 2.0): as READ of a file with these records has them.
 #[test]
 fn records_of_other_lengths_are_as_read_has_them_hrcdrhcdir3o() {
     let f = Folder::new("lengths");
@@ -59,10 +60,22 @@ fn records_of_other_lengths_are_as_read_has_them_hrcdrhcdir3o() {
     for program in [with_read("LINE"), with_accept("L")] {
         stops(&f, &[program], &[], "<ab  >\n", "as it is not known what Micro Focus does with a line which is longer than the record");
     }
-    for (kind, letter, bytes, expected) in [("LINE", "L", b"abcd\n\nhi".as_slice(), "<abcd>\n<    >\n<hi  >\n"), ("", "R", b"abcdefghij", "<abcd>\n<efgh>\n<ij  >\n")] {
-        f.write("in", bytes);
-        shows(&f, &[with_read(kind)], &[], &[], expected);
-        shows(&f, &[with_accept(letter)], &[], &[], expected);
+    f.write("in", b"abcd\n\nhi");
+    for program in [with_read("LINE"), with_accept("L")] {
+        shows(&f, &[program], &[], &[], "<abcd>\n<    >\n<hi  >\n");
+    }
+    // The guide has the message.
+    let told = "failed with the status 9/018";
+    for language in ["", "zh/", "ja/"] {
+        let page = Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../../docs/{language}using/file-statuses.md"));
+        assert!(std::fs::read_to_string(&page).unwrap().contains(&format!("`{told}`")), "{}", page.display());
+    }
+    f.write("in", b"abcdefghij");
+    for program in [with_read(""), with_accept("R")] {
+        // It is no end of the file, which UDI078 would accept.
+        for options in [&[][..], &["--unspecified", "UDI078=unguaranteed"]] {
+            stops(&f, std::slice::from_ref(&program), options, "<abcd>\n<efgh>\n", told);
+        }
     }
 }
 
@@ -72,7 +85,7 @@ fn a_missing_file_stops_the_program_hrcdrhcdir3o() {
     let f = Folder::new("missing");
     stops(&f, &[program("P", "INDD\"none\"", THREE, "    DISPLAY 'BEFORE'\n    ACCEPT A\n    DISPLAY 'AFTER'\n    STOP RUN.")], &[], "BEFORE\n", "opening none");
     let text = "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F ASSIGN TO 'other'.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n01 R PIC X.\nWORKING-STORAGE SECTION.\n01 A PIC X.\nPROCEDURE DIVISION.\nDECLARATIVES.\nD SECTION.\n    USE AFTER ERROR PROCEDURE ON INPUT.\n    DISPLAY 'DECLARED'.\nEND DECLARATIVES.\nM SECTION.\n    ACCEPT A\n    DISPLAY 'AFTER'\n    STOP RUN.";
-    stops(&f, &[whole("INDD\"none\"", text)], &["--unspecified", "URR014=unguaranteed"], "", "opening none");
+    stops(&f, &[whole("INDD\"none\"", text)], &[], "", "opening none");
 }
 
 /// UDI078: the end of the file, which no page tells: refused where ACCEPT meets it, by default and where values are measured; with

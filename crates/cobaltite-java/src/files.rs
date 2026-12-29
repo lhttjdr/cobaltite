@@ -28,14 +28,20 @@ use crate::{comments, Translator};
 /// The field with what the policy of the program decides at the points of its files.
 const POINTS: &str = "POINTS_OF_FILES";
 /// Every point which an object of CobolFile or KeyedFile asks for, in the order of the codes.
-const POINTS_OF_OBJECTS: [&str; 21] = [
-    "UFI019", "UFI020", "UFI021", "UFI022", "UFI024", "UFI025", "UFI028", "UFI030", "UFI033", "UFI034", "UFI035", "UFI036", "UFI037", "UFI038",
-    "UFI045", "UFI046", "UFI047", "UFI049", "UFI056", "URR054", "URR055",
+const POINTS_OF_OBJECTS: [&str; 24] = [
+    "UFI009", "UFI019", "UFI020", "UFI021", "UFI022", "UFI024", "UFI025", "UFI028", "UFI030", "UFI033", "UFI034", "UFI035", "UFI036", "UFI037", "UFI038",
+    "UFI045", "UFI046", "UFI047", "UFI049", "UFI055", "UFI056", "UFI061", "URR054", "URR055",
 ];
 /// [MF] The fields with what is decided at UFI039, UFI040 and UFI041, of HOSTFD (HRCDRHCDIR8S, HRLHLHPDFB02).
 pub(crate) const HOSTFD_NOT_OPEN: &str = "POINT_OF_HOSTFD_NOT_OPEN";
 pub(crate) const HOSTFD_AFTER_OPEN: &str = "POINT_OF_HOSTFD_AFTER_OPEN";
 pub(crate) const HOSTFD_REST: &str = "POINT_OF_HOSTFD_REST";
+
+/// [MF, IBM] The field with what is decided at URR061, of operands which share storage.
+pub(crate) const SHARED: &str = "POINT_OF_SHARED_STORAGE";
+
+/// [MF] The same at URR068, of STRING of a part of an item into the item.
+pub(crate) const MOVED_DELIMITER: &str = "POINT_OF_MOVED_DELIMITER";
 
 const WITH_ADVANCING: &str = "whether it is written with ADVANCING";
 
@@ -272,6 +278,12 @@ impl<'a> Translator<'a> {
         decided_by(code, &self.ir.unspecified)
     }
 
+    /// [MF] The statement with which `main` tells the runtime the rules of the numbers of Micro Focus
+    /// (HRLHLHDPF60RS005), with what is decided at the points UAR020 and UAR022.
+    pub(crate) fn micro_focus_numbers(program: &cobaltite_ir::Program) -> Option<String> {
+        (program.rules.surroundings == cobaltite_rules::Surroundings::MicroFocus).then(|| format!("        Cobol.microFocusNumbers({});", points_of_numbers(program)))
+    }
+
     /// [MF] The most that KEYCHECK=ON of the file handler configuration file is for the programs which describe the file: an EXTERNAL one is one
     /// object for all of them.
     pub fn key_check_of_handler(&self, id: FileId) -> cobaltite_runtime::handler::KeyCheck {
@@ -300,16 +312,23 @@ impl<'a> Translator<'a> {
             return POINTS_OF_OBJECTS.to_vec();
         }
         let mut codes = Vec::new();
+        if file.rm_statuses && file.status.is_some() {
+            codes.push(cobaltite_runtime::rm_statuses::NO_COUNTERPART);
+        }
         if Self::can_be_pipe(file) {
             codes.extend(["UFI019", "UFI020", "UFI021", "UFI022"]);
         }
         // The other file which has the path can be of another program, whose description asks for them.
         if matches!(file.mapping, cobaltite_runtime::files::Mapping::MicroFocus { .. }) {
             codes.extend(["UFI024", "UFI025"]);
+            // OPEN in a folder which is not there.
+            codes.push("UFI055");
         }
         codes.extend(self.points_of_keys(id));
         if self.is_lines_of_micro_focus(id) {
             codes.push("UFI046");
+            // REWRITE of a line by a shorter one.
+            codes.push("UFI009");
         }
         if file.keyed.is_none() && self.ir.rules.has_gnucobol_statuses {
             codes.push("UFI049");
@@ -350,6 +369,17 @@ impl<'a> Translator<'a> {
             out.push(format!("    static final String[] {} = {{{}}};", HOSTFD_AFTER_OPEN, self.decided_point("UFI040")));
             out.push("    /** [MF] HOSTFD: UFI041, for the rest of the record area after a shorter record. */".into());
             out.push(format!("    static final String[] {} = {{{}}};", HOSTFD_REST, self.decided_point("UFI041")));
+        }
+        if self.ir.blocks.iter().flat_map(|b| &b.operations).any(|(o, _)| matches!(o, Operation::Shares { .. })) {
+            out.push("    /** URR061: for a statement of which two operands share storage. */".into());
+            out.push(format!("    static final String[] {SHARED} = {{{}}};", self.decided_point("URR061")));
+        }
+        let is_into_itself = |o: &Operation| {
+            matches!(o, Operation::String { items, into, .. } if items.iter().any(|(item, d)| d.is_some() && cobaltite_ir::shared::goes_one_by_one(self.ir, item, into)))
+        };
+        if self.ir.blocks.iter().flat_map(|b| &b.operations).any(|(o, _)| is_into_itself(o)) {
+            out.push("    /** [MF] URR068: for a STRING of a part of an item into the item, whose delimiter the moved characters change. */".into());
+            out.push(format!("    static final String[] {MOVED_DELIMITER} = {{{}}};", self.decided_point("URR068")));
         }
         self.declare_points(out);
         let has_modes = self.ir.rules.closed_files_have_modes && self.has_mode_declaratives();
@@ -415,6 +445,7 @@ impl<'a> Translator<'a> {
                 (true, 0) => ".withStatus()".into(),
                 (true, level) => format!(".withStatus().stopsDespiteStatus({level})"),
             };
+            let status = if file.rm_statuses { status + ".withRmStatuses()" } else { status };
             let whole = if file.organization == Organization::Fixed && !is_printed_elsewhere && file.keyed.is_none() && self.ir.rules.keeps_rest_of_area() {
                 ".onlyWhole()"
             } else {
@@ -485,6 +516,11 @@ impl<'a> Translator<'a> {
             );
             let points = if self.points_of(id).is_empty() { String::new() } else { format!(".decidedBy({POINTS})") };
             let made = made + &points;
+            // [MF] An OPEN of a file which is open already, where a USE for a mode can be needed (X3.23-1985, VII-51).
+            let made = match self.ir.rules.lines_of_micro_focus && (self.has_mode_declaratives() || external.is_some()) {
+                true => format!("{made}.asksForSecondOpen({})", self.decided_point("UFI044")),
+                false => made,
+            };
             // [MF] What an OPEN does while another file of the run unit has the path open (`one_path` of cobaltite-runtime).
             let made = match file.mapping {
                 Mapping::MicroFocus { version, .. } => {
@@ -639,7 +675,9 @@ impl<'a> Translator<'a> {
     /// Sets the item with the FILE STATUS, if there is one.
     pub fn set_status(&mut self, file: FileId) -> Result<()> {
         let Some(status) = &self.ir.files[file].status else { return Ok(()) };
-        let value = format!("{}.status()", self.fields.files[file]);
+        // [MF] FILETYPE"21": the statuses of RM/COBOL (BKCGCGRMSCS003).
+        let shown = if self.ir.files[file].rm_statuses { "rmStatus" } else { "status" };
+        let value = format!("{}.{shown}()", self.fields.files[file]);
         let code = self.put_bytes(status, &value)?;
         self.method.line(code + ";");
         Ok(())
@@ -680,7 +718,10 @@ impl<'a> Translator<'a> {
                 }
                 _ => String::new(),
             };
-            let paged = if is_open { self.paged(file)? } else { String::new() };
+            let paged = match self.paged(file)? {
+                Some(paged) if is_open => paged + ".",
+                _ => String::new(),
+            };
             self.method.line(format!("{file_code}.{}{paged}{no_rewind}{locking}{method}();", self.declaring(file)));
             self.set_status(file)?;
             if self.declares(file) {
@@ -705,18 +746,52 @@ impl<'a> Translator<'a> {
         Ok(())
     }
 
-    /// `paged(...).`, with the values which LINAGE has now, before OPEN and
-    /// WRITE. Nothing without LINAGE.
-    fn paged(&mut self, file: FileId) -> Result<String> {
+    /// Before a WRITE to a file with LINAGE: if it goes to the next page, the file gets the values which LINAGE has now. Only then
+    /// must they be known and not have undefined bytes (`undefined::page_uses`). Gives the lines which it advances by, where they
+    /// are worked out here and not in the call.
+    fn next_page(&mut self, file: FileId, advance: Option<&Advance>) -> Result<Option<String>> {
+        let Some(paged) = self.paged(file)? else { return Ok(None) };
         let ir = self.ir;
-        let Some(l) = &ir.files[file].linage else { return Ok(String::new()) };
+        let name = self.fields.files[file].clone();
+        let mut lines = None;
+        let by = match advance {
+            None => "1".to_string(),
+            Some(Advance::Page) => String::new(),
+            Some(Advance::Lines(n)) => {
+                // A function is called once.
+                if !matches!(n, Expression::Item(_) | Expression::Number(_)) {
+                    lines = Some(format!("{name}.advancing()"));
+                }
+                self.integer(n)?.code
+            }
+        };
+        self.method.open(&format!("if ({name}.turnsPage({by}))"));
+        if self.tracks_undefined() {
+            for line in self.check_places(&cobaltite_ir::undefined::page_uses(&ir.files[file]))? {
+                self.method.line(line);
+            }
+        }
+        if self.tracks_unknown() {
+            for line in self.check_known_places(&cobaltite_ir::unknown::page_places(&ir.files[file]))? {
+                self.method.line(line);
+            }
+        }
+        self.method.line(format!("{name}.{paged};"));
+        self.method.close("");
+        Ok(lines)
+    }
+
+    /// `paged(...)`, with the values which LINAGE has now, for the page which OPEN or WRITE begins. Nothing without LINAGE.
+    fn paged(&mut self, file: FileId) -> Result<Option<String>> {
+        let ir = self.ir;
+        let Some(l) = &ir.files[file].linage else { return Ok(None) };
         let mut all = vec![self.page_number(&l.lines)?];
         if let Some(footing) = &l.footing {
             all.push(self.page_number(footing)?);
         }
         all.push(self.page_number(&l.top)?);
         all.push(self.page_number(&l.bottom)?);
-        Ok(format!("paged({}).", all.join(", ")))
+        Ok(Some(format!("paged({})", all.join(", "))))
     }
 
     /// One of the values of LINAGE. One which is not an integer makes the
@@ -744,7 +819,11 @@ impl<'a> Translator<'a> {
         let code = self.fields.files[file].clone();
         Ok(match &self.ir.files[file].assigned {
             name @ Operand::Item(_) => {
-                let chars = self.text(name, 1)?.code;
+                let mut chars = self.text(name, 1)?.code;
+                // [MF] DISK FROM: while the item is all spaces, the name after SELECT (HRLHLHPDF209).
+                if let Some(other) = &self.ir.files[file].if_blank {
+                    chars = format!("Cobol.namedOr({chars}, {})", quoted(other));
+                }
                 format!("{code}.named({})", self.name_in_item(&chars, crate::encoded::Named::File, &self.ir.files[file].name)?)
             }
             // On UNIX its bytes go to the file system, which `Cobol.toSystem` checks: see `encoded.rs`. In ISO-2022-JP a
@@ -981,7 +1060,7 @@ impl<'a> Translator<'a> {
                 return Ok(());
             }
             let size = self.ir.files[file].record.size;
-            let name = &self.fields.files[file];
+            let name = self.fields.files[file].clone();
             let text = match from {
                 _ if has_length => Text {
                     code: format!("Cobol.strip({name}.whole({text}))"),
@@ -992,7 +1071,8 @@ impl<'a> Translator<'a> {
                 Operand::Item(p) if p.cut.is_some() => self.text_of(p)?,
                 _ => Text::of(text.to_string(), size),
             };
-            let text = self.read_into(from, to, text)?;
+            let length = has_length.then(|| format!("Math.min({name}.length(), {size})"));
+            let text = self.read_into(from, to, text, length)?;
             let code = self.moved_text(text, to)?;
             self.method.line(code + ";");
         }
@@ -1073,10 +1153,7 @@ impl<'a> Translator<'a> {
                     }
                 }
                 None if self.has_whole_area(description) => {
-                    let size = match &record.cut {
-                        Some(cut) => self.length_after(0, record, cut)?,
-                        None => record.size.to_string(),
-                    };
+                    let size = self.length_now(record)?;
                     text = self.area_text(file)?;
                     if description.is_for_sort { String::new() } else { format!("withLength({size}).") }
                 }
@@ -1102,12 +1179,29 @@ impl<'a> Translator<'a> {
                 _ if is_short => format!("Cobol.pad({}, {})", text.code, record.size),
                 _ => text.full,
             };
+            if let Some(text) = &printed {
+                self.method.line(format!("Cobol.noted({});", crate::encoded::quoted_text(text)));
+            }
+            let lines = match o {
+                Operation::Write { advance, .. } => self.next_page(file, advance.as_ref())?,
+                _ => None,
+            };
             let call = match o {
                 Operation::Write { advance: Some(a), before, .. } => {
                     let when = if *before { "Before" } else { "After" };
                     match a {
                         Advance::Page => format!("write{when}Page({code})"),
-                        Advance::Lines(n) => format!("write{when}({}, {code})", self.integer(n)?.code),
+                        Advance::Lines(n) => {
+                            let lines = match lines {
+                                Some(lines) => lines,
+                                None => self.integer(n)?.code,
+                            };
+                            // [MF] For 0 lines, and for more than 1 on Windows, the file asks at the point when it happens.
+                            match *before && description.organization == Organization::Lines {
+                                true => format!("writeBefore({lines}, {code}, new String[] {{{}}})", self.decided_point("UFI042")),
+                                false => format!("write{when}({lines}, {code})"),
+                            }
+                        }
                     }
                 }
                 Operation::Write { .. } if description.organization == Organization::Print && self.ir.rules.writes_without_line => {
@@ -1125,11 +1219,7 @@ impl<'a> Translator<'a> {
                 return self.write_by_key(s, o, &length, &call, clear.as_deref());
             }
             let name = self.fields.files[file].clone();
-            if let Some(text) = printed {
-                self.method.line(format!("Cobol.noted({});", crate::encoded::quoted_text(&text)));
-            }
-            let paged = if matches!(o, Operation::Write { .. }) { self.paged(file)? } else { String::new() };
-            self.method.line(format!("{name}.{}{paged}{length}{call};", self.declaring(file)));
+            self.method.line(format!("{name}.{}{length}{call};", self.declaring(file)));
             if let Some(pieces) = &clear {
                 let goes_on = self.ir.files[file].status.is_some() || self.declares(file);
                 let kept = format!("{name}.leavesRecordArea()");
@@ -1178,14 +1268,38 @@ impl<'a> Translator<'a> {
     }
 }
 
-/// The code of a point, whether it is accepted, and the text, as `policy` decides it when the program is translated: three strings of Java.
-fn decided_by(code: &str, policy: &cobaltite_rules::unspecified::Policy) -> String {
+/// The code of a point, whether it is accepted, and the text, as `policy` decides it when the program is translated.
+pub(crate) fn decision(code: &str, policy: &cobaltite_rules::unspecified::Policy) -> [String; 3] {
     use cobaltite_rules::unspecified::{registry, Decision};
     let (is_accepted, text) = match registry().decide(code, policy) {
         Decision::Accept { notice, .. } => ("accept", notice.text),
         Decision::Refuse(r) => ("refuse", r.text),
     };
+    [code.to_string(), is_accepted.to_string(), text]
+}
+
+/// The same as three strings of Java.
+fn decided_by(code: &str, policy: &cobaltite_rules::unspecified::Policy) -> String {
+    let [code, is_accepted, text] = decision(code, policy);
     format!("\"{code}\", \"{is_accepted}\", {}", crate::encoded::quoted_text(&text))
+}
+
+/// [MF] What the program decides at the points UAR020 and UAR022, as two arrays of Java.
+fn points_of_numbers(program: &cobaltite_ir::Program) -> String {
+    let decided = |code| decided_by(code, &program.unspecified);
+    format!("new String[] {{{}}}, new String[] {{{}}}", decided("UAR020"), decided("UAR022"))
+}
+
+/// [MF] The statement with which a program takes its own decisions at those points, and the end of the block around the
+/// others, if some program of the run decides otherwise: the policy is that of the source file of the statement.
+pub(crate) fn takes_points_of_numbers(world: &crate::calls::World, id: usize) -> Option<(String, [String; 3])> {
+    let is_mf = world.all.iter().any(|(_, l)| l.rules.surroundings == cobaltite_rules::Surroundings::MicroFocus);
+    let own = points_of_numbers(&world.all[id].1);
+    if !is_mf || world.all.iter().all(|(_, l)| points_of_numbers(l) == own) {
+        return None;
+    }
+    let after = ["        } finally {".into(), "            Cobol.pointsOfNumbersAgain(numbers$);".into(), "        }".into()];
+    Some((format!("        String[][] numbers$ = Cobol.pointsOfNumbers({own});"), after))
 }
 
 /// The method which reads the file handler configuration file, see [`handler_method`].
@@ -1219,12 +1333,12 @@ pub(crate) fn reads_no_handler_file(world: &crate::calls::World, id: usize) -> O
     Some((format!("        boolean isFirst$ = Cobol.HANDLED.add(\"{class}\");"), after))
 }
 
-/// [MF] The method which reads the file handler configuration file when the run starts, and refuses it for the indexed files which some statement
-/// of the programs opens, before anything runs (HRFLRHEXFH15, HRFLRHEXFH1C, HRFLRHEXFH26). A program which Java code starts without a main
+/// [MF] The method which reads the file handler configuration file when the run starts, and refuses it for the files which some statement
+/// of the programs opens, before anything runs (HRFLRHEXFH15, HRFLRHEXFH1C, HRFLRHEXFH26, GUID-D5474B13). A program which Java code starts without a main
 /// calls it too, and one which another program called finds that the files were checked. It is once in the classes, with the files of all programs:
 /// those of another translation have their own.
 pub(crate) fn handler_method(world: &crate::calls::World, id: usize) -> Vec<String> {
-    use cobaltite_runtime::handler::{Directive, KeyCheck};
+    use cobaltite_runtime::handler::{Directive, FileKind, KeyCheck, LINES_OF_RM};
     if !has_handler_method(world, id) || !world.all.iter().any(|(_, l)| l.rules.reads_configuration) {
         return Vec::new();
     }
@@ -1257,12 +1371,22 @@ pub(crate) fn handler_method(world: &crate::calls::World, id: usize) -> Vec<Stri
             KeyCheck::Untold => "UNTOLD",
             KeyCheck::Wins => "WINS",
         };
+        let kind = match f.kind {
+            FileKind::Fixed => "FIXED",
+            FileKind::Varying => "VARYING",
+            FileKind::Lines => "LINES",
+            FileKind::Printed => "PRINTED",
+            FileKind::Relative => "RELATIVE",
+            FileKind::Indexed => "INDEXED",
+        };
+        let is_indexed = f.kind == FileKind::Indexed;
         let point = |is_asked: bool, code: &str| if is_asked { format!("new String[] {{{}}}", decided_by(code, &p.unspecified)) } else { "null".into() };
         out.push(format!(
-            "            new KeyedFile.Handled({}, KeyedFile.Directive.{directive}, {}, KeyedFile.KeyCheck.{key_check}, {}){}",
+            "            new KeyedFile.Handled({}, KeyedFile.FileKind.{kind}, {}, KeyedFile.Directive.{directive}, {}, KeyedFile.KeyCheck.{key_check}, {}){}",
             crate::encoded::quoted_text(&p.files[f.file].name),
-            point(f.directive == Directive::Untold, "UFI050"),
-            point(f.key_check == KeyCheck::Untold, "UFI051"),
+            point(matches!(f.kind, FileKind::Lines | FileKind::Printed), LINES_OF_RM),
+            point(is_indexed && f.directive == Directive::Untold, "UFI050"),
+            point(is_indexed && f.key_check == KeyCheck::Untold, "UFI051"),
             if i + 1 < files.len() { "," } else { ");" }
         ));
     }

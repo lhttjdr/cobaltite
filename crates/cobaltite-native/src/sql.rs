@@ -56,17 +56,18 @@ pub type SqlLocate = unsafe extern "C" fn(*mut Ctx, *const u8, u32, bool, u64, b
 pub(crate) enum Spot {
     Given { index: u32, occurrence: Option<u64> },
     /// `step`: one of a table, which [`Memory::table`] gave: the bytes from one to the next, how
-    /// many there are, and which it is, from 1. `ptr` is where the first one is.
-    At { ptr: usize, size: usize, kind: Kind, name: String, step: Option<(usize, u64, u64)> },
+    /// many there are, and which it is, from 1. `ptr` is where the first one is. `held`: the number of one which
+    /// [`Memory::lasting`] gave, by which `Addresses::storage_at` tells whether its storage is still there.
+    At { ptr: usize, size: usize, kind: Kind, name: String, step: Option<(usize, u64, u64)>, held: Option<u64> },
 }
 
 impl Occurrence for Spot {
     fn occurrence(&self, n: u64) -> Spot {
         match self {
             Spot::Given { index, .. } => Spot::Given { index: *index, occurrence: Some(n) },
-            Spot::At { ptr, size, kind, name, step } => {
+            Spot::At { ptr, size, kind, name, step, held } => {
                 let step = step.map(|(stride, count, _)| (stride, count, n));
-                Spot::At { ptr: *ptr, size: *size, kind: kind.clone(), name: name.clone(), step }
+                Spot::At { ptr: *ptr, size: *size, kind: kind.clone(), name: name.clone(), step, held: *held }
             }
         }
     }
@@ -102,6 +103,9 @@ impl Storage<'_> {
 
     /// Where a place is, as the interpreter's `range` finds it.
     fn find(&self, s: &Spot) -> Result<(*mut u8, usize), Wrong> {
+        if let Spot::At { held: Some(number), name, .. } = s {
+            self.addresses.storage_at(*number, name)?;
+        }
         match s {
             Spot::At { ptr, size, step: None, .. } => Ok((*ptr as *mut u8, *size)),
             Spot::At { ptr, size, name, step: Some((stride, count, n)), .. } => {
@@ -142,7 +146,11 @@ impl Memory for Storage<'_> {
     }
 
     fn size(&self, p: &Spot) -> Result<usize, Wrong> {
-        Ok(self.find(p)?.1)
+        match p {
+            // Also where its storage is gone, as the interpreter.
+            Spot::At { size, .. } => Ok(*size),
+            Spot::Given { .. } => Ok(self.find(p)?.1),
+        }
     }
 
     fn bytes_part(&self, p: &Spot, offset: usize, length: usize) -> Result<&[u8], Wrong> {
@@ -190,6 +198,14 @@ impl Memory for Storage<'_> {
         Ok(())
     }
 
+    fn mark_not_known_part(&mut self, p: &Spot, offset: usize, length: usize, why: &str) -> Result<(), Wrong> {
+        let (ptr, size) = self.find(p)?;
+        let start = ptr as usize + offset.min(size);
+        // SAFETY: see `cbl_sql`.
+        unsafe { (*self.ctx).undefined.not_known(start..start + length.min(size - offset.min(size)), why) };
+        Ok(())
+    }
+
     fn not_known(&mut self, p: &Spot, why: &str) -> Result<(), Wrong> {
         // Host variables: the code follows only what `cobaltite_ir::unknown::can_arise` tells, and could not tell the program
         // which looks at one.
@@ -219,7 +235,7 @@ impl Memory for Storage<'_> {
         if range.len() < size {
             return Err(Wrong::Text(addresses::fewer_bytes(name, size, range.len())));
         }
-        Ok(Spot::At { ptr: range.start, size, kind, name: name.to_string(), step: None })
+        Ok(Spot::At { ptr: range.start, size, kind, name: name.to_string(), step: None, held: None })
     }
 
     fn at_number_address(&self, address: u64, size: usize, kind: Kind, name: &str) -> Result<Spot, Wrong> {
@@ -227,12 +243,12 @@ impl Memory for Storage<'_> {
         if range.len() < size {
             return Err(Wrong::Text(addresses::fewer_bytes(name, size, range.len())));
         }
-        Ok(Spot::At { ptr: range.start, size, kind, name: name.to_string(), step: None })
+        Ok(Spot::At { ptr: range.start, size, kind, name: name.to_string(), step: None, held: None })
     }
 
     fn lasting(&self, p: &Spot, occurs: Option<u64>) -> Result<Spot, Wrong> {
         // A place of this statement is by its number in it, which is another place in the
-        // next: the place at its address stays, as the storage of the program does not move.
+        // next: the place at its address stays, as the storage of the program does not move. It can be gone.
         let Spot::Given { index, occurrence } = p else { return Ok(p.clone()) };
         let (kind, name) = (self.kind(p).clone(), self.name(p).to_string());
         match (occurrence, occurs) {
@@ -243,25 +259,34 @@ impl Memory for Storage<'_> {
                     0 | 1 => size as usize,
                     _ => self.located(*index, Some(2), false).0 as usize - first as usize,
                 };
-                Ok(Spot::At { ptr: first as usize, size: size as usize, kind, name, step: Some((stride, count, 1)) })
+                let all = first as usize..first as usize + (count.max(1) as usize - 1) * stride + size as usize;
+                Ok(Spot::At { ptr: first as usize, size: size as usize, kind, name, step: Some((stride, count, 1)), held: Some(self.addresses.addresses.hold(all)) })
             }
             _ => {
                 let (ptr, size) = self.find(p)?;
-                Ok(Spot::At { ptr: ptr as usize, size, kind, name, step: None })
+                let held = Some(self.addresses.addresses.hold(ptr as usize..ptr as usize + size));
+                Ok(Spot::At { ptr: ptr as usize, size, kind, name, step: None, held })
             }
+        }
+    }
+
+    fn is_there(&self, p: &Spot) -> bool {
+        match p {
+            Spot::At { held: Some(number), .. } => self.addresses.addresses.is_there(*number),
+            _ => true,
         }
     }
 
     fn part_of(&self, p: &Spot, offset: usize, size: usize, kind: Kind) -> Spot {
         match p {
-            Spot::At { ptr, name, step, .. } => Spot::At { ptr: ptr + offset, size, kind, name: name.clone(), step: *step },
+            Spot::At { ptr, name, step, held, .. } => Spot::At { ptr: ptr + offset, size, kind, name: name.clone(), step: *step, held: *held },
             Spot::Given { .. } => unreachable!("only of a place at an address"),
         }
     }
 
     fn table(&self, p: &Spot, count: u64, size: usize, kind: Kind) -> Spot {
         match p {
-            Spot::At { ptr, name, .. } => Spot::At { ptr: *ptr, size, kind, name: name.clone(), step: Some((size, count, 1)) },
+            Spot::At { ptr, name, held, .. } => Spot::At { ptr: *ptr, size, kind, name: name.clone(), step: Some((size, count, 1)), held: *held },
             Spot::Given { .. } => unreachable!("only of a place at an address"),
         }
     }

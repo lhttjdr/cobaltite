@@ -55,7 +55,7 @@ pub struct PictureSettings {
     /// that is not the symbol itself. The first occurrence of such a symbol in a picture adds the
     /// characters of the string to the size of the item (p. 210 of the Language Reference of
     /// Enterprise COBOL 6.4, HRLHLHPDF40G).
-    pub currency_strings: Vec<(char, String)>,
+    pub currency_strings: Vec<CurrencyString>,
     /// A currency symbol in a picture is only the one of its case: IBM, "Unlike all other PICTURE clause symbols,
     /// currency symbols are case sensitive. For example, 'D' and 'd' specify different currency symbols" (the
     /// CURRENCY SIGN clause, p. 129 of the Language Reference of Enterprise COBOL 6.4). Otherwise a symbol in lower
@@ -67,12 +67,32 @@ pub struct PictureSettings {
     pub currency_rule: Option<String>,
 }
 
+/// A currency symbol with the currency string which it stands for.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CurrencyString {
+    pub symbol: char,
+    pub string: String,
+    /// Its bytes in the encoding of the source, which editing puts in. `None` where they are not known, or where the
+    /// dialect has no page for characters other than ASCII: a picture with the symbol is then refused.
+    pub bytes: Option<Vec<u8>>,
+    /// Why no picture with the symbol has a length that is known, though the bytes are: the point UDT067.
+    pub untold: Option<String>,
+}
+
+impl CurrencyString {
+    /// Whether it has a character of several bytes, so that "the number of characters" which it adds to the size of an
+    /// item (HRLHLHPDF40G) is not the number of its bytes.
+    pub fn is_wide(&self) -> bool {
+        self.bytes.as_ref().is_some_and(|b| b.len() != self.string.chars().count())
+    }
+}
+
 impl PictureSettings {
     /// The currency symbol of `picture` with the currency string of PICTURE SYMBOL which it stands for, if
     /// that is not the symbol itself.
-    pub fn currency_string(&self, picture: &str) -> Option<(char, &str)> {
+    pub fn currency_string(&self, picture: &str) -> Option<&CurrencyString> {
         let upper = picture.to_uppercase();
-        self.currency_strings.iter().find(|(s, _)| upper.contains(s.to_ascii_uppercase())).map(|(s, v)| (*s, v.as_str()))
+        self.currency_strings.iter().find(|s| upper.contains(s.symbol.to_ascii_uppercase()))
     }
 }
 
@@ -177,10 +197,13 @@ impl Picture {
         let positions: usize =
             runs.iter().map(|&(c, n)| match c { 'S' | 'V' | 'P' => 0, 'C' | 'D' => 2 * n, _ => n }).sum();
         // The currency string goes where the first currency symbol is.
-        if let Some((_, s)) = settings.currency_string(&text).filter(|(_, s)| currency_count > 0 && !s.is_ascii()) {
-            return Err(format!("not supported: the picture {text}, whose currency string {s:?} has characters not in ASCII, in which numbers are edited here"));
+        if let Some(why) = settings.currency_string(&text).filter(|_| currency_count > 0).and_then(|s| s.untold.as_ref()) {
+            return Err(why.clone());
         }
-        let string = settings.currency_string(&text).filter(|_| currency_count > 0).map_or(0, |(_, s)| s.chars().count().saturating_sub(1));
+        if let Some(s) = settings.currency_string(&text).filter(|s| currency_count > 0 && s.bytes.is_none()) {
+            return Err(format!("not supported: the picture {text}, whose currency string {:?} has characters not in ASCII, whose bytes are not known here", s.string));
+        }
+        let string = settings.currency_string(&text).filter(|_| currency_count > 0).and_then(|s| s.bytes.as_ref()).map_or(0, |b| b.len().saturating_sub(1));
         p.positions = (positions + string) as u32;
 
         if matches!(category, Category::Numeric | Category::NumericEdited | Category::ExternalFloat) {

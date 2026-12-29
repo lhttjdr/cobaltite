@@ -418,6 +418,14 @@ Searched without result (2026-12-23):
 
 <a id="openesql-numbers-into-characters"></a>
 
+## OpenESQL: a FETCH of a cursor which is not open, and a NULL without an indicator
+
+- SQLSTATE of the `FETCH`: pih1742952490398 (`ANSI92ENTRY`, Enterprise Developer 11.0 and 12.0) has 24000, with `ODBCV3` 07005, and no SQLCODE. hqm1742952528237 (SQLCODE Values) has no code for it.
+- SQLCODE: rbd1742951809525, doc1742951802502 and xkm1742952785860 of Enterprise Developer 12.0 (the default SQLCODE mappings) have `-19519,-501,24501` and `-19516,-502,24502`. -501 is "THE CURSOR IDENTIFIED IN A FETCH OR CLOSE STATEMENT IS NOT OPEN" (Db2 12 for z/OS, Application Programming and SQL Guide SC27-8845-02, page 215 of the file).
+- The Japanese page of `ANSI92ENTRY` (HRDBRHSQLO05 of 10.0) has "a cursor which is not open" twice, the second time with -19516 and 07005. The English page has "on an opened cursor" and `OPEN` there, which agrees with the text of -19516, "Cursor is duplicated"; the English one is taken.
+- NULL: wyi1742952484157 (`FETCH`) has the SQLCODE, the SQLSTATE and `SQLWARN2`. Searched without result, in all pages of 12.0 with "null" or "indicator": what the host variable has then, a NULL in `SELECT INTO` (ahi1742952516498), and the text of -19425.
+- Without `ANSI92ENTRY` no page tells what a `FETCH` or a `CLOSE` of a cursor which is not open gives. The examples of `OPEN`, `CLOSE`, `FETCH` and `DELETE (Positioned)` do not show it.
+
 ## OpenESQL: a number for a host variable of characters
 
 No page tells what a `PIC X` host variable gets from a number, so it is refused ([openesql.md](../using/input/openesql.md)).
@@ -789,6 +797,7 @@ The 27 points `USQ001` to `USQ047` of `crates/cobaltite-rules/unspecified/sql.to
   - EXECUTE IMMEDIATE (ezh1742952515167; HRDBRHESQL0H): no parameter markers or host variables.
   - EXECUTE (xhp1742952515067; HRDBRHESQL0G) and OPEN (xth1742952515813; HRDBRHESQL0L): the numbers "must match".
   - SQLCODE Values (hqm1742952528237): -19199, "ESQL Keyword(s) detected in PREPARE/EXECUTE IMMEDIATE statement", without the keywords; -19313, "Too few host variables", without saying when; -19957, "Statement text not found or empty", which an empty text gets.
+  - The web, with Yahoo! JAPAN ("OpenESQL -19199 ESQL Keyword detected in PREPARE" and others): the lists of the preprocessor messages (HRDBRHSQLE01), no page with the keywords or with what a wrong text gives.
   - `dbdyna.htm` of Server Express 4.0 SP2 and 5.1 WrapPack 2: the same rules, nothing more.
 - **`USQ065`, searched in T0510 (2026-12-25)**: at which connection EXECUTE, or OPEN of a cursor of a prepared statement, runs when the current connection is another than that of PREPARE. No page says it.
   - PREPARE (jmt1742952515913; HRDBRHESQL0M), EXECUTE (xhp1742952515067; HRDBRHESQL0G), OPEN (xth1742952515813; HRDBRHESQL0L): no word of a connection.
@@ -807,6 +816,7 @@ The 27 points `USQ001` to `USQ047` of `crates/cobaltite-rules/unspecified/sql.to
 - **`USQ081` to `USQ088`, searched in T0512 (2026-12-25)**: what OpenESQL does where it cuts a value, with host tables in the cases below, and with a double beyond `COMP-1`. The pages settle the usual case, not these.
   - Searched in `reference/micro-focus/`: Visual COBOL 8.0 (en), 11.0 (ja) and 12.0 (en) pages of OpenESQL, every page with "truncat" (8.0, 12.0) or 切り捨て (11.0), and every page with "indicator variable" or 標識.
   - Cuts (`USQ081` to `USQ084`): The SQLCA Data Structure (iaf1742952518103 of 12.0, HRDBRHESQL15 of 11.0 and 8.0) gives `SQLWARN1` for truncation and one SQLCODE and SQLSTATE; SQLSTATE Values (HRDBRHESQL16) gives `01004`; SQLSTATE (fne1742952527671 of the messages of 12.0) gives SQLCODE +1 for class 01 and the message of the driver. SELECT INTO (HRDBRHESQL0T: "If data is truncated, the value of sqlwarn1 is set to 'W'") and Variable-length Character Strings (BKDBDBDTYPU015: "the data is truncated and the SQLWARN1 flag ... is set") say that a value is cut, not where in a character, nor what the indicator gets. The fixed-length binary, VARBINARY and BLOB pages (GUID-54084BF1, GUID-F8175EF7, GUID-A4949848) say the same of bytes. GET DIAGNOSTICS (GUID-4A30C0B6) has a record per truncated column, without an indicator. EXTENDEDINDICATOR (GUID-8984903C) and FETCH (HRDBRHESQL0I) name no length of a cut value. None says which SQLCODE and SQLSTATE come when a cut meets 21000 and `SQLWARN4` of a SELECT INTO of two rows (CHECKSINGLETON, HRDBRHSQLO0B).
+  - A NULL without an indicator in the same row (`USQ084`): FETCH (wyi1742952484157 of 12.0) gives the code of the NULL, `22002` and `SQLWARN2`, and nothing of another warning. The web, with Yahoo! JAPAN ("OpenESQL NULL indicator truncation SQLCODE 1 -19425 SQLWARN2"): copies of the pages and the lists of the preprocessor messages.
   - Host tables (`USQ085` to `USQ087`): SELECT INTO (HRDBRHESQL0T) fills "up to either the maximum size of the array, the value of host_integer or the number of rows returned, whichever is the smallest", and gives `SQLWARN4` for the rows discarded by a SELECT INTO of host variables which are not tables, but not whether it does so for tables, nor the SQLCODE when fewer rows are found. INSERT (HRDBRHESQL0K), UPDATE (HRDBRHESQL11) and DELETE (HRDBRHESQL0B) execute "once for each set of array elements"; PARAMARRAY (HRDBRHSQLO0V) binds them as parameter arrays; none says what happens when one set fails.
   - `COMP-1` (`USQ088`): SQL/COBOL Data Type Mappings (uie1742952528511 of 12.0, HRDBRHESQL13 of 11.0) map `SQL_REAL` to `COMP-1` and `SQL_DOUBLE` to `COMP-2`; SELECT INTO (HRDBRHESQL0T) says that "The data type and length of the host variable must be compatible with the value assigned to it", not what happens when it is not. The SQLCODE list (hqm1742952528237) has no code for it.
   - Micro Focus may not be measured, so these have no value.
@@ -833,6 +843,43 @@ The 27 points `USQ001` to `USQ047` of `crates/cobaltite-rules/unspecified/sql.to
   - Searched in `reference/micro-focus/`: OPEN (HRDBRHESQL0L of Visual COBOL 5.0 to 11.0, xth1742952515813 of 12.0): `CLOSE` updates the output host variables of a procedure which gives a return value, output parameters or both and a result set. CLOSE (HRDBRHESQL05), Working with Stored Procedures and Result Sets (yiw1742952217328, BKDBDBESQLS017), CALL (iaq1742951816041), EXECSP (gmc1742952483983), and `dbesql.htm` and `dbstpc.htm` of Net Express say nothing of a number of rows.
   - The web, through Playwright: Google did not answer within 60 seconds; DuckDuckGo showed a challenge; Bing gave unrelated pages. Yahoo! JAPAN, in English and Japanese: BKDBDBESQLS017 of Visual COBOL 8.0, `dbesql.htm` of Mainframe Express Reuze 6.0d, BKDBDBESQL of Enterprise Developer 2.2 Update 2 and the known issue GUID-1F1C4505 of Enterprise Developer 2.3 Update 1, all four read; GUID-D8BCDC19 of Visual COBOL 7.0, `dbembe.htm` of Server Express and DECLARE CURSOR (vrs1742952484075), found and not opened there. In Chinese only an article on Oracle.
   - Micro Focus may not be measured, so it has no value.
+- **`USQ115`, searched 2026-12-29**: which flags of SQLWARN Pro\*COBOL sets after UPDATE and DELETE without WHERE, and after a group function in a statement which changes rows.
+  - Pro\*COBOL Programmer's Guide 10.2, 19 and 26: "Oracle sets SQLWARN(5)" (10.2, 5-8), "check the SQLWARN flags after preparing the statement" (9-10), "a warning flag in the fifth component" (E-66). In the same guides SQLWARN4 "is no longer in use" and SQLWARN5 is for CREATE (8-9). Counted from 1 the fifth component is SQLWARN4.
+  - 8.0.3 and 8.0.5: SQLWARN2, 5, 6 and 7 are not in use (9-20), but SQLWARN2 and 5 are described, and SQLWARN(4) is for UPDATE and DELETE without WHERE (9-25).
+  - Database Error Messages: ORA-24347 (NULL in an aggregate function) and ORA-24348 (UPDATE or DELETE without WHERE) are warnings.
+  - 8.1.5 has the same two statements on SQLWARN2 and 5 (8-20 against 8-25), with SQLWARN4 no longer in use; the guide of 8.1.6, for the same release 8.1, has left out the first, so only 8.0 is a registered point for them. The lists of 8.1.6 and 9.0 count from 1: SQLWARN(5) is "no longer in use", SQLWARN(6) is for CREATE.
+  - Measured with Oracle Database Free 23.26.4 through OCI (`design/probes/procobol-sqlca`): no ORA-24348; ORA-24347 only with the rows of a query, not with INSERT, UPDATE, DELETE, MERGE and `CREATE TABLE ... AS SELECT` (`oci-7.txt`; JDBC gives it for them). What SQLLIB does beside that cannot be measured.
+  - The web, without a browser, in English, Japanese and Chinese. Which flag it is: Pro\*C/C++ 2.2 to 26 have the same sentence with `sqlwarn[4]`, which counts from 0 (https://docs.oracle.com/en/database/oracle/oracle-database/26/lnpcc/embedded-SQL.html), and Pro\*COBOL 9.0.1 counts SQLWARN(1) to SQLWARN(6) in its list (https://docs.oracle.com/cd/A91202_01/901_doc/appdev.901/a89865/pco08err.htm), so that SQLWARN(5) is SQLWARN4.
+  - Whether it is set: yes in the Programmer's Guide to the Oracle Precompilers 9.2, 19 and 21, "This flag is set if every row in a table was processed by an UPDATE or DELETE statement without a WHERE clause" (https://docs.oracle.com/en/database/oracle/oracle-database/19/zzpre/error-handling-diagnostics.html); "no longer in use" in Pro\*C/C++ 8.1.5 to 10.2 and Pro\*COBOL 9.0.1 to 26. So it stays a registered point.
+  - Group functions in a statement which changes rows: nothing.
+- **`USQ116`, searched 2026-12-29**: more host variables than columns in SELECT INTO and FETCH. Pro\*COBOL Programmer's Guide 10.2, 8-9 ("The number of items returned is the lesser of the two", SQLWARN3) against Sample Program 8 (9-17: an Oracle error); the same in 8.0.5, 19 and 26. ORA-01007 of the Error Messages is what OCI gives to a program which defines more, measured at the execution. The web: Pro\*C/C++ 2.2 to 10.2 and the Precompilers guides 9.2 to 21 have "the lesser of the two" as well; a post by Oracle staff on a FETCH of Pro\*C with ORA-01007 (https://www.orafaq.com/usenet/comp.databases.oracle.misc/2000/05/01/1451.htm) speaks for an error; the Error Help of ORA-01007 does not name the precompilers.
+- **`USQ117`, searched 2026-12-29**: the FETCH after one which ended with ORA-01455, ORA-01457 or ORA-03400. Pro\*COBOL Programmer's Guide 10.2, 7-6, 8-8, 4-31 and 5-13 (PREFETCH), the same in 19 and 26; OCI Programmer's Guide 19c, `OCIStmtFetch2`. Measured: another row for each number of rows fetched ahead and of elements. The web: the host arrays of Pro\*C/C++ 8.0 to 26, the host tables of Pro\*COBOL 9.0.1 and the Error Help of both errors do not tell the row of the next FETCH.
+- **`USQ118`, `USQ119`, the web, 2026-12-29**: SQLERRD(3) after a statement which failed is "undefined, with one exception", an error in an array operation (Pro\*C/C++ 8.0 to 10.2, chapter on runtime errors); nothing on CALL, CREATE TABLE ... AS SELECT, EXPLAIN PLAN or MERGE. The points stay as they are.
+- **`EXECUTE ... USING` with another number of host variables than placeholders, the web, 2026-12-29**: Pro\*C/C++ 2.2, 10.2 and 26 ask for a host variable for each placeholder and do not tell the error; SQLSTATE 07001 has no error number in the tables of Pro\*C/C++ 8.0 to 10.2 and Pro\*COBOL 9.0.1; the Error Help of ORA-01008 and ORA-01006 does not name EXECUTE. It stays refused.
+- **`USQ121`, searched 2026-12-29**: how many rows Pro\*COBOL fetches ahead, and so which statement gets the error of a row, where PREFETCH alone does not tell.
+  - Pro\*COBOL Programmer's Guide 10.2: PREFETCH is 1 by default, has no effect for array fetches and is off for LONG and LOB columns (5-13, 14-26); "OPEN identifies the active set" (5-9), the first FETCH gets the first row (5-10). The same in 8.1.5 (5-20, 14-36), 11.1 to 26 (5.5.9, 14.8.50). MEMFORPREFETCH (26, 14.8.49) is a size in bytes; how it goes with PREFETCH is not told. The section on scrollable cursors (26, 5.6.3) gives another range.
+  - No guide tells which statement gets an error, nor what a cursor with both kinds of FETCH does.
+  - OCI Programmer's Guide 19c, `OCI_ATTR_PREFETCH_ROWS` and `OCI_ATTR_PREFETCH_MEMORY`: how many rows and how much memory, whichever is reached first.
+  - Measured with Oracle Database Free 23.26.4 through OCI and JDBC (`design/probes/procobol-sqlca`, oci-5.txt): with n rows ahead the execution has the error of the rows 1 to n, and each fetch which finds the buffer empty that of the next n + 1; the good rows of the batch are lost; the next fetch is ORA-01002. A scrollable cursor with rows fetched ahead ends with ORA-01403 before a later error.
+- **`USQ128`, searched 2026-12-29**: whether a DECIMAL (7) of an SQLDA of Method 4 is rounded or cut at the scale of its format.
+  - Pro\*COBOL Programmer's Guide 10.2: SELDFMT, "PP.+SS", sends to "Extracting Precision and Scale" for its scale (11-7); there "Scale specifies where rounding will occur. For example, a scale of 2 means the value is rounded to the nearest hundredth (3.456 becomes 3.46)" (11-14), of the scale of a column. A DECIMAL whose "significant digits are lost during data conversion" is "truncated to the declared length" (4-5). The same in 8.0.3, 8.0.5, 8.1.5 and 8.1.6 to 26, and in the Programmer's Guide to the Oracle Precompilers 1.8, chapter 4.
+  - Programmer's Guide to the Oracle Call Interface 7.3, chapter 3, PACKED DECIMAL: the decimals are "specified in the FMT parameter of the ODEFIN or ODEFINPS routine and in the SCALE parameter"; it tells what a number which "loses significant digits" becomes (asterisks), and nothing of decimals.
+  - Measured with Oracle Database Free 23.26.4 through OCI (`design/probes/procobol-sqlca/oci-4.txt`): a DECIMAL defined with a precision and a scale is cut. How SQLLIB defines it from the format is not told, so that is no measurement of Pro\*COBOL.
+  - The web, without a browser, in English: only the chapters 4 and 11 of the guides. [Chapter 4 of 26](https://docs.oracle.com/en/database/oracle/oracle-database/26/lnpcb/datatypes-and-host-variables.html) has the sentence on the declared length; "the digits after the decimal point are truncated" stands there under INTEGER, not DECIMAL.
+- **Which binary number a COMP-1 or COMP-2 gets for a NUMBER, measured 2026-12-29** (`design/probes/procobol-sqlca/oci-16.txt`, Oracle Database Free 23.26.4 through OCI): that of the arithmetic of `as_oracle` (crates/cobaltite-runtime/src/floating.rs), for each of 10194 doubles and floats, by a fetch, a block and CALL; also for each FLOAT of `oci-4.txt`, `oci-9.txt`, `oci-10.txt` and `oci-14.txt`. It is often not the nearest one, also for two digits as 1.9.
+  - Pro\*COBOL Programmer's Guide 10.2: "Oracle9i can represent numbers with greater precision than floating point implementations", and "FLOAT stores binary (not decimal) numbers; so, fractions do not convert exactly" (4-5); nothing on which number is given. The same in 8.0.3 to 26, and in the Programmer's Guide to the Oracle Precompilers 1.8, chapter 4.
+  - Programmer's Guide to the Oracle Call Interface 7.3, chapter 3, FLOAT: the conversion, without its precision.
+- **Decimals which a block gives to a DECIMAL or DISPLAY, measured 2026-12-29** (`design/probes/procobol-sqlca/oci-11.txt`, Oracle Database Free 23.26.4 through OCI): rounded at the scale of the bind variable, by an assignment, SELECT INTO and an OUT parameter in the block; cut by a fetch, RETURNING, CALL and CALL ... INTO. The DISPLAY there is type 91, SIGN LEADING SEPARATE; the four others of Table 4-6 are rounded by a fetch, RETURNING and CALL too (`oci-13.txt`), and no page of the guides 8.0.5 to 26 speaks of it. The Pro\*COBOL guide has only the conversion, which cuts (10.2, 4-5); PL/SQL rounds at the scale of a NUMBER (PL/SQL User's Guide 10.2, 3-3).
+- **`USQ135`, searched 2026-12-29**: of how many digits the fraction is which `-FRAC` of `TIMESTAMP-RECORD` and `TIMESTAMP-OFFSET-RECORD` gets. No page settles it.
+  - Searched in `reference/micro-focus/`: TIMESTAMP-RECORD (rkz1742952528124 of Visual COBOL 12.0): sent "left justified", 678000000 for 678, and "right justified when returned from a SELECT or FETCH statement". TIMESTAMP-OFFSET-RECORD (iht1742952544101), SQL/COBOL Data Type Mappings (uie1742952528511) and DESCRIBEDTREC (GUID-D9FDAD96) give no number of digits; nor do the same pages of Visual COBOL 9.0 and Enterprise Developer 2.1 to 12.0. The example of `dbdtyp.htm` (Server Express 2.2 to 5.1, Net Express 4.0 to 6.0) only inserts.
+  - `dbdtyp.htm` of Net Express 6.0 has a note on porting to .NET at TIMESTAMP and TIMESTAMP-RECORD: "a fractional value of 123456 under Windows is returned by .NET as 123000". It speaks for the digits as the value has them, zeros at the end included, but has a value of six digits only; TIMESTAMP-RECORD of Visual COBOL 12.0 and TIMESTAMP of Enterprise Developer 8.0 (GUID-4BC11970) do not have it.
+  - Against it, by inference: `fraction` of the structure of ODBC is "the number of billionths of a second" (Microsoft, ODBC API Reference, [C Data Types](https://learn.microsoft.com/en-us/sql/odbc/reference/appendixes/c-data-types), note b), so .678 would be 678000000, which is not "right justified". No page of Micro Focus says that the record is that structure.
+  - The web, without a browser, in English, Japanese and Chinese (OpenESQL with TIMESTAMP-RECORD, FRAC, datetime2): pages of Micro Focus, and of IBM and Embarcadero on other products; no forum post. www.microfocus.com answered 403.
+  - Micro Focus may not be measured. `digits-of-the-value` at `unguaranteed` rests on "right justified" and on the note.
+- **`USQ136`, searched 2026-12-29**: whether `-TZ-MIN` of `TIMESTAMP-OFFSET-RECORD` has a sign for an offset before UTC. No page settles it.
+  - Searched in `reference/micro-focus/`: iht1742952544101 of Visual COBOL 12.0 and GUID-9D145A42 of Enterprise Developer 2.1 to 11.0 have both items as `PIC S9(4) COMP-5` and no example; TIMESTAMP-OFFSET (jvj1742952544020) and the format of its text (obn1742952541195) have the sign before the hours only.
+  - The web, without a browser, in English, Japanese and Chinese (OpenESQL with TIMESTAMP-OFFSET-RECORD and tz-min): nothing of Micro Focus or on a forum. Microsoft on SQL_SS_TIMESTAMPOFFSET_STRUCT ([Type support, ODBC Date and Time](https://learn.microsoft.com/en-us/sql/relational-databases/native-client-odbc-date-time/data-type-support-for-odbc-date-and-time-improvements)): "If the timezone_hour is negative, the timezone_minute must be negative or zero", and with an hour of zero the minutes may be from -59 to 59.
+  - Micro Focus may not be measured. `sign-of-the-hour` at `unguaranteed` rests on that structure, whose items have the order and the types of the record; that the record is that structure is an inference.
 - **`USQ120`, searched 2026-12-29**: what SQLWARN and SQLSTATE of Pro\*COBOL have after a statement which the database ends with ORA-24344 and which is no static `CREATE` of a procedure, function, package or package body. No page settles it.
   - Searched in `reference/oracle/`: the Pro\*COBOL Programmer's Guides 8.0.3 to 26 and their Japanese editions 11.1 to 26. All have the same sentence: "This flag is set when an EXEC SQL CREATE {PROCEDURE | FUNCTION | PACKAGE | PACKAGE BODY} statement fails because of a PL/SQL compilation error" (10.2, 8-9; 26, 8.3.4.6). The Programmer's Guide to the Oracle Precompilers 1.8, chapter 8, has it too; the Pro\*C/C++ guides 19 and 26 have no `sqlwarn[5]`. Creating Stored Subprograms (10.2, 6-15, 6-16) names `CREATE FUNCTION`, `PROCEDURE` and `PACKAGE` only.
   - The web, without a browser: Yahoo! JAPAN, in English and Japanese, gave pages on ORA-24344 of Quest, Stack Overflow and the Database Error Help, and chapter 8 of the precompilers guide 19, none with SQLWARN after another statement; in Chinese nothing. DuckDuckGo showed a challenge; the pages of Bing had no result to read.
@@ -843,6 +890,11 @@ The 27 points `USQ001` to `USQ047` of `crates/cobaltite-rules/unspecified/sql.to
   - DBMS_SQL (PL/SQL Packages and Types Reference 19): "DDL statements are run on the parse, which performs the implied commit", and its Example 2 has PARSE and then one EXECUTE of a `create table`, so the first EXECUTE does nothing. A second one is not in it. The OCI guides 7.3 and 19 have nothing on it.
   - The web, without a browser, as none starts on the machine of the search: Yahoo! JAPAN in English, Japanese and Chinese gave the chapters of the guides (8.0.4 with the sentence of 8.0.3), articles on DDL in PL/SQL, and pages of Db2, none with a second `EXECUTE`. Bing and DuckDuckGo gave no result to read.
   - Measured on Oracle Database Free 23.26.4, by OCI and by DBMS_SQL: the execution of the parsed statement is 0 and does nothing, also a second time ([record](README.md)). That is no measurement of Pro\*COBOL, so the value `nothing` is accepted at `measured` only, with its warning.
+- **`USQ126`, searched 2026-12-29**: what `EXECUTE`, `DESCRIBE` and `OPEN` give at another connection than that of the `PREPARE`. No page settles it: [record](README.md), "a cursor or statement at another connection, SQL-02117 and SQL-02122".
+- **`USQ127`, searched 2026-12-29**: what they give after a COMMIT or ROLLBACK with MODE=ANSI without another `PREPARE`. No page settles it: [record](README.md), "EXECUTE after COMMIT without a new PREPARE, with MODE=ANSI".
+- **`USQ129`, searched 2026-12-29**: what they give for a statement which was executed with RELEASE_CURSOR=YES, without another `PREPARE`. No page settles it: [record](README.md), "EXECUTE without a new PREPARE, with RELEASE_CURSOR=YES".
+- **`USQ133`, searched 2026-12-29**: what `EXECUTE` and `EXECUTE IMMEDIATE` of a query give. No page settles it: [record](README.md), "EXECUTE and EXECUTE IMMEDIATE of a query".
+- **`USQ134`, searched 2026-12-29**: what `EXECUTE ... USING` does with host tables beside single items, and which element it takes. No page settles it: [record](README.md), "EXECUTE with tables and single items in USING".
 - **The directions of `EXECSP`, searched 2026-12-26**: whether its `OUT` may stand for an `INOUT` parameter. It may, as that of `CALL`.
   - `dbesql.htm` of Net Express 5.1 and BKDBDBESQL of Enterprise Developer 2.2 Update 2 give the words which "indicate the parameter type: IN, INPUT, INOUT, OUT, OUTPUT" for the parameters of both statements. The page of `EXECSP` (gmc1742952483983) has only `OUT` and `OUTPUT`, and the grammar takes only these.
 - **Which routine PostgreSQL calls**: "Function Type Resolution" (10.3), "CALL", "pg_proc", "pg_cast", "pg_type" and "Constants" (4.1.2) of the PostgreSQL 16 documentation. The arguments of `OUT` parameters of `CALL` are not evaluated, and NULL is customary.
@@ -879,6 +931,11 @@ The 27 points `USQ001` to `USQ047` of `crates/cobaltite-rules/unspecified/sql.to
   - Programmer's Guide to the Oracle Precompilers 1.8 (1997): Table 6-4 "open an already OPENed cursor": error -2117 with MODE=ANSI, no error with MODE=ORACLE (DBMS=V7 and V6).
   - Pro\*COBOL Programmer's Guide 10.2: 14-22 (MODE=ANSI: "You cannot open a cursor that is already open ... (When MODE=ORACLE, you can reOPEN an open cursor to avoid re-parsing.)"), 5-11 ("When MODE=ANSI, you must close the cursor before reopening it"), C-5 (reopening is an Oracle extension), Table 8-4 on 8-24 (SQLSTATE 24000 for SQL-02117). The guide names only MODE=ANSI; Error Messages names ANSI14 and ANSI13 too, and no page contradicts it.
   - Not settled: whether a cursor which REQUEST BEGIN or END may have closed is still open (26, 5.10), so its OPEN with MODE=ANSI, ANSI14 or ANSI13 stays refused.
+- **`USQ130` and `USQ131`, searched 2026-12-29**: which connection is current after the current one ended while others are open, and whether a statement prepared before its connection ended is still prepared after a new CONNECT. No page says either.
+  - DISCONNECT (iij1742952484981 of Enterprise Developer and Visual COBOL 12.0): "The current connection is either the most recent connection established by a CONNECT statement or a subsequent connection set by a SET CONNECTION statement"; all cursors of the connection are closed; nothing on prepared statements. CONNECT (bcj1764777205979): "all database transactions other than CONNECT RESET work through this most recently declared current connection". SET :h = CURRENT CONNECTION (dvh1742952516867): NONE "if there is no current open connection".
+  - The pages of Enterprise Developer 10.0 to 12.0 with "current connection", in English and Japanese: COMMIT, ROLLBACK, INSERT, DELETE, UPDATE, DECLARE CURSOR, SET CONNECTION, SET ERRORMAP, SET TRANSACTION ISOLATION. The example of SET CONNECTION (yfj1742952516683) chooses the connection again before each use.
+  - PREPARE (jmt1742952515913), EXECUTE (xhp1742952515067), RESET CONNECTION (epa1742952516327), CLOSE (upl1742952514415: "The cursor must be declared and opened before it can be closed", no SQLCODE).
+  - The web, with Yahoo! JAPAN in English and Japanese (eight queries on DISCONNECT, SET CONNECTION, prepared statements, CLOSE after DISCONNECT, -19199, -19701, -19425): copies of the pages above, Reuze 6.0 `dbesql.htm` (an example ends its only connection with DISCONNECT CURRENT) and pages of other vendors. DuckDuckGo and Google asked for a check of the browser, which was not passed.
 - **`USQ072`, searched in T0511 (2026-12-25)**: which SQLCODE SET CONNECTION to a name of no connection gives. No page says it.
   - SQLCODE Values (hqm1742952528237): -19701 "NULL connection name" or "Connection name not found", -19702 "Connection name not found" or "Attempt to close non-existent connection"; both "occur when a program refers to a connection which does not exist".
   - SET CONNECTION: yfj1742952516683 of Visual COBOL 12.0, HRDBRHESQL0W of Visual COBOL 3.0 to 11.0 and Enterprise Developer 2.1 to 11.0 (`reference/micro-focus/`): no error named.
@@ -1081,7 +1138,7 @@ A unit which ends with `END` needs the semicolon after it, or the database makes
 | TRIGGER with CALL | INVALID | VALID |
 
 - **The warning**: ODPI-C gives ORA-24344 as the last warning of the connection, JDBC an `SQLWarning` of the statement (Database Error Messages 19: "success with compilation error"). `ALTER ... COMPILE` and `CREATE FORCE VIEW` give it too. Pro\*COBOL tells it in SQLWARN5 after a static `CREATE` of a procedure, function, package or package body (Programmer's Guide 10.2, 8-9), with "The failure generates a warning, not an error" (6-16); the others are the point `USQ120`.
-- **Another warning**: `CREATE TABLE ... AS SELECT` with NULLs in an aggregate function ends with ORA-24347, "Warning of a NULL column in an aggregate function" (Database Error Messages 19), by ODPI-C. JDBC gives the same `SQLWarning`, ORA-17110 "Execution completed with warning", for it and for ORA-24344. `CREATE MATERIALIZED VIEW` with such a query, `BUILD DEFERRED` too, and `CREATE VIEW` end without a warning, and the unit is VALID. None of these sets SQLWARN.
+- **Another warning**: `CREATE TABLE ... AS SELECT` with NULLs in an aggregate function ends without a warning in OCI (`design/probes/procobol-sqlca/oci-7.txt`). JDBC gives the same `SQLWarning`, ORA-17110 "Execution completed with warning", for it (ORA-24347, "Warning of a NULL column in an aggregate function", Database Error Messages 19) and for ORA-24344. `CREATE MATERIALIZED VIEW` with such a query, `BUILD DEFERRED` too, and `CREATE VIEW` end without a warning, and the unit is VALID. Programmer's Guide 10.2, 8-9, has SQLWARN2 for the NULLs which a group function left out and does not limit it to queries; no client tells it for the view, and only JDBC for the table: both are the point `USQ115`. Not for a view BUILD DEFERRED, nor for one ON PREBUILT TABLE, which registers a table that has the rows, "to avoid the expense of executing the query" (SQL Language Reference 19 and 23, ch. 14, CREATE MATERIALIZED VIEW; 10.2, 15-12).
 - **No commit**: a cursor FOR UPDATE is fetched from after ALTER SESSION, SET ROLE, EXPLAIN PLAN and CREATE PRIVATE TEMPORARY TABLE; after COMMENT and ALTER TABLE it is ORA-01002 (SQL Language Reference 19, ch. 10).
 - **Tests**: `the_units_of_plsql_which_a_program_makes_6_15_8_9` (cobaltite-cli, run, compiled and Java, both databases), `the_statements_which_commit_by_themselves_2_1_3_11` (cobaltite-interp).
 
@@ -1106,11 +1163,35 @@ A block may give a host variable a longer value than its item, read it back whol
 The interpreter gives a text of a block the bytes which Oracle has for the bind of the database path. No page tells them, so they are measured on Oracle Database Free 23.26.4, at a database in AL32UTF8 and one in JA16SJIS.
 
 - **NLS_LANG in the set of the database**: the bytes of the bind of the client. **In another set**: three times them at AL32UTF8 and two times at JA16SJIS, at most 32767, and the value is cut to the bind of the client. This holds for NLS_LANG in AL32UTF8, US7ASCII, JA16SJIS, UTF8, JA16EUC and JA16EUCTILDE, for texts and for the elements of host tables of VARCHAR2 and CHAR.
+- **A bind of 32767 bytes**, whose size counts bytes: a value of 100 to 32767 bytes which the block gives, OUT or IN OUT, comes whole at both databases with NLS_LANG in AL32UTF8, UTF8, JA16SJIS and US7ASCII. A size in characters has only 32764 of them in AL32UTF8 and 32766 in JA16SJIS, and a longer value is ORA-06502. 10923 half-width katakana at AL32UTF8 are 32769 bytes and ORA-06502 with either.
+  - Pages: "Oracle returns the number of bytes specified for the output host variable" (Pro\*COBOL Developer's Guide 26, 4.1.2.20); `value_sz` of `OCIBindByName` is "always expected to be the size in bytes" (OCI Programmer's Guide 19).
+  - The JDBC driver takes and gives an element of a PL/SQL table of at most 32766 bytes.
 - **More than 32767 bytes** in the bind of the client: a LONG. LENGTHB of it is ORA-22998, a number or DATE into it PLS-00382, and `IS NULL` runs. A RAW of more than 32767 bytes is ORA-06502 in `UTL_RAW.LENGTH`. The interpreter refuses such a block.
 - **At most 32767 bytes in NLS_LANG, more in the set of the database** (10923 half-width katakana from JA16SJIS to AL32UTF8, 32769 bytes): ORA-01460, for a text, a CHARF and the elements of host tables of VARCHAR2, CHAR and CHARF. The interpreter refuses such a block.
 - **In a statement of SQL of the block**: a value of 32000 bytes is whole in LENGTH, in LIKE and in a CLOB column. A VARCHAR2(4000) column takes 4000 bytes, and 4001 are ORA-12899.
 - **A block of `EXECUTE IMMEDIATE`** (PL/SQL Language Reference 23, ch. 14, does not tell the size): a text of `USING OUT` or `IN OUT` has the length of the variable, in its bytes or characters, a parameter that of its argument, a CHAR which is only OUT 2000 bytes and an NCHAR 1000 characters. A RAW has the bytes of its variable, as a parameter OUT or IN OUT of RAW has those of its argument.
-- **Tests**: `the_sizes_of_binds_by_the_interpreter_as_by_the_database_t0570`, `a_text_which_grows_over_32767_bytes_in_the_set_of_the_database_t0570`, `a_long_is_refused_from_the_length_at_which_oracle_has_one_t0570`, `the_binds_of_a_block_of_execute_immediate_have_the_length_of_their_variables_t0570` (cobaltite-description, both databases).
+- **Tests**: `the_sizes_of_binds_by_the_interpreter_as_by_the_database_t0570`, `a_text_which_grows_over_32767_bytes_in_the_set_of_the_database_t0570`, `a_long_is_refused_from_the_length_at_which_oracle_has_one_t0570`, `the_binds_of_a_block_of_execute_immediate_have_the_length_of_their_variables_t0570` (cobaltite-description, both databases), `a_text_at_the_most_of_a_varchar2_of_plsql_guid_2a4c92cd` (tests/oracle.rs).
+
+<a id="plsql-char-tables-in-another-set"></a>
+
+## Host tables of texts in a block: VARCHAR2 or CHAR, and the LENGTH of a long CHAR
+
+Table 6-1 gives a host table of STRING, VARCHAR, LONG VARCHAR and VARCHAR2 a PL/SQL table of VARCHAR2, and one of CHARF, CHARZ and LONG a table of CHAR (Pro\*COBOL Programmer's Guide 10.2, 6-11; Developer's Guide 26, 6.6). A long element of a table of CHAR can have too small a LENGTH where NLS_LANG is not the set of the database; no page says so.
+
+- **Measured** on Oracle Database Free 23.26.4, at a database in AL32UTF8 and one in JA16SJIS, with letters of ASCII, by LENGTH in a procedure which gets the table. The numbers of US7ASCII and UTF8 are those at AL32UTF8; at JA16SJIS the same sizes are short, by other numbers:
+
+| NLS_LANG | Table of CHAR of 2000 characters or 32767 bytes | CHARF, a CHAR of the bytes of its element |
+| --- | --- | --- |
+| the set of the database | right, 2000 to 8001 bytes | right, 2000 to 8001 and 32767 |
+| US7ASCII | 2000 right; 2001 gives 1867, 3000 gives 2846, 8001 gives 7819 | right to 8001; 32767 gives 31179 |
+| UTF8 | right to 3000; 8000 gives 7927 | right to 8001; 32767 gives 32378 |
+| AL32UTF8 at JA16SJIS | right to 8000; 8001 gives 7996 | right to 8001; 32767 gives 32748 |
+| JA16SJIS at AL32UTF8 | right to 8001; 10922 half-width katakana are wrong | right to 32767 |
+
+- LENGTHB is right in each case, and so is LENGTH of an element of a table of VARCHAR2 from 2000 to 8001 bytes.
+- Not measured: CHARF of 8002 to 32766 bytes, which is refused as from 8002 bytes on.
+- **Parameters**: a table of VARCHAR2 for a parameter TABLE OF CHAR is ORA-06550, and one of CHAR for TABLE OF VARCHAR2 too. The program gets that error.
+- **Tests**: `host_tables_of_string_varchar_and_charz_in_a_block_6_11` (tests/oracle.rs, both databases), `an_element_of_a_table_of_char_whose_length_comes_short_6_11` (cobaltite-description), `host_tables_of_string_and_varchar_are_tables_of_varchar2_6_11` (cobaltite-interp).
 
 <a id="jdbc-plsql-tables-of-raw-t0656"></a>
 
@@ -1161,6 +1242,69 @@ A FETCH of Pro\*COBOL needs INTO or USING. One drawing shows INTO as optional; i
 - **Figure 7-2, "Additional Fetch Syntax"** (19c, 7-20; the same in the guides 11.1 to 26): INTO can be left out. It holds only with `DB2_ARRAY=YES` (7-21), an option which is refused. Whoever adds that option has to lift the refusal of FETCH without INTO for it.
 - **Tests**: `two_hyphens_inside_the_name_of_a_cursor_2_2_6` for the refusal; `EXEC ORACLE OPTION (DB2_ARRAY=YES)` is refused in the tests of the options (cobaltite-interp).
 
+<a id="procobol-for-zero"></a>
+
+## Pro\*COBOL: FOR with a count of 0, and P in a picture
+
+With a count of 0 no rows are processed. The older guides of Pro\*COBOL tell it, and those of the Precompilers up to 21; the later ones of Pro\*COBOL do not name 0. What SQLCODE is then stays open.
+
+- **FOR of 0**: "the number must be positive. If it is negative or zero, no rows are processed" (Programmer's Guide 8.0.5, 10-12; 8.0.3, chapter 10; Precompilers 1.8, chapter 9; 9.2, https://docs.oracle.com/cd/B10500_01/appdev.920/a42525/ch09.htm; 21, 9.7, https://docs.oracle.com/en/database/oracle/oracle-database/21/zzpre/using-host-arrays.html). Pro\*C/C++ 2.2 and 8.0 add "and Oracle issues an error message", without a number (https://docs.oracle.com/cd/A58617_01/server.804/a58233/arr.htm).
+- **FOR below 0**: from 8.1.5 on "the value is treated as an unsigned quantity. An attempt to pass a negative value ... will result in unpredictable behavior" (10.2, 7-13), which holds before the older text.
+- **Not told**: SQLCODE and SQLERRD(3) after such a statement. ORA-24333, "zero iteration count", is that of OCI; no page ties it to FOR.
+- **P in a picture**, as `PIC 999PP`: searched in the Programmer's Guides 8.0.5 to 26 and the readme of 8.0.5 for "P" in a picture, "scaling" and "scaled". Table 4-6 and the text around it have only 9, S and V. No page names P.
+  - Binary items: "scaled binary numbers are not supported" (Programmer's Guide 8.0, 9.0.1 and 26, "Datatypes and Host Variables"), and PCB-00209 "Scale is not supported for host variable" for COMP, COMP-4, COMP-5 and BINARY (Error Messages 8.0.5 to 10.2). That P is such a scale is an inference.
+  - COMP-3 and DISPLAY: nothing.
+- **Searched**: `reference/oracle/`, all guides of Pro\*COBOL and of the Precompilers there, and Pro\*C/C++ 19; the web in English, Japanese and Chinese, without a browser.
+
+<a id="procobol-ref-data-address"></a>
+
+## Pro\*COBOL: REF DATA keeps the address of the host variable
+
+`REF DATA`, `REF INDICATOR` and `REF RETURNED_LENGTH` of `SET DESCRIPTOR` keep the address which the host variable has at the `SET`. For a parameter that is the item given in this `CALL`, also after the `CALL` has ended or another one has other arguments.
+
+- **Address:** "Reference semantics uses the addresses of your host variables, avoiding a copy" (Developer's Guide 26, 10.4.1; the same in 10.2, 10-6).
+- **Value:** "The host variable data at the time of execution of the SQL statement is used, not its data at the time of the SET", and "The retrieved data is written directly into ename_data and empno_data after each FETCH" (the same section). Its example changes `VAL` from 1 to 2 between `SET` and `EXECUTE`: 2 is used with `REF`, 1 without.
+- **Which items:** "allowed only before DATA, INDICATOR and RETURNED_LENGTH".
+- **Follows, not written out:** the case of a parameter or of `SET ADDRESS OF`. No example has a descriptor in one program and its `FETCH` in another.
+- **Not told:** what comes of an address whose storage is gone.
+- **Searched:** the guides 8.1.6 to 26 for reference semantics and for host variables of the Linkage Section, whose examples are about contexts of threads only.
+- **Web, in English:** searched with WebSearch/WebFetch, no browser: chapter 10 of the guides of 8.1.5 to 21, nothing more.
+
+<a id="procobol-text-tables-of-a-block"></a>
+
+## Pro\*COBOL: the PL/SQL table of a host table of texts
+
+Table 6-1 gives each external type its PL/SQL table: VARCHAR2 for STRING, VARCHAR, LONG VARCHAR and VARCHAR2, and CHAR for CHARF and CHARZ. An element of up to 32767 bytes comes whole.
+
+| Host table | CHAR | VARCHAR2 | Others |
+| --- | --- | --- | --- |
+| CHARF, CHARZ | yes | no | none |
+| STRING, VARCHAR, VARCHAR2 | no | yes | LONG, LONG RAW, RAW |
+| LONG VARCHAR | no | yes | LONG, LONG RAW, RAW |
+| LONG | yes | no | LONG |
+
+- **Source:** Developer's Guide 26, 6.6, PDF p. 176; the same in 9.2, 10.2 (6-11), 11.2, 19 and 21, and in Table 7-1 of Pro\*C/C++ 19 for CHARF, CHARZ and LONG.
+- **STRING** is "like the VARCHAR2 datatype except that a STRING value is always terminated by a LOW-VALUE character" (4.1.2.17).
+- **Length:** a CHAR or VARCHAR2 variable of PL/SQL has up to 32767 bytes (PL/SQL Language Reference 26, PDF p. 124 and 146). The 2000 bytes of a CHAR are those of a column (OCI Programmer's Guide 19, Table 5-1).
+- **Not told:** why Oracle Database Free gave the length 2976 for 3000 characters of a CHAR element with NLS_LANG in another set. OCI "expands the buffer using its best estimates" (GUID-2A4C92CD).
+- **An older limit:** "The maximum array size is 32512 divided by the internal size of the datatype" (OCI 7.3, OBNDRA); not in the guides of 19 and 26.
+- **To measure** at a database in AL32UTF8 and one in JA16SJIS, with NLS_LANG in the same and in another set: LENGTH and LENGTHB of an element of 2000, 2001, 3000, 8000, 8001 and 32767 bytes, for CHARF, CHARZ and STRING, as a table of CHAR and of VARCHAR2; a table of VARCHAR2 given to a parameter TABLE OF CHAR.
+- **Web, in English, Japanese and Chinese:** searched with WebSearch/WebFetch, no browser: CHAR binds over 2000 bytes, in PL/SQL and with another client character set. The chapters of the guides, and forums on other drivers, which are no evidence.
+
+<a id="procobol-text-of-32767-bytes"></a>
+
+## Pro\*COBOL: a text of 32767 bytes in a block
+
+A `PIC X(32767)` which goes as VARCHAR2 gets all its bytes from a block. The size of the bind counts bytes, so the last 3 bytes in AL32UTF8 and the last one in JA16SJIS are lost only where a bind is sized in characters.
+
+- **The host variable:** "Oracle returns the number of bytes specified for the output host variable" and "Specify the maximum length of a VARCHAR2(n) value in bytes, not characters" (Developer's Guide 26, 4.1.2.20; the same in 10.2, 4-7 and 4-8).
+- **The bind:** `value_sz` of `OCIBindByName` is "the maximum size possible in bytes of any data value", "always expected to be the size in bytes" (OCI Programmer's Guide 19 and 26, Bind, Define, and Describe Functions).
+- **PL/SQL:** a VARCHAR2 has up to 32767 bytes (PL/SQL Language Reference 26, PDF p. 124).
+- **The error is excluded** by the release notes: [a bind of a block](#procobol-raw-bind-of-a-block-t0526).
+- **How:** `dpiConn_newVar` of ODPI-C has `sizeIsBytes`, which `vendor/oracle` uses for CHAR and RAW.
+- **To measure** at both databases: a VARCHAR2 bind of 32767 bytes, in and out, with 32764 to 32767 bytes, for one item and for the elements of a table.
+- **Web, in English:** searched with WebSearch/WebFetch, no browser: ORA-06502 with 32767 bytes, ODPI-C and multibyte sets. The pages of OCI only.
+
 <a id="procobol-web-search-of-points"></a>
 
 ## Pro\*COBOL and PL/SQL: open points searched on the web
@@ -1173,3 +1317,27 @@ Searched with WebSearch/WebFetch, no browser, in English, Japanese and Chinese (
 - **`USQ124`, `USQ125`:** the chapters on dynamic SQL; "each appearance must correspond to a host variable", nothing on two values for one, nor on VALUE above MAX.
 - **`UPL002`:** "If the statement affects no rows, then the values of the variables are undefined" (PL/SQL Language Reference 11.1, RETURNING INTO Clause). Oracle calls the values after TOO_MANY_ROWS undefined too. It stays undefined.
 - **`USR013`, `REPLACE` of text in `EXEC SQL`:** nothing for Pro\*COBOL; what IBM says of its own precompiler is no evidence here.
+
+<a id="hirdb-binary-host-variables"></a>
+
+## HiRDB: binary host variables of more than 8 bytes
+
+Whether HiRDB takes a COBOL item of more than 8 bytes as an integer is not known: its manual could not be read. Such a host variable is refused, and the message says why.
+
+- **`reference/`** has no HiRDB UAP Development Guide, the manual with the data descriptions of COBOL for the SQL data types.
+- **itpfdoc.hitachi.co.jp**, where Hitachi has the manual, could not be read: its certificate cannot be verified.
+- **Web search** (DuckDuckGo, Bing; the names of the manual, `BIGINT`, `COMP-5`, データ記述): no answer from the first, no page of Hitachi from the second.
+
+<a id="procobol-text-into-number"></a>
+
+## Pro\*COBOL: a text or a DATE for a numeric host variable
+
+Which texts are a number, and which error the others give, no page tells in full. The errors of Oracle Database 23 are measured; those of older releases are refused.
+
+- **Pro\*COBOL Programmer's Guide 10.2, 4-31**: a CHAR of 1234 goes into `PIC S9(4) COMP`, 10F and 65543 do not; the decimal character is that of the session. Table 4-9 has no conversion of a DATE to a number. No error is named.
+- **Error Messages 19 and 21**: ORA-01722 "invalid number" and ORA-00932 "inconsistent datatypes: expected string got string"; there is no ORA-03400. That a fetch into a number gives them, neither says.
+- **Two candidates before 23** for a text which is no number: ORA-01454 "cannot convert column into numeric datatype" ("A non-numeric value could not be converted into a number value"), beside ORA-01455 in Error Messages 8.0.5 (PDF page 366), 9.2 (171), 19 (2193) and 21 (2347), and ORA-01722. No page gives either to a fetch.
+- **ORA-03400** is of the new release: its page of Error Help (https://docs.oracle.com/en/error-help/db/ora-03400/) offers 26ai only, "Attempted conversion from column type to define type failed on server side".
+- **Measured** with the client and server of Oracle Database Free 23.26.4 (design/probes/procobol-sqlca/oci-10.txt, oci-17.txt, oci-18.txt; the last two are the same at databases of AL32UTF8 and JA16SJIS): ORA-03400 and ORA-00932, with other texts than those manuals have. ORA-00932 comes when the query is executed, whatever its rows are; for a cursor, whose columns the `FETCH` defines after `OPEN`, by each `FETCH` and not by `OPEN`, also for a NULL and without a row, and the cursor stays at its row. After ORA-03400 the row of the next `FETCH` depends on how many rows were fetched ahead (`USQ117`).
+- **Not settled by the measurement**: a text beyond the range of a NUMBER into COMP-2 (1E127 gives 1E126, -1E126 gives 0) and a BINARY_FLOAT or BINARY_DOUBLE (-2.7 gives the double next to the nearest one). No rule was found, so they are refused.
+- **Searched**: `reference/oracle/` (Error Messages, Pro\*COBOL, Pro\*C, Precompilers, OCI 7.3, 19 and 26, the sample programs), and the web in English, Japanese and Chinese for ORA-01722, 01454, 03400 and 00932 with fetch, define, OCIStmtFetch, Pro\*C, Pro\*COBOL, ODPI-C, python-oracledb, node-oracledb and DBD::Oracle: no page names the error of a fetch before 23.

@@ -387,7 +387,7 @@ pub(super) trait GnuCobol: Shared {
         let options = cobaltite_runtime::screen::FieldOptions { prompt: Some(b'_'), ..Default::default() };
         let input = Input { place: to.clone(), to: Vec::new(), options };
         let piece = Piece { spot: Spot::Offset(0), size: 0, what: What::Field(Box::new(input)), colours: Colours::default(), blank: None, erase: None, has_bell: false, control: None };
-        let form = ScreenForm { fields: Showing { at: Corner::First, pieces: vec![piece], levels: Default::default() }, status: None, cursor: None, comma_is_point: false, timeout: None };
+        let form = ScreenForm { fields: Showing { at: Corner::First, pieces: vec![piece], levels: Default::default() }, status: None, cursor: None, comma_is_point: false, timeout: None, is_time_out: false };
         self.accept_item_for_gnucobol(&form)
     }
 

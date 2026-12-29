@@ -49,6 +49,18 @@ public class RecordsProbe {
                             answer += runs.others(area) ? 1 : 0;
                         }
                         break;
+                    case "unnumbered":
+                        // As on Windows, where the system gives files no number.
+                        java.lang.reflect.Field numbered = CobolFile.RunRecords.class.getDeclaredField("file");
+                        numbered.setAccessible(true);
+                        numbered.set(runs, null);
+                        break;
+                    case "hold":
+                        runs.hold();
+                        break;
+                    case "place":
+                        answer = "" + runs.isAtItsPlace();
+                        break;
                     case "changes":
                         answer = "" + runs.changes();
                         break;
@@ -76,7 +88,7 @@ public class RecordsProbe {
                     case "badchecksum":
                         Path badPath = path.resolveSibling("bad-records");
                         try (java.nio.channels.FileChannel ch = java.nio.channels.FileChannel.open(badPath, StandardOpenOption.READ, StandardOpenOption.WRITE, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING)) {
-                            CobolFile.RunRecords.Description d = new CobolFile.RunRecords.Description(0, 4, new long[0], new long[0], new boolean[0]);
+                            CobolFile.RunRecords.Description d = new CobolFile.RunRecords.Description(0, 4, new long[0], new long[0], new boolean[0], new int[0]);
                             CobolFile.RunRecords.writeHeader(ch, new CobolFile.RunRecords.Header(d, new long[] {4, 0}, new long[] {0, 0}));
                             CobolFile.RunRecords.writeVersion2(ch);
                             CobolFile.RunRecords.Entry entry = new CobolFile.RunRecords.Entry(CobolFile.RunRecords.WRITE, 0, 4, new byte[] {'a', 'b', 'c', 'd'});
@@ -94,7 +106,7 @@ public class RecordsProbe {
                         // The data file has the changes, and the run stops after the entries were cut: nothing is written any more.
                         Path between = path.resolveSibling("between-records");
                         try (java.nio.channels.FileChannel ch = java.nio.channels.FileChannel.open(between, StandardOpenOption.READ, StandardOpenOption.WRITE, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING)) {
-                            CobolFile.RunRecords.Description d = new CobolFile.RunRecords.Description(0, 4, new long[0], new long[0], new boolean[0]);
+                            CobolFile.RunRecords.Description d = new CobolFile.RunRecords.Description(0, 4, new long[0], new long[0], new boolean[0], new int[0]);
                             long at = CobolFile.RunRecords.entriesAt(d);
                             CobolFile.RunRecords.writeHeader(ch, new CobolFile.RunRecords.Header(d, new long[] {4, 1}, new long[] {8, 2}));
                             CobolFile.RunRecords.writeVersion2(ch);
@@ -206,20 +218,87 @@ fn names_and_pipes(java: &mut Java, folder: &std::path::Path) {
     assert_eq!(java.ask("later pipe"), "false");
 }
 
-#[test]
-fn a_run_in_java_and_another_one_see_the_same_locks_bkfhfhshafs012() {
-    let folder = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("run-records-{}", std::process::id()));
+/// The folder of a test and the classes with the probe in it.
+fn probe(name: &str) -> (std::path::PathBuf, std::ffi::OsString) {
+    let folder = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("{name}-{}", std::process::id()));
     std::fs::create_dir_all(&folder).unwrap();
     std::fs::write(folder.join("RecordsProbe.java"), PROBE).unwrap();
     let classes = std::env::join_paths([common::runtime_classes(), folder.as_path()]).unwrap();
     let made = Command::new("javac").args(common::JAVAC_FLAGS).args(["-encoding", "UTF-8", "-cp"]).arg(&classes).arg("RecordsProbe.java").current_dir(&folder).output().unwrap();
     assert!(made.status.success(), "{}", String::from_utf8_lossy(&made.stderr));
+    (folder, classes)
+}
+
+fn started(classes: &std::ffi::OsStr, path: &std::path::Path) -> Java {
+    let mut run = Command::new("java").args(common::JAVA_FLAGS).arg("-cp").arg(classes).arg("RecordsProbe").arg(path)
+        .stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
+    Java { to: run.stdin.take().unwrap(), from: BufReader::new(run.stdout.take().unwrap()), run }
+}
+
+/// A run finds that its file was removed and another one made with the name, also where the system gives files no number (Windows): else its changes would be
+/// lost without a word (HRLHLHCPRO01U019, HRLHLHPDFA07). It does not lose its locks by looking.
+#[test]
+fn a_file_made_anew_is_another_one_without_numbers_of_files_hrlhlhcpro01u019_hrlhlhpdfa07() {
+    let (folder, classes) = probe("run-records-anew");
+    for has_number in [true, false] {
+        let path = folder.join(format!("records-{has_number}"));
+        let mut java = started(&classes, &path);
+        assert_eq!(java.ask("join OPEN LOCKS"), "ok");
+        if !has_number {
+            assert_eq!(java.ask("unnumbered"), "ok");
+        }
+        let here = own(&path, &[Area::Open]);
+        for _ in 0..2 {
+            assert_eq!(java.ask("place"), "true", "{has_number}");
+            assert!(here.runs.others(Area::Open).unwrap() && here.runs.others(Area::Locks).unwrap(), "{has_number}");
+        }
+        std::fs::remove_file(&path).unwrap();
+        assert_eq!(java.ask("place"), "null", "{has_number}");
+        // At once, so on Windows it has the time of the removed one.
+        let anew = own(&path, &[Area::Open]);
+        assert_eq!(java.ask("place"), "false", "{has_number}");
+        assert!(!anew.runs.others(Area::Open).unwrap() && here.runs.others(Area::Open).unwrap(), "{has_number}");
+        drop((java.to, anew, here));
+        java.run.wait().unwrap();
+    }
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
+/// Where it cannot be told which file has the name, that is said: with one number for all files, as on some drives of a network, which two names of one file
+/// show here; and an OPEN does not join the file which the run had open, but tells why it cannot open the one which is there (HRLHLHCPRO01U019, HRLHLHPDFA07).
+#[cfg(unix)]
+#[test]
+fn a_file_which_is_not_known_is_not_taken_for_the_open_one_hrlhlhcpro01u019_hrlhlhpdfa07() {
+    use std::os::unix::fs::PermissionsExt;
+    let (folder, classes) = probe("run-records-unknown");
+    let path = folder.join("data.cobaltite-records");
+    let mut java = started(&classes, &path);
+    assert_eq!((java.ask("join OPEN"), java.ask("unnumbered"), java.ask("place")), ("ok".into(), "ok".into(), "true".into()));
+    std::fs::write(folder.join("data"), "").unwrap();
+    assert_eq!(java.ask("place"), "true");
+    std::fs::remove_file(folder.join("data")).unwrap();
+    std::fs::hard_link(&path, folder.join("data")).unwrap();
+    assert_eq!(java.ask("place"), "null");
+    std::fs::remove_file(folder.join("data")).unwrap();
+
+    // The run keeps the file open, but is no user any more; another run is one.
+    let here = own(&path, &[Area::Open]);
+    assert_eq!((java.ask("hold"), java.ask("leave")), ("ok".into(), "ok".into()));
+    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0)).unwrap();
+    assert_eq!((java.ask("place"), java.ask("join OPEN")), ("null".into(), path.display().to_string()));
+    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).unwrap();
+    assert_eq!(java.ask("join OPEN"), "ok");
+    assert!(here.runs.others(Area::Open).unwrap());
+    drop((java.to, here));
+    java.run.wait().unwrap();
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
+#[test]
+fn a_run_in_java_and_another_one_see_the_same_locks_bkfhfhshafs012() {
+    let (folder, classes) = probe("run-records");
     let path = folder.join("records");
-    let start = || {
-        let mut run = Command::new("java").args(common::JAVA_FLAGS).arg("-cp").arg(&classes).arg("RecordsProbe").arg(&path)
-            .stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
-        Java { to: run.stdin.take().unwrap(), from: BufReader::new(run.stdout.take().unwrap()), run }
-    };
+    let start = || started(&classes, &path);
     let mut java = start();
 
     #[cfg(target_os = "linux")]

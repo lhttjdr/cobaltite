@@ -4,7 +4,7 @@
 
 use cobaltite_rules::unspecified::{registry, Class, Decision, Level, Policy, Why};
 
-/// The points of CICS, each with the page of the API reference of CICS TS 5.3 (SC34-7402-00), or the other
+/// The points of CICS and DL/I, each with the page of the API reference of CICS TS 5.3 (SC34-7402-00), or the other
 /// manual, which was searched first and which its search record names.
 const POINTS: &[(&str, &str)] = &[
     ("UCI001", "dfhp473"),
@@ -50,13 +50,14 @@ const POINTS: &[(&str, &str)] = &[
     ("UCI050", "dfhp4_webwritehttpheader"),
     ("UCI051", "dfhp4_link"),
     ("UCI052", "dfhp4_address"),
+    ("UDL004", "SC18-7811-02"),
 ];
 
 /// The codes the inventory (T0356) proposed which are no points: limits of Cobaltite, what the description of
 /// the input does not tell, and the abend of DL/I which CICS/MVS 2.1.2 Messages and Codes (SC33-0514-2) gives.
 const RETIRED: &[&str] = &["UCI008", "UCI011", "UCI012", "UCI024", "UCI025", "UCI026", "UCI027", "UCI028", "UCI038", "UDL001", "UDL002", "UDL003"];
 
-/// The registry has these points of CICS and none of DL/I, each of the scope CICS and the class unknown, with
+/// The registry has these points of CICS and DL/I, each of its scope and the class unknown, with
 /// its search record in docs/evidence/cics-mq.md and the page searched; and the retired codes.
 #[test]
 fn points_of_cics_and_dli_are_these() {
@@ -65,7 +66,8 @@ fn points_of_cics_and_dli_are_these() {
     assert_eq!(codes, POINTS.iter().map(|p| p.0).collect::<Vec<_>>());
     for (code, page) in POINTS {
         let p = all.point(code).unwrap();
-        assert_eq!((p.scope.as_str(), p.class), ("CICS", Class::Unknown), "{code}");
+        let scope = if code.starts_with("UDL") { "DLI" } else { "CICS" };
+        assert_eq!((p.scope.as_str(), p.class), (scope, Class::Unknown), "{code}");
         let (doc, anchor) = p.searched.split_once('#').unwrap_or((p.searched.as_str(), ""));
         assert_eq!(doc, "docs/evidence/cics-mq.md", "{code}: {}", p.searched);
         assert!(anchor.starts_with("cics-"), "{code}: {}", p.searched);
@@ -77,7 +79,7 @@ fn points_of_cics_and_dli_are_these() {
     }
 }
 
-/// No point of CICS has a level which accepts it: no source may be measured for CICS, and none has a recorded
+/// No point of CICS or DL/I has a level which accepts it: no source may be measured for them, and none has a recorded
 /// choice. So every level refuses, and says why; this is what lets the places which run decide without the
 /// policy of the program (`decide` of `cobaltite_description::cics::exec`).
 #[test]

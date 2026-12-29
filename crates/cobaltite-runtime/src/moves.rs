@@ -152,7 +152,7 @@ pub fn move_to(kind: &Kind, target: &mut [u8], source: Source) -> Result<(), Fau
     if let Source::Item(Kind::Floating(f), bytes) = source {
         let (value, rounded) = f.fixed(bytes)?;
         match kind {
-            Kind::Number(n) => _ = n.put(target, value, rounded, false),
+            Kind::Number(n) => _ = n.put_result(target, value, rounded, false),
             Kind::Floating(to) => to.put(target, &f.get(bytes)?)?,
             Kind::Edited(e) if e.is_numeric => _ = e.put(target, value, rounded, false),
             Kind::NationalEdited(e) if e.is_numeric => _ = e.put_national(target, value, rounded, false),
@@ -180,6 +180,18 @@ pub fn move_to(kind: &Kind, target: &mut [u8], source: Source) -> Result<(), Fau
             }
         }
     }
+    // [MF] Zero with the sign of a negative number: "the sign of the sending item is placed in the receiving item"
+    // (HRLHLHPDFA02), but no page tells whether it counts as negative in an edited item (UAR022).
+    if let Source::Item(Kind::Number(from), bytes) = source {
+        match kind {
+            Kind::Number(to) if from.is_negative_zero(bytes) => {
+                to.put_signed(target, from.get(bytes)?, false, false, true);
+                return Ok(());
+            }
+            Kind::Edited(e) | Kind::NationalEdited(e) if e.is_numeric && e.has_sign() && from.is_negative_zero(bytes) => crate::number::negative_zero_edited()?,
+            _ => {}
+        }
+    }
     // [MF] SPZERO: a MOVE to a numeric item takes spaces as zeros (old KB 3871), one to any other no page tells.
     let is_numeric = match kind {
         Kind::Number(_) | Kind::Floating(_) => true,
@@ -189,6 +201,11 @@ pub fn move_to(kind: &Kind, target: &mut [u8], source: Source) -> Result<(), Fau
     if let (false, Source::Item(Kind::Number(n), bytes)) = (is_numeric, source) {
         n.refuses_spaces(bytes, "moved to an item which is not numeric")?;
     }
+    // [GC] Characters to a number, as cobc 3.2 makes one of them.
+    let source = match crate::characters_moved::number_for(kind, source) {
+        Some(n) => Source::Literal(n?, 1),
+        None => source,
+    };
     match kind {
         Kind::Text => {
             let text = source.characters(target.len())?;
@@ -204,7 +221,7 @@ pub fn move_to(kind: &Kind, target: &mut [u8], source: Source) -> Result<(), Fau
             target[spaces..].copy_from_slice(&text[text.len() - n..]);
         }
         Kind::Number(n) => {
-            n.put(target, source.number()?, false, false);
+            n.put_result(target, source.number()?, false, false);
         }
         Kind::Floating(f) => f.put_moved(target, &source.number()?.into())?,
         Kind::Edited(e) if e.is_numeric => target.copy_from_slice(&e.edit_number(source.number()?)),
@@ -733,7 +750,7 @@ pub fn display_as(style: Style, kind: &Kind, bytes: &[u8]) -> Result<Vec<u8>, Fa
         digits[at] = if n.without_sign(bytes[at]).1 { b"}JKLMNOPQR"[digit] } else { b"{ABCDEFGHI"[digit] };
         return Ok(digits);
     }
-    let negative = n.get(bytes)?.is_negative();
+    let negative = n.get(bytes)?.is_negative() || n.is_negative_zero(bytes);
     let sign = if negative { b'-' } else { b'+' };
     match n.repr {
         _ if as_stored => {

@@ -306,7 +306,7 @@ Enterprise Developer と Visual COBOL 3.0 から 10.0 にしかない図（第�
 レベル 20 より前：
 
 - `SYMBOLIC CHARACTERS` だけ、`NUMERIC SIGN` に `LEADING` も `CHARACTER` もなく、`XML-SCHEMA` もありません（`lrpdf204`、3.0 の HRLHLHPDF205）。
-- `RELEASE` とレコードの `REWRITE` の `FROM` の後に定数は書けません（lrpdfb11、lrpdfc40、lrpdfc02、lrpdfc03）。コレクションの `REWRITE` は、その `KEY` のリテラルと同じくレベル 16 から書けます。GUID-54161CCB の例が 2.1 から書き、2.2 から 2.2 Update 2 の COBCH1644（GUID-CE0C473B）が正しい書き方として挙げ、2.3 からの JVM COBOL リファレンスが描くからです。2.1 から 2.2 Update 2 の図は描きません。
+- `RELEASE` とレコードの `REWRITE` の `FROM` の後に定数は書けません（lrpdfb11、lrpdfc40、lrpdfc02、lrpdfc03）。コレクションの `REWRITE` は、その `KEY` のリテラルと同じくレベル 16 から書けます。GUID-54161CCB の例が 2.1 から書き、2.2 から 2.2 Update 2 の COBCH1644（GUID-CE0C473B）が正しい書き方として挙げ、2.3 からの JVM COBOL リファレンス（GUID-7FC564F6）が描くからです。2.1 から 2.2 Update 2 の図は描きません。
 - `METHOD-ID` に `SYNC`、`STATIC`、`EXTENSION`、属性句、`USING` はなく、アクセス修飾子、`FINAL`、`ABSTRACT` は `IS` の後だけです（lrpdf109）。
 
 3.0 と 4.0 の lrpdfx03 にはありませんが、レベル 19 でも残すもの：
@@ -493,6 +493,7 @@ Enterprise Developer 9.0 にあり 10.0 で消えたもの：`PERFORM` の `THRO
 レベル 23 から：添え字付きの `::` による修飾。名前ごとに自分の添え字を付け、上位の名前から順に与えるので、`x0(2)::x1(2)` は `x1(2, 2)` です（10.0 の英語のページの Qualification の書き方 5、MINrWe_o30Xc_kMAiR6GUg。12.0 の Uniqueness of Reference の書き方 5、rdKjEpNx2UUJISRjn3bDAA。9.0 の書き方 5、GUID-CC7AE3C9 には添え字がありません）。
 
 - 構文解析はこれらの語をマネージ COBOL のメンバーアクセスとして読みます。最初の名前がオブジェクト参照でもポインターでもない項目で、最後の名前がその中の項目なら、解析が修飾として解決します。
+- `MULTIPLY 2 BY x0(2)::x1(2)`、`READ F INTO x0(2)::x1(2)`、`INSPECT A TALLYING x0(2)::x1(2) FOR ALL "X"` のように、項目を名前で指定するすべての文に書けます。`READ` と `SORT` の `KEY` はキーの名前なので、添え字は付きません。
 - 添え字には、その名前か、それを含む項目に OCCURS が要ります（General Rules for Format 5）。
 - 解析はレベル 23 より前と、MF 以外の方言の `FLAG` でこれらを報告します。ページは書き方 5 に ROCKET の印だけを付けているからです。
 - テスト：インタープリターと Java の `qualification_with_colons_and_subscripts`。

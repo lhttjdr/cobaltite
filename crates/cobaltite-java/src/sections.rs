@@ -161,6 +161,17 @@ impl<'a> Translator<'a> {
         Ok(())
     }
 
+    /// The local variable for the number which goes to a RETURN-CODE whose size is not told.
+    pub(crate) fn declare_number_for_return_code(&mut self, o: &Operation) -> Result<()> {
+        let is_it = |p: &Place| p.name == cobaltite_ir::RETURN_CODE_NUMBER;
+        let is_set = match o {
+            Operation::Move { to, .. } => to.iter().any(is_it),
+            Operation::Compute { stores, .. } => stores.iter().any(|s| is_it(&s.to)),
+            _ => false,
+        };
+        if is_set { self.declare_temporaries(o, &mut HashSet::new()) } else { Ok(()) }
+    }
+
     /// A local variable for each place without an item which `o` sets, unless this PERFORM
     /// already has one.
     fn declare_temporaries(&mut self, o: &Operation, declared: &mut HashSet<usize>) -> Result<()> {

@@ -59,9 +59,7 @@ impl Ctx {
             let s = self.objects.signalling.last_mut().expect("a signal is being sent");
             s.waiting.push_front(d);
             s.is_waiting = true;
-            self.objects.initialized.push(k);
-            self.load(k);
-            return Ok((2 * self.meta.programs.len() + k) as i32);
+            return Ok(self.initialize(k));
         }
         let is_class = self.objects.all[d.receiver].is_class;
         let Some(m) = self.method_named(&classes, is_class, &d.method)? else {

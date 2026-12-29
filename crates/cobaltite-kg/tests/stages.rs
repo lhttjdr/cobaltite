@@ -29,23 +29,26 @@ fn stage_files(dir: &PathBuf) -> Vec<PathBuf> {
     v
 }
 
-fn run(dir: &str, grammars: &cobaltite_core::grammar::Grammars, key: &str) {
+/// The folder has `at_least` so many files.
+fn run(dir: &str, at_least: usize, grammars: &cobaltite_core::grammar::Grammars, key: &str) {
     let files = stage_files(&java_test_dir(dir));
+    assert!(files.len() >= at_least, "{dir}: only {} files of {at_least}", files.len());
     let suite = cobaltite_stage::SuiteOfStages::load(&files, &|r, t| cobaltite_kg::tokens(r, t)).unwrap();
     let report = cobaltite_stage::run_suite(&suite, grammars, key, &|s| cobaltite_kg::tokens("", s)).unwrap();
     for f in &report.failures {
         eprintln!("FAIL {}", f);
     }
     eprintln!("{}: {} passed, {} failed", dir, report.passed, report.failures.len());
+    assert!(report.passed > 0 || !report.failures.is_empty(), "{dir}: no test ran");
     assert!(report.failures.is_empty());
 }
 
 #[test]
 fn kg_grammar_stages() {
-    run("test/dsl/koopa/dsl/kg/grammar/test", &cobaltite_kg::kg_grammars(), "kg");
+    run("test/dsl/koopa/dsl/kg/grammar/test", 4, &cobaltite_kg::kg_grammars(), "kg");
 }
 
 #[test]
 fn stage_grammar_stages() {
-    run("test/dsl/koopa/dsl/stage/grammar/test", &cobaltite_stage::stage_grammars(), "stage");
+    run("test/dsl/koopa/dsl/stage/grammar/test", 1, &cobaltite_stage::stage_grammars(), "stage");
 }

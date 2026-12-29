@@ -4,7 +4,6 @@ java	(position)	(position)	Java has no position there
 java	(code)	(code)	Java does not have the codes of the unspecified points
 java	 does not have a valid number in it, but X	 is not a number	Java does not name the item
 java	 does not have a valid number in it, but X	 is not what its picture shows	Java does not name the item
-java	 does not have a valid number in it, but X	 is not a packed number	Java does not name the item
 java	 does not have a valid number in it, but X	NaN is not a valid number	Java does not name the item
 java	 cannot get "	 is not a number	Java does not name the item
 java	this is not a valid number	 is not a number	the words of the check of digits
@@ -13,7 +12,6 @@ java	there is no program 	 is not among the programs	Java knows only the program
 java	 is too small for 	there is no room for 	Java does not name the item
 java	 is used, but 	a record is used, but 	Java does not name the item
 java	: with NOBOUND	a subscript of 	Java does not say which directive lets the subscript go further
-java	 is not within its 	 cannot be a position, a length or a number of lines	Java looks at a number which is no int before it has the whole part
 java	a subscript of 	 out of bounds for length 	Java shows the exception of its library
 java	this power has no value	 has no power 	the words for a power without a value
 java	an intermediate result has too many digits	a number has more than 	the words for a number with too many digits
@@ -21,7 +19,6 @@ java	 is not a valid argument of the function	 is not from 1601 to 9999	the word
 java	 is not a valid argument of the function	Invalid date 	Java shows the exception of its library
 java	, which is not described as 	 cannot be called here	Java does not tell why a call does not fit
 java	 of the same run unit has it open 	 of the same run unit has it open 	Java has the path of the file as it was given, run the whole path
-java	File name too long (os error 36)	File name too long	Java shows the exception of its library
 compiled	not supported: the name of the environment variable in 	not supported: the name of the environment variable: 	compiled programs do not name the item
 java	PERFORM nested too deeply: 	PERFORM or CALL nested too deeply: the stack of the Java machine is full	Java does not count the PERFORMs: its own stack is full first, at no place which it could tell
 java	 whose sign is not valid, to more than one item	 whose characters are not all digits, to 	Java refuses every MOVE of such characters, whatever the number of its targets
@@ -32,4 +29,5 @@ java	in the description of the input (--input) answers it	Nothing takes its plac
 java	 is not within its 	 is not within 	Java does not name the function
 java	 is used, but the program was called without it	a subscript of 	Java looks at the subscript before it looks for the parameter
 java	 goes up to byte 	a record is used up to byte 	Java does not name the item
-java	a number has more than 38 digits	 cannot be a position, a length or a number of lines	Java looks at a number which is no int before it counts its digits
+java	 gives back 	 cannot be called here	Java does not tell why a call does not fit
+java	 does not have a valid number in it, but X	, which the program was called without, is used where Java does not find	Java refuses the first program before its first statement, where it does not find whether control gets to the parameter

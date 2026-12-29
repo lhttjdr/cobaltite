@@ -13,7 +13,6 @@
 //!   lhpdf602 of Server Express 4.0 SP2, as HRLHLHDPF602 leaves it out).
 
 use super::*;
-use crate::syntax::says;
 
 /// What tells how the program is called.
 pub(super) enum As {
@@ -43,25 +42,19 @@ fn has_nested(call: &Rc<Tree>) -> bool {
 
 /// The names in the program-specifiers of the program and of those which contain it, with the literal after AS.
 fn specifiers(model: &Model, id: ProgramId) -> Vec<(String, Option<String>)> {
-    fn collect(node: &Rc<Tree>, out: &mut Vec<(String, Option<String>)>) {
+    fn collect(p: &Program, node: &Rc<Tree>, out: &mut Vec<(String, Option<String>)>) {
         for c in node.children().iter().filter(|c| c.is_node() && !is_unit(c)) {
             match c.child_named("programName").filter(|_| c.is_node_named("programSpecifier")) {
-                Some(name) => out.push((name_of(&name), c.child_named("literal").and_then(|l| calls::unquoted(&text_of(&l))))),
-                None => collect(c, out),
+                Some(name) => out.push((name_of(&name), c.child_named("literal").and_then(|l| calls::name_in(p, &text_of(&l))))),
+                None => collect(p, c, out),
             }
         }
     }
     let mut out = Vec::new();
     for i in std::iter::successors(Some(id), |&i| model.programs[i].parent) {
-        collect(&model.programs[i].node, &mut out);
+        collect(&model.programs[i], &model.programs[i].node, &mut out);
     }
     out
-}
-
-/// Whether a program in another has COMMON.
-fn is_common(p: &Program) -> bool {
-    let paragraph = p.node.child_named("programDefinition").and_then(|d| first_below(&d, "programIdParagraph"));
-    paragraph.is_some_and(|i| says(&i, "COMMON"))
 }
 
 /// A group, or an elementary item of category alphanumeric.
@@ -196,13 +189,13 @@ impl Checker<'_> {
             return Err("CALL ... AS NESTED can only be in a program (HRLHLHPDF804)".into());
         }
         let literal = call.child_named("programName").filter(|n| !n.has_child("concatenatedLiteral")).and_then(|n| n.child_named("alphanumericLiteral"));
-        let Some(name) = literal.and_then(|l| calls::unquoted(&text_of(&l))) else {
+        let Some(name) = literal.and_then(|l| calls::name_in(&programs[self.id], &text_of(&l))) else {
             return Err("CALL ... AS NESTED needs a literal before AS, the name of a contained or common program (HRLHLHPDF804)".into());
         };
         let around: Vec<ProgramId> = std::iter::successors(Some(self.id), |&i| programs[i].parent).collect();
         let in_one = |outer: ProgramId| (0..programs.len()).filter(move |&i| programs[i].parent == Some(outer) && !programs[i].is_object);
         let own = in_one(self.id).find(|&i| called(&programs[i]) == name);
-        let common = || around.iter().skip(1).find_map(|&outer| in_one(outer).find(|&i| called(&programs[i]) == name && is_common(&programs[i]) && !around.contains(&i)));
+        let common = || around.iter().skip(1).find_map(|&outer| in_one(outer).find(|&i| called(&programs[i]) == name && calls::is_common(&programs[i]) && (!around.contains(&i) || calls::is_seen_inside(self.model, &programs[i]))));
         match own.or_else(common) {
             Some(found) => Ok((found, name)),
             None => Err(format!("{name} before AS NESTED is neither a program directly contained in {} nor a common program which it can call (HRLHLHPDF804)", programs[self.id].name)),

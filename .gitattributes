@@ -7,6 +7,14 @@ tools/golden-parser/*.tsv -text
 reference/README.md -text
 reference/SHA256SUMS -text
 
+# Tests take their examples and tables out of these pages: LF in every checkout, also with core.autocrlf.
+docs/** text eol=lf
+design/** text eol=lf
+
+# A test takes programs out of these sources by their lines: LF as well.
+apps/cobaltite-cli/tests/compile/string-subscripts.cbl text eol=lf
+apps/cobaltite-cli/tests/compile/string-subscripts-linkage.cbl text eol=lf
+
 # Read by bash (and runmqsc), which stop at a CR: LF in every checkout, also with core.autocrlf.
 *.sh text eol=lf
 tools/mq/*.mqsc text eol=lf

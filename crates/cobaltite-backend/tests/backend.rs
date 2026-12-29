@@ -1115,3 +1115,22 @@ fn sources_of_a_class_in_any_order_11_3_2_1() {
     assert!(used("Root").is_empty());
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// Conditional compilation of Micro Focus is told without preprocessing as with it: a second $ELSE is refused (HRLHLHCOMP0L), and
+/// an $END without its $IF is ignored (ngz1742953186086 of the messages of Visual COBOL 12.0).
+#[test]
+fn conditions_are_told_without_preprocessing_hrlhlhcomp0l_ngz1742953186086() {
+    let head = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. A.\n       PROCEDURE DIVISION.\n";
+    let second = format!("{head}      $IF U DEFINED\n           DISPLAY \"1\".\n      $ELSE\n           DISPLAY \"2\".\n      $ELSE\n           DISPLAY \"3\".\n      $END\n           GOBACK.\n");
+    let lone = format!("{head}      $END\n           GOBACK.\n");
+    let b = CobaltiteBackend::new();
+    for (name, source, words) in [("second", second, "a second $ELSE of one $IF"), ("lone", lone, "COBCH0650 No matching $IF - ignored")] {
+        let file = std::env::temp_dir().join(format!("cobaltite-conditions-{name}-{}.cbl", std::process::id()));
+        std::fs::write(&file, source).unwrap();
+        for preprocessing in [false, true] {
+            let r = parse(&b, &file.to_string_lossy(), &ParserSettings { preprocessing, dialect: Dialect::Mf, ..Default::default() });
+            assert!(r.messages.iter().any(|m| m.text.contains(words)), "{name}, {preprocessing}: {:?}", r.messages);
+        }
+        std::fs::remove_file(&file).unwrap();
+    }
+}

@@ -281,11 +281,17 @@ impl<'a> Machine<'a> {
         if found.is_none() {
             name = self.number_for_letter(name_operand, &name, "SET ... TO ENTRY")?.unwrap_or(name);
         }
+        // [MF] An entry point of an ENTRY statement, as CALL finds it (HRLHLHPDFC03).
+        let point = if found.is_none() { self.entry_number(&name, self.is_dynamic(name_operand))? } else { None };
+        let point = point.map(|(id, k)| {
+            let program = &self.programs[id];
+            addresses::entry_point((id, k), &program.entries[k].name, &program.name, self.has_available_entries(id))
+        });
         let is_described = found.is_none() && self.is_described(&name);
-        if let Some(text) = self.lacks_routine(&name, "SET ... TO ENTRY").filter(|_| found.is_none()) {
+        if let Some(text) = self.lacks_routine(&name, "SET ... TO ENTRY").filter(|_| found.is_none() && point.is_none()) {
             return Err(Problem::Text(text));
         }
-        let callable = addresses::entry(&name, found, is_described, self.rules().has_gnucobol_pointers()).map_err(Problem::Text)?;
+        let callable = addresses::entry(&name, found, point, is_described, self.rules().pointers).map_err(Problem::Text)?;
         let Some(callable) = callable else { return Ok(0) };
         if let Callable::Program(id) = callable {
             self.called_as(id, name_operand)?;

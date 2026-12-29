@@ -32,3 +32,52 @@ source = "oracle-free"
 version = "23.26.4"
 value = "as-left"
 test = "crates/cobaltite-description/src/sql/oracle.rs::cases_of_plsql_by_oracle"
+
+[UPL003]
+name = "unspecified.plsql.call-not-found"
+class = "unknown"
+scope = "ORACLE"
+what = "whether a CALL of SQL whose subprogram ends with a NO_DATA_FOUND which no handler took ends with ORA-01403"
+searched = "SQL Language Reference 9.2, 19 and 26, CALL; PL/SQL User's Guide 2.3 to 10.2 and PL/SQL Language Reference 11.1 to 26 (Unhandled Exceptions; Predefined Exceptions); Pro*COBOL Programmer's Guide 8.0.3 to 26 (CALL; Calling Stored Subprograms and its examples) and the sample programs; Database Error Messages, ORA-01403; the web; docs/evidence/plsql.md, plsql-transactions"
+values = ["no-error"]
+
+# SQLCODE 0: what the subprogram changed stays, and OUT and INTO give no value (Oracle Database Free 23.26.4).
+[[UPL003.measured]]
+source = "oracle-free"
+version = "23.26.4"
+value = "no-error"
+test = "crates/cobaltite-description/src/sql/oracle.rs::a_block_which_fails_leaves_nothing_as_in_the_database"
+
+[UPL004]
+name = "unspecified.plsql.territory-formats"
+class = "unknown"
+scope = "ORACLE"
+what = "the default formats of dates and timestamps, the decimal character, the group separator, the currency symbol and the first day of the week of a territory of NLS_LANG, where no manual gives them and no database is there to tell them"
+searched = "Database Globalization Support Guide 19 and 26 (Setting Up a Globalization Support Environment; Locale Data); Database Reference 19 (NLS_TERRITORY, NLS_DATE_FORMAT, NLS_TIMESTAMP_FORMAT, NLS_CURRENCY, NLS_NUMERIC_CHARACTERS); 2 Day Developer's Guide 19 (Working in a Global Environment); SQL Language Reference 9.2 to 26 (TO_DATE, Format Models); Pro*COBOL Programmer's Guide 19c; the web; docs/evidence/plsql.md, plsql-territories"
+values = ["of-territory"]
+
+# AMERICA, JAPAN, CHINA, UNITED KINGDOM, GERMANY and FRANCE (Oracle Database Free 23.26.4, ALTER SESSION SET NLS_TERRITORY).
+[[UPL004.measured]]
+source = "oracle-free"
+version = "23.26.4"
+value = "of-territory"
+test = "crates/cobaltite-description/src/sql/oracle.rs::the_territories_of_nls_lang_upl004"
+
+[UPL005]
+name = "unspecified.plsql.using-in-out-host-variable"
+class = "unknown"
+scope = "ORACLE"
+what = "which value a host variable, or a bind variable of a block of EXECUTE IMMEDIATE, has after a block of PL/SQL which has it in USING IN OUT of EXECUTE IMMEDIATE and gives it no value elsewhere: the new one, as the manual returns it, or the old one, which Oracle Database Free leaves there"
+searched = "PL/SQL User's Guide 9.2 and 10.2 and PL/SQL Language Reference 11.1 to 26 (EXECUTE IMMEDIATE Statement, IN OUT; Native Dynamic SQL); Pro*COBOL Programmer's Guide 9.2, 10.2, 19c and 26 (Embedded PL/SQL); the web; docs/evidence/plsql.md, plsql-host-variable-in-out"
+values = ["old", "new"]
+
+# In the block the variable has the new value (Oracle Database Free 23.26.4, databases in AL32UTF8 and JA16SJIS).
+[[UPL005.measured]]
+source = "oracle-free"
+version = "23.26.4"
+value = "old"
+test = "crates/cobaltite-description/src/sql/oracle.rs::a_host_variable_in_using_in_out_upl005"
+
+[UPL005.unguaranteed]
+value = "new"
+why = "an IN OUT bind argument passes its value to the statement and gets the value which the statement returns (PL/SQL Language Reference 23, chapter 14, EXECUTE IMMEDIATE Statement); Oracle Database Free 23.26.4 leaves the old value"

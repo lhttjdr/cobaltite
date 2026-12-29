@@ -1,0 +1,6 @@
+read   [zz  ]   -1    7    0
+assign [    ]   -1    0    0
+in     [zz  ]   -1    0    0
+inout  [    ]   -1    0    0
+callin [zz  ]   -1    0    0
+callio [    ]   -1    0    0

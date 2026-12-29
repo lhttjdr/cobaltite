@@ -49,6 +49,20 @@ pub enum BindKind {
     /// characters are in the client character set of NLS_NCHAR (12.2, 4.9 on 4-32), AL16UTF16 for
     /// PIC N here; `Bind` has them as a text.
     National,
+    /// The text, in the default format of the session, of a column with a time zone which a statement of a block got from the
+    /// database; no bind variable has this kind.
+    Zoned(Zoned),
+}
+
+/// What a column with a time zone is, for what its text leaves out.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Zoned {
+    /// TIMESTAMP WITH TIME ZONE, by NLS_TIMESTAMP_TZ_FORMAT.
+    Zone,
+    /// TIMESTAMP WITH LOCAL TIME ZONE, by NLS_TIMESTAMP_FORMAT.
+    Local,
+    /// SYSTIMESTAMP or CURRENT_TIMESTAMP alone: as `Zone`, but its century is that of now.
+    Now,
 }
 
 /// The type of a LOB whose locator is a bind variable.

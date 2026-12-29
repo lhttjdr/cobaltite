@@ -3,12 +3,14 @@
 //!
 //! The interpreter and compiled programs give the policies of all programs of the run before it starts, and name the
 //! program whose statement is executed. A file keeps the policy of the program which describes it; an EXTERNAL one is used
-//! by the statements of several, so that of the running program counts.
+//! by the statements of several, so that of the running program counts. DECIMAL-POINT IS COMMA is kept here too, for what a
+//! statement reads in characters.
 
 use cobaltite_rules::unspecified::{registry, Decision, Policy};
 
 thread_local! {
     static POLICIES: std::cell::RefCell<Vec<Policy>> = const { std::cell::RefCell::new(Vec::new()) };
+    static COMMAS: std::cell::RefCell<Vec<bool>> = const { std::cell::RefCell::new(Vec::new()) };
     static RUNNING: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
@@ -18,9 +20,24 @@ pub fn set_unspecified(policies: Vec<Policy>) {
     set_running(0);
 }
 
+/// For each program of the run whether it has DECIMAL-POINT IS COMMA, before the run starts.
+pub fn set_commas(commas: Vec<bool>) {
+    COMMAS.with(|c| *c.borrow_mut() = commas);
+}
+
+/// Whether the running program has DECIMAL-POINT IS COMMA, for what a statement reads in characters.
+pub(crate) fn comma_is_point() -> bool {
+    COMMAS.with(|c| c.borrow().get(RUNNING.with(|r| r.get())).copied().unwrap_or(false))
+}
+
 /// The program, by its index in the run, whose statement is executed from now on.
 pub fn set_running(program: usize) {
     RUNNING.with(|r| r.set(program));
+}
+
+/// The program whose statement is executed.
+pub(crate) fn running() -> usize {
+    RUNNING.with(|r| r.get())
 }
 
 /// Names the program which runs now once more when it is dropped: for what executes other programs within a statement.
@@ -28,7 +45,7 @@ pub fn set_running(program: usize) {
 pub struct RunningAgain(usize);
 
 pub fn running_again() -> RunningAgain {
-    RunningAgain(RUNNING.with(|r| r.get()))
+    RunningAgain(running())
 }
 
 impl Drop for RunningAgain {
@@ -69,5 +86,18 @@ mod tests {
         drop(again);
         assert!(is_accepted(&Policy::default()));
         set_unspecified(Vec::new());
+    }
+
+    /// DECIMAL-POINT IS COMMA counts for the statements of the program which has it (cobc 3.2).
+    #[test]
+    fn the_running_program_has_the_comma() {
+        assert!(!comma_is_point());
+        set_commas(vec![false, true]);
+        assert!(!comma_is_point());
+        set_running(1);
+        assert!(comma_is_point());
+        set_running(0);
+        assert!(!comma_is_point());
+        set_commas(Vec::new());
     }
 }

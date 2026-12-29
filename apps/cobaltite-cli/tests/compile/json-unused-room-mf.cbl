@@ -1,7 +1,7 @@
       * The receiver of JSON GENERATE in the room of a table for
-      * occurrences which it does not have: no page settles whether that
-      * room is a part of the group (HRLHLHPDF40F of Enterprise
-      * Developer 2.1, UXJ031 of docs/unspecified-behaviour.md).
+      * occurrences which it does not have: as K is behind the table,
+      * the group has all of its room, and D overlaps it (HRLHLHPDF40F
+      * of Enterprise Developer 2.1).
        IDENTIFICATION DIVISION.
        PROGRAM-ID. JSONROOM.
        DATA DIVISION.

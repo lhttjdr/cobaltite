@@ -1,0 +1,3 @@
+started
+GIVES3 gives back S with 2 bytes, but A after RETURNING has 3
+!past the call

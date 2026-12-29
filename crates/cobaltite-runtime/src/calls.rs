@@ -24,6 +24,8 @@ pub enum TextFunction {
     /// The special register WHEN-COMPILED of RM/COBOL, as its default OSVS has it: "hh.mm.ssMmm dd,
     /// yyyy", such as "15.21.39Apr 23, 2008" (p. 334 of the User's Guide of RM/COBOL 12).
     CompiledAt,
+    /// The special register CURRENT-DATE of Micro Focus, MM/DD/YY (HRLHLHCLANU020), or DD/MM/YY (HRCDRHCDIR2C).
+    DateRegister { day_first: bool },
     /// Converts characters to national ones.
     NationalOf,
     /// The other way round.
@@ -110,6 +112,8 @@ pub enum NumberFunction {
     /// [MF] No function of COBOL: B-AND and the like in an arithmetic expression, of two integers without a sign. A third
     /// number is the largest value of the largest item used, where an operand can be above it.
     Bits(BitOperator),
+    /// No function of COBOL: a start or length of reference modification which may be no integer.
+    Position(PositionRule),
     Maximum,
     Minimum,
     PlaceOfMaximum,
@@ -178,6 +182,74 @@ pub enum BitOperator {
     And,
     Or,
     ExclusiveOr,
+}
+
+/// What becomes of a start or length of reference modification which is no integer.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum PositionRule {
+    /// The run stops there.
+    Whole,
+    /// The same, as the point UAR024.
+    WholeOrNotTold,
+    /// It is rounded; one which ends in exactly .5 is the point UAR023.
+    Nearest,
+}
+
+/// Why a start or length which is no integer ends the run, or for `Nearest` one which ends in exactly .5. `VALUE` stands where its value
+/// goes; the Java translation throws the same text.
+pub fn position_text(rule: PositionRule, policy: &cobaltite_rules::unspecified::Policy) -> String {
+    use cobaltite_rules::unspecified::{registry, Decision};
+    let (decision, place) = match rule {
+        PositionRule::Whole => return "a start or length of reference modification is VALUE, and has to be an integer (ANSI X3.23-1985, IV-23, general rule 4)".into(),
+        PositionRule::WholeOrNotTold => (registry().decide("UAR024", policy), "not supported: a start or length of reference modification which is VALUE, as it has to be an integer and no page tells what becomes of another (RM/COBOL Language Reference 12, PDF p. 199)"),
+        PositionRule::Nearest => (registry().decide("UAR023", policy), "not supported: a start or length of reference modification which is VALUE in floating point, as no page tells whether it is rounded up or down (Enterprise COBOL Programming Guide 6.4, p. 110)"),
+    };
+    match decision {
+        Decision::Refuse(r) => r.with(place),
+        // Neither has a value.
+        Decision::Accept { value, .. } => format!("internal error: this point accepts {value}, which is not done here; {place}"),
+    }
+}
+
+/// A number which is no integer as a message shows it: rounded to 15 digits, as many as a COMP-2 item has for certain, or cut to them
+/// where it would look like an integer (4.99999999999999). `Cobol.position` of the Java runtime does the same.
+fn position_shown(n: &Exact) -> String {
+    let rounded = shown_with_15_digits(n, true);
+    if rounded.contains('.') { rounded } else { shown_with_15_digits(n, false) }
+}
+
+fn shown_with_15_digits(n: &Exact, rounds: bool) -> String {
+    let (value, scale) = n.parts();
+    let all = value.to_string();
+    let digits = all.trim_start_matches('-');
+    let mut scale = scale as i64;
+    let mut digits: Vec<u8> = digits.bytes().map(|b| b - b'0').collect();
+    if digits.len() > 15 {
+        scale -= digits.len() as i64 - 15;
+        let is_up = rounds && digits[15] >= 5;
+        digits.truncate(15);
+        if is_up {
+            let mut i = digits.len();
+            while i > 0 && digits[i - 1] == 9 {
+                digits[i - 1] = 0;
+                i -= 1;
+            }
+            if i == 0 { digits.insert(0, 1) } else { digits[i - 1] += 1 }
+        }
+    }
+    while scale > 0 && digits.last() == Some(&0) {
+        digits.pop();
+        scale -= 1;
+    }
+    let mut text: String = digits.iter().map(|d| char::from(b'0' + d)).collect();
+    if scale < 0 {
+        text += &"0".repeat(-scale as usize);
+    } else if scale > 0 {
+        let width = scale as usize + 1;
+        text = format!("{text:0>width$}");
+        text.insert(text.len() - scale as usize, '.');
+    }
+    if all.starts_with('-') { format!("-{text}") } else { text }
 }
 
 impl BitOperator {
@@ -396,6 +468,11 @@ fn text_function_of(s: &dyn Surroundings, function: TextFunction, is_national: b
             let month = MONTHS[at.month as usize - 1];
             text = format!("{:02}.{:02}.{:02}{month} {:02}, {:04}", at.hour, at.minute, at.second, at.day, at.year).into_bytes();
         }
+        TextFunction::DateRegister { day_first } => {
+            let now = s.time()?;
+            let (first, second) = if day_first { (now.day, now.month) } else { (now.month, now.day) };
+            text = format!("{first:02}/{second:02}/{:02}", now.year.rem_euclid(100)).into_bytes();
+        }
         TextFunction::ExceptionStatus => text = s.exception(false)?,
         TextFunction::ExceptionFile => text = s.exception(true)?,
         TextFunction::ModuleId => text = s.module(false),
@@ -566,6 +643,11 @@ fn computed_function<N: Arithmetic>(s: &dyn Surroundings, function: NumberFuncti
     };
     let text = || a.text.clone().expect("has a text");
     let read = |text: &[u8], comma: bool| if comma { functions::with_points(text) } else { text.to_vec() };
+    // For the value, not for the tests: `run.numval-comma`.
+    let read_value = |text: &[u8], comma: bool| match read(text, comma) {
+        text if comma && rules.numval_comma == cobaltite_rules::NumvalComma::ExchangedAndPassedOver => functions::with_one_point(&text),
+        text => text,
+    };
     Ok(match function {
         NumberFunction::Length => of(text().len() as i128),
         NumberFunction::NationalLength => of(text().len() as i128 / 2),
@@ -579,7 +661,7 @@ fn computed_function<N: Arithmetic>(s: &dyn Surroundings, function: NumberFuncti
         }
         NumberFunction::Numval { comma } => {
             let text = text();
-            let number = functions::numval(&read(&text, comma), a.currency.as_deref()).ok_or_else(|| {
+            let number = functions::numval(&read_value(&text, comma), a.currency.as_deref()).ok_or_else(|| {
                 Wrong::Text(format!("NUMVAL cannot get a number from {:?}", String::from_utf8_lossy(&text)))
             })?;
             number.into()
@@ -588,7 +670,7 @@ fn computed_function<N: Arithmetic>(s: &dyn Surroundings, function: NumberFuncti
         NumberFunction::NumvalFloat { comma } => {
             let text = text();
             let cannot = || Wrong::Text(format!("NUMVAL-F cannot get a number from {:?}", String::from_utf8_lossy(&text)));
-            let number = functions::numval_float(&read(&text, comma), digits_of_numval(rules), rules.numval_f_sign).ok_or_else(cannot)?;
+            let number = functions::numval_float(&read_value(&text, comma), digits_of_numval(rules), rules.numval_f_sign).ok_or_else(cannot)?;
             let size = number.value.to_string().trim_start_matches('-').len() as i32 - number.scale;
             // Where floating point on the mainframe ends.
             if rules.is_limited() && !number.is_zero() && !(-77..=75).contains(&size) {
@@ -647,6 +729,22 @@ fn computed_function<N: Arithmetic>(s: &dyn Surroundings, function: NumberFuncti
                 return Err(Wrong::Text(crate::running::with_policy(&cobaltite_rules::unspecified::Policy::default(), bits_beyond_text)));
             }
             of(result)
+        }
+        NumberFunction::Position(rule) => {
+            let n = first().exact();
+            let whole = n.integer_part(true)?;
+            let rest = n.sum(&whole.opposite(), wide)?;
+            let half = Exact::from(Decimal::new(5, 1));
+            let up = match (rule, rest.order(&half)) {
+                _ if rest.order(&Exact::from(Decimal::ZERO)).is_eq() => 0,
+                (PositionRule::Nearest, Ordering::Less) => 0,
+                (PositionRule::Nearest, Ordering::Greater) => 1,
+                _ => {
+                    let text = crate::running::with_policy(&cobaltite_rules::unspecified::Policy::default(), |policy| position_text(rule, policy));
+                    return Err(Wrong::Text(text.replace("VALUE", &position_shown(&n))));
+                }
+            };
+            N::of_exact(whole.sum(&Exact::from(Decimal::new(up, 0)), wide)?).ok_or(Wrong::Fault(Fault::TooLarge))?
         }
         NumberFunction::Maximum => numbers[maximum()].clone(),
         NumberFunction::Minimum => numbers[minimum()].clone(),

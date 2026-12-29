@@ -868,7 +868,9 @@ fn mf_dollar_column() {
         let run = parse(source, ParserConfig { executing: true, ..config("MF", *format) });
         match expected {
             None => {
-                assert_eq!(complaints(&r), Vec::<String>::new(), "{source}");
+                // The text of $DISPLAY is told (HRLHLHCOMP0K), and nothing else.
+                let told = complaints(&r);
+                assert!(told.len() == 1 && told[0].ends_with(": $DISPLAY: hello"), "{source}{told:?}");
                 assert!(run.valid && refused(&run).is_empty(), "{source}{:?}", run.errors);
                 assert_eq!(count(r.tree.as_ref().unwrap(), "displayStatement"), 1, "{source}");
             }

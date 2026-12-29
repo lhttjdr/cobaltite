@@ -594,3 +594,7 @@ searched = "clbase25 of the class library reference of Server Express 2.0 and 4.
 UOO061 = "merged into UOO001 (T0363): the same question, a SortedCollection after addNoSort and before reSort"
 UOO121 = "not a point (T0363): a collection of values always has an element there, as element_in makes one for each part of a template and iteration refuses an Array element which atPut did not store (UOO026); the arm is unreachable!"
 UOO122 = "not a point (T0363): an unreachable! of to_undefined, not a refusal"
+
+# The names which they had: a setting which still has one is told why it went away.
+[retired-names]
+"unspecified.objects.values-no-element" = "UOO121"

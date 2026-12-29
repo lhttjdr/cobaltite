@@ -28,7 +28,7 @@ The folder is still called `koopa-rs`. The project is called **Cobaltite**.
 | `tools/` | Golden-file generators, the AI-loop drill, database helper scripts |
 | `design/` | Detailed design: how each area works and its table of cases |
 | `docs/` | Docs in English, with translations in `docs/zh` and `docs/ja` |
-| `vendor/oracle` | A patched copy of the `oracle` crate, outside the workspace |
+| `vendor/oracle`, `vendor/odpic-sys` | Patched copies of the crates `oracle` and `odpic-sys`, outside the workspace |
 
 ## Building and testing
 

@@ -1,0 +1,622 @@
+=== CHK-002 null-of-undefined: IBM: IF P = NULL, where P is a pointer in bytes which READ left undefined (Language Reference of Enterprise COBOL 6.4, p. 429)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to 'f.dat' status s.
+select g assign to 'g.dat' status s.
+data division.
+file section.
+fd f record varying from 1 to 9.
+01 r1 pic x.
+01 r2.
+ 02 a pic x.
+ 02 n pic 9.
+ 02 p pointer.
+fd g.
+01 l pic x(4).
+working-storage section.
+01 s pic xx.
+01 j pic x(80).
+01 k pic 99.
+01 w pic x(4) value 'xy'.
+01 t.
+ 02 e pic x(4) occurs 9 value '7777'.
+01 o.
+ 02 b pic x value 'b'.
+procedure division.
+open output f move '1' to r1 write r1 close f
+open input f move 3 to n
+set p to null read f display 'before'
+if p = null display 'null' end-if
+display 'after ' s
+goback.
+--- out
+before
+--- told P is used, but READ left it undefined
+=== CHK-003 advancing-undefined: IBM: WRITE ... AFTER ADVANCING N LINES, where N is in bytes which READ left undefined (Language Reference of Enterprise COBOL 6.4, p. 429)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to 'f.dat' status s.
+select g assign to 'g.dat' status s.
+data division.
+file section.
+fd f record varying from 1 to 9.
+01 r1 pic x.
+01 r2.
+ 02 a pic x.
+ 02 n pic 9.
+fd g.
+01 l pic x(4).
+working-storage section.
+01 s pic xx.
+01 j pic x(80).
+01 k pic 99.
+01 w pic x(4) value 'xy'.
+01 t.
+ 02 e pic x(4) occurs 9 value '7777'.
+01 o.
+ 02 b pic x value 'b'.
+procedure division.
+open output f move '1' to r1 write r1 close f
+open input f move 3 to n
+read f open output g move 'abcd' to l display 'before'
+write l after advancing n lines
+display 'after ' s
+goback.
+--- out
+before
+--- told N is used, but READ left it undefined
+=== CHK-004 open-linage-undefined: IBM: OPEN of a file with LINAGE IS N LINES, where N is in bytes which READ left undefined (Language Reference of Enterprise COBOL 6.4, pp. 190, 429)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to 'f.dat' status s.
+select g assign to 'g.dat' status s.
+data division.
+file section.
+fd f record varying from 1 to 9.
+01 r1 pic x.
+01 r2.
+ 02 a pic x.
+ 02 n pic 9.
+fd g linage is n lines.
+01 l pic x(4).
+working-storage section.
+01 s pic xx.
+01 j pic x(80).
+01 k pic 99.
+01 w pic x(4) value 'xy'.
+01 t.
+ 02 e pic x(4) occurs 9 value '7777'.
+01 o.
+ 02 b pic x value 'b'.
+procedure division.
+open output f move '1' to r1 write r1 close f
+open input f move 3 to n
+read f display 'before'
+open output g
+display 'after ' s
+goback.
+--- out
+before
+--- told N is used, but READ left it undefined
+=== CHK-005 json-undefined: IBM: JSON GENERATE from a record with a number in bytes which READ left undefined (Language Reference of Enterprise COBOL 6.4, p. 429)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to 'f.dat' status s.
+select g assign to 'g.dat' status s.
+data division.
+file section.
+fd f record varying from 1 to 9.
+01 r1 pic x.
+01 r2.
+ 02 a pic x.
+ 02 n pic 9.
+fd g.
+01 l pic x(4).
+working-storage section.
+01 s pic xx.
+01 j pic x(80).
+01 k pic 99.
+01 w pic x(4) value 'xy'.
+01 t.
+ 02 e pic x(4) occurs 9 value '7777'.
+01 o.
+ 02 b pic x value 'b'.
+procedure division.
+open output f move '1' to r1 write r1 close f
+open input f move 3 to n
+read f display 'before'
+json generate j from r2 count k
+display 'after ' s
+goback.
+--- out
+before
+--- told N is used, but READ left it undefined
+=== CHK-011 write-on-its-page: IBM: WRITE which stays on its page of LINAGE IS N LINES does not use N, which READ of another file left undefined after OPEN (Language Reference of Enterprise COBOL 6.4, pp. 190, 429)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to 'f.dat' status s.
+select g assign to 'g.dat' status s.
+data division.
+file section.
+fd f record varying from 1 to 9.
+01 r1 pic x.
+01 r2.
+ 02 a pic x.
+ 02 n pic 9.
+fd g linage is n lines.
+01 l pic x(4).
+working-storage section.
+01 s pic xx.
+01 j pic x(80).
+01 k pic 99.
+01 w pic x(4) value 'xy'.
+01 t.
+ 02 e pic x(4) occurs 9 value '7777'.
+01 o.
+ 02 b pic x value 'b'.
+procedure division.
+open output f move '1' to r1 write r1 close f
+open input f move 3 to n
+open output g read f move 'abcd' to l display 'before'
+write l
+display 'after ' s
+goback.
+--- out
+before
+after 00
+=== CHK-012 json-suppressed: IBM: JSON GENERATE of a record with SUPPRESS of the only item which READ left undefined: what is in it is not used (Language Reference of Enterprise COBOL 6.4, pp. 376, 429)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to 'f.dat' status s.
+select g assign to 'g.dat' status s.
+data division.
+file section.
+fd f record varying from 1 to 9.
+01 r1 pic x.
+01 r2.
+ 02 a pic x.
+ 02 n pic 9.
+fd g.
+01 l pic x(4).
+working-storage section.
+01 s pic xx.
+01 j pic x(80).
+01 k pic 99.
+01 w pic x(4) value 'xy'.
+01 t.
+ 02 e pic x(4) occurs 9 value '7777'.
+01 o.
+ 02 b pic x value 'b'.
+procedure division.
+open output f move '1' to r1 write r1 close f
+open input f move 3 to n
+read f display 'before'
+json generate j from r2 count k suppress n end-json
+display j(1:k)
+display 'after ' s
+goback.
+--- out
+before
+{"r2":{"a":"1"}}
+after 00
+=== CHK-013 unstring-not-reached: IBM: UNSTRING into W and E(N) with one piece, where READ left N undefined: subscripts are evaluated once, at the beginning (Language Reference of Enterprise COBOL 6.4, pp. 429, 471)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to 'f.dat' status s.
+select g assign to 'g.dat' status s.
+data division.
+file section.
+fd f record varying from 1 to 9.
+01 r1 pic x.
+01 r2.
+ 02 a pic x.
+ 02 n pic 9.
+fd g.
+01 l pic x(4).
+working-storage section.
+01 s pic xx.
+01 j pic x(80).
+01 k pic 99.
+01 w pic x(4) value 'xy'.
+01 t.
+ 02 e pic x(4) occurs 9 value '7777'.
+01 o.
+ 02 b pic x value 'b'.
+procedure division.
+open output f move '1' to r1 write r1 close f
+open input f move 3 to n
+read f display 'before'
+unstring w delimited by ',' into j e(n)
+display 'after ' s
+goback.
+--- out
+before
+--- told N is used, but READ left it undefined
+=== CHK-014 xml-undefined: IBM: XML GENERATE from a record with a number in bytes which READ left undefined (Language Reference of Enterprise COBOL 6.4, p. 429)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to 'f.dat' status s.
+select g assign to 'g.dat' status s.
+data division.
+file section.
+fd f record varying from 1 to 9.
+01 r1 pic x.
+01 r2.
+ 02 a pic x.
+ 02 n pic 9.
+fd g.
+01 l pic x(4).
+working-storage section.
+01 s pic xx.
+01 j pic x(80).
+01 k pic 99.
+01 w pic x(4) value 'xy'.
+01 t.
+ 02 e pic x(4) occurs 9 value '7777'.
+01 o.
+ 02 b pic x value 'b'.
+procedure division.
+open output f move '1' to r1 write r1 close f
+open input f move 3 to n
+read f display 'before'
+xml generate j from r2 count in k
+display 'after ' s
+goback.
+--- out
+before
+--- told N is used, but READ left it undefined
+=== CHK-015 undefined-after-json: IBM: JSON GENERATE of another record: what READ left undefined stays so (Language Reference of Enterprise COBOL 6.4, p. 429)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to 'f.dat' status s.
+select g assign to 'g.dat' status s.
+data division.
+file section.
+fd f record varying from 1 to 9.
+01 r1 pic x.
+01 r2.
+ 02 a pic x.
+ 02 n pic 9.
+fd g.
+01 l pic x(4).
+working-storage section.
+01 s pic xx.
+01 j pic x(80).
+01 k pic 99.
+01 w pic x(4) value 'xy'.
+01 t.
+ 02 e pic x(4) occurs 9 value '7777'.
+01 o.
+ 02 b pic x value 'b'.
+procedure division.
+open output f move '1' to r1 write r1 close f
+open input f move 3 to n
+read f json generate j from o count k display j(1:k)
+display n
+display 'after ' s
+goback.
+--- out
+{"o":{"b":"b"}}
+--- told N is used, but READ left it undefined
+=== CHK-016 json-parse-fills: IBM: JSON PARSE into the record: the number which it fills is defined (Language Reference of Enterprise COBOL 6.4, p. 429)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to 'f.dat' status s.
+select g assign to 'g.dat' status s.
+data division.
+file section.
+fd f record varying from 1 to 9.
+01 r1 pic x.
+01 r2.
+ 02 a pic x.
+ 02 n pic 9.
+fd g.
+01 l pic x(4).
+working-storage section.
+01 s pic xx.
+01 j pic x(80).
+01 k pic 99.
+01 w pic x(4) value 'xy'.
+01 t.
+ 02 e pic x(4) occurs 9 value '7777'.
+01 o.
+ 02 b pic x value 'b'.
+procedure division.
+open output f move '1' to r1 write r1 close f
+open input f move 3 to n
+read f move '{"R2":{"A":"x","N":5}}' to j
+json parse j into r2 end-json display a n
+display 'after ' s
+goback.
+--- out
+x5
+after 00
+=== CHK-017 relative-key-undefined: IBM: WRITE to a relative file with random access, where the RELATIVE KEY is in bytes which READ left undefined (Language Reference of Enterprise COBOL 6.4, p. 429)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to 'f.dat' status s.
+select g assign to 'g.dat' organization relative access random relative key n status s.
+data division.
+file section.
+fd f record varying from 1 to 9.
+01 r1 pic x.
+01 r2.
+ 02 a pic x.
+ 02 n pic 9.
+fd g.
+01 l pic x(4).
+working-storage section.
+01 s pic xx.
+01 j pic x(80).
+01 k pic 99.
+01 w pic x(4) value 'xy'.
+01 t.
+ 02 e pic x(4) occurs 9 value '7777'.
+01 o.
+ 02 b pic x value 'b'.
+procedure division.
+open output f move '1' to r1 write r1 close f
+open input f move 3 to n
+open output g read f move 'abcd' to l display 'before'
+write l
+display 'after ' s
+goback.
+--- out
+before
+--- told N is used, but READ left it undefined
+=== CHK-020 invoke-undefined: IBM: INVOKE of an object reference in bytes which READ left undefined (Language Reference of Enterprise COBOL 6.4, p. 429)
+--- status stops dialect IBM run yes compiled no java no
+--- not yet (compiled) object-oriented COBOL of IBM
+--- not yet (java) INVOKE and object references
+--- source
+identification division.
+program-id. M.
+environment division.
+configuration section.
+repository.
+    class base is 'java.lang.Object'.
+input-output section.
+file-control.
+select f assign to 'f.dat' status s.
+select g assign to 'g.dat' status s.
+data division.
+file section.
+fd f record varying from 1 to 9.
+01 r1 pic x.
+01 r2.
+ 02 a pic x.
+ 02 n pic 9.
+ 02 ob object reference.
+fd g.
+01 l pic x(4).
+working-storage section.
+01 s pic xx.
+01 j pic x(80).
+01 k pic 99.
+01 w pic x(4) value 'xy'.
+01 t.
+ 02 e pic x(4) occurs 9 value '7777'.
+01 o.
+ 02 b pic x value 'b'.
+procedure division.
+open output f move '1' to r1 write r1 close f
+open input f move 3 to n
+read f display 'before'
+invoke ob 'm'
+display 'after ' s
+goback.
+--- out
+before
+--- told OB is used, but READ left it undefined
+=== CHK-021 write-next-page: IBM: WRITE AFTER ADVANCING PAGE to a file with LINAGE IS N LINES, where READ of another file left N undefined after OPEN (Language Reference of Enterprise COBOL 6.4, pp. 190, 429)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to 'f.dat' status s.
+select g assign to 'g.dat' status s.
+data division.
+file section.
+fd f record varying from 1 to 9.
+01 r1 pic x.
+01 r2.
+ 02 a pic x.
+ 02 n pic 9.
+fd g linage is n lines.
+01 l pic x(4).
+working-storage section.
+01 s pic xx.
+01 j pic x(80).
+01 k pic 99.
+01 w pic x(4) value 'xy'.
+01 t.
+ 02 e pic x(4) occurs 9 value '7777'.
+01 o.
+ 02 b pic x value 'b'.
+procedure division.
+open output f move '1' to r1 write r1 close f
+open input f move 3 to n
+open output g read f move 'abcd' to l display 'before'
+write l after advancing page
+display 'after ' s
+goback.
+--- out
+before
+--- told N is used, but READ left it undefined
+=== CHK-022 write-page-overflow: IBM: the third WRITE does not fit on the page of LINAGE IS N LINES, where READ of another file left N undefined after OPEN (Language Reference of Enterprise COBOL 6.4, pp. 190, 429)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to 'f.dat' status s.
+select g assign to 'g.dat' status s.
+data division.
+file section.
+fd f record varying from 1 to 9.
+01 r1 pic x.
+01 r2.
+ 02 a pic x.
+ 02 n pic 9.
+fd g linage is n lines.
+01 l pic x(4).
+working-storage section.
+01 s pic xx.
+01 j pic x(80).
+01 k pic 99.
+01 w pic x(4) value 'xy'.
+01 t.
+ 02 e pic x(4) occurs 9 value '7777'.
+01 o.
+ 02 b pic x value 'b'.
+procedure division.
+open output f move '1' to r1 write r1 close f
+open input f move 3 to n
+open output g read f move 'abcd' to l display 'before'
+write l write l display 'full ' s
+write l
+display 'after ' s
+goback.
+--- out
+before
+full 00
+--- told N is used, but READ left it undefined
+=== CHK-023 json-suppressed-when: IBM: JSON GENERATE with SUPPRESS N WHEN ZERO, where READ left N undefined: the condition uses it (Language Reference of Enterprise COBOL 6.4, pp. 376, 429)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to 'f.dat' status s.
+select g assign to 'g.dat' status s.
+data division.
+file section.
+fd f record varying from 1 to 9.
+01 r1 pic x.
+01 r2.
+ 02 a pic x.
+ 02 n pic 9.
+fd g.
+01 l pic x(4).
+working-storage section.
+01 s pic xx.
+01 j pic x(80).
+01 k pic 99.
+01 w pic x(4) value 'xy'.
+01 t.
+ 02 e pic x(4) occurs 9 value '7777'.
+01 o.
+ 02 b pic x value 'b'.
+procedure division.
+open output f move '1' to r1 write r1 close f
+open input f move 3 to n
+read f display 'before'
+json generate j from r2 count k suppress n when zero end-json
+display j(1:k)
+display 'after ' s
+goback.
+--- out
+before
+--- told N is used, but READ left it undefined
+=== CHK-024 xml-suppressed: IBM: XML GENERATE of a record with SUPPRESS of the only item which READ left undefined: what is in it is not used (Language Reference of Enterprise COBOL 6.4, pp. 429, 484)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to 'f.dat' status s.
+select g assign to 'g.dat' status s.
+data division.
+file section.
+fd f record varying from 1 to 9.
+01 r1 pic x.
+01 r2.
+ 02 a pic x.
+ 02 n pic 9.
+fd g.
+01 l pic x(4).
+working-storage section.
+01 s pic xx.
+01 j pic x(80).
+01 k pic 99.
+01 w pic x(4) value 'xy'.
+01 t.
+ 02 e pic x(4) occurs 9 value '7777'.
+01 o.
+ 02 b pic x value 'b'.
+procedure division.
+open output f move '1' to r1 write r1 close f
+open input f move 3 to n
+read f display 'before'
+xml generate j from r2 count k suppress n end-xml
+display j(1:k)
+display 'after ' s
+goback.
+--- out
+before
+<r2><a>1</a></r2>
+after 00

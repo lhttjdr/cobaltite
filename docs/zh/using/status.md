@@ -74,7 +74,7 @@ not supported: RC after GIVING as the status of the run, as it is not COMP-5 (UC
 | Visual COBOL 3.0 及以后 | `RETURN-CODE` 的大小，由指令 `RTNCODE-SIZE` 给出：2、4（`NOP64` 时的默认值）或 8 字节。IBM 的方言设置 2，`P64` 设置 8 |
 | 3.0 之前、Server Express、Net Express | 4 字节，与 `RTNCODE-SIZE` 无关；地址为 8 字节时（`P64`）也可以是 8 字节 |
 
-**在 64 位 UNIX 上，Micro Focus 默认的是 `P64`，所以那里的大小是 8 字节**（[证据](../../evidence/micro-focus.md#mf-p64-default)）。尚未实现：没有给出 `P64` 时，Cobaltite 按 4 字节计算。对这样的程序，请在[规则文件](copybooks.md#设置平台)中设置 `platform = "unix"`，并在 `cobaltite.toml` 的 `[source]` 下写 `directives = ['P64']`。
+**在 64 位 UNIX 上，Micro Focus 默认的是 `P64`，所以那里的大小是 8 字节**（[证据](../../evidence/micro-focus.md#mf-p64-default)）。对这样的程序，请在[规则文件](copybooks.md#设置平台)中设置 `platform = "unix"`（[有什么变化](directives.md#指针和-return-code-的大小)）。
 
 ```cobol
       $SET RTNCODE-SIZE"2"
@@ -153,7 +153,35 @@ MFUT_CODE: failed
 | 对 `LINKAGE SECTION` 的记录执行 `SET ADDRESS OF ... TO NULL` 之后，用 `CALL` 传递它，而被调用的程序不使用该参数 | 执行了 `CALL` | 运行在 `CALL` 处结束：`L is used, but it has no address` | 在 `CALL` 之前给记录一个地址，或去掉该实参 |
 | 对没有设置过的 `EXTERNAL` 记录中的数值项执行 `DISPLAY`、`ACCEPT` 或 `INSPECT` | 运行结束 | 按原样使用其中的字符 | 无需处理 |
 
+<a id="external-records-and-record-areas-of-micro-focus-without-a-value"></a>
+## Micro Focus 中没有值的 EXTERNAL 记录和文件记录区
+
+**`WORKING-STORAGE SECTION` 中尚未赋值的 `EXTERNAL` 记录以空格开始，而不是 `LOW-VALUES`；文件的记录区也是如此，包括 `EXTERNAL` 文件和排序文件（`SD`）。** 它与其他没有 `VALUE` 的数据一样，内容是 `DEFAULTBYTE` 的字节，`cobaltite run`、编译后的程序和 Java 都是如此。受影响的是：在赋值之前就使用这种记录、或只给记录的一部分赋值就写出的 Micro Focus 程序。请重新编译和翻译。
+
+这些记录中的对象引用仍为空。指针与其他记录的指针一样，内容是 `DEFAULTBYTE` 的字节，因此默认时不是 `NULL`。
+
+| 程序中 | 较早的 Cobaltite | 现在 | 办法 |
+| --- | --- | --- | --- |
+| 这种记录中有 `05 P POINTER`，在赋值之前判断 `IF P = NULL` | 真 | 假 | 在最先运行的程序中写 `SET P TO NULL` |
+| `01 STATE EXTERNAL PIC X(4)`，用 `IF STATE = LOW-VALUES` 判断是否第一次调用 | 真 | 假 | 改为判断 `STATE = SPACES`，或设置 `DEFAULTBYTE"0"` |
+| `01 COUNTS EXTERNAL` 下有 `05 C1 PIC 9(4) COMP-5`，执行 `DISPLAY C1` | 00000 | 08224 | 在最先运行的程序中写 `MOVE 0 TO C1`，或设置 `DEFAULTBYTE"0"` |
+| 执行 `MOVE "ABCD" TO NAME-OF` 和 `WRITE R`，而 `R` 中另一个项 `REST` 从未赋值 | 文件中 `REST` 是 `X"00"` | 文件中 `REST` 是空格 | 如果读取该文件的程序需要原来的值，写 `MOVE LOW-VALUES TO REST`，或设置 `DEFAULTBYTE"0"` |
+| 同上，但文件是 `ORGANIZATION LINE SEQUENTIAL` | `REST` 的每个字节在文件中是 `X"0000"` | `REST` 在记录末尾时什么都不写，因为末尾的空格不写入文件；后面还有其他项时写空格 | 同上 |
+| 对空文件 `READ` 并执行 `AT END` 之后判断 `IF R = LOW-VALUES`（`R` 是该文件的记录） | 真 | 假 | 改为判断文件状态，或使用在 `AT END` 中设置的开关：到达文件末尾后，记录的内容不可依赖 |
+
+在程序之前写 `$SET DEFAULTBYTE"0"` 可得到原来的值，它对该程序其他没有 `VALUE` 的数据也起作用。已设置 `DEFAULTBYTE"0"` 的方言或指令（如 `CHARSET"EBCDIC"`）不受影响。
+
 <a id="the-exit-status-on-windows"></a>
+## 重定义较短的 EXTERNAL 记录的记录
+
+**对 Micro Focus，较长的记录属于 `EXTERNAL` 记录的存储，使用该记录的每个程序都必须有同样长度的重定义**（HRLHLHPDF409）。其他方言不允许这样写：X3.23-1985（VI-38）、Enterprise COBOL 6.4（Language Reference 第 226 页）和 GnuCOBOL（用 cobc 3.2 实测）。下面的例子中，`01 E PIC X(3) EXTERNAL` 被 7 字节的记录 `G` 重定义。
+
+| 程序 | 较早的 Cobaltite | 现在 | 办法 |
+| --- | --- | --- | --- |
+| `MF`，每个程序中都有 `G` | 可能崩溃，或改动其他数据 | 能运行 | 无 |
+| `MF`，被调用的程序 `S` 没有 `G` | 执行了 `CALL` | 运行在 `CALL` 处结束：`the EXTERNAL record E has 3 bytes in S, but 7 bytes in the program before` | 在 `S` 中写同样的 `G`，或在每个程序中把 `E` 写得与 `G` 一样长 |
+| 其他所有方言 | 与 `MF` 相同 | 运行前拒绝：`G has 7 bytes, and cannot have more than the EXTERNAL record E, which it redefines and which has 3` | 在每个程序中把 `E` 写得与 `G` 一样长 |
+
 ## Windows 上的退出码
 
 **Windows 取整个返回码；Linux 和 macOS 只保留低 8 位。** `cobaltite run`、编译后的程序和 Java 都一样。受影响的有：在 Windows 上启动 `cobaltite run` 或编译后的程序（`cobaltite compile`）、或读取 `run --json` 的 `exit` 的脚本，且程序的返回码为负数或大于 255。

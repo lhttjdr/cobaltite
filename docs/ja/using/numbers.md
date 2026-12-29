@@ -2,7 +2,7 @@
 
 この文書は英語版 [`docs/using/numbers.md`](../../using/numbers.md) の翻訳です。正式なのは英語版です。
 
-2 進項目の値が PICTURE より多い桁を持つためにプログラムが止まるとき、[`MOVE` の指標](#指標の-move)のために拒否されるとき、[文字定数](#文字定数の数への転記)や[数字編集項目](#数字編集項目の数への転記)が数としてゼロになるときに、何を直し、何を設定するか。
+2 進項目の値が PICTURE より多い桁を持つためにプログラムが止まるとき、[`MOVE` の指標](#指標の-move)のために拒否されるとき、[文字定数](#文字定数の数への転記)や[数字編集項目](#数字編集項目の数への転記)が数としてゼロになるときに、何を直し、何を設定するか。そのほかに Micro Focus のどの数がプログラムを止めるか、また[負の符号を持つゼロ](#負の符号を持つゼロ)がどう表示されるか。
 
 関連：[ファイルに書かれた意味の規則](../execution/semantic-rules.md) · [マニュアルが定めていない動作](../unspecified-behaviour.md) · [文書の目次](../README.md#文書の目次)
 
@@ -163,7 +163,7 @@ warning: "1.5" does not represent an integer, so zero is moved to R (HRLHLHPDFA0
 ```
 
 - 数は引用符なしで書きます：`MOVE 1.5 TO R`。
-- `check` はこれを ID `check.moves.not-integer` のエラーとして報告します。調べるのは `MOVE` だけで、`INITIALIZE … REPLACING` では `run`、`compile`、`java` だけが警告を出します。
+- `check` はこれを ID `check.moves.not-integer` のエラーとして報告します。調べるのは `MOVE` と `INITIALIZE … REPLACING` です。
 - 指令 `RM` を使うと文字をそのまま転記するので、警告も拒否もありません。
 - 38 文字を超える文字では、最後の 38 文字を使います。
 
@@ -269,3 +269,100 @@ not supported: MOVE ALL to N, as no page tells how many character positions a nu
 | `MOVE "1.5" TO R` | 同じメッセージでその文で止まった | [警告が出てゼロになり](#文字定数の数への転記)、プログラムは続く。`check` は誤りを報告し、1 で終わる |
 | `N/A` のような文字の入った編集項目の、数への転記 | エラー 163（COBRT163）で止まった | [何も示さずゼロになる](#数字編集項目の数への転記)：止まることに頼っていたプログラムは `MOVE` の前に文字を調べる |
 | 31 文字を超える文字列の、数への転記 | 最後の 31 文字だけを数えた | 最後の 38 文字を数える |
+| 集団項目の `PICTURE` 句。たとえば `01 A PIC X(3).` の後に `02 B PIC X.` がある場合 | 動き、PICTURE は無視された。`A` の長さは `B` の長さだった | どの方言でも実行の前に拒否：`A cannot have a PICTURE clause, as it has items in it`。句を取り除くか、下の項目のレベル番号を変える |
+| `PIC **9` のように PICTURE に `*` がある項目の `BLANK WHEN ZERO`、レベル 11 までの版（`--dialect MF:SX-2.2`、`MF:NE-3.1`、`MF:OC-4.1`） | 動き、ゼロのとき項目は空白になった | 実行前に拒否される。これらの版の省略値は `NOBWZSTAR` だから：`BLANK WHEN ZERO cannot be given for the picture **9, which has *`。`BWZSTAR` を指定する（レベル 11）か、句を取る。Object COBOL 4.1 以前では `BWZSTAR` も `EARLY-RELEASE` が要るので拒否される |
+| `cobaltite java`：Z がゼロで A の文字が数でないときの `DIVIDE A BY Z GIVING R ON SIZE ERROR …`、方言が Micro Focus か IBM の場合 | `ON SIZE ERROR` 句が実行された | `run` やコンパイルしたプログラムと同じく、プログラムが止まる：A を先に読む（Micro Focus ではエラー 163）。A にほかの文字が入り得るなら、`DIVIDE` の前に `IF A NUMERIC` で調べる |
+
+## 負の符号を持つゼロ
+
+負の数の桁が切られてゼロになっても、符号は残ります："It is possible, therefore, for the numeric value to be zero but for the sign to be negative"（HRLHLHDPF60RS005）。`MOVE`、`COMPUTE`、そのほかの算術文がそうで、符号付きの `DISPLAY` と `COMP-3` の項目、`+`、`-`、`CR`、`DB` を持つ編集項目に当てはまります。
+
+影響を受けるのは、-1 と 0 の間の数を小数部のない項目に入れるプログラムや、小さな負の金額を小数部の桁が少ない項目に入れるプログラムです。
+
+| すること | 古い版 | 現在 |
+| --- | --- | --- |
+| `-0.04` を `PIC ---9` に入れる | `   0` | `  -0` |
+| `-0.04` を `PIC 9.9CR` に入れる | `0.0  ` | `0.0CR` |
+| `-0.04` を `PIC S9` に入れて `DISPLAY` で表示する | `0+` | `0-` |
+| `PIC S9 COMP-3` に入れた `-0.04` のバイト | `X"0C"` | `X"0D"` |
+
+このようなゼロは比較ではゼロに等しく、符号付きの別の数への `MOVE` では符号も移ります。符号を表示する編集項目へ `MOVE` するとプログラムは止まります。そこで負として扱うかを述べるページがないためです（[UAR022](../unspecified-behaviour.md#登録済みの点)）。次のプログラムは `  -0` を表示し、`SHOWN` への 2 つ目の `MOVE` で止まります。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. AMOUNTS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 AMOUNT PIC S9(3).
+       01 SHOWN PIC ---9.
+       PROCEDURE DIVISION.
+           MOVE -0.04 TO SHOWN
+           DISPLAY SHOWN
+           MOVE -0.04 TO AMOUNT
+           MOVE AMOUNT TO SHOWN
+           DISPLAY SHOWN
+           GOBACK.
+```
+
+メッセージは次のとおりです。
+
+```text
+not supported: moving zero with the sign of a negative number to or from a numeric-edited item (HRLHLHPDF40G, HRLHLHDPF60RS005)
+```
+
+符号のないゼロにするには、先にその項目で計算します。`ADD 0` の結果はゼロで、負ではありません。次のプログラムは `  -0` と `   0` を表示します。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. AMOUNTS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 AMOUNT PIC S9(3).
+       01 SHOWN PIC ---9.
+       PROCEDURE DIVISION.
+           MOVE -0.04 TO SHOWN
+           DISPLAY SHOWN
+           MOVE -0.04 TO AMOUNT
+           ADD 0 TO AMOUNT
+           MOVE AMOUNT TO SHOWN
+           DISPLAY SHOWN
+           GOBACK.
+```
+
+`--unspecified UAR022=unguaranteed` は、プログラムを直さずに同じ結果にし、警告を出します。
+
+## そのほかの、止まる数や拒否される数
+
+| プログラムにあるもの | 古い版 | 現在 | 何をするか |
+| --- | --- | --- | --- |
+| `BINARY-CHAR`、`BINARY-SHORT`、`BINARY-LONG`、`BINARY-DOUBLE` の、文字や集団項目への `MOVE` | 符号なしの最後の 2、4、9、18 桁：`BINARY-LONG` の -12 は `000000012`、2147483647 は `147483647` になりました。集団項目へはそのバイト | 受取り側は数字項目か数字編集項目でなければならないので（HRLHLHPDFA02）、実行の前に拒否します | 下のように、先に編集項目へ `MOVE` する |
+| 4.0 以降の、`PIC X(8)` の `COMP-X` や `COMP-5` の文字への `MOVE`、文字との比較 | 18 桁で実行しました。さらに古い版の `MOVE` は 20 桁です | 18 桁か 19 桁かが決まらないので、実行の前に拒否します（[UAR021](../unspecified-behaviour.md#登録済みの点)）。`unguaranteed` では 18 桁です | 先に 20 桁の `DISPLAY` の項目へ `MOVE` する |
+| 桁数が偶数の `COMP-3` で、最初の半バイトがゼロでないもの。たとえば `PIC 9(4)` の `X"12345F"` | `run` では 12345 になり、Java では止まりました | その数を読むところでプログラムが止まります（[UAR020](../unspecified-behaviour.md#登録済みの点)）。`unguaranteed` では 2345 です | データを直すか、項目を 1 桁多く記述する |
+| `UAR001=unguaranteed` で、`4 ** F` のように `COMP-1` か `COMP-2` の項目を指数にする | 指数から小数点が落ちました：1.5 は 15 になりました | 項目の内容が整数でないかもしれないので、実行の前に拒否します（[UAR004](../unspecified-behaviour.md#登録済みの点)）。どの段階でも受け入れません | 内容が整数なら、先に `PIC 9(4)` のような項目へ `MOVE` し、それを指数にする：内容が 2 なら `4 ** E` は 16 です |
+
+**最初の受取り側は十分な大きさが必要です。足りないと、桁や符号が何の知らせもなく失われます。**
+
+- `BINARY-CHAR` は 3 桁、`BINARY-SHORT` は 5 桁、`BINARY-LONG` は 10 桁、`BINARY-DOUBLE` は 20 桁までです。`PIC X(8)` の項目は 20 桁までです。
+- `-` を持つ編集項目は符号を残します。符号付きの `DISPLAY` の項目は、文字へ転記すると符号を失います。
+
+次のプログラムは `-2147483647` と `00000000000000000012` を表示します。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. DIGITS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 COUNT-L BINARY-LONG VALUE -2147483647.
+       01 COUNT-X PIC X(8) COMP-X VALUE 12.
+       01 COUNT-E PIC -(10)9.
+       01 COUNT-D PIC 9(20).
+       01 TEXT-X PIC X(20).
+       PROCEDURE DIVISION.
+           MOVE COUNT-L TO COUNT-E
+           MOVE COUNT-E TO TEXT-X
+           DISPLAY TEXT-X
+           MOVE COUNT-X TO COUNT-D
+           MOVE COUNT-D TO TEXT-X
+           DISPLAY TEXT-X
+           GOBACK.
+```

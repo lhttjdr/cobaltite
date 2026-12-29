@@ -24,7 +24,7 @@ SQLCODE    -1476
 ORA-01476: divisor is equal to zero
 
 https://docs.oracle.com/error-hel
-NEXTVAL        3
+NEXTVAL        4
 TOTAL  3850.00
 SQLCODE        0 ROWS 0000000001
 SQLCODE        0 ROWS 0000000003

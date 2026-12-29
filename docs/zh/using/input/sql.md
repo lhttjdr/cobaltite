@@ -41,7 +41,7 @@ sqlstate = "40001"
 
 使用 Pro\*COBOL 时，如果 `PREPARE` 的答案是错误，之后对该语句的 `EXECUTE`、`DESCRIBE` 和 `OPEN` 得到 -1003，"no statement parsed"，与[使用数据库时](databases.md#prepare)相同，不需要条目。其他预编译器则拒绝。
 
-有 `rows` 时，若没有 `sqlcode` 则为 0。一行为每个宿主变量给出一个值，对结构则为其中每个数据项给出一个值。表在每个出现中得到一行。`{ null = true }` 需要指示变量，并使该变量保持原值。还可以有以下内容：
+有 `rows` 时，若没有 `sqlcode` 则为 0。一行为每个宿主变量给出一个值，对结构则为其中每个数据项给出一个值。表在每个出现中得到一行。`{ null = true }` 需要指示变量，并使该变量保持原值。对 Pro*COBOL 的宿主表，`rows` 与负的 `sqlcode` 一起表示某一行出错：给出它之前的行，`SQLERRD(3)` 计这些行（10.2, 7-6, 8-8）。还可以有以下内容：
 
 - `sqlstate`：没有它时，对 0 和“未找到”分别为 `00000` 或 `02000`。对任何其他 `SQLCODE`，如果没有它而某个程序使用了 `SQLSTATE`，就是错误。其存储区的任何名称都算：它下面的条件名（88 层）或数据项、包含它的组、重定义它的项。只给它赋值（如 `INITIALIZE SQLCA`）、或只整体移动或传递 SQLCA 的程序不需要它：见[整个 SQLCA](#整个-sqlca)。
 - `row-count`：用于 `SQLERRD(3)`，规则相同，其存储区的任何名称都算，在 `INSERT`、`UPDATE`、`DELETE` 和 `MERGE` 之后。
@@ -109,6 +109,7 @@ Pro\*COBOL 的 `FETCH` 没有 `INTO` 或 `USING` 时，无论游标有没有行�
 | Pro*COBOL | `SQLERRMC`、`SQLERRML` | 手册没有给出文本的那些版本的 ORA-01405（`USQ017`） |
 | Pro*COBOL | `SQLERRD(5)` | `USQ076` 的各种情况 |
 | Pro*COBOL | `SQLSTATE`、`SQLWARN` | [块给出更长的文本](#块给出的文本) |
+| Pro*COBOL | `SQLWARN`、`SQLSTATE` | `USQ115` 的各种情况，如没有 WHERE 的 UPDATE 和 DELETE（[警告](sqlca.md#警告与截断的文本)） |
 | 经 ODBC 的 OpenESQL | `SQLSTATE` | OpenESQL 自身的错误，如 -19701（hqm1742952528237），以及动态语句丢弃了行之后的 +1（ezh1742952515167） |
 | 经 ODBC 的 OpenESQL | `SQLERRMC`、`SQLERRML` | -19701 和 -19702（`USQ059`），以及值被截断（`USQ083`） |
 
@@ -186,7 +187,7 @@ Pro*COBOL 程序在语句失败之后查看 `SQLERRD(3)` 时，在查看处结�
 the program looks at SQLERRD(3) after DELETE FROM ORDERS WHERE ID = :ORDER-ID, which failed with SQLCODE -942, after which the guide calls it undefined
 ```
 
-- 使用宿主表的 `INSERT`、`UPDATE`、`DELETE`、`FETCH` 或 `SELECT INTO` 出错时不是这样：它是出错行之前的行数，对 `FETCH` 还加上之前各次 FETCH 的行数（7-6），这些行也已放入宿主表。使用应答时由 `row-count` 给出行数，没有它时取带错误的应答中 `rows` 的行数；两者都没有时该字段的值未知。带宿主表的 PL/SQL 块不属于这类语句，预编译（PREPARE）的块也一样；对已关闭游标的 `FETCH`（在接受 `USQ077` 时）也不属于，程序以 `USQ118` 结束。
+- 使用宿主表的 `INSERT`、`UPDATE`、`DELETE`、`FETCH` 或 `SELECT INTO` 出错时不是这样：它是出错行之前的行数，对 `FETCH` 还加上之前各次 FETCH 的行数（7-6），这些行也已放入宿主表。使用应答时由 `row-count` 给出行数，没有它时取带错误的应答中 `rows` 的行数；两者都没有时该字段的值未知。只有取到宿主表的 `SELECT INTO` 或 `FETCH`，其应答才能同时有行和错误：其他语句得到这样的应答时，程序在该语句处停止，不使用宿主表或取到描述符的 `FETCH` 也是如此。带宿主表的 PL/SQL 块不属于这类语句，预编译（PREPARE）的块也一样；对已关闭游标的 `FETCH`（在接受 `USQ077` 时）也不属于，程序以 `USQ118` 结束。
 - `CALL`、`CREATE MATERIALIZED VIEW ... AS SELECT` 和 `EXPLAIN PLAN` 正常结束之后，手册没有说明哪些行计入。程序同样结束，代码为 `USQ119`。
 - `CREATE TABLE ... AS SELECT` 之后它是处理的行数（Pro*COBOL 10.1 和 11.1 的 README，bug 414298，在 8.1.5 中修正；更早的版本不更新该字段）。README 说的是 `EXECUTE IMMEDIATE`；直接写出的语句也是如此，这是我们的结论。行数由应答的 `row-count` 给出，对每个版本都是如此，包括 8.1.5 之前的版本。数据库的客户端库不提供这个数目，因此连接数据库时该字段的值未知，也没有选项可以接受某个值。连接数据库时，`PREPARE` 就会执行这样的语句（9-4），所以上述情况出现在 `PREPARE` 之后；它的 `EXECUTE` 不执行任何内容，该字段为 0。
 - `run`、Java 和编译后的程序都在查看该字段的地方结束，在 SQLCA 的副本中，或在通过 CALL 得到 SQLCA 的程序中查看也一样。下一条正常结束的语句会重新给它赋值。
@@ -303,6 +304,35 @@ cobaltite run --dialect ibm --sql oracle --preprocess --input input.toml --unspe
 
 程序中的 MAXLITERAL 只在第一条 EXEC SQL 语句之前生效一次："Otherwise, Pro*COBOL issues a warning message, ignores the extra or misplaced EXEC ORACLE statement"（14.7.31，GUID-EF5CB1FC）。严格模式报告这样的语句；它不改变程序的运行。
 
+## 没有 Pro*COBOL 时超过 8 字节的二进制宿主变量
+
+没有 Pro*COBOL 的选项，也没有 OpenESQL 的指令 `SQL` 时，超过 8 字节的二进制宿主变量在运行之前就被拒绝，因为这些 SQL 可能针对的预编译器都不接受它。这涉及 Micro Focus 的程序：19 位及以上或 `X(9)` 及以上的二进制项超过 8 字节。
+
+- 新旧对照：
+
+  | 程序 | 旧 | 新 |
+  | --- | --- | --- |
+  | `EXEC SQL` 使用 `PIC S9(19) COMP-5` 或 `PIC X(9) COMP-X` 之类的宿主变量，没有预编译器的选项 | 能运行，数字占用该项的全部字节 | 运行之前被拒绝 |
+  | 同上，但用 `PIC S9(18) COMP-5` 或 `COMP-3` | 能运行 | 能运行 |
+
+- 消息为 `… is a binary item of 9 bytes, as none of the precompilers it can be for takes an integer of more than 8 bytes: Db2 …, OpenESQL … and Pro*COBOL …`。使用 HiRDB 时，消息说手头没有手册给出它有超过 8 字节的整数。
+- 处理办法：为程序给出它所针对的预编译器的选项（[Pro*COBOL](README.md)、[OpenESQL](openesql.md)），它们有同样的上限；或者用压缩十进制项作宿主变量，再用 `MOVE` 转存：
+
+```cobol
+01 HOST-BIG PIC S9(19) COMP-3.
+01 BIG PIC S9(19) COMP-5.
+PROCEDURE DIVISION.
+    EXEC SQL SELECT TOTAL INTO :HOST-BIG FROM T END-EXEC.
+    MOVE HOST-BIG TO BIG.
+    IF BIG = 1234567890123456789 DISPLAY 'SAME'.
+```
+
+- 依据：
+  - Db2 的二进制整数只有 `S9(4)`、`S9(9)` 和 `S9(18)`（Db2 12 Application Programming and SQL Guide，SC27-8845-02，第 328 页）。`COMP-3` 是 DECIMAL，最多 31 位（第 354 和 355 页）。
+  - OpenESQL 最大的整数 BIGINT 为 8 字节（BKDBDBDTYPS008），Pro*COBOL 的也是（10.2，4-5）。
+  - HiRDB 的手册[无法读取](../../../evidence/sql.md#hirdb-binary-host-variables)。
+- 测试：`binary_items_of_more_than_8_bytes_refused_without_a_precompiler_sc27_8845_p328`；示例由 `guide_of_binary_items_of_more_than_8_bytes_without_pro_cobol_sc27_8845_p354` 测试。
+
 ## Pro*COBOL 的二进制宿主变量中的数字
 
 只要 COMP-5 宿主变量的字节放得下，数字就会放入，与其 PICTURE 无关：`PIC S9(4) COMP-5` 接受 -32768 到 32767，`S9(9)` 接受 4 字节放得下的数字，`S9(18)` 接受 8 字节放得下的数字，Micro Focus 的规则与 IBM 的规则相同。
@@ -319,7 +349,7 @@ cobaltite run --dialect ibm --sql oracle --preprocess --input input.toml --unspe
   - Micro Focus 的 COMP-5 可以存放其存储空间容得下的最大数字；9 的个数只决定是否发生 size error（HRLHLHCLANU943、gor1gbCfj_mv7KpGDb7mTQ）。NOTRUNC 对 COMP 也是如此（HRCDRHCDIR73）。
 - 适用于 SELECT INTO、FETCH、表、组、指示变量、描述符、块和 CALL。
 - 超过 8 字节的二进制项（Micro Focus 中 19 位及以上、`X(9)` 或 `COMP-5 (16)`）作为宿主变量时被拒绝：INTEGER 为 2、4 或 8 字节（10.2，4-5；测试 `binary_items_of_more_than_8_bytes_refused_4_5`）。`EXEC SQL VAR` 指定为 `INTEGER` 或 `UNSIGNED` 的也被拒绝；指定为 `RAW` 时按原样传送其字节（测试 `binary_items_of_more_than_8_bytes_in_groups_and_with_var_4_5`）。
-- 超出字节的数字会被拒绝；此时 Oracle 给出 SQLSTATE 22003（4-31，8-24 的 Table 8-4），应答可以用 `sqlcode` 和 `sqlstate` 给出。
+- 超出字节的数字是 ORA-01455，SQLSTATE 22003（4-31，8-24 的 Table 8-4）：见[数字](sqlca.md#数字)。
 - 没有符号的 2 字节和 4 字节数据项接受无符号整数的数字，每种编译器的规则下都一样："unsigned comp will be treated as a 2 or 4 byte unsigned integer"（Pro*COBOL 8.0.5 的 readme，w28.htm；10.1 和 11.1 的 readme 相同）。指南（包括 19c 和 26 的）在这里只允许有符号的数据项（Table 4-6，注 4），因此新的数据项请用 `S` 声明。40000 作为 40000 发送，而不是负数。小于 0 的数字被拒绝。readme 没有提到 8 字节，因此大于有符号 INTEGER 最大值（4-5）的数字在两个方向上都被拒绝，`EXEC SQL VAR ... IS UNSIGNED` 除外。
 - 算术、DISPLAY 和 SQL 完整地使用这些数据项中的数字，run 和 Java 相同，`USQ097` 为 `unguaranteed` 时也一样；COBOL 语句向 COMP 存放时仍按 PICTURE 截断。
 - 这些限制只针对 Oracle 给出的数字。CALL、EXEC CICS 或 OpenESQL 给出的数字按数据项本身处理：Micro Focus 的 COMP-5 接受其字节放得下的数字，`PIC 9(4) COMP-5` 也接受 65535（HRLHLHCLANU943；OpenESQL 的 `SQL_SMALLINT` 是 `PIC S9(4) COMP-5`，uie1742952528511；CICS TS 5.3 Application Programming Guide，第 26 页）。
@@ -330,7 +360,7 @@ cobaltite run --dialect ibm --sql oracle --preprocess --input input.toml --unspe
 
 `EXEC SQL VAR` 为宿主变量指定 Pro*COBOL 的外部数据类型（G 4-34 至 4-36、E-66），改变它发送和接收时的转换。`PIC N` 或 `PIC G` 的宿主变量不能有 VAR。
 
-- `CHARF` 保留尾随空格，`VARCHAR2` 去掉它们，`STRING` 和 `CHARZ` 以 LOW-VALUE 结尾，`RAW` 按原样收发字节。
+- `CHARF` 保留尾随空格，`VARCHAR2` 去掉它们，`STRING` 和 `CHARZ` 以 LOW-VALUE 结尾，`RAW` 按原样收发字节。遇到 NULL 和较短的文本时得到什么：[文本与 NULL](sqlca.md#宿主变量中的文本与-null)。
 - `VARCHAR`、`VARRAW`、`LONG VARCHAR` 和 `LONG VARRAW` 在数据前有长度字段（可由组的第一个数据项保存），按机器的字节序存放（见下）。
 - `DECIMAL` 和 `DISPLAY` 的 scale 对数值舍入。
 - ANSI 动态 SQL 在未设置 `TYPE` 和 `LENGTH` 时取 VAR 的类型码和长度。
@@ -358,8 +388,8 @@ cobaltite run --dialect ibm --sql oracle --preprocess --input input.toml --unspe
   - 宿主变量不能原样容纳的值在块执行之后、任何宿主变量取得值之前拒绝：字节多于宿主变量，因为手册只写明块会截断文本（26，6.1.3.2、6.5.2）；字节少于定长 `RAW`（`USQ070`）；字节多于 `VARRAW` 的长度字段在块之前的值（`USQ096`）。少于 `VARRAW` 数据部分的是 `USQ078`，见下。
   - 块只读取的宿主变量不取得任何值，所以 `VARRAW` 在其长度之后的数据保持不变。
     - 这由块的文本判断，SQL 函数和 `UTL_RAW` 函数的参数也一样。
-    - 对于其他过程或函数的参数，若长度字段小于数据部分，Cobaltite 在块执行之前询问数据库：`DBMS_SQL.PARSE` 只编译块而不执行，编译时宿主变量的位置换成表达式，只有 `IN` 参数接受表达式（PL/SQL Packages and Types Reference 19，GUID-9723D6EA）。
-    - 这样判断不了的：`OUT` 和 `IN OUT` 参数、带有宿主表或游标变量的块，以及 PL/SQL 解释器。这时这种 `VARRAW` 在块之后是 `USQ078`，除非块给它的字节数与其数据部分相同。在带有宿主表的块中，作为调用参数且长度为 0 的 `VARRAW` 由 Java 以单独的消息拒绝，而不是 `USQ078`，因为驱动对它给出 `NULL`。
+    - 对于其他过程或函数的参数，若长度字段小于数据部分，Cobaltite 在块执行之前询问数据库：`DBMS_SQL.PARSE` 只编译块而不执行，编译时宿主变量的位置换成表达式，只有 `IN` 参数接受表达式（PL/SQL Packages and Types Reference 19，GUID-9723D6EA）。带有宿主表或游标变量的块则放在不会执行的分支中询问。
+    - 这样判断不了的：`OUT` 和 `IN OUT` 参数、带有强类型游标变量的块，以及 PL/SQL 解释器。这时这种 `VARRAW` 在块之后是 `USQ078`，除非块给它的字节数与其数据部分相同。在带有宿主表的块中，传给这类参数且长度为 0 的 `VARRAW` 由 Java 以单独的消息拒绝，而不是 `USQ078`，因为驱动对它给出 `NULL`。
     - Java 在调用之后拒绝 `CALL` 的 `IN` 参数，每种宿主变量都如此，因为驱动对它给出 `NULL`。
   - 在块内部，比宿主变量长的值会完整读回，不会出现 ORA-06502；块之后再给它较短的值时，宿主变量得到那个较短的值。Cobaltite 以 32767 字节绑定 RAW，以至少 8191 个字符绑定文本，而不是以数据项的大小绑定（[证据](../../evidence/sql.md#procobol-raw-bind-of-a-block-t0526)）。
   - 块中超过 32767 字节的 `LONG RAW` 作为 LONG RAW 发送，PL/SQL 不把它当作 RAW（ORA-06502，在 Oracle Database Free 23.26.4 上实测）。Java 在发送块之前拒绝它。
@@ -380,7 +410,7 @@ cobaltite run --dialect ibm --sql oracle --preprocess --input input.toml --unspe
 - `VARRAW` 或 `LONG VARRAW` 下的组（长度项加数据，10.2，4-6、4-8；23，4.1.2.22）取得字节，并在长度项中得到字节数，使用数据库和答案的 `{ hex = ... }` 时都一样，与 `PIC X(n)` 宿主变量相同（`crates/cobaltite-interp/tests/sql/cases.rs` 的 `varraw_groups_get_bytes_table_4_9_4_1_2_22`，run 和 Java，以及 `varmf.cbl`）。
 - 测试：`apps/cobaltite-cli/tests/oracle/varmf.cbl`（SELECT INTO、游标、游标变量、RETURNING ... INTO、LONG RAW 放入 LONG VARRAW、VARRAW 的 DUMP），`tests/oracle-refused` 的 `raw-fetch-mixed`、`raw-variable-mixed`、`raw-variable-later` 和 `raw-descriptor-mixed`（run、编译和 Java），以及 `sql/oracle.rs` 的 `raw_columns_into_raw_host_variables_are_bytes_table_4_9`。
 - 比宿主变量长的 RAW（`VARRAW` 或 `LONG VARRAW` 的数据部分、定长 `RAW` 或 `LONG RAW`）被截断为放得下的字节，不报错：SQLWARN0 和 SQLWARN1 为 'W'，SQLSTATE 为 01004，指示变量得到列值的长度（10.2，4-18、4-19；DBMS=V7 或 V8 时见 7-4），与文本相同。
-  - 与文本一样拒绝：MODE=ORACLE 时没有指示变量（4-20 与 5-5 矛盾），以及 DBMS=V7 或 V8 时没有指示变量表的宿主表（7-4 与 8.0.5 的 10-6 矛盾）。
+  - 与文本一样拒绝：MODE=ORACLE 时没有指示变量（4-20 与 5-5 矛盾），以及版本 8.0 且 DBMS=V7 或 V8 时没有指示变量表的宿主表（8.0.5，10-6）。
   - 给出这种字节的块也拒绝。手册写明块会截断[文本](#块给出的文本)，没有写会截断 RAW（26，6.1.3.2、6.5.2）。
   - 测试：`crates/cobaltite-interp/tests/sql/cases.rs` 的 `raw_longer_than_its_host_variable_is_cut_4_18_4_19_7_4`（run 和 Java），`tests/oracle` 的 `rawcut.cbl`（数据库和答案：run、编译和 Java）。
 - 字节数少于定长 `RAW` 或 `LONG RAW` 宿主变量的 RAW 或文本（例如 VARCHAR2 列给出的）是点 `USQ070`，在所有级别拒绝，因为没有页面说明宿主变量其余部分得到什么（[未规定的行为](../../unspecified-behaviour.md#exec-sql-的点)；测试 `raw_shorter_than_a_fixed_raw_usq070` 和 `tests/oracle-refused` 的 `raw-shorter` 和 `raw-shorter-text`）。
@@ -401,7 +431,7 @@ cobaltite run --dialect ibm --sql oracle --preprocess --input input.toml --unspe
 交回 NULL 的 PL/SQL 块或 `CALL`，在 `sets` 中写 `{ null = true }`，例如 `sets = { COMM = { null = true } }`。有 `[database]` 时也一样。
 
 - 有指示变量时，宿主变量保持原样，指示变量得到 -1；交回值时则设为 0（G 6-2、6-9）。
-- 没有指示变量时是 ORA-01405，SQLSTATE 22002，与 UNSAFE_NULL 无关，因为该选项“has no effect on host variables in an embedded PL/SQL block”（14-30）。该宿主变量保持原样。手册没有说明此时块的其他宿主变量得到什么，所以一个也不设置；程序在给它们赋值之前使用其中之一，解释器就结束程序（同时还交回其他宿主变量的块，编译后的程序会拒绝）。
+- 没有指示变量时是 ORA-01405，SQLSTATE 22002，与 UNSAFE_NULL 无关，因为该选项“has no effect on host variables in an embedded PL/SQL block”（14-30）。该宿主变量保持原样。手册没有说明此时块的其他宿主变量得到什么，所以一个也不设置；程序在给它们赋值之前使用其中之一，就在使用处结束。
 
 Pro*COBOL 只在 `VARCHAR=YES` 时把两个第 49 层数据项组成的组当作 VARCHAR；默认 `VARCHAR=NO` 时它是两个宿主变量组成的组。`PIC N` 或 `PIC G` 的 VARCHAR 会被拒绝（G 4-21、14-31）。
 
@@ -555,6 +585,7 @@ LOB 语句（13-8 到 13-19、E-42 到 E-50）不访问数据库就执行。数�
 - 关闭没有打开的东西；
 - LOB 打开时 `COMMIT`（13-9）；
 - 一个语句中混用不同数据库的定位器（13-7）；
+- 使用在另一个连接或另一个运行时上下文中取得的定位器，作为 `INSERT`、`UPDATE` 或查询的宿主变量时也一样（13-3、13-7），使用数据库时同样拒绝；
 - 超过 4 GB 的数量或偏移量（13-7）。
 
 手册没有说明的情况也使运行停止：
@@ -565,6 +596,19 @@ LOB 语句（13-8 到 13-19、E-42 到 E-50）不访问数据库就执行。数�
 - 打开已经打开的东西。
 
 `ROLLBACK` 丢弃打开着的 LOB（13-9）。
+
+这些规则只针对一个连接的事务。`CONTEXT USE` 的每个运行时上下文都有自己的连接（12-6、12-7），`AT` 的每个名字也各有一个连接：其他上下文或连接的 `COMMIT`、`ROLLBACK` 或数据定义语句，不影响这里的 LOB、它的打开状态和定位器。
+
+**受影响的程序：** 在多个上下文或连接中使用 LOB、并用应答运行的程序。
+
+- 以前的版本中，只要别处有 LOB 打开着或没有 `FLUSH`，`COMMIT` 就会停止；在另一个上下文中 `COMMIT` 之后，定位器也会被拒绝。现在这些程序可以运行。
+- 以前的版本中，`ROLLBACK` 会把别处打开着的 LOB 也关闭，所以那里后来的 `COMMIT` 可以执行。现在 LOB 仍是打开的，`COMMIT` 会停止：请在 `COMMIT` 之前关闭它（13-9）。
+- 以前的版本中，语句可以读取另一个连接的定位器。现在会停止，消息中有 "has a locator which was got at the connection DB1, and the statement is at the default connection"：请给该语句写上取得定位器的语句的 `AT`，或者用 `CONTEXT USE` 切换到它的上下文。使用数据库时也一样。
+- 以前的版本中，使用数据库时不检查一个语句里的两个定位器是否来自不同的连接或上下文。现在会停止，消息中有 "as its locators are of different databases"，与使用应答时相同：请在同一个连接上取得两个定位器。
+
+给定位器一个新 LOB 的语句（`SELECT INTO`、`CREATE TEMPORARY`、`FILE SET`）可以在任何连接上执行。`ASSIGN` 的两个定位器必须属于同一个连接（13-7）：如果目标原来持有另一个连接的 LOB，请先 `FREE` 再 `ALLOCATE`。PL/SQL 块和 `CALL` 可能会设置定位器，因此不检查其中的定位器。
+
+测试：`a_transaction_of_another_session_leaves_the_lobs_13_3_13_7_13_9_12_6`、`a_locator_of_another_session_is_refused_13_3_13_7`，以及使用数据库的 `PST330`、`PST331` 和 `PST345`。
 
 ## Pro*COBOL 的 COMMIT
 
@@ -629,6 +673,14 @@ VARCHAR2（1）在任何 MODE 下都可用于 `PIC X(n)`。Table 11-2 说的是�
 - `FETCH` 把 NULL 保存在项中，返回 0；之后没有 INDICATOR 的 `GET DESCRIPTOR ... DATA` 得到 ORA-01405，SQLSTATE 22002，有 INDICATOR 时得到 0 和 -1；
 - 使用 `REF DATA` 时，`FETCH` 直接把它放入宿主变量，所以没有 `REF INDICATOR` 时 `FETCH` 得到 ORA-01405（10-6、5-4）；
 - 测试：`a_null_of_a_descriptor_is_of_get_10_13`。
+
+`REF DATA`、`REF INDICATOR` 和 `REF RETURNED_LENGTH` 保存宿主变量的地址：“Reference semantics uses the addresses of your host variables”（10-6）。
+
+- 保存的是 `SET` 时的地址。对于参数，它就是这次 `CALL` 的实参，即使该 `CALL` 已经结束，或之后的 `CALL` 给出别的实参。`SET` 之后的 `SET ADDRESS OF` 不会移动它。
+- 输入项发送的是语句执行时宿主变量中的值。没有 `REF` 的 `DATA` 和 `INDICATOR` 发送的是 `SET` 时的值。
+- 如果存储已经不存在，程序在 `FETCH`、`EXECUTE` 或 `OPEN` 处停止：`CANCEL` 之后；对于 LOCAL-STORAGE 和 `BY CONTENT` 的实参，则是调用结束之后。没有任何页说明这样的地址会得到什么。
+- 对 Micro Focus 参数化节的参数（`PERFORM S(REFERENCE X)`）使用 `REF` 时，Java 翻译会拒绝：Java 只在该 `PERFORM` 期间让参数与实参共用存储。`run` 保存实参的地址。测试：`ref_of_a_section_parameter_10_6`（run）、`ref_of_a_section_parameter_is_refused_in_java_10_6`。
+- 测试（run、编译后的程序和 Java）：`ref_of_a_descriptor_keeps_an_address_10_6`。
 
 描述符的数字（COUNT、`VALUE` 的编号、TYPE、LENGTH 等）放在 `PIC S9(9)` 或 `PIC S9(4)` 中，指示变量和 RETURNED_LENGTH 放在 `PIC S9(4)` 中，都可以是 COMP 或 COMP-5：
 
@@ -717,7 +769,7 @@ Method 4 在这里的其他做法：
 - FETCH 把字符左对齐、数字右对齐（11-28），指示变量在 NULL 时为 -1，否则为 0，文本被截断时为其长度（11-8 只说 "a positive integer"，其含义见下）。描述的行中的 NUMBER 按描述中的写法放入字符缓冲区，因为行没有给出列的小数位数：NUMBER(7,2) 列中的 482.50 在那里是 482.5。
 - 截断文本的 FETCH 与取到宿主变量的 FETCH 一样，设置 SQLWARN0、SQLWARN1 和 SQLSTATE 01004，WHENEVER SQLWARNING 也会生效。
   - "This flag is set if a truncated column value was assigned to an output host variable"（10.2，8-9；8-23 的 Table 8-4）。
-  - SELDI 没有地址时，适用没有指示变量的宿主变量的规则：MODE=ORACLE 时拒绝，因为 4-20 说是错误而 5-5 说不是；DBMS=V7 或 V8 时截断并给出警告（7-4），但使用 `FOR :n` 时拒绝（8.0.5，10-6）。
+  - SELDI 没有地址时，适用没有指示变量的宿主变量的规则：MODE=ORACLE 时拒绝，因为 4-20 说是错误而 5-5 说不是；DBMS=V7 或 V8 时截断并给出警告（7-4），但版本 8.0 使用 `FOR :n` 时拒绝（8.0.5，10-6）。
   - NUMBER 不会为字符缓冲区而截断。"If the host variable is too short for the number, scientific notation is used"（12.2，4-8），因此 123456789 放入 6 字节是 1.2E08；手册没有给出写法时，FETCH 被拒绝。
   - 测试：`oracle_method_4_cut_text_warns_8_8_8_9_4_20`（run 和 Java）；使用数据库的是 `tests/oracle/method4ind.cbl`，JA16SJIS 的是 `tests/oracle-sjis/method4ind-82a0.cbl`。
 - SELDI/BNDDI 中地址处的指示变量是 2 字节整数，即 `PIC S9(4) COMP`，字节交换平台上为 COMP-5，FETCH、OPEN 和 EXECUTE 都一样。
@@ -814,8 +866,22 @@ INSERT、UPDATE 和 DELETE 的表可以是子查询（G E-23、E-40、E-64），
 | `COMMIT ... COMMENT`、`COMMIT ... FORCE` | COMMENT 像 `COMMIT` 一样结束当前事务；FORCE 只提交有疑问的事务，保留当前事务（[COMMIT](#procobol-的-commit)） | G E-11、3-17 | `commit_of_pro_cobol` |
 | INSERT、UPDATE 和 DELETE 的表的 `PARTITION (p)` | 修改表的该分区中的行 | G E-23、E-40、E-64 | `partition_of_pro_cobol` |
 | INSERT 的表自己的名字，`INSERT INTO t e (e.a) VALUES ...` | 原样发送给数据库，与 `PARTITION`、子查询、查询、`RETURNING` 一起使用以及在 PL/SQL 块中也是如此。在 `INSERT ALL` 和 `INSERT FIRST` 中以及 `AS` 之后不可用：有宿主变量时在程序运行之前拒绝，没有时由数据库给出错误。不是 Pro\*COBOL 时，这个名字本身也这样处理：有宿主变量时在程序运行之前拒绝，没有时文本原样发送给数据库 | `insert_into_clause::=` 的 `t_alias` 和 “Restriction on Table Aliases”（INSERT，SQL Language Reference 26 第 18 章） | `a_name_for_the_table_of_insert`、`no_name_for_the_tables_of_a_multitable_insert`、`a_name_for_the_table_of_insert_t0622`（Oracle、Java） |
+| `INSERT INTO t SET a = :x, ...`，也可以每行用一对括号；`VALUES` 中多于一行；查询之前的 `BY NAME` 和 `BY POSITION` | 原样发送给数据库，数据库必须是 23ai 或更高版本。使用宿主表时对每个元素执行一次，`SQLERRD(3)` 计算每一行；标量与宿主表混用时只使用第一个元素，与 `VALUES` 相同（G 7-10）。不是 Pro\*COBOL 时尚不支持：带宿主变量的语句在程序运行之前拒绝 | INSERT，SQL Language Reference 23ai 第 18 章，第 70、78、79 页 | `set_by_name_and_rows_of_insert`、`set_by_name_and_rows_of_insert_23`（run、Java）、`set_by_name_and_rows_of_insert_t0627`（Oracle、Java） |
 | 作为 INSERT、UPDATE 和 DELETE 的表的子查询 | 像视图一样修改其基表的行（[子查询](#procobol-中作为表的子查询)） | G E-23、E-40、E-64 | `subquery_as_the_table` |
 | 表或过程之后的数据库链接 | 与名字区分开（[查找动态 SQL](README.md#查找动态-sql)） | | `database_links` |
+
+### Oracle 语句中的密码
+
+语句中的密码显示为 `***`：在消息、语句记录（`run --json`、`cobaltite sql`）、`cobaltite ir` 和 `cobaltite unknown`、`cobaltite analyze` 的图以及 Java 译文的注释中都是如此。数据库收到的是原来的语句，描述文件的答案按原文匹配；翻译出的程序和源程序一样含有密码。
+
+- 涉及的是 SQL Language Reference 26 中带密码的语句（第 10 至 19 章）：`USER`、`ROLE`、`DATABASE LINK` 和 `PLUGGABLE DATABASE` 的 `CREATE` 与 `ALTER`、`CREATE DATABASE`、`SET ROLE`、`GRANT`、`ALTER SYSTEM` 以及列加密的 `IDENTIFIED BY`；`ALTER USER` 的 `REPLACE`；`ADMINISTER KEY MANAGEMENT` 的密码与密钥；可插拔数据库的传输密钥。
+- 语句在 `EXECUTE IMMEDIATE`、`PREPARE` 或语句块的字面量中，或者动态语句在宿主变量中时，也是如此；语句块在 `IDENTIFIED BY` 之后拼接的变量也一样，包括由 `USING` 给出其值的情况。
+- 拼接的内容只在语句本身中识别。以下两种按原样显示：`EXECUTE IMMEDIATE :A || :P` 中 `IDENTIFIED BY` 位于 `:A` 的值里时 `:P` 的值；PL/SQL 变量以字面量形式给出的密码（`PW VARCHAR2(30) := 'Secret9'`）。
+- 程序中含有密码的 `MOVE` 或 `VALUE` 按原样显示。其他数据库自己的语句（如 SQL Server 的 `CREATE LOGIN`）的密码也是如此。
+- `CONNECT`：见 [OpenESQL](openesql.md)。
+- 受影响的情况：在这些输出中查找密码的程序现在得到 `***`。输入描述文件需要程序中原来的密码，因此从 `cobaltite sql` 的输出或消息中复制的答案，要先把 `***` 换成密码才能匹配。
+
+测试：`passwords_of_statements_of_oracle_are_not_shown`（run、Java）、`passwords_of_statements_of_oracle_are_not_in_the_graph`、`commands_show_no_password`、`comments_have_no_password_of_statements_of_oracle`、`each_statement_of_oracle_hides_its_password`。
 
 ## 被拒绝的 Pro*COBOL 语句
 
@@ -928,6 +994,7 @@ E121-17，`DECLARE CURSOR` 的 `WITH HOLD`，属于预编译器，位于 `FOR` �
 | `WITH FUNCTION` 和 `PROCEDURE`；`LATERAL`；`CROSS APPLY`、`OUTER APPLY`；查询中的 `OFFSET` 和 `FETCH FIRST` 或 `NEXT`；`MATCH_RECOGNIZE`；`IS JSON`；`JSON_TABLE` | 12.1（19-17；19-22；19-32；19-41；19-44；6-21；7-154） |
 | `WINDOW` | 20（第 xxxii 页） |
 | `GRAPH_TABLE`；没有 `FROM` 的 `SELECT`；`UPDATE` 和 `DELETE` 的 `FROM` 或 `USING`；`RETURNING` 中的 `OLD` 和 `NEW`；`GROUP BY ALL` | 23 |
+| INSERT 的 `SET`、`BY NAME`、`BY POSITION`，以及 `VALUES` 中多于一行 | 23（第 18 章第 70 页；21 的 INSERT，18-62，没有；测试 `set_by_name_and_rows_of_insert_by_version`） |
 | `PARTITION FOR`、`SUBPARTITION FOR` | 11.1（17-26） |
 | `AS OF` 和 `VERSIONS` 中的 `PERIOD FOR` | 12.1（19-7） |
 | `FROM` 中不带 `TABLE` 的表函数 | 18（PL/SQL Language Reference 18 的 12-56） |
@@ -1045,7 +1112,7 @@ Pro*COBOL 可以嵌入创建 PL/SQL 单元的语句，可带或不带 `OR REPLAC
 - 在名字的 `DECLARE ... DATABASE` 之前用它写 `AT` 或 `CONNECT ... AT`（3-5、E-19）。`AT` 之后的宿主变量不需要声明。
 - 带 `RELEASE` 的 `ROLLBACK TO` 保存点和 `ROLLBACK FORCE`（3-14、E-56、E-57）。
 
-**受此影响的程序。** 示例是 `apps/cobaltite-cli/tests/oracle-statements/` 的程序，它们显示现在的结果。
+**受此影响的程序。** 示例是 `apps/cobaltite-cli/tests/oracle-statements/` 的程序，它们显示现在的结果。`PST-380` 至 `PST-389` 在 `crates/cobaltite-interp/tests/sql/ref_data.rs` 中，`PST-390` 起的在同一目录的 `cases.rs` 和解析器的 `sql_insert.rs`、`sql_syntax.rs` 中。
 
 | 程序的写法 | 原来的结果 | 现在的结果 | 处理办法 | 示例 |
 | --- | --- | --- | --- | --- |
@@ -1066,12 +1133,20 @@ Pro*COBOL 可以嵌入创建 PL/SQL 单元的语句，可带或不带 `OR REPLAC
 | 在描述符中设置 `COUNT = 0` | 0 | -2148；COUNT 不变 | 给出项数；没有项时不写 `USING` | `PST113`、`PST255` |
 | 在描述符中设置 `LENGTH = 0` | 0 | -2150；该语句什么也不设置 | 给出宿主变量的长度 | `PST258` |
 | 使用没有分配的描述符，或者分配两次 | 程序停止 | -2145 或 -2146，程序继续运行 | 检查 SQLCODE，或者让 WHENEVER SQLERROR 生效 | `PST108`、`PST259` |
+| 在一次 `CALL` 中对参数使用 `REF`，在之后带有其他实参的 `CALL` 中使用该描述符 | 使用后一次 `CALL` 的实参 | 使用执行 `SET` 的那次 `CALL` 的实参 | 要使用每次 `CALL` 的实参，就在每次 `CALL` 中重复 `SET` | `PST-380`、`PST-389` |
+| 在被调用程序中对参数使用 `REF` 或 `DATA`，在调用者中使用该描述符 | 程序停止；在 Java 中值丢失 | 使用该实参 | 无需处理 | `PST-381`、`PST-383`、`PST-385` |
+| 对某项使用 `REF` 之后，用 `SET ADDRESS OF` 移动它所在的记录 | 使用新位置 | 使用 `SET` 时的位置 | 在 `SET ADDRESS OF` 之后重复 `SET` | `PST-384` |
+| 对参数化节的参数使用 `REF`，在 `PERFORM` 之后使用该描述符 | 程序停止；在 Java 中值丢失 | 使用实参；Java 翻译会拒绝 | 要翻译成 Java，就对该项本身使用 `REF` | `PST-400` |
+| 描述符中有 `REF`，而该项的程序已被 CANCEL，或该项属于已结束调用的 LOCAL-STORAGE | 程序继续，值丢失 | 程序在 `FETCH`、`EXECUTE` 或 `OPEN` 处停止 | 把该项放在 WORKING-STORAGE 中，并且不使用 `CANCEL` | `PST-386` |
+| 使用 `INSERT ... SET`、`BY NAME` 或 `BY POSITION`，或者在 `VALUES` 的第一行之后有宿主变量 | 运行之前拒绝（前三种仅在含有宿主变量时） | 由数据库执行；23ai 之前的数据库返回自己的错误 | 无需处理 | `PST-390` 至 `PST-393` |
+| 同上，在严格模式下按 23 之前的版本检查 | 报告「not understood」，或不报告 | 报告为该版本没有的形式 | 设置所用的版本，或改用一行的 `VALUES` 或查询 | `PST-395` |
+| 使用系统权限的 `GRANT` 或 `REVOKE`、带 `IDENTIFIED BY` 的 `GRANT`，或以前不能识别的其他 `GRANT` 形式 | 运行之前以「not understood」拒绝 | 由数据库执行 | 无需处理 | `PST-399` |
 | 执行带 RETURNING 的动态 INSERT、UPDATE 或 DELETE，把其宿主变量写在 `USING` 中 | -925 | 程序在 `EXECUTE` 处停止 | 使用 `INTO DESCRIPTOR` | `PST249`、`PST105` |
 
 一个宿主变量可以对应块的几个占位符（6-14）。它得到块写入的那个占位符的值；块只读取的占位符不给出值（9-22，`PST239`、`PST271`）。如果块给其中两个赋了不同的值，没有页面说明它保留哪一个（`USQ125`）：
 
 - 块的文本给两者都赋值时，程序在块执行之前停止，数据库什么也不做（`PST262`、`PST275`）。
-- 两者都是调用的参数时，程序在块执行之后停止，消息说明块已经执行。块已提交的内容保留在数据库中（`PST273`）；其他更改因程序没有 COMMIT 就结束而回滚（3-14，`PST272`）。一个宿主表同时用于 IN 参数和 OUT 参数时也是如此，因为不向数据库询问表的模式（`PST274`）。
+- 两者都是调用的参数时，程序在块执行之后停止，消息说明块已经执行。块已提交的内容保留在数据库中（`PST273`）；其他更改因程序没有 COMMIT 就结束而回滚（3-14，`PST272`）。一个宿主表用于两个 OUT 参数（`PST278`），或用于一个 IN OUT 参数和一个 OUT 参数（`PST277`）时也是如此；用于一个 IN 参数和一个 OUT 参数时，它得到 OUT 参数的值（`PST274`），自治块中也是如此（`PST279`）。为此在块执行之前询问数据库；数据库此时给出的错误（例如连接中断）就是该 `EXECUTE` 的错误。
 - 用 `--unspecified USQ125=unguaranteed` 时，宿主变量取块赋值的最后一个占位符的值，并给出警告（`PST264`、`PST266`）。
 
 测试：`what_pro_cobol_refuses_by_the_source_5_9_5_10_3_5_3_11_3_14`、`declared_in_another_program_of_the_source_5_10_3_5_e_18`、`declarations_of_pro_cobol_in_a_copybook`、`another_number_of_host_variables_9_11_9_22_usq123`、`programs_which_are_refused`。

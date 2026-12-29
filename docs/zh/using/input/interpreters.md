@@ -29,9 +29,65 @@ plsql = "interpreter"
 - 块中的静态 SQL 也一样，交给数据库或答案（见下）。
 - 存储过程、函数和包（Pro\*COBOL 6-16 的 CREATE [OR REPLACE] PROCEDURE、FUNCTION、PACKAGE 和
   PACKAGE BODY 以及 DROP）保存在连接的会话中：块调用它们，SQL 的 CALL 也运行它们，其中的 SQL
-  语句与块一样执行；重载按实参类型选择（[evidence.md](../../evidence/plsql.md#plsql-stored)、
+  语句与块一样执行；块和包中的重载按实参类型选择（[evidence.md](../../evidence/plsql.md#plsql-stored)、
   [evidence.md](../../evidence/plsql.md#plsql-overloads)）。NOCOPY、AUTHID 以及 OR REPLACE 和 EDITIONABLE
   以外的 CREATE 子句予以拒绝。
+- 解释器只有程序自己创建的单元。使用或 DROP 只在数据库中存在的单元时拒绝，消息给出名称：`…, which the database has and the interpreter of PL/SQL does not`。对这样的单元执行 CREATE OR REPLACE 也拒绝；不带 OR REPLACE 的 CREATE，或种类不同的 CREATE，是 ORA-00955，与模式中的表或其他对象同名时也一样。这样的块可以用 `plsql = "database"` 执行。
+- 过程、函数和包各占一个名称：CREATE OR REPLACE 即使参数不同也会替换原来的单元，同名的其他种类是 ORA-00955。
+- CREATE 和 DROP 会提交 `connect` 的数据库中此前的更改，失败时也一样；但没有名称时（ORA-04050）不提交。
+- 不能编译的单元仍然存在，与 Oracle 相同：CREATE 以警告结束（[SQLWARN5](sql.md)），CALL 它是 ORA-06575，在块中使用它是 PLS-00905。数据库中没有这个单元，所以 USER_ERRORS 中没有它的错误。包体缺失或不能编译的包，使用时拒绝。用 EXECUTE IMMEDIATE 执行 CALL 来调用程序所创建的单元会被拒绝；请在块中直接调用。
+- 块以错误结束或被拒绝时，它在 `connect` 的数据库中自最后一次 COMMIT 或 ROLLBACK 以来的更改都不保留，与 Oracle 相同。CALL 和 EXECUTE IMMEDIATE 的块也一样，但子程序以没有处理程序接收的 NO_DATA_FOUND 结束时，没有手册说明 CALL 的结果。这是 `UPL003` 点，予以拒绝；`--unspecified UPL003=measured` 与 Oracle Database Free 23.26.4 相同：不是错误，更改保留，宿主变量得不到值。为此解释器设置名为 `COBALTITE$BLOCK1` 等的保存点（[evidence.md](../../../evidence/plsql.md#plsql-transactions)）。如果 EXECUTE IMMEDIATE 调用的数据库过程中有 COMMIT，此后失败的块会被拒绝，并给出两个错误（ORA-01086）；COMMIT 之后的更改会留下，直到程序执行 ROLLBACK。
+- 不带格式的转换以会话为准（[evidence.md](../../../evidence/plsql.md#plsql-territories)）：
+  - 有 `connect` 时，日期和时间戳格式、小数点字符、货币符号、一周的第一天和时区取自 NLS_LANG 和 ALTER SESSION，后者可以由程序执行，也可以在块中用 EXECUTE IMMEDIATE 执行。
+  - 没有 `connect` 时取 NLS_LANG 的地区；没有 NLS_LANG 时取 AMERICA。手册写明的设置直接使用：AMERICA 的格式和字符，JAPAN 和 GERMANY 的小数点字符和组分隔符，GERMANY 的货币符号和一周的第一天，FRANCE 的小数点字符。
+  - 其余的是 `UPL004` 点，予以拒绝：AMERICA 以外各地区的日期和时间戳格式，AMERICA 的一周的第一天（`TO_CHAR(D, 'D')`），以及 CHINA 和 UNITED KINGDOM 的全部设置。`--unspecified UPL004=measured` 使用 Oracle Database Free 23.26.4 的设置，并给出警告。其他任何地区，需要这些设置的转换在每一级都予以拒绝。
+  - 没有 `connect` 时，对 NLS 参数或 TIME_ZONE 执行 ALTER SESSION 之后，这样的转换也予以拒绝，因为此时无从得知设置。在块中用 EXECUTE IMMEDIATE 执行这样的语句或 CALL DBMS_SESSION 会被拒绝。
+  - 予以拒绝的有：日期语言不是 AMERICAN 时的月份和星期名称、AM 和 AD；按语言比较文本的 NLS_COMP 和 NLS_SORT；GREGORIAN 以外的历法；NLS_LENGTH_SEMANTICS = CHAR 时的 CHAR 或 VARCHAR2。
+  - 数据库的 DATE 和 TIMESTAMP 列完整地放入变量，包括时间和世纪；放入 VARCHAR2 时用会话的格式。公元 1 年以前的日期会被拒绝。
+  - WITH TIME ZONE 和 WITH LOCAL TIME ZONE 的列是会话格式（NLS_TIMESTAMP_TZ_FORMAT、NLS_TIMESTAMP_FORMAT）的文本。放入 DATE 或 TIMESTAMP 变量时，如果格式没有带世纪和纪元的年份（SYYYY；YYYY 对公元 44 年和公元前 44 年相同），或缺少值的其他部分，就予以拒绝，默认格式就是如此；RETURNING INTO TIMESTAMP 变量也一样。列表中单独的 SYSTIMESTAMP 和 CURRENT_TIMESTAMP 可以接受，因为世纪是已知的，但含有 UNION、INTERSECT、MINUS 或 EXCEPT 的查询除外。请在查询中使用带完整格式的 TO_CHAR，或执行 `ALTER SESSION SET NLS_TIMESTAMP_TZ_FORMAT = 'SYYYY-MM-DD HH24:MI:SS.FF TZR'`。
+  - 无论 NLS_LANGUAGE 是什么，错误消息都是英文。
+- 受影响的程序：使用 `plsql = "interpreter"` 并依赖以下某一点的程序。“以前”指没有这条规则的版本的结果。
+
+  | 程序 | 以前 | 现在 | 处理方法 |
+  | --- | --- | --- | --- |
+  | 用不同的参数再次创建过程或函数 | CREATE OR REPLACE 增加一个重载 | 替换原来的；用旧参数调用是 PLS-00306（SQLCODE -6550） | 使用两个名称，或放进包中 |
+  | 创建不能编译的单元 | CREATE 以 SQLCODE -6550 结束 | SQLCODE 为 0，SQLWARN5 为 `W`；CALL 是 ORA-06575 | 检查 SQLWARN5 |
+  | 有未提交的更改时执行单元的 CREATE 或 DROP | 更改仍未提交 | 更改被提交，之后的 ROLLBACK 不能撤销 | 在更改之前执行 CREATE 和 DROP |
+  | NLS_LANG 的地区不是 AMERICA，或执行了 ALTER SESSION，并且转换不带格式 | 使用 AMERICA 的格式 | 使用会话的格式；没有 `connect` 且没有手册写明格式时拒绝（`UPL004`） | 在 TO_CHAR 和 TO_DATE 中写明格式，或使用 `measured` |
+  | 没有 `connect`，也没有 NLS_LANG 或地区为 AMERICA，并使用格式元素 D | 星期日为 1 | 拒绝（`UPL004`） | 使用 `measured` 或 `connect` |
+  | CREATE 的最后一个 END 没有 `;` | 自动补上 `;` | 成为不能编译的单元：SQLWARN5 为 `W` | 写成 `END;` |
+  | 创建的单元与 `connect` 的模式中已有的名称相同 | 解释器有自己的单元 | ORA-00955；同种类的 OR REPLACE 被拒绝 | 换一个名称，或使用 `plsql = "database"` |
+  | CALL 因 NO_DATA_FOUND 结束的过程 | SQLCODE -1403，更改保留 | 拒绝（`UPL003`） | 在过程中处理该异常，或使用 `measured` |
+  | 有 `connect` 时，把带时区的列放入 TIMESTAMP 或 DATE 变量 | 世纪可能错误 | 会话的格式缺少某一部分时拒绝 | 在查询中使用 TO_CHAR，或使用含 SYYYY 的格式 |
+  | 在 EXECUTE IMMEDIATE 的 USING IN OUT 中使用宿主变量，或在另一个 EXECUTE IMMEDIATE 的文本中这样使用绑定变量 | 得到新值；Oracle Database Free 保留旧值 | 拒绝（`UPL005`） | 在 USING 中使用块的变量，然后 `:H := V;`；或用 `measured` 取旧值，用 `unguaranteed` 取新值 |
+
+  - 下面的程序在 `NLS_LANG = "JAPANESE_JAPAN.AL32UTF8"` 和 `--unspecified UPL004=measured` 时显示其后的各行。没有该选项时，它在最后一个块结束。以前是 `GREET     0`、`WRONG -6550`、`31-DEC-99`：
+
+    ```cobol
+               EXEC SQL CREATE OR REPLACE PROCEDURE GREET(A VARCHAR2) IS
+                 BEGIN NULL; END; END-EXEC
+               EXEC SQL CREATE OR REPLACE PROCEDURE GREET(A VARCHAR2,
+                 B VARCHAR2) IS BEGIN NULL; END; END-EXEC
+               EXEC SQL EXECUTE BEGIN GREET('Ann'); END; END-EXEC
+               MOVE SQLCODE TO SHOWN
+               DISPLAY "GREET" SHOWN
+               EXEC SQL CREATE PROCEDURE WRONG IS
+                 BEGIN NOWHERE; END; END-EXEC
+               MOVE SQLCODE TO SHOWN
+               DISPLAY "WRONG" SHOWN " " SQLWARN5
+               EXEC SQL EXECUTE
+                 BEGIN :TODAY := DATE '1999-12-31'; END;
+               END-EXEC
+               DISPLAY TODAY
+    ```
+
+    ```
+    GREET -6550
+    WRONG     0 W
+    99-12-31
+    ```
+
+  - 测试：`the_example_of_units_and_formats_by_the_interpreter`（`apps/cobaltite-cli/tests/guide_sqlerrd.rs`）。
 - 重载名称的参数在 PLS_INTEGER 与 NUMBER 上不同，而实参是对 NULL 的 NVL、GREATEST 等（`P(NVL(NULL, 5))`）时，予以拒绝：
   `a call of the overloaded P with an argument whose type is not known before it runs, such as a CASE with results of different types, or a function whose numeric type was not measured`。请先把值放入所需类型的变量，再传该变量。
 - 子程序有 `OUT CHAR` 或 `IN OUT CHAR`（或 NCHAR）参数，而实参不是 CHAR 时，在块执行之前拒绝；存储子程序和 CALL 也一样：
@@ -146,7 +202,7 @@ plsql = "interpreter"
     在语句之前检查下标（`IF PLACES.EXISTS(9) THEN`），或在处理程序中直接赋值而不读取目标（`:CUST-NAME := 'none';`）。`measured` 显示 `none`。
   - 测试：`single_handler_for_multiple_exceptions_12_8`、`variables_of_into_undefined_7_2`（`crates/cobaltite-plsql/tests/sessions.rs`）、`variables_of_into_undefined_7_2_upl002`（`crates/cobaltite-interp/tests/sql/cases.rs`）、`host_variables_of_a_block_not_known_in_a_compiled_program_7_2_upl002`（`apps/cobaltite-cli/tests/compile.rs`）、`the_example_of_a_variable_of_into_7_2`（`apps/cobaltite-cli/tests/guide_sqlerrd.rs`）。
 - 带 WITH 子句的 SELECT INTO 是查询，WITH 子句中的 PL/SQL 变量和其他地方一样是绑定变量。LOCK TABLE 和 SET TRANSACTION 不改变行：SQL%ROWCOUNT 为 0，SQL%FOUND 为 FALSE，用答案时也不需要 `row-count`。编译块时由数据库解析这两条语句；SET TRANSACTION 不是事务中的第一条语句时数据库报 ORA-01453（[evidence.md](../../evidence/plsql.md#plsql-static-sql)）。
-- BULK COLLECT INTO 集合（LR 23 第 13 章“BULK COLLECT Clause”）：查询返回全部行，这些行替换每个集合的元素（关联数组失去原有的下标；null 的嵌套表或 varray 被初始化）。没有行时不引发异常：集合为空，结果为 not found。SQL%ROWCOUNT 是行数。列像赋值一样转换为元素类型（数字放入 VARCHAR2，表示数字的文本放入 NUMBER）。整个宿主表 `:T` 和任何集合一样作为目标。以 VARCHAR2 为索引的关联数组在目标处报 PLS-00657，并带 ORA-03056 和 Statement ignored；不是集合的目标被拒绝（[evidence.md](../../evidence/plsql.md#plsql-static-sql)）。
+- BULK COLLECT INTO 集合（LR 23 第 13 章“BULK COLLECT Clause”）：查询返回全部行，这些行替换每个集合的元素（关联数组失去原有的下标；null 的嵌套表或 varray 被初始化）。没有行时不引发异常：集合为空，结果为 not found。SQL%ROWCOUNT 是行数。列像赋值一样转换为元素类型（数字放入 VARCHAR2，表示数字的文本放入 NUMBER）。整个宿主表 `:T` 和任何集合一样作为目标。以 VARCHAR2 为索引的关联数组在目标处报 PLS-00657，并带 ORA-03056 和 Statement ignored；不是集合的目标报 PLS-00497，并带 ORA-03056（[evidence.md](../../evidence/plsql.md#plsql-static-sql)）。
 - INSERT、UPDATE 和 DELETE 的 RETURNING ... INTO（LR 23 第 14 章“RETURNING INTO Clause”）：值像赋值一样转换后放入变量、记录或宿主变量。没有行时 SQL%ROWCOUNT 为 0，目标的值未定义（`UPL002`，见上）；多于一行时是 TOO_MANY_ROWS（ORA-01422，带“DML Returning: Too many rows”）：第一行放入目标，语句的修改像失败的 PL/SQL 语句一样被撤销，SQL%ROWCOUNT 对 UPDATE 和 DELETE 为 2（三行时也是），对 MERGE 为 0（动态 MERGE；带 RETURNING INTO 的静态 MERGE 被拒绝）。数据库收到 `RETURNING expr INTO :placeholders`，并把值返回。未声明的目标在目标处报 PLS-00201，常量报 PLS-00403，两者都带 ORA-03057；目标数与 RETURNING 表达式数相比过少或过多时，在语句后的分号处报 ORA-00947 或 ORA-00913，记录的字段数也一样。记录与其他目标一起出现时（BULK COLLECT INTO 中的记录集合也一样），在 DML 语句处报 PLS-00494，在第一个目标处带 ORA-03057，先于值的个数检查；记录之前有错误的目标时只报该目标的错误。数字、文本和日期以外类型的目标被拒绝（[evidence.md](../../evidence/plsql.md#plsql-static-sql)）。
 - RETURNING ... BULK COLLECT INTO 集合（LR 23 第 13 章“BULK COLLECT Clause”；第 14 章“RETURNING INTO Clause”），用于静态 DML、FORALL 和 `EXECUTE IMMEDIATE ... RETURNING BULK COLLECT INTO`。规则：
   - 每个集合得到所有行的值，按元素类型转换，并整体替换。多于一行不是错误；没有行时集合为空，SQL%ROWCOUNT 为 0。
@@ -164,7 +220,7 @@ plsql = "interpreter"
   - FORALL 中放入标量或记录的 RETURNING INTO：第一次迭代可以返回一行，之后的迭代不能返回行。之后的迭代返回一行时（第一次没有行也一样）是 TOO_MANY_ROWS：其修改被撤销，目标保持第一次迭代给的值。此时 SQL%ROWCOUNT 对 UPDATE 和 DELETE 加 1，对 INSERT 和 MERGE 加 0。带 SAVE EXCEPTIONS 时每个这样的迭代以代码 1422 保存。
   - 使 FORALL 停止的错误之后，该迭代及其后各迭代的 SQL%BULK_ROWCOUNT 为 0（[evidence.md](../../evidence/plsql.md#plsql-static-sql)）。
 - UPDATE 和 DELETE 中的 WHERE CURRENT OF（LR 23 第 14 章“UPDATE Statement Extensions”、“DELETE Statement Extension”；第 7 章 7-53“SELECT FOR UPDATE and FOR UPDATE Cursors”）：游标必须是声明为 FOR UPDATE 的显式游标，语句修改它上一次 FETCH 取到的行，不再次 FETCH 以及 COMMIT 或 ROLLBACK 之后也是同一行。FETCH 之前或 FETCH 没有取到行之后是 ORA-01410；游标未打开或已关闭是 ORA-01001。没有 FOR UPDATE 的游标是 PLS-00404，未声明的是 PLS-00201，游标变量是 PLS-00413，都在名字处，并带 ORA-03058 和 SQL Statement ignored。有数据库时游标查询额外选出 ROWID 列，语句中为 `ROWID = :placeholder`；用答案时游标查询给出其列，UPDATE 或 DELETE 的答案是按原样写的语句。存储子程序走同一路径（[evidence.md](../../evidence/plsql.md#plsql-static-sql)）。
-- 静态 SQL 接受 DATE、TIMESTAMP、RAW、ROWID 和 BOOLEAN 的变量和列（LR 23 第 4 章）：SELECT INTO、BULK COLLECT 和 RETURNING INTO 把它们放入这些类型的变量（DATE 或 TIMESTAMP 用数据库的默认格式；RAW 为十六进制字符，超过 2n 时是 ORA-06502 "raw variable length too long"；ROWID 为其字符；BOOLEAN），RAW、DATE 和 BOOLEAN 变量在 SQL 中按这些类型绑定。用答案时值的文本以同样方式放入变量，存储子程序也一样（[evidence.md](../../evidence/plsql.md#plsql-static-sql)）。
+- 静态 SQL 接受 DATE、TIMESTAMP、RAW、ROWID 和 BOOLEAN 的变量和列（LR 23 第 4 章）：SELECT INTO、BULK COLLECT 和 RETURNING INTO 把它们放入这些类型的变量（数据库的 DATE 或 TIMESTAMP 保持原值；RAW 为十六进制字符，超过 2n 时是 ORA-06502 "raw variable length too long"；ROWID 为其字符；BOOLEAN），RAW、DATE 和 BOOLEAN 变量在 SQL 中按这些类型绑定。用答案时值的文本以同样方式放入变量，存储子程序也一样（[evidence.md](../../evidence/plsql.md#plsql-static-sql)）。
 - 块的文本绑定变量可容纳 8191 个字符（32764 字节）：这些字符的 `LENGTH(:1)` 为 8191，SELECT INTO 列或 ROWID 写入其中，`WHERE ROWID = :1` 是 ORA-01410，`WHERE DUMMY = :1` 是 ORA-01722，以空格补到 8191 个字符的日期文本放入 DATE 变量后等于该日期（[evidence.md](../../evidence/plsql.md#plsql-static-sql)）。
 - NCHAR 和 NVARCHAR2 变量（国家字符集 AL16UTF16，长度按字符计），以及表达式中的 SOUNDEX、COMPOSE、DECOMPOSE、NCHR 和 CAST（SQL Language Reference 23 第 7 章，表 7-1，第 61 页）。CAST 写成 `CAST(expr AS type)`，在 PL/SQL 中类型不能带长度、精度或标度；数字到 INTEGER、SMALLINT、DECIMAL 或 NUMERIC 舍入为整数。与默认 PLSQL_OPTIMIZE_LEVEL（2）的 Oracle 一样（为 0 和 1 时 Oracle 会舍入），文本的 CAST 单独使用，或与不改变值的字面量（如 `+ 0`）一起使用，并直接进入数值宿主变量，或作为函数值、构造器的参数时不舍入：`:HV := CAST('12.5' AS INTEGER)` 得到 12.5。要得到 13，请在块中声明 `N NUMBER`，写成 `N := CAST('12.5' AS INTEGER); :HV := N;`。如果这样的 CAST 在循环中、在有 GOTO 的块中，或块中还有另一个文本可能相同的 CAST，块就会结束（`…: Oracle computes it once …`），因为 Oracle 对第一个给出 12.5，对其余的给出 13。在 Oracle 只在部分情况下舍入的位置（进入参数或外层子程序的变量；用于 OTHERS；`+`、`-`、`*`、`/` 的另一个操作数不是字面量；在 NVL、NVL2、TO_NUMBER 中），块会终止：`not supported yet in PL/SQL: a CAST of a text to INTEGER, SMALLINT, DECIMAL or NUMERIC with digits after the point, or more than 38 before it, which goes straight into a NUMBER …: Oracle does not always round it there. Put it into a variable of the block first`。N 不是 NULL，而 T 过长、不是数或是程序自己的函数时，`RETURN NVL(N, CAST(T AS INTEGER))` 也会使块终止；进入参数或外层子程序的变量，NVL 位于 NVL2 或 TO_NUMBER 中，或在构造器中与运算符一起使用或位于 NVL 中时也一样：`not supported yet in PL/SQL: a CAST of a text to INTEGER, SMALLINT, DECIMAL or NUMERIC in the second argument of NVL whose first is not NULL … with some settings Oracle converts it although it is not needed. Put it into a variable of the block first`。CAST 接受的转换、结果的字符集和错误见 [evidence.md](../../evidence/plsql.md#plsql-national-functions)。
 - NLS_UPPER、NLS_LOWER、NLS_INITCAP、NLSSORT（BINARY 和 BINARY_CI）、NLS_CHARSET_NAME、NLS_CHARSET_ID、NLS_CHARSET_DECL_LEN，以及日期时间和间隔的 EXTRACT（SQL Language Reference 23 第 7 章）；Oracle 没有的 NLS_SORT 是 ORA-06502，NLSSORT 的语言排序予以拒绝（[evidence.md](../../evidence/plsql.md#plsql-nls-functions)）。
@@ -179,9 +235,9 @@ plsql = "interpreter"
   - 补空格后会超过 32,767 字节的 `CHAR(n CHAR)` 拒绝，因为没有手册写明 Oracle 此时的行为。
   - 文本绑定变量具有数据库路径给 PL/SQL 的字节数，OCI 手册未定（OCI Programmer's Guide 19c，GUID-2A4C92CD），按在 AL32UTF8 和 JA16SJIS 的数据库下、NLS_LANG 取各字符集时在 Oracle Database Free 上的实测：客户端绑定其字符集的 8191 个字符（AL32UTF8 为 32764 字节，JA16SJIS 为 16382，US7ASCII 为 8191）；NLS_LANG 与数据库字符集相同时 PL/SQL 就是这些字节，否则在 AL32UTF8 下为其 3 倍、在 JA16SJIS 下为 2 倍，最多 32767。更长的值为 ORA-06502。
     - 值或声明长度更长时，绑定也更大，与使用数据库时相同（见下），适用于块、CALL 和宿主表的元素。
-    - NLS_LANG 与数据库字符集相同时，PICX=VARCHAR2 的 `PIC X(32767)` 在 AL32UTF8 下最多得到 32764 字节，在 JA16SJIS 下最多 32766 字节：更长的值为 ORA-06502，`plsql = "database"` 时也一样。
+    - PICX=VARCHAR2 的 `PIC X(32767)` 得到全部 32767 字节，`plsql = "database"` 时以及宿主表的元素也一样：绑定按字节计算（Developer's Guide 26，4.1.2.20）。块在 AL32UTF8 下给出 32765 字节以上，或在 JA16SJIS、UTF8、JA16EUC 下给出 32767 字节的程序，得到该值和 SQLCODE 0，以前是 ORA-06502（SQLCODE -6502）。除非程序检查这个错误，否则无需改动。
     - `EXECUTE IMMEDIATE` 执行的块中，`USING OUT` 或 `IN OUT` 的文本具有该变量的长度，参数具有其实参的长度，只作 OUT 的 CHAR 或 NCHAR 为 2000 字节或 1000 个字符，按在 Oracle Database Free 23.26.4 上的实测。
-    - 以超过 32767 字节传送的值对 Oracle 是 LONG，解释器没有这种类型。带有这种宿主变量的块或 CALL 在执行前拒绝，信息为 `not supported yet in PL/SQL: the value of the text bind variable 1 of a block of PL/SQL or CALL has 40000 bytes`。涉及的是 AL32UTF8 下 32765 字节起、JA16SJIS、UTF8 和 JA16EUC 下 32767 字节起、US7ASCII 下 32768 字节起的文本，以及 32768 字节起的 RAW。请让数据库执行这种程序的块：
+    - 以超过 32767 字节传送的值对 Oracle 是 LONG，解释器没有这种类型。带有这种宿主变量的块或 CALL 在执行前拒绝，信息为 `not supported yet in PL/SQL: the value of the text bind variable 1 of a block of PL/SQL or CALL has 40000 bytes`。涉及的是 32768 字节起的文本和 RAW。请让数据库执行这种程序的块：
 
       ```toml
       [database]
@@ -199,14 +255,14 @@ plsql = "interpreter"
     - 在其他字符集的数据库下，可能给文本绑定变量或宿主表元素赋值的块在执行前拒绝。
     - 使用数据库时（`plsql = "database"` 以及 SQL 语句），文本绑定按其值确定大小，因为 OCI 手册把绑定的大小留给程序。所以超过 8191 个字符的宿主变量值会送到数据库，只剩下 Oracle 自己的限制：
       - 其字节能放进 NLS_LANG 的 8191 个字符时用 8191 个字符：即上面那种绑定，其大小和截断都实测过。
-      - 否则用 32767 字节内最多的字符数（US7ASCII 为 32767，JA16SJIS 为 16383，UTF8 为 10922），块把它当作 VARCHAR2。
+      - 否则在块或 CALL 中为 32767 字节，块把它当作 VARCHAR2。在 SQL 语句中为 32767 字节内最多的字符数（US7ASCII 为 32767，JA16SJIS 为 16383，UTF8 为 10922）。
       - 再否则用其字节所需的字符数，数据库把它当作 LONG：块接受它，SQL 除了放入 LONG 或 CLOB 列以外以 ORA-01461 拒绝。
       - PIC N 的值同样处理，按 UTF-8：8191 个最多 4 字节的字符，否则为 LONG。
       - 块、SQL 语句、OPEN、RETURNING 以及 INSERT、UPDATE、DELETE 中的宿主表都适用，宿主表的各行取其最长值的大小。不会出现 ODPI-C 的 DPI-1019。
       - 块中 VARCHAR2 宿主表（6-10 至 6-13）的元素按其中最长的值和声明长度确定大小（`an_element_of_a_host_table_sized_to_it_t0569`）：
-        - 放得下时为 NLS_LANG 的 8000 个字符（按 CHAR 传送的表，如 EXEC SQL VAR STRING，为 2000 个），否则为 32767 字节内最多的字符数，32767 字节是 PL/SQL 的 VARCHAR2 的上限（PL/SQL Language Reference 19，"VARCHAR2 Data Type"）。
-        - 元素的字节数超过这些字符的字节数（AL32UTF8 为 32764，JA16SJIS 和 UTF8 为 32766，US7ASCII 为 32767）时，run 和 Java 都在块之前拒绝，超过 32767 字节的 CHARF 也一样：ODPI-C 没有用于表的动态缓冲区。
-        - Java 还把恰好 32767 字节的元素（NLS_LANG 为 US7ASCII）作为尚不支持拒绝。
+        - 放得下时为 NLS_LANG 的 8000 个字符（按 CHAR 传送的表，如 EXEC SQL VAR CHARZ，为 2000 个），否则为 32767 字节，这是 PL/SQL 的 VARCHAR2 的上限（PL/SQL Language Reference 19，"VARCHAR2 Data Type"）。
+        - 超过 32767 字节的元素，CHARF 也一样，run 和 Java 都在块之前拒绝：ODPI-C 没有用于表的动态缓冲区。
+        - Java 还把恰好 32767 字节的元素作为尚不支持拒绝，因为 JDBC 驱动最多收发 32766 字节：传入的元素在块之前拒绝，块给出的元素在块之后拒绝，并撤销块在其最后一次 COMMIT 之后所做的更改。NLS_LANG 和数据库都是 JA16SJIS 时不受此限，因为元素以十六进制字符传送。
       - Java 做法相同，只有 JDBC 无法像 run 那样发送的值除外：块或 CALL 中超过 32767 字节的文本（Java 把它放在块的局部 VARCHAR2 中）和超过 32764 字节 UTF-8 的 PIC N（JDBC 以 NCLOB 发送）在发送任何内容之前作为 Java 中尚不支持拒绝，在默认级别和 `unguaranteed` 下都一样。
       - run 的结果不取决于 Oracle 是否共享之前以其他绑定长度执行过的同一语句文本的游标。在 Oracle Database Free 23.26.4 上实测：动态 SQL 准备一次，以升序、降序和每次一个新文本的长度执行，覆盖 CHAR（PICX=CHARF）、VARCHAR2（PICX=VARCHAR2）、PIC N 和静态 SQL 中的 VARCHAR，NLS_LANG 取 US7ASCII、AL32UTF8 和 JA16SJIS，长度在 2000、4000、8191、16383 和 32767 字节附近。NLS_LANG 为 US7ASCII 时，静态的块（8191 到 32767 字节）和 INSERT（9000 到 40000 字节，包括插入 CLOB、宿主表和带 RETURNING 的）也一样。Java 与 run 的结果相同。
       - Java 把超过 16383 个字符（超过 32767 字节 AL16UTF16）的 PIC N 在发送该语句之前作为 Java 中尚不支持拒绝，在默认级别和 `unguaranteed` 下都一样。run 把它作为 NVARCHAR2 发送，Oracle 拒绝（ORA-01460、ORA-01461）。JDBC 驱动把它作为 LONG 发送：插入 LONG 列时，新游标上得到一行，与较短的值共享的游标上是 ORA-01401。
@@ -215,7 +271,7 @@ plsql = "interpreter"
         - 块或 CALL 中超过 32767 字节的 CHARF。run 把它作为 LONG 发送：PL/SQL 给出它的 LENGTH，对 LENGTHB 则是 ORA-22998；
         - run 以至多 32767 字节绑定、但在数据库字符集中超过 32767 字节的文本，例如 AL32UTF8 数据库中 10923 个 JA16SJIS 半角片假名。Oracle 在 run 中拒绝它（ORA-01460、ORA-01461），却接受 JDBC 驱动把它送入 LONG 或 CLOB 列。
       - 在 JA16SJIS 数据库上，块中超过 16383 个字符的文本需要 orai18n.jar，没有它时 JDBC 驱动以 ORA-17056 失败；有它时 Java 与 run 的结果相同。
-      - 在块或 CALL 中，PICX=VARCHAR2 的 `PIC X` 的声明长度比其值长时，按声明长度绑定，最多 32767 字节（NLS_LANG 为 JA16SJIS 或 UTF8 时 32766，AL32UTF8 时 32764）：Oracle 给输出宿主变量的值最长为其声明长度（Programmer's Guide 10.2，VARCHAR2，4-7 和 4-8），而传入时不带末尾空格（4-23）。
+      - 在块或 CALL 中，PICX=VARCHAR2 的 `PIC X` 的声明长度比其值长时，按声明长度绑定，最多 32767 字节：Oracle 给输出宿主变量的值最长为其声明长度（Programmer's Guide 10.2，VARCHAR2，4-7 和 4-8），而传入时不带末尾空格（4-23）。
         - 由 EXEC SQL VAR 设为没有长度字段的文本（VARCHAR2、STRING）的 `PIC X` 也一样，与 PICX 无关。
         - VARCHAR 按其长度字段中的长度绑定，程序必须在块之前把它设为声明长度（6-1、6-2、6-8）。
         - CALL ... INTO 给宿主变量（VARCHAR 也是）最多 4000 字节：函数返回更长的值时是 ORA-06502，与绑定的大小无关（在 Oracle Database Free 23.26.4、MAX_STRING_SIZE=STANDARD 上实测）。MAX_STRING_SIZE=EXTENDED 时没有实测。
@@ -338,10 +394,21 @@ PROXY_USER = false        # false 表示 NULL
 
 - 块只给元素赋值的表是 OUT，与数据库相同：块开始时没有这些元素，最后一个得到值的元素之前的元素返回 NULL，之后的元素在程序中保持不变。块只读取的表保持原样，空文本也一样（在 Oracle Database Free 23.26.4 上实测，测试 cobaltite-plsql 的 `a_host_table_which_a_block_only_gives_values_6_10` 和 `a_host_table_which_a_block_only_gives_values_t0656`）。
 - 块以 `:T(i)` 读写元素，块中的 SQL 语句也可以（作为值，或作为 `SELECT ... INTO` 的目标）；单独的 `:T` 是整个表（Pro\*COBOL 把它绑定到子程序的表）。解释器接受块中的 `:T(i)`，块的语法（SQL.kg：`plsqlHostParameter`，以及 `comparand` 和 SELECT 的 INTO 目标）也接受。
-- 元素类型与数据库绑定的一致（Pro\*COBOL Programmer's Guide 10.2，6-11，Table 6-1）：数值宿主表为 NUMBER，PIC X 宿主表（CHARF）为元素字节数的 CHAR（19c，4.1.2.2 GUID-C6E97CC3，6.6 GUID-F737A34F），其他按 CHAR 传送的文本（EXEC SQL VAR 的 STRING 等）为 CHAR(2000)，PICX=VARCHAR2 或 EXEC SQL VAR VARCHAR2 为 VARCHAR2(8000)；对更长的元素，与数据库路径的更大的大小相同（[见上](#plsql-解释器)）。表之外的 CHARF 宿主变量在块中也是其字节数的 CHAR。
+- 元素类型与数据库绑定的一致（Pro\*COBOL Programmer's Guide 10.2，6-11，Table 6-1）：数值宿主表为 NUMBER，PIC X 宿主表（CHARF）为元素字节数的 CHAR（19c，4.1.2.2 GUID-C6E97CC3，6.6 GUID-F737A34F），PICX=VARCHAR2、VARCHAR，以及 EXEC SQL VAR 的 VARCHAR2、STRING、VARCHAR 和 LONG VARCHAR 为 VARCHAR2(8000)，CHARZ 和 LONG 为 CHAR(2000)；对更长的元素，与数据库路径的更大的大小相同（[见上](#plsql-解释器)）。表之外的 CHARF 宿主变量在块中也是其字节数的 CHAR。
   - CHARF 元素或变量的值就是传来的值，带着数据项的尾随空格；块赋给它的值补空格到字节数，比较时按补空格语义（实测：对 PIC X(4)，"AB  " 的 `LENGTH(:T(1))` 为 4，`:T(2) := 'ZZ'` 和 `:C := 'Q'` 之后也为 4）。
   - 更长的值是 VALUE_ERROR，块的异常处理器可以捕获；结束了块的则与数据库一样是 `USQ051`（[未规定行为](../../unspecified-behaviour.md#exec-sql-的点)）。
   - 解释器按数据库字符集计算 CHAR 的字节数（见下），所以 NLS_LANG 与数据库字符集相同时（两者都是 JA16SJIS：PIC X(4) 中的 U+30A2 为 X'8341' 加两个空格），给这种变量或元素赋值的块照常执行。字符集不同时，可能给它赋值的块在执行前拒绝：默认级别由 `USQ051` 拒绝，`measured` 时由解释器拒绝，因为此时 Oracle 给 PL/SQL 的较大 CHAR 没有任何手册写明；只读取它们的块照常执行。测试：`a_charf_given_a_value_with_the_interpreter_at_this_database_t0391`（tests/oracle_sjis.rs），`a_database_in_ja16sjis_counts_the_bytes_of_its_set_t0455`（cobaltite-description）。
+  - 受影响的程序：PICX=CHARF 时，在块中使用 STRING、VARCHAR 或 LONG VARCHAR 宿主表的程序，它们以前按 CHAR(2000) 传送。
+
+    | 程序 | 以前 | 现在 | 需要做的 |
+    | --- | --- | --- | --- |
+    | 给元素赋值，`:S(2) := 'ZZ'` | 用空格补到数据项末尾 | `ZZ`，其后是 STRING 的 LOW-VALUE，VARCHAR 则长度为 2 | 无，或在块中用 RPAD 补空格 |
+    | 把元素与带末尾空格的文本比较，`:S(1) = 'A '` | `A` 时为真 | 为假 | 使用 RTRIM，或改用 CHARF 宿主表 |
+    | 把表传给 TABLE OF VARCHAR2 形参 | ORA-06550（SQLCODE -6550） | 执行；NLS_LANG 和数据库都是 JA16SJIS 时 Java 拒绝 | 无 |
+    | 把表传给 TABLE OF CHAR 形参 | 执行 | ORA-06550（SQLCODE -6550，PLS-00418），因为表的类型不同 | 把形参改为 TABLE OF VARCHAR2，或把宿主表改为 CHARF：`EXEC SQL VAR S IS CHARF(n)`，或不带 EXEC SQL VAR 的 `PIC X`。Java 只接受前一种 |
+    | 在 Java 中使用 | 拒绝 | 按元素使用时执行；整体使用时如上所述 | 无 |
+
+  - `plsql = "database"` 且 NLS_LANG 与数据库字符集不同时，按 CHAR 传送的元素如果太长，Oracle 可能给块过小的 LENGTH（NLS_LANG 为 US7ASCII 时，3000 个字母得到 2846），因此在块执行前拒绝。CHARZ 和 LONG 的界限是：US7ASCII 超过 2000 字节，JA16SJIS 超过 4000 字节（全部为 ASCII 字符时 8001），UTF8 超过 6000 字节，AL32UTF8 超过 8000 字节；CHARF 是超过 8001 字节，JA16SJIS 除外。请把 NLS_LANG 设为数据库的字符集，或让该表按 VARCHAR2 传送。块只给元素赋值的表照常执行，解释器和 Java 使用自己的变量，也照常执行（[evidence.md](../../../evidence/sql.md#plsql-char-tables-in-another-set)）。
   - CHAR(2000) 元素保留 OCI 给它的长度，以及从同一表的其他元素复制来的长度；其他赋值会把它补空格到 2000 个字符（实测：值为长度为 1 的 "C" 时 `LENGTH(:T(3))` 为 1；`:T(2) := 'ZZ'` 得到 2000 个字符）。
   - 测试：`charf_host_variables_by_the_interpreter_guid_c6e97cc3`（cobaltite-interp），`a_charf_bind_is_a_char_of_its_bytes_guid_c6e97cc3` 和 `a_charf_host_table_is_a_table_of_char_of_its_bytes_guid_f737a34f`（cobaltite-plsql），`the_interpreter_binds_a_charf_as_the_database_does_guid_c6e97cc3`（tests/oracle.rs，连接数据库）。
   - 读取 1 到 n 以外的下标是 NO_DATA_FOUND。写入则是块返回宿主表时的 ORA-06513，此时任何绑定变量都不返回（实测）。

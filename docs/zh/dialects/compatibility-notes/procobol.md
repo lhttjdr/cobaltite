@@ -68,7 +68,7 @@ Pro\*COBOL 尚未完成的工作记在工作台账中，不在这里。
 
 ## 注 18：Pro\*COBOL 各版本的功能
 
-各版本的手册所述功能不同：8.0.5 有游标变量，但没有 LOB、`SQL-CONTEXT`、`SQL-ROWID` 和 ANSI 动态 SQL；8.1.5 有这些以及运行时上下文，但写明「Multithreaded applications are not supported in Pro\*COBOL」；8.1.6 增加了 `ENABLE THREADS` 和 THREADS=YES。从 11.1 起，`COMMON_PARSER=YES` 不接受 `INTO` 中不带冒号的宿主变量；这里按其默认值 `NO` 处理，除非给出 `--precompiler-option COMMON_PARSER=YES`，此时它会被拒绝。DBMS=V7 或 V8 时，没有指示变量的宿主表收到过长的文本会被拒绝，因为 8.0.5 版指南说这时出现 ORA-01406（10-6）。
+各版本的手册所述功能不同：8.0.5 有游标变量，但没有 LOB、`SQL-CONTEXT`、`SQL-ROWID` 和 ANSI 动态 SQL；8.1.5 有这些以及运行时上下文，但写明「Multithreaded applications are not supported in Pro\*COBOL」；8.1.6 增加了 `ENABLE THREADS` 和 THREADS=YES。从 11.1 起，`COMMON_PARSER=YES` 不接受 `INTO` 中不带冒号的宿主变量；这里按其默认值 `NO` 处理，除非给出 `--precompiler-option COMMON_PARSER=YES`，此时它会被拒绝。DBMS=V7 或 V8 时，没有指示变量的宿主表收到过长的文本，从 8.1 起会被截断（8.1.5 至 26；10.2 的 7-4）；版本 8.0 时被拒绝，因为其指南说这时出现 ORA-01406（8.0.5，10-6），尚未实现。
 
 用 `--sql oracle:V` 时，严格模式对引入之前的版本报告以下内容（依据各版指南中嵌入式 SQL 语句的附录及其「What's New」）：
 
@@ -77,7 +77,7 @@ Pro\*COBOL 尚未完成的工作记在工作台账中，不在这里。
 - 8.1.5：`CALL`，`CONTEXT ALLOCATE`、`FREE` 和 `USE`，ANSI 动态 SQL 的描述符（`ALLOCATE`、`DEALLOCATE`、`GET` 和 `SET DESCRIPTOR`，以及用字面量、宿主变量或在 `SQL` 之后命名的描述符），`FREE` 和 LOB 语句（8.1.5 版指南的附录 F，F-1 至 F-4）；随没有单独指南的 8.1.3 而来的 LOB 伪类型、`SQL-ROWID`、`RETURNING` 和 `IN SYSDBA MODE`（9.2 版指南第 xl、xli 页）；`WHENEVER ... DO CALL`（第 xxxix 页）；`SQL-CONTEXT`（8.1.5 版指南 4-35）。Oracle 描述符即 COBOL 数据项，如 `USING DESCRIPTOR BIND-DSC`，8.0.5 也有（其指南 11-29）。
 - 8.1.6：`ENABLE THREADS`（9.2 版指南第 xxxviii 页）。
 - 11.1：可滚动游标，即 `SCROLL` 和 `FETCH` 的方向（11.2 版指南 5-14），以及 Db2 的数组语法，即 `INSERT` 的 `FOR :n ROWS` 和 `FETCH` 的 `ROWSET`（表 7-3，7-19）；COMMON_PARSER=YES 时 `SELECT`、`INSERT`、`DELETE`、`UPDATE` 和 `DECLARE CURSOR` 中的 SQL99 语法（11.1 版指南 2-8 和 14-13），指南只点名了其中的连接：PL/SQL 之外的 `JOIN`。SQL99 的其他形式按各版本的 SQL Reference 报告，从 11.1 起没有 COMMON_PARSER=YES 时也报告 SQL99 新增的那些（[input.md](../../using/input/sql.md#procobol-的-sql-中的-sql99)）。
-- 这些语句中 Oracle 自己的 SQL，按各发行版的 SQL Reference：`SAMPLE`（8.1.5），`ORDER SIBLINGS BY` 和 `INSERT ALL`（9.0），`AS OF`（9.2），`VERSIONS BETWEEN`、`MODEL`、`NOCYCLE` 和 `CONNECT_BY_ROOT`（10.1），`LOG ERRORS`（10.2），`PIVOT`、`UNPIVOT` 和 `SKIP LOCKED`（11.1），递归 `WITH`（11.2），`LATERAL`、`APPLY`、`FETCH FIRST`、`MATCH_RECOGNIZE`、`IS JSON` 和 `JSON_TABLE`（12.1），`WINDOW`（20），`GRAPH_TABLE`、没有 `FROM` 的 `SELECT`、`UPDATE` 和 `DELETE` 的连接、`RETURNING` 中的 `OLD` 和 `NEW` 以及 `GROUP BY ALL`（23），`QUALIFY` 和 `JOIN TO ONE`（26），`PARTITION FOR`（11.1），`PERIOD FOR`（12.1），不带 `TABLE` 的表函数（18），`FROM` 中的 `VALUES`（23）（[input.md](../../using/input/sql.md#procobol-中-oracle-自己的-sql)）。
+- 这些语句中 Oracle 自己的 SQL，按各发行版的 SQL Reference：`SAMPLE`（8.1.5），`ORDER SIBLINGS BY` 和 `INSERT ALL`（9.0），`AS OF`（9.2），`VERSIONS BETWEEN`、`MODEL`、`NOCYCLE` 和 `CONNECT_BY_ROOT`（10.1），`LOG ERRORS`（10.2），`PIVOT`、`UNPIVOT` 和 `SKIP LOCKED`（11.1），递归 `WITH`（11.2），`LATERAL`、`APPLY`、`FETCH FIRST`、`MATCH_RECOGNIZE`、`IS JSON` 和 `JSON_TABLE`（12.1），`WINDOW`（20），`GRAPH_TABLE`、没有 `FROM` 的 `SELECT`、`UPDATE` 和 `DELETE` 的连接、`RETURNING` 中的 `OLD` 和 `NEW`、`GROUP BY ALL` 以及 `INSERT` 的 `SET`、`BY NAME` 和 `VALUES` 中的多行（23），`QUALIFY` 和 `JOIN TO ONE`（26），`PARTITION FOR`（11.1），`PERIOD FOR`（12.1），不带 `TABLE` 的表函数（18），`FROM` 中的 `VALUES`（23）（[input.md](../../using/input/sql.md#procobol-中-oracle-自己的-sql)）。
 - 12.2：数据库对象的名字最长 128 字节，之前为 30 字节（12.2 版指南「Changes in This Release」第 xxviii 页；Release Notes 12.2 第 1 页）。宿主变量以及游标和语句的名字「can be any length」，只有前 30 个字符（游标为 31 个）有效（10.2 版 2-5、6-22）。
 - 23：`EXEC SQL VAR` 的 `BOOLEAN`（23 版指南「New Features in Pro\*COBOL Release 23c」1-2 和 5.4）。
 - 23.6：`REQUEST BEGIN` 和 `REQUEST END`（26 版指南「Changes in Pro\*COBOL」和 5.10）。

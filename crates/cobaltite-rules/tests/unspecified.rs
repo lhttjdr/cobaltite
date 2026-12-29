@@ -51,7 +51,7 @@ fn registry_is_well_formed() {
         assert!(p.name.starts_with(&format!("unspecified.{}.", area.1)), "{}: {}", p.code, p.name);
         assert!(names.insert(p.name.clone()), "{} twice", p.name);
         assert!(!all.retired.contains_key(&p.code), "{} is retired", p.code);
-        assert!(SCOPES.contains(&p.scope.as_str()));
+        assert!(p.scopes().all(|s| SCOPES.contains(&s)), "{}: {}", p.code, p.scope);
         assert!(!p.what.is_empty() && !p.searched.is_empty(), "{}", p.code);
         if p.unguaranteed.is_some() || !p.measured.is_empty() {
             assert!(!p.values.is_empty(), "{}", p.code);
@@ -63,6 +63,22 @@ fn registry_is_well_formed() {
     for code in all.retired.keys() {
         assert!(is_code(code), "{code}");
     }
+    for (name, code) in &all.retired_names {
+        assert!(all.retired.contains_key(code) && !names.contains(name), "{name}: {code}");
+    }
+}
+
+/// A setting with the long name of a point which went away is told so as one with its code is, in a file too.
+#[test]
+fn old_names_of_retired_points_are_told() {
+    let all = registry();
+    assert_eq!(all.retired_names.len(), 6);
+    for (name, code) in &all.retired_names {
+        let why = cobaltite_rules::unspecified::Policy::default().take(&format!("{name}=unguaranteed")).unwrap_err().to_string();
+        assert!(why.contains(&format!("{name} is no longer a point, so remove this setting: {}", all.retired[code])), "{why}");
+    }
+    let name = "unspecified.run.declaratives-after-close-mf";
+    assert_eq!(all.retired_names[name], "URR014");
 }
 
 /// The area prefixes are U + 2 letters, and no two areas share one.
@@ -418,6 +434,11 @@ fn mistakes_in_a_file_are_found() {
         format!("[UMQ01]\n{base}"),
         format!("[UMQ001]\n{}", base.replace("unknown", "odd")),
         format!("[UMQ001]\n{}", base.replace("\"MQ\"", "\"XX\"")),
+        format!("[UMQ001]\n{}", base.replace("\"MQ\"", "\"MQ, XX\"")),
+        format!("[UMQ001]\n{}", base.replace("\"MQ\"", "\"MQ, MQ\"")),
+        format!("[UMQ001]\n{}", base.replace("\"MQ\"", "\"MQ,MF\"")),
+        // A source which is allowed for one of two scopes only.
+        format!("[UMQ001]\n{}values = [\"a\"]\n[[UMQ001.measured]]\nsource = \"ibm-mq\"\nversion = \"1\"\nvalue = \"a\"\ntest = \"t\"\n", base.replace("\"MQ\"", "\"MQ, MF\"")),
         format!("[UMQ001]\n{}", base.replace("unspecified.mq.x", "unspecified.cics.x")),
         format!("[UMQ001]\n{base}colour = \"red\"\n"),
         format!("[UMQ001]\n{base}values = [\"a\"]\n[UMQ001.unguaranteed]\nvalue = \"b\"\nwhy = \"w\"\n"),
@@ -425,6 +446,18 @@ fn mistakes_in_a_file_are_found() {
     ];
     for text in wrong {
         assert!(Registry::default().add("mq", &text).is_err(), "{text}");
+    }
+}
+
+/// A point which two dialects share, as URR061 (HRLHLHDPF60RU031; pp. 326 and 327 of the Language Reference of Enterprise COBOL 6.4): it is one for
+/// each of them and for no other, and no source may be measured for it.
+#[test]
+fn a_point_of_two_dialects_hrlhlhdpf60ru031() {
+    let p = registry().point("URR061").unwrap();
+    assert_eq!((p.scopes().collect::<Vec<_>>(), p.allowed_sources()), (vec!["MF", "IBM"], vec![]));
+    for (dialect, has) in [("MF", true), ("MF:LEVEL-12", true), ("IBM", true), ("GC", false), ("RM", false)] {
+        let rules = cobaltite_rules::Rules { syntax: Some(dialect.to_string()), ..Default::default() };
+        assert_eq!(rules.has_point("URR061"), has, "{dialect}");
     }
 }
 
@@ -503,6 +536,20 @@ fn docs_list_the_points_of_the_registry() {
     }
 }
 
+/// docs/unspecified-behaviour.md (and zh, ja) names each point with a measured value, and no other, in the line of its inventory
+/// which lists them, and has no total of the rows, which nobody would bring up to date.
+#[test]
+fn docs_name_the_measured_points_of_the_registry() {
+    let measured: std::collections::BTreeSet<&str> = registry().points().filter(|p| p.levels().contains(&Level::Measured)).map(|p| p.code.as_str()).collect();
+    for (doc, start) in [("", "- Points of the registry with a measured value: "), ("zh/", "- 登记表中有实测值的点："), ("ja/", "- 登録簿で測った値を持つ点：")] {
+        let text = std::fs::read_to_string(root().join("docs").join(doc).join("unspecified-behaviour.md")).unwrap();
+        let line = text.lines().find_map(|l| l.strip_prefix(start)).unwrap_or_else(|| panic!("{doc}: no line of the measured points"));
+        assert_eq!(line.split('`').filter(|c| is_code(c)).collect::<std::collections::BTreeSet<_>>(), measured, "{doc}");
+        let total = |l: &&str| l.strip_prefix("| `U").and_then(|l| l.split(" | ").nth(1)).is_some_and(|n| n.parse::<usize>().is_ok());
+        assert_eq!(text.lines().find(total), None, "{doc}");
+    }
+}
+
 /// The rules of `dialect` with these levels of `--unspecified`.
 fn rules_with(names: &[&str], levels: &[&str]) -> cobaltite_rules::Rules {
     let names: Vec<String> = names.iter().map(|n| n.to_string()).collect();
@@ -529,15 +576,20 @@ fn points_of_run_rules_are_registered() {
     assert_eq!(cobaltite_rules::Rules::default().scope(), None);
 }
 
-/// URR014, URR015, URR020: the manuals of Micro Focus checked do not tell run.files.declaratives-after-close
-/// (HRLHLHPDFC0C), run.files.first-declarative (HRLHLHRWRI1C tells it only for USE BEFORE REPORTING) nor
-/// run.sort.sort-return (HRLHLHCLANU020). Refused by default, each with how to accept it; still not known.
+/// URR020: the manuals of Micro Focus checked do not tell run.sort.sort-return (HRLHLHCLANU020). Refused by default, with how to
+/// accept it; still not known. X3.23-1985 settles URR014 (VII-51) and URR015 (X-34), which are retired.
 #[test]
-fn run_rules_no_manual_settles_are_refused_by_default_hrlhlhpdfc0c_hrlhlhclanu020() {
+fn run_rules_no_manual_settles_are_refused_by_default_hrlhlhclanu020() {
     let decided = rules_with(&["MF"], &[]).for_programs().unwrap();
     let refused: Vec<(&str, &str)> = decided.refused.iter().map(|(k, r)| (*k, r.code.as_str())).collect();
-    assert_eq!(refused, [("run.files.declaratives-after-close", "URR014"), ("run.files.first-declarative", "URR015"), ("run.sort.sort-return", "URR020")]);
-    assert_eq!(decided.unknown, ["run.files.declaratives-after-close", "run.files.first-declarative", "run.sort.sort-return"]);
+    assert_eq!(refused, [("run.sort.sort-return", "URR020")]);
+    assert_eq!(decided.unknown, ["run.sort.sort-return"]);
+    for (code, page) in [("URR014", "VII-51"), ("URR015", "X-34")] {
+        assert!(registry().point(code).is_none() && registry().retired.get(code).is_some_and(|why| why.contains(page)), "{code}");
+        // A setting which has it is told so.
+        let why = cobaltite_rules::unspecified::Policy::default().take(&format!("{code}=unguaranteed")).unwrap_err().to_string();
+        assert!(why.contains(&format!("{code} is no longer a point, so remove this setting: a page settles it: X3.23-1985, {page}")), "{why}");
+    }
     assert!(decided.notices.is_empty());
     let r = decided.refusal("run.sort.sort-return").unwrap();
     assert_eq!((r.why, r.levels.clone()), (Why::Refused, vec![Level::Unguaranteed]));
@@ -549,17 +601,14 @@ fn run_rules_no_manual_settles_are_refused_by_default_hrlhlhpdfc0c_hrlhlhclanu02
 
 /// The same with unguaranteed: the recorded choices, each with its warning, and the rules are known.
 #[test]
-fn run_rules_no_manual_settles_take_the_recorded_choice_hrlhlhpdfc0c_hrlhlhrwri1c_hrlhlhclanu020() {
+fn run_rules_no_manual_settles_take_the_recorded_choice_hrlhlhclanu020() {
     let decided = rules_with(&["MF"], &["URR=unguaranteed"]).for_programs().unwrap();
     assert!(decided.unknown.is_empty() && decided.refused.is_empty(), "{:?}", decided.unknown);
     let r = decided.rules;
     assert_eq!((r.closed_files_have_modes, r.finds_files_before_modes, r.shares_sort_return), (false, false, false));
     let notices: Vec<(&str, &str, Level)> = decided.notices.iter().map(|n| (n.code.as_str(), n.value.as_str(), n.level)).collect();
-    assert_eq!(notices, [("URR014", "no", Level::Unguaranteed), ("URR015", "innermost", Level::Unguaranteed), ("URR020", "own", Level::Unguaranteed)]);
-    assert!(decided.notices[2].text.ends_with("own is used, which no manual guarantees (the value of GC-run.toml; IBM-run.toml has shared)"), "{}", decided.notices[2].text);
-    // One point alone.
-    let decided = rules_with(&["MF"], &["URR020=unguaranteed"]).for_programs().unwrap();
-    assert_eq!(decided.unknown, ["run.files.declaratives-after-close", "run.files.first-declarative"]);
+    assert_eq!(notices, [("URR020", "own", Level::Unguaranteed)]);
+    assert!(decided.notices[0].text.ends_with("own is used, which no manual guarantees (the value of GC-run.toml; IBM-run.toml has shared)"), "{}", decided.notices[0].text);
 }
 
 /// URR041, URR042: RM/COBOL tells neither how many decimals a quotient keeps (LRM p. 201, UG p. 448) nor whether

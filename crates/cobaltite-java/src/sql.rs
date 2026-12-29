@@ -12,7 +12,7 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_ir::{declared_uses_among, AreasUse, Condition, End, Expression, Place, Sql, SqlAction, SqlOutcome, Subscript};
-use cobaltite_runtime::sql::{Cursor, SqlArea};
+use cobaltite_runtime::sql::{AnsiSet, Cursor, SqlArea};
 use cobaltite_runtime::{Decimal, Kind};
 use cobaltite_semantics::ItemId;
 use serde::Serialize;
@@ -40,6 +40,18 @@ type Sql2 = cobaltite_runtime::sql::Sql<u32>;
 struct PlaceOf<'a> {
     name: &'a str,
     kind: &'a Kind,
+}
+
+/// The places whose address SET DESCRIPTOR keeps for later statements: those of the host variables after REF
+/// (Pro*COBOL Programmer's Guide 10.2, 10-6).
+pub(crate) fn held_places(s: &Sql) -> Vec<&Place> {
+    let mut places = Vec::new();
+    if let SqlAction::SetDescriptor { set: AnsiSet::Value { items, .. }, .. } = &s.action {
+        for (_, _, host) in items.iter().filter(|(_, is_ref, _)| *is_ref) {
+            host.map(&mut |p| places.push(p));
+        }
+    }
+    places
 }
 
 /// The records which have the places of the EXEC SQL statements of a program: `CobolSql` reads
@@ -202,6 +214,14 @@ impl<'a> Translator<'a> {
     /// An EXEC SQL statement.
     pub(crate) fn sql(&mut self, s: &'a Sql) -> Result<()> {
         let ir = self.ir;
+        // A parameter of a parameterized section which Java has as a copy of the argument has not its address. That of a
+        // program is the storage of its argument (`Sharing::addressed`).
+        for item in held_places(s).into_iter().filter_map(|p| p.item) {
+            let record = self.record_of(item);
+            if self.is_section_parameter(record) {
+                self.check_not_parameter(record)?;
+            }
+        }
         let mut places: Vec<Place> = Vec::new();
         let mut add = |p: &Place| {
             places.push(p.clone());
@@ -218,7 +238,7 @@ impl<'a> Translator<'a> {
         let uses = AreasUse::of(self.world.all.iter().map(|(_, l)| &l.sql_area));
         let json = serde_json::to_string(&Statement { source: self.world.models[self.id], statement, cursor, declared, area, uses, places: all }).expect("it is made of what serde writes");
         let name = format!("SQL_{}", self.sql_statements.len() + 1);
-        self.sql_statements.push(format!("    /** EXEC SQL {} */\n    private static final CobolSql.Statement {name} = CobolSql.statement({});", cobaltite_rules::password::in_statement(&s.text).replace("*/", "* /"), quoted(json.as_bytes())));
+        self.sql_statements.push(format!("    /** EXEC SQL {} */\n    private static final CobolSql.Statement {name} = CobolSql.statement({});", cobaltite_rules::password::in_statement(&s.text).replace("*/", "* /").replace("\\u", "\\ u"), quoted(json.as_bytes())));
         let outer = self.sql_indices.take();
         self.sql_indices = Some(Vec::new());
         let cases: Vec<String> = places

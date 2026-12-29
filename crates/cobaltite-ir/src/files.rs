@@ -12,7 +12,9 @@ use cobaltite_semantics::assigned::{device_of, AssignedTo, Device, FileIdClause,
 use cobaltite_semantics::{Definition, ItemId, Outcome, Section, Target, Usage};
 
 use crate::conditions::relation;
+use crate::length::Length;
 use crate::lower::Lowerer;
+use crate::operands::address_untold;
 use crate::statements::{part, Context};
 use crate::syntax::{error, has_word, internal, nodes, only, parts, text_of, unsupported, upper, Result};
 use crate::*;
@@ -66,7 +68,9 @@ fn as_group(place: Place) -> Place {
 }
 
 fn has_duplicates(key: &Tree) -> bool {
-    let text = upper(key);
+    // SUPPRESS can be before or behind it.
+    let suppressed = key.child_named("suppressClause").map(|s| format!(" {}", upper(&s)));
+    let text = suppressed.map_or_else(|| upper(key), |s| upper(key).replacen(&s, "", 1));
     text.ends_with(" DUPLICATES") && !text.ends_with(" NO DUPLICATES")
 }
 
@@ -143,7 +147,7 @@ impl Lowerer<'_> {
         let Some(clause) = description.and_then(|d| d.child_named("linageClause")) else { return Ok(None) };
         let number = |l: &Self, n: &Rc<Tree>| match n.name().unwrap_or_default() {
             "dataName" => Ok(Expression::Item(l.number_of_bytes(n)?)),
-            _ => l.number_of(l.value(n)?, n),
+            _ => l.number_of(l.number_value(n)?, n),
         };
         let Some(first) = nodes(&clause).into_iter().next() else { return unsupported(&clause) };
         let lines = number(self, &first)?;
@@ -178,7 +182,9 @@ impl Lowerer<'_> {
             None => {
                 let has_it = |l: &Self, i: &FileId| {
                     let f = l.program.files[*i].description.as_ref();
-                    let is_seen = l.id == self.id || f.is_some_and(|d| d.has_child("globalClause"));
+                    // [MF] The class initialization code uses the File Section of its class (17.4 of lrooxt in Object COBOL 4.1).
+                    let is_of_class = self.is_class_initialization() && l.program.node.has_child("classDefinition");
+                    let is_seen = l.id == self.id || is_of_class || f.is_some_and(|d| d.has_child("globalClause"));
                     is_seen && f.is_some_and(|d| d.has_child("linageClause"))
                 };
                 let all = |l: &Self| (0..l.program.files.len()).filter(|i| has_it(l, i)).map(|i| (l.id, i)).collect::<Vec<_>>();
@@ -210,6 +216,8 @@ impl Lowerer<'_> {
         let (mut number, mut keys, mut is_optional, mut is_not_optional, mut delimiter) = (None, Vec::new(), false, false, None);
         let (mut locking, mut is_vsam_sequential, mut assigned_externally, mut device) = (None, false, false, None);
         let (mut lock_mode, mut sharing, mut is_told_record, mut is_binary) = (None, None, false, false);
+        // [MF] DIALECT"RM", which alone has CODE-SET here and lets RECORD DELIMITER tell the organization (GUID-B364669E, GUID-C343BC7C).
+        let is_rm_dialect = self.program.settings.rules.mf_is_dialect_of_rm(self.program.settings.mf_dialect);
         for c in nodes(select) {
             match c.name().unwrap_or_default() {
                 "selectClause" => {
@@ -218,8 +226,34 @@ impl Lowerer<'_> {
                 }
                 // Nothing is kept in blocks here, and there are no tapes.
                 "reserveClause" | "paddingClause" => {}
-                "recordDelimiterClause" if self.rules.has_gnucobol_statuses || self.program.settings.rules.mf_record_delimiter_disagrees() => delimiter = Some(c),
+                "recordDelimiterClause" if self.rules.has_gnucobol_statuses || is_rm_dialect || self.program.settings.rules.mf_record_delimiter_disagrees() => delimiter = Some(c),
                 "recordDelimiterClause" => {}
+                // [MF] It is read as that of the FD; where both have it, the alphabet has to be the same (GUID-B364669E).
+                "codeSetClause" if is_rm_dialect || self.program.settings.rules.mf_lacks_clauses_of_rm(self.program.settings.mf_dialect) => {
+                    if !is_rm_dialect {
+                        return error(
+                            &c,
+                            format!(
+                                "not supported: {} in the SELECT of {name}, as CODE-SET is there only with DIALECT\"RM\" (GUID-B364669E, \
+                                 sjz1742952238557): move it to the FD",
+                                upper(&c)
+                            ),
+                        );
+                    }
+                    let alphabet = only(&c)?;
+                    let other = nodes(description).into_iter().find(|d| d.is_node_named("codeSetClause")).map(|d| only(&d)).transpose()?;
+                    if let Some(other) = other.filter(|o| upper(o) != upper(&alphabet)) {
+                        return error(
+                            &c,
+                            format!(
+                                "{} in the SELECT of {name}, and CODE-SET {} in its FD: they have to name the same alphabet (GUID-B364669E)",
+                                upper(&c),
+                                upper(&other)
+                            ),
+                        );
+                    }
+                    self.check_code_set(&alphabet)?;
+                }
                 "assignClause" => {
                     let word = upper(&c).rsplit(' ').next().unwrap_or_default().trim_matches(['\'', '"']).to_string();
                     is_vsam_sequential = cobaltite_runtime::files::is_vsam_sequential(&word);
@@ -277,7 +311,7 @@ impl Lowerer<'_> {
                 "recordKeyClause" => keys.insert(0, (self.key_name(&c)?, has_duplicates(&c), c)),
                 "alternateRecordKeyClause" => keys.push((self.key_name(&c)?, has_duplicates(&c), c)),
                 "fileStatusClause" => {
-                    let place = self.place(&only(&c)?)?;
+                    let place = self.place(&only(&c)?, Length::Sent)?;
                     if place.size != 2 {
                         return error(&c, format!("{} has to have 2 characters", place.name));
                     }
@@ -321,6 +355,18 @@ impl Lowerer<'_> {
                 organization = Organization::Lines;
             }
         }
+        // [MF] With DIALECT"RM" RECORD DELIMITER tells the organization of a sequential file where the other clause does not tell which kind it is,
+        // and is ignored where that does (GUID-C343BC7C).
+        if let Some(clause) = delimiter.as_ref().filter(|_| is_rm_dialect && !is_told_record && !file.is_sort_file && !is_indexed && !is_relative) {
+            match upper(clause).split(' ').next_back() {
+                Some("LINE-SEQUENTIAL") => {
+                    self.needs("run.files.line-sequential", select)?;
+                    organization = Organization::Lines;
+                }
+                Some("BINARY-SEQUENTIAL") if organization == Organization::Fixed => is_told_record = true,
+                _ => {}
+            }
+        }
         let is_told_lines = organization == Organization::Lines;
         // SEQUENTIAL"LINE" of Micro Focus, which RM sets: a sequential file, told so or not, is line
         // sequential (HRCDRHCDIR5X).
@@ -342,7 +388,7 @@ impl Lowerer<'_> {
         // [MF] From 4.0 on the pages disagree on whether RECORD DELIMITER tells the organization where the other clause does not tell which kind of
         // sequential file it is (HRLHLHPDF209 against GUID-C343BC7C of 4.0 to 11.0, and GUID-DE0AF376 of 8.0 and 11.0): UFI053, but where the file is of that organization in any case. No other
         // name does anything (GUID-C343BC7C), nor does a literal.
-        if let Some(clause) = delimiter.filter(|_| !self.rules.has_gnucobol_statuses) {
+        if let Some(clause) = delimiter.filter(|_| !self.rules.has_gnucobol_statuses && !is_rm_dialect) {
             let is_open = !is_told_record && !is_told_lines && !file.is_sort_file && !is_indexed && !is_relative;
             let words = upper(&clause);
             let told = words.split(' ').next_back().unwrap_or_default();
@@ -389,41 +435,48 @@ impl Lowerer<'_> {
         // The records of a line sequential file cannot be locked (BKFHFHSHAFS003, HRLHLHPDF611).
         let record_locks = (settings.sees_record_locks && !is_lines && !file.is_sort_file).then(|| self.record_locks(&lock_mode, &locking));
         // With FILETYPE"21" the statuses are those of RM/COBOL for files of every organization: "FILETYPE=21 コンパイラ指令が有効になっている
-        // 場合は、常に、RM/COBOL ファイル状態コードが返されます" (BKCGCGRMSCS003 of 2.3 Update 1 to 11.0, uxs1742952241456 of 12.0): 93
-        // for 9/065, for example. IDXFORMAT"21" alone does not give them.
-        if let Some(clause) = select.child_named("fileStatusClause").filter(|_| self.program.settings_of_select(select).file_type == 21) {
+        // 場合は、常に、RM/COBOL ファイル状態コードが返されます" (BKCGCGRMSCS003 of 2.3 Update 1 to 11.0, uxs1742952241456 of 12.0; HRLHLHDRMF01U923 of 2.3): 93
+        // for 9/065, for example (`rm_statuses` of cobaltite-runtime). IDXFORMAT"21" alone does not give them. In 2.2 Update 2, which has the
+        // directive too, HRLHLHDRMF01U923 names RM alone.
+        let rm_statuses = self.program.settings_of_select(select).file_type == 21;
+        if let Some(clause) = select.child_named("fileStatusClause").filter(|_| rm_statuses && !settings.rules.dialect().rm_file_statuses_told) {
             return error(
                 &clause,
                 format!(
-                    "not supported: FILE STATUS of {name} with FILETYPE\"21\", with which the statuses of all files are those of RM/COBOL \
-                     (BKCGCGRMSCS003), as they are not given here"
+                    "not supported: FILE STATUS of {name} with FILETYPE\"21\" in 2.2 Update 2, as the page there names only the directive RM for the \
+                     statuses of RM/COBOL, and FILETYPE from 2.3 on (HRLHLHDRMF01U923)"
                 ),
             );
         }
-        // "$SET: 任意" and "構文チェック" (HRCDRHCDIR37): with FILETYPE"21" after its SELECT, no page tells whether the statuses are those
-        // for the SELECT or for the statement.
-        if let Some(clause) = select.child_named("fileStatusClause").filter(|_| self.program.turned.values().any(|s| s.file_type == 21)) {
+        // "$SET: 任意" and "構文チェック" (HRCDRHCDIR37): with FILETYPE"21" after its SELECT, or another value after one with 21, no page tells
+        // whether the statuses are those for the SELECT or for the statement.
+        let turned = self.program.turned.values().map(|s| s.file_type).find(|&t| (t == 21) != rm_statuses);
+        if let Some((clause, turned)) = select.child_named("fileStatusClause").zip(turned) {
             return error(
                 &clause,
                 format!(
-                    "not supported: FILE STATUS of {name} with FILETYPE\"21\" after its SELECT, as no page tells whether the statuses are \
+                    "not supported: FILE STATUS of {name} with FILETYPE\"{turned}\" after its SELECT, as no page tells whether the statuses are \
                      then those of RM/COBOL (HRCDRHCDIR37, BKCGCGRMSCS003): set FILETYPE before the SELECT"
                 ),
             );
         }
-        // With RM the statuses are "mapped onto their RM equivalents" up to Enterprise Developer 2.1 (lhdrmf01 of
-        // Net Express 5.0, HRLHLHDRMF01U923 of 2.1); the table of those (fhscod of Server Express 1.0 and 2.0) is for
-        // CONVERTSTATUS"rmstat", which needs NOANS85 (fhcnfg), so which they are is not told. From 3.0 (level 19)
+        // With RM the statuses are "mapped onto their RM equivalents" up to Enterprise Developer 2.2 Update 2 (lhdrmf01 of
+        // Net Express 5.0, HRLHLHDRMF01U923 of 2.1 and 2.2 Update 2); the table of those (fhscod of Server Express 1.0 and 2.0) is for
+        // CONVERTSTATUS"rmstat", which needs NOANS85 (fhcnfg), so which they are is not told. From 2.3
         // on the same page gives them with FILETYPE"21", which DIALECT"RM" sets, and with another dialect only
-        // through COBFSTATCONV or CONVERTSTATUS (HRLHLHDRMF01U923, BKCGCGRMSCS003 of 3.0 to 11.0): RM alone keeps
-        // the statuses there are. The pages of 2.2 and 2.3 (levels 17 and 18) are not here.
+        // through COBFSTATCONV or CONVERTSTATUS (HRLHLHDRMF01U923, BKCGCGRMSCS003 of 2.3 Update 1 to 11.0): RM alone keeps
+        // the statuses there are.
         if let (Some(_), Some(clause)) = (settings.rm, select.child_named("fileStatusClause")) {
             if !settings.rules.dialect().rm_file_statuses_told {
-                return error(&clause, "not supported: FILE STATUS with RM up to level 18, which maps the statuses onto those of RM/COBOL without telling which (HRLHLHDRMF01U923 of Enterprise Developer 2.1)");
+                return error(&clause, "not supported: FILE STATUS with RM up to 2.2 Update 2, which maps the statuses onto those of RM/COBOL without telling which (HRLHLHDRMF01U923 of Enterprise Developer 2.1 to 2.2 Update 2)");
             }
         }
         let Some(assigned) = assigned else { return error(select, format!("{name} is not assigned to anything")) };
-        let mut records = file.records.iter().map(|&r| self.record(r, &file.name_node)).collect::<Result<Vec<_>>>()?;
+        if let Some(&r) = file.records.iter().find(|&&r| self.program.shows_untold_address(r)).filter(|_| !file.is_sort_file) {
+            let record = self.program.items[r].name.as_deref().unwrap_or("FILLER");
+            return error(description, address_untold(&format!("the record {record} of {name}, whose length depends on the size of a pointer")));
+        }
+        let mut records = file.records.iter().map(|&r| self.record(r, &file.name_node, Length::Sent)).collect::<Result<Vec<_>>>()?;
         records.extend(instead);
         let shortest = records.iter().map(Place::shortest).min().unwrap_or(0);
         let mut smallest = shortest;
@@ -547,15 +600,17 @@ impl Lowerer<'_> {
             return error(select, format!("{name} has no key for this ACCESS MODE"));
         }
         let place_of = |(node, duplicates, clause): (Rc<Tree>, bool, Rc<Tree>)| {
-            if clause.has_child("suppressClause") || clause.has_child("passwordClause") {
+            let suppressed = clause.child_named("suppressClause");
+            if clause.has_child("passwordClause") || suppressed.is_some() && !self.program.settings.rules.mf_keys_can_be_sparse() {
                 return unsupported(&clause);
             }
             if duplicates && clause.is_node_named("recordKeyClause") {
                 return unsupported(&clause);
             }
-            let key = self.place(&node)?;
+            let key = self.place(&node, Length::Sent)?;
+            let sparse = suppressed.map(|s| self.suppressed_character(&s, &clause, &key, duplicates, &name)).transpose()?;
             match self.within(&key, &record) {
-                Some(place) if place.end <= smallest.min(shortest) => Ok(Key { place, duplicates }),
+                Some(place) if place.end <= smallest.min(shortest) => Ok(Key { place, duplicates, sparse }),
                 Some(_) => error(&node, format!("{} is not in all records of {name}", key.name)),
                 None => error(&node, format!("{} is not in the records of {name}", key.name)),
             }
@@ -645,10 +700,11 @@ impl Lowerer<'_> {
             }),
             VariableContents::MicroFocus => self.mapping_of_micro_focus(assigned_externally, matches!(assigned, Operand::Item(_))),
         };
+        let if_blank = self.name_if_blank(select, file.is_sort_file, description)?;
         let name = name.clone();
         let writes_through = self.program.settings_of_select(select).writes_through;
         let written = text_of(&file.name_node);
-        Ok(File { name, written, outer: None, external, is_optional, is_not_optional, assigned, organization, keyed, is_for_sort, area_while_open, record, shares_record, smallest, length, length_read: None, record_word: None, status, linage, has_reports, has_control_byte, rm_file_errors: self.program.settings.rm_file_errors, shares_file, record_locks, writes_through, windows: self.program.settings.rules.platform.map(|p| p == cobaltite_rules::Platform::Windows), mapping, fits, declaratives, by_directive: false, cuts_longer: false })
+        Ok(File { name, written, outer: None, external, is_optional, is_not_optional, assigned, if_blank, organization, keyed, is_for_sort, area_while_open, record, shares_record, smallest, length, length_read: None, record_word: None, status, linage, has_reports, has_control_byte, rm_file_errors: self.program.settings.rm_file_errors, rm_statuses, is_opened: false, shares_file, record_locks, writes_through, windows: self.program.settings.rules.platform.map(|p| p == cobaltite_rules::Platform::Windows), mapping, fits, declaratives, by_directive: false, cuts_longer: false })
     }
 
     /// [MF] How the name of a file is mapped. The separator of the elements of a name is that of the platform (BKFHFHNAMEU002); the
@@ -703,6 +759,7 @@ impl Lowerer<'_> {
             is_optional: !is_input,
             is_not_optional: false,
             assigned,
+            if_blank: None,
             organization,
             keyed: None,
             is_for_sort: false,
@@ -718,6 +775,9 @@ impl Lowerer<'_> {
             has_reports: false,
             has_control_byte: false,
             rm_file_errors: 0,
+            rm_statuses: false,
+            // The first ACCEPT or DISPLAY with it does.
+            is_opened: true,
             shares_file,
             record_locks,
             writes_through: settings.writes_through,
@@ -732,6 +792,31 @@ impl Lowerer<'_> {
         Ok(self.files.len() - 1)
     }
 
+    /// [MF] DISK FROM: the name after SELECT, which the file has while the item is all spaces (HRLHLHPDF209 of Enterprise
+    /// Developer 2.1). `None` for any other ASSIGN. The format of a sort file does not have DISK FROM, and VALUE OF
+    /// FILE-ID "cannot be used" if ASSIGN has a data-name (HRLHLHPDF40S).
+    fn name_if_blank(&self, select: &Rc<Tree>, is_sort_file: bool, description: &Rc<Tree>) -> Result<Option<Vec<u8>>> {
+        let Some(clause) = nodes(select).into_iter().find(|c| c.is_node_named("assignClause")) else { return Ok(None) };
+        if !matches!(self.program.assigned_to(&clause), AssignedTo::DiskFrom { .. }) {
+            return Ok(None);
+        }
+        if is_sort_file {
+            return error(&clause, "DISK FROM is not for a sort file, whose ASSIGN clause does not have it (HRLHLHPDF209)");
+        }
+        let names_file = |c: &Rc<Tree>| match c.name() {
+            Some("valueOfFileId") => true,
+            Some("valueOf") => upper(c).split(' ').any(|w| w == "FILE-ID"),
+            _ => false,
+        };
+        if let Some(value) = nodes(description).iter().find(|c| names_file(c)) {
+            return error(value, "VALUE OF FILE-ID cannot be used with a data-name in the ASSIGN clause, as DISK FROM has it (HRLHLHPDF40S)");
+        }
+        let Some(name) = select.child_named("selectClause").and_then(|s| s.child_named("fileName")) else {
+            return internal(select, "a SELECT without the name of its file,");
+        };
+        Ok(Some(self.alphanumeric_bytes_of(&text_of(&name), &name)?))
+    }
+
     fn key_name(&self, clause: &Rc<Tree>) -> Result<Rc<Tree>> {
         only(&*part(clause, "recordKeyDefinition")?)
     }
@@ -743,13 +828,52 @@ impl Lowerer<'_> {
         (is_fixed && start + item.size <= record.size).then_some(start..start + item.size)
     }
 
+    /// [MF] The character of SUPPRESS: a record whose alternate key has only this one gets no entry in the index of the key (fhmisc 11.4.1 of Server
+    /// Express 4.0 SP2). The file handler has one byte for it (fhexfh of Server Express 2.0, offset 6), so what a literal of several characters or a key
+    /// of DBCS characters does is UFI057, but for one character repeated over the whole key (system-reference-1-31, tfx1742953306603). Whether a
+    /// key without DUPLICATES can be sparse is UFI058, as fhmisc says no and the diagram of HRLHLHPDF209 does not ask for them.
+    fn suppressed_character(&self, suppress: &Rc<Tree>, clause: &Rc<Tree>, key: &Place, duplicates: bool, name: &str) -> Result<u8> {
+        if clause.is_node_named("recordKeyClause") {
+            return unsupported(clause);
+        }
+        let of_file = format!("of the alternate key {} of {name}", key.name);
+        let value = match suppress.child_named("literal") {
+            Some(literal) => self.literal(&literal)?,
+            None if suppress.has_child("space") => Operand::Figurative(Figurative::Space),
+            None => Operand::Figurative(Figurative::Zero),
+        };
+        // Without ALL a literal of several characters is the key only if it is as long.
+        let fills_the_key = |text: &[u8]| has_word(suppress, "ALL") || text.len() == key.size;
+        let bytes = match value {
+            Operand::Text(text) | Operand::Figurative(Figurative::All(text)) if fills_the_key(&text) && text.iter().all(|&b| b == text[0]) => text.into_iter().take(1).collect(),
+            Operand::Text(text) | Operand::Figurative(Figurative::All(text)) => text,
+            Operand::Figurative(Figurative::AllNational(text)) | Operand::National(text) => text,
+            Operand::Figurative(f) => cobaltite_runtime::figurative_bytes(&f, 1),
+            _ => Vec::new(),
+        };
+        let is_wide = matches!(*key.kind, Kind::Dbcs(..));
+        let [character] = bytes[..] else {
+            let place = format!("not supported: {} {of_file}, whose value is not one alphanumeric character", text_of(suppress));
+            return self.decide("UFI057", &place).map(|_| 0).or_else(|why| error(suppress, why));
+        };
+        if is_wide {
+            let place = format!("not supported: {} {of_file}, which has DBCS characters", text_of(suppress));
+            return self.decide("UFI057", &place).map(|_| 0).or_else(|why| error(suppress, why));
+        }
+        if !duplicates {
+            let place = format!("not supported: {} {of_file}, which has no DUPLICATES", text_of(suppress));
+            return self.decide("UFI058", &place).map(|_| character).or_else(|why| error(suppress, why));
+        }
+        Ok(character)
+    }
+
     fn has_national(&self, id: ItemId) -> bool {
         let item = &self.program.items[id];
         item.usage == Usage::National || item.children.iter().any(|&c| self.has_national(c))
     }
 
     fn number_of_bytes(&self, name: &Rc<Tree>) -> Result<Place> {
-        let place = self.place_in(self.resolved(name)?, name, Vec::new())?;
+        let place = self.place_in(self.resolved(name)?, name, Vec::new(), Length::Sent)?;
         match &*place.kind {
             Kind::Number(n) if n.scale == 0 => Ok(place),
             _ => error(name, format!("{} is not an integer", place.name)),
@@ -824,6 +948,13 @@ impl Lowerer<'_> {
             AssignedTo::Qualified { name, qualifier, is_dynamic } => self.assigned_qualified(&name, &qualifier, is_dynamic || self.assigns_to_items(&name)),
             AssignedTo::ExternalQualified(name, qualifier) => {
                 error(&name, format!("ASSIGN TO EXTERNAL {} {}, where a COBOL word names the file, not a data item with a qualifier (HRLHLHPDF209, BKFHFHNAMES006)", upper(&name), upper(&qualifier)))
+            }
+            AssignedTo::DiskFrom { name, qualifier } => {
+                let word = qualifier.map_or_else(|| upper(&name), |q| format!("{} {}", upper(&name), upper(&q)));
+                match self.resolved(&name)? {
+                    item @ Some(Target { definition: Definition::Item(_), .. }) => Ok((self.name_in_item(item, &name, &word)?, false)),
+                    _ => error(&name, format!("{word} is not a data item, which DISK FROM has (HRLHLHPDF209)")),
+                }
             }
             AssignedTo::Other(node) => unsupported(&node),
         }
@@ -1061,7 +1192,7 @@ impl Lowerer<'_> {
 
     /// The item which has the name of a file, written as `word` at `name`.
     fn name_in_item(&self, item: Option<Target>, name: &Rc<Tree>, word: &str) -> Result<Operand> {
-        match self.place_in(item, name, Vec::new())? {
+        match self.place_in(item, name, Vec::new(), Length::Sent)? {
             p if matches!(&*p.kind, Kind::Text) => Ok(Operand::Item(p)),
             _ => error(name, format!("not supported: a file assigned to {word}, which is not alphanumeric")),
         }
@@ -1098,11 +1229,12 @@ impl Lowerer<'_> {
     /// which refuses a file of RM/COBOL itself (`Shape::refused_file` of cobaltite-runtime). The other formats (C-ISAM,
     /// Btrieve, Vision, a database, ...) are not written or read here, so that opening an indexed file in one of them,
     /// by OPEN or by SORT or MERGE with USING or GIVING, is refused at that statement. A program which does not open
-    /// an indexed file is not. It marks the file as opened (`Keyed::is_opened`). FILETYPE sets IDXFORMAT with the same value
+    /// an indexed file is not. It marks the file as opened (`File::is_opened`, `Keyed::is_opened`). FILETYPE sets IDXFORMAT with the same value
     /// (HRCDRHCDIR37).
     pub(crate) fn check_index_format(&mut self, file: FileId, at: &Rc<Tree>) -> Result<()> {
-        if let Some(k) = self.files[file].as_mut().and_then(|f| f.keyed.as_mut()) {
-            k.is_opened = true;
+        if let Some(f) = self.files[file].as_mut() {
+            f.is_opened = true;
+            f.keyed.iter_mut().for_each(|k| k.is_opened = true);
         }
         let Some(f) = self.files[file].as_ref() else { return Ok(()) };
         let of_select = f.keyed.as_ref().and_then(|k| k.index_format);
@@ -1336,7 +1468,7 @@ impl Lowerer<'_> {
                 Part::Word(w) if matches!(w.as_str(), "READ" | "RECORD" | "INTO" | "KEY" | "IS") => {}
                 Part::Node(n) => match n.name().unwrap_or_default() {
                     "fileName" => file = Some(self.file(&n)?),
-                    "identifier_format2" => into = Some((self.target(&n)?, n)),
+                    "identifier_format2" | "identifier" => into = Some((self.target(&n)?, n)),
                     // Fujitsu: KEY with more data names, which is not done.
                     "qualifiedDataName" if key.is_some() => return unsupported(s),
                     "qualifiedDataName" => key = Some(n),
@@ -1532,7 +1664,7 @@ impl Lowerer<'_> {
                 (&[one], Some(f)) if !is_as_described && self.around(program).is_some_and(|(_, l)| {
                     l.program.items[one].layout.is_some_and(|l| (l.total() as usize) < f.record.size)
                 }) => f.record.clone(),
-                (&[one], _) => self.place_in(Some(Target { program, definition: Definition::Item(one) }), &node, Vec::new())?,
+                (&[one], _) => self.place_in(Some(Target { program, definition: Definition::Item(one) }), &node, Vec::new(), Length::Sent)?,
                 (_, Some(f)) => f.record.clone(),
                 // That is an error already.
                 (_, None) => return Ok(()),
@@ -1547,8 +1679,11 @@ impl Lowerer<'_> {
             };
             // NOIOCONV of Micro Focus: READ INTO is a move of groups (HRCDRHCDIR3U); not RETURN INTO.
             let is_converted = self.program.settings_at(s).flags.io_conv || self.described(file).1.is_sort_file;
+            // GnuCOBOL moves the characters of the record, whatever its description is (measured with cobc 3.2 and -std=default, ibm and mf).
+            let is_characters = self.rules.surroundings == cobaltite_rules::Surroundings::GnuCobol && !from.kind.is_national();
             let (from, to) = match says_varying || !is_converted {
                 true => (as_group(from), as_group(to)),
+                false if is_characters => (as_group(from), to),
                 false => (from, to),
             };
             let from = Operand::Item(from);
@@ -1593,7 +1728,7 @@ impl Lowerer<'_> {
     /// Which key of a file this is, and its length. With `or_part` it can also
     /// be the first part of one.
     fn key_for(&self, file: FileId, name: &Rc<Tree>, or_part: bool) -> Result<(usize, usize)> {
-        let place = self.place(name)?;
+        let place = self.place(name, Length::Sent)?;
         let Some(f) = &self.files[file] else { return Ok((0, 0)) };
         let Some(keyed) = &f.keyed else { return error(name, format!("{} has no keys", f.name)) };
         if let Some(number) = &keyed.number {
@@ -1684,7 +1819,7 @@ impl Lowerer<'_> {
     /// phrase.
     pub fn record_of(&mut self, s: &Rc<Tree>, from: Option<Rc<Tree>>, for_sort: bool) -> Result<(FileId, Place)> {
         let name = part(s, "recordName")?;
-        let record = self.place(&only(&name)?)?;
+        let record = self.place(&only(&name)?, Length::Sent)?;
         let owner = self.owner(&record);
         let file = record.item.map(|i| &owner.program.items[i]).filter(|i| i.parent.is_none()).and_then(|i| i.file);
         let Some(file) = file else { return error(&name, format!("{} is not the record of a file", record.name)) };
@@ -1699,7 +1834,7 @@ impl Lowerer<'_> {
             // NOIOCONV of Micro Focus: WRITE FROM is a move of groups (HRCDRHCDIR3U).
             // "MOVE identifier-1 TO record-name-1" (Enterprise COBOL 6.4 Language Reference, WRITE statement; HRLHLHPDFC0E, HRLHLHPDFB05): the
             // record is a receiver, whatever number of occurrences it has until then.
-            let to = self.received(record.clone(), &name)?;
+            let to = self.with_length(record.clone(), Length::Received, &name)?;
             let moves_groups = !self.program.settings_at(s).flags.io_conv && s.is_node_named("writeStatement");
             match value {
                 Operand::Item(p) if moves_groups => self.move_to(Operand::Item(as_group(p)), vec![(as_group(to), from)], s)?,
@@ -1732,7 +1867,7 @@ impl Lowerer<'_> {
                                 after_one = true;
                                 Advance::Lines(Expression::Number(Decimal::new(1, 0)))
                             }
-                            None => Advance::Lines(self.integer_of(self.value(&n)?, &n)?),
+                            None => Advance::Lines(self.integer_of(self.number_value(&n)?, &n)?),
                         });
                     }
                     _ => return unsupported(s),
@@ -1761,16 +1896,17 @@ impl Lowerer<'_> {
             }
         }
         if let (Some(_), Some(f)) = (&advance, &mut self.files[file]) {
-            if f.organization == Organization::Lines {
+            if f.organization == Organization::Lines && !self.rules.lines_of_micro_focus {
                 return error(s, "not supported: ADVANCING for a file which is LINE SEQUENTIAL");
             }
             if f.keyed.is_some() {
                 return error(s, format!("ADVANCING is not possible for {}", f.name));
             }
-            if f.organization != Organization::LineAdvancing {
+            if !matches!(f.organization, Organization::LineAdvancing | Organization::Lines) {
                 f.organization = Organization::Print;
             }
         }
+        self.check_advance_of_lines(file, advance.as_ref(), before == Some(true), s)?;
         self.debug_record(s)?;
         self.add(Operation::Write { file, record, advance, before: before == Some(true), handled }, s);
         self.clear_after_write(file, s)?;
@@ -1781,6 +1917,30 @@ impl Lowerer<'_> {
             return Ok(());
         }
         self.either_key(file, s, context)
+    }
+
+    /// [MF] Format 1 of WRITE is for files which are LINE SEQUENTIAL too, and BEFORE ADVANCING n LINES with n of 1 or more ends
+    /// the line and leaves n - 1 empty ones (HRLHLHPDFC0E), each with x"0A" on UNIX; on Windows no page tells whether an empty one has
+    /// x"0D0A" or x"0A". Other phrases put control characters there in addition to the end of the
+    /// line (system-reference-2-54 of COBOL for UNIX 5.0), which no page tells: UFI042. Where the number is an item, the file asks when
+    /// it is written. In COBOL 3.2 such a file must not have the phrase (file.1).
+    fn check_advance_of_lines(&self, file: FileId, advance: Option<&Advance>, before: bool, s: &Tree) -> Result<()> {
+        let Some(f) = self.files[file].as_ref().filter(|f| f.organization == Organization::Lines) else { return Ok(()) };
+        if advance.is_some() && !self.program.settings.rules.mf_line_sequential_may_advance() {
+            return error(s, format!("WRITE with ADVANCING is not possible for {}: in COBOL 3.2 and earlier a file which is LINE SEQUENTIAL must not have BEFORE or AFTER (File Formats, file.1); write the empty lines as records", f.name));
+        }
+        let what = match advance {
+            Some(Advance::Page) if before => "BEFORE ADVANCING PAGE".to_string(),
+            Some(Advance::Page) => "AFTER ADVANCING PAGE".to_string(),
+            Some(_) if !before => "AFTER ADVANCING".to_string(),
+            Some(Advance::Lines(Expression::Number(n))) => match n.to_integer().and_then(|n| usize::try_from(n).ok()) {
+                Some(n) if cobaltite_runtime::files::is_untold_advance(n, f.windows == Some(true)) => format!("BEFORE ADVANCING {n} LINES"),
+                _ => return Ok(()),
+            },
+            _ => return Ok(()),
+        };
+        let place = format!("not supported: WRITE {what} for the file {}, which is LINE SEQUENTIAL", f.name);
+        self.decide("UFI042", &place).map(drop).or_else(|why| error(s, why))
     }
 
     /// FDCLEAR of Micro Focus (HRCDRHCDIR35): after each WRITE the record area has the value of DEFAULTBYTE, unless the
@@ -1806,7 +1966,15 @@ impl Lowerer<'_> {
             FirstValue::Initialized => return error(s, "not supported: FDCLEAR without DEFAULTBYTE\"32\" or \"0\""),
         };
         let to = f.record.clone();
-        let pieces = vec![(0, vec![byte; to.size])];
+        let mut bytes = vec![byte; to.size];
+        // The null bytes of COMP-6"1" are as at the start, where the area has the value of DEFAULTBYTE too.
+        let records = described.records.clone();
+        for at in self.around(program).map_or(&*self, |(_, l)| l).null_bytes_of(&records)? {
+            if let Some(b) = bytes.get_mut(at) {
+                *b = 0;
+            }
+        }
+        let pieces = vec![(0, bytes)];
         let (fill, next) = (self.block(), self.block());
         self.end(End::Branch { condition: Condition::AreaKept, yes: next, no: fill }, s, fill);
         self.add(Operation::Fill { to, pieces }, s);

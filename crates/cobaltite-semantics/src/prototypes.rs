@@ -279,10 +279,11 @@ fn signature_of_header(model: &Model, id: ProgramId) -> Signature {
     Signature { kind, ..first.unwrap_or_else(without) }
 }
 
-/// The name of a program prototype for the system: its literal after AS, or its own (HRLHLHPDFX02).
+/// The name of a program or a program prototype for the system: its literal after AS, or its own (HRLHLHPDFX02).
 fn externalized(p: &Program) -> String {
-    let paragraph = first_below(&p.node, "programPrototypeIdParagraph");
-    paragraph.and_then(|i| i.child_named("literal")).and_then(|l| calls::unquoted(&text_of(&l))).unwrap_or_else(|| called(p))
+    let paragraph = first_below(&p.node, "programPrototypeIdParagraph").filter(|_| p.is_prototype());
+    let literal = paragraph.and_then(|i| i.child_named("literal")).and_then(|l| calls::name_in(p, &text_of(&l)));
+    literal.or_else(|| calls::outside_name(p).map(|n| n.to_uppercase())).unwrap_or_else(|| called(p))
 }
 
 /// What the header and the ENTRY statements in `definition` tell, that of the header first.
@@ -315,7 +316,7 @@ fn signatures_in(model: &Model, id: ProgramId, definition: &Rc<Tree>) -> Vec<Sig
         out.push(of_header(called(p), &header, convention.clone(), &described));
     }
     for entry in all_below(definition, "entryStatement") {
-        let Some(name) = entry.child_named("literal").and_then(|l| calls::unquoted(&text_of(&l))) else { continue };
+        let Some(name) = entry.child_named("literal").and_then(|l| calls::name_in(p, &text_of(&l))) else { continue };
         let own = entry.child_named("mnemonicName").map_or_else(|| convention.clone(), |n| named(&n));
         out.push(of_entry(name, &entry, own, &described));
     }
@@ -546,9 +547,9 @@ fn program_prototypes(model: &Model) -> Vec<String> {
     for p in model.programs.iter().filter(|p| p.is_prototype() && !p.is_call_prototype()) {
         out.push(called(p));
         let id = first_below(&p.node, "programPrototypeIdParagraph");
-        out.extend(id.and_then(|i| i.child_named("literal")).and_then(|l| calls::unquoted(&text_of(&l))));
+        out.extend(id.and_then(|i| i.child_named("literal")).and_then(|l| calls::name_in(p, &text_of(&l))));
     }
-    out.retain(|name| !model.programs.iter().any(|p| !p.is_prototype() && called(p) == *name));
+    out.retain(|name| !model.programs.iter().any(|p| !p.is_prototype() && (called(p) == *name || externalized(p) == *name)));
     out
 }
 
@@ -590,10 +591,13 @@ impl Checker<'_> {
         }
         let name = call.child_named("programName").filter(|n| !n.has_child("concatenatedLiteral"))?;
         if let Some(literal) = name.child_named("alphanumericLiteral") {
-            return calls::unquoted(&text_of(&literal));
+            return calls::name_in(&self.model.programs[self.id], &text_of(&literal));
         }
         match calls::named(&self.targets, &name.child_named("identifier")?)?.1 {
-            Target { program, definition: Definition::Constant(i) } => calls::unquoted(&self.model.programs[program].constants[i].value),
+            Target { program, definition: Definition::Constant(i) } => {
+                let owner = &self.model.programs[program];
+                calls::name_in(owner, &owner.constants[i].value)
+            }
             _ => None,
         }
     }
@@ -1034,7 +1038,8 @@ fn literal_text(text: &str, n_is_dbcs: bool) -> Given {
     // A quote in it is written twice.
     let characters = (inner.chars().count() - inner.matches(quote).count() / 2) as u64;
     match text[..start].trim().to_ascii_uppercase().as_str() {
-        "" => Given::Text { least: characters, is_exact: inner.is_ascii() },
+        // One without a character is one space for Micro Focus (`EMPTY_LITERAL`), and refused for the others.
+        "" => Given::Text { least: characters.max(1), is_exact: inner.is_ascii() },
         "Z" => Given::Text { least: characters + 1, is_exact: inner.is_ascii() },
         // An odd number of digits is one byte more (HRLHLHCLANU014F001).
         "X" => Given::Text { least: characters.div_ceil(2), is_exact: true },
@@ -1212,12 +1217,12 @@ pub(crate) fn check_definitions(model: &mut Model) {
     if all.is_empty() {
         return;
     }
-    let is_first = |p: &Program| !p.is_prototype() && p.parent.is_none() && all.iter().any(|s| s.name == called(p) && s.convention.number() == Some(1024));
+    let is_first = |p: &Program| !p.is_prototype() && p.parent.is_none() && all.iter().any(|s| s.name.eq_ignore_ascii_case(&externalized(p)) && s.convention.number() == Some(1024));
     let first: Vec<ProgramId> = (0..model.programs.len()).filter(|&id| is_first(&model.programs[id])).collect();
     let mut refused = Vec::new();
     for (id, p) in model.programs.iter().enumerate().filter(|(_, p)| !p.is_prototype()) {
         for header in calls::headers(p).iter().filter(|h| !h.by_cics) {
-            for s in all.iter().filter(|s| s.name == header.name.to_uppercase()) {
+            for s in all.iter().filter(|s| s.name.eq_ignore_ascii_case(&header.name)) {
                 let Some(how) = differs(model, id, header, s) else { continue };
                 let place = format!("{} is a program of this source and has a {} in it, which describes it otherwise: {how} (HRLHLHDPF602)", s.name, s.kind);
                 if let Err(r) = registry().decide("UCA031", &p.settings.rules.unspecified).noted() {
@@ -1257,7 +1262,7 @@ fn differs(model: &Model, id: ProgramId, header: &calls::Header, s: &Signature) 
         }
     }
     let division = p.node.child_named("programDefinition").and_then(|d| d.child_named("procedureDivision"));
-    let own = division.and_then(|d| d.child_named("header")).filter(|_| header.name.to_uppercase() == called(p))?;
+    let own = division.and_then(|d| d.child_named("header")).filter(|_| header.name.eq_ignore_ascii_case(&externalized(p)))?;
     if own.has_child("returning") != s.returning.is_some() {
         return Some(format!("only {} has RETURNING", if s.returning.is_some() { "the prototype" } else { "the program" }));
     }

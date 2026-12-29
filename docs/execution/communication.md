@@ -308,6 +308,7 @@ A structure is the bytes of the argument as the COBOL declaration on its page pl
 | MQGMO (q096710_, q096715_) | 1 to 4 (72, 80, 100, 112 bytes) | a MsgHandle which is not MQHM_NONE |
 | MQCNO (q095410_) | 1 (StrucId, Version, Options) | 2 to 5: pointers, and the MQCSP of SecurityParmsPtr has no COBOL declaration past Reserved2 (q095610_, q095615_); 6 to 8: no PIC on the page |
 
+- Version 1 of MQOD and MQPMO ends before the first pointer, so for Micro Focus a program needs no `platform` for `MQOPEN`, `MQPUT` and `MQPUT1` ([guide](../using/directives.md#the-size-of-pointers-and-return-code)).
 - `PIC X(n)` fields are passed as they are. An integer field is read as the program declares the binary item at its place (BINARY most significant byte first, COMP-5 in the order of the machine), and given to the C client as MQLONG or MQINT64 of the machine. After the call the program gets it back the same way. No page states the byte order the MQI takes from COBOL ([evidence.md](../evidence/cics-mq.md#ibm-mq-structures)).
 - A field where the program declares no binary item of its size, or two of different orders, is refused, and so is a Version which is no version taken.
 - MQGET puts only the bytes of the message into Buffer, at most BufferLength; the rest of Buffer stays as it was. A BufferLength longer than Buffer is refused. A negative DataLength from the C client ends the run with an error.

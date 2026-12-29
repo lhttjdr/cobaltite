@@ -60,6 +60,8 @@ numbers-for-edited = false
 string-computational = false
 # The statements MERGE and SORT, pp. 396 and 453 of the Language Reference of 6.4.
 sort-places = "restricted"
+# SORT and MERGE take what the program moved to them: "Special registers", pp. 21 to 30 of the Language Reference of 6.4.
+sort-registers = "read-by-sort"
 # "The maximum length rule does not apply to unbounded groups. For unbounded groups, based on the current run time value of the OCCURS
 # DEPENDING ON objects, the actual length of the group is used for all references to the group" (OCCURS DEPENDING ON clause, p. 210 of the
 # Language Reference of 6.5).
@@ -122,6 +124,7 @@ pointer = { index = false }
 "types.numbers-for-edited" = "manual"
 "types.string-computational" = "manual"
 "types.sort-places" = "manual"
+"types.sort-registers" = "manual"
 "types.unbounded-receiver" = "manual"
 "types.occurs-unbounded" = "manual"
 "types.unbounded-byte-length" = "manual"

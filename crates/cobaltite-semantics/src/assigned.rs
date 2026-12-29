@@ -28,6 +28,9 @@ pub enum AssignedTo {
     Qualified { name: Rc<Tree>, qualifier: Rc<Tree>, is_dynamic: bool },
     /// [MF] A word after EXTERNAL and its qualifier, which is refused: there is a COBOL word, not a data-name (HRLHLHPDF209).
     ExternalQualified(Rc<Tree>, Rc<Tree>),
+    /// [MF] DISK FROM: a data item whose value at OPEN is the name; "if data-name-1 is all spaces", the name after SELECT is
+    /// (HRLHLHPDF209 of Enterprise Developer 2.1).
+    DiskFrom { name: Rc<Tree>, qualifier: Option<Rc<Tree>> },
     /// Something which is not executed, as several names of another dialect: the node which is refused.
     Other(Rc<Tree>),
 }
@@ -173,6 +176,14 @@ impl Program {
         if self.has_rm_assign() && to.child_named("diskClause").is_some() && self.device(clause).is_none() {
             return AssignedTo::Other(to);
         }
+        if let Some(disk) = to.child_named("diskClause").filter(|d| self.maps_file_names() && device_of(d) == "DISKFROM") {
+            // The format has neither EXTERNAL nor DYNAMIC before it.
+            if parts(&to).iter().any(|p| matches!(p, Part::Word(w) if w != "TO")) {
+                return AssignedTo::Other(clause.clone());
+            }
+            let Some(name) = disk.child_named("dataName") else { return AssignedTo::Other(clause.clone()) };
+            return AssignedTo::DiskFrom { name, qualifier: disk.child_named("qualifier") };
+        }
         let of_device = self.device(clause).map(|(device, words)| (device, nodes(&words), words));
         let words: Vec<String> = parts(&to).into_iter().filter_map(|p| if let Part::Word(w) = p { Some(w) } else { None }).filter(|w| w != "TO").collect();
         let word = match words.as_slice() {
@@ -312,7 +323,7 @@ impl Program {
             AssignedTo::Named(name) if !name.is_node_named("diskClause") => id,
             AssignedTo::Named(words) if self.device(&assign).is_some_and(|(device, _)| device == Device::Disk) && nodes(&words).is_empty() => id,
             AssignedTo::Printer(_) => FileIdClause::Printer(clause),
-            AssignedTo::Named(_) | AssignedTo::Other(_) => return None,
+            AssignedTo::Named(_) | AssignedTo::DiskFrom { .. } | AssignedTo::Other(_) => return None,
         })
     }
 
@@ -405,7 +416,7 @@ impl Program {
                 }
                 FileName::Unknown
             }
-            AssignedTo::Dynamic(_) | AssignedTo::Printer(_) | AssignedTo::Qualified { .. } | AssignedTo::ExternalQualified(..) | AssignedTo::Other(_) => FileName::Unknown,
+            AssignedTo::Dynamic(_) | AssignedTo::DiskFrom { .. } | AssignedTo::Printer(_) | AssignedTo::Qualified { .. } | AssignedTo::ExternalQualified(..) | AssignedTo::Other(_) => FileName::Unknown,
         }
     }
 
@@ -543,8 +554,8 @@ pub fn parts(node: &Tree) -> Vec<Part> {
                     _ => out.push(Part::Word(text)),
                 }
             }
-            // The hyphen before the rest of it.
-            continued |= t.has_tag(Tag::SKIPPED);
+            // The hyphen before the rest of it, not what IDENTIFIERLEN has cut off, which ends the word.
+            continued = (continued || t.has_tag(Tag::SKIPPED)) && !t.has_tag(Tag::CUT_OFF);
         } else if c.is_node() && !(c.is_node_named("unknown") && text_of(&c).is_empty()) {
             out.push(Part::Node(c));
             continued = false;

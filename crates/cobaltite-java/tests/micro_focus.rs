@@ -369,8 +369,9 @@ fn stop_run_giving_hrlhlhpdfc06() {
 fn status_of_the_run_has_the_size_of_rtncode_size_hrlhlhpdfc06_hrcdrhcdir5s() {
     let data = "01 S PIC S9(4) COMP-5 VALUE 6.\n01 F PIC S9(9) COMP-5 VALUE 9.\n01 L PIC S9(18) COMP-5 VALUE 4294967304.";
     let source = |set: &str, statement: &str| format!("$SET {set}\n{}", program("SZ", data, "", "", &format!("DISPLAY 'A' {statement}.")));
-    let (two, eight, wide) = ("RTNCODE-SIZE\"2\"", "RTNCODE-SIZE\"8\"", "P64 RTNCODE-SIZE\"4\"");
-    for (n, (set, operand, code)) in [(two, "S", 6), (two, "7", 7), ("RTNCODE-SIZE\"4\"", "F", 9), (eight, "L", 8), (eight, "4294967303", 7), (wide, "F", 9), ("P64", "L", 8)].into_iter().enumerate() {
+    // The area for a caller has 4 bytes with NOP64 (HRCDRHCDIR92).
+    let (two, eight, wide) = ("NOP64 RTNCODE-SIZE\"2\"", "NOP64 RTNCODE-SIZE\"8\"", "P64 RTNCODE-SIZE\"4\"");
+    for (n, (set, operand, code)) in [(two, "S", 6), (two, "7", 7), ("NOP64", "F", 9), (eight, "L", 8), (eight, "4294967303", 7), (wide, "F", 9), ("P64", "L", 8)].into_iter().enumerate() {
         for (k, statement) in ["STOP RUN", "GOBACK"].into_iter().enumerate() {
             on_unix(|| common::check_exit_code(&format!("mf-status-size-{n}-{k}"), &source(set, &format!("{statement} GIVING {operand}")), Dialect::MicroFocus, code));
         }
@@ -652,7 +653,7 @@ fn nonnumeric_items_of_headers_hrlhlhpdf804_hrlhlhpdf620s007_uca022() {
         if let Some(level) = level {
             rules.unspecified.take(level).unwrap();
         }
-        let group = [program("NONMR", &format!("01 R {to}."), "", "", "CALL 'NONSR' RETURNING R STOP RUN."), sub("NONSR", from, "CONTINUE")];
+        let group = [program("NONMR", &format!("01 R {to}."), "", "", "CALL 'NONSR' RETURNING R STOP RUN."), sub("NONSR", from, "CONTINUE")].map(|p| format!("$SET NOP64\n{p}"));
         let errors = common::with_rules(rules, || translated_together(&group, Dialect::MicroFocus)).map(|_| ()).unwrap_err();
         assert!(errors.iter().any(|e| e.contains(expected)), "{to} {from} {level:?}: {errors:?}");
     };
@@ -837,13 +838,64 @@ fn return_code_of_eight_bytes_hrcdrhcdir5s() {
     let through = "CALL 'SUB' MOVE RETURN-CODE TO E DISPLAY E CALL 'SUB' RETURNING R MOVE R TO E DISPLAY E \
                    CALL 'GIVER' MOVE RETURN-CODE TO E DISPLAY E MOVE 0 TO RETURN-CODE STOP RUN.";
     let area = vec![
-        format!("$SET RTNCODE-SIZE\"8\"\n{}", program("M", four, "", "", through)),
-        format!("$SET RTNCODE-SIZE\"8\"\n{}", program("SUB", "", "", "", "MOVE -5000000000 TO RETURN-CODE GOBACK.")),
+        format!("$SET NOP64 RTNCODE-SIZE\"8\"\n{}", program("M", four, "", "", through)),
+        format!("$SET NOP64 RTNCODE-SIZE\"8\"\n{}", program("SUB", "", "", "", "MOVE -5000000000 TO RETURN-CODE GOBACK.")),
         // Once with GIVING, so that its class keeps the system area, which then has the RETURN-CODE.
-        format!("$SET RTNCODE-SIZE\"8\"\n{}", program("GIVER", "01 N PIC 9 VALUE 0.", "", "", "MOVE 5000000000 TO RETURN-CODE IF N = 1 GOBACK GIVING 2 END-IF GOBACK.")),
+        format!("$SET NOP64 RTNCODE-SIZE\"8\"\n{}", program("GIVER", "01 N PIC 9 VALUE 0.", "", "", "MOVE 5000000000 TO RETURN-CODE IF N = 1 GOBACK GIVING 2 END-IF GOBACK.")),
     ];
     assert_eq!(common::interpreted_by(&area, Dialect::MicroFocus), "-000000000705032704\n-000000000705032704\n 000000000705032704\n");
     check_groups_by("mf-rtncode-size-8-area-4", &[area], &[], Dialect::MicroFocus);
+}
+
+/// A RETURN-CODE beyond 4 bytes without a platform stops the run in Java as in the interpreter, by a number, characters, a function and
+/// SET (HRCDRHCDIR5S); a caller with 4 bytes gets the low ones of a RETURN-CODE of 8.
+#[test]
+fn return_code_of_a_size_not_told_hrcdrhcdir5s() {
+    let data = "01 X PIC X(10) VALUE '5000000000'.\n01 V PIC S9(11)V99 VALUE 5000000000.5.";
+    for (i, statement) in ["MOVE V TO RETURN-CODE", "MOVE X TO RETURN-CODE", "MOVE FUNCTION INTEGER(V) TO RETURN-CODE", "SET RETURN-CODE TO 5000000000"].iter().enumerate() {
+        let source = vec![program("M", data, "", "", &format!("DISPLAY 'BEFORE' {statement} DISPLAY 'AFTER' STOP RUN."))];
+        let why = "not supported: a RETURN-CODE which does not fit in 4 bytes, as addresses and RETURN-CODE have 8 bytes with P64";
+        assert!(common::interpreted_failure(&source, Dialect::MicroFocus).contains(why), "{statement}");
+        let failures = common::java_failures(&format!("mf-return-code-untold-{i}"), &[source], Dialect::MicroFocus);
+        assert!(failures.contains(why), "{statement}: {failures}");
+    }
+    // What fits goes on.
+    let fits = "MOVE '0000000007' TO X MOVE 7.9 TO V MOVE X TO RETURN-CODE IF RETURN-CODE = 7 DISPLAY 'X' END-IF MOVE V TO RETURN-CODE IF RETURN-CODE = 7 DISPLAY 'V' END-IF MOVE 0 TO RETURN-CODE STOP RUN.";
+    let fits = vec![program("M", data, "", "", fits)];
+    assert_eq!(common::interpreted_by(&fits, Dialect::MicroFocus), "X\nV\n");
+    check_groups_by("mf-return-code-untold-fits", &[fits], &[], Dialect::MicroFocus);
+    let caller = program("M", "01 E PIC -9(18).", "", "", "CALL 'SUB' MOVE RETURN-CODE TO E DISPLAY E MOVE 0 TO RETURN-CODE STOP RUN.");
+    let low = vec![format!("$SET RTNCODE-SIZE\"4\"\n{caller}"), program("SUB", "", "", "", "MOVE 5000000000 TO RETURN-CODE GOBACK.")];
+    on_unix(|| {
+        assert_eq!(common::interpreted_by(&low, Dialect::MicroFocus), " 000000000705032704\n");
+        check_groups_by("mf-return-code-4-of-8", &[low], &[], Dialect::MicroFocus);
+    });
+}
+
+/// PERFORM VARYING RETURN-CODE without a platform: each round compares its value with 4 bytes, and one beyond them ends the run
+/// (HRCDRHCDIR5S), in Java as in the interpreter.
+#[test]
+fn perform_varying_return_code_of_a_size_not_told_hrcdrhcdir5s() {
+    let data = "01 V PIC S9(11)V99 VALUE 5000000000.5.\n01 M PIC S9(11)V99 VALUE 2147483646.75.\n01 T PIC 9 VALUE 0.\n01 E PIC -9(10).";
+    let end = "MOVE RETURN-CODE TO E DISPLAY 'END ' E MOVE 0 TO RETURN-CODE STOP RUN. P. MOVE RETURN-CODE TO E DISPLAY T E.";
+    let of = |varying: &str| vec![program("M", data, "", "", &format!("PERFORM P {varying}. {end}"))];
+    let fits = [
+        ("VARYING RETURN-CODE FROM 1 BY 1 UNTIL RETURN-CODE > 3", "0 0000000001\n0 0000000002\n0 0000000003\nEND  0000000004\n"),
+        ("VARYING RETURN-CODE FROM 1.9 BY -1 UNTIL RETURN-CODE < 0", "0 0000000001\n0 0000000000\nEND -0000000001\n"),
+        ("VARYING RETURN-CODE FROM M BY 1 UNTIL RETURN-CODE = 2147483647", "0 2147483646\nEND  2147483647\n"),
+        ("WITH TEST AFTER VARYING RETURN-CODE FROM 1 BY 1 UNTIL RETURN-CODE > 1", "0 0000000001\n0 0000000002\nEND  0000000002\n"),
+        ("VARYING T FROM 1 BY 1 UNTIL T > 2 AFTER RETURN-CODE FROM 5 BY 1 UNTIL RETURN-CODE > 5", "1 0000000005\n2 0000000005\nEND  0000000005\n"),
+    ];
+    for (i, (varying, expected)) in fits.iter().enumerate() {
+        assert_eq!(common::interpreted_by(&of(varying), Dialect::MicroFocus), *expected, "{varying}");
+        check_groups_by(&format!("mf-return-code-varying-{i}"), &[of(varying)], &[], Dialect::MicroFocus);
+    }
+    let why = "not supported: a RETURN-CODE which does not fit in 4 bytes, as addresses and RETURN-CODE have 8 bytes with P64";
+    for (i, varying) in ["VARYING RETURN-CODE FROM V BY 1 UNTIL RETURN-CODE > 0", "VARYING RETURN-CODE FROM 2147483647 BY 1 UNTIL RETURN-CODE < 0", "WITH TEST AFTER VARYING RETURN-CODE FROM -2147483648 BY -1 UNTIL RETURN-CODE > 0"].iter().enumerate() {
+        assert!(common::interpreted_failure(&of(varying), Dialect::MicroFocus).contains(why), "{varying}");
+        let failures = common::java_failures(&format!("mf-return-code-varying-beyond-{i}"), &[of(varying)], Dialect::MicroFocus);
+        assert!(failures.contains(why), "{varying}: {failures}");
+    }
 }
 
 /// A CALL between programs whose RETURN-CODE differ in size, through the system area, is refused when it is made
@@ -991,7 +1043,7 @@ fn lines_without_platform_refused_bkfhfhorgss005() {
 /// Level 78: expressions, LENGTH OF and SIZE OF, in a PICTURE and in OCCURS.
 #[test]
 fn constants_of_level_78() {
-    check("mf-78", "78 K1 VALUE 'A'.\n78 K2 VALUE 1 + 2 * 3.\n78 K3 VALUE 5 -2.\n78 K4 VALUE 10 - (2 * 3).\n78 K5 VALUE 6 AND 3.\n\
+    check("mf-78", "78 K1 VALUE 'A'.\n78 K2 VALUE 1 + 2 * 3.\n78 K3 VALUE 5 - 2.\n78 K4 VALUE 10 - (2 * 3).\n78 K5 VALUE 6 AND 3.\n\
                     78 K6 VALUE 6 AND NOT 3.\n78 K7 VALUE 6 EXCLUSIVE OR 3.\n78 K8 VALUE K2 * 2.\n\
                     78 K9 VALUE LENGTH OF \"AB\" + LENGTH OF 12.5 + SIZE OF ZERO.\n78 K10 VALUE 7 / 2.\n01 T PIC X(K2).\n\
                     01 G.\n 05 A PIC X(3).\n 05 B PIC 9(4) COMP.\n78 L1 VALUE LENGTH OF G.\n78 L2 VALUE SIZE OF A + L1 * 2.\n\
@@ -1330,7 +1382,7 @@ fn remainders() {
 fn addresses_of_parameters_and_copies() {
     let shown = "01 Q POINTER.\n01 QN REDEFINES Q PIC 9(9) COMP-5.";
     let program = |name: &str, data: &str, header: &str, statements: &str| {
-        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{shown}\n{data}\nPROCEDURE DIVISION{header}.\n{statements}\nEND PROGRAM {name}.\n")
+        format!("$SET NOP64\nIDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{shown}\n{data}\nPROCEDURE DIVISION{header}.\n{statements}\nEND PROGRAM {name}.\n")
     };
     let main = |name: &str, statements: &str, sections: &str| {
         program(name, "01 G PIC X(4) VALUE 'abcd'.\n01 H PIC X(4) VALUE 'efgh'.\n01 N PIC 9(9) COMP-5 VALUE 7.\n01 t4 typedef pic x(4).", "",
@@ -1729,20 +1781,24 @@ fn dbcs_length_unc020_hrlhlhpdf70o() {
     assert_eq!(shown, "02\n");
 }
 
-/// A currency string which is not its symbol (HRLHLHPDF205, HRLHLHPDF40G), as "EUR" WITH PICTURE SYMBOL "@" or a
-/// symbol in lower case, which the interpreter puts in (`currency_strings` in `currency_signs.rs` of
-/// cobaltite-interp), while the editing of Java puts in the symbol of the picture, in upper case.
+/// CURRENCY SIGN (HRLHLHPDF205): a currency string which is not its symbol, and a symbol in lower case, are edited as the interpreter
+/// does it (`currency_strings` and `symbols_in_lower_case` in `currency_signs.rs` of cobaltite-interp; more in `mf_statements.rs`).
 #[test]
 fn currency_strings() {
-    let expected = "not supported in Java: a currency sign which is not its symbol in upper case, as \"EUR\" WITH PICTURE SYMBOL \"@\" or \"f\"";
-    for clause in ["CURRENCY SIGN IS 'EUR' WITH PICTURE SYMBOL '@'", "CURRENCY SIGN IS 'f'"] {
-        let program = format!(
-            "IDENTIFICATION DIVISION.\nPROGRAM-ID. CS.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSPECIAL-NAMES.\n{clause}.\n\
-             PROCEDURE DIVISION.\nSTOP RUN.\n"
-        );
-        let errors = translated_together(&[program], Dialect::MicroFocus).map(|_| ()).unwrap_err();
-        assert!(errors.iter().any(|e| e == expected), "{clause}: {errors:?}");
+    let of = |id: &str, clause: &str, picture: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. {id}.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSPECIAL-NAMES.\n{clause}.\n\
+             DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 E PIC {picture}.\nPROCEDURE DIVISION.\nMOVE 5 TO E DISPLAY '[' E ']' STOP RUN.\n"
+        )
+    };
+    let groups = [
+        (of("CSA", "CURRENCY SIGN IS 'EUR' WITH PICTURE SYMBOL 'Q'", "QQ9.99"), "[ EUR5.00]\n"),
+        (of("CSB", "CURRENCY SIGN IS 'f'", "ff9.99"), "[ f5.00]\n"),
+    ];
+    for (program, expected) in &groups {
+        assert_eq!(common::interpreted_by(std::slice::from_ref(program), Dialect::MicroFocus), *expected);
     }
+    check_groups_by("mf-currency-sign", &groups.map(|(p, _)| vec![p]), &[], Dialect::MicroFocus);
 }
 
 /// DECLARE"1" (GUID-7A717371): an item of DECLARE keeps what it has from one PERFORM of its section to the next.
@@ -2318,10 +2374,11 @@ fn cobdata_subpaths() {
         common::java_run_with("mf-cobdata-acu", &[program("CDACU", acu, "d/in.txt")], Dialect::MicroFocus, &env)
     });
     assert!(found, "{failures}");
-    let (found, _) = common::with_rules(rules.clone(), || {
+    // The folder is not there then: the point UFI055.
+    let (_, failures) = common::with_rules(rules.clone(), || {
         common::java_run_with("mf-cobdata-mf", &[program("CDMF", "", "d/in.txt")], Dialect::MicroFocus, &env)
     });
-    assert!(!found);
+    assert!(failures.contains("(UFI055 "), "{failures}");
     let (_, failures) = common::with_rules(rules, || {
         common::java_run_with("mf-cobdata-root", &[program("CDROOT", acu, "/d/in.txt")], Dialect::MicroFocus, &env)
     });
@@ -2849,8 +2906,8 @@ fn dialect_rm_refused_guid_ffb75d4d_sjz1742952238557() {
     }
 }
 
-/// FILETYPE"21" in Java as in the interpreter: files which are not indexed keep their format (GUID-8F9ACEE9, GUID-D5474B13), and what is
-/// refused is refused before anything is translated: FILE STATUS (BKCGCGRMSCS003). An indexed file (HRCDRHCDIR37, nip1742952235334) is
+/// FILETYPE"21" in Java as in the interpreter: files which are not indexed keep their format (GUID-8F9ACEE9, GUID-D5474B13), and
+/// FILE STATUS has the statuses of RM/COBOL (BKCGCGRMSCS003). An indexed file (HRCDRHCDIR37, nip1742952235334) is
 /// opened in the programs of `indexed_cases.txt` of cobaltite-cli.
 #[test]
 fn filetype_21_guid_8f9acee9_nip1742952235334_bkcgcgrmscs003() {
@@ -2866,13 +2923,12 @@ fn filetype_21_guid_8f9acee9_nip1742952235334_bkcgcgrmscs003() {
         OPEN INPUT S L N READ S READ L READ N DISPLAY RS RL RN CLOSE S L N.";
     let group = vec![program("$SET FILETYPE\"21\"", "FT21A", "", three)];
     check_groups_by("mf-filetype-21", &[group], &[], Dialect::MicroFocus);
-    for (select, statements, why) in [
-        (" FILE STATUS ST", "OPEN INPUT S.", "not supported: FILE STATUS of S with FILETYPE\"21\", with which the statuses of all files are those of RM/COBOL (BKCGCGRMSCS003)"),
-    ] {
-        let errors = translated_together(&[program("$SET FILETYPE\"21\"", "FT21B", select, statements)], Dialect::MicroFocus).map(|_| ()).unwrap_err();
-        assert!(errors.iter().any(|e| e.contains(why)), "{errors:?}");
-        let plain = translated_together(&[program("", "FT21C", select, statements)], Dialect::MicroFocus).map(|_| ());
-        assert!(plain.is_ok(), "{plain:?}");
+    // The statuses of RM/COBOL: 35 for a file which is not there, as without the directive, and 93 for one which is open already.
+    let twice = "OPEN INPUT S DISPLAY ST OPEN OUTPUT S DISPLAY ST OPEN INPUT T DISPLAY ST CLOSE S.";
+    for (name, set) in [("FT21B", "$SET FILETYPE\"21\""), ("FT21C", "")] {
+        let source = program(set, name, " FILE STATUS ST", twice);
+        let source = source.replace("SELECT L ", &format!("SELECT T ASSIGN TO '@/ft21-{name}-s' FILE STATUS ST.\nSELECT L ")).replace("FD L.", "FD T.\n01 RT PIC X(4).\nFD L.");
+        check_groups_by(&format!("mf-filetype-21-{name}"), &[vec![source]], &[], Dialect::MicroFocus);
     }
 }
 
@@ -3850,7 +3906,7 @@ fn dialect_ans85_with_coms85_hrcdrhcdirb0() {
 /// (HRLHLHPDF804): refused, as Java copies the argument. One which does not name it runs. calls-436.
 #[test]
 fn return_code_given_to_a_contained_program_hrlhlhpdf804() {
-    let nested = |body: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. RCN.\nPROCEDURE DIVISION.\nMOVE 3 TO RETURN-CODE CALL 'RCS' USING RETURN-CODE DISPLAY RETURN-CODE STOP RUN.\n\
+    let nested = |body: &str| format!("$SET NOP64\nIDENTIFICATION DIVISION.\nPROGRAM-ID. RCN.\nPROCEDURE DIVISION.\nMOVE 3 TO RETURN-CODE CALL 'RCS' USING RETURN-CODE DISPLAY RETURN-CODE STOP RUN.\n\
         IDENTIFICATION DIVISION.\nPROGRAM-ID. RCS.\nDATA DIVISION.\nLINKAGE SECTION.\n01 A PIC S9(9) COMP.\nPROCEDURE DIVISION USING A.\n{body} GOBACK.\nEND PROGRAM RCS.\nEND PROGRAM RCN.\n");
     let refused = |sources: &[String], words: &str| {
         let errors = translated_together(sources, Dialect::MicroFocus).map(|_| ()).unwrap_err();
@@ -3864,7 +3920,7 @@ fn return_code_given_to_a_contained_program_hrlhlhpdf804() {
     refused(&[nested("MOVE 5 TO A CALL 'RCT'"), other], told);
     refused(&[nested("MOVE 5 TO A STOP RUN")], told);
     // Twice, also for a program which is not contained. calls-442.
-    let twice = |body: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. RCN.\nPROCEDURE DIVISION.\nMOVE 3 TO RETURN-CODE CALL 'RCS' USING RETURN-CODE RETURN-CODE STOP RUN.\nEND PROGRAM RCN.\n\
+    let twice = |body: &str| format!("$SET NOP64\nIDENTIFICATION DIVISION.\nPROGRAM-ID. RCN.\nPROCEDURE DIVISION.\nMOVE 3 TO RETURN-CODE CALL 'RCS' USING RETURN-CODE RETURN-CODE STOP RUN.\nEND PROGRAM RCN.\n\
         IDENTIFICATION DIVISION.\nPROGRAM-ID. RCS.\nDATA DIVISION.\nLINKAGE SECTION.\n01 A PIC S9(9) COMP.\n01 B PIC S9(9) COMP.\nPROCEDURE DIVISION USING A B.\n{body} GOBACK.\nEND PROGRAM RCS.\n");
     refused(&[twice("MOVE 5 TO A DISPLAY B")], " twice");
     check_groups_by("mf-return-code-twice-read", &[vec![twice("DISPLAY A B")]], &[], Dialect::MicroFocus);
@@ -3932,7 +3988,7 @@ fn mainframe_dialects_hrcdrhcdirb3_b5_b9_bc_guid_d16c5a95() {
     // SIGN TRAILING SEPARATE with SEP, EXHIBIT, and READY TRACE with TRACE and without it (HRCDRHCDIR4Z, HRCDRHCDIR71).
     let after = translated_together(&[with("T", &format!("DIALECT\"ENTCOBOL\" DISPSIGN\"SEP\" {of_java} NOOUTDD"), data, "DISPLAY T. STOP RUN.")], Dialect::MicroFocus).map(|_| ()).unwrap_err();
     assert!(after.iter().any(|e| e.contains("UDI077")), "{after:?}");
-    refused(&format!("DIALECT\"ENTCOBOL\" {of_java}"), "EXHIBIT NAMED Z. STOP RUN.", "not supported");
+    refused(&format!("DIALECT\"ENTCOBOL\" {of_java}"), "EXHIBIT NAMED Z. STOP RUN.", "not supported: EXHIBIT with OUTDD");
     refused(&format!("DIALECT\"ENTCOBOL\" {of_java} TRACE"), "READY TRACE. STOP RUN.", "not supported");
     let traces = with("TRACES", &format!("DIALECT\"ENTCOBOL\" {of_java}"), "01 U PIC 9 VALUE 7.", "READY TRACE. DISPLAY U UPON CONSOLE. RESET TRACE. DISPLAY U UPON CONSOLE. STOP RUN.");
     check_groups_by("mf-outdd-traces", &[vec![traces]], &[], Dialect::MicroFocus);
@@ -4034,9 +4090,15 @@ fn on_unix_at<T>(syntax: &str, level: &str, f: impl FnOnce() -> T) -> T {
     common::with_rules(rules, f)
 }
 
+/// A folder whose path has no element with the name of an environment variable, which the mapping would replace (BKFHFHNAMEU002): on Windows `tmp` of
+/// CARGO_TARGET_TMPDIR is TMP, and no path there begins with `/`.
+fn named_there(name: String) -> std::path::PathBuf {
+    std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).with_file_name("mf-there").join(name)
+}
+
 /// The programs stop in Java with the message of the interpreter, which has `why`. `@` stands for a folder with `files`.
 fn stop_alike(what: &str, programs: &[String], files: &[(&str, &[u8])], why: &str) {
-    let folder = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("{what}-there-{}", std::process::id()));
+    let folder = named_there(format!("{what}-there-{}", std::process::id()));
     std::fs::create_dir_all(&folder).unwrap();
     let there = || files.iter().for_each(|(name, bytes)| std::fs::write(folder.join(name), bytes).unwrap());
     let programs: Vec<String> = programs.iter().map(|p| p.replace('@', &folder.display().to_string().replace('\\', "/"))).collect();
@@ -4070,7 +4132,6 @@ fn records_and_other_files_with_indd_hrcdrhcdir3o_hrlhlhpdf409_bkfhfhshafs012_bk
     let files: [(&str, &[u8]); 4] = [("lines", b"abcd\n\nhi"), ("fixed", b"abcdefghij"), ("one", b"1\n2\n"), ("other", b"9\n")];
     let groups = [
         vec![with("ENDLINE", "INDD\"@/lines 4 L\"", three)],
-        vec![with("ENDFIX", "INDD\"@/fixed 4 R\"", three)],
         vec![select("SAMEPATH", "G", "one", &read("G"))],
         vec![select("SAMENAME", "ONE", "other", &read("ONE"))],
         vec![with("MAPPED", "INDD", mapped)],
@@ -4079,6 +4140,8 @@ fn records_and_other_files_with_indd_hrcdrhcdir3o_hrlhlhpdf409_bkfhfhshafs012_bk
         check_groups_by("mf-indd-more", &groups, &files, Dialect::MicroFocus);
         let longer = with("LONGER", "INDD\"@/in 4 L\"", three);
         stop_alike("mf-indd-longer", &[longer], &[("in", b"ab\nabcdefg\n")], "with a line which is longer than the record");
+        // A part record at the end is no end of the file (RT018, emrunt of Server Express 2.0).
+        stop_alike("mf-indd-part", &[with("ENDFIX", "INDD\"@/fixed 4 R\"", three)], &files, "failed with the status 9/018");
         for value in ["72", "80 R"] {
             let programs = [with("ONECALLS", "INDD\"one\"", "ACCEPT X. CALL 'ONEHASIT'. STOP RUN."), with("ONEHASIT", &format!("INDD\"one {value}\""), "ACCEPT X. EXIT PROGRAM.")];
             not_translated(&programs, "not supported in Java: the EXTERNAL file one, as its description is not the same in all programs");
@@ -4086,7 +4149,7 @@ fn records_and_other_files_with_indd_hrcdrhcdir3o_hrlhlhpdf409_bkfhfhshafs012_bk
         stop_alike("mf-indd-locked", &[select("LOCKED", "G", "one", "OPEN OUTPUT G. ACCEPT X. STOP RUN.")], &files, "9/065");
     });
     // The names in the environment.
-    let folder = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("mf-indd-env-there-{}", std::process::id()));
+    let folder = named_there(format!("mf-indd-env-there-{}", std::process::id()));
     std::fs::create_dir_all(&folder).unwrap();
     std::fs::write(folder.join("cards"), "7\n").unwrap();
     let program = with("BYNAME", "INDD", "ACCEPT X. IF X NOT = '7' MOVE 1 TO RETURN-CODE. STOP RUN.");
@@ -4118,7 +4181,7 @@ fn other_files_and_names_with_outdd_hrcdrhcdir4z_hrlhlhpdf409_bkfhfhshafs012_bkf
         stop_alike("mf-outdd-locked", &[format!("$SET OUTDD\"@/list\"\n{select}")], &[], "9/065");
         stop_alike("mf-outdd-one-name", &[with("ONENAME", "INDD\"@/one\" OUTDD\"@/one\"", "ACCEPT X. DISPLAY X. STOP RUN.")], &files, "9/065");
     });
-    let folder = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("mf-outdd-env-there-{}", std::process::id()));
+    let folder = named_there(format!("mf-outdd-env-there-{}", std::process::id()));
     std::fs::create_dir_all(&folder).unwrap();
     for name in ["dd_SYSOUT", "DD_SYSOUT", "SYSOUT"] {
         let list = folder.join(name);
@@ -4134,7 +4197,7 @@ fn other_files_and_names_with_outdd_hrcdrhcdir4z_hrlhlhpdf409_bkfhfhshafs012_bkf
 #[test]
 fn two_runs_at_once_with_indd_and_outdd_bkfhfhshafs012_hrcdrhcdir82() {
     for (n, set) in ["", " SHARE-OUTDD"].into_iter().enumerate() {
-        let folder = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("mf-two-runs-{n}-there-{}", std::process::id()));
+        let folder = named_there(format!("mf-two-runs-{n}-there-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&folder);
         std::fs::create_dir_all(&folder).unwrap();
         std::fs::write(folder.join("in"), "1\n2\n").unwrap();
@@ -4195,7 +4258,7 @@ fn an_unended_line_before_an_error_hrcdrhcdir4z_udi079() {
     for (n, level, is_told) in [(0, "refuse", true), (1, "measured", true), (2, "UDI079=unguaranteed", false)] {
         on_unix_at("MF:VC-12.0", level, || {
             check_groups_by(&format!("mf-outdd-breaks-{n}"), &[vec![text.clone()]], &[], Dialect::MicroFocus);
-            let folder = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("mf-outdd-breaks-{n}-there-{}", std::process::id()));
+            let folder = named_there(format!("mf-outdd-breaks-{n}-there-{}", std::process::id()));
             std::fs::create_dir_all(&folder).unwrap();
             let program = text.replace('@', &folder.display().to_string().replace('\\', "/"));
             let told = common::java_failures(&format!("mf-outdd-breaks-told-{n}"), &[vec![program]], Dialect::MicroFocus);
@@ -4270,4 +4333,22 @@ fn literals_8kfo6_dgq24rhrnihkkfrg_hrlhlhclanu014f001_fhfsha() {
     let procedure = "DISPLAY c\"\\nAfter \\t\\tnew x\\bline\\\\\". MOVE c\"\\nAfter \\t\\tnew x\\bline\\\\\" TO X1. DISPLAY X1 '|' T '|' F '|' K. \
                      MOVE \"bmp\" & x\"0\" TO F. IF F(4:1) = LOW-VALUE DISPLAY 'null' END-IF. IF N < > 0 DISPLAY 'ne' END-IF. IF N < > 3 DISPLAY 'wrong' END-IF. STOP RUN.";
     check("mf-literals", data, procedure);
+}
+
+/// An alphanumeric literal without a character is one space (message 1010, emsynt of Server Express 4.0 SP2; COBCH1178, son1742953227627).
+#[test]
+fn literals_without_a_character_son1742953227627() {
+    check("mf-empty-literals", r#"01 X PIC X(3) VALUE "".
+01 V PIC X(3) VALUE ALL "".
+01 T PIC X(5) VALUE "abcab".
+78 K VALUE LENGTH OF "".
+78 L VALUE LENGTH OF c"".
+78 M VALUE "a" & "" & "b".
+"#, r#"DISPLAY "[" "" "|" c"" "|" '' "|" X "|" V "|" M "]"
+MOVE "" TO T(2:1) DISPLAY "[" T "]"
+MOVE c"" TO X IF X = "" AND X = SPACES DISPLAY "same" END-IF
+MOVE "abcab" TO T INSPECT T REPLACING ALL "b" BY "" DISPLAY "[" T "]"
+MOVE SPACES TO T STRING "x" "" "y" DELIMITED BY SIZE INTO T DISPLAY "[" T "]"
+DISPLAY K L.
+STOP RUN."#);
 }

@@ -202,9 +202,9 @@ impl InsertTable {
     }
 }
 
-/// The table of the INSERT in whose list of columns or RETURNING the column is; in a multitable INSERT that of its INTO.
+/// The table of the INSERT in whose list of columns, SET or RETURNING the column is; in a multitable INSERT that of its INTO.
 fn insert_table(column: &Rc<Tree>) -> Option<InsertTable> {
-    within(column, &["insertColumns", "returningClause"])?;
+    within(column, &["insertColumns", "returningClause", "insertSet"])?;
     let changed = within(column, &["multiInsertInto", "plsqlMultiInsertInto", "insertStatement", "plsqlInsertRecord", "updateStatement", "deleteStatement", "mergeStatement", "plsqlUpdateRow"])?;
     let alias = match changed.name().unwrap_or_default() {
         "insertStatement" => changed.child_named("correlationName"),
@@ -750,8 +750,8 @@ impl Names {
                 _ => Owner::Unknown,
             };
         }
-        // VALUES of another INSERT sees no column of a table; in MERGE it sees those of USING.
-        if within(column, &["insertValues"]).is_some() && within(column, &["mergeInsert"]).is_none() {
+        // VALUES or the values after SET of another INSERT sees no column of a table; in MERGE it sees those of USING.
+        if within(column, &["insertValues", "insertMoreRows", "insertSet"]).is_some() && within(column, &["mergeInsert"]).is_none() {
             return Owner::NoTable;
         }
         // "If a SQL statement references a name that belongs to both a column and either a local variable or formal

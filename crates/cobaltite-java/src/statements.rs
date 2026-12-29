@@ -8,7 +8,7 @@ use cobaltite_ir::{
     Area, Condition, End, Expression, Given, NumberFunction, Operand, Operation, Operator, Place, Reading, Relation, Store,
 };
 use cobaltite_rules::PerformsLeft;
-use cobaltite_runtime::{Decimal, Floating, Kind};
+use cobaltite_runtime::{Decimal, Floating, Kind, Repr};
 use cobaltite_semantics::ItemId;
 
 use crate::areas::assigned;
@@ -209,15 +209,18 @@ impl<'a> Translator<'a> {
 
     pub fn operations(&self, node: &Rc<Tree>) -> Vec<&'a Operation> {
         let mut all = self.operations.get(&key(&position(node))).cloned().unwrap_or_default();
-        // [MF] DE-EDIT"1": `de_edited` checks the characters with the MOVE.
-        all.retain(|o| !cobaltite_ir::is_not_all_digits(o));
+        // The checks of the operands are written before the statement (`check_shared`). [MF] DE-EDIT"1": `de_edited` checks the
+        // characters with the MOVE.
+        all.retain(|o| !matches!(o, Operation::Shares { .. }) && !cobaltite_ir::is_not_all_digits(o));
         all
     }
 
     pub fn condition(&self, node: &Rc<Tree>) -> Result<&'a Condition> {
         let ends = self.ends.get(&key(&position(node)));
+        // Not that of a value for a RETURN-CODE whose size is not told, which PERFORM VARYING compares before its own.
+        let is_own = |c: &Condition| !matches!(c, Condition::Or(a, _) if matches!(&**a, Condition::Numbers(Expression::Item(p), ..) if p.name == cobaltite_ir::RETURN_CODE_NUMBER));
         let found = ends.into_iter().flatten().find_map(|e| match e {
-            End::Branch { condition, .. } => Some(condition),
+            End::Branch { condition, .. } if is_own(condition) => Some(condition),
             _ => None,
         });
         found.map_or_else(|| unsupported(node), Ok)
@@ -234,7 +237,7 @@ impl<'a> Translator<'a> {
         let outer = self.method.lines.current.replace(place);
         // In the order of the interpreter: the sending item of a MOVE comes before the others.
         for p in self.operations(part).into_iter().flat_map(|o| cobaltite_ir::unknown::places(o, None).unwrap_or_default()) {
-            crate::lines::subscripts(Some(place), p);
+            crate::lines::subscripts(Some(place), p, &self.ir.files);
         }
         let out = write(self);
         self.method.lines.current = outer;
@@ -253,9 +256,32 @@ impl<'a> Translator<'a> {
         self.unknown_before(s)?;
         self.section_functions(s)?;
         self.one_pointer_per_record(s)?;
-        let reach = self.statement_itself(s)?;
+        // A phrase of the statement can have statements with pairs of their own.
+        let outer = std::mem::take(&mut self.late_shares);
+        let reach = self.check_shared(s).and_then(|()| self.statement_itself(s)).and_then(|reach| self.all_shares_asked().map(|()| reach));
+        self.late_shares = outer;
+        let reach = reach?;
         self.undefined_after(s)?;
         Ok(reach)
+    }
+
+    /// [MF] The end of a run where a number beyond 4 bytes goes to RETURN-CODE and its size is not told (HRCDRHCDIR5S), with the
+    /// condition for it where that is only known in the run.
+    fn return_code_beyond(&mut self, text: &str, s: &Rc<Tree>) -> Result<()> {
+        let at = key(&position(s));
+        let is_it = |b: &cobaltite_ir::Block| b.operations.iter().any(|(o, p)| matches!(o, Operation::Fail(t) if t == text) && key(p) == at);
+        let ir = self.ir;
+        let condition = ir.blocks.iter().find_map(|b| match &b.end {
+            End::Branch { condition, yes, .. } if is_it(&ir.blocks[*yes]) => Some(condition),
+            _ => None,
+        });
+        let text = crate::encoded::quoted_text(text);
+        let line = match condition {
+            Some(condition) => format!("if ({}) Cobol.fail({text});", self.test(condition, false)?.code),
+            None => format!("Cobol.fail({text});"),
+        };
+        self.method.line(line);
+        Ok(())
     }
 
     fn statement_itself(&mut self, s: &Rc<Tree>) -> Result<Reach> {
@@ -265,18 +291,23 @@ impl<'a> Translator<'a> {
                     // [MF] HOST-NUMMOVE: `check_moved` of the IR guards a MOVE of a numeric item of USAGE DISPLAY with a
                     // branch that fails when its characters are not a valid number (HRCDRHCDIR8U). A statement is
                     // translated from its syntax tree here, so the guard is written with the MOVE (`host_num_move_guard`).
-                    if self.program.settings_at(s).host_num_move && matches!(o, Operation::Fail(_)) {
+                    if self.program.settings_at(s).host_num_move && matches!(o, Operation::Fail(text) if !text.starts_with(cobaltite_ir::RETURN_CODE_BEYOND)) {
                         continue;
                     }
+                    self.declare_number_for_return_code(o)?;
                     self.operation(o, s)?;
                 }
             }
             "setStatement" | "declareStatement" | "allocateStatement" | "freeStatement" => {
                 for o in self.operations(s) {
+                    self.declare_number_for_return_code(o)?;
                     self.operation(o, s)?;
                 }
             }
             "displayStatement" => return self.display(s),
+            // [MF] HRLHLHPDF906, as a DISPLAY; what CHANGED keeps in the run unit is not in Java.
+            "exhibitStatement" if s.child_tokens().iter().any(|t| t.text().eq_ignore_ascii_case("CHANGED")) => return self.no("EXHIBIT CHANGED, not yet"),
+            "exhibitStatement" => return self.display(s),
             "initializeStatement" => self.initialize(s)?,
             "addStatement" | "subtractStatement" | "multiplyStatement" | "divideStatement" | "computeStatement" => {
                 return self.arithmetic(s);
@@ -376,6 +407,7 @@ impl<'a> Translator<'a> {
                 self.switches.insert(*number);
                 self.method.line(format!("CobolSwitches.on[{number}] = {on};"));
             }
+            Operation::Fail(text) if text.starts_with(cobaltite_ir::RETURN_CODE_BEYOND) => self.return_code_beyond(text, s)?,
             Operation::Point { to, at } => self.point(to, at)?,
             Operation::PointBy { pointer, by } => self.point_by(pointer, by)?,
             Operation::Allocate { size, first, pieces, to } => self.allocate(size, first.as_ref(), pieces, to)?,
@@ -386,6 +418,8 @@ impl<'a> Translator<'a> {
             Operation::Outside(what) => self.outside(what)?,
             // Of statements which have a translation of their own, or none.
             Operation::Count(..)
+            // `operations` leaves it out: `late_shares` has what it asks.
+            | Operation::Shares { .. }
             | Operation::CheckOccurrences { .. }
             | Operation::Compute { .. }
             | Operation::Divide { .. }
@@ -418,6 +452,7 @@ impl<'a> Translator<'a> {
             | Operation::SortUsing { .. }
             | Operation::SortRecords { .. }
             | Operation::SortGiving { .. }
+            | Operation::SortDeclared { .. }
             | Operation::SortEnd { .. }
             | Operation::SortTable { .. }
             | Operation::Release { .. }
@@ -587,7 +622,7 @@ impl<'a> Translator<'a> {
                 (true, true) => "errPrintln",
                 (true, false) => "errPrint",
             };
-            self.method.line(format!("Cobol.{method}({});", parts.join(" + ")));
+            self.method.line(format!("Cobol.{method}({});", crate::encoded::concatenated(&parts)));
         }
         Ok(Reach::Yes)
     }
@@ -884,8 +919,11 @@ impl<'a> Translator<'a> {
         let exact = if is_whole { None } else { self.exact_value(value, divides)? };
         let mut n = match exact {
             Some(n) => n,
-            None if is_whole && stores.iter().all(|t| floating_of(&t.to).is_none()) => self.number_for(value, decimals)?,
-            None => self.number(value)?,
+            None if is_whole && stores.iter().all(|t| floating_of(&t.to).is_none()) => {
+                let keeps_sign = stores.iter().any(|t| self.keeps_sign(&t.to));
+                self.computed_for(value, decimals, keeps_sign)?
+            }
+            None => self.number(value)?.without_sign_of_zero(),
         };
         if is_shared && n.literal.is_none() {
             let name = self.method.names.add("value");
@@ -925,13 +963,13 @@ impl<'a> Translator<'a> {
             t.set_value(value, stores)?;
             let same = t.value.as_ref().map(|n| Expression::Value(cobaltite_runtime::Form { integer: 0, decimals: n.scale }));
             let same = same.expect("just set");
-            for s in stores {
+            for (n, s) in stores.iter().enumerate() {
+                t.shares_late(n)?;
                 let with = s.with.as_ref();
                 // A single one has the value itself in it.
                 let values: Vec<_> = with.into_iter().chain((stores.len() == 1).then_some(value)).collect();
-                let divisors = with.map_or(Vec::new(), divisors);
-                let sized: Vec<_> = with.into_iter().collect();
-                t.unless_any_is_zero(&values, &divisors, &sized, |t| {
+                let own: Vec<_> = with.into_iter().collect();
+                t.unless_any_is_zero(&values, &own, &own, |t| {
                     let code = t.assignment(&s.to, with.unwrap_or(&same), s.rounded)?;
                     t.method.line(code + ";");
                     Ok(())
@@ -944,19 +982,19 @@ impl<'a> Translator<'a> {
     /// Where division by zero changes nothing: puts what computes these values
     /// into an `if` for what they divide by.
     fn unless_zero(&mut self, values: &[&Expression], write: impl FnOnce(&mut Self) -> Result<()>) -> Result<()> {
-        let divisors: Vec<_> = values.iter().flat_map(|e| divisors(e)).collect();
-        self.unless_any_is_zero(values, &divisors, values, write)
+        self.unless_any_is_zero(values, values, values, write)
     }
 
-    /// `sized`: those in which an intermediate result with too many digits changes nothing either, see
-    /// [`Translator::size_tests`].
+    /// `dividing`: those whose divisions by zero are looked for. `sized`: those in which an intermediate result with too many
+    /// digits changes nothing either, see [`Translator::size_tests`].
     fn unless_any_is_zero(
         &mut self,
         values: &[&Expression],
-        divisors: &[&Expression],
+        dividing: &[&Expression],
         sized: &[&Expression],
         write: impl FnOnce(&mut Self) -> Result<()>,
     ) -> Result<()> {
+        let divisors: Vec<_> = dividing.iter().flat_map(|e| divisors(e)).collect();
         // A negative number to a power with decimals is the same as division by zero.
         let has_powers = self.keeps_digits() && values.iter().any(|e| has_power(e));
         if !self.ir.rules.ignores_division_by_zero() {
@@ -1007,15 +1045,64 @@ impl<'a> Translator<'a> {
         }
         // If one of them is computed with others, then those come before it.
         let mut tests = Vec::new();
-        for d in divisors {
-            let d = self.testing_sizes(|t| t.number(d))?;
-            tests.push(compared_to_zero(&d, "!="));
-        }
+        self.zero_tests(dividing, false, "!=", &mut tests)?;
         if !tests.is_empty() {
             self.method.wrap(from, &format!("if ({})", tests.join(" && ")));
             self.refuse_otherwise();
         }
         Ok(())
+    }
+
+    /// The tests whether what these divide by is zero, joined with `||` for the operator `==` and with `&&` for `!=`. What is
+    /// computed before a division is read before its divisor is tested, as in `run`: characters which are no number end the
+    /// program then (error 163 of Micro Focus, HRRTRHRTSW0E), and are no size error.
+    fn zero_tests(&mut self, all: &[&Expression], in_functions: bool, operator: &str, out: &mut Vec<String>) -> Result<()> {
+        let mut steps = Vec::new();
+        all.iter().for_each(|e| find_steps(e, in_functions, &mut steps));
+        let last = steps.iter().rposition(|s| matches!(s, Step::Divisor(_))).map_or(0, |n| n + 1);
+        for step in &steps[..last] {
+            let test = match step {
+                Step::Read(p) => match self.read_test(p, operator)? {
+                    Some(test) if !out.contains(&test) => test,
+                    _ => continue,
+                },
+                Step::Divisor(d) => compared_to_zero(&self.testing_sizes(|t| t.number(d))?, operator),
+            };
+            out.push(test);
+        }
+        Ok(())
+    }
+
+    /// The same for DIVIDE with REMAINDER, whose divisor `b` is `divisor`.
+    fn dividend_and_zero(&mut self, a: &Expression, b: &Expression, divisor: &Num, operator: &str) -> Result<String> {
+        let mut steps = Vec::new();
+        find_steps(a, false, &mut steps);
+        let mut tests = Vec::new();
+        // One with a function is computed before (`held`).
+        for step in steps.iter().filter(|_| !has_function_to_call_once(a) && !has_function_to_call_once(b)) {
+            let Step::Read(p) = step else { continue };
+            tests.extend(self.read_test(p, operator)?);
+        }
+        tests.push(compared_to_zero(divisor, operator));
+        Ok(tests.join(if operator == "==" { " || " } else { " && " }))
+    }
+
+    /// A test which reads an item and changes nothing in the result of the others, if its characters need not be a number and
+    /// end the program then.
+    fn read_test(&mut self, p: &Place, operator: &str) -> Result<Option<String>> {
+        // By their last four bits all characters are digits (GnuCOBOL); the bytes of a packed number need not be one there either.
+        let reads_all = self.world.run[self.id].invalid_zoned == cobaltite_runtime::InvalidZoned::LowFourBits;
+        let can_end = number_of(p).is_some_and(|n| match n.repr {
+            Repr::Zoned(_) | Repr::National(_) => !reads_all,
+            Repr::Packed | Repr::UnsignedPacked | Repr::Decimal => true,
+            _ => false,
+        });
+        if !can_end {
+            return Ok(None);
+        }
+        let path = self.path(p)?;
+        // A field has a number in any case.
+        Ok(path.ends_with(')').then(|| format!("{}Cobol.isRead({path})", if operator == "==" { "!" } else { "" })))
     }
 
     /// Whether there is a `catch` around it for division by zero.
@@ -1076,13 +1163,9 @@ impl<'a> Translator<'a> {
         if !per_store {
             self.testing_sizes(|t| t.set_value(value, stores))?;
         }
-        let mut first = Vec::new();
-        find_divisors(value, !is_exact, &mut first);
         let mut tests = Vec::new();
-        for d in if per_store { first } else { divisors } {
-            let d = self.testing_sizes(|t| t.number(d))?;
-            tests.push(compared_to_zero(&d, "=="));
-        }
+        let dividing: Vec<&Expression> = if per_store { vec![value] } else { all().collect() };
+        self.zero_tests(&dividing, !is_exact, "==", &mut tests)?;
         self.size_tests(value, None, &mut tests)?;
         if !per_store {
             let bound = self.value_bound();
@@ -1126,17 +1209,11 @@ impl<'a> Translator<'a> {
         if per_store {
             self.testing_sizes(|t| t.set_value(value, stores))?;
         }
-        for t in stores {
-            let mut own = Vec::new();
-            if let Some(with) = t.with.as_ref().filter(|_| per_store) {
-                find_divisors(with, !is_exact, &mut own);
-            }
+        for (n, t) in stores.iter().enumerate() {
+            self.shares_late(n)?;
             let mut zero = Vec::new();
-            for d in own {
-                let d = self.testing_sizes(|t| t.number(d))?;
-                zero.push(compared_to_zero(&d, "=="));
-            }
             if let Some(with) = t.with.as_ref().filter(|_| per_store) {
+                self.zero_tests(&[with], !is_exact, "==", &mut zero)?;
                 let bound = self.value_bound();
                 self.size_tests(with, bound, &mut zero)?;
             }
@@ -1207,7 +1284,8 @@ impl<'a> Translator<'a> {
         let done = self.attempt(&flag, |t| {
             t.set_value(value, stores)?;
             let same = Expression::Value(cobaltite_runtime::Form { integer: 0, decimals: 0 });
-            for one in stores {
+            for (n, one) in stores.iter().enumerate() {
+                t.shares_late(n)?;
                 let store = |t: &mut Self| {
                     let (test, store) = t.checked_store(one, &same, s)?;
                     t.method.open(&format!("if ({test})"));
@@ -1255,7 +1333,8 @@ impl<'a> Translator<'a> {
             },
             _ => return unsupported(s),
         } + t.rounded as u32;
-        let value = self.number_for(t.with.as_ref().unwrap_or(same), decimals)?;
+        let keeps_sign = self.keeps_sign(&t.to);
+        let value = self.computed_for(t.with.as_ref().unwrap_or(same), decimals, keeps_sign)?;
         self.checked_value(value, &t.to, t.rounded, s)
     }
 
@@ -1268,7 +1347,7 @@ impl<'a> Translator<'a> {
             let Some(decimals) = self.edited_decimals(to) else { return unsupported(s) };
             let picture = self.program.items[description_of(self.program, to.item.expect("an edited item"))].picture.as_ref();
             let digits = picture.map_or(0, |p| p.digits as i32 - p.scale);
-            let value = value.with_scale(decimals, rounded);
+            let value = value.cut(decimals, rounded, self.keeps_sign(to));
             let name = self.method.names.add("result");
             self.method.line(format!("{} {name} = {};", value.kind.name(), value.code));
             let test = format!("Cobol.fits({name}, {digits})");
@@ -1281,7 +1360,7 @@ impl<'a> Translator<'a> {
             // With P in the picture: only the digits are kept, and these have to fit.
             let digits = storage(n);
             let Some((kind, max)) = self.field_type_of(&digits, to) else { return unsupported(s) };
-            let value = shifted(value, n.scale).with_scale(0, rounded);
+            let value = shifted(value, n.scale).cut(0, rounded, self.keeps_sign(to));
             let name = self.method.names.add("result");
             self.method.line(format!("{} {name} = {};", value.kind.name(), value.code));
             let test = format!("Cobol.fits({name}, {})", digits.digits);
@@ -1290,7 +1369,7 @@ impl<'a> Translator<'a> {
             return Ok((test, store));
         }
         let Some((_, max)) = self.field_type_of(&n, to) else { return unsupported(s) };
-        let value = value.with_scale(n.scale as u32, rounded);
+        let value = value.cut(n.scale as u32, rounded, self.keeps_sign(to));
         let name = self.method.names.add("result");
         self.method.line(format!("{} {name} = {};", value.kind.name(), value.code));
         let test = format!("Cobol.fits({name}, {})", n.digits as i32 - n.scale);
@@ -1324,16 +1403,25 @@ impl<'a> Translator<'a> {
         let skips_zero = flag.is_none() && self.ir.rules.ignores_division_by_zero() && !is_not_zero(b);
         match &flag {
             Some(f) => {
-                self.method.line(format!("boolean {f} = {};", compared_to_zero(&y, "==")));
+                let tests = self.dividend_and_zero(a, b, &y, "==")?;
+                self.method.line(format!("boolean {f} = {tests};"));
                 self.method.open(&format!("if (!{f})"));
             }
-            None if skips_zero => self.method.open(&format!("if ({})", compared_to_zero(&y, "!="))),
+            None if skips_zero => {
+                let tests = self.dividend_and_zero(a, b, &y, "!=")?;
+                self.method.open(&format!("if ({tests})"));
+            }
             None => {}
         }
         let rounded = quotient.rounded;
         let [all, exact, rest_name] = ["quotient", "exactQuotient", "remainder"].map(|n| self.method.names.add(n));
         let (big_x, big_y) = (x.big(), y.big());
-        self.method.line(format!("BigDecimal {all} = {big_x}.divide({big_y}, {}, RoundingMode.DOWN);", scale + rounded as u32));
+        let negative = x.can_be_negative || y.can_be_negative;
+        let code = match negative && self.keeps_sign(&quotient.to) {
+            true => format!("Cobol.cutQuotient({}, {}, {})", x.argument(), y.argument(), scale + rounded as u32),
+            false => format!("{big_x}.divide({big_y}, {}, RoundingMode.DOWN)", scale + rounded as u32),
+        };
+        self.method.line(format!("BigDecimal {all} = {code};"));
         // With P in its PICTURE the item has none of the last digits of the quotient, and the remainder is that of what it has.
         let exact = if rounded || own_scale < 0 {
             self.method.line(format!("BigDecimal {exact} = {big_x}.divide({big_y}, {own_scale}, RoundingMode.DOWN);"));
@@ -1343,14 +1431,14 @@ impl<'a> Translator<'a> {
         };
         let exact = self.quotient_for_remainder(&exact, &quotient.to);
         self.method.line(format!("BigDecimal {rest_name} = {big_x}.subtract({exact}.multiply({big_y}));"));
-        let negative = x.can_be_negative || y.can_be_negative;
         let max = without(x.max.saturating_mul(crate::numbers::power(y.scale + scale + rounded as u32)), x.scale);
         let quotient_value = Num::new(all, PRIMARY, Type::Big, max, scale + rounded as u32, negative);
         let rest_scale = x.scale.max(y.scale + scale);
         let rest_max = y.max.saturating_mul(crate::numbers::power(rest_scale - y.scale - scale + own_scale.min(0).unsigned_abs()));
         let rest_value = Num::new(rest_name, PRIMARY, Type::Big, rest_max, rest_scale, x.can_be_negative);
         let Some(f) = flag else {
-            for (value, place, rounded) in [(quotient_value, &quotient.to, rounded), (rest_value, rest, false)] {
+            for (n, (value, place, rounded)) in [(quotient_value, &quotient.to, rounded), (rest_value, rest, false)].into_iter().enumerate() {
+                self.shares_late(n)?;
                 let target = self.path(place)?;
                 let code = self.stored_any(value, place, rounded)?;
                 self.method.line(assigned(&target, &code) + ";");
@@ -1361,12 +1449,14 @@ impl<'a> Translator<'a> {
             }
             return Ok(Reach::Yes);
         };
+        self.shares_late(0)?;
         let (test, store) = self.checked_value(quotient_value, &quotient.to, rounded, s)?;
         self.fits_or(&test, &store, &f);
         let is_exact = self.ir.rules.is_exact();
         if !is_exact {
             self.method.open(&format!("if (!{f})"));
         }
+        self.shares_late(1)?;
         let (test, store) = self.checked_value(rest_value, rest, false, s)?;
         self.fits_or(&test, &store, &f);
         if !is_exact {
@@ -1383,14 +1473,14 @@ impl<'a> Translator<'a> {
             return self.stored(value, to, rounded);
         }
         let Some(decimals) = self.edited_decimals(to) else { return self.no(format!("the PICTURE of {}", to.name)) };
-        let value = if rounded { value.with_scale(decimals, true) } else { value };
+        let value = if rounded { value.cut(decimals, true, self.keeps_sign(to)) } else { value };
         Ok(self.edited(value, to))
     }
 
     /// The quotient with which the remainder is computed: as its item has it, with its digits and
     /// its sign or none, where `run.remainder` says so.
     fn quotient_for_remainder(&self, exact: &str, quotient: &Place) -> String {
-        if !self.ir.rules.remainder_of_stored_quotient {
+        if !self.ir.rules.remainder_of_stored_quotient() {
             return exact.to_string();
         }
         let (digits, signed) = cobaltite_runtime::statements::stored_quotient(&quotient.kind);
@@ -1399,11 +1489,9 @@ impl<'a> Translator<'a> {
         format!("{value}.remainder(BigDecimal.TEN.pow({before_point}))")
     }
 
-    /// The decimals of a quotient, which may be numeric-edited; below zero with P in its PICTURE, but not where intermediate
-    /// results have limits: there the quotient for the remainder is one of them (`limited_division` of cobaltite-runtime).
+    /// The decimals of a quotient, which may be numeric-edited; below zero with P in its PICTURE.
     fn quotient_scale(&self, quotient: &Place) -> Result<i32> {
         match number_of(quotient) {
-            Some(q) if !self.keeps_digits() => Ok(q.scale.max(0)),
             Some(q) => Ok(q.scale),
             None => match self.edited_decimals(quotient) {
                 Some(decimals) if floating_of(quotient).is_none() => Ok(decimals as i32),
@@ -1434,7 +1522,8 @@ impl<'a> Translator<'a> {
         let from = self.method.lines.len();
         self.divide_numbers((a, b), (dividend, divisor.clone()), quotient, rest)?;
         if self.ir.rules.ignores_division_by_zero() && !is_not_zero(b) {
-            self.method.wrap(from, &format!("if ({})", compared_to_zero(&divisor, "!=")));
+            let tests = self.dividend_and_zero(a, b, &divisor, "!=")?;
+            self.method.wrap(from, &format!("if ({tests})"));
             self.refuse_otherwise();
         }
         Ok(())
@@ -1479,8 +1568,13 @@ impl<'a> Translator<'a> {
         let is_shared = quotient.item.is_some_and(|i| self.is_viewed(i)) && sources.iter().any(|s| self.can_touch(s, quotient));
         let (a, b) = (dividend, divisor);
         let negative = a.can_be_negative || b.can_be_negative;
-        let stored = self.ir.rules.remainder_of_stored_quotient;
-        if a.kind < Type::Big && b.kind < Type::Big && number_of(quotient).is_some_and(|q| q.scale == 0) && !stored {
+        let stored = self.ir.rules.remainder_of_stored_quotient();
+        let keeps_sign = negative && self.keeps_sign(quotient);
+        // Between the two there can be a check of the remainder's place.
+        let is_late = !self.late_shares.is_empty();
+        // javac refuses a division by the literal zero (`-Xlint:divzero`), also where a test keeps control from it.
+        let is_zero = b.literal.is_some_and(|n| n.is_zero());
+        if a.kind < Type::Big && b.kind < Type::Big && !is_zero && number_of(quotient).is_some_and(|q| q.scale == 0) && !stored && !keeps_sign {
             let kind = a.kind.max(b.kind);
             let code = |sign| format!("{} {sign} {}", a.at(1), b.at(2));
             let quotient_value = Num::new(code('/'), 1, kind, a.max, 0, negative);
@@ -1488,11 +1582,13 @@ impl<'a> Translator<'a> {
             let (target, rest_target) = (self.path(quotient)?, self.path(rest)?);
             let quotient_code = self.stored(quotient_value, quotient, false)?;
             // It may be one of the numbers.
-            if a.code.contains(&target) || b.code.contains(&target) || is_shared {
+            if a.code.contains(&target) || b.code.contains(&target) || is_shared || is_late {
                 let name = self.method.names.add("remainder");
                 self.method.line(format!("{} {name} = {};", kind.name(), rest_value.code));
                 let rest_value = Num { code: name, precedence: PRIMARY, ..rest_value };
+                self.shares_late(0)?;
                 self.method.line(assigned(&target, &quotient_code) + ";");
+                self.shares_late(1)?;
                 let code = self.stored_any(rest_value, rest, false)?;
                 self.method.line(assigned(&rest_target, &code) + ";");
             } else {
@@ -1504,7 +1600,11 @@ impl<'a> Translator<'a> {
         }
         let names = ["quotient", "remainder"].map(|n| self.method.names.add(n));
         let max = without(a.max.saturating_mul(crate::numbers::power(b.scale + scale)), a.scale);
-        self.method.line(format!("BigDecimal {} = {}.divide({}, {scale}, RoundingMode.DOWN);", names[0], a.big(), b.big()));
+        let code = match keeps_sign {
+            true => format!("Cobol.cutQuotient({}, {}, {scale})", a.argument(), b.argument()),
+            false => format!("{}.divide({}, {scale}, RoundingMode.DOWN)", a.big(), b.big()),
+        };
+        self.method.line(format!("BigDecimal {} = {code};", names[0]));
         let mut exact = names[0].clone();
         if own_scale < 0 {
             // With P in its PICTURE the item has none of the last digits.
@@ -1518,7 +1618,8 @@ impl<'a> Translator<'a> {
         let rest_scale = a.scale.max(b.scale + scale);
         let rest_max = b.max.saturating_mul(crate::numbers::power(rest_scale - b.scale - scale + own_scale.min(0).unsigned_abs()));
         let rest_value = Num::new(names[1].clone(), PRIMARY, Type::Big, rest_max, rest_scale, a.can_be_negative);
-        for (value, place) in [(quotient_value, quotient), (rest_value, rest)] {
+        for (n, (value, place)) in [(quotient_value, quotient), (rest_value, rest)].into_iter().enumerate() {
+            self.shares_late(n)?;
             let target = self.path(place)?;
             let code = self.stored_any(value, place, false)?;
             self.method.line(assigned(&target, &code) + ";");
@@ -1630,7 +1731,7 @@ impl<'a> Translator<'a> {
                     }
                     // It was written before, at the place of the statement.
                     for p in cobaltite_ir::undefined::condition_uses(first) {
-                        crate::lines::subscripts(t.method.lines.current, p);
+                        crate::lines::subscripts(t.method.lines.current, p, &t.ir.files);
                     }
                     for line in t.check_places(&cobaltite_ir::undefined::condition_uses(first))? {
                         t.method.line(line);
@@ -2180,6 +2281,16 @@ impl<'a> Translator<'a> {
     /// Also tells whether the item is only a variable of the loop.
     fn varying(&mut self, v: &Rc<Tree>, s: &Rc<Tree>) -> Result<(Varying, bool)> {
         self.position = position(v);
+        // [MF] Where the size of RETURN-CODE is not told, a value beyond 4 bytes ends the run in each round
+        // (HRCDRHCDIR5S): the values go to a number of their own, from which RETURN-CODE gets them.
+        let untold = self.operations(v).into_iter().find_map(|o| match o {
+            Operation::Fail(text) if text.starts_with(cobaltite_ir::RETURN_CODE_BEYOND) => Some(crate::encoded::quoted_text(text)),
+            _ => None,
+        });
+        let return_code = self.operations(v).into_iter().find_map(|o| match o {
+            Operation::Move { from: Operand::Item(p), to } if p.name == cobaltite_ir::RETURN_CODE_NUMBER => to.first(),
+            _ => None,
+        });
         let mut operations = self.operations(v).into_iter().filter_map(|o| match o {
             Operation::Compute { value, stores, .. } => Some((value, stores.first()?)),
             _ => None,
@@ -2188,11 +2299,12 @@ impl<'a> Translator<'a> {
         let (Some((from, target)), Some((step, _))) = (operations.next(), operations.find(|o| is_step(o.0))) else {
             return unsupported(v);
         };
-        let target = &target.to;
+        let target = return_code.unwrap_or(&target.to);
         // The interpreter checks what FROM and BY use in each round, which Java does not.
         let item = format!("{target:?}");
+        let ir = self.ir;
         let used: Vec<&Place> =
-            self.operations(v).into_iter().flat_map(cobaltite_ir::undefined::uses).filter(|p| format!("{p:?}") != item).collect();
+            self.operations(v).into_iter().flat_map(|o| cobaltite_ir::undefined::uses(ir, o)).filter(|p| format!("{p:?}") != item).collect();
         if !self.check_places(&used)?.is_empty() {
             return self.no("PERFORM VARYING with an item which a shorter record can leave undefined");
         }
@@ -2202,17 +2314,21 @@ impl<'a> Translator<'a> {
         let is_local = is_variable && v.child_named("identifier").is_some_and(|i| {
             self.defined_in(&i).iter().any(|d| self.fields.locals.contains(d))
         });
-        let assigned = self.assignment(target, from, false)?;
+        let assigned = match &untold {
+            Some(why) => self.checked_return_code(target, from, why)?,
+            None => self.assignment(target, from, false)?,
+        };
         let mut reset = assigned.clone();
         if is_local {
             let kind = self.format_of(target).and_then(|n| n.java(target.size)).unwrap_or("int");
             reset = format!("{kind} {reset}");
         }
-        // As the loop goes on the item is not more than this.
+        // As the loop goes on the item is not more than this. It can be far less, where a sum in 4 bytes is not enough to tell
+        // that it does not fit in them.
         let path = self.path(target)?;
         let limit = match until {
             Condition::Numbers(Expression::Item(p), Relation::Greater | Relation::GreaterOrEqual, limit)
-                if self.path(p)? == path && !self.is_set_in_loop(target, s, v) =>
+                if untold.is_none() && self.path(p)? == path && !self.is_set_in_loop(target, s, v) =>
             {
                 let limit = self.number(limit)?;
                 (limit.scale == 0).then_some(limit.max)
@@ -2220,10 +2336,20 @@ impl<'a> Translator<'a> {
             _ => None,
         };
         self.limit = limit.map(|l| (path, l));
-        let step = self.assignment(target, step, false);
+        let step = match &untold {
+            Some(why) => self.checked_return_code(target, step, why),
+            None => self.assignment(target, step, false),
+        };
         self.limit = None;
         let go_on = self.go_on(until)?;
         Ok((Varying { reset, assigned, step: step?, go_on }, is_local))
+    }
+
+    /// [MF] RETURN-CODE gets a value in a loop, or the run ends with the text `why` where that does not fit in 4 bytes.
+    fn checked_return_code(&mut self, to: &Place, value: &Expression, why: &str) -> Result<String> {
+        let path = self.path(to)?;
+        let value = self.number_for(value, 0)?.with_scale(0, false);
+        Ok(assigned(&path, &format!("Cobol.inFourBytes({}, {why})", value.code)))
     }
 
     /// Whether something else than the loop itself can set its item.
@@ -2409,6 +2535,39 @@ fn find_divisors<'e>(e: &'e Expression, in_functions: bool, out: &mut Vec<&'e Ex
             out.extend(numbers().nth(1).filter(|e| divides && !is_not_zero(e)));
         }
         _ => {}
+    }
+}
+
+/// What a computation does, in its order, as far as it can end it.
+enum Step<'e> {
+    Read(&'e Place),
+    Divisor(&'e Expression),
+}
+
+/// The items which it reads, and what can be zero as in [`find_divisors`], in the order in which `run` computes them.
+fn find_steps<'e>(e: &'e Expression, in_functions: bool, out: &mut Vec<Step<'e>>) {
+    match e {
+        Expression::Negate(e) => find_steps(e, in_functions, out),
+        Expression::Binary { operator, left, right, .. } => {
+            find_steps(left, in_functions, out);
+            let before = out.len();
+            find_steps(right, in_functions, out);
+            if *operator == Operator::Divide && !is_not_zero(right) {
+                // The test of the divisor reads it.
+                if out[before..].iter().all(|s| matches!(s, Step::Read(_))) {
+                    out.truncate(before);
+                }
+                out.push(Step::Divisor(right));
+            }
+        }
+        Expression::Function(f) => {
+            let numbers = || f.numbers.iter().filter_map(|n| if let Given::One(e) = n { Some(e) } else { None });
+            numbers().for_each(|e| find_steps(e, in_functions, out));
+            let divides = in_functions && matches!(f.function, NumberFunction::Modulo | NumberFunction::Remainder);
+            out.extend(numbers().nth(1).filter(|e| divides && !is_not_zero(e)).map(Step::Divisor));
+        }
+        Expression::Item(p) => out.push(Step::Read(p)),
+        Expression::Number(_) | Expression::Float(_) | Expression::Value(_) => {}
     }
 }
 

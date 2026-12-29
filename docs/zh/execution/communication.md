@@ -310,6 +310,7 @@ mode = "ibm-mq"
 | MQGMO（q096710_、q096715_） | 1 到 4（72、80、100、112 字节） | 不是 MQHM_NONE 的 MsgHandle |
 | MQCNO（q095410_） | 1（StrucId、Version、Options） | 2 到 5：指针，而且 SecurityParmsPtr 所指的 MQCSP 在 Reserved2 之后没有 COBOL 声明（q095610_、q095615_）；6 到 8：页面上没有 PIC |
 
+- MQOD 和 MQPMO 的版本 1 在第一个指针之前结束，所以对 Micro Focus，程序执行 `MQOPEN`、`MQPUT` 和 `MQPUT1` 不需要 `platform`（[指南](../using/directives.md#指针和-return-code-的大小)）。
 - `PIC X(n)` 字段原样传递。整数字段按程序在该位置声明的二进制项读取（BINARY 高位字节在前，COMP-5 按机器的字节序），作为本机的 MQLONG 或 MQINT64 交给 C 客户端。调用之后再以同样方式交回程序。没有页面说明 MQI 从 COBOL 取什么字节序（[evidence.md](../evidence/cics-mq.md#ibm-mq-structures)）。
 - 程序在该位置没有声明同样大小的二进制项，或声明了两个字节序不同的项，该字段会被拒绝；不是接受的版本的 Version 也被拒绝。
 - MQGET 只把消息的字节放进 Buffer，最多 BufferLength 个；Buffer 的其余部分保持原样。BufferLength 比 Buffer 长时拒绝。C 客户端给出负的 DataLength 时，运行以错误结束。

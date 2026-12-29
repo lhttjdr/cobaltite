@@ -190,21 +190,32 @@ fn returning_an_item_which_was_not_set() {
     check_groups_by("unset-not", &groups, &[], Dialect::Ibm);
 }
 
-/// The numbers of LINAGE are read by OPEN and WRITE (HRLHLHPDF40E), in the order LINAGE, FOOTING, TOP, BOTTOM: the first
-/// which is no number ends the run, before the state of the file does.
+/// The numbers of LINAGE are read by OPEN OUTPUT and by a WRITE which goes to the next page (HRLHLHPDF40E), in the order LINAGE, FOOTING,
+/// TOP, BOTTOM: the first which is no number ends the run. A WRITE to a file which is not open has status 48, as no page begins.
 #[test]
 fn linage_without_a_valid_number_hrlhlhpdf40e() {
     let source = |name: &str, statements: &str| {
-        with_files(name, &format!("SELECT F ASSIGN TO '{}/linage-{name}'.", env!("CARGO_TARGET_TMPDIR")), "FD F LINAGE IS A LINES WITH FOOTING AT B LINES AT TOP C LINES AT BOTTOM D.\n01 R PIC X(4).", "01 A PIC 99.\n01 B PIC 99.\n01 C PIC 99.\n01 D PIC 99.", statements)
+        with_files(name, &format!("SELECT F ASSIGN TO '{}/linage-{name}' FILE STATUS S.", env!("CARGO_TARGET_TMPDIR")), "FD F LINAGE IS A LINES WITH FOOTING AT B LINES AT TOP C LINES AT BOTTOM D.\n01 R PIC X(4).", "01 A PIC 99.\n01 B PIC 99.\n01 C PIC 99.\n01 D PIC 99.\n01 S PIC XX.\n01 X PIC XX VALUE 'ab'.\n01 XN REDEFINES X PIC 99.", statements)
     };
     for (i, (statements, name)) in [
-        ("DISPLAY 'in' WRITE R. STOP RUN.", "A"),
+        ("DISPLAY 'in' OPEN OUTPUT F. STOP RUN.", "A"),
         ("DISPLAY 'in' MOVE 9 TO A. OPEN OUTPUT F. STOP RUN.", "B"),
         ("DISPLAY 'in' MOVE 9 TO A B. OPEN OUTPUT F. STOP RUN.", "C"),
         ("DISPLAY 'in' MOVE 9 TO A B. MOVE 0 TO C. OPEN OUTPUT F. STOP RUN.", "D"),
     ].into_iter().enumerate() {
         ends_with_texts(&format!("linage-{i}"), &[source(&format!("LINAGE{i}"), statements)], Dialect::Ibm, "in\n", &format!("{name} does not have a valid number in it"), "is not a number");
     }
+    let of_xn = |name: &str, statements: &str| source(name, statements).replace("LINAGE IS A", "LINAGE IS XN");
+    let opened = "MOVE '03' TO X. MOVE 2 TO B. MOVE 0 TO C D. OPEN OUTPUT F. MOVE 'ab' TO X. WRITE R. WRITE R. DISPLAY 'in' S.";
+    for (i, turns) in ["WRITE R", "WRITE R AFTER ADVANCING PAGE", "WRITE R AFTER ADVANCING B LINES"].into_iter().enumerate() {
+        let program = of_xn(&format!("LINAGEN{i}"), &format!("{opened} {turns}. DISPLAY 'on'. STOP RUN."));
+        ends_with_texts(&format!("linage-next-{i}"), &[program], Dialect::Ibm, "in00\n", "XN does not have a valid number in it", "is not a number");
+    }
+    let goes_on = [source("LINAGENO", "WRITE R. DISPLAY S. STOP RUN."), of_xn("LINAGEON", &format!("{opened} WRITE R AFTER ADVANCING 0 LINES. DISPLAY S. CLOSE F. STOP RUN."))];
+    for (program, shown) in goes_on.iter().zip(["48\n", "in00\n00\n"]) {
+        assert_eq!(interpreted_by(&[program.clone()], Dialect::Ibm), shown);
+    }
+    check_groups_by("linage-stays", &goes_on.map(|p| vec![p]), &[], Dialect::Ibm);
 }
 
 /// USE FOR DEBUGGING which is wrong is refused before anything is executed, with the words of `cobaltite run`, though Java leaves out

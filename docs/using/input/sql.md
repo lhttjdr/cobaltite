@@ -47,7 +47,7 @@ With Pro\*COBOL, after a `PREPARE` whose answer is an error, `EXECUTE`, `DESCRIB
 
 With `rows`, `sqlcode` is 0 if it is not there. A row has a value for each host variable, for a
 structure one for each item in it. Tables get one row in each occurrence. `{ null = true }` needs an indicator, and leaves the variable as
-it was. These can be there as well:
+it was. For the host tables of Pro*COBOL `rows` and a negative `sqlcode` are an error in a row: the rows before it are given, and `SQLERRD(3)` counts them (10.2, 7-6, 8-8). These can be there as well:
 
 - `sqlstate`: without it `00000` or `02000` for 0 and "not found". For any other `SQLCODE` it is
   an error if it is not there, and one of the programs uses `SQLSTATE`. Any name of its storage counts: a
@@ -141,6 +141,7 @@ These fields can be not known:
 | Pro*COBOL | `SQLERRMC`, `SQLERRML` | ORA-01405 of the releases for which no manual gives the text (`USQ017`) |
 | Pro*COBOL | `SQLERRD(5)` | the cases of `USQ076` |
 | Pro*COBOL | `SQLSTATE`, `SQLWARN` | [a block which gives a longer text](#texts-which-a-block-gives) |
+| Pro*COBOL | `SQLWARN`, `SQLSTATE` | the cases of `USQ115`, as UPDATE and DELETE without WHERE ([flags which are not known](sqlca.md#flags-which-are-not-known)) |
 | OpenESQL through ODBC | `SQLSTATE` | an error of OpenESQL itself, as -19701 (hqm1742952528237), and +1 after rows which a dynamic statement discarded (ezh1742952515167) |
 | OpenESQL through ODBC | `SQLERRMC`, `SQLERRML` | -19701 and -19702 (`USQ059`), and a value which was cut (`USQ083`) |
 
@@ -218,7 +219,7 @@ A program of Pro*COBOL which looks at `SQLERRD(3)` after a statement which faile
 the program looks at SQLERRD(3) after DELETE FROM ORDERS WHERE ID = :ORDER-ID, which failed with SQLCODE -942, after which the guide calls it undefined
 ```
 
-- Not after an error of an `INSERT`, `UPDATE`, `DELETE`, `FETCH` or `SELECT INTO` with host tables: it has the rows before that of the error, for `FETCH` with those of the fetches before (7-6), and the host tables have these rows. With answers, `row-count` gives the number, or else the `rows` which the answer has with its error; without both the field is not known. A block of PL/SQL with a host table, also a prepared one, is no such statement, nor is a `FETCH` of a closed cursor, where `USQ077` accepts that: the end is that of `USQ118`.
+- Not after an error of an `INSERT`, `UPDATE`, `DELETE`, `FETCH` or `SELECT INTO` with host tables: it has the rows before that of the error, for `FETCH` with those of the fetches before (7-6), and the host tables have these rows. With answers, `row-count` gives the number, or else the `rows` which the answer has with its error; without both the field is not known. Only the answer to a `SELECT INTO` or a `FETCH` into host tables can have both rows and an error: the program stops at any other statement which gets such an answer, also at a `FETCH` without host tables or into a descriptor. A block of PL/SQL with a host table, also a prepared one, is no such statement, nor is a `FETCH` of a closed cursor, where `USQ077` accepts that: the end is that of `USQ118`.
 - After `CALL`, `CREATE MATERIALIZED VIEW ... AS SELECT` and `EXPLAIN PLAN` which end well the guide does not tell which rows count. The end is the same, with the code `USQ119`.
 - After `CREATE TABLE ... AS SELECT` it has the rows processed (README of Pro*COBOL 10.1 and 11.1, bug 414298, corrected in 8.1.5; releases before did not update the field). The README tells it of `EXECUTE IMMEDIATE`; that the statement itself does the same is our conclusion. `row-count` of the answer gives them, for every release, also those before 8.1.5. The library of the database does not tell them, so the field is not known with a database, and no option accepts a value. With a database `PREPARE` executes such a statement (9-4), so this holds after the `PREPARE`; its `EXECUTE` executes nothing and gives 0.
 - `run`, Java and compiled programs end where the program looks at the field, also in a copy of the SQLCA and in a program which got it with CALL. The next statement which ends well gives it a value again.
@@ -335,6 +336,35 @@ Not checked, and why:
 
 MAXLITERAL in the program counts once, before the first EXEC SQL statement: "Otherwise, Pro*COBOL issues a warning message, ignores the extra or misplaced EXEC ORACLE statement" (14.7.31, GUID-EF5CB1FC). Strict mode reports such a statement; it changes nothing when the program runs.
 
+## Binary host variables of more than 8 bytes without Pro*COBOL
+
+Without the options of Pro*COBOL and the directive `SQL` of OpenESQL, a binary host variable of more than 8 bytes is refused before anything runs, as no precompiler which the SQL can be for takes one. This is for programs of Micro Focus, whose binary items have more than 8 bytes with 19 digits or more or with `X(9)` or more.
+
+- Old and new:
+
+  | Program | Old | New |
+  | --- | --- | --- |
+  | `EXEC SQL` with a host variable such as `PIC S9(19) COMP-5` or `PIC X(9) COMP-X`, without the options of a precompiler | ran, with the number in all bytes of the item | refused before the run |
+  | The same with `PIC S9(18) COMP-5` or `COMP-3` | runs | runs |
+
+- The message is `… is a binary item of 9 bytes, as none of the precompilers it can be for takes an integer of more than 8 bytes: Db2 …, OpenESQL … and Pro*COBOL …`. With HiRDB it says that no manual at hand gives an integer of more than 8 bytes for it.
+- What to do: give the program the options of the precompiler it is written for ([Pro*COBOL](README.md), [OpenESQL](openesql.md)), which have the same limit, or take a packed item as the host variable and move it:
+
+```cobol
+01 HOST-BIG PIC S9(19) COMP-3.
+01 BIG PIC S9(19) COMP-5.
+PROCEDURE DIVISION.
+    EXEC SQL SELECT TOTAL INTO :HOST-BIG FROM T END-EXEC.
+    MOVE HOST-BIG TO BIG.
+    IF BIG = 1234567890123456789 DISPLAY 'SAME'.
+```
+
+- Evidence:
+  - Db2 has `S9(4)`, `S9(9)` and `S9(18)` as the only binary integers (Db2 12 Application Programming and SQL Guide, SC27-8845-02, p. 328). `COMP-3` is DECIMAL, of up to 31 digits (p. 354 and 355).
+  - The largest integer of OpenESQL, BIGINT, has 8 bytes (BKDBDBDTYPS008), as has that of Pro*COBOL (10.2, 4-5).
+  - The manual of HiRDB [could not be read](../../evidence/sql.md#hirdb-binary-host-variables).
+- Tests: `binary_items_of_more_than_8_bytes_refused_without_a_precompiler_sc27_8845_p328` and, for the example, `guide_of_binary_items_of_more_than_8_bytes_without_pro_cobol_sc27_8845_p354`.
+
 ## Numbers in binary host variables of Pro*COBOL
 
 A number goes into a COMP-5 host variable if its bytes hold it, whatever its PICTURE is: `PIC S9(4) COMP-5` takes -32768 to 32767, `S9(9)` what 4 bytes hold and `S9(18)` what 8 bytes hold, with the rules of Micro Focus as with those of IBM.
@@ -351,7 +381,7 @@ A number goes into a COMP-5 host variable if its bytes hold it, whatever its PIC
   - COMP-5 of Micro Focus holds a number up to the largest for which its storage has space; the 9s only decide a size error (HRLHLHCLANU943, gor1gbCfj_mv7KpGDb7mTQ). NOTRUNC does the same for COMP (HRCDRHCDIR73).
 - A binary item of more than 8 bytes, as Micro Focus has with 19 digits or more, `X(9)` or `COMP-5 (16)`, is refused as a host variable: INTEGER has 2, 4 or 8 bytes (10.2, 4-5; test `binary_items_of_more_than_8_bytes_refused_4_5`). So is one to which `EXEC SQL VAR` gives `INTEGER` or `UNSIGNED`; with `RAW` its bytes go as they are (test `binary_items_of_more_than_8_bytes_in_groups_and_with_var_4_5`).
 - It holds for SELECT INTO, FETCH, tables, groups, indicators, descriptors, blocks and CALL.
-- A number beyond the bytes is refused; Oracle gives SQLSTATE 22003 then (4-31, Table 8-4 on 8-24), which an answer can give with `sqlcode` and `sqlstate`.
+- A number beyond the bytes is ORA-01455, SQLSTATE 22003 (4-31, Table 8-4 on 8-24): see [Numbers](sqlca.md#numbers).
 - An item without a sign takes the numbers of an unsigned integer in 2 and 4 bytes, with the rules of every compiler: "unsigned comp will be treated as a 2 or 4 byte unsigned integer" (readme of Pro*COBOL 8.0.5, w28.htm; the same in those of 10.1 and 11.1). The guide, that of 19c and 26 too, allows only signed items here (Table 4-6, note 4), so declare new ones with `S`. It sends 40000 as 40000, not as a negative number. A number below 0 is refused. In 8 bytes, which the readme does not name, a number above the most of a signed INTEGER (4-5) is refused in both directions, but for `EXEC SQL VAR ... IS UNSIGNED`.
 - Arithmetic, DISPLAY and SQL take what such an item holds whole, in run and in Java alike, at `unguaranteed` of `USQ097` too; a store of COBOL into COMP is still cut to its PICTURE.
 - These limits are for what Oracle gives. What a CALL, EXEC CICS or OpenESQL gives goes by the item itself: COMP-5 of Micro Focus takes what its bytes hold, 65535 in `PIC 9(4) COMP-5` too (HRLHLHCLANU943; `SQL_SMALLINT` of OpenESQL is `PIC S9(4) COMP-5`, uie1742952528511; CICS TS 5.3 Application Programming Guide, p. 26).
@@ -362,7 +392,7 @@ A number goes into a COMP-5 host variable if its bytes hold it, whatever its PIC
 
 `EXEC SQL VAR` gives a host variable an external datatype of Pro*COBOL (G 4-34 to 4-36, E-66), which changes what it sends and what it receives. A host variable of `PIC N` or `PIC G` cannot have a VAR.
 
-- `CHARF` keeps trailing blanks, `VARCHAR2` strips them, `STRING` and `CHARZ` end with LOW-VALUE, and `RAW` sends the bytes as they are.
+- `CHARF` keeps trailing blanks, `VARCHAR2` strips them, `STRING` and `CHARZ` end with LOW-VALUE, and `RAW` sends the bytes as they are. What they get for NULL and for a shorter text: [texts and NULL](sqlca.md#texts-and-null-in-host-variables).
 - `VARCHAR`, `VARRAW`, `LONG VARCHAR` and `LONG VARRAW` have a length field before the data (which a group can hold as its first item), in the byte order of the machine (below).
 - The scale of `DECIMAL` and `DISPLAY` rounds the value.
 - ANSI dynamic SQL takes its type code and length from the VAR when `TYPE` and `LENGTH` are not set.
@@ -390,8 +420,8 @@ With a database, `RAW`, `VARRAW`, `LONG RAW` and `LONG VARRAW` go as a RAW of th
   - What it does not hold as it is, is refused after the block, before any host variable gets a value: more bytes than it has, as the guide tells only of a text that a block cuts it (26, 6.1.3.2, 6.5.2); fewer than a fixed `RAW` has (`USQ070`); more than the length field of a `VARRAW` was before the block (`USQ096`). Fewer than the data of a `VARRAW` are `USQ078`, below.
   - A host variable which the block only reads gets nothing, so the data of a `VARRAW` after its length stay as they were.
     - The text of the block tells it, also for an argument of a function of SQL or of `UTL_RAW`.
-    - For an argument of another procedure or function Cobaltite asks the database before the block runs, where the length field is less than the data: `DBMS_SQL.PARSE` compiles the block, without executing it, with an expression in the place of the host variable, which only an `IN` parameter takes (PL/SQL Packages and Types Reference 19, GUID-9723D6EA).
-    - Not told so: `OUT` and `IN OUT` parameters, a block with a host table or a cursor variable, and the interpreter of PL/SQL. There such a `VARRAW` is `USQ078` after the block, unless the block gives it as many bytes as its data have. In a block with a host table Java refuses one of length 0 which is an argument of a call with a message of its own, not `USQ078`, as the driver gives `NULL` for it.
+    - For an argument of another procedure or function Cobaltite asks the database before the block runs, where the length field is less than the data: `DBMS_SQL.PARSE` compiles the block, without executing it, with an expression in the place of the host variable, which only an `IN` parameter takes (PL/SQL Packages and Types Reference 19, GUID-9723D6EA). In a block with a host table or a cursor variable it asks with the block in a branch which is not taken.
+    - Not told so: `OUT` and `IN OUT` parameters, a block with a cursor variable of a strong type, and the interpreter of PL/SQL. There such a `VARRAW` is `USQ078` after the block, unless the block gives it as many bytes as its data have. In a block with a host table Java refuses one of length 0 which is an argument for such a parameter with a message of its own, not `USQ078`, as the driver gives `NULL` for it.
     - Java refuses an `IN` argument of `CALL` after the call, as for every kind of host variable, because the driver gives `NULL` for it.
   - Within the block, a value which is longer than the host variable is read back whole, without ORA-06502, and a shorter one which the block gives it later is what the host variable gets. Cobaltite binds a RAW with 32767 bytes and a text with at least 8191 characters, not with the size of the item ([evidence](../../evidence/sql.md#procobol-raw-bind-of-a-block-t0526)).
   - A `LONG RAW` of more than 32767 bytes goes there as a LONG RAW, which PL/SQL does not take as a RAW (ORA-06502, measured on Oracle Database Free 23.26.4). Java refuses it before the block is sent.
@@ -412,7 +442,7 @@ With a database, `RAW`, `VARRAW`, `LONG RAW` and `LONG VARRAW` go as a RAW of th
 - A group under `VARRAW` or `LONG VARRAW`, a length item and the data (10.2, 4-6, 4-8; 23, 4.1.2.22), gets the bytes and their number in its length item, with the database and with `{ hex = ... }` of the answers, as a `PIC X(n)` host variable does (`varraw_groups_get_bytes_table_4_9_4_1_2_22` of `crates/cobaltite-interp/tests/sql/cases.rs`, run and Java, and `varmf.cbl`).
 - Tests: `apps/cobaltite-cli/tests/oracle/varmf.cbl` (SELECT INTO, a cursor, a cursor variable, RETURNING ... INTO, LONG RAW into LONG VARRAW, DUMP of a VARRAW), `raw-fetch-mixed`, `raw-variable-mixed`, `raw-variable-later` and `raw-descriptor-mixed` of `tests/oracle-refused` (run, compiled and Java), and `raw_columns_into_raw_host_variables_are_bytes_table_4_9` of `sql/oracle.rs`.
 - A RAW longer than its host variable (the data of a `VARRAW` or `LONG VARRAW`, a fixed `RAW` or `LONG RAW`) is cut to the bytes which fit, with no error: SQLWARN0 and SQLWARN1 are 'W', SQLSTATE is 01004, and the indicator gets the length of the column value (10.2, 4-18, 4-19; with DBMS=V7 or V8, 7-4), as for a text.
-  - Refused as for a text: no indicator with MODE=ORACLE (4-20 against 5-5), and a host table without an indicator table with DBMS=V7 or V8 (7-4 against 10-6 of 8.0.5).
+  - Refused as for a text: no indicator with MODE=ORACLE (4-20 against 5-5), and a host table without an indicator table with DBMS=V7 or V8 and the release 8.0 (8.0.5, 10-6).
   - Refused also: a block which gives such bytes. The guide tells that a block cuts [a text](#texts-which-a-block-gives), not that it cuts a RAW (26, 6.1.3.2, 6.5.2).
   - Tests: `raw_longer_than_its_host_variable_is_cut_4_18_4_19_7_4` of `crates/cobaltite-interp/tests/sql/cases.rs` (run and Java), `rawcut.cbl` of `tests/oracle` (the database and the answers: run, compiled and Java).
 - A RAW, or a text such as a VARCHAR2 column gives, of fewer bytes than a fixed `RAW` or `LONG RAW` host variable is the point `USQ070`, refused at every level, as no page tells what the rest of the host variable gets ([unspecified behaviour](../../unspecified-behaviour.md#points-of-exec-sql); tests `raw_shorter_than_a_fixed_raw_usq070`, `raw-shorter` and `raw-shorter-text` of `tests/oracle-refused`).
@@ -435,7 +465,7 @@ With a database, `RAW`, `VARRAW`, `LONG RAW` and `LONG VARRAW` go as a RAW of th
 A block of PL/SQL, or `CALL`, which gives back NULL has `{ null = true }` in `sets`, as `sets = { COMM = { null = true } }`. It is the same with `[database]`.
 
 - With an indicator the host variable is left as it is and the indicator gets -1, as a value sets it to 0 (G 6-2, 6-9).
-- Without one it is ORA-01405 with SQLSTATE 22002, whatever UNSAFE_NULL is, as the option "has no effect on host variables in an embedded PL/SQL block" (14-30). The host variable is left. As the manual does not tell what the other host variables of the block get then, none is set, and the interpreter ends a program which uses one of them before it is given a value (a compiled program refuses the block when it gives back others as well).
+- Without one it is ORA-01405 with SQLSTATE 22002, whatever UNSAFE_NULL is, as the option "has no effect on host variables in an embedded PL/SQL block" (14-30). The host variable is left. As the manual does not tell what the other host variables of the block get then, none is set, and a program which uses one of them before it is given a value ends there.
 
 Pro*COBOL treats a group of two items at level 49 as a VARCHAR only with `VARCHAR=YES`; with the default `VARCHAR=NO` it is a group of two host variables. A VARCHAR of `PIC N` or `PIC G` is refused (G 4-21, 14-31).
 
@@ -680,6 +710,8 @@ The manual calls these errors, without saying which; they stop the run:
 - closing what is not open;
 - `COMMIT` while a LOB is open (13-9);
 - locators of different databases in one statement (13-7);
+- a locator which a statement at another connection or in another runtime context got, also as a host variable of
+  `INSERT`, `UPDATE` or a query (13-3, 13-7), with a database too;
 - an amount or offset beyond 4 gigabytes (13-7).
 
 What the manual leaves open stops the run as well:
@@ -690,6 +722,30 @@ What the manual leaves open stops the run as well:
 - opening what is open.
 
 `ROLLBACK` discards the LOBs which are open (13-9).
+
+These rules hold for the transaction of one connection. Each runtime context of `CONTEXT USE` has its own
+connections (12-6, 12-7), and each name of `AT` has one: a `COMMIT`, a `ROLLBACK` or a data definition statement
+of another context or connection leaves a LOB, whether it is open and its locator as they are.
+
+**Programs this changes:** those with LOBs in several contexts or connections, run with the answers.
+
+- In earlier versions `COMMIT` stopped the run while a LOB of another one was open or not flushed, and a locator
+  was refused after a `COMMIT` in another context. They run now.
+- In earlier versions `ROLLBACK` closed the open LOBs of the other ones too, so that a later `COMMIT` there ran.
+  It stops now, as the LOB is still open: close it before the `COMMIT` (13-9).
+- In earlier versions a statement could read the locator of another connection. It stops now, with "has a locator
+  which was got at the connection DB1, and the statement is at the default connection": give the statement the
+  `AT` of the one which got the locator, or its context with `CONTEXT USE`. This holds with a database too.
+- In earlier versions a statement with two locators of different connections or contexts was not checked with a database.
+  It stops now, with "as its locators are of different databases", as with the answers: get both locators at one connection.
+
+A statement which gives the locator a new LOB (`SELECT INTO`, `CREATE TEMPORARY`, `FILE SET`) can be at any
+connection. Both locators of `ASSIGN` must be of one connection (13-7): a target which had a LOB of another one
+needs `FREE` and `ALLOCATE` first. In a block of PL/SQL and in `CALL`, which may set it, the locator is not
+looked at.
+
+Tests: `a_transaction_of_another_session_leaves_the_lobs_13_3_13_7_13_9_12_6`,
+`a_locator_of_another_session_is_refused_13_3_13_7`, and `PST330`, `PST331` and `PST345` at the database.
 
 ## COMMIT of Pro*COBOL
 
@@ -775,6 +831,14 @@ A NULL is an error only where a host variable without an indicator gets it (10-1
 - the `FETCH` keeps it in the item and is 0; `GET DESCRIPTOR ... DATA` without INDICATOR is then ORA-01405, SQLSTATE 22002, and with INDICATOR 0 and -1;
 - with `REF DATA` the `FETCH` itself puts it into the host variable, so without `REF INDICATOR` the `FETCH` is ORA-01405 (10-6, 5-4);
 - test: `a_null_of_a_descriptor_is_of_get_10_13`.
+
+`REF DATA`, `REF INDICATOR` and `REF RETURNED_LENGTH` keep the address of the host variable: "Reference semantics uses the addresses of your host variables" (10-6).
+
+- It is the address at the `SET`. For a parameter that is the argument of this `CALL`, also after the `CALL` has ended or when a later one has other arguments. `SET ADDRESS OF` after the `SET` does not move it.
+- An input item sends what the host variable has when the statement is executed. `DATA` and `INDICATOR` without `REF` send what it had at the `SET`.
+- The program stops at the `FETCH`, `EXECUTE` or `OPEN` if the storage is gone: after a `CANCEL`, or after the end of the call for LOCAL-STORAGE and for an argument `BY CONTENT`. No page says what such an address gives.
+- The translation to Java refuses `REF` of a parameter of a parameterized section of Micro Focus, `PERFORM S(REFERENCE X)`: Java has the parameter with its argument only for the `PERFORM`. `run` keeps the address of the argument. Tests: `ref_of_a_section_parameter_10_6` (run), `ref_of_a_section_parameter_is_refused_in_java_10_6`.
+- Test (run, compiled and Java): `ref_of_a_descriptor_keeps_an_address_10_6`.
 
 The numbers of a descriptor (COUNT, the number of a `VALUE`, TYPE, LENGTH and the others) are in `PIC S9(9)` or `PIC S9(4)`, the indicator and RETURNED_LENGTH in `PIC S9(4)`, each COMP or COMP-5:
 
@@ -892,7 +956,7 @@ More of Method 4, as it is here:
   a NUMBER(7,2) column is 482.5 there.
 - A FETCH which cuts a text sets SQLWARN0 and SQLWARN1 and the SQLSTATE 01004, as a FETCH into host variables does, and WHENEVER SQLWARNING acts.
   - "This flag is set if a truncated column value was assigned to an output host variable" (10.2, 8-9; Table 8-4 on 8-23).
-  - Where SELDI has no address, the rules of a host variable without an indicator hold: with MODE=ORACLE it is refused, as 4-20 has an error and 5-5 none; with DBMS=V7 or V8 it is cut with the warning (7-4), but refused with `FOR :n` (8.0.5, 10-6).
+  - Where SELDI has no address, the rules of a host variable without an indicator hold: with MODE=ORACLE it is refused, as 4-20 has an error and 5-5 none; with DBMS=V7 or V8 it is cut with the warning (7-4), but refused with `FOR :n` and the release 8.0 (8.0.5, 10-6).
   - A NUMBER is not cut for its buffer of characters. "If the host variable is too short for the number, scientific notation is used" (12.2, 4-8), so 123456789 in 6 bytes is 1.2E08; where the guides do not show the form, the FETCH is refused.
   - Tests: `oracle_method_4_cut_text_warns_8_8_8_9_4_20` (run and Java); with a database `tests/oracle/method4ind.cbl`, and in JA16SJIS `tests/oracle-sjis/method4ind-82a0.cbl`.
 - The indicators at the addresses in SELDI/BNDDI are 2-byte integers, `PIC S9(4) COMP`, or COMP-5 on a byte-swapped platform, for FETCH, OPEN and EXECUTE.
@@ -1001,8 +1065,22 @@ These statements and directives are executed as the Pro\*COBOL 10.2 Programmer's
 | `COMMIT ... COMMENT`, `COMMIT ... FORCE` | COMMENT ends the current transaction as `COMMIT` does; FORCE commits only the in-doubt transaction and leaves the current one ([COMMIT](#commit-of-procobol)) | G E-11, 3-17 | `commit_of_pro_cobol` |
 | `PARTITION (p)` of the table of INSERT, UPDATE and DELETE | Changes the rows of that partition of the table | G E-23, E-40, E-64 | `partition_of_pro_cobol` |
 | A name of its own for the table of INSERT, `INSERT INTO t e (e.a) VALUES ...` | Goes to the database as it is, also with `PARTITION`, a subquery, a query, `RETURNING` and in a block of PL/SQL. Not in `INSERT ALL` and `INSERT FIRST`, nor after `AS`: with a host variable refused before the program runs, without one the database gives its error. Without Pro\*COBOL the name itself is refused in the same way: with a host variable before the program runs, without one the text goes to the database | `t_alias` of `insert_into_clause::=` and "Restriction on Table Aliases" (INSERT, SQL Language Reference 26, chapter 18) | `a_name_for_the_table_of_insert`, `no_name_for_the_tables_of_a_multitable_insert`, `a_name_for_the_table_of_insert_t0622` (Oracle, Java) |
+| `INSERT INTO t SET a = :x, ...`, also with a parenthesis for each row; more than one row in `VALUES`; `BY NAME` and `BY POSITION` before the query | Goes to the database as it is, which has to be 23ai or later. With host tables it is executed for each element, and `SQLERRD(3)` counts each row; with a scalar beside a table only the first element is used, as in `VALUES` (G 7-10). Not supported yet without Pro\*COBOL: one with a host variable is then refused before the program runs | INSERT, SQL Language Reference 23ai, chapter 18, pages 70, 78, 79 | `set_by_name_and_rows_of_insert`, `set_by_name_and_rows_of_insert_23` (run, Java), `set_by_name_and_rows_of_insert_t0627` (Oracle, Java) |
 | A subquery as the table of INSERT, UPDATE and DELETE | Changes the rows of its base table as that of a view ([subquery](#a-subquery-as-the-table-of-procobol)) | G E-23, E-40, E-64 | `subquery_as_the_table` |
 | A database link after a table or a procedure | Told apart from its name ([finding dynamic SQL](README.md#finding-dynamic-sql)) | | `database_links` |
+
+### Passwords in the statements of Oracle
+
+A password in a statement is shown as `***`: in messages, in the record of the statements (`run --json`, `cobaltite sql`), in `cobaltite ir` and `cobaltite unknown`, in the graph of `cobaltite analyze` and in the comments of the Java translation. The database gets the statement as it is, the answers of a description are for the text as it is, and the translated program holds the password, as the source does.
+
+- The statements are those of the SQL Language Reference 26 with a password (chapters 10 to 19): `IDENTIFIED BY` of `CREATE` and `ALTER` of `USER`, `ROLE`, `DATABASE LINK` and `PLUGGABLE DATABASE`, of `CREATE DATABASE`, `SET ROLE`, `GRANT`, `ALTER SYSTEM` and the encryption of a column; `REPLACE` of `ALTER USER`; the passwords and secrets of `ADMINISTER KEY MANAGEMENT`; and the transport secret of a pluggable database.
+- It is so too where the statement is in a literal of `EXECUTE IMMEDIATE`, `PREPARE` or a block, in a host variable which holds a dynamic statement, and for a variable which a block joins after `IDENTIFIED BY`, also when `USING` gives its value.
+- What is joined is read only within the statement. Shown as it is are the value of `:P` in `EXECUTE IMMEDIATE :A || :P` where `IDENTIFIED BY` is in the value of `:A`, and a password which a variable of PL/SQL has as a literal (`PW VARCHAR2(30) := 'Secret9'`).
+- A `MOVE` or `VALUE` of the program with a password is shown as it is. So are the passwords of the own statements of other databases, as `CREATE LOGIN` of SQL Server.
+- `CONNECT`: see [OpenESQL](openesql.md).
+- Who is affected: a program which looks for a password in these outputs finds `***`. The description of the input needs the password as the program has it, so an answer copied from the output of `cobaltite sql` or from a message does not fit until `***` is replaced by it.
+
+Tests: `passwords_of_statements_of_oracle_are_not_shown` (run, Java), `passwords_of_statements_of_oracle_are_not_in_the_graph`, `commands_show_no_password`, `comments_have_no_password_of_statements_of_oracle`, `each_statement_of_oracle_hides_its_password`.
 
 ## Statements of Pro*COBOL which are refused
 
@@ -1191,6 +1269,7 @@ release whose SQL Reference has them, by its "What's New" (to 11.2) or "Changes 
 | `WITH FUNCTION` and `PROCEDURE`; `LATERAL`; `CROSS APPLY`, `OUTER APPLY`; `OFFSET` and `FETCH FIRST` or `NEXT` in a query; `MATCH_RECOGNIZE`; `IS JSON`; `JSON_TABLE` | 12.1 (19-17; 19-22; 19-32; 19-41; 19-44; 6-21; 7-154) |
 | `WINDOW` | 20 (p. xxxii) |
 | `GRAPH_TABLE`; `SELECT` without `FROM`; `FROM` or `USING` of `UPDATE` and `DELETE`; `OLD` and `NEW` in `RETURNING`; `GROUP BY ALL` | 23 |
+| `SET`, `BY NAME`, `BY POSITION` and more than one row in `VALUES` of INSERT | 23 (page 70 of chapter 18; the INSERT of 21, 18-62, has none; test `set_by_name_and_rows_of_insert_by_version`) |
 | `PARTITION FOR`, `SUBPARTITION FOR` | 11.1 (17-26) |
 | `PERIOD FOR` in `AS OF` and `VERSIONS` | 12.1 (19-7) |
 | a table function in `FROM` without `TABLE` | 18 (12-56 of the PL/SQL Language Reference 18) |
@@ -1320,7 +1399,7 @@ These are refused before the run, as the precompiler gives no program for them. 
 - `AT` or `CONNECT ... AT` with a name before its `DECLARE ... DATABASE` (3-5, E-19). A host variable after `AT` needs none.
 - `ROLLBACK TO` a savepoint, and `ROLLBACK FORCE`, with `RELEASE` (3-14, E-56, E-57).
 
-**Programs this changes.** The examples are programs of `apps/cobaltite-cli/tests/oracle-statements/`, which show the new result.
+**Programs this changes.** The examples are programs of `apps/cobaltite-cli/tests/oracle-statements/`, which show the new result. `PST-380` to `PST-389` are in `crates/cobaltite-interp/tests/sql/ref_data.rs`, those from `PST-390` in `sql_insert.rs` and `sql_syntax.rs` of the parser and in `cases.rs` beside it.
 
 | A program which | Old result | New result | What to do | Example |
 | --- | --- | --- | --- | --- |
@@ -1341,12 +1420,20 @@ These are refused before the run, as the precompiler gives no program for them. 
 | sets `COUNT = 0` in a descriptor | 0 | -2148; COUNT stays | Give the number of items; leave out `USING` where there is none | `PST113`, `PST255` |
 | sets `LENGTH = 0` in a descriptor | 0 | -2150; the statement sets nothing | Give the length of the host variable | `PST258` |
 | uses a descriptor which is not allocated, or allocates one twice | the program stopped | -2145 or -2146, and the program goes on | Test SQLCODE, or have WHENEVER SQLERROR in force | `PST108`, `PST259` |
+| gives `REF` of a parameter in one `CALL`, and uses the descriptor in a later `CALL` with other arguments | the arguments of the later `CALL` were used | those of the `CALL` with the `SET` | Repeat the `SET` in each `CALL` to use its arguments | `PST-380`, `PST-389` |
+| gives `REF`, or `DATA`, of a parameter in a called program, and uses the descriptor in the caller | the program stopped; in Java the value was lost | the argument is used | Nothing | `PST-381`, `PST-383`, `PST-385` |
+| moves a record by `SET ADDRESS OF` after `REF` of an item in it | the new place was used | the place at the `SET` | Repeat the `SET` after `SET ADDRESS OF` | `PST-384` |
+| gives `REF` of a parameter of a parameterized section, and uses the descriptor after the `PERFORM` | the program stopped; in Java the value was lost | the argument is used; the translation to Java refuses it | For Java, give `REF` of the item itself | `PST-400` |
+| uses a descriptor with `REF` of an item whose program was cancelled, or of LOCAL-STORAGE after the call | it went on, and the value was lost | the program stops at the `FETCH`, `EXECUTE` or `OPEN` | Keep the item in WORKING-STORAGE, without `CANCEL` | `PST-386` |
+| has `INSERT ... SET`, `BY NAME` or `BY POSITION`, or a host variable after the first row of `VALUES` | refused before the run (for the first three, where a host variable is in it) | the database executes it; before 23ai it gives its error | Nothing | `PST-390` to `PST-393` |
+| the same, checked in strict mode with a version before 23 | "not understood", or no report | reported as not of that version | Set the version of your release, or use `VALUES` with one row, or a query | `PST-395` |
+| has `GRANT` or `REVOKE` of system privileges, `GRANT` with `IDENTIFIED BY`, or another form of `GRANT` which was not known | refused before the run, as not understood | the database executes it | Nothing | `PST-399` |
 | executes a dynamic INSERT, UPDATE or DELETE with RETURNING, its host variables in `USING` | -925 | the program stops at the `EXECUTE` | Use `INTO DESCRIPTOR` | `PST249`, `PST105` |
 
 One host variable can stand for several place-holders of a block (6-14). It takes the value of the one which the block writes; the others, which the block only reads, give none (9-22, `PST239`, `PST271`). Where the block gives two of them different values, no page says which one it keeps (`USQ125`):
 
 - Where the text of the block gives both a value, the program stops before the block runs, and the database does nothing (`PST262`, `PST275`).
-- Where both are arguments of a call, the program stops after the block, and the message says that it was executed. What the block committed stays in the database (`PST273`); its other changes are rolled back, as the program ends without COMMIT (3-14, `PST272`). So it is too with one host table for a parameter IN and one OUT, as the database is not asked for the modes of tables (`PST274`).
+- Where both are arguments of a call, the program stops after the block, and the message says that it was executed. What the block committed stays in the database (`PST273`); its other changes are rolled back, as the program ends without COMMIT (3-14, `PST272`). So it is too with one host table for two parameters OUT (`PST278`), or for one IN OUT and one OUT (`PST277`); for one IN and one OUT it takes the values of the one OUT (`PST274`), also in an autonomous block (`PST279`). The database is asked for this before the block runs; an error which it gives then, such as a lost connection, is that of the `EXECUTE`.
 - With `--unspecified USQ125=unguaranteed` the host variable takes the value of the last place-holder which the block gives a value, with a warning (`PST264`, `PST266`).
 
 Tests: `what_pro_cobol_refuses_by_the_source_5_9_5_10_3_5_3_11_3_14`, `declared_in_another_program_of_the_source_5_10_3_5_e_18`, `declarations_of_pro_cobol_in_a_copybook`, `another_number_of_host_variables_9_11_9_22_usq123`, `programs_which_are_refused`.

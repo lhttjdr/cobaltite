@@ -40,7 +40,10 @@ Each directive which changes what a program does, with each of its values: what 
 - Subscripts with `BOUND`, `NOBOUND`, `BOUNDOPT` and `CHECK`: [tables-sort.md](tables-sort.md).
 - `STICKY-LINKAGE"1"` unlinks the parameters of the entry point which is called: a call of an `ENTRY` without `USING` leaves those of the header (HRCDRHCDIR6S). A link to a copy, from `BY CONTENT`, is not kept: `run` refuses the call which would use it, compiled code and Java refuse a program which a copy can reach (`keep_links_to_copies`: through programs which pass it on, and by any `CALL` whose name is in an item).
 - `BLANK WHEN ZERO` in a PICTURE with `*` is an error with `NOBWZSTAR`: the page of VC 11.0 says that the clause is not valid, and COBOL for UNIX 5.0 that it is rejected (system-reference-2-33).
-- `COMP-6"1"` keeps its usage and has bytes of its own (`size_of`, `null_byte_before` in `storage.rs`): up to 10 digits the number fills the bytes of RM/COBOL, from 11 digits on a null byte is before it, which is no part of the item (compatibility-guide-32, HP MPE/iX 5.0). The lowering sets that byte at the start, not in the records of files or `EXTERNAL` items. A redefinition of the item alone starts where the item does and has no byte of its own; one of its group has it as the group has.
+- `COMP-6"1"` keeps its usage and has bytes of its own (`size_of`, `null_byte_before` in `storage.rs`): up to 10 digits the number fills the bytes of RM/COBOL, from 11 digits on a null byte is before it, which is no part of the item (compatibility-guide-32, HP MPE/iX 5.0). The lowering sets that byte at the start, also in the records of files, where a record over it has it too, as they are implicit redefinitions (HRLHLHPDF40K, FILES-871), and in `EXTERNAL` records (CALLS-649). A redefinition of the item alone starts where the item does and has no byte of its own; one of its group has it as the group has.
+- `BINLIT"NUMERIC"`: a `b""` literal is lowered as the number it is, wherever a numeric literal is taken (`number_value`), so no back end knows the form. With `BINLIT"BOOLEAN"` it is a text of `0` and `1`.
+- `ACUSYNC` is a setting too. The boundary of a binary item is 2, 4 or 8 by its bytes (BKRFRFDATAS046), that of a group the largest in it, and its length a multiple of that (`boundary_by_acusync` in `layout.rs`). `NOIBMCOMP` does not switch it off, as the directive `ACU` sets `ACUSYNC` and leaves `NOIBMCOMP` (GUID-338E190E).
+- `CURRENT-DATE` is taken at each `MOVE` by the last directive before it. The register is lowered as a function without arguments (`DateRegister`), so `run`, compiled code and Java read the clock when the `MOVE` is executed.
 - `MFSYNC` is a setting and not a rule of the storage, so that `IBMCOMP` and `NOIBMCOMP` before or after it do not take it back.
 
 ## Refusals
@@ -53,17 +56,18 @@ Each directive which changes what a program does, with each of its values: what 
 | `SWITCH-TYPE` and `REMAINDER` behind the first statement | `options.rs` of cobaltite-semantics |
 | `READ` statements for one file with `RETRYLOCK` and with `NORETRYLOCK` | `declaratives.rs` of cobaltite-ir |
 | `OPEN`, `SORT` and `MERGE` of an indexed file with another format, or `KEYCHECK` in place of `NOKEYCHECK`, than at its `SELECT`, and `FILE STATUS` with `FILETYPE"21"` after the `SELECT` | `files.rs` of cobaltite-ir |
-| `COMP-6"1"` with more than 18 digits, or from 11 digits on with `OCCURS`, as the record of a file, or as a redefinition of another kind of item, and a group which starts with such an item and redefines one alone; `COMP-6"3"` with `S`; `MFSYNC` with an item not of 1, 2, 4 or 8 bytes, or `"2"` and `"4"` with `IBMCOMP`; `ACUSYNC` with `SYNC` | `layout.rs` of cobaltite-semantics, `lower.rs` of cobaltite-ir |
+| `COMP-6"1"` with more than 18 digits, or from 11 digits on with `OCCURS`, as the record of a file, or as a redefinition of another kind of item, and a group which starts with such an item and redefines one alone; `COMP-6"3"` with `S`; `MFSYNC` with an item not of 1, 2, 4 or 8 bytes, or `"2"` and `"4"` with `IBMCOMP`; with `ACUSYNC`, an item with `SYNC` of more than 8 bytes or above the value of `MFSYNC`, or beside `OCCURS DEPENDING ON`, or which redefines an item that is not on its boundary (`UDI081`) | `layout.rs` of cobaltite-semantics, `lower.rs` of cobaltite-ir |
 | subscript 0 with `RDW` where no length is before the table, as the file has none or the table is not at the start of the record; pointers which go up or down with `RDW` | `lower.rs`, `pointers.rs` of cobaltite-ir |
 | a value whose effect no page settles, with its point | `MF.toml`, `unsettled` |
+| a `b""` literal which is a number where its digits count, or with more than 64 of them (`UDI083`) | `bits.rs` of cobaltite-ir |
+| the register `CURRENT-DATE` elsewhere than as the sending area of a `MOVE`, and with years of four digits (`UDI082`) | `registers.rs` of cobaltite-ir |
 | `READY TRACE` with `TRACE` | cobaltite-ir |
 
 ## Known limits
 
-- What a page gives a result for and is refused here is a `defect` in the table: `NATIVE"EBCDIC"` alone, `ODOOSVS` and `IDENTIFIERLEN"30"`; and within a program `CASE`, `FLAG`, `FLAGAS`, `SAA`, `OOCTRL`, `SWITCH-TYPE` and `REMAINDER` behind the first statement, and a mixed `RETRYLOCK`.
-- `RETURN-CODE` has 4 bytes without `RTNCODE-SIZE`, as with `NOP64`. `P64` is not the default here on any system.
+- What a page gives a result for and is refused here is a `defect` in the table: `NATIVE"EBCDIC"` alone, and `ODOOSVS`; and within a program `CASE`, `FLAG`, `FLAGAS`, `SAA`, `OOCTRL`, `SWITCH-TYPE` and `REMAINDER` behind the first statement, and a mixed `RETRYLOCK`.
+- `RETURN-CODE` has 4 bytes without `RTNCODE-SIZE`, as with `NOP64`. With `platform = "unix"` `P64` is the default ([mf-p64.md](mf-p64.md)).
 - The rows with the state `defect` are what differs from the page.
-- `BINLIT"NUMERIC"`, the default (GUID-9B910ADC, VC 11.0 ja), `ACUSYNC` (GUID-363C40C7, VC 11.0 ja) and `CURRENT-DATE` as `DDMMYY` or, by default, `MMDDYY` (HRCDRHCDIR2C, VC 11.0 ja): the page gives the result, and it is refused here, so `defect`.
 - The message of a division by zero does not have the error number 048 of `CHECKDIV`, and that of a record used before `OPEN` with `HOSTFD` names both numbers of its page, 203 and 114.
 - Java stops with the words of run at a division by zero, at a subscript outside its table and at a reference modification outside its item: `Cobol.told` makes them of the exception of the Java library, with the name of the item from `COBOL_SUBSCRIPTS`. The place and the status are the same.
 - Refused in Java, not yet, as its translation does not have them; the row names which:
@@ -72,5 +76,5 @@ Each directive which changes what a program does, with each of its values: what 
   - the rest: `DISPLAY` on the screen, `SPZERO`, `READY TRACE`, `DIALECT"ENTCOBOL"`.
 - `MAPNAME` and `RTNCODE-TYPE"COMP5"` are for native code only, so Java refuses them.
 - `SPZERO`, and `SWITCH-TYPE` in a run with several programs, are not yet in compiled programs either: only the interpreter has them.
-- `RDW` in Java: not yet. Subscript 0 is not translated, and Java stops where an item leads there.
+- `RDW` in Java: not yet. Subscript 0 is not translated, and Java stops where an item leads there, with a message which names RDW.
 - An unsigned `COMP` item with `COMP"PACKED"`: not yet, though its form is that of `COMP-6`.

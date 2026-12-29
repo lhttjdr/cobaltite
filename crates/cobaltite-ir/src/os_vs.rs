@@ -62,9 +62,7 @@ pub(crate) enum Top {
     Truncated,
     /// Stored into the one receiver as `Direct`, but only where that gives what an intermediate result would,
     /// which p. 419 may require (see [`Either`]).
-    /// `remainder`: the places of the quotient's receiver, from which a remainder is computed (DIVIDE with
-    /// REMAINDER).
-    Either { decimals: u32, why: Either, remainder: Option<Form> },
+    Either { decimals: u32, why: Either },
 }
 
 /// Why a single pair may have to give an intermediate result, which is not what Cobaltite computes for it.
@@ -102,9 +100,9 @@ pub(crate) struct Receiver {
     pub binary: bool,
     /// So is an operand which the expression has only as a [`Expression::Value`].
     pub binary_operand: bool,
-    /// The places of the receiver, if the operation is executed for it whatever its form says, and a
-    /// remainder computed from the quotient (DIVIDE with REMAINDER).
-    pub stored: Option<Form>,
+    /// Whether the operation is executed for the receiver whatever its form says, and a remainder computed from the quotient (DIVIDE
+    /// with REMAINDER).
+    pub has_remainder: bool,
 }
 
 /// Whether it is a COMPUTATIONAL item cut to its picture, as with TRUNC (TRUNC"ANSI" of Micro Focus).
@@ -135,12 +133,12 @@ impl Top {
     pub(crate) fn of(e: &Expression, decimals: u32, r: Receiver) -> Top {
         if !r.pair {
             Top::Direct { decimals }
-        } else if r.binary && r.stored.is_none() {
+        } else if r.binary && !r.has_remainder {
             Top::Truncated
         } else if r.binary {
-            Top::Either { decimals, why: Either::Remainder, remainder: r.stored }
+            Top::Either { decimals, why: Either::Remainder }
         } else if r.binary_operand || has_cut_binary(e) {
-            Top::Either { decimals, why: Either::Operand, remainder: r.stored }
+            Top::Either { decimals, why: Either::Operand }
         } else {
             Top::Direct { decimals }
         }
@@ -165,7 +163,7 @@ pub(crate) fn shape(e: &mut Expression, s: &Statement) -> Result<Form, String> {
     if !matches!(e, Expression::Binary { .. }) && !matches!(e, Expression::Negate(inner) if matches!(**inner, Expression::Binary { .. })) {
         return Ok(crate::operands::shape(e, s.dmax, MOST));
     }
-    if let Top::Either { decimals, why, remainder } = s.top {
+    if let Top::Either { decimals, why } = s.top {
         // As an intermediate result the last operation stores the same as `Direct` if it keeps all its
         // decimals (exact for all but a quotient), or at least those which the receiver needs, one more with
         // ROUNDED: what is cut or rounded then depends only on those.
@@ -174,23 +172,8 @@ pub(crate) fn shape(e: &mut Expression, s: &Statement) -> Result<Form, String> {
         if form.decimals < decimals && exact.is_none_or(|exact| form.decimals < exact) {
             return Err(format!("{}, and as such it keeps {} decimals, where the receiver needs {decimals}", why.told(), form.decimals));
         }
-        // The remainder is the dividend less the product of the quotient and the divisor, with the quotient
-        // truncated to its receiver, also with ROUNDED (GC26-3857-3, p. 170). Which quotient an intermediate
-        // result would give it is not told, so only one with exactly the places of the receiver is the same.
-        if let Some(places) = remainder {
-            if form.decimals != places.decimals || form.integer > places.integer {
-                return Err(format!(
-                    "{}, and as such it has {} places before the point and {} after it, where the quotient's receiver has {} and {}: \
-                     the remainder is computed from the quotient (p. 170), and it is not told whether from the intermediate result \
-                     or from the quotient as its receiver has it",
-                    why.told(),
-                    form.integer,
-                    form.decimals,
-                    places.integer,
-                    places.decimals
-                ));
-            }
-        }
+        // A remainder is computed from the quotient of the receiver in either case: "the quotient (identifier-3)" (HRLHLHPDF80E), with
+        // ROUNDED truncated (GC26-3857-3, p. 170).
         return shape(e, &Statement { top: Top::Direct { decimals }, ..*s });
     }
     top_of(e, s).map(|(form, _)| form)

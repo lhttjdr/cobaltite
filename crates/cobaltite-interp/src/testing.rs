@@ -5,6 +5,7 @@
 
 use cobaltite_ir::{Argument, Expression, Passing, Position, Program, Returning};
 
+use crate::memory::STORAGE;
 use crate::{start, At, Coverage, Failure, Frame, Machine, Problem, Result1, World};
 
 /// How a call which the runner made ended.
@@ -86,7 +87,7 @@ impl Machine<'_> {
     /// The first program, called again at an entry point by what runs the tests.
     fn called_by_runner(&mut self, at: cobaltite_ir::BlockId) -> Result<i32, Failure> {
         let base = self.load(0).map_err(|p| p.at(0, &Position::default()))?;
-        self.current = Frame { program: 0, base, parameters: Vec::new(), returning: None, performs: Vec::new(), ends: Default::default(), then: 0, declarative: None, copies: Vec::new(), object: None, local: base, saved: Default::default(), again: None, given_null: Vec::new(), first_returned: None, held: Vec::new(), invoke_held: Vec::new() };
+        self.current = Frame { program: 0, base, parameters: Vec::new(), returning: None, performs: Vec::new(), ends: Default::default(), then: 0, declarative: None, copies: Vec::new(), object: None, local: base, saved: Default::default(), again: None, given_null: Vec::new(), omitted_values: Vec::new(), first_returned: None, held: Vec::new(), invoke_held: Vec::new() };
         (self.given, self.has_stopped) = (None, false);
         self.tell_addresses_at(at != self.programs[0].entry).map_err(|p| p.at(0, &Position::default()))?;
         self.run_at(at)
@@ -115,14 +116,14 @@ impl Machine<'_> {
             if !matches!(args[1].passing, Passing::Value(_)) {
                 return fail(routine.not_by_value());
             }
-            let length = self.evaluate(&Expression::Item(args[1].place.clone()))?.to_integer();
+            let length = self.memory.during(STORAGE, || self.evaluate(&Expression::Item(args[1].place.clone())))?.to_integer();
             let Some(length) = length.and_then(|n| usize::try_from(n).ok()) else { return fail(routine.not_a_length()) };
             if length > range.len() {
                 return fail(routine.too_long(length, range.len(), &args[0].place.name));
             }
-            self.memory[range.start..range.start + length].to_vec()
+            self.memory.during(STORAGE, || self.memory[range.start..range.start + length].to_vec())
         } else {
-            let bytes = &self.memory[range.clone()];
+            let bytes = self.memory.during(STORAGE, || &self.memory[range.clone()]);
             let Some(end) = bytes.iter().position(|&b| b == 0) else {
                 return fail(routine.no_null(&args[0].place.name));
             };

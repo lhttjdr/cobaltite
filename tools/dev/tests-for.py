@@ -35,6 +35,7 @@ class Item:
         self.name, self.start, self.end, self.uses, self.text, self.path = name, start, end, uses, text, path
         self.is_test = "#[test]" in attributes
         self.is_ignored = "#[ignore" in attributes
+        self.is_method = False
 
 
 class Rust:
@@ -73,6 +74,10 @@ class Rust:
             self.items.append(Item(m[2], start, last, attributes, uses, self.code[start:last], path))
             if m[1] != "trait":
                 end = last
+
+        for m in re.finditer(r"^[ \t]*(?:unsafe )?impl\b[^{;]*\{", self.bare, re.M):
+            for i in self.items:
+                i.is_method |= m.end() <= i.start < self.pairs.get(m.end() - 1, 0)
 
     def end_of(self, at, by_semicolon):
         while m := re.compile(r"[{(\[;]").search(self.bare, at):
@@ -396,10 +401,13 @@ class Needed:
             self.unknown.append(path)
 
     def has_program(self, root, test):
+        """Whether three_ways finds a program in the test: it does not follow the methods of an `impl` (three_ways/corpus.rs), and a
+        selection for which it finds nothing fails."""
         items, seen, todo = defaultdict(list), set(), [test]
         for f in self.tree.binaries()[root]:
             for i in self.tree.rust_of(f).items:
-                items[i.name].append(i)
+                if not i.is_method:
+                    items[i.name].append(i)
         while todo:
             i = todo.pop()
             if id(i) not in seen:

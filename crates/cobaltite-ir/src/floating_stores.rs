@@ -11,6 +11,7 @@ use cobaltite_core::trees::Tree;
 use cobaltite_runtime::{Floating, Kind};
 use cobaltite_semantics as sem;
 
+use crate::length::Length;
 use crate::lower::Lowerer;
 use crate::syntax::nodes;
 use crate::*;
@@ -95,7 +96,7 @@ impl Lowerer<'_> {
                 let all = nodes(node);
                 if let Some((from, to)) = all.split_first().filter(|(from, _)| !matches!(from.name(), Some("corresponding" | "conversion"))) {
                     let is_integer = |p: &Place| p.part.is_none() && matches!(&*p.kind, Kind::Number(n) if n.scale <= 0);
-                    if to.iter().all(|t| self.place(t).is_ok_and(|p| is_integer(&p))) {
+                    if to.iter().all(|t| self.place(t, Length::Sent).is_ok_and(|p| is_integer(&p))) {
                         uses.extend(if from.is_node_named("sending") { nodes(from) } else { vec![from.clone()] });
                     }
                     uses.extend_from_slice(to);
@@ -112,7 +113,7 @@ impl Lowerer<'_> {
             let tokens = n.tokens_after_preprocessing();
             // Not where one of the names is in a subscript as well.
             let once = names.iter().all(|name| with_name(&tokens, &[name]).len() <= 1);
-            if once && !with_name(&tokens, names).is_empty() && self.place(&n).is_ok_and(|p| p.item == Some(item) && p.area == Area::Own && p.part.is_none()) {
+            if once && !with_name(&tokens, names).is_empty() && self.place(&n, Length::Sent).is_ok_and(|p| p.item == Some(item) && p.area == Area::Own && p.part.is_none()) {
                 tokens.iter().for_each(&mut *found);
             }
         }

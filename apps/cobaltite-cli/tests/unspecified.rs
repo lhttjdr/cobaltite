@@ -767,7 +767,7 @@ fn settings_and_commands_of_the_guide_on_calls_hrcdrhcdir7k_hrlhlhdpf602() {
     let [directive, points, of_files] = settings[..] else { panic!("the settings of the guide: {settings:?}") };
     let commands: Vec<Vec<String>> = of(&blocks, "\ncobaltite ").iter()
         .map(|c| c.trim().split('\'').enumerate().flat_map(|(i, part)| if i % 2 == 1 { vec![part.to_string()] } else { part.split_whitespace().map(str::to_string).collect() }).collect()).collect();
-    let [check, run] = &commands[..] else { panic!("the commands of the guide: {commands:?}") };
+    let [java, check, run] = &commands[..] else { panic!("the commands of the guide: {commands:?}") };
     let set = of(&blocks, "\n").into_iter().find(|b| b.contains("$SET")).unwrap();
 
     let dir = folder("guide-calls", None);
@@ -780,6 +780,19 @@ fn settings_and_commands_of_the_guide_on_calls_hrcdrhcdir7k_hrlhlhdpf602() {
     let words = |text: &str| -> Vec<String> { text.split(' ').map(str::to_string).collect() };
     let as_run = |command: &[String]| -> Vec<String> { std::iter::once("run".to_string()).chain(command[1..].iter().cloned()).collect() };
     let project = |text: &str| std::fs::write(dir.join("cobaltite.toml"), text).unwrap();
+
+    // The class of a program with a name after AS has that name (HRLHLHPDFX02), and without AS its own.
+    let with_as = sources.iter().find(|s| s.contains(" AS \"OTHER\"")).unwrap();
+    for (source, class, other) in [(with_as.to_string(), "Other", "S"), (with_as.replace(" AS \"OTHER\"", "").replace("CALL \"OTHER\"", "CALL \"S\""), "S", "Other")] {
+        let _ = std::fs::remove_dir_all(dir.join("out"));
+        std::fs::write(dir.join("MAIN.cbl"), &source).unwrap();
+        let (code, _, errors) = ran(java, &source);
+        assert_eq!(code, Some(0), "{errors}");
+        let has = |name: &str| dir.join(format!("out/{name}.java")).exists();
+        let made: Vec<_> = std::fs::read_dir(dir.join("out")).unwrap().flatten().map(|e| e.file_name()).collect();
+        assert!(has(class) && has("Main") && !has(other), "{class}: {made:?}");
+        assert!(page.contains("It was `S` in `S.java`, and is now `Other` in `Other.java`"));
+    }
 
     // A CALL without a prototype: an error with REQUIRED, none with REQUIRED WARNING.
     let other = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. MAIN.\n       PROCEDURE DIVISION.\n           CALL \"OTHER\"\n           STOP RUN.\n       END PROGRAM MAIN.\n\

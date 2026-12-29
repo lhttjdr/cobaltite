@@ -238,6 +238,100 @@ fn underscores_as_hyphens() {
     assert!(parse(&source, mf).valid);
 }
 
+/// The program text of the tree, as the names in it are read, and the warnings; `before` is `$SET ...` or nothing.
+fn cut(before: &str, data: &str, statements: &str, dialect: Dialect) -> (String, Vec<String>) {
+    let source = program(before, data, statements);
+    let r = parse(&source, dialect);
+    assert!(r.valid, "{:?}\n{source}", r.errors);
+    let told = warnings(&r).into_iter().filter(|w| w.contains("of a name count with")).collect();
+    (r.tree.unwrap().program_text(), told)
+}
+
+/// IDENTIFIERLEN of Micro Focus (GUID-E0DE015B): a longer word is "a name consisting of the first nn characters" (COBCH1006),
+/// with one warning for each, and the tree still has all of it. Not cut: literals, pictures, comment entries, words of EXEC
+/// SQL but host variables and the paragraphs of WHENEVER. "128" is the default, ACU sets "62" (GUID-338E190E), and releases
+/// before 2.1 do not have the directive.
+#[test]
+fn words_longer_than_identifierlen_guid_e0de015b() {
+    let mf = Dialect::from_name("MF").unwrap();
+    let kept = "CUSTOMER-BALANCE-OF-LAST-MONTH";
+    let long = format!("{kept}-2024");
+    let set = "$SET IDENTIFIERLEN\"30\"";
+    let data = format!("01 {long} PIC X(4).\n01 P PIC XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX.\n01 Q PICTURE IS XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX.");
+    let (text, told) = cut(set, &data, &format!("DISPLAY {long}\n '{long}'\nMOVE {kept}-2025 TO P."), mf);
+    assert!(text.contains(&format!("01 {kept} PIC X(4)")) && text.contains(&format!("DISPLAY {kept}")) && text.contains(&format!("'{long}'")) && text.contains(&format!("MOVE {kept} TO P")), "{text}");
+    assert_eq!(text.matches(&"X".repeat(35)).count(), 2, "{text}");
+    let warning = |word: &str| format!("the word {word} is taken as {kept}, as only 30 bytes of a name count with IDENTIFIERLEN\"30\" (GUID-E0DE015B)");
+    assert_eq!(told, [warning(&long), warning(&format!("{kept}-2025"))]);
+    let r = parse(&program(set, &data, "CONTINUE."), mf);
+    assert!(r.tree.unwrap().all_text().contains(&long));
+
+    // A name which goes on on the next line, and one whose last character that counts is a hyphen.
+    let source = program(set, &data, &format!("DISPLAY {kept}-20.")).replace("BALANCE-OF-LAST-MONTH-20.", "BAL\n      -    ANCE-OF-LAST-MONTH-20.");
+    let r = parse(&source, mf);
+    assert!(r.valid, "{:?}\n{source}", r.errors);
+    let text = r.tree.unwrap().program_text();
+    assert!(text.contains("ANCE-OF-LAST-MONTH") && !text.contains("MONTH-20"), "{text}");
+    let (text, _) = cut(set, "01 CUSTOMER-BALANCE-OF-LAST-YEAR-A PIC X.", "DISPLAY CUSTOMER-BALANCE-OF-LAST-YEAR-B.", mf);
+    assert!(text.matches("CUSTOMER-BALANCE-OF-LAST-YEAR-").count() == 2 && !text.contains("YEAR-A") && !text.contains("YEAR-B"), "{text}");
+
+    // Comment entries.
+    let source = program(set, "", "CONTINUE.").replace("PROGRAM-ID. prog.\n", &format!("PROGRAM-ID. prog.\n       AUTHOR. {long}.\n       SECURITY. {long}.\n"));
+    let r = parse(&source, mf);
+    assert!(r.valid && warnings(&r).iter().all(|w| !w.contains("of a name count with")), "{:?} {:?}", r.errors, r.warnings);
+
+    // EXEC SQL: host variables and WHENEVER, not the names of the database.
+    let statements = format!("EXEC SQL WHENEVER SQLERROR\n GOTO {long} END-EXEC\nEXEC SQL SELECT {long}\n INTO :{long} FROM T\n END-EXEC.");
+    let (text, _) = cut(set, &data, &statements, mf);
+    assert!(text.contains(&format!("GOTO {kept} END-EXEC")) && text.contains(&format!("SELECT {long}")) && text.contains(&format!("INTO :{kept} FROM")), "{text}");
+
+    // The default, ACU, and the releases without the directive.
+    let word = |n: usize| "A".repeat(n);
+    let has = |before: &str, n: usize, left: usize, dialect: Dialect| {
+        let (text, _) = cut(before, &format!("01\n{}\nPIC X.", word(n)), "CONTINUE.", dialect);
+        assert!(text.contains(&word(left)) && !text.contains(&word(left + 1)), "{before} {n}: {text}");
+    };
+    has("", 64, 64, mf);
+    has("$SET DIALECT\"ACU\"", 64, 62, mf);
+    has("$SET ACU", 64, 62, mf);
+    has("$SET IDENTIFIERLEN\"31\"", 64, 31, mf);
+    has("$SET DIALECT\"ACU\" IDENTIFIERLEN\"30\"", 64, 30, mf);
+    has("$SET IDENTIFIERLEN(30)", 64, 30, mf);
+    assert_eq!(mf.identifier_length(), Some(128));
+    for (release, most) in [("MF:VC-2.1", Some(128)), ("MF:VC-12.0", Some(128)), ("MF:SX-4.0-SP2", None), ("MF:LEVEL-11", None), ("GC", None)] {
+        assert_eq!(Dialect::from_name(release).unwrap().identifier_length(), most, "{release}");
+    }
+}
+
+/// "30" counts characters in a source in Shift_JIS (GUID-E0DE015B): names of 20 kanji are not cut, of 31 to 30.
+#[test]
+fn words_longer_than_identifierlen_in_shift_jis_guid_e0de015b() {
+    let mf = Dialect::from_name("MF").unwrap();
+    let name = |n: usize, last: &str| format!("{}{last}", "漢".repeat(n - 1));
+    cobaltite_core::util::set_thread_source_encoding(Some("Shift_JIS")).unwrap();
+    let two_items = |n: usize| cut("$SET IDENTIFIERLEN\"30\"", &format!("01\n{}\nPIC X.\n01 Y REDEFINES\n{}\nPIC X.", name(n, "字"), name(n, "数")), "CONTINUE.", mf);
+    let (two, one) = (two_items(20), two_items(31));
+    cobaltite_core::util::set_thread_source_encoding(None).unwrap();
+    assert!(two.0.contains(&name(20, "字")) && two.0.contains(&name(20, "数")) && two.1.is_empty(), "{two:?}");
+    assert!(!one.0.contains('字') && !one.0.contains('数') && one.0.matches(&"漢".repeat(30)).count() == 2, "{one:?}");
+    assert!(one.1.len() == 2 && one.1[0].contains("only 30 characters of a name count"), "{one:?}");
+}
+
+/// What is left is not told where the last byte which counts is within a character, nor where no letter is left
+/// (GUID-E0DE015B): an error.
+#[test]
+fn words_longer_than_identifierlen_which_are_refused_guid_e0de015b() {
+    let mf = Dialect::from_name("MF").unwrap();
+    for (word, why) in [
+        (format!("A{}", "漢".repeat(10)), "of which only 30 bytes count with IDENTIFIERLEN\"30\": the last of them is within a character"),
+        ("1234567890-1234567890-12345678-A".to_string(), "they are 1234567890-1234567890-12345678, which is no word"),
+    ] {
+        let config = ParserConfig { format: SourceFormat::FIXED, dialect: Some(mf), executing: true, ..Default::default() };
+        let r = CobolParser::new(config).unwrap().parse_string(&program("$SET IDENTIFIERLEN\"30\"", &format!("01 {word} PIC X."), "CONTINUE."));
+        assert!(!r.valid && r.errors.iter().any(|e| e.text.contains("line 6: not supported: the word") && e.text.contains(why)), "{word}: {:?}", r.errors);
+    }
+}
+
 /// ACUCOMMENT of Micro Focus (GUID-200F1867): a line with `|` in its indicator area is a comment
 /// line, in free format one with `|` in the first column. `$SET` can turn it on and off anywhere.
 #[test]

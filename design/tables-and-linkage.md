@@ -28,6 +28,12 @@ A place of a program around the one which uses it is `Area::Outer`, `Area::Outer
 - cobc 3.2 refuses such a group too: "'A' is not numeric".
 - A number in the same element as its table: cobc 3.2 refuses the outer table by default ("'T' cannot have an OCCURS clause due to 'C'") and takes a subscript after DEPENDING ON in no `-std` tried (default, ibm, mf, rm). With `-std=ibm`, `mf` and `rm` it takes the form without a subscript, which Cobaltite does not have yet: what the number is then was not measured.
 
+### The place of a count item (Micro Focus)
+
+- `crates/cobaltite-semantics/src/count_items.rs` compares the count item of each variable table with two rules of HRLHLHPDF40F ([evidence](../docs/evidence/micro-focus.md#mf-count-item-place)): not from the start of its own table to the end of the record, and not behind another variable table.
+- With `NOODOSLIDE` nothing moves, so `run` goes on and `check` warns (`check.layout.count-item`). With `ODOSLIDE` it is an error, which run, compile and Java refuse too.
+- Records which redefine one another are one storage. The records of one file are not compared with each other.
+
 ## 6. Refusals
 
 - `<name> is not an integer`: run, compile and java, before anything runs.

@@ -18,6 +18,7 @@
 mod limit;
 mod native;
 mod parallel;
+mod short_lines;
 
 use std::cell::Cell;
 use std::collections::BTreeMap;
@@ -172,7 +173,7 @@ impl Program {
         let levels: Vec<String> = levels.iter().flat_map(|l| ["--unspecified".to_string(), l.to_string()]).collect();
         let file = once(format!("{way:?} {dialect} {levels:?} {source}"), |folder| {
             let cobol = folder.join("T.cbl");
-            fs::write(&cobol, source).unwrap();
+            fs::write(&cobol, short_lines::parted(source)).unwrap();
             let cobaltite = |command: &str| {
                 let mut c = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
                 c.args([command, "--format", "FREE", "--dialect", dialect]).args(rules(dialect)).args(&levels);
@@ -244,6 +245,28 @@ impl Program {
         let o = output_of(c.stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap());
         let text = |b: &[u8]| String::from_utf8_lossy(b).into_owned();
         (o.status.code(), text(&o.stdout), text(&o.stderr))
+    }
+
+    /// As `ran`, for a program which has an ACCEPT behind each of its `opens` OPEN of the file and, if there is a further one, behind the CLOSE before that: from
+    /// the OPEN to the CLOSE the file at `data` may only be read. OPEN would refuse one which may only be read before.
+    #[cfg(unix)]
+    fn ran_protected(&self, folder: &Path, data: &Path, opens: usize) -> (Option<i32>, String, String) {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = |mode: u32| fs::set_permissions(data, fs::Permissions::from_mode(mode)).unwrap();
+        let mut holding = self.holding_with(folder, Stdio::piped());
+        let mut shown = "00\n".to_string();
+        for _ in 1..opens {
+            mode(0o444);
+            holding.go_on();
+            shown += &holding.waits_for("30");
+            mode(0o644);
+            holding.go_on();
+            shown += &holding.waits_for("00");
+        }
+        mode(0o444);
+        let (code, out, errors) = holding.refused();
+        mode(0o644);
+        (code, shown + &out, errors)
     }
 
     /// What it displays, if it ends well.
@@ -347,6 +370,11 @@ impl Holding {
     /// Lets it go on to its end, for one which [`Program::holding_with`] started with its standard error for this: the exit code, and what it wrote.
     fn refused(mut self) -> (Option<i32>, String, String) {
         self.go_on();
+        self.ended()
+    }
+
+    /// The same for one which has no ACCEPT before it any more.
+    fn ended(mut self) -> (Option<i32>, String, String) {
         drop(self.child.stdin.take());
         let (mut out, mut errors) = (String::new(), String::new());
         self.out.read_to_string(&mut out).unwrap();
@@ -355,15 +383,18 @@ impl Holding {
         (self.child.wait().unwrap().code(), out.replace("\r\n", "\n"), errors)
     }
 
-    /// Until it has displayed this line.
-    fn waits_for(&mut self, text: &str) {
-        let mut line = String::new();
+    /// Until it has displayed this line, and gives the lines up to it.
+    fn waits_for(&mut self, text: &str) -> String {
+        let (mut line, mut lines) = (String::new(), String::new());
         while line.trim_end() != text {
             line.clear();
             let read = self.out.read_line(&mut line).unwrap();
             self.limit.is_kept();
             assert!(read > 0, "it ended before {text}");
+            lines += line.trim_end();
+            lines.push('\n');
         }
+        lines
     }
 
     fn kill(mut self) {
@@ -426,10 +457,10 @@ fn unsaved(errors: &str) -> usize {
     errors.matches("warning: the file F (data) could not be saved, so the changes made to it since OPEN are lost: ").count()
 }
 
-/// A program which calls SUB and cancels it. SUB changes a record and leaves its file open.
+/// A program which calls SUB and cancels it. SUB changes a record, before which it does `waits`, and leaves its file open.
 #[cfg(unix)]
-fn cancelling() -> String {
-    within(&source("", INDEXED, &format!("OPEN I-O F PERFORM TELL {}", changing(1, "one"))), "", "CALL 'SUB' CANCEL 'SUB' DISPLAY 'AFTER'")
+fn cancelling(waits: &str) -> String {
+    within(&source("", INDEXED, &format!("OPEN I-O F PERFORM TELL {waits} {}", changing(1, "one"))), "", "CALL 'SUB' CANCEL 'SUB' DISPLAY 'AFTER'")
 }
 
 /// A file which the program left open could not be saved: the run ends with 3, and tells it, in each way.
@@ -1900,23 +1931,62 @@ fn one_file_by_other_names_hrlhlhcpro01u019() {
     });
 }
 
-/// Hard links are names of their own between runs, as docs/dialects/compatibility/execution.md tells: neither run keeps the other one
-/// away, and CLOSE of a changed file gives its name a new file, so that the other name has what was there before.
+/// Two hard links are one file (HRLHLHPDFA07: the table of OPEN is of the file, not of its name): a run which opens it by one name keeps the runs out which open it by the
+/// other one, 9/065, and CLOSE changes what both names have. Two which only read go together. Where both could have a relative or indexed file open the second one is
+/// refused, as they do not have their records together. Every way beside every way.
 #[cfg(unix)]
 #[test]
-fn hard_links_are_two_files_between_runs() {
+fn hard_links_are_one_file_between_runs_hrlhlhpdfa07() {
+    use std::os::unix::fs::MetadataExt;
     let place = Place::new("hard");
-    let there = made(&place, INDEXED, "MF");
-    parallel::each(&ways(), || (), |_, &way| {
-        let folder = place.data(&format!("data-{way:?}"), Some(&there));
-        fs::hard_link(folder.join("data"), folder.join("hard")).unwrap();
-        let second = opening("", INDEXED, "I-O", &changing(2, "two")).replace("\"data\"", "\"hard\"");
-        let second = Program::new("second", &second, "MF", way);
-        let holding = Program::new("first", &opening("", INDEXED, "I-O", &format!("ACCEPT W {}", changing(1, "one"))), "MF", way).holding(&folder);
-        assert_eq!(second.shown(&folder), "00\n00\n00\n00\n", "{way:?}");
-        assert_eq!(holding.end(), "00\n00\n00\n", "{way:?}");
-        let has = |name: &str, record: &str| String::from_utf8_lossy(&fs::read(folder.join(name)).unwrap()).contains(record);
-        assert!(has("data", "001one") && has("data", "002old") && has("hard", "001old") && has("hard", "002two"), "{way:?}");
+    let orgs = [INDEXED, RELATIVE, "SEQUENTIAL"];
+    let there: Vec<(&str, Vec<u8>)> = orgs.iter().map(|&org| (org, made(&place, org, "MF"))).collect();
+    let cases: Vec<(&str, Way, Way)> = orgs.iter().flat_map(|&org| pairs().into_iter().map(move |(one, two)| (org, one, two))).collect();
+    parallel::each(&cases, || (), |_, &(org, one, two)| {
+        let what = format!("{}: {one:?} beside {two:?}", &org[..3]);
+        let there = &there.iter().find(|t| t.0 == org).unwrap().1;
+        let folder = place.data(&format!("data-{}-{one:?}-{two:?}", &org[..3]), Some(there));
+        fs::create_dir_all(folder.join("sub")).unwrap();
+        fs::hard_link(folder.join("data"), folder.join("sub/hard")).unwrap();
+        let by_other = |source: String| source.replace("\"data\"", "\"sub/hard\"");
+        let next = |value: &str| format!("READ F NEXT PERFORM TELL MOVE '{value}' TO V REWRITE R PERFORM TELL");
+        let writes = |value: &str| if org == "SEQUENTIAL" { next(value) } else { changing(1, value) };
+        let first = Program::new("first", &opening("", org, "I-O", &format!("ACCEPT W {}", writes("one"))), "MF", one);
+        let second = Program::new("second", &by_other(opening("", org, "I-O", &writes("two"))), "MF", two);
+        let reads = Program::new("reads", &by_other(opening("", org, "INPUT", "CONTINUE")), "MF", two);
+        let reader = Program::new("reader", &opening("", org, "INPUT", "ACCEPT W"), "MF", one);
+        let shares = format!("{org} LOCK MODE IS AUTOMATIC");
+        let shared = Program::new("shared", &opening("", &shares, "I-O", "ACCEPT W"), "MF", one);
+        let also = Program::new("also", &by_other(opening("", &shares, "I-O", "CONTINUE")), "MF", two);
+
+        let holding = first.holding(&folder);
+        assert_eq!((second.shown(&folder).as_str(), reads.shown(&folder).as_str()), ("9/065\n", "9/065\n"), "{what}");
+        assert_eq!(holding.end(), "00\n00\n00\n", "{what}");
+        let has = |value: &str| {
+            let [a, b] = ["data", "sub/hard"].map(|f| fs::read(folder.join(f)).unwrap());
+            assert!(a == b && String::from_utf8_lossy(&a).contains(value) && String::from_utf8_lossy(&a).contains("002old"), "{what}: {}", a.escape_ascii());
+        };
+        has("001one");
+        // By the other name the change is there, and the file stays one.
+        assert_eq!(second.shown(&folder), "00\n00\n00\n00\n", "{what}");
+        has("001two");
+        assert_eq!(fs::metadata(folder.join("data")).unwrap().nlink(), 2, "{what}");
+
+        let holding = reader.holding(&folder);
+        assert_eq!((reads.shown(&folder).as_str(), second.shown(&folder).as_str()), ("00\n00\n", "9/065\n"), "{what}");
+        assert_eq!(holding.end(), "00\n", "{what}");
+
+        let holding = shared.holding(&folder);
+        assert_eq!(second.shown(&folder), "9/065\n", "{what}");
+        let (code, out, errors) = also.ran(&folder);
+        if org == "SEQUENTIAL" {
+            assert_eq!((code, out.as_str()), (Some(0), "00\n00\n"), "{what}: {errors}");
+        } else {
+            assert!(code != Some(0) && out.is_empty() && errors.contains("which another run has open by another name, a hard link: both could have it open (HRLHLHPDFA07)"), "{what}: {out}{errors}");
+        }
+        assert_eq!(holding.end(), "00\n", "{what}");
+        assert_eq!(names(&folder), ["data", "sub"], "{what}");
+        assert_eq!(names(&folder.join("sub")), ["hard"], "{what}");
     });
 }
 
@@ -2006,8 +2076,8 @@ fn a_long_name_or_a_closed_lock_file_warns() {
 
 /// Where nothing can be made in the folder of the data there is no lock, which who writes is warned of. CLOSE writes the file in place then:
 /// one which was changed, one opened OUTPUT with a record and without, which gets shorter, also by a link in another folder, and in other
-/// dialects. A file which cannot be written either has 30 at CLOSE, and stays as it was, and it is told once that the changes are lost, also
-/// where the program does not close it.
+/// dialects. A file which cannot be written either has 37 at OPEN in Micro Focus (HRLHLPDF613U907). Where it cannot be written any more since OPEN, and in other
+/// dialects, CLOSE has 30, the file stays as it was, and it is told once that the changes are lost, also where the program does not close it.
 #[cfg(unix)]
 #[test]
 fn a_folder_which_cannot_be_written() {
@@ -2047,19 +2117,25 @@ fn a_folder_which_cannot_be_written() {
             }
             fs::write(&data, &there).unwrap();
             mode(&data, 0o444);
-            seen.push((updates.ran(&folder), "00\n00\n00\n30\n", 1, "001old", "001one", fs::read(&data).unwrap()));
-            let twice = format!("PERFORM 2 TIMES OPEN I-O F PERFORM TELL {} CLOSE F PERFORM TELL END-PERFORM", changing(1, "one"));
-            let twice = Program::new("twice", &source("", INDEXED, &twice), dialect, way);
-            seen.push((twice.ran(&folder), "00\n00\n00\n30\n00\n00\n00\n30\n", 1, "001old", "001one", fs::read(&data).unwrap()));
+            let (shown, times) = if dialect == "MF" { ("37\n", 0) } else { ("00\n00\n00\n30\n", 1) };
+            seen.push((updates.ran(&folder), shown, times, "001old", "001one", fs::read(&data).unwrap()));
+            mode(&data, 0o644);
+            let since = program("since", "I-O", &format!("ACCEPT W {}", changing(1, "one")));
+            seen.push((since.ran_protected(&folder, &data, 1), "00\n00\n00\n30\n", 1, "001old", "001one", fs::read(&data).unwrap()));
+            // The first ACCEPT behind a CLOSE is for the next OPEN.
+            let next = format!("OPEN I-O F PERFORM TELL ACCEPT W {} CLOSE F PERFORM TELL", changing(1, "one"));
+            let twice = Program::new("twice", &source("", INDEXED, &format!("{next} ACCEPT W {next}")), dialect, way);
+            seen.push((twice.ran_protected(&folder, &data, 2), "00\n00\n00\n30\n00\n00\n00\n30\n", 1, "001old", "001one", fs::read(&data).unwrap()));
             // Once in the run too where the program is made anew.
-            let sub = opening("", INDEXED, "I-O", &changing(1, "one"));
-            for (name, attribute, procedure) in [("cancelled", "", "CALL 'SUB' CANCEL 'SUB' CALL 'SUB'"), ("initial", " IS INITIAL", "CALL 'SUB' CALL 'SUB'")] {
-                let calls = Program::new(name, &within(&sub, attribute, procedure), dialect, way);
-                seen.push((calls.ran(&folder), "00\n00\n00\n30\n00\n00\n00\n30\n", 1, "001old", "001one", fs::read(&data).unwrap()));
+            let sub = source("", INDEXED, &next);
+            for (name, attribute, procedure) in [("cancelled", "", "CALL 'SUB' CANCEL 'SUB' ACCEPT W CALL 'SUB'"), ("initial", " IS INITIAL", "CALL 'SUB' ACCEPT W CALL 'SUB'")] {
+                let calls = within(&sub, attribute, procedure).replacen("PROCEDURE DIVISION.", "DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 W PIC X(2).\nPROCEDURE DIVISION.", 1);
+                let calls = Program::new(name, &calls, dialect, way);
+                seen.push((calls.ran_protected(&folder, &data, 2), "00\n00\n00\n30\n00\n00\n00\n30\n", 1, "001old", "001one", fs::read(&data).unwrap()));
             }
-            let left = format!("OPEN I-O F PERFORM TELL {}", changing(1, "one"));
-            let left = Program::new("left", &source("", INDEXED, &left), dialect, way).ran(&folder);
-            let cancelled = Program::new("cancels", &cancelling(), dialect, way).ran(&folder);
+            let left = format!("OPEN I-O F PERFORM TELL ACCEPT W {}", changing(1, "one"));
+            let left = Program::new("left", &source("", INDEXED, &left), dialect, way).ran_protected(&folder, &data, 1);
+            let cancelled = Program::new("cancels", &cancelling("ACCEPT W"), dialect, way).ran_protected(&folder, &data, 1);
             mode(&folder, 0o755);
             not_closed(&left, &format!("{dialect}, {way:?}, left open"));
             not_closed(&cancelled, &format!("{dialect}, {way:?}, CANCEL"));
@@ -2087,19 +2163,25 @@ fn records_of_two_files_which_cannot_be_saved_hrcdrhcdir1f() {
     let there = made(&place, RELATIVE, "MF");
     let mode = |path: &Path, mode: u32| fs::set_permissions(path, fs::Permissions::from_mode(mode)).unwrap();
     let steps = format!(
-        "OPEN I-O F PERFORM TELL OPEN I-O G PERFORM TELL {} READ G PERFORM TELL MOVE 'two' TO VG REWRITE RG PERFORM TELL CLOSE F PERFORM TELL CLOSE G PERFORM TELL",
+        "OPEN I-O F PERFORM TELL OPEN I-O G PERFORM TELL DISPLAY 'has' ACCEPT W {} READ G PERFORM TELL MOVE 'two' TO VG REWRITE RG PERFORM TELL CLOSE F PERFORM TELL CLOSE G PERFORM TELL",
         changing(1, "one")
     );
     let text = with_g(&source("$SET AUTOLOCK", RELATIVE, &steps));
     for way in ways() {
         let folder = place.data(&format!("data-{way:?}"), Some(&there));
-        mode(&folder.join("data"), 0o444);
+        let both = Program::new("both", &text, "MF", way);
         mode(&folder, 0o555);
         let is_closed = fs::write(folder.join("probe"), "").is_err();
-        let ran = is_closed.then(|| Program::new("both", &text, "MF", way).ran(&folder));
+        let ran = is_closed.then(|| {
+            let mut holding = both.holding_with(&folder, Stdio::piped());
+            assert_eq!(holding.waits_for("has"), "00\nhas\n", "{way:?}");
+            // OPEN I-O of a file which may only be read has 37 (HRLHLPDF613U907).
+            mode(&folder.join("data"), 0o444);
+            holding.refused()
+        });
         mode(&folder, 0o755);
         let Some((code, out, errors)) = ran else { return eprintln!("Skipped: the user can write every folder.") };
-        assert_eq!((code, out.as_str()), (Some(0), "00\n00\n00\n00\n00\n00\n30\n30\n"), "{way:?}: {errors}");
+        assert_eq!((code, out.as_str()), (Some(0), "00\n00\n00\n00\n30\n30\n"), "{way:?}: {errors}");
         for told in [
             "warning: the file F (data) could not be saved, so the changes made to it since OPEN are lost unless another file of the run which has it open saves them at its CLOSE: ",
             "warning: the file G (data) could not be saved, so the changes made to it since OPEN are lost: ",
@@ -2149,7 +2231,7 @@ fn a_full_disk_at_close_bkfhfhfstas008_hrerrhrerr09() {
         assert_eq!((code, unsaved(&errors)), (Some(3), 1), "{what}, without FILE STATUS: {errors}");
         assert!(errors.contains(&format!("closing F (data) failed with the status {}", full(dialect))), "{what}, without FILE STATUS: {errors}");
         not_closed(&on_full("left", &source("", INDEXED, &format!("OPEN I-O F PERFORM TELL {}", changing(1, "one")))), &format!("{what}, left open"));
-        not_closed(&on_full("cancels", &cancelling()), &format!("{what}, CANCEL"));
+        not_closed(&on_full("cancels", &cancelling("")), &format!("{what}, CANCEL"));
         assert_eq!(&fs::read(folder.join("data")).unwrap(), there, "{what}");
         if dialect == "MF" {
             let folder = place.data(&format!("giving-{way:?}"), Some(there));
@@ -4219,5 +4301,519 @@ fn the_routines_for_files_beside_changes_which_were_left_hrclrhcall1s_hrclrhcall
         fs::write(folder.join("data.cobaltite-records"), side).unwrap();
         assert_eq!(program.shown(&folder), "done\n", "{i} {:?}", program.way);
         assert_eq!(names(&folder), if *stays { vec!["data.cobaltite-records"] } else { Vec::new() }, "{i} {:?}", program.way);
+    });
+}
+
+/// SUPPRESS of an alternate key between runs (fhmisc of Server Express 4.0 SP2, HRLHLHPDF209, HRLHLHPDFA07), every way beside every way: a run finds which
+/// records are not in the index of the key by the changes beside the data, whether it had the file open before them, opened it after them, or comes after a
+/// run which was killed. A second record with the suppressed value gives 00 too where the first one is of another run (HRLHLPDF613U903). A
+/// program without SUPPRESS has another key: 39 (HRLHLPDF613U907).
+#[test]
+fn a_suppressed_key_of_two_runs_fhmisc_hrlhlhpdf209_hrlhlhpdfa07() {
+    const KEYS: &str = "INDEXED ACCESS DYNAMIC RECORD KEY K ALTERNATE RECORD KEY V WITH DUPLICATES";
+    let place = Place::new("suppressed-key");
+    let suppressing = format!("{KEYS} SUPPRESS WHEN ALL 'A'");
+    let there = made(&place, &suppressing, "MF");
+    assert!(there.starts_with(b"cobaltite indexed file 3\n"), "{}", there.escape_ascii());
+    let shared = |keys: &str| format!("{keys} LOCK MODE IS AUTOMATIC");
+    let write = "MOVE '003AAA' TO R WRITE R PERFORM TELL";
+    let by_value = "MOVE 'AAA' TO V READ F KEY IS V PERFORM TELL";
+    let by_number = "MOVE '003' TO K READ F PERFORM TELL DISPLAY R";
+    let next = "READ F NEXT PERFORM TELL";
+    let cases = pairs();
+    parallel::each(&cases, || (), |_, &(one, two)| {
+        let what = format!("{one:?}-{two:?}");
+        let program = |name: &str, keys: &str, then: &str, way: Way| Program::new(name, &opening("", &shared(keys), "I-O", then), "MF", way);
+        let data = |folder: &Path| String::from_utf8_lossy(&fs::read(folder.join("data")).unwrap()).into_owned();
+
+        // The first run had the file open before the changes of the second one.
+        let folder = place.data(&format!("before-{what}"), Some(&there));
+        let in_order = format!("MOVE LOW-VALUES TO V START F KEY IS NOT LESS THAN V PERFORM TELL {next} DISPLAY R {next} DISPLAY R {next}");
+        let back = "MOVE 'zzz' TO V REWRITE R PERFORM TELL READ F KEY IS V PERFORM TELL DISPLAY R";
+        let finds = program("finds", &suppressing, &format!("ACCEPT W {by_value} {in_order} {by_number} {back}"), one);
+        let changes = program("changes", &suppressing, &format!("{write} {}", changing(2, "new")), two);
+        let holding = finds.holding(&folder);
+        assert_eq!(changes.shown(&folder), "00\n00\n00\n00\n00\n", "{what}");
+        assert_eq!(holding.end(), "23\n00\n00\n002new\n00\n001old\n10\n00\n003AAA\n00\n00\n003zzz\n00\n", "{what}");
+        let is = data(&folder);
+        assert!(is.starts_with("cobaltite indexed file 3\n") && ["001old", "002new", "003zzz"].iter().all(|r| is.contains(r)), "{what}: {is}");
+        assert_eq!(names(&folder), ["data"], "{what}");
+
+        // The second run opens it after the change of the first one, and writes another record with the value.
+        let folder = place.data(&format!("after-{what}"), Some(&there));
+        let writes = program("writes", &suppressing, &format!("{write} DISPLAY 'has' ACCEPT W"), one);
+        let repeats = program("repeats", &suppressing, &format!("{by_value} {by_number} MOVE '004AAA' TO R WRITE R PERFORM TELL MOVE '004' TO K READ F PERFORM TELL DISPLAY R"), two);
+        let plain = program("plain", KEYS, "CONTINUE", two);
+        let holding = writes.having(&folder);
+        assert_eq!(repeats.shown(&folder), "00\n23\n00\n003AAA\n00\n00\n004AAA\n00\n", "{what}");
+        // One without SUPPRESS does not get it, and changes nothing.
+        assert_eq!(plain.shown(&folder), "39\n", "{what}");
+        assert_eq!(holding.end(), "00\n", "{what}");
+        let is = data(&folder);
+        assert!(is.contains("003AAA") && is.contains("004AAA"), "{what}: {is}");
+        assert_eq!(names(&folder), ["data"], "{what}");
+
+        // The first run is killed: its change is only beside the data.
+        let folder = place.data(&format!("killed-{what}"), Some(&there));
+        writes.having(&folder).kill();
+        assert!(!data(&folder).contains("003AAA"), "{what}");
+        let later = program("later", &suppressing, &format!("{by_value} {by_number}"), two);
+        assert_eq!(later.shown(&folder), "00\n23\n00\n003AAA\n00\n", "{what}");
+        assert!(data(&folder).contains("003AAA"), "{what}");
+        assert_eq!(names(&folder), ["data"], "{what}");
+    });
+}
+
+/// What breaks off the first write into the file `data` before its last two bytes: `kill` ends the process, `error` has the write fail (EIO). It is loaded into the
+/// process, as no file system does either when it is told.
+#[cfg(target_os = "linux")]
+const BREAKS: &str = r#"
+#define _GNU_SOURCE
+#include <dlfcn.h>
+#include <errno.h>
+#include <signal.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+static int breaks(int fd) {
+    char link[64], file[4096];
+    snprintf(link, sizeof link, "/proc/self/fd/%d", fd);
+    ssize_t n = readlink(link, file, sizeof file - 1);
+    if (n < 5 || !getenv("BREAKS")) return 0;
+    file[n] = 0;
+    return strcmp(file + n - 5, "/data") == 0;
+}
+static ssize_t broken(void) {
+    if (strcmp(getenv("BREAKS"), "kill") == 0) kill(getpid(), SIGKILL);
+    errno = EIO;
+    return -1;
+}
+ssize_t write(int fd, const void *from, size_t n) {
+    ssize_t (*real)(int, const void *, size_t) = dlsym(RTLD_NEXT, "write");
+    if (!breaks(fd)) return real(fd, from, n);
+    real(fd, from, n - 2);
+    return broken();
+}
+ssize_t pwrite64(int fd, const void *from, size_t n, off64_t at) {
+    ssize_t (*real)(int, const void *, size_t, off64_t) = dlsym(RTLD_NEXT, "pwrite64");
+    if (!breaks(fd)) return real(fd, from, n, at);
+    real(fd, from, n - 2, at);
+    return broken();
+}
+"#;
+
+/// CLOSE writes a file with several names, or one in a folder closed to the run, where it is. If that is broken off in the middle, by a kill or by an error of the
+/// disk, the file has parts of both contents. All of the new content is in a copy then, OPEN by each name is refused in each way and tells where that is, and
+/// with the copy put over the file all changes are there.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_file_written_in_place_is_broken_off_hrlhlhpdfa07() {
+    use std::os::unix::fs::{MetadataExt, PermissionsExt};
+    let place = Place::new("broken-off");
+    // The message in the guides, with the name of a copy as there.
+    let guides = ["docs", "docs/zh", "docs/ja"].map(|d| fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").join(d).join("using/indexed-files.md")).unwrap());
+    let library = place.0.join("breaks.so");
+    fs::write(place.0.join("breaks.c"), BREAKS).unwrap();
+    let made_library = Command::new("cc").args(["-shared", "-fPIC", "-o"]).arg(&library).arg(place.0.join("breaks.c")).arg("-ldl").output().unwrap();
+    assert!(made_library.status.success(), "{}", String::from_utf8_lossy(&made_library.stderr));
+    let mode = |path: &Path, mode: u32| fs::set_permissions(path, fs::Permissions::from_mode(mode)).unwrap();
+    let kinds = [(INDEXED, "MF"), (RELATIVE, "MF"), (INDEXED, "GC")];
+    let there: Vec<Vec<u8>> = kinds.iter().map(|&(org, dialect)| made(&place, org, dialect)).collect();
+    let mut cases = Vec::new();
+    for kind in 0..kinds.len() {
+        for way in ways() {
+            cases.extend([(true, "kill"), (true, "error"), (false, "kill"), (false, "error")].map(|(is_linked, how)| (kind, way, is_linked, how)));
+        }
+    }
+    parallel::each(&cases, || (), |_, &(kind, way, is_linked, how)| {
+        let (org, dialect) = kinds[kind];
+        let what = format!("{} {dialect} {way:?}, linked: {is_linked}, {how}", &org[..3]);
+        let folder = place.data(&format!("data-{kind}-{way:?}-{is_linked}-{how}"), Some(&there[kind]));
+        fs::create_dir(folder.join("sub")).unwrap();
+        let mut by = vec![folder.clone()];
+        if is_linked {
+            fs::hard_link(folder.join("data"), folder.join("sub/data")).unwrap();
+            by.push(folder.join("sub"));
+        }
+        let changes = Program::new("changes", &opening("", org, "I-O", &format!("{} {}", changing(1, "one"), changing(2, "two"))), dialect, way);
+        let reads: Vec<Program> = ways().into_iter().map(|way| Program::new("reads", &opening("", org, "INPUT", "CONTINUE"), dialect, way)).collect();
+        let writes = Program::new("writes", &opening("", org, "OUTPUT", "CONTINUE"), dialect, way);
+        if !is_linked {
+            mode(&folder, 0o555);
+            if fs::write(folder.join("probe"), "").is_ok() {
+                return eprintln!("Skipped: the user can write every folder.");
+            }
+        }
+        let o = output_of(changes.command(&folder).env("LD_PRELOAD", &library).env("BREAKS", how).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap());
+        let (out, errors) = (String::from_utf8_lossy(&o.stdout).into_owned(), String::from_utf8_lossy(&o.stderr).into_owned());
+        let mixed = fs::read(folder.join("data")).unwrap();
+        assert!(mixed != there[kind], "{what}: {out}{errors}");
+        let m = fs::metadata(folder.join("data")).unwrap();
+        let names_of = format!("cobaltite-{:x}-{:x}-", m.dev(), m.ino());
+        let note = Path::new("/var/tmp").join(format!("{names_of}unfinished"));
+        let copy = PathBuf::from(fs::read_to_string(&note).unwrap());
+        let is_beside = copy.parent() == Some(&fs::canonicalize(&folder).unwrap());
+        assert!(is_beside == is_linked && copy.extension().unwrap() == "whole", "{what}: {copy:?}");
+        let new = fs::read(&copy).unwrap();
+        let has = |bytes: &[u8], value: &str| String::from_utf8_lossy(bytes).contains(value);
+        assert!(new != mixed && has(&new, "001one") && has(&new, "002two"), "{what}");
+        assert_eq!(fs::metadata(&copy).unwrap().permissions().mode() & 0o777, 0o600, "{what}");
+        if how == "kill" {
+            assert_eq!(o.status.code(), None, "{what}: {out}{errors}");
+        } else {
+            assert_eq!((o.status.code(), out.as_str()), (Some(0), "00\n00\n00\n00\n00\n30\n"), "{what}: {errors}");
+            assert!(unsaved(&errors) == 1 && errors.contains(&format!("all of the new content is in {}", copy.display())), "{what}: {errors}");
+        }
+        for at in &by {
+            for (mode, program) in reads.iter().map(|p| ("INPUT", p)).chain([("OUTPUT", &writes)]) {
+                let (code, out, errors) = program.ran(at);
+                let told = format!("not supported: OPEN {mode} of the file F (data): a run was broken off while it wrote the file where it is");
+                assert!(code != Some(0) && out.is_empty() && errors.contains(&told) && errors.contains(&format!("(cp {} data, which", copy.display())), "{what}, {:?}: {out}{errors}", program.way);
+                if mode == "INPUT" {
+                    let shown = errors.lines().find_map(|l| l.find("not supported: OPEN").map(|i| l[i..].replace(copy.to_str().unwrap(), "/data/data.4711.whole"))).unwrap();
+                    assert!(guides.iter().all(|g| g.lines().any(|l| shown.starts_with(l) && l.starts_with("not supported: OPEN"))), "{what}: {shown}");
+                }
+            }
+        }
+        assert_eq!(fs::read(folder.join("data")).unwrap(), mixed, "{what}");
+        // What the message says: all names have the new content, and the next OPEN clears the copy away.
+        assert!(Command::new("cp").arg(&copy).arg(folder.join("data")).status().unwrap().success(), "{what}");
+        for at in &by {
+            assert_eq!(reads[kind % reads.len()].shown(at), "00\n00\n", "{what}");
+            assert_eq!(fs::read(at.join("data")).unwrap(), new, "{what}");
+        }
+        assert!(!copy.exists() && !note.exists(), "{what}");
+        assert_eq!(changes.shown(&folder), "00\n00\n00\n00\n00\n00\n", "{what}");
+        mode(&folder, 0o755);
+        assert_eq!(names(&folder), ["data", "sub"], "{what}");
+        assert!(!fs::read_dir("/var/tmp").unwrap().flatten().any(|e| e.file_name().to_string_lossy().starts_with(&names_of)), "{what}");
+    });
+}
+
+/// The folder is closed, so the copy is in `/var/tmp`, where everybody can make files. A link which has the name of the copy there is not followed: what it leads
+/// to stays as it is, and is not made. Where the name cannot be had there is no copy, which is told, and the file is written.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_copy_in_the_folder_of_all_follows_no_link_hrlhlhpdfa07() {
+    use std::os::unix::fs::{MetadataExt, PermissionsExt};
+    let place = Place::new("planted");
+    let there = made(&place, INDEXED, "MF");
+    let cases: Vec<(Way, &str)> = ways().into_iter().flat_map(|way| ["link", "to nothing", "folder"].map(|planted| (way, planted))).collect();
+    parallel::each(&cases, || (), |_, &(way, planted)| {
+        let what = format!("{way:?}, {planted}");
+        let folder = place.data(&format!("data-{way:?}-{}", planted.replace(' ', "-")), Some(&there));
+        let victim = place.0.join(format!("victim-{way:?}-{}", planted.replace(' ', "-")));
+        if planted == "link" {
+            fs::write(&victim, "of another one").unwrap();
+        }
+        let changes = Program::new("changes", &opening("", INDEXED, "I-O", &changing(1, "one")), "MF", way);
+        fs::set_permissions(&folder, fs::Permissions::from_mode(0o555)).unwrap();
+        if fs::write(folder.join("probe"), "").is_ok() {
+            return eprintln!("Skipped: the user can write every folder.");
+        }
+        let m = fs::metadata(folder.join("data")).unwrap();
+        let names_of = format!("cobaltite-{:x}-{:x}-", m.dev(), m.ino());
+        // The shell becomes the program, which so has the same number.
+        let plants = if planted == "folder" { "mkdir -p \"$1/x\"" } else { "ln -s \"$0\" \"$1\"" };
+        let plain = changes.command(&folder);
+        let mut c = Command::new("sh");
+        c.arg("-c").arg(format!("set -- \"/var/tmp/{names_of}$$.new\" \"$@\" && {plants} && shift && exec \"$@\"")).arg(&victim).arg(plain.get_program()).args(plain.get_args());
+        c.current_dir(&folder).stdin(Stdio::null()).env_remove("COBALTITE_INPUT").stdout(Stdio::piped()).stderr(Stdio::piped());
+        let o = output_of(c.spawn().unwrap());
+        let (out, errors) = (String::from_utf8_lossy(&o.stdout).into_owned(), String::from_utf8_lossy(&o.stderr).into_owned());
+        fs::set_permissions(&folder, fs::Permissions::from_mode(0o755)).unwrap();
+        let left: Vec<PathBuf> = fs::read_dir("/var/tmp").unwrap().flatten().filter(|e| e.file_name().to_string_lossy().starts_with(&names_of)).map(|e| e.path()).collect();
+        if planted == "folder" {
+            left.iter().for_each(|l| fs::remove_dir_all(l).unwrap());
+        }
+        assert_eq!((o.status.code(), out.as_str()), (Some(0), "00\n00\n00\n00\n"), "{what}: {errors}");
+        assert!(String::from_utf8_lossy(&fs::read(folder.join("data")).unwrap()).contains("001one"), "{what}");
+        assert_eq!(left.len(), usize::from(planted == "folder"), "{what}: {left:?}");
+        assert_eq!(errors.contains("no copy of it can be made: "), planted == "folder", "{what}: {errors}");
+        assert_eq!(fs::read_to_string(&victim).ok().as_deref(), (planted == "link").then_some("of another one"), "{what}");
+    });
+}
+
+/// What tells another owner of the files whose paths end as one of `OWNED` says (`<end>=<number>`, with `:` between them), as a test can make none of another user.
+#[cfg(target_os = "linux")]
+const OWNED: &str = r#"
+#define _GNU_SOURCE
+#include <dlfcn.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <unistd.h>
+static int owner(const char *path, unsigned *uid) {
+    const char *owned = getenv("OWNED");
+    char all[512], *rest;
+    if (!owned || !path) return 0;
+    snprintf(all, sizeof all, "%s", owned);
+    for (char *one = strtok_r(all, ":", &rest); one; one = strtok_r(NULL, ":", &rest)) {
+        char *number = strchr(one, '=');
+        *number++ = 0;
+        size_t n = strlen(path), e = strlen(one);
+        if (n >= e && strcmp(path + n - e, one) == 0) { *uid = atoi(number); return 1; }
+    }
+    return 0;
+}
+static int owner_of_open(int fd, unsigned *uid) {
+    char link[64], file[4096];
+    snprintf(link, sizeof link, "/proc/self/fd/%d", fd);
+    ssize_t n = readlink(link, file, sizeof file - 1);
+    if (n < 0) return 0;
+    file[n] = 0;
+    return owner(file, uid);
+}
+#define REAL(name, ...) ((int (*)(__VA_ARGS__))dlsym(RTLD_NEXT, name))
+int stat64(const char *p, struct stat64 *b) { unsigned u; int r = REAL("stat64", const char *, struct stat64 *)(p, b); if (!r && owner(p, &u)) b->st_uid = u; return r; }
+int lstat64(const char *p, struct stat64 *b) { unsigned u; int r = REAL("lstat64", const char *, struct stat64 *)(p, b); if (!r && owner(p, &u)) b->st_uid = u; return r; }
+int fstat64(int fd, struct stat64 *b) { unsigned u; int r = REAL("fstat64", int, struct stat64 *)(fd, b); if (!r && owner_of_open(fd, &u)) b->st_uid = u; return r; }
+int stat(const char *p, struct stat *b) { return stat64(p, (struct stat64 *)b); }
+int lstat(const char *p, struct stat *b) { return lstat64(p, (struct stat64 *)b); }
+int fstat(int fd, struct stat *b) { return fstat64(fd, (struct stat64 *)b); }
+int __xstat64(int v, const char *p, struct stat64 *b) { return stat64(p, b); }
+int __lxstat64(int v, const char *p, struct stat64 *b) { return lstat64(p, b); }
+int __fxstat64(int v, int fd, struct stat64 *b) { return fstat64(fd, b); }
+int statx(int fd, const char *p, int flags, unsigned mask, struct statx *b) {
+    unsigned u;
+    int r = REAL("statx", int, const char *, int, unsigned, struct statx *)(fd, p, flags, mask, b);
+    if (!r && (p && *p ? owner(p, &u) : owner_of_open(fd, &u))) b->stx_uid = u;
+    return r;
+}
+"#;
+
+/// Everybody can make files in `/var/tmp`. A note there, or the copy which it names, from a user who is neither that of the run, root nor the owner of the file: OPEN
+/// is refused, as it can be genuine, but the message names the user and does not tell to copy that file over the data. From the others it counts as before. A note
+/// which is a link or a pipe is none.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_note_of_another_user_hrlhlhpdfa07() {
+    use std::os::unix::fs::MetadataExt;
+    let place = Place::new("strangers");
+    let guides = ["docs", "docs/zh", "docs/ja"].map(|d| fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").join(d).join("using/indexed-files.md")).unwrap());
+    let library = place.0.join("owned.so");
+    fs::write(place.0.join("owned.c"), OWNED).unwrap();
+    let made_library = Command::new("cc").args(["-shared", "-fPIC", "-o"]).arg(&library).arg(place.0.join("owned.c")).arg("-ldl").output().unwrap();
+    assert!(made_library.status.success(), "{}", String::from_utf8_lossy(&made_library.stderr));
+    let there = made(&place, INDEXED, "MF");
+    // No user has this number, so it is the name too.
+    let owners = [
+        ("-unfinished=3999999", true), (".whole=3999999", true), ("-unfinished=3999999:.whole=3999999", true), ("-unfinished=0:.whole=0", false), ("", false),
+        ("-unfinished=3999999:.whole=3999999:/data=3999999", false), ("-unfinished=3999999:.whole=3999999:/data=3999998", true),
+    ];
+    let cases: Vec<(Way, usize)> = ways().into_iter().flat_map(|way| (0..owners.len() + 2).map(move |n| (way, n))).collect();
+    parallel::each(&cases, || (), |_, &(way, number)| {
+        let what = format!("{way:?}, {}", owners.get(number).map_or(["a link", "a pipe"][number % owners.len() % 2], |o| o.0));
+        let folder = place.data(&format!("data-{way:?}-{number}"), Some(&there));
+        let m = fs::metadata(folder.join("data")).unwrap();
+        let names_of = format!("/var/tmp/cobaltite-{:x}-{:x}-", m.dev(), m.ino());
+        // No process has so high a number.
+        let (note, copy) = (PathBuf::from(format!("{names_of}unfinished")), PathBuf::from(format!("{names_of}4999999.whole")));
+        fs::write(&copy, "of another one").unwrap();
+        let reads = Program::new("reads", &opening("", INDEXED, "INPUT", "CONTINUE"), "MF", way);
+        match number.checked_sub(owners.len()) {
+            None => fs::write(&note, copy.to_str().unwrap()).unwrap(),
+            Some(0) => {
+                fs::write(place.0.join(format!("linked-{way:?}")), copy.to_str().unwrap()).unwrap();
+                std::os::unix::fs::symlink(place.0.join(format!("linked-{way:?}")), &note).unwrap();
+            }
+            Some(_) => assert!(Command::new("mkfifo").arg(&note).status().unwrap().success()),
+        }
+        let owned = owners.get(number).map_or("", |o| o.0);
+        let o = output_of(reads.command(&folder).env("LD_PRELOAD", &library).env("OWNED", owned).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap());
+        let (out, errors) = (String::from_utf8_lossy(&o.stdout).into_owned(), String::from_utf8_lossy(&o.stderr).into_owned());
+        let is_kept = copy.exists();
+        for made in [&note, &copy] {
+            let _ = fs::remove_file(made);
+        }
+        assert!(is_kept, "{what}");
+        let Some(&(_, is_strange)) = owners.get(number) else {
+            return assert_eq!((o.status.code(), out.as_str()), (Some(0), "00\n00\n"), "{what}: {errors}");
+        };
+        assert!(o.status.code() != Some(0) && out.is_empty(), "{what}: {out}{errors}");
+        let (note, copy) = (note.display(), copy.display());
+        let warned = "not from that of this run, root or the owner of the file, and everybody can make files in /var/tmp";
+        let strange = format!(
+            "not supported: OPEN INPUT of the file F (data): by {note} a run was broken off while it wrote the file where it is, or is writing it now, so it can have parts of its \
+             old and its new content; the file was not opened. But this is from the user 3999999, {warned}. Only if 3999999 says that {copy} is from a run of theirs, copy that \
+             over the file; else delete {note}, or have 3999999 or root delete it"
+        );
+        assert_eq!(errors.contains(&strange), is_strange, "{what}: {errors}");
+        assert_eq!(errors.contains(&format!("(cp {copy} data, which")), !is_strange, "{what}: {errors}");
+        assert!(guides.iter().all(|g| g.contains(warned)), "{what}");
+    });
+}
+
+/// The disk is full before the copy of the new content is there: the file with two names stays as it was, and is opened as before.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_full_disk_leaves_a_file_with_two_names_bkfhfhfstas008() {
+    let place = Place::new("full-linked");
+    for (org, dialect) in [(INDEXED, "MF"), (RELATIVE, "MF"), (INDEXED, "GC")] {
+        let there = made(&place, org, dialect);
+        parallel::each(&ways(), || (), |_, &way| {
+            let what = format!("{} {dialect} {way:?}", &org[..3]);
+            let folder = place.data(&format!("data-{}-{dialect}-{way:?}", &org[..3]), Some(&there));
+            fs::hard_link(folder.join("data"), folder.join("hard")).unwrap();
+            let changes = Program::new("changes", &opening("", org, "I-O", &changing(1, "one")), dialect, way);
+            let (code, out, errors) = changes.ran_on_a_full_disk(&folder);
+            assert_eq!((code, out, unsaved(&errors)), (Some(0), format!("00\n00\n00\n{}\n", full(dialect)), 1), "{what}: {errors}");
+            assert_eq!(names(&folder), ["data", "hard"], "{what}");
+            assert_eq!((&fs::read(folder.join("data")).unwrap(), &fs::read(folder.join("hard")).unwrap()), (&there, &there), "{what}");
+            assert_eq!(changes.shown(&folder), "00\n00\n00\n00\n", "{what}");
+        });
+    }
+}
+
+/// The mark of a run which has the file by another name cannot be opened: whether a run has the file is not known, and that is told, not taken as free. The own mark
+/// cannot be made: the marks of others count all the same.
+#[cfg(unix)]
+#[test]
+fn marks_of_hard_links_which_cannot_be_used_hrlhlhpdfa07() {
+    use std::os::unix::fs::{MetadataExt, PermissionsExt};
+    let place = Place::new("marks");
+    let there = made(&place, INDEXED, "MF");
+    parallel::each(&pairs(), || (), |_, &(one, two)| {
+        let what = format!("{one:?} beside {two:?}");
+        let folder = place.data(&format!("data-{one:?}-{two:?}"), Some(&there));
+        fs::hard_link(folder.join("data"), folder.join("hard")).unwrap();
+        let m = fs::metadata(folder.join("data")).unwrap();
+        let begin = format!("cobaltite-{:x}-{:x}-", m.dev(), m.ino());
+        let marks = || -> Vec<PathBuf> {
+            let all = fs::read_dir("/var/tmp").unwrap().flatten().filter(|e| e.file_name().to_string_lossy().starts_with(&begin) && !e.file_name().to_string_lossy().ends_with("gate"));
+            all.map(|e| e.path()).collect()
+        };
+        let holds = Program::new("holds", &opening("", INDEXED, "I-O", "ACCEPT W"), "MF", one);
+        let second = Program::new("second", &opening("", INDEXED, "I-O", "CONTINUE").replace("\"data\"", "\"hard\""), "MF", two);
+        // The name of its mark: a run which has the file by that name shows it.
+        let shows = Program::new("shows", &opening("", INDEXED, "I-O", "ACCEPT W").replace("\"data\"", "\"hard\""), "MF", two);
+        let showing = shows.holding(&folder);
+        let own = marks();
+        assert_eq!(own.len(), 1, "{what}: {own:?}");
+        assert_eq!(showing.end(), "00\n", "{what}");
+        // One which only reads is told too, as a run which writes the file by another name does not find it.
+        let reading = |statements: &str| opening("", INDEXED, "INPUT", statements).replace("\"data\"", "\"hard\"");
+        let showing = Program::new("shows-read", &reading("ACCEPT W"), "MF", two).holding(&folder);
+        let of_reader = marks();
+        assert!(of_reader.len() == 1 && of_reader != own, "{what}: {of_reader:?}");
+        assert_eq!(showing.end(), "00\n", "{what}");
+        let without = |mark: &Path| format!("other runs are not kept from the file F ({}) while it is open, so what one of them writes can be lost: no lock can be had at {}: ", "hard", mark.display());
+        fs::write(&of_reader[0], "x").unwrap();
+        let (code, out, errors) = Program::new("reads", &reading("CONTINUE"), "MF", two).ran(&folder);
+        assert_eq!((code, out.as_str(), errors.matches(&without(&of_reader[0])).count()), (Some(0), "00\n00\n", 1), "{what}: {errors}");
+        fs::remove_file(&of_reader[0]).unwrap();
+
+        let holding = holds.holding(&folder);
+        let theirs = marks();
+        assert_eq!(theirs.len(), 1, "{what}: {theirs:?}");
+        // Something else has the name.
+        fs::write(&own[0], "x").unwrap();
+        let (code, out, errors) = second.ran(&folder);
+        assert_eq!((code, out.as_str(), errors.matches(&without(&own[0])).count()), (Some(0), "9/065\n", 1), "{what}: {errors}");
+        fs::remove_file(&own[0]).unwrap();
+
+        fs::set_permissions(&theirs[0], fs::Permissions::from_mode(0)).unwrap();
+        if fs::File::open(&theirs[0]).is_ok() {
+            holding.end();
+            return eprintln!("Skipped: the user can open every file.");
+        }
+        let (code, out, errors) = second.ran(&folder);
+        assert_eq!((code, out.as_str()), (Some(0), "00\n00\n"), "{what}: {errors}");
+        assert!(errors.contains(&format!("no lock can be had at {}: ", theirs[0].display())), "{what}: {errors}");
+        fs::set_permissions(&theirs[0], fs::Permissions::from_mode(0o666)).unwrap();
+        assert_eq!(holding.end(), "00\n", "{what}");
+        assert_eq!(marks(), Vec::<PathBuf>::new(), "{what}");
+    });
+}
+
+/// UFI061: BKCGCGRMSCS003 has no status of RM/COBOL for a corrupt index, 9/041, so with FILETYPE"21" and FILE STATUS the run ends at the OPEN. With `unguaranteed` it is
+/// 98, that of RM/COBOL itself (User's Guide 12, p. 436).
+#[test]
+fn a_corrupt_index_with_statuses_of_rm_cobol_ufi061_bkcgcgrmscs003() {
+    let place = Place::new("corrupt-rm");
+    let there = made(&place, INDEXED, "MF");
+    // Cut in the record of its keys.
+    let broken = &there[..12];
+    parallel::each(&ways(), || (), |_, &way| {
+        let folder = place.data(&format!("data-{way:?}"), Some(broken));
+        let text = opening("$SET FILETYPE\"21\"", INDEXED, "INPUT", "DISPLAY 'AFTER'");
+        let (code, out, errors) = Program::new("opens", &text, "MF", way).ran(&folder);
+        assert!(code != Some(0) && out.is_empty(), "{way:?}: {code:?} {out}{errors}");
+        assert!(errors.contains("not supported: opening F with FILE STATUS and FILETYPE\"21\", which failed with the status 9/041, for which no page") && errors.contains("UFI061"), "{way:?}: {errors}");
+        let (code, out, errors) = Program::by("opens", &text, "MF", way, &["UFI061=unguaranteed"]).ran(&folder);
+        assert!(code == Some(0) && out.starts_with("98\n"), "{way:?}: {code:?} {out}{errors}");
+        assert_eq!(fs::read(folder.join("data")).unwrap(), broken, "{way:?}");
+    });
+}
+
+/// FILETYPE"21" gives the statuses of RM/COBOL (BKCGCGRMSCS003): 93 for a file which another run has, 99 for a record which it has locked, in two characters, and
+/// 9/057 for 99 in the message of a run without FILE STATUS. With RM"ANSI", FILE STATUS and a USE procedure for the file a READ does not wait
+/// (HRLHLHDRMF01U924, HRCDRHCDIR5P): the procedure runs, and sees 99.
+#[test]
+fn statuses_of_rm_cobol_between_runs_bkcgcgrmscs003() {
+    let place = Place::new("rm-statuses");
+    const RM: &str = "$SET FILETYPE\"21\"";
+    const DECLARED: &str = "PROCEDURE DIVISION.\nDECLARATIVES.\nD1 SECTION.\n    USE AFTER STANDARD ERROR PROCEDURE ON F.\nD1-P.\n    DISPLAY 'USE ' S.\nEND DECLARATIVES.\nMAIN SECTION.\nP1.\n";
+    let orgs = ["SEQUENTIAL", RELATIVE, INDEXED];
+    let there: Vec<(&str, Vec<u8>)> = orgs.iter().map(|&org| (org, made(&place, org, "MF"))).collect();
+    let cases: Vec<(&str, Way, Way)> = orgs.iter().flat_map(|&org| pairs().into_iter().map(move |(one, two)| (org, one, two))).collect();
+    parallel::each(&cases, || (), |_, &(org, one, two)| {
+        let what = format!("{}: {one:?} beside {two:?}", &org[..3]);
+        let there = &there.iter().find(|t| t.0 == org).unwrap().1;
+        let folder = place.data(&format!("data-{}-{one:?}-{two:?}", &org[..3]), Some(there));
+        let first = "MOVE '001' TO K MOVE 1 TO N READ F";
+        let automatic = format!("{org} LOCK MODE IS AUTOMATIC");
+        let holds = Program::new("holds", &opening("", &automatic, "I-O", &format!("{first} DISPLAY 'has' ACCEPT W")), "MF", one);
+        // A sequential REWRITE needs the record which was read.
+        let (rewrites, expected) = if org == "SEQUENTIAL" { ("", "00\n99\n00\n") } else { ("MOVE '001' TO K MOVE 1 TO N MOVE 'two' TO V REWRITE R PERFORM TELL", "00\n99\n99\n00\n") };
+        let reads = Program::new("reads", &opening(RM, &automatic, "I-O", &format!("{first} PERFORM TELL {rewrites}")), "MF", two);
+        let alone = Program::new("alone", &opening(RM, &format!("{org} LOCK MODE IS EXCLUSIVE"), "INPUT", "CONTINUE"), "MF", two);
+        let ends = Program::new("ends", &source(RM, &automatic, &format!("OPEN I-O F {first} DISPLAY 'AFTER'")).replace(" FILE STATUS S.", "."), "MF", two);
+        let declared = source(&format!("{RM} RM\"ANSI\""), org, &format!("OPEN I-O F PERFORM TELL {first} PERFORM TELL CLOSE F PERFORM TELL")).replace("PROCEDURE DIVISION.\n", DECLARED);
+        let declared = Program::new("declared", &declared, "MF", two);
+
+        let holding = holds.having(&folder);
+        assert_eq!(reads.shown(&folder), expected, "{what}");
+        assert_eq!(alone.shown(&folder), "93\n", "{what}");
+        let (code, out, errors) = ends.ran(&folder);
+        assert!(code != Some(0) && out.is_empty() && errors.contains("failed with the status 9/057"), "{what}: {code:?} {out}{errors}");
+        assert_eq!(declared.shown(&folder), "00\nUSE 99\n99\n00\n", "{what}");
+        assert_eq!(holding.end(), "00\n", "{what}");
+        assert_eq!(&fs::read(folder.join("data")).unwrap(), there, "{what}");
+    });
+}
+
+/// UFI061: BKCGCGRMSCS003 has no status of RM/COBOL for a full disk, so with FILETYPE"21" and FILE STATUS the run ends where it happens. With `unguaranteed` it is
+/// the one which RM/COBOL itself has: 34 for a sequential file (User's Guide 12, p. 424), 24 for an indexed or relative one (p. 423).
+#[cfg(target_os = "linux")]
+#[test]
+fn a_full_disk_with_statuses_of_rm_cobol_ufi061_bkcgcgrmscs003() {
+    let place = Place::new("full-rm");
+    const RM: &str = "$SET FILETYPE\"21\"";
+    let there: Vec<(&str, Vec<u8>)> = [INDEXED, RELATIVE].iter().map(|&org| (org, made(&place, org, "MF"))).collect();
+    let refused = |what: &str, ran: (Option<i32>, String, String), before: &str| {
+        let (code, out, errors) = ran;
+        assert!(code != Some(0) && out == before, "{what}: {code:?} {out}{errors}");
+        assert!(errors.contains("not supported: closing F with FILE STATUS and FILETYPE\"21\", which failed with the status 9/007, for which no page") && errors.contains("UFI061"), "{what}: {errors}");
+    };
+    parallel::each(&ways(), || (), |_, &way| {
+        let program = |name: &str, text: &str, levels: &[&str]| Program::by(name, &text.replace("CLOSE F PERFORM TELL", "CLOSE F PERFORM TELL DISPLAY 'AFTER'"), "MF", way, levels);
+        let accepts = ["UFI061=unguaranteed"];
+        let folder = place.data(&format!("data-seq-{way:?}"), None);
+        std::os::unix::fs::symlink("/dev/full", folder.join("data")).unwrap();
+        let writes = opening(RM, "SEQUENTIAL", "OUTPUT", "MOVE '003new' TO R WRITE R PERFORM TELL");
+        refused(&format!("{way:?}"), program("writes", &writes, &[]).ran(&folder), "00\n00\n");
+        assert_eq!(program("writes", &writes, &accepts).shown(&folder), "00\n00\n34\nAFTER\n", "{way:?}");
+        for (org, there) in &there {
+            let what = format!("{way:?} {}", &org[..3]);
+            let folder = place.data(&format!("data-{}-{way:?}", &org[..3]), Some(there));
+            let changes = opening(RM, org, "I-O", &changing(1, "one"));
+            refused(&what, program("changes", &changes, &[]).ran_on_a_full_disk(&folder), "00\n00\n00\n");
+            let (code, out, errors) = program("changes", &changes, &accepts).ran_on_a_full_disk(&folder);
+            assert_eq!((code, out.as_str()), (Some(0), "00\n00\n00\n24\nAFTER\n"), "{what}: {errors}");
+            assert_eq!(&fs::read(folder.join("data")).unwrap(), there, "{what}");
+        }
     });
 }

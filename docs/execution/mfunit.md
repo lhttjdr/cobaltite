@@ -48,6 +48,9 @@ all three (tests `compiled_programs_do_what_run_does` in `apps/cobaltite-cli/tes
   (HRPGRHPROG03). Earlier calls stop the program. The page excepts the MFENTMAP feature, and the older
   manuals a program which is linked statically (`prlimi` of Object COBOL 4.1 and of Server Express 2.0
   and 4.0 SP2); neither is done here.
+- `SET` of a procedure pointer `TO ENTRY` finds an entry point as a `CALL` does (HRLHLHPDFC03). Where its program
+  was not called before, or was cancelled since, the pointer has "the address of a COBOL system error
+  procedure": a `CALL` through it stops the program, also after the program was called.
 - No `ENTRY` in a program which is in another (HRLHLHPDF902, HRPGRHPROG03). A name of more than 127
   bytes is refused, as the page says names are cut to 127 bytes but not what a `CALL` of the whole
   name finds (HRPGRHPROG03). MAPNAME changes the names as those of the outermost programs

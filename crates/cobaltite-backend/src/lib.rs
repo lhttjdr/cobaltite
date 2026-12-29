@@ -331,8 +331,11 @@ impl CobaltiteBackend {
                 // matched them. As for check, only what reading reached counts for it, not what its model reaches.
                 let failed = (!result.valid_input).then(|| format!("{}: could not be parsed", job.file));
                 let read_until_error = failed.is_some().then(take_reached);
-                let model = semantics::model(&retained, session::rules(&job.settings)?);
+                let mut model = semantics::model(&retained, session::rules(&job.settings)?);
                 let reached = read_until_error.unwrap_or_else(take_reached);
+                cobaltite_semantics::return_code::add_return_code(&mut model);
+                cobaltite_semantics::registers::add_registers(&mut model);
+                cobaltite_semantics::areas::add_areas(&mut model);
                 let parse_sql = |sql: &str| w.session.parse_sql(sql);
                 // Where the storage rules of the version are not known, the graph tells no offsets, lengths or sizes
                 // either, and says why (T0436), as names and semantics_with do ([`withhold_storage`]).

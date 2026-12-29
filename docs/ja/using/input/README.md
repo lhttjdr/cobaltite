@@ -325,7 +325,7 @@ keys = ["4711{Tab}Smith{Enter}", "{F3}"]
 
 - 小数点または指数のある数：`9223372036854775808.0`、`123456789.123456789`、`1.25e1`。末尾のゼロは意味を持たず、`12.50` は 12.5 です。
 - 小数点のない整数は TOML の 64 ビット整数です。それより大きい整数は行番号を示して拒否します。末尾に `.0` を付けて書いてください。
-- 小数点以下を含めて 38 桁を超える桁が必要な数は、行番号を示して拒否します。
+- 小数点以下を含めて 38 桁を超える桁が必要な数は、行番号を示して拒否します。Pro*COBOL への回答の `rows` と `sets` では、40 桁までの [Oracle のどの NUMBER](sqlca.md#数値) でも書けます。
 - Java も同じです。テスト：`numbers_keep_their_digits_t0653`、`numbers_of_answers_keep_their_digits_t0653_4_5_4_31`、`numbers_with_too_many_digits_t0653`。
 
 Micro Focus の `CHARSET"EBCDIC"` では、テキストと数値はすべてのデータと同じく EBCDIC で入ります。ASCII 以外の文字を含むテキストは、実行が始まる前に拒否します（[互換性](../../dialects/compatibility/README.md)、`CHARSET"EBCDIC"`）。
@@ -1126,6 +1126,26 @@ Micro Focus のプログラムが、別の実行が開いているファイル�
                DISPLAY "no room for the invoice"
            END-IF
 ```
+
+<a id="a-pipe-left-open-whose-command-fails"></a>
+## 開いたままでコマンドが失敗したパイプ（Micro Focus）
+
+名前がコマンドを起動するファイル（`">cat >report.txt; exit 3"` など）は、プログラムの終了や `CANCEL` のときにまだ開いていることがあります。実行の終わりと `CANCEL` はそれを `CLOSE` と同じように閉じ、コマンドの終了コードを確認します。
+
+影響を受けるのは、このようなファイルを `CLOSE` せずに終了するか `CANCEL` され、コマンドが 0 以外の終了コードで終わる Micro Focus のプログラムです。実行はプログラムの終了コードではなく終了コード 3 で終わり、メッセージは `not supported: closing the file REPORT-FILE, whose command cat >report.txt; exit 3, which has done its work and does it again when the program is run again, ended with the exit code 3` です。コマンドはすでにすべてのレコードを受け取っています。次の例はこのように終わります：
+
+```cobol
+           OPEN OUTPUT REPORT-FILE
+           WRITE REPORT-LINE FROM 'TOTAL'
+           STOP RUN.
+```
+
+対処：
+
+- コマンドが失敗すべきでないなら、コマンドを直してください。
+- 終了コードが問題にならないなら、`--unspecified UFI020=unguaranteed` を付けてください。実行の終了コードはプログラムのものになり、コマンドについての警告が出ます。
+
+[Micro Focus のパイプ](../../dialects/compatibility/execution.md#micro-focus-のパイプ) を参照。
 
 <a id="converted-file-statuses"></a>
 ## ファイル状態の変換（Micro Focus）

@@ -1,0 +1,4 @@
+O NULL
+SPACES
+P NOT NULL
+exit Some(0)

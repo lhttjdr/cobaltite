@@ -100,7 +100,7 @@ A unit of an incremental run is in one of these states:
 1. The output folder is removed and made.
 2. Each unit is analysed on its thread, which writes its unit file. The key is made after the parse and dropped if a file is newer than the start of the parse.
 3. Where two units have a program of one name, those units are analysed again with `@<unit>` in their ids.
-4. `shared` and `links` are made from all summaries.
+4. `shared` and `links` are made from all summaries. A called program which is not there gets `program:<name>`, or `missing:<name>` where a program which is there has that id and no CALL finds it (`S2 AS "EXTY"` with `CALL "S2"`, a call prototype, a program without a PROCEDURE DIVISION).
 5. `graph.ndjson` is written from the unit files in the order of the units, then `schema.sql` and last `manifest.json`.
 
 ### An upper layer

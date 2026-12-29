@@ -82,6 +82,11 @@ pub trait CobolProject {
         &[]
     }
 
+    /// Symbols of Pro*COBOL alone, which only EXEC ORACLE IFDEF and IFNDEF ask for.
+    fn symbols(&self) -> &[String] {
+        &[]
+    }
+
     /// A copy of this project with the same settings.
     fn duplicate(&self) -> Box<dyn CobolProject>;
 

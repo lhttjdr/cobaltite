@@ -112,6 +112,7 @@ impl<'a> Machine<'a> {
         let what = format!("the MHP service program {} of the application {}", app.program, app.name);
         let joins = o.atomic_update == Some(true);
         self.pending_nulls.clear();
+        self.pending_omitted.clear();
         opentp1::mcf::serve_mhp(&mut self.opentp1, joins);
         opentp1::mcf::start_service(&mut self.opentp1, app, message.clone(), joins);
         self.run_service(id, Vec::new(), &what)?;
@@ -276,6 +277,7 @@ impl<'a> Machine<'a> {
         let id = service_program(self.programs, if s.is_xatmi { "xatmi-services" } else { "services" }, s.program).map_err(Problem::Text)?;
         if s.is_xatmi {
             self.pending_nulls.clear();
+            self.pending_omitted.clear();
             self.run_service(id, Vec::new(), &s.what)?;
             return Ok(None);
         }
@@ -306,6 +308,7 @@ impl<'a> Machine<'a> {
         let parameters = vec![Some(input), Some(length), answer.clone(), room.clone()];
         self.service_areas = parameters.iter().flatten().cloned().collect();
         self.pending_nulls = vec![false; 4];
+        self.pending_omitted.clear();
         self.run_service(id, parameters, &s.what)?;
         let reply = match (answer, room) {
             (Some(answer), Some(room)) => {
@@ -373,12 +376,13 @@ impl<'a> Machine<'a> {
         swap(&mut self.opentp1_files, &mut other.opentp1_files);
     }
 
-    /// At the end of the run the processes of the service groups end, which closes their files.
-    pub(crate) fn close_servers(&mut self) -> io::Result<()> {
-        let mut closed = Ok(());
+    /// At the end of the run the processes of the service groups end, which closes their files. `closed`: how those of the run
+    /// itself were closed. The run ends with the first failure; the others are told, as each knows that something has failed.
+    pub(crate) fn close_servers(&mut self, is_failed: bool, mut closed: io::Result<()>) -> io::Result<()> {
         for mut m in std::mem::take(&mut self.servers).into_iter().filter_map(|s| s.machine) {
             self.swap_world(&mut m);
-            closed = closed.and(m.close_all());
+            let after = m.close_all(is_failed || closed.is_err());
+            closed = closed.and(after);
             self.swap_world(&mut m);
         }
         closed

@@ -104,7 +104,7 @@ pub const MAIN_NO_STOP_RUN: &str = "lint.scope.main-no-stop-run";
 
 /// Whether a node is a source unit of its own: a nested program, function, class or method.
 fn is_unit(node: &Rc<Tree>) -> bool {
-    const UNITS: [&str; 8] = [
+    const UNITS: [&str; 9] = [
         "sourceUnit",
         "factoryDefinition",
         "classObjectDefinition",
@@ -113,6 +113,7 @@ fn is_unit(node: &Rc<Tree>) -> bool {
         "iteratorDefinition",
         "propertyDefinition",
         "operatorDefinition",
+        cobaltite_semantics::class_body::INITIALIZATION,
     ];
     UNITS.iter().any(|u| node.is_node_named(u))
 }

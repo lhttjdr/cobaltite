@@ -76,6 +76,7 @@ How the kinds map to severities:
 | `preprocessing` | `warning` | no | the preprocessor's problems, such as a missing copybook |
 | `problem` | `error` | yes | a certain problem |
 | `not-executable` | `error` | yes | what cannot be executed, compiled or translated: from `run`, and from `check` with `--for` |
+| `not-executable` | `warning` | no | what ends a run only if it gets there: from `check` with `--for run` or `compile` (`run.program.shared-name`) |
 | `uncertain` | `warning` | no | a problem which may be due to missing copybooks or unsupported syntax |
 | `remark` | `info` | no | a remark |
 | `lint` | the severity of the rule | yes for `error` and `warning` | a finding of a rule of the linter (`lint --json`, see [lint.md](lint.md)) |
@@ -121,10 +122,12 @@ not by the text.
 | `check.names.all-of-item` | ALL with a data item, not a symbolic character |
 | `check.names.type-as-item` | a type where a data item is wanted |
 | `check.names.prexml` | a name beginning PREXML--, which the XML preprocessor of Micro Focus keeps for itself |
+| `check.names.number-sign` | a name of Micro Focus with # after its first character |
 | `check.qualification.method` | `::` of NetCOBOL, which is an in-line method invocation |
 | `check.qualification.level` | qualification with `::` which the level of Micro Focus does not have |
 | `check.qualification.flag` | qualification with `::` which FLAG and FLAGAS refuse |
 | `check.qualification.subscripts` | more subscripts in a qualification than tables |
+| `check.literals.hexadecimal` | a hexadecimal literal which has none, or other characters than hexadecimal digits, or an odd number of them where the dialect does not take it |
 | `check.literals.octal` | an octal literal, of HP COBOL or of Micro Focus |
 | `check.dereference.level` | pointer dereferencing which the level of Micro Focus does not have |
 | `check.dereference.flag` | pointer dereferencing which FLAG and FLAGAS refuse |
@@ -147,11 +150,12 @@ not by the text.
 | `check.data.varying` | VARYING of Pro*COBOL with a picture which is not alphanumeric |
 | `check.data.xd` | a clause which an item of an XD cannot have |
 | `check.data.xd-constant` | a level 78 of an XD used outside it, or one used in an XD which does not describe it |
-| `check.data.picture` | a picture string which is wrong or not understood |
+| `check.data.picture` | a picture string which is wrong or not understood, or a PICTURE clause of a group |
 | `check.data.currency-sign` | a CURRENCY SIGN which cannot be one |
 | `check.data.currency-symbol` | a currency symbol which cannot be one |
 | `check.data.currency-case` | two currency symbols which differ only in case |
 | `check.data.bwz-star` | BLANK WHEN ZERO of a picture with * under NOBWZSTAR |
+| `check.data.external-name` | two EXTERNAL entries of a program with the same external name |
 | `check.types.typedef-level` | TYPEDEF of an item which is not of level 01 or 77 |
 | `check.types.typedef-filler` | TYPEDEF without a name |
 | `check.types.beside-typedef` | a clause which cannot be beside TYPEDEF |
@@ -163,9 +167,11 @@ not by the text.
 | `check.types.group-local` | a group TYPEDEF as the type of a local item |
 | `check.layout.occurrences` | the number of occurrences is not known |
 | `check.layout.length` | the length of an item is not known |
+| `check.layout.return-code` | RETURN-CODE shown or moved to characters, where it is not known whether it has 4 or 8 bytes ([directives](directives.md#the-size-of-pointers-and-return-code)) |
 | `check.layout.alignment` | SYNCHRONIZED, whose alignment depends on compiler settings |
 | `check.layout.bits` | occurrences which do not start at a byte |
 | `check.layout.boolean` | a boolean data item and a variable-length table in a record with ODOSLIDE |
+| `check.layout.count-item` | the item of OCCURS DEPENDING ON after a variable-length table, or in the record of its own from the table on |
 | `check.value.not-a-number` | a VALUE which is not a number, of a numeric item |
 | `check.value.unsigned` | a negative VALUE of an item which is not signed |
 | `check.value.edited` | a number as VALUE of a numeric-edited item |
@@ -175,14 +181,16 @@ not by the text.
 | `check.moves.literal` | a literal which cannot be moved to the item |
 | `check.moves.not-integer` | a text literal which does not represent an integer, moved to a number, which gets zero |
 | `check.moves.decimals` | a number with decimals moved where decimals are not taken |
+| `check.storage.shared` | a statement which reads one item and changes another one that shares storage with it, for Micro Focus and IBM ([operands which share storage](overlapping-operands.md)) |
 | `check.arithmetic.not-numeric` | what is not a number in arithmetic |
 | `check.arithmetic.not-integer` | what is not an integer where one is needed |
 | `check.compare.kinds` | a comparison of kinds of items which cannot be compared |
 | `check.string.operand` | an item which cannot be used in STRING |
-| `check.string.receiver` | a group as the target of STRING (HRLHLHPDFC07) |
-| `check.string.pointer` | a POINTER of STRING or UNSTRING which cannot hold 1 more than the size of the text (HRLHLHPDFC07, HRLHLHPDFC0B) |
-| `check.string.delimited` | DELIMITER IN or COUNT IN of an UNSTRING without DELIMITED BY (HRLHLHPDFC0B) |
-| `check.string.argument` | a number as the argument of REVERSE, UPPER-CASE, LOWER-CASE or TRIM (HRLHLHPDF71A, HRLHLHPDF71H, HRLHLHPDF70S, GUID-9DE0BF67) |
+| `check.string.receiver` | a group as the target of STRING (Micro Focus: HRLHLHPDFC07) |
+| `check.string.pointer` | a POINTER of STRING or UNSTRING which cannot hold 1 more than the size of the text (HRLHLHPDFC07, HRLHLHPDFC0B; IBM, ISO 1985, and for STRING RM/COBOL) |
+| `check.string.delimited` | DELIMITER IN or COUNT IN of an UNSTRING without DELIMITED BY (HRLHLHPDFC0B; IBM, ISO 1985, RM/COBOL) |
+| `check.string.part` | reference modification of the target of STRING or of what UNSTRING takes apart (ISO 1985, RM/COBOL) |
+| `check.string.argument` | a number as the argument of REVERSE, UPPER-CASE, LOWER-CASE or TRIM (HRLHLHPDF71A, HRLHLHPDF71H, HRLHLHPDF70S, GUID-9DE0BF67; IBM, and ISO 1985 but for TRIM) |
 | `check.inspect.lengths` | operands of INSPECT which have to be of the same length |
 | `check.subscripts.not-table` | subscripts of an item which is not in a table |
 | `check.subscripts.count` | not as many subscripts as tables |
@@ -213,6 +221,7 @@ not by the text.
 | `check.cics.commarea-size` | a COMMAREA of another length than DFHCOMMAREA |
 | `check.sql.sqlca-not-filled` | the SQLCA moved as a whole or passed on, in which fields are not filled or can be not known ([SQL](input/sql.md#the-sqlca-as-a-whole)) |
 | `check.unsupported.feature` | what Cobaltite does not support, or the rules do not tell |
+| `run.program.shared-name` | a CALL, CANCEL or SET ... TO ENTRY of a name which several programs or entry points have |
 | `run.program.not-executable` | what the sources have which cannot be executed |
 | `run.program.inherited-data` | data of a class which cannot be inherited |
 | `run.rules.assumed` | rules which what the program does depends on, and which are only assumed |
@@ -302,6 +311,7 @@ The parts of the document which matter here, with the texts cut:
 - An error which check finds itself, as a name which is not defined, is not repeated: it gets `refused_by`.
 - A point which the policy accepts is a warning, as `run` gives it, and refuses nothing.
 - A `CALL` of a [routine of the compiler's library](library-routines.md) which Cobaltite does not have refuses nothing, as the run ends only where it is reached. With `--for` its remark `CAL003` has the severity of the rule in `[lint]`, by default `warning`, and a warning or an error gives the exit code 1.
+- A `CALL`, `CANCEL` or `SET ... TO ENTRY` with the name of several programs or entry points is a warning too (`run.program.shared-name`), without `refused_by`: the run ends only if it gets there ([program-names.md](program-names.md#as-with-the-name-of-another-program)).
 
 The object `for` has an entry for each command which was named:
 
@@ -411,7 +421,8 @@ These are the same with and without `--json`. `--json` with another command than
 - `return_code`: the return code (RETURN-CODE) when the run unit ended, else `null`.
 - `failure`: `{"text", "id", "position"}` for `error`, `input` and `output`, else `null`. The
   position of a run-time error is that of the statement, with `copy` as in check, and without
-  `end_line` and `end_column`. The position of the others is `null`.
+  `end_line` and `end_column`. The position of the others is `null`, and so is that of a
+  pipe which the end of the run or `CANCEL` closed and whose command failed (`error`, `UFI020`).
   - `id`: the code of the point of behaviour no manual settles which the run refused, such as `UMQ001`; else `null`.
 - `unspecified`: the points of behaviour no manual settles which the run reached and accepted, see
   [Behaviour no manual settles](#behaviour-no-manual-settles); `[]` if none.
@@ -450,7 +461,7 @@ in the SQLCA, after the error map of OpenESQL (ERRORMAP), if there is one.
   - Both are `null` for a statement which got no outcome: the description of the input did not
     have what it needs, or only part of the text of the statement was known. The run then ends with
     `error`, as `failure` tells.
-- `last_error`: the last statement which ended with SQLCODE below 0, else `null`. The password of a `CONNECT` in it is `***`.
+- `last_error`: the last statement which ended with SQLCODE below 0, else `null`. A password in it is `***`: that of a `CONNECT`, and those of the statements of Oracle ([Passwords](input/sql.md#passwords-in-the-statements-of-oracle)).
   - `message`: SQLERRMC, `null` if none was given.
   - `statement`: its text, as it is in the program but for that password.
   - `position`: where it is, as for a run-time error, with `copy`.

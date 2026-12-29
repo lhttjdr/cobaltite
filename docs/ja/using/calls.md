@@ -248,7 +248,7 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
 | `IF E(I) = 1 CONTINUE END-IF` のように何もしない `IF` で、条件を評価できない | 条件を省いた | 条件のメッセージ。添字が 0 のときなど（HRLHLHPDF90A） | 添字か項目を直すか、`IF` を取り除く |
 | パラメーターと記述の違う項目、または `BY REFERENCE` のパラメーターに `BY VALUE` | `CALL` を実行したか、`cobaltite java` がプログラムを拒否した | `CALL` で `B is passed BY VALUE, but is not described as the parameter X`（HRLHLHPDF804） | 両方の記述を同じにする |
 | IBM で `RETURNING L` があり、プログラムが `GOBACK` までに `L` を設定しない | 0 が戻った。どの文も設定しないときは、今も以前と同じく `cobaltite java` がプログラムを拒否する | その `GOBACK` で `L does not have a valid number in it`（Enterprise COBOL for z/OS 6.5 Language Reference、332 ページ） | `GOBACK` の前に `L` を設定する |
-| `LINAGE` の項目に数が入っていない | ページが正しくない、またはファイルが開かれていないとした | `OPEN` か `WRITE` で、項目が数ではないと示す（HRLHLHPDF40E） | `OPEN` の前に項目に値を入れる |
+| `LINAGE` の項目に数が入っていない | ページが正しくないとした | `OPEN` か、次のページに移る `WRITE` で、項目が数ではないと示す（HRLHLHPDF40E） | `OPEN` の前に項目に値を入れる |
 | 1 つの手続きに 2 つ書くなど、誤った `USE FOR DEBUGGING` | 何も言わずに省いた | `cobaltite java` が `run` のメッセージでプログラムを拒否する | その文を直す |
 
 - **次の 3 種類のプログラムは、Java ではまだ `run` と同じにはなりません。**
@@ -256,6 +256,57 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
   - 最初のプログラムが、自分自身か、後にあるプログラムからも呼び出される場合：`run` はパラメーターなしで始めますが、そのクラスには `main` がありません。呼び出す側を最初にするか、`cobaltite run` で始めてください。
   - 最初のプログラムがパラメーターを使い、`entryCallback` のようにクラスライブラリーがプログラムを呼び出せる場合：クラスは最初の文の前に `not supported in Java: T, which the program was called without, is used, and the class library can call programs too` で止まります。それを呼び出すプログラムから始めてください。
 - **呼び出されるプログラムを 1 つずつ変換している人** のクラスの働きは変わりません。パラメーターがないのは、そのクラス自身の `main` だけです。クラスを呼ぶ Java のコードや変換したプログラムがパラメーターを渡します。
+
+<a id="a-program-with-a-name-after-as"></a>
+## AS の後に名前があるプログラム
+
+**`PROGRAM-ID. S AS "OTHER"` と書くと、システムから見たプログラムの名前は `OTHER` になります（HRLHLHPDFX02）。`CALL "OTHER"` と `CANCEL "OTHER"` で見つかり、`CALL "S"` では見つかりません。** `run`、コンパイルしたプログラム、Java、`check`、`analyze`、`export`、`find` のどれも同じです。GnuCOBOL も同じです。
+
+- **影響を受ける人：** このようなプログラムを `AS` の前の名前で呼び出しているソースを使う人。以前は動きましたが、今はプログラムが見つかりません。`there is no program "S"` と表示して実行が止まるか、`ON EXCEPTION` が実行されます。
+- **ほかに影響を受ける人：** `cobaltite java` がこのようなプログラムから作るクラスを使う人。以前は `S.java` の `S` でしたが、今は `Other.java` の `Other` です。`java Other` で起動し、自分の Java のコードでも `Other` と書いてください。以前の翻訳でできた `S.java` は削除できます。
+- **直し方：** `AS` の後の定数で呼び出すか、`AS` を取り除きます。
+- 指令 `MAPNAME` で変わる名前を `AS` の後に書くと、たとえば `AS "MY-PROG"` は、実行の前に拒否します：`PROGRAM-ID S AS "MY-PROG" with MAPNAME, which would make it MY0PROG`。英字で始まる 8 文字以内の英数字の名前にしてください。
+
+このプログラムは `CALLED` と表示し、翻訳したものにはクラス `Main` と `Other` があります：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       PROCEDURE DIVISION.
+           CALL "OTHER"
+           STOP RUN.
+       END PROGRAM MAIN.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. S AS "OTHER".
+       PROCEDURE DIVISION.
+           DISPLAY "CALLED"
+           GOBACK.
+       END PROGRAM S.
+```
+
+```
+cobaltite java --dialect MF -o out MAIN.cbl
+```
+
+## 同じ外部名を持つ二つの EXTERNAL の記述
+
+**一つのプログラムの `EXTERNAL` のレコードとファイルの外部名は、互いに違わなければなりません（HRLHLHPDF409）。** 外部名は `AS` または `BY` の後の定数で、なければレコードまたはファイルの名前です。大文字と小文字は区別しません。
+
+- **影響を受けるもの：** `01 R1 PIC X EXTERNAL AS "SHARED".` と `01 R2 PIC X EXTERNAL AS "SHARED".` の両方がある Micro Focus のプログラムや、登録集を二度複写したときのように同じ `EXTERNAL` のレコードが二度あるもの。以前は動き、二つは一つの記憶域でした。今は実行前に拒否されます：`R2 has the external name SHARED, as R1 has`。
+- **直し方：** 一方の `AS` の後に別の名前を書くか、二つ目を取ります。一つの記憶域を二通りに記述するには `01 R2 REDEFINES R1.` と書きます。
+- 別々のプログラムは、一方が他方に含まれるときも、同じ外部名を持てます。レコードはそのようにして共用します。
+
+<a id="a-program-named-by-a-literal-with-a-prefix"></a>
+## 接頭辞の付いた定数で名前を付けたプログラム
+
+**`PROGRAM-ID. z"SUB".`、`c"SUB"`、`x"535542"` のプログラムの名前は SUB、`ENTRY z"E1"` の入口の名前は E1 で、`CALL` と同じです（HRLHLHPDFX02、HRLHLHPDF902）。** IBM と GnuCOBOL にあるのは `Z"SUB"` と `X"535542"` の書き方で、`PROGRAM-ID` は同じになります。以前のビルドは、接頭辞をプログラムの名前の一部、null を入口の名前の一部としたので、どの `CALL` からも見つかりませんでした。
+
+| ソースにあるもの | 以前のビルド | 今 | 直し方 |
+| --- | --- | --- | --- |
+| `PROGRAM-ID. z"SUB".` と `CALL "SUB"` | プログラムが見つからず、実行が止まるか `ON EXCEPTION` を行った | SUB を呼ぶ。Java ではクラスが `Sub` になる | Java のクラスを `Sub` として起動または参照する |
+| S の呼び出しプロトタイプと `CALL z"S" USING V` | `V` をプロトタイプがないときのとおりに渡した | `V` をプロトタイプのとおりに渡す。パラメータが `BY VALUE` なら `BY VALUE`。合わない `CALL` は拒否する（`UCA030`） | `CALL` とプロトタイプを合わせる |
+| `PROGRAM-ID. c"SUB\n".`、`ENTRY c"E\n"`、または文字のない名前 `x"00"` | プログラムが動いた | 何も実行せずに拒否する：`a name cannot have the character X"0A"`、`the literal has no character of a name` | 名前からその文字を取る。IBM と GnuCOBOL の `X"5355420A"` と `X"00"` も同じ |
+| 1 つのプログラムに `ENTRY "E1"` と `ENTRY z"E1"` | 2 つの入口 | `ENTRY E1 twice in the program` | 一方に別の名前を付ける |
 
 <a id="the-version"></a>
 ## 版

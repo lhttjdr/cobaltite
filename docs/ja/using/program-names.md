@@ -1,0 +1,212 @@
+# CALL が見つけるプログラム
+
+`CALL` がプログラムを見つけないとき、以前の Cobaltite と違うプログラムを見つけるとき、`PROGRAM-ID` の `AS` や `CANCEL` が拒否されるときに、何を直すかを示します。
+
+関連：[プロトタイプのために CALL が拒否されるとき](calls.md) · [自分の規則ファイル](rule-files.md) · [規則](../execution/semantic-rules.md) · [文書の目次](../README.md#文書の目次)
+
+**影響があるのは、`PROGRAM-ID` に `AS` があるソース、内側のプログラムが自分の名前を呼び出すソース、存在しないプログラムの `SET … TO ENTRY` があるソース、そして Java では、まだ戻っていないプログラムの `CANCEL` があるソース、`entryCallback` が `INITIAL` のプログラムを呼び出すソース、同じ名前のプログラムが二つあるソースだけです。** 以前の Cobaltite は `AS` を無視していました。指令 `MAPNAME` が変える名前など、`AS` のそのほかの影響は [AS の後に名前があるプログラム](calls.md#a-program-with-a-name-after-as)にあります。
+
+| ソースにあるもの | 方言 | 以前の結果 | 今の結果 | すること |
+| --- | --- | --- | --- | --- |
+| `S2 AS "EXTY"` と `CALL "S2"` | すべて | そのプログラムを呼び出した | `there is no program "S2"` | [`"EXTY"` を呼び出す](calls.md#a-program-with-a-name-after-as) |
+| `S2 AS "EXTY"` と `CALL "EXTY"` | すべて | プログラムが見つからず、`ON EXCEPTION` を実行した | そのプログラムを呼び出す | `CALL` が別のプログラムを指していなければ、直すものはない |
+| 内側のプログラムの `AS` | GnuCOBOL 以外 | `AS` を無視した | 拒否：`AS "…" in the PROGRAM-ID of …, which is in another program and cannot have it` | [`AS` を取り除く](#as-in-a-contained-program) |
+| `S2 AS "EXTY"` と別のプログラム `EXTY` があり、名前 `"EXTY"` を使う文がある | すべて | `EXTY` を呼び出した | 拒否：`there are several programs EXTY` | [どちらかの名前を変える](#as-with-the-name-of-another-program) |
+| 同じ `AS` を持つ同じプログラムの写しが二つあり、`AS` の後の名前を使う文がある | すべて | プログラムが見つからず、`ON EXCEPTION` を実行した | そこで実行が止まる：`there are several programs EXTY` | [写しを一つだけコマンドに渡す](#without-as) |
+| 同じ名前の二つのプログラム、または同じ名前の二つの `ENTRY` | すべて、Java で | 翻訳を拒否した | `cobaltite run` と同じく、その名前を使う文に来たときにだけ実行が止まる | [どちらかの名前を変える](#without-as) |
+| 自分の名前を呼び出す内側のプログラム | すべて | [その節](#a-contained-program-which-calls-its-own-name)を参照 | | |
+| 存在しないプログラムの `SET … TO ENTRY` | Micro Focus | `SET` で実行が止まった | 実行が続き、そのアドレスの `CALL` で止まる | [プログラムを加える](#set-to-entry-of-a-missing-program) |
+| まだ戻っていないプログラムの `CANCEL` | すべて、Java で | `CANCEL` は何もしなかった | `cobaltite run` と同じく、そこで実行が止まる：`MAIN is cancelled before it came back`。IBM では、主プログラムのように動的な `CALL` で呼び出されていないプログラムはそのまま | その `CANCEL` を取り除く |
+| `entryCallback` が呼び出す `INITIAL` のプログラム | Micro Focus、Java で | 呼び出しごとに前の呼び出しの値が残っていた | `cobaltite run` と同じく、呼び出しごとに初期値から始まる（HRLHLHPDFX02） | 直すものはない。値を残すには `INITIAL` を取り除く |
+| `extends` も `finding-programs` もない規則ファイル | すべて | プログラムを実行した | 内側のプログラムがあるソースを拒否する | [規則を加える](#a-rule-file-without-the-rule) |
+
+<a id="as-in-a-contained-program"></a>
+## 内側のプログラムの AS
+
+**`AS` を書けるのは、ほかのプログラムの中にないプログラムだけです**（Micro Focus：HRLHLHPDFX02）。そのプログラムは、`AS` の後の名前で見つかります。GnuCOBOL では内側のプログラムにも `AS` を書けます。`INNER.cbl` は拒否され、何も実行されません。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       PROCEDURE DIVISION.
+           CALL "INNER"
+           STOP RUN.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. INNER AS "EXTI".
+       PROCEDURE DIVISION.
+           DISPLAY "found"
+           GOBACK.
+       END PROGRAM INNER.
+       END PROGRAM MAIN.
+```
+
+```sh
+cobaltite run --dialect MF INNER.cbl
+```
+
+```
+AS "EXTI" in the PROGRAM-ID of INNER, which is in another program and cannot have it
+```
+
+- **直し方：** `AS "EXTI"` を取り除きます。`CALL "INNER"` はそのままです。
+
+<a id="as-with-the-name-of-another-program"></a>
+## 別のプログラムと同じ名前の AS
+
+**あるプログラムの名前が別のプログラムの `AS` の後の名前と同じなら、その名前を使う文は実行の前に拒否されます。** 一つの実行の中で、ほかのプログラムに含まれない二つのプログラムは同じ名前を持てません（HRLHLHCLANU008）。ここでどちらを指すかを示すページもありません。名前が項目にあれば、その文に来たときに実行が止まります。`TWO.cbl`：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       PROCEDURE DIVISION.
+           DISPLAY "start"
+           CALL "EXTY"
+           STOP RUN.
+       END PROGRAM MAIN.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. S2 AS "EXTY".
+       PROCEDURE DIVISION.
+           DISPLAY "S2"
+           GOBACK.
+       END PROGRAM S2.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. EXTY.
+       PROCEDURE DIVISION.
+           DISPLAY "EXTY"
+           GOBACK.
+       END PROGRAM EXTY.
+```
+
+```sh
+cobaltite run --dialect MF TWO.cbl
+```
+
+```
+there are several programs EXTY
+```
+
+- **直し方：** プログラム `EXTY` を呼び出すには `AS "EXTY"` を取り除きます。または、どちらかに別の名前を付けます。
+- 名前 `EXTY` を使う文がなければ、この二つのプログラムは拒否されません。
+- Java への翻訳が拒否する文は `cobaltite run` と同じで、ほかは拒否しません。
+
+<a id="without-as"></a>
+**`AS` がなければ、同じ名前の二つのプログラムは、その名前を使う文に来たときにだけ実行を止めます。** Java でも同じです。二つのファイルが同じプログラムの写しをそれぞれ持つことがあるからです。同じ `AS` を持つ二つの写しも同じ扱いです。実行の前に、`check` がそのような文をすべて示します。
+
+```sh
+cobaltite check --json --for run,compile --dialect MF TWO.cbl
+```
+
+`TWO.cbl` の `PROGRAM-ID. S2 AS "EXTY".` を `PROGRAM-ID. EXTY.` に替えると、実行は `start` を表示して `CALL` で止まり、`check` は ID が `run.program.shared-name` の警告を出します。
+
+```
+there are several programs EXTY, so a run which gets to this statement ends there: two programs of a run which are not in others cannot have the same name (HRLHLHCLANU008)
+```
+
+- **直し方：** そのプログラムがあるファイルを一つだけコマンドに渡すか、どちらかのプログラムに別の名前を付けます。
+- ほかのプログラムに含まれる二つのプログラムには、警告が別の理由を示します。一つの翻訳単位の中で同じ名前を持てないためです（HRLHLHPDFX02）。
+- 二つのプログラムに同じ名前の `ENTRY` があるときも、Java を含めて同じように実行が止まります：`there are several entry points …`。
+
+<a id="a-contained-program-which-calls-its-own-name"></a>
+## 自分の名前を呼び出す内側のプログラム
+
+**内側のプログラム `T` の `CALL "T"` が `T` 自身を見つけるかどうかは、`T` が再帰的かどうかで決まります**（HRLHLHCLANU008）。自身を見つけなければ、同じ名前の独立したプログラムを見つけるか、何も見つけません。
+
+| 内側のプログラム | 方言 | 以前の結果 | 今の結果 | すること |
+| --- | --- | --- | --- | --- |
+| 再帰的で、`COMMON` がない | GnuCOBOL 以外 | 独立した `T` を呼び出したか、見つからなかった | 自分を呼び出す | 独立したプログラムを呼び出すには、それに別の名前を付ける |
+| `COMMON` があり、再帰的でない | GnuCOBOL 以外 | 実行が止まった：`T is called again before it came back, but it is not RECURSIVE` | 独立した `T` を呼び出す。なければ `there is no program "T"` | 自分を呼び出すはずなら、再帰的にする |
+| どちらでもない | GnuCOBOL | 独立した `T` を呼び出したか、見つからなかった | 自分を呼び出し、実行が止まる：`T is called again before it came back, but it is not RECURSIVE` | 独立したプログラムに別の名前を付ける。cobc 3.2 も内側のプログラムを呼び出す |
+
+Micro Focus では、`LOCAL-STORAGE SECTION` のあるプログラムと、再帰的なプログラムの中のプログラムが再帰的です。`SCOPE.cbl`：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       PROCEDURE DIVISION.
+           CALL "T"
+           STOP RUN.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. T.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 N PIC 9 VALUE 0.
+       LOCAL-STORAGE SECTION.
+       01 L PIC X.
+       PROCEDURE DIVISION.
+           ADD 1 TO N
+           DISPLAY "inner " N
+           IF N < 2 CALL "T" END-IF
+           GOBACK.
+       END PROGRAM T.
+       END PROGRAM MAIN.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. T.
+       PROCEDURE DIVISION.
+           DISPLAY "separate"
+           GOBACK.
+       END PROGRAM T.
+```
+
+```sh
+cobaltite run --dialect MF SCOPE.cbl
+```
+
+```
+inner 1
+inner 2
+```
+
+以前の Cobaltite は `inner 1` と `separate` を表示しました。その結果が必要なら、独立したプログラムの `PROGRAM-ID` と `T` の中の `CALL` を、`T2` のような別の名前にします。
+
+<a id="set-to-entry-of-a-missing-program"></a>
+## 存在しないプログラムの SET TO ENTRY
+
+**Micro Focus では、存在しないプログラムの `SET … TO ENTRY` はエラー手続きのアドレスを与えます**（HRLHLHPDFC03）。`SET` の後の文は実行され、そのアドレスの `CALL` で実行が止まります。アドレスは `NULL` ではありません。`ENTRY.cbl`：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 P PROCEDURE-POINTER.
+       PROCEDURE DIVISION.
+           SET P TO ENTRY "NOPE"
+           DISPLAY "after SET"
+           CALL P
+           STOP RUN.
+       END PROGRAM MAIN.
+```
+
+```sh
+cobaltite run --dialect MF ENTRY.cbl
+```
+
+```
+after SET
+P is called, but there was no program "NOPE" when SET gave it the address (HRLHLHPDFC03)
+```
+
+以前の Cobaltite は `there is no program "NOPE"` で `SET` のところで止まり、`after SET` を表示しませんでした。
+
+- **直し方：** その名前のプログラムもコマンドに渡すか、名前を直します。
+
+<a id="a-rule-file-without-the-rule"></a>
+## 規則のない規則ファイル
+
+**方言を継承しない規則ファイルで、内側のプログラムがあるソースを扱うには、`finding-programs` が必要です。** ないときは、メッセージに次の文があります。
+
+```
+there is no rule for run.finding-programs
+```
+
+- **直し方：** この規則を加えるか、方言を継承します。`"gnucobol"` では、GnuCOBOL と同じく、内側のプログラムに `AS` を書くことができ、内側のプログラムは常に自分の名前で自分を見つけます。それ以外は `"standard"` です。
+
+```toml
+[run]
+finding-programs = "standard"
+```

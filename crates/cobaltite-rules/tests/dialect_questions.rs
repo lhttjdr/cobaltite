@@ -25,6 +25,8 @@ const RELEASES: &str = "releases::";
 /// The names of dialects: comparing with one, or with one of its versions, as `d.name == "MF"` and `s.starts_with("RM:")`.
 const NAMES: &[&str] = &["IBM", "ILE", "MF", "GC", "FUJITSU", "HITACHI", "ACU", "RM", "TANDEM", "ISO"];
 const NAME: &str = "name of a dialect compared";
+/// A `match` with an arm for the name of a dialect, as `match d.name { "MF" => …`.
+const MATCHED: &str = "match on the name of a dialect";
 /// Taking the syntax of rules apart.
 const SPLIT: &str = "syntax split at ':'";
 
@@ -66,11 +68,39 @@ fn questions(line: &str) -> Vec<(String, usize)> {
     all.push((RELEASES.to_string(), line.matches(RELEASES).count()));
     all.extend(NAMES.iter().map(|n| (format!("\"{n}:"), line.matches(&format!("\"{n}:")).count())));
     let compared = NAMES.iter().flat_map(|n| [format!("== \"{n}\""), format!("!= \"{n}\"")]).map(|c| line.matches(&c).count()).sum::<usize>();
-    all.push((NAME.to_string(), compared + line.matches("matches!(d.name, \"").count()));
+    let is_name = |rest: &str| rest.split_once(", \"").is_some_and(|(asked, names)| asked.ends_with(".name") && names.split('"').next().is_some_and(|n| NAMES.contains(&n)));
+    let by_macro = line.match_indices("matches!(").filter(|(at, found)| is_name(&line[at + found.len()..])).count();
+    all.push((NAME.to_string(), compared + by_macro));
     let splits = line.contains("syntax") && (line.contains("split(':')") || line.contains("split_once(':')"));
     all.push((SPLIT.to_string(), usize::from(splits)));
     all.retain(|(_, n)| *n > 0);
     all
+}
+
+/// How many `match` have an arm which begins with the name of a dialect. Not those on `dialect_for_texts()`, which is counted
+/// itself. An arm is inside the last `match` with a smaller indentation.
+fn matches_on_names(code: &[&str]) -> usize {
+    let mut open: Vec<(usize, bool)> = Vec::new();
+    let mut count = 0;
+    for line in code.iter().filter(|l| !l.trim().is_empty()) {
+        let text = line.trim_start();
+        let indentation = line.len() - text.len();
+        while open.last().is_some_and(|(i, _)| *i >= indentation) {
+            open.pop();
+        }
+        let is_name = text.strip_prefix('"').and_then(|t| t.split_once('"')).is_some_and(|(name, after)| {
+            let after = after.trim_start();
+            NAMES.contains(&name) && (after.is_empty() || after.starts_with("=>") || after.starts_with("| ") || after.starts_with("if "))
+        });
+        if let Some((_, counts)) = open.last_mut().filter(|_| is_name) {
+            count += usize::from(std::mem::take(counts));
+        }
+        let is_match = text.starts_with("match ") || text.contains(" match ") || text.contains("(match ");
+        if is_match && text.trim_end().ends_with('{') {
+            open.push((indentation, !text.contains("dialect_for_texts")));
+        }
+    }
+    count
 }
 
 /// The Rust files below a folder which are no tests.
@@ -112,7 +142,12 @@ fn found() -> Found {
             for file in files {
                 let name = file.strip_prefix(&root).unwrap().to_string_lossy().replace('\\', "/");
                 let text = fs::read_to_string(&file).unwrap();
-                for line in code(&text) {
+                let lines = code(&text);
+                let matched = matches_on_names(&lines);
+                if matched > 0 && !matches!(part_name.as_str(), "cobaltite-rules" | "cobaltite-grammars") {
+                    all.insert((name.clone(), MATCHED.to_string()), matched);
+                }
+                for line in lines {
                     if part_name == "cobaltite-rules" {
                         // What came or went with a version is said at the version, not in a constant.
                         if let Some(constant) = constant(line).filter(|c| c.contains("CAME_WITH") || c.contains("GONE_WITH")) {
@@ -183,4 +218,14 @@ fn questions_are_found_in_code_alone() {
         assert_eq!(constant(line), Some("A_CAME_WITH"), "{line}");
     }
     assert_eq!(constant("let a = A_CAME_WITH;"), None);
+}
+
+/// A `match` on the name counts once, whatever is inside its arms.
+#[test]
+fn matches_on_names_are_found() {
+    let text = "fn a() {\n    match d.name {\n        \"MF\" => 1,\n        \"IBM\" | \"GC\" => 2,\n        _ => match dialect {\n            \"ISO\" if v => 3,\n            _ => 4,\n        },\n    }\n}\n\
+                fn b() {\n    f(match r.dialect_for_texts().0 {\n        \"MF\" => 1,\n    });\n    match unit {\n        \"MONTH\" | \"RM\" => 1,\n        \"MFX\" => 2,\n    }\n}\n\
+                fn c() {\n    let x = [\n        \"MF\"\n    ];\n}\n#[cfg(test)]\nmod tests {\n    match n {\n        \"MF\" => 1,\n    }\n}\n";
+    assert_eq!(matches_on_names(&code(text)), 2);
+    assert_eq!(questions("matches!(o.syntax.name, \"MF\" | \"IBM\") && matches!(s.name, \"NOP\") && matches!(d.name, \"RM\")"), [(NAME.to_string(), 2)]);
 }

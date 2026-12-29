@@ -77,8 +77,8 @@ impl<'a> World<'a> {
             for (o, _) in self.blocks_of(piece).into_iter().flat_map(|b| &b.operations) {
                 let Operation::Cancel { programs: names } = o else { continue };
                 for id in names.iter().flat_map(|name| self.cancelled_by(by, name)) {
-                    // It is running where one in it is.
-                    if (0..self.all.len()).any(|i| self.is_in(i, id) && reached[i].contains(&n)) {
+                    // It is running where one in it is, and where it cancels itself.
+                    if self.is_in(by, id) || (0..self.all.len()).any(|i| self.is_in(i, id) && reached[i].contains(&n)) {
                         out.cancelled.insert((by, id));
                         out.counted.insert(id);
                     }
@@ -179,7 +179,7 @@ fn blocks_from(p: &ir::Program, first: BlockId, last: ProcedureId) -> BTreeSet<B
                     performed.extend(p.files[*file].declaratives.iter().filter(|d| d.outer == 0).map(|d| (d.first, d.last)));
                     vec![*then, *otherwise]
                 }
-                End::StopSort { file, next } => {
+                End::StopSort { file, next, .. } => {
                     let after = operations().filter_map(|o| match o {
                         Operation::SortBegin { file: of, after } if of == file => Some(*after),
                         _ => None,

@@ -32,7 +32,7 @@
 - `ACCEPT` 因从最后一个字段继续前进而结束（如 `AUTO`）之后的 `CRT STATUS`：Language Reference 给出字符 1（"PIC 9 DISPLAY"），"Adis" 一书给出数字 1（BKCICIADISS031、032）。
 - 码值小于 32 的字符的 `DISPLAY`（用于清除的那些除外）："Adis" 一书显示该码值的字符，例如 7 显示为菱形，"or in some environments a space"（BKCICIADISS011）。
 
-这些拒绝，以及下面窗口语法和 Adis 缓冲区的拒绝，都是“手册未确定的行为”登记表中的点，`USC003` 到 `USC046`（[unspecified-behaviour.md](../../unspecified-behaviour.md)）。消息保留原来的文字，并加上代码和查找过的地方。`[unspecified]` 或 `--unspecified` 的任何级别都不接受它们，因为都没有来源，也没有记录的选择（测试见 `crates/cobaltite-interp/tests/unspecified_screens.rs` 和 `crates/cobaltite-rules/tests/unspecified_screens.rs`）。
+这些拒绝，以及下面窗口语法和 Adis 缓冲区的拒绝，都是“手册未确定的行为”登记表中的点，`USC003` 到 `USC046`，以及 `USC048` 到 `USC050`（[unspecified-behaviour.md](../../unspecified-behaviour.md)）。消息保留原来的文字，并加上代码和查找过的地方。`[unspecified]` 或 `--unspecified` 的任何级别都不接受它们，因为都没有来源，也没有记录的选择（测试见 `crates/cobaltite-interp/tests/unspecified_screens.rs` 和 `crates/cobaltite-rules/tests/unspecified_screens.rs`）。
 
 这两处分歧都出现在同一版本之内，而不是版本之间。Object COBOL 4.1 和 Server Express 4.0 SP2 各自的 Language Reference（lrpdf2）和 Adis 一书（uiadis）之间就有这两处分歧，Visual COBOL 8.0 和 11.0（HRLHLHPDF205 与 BKCICIADISS018、032）也是如此。Visual COBOL 和 Enterprise Developer 3.0 至 11.0、Net Express 3.0 至 4.0、Server Express 2.0 和 2.2 SP1 的 Language Reference 写法相同。microfocus.com 上 Visual COBOL 2.3 至 5.0 的英文页面与这些一致。用 "Micro Focus "CRT STATUS" "auto-skip" last field key-code-1 value 1" 和 "Micro Focus "CURSOR IS" ACCEPT position "does not correspond" input field "next such field" Adis "first field"" 做了搜索，没有找到能确定任何一处的页面。
 
@@ -56,7 +56,14 @@ Backspace 和 Delete 按页面所述使用 Adis 的恢复缓冲区和溢出缓�
 - 带零抑制的数字中不支持：小数点左侧的 Backspace，除非紧接在该处键入数字之后（页面只说那里的动作 "slightly different"）；在别处取回使数字变长一位的数字。所有数字中都不支持：取回清除功能取走的内容，如果取走的不只是数字，或者取自带零抑制的数字。
 - 搜索记录：[evidence.md](../../evidence/micro-focus.md#mf-backspace-replace-mode)。
 
-以下内容尚未实现：`ACCEPT` 中的 `SIZE`；`TIME-OUT`；`CONTROL` 的数据项中的 `PROTECT`、`GRID`、`LEFTLINE`、`OVERLINE`、`TAB` 和 `ECHO`；`SCREEN SECTION` 中的 `OCCURS` 和 `GLOBAL`；带 `USING` 或 `FROM` 的 `SECURE`；带符号的数字，除非是 `SEPARATE`；语句中屏幕项之后的选项；嵌套程序外层程序的屏幕。
+`ACCEPT` 的 `TIME-OUT AFTER` 会执行（[指南](../../using/screens.md)；Enterprise Developer 2.1 的 HRLHLHPDF801；搜索记录：[evidence.md](../../../evidence/micro-focus.md#mf-accept-time-out)）：
+
+- 时间从 `ACCEPT` 开始时计算，输入按键时继续计时。时间到时执行 `ON EXCEPTION` 或 `ON ESCAPE`，数据项得到已输入的内容。
+- 功能为 1、带 `"6"` 和编号 14 或 15 的 `X"AF"` 设置十分之一秒以及每输入一个字符重新计时（Server Express 4.0 SP2 的 uiadis）。不读取 ADISCTRL 文件的选项 32 和 33。
+- 页面没有定论而拒绝的情形：两个给出时间的短语（`USC048`）、超时时的 `CRT STATUS`（`USC049`），以及每输入一个字符重新计时时不输入字符的键（`USC050`）。
+- 任何屏幕短语都使 `ACCEPT` 成为格式 5，没有 `CONSOLE IS CRT` 而只有 `TIME-OUT` 时也一样，与页面的示例相同。严格模式接受没有 `WITH` 的写法，但不接受没有 `AFTER` 的写法。
+
+以下内容尚未实现：`ACCEPT` 中的 `SIZE`；`CONTROL` 的数据项中的 `PROTECT`、`GRID`、`LEFTLINE`、`OVERLINE`、`TAB` 和 `ECHO`；`SCREEN SECTION` 中的 `OCCURS` 和 `GLOBAL`；带 `USING` 或 `FROM` 的 `SECURE`；带符号的数字，除非是 `SEPARATE`；语句中屏幕项之后的选项；嵌套程序外层程序的屏幕。
 
 ACUCOBOL-GT 的窗口语法（Micro Focus 在设置指令 `PREPROCESS"window1"` 时具有它；Visual COBOL 11.0 的书 "ACUCOBOL-GT window syntax"，BKUIUIWNSY，以及 Server Express 4.0 SP2 的 uiwnsy）会被解析：`DISPLAY WINDOW`、`DISPLAY LINE` 和 `DISPLAY BOX`，其短语顺序任意，`CLOSE WINDOW` 以及 `ACCEPT` 中的 `BEFORE TIME`（BKUIUIWNSY01IMG 到 03IMG，BKUIUIWNSYS003F001 到 F003）。该指令保留 BOX、BOXED、CENTERED、POP-UP、SCROLL、SHADOW、WINDOW 和 WRAP，在 `ENDP` 之前把 COLOR 交给预处理器时还保留 COLOR（BKUIUIWNSYS002、004）；给预处理器的指令中接受 COLOR 和 NOERRQ，AUTOCLOSE 作为尚未实现而拒绝：其页面说明此时 `EXIT PROGRAM` 结束窗口子系统，下一条窗口语句再次将其初始化，并重新显示背景屏幕及其内容（BKUIUIWNSYS004），Cobaltite 尚未做到。只有 Micro Focus 具有这一语法，所以其他方言的 `FLAG` 会报告 `DISPLAY WINDOW`、`LINE` 和 `BOX`：这些页面没有图标。
 

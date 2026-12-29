@@ -5,7 +5,7 @@
 ## Purpose and limits
 
 - Where such items are is a rule of the dialect: with `NOODOSLIDE`, the default of Micro Focus, always behind the room for all occurrences; with `ODOSLIDE`, and for IBM, directly behind the occurrences which there are.
-- Left to others: the whole group in `DISPLAY`, `MOVE` and the other statements, which has all occurrences with `NOODOSLIDE` ([tables-sort.tsv](cases/tables-sort.tsv), TABLE-047 and TABLE-339).
+- Left to others: the whole group in `DISPLAY`, `MOVE` and the other statements, which has all occurrences with `NOODOSLIDE` where something follows the table in the record ([tables-sort.tsv](cases/tables-sort.tsv), TABLE-047 and TABLE-339).
 
 ## Parts
 
@@ -13,13 +13,14 @@
 | --- | --- | --- |
 | `crates/cobaltite-ir/src/lower.rs`: `place_by_items`, `placed`, `slides`, `after_table` | Place and length of an item. `place_by_items` is for the statements which use the items of a group one by one; `slides` gives the length of the group for all other statements | run, compiled, Java |
 | `crates/cobaltite-ir/src/markup.rs`: `shape`, `element`, `place_of_element`, `encoding_of_json` | The tree of items with a `Place` for each, groups included; the range of each table; the encoding which the policy accepts for `JSON PARSE` | run, compiled, Java |
-| `crates/cobaltite-description/src/markup.rs`: `occurrences`, `is_in_unused_room`, `found`, `encoded` | Writes and reads the text; takes the range of the outermost item only to find overlaps | run, compiled |
+| `crates/cobaltite-description/src/markup.rs`: `found`, `encoded` | Writes and reads the text; takes the range of the outermost item only to find overlaps | run, compiled |
 | `crates/cobaltite-java/src/markup.rs`, `CobolMarkup.java` | The same for Java | Java |
+| `crates/cobaltite-runtime/src/statements.rs`: `occurrences_of_table` | The range of a count, and URR060 below it | run, compiled |
 
 ## Data and states
 
 - The statements read the count of each table when they come to it. Nothing is kept between two statements.
-- A `Table` has `min` and `max`: for Micro Focus integer-1 and integer-2 of `OCCURS`, where integer-1 of 1 counts as 0; for IBM `min` is 0.
+- A `Table` has `min` and `max`: for Micro Focus integer-1 and integer-2 of `OCCURS`, where integer-1 of 1 counts as 0; for IBM `min` is 0. `is_point`: whether a count below `min` is the point URR060.
 
 ## Steps
 
@@ -29,11 +30,11 @@
 
 ## Decisions
 
-- **The group has all occurrences with `NOODOSLIDE`, in every statement.** HRLHLHPDF40F says of `NOODOSLIDE` that all group items with the table are "considered as always having the maximum number of occurrences, irrespective of the value of data-name-1", and that "the position of the data items following the table is not changed". This rule is for the directive and goes before the general one, that a sending group has only the occurrences which there are. JSON and XML use the items one by one, so they write only the occurrences which there are.
+- **The group has all occurrences with `NOODOSLIDE` where something follows the table in the record, in every statement** (DAT-362, TABLE-398 to 400). HRLHLHPDF40F says of `NOODOSLIDE` that all group items with the table are "considered as always having the maximum number of occurrences, irrespective of the value of data-name-1", and that "the position of the data items following the table is not changed". This rule is for the directive and goes before the general one, that a sending group has only the occurrences which there are. JSON and XML use the items one by one, so they write only the occurrences which there are.
 - **`XML GENERATE` too**: it takes the same tree.
 - **`[]` in JSON for a table without occurrences**: general rule 8 of c5hUvFM3~REdTprn24lLIg, and the output of the tutorial (cpb1742952288102). XML stays the point UXJ002, as no page tells it. Appendix B of JSON GENERATE (GUID-6466D4E3, VC 11.0 ja) speaks against it: items of a table without occurrences are not converted, and a group with nothing but such tables is `null`. It does not decide: the tutorial shows exactly such a group as `"children":{"child":[]}`, and the rule of the statement itself names the table.
-- **The count has to be in the range of `OCCURS`** (general rule 4b of HRLHLHPDF40F), and can be 0 for `1 TO`, as the tutorial has it. A table at the end of the group, and with `ODOSLIDE` every table, is checked first with the length of the group, as in all other statements: below integer-1 that is the point URR060. With URR060 accepted, the check of these statements for each table still ends the run.
-- **The room for occurrences which a table does not have** is the point UXJ031: HRLHLHPDF40F (ED 2.1 en) counts it to the group with `NOODOSLIDE`, and leaves it out of what an operation uses of a sending group. An item which overlaps an item of the group stays an error of its own.
+- **The count has to be in the range of `OCCURS`** (general rule 4b of HRLHLHPDF40F), and can be 0 for `1 TO`, as the tutorial has it. Below the range it is the point URR060, as in every other statement: a setting which lets `MOVE` of the group run lets `JSON GENERATE` run too. The least number is that of the rule `run.occurs-count`. For IBM these statements look only at the length of the group.
+- **The room for occurrences which a table does not have** is a part of the group with `NOODOSLIDE` where something follows the table: the group always has the maximum number of occurrences then (HRLHLHPDF40F). An item in it overlaps the group, with the same message as one which overlaps an item. In a record which ends with the table, and with `ODOSLIDE`, the group ends with its last occurrence ([search](../docs/evidence/micro-focus.md#mf-json-unused-occurrences)).
 - **Characters other than ASCII in `JSON PARSE`** are the point UXJ029. `unguaranteed` takes the encoding of the source, as literals have it, so that a comparison with a literal is true.
 
 ## Refusals
@@ -43,9 +44,9 @@
 | The item with the count in what `JSON PARSE` changes (rO5PKRtYxXpyRfrc_2cbqw) | before the run | none |
 | A table with `DEPENDING ON` in another table without `ODOSLIDE` (GUID-C0AA0079) | before the run | none |
 | An item with the count which is itself behind such a table, both in the group (HRLHLHPDF40F, general rule 3) | before the run | none |
-| A count below integer-1, for the length of the group | at the statement | URR060 |
-| A count out of its range, for a table which these statements use, and above integer-2 for the length of the group | at the statement | none |
-| A receiver, an item of `COUNT` or a text in the room for occurrences which the table does not have | at the statement | UXJ031 |
+| A count from 0 to below integer-1, for the length of the group or a table which these statements use | at the statement | URR060 |
+| Another count out of its range | at the statement | none |
+| A receiver, an item of `COUNT` or a text in the room of the group, that for occurrences which the table does not have included | at the statement | none |
 | A character without a code in the encoding of the source, with UXJ029 at `unguaranteed`; in Java every character other than ASCII if the source is not in UTF-8 | at the statement | none |
 | A table without occurrences in `XML GENERATE` | at the statement | UXJ002 |
 | Characters other than ASCII for an alphanumeric item in `JSON PARSE` | at the statement | UXJ029 |

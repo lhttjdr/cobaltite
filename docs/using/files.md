@@ -1,0 +1,206 @@
+# Files of Micro Focus: folders, `WRITE ADVANCING` and `USE`
+
+What to change when a program with a Micro Focus dialect gets another status from `OPEN OUTPUT` than with an older version of Cobaltite, or when its `WRITE ADVANCING` is refused.
+
+Related: [a full disk](input/README.md#a-full-disk-micro-focus) · [compatibility](../dialects/compatibility/execution.md#open-output-and-folders) · [all docs](../README.md)
+
+## `OPEN OUTPUT` gives 9/009 or 9/021
+
+**A program which asks for `"30"` or `"37"` after `OPEN OUTPUT` has to ask for the new status.**
+
+| The name in `OPEN OUTPUT` | older versions | now | bytes of the status |
+| --- | --- | --- | --- |
+| a file in a folder which is not there | 30 | 9/009 | `X"3909"` |
+| a folder | 37 | 9/021 | `X"3915"` |
+
+- Affected: programs with a dialect of Micro Focus and `OPEN OUTPUT`, for every organization.
+- Affected too: `GIVING` of `SORT` and `MERGE`, which opens its file for output. Without a `USE` procedure the run ends as before, and its message has 9/009 or 9/021 instead of 30 or 37.
+- `OPEN I-O` and `EXTEND` which would make the file in a folder which is not there have 9/009 too ([file statuses](file-statuses.md)).
+- Not affected: `OPEN INPUT`, the other dialects, and a program which asks only whether the status is `"00"` or begins with `"0"`.
+- Without `FILE STATUS` and without a `USE` procedure the run ends as before. The message now has `failed with the status 9/009` or `9/021`.
+
+The second byte is a number, not a character. This program asks for both:
+
+```cobol
+       identification division.
+       program-id. opens.
+       environment division.
+       input-output section.
+       file-control.
+           select f assign to "reports/list.txt"
+               organization line sequential file status is file-state.
+       data division.
+       file section.
+       fd f.
+       01 r             pic x(20).
+       working-storage section.
+       01 file-state.
+          03 state-1    pic x.
+          03 state-2    pic x comp-x.
+       procedure division.
+       main-paragraph.
+           open output f
+           evaluate true
+               when file-state = "00"
+                   display "open"
+                   close f
+               when state-1 = "9" and state-2 = 9
+                   display "the folder is not there"
+               when state-1 = "9" and state-2 = 21
+                   display "the name is that of a folder"
+               when other
+                   display "another error"
+           end-evaluate
+           stop run.
+```
+
+It shows `the folder is not there` if there is no folder `reports`.
+
+## `WRITE ADVANCING` of a line sequential file is refused
+
+The message begins so:
+
+```text
+not supported: WRITE AFTER ADVANCING for the file F, which is LINE SEQUENTIAL
+```
+
+No manual tells which control characters `AFTER ADVANCING`, `BEFORE ADVANCING PAGE` and `BEFORE ADVANCING 0 LINES` write to such a file. Older versions refused every `ADVANCING` of such a file, so only `BEFORE ADVANCING` has changed. With 1 line it is executed, and with the rules of UNIX also with more: it ends the line and leaves the empty lines after it. If the number is an item, the run ends at the `WRITE` when the item is 0.
+
+- With the rules of UNIX, write `BEFORE ADVANCING`, with the empty lines after the line before. This works from Object COBOL 4.1 on:
+
+```cobol
+       identification division.
+       program-id. lines2.
+       environment division.
+       input-output section.
+       file-control.
+           select f assign to "list.txt" organization line sequential.
+       data division.
+       file section.
+       fd f.
+       01 r             pic x(20).
+       procedure division.
+       main-paragraph.
+           open output f
+           move "Title" to r
+           write r before advancing 2 lines
+           move "first line" to r
+           write r
+           close f
+           stop run.
+```
+
+- Or accept it: `--unspecified UFI042=unguaranteed`. Every record then has the end of its line, `AFTER` has x"0A" for each line before the record, and `PAGE` has x"0C". A program which reads the file finds an empty record for each x"0A" more, and is refused at x"0C", which is a control character.
+
+With the rules of Windows (`platform = "windows"`), 2 or more lines of `BEFORE ADVANCING` are refused too, at the `WRITE` if the number is an item: no manual tells whether an empty line has x"0D0A" or only x"0A".
+
+```text
+not supported: WRITE BEFORE ADVANCING 2 LINES for the file F, which is LINE SEQUENTIAL
+```
+
+`UFI042=unguaranteed` writes x"0D0A" for each. Or write each empty line as a record of spaces, which is the same on both platforms:
+
+```cobol
+           move "Title" to r
+           write r
+           move spaces to r
+           write r
+```
+
+With the dialects of COBOL 3.2 and earlier, as `MF:COBOL-3.2`, each `ADVANCING` of such a file is refused, as their manual forbids it. Write an empty line as a record of spaces, without `ADVANCING`. The message:
+
+```text
+WRITE with ADVANCING is not possible for F: in COBOL 3.2 and earlier a file which is LINE SEQUENTIAL must not have BEFORE or AFTER
+```
+
+## `USE` for `INPUT`, `OUTPUT`, `I-O` or `EXTEND`
+
+These programs run without a setting. If `cobaltite.toml` or the command line still has `URR014` or `URR015`, the command stops:
+
+```text
+URR014 is no longer a point, so remove this setting
+```
+
+Remove the setting. The result is the same as with `unguaranteed`, except for [an `OPEN` of a file which is open](#open-of-a-file-which-is-open-with-a-use-for-each-mode). The long names of the two points, such as `unspecified.run.declaratives-after-close-mf`, are told in the same way.
+
+## `USE` for the files of `SORT` and `MERGE`
+
+**`SORT` and `MERGE` execute the `USE` procedure which a file of `USING` or `GIVING` needs, by its name or by its mode.** Older versions ended the run at the error and executed no procedure.
+
+This program shows `in.txt: status 35` if there is no `in.txt`, and ends:
+
+```cobol
+       identification division.
+       program-id. sorts.
+       environment division.
+       input-output section.
+       file-control.
+           select in-file assign to "in.txt"
+               organization line sequential file status is file-state.
+           select out-file assign to "out.txt"
+               organization line sequential.
+           select sort-file assign to "sort.tmp".
+       data division.
+       file section.
+       fd in-file.
+       01 in-rec        pic x(20).
+       fd out-file.
+       01 out-rec       pic x(20).
+       sd sort-file.
+       01 sort-rec      pic x(20).
+       working-storage section.
+       01 file-state    pic xx.
+       procedure division.
+       declaratives.
+       in-errors section.
+           use after error procedure on in-file.
+       in-errors-1.
+           display "in.txt: status " file-state
+           stop run.
+       end declaratives.
+       main-section section.
+       main-paragraph.
+           sort sort-file on ascending key sort-rec
+               using in-file giving out-file
+           display "sorted"
+           stop run.
+```
+
+When the procedure comes back, `SORT` goes on after an `OPEN` or `CLOSE` which failed, with the next file. The file with the error gives no records, or gets none, so **the output can lack records** although the run ends well: a procedure which only shows the status is not enough. `SORT-RETURN` does not tell it either: it is 0 after such a `SORT`. Set an item of your own in the procedure and look at it after the statement.
+
+To end the `SORT`, `MOVE 16 TO SORT-RETURN` in the procedure. It ends at the next record, not at once, and the program goes on after the statement with 16 in `SORT-RETURN`:
+
+| The procedure was for | What `SORT` still does |
+| --- | --- |
+| a file of `USING`, and another one follows | opens that and reads its first record; no file of `GIVING` is opened |
+| the last file of `USING` | opens the first file of `GIVING`, which is empty then |
+| a file of `GIVING`, and another one follows | opens that, which is empty then |
+| the last file of `GIVING` | no manual tells it, and the run ends: `not supported: the end of SORT or MERGE with 16 in SORT-RETURN, which no RELEASE or RETURN is left for`. `--unspecified UFI060=unguaranteed` accepts it: the statement ends, and 16 stays |
+
+- An `INPUT PROCEDURE` which sets 16 after its last `RELEASE` ends the `SORT` in the same way: the first file of `GIVING` is empty. After the last `RETURN` of an `OUTPUT PROCEDURE` it is as after the last file of `GIVING`.
+- `MOVE 0 TO SORT-RETURN` before the next `SORT`: one which begins with 16 is refused.
+- The translation to Java refuses `SORT-RETURN`.
+
+After a `WRITE` beyond the boundaries of a file of `GIVING` (24, 34, 9/007) nothing more is written to it, it is closed, and the statement goes on. After every other `READ` or `WRITE` which failed, and after every other error of `MERGE`, no manual tells what follows, and the run ends when the procedure comes back:
+
+```text
+not supported: going on with SORT or MERGE after the USE procedure, as opening IN-FILE failed with the status 35
+```
+
+- End the run in the procedure, as above, or open the file before the `SORT` to see whether it is there.
+- Or accept it: `--unspecified UFI043=unguaranteed`. The file with the error is left, and the statement goes on with the records it has. The output can then lack records.
+
+## `OPEN` of a file which is open, with a `USE` for each mode
+
+An `OPEN` in another mode than the one in which the file is open gives 41. If only one `USE` procedure is for the two modes, it is executed. If the program has one for each of them, no manual tells which one runs, and the run ends there. Older versions executed the one for the mode in which the file is open, and none for the new mode:
+
+```text
+not supported: OPEN OUTPUT of the file F, which is open INPUT, where there is a USE procedure for each of the two modes
+```
+
+- Close the file before it is opened again, or write one `USE` procedure for the file by its name.
+- Or accept it: `--unspecified UFI044=unguaranteed`. The procedure for the mode in which the file is open is executed.
+
+## `RELATIVE KEY` without a value in a compiled program
+
+In sequential access only `READ` and `WRITE` set the `RELATIVE KEY` item, and its value before is not used. Compiled programs of older versions read it, and a `WRITE` ended the run with the error 163 if the item had no `VALUE`. Such a program now writes its records, as with `cobaltite run`. Nothing has to be changed.

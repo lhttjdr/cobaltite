@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.IntFunction;
+import java.util.function.Supplier;
 
 /**
  * JSON GENERATE, XML GENERATE and JSON PARSE: the rules of `cobaltite_description::markup` in Java, for the classes
@@ -42,7 +43,7 @@ final class CobolMarkup {
     private static final class Item {
         final String name;
         final CobolDescription.Kind kind;
-        /** Of an edited item: `Editing::symbol_codes`, its digits and scale, and BLANK WHEN ZERO. */
+        /** Of an edited item: `Editing::codes`, its digits and scale, and BLANK WHEN ZERO. */
         final String codes;
         final boolean isNumericEdited;
         final int digits;
@@ -95,7 +96,7 @@ final class CobolMarkup {
         /** `Editing::places` */
         int places() {
             int count = 0;
-            for (int i = 0; i < codes.length(); i += hasMark(codes.charAt(i)) ? 2 : 1) {
+            for (int i = 0; i < codes.length() && codes.charAt(i) != 'S'; i += hasMark(codes.charAt(i)) ? 2 : 1) {
                 count += codes.charAt(i) == 'I' ? 0 : 1;
             }
             return count;
@@ -234,12 +235,15 @@ final class CobolMarkup {
         final int which;
         final BigInteger min;
         final BigInteger max;
+        /** What is decided for a number below `min` (URR060), as {@link Cobol#within} takes it, or null. */
+        final String[] point;
 
         Table(Map<String, Object> o) {
             count = (BigDecimal) o.get("count");
             which = (int) CobolSql.integer(o.get("which"));
             min = ((BigDecimal) o.get("min")).toBigIntegerExact();
             max = ((BigDecimal) o.get("max")).toBigIntegerExact();
+            point = o.get("point") == null ? null : CobolSql.list(o.get("point")).toArray(new String[0]);
         }
     }
 
@@ -437,12 +441,13 @@ final class CobolMarkup {
 
     // -- bytes ---------------------------------------------------------------------------------------------------
 
-    /** The bytes of `item`, which are in `area`: ends the run if some of them are not known, as the interpreter does. */
+    /** The bytes of `item`, which are in `area`: ends the run if some of them are undefined or not known, as the interpreter does. */
     private static byte[] bytes(Item item, Cobol.Area area) {
         String why = Cobol.unknownWhy(area);
         if (why != null) {
             throw wrong(Cobol.unknownText(item.name, why));
         }
+        Cobol.used(area, item.name);
         return bytes(area);
     }
 
@@ -497,33 +502,14 @@ final class CobolMarkup {
         return wrong(fault.getMessage().equals(CobolDescription.NOT_NUMERIC) ? CobolSql.notANumber(name, bytes) : fault.getMessage());
     }
 
-    /** `unused_room`: the place of UXJ031. */
-    private static String unusedRoom(String item, String group) {
-        return item + " in the room of " + group + " for occurrences which its table does not have now";
-    }
-
-    /** `is_in_unused_room`; Java has no items which move into that room. */
-    private static boolean isInUnusedRoom(Element e, Cobol.Area root, Cobol.Area area, IntFunction<BigDecimal> counts) {
-        if (e.occurs == null) {
-            return e.itemsOrNone().stream().anyMatch(i -> isInUnusedRoom(i, root, area, counts));
-        }
-        BigInteger n = CobolDescription.toInteger(e.occurs.count != null ? e.occurs.count : counts.apply(e.occurs.which));
-        if (n == null || n.compareTo(e.occurs.min) < 0 || n.compareTo(e.occurs.max) > 0) {
-            return false;
-        }
-        int first = e.place.offset + n.intValueExact() * e.place.size;
-        int size = (e.occurs.max.intValueExact() - n.intValueExact()) * e.place.size;
-        int at = area.placeIn(root);
-        return first <= at && at + area.size() <= first + size;
-    }
-
-    /** `occurrences`: the number of occurrences of a table, which has to be one it can have. */
+    /** `occurrences_of_table`: the number of occurrences of a table, which has to be one it can have. */
     private static int occurrences(String name, Table table, IntFunction<BigDecimal> counts) {
         BigInteger n = CobolDescription.toInteger(table.count != null ? table.count : counts.apply(table.which));
-        if (n == null || n.compareTo(table.min) < 0 || n.compareTo(table.max) > 0) {
-            throw wrong("the number of occurrences of " + name + " is " + (n == null ? "not an integer" : n) + ", and has to be from " + table.min + " to " + table.max);
+        String place = "the number of occurrences of " + name + " is " + (n == null ? "not an integer" : n) + ", and has to be from " + table.min + " to " + table.max;
+        if (n == null) {
+            throw wrong(place);
         }
-        return n.intValueExact();
+        return Cobol.within(n, 0, table.min.longValueExact(), table.max.longValueExact(), table.point, place);
     }
 
     // -- numbers (cobaltite_runtime: Number::generated, Floating::generated) ----------------------------------------
@@ -625,8 +611,13 @@ final class CobolMarkup {
         private final Cobol.Order order;
         private final Cobol.Area root;
         private final IntFunction<BigDecimal> counts;
-        /** As if there was no SUPPRESS. */
+        /**
+         * As if there was no SUPPRESS: how much room the text would need. What an item has which SUPPRESS without WHEN leaves out is used
+         * for nothing else.
+         */
         private final boolean hasAll;
+        /** With {@link #hasAll}: SUPPRESS leaves out the item, or a group around it. */
+        private boolean isLeftOut;
 
         Maker(Generate g, Cobol.Order order, Cobol.Area root, IntFunction<BigDecimal> counts, boolean hasAll) {
             this.g = g;
@@ -689,7 +680,7 @@ final class CobolMarkup {
             if (missing > 0 && missing == count) {
                 return Found.none(Why.NEVER);
             }
-            if (missing > 0 && !g.isXml) {
+            if (missing > 0 && !g.isXml && !hasAll) {
                 throw unsupported("an occurrence of " + e.name + " for which SUPPRESS leaves nothing, while there are others");
             }
             return Found.of(new ArrayNode(all));
@@ -706,22 +697,55 @@ final class CobolMarkup {
                     }
                 }
             }
-            // Each phrase for itself: null if one of them says so.
+            boolean around = isLeftOut;
+            isLeftOut |= e.isSuppressed;
+            Found found = shown(e, numbers);
+            isLeftOut = around;
+            return found;
+        }
+
+        /**
+         * `read`: what was read of an item. Null if it cannot be read, as it has undefined bytes, bytes which are not known or no number,
+         * and SUPPRESS leaves it out: it then counts as nothing for the room.
+         */
+        private <T> T read(Supplier<T> look) {
+            try {
+                return look.get();
+            } catch (IllegalStateException | CobolDescription.Fault problem) {
+                if (isLeftOut) {
+                    return null;
+                }
+                throw problem;
+            }
+        }
+
+        /** `is_null`: each phrase for itself: null if one of them says so. */
+        private boolean isNull(Element e, List<Integer> numbers) {
             for (Indicator i : e.indicators) {
                 if (i.flag.has(bytes(i.place, numbers)[0])) {
-                    return Found.of(new NullNode());
+                    return true;
                 }
             }
             for (Figurative f : e.nothing) {
                 if (is(e, numbers, f)) {
-                    return Found.of(new NullNode());
+                    return true;
                 }
             }
-            if (e.bool != null) {
-                return Found.of(new BooleanNode(e.bool.has(bytes(e.place, numbers)[0])));
+            return false;
+        }
+
+        /** `shown`: an item which is not left out. */
+        private Found shown(Element e, List<Integer> numbers) {
+            Boolean isNull = read(() -> isNull(e, numbers));
+            if (isNull == null) {
+                return Found.none(Why.NEVER);
+            }
+            if (isNull) {
+                return Found.of(new NullNode());
             }
             if (e.items == null) {
-                return Found.of(value(e, numbers));
+                Node node = read(() -> e.bool != null ? new BooleanNode(e.bool.has(bytes(e.place, numbers)[0])) : value(e, numbers));
+                return node == null ? Found.none(Why.NEVER) : Found.of(node);
             }
             List<Part> all = new ArrayList<>();
             boolean hasNever = false;
@@ -746,7 +770,7 @@ final class CobolMarkup {
                 // A group which was left out does not count as suppressed there.
                 isLeft = g.isXml ? hasNothing || !hasNotNow : hasNothing;
             } else {
-                isLeft = g.isXml ? !g.leavesOut || hasAll : !(hasNever || hasNotNow || hasNothing);
+                isLeft = hasAll || (g.isXml ? !g.leavesOut : !(hasNever || hasNotNow || hasNothing));
             }
             return isLeft ? Found.of(new ObjectNode(all)) : Found.none(Why.NOTHING);
         }
@@ -772,8 +796,8 @@ final class CobolMarkup {
             }
             boolean isRight = kind.is == CobolDescription.Kind.Is.RIGHT_TEXT || kind.is == CobolDescription.Kind.Is.RIGHT_NATIONAL;
             byte[] characters = kind.isNational() ? charactersOfNational(bytes) : bytes;
-            if (g.isMicroFocus && !isAscii(characters)) {
-                // They are converted to UTF-8, but from which code page is not told.
+            if (g.isMicroFocus && !g.isXml && !isAscii(characters)) {
+                // They are converted to UTF-8, but from which code page is not told. The writer tells it for XML.
                 throw g.unsettled.refusal("UXJ025", "characters other than ASCII in " + e.name + " for JSON GENERATE of Micro Focus");
             }
             int first = 0;
@@ -1124,21 +1148,9 @@ final class CobolMarkup {
 
     private static int generated(Generate g, Cobol.Order order, Cobol.Area into, Cobol.Area from, Cobol.Area count, IntFunction<BigDecimal> counts,
             IntFunction<Cobol.Area> names) {
-        Item inRoom = null;
-        for (Cobol.Area area : count == null ? List.of(into) : List.of(into, count)) {
-            if (!Cobol.Area.overlap(area, from)) {
-                continue;
-            }
-            if (!g.isMicroFocus || !isInUnusedRoom(g.from, from, area, counts)) {
-                throw wrong(g.into.name + " overlaps another item of the same statement");
-            }
-            inRoom = inRoom != null ? inRoom : area == into ? g.into : g.count;
-        }
-        if (count != null && Cobol.Area.overlap(count, into)) {
+        // [MF] Under NOODOSLIDE a group with something behind an OCCURS DEPENDING ON has all of its room (HRLHLHPDF40F).
+        if (Cobol.Area.overlap(into, from) || count != null && (Cobol.Area.overlap(count, from) || Cobol.Area.overlap(count, into))) {
             throw wrong(g.into.name + " overlaps another item of the same statement");
-        }
-        if (inRoom != null) {
-            throw g.unsettled.refusal("UXJ031", unusedRoom(inRoom.name, g.group));
         }
         Generated text = generatedText(g, order, from, counts, names, false);
         if (text.bytes == null) {
@@ -1591,9 +1603,6 @@ final class CobolMarkup {
 
     private static int parsed(Parse p, Cobol.Area text, Cobol.Area into, IntFunction<BigDecimal> counts, IntFunction<Cobol.Area> outside) {
         if (Cobol.Area.overlap(text, into)) {
-            if (p.isMicroFocus && isInUnusedRoom(p.into, into, text, counts)) {
-                throw p.unsettled.refusal("UXJ031", unusedRoom(p.text.name, p.place.name));
-            }
             throw wrong(p.text.name + " overlaps " + p.place.name);
         }
         status = 0;

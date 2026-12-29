@@ -452,3 +452,53 @@ fn index_key_has_preprocessing_problems() {
     let _ = std::fs::remove_dir_all(&root);
     let _ = std::fs::remove_dir_all(&out);
 }
+
+/// `analyze`, `export` and `find` read a project: sources, and options which tell how to read them, would have no effect, so they
+/// are refused and nothing is written.
+#[test]
+fn what_a_project_tells_is_refused_beside_it() {
+    let root = project("beside");
+    let run = |args: &[&str]| {
+        let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).env_remove("ORACLE_HOME").args(args).current_dir(&root).output().unwrap();
+        (out.status.code(), String::from_utf8(out.stderr).unwrap())
+    };
+    for command in ["analyze", "export"] {
+        let (code, told) = run(&[command, "--dialect", "MF", "-o", "made"]);
+        assert!(code == Some(2) && told.contains(&format!("--dialect is not for {command}, which reads the sources as the cobaltite.toml of the project tells")), "{told}");
+        let (code, told) = run(&[command, "src/ORDERS.cbl", "-o", "made"]);
+        assert!(code == Some(2) && told.contains(&format!("{command} takes no sources, but the folder of a project with --project")) && told.contains("src/ORDERS.cbl"), "{told}");
+        assert!(!root.join("made").exists());
+        let (code, told) = run(&[command, "-o", &format!("{command}-made")]);
+        assert!(code == Some(0) && root.join(format!("{command}-made")).exists(), "{told}");
+    }
+    let (code, told) = run(&["find", "callers", "ORDERS", "--encoding", "GBK"]);
+    assert!(code == Some(2) && told.contains("--encoding is not for find"), "{told}");
+}
+
+/// The name after AS in PROGRAM-ID is the one which other files call (HRLHLHPDFX02): in the graph and in the index.
+#[test]
+fn programs_with_a_name_after_as_hrlhlhpdfx02() {
+    let root = project("outside-name");
+    let settings = std::fs::read_to_string(root.join("cobaltite.toml")).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), settings.replace("format = \"free\"\n", "format = \"free\"\ndialect = \"mf\"\n")).unwrap();
+    let unit = |id: &str, statement: &str| format!("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. {id}.\n       PROCEDURE DIVISION.\n           {statement}\n           GOBACK.\n");
+    std::fs::write(root.join("src/CALLER.cbl"), unit("CALLER", "CALL \"OUTER\"")).unwrap();
+    std::fs::write(root.join("src/INSIDE.cbl"), unit("INSIDE AS \"OUTER\"", "CALL \"LAST\"\n           EXEC SQL DELETE FROM NOTES END-EXEC")).unwrap();
+    std::fs::write(root.join("src/LAST.cbl"), unit("LAST", "CONTINUE")).unwrap();
+    assert!(find(&root, &["path", "CALLER", "OUTER"]).contains("OUTER"));
+    assert!(!find(&root, &["unresolved"]).contains("CALLER"));
+    // What it calls and the tables which it uses are those of the program with that name.
+    let path = find(&root, &["path", "CALLER", "LAST"]);
+    assert!(path.contains("OUTER") && path.contains("LAST"), "{path}");
+    assert!(find(&root, &["callees", "OUTER"]).contains("LAST"));
+    let callers = find(&root, &["callers", "LAST"]);
+    assert!(callers.contains("OUTER"), "{callers}");
+    let notes = find(&root, &["table", "NOTES"]);
+    assert!(notes.contains("OUTER") && !notes.lines().any(|l| l.starts_with("INSIDE")), "{notes}");
+    let made = root.join("graph");
+    let (_, errors, code) = cobaltite(&root, &["analyze", "--compress", "none", "-o", made.to_str().unwrap()]);
+    assert!(made.join("graph.ndjson").exists(), "{code:?} {errors}");
+    let graph = std::fs::read_to_string(made.join("graph.ndjson")).unwrap();
+    let calls: Vec<&str> = graph.lines().filter(|l| l.contains("\"label\":\"CALLS\"") && l.contains("CALLER")).collect();
+    assert!(calls.len() == 1 && calls[0].contains("\"id\":\"program:INSIDE\""), "{calls:?}");
+}

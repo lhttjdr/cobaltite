@@ -493,6 +493,7 @@ Enterprise Developer 11.0 的语法图（544 个，加上第五批发现的 JVM 
 从级别 23 起：带下标的 `::` 限定，每个名字带自己的下标，从最高的名字往下给出，所以 `x0(2)::x1(2)` 就是 `x1(2, 2)`（10.0 英文页面 Qualification 的格式 5，MINrWe_o30Xc_kMAiR6GUg；12.0 Uniqueness of Reference 的格式 5，rdKjEpNx2UUJISRjn3bDAA；9.0 的格式 5，GUID-CC7AE3C9，没有下标）。
 
 - 语法分析器把这些词读作托管 COBOL 的成员访问；第一个名字是既非对象引用也非指针的数据项、最后一个是其中的数据项时，由分析解析为限定。
+- 凡是以名字指定数据项的语句都可以这样写，如 `MULTIPLY 2 BY x0(2)::x1(2)`、`READ F INTO x0(2)::x1(2)` 或 `INSPECT A TALLYING x0(2)::x1(2) FOR ALL "X"`。`READ` 和 `SORT` 的 `KEY` 指定的是键，不带下标。
 - 下标要求它的名字或包含它的数据项有 OCCURS（General Rules for Format 5）。
 - 分析在级别 23 之前报告它们；用 MF 以外任何方言的 `FLAG` 时也报告，因为该页面只给格式 5 标了 ROCKET。
 - 测试：解释器和 Java 的 `qualification_with_colons_and_subscripts`。

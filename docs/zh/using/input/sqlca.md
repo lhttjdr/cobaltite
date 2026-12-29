@@ -43,22 +43,219 @@ rows = [[1500]]
 sqlwarn = [2]          # 组函数忽略了 NULL
 ```
 
-- 文本被截断时设置 SQLWARN1。SQLWARN5 用于[编译不通过的 PL/SQL 单元](sql.md)，SQLWARN6 和 7 不使用。
+- 文本被截断时设置 SQLWARN1。SQLWARN4、6 和 7 已不再使用（8-9）；版本 8.0 时，没有 WHERE 的 UPDATE 和 DELETE 之后设置 SQLWARN4（8.0.5，9-25）。
+- 使用数据库时，以下各项的 SQLCODE 均为 0（6-16、8-7）：
+  - SQLWARN2：组函数忽略了 NULL，SQLSTATE 为 01003（8-9、8-22）。在 `SELECT INTO` 时设置，也在取得该行的 `FETCH` 时设置；预取行时（[`PREFETCH`](databases.md#预取的行)）在取得其所在批的 `FETCH` 时设置。以 NOT FOUND 结束的 `FETCH` 不设置，因为 Oracle 客户端此时不给出警告。
+  - SQLWARN3：查询的列多于宿主变量，宿主变量得到前面的列（8-9）。宿主变量多于列是点 `USQ116`，被拒绝。
+  - SQLWARN5：静态的 `EXEC SQL CREATE` 过程、函数、包或包体编译不通过（6-16、8-9）。其他编译出错的语句（类型、触发器、视图、`ALTER`、动态 SQL）之后，该标志是点 [`USQ120`](../../unspecified-behaviour.md#exec-sql-的点)；块之后是 `USQ115`。
+  - 只有 SQLWARN3、SQLWARN4 或 SQLWARN5 时，SQLSTATE 为 01000，即表 8-4 中的“warning”类；文本被截断时为 01004。
+- 有些标志没有页面或实测能确定：[无法得知的标志](#无法得知的标志)。
+- 测试：tests/oracle/sqlwarn 和 sqlstate（run、编译后和 Java），`flags_of_sqlwarn_in_doubt_usq115_8_9_5_8`、`flags_of_sqlwarn_which_are_not_known_8_9_5_8_usq115`。
 - `WHENEVER SQLWARNING` 也针对 SQLWARN0，即使 `sqlcode = 0`（8-11）。
 - 比宿主变量长的文本会被截断，其长度放入指示变量；对 `PIC N` 和 `PIC G`，两者都按字符计（4-30）。
 
+### 无法得知的标志
+
+在下列语句之后，所列标志是点 [`USQ115`](../../unspecified-behaviour.md#exec-sql-的点)；没有设置其他标志时，SQLWARN0 也是：
+
+| 语句 | 标志 |
+| --- | --- |
+| 没有 WHERE 的 UPDATE 或 DELETE：静态的、`EXECUTE IMMEDIATE` 的，或在其 `PREPARE` 时，从版本 8.1 起（5-8、E-66 与 8-9 矛盾） | SQLWARN4、SQLWARN5 |
+| 有组函数的 INSERT、UPDATE、DELETE、MERGE、CREATE TABLE ... AS SELECT 或 CREATE MATERIALIZED VIEW（8-9），也包括预备语句的 `EXECUTE`；使用数据库时，`CREATE` 由 `PREPARE` 执行（9-4），所以是在 `PREPARE` 时；`COUNT(*)` 和带 `OVER` 的函数除外，不执行查询的 BUILD DEFERRED 或 ON PREBUILT TABLE 视图也除外 | SQLWARN2 |
+| 版本 8.0 时数据库的警告（8.0.5 的 9-20 与 9-25 矛盾） | SQLWARN2、SQLWARN5 |
+| 块编译的对象有错误（8-9） | SQLWARN5、SQLSTATE |
+
+- 不看这些标志的程序照常运行。`cobaltite run`、编译后的程序和 Java 在程序查看这样的标志时停止，没有设置其他标志时也在 `WHENEVER SQLWARNING` 处停止；只查看表示文本截断的 SQLWARN1 时继续运行。
+- 消息中有 `SQLWARN after DELETE without WHERE`、`SQLWARN after INSERT with a group function` 等文字，以及互相矛盾的页面。
+- 视图的查询中有组函数时不会告知：程序看不到标志。
+
+要继续运行，请把语句写得没有疑问：
+
+```cobol
+           EXEC SQL DELETE FROM CBL_SWT WHERE 1 = 1 END-EXEC.
+```
+
+```cobol
+           EXEC SQL SELECT SUM(V) INTO :N FROM CBL_SWT END-EXEC.
+           IF SQLWARN2 = "W" DISPLAY "NULLS LEFT OUT" END-IF.
+           EXEC SQL INSERT INTO CBL_SWT VALUES (2, :N) END-EXEC.
+```
+
+请在两条语句之间查看 SQLWARN2：组函数忽略了 NULL 时由 `SELECT` 设置，`INSERT` 会将其复位。
+
+也可以用 `--unspecified USQ115=unguaranteed` 接受空白的标志，此时会给出警告。
+
+**受此影响的程序。** 在以前的版本中，无论用 `run`、编译后运行还是用 Java，上表中的标志都是空白。
+
+| 程序的写法 | 原来的结果 | 现在的结果 | 处理办法 |
+| --- | --- | --- | --- |
+| 在表中的语句之后查看这样的标志或 SQLWARN0 | 看到空白并继续运行 | 在查看处停止；该语句以及两者之间的内容已经执行 | 按上面的写法改写语句，或者接受空白的标志 |
+| 执行这样的语句时，带动作的 `WHENEVER SQLWARNING` 正在生效 | 不执行该动作 | 在该语句之后停止，语句已经执行 | 同上 |
+| 对数据库执行 `SELECT INTO` 或 `FETCH`，组函数忽略了 NULL，而程序查看 SQLWARN2，或者带动作的 `WHENEVER SQLWARNING` 正在生效 | 标志为空白 | SQLWARN0 和 SQLWARN2 为“W”，并执行该动作 | 如果 NULL 不应引起警告，请在查询中排除它们，例如 `WHERE V IS NOT NULL` |
+| 用静态 `CREATE` 建立的过程、函数或包不能通过编译，而程序查看 SQLWARN5，或者带动作的 `WHENEVER SQLWARNING` 正在生效 | 标志为空白 | SQLWARN0 和 SQLWARN5 为“W”，并执行该动作 | 改正该程序单元的文本 |
+
+下面的程序显示 `DELETED`，然后在 `IF` 处停止：
+
+```cobol
+           EXEC SQL DELETE FROM CBL_SWT END-EXEC.
+           DISPLAY "DELETED".
+           IF SQLWARN0 = "W" DISPLAY "WARNING" END-IF.
+```
+
+消息中有：
+
+```text
+what is in it is not known, as it comes from SQLWARN after DELETE without WHERE
+```
+
+在 `DELETE` 中写上 `WHERE 1 = 1` 就会继续运行。不修改源代码时，用下面的命令可以继续运行，并给出警告：
+
+```sh
+cobaltite run --dialect ibm --sql oracle --preprocess --input input.toml --unspecified USQ115=unguaranteed PROG.cbl
+```
+
 ## 数字
 
-- 对宿主变量过大的数字是 Oracle 的错误，SQLSTATE 为 22003，ORA-01438 或 ORA-01455（4-31，Table 8-4，8-24），指南没有区分是哪一个：回答必须以 `sqlcode` 和 `sqlstate` 给出它，带有这种数字的行会被拒绝。
+- 对宿主变量过大的数字是 Oracle 的错误，使用回答和使用数据库时相同。错误码取决于数据项：
+
+  | 宿主变量 | 错误 | SQLSTATE |
+  | --- | --- | --- |
+  | COMP、BINARY、COMP-4、COMP-5 | ORA-01455 | 22003 |
+  | COMP-3，以及带 `SIGN LEADING SEPARATE` 的 DISPLAY | ORA-01457 | 22003 |
+  | 其他形式的 DISPLAY：`PIC S9(n)`、`PIC 9(n)`、`SIGN LEADING`、`SIGN TRAILING SEPARATE` | ORA-24353 | 99999 |
+  | COMP-1，对它过小的数字也是如此，例如 1E-38；COMP-2 容得下任何 NUMBER | ORA-01426 | 22003 |
+
+  - SQLSTATE 按 Table 8-4（8-24），其中没有 ORA-24353。错误码是用 Oracle Database Free 23.26.4 的客户端实测的；文本见 Error Messages 10.2。对 DISPLAY 项判断 `SQLCODE = -1457` 的程序，也要判断 -24353，或判断 `SQLCODE < 0`。
+  - 此时若 8 个字节容得下该数字，二进制项得到其低位字节，例如 65543 放入 `PIC S9(4) COMP` 为 7。只因四舍五入才过大的数字，例如 999.5 放入 `PIC S9(3)`，使 DISPLAY 项的各位数字变为 `:`。其他项保持原值。它之前的宿主变量已得到值，它之后的宿主变量和它的指示变量不变（在 Oracle Database Free 23.26.4 上实测）。
+  - 该游标的下一次 `FETCH` 是点 `USQ117`，被拒绝：请 `CLOSE` 后重新 `OPEN`。
+  - 查询给没有符号的 DISPLAY 项一个小于 0 的数字时，是 ORA-24355，SQLSTATE 为 99999，该项得到其各位数字：-1.5 放入 `PIC 9(3)` 为 002（实测）。请用 `S` 声明该项。由 CALL、RETURNING、块或描述符给出时被拒绝，尚未实现。对没有符号的 COMP-3 项被拒绝，因为没有页面说明它变成什么（4-12）。
+  - 测试：tests/oracle/sqlrows、tests/oracle/hostdisp、tests/oracle-refused/negative-unsigned、`a_number_too_large_for_its_host_variable_4_31_8_24`、`the_sign_of_a_number_cut_to_0_and_the_limits_of_comp_1_4_5`。
 - `PIC N` 发送的是它的字符。
 - 给字符宿主变量（`PIC X`、`VARCHAR`，以及 `EXEC SQL VAR` 的 CHAR、CHARF、LONG、LONG VARCHAR、VARCHAR 和 VARCHAR2）的数字变成它的字符，左对齐并补空格；放不下时用科学记数法，如指南的例子：123456789 放入 6 个字符为 `1.2E08`（12.2 的 4-8；从 Precompilers 1.8 指南到 26 都相同）。
-- 给 `COMP`、`COMP-4`、`COMP-5`、`BINARY`、`COMP-3` 或 `PACKED-DECIMAL` 宿主变量（指南把它们声明为 INTEGER 和 DECIMAL，12.2 的 Table 4-6，4-12）的数字，如果小数位比变量多，多出的小数被去掉：“digits after the decimal point are truncated”（4-5、4-6）。
-- `rows` 中和来自数据库的数字最多可有 38 位、指数从 -130 到 125，与 Oracle 的 NUMBER 相同（SQL Language Reference 23，2-12）；超出的被拒绝。
+- 数字的小数位比数字宿主变量多时，多出的小数会丢失。是截断还是四舍五入取决于数据项：`SELECT 2 / 3 INTO :D FROM DUAL` 的结果为
 
-指南没有说明的会被拒绝：
+  | 宿主变量 | 小数 | 2 / 3 |
+  | --- | --- | --- |
+  | `PIC S9(4) COMP`、BINARY、COMP-4、COMP-5 | 截断 | 0 |
+  | `PIC S9(5)V99 COMP-3` | 截断 | .66 |
+  | `PIC S9(5)V99 SIGN LEADING SEPARATE` | 截断 | .66 |
+  | `PIC S9(5)V99`、`PIC 9(5)V99`、`SIGN LEADING`、`SIGN TRAILING SEPARATE` | 四舍五入，一半时远离零 | .67 |
 
-- 数字转为字符时：-1 和 1 之间的数在小数点前是否有 0，在有区别时省去的数字是四舍五入还是截断，三位的指数，比例子的形式 `d.dEdd` 还短的宿主变量，以及终止符可能计入长度的 CHARZ 和 STRING；
-- 对数字 `DISPLAY` 项去掉小数，指南没有说明。
+  - COMP、COMP-4、COMP-5 和 BINARY 是 INTEGER，COMP-3 和 PACKED-DECIMAL 是 DECIMAL（Table 4-6，4-12）：“digits after the decimal point are truncated”（4-5）。DISPLAY 没有页面说明，这是用 Oracle Database Free 23.26.4 的客户端，对 Table 4-6 中 DISPLAY 的五种类型逐一实测的。
+  - 各数据项需要一致时，请在查询中写 `TRUNC(x, 2)` 或 `ROUND(x, 2)`：这样每个数据项得到相同的数字。
+  - 对四舍五入的 DISPLAY 项，小于末位一个单位的数字为 0，但从 0.9995 个单位起为 1 个单位：放入 `PIC S9(3)` 时 .9 为 0，.9995 为 1（实测）。
+  - 值以任何方式到来时都是如此：SELECT、FETCH、RETURNING、CALL、ANSI 描述符和 SQLDA 的 INTEGER。
+  - 块给 COMP-3 或 DISPLAY 数据项的数字会四舍五入：`EXEC SQL EXECUTE BEGIN :D := 1.999; END; END-EXEC` 使 `PIC S9(5)V99 COMP-3` 得到 2.00，而查询给出 1.99。在块中该数据项是 `NUMBER(7,2)`，其小数位数“determines where rounding occurs”（PL/SQL User's Guide 10.2，3-3；用 Oracle Database Free 23.26.4 的客户端实测）。COMP 和 COMP-5 在块中也是截断。
+  - `EXEC SQL VAR ... IS DECIMAL(p,s)` 或 `DISPLAY(p,s)` 的小数位数会四舍五入（4-35）：2 / 3 为 .67。
+  - SQLDA 的 DECIMAL（7）的格式的小数位数少于数字时，默认拒绝，即点 `USQ128`：11-14 说小数位数决定在哪里四舍五入，4-5 说 DECIMAL 被截断，没有页面说明格式适用哪一个。有这种 FETCH 的程序以 `not supported: the number ... for select-list item 1, a DECIMAL whose format has 2 decimals` 结束。请在查询中舍入，如 `ROUND(X, 2)`，或用 `--unspecified USQ128=unguaranteed` 运行，此时四舍五入：格式 `05.+02` 时 2 / 3 为 .67。
+  - 小于 0 而截断后为 0 的数字，放入 COMP 或 COMP-3 项时为 0，没有符号的项也是如此。有符号的 DISPLAY 项保留符号：-1 / 3 在 `PIC S9(3) SIGN LEADING SEPARATE` 中为 `-000`，在 `PIC S9(3)` 中为 `00p`；由块给出时是没有负号的零（实测）。按数字比较时它等于 0，只是字节不同。
+  - 指示变量为 0，SQLWARN1 为空白，因为没有文本被截断（5-3、8-9）。
+  - 测试：tests/oracle/hostcut、tests/oracle/hostdisp、tests/oracle/hostsign、tests/oracle/hostlong、`numbers_with_more_decimals`、`a_number_of_40_digits_by_each_way_into_a_numeric_item_4_5_10_12_11_12`。
+- COMP-1 和 COMP-2 最多以 15 位数字发送：COMP-2 的 .1 在 NUMBER 中为 .1；二进制浮点数不能精确表示的 COMP-1 的 .1 为 .100000001490116（用 Oracle Database Free 23.26.4 实测）。`WHERE` 能找到存入该 COMP-2 值的行。测试：tests/oracle/hostfloat、hostfloat-sent、hostfloat-mf、hostfloat-where、hostfloat-fetched。
+- COMP-1 和 COMP-2 得到 Oracle 客户端由 NUMBER 换算出的二进制数，逐位相同。它往往不是最接近的数：1.9、.35 和 .7 比最接近的数大最后一位的 1 个单位，12 / 7 小 20 个单位。
+  - 指南只说“FLOAT stores binary (not decimal) numbers”（4-5）。这里使用的算法，与用 Oracle Database Free 23.26.4 的客户端实测的每个数都相同：1 到 40 位、指数从 -130 到 125 的 10000 多个数，来自查询、块和 CALL（[探测程序](../../../../design/probes/procobol-sqlca/README.md)）。其他版本没有实测。
+  - 客户端最多使用前 18 位，因此 39 或 40 位的 NUMBER（例如 1 / 3）也可以放入。COMP-1 由 COMP-2 的数得出。
+  - 二进制数可能比十进制数略小，.29 就是如此，`MOVE` 到十进制项时截断为 .28。带小数的列应取到 COMP-3 项。
+  - 测试：tests/oracle/hostfloat-digits、hostmf、`a_number_into_floating_point_is_that_of_the_client_4_5`、`a_number_of_40_digits_into_floating_point_4_5`、`numbers_as_the_client_of_oracle_gives_them_4_5`。
+- 查询的 CHAR、VARCHAR2、NCHAR 或 NVARCHAR2 列，如果其文本是数字，可以取到数字宿主变量：'1234' 得到 1234（4-31）。之后与该值的 NUMBER 相同。
+  - 算作数字的文本：符号、带小数点的数字以及 `E` 加指数，两侧可以有空格、制表符和换行符，例如 ' 12 '、'-1.5'、'.5'、'5.'、'1E3'、'1e-3'（用 Oracle Database Free 23.26.4 的客户端实测）。
+  - 不是数字的文本，例如 '10F'、'- 5'、'5-'、'1E'、'1.2.3' 或空格，在 Oracle Database 23 中为 SQLCODE -3400，SQLSTATE 99999。含有非 ASCII 字符的文本也是如此，例如全角数字或全角空格。该项及其指示变量不变；同一行中位于它之前的宿主变量得到各自的值。程序查看 SQLERRMC 时被拒绝。
+  - 得到 -3400 之后，该游标的下一次 `FETCH` 是点 `USQ117`，被拒绝：请 `CLOSE` 后重新 `OPEN`，或在查询中使用 `TO_NUMBER(x)`。
+  - 超出 NUMBER 范围的文本，例如 '1E126'，因为不清楚 Oracle 按什么规则转换而被拒绝。在查询中写 `TO_NUMBER(x)`，文本就不再由客户端转换。
+  - 小数点字符是会话的 NLS_NUMERIC_CHARACTERS 所指定的：为逗号时，'1,5' 是 1.5，'1.5' 不是数字（4-31）。
+- 把 DATE、TIMESTAMP、INTERVAL、RAW、BLOB、CLOB、NCLOB 或 BFILE 列取到数字宿主变量，在 Oracle Database 23 中为 SQLCODE -932，SQLSTATE 42000（Table 4-9；用 23.26.4 实测）。
+  - 起决定作用的是类型而不是值：值为 NULL 或查询没有行时也是如此。该语句的宿主变量都得不到值，位于该列之前的也一样。`OPEN` 不出错，每次取到数字的 `FETCH` 都出错。
+  - 游标停在原来的行：取到 `PIC X` 的 `FETCH` 得到以 -932 结束的 `FETCH` 没有取到的那一行（对游标和游标变量实测）。
+  - 在 Java 中，如果 `SELECT INTO` 的第一行本身有错误，例如 DATE 旁边有除以零，则 SQLCODE 是该错误的代码，因为 JDBC 在执行时就取第一行。`run` 和编译后的程序与 Oracle 一样为 -932。
+  - 把 ROWID、UROWID、LONG、LONG RAW 或 JSON 类型的列取到数字被拒绝，BINARY_FLOAT 或 BINARY_DOUBLE 的值也被拒绝。后两者尚未支持：不清楚 Oracle 按什么规则转换它们。
+- 在 23 之前的版本中，是数字的文本被接受；不是数字的文本和上述类型的列被拒绝，因为没有手册说明它们给出哪个错误。
+- 尚不支持而被拒绝的有：由块、CALL、RETURNING、描述符和描述中的回答给数字的文本。
+- 测试：tests/oracle/hosttextnum、tests/oracle/hosttextnum-time、tests/oracle/hosttextnum-cursor、tests/oracle-refused/text-number-*、tests/oracle-refused/fetch-after-no-number、`texts_into_numbers_4_31`、`texts_into_numbers_as_in_rust_4_31`。
+- `rows` 和 `sets` 中以及来自数据库的数字可以是 Oracle 的任何 NUMBER。
+  - NUMBER 从小数点向两侧最多有 20 对数字，即 39 或 40 位（SQL Language Reference 10.2，2-10），指数从 -130 到 125（23，2-12）。1 / 3 有 40 位，12 / 7 有 39 位，多数除法和 AVG 的结果也是如此。超过 20 对的被拒绝。
+  - 39 或 40 位的数字可以放入 COMP、COMP-5、COMP-3、DISPLAY、COMP-1 和 COMP-2。`PIC X`、`VARCHAR` 以及 `EXEC SQL VAR` 的 NUMBER 或 VARNUM 需要它的全部数字，尚不支持；IBM 方言的十六进制 COMP-1 和 COMP-2 也尚不支持：程序以 `not supported yet: the number ... of 40 digits into :H` 结束。在查询中，`ROUND(x, 10)` 给出可放入 NUMBER 和 VARNUM 的数字，`TO_CHAR(x, 'FM0.9999999999')` 给出其余变量可用的文本。
+  - 给 Oracle 以外的 SQL 的回答，以及通过 ODBC 的数据库，最多 38 位。
+  - 测试：tests/oracle-refused/long-*、`a_number_of_40_digits_is_refused_where_its_digits_are_needed_4_5_4_8_8_0_5_4_13`、`a_number_of_40_digits_is_of_oracle_only_sql_2_10`。
+
+-1 和 1 之间的数字转为字符时，小数点前没有 0：.5 和 -.5（用 Oracle Database Free 23.26.4 实测；指南没有说明）。需要 0 时，请在查询中写 `TO_CHAR(x, 'FM0.99')`。测试：tests/oracle/hosttext、`numbers_into_character_host_variables`。
+
+数字转为字符时，指南没有说明的会被拒绝：在有区别时省去的数字是四舍五入还是截断，三位的指数，比例子的形式 `d.dEdd` 还短的宿主变量，以及终止符可能计入长度的 CHARZ 和 STRING。
+
+## 宿主变量中的文本与 NULL
+
+字符宿主变量得到什么，取决于它的数据类型（Table 4-6，4-12）：`EXEC SQL VAR` 指定的类型，或对 `PIC X` 由 `PICX` 决定的类型，默认为 CHARF。
+
+| 数据类型 | NULL（有指示变量） | 较短的文本 |
+| --- | --- | --- |
+| PICX=CHARF 时的 `PIC X`、`VAR ... IS CHARF`、`LONG` | 保持原值（4-4） | 后面补空格 |
+| PICX=VARCHAR2 时的 `PIC X`、`VAR ... IS VARCHAR2` | 空格（4-8） | 后面补空格 |
+| `VAR ... IS CHAR` | 按 PICX，同 CHARF 或 VARCHAR2（4-4） | 后面补空格 |
+| `VAR ... IS STRING`、`CHARZ` | 保持原值 | 紧接其后为 X'00'，该项的其余部分不变（用 Oracle Database Free 23.26.4 实测） |
+
+- 对查询、块和 CALL 都是如此。块只读取的宿主变量，或传给 IN 参数的宿主变量，不会返回 NULL：以 NULL 发送（指示变量为 -1）的宿主变量保持原文本（tests/oracle/hostnull-in）。宿主表中以 NULL 发送的元素，在块只读取该表，或只把该表或其元素传给 IN 参数时，也保持原文本；只要块中有一处写入该表，其中所有以 NULL 发送的元素都变为空格（tests/oracle/hostnull-in-tab）。
+- FETCH 得到 NULL 之后，请判断指示变量，而不是文本：使用 CHARF 时该项仍是上一行的文本。
+- 读取 STRING 或 CHARZ 项的程序应查找第一个 X'00'，例如 `INSPECT H TALLYING N FOR CHARACTERS BEFORE LOW-VALUE`；其后的内容没有意义。
+- `JUSTIFIED` 不起作用：文本在左侧，后面补空格（4-4，4-24）。没有页面提到 JUSTIFIED，这是推断。需要右对齐时，请把文本 `MOVE` 到 JUSTIFIED 项。
+- 只有空格的 `PIC N` 发送一个空格（4-30），而不是 NULL。
+- 在 SQLDA 的缓冲区中，数据类型 VARCHAR2（1）遇到 NULL 时也得到空格（4-8，11-12）。
+- 测试：tests/oracle/hostnull-picx、hostnull-var、hostnull-in、hostnull-in-tab、hoststring、hostjust 和 hostpicn-blank，`texts_in_and_out_of_a_host_variable_4_4_4_7_4_8_4_24_4_30`，`oracle_method_4_cut_text_warns_8_8_8_9_4_20`。
+
+## 数字和文本结果有变化的程序
+
+在以前的版本中，无论用 `run`、编译后运行还是用 Java，这些程序都得到另一个结果。除了表中写明程序停止的情况，都没有任何提示。
+
+| 程序的写法 | 原来的结果 | 现在的结果 | 处理办法 |
+| --- | --- | --- | --- |
+| 通过查询、块或 CALL 把数字取到 COMP-2 或 COMP-1 | 不大于它的二进制数，或与 Oracle 给出的数相邻的数：1.9 转移到 `PIC S9(5)V99` 得到 1.89 | Oracle 客户端给出的数：1.90 | 把该项声明为 COMP-3；对 COMP-2 用范围比较，不用 `=` |
+| 从数据库取到的数字对该项过大，或把负数取到无符号的 DISPLAY 项 | 以 `does not fit into` 停止 | SQLCODE 为 -1455、-1457、-24353、-1426 或 -24355（见[数字](#数字)），WHENEVER SQLERROR 起作用；在该游标的下一次 `FETCH` 处停止（`USQ117`） | 在语句之后判断 SQLCODE，出现这种错误之后 `CLOSE` 并重新 `OPEN` 游标 |
+| 从数据库查询的列多于宿主变量 | 停止 | 取得前面的列，SQLWARN0 和 SQLWARN3 为“W”，`WHENEVER SQLWARNING` 起作用 | 只写宿主变量要取的列 |
+| 把 CHAR、VARCHAR2、NCHAR 或 NVARCHAR2 取到数字项 | 以 `needs a number, not a text` 停止 | 文本中的数字，或 SQLCODE 为 -3400；遇到 '1E126' 这样的文本时，以及在 -3400 之后的下一次 `FETCH`（`USQ117`）处，仍会停止，23 之前的版本遇到任何不是数字的文本也会停止 | 在语句之后判断 SQLCODE，得到 -3400 之后 `CLOSE` 并重新 `OPEN` 游标；或在查询中使用 `TO_NUMBER(x)` |
+| 把 DATE、TIMESTAMP、INTERVAL、RAW、BLOB、CLOB、NCLOB 或 BFILE 取到数字项 | 以同一消息停止；值为 NULL 时指示变量为 -1 或 SQLCODE 为 -1405，没有行时 SQLCODE 为 1403 | 这些情况下 SQLCODE 都为 -932，每次 `FETCH` 都如此；23 之前的版本则停止 | 在查询中转换该列，例如 `TO_NUMBER(TO_CHAR(D, 'YYYYMMDD'))` |
+| 把 ROWID、UROWID 或 LONG 取到数字项 | 有值时以同一消息停止；为 NULL 或没有行时继续运行 | 在该语句处停止 | 取到 `PIC X` 项 |
+| 编译后运行，在 UNSAFE_NULL=YES 时不带指示变量得到 NULL，或由块得到 ORA-01405 | 在该语句处停止 | 继续运行，在查看该项或块的其他宿主变量处停止 | 使用指示变量，或在查询中使用 `NVL` |
+| 发送 COMP-1 | 能还原它的最短数字 .1 | 它的二进制值 .100000001490116，与 Oracle 相同：`WHERE V = :C1` 找不到 NUMBER 为 .1 的行 | 使用 COMP-3 或 COMP-2，或与 `ROUND(:C1, 6)` 比较 |
+| 发送超过 15 位的 COMP-2 | 全部位数 | 15 位，与 Oracle 相同 | 需要更多位数时使用 COMP-3 |
+| 把小于 1.18E-38 的数字（例如 1E-38）取到 COMP-1 | 位数较少的数字或 0 | SQLCODE 为 -1426 | 把该项声明为 COMP-2 |
+| 带指示变量，把 NULL 取到 VARCHAR2：PICX=VARCHAR2 时的 `PIC X`、`VAR ... IS VARCHAR2` 或 SQLDA 的类型 1；来自查询、块或 CALL，也包括作为 NULL 传给 IN OUT 形参的宿主表元素 | 该项保持原来的文本 | 空格 | 使用文本之前先判断指示变量 |
+| 把文本取到 `VAR ... IS STRING` 或 CHARZ | 文本后面是空格，该项末尾是 X'00' | 紧接文本之后是 X'00'，该项的其余部分不变 | 查找第一个 X'00' |
+| 把文本取到 `JUSTIFIED` 项 | 文本在右侧 | 文本在左侧 | 从没有 JUSTIFIED 的项 `MOVE` 过去 |
+| 在 PICX=VARCHAR2 时发送 `VAR ... IS CHAR` | 带末尾的空格 | 不带末尾的空格 | 需要保留空格时声明为 `VAR ... IS CHARF` |
+| 发送只有空格的 `PIC N` | 空文本，即 NULL | 一个空格 | 用指示变量 -1 发送 NULL |
+| 使用 `FETCH LAST`，而数据库有错误，例如 FOR UPDATE 游标在 `COMMIT` 之后 | 没有行时的 SQLCODE | 数据库的错误，例如 -1002 | 同时判断 `SQLCODE < 0` |
+| 在同时含有宿主表的块中，把长度字段小于其数据的 `VAR ... IS VARRAW` 传给过程的 IN 形参 | 在块之后以 `USQ078` 停止；在 Java 中长度为 0 时是另一条消息 | 继续运行，该项保持原来的数据（[块中的 RAW](sql.md#procobol-的-exec-sql-var-与-arraylen)） | 无需处理 |
+| 用 `--dialect ibm` 运行，并且只有 SQL 语句把数值放入 COMP-1 和 COMP-2 项 | 错误输出中有消息 "What the program does may depend on rules which are only assumed: run.moved-floats" | 没有这条消息，因为这些数值就是 Oracle 客户端的数值；如果 `MOVE` 或 `VALUE` 把 0 以外的数值放入这样的项，消息仍然出现 | 无需处理；若有脚本期待这条消息，请修改脚本 |
+
+使用这些数据项
+
+```cobol
+       01 RATE COMP-2.
+       01 AMOUNT PIC S9(5)V99 COMP-3.
+       01 SHOWN PIC -(5)9.99.
+```
+
+并且列的值为 1.9 时，这个程序
+
+```cobol
+           EXEC SQL SELECT RATE INTO :RATE FROM CBL_PAY
+             END-EXEC.
+           MOVE RATE TO AMOUNT.
+           MOVE AMOUNT TO SHOWN.
+           DISPLAY SHOWN.
+```
+
+显示
+
+```text
+     1.90
+```
+
+原来显示 1.89。用下面的命令运行：
+
+```sh
+cobaltite run --dialect mf --sql oracle --preprocess --input input.toml PROG.cbl
+```
+
+测试：`the_example_of_a_number_in_comp_2_4_5`、`a_number_into_floating_point_is_that_of_the_client_4_5`、`a_number_of_40_digits_into_floating_point_4_5`、`the_sign_of_a_number_cut_to_0_and_the_limits_of_comp_1_4_5`、`blocks_which_give_back_null`、`texts_in_and_out_of_a_host_variable_4_4_4_7_4_8_4_24_4_30`、`a_cursor_for_update_is_answered_by_the_database_3_16`、`a_raw_in_a_block_or_call_t0526`（VARRAW）、`samples_of_the_guide`（sample9，没有该消息）、`moved_floats_are_told_where_a_program_has_them`，tests/oracle/hostfloat-sent、hostnull-picx、hostnull-in-tab、hoststring、hostjust 和 hostpicn-blank。
 
 ## 字符集
 
@@ -181,9 +378,9 @@ Cobaltite 像 OCI 为 Pro\*COBOL 所做的那样，以 NLS_LANG 的字符集连�
 - 数据库错误消息末尾的空白按 NLS_LANG 字符集的字符去掉（U+3000 是 JA16SJIS 的 X'8140'；测试 sql/nls.rs 的 `messages_without_the_white_space_at_their_end`）。
 - 在这样的 AL32UTF8 数据库上，Java 也按原样发送和取得字节（JA16SJIS 不行，见下）。驱动指南说 JDBC 驱动以 UCS2 处理所有字符数据（JDBC Developer's Guide 19，4.4.3，GUID-CFA6BCB6），但驱动按原样发送数据库字符集的 `oracle.sql.CHAR` 的字节，并用 `getBytes` 给出列的字节（实测，见[证据](../../evidence/sql.md#jdbc-bytes)）。
   - 发送：宿主变量的字节，与 `run` 一样，也包括不是该字符集字符的字节，例如 AL32UTF8 中的 X'E38182FF'（tests/oracle/samecharset-bytes.cbl）；PL/SQL 块中会改变或不是字符的字节仍被拒绝。
-  - 取回：行和 FETCH 的 CHAR、VARCHAR2、LONG 列，RETURNING 的值，以及块或 CALL 在绑定变量中返回的值，放入与 `run` 相同的宿主变量，在相同的宿主变量（PIC N、数值）处被拒绝。
+  - 取回：行和 FETCH 的 CHAR、VARCHAR2、LONG 列，RETURNING 的值，以及块或 CALL 在绑定变量中返回的值，放入与 `run` 相同的宿主变量，在相同的宿主变量（PIC N）处被拒绝。
   - 字节未知时仍被拒绝：行中或 LOB READ 读取的 CLOB，以及块返回的宿主表元素（两者驱动都按字符给出），以及语句文本中的码位（见上）。
-  - 用 Oracle Database Free 的测试，`run`、编译后和 Java：tests/oracle/samecharset-bytes.cbl（在 AL32UTF8 下以 SELECT、FETCH、RETURNING、块、VARCHAR 和截断取回 X'E38182FF'）、samecharset-paths.cbl（WHERE CURRENT OF、EXEC SQL VAR 的 CHARF 和 STRING、Method 4、字符组成的 CLOB）、samecharset-ansi.cbl（ANSI 描述符）、samecharset-fffd.cbl 和 samecharset-bytes-picn.cbl（按国家字符集放入 `PIC N`：X'FF' 按 Oracle 的转换成为 U+FFFD），以及 tests/oracle-refused/samecharset-number.cbl；samecharset-clob.cbl 和 samecharset-lobread.cbl（含 U+FFFD 的 CLOB）只在 Java 中被拒绝。
+  - 用 Oracle Database Free 的测试，`run`、编译后和 Java：tests/oracle/samecharset-bytes.cbl（在 AL32UTF8 下以 SELECT、FETCH、RETURNING、块、VARCHAR 和截断取回 X'E38182FF'）、samecharset-paths.cbl（WHERE CURRENT OF、EXEC SQL VAR 的 CHARF 和 STRING、Method 4、字符组成的 CLOB）、samecharset-ansi.cbl（ANSI 描述符）、samecharset-fffd.cbl 和 samecharset-bytes-picn.cbl（按国家字符集放入 `PIC N`：X'FF' 按 Oracle 的转换成为 U+FFFD），以及 samecharset-number.cbl（放入数字：SQLCODE -3400）；samecharset-clob.cbl 和 samecharset-lobread.cbl（含 U+FFFD 的 CLOB）只在 Java 中被拒绝。
 - 数据库的字符集是 NLS_DATABASE_PARAMETERS 的 NLS_CHARACTERSET，每次 CONNECT 时在设置会话的块中查询。
 - 测试：`bytes_as_they_are_guid_372a5104` 和 `codes_which_do_not_come_back_as_they_are_guid_372a5104`（sql/nls.rs）、`pic_n_with_the_bytes_of_nls_lang_4_33`（sql.rs）、`the_connection_is_in_the_character_set_of_nls_lang_guid_372a5104`（sql/database.rs）、`a_user_name_or_password_which_is_not_ascii_dpi_common_create_params`（sql/oracle.rs），以及 `oracle_method_4` 中 JA16SJIS 的名字（cobaltite-interp tests/sql/cases.rs）。使用 AL32UTF8 的 Oracle Database Free：`texts_go_as_bytes_guid_372a5104` 和 `clobs_and_the_statement_cache`（sql/oracle.rs，以 JA16SJIS 连接，由数据库转换）、tests/oracle/nls.cbl、samecharset-fffd.cbl（两侧都是 AL32UTF8，U+FFFD 以其字节取回）、lobvarchar.cbl，以及 nchar-plane16-picx.cbl 和 nchar-plane16-picn.cbl（NVARCHAR2 的 U+100041）。
 - 用不做任何转换的 JA16SJIS 数据库（`COBALTITE_ORACLE_CHARSET=JA16SJIS bash tools/oracle-db.sh`）测试：tests/oracle-sjis（tests/oracle_sjis.rs），解释执行、编译执行和 Java。解释执行和编译执行保持原来的字节，尽管 JA16SJIS 把 X'8790' 和 X'81E0' 读作同一个字符，X'ED40' 和 X'FA5C' 也是：

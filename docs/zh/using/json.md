@@ -72,6 +72,7 @@
 | `preprocessing` | `warning` | 否 | 预处理的问题，例如找不到 copybook |
 | `problem` | `error` | 是 | 确定的问题 |
 | `not-executable` | `error` | 是 | 不能执行、编译或翻译的内容：由 `run` 给出，`check` 在有 `--for` 时也给出 |
+| `not-executable` | `warning` | 否 | 只有运行到该处才会使运行结束的内容：由带 `--for run` 或 `compile` 的 `check` 给出（`run.program.shared-name`） |
 | `uncertain` | `warning` | 否 | 可能是缺少 copybook 或语法不受支持造成的问题 |
 | `remark` | `info` | 否 | 备注 |
 | `lint` | 规则的严重度 | `error` 和 `warning` 为是 | linter 规则的结果（`lint --json`，见 [lint.md](lint.md)） |
@@ -115,10 +116,12 @@
 | `check.names.all-of-item` | ALL 后是数据项而不是符号字符 |
 | `check.names.type-as-item` | 需要数据项的地方用了类型 |
 | `check.names.prexml` | 以 PREXML-- 开头的名字，Micro Focus 的 XML 预处理器留给自己用 |
+| `check.names.number-sign` | Micro Focus 中，# 不在开头的名字 |
 | `check.qualification.method` | NetCOBOL 的 `::`，那是行内方法调用 |
 | `check.qualification.level` | Micro Focus 该级别还没有的 `::` 限定 |
 | `check.qualification.flag` | FLAG 和 FLAGAS 拒绝的 `::` 限定 |
 | `check.qualification.subscripts` | 限定里的下标比表多 |
+| `check.literals.hexadecimal` | 十六进制字面量没有数字，或有十六进制数字以外的字符，或在方言不接受时数字个数为奇数 |
 | `check.literals.octal` | HP COBOL 或 Micro Focus 的八进制字面量 |
 | `check.dereference.level` | 使用 Micro Focus 等级没有的指针解引用 |
 | `check.dereference.flag` | FLAG 和 FLAGAS 拒绝的指针解引用 |
@@ -141,11 +144,12 @@
 | `check.data.varying` | Pro*COBOL 的 VARYING 用了非字母数字的图形 |
 | `check.data.xd` | XD 的数据项不能有的子句 |
 | `check.data.xd-constant` | XD 的 78 级项在该 XD 之外使用，或在未描述它的 XD 中使用 |
-| `check.data.picture` | 错误或无法理解的图形字符串 |
+| `check.data.picture` | 错误或无法理解的图形字符串，或者组项的 PICTURE 子句 |
 | `check.data.currency-sign` | 不能作为货币符号的 CURRENCY SIGN |
 | `check.data.currency-symbol` | 不能作为货币符号的符号 |
 | `check.data.currency-case` | 只有大小写不同的两个货币符号 |
 | `check.data.bwz-star` | NOBWZSTAR 下图像中有 * 的项的 BLANK WHEN ZERO |
+| `check.data.external-name` | 一个程序中两个 EXTERNAL 描述的外部名相同 |
 | `check.types.typedef-level` | 既不是 01 级也不是 77 级的项上的 TYPEDEF |
 | `check.types.typedef-filler` | 没有名字的 TYPEDEF |
 | `check.types.beside-typedef` | 不能与 TYPEDEF 同时出现的子句 |
@@ -157,9 +161,11 @@
 | `check.types.group-local` | 组 TYPEDEF 作为局部项的类型 |
 | `check.layout.occurrences` | 出现次数不知道 |
 | `check.layout.length` | 数据项的长度不知道 |
+| `check.layout.return-code` | 显示 RETURN-CODE 或把它传送到字符项，而不知道它是 4 还是 8 字节（[指令](directives.md#指针和-return-code-的大小)） |
 | `check.layout.alignment` | SYNCHRONIZED，对齐方式取决于编译器设置 |
 | `check.layout.bits` | 不从字节边界开始的出现 |
 | `check.layout.boolean` | 使用 ODOSLIDE 时同一记录中的布尔数据项和可变长表 |
+| `check.layout.count-item` | OCCURS DEPENDING ON 的数据项位于可变长表之后，或者位于自己的表开始之后的同一记录中 |
 | `check.value.not-a-number` | 数值项的 VALUE 不是数 |
 | `check.value.unsigned` | 无符号项的负 VALUE |
 | `check.value.edited` | 数值编辑项的 VALUE 是数 |
@@ -169,14 +175,16 @@
 | `check.moves.literal` | 不能传送给该项的字面量 |
 | `check.moves.not-integer` | 不表示整数的文字常量传送到数字项，得到零 |
 | `check.moves.decimals` | 带小数的数传送到不接受小数的地方 |
+| `check.storage.shared` | 一条语句读取一个数据项，又改变另一个与它共用存储的数据项，用于 Micro Focus 和 IBM（[共用存储的操作数](overlapping-operands.md)） |
 | `check.arithmetic.not-numeric` | 算术运算里不是数的东西 |
 | `check.arithmetic.not-integer` | 需要整数的地方不是整数 |
 | `check.compare.kinds` | 不能互相比较的两种数据项的比较 |
 | `check.string.operand` | 不能用在 STRING 里的数据项 |
-| `check.string.receiver` | 集团项作为 STRING 的接收项（HRLHLHPDFC07） |
-| `check.string.pointer` | STRING 或 UNSTRING 的 POINTER 容不下比文本长度多 1 的值（HRLHLHPDFC07、HRLHLHPDFC0B） |
-| `check.string.delimited` | 没有 DELIMITED BY 的 UNSTRING 中的 DELIMITER IN 或 COUNT IN（HRLHLHPDFC0B） |
-| `check.string.argument` | REVERSE、UPPER-CASE、LOWER-CASE 或 TRIM 的实参是数（HRLHLHPDF71A、HRLHLHPDF71H、HRLHLHPDF70S、GUID-9DE0BF67） |
+| `check.string.receiver` | 集团项作为 STRING 的接收项（Micro Focus：HRLHLHPDFC07） |
+| `check.string.pointer` | STRING 或 UNSTRING 的 POINTER 容不下比文本长度多 1 的值（HRLHLHPDFC07、HRLHLHPDFC0B；IBM、ISO 1985，以及 RM/COBOL 的 STRING） |
+| `check.string.delimited` | 没有 DELIMITED BY 的 UNSTRING 中的 DELIMITER IN 或 COUNT IN（HRLHLHPDFC0B；IBM、ISO 1985、RM/COBOL） |
+| `check.string.part` | STRING 的接收项或 UNSTRING 所拆分的数据项带引用修改（ISO 1985、RM/COBOL） |
+| `check.string.argument` | REVERSE、UPPER-CASE、LOWER-CASE 或 TRIM 的实参是数（HRLHLHPDF71A、HRLHLHPDF71H、HRLHLHPDF70S、GUID-9DE0BF67；IBM，以及 ISO 1985（TRIM 除外）） |
 | `check.inspect.lengths` | INSPECT 中必须等长的操作数 |
 | `check.subscripts.not-table` | 不在表里的项带下标 |
 | `check.subscripts.count` | 下标个数与表的层数不符 |
@@ -207,6 +215,7 @@
 | `check.cics.commarea-size` | COMMAREA 与 DFHCOMMAREA 长度不同 |
 | `check.sql.sqlca-not-filled` | 整体移动或传递的 SQLCA，其中有的字段不填写或值可能未知（[SQL](input/sql.md#整个-sqlca)） |
 | `check.unsupported.feature` | Cobaltite 不支持的，或规则没有说明的 |
+| `run.program.shared-name` | 使用了多个程序或入口点共有的名字的 CALL、CANCEL 或 SET ... TO ENTRY |
 | `run.program.not-executable` | 源程序里无法执行的内容 |
 | `run.program.inherited-data` | 无法继承的类的数据 |
 | `run.rules.assumed` | 程序的行为所依赖的、只是假定的规则 |
@@ -296,6 +305,7 @@ cobaltite check --json --dialect mf --for run,compile,java P.cbl
 - check 自己发现的错误（例如没有定义的名字）不会重复报告，只是加上 `refused_by`。
 - 策略接受的点是警告，与 `run` 给出的相同，不算拒绝。
 - 对 Cobaltite 没有的[编译器库例程](library-routines.md)的 `CALL` 不算拒绝，因为运行只在到达它时结束。使用 `--for` 时，提示 `CAL003` 的严重程度是 `[lint]` 中该规则的严重程度，默认为 `warning`；警告或错误时退出码为 1。
+- `CALL`、`CANCEL` 或 `SET ... TO ENTRY` 使用多个程序或入口点共有的名字时，也是警告（`run.program.shared-name`），没有 `refused_by`：只有运行到该处才会结束（[program-names.md](program-names.md#as-with-the-name-of-another-program)）。
 
 对象 `for` 为每个写出的命令各有一项：
 
@@ -395,7 +405,7 @@ COPY 链需要 `--preprocess`。没有它就不读 copybook，其中的文本也
 - `return_code`：运行单元结束时的返回码（RETURN-CODE），否则为 `null`。
 - `failure`：`error`、`input`、`output` 时为 `{"text", "id", "position"}`，否则为 `null`。
   - `id`：运行所拒绝的、手册没有确定的行为的点的代码，如 `UMQ001`；否则为 `null`。
-  - 运行时错误的位置是该语句的位置：`copy` 与 check 相同，没有 `end_line` 和 `end_column`。
+  - 运行时错误的位置是该语句的位置：`copy` 与 check 相同，没有 `end_line` 和 `end_column`。运行结束或 `CANCEL` 关闭的管道，若其命令失败（`error`，`UFI020`），位置为 `null`。
   - 其余两种的 position 为 `null`。
 - `unspecified`：运行中到达并接受的、手册没有确定的行为的点，见[手册没有确定的行为](#手册没有确定的行为)；没有时为 `[]`。
 - `sql`：执行过的 EXEC SQL 语句的结果，见下文；没有执行任何 EXEC SQL 语句时为 `null`。
@@ -426,7 +436,7 @@ COPY 链需要 `--preprocess`。没有它就不读 copybook，其中的文本也
 - `codes`：每种 SQLCODE 与 SQLSTATE 组合的条数，按 SQLCODE、再按 SQLSTATE 排序。
   - 输入描述和数据库都没给出 SQLSTATE 时，`sqlstate` 为 `null`。
   - 没有得到结果的语句两者都为 `null`：输入描述缺少所需内容，或只知道语句文本的一部分。此时运行以 `error` 结束，`failure` 说明原因。
-- `last_error`：最后一条 SQLCODE 小于 0 的语句，没有则为 `null`。其中 `CONNECT` 的密码显示为 `***`。
+- `last_error`：最后一条 SQLCODE 小于 0 的语句，没有则为 `null`。其中的密码显示为 `***`：`CONNECT` 的密码，以及 Oracle 语句的密码（[密码](input/sql.md#oracle-语句中的密码)）。
   - `message`：SQLERRMC，没有给出时为 `null`。
   - `statement`：语句在程序中的文本，只有上述密码除外。
   - `position`：语句所在位置，与运行时错误相同，带 `copy`。

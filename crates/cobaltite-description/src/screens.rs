@@ -4,6 +4,7 @@
 //! [`Executes`].
 
 use std::io::Write;
+use std::time::{Duration, Instant};
 
 use cobaltite_runtime::screen::program::{control_words, Blank, Colours, Control, ControlProblem, Corner, Erase, Form as ScreenForm, Input, Levels, Parts, Piece, ScreenCall, Showing, Spot, Step, What, Window, unsettled, window_colour};
 use cobaltite_rules::unspecified::registry;
@@ -158,6 +159,10 @@ pub struct OnScreen {
     /// The keys which end ACCEPT, by their numbers.
     functions: Vec<u8>,
     accepted: usize,
+    /// For Micro Focus: TIME-OUT is in tenths of a second, and its time starts again with each character, as X"AF" sets
+    /// it for the rest of the run (Select Time-out Units, Time-out Reset Control in uiadis of Server Express 4.0 SP2).
+    has_tenths: bool,
+    restarts: bool,
     /// It is not what was last written.
     is_new: bool,
     /// For GnuCOBOL: the mode of inserting, which goes on from one ACCEPT to the next, and
@@ -196,6 +201,18 @@ struct WindowState {
     /// With POP-UP AREA: what was put into the item, and what was under the window.
     pop_up: Option<(Vec<u8>, Screen)>,
     is_closed: bool,
+}
+
+/// Until when an ACCEPT of Micro Focus waits for keys.
+enum Clock {
+    /// There is no limit, or no longer one.
+    Off,
+    /// BEFORE TIME of the window syntax, up to the first key (BKUIUIWNSYS003F001).
+    Before(Duration),
+    /// TIME-OUT AFTER 0: "no timeout occurs if characters are waiting", else one at once (HRLHLHPDF801).
+    Waiting,
+    /// TIME-OUT AFTER: how long, and until when. `None` if the keys are in a description, as they take no time.
+    TimeOut(Duration, Option<Instant>),
 }
 
 /// How many values of `keys` of a description of the input the run took.
@@ -332,10 +349,11 @@ pub trait Screens: Executes {
             return Err(Problem::Text(unsettled(decision, &format!("not supported: CURSOR for an ACCEPT in a window of the window syntax, {why}"))));
         }
         // BEFORE TIME: hundredths of a second (BKUIUIWNSYS003F001).
-        let mut limit = match &form.timeout {
+        let mut clock = match &form.timeout {
+            Some(e) if form.is_time_out => self.time_out(e)?,
             Some(_) if self.has_described_keys() => return Err(Problem::Text("not supported: BEFORE TIME with keys in a description of the input".into())),
-            Some(e) => Some(std::time::Duration::from_millis(10 * self.not_negative(self.number(e)?, "the time of BEFORE TIME")? as u64)),
-            None => None,
+            Some(e) => Clock::Before(Duration::from_millis(10 * self.not_negative(self.number(e)?, "the time of BEFORE TIME")? as u64)),
+            None => Clock::Off,
         };
         let mut screen = self.take_view()?;
         self.on_screen_mut().accepted += 1;
@@ -389,33 +407,54 @@ pub trait Screens: Executes {
             self.bell()?;
         }
         let mut is_first = true;
+        let mut is_time_out = false;
         let ended = loop {
             draw(&typing, &mut screen);
             self.put_view(screen)?;
             if std::mem::take(&mut is_first) {
                 self.write_screen(&format!("for ACCEPT {}", self.on_screen().accepted))?;
             }
-            // "As soon as the user starts entering data, the timer is canceled"; "If the user does
-            // not enter any data before the timer elapses, then the ACCEPT statement terminates."
-            let timed = limit.take();
-            let key = match timed {
-                None => self.typed(&mut described)?,
-                Some(limit) => match self.terminal().expect("the screen is on it").key_within(limit)? {
-                    Waited::Key(key) => key,
-                    // Nothing was typed, and CRT STATUS and ON EXCEPTION are refused in the IR.
-                    Waited::Late => {
-                        screen = self.take_view()?;
-                        break Ended::Enter;
+            let key = match self.waited(&clock, &mut described)? {
+                Waited::Key(key) => key,
+                // For BEFORE TIME nothing was typed, and CRT STATUS and ON EXCEPTION are refused in the IR.
+                Waited::Late => {
+                    screen = self.take_view()?;
+                    is_time_out = form.is_time_out;
+                    if is_time_out {
+                        typing.time_is_over();
                     }
-                    Waited::Over => return Err(Problem::Text("there is nothing more to ACCEPT".into())),
-                },
+                    break Ended::Enter;
+                }
+                Waited::Over => return Err(Problem::Text("there is nothing more to ACCEPT".into())),
             };
             screen = self.take_view()?;
             let reaction = typing.key(key);
-            if timed.is_some() && !matches!(key, Key::Character(_)) && !matches!(reaction, Reaction::Ended(_)) {
-                let why = "as the page does not tell whether a key which is no data stops the time";
-                let decision = registry().decide("USC004", &self.on_screen().levels.policy());
-                return Err(Problem::Text(unsettled(decision, &format!("not supported: {key:?} before the time of BEFORE TIME is over, {why}"))));
+            match clock {
+                // "As soon as the user starts entering data, the timer is canceled"; "If the user does
+                // not enter any data before the timer elapses, then the ACCEPT statement terminates."
+                Clock::Before(_) if !matches!(key, Key::Character(_)) && !matches!(reaction, Reaction::Ended(_)) => {
+                    let why = "as the page does not tell whether a key which is no data stops the time";
+                    let decision = registry().decide("USC004", &self.on_screen().levels.policy());
+                    return Err(Problem::Text(unsettled(decision, &format!("not supported: {key:?} before the time of BEFORE TIME is over, {why}"))));
+                }
+                Clock::Before(_) | Clock::Waiting => clock = Clock::Off,
+                // "The timer is reset each time a character is entered" (uiadis of Server Express 4.0 SP2, option 33 in
+                // BKCICIADCFS023 of Visual COBOL 11.0), or "each time a new keyboard action is detected" (HRLHLHPDF801).
+                Clock::TimeOut(length, end) if self.on_screen().restarts => match (key, reaction) {
+                    (Key::Character(_), Reaction::Done) => {
+                        if end.is_some() {
+                            clock = Clock::TimeOut(length, Some(self.now() + length));
+                        }
+                    }
+                    (_, Reaction::Ended(_) | Reaction::Unsettled(_)) => {}
+                    _ => {
+                        let why = "as one page has it for a new keyboard action and others for a character which is entered";
+                        let decision = registry().decide("USC050", &self.on_screen().levels.policy());
+                        let place = format!("not supported: {key:?} in an ACCEPT with TIME-OUT whose time starts again by X\"AF\", as it is not known whether this key starts it again, {why}");
+                        return Err(Problem::Text(unsettled(decision, &place)));
+                    }
+                },
+                Clock::TimeOut(..) | Clock::Off => {}
             }
             match reaction {
                 Reaction::Done => {}
@@ -425,6 +464,11 @@ pub trait Screens: Executes {
             }
         };
         self.on_screen_mut().adis_left = typing.left();
+        if is_time_out && form.status.is_some() {
+            let why = "as the pages tell that it is updated then, but not to which values";
+            let decision = registry().decide("USC049", &self.on_screen().levels.policy());
+            return Err(Problem::Text(unsettled(decision, &format!("not supported: CRT STATUS after the ACCEPT ended by TIME-OUT, {why}"))));
+        }
         if described.is_some_and(|mut rest| rest.next().is_some()) {
             let text = format!("value {} of `keys` in the description of the input goes on after the end of this ACCEPT", self.on_screen().accepted);
             return Err(Problem::Text(text));
@@ -449,7 +493,8 @@ pub trait Screens: Executes {
                 self.move_item(&input.place, &input.to)?;
             }
         }
-        self.set_failed(matches!(ended, Ended::Function(_)));
+        // "The ON EXCEPTION clause, if present, will be executed when a timeout occurs" (HRLHLHPDF801).
+        self.set_failed(is_time_out || matches!(ended, Ended::Function(_)));
         if let Some(status) = &form.status {
             // The last byte is only defined for Enter.
             match ended {
@@ -491,6 +536,17 @@ pub trait Screens: Executes {
                 }
                 Ok(())
             }
+            // Select Time-out Units and Time-out Reset Control (uiadis of Server Express 4.0 SP2).
+            (1, b'6') if matches!(first, 14 | 15) => {
+                if setting > 1 || count != 1 {
+                    let given = format!("the setting is {setting} and the last byte {count}, but they have to be 0 or 1, and 1");
+                    return Err(Problem::Text(format!("not supported: X\"AF\" for '6' with the number {first}: {given} (uiadis of Server Express 4.0 SP2)")));
+                }
+                let on = self.on_screen_mut();
+                *(if first == 14 { &mut on.has_tenths } else { &mut on.restarts }) = setting == 1;
+                Ok(())
+            }
+            (_, b'6') => Err(Problem::Text(format!("not supported: function {function} of X\"AF\" for '6' with the number {first}"))),
             _ => Err(Problem::Text(format!("not supported: function {function} of X\"AF\" for {:?}", section as char))),
         }
     }
@@ -745,6 +801,52 @@ trait Shared: Executes {
                 Ok(key)
             }
         }
+    }
+
+    // -- the time of ACCEPT ---------------------------------------------------
+
+    fn now(&mut self) -> Instant {
+        self.terminal().map_or_else(Instant::now, |t| t.now())
+    }
+
+    /// The time of TIME-OUT AFTER, which counts from here on: "the number of seconds (or tenths of a second) after the
+    /// ACCEPT statement begins processing" (HRLHLHPDF801).
+    fn time_out(&mut self, n: &Number<Self>) -> Done<Clock> {
+        /// Hundredths of a second: more are reset to this.
+        const MOST: i128 = 2_147_483_647;
+        let n = self.number(n)?.to_integer().ok_or_else(|| Problem::Text("the time of TIME-OUT is not an integer".into()))?;
+        let unit = if self.on_screen().has_tenths { 10 } else { 100 };
+        Ok(match n {
+            // "no time-out \"exception\" should occur"
+            i128::MIN..=-1 => Clock::Off,
+            0 => Clock::Waiting,
+            _ => {
+                let length = Duration::from_millis(10 * n.saturating_mul(unit).min(MOST) as u64);
+                let end = if self.has_described_keys() { None } else { Some(self.now() + length) };
+                Clock::TimeOut(length, end)
+            }
+        })
+    }
+
+    /// The next key, or that the time is over. The keys of a description take no time: where they end, a TIME-OUT is
+    /// what comes next.
+    fn waited(&mut self, clock: &Clock, described: &mut Option<std::vec::IntoIter<Key>>) -> Done<Waited> {
+        let left = described.as_ref().map(|keys| keys.len());
+        let limit = match (clock, left) {
+            (Clock::Waiting | Clock::TimeOut(..), Some(0)) => return Ok(Waited::Late),
+            (Clock::Off, _) | (_, Some(_)) => return Ok(Waited::Key(self.typed(described)?)),
+            (Clock::Before(limit), None) => *limit,
+            (Clock::Waiting, None) => Duration::ZERO,
+            (Clock::TimeOut(length, end), None) => {
+                let left = end.map_or(*length, |end| end.saturating_duration_since(self.now()));
+                // However many keys wait then.
+                if left.is_zero() {
+                    return Ok(Waited::Late);
+                }
+                left
+            }
+        };
+        Ok(self.terminal().expect("the screen is on it").key_within(limit)?)
     }
 
     // -- places --------------------------------------------------------------

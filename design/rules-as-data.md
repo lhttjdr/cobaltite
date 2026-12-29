@@ -115,7 +115,7 @@ The first step that fits ends the work on this directive; the next one goes on, 
 4. The release does not have the directive (`missing_at_level`): refused, or passed over with a remark if it is in `cobol.dir` itself and the compiler of that release goes on.
 5. The release does not have the value or form (`value_missing_at_level`): refused, in `cobol.dir` too.
 6. No page tells whether it has it (`value_untold_at_level`): the point decides.
-7. `ARITHMETIC` or `INTLEVEL` in the source, at a release whose page does not let it be there: refused if it changes the program, else taken with a warning.
+7. `ARITHMETIC` or `INTLEVEL` in the source, at a release whose page does not let it be there: refused if it changes the program, else taken with a warning. A low `INTLEVEL` is taken after `P64` or a higher one from outside too, where it lowers the digits.
 8. The effect is computed (`micro_focus`) and taken (`take`).
 
 `micro_focus` asks the file for the first form that matches and has an outcome at the release. A directive without one is refused without a reason.
@@ -151,7 +151,8 @@ RM, NORM, ACU and MS set their lists in the same way.
 - **Parents and not numbers.** Net Express and Server Express have releases of the same level side by side.
 - **Only what is given is checked, not what another directive sets.** DIALECT"ACU" sets SIGN"ACU"; the page of DIALECT tells that, and the check of SIGN by release would only repeat it.
 - **A directive that `cobol.dir` has and the release does not is passed over** only at the releases whose pages tell that the compiler goes on: 2.1 to 2.3 and Server Express 4.0 SP2 (HHBUCHCOMP09; 10.2.6.2.1 of cycobc). A value it does not have is refused, as no page tells what happens then.
-- **ARITHMETIC and INTLEVEL in `$SET`** are refused only where they change something. Their pages forbid the place and do not tell what the compiler does with one there (HRCDRHCDIR1A, HRCDRHCDIR3T).
+- **ARITHMETIC and INTLEVEL in `$SET`** are refused only where they change something. Their pages forbid the place and do not tell what the compiler does with one there (HRCDRHCDIR1A, HRCDRHCDIR3T). A low `INTLEVEL` after a higher one is no exception which gives a wrong result: the items of more than 18 digits are refused where they are.
+- **`P64` and `INTLEVEL` keep the sizes of a rule file** which are not the built-in ones (`has_sizes` in `file.rs`): their pages tell how many digits there are, not the bytes of fewer. `IBMCOMP` and `NOIBMCOMP` tell the bytes, so they replace them, as any option counts before the files.
 - **An initial directive is refused late also when it changes nothing**, as its page ties it to the place (HRCDRHCDIR0X).
 - **Rules of the dialect are found by the syntax and are not part of `Rules`.** A rule file can take `run` from IBM and `syntax` from Micro Focus; a section of the file would then follow the wrong one. A user cannot set them, as they are not how a compiler was configured.
 - **`Rules::dialect_for_texts`** gives the name for a message which cites a page. `dialect_questions` counts its uses, so that nothing is decided by it unseen.

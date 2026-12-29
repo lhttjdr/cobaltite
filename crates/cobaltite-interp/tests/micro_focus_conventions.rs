@@ -303,7 +303,8 @@ fn entry_callback_of_a_program_with_1024_uca021_clentr08() {
 #[test]
 fn described_programs_give_items_of_any_type_with_1024_sjz1742952238557() {
     let data = DATA.replace("01 R PIC 9(5) VALUE 11", "01 R PIC X(5) VALUE 'first'");
-    let main = program("MAIN", "", &data, "", &format!("    MOVE 3 TO RETURN-CODE\n    CALL 'CPART' USING A RETURNING R{AFTER}"));
+    // Without a platform the size of the system area is told by the directive (HRCDRHCDIR92).
+    let main = format!("$SET NOP64\n{}", program("MAIN", "", &data, "", &format!("    MOVE 3 TO RETURN-CODE\n    CALL 'CPART' USING A RETURNING R{AFTER}")));
     let described = |source: &str, value: &str| {
         let toml = format!("format = 1\n[[calls]]\nprogram = \"CPART\"\nreturning = \"{value}\"\n");
         let programs = lowered(&[source], &[]).unwrap();
@@ -368,10 +369,9 @@ fn nonnumeric_items_with_the_standard_convention_hrlhlhpdf804_hrlhlhpdf620s007_h
         assert_eq!(shown(lowered(&[&main(varying, call), &none], &[])), "[wxyz] 003\n", "{call}");
         assert_eq!(shown(lowered(&[&main(varying, call), &sub("PIC X(4)", "MOVE 'abcd' TO LR")], &[])), "[abcd] 003\n", "{call}");
     }
-    // Where an OCCURS DEPENDING ON moves what comes after it in the item, the bytes have no fixed places.
-    let moved = ".\n  05 G1 PIC X.\n  05 G2 PIC X OCCURS 1 TO 2 DEPENDING ON N.\n  05 G3 PIC X";
-    let errors = lowered(&[&format!("$SET ODOSLIDE\n{}", main(moved, "'SUB' GIVING")), &none], &[]).map(|_| ()).unwrap_err();
-    assert!(errors.iter().any(|e| e == "not supported: R after RETURNING, as an OCCURS DEPENDING ON in it moves what comes after it"), "{errors:?}");
+    // Also where the OCCURS DEPENDING ON moves what comes after it in the item.
+    let moved = ".\n  05 G2 PIC X OCCURS 1 TO 3 DEPENDING ON N.\n  05 G3 PIC X";
+    assert_eq!(shown(lowered(&[&format!("$SET ODOSLIDE\n{}", main(moved, "'SUB' GIVING")), &none], &[])), "[wxyz] 003\n");
 }
 
 /// "In COBOL, the storage for the returning item is allocated in the activating source unit" (HRLHLHDPF602), and references
@@ -481,16 +481,18 @@ fn national_items_after_returning_are_refused() {
 #[test]
 fn nonnumeric_items_beyond_the_system_area_uca022_hrlhlhdpf602() {
     let data = DATA.replace("01 R PIC 9(5) VALUE 11", "01 R PIC X(5) VALUE 'first'");
-    let sub = program("SUB", "", "LINKAGE SECTION.\n01 LR PIC X(5).", " RETURNING LR", "    MOVE 'later' TO LR\n    GOBACK.");
+    // Without a platform the size of the system area is told by the directive (HRCDRHCDIR92).
+    let four = |source: String| format!("$SET NOP64\n{source}");
+    let sub = four(program("SUB", "", "LINKAGE SECTION.\n01 LR PIC X(5).", " RETURNING LR", "    MOVE 'later' TO LR\n    GOBACK."));
     for call in ["'SUB' RETURNING", "'SUB' GIVING", "NAM RETURNING", "'NOSUCH' RETURNING"] {
-        let main = program("MAIN", "", &data, "", &format!("    DISPLAY 'start'\n    CALL {call} R\n    STOP RUN."));
+        let main = four(program("MAIN", "", &data, "", &format!("    DISPLAY 'start'\n    CALL {call} R\n    STOP RUN.")));
         refused_at(&[&main, &sub], "", BEYOND, "UCA022", &["unguaranteed", "UCA022=measured"]);
     }
     // The length of a part is known only at the CALL (HRLHLHCLANU045F005): it is refused there, before the program is entered.
     let data = "WORKING-STORAGE SECTION.\n01 R PIC X(8) VALUE 'first'.\n01 L PIC 9 VALUE 5.\n01 NAM PIC X(8) VALUE 'GIVES'.";
-    let gives = program("GIVES", "", "WORKING-STORAGE SECTION.\n01 K PIC X(4) VALUE 'four'.", "", "    DISPLAY 'called'\n    GOBACK GIVING K.");
+    let gives = four(program("GIVES", "", "WORKING-STORAGE SECTION.\n01 K PIC X(4) VALUE 'four'.", "", "    DISPLAY 'called'\n    GOBACK GIVING K."));
     for name in ["'GIVES'", "NAM"] {
-        let main = program("MAIN", "", data, "", &format!("    DISPLAY 'start'\n    CALL {name} GIVING R(2:L)\n    STOP RUN."));
+        let main = four(program("MAIN", "", data, "", &format!("    DISPLAY 'start'\n    CALL {name} GIVING R(2:L)\n    STOP RUN.")));
         refused_at(&[&main, &gives], "start\n", BEYOND, "UCA022", &["unguaranteed", "UCA022=measured"]);
     }
     // Without the program ON EXCEPTION is executed, and nothing is refused.

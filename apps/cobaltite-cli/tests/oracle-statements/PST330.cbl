@@ -1,0 +1,81 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PST330.
+      * PST330: COMMIT and ROLLBACK in one runtime context while a LOB
+      * got FOR UPDATE and opened in another one is in use there.
+      * Expected: the locator and the open LOB stay, and COMMIT of its
+      * own context is 0 after LOB CLOSE (Programmer's Guide 10.2, 12-6,
+      * 12-7, 13-3, 13-9).
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+           EXEC SQL INCLUDE SQLCA END-EXEC.
+           EXEC SQL BEGIN DECLARE SECTION END-EXEC.
+       01 USR PIC X(9) VALUE "COBALTITE".
+       01 PWD PIC X(9) VALUE "COBALTITE".
+       01 ROWCNT PIC S9(9) COMP.
+       01 DBN PIC X(10).
+       01 N PIC S9(4) COMP.
+       01 CTX1 SQL-CONTEXT.
+       01 CTX2 SQL-CONTEXT.
+       01 LOC SQL-CLOB.
+       01 AMT PIC S9(9) COMP.
+       01 BUF PIC X(5).
+           EXEC SQL END DECLARE SECTION END-EXEC.
+       01 E1 PIC -(8)9.
+       PROCEDURE DIVISION.
+           EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
+           EXEC SQL EXECUTE BEGIN EXECUTE IMMEDIATE
+             'DROP TABLE CBL_PS330'; EXCEPTION WHEN OTHERS THEN NULL;
+             END; END-EXEC.
+           EXEC SQL CREATE TABLE CBL_PS330 (K NUMBER, V CLOB) END-EXEC.
+           EXEC SQL INSERT INTO CBL_PS330 VALUES (1, 'HELLO') END-EXEC.
+           EXEC SQL COMMIT END-EXEC.
+           EXEC SQL CONTEXT ALLOCATE :CTX1 END-EXEC.
+           EXEC SQL CONTEXT USE :CTX1 END-EXEC.
+           EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
+           EXEC SQL ALLOCATE :LOC END-EXEC.
+           EXEC SQL SELECT V INTO :LOC FROM CBL_PS330 WHERE K = 1 FOR
+             UPDATE END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "select" E1.
+           EXEC SQL LOB OPEN :LOC READ WRITE END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "open" E1.
+           EXEC SQL CONTEXT ALLOCATE :CTX2 END-EXEC.
+           EXEC SQL CONTEXT USE :CTX2 END-EXEC.
+           EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
+           EXEC SQL COMMIT END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "commit" E1.
+           EXEC SQL CONTEXT USE :CTX1 END-EXEC.
+           MOVE 5 TO AMT.
+           MOVE SPACES TO BUF.
+           EXEC SQL LOB READ :AMT FROM :LOC INTO :BUF END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "read" E1.
+           DISPLAY BUF.
+           EXEC SQL CONTEXT USE :CTX2 END-EXEC.
+           EXEC SQL ROLLBACK END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "rollback" E1.
+           EXEC SQL CONTEXT USE :CTX1 END-EXEC.
+           MOVE 5 TO AMT.
+           MOVE SPACES TO BUF.
+           EXEC SQL LOB READ :AMT FROM :LOC INTO :BUF END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "read" E1.
+           DISPLAY BUF.
+           EXEC SQL LOB CLOSE :LOC END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "close" E1.
+           EXEC SQL COMMIT WORK RELEASE END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "commit" E1.
+           EXEC SQL CONTEXT USE :CTX2 END-EXEC.
+           EXEC SQL COMMIT WORK RELEASE END-EXEC.
+           EXEC SQL CONTEXT USE DEFAULT END-EXEC.
+           GO TO FINISH.
+       FINISH.
+           EXEC SQL ROLLBACK END-EXEC.
+           EXEC SQL DROP TABLE CBL_PS330 END-EXEC.
+           EXEC SQL COMMIT WORK RELEASE END-EXEC.
+           STOP RUN.

@@ -32,6 +32,13 @@ Micro Focus については、ネイティブの OO COBOL を Server Express 2.0
 - そのクラス、そのオブジェクト、またはそれを継承するクラスへの最初のメッセージの直前に実行します。継承元のクラスのものが先です。各クラスはそれらのデータのコピーを持つからです。
 - クラスがいつロードされるかはマニュアルが "you can't predict" としているので、出力がそれに依存するプログラムの結果はマニュアルが示していません。
 - クラス拡張のものは拒否されます。いつ実行されるかをマニュアルが述べていないからです：クラスは "is guaranteed to be loaded and initialized by the time it receives its first message"（Server Express 4.0 SP2 の opclap）ですが、拡張はメッセージを受け取りません。
+- クラスメソッドと同じように、クラスオブジェクトのデータを使います。自分のものと `WITH DATA` で継承したものです："You can use it for initializing class object data"（11.4.2）。組み込みクラスのものは "must set a default size in bytes ... in data item STORAGEREQUIREMENTS" で、この項目は Intrinsic が宣言します（18.3.1、opfwin）。クラス本体の両方の形式で同じです（17.4）。クラスの項目は、クラスオブジェクトの同じ名前の項目より先です。クラスオブジェクトはクラスの中に "is nested inside"（11.4）であり、名前は "is to the item which that source element describes" です（"Scope of Names"、HRLHLHCLANU007。[検索の記録](../../../evidence/README.md#mf-class-initialization-names)）。
+- その中の `SELF` はクラスオブジェクトです。Personal COBOL 1.1（1996）のクラスライブラリがそう使っています：comp5.cbl の `invoke self "reset"` と exptnmgr.cbl。
+- 設定するのは自分のクラスオブジェクトのデータだけです。継承するクラスは "whether or not it inherits with data"（11.4.1）自分のコピーを持ち、そのクラス自身が設定するまで `VALUE` のままです。picx32.cbl が picx.cbl の後でそうしています。
+- `CLASS-OBJECT` のないクラス本体では、クラスの `LOCAL-STORAGE SECTION` を使えるのはこれだけです："may be referenced only from the statements in the Procedure Division of this class, not from any methods"（17.4 の形式 2、HRLHLHOOXT04）。`CLASS-OBJECT` があれば、インスタンスメソッドとクラスメソッドも使え、メソッド呼び出しの間は最後の値を保ちます（形式 1）。
+- `CLASS-OBJECT` 段落もクラスデータもクラスメソッドもないクラスと、`REPORT`、`SCREEN`、`COMMUNICATION SECTION`（その名前を使えるのはクラス自身だけ）のあるクラスでは、まだそうなっていません。そこには `SELF` もクラスオブジェクトのデータもなく、使うと拒否されます。
+- クラスの File Section（17.4）を `SORT`、`MERGE`、`LINAGE-COUNTER` も含めて使え、クラスの `EXTERNAL` の項目も使えます。
+- テスト：`micro_focus_class_initialization_sets_class_data_11_4_2`、`class_initialization_uses_the_files_of_the_class_17_4` と `oo-initialize-data-mf`。後者はコンパイルしたプログラムと Java も実行します。古い版との違いは[ガイド](../../using/class-initialization.md)にあります。
 
 ## WITH DATA
 
@@ -340,7 +347,7 @@ Personal COBOL 1.1 のクラスライブラリのうち 5 つのクラスがそ�
 
 - ソースは `reference/` か COBALTITE_PCW が指すフォルダから読みます。ソースはリポジトリにないので、なければ "Skipped" と出します。
 - ライブラリの 76 のソースはすべて `check --dialect MF:OC-4.1 --preprocess` で解析できます。最後は guibase.cbl で、DATA DIVISION の見出しも WORKING-STORAGE SECTION の見出しもないメソッドがありました（テスト `micro_focus_method_without_data_headers`）。
-- 継承の順に実行すると（`run --dialect MF:OC-4.1 --rules MF --preprocess`）81 のメッセージが出て、テスト `class_library_refusals_pcw` がそれを固定しています（`tests/pcw/library-refusals.txt`）。
+- 継承の順に実行すると（`run --dialect MF:OC-4.1 --rules MF --preprocess`）50 のメッセージが出て、テスト `class_library_refusals_pcw` がそれを固定しています（`tests/pcw/library-refusals.txt`）。
 - `RETURNING` の後に項目の一部を書いた四つの文は、その中に入っていませんが、実行されるとそこで実行が終わります。
   - associtn.cbl の 405 行と 412 行：`"finalize"` はオブジェクト参照を返しますが、その部分は文字です。
   - collectn.cbl の 1280 行と 1284 行：その部分は `lnkRealString` の 1 文字を越えています。

@@ -1,10 +1,10 @@
-# グラフ出力：制御フローとデータフローの JSON lines（形式 23）
+# グラフ出力：制御フローとデータフローの JSON lines（形式 24）
 
 `cobaltite analyze` が書く JSON lines です。各プログラムの制御フローとデータフローをグラフ データベース向けに出力します。
 
 関連：[ai-loop](../ai-loop.md) · [json](../../using/json.md) · [performance](../../execution/performance.md) · [文書の目次](../../README.md#文書の目次)
 
-状態：形式 23。古い形式の下層は拒否するので、`analyze -o` で新しく書くこと。サイズと速度は[圧縮と速度](speed.md#圧縮と速度)を参照。各部分はその出力をテストが固定している（[テスト](speed.md#テスト)を参照）。
+状態：形式 24。古い形式の下層は拒否するので、`analyze -o` で新しく書くこと。サイズと速度は[圧縮と速度](speed.md#圧縮と速度)を参照。各部分はその出力をテストが固定している（[テスト](speed.md#テスト)を参照）。
 
 `cobaltite analyze` は、プロジェクトの各プログラムについて文単位の制御フローグラフとデータフローを出力し、プログラム同士をつなぐ呼び出し・ファイル・表・CICS データも出力する。出力は型付きの頂点と型付きの辺からなるグラフで、1 行に 1 つの JSON オブジェクトを書く。グラフデータベース向けである。ArcadeDB に合わせて設計しており、下層は ArcadeDB の Neo4j インポーターが読める形式である。
 
@@ -40,7 +40,7 @@ cobaltite analyze --project <dir> -o <base> [--level full|summary] [--compress g
 cobaltite analyze --project <dir> --base <base>/manifest.json -o <upper> [--whole-callers] [--apply-sql]
 ```
 
-- `--project <dir>`：プロジェクトとその設定 `cobaltite.toml`。`export`、`find` と同じく、ソース、方言、形式、エンコーディング、copybook のパス、SQL プリコンパイラ、CICS を含む。
+- `--project <dir>`：プロジェクトとその設定 `cobaltite.toml`。`export`、`find` と同じく、ソース、方言、形式、エンコーディング、copybook のパス、SQL プリコンパイラ、CICS を含む。省略すると現在のフォルダ。コマンドラインのソースや `--dialect` などのオプションは効果がないので拒否する。`cobaltite.toml` に書く。
 - `-o <dir>`：出力フォルダ。存在しないもの、空のもの、`analyze` の以前の出力のいずれかである。以前の出力は書き直す。それ以外のフォルダは拒否する（[出力フォルダ](#出力フォルダ)）。
 - `--base <manifest>`：上層、つまりその下層との差分を出力する。この指定がなければ下層、つまりプロジェクト全体を出力する。上層のマニフェストは拒否する。上層のフォルダには下層との差分しかないためである。
 - `--whole-callers`：上層で、他のプログラムとの辺が変わったプログラムを単位ごと丸ごと出力する。索引ツールがプログラム単位でしか置き換えられない場合に使う。
@@ -121,8 +121,9 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
 | kind | 名前 | 例 |
 |---|---|---|
 | `program` | PROGRAM-ID。入れ子のプログラムは `OUTER/INNER`。クラス、メソッド、重なる名前は[プログラムの名前](#プログラムの名前)を参照 | `program:PAYROLL`、`program:SHOWS/OBJECT/show(V:S9(9):BINARY)` |
+| `missing` | `CALL` にある名前のうち、プログラムが見つからず、しかもプロジェクトのあるプログラムの ID が `program:` とこの名前であるもの。そのプログラムは `CALL` では見つからない。`AS` のあるプログラム（`PROGRAM-ID. S2 AS "EXTY".` の後では `CALL "EXTY"` だけが `program:S2` を見つける）、呼び出しプロトタイプ、`PROCEDURE DIVISION` のないプログラムである。`found: false` の `Program` になる。その ID を持つプログラムがなければ、ID は `program:` と名前になる | `missing:S2` |
 | `section` | `PROG/SECTION` | `section:PAYROLL/MAIN-SECTION` |
-| `paragraph` | `PROG/SECTION/PARA`。どの節にも属さない段落は節名を空にして `PROG//PARA` | `paragraph:PAYROLL//MAIN` |
+| `paragraph` | `PROG/SECTION/PARA`。どの節にも属さない段落は節名を空にして `PROG//PARA`。同じ節で同じ名前の 2 つ目の段落は `PARA~2` で、同じ名前の 2 つ目の節も同様 | `paragraph:PAYROLL//MAIN` |
 | `statement` | `<段落名>#<n>`：段落の n 番目の文（1 から数え、入れ子の文も本文の順に数える） | `statement:PAYROLL//MAIN#3` |
 | `block` | `block:` の後に最初の文の ID。文のない段落の入口は `#0` | `block:PAYROLL//MAIN#3` |
 | `data` | `PROG/` と修飾名。いちばん外側から `.` でつなぐ。FILLER は `FILLER~n`（その集団の n 番目、1 から） | `data:PAYROLL/EMP-REC.EMP-NAME` |
@@ -147,7 +148,7 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
 
 ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを大文字にしたもので、前にそれを含むプログラムの名前が付く。そのような名前がないプログラムや同じ名前のプログラムは、次のように名付ける。`run` のカバレッジも同じ名前を使う（[coverage.md](../../execution/coverage.md#ファイル)）。
 
-- クラスのファクトリ、オブジェクト、クラス オブジェクト（Micro Focus の `CLASS-OBJECT`、Object COBOL 4.1 の lrooxt 17.4）は `FACTORY`、`OBJECT`、`CLASS-OBJECT`。Micro Focus のインデクサーは `INDEXER` にパラメーターを付けたもの（下記）。何も名前を与えないプログラムは種類で名付ける（`PROGRAM`、`METHOD`、`PROPERTY`、`ITERATOR`）ので、`/` で終わる ID はない。
+- クラスのファクトリ、オブジェクト、クラス オブジェクト（Micro Focus の `CLASS-OBJECT`、Object COBOL 4.1 の lrooxt 17.4）は `FACTORY`、`OBJECT`、`CLASS-OBJECT`。`SELF` またはクラスオブジェクトのデータを使うクラスの `PROCEDURE DIVISION` と、`CLASS-OBJECT` 段落がなく `LOCAL-STORAGE SECTION` のあるクラスの `PROCEDURE DIVISION` は、その中の `INITIALIZATION`（`ACCOUNT/CLASS-OBJECT/INITIALIZATION`、Server Express 2.0 の opclap 11.4.2）。Micro Focus のインデクサーは `INDEXER` にパラメーターを付けたもの（下記）。何も名前を与えないプログラムは種類で名付ける（`PROGRAM`、`METHOD`、`PROPERTY`、`ITERATOR`）ので、`/` で終わる ID はない。
 - メソッドは名前とシグネチャ：USING のパラメーターと、名前の後の括弧の中のパラメーターの型をそれぞれ `[V:|O:|PARAMS:]<picture>[:<usage>][[n]]`（BY VALUE、BY OUTPUT、PARAMS。AS がなくても同じ。集団項目は `G<バイト数>`、サイズが分からないときは `G?`：[記憶域規則が分からないとき](#記憶域規則が分からないとき)、または見つからない copybook）と書く。例：`show(V:S9(9):BINARY,V:X)`。RETURNING は含まない。Enterprise COBOL のシグネチャと同じである（6.4 Language Reference、"Method signature" p. 111、"Method overloading" p. 112）。そのため、オーバーロードを追加、削除、移動しても他の ID は変わらない。
   - `AS` のあるパラメーターは、picture の代わりにそこに書かれた型を大文字で持ち、OCCURS の各次元を `[n]` または `[ANY]` と書く：`show(V:STRING,O:BINARY-LONG UNSIGNED,PARAMS:STRING[ANY])`。型は書かれたとおりにする：`AS TYPE X` と `AS X` の ID は違う。`X` だけなら、別の型を表す REPOSITORY のクラス名でもありうるため。`BINARY-LONG` と `BINARY-LONG SIGNED` の ID も違う。
   - 渡し方を書かないとき、括弧の中のパラメーターは BY VALUE。USING のパラメーターは BY REFERENCE（文字は付かない）だが、`EXTENSION` のメソッドでは BY VALUE（Visual COBOL 12.0 の Method Signature）。この既定を変える `METHODDEFAULT"value"` は拒否する。
@@ -190,12 +191,12 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
 
 | 型 | 何か | `id`、`unit`、位置のほかのプロパティ |
 |---|---|---|
-| `Program` | プログラム（入れ子のものも含む） | `name`、`source`（そのファイル）、`dialect`、`entries`（ENTRY 名）、`using`（仮引数の ID、順に）、`analysed`（解析に失敗したら false）、`cut`（ソースをそのプログラムの終わりまで読めなかった：[不完全な単位](units.md#不完全な単位)）、`storage_unknown`（どのデータ項目にもオフセットと長さがない理由：[記憶域規則が分からないとき](#記憶域規則が分からないとき)）、`refused_options`（そのオプションが拒否された理由：[不明](#不明)） |
+| `Program` | プログラム（入れ子のものも含む） | `name`、`source`（そのファイル）、`dialect`、`entries`（ENTRY 名）、`using`（仮引数の ID、順に）、`analysed`（解析に失敗したら false）、`cut`（ソースをそのプログラムの終わりまで読めなかった：[不完全な単位](units.md#不完全な単位)）、`storage_unknown`（どのデータ項目にもオフセットと長さがない理由：[記憶域規則が分からないとき](#記憶域規則が分からないとき)）、`hands_on_return_code`（グラフのどの文も読まない RETURN-CODE の値を呼び出し元に渡しうる：[データフロー](#データフロー)）、`refused_options`（そのオプションが拒否された理由：[不明](#不明)） |
 | `Section` | 手続き部の節 | `name`、`declarative` |
 | `Paragraph` | 段落 | `name` |
-| `Statement` | 文 | `verb`（`MOVE`、`EXEC SQL`、`EXEC CICS` など）、`text`（書かれたとおりのソース、200 文字まで、トークンの順に作る：トークンの間に続く空白、改行、注釈は空白 1 つ、間に何もないトークンはつなげたまま（`G-1`、`A-1B (3:2)`）、継続された語やリテラルは 1 つにまとめ、COPY REPLACING や REPLACE の置き換え後のテキストは置き換えた位置に置く（`(TAG)-WEEK` は `PAYROLL-WEEK`））、`ends`（STOP RUN、GOBACK、EXIT PROGRAM のとき `stop-run`、`goback`、`exit-program`）、`mqi`（IBM MQ の CALL：`MQOPEN` など。[IBM MQ](#ibm-mq)）、`bytes`（`text` のある文字のソースでのコードがテキストから分からないとき。[二つのコードを持つ文字](#二つのコードを持つ文字)） |
+| `Statement` | 文 | `verb`（`MOVE`、`EXEC SQL`、`EXEC CICS` など）、`text`（書かれたとおりのソース、200 文字まで、トークンの順に作る：トークンの間に続く空白、改行、注釈は空白 1 つ、間に何もないトークンはつなげたまま（`G-1`、`A-1B (3:2)`）、継続された語やリテラルは 1 つにまとめ、COPY REPLACING や REPLACE の置き換え後のテキストは置き換えた位置に置く（`(TAG)-WEEK` は `PAYROLL-WEEK`））、`ends`（STOP RUN、GOBACK、EXIT PROGRAM のとき `stop-run`、`goback`、`exit-program`）、`mqi`（IBM MQ の CALL：`MQOPEN` など。[IBM MQ](#ibm-mq)）、`sets_return_code`（true。プログラムの RETURN-CODE を設定しうる CALL。[データフロー](#データフロー)）、`bytes`（`text` のある文字のソースでのコードがテキストから分からないとき。[二つのコードを持つ文字](#二つのコードを持つ文字)） |
 | `BasicBlock` | 続けて実行される文の並び | `statements`（その文の ID、順に） |
-| `DataItem` | データ記述項 | `name`、`level`、`section`（`file`、`working-storage`、`local-storage`、`linkage` など）、`picture`、`usage`（`display`、`binary`、`packed`、`national` など）、`occurs`（最大回数）、`occurs_depending`、`redefines`（ID）、`offset`、`length`、`offset_varies`、`unbounded`（[データフロー](#データフロー)。記憶域規則が分からないときは三つともない） |
+| `DataItem` | データ記述項 | `name`、`level`、`section`（`file`、`working-storage`、`local-storage`、`linkage` など）、`picture`、`usage`（`display`、`binary`、`packed`、`national`、`index-name` など）、`occurs`（最大回数）、`occurs_depending`、`redefines`（ID）、`index_of`（指標名の表の ID）、`offset`、`length`、`offset_varies`、`unbounded`（[データフロー](#データフロー)。記憶域規則が分からないときは三つともない）。特殊レジスタは `name` と `special_register` だけ（[データフロー](#データフロー)） |
 | `Definitions` | データ項目の、その読み取りに届く書き込みの集合（[データフロー](#データフロー)） | `item`（データ項目の ID）。位置はない |
 | `FileDescription` | プログラムのファイル（SELECT と FD） | `name`、`organization`（ないときは `sequential`）、`access`（ないときは `sequential`）、`assign`（書いたとおり）、`sort` |
 | `File` | 外部ファイル。プログラム間で共有 | `name` |
@@ -220,8 +221,9 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
 
 `EXEC SQL CONNECT` の `text` では、文法のどの形式でもパスワードを `***` と書き、その文に `bytes` はない。`CONNECT` を中に持つ文（`IF`、`EVALUATE`、インラインの `PERFORM` など）の `text` も同じである。`CONNECT` のうち文法が知らない部分も `***` とする。テスト `passwords_of_connect_are_not_in_the_graph_bcj1764777205979`、`passwords_of_nested_connects_are_not_in_the_graph_bcj1764777205979`。
 
-- 形式 16 以前のグラフはパスワードを含むことがある。`analyze -o` で新しい下層を書くこと。古い形式の下層は拒否する。古いグラフのファイルは削除し、データベースは読み込み直すこと。
-- 隠すのは `CONNECT` のパスワードだけである。プログラムが項目に転記するパスワードは、その `MOVE` の `text` に残る。
+- パスワードを持つ Oracle のほかの文も `***` とする。`EXECUTE IMMEDIATE`、`PREPARE`、ブロックのリテラルの中の文も同じである。対象は `IDENTIFIED BY`、`ALTER USER` の `REPLACE`、`ADMINISTER KEY MANAGEMENT` とプラガブル・データベースのパスワードとシークレットである。テスト `passwords_of_statements_of_oracle_are_not_in_the_graph`。
+- 形式 16 以前のグラフは `CONNECT` のパスワードを、形式 23 以前のグラフはほかの文のパスワードを含むことがある。`analyze -o` で新しい下層を書くこと。古い形式の下層は拒否する。古いグラフのファイルは削除し、データベースは読み込み直すこと。
+- 隠すのは `EXEC SQL` のパスワードだけである。プログラムが項目に転記するパスワードは、その `MOVE` の `text` に残る。ほかのデータベース独自の文（SQL Server の `CREATE LOGIN` など）のパスワードはまだ隠さない。
 
 ## 辺
 
@@ -308,7 +310,7 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
 ## データフロー
 
 - `USES` は各文を、その文が読み書きする各データ項目につなぐ。使用の解析が見つけたもの（`Program::uses`）である：
-  - 書かれる項目：MOVE（CORRESPONDING も含め、項目ごとに 1 本）、COMPUTE などの算術文、INITIALIZE（それが指す項目）、READ INTO、RETURN INTO、ACCEPT、STRING と UNSTRING の受け側、SET、CALL と INVOKE の BY REFERENCE の実引数（`update`：呼ばれたプログラムやメソッドが読み書きするかもしれない。ただし IBM MQ の呼び出しがパラメーターの方向を示すときはそれに従う。[IBM MQ](#ibm-mq)）。
+  - 書かれる項目：MOVE（CORRESPONDING も含め、項目ごとに 1 本）、COMPUTE などの算術文、INITIALIZE（それが指す項目。REPLACING があれば、その中の指定された項類の項目、HRLHLHPDF90B）、READ INTO、RETURN INTO、ACCEPT、STRING と UNSTRING の受け側、SET、CALL と INVOKE の BY REFERENCE の実引数（`update`：呼ばれたプログラムやメソッドが読み書きするかもしれない。ただし IBM MQ の呼び出しがパラメーターの方向を示すときはそれに従う。[IBM MQ](#ibm-mq)）。
   - CALL または INVOKE の RETURNING または GIVING の後の項目は `write`。Micro Focus では `update`。呼ばれるプログラムやメソッドの見出しの項目がその記憶域を使い（HRLHLHDPF602）、呼び出し規約 1024 では最初のパラメーターになる（HHMXCHMIXL19）ので、プログラムはそれを読むことも、そのままにすることもできる。RM/COBOL の CALL でも `update`：USING の実引数と同じである（Language Reference 12、283 ページ）。
   - EXEC SQL のホスト変数は、文の中の位置によって `read` か `write` になる。PL/SQL ブロックとストアドプロシージャの CALL では次のとおり。
     - INTO と `:=` の対象、関数の結果、`OUT` のバインドは `write`。USING のバインドは方向を書かなければ `IN` で、`read`。
@@ -317,13 +319,15 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
     - `EXECUTE ... USING` のホスト変数は、準備したテキストが値を与えうるとき `update`（Pro*COBOL Programmer's Guide 10.2、9-22）：PL/SQL ブロック、CALL、RETURNING、またはファイルの中でリテラルでないテキスト。それ以外は `read` で、Db2 と OpenESQL では常に `read`。
     - OpenESQL では、CALL のパラメーターは書かれた方向に従い、書かれていなければ入力である。EXECSP のパラメーターは OUT または OUTPUT があるときだけ出力である（Visual COBOL 11.0、HRDBRHESQL04、HRDBRHESQL0F）。
     - どれも前の書き込みを終わらせない。文が失敗することも、代入まで進まないこともある。
+  - INDEXED BY の指標名は、それだけで 1 つの `DataItem` になり、`usage: index-name` と `index_of`（その表の ID）を持つ。レコードの一部ではないので（HRLHLHPDF40F）、`level`、`offset`、`length` はない。SET、PERFORM VARYING、添字は、項目と同じように使う。SEARCH はその表の指標を、VARYING が同じ表の指標を指すときはその指標を、`implicit` 付きで読み書きする。SEARCH ALL は前の値を読まない（HRLHLHPDFC01）。
+  - 表を含む集団項目を使う文は、その表の DEPENDING ON の項目を読む（`implicit` 付き）。集団項目の長さがそれで決まるからである（HRLHLHPDF40F）。集団項目が値を受け取り、その項目が中にあるときは読まない。表の要素 1 つだけを使うときも読まない。
   - WRITE FROM と REWRITE FROM は FROM の項目を読み、レコードを書く。
   - READ と RETURN は、記憶域を共有するファイルの 01 レコードをすべて書く（HRLHLHPDFB02）。
   - Micro Focus の FDCLEAR があるとき（DIALECT"ENTCOBOL" も設定する）、WRITE はレコードを読んだ後にファイルの 01 レコードもすべて書くので、それまでに転記した内容は後の読み取りに届かない（HRCDRHCDIR35）。SAME RECORD AREA のファイルは除く。SAME AREA だけのときはページに記述がないので、WRITE は消去するかもしれないだけで、両方の値が後の読み取りに届く。失敗した WRITE の後もプログラムが続くときも同じで、失敗した WRITE はレコード領域を変えない（HRLHLHPDFC0E）。文に INVALID KEY がある、ファイルに FILE STATUS がある、またはエラーの USE 手続きがあるときである。
   - Micro Focus のポインターの参照外し（`P1::X`、`X AT P1`、`DATA AT P1`）のポインターは `read` である。その番地の記憶域に書くときも同じである（la9sNSuv1cVrJ577_SFSKA）。
-  - `length`：項目の長さだけを使う。`any`：そのアドレスを使う、またはファイルの句がその項目を指すが、文がそれを読むか書くかは分からない。
-  - 暗黙の使用（FILE STATUS、SQLCODE と SQLCA、CRT STATUS、ファイルのレコードとキー）は `implicit: true` を持つ。
-  - 1 つの文が 1 つの項目を 2 通りに使うときは、それぞれに辺がある：`USES[read]` と `USES[write]`。
+  - `length`：項目の長さだけを使う。`LENGTH OF X` や `FUNCTION LENGTH(X)` である（HRLHLHPDF70O）。DYNAMIC LENGTH の項目はそこでは `read` になる。`any`：そのアドレスを使う、またはファイルの句がその項目を指すが、文がそれを読むか書くかは分からない。
+  - 暗黙の使用（FILE STATUS、SQLCODE と SQLCA、CRT STATUS、ファイルのレコードとキー、画面の項目）は `implicit: true` を持つ。
+  - 1 つの文が 1 つの項目を 2 通りに使うときは、それぞれに辺がある：`USES[read]` と `USES[write]`。`MOVE T1(I) TO T1(J)` のように 1 つの名前で表を読み書きする文は、`update` を 1 つ持つ。
 - ファイルの句が指す項目は、そのファイルの文の暗黙の使用である。
 
   | 句 | `read` | `write` |
@@ -348,7 +352,46 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
 - 書き込みが読み取りに届くとは、ある項目を書く文が、制御フローのある経路上で、その項目を読む文の前の最後の書き込みでありうることをいう。名前ではなく記憶域で数える：集団項目の書き込みは、その中の項目を読む文に届く。ある項目の書き込みは、それを REDEFINES する項目や重なる項目（66 レベルの RENAMES を含む）を読む文に届く。「ありうる」を表し、少なくとも 1 つの経路で成り立つ。
   - 経路は `FLOWS_TO` のもので、PERFORM、その戻り、宣言部分を含む。
   - PERFORM は各回の後にも働く：変化させる項目に BY の値を加え、WITH TEST AFTER では条件を判定する（HRLHLHPDFB01）。ループの中の書き込みはこの読み取りに届き、ループの前の書き込みは 1 回の後にも残っているときだけ届く。`USES` と `REACHES` ではこれらは PERFORM 文のものである。変化させる項目は読まれ、書かれる。
-  - 前の書き込みを終わらせるのは、その記憶域全体に必ず値を与える書き込みだけである：MOVE、INITIALIZE、SET、ON SIZE ERROR のない算術文で、前の項目と同じかそれを含む項目を書き、表の要素でも部分参照の一部でもないもの。PERFORM VARYING は、変化させる項目への書き込みを、最初の判定の前に FROM で、また各回の後に終わらせる。AFTER があれば、各回の後に終わらせるのは毎回変わる項目への書き込みだけである。`EXEC SQL` 文も、暗黙に書く項目（SQLCODE と SQLCA）の前の書き込みを終わらせる。READ INTO と ACCEPT は失敗して項目を変えないことがある。STRING と UNSTRING は全体に届かないことがある。CALL は書かないかもしれない。成功しなかった READ や RETURN の後のレコード領域は不定なので（HRLHLHPDFB02）、その前の内容もありうる出所として残る。
+  - バイトで数える：`T(1)` と `T(2)`、`X(1:4)` と `X(5:4)`、REDEFINES の中で共通のバイトがない 2 つの部分は、互いに届かない。添字や部分参照に変数があれば、どの要素でも、項目のどの部分でもありうる。DEPENDING ON のある表の後のように項目の位置が分からないときは、記憶域を共有するすべての項目を数える。BY REFERENCE で渡すものは、その表のすべての要素として数える。
+  - 書き込みは、必ず値を与えるバイトについてだけ前の書き込みを終わらせる：MOVE、INITIALIZE、SET、ON SIZE ERROR のない算術文。集団項目の書き込みは、中の項目が書かれるまでその項目に届き、すべてのバイトが書かれるまで集団項目に届く。添字や部分参照に変数のある書き込みは、何も終わらせない。INITIALIZE は、FILLER、REDEFINES のある項目、指標データ項目、REPLACING があるときは他の項類の項目を変えない（HRLHLHPDF90B）。ポインターについては前の書き込みを終わらせない。PERFORM VARYING は、変化させる項目への書き込みを、最初の判定の前に FROM で、また各回の後に終わらせる。AFTER があれば、各回の後に終わらせるのは毎回変わる項目への書き込みだけである。`EXEC SQL` 文も、暗黙に書く項目（SQLCODE と SQLCA）の前の書き込みを終わらせる。READ INTO と ACCEPT は失敗して項目を変えないことがある。STRING と UNSTRING は全体に届かないことがある。CALL は書かないかもしれない。成功しなかった READ や RETURN の後のレコード領域は不定なので（HRLHLHPDFB02）、その前の内容もありうる出所として残る。
+  - PERFORM TIMES の回数は最初の回の前に 1 度だけ読まれる：本体の中でのその項目への書き込みは届かない。
+  - どの経路も届かない文（STOP RUN の後にあり、どの PERFORM も名指さない段落など）の書き込みは、実行されうる文に届かない。
+- SCREEN SECTION の画面は `DataItem` ではない。画面またはそれを含む集団を名指す文が、その項目を暗黙に使う：
+  - DISPLAY は FROM と USING の項目を読む（HRLHLHPDF50C、HRLHLHPDF50W）。
+  - ACCEPT は TO と USING の項目に書くが（HRLHLHPDF50T）、変えないこともある。指令 ACCEPTREFRESH があれば、先に USING の項目を読む（HRCDRHCDIR10）。
+  - どちらも、LINE や COLUMN などほかの句の項目を読む。
+- CRT STATUS の項目は、画面からの ACCEPT が書く（HRLHLHPDF205）。Micro Focus のプログラムでは、画面の ACCEPT、位置、FROM CRT、WITH、MODE IS BLOCK、例外の句のいずれかを持つ ACCEPT、そして CONSOLE IS CRT があるときはほかの形式 1 の ACCEPT である（HRLHLHPDF801）。
+- 特殊レジスタ RETURN-CODE は、`special_register: true` を持ち位置のない `DataItem` で、いちばん外側のプログラムの `data:PROG/RETURN-CODE` である。そのプログラムか、その中のプログラムがこのレジスタを名指すときだけある。
+  - CALL は暗黙にこれを書き、それまでの書き込みを終わらせる。プログラムは、呼び出したプログラムが自分のレジスタに残した値を受け取る（HRLHLHPDF804）。RETURNING か GIVING があるときは書かない。ただし RM/COBOL の GIVING は実引数が 1 つ増えるだけである（Language Reference 12、pp. 21、283）。
+  - ON EXCEPTION か ON OVERFLOW を持つ CALL と、呼び出すプログラムが分からない CALL の後では、それまでの値も出所になりうる。フィードバックコードに OMITTED を指定した Language Environment のサービス（`CALL "CEEDAYS" USING ... OMITTED`）の後も同じである（Enterprise COBOL 6.4 Programming Guide、p. 790）。
+  - IBM のプログラムで EXEC SQL を実行した後の RETURN-CODE は「might not be valid」である（同じ手引き、p. 509）。この文はそれを書き、それまでの値も出所になりえ、`unknown` に `return-code` がある。
+  - `CBL_AND` などの Micro Focus の論理ルーチンは値を変えない（HRCLRHCALL0E）。ビット 2 を持つ呼び出し規約も同じである（HHMXCHMIXL19）。
+  - 自分の値を持たない GOBACK、EXIT PROGRAM、STOP RUN は、暗黙にこれを読む。
+  - これを設定しうる CALL は、レジスタを名指さないプログラムでも `sets_return_code: true` を持つ。これを持たない CALL はレジスタを変えない。
+  - `Program` は、レジスタの値を呼び出し元や実行環境に渡しうるのに、グラフのどの文もそれを読まないとき、`hands_on_return_code: true` を持つ：レジスタを名指さずにそのような CALL か EXEC SQL を持つか、GOBACK、EXIT PROGRAM、STOP RUN なしに終わりに達する場合である。これで、値を設定するプログラムから読むプログラムまで `CALLS` に沿ってたどれる。
+  - 内側のプログラムが外側のプログラムのレジスタを使うかどうかを述べる Micro Focus のページはない。グラフは 1 つのレジスタとみなし、内側のプログラムがそれを名指すか、そのような CALL を持つとき、項目は `unknown` に `register` を持つ。
+- ほかの特殊レジスタも、プログラムが名指すときは同じ形の `DataItem` になる。文による使用は暗黙である。
+  - SORT-RETURN：ファイルの SORT と MERGE が書き、RELEASE と RETURN が読む。IBM の SORT は SORT-CONTROL などのレジスタも読む
+  - TALLY は EXAMINE が、XML-CODE とイベントのレジスタは XML PARSE が、JSON-CODE と JSON-STATUS は JSON GENERATE と JSON PARSE が書く
+  - LINAGE-COUNTER：LINAGE のあるファイルごとに一つ。OPEN が設定し、WRITE が読んで設定する
+  - EIB の項目：EIBRESP、EIBRESP2、EIBFN、EIBRCODE は CICS の各コマンドが、ほかはページがその項目を挙げるコマンドが書く
+  - PAGE-COUNTER と LINE-COUNTER：報告書ごとに一つ。INITIATE が設定し、GENERATE と TERMINATE が読んで設定する
+  - DEBUG-ITEM のように、何が書くか分からないものは `unknown` に `register` がある。WHEN-COMPILED や CURRENT-DATE などは値で、項目ではない
+- CD の項目は、RECEIVE、SEND、ENABLE、DISABLE、PURGE、ACCEPT MESSAGE COUNT が暗黙に読み書きする。FOR INITIAL があると、キューは最初の文の前に値を持つので、`unknown` に `register` がある。
+- GENERATE と TERMINATE は、REPORT SECTION の項目を暗黙に読む（HRLHLHRWRI10、HRLHLHRWRI11、HRLHLHRWRI17）：
+  - GENERATE：CONTROL の項目、SUM の加数（UPON があればその DETAIL だけ）、各見出し、ページ脚書き、制御脚書き、指定した DETAIL の SOURCE の項目。報告書そのものの GENERATE は DETAIL を出力しない
+  - TERMINATE：ページ見出しとすべての脚書きの SOURCE の項目。そこにある制御項目は、最後の GENERATE が保存した値を持つので、もう読まない
+  - 合計カウンターは `DataItem` ではないので、その値がどこから来てどこへ行くかは示さない
+- 引数を持つ節の PERFORM（Micro Focus）は、実引数を読み、仮引数を書く。節の後で、節の見出しの RETURNING の項目を読む。BY REFERENCE の仮引数に対する実引数は `update` である（GUID-5F718DAC、GUID-7241BE36、GUID-B798A606）。
+- Pro\*COBOL（Programmer's Guide 10.2）：
+  - 実行される各文は、ソースでその前にある CONTEXT USE のコンテキストを暗黙に読む（12-6）
+  - ORACA=YES があると、文は ORACA のフラグを読み、その文について述べる項目を書く（8-17 から 8-21）。このオプションがなければ、ORACA にこれらの使用はない
+  - `SET DESCRIPTOR 'd' ... REF DATA = :A` の後、`'d'` を使う EXECUTE、OPEN、FETCH は A を読むか書く（10-6）。REF のない記述子を通る値の流れは示さない
+  - SQLDA は DESCRIBE が書き、OPEN、EXECUTE、FETCH が読む。そのアドレスにある項目は分からない
+- OCCURS DEPENDING ON の表を持つ集団項目を使う文は、DEPENDING ON の項目も暗黙に読む。「操作の開始時」の反復回数を使うためである（HRLHLHPDF40F）。表そのものの SEARCH と SORT も同じである。
+  - その項目が集団の中にあり、集団が値を受け取るだけのときは読まない。集団の最大の長さを使うためである。
+  - その項目が集団の外にあるとき、集団の書き込みは最小の反復回数の範囲でだけ前の書き込みを終わらせる。残りの要素は数えられないことがあり、そのときは前の値を保つ。
+  - BY REFERENCE で渡す集団では読まない。呼び出されるプログラムが自分の記述を持つためである。
 - SET ADDRESS OF（HRLHLHPDFC03）の後、連絡節の項目は、そのアドレスを持つ項目を表す：一方の名前による書き込みは、もう一方の名前による読み取りに、共有するバイトについて届く。
   - アドレスはポインターを通してもたどる：`SET P TO ADDRESS OF X`、`SET ADDRESS OF LK TO P`。ポインターについては文の順序を数えない：ファイルが与えるすべてのアドレスを持つとする。UP BY や DOWN BY の後は、そのレコードの中のどこかである。
   - 一方の名前による書き込みは、もう一方の名前による書き込みを終わらせない。
@@ -398,9 +441,9 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
 - 項目のレコード内の位置。`cobaltite layout` が示すものと同じで、同じ解析から取る：
   - `offset`：属する 01 または 77 レベルの項目の先頭からのバイト数。表の中の項目は最初の出現の位置
   - `length`：1 回の出現のバイト数（何回まで出現しうるかは `occurs`）
-  - どちらもポインターを設定の大きさで数える。Micro Focus では `P64` の指定がなければ 4 バイト。`P64` は 64 ビットの UNIX でのデフォルトなので、そのようなプログラムでは指定すること（[設定方法](../../dialects/compatibility/option-effects.md)）
+  - どちらもポインターを設定の大きさで数える。Micro Focus では `platform = "unix"` または `P64` があれば 8 バイト、`platform = "windows"` または `NOP64` があれば 4 バイト。プラットフォームがなければ大きさはわからず、`unknown` がそれを示す（[設定方法](../../using/directives.md#ポインターと-return-code-の大きさ)）
   - `offset_varies: true`：前にある OCCURS DEPENDING ON で位置が動く（`layout` の `~`）。このとき位置は出現回数が最大のときのもの
-  - `assumed: ["layout"]`：仮定にすぎない規則で決まる（`layout` の `!`）
+  - `assumed: ["layout"]`：仮定にすぎない規則か、複数バイトの文字を含む通貨文字列の長さ（[UDT066](../../unspecified-behaviour.md#登録済みの点)）で決まる（`layout` の `!`）
   - 分からないとき（`layout` の `?`。見つからない copybook を含むレコードなど）は、どちらも書かず、`unknown` に `layout` を入れる（[不明](#不明)）
   - `unbounded: true`：OCCURS UNBOUNDED のため最大の値がない。その表（`occurs_depending` があり、`occurs` はない）、それを含む集団（`length` がない）、その後の項目（`offset` がない）に付く
   - バージョンの記憶域規則が分からないときは、これらをどれも書かず、`unknown` に `storage-rules` を入れる（[記憶域規則が分からないとき](#記憶域規則が分からないとき)）。
@@ -415,6 +458,7 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
   - `PASSES` は各実引数から、呼ばれるプログラムまたは ENTRY の USING の同じ位置の仮引数へ向かう。`order`（1 から）、`passing`（`reference`、`content`、`value`、`commarea`）、`statement`（CALL の ID）を持つ。
   - Micro Focus では、CALL の RETURNING または GIVING の後の項目と、呼ばれるプログラムの見出しの RETURNING の項目も `PASSES` で双方向につなぐ。`order` は 0、`passing` は `returning`。見出しに RETURNING のないプログラムにはこの辺がない：項目はその RETURN-CODE か、GOBACK GIVING が指すものを受け取る（HRLHLHPDF804）。呼び出し規約が異なるプログラムの間にもない。そのときプログラムが何を受け取るかを述べる資料がないため。
   - BY REFERENCE の実引数と COMMAREA は双方向に渡る。返りの辺は `back: true` を持つ。
+  - WORKING-STORAGE または FILE SECTION のパラメーターは写しなので（Micro Focus）、BY REFERENCE でも `back: true` の辺はない。
   - 1 つの文が複数の CALLS 辺に、または 1 組の項目が複数の PASSES 辺に現れるとき、ID は角括弧で区別する：`PASSES[<文の ID>#<order>]`。プログラムが自分の仮引数を自分自身に渡すとき、返りの辺は番号の後に `<` を付ける：`PASSES[<文の ID>#<order><]`。
   - どの単位にもない呼び先は `found: false` の `Program` になり、CALLS 辺は出さず、その文は `unknown` に `not-found` を持つ。
   - 複数のプログラムがその名前で入れるとき（プロジェクトの複数のファイルにある同じ PROGRAM-ID のプログラム、[プログラムの名前](#プログラムの名前) を参照、または複数のプログラムの同じ ENTRY 名）は、そのそれぞれへの CALLS 辺に `ambiguous: true` を付け、それぞれの USING への PASSES も書く：実行単位がどれをロードするかはビルドとロードの方法により、ソースからはわからない。
@@ -498,7 +542,7 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 - 実引数がパラメーターより多いか少ないか、OMITTED があれば、文は `unknown: ["mq-arguments"]` を持ち、実引数は `update` のままである。
 - キュー名はデータである：オブジェクト記述子（MQOD）として渡す項目がキュー名を持ち、`REACHES` はそれに値を与えた MOVE を示す。ObjDesc として渡す実引数（MQOPEN、MQPUT1）は全体として使い（input/output）、その中で MQOD の 1 つのフィールドに収まる各項目はそのフィールドとして使う：`access` はフィールドの方向から、`mq_parameters` は `ObjDesc.<フィールド>`。
   - フィールドは MQOD バージョン 4 のすべてで、COBOL の宣言（q098100_）が与えるとおり前のフィールドの直後に置く（SYNCHRONIZED がないので埋め草バイトはない）：ObjectName は 12-59 バイト目。
-  - ObjectRecPtr 以降のオフセットは POINTER の大きさによる。ページは一つの大きさを示さない（MQOD_CURRENT_LENGTH は「value differs by platform or version」、ポインタは 32 ビットのアプリケーションで 4 バイト、64 ビットで 8 バイト）。コピー集はこれらのフィールドを POINTER と宣言するので、プログラムの POINTER と同じ長さとする：方言 IBM では 4、Micro Focus の P64 では 8。MQCHARV（ObjectString、SelectionString、ResObjectString）は POINTER と 16 バイト（q094690_）。
+  - ObjectRecPtr 以降のオフセットは POINTER の大きさによる。ページは一つの大きさを示さない（MQOD_CURRENT_LENGTH は「value differs by platform or version」、ポインタは 32 ビットのアプリケーションで 4 バイト、64 ビットで 8 バイト）。コピー集はこれらのフィールドを POINTER と宣言するので、プログラムの POINTER と同じ長さとする：方言 IBM では 4。Micro Focus では P64 または `platform = "unix"` があれば 8、それ以外は 4 で、プラットフォームがないときも 4 とする。MQCHARV（ObjectString、SelectionString、ResObjectString）は POINTER と 16 バイト（q094690_）。
   - 記憶域規則が POINTER の大きさを示さないとき（組み込みの規則はすべて示す。`storage.address` のない自前の規則ファイルだけが当たる）、POINTER を含む集団項目には長さがない。そのときその構造体のフィールドは、POINTER より前のものも含めて区別せず、実引数全体の辺だけがある。POINTER のない構造体（MQDMHO など）は区別する。
   - 記憶域規則が分からないバージョン（MF:VC-3.0 など。[記憶域規則が分からないとき](#記憶域規則が分からないとき)）では、方言の組み込みの規則、つまり 4 バイトの POINTER でフィールドを区別する。項目に `offset` はない。
   - プログラムはポインタのフィールドをバイト列として宣言できる（MQCHARV、q094690_、p. 238：`COPY CMQCHRVV REPLACING POINTER BY ==BINARY PIC S9(9)==`）。最初の POINTER からは、各ポインタ（または MQCHARV 全体）があるはずの位置にちょうど実引数の項目がある間だけフィールドを区別する。バイト列の長さが違うとき（P64 でのこの 4 バイトなど）は、最初のポインタ以降のフィールドを区別しない。
@@ -546,7 +590,7 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 解析でわからないことはそうと書き、推測しない。
 
 - 呼び先や対象がわからない頂点は `unknown`（理由のリスト）を持つ。`Statement` のものと、`FileDescription` の `assign` がある：
-  - `call-target`：データ項目の CALL、または名前がわからないリテラルの CALL：`c""`、ASCII でない 16 進数字（`X"E2E4C2"`）、CHARSET"EBCDIC" のとき、または Micro Focus、IBM、GnuCOBOL、RM/COBOL、ACUCOBOL-GT 以外の方言での `X"535542"`
+  - `call-target`：データ項目の CALL、または名前がわからないリテラルの CALL：`c""`、ASCII でない 16 進数字（`X"E2E4C2"`）、CHARSET"EBCDIC" のときの `X"535542"`
   - `assign`：データ項目への ASSIGN、または名前のわからないその他の ASSIGN（`FileDescription`、[プログラム間](#プログラム間)）
   - `sql-dynamic`：PREPARE または EXECUTE IMMEDIATE のテキストがホスト変数または式（リテラル文字列は静的な SQL として解析する）
   - `sql-text`：SQL 文、または PREPARE や EXECUTE IMMEDIATE のリテラル文字列に、文法が読めない部分があり（全体のこともある）、その中の表や列が欠けている可能性がある（残りの部分の辺はある）
@@ -560,11 +604,15 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
   - `pointer`：Micro Focus のポインターの参照外しで、その記憶域が分からない（型のないポインターの `DATA(1:4) AT P1`、外側のプログラムの TYPEDEF など）。ポインターは `read` で、その先への辺はない
   - `alter`：知られていない手続きへの ALTER
   - `file`：入出力文、SORT、MERGE、GENERATE、TERMINATE が、宣言のないファイル、レコード、レポート（その COPY 原文がないときなど）、または複数のファイルが持つレコード名を書いている。その `READS`、`WRITES`、`declarative` の辺と、そのファイルの項目の `USES` は欠ける
+  - `use-global`：内側のプログラムの入出力文で、外側のプログラムの USE GLOBAL 手続きが処理しうるもの（HRLHLHPDFC0C）。その手続きへの `declarative` の辺も、それを通る `REACHES` もない
+  - `use-reporting`：USE BEFORE REPORTING の手続きを実行する GENERATE または TERMINATE（HRLHLHRWRI11）。その手続きへの辺も、それを通る `REACHES` もない
   - `not-found`：呼ばれるプログラムがプロジェクトにない CALL
-  - `address`：わからないアドレスへの SET ADDRESS OF、項目の ADDRESS OF を BY REFERENCE で渡す CALL か INVOKE、またはそれにアドレスを与える EXEC CICS。その後その名前で読み書きされるのがどの項目かは示さない（[データフロー](#データフロー)）
+  - `address`：わからないアドレスへの SET ADDRESS OF、項目の ADDRESS OF を BY REFERENCE で渡す CALL か INVOKE、またはそれにアドレスを与える EXEC CICS。その後その名前で読み書きされるのがどの項目かは示さない（[データフロー](#データフロー)）。Pro\*COBOL では、SQLDA を使う文と、REF を使う文や REF を持ちうる記述子の名前が項目にある文も同じである
+  - `oraca-text`：ORACA=YES のとき、OPEN、CLOSE、ROLLBACK のように、そのテキストを ORACA が受け取るかどうかをどのページも述べていない文（8-20）
   - `alias`：GLOBAL または EXTERNAL の項目を、自分の名前でもそれを使うプログラムに渡す CALL、または同じ記憶域を 2 か所で渡す CALL か INVOKE。一方の名前で書き、もう一方の名前で読むことがあり、それは `REACHES` にない（[データフロー](#データフロー)）
   - `inherited-data`：WITH DATA のあるクラスで、そのデータがわからない（もう一方のクラスのソースがプロジェクトにないときなど）ため、そのデータにあるかもしれない名前。その文には、この名前の `USES` と `REACHES` がない
   - `member`：`TYPE C::` または `C::`（Micro Focus）の後のクラスのメンバー名で、そのような STATIC の項目、定数、メソッド、プロパティが見つからないもの。別のところにあるクラスの項目かもしれず、その文にはこの名前の `USES` がない
+  - `return-code`：実行後の RETURN-CODE の値が分からない文。RETURN-CODE を名指さないプログラムにもある。次のものの CALL と、IBM のプログラムの EXEC SQL である。CALL の相手は、Cobaltite が持たない Micro Focus のライブラリルーチン、SQLLIB の関数（「unpredictable」、Pro*COBOL Programmer's Guide 10.2、A-2）、OpenTP1、DL/I、IBM MQ である。文の前の値も文が与える値も後の読み取りに届く（[データフロー](#データフロー)）
   - `mq-arguments`：実引数がページのパラメーターと合わない IBM MQ の CALL
   - `subscript`：Micro Focus で `NOBOUND` と `NOBOUNDOPT` を指定し、添え字がリテラルでないもの。表の外、つまりレコードの別の項目を指すことがある。このようなレコードの項目の値について、`check` と `lint` は何も示さない。ほかの設定では、添え字はそれぞれの範囲内にあるものとする。別の表の中の表でも同じで、`BOUND` はそこでは表全体だけを見る
   作られるはずだった辺は出力しない。ただし `mq-arguments` と `subscript` は例外で、前者の実引数は普通の CALL BY REFERENCE の `USES`（`update`）と `REACHES` を、後者は添え字のある項目自身の辺を保つ。
@@ -572,6 +620,7 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 - 解析に失敗したプログラムは `analysed: false` を持ち、理由はマニフェストに載る。構文解析で得た頂点だけを持ち、`FLOWS_TO`、`USES`、`REACHES` の辺はない。
 - 見つからなかった copybook は `found: false` を持つ。理由は、マニフェストのその単位の `warnings` にある（[単位](units.md#単位キーマニフェスト)）。
 - 拒否されたオプションのある `Program` には `refused_options` があり、それぞれについての `check` のテキストが入る。グラフには、それらが変えるはずのもの（項目の長さなど）が反映されない。ソースの中で前のプログラムより前に書かれたオプションも含む。
+- 内側のプログラムと共有されるかどうか、または何が書くかが分からない特殊レジスタと、CD FOR INITIAL のキューの `DataItem` は、`unknown: ["register"]` を持つ（[データフロー](#データフロー)）。
 - レコード内の位置が分からない `DataItem` は `unknown: ["layout"]` を持ち、`offset` と `length` を持たない。
 - `STATIC` のある `DataItem`（Micro Focus）は、オブジェクトごと、または呼び出しごとに別のコピーがある場所では `unknown: ["static"]` を持つ：この語で 1 つを共有するかどうかを述べるページはないので（[UDT065](../../unspecified-behaviour.md#登録済みの点)）、次の呼び出しやオブジェクトへの `REACHES` が欠けていることがある。
 - レベル 01 または 77 の `DataItem` は、EXTERNAL であるか、EXTERNAL のファイルのレコードであるか、ほかのクラスが使えるクラスやオブジェクトのデータであるとき、`unknown: ["external"]` を持つ：別のソースファイルのプログラムがそれを読み書きでき、`REACHES` にはそれがない（[データフロー](#データフロー)）。
@@ -581,6 +630,8 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 ## 古い版が書いたグラフ
 
 **古い形式の下層は拒否するので、`analyze -o` で新しく書き、取り込み直すこと。** 次の表のものがソースにあれば、同じソースから違うグラフができる（`apps/cobaltite-cli/tests/graph/cases` と `apps/cobaltite-cli/tests/graph_warnings.rs` の事例でテストする）。
+
+形式 24 は Oracle の文の中のパスワードを `***` とする（[パスワード](#パスワード)）。ほかに下の 2 つ目の表の違いがある。
 
 | ソースにあるもの | 形式 22 のグラフ | 形式 23 のグラフ |
 | --- | --- | --- |
@@ -609,8 +660,25 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 | Cobaltite が実行するルーチンの `CALL`。`CBL_TOUPPER` や `X"F4"` など | 上と同じで、`BY REFERENCE` の引数の `USES` はどれも `update` | `executed: true` の `Routine`。`USES` はルーチンのページのとおり `read`、`write`、`update` で、`REACHES` もそれに従う。別のファイルにある同じ名前のプログラムは `USES` では見ない |
 | 16 進リテラルの `CALL` | プログラムがない | それが指すプログラムまたはルーチン |
 | オブジェクトや呼び出しごとにコピーがある項目の `STATIC`（Micro Focus） | 何も示さない | `unknown` に `static` |
+| `SELF` またはクラスオブジェクトのデータを使うクラスの `PROCEDURE DIVISION`、または `CLASS-OBJECT` 段落がなく `LOCAL-STORAGE SECTION` のあるクラスのもの（Micro Focus） | 文はクラス `ACCOUNT` のもの | `ACCOUNT/CLASS-OBJECT/INITIALIZATION` のもので、クラスオブジェクトのデータの `USES` がある |
 
-形式 22 を読むプログラムは、`unknown` の次の値を知らない：文の `abend`、`abend-program`、`handle-condition`、`handle-label`、`inherited-data`、`member`、`option`、`pointer`、`subscript` と、`DataItem` の `static`。見なければ、分からない辺が、ない辺と同じに見える。
+| ソースにあるもの | 形式 23 のグラフ | 形式 24 のグラフ |
+| --- | --- | --- |
+| `T(1)` と `T(2)`、項目の一部、REDEFINES と RENAMES。集団項目の後に書く項目。FILLER のある集団項目の INITIALIZE、REPLACING のある INITIALIZE | 共通のバイトがない項目の間にも `REACHES` があり、集団項目の書き込みがその項目にも届く。INITIALIZE の前の書き込みは届かない | バイトによる `REACHES`（[データフロー](#データフロー)）。REPLACING のある INITIALIZE は、設定する項目の `USES` を持つ |
+| DEPENDING ON のある表を含む集団項目 | 数を持つ項目の `USES` がない | `implicit` 付きの `read` と、その `REACHES` |
+| INDEXED BY の指標名。`SET IX UP BY 1`、`T(IX)`、`PERFORM VARYING IX`、SEARCH など | 何も示さない | `usage: index-name` の `DataItem` と、その `USES` と `REACHES` |
+| プログラムの中の RETURN-CODE | 何も示さない | `special_register` を持つ `DataItem`、各 CALL、GOBACK、EXIT PROGRAM、STOP RUN の `USES`、`REACHES`。CALL や EXEC SQL が何を残すか分からないときは `unknown` に `return-code`。CALL の `sets_return_code` と `Program` の `hands_on_return_code` |
+| ほかの特殊レジスタ、CD の項目、節の引数、Pro\*COBOL のコンテキストと ORACA | 何も示さない、または `any` | それらの `USES` と `REACHES` |
+| GENERATE と TERMINATE | `USES` がない | 報告書の項目の `implicit` 付きの `read` と `REACHES`。USE の手続きを実行するときは `unknown` に `use-reporting` |
+| EXEC CICS のオプション。LOAD の ENTRY や WEB READ の VALUELENGTH など | `any` | そのページのとおり `read`、`write`、`update` と、`REACHES` |
+| 画面の DISPLAY と ACCEPT | FROM、TO、USING の項目の `USES` がない | `implicit` 付きの `read` と `write`、`REACHES` |
+| CRT STATUS があるときの形式 1 の `ACCEPT X`（Micro Focus） | CRT STATUS が書かれる | 書かれない |
+| `FUNCTION LENGTH(X)` | X の `read` | `length` |
+| 本体で N に書く PERFORM N TIMES | その書き込みから PERFORM への `REACHES` | ない |
+| どの経路も届かない段落の中の書き込み | 実行されうる文への `REACHES` | ない |
+| 外側に USE GLOBAL の手続きがある、内側のプログラムの入出力文 | 何も示さない | `unknown` に `use-global` |
+
+形式 22 を読むプログラムは、`unknown` の次の値を知らない：文の `abend`、`abend-program`、`handle-condition`、`handle-label`、`inherited-data`、`member`、`option`、`pointer`、`subscript` と、`DataItem` の `static`。見なければ、分からない辺が、ない辺と同じに見える。形式 23 を読むプログラムは、文の `return-code`、`use-global`、`use-reporting`、`oraca-text`、`DataItem` の `register` を知らない。
 
 - [単位、キー、マニフェスト](units.md#単位キーマニフェスト)
 - [上層](units.md#上層)

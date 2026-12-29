@@ -39,6 +39,7 @@ Micro Focus 的 `ENTRY` 语句（格式 1，HRLHLHPDF902）由 `cobaltite run` �
 - 对该名字的 `CALL` 从 `ENTRY` 之后的下一条可执行语句继续。名字是字面量，或者字面量与级别 78 常量的连接，
   如 `MFU-TC-PREFIX & "Name"`。
 - 入口点只能在程序本身被调用之后调用，`CANCEL` 之后也要重新调用程序本身（HRPGRHPROG03）。在此之前的调用会使程序停止。该页面把 MFENTMAP 功能作为例外，较早的手册则把静态链接的程序作为例外（Object COBOL 4.1、Server Express 2.0 和 4.0 SP2 的 `prlimi`）；这两种情况这里都不处理。
+- 过程指针的 `SET ... TO ENTRY` 像 `CALL` 一样查找入口点（HRLHLHPDFC03）。如果入口点所在的程序此前没有被调用过，或者之后被 `CANCEL`，指针得到的是 "the address of a COBOL system error procedure"：通过它的 `CALL` 会使程序停止，即使后来调用了该程序也是如此。
 - 包含在其他程序中的程序不能有 `ENTRY`（HRLHLHPDF902、HRPGRHPROG03）。超过 127 字节的名字会被拒绝：
   页面说名字截为 127 字节，但没有说对完整名字的 `CALL` 会找到什么（HRPGRHPROG03）。MAPNAME 像改变最外层程序的名字那样改变这些名字（HRCDRHCDIR8X）。
 - 拒绝：带调用约定、`USING` 或 `RETURNING` 的 `ENTRY`；以及控制从前一条语句来到 `ENTRY`。

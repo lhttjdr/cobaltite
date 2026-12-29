@@ -44,10 +44,10 @@ pub(crate) fn page_of(name: &str, rules: &Rules) -> String {
 /// later $SET counts for what is compiled after that $SET" (HHBUCHCOMP08 of Enterprise Developer 2.3), without hyphens and `NO`. What they
 /// count for is what their pages name: a statement, a description of data or of a file, or a name, by `Program::settings_at` of
 /// cobaltite-semantics. Those for single files are in `is_for_clauses_after`.
-const COUNTS_BY_PLACE: [&str; 31] = [
+const COUNTS_BY_PLACE: [&str; 32] = [
     "DBSPACE", "SPZERO", "LEVEL78PREC", "BINLIT", "APOST", "QUOTE", "FPROUNDING", "ZEROLENGTHFALSE", "IGNOREEXEC", "EXITPROGRAM", "RESTRICTGOTO", "DECLARE",
     "BWZSTAR", "IOCONV", "QUAL", "QUALPROC", "RETRYLOCK", "OLDBLANKLINE", "OLDNEXTSENTENCE", "AREACHECK", "RDW", "DBCSSOSI", "HOSTNUMCOMPARE",
-    "HOSTNUMMOVE", "PRESERVECASE", "INTDATE", "LITVALSIZE", "PROTOTYPE", "DISPLAY", "DEFAULTCALLS", "DEEDIT",
+    "HOSTNUMMOVE", "PRESERVECASE", "INTDATE", "LITVALSIZE", "PROTOTYPE", "DISPLAY", "DEFAULTCALLS", "CURRENTDATE", "DEEDIT",
 ];
 
 /// [MF] Whether the directive, or its `NO`, is one of [`COUNTS_BY_PLACE`], or SWITCH-TYPE or REMAINDER, which are one for a whole program here, so
@@ -120,7 +120,20 @@ pub(crate) fn has_long_binaries(rules: &Rules) -> bool {
 
 /// [MF] What INTLEVEL"4" or above (`is_long`) and "2" set where [`intlevel_counts`]: the sizes of COMP, COMP-5 and COMP-X, X(n)
 /// too (HRLHLHCLANU943, HRLHLHCLANU935). IBMCOMP, which COMP-X does not follow, stays in effect.
+///
+/// They tell only how many digits there are, not the bytes of fewer, so sizes of a rule file which are not those of the pages
+/// stay. IBMCOMP and NOIBMCOMP, which tell the bytes themselves, count before the files.
 pub(crate) fn intlevel(given: &Rules, is_long: bool) -> Vec<(&'static str, &'static str)> {
+    let mut all = digits_by_intlevel(given, is_long);
+    let [short, long] = [false, true].map(|l| digits_by_intlevel(given, l));
+    all.retain(|(key, _)| {
+        let is = |sizes: &[(&'static str, &'static str)]| sizes.iter().any(|(k, value)| k == key && crate::file::has_sizes(given, key, value));
+        is(&short) || is(&long)
+    });
+    all
+}
+
+fn digits_by_intlevel(given: &Rules, is_long: bool) -> Vec<(&'static str, &'static str)> {
     let by_words = given.storage.given_binary_bytes == Some(crate::GivenBytes::NextWord);
     let (digits, characters) = match is_long {
         true => (
@@ -266,6 +279,32 @@ pub(crate) fn set_by(given: &Rules, key: &str, directive: &str) -> bool {
 /// What is in the manual.
 pub(crate) fn rules(all: &[(&'static str, &'static str)]) -> Effect {
     Effect::Rules(all.to_vec(), Evidence::Manual)
+}
+
+/// [MF] Whether P64 is the default where the platform is 64-bit UNIX: from level 16 on, and without a level. "In versions of Visual
+/// COBOL R4 and earlier, the default working mode ... was 32-bit" (hex1742951384637 of Visual COBOL 12.0, Eclipse for UNIX), so NOP64
+/// is the default there on every platform.
+pub(crate) fn p64_by_platform(given: &Rules) -> bool {
+    !matches!(level_of_micro_focus(given), Some(0..=15))
+}
+
+/// Whether a rule has the value of the built-in rule files, not one of a file of the user or of a directive.
+pub(crate) fn is_built_in(given: &Rules, key: &str) -> bool {
+    given.known.get(key).is_none_or(|k| crate::built_in().any(|(name, _)| k.file.trim_end_matches(".toml") == name))
+}
+
+/// [MF] What P64 sets (HRCDRHCDIR92).
+pub(crate) fn p64(given: &Rules) -> Vec<(&'static str, &'static str)> {
+    let mut all = vec![("run.return-code", p64_return_code(given)), ("storage.address", "8"), ("storage.usage.THREAD-POINTER", "8")];
+    if given.storage.procedure_pointer != Some(8) {
+        all.extend([("storage.procedure-pointer", "8"), ("storage.usage.PROGRAM-POINTER", "8")]);
+    }
+    // It sets INTLEVEL"5" at once (cyadir of Server Express 2.0 to 5.1, HRCDRHCDIR3T of Enterprise Developer 2.1 to 2.2
+    // Update 1); no page tells that NOP64 takes it back.
+    if intlevel_counts(given) {
+        all.extend(intlevel(given, true));
+    }
+    all
 }
 
 /// [MF] The RETURN-CODE which P64 gives: PIC S9(18) COMP in 8 bytes (RTNCODE-SIZE"8", HRCDRHCDIR5S), or not known.
@@ -490,6 +529,26 @@ pub fn micro_focus_dialect_at(dialect: &str, version: Option<&str>) -> Option<&'
     }
 }
 
+/// Whether this version of Micro Focus, `None` for the latest, has IDENTIFIERLEN, by which the words of a source are cut
+/// (GUID-E0DE015B).
+pub fn cuts_long_words(version: Option<&str>) -> bool {
+    let rules = Rules::of(crate::Dialect::MicroFocus);
+    let rules = version.map_or_else(|| rules.clone(), |v| rules.with_syntax(&format!("MF:{v}")));
+    has_identifierlen(&rules)
+}
+
+fn has_identifierlen(rules: &Rules) -> bool {
+    crate::directive_files::micro_focus().has("IDENTIFIERLEN", release_of_micro_focus(rules)) == Some(true)
+}
+
+impl Settings {
+    /// Whether the parser cuts the words which are longer than [`Settings::identifier_length`]: [`cuts_long_words`] for the version
+    /// of these rules.
+    pub fn cuts_long_words(&self) -> bool {
+        self.identifier_length.is_some() && has_identifierlen(&self.rules)
+    }
+}
+
 /// The name in `directive-sets/MF.toml` of a dialect which [`micro_focus_dialect`] knows.
 pub(crate) fn micro_focus_dialect_name(dialect: &str) -> &'static str {
     directive_sets::micro_focus().dialect(dialect).map_or("", |d| d.name)
@@ -578,6 +637,11 @@ pub(crate) fn setting_effect(fields: &[(&'static str, SettingValue)], s: &Settin
         ("allows_empty_parts", SettingValue::Bool(b)) => Some(Effect::EmptyParts(b)),
         ("area_check", SettingValue::Bool(b)) => Some(Effect::AreaCheck(b)),
         ("binary_literals_are_boolean", SettingValue::Bool(b)) => Some(Effect::BinaryLiterals(b)),
+        ("current_date", SettingValue::Text("MMDDYY")) => Some(Effect::CurrentDate(CurrentDate::MonthFirst)),
+        ("current_date", SettingValue::Text("DDMMYY")) => Some(Effect::CurrentDate(CurrentDate::DayFirst)),
+        ("current_date", SettingValue::Text("MMDDYYYY")) => Some(Effect::CurrentDate(CurrentDate::MonthFirstLongYear)),
+        ("current_date", SettingValue::Text("DDMMYYYY")) => Some(Effect::CurrentDate(CurrentDate::DayFirstLongYear)),
+        ("synchronizes_groups", SettingValue::Bool(b)) => Some(Effect::SynchronizesGroups(b)),
         ("byte_mode_move", SettingValue::Bool(b)) => Some(Effect::ByteModeMove(b)),
         ("checks_bounds", SettingValue::Bool(b)) => Some(Effect::Bounds(b)),
         ("cuts_subscripts", SettingValue::Bool(b)) => Some(Effect::CutsSubscripts(b)),
@@ -678,7 +742,7 @@ pub(crate) fn knows_setting(key: &str) -> bool {
         key,
         "flags.alter" | "flags.bwz_star" | "flags.io_conv" | "flags.qual" | "flags.qual_proc" | "flags.rewrite_ls"
             | "flags.term_page" | "flags.rw_hard_page" | "accept_refresh" | "acu" | "allows_empty_parts" | "area_check"
-            | "binary_literals_are_boolean" | "byte_mode_move" | "call_names_cut" | "checks_bounds" | "cuts_subscripts" | "de_edit_ignores_picture" | "ssrange" | "checks_keys" | "checks_parameter_count"
+            | "binary_literals_are_boolean" | "current_date" | "synchronizes_groups" | "byte_mode_move" | "call_names_cut" | "checks_bounds" | "cuts_subscripts" | "de_edit_ignores_picture" | "ssrange" | "checks_keys" | "checks_parameter_count"
             | "cics_ecm" | "clears_after_write" | "comma_in_data" | "comma_in_subscripts" | "command_line_linkage"
             | "comp_overflow_undefined" | "constants_in_normal_order" | "converts_file_status" | "declare_in_local_storage" | "default_returning_first"
             | "detects_locks" | "display_at" | "display_sign_separate" | "displays_on_crt" | "exit_program_goes_back" | "external_indexes" | "fast_init"
@@ -945,18 +1009,7 @@ pub(crate) fn by_code(code: &str, s: &Setting, given: &Rules) -> Effect {
                 rules(&[("run.return-code", "\"s9(9)-comp-5\""), ("storage.address", "4"), ("storage.usage.THREAD-POINTER", "4")])
             }
         }
-        "p64" => {
-            let mut all = vec![("run.return-code", p64_return_code(given)), ("storage.address", "8"), ("storage.usage.THREAD-POINTER", "8")];
-            if given.storage.procedure_pointer != Some(8) {
-                all.extend([("storage.procedure-pointer", "8"), ("storage.usage.PROGRAM-POINTER", "8")]);
-            }
-            // It sets INTLEVEL"5" at once (cyadir of Server Express 2.0 to 5.1, HRCDRHCDIR3T of Enterprise Developer 2.1 to 2.2
-            // Update 1); no page tells that NOP64 takes it back.
-            if intlevel_counts(given) {
-                all.extend(intlevel(given, true));
-            }
-            rules(&all)
-        }
+        "p64" => rules(&p64(given)),
         "prototype" => prototype_check(s.argument().unwrap_or_default(), given),
         "displaypicu" => {
             let f = s.argument().unwrap_or_default();

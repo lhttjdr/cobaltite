@@ -26,16 +26,6 @@
 #   the outermost program; for SORT-RETURN and RETURN-CODE it does not. cyadir of Object COBOL 4.1
 #   tells RETURN-CODE of a called program, not SORT-RETURN. The data map of Server Express 4.0 SP2
 #   (udpmda) has SORT-RETURN in WORKING-STORAGE, as RETURN-CODE, which does not tell it either.
-# - files.declaratives-after-close: the USE statement (HRLHLHPDFC0C, 16.1.12 of Net Express 3.0,
-#   lrpdfc of Server Express 2.0 and 4.0 SP2, lhpdfc0c of Net Express 5.0 and Server Express 5.1)
-#   does not tell for which files one for INPUT, OUTPUT, I-O or EXTEND is.
-# - files.first-declarative: the order in which declaratives of programs in others are looked
-#   for is only told for USE BEFORE REPORTING (HRLHLHRWRI1C, and the report writer of Object
-#   COBOL 4.1): first the program with the statement, then the GLOBAL ones further out. For GLOBAL
-#   declaratives of files Server Express 4.0 SP2 only tells that they must not execute EXIT
-#   PROGRAM or GOBACK (lrpdf9). That is
-#   "innermost", but not told for files. Nor would it matter yet: every program with a
-#   declarative for a mode is refused by files.declaratives-after-close.
 # - display-numbers: not for all items, see below.
 format = 1
 name = "MF-run"
@@ -74,7 +64,10 @@ division-by-zero = "undefined"
 # (HRLHLHPDF80E).
 remainder = "stored-quotient"
 # DEFAULTBYTE"32" (HRCDRHCDIR2L, and INIT-BY-TYPE): the byte 32, also with EBCDIC data, for which the
-# page names DEFAULTBYTE"64". It is for WORKING-STORAGE. Nothing is told of EXTERNAL records.
+# page names DEFAULTBYTE"64". It is for WORKING-STORAGE,
+# with its EXTERNAL records: "each otherwise undefined byte" (xjs1742953131426 of Visual COBOL 12.0);
+# and for the record areas of files (HRLHLHCPRO01U052), those of EXTERNAL files too: "of the Data
+# Division" (cyadir of Object COBOL 4.1 and Server Express 2.0).
 data-without-value = 32
 separate-signs-without-value = "as-others"
 # (HRLHLHPDF40G)
@@ -140,6 +133,12 @@ whole-groups = "if-changed"
 program-names = "any-case"
 # (HRLHLHPDF90C)
 inspect = "by-position"
+# UNSTRING has two rules (HRLHLHPDFC0B): 21, late, and 22 with the mark ANS85, "once, immediately before the examination of the
+# sending fields"; rules with this mark are valid for Micro Focus (HRLHLHNOTN). STRING (HRLHLHPDFC07) is silent. OLDSTRSUB
+# evaluates subscripts "after implicit move operations with STRING, UNSTRING or INSPECT", which "is not ANSI'85 compliant"
+# (Object COBOL 4.1, cyadir), and the default is NOOLDSTRSUB: so STRING too evaluates them before.
+# INSPECT TALLYING: "only once as the first operation in the execution of the INSPECT statement" (HRLHLHPDF90C).
+string-subscripts = "once"
 # (HRLHLHPDFC01)
 search-varying = "by-one"
 # NOT is part of the operator before GREATER, >, LESS, <, EQUAL and =, "excluding the relational operators GREATER THAN
@@ -257,6 +256,9 @@ pointers = "micro-focus"
 # HRLHLHPDF306 in 8.0), so the pages do not agree for one with RECURSIVE and without it, which
 # is refused.
 recursion = "micro-focus"
+# The literal after AS is the name for the system (HRLHLHPDFX02). A COMMON program is not in the scope of its name inside
+# itself (HRLHLHCLANU008).
+finding-programs = "standard"
 # Classes of native OO COBOL (HRLHLHOOXT01 to 08), with Base and Behavior of the class library
 # as "OO Programming with Object COBOL" and the class library reference of Server Express 2.0
 # tell them; the help of Visual COBOL on the class library, nxrclr.chm, is not here.
@@ -374,6 +376,14 @@ too-large-length = "error"
 # gives 02 to READ when the next record has the same key, and to WRITE and REWRITE of a duplicate
 # alternate key, for ANS85, the default (fhscod, fhfsta, cyadir).
 status = "ibm"
+# The USE statement (HRLHLHPDFC0C, 16.1.12 of Net Express 3.0, lrpdfc of Server Express 2.0 and 4.0 SP2, lhpdfc0c of
+# Net Express 5.0 and Server Express 5.1) does not tell for which files one for INPUT, OUTPUT, I-O or EXTEND is. The
+# standard which the manual follows does: those open in the mode, or being opened in it, but not those which another USE
+# names (X3.23-1985, VII-51, general rules 4 and 5).
+declaratives-after-close = "no"
+# The order of X3.23-1985 (X-34): the program with the statement, then the GLOBAL ones of each program around it.
+# HRLHLHRWRI1C has the same for USE BEFORE REPORTING.
+first-declarative = "innermost"
 # Without a literal, the name of an EXTERNAL file is made upper case for the operating
 # environment; with one, its case matters (HRLHLHCLANU005, the same in 3.0 to 11.0).
 external-names = "any-case"
@@ -464,6 +474,7 @@ initialize-depending = "all"
 "run.whole-groups" = "manual"
 "run.program-names" = "assumed"
 "run.inspect" = "manual"
+"run.string-subscripts" = "manual"
 "run.search-varying" = "manual"
 "run.abbreviated-not" = "manual"
 "run.set-condition" = "manual"
@@ -480,6 +491,7 @@ initialize-depending = "all"
 "run.by-value" = "manual"
 "run.pointers" = "assumed"
 "run.recursion" = "manual"
+"run.finding-programs" = "manual"
 "run.objects" = "manual"
 "run.dbcs-environment" = "manual"
 "run.byte-order" = "assumed"
@@ -507,6 +519,8 @@ initialize-depending = "all"
 "run.files.missing-for-update" = "manual"
 "run.files.too-large-length" = "manual"
 "run.files.status" = "assumed"
+"run.files.declaratives-after-close" = "manual"
+"run.files.first-declarative" = "manual"
 "run.files.external-names" = "manual"
 "run.files.external-after-cancel" = "manual"
 "run.files.lines-of-page" = "manual"

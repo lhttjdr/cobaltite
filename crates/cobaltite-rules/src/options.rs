@@ -22,6 +22,7 @@ pub(crate) use crate::{Evidence, Known, Platform, ProgramNames, Rules};
 
 mod gnucobol;
 mod ibm;
+mod in_effect;
 mod mf;
 mod openesql;
 mod reading;
@@ -32,7 +33,7 @@ pub(crate) use gnucobol::{ASSIGN_DYNAMIC, ASSIGN_EXTERNAL, GNUCOBOL_ASSIGN_DYNAM
 #[allow(unused_imports)]
 pub(crate) use ibm::{CICS_NO_FORMS, CICS_WITHOUT_EFFECT, IBM_WITHOUT_EFFECT, NUMCHECK_BINARY, NUMCHECK_ZONED, cics_ecm, cics_translator, ibm, ibm_currency, is_ibm_currency_refused, is_picture_symbol, numcheck_ends, other, without_no, zero_lengths};
 #[allow(unused_imports)]
-pub(crate) use mf::{ALPHASTART_ABOVE_255, CHECKREFMOD_UNTOLD, MF_11_WITHOUT_BOOK_NE_3, MAINFRAME_DIALECT_BEFORE_16, OOCTRL_MINUS_F, OOCTRL_PLUS_G, RETURN_CODE_8_BEFORE_16, SYMBSTART_ABOVE_255, binary_sizes, by_code, byte_text, checkrefmod_refused, copy_path_without_effect, counts_by_place, default_form, dialect_book, eight_byte_procedure_pointers, has_long_binaries, in_source, intlevel, intlevel_counts, is_mainframe_dialect, is_long_intlevel, is_mixed, is_net_express_3, late_initial, level_of_micro_focus, micro_focus, micro_focus_dialect, micro_focus_dialect_name, micro_focus_dialect_of, missing_at_level, object_controls, old_dialect_list, only_up_to_level_12, outcome_effect, page_of, p64_return_code, p64_unknown_why, product_before, prototype_check, release_of_micro_focus, retries_unless_rm, rule, rules, sees_record_locks, set_by, setting_effect, value_missing_at_level, value_untold_at_level, without_hyphens};
+pub(crate) use mf::{ALPHASTART_ABOVE_255, CHECKREFMOD_UNTOLD, MF_11_WITHOUT_BOOK_NE_3, MAINFRAME_DIALECT_BEFORE_16, OOCTRL_MINUS_F, OOCTRL_PLUS_G, RETURN_CODE_8_BEFORE_16, SYMBSTART_ABOVE_255, binary_sizes, by_code, byte_text, checkrefmod_refused, copy_path_without_effect, counts_by_place, default_form, dialect_book, eight_byte_procedure_pointers, has_long_binaries, in_source, intlevel, intlevel_counts, is_built_in, is_mainframe_dialect, is_long_intlevel, is_mixed, is_net_express_3, late_initial, level_of_micro_focus, micro_focus, micro_focus_dialect, micro_focus_dialect_name, micro_focus_dialect_of, missing_at_level, object_controls, old_dialect_list, only_up_to_level_12, outcome_effect, page_of, p64, p64_by_platform, p64_return_code, p64_unknown_why, product_before, prototype_check, release_of_micro_focus, retries_unless_rm, rule, rules, sees_record_locks, set_by, setting_effect, value_missing_at_level, value_untold_at_level, without_hyphens};
 #[allow(unused_imports)]
 pub(crate) use openesql::{ESQLVERSION_TAKEN_BACK, cursor_type, open_esql, written_delimiter, written_value};
 #[allow(unused_imports)]
@@ -41,13 +42,14 @@ pub(crate) use reading::{APOSTROPHES, CALL_CONVENTION_1024_CAME_WITH_2_1, CALL_C
 pub(crate) use settings::{CicsEcm, Effect, Family};
 
 #[allow(unused_imports)]
-pub use mf::{StatementFile, ANS74, COMP5_PORTABLE, IDXFORMAT_2, ISO2002, ODOOSVS, dbspace_by, dbspace_by_mf_alone, mapped_name, mf_alone, micro_focus_dialect_at};
+pub use in_effect::{binlit_of, is_set, named_values};
+pub use mf::{StatementFile, ANS74, COMP5_PORTABLE, IDXFORMAT_2, ISO2002, ODOOSVS, dbspace_by, dbspace_by_mf_alone, mapped_name, mf_alone, micro_focus_dialect_at, cuts_long_words};
 #[allow(unused_imports)]
 pub use openesql::{Concurrency, CursorType, DateFormat, OpenEsqlOptions, PicxBinding, Primitive, SqlOption, TimeFormat};
 #[allow(unused_imports)]
 pub use reading::{call_convention_of_micro_focus, is_gnucobol, is_micro_focus, names_terminal_format, passes_over_rejected_in_cobol_dir};
 #[allow(unused_imports)]
-pub use settings::{CicsUnsupported, Encoding, Flag, Flags, Line, Place, PrototypeCheck, PrototypeLevel, PrototypeSeverity, Settings, SqlLogin};
+pub use settings::{CicsUnsupported, CurrentDate, Encoding, Flag, Flags, Line, Overlapping, Place, PrototypeCheck, PrototypeLevel, PrototypeSeverity, Settings, SqlLogin};
 
 #[allow(unused_imports)]
 #[cfg(test)]
@@ -461,6 +463,27 @@ mod tests {
     #[test]
     fn micro_focus_options() {
         let set = |text: &str| set(Dialect::MicroFocus, text);
+        // CURRENT-DATE (HRCDRHCDIR2C), in upper or lower case; Server Express 2.0 to 5.1 have years of four digits (cyadir), up
+        // to 2.2 by default and alone; from 4.0 on the online help has "MMDDYY" as the default (rhcdirb7).
+        let form = |syntax: &str, line: &str| {
+            let mut settings = Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(syntax));
+            let refused = settings.apply(&Line::Set(line.into()), Place::BeforeAll);
+            (settings.current_date, refused)
+        };
+        for (line, wanted) in [("NOSPZERO", CurrentDate::MonthFirst), ("CURRENT-DATE\"MMDDYY\"", CurrentDate::MonthFirst), ("current-date\"ddmmyy\"", CurrentDate::DayFirst)] {
+            for syntax in ["MF:VC-2.1", "MF:VC-12.0", "MF:OC-4.1", "MF:SX-4.0-SP2", "MF:SX-5.0"] {
+                assert_eq!(form(syntax, line), (wanted, vec![]), "{syntax} {line}");
+            }
+        }
+        for syntax in ["MF:SX-2.0", "MF:SX-2.2"] {
+            assert_eq!(form(syntax, "NOSPZERO"), (CurrentDate::MonthFirstLongYear, vec![]), "{syntax}");
+        }
+        for syntax in ["MF:SX-2.0", "MF:SX-2.2", "MF:SX-4.0-SP2", "MF:SX-5.0"] {
+            assert_eq!(form(syntax, "CURRENT-DATE\"DDMMYYYY\""), (CurrentDate::DayFirstLongYear, vec![]), "{syntax}");
+        }
+        for syntax in ["MF:VC-2.1", "MF:VC-12.0", "MF:OC-4.1"] {
+            assert!(form(syntax, "CURRENT-DATE\"DDMMYYYY\"").1[0].contains("only Server Express 2.0 to 5.1 have years of four digits (cyadir)"), "{syntax}");
+        }
         // MFSYNC aligns COMP, COMP-5 and COMP-X items with SYNC by their size, up to its value; without one it is "4", and
         // NOMFSYNC is the default (HRCDRHCDIR83). NOIBMCOMP, the default too, does not change it.
         for (text, most) in [("", 0), ("MFSYNC", 4), ("MFSYNC\"8\"", 8), ("SYNC\"2\"", 2), ("MFSYNC\"4\" NOMFSYNC", 0), ("MFSYNC\"2\" NOIBMCOMP", 2)] {
@@ -476,8 +499,8 @@ mod tests {
         ] {
             assert_eq!(comp_6(text), size, "{text}");
         }
-        // ACUSYNC pads groups as ACUCOBOL-GT does, which GUID-363C40C7 does not tell in full.
-        assert!(set("ACUSYNC").rules.storage.sync.groups_unchanged.is_none());
+        // ACUSYNC pads groups as ACUCOBOL-GT does (GUID-363C40C7), see `layout.rs` of cobaltite-semantics.
+        assert!(set("ACUSYNC").synchronizes_groups && !set("").synchronizes_groups);
         assert_eq!(Rules::of(Dialect::MicroFocus).storage.sync.groups_unchanged, Some(true));
         // ACU sets others (GUID-338E190E), and so does DIALECT"ACU". What NOACU sets
         // back after it is not told.
@@ -680,7 +703,7 @@ mod tests {
         assert!(refused("NOTRUNC.")[0].contains("ends with a period"));
         assert_eq!(refusals(Dialect::Ibm, Line::Process("NOTRUNC /ARITH(EXTEND)".into()), Place::BeforeAll), ["not understood as options: /ARITH(EXTEND)"]);
         assert!(refused("CONSTANT SIGN 5 NOTRUNC")[0].ends_with("as the value has to be in parentheses or quotes"));
-        for good in ["CONSTANT A (5)", "CONSTANT A \"x y\"", "CONSTANT A(0)", "CONSTANT EXP_DATE (2024)", "CONSTANT(A \"B\")", "/CONSTANT(EXP_DATE (2024))", "DEFINE X (TRUE)", "DEFINE X (false)", "DEFINE X (-3)", "DEFINE X \"a\""] {
+        for good in ["CONSTANT A (5)", "CONSTANT A \"x y\"", "CONSTANT A(0)", "CONSTANT EXP_DATE (2024)", "CONSTANT(A \"B\")", "CONSTANT(A(5))", "CONSTANT (A \"x y\")", "CONSTANT(A(5)) NOTRUNC", "/CONSTANT(EXP_DATE (2024))", "DEFINE X (TRUE)", "DEFINE X (false)", "DEFINE X (-3)", "DEFINE X \"a\""] {
             assert_eq!(refused(good), [""; 0], "{good}");
         }
         for (wrong, why) in [
@@ -688,8 +711,11 @@ mod tests {
             ("CONSTANT A (1.5)", "0 or a positive integer"),
             ("CONSTANT A (-1)", "0 or a positive integer"),
             ("CONSTANT(A 5)", "the value has to be in parentheses or quotes"),
+            ("CONSTANT(A)", "the value has to be in parentheses or quotes"),
+            ("CONSTANT(A(1.5))", "0 or a positive integer"),
             ("CONSTANT(A(5) B(6))", "the name in the parentheses"),
             ("DEFINE(A \"B\")", "the name in the parentheses"),
+            ("DEFINE(A(5))", "the name in the parentheses"),
             ("DEFINE X (1.5)", "an integer, TRUE or FALSE"),
             ("DEFINE", "without a name"),
         ] {
@@ -1452,8 +1478,10 @@ mod tests {
         // FASTINIT: DIALECT"MF" leaves it as it is in 2.1 to 2.3 Update 2, and sets it from 3.0 on.
         for syntax in ["MF:VC-2.1", "MF:VC-2.2", "MF:VC-2.2-U1", "MF:VC-2.2-U2", "MF:VC-2.3", "MF:VC-2.3-U1", "MF:VC-2.3-U2", "MF:LEVEL-16", "MF:LEVEL-17", "MF:LEVEL-18"] {
             assert!(!taken(syntax, "NOFASTINIT DIALECT\"MF\"").fast_init && taken(syntax, "FASTINIT DIALECT\"MF\"").fast_init, "{syntax}");
-            // DIALECT"MF" sets the defaults again; COMP5-BYTE-ORDER"NATIVE" of 2.1 to 2.2 Update 1 is the default.
-            assert!(taken(syntax, "DIALECT\"MF\"").does_same(&Settings::new(rules(syntax))), "{syntax}");
+            // DIALECT"MF" sets the defaults again; COMP5-BYTE-ORDER"NATIVE" of 2.1 to 2.2 Update 1 is the default. RTNCODE-SIZE"4",
+            // which is in its list, tells the size of RETURN-CODE.
+            let told = |plain: Settings| Settings { return_code_untold: false, ..plain };
+            assert!(taken(syntax, "DIALECT\"MF\"").does_same(&told(Settings::new(rules(syntax)))), "{syntax}");
         }
         for syntax in ["MF:VC-3.0", "MF:VC-4.0", "MF:VC-5.0", "MF:VC-6.0", "MF"] {
             assert!(taken(syntax, "NOFASTINIT DIALECT\"MF\"").fast_init, "{syntax}");
@@ -1664,7 +1692,8 @@ mod tests {
         // Level 11 (cyadir of Server Express 2.0 and 2.2 SP1): with DIALECT"MF" programs do the same as without it. NOAPOST in
         // its list is QUOTE, which is there too, so an APOST before it is undone and one after it counts. By itself NOAPOST is
         // no directive: the page of APOST has no NO form. MF"11" in the list is not the default, MF"10", but changes nothing
-        // here (see `apply_in_source`). DIALECT"ANS85" is refused for CURRENT-DATE"MMDDYYYY".
+        // here (see `apply_in_source`). DIALECT"ANS85" sets CURRENT-DATE"MMDDYYYY", the default there, and
+        // is refused for NODBCSOSSI, which no page of a directive has.
         for syntax in ["MF:LEVEL-11", "MF:SX-2.2", "MF:SX-2.0"] {
             for line in ["DIALECT\"MF\"", "APOST DIALECT\"MF\""] {
                 let (settings, out) = applied(syntax, line);
@@ -1676,11 +1705,8 @@ mod tests {
             assert_eq!(out, Vec::<String>::new(), "{syntax}");
             assert!(settings.does_same(&applied(syntax, "APOST").0) && !settings.does_same(&Settings::new(rules(syntax))), "{syntax}");
             assert_eq!(applied(syntax, "NOAPOST").1, ["not supported: the option NOAPOST"], "{syntax}");
-            assert_eq!(
-                applied(syntax, "DIALECT\"ANS85\"").1,
-                ["not supported: the option DIALECT\"ANS85\", as it sets CURRENTDATE\"MMDDYYYY\": not supported: the option CURRENTDATE\"MMDDYYYY\", as the special register CURRENT-DATE of OS/VS COBOL is not supported here (HRCDRHCDIR2C)"],
-                "{syntax}"
-            );
+            let (settings, out) = applied(syntax, "DIALECT\"ANS85\"");
+            assert_eq!((settings.current_date, out), (CurrentDate::MonthFirstLongYear, vec!["not supported: the option DIALECT\"ANS85\", as it sets NODBCSOSSI: not supported: the option NODBCSOSSI".to_string()]), "{syntax}");
         }
         for syntax in ["MF:NE-3.0", "MF:NE-3.1"] {
             for line in ["DIALECT\"MF\"", "DIALECT\"ANS85\""] {
@@ -1848,6 +1874,42 @@ mod tests {
         }
     }
 
+    /// NOBWZSTAR is the default up to level 11 (cyadir of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1, system-reference-2-33 of
+    /// COBOL for UNIX 5.0), BWZSTAR from level 12 on (rhcdir1l of Server Express 4.0 to 5.1, HRCDRHCDIR1L). Up to Object
+    /// COBOL 4.1 BWZSTAR needs EARLY-RELEASE.
+    #[test]
+    fn default_of_bwz_star_by_release_hrcdrhcdir1l() {
+        let of = |syntax: &str| Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(syntax));
+        for (syntax, is_on, takes) in [
+            ("MF:LEVEL-9", false, false),
+            ("MF:COBOL-3.2", false, false),
+            ("MF:OC-4.1", false, false),
+            ("MF:NE-3.0", false, true),
+            ("MF:NE-3.1", false, true),
+            ("MF:SX-2.0", false, true),
+            ("MF:SX-2.2", false, true),
+            ("MF:LEVEL-11", false, true),
+            ("MF:NE-4.0", true, true),
+            ("MF:SX-4.0-SP1", true, true),
+            ("MF:SX-5.0", true, true),
+            ("MF:NE-5.1", true, true),
+            ("MF:LEVEL-12", true, true),
+            ("MF:LEVEL-14", true, true),
+            ("MF:VC-2.1", true, true),
+            ("MF:VC-11.0", true, true),
+            ("MF:VC-12.0", true, true),
+        ] {
+            let mut settings = of(syntax);
+            assert_eq!((settings.flags.bwz_star, settings.is_without_bwz_star_by_default()), (is_on, !is_on), "{syntax}");
+            let told = settings.apply(&Line::Set("BWZSTAR".into()), Place::BeforeAll);
+            assert_eq!((told.is_empty(), settings.flags.bwz_star), (takes, takes), "{syntax} {told:?}");
+            assert!(takes || told[0].contains("BWZSTAR, as it needs EARLY-RELEASE, which is not supported"), "{syntax} {told:?}");
+            assert_eq!(settings.apply(&Line::Set("NOBWZSTAR".into()), Place::BeforeAll), [""; 0], "{syntax}");
+            assert!(!settings.flags.bwz_star, "{syntax}");
+        }
+        assert!(Settings::new(Rules::of(Dialect::MicroFocus)).flags.bwz_star && Settings::new(Rules::of(Dialect::Ibm)).flags.bwz_star);
+    }
+
     /// The defaults by product (T0399), of the Japanese Enterprise Developer pages: NOPRESERVECASE in 2.1 to 2.3,
     /// PRESERVECASE with DIALECT"ENTCOBOL" there and from 2.3 Update 1 on (HRCDRHCDIRC9); NOFASTINIT in 2.1 to 2.3
     /// Update 2, FASTINIT from 3.0 (GUID-4ADDAE29), and none before level 16; SOURCE-ENCODING"OEM" in 2.1 to 2.3
@@ -2001,6 +2063,36 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// P64 and INTLEVEL tell how many digits there are (HRCDRHCDIR3T, HRCDRHCDIR92), not the bytes of fewer: sizes of a rule file
+    /// which are not those of the pages stay, and the others change. IBMCOMP and NOIBMCOMP tell the bytes (HRCDRHCDIR3M,
+    /// HRLHLHCLANU935) and, as any option, count before the files (docs/using/rule-files.md).
+    #[test]
+    fn sizes_of_a_rule_file_with_p64_intlevel_and_ibmcomp_hrcdrhcdir3t_hrcdrhcdir3m() {
+        let own = crate::Sizes::Table(vec![(4, 2), (9, 4), (18, 8)], None);
+        let after = |text: &str| {
+            let mut rules = Rules::clone(&Rules::of(Dialect::MicroFocus).with_syntax("MF:SX-5.0"));
+            rules.storage.signed_binary = Some(own.clone());
+            let mut settings = Settings::new(Arc::new(rules));
+            assert!(settings.apply(&Line::Set(text.into()), Place::Outside).is_empty(), "{text}");
+            settings.rules.storage.clone()
+        };
+        for text in ["", "P64", "INTLEVEL\"4\"", "INTLEVEL\"4\" INTLEVEL\"2\"", "NOP64", "P64 NOP64"] {
+            let s = after(text);
+            assert_eq!(s.signed_binary.as_ref(), Some(&own), "{text}");
+            // S9(5) COMP-5 and 9(5) COMP have the bytes of the pages, and 19 digits where the directive gives them.
+            let has_long = text.contains("P64") && text != "NOP64" || text == "INTLEVEL\"4\"";
+            let unsigned = s.unsigned_binary.unwrap();
+            assert_eq!((s.signed_native.unwrap().get(5), unsigned.get(5), unsigned.get(19)), (Some(3), Some(3), has_long.then_some(8)), "{text}");
+        }
+        for (text, bytes) in [("IBMCOMP", [Some(2), Some(4), None]), ("NOIBMCOMP", [Some(1), Some(3), None]), ("P64 IBMCOMP", [Some(2), Some(4), Some(16)])] {
+            let s = after(text).signed_binary.unwrap();
+            assert_eq!([1, 5, 19].map(|n| s.get(n)), bytes, "{text}");
+        }
+        // In the word-storage mode the sizes of the pages are those of words, so these are changed.
+        let s = after("IBMCOMP P64").signed_binary.unwrap();
+        assert_eq!([5, 19].map(|n| s.get(n)), [Some(4), Some(16)]);
     }
 
     /// "$SET: No" of INTLEVEL (cyadir of Server Express 1.0 to 5.1, HRCDRHCDIR3T of Enterprise Developer 2.1 to 2.3 Update 2), at
@@ -2283,7 +2375,9 @@ mod tests {
     #[test]
     fn micro_focus_dialects() {
         let set = |text: &str| set(Dialect::MicroFocus, text);
+        // RTNCODE-SIZE"4", in the list of DIALECT"MF" (HRCDRHCDIRB7), tells the size of RETURN-CODE.
         let plain = Settings::new(Rules::of(Dialect::MicroFocus));
+        let told = Settings { return_code_untold: false, ..plain.clone() };
         let ans85 = set("DIALECT\"ANS85\"");
         assert!(ans85.zero_length_false && ans85.comma_in_subscripts && ans85.no_mf && ans85.folds_call_names && !ans85.fast_init);
         assert_eq!(ans85.call_names_cut, Some(8));
@@ -2292,10 +2386,10 @@ mod tests {
         // NOTRUNCCALLNAME nor NODPCINSUBSCRIPT.
         let back = set("DIALECT\"ANS85\" DIALECT\"MF\"");
         assert_eq!((back.call_names_cut, back.comma_in_subscripts), (Some(8), true));
-        assert!(Settings { call_names_cut: None, comma_in_subscripts: false, ..back }.does_same(&plain));
-        assert!(set("DIALECT\"mf\"").does_same(&plain));
+        assert!(Settings { call_names_cut: None, comma_in_subscripts: false, ..back }.does_same(&told));
+        assert!(set("DIALECT\"mf\"").does_same(&told));
         // Its name since Visual COBOL 11.0.
-        assert!(set("DIALECT\"ROCKET\"").does_same(&plain));
+        assert!(set("DIALECT\"ROCKET\"").does_same(&told));
         assert!(set("DIALECT\"ANS85\" DIALECT\"ROCKET\"").does_same(&set("DIALECT\"ANS85\" DIALECT\"MF\"")));
         // What is set after it counts.
         assert_eq!(set("DIALECT\"ANS85\" TRUNCCALLNAME\"10\"").call_names_cut, Some(10));
@@ -2503,7 +2597,8 @@ mod tests {
             ("CALL-RECOVERY\"2\"", "as recovering after an ABEND under a handler of CICS is not done here (HRCDRHCDIR1M)"),
             ("DATA-CONTEXT", "as a program called again at a deeper link level of CICS does not get data of its own here (HRCDRHCDIR2D)"),
             ("CMPR2", "as its page does not tell what VS COBOL II release 2 does otherwise (HRCDRHCDIR8K)"),
-            ("CURRENT-DATE\"DDMMYY\"", "as the special register CURRENT-DATE of OS/VS COBOL is not supported here (HRCDRHCDIR2C)"),
+            ("CURRENT-DATE", "as its value is DDMMYY or MMDDYY (HRCDRHCDIR2C)"),
+            ("CURRENT-DATE\"YYMMDD\"", "as its value is DDMMYY or MMDDYY (HRCDRHCDIR2C)"),
             ("DE-EDIT", "as its value is \"1\" or \"2\" (HRCDRHCDIR2K)"),
             ("DE-EDIT\"3\"", "as its value is \"1\" or \"2\" (HRCDRHCDIR2K)"),
             ("DEFAULTCALLS\"8\"", CALL_CONVENTION_NOT_DONE),
@@ -3763,6 +3858,7 @@ mod tests {
             ("CHARSET\"ASCII\"", "HRCDRHCDIR1T"),
             ("BELL", "HRCDRHCDIR1G"),
             ("NOREENTRANT", "HRCDRHCDIR5I"),
+            ("IDENTIFIERLEN\"30\"", "GUID-E0DE015B"),
         ] {
             assert_eq!(mf(text, Place::BeforeAll), [""; 0], "{text}");
             // Each page in its own words.
@@ -3776,13 +3872,13 @@ mod tests {
         }
         assert_eq!(mf("NOKEYCHECK KEYCHECK", Place::BetweenPrograms), [""; 0]);
         assert_eq!(mf("KEYCHECK", Place::InProgram), [""; 0]);
-        // 138 directives of the last release: 11 have "初期", AUTOLOCK, BELL, CALL-RECOVERY, CHECKDIV, DATAMAP, DB2, DIALECT, DISPSIGN, IBMCOMP,
+        // 139 directives of the last release: 11 have "初期", AUTOLOCK, BELL, CALL-RECOVERY, CHECKDIV, DATAMAP, DB2, DIALECT, DISPSIGN, IBMCOMP,
         // RECMODE and REENTRANT, the others "最初の行".
         let of = |is: fn(InSource) -> bool| -> Vec<&str> {
             directive_files::micro_focus().names().filter(|n| is(in_source(n, &plain.rules))).collect()
         };
         assert_eq!(of(|p| matches!(p, InSource::Initial(_))), ["AUTOLOCK", "BELL", "CALL-RECOVERY", "CHECKDIV", "DATAMAP", "DB2", "DIALECT", "DISPSIGN", "IBMCOMP", "RECMODE", "REENTRANT"]);
-        assert_eq!(of(|p| matches!(p, InSource::FirstLine(_))).len(), 127);
+        assert_eq!(of(|p| matches!(p, InSource::FirstLine(_))).len(), 128);
         // What a directive does which cannot be in $SET is in `apply_passing` for each: at every release only these.
         for release in releases::micro_focus().versions() {
             let never = |n: &&str| directive_files::micro_focus().in_source(n, release).never().is_some();

@@ -49,6 +49,12 @@ pub struct Shape {
     pub is_optional_for_update: bool,
     pub rules: FileRules,
     pub keyed: Option<KeyedShape>,
+    /// [MF] Some statement of the run opens it.
+    #[serde(default)]
+    pub is_opened: bool,
+    /// The policy of the program which describes it, for UFI062.
+    #[serde(default)]
+    pub unspecified: cobaltite_rules::unspecified::Policy,
     /// [MF] WRITETHROUGH (HRCDRHCDIR7D): each change is on the disk before its statement has ended.
     #[serde(default)]
     pub writes_through: bool,
@@ -62,10 +68,19 @@ pub struct Shape {
 }
 
 impl Shape {
-    /// [MF] Why the run is refused when it starts, before its first statement: the file `name` is indexed, some statement
+    /// [MF] What it is for INTEROP of the file handler configuration file.
+    pub fn kind(&self) -> crate::handler::FileKind {
+        crate::handler::FileKind::of(self.organization, self.keyed.as_ref().map(|k| !k.keys.is_empty()))
+    }
+
+    /// [MF] Why the run is refused when it starts, before its first statement: some statement opens the file `name`, and the file handler
+    /// configuration file has INTEROP=RM, with which its format is not one of those here (GUID-D5474B13); or the file is indexed, some statement
     /// opens it, and the file handler configuration file of the run has a format of indexed files which is not done here and wins over
     /// IDXFORMAT of the program (HRFLRHEXFH15; see [`crate::handler::Directive`]), or KEYCHECK=ON for some files against its NOKEYCHECK.
     pub fn refused_by_handler(&self, name: &str, handler: &crate::handler::Handler) -> Option<String> {
+        if let Some(text) = self.is_opened.then(|| handler.refused_interop(name, self.kind(), &self.unspecified)).flatten() {
+            return Some(text);
+        }
         let k = self.keyed.as_ref().filter(|k| k.is_opened && !k.keys.is_empty())?;
         let key_check = || handler.refused_key_check(name, k.key_check_of_handler, &k.unspecified);
         handler.refused_open(name, k.index_format_directive, &k.unspecified).or_else(key_check)
@@ -193,6 +208,15 @@ impl<S> Opened<S> {
         }
     }
 
+    /// [MF] Before an OPEN: why it is refused, if it is, where no page tells its status (UFI055).
+    fn refused_before(&self, name: &str, path: &Path, mode: OpenMode) -> Result<(), String> {
+        match self {
+            Opened::Sequential(f) => f.refused_before(name, path, mode),
+            Opened::Keyed(f) => f.refused_before(name, path, mode),
+            Opened::Sort(_) => Ok(()),
+        }
+    }
+
     /// [MF] Whether each WRITE, REWRITE and DELETE puts its change on the disk, and tells by its own status if it cannot.
     fn put_through(&mut self, through: bool) {
         match self {
@@ -315,6 +339,16 @@ impl<S> Opened<S> {
             Opened::Keyed(f) => f.close(),
             Opened::Sort(_) => unreachable!("is not opened"),
         }
+    }
+
+    /// The implicit CLOSE at the end of the run or at CANCEL. It is no statement of a program: what is decided for a pipe takes
+    /// the policy of the program whose OPEN started the command (UFI020).
+    pub fn close_left(&mut self) -> Status {
+        let _again = crate::running::running_again();
+        if let Opened::Sequential(f) = self {
+            f.opener().into_iter().for_each(crate::running::set_running);
+        }
+        self.close()
     }
 
     /// The next record, its length, and its number in a relative file.
@@ -462,15 +496,23 @@ pub struct Wrote {
 }
 
 impl<S> Opened<S> {
+    /// Whether a WRITE which advances so goes to the next page of LINAGE, so that its values are used.
+    pub fn turns_page(&self, advance: Option<(Advance, bool)>) -> bool {
+        match self {
+            Opened::Sequential(f) => f.turns_page(advance),
+            Opened::Keyed(_) | Opened::Sort(_) => false,
+        }
+    }
+
     /// WRITE of `bytes`, see [`record_bytes`]. `has_control_byte` is NOADV of IBM, for a file
-    /// which is written with ADVANCING; `page` is what LINAGE has now; `number` is the RELATIVE
-    /// KEY, and `area` the record area, of a keyed file. A length which is not valid only counts where the file can be written.
+    /// which is written with ADVANCING; `page` is there for a file with LINAGE, with what LINAGE has now if this WRITE
+    /// [`turns_page`](Self::turns_page); `number` is the RELATIVE KEY, and `area` the record area, of a keyed file. A length which is not valid only counts where the file can be written.
     pub fn write(
         &mut self,
         bytes: Option<&[u8]>,
         has_control_byte: bool,
         advance: Option<(Advance, bool)>,
-        page: Option<Page>,
+        page: Option<Option<Page>>,
         area: &[u8],
         number: Option<u64>,
     ) -> Wrote {
@@ -510,6 +552,10 @@ pub struct Connection<S> {
     pub opened: Opened<S>,
     /// How it is or should be opened, see `RunRules::closed_files_have_modes`.
     pub mode: Option<OpenMode>,
+    /// The mode of the OPEN which is under way, until its status is told, see [`Connection::starts_opening`].
+    opening: Option<OpenMode>,
+    /// What SORT or MERGE did with it when that needed a USE procedure, and the status, see [`crate::sorting::ends_file`].
+    pub sorting: Option<(&'static str, Status)>,
     /// CLOSE WITH LOCK was executed for it.
     pub is_locked: bool,
     /// [MF] For the file of OUTDD.
@@ -533,6 +579,8 @@ impl<S> Connection<S> {
         Connection {
             opened,
             mode: None,
+            opening: None,
+            sorting: None,
             is_locked: false,
             displayed: Default::default(),
             one_path: shape.one_path.clone(),
@@ -568,14 +616,25 @@ impl<S> Connection<S> {
         self.one_path.as_ref().is_some_and(|o| o.is_told)
     }
 
-    /// OPEN of the file `name`, before LINAGE is looked at and the status is told, with `locking` if it has that. `Err`: why
-    /// it is refused.
-    pub fn open(&mut self, name: &str, path: &Path, mode: OpenMode, locking: Option<Locking>) -> Result<Status, String> {
-        self.opened.forget_broken();
+    /// OPEN begins, before the name of the file is looked up, which can give the status already: a USE for a mode is for the
+    /// files being opened in it too (X3.23-1985, VII-51, general rule 5).
+    pub fn starts_opening(&mut self, mode: OpenMode) {
         // It stays open as it was if it is already.
         if !self.opened.is_open() {
             self.mode = Some(mode);
         }
+        self.opening = Some(mode);
+    }
+
+    /// For the status which is told now: the mode in which it is or should be opened, and the one of an OPEN under way.
+    pub fn modes(&mut self) -> (Option<OpenMode>, Option<OpenMode>) {
+        (self.mode, self.opening.take())
+    }
+
+    /// OPEN of the file `name`, before LINAGE is looked at and the status is told, with `locking` if it has that. `Err`: why
+    /// it is refused.
+    pub fn open(&mut self, name: &str, path: &Path, mode: OpenMode, locking: Option<Locking>) -> Result<Status, String> {
+        self.opened.forget_broken();
         self.open_at(name, path, mode, locking, false)
     }
 
@@ -641,6 +700,7 @@ impl<S> Connection<S> {
         let can_apply = self.one_path.is_some();
         // Before anything is taken or changed: no run which still has the file can be in the middle of one of its files.
         if !self.opened.is_open() {
+            self.opened.refused_before(name, path, mode)?;
             one_path::refused_by_side_file(name, path, mode, is_keyed, can_apply)?;
         }
         let Some(one_path) = self.one_path.as_ref().filter(|_| !self.opened.is_open()) else {
@@ -759,9 +819,6 @@ impl<S> Connection<S> {
                 return Err(why);
             }
         }
-        if !self.opened.is_open() {
-            self.mode = Some(mode);
-        }
         Ok(match (&mut self.opened, device) {
             (Opened::Sequential(f), files::Device::Pipe(pipe)) if !self.is_locked => f.open_pipe(name, &pipe, policy)?,
             (Opened::Sequential(f), device) if !self.is_locked => f.open_device(device, mode),
@@ -822,6 +879,9 @@ pub struct Done {
     pub is_open: bool,
     /// The declarative which is performed then, of those of the file.
     pub declared: Option<usize>,
+    /// The mode of an OPEN of a file which is open already, if there is a declarative for that one and one for the mode in
+    /// which it is open, which is `declared`: see [`second_open`].
+    pub second: Option<OpenMode>,
 }
 
 /// [MF] RM-FILE-ERRORS (GUID-E8684D0C), for an error which neither AT END nor INVALID KEY handled: with "1" a
@@ -835,16 +895,52 @@ pub fn stops_despite_status(status: Status, rm_file_errors: u8) -> bool {
     }
 }
 
-/// What a status means for a program, whose file has declaratives for these modes, and which
-/// was opened in `mode`. `Err` with what Micro Focus is not known to do then.
-pub fn done(status: Status, handled: bool, declaratives: impl IntoIterator<Item = Option<OpenMode>>, mode: Option<OpenMode>) -> Result<Done, &'static str> {
+/// What a status means for a program, whose file has declaratives for these modes, each with how many programs further out
+/// it is, and which was opened in `mode`. `second` is the mode of an OPEN of a file which is open already, for which a
+/// declarative can be needed too. `Err` with what Micro Focus is not known to do then.
+pub fn done(
+    status: Status,
+    handled: bool,
+    declaratives: impl IntoIterator<Item = (Option<OpenMode>, usize)>,
+    mode: Option<OpenMode>,
+    second: Option<OpenMode>,
+) -> Result<Done, &'static str> {
     if let Some(case) = files::not_known(status) {
         return Err(case);
     }
     let ending = files::ending(status);
     let is_open = ending != Ending::Succeeded && !(handled && ending == Ending::Failed);
-    let declared = declaratives.into_iter().position(|d| d.is_none() || d == mode).filter(|_| is_open);
-    Ok(Done { ending, is_open, declared })
+    if !is_open {
+        return Ok(Done { ending, is_open, declared: None, second: None });
+    }
+    let all: Vec<(Option<OpenMode>, usize)> = declaratives.into_iter().collect();
+    let second = second.filter(|s| Some(*s) != mode);
+    let is_for = |d: Option<OpenMode>| d.is_none() || d == mode || second.is_some() && d == second;
+    let first = all.iter().position(|d| is_for(d.0));
+    // Both conditions of the rule hold then, and one program has a declarative for each.
+    let both = first.filter(|&i| all[i].0.is_some()).and_then(|i| {
+        let of = |m: Option<OpenMode>| all.iter().position(|d| m.is_some() && d.0 == m && d.1 == all[i].1);
+        of(mode).zip(of(second))
+    });
+    Ok(Done { ending, is_open, declared: both.map(|b| b.0).or(first), second: both.and(second) })
+}
+
+/// [MF] An OPEN of the file `name`, which is open in `mode`, in the mode `second`, where [`Done::second`] says so: a USE for
+/// INPUT is for the files open for input, and one for OUTPUT for those being opened for output (X3.23-1985, VII-51, general
+/// rule 5), and no page tells which of the two runs: UFI044.
+pub fn second_open(name: &str, mode: Option<OpenMode>, second: OpenMode, policy: &cobaltite_rules::unspecified::Policy) -> Result<(), String> {
+    let shown = |m: OpenMode| match m {
+        OpenMode::Input => "INPUT",
+        OpenMode::Output => "OUTPUT",
+        OpenMode::Both => "I-O",
+        OpenMode::Extend => "EXTEND",
+    };
+    let place = format!(
+        "not supported: OPEN {} of the file {name}, which is open {}, where there is a USE procedure for each of the two modes",
+        shown(second),
+        mode.map_or("", shown)
+    );
+    cobaltite_rules::unspecified::registry().decide("UFI044", policy).noted().map(drop).map_err(|r| r.with(&place))
 }
 
 /// What WRITE and REWRITE write of `record`, the place which they name, in a file whose record
@@ -904,4 +1000,33 @@ pub fn wrong_page_text(name: &str) -> String {
 /// that is not INVALID KEY.
 pub fn is_end_of_missing(status: Status, by: Reading) -> bool {
     status == files::AT_END && matches!(by, Reading::Key(_))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Which USE is for an OPEN of a file which is open already: one for the mode in which it is open, or for that of the OPEN
+    /// (X3.23-1985, VII-51, general rule 5); with both in one program UFI044 (`second`); that of the program with the statement
+    /// comes before the GLOBAL ones around it (X-34).
+    #[test]
+    fn declaratives_of_a_second_open_x3_23_1985_vii_51() {
+        use OpenMode::{Input, Output};
+        let of = |all: &[(Option<OpenMode>, usize)], second| {
+            let done = done(*b"41", false, all.iter().copied(), Some(Input), second).unwrap();
+            (done.declared, done.second)
+        };
+        let out = Some(Output);
+        assert_eq!(of(&[(out, 0)], out), (Some(0), None));
+        assert_eq!(of(&[(out, 0)], None), (None, None));
+        assert_eq!(of(&[(out, 0), (Some(Input), 0)], out), (Some(1), out));
+        assert_eq!(of(&[(Some(Input), 0), (out, 0)], Some(Input)), (Some(0), None));
+        assert_eq!(of(&[(out, 0), (Some(Input), 1)], out), (Some(0), None));
+        assert_eq!(of(&[(None, 0), (out, 1), (Some(Input), 1)], out), (Some(0), None));
+        let done = done(*b"00", false, [(None, 0)], Some(Input), out).unwrap();
+        assert_eq!((done.declared, done.second), (None, None));
+        let policy = cobaltite_rules::unspecified::Policy::default();
+        let why = second_open("F", Some(Input), Output, &policy).unwrap_err();
+        assert!(why.starts_with("not supported: OPEN OUTPUT of the file F, which is open INPUT, where there is a USE procedure for each of the two modes (UFI044 "), "{why}");
+    }
 }

@@ -58,9 +58,8 @@ Globalization Support Guide 19, GUID-372A5104). The text of an NCLOB, which goes
 `plsql = "interpreter"` the log is that of the inner connection of the interpreter, which is made in UTF-8: its texts are the
 bytes of UTF-8.
 
-- `OPEN` executes the query and fetches nothing; each `FETCH` fetches its own row then. So an error of a row
-  comes with the `FETCH` of that row, and `NEXTVAL` in the select list is only for the rows which are
-  fetched. `SQLERRD(3)` counts the rows fetched so far.
+- `OPEN` executes the query and fetches rows ahead: see [rows fetched ahead](#rows-fetched-ahead). `SQLERRD(3)` counts the rows
+  which the `FETCH` statements got so far.
 - A cursor declared `SCROLL` is a scrollable cursor of OCI (Pro\*COBOL Programmer's Guide 23, 5.6.1.3).
   - `FETCH` `FIRST`, `PRIOR`, `NEXT`, `LAST`, `CURRENT`, `ABSOLUTE n` and `RELATIVE n` move it to a row and
     fetch that row. Rows are numbered from 1 and `CURRENT` is `RELATIVE 0` (OCI Programmer's Guide 19c,
@@ -137,13 +136,26 @@ bytes of UTF-8.
     returned by a FETCH statement" (7-13). It is one row, never the whole batch: host tables in the
     `UPDATE` or `DELETE` itself are refused (7-5). For each row of a batch the guide selects the ROWID
     into a host table (7-14). Test: `current_of_after_a_fetch_of_host_tables_7_13`.
-  - A `FETCH` from a cursor `FOR UPDATE` after `COMMIT` or `ROLLBACK` gets what the database gives:
-    ORA-01002 "fetch out of sequence" (3-16).
+  - A `FETCH` from a cursor `FOR UPDATE` after the end of its transaction is ORA-01002 "fetch out of sequence"
+    (3-16), whatever ended it: `COMMIT`, `ROLLBACK`, a data definition statement, or a `COMMIT` in a block of PL/SQL,
+    in a procedure or in another program. No row of such a cursor is [fetched ahead](#rows-fetched-ahead).
+    Tests: `no_row_of_a_cursor_for_update_after_commit_or_rollback_3_16`, `a_cursor_for_update_is_answered_by_the_database_3_16`.
+  - In Java, a cursor `FOR UPDATE` declared `SCROLL` has its rows in the JDBC driver. A `FETCH` after `COMMIT`, `ROLLBACK`, a
+    data definition statement or a block with one of them in its text is ORA-01002 too. After another block of PL/SQL, `CALL` or
+    `ROLLBACK TO`, only the database knows whether the transaction ended: the `FETCH` of a row which the driver has not yet got
+    is ORA-01002, and that of a row which it has stops with "not supported in Java".
+    Open the cursor again after such a statement, or declare it without `SCROLL`.
+    Test: `a_scrollable_cursor_for_update_after_a_procedure_in_java_3_16`.
+  - `CURRENT OF` is not allowed in dynamic SQL (5-13): the database refuses the statement with ORA-03001.
   - `CURRENT OF` a cursor which is not open, or which has no current row, is SQL-02118 "Invalid row for
     a WHERE CURRENT OF operation", SQLSTATE 24000, and changes no rows. The cursor has no current row
     when no `FETCH` has been done or the last one found nothing. The manual says only that this
     "results in an error and processes no rows" (5-12); the code is from Database Error Messages, the
     SQLSTATE from Table 8-4.
+  - Each runtime context of `CONTEXT USE` has its own cursors (12-6, 12-7), and so its own current row, also of a cursor of the
+    same name (`PST327` to `PST329`). **Programs this changes:** in earlier versions `CURRENT OF` took the row which the last
+    `FETCH` of any context got, and could change that one. Nothing is to be done in the program; look at the data which such
+    a program changed.
   - `CURRENT OF` a cursor of more than one table (a join, a list of tables, `UNION`) is not allowed,
     with the answers as with a database: "You cannot use the CURRENT OF clause with a cursor declared
     with a join" (5-12). Tests: apps/cobaltite-cli/tests/oracle-refused.
@@ -187,12 +199,18 @@ bytes of UTF-8.
     crates/cobaltite-interp/tests/sql/cases.rs.
 - `FETCH` into host tables gets as many rows as they have, or `ARRAYLEN` says; the last batch, with fewer rows,
   ends with NOT FOUND, and `SQLERRD(3)` counts all rows so far (G 7-4 to 7-7). Test: tests/oracle/fetchvar.
+  - An error at a row, also of `SELECT INTO` and of a cursor variable, leaves the rows before it in the tables, and `SQLERRD(3)`
+    counts them (7-6, 8-6). Test: tests/oracle/sqlrows.
+- An error of a row comes with the statement which fetches it: [rows fetched ahead](#rows-fetched-ahead).
 - `INSERT`, `UPDATE`, `DELETE` and `MERGE` with host tables, also of `USING` in dynamic SQL, are one execution
   for all elements, or for those of `FOR :n` (G 7-9 to 7-12).
   - `SQLERRD(3)` has the rows processed, of all elements together. An error stops at its row, and
     `SQLERRD(3)` then has the rows before it (7-6): Oracle Free gave 1 for a duplicate key in the second row.
   - `UPDATE` and `DELETE` which find no row for any element are NOT FOUND, as without tables (8-7, 8-15).
-  - Host tables with `CURRENT OF` are not allowed (7-5).
+  - Host tables with `CURRENT OF` are not allowed (7-5, 7-11), and neither is `FOR`, also with host variables which are no
+    tables: only one row is the current one (7-13). The program is refused before it runs (`PST321` to `PST324`); leave `FOR`
+    out. The words `WHERE CURRENT OF` in a literal are no `CURRENT OF` (`PST325`): such a statement with host tables was
+    refused in earlier versions.
 - `SELECT INTO` host tables gets as many rows as the smallest table has (7-5, 7-7).
   - No row is NOT FOUND, as without tables. More rows than that are SQL-02112, or with `SELECT_ERROR=NO` the
     first ones (7-5, 14-40).
@@ -226,8 +244,7 @@ bytes of UTF-8.
     - An error stops it at that time. The elements of the times before keep what those gave back, as
       "processing stops at the row that caused the error" (7-6). Oracle Free gave ORA-00001 at the second
       time, with the row of the first inserted.
-    - A scalar beside the tables is refused, as "simple host variables are treated as host tables of
-      dimension one" (7-10).
+    - A scalar beside the tables is the point `USQ134` ([PREPARE](#prepare)).
     - `SQLERRD(3)` is not set, as after any block.
     - Test: tests/oracle/dynblock, the example of 6-13.
   - Tests: tests/oracle/calldemo (with `PICX=VARCHAR2`, as Sample Program 9 says) and calldemo-charf.
@@ -251,6 +268,7 @@ bytes of UTF-8.
   - Test: tests/oracle/rowid (static SQL, a block, and a block of dynamic SQL with the ROWID in `USING`).
 - The descriptors of ANSI dynamic SQL and the SQLDA of Method 4 work with a database as with answers.
   - `DESCRIBE INPUT` and `DESCRIBE BIND VARIABLES` take the names from the text, as without one.
+  - `DESCRIBE BIND VARIABLES` sets the tables as far as `SQLDNUM`: after the variables found the datatype code and the lengths of the names are 0 (11-11, Figure 11-5 on 11-23).
   - `DESCRIBE OUTPUT` and `DESCRIBE SELECT LIST` ask the database to describe the query without executing it
     (OCI describe only).
   - `USING DESCRIPTOR` sends the values of the items or buffers by their external datatype (Table 11-2
@@ -379,7 +397,7 @@ Oracle Database Free in the test `samples_of_the_guide` of `apps/cobaltite-cli/t
 and their rows ("DEPT表およびEMP表のサンプル") and the packages of CALLDEMO.SQL and SAMPLE11.SQL. It makes them
 again for the user SCOTT before each program; the samples log on as SCOTT/TIGER, which `tools/oracle-db.sh`
 makes. It then compares what each program displays with `tests/oracle-samples/<name>.out`, typing
-`<name>.in`. Without the guide it prints why and does nothing else.
+`<name>.in`. Without the guide the test fails and tells where it looked.
 
 - Run, doing what Oracle does with the rows of the guide: 1, 2, 3, 6, 7, 8, 9, 10, 11 and 14. Sample 2 stops
   with ORA-01405 at TURNER, whose COMM is NULL in the guide and which it fetches without an indicator.
@@ -414,6 +432,22 @@ makes. It then compares what each program displays with `tests/oracle-samples/<n
 - With `plsql = "mock"` or `"interpreter"`, a block of PL/SQL and CREATE or DROP of a PROCEDURE, FUNCTION or PACKAGE, and with `"interpreter"` also `CALL`, are not parsed at `PREPARE`: their errors come at `EXECUTE`. Without a connection they are -1012 too.
 - `PREPARE` of the statement of a cursor which is open at another connection, and `OPEN` of such a cursor at another one, are SQL-02122, SQLSTATE 82117 (Database Error Messages 19, 154-3). With MODE=ANSI, ANSI14 and ANSI13 that `OPEN` is refused, as SQL-02117 fits too.
 - `EXECUTE` or `OPEN` of a data definition statement at another connection than that of its `PREPARE` is refused: nothing executed it there (3-6). Prepare it at that connection.
+- `EXECUTE`, `OPEN` or `DESCRIBE` of any other statement at another connection than that of its `PREPARE` is the point `USQ126`, refused by default. The connection is that of `AT`, whose host variable can have another value by then; one with only spaces is the default connection (E-56). Without a connection there it is -1012.
+- With MODE=ANSI or ISO, `EXECUTE`, `OPEN` or `DESCRIBE` of a statement which is no query is the point `USQ127`, refused by default, once a transaction ended at its connection after its `PREPARE`: the guide says only of the other modes that no other `PREPARE` is needed (9-10). It is not asked of a query (C-6), nor with a Pro\*COBOL before 8.1 (8.0.5, 11-14).
+  - What ends a transaction: `COMMIT`, `ROLLBACK`, a data definition statement (E-57), `REQUEST END`, a `COMMIT` which ends with ORA-02091, and a block of PL/SQL whose text has `COMMIT`, `ROLLBACK` or, after `EXECUTE IMMEDIATE`, a literal with one of them or a data definition statement, reached or not. A block or a subprogram declared in it with `PRAGMA AUTONOMOUS_TRANSACTION` ends only its own transaction, and that of the program goes on (PL/SQL Language Reference 19, chapter 6).
+  - What is not seen: a `COMMIT` in a stored procedure, or in a text which a block has in a variable. The statement then runs without a warning.
+  - It counts where the program of the `COMMIT` or that of the `EXECUTE` has MODE=ANSI, as no page says which one does.
+- With RELEASE_CURSOR=YES, `EXECUTE`, `OPEN` or `DESCRIBE` of a statement which was executed after its `PREPARE` is the point `USQ129`, refused by default: from 8.1.6 on "the statement has to be prepared again before each execution" (9-4). With a Pro\*COBOL up to 8.1.5 it runs (8.1.5, 9-6).
+  - The option counts which is in force at the `EXECUTE`, or at the `OPEN` of the cursor, also inline (14-6, 14-7, 14-26). A cursor releases its statement at `CLOSE`; an `OPEN` of the open cursor without `CLOSE` runs (C-6, C-8).
+  - The end of the transaction counts as `CLOSE` where it closes the cursor: with MODE=ANSI or CLOSE_ON_COMMIT=YES, and in every mode for a cursor with `FOR UPDATE` or `CURRENT OF` (3-11, 3-12). An `OPEN` after a `COMMIT` in a loop is then the point too.
+  - An `EXECUTE` or `OPEN` which ended with an error counts as well, as after ORA-00054: prepare the statement again before the next try.
+  - HOLD_CURSOR=YES beside it changes nothing (Table C-1).
+  - Static statements, cursors with their own query and `EXECUTE IMMEDIATE` run as without the option.
+- `EXECUTE` and `EXECUTE IMMEDIATE` of a query are the point `USQ133`, refused by default, before anything is executed: the statement "must not be a query" (9-3, 9-6, 9-10), and no page says what it gives. Declare a cursor for the prepared statement, `OPEN` it and `FETCH` (9-14). With `--unspecified USQ133=unguaranteed` the query is executed, SQLCODE is 0 and its rows are discarded; with `FOR` or host tables it stays refused. An error of the `PREPARE` (-1003) and a connection which is not there (-1012) come first.
+- `EXECUTE ... USING` with host tables beside single items is the point `USQ134`, refused before the run by default: they "must be either all scalars or all arrays" (E-30), and no page tells what `EXECUTE` does with both. Give a table for each, or single items. With `--unspecified USQ134=unguaranteed` it is one record, of the first element of each table. With `ARRAYLEN ... EXECUTE` single items are allowed (6-13).
+- The text comes from a host variable, with its colon or without it ("`PREPARE S FROM MY-STMT` … is also correct", 9-14), or stands in the statement, with quotes or without them ("The quotes may be omitted", E-55): `PREPARE S FROM SELECT ENAME FROM EMP WHERE DEPTNO = :D`.
+  - In a text without quotes `:D` is a place-holder, as in one with quotes (E-55), and gets its value from `USING`.
+  - A name without a colon is refused with COMMON_PARSER=YES (11.2, 14-33). The text without quotes of `EXECUTE IMMEDIATE` is an INSERT, UPDATE or DELETE, or a block of PL/SQL (E-32): `EXECUTE IMMEDIATE BEGIN DELETE FROM T; END;`.
 - `FETCH` and `WHERE CURRENT OF` of an open cursor are refused after its statement was prepared again, until an `OPEN` is good: the program has to open the cursor again (C-6). That holds for a `PREPARE` of the same text too.
 - After an `OPEN` which ended with an error the cursor is not open, also where it was open before: `FETCH` and `CLOSE` are the point `USQ077`, and `CURRENT OF` is SQL-02118 (5-12).
 - In Java, `PREPARE` uses the packages DBMS_SQL and DBMS_UTILITY, as JDBC cannot parse alone. It is refused where the user of the connection cannot call them.
@@ -434,7 +468,14 @@ makes. It then compares what each program displays with `tests/oracle-samples/<n
 | goes on after a second `OPEN` of an open cursor, also one with its own query, which ended with an error | `FETCH` gave the rows of the first `OPEN`; `CLOSE` gave 0 | the program stops at the `FETCH` or `CLOSE` (`USQ077`); `CURRENT OF` is -2118 | Test SQLCODE after `OPEN`; go on only after a good one | `PST219`, `PST218` |
 | executes or opens a prepared data definition statement at another connection than its `PREPARE` | it ran there | the program stops at the `EXECUTE` or `OPEN` | Prepare it at that connection, or use `EXECUTE IMMEDIATE` with `AT` | `PST202`, `PST203` |
 | prepares, at another connection, the statement of a cursor which is open | 0 | -2122; the cursor and its statement stay as they are | `CLOSE` the cursor first, or use another statement name | `PST191` |
-| executes a prepared data definition statement after `COMMIT` or `ROLLBACK`, with MODE=ANSI | it ran at `EXECUTE` | it runs at `PREPARE`; the program stops at the `EXECUTE` (`USQ122`) | Prepare it again after the `COMMIT` (9-10), or use `EXECUTE IMMEDIATE` | `PST210` |
+| executes a prepared data definition statement after the end of a transaction, with MODE=ANSI or ISO | it ran at `EXECUTE` | it runs at `PREPARE`; the program stops at the `EXECUTE` (`USQ122`) | Prepare it again after the `COMMIT` (9-10), or use `EXECUTE IMMEDIATE` | `PST210` |
+| executes a prepared data definition statement after the end of a transaction, with MODE=ANSI14 or ANSI13 | it ran at `EXECUTE` | it runs at `PREPARE`; the first `EXECUTE` gives 0 and does nothing | Prepare it where it is to run, or use `EXECUTE IMMEDIATE` | `PST314` |
+| executes a statement again after `COMMIT` or `ROLLBACK` without another `PREPARE`, with MODE=ANSI or ISO, such as an INSERT in a loop | it ran | the program stops at the first `EXECUTE`, `OPEN` or `DESCRIBE` after the end of the transaction (`USQ127`) | `PREPARE` it again after each `COMMIT`, or give `--unspecified USQ127=unguaranteed`, with which it runs with a warning | `PST296`, `PST297`, `PST298` |
+| executes a statement again, describes it after it was executed, or opens its cursor again after `CLOSE`, after a `COMMIT` or `ROLLBACK` which closed it, or after an `OPEN` with an error, without another `PREPARE`, with RELEASE_CURSOR=YES | it ran | the program stops at that `EXECUTE`, `DESCRIBE` or `OPEN` (`USQ129`) | `PREPARE` it again before each `EXECUTE` or `OPEN`, use RELEASE_CURSOR=NO, or give `--unspecified USQ129=unguaranteed`, with which it runs with a warning | `PST332`, `PST333`, `PST334`, `PST337`, `PST339`, `PST346`, `PST347`, `PST360`, `PST361` |
+| goes on after a `COMMIT`, or another statement which commits, which ended with ORA-02091, "transaction rolled back" | cursors and LOB locators were used as if the transaction went on | they are as after `ROLLBACK`: with release 11.2 or later the program stops at the `FETCH` of a cursor WITH HOLD (`USQ077`), and at a statement with a LOB locator | Test SQLCODE after `COMMIT`; `OPEN` the cursor and select the LOB again | `PST317` |
+| executes, opens or describes a statement at another connection than its `PREPARE`, as after a change of the host variable of `AT` | it ran there | the program stops there (`USQ126`) | `PREPARE` it at that connection, or give `--unspecified USQ126=unguaranteed`, with which it runs there with a warning | `PST280`, `PST291`, `PST281` |
+| executes a query with `EXECUTE` or `EXECUTE IMMEDIATE` | 0 in Java, and with answers in every way; at a database `run` and compiled programs stopped with an error of the client | the program stops there (`USQ133`) | Use a cursor, or give `--unspecified USQ133=unguaranteed`, with which the query runs with a warning and its rows are discarded | `PST348`, `PST349`, `PST355`, `PST350` |
+| reads the elements of an SQLDA after `SQLDFND`, up to `SQLDNUM`, after `DESCRIBE BIND VARIABLES` | they kept what the program had put there | datatype code and lengths of the names are 0 (11-11, 11-23) | Set them after the `DESCRIBE`, not before it | `PST367` |
 | opens a cursor for a prepared statement which is no query | the program stopped at a database; with answers it took one with `rows` | the statement runs ([below](#open-of-a-statement-which-is-no-query)); with answers it takes the one for the statement | Nothing at a database; with answers give `row-count` for the statement | `PST195` |
 
 `PST194` shows `not prepared`:
@@ -459,6 +500,19 @@ makes. It then compares what each program displays with `tests/oracle-samples/<n
                END-EXEC
            END-PERFORM.
 ```
+
+`PST297` prepares the statement again after each `COMMIT`, as MODE=ANSI needs:
+
+```cobol
+           PERFORM 2 TIMES
+             EXEC SQL PREPARE S1 FROM
+               'INSERT INTO CBL_PS297 VALUES (1, ''a'')' END-EXEC
+             EXEC SQL EXECUTE S1 END-EXEC
+             EXEC SQL COMMIT END-EXEC
+           END-PERFORM.
+```
+
+With the `PREPARE` before the loop the program stops at the second `EXECUTE` (`PST296`): "as COMMIT ended the transaction after the PREPARE of S1". With `--unspecified USQ127=unguaranteed`, or `rules = { USQ127 = "unguaranteed" }` under `[unspecified]` in `cobaltite.toml`, it runs, and both rows are there (`PST298`).
 
 `PST212` opens the same cursor at two connections:
 
@@ -542,6 +596,38 @@ Measured on the EC2 build machine:
   `with_the_database_and_with_the_answers` 131 s, `refused_with_the_database` 21 s, `samples_of_the_guide`
   9 s, `host_length_with_the_database` 2.5 s, the cases of `cobaltite-description` 2 s.
 - Now, all at once: `apps/cobaltite-cli/tests/oracle` 24–30 s, the cases of `cobaltite-description` 1 s.
+
+### Rows fetched ahead
+
+With a database, `OPEN` fetches rows ahead as `PREFETCH` says (Programmer's Guide 10.2, 5-13, 14-26). The program gets the same rows in the same order, but the error of a row, such as a division by zero in the query, comes with the statement which fetches its batch, and the rows of that batch are lost. The next `FETCH` is ORA-01002.
+
+| `PREFETCH` | `OPEN` fetches | An error of row 1, 2, 3, 4 comes at |
+| --- | --- | --- |
+| 1, the default from release 8.1 on | row 1 | `OPEN`, second `FETCH`, second `FETCH`, fourth `FETCH` |
+| 0, and always with release 8.0 | no row | the `FETCH` of the row |
+| n | rows 1 to n, then n + 1 with each `FETCH` which finds none left | |
+
+- The warning of NULLs which a group function left out (SQLWARN2) comes in the same way, at the first `FETCH` from the batch; where the database makes all groups before the first, as for `GROUP BY` with `ORDER BY`, at the first `FETCH`.
+- `NEXTVAL` in the select list advances the sequence for the rows fetched ahead as well, also for those which no `FETCH` gets.
+- `FETCH` into host tables, columns of type LONG or LOB, `SELECT INTO` and cursor variables fetch nothing ahead.
+- Nothing is fetched ahead for a cursor `FOR UPDATE`, or one which `CURRENT OF` names, whatever `PREFETCH` says: the error of a row comes at the `FETCH` of that row, and no row is given after the transaction ended (3-16). An error in its `WHERE` comes at `OPEN`, which locks the rows.
+- **Programs this changes:** in earlier versions `OPEN` gave 0 and each `FETCH` the error of its own row, by `run` and compiled; in Java `OPEN` had that of the first row. A program which expects the error of the first row at `FETCH` gets it at `OPEN`, and the cursor is then not open. If the program does not test SQLCODE after `OPEN`, it stops at its next `FETCH` or `CLOSE` of the cursor, the point [`USQ077`](../../unspecified-behaviour.md#points-of-exec-sql), with the cause in the message:
+
+  ```text
+  not supported: FETCH C1 INTO :K, as the cursor C1 is not open: its OPEN, which fetches rows ahead and has their errors, ended with ORA-01476 (PREFETCH=1, 14-26; test SQLCODE after OPEN, or set PREFETCH=0): a program cannot fetch from a closed cursor ...
+  ```
+
+  Test SQLCODE after `OPEN` as well, or turn the option off, so that the `FETCH` has the error: with `--precompiler-option PREFETCH=0`, or in the source before the `OPEN` (5-13):
+
+  ```cobol
+             EXEC ORACLE OPTION (PREFETCH=0) END-EXEC.
+  ```
+
+  `--unspecified USQ077=unguaranteed` goes on instead, with ORA-01001 at the `FETCH` and 0 at the `CLOSE`.
+
+- Where no page tells how many rows are fetched ahead, an error of a row is the point [`USQ121`](../../unspecified-behaviour.md#points-of-exec-sql): with a scrollable cursor, with `MEMFORPREFETCH` other than 0, and with a cursor which has both `FETCH` for one row and `FETCH` for host tables, or none in the program. The program stops at the `FETCH` of the row; `PREFETCH=0` settles it, and `--unspecified USQ121=unguaranteed` gives the error to that `FETCH`.
+- The guides tell that `OPEN` fetches n rows (5-13, 14-26). Measured only, with Oracle Database Free 23.26.4 and its client (design/probes/procobol-sqlca), are the n + 1 rows of each later batch, which statement gets the error or the warning of a row, the rows which are lost with it, and the `NEXTVAL` of rows which no `FETCH` gets.
+- Tests: `rows_which_an_open_fetches_ahead_14_26_5_13_usq121`, `no_row_of_a_cursor_for_update_after_commit_or_rollback_3_16`, `a_cursor_for_update_is_answered_by_the_database_3_16`, tests/oracle/sqlrows.
 
 ## Databases of COBOL
 

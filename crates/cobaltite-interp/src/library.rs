@@ -13,6 +13,7 @@ use cobaltite_runtime::statements;
 use cobaltite_runtime::whole_files::FOLDER_NOT_UTF_8;
 use cobaltite_rules::unspecified::{registry, Policy};
 
+use crate::memory::{RETURNING, STORAGE};
 use crate::{Machine, Problem, Result1};
 
 impl Machine<'_> {
@@ -32,7 +33,7 @@ impl Machine<'_> {
         for (p, a) in e.parameters.iter().zip(arguments) {
             let item = self.range(&a.place)?;
             if p.usage == Usage::Length {
-                values.push(statements::integer_of(&a.place.kind, &self.memory[item], &a.place.name).map_err(Problem::Text)?);
+                values.push(statements::integer_of(&a.place.kind, self.memory.during(STORAGE, || &self.memory[item]), &a.place.name).map_err(Problem::Text)?);
                 continue;
             }
             // Nothing comes after a copy which was made for the call.
@@ -43,7 +44,7 @@ impl Machine<'_> {
         let read = |which: usize, n: usize| {
             let range = at[which].start..at[which].start + n;
             self.unknown.check(range.clone(), names[which])?;
-            Ok(self.memory[range].to_vec())
+            Ok(self.memory.during(STORAGE, || self.memory[range].to_vec()))
         };
         if e.does.is_file() {
             let done = byte_files::execute(e, &at, &values, &OfFiles { machine: self, at: &at, names: &names }).map_err(Problem::Text)?;
@@ -60,7 +61,7 @@ impl Machine<'_> {
             None => e.sets_return_code.then_some(&program.return_code),
         };
         if let Some(to) = status {
-            let range = self.range(to)?;
+            let range = self.memory.during(RETURNING, || self.range(to))?;
             statements::put_integer(&to.kind, &mut self.memory[range], 0, &to.name).map_err(Problem::Text)?;
         }
         Ok(true)
@@ -92,7 +93,7 @@ impl Machine<'_> {
         if let Some(b) = buffer.filter(|_| !follows_buffer) {
             decide(b.code, &b.place)?;
         }
-        let status = status.map(|to| self.range(to).map(|range| (to, range))).transpose()?;
+        let status = status.map(|to| self.memory.during(RETURNING, || self.range(to)).map(|range| (to, range))).transpose()?;
         for changed in &done.changed {
             let start = at[changed.which].start;
             let range = start..start + changed.bytes.len();
@@ -132,7 +133,7 @@ impl Caller for OfFiles<'_, '_> {
     fn read(&self, which: usize, bytes: usize) -> Result<Vec<u8>, String> {
         let range = self.at[which].start..self.at[which].start + bytes;
         self.machine.unknown.check(range.clone(), self.names[which])?;
-        Ok(self.machine.memory[range].to_vec())
+        Ok(self.machine.memory.during(STORAGE, || self.machine.memory[range].to_vec()))
     }
 
     fn starts(&self, bytes: &[u8]) -> Vec<bool> {

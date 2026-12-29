@@ -8,11 +8,12 @@ use cobaltite_core::trees::Tree;
 use cobaltite_rules::options::OpenEsqlOptions;
 use cobaltite_rules::oracle::{Mode, OracleOptions};
 use cobaltite_rules::unspecified::{registry, Decision, Level, Policy};
-use cobaltite_runtime::sql::{AnsiDescriptor, AnsiGet, AnsiItem, AnsiSet, Codes, External as VarType, ExternalType, HandleKind, LobAttribute, LobPiece, LobRole, LobStatement, LobVerb, OracaArea, OracleSqlda};
+use cobaltite_runtime::sql::{AnsiDescriptor, AnsiGet, AnsiItem, AnsiSet, Codes, External as VarType, ExternalType, HandleKind, LobAttribute, LobPiece, LobRole, LobStatement, LobVerb, OracaArea, OracleSqlda, SqlForm, SqlFormKind};
 use cobaltite_runtime::{Decimal, Kind, Number, Signs, Repr};
 use cobaltite_semantics::flow::StepKind;
 use cobaltite_semantics::{sqlca, DataItem, Definition, ItemId, NotUnderstood, ProgramId, SqlPseudo, Target, Usage};
 
+use crate::length::Length;
 use crate::lower::Lowerer;
 use crate::operands::unquoted;
 use crate::statements::{part, Context};
@@ -145,6 +146,12 @@ pub(crate) struct InlineOptions {
     oraca: Option<bool>,
     /// SELECT_ERROR (Pro*COBOL Programmer's Guide 10.2, 14-27; the asterisk of Table 14-2 on 14-8).
     select_error: Option<bool>,
+    /// "The number of rows pre-fetched when that OPEN is done is determined by the last inline PREFETCH option in effect" (10.2, 14-26).
+    prefetch: Option<u32>,
+    /// MEMFORPREFETCH (26, 14.8.49).
+    memforprefetch: Option<u32>,
+    /// RELEASE_CURSOR: "set RELEASE_CURSOR before executing the SQL statement", or "before opening the cursor" (10.2, 14-26).
+    release_cursor: Option<bool>,
 }
 
 /// Those of each SQL statement which has one of them before it in the source: the scope of an inline option is positional, to the
@@ -156,6 +163,9 @@ pub(crate) fn inline_options(root: &Rc<Tree>) -> HashMap<*const Tree, InlineOpti
                 match name.as_str() {
                     "ORACA" => now.oraca = Some(value == "YES"),
                     "SELECT_ERROR" => now.select_error = Some(value == "YES"),
+                    "PREFETCH" => now.prefetch = value.parse().ok(),
+                    "MEMFORPREFETCH" => now.memforprefetch = value.parse().ok(),
+                    "RELEASE_CURSOR" => now.release_cursor = Some(value == "YES"),
                     _ => {}
                 }
             } else if c.is_node_named("execSQLStatement") {
@@ -792,7 +802,10 @@ impl Lowerer<'_> {
             self.returning(&s, &clause)?;
         }
         if s.has_child("callInto") && self.oracle.is_none() {
-            return error(&s, format!("not supported: {}, as INTO of CALL is of Pro*COBOL", text_of(&s)));
+            // Format 2 of CALL in Visual COBOL 12.0 (iaq1742951816041) is "the Pro*COBOL syntax for calling database functions" of
+            // PROCOB (iwp1742952484631), which "Applies to .NET applications only".
+            let why = if self.open_esql.is_some() { ", and OpenESQL takes it only with the directive PROCOB, for .NET applications with DBMAN=ADO (iwp1742952484631 and iaq1742951816041 of Visual COBOL 12.0); :result = CALL gives the return value of a stored procedure" } else { "" };
+            return error(&s, format!("not supported: {}, as INTO of CALL is of Pro*COBOL{why}", text_of(&s)));
         }
         if s.is_node_named("commitStatement") && (s.has_child("commitComment") || s.has_child("commitForce")) {
             if self.oracle.is_none() {
@@ -813,6 +826,17 @@ impl Lowerer<'_> {
         // host variable the text goes to the database as it is, which tells.
         if self.oracle.is_none() && s.is_node_named("insertStatement") && s.has_child("correlationName") && below(&s, "hostParameterSpecification").is_some() {
             return error(&s, format!("not supported: {}, as a name of its own for the table of INSERT is of Pro*COBOL", text_of(&s)));
+        }
+        // What INSERT of the SQL Language Reference 23ai has more (chapter 18), by the same rule.
+        if self.oracle.is_none() && s.is_node_named("insertStatement") {
+            let has_host = |n: &Rc<Tree>| below(n, "hostParameterSpecification").is_some();
+            let source = s.child_named("insertSource");
+            let of_oracle = source.as_ref().and_then(|x| {
+                ["insertSet", "insertMoreRows"].iter().find_map(|n| x.child_named(n)).filter(has_host).or_else(|| x.child_named("insertOrder").filter(|_| has_host(x)))
+            });
+            if let Some(clause) = of_oracle {
+                return error(&clause, format!("not supported: {}, as SET, BY NAME, BY POSITION and more than one row in VALUES of INSERT are not supported yet without Pro*COBOL", text_of(&s)));
+            }
         }
         let target_subquery = match s.name().unwrap_or_default() {
             "insertStatement" => s.child_named("subquery"),
@@ -1043,7 +1067,14 @@ impl Lowerer<'_> {
         let at = self.statement_at(&s, &action)?;
         let oracle = self.oracle.map(|o| {
             let inline = self.inline_options.get(&Rc::as_ptr(exec)).copied().unwrap_or_default();
-            OracleOptions { oraca: inline.oraca.unwrap_or(o.oraca), select_error: inline.select_error.unwrap_or(o.select_error), ..o }
+            OracleOptions {
+                oraca: inline.oraca.unwrap_or(o.oraca),
+                select_error: inline.select_error.unwrap_or(o.select_error),
+                prefetch: inline.prefetch.or(o.prefetch),
+                memforprefetch: inline.memforprefetch.or(o.memforprefetch),
+                release_cursor: inline.release_cursor.unwrap_or(o.release_cursor),
+                ..o
+            }
         });
         let source = oracle.filter(|o| o.oraca).map(|_| {
             let at = position(exec);
@@ -1184,7 +1215,7 @@ impl Lowerer<'_> {
         let mut arguments = Vec::new();
         for a in call.children_named("bareHostParameterName") {
             let (node, target) = self.host_item(&a)?;
-            let place = self.place_in(Some(target), &node, Vec::new())?;
+            let place = self.place_in(Some(target), &node, Vec::new(), Length::Sent)?;
             arguments.push(Argument { end: self.end_of(&place), place, passing: Passing::Reference, is_copy: false, null: false });
         }
         // [MF] The precompiler writes a CALL without a call convention, which gets that of DEFAULTCALLS (HRCDRHCDIR2M).
@@ -1356,6 +1387,9 @@ impl Lowerer<'_> {
             if is_table && !matches!(item, AnsiItem::Data | AnsiItem::Indicator | AnsiItem::ReturnedLength) {
                 return error(&node, format!("not supported: {} in a SET DESCRIPTOR with FOR, which can have DATA, INDICATOR and RETURNED_LENGTH only (Pro*COBOL Programmer's Guide 10.2, 10-13)", ansi_item_name(item)));
             }
+            if is_ref {
+                self.holds_host_variables.set(true);
+            }
             items.push((item, is_ref, self.ansi_item_value(&node, item, is_table)?));
         }
         Ok(AnsiSet::Value { number: self.ansi_number(&value)?, array, items })
@@ -1430,9 +1464,24 @@ impl Lowerer<'_> {
         let kind = s.name().unwrap_or_default();
         let tables = |all: &[Host]| all.iter().filter(|h| h.occurs.is_some()).count();
         let (used, set) = (tables(uses), tables(into));
+        let mut current_of = Vec::new();
+        names_of_current_of(s, &mut current_of, self.cursor_case());
+        let current_of = !current_of.is_empty();
+        // Pro*COBOL: "you cannot use the FOR clause in a SELECT statement or with the CURRENT OF clause", also with host
+        // variables which are no tables (G 7-13), and "You cannot use host tables with the CURRENT OF clause" (7-5, 7-11).
+        if self.oracle.is_some() && current_of {
+            let refused = |why: &str| error(s, format!("not allowed: {}, as {why}", text_of(s)));
+            if wanted.is_some() {
+                return refused("FOR cannot be used with CURRENT OF, which changes the one row that the cursor fetched last (Pro*COBOL Programmer's Guide 10.2, 7-13); leave FOR out");
+            }
+            if used + set > 0 {
+                return refused("host tables cannot be used with CURRENT OF, which changes the one row that the cursor fetched last (Pro*COBOL Programmer's Guide 10.2, 7-5, 7-11)");
+            }
+        }
         // EXECSP is an alternative to CALL, with the same FOR (gmc1742952483983 of Visual COBOL 12.0).
         let is_call = self.open_esql.is_some() && ["callStatement", "execspStatement"].contains(&kind);
-        let is_values = kind == "insertStatement" && self.oracle.is_some() && has_below(s, "insertValues") && !s.has_child("insertRows");
+        let mut is_one_record = false;
+        let is_values = kind == "insertStatement" && self.oracle.is_some() && (has_below(s, "insertValues") || has_below(s, "insertSet")) && !s.has_child("insertRows");
         if set > 0 {
             match () {
                 // The manual of Pro*COBOL does not tell how tables of host variables are used in
@@ -1474,8 +1523,22 @@ impl Lowerer<'_> {
                 _ if kind == "openStatement" => {}
                 // And so are those in VALUES of INSERT, of which the precompiler warns.
                 _ if is_values => {}
+                // Pro*COBOL: the point USQ134. They "must be either all scalars or all arrays" (G E-30; 9-11). Accepted, one
+                // record is processed, of the first element of each table, see below.
+                _ if used != uses.len() && kind == "executeStatement" && self.oracle.is_some() => {
+                    let place = format!(
+                        "not supported: {}, as only some of its host variables are tables: they \"must be either all scalars or all arrays\" (Pro*COBOL Programmer's Guide 10.2, E-30), and no page tells what EXECUTE does with both; give a table for each, or single items",
+                        text_of(s)
+                    );
+                    match self.decide("USQ134", &place) {
+                        Err(text) => return error(s, text),
+                        Ok("first-elements") => is_one_record = true,
+                        // The registry has no other value.
+                        Ok(value) => return error(s, format!("internal error: USQ134 has no value {value}")),
+                    }
+                }
                 _ if used != uses.len() && !s.has_child("insertRows") => return no("only some of its host variables are tables"),
-                _ if upper(s).contains("WHERE CURRENT OF") => return no("there is only one current row"),
+                _ if current_of => return no("there is only one current row"),
                 _ => {}
             }
         } else if wanted.is_none() {
@@ -1486,8 +1549,8 @@ impl Lowerer<'_> {
         // "Simple host variables are treated as host tables of dimension one and Pro*COBOL always
         // uses the smallest declared dimension" (G 7-10, and 7-7 for INTO): so an OPEN with a scalar
         // in USING, or with no table there but FOR, is for the first element of its tables only, and so
-        // is an INSERT with one in VALUES.
-        let most = if kind == "openStatement" || is_values { Some(uses.iter().map(|h| h.occurs.unwrap_or(1)).min().unwrap_or(1)) } else { uses.iter().chain(into).filter_map(|h| h.occurs).min() };
+        // is an INSERT with one in VALUES, and an EXECUTE with one in USING (USQ134).
+        let most = if kind == "openStatement" || is_values || is_one_record { Some(uses.iter().map(|h| h.occurs.unwrap_or(1)).min().unwrap_or(1)) } else { uses.iter().chain(into).filter_map(|h| h.occurs).min() };
         Ok(Some(SqlRows { most, wanted }))
     }
 
@@ -1609,7 +1672,7 @@ impl Lowerer<'_> {
         };
         let target = |id: ItemId| Target { program: l.id, definition: Definition::Item(id) };
         let place = |named: &str, is_table: bool| {
-            let mut place = self.place_in(Some(target(part(named)?)), &name, first(is_table))?;
+            let mut place = self.place_in(Some(target(part(named)?)), &name, first(is_table), Length::Sent)?;
             place.name = named.to_string();
             Ok(place)
         };
@@ -1673,7 +1736,7 @@ impl Lowerer<'_> {
         let target = |id: ItemId| Target { program: l.id, definition: Definition::Item(id) };
         let place = |id: ItemId, is_table: bool| -> Result<Place> {
             let named = items[id].name.clone().unwrap_or_default();
-            let mut place = self.place_in(Some(target(id)), &name, first(is_table))?;
+            let mut place = self.place_in(Some(target(id)), &name, first(is_table), Length::Sent)?;
             place.name = named;
             // The codes and the lengths can have any bits of their words: also those of COMP-5 of
             // Micro Focus, whose size errors are by the picture otherwise, as "for byte-swapped
@@ -1839,16 +1902,17 @@ impl Lowerer<'_> {
                 let value = match self.varchar(&name, item, false)? {
                     Some(v) => v,
                     None => {
-                        let place = self.place_in(Some(item), &name, Vec::new())?;
+                        let place = self.place_in(Some(item), &name, Vec::new(), Length::Sent)?;
                         if !matches!(&*place.kind, Kind::Text | Kind::RightText) {
                             return error(n, format!("{} cannot have the text of a statement", place.name));
                         }
                         HostValue::Item(place)
                     }
                 };
-                Ok(SqlText::Host(Host { name: host_name(n), value, indicator: None, occurs: None, external: None, arraylen: None, handle: None, binary: false }))
+                Ok(SqlText::Host(Host { name: host_name(n), value, indicator: None, occurs: None, external: None, arraylen: None, handle: None, binary: false, form: None }))
             }
-            // The quotes can be left out (G E-32).
+            // The quotes can be left out (G E-32, E-55); PREPARE of another precompiler has no such text.
+            "unquotedText" if self.oracle.is_none() && (s.is_node_named("prepareStatement") || ["DECLARE", "BEGIN"].contains(&upper(n).split_whitespace().next().unwrap_or_default())) => unsupported(n),
             "unquotedText" => Ok(SqlText::Literal(text_of(n))),
             "stringLiteral" => unquoted(&text_of(n)).flatten().map_or_else(|| unsupported(n), |t| Ok(SqlText::Literal(t))),
             _ => unsupported(n),
@@ -2248,7 +2312,7 @@ impl Lowerer<'_> {
             return error(&h_node, format!("not supported: {}, as ARRAYLEN is for a host table (Pro*COBOL Programmer's Guide 10.2, 6-12)", text_of(&table_name)));
         }
         let (d_node, d_target) = self.host_item(dim_name)?;
-        let place = self.place_in(Some(d_target), &d_node, Vec::new())?;
+        let place = self.place_in(Some(d_target), &d_node, Vec::new(), Length::Sent)?;
         if !(matches!(&*place.kind, Kind::Number(n) if n.scale == 0) && place.size == 4) {
             return error(&d_node, format!("not supported: {}, as the dimension of ARRAYLEN has to be a 4-byte integer host variable (Pro*COBOL Programmer's Guide 10.2, 6-12)", text_of(dim_name)));
         }
@@ -2354,6 +2418,10 @@ impl Lowerer<'_> {
                 let Operation::Sql(s) = o else { continue };
                 let SqlAction::Fetch { cursor, .. } = &s.action else { continue };
                 let c = &mut self.cursors[*cursor];
+                match s.rows.is_some() || s.into.iter().any(|h| h.occurs.is_some()) {
+                    true => c.table_fetches = true,
+                    false => c.row_fetches = true,
+                }
                 for (i, h) in s.into.iter().enumerate() {
                     if h.handle.is_some_and(|k| k.is_lob()) {
                         mark(&mut c.locators, i);
@@ -2374,7 +2442,7 @@ impl Lowerer<'_> {
         let query = part(d, "queryExpression")?;
         let mut names = Vec::new();
         host_names(&query, &mut names);
-        let one = |name| Host { name, value: HostValue::Item(self.return_code.clone()), indicator: None, occurs: None, external: None, arraylen: None, handle: None, binary: false };
+        let one = |name| Host { name, value: HostValue::Item(self.return_code.clone()), indicator: None, occurs: None, external: None, arraylen: None, handle: None, binary: false, form: None };
         let query = match query.child_named("statementName") {
             Some(s) => Query::Prepared(upper(&s)),
             None => Query::Text { text: text_of(&query), uses: names.into_iter().map(one).collect() },
@@ -2461,6 +2529,13 @@ impl Lowerer<'_> {
             return error(d, format!("WITH HOLD of a cursor FOR UPDATE: the cursor {name} must not be declared for UPDATE (Pro*COBOL Programmer's Guide 10.2, 3-11, E-18)"));
         }
         let query = part(d, "queryExpression")?;
+        if let Some(clause) = query.child_named("preparedUpdatability").filter(|_| self.open_esql.is_none()) {
+            return error(&clause, format!("not supported: {} of the cursor {name} of a prepared statement, as only OpenESQL has it there; elsewhere the text of the statement has it (DECLARE CURSOR, vrs1742952484075 of Visual COBOL 12.0)", text_of(&clause)));
+        }
+        let read_only = || d.child_named("cursorConcurrency").is_some_and(|c| ["READONLY", "FASTFORWARD"].contains(&upper(&c).split_whitespace().collect::<String>().as_str()));
+        if let Some(clause) = query.child_named("preparedUpdatability").filter(|c| upper(c).contains("UPDATE") && read_only()) {
+            return error(&clause, format!("not supported: {} of the cursor {name}, which is declared READ ONLY, as no page says which one wins (vrs1742952484075 of Visual COBOL 12.0)", text_of(&clause)));
+        }
         let query = match query.child_named("statementName") {
             Some(s) => Query::Prepared(upper(&s)),
             None => {
@@ -2523,8 +2598,12 @@ impl Lowerer<'_> {
             match c.name().unwrap_or_default() {
                 // The semantics resolve it only for Pro*COBOL.
                 "bareHostParameterSpecification" if !self.is_resolved_bare(&c) => {
+                    // Pro*COBOL takes such a name; the program has no such item.
+                    if self.oracle.is_some() {
+                        return error(&c, format!("{} is not an item", text_of(&c)));
+                    }
                     let why = "as a host variable without its colon is one only for Pro*COBOL";
-                    let what = if node.is_node_named("executeImmediateStatement") { text_of(&c) } else { format!("INTO {}", text_of(&c)) };
+                    let what = if ["executeImmediateStatement", "prepareStatement"].iter().any(|n| node.is_node_named(n)) { text_of(&c) } else { format!("INTO {}", text_of(&c)) };
                     return error(&c, format!("not supported: {what}, {why}"));
                 }
                 "bareHostParameterSpecification" if self.oracle.is_some_and(|o| o.common_parser) => {
@@ -2730,9 +2809,11 @@ impl Lowerer<'_> {
         // SQL TYPE IS VARBINARY(n) and LONG-VARBINARY(n) of OpenESQL make a length item and the data, and VARBINARY a
         // redefinition of the data besides (GUID-B5BE97B5, GUID-03F56450 of Visual COBOL 11.0): a VARCHAR of bytes,
         // whose host variable is `binary` (`is_sql_binary`).
+        // LONG-VARCHAR(n) makes a length item and the text (nlr1742952543465 of Visual COBOL 12.0).
         let own: Vec<ItemId> = items[id].children.iter().copied().filter(|&c| items[c].redefines.is_none()).collect();
-        if let (&[length, text], true) = (&own[..], is_sql_binary(&items[id].node) && own.iter().all(|&c| items[c].node.is_node_named("usageClause"))) {
-            let place = |i: ItemId| self.place_in(Some(Target { definition: Definition::Item(i), ..item }), name, first(is_table));
+        let is_varying = is_sql_binary(&items[id].node) || sql_type_of(&items[id].node).as_deref() == Some("LONG-VARCHAR");
+        if let (&[length, text], true) = (&own[..], is_varying && own.iter().all(|&c| items[c].node.is_node_named("usageClause"))) {
+            let place = |i: ItemId| self.place_in(Some(Target { definition: Definition::Item(i), ..item }), name, first(is_table), Length::Sent);
             return Ok(Some(HostValue::Varying { length: place(length)?, text: place(text)? }));
         }
         let &[length, text] = &items[id].children[..] else { return Ok(None) };
@@ -2747,7 +2828,7 @@ impl Lowerer<'_> {
         if !varying_clause && !implicit {
             return Ok(None);
         }
-        let place = |i: ItemId| self.place_in(Some(Target { definition: Definition::Item(i), ..item }), name, first(is_table));
+        let place = |i: ItemId| self.place_in(Some(Target { definition: Definition::Item(i), ..item }), name, first(is_table), Length::Sent);
         let (length, text) = (place(length)?, place(text)?);
         match (&*length.kind, &*text.kind) {
             (Kind::Number(n), Kind::Text) if n.scale == 0 => Ok(Some(HostValue::Varying { length, text })),
@@ -2773,7 +2854,7 @@ impl Lowerer<'_> {
         let main_is_table = main_l.program.items[main_id].occurs.is_some();
         let out = self.expanded(spec, &node, target, &host_name(spec))?;
         let Some(indicator) = spec.child_named("indicator") else {
-            return Ok(out.into_iter().map(|e| Host { name: e.name, value: e.value, indicator: None, occurs: e.occurs, external: e.external, arraylen: e.arraylen, handle: e.handle, binary: e.binary }).collect());
+            return Ok(out.into_iter().map(|e| Host { name: e.name, value: e.value, indicator: None, occurs: e.occurs, external: e.external, arraylen: e.arraylen, handle: e.handle, binary: e.binary, form: e.form }).collect());
         };
         let (node, target) = self.host_item(&part(&indicator, "hostParameterName")?)?;
         let Definition::Item(id) = target.definition else { unreachable!("is an item") };
@@ -2793,6 +2874,7 @@ impl Lowerer<'_> {
             arraylen: e.arraylen,
             handle: e.handle,
             binary: e.binary,
+            form: e.form,
         };
         if main_is_group && ind_is_group {
             // A group of indicators for a group, whose nullable fields are the first ones
@@ -2855,7 +2937,7 @@ impl Lowerer<'_> {
         let is_table = ind_l.program.items[id].occurs.is_some();
         let one = |(i, e): (usize, Expanded)| {
             let subscripts = if is_table { vec![Expression::Number(Decimal::new(i as i128 + 1, 0))] } else { Vec::new() };
-            let place = self.place_in(Some(target), &node, subscripts)?;
+            let place = self.place_in(Some(target), &node, subscripts, Length::Sent)?;
             // Only the first ones have an indicator if the table is shorter.
             let has_one = if is_table { place.subscripts.iter().all(|s| (i as u64) < s.max) } else { i == 0 };
             Ok(host_of(e, if has_one { Some(checked(place)?) } else { None }))
@@ -2873,7 +2955,7 @@ impl Lowerer<'_> {
         if items[length].is_group() || items[text].is_group() || items[length].redefines.is_some() || items[text].redefines.is_some() {
             return Ok(None);
         }
-        let place = |i: ItemId| self.place_in(Some(Target { definition: Definition::Item(i), ..item }), name, first(is_table));
+        let place = |i: ItemId| self.place_in(Some(Target { definition: Definition::Item(i), ..item }), name, first(is_table), Length::Sent);
         let (length, text) = (place(length)?, place(text)?);
         match (&*length.kind, &*text.kind) {
             (Kind::Number(n), Kind::Text) if n.scale == 0 && length.size == prefix && cobaltite_runtime::is_little(n) == Some(self.rules.is_little_endian) => {
@@ -2896,6 +2978,11 @@ impl Lowerer<'_> {
         };
         let value = |i: ItemId, is_table: bool| -> Result<Option<HostValue>> {
             let target = Target { definition: Definition::Item(i), ..target };
+            // TIMESTAMP is one of "OpenESQL and DB2 ECM" (ymh1742952528027, goy1742952541121): without OpenESQL a plain PIC X(29).
+            let kind = sql_type_of(&items[i].node).unwrap_or_default();
+            if self.open_esql.is_none() && kind != "TIMESTAMP" && sql_form_kind(&items[i].node).is_some() {
+                return error(spec, format!("not supported: {written}, which is SQL TYPE IS {kind}, as that is a type of OpenESQL, the precompiler sql = \"openesql\" (SQL Data Types, uie1742952528511 of Visual COBOL 12.0)"));
+            }
             if let Some(e) = self.external_for(target.program, i) {
                 if items[i].is_group() {
                     if let Some(prefix) = e.kind.varying() {
@@ -2911,7 +2998,7 @@ impl Lowerer<'_> {
                             e.kind.name()
                         );
                         return match self.decide("USQ054", &place) {
-                            Ok(_) => Ok(Some(HostValue::Item(self.place_in(Some(target), node, first(is_table))?))),
+                            Ok(_) => Ok(Some(HostValue::Item(self.place_in(Some(target), node, first(is_table), Length::Sent)?))),
                             Err(text) => error(node, text),
                         };
                     }
@@ -2919,20 +3006,25 @@ impl Lowerer<'_> {
                         return Ok(Some(v));
                     }
                     // The group as it is: VAR gives its bytes their external datatype.
-                    return Ok(Some(HostValue::Item(self.place_in(Some(target), node, first(is_table))?)));
+                    return Ok(Some(HostValue::Item(self.place_in(Some(target), node, first(is_table), Length::Sent)?)));
                 }
             }
             match self.varchar(node, target, is_table)? {
                 Some(v) => Ok(Some(v)),
+                // DATE-RECORD and the other records are one host variable, whose items the precompiler makes.
+                None if items[i].is_group() && self.sql_form(&items[i].node).is_some_and(|f| f.kind.is_record()) => {
+                    Ok(Some(HostValue::Item(self.place_in(Some(target), node, first(is_table), Length::Sent)?)))
+                }
                 None if items[i].is_group() => Ok(None),
                 None => {
-                    let place = self.place_in(Some(target), node, first(is_table))?;
+                    let place = self.place_in(Some(target), node, first(is_table), Length::Sent)?;
                     // The binary items of Micro Focus with 19 to 38 digits, or X(9) to X(16), are no integer of a database.
                     // VAR can give their bytes another datatype of Oracle, such as RAW.
                     let is_binary = matches!(&*place.kind, Kind::Number(n) if n.repr == Repr::Binary || n.holds_bytes());
                     let why = match self.external_for(target.program, i).map(|e| e.kind) {
                         _ if self.open_esql.is_some() => Some("as the largest integer of OpenESQL, BIGINT, has 8 bytes (BKDBDBDTYPS008 of Enterprise Developer 2.2 Update 2 to 11.0)"),
-                        _ if self.oracle.is_none() => None,
+                        _ if self.oracle.is_none() && self.hirdb => Some("as the SQL is that of HiRDB, for which no manual at hand gives an integer of more than 8 bytes (its UAP Development Guide could not be read)"),
+                        _ if self.oracle.is_none() => Some("as none of the precompilers it can be for takes an integer of more than 8 bytes: Db2 (Db2 12 Application Programming and SQL Guide SC27-8845-02, p. 328), OpenESQL (BKDBDBDTYPS008 of Enterprise Developer) and Pro*COBOL (Programmer's Guide 10.2, 4-5)"),
                         None | Some(ExternalType::Integer) => Some("as the INTEGER datatype, which binary items have, is of 2, 4 or 8 bytes (Pro*COBOL Programmer's Guide 10.2, 4-5; 19c, 4.1.2.8)"),
                         Some(ExternalType::Unsigned) => Some("as VAR gives it UNSIGNED, an integer of 2 or 4 bytes (Programmer's Guide to the Oracle Precompilers 1.8, chapter 3)"),
                         Some(_) => None,
@@ -2953,7 +3045,7 @@ impl Lowerer<'_> {
                 .or_else(|| parent.and_then(|p| self.arraylen_for(target.program, p)));
             match declared {
                 Some((dim_target, dim_node, execute)) => {
-                    let dimension = self.place_in(Some(dim_target), &dim_node, Vec::new())?;
+                    let dimension = self.place_in(Some(dim_target), &dim_node, Vec::new(), Length::Sent)?;
                     Ok(Some(ArrayLen { dimension, execute }))
                 }
                 None => Ok(None),
@@ -2969,6 +3061,7 @@ impl Lowerer<'_> {
                 arraylen: arraylen(id, all, None)?,
                 handle: handle_kind(items[id].usage.sql_pseudo()),
                 binary: is_sql_binary(&items[id].node),
+                form: self.sql_form(&items[id].node),
             }]);
         }
         let mut out = Vec::new();
@@ -2993,6 +3086,7 @@ impl Lowerer<'_> {
                                 arraylen: None,
                                 handle: handle_kind(items[i].usage.sql_pseudo()),
                                 binary: is_sql_binary(&items[i].node),
+                                form: self.sql_form(&items[i].node),
                             });
                             continue;
                         }
@@ -3017,9 +3111,16 @@ impl Lowerer<'_> {
                 arraylen: arraylen(c, occ, Some(id))?,
                 handle: handle_kind(items[c].usage.sql_pseudo()),
                 binary: is_sql_binary(&items[c].node),
+                form: self.sql_form(&items[c].node),
             });
         }
         Ok(out)
+    }
+
+    /// How OpenESQL sends and receives an item of its `SQL TYPE`, if not as an item of its picture ([`SqlForm`]).
+    fn sql_form(&self, node: &Rc<Tree>) -> Option<SqlForm> {
+        self.open_esql?;
+        Some(SqlForm { kind: sql_form_kind(node)?, is_little: self.rules.is_little_endian })
     }
 
     // -- the communications area ---------------------------------------------
@@ -3054,7 +3155,7 @@ impl Lowerer<'_> {
                 return Err(wrong(format!("the ORACA has no {name}, which ORACA=YES fills (Pro*COBOL Programmer's Guide 10.2, 8-17 to 8-21)")));
             };
             let target = Target { program: l.id, definition: Definition::Item(id) };
-            let place = self.place_in(Some(target), &items[id].node, Vec::new())?;
+            let place = self.place_in(Some(target), &items[id].node, Vec::new(), Length::Sent)?;
             Ok(Place { name: name.to_string(), ..place })
         };
         Ok(Some(OracaArea {
@@ -3339,7 +3440,7 @@ impl Lowerer<'_> {
                     .map(|id| {
                         let items = &self.program.items;
                         let target = Target { program: self.id, definition: Definition::Item(id) };
-                        let place = self.place_in(Some(target), &items[id].node, Vec::new())?;
+                        let place = self.place_in(Some(target), &items[id].node, Vec::new(), Length::Sent)?;
                         Ok(Place { name: name.to_string(), ..place })
                     })
                     .transpose()
@@ -3361,7 +3462,7 @@ impl Lowerer<'_> {
         let record = l.program.record_of(code);
         let place = |id: ItemId, subscripts: Vec<Expression>| {
             let target = Target { program: l.id, definition: Definition::Item(id) };
-            let place = self.place_in(Some(target), &items[id].node, subscripts)?;
+            let place = self.place_in(Some(target), &items[id].node, subscripts, Length::Sent)?;
             Ok(Place { name: items[id].name.clone().unwrap_or_default(), ..place })
         };
         // SQLSTATE can be on its own, as SQLCODE can.
@@ -3408,7 +3509,7 @@ impl Lowerer<'_> {
             return error(&items[id].node, "not supported: MFSQLMESSAGETEXT which is not PIC X(n), as which OpenESQL wants (BKDBDBESQLS015)");
         }
         let target = Target { program: self.id, definition: Definition::Item(id) };
-        let place = self.place_in(Some(target), &items[id].node, Vec::new())?;
+        let place = self.place_in(Some(target), &items[id].node, Vec::new(), Length::Sent)?;
         Ok(Some(Place { name: "MFSQLMESSAGETEXT".into(), ..place }))
     }
 
@@ -3478,7 +3579,7 @@ impl Lowerer<'_> {
         }
         let place = |id: ItemId, subscripts: Vec<Expression>| {
             let target = Target { program: l.id, definition: Definition::Item(id) };
-            let place = self.place_in(Some(target), &items[id].node, subscripts)?;
+            let place = self.place_in(Some(target), &items[id].node, subscripts, Length::Sent)?;
             Ok(Place { name: items[id].name.clone().unwrap_or_default(), ..place })
         };
         let in_area = |name: &str| area.and_then(|a| (0..items.len()).find(|&i| items[i].name.as_deref() == Some(name) && l.program.record_of(i) == a));
@@ -3528,6 +3629,7 @@ struct Expanded {
     arraylen: Option<ArrayLen<Place>>,
     handle: Option<HandleKind>,
     binary: bool,
+    form: Option<SqlForm>,
 }
 
 /// Whether an item is declared `SQL TYPE IS BINARY(n)`, `VARBINARY(n)` or `LONG-VARBINARY(n)` (BINARY SQL 型,
@@ -3536,11 +3638,26 @@ fn is_sql_binary(node: &Rc<Tree>) -> bool {
     sql_type_of(node).is_some_and(|t| ["BINARY", "VARBINARY", "LONG-VARBINARY"].contains(&t.as_str()))
 }
 
-/// The word after `SQL TYPE IS` in the declaration of an item, upper case.
+/// The word after `SQL TYPE IS` in the declaration of an item, upper case. TYPE and IS may be left out with OpenESQL.
 fn sql_type_of(node: &Rc<Tree>) -> Option<String> {
-    let words = upper(&*node.child_named("usageClause")?);
-    let words: Vec<&str> = words.split(|ch: char| ch.is_whitespace() || ch == '(').filter(|w| !w.is_empty() && *w != "IS").collect();
-    words.windows(3).find(|w| w[..2] == ["SQL", "TYPE"]).map(|w| w[2].to_string())
+    let declared = below(&node.child_named("usageClause")?, "sqlType")?;
+    let words = upper(&declared);
+    let mut words = words.split(|ch: char| ch.is_whitespace() || ch == '(').filter(|w| !matches!(*w, "" | "SQL" | "TYPE" | "IS"));
+    words.next().map(str::to_string)
+}
+
+/// See [`SqlFormKind`]; `None` for an item of another type, or of none.
+fn sql_form_kind(node: &Rc<Tree>) -> Option<SqlFormKind> {
+    Some(match sql_type_of(node)?.as_str() {
+        "CHAR-VARYING" => SqlFormKind::CharVarying,
+        "LONG-VARCHAR" => SqlFormKind::LongVarchar,
+        "DATE" | "TIME" | "TIMESTAMP" | "TIMESTAMP-OFFSET" => SqlFormKind::Datetime,
+        "DATE-RECORD" => SqlFormKind::DateRecord,
+        "TIME-RECORD" => SqlFormKind::TimeRecord,
+        "TIMESTAMP-RECORD" => SqlFormKind::TimestampRecord,
+        "TIMESTAMP-OFFSET-RECORD" => SqlFormKind::TimestampOffsetRecord,
+        _ => return None,
+    })
 }
 
 /// Whether a host variable is after INTO of FETCH or of a singleton SELECT.
@@ -3616,6 +3733,8 @@ fn cursor_of(d: &Rc<Tree>, query: Query, cased: CursorNames, open_esql: Option<O
         is_foreign: false,
         at: None,
         current_of: false,
+        row_fetches: false,
+        table_fetches: false,
         locators: Vec::new(),
         nationals: Vec::new(),
         raws: Vec::new(),
@@ -3624,7 +3743,7 @@ fn cursor_of(d: &Rc<Tree>, query: Query, cased: CursorNames, open_esql: Option<O
 
 /// Whether the query of a cursor is FOR UPDATE (`Some(Some(true))`), FOR READ ONLY or FOR FETCH ONLY, or neither
 /// (`Some(None)`), for DEF_CURSOR of OpenESQL (BKDBDBESQL08F001); READ ONLY and FAST FORWARD of OpenESQL are
-/// read only. `None` when it cannot be told here: a prepared statement, which has it in its text, a query which
+/// read only. `None` when it cannot be told here: a prepared statement without the clause, which has it in its text, a query which
 /// is not a SELECT, or another concurrency, which the pages do not tell of.
 fn updatability(d: &Rc<Tree>) -> Option<Option<bool>> {
     let concurrency = d.child_named("cursorConcurrency").map(|c| upper(&c).split_whitespace().collect::<String>());
@@ -3634,6 +3753,8 @@ fn updatability(d: &Rc<Tree>) -> Option<Option<bool>> {
         (Some(s), _) => s.child_named("updatability").map(|u| upper(&u)),
         (None, Some(tail)) => Some(upper(&tail)).filter(|t| t.contains("FOR ")),
         (None, None) if query.has_child("subquery") => None,
+        // OpenESQL: a prepared statement with the clause after its name (vrs1742952484075 of Visual COBOL 12.0).
+        (None, None) if query.has_child("preparedUpdatability") => query.child_named("preparedUpdatability").map(|u| upper(&u)),
         (None, None) => return None,
     };
     let words = clause.map(|c| c.split_whitespace().collect::<Vec<_>>().join(" "));

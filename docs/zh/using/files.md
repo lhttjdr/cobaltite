@@ -1,0 +1,206 @@
+# Micro Focus 的文件：文件夹、`WRITE ADVANCING` 和 `USE`
+
+使用 Micro Focus 方言的程序，`OPEN OUTPUT` 得到的状态与旧版 Cobaltite 不同时，或 `WRITE ADVANCING` 被拒绝时，应修改什么。
+
+相关：[磁盘已满](input/README.md#磁盘已满micro-focus) · [兼容性](../dialects/compatibility/execution.md#open-output-and-folders) · [全部文档](../README.md)
+
+## `OPEN OUTPUT` 给出 9/009 或 9/021
+
+**在 `OPEN OUTPUT` 之后查询 `"30"` 或 `"37"` 的程序，必须改为查询新的状态。**
+
+| `OPEN OUTPUT` 的名字 | 旧版 | 现在 | 状态的字节 |
+| --- | --- | --- | --- |
+| 不存在的文件夹中的文件 | 30 | 9/009 | `X"3909"` |
+| 一个文件夹 | 37 | 9/021 | `X"3915"` |
+
+- 受影响：使用 Micro Focus 方言并有 `OPEN OUTPUT` 的程序，任何组织方式都一样。
+- 同样受影响：`SORT` 和 `MERGE` 的 `GIVING`，它以输出方式打开文件。没有 `USE` 过程时，运行像以前一样结束，消息中是 9/009 或 9/021，而不是 30 或 37。
+- 要在不存在的文件夹中创建文件的 `OPEN I-O` 和 `EXTEND` 也给出 9/009（[文件状态](file-statuses.md)）。
+- 不受影响：`OPEN INPUT`，其他方言，以及只查询状态是否为 `"00"` 或是否以 `"0"` 开头的程序。
+- 没有 `FILE STATUS` 也没有 `USE` 过程时，运行像以前一样结束。消息中现在是 `failed with the status 9/009` 或 `9/021`。
+
+第二个字节是数值，不是字符。下面的程序查询这两种状态：
+
+```cobol
+       identification division.
+       program-id. opens.
+       environment division.
+       input-output section.
+       file-control.
+           select f assign to "reports/list.txt"
+               organization line sequential file status is file-state.
+       data division.
+       file section.
+       fd f.
+       01 r             pic x(20).
+       working-storage section.
+       01 file-state.
+          03 state-1    pic x.
+          03 state-2    pic x comp-x.
+       procedure division.
+       main-paragraph.
+           open output f
+           evaluate true
+               when file-state = "00"
+                   display "open"
+                   close f
+               when state-1 = "9" and state-2 = 9
+                   display "the folder is not there"
+               when state-1 = "9" and state-2 = 21
+                   display "the name is that of a folder"
+               when other
+                   display "another error"
+           end-evaluate
+           stop run.
+```
+
+没有文件夹 `reports` 时，它显示 `the folder is not there`。
+
+## 行顺序文件的 `WRITE ADVANCING` 被拒绝
+
+消息的开头是：
+
+```text
+not supported: WRITE AFTER ADVANCING for the file F, which is LINE SEQUENTIAL
+```
+
+没有手册说明 `AFTER ADVANCING`、`BEFORE ADVANCING PAGE` 和 `BEFORE ADVANCING 0 LINES` 向这类文件写出哪些控制字符。旧版拒绝这类文件的所有 `ADVANCING`，所以只有 `BEFORE ADVANCING` 有变化。行数为 1 时会执行，使用 UNIX 的规则时更多行也会执行：结束该行，并在其后留下空行。行数是数据项时，如果其值为 0，运行就在该 `WRITE` 处结束。
+
+- 使用 UNIX 的规则时，改写成 `BEFORE ADVANCING`，把空行放在前一行之后。从 Object COBOL 4.1 起可以这样写：
+
+```cobol
+       identification division.
+       program-id. lines2.
+       environment division.
+       input-output section.
+       file-control.
+           select f assign to "list.txt" organization line sequential.
+       data division.
+       file section.
+       fd f.
+       01 r             pic x(20).
+       procedure division.
+       main-paragraph.
+           open output f
+           move "Title" to r
+           write r before advancing 2 lines
+           move "first line" to r
+           write r
+           close f
+           stop run.
+```
+
+- 或者接受它：`--unspecified UFI042=unguaranteed`。这时每条记录都有行结束符，`AFTER` 在记录之前为每行写一个 x"0A"，`PAGE` 写 x"0C"。读取该文件的程序会为每个多出的 x"0A" 读到一条空记录，并在 x"0C" 处被拒绝，因为它是控制字符。
+
+使用 Windows 的规则（`platform = "windows"`）时，2 行或更多的 `BEFORE ADVANCING` 也被拒绝；行数是数据项时在该 `WRITE` 处拒绝。没有手册说明空行是 x"0D0A" 还是只有 x"0A"。
+
+```text
+not supported: WRITE BEFORE ADVANCING 2 LINES for the file F, which is LINE SEQUENTIAL
+```
+
+`UFI042=unguaranteed` 为每个空行写 x"0D0A"。也可以把每个空行写成一条全为空格的记录，这在两个平台上都一样：
+
+```cobol
+           move "Title" to r
+           write r
+           move spaces to r
+           write r
+```
+
+使用 COBOL 3.2 及更早版本的方言（例如 `MF:COBOL-3.2`）时，这类文件的所有 `ADVANCING` 都被拒绝，因为其手册禁止这样写。请把空行写成一条全为空格的记录，不带 `ADVANCING`。消息是：
+
+```text
+WRITE with ADVANCING is not possible for F: in COBOL 3.2 and earlier a file which is LINE SEQUENTIAL must not have BEFORE or AFTER
+```
+
+## 针对 `INPUT`、`OUTPUT`、`I-O` 或 `EXTEND` 的 `USE`
+
+这类程序无需任何设置即可运行。如果 `cobaltite.toml` 或命令行中仍有 `URR014` 或 `URR015`，命令会停止：
+
+```text
+URR014 is no longer a point, so remove this setting
+```
+
+请删除该设置。结果与 `unguaranteed` 时相同，只有[对已打开的文件执行 `OPEN`](#对已打开的文件执行-open且每种方式都有-use) 时不同。使用这两个点的长名字（例如 `unspecified.run.declaratives-after-close-mf`）时，提示也一样。
+
+## 针对 `SORT` 和 `MERGE` 的文件的 `USE`
+
+**`USING` 或 `GIVING` 的文件需要 `USE` 过程时，`SORT` 和 `MERGE` 会执行它，无论它指名文件还是打开方式。** 旧版在出错处结束运行，不执行任何过程。
+
+没有 `in.txt` 时，下面的程序显示 `in.txt: status 35` 并结束：
+
+```cobol
+       identification division.
+       program-id. sorts.
+       environment division.
+       input-output section.
+       file-control.
+           select in-file assign to "in.txt"
+               organization line sequential file status is file-state.
+           select out-file assign to "out.txt"
+               organization line sequential.
+           select sort-file assign to "sort.tmp".
+       data division.
+       file section.
+       fd in-file.
+       01 in-rec        pic x(20).
+       fd out-file.
+       01 out-rec       pic x(20).
+       sd sort-file.
+       01 sort-rec      pic x(20).
+       working-storage section.
+       01 file-state    pic xx.
+       procedure division.
+       declaratives.
+       in-errors section.
+           use after error procedure on in-file.
+       in-errors-1.
+           display "in.txt: status " file-state
+           stop run.
+       end declaratives.
+       main-section section.
+       main-paragraph.
+           sort sort-file on ascending key sort-rec
+               using in-file giving out-file
+           display "sorted"
+           stop run.
+```
+
+`OPEN` 或 `CLOSE` 失败后，过程返回时 `SORT` 从下一个文件继续执行。出错的文件不提供记录，也得不到记录，因此即使运行正常结束，**输出中也可能缺少记录**：过程只显示状态是不够的。`SORT-RETURN` 也不会反映出来：这样的 `SORT` 之后它是 0。请在过程中设置自己的数据项，并在该语句之后检查。
+
+要结束 `SORT`，请在过程中执行 `MOVE 16 TO SORT-RETURN`。它不会立即结束，而是在下一条记录处结束；程序在该语句之后继续，`SORT-RETURN` 为 16：
+
+| 过程所属的文件 | `SORT` 仍会做什么 |
+| --- | --- |
+| `USING` 的文件，后面还有一个 | 打开后一个文件并读取第一条记录；不打开 `GIVING` 的任何文件 |
+| `USING` 的最后一个文件 | 打开 `GIVING` 的第一个文件，该文件为空 |
+| `GIVING` 的文件，后面还有一个 | 打开后一个文件，该文件为空 |
+| `GIVING` 的最后一个文件 | 没有手册说明，运行结束：`not supported: the end of SORT or MERGE with 16 in SORT-RETURN, which no RELEASE or RETURN is left for`。`--unspecified UFI060=unguaranteed` 接受它：语句结束，16 保留 |
+
+- `INPUT PROCEDURE` 在最后一次 `RELEASE` 之后设为 16 时，`SORT` 以同样的方式结束：`GIVING` 的第一个文件为空。在 `OUTPUT PROCEDURE` 的最后一次 `RETURN` 之后，则与 `GIVING` 的最后一个文件之后相同。
+- 在下一个 `SORT` 之前执行 `MOVE 0 TO SORT-RETURN`：以 16 开始的 `SORT` 会被拒绝。
+- 转换为 Java 时拒绝 `SORT-RETURN`。
+
+对 `GIVING` 的文件，`WRITE` 超出文件边界（24、34、9/007）之后不再写入，文件被关闭，语句继续执行。其他 `READ` 或 `WRITE` 失败之后，以及 `MERGE` 的其他错误之后，没有手册说明如何继续，过程返回时运行就结束：
+
+```text
+not supported: going on with SORT or MERGE after the USE procedure, as opening IN-FILE failed with the status 35
+```
+
+- 像上面那样在过程中结束运行，或在 `SORT` 之前先打开文件，查看它是否存在。
+- 或者接受它：`--unspecified UFI043=unguaranteed`。出错的文件不再处理，语句用已有的记录继续执行。这时输出中可能缺少记录。
+
+## 对已打开的文件执行 `OPEN`，且每种方式都有 `USE`
+
+以不同于当前的方式再次 `OPEN` 一个已打开的文件，状态为 41。如果只有一个 `USE` 过程适用于这两种方式，就执行它。如果程序对两种方式各有一个，没有手册说明执行哪一个，运行就在该处结束。旧版执行的是文件当前打开方式的那个，从不执行针对新方式的过程：
+
+```text
+not supported: OPEN OUTPUT of the file F, which is open INPUT, where there is a USE procedure for each of the two modes
+```
+
+- 再次打开之前先关闭文件，或写一个指名该文件的 `USE` 过程。
+- 或者接受它：`--unspecified UFI044=unguaranteed`。执行的是文件当前打开方式的那个过程。
+
+## 编译后的程序中没有值的 `RELATIVE KEY`
+
+顺序访问时，只有 `READ` 和 `WRITE` 设置 `RELATIVE KEY` 数据项，它之前的值不被使用。旧版编译出的程序会读取它；数据项没有 `VALUE` 时，`WRITE` 以错误 163 结束运行。现在这类程序会写出记录，与 `cobaltite run` 相同。无需修改任何内容。

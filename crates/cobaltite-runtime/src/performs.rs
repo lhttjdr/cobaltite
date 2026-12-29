@@ -36,6 +36,45 @@ pub fn too_deep() -> String {
     format!("PERFORM nested too deeply: {MOST_PERFORMS} of them have not come back; a GO TO out of the range of a PERFORM leaves it active (error 154)")
 }
 
+/// The most bytes which the calls of RECURSIVE programs can have which have not come back: with more the run ends, before the
+/// memory does. For Micro Focus the nesting of CALLs is "limited by the stack space allocated by the operating system", without a
+/// number (4.1.2 of prlimi, Server Express 2.0).
+pub const MOST_FOR_CALLS: usize = 1 << 30;
+
+/// Why a RECURSIVE program cannot be called once more before it came back.
+pub fn no_room_for_call(name: &str) -> String {
+    format!("{name} is called again before it came back, and there is no room for one more call: too many of them have not come back")
+}
+
+/// The lowest address which the stack of this thread can have, `None` if the system does not tell it. `here` is an address on it, near
+/// its start.
+#[cfg(unix)]
+pub fn end_of_stack(here: usize) -> Option<usize> {
+    let mut limit = libc::rlimit { rlim_cur: 0, rlim_max: 0 };
+    // SAFETY: it only fills `limit`.
+    let is_known = unsafe { libc::getrlimit(libc::RLIMIT_STACK, &mut limit) } == 0;
+    // Without a limit, or with a larger one, as many bytes as the calls can have elsewhere.
+    is_known.then(|| here.saturating_sub(usize::try_from(limit.rlim_cur).unwrap_or(usize::MAX).min(MOST_FOR_CALLS)))
+}
+
+/// The same on Windows.
+#[cfg(windows)]
+pub fn end_of_stack(_here: usize) -> Option<usize> {
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn GetCurrentThreadStackLimits(low: *mut usize, high: *mut usize);
+    }
+    let (mut low, mut high) = (0, 0);
+    // SAFETY: it only sets the two.
+    unsafe { GetCurrentThreadStackLimits(&mut low, &mut high) };
+    Some(low)
+}
+
+#[cfg(not(any(unix, windows)))]
+pub fn end_of_stack(_here: usize) -> Option<usize> {
+    None
+}
+
 /// What PERFORMs keep of the memory of their program until they come back, each with its frame (`cobaltite_ir::Program::frames`)
 /// and how many PERFORMs were active. All in one area, as millions of them can be there.
 #[derive(Clone, Debug, Default)]

@@ -42,3 +42,4 @@ Which name an item has in what `JSON GENERATE`, `XML GENERATE` and `JSON PARSE` 
 ## Known limits
 
 - A data name with `#` behind its first character is not read as one name.
+- **A `#` after the start is told as such** (`number_signs.rs` of cobaltite-semantics, Micro Focus only): the grammar reads `a#c` as the names `a` and `#c`, so the tokens are looked at, and what only follows from the two names is not told. The numbers of ACUCOBOL-GT with `ACU`, such as `X#1F`, are no names. Embedded languages, pictures and the texts of `COPY` and `REPLACE` are left out.

@@ -49,9 +49,9 @@ pub struct ParseOptions {
     pub dialect: Option<Dialect>,
     /// See [`cobaltite_parser::ParserConfig::executing`].
     pub executing: bool,
-    /// The symbols of conditional compilation which are defined from outside the source: those of
-    /// DEFINE= of Pro*COBOL (Pro*COBOL Programmer's Guide 10.2, 14-14).
-    pub defines: Vec<String>,
+    /// The symbols which are defined from outside the source: those of DEFINE= of Pro*COBOL (Pro*COBOL Programmer's Guide 10.2,
+    /// 14-14), for EXEC ORACLE IFDEF and IFNDEF.
+    pub symbols: Vec<String>,
     /// The folders of INCLUDE= of Pro*COBOL by level, for EXEC SQL INCLUDE: see
     /// [`cobaltite_parser::ParserConfig::sql_include_folders`].
     pub sql_include_folders: Vec<Vec<PathBuf>>,
@@ -159,7 +159,7 @@ impl GrammarParser {
         )
         // As `CobolParser::with_grammars` has them.
         .with_defines(&opts.dialect.map(|d| d.predefined(opts.target)).unwrap_or_default())
-        .with_defines(&opts.defines)
+        .with_symbols(&opts.symbols)
         .with_not_known(&opts.dialect.map(|d| d.not_known()).unwrap_or_default());
         let directives = match opts.dialect {
             Some(d) => d.with_formats(directives).with_character_directives(characters, move |directive, before| d.characters_after(directive, before)),
@@ -177,7 +177,7 @@ impl GrammarParser {
             Some(d) => Box::new(cobaltite_grammars::notes::NoteText::new(comments, d)),
             None => comments,
         };
-        let continued: Box<dyn Source> = Box::new(ContinuationOfLines::new(Box::new(cobaltite_parser::bad_bytes::BadByteTokens::new(Box::new(SqlComments::new(comments))))));
+        let continued: Box<dyn Source> = Box::new(ContinuationOfLines::new(Box::new(cobaltite_parser::bad_bytes::BadByteTokens::new(Box::new(SqlComments::new(comments))))).joining_closed_literals(opts.dialect.is_some_and(|d| d.joins_closed_literals())));
         let continued: Box<dyn Source> = Box::new(EndingHyphens::new(continued));
         let words: Box<dyn Source> = match opts.dialect {
             Some(d) => Box::new(cobaltite_grammars::reserved::ReservedWords::new(continued, d)),
@@ -285,6 +285,19 @@ impl Parser for GrammarParser {
         unclear.extend(parse.source_mut().find_source::<ProgramArea>().map(|a| a.problems_but(&refused, &block, executing)).unwrap_or_default());
         // Indented lines of free format which look like directives (CompilerDirectives::indented_directives).
         unclear.extend(parse.source_mut().find_source::<CompilerDirectives>().map(|d| d.indented_directives().to_vec()).unwrap_or_default());
+        let only_syntax = opts.dialect.is_some_and(|d| !d.layout_checks);
+        unclear.extend(parse.source_mut().find_source::<CompilerDirectives>().filter(|_| !only_syntax).map(|d| d.condition_problems().to_vec()).unwrap_or_default());
+        for told in parse.source_mut().find_source::<CompilerDirectives>().map(|d| d.conditions_told().to_vec()).unwrap_or_default() {
+            parse.messages().warn(None, told);
+        }
+        // The words which IDENTIFIERLEN of Micro Focus cuts (cobaltite_grammars::long_words): a warning for each, and what is
+        // left of some is not known.
+        let long = parse.source_mut().find_source::<cobaltite_grammars::reserved::ReservedWords>().map(|w| (w.long_words().cuts().to_vec(), w.long_words().problems().to_vec()));
+        let (cuts, uncut) = long.unwrap_or_default();
+        unclear.extend(uncut);
+        for (token, text) in cuts {
+            parse.messages().warn(Some(token), text);
+        }
         for problem in unclear {
             if opts.executing {
                 accepted = false;
@@ -410,7 +423,7 @@ impl Parser for PreprocessingParser {
             strict: opts.strict,
             dialect: opts.dialect,
             executing: opts.executing,
-            defines: opts.defines.clone(),
+            symbols: opts.symbols.clone(),
             sql_include_folders: opts.sql_include_folders.clone(),
             cobcpy: opts.cobcpy.clone(),
             target: opts.target,

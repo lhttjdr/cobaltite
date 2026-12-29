@@ -1,0 +1,186 @@
+=== m5.py
+EXEC CREATE TABLE N5 (K NUMBER, L LONG, C CLOB) | rc 0 rows 0 
+EXEC INSERT INTO N5 (K, L, C) SELECT 1, 'a', 'a' FROM DUAL | rc 0 rows 1 
+EXEC INSERT INTO N5 VALUES (2, 'a', 'a') | rc 0 rows 1 
+EXEC INSERT INTO N5 VALUES (3, 'a', 'a') | rc 0 rows 1 
+EXEC INSERT INTO N5 VALUES (4, 'a', 'a') | rc 0 rows 1 
+EXEC INSERT INTO N5 VALUES (5, 'a', 'a') | rc 0 rows 1 
+EXEC INSERT INTO N5 VALUES (6, 'a', 'a') | rc 0 rows 1 
+EXEC INSERT INTO N5 VALUES (7, 'a', 'a') | rc 0 rows 1 
+EXEC INSERT INTO N5 VALUES (8, 'a', 'a') | rc 0 rows 1 
+FETCH of 1 prefetch 0 error in row 1 | 0:1476 0:1002
+FETCH of 1 prefetch 0 error in row 2 | 1 1:1476 1:1002
+FETCH of 1 prefetch 0 error in row 3 | 1 2 2:1476 2:1002
+FETCH of 1 prefetch 0 error in row 4 | 1 2 3 3:1476 3:1002
+FETCH of 1 prefetch 0 error in row 5 | 1 2 3 4 4:1476 4:1002
+FETCH of 1 prefetch 0 error in row 6 | 1 2 3 4 5 5:1476 5:1002
+FETCH of 1 prefetch 0 error in row 8 | 1 2 3 4 5 6 7 7:1476 7:1002
+FETCH of 1 prefetch 1 error in row 1 | execute 1476
+FETCH of 1 prefetch 1 error in row 2 | 1 1:1476 1:1002
+FETCH of 1 prefetch 1 error in row 3 | 1 1:1476 1:1002
+FETCH of 1 prefetch 1 error in row 4 | 1 2 3 3:1476 3:1002
+FETCH of 1 prefetch 1 error in row 5 | 1 2 3 3:1476 3:1002
+FETCH of 1 prefetch 1 error in row 6 | 1 2 3 4 5 5:1476 5:1002
+FETCH of 1 prefetch 1 error in row 8 | 1 2 3 4 5 6 7 7:1476 7:1002
+FETCH of 1 prefetch 2 error in row 1 | execute 1476
+FETCH of 1 prefetch 2 error in row 2 | execute 1476
+FETCH of 1 prefetch 2 error in row 3 | 1 2 2:1476 2:1002
+FETCH of 1 prefetch 2 error in row 4 | 1 2 2:1476 2:1002
+FETCH of 1 prefetch 2 error in row 5 | 1 2 2:1476 2:1002
+FETCH of 1 prefetch 2 error in row 6 | 1 2 3 4 5 5:1476 5:1002
+FETCH of 1 prefetch 2 error in row 8 | 1 2 3 4 5 5:1476 5:1002
+FETCH of 1 prefetch 3 error in row 1 | execute 1476
+FETCH of 1 prefetch 3 error in row 2 | execute 1476
+FETCH of 1 prefetch 3 error in row 3 | execute 1476
+FETCH of 1 prefetch 3 error in row 4 | 1 2 3 3:1476 3:1002
+FETCH of 1 prefetch 3 error in row 5 | 1 2 3 3:1476 3:1002
+FETCH of 1 prefetch 3 error in row 6 | 1 2 3 3:1476 3:1002
+FETCH of 1 prefetch 3 error in row 8 | 1 2 3 4 5 6 7 7:1476 7:1002
+FETCH of 1 prefetch 5 error in row 1 | execute 1476
+FETCH of 1 prefetch 5 error in row 2 | execute 1476
+FETCH of 1 prefetch 5 error in row 3 | execute 1476
+FETCH of 1 prefetch 5 error in row 4 | execute 1476
+FETCH of 1 prefetch 5 error in row 5 | execute 1476
+FETCH of 1 prefetch 5 error in row 6 | 1 2 3 4 5 5:1476 5:1002
+FETCH of 1 prefetch 5 error in row 8 | 1 2 3 4 5 5:1476 5:1002
+FETCH of 2 prefetch 0 error in row 1 | 0:1476 0:1002
+FETCH of 2 prefetch 0 error in row 2 | 0:1476 0:1002
+FETCH of 2 prefetch 0 error in row 3 | 2 2:1476 2:1002
+FETCH of 2 prefetch 0 error in row 4 | 2 2:1476 2:1002
+FETCH of 2 prefetch 0 error in row 5 | 2 4 4:1476 4:1002
+FETCH of 2 prefetch 0 error in row 6 | 2 4 4:1476 4:1002
+FETCH of 2 prefetch 0 error in row 8 | 2 4 6 6:1476 6:1002
+FETCH of 2 prefetch 1 error in row 1 | execute 1476
+FETCH of 2 prefetch 1 error in row 2 | 1:1476 1:1002
+FETCH of 2 prefetch 1 error in row 3 | 1:1476 1:1002
+FETCH of 2 prefetch 1 error in row 4 | 2 3:1476 3:1002
+FETCH of 2 prefetch 1 error in row 5 | 2 3:1476 3:1002
+FETCH of 2 prefetch 1 error in row 6 | 2 4 5:1476 5:1002
+FETCH of 2 prefetch 1 error in row 8 | 2 4 6 7:1476 7:1002
+FETCH of 2 prefetch 2 error in row 1 | execute 1476
+FETCH of 2 prefetch 2 error in row 2 | execute 1476
+FETCH of 2 prefetch 2 error in row 3 | 2 2:1476 2:1002
+FETCH of 2 prefetch 2 error in row 4 | 2 2:1476 2:1002
+FETCH of 2 prefetch 2 error in row 5 | 2 2:1476 2:1002
+FETCH of 2 prefetch 2 error in row 6 | 2 2:1476 2:1002
+FETCH of 2 prefetch 2 error in row 8 | 2 4 6 6:1476 6:1002
+FETCH of 2 prefetch 3 error in row 1 | execute 1476
+FETCH of 2 prefetch 3 error in row 2 | execute 1476
+FETCH of 2 prefetch 3 error in row 3 | execute 1476
+FETCH of 2 prefetch 3 error in row 4 | 2 3:1476 3:1002
+FETCH of 2 prefetch 3 error in row 5 | 2 3:1476 3:1002
+FETCH of 2 prefetch 3 error in row 6 | 2 3:1476 3:1002
+FETCH of 2 prefetch 3 error in row 8 | 2 4 6 7:1476 7:1002
+FETCH of 2 prefetch 5 error in row 1 | execute 1476
+FETCH of 2 prefetch 5 error in row 2 | execute 1476
+FETCH of 2 prefetch 5 error in row 3 | execute 1476
+FETCH of 2 prefetch 5 error in row 4 | execute 1476
+FETCH of 2 prefetch 5 error in row 5 | execute 1476
+FETCH of 2 prefetch 5 error in row 6 | 2 4 5:1476 5:1002
+FETCH of 2 prefetch 5 error in row 8 | 2 4 5:1476 5:1002
+scrollable, prefetch 0 error in row 1 | 0:1476 0:1002
+scrollable, prefetch 0 error in row 2 | 1 1:1476 1:1002
+scrollable, prefetch 0 error in row 4 | 1 2 3 3:1476 3:1002
+scrollable, prefetch 1 error in row 1 | execute 1476
+scrollable, prefetch 1 error in row 2 | 1 1:1403
+scrollable, prefetch 1 error in row 4 | 1 2 3 3:1403
+scrollable, prefetch 3 error in row 1 | execute 1476
+scrollable, prefetch 3 error in row 2 | execute 1476
+scrollable, prefetch 3 error in row 4 | 1 2 3 3:1403
+prefetch 0 memory 0 error in row 4 | 1 2 3 3:1476 3:1002
+prefetch 1 memory 0 error in row 4 | 1 2 3 3:1476 3:1002
+prefetch 0 memory 1 error in row 4 | 1 2 3 3:1476 3:1002
+prefetch 1 memory 1 error in row 4 | 1 2 3 3:1476 3:1002
+prefetch 0 memory 100 error in row 4 | execute 1476
+prefetch 1 memory 100 error in row 4 | 1 2 3 3:1476 3:1002
+prefetch 0 memory 100000 error in row 4 | execute 1476
+prefetch 1 memory 100000 error in row 4 | 1 2 3 3:1476 3:1002
+with the column L prefetch 0 error in row 1 | 0:1476 0:1002
+with the column L prefetch 1 error in row 1 | 0:1476 0:1002
+with the column L prefetch 3 error in row 1 | 0:1476 0:1002
+with the column C prefetch 0 error in row 1 | 0:1476 0:1002
+with the column C prefetch 1 error in row 1 | 0:1476 0:1002
+with the column C prefetch 3 error in row 1 | 0:1476 0:1002
+EXEC DROP TABLE N5 PURGE | rc 0 rows 0 
+
+=== m6.py: ORA-24347; -1/932 is a query which the database refused, and tells nothing
+FETCH of 1 prefetch 0 NULL in group 1 | 0:-1/932 1:-1/24338
+   another plan | 0:0 1:1/24347 2:0 3:0 4:0 5:0 6:0 7:100/1403
+FETCH of 1 prefetch 0 NULL in group 2 | 0:-1/932 1:-1/24338
+   another plan | 0:0 1:0 2:1/24347 3:0 4:0 5:0 6:0 7:100/1403
+FETCH of 1 prefetch 0 NULL in group 3 | 0:-1/932 1:-1/24338
+   another plan | 0:0 1:0 2:0 3:1/24347 4:0 5:0 6:0 7:100/1403
+FETCH of 1 prefetch 0 NULL in group 4 | 0:-1/932 1:-1/24338
+   another plan | 0:0 1:0 2:0 3:0 4:1/24347 5:0 6:0 7:100/1403
+FETCH of 1 prefetch 0 NULL in group 6 | 0:-1/932 1:-1/24338
+   another plan | 0:0 1:0 2:0 3:0 4:0 5:0 6:1/24347 7:100/1403
+FETCH of 1 prefetch 1 NULL in group 1 | 0:-1/932 1:-1/24338
+   another plan | 0:0 1:1/24347 2:0 3:0 4:0 5:0 6:0 7:100/1403
+FETCH of 1 prefetch 1 NULL in group 2 | 0:-1/932 1:-1/24338
+   another plan | 0:0 1:0 2:1/24347 3:0 4:0 5:0 6:0 7:100/1403
+FETCH of 1 prefetch 1 NULL in group 3 | 0:-1/932 1:-1/24338
+   another plan | 0:0 1:0 2:1/24347 3:0 4:0 5:0 6:0 7:100/1403
+FETCH of 1 prefetch 1 NULL in group 4 | 0:-1/932 1:-1/24338
+   another plan | 0:0 1:0 2:0 3:0 4:1/24347 5:0 6:0 7:100/1403
+FETCH of 1 prefetch 1 NULL in group 6 | 0:-1/932 1:-1/24338
+   another plan | 0:0 1:0 2:0 3:0 4:0 5:0 6:1/24347 7:100/1403
+FETCH of 1 prefetch 2 NULL in group 1 | 0:-1/932 1:-1/24338
+   another plan | 0:0 1:1/24347 2:0 3:0 4:0 5:0 6:0 7:100/1403
+FETCH of 1 prefetch 2 NULL in group 2 | 0:-1/932 1:-1/24338
+   another plan | 0:0 1:1/24347 2:0 3:0 4:0 5:0 6:0 7:100/1403
+FETCH of 1 prefetch 2 NULL in group 3 | 0:-1/932 1:-1/24338
+   another plan | 0:0 1:0 2:0 3:1/24347 4:0 5:0 6:0 7:100/1403
+FETCH of 1 prefetch 2 NULL in group 4 | 0:-1/932 1:-1/24338
+   another plan | 0:0 1:0 2:0 3:1/24347 4:0 5:0 6:0 7:100/1403
+FETCH of 1 prefetch 2 NULL in group 6 | 0:-1/932 1:-1/24338
+   another plan | 0:0 1:0 2:0 3:0 4:0 5:0 6:1/24347 7:100/1403
+FETCH of 1 prefetch 3 NULL in group 1 | 0:-1/932 1:-1/24338
+   another plan | 0:0 1:1/24347 2:0 3:0 4:0 5:0 6:0 7:100/1403
+FETCH of 1 prefetch 3 NULL in group 2 | 0:-1/932 1:-1/24338
+   another plan | 0:0 1:1/24347 2:0 3:0 4:0 5:0 6:0 7:100/1403
+FETCH of 1 prefetch 3 NULL in group 3 | 0:-1/932 1:-1/24338
+   another plan | 0:0 1:1/24347 2:0 3:0 4:0 5:0 6:0 7:100/1403
+FETCH of 1 prefetch 3 NULL in group 4 | 0:-1/932 1:-1/24338
+   another plan | 0:0 1:0 2:0 3:0 4:1/24347 5:0 6:0 7:100/1403
+FETCH of 1 prefetch 3 NULL in group 6 | 0:-1/932 1:-1/24338
+   another plan | 0:0 1:0 2:0 3:0 4:1/24347 5:0 6:0 7:100/1403
+FETCH of 2 prefetch 0 NULL in group 1 | 0:-1/932 1:-1/24338
+   another plan | 0:0 1:1/24347 2:0 3:0 4:100/1403
+FETCH of 2 prefetch 0 NULL in group 2 | 0:-1/932 1:-1/24338
+   another plan | 0:0 1:1/24347 2:0 3:0 4:100/1403
+FETCH of 2 prefetch 0 NULL in group 3 | 0:-1/932 1:-1/24338
+   another plan | 0:0 1:0 2:1/24347 3:0 4:100/1403
+FETCH of 2 prefetch 0 NULL in group 4 | 0:-1/932 1:-1/24338
+   another plan | 0:0 1:0 2:1/24347 3:0 4:100/1403
+FETCH of 2 prefetch 0 NULL in group 6 | 0:-1/932 1:-1/24338
+   another plan | 0:0 1:0 2:0 3:1/24347 4:100/1403
+FETCH of 2 prefetch 1 NULL in group 1 | 0:-1/932 1:-1/24338
+   another plan | 0:0 1:1/24347 2:0 3:0 4:100/1403
+FETCH of 2 prefetch 1 NULL in group 2 | 0:-1/932 1:-1/24338
+   another plan | 0:0 1:1/24347 2:0 3:0 4:100/1403
+FETCH of 2 prefetch 1 NULL in group 3 | 0:-1/932 1:-1/24338
+   another plan | 0:0 1:1/24347 2:0 3:0 4:100/1403
+FETCH of 2 prefetch 1 NULL in group 4 | 0:-1/932 1:-1/24338
+   another plan | 0:0 1:0 2:1/24347 3:0 4:100/1403
+FETCH of 2 prefetch 1 NULL in group 6 | 0:-1/932 1:-1/24338
+   another plan | 0:0 1:0 2:0 3:1/24347 4:100/1403
+FETCH of 2 prefetch 2 NULL in group 1 | 0:-1/932 1:-1/24338
+   another plan | 0:0 1:1/24347 2:0 3:0 4:100/1403
+FETCH of 2 prefetch 2 NULL in group 2 | 0:-1/932 1:-1/24338
+   another plan | 0:0 1:1/24347 2:0 3:0 4:100/1403
+FETCH of 2 prefetch 2 NULL in group 3 | 0:-1/932 1:-1/24338
+   another plan | 0:0 1:0 2:1/24347 3:0 4:100/1403
+FETCH of 2 prefetch 2 NULL in group 4 | 0:-1/932 1:-1/24338
+   another plan | 0:0 1:0 2:1/24347 3:0 4:100/1403
+FETCH of 2 prefetch 2 NULL in group 6 | 0:-1/932 1:-1/24338
+   another plan | 0:0 1:0 2:1/24347 3:0 4:100/1403
+FETCH of 2 prefetch 3 NULL in group 1 | 0:-1/932 1:-1/24338
+   another plan | 0:0 1:1/24347 2:0 3:0 4:100/1403
+FETCH of 2 prefetch 3 NULL in group 2 | 0:-1/932 1:-1/24338
+   another plan | 0:0 1:1/24347 2:0 3:0 4:100/1403
+FETCH of 2 prefetch 3 NULL in group 3 | 0:-1/932 1:-1/24338
+   another plan | 0:0 1:1/24347 2:0 3:0 4:100/1403
+FETCH of 2 prefetch 3 NULL in group 4 | 0:-1/932 1:-1/24338
+   another plan | 0:0 1:0 2:1/24347 3:0 4:100/1403
+FETCH of 2 prefetch 3 NULL in group 6 | 0:-1/932 1:-1/24338
+   another plan | 0:0 1:0 2:1/24347 3:0 4:100/1403

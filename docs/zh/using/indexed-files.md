@@ -10,7 +10,7 @@
 - **现有文件不会被改成带有键记录的文件**，`OPEN I-O` 或 `EXTEND` 也不会。所以在重新创建文件之前，下面所说的情况都不会发生。
 - `run`、编译后的程序和转换为 Java 的程序写出并读取相同的文件。
 - 其他方言的程序创建的文件没有这份记录。它们能读取带有记录的文件，并保留该记录。
-- 如果文件的第一行是 `cobaltite indexed file 2`，它就带有这份记录；用 `head -c 24 <文件>` 可以看到。
+- 如果文件的第一行是 `cobaltite indexed file 2`，或者在某个键有 [`SUPPRESS`](sparse-keys.md) 时是 `cobaltite indexed file 3`，它就带有这份记录；用 `head -c 24 <文件>` 可以看到。
 
 ## 谁会受影响
 
@@ -18,7 +18,7 @@
 
 | 程序 | 没有键记录的文件 | 有键记录的文件 | 怎么做 |
 | --- | --- | --- | --- |
-| 写的键较少或较多，键的位置或长度不同，或者某个键的 `DUPLICATES` 只在文件或程序一方有 | `OPEN` 得到 00；两个记录与键矛盾时得到 39 | 39 | 按文件写出全部键。键较少时也可以用 `NOKEYCHECK`；写了文件中没有的键时，结果因版本而异：见[下文](#nokeycheck) |
+| 写的键较少或较多，键的位置或长度不同，或者某个键的 `DUPLICATES` 或 `SUPPRESS` 只在文件或程序一方有 | `OPEN` 得到 00；两个记录与键矛盾时得到 39 | 39 | 按文件写出全部键。键较少时也可以用 `NOKEYCHECK`；写了文件中没有的键时，结果因版本而异：见[下文](#nokeycheck) |
 | 固定记录长度不同 | 文件长度是其倍数时得到 00 | 39 | 使用文件的记录长度 |
 | 记录有多种长度，最短或最长的长度不同 | 00 | 拒绝：`UFI045` | 使用文件的长度，或接受该点 |
 | Micro Focus、IBM 或 ISO 的程序以 `ORGANIZATION SEQUENTIAL` 或 `RELATIVE` 读取该文件 | `SEQUENTIAL`：各个记录 | 39 | 以 `INDEXED` 和 `ACCESS SEQUENTIAL` 打开 |
@@ -85,7 +85,7 @@ IDXFORMAT=3
 
 ## `IDXFORMAT"21"` 和 `FILETYPE"21"`
 
-从 2.2 Update 2 起，带有其中之一的程序可以运行。它的索引文件与没有该指令时相同，不是 RM/COBOL 的文件，错误输出对每个文件提示一次。带有 RM/COBOL 标记的文件被拒绝，并保持原样。`FILETYPE"21"` 与 `FILE STATUS` 同时使用时被拒绝，因为状态应是 RM/COBOL 的状态。
+从 2.2 Update 2 起，带有其中之一的程序可以运行。它的索引文件与没有该指令时相同，不是 RM/COBOL 的文件，错误输出对每个文件提示一次。带有 RM/COBOL 标记的文件被拒绝，并保持原样。使用 `FILETYPE"21"` 时，所有文件的状态都是 RM/COBOL 的状态：[面向 RM/COBOL 的文件](rm-files.md)。
 
 ## 重新创建现有文件
 
@@ -140,3 +140,37 @@ IDXFORMAT=3
 - **没有副键**：去掉两处 `alternate record key`、`start` 语句，以及第一个 `read` 外面的 `if`。
 - **一个带 `DUPLICATES` 的副键**：按该键（这里是 `old-name`）读取旧文件。这样键值相同的记录保持当初写入的顺序。
 - **两个或更多带 `DUPLICATES` 的副键**：没有一种复制顺序能在所有情况下保持全部这些键的重复记录的顺序。请按顺序重要的那个键读取。如果不止一个键的顺序重要，就让文件保持没有键记录的状态。
+
+## 有第二个名称的文件（硬链接）
+
+在 UNIX 上，相对文件或索引文件的所有名称都得到 `CLOSE` 写入的内容（HRLHLHPDFA07：`OPEN` 的表针对文件）。
+
+| | 旧 | 新 |
+| --- | --- | --- |
+| 程序通过一个名称修改文件 | 另一个名称保留旧记录 | 两个名称都有这一修改 |
+| 两个运行用不同的名称打开它 | 两者都能打开，各自丢失对方的修改 | 第二个得到状态 9/065 |
+| 同上，但两者都有 `LOCK MODE`、`SHARING` 或 `AUTOLOCK` | 同上 | 拒绝第二个 `OPEN`：请在两个程序中使用同一名称 |
+
+怎么办：硬链接不是备份。请做真正的副本（用 `cp`，不要用 `ln` 或 `cp -l`）。详见[执行说明](../dialects/compatibility/execution.md)。
+
+## 没有写完的文件
+
+在两种情况下，`CLOSE` 在原处写入相对文件或索引文件，而不是写成新文件：文件有第二个名称（硬链接），或者程序无法在其文件夹中建立文件。如果运行在写入途中被终止，或者磁盘出错，文件中会混有旧内容和新内容。此后每个 `OPEN` 都会让程序停止，所有方言都如此：
+
+```text
+not supported: OPEN INPUT of the file F (data): a run was broken off while it wrote the file where it is, or is writing it now, so it can have parts of its old and its new content; the file was not opened. All of the new content is in /data/data.4711.whole. Copy that over the file (cp /data/data.4711.whole data, which keeps other names of the file), or delete /data/data.4711.whole to go on with the file as it is
+```
+
+- **采用那次运行的修改**：按消息所说，用 `cp` 把副本复制到文件上。不要用 `mv`：文件的其他名称会保留损坏的内容。下一次 `OPEN` 会删除副本。
+- **按文件现状继续**：删除副本。文件可能已损坏。
+- 副本在文件旁边；如果文件夹不允许程序写入，则在 `/var/tmp` 中。只有运行该程序的用户能读取它。
+- 请尽快使用或删除 `/var/tmp` 中的副本。许多系统会自动删除那里的旧文件（systemd：30 天后）。副本消失后不再有这条消息，损坏的文件会被直接打开，没有任何提示。
+- 其他用户可以用 `/var/tmp` 中的文件阻止 `OPEN`。这时消息会给出该用户，并说明 `not from that of this run, root or the owner of the file, and everybody can make files in /var/tmp`：在把任何内容复制到文件上之前，请先询问该用户。请把有多个名称的数据文件放在程序可以写入的文件夹中：这样副本就在文件旁边。
+
+| | 旧 | 新 |
+| --- | --- | --- |
+| 不可写的文件夹中的文件，其 `CLOSE` 被中断 | 能打开，但记录缺失或混杂，或得到 9/041 | 以此消息拒绝 |
+
+如果无法建立副本，写入文件之前会有警告：`is written where it is; if that is broken off, it has parts of its old and its new content`。
+
+不同容器中的运行、使用 `PrivateTmp` 的服务，以及通过 NFS 共享文件的主机没有共同的 `/var/tmp`。它们无法通过文件的不同名称互相发现：在这些环境中请使用同一名称。

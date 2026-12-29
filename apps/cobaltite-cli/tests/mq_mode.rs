@@ -82,6 +82,95 @@ fn refused_calls_stop_the_run_before_it_starts_q100010_q101750_() {
     assert!(messages.contains("CALL 'MQCMIT' has 2 arguments, but IBM MQ 9.4 q101750_ gives it 3 parameters"), "{messages}");
 }
 
+/// Without a platform the size of the pointers in MQOD and MQPMO is not told (HRCDRHCDIR92). MQOPEN, MQPUT and MQPUT1 take version 1 of
+/// each, which ends before the first pointer (168 bytes, IBM MQ 9.4 q098100_; 128, q098650_), and so do not need it. MQSUB,
+/// which the mode refuses, ends the run before it starts, so what is told is that nothing else was refused. Run and compiled.
+#[test]
+fn structures_go_without_a_platform_q098100_q098650_hrcdrhcdir92() {
+    let p = Place::new("untold");
+    p.write("in.toml", MQ);
+    for (i, call) in ["CALL 'MQOPEN' USING H OD H H CC RC", "CALL 'MQPUT' USING H H MD PMO H B CC RC", "CALL 'mqput1' USING BY REFERENCE H OD MD PMO H B CC RC"].iter().enumerate() {
+        let file = format!("r{i}.cbl");
+        p.write(&file, &with_structures(&format!("{call}\n    CALL 'MQSUB' USING H B H H CC RC")));
+        let (code, out, messages) = run_both(&p, &[&file], &[]);
+        assert!(code != 0 && out.is_empty() && messages.contains("CALL 'MQSUB' in the mode \"ibm-mq\"") && !messages.contains(UNTOLD), "{call}: {messages}");
+    }
+}
+
+const UNTOLD: &str = "whose length or contents depend on the size of a pointer";
+
+fn with_structures(procedure: &str) -> String {
+    fixed(&format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. R.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 H PIC S9(9) BINARY.\n01 OD.\n    COPY CMQODV.\n01 PMO.\n    COPY CMQPMOV.\n\
+         01 MD.\n    COPY CMQMDV.\n01 EARLY.\n    05 FILLER PIC X(164).\n    05 P POINTER.\n01 B PIC X(4).\n01 W PIC X(8) VALUE 'MQOPEN'.\n01 CC PIC S9(9) BINARY.\n\
+         01 RC PIC S9(9) BINARY.\nPROCEDURE DIVISION.\n    DISPLAY 'BEFORE'\n    {procedure}\n    STOP RUN.\n"
+    ))
+}
+
+/// What does depend on the size of the pointers is refused before the run, as in every program (HRCDRHCDIR92): another use of
+/// the group, a copy of it, another argument, a pointer within version 1, and a CALL whose name is in an item. With what the message
+/// advises, `NOP64` or a platform, the program goes on.
+#[test]
+fn what_depends_on_the_size_of_a_structure_is_refused_q098100_q098650_hrcdrhcdir92() {
+    let p = Place::new("sizes");
+    p.write("in.toml", MQ);
+    for platform in ["unix", "windows"] {
+        p.write(&format!("{platform}.toml"), &format!("format = 1\nname = \"{platform}-mf\"\nextends = [\"MF\"]\nplatform = \"{platform}\"\n"));
+    }
+    let run = |options: &[&str]| shown(p.command(&[&["run", "--preprocess", "--dialect", "MF"][..], options, &["--input", "in.toml", "r.cbl"]].concat()).output().unwrap());
+    for (what, statement) in [
+        ("OD", "DISPLAY OD"),
+        ("OD", "MOVE OD TO B"),
+        ("OD", "DISPLAY LENGTH OF OD"),
+        ("OD", "CALL 'MQOPEN' USING H BY CONTENT OD BY REFERENCE H H CC RC"),
+        ("OD", "CALL 'MQPUT' USING H H OD PMO H B CC RC"),
+        ("PMO", "CALL 'MQOPEN' USING H PMO H H CC RC"),
+        ("EARLY", "CALL 'MQOPEN' USING H EARLY H H CC RC"),
+        ("OD", "CALL W USING H OD H H CC RC"),
+    ] {
+        p.write("r.cbl", &with_structures(&format!("{statement}\n    CALL 'MQSUB' USING H B H H CC RC")));
+        let (code, out, messages) = run(&[]);
+        assert!(code != 0 && out.is_empty() && messages.contains(&format!("not supported: {what}, {UNTOLD}")), "{statement}: {messages}");
+        assert!(messages.contains("give NOP64 for 4 bytes, or set `platform = 'windows'` or `'unix'`"), "{statement}: {messages}");
+        for advice in [["--directives", "NOP64"], ["--rules", "unix.toml"], ["--rules", "windows.toml"]] {
+            let (_, _, messages) = run(&advice);
+            assert!(messages.contains("CALL 'MQSUB' in the mode \"ibm-mq\"") && !messages.contains(UNTOLD), "{statement} {advice:?}: {messages}");
+        }
+    }
+}
+
+/// A program or an entry point of the run with the name of the call gets the whole group, so that the size of the pointers shows
+/// (HRCDRHCDIR92): refused before the run by run, compile and java. An answer of `[[calls]]` sets items by their names and
+/// needs no size.
+#[test]
+fn structures_for_a_program_of_the_run_are_refused_q101870_hrcdrhcdir92() {
+    let p = Place::new("own");
+    p.write("main.cbl", &with_structures("CALL 'MQOPEN' USING H OD H H CC RC"));
+    let of = |id: &str, entry: &str| {
+        fixed(&format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. {id}.\nDATA DIVISION.\nLINKAGE SECTION.\n01 H PIC S9(9) BINARY.\n01 X PIC X(168).\nPROCEDURE DIVISION USING H X.\n    GOBACK.\n{entry}"
+        ))
+    };
+    p.write("mqopen.cbl", &of("MQOPEN", ""));
+    p.write("entry.cbl", &of("OTHER", "    ENTRY 'MQOPEN'\n    GOBACK.\n"));
+    for called in ["mqopen.cbl", "entry.cbl"] {
+        let mut ways = vec![vec!["run"], vec!["java", "-o", "j"]];
+        let native = native::options();
+        match &native {
+            Ok(options) => ways.push(["compile", "-o", "h"].into_iter().chain(options.iter().map(|o| o.as_ref())).collect()),
+            Err(why) => eprintln!("Skipped: {why}."),
+        }
+        for way in ways {
+            let (code, out, messages) = shown(p.command(&way).args(["--preprocess", "--dialect", "MF", "main.cbl", called]).output().unwrap());
+            assert!(code != 0 && !out.contains("BEFORE") && messages.contains(&format!("OD, {UNTOLD}")), "{way:?} {called}: {out} {messages}");
+        }
+    }
+    p.write("in.toml", "format = 1\n[[calls]]\nprogram = \"MQOPEN\"\nsets = { \"MQOD-OBJECTNAME\" = \"Q1\" }\n");
+    p.write("main.cbl", &with_structures("CALL 'MQOPEN' USING H OD H H CC RC\n    DISPLAY MQOD-OBJECTNAME(1:3)"));
+    let (code, out, messages) = run_both(&p, &["main.cbl"], &[]);
+    assert_eq!((code, out.as_str()), (0, "BEFORE\nQ1 \n"), "{messages}");
+}
+
 const HELLO: &str = "IDENTIFICATION DIVISION.\nPROGRAM-ID. H.\nPROCEDURE DIVISION.\n    DISPLAY 'HELLO'\n    STOP RUN.\n";
 
 /// Without the feature mq, `[mq]` is refused before the program runs.

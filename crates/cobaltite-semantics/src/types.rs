@@ -13,7 +13,7 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_rules::{ItemKind, UsageSize};
+use cobaltite_rules::{ItemKind, StringOperands, UsageSize};
 
 use crate::calls::{varies, Form, Passing};
 use crate::picture::Category;
@@ -750,6 +750,7 @@ impl Checker<'_> {
                     continue;
                 }
                 "moveStatement" => self.move_statement(c),
+                "initializeStatement" => self.initialize(c),
                 "addStatement" | "subtractStatement" | "multiplyStatement" | "divideStatement" => self.arithmetic(c),
                 "computeStatement" => c.children_named("qualifiedDataName").iter().for_each(|to| self.result(to, true)),
                 "arithmeticExpression" => self.expression(c),
@@ -803,6 +804,55 @@ impl Checker<'_> {
         }
     }
 
+    /// [MF] REPLACING NUMERIC or NUMERIC-EDITED DATA BY a nonnumeric literal: a MOVE of it to each such item (HRLHLHPDF90B),
+    /// of which the same is told as of a MOVE (HRLHLHPDFA02). The items are those which the lowering takes.
+    fn initialize(&mut self, s: &Rc<Tree>) {
+        let Some(replacing) = s.child_named("replacing").filter(|_| self.settings().texts_are_integers()) else { return };
+        let of_category = |n: &Rc<Tree>| n.child_named("categoryName").map(|c| text_of(&c).to_uppercase());
+        let entries: Vec<_> = replacing
+            .children_named("entry")
+            .into_iter()
+            .filter_map(|e| {
+                let value = e.child_named("literal").or_else(|| e.child_named("identifier"))?;
+                let sent = self.nonnumeric(&value);
+                Some((of_category(&e)?, value, sent))
+            })
+            .collect();
+        let (by_value, fillers) = (s.child_named("toValue").and_then(|v| of_category(&v)), s.has_child("withFiller"));
+        let model = self.model;
+        for t in s.children_named("identifier") {
+            // A part is refused with REPLACING.
+            let Some((target, _)) = self.target(&t).filter(|_| first_below(&t, "referenceModifier").is_none()) else { continue };
+            let Definition::Item(first) = target.definition else { continue };
+            let program = &model.programs[target.program];
+            let mut waiting = vec![first];
+            while let Some(i) = waiting.pop() {
+                let item = &program.items[i];
+                if item.is_group() {
+                    waiting.extend(item.children.iter().rev().filter(|&&c| {
+                        let child = &program.items[c];
+                        child.redefines.is_none() && child.usage != Usage::Index && (child.name.is_some() || child.is_group() || fillers)
+                    }));
+                    continue;
+                }
+                let Some(kind) = kind(item) else { continue };
+                let category = match kind {
+                    Kind::Numeric(_) => "NUMERIC",
+                    Kind::NumericEdited => "NUMERIC-EDITED",
+                    _ => continue,
+                };
+                // The VALUE phrase comes first (HRLHLHPDF90B).
+                if item.value.is_some() && by_value.as_deref().is_some_and(|c| c == "ALL" || c == category) {
+                    continue;
+                }
+                let Some((_, at, Some(sent))) = entries.iter().find(|e| e.0 == category) else { continue };
+                let name = item.name.clone().unwrap_or_else(|| "FILLER".to_string());
+                let to = Operand { text: name.clone(), length: length(program, i, &kind), justified: item.justified, kind };
+                self.text_to_number_named(at, sent, &to, &name);
+            }
+        }
+    }
+
     fn settings(&self) -> &Settings {
         &self.model.programs[self.id].settings
     }
@@ -817,10 +867,15 @@ impl Checker<'_> {
 
     /// The nonnumeric literal which a MOVE sends, or that of a level 78 constant.
     fn nonnumeric_literal(&self, s: &Rc<Tree>) -> Option<Sent> {
-        if let Some(l) = s.child_named("literal") {
-            return self.characters(&l).map(|(text, is_all)| Sent { written: text_of(&l), text, is_all });
+        self.nonnumeric(&s.child_named("literal").or_else(|| s.child_named("sending")?.child_named("identifier"))?)
+    }
+
+    /// The nonnumeric literal which a node is, or that of the level 78 constant which it names.
+    fn nonnumeric(&self, node: &Rc<Tree>) -> Option<Sent> {
+        if node.is_node_named("literal") {
+            return self.characters(node).map(|(text, is_all)| Sent { written: text_of(node), text, is_all });
         }
-        let (value, entry) = self.constant(&s.child_named("sending")?.child_named("identifier")?)?;
+        let (value, entry) = self.constant(node)?;
         // Of a concatenation expression, whose parts are in its entry.
         let joined = first_below(entry, "literal").filter(|l| l.has_child("concatenatedLiteral"));
         let (text, is_all) = joined.map_or_else(|| characters_of(value, self.settings()), |l| self.characters(&l))?;
@@ -855,6 +910,16 @@ impl Checker<'_> {
     /// [MF] A nonnumeric literal which is moved to a number or a numeric-edited item, as the lowering has it
     /// ([`crate::texts_as_numbers`]). Whether something was reported.
     fn text_to_number(&mut self, at: &Rc<Tree>, sent: &Sent, to: &Operand) -> bool {
+        // As the lowering calls it.
+        let name = self.target(at).and_then(|(t, _)| match t.definition {
+            Definition::Item(i) => self.model.programs[t.program].items[i].name.clone(),
+            _ => None,
+        });
+        self.text_to_number_named(at, sent, to, &name.unwrap_or_else(|| to.text.to_uppercase()))
+    }
+
+    /// The same with the name of the item, told at the node `at`.
+    fn text_to_number_named(&mut self, at: &Rc<Tree>, sent: &Sent, to: &Operand, name: &str) -> bool {
         let to_kept = |n: &Numeric| {
             let is_cut = n.form == Form::Packed || n.native && n.digits > 0 && self.rules.run.cuts_comp_5_moves == Some(true);
             is_cut.then(|| n.digits.max(0) as u32)
@@ -867,17 +932,11 @@ impl Checker<'_> {
             },
             _ => return false,
         };
-        // As the lowering calls it.
-        let name = self.target(at).and_then(|(t, _)| match t.definition {
-            Definition::Item(i) => self.model.programs[t.program].items[i].name.clone(),
-            _ => None,
-        });
-        let name = name.unwrap_or_else(|| to.text.to_uppercase());
         let found = text_as_number(&sent.text, sent.is_all, false, receiver);
         let (id, text) = match found {
             TextAsNumber::Integer(..) => return false,
-            TextAsNumber::NoInteger => (ids::MOVES_NOT_INTEGER, not_an_integer(&sent.written, &name)),
-            _ => match refusal(found, &sent.written, &name, &self.rules.unspecified) {
+            TextAsNumber::NoInteger => (ids::MOVES_NOT_INTEGER, not_an_integer(&sent.written, name)),
+            _ => match refusal(found, &sent.written, name, &self.rules.unspecified) {
                 Some(text) => (ids::MOVES_LITERAL, text),
                 None => return false,
             },
@@ -940,7 +999,7 @@ impl Checker<'_> {
                     self.too_long(node, what, &"9".repeat(c.written), to);
                 }
             }
-            (Literal::Text(Some(t)) | Literal::Repeated(Some(t)), k) if k.is_calculable() && t.chars().all(|c| c.is_ascii_digit()) => {}
+            (Literal::Text(Some(t)) | Literal::Repeated(Some(t)), k) if k.is_calculable() && !t.is_empty() && t.chars().all(|c| c.is_ascii_digit()) => {}
             (Literal::Text(Some(_)) | Literal::Repeated(Some(_)) | Literal::Figurative, k) if k.is_calculable() => {
                 let text = format!("{what} is not a number, but it is moved to {}, which is {}", to.text, k.name());
                 self.report(Certainty::Remark, crate::remarks::NOT_A_NUMBER, node, text);
@@ -1386,6 +1445,7 @@ impl Checker<'_> {
             let [from, to] = sides.as_slice() else { continue };
             let length = |n: &Rc<Tree>| match self.sole(n) {
                 Sole::Item(o) => o.length,
+                Sole::Literal(Literal::Text(Some(t))) if t.is_empty() && self.rules.empty_literal_is_space == Some(true) => Some(EMPTY_LITERAL.len() as u64),
                 Sole::Literal(Literal::Text(Some(t))) => Some(t.len() as u64),
                 _ => None,
             };
@@ -1404,10 +1464,12 @@ impl Checker<'_> {
             match keyword_of(s, &n).as_str() {
                 "POINTER" => {
                     self.integer(&n);
-                    self.string_pointer(&n, receiver.as_ref(), "STRING", "HRLHLHPDFC07");
+                    let page = self.string_page(["HRLHLHPDFC07", "SC27-8713-03, p. 458", "X3.23-1985, VI-131, syntax rule 5", "RM/COBOL Language Reference 12, PDF p. 441"]);
+                    self.string_pointer(&n, receiver.as_ref(), "STRING", page);
                 }
                 "INTO" => {
                     self.string_receiver(&n);
+                    self.string_part(&n, "the target of STRING", ["X3.23-1985, VI-131, syntax rule 3", "RM/COBOL Language Reference 12, PDF p. 441"]);
                     receiver = Some(n);
                 }
                 _ => self.characters_of(&n),
@@ -1415,15 +1477,52 @@ impl Checker<'_> {
         }
     }
 
-    /// The operands of STRING and UNSTRING and the arguments of functions of characters are checked (`run.string-operands`).
+    /// Which operands of STRING and UNSTRING and arguments of functions of characters are errors (`run.string-operands`).
+    fn string_operands(&self) -> StringOperands {
+        self.rules.run.string_operands.unwrap_or(StringOperands::NotChecked)
+    }
+
     fn checks_operands(&self) -> bool {
-        self.rules.run.checks_string_operands == Some(true)
+        self.string_operands() != StringOperands::NotChecked
+    }
+
+    /// The page of the manual of the dialect: of Micro Focus, of the Language Reference of Enterprise COBOL 6.4, of COBOL 85 and
+    /// of the Language Reference of RM/COBOL 12.
+    fn string_page(&self, pages: [&'static str; 4]) -> &'static str {
+        pages[match self.string_operands() {
+            StringOperands::NotChecked | StringOperands::Checked => 0,
+            StringOperands::GroupsAllowed => 1,
+            StringOperands::NoParts => 2,
+            StringOperands::NoPartsAnyPointer => 3,
+        }]
+    }
+
+    /// [ISO] "Identifier-3 must not be reference modified" (STRING, X3.23-1985, VI-131, syntax rule 3), nor what UNSTRING takes apart
+    /// (VI-136, syntax rule 7); [RM] the same (Language Reference 12, PDF pp. 441, 448).
+    fn string_part(&mut self, node: &Rc<Tree>, what: &str, pages: [&'static str; 2]) {
+        let page = match self.string_operands() {
+            StringOperands::NoParts => pages[0],
+            StringOperands::NoPartsAnyPointer => pages[1],
+            _ => return,
+        };
+        // Not one in a subscript or in an argument of a function.
+        fn has_part(node: &Rc<Tree>) -> bool {
+            node.children().iter().any(|c| match c.name() {
+                Some("referenceModifier") => true,
+                Some("subscript" | "qualifiedSubscript" | "plainSubscript" | "function" | "functionWithoutKeyword") => false,
+                _ => c.is_node() && has_part(c),
+            })
+        }
+        if has_part(node) {
+            let text = format!("{} has a reference modification, which {what} cannot have ({page})", text_of(node));
+            self.report(Certainty::Sure, ids::STRING_PART, node, text);
+        }
     }
 
     /// [MF] "Identifier-3 must represent an elementary alphanumeric data item" (STRING, HRLHLHPDFC07): not a group. A part
     /// of a group is an elementary alphanumeric item (HRLHLHCLANU045F005), and a national group is as an elementary item.
     fn string_receiver(&mut self, node: &Rc<Tree>) {
-        if let Some(o) = self.operand(node).filter(|o| self.checks_operands() && o.kind == Kind::Group) {
+        if let Some(o) = self.operand(node).filter(|o| self.string_operands() == StringOperands::Checked && o.kind == Kind::Group) {
             let text = format!("{} is a group, but the target of STRING has to be an elementary alphanumeric item (HRLHLHPDFC07)", o.text);
             self.report(Certainty::Sure, ids::STRING_RECEIVER, node, text);
         }
@@ -1431,9 +1530,10 @@ impl Checker<'_> {
 
     /// [MF] The POINTER of STRING is "of sufficient size to contain a value equal to the size plus 1 of the area referenced by
     /// identifier-3" (HRLHLHPDFC07), that of UNSTRING "a value equal to 1 plus the size of the data item referenced by
-    /// identifier-1" (HRLHLHPDFC0B). Nothing is told where the size is not always the same.
+    /// identifier-1" (HRLHLHPDFC0B). [IBM] SC27-8713-03, pp. 458 and 466. [ISO] X3.23-1985, VI-131 and VI-136, syntax rule 5. [RM]
+    /// Language Reference 12, PDF p. 441, for STRING only. Nothing is told where the size is not always the same.
     fn string_pointer(&mut self, node: &Rc<Tree>, text: Option<&Rc<Tree>>, statement: &str, page: &str) {
-        if !self.checks_operands() {
+        if !self.checks_operands() || statement == "UNSTRING" && self.string_operands() == StringOperands::NoPartsAnyPointer {
             return;
         }
         let Some(all) = text.and_then(|t| self.operand(t)) else { return };
@@ -1491,33 +1591,43 @@ impl Checker<'_> {
         // What comes first is taken apart: an identifier, or in some dialects a literal.
         let from = s.children().into_iter().find(|c| c.is_node());
         let is_delimited = s.children().iter().any(|c| c.token().is_some_and(|t| t.text().eq_ignore_ascii_case("DELIMITED")));
+        if let Some(from) = &from {
+            self.string_part(from, "what UNSTRING takes apart", ["X3.23-1985, VI-136, syntax rule 7", "RM/COBOL Language Reference 12, PDF p. 448"]);
+        }
         for n in s.children_named("identifier") {
             let word = keyword_of(s, &n);
             if matches!(word.as_str(), "POINTER" | "COUNT") {
                 self.integer(&n);
             }
             if word == "POINTER" {
-                self.string_pointer(&n, from.as_ref(), "UNSTRING", "HRLHLHPDFC0B");
+                let page = self.string_page(["HRLHLHPDFC0B", "SC27-8713-03, p. 466", "X3.23-1985, VI-136, syntax rule 5", ""]);
+                self.string_pointer(&n, from.as_ref(), "UNSTRING", page);
             }
             // [MF] "The DELIMITER IN phrase and the COUNT IN phrase can be specified only if the DELIMITED BY phrase is specified."
+            // [IBM] SC27-8713-03, p. 467; [ISO] X3.23-1985, VI-136, syntax rule 6; [RM] Language Reference 12, PDF p. 448.
             if matches!(word.as_str(), "DELIMITER" | "COUNT") && !is_delimited && self.checks_operands() {
-                let text = format!("{word} IN {} is in an UNSTRING without DELIMITED BY, which it needs (HRLHLHPDFC0B)", text_of(&n));
+                let page = self.string_page(["HRLHLHPDFC0B", "SC27-8713-03, p. 467", "X3.23-1985, VI-136, syntax rule 6", "RM/COBOL Language Reference 12, PDF p. 448"]);
+                let text = format!("{word} IN {} is in an UNSTRING without DELIMITED BY, which it needs ({page})", text_of(&n));
                 self.report(Certainty::Sure, ids::STRING_DELIMITED, &n, text);
             }
         }
     }
 
     /// [MF] The argument of these functions is alphabetic, alphanumeric or national, so not a number: REVERSE (HRLHLHPDF71A),
-    /// UPPER-CASE (HRLHLHPDF71H), LOWER-CASE (HRLHLHPDF70S) and TRIM (GUID-9DE0BF67).
+    /// UPPER-CASE (HRLHLHPDF71H), LOWER-CASE (HRLHLHPDF70S) and TRIM (GUID-9DE0BF67). [IBM] SC27-8713-03, pp. 627, 663, 589 and 657.
+    /// [ISO] X3.23a-1989, A-67 and A-51, and for UPPER-CASE the draft of 2010, 15.90.2; COBOL 85 has no TRIM. RM/COBOL has no functions.
     fn function(&mut self, f: &Rc<Tree>) {
         let Some(name) = first_below(f, "functionName").map(|n| name_of(&n)).filter(|_| self.checks_operands()) else { return };
-        let page = match name.as_str() {
-            "REVERSE" => "HRLHLHPDF71A",
-            "UPPER-CASE" => "HRLHLHPDF71H",
-            "LOWER-CASE" => "HRLHLHPDF70S",
-            "TRIM" => "GUID-9DE0BF67",
+        let page = self.string_page(match name.as_str() {
+            "REVERSE" => ["HRLHLHPDF71A", "SC27-8713-03, p. 627", "X3.23a-1989, A-67", ""],
+            "UPPER-CASE" => ["HRLHLHPDF71H", "SC27-8713-03, p. 663", "ISO/IEC FCD 1989:20xx of 2010, 15.90.2", ""],
+            "LOWER-CASE" => ["HRLHLHPDF70S", "SC27-8713-03, p. 589", "X3.23a-1989, A-51", ""],
+            "TRIM" => ["GUID-9DE0BF67", "SC27-8713-03, p. 657", "", ""],
             _ => return,
-        };
+        });
+        if page.is_empty() {
+            return;
+        }
         if self.is_own_function(f, &name) {
             return;
         }

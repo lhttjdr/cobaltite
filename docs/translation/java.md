@@ -281,8 +281,8 @@ with why; nothing is made up in its place.
       than 16383 bytes, whose hexadecimal characters a VARCHAR2 of PL/SQL does not hold, the bytes after them go and
       come in a second table, by `UTL_RAW.CONCAT` (GUID-D193E419) and `UTL_RAW.SUBSTR` (GUID-B10F57A2,
       `blocktable-long`);
-    - the local table has elements of 16000 bytes (8000 characters of two bytes), or 32766 where they need more,
-      as `run` binds them; the table may be in the block more than once, and a block which uses it whole,
+    - the local table has elements of 16000 bytes (8000 characters of two bytes), or 32767 where they need more,
+      as `run` binds them (the byte 32767 comes in a third table); the table may be in the block more than once, and a block which uses it whole,
       not by its elements, `:k(i)`, or its methods, `:k.COUNT`, is refused before it runs, as the local table is of
       a type of its own, not that of a parameter (`blocktable-whole.java.out`).
   - A CHARF host variable (the default PICX) in a block is at any database a variable `CHAR(n BYTE)` of the wrap, and a host table of CHARF a
@@ -299,8 +299,9 @@ with why; nothing is made up in its place.
       but Oracle drops the character from a CHAR variable (`a_charf_which_ends_with_an_incomplete_character_in_a_block_guid_c6e97cc3`). A host variable
       which the block only reads is then a parameter `IN CHAR` of the block, which keeps the character and is compared blank-padded. One to which the block may
       give a value, and an element of a host table which goes in, is refused before the block runs;
-    - refused before the block runs: a host table of CHARF as a whole, and one of `EXEC SQL VAR` STRING or CHARZ
-      (`host_tables_of_char_which_java_refuses_in_a_block_guid_f737a34f`). Refused before a CALL: a
+    - refused before the block runs: a host table of CHARF as a whole, and one of `EXEC SQL VAR` CHARZ or LONG
+      (`host_tables_of_char_which_java_refuses_in_a_block_guid_f737a34f`). One of STRING, VARCHAR or LONG VARCHAR as a whole is refused with
+      NLS_LANG and the database in JA16SJIS (`host_tables_of_string_varchar_and_charz_in_a_block_6_11`). Refused before a CALL: a
       CHARF host variable to which it may give a value, as CALL has no variable of its own and JDBC no CHAR bind of a size in bytes
       (`a_longer_value_by_call_usq051`, `binds_a_block_may_give_values_in_java_guid_edb24807`).
   - A host table of texts or numbers which the driver can bind is a local table too, whose elements the driver gives and gets as they are, where
@@ -365,6 +366,9 @@ with why; nothing is made up in its place.
       (measured with Oracle Free 23.26.4);
     - after NOT FOUND no FETCH_ROWS is sent, as DBMS_SQL then raises ORA-01002 (measured with Oracle Free 23.26.4);
       CLOSE sends CLOSE_CURSOR;
+    - DBMS_SQL does not tell of NULLs which a group function left out: SQLWARN2 of a query with a group function is
+      then the point `USQ115` ([flags which are not known](../using/input/sqlca.md#flags-which-are-not-known); test
+      `flags_of_rows_which_java_gets_through_dbms_sql_8_9_usq115`);
     - a cursor variable which is closed (`curvar-shared`), or which a block opens again after COMMIT WORK, which leaves
       it open in the database (`curvar-commit`), loses its rows; the statement of the block which opened it, whose
       REF CURSORs other cursor variables may still read, is closed only when none does.
@@ -416,7 +420,7 @@ with why; nothing is made up in its place.
     - `tests/oracle/samecharset-clob.cbl` and `samecharset-lobread.cbl`: a CLOB with U+FFFD, refused in Java only;
     - `tests/oracle/samecharset-bytes-picn.cbl`: into PIC N, in the national character set, X'FF' as U+FFFD, as Oracle
       converts it, the same in all three;
-    - `tests/oracle-refused/samecharset-number.cbl`: into a number, refused in all three.
+    - `tests/oracle/samecharset-number.cbl`: into a number, SQLCODE -3400 in all three.
 
 **A block of PL/SQL is sent inside one of the runtime's own.** JDBC cannot bind a placeholder which is in the
 block more than once (ORA-17041 by index, ORA-01006 when each one is bound), and gives back NULL for a bind
@@ -707,6 +711,7 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
   - On UNIX the system keeps the low 8 bits: 300 becomes 44.
   - The tests write the code after what a program displays, where it is not 0 (`with_code` of `tests/common/mod.rs`), so each comparison
     with the interpreter compares it. The cases are in `design/cases/calls.tsv`.
+- **Long texts** are `String.join` of several constants, as a constant of Java has at most 65535 bytes: a long `EXEC SQL` statement or block of PL/SQL, a `VALUE`, the literals of a `DISPLAY` or `STRING`, also with items between them. Tests: `statements_longer_than_a_constant_of_java_6_6`, `texts_longer_than_a_constant_of_java` and `literals_with_items_between_them_longer_than_a_constant_of_java`.
 - **STOP with a literal** is `Cobol.pause(text)`: it shows the text and waits for a line of the standard input, as
   the interpreter does (IBM SC27-8713-03, p. 457: the literal goes to the operator, and the program goes on after
   the operator). With a description of the input (`COBALTITE_INPUT`) it goes on at once, as there with one
@@ -1109,7 +1114,7 @@ Where the interpreter gives an address (`crates/cobaltite-interp/src`), and wher
 | A parameter whose address the program uses, when it starts | `tell_addresses` in `pointers.rs` | `tell_addresses` in `calls.rs`: `pointTo` before `run()` |
 | `GIVING ADDRESS OF` of `GOBACK` and `EXIT PROGRAM` (Micro Focus) | `address` | `give_back` in `calls.rs` |
 | `ALLOCATE` | `new_storage` in `pointers.rs` | `Cobol.Addresses.allocate` from `allocate` in `pointers.rs` |
-| `SET ... TO ENTRY`, `ADDRESS OF` a program | `address_of_program` in `pointers.rs` | `Cobol.Addresses.ofProgram` from `program_address` in `calls.rs` |
+| `SET ... TO ENTRY`, `ADDRESS OF` a program | `address_of_program` in `pointers.rs` | `Cobol.Addresses.ofProgram`, `ofEntry` for an entry point, from `program_address` in `calls.rs` |
 | `CALL "SQLADR"` of Pro*COBOL | `sql.rs` | `sqllib` in `sql.rs`: `Cobol.address` of the argument, for `CobolSql.sqllib` |
 | `EXEC CICS ADDRESS`, `GETMAIN`, `DFHCOMMAREA` | `cics.rs` | ✘ Java has no `EXEC CICS` |
 | The PCB of DL/I | `dli.rs` | ✘ Java has no `EXEC DLI` |
@@ -1227,9 +1232,9 @@ Where the interpreter gives an address (`crates/cobaltite-interp/src`), and wher
   before only clears the target, or the counter of `INSPECT TALLYING`, the
   statement sets it itself (`take_clearing`). Where a later item, a delimiter or the
   pointer can be in the target, `Cobol.Stringing` puts one item there after the other, as the
-  interpreter (`string_by_items`); no page tells what is right there. It is refused where a subscript, a
-  length or an argument of a function is in the target by its name.
-- **UNSTRING** takes its pieces from an object, `Cobol.Pieces`. **INSPECT** uses
+  interpreter (`string_by_items`); no page tells what is right there. For GnuCOBOL, which
+  evaluates them in turn, it is refused where a subscript, a length or an argument of a function is in the target by its name.
+- **UNSTRING** takes its pieces from an object, `Cobol.Pieces`. Subscripts which the statement evaluates once are local variables before it. **INSPECT** uses
   `String.replace`, `Cobol.count` and the like where no phrase takes something
   away from another one, and otherwise `Cobol.tally` and `Cobol.replacing`.
 - **INSPECT** counts in a number with a sign its digits without the sign, as the interpreter does
@@ -1301,8 +1306,9 @@ Where the interpreter gives an address (`crates/cobaltite-interp/src`), and wher
   as long as the clause, as the storage of the interpreter is, and its bytes after the first record start as the
   interpreter has them. Where all records have the length of the clause (for IBM, and Micro Focus with `RECMODE"F"`),
   `WRITE` and `REWRITE` of a shorter one give the file all of the area. A `SORT` file with it is still refused.
-- **`EXTERNAL`** records are areas whose storage `Cobol.external(record, name, size, program, canBeShorter)` gives:
-  the first program makes it, with bytes 0, and the others get the same, as long as the size allows it. A program
+- **`EXTERNAL`** records are areas whose storage `Cobol.external(record, name, size, byteAtFirst, program, canBeShorter, nulls...)` gives:
+  the first program makes it, for Micro Focus with the byte of its `DEFAULTBYTE` everywhere but in object references, which are null
+  (`nulls` has the place and size of each), otherwise with bytes 0, and the others get the same, as long as the size allows it. A program
   which describes it longer, or shorter where the rules do not allow that, ends the run with the message of the
   interpreter (`the EXTERNAL record 共有 has 6 bytes in 副, but 4 bytes in the program before`) when it is first
   called, before anything of it is done: its object is made then, in the initializer of its class, and `main`
@@ -1310,9 +1316,9 @@ Where the interpreter gives an address (`crates/cobaltite-interp/src`), and wher
   which was not called yet does nothing, as in the interpreter, and does not touch its class (`Cobol.isLoaded`). An
   `EXTERNAL` file is one `CobolFile`, which `CobolFile.external(name, () -> ...)` makes for the first program;
   each program still sets its own `FILE STATUS` and has its own declaratives.
-- **`LINAGE`**: before each `OPEN` and `WRITE` the file gets the values the clause has then, `f.paged(lines, footing,
-  top, bottom)`, and keeps the page and `LINAGE-COUNTER` (`f.linageCounter()`) itself, as `write_on_page` of the
-  runtime does. `WRITE` with `END-OF-PAGE` asks `f.isAtEndOfPage()` after it, and `NOT END-OF-PAGE` comes after
+- **`LINAGE`**: before each `OPEN` the file gets the values the clause has then, `f.paged(lines, footing, top, bottom)`,
+  and before a `WRITE` only if that goes to the next page, `if (f.turnsPage(1)) { f.paged(...); }`. It keeps the page
+  and `LINAGE-COUNTER` (`f.linageCounter()`) itself, as `write_on_page` of the runtime does. `WRITE` with `END-OF-PAGE` asks `f.isAtEndOfPage()` after it, and `NOT END-OF-PAGE` comes after
   a `WRITE` without an error which did not reach it.
 - **Declaratives** for errors of files are fields of the class `CobolFile.Declarative`, which perform their section.
   A statement tells the file which ones the program has for it, `f.declaring(errors).openInput()`, and
@@ -1322,6 +1328,8 @@ Where the interpreter gives an address (`crates/cobaltite-interp/src`), and wher
   A `USE GLOBAL` one of a program around the one of the file is the field of that program's class, which is
   around the class of this one: `Outer.this.errUse`. For all dialects but Micro Focus it is `Outer.this.errUse.apart()`,
   which has the PERFORMs and the counts of `TIMES` of its own.
+  With Micro Focus `SORT` and `MERGE` ask `f.declare()` for each file of `USING` and `GIVING` too, and
+  `CobolSort.goOn` tells whether the statement goes on when the procedure comes back (`UFI043`).
 - **SORT** is a `CobolSort` (`sorting.rs`), a list in memory. Each key is a
   comparator which takes its part out of the text of the record. A zoned number is read as the interpreter reads it
   (`Cobol.fromZoned`), also where its characters are not digits: by the rule `run.invalid-zoned`, for GnuCOBOL by the

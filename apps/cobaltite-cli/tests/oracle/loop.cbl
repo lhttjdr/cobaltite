@@ -122,7 +122,8 @@
              PERFORM SHOW-CODE
            END-PERFORM.
            EXEC SQL CLOSE C2 END-EXEC.
-      * NEXTVAL is only for the rows which are fetched.
+      * NEXTVAL is only for the rows which are fetched: the first by
+      * OPEN, and two by the second FETCH, by PREFETCH=1, the default.
            EXEC SQL DECLARE C3 CURSOR FOR SELECT CBL_SEQ.NEXTVAL
              FROM CBL_EMP END-EXEC.
            EXEC SQL OPEN C3 END-EXEC.

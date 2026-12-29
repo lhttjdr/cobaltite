@@ -11,9 +11,11 @@ use cobaltite_core::data::DialectUse;
 use cobaltite_core::grammar::Grammars;
 use cobaltite_core::sources::{Source, Unseen};
 use cobaltite_core::trees::Tree;
+use cobaltite_grammars::dialects::OperandRules;
 use cobaltite_core::{Data, Tag};
 
-use super::replacing::all_phrases_from;
+use super::places::Places;
+use super::replacing::{all_phrases_from, refused_operand, PhrasesOf};
 use super::statement::{self, Line};
 use super::Problem;
 
@@ -37,6 +39,11 @@ pub struct Replace {
     after_exec: bool,
     /// Between EXEC SQL and END-EXEC, where REPLACE is a word of SQL: CREATE OR REPLACE, or the function.
     in_sql: bool,
+    /// For Micro Focus: where comment-entries are, in which REPLACE is a word of the comment, and where programs end, up to which it
+    /// holds (HRLHLHCOMP03).
+    places: Option<Places>,
+    /// Whose rules about the operands count.
+    operand_rules: Option<OperandRules>,
 }
 
 impl Replace {
@@ -57,7 +64,19 @@ impl Replace {
             problems: Vec::new(),
             after_exec: false,
             in_sql: false,
+            places: None,
+            operand_rules: None,
         }
+    }
+
+    /// With the rules of Micro Focus: for text-words, for comment-entries, and for the end of REPLACE.
+    pub fn of_micro_focus(self, is: bool) -> Replace {
+        Replace { places: is.then(Places::default), ..self }
+    }
+
+    /// Whose rules about the operands count.
+    pub fn with_operand_rules(self, operand_rules: Option<OperandRules>) -> Replace {
+        Replace { operand_rules, ..self }
     }
 
     /// The codes of the files of the parse, which its phrases compare.
@@ -100,10 +119,13 @@ impl Replace {
 
             let replace =
                 statement::parse_statement(&self.grammars, self.grammar, "replaceStatement", &replace_statement, false, &mut self.dialect_uses);
-            let handled = replace.is_some_and(|r| self.handle_replace_statement(r, &mut line));
+            // An operand which the dialect does not allow.
+            let refused = replace.as_ref().zip(self.operand_rules).and_then(|(r, rules)| refused_operand(&statement::replacement_instructions(r), PhrasesOf::Replace, rules));
+            let handled = refused.is_none() && replace.is_some_and(|r| self.handle_replace_statement(r, &mut line));
             if !handled {
                 // (Java dropped the statement.)
-                self.problems.push(Problem::of_data(format!("Could not parse {}", statement::text(&replace_statement)), &replace_statement));
+                let why = refused.map_or_else(|| format!("Could not parse {}", statement::text(&replace_statement)), |why| format!("not supported: REPLACE {why}"));
+                self.problems.push(Problem::of_data(why, &replace_statement));
                 self.pending.extend(replace_statement);
                 self.pending.extend(line);
                 return self.pending.pop_front();
@@ -117,7 +139,8 @@ impl Replace {
         let mut can_start_replace_here = true;
         while let Some(d) = line.front() {
             if let Data::Token(t) = d {
-                if can_start_replace_here && !self.in_sql && !t.has_tag(Tag::COMMENT) && eq_ignore_case(t.text(), "replace") && statement::is_space(line, 1) {
+                let in_comment_entry = self.places.as_ref().is_some_and(|p| p.in_comment_entry(t));
+                if can_start_replace_here && !in_comment_entry && !self.in_sql && !t.has_tag(Tag::COMMENT) && eq_ignore_case(t.text(), "replace") && statement::is_space(line, 1) {
                     return;
                 }
                 can_start_replace_here = statement::is_blank_text(t.text());
@@ -127,7 +150,16 @@ impl Replace {
                 }
             }
             let d = line.pop_front().unwrap();
+            let mut ended = false;
+            if let (Some(places), Data::Token(t)) = (&mut self.places, &d) {
+                places.see(t);
+                ended = places.unit_ended();
+            }
             self.pending.push_back(d);
+            // REPLACE holds until the next one, or the end of the compilation unit (HRLHLHCOMP03).
+            if ended && !self.handled.is_empty() {
+                self.pending.push_back(Data::from(ReplacementData::new(false, true, Rc::new(Vec::new()))));
+            }
         }
     }
 
@@ -138,7 +170,7 @@ impl Replace {
         } else if replace.has_child("replacing") {
             let also = replace.descendant(&["replacing", "also"]).is_some();
             let instructions = statement::replacement_instructions(&replace);
-            ReplacementData::new(true, !also, all_phrases_from(&instructions, self.debugging_lines, &self.codes))
+            ReplacementData::new(true, !also, all_phrases_from(&instructions, self.debugging_lines, &self.codes, self.places.is_some()))
         } else {
             // Something strange is afoot, like someone messing with the
             // grammar.

@@ -1,0 +1,148 @@
+program	message
+gc/dfl325	not supported: START F1 FIRST
+ibm/dfl052	not supported: EXEC CICS CONVERSE
+ibm/dfl053	not supported: EXEC CICS INQUIRE
+ibm/dfl054	not supported: the option ENTRY of EXEC CICS LOAD
+ibm/dfl056	not supported: EXEC CICS GET COUNTER
+ibm/dfl059	not supported: EXEC CICS STARTBROWSE
+ibm/dfl060	not supported: EXEC CICS GETNEXT
+ibm/dfl061	not supported: EXEC CICS WAIT
+ibm/dfl062	not supported: EXEC CICS VERIFY
+ibm/dfl101	not supported: EXEC CICS INQUIRE
+ibm/dfl106	not supported: EXEC CICS POST
+ibm/dfl107	not supported: EXEC CICS COLLECT
+ibm/dfl405	not supported: EXEC CICS BIF
+ibm/dfl406	not supported: EXEC CICS BIF
+ibm/dfl421	not supported: EXEC CICS INQUIRE
+ibm/dfl445	there is no section or paragraph NOWHERE
+ibm/dfl450	not supported: EXEC CICS DUMP
+ibm/dfl451	not supported: the option DSIDERR of EXEC CICS HANDLE CONDIT
+ibm/dfl452	not supported: the option DSIDERR of EXEC CICS HANDLE CONDIT
+ibm/dfl454	not supported: the option NOSUCH of EXEC CICS HANDLE CONDITI
+ibm/dfl455	there is no section or paragraph B
+ibm/dfl571	not supported: DFHEIBLK as a whole, other than as an argumen
+ibm/dfl646	not supported: TALLY here
+ibm/dfl683	not supported: TALLY here
+ibm/dfl687	not supported: SORT-CONTROL here
+ibm/dfl688	not supported: SORT-CONTROL here
+ibm/dfl689	not supported: SORT-CORE-SIZE here
+ibm/dfl712	not supported: EXEC CICS INQUIRE
+ibm/dfl786	not supported: EXEC CICS POST
+mf/dfl122	1 characters cannot be replaced by 4
+mf/dfl136	not supported: TRANSFORM X FROM Y TO Z
+mf/dfl138	not supported: A after GIVING as the status of the run, as i
+mf/dfl215	not supported: TRY MOVE 1 TO A CATCH EX MOVE 2 TO A END-TRY
+mf/dfl216	not supported: ENTRY with a calling convention, USING, or RE
+mf/dfl274	not supported: SK = K1 K2
+mf/dfl275	SK is not in all records of S1
+mf/dfl278	not supported: reading a file with LINAGE
+mf/dfl286	not supported: COPY "dfl286.cpy" REPLACING ==:V:== BY ==X==.
+mf/dfl290	not supported: the records of F1 are longer than those of S1
+mf/dfl294	not supported: the records of F1 are longer than those of S1
+mf/dfl295	not supported: the records of F1 are longer than those of S1
+mf/dfl296	not supported: the records of F1 are longer than those of S1
+mf/dfl297	NOFILE is not defined
+mf/dfl298	RA is ambiguous: it has 2 definitions
+mf/dfl299	not supported: SK = K1 K2
+mf/dfl326	not supported: DELETE FILE F1
+mf/dfl327	not supported: the records of F1 are longer than those of S1
+mf/dfl328	not supported: the records of F1 are longer than those of S1
+mf/dfl329	not supported: the records of F1 are longer than those of S1
+mf/dfl330	NOREP is not defined
+mf/dfl359	not supported: INVOKE OB "m" USING T1(I) BY REFERENCE ADDRES
+mf/dfl368	not supported: LP, as it does not have storage of its own, n
+mf/dfl390	not supported: GP, whose length or contents depend on the si
+mf/dfl403	DFL403 is not a class in the CLASS-CONTROL paragraph
+mf/dfl430	not supported: F1, the storage at the address in a pointer,
+mf/dfl437	not supported: DISPLAY without UPON with OUTDD"SYSOUT 121 R"
+mf/dfl457	not supported: DATA(1:4) AT P1, the bytes at the address in
+mf/dfl458	not supported: P1::F1, as the TYPEDEF of P1 is of a program
+mf/dfl460	not supported: the option FDCLEAR"2", as the manual does not
+mf/dfl461	not supported: the option FDCLEAR"3", as the manual does not
+mf/dfl488	DFL488 is not a class in the CLASS-CONTROL paragraph
+mf/dfl504	not supported: WITH DATA of DFL504 with DFL512, whose source
+mf/dfl505	DFL505 is not a class in the CLASS-CONTROL paragraph
+mf/dfl506	DFL506 is not a class in the CLASS-CONTROL paragraph
+mf/dfl509	not supported: the WORKING-STORAGE of a method without OOCTR
+mf/dfl511	DFL511 is not a class in the CLASS-CONTROL paragraph
+mf/dfl513	DFL513 is not a class in the CLASS-CONTROL paragraph
+mf/dfl514	not supported: WITH DATA of DFL514 with GONE1, whose source
+mf/dfl515	not supported: WITH DATA of DFL515 with GONE1, whose source
+mf/dfl516	not supported: SELF::Pr1
+mf/dfl517	DFL517 is not a class in the CLASS-CONTROL paragraph
+mf/dfl518	DFL518 is not a class in the CLASS-CONTROL paragraph
+mf/dfl519	DFL519 is not a class in the CLASS-CONTROL paragraph
+mf/dfl522	not supported: DFL522 is RECURSIVE without a LOCAL-STORAGE S
+mf/dfl523	DFL523 is not a class in the CLASS-CONTROL paragraph
+mf/dfl524	DFL524 is not a class in the CLASS-CONTROL paragraph
+mf/dfl525	DFL525 is not a class in the CLASS-CONTROL paragraph
+mf/dfl526	DFL526 is not a class in the CLASS-CONTROL paragraph
+mf/dfl527	DFL527 is not a class in the CLASS-CONTROL paragraph
+mf/dfl528	DFL528 is not a class in the CLASS-CONTROL paragraph
+mf/dfl529	DFL529 is not a class in the CLASS-CONTROL paragraph
+mf/dfl530	DFL530 is not a class in the CLASS-CONTROL paragraph
+mf/dfl531	DFL531 is not a class in the CLASS-CONTROL paragraph
+mf/dfl532	DFL532 is not a class in the CLASS-CONTROL paragraph
+mf/dfl533	DFL533 is not a class in the CLASS-CONTROL paragraph
+mf/dfl534	DFL534 is not a class in the CLASS-CONTROL paragraph
+mf/dfl535	DFL535 is not a class in the CLASS-CONTROL paragraph
+mf/dfl536	DFL536 is not a class in the CLASS-CONTROL paragraph
+mf/dfl537	DFL537 is not a class in the CLASS-CONTROL paragraph
+mf/dfl538	DFL538 is not a class in the CLASS-CONTROL paragraph
+mf/dfl540	DFL540 is not a class in the CLASS-CONTROL paragraph
+mf/dfl541	not supported: WITH DATA of DFL541 with GONE1, whose source
+mf/dfl542	DFL542 is not a class in the CLASS-CONTROL paragraph
+mf/dfl543	DFL543 is not a class in the CLASS-CONTROL paragraph
+mf/dfl544	DFL544 is not a class in the CLASS-CONTROL paragraph
+mf/dfl545	DFL545 is not a class in the CLASS-CONTROL paragraph
+mf/dfl547	DFL547 is not a class in the CLASS-CONTROL paragraph
+mf/dfl548	DFL548 is not a class in the CLASS-CONTROL paragraph
+mf/dfl549	DFL549 is not a class in the CLASS-CONTROL paragraph
+mf/dfl550	DFL550 is not a class in the CLASS-CONTROL paragraph
+mf/dfl551	DFL551 is not a class in the CLASS-CONTROL paragraph
+mf/dfl552	DFL552 is not a class in the CLASS-CONTROL paragraph
+mf/dfl553	DFL553 is not a class in the CLASS-CONTROL paragraph
+mf/dfl554	DFL554 is not a class in the CLASS-CONTROL paragraph
+mf/dfl555	not supported: INVOKE SELF::"take"(N)
+mf/dfl558	not supported: RATE here
+mf/dfl559	DFL559 is not a class in the CLASS-CONTROL paragraph
+mf/dfl560	BASE560 is not a class in the CLASS-CONTROL paragraph
+mf/dfl561	DFL561 is not a class in the CLASS-CONTROL paragraph
+mf/dfl562	not supported: DFL562 is not a program
+mf/dfl563	DFL563 is not a class in the CLASS-CONTROL paragraph
+mf/dfl564	DFL564 is not a class in the CLASS-CONTROL paragraph
+mf/dfl565	DFL565 is not a class in the CLASS-CONTROL paragraph
+mf/dfl566	BASE566 is not a class in the CLASS-CONTROL paragraph
+mf/dfl567	BASE567 is not a class in the CLASS-CONTROL paragraph
+mf/dfl568	DFL568 is not a class in the CLASS-CONTROL paragraph
+mf/dfl569	DFL569 is not a class in the CLASS-CONTROL paragraph
+mf/dfl570	not supported: N, which belongs to another program
+mf/dfl575	BASE575 is not a class in the CLASS-CONTROL paragraph
+mf/dfl580	not supported: STATIC of L in local storage, of which each c
+mf/dfl597	not supported: CALL-CONVENTION 4 IS KEEPS, as of the call co
+mf/dfl598	not supported: RETURN-CODE as an argument BY REFERENCE, as a
+mf/dfl631	CS has to have 3 bytes
+mf/dfl632	CS has to have 3 bytes
+mf/dfl645	not supported: TALLY here
+mf/dfl650	not supported: TIME-OF-DAY here
+mf/dfl651	only a report with PAGE LIMIT can have numbers of lines
+mf/dfl667	this compiler does not have the communication module of COBOL 85
+mf/dfl668	this compiler does not have the communication module of COBOL 85
+mf/dfl669	this compiler does not have the communication module of COBOL 85
+mf/dfl670	this compiler does not have the communication module of COBOL 85
+mf/dfl671	this compiler does not have the communication module of COBOL 85
+mf/dfl672	this compiler does not have the communication module of COBOL 85
+mf/dfl682	there is no rule for run.sort.sort-return
+mf/dfl690	not supported: SORT-CORE-SIZE here
+mf/dfl691	not supported: XML-NTEXT
+mf/dfl778	this compiler does not have the communication module of COBOL 85
+mf/dfl779	this compiler does not have the communication module of COBOL 85
+mf/dfl780	this compiler does not have the communication module of COBOL 85
+mf/dfl781	this compiler does not have the communication module of COBOL 85
+mf/dfl782	this compiler does not have the communication module of COBOL 85
+mf/dfl783	this compiler does not have the communication module of COBOL 85
+mf/dfl784	this compiler does not have the communication module of COBOL 85
+mf/dfl788	this compiler does not have the communication module of COBOL 85
+mf/dfl789	this compiler does not have the communication module of COBOL 85
+rm/dfl600	it is not known how RM executes this: there is no rule for r
+rm/dfl601	it is not known how RM executes this: there is no rule for r

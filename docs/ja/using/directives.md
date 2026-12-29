@@ -10,6 +10,8 @@
 - [`FDCLEAR` での `WRITE` の後のレコード](#fdclear-での-write-の後のレコード)
 - [単独の行にある `READY TRACE.`](#単独の行にある-ready-tracereset-traceenter) で終わる `IF`
 
+[`$IF` と `>>IF` の条件](#if-と-if-の条件)についても説明します。マニュアルのとおりの分岐を取るか、拒否します。
+
 関連：[指令の効果](../dialects/compatibility/option-effects.md) · [バージョンごとの違い](../dialects/dialect-versions.md) · [Micro Focus の指令](input/README.md#micro-focus-の指令) · [文書の目次](../README.md#文書の目次)
 
 **プログラムは実行の前に拒否され、何も実行されません。** コード [`UDI007`](#dbcs-のない-pic-n-と-pic-g)、[`UDI073` または `UDI074`](#後のバージョンで加わった値) の付いたメッセージは受け入れることができ、プログラムは警告付きで実行されます。[`INDD` と `OUTDD`](#メインフレーム方言) のファイルの `UDI030`、`UDI078`、`UDI079` も受け入れることができ、このうち後の 2 つはプログラムの実行中に初めて出ます。ほかの場合は、`--unspecified` のどのレベルでも受け入れられません。マニュアルに定めがあるか、結果を述べたページがないか（[メインフレーム方言](#メインフレーム方言)）、使うファイルを利用者が選ぶもの（[複数のフォルダ](#複数のフォルダがある-cobdir)、[バージョン](#cobol-dir-and-cobopt-by-version)、[`directives.mf`](#directives-mf)）だからです。
@@ -57,6 +59,12 @@
 | `not supported: the option …, which is not before a program: its page lets it be in any $SET …` | ここでは `CASE`、`FLAG`、`FLAGAS`、`SAA`、`OOCTRL`、`P64` はプログラム全体で一つの値 | プログラム全体のためのものなら、[プログラムの前で設定する](#プログラムの途中の指令) |
 | `not supported: …, a COMP-6 item of 11 digits or more with COMP-6"1" …` | そのような項目の前には空のバイトがあり、表やファイルのレコードで、またはその項目がほかの種類の項目を再定義するときに、それを数えるかを述べるページがない | データがパック 10 進数なら `COMP-6"1"` を外す。そうでなければ項目を集団に入れる：`05 T OCCURS 2.` とその中の `10 A PIC 9(11) COMP-6.` |
 | `not supported: …, with SYNCHRONIZED and MFSYNC"4", as its page has only the boundaries of items of 2, 4 and 8 bytes …` | `SYNC` のある項目が 3 バイトなど別の大きさである | 項目を 2、4、8 バイトにするか、`SYNC` を外す。`NOMFSYNC` はすべての項目に同じ効果がある |
+| `not supported: …, with SYNCHRONIZED and ACUSYNC, … (UDI081 …` | `ACUSYNC` では、8 バイトを超える項目の境界も、`MFSYNC` の値がより小さいときの境界も、その境界の上にない項目を再定義するときの場所も、述べるページがない | [`MFSYNC"8"` を書くか、埋め草を項目として書く](#acusync-での-sync) |
+| `not supported: … as a number here, as … (UDI083 …` | `b""` リテラルは既定では数で、何桁あるかを述べるページがない | [`BINLIT"BOOLEAN"` を書くか、先に数字項目に転記する](#2-進リテラルと-binlit) |
+| `the special register CURRENT-DATE is "valid only as the sending area of a MOVE statement" …` | レジスタが `MOVE` の送り出し側ではない | [項目に転記し、その項目を使う](#特殊レジスタ-current-date) |
+| `not supported: the special register CURRENT-DATE with the directive CURRENT-DATE"MMDDYYYY" … (UDI082 …` | Server Express 2.0 と 2.2 の年は 4 桁で、その 8 文字を述べるページがない | [`FUNCTION CURRENT-DATE` を使う](#特殊レジスタ-current-date) |
+| `not supported: CALL of …, the word of PROGRAM-ID which IDENTIFIERLEN"30" cuts to … (UDI080 …` | `PROGRAM-ID` の語が有効な長さより長く、切り詰められる。定数や項目の内容は切り詰められない | [切り詰めた名前でプログラムを呼ぶ](#identifierlen-より長い名前) |
+| `not supported: the word …, of which only … count with IDENTIFIERLEN"…": the last of them is within a character …` | 漢字のような複数バイトの文字を含む名前が有効な長さより長く、境目が文字の途中にある | [名前を短くするか、`IDENTIFIERLEN` を大きくする](#identifierlen-より長い名前) |
 
 ## ODOSLIDE とブール項目
 
@@ -100,6 +108,38 @@ not supported: IS-PAID, a boolean data item after the variable-length table ITEM
 ```
 
   各項目は、要素の数が最大のときの位置にとどまります。レコードの配置が変わるので、レコードをファイルに書く場合や、短いレコードを想定するプログラムに渡す場合は、この方法を使わないでください。
+
+## 可変長テーブルの後にある個数の項目
+
+**`DEPENDING ON` の後の項目は、位置が固定でなければなりません。同じレコードの別の可変長テーブルの後にも、自分のテーブルの先頭からレコードの終わりまでの間にも置けません。** 次のプログラムは動きますが、`check` がこれを知らせます：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. NOTES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 ITEMS-USED PIC 9 VALUE 2.
+       01 ORDER-REC.
+          05 ITEM-CODE PIC X OCCURS 1 TO 3 DEPENDING ON ITEMS-USED.
+          05 NOTES-USED PIC 9 VALUE 1.
+          05 NOTE-CODE PIC X OCCURS 1 TO 4 DEPENDING ON NOTES-USED.
+       PROCEDURE DIVISION.
+           DISPLAY "done"
+           STOP RUN.
+```
+
+```
+cobaltite check --dialect MF NOTES.cbl
+```
+
+```
+uncertain: NOTES-USED, a number of occurrences, must not follow ITEM-CODE, which has an OCCURS DEPENDING ON itself (HRLHLHPDF40F, general rule 3)
+```
+
+- **`ODOSLIDE` がないとき**（省略値）、この項目は動きません。プログラムは実行され、`check` の終了コードはこのメッセージがないときと同じです。
+- **`ODOSLIDE` があるとき**（`ODOOSVS` による場合も）、この項目は前にある要素の数に応じて動きます。どの文もそのテーブルを使わなくても、プログラムは実行の前に同じ文で拒否されます。以前はこのようなプログラムが動くことがあり、値のある位置とは別の位置を読むため、`NOTES-USED` が `1` ではなく空白と表示されました。
+- **個数の項目が自分のテーブルの後にある場合**は、文が異なります。例：`NOTES-USED, the number of occurrences of NOTE-CODE, must not be between the start of NOTE-CODE and the end of its record (HRLHLHPDF40F, data-name-1 of OCCURS)`。扱いは同じです。
+- **対処：** 個数の項目を、レコードの最初の可変長テーブルより前に移すか、別のレコードに置きます。前者ではレコードの配置が変わるので、そのレコードを使うファイルとプログラムも直してください。
 
 ## 後のバージョンで加わった値
 
@@ -579,6 +619,61 @@ not supported: opening ORDERS, an indexed file, whose SELECT has IDXFORMAT"0" an
 - **`KEYCHECK` で影響を受けるもの：** 索引ファイルの `SELECT` と `OPEN` の間に `$SET NOKEYCHECK` か `KEYCHECK` があるプログラム。`OPEN` で止まるので、指令を `SELECT` の前に移します。
 - **プログラムの中ではまだ対応していないもの：** `CASE`、`FLAG`、`FLAGAS`、`SAA`、`OOCTRL`、`P64`、および最初の文より後の `SWITCH-TYPE` と `REMAINDER`。
 
+## IDENTIFIERLEN より長い名前
+
+**`IDENTIFIERLEN` より長い COBOL の語は、先頭の文字だけの名前として実行されます。その後でしか違わない名前は同じ名前です。** `"30"` と `"31"` は文字数ですが、UTF-8 のソースではバイト数です。`ACU` が設定する `"62"` とデフォルトの `"128"` はバイト数です（GUID-E0DE015B）。データ（`EXEC SQL` のホスト変数を含む）、段落、ファイルのほか、`PROGRAM-ID`、`EXTERNAL`、`ASSIGN` の語と、`XML GENERATE` と `JSON GENERATE` のタグにも当てはまります。定数の内容は切り詰められません（HRCDRHCDIR99）。そのため、次のプログラムの `CALL` は拒否されます：
+
+```cobol
+      $SET IDENTIFIERLEN"30"
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. BALANCES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 CUSTOMER-BALANCE-OF-LAST-MONTH-2024 PIC 9(3) VALUE 120.
+       PROCEDURE DIVISION.
+           DISPLAY CUSTOMER-BALANCE-OF-LAST-MONTH-2025
+           CALL "CUSTOMER-BALANCE-OF-LAST-MONTH-PRINT"
+           STOP RUN.
+       END PROGRAM BALANCES.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CUSTOMER-BALANCE-OF-LAST-MONTH-PRINT.
+       PROCEDURE DIVISION.
+           DISPLAY "PRINTED"
+           GOBACK.
+```
+
+```
+cobaltite run --dialect MF BALANCES.cbl
+```
+
+```
+not supported: CALL of CUSTOMER-BALANCE-OF-LAST-MONTH-PRINT, the word of PROGRAM-ID which IDENTIFIERLEN"30" cuts to CUSTOMER-BALANCE-OF-LAST-MONTH
+```
+
+- **対処：** プログラムの実際の名前、つまり最初の 30 文字を書きます。すると次のように表示します：
+
+```cobol
+           CALL "CUSTOMER-BALANCE-OF-LAST-MONTH"
+```
+
+```
+120
+PRINTED
+```
+
+- **切り詰めた語ごとに警告が出ます。** `run`、`check` などのコマンドで同じです：
+
+```
+BALANCES.cbl: warning: 6:11: the word CUSTOMER-BALANCE-OF-LAST-MONTH-2024 is taken as CUSTOMER-BALANCE-OF-LAST-MONTH, as only 30 bytes of a name count with IDENTIFIERLEN"30"
+```
+
+- **確認すること：** 境目まで同じ二つの名前。一つの集団の二つの項目や、一つの節の二つの段落は、その名前を使う箇所で誤りになります（`… is ambiguous`）。別々の集団にあれば `OF` で区別できます。一つのプログラムの二つの `EXTERNAL` レコードが同じ名前になってはいけません（HRLHLHPDF409）。
+- **プログラムが同じ実行の別のファイルにあっても同じです。** その `CALL` は、`ON EXCEPTION` があっても拒否されます。`CANCEL` と `SET ... TO ENTRY` も `CALL` と同じく拒否されます。
+- **メソッド：** `METHOD-ID` の語は切り詰められ、`INVOKE` の定数は切り詰められません。語全体を書いた `INVOKE` では `does not understand` と表示して実行が止まるので、有効な先頭の文字だけを書いてください。
+- **`CALL` や `CANCEL` の項目**も、語全体が入る長さがあれば拒否されます。切り詰めた名前と同じ長さにするか、定数を書いてください。
+- **`COPY REPLACING` と `REPLACE`** は切り詰める前に行われ、語全体を比べます。
+- **名前を区別したままにするには、** `IDENTIFIERLEN"128"` のような大きい値を設定するか、指令を外してください。
+
 ## $IF での CONSTANT の定数
 
 **`$IF` は `$SET CONSTANT` の定数をレベル 78 の定数と同じように調べます。`$SET CONSTANT RELEASE (2)` の後では `$IF RELEASE = 2` と `$IF RELEASE DEFINED` が成り立ちます**（HRLHLHCOMP0N、HRCDRHCDIR24）。どの行がプログラムに入るかはこれで決まります。
@@ -683,3 +778,294 @@ DONE
 - **Micro Focus の指令 `TRACE` を使うと、** `READY TRACE` と `RESET TRACE` は単独の行にあっても拒否されます。段落名をどう表示するかを述べたページがないためです。以前のバージョンの Cobaltite は、このような行のあるプログラムをトレースなしで実行していました。`TRACE` がないとき、または既定の `NOTRACE` では、この 2 つは何もしません。
 - **`ENTER COBOL.`** は `MF` と `IBM` では注記で、その終止符も同じように `IF` を終わらせます。以前のバージョンの Cobaltite はこのような行を拒否していたので、これまで動いていたプログラムに変化はありません。`GC` ではこれまでと同じく拒否されます。GnuCOBOL にこの文はありません。この行を取り除いてください。
 - **ほかの方言** はこのような行を指令として読み、その終止符は何も終わらせません。
+
+## ACUSYNC での SYNC
+
+**プログラムに `ACUSYNC`（またはそれを設定する `DIALECT"ACU"`）と `SYNC` 付きの項目があれば、影響を受けます。今は実行できます。以前のバージョンの Cobaltite は拒否していました。** 2 進項目は、自身の大きさにより 2、4、8 バイトの倍数に置かれます。集団は、その中の `SYNC` 付き項目の最大の境界に置かれ、その倍数まで埋められます（GUID-363C40C7）。そのため、次の 9 バイトのレコードは 16 バイトになります。
+
+```cobol
+      $SET ACUSYNC
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. RATES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 RATE-REC.
+          05 RATE-VALUE PIC S9(18) COMP SYNC.
+          05 RATE-KIND PIC X.
+       01 N PIC 99.
+       PROCEDURE DIVISION.
+           MOVE LENGTH OF RATE-REC TO N
+           DISPLAY N
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF RATES.cbl
+```
+
+```
+16
+```
+
+- **確認すること：** 埋め草のないレコードを使うファイルとほかのプログラムです。9 バイトのレコードのままにするには `SYNC` を外してください。指令 `NOACUSYNC` はありません。
+- **引き続き拒否するもの：** 8 バイトを超える `SYNC` 付きの項目、`MFSYNC"4"` での 8 バイトの項目、`MFSYNC"2"` での 4 または 8 バイトの項目、`OCCURS DEPENDING ON` と `SYNC` 付きの項目を持つ集団、および境界の上にない項目を再定義する `SYNC` 付きの項目です（`UDI081`）。後者は、`B` が `PIC X` の後ろにあるときの `C REDEFINES B COMP-2 SYNC` などです。境界や長さを述べるページがないためです。このようなプログラムは、その項目を使わなくても止まります。`MFSYNC"8"` を書くか、`SYNC` を外して埋め草を項目として書いてください。再定義では、その `SYNC` を外すか、再定義される項目の前に埋め草を置いてください。
+
+## 2 進リテラルと BINLIT
+
+**`BINLIT"BOOLEAN"` があるか、前に `PIC 1` の項目がある場合を除いて、`B"101"` は数の 5 です**（GUID-9B910ADC）。以前のバージョンの Cobaltite はこのようなプログラムを拒否していました。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. BITS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 N PIC 9(3).
+       PROCEDURE DIVISION.
+           MOVE B"101" TO N
+           DISPLAY N
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF BITS.cbl
+```
+
+```
+005
+```
+
+- **引き続き拒否するもの：** `DISPLAY B"101"` や `PIC X` の項目への `MOVE` のように、桁数が結果に関わる場所の数と、64 桁を超えるリテラルです（`UDI083`）。何桁あるかを述べるページがないためです。`C(B"11")` のような添字としてのリテラルと、`TIMES` の前のリテラルはまだ扱えません。`C(3)`、`3 TIMES` と書いてください。
+- **文字の `101` が必要なら、** プログラムの前にこの指令を書きます。`PIC X(3)` への `MOVE` は `101` になります。
+
+```
+      $SET BINLIT"BOOLEAN"
+```
+
+- **数が必要なら、** リテラルを先に数字項目に転記し、その項目を使います。
+
+## 特殊レジスタ CURRENT-DATE
+
+**`MOVE CURRENT-DATE` は日付を `MM/DD/YY` の形で、`CURRENT-DATE"DDMMYY"` の後では `DD/MM/YY` の形で返します**（HRCDRHCDIR2C、HRLHLHCLANU020）。以前のバージョンの Cobaltite は、このレジスタと値 `"DDMMYY"` を拒否していました。次のプログラムは日を先に表示します。
+
+```cobol
+      $SET CURRENT-DATE"DDMMYY"
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. TODAY.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 D PIC X(8).
+       PROCEDURE DIVISION.
+           MOVE CURRENT-DATE TO D
+           DISPLAY D
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF TODAY.cbl
+```
+
+- **引き続き拒否するもの：** `MOVE` の送り出し側以外の場所にあるこのレジスタです。ページがそこでだけ許しているためです。`PIC X(8)` の項目に転記し、その項目を使ってください。
+- **Server Express 2.0 と 2.2** の値は、既定の `"MMDDYYYY"` と `"DDMMYYYY"` です。4 桁の年が 8 文字にどう入るかを述べるページはありません。そのため、これらのバージョンではこの `MOVE` を拒否します（`UDI082`）。これらのバージョンに `"DDMMYY"` はないので、ここでは `$SET` を除いています。
+
+```
+cobaltite run --dialect MF:SX-2.2 --rules MF TODAY.cbl
+```
+
+  そこでは `FUNCTION CURRENT-DATE` を使ってください。最初の 8 文字が 4 桁の年、月、日です。
+- **Server Express 2.0 と 2.2 での `CURRENT-DATE"MMDDYY"`** は、以前のバージョンの Cobaltite では受け付けられ、効果はありませんでした。今は、このレジスタを使わないプログラムも実行前に止まります。これらのバージョンにこの値がないためです：`its value is DDMMYYYY or MMDDYYYY in Server Express 2.0 and 2.2`。指令を削除してください。レジスタを使わないプログラムは、これまでどおり動きます。
+
+
+## $IF と >>IF の条件
+
+**Micro Focus の `$IF`、`>>IF`、`>>EVALUATE` の条件で、結果がマニュアルに定められているのに Cobaltite が別の分岐または両方の分岐を取っていたもの、または結果を求められないものを持つプログラムが対象です。** 前者ではマニュアルのとおりの分岐をコンパイルします。後者は実行の前にメッセージを出して止まり、どの分岐も実行しません。次のプログラムは拒否されます。
+
+```cobol
+      $SET CONSTANT SITE"PC"
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. BUILD.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       78 MAX-LINES VALUE 60.
+       PROCEDURE DIVISION.
+      $IF SITE = "PC"
+           DISPLAY "pc"
+      $ELSE
+           DISPLAY "unix"
+      $END
+      $IF MAX-LINES > 50
+           DISPLAY "long"
+      $END
+      $IF IBMCOMP SET
+           DISPLAY "ibmcomp"
+      $END
+      $IF TRACE-LEVEL = 1
+           DISPLAY "trace"
+      $END
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF --directives IBMCOMP BUILD.cbl
+```
+
+```
+not supported: TRACE-LEVEL is not defined, so it has no value to compare
+```
+
+- **対処：** 定数を定義するか、`$IF TRACE-LEVEL DEFINED` で調べます。最初の `$IF` の前に次の行を置くと、プログラムは次のように表示します。
+
+```cobol
+      $SET CONSTANT TRACE-LEVEL(0)
+```
+
+```
+pc
+long
+ibmcomp
+```
+
+使われる条件と拒否される条件：
+
+| 条件 | 結果 | ページ |
+| --- | --- | --- |
+| 指令 `CONSTANT` またはレベル 78 の定数を使う `$IF` | 値を比較し、数字は数値として比較する | HRLHLHCOMP0N、HRCDRHCDIR24 |
+| `$IF … SET` | 有効な指令による。`$SET`、`--directives`、`cobol.dir`、方言、省略値から決まる | HRLHLHCOMP0N |
+| `>>DEFINE`、`>>IF`、`>>EVALUATE` の計算 | 整数で計算する | GUID-1B6133F8 |
+| その中の整数にならない商（`5 / 2` など） | レベル 11 と 12 では整数に切り捨てる。それ以外では拒否：どうなるかを述べたページはなく（`USR014`）、`--unspecified` のどのレベルでも受け入れない。意図する整数を直接書く | lhcomp06、GUID-1B6133F8 |
+| 長さの違う文字列を比較する `>>IF` | 短い方に空白を補う。`>>EVALUATE` では等しくない | GUID-EA3F430A、GUID-6AF0F900 |
+| 定義されていない名前の比較 | 拒否。`DEFINED` では調べられる | HRLHLHCOMP0N、GUID-1A4F8633 |
+| `EXEC ORACLE DEFINE` または Pro\*COBOL のオプション `DEFINE` のシンボル | `EXEC ORACLE IFDEF` と `IFNDEF` だけが調べる。`$IF` と `>>IF` では定義されていない | HRLHLHCOMP0N、GUID-1A4F8633 |
+| 値を与える指令 `DEFINE` がない `>>DEFINE … AS PARAMETER` | 名前は定義されない。すでに値があれば `OVERRIDE` が必要 | GUID-1A4F8633 |
+| `REPLACING` 付きのコピーブックにレベル 78 があり、その後にある `$IF X DEFINED` | ほかに `X` の定義がなければ拒否。置換後のテキストが定義するかもしれないため | HRLHLHCOMP0N |
+| 別の値を持つ名前の、`OVERRIDE` のない `>>DEFINE` | 拒否 | GUID-1A4F8633 |
+| 数字と文字列の比較、`<` や `>` による文字列の比較、`V = 1 OR 5` | 拒否 | GUID-EA3F430A |
+| `$END`、`>>END-IF`、`>>END-EVALUATE` のないブロック。`>>IF` または `>>EVALUATE` で、一部がコピーブックに、一部がソースにあるブロック | 拒否 | HRLHLHCOMP0M、GUID-FA468BC8 |
+| ソースにある `$IF` の `$END` がコピーブックにあるもの、またはその逆 | 受け付ける。複写したテキストは `COPY` の位置に置かれるため。除かれたテキストの中の `COPY` は読まれないので、その `$END` は数えられず、ブロックに終わりがない。`$END` はソースに書く | HRLHLHCOMP02、HRLHLHCOMP0M、HRLHLHCOMP0N |
+| 二つ目の `$ELSE` | 拒否：結果を述べたページはなく（`USR011`）、`--unspecified` のどのレベルでも受け入れない | HRLHLHCOMP0L |
+| `$IF` のない `$ELSE` または `$END` | その行を無視し、警告 `COBCH0650 No matching $IF - ignored` を出す | ngz1742953186086 |
+| 単独のブール値。`>>DEFINE V AS B'1'` の後の `>>IF V` や、`>>EVALUATE TRUE` の後の `>>WHEN V` など。`DEFINE V(TRUE)` が値を与える `>>DEFINE V AS PARAMETER` の `V` も同じ | 11.0、12.0、およびリリースを指定しないときは、`BINLIT"BOOLEAN"` がなければ拒否。その前に `$SET BINLIT"BOOLEAN"` と書く | YG_KLQcp4_rj44fxtt1Gug、kof1742953057980、GUID-9B910ADC |
+| 数字で始まるかハイフンを含む、`EXEC ORACLE DEFINE` またはオプション `DEFINE` のシンボル | 拒否。別の名前を付ける | GUID-1252DB09 |
+| 文字列のある `$DISPLAY` | 文字列はメッセージとして出し、プログラムの出力には入れない | HRLHLHCOMP0K |
+
+
+## ポインターと RETURN-CODE の大きさ
+
+64 ビットの UNIX ではポインターと `RETURN-CODE` は 8 バイトです。そこでの既定が `P64` だからです。Windows では既定が `NOP64` なので 4 バイトです（[証拠](../../evidence/micro-focus.md#mf-p64-default)）。そのため、大きさが現れるところでは、Cobaltite はプラットフォームを知る必要があります。
+
+| 規則の指定 | ポインターと `RETURN-CODE` |
+| --- | --- |
+| `platform = "unix"` | 8 バイト。レベル 16（Visual COBOL と Enterprise Developer 2.1）以降と `MF` だけのとき。それより前は 4 バイト |
+| `platform = "windows"` | 4 バイト |
+| `platform` なし | 4 バイト。大きさが現れるプログラムは拒否 |
+| 指令 `P64`、`NOP64`、`RTNCODE-SIZE`（`DIALECT` が設定するものも含む。`DIALECT"MF"` は `RTNCODE-SIZE"4"` を設定する） | 指令のとおり |
+
+大きさが現れるのは、ポインターや `RETURN-CODE` の `LENGTH OF`、ポインターを含む集団項目の表示・転記・比較・書き出し・受け渡し、ポインターを再定義する項目、`BY VALUE` の 5 から 8 バイト、`CALL` の引数としての `RETURN-CODE`、`RETURN-CODE` と集団項目の間の転記、4 バイトを超える `RETURN-CODE` です。次のプログラムは `not supported: NODE, whose length or contents depend on the size of a pointer, as addresses and RETURN-CODE have 8 bytes with P64, …` というメッセージで拒否されます。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SIZES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 NODE.
+          05 NEXT-NODE POINTER.
+          05 NODE-TEXT PIC X(6) VALUE "FIRST".
+       PROCEDURE DIVISION.
+           DISPLAY "a node has " LENGTH OF NODE " bytes"
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF SIZES.cbl
+```
+
+プログラムの[プラットフォーム](copybooks.md#プラットフォームを設定する)を設定します。UNIX なら `unix.toml` です。
+
+```
+cobaltite run --dialect MF --rules unix.toml SIZES.cbl
+```
+
+| プラットフォーム | 出力 |
+| --- | --- |
+| `unix` | `a node has 000000014 bytes` |
+| `windows` | `a node has 000000010 bytes` |
+
+`platform = "unix"` では、`RETURN-CODE` の次の 2 つの使い方が、メッセージなしに 4 バイトのときと違う結果になります。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CODES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 SHORT-TEXT PIC X(9).
+       PROCEDURE DIVISION.
+           MOVE 12 TO RETURN-CODE.
+           MOVE RETURN-CODE TO SHORT-TEXT.
+           DISPLAY "as text " SHORT-TEXT.
+           CALL "TAKES" USING RETURN-CODE.
+           STOP RUN.
+       END PROGRAM CODES.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. TAKES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 SHOWN PIC 9(9).
+       LINKAGE SECTION.
+       01 CODE-GIVEN PIC S9(9) COMP.
+       PROCEDURE DIVISION USING CODE-GIVEN.
+           MOVE CODE-GIVEN TO SHOWN.
+           DISPLAY "as argument " SHOWN.
+           GOBACK.
+       END PROGRAM TAKES.
+```
+
+```
+cobaltite run --dialect MF --rules unix.toml CODES.cbl
+```
+
+| 文 | 4 バイトのとき | 8 バイトのとき | 対処 |
+| --- | --- | --- | --- |
+| `PIC X(9)` への `MOVE RETURN-CODE TO`。18 桁のうち最初の 9 桁を受け取る | `as text 000000012` | `as text 000000000` | 先に `PIC 9(9)` に転記し、それを文字の項目に転記する |
+| `USING RETURN-CODE` の `CALL` で、パラメーターが `PIC S9(9) COMP`。上位の 4 バイトを受け取る | `as argument 000000012` | `as argument 000000000` | パラメーターを `PIC S9(18) COMP` と記述する |
+
+4 バイトのままにする必要があるプログラムでは、代わりに `NOP64` か `RTNCODE-SIZE"4"` を設定してください。どちらの文も 4 バイトのときの結果になります。
+
+**`platform = "unix"` では、`GIVING` か `RETURNING` に 4 バイトの項目を書いた `CALL` で実行が止まります。** 呼ばれたプログラムはシステム領域を返し、その大きさはアドレスと同じなので、そこでは 8 バイトです。古い版の Cobaltite は 4 バイトを受け取り、`answer +0000000007` を表示しました。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ASKS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 ANSWER PIC S9(9) COMP-5.
+       PROCEDURE DIVISION.
+           CALL "GIVES" GIVING ANSWER.
+           DISPLAY "answer " ANSWER.
+           STOP RUN.
+       END PROGRAM ASKS.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. GIVES.
+       PROCEDURE DIVISION.
+           MOVE 7 TO RETURN-CODE.
+           GOBACK.
+       END PROGRAM GIVES.
+```
+
+```
+cobaltite run --dialect MF --rules unix.toml ASKS.cbl
+```
+
+```
+GIVES gives back 8 bytes, but ANSWER after RETURNING has 4
+```
+
+- **対処：** 項目を `PIC S9(18) COMP-5` と記述するか、`GIVING` を取り除いて `CALL` の後で `RETURN-CODE` を使ってください。このとき実行は状態 7 で終わります。`STOP RUN` が `RETURN-CODE` をシステムに渡すためです。その前に `MOVE 0 TO RETURN-CODE` を書くと 0 になります。32 ビットのプログラムでは `NOP64` を設定すると、以前の結果になります。
+- `RTNCODE-SIZE"4"` はここでは役に立ちません。システム領域の大きさはアドレスと同じままです。
+- `GOBACK GIVING` と `EXIT PROGRAM GIVING` の後の項目については、[項目の大きさが違う](status.md#項目の大きさが違う)を見てください。
+
+- **結果が変わるプログラム：** `platform = "unix"` で `P64` のないプログラム。ポインターを含む集団項目は長くなり、`DISPLAY` の `RETURN-CODE` は 18 桁になり、表の 2 つの文は違う値になり、`LITVAL-SIZE` は拒否されます。`LITVAL-SIZE` を取り除くか、`NOP64` を設定してください。32 ビットのプログラム（`cob32`、`COBMODE=32`）では、`cobaltite.toml` の `[source]` の下に `directives = ['NOP64']` を設定してください。
+- **拒否されるプログラム：** `platform` がなく、大きさが現れるプログラム。ポインターの設定、比較、受け渡しだけのプログラムは今までどおり動き、互いを指すレコードでも同じです。31 文字を超えうる文字（`PIC X(80)` など）や文字関数の結果（`FUNCTION TRIM(X)` など）を `RETURN-CODE` に `MOVE` する文も拒否されます。4 バイトに収まるかを調べられるのは 31 桁までだからです。先に `PIC S9(18) COMP-5` の項目に転記してからそれを `RETURN-CODE` に転記するか、プラットフォームを設定してください。
+- **IBM MQ を使うプログラム：** 登録集 `CMQODV`、`CMQODL`、`CMQPMOV`、`CMQPMOL` にはポインターが含まれますが、`CALL "MQOPEN"`、`"MQPUT"`、`"MQPUT1"` は `platform` がなくても実行されます。受け付けるのは MQOD と MQPMO のバージョン 1 だけで、バージョン 1 は最初のポインターより前で終わるからです。`platform` がない場合に拒否されるのは、集団項目全体のその他の使用（`MOVE`、`DISPLAY`、`LENGTH OF`、`BY CONTENT` など）、名前がデータ項目にある `CALL`、および `MQOPEN`、`MQPUT`、`MQPUT1` という名前の自作プログラムです。プラットフォームを設定するか、32 ビットのプログラムでは `NOP64` を設定してください。
+- **警告が出るプログラム：** `platform` がなく、`RETURN-CODE` を `DISPLAY` で表示するか、文字の項目に転記するプログラム。`check`、`run`、`compile`、`java` が警告します。このとき `RETURN-CODE` は 9 桁で、8 バイトなら 18 桁です。長い項目では先行ゼロだけが違いますが、`PIC X(9)` は 18 桁のうち最初の 9 桁を受け取り、小さい値ではすべてゼロになります。ポインターを含むレコードごとにも、`check` が一度警告します。プラットフォームを設定してください。
+- **プラットフォームがなくても知らされない場合：** ポインターを含む集団項目のパラメーターに文字を渡すとき。ポインターの後ろは 4 バイトのときの位置で読みます。
+- **`PIC X(4)` や `S9(9) COMP-5` に入れたポインター：** 8 バイトでは、呼び出されたプログラムがその後ろの項目を上書きします。パラメーターを `POINTER` と記述してください。
+- **`P64` で `SELF`、`SELFCLASS` またはクラスとして渡すオブジェクト：** メソッドが受け取れるようになりました。`raiseException` の例外ハンドラーも同じで、それが返すオブジェクトは失われません。古い版の Cobaltite はここで空のオブジェクトを渡していました。オブジェクト参照はどちらのモードでも 4 バイトです (HRLHLHPDF40Q)。変更は不要ですが、これを避けるために書いたコードは取り除いてください。

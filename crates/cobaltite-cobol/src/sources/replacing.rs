@@ -26,13 +26,82 @@ pub fn replacement_data_of(data: &Data) -> Option<ReplacementData> {
 /// Applies replacement instructions it gets from its source by means of
 /// [`ReplacementData`].
 pub struct Replacing {
-    source: Box<dyn Source>,
+    source: Recorded,
     unseen: Unseen,
     extract: ReplacementDataExtractor,
     /// All active replacing phrases, in order of precedence (highest first).
     replacements: VecDeque<ReplacingPhrases>,
     /// Data which has been substituted in for a match.
     replacement_tokens: VecDeque<Data>,
+    /// See [`Replacing::with_words_of_micro_focus`].
+    micro_focus: bool,
+    /// Where a replacement took, changed or made text of EXEC SQL ... END-EXEC: the first token of each place.
+    in_sql: Vec<TokenRef>,
+    /// Where the text as it is written is, and where the text with the replacements is.
+    written: Within,
+    result: Within,
+}
+
+/// Whether this is in EXEC SQL ... END-EXEC.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Within {
+    Cobol,
+    Exec,
+    Sql,
+}
+
+impl Within {
+    /// After this text-word.
+    fn after(self, t: &TokenRef) -> Within {
+        let is = |w: &str| t.text().eq_ignore_ascii_case(w);
+        match self {
+            _ if is("END-EXEC") => Within::Cobol,
+            Within::Sql => Within::Sql,
+            Within::Exec if is("SQL") => Within::Sql,
+            _ if is("EXEC") => Within::Exec,
+            _ => Within::Cobol,
+        }
+    }
+
+    /// After these, and whether any of them is in EXEC SQL.
+    fn after_all<'a>(self, all: impl Iterator<Item = &'a Data>) -> (Within, bool) {
+        let words = all.filter_map(Data::as_token).filter(|t| can_start_match(t));
+        words.fold((self, self == Within::Sql), |(within, in_sql), t| {
+            let next = within.after(t);
+            (next, in_sql || next == Within::Sql)
+        })
+    }
+}
+
+/// A source which keeps what is read from it and not given back, since `read` was emptied.
+struct Recorded {
+    source: Box<dyn Source>,
+    read: Vec<Data>,
+}
+
+impl Source for Recorded {
+    fn next(&mut self) -> Option<Data> {
+        let data = self.source.next()?;
+        self.read.push(data.clone());
+        Some(data)
+    }
+
+    fn unshift(&mut self, data: Data) {
+        self.read.pop();
+        self.source.unshift(data)
+    }
+
+    fn close(&mut self) {
+        self.source.close()
+    }
+
+    fn inner(&mut self) -> Option<&mut dyn Source> {
+        Some(self.source.as_mut())
+    }
+
+    fn as_any_mut(&mut self) -> &mut dyn Any {
+        self
+    }
 }
 
 impl Replacing {
@@ -42,11 +111,37 @@ impl Replacing {
 
     pub fn with_extractor(source: Box<dyn Source>, extract: ReplacementDataExtractor) -> Replacing {
         Replacing {
-            source,
+            source: Recorded { source, read: Vec::new() },
             unseen: Unseen::default(),
             extract,
             replacements: VecDeque::new(),
             replacement_tokens: VecDeque::new(),
+            micro_focus: false,
+            in_sql: Vec::new(),
+            written: Within::Cobol,
+            result: Within::Cobol,
+        }
+    }
+
+    /// Whether the two characters of `>=`, `<=`, `<>` and `**` are one text-word, as those of Micro Focus are, whose text-words are
+    /// all "contiguous characters" which no separator parts (the glossary, HRLHLHGLOS01). GnuCOBOL 3.2 replaces the `>` of `>=`
+    /// (measured).
+    ///
+    /// And whether a `#` is a part of a word, as in `#pid` of Micro Focus: see [`is_sign_of_name`].
+    pub fn with_words_of_micro_focus(self, micro_focus: bool) -> Replacing {
+        Replacing { micro_focus, ..self }
+    }
+
+    /// Where a replacement took, changed or made text of EXEC SQL ... END-EXEC.
+    pub fn replaced_in_sql(&self) -> &[TokenRef] {
+        &self.in_sql
+    }
+
+    /// Follows a text-word which is not replaced. In EXEC SQL on one side alone, a replacement before it made or took the start.
+    fn follow(&mut self, t: &TokenRef) {
+        (self.written, self.result) = (self.written.after(t), self.result.after(t));
+        if (self.written == Within::Sql) != (self.result == Within::Sql) {
+            self.in_sql.push(t.clone());
         }
     }
 
@@ -57,6 +152,7 @@ impl Replacing {
                 return Some(d);
             }
 
+            self.source.read.clear();
             let data = self.source.next()?;
 
             if let Some(r) = (self.extract)(&data) {
@@ -100,7 +196,14 @@ impl Replacing {
             // Try all active sets of replacements, in order of precedence.
             for phrases in &self.replacements {
                 for phrase in phrases.iter() {
-                    if phrase.applied_to(self.source.as_mut(), &mut self.replacement_tokens) {
+                    self.source.read.clear();
+                    if phrase.applied_to(&mut self.source, &mut self.replacement_tokens) {
+                        let (written, from_sql) = self.written.after_all(self.source.read.iter());
+                        let (result, to_sql) = self.result.after_all(self.replacement_tokens.iter());
+                        (self.written, self.result) = (written, result);
+                        if from_sql || to_sql {
+                            self.in_sql.push(leftmost.clone());
+                        }
                         // "It appears on a debugging line if the first library
                         // text word that is being replaced is specified on a
                         // debugging line."
@@ -120,13 +223,23 @@ impl Replacing {
             // it may consist of several tokens, also on several lines if it is
             // continued. (Java only copied the first, and so could replace the
             // 1 in A-1.)
+            self.follow(&leftmost);
             let first = self.source.next();
-            if is_part_of_word(&leftmost) || (is_hyphen(&leftmost) && self.word_goes_on()) {
+            if self.micro_focus {
+                if let Some(d) = self.source.next() {
+                    if d.as_token().is_some_and(|t| is_operator_of_two(&leftmost, t)) {
+                        self.replacement_tokens.push_back(d);
+                        return first;
+                    }
+                    self.source.unshift(d);
+                }
+            }
+            if self.is_part_of_word(&leftmost) || (is_hyphen(&leftmost) && self.word_goes_on()) {
                 let mut before = leftmost;
                 while let Some(d) = self.source.next() {
                     match d.as_token() {
                         Some(t) if t.has_tag(Tag::SKIPPED) => {}
-                        Some(t) if is_part_of_word(t) && !splits_word(&before, t) => before = t.clone(),
+                        Some(t) if self.is_part_of_word(t) && !splits_word(&before, t) => before = t.clone(),
                         Some(t) if is_hyphen(t) && !before.has_tag(Tag::STRING) && self.word_goes_on() => before = t.clone(),
                         _ => {
                             self.source.unshift(d);
@@ -148,7 +261,7 @@ impl Replacing {
         let mut goes_on = false;
         while let Some(next) = self.source.next() {
             let skipped = next.as_token().is_some_and(|t| t.has_tag(Tag::SKIPPED));
-            goes_on = !skipped && next.as_token().is_some_and(|t| is_part_of_word(t) && t.has_any_tag(&[Tag::WORD, Tag::NUMBER]));
+            goes_on = !skipped && next.as_token().is_some_and(|t| self.is_part_of_word(t) && (t.has_any_tag(&[Tag::WORD, Tag::NUMBER]) || is_sign_of_name(t, self.micro_focus)));
             read.push(next);
             if !skipped {
                 break;
@@ -158,6 +271,26 @@ impl Replacing {
         read.into_iter().rev().for_each(|d| self.source.unshift(d));
         goes_on
     }
+
+    fn is_part_of_word(&self, t: &TokenRef) -> bool {
+        let is_separator = t.has_tag(Tag::SEPARATOR) && !is_sign_of_name(t, self.micro_focus);
+        t.has_tag(Tag::PROGRAM_TEXT_AREA) && !is_separator && can_start_match(t)
+    }
+}
+
+/// Whether this is a character which comes as a separator, a token of its own, and belongs to the word it is in, at its start and end
+/// too:
+///
+/// - `_`, a letter of COBOL words (HRLHLHCLANU005 of Visual COBOL 11.0) and in no list of separators, so `W_A` is one text-word;
+/// - with `hash` a `#`, which stands before a data name for Micro Focus (tzq1742952433174 of Visual COBOL 12.0).
+pub fn is_sign_of_name(t: &TokenRef, hash: bool) -> bool {
+    t.has_tag(Tag::SEPARATOR) && (t.text() == "_" || hash && t.text() == "#")
+}
+
+/// Whether two tokens are one operator of two characters: `>=`, `<=`, `<>` or `**`.
+pub fn is_operator_of_two(first: &TokenRef, second: &TokenRef) -> bool {
+    let is_text = |t: &TokenRef| t.has_tag(Tag::PROGRAM_TEXT_AREA) && !t.has_tag(Tag::COMMENT);
+    is_text(first) && is_text(second) && matches!((first.text(), second.text()), (">", "=") | ("<", "=") | ("<", ">") | ("*", "*"))
 }
 
 /// A hyphen is no separator, but one after a number, as in `AB1234-NAME`, comes as one:
@@ -175,7 +308,7 @@ pub fn splits_word(before: &TokenRef, next: &TokenRef) -> bool {
         return false;
     }
     let is_literal = |t: &TokenRef| t.text().starts_with(['"', '\'']);
-    if is_literal(next) { before.text().ends_with('-') } else { is_literal(before) }
+    if is_literal(next) { before.text().ends_with(['-', '_', '#']) } else { is_literal(before) }
 }
 
 fn can_start_match(t: &TokenRef) -> bool {
@@ -187,10 +320,6 @@ fn can_start_match(t: &TokenRef) -> bool {
         Tag::INDICATOR_AREA,
         Tag::IDENTIFICATION_AREA,
     ])
-}
-
-fn is_part_of_word(t: &TokenRef) -> bool {
-    t.has_tag(Tag::PROGRAM_TEXT_AREA) && !t.has_tag(Tag::SEPARATOR) && can_start_match(t)
 }
 
 impl Source for Replacing {
@@ -213,7 +342,7 @@ impl Source for Replacing {
     }
 
     fn inner(&mut self) -> Option<&mut dyn Source> {
-        Some(self.source.as_mut())
+        Some(self.source.source.as_mut())
     }
 
     fn as_any_mut(&mut self) -> &mut dyn Any {

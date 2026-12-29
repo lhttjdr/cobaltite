@@ -533,7 +533,7 @@ impl Finder<'_> {
                     self.add(StoreKind::Terminal, String::new(), Way::In);
                 }
             }
-            "displayStatement" => self.add(StoreKind::Terminal, String::new(), Way::Out),
+            "displayStatement" | "exhibitStatement" => self.add(StoreKind::Terminal, String::new(), Way::Out),
             "execSQLStatement" => self.sql(&s),
             "execCICSStatement" => self.cics(&s),
             "execDLIStatement" => self.dli(&s),

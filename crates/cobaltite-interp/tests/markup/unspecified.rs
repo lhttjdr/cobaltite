@@ -65,7 +65,6 @@ const ONE: &str = "01 T.\n   05 A PIC X VALUE 'A'.\n01 D PIC X(99).";
 const TWO: &str = "01 G.\n   05 A PIC X VALUE 'a'.\n   05 B PIC X VALUE 'b'.\n01 D PIC X(99).";
 const FILLER: &str = "01 G.\n   05 FILLER.\n      10 A PIC X VALUE 'a'.\n   05 B PIC X VALUE 'b'.\n01 D PIC X(99).";
 const INDEX: &str = "01 G.\n   05 A PIC X VALUE 'a'.\n   05 X USAGE INDEX.\n01 D PIC X(99).";
-const UNUSED: &str = "01 N PIC 9 VALUE 1.\n01 G.\n   05 T PIC X(20) OCCURS 1 TO 4 DEPENDING ON N.\n   05 K PIC X.\n01 R REDEFINES G.\n   05 PIC X(20).\n   05 D PIC X(60).";
 /// The code of the point which has a value for `unguaranteed`, and a case of it.
 const ENCODING: &str = "UXJ029";
 /// Another one: `json_parse_with_detail_xfdxowniyb4srcayz71jpw_fubtlnz_pzgpw_x_v7aq5g` of micro_focus.rs has its cases.
@@ -143,8 +142,6 @@ fn cases() -> Vec<Case> {
         case("UXJ027", MF, ONE, "MOVE '{\"T\":{}} 1' TO D\nJSON PARSE D INTO T", "JSON text with more after it"),
         // HRLHLHAXME01, GUID-DC36414C: XMLSS has no warnings.
         case("UXJ028", MF, GRP, "M. MOVE '<p:a/>' TO D\nXML PARSE D PROCESSING PROCEDURE P\nGOBACK.\nP. EXIT.", "for which the manuals of Micro Focus have no code"),
-        // HRLHLHPDF40F of Enterprise Developer 2.1: two rules for the length of the group.
-        case("UXJ031", MF, UNUSED, "JSON GENERATE D FROM G", "D in the room of G for occurrences which its table does not have now"),
         // rO5PKRtYxXpyRfrc_2cbqw; JSON PARSE of the Language Reference of Enterprise COBOL 6.4 (more cases in json_null.rs).
         case("UXJ036", MF, FLAG, "JSON PARSE D INTO G CONVERTING A NULL SPACE\n    ALSO A NULL ZERO", "CONVERTING A from NULL with two values"),
         case("UXJ037", IBM, FLAG, "JSON PARSE D INTO G CONVERTING A NULL SPACE\n    ALSO A NULL ZERO", "CONVERTING A from NULL with two values"),

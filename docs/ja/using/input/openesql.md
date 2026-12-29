@@ -12,7 +12,7 @@
 
 - `CHECKSINGLETON`、`NOCHECKSINGLETON`、`ANSI92ENTRY`（下記）。
 - `CLOSE_ON_COMMIT=NO` と `CLOSE_ON_ROLLBACK=NO` は `COMMIT` と `ROLLBACK` の後もカーソルを開いたままにします（GUID-A6D23CA1、GUID-773F494B）。ただし `ANSI92ENTRY` は `WITH HOLD` でないカーソルを閉じます（HRDBRHSQLO05）。
-- 開いているカーソルの `OPEN` は、それを閉じてからもう一度開き、`CHECKDUPCURSOR` があれば記述を見ずに -19516 と `24000` を返します。ただし `ANSI92ENTRY` があるときは、そのとき何が起こるかをページが述べていないため拒否します（HRDBRHSQLO0A）。
+- 開いているカーソルの `OPEN` は、それを閉じてからもう一度開き、`CHECKDUPCURSOR` があれば -19516 と `24000`、`ANSI92ENTRY` があれば -19516 と `07005` を、記述を見ずに返します（[カーソルのエラー、NULL、EXECUTE IMMEDIATE](#カーソルのエラーnullexecute-immediate)）。
 - `PIC X` のホスト変数は最初の NUL までが送られ、`ALLOWNULLCHAR` があれば全体が送られます（HRDBRHSQLO04）。
 - `CURSORCASE` があればカーソル名は書いたとおりに大文字と小文字を区別し、なければ区別しません（HRDBRHSQLO0F）。
 - `BEHAVIOR` は、`SCROLL`、`KEYSET`、`DYNAMIC`、`STATIC`、`FORWARD` のいずれとも宣言していないカーソルがスクロールするかを決めます。既定の `OPTIMIZED` と `MAINFRAME` では `FOR UPDATE` でなければ読み取り専用、`ANSI` では `FOR READ ONLY`（または `DECLARE` の `READ ONLY`）でなければ更新可能です。読み取り専用のカーソルは前にしか進まず、更新可能なものは `KEYSET` か `DYNAMIC` でスクロールします（HRDBRHSQLO08、GUID-F656FCDD、GUID-0B03FC41）。
@@ -83,9 +83,96 @@ sets = { DEPT = "SALES" }
 
 それぞれ `;` を後に付けた複数の問い合わせのカーソルは、問い合わせごとに結果セットを返します（GUID-F76DC9CA）。その `statement` は `"SELECT A FROM T; SELECT B FROM U;"` のように問い合わせ全体の文字列です。その `OPEN` の答えでは、最初の結果セットを `rows` に、ほかを `result-sets` に書きます。
 
+## 接続、カーソルと other-sql
+
+記述ファイルの答えでは、接続が終わるとそのカーソルも閉じ、成功しえない文は `other-sql` から 0 を得ません（Visual COBOL と Enterprise Developer 12.0）。
+
+| 文 | 閉じるカーソル |
+| --- | --- |
+| `DISCONNECT`（iij1742952484981）、`CONNECT RESET`（bcj1764777205979）、`RELEASE` 付きの `COMMIT` と `ROLLBACK`（vky1742952484548） | その接続のすべて。`WITH HOLD` のものも含みます |
+| `RESET CONNECTION`（epa1742952516327） | すべて |
+| `SYNCPOINT`（zzu1742952517334） | `WITH HOLD` のもの以外のすべて |
+| `COMMIT` と `ROLLBACK`（`AT` の有無を問いません） | その接続のもの。上のオプションに従います。`AT` に現在の接続の名前を書くと、その接続です |
+
+- ほかの接続が残っているとき、そのカーソルの `FETCH` は実行を止めます。ページが結果を示すのは `ANSI92ENTRY` があるとき（-19519、次の節）だけのためで、メッセージは "DISCONNECT closed the cursor C1, or may have ..." です。その `FETCH` の答えを書けば、それが返ります。
+- そのカーソルの `CLOSE` も実行を止めます。カーソルは "must be declared and opened before it can be closed"（upl1742952514415）で、そうでないときの結果を示すページはありません。その `CLOSE` の答えを書けば、それが返ります。
+- そのカーソルの `OPEN` は、`CHECKDUPCURSOR` があっても開きます（ssm1742952490517）。
+- 最後の接続が終わった後、文は -19701、`DISCONNECT` と `CONNECT RESET` は -19702 を得ます。次の `CONNECT` までです。`SET CONNECTION` は接続を作りません。
+  - その文の `sqlcode` のある答えが優先し、エラーの `other-sql` も優先します。`rows` だけの答えは優先しません。データベースが返すもので、それには接続が要るからです。
+  - そのような答えがなければ、その後の `SQLSTATE` は拒否し、`SQLERRMC` は点 `USQ059` です。
+- 終わった、またはどの `CONNECT` も作っていないために、どの接続でもない名前：`SET CONNECTION` と、その名前の `AT` が付いた文は点 `USQ072` で、既定では拒否し、`unguaranteed` では -19701 です。その名前の `DISCONNECT` と `CONNECT RESET` は -19702 を得ます。
+- ほかの接続が残っていて現在の接続が終わった後、どれが現在の接続かを述べるページはありません（iij1742952484981）。`AT` のない文は点 `USQ130` で、常に拒否します。`SET CONNECTION` で選んでください。
+- 接続が終わる前に準備した文は、準備し直す必要があります。その文の `EXECUTE` と、その文のカーソルの `OPEN` は点 `USQ131` で、常に拒否します。
+- ホスト変数の値は、テキストに書いた名前と同じように接続を指します。`CONNECT` より前に成功した文があれば、別のところで接続したとみなします。
+- 動的 SQL が持てないものは、`other-sql` でも ODBC 経由と同じく点 `USQ064` です：`PREPARE` のテキストの `SELECT INTO`、ホスト変数、注釈、`EXECUTE IMMEDIATE` のテキストの `SELECT INTO`、ホスト変数、パラメーター マーカー、そしてホスト変数の数がパラメーター マーカーの数と違う `EXECUTE`。既定では拒否し、`unguaranteed` では文は `other-sql` の値を得ます。
+
+**影響を受けるプログラム**：記述ファイルの答えで実行する OpenESQL のプログラム。インタープリター、コンパイル、Java のどれでも同じです。
+
+| プログラム | この規則がないとき | 結果 | すること |
+| --- | --- | --- | --- |
+| 表の文の後でカーソルを読み続ける | 次の行、SQLCODE 0 | 実行が止まるか、-19701 | プログラムを直すか、`FETCH` に答えを書く |
+| その後で `CHECKDUPCURSOR` を使ってカーソルを開き直す | -19516 | 0 | 何もしない |
+| 最後の `DISCONNECT` の後で文を実行する | `other-sql` か答えの `rows` の値 | -19701 か -19702 | プログラムを直すか、その文に `sqlcode` のある答えを書く |
+| 2 つの接続のうち現在のものを `DISCONNECT` した後、`SET CONNECTION` なしで続ける | `other-sql` か `rows` の値 | `USQ130` で実行が止まる | `SET CONNECTION` か `AT` を加える |
+| 終わった接続の名前を使う | `other-sql` の値 | `USQ072` で実行が止まるか、-19702 | 名前を直すか、接続し直す |
+| 表の文の後でカーソルを閉じる | 0 | 実行が止まるか、-19701 | その前に閉じるか、`CLOSE` に答えを書く |
+| `DISCONNECT` と `CONNECT` の後で、前に準備した文を実行する | `other-sql` の値 | `USQ131` で実行が止まる | 準備し直す |
+| 動的 SQL が持てないものを準備または実行する | `other-sql` の値 | `USQ064` で実行が止まる | プログラムを直すか、その文に答えを書く |
+
+この答えがあれば、`DISCONNECT` の後の `FETCH` は -501 を得ます：
+
+```toml
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = "FETCH C1 INTO :NAME"
+sqlcode = -501
+```
+
+テスト：`cursors_closed_with_their_connection_iij1742952484981_vky1742952484548_epa1742952516327_zzu1742952517334`、`cursor_of_a_connection_which_another_program_ends_iij1742952484981`、`checkdupcursor_after_a_statement_which_closed_the_cursor_ssm1742952490517`、`statements_after_the_last_connection_ended_iij1742952484981`、`dynamic_sql_with_other_sql_usq064`。コンパイル：`sql-connections-mf.cbl`。
+
+## カーソルのエラー、NULL、EXECUTE IMMEDIATE
+
+これらの文は、Visual COBOL と Enterprise Developer 12.0 のページが示す結果を返します。記述ファイルの答えでも ODBC 経由でも同じです。その文自身の答えがあれば、それが優先します。
+
+| 文 | `ANSI92ENTRY` がないとき | `ANSI92ENTRY` があるとき |
+| --- | --- | --- |
+| 開いているカーソルの `OPEN` | 閉じてからもう一度開く。`CHECKDUPCURSOR` があれば -19516 と `24000`（ssm1742952490517） | -19516 と `07005`（pih1742952490398） |
+| 開いていないカーソルの `FETCH` | 実行が止まり、答えを求める。何が返るかを示すページがないため | -19519 と `24000` |
+| 標識変数のないホスト変数に NULL を取り出す `FETCH`（wyi1742952484157） | 0、`22002`、`SQLWARN2`。ほかの列と行は入る | -19425、`22002`、`SQLWARN2`。前の列は残り、後の列は入らない |
+| 行を返す文の `EXECUTE IMMEDIATE`（ezh1742952515167） | +1。行は捨てられる | 同じ |
+
+- 開いていないカーソルの `FETCH` について、`ANSI92ENTRY` のページは SQLSTATE だけを示します。-19519 は既定の SQLCODE マッピングのもので、Db2 の -501、"the cursor identified in a FETCH or CLOSE statement is not open" に当たります（rbd1742951809525、Db2 12 for z/OS、SC27-8845-02）。
+- カーソルが開いていないのは、`OPEN` の前、`CLOSE` の後、そして確実に閉じた文の後です。自動コミット モードの後は確実ではないので、`FETCH` に答えが要ります。
+- `FETCH` 自身の `sqlcode` のある答えは、その SQLCODE を保ちます。`ANSI92ENTRY` があるときの 0 も同じで、ほかの列も入ります。
+- -19516 の後の `SQLERRMC` は "Cursor is duplicated" です（hqm1742952528237）。-19519 と -19425 のテキストを示すページはなく、それを見るプログラムは拒否します。-19425 の後の `SQLERRD(3)` も同じです。
+- そのような NULL の後にホスト変数が何を持つかを示すページはありません。`run` と Java はプログラムがそれを見るところで止まります。コンパイルしたプログラムは印を付けられないため、その `FETCH` を拒否します。`SELECT INTO` のそのような NULL は、ページが述べていないため拒否します。
+- `EXECUTE IMMEDIATE` の +1 の後の `SQLSTATE` を示すページはありません。それを見るプログラムには、答えに `sqlstate` が要ります。
+- 値の数がホスト変数の数と違う行と、ホスト変数より長いテキストは、答えの誤りです。実行は止まります。データベースなら `SQLWARN3` と `SQLWARN1` を設定します。プログラムが受け取るとおりの行を書き、`sqlwarn = [3]` を加えてください。
+
+**影響を受けるプログラム**：OpenESQL のプログラム。インタープリター、コンパイル、Java のどれでも同じです。
+
+| プログラム | この規則がないとき | 結果 | すること |
+| --- | --- | --- | --- |
+| `ANSI92ENTRY` で、開いているカーソルをもう一度開く | 実行が止まる："is open already" | -19516 と `07005` | 何もしない |
+| `ANSI92ENTRY` で、開いていないカーソルから取り出す | 実行が止まる："is not open" か "is still open after" | -19519 と `24000` | 何もしない |
+| インタープリターか Java で、標識変数なしに NULL を取り出す | 実行が止まる："has NULL for" | 表の値 | プログラムがその値を使うなら標識変数を加える |
+| 答えを使い、`EXECUTE IMMEDIATE` で問い合わせを実行する | 実行が止まる："has rows" | +1 | 何もしない |
+| `CHECKDUPCURSOR` の -19516 の後で `SQLERRMC` を読む | 空白 | "Cursor is duplicated" | 何もしない |
+
+この答えがあれば、標識変数のない `:N, :NAME, :PRICE` への `FETCH` は 0、`22002`、`SQLWARN2` を返し、`:N` と `:PRICE` は 1 と 1.5 を受け取ります。`ANSI92ENTRY` があれば -19425 を返し、`:PRICE` は元のままです：
+
+```toml
+[[sql]]
+statement = "SELECT A, B, C FROM T"
+rows = [[1, { null = true }, 1.5], [2, "B2", 2.5]]
+```
+
+テスト：`checkdupcursor_of_open_esql`、`open_again_with_ansi92entry_before_its_answer_hrdbrhsqlo0a`、`fetch_of_a_cursor_not_open_with_ansi92entry_pih1742952490398_rbd1742951809525`、`null_without_an_indicator_in_fetch_of_open_esql_wyi1742952484157_iaf1742952518103`、`execute_immediate_which_returns_rows_ezh1742952515167`、`rows_which_do_not_fit_the_host_variables_of_open_esql_iaf1742952518103_ahi1742952516498`。ODBC 経由：`open_again_with_ansi92entry_through_odbc_hrdbrhsqlo0a`、`null_without_an_indicator_in_fetch_through_odbc_wyi1742952484157`。コンパイル：`sql-ansi92-mf.cbl`、`sql-immediate-mf.cbl`、`a_fetch_of_open_esql_which_gets_null_without_an_indicator_wyi1742952484157`。
+
 ## 日付と時刻
 
-データベースの日付、時刻、タイムスタンプは、ISO 8601 の形で `{ date = "2026-12-07" }`、`{ time = "13:05:09" }`、`{ timestamp = "2026-12-07 13:05:09.123456" }` と書き、行と `with` で使えます。OpenESQL だけのもので、得られるのは `PIC X` のホスト変数だけです。既定では書いたとおりに得ます（GUID-E8BBD698、GUID-33CA5D04、GUID-E47A78EC、GUID-CEFF4D8D、GUID-B051F24F、GUID-297498B4）：
+データベースの日付、時刻、タイムスタンプは、ISO 8601 の形で `{ date = "2026-12-07" }`、`{ time = "13:05:09" }`、`{ timestamp = "2026-12-07 13:05:09.123456" }` と書き、行と `with` で使えます。OpenESQL だけのもので、得られるのは `PIC X` のホスト変数と、日付と時刻の [SQL の型](#文字列日付時刻の-sql-の型) のホスト変数だけです。既定では書いたとおりに得ます（GUID-E8BBD698、GUID-33CA5D04、GUID-E47A78EC、GUID-CEFF4D8D、GUID-B051F24F、GUID-297498B4）：
 
 - `DATE`（`USA` は mm/dd/yyyy、`EUR` は dd.mm.yyyy）と `DATEDELIM` が日付を変えます。
 - `TIME`（`ISO` と `EUR` は hh.mm.ss、`USA` は hh:mm AM または PM）と `TIMEDELIM` が時刻を変えます。`TIME=USA` は午前 1 時より前の時刻を拒否します。ページは 00:00 AM を特例としながら、そのような時刻を 12 とするか 00 とするかを述べていないからです。
@@ -97,6 +184,29 @@ sets = { DEPT = "SALES" }
 - `DETECTDATE=SERVER` は、データベースで日付、時刻、タイムスタンプの型を持つパラメーターだけにこれを行います（Visual COBOL 12.0 の xcz1742952523748）。
   - ODBC では `SQLDescribeParam` から型が分かります。文字の列には文字をそのまま送ります。2 つの形が異なるときだけドライバーに尋ね、ドライバーが型を返さなければ文を拒否します。テスト `detectdate_server_through_odbc_xcz1742952523748`。
   - 記述ファイルの答えからは型が分からないので、`CLIENT` なら別の形で送るホスト変数は拒否します。テスト `dates_and_times_of_open_esql`。
+
+### 文字列、日付、時刻の SQL の型
+
+文字列、日付、時刻のための OpenESQL のデータ型 `SQL TYPE IS` は、そのページが示す項目を作り、それぞれが 1 つのホスト変数です。`03 mf-col-date sql type date`（Server Express 5.1 の `dbdtyp.htm`）のように、`TYPE` と `IS` は省けます。
+
+| 型 | 作られる項目（Visual COBOL 12.0） |
+| --- | --- |
+| `CHAR(n)`、`CHAR-VARYING(n)` | `PIC X(n)`（szi1742952543271、vae1742952543366） |
+| `LONG-VARCHAR(n)` | `-LEN PIC S9(9) COMP-5` と `-VAL PIC X(n)` の集団項目（nlr1742952543465） |
+| `DATE`、`TIME`、`TIMESTAMP`、`TIMESTAMP-OFFSET` | `PIC X(10)`、`X(8)`、`X(29)`、`X(36)`（igx1742952527848、wjt1742952527946、ymh1742952528027、jvj1742952544020） |
+| `DATE-RECORD` | `-YEAR`、`-MONTH`、`-DAY` の集団項目。どれも `COMP-5`（ick1742952543825） |
+| `TIME-RECORD` | `-HOUR`、`-MIN`、`-SEC` の集団項目（guj1742952543923） |
+| `TIMESTAMP-RECORD` | 上の 2 つの項目と `-FRAC PIC 9(9) COMP-5`（rkz1742952528124） |
+| `TIMESTAMP-OFFSET-RECORD` | `TIMESTAMP-RECORD` の項目と `-TZ-HOUR`、`-TZ-MIN`（iht1742952544101） |
+
+- `CHAR-VARYING` は `PICXBINDING` に関係なく末尾の空白を除いて送り、空白だけなら空白 1 つを送ります。`LONG-VARCHAR` は長さの項目が示すだけの文字列を送り、受け取るときは届いた長さが入ります。
+- `DATE`、`TIME`、`TIMESTAMP` は、その文字列が `DATE`、`TIME`、`TSTAMPSEP` の形式なら、`DETECTDATE` がなくても ISO 8601 の形で送ります（xcz1742952523748）。`with` ではその値を `{ date = ... }`、`{ time = ... }`、`{ timestamp = ... }` と書きます。ほかの文字列はそのまま送ります。
+- レコードも日付、時刻、タイムスタンプとして送り、そうした値から各項目を得ます。小数秒は「左詰め」で送ります。678000000 は .678 です。
+- 記述では、オフセット付きの値は文字列 `'1994-05-24 12:34:00.000 +02:00'` と書きます。
+- 次の場合、プログラムは何かを送ったり格納したりする前に停止します。レコードの中身が日付や時刻でない（13 月など）、オフセットの時と分の符号が違う、レコードがほかの型の値を受け取る、`TIME-RECORD` が小数秒のある時刻を受け取る（そのための項目がないため）。ゼロだけの小数秒 `13:05:09.0000000` は受け取れます。
+- レコードが 0 でない小数秒を受け取るのは点 `USQ135` で、既定では拒否します。`unguaranteed` ではその桁の数、.678 なら 678 が入ります。`TIMESTAMP-OFFSET-RECORD` が `-02:30` のように UTC より前で分のあるオフセットを受け取るのは点 `USQ136` で、既定では拒否します。`unguaranteed` では分に時と同じ符号が付き、-2 と -30 になります（[マニュアルが決めていない動作](../../unspecified-behaviour.md)）。
+- OpenESQL（`sql = "openesql"` か指令 `SQL`）がなければホスト変数になりません。"OpenESQL only" だからです。`TIMESTAMP` だけは "OpenESQL and DB2 ECM" のもので（ymh1742952528027）、方言 MF のほかのプリコンパイラでは `PIC X(29)` のホスト変数です。テスト `timestamp_of_db2_ecm_ymh1742952528027_goy1742952541121`。
+- テスト `characters_of_sql_types_of_open_esql_szi1742952543271_vae1742952543366_nlr1742952543465`、`dates_of_sql_types_of_open_esql_igx1742952527848_wjt1742952527946_ymh1742952528027_xcz1742952523748`、`records_of_dates_of_open_esql_ick1742952543825_guj1742952543923_rkz1742952528124_iht1742952544101`、`fractions_and_offsets_of_records_usq135_usq136_rkz1742952528124_iht1742952544101`、`sql_types_of_openesql_szi1742952543271_to_iht1742952544101_dbdtyp`、`sql_types_of_open_esql_without_it_szi1742952543271_ick1742952543825`。ODBC を通したものは `sql_types_through_odbc_vae1742952543366_nlr1742952543465_ick1742952543825_rkz1742952528124`。
 
 ### 日付と時刻の SET OPTION
 
@@ -181,6 +291,9 @@ PgMap = ["1, 21000, , -811, 21000", "0, 00000, 'duplicate', -803, 22002, Unique 
 
 `OPEN` の行は各 `FETCH` 文が得る行です。開いている間の行の変更を見せる `KEYSET` や `DYNAMIC` のカーソルでも同じです。OpenESQL が Db2 と異なる点：
 
+- 準備した文の `DECLARE C1 CURSOR FOR S` の後には `FOR READ ONLY` か `FOR UPDATE [OF 列]` を書けます（DECLARE CURSOR、Visual COBOL 12.0 の vrs1742952484075）。次の場合は、どちらが優先するかを述べるページがないので拒否します。`READ ONLY` か `FAST FORWARD` と宣言したカーソルの `FOR UPDATE`、ODBC を通すとき、準備したテキストにもう一方の句があるもの。テスト `prepared_cursor_for_read_only_and_update_dbdyna_vrs1742952484075`、`prepared_cursor_for_read_only_through_odbc_vrs1742952484075`。
+- `INCLUDE sqlca` は、どのプラットフォームでも、大文字でも小文字でも OpenESQL の SQLCA を見つけます（Visual COBOL 9.0 の GUID-0BEAA445、Enterprise Developer 12.0 の rfw1742951802437）。コピーブックのフォルダーに自分の `sqlca.cpy` があれば、そちらが先です。テスト `sqlca_of_openesql_in_lower_case_guid_0beaa445_rfw1742951802437`。
+- `CALL ... INTO :result` は拒否します。OpenESQL では指令 `PROCOB` のもので、この指令は "Applies to .NET applications only" だからです（iwp1742952484631、iaq1742951816041）。`:result = CALL ...` はストアド プロシージャの戻り値を返します。テスト `call_into_of_open_esql_iaq1742951816041_iwp1742952484631`。
 - `WHENEVER SQLWARNING` は SQLCODE +1 のときです。100 以外のほかの正の値はどの条件にも当たりません。
 - 答えに複数の行がある `SELECT ... INTO` は最初の行を残し、答えに `sqlcode` がなければ SQLCODE +1、`SQLSTATE` `21000`、`SQLWARN4` を返します。`NOCHECKSINGLETON` では 0 と `00000` です（HRDBRHSQLO0B）。`CHECKSINGLETON`（-811）か `ANSI92ENTRY`（-1）で答えに `sqlcode` がなければ拒否します。そのときホスト変数が何を受け取るかをページが述べていないからです。
 - `FETCH` は取得した行の数、「実際に取得した行の数」を `SQLERRD(3)` に入れます。`FOR :N` と表でも、行がその文自身の答えから来るときも同じです。Pro*COBOL のような累計ではありません（FETCH、HRDBRHESQL0I）。テスト `cursors_of_open_esql`。
@@ -404,7 +517,7 @@ cargo の機能 `odbc` があり、`[database]` が ODBC の種類のとき、�
   - `OPEN` の `USING` にあるホスト テーブルは点 `USQ090` で、プログラムを中間表現にするとき、どのレベルでも拒否します。データベースがあってもなくても同じです。ホスト配列のページは `OPEN` を挙げておらず、`OPEN` には `FOR` がありません（12.0 の xth1742952515813）。テスト `host_tables_in_open_of_open_esql_usq090`。
 - `SELECT INTO`：1 行。行がなければ 100、2 行以上なら最初の行を残し、上記の `CHECKSINGLETON` の規則に従います（HRDBRHSQLO0B）。ホスト変数に入るのは最初の行だけで、2 行目はまだ行があることを示すだけです。`CHECKSINGLETON` か `ANSI92ENTRY` では 2 行以上は拒否します。そのときホスト変数が何を受け取るかをページが述べていないためです。テスト `select_into_and_cursors_through_odbc_hrdbrhsqlo0b`、`not_done_through_odbc_yet_hrdbrhsqlo0b`。
 - 問い合わせの `DECLARE CURSOR`、`OPEN`、`FETCH`（1 行）、`CLOSE`。最後の行の後の `FETCH` は 100 です（HRDBRHESQL0I）。
-  - 開いているカーソルの `OPEN` を拒否する場合（`ANSI92ENTRY` があるとき、上記参照）は、データベースが問い合わせを実行する前に拒否します。テスト `open_again_with_ansi92entry_through_odbc_hrdbrhsqlo0a`。
+  - 開いているカーソルの `OPEN` がエラーになる場合（`ANSI92ENTRY` か `CHECKDUPCURSOR` があるとき、上記参照）は、データベースが問い合わせを実行する前にそのエラーを返します。テスト `open_again_with_ansi92entry_through_odbc_hrdbrhsqlo0a`。
   - `OPEN` は問い合わせを実行する前に、カーソルの型、同時実行制御、感知性をドライバーに求め、COBOL カーソルの名前をそのカーソル名にします。テスト `scrollable_cursors_through_odbc_wyi1742952484157`、`cursors_through_odbc_by_behavior_hrdbrhsqlo08`。
     - 型は `DECLARE CURSOR` のスクロール オプション（`KEYSET`、`DYNAMIC`、`STATIC`、`FORWARD`）で、ODBC の同じ名前のカーソル型です（DECLARE CURSOR、Visual COBOL 12.0 の vrs1742952484075）。
     - それがなければ `BEHAVIOR` が決めます。更新可能なカーソルは `UPD_CURSOR`（既定は `KEYSET`、SQL Server では `DYNAMIC`）、読み取り専用のカーソルは `RO_CURSOR`（既定は `FORWARD`）です（HRDBRHSQLO08、BKDBDBESQL08F004、BKDBDBESQL08F006："standard ODBC types"）。`kind = "sqlserver"` で `RO_CURSOR` のない読み取り専用カーソルは拒否します。既定値は "FORWARD or IC_FH" で（HRDBRHSQLO08）、MARS のある接続では `IC_FH` が `FORWARD` になりますが（BKDBDBESQL08F004）、接続が MARS を持つかは入力の記述にないためです。
@@ -438,8 +551,8 @@ cargo の機能 `odbc` があり、`[database]` が ODBC の種類のとき、�
   - `VARBINARY` と `LONG-VARBINARY` の宣言は、OpenESQL を使うときと、方言 MF でプリコンパイラの指定がないときに OpenESQL の項目を作ります。ほかでは Db2 の項目を作ります（SC27-8845-02、Table 61）。`SQL TYPE IS ROWID` は「Valid for DB2 ECM but only for DB2 for z/OS servers」（rno1742952542912、eqd1742952542107）なので拒否します。テスト `sql_types_by_precompiler_guid_03f56450_guid_b5be97b5_rno1742952542912`、`rowid_of_db2_ecm_rno1742952542912_eqd1742952542107`。
   - `PIC X` のホスト変数は `PICXBINDING` のとおりに送ります（Visual COBOL 12.0 の ski1742952487030、11.0 の GUID-B62C5427）。`DEFAULT` は末尾の空白を除き、空白だけのものには空白 1 つを、固定長データ（`SQL_CHAR`）として送ります。`PAD` と `FIXED` は空白を残し、固定長データとして送ります。`TRIM` と `VARIABLE` は `DEFAULT` と同じで、可変長データ（`SQL_VARCHAR`）として送ります。`TRIMALL` は空白だけのものに空の文字列を送ります。テスト `picxbinding_through_odbc_ski1742952487030`。`DETECTDATE` が変換した日付、時刻、タイムスタンプは、`PAD` と `FIXED` ではホスト変数の長さまで空白で埋め、ほかの値では末尾に空白を付けません。テスト `detectdate_server_through_odbc_xcz1742952523748`。
   - SQL Server では、`DEFAULT` は SBCS ロケールで固定長データ、DBCS ロケールで可変長データを送ります。記述はロケールを示さないので、`DEFAULT` で `kind = "sqlserver"` のときの `PIC X` ホスト変数は拒否します。
-  - 開いていないカーソル、または `COMMIT` や `ROLLBACK` が閉じたカーソルの `CLOSE` は、`FETCH` と同じく拒否します。ページにその SQLCODE がないためです。
-  - `SQLGetData` のバッファーより長い値は分けて読みます。ドライバーが長さを `SQL_NO_TOTAL` とするときも同じで、ほかの負の長さは拒否します（テスト `lengths_of_sqlgetdata_with_sql_no_total`）。バイナリ列と、`COMP-1`、`COMP-2` に入る浮動小数点の列（下記）を除き、列はテキスト（`SQL_C_CHAR`）で戻り、数値はその数字、日付・時刻・タイムスタンプは日時として、[日付と時刻](#日付と時刻) が `PIC X` に入れます。タイムスタンプはドライバーが与える 1〜9 桁の秒の小数部を持ちます。これらは答えの同じ値と同じようにホスト変数に入り、標識変数と NULL も同じです（テスト `nulls_and_timestamps_through_odbc_guid_e8bbd698_hrdbrhesql13`）。`PIC X` のホスト変数より長い日付、時刻、タイムスタンプは拒否します。ホスト変数に収まらない数値と、標識変数のないホスト変数への NULL も拒否します。`PIC X` のような数値でないホスト変数への数値は、列のものもルーチンのものも拒否します。ページにあるのは数値に対する数値のホスト変数だけで（uie1742952528511）、数値を文字としてどう書くかを述べたページはないためです（[調査記録](../../evidence/sql.md#openesql-numbers-into-characters)）。SQL で CAST を使えば文字になります。`NaN` はまだ拒否し、答えにない形の日付や時刻も同じです（テスト `cells_of_the_driver_hrdbrhesql13`）。psqlODBC は `infinity` を 9999-12-31 23:59:59 として返します。テスト `not_done_through_odbc_yet_hrdbrhsqlo0b`。
+  - 開いていないカーソル、または `COMMIT` や `ROLLBACK` が閉じたカーソルの `CLOSE` は拒否します。ページにその SQLCODE がないためです。`ANSI92ENTRY` がないときの `FETCH` も同じです。
+  - `SQLGetData` のバッファーより長い値は分けて読みます。ドライバーが長さを `SQL_NO_TOTAL` とするときも同じで、ほかの負の長さは拒否します（テスト `lengths_of_sqlgetdata_with_sql_no_total`）。バイナリ列と、`COMP-1`、`COMP-2` に入る浮動小数点の列（下記）を除き、列はテキスト（`SQL_C_CHAR`）で戻り、数値はその数字、日付・時刻・タイムスタンプは日時として、[日付と時刻](#日付と時刻) が `PIC X` に入れます。タイムスタンプはドライバーが与える 1〜9 桁の秒の小数部を持ちます。これらは答えの同じ値と同じようにホスト変数に入り、標識変数と NULL も同じです（テスト `nulls_and_timestamps_through_odbc_guid_e8bbd698_hrdbrhesql13`）。`PIC X` のホスト変数より長い日付、時刻、タイムスタンプは拒否します。ホスト変数に収まらない数値と、`FETCH` 以外での標識変数のないホスト変数への NULL も拒否します（[カーソルのエラー、NULL、EXECUTE IMMEDIATE](#カーソルのエラーnullexecute-immediate)）。`PIC X` のような数値でないホスト変数への数値は、列のものもルーチンのものも拒否します。ページにあるのは数値に対する数値のホスト変数だけで（uie1742952528511）、数値を文字としてどう書くかを述べたページはないためです（[調査記録](../../evidence/sql.md#openesql-numbers-into-characters)）。SQL で CAST を使えば文字になります。`NaN` はまだ拒否し、答えにない形の日付や時刻も同じです（テスト `cells_of_the_driver_hrdbrhesql13`）。psqlODBC は `infinity` を 9999-12-31 23:59:59 として返します。テスト `not_done_through_odbc_yet_hrdbrhsqlo0b`。
     - 数値を `PIC X` に入れようとすると、`not supported: the number 5 which the database gives for QTY-TEXT, which is no numeric host variable, …` とその文を示してプログラムが止まります。数値のホスト変数で受け取るか、データベースにその形式で文字にさせてください。
 
       ```cobol
@@ -466,7 +579,7 @@ cargo の機能 `odbc` があり、`[database]` が ODBC の種類のとき、�
   - テキストはそのままドライバーに渡るので、エラーが `PREPARE` で来るか `EXECUTE` で来るかはドライバーが決めます。`SQLERRD(3)` とトランザクションの終わりはプログラムに書いた文と同じです。そこと同じく、問い合わせと書いたとおりに送る文だけを実行し、ほかはドライバーの前で拒否します。
   - `EXECUTE IMMEDIATE` の結果セットは破棄します："If any rows are returned, SQLCODE is set to +1"（ezh1742952515167）。行のない結果セットは行を返さないので 0 です。+1 の SQLSTATE をページは示さず、行が来るかは文が動いたあとでしかわからないので、プログラムは +1 の後で SQLSTATE を参照するところで終わります。`TESTSQLSTATE` では文そのものが SQLSTATE に従うので、結果セットを返す文をドライバーが実行する前に拒否します（そのために `EXECUTE IMMEDIATE` はまずテキストを準備します）。
   - 空のテキストは -19957 "Statement text not found or empty"（hqm1742952528237）です。
-  - その接続を `CONNECT RESET` したあと、文はもう準備済みではなく、その `EXECUTE` は拒否します。
+  - その接続を `CONNECT RESET` したあと、文の `EXECUTE` は点 `USQ131` で、常に拒否します。準備し直してください。
   - 結果セットを返す文の `EXECUTE` は点 `USQ063` です：ページはできないと言うだけです。既定ではドライバーが実行する前に拒否し、`unguaranteed` では `EXECUTE IMMEDIATE` と同じく結果セットを破棄します。テスト `execute_of_a_query_through_odbc_usq063`。
   - 動的な文が持てないとページが言うものは点 `USQ064` です：`PREPARE` のテキストの `SELECT INTO`、ホスト変数、注釈、`EXECUTE IMMEDIATE` のテキストの `SELECT INTO`、ホスト変数、パラメーター マーカー、そしてホスト変数の数がパラメーター マーカーの数と違う `USING`。既定ではドライバーに尋ねる前に拒否し、`unguaranteed` ではそのままドライバーに渡します。テスト `dynamic_sql_through_odbc_usq064`。
   - 準備済みの文は `PREPARE` のときの接続に属します。別の接続が現在の接続のときの `EXECUTE` やそのカーソルの `OPEN` は点 `USQ065` で、どちらの接続で動くかをどのページも書いていないので、どのレベルでも拒否します。テスト `prepared_at_another_connection_through_odbc_usq065`。

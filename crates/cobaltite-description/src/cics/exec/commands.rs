@@ -286,7 +286,7 @@ pub trait Commands: Executes {
         }
         self.no_open_report("RETURN")?;
         // What RETURN TRANSID passes to the next task is sent: LINK and XCTL pass theirs as CALL
-        // does (`undefined::end_sent`).
+        // does (`undefined::end_uses`).
         if let Some((at, length)) = self.commarea_in(c)? {
             self.sent_bytes(c, "COMMAREA", at, length)?;
         }

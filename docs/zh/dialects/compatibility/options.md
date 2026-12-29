@@ -82,12 +82,12 @@ Micro Focus 指令的写法（Visual COBOL 11.0 的 HRCDRHCDIR0X 和 HHBUCHCOMP0
 - 固定格式和可变格式中 `$SET` 的 `$` 在第 7 列，自由格式中在第 1 列（其他位置被拒绝，见 [input.md](../../using/input/README.md#micro-focus-的指令)）；`$SET` 行不能以句点结尾。
 - `CONSTANT name` 接受括号中的 0 或正整数，或引号中的字符。
 - `DEFINE name` 接受括号中带可选符号的整数、`TRUE` 或 `FALSE`，或引号中的字符（GUID-57C303C9），并把值交给 `>>DEFINE name AS PARAMETER`，值可以来自 `$SET`，也可以来自源程序之外的指令；这时 `TRUE` 和 `FALSE` 即 `B'1'` 和 `B'0'`。
-- 名字写在 `CONSTANT` 或 `DEFINE` 自己的括号中、没有名字、值既不在括号中也不在引号中，都会被拒绝。
+- `CONSTANT(name(3))` 和 `CONSTANT(name "x")` 把名字和值一起放在括号中，与不加外层括号相同（HRCDRHCDIR24）。`DEFINE` 没有页面有这种写法，因此被拒绝；没有名字，或值既不在括号中也不在引号中，也会被拒绝。
 - 页面列出但这里没有规则实现的值，会连同理由一起拒绝：`SEQUENTIAL"ADVANCING"` 和 `"ANSI"`（HRCDRHCDIR5X 对这类文件只给了名字）。
 
 Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个名字，430 页中的 371 页，HRCDRHCDIR01）逐个按名字、`NO` 形式和参数值与这里的选项对照过。其中 62 个用于 .NET 和 JVM 代码（`IL…`、`JVM…`、`JAVA-…`、`DOTNET`、`MANAGED-FNC-PARAM-BY`），Cobaltite 不生成这类代码。这里没有规则的指令作为未知指令被拒绝。
 
-**逐个实测的全部指令。** Visual COBOL 11.0 日文手册中有页面的 277 个指令里，183 个接受，35 个部分拒绝，59 个整个拒绝。`NCHAR` 和 `JAPANESE` 只在级别 1 被拒绝，`DBSPACE"MIXED"` 从 2.3 Update 1 起接受。每个被拒绝的形式都给出原因；只有页面不允许的形式被拒绝时不给原因（见下文）。
+**逐个实测的全部指令。** Visual COBOL 11.0 日文手册中有页面的 277 个指令里，184 个接受，34 个部分拒绝，59 个整个拒绝。`NCHAR` 和 `JAPANESE` 只在级别 1 被拒绝，`DBSPACE"MIXED"` 从 2.3 Update 1 起接受。每个被拒绝的形式都给出原因；只有页面不允许的形式被拒绝时不给原因（见下文）。
 
 测试方法：
 
@@ -126,13 +126,12 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
 | `CALLFH` | HRCDRHCDIR1N | `"ACUFH"`、`"FHREDIR"`、用户自己的处理程序 |
 | `CALLSORT` | HRCDRHCDIR1P | 不带值 |
 | `CHECKDIV` | HRCDRHCDIR1U | `"ILZERO"` |
-| `CURRENT-DATE` | HRCDRHCDIR2C | 不带值、`"DDMMYY"` |
 | `DATACOMPRESS` | HRCDRHCDIR2E | `"1"`、`"3"` |
 | `DBCS` | HRCDRHCDIR2I | 不带值 |
 | `DE-EDIT` | HRCDRHCDIR2K | 不带值，以及 `"1"` 和 `"2"` 以外的值；`"1"` 用于不全是数字的内容时（[option-effects.md](option-effects.md)） |
 | `DEFAULTCALLS` | HRCDRHCDIR2M | `"0"` 和 `"1024"` 以外的所有数；2.1 之前的 `"1024"` |
 | `FDCLEAR` | HRCDRHCDIR35 | `"2"`、`"3"` |
-| `FILETYPE` | HRCDRHCDIR37 | `"1"`、`"3"` 到 `"6"`、`"8"` 到 `"20"`、`"22"` 及以上；2.2 Update 2 之前以及文件带 `FILE STATUS` 时的 `"21"`（[execution.md](execution.md#micro-focus-的文件处理器配置)） |
+| `FILETYPE` | HRCDRHCDIR37 | `"1"`、`"3"` 到 `"6"`、`"8"` 到 `"20"`、`"22"` 及以上；2.2 Update 2 之前的 `"21"`，以及 2.2 Update 2 中文件带 `FILE STATUS` 时的 `"21"`（[rm-files.md](../../using/rm-files.md)） |
 | `IDXFORMAT` | HRCDRHCDIR3N | 不带值、`"2"`；`"0"`、`"8"` 以及 2.2 Update 2 起的 `"21"` 以外的值在打开索引文件处拒绝（[execution.md](execution.md#micro-focus-的文件处理器配置)） |
 | `JAPANESE` | HRCDRHCDIR8V | `"1"` |
 | `KEYCOMPRESS` | HRCDRHCDIR40 | `"1"`、`"2"`、`"4"` |
@@ -154,7 +153,7 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
 
 - 接受并实现：
   - `NOALTER`（HRCDRHCDIR16）：拒绝 `ALTER`，因为页面只说程序中没有它。
-  - `NOBWZSTAR`（1L）：图像中有 `*` 时，`BLANK WHEN ZERO` 是错误 `check.data.bwz-star`，报在该子句上，数据部的每个节都一样，什么都不执行（Server Express 1.0 至 2.2 SP1 的 cyadir 说 "rejected"；Enterprise Developer 2.1 至 11.0 的 HRCDRHCDIR1L 说"使用できない"）。默认的 `BWZSTAR` 下，该项为零时显示为空白。
+  - `NOBWZSTAR`（1L）：图像中有 `*` 时，`BLANK WHEN ZERO` 是错误 `check.data.bwz-star`，报在该子句上，数据部的每个节都一样，什么都不执行（Server Express 1.0 至 2.2 SP1 的 cyadir 说 "rejected"；Enterprise Developer 2.1 至 11.0 的 HRCDRHCDIR1L 说"使用できない"）。`BWZSTAR` 下，该项为零时显示为空白。级别 12 起默认是 `BWZSTAR`（Server Express 4.0 至 5.1 的 rhcdir1l、HRCDRHCDIR1L），级别 11 及以前默认是 `NOBWZSTAR`（cyadir）。Object COBOL 4.1 及更早的版本中 `BWZSTAR` 需要 `EARLY-RELEASE`，所以在那里被拒绝。
   - `NOIOCONV`（3U）：`READ INTO` 和 `WRITE FROM` 按组项传送。该页没有提到 `RETURN INTO`，它仍按 `MOVE` 的规则传送。
   - 不论哪种形式，如果 `FD` 或 `SD` 有 `RECORD VARYING`，`READ INTO` 和 `RETURN INTO` 都按组项传送（HRLHLHPDFB04；`READ` 依据 X3.23-1985 VII-45）。行顺序文件除外，该子句对它不起作用（HRLHLHPDF40I）。
   - `NOQUAL` 和 `NOQUALPROC`（5B、5C）：拒绝限定名或限定的过程名，因为页面只说源程序中没有它们。
@@ -536,7 +535,9 @@ Micro Focus 某一级别有哪些指令，取自其手册。一个级别具有�
 - 两者都可以出现在 `$SET` 的任何位置，也可以来自源文件之外。
 - 固定格式中，若被续行在第 72 列之后还有文本，`"CR"` 时会被拒绝，因为该页没有说明此时字面量是否一直延续到行末；Visual COBOL 8.0 和 9.0 的英文页以及 NetCOBOL 12.2 的语言参考（1.5.8）也没有更多说明。
 
-默认的 `BINLIT"NUMERIC"` 和 `BINLIT"BOOLEAN"`（GUID-9B910ADC）从指令处起决定 `b""` 字面量是数还是布尔值。`PICTURE 1` 的数据项从其描述起设置 `BOOLEAN`，写在 `PICTURE` 之前的 `VALUE` 也包括在内。作为数时被拒绝；作为布尔值时可以与位数据项一起使用（[注 ²³](README.md)），也可以 `MOVE` 到字母数字项。数据项所设置的值在同一源文件的下一个程序中是否仍然有效，没有说明，因此在那里这些字面量又是数。测试：`binlit_guid_9b910adc`。
+默认的 `BINLIT"NUMERIC"` 和 `BINLIT"BOOLEAN"`（GUID-9B910ADC）从指令处起决定 `b""` 字面量是数还是布尔值。`PICTURE 1` 的数据项从其描述起设置 `BOOLEAN`，写在 `PICTURE` 之前的 `VALUE` 也包括在内。作为数时，其值是二进制的值（`b"101"` 是 5），可以用在能写数字字面量的任何位置，最多 64 位；位数有影响的地方（如 `DISPLAY` 或 `MOVE` 到 `PIC X`）以及位数更多时，由 `UDI083` 拒绝（[指南](../../using/directives.md#二进制字面量与-binlit)）。作为布尔值时可以与位数据项一起使用（[注 ²³](README.md)），也可以 `MOVE` 到字母数字项。数据项所设置的值在同一源文件的下一个程序中是否仍然有效，没有说明，因此在那里这些字面量又是数。测试：`binlit_guid_9b910adc`、`a_number_where_one_is_taken_guid_9b910adc`、`a_number_whose_size_counts_guid_9b910adc`，以及用例 MDR-533 至 MDR-538。
+
+默认的 `CURRENT-DATE"MMDDYY"` 和 `CURRENT-DATE"DDMMYY"`（HRCDRHCDIR2C）从指令处起决定特殊寄存器 `CURRENT-DATE` 的形式是 `MM/DD/YY` 还是 `DD/MM/YY`。该寄存器只能作为 `MOVE` 的发送项（HRLHLHCLANU020）。Server Express 2.0 和 2.2 的默认值 `"MMDDYYYY"` 以及 `"DDMMYYYY"` 在那里以及 4.0 至 5.1 中被接受，但该 `MOVE` 由 `UDI082` 拒绝（[指南](../../using/directives.md#特殊寄存器-current-date)）。测试：用例 MDR-549 至 MDR-555、`current_date_elsewhere_hrlhlhclanu020`、`current_date_with_long_years_hrcdrhcdir2c`。
 
 `SOURCE-ENCODING`（GUID-8D8BB85B）和 `RUNTIME-ENCODING`（GUID-12D27CD2）：源文件按项目或 `--encoding` 的设定读取，带 UTF-8 字节顺序标记的文件用 UTF-8 读取（[input.md](../../using/input/README.md#byte-order-mark)），而字母数字数据按这两个指令所定的源文件编码来编码：
 

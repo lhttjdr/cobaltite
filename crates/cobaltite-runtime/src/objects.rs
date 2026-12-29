@@ -24,6 +24,10 @@ pub const CHARACTER_ARRAY: &str = "chararry";
 /// [MF] The file of ByteArray: "ByteArray is class "bytearry"" (clbyar00).
 pub const BYTE_ARRAY: &str = "bytearry";
 
+/// The method which the class initialization code of a class is, its PROCEDURE DIVISION, which no message starts: no
+/// METHOD-ID can give it this name.
+pub const CLASS_INITIALIZATION: &str = "\0class initialization";
+
 /// [MF] Which of the two classes of strings of the class library an object is: CharacterArray,
 /// or ByteArray, which "stores strings as objects" (clbyar00). Both are subclasses of Array and
 /// have pages which say the same of most methods; where they do not, see the method.

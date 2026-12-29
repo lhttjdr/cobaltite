@@ -566,6 +566,34 @@ fn passwords_of_connect_are_not_in_the_graph_bcj1764777205979() {
     }
 }
 
+/// The `text` of the other statements of Oracle with a password (SQL Language Reference 26, chapters 10 to 19) has `***` for it, also
+/// where the grammar does not know the statement, and neither the graph nor the manifest has the password.
+#[test]
+fn passwords_of_statements_of_oracle_are_not_in_the_graph() {
+    let root = std::env::temp_dir().join(format!("cobaltite-graph-statement-passwords-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"passwords\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\n").unwrap();
+    let forms: Vec<&str> = include_str!("../../../crates/cobaltite-core/tests/data/statement-passwords.txt").lines().filter(|l| !l.starts_with('#')).collect();
+    let mut program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n".to_string();
+    for form in &forms {
+        program += &format!("    EXEC SQL {form} END-EXEC.\n");
+    }
+    std::fs::write(root.join("src/p.cbl"), program + "    STOP RUN.\n").unwrap();
+    let out = outside(&root, "out");
+    analyze(&root, &out);
+    let graph = read_text(&out.join("graph.ndjson"));
+    assert!(!graph.contains("Secret9") && !read_text(&out.join("manifest.json")).contains("Secret9"), "{graph}");
+    let texts = statement_bytes(&json_lines(&out.join("graph.ndjson")), "src/p.cbl");
+    for form in &forms {
+        let shown = format!("EXEC SQL {} END-EXEC", form.replace("Secret9", "***"));
+        assert!(texts.iter().any(|(_, t, _)| *t == shown), "{shown}: {texts:?}");
+    }
+    for dir in [&root, &out] {
+        let _ = std::fs::remove_dir_all(dir);
+    }
+}
+
 /// The `text` of a statement has the statements in it, so the password of a CONNECT (bcj1764777205979 of Visual COBOL 12.0) in a
 /// branch of IF and EVALUATE and in an inline PERFORM is `***` there too, also where the text is cut within the CONNECT, and the
 /// outer statement has no `bytes` then; with a CONNECT without a password it keeps them. EXECUTE SQL is EXEC SQL.
@@ -800,7 +828,7 @@ fn mq_calls_q023750_q101740_q101870() {
     let statement = |n: usize| graph.iter().find(|v| v["id"] == format!("statement:MAIN//#{n}")).cloned().unwrap_or_else(|| panic!("statement {n} not in {graph:?}"));
     assert_eq!(statement(2)["properties"]["mqi"], "MQOPEN");
     assert_eq!(statement(3)["properties"]["mqi"], "MQCLOSE");
-    assert_eq!(statement(4)["properties"]["unknown"], serde_json::json!(["mq-arguments"]));
+    assert_eq!(statement(4)["properties"]["unknown"], serde_json::json!(["mq-arguments", "return-code"]));
     assert!(statement(5)["properties"].get("mqi").is_none());
     let uses = |n: usize, item: &str| -> Vec<serde_json::Value> {
         graph
@@ -1408,6 +1436,12 @@ fn json_after_a_variable_table_c5huvfm3_redtprn24lllig() {
         .collect();
     let of = |access: &str| uses.iter().filter(|u| u.1 == access).count();
     assert_eq!((of("write"), of("read"), uses.len()), (1, 4, 5), "{uses:?}");
+    // Each reads the number of occurrences "at the start of the operation" (HRLHLHPDF40F), without naming it.
+    let counts = graph.iter().filter(|v| v["label"] == "USES" && v["end"]["id"] == "data:JSONODO/N" && v["properties"]["access"] == "read" && v["properties"]["implicit"] == true);
+    let mut readers: Vec<&str> = counts.map(|v| v["start"]["id"].as_str().unwrap()).collect();
+    let mut users: Vec<&str> = uses.iter().map(|u| u.0).collect();
+    (readers.sort(), users.sort());
+    assert_eq!(readers, users);
     std::fs::remove_dir_all(&root).unwrap();
     std::fs::remove_dir_all(&out).unwrap();
 }
@@ -1750,7 +1784,8 @@ fn units_plain_and_gzip_graph() {
 /// format 21); format 21, whose programs and items did not tell `next-call` and `external` (HRLHLHPDF804, HRLHLHPDF409, format 22);
 /// and format 22, whose units did not tell that a source could not be parsed (`incomplete`, `cut`), whose arguments of `OB::M(A)` were only read, and which did not tell `alias` for `USING A A` (HRLHLHCLANU045F009, HRLHLHPDF804), and whose ways to the labels of HANDLE
 /// came from the HANDLE, without `abend` (SC34-7401-00, p. 372), and which did not have the routines of the compiler's
-/// library and what they do with their arguments (HRCLRHCALL5R, HRCLRHCALL53, format 23).
+/// library and what they do with their arguments (HRCLRHCALL5R, HRCLRHCALL53, format 23); and format 23, whose `text` of the other
+/// statements of SQL had their passwords and whose index-names were not there (`index-name` in `usage`, HRLHLHPDF40F, format 24).
 #[test]
 fn old_base_format_is_refused() {
     let root = copy_of("incremental", "old-base");
@@ -1758,14 +1793,14 @@ fn old_base_format_is_refused() {
     analyze(&root, &base);
     let path = base.join("manifest.json");
     let upper = outside(&root, "upper");
-    for old in [1, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22] {
+    for old in [1, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23] {
         let mut m: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
         m["format"] = serde_json::json!(old);
         std::fs::write(&path, serde_json::to_string(&m).unwrap()).unwrap();
         let run = cobaltite().arg("analyze").arg("--project").arg(&root).arg("--base").arg(&path).arg("-o").arg(&upper).output().unwrap();
         assert_ne!(run.status.code(), Some(0));
         let err = String::from_utf8_lossy(&run.stderr);
-        assert!(err.contains(&format!("format {old},")) && err.contains("format 23") && err.contains("write a new base layer"), "{err}");
+        assert!(err.contains(&format!("format {old},")) && err.contains("format 24") && err.contains("write a new base layer"), "{err}");
     }
     let _ = std::fs::remove_dir_all(&root);
     let _ = std::fs::remove_dir_all(&base);
@@ -2183,19 +2218,32 @@ fn literal_dynamic_sql() {
     assert_eq!(dynamic_delete, static_delete.iter().map(|(l, t)| (l.clone(), t.replace("T3", "T1"))).collect::<Vec<_>>());
     assert!(graph.iter().any(|v| v["type"] == "node" && v["id"] == "table:T1"), "Table T1");
     assert!(graph.iter().any(|v| v["type"] == "node" && v["id"] == "column:T1.N"), "Column T1.N");
-    assert!(unknown_of(&stmt(2)).is_null(), "a literal EXECUTE IMMEDIATE is not sql-dynamic");
+    // What each EXEC SQL leaves in RETURN-CODE is not told (Enterprise COBOL 6.4 Programming Guide, p. 509).
+    assert_eq!(unknown_of(&stmt(2)), serde_json::json!(["return-code"]), "a literal EXECUTE IMMEDIATE is not sql-dynamic");
     // #3: PREPARE S1 FROM a literal SELECT.
     let prepared = edges_of(&stmt(3));
     assert!(prepared.iter().any(|(l, t)| l == "READS" && t == "table:T2"), "{prepared:?}");
     assert!(prepared.iter().any(|(l, t)| l == "READS" && t == "column:T2.A"), "{prepared:?}");
     assert!(prepared.iter().any(|(l, t)| l == "READS" && t == "column:T2.B"), "{prepared:?}");
-    assert!(unknown_of(&stmt(3)).is_null());
+    assert_eq!(unknown_of(&stmt(3)), serde_json::json!(["return-code"]));
     // #4: EXECUTE IMMEDIATE of a host variable is still dynamic, without tables.
     let host = edges_of(&stmt(4));
     assert!(host.iter().all(|(l, _)| l != "READS" && l != "WRITES"), "{host:?}");
-    assert_eq!(unknown_of(&stmt(4)), serde_json::json!(["sql-dynamic"]));
+    assert_eq!(unknown_of(&stmt(4)), serde_json::json!(["sql-dynamic", "return-code"]));
     let _ = std::fs::remove_dir_all(&root);
     let _ = std::fs::remove_dir_all(&out);
+}
+
+/// PREPARE of a statement without its quotes (Pro*COBOL Programmer's Guide 10.2, E-55) reads and writes what the statement does, and a
+/// directory after ON is no table (ch. 13).
+#[test]
+fn prepare_without_quotes_and_grant_on_directory_e_55() {
+    let cases: [(&str, &[&str]); 3] = [
+        ("PREPARE S1 FROM SELECT B FROM T2", &["READS column:T2.B", "READS table:T2"]),
+        ("PREPARE S1 FROM 'SELECT B FROM T2'", &["READS column:T2.B", "READS table:T2"]),
+        ("GRANT READ ON DIRECTORY T1 TO U", &[]),
+    ];
+    columns_of_statements("prepare-unquoted", &cases);
 }
 
 /// The columns which the name of the table of INSERT qualifies (t_alias of insert_into_clause::=, INSERT, SQL
@@ -2205,7 +2253,12 @@ fn literal_dynamic_sql() {
 fn columns_by_the_name_of_the_table_of_insert() {
     let one = ["READS column:T2.B", "READS table:T2", "WRITES column:T1.A", "WRITES table:T1"];
     let through = ["READS column:T1.A", "READS table:T1", "WRITES column:T1.A", "WRITES table:T1"];
-    let cases: [(&str, &[&str]); 12] = [
+    let cases: [(&str, &[&str]); 16] = [
+        // SET, BY NAME and the further rows of VALUES (23ai, chapter 18).
+        ("INSERT INTO T1 E SET E.A = (SELECT B FROM T2)", &one),
+        ("INSERT INTO T1 SET (A = 1), (A = 2)", &["WRITES column:T1.A", "WRITES table:T1"]),
+        ("INSERT INTO T1 (A) BY NAME SELECT B FROM T2", &one),
+        ("INSERT INTO T1 (A) VALUES (1), ((SELECT B FROM T2))", &one),
         ("INSERT INTO T1 E (E.A) SELECT U.B FROM T2 U", &one),
         ("INSERT INTO T1 E (E.A) SELECT E.B FROM T2 E", &one),
         ("INSERT INTO T1 (T1.A) SELECT T1.B FROM T2 T1", &one),
@@ -2726,7 +2779,8 @@ fn tables_and_columns_left_out() {
             .iter()
             .find(|v| v["type"] == "node" && v["labels"][0] == "Statement" && v["properties"]["text"].as_str().is_some_and(|t| t.starts_with("EXEC SQL")))
             .unwrap_or_else(|| panic!("no statement: {sql}"));
-        let unknown: Vec<&str> = statement["properties"]["unknown"].as_array().map(|u| u.iter().filter_map(|r| r.as_str()).collect()).unwrap_or_default();
+        // `return-code` is no part of the tables and columns: DFL-774 to 777 of design/cases/dataflow.tsv.
+        let unknown: Vec<&str> = statement["properties"]["unknown"].as_array().map(|u| u.iter().filter_map(|r| r.as_str()).filter(|r| *r != "return-code").collect()).unwrap_or_default();
         assert_eq!(unknown, *expected, "{sql}");
     }
 }
@@ -3844,4 +3898,107 @@ fn constants_in_condition_names_are_as_literals_hrlhlhclanu014f005() {
     });
     assert!(told[0].0.contains("\"set one to false\"") && told[0].0.contains("DEFINES_INTO"), "{}", told[0].0);
     assert_eq!(told[0], told[1]);
+}
+
+/// The vertices of a graph with their ids, of which none is there twice.
+fn vertices(graph: &[serde_json::Value]) -> std::collections::BTreeMap<String, serde_json::Value> {
+    let mut out = std::collections::BTreeMap::new();
+    for v in graph.iter().filter(|v| v["type"] == "node") {
+        assert!(out.insert(line_id(v), v.clone()).is_none(), "two vertices have the id {}", line_id(v));
+    }
+    out
+}
+
+/// `PROGRAM-ID. S2 AS "EXTY"` is found by "EXTY" only (HRLHLHPDFX02), so the program which `CALL "S2"` looks for is not there: it is a
+/// vertex of its own, `missing:S2`, beside `program:S2`. A CICS transaction still names the program by its PROGRAM-ID. In an upper
+/// layer the ids are those of a new base, when AS comes and when it goes.
+#[test]
+fn missing_program_with_the_name_of_another_one_hrlhlhpdfx02() {
+    let root = std::env::temp_dir().join(format!("cobaltite-graph-missing-own-name-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"p\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n\n[cics.transactions]\nTS = \"S2\"\n").unwrap();
+    let write = |file: &str, id: &str, statements: &str| {
+        std::fs::write(root.join("src").join(file), format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {id}.\nPROCEDURE DIVISION.\n{statements}    GOBACK.\n")).unwrap();
+    };
+    write("ma.cbl", "MA", "    CALL \"S2\"\n    CALL \"EXTY\"\n");
+    let (plain, with_as) = ("S2", "S2 AS \"EXTY\"");
+    let mut folders = vec![root.clone()];
+    // The statement n of MA: where it goes, and whether that is not found.
+    let calls = |graph: &[serde_json::Value], n: usize| {
+        let id = format!("statement:MA//#{n}");
+        let to: Vec<String> = graph.iter().filter(|v| v["label"] == "CALLS" && v["start"]["id"] == id).map(|v| v["end"]["id"].as_str().unwrap().to_string()).collect();
+        let node = graph.iter().find(|v| v["id"] == id).unwrap();
+        (to, node["properties"]["unknown"].as_array().is_some_and(|u| u.iter().any(|r| r == "not-found")))
+    };
+    let found = || (vec!["program:S2".to_string()], false);
+    let not_found = || (Vec::<String>::new(), true);
+    let is_missing = |v: &serde_json::Value, name: &str| v["labels"][0] == "Program" && v["properties"]["found"] == false && v["properties"]["name"] == name && v["properties"]["unit"] == "links";
+
+    for (n, (before, after)) in [(plain, with_as), (with_as, plain)].into_iter().enumerate() {
+        write("s2.cbl", before, "");
+        let base = outside(&root, &format!("base-{n}"));
+        analyze(&root, &base);
+        let graph = json_lines(&base.join("graph.ndjson"));
+        let of_base = vertices(&graph);
+        assert_eq!(of_base["program:S2"]["properties"]["analysed"], true);
+        assert!(graph.iter().any(|v| v["label"] == "RUNS" && v["end"]["id"] == "program:S2"), "{before}");
+        if before == with_as {
+            assert_eq!((calls(&graph, 1), calls(&graph, 2)), (not_found(), found()));
+            assert!(is_missing(&of_base["missing:S2"], "S2") && !of_base.contains_key("program:EXTY"), "{of_base:?}");
+        } else {
+            assert_eq!((calls(&graph, 1), calls(&graph, 2)), (found(), not_found()));
+            // One whose name no program has keeps the id of a program.
+            assert!(is_missing(&of_base["program:EXTY"], "EXTY") && !of_base.contains_key("missing:S2"), "{of_base:?}");
+        }
+
+        write("s2.cbl", after, "");
+        let (upper, anew) = (outside(&root, &format!("upper-{n}")), outside(&root, &format!("anew-{n}")));
+        analyze_with(&root, &upper, &["--base", base.join("manifest.json").to_str().unwrap()]);
+        analyze(&root, &anew);
+        let changes: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(upper.join("changes.json")).unwrap()).unwrap();
+        assert_eq!((changed_units(&changes, "added"), changed_units(&changes, "changed"), changed_units(&changes, "removed")), (vec![], vec!["src/ma.cbl".to_string(), "src/s2.cbl".to_string()], vec![]));
+        let deletes = json_lines(&upper.join("delete.jsonl"));
+        let upserts = json_lines(&upper.join("upsert.jsonl"));
+        let (gone, new) = if after == with_as { ("program:EXTY", "missing:S2") } else { ("missing:S2", "program:EXTY") };
+        assert!(deletes.contains(&serde_json::json!({"type": "delete", "id": gone, "label": "Program"})), "{deletes:?}");
+        assert!(is_missing(&vertices(&upserts)[new], if after == with_as { "S2" } else { "EXTY" }), "{upserts:?}");
+        // The base with the layer applied has the vertices of a new base.
+        let units: Vec<&str> = deletes.iter().filter_map(|d| d["unit"].as_str()).collect();
+        let ids: Vec<&str> = deletes.iter().filter_map(|d| d["id"].as_str()).collect();
+        let mut applied = of_base;
+        applied.retain(|id, v| !units.contains(&v["properties"]["unit"].as_str().unwrap()) && !ids.contains(&id.as_str()));
+        applied.extend(vertices(&upserts));
+        assert_eq!(applied, vertices(&json_lines(&anew.join("graph.ndjson"))));
+        folders.extend([base, upper, anew]);
+    }
+    for folder in folders {
+        let _ = std::fs::remove_dir_all(folder);
+    }
+}
+
+/// A call prototype is no program (HRLHLHPDF601), and `run` refuses one without a PROCEDURE DIVISION: neither is found by a CALL, and the program which
+/// is missing has an id of its own beside them.
+#[test]
+fn missing_program_beside_a_prototype_hrlhlhpdf601() {
+    let root = std::env::temp_dir().join(format!("cobaltite-graph-missing-prototype-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"p\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n").unwrap();
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. P1 IS EXTERNAL.\nPROCEDURE DIVISION.\nEND PROGRAM P1.\n\
+                  IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nPROCEDURE DIVISION.\nCALL \"P1\".\nCALL \"S2\".\nGOBACK.\nEND PROGRAM M.\n\
+                  IDENTIFICATION DIVISION.\nPROGRAM-ID. S2.\nDATA DIVISION.\nEND PROGRAM S2.\n";
+    std::fs::write(root.join("src/m.cbl"), source).unwrap();
+    let out = outside(&root, "out");
+    analyze(&root, &out);
+    let graph = json_lines(&out.join("graph.ndjson"));
+    for folder in [&root, &out] {
+        let _ = std::fs::remove_dir_all(folder);
+    }
+    let all = vertices(&graph);
+    for name in ["P1", "S2"] {
+        let (there, missing) = (&all[&format!("program:{name}")]["properties"], &all[&format!("missing:{name}")]["properties"]);
+        assert!(there["analysed"] == true && missing["found"] == false && missing["name"] == name, "{there} {missing}");
+    }
+    assert!(!graph.iter().any(|v| v["label"] == "CALLS"), "{graph:?}");
 }

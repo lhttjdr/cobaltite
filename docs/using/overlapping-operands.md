@@ -1,0 +1,151 @@
+# When a statement reads and changes the same storage (Micro Focus, IBM)
+
+What to change or set when a program stops because two operands of a statement share storage.
+
+Related: [behaviour no manual settles](../unspecified-behaviour.md) · [semantic rules](../execution/semantic-rules.md) · [all docs](../README.md)
+
+**The program stops before the statement changes anything: what it showed and wrote before stays.** Two cases differ, where the program stops in the middle of the statement: a receiver which an earlier receiver numbers, as in `MOVE X TO I T(I)`, when the new I puts T(I) on X (I has its new value then); and `STRING` with the point URR068 (below), when the turn of that item comes. `run`, a compiled program and Java do the same. The best remedy is [an item of its own](#use-an-item-of-its-own) between the two.
+
+## Which programs stop
+
+A statement stops the program when it reads one operand and changes another one, and the two have a byte in common: by `REDEFINES`, as a group and an item in it, by a reference modification or a subscript, or by an address. An item given twice to a `CALL` or `INVOKE` is one storage for both names of the called program or method: twice after `USING`, or after `USING` and after `RETURNING`. Micro Focus warns of `INVOKE … USING X RETURNING X` (`opusob` of Server Express 4.0 SP2). Micro Focus and IBM call the result undefined. The statements are:
+
+- `MOVE`, `STRING`, `UNSTRING`, `INSPECT` and `INITIALIZE`;
+- `ADD`, `SUBTRACT`, `MULTIPLY`, `DIVIDE` and `COMPUTE`;
+- `READ` and `RETURN` with `INTO`, `WRITE`, `REWRITE` and `RELEASE` with `FROM`, where the item shares storage with the record.
+
+These go on:
+
+| Statement | Micro Focus | IBM |
+| --- | --- | --- |
+| `MOVE` of an item to itself, `ADD A TO A` | goes on | goes on |
+| `MOVE`, `STRING` or arithmetic between parts of one item, as `MOVE X(3:6) TO X(1:6)` | goes on; a `MOVE` to the right depends on `BYTE-MODE-MOVE` | stops |
+| `MOVE` of characters to another item which starts at the same byte | stops | goes on, but not to a `JUSTIFIED` item |
+| `MOVE` of a number to the characters which redefine it, as `MOVE WS-9 TO WS-X` | stops | stops |
+| `ADD 1 TO A B`, where B redefines A | goes on, one after the other | stops |
+| `MOVE` of characters to an item right behind the ones it is to be filled with, as `MOVE X TO X(2:7)` after `MOVE SPACE TO X(1:1)` | depends on `BYTE-MODE-MOVE` | goes on, and fills the item |
+| the same with several characters, as a table which is filled by its first element: `MOVE TAB TO REST-OF-TAB` | depends on `BYTE-MODE-MOVE` | stops |
+
+This program stops:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. NAMES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 NAME-FIELD PIC X(9) VALUE "KATOYUMI".
+       01 NAME-PARTS REDEFINES NAME-FIELD.
+          05 LAST-NAME PIC X(4).
+          05 FIRST-NAME PIC X(5).
+       PROCEDURE DIVISION.
+           STRING FIRST-NAME DELIMITED BY SPACE
+                  " " LAST-NAME DELIMITED BY SIZE
+                  INTO NAME-FIELD
+           DISPLAY NAME-FIELD
+           GOBACK.
+```
+
+with the message:
+
+```text
+not supported: STRING with FIRST-NAME and NAME-FIELD, which share storage, as the manual calls the result undefined
+```
+
+It is the point [URR061](../unspecified-behaviour.md#registered-points). `cobaltite check` reports such a statement as `check.storage.shared` where the descriptions of the items alone tell it.
+
+## Use an item of its own
+
+Let the statement change an item which shares no storage, and move that one. This shows `YUMI KATO`:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. NAMES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 NAME-FIELD PIC X(9) VALUE "KATOYUMI".
+       01 NAME-PARTS REDEFINES NAME-FIELD.
+          05 LAST-NAME PIC X(4).
+          05 FIRST-NAME PIC X(5).
+       01 NEW-NAME PIC X(9).
+       PROCEDURE DIVISION.
+           MOVE SPACE TO NEW-NAME
+           STRING FIRST-NAME DELIMITED BY SPACE
+                  " " LAST-NAME DELIMITED BY SIZE
+                  INTO NEW-NAME
+           MOVE NEW-NAME TO NAME-FIELD
+           DISPLAY NAME-FIELD
+           GOBACK.
+```
+
+## Go on with the steps in order
+
+To run the program as it is, accept the point. The statement then does its steps one after the other, each with what is in the storage at that time: `YUMI YUMI` here, as the first name is already in `LAST-NAME` when that is read. A warning tells it, and the compiler of the vendor is not guaranteed to do the same.
+
+```sh
+cobaltite run --dialect MF --unspecified URR061=unguaranteed NAMES.cbl
+```
+
+In a project, `cobaltite.toml` has it, and `cobaltite run --project . NAMES.cbl` reads it:
+
+```toml
+[project]
+sources = ["."]
+
+[source]
+dialect = "mf"
+
+[unspecified]
+rules = { URR061 = "unguaranteed" }
+```
+
+## A MOVE between two names of the same first byte (Micro Focus)
+
+A `MOVE` between two items which start at the same byte stops too, as an item and its redefinition, or a group and its first item. Micro Focus excepts only operands of one data description entry (HRLHLHDPF60RU031), and these are two. IBM tells the result of this form, so there it goes on.
+
+This program stops:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CODES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 CODE-FIELD PIC X(8) VALUE "ABC-1234".
+       01 CODE-PARTS REDEFINES CODE-FIELD.
+          05 CODE-KIND PIC X(3).
+          05 FILLER PIC X(5).
+       PROCEDURE DIVISION.
+           MOVE CODE-KIND TO CODE-FIELD
+           DISPLAY "[" CODE-FIELD "]"
+           GOBACK.
+```
+
+`cobaltite check` tells it before the run, as `uncertain`, since the statement may never be reached:
+
+```text
+MOVE with CODE-KIND and CODE-FIELD, which share storage: the manual calls the result undefined, and the run stops here by default (URR061)
+```
+
+Name the characters by a reference modification of the item itself. Both operands are then of one entry, and this shows `[ABC     ]`:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CODES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 CODE-FIELD PIC X(8) VALUE "ABC-1234".
+       01 CODE-PARTS REDEFINES CODE-FIELD.
+          05 CODE-KIND PIC X(3).
+          05 FILLER PIC X(5).
+       PROCEDURE DIVISION.
+           MOVE CODE-FIELD(1:3) TO CODE-FIELD
+           DISPLAY "[" CODE-FIELD "]"
+           GOBACK.
+```
+
+## Statements which give another result
+
+These run without a message, and their result follows the order of the characters or items:
+
+- **Micro Focus, `STRING` from an item into itself:** the characters go one at a time, so a character which was put is read again. `STRING X(1:4) DELIMITED BY SIZE INTO X(2:7)` makes `aaaaafgh` of `abcdefgh`. Where the characters cover a delimiter, as in `STRING X DELIMITED BY SPACE INTO X(2:7)`, the program stops with the point [URR068](../unspecified-behaviour.md#registered-points).
+- **IBM, `MOVE` which fills an item:** `MOVE X TO X(2:7)` with a space in `X(1:1)` makes all of `X` spaces.
+- **GnuCOBOL, `UNSTRING` into its own sender or delimiter:** both are read again for each item of `INTO`.

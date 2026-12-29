@@ -1,0 +1,4 @@
+not supported: Tab in an ACCEPT with TIME-OUT whose time starts again
+(USC050
+; no level accepts it)
+!REACHED

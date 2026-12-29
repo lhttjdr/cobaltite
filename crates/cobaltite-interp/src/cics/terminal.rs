@@ -6,6 +6,7 @@ use cobaltite_ir::{Area, Datum};
 use cobaltite_runtime::{display_as, Kind};
 
 use super::quoted;
+use crate::memory::STORAGE;
 use crate::{Machine, Result1};
 
 impl Machine<'_> {
@@ -46,7 +47,7 @@ impl Machine<'_> {
             // shorter record left undefined are refused, as by `sent` of other commands.
             self.check_defined(&(a..a + d.size), record)?;
             self.check_known_at(&(a..a + d.size), &d.name)?;
-            let bytes = &self.memory[a..a + d.size];
+            let bytes = self.memory.during(STORAGE, || &self.memory[a..a + d.size]);
             if bytes.iter().all(|b| *b == 0) {
                 continue;
             }

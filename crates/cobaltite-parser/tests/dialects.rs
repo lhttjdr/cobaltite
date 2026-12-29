@@ -863,6 +863,28 @@ fn fujitsu_and_ile_screen_phrases_after_with() {
     assert_eq!(objections(&source, "RM"), [""; 0]);
 }
 
+/// TIME-OUT of Micro Focus without WITH is no fault, as the example of its rules has it so ("ACCEPT INPUT-FIELD TIME-OUT
+/// AFTER +10", HRLHLHPDF801 of Enterprise Developer 2.1), with CONSOLE IS CRT and without; AFTER is needed
+/// (HRLHLHPDF805IMG). Other phrases need WITH as before, and GnuCOBOL has neither rule.
+#[test]
+fn micro_focus_time_out_without_with_hrlhlhpdf801() {
+    let found = |dialect: &str, statement: &str| {
+        let r = parse(&program("01 INPUT-FIELD PIC X.", &format!("{statement} STOP RUN.")), dialect);
+        assert!(r.valid, "{:?}", r.errors);
+        r.warnings.iter().map(|w| w.text.clone()).collect::<Vec<_>>()
+    };
+    for statement in ["ACCEPT INPUT-FIELD TIME-OUT AFTER +10.", "ACCEPT INPUT-FIELD WITH TIME-OUT AFTER 10.", "ACCEPT INPUT-FIELD AT 0101 TIMEOUT AFTER 10."] {
+        assert_eq!(found("MF", statement), [""; 0], "{statement}");
+    }
+    let crt = "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION. CONFIGURATION SECTION. SPECIAL-NAMES. CONSOLE IS CRT.\nDATA DIVISION. WORKING-STORAGE SECTION.\n01 A PIC X.\nPROCEDURE DIVISION.\nMAIN.\nACCEPT A TIME-OUT AFTER +10. STOP RUN.\n";
+    assert_eq!(objections(crt, "MF"), [""; 0]);
+    let without = found("MF", "ACCEPT INPUT-FIELD WITH TIMEOUT 10.");
+    assert!(without.len() == 1 && without[0].ends_with(" does not have this timeout without after."), "{without:?}");
+    assert_eq!(found("GC", "ACCEPT INPUT-FIELD WITH TIMEOUT 10."), [""; 0]);
+    let auto = found("MF", "ACCEPT INPUT-FIELD AUTO TIME-OUT AFTER 10.");
+    assert!(auto.len() == 1 && auto[0].ends_with(" does not have this screen phrase without WITH."), "{auto:?}");
+}
+
 /// [Fujitsu] T0620: "Words and clauses following identifier-1 can be specified in any order" (rule 3
 /// of format 2 of ACCEPT, p. 493, and of DISPLAY, p. 496, of 10.3.3 of the NetCOBOL V12.2 Language
 /// Reference, B1WD-3477-04ENZ0; the same rule on pp. 471 and 473 of V10.2, 492 and 495 of V11.1). UNIT is in
@@ -3287,7 +3309,7 @@ fn directive_words(line: &str, dialect: &str) -> Vec<String> {
     let dialect = strict;
     let config = ParserConfig { preprocessing: true, copybook_paths: vec![folder], strict, dialect, ..Default::default() };
     let r = CobolParser::new(config).unwrap().parse_string(&source);
-    r.warnings.iter().map(|w| w.token.as_ref().unwrap().text().to_string()).collect()
+    r.warnings.iter().map(|w| w.token.as_ref().map_or_else(|| w.to_string(), |t| t.text().to_string())).collect()
 }
 
 /// Directives which no page of Visual COBOL 8.0 has: it has $SET and $DISPLAY, and of
@@ -6340,6 +6362,19 @@ fn micro_focus_by_the_jvm_cobol_reference() {
          GETTER.\nSET PROPERTY-VALUE TO ARR[I]\nSETTER.\nSET ARR[I] TO PROPERTY-VALUE\nEND INDEXER.",
     ));
     ok(&class("PROPERTY-ID P1 BINARY-LONG.\nPROCEDURE DIVISION\nGETTER.\nSET PROPERTY-VALUE TO 1\nEND PROPERTY."));
+    // A procedure division of an accessor's own, which no page draws, ends at the next accessor, also after a paragraph or a section.
+    for statements in ["GETTER_ONE", "P1.\nCONTINUE.", "S1 SECTION.\nCONTINUE.\nP1.\nCONTINUE."] {
+        let statements = statements.replace("GETTER_ONE", "SET PROPERTY-VALUE TO 1.");
+        for next in ["SETTER.", "SETTER PRIVATE."] {
+            let source = class(&format!("01 N BINARY-LONG.\nPROPERTY-ID P1 BINARY-LONG.\nGETTER.\nPROCEDURE DIVISION.\n{statements}\n{next}\nPROCEDURE DIVISION.\nSET N TO PROPERTY-VALUE.\nEND PROPERTY."));
+            ok(&source);
+            assert_eq!(count(&parse(&source, "MF").tree.unwrap(), "accessor"), 2, "{source}");
+        }
+    }
+    // Elsewhere GETTER and SETTER are names of paragraphs.
+    let r = parse("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\nGETTER.\nCONTINUE.\nSETTER.\nGOBACK.\n", "MF");
+    assert!(r.valid, "{:?}", r.errors);
+    assert_eq!(count(&r.tree.unwrap(), "paragraph"), 2);
     // YIELDING in a signature (GUID-6B8BB4BF); PARAMS in the header (GUID-ED0FD1A6).
     ok(&class("ITERATOR-ID EVENS YIELDING RES AS BINARY-LONG STATIC.\nPROCEDURE DIVISION.\nGOBACK.\nEND ITERATOR."));
     ok(&class("METHOD-ID M2.\nPROCEDURE DIVISION USING PARAMS ARGS AS STRING OCCURS ANY.\nGOBACK.\nEND METHOD."));
@@ -6451,6 +6486,49 @@ fn micro_focus_bitwise_operators_by_version_hrlhlpdf603s002() {
         );
         assert_eq!(objections(&source, "IBM:6.4"), [""; 0], "{class}");
         assert_eq!(parse(&source, "IBM:6.4").to_xml(false).matches("<classCondition>").count(), 4, "{class}");
+    }
+}
+
+/// A subscript is an arithmetic expression (HRLHLHCLANU045F002), so an operator between two operands makes one subscript of them, and
+/// B-NOT with its operand is one. Where the versions have no such operators the words are names, and each is a subscript of its own.
+#[test]
+fn micro_focus_bitwise_operators_in_subscripts_hrlhlhclanu045f002() {
+    let program = |data: &str, name: &str| {
+        format!("IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION.\n01 N PIC 9(4) COMP-5.\n{data}\nPROCEDURE DIVISION.\nDISPLAY {name}.\nSTOP RUN.\n")
+    };
+    // As the command line and the back ends parse: whether the words are names is asked of the dialect.
+    let tree = |source: &str, version: &str| {
+        let dialect = Some(Dialect::from_name(version).unwrap());
+        let config = ParserConfig { format: SourceFormat::FREE, strict: dialect, dialect, ..Default::default() };
+        CobolParser::new(config).unwrap().parse_string(source).to_xml(false)
+    };
+    for subscript in ["N B-AND 2", "N B-OR 2", "N B-XOR 2", "N B-EXOR 2", "B-NOT N", "1 B-OR N", "N + 1 B-OR 1"] {
+        for table in ["E", "E OF T"] {
+            let source = program("01 T. 02 E PIC X OCCURS 9.", &format!("{table}({subscript})"));
+            for version in ["MF:SX-4.0-SP2", "MF:NE-5.0", "MF:SX-5.0", "MF:VC-2.1", "MF:VC-2.3", "MF:VC-12.0", "MF"] {
+                assert_eq!(objections_as_the_dialect(&source, version), [""; 0], "{version}: {table}({subscript})");
+                let tree = tree(&source, version);
+                assert_eq!((tree.matches("<arithmeticExpression>").count(), tree.matches("<subscript>").count()), (1, 0), "{version}: {table}({subscript})");
+            }
+        }
+    }
+    // Others with the operators: cobc 3.2 shows the third element for E(N B-OR 1) with 2 in N, with -std=default (measured).
+    for table in ["E", "E OF T"] {
+        let source = program("01 T. 02 E PIC X OCCURS 9.", &format!("{table}(N B-OR 1)"));
+        for (version, source) in [("GC", source.clone()), ("ISO:2002", source.replace("COMP-5", "BINARY"))] {
+            assert_eq!(objections_as_the_dialect(&source, version), [""; 0], "{version}: {table}");
+            let tree = tree(&source, version);
+            assert_eq!((tree.matches("<arithmeticExpression>").count(), tree.matches("<subscript>").count()), (1, 0), "{version}: {table}");
+        }
+    }
+    let data = "01 B-OR PIC 9. 01 B-NOT PIC 9. 01 T. 02 A OCCURS 9. 03 B OCCURS 9. 04 E PIC X OCCURS 9.";
+    for table in ["E", "E OF T"] {
+        let source = program(data, &format!("{table}(B-NOT B-OR 1)")).replace("COMP-5", "BINARY");
+        for version in ["MF:OC-4.1", "MF:LEVEL-9", "IBM", "ISO:1985"] {
+            assert_eq!(objections_as_the_dialect(&source, version), [""; 0], "{version}: {table}");
+            let tree = tree(&source, version);
+            assert_eq!((tree.matches("<arithmeticExpression>").count(), tree.matches("<subscript>").count()), (0, 3), "{version}: {table}");
+        }
     }
 }
 
@@ -6658,7 +6736,9 @@ fn flagged_in_procedure(flag: Option<&str>, lines: &str) -> Vec<String> {
     let config = ParserConfig { format: SourceFormat::FREE, preprocessing: true, strict, dialect: strict, ..Default::default() };
     let r = CobolParser::new(config).unwrap().parse_string(&source);
     assert!(r.valid, "{:?} in {}", r.errors, source);
-    r.warnings.iter().map(|w| w.token.as_ref().map_or(String::new(), |t| t.text().to_string())).collect()
+    // The text of `$DISPLAY` is told among the messages (HRLHLHCOMP0K).
+    let flagged = r.warnings.iter().filter(|w| !w.to_string().contains(": $DISPLAY: "));
+    flagged.map(|w| w.token.as_ref().map_or(String::new(), |t| t.text().to_string())).collect()
 }
 
 /// FLAG reaches the compiler-directing statements, which are read before the program, by the
@@ -9277,6 +9357,29 @@ fn micro_focus_syntax_by_product() {
     ] {
         for version in all {
             assert_eq!(objections(&source, &format!("MF:{version}")), [""; 0], "{version}: {source}");
+        }
+    }
+}
+
+/// TIMEOUT and TIME-OUT as names of items, where a phrase could begin with them: DISPLAY A TIMEOUT shows two items, and
+/// ACCEPT TIMEOUT reads one. They are reserved from level 7 of Micro Focus on (language-reference-83 of COBOL for UNIX
+/// 5.0); IBM has neither, and GnuCOBOL reserves TIMEOUT alone.
+#[test]
+fn time_out_as_a_name_language_reference_83() {
+    for (dialect, reserved) in [("MF:LEVEL-6", &[][..]), ("MF:LEVEL-7", &["TIMEOUT", "TIME-OUT"][..]), ("MF", &["TIMEOUT", "TIME-OUT"]), ("IBM", &[]), ("GC", &["TIMEOUT"])] {
+        for word in ["TIMEOUT", "TIME-OUT"] {
+            let source = program(&format!("01 A PIC X. 01 {word} PIC X."), &format!("DISPLAY A {word}. DISPLAY {word}. ACCEPT {word}. STOP RUN."));
+            let d = Dialect::from_name(dialect);
+            let config = ParserConfig { format: SourceFormat::FREE, dialect: d, strict: d, ..Default::default() };
+            let results = CobolParser::new(config).unwrap().parse_string(&source);
+            assert!(results.valid, "{dialect} {word}: {:?}", results.errors);
+            let objects = results.warnings.iter().any(|w| w.text.contains(&format!("{word} is a reserved word of ")));
+            assert_eq!(objects, reserved.contains(&word), "{dialect} {word}: {:?}", results.warnings);
+            if !reserved.contains(&word) {
+                assert!(results.warnings.is_empty(), "{dialect} {word}: {:?}", results.warnings);
+                // Each of the four is the name, and not a phrase. For cobc 3.2 TIME-OUT is a keyword anywhere in ACCEPT (gnucobol_words.rs).
+                assert_eq!(names(&results.tree.unwrap(), word), if dialect == "GC" { 3 } else { 4 }, "{dialect} {word}");
+            }
         }
     }
 }

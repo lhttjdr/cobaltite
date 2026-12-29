@@ -34,13 +34,15 @@ pub(crate) struct Operators {
     has_powers_and_bits: bool,
     /// What `LENGTH OF X"0"` counts.
     odd: OddDigits,
+    /// [MF] A literal without a character is one space, see [`EMPTY_LITERAL`].
+    empty_is_space: bool,
 }
 
 impl Operators {
     pub fn of(settings: &cobaltite_rules::options::Settings, in_normal_order: bool) -> Operators {
         let rules = &settings.rules;
         let has_powers_and_bits = rules.constant_powers_and_bits == Some(true) && !settings.acu;
-        Operators { logic: rules.constant_logic, in_normal_order, has_powers_and_bits, odd: OddDigits::of(settings) }
+        Operators { logic: rules.constant_logic, in_normal_order, has_powers_and_bits, odd: OddDigits::of(settings), empty_is_space: rules.empty_literal_is_space == Some(true) }
     }
 
     fn has(&self, word: &str) -> bool {
@@ -318,6 +320,7 @@ impl Evaluation<'_> {
             return match (is_name, figurative) {
                 (true, _) => (self.length)(&text.to_uppercase()),
                 (false, true) => Some(1),
+                (false, false) if self.operators.empty_is_space && matches!(text.as_str(), "\"\"" | "''") => Some(EMPTY_LITERAL.len() as i64),
                 (false, false) => length(text, self.operators.odd),
             }
             .map(Number::plain);
@@ -388,6 +391,7 @@ pub(crate) fn after_layout(p: &mut Program) {
     // Those which are offsets in a record whose place is not known: they have no value, but those
     // after them may, as `NEXT - START OF R`.
     let mut relative: Vec<Option<Number>> = vec![None; p.constants.len()];
+    let mut untold = Vec::new();
     for i in 0..p.constants.len() {
         let Some(clause) = p.constants[i].node.child_named("constantValueClause") else { continue };
         if integer(&p.constants[i].value).is_some() {
@@ -397,6 +401,12 @@ pub(crate) fn after_layout(p: &mut Program) {
         // (UDT047), LENGTH OF an item with OCCURS (UDT048), or operators whose order is not told (UDT059), here or in a
         // constant it names.
         let (met_offset, met_table, met_order) = (std::cell::Cell::new(false), std::cell::Cell::new(false), std::cell::Cell::new(false));
+        // [MF] LENGTH OF or START OF an item with an address in it or before it, whose size is not told (HRCDRHCDIR92).
+        let met_address = std::cell::Cell::new(false);
+        let is_untold = |id: crate::ItemId, of_length: bool| {
+            let (offset, size) = p.untold_layout(id);
+            met_address.set(met_address.get() || if of_length { size } else { offset });
+        };
         let earlier = |n: &str| {
             let j = p.constants[..i].iter().rposition(|c| c.name == n)?;
             met_offset.set(met_offset.get() || p.constants[j].unknown == Some("UDT047") || relative[j].is_some_and(|r| r.record.is_some()));
@@ -405,18 +415,26 @@ pub(crate) fn after_layout(p: &mut Program) {
             relative[j].or_else(|| integer(&p.constants[j].value).map(Number::plain))
         };
         let length = |n: &str| {
-            let is_whole_table = named_item(p, n).is_some_and(|f| p.items[f.item].occurs.is_some() && f.subscripts.is_empty());
+            let named = named_item(p, n);
+            let is_whole_table = named.as_ref().is_some_and(|f| p.items[f.item].occurs.is_some() && f.subscripts.is_empty());
             met_table.set(met_table.get() || is_whole_table);
+            if let Some(f) = named {
+                is_untold(f.item, true);
+            }
             item_length(p, n, &[])
         };
         let offset = |name: Option<&str>| {
             let found = match name {
                 Some(n) => {
                     let found = named_item(p, n)?;
+                    is_untold(found.item, false);
                     let (layout, record) = known_offset(p, found.item)?;
                     Some(Number { record, n: i64::try_from(layout.offset.checked_add(found.after_first(p)?)?).ok()? })
                 }
-                None => next(p, &p.constants[i].node),
+                None => {
+                    met_address.set(met_address.get() || is_next_untold(p, &p.constants[i].node));
+                    next(p, &p.constants[i].node)
+                }
             };
             met_offset.set(met_offset.get() || found.is_some_and(|f| f.record.is_some()));
             found
@@ -432,6 +450,9 @@ pub(crate) fn after_layout(p: &mut Program) {
             _ if met_offset.get() => Some("UDT047"),
             _ => None,
         };
+        if met_address.get() {
+            untold.push(i);
+        }
         match value {
             Some(Number { record: None, n }) => p.constants[i].value = n.to_string(),
             v => {
@@ -439,6 +460,10 @@ pub(crate) fn after_layout(p: &mut Program) {
                 p.constants[i].unknown = unknown.filter(|_| has_lengths);
             }
         }
+    }
+    for i in untold {
+        let why = cobaltite_rules::options::Settings::address_untold_why();
+        p.refused.push((p.constants[i].node.clone(), format!("not supported: the value of the constant {}, {why}", p.constants[i].name)));
     }
 }
 
@@ -547,6 +572,9 @@ fn known_offset(p: &Program, id: crate::ItemId) -> Option<(crate::Layout, Option
     }
     let item = &p.items[id];
     let is_counted = p.items[record].section == crate::Section::Linkage || p.items[record].external;
+    if p.untold_layout(id).0 {
+        return None;
+    }
     let layout = item.layout.filter(|l| !l.moves && item.renames.is_none())?;
     Some((layout, (!is_counted).then_some(record)))
 }
@@ -562,8 +590,23 @@ fn next(p: &Program, constant: &Rc<Tree>) -> Option<Number> {
     let before = entries.get(at.checked_sub(1)?)?;
     let id = p.items.iter().position(|item| Rc::ptr_eq(&item.node, before))?;
     let (layout, record) = known_offset(p, id)?;
+    if !p.items[id].is_group() && p.untold_layout(id).1 {
+        return None;
+    }
     let after = if p.items[id].is_group() { layout.offset } else { layout.offset + layout.size };
     Some(Number { record, n: i64::try_from(after).ok()? })
+}
+
+/// [MF] Whether what `NEXT` gives depends on the size of an address, which is not told (see `Settings::address_untold`).
+fn is_next_untold(p: &Program, constant: &Rc<Tree>) -> bool {
+    let mut entries = Vec::new();
+    entries_in(&p.node, &mut entries);
+    let before = entries.iter().position(|e| Rc::ptr_eq(e, constant)).and_then(|at| entries.get(at.checked_sub(1)?));
+    let id = before.and_then(|before| p.items.iter().position(|item| Rc::ptr_eq(&item.node, before)));
+    id.is_some_and(|id| {
+        let (offset, size) = p.untold_layout(id);
+        offset || size && !p.items[id].is_group()
+    })
 }
 
 /// The entries of the data division in their order. Those of programs inside come after them.
@@ -684,13 +727,59 @@ fn named_item(p: &Program, reference: &str) -> Option<Named> {
     Some(Named { item, subscripts })
 }
 
+/// [MF] A refusal where a level 78 constant has a sign with its digits after an operand, as `10 -1`: the arithmetic operators
+/// "must be preceded by a space and followed by a space" (HRLHLPDF603S001), so these are two numbers and no expression.
+/// GnuCOBOL takes the sign for the operator (measured with cobc 3.2).
+pub(crate) fn refuse_signs_as_operators(p: &mut Program) {
+    if p.settings.rules.constant_signs_are_numbers != Some(true) {
+        return;
+    }
+    let mut refused = Vec::new();
+    for c in &p.constants {
+        let Some(clause) = c.node.child_named("constantValueClause") else { continue };
+        if let Some((before, number)) = sign_as_operator(&clause) {
+            let (sign, digits) = number.split_at(1);
+            refused.push((
+                c.node.clone(),
+                format!("{before} {number} in the VALUE of {} is two numbers: an operator has a space after it (HRLHLPDF603S001), as in {before} {sign} {digits}", c.name),
+            ));
+        }
+    }
+    p.refused.extend(refused);
+}
+
+/// The first sign with its digits right after it which follows an operand, and the last word of that.
+fn sign_as_operator(clause: &Rc<Tree>) -> Option<(String, String)> {
+    let tokens = clause.tokens_after_preprocessing();
+    let mut before: Option<String> = None;
+    for (i, t) in tokens.iter().enumerate() {
+        if !counts(t) {
+            continue;
+        }
+        let word = t.text().to_uppercase();
+        if let (Some(operand), "+" | "-") = (&before, word.as_str()) {
+            let number: String = tokens[i + 1..].iter().take_while(|t| counts(t) && (matches!(t.text(), "." | ",") || t.text().bytes().all(|b| b.is_ascii_digit()))).map(|t| t.text()).collect();
+            if !counts(&tokens[i - 1]) && number.bytes().any(|b| b.is_ascii_digit()) {
+                return Some((operand.clone(), word + number.trim_end_matches(['.', ','])));
+            }
+        }
+        // The words after which a sign belongs to the number.
+        let is_operator = matches!(
+            word.as_str(),
+            "VALUE" | "VALUES" | "IS" | "ARE" | "OF" | "(" | "+" | "-" | "*" | "/" | "AND" | "OR" | "EXCLUSIVE" | "NOT" | "B-AND" | "B-OR" | "B-XOR" | "B-NOT"
+        );
+        before = (!is_operator).then_some(word);
+    }
+    None
+}
+
 /// What `LENGTH OF` or `SIZE OF` the item `n` gives, once it is laid out: the bytes of the one item of that name, but
 /// not of one of the groups `open`, which are not complete (what is below them and not open is). That of an item
 /// with OCCURS (but with ACU), or of one whose size varies, is not worked out.
 pub(crate) fn item_length(p: &Program, n: &str, open: &[crate::ItemId]) -> Option<i64> {
     let found = named_item(p, n)?;
     let (id, item) = (found.item, &p.items[found.item]);
-    if open.contains(&id) {
+    if open.contains(&id) || p.untold_layout(id).1 {
         return None;
     }
     // Subscripts out of the table name no storage.

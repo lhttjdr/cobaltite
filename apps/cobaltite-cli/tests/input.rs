@@ -434,6 +434,22 @@ fn pro_cobol_configuration_files_14_3_1_14_4_3_14_8_8() {
     }
 }
 
+/// DATE_FORMAT other than LOCAL gives dates in the format of Table 14-3 or of a model (Programmer's Guide 10.2, 14-12; 26, 14.8.9):
+/// refused as not done, before the program runs; LOCAL, the default, is taken.
+#[test]
+fn date_format_of_pro_cobol_14_12() {
+    let p = Place::new("date-format");
+    p.write("p.cob", &fixed("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n    DISPLAY 'A'.\n    STOP RUN.\n"));
+    let run = |value: &str| p.run(&["run", "--sql", "oracle", "--precompiler-option", &format!("DATE_FORMAT={value}"), "p.cob"]);
+    for value in ["ISO", "USA", "EUR", "JIS"] {
+        let (code, out, messages) = run(value);
+        assert_eq!((code, out.as_str()), (2, ""), "{value}: {messages}");
+        assert!(messages.contains(&format!("not supported: the option DATE_FORMAT={value} of Pro*COBOL")) && messages.contains("only the default DATE_FORMAT=LOCAL is taken"), "{messages}");
+    }
+    let (code, out, _) = run("LOCAL");
+    assert_eq!((code, out.as_str()), (0, "A\n"));
+}
+
 /// `rules` shows "the complete option set, along with current values" as `procob ?` does (Programmer's Guide 26, 14.3.3; 10.2,
 /// 14-4), and where each is from, by the precedence of 14.3.1: the system file, that of CONFIG=, the project, the command line;
 /// a value which MODE gives with that of MODE (Table 14-1); and the EXEC ORACLE OPTION of the sources. As
@@ -1199,6 +1215,34 @@ fn strict_mode_follows_precompiler_options() {
     let (_, out, messages) = p.run(&["ir", "--project", ".", "p.cob"]);
     let project = format!("{out}{messages}");
     assert!(!project.contains(join) && project.contains(mode), "{project}");
+}
+
+/// Pro*COBOL: RELEASE_CURSOR=YES wants another PREPARE before each execution from 8.1.6 on (Pro*COBOL Programmer's Guide 10.2, 9-4), and not
+/// in 8.1.5 (9-6): by the version of the command line and of a project, which has three numbers there.
+#[test]
+fn release_cursor_by_the_version_9_4_9_6() {
+    let p = Place::new("release-cursor-version");
+    p.write(
+        "p.cob",
+        &fixed("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 SQLCODE PIC S9(9) COMP.\nPROCEDURE DIVISION.\n\
+         \x20   EXEC SQL PREPARE S1 FROM\n        'DELETE FROM T WHERE A = 1' END-EXEC.\n    EXEC SQL EXECUTE S1 END-EXEC.\n    DISPLAY 'ONE'.\n\
+         \x20   EXEC SQL EXECUTE S1 END-EXEC.\n    DISPLAY 'TWO'.\n    STOP RUN.\n"),
+    );
+    p.write("input.toml", "format = 1\nother-sql = { sqlcode = 0 }\n");
+    let mut wrong = Vec::new();
+    for (version, runs) in [("8.1.5", true), ("8.1.6", false), ("10.2", false)] {
+        p.write("cobaltite.toml", &format!("[source]\nformat = \"fixed\"\nsql = \"oracle:{version}\"\nprecompiler-options = [\"RELEASE_CURSOR=YES\", \"MODE=ANSI\"]\n"));
+        let sql = format!("oracle:{version}");
+        let line = ["run", "--format", "FIXED", "--sql", &sql, "--precompiler-option", "RELEASE_CURSOR=YES", "--precompiler-option", "MODE=ANSI", "--input", "input.toml", "p.cob"];
+        for command in [&line[..], &["run", "--project", ".", "--input", "input.toml", "p.cob"]] {
+            let (_, out, messages) = p.run(command);
+            let is_as_told = if runs { out == "ONE\nTWO\n" && messages.is_empty() } else { out == "ONE\n" && messages.contains("USQ129 unspecified.sql.prepared-executed-release-cursor") };
+            if !is_as_told {
+                wrong.push(format!("{command:?} {version}:\n{out}{messages}"));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
 /// Pro*COBOL: the database of AT, by its name or what a host variable has, is shown after the
@@ -2583,6 +2627,51 @@ fn ibm_literals_with_multibyte_characters_are_not_continued() {
     // XN' is no N literal: the word before goes on into it.
     let (code, _, messages) = run(continued("           DISPLAY XN'AB", "CD").as_bytes(), &["--format", "FIXED", "--dialect", "MF"]);
     assert!(!messages.contains("may not be continued"), "{code} {messages}");
+}
+
+/// Any continuation line of Micro Focus: "Area A of a continuation line must be blank", and the two characters of `X"`, `G"`, `H"`
+/// and `N"` "must be on the same line" (HRLHLHCPRO01U070). Each is refused at the line with the hyphen, in all ways and before
+/// anything is displayed; the same program with the text in column 12, or with both characters on one line, runs.
+#[test]
+fn continuation_lines_with_area_a_or_a_parted_prefix_hrlhlhcpro01u070() {
+    let p = Place::new("mf-continuation-line");
+    let head = fixed("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n    DISPLAY 'ran'.");
+    let tail = fixed("    STOP RUN.");
+    let options = ["--format", "FIXED", "--dialect", "MF", "--preprocess", "-I", ".", "p.cob"];
+    let refused = |place: &str, what: &str| {
+        let told = format!("{place}: not supported: {what} (HRLHLHCPRO01U070)");
+        for way in [&["run"][..], &["compile", "-o", "made"], &["java", "-o", "java"]] {
+            let (code, out, messages) = p.run(&[way, &options].concat());
+            assert!(code != 0 && out.is_empty() && messages.contains(&told), "{way:?}, {told}: {code} {out} {messages}");
+        }
+        let (_, out, messages) = p.run(&[&["check"], &options[..]].concat());
+        assert!(format!("{out}{messages}").contains(&told), "check, {told}: {out} {messages}");
+    };
+    let area_a = "text in area A, columns 8 to 11, of a line with a hyphen: \"Area A of a continuation line must be blank\"";
+    // A literal and a word which go on in column 8, and a literal in column 11, the last one of area A.
+    for lines in ["           DISPLAY \"abc\n      -\"def\".\n", "           DISP\n      -LAY \"abc\".\n", "           DISPLAY \"abc\n      -   \"def\".\n"] {
+        p.write("p.cob", &format!("{head}{lines}{tail}"));
+        refused("line 6", area_a);
+    }
+    for letter in ["X", "N", "G", "H"] {
+        for quote in ["\"", "'"] {
+            p.write("p.cob", &format!("{head}           DISPLAY {letter}\n      -    {quote}41{quote}.\n{tail}"));
+            refused("line 6", &format!("{letter} and {quote} of a literal on two lines: both characters must be on one line"));
+        }
+    }
+    // In a copybook, whose lines name it.
+    p.write("p.cob", &format!("{head}           COPY K.\n{tail}"));
+    p.write("K.cpy", "           DISPLAY \"abc\n      -\"def\".\n");
+    refused("K.cpy: line 2", area_a);
+    p.write("K.cpy", "           DISPLAY X\n      -    '41'.\n");
+    refused("K.cpy: line 2", "X and ' of a literal on two lines: both characters must be on one line");
+    // The same in column 12, and with both characters on one line.
+    let continued = format!("{:<72}\n      -    \"def\".\n", "           DISPLAY \"abc");
+    for (lines, shown) in [(continued.as_str(), format!("abc{}def", " ".repeat(49))), ("           DISPLAY X'41'.\n", "A".to_string())] {
+        p.write("p.cob", &format!("{head}{lines}{tail}"));
+        let (code, out, messages) = p.run(&[&["run"], &options[..]].concat());
+        assert_eq!((code, out), (0, format!("ran\n{shown}\n")), "{lines}{messages}");
+    }
 }
 
 /// Where the columns are bytes, a character whose bytes are not known before the end of column 250 of

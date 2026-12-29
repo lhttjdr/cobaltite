@@ -209,6 +209,12 @@ fn a_separator_at_the_end_names_a_folder_hrclrhcall7j() {
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// The name of a folder as the system gives the current one: on Windows without the "\\\\?\\" of `canonicalize`.
+fn whole(folder: &Path) -> String {
+    let name = fs::canonicalize(folder).unwrap().to_str().unwrap().to_string();
+    name.strip_prefix(r"\\?\").map_or(name.clone(), String::from)
+}
+
 /// MLF-029 to MLF-033 and MLF-066: the name of the current folder. CBL_GET_CURRENT_DIR puts one with a space into quotation marks, which
 /// count for its length (HRCLRHCALL2C); CBL_READ_DIR does not (fhdire of Server Express 4.0 SP2).
 #[test]
@@ -229,12 +235,12 @@ move return-code to rc display rc display l(1:250)
     let spaced = Made::new(&work.join("q"), &program(items, &format!("call \"CBL_CHANGE_DIR\" using '\"a b\"'\n{procedure}")), &[]);
     let line = |text: &str| format!("{text:<250}\n");
     made.each(&[], &|_| (), &|way, here, out| {
-        let folder = fs::canonicalize(here).unwrap().to_str().unwrap().to_string();
+        let folder = whole(here);
         assert!(folder.len() < 200 && !folder.contains(' '), "{folder}");
         is(way, out, &format!("00000\n{0}00000\n{0}00128\n{1}00000\n{0}", line(&folder), line(&".".repeat(250))));
     });
     spaced.each(&[], &|here| fs::create_dir(here.join("a b")).unwrap(), &|way, here, out| {
-        let folder = fs::canonicalize(here.join("a b")).unwrap().to_str().unwrap().to_string();
+        let folder = whole(&here.join("a b"));
         let quoted = line(&format!("\"{folder}\""));
         is(way, out, &format!("00000\n{quoted}00000\n{quoted}00128\n{1}00000\n{0}", line(&folder), line(&".".repeat(250))));
     });
@@ -392,10 +398,10 @@ move d-size to rc display rc
     fs::remove_dir_all(&work).unwrap();
 }
 
-/// MLF-053: the program SPLTJOIN of HRCLRHCALL0B with environ "unix"; the group of cbltypes.cpy is written out with 24 bytes.
+/// MLF-053: the program SPLTJOIN of HRCLRHCALL0B, on Windows with environ "dos", as printed, else with "unix"; the group of cbltypes.cpy is written out with 24 bytes.
 #[test]
 fn the_example_splits_and_joins_hrclrhcall0b() {
-    let source = "$set constant environ \"unix\"
+    let source = "$set constant environ \"ENVIRON\"
 identification division.
 program-id. M.
 environment division.
@@ -483,6 +489,7 @@ display \"second test failed\"
 end-if
 stop run.
 ";
+    let source = source.replacen("ENVIRON", if cfg!(windows) { "dos" } else { "unix" }, 1);
     let work = work("library-files-spltjoin");
     Made::new(&work, source.as_bytes(), &[]).each(&[], &|_| (), &|way, _, out| is(way, out, "first test passed\nsecond test passed\n"));
     fs::remove_dir_all(&work).unwrap();
@@ -590,6 +597,9 @@ call \"CBL_LOCATE_FILE\" using a u g v w
         let mut uses: Vec<(String, String)> =
             uses.map(|v| (v["end"]["id"].as_str().unwrap().rsplit(['/', '.']).next().unwrap().to_string(), v["properties"]["access"].as_str().unwrap().to_string())).collect();
         uses.sort();
+        // The status of each goes to RETURN-CODE too (HRCLRHCALL18).
+        let mut expected = [expected, &[("RETURN-CODE", "write")][..]].concat();
+        expected.sort();
         assert_eq!(uses.iter().map(|(i, a)| (i.as_str(), a.as_str())).collect::<Vec<_>>(), expected, "{name}");
     }
     // `check` has nothing to say of them, and names an argument which is too short (HRCLRHCALL1I).

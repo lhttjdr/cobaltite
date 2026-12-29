@@ -47,12 +47,12 @@ impl Translator<'_> {
         let x = self.method.names.clone().add("x");
         let code = match &*k.kind {
             // As the interpreter reads it, also if it is not a number.
-            Kind::Number(n) => match decimal(n, length, &x) {
+            Kind::Number(n) => match decimal(n, length, &x, &k.name) {
                 Some(value) => format!("CobolSort.number({position}, {length}, {x} -> {value})"),
                 None => return self.no(format!("SORT by {}", k.name)),
             },
             // By the value (HRLHLHPDFC04 of Micro Focus, the only one for which the lowering takes such a key).
-            Kind::Floating(f) => match Format::Floating(*f).decoded(length, &x) {
+            Kind::Floating(f) => match Format::Floating(*f).decoded(length, &x, &k.name) {
                 Some(value) if !f.is_hexadecimal() => format!("CobolSort.floating({position}, {length}, {x} -> {value})"),
                 _ => return self.no(format!("SORT by {}, which is in floating point", k.name)),
             },
@@ -67,7 +67,9 @@ impl Translator<'_> {
     /// The files of USING and GIVING.
     fn sort_files(&mut self, s: &Rc<Tree>, phrase: &str, name: &str) -> Result<()> {
         for n in s.child_named(phrase).map(|p| p.children_named("fileName")).unwrap_or_default() {
-            let (file, method) = match self.operations(&n)[..] {
+            let mut operations = self.operations(&n);
+            operations.retain(|o| !matches!(o, Operation::SortDeclared { .. }));
+            let (file, method) = match operations[..] {
                 [&Operation::SortUsing { from, merges: None, .. }] => (from, "addAll"),
                 [&Operation::SortUsing { from, merges: Some(_), .. }] => (from, "merge"),
                 [&Operation::SortGiving { to, .. }] => (to, "writeTo"),
@@ -76,9 +78,12 @@ impl Translator<'_> {
             if self.ir.files[file].organization == Organization::Print {
                 return self.no("SORT with a file for which a WRITE has ADVANCING");
             }
-            let declares = self.ir.rules.sort_performs_use() && self.declares(file);
             // The runtime gets the declaratives with the file, for each step which can fail.
-            let used = if declares { format!(".{}", self.declaring(file).trim_end_matches('.')) } else { String::new() };
+            let declares = self.ir.rules.sort_performs_use() && self.declares(file);
+            let goes_on = self.ir.rules.lines_of_micro_focus;
+            let method_of_file = if goes_on { "declaringInSort(" } else { "endingSort(" };
+            let declared = if declares { format!(".{}", self.declaring(file).replacen("declaring(", method_of_file, 1)) } else { String::new() };
+            let used = declared.trim_end_matches('.');
             // The interpreter tells the place of the file, not of the statement.
             self.at_part(&n, |t| -> Result<()> {
                 let length = if method == "writeTo" { t.length_given(file)? } else { String::new() };
@@ -89,7 +94,20 @@ impl Translator<'_> {
                 }
                 Ok(())
             })?;
-            if declares {
+            if declares && goes_on {
+                // [MF] The SORT goes on after it (HRLHLHPDFC04, HRLHLHPDFA01).
+                let field = self.fields.files[file].clone();
+                self.method.open(&format!("while ({field}.declare())"));
+                let is_merge = s.is_node_named("mergeStatement");
+                // A refusal is told at the file here too.
+                self.at_part(&n, |t| -> Result<()> {
+                    let code = format!("{name}.goOn({field}, {is_merge}, new String[] {{{}}});", t.decided_point("UFI043"));
+                    t.method.line(code);
+                    Ok(())
+                })?;
+                self.set_status(file)?;
+                self.method.close("");
+            } else if declares {
                 let text = cobaltite_runtime::sorting::after_use_text(&self.ir.files[file].name);
                 self.method.open(&format!("if ({}.declare())", self.fields.files[file]));
                 self.method.line(format!("throw new IllegalStateException({});", crate::encoded::quoted_text(&text)));

@@ -181,6 +181,8 @@ fn matches_word(parse: &mut Parse<'_>, g: Gid, words: &CobolWords) -> bool {
     let mut word = String::new();
     // The first of the hyphens which end what was read, and the length of the word before them.
     let mut hyphens: Option<(Data, usize)> = None;
+    // [MF] IDENTIFIERLEN has cut the word (crate::long_words): then a hyphen can be the last character which counts.
+    let mut is_cut = false;
     loop {
         if let Some(placeholder) = matches_placeholder(parse, &word) {
             word.push_str(&placeholder);
@@ -191,7 +193,9 @@ fn matches_word(parse: &mut Parse<'_>, g: Gid, words: &CobolWords) -> bool {
             parse.rewind_data(&d);
             break;
         };
-        if t.has_tag(Tag::SKIPPED) {
+        if t.has_tag(Tag::CUT_OFF) {
+            (is_cut, hyphens) = (true, None);
+        } else if t.has_tag(Tag::SKIPPED) {
             // Skip it.
         } else if extended && t.has_tag(Tag::PROGRAM_TEXT_AREA) && words.is_extended_part(t.text()) {
             word.push_str(t.text());
@@ -215,7 +219,8 @@ fn matches_word(parse: &mut Parse<'_>, g: Gid, words: &CobolWords) -> bool {
         parse.rewind_data(&first);
         word.truncate(length);
     }
-    !word.is_empty() && words.accepts(&word)
+    let checked = if is_cut { word.trim_end_matches('-') } else { &word };
+    !word.is_empty() && words.accepts(checked)
 }
 
 /// The statements of the text manipulation stage which have literals: COPY and REPLACE. Where the

@@ -571,7 +571,7 @@ The interpreter follows chapter 7 of the PL/SQL Language Reference 23 (Descripti
   - All the rows go into the collection; SQL%ROWCOUNT is their number. With no row no exception is raised: the collection is empty (COUNT 0), SQL%ROWCOUNT 0, SQL%FOUND FALSE and SQL%NOTFOUND TRUE.
   - The collection is replaced whole: an associative array loses the elements it had (a(5) and a(10) before two rows leave a(1) and a(2)); a null nested table is initialized.
   - The columns are converted to the element type as an assignment converts: a number into a collection of VARCHAR2, a text which is a number into one of NUMBER.
-  - An associative array indexed by VARCHAR2 is PLS-00657 at the target, with `PL/SQL: ORA-03056: invalid expression in SELECT INTO clause` at it and `PL/SQL: SQL Statement ignored` at the statement. A target which is no collection is refused by the interpreter, as Oracle's PLS-00497 comes at another place (the statement for a scalar, the target for a record).
+  - An associative array indexed by VARCHAR2 is PLS-00657 at the target, with `PL/SQL: ORA-03056: invalid expression in SELECT INTO clause` at it and `PL/SQL: SQL Statement ignored` at the statement. A target which is no collection is PLS-00497, at the statement for a scalar and at the target for a record, with ORA-03056 at the first target and `PL/SQL: SQL Statement ignored` at the statement.
 - **RETURNING INTO** (LR 23, ch. 14, RETURNING INTO Clause, 14-157 to 14-160; measured on 2026-12-21). The cases are in sql.toml.
   - INSERT, UPDATE and DELETE with RETURNING expressions INTO variables put the values of the row into them, and SQL%ROWCOUNT is 1; a record target gets the fields of the row.
   - With no row the targets keep their values, SQL%ROWCOUNT is 0 and SQL%FOUND FALSE. A variable of PL/SQL in an expression of RETURNING is a bind variable.
@@ -1010,3 +1010,95 @@ The interpreter follows chapter 6 of the PL/SQL Language Reference 23, chapter 5
   - `a(1)(1)` of a collection of scalars, which Oracle tells as PLS-00224.
   - A %ROWTYPE of a table whose column is not a NUMBER, VARCHAR2, CHAR, DATE, TIMESTAMP, RAW, ROWID or BOOLEAN, a number or a text into a BOOLEAN field (Oracle converts it), and a %ROWTYPE without an answer with `columns`.
   - A type name which is neither of the block nor in Appendix E (PL/SQL Predefined Data Types), as it can be a type of the database; Oracle gives PLS-00201 where there is none.
+
+<a id="plsql-transactions"></a>
+## PL/SQL: what a failed block and a CREATE do to the transaction
+
+Question: what is left in the database of a block which fails, and what CREATE and DROP of a unit do to the transaction.
+
+Conclusion: a block is one statement, which leaves nothing where it fails; CREATE and DROP commit, also where they fail.
+
+- Searched: PL/SQL Language Reference 19, chapter 12, tells only of a subprogram which fails, whose work PL/SQL does not roll back; SQL Language Reference 19, COMMIT: "Before any syntactically valid data definition language (DDL) statement, even if the statement results in an error".
+- Measured on Oracle Database Free 23.26.4; the tests compare the interpreter with it (`a_block_which_fails_leaves_nothing_as_in_the_database`, `create_and_drop_of_units_commit_as_in_the_database`):
+
+| Case | Left |
+| --- | --- |
+| A CALL which NO_DATA_FOUND (also as code 100) ends | no error (ODPI-C, JDBC); all its rows, but no value of an OUT parameter or INTO; in a block, or with another error, as the next line (`UPL003`) |
+| A block or CALL which fails | the rows before it; after a COMMIT or ROLLBACK in it, only what follows that is undone |
+| A block of EXECUTE IMMEDIATE which fails, handled by the outer block | the rows of the outer block |
+| A local subprogram which fails, or a FORALL before a missing element, handled | all rows |
+| A savepoint set in the block, `ROLLBACK TO` it after the failure | no error; the rows before the block |
+| `ROLLBACK TO` a savepoint of the program in the block, then a failure | the rows before that savepoint |
+| CREATE or DROP, also with ORA-00955, ORA-04043 or errors of the compilation | the rows before it, committed |
+| CREATE without a name, ORA-04050 | nothing is committed |
+
+- A unit with errors of the compilation: CREATE gives the warning ORA-24344, CALL ORA-06575, a block PLS-00905 with the schema and `Statement ignored`; a package without its body ORA-04067, with an invalid one ORA-04063, both with ORA-06508.
+
+Question: whether a CALL of SQL ends with ORA-01403 where its subprogram ends with a NO_DATA_FOUND which no handler took (`UPL003`).
+
+Conclusion: no manual tells it. Oracle Database Free 23.26.4 gives no error.
+
+- Manuals: SQL Language Reference 9.2, 19 and 26, CALL (no word on exceptions; the examples `CALL emp_mgmt.remove_dept(162)` and `CALL ... INTO` show none); PL/SQL Language Reference 11.1 to 26, "Unhandled Exceptions", where the exception goes to "the invoker or host environment, which determines the outcome", and the table of predefined exceptions (NO_DATA_FOUND, ORA-01403, SQLCODE +100); PL/SQL User's Guide 10.x and Language Reference 11.1, where NO_DATA_FOUND "is used internally by some SQL functions to signal completion", said of functions in a query only; Pro\*COBOL Programmer's Guide 8.0.3 to 26, English and Japanese (6.8.2.2, CALL; E.6, CALL (Executable Embedded SQL)); Pro\*C 19; Precompilers 1.8; Error Messages, ORA-01403 and ORA-06503.
+- Examples: those of the chapter "Calling Stored Subprograms", whose block handles `WHEN NO_DATA_FOUND`, and `reference/oracle/procobol-samples`: none has a CALL which NO_DATA_FOUND ends.
+- Web (Bing, Yahoo! JAPAN, DuckDuckGo; English, Japanese, Chinese; Google gave no results page without a check): no page of Oracle tells it. Pages of others see the same as the measurement: shift-the-oracle.com/sqlplus/tutorial/call-execute-plsql.html (EXECUTE gives ORA-01403, CALL does not), blog.csdn.net/nzbing 120044373, juejin.cn 7263000483345563703.
+
+<a id="plsql-territories"></a>
+## PL/SQL: the default formats of a territory
+
+Question: by which formats a block converts dates and numbers without a format.
+
+Conclusion: by those of the session, which NLS_LANG and ALTER SESSION set (Database Globalization Support Guide 19, chapter 3). No manual lists the values of the territories; examples give those of the table "By a manual". The rest is the point `UPL004`.
+
+| By a manual | Where |
+| --- | --- |
+| AMERICA: DD-MON-RR, DD-MON-RR HH.MI.SSXFF AM, the same with TZR, `.` `,`, $ | 2 Day Developer's Guide 19, "About Initial Values of NLS Parameters"; the date also Database Concepts 19, "Tables and Table Clusters" (the standard date format); the characters and $ also Globalization Support Guide 19, Example 3-5 |
+| JAPAN: `.` `,` | 2 Day Developer's Guide 19, Example 7-2; its currency symbol is printed as another character |
+| GERMANY: `,` `.`, €, the week begins with Monday | Globalization Support Guide 19, Example 3-6 and Table 3-6 |
+| FRANCE: `,` as the decimal character | Globalization Support Guide 19, "NLS_TERRITORY" |
+
+- Searched: Database Globalization Support Guide 19, chapter 3 and appendix A; Database Reference 19, NLS_TERRITORY, NLS_DATE_FORMAT, NLS_TIMESTAMP_FORMAT, NLS_TIMESTAMP_TZ_FORMAT, NLS_NUMERIC_CHARACTERS, NLS_CURRENCY ("derived from NLS_TERRITORY"); 2 Day Developer's Guide 19, chapter 7; SQL Language Reference 9.2, 19, 23 and 26, TO_DATE (an example in KOREAN) and Format Models; PL/SQL Language Reference 11.1 to 26; Pro\*COBOL Programmer's Guide 19c.
+- Not evidence: the table of local conventions of the 2 Day Developer's Guide 19, "About Date and Time Formats". It is of countries, not of territories: UK has dd/mm/yyyy and China yyyy-mm-dd there, and Oracle has DD-MON-RR for both. Example 7-3 shows a date of FRANCE, but not its format.
+- Web: Yahoo! JAPAN answered in English, Japanese and Chinese (NLS_TERRITORY with the territories and their formats, with and without `site:docs.oracle.com`): the pages above, and blogs which show single values. Bing gave only pages of the name Oracle, DuckDuckGo and Google asked for a check of the browser.
+- The first day of the week of AMERICA is in no manual found; a blog has 1 for Sunday, as measured.
+- The field which L puts before a number is of ten bytes of the database character set, not characters (measured): TO_CHAR(5, 'L9') has 9 blanks before ¥ and 8 before € in AL32UTF8.
+- Measured on Oracle Database Free 23.26.4 with ALTER SESSION SET NLS_TERRITORY; the format of TIMESTAMP WITH TIME ZONE is that of TIMESTAMP and ` TZR`:
+
+| Territory | Date | Time | Decimal and group | Currency | `D` of a Sunday |
+| --- | --- | --- | --- | --- | --- |
+| AMERICA | DD-MON-RR | HH.MI.SSXFF AM | `.` `,` | $ | 1 |
+| JAPAN | RR-MM-DD | HH24:MI:SSXFF | `.` `,` | ¥ | 1 |
+| CHINA | DD-MON-RR | HH.MI.SSXFF AM | `.` `,` | ￥ | 1 |
+| UNITED KINGDOM | DD-MON-RR | HH24.MI.SSXFF | `.` `,` | £ | 7 |
+| GERMANY | DD.MM.RR | HH24:MI:SSXFF | `,` `.` | € | 7 |
+| FRANCE | DD/MM/RR | HH24:MI:SSXFF | `,` and a blank | € | 7 |
+
+- With `,` as the decimal character: `1.5` and `1.5d` are `1,5` and `1,5E+000` as text; `'1.5'` is no number (ORA-06502) and `'1,5'` is one; `.` and `,` in a number format stay as they are, `D` and `G` go by the session; an INTERVAL keeps its point.
+- A DATE or TIMESTAMP column goes into a variable of that type with its time, fraction and century, whatever the formats of the session are; into a VARCHAR2 by the format, with as many digits of the fraction as the column has.
+- With NLS_LANGUAGE JAPANESE or GERMAN the names of months and days, AM, and the messages of errors are in that language.
+
+<a id="plsql-host-variable-in-out"></a>
+
+## A host variable in USING IN OUT of EXECUTE IMMEDIATE
+
+Conclusion: refused by the interpreter at the default, point `UPL005`, and so is a bind variable there in a block of EXECUTE IMMEDIATE. The manual returns the new value ("IN OUT", PL/SQL Language Reference 23, ch. 14, EXECUTE IMMEDIATE Statement), and Oracle Database Free 23.26.4 leaves the old one until a statement which ran gave the variable a value in another place; from then on the program gets what the variable has at the end.
+
+| Block, with `:1` = `abc` or NULL | In the block after it | The program gets |
+| --- | --- | --- |
+| `EXECUTE IMMEDIATE 'BEGIN :A := NVL(:A, ''none'') \|\| ''!''; END;' USING IN OUT :1` | `abc!`, `none!` | `abc`, NULL |
+| the same with `:A := ''xyzxyz''` | `xyzxyz` | `abc` |
+| the same, and `:1 := 'after'` behind it | | `after` |
+| `USING OUT :1` | `x` | `x` |
+| `USING IN OUT V`, then `:1 := V` | `none!` | `none!` |
+| a local procedure with an IN OUT parameter, `P(:1)` | `none!` | `none!` |
+| `:1 := :1`, `P(:1)` of an IN OUT parameter, SELECT INTO, FETCH INTO or USING OUT, before or after it | | what it has at the end |
+| an assignment in a branch, loop, handler or procedure which does not run, also `IF 1 = 0` | | `abc` |
+| an assignment which ends with an error, SELECT INTO of no row or too many, a procedure which raises | | `abc` |
+| `USING IN OUT :1(2)`, an element of a host table | | the new value |
+| an EXECUTE IMMEDIATE with `USING IN OUT :A` in the text of another one with `USING IN OUT V` | the new value | V as the program above, in each of these cases |
+| the same with `USING OUT V`, `USING IN V` | | ORA-06537, ORA-06536 |
+
+- Measured with a text by OCI (ODPI-C) and SQL*Plus, in AL32UTF8 and JA16SJIS alike, with PLSQL_OPTIMIZE_LEVEL 0 to 3 for the branches.
+- Searched for the difference, and not found:
+  - PL/SQL User's Guide 9.2 and 10.2 (Native Dynamic SQL, Example 7-3) and PL/SQL Language Reference 11.1, 11.2, 12.1, 12.2, 18, 19, 20, 21, 23 and 26 (EXECUTE IMMEDIATE Statement): "passes its initial value to dynamic_sql_stmt and stores a value that dynamic_sql_stmt returns". The examples give variables of the block, never a host variable.
+  - Pro*COBOL Programmer's Guide 9.2, 10.2, 19c and 26: nothing of USING IN OUT.
+  - Web, Yahoo! JAPAN in English, Japanese and Chinese ("USING IN OUT" with EXECUTE IMMEDIATE, host variable, value not returned): the pages above, Ask TOM, shift-the-oracle.com, CSDN and ithome.com.tw with variables of the block. Bing gave other subjects, DuckDuckGo no answer.

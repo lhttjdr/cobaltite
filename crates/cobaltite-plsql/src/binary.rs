@@ -61,13 +61,14 @@ pub(super) fn is_binary(v: &Value) -> bool {
 /// the end but one after the point, and an exponent of a sign and three digits; 0 for zero of
 /// either sign, and Nan, Inf and -Inf (measured: 0.1d is 1.0000000000000001E-001, 0.1f
 /// 1.00000001E-001, 2d 2.0E+000, -0.0d 0, 0d/0 Nan).
-pub(super) fn text_form(v: &Value) -> Option<String> {
+/// The decimal character is that of the session (measured: 1.5d is 1,5E+000 with NLS_NUMERIC_CHARACTERS ',.').
+pub(super) fn text_form(v: &Value, at: Pos) -> Option<Done<String>> {
     let (x, digits) = match v {
         Value::Float(f) => (f64::from(*f), 9),
         Value::Double(d) => (*d, 17),
         _ => return None,
     };
-    Some(text_of(x, digits))
+    Some(convert::with_decimal(text_of(x, digits), &Nls::session()).map_err(|l| lost(l, at)))
 }
 
 fn text_of(x: f64, digits: usize) -> String {
@@ -142,7 +143,12 @@ pub(super) fn number_to_double(n: &Number) -> f64 {
 /// 'nan'); anything else is ORA-06502 without a detail (measured: '1,5', '  ', 'x').
 pub(super) fn text_to_double(t: &str, at: Pos) -> Done<f64> {
     let s = t.trim_matches(' ');
-    let upper = s.to_ascii_uppercase();
+    let nls = Nls::session();
+    if s.contains(['.', ',']) {
+        nls.known().map_err(|l| lost(l, at))?;
+    }
+    // A point is no decimal character where the session has another one (measured: '1.5' is ORA-06502 with ',.', and '1,5' is 1.5).
+    let upper: String = s.chars().map(|c| if c == nls.decimal { '.' } else if c == '.' { ' ' } else { c.to_ascii_uppercase() }).collect();
     let (sign, body) = match upper.strip_prefix('-') {
         Some(b) => (-1.0, b),
         None => (1.0, upper.strip_prefix('+').unwrap_or(&upper)),

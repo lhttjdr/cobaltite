@@ -6,11 +6,12 @@ use std::collections::VecDeque;
 use std::fmt;
 use std::rc::Rc;
 
-use cobaltite_cobol::sources::{is_debugging_text, splits_word, DebuggingText, ReplacingPhrase, ReplacingPhrases};
+use cobaltite_cobol::sources::{is_debugging_text, is_operator_of_two, is_sign_of_name, splits_word, DebuggingText, ReplacingPhrase, ReplacingPhrases};
 use cobaltite_cobol::util::eq_ignore_case;
 use cobaltite_core::data::tokens;
 use cobaltite_core::sources::{ListSource, Source, SourceBytes};
 use cobaltite_core::trees::Tree;
+use cobaltite_grammars::dialects::OperandRules;
 use cobaltite_core::{Data, Tag, Tags, Token, TokenRef};
 
 use crate::bad_bytes::SharedCodes;
@@ -18,9 +19,10 @@ use crate::bad_bytes::SharedCodes;
 /// Builds the replacing phrases for a list of `replacementInstruction`
 /// trees (`Replacing.allPhrasesFrom`). `debugging_lines` tells whether the
 /// words of these count in the text to replace. `codes` are those of the files of the parse, which
-/// the phrases compare ([`Codes`]).
-pub fn all_phrases_from(definitions: &[Rc<Tree>], debugging_lines: bool, codes: &SharedCodes) -> ReplacingPhrases {
-    Rc::new(definitions.iter().map(|d| phrase_from(d, debugging_lines, codes)).collect())
+/// the phrases compare ([`Codes`]). `micro_focus`: whether `>=` is one text-word and `#` a part of one, as
+/// [`cobaltite_cobol::sources::Replacing::with_words_of_micro_focus`] tells.
+pub fn all_phrases_from(definitions: &[Rc<Tree>], debugging_lines: bool, codes: &SharedCodes, micro_focus: bool) -> ReplacingPhrases {
+    Rc::new(definitions.iter().map(|d| phrase_from(d, debugging_lines, codes, micro_focus)).collect())
 }
 
 /// The codes of the characters of the files of a parse which the encoding has more than one code
@@ -63,7 +65,7 @@ impl Codes {
 
 /// `COPY A DISJOINING B JOINING C AS PREFIX` (Fujitsu) makes `C-X` of `B-X`.
 /// Without DISJOINING there is nothing to replace.
-pub fn phrases_for_joining(joining: &Rc<Tree>, codes: &SharedCodes) -> Option<ReplacingPhrases> {
+pub fn phrases_for_joining(joining: &Rc<Tree>, codes: &SharedCodes, micro_focus: bool) -> Option<ReplacingPhrases> {
     let codes = Codes(codes.clone());
     let is_prefix = joining.has_child("prefix");
     let part = |name: &Rc<Tree>| {
@@ -72,7 +74,7 @@ pub fn phrases_for_joining(joining: &Rc<Tree>, codes: &SharedCodes) -> Option<Re
         let last = tokens.last()?.clone();
         let hyphen = Token::new("-", last.end().clone(), last.end().clone(), &[Tag::PROGRAM_TEXT_AREA, Tag::SEPARATOR]);
         tokens.insert(if is_prefix { tokens.len() } else { 0 }, hyphen);
-        Some(ReplacingPhraseOperand::new(Some(OperandType::Word), tokens))
+        Some(ReplacingPhraseOperand::with_words_of(Some(OperandType::Word), tokens, micro_focus))
     };
     let by = part(&joining.child_named("joined")?)?;
     let phrases: Vec<Rc<dyn ReplacingPhrase>> = joining
@@ -90,11 +92,11 @@ pub fn phrases_for_joining(joining: &Rc<Tree>, codes: &SharedCodes) -> Option<Re
     (!phrases.is_empty()).then(|| Rc::new(phrases))
 }
 
-fn phrase_from(definition: &Rc<Tree>, debugging_lines: bool, codes: &SharedCodes) -> Rc<dyn ReplacingPhrase> {
+fn phrase_from(definition: &Rc<Tree>, debugging_lines: bool, codes: &SharedCodes, micro_focus: bool) -> Rc<dyn ReplacingPhrase> {
     let codes = Codes(codes.clone());
     let mode = Mode::from(definition);
     let operands = definition.children_named("replacementOperand");
-    let operand = |i: usize| ReplacingPhraseOperand::from_tree(operands.get(i).map(|t| &**t), debugging_lines);
+    let operand = |i: usize| ReplacingPhraseOperand::from_tree(operands.get(i).map(|t| &**t), debugging_lines, micro_focus);
     let replacing = operand(0);
     let by = operand(1);
     // "For purposes of matching, text-1, word-1, and literal-3 are treated as
@@ -105,6 +107,88 @@ fn phrase_from(definition: &Rc<Tree>, debugging_lines: bool, codes: &SharedCodes
         Mode::Leading => Rc::new(ReplaceLeading::new(replacing.as_part_of_word(), by.as_part_of_word()).with_codes(&codes)),
         Mode::Trailing => Rc::new(ReplaceTrailing::new(replacing.as_part_of_word(), by.as_part_of_word()).with_codes(&codes)),
     }
+}
+
+/// Which statement the phrases are of, for the rules of Micro Focus about their operands.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PhrasesOf {
+    /// COPY ... REPLACING (HRLHLHCOMP02).
+    Copy,
+    /// REPLACE (HRLHLHCOMP03).
+    Replace,
+}
+
+const LONGEST_TEXT_WORD: usize = 322;
+
+/// The first operand which the dialect does not allow, with the reason.
+///
+/// Micro Focus:
+///
+/// - Pseudo-text-1 "must not be null, nor can it consist solely of either the character space(s) or comment lines" (HRLHLHCOMP02
+///   of Visual COBOL 7.0); in REPLACE it has one or more text-words, and is no separator comma or semicolon alone (HRLHLHCOMP03).
+/// - Partial-word-1, after LEADING or TRAILING, is one text-word and partial-word-2 is one or none, and neither is a nonnumeric or
+///   national literal (both pages).
+/// - "A text-word within pseudo-text must be between 1 and 322 characters long" (HRLHLHCOMP03; the page of COPY does not have it). The
+///   quotation marks of a literal are a part of it (HRLHLHGLOS01).
+///
+/// The others: only how many text-words the two parts of a word have, see [`OperandRules`].
+pub fn refused_operand(definitions: &[Rc<Tree>], of: PhrasesOf, rules: OperandRules) -> Option<String> {
+    let is_micro_focus = rules == OperandRules::MicroFocus;
+    definitions.iter().find_map(|definition| {
+        let operands = definition.children_named("replacementOperand");
+        let is_partial = Mode::from(definition) != Mode::Matching;
+        if !is_partial && !is_micro_focus {
+            return None;
+        }
+        let page = match (rules, of) {
+            (OperandRules::MicroFocus, PhrasesOf::Copy) => "HRLHLHCOMP02",
+            (OperandRules::MicroFocus, PhrasesOf::Replace) => "HRLHLHCOMP03",
+            (OperandRules::Ibm, PhrasesOf::Copy) => "Enterprise COBOL 6.5 Language Reference, COPY statement",
+            (OperandRules::Ibm, PhrasesOf::Replace) => "Enterprise COBOL 6.5 Language Reference, REPLACE statement",
+            (OperandRules::GnuCobol, _) => "a syntax error of cobc 3.2",
+        };
+        operands.iter().enumerate().find_map(|(i, tree)| {
+            let operand = ReplacingPhraseOperand::from_tree(Some(tree), false, is_micro_focus);
+            if operand.kind() != Some(OperandType::Pseudo) {
+                return None;
+            }
+            let words = operand.count_of_text_words();
+            let longest = operand.text_words().iter().map(|w| len(w)).max().unwrap_or(0);
+            let why = if is_micro_focus && of == PhrasesOf::Replace && longest > LONGEST_TEXT_WORD {
+                return Some(format!("with a text-word of {longest} characters, as one in pseudo-text has at most {LONGEST_TEXT_WORD} ({page})"));
+            } else if !is_partial {
+                let has_text = match of {
+                    PhrasesOf::Copy => words > 0 || has_separator(tree),
+                    PhrasesOf::Replace => words > 0,
+                };
+                (i == 0 && !has_text).then(|| match (of, has_separator(tree)) {
+                    (PhrasesOf::Replace, true) => "the text to replace must not be a separator comma or semicolon alone",
+                    _ => "the text to replace must have a text-word",
+                })?
+            } else if is_micro_focus && operand.tokens().iter().any(|t| t.has_tag(Tag::STRING)) {
+                "LEADING and TRAILING take no nonnumeric or national literal"
+            } else if i == 0 && words != 1 {
+                "LEADING and TRAILING replace a part of a word, which is one text-word"
+            } else if words > 1 {
+                "LEADING and TRAILING put one text-word or none in place of a part of a word"
+            } else {
+                return None;
+            };
+            Some(format!("{}: {why} ({page})", shown_on_a_line(tree)))
+        })
+    })
+}
+
+/// Whether pseudo-text has a comma or a semicolon.
+fn has_separator(operand: &Tree) -> bool {
+    operand.tokens().iter().any(|t| is_program_text(t) && !t.has_tag(Tag::COMMENT) && matches!(t.text(), "," | ";"))
+}
+
+/// The program text of an operand, on one line.
+fn shown_on_a_line(operand: &Tree) -> String {
+    let tokens = operand.tokens();
+    let text = tokens.iter().filter(|t| is_program_text(t) && !t.has_tag(Tag::COMMENT));
+    text.map(|t| if is_newline(t) { " " } else { t.text() }).collect()
 }
 
 /// `ReplacingPhrase.Mode`.
@@ -157,6 +241,8 @@ pub struct ReplacingPhraseOperand {
     text_words: Vec<String>,
     /// The tokens of each of `text_words`.
     word_tokens: Vec<Vec<TokenRef>>,
+    /// Whether the text-words are those of Micro Focus, in the operand and in the text which it is compared with.
+    micro_focus: bool,
 }
 
 /// Java's `s.trim().isEmpty()`.
@@ -184,9 +270,9 @@ fn is_newline(t: &TokenRef) -> bool {
 impl ReplacingPhraseOperand {
     /// `ReplacingPhraseOperand.from(Tree)`, for a `replacementOperand`
     /// tree.
-    pub fn from_tree(operand: Option<&Tree>, debugging_lines: bool) -> ReplacingPhraseOperand {
+    pub fn from_tree(operand: Option<&Tree>, debugging_lines: bool, micro_focus: bool) -> ReplacingPhraseOperand {
         let Some(operand) = operand else {
-            return ReplacingPhraseOperand::new(None, Vec::new());
+            return ReplacingPhraseOperand::with_words_of(None, Vec::new(), micro_focus);
         };
         let kind = operand.child(0).and_then(|c| match c.name() {
             Some("pseudoLiteral") => Some(OperandType::Pseudo),
@@ -200,10 +286,14 @@ impl ReplacingPhraseOperand {
             let mut text = DebuggingText::default();
             tokens = tokens.into_iter().flat_map(|t| text.split(t)).collect();
         }
-        ReplacingPhraseOperand::new(kind, tokens)
+        ReplacingPhraseOperand::with_words_of(kind, tokens, micro_focus)
     }
 
     pub fn new(kind: Option<OperandType>, tokens: Vec<TokenRef>) -> ReplacingPhraseOperand {
+        ReplacingPhraseOperand::with_words_of(kind, tokens, false)
+    }
+
+    fn with_words_of(kind: Option<OperandType>, tokens: Vec<TokenRef>, micro_focus: bool) -> ReplacingPhraseOperand {
         let mut tokens: VecDeque<TokenRef> = tokens.into();
         // Discard the pseudo text markers: two '=' at either end.
         if kind == Some(OperandType::Pseudo) {
@@ -220,9 +310,9 @@ impl ReplacingPhraseOperand {
             tokens.pop_back();
         }
         let tokens: Vec<TokenRef> = tokens.into();
-        let word_tokens = prepare_for_matching(&tokens);
+        let word_tokens = prepare_for_matching(&tokens, micro_focus);
         let text_words = word_tokens.iter().filter_map(|w| text(Some(w))).collect();
-        ReplacingPhraseOperand { kind, tokens, text_words, word_tokens }
+        ReplacingPhraseOperand { kind, tokens, text_words, word_tokens, micro_focus }
     }
 
     /// For LEADING and TRAILING: a literal stands for the characters in it, and
@@ -240,7 +330,7 @@ impl ReplacingPhraseOperand {
             }
             _ => return self,
         };
-        ReplacingPhraseOperand::new(self.kind, tokens)
+        ReplacingPhraseOperand::with_words_of(self.kind, tokens, self.micro_focus)
     }
 
     pub fn text_words(&self) -> &[String] {
@@ -249,6 +339,19 @@ impl ReplacingPhraseOperand {
 
     pub fn tokens(&self) -> &[TokenRef] {
         &self.tokens
+    }
+
+    /// How many text-words it has. A hyphen at the start or end of a part of a word, as in `==WS-==`, belongs to it, whether or not
+    /// it is a token of its own.
+    fn count_of_text_words(&self) -> usize {
+        let at = |t: &TokenRef| self.tokens.iter().position(|o| Rc::ptr_eq(o, t));
+        let goes_on = |pair: &[Vec<TokenRef>]| {
+            let [before, next] = pair else { return false };
+            let has_hyphen = [before, next].iter().any(|w| w.len() == 1 && w[0].text() == "-");
+            let (Some(end), Some(start)) = (before.last().and_then(at), next.first().and_then(at)) else { return false };
+            has_hyphen && self.tokens[end + 1..start].iter().all(|t| t.has_tag(Tag::SKIPPED))
+        };
+        self.word_tokens.len() - self.word_tokens.windows(2).filter(|pair| goes_on(pair)).count()
     }
 
     /// Whether a word is not replaced if nothing would be left of it.
@@ -263,11 +366,11 @@ impl ReplacingPhraseOperand {
 
 /// Splits an operand into text words, the same way as is done for the
 /// library text: the tokens of each.
-fn prepare_for_matching(tokens: &[TokenRef]) -> Vec<Vec<TokenRef>> {
+fn prepare_for_matching(tokens: &[TokenRef], hash: bool) -> Vec<Vec<TokenRef>> {
     let mut source = ListSource::new(tokens.iter().cloned().map(Data::Token));
     let mut seen = Vec::new();
     let mut words = Vec::new();
-    while let Some(word) = next_text_word(&mut source, &mut seen).filter(|w| !w.is_empty()) {
+    while let Some(word) = next_text_word(&mut source, &mut seen, hash).filter(|w| !w.is_empty()) {
         words.push(word);
     }
     words
@@ -318,14 +421,14 @@ fn is_separator_comma(t: &TokenRef, library: &mut dyn Source) -> bool {
     }
 }
 
-fn next_text_word(library: &mut dyn Source, seen: &mut Vec<TokenRef>) -> Option<Vec<TokenRef>> {
+/// The next text-word, whose tokens `seen` gets too. `hash`: see [`is_sign_of_name`].
+fn next_text_word(library: &mut dyn Source, seen: &mut Vec<TokenRef>, hash: bool) -> Option<Vec<TokenRef>> {
     skip_to_non_blank_program_text(library, seen);
-    non_blank_program_text(library, seen)
+    non_blank_program_text(library, seen, hash)
 }
 
-fn non_blank_program_text(library: &mut dyn Source, seen: &mut Vec<TokenRef>) -> Option<Vec<TokenRef>> {
+fn non_blank_program_text(library: &mut dyn Source, seen: &mut Vec<TokenRef>, hash: bool) -> Option<Vec<TokenRef>> {
     let mut text_word: Option<Vec<TokenRef>> = None;
-    let mut building_dummy_operand = false;
     loop {
         let Some(data) = library.next() else { return text_word };
         // Non-tokens are there for a good reason; they end the text word.
@@ -344,29 +447,32 @@ fn non_blank_program_text(library: &mut dyn Source, seen: &mut Vec<TokenRef>) ->
             seen.push(t);
             continue;
         }
+        // Characters of a word which come as separators.
+        if is_sign_of_name(&t, hash) {
+            if text_word.as_ref().and_then(|w| w.last()).is_some_and(|before| splits_word(before, &t)) {
+                library.unshift(data);
+                return text_word;
+            }
+            seen.push(t.clone());
+            text_word.get_or_insert_with(Vec::new).push(t);
+            continue;
+        }
         // A hyphen is no separator (ANSI X3.23-1985 IV-4, 4.2.1 "Separators"; Micro Focus,
         // "Separators" in its Language Reference), but after a number it comes as one, as in
         // `AB1234-NAME`. The text-word goes on if a word or a number follows at once. Not after a
         // literal, which GnuCOBOL takes for a part of a word, as in `'XX'-WS`: see `splits_word`.
-        let after_word = text_word.as_ref().and_then(|w| w.last()).is_none_or(|b| b.has_any_tag(&[Tag::WORD, Tag::NUMBER]));
-        if t.text() == "-" && !building_dummy_operand && after_word && word_goes_on(library) {
+        let after_word = text_word.as_ref().and_then(|w| w.last()).is_none_or(|b| b.has_any_tag(&[Tag::WORD, Tag::NUMBER]) || is_sign_of_name(b, hash));
+        if t.text() == "-" && after_word && word_goes_on(library, hash) {
             seen.push(t.clone());
             text_word.get_or_insert_with(Vec::new).push(t);
             continue;
         }
         if t.has_tag(Tag::SEPARATOR) {
-            if text_word.is_none() || building_dummy_operand {
+            if text_word.is_none() {
+                // A separator is a text-word of its own, also the colons of `:TAG:` (HRLHLHCLANU904 of Micro Focus; IBM: "The colons serve
+                // as separators and make TAG a stand-alone operand", Enterprise COBOL 6.5 Language Reference, COPY statement).
                 seen.push(t.clone());
-                let word = text_word.get_or_insert_with(Vec::new);
-                // A dummy operand ?
-                if t.text() == ":" && !building_dummy_operand {
-                    building_dummy_operand = true;
-                    word.push(t);
-                    continue;
-                }
-                // A separator completes the word.
-                word.push(t);
-                return text_word;
+                return Some(vec![t]);
             } else {
                 // A separator while building a word ends the word.
                 library.unshift(data);
@@ -383,23 +489,31 @@ fn non_blank_program_text(library: &mut dyn Source, seen: &mut Vec<TokenRef>) ->
     }
 }
 
+/// Whether this token and the one right after it are one operator, as `>=`.
+fn goes_on_as_operator(last: &TokenRef, library: &mut dyn Source) -> bool {
+    let Some(next) = library.next() else { return false };
+    let is = next.as_token().is_some_and(|t| is_operator_of_two(last, t));
+    library.unshift(next);
+    is
+}
+
 /// Whether a word or a number follows at once, after a hyphen. What is between the two parts of a
 /// continued word, tagged as skipped, does not count: a hyphen ends the continued line as a token of
 /// its own (`word` of cobaltite_core::sources::separation, T0480).
-fn word_goes_on(library: &mut dyn Source) -> bool {
-    let (read, goes_on) = read_after_hyphen(library);
+fn word_goes_on(library: &mut dyn Source, hash: bool) -> bool {
+    let (read, goes_on) = read_after_hyphen(library, hash);
     read.into_iter().rev().for_each(|d| library.unshift(d));
     goes_on
 }
 
 /// Reads past what is not program text after a hyphen, up to the next program text or non-token, and
 /// tells whether that is a word or a number. Gives back what it read, in order.
-fn read_after_hyphen(library: &mut dyn Source) -> (Vec<Data>, bool) {
+fn read_after_hyphen(library: &mut dyn Source, hash: bool) -> (Vec<Data>, bool) {
     let mut read = Vec::new();
     while let Some(d) = library.next() {
         let decided = match d.as_token() {
             Some(t) if !is_program_text(t) && !is_blank(t) => None,
-            Some(t) => Some(!is_blank(t) && t.has_any_tag(&[Tag::WORD, Tag::NUMBER])),
+            Some(t) => Some(!is_blank(t) && (t.has_any_tag(&[Tag::WORD, Tag::NUMBER]) || is_sign_of_name(t, hash))),
             None => Some(false),
         };
         read.push(d);
@@ -412,17 +526,17 @@ fn read_after_hyphen(library: &mut dyn Source) -> (Vec<Data>, bool) {
 
 /// After a number the hyphen in a word, as in `LINE2-X`, is a separator, so the
 /// text word ends before it.
-fn rest_of_word(library: &mut dyn Source, seen: &mut Vec<TokenRef>, word: &mut Vec<TokenRef>) {
+fn rest_of_word(library: &mut dyn Source, seen: &mut Vec<TokenRef>, word: &mut Vec<TokenRef>, hash: bool) {
     loop {
         let hyphen = library.next();
         let is_hyphen = matches!(&hyphen, Some(Data::Token(t)) if is_program_text(t) && t.text() == "-");
-        let (read, goes_on) = if is_hyphen { read_after_hyphen(library) } else { (Vec::new(), false) };
+        let (read, goes_on) = if is_hyphen { read_after_hyphen(library, hash) } else { (Vec::new(), false) };
         read.into_iter().rev().for_each(|d| library.unshift(d));
         match hyphen {
             Some(Data::Token(t)) if goes_on => {
                 seen.push(t.clone());
                 word.push(t);
-                word.extend(non_blank_program_text(library, seen).unwrap_or_default());
+                word.extend(non_blank_program_text(library, seen, hash).unwrap_or_default());
             }
             other => {
                 other.into_iter().for_each(|d| library.unshift(d));
@@ -479,13 +593,14 @@ fn len(text: &str) -> usize {
 }
 
 /// The union of the tags of all tokens, plus `PROGRAM_TEXT_AREA` and
-/// `LAND` (what `ReplaceLeading` gives its result).
+/// `LAND` (what `ReplaceLeading` gives its result). A word with an underscore in it, a token of its own before, is no separator.
 fn joined_tags(tokens: &[TokenRef]) -> Vec<Tag> {
     let mut tags = Tags::of(&[Tag::PROGRAM_TEXT_AREA, Tag::LAND]);
     for t in tokens {
         tags = tags.union(t.tags());
     }
-    tags.iter().collect()
+    let is_word = tokens.iter().all(|t| t.has_any_tag(&[Tag::WORD, Tag::NUMBER]) || matches!(t.text(), "-" | "_" | "#"));
+    tags.iter().filter(|t| !is_word || *t != Tag::SEPARATOR).collect()
 }
 
 // ---------------------------------------------------------------------------
@@ -509,7 +624,7 @@ impl ReplacingPhrase for ReplaceMatching {
         let mut seen: Vec<TokenRef> = Vec::new();
         let mut matched = true;
         for (word, tokens) in self.replacing.text_words().iter().zip(&self.replacing.word_tokens) {
-            let word_tokens = next_text_word(library, &mut seen);
+            let word_tokens = next_text_word(library, &mut seen, self.replacing.micro_focus);
             let Some(library_word) = text(word_tokens.as_deref()) else {
                 matched = false;
                 break;
@@ -523,6 +638,11 @@ impl ReplacingPhrase for ReplaceMatching {
                 matched = false;
                 break;
             }
+        }
+
+        // The `>` of `>=` is no text-word of its own.
+        if matched && self.replacing.micro_focus && seen.last().is_some_and(|last| goes_on_as_operator(last, library)) {
+            matched = false;
         }
 
         if matched {
@@ -615,7 +735,7 @@ impl ReplacingPhrase for ReplaceLeading {
         let mut tokens: Vec<TokenRef> = Vec::new();
         let mut sb = String::new();
         while len(&sb) < self.pattern_length && (sb.is_empty() || !at_blank(library)) {
-            let next = next_text_word(library, &mut seen);
+            let next = next_text_word(library, &mut seen, self.replacing.micro_focus);
             let Some(next) = next.filter(|n| !n.is_empty()) else { break };
             sb.push_str(&text(Some(&next)).unwrap_or_default());
             tokens.extend(next);
@@ -699,6 +819,29 @@ impl ReplaceTrailing {
     pub fn with_codes(self, codes: &Codes) -> ReplaceTrailing {
         ReplaceTrailing { codes: codes.clone(), ..self }
     }
+
+    /// A part with colons, as `:TAG:`, has several text-words, which the dialects without a rule for the operands take
+    /// ([`OperandRules`]). It starts in the first text-word: this reads those after it, up to the next space, until the part ends
+    /// there. False if it cannot end there any more, as in `WS-:TAG:` at `WS-`, whose colon is compared on its own.
+    fn reads_rest_of_part(&self, library: &mut dyn Source, seen: &mut Vec<TokenRef>, words: &mut Vec<TokenRef>) -> bool {
+        let parts = self.replacing.text_words();
+        if parts.len() < 2 || !parts.iter().any(|w| w == ":") {
+            return true;
+        }
+        let first = len(&text(Some(words)).unwrap_or_default());
+        loop {
+            let so_far = text(Some(words)).unwrap_or_default().to_uppercase();
+            if len(&so_far) >= first + self.pattern_length {
+                return false;
+            }
+            if so_far.ends_with(&self.pattern) || at_blank(library) {
+                return true;
+            }
+            let Some(mut next) = next_text_word(library, seen, self.replacing.micro_focus).filter(|n| !n.is_empty()) else { return true };
+            rest_of_word(library, seen, &mut next, self.replacing.micro_focus);
+            words.extend(next);
+        }
+    }
 }
 
 impl ReplacingPhrase for ReplaceTrailing {
@@ -707,8 +850,12 @@ impl ReplacingPhrase for ReplaceTrailing {
             return false;
         }
         let mut seen: Vec<TokenRef> = Vec::new();
-        if let Some(mut next) = next_text_word(library, &mut seen) {
-            rest_of_word(library, &mut seen, &mut next);
+        if let Some(mut next) = next_text_word(library, &mut seen, self.replacing.micro_focus) {
+            rest_of_word(library, &mut seen, &mut next, self.replacing.micro_focus);
+            if !self.reads_rest_of_part(library, &mut seen, &mut next) {
+                unshift_stack(library, &mut seen);
+                return false;
+            }
             let text = text(Some(&next)).unwrap_or_default().to_uppercase();
             let nothing_left = len(&text) == self.pattern_length && self.replacement.is_none();
             let same = || self.codes.same_part(&self.replacing.word_tokens.concat(), &next, self.pattern_length, true);
@@ -771,6 +918,32 @@ mod tests {
         assert_eq!(op.to_string(), "PSEUDO:A B");
     }
 
+    /// `_` is a part of a word (HRLHLHCLANU005 of Visual COBOL 11.0), and `#` for Micro Focus (tzq1742952433174 of 12.0), at its
+    /// start and end too; both come as separators.
+    #[test]
+    fn words_with_underscores_and_number_signs() {
+        let words = |text: &str, micro_focus: bool| {
+            let line = tok(text, &[Tag::PROGRAM_TEXT_AREA]);
+            let tokens = cobaltite_core::sources::TokenSeparationLogic::apply(&line);
+            let operand = ReplacingPhraseOperand::with_words_of(Some(OperandType::Word), tokens, micro_focus);
+            (operand.text_words().join(" "), operand.count_of_text_words())
+        };
+        for one in ["WS_", "_X", "WS_A", "W_1-A", "1ST_A", "A1-_B", "WS_-", "A1-B", "__"] {
+            assert_eq!(words(one, true).1, 1, "{one}: {}", words(one, true).0);
+        }
+        for one in ["#pid", "#1st", "A#B", "#A_B"] {
+            assert_eq!(words(one, true), (one.to_string(), 1));
+        }
+        assert_eq!(words("#pid", false).0, "# pid");
+        // The colon is a separator, and `:TAG:` three text-words.
+        for micro_focus in [true, false] {
+            assert_eq!(words(":TAG:", micro_focus), (": TAG :".to_string(), 3));
+            assert_eq!(words("WS:MY_TAG:N1-T:", micro_focus).0, "WS : MY_TAG : N1-T :");
+        }
+        assert_eq!(words("A_B(C_D)", true).0, "A_B ( C_D )");
+        assert_eq!(words("W_'XX'", true).0, "W_ 'XX'");
+    }
+
     #[test]
     fn matching_replaces_words() {
         let replacing = ReplacingPhraseOperand::new(Some(OperandType::Word), vec![word("FOO")]);
@@ -808,6 +981,36 @@ mod tests {
         let mut out = VecDeque::new();
         assert!(trailing.applied_to(&mut source, &mut out));
         assert_eq!(texts(&out), vec!["ABZ"]);
+    }
+
+    /// A part of a word with colons, which RM/COBOL and other dialects without a rule for the operands take: it is replaced at the end
+    /// of a word after TRAILING, wherever it starts, and what does not match is given back.
+    #[test]
+    fn leading_and_trailing_with_colons() {
+        let split = |text: &str| cobaltite_core::sources::TokenSeparationLogic::apply(&tok(text, &[Tag::PROGRAM_TEXT_AREA]));
+        let operand = |text: &str| ReplacingPhraseOperand::with_words_of(Some(OperandType::Word), split(text), false);
+        let replaced = |phrase: &dyn ReplacingPhrase, text: &str| {
+            let mut source = ListSource::new(split(text).into_iter().map(Data::Token));
+            let mut out = VecDeque::new();
+            let matched = phrase.applied_to(&mut source, &mut out);
+            let mut all = texts(&out).concat();
+            while let Some(d) = source.next() {
+                all.push_str(d.as_token().unwrap().text());
+            }
+            (matched, all)
+        };
+        let trailing = ReplaceTrailing::new(operand(":TAG:"), operand("AB"));
+        assert_eq!(replaced(&trailing, ":TAG:"), (true, "AB".to_string()));
+        assert_eq!(replaced(&trailing, ":tag: X"), (true, "AB X".to_string()));
+        // `WS-` is a text-word before it, which another operand can match.
+        for text in ["WS-:TAG:", ":TAG:-X", ":TAG", ": TAG :", ":TAX:", "X"] {
+            assert_eq!(replaced(&trailing, text), (false, text.to_string()));
+        }
+        let with_word = ReplaceTrailing::new(operand("X:TAG:"), operand("Z"));
+        assert_eq!(replaced(&with_word, "AX:TAG:"), (true, "AZ".to_string()));
+        let leading = ReplaceLeading::new(operand(":TAG:"), operand("AB"));
+        assert_eq!(replaced(&leading, ":TAG:-X"), (true, "AB-X".to_string()));
+        assert_eq!(replaced(&leading, ":TAX:-X"), (false, ":TAX:-X".to_string()));
     }
 }
 
@@ -863,13 +1066,15 @@ struct RenamingState {
 pub struct RenameNames {
     how: Renaming,
     reserves: Box<dyn Fn(&str) -> bool>,
+    /// Whether the text-words are those of Micro Focus.
+    micro_focus: bool,
     state: std::cell::RefCell<RenamingState>,
 }
 
 impl RenameNames {
-    pub fn new(how: Renaming, reserves: Box<dyn Fn(&str) -> bool>) -> RenameNames {
+    pub fn new(how: Renaming, reserves: Box<dyn Fn(&str) -> bool>, micro_focus: bool) -> RenameNames {
         let state = RenamingState { at_entry: true, ..Default::default() };
-        RenameNames { how, reserves, state: std::cell::RefCell::new(state) }
+        RenameNames { how, reserves, micro_focus, state: std::cell::RefCell::new(state) }
     }
 
     fn is_name(&self, word: &str) -> bool {
@@ -943,7 +1148,7 @@ impl ReplacingPhrase for RenameNames {
         let mut seen: Vec<TokenRef> = Vec::new();
         skip_to_non_blank_program_text(library, &mut seen);
         let before = seen.len();
-        let Some(word) = non_blank_program_text(library, &mut seen).filter(|w| !w.is_empty()) else {
+        let Some(word) = non_blank_program_text(library, &mut seen, self.micro_focus).filter(|w| !w.is_empty()) else {
             unshift_stack(library, &mut seen);
             return false;
         };

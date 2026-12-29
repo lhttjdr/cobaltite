@@ -37,6 +37,8 @@ pub(crate) struct Undefined {
     unknown: Unknown,
     /// What is not known of the bytes which the MOVE being executed takes, see [`cbl_not_known_take`].
     moved: NotKnown,
+    /// The same of the next item, where the bytes go to it one by one, see [`Undefined::moves_over`].
+    over: Option<NotKnown>,
     /// What is not known of the argument of the function which is called next, and then of what it gave, by its index in
     /// `Ctx::results`, see [`cbl_not_known_argument`].
     argument: Option<Argument>,
@@ -130,6 +132,13 @@ impl Undefined {
         }
     }
 
+    /// The `size` bytes at `at` are moved one by one to a place `distance` bytes behind their start.
+    pub(crate) fn moves_over(&mut self, at: usize, size: usize, distance: usize) {
+        if !self.unknown.is_empty() {
+            self.over = Some(cobaltite_runtime::unknown::moved_over(&self.unknown.taken(&(at..at + size)), distance, size));
+        }
+    }
+
     /// What is not known of what a function gave.
     pub(crate) fn of_result(&self, id: u32) -> Vec<(Range<usize>, String)> {
         self.results.iter().find(|(i, _)| *i == id).map(|(_, taken)| taken.clone()).unwrap_or_default()
@@ -164,7 +173,7 @@ impl Undefined {
         self.unknown.check(ptr as usize..ptr as usize + len, name)
     }
 
-    /// Bytes which EXEC SQL reads of storage, as an input host variable: they must be known and not undefined.
+    /// Bytes which EXEC SQL reads of storage, as an input host variable, or JSON and XML as an item: they must be known and not undefined.
     pub(crate) fn check_read(&self, ptr: *const u8, len: usize, name: &str, policy: &Policy) -> Result<(), String> {
         self.check_known(ptr, len, name)?;
         if self.marks.is_empty() {
@@ -466,6 +475,9 @@ impl Ctx {
 pub unsafe extern "C" fn cbl_not_known_put(ctx: *mut Ctx, ptr: *const u8, len: u64, whole: bool) {
     let u = &mut (*ctx).undefined;
     let range = ptr as usize..ptr as usize + len as usize;
+    if let Some(over) = u.over.take() {
+        return u.unknown.put(&over, range);
+    }
     match u.moved.first() {
         Some((_, why)) if whole => u.unknown.mark(range, why),
         Some(_) => u.unknown.put(&u.moved, range),

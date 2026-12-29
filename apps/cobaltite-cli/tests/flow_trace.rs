@@ -5,12 +5,15 @@
 mod flow;
 mod parallel;
 mod selection;
+#[path = "flow/running.rs"]
+mod running;
 
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
 use flow::Unusable;
+use running::recorded;
 use serde_json::{json, Value};
 
 const PROGRAMS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/compile");
@@ -66,60 +69,42 @@ fn is_refused(name: &str) -> bool {
 /// They run, but all they use is what the recorder has no item for: registers, literals, the EIB. Two are refused at
 /// their GOBACK GIVING, before it reads the item: `hostfd-status-part-mf`, `status-size-called-mf`. Others end at their first
 /// CALL, or before anything is executed: `needs-description-…`.
-const NOTHING_TO_COMPARE: [&str; 13] = [
+const NOTHING_TO_COMPARE: [&str; 34] = [
+    "call-missing-gc",
+    "call-missing-ibm",
+    "call-missing-mf",
     "called-again-without-parameter-ibm",
     "cics-abcode-ibm",
+    "cics-eib-xctl-mf",
+    "cics-iso-2022-jp-mf",
+    "cics-paging-ibm",
     "cics-unspecified-ibm",
+    "dialect-mf-sx22-quote-mf",
+    "entries-initial-mf",
+    "entries-mapname-mf",
+    "eof-1a-mf",
+    "exit-giving-parameter-mf",
     "exit-goes-back-giving-mf",
     "hostfd-status-part-mf",
+    "invoke-again-position-init-mf",
+    "linkage-table-circular-gc",
+    "linkage-table-circular-ibm",
+    "linkage-table-circular-mf",
     "needs-description-both-ibm",
     "needs-description-cics-ibm",
     "needs-description-commarea-ibm",
     "needs-description-dli-ibm",
     "needs-description-unreached-ibm",
+    "return-code-untold-set-mf",
+    "returned-object-1024-omitted-mf",
+    "returning-end-mf",
     "returning-part-size-mf",
+    "screens-console-gc",
+    "sql-oracle-unsigned-8-bytes-mf",
     "status-size-called-mf",
+    "switches",
     "unit-routine-alone-mf",
 ];
-
-fn words(programs: &str, name: &str, extension: &str) -> Vec<String> {
-    let text = fs::read_to_string(Path::new(programs).join(format!("{name}.{extension}"))).unwrap_or_default();
-    text.split_whitespace().map(|w| w.replace("{programs}", programs)).collect()
-}
-
-/// Runs a program as `tests/compile.rs` does, and gives the file of the recorder.
-fn recorded(programs: &str, name: &str, work: &Path) -> PathBuf {
-    let folder = work.join(name);
-    fs::create_dir_all(&folder).unwrap();
-    let at = |file: String| Some(Path::new(programs).join(file)).filter(|p| p.exists());
-    let (debugging, arguments): (Vec<String>, Vec<String>) = words(programs, name, "execute").into_iter().partition(|w| w == "--debugging");
-    let mut command = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
-    command.env_remove("ORACLE_HOME").arg("run");
-    let mcs = words(programs, name, "mcs").first().and_then(|m| at(m.clone()));
-    for (option, file) in [("--input", at(format!("{name}.toml"))), ("--mcs", mcs), ("--rules", at(format!("rules/{name}.toml")))] {
-        if let Some(file) = file {
-            command.arg(option).arg(file);
-        }
-    }
-    let environment = fs::read_to_string(Path::new(programs).join(format!("{name}.env"))).unwrap_or_default();
-    let environment = environment.lines().filter_map(|l| l.split_once('=')).map(|(n, v)| (n, v.replace('@', &folder.display().to_string()).replace("{programs}", programs)));
-    let trace = work.join(format!("{name}.flow"));
-    let input = fs::File::open(Path::new(programs).join(format!("{name}.in"))).map_or_else(|_| Stdio::null(), Stdio::from);
-    command
-        .args(words(programs, name, "args"))
-        .args(&debugging)
-        .arg(Path::new(programs).join(format!("{name}.cbl")))
-        .args(words(programs, name, "sources").iter().map(|s| Path::new(programs).join(s)))
-        .arg("--")
-        .args(&arguments)
-        .envs(environment)
-        .env("COBALTITE_FLOW_TRACE", &trace)
-        .current_dir(&folder)
-        .stdin(input)
-        .output()
-        .unwrap();
-    trace
-}
 
 fn names(programs: &str) -> Vec<String> {
     fs::read_dir(programs).unwrap().flatten().filter_map(|e| e.file_name().to_str()?.strip_suffix(".cbl").map(String::from)).collect()
@@ -131,9 +116,14 @@ fn the_graph_has_what_the_runs_show() {
     fs::create_dir_all(&work).unwrap();
     let all: Vec<(&str, String)> = [PROGRAMS, SMALL].iter().flat_map(|p| names(p).into_iter().map(|n| (*p, n))).collect();
     let all = selection::selected(all, |(_, name)| name);
-    let results = parallel::each(&all, || (), |_, (programs, name)| flow::compare(&recorded(programs, name, &work)));
+    let results = parallel::each(&all, || (), |_, (programs, name)| {
+        let file = recorded(programs, name, &work, "COBALTITE_FLOW_TRACE").0;
+        (flow::compare(&file), flow::unlisted(&file))
+    });
+    let mut unlisted = flow::Unlisted::new();
     let (mut found, mut total, mut wrong) = (flow::Found::new(), flow::Counts::default(), Vec::new());
-    for ((_, name), result) in all.iter().zip(results) {
+    for ((_, name), (result, without_check)) in all.iter().zip(results) {
+        unlisted.extend(without_check);
         match result {
             Ok(_) if is_refused(name) => wrong.push(format!("{name}: it has a record now, take it out of REFUSED")),
             Ok(_) if NOTHING_TO_COMPARE.contains(&name.as_str()) => wrong.push(format!("{name}: it can be compared now, take it out of NOTHING_TO_COMPARE")),
@@ -149,9 +139,10 @@ fn the_graph_has_what_the_runs_show() {
     // The others are of the COBOL 85 suite.
     let is_nist = |p: &str| p.len() >= 6 && p.bytes().all(|b| b.is_ascii_uppercase() || b.is_ascii_digit());
     if selection::Selection::given().is_whole() {
-        wrong.extend(flow::needed().iter().filter(|p| !found.contains_key(**p) && !is_nist(p)).map(|p| format!("{p} of tests/flow/known.tsv is no program")));
+        wrong.extend(flow::needed(flow::By::Run).iter().filter(|p| !found.contains_key(**p) && !is_nist(p)).map(|p| format!("{p} of tests/flow/known.tsv is no program")));
     }
     wrong.extend(flow::differences(&found));
+    wrong.extend(flow::unlisted_differences(&unlisted, selection::Selection::given().is_whole()));
     println!("{} programs: {total:#?}", found.len());
     assert!(wrong.is_empty(), "{} differences between the runs and the graph:\n{}", wrong.len(), wrong.join("\n"));
     // They are some MB, and of use only when something is wrong.
@@ -170,7 +161,7 @@ fn a_known_defect_which_is_gone_is_found() {
 fn small(test: &str, program: &str) -> (PathBuf, PathBuf) {
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("flow-{test}-{}", std::process::id()));
     fs::create_dir_all(&work).unwrap();
-    let file = recorded(SMALL, program, &work);
+    let file = recorded(SMALL, program, &work, "COBALTITE_FLOW_TRACE").0;
     (work, file)
 }
 
@@ -194,8 +185,7 @@ fn wrong_in(program: &str, file: &Path) -> Vec<String> {
 #[test]
 fn an_edge_taken_out_is_found() {
     let (work, file) = small("out", "edges");
-    // STOP RUN reads RETURN-CODE.
-    assert!(flow::compare(&file).unwrap().0.iter().all(|f| f.kind == "register"));
+    assert!(flow::compare(&file).unwrap().0.is_empty());
     assert_eq!(wrong_in("edges", &file), [""; 0]);
     let all = fs::read_to_string(&file).unwrap();
     for (label, edge) in [("USES", "write"), ("REACHES", "reaches")] {
@@ -238,15 +228,37 @@ fn a_record_with_nothing_to_compare_is_found() {
     fs::remove_dir_all(&work).unwrap();
 }
 
-/// The line for the number of occurrences of a table does not cover a statement which names that item.
+/// What the lists of checks do not have is found in the record. The count N before a FILE STATUS is read after OPEN was done: that does
+/// not cover an N which OPEN reads before, as that of LINAGE IS N.
+#[test]
+fn a_read_without_a_check_is_found() {
+    let (work, file) = small("unlisted", "edges");
+    let all = fs::read_to_string(&file).unwrap();
+    changed(&file, &all, |l| {
+        if l["type"] == "run" {
+            l["unlisted"] = json!([
+                { "site": 0, "of": "Always", "check": "defined", "role": "", "name": "A" },
+                { "site": 0, "of": "Open", "check": "defined", "role": "", "name": "N" },
+                { "site": 0, "of": "Open", "check": "defined", "role": "after", "name": "N" },
+            ]);
+        }
+        true
+    });
+    let wrong = flow::unlisted_differences(&flow::unlisted(&file), false);
+    assert!(wrong.len() == 2 && wrong[0].contains("defined\tAlways\t-\tA\tat ") && wrong[1].contains("defined\tOpen\t-\tN\tat "), "{wrong:?}");
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// The line for the number of occurrences of a table does not cover a statement which names that item. The graph has that number
+/// for a statement which needs it only for the length of the table too.
 #[test]
 fn a_lost_read_of_a_count_is_found() {
     let (work, file) = small("count", "count-named");
-    assert_eq!(wrong_in("count-named", &file), [""; 0]);
-    let findings = flow::compare(&file).unwrap().0;
-    assert!(findings.iter().any(|f| f.kind == "count" && f.example == "N at 14:12"), "{findings:?}");
+    assert!(flow::compare(&file).unwrap().0.is_empty());
     let all = fs::read_to_string(&file).unwrap();
     changed(&file, &all, |l| l["label"] != "USES" || !l["end"]["id"].as_str().unwrap().ends_with("/N"));
+    let findings = flow::compare(&file).unwrap().0;
+    assert!(findings.iter().any(|f| f.kind == "count" && f.example == "N at 14:12"), "{findings:?}");
     let wrong = wrong_in("count-named", &file);
     assert_eq!(wrong.len(), 2, "{wrong:?}");
     for (verb, place) in [("MOVE", "N at 12:12"), ("DISPLAY", "N at 13:12")] {

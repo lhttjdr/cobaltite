@@ -323,9 +323,15 @@ def declareCursorStatement =
       | insertStatement
       | updateStatement
       | deleteStatement
-      | statementName: identifier
+      | (statementName: identifier) [ preparedUpdatability ]
       | unknown: --> eof
       )
+
+    # OpenESQL: prepared_stmt_name, then FOR READ ONLY or FOR UPDATE [OF column_list] (DECLARE CURSOR, vrs1742952484075
+    # of Visual COBOL 12.0; the example of dbdyna.htm of Server Express 5.1).
+    where def preparedUpdatability =
+        FOR ( READ ONLY | UPDATE [ OF columnReference (',' columnReference)* ] )
+    end
 
     where def cursorSetOperator =
         ( UNION | EXCEPT | MINUS | INTERSECT ) [ ALL | DISTINCT ]
@@ -704,7 +710,7 @@ def insertStatement =
     end
 
     where def multiInsertInto =
-        INTO tableName [ insertColumns ] [ insertValues [ returningClause ] ]
+        INTO tableName [ insertColumns ] [ insertValues [ returningClause ] | insertSet ]
     end
   end
 
@@ -713,11 +719,14 @@ def insertStatement =
   # '(' selectStatement ')' lets the select's trailing escapes swallow
   # the closing parenthesis.
   where def insertSource =
-      ( insertValues [ returningClause ]
-      | subquery
-      | selectStatement
-      # Oracle: subquery::= with its with_clause. SQL Server has WITH (hints) there.
-      | (%at ( WITH identifier )) withSelectStatement
+      ( insertValues [ insertMoreRows ] [ returningClause ]
+      | insertSet [ returningClause ]
+      | [ insertOrder ]
+        ( subquery
+        | selectStatement
+        # Oracle: subquery::= with its with_clause. SQL Server has WITH (hints) there.
+        | (%at ( WITH identifier )) withSelectStatement
+        )
       )
   end
 end
@@ -747,7 +756,7 @@ private def insertTarget =
       )
   end
 
-  where private def notAfterInsertAlias =  (%not ( '(' | VALUES | SELECT | WITH ))  end
+  where private def notAfterInsertAlias =  (%not ( '(' | VALUES | SELECT | WITH | SET | BY ))  end
 end
 
 # How many elements of the host tables are used. eg: FOR :N INSERT INTO ...
@@ -777,6 +786,32 @@ def insertValues =
         | identifier: ( regularIdentifier: cobolWord )
         )
     end
+end
+
+# Oracle: the rows after the first one of VALUES (insert_values_clause::= of INSERT, SQL Language Reference
+# 23ai, chapter 18).
+def insertMoreRows =
+    ( ',' '(' moreRowsItem (',' moreRowsItem)* ')' )+
+
+  where hiding def moreRowsItem =  ( valueExpression | NULL | DEFAULT )  end
+end
+
+# Oracle: insert_set_clause::= of the same page. Each parenthesis is a row; without them there is one.
+def insertSet =
+    SET ( insertRow (',' insertRow)* | insertPair (',' insertPair)* )
+
+  where def insertRow =  '(' insertPair (',' insertPair)* ')'  end
+
+  where def insertPair =
+      assignmentTargets '=' ( valueExpression | NULL | DEFAULT )
+
+    where def assignmentTargets =  columnReference  end
+  end
+end
+
+# Oracle: by_name_position_clause::= of the same page, before the query.
+def insertOrder =
+    BY ( NAME | POSITION )
 end
 
 def updateStatement =
@@ -979,15 +1014,18 @@ def plsqlInsert =
     end
 
     where def plsqlMultiInsertInto =
-        INTO tableName [ insertColumns ] [ insertValues [ plsqlReturningClause ] ]
+        INTO tableName [ insertColumns ] [ insertValues [ plsqlReturningClause ] | insertSet ]
     end
   end
 
   where def plsqlInsertSource =
-      ( insertValues [ plsqlReturningClause ]
-      | subquery
-      | selectStatement
-      | (%at ( WITH identifier )) withSelectStatement
+      ( insertValues [ insertMoreRows ] [ plsqlReturningClause ]
+      | insertSet [ plsqlReturningClause ]
+      | [ insertOrder ]
+        ( subquery
+        | selectStatement
+        | (%at ( WITH identifier )) withSelectStatement
+        )
       )
   end
 end
@@ -1253,7 +1291,14 @@ def truncateStatement =
 end
 
 def grantStatement =
-    GRANT privileges TO grantee (',' grantee)* [WITH GRANT OPTION]
+    # Oracle: grantee_identified_by::=, the roles of a program unit and CONTAINER (GRANT, SQL Language
+    # Reference 26, pages 32 to 34 of chapter 18).
+    GRANT privileges TO grantee (',' grantee)*
+    [ IDENTIFIED BY grantPassword (',' grantPassword)* ]
+    ( WITH ( GRANT | ADMIN | DELEGATE | HIERARCHY ) OPTION )*
+    [ CONTAINER '=' ( CURRENT | ALL ) ]
+
+  where def grantPassword =  identifier  end
 end
 
 def revokeStatement =
@@ -1262,16 +1307,28 @@ end
 
 private def privileges =
     privilege (',' privilege)*
-    [ ON [TABLE | SEQUENCE | SCHEMA | PLAN | PACKAGE | COLLECTION] tableName (',' tableName)* ]
+    [ ON ( DIRECTORY (%not (TO | FROM)) identifier   # [Pro*COBOL 10.2 ch. 13]
+         # on_object_clause::= of Oracle (GRANT, SQL Language Reference 26, page 34 of chapter 18).
+         | USER (%not (TO | FROM)) identifier (',' identifier)*
+         | EDITION (%not (TO | FROM)) identifier
+         | ( MINING MODEL | JAVA ( SOURCE | RESOURCE ) | SQL TRANSLATION PROFILE ) plsqlName
+         | [TABLE | SEQUENCE | SCHEMA | PLAN | PACKAGE | COLLECTION] tableName (',' tableName)*
+         )
+    ]
 end
 
 def privilege =
     ( ALL [PRIVILEGES]
-    | identifier [ '(' columnReference (',' columnReference)* ')' ]
+    # More words: the system privileges of Oracle, as CREATE SESSION.
+    | identifier ( (%not (ON | TO | FROM)) identifier )* [ '(' columnReference (',' columnReference)* ')' ]
     )
 end
 
-def grantee =  [USER | ROLE | GROUP] identifier  end
+def grantee =
+    ( ( FUNCTION | PROCEDURE | PACKAGE ) plsqlName   # program_unit::= of GRANT of Oracle
+    | [USER | ROLE | GROUP] identifier
+    )
+end
 
 def signalStatement =
     SIGNAL SQLSTATE [VALUE] (stringLiteral | hostParameterSpecification)
@@ -1435,12 +1492,27 @@ def getDiagnosticsStatement =
   end
 end
 
+# Pro*COBOL: the host variable can be without its colon (G 9-14), and the statement or block without
+# its quotes (G E-55). Its words are not parsed here: what looks like a host variable in it is a
+# placeholder (G E-55), as in the text of a literal.
 def prepareStatement =
     PREPARE identifier
     [prepareInto]
     [ATTRIBUTES hostParameterSpecification]          # [IBM DB2 SQL Statements]
-    FROM ( extendedValueExpression | unknown: --> eof )
+    FROM ( unquotedText: ( (COMMIT | ROLLBACK) (%at eof) )
+         | bareHostParameterSpecification (%at eof)
+         | unquotedText: ( (%at unquotedStart) _+ )
+         | extendedValueExpression
+         | unknown: --> eof
+         )
     [unknown: --> eof]
+
+  where private def unquotedStart =
+      ( SELECT | WITH | INSERT | UPDATE | DELETE | MERGE | CREATE | ALTER | DROP | TRUNCATE | GRANT | REVOKE
+      | COMMENT | RENAME | ANALYZE | AUDIT | NOAUDIT | LOCK | SET | CALL | EXPLAIN | SAVEPOINT | COMMIT | ROLLBACK
+      | DECLARE | BEGIN | '(' SELECT
+      )
+  end
 
   where def prepareInto =
       INTO ( descriptorName [USING (NAMES | LABELS | ANY | BOTH)]
@@ -2327,14 +2399,15 @@ def plsqlUpdateRow =
       [ returningClause ]
   end
 
-# Pro*COBOL: the host variable can be without its colon (G 10-17), and the text, which "can only
-# be a DELETE, INSERT, or UPDATE statement", without its quotes (G E-32).
+# Pro*COBOL: the host variable can be without its colon (G 10-17), and the text, "the SQL statement
+# or PL/SQL block to be executed", without its quotes (G E-32). The statement "can only be a DELETE,
+# INSERT, or UPDATE statement"; the block is any, whose words are not parsed here, as in PREPARE.
 def executeImmediateStatement =
     [ arrayRows ]                                    # [OpenESQL EXECUTE IMMEDIATE]
     EXECUTE IMMEDIATE
     ( bareHostParameterSpecification (%at eof)
     | extendedValueExpression (%at eof)
-    | unquotedText: ( deleteStatement | insertStatement | updateStatement )
+    | unquotedText: ( deleteStatement | insertStatement | updateStatement | (%at (DECLARE | BEGIN)) _+ )
     | extendedValueExpression
     | unknown: --> eof
     )

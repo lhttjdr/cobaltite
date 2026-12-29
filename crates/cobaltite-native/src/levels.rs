@@ -168,7 +168,7 @@ impl Ctx {
 
     /// Program `id` is used for the first time in the current level, before it starts: if a
     /// level before has it, that keeps what it has, and it starts as at first. The same for its
-    /// EXTERNAL records, which start with zeros.
+    /// EXTERNAL records, which start with what `ExternalStart` says.
     pub(crate) fn held(&mut self, id: usize) {
         let count = self.level_count();
         let h = &mut self.cics.holders;
@@ -190,8 +190,8 @@ impl Ctx {
         }
         self.cics.holders.programs[id] = Some(count);
         let eib = self.eib_record();
-        let externals: Vec<usize> = self.meta.programs[id].externals.iter().map(|e| e.0 as usize).filter(|&g| Some(g) != eib).collect();
-        for g in externals {
+        let externals: Vec<_> = self.meta.programs[id].externals.iter().map(|e| (e.0 as usize, e.3.clone())).filter(|e| Some(e.0) != eib).collect();
+        for (g, start) in externals {
             let h = &mut self.cics.holders;
             let is_new = match h.externals[g] {
                 Some(holder) if holder < count => {
@@ -203,7 +203,7 @@ impl Ctx {
             if is_new {
                 let range = self.range_of(Owner::External(g));
                 // SAFETY: the EXTERNAL record, which has its size.
-                unsafe { std::ptr::write_bytes(range.start as *mut u8, 0, range.len()) };
+                start.fill(unsafe { std::slice::from_raw_parts_mut(range.start as *mut u8, range.len()) });
             }
             self.cics.holders.externals[g] = Some(count);
         }
@@ -339,12 +339,18 @@ impl Ctx {
         self.cics.holders.alters = counts.iter().enumerate().map(|(i, &n)| unsafe { if n == 0 { Vec::new() } else { std::slice::from_raw_parts(*table.add(i) as *const *mut i32, n).to_vec() } }).collect();
     }
 
-    /// Closes the files of the levels which are gone, as the interpreter closes all at the end.
-    pub(crate) fn close_retired(&mut self) -> std::io::Result<()> {
-        let mut result = Ok(());
+    /// Closes the files of the levels which are gone, as the interpreter closes all at the end. `result`: that of the others.
+    /// `is_text_lost`: see [`crate::refused_left`].
+    pub(crate) fn close_retired(&mut self, mut result: std::io::Result<()>, is_text_lost: bool) -> std::io::Result<()> {
         for (f, c) in &mut self.cics.holders.retired {
-            if c.opened.is_open() && c.opened.close() != cobaltite_runtime::files::OK {
+            if c.opened.is_on_pipe() {
+                result = result.and(std::io::Write::flush(&mut self.out)).and(std::io::Write::flush(&mut self.errors));
+            }
+            if c.opened.is_open() && c.opened.close_left() != cobaltite_runtime::files::OK {
                 result = result.and(Err(std::io::Error::other(cobaltite_runtime::files::not_closed_text(&self.meta.files[*f].name))));
+            }
+            if let Some(why) = c.opened.take_refusal() {
+                result = crate::refused_left(why, result, is_text_lost, &mut self.errors, std::io::Error::other);
             }
             if let Some(text) = c.opened.take_unsaved() {
                 result = result.and(std::io::Write::write_all(&mut self.errors, text.as_bytes()));

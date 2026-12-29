@@ -74,7 +74,7 @@
   - 带屏幕短语的 `ACCEPT` 和 `DISPLAY` 把组项当作一个基本项，没有位置时从光标处开始；屏幕节中的项仍从第 1 行第 1 列开始。`ERASE` 从光标处起清除。
   - 不带 `UPDATE` 的 `ACCEPT` 开始时字段里是空格，而不是数据项的值，结束时数据项得到字段中的内容。对数值字段或编辑字段，该章没有说明这时得到什么，所以 `run` 拒绝不带 `UPDATE` 的这种 `ACCEPT`。`LENGTH-CHECK` 隐含 `EMPTY-CHECK`。
   - 有 `ACCEPTREFRESH` 时（HRCDRHCDIR10），在 `ACCEPT` 屏幕节的屏幕之前，`USING` 的每个数据项被移入其字段，只有 `TO` 的字段被设为空格或零。同时有 `FROM` 和 `TO` 的字段被 `run` 拒绝，因为该页没有说明以哪个为准。
-  - `MS` 的颜色 0 到 15（8 到 15 在前景加高亮、在背景加闪烁）、`SPECIAL-NAMES` 中的 `PRINTER IS` 和 `SWITCH-n` 原本就已支持。不带字符的 `PROMPT` 与以前一样显示空格。`EXHIBIT`（在 `MS` 下默认是 `NAMED`）对 Micro Focus 仍被拒绝。
+  - `MS` 的颜色 0 到 15（8 到 15 在前景加高亮、在背景加闪烁）、`SPECIAL-NAMES` 中的 `PRINTER IS` 和 `SWITCH-n` 原本就已支持。不带字符的 `PROMPT` 与以前一样显示空格。在 `MS` 下，不带 `NAMED` 和 `CHANGED` 的 `EXHIBIT` 就是 `EXHIBIT NAMED`（HRLHLHDMSO01U911）。那里的位置、`ERASE` 和 `UPON` 尚未支持，会被拒绝。
   - `UNLOCK` 释放 `LOCKING IS MANUAL` 的锁（Server Express 4.0 SP2 的 atamso），即运行单位在该文件上持有的所有锁（Visual COBOL 11.0 的 HRLHLHPDFC0A）；没有其他文件打开同一路径时，它只把状态设为 `00`。文件必须已打开，否则运行结束，因为该页没有说更多。`UNLOCK` 的页面是 Micro Focus 本身的，所以没有 `MS` 时也是如此。
   - `MS"2"`（Microsoft COBOL V2）为 `SELECT` 和 `OPEN` 加上 `LOCKING IS EXCLUSIVE`、`MANUAL` 或 `AUTOMATIC`（`NO LOCKING` 等于 `EXCLUSIVE`）；顺序文件只能有 `EXCLUSIVE`，其他值会被报告。`START` 的 `LOCK` 和 `WAIT` 以及 `READ` 的 `WAIT` 在运行时不起作用。只有运行单元的两个文件打开同一路径时，锁定方式和 `READ` 的 `LOCK` 才起作用：见 [Micro Focus 的记录锁](execution.md#micro-focus-的记录锁)。
   - 没有位置也没有屏幕短语的 `DISPLAY` 和 `ACCEPT` 仍是控制台的。在终端上输出相同。
@@ -91,15 +91,16 @@
   - 对于 `COMP`、`BINARY` 和 `COMP-4`，Micro Focus 没有页面说明它做什么。不带截断选项的 ACUCOBOL-GT 采用“full ANSI COBOL rules”，每个数据项只容纳到其图形为止的数（extend 9.2.5、10.0.1 和 10.5.1 的 Truncation Options，BKUSUSCOMPUS2.2.10.1；Visual COBOL 3.0 和 6.0 的 GUID-FEFEB219 列出了这些选项，但没有默认值），所以它设定 `run.binary = "picture"`，与 `TRUNC"ANSI"` 相同。
   - 这两条规则都标为 open：前者在 12.0 之前并非如此，而 12.0 与 11.0 的级别相同；后者只是取自 ACUCOBOL-GT。
   - `MOVE` 到这样的数据项、同时又到同一记录中的其他数据项时会被拒绝，因为该项在其他项之后才得到它的数。
-- `DIALECT"ACU"` 设定的指令中（GUID-04C1CFF2）：`COMP1"BINARY"` 使 `COMP-1` 项成为 `S9(4) COMP`，与其图形无关，即“ACUCOBOL-GT 和 RM/COBOL 的行为”（GUID-45C29E5B；规则 `storage.comp-1 = "s9(4)-comp"`）；`COMP-1` 组中带有 `PICTURE` 的数据项也是如此，两个字节并带符号，这决定其记录的布局（[要检查什么](../../using/directives.md#使用-dialectacu-时的-comp-1-组)；测试 `comp_1_group_with_dialect_acu_guid_45c29e5b`）；`COMP6"1"`、`"2"` 和 `"3"` 只改变 `COMP-6` 项（HRCDRHCDIR21），给出其格式；有 `DISPLAY"CRT"` 时，不带 `UPON` 的 `DISPLAY` 如同带 `UPON CRT`（GUID-4A9B6F3D），直到 `DISPLAY"CONSOLE"`。其页面允许 `$SET DISPLAY` 出现在任何位置：在程序之内它对其后的语句有效。有 `IDENTIFIERLEN"n"` 时，名称只有前 30 或 31 个字符、或前 62 或 128 个字节有效（GUID-E0DE015B；默认为 128），因此只在其后才不同的名称会成为同一个：数据项、条件、索引、常量、文件、段落或节的名称以及其他名称若更长，会被拒绝，而不是截断。解析器接受任意长度的字，所以在默认值下 100 个字符的名称也可以使用。
+- `DIALECT"ACU"` 设定的指令中（GUID-04C1CFF2）：`COMP1"BINARY"` 使 `COMP-1` 项成为 `S9(4) COMP`，与其图形无关，即“ACUCOBOL-GT 和 RM/COBOL 的行为”（GUID-45C29E5B；规则 `storage.comp-1 = "s9(4)-comp"`）；`COMP-1` 组中带有 `PICTURE` 的数据项也是如此，两个字节并带符号，这决定其记录的布局（[要检查什么](../../using/directives.md#使用-dialectacu-时的-comp-1-组)；测试 `comp_1_group_with_dialect_acu_guid_45c29e5b`）；`COMP6"1"`、`"2"` 和 `"3"` 只改变 `COMP-6` 项（HRCDRHCDIR21），给出其格式；有 `DISPLAY"CRT"` 时，不带 `UPON` 的 `DISPLAY` 如同带 `UPON CRT`（GUID-4A9B6F3D），直到 `DISPLAY"CONSOLE"`。其页面允许 `$SET DISPLAY` 出现在任何位置：在程序之内它对其后的语句有效。有 `IDENTIFIERLEN"n"` 时，名称只有前 30 或 31 个字符（在 UTF-8 的源程序中为字节）、或前 62 或 128 个字节有效（GUID-E0DE015B；默认为 128）：更长的字会被截断并给出警告，`PROGRAM-ID`、`EXTERNAL`、`ASSIGN` 以及 XML 和 JSON 的标签也是如此（[要检查什么](../../using/directives.md#比-identifierlen-长的名称)）。字面量的内容不截断。如果 `CALL` 或 `CANCEL` 使用了被截断的程序的完整名称，会被拒绝（`UDI080`）；最后一个有效字节落在字符中间的字也会被拒绝。2.1 之前的版本没有该指令：在那里超过 128 字节的名称被拒绝。
 - 名称的最大长度由规则 `names.length`（按字符计）给出，在解析之后检查，因为解析器接受任意长度的字：IBM 为 30（“The maximum size of a COBOL user-defined word is 30 bytes”，6.4）、Fujitsu（B1WD-3304-05ENZ0）和 1985 年标准（IV-5）为 30；Hitachi 为 31（拡張仕様編第 24 章，3021-3-605-60）；GnuCOBOL 为 63，用 cobc 3.2 实测，`-std=ibm`、`mf`、`acu`、`rm`、`gcos`、`mvs`、`bs2000` 和 `realia` 也是如此，`-std=cobol85` 则为 30。更长的名称是程序的错误。对于 Micro Focus，改用 `IDENTIFIERLEN`。
 - 有 Micro Focus 的 `ACU-UNDERSCORE` 时（`DIALECT"ACU"` 和 `ACU` 会设定它），COBOL 字中的下划线就是连字符（GUID-EBF6F038），所以 `WS_A` 就是 `WS-A`，保留字也是如此，例如 `WORKING_STORAGE`。其页面说的是 COBOL 字，所以字面量以及 `EXEC` 与 `END-EXEC` 之间的内容保持原样，`COPY` 中的名称也一样，因为它们先被处理。它从设定之处起有效，直到 `NOACU-UNDERSCORE`。
 - 有 Micro Focus 的 `ACUCOMMENT` 时（`DIALECT"ACU"` 和 `ACU` 也会设定它），指示区中有 `|` 的行是注释行，自由格式中则是第一列有 `|` 的行；`$SET` 可以在任何位置打开或关闭它。其页面（GUID-200F1867，网上有 Visual COBOL 2.3 至 7.0 的版本；这里只有 Enterprise Developer 5.0 至 11.0 和 Visual COBOL 5.0 至 11.0 的目录中有它）说的是“lines of code starting with a pipe”，没有说哪一列。ACUCOBOL-GT 只在终端格式中有 `|`，它在字面量之外的任何位置开始标识区，即直到行尾的注释（8.1.3 版 Reference Manual 的 2.2.2），而 Micro Focus 的终端格式没有它（GUID-E09B1605）。这里取指示区，因为其他注释行也在那里标记；其他位置的 `|` 不被接受，编译会失败。
 - `REMAINDER"1"`（默认）按“ANSI 85 的算法”计算余数，`REMAINDER"2"` 则用带符号、位数足够的辅助商，与 IBM 的编译器相同（HRCDRHCDIR96）。按 `DIVIDE` 的规则，这个商就是 identifier-3（HRLHLHPDF80E）；ANSI X3.23-1985 规定，它是编辑项或带 `ROUNDED` 时，用与 identifier-3 位数、小数点位置和有无符号相同的字段，截断而不舍入（VI-81）。
   - 因此用 `"1"` 时，`Q PIC 9` 的 `DIVIDE -7 BY 2 GIVING Q REMAINDER R` 得到 `Q` 3、`R` -13，`DIVIDE 100 BY 3` 得到 3 和 91；用 `"2"` 时为 -1 和 1。
-  - 这就是规则 `run.remainder`（`"stored-quotient"` 或 `"whole-quotient"`），`ISO1985` 取 `"stored-quotient"`。
+  - 商的图形中有 `P` 时，`"1"` 取该项能保存的内容：`Q PIC 9(3)PP` 的 `DIVIDE 1234 BY 7` 得到 534，即按 100 计算（HRLHLHPDF80E），与 `ARITHMETIC` 无关，它只涉及表达式的中间结果（HRLHLPDF603S005）。用 `"2"` 时没有页面说明：运行前拒绝（`UAR025`），在 `unguaranteed` 下为 534 并给出警告（[用户指南](../../using/other-results.md#商中有-p-时的余数)）。
+  - 这就是规则 `run.remainder`（`"stored-quotient"`、`"whole-quotient"`、`REMAINDER"2"` 的 `"signed-quotient"`：完整的商，带 `P` 时为 `UAR025`，或 IBM 的 `"intermediate-field"`：完整的商，带 `P` 并有 `ROUNDED` 或编辑时为 `UAR026`），`ISO1985` 取 `"stored-quotient"`。
   - `COMP-5`、`COMP-X` 或不带 `TRUNC` 的 `COMP` 中的商可以比其图形位数多，用 `"1"` 且不带 `ROUNDED` 时这样的 `DIVIDE` 会被拒绝。
-  - cobc 3.2 在 `-std=default`、`ibm`、`mf` 和 `cobol85` 下都用整个商（-7 / 2 存入 `PIC 9` 时 `R` 为 -1），与以前相同；IBM 的手册只说“the quotient”（Enterprise COBOL 6.4 Language Reference 第 338 页 DIVIDE），所以对 IBM 用整个商是 open 的。
+  - cobc 3.2 在 `-std=default`、`ibm`、`mf` 和 `cobol85` 下都用整个商（-7 / 2 存入 `PIC 9` 时 `R` 为 -1），与以前相同；IBM 的手册说“identifier-3, the quotient”（Enterprise COBOL 6.4 Language Reference 第 338 页 DIVIDE），由此确定最后一位的位置：`Q PIC 9(3)PP` 时为 534。`Q` 没有的符号或高位数字是否计入，在那里是 open 的；这里计入，因为 HRCDRHCDIR96 对 IBM 的编译器这样说明。有 `P` 并带 `ROUNDED`，或 `Q` 是数字编辑项时，商在中间字段中，该页没有说明其小数点位置：运行前拒绝（`UAR026`），在 `unguaranteed` 下为 534 并给出警告。
 - 在默认的 `NOIBMCOMP` 下，Micro Focus 的 `SYNCHRONIZED` 只起说明作用：“When NOIBMCOMP is specified, the SYNCHRONIZED clause is treated as documentary only”（HRLHLHPDF40N；Object COBOL 4.1、Net Express 3.0 和 Server Express 2.0 的 lrpdf4，以及 Server Express 4.0 SP2 和 Net Express 5.0 的 lhpdf40n 也这样说），在字节存储模式下它没有效果（Server Express 4.0 SP2 的 lhclan）。因此没有项会得到松弛字节。
   - Visual COBOL 和 Enterprise Developer 3.0 与 4.0 的日文版 HRLHLHPDF40N 说的正相反，日文版 HRLHLHCLANU936 则说该子句“启用”字存储模式，而英文是“if word-storage mode is enabled”才对齐：两处都是误译。
   - `IBMCOMP` 打开字存储模式：`COMP` 和 `COMP-5` 项按位数占 2、4、8 或 16 字节（lhclan 的表 5，HRLHLHCLANU935），`COMP-X` 项不变（HRLHLHCLANU943），带 `SYNC` 的项从记录开头算起放在与其大小相同的边界上（“S9(5) ... would be aligned to the next nearest 4-byte boundary”，HRLHLHCLANU936）；含这种项的表，其每次出现会被填充，如 HRLHLHCLANU938 的图所示：16 字节的出现从 2 和 18 开始，记录共 50 字节。
@@ -107,14 +108,15 @@
   - 在 `IBMCOMP` 下，带 `SYNC` 的 `POINTER`、`PROCEDURE-POINTER`、`PROGRAM-POINTER`、`INDEX`、`COMP-1`、`COMP-2` 和 `OBJECT REFERENCE` 项不确定，没有偏移：指针之前“padding bytes can be generated”（HRLHLHCLANU944、945、GUID-1DBCBAE5），但没有页面说有几个，其他几种则什么也没说。
   - `ALIGN"n"` 只把 01 级和 77 级项放在内存的边界上（HRCDRHCDIR14），所以不改变记录中的偏移。
   - `MFSYNC`（Visual COBOL 11.0 起名为 `SYNC`）把带 `SYNC` 的 2、4、8 字节 `COMP`、`COMP-X` 和 `COMP-5` 项放在与其大小相同的边界上，最多到它的值：2、4（不带值时也是 4）或 8（HRCDRHCDIR83，只有 Visual COBOL 11.0 有这一页；默认为 `NOMFSYNC`）。它没有提到其他大小，所以带 `SYNC` 而大小不同的项会被拒绝，例如 3 个字节的 `PIC 9(6) COMP`；1 个字节的项位置不变。`IBMCOMP` 也按大小对齐 `COMP` 和 `COMP-5`，与它一致的只有 `MFSYNC"8"`；`"2"` 和 `"4"` 与它同时使用时被拒绝。
-  - `DIALECT"ACU"` 设定的 `ACUSYNC`“使 SYNC 与 ACU 程序一致”：组按其中对齐要求最严的带 `SYNC` 项对齐，并填充到其倍数，因此含 `DOUBLE SYNC` 项的组总在 8 字节边界上（Visual COBOL 11.0 的 GUID-363C40C7，它唯一的一页）。它既没有说每种用法的边界，也没有说与 `IBMCOMP` 或 `REDEFINES` 如何共存，所以有它时，除 `DISPLAY`、国家字符和压缩十进制项外，带 `SYNC` 的项都不确定（规则 `storage.sync.groups` 为未知）。
-  - `crates/cobaltite-semantics/tests/model.rs` 中的测试 `micro_focus_sync_is_documentary_by_default`、`micro_focus_sync_with_ibmcomp`、`micro_focus_mfsync_hrcdrhcdir83` 和 `micro_focus_acusync_is_uncertain` 给出每种用法带 `SYNC` 时的偏移和长度，`crates/cobaltite-interp/tests/micro_focus.rs` 中的 `synchronized_items` 运行它们。
-- Micro Focus 的地址为 4 字节，与其 32 位环境相同：`POINTER`、`PROCEDURE-POINTER`（“at least 4 bytes”，HRLHLHCLANU945）以及作为过程指针的 `PROGRAM-POINTER`（HRLHLHPDF40Q）。
+  - `DIALECT"ACU"` 设定的 `ACUSYNC`“使 SYNC 与 ACU 程序一致”：组按其中对齐要求最严的带 `SYNC` 项对齐，并填充到其倍数，因此含 `DOUBLE SYNC` 项的组总在 8 字节边界上（Visual COBOL 11.0 的 GUID-363C40C7，它唯一的一页）。边界是 ACUCOBOL-GT 的边界：1 和 2 字节的二进制项位于 2 的倍数，3 和 4 字节的位于 4 的倍数，5 至 8 字节的位于 8 的倍数；其他项不移动（BKRFRFDATAS046）。使用 `NOIBMCOMP` 时也有效，因为指令 `ACU` 设定 `ACUSYNC` 而保留 `NOIBMCOMP`（GUID-338E190E）。点 `UDI081` 拒绝超过 8 字节的项、边界大于 `MFSYNC` 的值的项，同时含有 `OCCURS DEPENDING ON` 和这种项的组，以及所重定义的项不在其边界上的这种项（[指南](../../using/directives.md#使用-acusync-时的-sync)）。
+  - `crates/cobaltite-semantics/tests/model.rs` 中的测试 `micro_focus_sync_is_documentary_by_default`、`micro_focus_sync_with_ibmcomp`、`micro_focus_mfsync_hrcdrhcdir83` 和 `micro_focus_acusync_guid_363c40c7`、`micro_focus_acusync_untold_guid_363c40c7_hrcdrhcdir83` 给出每种用法带 `SYNC` 时的偏移和长度，`crates/cobaltite-interp/tests/micro_focus.rs` 中的 `synchronized_items` 运行它们。
+- Micro Focus 的地址在 `NOP64` 时为 4 字节，与其 32 位环境相同；在 `P64` 时为 8 字节，有 `platform = "unix"` 时它是默认值：`POINTER`、`PROCEDURE-POINTER`（“at least 4 bytes”，HRLHLHCLANU945）以及作为过程指针的 `PROGRAM-POINTER`（HRLHLHPDF40Q）。
   - `OBJECT REFERENCE` 总是 4 字节（Visual COBOL 和 Enterprise Developer 4.0 至 11.0 的 HRLHLHPDF40Q，Server Express 4.0 SP2 和 Net Express 5.0 的 lhpdf40q），`INDEX` 为 4，只有 `AMODE"64"` 时为 8（HRLHLHPDF40Q），而 `AMODE"64"` 被拒绝。
   - `P64` 保留给 COBOL 系统，为 64 位环境设定（HRCDRHCDIR92），它使 `POINTER` 为 8 字节，`PROCEDURE-POINTER` 和 `PROGRAM-POINTER` 也是（“with a mainframe dialect or the P64 directive, 8 bytes”，Visual COBOL 和 Enterprise Developer 8.0 至 11.0 的 HRLHLHCLANU945）。`NOP64` 恢复 4 字节和 `RTNCODE-SIZE"4"`。
   - 在 64 位 UNIX 上默认的是 `P64`；没有其他设置时，Visual COBOL 和 Enterprise Developer 就是 64 位模式。32 位模式下默认的是 `NOP64`（[证据](../../../evidence/micro-focus.md#mf-p64-default)）。
-    - 尚未实现：没有给出 `P64` 时，Cobaltite 总是采用 `NOP64`，所以对这样的程序也按 4 字节计算，有 `platform = "unix"` 时也是如此。
-    - 对 64 位 UNIX 的程序，现在请同时设置两项：[规则文件](../../using/copybooks.md#设置平台)中的 `platform = "unix"`，以及 `cobaltite.toml` 的 `[source]` 下的 `directives = ['P64']`。
+    - [规则文件](../../using/copybooks.md#设置平台)中有 `platform = "unix"` 时，从级别 16 起以及没有级别时，`P64` 位于所有给出的指令之前；`NOP64`、`RTNCODE-SIZE` 和 `XOPEN` 优先于它。
+    - 有 `platform = "windows"` 时，以及级别 15 及以下，默认的是 `NOP64`。
+    - 没有 `platform` 时，只在地址的大小会显现的地方拒绝程序（[指南](../../using/directives.md#指针和-return-code-的大小)）。
   - `P64` 还立即设定 `RTNCODE-SIZE"8"`（HRCDRHCDIR92），即 8 字节的 `RETURN-CODE`。在 Windows 上是否如此取决于版本，所以带 `P64` 的程序这样运行：
     - 级别 16 至 19（`MF:LEVEL-16` 至 `MF:LEVEL-19`）：任何平台。Enterprise Developer 2.1 至 4.0 和 Visual COBOL 3.0、4.0 的页面（HRCDRHCDIR92、HRCDRHCDIR5S）没有提平台。
     - 从级别 20（`MF:LEVEL-20`）起以及只有 `MF` 时：规则写明 `platform = "unix"` 时运行，因为 Visual COBOL 和 Enterprise Developer 5.0 至 11.0 的 HRCDRHCDIR5S 说“只在 UNIX 上”。在 Windows 上该页面与 HRCDRHCDIR92 说法不一，没有 `platform` 时也不知道哪个成立：这样的程序有布局但不运行，消息会指出 `P64`、这两个页面以及如何设置 `platform`。
@@ -123,7 +125,7 @@
     - `P64` 设定的其他指令中，`FCD3` 本来就是默认值；Server Express 2.0 至 5.1 和 Enterprise Developer 2.1 至 4.0 中它设定的 `INTLEVEL"5"` 在级别 11 到 17 按下述方式起作用。
     - 在级别 11 到 17，`INTLEVEL"4"` 或更高的值使 `COMP`、`COMP-5` 和 `COMP-X` 最多有 38 位数字或 16 个字符，默认的 `"2"` 则为 18 位或 8 个字符（HRCDRHCDIR3T、HRLHLHCLANU943；测试 `micro_focus_intlevel_hrcdrhcdir3t_hrlhlhclanu943`）。
       - `"5"` 等同于 `"4"`：Server Express 4.0 SP2 至 5.1 的 cyadir 要求新语法使用 `INTLEVEL"4"` “以上”，而其 `ARITHMETIC"TRUNC20"` 需要 `"2"`，因此不能使用超过 18 位的数据项。
-      - 其页面不允许它出现在 `$SET` 中（“$SET: No”），也没有说明编译器那时怎么做。4 或更高的值会改变数字的最大位数，因此被拒绝，请用 `--directives` 给出；更低的值和 `NOINTLEVEL` 被接受，并给出警告 `PRT003`（测试 `micro_focus_intlevel_not_in_set_hrcdrhcdir3t` 和 `intlevel_in_set_hrcdrhcdir3t`）。
+      - 其页面不允许它出现在 `$SET` 中（“$SET: No”），也没有说明编译器那时怎么做。4 或更高的值会改变数字的最大位数，因此被拒绝，请用 `--directives` 给出；更低的值和 `NOINTLEVEL` 被接受，并给出警告 `PRT003`；在 `P64` 或外部给出的更高值之后，它们使最多 38 位又变为 18 位，更长的二进制项在其所在处被拒绝（测试 `micro_focus_intlevel_not_in_set_hrcdrhcdir3t` 和 `intlevel_in_set_hrcdrhcdir3t`）。
       - 从级别 18 起任何值都被忽略，最多总是 38 位。到 2.3 Update 2 为止，页面仍不允许它出现在 `$SET` 中，因此那里的任何值都被接受，并给出警告 `PRT003`（测试 `micro_focus_intlevel_not_in_set_hrcdrhcdir3t` 和 `intlevel_in_set_hrcdrhcdir3t`）。
     - 测试：`crates/cobaltite-rules/src/options.rs` 中的 `micro_focus_run_time_directives`，以及下面 `RTNCODE-SIZE"8"` 的测试。
   - `COBOL370` 使 `PROCEDURE-POINTER` 和 `PROGRAM-POINTER` 为 8 字节（“controls whether 4 or 8 bytes are allocated”，HRLHLHPDF40Q；Server Express 4.0 SP2 和 Net Express 5.0 的 lhclan，Enterprise Developer 2.1 的 HRLHLHCLANU945），`NOCOBOL370` 恢复原样。
@@ -140,7 +142,7 @@
   - `H"..."` 与 `X"..."` 相同。
   - `B#`、`O#`、`X#` 和 `H#` 以二进制、八进制或十六进制写数，最大 4294967295，因为它成为“无符号 long 整数”，“大多数情况下”为 32 位（更大的被拒绝），`DISPLAY` 以十进制数字显示它。
   - 有它时过程部的浮点字面量被拒绝，因为它把它们保存为 `USAGE DOUBLE`（ACUCOBOL-GT 8.1.3 手册 2.1.2.1，第 2-5 页也如此），其值可能与十进制值不同，例如 `0.3E0`。
-  - `ACCEPT FROM CENTURY-DATE`、`ACCEPT FROM ENVIRONMENT`、`SET ENVIRONMENT`、`INSPECT ... TRAILING` 及该章的其他扩展照旧被拒绝。
+  - `ACCEPT FROM CENTURY-DATE`、`ACCEPT FROM ENVIRONMENT`、`SET ENVIRONMENT` 及该章的其他扩展被拒绝。
   - `ACU` 之后的 `NOACU` 被拒绝，因为其页面没有说明它恢复哪些指令。
 - 用 `FP-ROUNDING"COBOL370"`、`"ENTCOBOL"`、`"MVS"`、`"OS390"`、`"OSVS"` 或 `"VSC2"` 时，算术语句只要有一个发送项是浮点数，所有接收项都舍入；除 `"OSVS"` 外，接收项是浮点数时也是如此（HRCDRHCDIR8R）。默认的 `NOFP-ROUNDING` 和 `FP-ROUNDING"ISO2002"` 只在有 `ROUNDED` 时舍入。Micro Focus 下用 `COMP-1` 和 `COMP-2` 数据项计算默认会被拒绝（点 `UAR001`），但表达式只有一个这种项的 `COMPUTE`，以及按[页面的任何解读都存入同样结果](../../unspecified-behaviour.md)的接收项除外。这样的发送项同样使接收项舍入，浮点接收项则总是舍入（HRLHLHDPF60R）。除 `"OSVS"` 外，这样的接收项也使定点接收项舍入：`F COMP-1` 时 `COMPUTE N F = 7.7 + 1` 用 `"VSC2"` 使 `N` 为 9，用 `"OSVS"` 或不指定该选项为 8，即页面的另一个例子。对于浮点文字，用这些值时 `COMPUTE N = +7.6E0` 使 `N PIC 999` 为 8，与该页的例子相同，不用时为 7。`ON SIZE ERROR` 的语句中的文字不算。该页没有说明这时 `DIVIDE` 的余数是否舍入，所以带这种文字的 `REMAINDER` 会被拒绝。
   - `"COBOL370"` 从 5.0 起接受，它以前的名称 `"COB370"` 从级别 11 到 4.0 接受；`"ISO2002"` 从 2.2 Update 2 起接受；`"ENTCOBOL"`、`"MVS"` 和 `"OS390"` 从级别 12 起接受。在其他版本中会被拒绝（[处理办法](../../using/directives.md#较晚版本才有的值)；测试 `fp_rounding_by_release_hrcdrhcdir8r`）。
@@ -183,7 +185,7 @@
   - RM/COBOL 一章（Net Express 5.0 的 lhdrmf01，Visual COBOL 11.0 的 HRLHLHDRMF01）还讲了 `RM` 的其他行为：把字符 `MOVE` 到 `USAGE DISPLAY` 的数值项时，右对齐放入，左边补空格（HRLHLHDRMF01U917，Visual COBOL 8.0 的 BKCGCGRMCIS002F002）；移到其他数值项会被拒绝，因为这些页面只给出了 `DISPLAY`。
   - 有 `RM`（不是 `RM"ANSI"`）时，`EXIT PROGRAM` 返回调用它的程序时关闭本程序打开的文件（HRLHLHDRMF01U912）；在有 `EXTERNAL` 文件的程序中会被拒绝，因为该页面没有说是否关闭它们。
   - 下标不检查（HRLHLHDRMF01U913），这不改变什么，因为这里下标越界无论如何都会结束程序；数据部中的非数值字面量可以有 2047 个字符，不带 `RM` 时也接受。
-  - 两者下的 `FILE STATUS` 从级别 19（3.0）起保持原有的状态，到级别 18 为止被拒绝：Net Express 5.0 和 Enterprise Developer 2.1 在 `RM` 下把状态映射为 RM/COBOL 的状态（lhdrmf01、2.1 的 HRLHLHDRMF01U923），但其对照表（Server Express 1.0 和 2.0 的 fhscod）是为带 `rmstat` 的 `CONVERTSTATUS` 准备的，而它需要 `NOANS85`（fhcnfg）。3.0 到 11.0 的同一页面只在 `FILETYPE"21"`（由 `DIALECT"RM"` 设定）下给出这些状态，其他方言下只能通过 `COBFSTATCONV` 或 `CONVERTSTATUS` 得到（HRLHLHDRMF01U923、BKCGCGRMSCS003），所以单独的 `RM` 不改变状态；文件不存在时为 35。使用 `FILETYPE"21"` 时，所有文件的状态都是 RM/COBOL 的状态，所以只要文件有 `FILE STATUS`，程序在任何级别都在运行前被拒绝（[execution.md](execution.md#micro-focus-的文件处理器配置)）。2.2 和 2.3（级别 17 和 18）的页面这里没有，网站也拒绝提供。
+  - 两者下的 `FILE STATUS` 从 2.3 起保持原有的状态，到 2.2 Update 2 为止被拒绝：Net Express 5.0 和 Enterprise Developer 2.1 到 2.2 Update 2 在 `RM` 下把状态映射为 RM/COBOL 的状态（lhdrmf01、2.1 和 2.2 Update 2 的 HRLHLHDRMF01U923），但其对照表（Server Express 1.0 和 2.0 的 fhscod）是为带 `rmstat` 的 `CONVERTSTATUS` 准备的，而它需要 `NOANS85`（fhcnfg）。2.3 到 11.0 的同一页面只在 `FILETYPE"21"`（由 `DIALECT"RM"` 设定）下给出这些状态，其他方言下只能通过 `COBFSTATCONV` 或 `CONVERTSTATUS` 得到（HRLHLHDRMF01U923、BKCGCGRMSCS003），所以单独的 `RM` 不改变状态；文件不存在时为 35。使用 `FILETYPE"21"` 时，所有文件的状态都是 RM/COBOL 的状态（[rm-files.md](../../using/rm-files.md)）。
   - `RM"BEEP"` 会被拒绝，因为其页面没有说它是否也设定 `RM"ANSI"`。
   - 带 `DIALECT"RM"` 的程序不运行。Enterprise Developer 和 Visual COBOL 2.3 Update 1 之前（因此 Server Express 和 Net Express 中也一样），它不是 `DIALECT` 的值：2.1 到 2.3 的列表中没有 RM（HRCDRHCDIR2P），其页面随 2.3 Update 1 出现（GUID-FFB75D4D）。
     - 在 2.3 Update 1 中，其列表的 `COMP"UNPACKED"` 被拒绝：`COMP` 的页面在那里没有参数（HRCDRHCDIR1Z）。
@@ -207,11 +209,11 @@
     - 在该方言之后给出的 `IBMCOMP` 或 `NOIBMCOMP` 设定各自的存储方式；在其后给出 `MFSYNC` 时，带 `SYNC` 的数据项不确定，因为没有页面说明两者如何共存。
     - 测试：`micro_focus_dialect_rm_binary_sizes_sjz1742952238557`、`micro_focus_dialect_rm_sync_on_even_bytes_sjz1742952238557`、`dialect_rm_storage_sjz1742952238557`（run 和 Java）、`dialect_rm_sync_filler_is_the_point_udt050_sjz1742952238557`、`dialect_rm_sync_refused_sjz1742952238557`、`layout_of_dialect_rm_sjz1742952238557`（图），以及 `tests/compile` 中的 `dialect-rm-storage-mf`（原生）。
   - 测试：`micro_focus_dialect_rm_by_version`（options.rs）、`dialect_rm_by_version_guid_ffb75d4d_sjz1742952238557`（cobaltite-interp）和 `dialect_rm_refused_guid_ffb75d4d_sjz1742952238557`（cobaltite-java，在翻译之前拒绝）。
-  - `FILETYPE"21"`（HRCDRHCDIR37）从 2.2 Update 2 起接受（[execution.md](execution.md#micro-focus-的文件处理器配置)）。测试：`filetype_sets_idxformat_hrcdrhcdir37_nip1742952235334`（options.rs）、`filetype_21_leaves_other_than_indexed_files_guid_8f9acee9_guid_d5474b13`、`filetype_21_for_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37`、`file_status_with_filetype_21_refused_bkcgcgrmscs003_uxs1742952241456` 和 `filetype_in_a_program_hrcdrhcdir37`（cobaltite-interp）、`filetype_21_guid_8f9acee9_nip1742952235334_bkcgcgrmscs003`（cobaltite-java），以及 `filetype_21_when_compiling_as_run_does_nip1742952235334_bkcgcgrmscs003`、`filetype-21-mf` 和 `filetype-0-extfh-mf`（cobaltite-cli 编译测试）。
+  - `FILETYPE"21"`（HRCDRHCDIR37）从 2.2 Update 2 起接受（[execution.md](execution.md#micro-focus-的文件处理器配置)）。测试：`filetype_sets_idxformat_hrcdrhcdir37_nip1742952235334`（options.rs）、`filetype_21_leaves_other_than_indexed_files_guid_8f9acee9_guid_d5474b13`、`filetype_21_for_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37`、`file_status_with_filetype_21_bkcgcgrmscs003_uxs1742952241456` 和 `filetype_in_a_program_hrcdrhcdir37`（cobaltite-interp）、`filetype_21_guid_8f9acee9_nip1742952235334_bkcgcgrmscs003`（cobaltite-java），以及 `filetype_21_when_compiling_as_run_does_nip1742952235334_bkcgcgrmscs003`、`filetype-21-mf` 和 `filetype-0-extfh-mf`（cobaltite-cli 编译测试）。
 - Visual COBOL 11.0 指令字母顺序列表（HRCDRHCDIR0W）中其余的 111 个指令，此前没有理由就被拒绝，现已逐个按其页面处理（options.rs 中的测试 `micro_focus_rest_of_the_list` 固定了每一个，其默认值都接受）：
   - 已实现的有 `OLDNEXTSENTENCE`（HRCDRHCDIR4Q），使设置它的 `$SET` 之后的 `NEXT SENTENCE` 与 `CONTINUE` 相同；`ALPHASTART"0"`（HRCDRHCDIR15），使 `ALPHABET` 子句中的数字从 0 开始数字符，66 即 `B`（255 以内的任何数都接受，见 [options.md](options.md)）；`OLDBLANKLINE`（HRCDRHCDIR4O），使屏幕节的 `BLANK LINE` 像 `ERASE EOL` 一样只清除该项右边的部分。
   - 不起作用而接受的有：页面说只用于 .NET 或 JVM COBOL 的指令（`ILGEN` 及其他 `IL` 指令、`JVMGEN`、`JVMCLASSPATH`、`JVMDECIMAL`、`JVMTARGET`、`MANAGED-FNC-PARAM-BY`）的 `NO` 形式，不带 `NO` 时拒绝，因为这里的程序不编译为这种代码；用于目标代码、中间代码或供 Java 调用程序的类的 `FASTLINK`、`FIXOPT`、`INTLEVEL`（位数除外，见上文）、`LOCALCOUNT`、`PROGID-INT-NAME` 和 `JAVA-CALLABLE`；让多个线程写 `OUTDD` 的文件的 `SHARE-OUTDD`（HRCDRHCDIR82）：这里的程序只有一个线程，而另一个同时写该文件的运行，无论有没有它都得到状态 9/065；以及只对本来就拒绝的功能起作用的 `NLS-CURRENCY-LENGTH`（`NLS`）、`OLDSTRMIX`（国家字符项）和 `DATA`（`AMODE`）。
-  - 拒绝并给出理由的有：页面不允许写在源程序中的 `WB`、`WB2`、`WB3` 和 `LNKALIGN`；从文件读取指令的 `USE`；`"EXTSM"` 以外的 `CALLSORT`；`"0"` 以外的 `DATACOMPRESS` 和 `KEYCOMPRESS`，不带值和 `"2"` 的 `IDXFORMAT`（`"0"`、`"8"` 和 `"21"` 以外的值在打开索引文件处被拒绝，见 [execution.md](execution.md#micro-focus-的文件处理器配置)），以及 `IXNLSKEY`、`IXNUMKEY`、`LOCKTYPE"1"` 和 `"2"`、`FCDREG`，因为这里文件不以这些形式或带这些块保存；`ACTUAL-PARAMS`、`NCHAR"1"`、`JAPANESE"1"` 和 `OLDCOPY`，因为这里不这样读源程序（`LIBRARIAN`、`PANVALET` 以及 `DIRECTIVES-IN-COMMENTS` 被接受，见上文）；不带数或大于 255 的 `SYMBSTART`（其他数被接受）；`CURRENT-DATE"DDMMYY"`，因为特殊寄存器 `CURRENT-DATE` 不受支持；用于 CICS 的 `CALL-RECOVERY` 和 `DATA-CONTEXT`；以及页面说明不足或其行为这里没有实现的 `CMPR2`、`"0"` 和 `"1024"` 以外的 `DEFAULTCALLS`、`FASTCALL`、`INITCALL`、`INITIAL"2"`、`"ALL"` 以外的 `LINKALIAS`、大于 `"4"` 或地址为 8 字节时的 `LITVAL-SIZE`、`NLS`、`NUMPROC`、`OLDREADINTO`、`PROTECT-LINKAGE` 和 `SIGN-FIXUP`（`RWHARDPAGE` 被接受）。
+  - 拒绝并给出理由的有：页面不允许写在源程序中的 `WB`、`WB2`、`WB3` 和 `LNKALIGN`；从文件读取指令的 `USE`；`"EXTSM"` 以外的 `CALLSORT`；`"0"` 以外的 `DATACOMPRESS` 和 `KEYCOMPRESS`，不带值和 `"2"` 的 `IDXFORMAT`（`"0"`、`"8"` 和 `"21"` 以外的值在打开索引文件处被拒绝，见 [execution.md](execution.md#micro-focus-的文件处理器配置)），以及 `IXNLSKEY`、`IXNUMKEY`、`LOCKTYPE"1"` 和 `"2"`、`FCDREG`，因为这里文件不以这些形式或带这些块保存；`ACTUAL-PARAMS`、`NCHAR"1"`、`JAPANESE"1"` 和 `OLDCOPY`，因为这里不这样读源程序（`LIBRARIAN`、`PANVALET` 以及 `DIRECTIVES-IN-COMMENTS` 被接受，见上文）；不带数或大于 255 的 `SYMBSTART`（其他数被接受）；年份为四位的 `CURRENT-DATE`，因为只有 Server Express 2.0 至 5.1 有它；用于 CICS 的 `CALL-RECOVERY` 和 `DATA-CONTEXT`；以及页面说明不足或其行为这里没有实现的 `CMPR2`、`"0"` 和 `"1024"` 以外的 `DEFAULTCALLS`、`FASTCALL`、`INITCALL`、`INITIAL"2"`、`"ALL"` 以外的 `LINKALIAS`、大于 `"4"` 或地址为 8 字节时的 `LITVAL-SIZE`、`NLS`、`NUMPROC`、`OLDREADINTO`、`PROTECT-LINKAGE` 和 `SIGN-FIXUP`（`RWHARDPAGE` 被接受）。
 - `HOSTARITHMETIC` 在任何位置被接受，`NATIVE-FLOATING-POINT` 在第一个程序之前被接受。
   - `HOSTARITHMETIC`（Visual COBOL 8.0 和 11.0 的 HRCDRHCDIR8C；Server Express 4.0 SP2 的 cyadir，文字相同）设定规则 `run.size-error-decimal = "host-arithmetic"`。没有 `ON SIZE ERROR` 时，对 `DISPLAY` 或 `COMP-3` 目标过大的结果丢掉高位数字；有它时目标不变。
   - 页面排除的情况（浮点源项、`**` 或函数、超过 31 位）和数字编辑目标与没有该指令时一样未定义：发生这样的长度错误时程序结束（[semantic-rules.md](../../execution/semantic-rules.md#micro-focus)）。`COMP-6` 数据项（有 `ADDRSV"COMP-6"` 时）与 `COMP-3` 相同。
@@ -242,7 +244,7 @@
   - 2.1 之前的版本没有页面谈到 `ODOSLIDE` 与布尔数据项。前两条规则在那里也按成立处理。
 - Micro Focus 的 `STICKY-PERFORM`（HRCDRHCDIR6T）：带 `PERFORM-TYPE"OSVS"` 或与之类似的值，或带 `"RM"` 时，`EXIT PROGRAM` 和 `GOBACK` 不清空桶，所以程序尚未返回的内容在下一次调用中仍在；`CANCEL` 清空它们。带 `PERFORM-TYPE"MF"` 时不起作用。
 - Micro Focus 的 `STICKY-LINKAGE`（HRCDRHCDIR6S）：不带它时，每次调用都解除连接节中不是参数的记录的链接，所以 `SET ADDRESS` 给它们的地址在下一次调用中消失。`STICKY-LINKAGE"1"` 只解除被调用的入口点的参数的链接，其他记录保留地址：调用不带 `USING` 的 `ENTRY` 时，首部的参数保持链接；如果前一次调用以 `BY CONTENT` 传递它们，`run` 在 `CALL` 处拒绝，编译后的程序和 Java 则在副本可能到达该程序时于运行之前拒绝。带 `USING` 的 `ENTRY` 会被拒绝。`STICKY-LINKAGE"2"` 下调用也不解除未传递的参数的链接，除初始状态外保留所有链接（见“运行时指令，第二批”）。Java 拒绝被调用的程序中会被解除链接的记录。
-- Micro Focus 的 `BYTE-MODE-MOVE`（HRCDRHCDIR8G）：从字母数字项或组 `MOVE` 到一个在其内部、起点在其起点之后的项时，逐字节移动，所以已移动的内容会再次被移动：`MOVE X(1:5) TO X(2:5)` 使整个 `X` 都成为它的第一个字符。不带它时（默认），一次移动多个字节，个数取决于系统，所以这样的 `MOVE` 会使程序停止；移动到右对齐项的，以及在这样一个目标之后还有更多目标的，也会停止，因为不知道它们得到的是源原来的内容还是当时的内容。其他方言在移动前先取得源。Java 拒绝各项可能重叠的这种移动。
+- Micro Focus 的 `BYTE-MODE-MOVE`（HRCDRHCDIR8G）：从字母数字项或组 `MOVE` 到一个在其内部、起点在其起点之后的项时，逐字节移动，所以已移动的内容会再次被移动：`MOVE X(1:5) TO X(2:5)` 使整个 `X` 都成为它的第一个字符。不带它时（默认），一次移动多个字节，个数取决于系统，所以这样的 `MOVE` 会使程序停止；移动到右对齐项的，以及在这样一个目标之后还有更多目标的，也会停止，因为不知道它们得到的是源原来的内容还是当时的内容。IBM 在目标之前的字符全都相同时这样填充目标，其他方言在移动前先取得源。Java 相同。操作数共用存储的其他语句见[共用存储的操作数](../../using/overlapping-operands.md)。
 - Micro Focus 的 `NODYNAM`（HRCDRHCDIR8O）：`CANCEL` 什么也不做，无论程序是用文字还是用数据项调用的。
 - Micro Focus 的 `MAPNAME`（HRCDRHCDIR8X）：最外层程序的名字和用文字的 `CALL` 的名字截为 8 个字符，开头的数字变为字母（`0` 变为 `J`，`1` 到 `9` 变为 `A` 到 `I`），每个连字符变为 `0`。包含在其他程序中的程序的名字不变，所以名字被它改变、而又是这样一个程序的名字的 `CALL` 会被拒绝；名字被它改变的 `CANCEL` 和 `SET ... TO ENTRY` 也会被拒绝（该页面没有提到它们），被它赋予相同名字的两个最外层程序也是如此。它也改变 `ENTRY` 的名字，`ENTRY` 只在最外层程序中。`cobaltite java` 拒绝它，因为该页面说它只支持本机 COBOL。
 - Micro Focus 的 `HOSTCONTZERO`（HRCDRHCDIRCT）：带 `RECORD CONTAINS 0` 时，记录长度来自 Enterprise Server 的目录，所以带它时这样的文件会被拒绝。
@@ -255,7 +257,7 @@
   | `"3"`，`DIALECT"ACU"` 和 `"RM"` 也设定它 | 与 `"2"` 相同 | 拒绝，因为这种形式没有符号 |
   | `"1"`，二进制 | 与 `COMP` 相同（Enterprise Developer 2.1 的 HRLHLHDRMF01U909） | 与 `COMP` 相同 |
 
-  使用 `"1"` 时，不超过 10 位的数据项与 RM/COBOL 一样每两位占一个字节：`PIC 9(7)` 中的 1 是 `x"00000001"`。从 11 位起 `COMP` 少一个字节，数据项之前有一个空字节，它属于所在的组，但不属于只对该数据项的重定义（HP MPE/iX 5.0 的 COBOL for UNIX，compatibility-guide-32）。所以 `C REDEFINES B PIC 9(11) COMP-6` 使用 `B` 的字节，而重定义 `B` 所在组的组也有空字节。在程序的存储区中该字节一开始就是零；在文件的记录和 `EXTERNAL` 项中则是那里原有的内容。页面没有说明的被拒绝：
+  使用 `"1"` 时，不超过 10 位的数据项与 RM/COBOL 一样每两位占一个字节：`PIC 9(7)` 中的 1 是 `x"00000001"`。从 11 位起 `COMP` 少一个字节，数据项之前有一个空字节，它属于所在的组，但不属于只对该数据项的重定义（HP MPE/iX 5.0 的 COBOL for UNIX，compatibility-guide-32）。所以 `C REDEFINES B PIC 9(11) COMP-6` 使用 `B` 的字节，而重定义 `B` 所在组的组也有空字节。该字节一开始就是零，在文件的记录和 `EXTERNAL` 项中也是如此。同一文件的各个记录互相重叠（HRLHLHPDF40K），所以只要其中一个有该字节，所有记录中都有。页面没有说明的被拒绝：
 
   - 这样的数据项带 `OCCURS` 或作为文件的记录；
   - 这样的数据项重定义另一种数据项，以及以它开头的组只重定义一个这样的数据项；
@@ -313,12 +315,13 @@
     - Object COBOL 4.1 和 Server Express 2.0 到 5.1（也包括级别 10 和 11）中的 `KEYBOARD` 和 `DISPLAY`：设备一章说文件是行顺序文件（prdevc），与语言参考不一致。这是点 `UFI029`：默认拒绝，`unguaranteed` 时为行顺序文件。有 `ORGANIZATION LINE SEQUENTIAL` 或 `SEQUENTIAL"LINE"` 时两者一致，可以运行。
     - 两种页面都没有的版本，按有页面的最近版本处理：3.2 之前的版本按 3.2（其页面是 1994 年的 COBOL for UNIX），级别 15 按 14。在这些版本中该词被忽略。级别 13 和 14 有 REUZE Developer 6.0d 的页面（lhpdf209），它同样忽略该词。单独的级别 12 代表 Net Express 5.1。
     - 被拒绝的：相对或索引文件的 `KEYBOARD`、`DISPLAY` 和 `FILE`，以及排序文件的任何设备，因为它们的格式中没有这个词（HRLHLHPDF209 的图；排序文件的格式 5 没有设备）；`EXTERNAL` 之后的限定名称，那里只能是一个 COBOL 单词（BKFHFHNAMES006）。
-    - 尚未支持：没有名称的这些词、`DISK FROM`、`LINE ADVANCING FILE` 和 `MULTIPLE REEL`。
+    - `DISK FROM` 数据项：每次 `OPEN` 时，文件的名称是该数据项中的值，与 `ASSIGN` 指令无关；数据项全为空格时，是 `SELECT` 之后的名称（HRLHLHPDF209）。数据项必须已声明。运行之前被拒绝的：同时写有 `VALUE OF FILE-ID`（HRLHLHPDF40S），以及排序文件。
+    - 尚未支持：没有名称的这些词、`LINE ADVANCING FILE` 和 `MULTIPLE REEL`。
   - `ASSIGN-PRINTER"filename"` 写入它所指定的文件，名称可以带路径和扩展名，适用于每个版本和每个平台。名称按原样使用，与写在 `PRINTER` 之后的文字相同，文件名映射也适用于它。这时两个没有名称的文件是同一个文件，与下文的 `LPT1` 一样。
   - 文件名映射（`dd_`、`COBDATA`）适用于这个名称（BKCGCGRMCIS002F004），包括其扩展名：带 `PRINT-EXT"PRN"` 的 `PRTOUT` 由 `dd_PRTOUT.PRN` 映射，而不是 `dd_PRTOUT`（HRCDRHCDIR58、BKFHFHNAMEU002）。
   - 两个指令都从其 `$SET` 起生效，也可以写在两个 `SELECT` 之间。
   - 无论有没有名称，`ASSIGN TO PRINTER` 都使文件成为打印机顺序文件（BKFHFHORGSS006、HHFLCHFILE0F），字节与上文的 `SEQUENTIAL"ADVANCING"` 相同。排序、索引、相对和行顺序文件，以及 `LINAGE` 和 `REPORT`，与它一起使用时被拒绝。`ADV` 和 `NOADV` 没有作用（HRCDRHCDIR7J）。
-  - 没有实现按操作系统上限截断过长的名称。名称在 UTF-8 中最多 128 字节（`IDENTIFIERLEN`，GUID-E0DE015B），低于 Linux 和 Windows 的 255。只有 ISO-2022-JP 的源程序中，名称因转义序列可能更长，这时被拒绝。
+  - 没有实现按操作系统上限截断过长的名称。名称在 UTF-8 中最多 128 字节（`IDENTIFIERLEN`，GUID-E0DE015B），低于 Linux 和 Windows 的 255。只有在没有 `IDENTIFIERLEN` 的版本中，ISO-2022-JP 的源程序的名称因转义序列可能更长，这时被拒绝。
   - 默认的 `NOASSIGN-PRINTER` 下，没有名称的子句取决于规则的平台：
     - UNIX：当前目录中的文件 `LPT1`（Server Express 2.0 的 prdevc 15.2.3），由 `dd_LPT1` 和文件名映射的其他步骤映射（BKCGCGRMCIS002F004）。COBOL 3.2、Object COBOL 4.1、Server Express 2.0 和 4.0 SP2、Visual COBOL 8.0、Enterprise Developer 11.0 的页面这样说明；其他版本（包括 12.0）是由此推断的。两个没有名称的文件是同一个 `LPT1`：先后打开时，第二个的 `OPEN OUTPUT` 替换第一个写入的内容，`OPEN EXTEND` 则追加。`dd_LPT1=">lp"` 是到打印假脱机程序的管道（BKFHFHNAMES012），见 [Micro Focus 的管道](execution.md#micro-focus-的管道)。`PRINT-EXT` 和用于 `DISPLAY UPON PRINTER` 的 `COBPRINTER` 不起作用。
     - Windows：被拒绝，因为输出送到设备 `LST:`（HRCDRHCDIR1E）。
@@ -327,7 +330,7 @@
   - 被拒绝的：不带值或引号中只有空格的 `ASSIGN-PRINTER`，值为空的 `PRINT-EXT`（例如 `PRINT-EXT("")`），以及带 `ASSIGN"EXTERNAL"` 时 `PRINTER` 之后的第一个名称带 `OF` 或 `IN`，因为没有页面说明限定词在那里的作用：这是点 `UFI026`，每一级都拒绝。
   - 有三点没有页面说明，已作为点登记：`SELECT` 的名称含小写字母时的大小写（`UFI016`；`unguaranteed` 照原样使用），带 `ASSIGN"EXTERNAL"` 时的连字符（`UFI017`），以及 `PRINT-EXT` 含句点、分隔符、冒号或空格或使名称超过 255 字节（`UFI018`）。后两点每一级都拒绝。
   - Java 和编译后的程序行为相同。测试：`crates/cobaltite-interp/tests/mf_assign_printer.rs`，`crates/cobaltite-java/tests/micro_focus.rs` 的 `assign_printer_*`，`apps/cobaltite-cli` 的 `tests/compile/assign-printer-mf.cbl`、`assign-printer-case-mf.cbl`、`assign-printer-lpt1-mf.cbl`、`assign-printer-file-mf.cbl`、`assign-several-mf.cbl`、`assign-device-mf.cbl` 和 `assign-console-ufi029-mf.cbl`。
-- Micro Focus 的 `DEFAULTBYTE"n"`（HRCDRHCDIR2L）：工作存储节中没有 `VALUE` 的每个字节（包括任何 `USAGE` 的数字和索引），以及有 `FDCLEAR` 时 `WRITE` 之后记录区的每个字节，都是字节 `n`（0 到 254），原样使用，与数据的字符集无关：页面说 EBCDIC 的空格用 `DEFAULTBYTE"64"`。默认是 `DEFAULTBYTE"32"`，`"0"` 时数据为 `LOW-VALUES`。规则 `run.data-without-value` 以数字的形式接受这样的字节。
+- Micro Focus 的 `DEFAULTBYTE"n"`（HRCDRHCDIR2L）：工作存储节中没有 `VALUE` 的每个字节（包括任何 `USAGE` 的数字、索引和 `EXTERNAL` 记录）、文件记录区开始时的每个字节（HRLHLHCPRO01U052），以及有 `FDCLEAR` 时 `WRITE` 之后记录区的每个字节，都是字节 `n`（0 到 254），原样使用，与数据的字符集无关：页面说 EBCDIC 的空格用 `DEFAULTBYTE"64"`。默认是 `DEFAULTBYTE"32"`，`"0"` 时数据为 `LOW-VALUES`。规则 `run.data-without-value` 以数字的形式接受这样的字节。
 - Micro Focus 的 `DISPLAY-AT"fore back"`（GUID-3EEF8A6D）：带 `AT`（或其他指定位置的短语）、且既没有 `FOREGROUND-COLOR` 也没有 `BACKGROUND-COLOR` 的 `DISPLAY` 和 `ACCEPT` 取这两个颜色（0 到 15）。两者都指定的保持原样；不指定位置的语句和屏幕节的项不受影响。只指定其中一个时拒绝，因为页面没有说那时另一个是否取自该指令。默认的 `NODISPLAY-AT` 取消它。
 - Micro Focus 的 `AUTOLOCK`、`WRITELOCK`、两者合一的 `FILESHARE`、`DETECTLOCK` 和 `RETRYLOCK`（HRCDRHCDIR1F、HRCDRHCDIR7C、HRCDRHCDIR36、HRCDRHCDIR2N、HRCDRHCDIR5P）在运行单元的两个文件打开同一路径时起作用：见 [同一路径上打开的两个 Micro Focus 文件](execution.md#同一路径上打开的两个-micro-focus-文件)和 [Micro Focus 的记录锁](execution.md#micro-focus-的记录锁)。对只打开一次的文件，它们不改变任何东西。
 - Micro Focus 的 `WRITETHROUGH` 或 `WRITETHRU`（HRCDRHCDIR7D；12.0 的 deo1742953124871）：每个 `WRITE`、`REWRITE` 和 `DELETE` 在结束之前就把改动写到磁盘上，写不了时由它自己给出状态。它对其后的 `SELECT` 所述的文件起作用，写在两个 `SELECT` 之间的 `$SET` 中也可以。见[直接写入磁盘](execution.md#writing-through)。
@@ -386,7 +389,7 @@
   - 只有一对操作数的语句 “when the TRUNC option is specified for COMPUTATIONAL items” 时产生中间结果（第 419 页）。测试 `os_vs_single_pair` 固定了这一点。
     - TRUNC 把存入 COMPUTATIONAL（二进制）接收字段的值截到其图像（第 67 页），Micro Focus 的默认值 `TRUNC"ANSI"` 对 `COMP` 数据项也是如此。所以存入这种数据项的一对操作数按上述规则作为中间结果计算。
     - 第 419 页没有说明存入其他接收项时 `COMP` 操作数是否也算：只有两种读法存入的值相同时才执行，否则拒绝。
-    - 商为这种数据项的带 `REMAINDER` 的 `DIVIDE`，在中间结果会存入不同的值时拒绝，因为商是连同余数一起为接收项计算的。中间结果的位数与商的接收项不同时也拒绝：余数由截到其接收项的商算出（第 170 页），而中间结果会给它哪个商没有说明。
+    - 商为这种数据项的带 `REMAINDER` 的 `DIVIDE`，在中间结果会存入不同的值时拒绝，因为商是连同余数一起为接收项计算的。余数由截到其接收项的商算出（HRLHLHPDF80E；第 170 页），中间结果的位数更多时也是如此。
     - 一对操作数按语句计数：`B ** 3` 是一对，尽管它按乘积计算。
   - 与 `"VSC2"` 一样，小数点前或后超过 18 位以及浮点数会被拒绝（HRLHLPDF603S005）。对于存入接收项（不是中间结果），该页同样没有说明 Micro Focus 如何计算超过 18 位的情况。
   - 因附录没有说明会怎样而拒绝的有：图 105 截掉小数点前的位数；小数点前的位数不确定时图 105 截掉小数，即在减法或带符号数的加法之后（取各最大值之和，还是结果能取到的最大值），或者有 `ROUNDED` “may” 增加的一位整数时（第 419 页）；把 `ROUNDED` 的那一位小数计入 dmax 会改变某个中间结果时的 `ROUNDED`；指数不是 1 至 30 的整数文字的 `**`（第 420 页给出这种幂有 dmax 位小数，但没有说明其值如何计算）；内部函数及其经过运算的参数，因为 OS/VS COBOL 没有内部函数；能容纳比其图像更多位数的数据项，例如 `COMP-5`；以浮点数据项为接收项的表达式。
@@ -531,6 +534,7 @@
 | 对同一名称给出另一长度或种类的程序 | 在 `CALL` 处拒绝，与其他有两种描述的 `EXTERNAL` 文件一样；`cobaltite java` 拒绝把它们一起翻译 |
 | 12 级及以下，种类之后的 `A` 或 `E`（cyadir） | 接受。使用 `CHARSET"EBCDIC"` 时，ASCII 的 `R` 和 EBCDIC 的 `L` 被拒绝 |
 | 这种程序中使用 `RM` 时的 `EXIT PROGRAM` | 与 `INDD` 一样，在任何东西执行之前拒绝 |
-| `EXHIBIT` 以及使用 `TRACE` 的 `READY TRACE` | 无论有没有 `OUTDD` 都不执行 |
+| `EXHIBIT`，包括 `NAMED` 和 `CHANGED` | 与 `DISPLAY` 一样把它的一行写入该文件。记录为 121 字节时，在执行任何语句之前拒绝（`UDI030`） |
+| 使用 `TRACE` 的 `READY TRACE` | 无论有没有 `OUTDD` 都不执行 |
 
 其他设备和 `NOOUTDD` 与没有该指令时相同。测试：`apps/cobaltite-cli/tests/mf_outdd.rs`、`display_with_outdd_hrcdrhcdir4z`、`display_with_outdd_hrcdrhcdir4z_hrlhlhpdf80d` 和 `display_with_outdd_hrcdrhcdir4z_udi079_udi030`。

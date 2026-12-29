@@ -13,6 +13,7 @@ use cobaltite_runtime::{Decimal, Kind};
 
 use crate::description::cics::exec::Taken;
 use crate::description::{Description, Does, ItemName, Parameter, Value};
+use crate::memory::RETURNING;
 use crate::sql::Statement;
 use crate::{Failure, Machine, Problem, Result1};
 
@@ -400,7 +401,7 @@ impl Machine<'_> {
         }
         match (returning, returns) {
             (Some(Returning::Item(to)), Some(value)) => {
-                let range = self.range_at(to, &held)?;
+                let range = self.memory.during(RETURNING, || self.range_at(to, &held))?;
                 self.give_in_source(&to.name, &to.kind, range, value)?
             }
             (Some(_), _) => {}

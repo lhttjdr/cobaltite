@@ -74,7 +74,7 @@ not supported: RC after GIVING as the status of the run, as it is not COMP-5 (UC
 | Visual COBOL 3.0 以降 | `RETURN-CODE` の大きさ。指令 `RTNCODE-SIZE` が決め、2、4（`NOP64` での既定）、8 バイト。IBM の方言は 2 を、`P64` は 8 を設定する |
 | 3.0 より前、Server Express、Net Express | `RTNCODE-SIZE` に関係なく 4 バイト。アドレスが 8 バイトのとき（`P64`）は 8 バイトでもよい |
 
-**64 ビットの UNIX では Micro Focus の既定は `P64` なので、そこでの大きさは 8 バイトです**（[証拠](../../evidence/micro-focus.md#mf-p64-default)）。未対応：`P64` の指定がなければ、Cobaltite は 4 バイトとします。このようなプログラムでは、[規則ファイル](copybooks.md#プラットフォームを設定する)に `platform = "unix"` を、`cobaltite.toml` の `[source]` の下に `directives = ['P64']` を書きます。
+**64 ビットの UNIX では Micro Focus の既定は `P64` なので、そこでの大きさは 8 バイトです**（[証拠](../../evidence/micro-focus.md#mf-p64-default)）。このようなプログラムでは、[規則ファイル](copybooks.md#プラットフォームを設定する)に `platform = "unix"` を書きます（[何が変わるか](directives.md#ポインターと-return-code-の大きさ)）。
 
 ```cobol
       $SET RTNCODE-SIZE"2"
@@ -153,7 +153,35 @@ MFUT_CODE: failed
 | `LINKAGE SECTION` のレコードに `SET ADDRESS OF ... TO NULL` を行った後、`CALL` でそれを渡し、呼び出されたプログラムはそのパラメータを使わない | `CALL` を実行した | 実行が `CALL` で終わる：`L is used, but it has no address` | `CALL` の前にレコードにアドレスを与えるか、その引数を外す |
 | 何も設定していない `EXTERNAL` のレコードの数値項目に対する `DISPLAY`、`ACCEPT`、`INSPECT` | 実行が終わった | 文字をそのまま使う | 何もしなくてよい |
 
+<a id="external-records-and-record-areas-of-micro-focus-without-a-value"></a>
+## Micro Focus の値のない EXTERNAL レコードとファイルのレコード領域
+
+**`WORKING-STORAGE SECTION` の `EXTERNAL` レコードは、何も設定されていなければ `LOW-VALUES` ではなく空白で始まります。ファイルのレコード領域も同じで、`EXTERNAL` のファイルと整列用ファイル（`SD`）も含みます。** `VALUE` のないほかのデータと同じく `DEFAULTBYTE` のバイトを持ち、`cobaltite run`、コンパイルしたプログラム、Java のどれでも同じです。影響を受けるのは、設定する前にこのようなレコードを使うか、一部だけを設定したレコードを書き出す Micro Focus のプログラムです。コンパイルと翻訳をやり直してください。
+
+これらのレコードのオブジェクト参照は、これまでどおり null です。ポインターはほかのレコードのものと同じく `DEFAULTBYTE` のバイトを持つので、既定では `NULL` ではありません。
+
+| プログラムの中 | 以前の Cobaltite | 今 | すること |
+| --- | --- | --- | --- |
+| このようなレコードの `05 P POINTER` を、何も設定しないうちに `IF P = NULL` で調べる | 真 | 偽 | 最初に実行されるプログラムで `SET P TO NULL` とする |
+| `01 STATE EXTERNAL PIC X(4)` があり、最初の呼び出しかどうかを `IF STATE = LOW-VALUES` で調べる | 真 | 偽 | `STATE = SPACES` で調べるか、`DEFAULTBYTE"0"` を設定する |
+| `01 COUNTS EXTERNAL` に `05 C1 PIC 9(4) COMP-5` があり、`DISPLAY C1` を行う | 00000 | 08224 | 最初に実行されるプログラムで `MOVE 0 TO C1` を行うか、`DEFAULTBYTE"0"` を設定する |
+| `MOVE "ABCD" TO NAME-OF` と `WRITE R` を行い、`R` の別の項目 `REST` には何も設定しない | ファイルの `REST` は `X"00"` | ファイルの `REST` は空白 | ファイルを読む側が以前の値を必要とするなら `MOVE LOW-VALUES TO REST` を行うか、`DEFAULTBYTE"0"` を設定する |
+| 同じことを `ORGANIZATION LINE SEQUENTIAL` のファイルで行う | `REST` の 1 バイトごとに、ファイルでは `X"0000"` | `REST` がレコードの終わりにあれば、終わりの空白は書かれないので何も書かれない。後に別の項目があれば空白 | 同じ |
+| 空のファイルの `READ` で `AT END` になった後、そのレコード `R` を `IF R = LOW-VALUES` で調べる | 真 | 偽 | ファイル状態を調べるか、`AT END` で設定するスイッチを使う。ファイルの終わりの後のレコードの内容は当てにできない |
+
+プログラムの前に `$SET DEFAULTBYTE"0"` を書くと以前の値になります。そのプログラムの `VALUE` のないほかのデータにも効きます。`CHARSET"EBCDIC"` のように `DEFAULTBYTE"0"` を設定する方言や指令では変わりません。
+
 <a id="the-exit-status-on-windows"></a>
+## より短い EXTERNAL レコードを再定義するレコード
+
+**Micro Focus では、長いほうのレコードも `EXTERNAL` レコードの領域になり、そのレコードを持つすべてのプログラムに同じ長さの再定義が必要です**（HRLHLHPDF409）。ほかの方言では許されません：X3.23-1985（VI-38）、Enterprise COBOL 6.4（Language Reference の p. 226）、GnuCOBOL（cobc 3.2 で実測）。次の例では、`01 E PIC X(3) EXTERNAL` を 7 バイトのレコード `G` が再定義します。
+
+| プログラム | 以前の Cobaltite | 現在 | すること |
+| --- | --- | --- | --- |
+| `MF`、どのプログラムにも `G` がある | 異常終了したり、ほかのデータを変えたりすることがあった | 動く | なし |
+| `MF`、呼び出されるプログラム `S` に `G` がない | `CALL` を実行した | 実行が `CALL` で終わる：`the EXTERNAL record E has 3 bytes in S, but 7 bytes in the program before` | `S` に同じ `G` を書くか、どのプログラムでも `E` を `G` と同じ長さにする |
+| ほかのすべての方言 | `MF` と同じ | 実行前に拒否：`G has 7 bytes, and cannot have more than the EXTERNAL record E, which it redefines and which has 3` | どのプログラムでも `E` を `G` と同じ長さにする |
+
 ## Windows での終了コード
 
 **Windows は戻りコードの全体を受け取り、Linux と macOS は下位 8 ビットだけを残します。** `cobaltite run`、コンパイルしたプログラム、Java のどれも同じです。影響を受けるのは、Windows で `cobaltite run` かコンパイルしたプログラム（`cobaltite compile`）を起動するか、`run --json` の `exit` を読むスクリプトのうち、プログラムの戻りコードが負か 255 より大きいものです。

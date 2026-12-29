@@ -536,11 +536,11 @@ fn long_items_as_positions_hrcdrhcdir73() {
     for (dialect, by) in ALL {
         check(&format!("filled-subscript-{by}"), &program, dialect, "B\nFAILED");
     }
-    // A pointer which is in the text, and gets a position for which its PICTURE has no room.
-    let data = "01 P PIC 9 COMP VALUE 0.\n01 PX REDEFINES P PIC X(2).\n01 T PIC X(20) VALUE ALL '.'.";
+    // A pointer which is in the text, and gets a position for which its PICTURE has no room. IBM refuses it before the run.
+    let data = "01 P PIC 9 COMP VALUE 0.\n01 PX REDEFINES P PIC X.\n01 T PIC X(20) VALUE ALL '.'.";
     let string = "STRING 'AB' DELIMITED BY SIZE INTO T WITH POINTER P. DISPLAY T.";
-    let program = [source("SMALL", data, &format!("MOVE X'00FF' TO PX. {string} MOVE X'000C' TO PX. {string} STOP RUN."))];
-    check("filled-small-pointer", &program, Dialect::Ibm, &format!("{}\nFAILED", ".".repeat(20)));
+    let program = [source("SMALL", data, &format!("MOVE X'FF' TO PX. {string} MOVE X'0C' TO PX. {string} STOP RUN."))];
+    check("filled-small-pointer", &program, Dialect::GnuCobol, &format!("{}\nFAILED", ".".repeat(20)));
 }
 
 /// All others keep the type of their PICTURE, which such an item has not.

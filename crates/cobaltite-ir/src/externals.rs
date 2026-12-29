@@ -96,6 +96,9 @@ fn difference((p, a): (&Program, &File), (q, b): (&Program, &File)) -> Option<&'
         (are_same(a.length.as_ref(), b.length.as_ref()), "the item with the length of its records"),
         (a.has_control_byte == b.has_control_byte && a.fits == b.fits, "the options ADV and VLR"),
         (a.rm_file_errors == b.rm_file_errors, "the option RM-FILE-ERRORS"),
+        // [MF] FILETYPE"21" gives the statuses of RM/COBOL (BKCGCGRMSCS003), which only a program with FILE STATUS sees: no page tells whether
+        // the directive of the program which opened the file or that of the statement counts.
+        (a.rm_statuses == b.rm_statuses || a.status.is_none() && b.status.is_none(), "the option FILETYPE\"21\", by which the statuses are those of RM/COBOL"),
         (index_format(a) == index_format(b), "the option IDXFORMAT"),
         (is_alone(a) == is_alone(b), "whether it is shared with no other (LOCK MODE IS EXCLUSIVE, SHARING WITH NO OTHER)"),
     ];
