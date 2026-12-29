@@ -251,6 +251,16 @@ size-error-bytes = "notrunc-cut"
   `syntax` or `platform` in it.
 - A file of the user can have `since`, `[release]` and `[directive]` too, which count before the built-in ones ([guide](../using/rule-files.md); `tests/user_rule_files.rs`). There a rule needs no value for the first release: without one, what the files before say holds up to the first `since`. Its releases are, for the code and the built-in files, the built-in release from which they come.
 
+#### Rules of the dialect of the source
+
+What follows from whose source it is, and not from how it is executed, is in [dialects](../../crates/cobaltite-rules/dialects):
+what `::` or a comma in subscripts is, which currency signs there can be, or whether `ENTRY` is there.
+
+- `common.toml` has each rule with what it means and the value for every dialect which says nothing else; a file for a dialect has only what differs, with the page. `none.toml` is for rules without a syntax.
+- With `vendor` and `since` a rule has another value from a release on, as in the rule files.
+- They go with `syntax`, not with the rule file: a file which borrows how another compiler executes programs keeps the rules of the dialect of its syntax. So a rule file cannot have them.
+- `tests/dialect_rules.rs` compares each rule at every release with the dialect and level it stands for.
+
 #### Directives by release
 
 Which release has which directives and which of their values, where in a source they can be, and the defaults which differ by
@@ -340,7 +350,7 @@ Two tests watch over what differs by release:
 - `src/options/dump.rs` compares a hash of what each option does at each release with the one it had. Its heading says
   which combinations of options, platform and policy it leaves out.
 - `tests/dialect_questions.rs` has the places in the code which still ask for the dialect. The list may only get
-  shorter.
+  shorter. It also counts the places which ask for the dialect only for a text which cites a page.
 
 #### Directives which set others
 

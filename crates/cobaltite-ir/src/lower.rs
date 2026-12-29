@@ -7,6 +7,7 @@ use std::rc::Rc;
 
 use cobaltite_core::data::Tag;
 use cobaltite_core::trees::Tree;
+use cobaltite_rules::of_dialect::OmittedArguments;
 use cobaltite_rules::{AfterTable, FirstValue, ProgramNames};
 use cobaltite_runtime::charset::{self, Charset};
 use cobaltite_runtime::{move_to, DbcsForm, Editing, Floating, Kind, Number, Signs, Pointer, Repr, SignPlace, Source};
@@ -779,15 +780,15 @@ fn program<'a>(
         unit,
         parameters: l.parameters.iter().map(|&i| p.items[i].name.clone().unwrap_or_default()).collect(),
         // Only by the rules of the dialects which execute the omitted-argument condition (see `Lowerer::omitted`).
-        parameter_items: match p.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next() {
-            Some("MF" | "GC") => l.parameters.clone(),
-            _ => Vec::new(),
+        parameter_items: match p.settings.rules.dialect().omitted_arguments {
+            OmittedArguments::Refused => Vec::new(),
+            OmittedArguments::MicroFocus | OmittedArguments::GnuCobol => l.parameters.clone(),
         },
         parameter_copies: l.parameter_copies.clone(),
         prototype_copies: std::mem::take(&mut l.prototype_copies),
         bit_items: std::mem::take(&mut l.bit_items),
         library: p.library(),
-        gnucobol_omitted: p.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next() == Some("GC"),
+        gnucobol_omitted: p.settings.rules.dialect().omitted_arguments == OmittedArguments::GnuCobol,
         by_value,
         has_giving: l.has_giving,
         returning_is_first: l.returning_is_first,
@@ -835,7 +836,7 @@ fn program<'a>(
         windows: l.program.settings.rules.platform.map(|p| p == cobaltite_rules::Platform::Windows),
         native_floating_point: l.program.settings.native_floats,
         converts_file_status: l.program.settings.converts_file_status,
-        configuration_edition: cobaltite_runtime::configuration::Edition::of(l.program.settings.rules.syntax.as_deref().and_then(|s| s.strip_prefix("MF:"))),
+        configuration_edition: l.program.settings.rules.configuration_edition(),
         oracle: l.oracle,
         unspecified: l.program.settings.rules.unspecified.clone(),
         watched: Vec::new(),
@@ -1550,7 +1551,7 @@ impl<'a> Lowerer<'a> {
         // RM/COBOL fills the read-write memory of the run unit with its fill character, also the items of
         // WORKING-STORAGE without a VALUE (User's Guide, second edition, pp. 205, 367), which EXTERNAL
         // records are; the run starts them as LOW-VALUES.
-        if self.program.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next() == Some("RM") {
+        if self.dialect().fill_character {
             return error(
                 &item.node,
                 format!(
@@ -2041,10 +2042,10 @@ impl<'a> Lowerer<'a> {
         }
         let found = found?;
         let name = |i: ItemId| items[i].name.clone().unwrap_or_else(|| "FILLER".into());
-        let source = match self.program.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next() {
-            Some("IBM") => "Enterprise COBOL 6.4 Language Reference, pp. 195-196",
-            Some("MF") => "the DYNAMIC LENGTH clause of Visual COBOL 7.0 and later, GUID-281996F7",
-            Some("HITACHI") => "COBOL2002 言語 拡張仕様編 3021-3-605-60, 22.5.1, p. 435",
+        let source = match self.program.settings.rules.dialect_for_texts().0 {
+            "IBM" => "Enterprise COBOL 6.4 Language Reference, pp. 195-196",
+            "MF" => "the DYNAMIC LENGTH clause of Visual COBOL 7.0 and later, GUID-281996F7",
+            "HITACHI" => "COBOL2002 言語 拡張仕様編 3021-3-605-60, 22.5.1, p. 435",
             _ => "ISO/IEC 1989:2014, 13.18.19",
         };
         let what = format!(
@@ -2373,7 +2374,7 @@ impl<'a> Lowerer<'a> {
     /// occurrence numbers" (LRM p. 407), in four bytes (UG p. 168), and a group is moved without
     /// conversion (LRM p. 145), so what these bytes are is not known.
     fn index_bytes_shown(&self, id: ItemId) -> Option<ItemId> {
-        if self.program.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next() != Some("RM") {
+        if !self.dialect().index_bytes_untold {
             return None;
         }
         let items = &self.program.items;
@@ -2702,7 +2703,7 @@ impl<'a> Lowerer<'a> {
             }
             None if text == "DFHCOMMAREA" => return error(name, "not supported: DFHCOMMAREA, which the program does not declare"),
             // National items are refused for Micro Focus, but XML PARSE has these.
-            None if text.starts_with("XML-N") && self.is_micro_focus() && self.markup_register(&text).is_some() => {
+            None if text.starts_with("XML-N") && self.markup_of_micro_focus() && self.markup_register(&text).is_some() => {
                 return error(name, format!("not supported: {text}, as national items are refused for Micro Focus"));
             }
             None if self.markup_register(&text).is_some() => return alone(self.markup_register(&text).expect("it is there")),

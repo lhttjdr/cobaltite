@@ -1,0 +1,14 @@
+# IBM Enterprise COBOL for z/OS.
+
+format = 1
+
+# ARITH(EXTEND): what p. 800 of the Programming Guide of 6.4 allows.
+arith-extend-in-floating-point = true
+# p. 129-130 of the Language Reference of 6.4.
+currency-sign = "ibm"
+# p. 214 of the Language Reference of 6.4.
+floating-pictures = true
+# "the currency symbol specified for the program" (NUMVAL-C, p. 607 of the Language Reference of 6.4).
+picture-symbol-in-numval = "symbol"
+# The STRING statement, p. 462 of the Language Reference of 4.2.
+string-receivers = "display-or-national"

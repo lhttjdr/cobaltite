@@ -646,7 +646,7 @@ fn word(v: &Value) -> Result<Word, String> {
     }
 }
 
-fn yes_or_no(v: &Value) -> Result<bool, String> {
+pub(crate) fn yes_or_no(v: &Value) -> Result<bool, String> {
     v.as_bool().ok_or_else(|| "must be true or false".into())
 }
 

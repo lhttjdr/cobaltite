@@ -2,10 +2,11 @@
 
 ## Purpose and limits
 
-What compilers do differently is written in files, not in `if` statements for a dialect. This page is about three kinds of files and the code that turns the directives of a program into rules:
+What compilers do differently is written in files, not in `if` statements for a dialect. This page is about four kinds of files and the code that turns the directives of a program into rules:
 
 - **rule files**: how one environment (a compiler with its options) behaves;
 - **files of releases**: which releases a vendor has, and which comes from which;
+- **files of dialects**: what follows from whose source it is, whatever executes it;
 - **files of directives**: which release has which directive, with which values, where in a source, and what it does. Micro Focus is the only vendor with one.
 
 The formats for users, key by key, are in [semantic-rules.md](../docs/execution/semantic-rules.md). What decides where no manual tells something is in [unspecified-behaviour.md](unspecified-behaviour.md). The options of IBM and GnuCOBOL have effects in Rust, not in a file. Fujitsu and Hitachi have no options here: a line of options is not looked at.
@@ -23,6 +24,8 @@ All in `crates/cobaltite-rules`. Everything that reads a program uses it: run, c
 | `src/lib.rs` | `Rules`, `Storage`, `Dialect`; `with_syntax` for what depends on the release |
 | `src/run.rs` | `Run` (each rule can be unknown), `RunRules` (all known), `Run::for_programs` between them |
 | `releases/*.toml`, `src/releases.rs` | `Vendor`, `Release`; `descends`, `meant`, `is_before_at_level` |
+| `dialects/*.toml`, `src/of_dialect.rs` | `OfDialect`, given by `Rules::dialect`: found by `syntax`, kept once read |
+| `src/intrinsics.rs`, `src/run_time_files.rs` | Tables by release which are no single value: the intrinsic functions; how file names are mapped and which run-time configuration file is read (Micro Focus) |
 | `directives/MF.toml`, `src/directive_files.rs` | `Directives`, `InSource`, `Outcome`, `Since`; what a file can say, and its checks |
 | `src/directives.rs`, `src/common_directives.rs` | Collect the directives from outside the source: `cobol.dir`, `directives.mf`, `cobopt`, `COBOPT`, the command line |
 | `src/options/reading.rs` | Reads a line of options into `Setting`s |
@@ -31,6 +34,7 @@ All in `crates/cobaltite-rules`. Everything that reads a program uses it: run, c
 | `src/options/settings.rs` | `Settings` (state), `Effect`, `apply_passing` (order of the checks), `take` (does the effect) |
 | `src/options/dump.rs` | A test: what each option does at each release, as hashes in `tests/options_dump/hashes.tsv` |
 | `tests/dialect_questions.rs` | A test: the places in the code that still ask for the dialect; the list may only get shorter |
+| `tests/dialect_rules.rs` | A test: every value of `dialects/*.toml` at every release |
 
 ## Data and states
 
@@ -48,6 +52,10 @@ A release has one `parent`. The first of a vendor has none. For Micro Focus the 
 - "Since release X" means X and what comes from it by the parents (`descends`), never a comparison of numbers.
 - "Since level n" (`since."level 12"`) means every release of that level or above, on both lines.
 - A name of a level alone (`LEVEL-18`) `stands-for` the last release of the level, and is that release in every question.
+
+### Files of dialects
+
+`common.toml` has all keys, a file of a dialect only those which differ. The value at a release is that of the last `since` which has the key and holds, else that of the file, else that of `common.toml`. A version which is no release has the values of the last one. The parser asks the `Dialect` of cobaltite-grammars in the same way, by methods with a name for what is asked, as it reads before there are rules.
 
 ### Directives
 
@@ -145,6 +153,8 @@ RM, NORM, ACU and MS set their lists in the same way.
 - **A directive that `cobol.dir` has and the release does not is passed over** only at the releases whose pages tell that the compiler goes on: 2.1 to 2.3 and Server Express 4.0 SP2 (HHBUCHCOMP09; 10.2.6.2.1 of cycobc). A value it does not have is refused, as no page tells what happens then.
 - **ARITHMETIC and INTLEVEL in `$SET`** are refused only where they change something. Their pages forbid the place and do not tell what the compiler does with one there (HRCDRHCDIR1A, HRCDRHCDIR3T).
 - **An initial directive is refused late also when it changes nothing**, as its page ties it to the place (HRCDRHCDIR0X).
+- **Rules of the dialect are found by the syntax and are not part of `Rules`.** A rule file can take `run` from IBM and `syntax` from Micro Focus; a section of the file would then follow the wrong one. A user cannot set them, as they are not how a compiler was configured.
+- **`Rules::dialect_for_texts`** gives the name for a message which cites a page. `dialect_questions` counts its uses, so that nothing is decided by it unseen.
 - **The platform is never taken from the machine Cobaltite runs on.** It need not be the one the program was made for.
 - **Hashes for all effects.** The number of options times releases is too large for tests by hand. A changed hash shows an effect nobody meant; the head of `dump.rs` tells which combinations are left out.
 - Why the lists of DIALECT are in Rust and not in `directives/MF.toml` is not recorded.
@@ -169,7 +179,7 @@ RM, NORM, ACU and MS set their lists in the same way.
 | A new level | also the lists of `dump.rs`, `directives/MF.toml`, and `apps/cobaltite-lsp/src/words.rs` for a new table of words |
 | A directive or value | `directives/MF.toml`, the list in `tests/options_dump/mf.txt`, then the hashes anew with `COBALTITE_WRITE_OPTIONS_DUMP=1` |
 | A new run rule | `run_rules!` in `run.rs` and the `-run` files. A rule without a value in a dialect needs a point or a place in `SELDOM_NEEDED` |
-| A question for the dialect in other code | none: make it a rule. `dialect_questions` fails otherwise |
+| A question for the dialect in other code | none: make it a rule, in `dialects/common.toml` and `of_dialect!` if it follows from the source, else in `run_rules!`. `dialect_questions` fails otherwise |
 
 ## Known limits
 

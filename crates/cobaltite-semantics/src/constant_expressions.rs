@@ -367,7 +367,7 @@ fn length(text: &str, odd: OddDigits) -> Option<i64> {
 /// or of one whose size varies, is not worked out.
 pub(crate) fn after_layout(p: &mut Program) {
     let compiled = date_compiled(&p.settings);
-    let is_micro_focus = cobaltite_rules::options::is_micro_focus(&p.settings.rules) && !p.settings.acu;
+    let has_lengths = p.settings.rules.dialect().level_78_lengths_and_dates && !p.settings.acu;
     // Those which are offsets in a record whose place is not known: they have no value, but those
     // after them may, as `NEXT - START OF R`.
     let mut relative: Vec<Option<Number>> = vec![None; p.constants.len()];
@@ -421,7 +421,7 @@ pub(crate) fn after_layout(p: &mut Program) {
             Some(Number { record: None, n }) => p.constants[i].value = n.to_string(),
             v => {
                 relative[i] = v;
-                p.constants[i].unknown = unknown.filter(|_| is_micro_focus);
+                p.constants[i].unknown = unknown.filter(|_| has_lengths);
             }
         }
     }
@@ -569,7 +569,7 @@ fn entries_in(node: &Rc<Tree>, out: &mut Vec<Rc<Tree>>) {
 /// of that time, so that a build or a test can fix it. `None` for ACU and the other dialects, RM/COBOL among them,
 /// whose manuals were not read for it: the constant is then not worked out.
 pub(crate) fn date_compiled(settings: &cobaltite_rules::options::Settings) -> Option<i64> {
-    if !cobaltite_rules::options::is_micro_focus(&settings.rules) || settings.acu {
+    if !settings.rules.dialect().level_78_lengths_and_dates || settings.acu {
         return None;
     }
     compile_date().ok()
@@ -595,7 +595,7 @@ pub fn compile_date() -> Result<i64, String> {
 /// [MF] A refusal where a level 78 constant has DATE-COMPILED (HRLHLHPDF40R) and SOURCE_DATE_EPOCH is not a number, see
 /// [`compile_date`]: the constant has no value then.
 pub(crate) fn refuse_wrong_date(p: &mut Program) {
-    if date_compiled(&p.settings).is_some() || !cobaltite_rules::options::is_micro_focus(&p.settings.rules) || p.settings.acu {
+    if date_compiled(&p.settings).is_some() || !p.settings.rules.dialect().level_78_lengths_and_dates || p.settings.acu {
         return;
     }
     let Err(why) = compile_date() else { return };

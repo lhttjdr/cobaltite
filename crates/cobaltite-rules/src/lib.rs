@@ -12,9 +12,11 @@ pub mod directive_files;
 pub mod directive_sets;
 pub mod directives;
 mod file;
+pub mod intrinsics;
 mod kinds;
 mod layers;
 pub mod libraries;
+pub mod of_dialect;
 pub mod options;
 pub mod oracle;
 pub mod oracle_config;
@@ -22,6 +24,7 @@ pub use cobaltite_core::password;
 pub mod probe;
 pub mod releases;
 mod run;
+pub mod run_time_files;
 pub mod unspecified;
 
 use std::collections::BTreeMap;
@@ -721,7 +724,7 @@ impl Rules {
     /// [MF] Whether qualification with `::` is there, which came with 9.0, level 22 (Cumulative Changes 10.0, p. 22). 8.0 has that
     /// level too, so the product tells it.
     pub fn mf_has_qualification_with_colons(&self) -> bool {
-        !(self.level_of_micro_focus().is_some_and(|l| l < 22) || options::product_before(self, "VC-9.0"))
+        self.dialect().colons != of_dialect::Colons::None
     }
 
     /// [MF] Whether bit data items and bit groups are those of Micro Focus: a picture and a group of up to 64 bits (HRLHLHPDF40G,

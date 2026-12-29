@@ -640,7 +640,7 @@ impl Lowerer<'_> {
         };
         for n in nodes(s) {
             match n.name().unwrap_or_default() {
-                "mnemonicName" if self.is_micro_focus() => {}
+                "mnemonicName" if self.dialect().call_conventions => {}
                 // [MF] CALL of a program prototype with nothing before AS (HRLHLHPDF804).
                 "programName" => {
                     program = Some(match prototyped.as_ref().and_then(|p| p.program.as_ref()) {
@@ -895,7 +895,7 @@ impl Lowerer<'_> {
         use cobaltite_rules::NullArguments;
         let page = "for the default runtime context of SQLROWIDGET, the Pro*COBOL Programmer's Guide passes 0 BY VALUE in an item of S9(9) COMP VALUE 0 (10.2, 4-27)";
         let rules = &self.program.settings.rules;
-        let syntax = rules.syntax.as_deref().unwrap_or_default().split(':').next().unwrap_or_default().to_string();
+        let syntax = rules.dialect_for_texts().0.to_string();
         let null_arguments = rules.null_arguments;
         match null_arguments {
             Some(NullArguments::NullAddress) if by == By::Value => {
@@ -1012,8 +1012,8 @@ impl Lowerer<'_> {
     /// [MF] A copy of a whole formal parameter, which is not made while the parameter is omitted (HRLHLHPDF60L, general
     /// rule 1c, which names no way of passing): see `Program::parameter_copies`.
     pub(crate) fn copies_parameter(&mut self, place: &Place, from: &Operand) {
-        let is_mf = self.program.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next() == Some("MF");
-        if let (true, Operand::Item(p)) = (is_mf, from) {
+        let is_known = self.dialect().omitted_arguments == cobaltite_rules::of_dialect::OmittedArguments::MicroFocus;
+        if let (true, Operand::Item(p)) = (is_known, from) {
             let whole = p.part.is_none() && p.subscripts.is_empty() && p.cut.is_none() && matches!(p.area, Area::Parameter(_) | Area::Based(_));
             if let Some(n) = p.item.filter(|_| whole && place.size > 0).and_then(|i| self.parameters.iter().position(|&x| x == i)) {
                 self.parameter_copies.push((place.address, n));

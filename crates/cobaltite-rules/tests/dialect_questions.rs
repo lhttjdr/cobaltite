@@ -12,9 +12,11 @@ use std::path::{Path, PathBuf};
 
 /// Functions a call of which is such a question, or giving one to another function: those of the rules and of
 /// `releases`. `is_exact` is a rule about arithmetic, but it is asked in place of whether it is GnuCOBOL.
+/// `dialect_for_texts` is for a text which cites the pages of a dialect, and for nothing else: what is done is a rule
+/// (`Rules::dialect`).
 const WORDS: &[&str] = &[
     "is_micro_focus", "is_gnucobol", "is_exact", "mf_level", "level_of_micro_focus", "micro_focus_level", "micro_focus_product_before", "micro_focus",
-    "descends", "is_before_at_level", "has_level",
+    "descends", "is_before_at_level", "has_level", "dialect_for_texts",
 ];
 /// What is before a function which is given to another one, and not called: `is_some_and(is_micro_focus)`.
 const GIVEN_AFTER: &[&str] = &["::", "is_some_and(", "is_none_or(", "map(", "filter(", "and_then("];
@@ -168,12 +170,12 @@ fn questions_are_found_in_code_alone() {
     let text = "//! is_micro_focus\nfn a() {\n    // mf_level\n    if is_micro_focus(r) && r.mf_level() > 3 { } // is_gnucobol\n    is_micro_focus_objects(r) && p.is_gnucobol;\n}\nfn mf_level() {}\n\
                 #[cfg(test)]\nmod tests {\n    is_gnucobol(r);\n}\nfn b() {\n    syntax.split(':');\n    x == \"MF:COBOL-3.2\";\n}\n\
                 use a::{is_gnucobol, releases::vendor};\nfn c() {\n    r.is_some_and(is_micro_focus) && f(b::is_gnucobol) && [is_micro_focus];\n    r.is_exact();\n    \
-                d.name == \"MF\" || s == \"RM\" || s.starts_with(\"RM:\") || d.name == \"MFX\";\n    micro_focus().descends(a, b);\n}\n";
+                d.name == \"MF\" || s == \"RM\" || s.starts_with(\"RM:\") || d.name == \"MFX\";\n    micro_focus().descends(a, b);\n    self.rules.dialect_for_texts().0;\n    dialect_for_texts = 1;\n}\n";
     let found: Vec<(String, usize)> = code(text).into_iter().flat_map(questions).collect();
     let found: Vec<(&str, usize)> = found.iter().map(|(q, n)| (q.as_str(), *n)).collect();
     let expected = [
         ("is_micro_focus", 1), ("mf_level", 1), (SPLIT, 1), ("\"MF:", 1), (RELEASES, 1), ("is_micro_focus", 1), ("is_gnucobol", 1), ("is_exact", 1),
-        ("\"RM:", 1), (NAME, 2), ("micro_focus", 1), ("descends", 1),
+        ("\"RM:", 1), (NAME, 2), ("micro_focus", 1), ("descends", 1), ("dialect_for_texts", 1),
     ];
     assert_eq!(found, expected);
     assert_eq!(code("#[cfg(test)]\nmod dump;\nfn c() {}"), ["fn c() {}"]);

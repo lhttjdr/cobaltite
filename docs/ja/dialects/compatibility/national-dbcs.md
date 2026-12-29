@@ -204,7 +204,7 @@ IBM のバージョンが持たない関数：
 - 規則の `syntax` にある IBM のバージョンがまだ持たない関数も、そのバージョンの Language Reference により拒否されます。たとえば `IBM:6.1` での `TRIM` です。6.4 の Migration Guide が 5.1 で変わったことを示しているので、5.1 は 5.2 の関数を持ちます。
 - これら以外のバージョンについては関数がわからず、すべて拒否されます。
 
-Micro Focus でも同じく、`syntax` にある `MFLEVEL` のレベル（`syntax = "MF:LEVEL-21"`）により、その Language Reference の関数で判断します（`crates/cobaltite-ir/src/functions.rs` の `OF_MF`）。レベルは IBM のバージョンと同じく、`--dialect` にあればそれ（例：`--dialect MF:LEVEL-12`。`--rules` があっても同じ）、なければ `syntax` のものです。ソースの中のオプションもこれを使います（`FLAGCD`）。レベルはその製品すべての関数を持ちます。どのレベルにもない名前、たとえば `CONCATENATE` は、IBM と同じく拒否されます。
+Micro Focus でも同じく、`syntax` にある `MFLEVEL` のレベル（`syntax = "MF:LEVEL-21"`）により、その Language Reference の関数で判断します（`crates/cobaltite-rules/src/intrinsics.rs` の `OF_MF`）。レベルは IBM のバージョンと同じく、`--dialect` にあればそれ（例：`--dialect MF:LEVEL-12`。`--rules` があっても同じ）、なければ `syntax` のものです。ソースの中のオプションもこれを使います（`FLAGCD`）。レベルはその製品すべての関数を持ちます。どのレベルにもない名前、たとえば `CONCATENATE` は、IBM と同じく拒否されます。
 
 各レベルが持つもの：
 
@@ -231,7 +231,7 @@ Micro Focus でも同じく、`syntax` にある `MFLEVEL` のレベル（`synta
 
 この本が見つかる前に調べた記録：[evidence.md](../../evidence/micro-focus.md#mf-functions-level-9)。
 
-ほかの方言も同じく、そのマニュアルにある関数だけを認めます（`crates/cobaltite-ir/src/functions.rs` の `functions_of`）。`syntax` の方言名により、ISO ではそのバージョンにもよります。ほかの名前は拒否されます：方言に利用者関数があるもの（2002 以降の ISO、GnuCOBOL）では利用者関数として、そうでなければその方言にない関数として拒否します。
+ほかの方言も同じく、そのマニュアルにある関数だけを認めます（`crates/cobaltite-rules/src/intrinsics.rs` の `functions_of`）。`syntax` の方言名により、ISO ではそのバージョンにもよります。ほかの名前は拒否されます：方言に利用者関数があるもの（2002 以降の ISO、GnuCOBOL）では利用者関数として、そうでなければその方言にない関数として拒否します。
 
 COBOL 85 の 1989 年の追補（ISO 1989:1985/Amd 1）の 42 の関数は、COBOL 2002 の最終委員会原案の 76（`iso/iso-iec-fcd-1989-2001.pdf` の 15.6 から 15.81）から、その附属書 D の項目 77 が新しいとする 34 を除いたものです。COBOL 85 そのものには関数はありません（FIPS PUB 21-2）。方言ごとには次のとおりです：
 
