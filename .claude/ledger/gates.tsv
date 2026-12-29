@@ -389,3 +389,8 @@ time	task	verb	gate	who	what	back to
 2026-12-30 03:07	T0886	submit	code	afde0684d071ea0c8	small: RETURN-CODE of a MF class shared again in the graph and told as unknown (DFL-821), since-join.patch	
 2026-12-30 03:08	T0886	pass	code	a9309021332d35963	since-join.patch PASS	
 2026-12-30 03:08	T0886	submit	unit	afde0684d071ea0c8	small: s4.log: flow_trace 12, graph 86, graph_cases 14; seen again in the join	
+2026-12-30 03:14	T1118	submit	code	ab43c5320f79d2476	small: coverage jacoco takes a phrase's place for its statement, 7b29daf6c	
+2026-12-30 03:15	T0964	submit	code	afa22e902d9fa4208	small: takes_entry takes the first two words, cd6b47fd6, OLC-101	
+2026-12-30 03:15	T1126	submit	design	a56a171227c3a6266	small: late rows 290 to 298	
+2026-12-30 03:15	T1126	return	design	a9f61cc449423208f	small: sentence 'never stops a statement' untrue for WHN-100, 185, 188, 292: named exceptions by the PM's decision, wording only	
+2026-12-30 03:15	T1118	return	code	a717ebf9fa5ba5399	coverage jacoco: text from a copybook inside the statement; one copybook copied twice	

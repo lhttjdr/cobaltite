@@ -20,6 +20,7 @@ batch: 298
 OLDCOPY (UDI031, HRLHLHEXAM06); 32767 + 1 in S9(4) COMP-1 of RM source gives -32768 (URR002, Upgrading to VC for VS 10.0 p. 113), we stop; the results of HRCDRHCDIR8R with 7.7 + 1 (UAR001: 9 8 / 8 8 / 8 7), refused by default today; DE-EDIT"1" (UDI033, HP system-reference-2-35); 9(13) BINARY(5) (UDT046, a community thread: decide whether it counts as evidence, see evidence.md); USQ089 (BKDBDBESQLS028); UDI077 (sources disagree). Execute what is settled by default, with the page in the test; narrow the text of the others. Evidence and program of each: /home/demo/.cobaltite/patches/examples/micro-focus.tsv and the task file of T0950. Try each on the newest build first (T0950 used an older one).
 
 ## Log
+- 2026-12-30 03:15 grammar-engineer: code review round 2 corrected in cd6b47fd6: takes_entry by the first two words of the member before its replacements; OLC-101 with both programs.
 - 2026-12-30 03:02 grammar-engineer: code review 1 and the point of the design corrected in 749849422 (oldcopy298): remedies by what the copybook begins with and by the phrases of the COPY and those around it, rows OLC-099 to 101 (100 and 101 are behind the range of row-ids.md), guide in three languages. Precheck ok.
 - 2026-12-30 02:43 grammar-engineer: slice 1 committed, 39f6cf077 in oldcopy298 (T1163's 2a5dd1862 merged in 0f28c6d80); precheck against main: all 7 steps ok.
 - 2026-12-30 01:43 grammar-engineer: code of slice 1 (OLDCOPY) started from the passed design, on a05e0c86f of T1163.
