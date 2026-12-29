@@ -43,7 +43,7 @@ impl Default for Connections {
 }
 
 /// The name behind AT, as the names of [`Connections`].
-fn at_name(name: &str) -> Name {
+pub(super) fn at_name(name: &str) -> Name {
     Some(connection_name(name)).filter(|n| n != "DEFAULT")
 }
 

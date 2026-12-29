@@ -15737,6 +15737,46 @@ fn cursors_after_disconnect_through_odbc_iij1742952484981_bcj1764777205979_pih17
     }
 }
 
+/// A cursor whose second OPEN failed, which the driver has closed then, is closed by DISCONNECT and CONNECT RESET of its connection as
+/// any other ("all cursors opened for that connection are automatically closed", iij1742952484981 of Enterprise Developer 12.0): CLOSE
+/// is refused as not open (upl1742952514415), and FETCH with ANSI92ENTRY -19519 and 24000 (pih1742952490398).
+#[test]
+fn cursor_whose_second_open_failed_after_disconnect_through_odbc_iij1742952484981_pih1742952490398() {
+    let Some(c) = odbc_connection("cursor_whose_second_open_failed_after_disconnect_through_odbc_iij1742952484981_pih1742952490398") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    for end in ["SQL{DISCONNECT A}", "SQL{SET CONNECTION A} SQL{CONNECT RESET}"] {
+        let begin = format!(
+            "SQL{{DECLARE C1 CURSOR FOR SELECT CAST(:NAME AS INTEGER) AS K}} SQL{{CONNECT USING :CS AS A}} MOVE '1' TO NAME. SQL{{OPEN C1}} DISPLAY SQLCODE.
+            MOVE 'X' TO NAME. SQL{{OPEN C1}} DISPLAY SQLSTATE. SQL{{CONNECT USING :CS AS B}} {end} DISPLAY SQLCODE."
+        );
+        let begun = "+0000000000\n22P02\n+0000000000\n";
+        let (out, result) = odbc_outcome(&toml, &format!("{begin} SQL{{CLOSE C1}} DISPLAY 'AFTER'."), &c);
+        let failed = result.unwrap_err();
+        assert!(out == begun && failed.contains("not supported: CLOSE of the cursor C1, which is not open, as the pages of OpenESQL do not give its SQLCODE"), "{end}: {out}{failed}");
+        let fetched = odbc_directive_outcome("SQL(AUTOCOMMIT ANSI92ENTRY)", &toml, &format!("{begin} SQL{{FETCH C1 INTO :N}} DISPLAY SQLCODE ' ' SQLSTATE."), &c);
+        assert_eq!(fetched, (format!("{begun}-0000019519 24000\n"), Ok(0)), "{end}");
+    }
+}
+
+/// CLOSE and GET NEXT RESULT SET of a cursor whose connection DISCONNECT (iij1742952484981 of Enterprise Developer 12.0) or CONNECT RESET
+/// (bcj1764777205979) ended: it is closed, and no page gives their SQLCODE for a cursor which is not open (upl1742952514415,
+/// qez1742952484255), so they are refused, with ANSI92ENTRY too.
+#[test]
+fn close_and_next_result_set_after_disconnect_through_odbc_iij1742952484981_bcj1764777205979_qez1742952484255() {
+    let Some(c) = odbc_connection("close_and_next_result_set_after_disconnect_through_odbc_iij1742952484981_bcj1764777205979_qez1742952484255") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    for end in ["SQL{DISCONNECT A}", "SQL{DISCONNECT}", "SQL{CONNECT RESET}"] {
+        for (statement, words) in [("CLOSE C1", "CLOSE of the cursor C1, which is not open"), ("GET NEXT RESULT SET FOR C1", "GET NEXT RESULT SET for the cursor C1, which is not open")] {
+            for directive in ["SQL", "SQL(ANSI92ENTRY)"] {
+                let procedure = format!("SQL{{DECLARE C1 CURSOR FOR SELECT 1 AS K}} {A_AND_B} SQL{{SET CONNECTION A}} SQL{{OPEN C1}} {end} DISPLAY SQLCODE. SQL{{{statement}}} DISPLAY 'AFTER'.");
+                let (out, result) = odbc_directive_outcome(directive, &toml, &procedure, &c);
+                let failed = result.unwrap_err();
+                assert!(out == "+0000000000\n" && failed.contains(&format!("not supported: {words}, as the pages of OpenESQL do not give its SQLCODE")), "{directive} {end} {statement}: {out}{failed}");
+            }
+        }
+    }
+}
+
 /// A statement whose connection DISCONNECT ended after its PREPARE is the point USQ131, refused at every level, also after a CONNECT
 /// of the same name (iij1742952484981 of Enterprise Developer 12.0); prepared again it runs.
 #[test]

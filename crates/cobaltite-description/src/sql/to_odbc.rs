@@ -1484,26 +1484,22 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
         }
         // "All cursors opened for that connection are automatically closed" (iij1742952484981), also those WITH HOLD and those which
-        // a COMMIT, a ROLLBACK or the commit of autocommit mode only may have closed. The driver knows their connection until it ends.
-        let at_driver = |(source, name): &(usize, String)| format!("{source} {name}");
-        let db = self.session.odbc.as_deref().expect("it is opened");
-        let theirs: Vec<(usize, String)> = self.session.open.keys().filter(|key| db.cursor_of(&at_driver(key)).is_some_and(|(at, _)| names.contains(&at))).cloned().collect();
+        // a COMMIT, a ROLLBACK or the commit of autocommit mode only may have closed. The session knows their connection, not the
+        // driver, which has closed the cursor already where a second OPEN of it failed. A connection which the driver fails to end
+        // has lost its cursors too (`Odbc::disconnect`); those after it are as they were.
         let mut last = Ok(Called::default());
         for n in &names {
             last = self.odbc().disconnect(n);
+            let ended = Some(super::connections::at_name(n));
+            for o in self.session.open.values_mut().filter(|o| o.connection == ended) {
+                (o.ended_by, o.closed) = (Some(by), true);
+            }
             if last.is_err() {
                 break;
             }
         }
-        for key in theirs {
-            if self.odbc().is_open(&at_driver(&key)) {
-                continue;
-            }
-            if let Some(o) = self.session.open.get_mut(&key) {
-                (o.ended_by, o.closed) = (Some(by), true);
-            }
-        }
         // So are their prepared statements: a use of one is the point USQ131.
+        let at_driver = |(source, name): &(usize, String)| format!("{source} {name}");
         let db = self.session.odbc.as_deref().expect("it is opened");
         let unprepared: Vec<(usize, String)> = self.session.prepared.keys().filter(|key| db.prepared(&at_driver(key)).is_none()).cloned().collect();
         for key in unprepared {
