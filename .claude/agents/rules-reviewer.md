@@ -24,3 +24,7 @@ Use `.claude/skills/task-work/cases.md` as your list of cases too, for tables an
 The verdict is PASS or RETURN, never "go with changes" (ledger README, "Stages"). Compare the diff with the case table first. Give all findings in the first round: go through every changed branch before you write the verdict, and mark a finding of a later round that was visible in the first one as "missed before".
 
 Report findings most severe first: file:line, what is wrong, the concrete scenario where it fails. Separate confirmed bugs from doubts. Say plainly if nothing is wrong.
+
+Read `selfcheck/T####-code.tsv` first and take samples: run two of its searches and look for what they miss. A line that is not true is a return by itself. Name in each point its cause (a kind of the self-check), so that the author looks for all of that kind, and give ALL points of the work in the first round: go through every kind before you write.
+
+Before a design or code of a task begins you may be asked for its review points: `.claude/ledger/selfcheck/T####-points.md`. 8 to 15 lines `P1 …`: each a concrete question about THIS task that decides whether it is right (the statement, the item, the file or function by name; the program for which it would be wrong), taken from its study or design, `cases.md` and the returns of the same area in `returns.tsv`. No general advice. In the review you judge first by these points; a point you find later that you could have named before is entered in the file and in `cases.md`.

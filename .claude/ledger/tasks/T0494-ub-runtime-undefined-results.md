@@ -27,3 +27,4 @@ Left over from T0361 (tasks/T0361-ub-arith-display.md, Result/Open): UAR009-011:
 ## Result
 
 ## Notes for others
+- 2026-12-30 04:24 pm: takes over T0492 (tasks/done/T0492-ub-strict-mode-policy.md): One refusal outside the policy; same work as T0494.

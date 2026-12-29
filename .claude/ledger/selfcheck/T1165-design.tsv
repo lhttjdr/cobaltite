@@ -1,0 +1,32 @@
+# T1165, points P1 to P14 of T1165-points.md
+reader	P4: every use of a host variable goes through one loop over the references below execSQLStatement	crates/cobaltite-semantics/src/pro_cobol.rs:153; PHC-011a to i (block, VAR, EXECUTE IMMEDIATE, PREPARE, USING, FOR, cursor, CONNECT, G.P), PHC-005 indicator, PHC-006, 007 groups: /home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/T1165-logs/tries.log
+reader	P8: which entry a name means: host_candidates, in_copybook_of_copy, generated_qualifiers ask `begin`; the refusal asks `first_in`	crates/cobaltite-semantics/src/resolve.rs:1410 crates/cobaltite-semantics/src/resolve.rs:1450 crates/cobaltite-semantics/src/resolve.rs:1462; PHC-020a to c in both orders, 021, 022: /home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/T1165-logs/tries.log
+reader	P7: native_binaries (COMP5=YES) is as before and asks begins_in_copybook alone	crates/cobaltite-semantics/src/pro_cobol.rs:453; PHC-040 pins today's value as a defect: /home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/T1165-logs/tries.log
+reader	Declare Section: in_declare_section takes the entries between BEGIN and END, partial ones too; refused after it	crates/cobaltite-semantics/src/pro_cobol.rs:17; PHC-010: /home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/T1165-logs/tries.log
+reader	COBSQL has its own answer for pointers, level 88 and the like, by the file in which the entry begins; it only refuses	crates/cobaltite-semantics/src/cobsql.rs:39; named under Known limits of design/procobol-copybooks.md; `:P` with COBSQL: PHC-039 /home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/T1165-logs/tries.log
+reader	P13: check, lint, run, compile and java take Program::refused; found by grep of `copied_at`, `replaced()`, `copybook()` in semantics, lint, graph, ir, java, grammars, interp	apps/cobaltite-cli/tests/source_cases.rs a_host_variable_partly_in_a_copybook_is_told_once_guid_0499c071 (P13: once by each, check --json --for too)
+reader	graph: does not tell the refusal, as with a host variable wholly in a copybook on main; tried with analyze	/home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/T1165-logs/tries.log (--- analyze); said so in design/procobol-copybooks.md
+reader	CICS and DL/I: untouched, as the loop wants an ancestor execSQLStatement	crates/cobaltite-semantics/src/pro_cobol.rs:153
+valid	P1: COPY behind the period of an entry, as the last line of the section, with paragraphs behind the SQL	PHC-030, 035a, 035b: /home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/T1165-logs/tries.log
+valid	P2: level 88 and level 66 alone in a copybook. The 66 was refused on main and runs now: P is whole without it	PHC-036a, 036b: /home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/T1165-logs/tries.log /home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/T1165-logs/main-before.log
+valid	P5: COPY and an entry on one line, REPLACING and an entry on one line, a tab and Shift_JIS before it	PHC-037a to c: /home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/T1165-logs/tries.log
+valid	P6: the entry in a member; one file as member and as copybook	PHC-032a to c, 038: /home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/T1165-logs/tries.log
+valid	P10: OpenESQL, Db2; items in no SQL; an item which redefines a partial one	PHC-034a, b, 031, 033: /home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/T1165-logs/tries.log
+valid	a second entry of the name, qualified, and beside an entry of REPLACING	PHC-021, 022: /home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/T1165-logs/tries.log
+refusal	P3, P11, P12: the one refusal in all forms (OLC-067, 072a to c, 073, PHC-001 to 018, 039, 041, 042), with the place; each written again as the message says, in the program and in a member: runs. Compiled, Java and check of the member form too; only 66 as a host variable (PHC-041) is not supported in Java, with its own words	/home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/T1165-logs/tries.log (--- as the message says)
+refusal	PHC-020: ambiguous, PCB-00224, as before; the remedy of the message, :G.P	PHC-021: /home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/T1165-logs/tries.log
+claim	P9: OLDCOPY has the same message and place without the mark; tree_is_small	OLC-067 to 071 of apps/cobaltite-cli/tests/source_cases.rs; crates/cobaltite-core/src/trees.rs:608
+claim	the parser puts a COPY between two entries beside them, not below one	design/procobol-copybooks.md step 2; PHC-030, 035, 036: /home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/T1165-logs/tries.log
+claim	a word of REPLACING has no replaced() of its own; its place is in the statement	PHC-001, 002 tell the line of the COPY: /home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/T1165-logs/tries.log
+claim	programs with such entries ran before	/home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/T1165-logs/main-before.log : they reach the SQL statement
+claim	P6: 01 P XX X(5) with REPLACE runs as before	design/procobol-copybooks.md Known limits; open point for the PM
+when	only with Pro*COBOL (--sql oracle or COBSQL): without it copies is empty and nothing asks it	crates/cobaltite-semantics/src/lib.rs if options.pro_cobol; PHC-034
+when	dialects MF, IBM, GC alike; Fujitsu has the same code and no row	PHC-014, 015
+when	only a COPY which was done: a missing one is refused as missing	is_applied in CopyStatements::of; copy_left.rs
+when	every version of Pro*COBOL: 8.0.5 to 26 each has the sentence or a stronger one	table of pages in design/procobol-copybooks.md
+question	What has to be declared first: declaration in a copybook, in a nested program	PHC-013
+question	A refusal with a list of causes: one test for each	PHC-001 to 018
+question	A new refusal of something that runs on main: which level lets the user keep it?	none: the page forbids the form (Decisions); the way out is in the guide
+question	A mark, flag or helper changed: list every caller	copied_at had four, all named above; replaces_entry had one
+question	Another page of the vendor may contradict the page cited	README of 8.0.5, 10.1, 11.1 and release notes of 12.1, 12.2: docs/evidence/sql.md#procobol-entry-partly-in-copy
+question	P14: one prefix, a table and a page	PHC, design/cases/procobol-copybooks.tsv, design/procobol-copybooks.md; OLC-072, 073 stay in mf-oldcopy.tsv. The range in row-ids.md is for the PM

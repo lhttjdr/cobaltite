@@ -357,7 +357,12 @@ impl Translator<'_> {
                         }
                         None => ("1".to_string(), self.length_after(0, p, cut)?),
                     };
-                    (Some((from, length)), self.area_of(item, &Place { cut: None, part: None, ..(*p).clone() })?)
+                    let mut area = self.area_of(item, &Place { cut: None, part: None, ..(*p).clone() })?;
+                    // `run` finds how many occurrences there are before the part, which tells its length itself.
+                    if part.as_ref().is_some_and(|part| part.length.is_some()) {
+                        area = format!("Cobol.inUse({area}, {})", self.length_after(0, p, cut)?);
+                    }
+                    (Some((from, length)), area)
                 }
                 (None, _) => (None, self.area_of(item, p)?),
             };

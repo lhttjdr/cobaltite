@@ -2,16 +2,17 @@
 id: T1132
 title: Graph - data flow causes which tests/flow/known.tsv still lists
 short: 数据流图：清单里剩下的缺失
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 4
+actual_min: 128
 owner: runtime-engineer
-worktree: /home/demo/Workspaces/koopa-rs-t1132-uses
-branch: t1132-uses
+worktree: ../koopa-rs-c-t1132-uses
+branch: t1132-uses-code
 depends: [T0880, T1017, T0886]
 claims: []
-progress: 30
+progress: 75
 batch: 298
 ---
 
@@ -35,12 +36,24 @@ apps/cobaltite-cli/tests/flow/known.tsv lists defects of the graph as known: sql
 
 - 2026-12-30 01:10 internal-designer: review 2 corrected, f80191b6a: only the excused side of a pair is replaced, `path` and `named_by` in place of `own` (FLT-037, 040 to 043). Prototype again over all programs: no new finding.
 
+- 2026-12-30 04:15 runtime-engineer: started the code; merging t1132-uses into t1132-uses-code first.
+
+- 2026-12-30 04:22 runtime-engineer: merge committed, dbc994650 (rows of both sides; the row of index-names is FLT-044, as FLT-022 is that of T1138 on main). First draft of semantics, handles.rs, recorder and record in the worktree, not committed, not compiled; the comparison is not begun. Waiting for selfcheck/T1132-points.md, meanwhile the list of readers.
+
+- 2026-12-30 04:23 runtime-engineer: readers listed in selfcheck/T1132-code.tsv (no other place answers these questions; run, compile and Java do not see the new accesses). To try once compiled: a redefinition of a locator, and a group with one, filled only by INTO (DAT003).
+
+- 2026-12-30 05:07 runtime-engineer: code, tests, rows, design pages and guide written; everything run is green but NIST at full size (DB105A, IC233A, IC234A): three questions to the design, see Result. Not committed beyond dbc994650. Progress 75 %: left are the answers, their rows, precheck and the commit.
+
+- 2026-12-30 05:12 runtime-engineer: answers of the design read (~/.cobaltite/patches/T1132/design-answers.md); into the design pages and rows first, then the code.
+
 ## Time
 
 - 2026-12-29 23:43 → 2026-12-29 23:59 task-investigator (study)
 - 2026-12-30 00:00 → 2026-12-30 00:09 feasibility-checker
 - 2026-12-30 00:09 → 2026-12-30 00:49 internal-designer (design; with a pause by the usage limit)
 - 2026-12-30 00:54 → 2026-12-30 01:05 internal-designer (design, round 2)
+- 2026-12-30 04:15 → 2026-12-30 05:07 runtime-engineer (code; 52 min, with waits for the points and the pool)
+- 2026-12-30 05:10 → (open) runtime-engineer (code, answers of the design)
 
 ## Design
 
@@ -86,7 +99,35 @@ flow_trace, reads, graph cases, check_for, and `nist` (report and CD programs, w
 
 ## Result
 
+State: in the worktree, not committed (a full NIST run is red); also as a patch on dbc994650: ~/.cobaltite/patches/T1132/t1132-uses-code-on-dbc994650.patch. Self-check: selfcheck/T1132-code.tsv. Logs: ~/.cobaltite/scratch-moved/T1132/.
+
+### Questions to the design (no rule was widened)
+
+1. IC233A 388 to 314, 316, 341, 389 and IC234A 348 to 349: the write below the CALL is in a USE GLOBAL procedure of the outer program, performed for the READ of the contained one (511 to 211). The graph tells `use-global` at that READ, "no REACHES goes through it" (graph-export README), but "Told" of flow-trace.md does not have the word. Proposal: told, if a statement on `writer_path` or `reader_path` has `use-global` and the next one below is in a program around its own. `use-reporting` is the same for GENERATE and TERMINATE (seen in a trial, in no program of the tests).
+2. DB105A, pairs of the index-name STACK-INDEX, `no-path`: the cause `debugging`. Pairs of index-names are compared only now, and line 3 of known.tsv has the kind `working-storage` alone. Proposal: `working-storage|index` there; same cause, same programs.
+3. One GENERATE or TERMINATE which prints at two entries: the pair from it to itself (`by` on both sides, `no-path`). By the decision "What a statement reads of what it wrote itself is no edge" it is none, but the record does not tell the execution of `by`. In no program of the tests; seen with LINE-COUNTER in a trial. Proposal: the recorder leaves it out, by the execution of the statement in `by`.
+
+### Where the code or a row is not as the design had it (for its review)
+
+- DFL-857: `reach 3:CL<1,2`, not `<2`: a block can end before its INTO (6-6; as DFL-043, 239, 340). DFL-880: the third statement has `linkage-memory` too, G1 being a part of G (T1017, HRLHLHEXAM04). DFL-868, 875: with STOP RUN, else a second call has the value.
+- OpenESQL: "the colon is optional" in DESCRIBE, FETCH, EXECUTE and OPEN (ELF1742952514882, WYI1742952484157, XHP1742952515067, XTH1742952515813, ED 11.0 en), so DA without a colon is of the page there; and `describeOracle` (SELECT LIST FOR, BIND VARIABLES FOR) is a fifth place of an SQLDA. The test describe_cursor_in_check_lint_and_graph of graph.rs has `update` for `any` by the first of these pages.
+- `named_by`: an index-name and the record area of a GLOBAL file have no item and are the same by program and name (undefined-global-read-ibm). RESET: declarative sections are entries of the walk (P7).
+- FLT-022 of this task is FLT-044: T1138 has FLT-022 on main. Range in row-ids.md to be entered.
+- tests/flow/controls has programs for one test each, outside of the comparison of all programs.
+
+### Tests
+
+- flow_trace 31/31; graph 89 (2 ignored: ArcadeDB), graph_cases 28, reads 9, check_for 35, cobaltite-semantics, design_cases, manual_pages, docs_contents: green. three_ways for the programs of the change: green. cargo check of the workspace: no warnings.
+- The other commands of tests-for.py: green, before the last small edits.
+- NIST: the sample is green, the full size is red with the findings of 1 and 2 in all three dialects.
+- Not run: precheck (needs a commit).
+
 ## Notes for others
+
+- three_ways, whole: `differences.tsv: the program is in no test any more: gnucobol.rs::zoned_moves_to_characters#c2654949`. This task does not touch it; 260b00775 (T1126) changed that test. Not tried on the base alone.
+- unlisted.tsv has no lines for SEND, PURGE and ENABLE of a CD (`storage`), only for RECEIVE: seen when such a program is compared.
+- With two reports of which the source names the LINE-COUNTER of one, the comparison takes both for one register, by the name.
+- The new edges of batch 296 in docs/using: T1123, by the decision of 2026-12-29.
 
 - FREE of a locator or SQL-ROWID stays `any`; DESCRIBE TABLE, DESCRIBE PROCEDURE and CALL ... USING DESCRIPTOR are not in the grammar (known limits of design/dataflow.md). No task yet.
 

@@ -3,9 +3,8 @@ id: T0048
 title: "IBM: rest of the record area through pointers, and after a failed READ"
 owner: runtime-engineer
 state: planned
-priority: low
+priority: high
 size:
-estimate_h:
 actual_min: 0
 progress: 0
 started:
@@ -18,6 +17,8 @@ claims:
 evidence: []
 commits: []
 updated: 2026-12-21
+batch: 299
+estimate_h: 4
 ---
 
 ## Brief
@@ -35,3 +36,4 @@ todo.md "Execute more of COBOL": using the rest of the record area after a short
 ## Result
 
 ## Notes for others
+- 2026-12-30 04:24 pm: backlog check: 60 points, next batch: Micro Focus is met too, which the brief does not say; a refusal would stop MF programs which run today, so the policy is a decision.

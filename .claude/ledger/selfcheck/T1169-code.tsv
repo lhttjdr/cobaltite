@@ -1,0 +1,24 @@
+reader	P1, P11: what is a program for run, compile, java and test: one lowering	/home/demo/Workspaces/koopa-rs-t1169-class-control/crates/cobaltite-ir/src/lower.rs (NO_PROGRAM, why_no_program, sentences_alone) ask /home/demo/Workspaces/koopa-rs-t1169-class-control/crates/cobaltite-semantics/src/source_units.rs; grep 'cobaltite_semantics::analyze(' over apps: run.rs, java.rs, main.rs, and the backend; rows STR-229, STR-240
+reader	P11: warnings of run, compile and java for a program which does nothing	/home/demo/Workspaces/koopa-rs-t1169-class-control/apps/cobaltite-cli/src/run.rs warn_as_check, called by run.rs:390 and java.rs:166; row STR-232
+reader	P7: check and lint, text and --json, --for	/home/demo/Workspaces/koopa-rs-t1169-class-control/apps/cobaltite-cli/src/main.rs semantic_of, /home/demo/Workspaces/koopa-rs-t1169-class-control/apps/cobaltite-cli/src/lint.rs:80; rows STR-229, STR-237
+reader	analyze (graph) and the language server with the desktop application	/home/demo/Workspaces/koopa-rs-t1169-class-control/crates/cobaltite-backend/src/semantics.rs told_of_programs, messages; rows STR-229, STR-237, STR-244; gui_texts.rs
+reader	format: asks for no program	/home/demo/Workspaces/koopa-rs-t1169-class-control/apps/cobaltite-cli/src/format.rs; row STR-243
+reader	the lint rule SCP002, missing END PROGRAM, stays: a program with statements runs without the marker	/home/demo/Workspaces/koopa-rs-t1169-class-control/crates/cobaltite-lint/src/rules/scope.rs:76
+reader	export and find of a project list the programs and have no result to tell: not changed	/home/demo/Workspaces/koopa-rs-t1169-class-control/apps/cobaltite-cli/src/project.rs
+reader	P8: what is a copybook: the parser and the files of a project	/home/demo/Workspaces/koopa-rs-t1169-class-control/crates/cobaltite-cobol/src/projects/basic.rs:36, /home/demo/Workspaces/koopa-rs-t1169-class-control/crates/cobaltite-project/src/lib.rs:531; is_copybook in /home/demo/Workspaces/koopa-rs-t1169-class-control/apps/cobaltite-cli/src/reading.rs has the same two tests; row STR-238
+valid	P3, P5: sources which look like the refused ones: STR-218 to STR-221, STR-227, STR-231	~/.cobaltite/scratch-moved/T1169/t10.log (structure_cases, source_units)
+valid	P4: PROGRAM-ID without a Procedure Division: runs, status 0	~/.cobaltite/scratch-moved/T1169/t10.log (STR-222 to STR-226, a_program_which_does_nothing_is_told)
+valid	all 45,715 programs of the tests before and after: 6 differ, each refused before and after, with other words or another place; none which ran is refused	~/.cobaltite/scratch-moved/T1169/base-results.list and ~/.cobaltite/scratch-moved/T1169/t5.list
+refusal	P13: text before a program: HRLHLHPDF101, HRLHLHOOXT04; words in lost_text, at the first word	the remedy as the message says it: STR-218, STR-219, STR-246 (each kind of unit, text with its own header) and the guide, in ~/.cobaltite/scratch-moved/T1169/t10.log
+refusal	a unit without PROGRAM-ID, sentences alone, no program: refused by run before, now with one text in all commands	rows STR-234, STR-237, STR-242
+claim	only the first word is the place, as a unit begins with the space before it	/home/demo/Workspaces/koopa-rs-t1169-class-control/crates/cobaltite-semantics/src/source_units.rs first_word; row STR-235 (7:1), STR-230
+claim	the grammar is not changed	git diff 260b00775 --stat has no .kg file; none in /home/demo/Workspaces/koopa-rs-t1169-class-control/crates/cobaltite-grammars
+claim	P2: the pages and the search	/home/demo/Workspaces/koopa-rs-t1169-class-control/docs/evidence/README.md, "CLASS-CONTROL before the Identification Division"
+claim	the texts of the desktop application in zh and ja	~/.cobaltite/scratch-moved/T1169/gui.log (scripts/texts.mjs run here, as the pool has no npm, where gui_texts.rs skips)
+claim	the guide: every row, message and remedy	/home/demo/Workspaces/koopa-rs-t1169-class-control/apps/cobaltite-cli/tests/guide_source_units.rs, ~/.cobaltite/scratch-moved/T1169/t10.log
+when	P12: optional-procedure-division, Micro Focus alone; rules of Micro Focus which stand in for ACUCOBOL-GT do not count	Rules::stand_in; rows STR-234, STR-235, STR-242 for ten dialects: without it ACU was told a page of Micro Focus (first run)
+when	P10: $SET, comments, REPLACE, $IF, COPY	rows STR-227, STR-230, STR-231; COPY not read: CPL-015, CPL-016
+question	P14: other test programs with such text: none	STR-245
+question	P6: each kind of unit behind the text	STR-213 to STR-217, STR-230 (from a COPY), STR-246
+question	P9: several sources, both orders	STR-239
+question	are new words in the inventory of rule questions	dialect_questions.rs green: the condition is a rule, no question for the dialect
