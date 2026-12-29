@@ -32,6 +32,7 @@ design/cases/reports.tsv, REPORT-001 to REPORT-028, programs in apps/cobaltite-c
 - 14:57-15:11 on i-001a82d76178da5dc: first run green; review point 1 done as rule reports = "ibm" (GC26-3857-3 p. 277), 2 measured (cobc: syntax error, now refused for GC), 3 in the guide. cf5ac4956: precheck ok, table_cases, file_cases, interp and java reports, cobaltite-rules whole, NIST RW101A-RW104A for GC, IBM, ISO1985 (4/4, 40 passed each).
 
 - 15:11 on: second commit, order of the PM (IBM p. 274; tests-for.py). SC26-4301-03 found at spc-systems.com and put into reference/: it is later than GC26-3857-3 and decides. It corrects cf5ac4956 for IBM: without a DETAIL the SUM is added, and an item which is no SOURCE is added once by GENERATE of a report with several DETAILs. Not compiled. Patch: ~/.cobaltite/patches/batch296/t1130-2.patch
+- 2026-12-29 16:06 main 71a5ff7b3 taken in, uncommitted, **not compiled, not run**. cf5ac4956 and b4f5a7d1d. table_cases.txt and docs/evidence/README.md conflicted: both sides. Patch: ~/.cobaltite/patches/batch296/t1130-on-main.patch, tests: ~/.cobaltite/patches/batch296/t1130-on-main-tests.txt, and hashes.tsv, NIST RW101A to RW104A.
 
 ## Time
 

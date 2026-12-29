@@ -2,6 +2,7 @@
 id: T0921
 title: Micro Focus - USE ON INPUT/OUTPUT/I-O/EXTEND, WRITE ADVANCING of line sequential files, status of OPEN OUTPUT of a folder, compiled RELATIVE KEY without VALUE
 short: MF 文件声明部分与写入
+batch: 296
 state: blocked
 priority: high
 owner: runtime-engineer
@@ -245,3 +246,7 @@ T0990: RETURN
 **On a machine:** regenerate `Unspecified.java` (it lacks UFI057 to 059; `KeyedFile` asks for UFI059), then run `file_cases`, `two_runs`, `run_records`, `unspecified_files`, `design_cases` and `manual_pages`.
 
 **Proposed line for `cases.md`:** "A flag set from the program's own description, while the run uses the description recorded in the file (NOKEYCHECK, EXTERNAL): test a program whose description lacks the clause."
+
+### 2026-12-29 16:07
+
+On main for batch 296, not compiled: see the last entry of T0990.

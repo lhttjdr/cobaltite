@@ -2,7 +2,8 @@
 id: T0886
 title: CALL - same name twice, parameter that redefines another, RETURN-CODE of a contained program; ENTRY USING, CHAIN, SET TO FALSE
 short: CALL 同名参数、CHAIN
-state: running
+batch: 297
+state: planned
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0886-call-same-names
@@ -89,3 +90,4 @@ Written before the code; expected results from the pages. All rows in run, compi
 ## Added by the review of T0869
 
 Defect 10 is a defect (review B). Rows 009 010 103 105 109 145 146 147 are allowed by the pages. The callee that reads RETURN-CODE as argument (review F).
+- 2026-12-29 16:55 pm: no code yet; after T0885 is in main.

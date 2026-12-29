@@ -14,7 +14,7 @@ claims: [crates/cobaltite-ir screens, runtime screens, docs/using/screens.md]
 progress: 100
 batch: 296
 commits: [0d2555c09]
-updated: 2026-12-29 13:52
+updated: 2026-12-29 16:06
 ---
 
 ## Brief
@@ -36,6 +36,7 @@ TIME-OUT AFTER of ACCEPT; docs/using/screens.md says not yet. Evidence and expec
 - 2026-12-29 11:33 Return worked in, one commit of T0988 and T0991: fa5b72cb1 on 0c0a57342 (branch t0988-t0991). NOT compiled since 11:22 (java and what is behind it never), no test run; precheck text rc=0. Runs: see T0988.
 
 - 2026-12-29 11:58 Moved onto batch294 with T0988: e600f23b1. NOT compiled, no test run. Run: see T0988.
+- 2026-12-29 16:06 main 71a5ff7b3 taken in, uncommitted, **not compiled, not run**. Tree ../koopa-rs-t0988-on-b294 (T0988, T0991, MFS-148). 10 files conflicted: lists, registry (URR065-067 and URR069) and docs the union; currency rows are ours, as Java does them, so the lines "not yet" of main and the row of not_yet.tsv are gone; texts.rs has DE-EDIT"1" of main and `codes()`. Patch: ~/.cobaltite/patches/batch296/t0988-t0991-mfs148-on-main.patch, tests: ~/.cobaltite/patches/batch296/t0988-t0991-mfs148-on-main-tests.txt.
 
 ## Time
 

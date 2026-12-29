@@ -7,13 +7,13 @@ priority: high
 size: S
 estimate_h: 3
 owner: procobol-engineer
-worktree: ../koopa-rs-six
-branch: t0907-to-t0665-296-wip (00f9fc7ac)
+worktree: ../koopa-rs-six-296
+branch: none (staged on the merged SQL tree, base 71a5ff7b3; before: t0907-to-t0665-296-wip)
 depends: [T0883, T0933]
 claims: [crates/cobaltite-interp sql descriptors, CobolSql.java]
 progress: 95
 batch: 296
-actual_min: 24
+actual_min: 25
 ---
 
 ## Brief
@@ -39,8 +39,10 @@ Pages: Developer's Guide 26, 10.4.1, 10.4.2, 10.6.4; Programmer's Guide 10.2, 10
 - 2026-12-29 12:42: in one tree with the others, commits 6a82eb72e, 0b7d5ad63 in t0907-to-t0665-295, on a snapshot of koopa-rs-t0971-check. Not compiled, no test ran: waits for the first SQL tree. Review: the Java refusal of REF of a section parameter has its test in run and Java, PST-400, the guide and design.
 
 - 2026-12-29 12:25 Committed c4003ac89. Patches: ~/.cobaltite/patches/batch295/t1007-t0627-t0665/. Not compiled in Rust, no test run: javac without errors, rustfmt as a parse check, `precheck.py text 569d9b11d` clean. Waits for a machine; commands in T1007.
+- 2026-12-29 16:09 On the merged SQL tree of batch 296 (tree afa47f539 on 71a5ff7b3): staged in ../koopa-rs-six-296 (tree da0a60a3c), not committed, not compiled. Two conflicts settled as the union (calls.rs, unspecified-inventory.tsv). Patch and tests.txt: ~/.cobaltite/patches/batch296/t0907-to-t0665/.
 
 ## Time
+- 2026-12-29 16:02 → 16:09 procobol-engineer (the six on the merged SQL tree, about 1 min for each)
 - 2026-12-29 14:52 → 14:55 procobol-engineer (rebase of the six, about 1 min for each)
 - 2026-12-29 12:40 → 13:18 procobol-engineer (compile and tests of the six, about 6 min for each)
 - 2026-12-29 12:27 → 12:42 procobol-engineer (the join of the six, about 3 min for each)
@@ -60,21 +62,21 @@ At the join: 1181c6cf5 has the rows PST-380 to 359 in design/cases/rules-to-code
 For T1007, T0627 and T0665; after step 1 to 4 of T0907, in the same tree (one compile, one Oracle run for all six: the whole suites of step 4 of T0907 and the third command of step 4 here are the same, run it once); M is the machine, one run at a time in the worktree.
 
 1. Compile, no warnings:
-/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh M /home/demo/Workspaces/koopa-rs-six 'cargo check --locked --workspace --tests'
+/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh M /home/demo/Workspaces/koopa-rs-six-296 'cargo check --locked --workspace --tests'
 2. The tests of the three:
-/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh M /home/demo/Workspaces/koopa-rs-six 'KOOPA_JAVA=$HOME/koopa cargo test --locked --no-fail-fast -p cobaltite-core -p cobaltite-grammars -p cobaltite-runtime -p cobaltite-parser -p cobaltite-semantics -p cobaltite-ir -p cobaltite-graph -p cobaltite-description'
-/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh M /home/demo/Workspaces/koopa-rs-six 'cargo test --locked --no-fail-fast -p cobaltite-interp'
-/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh M /home/demo/Workspaces/koopa-rs-six 'cargo test --locked --no-fail-fast -p cobaltite-java --test sql'
-/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh M /home/demo/Workspaces/koopa-rs-six 'cargo test --locked --no-fail-fast -p cobaltite-cli --test compile --test graph --test json --test lint'
-/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh M /home/demo/Workspaces/koopa-rs-six 'cargo test --locked -p cobaltite-rules --test manual_pages'
+/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh M /home/demo/Workspaces/koopa-rs-six-296 'KOOPA_JAVA=$HOME/koopa cargo test --locked --no-fail-fast -p cobaltite-core -p cobaltite-grammars -p cobaltite-runtime -p cobaltite-parser -p cobaltite-semantics -p cobaltite-ir -p cobaltite-graph -p cobaltite-description'
+/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh M /home/demo/Workspaces/koopa-rs-six-296 'cargo test --locked --no-fail-fast -p cobaltite-interp'
+/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh M /home/demo/Workspaces/koopa-rs-six-296 'cargo test --locked --no-fail-fast -p cobaltite-java --test sql'
+/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh M /home/demo/Workspaces/koopa-rs-six-296 'cargo test --locked --no-fail-fast -p cobaltite-cli --test compile --test graph --test json --test lint'
+/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh M /home/demo/Workspaces/koopa-rs-six-296 'cargo test --locked -p cobaltite-rules --test manual_pages'
    Red on the base already: `returning_into_descriptor_10_17_10_18` (interp and java sql).
 3. Grammar (SQL.kg, T0627):
-/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh M /home/demo/Workspaces/koopa-rs-six 'KOOPA_JAVA=$HOME/koopa COBALTITE_GOLDEN=full cargo test --locked --release --no-fail-fast -p cobaltite-cli --test golden'
-/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh M /home/demo/Workspaces/koopa-rs-six 'COBALTITE_WRITE_OVERVIEW=1 cargo test --locked -p cobaltite-parser --test diagrams syntax_diagram_overview' (then copy docs/(zh/|ja/)dialects/syntax-diagrams back and commit what changed)
+/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh M /home/demo/Workspaces/koopa-rs-six-296 'KOOPA_JAVA=$HOME/koopa COBALTITE_GOLDEN=full cargo test --locked --release --no-fail-fast -p cobaltite-cli --test golden'
+/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh M /home/demo/Workspaces/koopa-rs-six-296 'COBALTITE_WRITE_OVERVIEW=1 cargo test --locked -p cobaltite-parser --test diagrams syntax_diagram_overview' (then copy docs/(zh/|ja/)dialects/syntax-diagrams back and commit what changed)
 4. Oracle, after /run/oracle-ready:
-/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh M /home/demo/Workspaces/koopa-rs-six 'export LD_LIBRARY_PATH=$HOME/oracle/instantclient; COBALTITE_ORACLE_KEEP=1 COBALTITE_ORACLE_SUITES=oracle bash tools/oracle-test.sh _t0627'
-/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh M /home/demo/Workspaces/koopa-rs-six 'export LD_LIBRARY_PATH=$HOME/oracle/instantclient; COBALTITE_ORACLE_KEEP=1 COBALTITE_ORACLE_SUITES=oracle bash tools/oracle-test.sh statements_of_pro_cobol'
-/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh M /home/demo/Workspaces/koopa-rs-six 'export LD_LIBRARY_PATH=$HOME/oracle/instantclient; COBALTITE_ORACLE_KEEP=1 COBALTITE_ORACLE_JA16SJIS=start COBALTITE_ORACLE_SUITES="oracle sjis settings" bash tools/oracle-test.sh --no-fail-fast'
+/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh M /home/demo/Workspaces/koopa-rs-six-296 'export LD_LIBRARY_PATH=$HOME/oracle/instantclient; COBALTITE_ORACLE_KEEP=1 COBALTITE_ORACLE_SUITES=oracle bash tools/oracle-test.sh _t0627'
+/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh M /home/demo/Workspaces/koopa-rs-six-296 'export LD_LIBRARY_PATH=$HOME/oracle/instantclient; COBALTITE_ORACLE_KEEP=1 COBALTITE_ORACLE_SUITES=oracle bash tools/oracle-test.sh statements_of_pro_cobol'
+/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh M /home/demo/Workspaces/koopa-rs-six-296 'export LD_LIBRARY_PATH=$HOME/oracle/instantclient; COBALTITE_ORACLE_KEEP=1 COBALTITE_ORACLE_JA16SJIS=start COBALTITE_ORACLE_SUITES="oracle sjis settings" bash tools/oracle-test.sh --no-fail-fast'
 5. To measure with it: whether Java has a ROWID after INSERT ... SET. `CobolDatabase.wantsGeneratedKeys` asks for keys only for VALUES.
 
 ## Notes for others

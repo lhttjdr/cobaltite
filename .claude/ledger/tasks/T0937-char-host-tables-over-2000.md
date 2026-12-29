@@ -2,6 +2,7 @@
 id: T0937
 title: Pro*COBOL - host tables bound as CHAR over 2000 characters come short where the sets differ
 short: CHAR 宿主表超 2000 字符
+batch: 296
 state: blocked
 priority: high
 size: M
@@ -10,9 +11,9 @@ owner: procobol-engineer
 depends: [T0906]
 claims: []
 progress: 95
-worktree: ../koopa-rs-six
-branch: t0907-to-t0665-296-wip (00f9fc7ac)
-actual_min: 24
+worktree: ../koopa-rs-six-296
+branch: none (staged on the merged SQL tree, base 71a5ff7b3; before: t0907-to-t0665-296-wip)
+actual_min: 25
 updated: 2026-12-29
 ---
 
@@ -21,6 +22,7 @@ updated: 2026-12-29
 Possible silent wrong result, seen by T0906: a host table of `EXEC SQL VAR ... IS STRING/CHARZ` over 2000 characters, with NLS_LANG in another set than the database and `plsql = "database"`; Oracle Free gave LENGTH 2976 for 3000 characters. Find the page (OCI, bind of CHAR in PL/SQL, the 2000 bytes of CHAR), measure at both databases, for scalars and tables, CHARF, CHARZ and STRING, SQL statements and blocks; then the right value or a refusal before the block runs, alike in run, compiled and Java.
 
 ## Time
+- 2026-12-29 16:02 → 16:09 procobol-engineer (the six on the merged SQL tree, about 1 min for each)
 - 2026-12-29 14:52 → 14:55 procobol-engineer (rebase of the six, about 1 min for each)
 - 2026-12-29 12:40 → 13:18 procobol-engineer (compile and tests of the six, about 6 min for each)
 - 2026-12-29 12:27 → 12:42 procobol-engineer (the join of the six, about 3 min for each)
@@ -31,6 +33,7 @@ Possible silent wrong result, seen by T0906: a host table of `EXEC SQL VAR ... I
 - 2026-12-29 13:18: compiles without warnings, also with the feature oracle; corrections in 40b15461a. Without a database: rules, parser, semantics, golden full, plsql, unspecified, graph and json (names with sql, password), compile (REF DATA) green; interp sql 422/426, java sql 458/462, description 98/99, compile examples_of_openesql red: all of the base, corrected uncommitted in koopa-rs-t0971-check. No Oracle run yet: after the rebase.
 - 2026-12-29 12:42: in one tree with the others, commits 51fbaf3f5, bf5c93bd9 in t0907-to-t0665-295, on a snapshot of koopa-rs-t0971-check. Not compiled, no test ran: waits for the first SQL tree.
 - 2026-12-29 11:42 Code, Java, tests, tables, guide and evidence written; not compiled in Rust (javac without errors, precheck text ok): waits for a machine. Patch ~/.cobaltite/patches/batch295/t0937-t0908/0002-*.patch, on 1deb5a6a5.
+- 2026-12-29 16:09 On the merged SQL tree of batch 296 (tree afa47f539 on 71a5ff7b3): staged in ../koopa-rs-six-296 (tree da0a60a3c), not committed, not compiled. Two conflicts settled as the union (calls.rs, unspecified-inventory.tsv). Patch and tests.txt: ~/.cobaltite/patches/batch296/t0907-to-t0665/.
 
 ## Result
 A host table of STRING, VARCHAR and LONG VARCHAR goes as a PL/SQL table of VARCHAR2 (Table 6-1), PLB-072 and 073. Where the block does not compile so, it goes again with a table of CHAR, so that a program with a parameter TABLE OF CHAR still runs (PLB-074); the error is that of the first (PLB-075). An element of a table of CHAR which Oracle gives too small a LENGTH is refused before the block (PLB-076). The research rows PLB-040 to 048 of 7f4556d9d are answered by these; PLB-049 is right up to 8001 bytes and refused above.

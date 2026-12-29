@@ -7,8 +7,8 @@ priority: high
 size: S
 estimate_h: 3
 owner: runtime-engineer
-worktree: /home/demo/Workspaces/koopa-rs-t1046-joined
-branch: t1046-joined
+worktree: /home/demo/Workspaces/koopa-rs-strings-296
+branch: strings-296
 depends: []
 claims: [crates/cobaltite-ir, crates/cobaltite-interp, crates/cobaltite-llvm]
 progress: 90
@@ -219,3 +219,5 @@ Notes, not holding
 
 Proposed line for `cases.md`
 "A rule for numbers with decimals: also integers whose quotient has decimals (`K / 2 * 2`), and a value which rounds to an integer only in the message."
+
+2026-12-29 16:03 Brought onto main 71a5ff7b3 in koopa-rs-strings-296, staged, not committed, nothing compiled. Patch `~/.cobaltite/patches/batch296/strings-tree-on-71a5ff7b3.patch` replaces strings-tree.patch. Our cases CTL-200 to 217 are now CTL-320 to 337 (main has 200 to 300), our PROBE69 is PROBE70. To run: `~/.cobaltite/scratch-moved/t1086/run4.sh` (writes hashes.tsv and Unspecified.java anew), then golden full, NIST and what `tools/dev/tests-for.py main` names.

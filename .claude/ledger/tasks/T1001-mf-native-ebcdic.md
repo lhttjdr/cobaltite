@@ -12,7 +12,7 @@ branch:
 depends: [T0993]
 claims: [comparisons, SORT, functions of cobaltite-ir, runtime, java]
 progress: 25
-batch: 296
+batch: 297
 ---
 
 ## Brief

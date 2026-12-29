@@ -2,16 +2,17 @@
 id: T0908
 title: Pro*COBOL - PIC X(32767) with PICX=VARCHAR2 gives ORA-06502 for its last bytes
 short: 最长字符变量的末尾字节
+batch: 296
 state: blocked
 priority: high
 owner: procobol-engineer
-worktree: ../koopa-rs-six
-branch: t0907-to-t0665-296-wip (00f9fc7ac)
+worktree: ../koopa-rs-six-296
+branch: none (staged on the merged SQL tree, base 71a5ff7b3; before: t0907-to-t0665-296-wip)
 depends: [T0659, T0906]
 claims: []
 size: S
 estimate_h: 1
-actual_min: 24
+actual_min: 25
 progress: 95
 updated: 2026-12-29
 ---
@@ -23,6 +24,7 @@ Open point 1 of T0659 (its Result): PIC X(32767) with PICX=VARCHAR2 and NLS_LANG
 ## Cases
 
 ## Time
+- 2026-12-29 16:02 → 16:09 procobol-engineer (the six on the merged SQL tree, about 1 min for each)
 - 2026-12-29 14:52 → 14:55 procobol-engineer (rebase of the six, about 1 min for each)
 - 2026-12-29 12:40 → 13:18 procobol-engineer (compile and tests of the six, about 6 min for each)
 - 2026-12-29 12:27 → 12:42 procobol-engineer (the join of the six, about 3 min for each)
@@ -33,6 +35,7 @@ Open point 1 of T0659 (its Result): PIC X(32767) with PICX=VARCHAR2 and NLS_LANG
 - 2026-12-29 13:18: compiles without warnings, also with the feature oracle; corrections in 40b15461a. Without a database: rules, parser, semantics, golden full, plsql, unspecified, graph and json (names with sql, password), compile (REF DATA) green; interp sql 422/426, java sql 458/462, description 98/99, compile examples_of_openesql red: all of the base, corrected uncommitted in koopa-rs-t0971-check. No Oracle run yet: after the rebase.
 - 2026-12-29 12:42: in one tree with the others, commits 8858d8b2f, 44afccc21 in t0907-to-t0665-295, on a snapshot of koopa-rs-t0971-check. Not compiled, no test ran: waits for the first SQL tree.
 - 2026-12-29 11:42 Code, Java, tests, tables, guide and evidence written; not compiled in Rust (javac without errors, precheck text ok): waits for a machine. Patch ~/.cobaltite/patches/batch295/t0937-t0908/0001-*.patch, on 1deb5a6a5.
+- 2026-12-29 16:09 On the merged SQL tree of batch 296 (tree afa47f539 on 71a5ff7b3): staged in ../koopa-rs-six-296 (tree da0a60a3c), not committed, not compiled. Two conflicts settled as the union (calls.rs, unspecified-inventory.tsv). Patch and tests.txt: ~/.cobaltite/patches/batch296/t0907-to-t0665/.
 
 ## Result
 A text of a block and an element of a host table are bound in bytes: 32765 to 32767 bytes come whole, in run, compiled programs, the interpreter and Java (PLB-011, 012, 070). Java refuses an element of exactly 32767 bytes, as its driver takes 32766; where the block gave it, its changes are undone (PLB-071). The research rows PLB-060 to 065 and 069 of f2db7e0dd become ok with it; 063, 066 to 068 are unchanged.

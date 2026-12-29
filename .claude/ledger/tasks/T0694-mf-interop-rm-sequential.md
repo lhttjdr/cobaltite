@@ -2,6 +2,7 @@
 id: T0694
 title: Micro Focus - INTEROP=RM for fixed and line sequential files (split c)
 short: INTEROP=RM
+batch: 296
 state: ready-to-merge
 commits: [79cb532f3]
 priority: high

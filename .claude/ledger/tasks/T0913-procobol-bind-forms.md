@@ -2,7 +2,8 @@
 id: T0913
 title: Pro*COBOL - groups, indicators and FOR in statements; forms accepted or refused wrongly
 short: Pro*COBOL 变量写法
-state: blocked
+batch: 297
+state: planned
 priority: high
 owner: procobol-engineer
 worktree: ../koopa-rs-t0913
@@ -108,3 +109,4 @@ To run at Oracle, in the one run of T0912 ("To run"): the suite `oracle` with th
 - 2026-12-29 12:20 pm: case table reviewed, usable after points 1 to 4: `~/.cobaltite/patches/batch295/t0913/table-review.md`. Decided: FOR with a literal accepted with a warning naming 7-13; EXECUTE/OPEN USING :G kept (row says inferred); FOR of 0 = no row, stop at the look, registered point as proposed there.
 
 - 2026-12-29 12:29 pm: from T0934: FOR n with RETURNING into a descriptor belongs here.
+- 2026-12-29 16:55 pm: only the case table is written; code after 296.

@@ -2,7 +2,8 @@
 id: T0885
 title: CALL - valid code refused: parameters in WORKING-STORAGE, COMMON programs, PROGRAM-ID AS, ADDRESS OF, OMITTED, ENTRY
 short: CALL 正确写法被拒绝
-state: blocked
+batch: 296
+state: running
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0885-call-refused
@@ -212,3 +213,4 @@ Uncommitted in the worktree, on top of b7c16292f. Not compiled, not tested.
 6. Rows 392, 393 and 403 to 409 have `yes` for Java. 390, 391 and 416 keep `no`: refused before the run in all three.
 
 To run: check, clippy; call_cases, check_for, json, guide_program_names; all of cobaltite-java, cobaltite-interp, cobaltite-ir, cobaltite-runtime, cobaltite-semantics; compile and graph of the CLI; precheck.
+- 2026-12-29 16:52 pm: overlooked since batch 293 (written, never compiled); goes onto the joined tree of 296 as patch 26.

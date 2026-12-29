@@ -2,7 +2,8 @@
 id: T0870
 title: Audit of finished work - host variables, indicators, arrays and SQLCA of Pro*COBOL
 short: 补查：宿主变量
-state: running
+batch: 296
+state: ready-to-merge
 worktree: ../koopa-rs-t0870-audit-hostvars
 branch: t0870-audit-hostvars
 priority: high
@@ -10,7 +11,7 @@ owner: procobol-engineer
 size: M
 estimate_h: 2.0
 actual_min: 71
-progress: 90
+progress: 95
 depends: []
 claims: [design/cases/procobol-host-variables.tsv, apps/cobaltite-cli/tests/oracle/host*.cbl, crates/cobaltite-interp/tests/sql/cases.rs, apps/cobaltite-cli/tests/input.rs]
 commits: [fbb54e27a, ab2f0d1a5]
@@ -207,4 +208,4 @@ D. Other rows:
 13. PHV049 "the number stays": 4-18 says indeterminate; the test shows only the indicators. 14. PHV054: 5-11 indeterminate. 15. PHV051: 4-19 says this DELETE is an error at run time, the test expects 1403: tell the conflict and the measurement. 16. PHV159: blanks stripped is on 4-30, against 4-23; an all-blank value has no row. 17. PHV134: the source is the readme of 8.0.5 (w28.htm). 18. PHV128 (DELETE not tested), PHV063 (exactly one row not tested). 19. PHV158: state against its columns. 20. PHV017: 4-8 settles 6 characters; only narrower is refused. 21. PHV060, 161, 022: no search record; FOR 0 has no code.
 E. Method: 22. "through OCI" (22 rows): probe and output with the file. 23. A `defect` row that holds must fail a test; design page missing.
 F. Cases without a row, for T0911 first: error in a row of the second FETCH (SQLERRD(3) running total, 7-6, 8-6); SQLWARN2 at FETCH, GROUP BY into tables, INSERT ... SELECT; SQLSTATE beside each (01003, 22003, 22012, Table 8-4); too large a number in row 2 of a table; R8 with FETCH, method 3, groups, tables; S9 with ORDER BY or an aggregate.
-
+- 2026-12-29 16:55 pm: audit finished; its table is in the joined tree of 296.

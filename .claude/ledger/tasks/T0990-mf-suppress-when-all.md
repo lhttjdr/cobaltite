@@ -190,3 +190,12 @@ T1104: does it carry a changed result without a point?
 **Checked, no fault:** the new scale is applied before the digits are cut to the item, and the IBM path is unchanged. Run, compiled and Java ask the same rule. I found no caller left with the old signature. The guide says the same in en, zh and ja.
 
 **Proposed line for cases.md:** "A page that names two models for one rule (IBM and the standard): compare what we have for each of them in the case at hand. If they differ, the page does not settle it."
+
+### 2026-12-29 16:07, on main for batch 296 (no build)
+
+T0990, T1104 and T0669 on main e7eb9f5c9, after T1129 and the merge of T1120 (`joined-296-on-main-71a5ff7b3.patch`): `~/.cobaltite/patches/batch296/``files-t0990-t1104-t0669-after-t1129-and-joined-296.patch` (106 files), tag `keep-files-296-merged`. The three patches in this order apply cleanly, and the result is the tree which was checked. **Not compiled.** Text precheck 0, syntax of the changed Rust files 0 errors, no case id twice, no case lost.
+
+- T0921 and SORT/USE: the version of T1120 stands whole; the one of the old joined tree (`keep-join-files-296`) is dropped.
+- Case lists and tables: merged by id. The words of the refusal in FILES-209 are those of `MF` (`WRITE AFTER ADVANCING for the file`); T1120 had those of the other dialects.
+- `USE AFTER ERROR` in execution.md (en, zh, ja) and design/files.md: "not yet for the other dialects" contradicted `sort_performs_use`; now every dialect but GnuCOBOL.
+- First on a machine: `M=<machine> bash ~/.cobaltite/scratch-moved/join/gen.sh`, which writes Unspecified.java and options_dump/hashes.tsv anew. Until then their two tests are red. Then `~/.cobaltite/patches/batch296/``files-t0990-t1104-t0669-tests.txt`.

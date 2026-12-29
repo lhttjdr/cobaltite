@@ -12,7 +12,7 @@ branch: t1063-295 (on 22171cf94, uncommitted)
 depends: [T0917]
 claims: [crates/cobaltite-semantics (rules of data descriptions)]
 progress: 0
-batch: 296
+batch: 297
 ---
 
 ## Brief

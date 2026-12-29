@@ -99,6 +99,7 @@ Since 2026-12-22 `.claude/` is in git (agents, rules, ledger), except `settings.
 
 - In work (`running` + `review` + `blocked` with code written) at most 40 tasks. Above it nobody starts new code or a new audit; agents finish, compile, commit. `new-task.py` refuses above the limit.
 - Every finding gets its severity and a decision, now or later, from the PM in the turn its report arrives. A line in a list is not a decision (user, 2026-12-29).
+- Before a batch is joined, and once a day: `python3 -I batch-check.py <batch>` names tasks in work which no list has.
 - Priority is computed, not felt: five marks (consequence, met again, reach, grows if left, goal), points 0 to 100, order by `score.py`. Rule and thresholds: `priority.md`; marks with their ground: `scores.tsv`. In `found.md`: A = 75 and more (now), B = 55 to 74 (next batch), C = below (may wait, with the reason).
 - Look before marking: `grep` the place and the cause in `returns.tsv`, `found.md` and the task files.
 - A common cause is corrected once at its place, not at each symptom; the tasks it causes are joined to it. Work that would meet it waits for it.

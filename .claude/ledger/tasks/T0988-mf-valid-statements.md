@@ -14,7 +14,7 @@ claims: [crates/cobaltite-ir statements, Cobol.kg]
 progress: 100
 batch: 296
 commits: [0d2555c09]
-updated: 2026-12-29 14:38
+updated: 2026-12-29 16:06
 ---
 
 ## Brief
@@ -58,6 +58,7 @@ EXIT PROGRAM RETURNING a pointer (HRLHLHEXAM04), EXHIBIT NAMED, also qualified (
 - 2026-12-29 11:33 Return worked in, one commit of T0988 and T0991: fa5b72cb1 on 0c0a57342 (branch t0988-t0991). NOT compiled since 11:22 (java and what is behind it never), no test run; precheck text rc=0. UDT066 has the level unguaranteed (bytes) and marks layout/graph as assumed; UCA050 quotes both MOVE rules; docs/using/exhibit.md with guide_exhibit.rs; constant of level 78 as its literal. To run: `cargo check --locked --workspace --tests`; interp (mf_statements, currency_signs, micro_focus, micro_focus_dialects, screens_time_out, unspecified_screens, screens, screens_gnucobol); java (mf_statements, micro_focus, unspecified); semantics, runtime, console, description, parser, rules; cli (compile, mf_outdd, check_for, graph_cases, guide_exhibit); golden full; diagram overview; precheck. Merge with the tip of batch294 (569d9b11d) had 13 conflicts in a trial.
 
 - 2026-12-29 11:58 Moved onto batch294 (569d9b11d) after the PASS by reading: one commit of T0988 and T0991, e600f23b1, in place of fa5b72cb1. 13 conflicts, both sides kept; the zeros for other characters of `texts_as_integers` went from the removed function into currency.rs `numeric_editing`. NOT compiled, no test run; precheck text rc=0. The one common run: `bash ~/.cobaltite/patches/T0988-common-run.sh <machine>`; it prints the regenerated overview as a patch between OVERVIEW-PATCH-BEGIN and END, to be applied and committed.
+- 2026-12-29 16:06 main 71a5ff7b3 taken in, uncommitted, **not compiled, not run**. Tree ../koopa-rs-t0988-on-b294 (T0988, T0991, MFS-148). 10 files conflicted: lists, registry (URR065-067 and URR069) and docs the union; currency rows are ours, as Java does them, so the lines "not yet" of main and the row of not_yet.tsv are gone; texts.rs has DE-EDIT"1" of main and `codes()`. Patch: ~/.cobaltite/patches/batch296/t0988-t0991-mfs148-on-main.patch, tests: ~/.cobaltite/patches/batch296/t0988-t0991-mfs148-on-main-tests.txt.
 
 ## Time
 

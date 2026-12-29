@@ -6,11 +6,12 @@ owner: procobol-engineer
 priority: high
 size: S
 estimate_h: 0.6
-actual_min: 25
+actual_min: 26
 progress: 95
+batch: 296
 state: blocked
-worktree: ../koopa-rs-six
-branch: t0907-to-t0665-296-wip (00f9fc7ac)
+worktree: ../koopa-rs-six-296
+branch: none (staged on the merged SQL tree, base 71a5ff7b3; before: t0907-to-t0665-296-wip)
 depends: T0622
 claims: crates/cobaltite-grammars/kg/SQL.kg (insertStatement), crates/cobaltite-parser/tests/sql_insert.rs
 ---
@@ -20,6 +21,7 @@ claims: crates/cobaltite-grammars/kg/SQL.kg (insertStatement), crates/cobaltite-
 Seen in T0622: these forms of INSERT are not in the grammar and were not looked into. Find from which version they exist and whether Pro*COBOL's own manual allows them in static SQL (its precompiler grammar may be older than the server), then add them by version or refuse with the page. Medium: only the newest database has them.
 
 ## Time
+- 2026-12-29 16:02 → 16:09 procobol-engineer (the six on the merged SQL tree, about 1 min for each)
 - 2026-12-29 14:52 → 14:55 procobol-engineer (rebase of the six, about 1 min for each)
 - 2026-12-29 12:40 → 13:18 procobol-engineer (compile and tests of the six, about 6 min for each)
 - 2026-12-29 12:27 → 12:42 procobol-engineer (the join of the six, about 3 min for each)
@@ -45,6 +47,7 @@ Pages: SQL Language Reference 23ai, INSERT, chapter 18, pages 70 (diagrams), 78,
 - 2026-12-29 12:42: in one tree with the others, commits 33e215a75, 0b7d5ad63 in t0907-to-t0665-295, on a snapshot of koopa-rs-t0971-check. Not compiled, no test ran: waits for the first SQL tree. The message of INSERT without Pro*COBOL is "not supported yet without Pro*COBOL"; GRANT and REVOKE of the SQL Language Reference 26 are read (PST-399).
 
 - 2026-12-26 03:34 pm: created from the T0622 report.
+- 2026-12-29 16:09 On the merged SQL tree of batch 296 (tree afa47f539 on 71a5ff7b3): staged in ../koopa-rs-six-296 (tree da0a60a3c), not committed, not compiled. Two conflicts settled as the union (calls.rs, unspecified-inventory.tsv). Patch and tests.txt: ~/.cobaltite/patches/batch296/t0907-to-t0665/.
 
 ## Result
 

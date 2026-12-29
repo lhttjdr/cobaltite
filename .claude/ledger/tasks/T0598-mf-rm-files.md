@@ -8,6 +8,7 @@ size: M
 estimate_h: 2.4
 actual_min: 122
 progress: 100
+batch: 296
 state: ready-to-merge
 commits: [79cb532f3]
 worktree: ../koopa-rs-t0598-rm

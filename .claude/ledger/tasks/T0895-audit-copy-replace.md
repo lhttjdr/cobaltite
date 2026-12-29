@@ -2,7 +2,8 @@
 id: T0895
 title: Audit of finished work - COPY, REPLACE, conditional compilation, source formats
 short: 补查：COPY、REPLACE
-state: running
+batch: 296
+state: ready-to-merge
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0895-audit-copy-replace
@@ -173,3 +174,4 @@ Proposed lines for cases.md
 - "A row on a length or a count: work out the number from the page's rule and compare it with the neighbouring rows of the same rule."
 - "A row about what the compiler shows: the case has to look at the compiler's output, not at that of the program."
 - "A row that is `ok` only because a branch is never taken: say so, and add one where it is taken."
+- 2026-12-29 16:55 pm: audit finished; its table is in the joined tree of 296.

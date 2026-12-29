@@ -2,7 +2,7 @@
 id: T0691
 title: Rules as data - questions for the dialect's name outside the rules become rules
 short: 方言判断改成规则
-state: ready-to-merge
+state: merged
 priority: high
 owner: runtime-engineer
 size: M
@@ -10,7 +10,7 @@ estimate_h: 2.1
 actual_min: 26
 worktree: /home/demo/Workspaces/koopa-rs-t0691-dialect-questions
 branch: t0691-dialect-questions
-progress: 95
+progress: 100
 commits: [e6cd32167]
 depends: [T0688, T0853]
 ---
@@ -139,3 +139,4 @@ By reading only; I ran nothing. The task log says the commit was compiled and te
   Marks: C 0, M 0, R 0, G 2, U 2 = 5 points (shelf). Ground: no program changes; the next question of this kind could hide there.
 
 **found.md:** no older defect to add.
+- 2026-12-29 16:50 pm: its content is in main with batch 295 (14c878a8b), compared file by file.

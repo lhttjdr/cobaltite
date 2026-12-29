@@ -2,6 +2,7 @@
 id: T0758
 title: Pro*COBOL Java - an EXEC SQL statement longer than 65535 bytes of UTF-8 makes a Java literal that does not compile
 short: 超长 SQL 的 Java 翻译
+batch: 296
 state: review
 priority: high
 owner: runtime-engineer
@@ -159,3 +160,4 @@ The points of the last review are answered:
 The runs in the task file are still needed before the commit.
 
 Proposed line for cases.md: "A check put before a whole statement: which operands does the statement not reach (UNSTRING with few fields, STRING overflow, SIZE ERROR, ADDRESS OF), and which uses have no place in the list (FILE STATUS, keys)?"
+- 2026-12-29 16:55 pm: reviewed; missing in the list of 296, added to the join as patch 21/23.

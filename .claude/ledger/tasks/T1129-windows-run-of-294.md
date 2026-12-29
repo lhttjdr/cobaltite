@@ -66,3 +66,7 @@ To run: `python3 tools/dev/tests-for.py 2c9673b1c` names the commands; first jav
 8. **Corrected tests: none only made green.** The log bears out the CR LF, `stderr.encoding` and TMP causes. BKFHFHNAMEU002 has each element of the name mapped, so moving the folder is right.
 
 Windows' own path (close at once) is tested only on GitHub. You asked for no files: I made and removed one scratch folder, and `jshell` created its Java preferences folder in the home directory.
+
+### 2026-12-29 16:07, on main (no build)
+
+No conflict with main. `~/.cobaltite/patches/batch296/``t1129-windows-294-on-71a5ff7b3.patch` applies on e7eb9f5c9 too. Text precheck 0. It goes in first. Not compiled on main.

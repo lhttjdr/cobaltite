@@ -2,7 +2,7 @@
 id: T0869
 title: Audit of finished work - CALL, parameters and return values
 short: 补查：CALL
-state: running
+state: merged
 worktree: ../koopa-rs-t0869-audit-calls
 branch: t0869-audit-calls
 priority: high
@@ -10,7 +10,7 @@ owner: runtime-engineer
 size: M
 estimate_h: 2.0
 actual_min: 27
-progress: 90
+progress: 100
 started: 2026-12-29 00:51
 updated: 2026-12-29 01:18
 finished: 2026-12-29 01:18
@@ -91,3 +91,4 @@ C. `refused` rows: 104, 112, 175 `unsettled`; 216 page HRLHLHPDFC03; 009 010 103
 D. 128: `CALL "s"` finds S with platform unix, though CASE is the UNIX default (HRCDRHCDIR1R; not in SE 4.0 SP2): goes to T0896. 081, 054 weak. 28 `ok` rows are refused in Java.
 E. The test does not fail for a row that is not run: tie the ids of calls.tsv and call_cases.txt both ways. The programs of the 29 rows not run are not in the commit: saved in ~/.cobaltite/patches/batch291/t0869-programs/rows1.py to rows4.py; add them with a mark "run wrong". 091, 092: compiled `no` against `yes`.
 F. Missing: programs found as files; first program with USING; same length, other type in the callee; literals as arguments; status over 255; STOP RUN in a callee with files open; CALL in a declarative; callee that reads RETURN-CODE as argument (S9(9) COMP shows 50331648 for 3; HRLHLHCLANU020 says COMP). Pro*COBOL ones: T0897.
+- 2026-12-29 16:55 pm: audit finished, its table is in main (48e8c15b4); the defects are T0885 and T0886.

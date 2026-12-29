@@ -2,6 +2,7 @@
 id: T0911
 title: Pro*COBOL - SQLCA warnings and errors in a row of a host table
 short: Pro*COBOL 状态区与行内错误
+batch: 296
 state: ready-to-merge
 priority: high
 owner: procobol-engineer

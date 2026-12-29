@@ -2,6 +2,7 @@
 id: T0945
 title: Micro Focus numbers - unused half byte not zero, BINARY-LONG to PIC X, false remark of check, rows accepted without a registered point
 short: MF 数值遗留 4 项
+batch: 296
 state: ready-to-merge
 priority: high
 size: M

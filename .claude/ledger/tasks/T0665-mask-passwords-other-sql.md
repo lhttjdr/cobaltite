@@ -6,11 +6,11 @@ state: blocked
 priority: high
 owner: procobol-engineer
 size: S
-worktree: ../koopa-rs-six
-branch: t0907-to-t0665-296-wip (00f9fc7ac)
+worktree: ../koopa-rs-six-296
+branch: none (staged on the merged SQL tree, base 71a5ff7b3; before: t0907-to-t0665-296-wip)
 estimate_h: 0.4
 depends: [T0513]
-actual_min: 25
+actual_min: 26
 ---
 
 ## Brief
@@ -18,6 +18,7 @@ actual_min: 25
 T0513 masks every CONNECT form in messages, the statement record, JSON, ir, Java comments and the graph export (cobaltite-core). Statements such as CREATE USER, ALTER USER, CREATE DATABASE LINK, SET ROLE ... IDENTIFIED BY are not masked. Go by the SQL Language Reference; the same outputs, the same table test.
 
 ## Time
+- 2026-12-29 16:02 → 16:09 procobol-engineer (the six on the merged SQL tree, about 1 min for each)
 - 2026-12-29 14:52 → 14:55 procobol-engineer (rebase of the six, about 1 min for each)
 - 2026-12-29 12:40 → 13:18 procobol-engineer (compile and tests of the six, about 6 min for each)
 - 2026-12-29 12:27 → 12:42 procobol-engineer (the join of the six, about 3 min for each)
@@ -45,6 +46,7 @@ Pages: SQL Language Reference 26, chapters 10 to 19 (syntax of each statement wi
 - 2026-12-26 12:13 pm: also: `shortened` in crates/cobaltite-ir/src/syntax.rs quotes the first 60 characters of an unsupported statement, which could hold the password of a nested CONNECT (from T0513, not proven). Test the masking of EXECUTE SQL CONNECT in Java too.
 - 2026-12-26 12:15 pm: the leak through `shortened` is shown by reading (review of T0513), on main too: dialect MF, F indexed, READ F PREVIOUS AT END EXEC SQL CONNECT 'U/PW1' END-EXEC END-READ; files.rs:939-951 quotes PW1 in the refusal.
 - 2026-12-29 12:25 Committed 4710ede06. Patches: ~/.cobaltite/patches/batch295/t1007-t0627-t0665/. Not compiled in Rust, no test run: javac without errors, rustfmt as a parse check, `precheck.py text 569d9b11d` clean. Waits for a machine; commands in T1007. The Java reading of the passwords was run by itself over both files of forms and the 57 pairs of the unit tests: all equal.
+- 2026-12-29 16:09 On the merged SQL tree of batch 296 (tree afa47f539 on 71a5ff7b3): staged in ../koopa-rs-six-296 (tree da0a60a3c), not committed, not compiled. Two conflicts settled as the union (calls.rs, unspecified-inventory.tsv). Patch and tests.txt: ~/.cobaltite/patches/batch296/t0907-to-t0665/.
 
 ## Result
 

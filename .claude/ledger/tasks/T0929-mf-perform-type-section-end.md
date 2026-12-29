@@ -2,6 +2,7 @@
 id: T0929
 title: Micro Focus - PERFORM-TYPE: the end of a section by release (2.1 to 4.0 against 5.0 and later), and the types without a row
 short: MF PERFORM-TYPE 节末尾规则
+batch: 296
 state: review
 priority: high
 owner: runtime-engineer
@@ -108,3 +109,4 @@ Compile: I found no error by reading. Its log says the check was not cut in the 
 **Proposed for cases.md**
 - A refusal that looks at the programs of one source: the same programs in two files of one run.
 - A program whose outside name changes: callers in the index, the Java class, MODULE-ID and messages, not only CALL.
+- 2026-12-29 16:55 pm: reviewed; missing in the list of 296, added to the join as patch 21/23.

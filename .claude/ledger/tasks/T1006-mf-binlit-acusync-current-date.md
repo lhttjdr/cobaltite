@@ -195,3 +195,14 @@ In koopa-rs-numbers-directives-295 on b384862e9; copy: ~/.cobaltite/scratch-move
 - N2: Java refuses INITIALIZE with FILLER, VALUE or DEFAULT as a whole (`initialize` in cobaltite-java/src/statements.rs): it only sets zero and spaces. Told in design/move-arithmetic.md and compatibility/execution.md.
 - `--- not yet` for NUM-413, mdr-534, 542, 543 and FILES-776: only the runners of batch295 read them, so these three tables do not run on this branch before the merge.
 - To run after the merge: `COBALTITE_CASES=NUM-592,NUM-593,NUM-413,NUM-160,NUM-591`, `the_table_has_the_cases`, `COBALTITE_CASES=mdr-534,mdr-542,mdr-543`, `COBALTITE_CASES=FILES-776`, interp micro_focus `uar001`, manual_pages, docs_contents.
+
+### Main 71a5ff7b3 taken in (2026-12-29 16:02): not committed, not compiled, not run
+
+Patch against main with the four tasks and N1, N2: ~/.cobaltite/patches/batch296/t0945-t0947-t1004-t1006-on-main-71a5ff7b3.patch; tests: t0945-t0947-t1004-t1006-tests.txt beside it. The worktree has the merge open (MERGE_HEAD).
+- Cases and tables joined by their ids, no id twice; `--- level` of file_cases.txt is main's `--- unguaranteed`.
+- SET ... TO FALSE: main's code and message (`... has no FALSE phrase in its VALUE clause ...`); GnuCOBOL, which main refuses as not yet, stays executed (a MOVE, cobc 3.2; `set_to_false_by_dialect_hrlhlhpdfc03`).
+- b"" as a number stands in main's `value_of_condition` and `named_value`, also for a constant.
+- DIVIDE in Java: the sign of zero of T0945 and the P of the quotient of main together.
+- Not told by git, found by reading: COUNTS_BY_PLACE has 32 entries, markup.rs calls `false_value` of main, a test calls `cobaltite` with the dialect.
+- hashes.tsv has to be written again in the pool.
+

@@ -2,6 +2,7 @@
 id: T0924
 title: Graph - special registers, CD items and parameters nowhere told
 short: 图：特殊寄存器等缺失
+batch: 296
 state: running
 priority: high
 owner: runtime-engineer
@@ -35,6 +36,8 @@ The rows of RETURN-CODE left this table: DFL-585 to 601 of T1059 have them. What
 - LINK COMMAREA of defect 10 already holds (DFL-614). With the code the lines registers, communication, sql-context, sql-locators, allocate, windows, exec-dli, link-commarea and section-parameters leave known.tsv.
 
 - 2026-12-29 11:58 runtime-engineer: review 1 worked in, ids from DFL-640. Differs from the review in one point: COMMIT does not save its text in the ORACA (guide 8-20), so DFL-661 and 699 use DELETE, and DFL-700 has COMMIT. Micro Focus does not tell whether SORT-RETURN is shared with contained programs: taken as shared and told `register` (DFL-682). States from the old binary of 00:53; `graph_cases` has to confirm them.
+- 2026-12-29 16:06 main 71a5ff7b3 taken in, uncommitted, **not compiled, not run**. Tree ../koopa-rs-t0924-graph-registers holds main + ~/.cobaltite/patches/batch296/t0880-t0987-on-main.patch + T0924 and T0881 (the branch had an older T0880). Four files conflicted, all docs: both sides. Patch, only on top of that of T0880: ~/.cobaltite/patches/batch296/t0924-t0881-on-t0880.patch, tests: ~/.cobaltite/patches/batch296/t0924-t0881-on-t0880-tests.txt. With t1123-reads.patch one hunk of crates/cobaltite-semantics/src/uses.rs is open: the options of EXEC DLI, `return None` there, KEYFEEDBACK, FEEDBACKLEN and SEGLENGTH here.
+- 2026-12-29 16:11 DFL-673, 749 and 753 cite their pages as `design_cases` wants them: ~/.cobaltite/patches/batch296/t0924-t0881-pages.patch, after t0924-t0881-on-t0880.patch. Checked with a copy of the rules in Python, not with cargo.
 
 ## Result
 

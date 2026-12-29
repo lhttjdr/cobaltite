@@ -7,8 +7,8 @@ priority: high
 size: S
 estimate_h: 1.5
 owner: runtime-engineer
-worktree: /home/demo/Workspaces/koopa-rs-t1046-joined
-branch: t1046-joined
+worktree: /home/demo/Workspaces/koopa-rs-strings-296
+branch: strings-296
 depends: [T1054]
 claims: [crates/cobaltite-interp]
 progress: 90
@@ -80,3 +80,5 @@ For the run
 - Watch SSC-027 in Java: it is the only case with a held item that has decimals (`R PIC 9V9`).
 
 **Proposed for cases.md:** "A stack of patches which becomes several commits: each one compiles with its tests alone; a test helper is in the first patch which uses it."
+
+2026-12-29 16:03 Brought onto main 71a5ff7b3 in koopa-rs-strings-296, staged, not committed, nothing compiled. Patch `~/.cobaltite/patches/batch296/strings-tree-on-71a5ff7b3.patch` replaces strings-tree.patch. Our cases CTL-200 to 217 are now CTL-320 to 337 (main has 200 to 300), our PROBE69 is PROBE70. To run: `~/.cobaltite/scratch-moved/t1086/run4.sh` (writes hashes.tsv and Unspecified.java anew), then golden full, NIST and what `tools/dev/tests-for.py main` names.

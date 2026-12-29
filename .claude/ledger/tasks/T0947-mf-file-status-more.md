@@ -2,6 +2,7 @@
 id: T0947
 title: Micro Focus files - OPEN I-O of a read-only file, of a missing folder, a part record at the end, REWRITE of a line by a shorter one; GnuCOBOL READ INTO with decimals
 short: MF 文件状态遗留
+batch: 296
 state: ready-to-merge
 priority: high
 size: M

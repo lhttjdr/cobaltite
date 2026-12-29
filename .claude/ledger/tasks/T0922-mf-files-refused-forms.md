@@ -2,6 +2,7 @@
 id: T0922
 title: Micro Focus - OPEN REVERSED, DELETE FILE, START WITH SIZE, split keys, SUPPRESS, LINE ADVANCING FILE, ASSIGN TO DISK
 short: MF 被拒绝的文件写法
+batch: 297
 state: blocked
 priority: high
 owner: runtime-engineer

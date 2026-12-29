@@ -2,6 +2,7 @@
 id: T0669
 title: Binary sizes - rule file sizes kept under P64, large CICS literals, SQL host variables over 8 bytes
 short: 二进制大小
+batch: 296
 state: blocked
 priority: high
 owner: runtime-engineer
@@ -89,3 +90,7 @@ T1104 (second round) and T0669, by reading only; nothing compiled or run. I read
 **Still to run:** T1104: `arithmetic_cases`, `the_guide_on_other_results`, `os_vs_single_pair`. T0669: the interp `sql` and `cics` tests, the rules and semantics `options` tests, and every test with plain EXEC SQL and MF items over 8 bytes.
 
 **Proposed line for cases.md:** "A page used for one property of a value (its point) is used for the others it names (digits, sign) too, or the row says why not."
+
+### 2026-12-29 16:07
+
+On main for batch 296, not compiled: see the last entry of T0990.

@@ -3,6 +3,7 @@ id: T0881
 title: Data flow - CICS options and HANDLE CONDITION, Report Writer GENERATE
 short: 数据流：CICS、报表
 after: [T0880]
+batch: 296
 state: running
 priority: high
 owner: runtime-engineer
@@ -14,7 +15,7 @@ size: M
 estimate_h: 3
 actual_min: 0
 progress: 70
-updated: 2026-12-29
+updated: 2026-12-29 16:06
 ---
 
 ## Brief
@@ -34,5 +35,6 @@ design/cases/dataflow.tsv.
 ## Log
 
 - 2026-12-29 14:55 Code, rows, design and docs written on top of T0924 (`9e3c53c2c`): commit `102c5b5a8`, never compiled: not for a batch. CICS: `cobaltite-semantics/src/cics_options.tsv` (216 commands) and `cics_access`; also check and lint see it. Reports: `report_groups.rs`, graph only. New rows DFL-710 to 714, 747 to 751, 753, 754, 757, 758; 058 and 651 corrected by the page; states are set to ok ahead of the run. Not followed: USE BEFORE REPORTING (told as `use-reporting`), sum counters (no items). At the first run look at: known.tsv (both lines `exec-cics` removed), warnings of check for programs with EXEC CICS.
+- 2026-12-29 16:06 main 71a5ff7b3 taken in, uncommitted, **not compiled, not run**. Tree ../koopa-rs-t0924-graph-registers holds main + ~/.cobaltite/patches/batch296/t0880-t0987-on-main.patch + T0924 and T0881 (the branch had an older T0880). Four files conflicted, all docs: both sides. Patch, only on top of that of T0880: ~/.cobaltite/patches/batch296/t0924-t0881-on-t0880.patch, tests: ~/.cobaltite/patches/batch296/t0924-t0881-on-t0880-tests.txt. With t1123-reads.patch one hunk of crates/cobaltite-semantics/src/uses.rs is open: the options of EXEC DLI, `return None` there, KEYFEEDBACK, FEEDBACKLEN and SEGLENGTH here.
 
 ## Result

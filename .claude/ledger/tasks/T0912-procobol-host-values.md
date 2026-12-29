@@ -2,6 +2,7 @@
 id: T0912
 title: Pro*COBOL - values in host variables: NULL, floating point, STRING, JUSTIFIED, conversions
 short: Pro*COBOL 变量取值与转换
+batch: 296
 state: ready-to-merge
 priority: high
 owner: procobol-engineer

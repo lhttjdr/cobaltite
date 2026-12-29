@@ -1,5 +1,5 @@
 """Figures for the regular progress report: python3 -I progress.py <batch>. Run in the ledger folder.
-The batch's tasks come from its row in pool-queue.md; hours are estimates weighted by the tasks' own progress.
+The batch's tasks are those with its number in `batch:`, dropped ones left out; hours are estimates weighted by the tasks' own progress.
 The last figures are kept in ~/.cobaltite/progress-last.json, to show the change."""
 import glob,json,os,re,subprocess,sys,time
 b=sys.argv[1]; R={}
@@ -9,14 +9,13 @@ def num(x):
 for f in glob.glob('tasks/T*.md')+glob.glob('tasks/done/T*.md'):
     s=open(f,encoding='utf8').read()[:3000]
     g=lambda k:(re.search(rf'^{k}: *(.*)$',s,re.M) or ['',''])[1].strip()
-    R[g('id')]=dict(state=g('state'),prio=g('priority'),h=num(g('estimate_h')),p=num(g('progress')),t=g('short') or g('title')[:50])
+    R[g('id')]=dict(state=g('state'),prio=g('priority'),h=num(g('estimate_h')),p=num(g('progress')),t=g('short') or g('title')[:50],b=g('batch'))
 def done(r): return 100 if r['state'] in('merged','ready-to-merge') else min(r['p'],95)
 def pct(rs):
     h=sum(r['h'] for r in rs); return round(100*sum(r['h']*done(r)/100 for r in rs)/h,1) if h else 0
 live=[r for r in R.values() if r['state']!='dropped']
 now={p:pct([r for r in live if r['prio']==p]) for p in('high','medium','low')}; now['all']=pct(live)
-row=next(l for l in open('pool-queue.md',encoding='utf8') if l.startswith(f'| {b} |'))
-ids=[i for i in re.findall(r'T\d{4}',row) if i in R]; now['batch '+b]=pct([R[i] for i in ids])
+ids=[i for i,r in R.items() if r['b']==b and r['state']!='dropped']; now['batch '+b]=pct([R[i] for i in ids])
 now['ready']=sum(R[i]['state'] in('merged','ready-to-merge') for i in ids)
 P=os.path.expanduser('~/.cobaltite/progress-last.json')
 last=json.load(open(P)) if os.path.exists(P) else {}
