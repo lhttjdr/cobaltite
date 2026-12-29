@@ -352,6 +352,78 @@ fn jacoco_report_maps_to_the_cobol() {
     assert!(t["decisions"].as_array().unwrap().is_empty());
 }
 
+/// The phrases which have a place of their own in Java, as in the messages of errors: UNTIL, VARYING and AFTER, WHEN, and a file of SORT. Each
+/// statement is known, also one whose only Java code is that of a phrase: as the interpreter counts it, executed or not.
+#[test]
+fn jacoco_report_maps_phrases_to_their_statements() {
+    let (Some(lib), Ok(_)) = (jacoco(), Command::new("javac").arg("-version").output()) else {
+        return eprintln!("Skipped: javac, or JaCoCo in JACOCO_LIB or ~/jacoco/lib, is not there.");
+    };
+    let folder = std::env::temp_dir().join(format!("cobaltite-coverage-phrases-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&folder);
+    std::fs::create_dir_all(&folder).unwrap();
+    // The statement begins with this, in a paragraph of its own. Not SEARCH ALL: `--coverage` does not take a program with one.
+    let kinds = [
+        ("performStatement", "PERFORM\n        UNTIL N > 1\n        ADD 1 TO N\n    END-PERFORM"),
+        ("performStatement", "PERFORM ADDS\n        UNTIL N > 3"),
+        ("performStatement", "PERFORM WITH TEST AFTER\n        UNTIL N > 4\n        ADD 1 TO N\n    END-PERFORM"),
+        // Its test is left out.
+        ("performStatement", "PERFORM WITH TEST AFTER\n        UNTIL N > 9\n        IF N > 0 EXIT PERFORM END-IF\n    END-PERFORM"),
+        ("performStatement", "PERFORM\n        VARYING I FROM 1 BY 1 UNTIL I > 2\n        AFTER J FROM 1 BY 1 UNTIL J > 2\n        ADD 1 TO N\n    END-PERFORM"),
+        ("performStatement", "PERFORM WITH TEST AFTER\n        VARYING I FROM 1 BY 1 UNTIL I = 2\n        ADD 1 TO N\n    END-PERFORM"),
+        ("searchStatement", "SET IX TO 1\n    SEARCH TE\n        AT END DISPLAY 'none'\n        WHEN E (IX) = 7 DISPLAY 'seven'\n        WHEN E(IX) = 2 DISPLAY 'two'\n    END-SEARCH"),
+        ("evaluateStatement", "EVALUATE TRUE\n        WHEN N = 0 DISPLAY 'zero'\n        WHEN I = 9 OR N > 2 DISPLAY 'more'\n        WHEN OTHER DISPLAY 'other'\n    END-EVALUATE"),
+        ("sortStatement", "SORT W ON ASCENDING KEY WR\n        USING F\n        GIVING G"),
+    ];
+    let mut program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. phrases.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+                       \x20   SELECT F ASSIGN TO 'f.txt' ORGANIZATION LINE SEQUENTIAL.\n\x20   SELECT G ASSIGN TO 'g.txt' ORGANIZATION LINE SEQUENTIAL.\n\x20   SELECT W ASSIGN TO 'w.txt'.\n\
+                       DATA DIVISION.\nFILE SECTION.\nFD F.\n01 FR PIC X(3).\nFD G.\n01 GR PIC X(3).\nSD W.\n01 WR PIC X(3).\nWORKING-STORAGE SECTION.\n\
+                       01 N PIC 99 VALUE 0.\n01 I PIC 9 VALUE 0.\n01 J PIC 9 VALUE 0.\n01 T VALUE '1234'.\n 02 TE OCCURS 4 ASCENDING KEY IS E INDEXED BY IX.\n  03 E PIC 9.\nPROCEDURE DIVISION.\nMAIN.\n"
+        .to_string();
+    (0..kinds.len()).for_each(|n| program += &format!("    PERFORM DONE-{n}\n"));
+    program += "    STOP RUN.\nADDS.\n    ADD 1 TO N.\n";
+    for of in ["DONE", "NEVER"] {
+        kinds.iter().enumerate().for_each(|(n, (_, statement))| program += &format!("{of}-{n}.\n    {statement}.\n"));
+    }
+    std::fs::write(folder.join("phrases.cbl"), &program).unwrap();
+    std::fs::write(folder.join("f.txt"), "bbb\naaa\n").unwrap();
+    let run = |args: &[&str]| {
+        let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(&folder).args(args).output().unwrap();
+        assert!(out.status.success(), "{args:?}: {}", String::from_utf8_lossy(&out.stderr));
+        String::from_utf8_lossy(&out.stdout).into_owned()
+    };
+    let shown = run(&["run", "--free-format", "--coverage=run.json", "phrases.cbl"]);
+    run(&["java", "--free-format", "--classes", "-o", "classes", "phrases.cbl"]);
+    let agent = format!("-javaagent:{}=destfile=jacoco.exec", lib.join("jacocoagent.jar").display());
+    let java = Command::new("java").arg("-XX:-UsePerfData").current_dir(&folder).args([agent.as_str(), "-Xss64m", "-cp", "classes", "Phrases"]).output().unwrap();
+    assert_eq!(String::from_utf8_lossy(&java.stdout), shown, "{}", String::from_utf8_lossy(&java.stderr));
+    let report = ["report", "jacoco.exec", "--classfiles", "classes", "--xml", "jacoco.xml"];
+    let report = Command::new("java").arg("-XX:-UsePerfData").current_dir(&folder).arg("-jar").arg(lib.join("jacococli.jar")).args(report).output().unwrap();
+    assert!(report.status.success(), "{}", String::from_utf8_lossy(&report.stderr));
+    run(&["coverage", "jacoco", "jacoco.xml", "classes", "-o", "java.json", "--free-format", "phrases.cbl"]);
+    let read = |name: &str| -> Value { serde_json::from_str(&std::fs::read_to_string(folder.join(name)).unwrap()).unwrap() };
+    let (interpreted, translated) = (read("run.json"), read("java.json"));
+    let java_source = std::fs::read_to_string(folder.join("classes/Phrases.java")).unwrap();
+    let _ = std::fs::remove_dir_all(&folder);
+    // The messages of errors and the SMAP for debuggers name the phrase, as `run` does.
+    let line_of = |text: &str| 1 + program.lines().position(|l| l.trim() == text).unwrap();
+    for phrase in ["UNTIL N > 1", "WHEN E (IX) = 7 DISPLAY 'seven'", "WHEN N = 0 DISPLAY 'zero'", "USING F"] {
+        assert!(java_source.contains(&format!("phrases.cbl:{}:", line_of(phrase))), "{phrase}: {java_source}");
+    }
+    // The line, the kind, and whether it was executed.
+    let statements = |v: &Value| -> Vec<(u64, String, bool)> {
+        let all = v["programs"][0]["statements"].as_array().unwrap();
+        all.iter().map(|s| (s["position"]["line"].as_u64().unwrap(), s["kind"].as_str().unwrap().to_string(), s["count"] != 0)).collect()
+    };
+    let (ours, theirs) = (statements(&interpreted), statements(&translated));
+    assert!(theirs.iter().all(|s| ours.contains(s)), "{theirs:?}\n{ours:?}\n{java_source}");
+    let of_kinds = |all: &[(u64, String, bool)]| -> Vec<(u64, String, bool)> { all.iter().filter(|s| s.1 != "stopStatement" && kinds.iter().any(|k| k.0 == s.1)).cloned().collect() };
+    assert_eq!(of_kinds(&theirs), of_kinds(&ours), "{java_source}");
+    for (executed, count) in [(true, 2 * kinds.len()), (false, kinds.len())] {
+        assert_eq!(of_kinds(&ours).iter().filter(|s| s.2 == executed).count(), count, "{ours:?}");
+    }
+}
+
 /// `output=tcpserver` with `cobaltite coverage dump --reset`: a program which runs long gives its
 /// counts over a local socket while it runs, and with `--reset` counts again from 0, so that each step
 #[test]

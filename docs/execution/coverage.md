@@ -122,6 +122,9 @@ the same file as `run --coverage` writes.
 - A place is executed if JaCoCo covered an instruction on one of its lines of Java, and not if its
   lines have instructions and none was covered.
 - A statement whose own place has Java code is executed as that place is.
+- `UNTIL`, `VARYING`, `AFTER`, `WHEN` and a file of `SORT` have a place of their own in the SMAP, that
+  which the messages of errors name. The statement was executed if one of its phrases or a statement in it
+  was, and was not if none of them was.
 - Probes in one block of the IR are executed together, and so are those of a block which goes on to one
   which only it goes to. Such a group is executed if one of its places, which is in no other group, is,
   or if a statement counted only in it was executed; it is not if control only comes to it from groups
@@ -134,8 +137,9 @@ the same file as `run --coverage` writes.
   MC/DC are not in the report of JaCoCo; the file has no decisions.
 
 Tests: `java_classes_carry_the_cobol_lines` and `jacoco_report_maps_to_the_cobol` (the same program in
-the interpreter and in Java with the agent of JaCoCo, statement by statement) in
-apps/cobaltite-cli/tests/coverage.rs. The second needs JaCoCo's `jacocoagent.jar` and `jacococli.jar`
+the interpreter and in Java with the agent of JaCoCo, statement by statement), and
+`jacoco_report_maps_phrases_to_their_statements`, in
+apps/cobaltite-cli/tests/coverage.rs. The last two need JaCoCo's `jacocoagent.jar` and `jacococli.jar`
 in `JACOCO_LIB` or `~/jacoco/lib`.
 
 ## Unit tests

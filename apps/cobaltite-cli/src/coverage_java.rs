@@ -4,7 +4,8 @@
 //! JaCoCo does not read the SMAP of JSR-45 in the classes, so its report names the lines of the Java
 //! files. Each class of `cobaltite java --classes` has in its SMAP, in the vendor section `cobaltite`,
 //! the place `file:line:column` of the statement which each line of Java was written for. A place is
-//! executed if JaCoCo covered an instruction on one of its lines.
+//! executed if JaCoCo covered an instruction on one of its lines. The head of a loop, a WHEN and a file of SORT have the place of
+//! that phrase, as the messages of errors tell it: such a place tells of its statement too ([`Phrases`]).
 //!
 //! The probes of coverage are then found as the IR has them: those in a block are executed together,
 //! and so are those of a block which goes on to one which only it goes to. Such a group is executed
@@ -110,6 +111,54 @@ fn successors(end: &End) -> Option<Vec<BlockId>> {
     })
 }
 
+/// The places in the Java code which are of a phrase and not of a statement, by the statement which has the phrase.
+struct Phrases<'a> {
+    covered: &'a Covered,
+    of: HashMap<usize, Vec<&'a String>>,
+    /// The places of the statements in those statements.
+    inner: HashMap<usize, Vec<String>>,
+}
+
+impl<'a> Phrases<'a> {
+    /// `place`: of a position, as the Java translation names it.
+    fn of(p: &Program, covered: &'a Covered, place: &dyn Fn(&Position) -> String) -> Phrases<'a> {
+        let parsed = |at: &str| -> Option<(String, (u32, u32))> {
+            let mut parts = at.rsplitn(3, ':');
+            let (column, line) = (parts.next()?.parse().ok()?, parts.next()?.parse().ok()?);
+            Some((parts.next()?.to_string(), (line, column)))
+        };
+        let own: Vec<String> = p.statements.iter().map(|s| place(&s.position)).collect();
+        let is_own: HashSet<&String> = own.iter().collect();
+        // Where each statement begins and ends, if that is in one file.
+        let extent = |s: &cobaltite_ir::Statement| {
+            let ((file, from), (file_of_end, to)) = (parsed(&place(&s.position))?, parsed(&place(&s.end))?);
+            (file == file_of_end).then_some((file, from, to))
+        };
+        let extents: Vec<_> = p.statements.iter().map(extent).collect();
+        let is_in = |s: usize, file: &String, at: (u32, u32)| extents[s].as_ref().is_some_and(|(f, from, to)| f == file && *from < at && at < *to);
+        let mut of: HashMap<usize, Vec<&String>> = HashMap::new();
+        for at in covered.seen.iter().filter(|at| !is_own.contains(at)) {
+            let Some((file, here)) = parsed(at) else { continue };
+            // The innermost one: that which begins last.
+            let around = (0..extents.len()).filter(|&s| is_in(s, &file, here)).max_by_key(|&s| extents[s].as_ref().map(|e| e.1));
+            if let Some(s) = around {
+                of.entry(s).or_default().push(at);
+            }
+        }
+        let inner_of = |&s: &usize| (s, (0..extents.len()).filter(|&i| extents[i].as_ref().is_some_and(|(f, from, _)| is_in(s, f, *from))).map(|i| own[i].clone()).collect());
+        let inner = of.keys().map(inner_of).collect();
+        Phrases { covered, of, inner }
+    }
+
+    /// Whether a statement was executed, as far as its phrases tell: it was if one of them was, or a statement in it. That none was tells that
+    /// it was not, also with TEST AFTER, where the statements in the loop come first.
+    fn executed(&self, s: usize) -> Option<u64> {
+        let covered = |at: &String| self.covered.covered.contains(at);
+        let phrases = self.of.get(&s)?;
+        Some((phrases.iter().any(|at| covered(at)) || self.inner[&s].iter().any(covered)) as u64)
+    }
+}
+
 /// What the probes of a program counted, as far as `covered` tells: 1 or 0, `None` if not known.
 /// `file` is the source of the program, as the Java translation names it.
 pub fn probes(p: &Program, file: &str, covered: &Covered) -> Vec<Option<u64>> {
@@ -184,11 +233,12 @@ pub fn probes(p: &Program, file: &str, covered: &Covered) -> Vec<Option<u64>> {
     // A statement whose own place has Java code: executed if an instruction of it was. Its
     // counting, in each block which has it, was executed as the block was: the group of the block
     // was not if it was not, and was if it was the only group which counts it.
+    let phrases = Phrases::of(p, covered, &place);
     let own: Vec<Option<u64>> = p
         .probes
         .iter()
         .map(|probe| match probe {
-            Probe::Statement(s) => observed(&place(&p.statements[*s].position)),
+            Probe::Statement(s) => join(observed(&place(&p.statements[*s].position)), phrases.executed(*s)),
             _ => None,
         })
         .collect();
