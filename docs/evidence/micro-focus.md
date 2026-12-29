@@ -2247,6 +2247,48 @@ The pages settle definition, reference, arguments and state. They also settle th
 - **The directive:** the vendor compiles `factorial` with `repository(update on)` (HRLHLHEXAM05), and a post of its staff (D. Sacre, community.rocketsoftware.com, 1321) says that Net Express needs `REPOSITORY"UPDATE ON"` for a program with user functions, and that the source has the name of the main program.
 - **Web, in English and Japanese:** searched with WebSearch/WebFetch, no browser: nothing on `RETURN-CODE`, on the returning item before it is set, or on the order in conditions. The pages of COBOL-IT and IBM are no evidence here.
 
+<a id="mf-status-readonly-folder"></a>
+
+## Micro Focus: file status of OPEN on a write-protected file or in a missing folder, and of short records
+
+The statuses are settled but for `OPEN INPUT`: 37 for a file which may only be read, 9/009 for a folder which is not there, 9/018 for a part record at the end.
+
+- **`OPEN I-O` and `EXTEND` of a file which may only be read:** 37, with `NOANS85` 9/037, for every organization.
+  - "OPEN attempted on a file which does not support the open mode" (HRLHLPDF613U907 of Enterprise Developer 2.1).
+  - COBRT037 (HRERRHRERR13 of Enterprise Developer 7.0): "tried to write to a write-protected file". fhscod of Server Express 2.0 has 37 beside RT035, "Attempt to access a file with incorrect permission".
+  - 9/021 (HRERRHRERR0N) is in the first place "File is a directory". It names the read-only attribute too, but the status of the language is the more exact one.
+- **`OPEN OUTPUT`, and `I-O` or `EXTEND` which would make the file, in a folder which is not there:** 9/009. HRERRHRERR0B of Enterprise Developer 7.0: "Directory not found".
+- **A part record at the end:** 9/018. "A part record has been found at the end of a file" (emrunt of Server Express 2.0). A further `READ` gives 46, as the one before was "unsuccessful but did not cause an at end condition" (HRLHLPDF613U908).
+- **`REWRITE` of a line by a shorter one:** successful (HRLHLHPDFB05).
+
+Not told:
+
+- `OPEN INPUT` in a folder which is not there: 35 and 9/009 both fit.
+- The status of `OPEN INPUT` of an indexed file whose index may only be read. That it fails is in the User Guide of COBOL for UNIX on HP MPE/iX 5.0 (user-guide-35): "you can open an indexed file only if you have WRITE permission to the index portion of the file".
+- What is left of the old line after a shorter `REWRITE`, and what the record area holds after 9/018.
+
+Searched without result: all pages of `reference/micro-focus` by the numbers and the texts of the errors, and the web in English, Japanese and Chinese (searched with WebSearch/WebFetch, no browser): only pages of the vendor, no post with a status measured.
+
+<a id="mf-numbers-left-over"></a>
+
+## Micro Focus: the sign of zero, negative values in COMP-X, and invalid half bytes
+
+A negative number which is cut to zero keeps its sign, also in an edited item. A negative result in `COMP-X` is stored as the complement of two.
+
+- **The sign of zero:** "the sign is moved into the receiving item independently of any truncation of the absolute numeric data. It is possible, therefore, for the numeric value to be zero but for the sign to be negative" (Signed Receiving Items, HRLHLHDPF60RS005 of Enterprise Developer 2.1; `orj1742953047960` of Visual COBOL 12.0; language-reference-45 of HP MPE/iX 5.0). It holds for `MOVE` and arithmetic, for signed numeric and signed numeric-edited items.
+- **A negative result in `COMP-X`:** `COMP-5"2"`, the default, tells that negative numbers "are stored in two's complement form, so that ... unsigned COMP-5 items behave like COMP-X", and speaks of arithmetic (`bzh1742952957695_3` of 12.0). `COMP-5"1"` drops the sign of unsigned `COMP-5` items.
+- **A value of more than the bytes hold:** the low bytes are kept. The value is limited to "the largest binary number for which the allocated storage has space" (HRLHLHCLANU943). For a parameter `PIC X(2) COMP-5` which is too small, "binary truncation would occur" (`xco1742952400834` of 12.0).
+- **`BINARY-LONG`, `BINARY-SHORT`, `BINARY-CHAR` and `BINARY-DOUBLE` to characters:** not allowed, as the receiver "must be a numeric or numeric-edited item" (HRLHLHPDFA02).
+- **`X(9)` of `COMP-X`:** 21 digits, by the table of the storage (HRLHLHCLANU935) and the rule of the [forum](#mf-binary-beyond-picture).
+
+Not told:
+
+- `COMP-3` whose unused half byte is not zero. "Any unused half bytes are set to zero" (HRLHLHCLANU942), so the contents are invalid, and the results "are undefined. Such conditions may be detected, and give an error at run-time" (HRLHLHDPF60RU033).
+- Whether `X(8)` of `COMP-X` has 18 or 19 digits in the editions with 38 digits: HRLHLHPDF40Q of Enterprise Developer 7.0 lists both, for 16 sizes in 17 numbers.
+- Whether a zero with a negative sign counts as negative when it is moved on to an edited item.
+
+Searched without result for these: the pages of `MOVE`, `PICTURE`, the usages and the common phrases in all editions of `reference/micro-focus`, and the web in English, Japanese and Chinese (searched with WebSearch/WebFetch, no browser). The thread on `COMP-X` (community.rocketsoftware.com, 20793) tells nothing of negative values, and threads on error 163 tell of spaces only.
+
 <a id="mf-points-in-12-0"></a>
 
 ## Micro Focus: the registered points in the pages of Visual COBOL 12.0
