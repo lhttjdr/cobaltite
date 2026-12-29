@@ -249,15 +249,20 @@ What falls away with MOVE:
 
 **Refused before the run only for Micro Focus, and where sender and receiver are certainly in one storage:** in one record of the program, by the addresses. Within that record a receiver whose subscript or position is no literal counts as one which can start behind the first byte, as today. A MOVE of one operation is never refused for this.
 
-**That two operands might share storage never stops a statement: it only makes a copy, or a second evaluation.** A stop or a refusal needs storage which certainly is one before the run, or an overlap which the run finds. This holds for `run`, compiled programs and Java.
+**That two operands might share storage makes a copy or a second evaluation, and nothing else: it changes neither the result nor a stop.** A stop or a refusal needs storage which certainly is one before the run, or an overlap which the run finds. This holds for `run`, compiled programs and Java. These four stop with a message although nothing may overlap; none gives a wrong result:
+
+- WHN-185 and WHN-188 (MF): the argument of a function in a subscript is a part which goes on behind the end of its LINKAGE item, and its bytes are held in a copy, which is too short.
+- WHN-100 (MF): `MOVE A TO A TG(I)` is refused before the run also where TG(I) is clear of A, as I is only known then.
+- WHN-292 (Java, CHECKDIV"ACOS"): DIVIDE with REMAINDER into an item which the quotient numbers, "not yet".
 
 **Two items which only might be one storage, as in LINKAGE, refuse nothing before the run (WHN-176).** If a CALL or an address makes them overlap, the check of shared storage finds it at the turn of the receiver, with the original place of the sender. Where a copy is sent, a receiver which starts behind the first byte of the original and within it is looked at before it is changed:
 
 - IBM: the rule of a MOVE with one receiver, also where they are certainly in one storage (WHN-197).
   - **It goes on as a fill** if the receiver is not longer than what is sent, and the characters before it are all the same: always so if it starts at the second byte. The receiver gets that character all over, taken from the copy: `1111zz` (WHN-195; IBM APAR PI92022). The copy itself would give `1123zz`, so `Allows` has a value for a copy whose answer is stop, send the copy, or fill.
-  - Else the run stops with URR061 (WHN-177, 196). With `unguaranteed` the receiver gets the held bytes, with the warning.
+  - Else the run stops with URR061 (WHN-177, 196). With `unguaranteed` there is the warning, and the characters go one by one if the sender still has those of the copy, `11111 `, as if no copy was made (WHN-177, 197). If an earlier receiver changed it, the receiver gets the held bytes.
 - Micro Focus: what counts is whether the receivers before this one changed the sender. At the turn of the receiver its bytes are compared with the copy: they differ only if one of them really overlaps it.
   - **They are the same: the MOVE is as if no copy was made** (WHN-180, 295, 296). With BYTE-MODE-MOVE the characters go one by one, `11111 `; without it the run stops with the words of a MOVE with one receiver. An overlap which left the bytes as they were does not count, as the result is the same.
+  - An item behind that one in the same operation stops with the words of CALLS-577, `to more items after one which starts within it`, as without a copy (WHN-299).
   - **They differ: the run stops** with a message of its own, `not supported: a MOVE from P, of which a copy is sent, to an item which starts within it`, which no level accepts (WHN-298). A copy does not have what is there then. `Allows::Copy` is the value of the pair, as the page settles this MOVE with BYTE-MODE-MOVE and so it is not URR061. With the default of URR061 only a group within the sender can have changed it; any other receiver there has stopped before.
 - ISO 1985 and GC have no such check and run it (WHN-178).
 
@@ -267,7 +272,7 @@ ISO 1985 and GC run WHN-100, as WHN-143.
 
 **Programs whose result changes, and who tells it.** A page `docs/using/move-subscripts.md` (en, zh, ja) has the old and the new result, with an example which a test runs, and a line in `docs/using/other-results.md`; the commit has `Changed-results:` lines.
 
-- Another result: MOVE to receivers of several kinds (all dialects), TRUNC"ACU" (MF). MOVE, ADD and SUBTRACT CORRESPONDING where a pair changes a subscript of the groups (MF, IBM, ISO 1985, RM): WHN-020, 021, 023 to 025, 190, 191 and 192, silently, so the page has a part of its own with WHN-020 (`273456`, was `223756`) and the way to the result of before: one statement for each pair. Also WHN-177 with `URR061=unguaranteed` (IBM): the held bytes are sent, "11234 ", and not what is in the storage at that time, "11111 ".
+- Another result: MOVE to receivers of several kinds (all dialects), TRUNC"ACU" (MF). MOVE, ADD and SUBTRACT CORRESPONDING where a pair changes a subscript of the groups (MF, IBM, ISO 1985, RM): WHN-020, 021, 023 to 025, 190, 191 and 192, silently, so the page has a part of its own with WHN-020 (`273456`, was `223756`) and the way to the result of before: one statement for each pair.
 - Another result in Java only, which was wrong: WHN-291 (`27273040`, was `20273040`; `2212111`, was `2515111`) and WHN-293.
 - Runs now, was refused or stopped: WHN-197 with 3 bytes, WHN-198 (the first pair of CORRESPONDING makes the subscript too large, which counts no more), WHN-010, 019, 092 to 097, 102, 103, 127, 128 with `unguaranteed`, 141, 143, 147, 155, 156, 158, 171; in Java also 162, NUM-529 and NUM-580.
 - **Stops now, ran before: WHN-091**, `MOVE X TO I G C(I)` where X is PIC 9 and on C(1), with URR061 (MF, IBM). With BYTE-MODE-MOVE also WHN-298, `MOVE P TO G1 N G2`, only where a CALL or an address puts two receivers within the sender (MF): it gave N = 1111 and `11111z`. In Java also WHN-173, which ran with a wrong result. The guide names the three.
@@ -282,6 +287,7 @@ A program without a dependent operand keeps its operations as they are. The list
 - Statements with the answer `Unasked` find their operands as their operations do, and a result can be wrong where one of them becomes several operations. Each gets its answer with its page and its rows; until then nothing of it is changed or refused.
 - No operation calls a user function yet, so `Evaluated` does not come up and nothing counts as changed by one. The place for it is one function in `when.rs` which `operands` and `known` ask.
 - `MOVE F(I) TO T(I)`, where F can change I, is refused: WHN-168 has the words of MUF-279, whose test is that of both.
+- GnuCOBOL, `run.zoned-moves = "by-characters"`: a zoned sender with a subscript or a part is held where a receiver of LINKAGE might be it. From the copy a later receiver which really overlaps the sender gets the held characters, where without a copy the MOVE is refused, and a sign which is not valid is made valid in the copy and not in the sender.
 - A copy of a part which is longer than its item in the run, for the argument of a function: WHN-185 and 188.
 - CORRESPONDING with a function in a subscript which gives another value each time, as RANDOM: it is held only if a pair can change its argument, and so evaluated for each pair.
 - An argument of a user function is not `Sent`: arguments are found from left to right, and one BY REFERENCE is the storage itself. It gets a `Role` and a `Which` of its own with user functions.

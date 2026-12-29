@@ -83,7 +83,7 @@ not supported: STRING with FIRST-NAME and NAME-FIELD, which share storage, as th
 
 プログラムを変えずに実行するには、この点を受け入れます。文は手順を順に行い、それぞれがそのときの記憶域の内容を使います。ここでは、`LAST-NAME` を読むときにはすでに名が入っているので `YUMI YUMI` です。警告が出て、ベンダーのコンパイラが同じことをする保証はありません。
 
-例外が 1 つあります。数字項目と集団項目のように種類の違う複数の項目への `MOVE` で、その 1 つが送出し側を変え得る場合です。すべてに文の実行前の送出し側が入ります（[詳細](move-subscripts.md)）。
+例外が 1 つあります。数字項目と集団項目のように種類の違う複数の項目への `MOVE` で、その 1 つが送出し側を変える場合です。すべてに文の実行前の送出し側が入ります（[詳細](move-subscripts.md)）。
 
 ```sh
 cobaltite run --dialect MF --unspecified URR061=unguaranteed NAMES.cbl

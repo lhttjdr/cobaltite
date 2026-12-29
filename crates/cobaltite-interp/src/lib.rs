@@ -2103,7 +2103,8 @@ impl<'a> Machine<'a> {
                 };
                 let mut moved_over = false;
                 for (i, t) in to.iter().enumerate() {
-                    let sent_at = source_at.as_ref().map(|at| (&copy[..], at.start));
+                    // [MF] Behind one which the characters went to one by one, `moved_over` stops for each.
+                    let sent_at = source_at.as_ref().filter(|_| !moved_over).map(|at| (&copy[..], at.start));
                     let filled = self.shares_late(&mut late, i, sent_at)?;
                     // [GC] What is there now, as an earlier target can have changed it, or the number of occurrences which tells
                     // how long it is and where.
@@ -2118,8 +2119,8 @@ impl<'a> Machine<'a> {
                         }
                         source_at = Some(at);
                     }
-                    // [IBM] One character fills it, with what is not known of the first ones.
-                    let fill = filled.filter(|_| self.programs[self.current.program].byte_moves.is_none()).map(|_| vec![copy[0]; copy.len()]);
+                    // [IBM] One character fills a justified item too.
+                    let fill = filled.filter(|_| !matches!(&*t.kind, Kind::Text)).map(|_| vec![copy[0]; copy.len()]);
                     let source = match from {
                         Operand::Item(p) => Source::Item(&p.kind, fill.as_ref().unwrap_or(&copy)),
                         other => constant(other),
@@ -2147,8 +2148,8 @@ impl<'a> Machine<'a> {
                     }
                     let fills = self.programs[self.current.program].fills_forward && matches!(&*t.kind, Kind::Text);
                     let overlap = match (byte_moves, from) {
-                        // [MF] A copy of what is still there: it has the same characters.
-                        (Some(_), Operand::Item(p)) if filled.is_some() => source_at.clone().zip(filled).map(|(at, d)| (at, d, p)),
+                        // They go there one by one as if no copy was made: it has the characters which are still there, or fills it.
+                        (_, Operand::Item(p)) if filled.is_some() && (byte_moves.is_some() || fills) => source_at.clone().zip(filled).map(|(at, d)| (at, d, p)),
                         // Where it was: an earlier target can have changed a subscript of it.
                         (_, Operand::Item(p)) if byte_moves.is_some() || fills => {
                             let at = source_at.clone().expect("an item has a place");
@@ -2167,7 +2168,7 @@ impl<'a> Machine<'a> {
                         }
                         cobaltite_runtime::move_overlapping(by_bytes, &now, distance, &t.kind, &mut self.memory[range.clone()], &p.name).map_err(Problem::Text)?;
                         // [IBM] The items after it get what was there, as the sender was taken before.
-                        moved_over = !fills && filled.is_none();
+                        moved_over = !fills;
                     } else {
                         move_to(&t.kind, &mut self.memory[range.clone()], source).map_err(|f| not_valid(f, from, &copy))?;
                         // [GC] run.zoned-moves: cobc 3.2 makes a sign which is not valid valid in the source.
@@ -2389,8 +2390,8 @@ impl<'a> Machine<'a> {
     }
 
     /// Asks the point URR061 if two operands which start and end there share a byte. [IBM] Gives how far behind the start of what is sent the
-    /// receiver starts, if its first characters up to there fill it, which the copy that is sent does not have
-    /// (`cobaltite_runtime::shared::fills_from_copy`). [MF] The same where what was copied is still there (`within_copy`).
+    /// receiver starts, if the characters go there one by one although a copy is sent (`cobaltite_runtime::shared::fills_from_copy`), and [MF]
+    /// the same (`within_copy`).
     fn shares(&self, statement: &str, p: &cobaltite_ir::shared::Pair, a: &Range<usize>, b: &Range<usize>, copy: Option<(&[u8], usize)>) -> Result1<Option<usize>> {
         use cobaltite_runtime::shared::Allows;
         // [IBM] Whether they are all the same has to be known; one is.
@@ -2398,16 +2399,16 @@ impl<'a> Machine<'a> {
             self.check_known_at(&(a.start..b.start), &p.a.name)?;
         }
         let is_changed = || copy.is_none_or(|(bytes, _)| self.memory.peek(a.clone()) != bytes);
-        if let Some(distance) = cobaltite_runtime::shared::within_copy(p.allows, a, b, &p.a.name, is_changed).map_err(Problem::Text)? {
-            return Ok(Some(distance));
+        if p.allows == Allows::Copy {
+            return match copy {
+                Some(_) => cobaltite_runtime::shared::within_copy(p.allows, a, b, &p.a.name, is_changed).map_err(Problem::Text),
+                None => Ok(None),
+            };
         }
         // [IBM] What is sent is in the copy, not where it was.
-        if let (Allows::Fill, Some((bytes, at))) = (p.allows, copy) {
+        if let (Allows::Fill, Some((_, at))) = (p.allows, copy) {
             if a.start + 1 < b.start && b.start < a.end && b.len() <= a.len() {
                 self.check_known_at(&(at..at + b.start - a.start), &p.a.name)?;
-            }
-            if let Some(distance) = cobaltite_runtime::shared::fills_from_copy(p.allows, a, b, bytes) {
-                return Ok(Some(distance));
             }
         }
         let sent = |n: usize| match copy {
@@ -2417,7 +2418,9 @@ impl<'a> Machine<'a> {
         if cobaltite_runtime::shared::is_undefined(p.allows, a, b, sent) {
             cobaltite_runtime::shared::undefined(statement, &p.a.name, &p.b.name, self.policy()).map_err(Problem::Text)?;
         }
-        Ok(None)
+        // [IBM] A justified item gets what is sent as it was, if one character does not fill it.
+        let is_text = matches!(&*p.b.kind, Kind::Text);
+        Ok(copy.and_then(|(bytes, _)| cobaltite_runtime::shared::fills_from_copy(p.allows, a, b, bytes, || !is_text || is_changed())))
     }
 
     /// Before the receiver `n` of an operation is changed: the pairs which are asked then, see `cobaltite_ir::shared::Late`. `copy`: what

@@ -1376,7 +1376,7 @@ pub unsafe extern "C" fn cbl_move_to_mf(ctx: *mut Ctx, kind: u32, ptr: *mut u8, 
     // What is there now: an earlier target can have changed it.
     let now = bytes(at as *const u8, size as u64).to_vec();
     c.undefined.moves_over(at, size, distance);
-    c.moved_over = of_copy.is_none();
+    c.moved_over = true;
     if let Err(text) = move_overlapping(by_bytes, &now, distance, c.kind(kind), bytes_mut(ptr, len), c.text(name)) {
         c.fail(&text)
     }
@@ -1390,8 +1390,20 @@ pub unsafe extern "C" fn cbl_move_to_ibm(ctx: *mut Ctx, kind: u32, ptr: *mut u8,
     let (tag, id, name) = c.moved_from;
     let (at, size) = (c.moved_at, c.moved.len());
     if let Some(distance) = c.moved_fills.take() {
-        let fill = vec![c.moved[0]; size];
         c.undefined.moves_over(at, size, distance);
+        if matches!(c.kind(kind), Kind::Text) {
+            c.undefined.defines(ptr, len);
+            let now = c.moved.clone();
+            if let Err(text) = move_overlapping(true, &now, distance, c.kind(kind), bytes_mut(ptr, len), c.text(name)) {
+                c.fail(&text)
+            }
+            return;
+        }
+        // One character fills a justified item; else it gets what is sent as it was.
+        if !cobaltite_runtime::shared::fills(&c.moved[..distance]) || len as usize > size {
+            return cbl_move_to(ctx, kind, ptr, len);
+        }
+        let fill = vec![c.moved[0]; size];
         let moved = std::mem::replace(&mut c.moved, fill);
         cbl_move_to(ctx, kind, ptr, len);
         (*ctx).moved = moved;
@@ -1422,16 +1434,18 @@ pub unsafe extern "C" fn cbl_shares(ctx: *mut Ctx, allows: u32, statement: u32, 
             ctx.fail(&text)
         }
     }
-    match within_copy(Allows::ALL[allows as usize], &from, &to, ctx.text(a), || bytes(a_ptr, a_len) != &ctx.moved[..]) {
-        Err(text) => ctx.fail(&text),
-        Ok(Some(distance)) => {
-            ctx.moved_fills = Some(distance);
-            return;
+    if Allows::ALL[allows as usize] == Allows::Copy {
+        // Behind one which the characters went to one by one, `moved_over` stops for each.
+        if !ctx.moved_over {
+            match within_copy(Allows::Copy, &from, &to, ctx.text(a), || bytes(a_ptr, a_len) != &ctx.moved[..]) {
+                Err(text) => ctx.fail(&text),
+                Ok(distance) => ctx.moved_fills = distance,
+            }
         }
-        Ok(None) => {}
+        return;
     }
     if is_copy {
-        ctx.moved_fills = fills_from_copy(Allows::Fill, &from, &to, &ctx.moved);
+        ctx.moved_fills = fills_from_copy(Allows::Fill, &from, &to, &ctx.moved, || bytes(a_ptr, a_len) != &ctx.moved[..]);
     }
     let sent = |n: usize| if is_copy { ctx.moved[..n].to_vec() } else { bytes(a_ptr, n as u64).to_vec() };
     if is_undefined(Allows::ALL[allows as usize], &from, &to, sent) {

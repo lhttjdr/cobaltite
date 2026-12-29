@@ -50,11 +50,12 @@ pub fn is_undefined(allows: Allows, a: &Range<usize>, b: &Range<usize>, sent: im
     }
 }
 
-/// [IBM] How far behind the start of the characters at `a`, of which a copy is sent, the item at `b` starts which one character fills: the
-/// first ones of the copy, `sent`, up to there are all the same.
-pub fn fills_from_copy(allows: Allows, a: &Range<usize>, b: &Range<usize>, sent: &[u8]) -> Option<usize> {
+/// [IBM] How far behind the start of the characters at `a`, of which a copy is sent, the item at `b` starts if they go there one by one: one
+/// character fills it, as the first ones of the copy, `sent`, up to there are all the same; or the point was accepted and the characters are
+/// still those of the copy (`is_changed`), so that the copy changes nothing.
+pub fn fills_from_copy(allows: Allows, a: &Range<usize>, b: &Range<usize>, sent: &[u8], is_changed: impl FnOnce() -> bool) -> Option<usize> {
     let is_within = allows == Allows::Fill && !b.is_empty() && a.start < b.start && b.start < a.end;
-    (is_within && b.len() <= a.len() && fills(&sent[..b.start - a.start])).then(|| b.start - a.start)
+    (is_within && (b.len() <= a.len() && fills(&sent[..b.start - a.start]) || !is_changed())).then(|| b.start - a.start)
 }
 
 /// [MF] How far behind the start of the bytes of `name` at `a`, of which a copy is sent, the item at `b` starts within them: it gets them
@@ -119,12 +120,14 @@ mod tests {
         assert!(is(Allows::Characters, 0..6, 2..9));
         // A copy: the same, and then it is filled.
         assert!(!is(Allows::Fill, 0..3, 0..8) && !is(Allows::Fill, 0..8, 2..8) && is(Allows::Fill, 0..8, 3..8) && is(Allows::Fill, 2..8, 0..8));
-        assert_eq!(fills_from_copy(Allows::Fill, &(0..4), &(1..4), b"1234"), Some(1));
-        assert_eq!(fills_from_copy(Allows::Fill, &(0..4), &(2..4), b"1134"), Some(2));
-        assert_eq!(fills_from_copy(Allows::Fill, &(0..4), &(2..4), b"1234"), None);
-        assert_eq!(fills_from_copy(Allows::Fill, &(0..4), &(1..6), b"1234"), None);
-        assert_eq!(fills_from_copy(Allows::Fill, &(0..4), &(0..4), b"1234"), None);
-        assert_eq!(fills_from_copy(Allows::Characters, &(0..4), &(1..4), b"1234"), None);
+        let filled = |allows, b, sent: &[u8], is_changed| fills_from_copy(allows, &(0..4), &b, sent, || is_changed);
+        assert_eq!(filled(Allows::Fill, 1..4, b"1234", true), Some(1));
+        assert_eq!(filled(Allows::Fill, 2..4, b"1134", true), Some(2));
+        assert_eq!(filled(Allows::Fill, 2..4, b"1234", true), None);
+        assert_eq!(filled(Allows::Fill, 1..6, b"1234", true), None);
+        assert_eq!(filled(Allows::Fill, 1..6, b"1234", false), Some(1));
+        assert_eq!(filled(Allows::Fill, 0..4, b"1234", false), None);
+        assert_eq!(filled(Allows::Characters, 1..4, b"1234", false), None);
         assert!(!is(Allows::Copy, 0..8, 2..8));
         assert_eq!(copy_too_short("L", 1, 4, 1), "not supported yet: L(1:4) is longer than the copy of 1 characters which this statement needs of it");
         let refused = |allows, a, b| within_copy(allows, &a, &b, "P", || true).is_err();

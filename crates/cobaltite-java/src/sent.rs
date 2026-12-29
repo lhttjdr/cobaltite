@@ -42,8 +42,8 @@ pub(crate) struct Sent<'a> {
     place: Option<Place>,
     /// [MF] The variable with how far after its start the item starts, with BYTE-MODE-MOVE.
     distance: Option<String>,
-    /// [IBM] The variable which tells whether the first character of a copy fills the item (`cobaltite_runtime::shared::fills_from_copy`).
-    fills: Option<String>,
+    /// [MF] The same with the length and the name of what a copy was made of: the items behind that one stop the run.
+    over: Option<String>,
 }
 
 /// Where something starts in its storage: some bytes, and what is only known when the program runs.
@@ -115,7 +115,7 @@ impl<'a> Translator<'a> {
             _ => None,
         };
         let zoned = self.zoned_area(from, to)?;
-        self.sent = Some(Sent { from, is_taken, first: self.method.lines.len(), text: None, number: None, float: None, place, distance: None, fills: None });
+        self.sent = Some(Sent { from, is_taken, first: self.method.lines.len(), text: None, number: None, float: None, place, distance: None, over: None });
         let sender = self.sender(from, &within)?;
         for (i, t) in to.iter().enumerate() {
             self.shares_late(i)?;
@@ -149,7 +149,7 @@ impl<'a> Translator<'a> {
     /// What starts within it is found by the check of shared storage.
     fn move_kept(&mut self, from: &'a Operand, to: &[Place]) -> Result<()> {
         let first = self.kept.as_ref().expect("it is kept").first;
-        let mut sent = Sent { from, is_taken: true, first, text: None, number: None, float: None, place: None, distance: None, fills: None };
+        let mut sent = Sent { from, is_taken: true, first, text: None, number: None, float: None, place: None, distance: None, over: None };
         for t in to {
             let before = self.method.lines.len();
             if let Some(guard) = self.zoned_move_guard(from, t, true)? {
@@ -166,8 +166,12 @@ impl<'a> Translator<'a> {
             self.method.line(code + ";");
             self.give_marks(t, marks);
             self.give_not_known(from, t, not_known);
+            let over = self.sent.as_mut().and_then(|s| s.over.take());
             if let Some(sent) = &mut self.sent {
-                (sent.fills, sent.distance) = (None, None);
+                sent.distance = None;
+            }
+            if let (Some(over), true) = (over, i + 1 < to.len()) {
+                self.method.line(over);
             }
         }
         if let (Some(kept), Some(sent)) = (&mut self.kept, self.sent.take()) {
@@ -269,9 +273,9 @@ impl<'a> Translator<'a> {
     /// The variable with the characters of the copy which is sent.
     fn copied_text(&mut self) -> Result<Option<String>> {
         let Some(mut sent) = self.sent.take_if(|s| s.is_taken) else { return Ok(None) };
-        let (fills, distance) = (sent.fills.take(), sent.distance.take());
+        let distance = sent.distance.take();
         let text = self.text_of_sent(&mut sent, 0);
-        (sent.fills, sent.distance) = (fills, distance);
+        sent.distance = distance;
         self.sent = Some(sent);
         text.map(|t| Some(t.full))
     }
@@ -300,10 +304,7 @@ impl<'a> Translator<'a> {
                 with_full(format!("Cobol.movedOver({}, {now}, {distance})", text.full), text)
             }
             (Some(distance), None) => moved_over(text, distance),
-            (None, _) => match &sent.fills {
-                Some(fills) => with_full(format!("Cobol.filled({fills}, {})", text.full), text),
-                None => text,
-            },
+            (None, _) => text,
         })
     }
 
@@ -497,7 +498,8 @@ impl<'a> Translator<'a> {
         }
         let text = quoted_text(&shared::text(statement, &p.a.name, &p.b.name));
         let decided = format!("CobolFile.decided({}, {text});", crate::files::SHARED);
-        if is_certain(p) {
+        // A copy is asked in the run too: how the characters go there, where the point is accepted.
+        if is_certain(p) && p.allows != Allows::Fill {
             self.method.line(decided);
         } else if let Some(test) = self.shares_now(p)? {
             self.method.line(format!("if ({test}) {decided}"));
@@ -518,7 +520,9 @@ impl<'a> Translator<'a> {
             } else if !matches!(&*p.b.kind, Kind::Text) {
                 self.method.line(format!("Cobol.notJustifiedWithin({within}, {size}, {name});"));
             } else {
-                self.sent.as_mut().expect("it was copied").distance = Some(within);
+                let sent = self.sent.as_mut().expect("it was copied");
+                sent.over = Some(format!("Cobol.notMovedOver({within}, {size}, {name});"));
+                sent.distance = Some(within);
             }
         }
         Ok(())
@@ -599,9 +603,11 @@ impl<'a> Translator<'a> {
             Allows::Fill => match self.copied_text()? {
                 Some(copy) => {
                     if let Some((distance, size, size2)) = self.distance_now(a, b)? {
-                        let fills = self.method.names.add("fills");
-                        self.method.line(format!("boolean {fills} = Cobol.fillsFromCopy({distance}, {size}, {size2}, {copy});"));
-                        self.sent.as_mut().expect("it was copied").fills = Some(fills);
+                        // A justified item gets what is sent as it was, if one character does not fill it.
+                        let now = if matches!(&*b.kind, Kind::Text) { self.text_of(a)?.full } else { "null".to_string() };
+                        let within = self.method.names.add("distance");
+                        self.method.line(format!("int {within} = Cobol.fillsFromCopy({distance}, {size}, {size2}, {copy}, {now});"));
+                        self.sent.as_mut().expect("it was copied").distance = Some(within);
                     }
                     format!(", {copy}")
                 }

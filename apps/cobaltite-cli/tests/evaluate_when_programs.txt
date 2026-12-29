@@ -1466,7 +1466,7 @@ end program S.
 (URR061 
 --- out
 --- unguaranteed URR061
-11234 .
+11111 .
 === WHN-178 ISO:1985 GC
 identification division.
 program-id. M.
@@ -2266,7 +2266,7 @@ display rec "."
 (URR061 
 --- out
 --- unguaranteed URR061
-11234 .
+11111 .
 === WHN-198 MF IBM ISO:1985 RM
 01 t value "123456".
    02 he occurs 3.
@@ -2666,7 +2666,7 @@ display t
 --- out
 27203040
 === WHN-294 MF IBM ISO:1985
---- java not supported in Java: CALL with Q2, which is shorter than Q
+--- java not supported in Java: CALL with Q2, which is shorter than
 identification division.
 program-id. M.
 data division.
@@ -2928,3 +2928,73 @@ end program S.
 --- out
 1234
 11123z.
+=== WHN-299a MF
+$set byte-mode-move
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 m1 pic 9(4) value 0.
+procedure division.
+call "S" using m1
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 rec.
+   02 p pic 9(4) value 1234.
+   02 filler pic xx value "zz".
+01 rec2 redefines rec.
+   02 filler pic x.
+   02 g.
+      03 filler pic x(3).
+01 h.
+   02 filler pic x(4).
+linkage section.
+01 m pic 9(4).
+procedure division using m.
+move p to m g h
+display rec m
+goback.
+end program S.
+--- told
+not supported: a MOVE from P to more items after one which starts within it, as it is not known whether they get what it was or what it is then
+--- out
+=== WHN-299b MF
+$set byte-mode-move
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 m1 pic 9(4) value 0.
+procedure division.
+call "S" using m1
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 rec.
+   02 p pic 9(4) value 1234.
+   02 filler pic xx value "zz".
+01 rec2 redefines rec.
+   02 filler pic x.
+   02 g.
+      03 filler pic x(3).
+01 rec3 redefines rec.
+   02 filler pic xx.
+   02 h.
+      03 filler pic x(2).
+linkage section.
+01 m pic 9(4).
+procedure division using m.
+move p to m g h
+display rec m
+goback.
+end program S.
+--- told
+not supported: a MOVE from P to more items after one which starts within it, as it is not known whether they get what it was or what it is then
+--- out
