@@ -2,7 +2,7 @@
 id: T1020
 title: Micro Focus library routines we do not have: refused before the run, told by check and lint
 short: MF 库例程缺失时未提示
-state: running
+state: blocked
 priority: high
 size: M
 estimate_h: 5
@@ -29,6 +29,7 @@ None of the 229 CBL_/PC_ routines is executed (list in tasks/T1009-*.md). CALL "
 - 2026-12-29 07:44 runtime-engineer: size S is too small, it is M: list of names, three ways, check, lint, graph, guide in three languages. About 4 h are left, by T0877 and T0879 (249 and 198 min), which also changed all ways.
 - 2026-12-29 08:16 runtime-engineer: table reworked (135 rows), code, tests, guide page and docs written by the changed rule. Nothing compiled, no cargo test run; tried with the binary of 00:53 only that the 87 programs of the cases parse and what they did before. Uncommitted in the worktree and saved as patches. Blocked: needs a pool machine, and T0883 for calls.rs of cobaltite-java.
 - 2026-12-29 08:36 runtime-engineer: review 2 done, points 1 to 6: cobc is named only where its routine is before the program; the name is read by the dialect of the program with the CALL (`Ctx::running`, for every user of `name_in`), test `programs_of_two_dialects`; 29 more cases (116), LIB-141 to 148 new; the guide compiled and in Java; words of SET ... TO ENTRY; measured again with cobc in four dialects, 14 programs. Found: MF refuses `CALL "A" & "B"` and `CALL N"..."` itself, before the run (LIB-016, 128). Patches renewed (the earlier ones in `review2/`). Still nothing compiled.
+- 2026-12-29 09:06 runtime-engineer: joined with T1021 on 6392beb6e in /home/demo/Workspaces/koopa-rs-join-library-294, patches and tests.txt in ~/.cobaltite/patches/batch294/join-library/. Conflicts only in docs/README.md (three languages) and reference/. Not compiled. Blocked: waits for a machine.
 
 ## Time
 

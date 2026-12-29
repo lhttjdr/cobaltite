@@ -24,12 +24,13 @@ CBL_TOUPPER, CBL_TOLOWER, CBL_AND, CBL_OR, CBL_XOR, CBL_NOT, CBL_EQ, CBL_IMP, CB
 
 - 2026-12-29 08:17 runtime-engineer: started; worktree has T1020 staged. Rows taken from the researcher's table of 08:15 (57 rows, all points of the review answered).
 - 2026-12-29 09:03 runtime-engineer: code for run, compiled and Java, check, data flow and graph, points UCA042 to UCA044, 76 case programs, docs in three languages, table (66 rows) and page with the six corrections of review 2. Nothing compiled and no cargo test run; the syntax was checked with rustfmt, the programs of the cases with the binary of 00:53 (they parse and lower, but for SIZE after LENGTH OF, which is new), the table with a script against the page list of c9150b6f8. Blocked: needs a pool machine.
+- 2026-12-29 09:06 runtime-engineer: joined with T1020 on 6392beb6e in /home/demo/Workspaces/koopa-rs-join-library-294, patches and tests.txt in ~/.cobaltite/patches/batch294/join-library/. Conflicts only in docs/README.md (three languages) and reference/. MLT-051 has its test, MLT-068 (call convention 1024) is new: 78 case programs, 68 rows. Not compiled. Blocked: waits for a machine.
 
 ## Time
 
 - 2026-12-29 08:17 → 08:20 runtime-engineer (then T1020, second return)
 - 2026-12-29 08:36 → 09:03 runtime-engineer
-- 2026-12-29 09:05 → (open) runtime-engineer (joined tree of T1020 and T1021)
+- 2026-12-29 09:05 → 2026-12-29 09:06 runtime-engineer (joined tree of T1020 and T1021)
 
 ## Result
 

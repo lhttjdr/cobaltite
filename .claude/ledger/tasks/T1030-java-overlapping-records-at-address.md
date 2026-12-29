@@ -122,6 +122,7 @@ Decisions asked:
 - 2026-12-29 08:06 → 08:37 java-engineer (4 of these minutes were T1011)
 - 2026-12-29 08:38 → 08:58 java-engineer
 - 2026-12-29 08:59 → 09:03 java-engineer (patches 06 to 08 on join-calls-294)
+- 2026-12-29 09:05 → (open) java-engineer (return of review 1)
 
 ## Result
 

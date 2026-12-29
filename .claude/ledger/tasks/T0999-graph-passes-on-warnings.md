@@ -49,7 +49,7 @@ Scope since 06:56: reading and preprocessing only (refused options: T0959). All 
 - Decisions of the PM: the programs before the place stay, with `incomplete: true`; FORMAT 22 once for T0879, T0959, T0999. Written (UnitState::keep_from in analyze.rs), not built, not tested; the patch copy is current. Order of the machine: T0976 (3), T0996 (11), T0999 (16). Also run `cargo test -p cobaltite-cli --bin cobaltite analyze`.
 
 - Review 1 answered: `cut: true` on the Program and `cut` in the unit (`cut_programs` in cobaltite-graph, `Source::is_broken`): the last program read and the last one in it, without END PROGRAM. `keep_from` takes out a cut program which the base has whole and keeps that of the base. FORMAT 23. New rows GRF-074 to 078, 4 new tests in graph_warnings.rs (11). Not built, not tested.
-- Patch for the join: ~/.cobaltite/patches/batch294/t0999.patch, on koopa-rs-join-graph-294 as it was at 08:57 (6392beb6e with its staged changes); `git apply --check` passes there.
+- Patch for the join: ~/.cobaltite/patches/batch294/t0999.patch, on koopa-rs-join-graph-294 as it was at 09:10 (6392beb6e with its staged changes); if that tree has moved: `git apply --3way`, then t0999-settle.py beside it; `git apply --check` passes there.
 
 ## Time
 

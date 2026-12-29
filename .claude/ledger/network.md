@@ -1,9 +1,9 @@
-# AOV 和 AOE（2026-12-29 09:05）
+# AOV 和 AOE（2026-12-29 09:08）
 
 由 `rebuild-board.js` 从任务文件生成，不要手改。范围：未完成的高优先级任务，以及它们等待的任务。
 
 - **关键路径：** 补查：宿主变量（0.2 h） → Pro*COBOL 状态区与行内错误（0.2 h） → Pro*COBOL 变量取值与转换（4.2 h） → Pro*COBOL 变量写法（5 h） → MF 自定义函数 FUNCTION-ID（8 h） → MF 自定义函数：递归与 Java（5 h） → MF 自定义函数：原型与 REPOSITORY（5 h），共 **27.6 h**。
-- 未完成 171 个，剩余估计 314.8 h；有先后关系的 133 个，独立的 38 个。
+- 未完成 173 个，剩余估计 318.3 h；有先后关系的 135 个，独立的 38 个。
 - 工时是估计值，进度 100% 而在审查或修改中的任务按 0 计。时间按「谁都不用等机器和人手」计算，所以是最短时间。
 
 ## AOV
@@ -53,7 +53,7 @@
 | [T1011](tasks/T1011-java-global-linkage-address.md) | Java：GLOBAL 连接项与 SET ADDRESS 出错 | 卡住 | 0.6 h | 0.2 h | 0.8 h | 20.3 h | 20.9 h | 20.1 h | T0883 |
 | [T1030](tasks/T1030-java-overlapping-records-at-address.md) | Java：同址重叠记录的 STRING 与 MOVE | 进行中 | 1.8 h | 0.8 h | 2.6 h | 20.9 h | 22.6 h | 20.1 h | T1011 |
 | [T1045](tasks/T1045-overlap-points.md) | 重叠存储：结果未定义的语句 | 未开始 | 5 h | 2.6 h | 7.6 h | 22.6 h | 27.6 h | 20.1 h | T1030, T1046 |
-| [T0917](tasks/T0917-audit-data-program-structure.md) | 补查：数据定义和程序结构 | 审查或修改 | 1.5 h | 0 h | 1.5 h | 20.1 h | 21.6 h | 20.1 h |  |
+| [T0917](tasks/T0917-audit-data-program-structure.md) | 补查：数据定义和程序结构 | 进行中 | 1.5 h | 0 h | 1.5 h | 20.1 h | 21.6 h | 20.1 h |  |
 | [T0919](tasks/T0919-mf-keys-of-indexed-file.md) | MF 索引文件键不一致时应报 39 | 卡住 | 0.5 h | 0 h | 0.5 h | 20.1 h | 20.6 h | 20.1 h |  |
 | [T0974](tasks/T0974-json-name-with-hash.md) | JSON/XML：带 # 的数据名结果错 | 卡住 | 0.3 h | 0 h | 0.3 h | 20.1 h | 20.4 h | 20.1 h |  |
 | [T0989](tasks/T0989-mf-json-after-odo.md) | MF：JSON 中变长表之后的项目 | 卡住 | 0.5 h | 0.3 h | 0.8 h | 20.4 h | 20.9 h | 20.1 h | T0974 |
@@ -73,7 +73,7 @@
 | [T1054](tasks/T1054-mf-inspect-subscripts.md) | INSPECT 下标求值与 TRAILING | 未开始 | 5 h | 1.5 h | 6.5 h | 22.6 h | 27.6 h | 21.1 h | T0892, T1046 |
 | [T0892](tasks/T0892-audit-strings-functions.md) | 补查：字符串和函数 | 进行中 | 0.2 h | 0 h | 0.2 h | 21.4 h | 21.6 h | 21.4 h |  |
 | [T1055](tasks/T1055-mf-strings-valid-refused.md) | 字符串与函数：合法写法被拒 | 进行中 | 6 h | 0.2 h | 6.2 h | 21.6 h | 27.6 h | 21.4 h | T0892 |
-| [T1020](tasks/T1020-mf-library-routines-told.md) | MF 库例程缺失时未提示 | 进行中 | 1.3 h | 0 h | 1.3 h | 21.6 h | 22.8 h | 21.6 h |  |
+| [T1020](tasks/T1020-mf-library-routines-told.md) | MF 库例程缺失时未提示 | 卡住 | 1.3 h | 0 h | 1.3 h | 21.6 h | 22.8 h | 21.6 h |  |
 | [T1022](tasks/T1022-mf-library-byte-files.md) | MF 库例程：字节流文件 | 未开始 | 4.8 h | 1.3 h | 6.1 h | 22.8 h | 27.6 h | 21.6 h | T1020 |
 | [T1023](tasks/T1023-mf-library-file-system.md) | MF 库例程：文件与目录 | 未开始 | 4 h | 1.3 h | 5.3 h | 23.6 h | 27.6 h | 22.4 h | T1020 |
 | [T0899](tasks/T0899-audit-control-flow.md) | 补查：控制流程 | 待合并 | 0 h | 0 h | 0 h | 22.6 h | 22.6 h | 22.6 h |  |
@@ -81,7 +81,9 @@
 | [T0928](tasks/T0928-mf-class-conditions-refused.md) | MF 被拒绝的条件写法 | 未开始 | 5 h | 0 h | 5 h | 22.6 h | 27.6 h | 22.6 h | T0927 |
 | [T0941](tasks/T0941-java-start-and-checks.md) | Java 该拒绝而没拒绝 | 未开始 | 5 h | 0 h | 5 h | 22.6 h | 27.6 h | 22.6 h | T0887 |
 | [T0947](tasks/T0947-mf-file-status-more.md) | MF 文件状态遗留 | 未开始 | 4 h | 0.6 h | 4.6 h | 23.6 h | 27.6 h | 23 h | T0921 |
+| [T0940](tasks/T0940-compiled-defects-of-t0887.md) | 编译版与运行不一致 6 项 | 卡住 | 1.5 h | 0 h | 1.5 h | 23.1 h | 24.6 h | 23.1 h | T0887 |
 | [T1061](tasks/T1061-mf-data-wrong-results.md) | 数据描述：无提示的错误结果 | 未开始 | 3 h | 1.5 h | 4.5 h | 24.6 h | 27.6 h | 23.1 h | T0917 |
+| [T1064](tasks/T1064-mf-advancing-line-sequential.md) | 行顺序文件的 WRITE ADVANCING | 未开始 | 3 h | 1.5 h | 4.5 h | 24.6 h | 27.6 h | 23.1 h | T0940 |
 | [T1021](tasks/T1021-mf-library-logic-case.md) | MF 库例程：大小写与位运算 | 审查或修改 | 1.2 h | 1.3 h | 2.5 h | 24.4 h | 25.6 h | 23.2 h | T1020 |
 | [T1059](tasks/T1059-graph-return-code-of-call.md) | 数据流：CALL 设置 RETURN-CODE | 未开始 | 2 h | 2.5 h | 4.5 h | 25.6 h | 27.6 h | 23.2 h | T1021 |
 | [T0981](tasks/T0981-graph-object-data.md) | 数据流：对象数据跨方法 | 进行中 | 0.9 h | 0 h | 0.9 h | 23.2 h | 24.1 h | 23.2 h | T0879 |
@@ -112,14 +114,16 @@
 | [T0886](tasks/T0886-call-unsettled-and-forms.md) | CALL 同名参数、CHAIN | 进行中 | 2.6 h | 0.4 h | 3 h | 25.1 h | 27.6 h | 24.7 h | T0885 |
 | [T0990](tasks/T0990-mf-suppress-when-all.md) | MF：SUPPRESS WHEN ALL | 未开始 | 2 h | 0.6 h | 2.6 h | 25.6 h | 27.6 h | 25 h | T0921 |
 | [T0998](tasks/T0998-mf-binary-sequential.md) | MF：BINARY SEQUENTIAL 等文件写法 | 未开始 | 2 h | 0.6 h | 2.6 h | 25.6 h | 27.6 h | 25 h | T0958, T0921 |
-| [T0940](tasks/T0940-compiled-defects-of-t0887.md) | 编译版与运行不一致 6 项 | 卡住 | 1.5 h | 0 h | 1.5 h | 25.1 h | 26.6 h | 25.1 h | T0887 |
-| [T1041](tasks/T1041-java-record-without-address.md) | Java：传递无地址的记录 | 未开始 | 1 h | 1.5 h | 2.5 h | 26.6 h | 27.6 h | 25.1 h | T0940 |
 | [T0958](tasks/T0958-organization-record-sequential.md) | MF ORGANIZATION RECORD SEQUENTIAL | 卡住 | 0.1 h | 0.2 h | 0.3 h | 25.5 h | 25.6 h | 25.3 h | T0709 |
+| [T0953](tasks/T0953-crashes-found-by-three-ways.md) | 三种方式对比发现的崩溃 | 待合并 | 0 h | 0 h | 0 h | 25.3 h | 25.3 h | 25.3 h | T0887 |
+| [T1034](tasks/T1034-java-external-numeric-without-value.md) | Java：无初值 EXTERNAL 数值项 DISPLAY 停止 | 进行中 | 0.3 h | 0 h | 0.3 h | 25.3 h | 25.6 h | 25.3 h | T0953 |
 | [T0992](tasks/T0992-mf-names-with-hash-inside.md) | MF：名字中间有 # 的数据项 | 未开始 | 2 h | 0.3 h | 2.3 h | 25.6 h | 27.6 h | 25.3 h | T0974 |
+| [T1065](tasks/T1065-external-start-bytes.md) | EXTERNAL 初值未定义 | 未开始 | 2 h | 0.3 h | 2.3 h | 25.6 h | 27.6 h | 25.3 h | T1034 |
+| [T1041](tasks/T1041-java-record-without-address.md) | Java：传递无地址的记录 | 进行中 | 0.3 h | 1.5 h | 1.8 h | 27.3 h | 27.6 h | 25.8 h | T0940 |
 | [T1031](tasks/T1031-graph-count-item-of-markup.md) | 图：JSON/XML 未记录计数项读取 | 未开始 | 1 h | 0.8 h | 1.8 h | 26.6 h | 27.6 h | 25.9 h | T0989 |
 | [T0695](tasks/T0695-mf-idxformat-21-own-format.md) | IDXFORMAT"21 | 卡住 | 1.2 h | 0 h | 1.2 h | 26 h | 27.2 h | 26 h |  |
 | [T1015](tasks/T1015-extfh-idxformat-wins.md) | extfh.cfg 的 IDXFORMAT 优先于指令 | 卡住 | 0.1 h | 1.2 h | 1.3 h | 27.2 h | 27.3 h | 26 h | T0695 |
-| [T1044](tasks/T1044-java-extfh-cfg-entries.md) | Java：extfh.cfg 的两个设置被忽略 | 审查或修改 | 0.3 h | 1.3 h | 1.6 h | 27.3 h | 27.6 h | 26 h | T1015 |
+| [T1044](tasks/T1044-java-extfh-cfg-entries.md) | Java：extfh.cfg 的两个设置被忽略 | 进行中 | 0.3 h | 1.3 h | 1.6 h | 27.3 h | 27.6 h | 26 h | T1015 |
 | [T0877](tasks/T0877-policy-of-the-statement-file.md) | 设置按文件生效 | 待合并 | 0 h | 0 h | 0 h | 26.1 h | 26.1 h | 26.1 h |  |
 | [T0952](tasks/T0952-pipe-left-open.md) | 未关闭的管道丢失提示 | 未开始 | 1.5 h | 0 h | 1.5 h | 26.1 h | 27.6 h | 26.1 h | T0877 |
 | [T1014](tasks/T1014-occurs-count-below-minimum.md) | 变长表：计数低于下限未提示 | 进行中 | 1 h | 0.5 h | 1.5 h | 26.6 h | 27.6 h | 26.1 h | T0979 |
@@ -131,9 +135,7 @@
 | [T1025](tasks/T1025-mf-returning-part-invoke-length.md) | MF：INVOKE RETURNING 部分引用 | 卡住 | 0.5 h | 0.8 h | 1.2 h | 27.2 h | 27.6 h | 26.4 h | T0936 |
 | [T0934](tasks/T0934-procobol-statements-refused-accepted.md) | Pro*COBOL 语句误拒和误收 | 进行中 | 1 h | 0.2 h | 1.2 h | 26.6 h | 27.6 h | 26.5 h | T0933 |
 | [T0909](tasks/T0909-undefined-taken-as-known.md) | 手册说未定义却给了值 | 卡住 | 0 h | 0 h | 0 h | 26.6 h | 26.6 h | 26.6 h |  |
-| [T0953](tasks/T0953-crashes-found-by-three-ways.md) | 三种方式对比发现的崩溃 | 待合并 | 0 h | 0 h | 0 h | 26.6 h | 26.6 h | 26.6 h | T0887 |
 | [T1028](tasks/T1028-procobol-current-of-array-fetch.md) | Pro*COBOL：CURRENT OF 批量取数出错 | 卡住 | 0.4 h | 0 h | 0.4 h | 26.6 h | 27 h | 26.6 h | T0909 |
-| [T1034](tasks/T1034-java-external-numeric-without-value.md) | Java：无初值 EXTERNAL 数值项 DISPLAY 停止 | 未开始 | 1 h | 0 h | 1 h | 26.6 h | 27.6 h | 26.6 h | T0953 |
 | [T1036](tasks/T1036-for-n-current-of.md) | Pro*COBOL：FOR 与 CURRENT OF 并用 | 卡住 | 0.6 h | 0.4 h | 1 h | 27 h | 27.6 h | 26.6 h | T1028 |
 | [T1040](tasks/T1040-current-of-per-context.md) | Pro*COBOL：多个上下文时的 CURRENT OF | 卡住 | 0.6 h | 0.4 h | 1 h | 27 h | 27.6 h | 26.6 h | T1028 |
 | [T0963](tasks/T0963-mf-bitwise.md) | MF 位运算 B-AND 等 | 审查或修改 | 0.6 h | 0 h | 0.6 h | 26.8 h | 27.4 h | 26.8 h |  |
@@ -144,10 +146,10 @@
 | [T0978](tasks/T0978-graph-fdclear.md) | 数据流：FDCLEAR 时 WRITE 清空记录 | 卡住 | 0.2 h | 0.5 h | 0.7 h | 27.4 h | 27.6 h | 26.9 h | T0977 |
 | [T0903](tasks/T0903-audit-format-lint.md) | 补查：格式化和 lint | 卡住 | 0.1 h | 0 h | 0.1 h | 27 h | 27.1 h | 27 h |  |
 | [T0961](tasks/T0961-run-position-after-class-library.md) | run：类库回调后错误位置不对 | 卡住 | 0.6 h | 0 h | 0.6 h | 27 h | 27.6 h | 27 h | T0887 |
-| [T0996](tasks/T0996-reader-panics-on-null-line.md) | 读取含空字节的行时崩溃 | 进行中 | 0.3 h | 0 h | 0.3 h | 27 h | 27.3 h | 27 h |  |
 | [T0975](tasks/T0975-formatter-changes-meaning.md) | 格式化工具改变程序含义的 4 处 | 卡住 | 0.2 h | 0.1 h | 0.3 h | 27.1 h | 27.3 h | 27 h | T0903 |
-| [T0999](tasks/T0999-graph-passes-on-warnings.md) | 图：清单里缺少读取源码的警告 | 进行中 | 0.3 h | 0.3 h | 0.6 h | 27.3 h | 27.6 h | 27 h | T0996 |
 | [T0976](tasks/T0976-lint-wrong-findings.md) | lint 误报与漏报 | 卡住 | 0.3 h | 0.3 h | 0.6 h | 27.3 h | 27.6 h | 27 h | T0903, T0975 |
+| [T0996](tasks/T0996-reader-panics-on-null-line.md) | 读取含空字节的行时崩溃 | 进行中 | 0.2 h | 0 h | 0.2 h | 27.2 h | 27.3 h | 27.2 h |  |
+| [T0999](tasks/T0999-graph-passes-on-warnings.md) | 图：清单里缺少读取源码的警告 | 进行中 | 0.3 h | 0.2 h | 0.5 h | 27.3 h | 27.6 h | 27.2 h | T0996 |
 | [T1016](tasks/T1016-guide-samples-test-passes-empty.md) | 指南示例测试空跑也算通过 | 卡住 | 0.3 h | 0.2 h | 0.5 h | 27.3 h | 27.6 h | 27.2 h | T0933 |
 | [T0956](tasks/T0956-start-of-cobaltite.md) | Start time of cobaltite | 待合并 | 0 h | 0 h | 0 h | 27.6 h | 27.6 h | 27.6 h |  |
 | [T0973](tasks/T0973-start-rule-files.md) | 启动：规则文件与链接 | 待合并 | 0 h | 0 h | 0 h | 27.6 h | 27.6 h | 27.6 h | T0956 |

@@ -201,3 +201,4 @@ batch	task	first review	cause of each return
 294	T0911	pass	rows for a prepared FOR UPDATE, CURRENT OF in another program, SCROLL in Java
 294	T1030	return	MOVE ALL and figurative constants lose the size in every ordinary program; BYTE-MODE-MOVE differs from run; programs that never overlap refused; guide without an example
 294	T0892	return	expected results without support in some rows, Java marks assumed and wrong, releases older than 11.0 missing
+294	T1044	return	the file is checked once per JVM, not per translation, so a second start runs without a word; unit test driver untested
