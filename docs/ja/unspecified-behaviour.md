@@ -1535,7 +1535,7 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 - `RunRules` のフィールドは公開です。どの箇所も決定なしに値を読めないよう、リゾルバーに問い合わせるアクセサーにするには、読むすべての箇所が拒否を扱う必要があります：約 1,100 箇所です。
 - `run.arithmetic` の `is_limited` と `is_exact` は、まだ本来の対象以外にも読まれます：`cobaltite-ir` の `environment.rs`、`lower.rs`、`operands.rs`、`national.rs`、`cobaltite-runtime` の `calls.rs`、`cobaltite-interp` の `lib.rs`。
 - 下ろすときに見つかった拒否は種類 `not-executable` の診断で、文にコードが入ります。コードを `id` とする種類 `unspecified` にはまだなっていません。`cobaltite_ir::Error` にコードを入れるフィールドがないためです。
-- 証拠 `open` または `assumed` で実行している規則（一覧の `URR026` から `URR039` と `URR056` から `URR058`）は、まだ問い合わせていません。既定で拒否すると、ファイル、`CALL`、`COMP-5` の項目を持つ Micro Focus のプログラムがすべて拒否されるので、先に各 crate のテストと例でレベルを明示する必要があります。
+- 証拠 `open` または `assumed` で実行している規則（一覧の `URR026` から `URR039` と `URR056` と `URR057`）は、まだ問い合わせていません。既定で拒否すると、ファイル、`CALL`、`COMP-5` の項目を持つ Micro Focus のプログラムがすべて拒否されるので、先に各 crate のテストと例でレベルを明示する必要があります。
 - `SELDOM_NEEDED` には `run.arithmetic`、`run.program-names`、`run.files.declaratives-after-close`、`run.files.first-declarative` の代わりの値がまだあります。構文に対応する点があれば解決器が規則を設定し、対応する点のないユーザーの規則ファイルでは、以前と同じくプログラムが必要とする箇所でだけ拒否します。代わりの値はまだ残っています。
 
 ## インタープリター、Java、コンパイルしたプログラム

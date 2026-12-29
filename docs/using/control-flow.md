@@ -4,7 +4,7 @@ What to change when a program runs in another way than you expect, or stops, bec
 
 Related: [the rules, with their pages](../dialects/compatibility/README.md#perform-abbreviated-conditions-and-set-to-true-of-micro-focus) · [when a CALL is refused](calls.md) · [all docs](../README.md)
 
-**With `--dialect MF`, Cobaltite follows the pages of Micro Focus, in `run`, compiled programs and Java.** Other dialects have other rules, so choose the dialect of the compiler for which the program was written.
+**With `--dialect MF`, Cobaltite follows the pages of Micro Focus, in `run`, compiled programs and Java.** Other dialects have other rules, so choose the dialect of the compiler for which the program was written. `--dialect GC` keeps a `PERFORM` which was left active too, as cobc 3.2 does; only the count of a `PERFORM … TIMES` which is executed within itself is one for all of them. `--dialect ISO:1985` does as `GC`, as the standard does not define it. With `--rules GC,GC+IBM` and `GC,GC+MVS`, as with `-std=ibm` and `-std=mvs` of cobc 3.2, [the end of any active range comes back](#with-the-rules-of-cobc--stdibm-and--stdmvs), also that of an outer `PERFORM`.
 
 ## Who is affected
 
@@ -23,10 +23,11 @@ These programs ran with an earlier build of Cobaltite and now give another resul
 
 | Program | `--dialect` | Earlier | Now |
 | --- | --- | --- | --- |
-| A paragraph which performs itself three deep and then displays `B` | MF | `B` twice | `B` three times |
-| A `PERFORM` left by `GO TO` and executed again; later control comes to its end by `GO TO` or by falling through | MF | goes on to the next paragraph | goes back behind the `PERFORM` which was left |
-| `O` performs `P`, `P` leaves by `GO TO O`, and `O` comes to its end the second time ([example](#a-perform-within-a-loop-made-by-go-to)) | MF | goes back behind `PERFORM O` | goes on to the paragraph after `O` |
-| A `PERFORM` left by `GO TO` 10,000,000 times in one run, as in a loop over the records of a large file | MF | runs to its end; in Java, ends after some thousands with a stack overflow | stops with the text of error 154; in Java this comes earlier, when a stack of 512 MB is full |
+| A paragraph which performs itself three deep and then displays `B` | MF, GC, ISO:1985 | `B` twice | `B` three times |
+| A `PERFORM` left by `GO TO` and executed again; later control comes to its end by `GO TO` or by falling through | MF, GC, ISO:1985 | goes on to the next paragraph | goes back behind the `PERFORM` which was left |
+| `O` performs `P`, `P` leaves by `GO TO O`, and `O` comes to its end the second time ([example](#a-perform-within-a-loop-made-by-go-to)) | MF, GC, ISO:1985 | goes back behind `PERFORM O` | goes on to the paragraph after `O` |
+| A `PERFORM` left by `GO TO` 10,000,000 times in one run, as in a loop over the records of a large file | MF, GC, ISO:1985 | runs to its end; in Java, ends after some thousands with a stack overflow | stops with the text of error 154; in Java this comes earlier, when a stack of 512 MB is full |
+| `PERFORM P 3 TIMES`, where `P` calls a contained program which needs a `GLOBAL` declarative, and that executes the same `PERFORM`; in `run` and compiled programs | all | ends after the first round | is executed three times |
 | `IF A = 9 OR NOT >= 5 OR 3`, where `A` is 5 | MF, IBM | false | true |
 | `IF A NOT >= 5 OR 3`, where `A` is 5 | MF, IBM | false | true |
 | `IF A = 9 OR NOT EXCEEDS 4 OR 3`, where `A` is 5; also `NOT EQUALS 5 OR 5`, `NOT UNEQUAL TO 7 OR 3`, `NOT <> 7 OR 3` | MF, IBM | false | true |
@@ -44,6 +45,12 @@ These programs ran with an earlier build of Cobaltite and now give another resul
 | `WHEN KANJI`, `WHEN DBCS` or `WHEN JAPANESE`, where that is the name of an item | MF | compares with the item | refused before it runs: Micro Focus reserves these words (HRLHLHARES01U005). Give the item another name |
 | `SET YES TO FALSE`, where `YES` is `VALUE "Y" FALSE "N"` | MF, IBM, RM | refused | `N` |
 | In Java: `EXIT SECTION` with more of the section after it, `GO TO` without a name, `PERFORM-TYPE` other than `"MF"` | MF | refused | as in `run` |
+
+The first, second, fourth and fifth row are also for `--rules GC,GC+IBM` and `GC,GC+MVS`. This one is only for those two:
+
+| Program | Earlier | Now |
+| --- | --- | --- |
+| An inner `PERFORM` was left by `GO TO`, or has a range which goes further, and control comes to the end of an outer one ([example](#with-the-rules-of-cobc--stdibm-and--stdmvs)) | goes on to the next paragraph | goes back behind the outer `PERFORM` |
 
 For the row of `ADD`, calculate in a numeric item and move the result: `ADD 1 TO N` `MOVE N TO A`. To have the earlier result of the first `SET`, write `MOVE "A" TO X`. For `NOT`, write the condition in full. For a `PERFORM` which is left, [end its range](#go-to-out-of-a-perform); that also keeps a long run from the error 154.
 
@@ -162,6 +169,15 @@ Write the loop without the `GO TO`. This program displays `O` and `BACK`:
        P.
            CONTINUE.
 ```
+
+### With the rules of cobc -std=ibm and -std=mvs
+
+With `--rules GC,GC+IBM` and `GC,GC+MVS` the end of the range of every active `PERFORM` is recognised: control goes back behind the last one which ends there, and those executed after it are ended. So the first example above displays only `BACK`, and the one with `GO TO O` displays `O` and `BACK`. The end of a section and that of its last paragraph are two places.
+
+- A `SORT` whose procedure comes to the end of an outer `PERFORM` is ended with it. The same `SORT` executed again stops with `… is sorted again before that came to its end`.
+- A `GLOBAL` declarative which is executed for a contained program has the `PERFORM`s of its own. One which was active when that program was called does not come back in it.
+- `EXIT SECTION` goes to the end of the section, not to that of its last paragraph: a `PERFORM` of that paragraph does not come back there.
+- `GO TO` out of the `DECLARATIVES`, `RECURSIVE` and `XML PARSE` are refused before the program runs, as with `--dialect GC`.
 
 ## NOT in abbreviated conditions
 

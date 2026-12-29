@@ -242,6 +242,10 @@ pub struct Program {
     /// Those of `frames` which keep the count of a PERFORM with TIMES whose range can come to it again: the count is
     /// that of each execution of the PERFORM (HRLHLHPDFB01).
     pub count_frames: Vec<usize>,
+    /// The one of `frames` with the counts of all PERFORMs with TIMES, in a program with declaratives: while a GLOBAL one is
+    /// executed for a program in this one, which is as a call of this one, the PERFORMs in it have counts of their own
+    /// (measured with cobc 3.2: CTL-248 of design/cases/control-flow.tsv).
+    pub declared_counts: Option<usize>,
     pub blocks: Vec<Block>,
     /// [MF] HOSTFD (HRCDRHCDIR8S): the file and position of each WRITE and REWRITE, whose implicit MOVE
     /// (FROM) and FILL (FDCLEAR) at that position reach the record area of that file, not as a use of it.
@@ -787,7 +791,7 @@ pub enum End {
     Switch { on: Expression, targets: Vec<BlockId>, otherwise: BlockId },
     /// Goes to `first`, and to `then` from the end of the procedure `last`.
     /// `again`: it can be executed within itself, as a parameterized section can perform
-    /// itself, and any procedure with [`Rules::performs_stay`]; so what is active is not left by it.
+    /// itself, and any procedure with `run.performs-left` which says so; so what is active is not left by it.
     Perform { first: BlockId, last: ProcedureId, then: BlockId, again: bool },
     /// USE FOR DEBUGGING: puts the occurrence numbers into these places, and goes to
     /// `first`, and to `then` from the end of the section `last`. After that the

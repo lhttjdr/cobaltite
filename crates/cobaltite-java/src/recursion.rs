@@ -45,6 +45,7 @@ impl Translator<'_> {
             }
         }
         kept.extend(self.counters.iter().map(|(_, n)| (n.clone(), format!("{n} = Cobol.cast(f[@]);"))));
+        kept.extend(self.any_end.iter().map(|n| (format!("{n}.saved()"), format!("{n}.restore(f[@]);"))));
         out.push("\n    /** Before it is called while it is running: what this call has of its own. */".into());
         out.push("    Object[] saveFrame() {".into());
         let all: Vec<&str> = kept.iter().map(|k| k.0.as_str()).collect();

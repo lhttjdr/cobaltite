@@ -146,7 +146,7 @@ impl<'a> Translator<'a> {
                 _ => self.operation(o, s)?,
             }
         }
-        if let Some(call) = self.call(self.span(section)) {
+        if let Some(call) = self.call_procedure(section) {
             self.method.line(call);
         }
         for &o in &operations[at..] {

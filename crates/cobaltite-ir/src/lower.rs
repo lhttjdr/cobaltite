@@ -811,6 +811,7 @@ fn program<'a>(
         source_encoding: l.source_encoding(),
         local: std::mem::take(&mut l.local),
         shared,
+        declared_counts: l.declared_counts(),
         frames: l.frame_ranges(),
         count_frames: l.count_frames(),
         blocks: std::mem::take(&mut l.blocks),

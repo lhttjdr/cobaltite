@@ -970,7 +970,9 @@ impl<'a> Gen<'a> {
             if !declaratives.is_empty() {
                 // The end of a declarative which a program in this one needed.
                 cases += &format!(" i32 {}, label %declared", cobaltite_native::DECLARED as i32);
-                let _ = writeln!(self.body, "declared:\n  call void @cbl_frame_leave(ptr %ctx, i32 {i}, i32 %declarative)\n  call void @cbl_performs_end(ptr %perf)\n  ret void");
+                // The counts of TIMES are again those of the call around it, as in the interpreter.
+                let restored = p.declared_counts.map_or(String::new(), |n| format!("  call void @cbl_restore_frame(ptr %perf, ptr @m{i}, i32 {n})\n"));
+                let _ = writeln!(self.body, "declared:\n{restored}  call void @cbl_frame_leave(ptr %ctx, i32 {i}, i32 %declarative)\n  call void @cbl_performs_end(ptr %perf)\n  ret void");
             }
             let _ = writeln!(self.body, "returned:\n  %to = load i32, ptr %back\n  switch i32 %to, label %nowhere [{cases} ]\nnowhere:\n  unreachable");
         }
@@ -1012,7 +1014,8 @@ impl<'a> Gen<'a> {
             let cases: String = (0..declaratives.len()).map(|k| format!(" i32 {k}, label %declarative{k}")).collect();
             entry = format!("  call void @cbl_frame_enter(ptr %ctx, i32 {i}, ptr %args, ptr %lens, i64 %count, i32 %declarative)\n  switch i32 %declarative, label %{first} [{cases} ]\n");
             for (k, (first, last)) in declaratives.iter().enumerate() {
-                let _ = write!(entry, "declarative{k}:\n  call void @cbl_declaring(ptr %perf, i32 {last})\n  br label %b{first}\n");
+                let saved = p.declared_counts.map_or(String::new(), |n| format!("  call void @cbl_save_frame(ptr %perf, ptr @m{i}, i32 {n})\n"));
+                let _ = write!(entry, "declarative{k}:\n  call void @cbl_declaring(ptr %perf, i32 {last})\n{saved}  br label %b{first}\n");
             }
         }
         // Where this call has what each call has of its own.

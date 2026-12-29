@@ -140,7 +140,7 @@ impl Machine<'_> {
             return Ok(p.done);
         }
         self.documents.push(reading);
-        self.current.performs.push(Performed { by: at, last: p.last, then: p.ask, debugs: None });
+        self.start_perform(Performed { by: at, last: p.last, then: p.ask, debugs: None });
         Ok(p.first)
     }
 }

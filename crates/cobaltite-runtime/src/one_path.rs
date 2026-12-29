@@ -42,7 +42,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::files::{OpenMode, Organization};
 use crate::keyed::{Key, Records};
-use crate::record_locks::{doubted, run_unit, Locks, RecordLocks, Table};
+use crate::record_locks::{doubted, found_in_a_run, run_unit, Locks, RecordLocks, Table};
 use crate::run_lock::{self, RunLock};
 use crate::run_records::{self, Area, Description, Member, RunRecords, SideState, Turn};
 
@@ -529,6 +529,7 @@ impl Held {
     pub(crate) fn locked_by_runs(&self, at: u64, policy: &Policy) -> std::io::Result<LockedBy> {
         let mut why = None;
         for set in self.sets_of_runs(at)? {
+            found_in_a_run();
             if set == 0 {
                 return Ok(LockedBy::Run);
             }
@@ -791,6 +792,11 @@ impl Apart {
     /// Whether this run has the file alone now, before its first update.
     pub fn for_updates(&self) -> std::io::Result<bool> {
         self.lock.wait_to_strengthen(run_lock::TRIES)
+    }
+
+    /// Whether it has the lock for updates.
+    pub fn is_for_updates(&self) -> bool {
+        self.lock.is_alone()
     }
 
     /// Whether it still has the lock, see [`RunLock::strengthen`].

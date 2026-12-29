@@ -3400,6 +3400,8 @@ fn unsettled_locks_of_another_run_keyed_ufi033_ufi035_ufi037_hrlhlhpdfb03() {
         let second = opening("", &format!("{RELATIVE_IN_ORDER} LOCK MODE IS MANUAL"), "INPUT", "MOVE 0 TO N READ F PERFORM TELL DISPLAY N");
         let accepted = Program::by("second", &second, "MF", *way, &["UFI037=unguaranteed"]);
         let unused = Program::new("unused", &second.replace("DISPLAY N ", ""), "MF", *way);
+        let global = opening("", &format!("{RELATIVE_IN_ORDER} LOCK MODE IS MANUAL"), "INPUT", "MOVE 0 TO N READ F PERFORM TELL").replace("01 N PIC", "01 N GLOBAL PIC");
+        let global = Program::new("global", &global, "MF", *way);
         let (first, second) = (Program::new("first", &first, "MF", *way), Program::new("second", &second, "MF", *way));
         let holding = first.having(&folder);
         let (code, out, errors) = second.ran(&folder);
@@ -3407,6 +3409,11 @@ fn unsettled_locks_of_another_run_keyed_ufi033_ufi035_ufi037_hrlhlhpdfb03() {
         assert!(errors.contains("N is used, but READ NEXT or PREVIOUS of the file F came to a locked record (9/068)") && errors.contains("UFI037"), "{way:?} UFI037: {errors}");
         assert_eq!(unused.shown(&folder), "00\n9/068\n00\n", "{way:?} UFI037 without a use");
         assert_eq!(accepted.shown(&folder), "00\n9/068\n000\n00\n", "{way:?} UFI037 accepted");
+        // Where the uses of the item are not followed the READ is refused, and its text names the run.
+        let (code, out, errors) = global.ran(&folder);
+        assert_eq!((code, out.as_str()), (Some(3), "00\n"), "{way:?} UFI037 at the READ: {errors}");
+        let text = "READ NEXT or PREVIOUS of the file F, whose next record another run has locked, as its RELATIVE KEY has another number (UFI037 ";
+        assert!(errors.contains(text), "{way:?} UFI037 at the READ: {errors}");
         holding.end();
         assert_eq!(names(&folder), ["data"], "{way:?} UFI037");
 

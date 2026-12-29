@@ -7,6 +7,7 @@ use cobaltite_core::trees::Tree;
 use cobaltite_ir::{
     Area, Condition, End, Expression, Given, NumberFunction, Operand, Operation, Operator, Place, Reading, Relation, Store,
 };
+use cobaltite_rules::PerformsLeft;
 use cobaltite_runtime::{Decimal, Floating, Kind};
 use cobaltite_semantics::ItemId;
 
@@ -1891,6 +1892,19 @@ impl<'a> Translator<'a> {
             // The main program is not left by EXIT PROGRAM.
             "EXIT" | "EXIT PROGRAM" => return Ok(Reach::Yes),
             "EXIT PARAGRAPH" => return Ok(self.return_from_unit()),
+            "EXIT SECTION" if self.any_end_comes_back() => {
+                if !self.ends_section(self.method.unit) {
+                    return unsupported(s);
+                }
+                if let Some(performs) = self.leaves_paragraph(self.method.unit) {
+                    self.method.line(format!("{performs}.leaveParagraph();"));
+                }
+                if let Some(last) = self.leaves_through(self.method.unit) {
+                    self.method.line(format!("return Paragraph.{};", self.units[last].constant));
+                    return Ok(Reach::No);
+                }
+                return Ok(self.return_from_unit());
+            }
             "EXIT SECTION" => return self.jump_as(self.jump_to_section_end(self.method.unit)),
             "EXIT PERFORM" | "EXIT PERFORM CYCLE" => {}
             _ => return unsupported(s),
@@ -1973,7 +1987,8 @@ impl<'a> Translator<'a> {
         let at = self.method.lines.len();
         let unit = self.method.unit;
         let is_again = self.reached_from(s, unit).contains(&unit);
-        let stays = self.ir.rules.performs_stay;
+        let stays = self.ir.rules.performs_left.stays();
+        let has_own_count = self.ir.rules.performs_left == PerformsLeft::Stay;
         self.nests |= is_again && stays;
         if is_again && !stays && s.has_child("procedureName") {
             self.note(crate::AGAIN.into());
@@ -1997,7 +2012,7 @@ impl<'a> Translator<'a> {
                 // again before it has ended; with Micro Focus the number is
                 // that of each execution (HRLHLHPDFB01).
                 let rounds = self.is_hexadecimal(value, &[]);
-                let header = if is_again && !stays {
+                let header = if is_again && !has_own_count {
                     let n = self.number(value)?.with_scale(0, rounds);
                     let (kind, code) = times(n);
                     let name = self.fields.top.add("remaining");

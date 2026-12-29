@@ -824,10 +824,10 @@ class CobolFile {
         return new IllegalStateException("not supported: " + statement + " of a record of the file " + name + rest);
     }
 
-    /** As `check_number_of_locked` of cobaltite-runtime, UFI037: the RELATIVE KEY has another number than the locked record. */
-    final void decideNumberOfLocked() {
-        decided(point("UFI037"), "not supported: READ NEXT or PREVIOUS of the file " + name + ", whose next record another file of the run unit has locked, as its"
-                + " RELATIVE KEY has another number");
+    /** As `check_number_of_locked` of cobaltite-runtime, UFI037: the RELATIVE KEY has another number than the record which another file, or another run, has locked. */
+    final void decideNumberOfLocked(boolean isRun) {
+        decided(point("UFI037"), "not supported: READ NEXT or PREVIOUS of the file " + name + ", whose next record "
+                + (isRun ? "another run" : "another file of the run unit") + " has locked, as its RELATIVE KEY has another number");
     }
 
     /** The same where the uses of the item of the RELATIVE KEY in the program {@code owner} are followed: it is marked, so that its next use is refused. */
@@ -1579,15 +1579,31 @@ class CobolFile {
         /** Null if it is for the files themselves. */
         private final OpenMode mode;
         private final java.lang.Runnable body;
+        /** The same for a contained program: with PERFORMs, and counts of TIMES, of its own. */
+        private final java.lang.Runnable apart;
         private boolean isRunning;
 
         Declarative(String name, OpenMode mode, java.lang.Runnable body) {
+            this(name, mode, body, body);
+        }
+
+        Declarative(String name, OpenMode mode, java.lang.Runnable body, java.lang.Runnable apart) {
             this.name = name;
             this.mode = mode;
             this.body = body;
+            this.apart = apart;
+        }
+
+        /** This one, for a file which a contained program uses. */
+        Declarative apart() {
+            return new Declarative(name, mode, () -> perform(apart));
         }
 
         void perform() {
+            perform(body);
+        }
+
+        private void perform(java.lang.Runnable body) {
             if (isRunning) {
                 throw new IllegalStateException("the declarative " + name + " is needed again before it has come to its end");
             }
