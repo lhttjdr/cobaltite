@@ -65,11 +65,11 @@ Each directive which changes what a program does, with each of its values: what 
 - The rows with the state `defect` are what differs from the page.
 - `BINLIT"NUMERIC"`, the default (GUID-9B910ADC, VC 11.0 ja), `ACUSYNC` (GUID-363C40C7, VC 11.0 ja) and `CURRENT-DATE` as `DDMMYY` or, by default, `MMDDYY` (HRCDRHCDIR2C, VC 11.0 ja): the page gives the result, and it is refused here, so `defect`.
 - The message of a division by zero does not have the error number 048 of `CHECKDIV`, and that of a record used before `OPEN` with `HOSTFD` names both numbers of its page, 203 and 114.
-- Java stops with words of its own at a division by zero, at a subscript outside its table and at a reference modification outside its item (`told-java` in the cases); the place and the status are the same.
+- Java stops with the words of run at a division by zero, at a subscript outside its table and at a reference modification outside its item: `Cobol.told` makes them of the exception of the Java library, with the name of the item from `COBOL_SUBSCRIPTS`. The place and the status are the same.
 - Refused in Java, not yet, as its translation does not have them; the row names which:
   - data: `COMP` items which hold what their bytes do (`NOTRUNC`), `COMP"UNPACKED"`, EBCDIC, signs other than those of `SIGN"ASCII"`, DBCS characters, an item behind an `OCCURS DEPENDING ON` which is not at the end, a constant compared with a text of unknown length, `MOVE` between items which can overlap;
-  - control: a `PERFORM` which with `PERFORM-TYPE` other than `"MF"` comes back after the one it was executed in, a program which can be called again before it came back, `LINKAGE SECTION` records which each call unlinks, `SWITCH-TYPE` in a run with several programs, a program with parameters which starts the run;
-  - the rest: `DISPLAY` on the screen, `SPZERO`, `READY TRACE`, an indexed file with `NOKEYCHECK`, `DIALECT"ENTCOBOL"`.
+  - control: `PERFORM-TYPE` other than `"MF"` in a program with `DECLARATIVES`, `ENTRY` or parameterized sections, or where a `PERFORM` comes back after the one it was executed in, a program which can be called again before it came back, `LINKAGE SECTION` records which each call unlinks, `SWITCH-TYPE` in a run with several programs, a program with parameters which starts the run;
+  - the rest: `DISPLAY` on the screen, `SPZERO`, `READY TRACE`, `DIALECT"ENTCOBOL"`.
 - `MAPNAME` and `RTNCODE-TYPE"COMP5"` are for native code only, so Java refuses them.
 - `SPZERO`, and `SWITCH-TYPE` in a run with several programs, are not yet in compiled programs either: only the interpreter has them.
 - `RDW` in Java: not yet. Subscript 0 is not translated, and Java stops where an item leads there.

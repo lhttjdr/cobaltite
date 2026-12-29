@@ -6,7 +6,7 @@
 
 相关：[规则及其页面](../dialects/compatibility/README.md#micro-focus-的-perform缩写条件和-set-to-true) · [CALL 被拒绝时](calls.md) · [文档目录](../README.md#文档目录)
 
-**使用 `--dialect MF` 时，Cobaltite 在 `run`、编译的程序和 Java 中都遵循 Micro Focus 的页面。** 其他方言有其他规则，所以请选择程序当初面向的编译器的方言。
+**使用 `--dialect MF` 时，Cobaltite 在 `run`、编译的程序和 Java 中都遵循 Micro Focus 的页面。** 其他方言有其他规则，所以请选择程序当初面向的编译器的方言。`--dialect GC` 也使被离开的 `PERFORM` 保持活动，与 cobc 3.2 相同；只是在自身之内再次执行的 `PERFORM … TIMES` 共用一个计数。`--dialect ISO:1985` 与 `GC` 相同，因为标准没有定义这一点。使用 `--rules GC,GC+IBM` 和 `GC,GC+MVS` 时，与 cobc 3.2 的 `-std=ibm` 和 `-std=mvs` 相同，[到达任何一个活动范围的末尾都会返回](#使用-cobc--stdibm-和--stdmvs-的规则时)，外层 `PERFORM` 的也是。
 
 ## 哪些程序受影响
 
@@ -25,10 +25,11 @@
 
 | 程序 | `--dialect` | 早期 | 现在 |
 | --- | --- | --- | --- |
-| 执行自身三层、之后显示 `B` 的段落 | MF | `B` 两次 | `B` 三次 |
-| 用 `GO TO` 离开后又再次执行的 `PERFORM`；以后控制通过 `GO TO` 或顺序执行到达它的末尾 | MF | 继续到下一个段落 | 回到被离开的那个 `PERFORM` 之后 |
-| `O` 执行 `P`，`P` 用 `GO TO O` 离开，而 `O` 第二次到达自己的末尾（[示例](#go-to-循环中的-perform)） | MF | 回到 `PERFORM O` 之后 | 继续到 `O` 后面的段落 |
-| 一次运行中用 `GO TO` 离开 `PERFORM` 达 10,000,000 次，例如对大文件的记录循环 | MF | 运行到结束；在 Java 中，几千次之后因栈溢出而结束 | 以错误 154 的文字停止；在 Java 中更早停止，即 512 MB 的栈用满时 |
+| 执行自身三层、之后显示 `B` 的段落 | MF, GC, ISO:1985 | `B` 两次 | `B` 三次 |
+| 用 `GO TO` 离开后又再次执行的 `PERFORM`；以后控制通过 `GO TO` 或顺序执行到达它的末尾 | MF, GC, ISO:1985 | 继续到下一个段落 | 回到被离开的那个 `PERFORM` 之后 |
+| `O` 执行 `P`，`P` 用 `GO TO O` 离开，而 `O` 第二次到达自己的末尾（[示例](#go-to-循环中的-perform)） | MF, GC, ISO:1985 | 回到 `PERFORM O` 之后 | 继续到 `O` 后面的段落 |
+| 一次运行中用 `GO TO` 离开 `PERFORM` 达 10,000,000 次，例如对大文件的记录循环 | MF, GC, ISO:1985 | 运行到结束；在 Java 中，几千次之后因栈溢出而结束 | 以错误 154 的文字停止；在 Java 中更早停止，即 512 MB 的栈用满时 |
+| `PERFORM P 3 TIMES`，其中 `P` 调用一个所含程序，该程序需要 `GLOBAL` 声明过程，而声明过程又执行同一个 `PERFORM`；在 `run` 和编译的程序中 | 全部 | 第一轮之后就结束 | 执行三次 |
 | `IF A = 9 OR NOT >= 5 OR 3`，其中 `A` 是 5 | MF, IBM | 假 | 真 |
 | `IF A NOT >= 5 OR 3`，其中 `A` 是 5 | MF, IBM | 假 | 真 |
 | `IF A = 9 OR NOT EXCEEDS 4 OR 3`，其中 `A` 是 5；还有 `NOT EQUALS 5 OR 5`、`NOT UNEQUAL TO 7 OR 3`、`NOT <> 7 OR 3` | MF, IBM | 假 | 真 |
@@ -47,6 +48,12 @@
 | `WHEN JAPANESE`，其中该词是某个项的名称 | MF | 与该项比较 | 运行前拒绝：Micro Focus 保留该词（HRLHLHARES01U005）。请给该项改名 |
 | `SET YES TO FALSE`，其中 `YES` 是 `VALUE "Y" FALSE "N"` | MF, IBM, RM | 拒绝 | `N` |
 | 在 Java 中：其后还有本节其他内容的 `EXIT SECTION`、不带名称的 `GO TO`、`"MF"` 以外的 `PERFORM-TYPE` | MF | 拒绝 | 与 `run` 相同 |
+
+第一、第二、第四和第五行也适用于 `--rules GC,GC+IBM` 和 `GC,GC+MVS`。下面这一行只适用于这两者：
+
+| 程序 | 早期 | 现在 |
+| --- | --- | --- |
+| 用 `GO TO` 离开了内层 `PERFORM`，或者内层的范围延伸得更远，而控制到达外层 `PERFORM` 的末尾（[示例](#使用-cobc--stdibm-和--stdmvs-的规则时)） | 继续到下一个段落 | 回到外层 `PERFORM` 之后 |
 
 对于 `ADD` 那一行，请在数字项中计算，再传送结果：`ADD 1 TO N` `MOVE N TO A`。要得到第一个 `SET` 的早期结果，请写 `MOVE "A" TO X`。对于 `NOT`，请写出完整的条件。对于被离开的 `PERFORM`，请[让其范围正常结束](#用-go-to-离开-perform)；这样长时间的运行也不会遇到错误 154。
 
@@ -165,6 +172,15 @@
        P.
            CONTINUE.
 ```
+
+### 使用 cobc -std=ibm 和 -std=mvs 的规则时
+
+使用 `--rules GC,GC+IBM` 和 `GC,GC+MVS` 时，每个活动 `PERFORM` 的范围末尾都会被识别：控制回到在那里结束的最后一个 `PERFORM` 之后，在它之后执行的 `PERFORM` 随之结束。因此上面第一个示例只显示 `BACK`，带 `GO TO O` 的示例显示 `O` 和 `BACK`。节的末尾与其最后一个段落的末尾是两个位置。
+
+- 如果 `SORT` 的过程到达外层 `PERFORM` 的末尾，该语句随之结束。再次执行同一个 `SORT` 时，以 `… is sorted again before that came to its end` 停止。
+- 为所含程序执行的 `GLOBAL` 声明过程有自己的 `PERFORM`。调用该程序时已经活动的 `PERFORM` 不会在声明过程中返回。
+- `EXIT SECTION` 转到节的末尾，而不是其最后一个段落的末尾：执行该段落的 `PERFORM` 不会在那里返回。
+- 从 `DECLARATIVES` 转出的 `GO TO`、`RECURSIVE` 和 `XML PARSE` 与使用 `--dialect GC` 时一样，在程序运行之前就被拒绝。
 
 ## 缩写条件中的 NOT
 

@@ -672,9 +672,12 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
 - **PERFORM and GO TO:** a paragraph which is only performed is a method. If
   there are jumps which are not just an early return, a method gives the next
   paragraph, and a loop goes on with it.
-- **PERFORM which is executed again before it has come back** does in Java what
-  it does with GnuCOBOL. The interpreter does as Enterprise COBOL does. A note
-  (`AGAIN`) tells of it.
+- **PERFORM which is executed again before it has come back** comes back in Java
+  to each place, as with GnuCOBOL. For Micro Focus, GnuCOBOL and ISO:1985 the interpreter does the
+  same. For the other dialects it does as Enterprise COBOL does, and a note (`AGAIN`) tells of the difference.
+- **With `--rules GC,GC+IBM` and `GC,GC+MVS`** the end of any active PERFORM comes back. Where a program can come to
+  another end than that of the innermost, `Cobol.AnyEnd` keeps the active ones, and the exception `Cobol.CameBack`
+  leaves the methods down to the one which comes back. In other programs a PERFORM is a call as above.
 - **PERFORM WITH TEST AFTER VARYING with AFTER** is a `while (true)` whose end tests the innermost
   item first, and goes on with `continue` (`perform_varying_after`).
 - **`SEARCH`** is a `while (true)` loop, as the interpreter has it (`cobaltite-ir/src/searching.rs`): `AT END` when
@@ -717,6 +720,11 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
   `cobaltite java`, a copybook relative to the folder of the program); `main` catches the exception and
   `Cobol.failed` looks up the first frame of a translated class in it. If the class library starts a program or method and that
   fails before its first statement, the statement which called the library is told.
+  The words for a division by zero, a subscript outside its table and a part outside its item are those of the interpreter,
+  though the Java library finds them: a field `COBOL_SUBSCRIPTS` has the items with a subscript of each statement. Where a
+  statement has several tables of one size with different subscripts, the message names all of them (`a subscript of A or B is 4`).
+  A subscript, a position or a number of occurrences which can have more digits than an `int` is looked at before it becomes one
+  (`Cobol.occurrence`, `Cobol.position`), so 4294967297 is never taken as 1. A position tells so in words of its own.
   - An error in a part of a statement has the place of that part, by a line of its own in the Java source: the `WHEN` of `SEARCH` and
     `EVALUATE`, the file of `SORT` and `MERGE`.
   - What a program gives back and the `CALL` cannot take has the place of the `GOBACK` or `EXIT PROGRAM` which was reached, also in another
@@ -1153,7 +1161,7 @@ Where the interpreter gives an address (`crates/cobaltite-interp/src`), and wher
   - A counter of `TALLYING` ends the run where it has no room (`counting_range`): beyond the `PICTURE` for `COMP` and for
     `COMP-5` of Micro Focus (HRLHLHCLANU943), beyond the bytes for `COMP-5` of IBM and GnuCOBOL.
   - `POINTER` and `GO TO DEPENDING ON` take such an item: a number which is no `int` is no position and no procedure
-    (`Cobol.intOrZero`), and the pointer then stays as it is. As a subscript it ends the run (`Math.toIntExact`).
+    (`Cobol.intOrZero`), and the pointer then stays as it is. As a subscript it ends the run (`Cobol.occurrence`).
     Any other `POINTER` with more digits than an `int` has is taken in the same way, as `PIC 9(12)` (test
     `pointers_of_twelve_digits` in `tests/programs.rs`).
   - What `RETURNING` of a `CALL` gives is stored as by `MOVE`, as in the interpreter, so that a larger number is cut to
@@ -1306,7 +1314,8 @@ Where the interpreter gives an address (`crates/cobaltite-interp/src`), and wher
   If it does, the rest of the statement is left out: `if (!f.declare()) { ... }`. `unexpected()` says
   that the end of the file or an invalid key is an error, as the statement has no phrase for it.
   A `USE GLOBAL` one of a program around the one of the file is the field of that program's class, which is
-  around the class of this one: `Outer.this.errUse`.
+  around the class of this one: `Outer.this.errUse`. For all dialects but Micro Focus it is `Outer.this.errUse.apart()`,
+  which has the PERFORMs and the counts of `TIMES` of its own.
 - **SORT** is a `CobolSort` (`sorting.rs`), a list in memory. Each key is a
   comparator which takes its part out of the text of the record. A zoned number is read as the interpreter reads it
   (`Cobol.fromZoned`), also where its characters are not digits: by the rule `run.invalid-zoned`, for GnuCOBOL by the

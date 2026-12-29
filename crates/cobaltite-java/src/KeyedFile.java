@@ -1044,7 +1044,8 @@ final class KeyedFile extends CobolFile {
             // As no file.
         }
         if (!Arrays.equals(start, RunRecords.HEADER)) {
-            if (start.length > 0 && newMode != Mode.INPUT) {
+            // Something else with the name stays: the OPEN tells it, see `warnWithoutRecords`.
+            if (start.length > 0 && newMode != Mode.INPUT && !RunRecords.isForeign(sidePath)) {
                 try {
                     Files.deleteIfExists(sidePath);
                 } catch (IOException e) {
@@ -1570,7 +1571,13 @@ final class KeyedFile extends CobolFile {
                     warnUnlocked();
                 }
                 warnWithoutRecords();
+                if (!isMissing) {
+                    warnForeign(path);
+                }
                 warnOfRmCobol();
+                if (!isMissing) {
+                    warnForeign(path);
+                }
             }
         } finally {
             // It is not open, or there is no file.
@@ -1595,6 +1602,7 @@ final class KeyedFile extends CobolFile {
         Stamp now = null;
         try {
             path = path();
+            refuseFolderName(path, newMode == Mode.OUTPUT || newMode != Mode.INPUT && isOptional(true));
             refuseOfRmCobol();
             look(newMode, false);
             if (isLockedAt(path, OpenMode.valueOf(newMode.name()))) {
@@ -1674,7 +1682,10 @@ final class KeyedFile extends CobolFile {
         if (newMode == Mode.OUTPUT) {
             // It empties the file: changes which were kept beside the old one have nothing to be applied to.
             try {
-                Files.deleteIfExists(RunLock.beside(path, ".cobaltite-records"));
+                Path side = RunLock.beside(path, ".cobaltite-records");
+                if (!RunRecords.isForeign(side)) {
+                    Files.deleteIfExists(side);
+                }
             } catch (IOException e) {
                 // The file stays without the changes of the new one.
             }
@@ -1883,7 +1894,7 @@ final class KeyedFile extends CobolFile {
             if (followedKey != null) {
                 markNumberOfLocked(followedKey, keyOwner);
             } else {
-                decideNumberOfLocked();
+                decideNumberOfLocked(!here && !isLockQueryFailed);
             }
         }
         return true;

@@ -17,7 +17,8 @@
 //!
 //! 16 programs run at once, all ways counted together; `COBALTITE_TEST_JOBS` sets another number, up to that of the processors.
 //!
-//! `COBALTITE_THREE_WAYS=<text>,…` runs those whose id, `<file>::<test>#<hash>`, or source has one of the texts, with the real commands.
+//! `COBALTITE_THREE_WAYS=<name>,…` runs only those of files, tests, programs or cases of the tables: `three_ways/selection.rs` has the forms
+//! of a name. A name for which there is nothing fails, and so does a selection with `COBALTITE_GOLDEN=full`. Its end tells how many ran.
 //!
 //! How many programs ran in each way, and which were not compared and why, is in `target/tmp/three-ways-summary.txt`, of which the test
 //! shows the first lines also when it passes. What differs is left in `target/tmp/three-ways-<process>/found.txt` until the next run, and
@@ -32,6 +33,8 @@ mod corpus;
 #[path = "three_ways/generated.rs"]
 mod generated;
 mod native;
+#[path = "three_ways/selection.rs"]
+mod selection;
 #[path = "three_ways/ways.rs"]
 mod ways;
 
@@ -45,6 +48,7 @@ use std::sync::mpsc::{self, Receiver};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
+use selection::Selection;
 use ways::{Case, Kit, Outcome};
 
 /// One in so many programs runs by default.
@@ -108,9 +112,15 @@ fn the_program_which_nobody_calls_starts() {
     assert_eq!(ordered(&[&sub]), [sub]);
 }
 
-/// The programs of all tests, each once for each dialect.
-fn cases() -> (Vec<Case>, corpus::Programs) {
+/// The name of a program: the hash is that of its dialect and its sources.
+fn named(place: &str, dialect: &str, sources: &[String]) -> String {
     use sha2::Digest;
+    let hash = sha2::Sha256::digest(format!("{dialect}\n{}", sources.join("\n=\n")));
+    format!("{place}#{}", hash.iter().take(4).map(|b| format!("{b:02x}")).collect::<String>())
+}
+
+/// The programs of all tests, each once for each dialect, and beside each the names which it has in further tests.
+fn cases() -> (Vec<Case>, Vec<Vec<String>>, corpus::Programs) {
     let root = root();
     let in_folder = |f: PathBuf| fs::read_dir(f).into_iter().flatten().flatten().map(|e| e.path()).collect::<Vec<_>>();
     let crates = ["crates", "apps"].iter().flat_map(|top| in_folder(root.join(top)));
@@ -128,20 +138,24 @@ fn cases() -> (Vec<Case>, corpus::Programs) {
     folders.iter().for_each(|f| in_files(f, &mut alone));
     alone.sort();
     programs.extend(alone.into_iter().map(|(path, source, dialect)| corpus::Found { place: path.strip_prefix(&root).unwrap().display().to_string(), sources: vec![source], dialects: BTreeSet::from([dialect]) }));
-    let mut seen = BTreeSet::new();
-    let mut all = Vec::new();
+    let mut seen: BTreeMap<String, usize> = BTreeMap::new();
+    let (mut all, mut others): (Vec<Case>, Vec<Vec<String>>) = Default::default();
     for found in programs {
         // Tests which name no dialect take the default.
         let dialects = if found.dialects.is_empty() { BTreeSet::from(["IBM".to_string()]) } else { found.dialects };
         for dialect in dialects {
-            let hash = sha2::Sha256::digest(format!("{dialect}\n{}", found.sources.join("\n=\n")));
-            let hash: String = hash.iter().take(4).map(|b| format!("{b:02x}")).collect();
-            if seen.insert(hash.clone()) {
-                all.push(Case { id: format!("{}#{hash}", found.place), sources: with_start_first(found.sources.clone()), dialect, is_only_read: false });
+            let id = named(&found.place, &dialect, &found.sources);
+            let hash = id.rsplit_once('#').unwrap().1.to_string();
+            if let Some(first) = seen.get(&hash) {
+                others[*first].push(id);
+                continue;
             }
+            seen.insert(hash, all.len());
+            all.push(Case { id, sources: with_start_first(found.sources.clone()), dialect, is_only_read: false });
+            others.push(Vec::new());
         }
     }
-    (all, of_tests)
+    (all, others, of_tests)
 }
 
 /// Keeps the folder of a run as long as the file is open.
@@ -473,17 +487,19 @@ fn judged<'a>(tables: &Tables, cases: &'a [Case], outcomes: &'a [Outcome], is_fu
 
 #[test]
 fn three_ways() {
+    let is_full = std::env::var("COBALTITE_GOLDEN").is_ok_and(|v| v == "full");
+    let selection = Selection::new(std::env::var(selection::VARIABLE).ok().as_deref(), is_full, || selection::rows(&root())).unwrap_or_else(|why| panic!("{why}"));
     if let Err(why) = native::options() {
+        // What was asked for is not passed over.
+        assert!(selection.is_none(), "{why}");
         return eprintln!("Skipped: {why}.");
     }
     let start = Instant::now();
-    let only = std::env::var("COBALTITE_THREE_WAYS").ok();
-    let is_full = only.is_none() && std::env::var("COBALTITE_GOLDEN").is_ok_and(|v| v == "full");
     let not_yet = table(include_str!("three_ways/not_yet.tsv"), 3..=4);
     let messages = table(include_str!("three_ways/messages.tsv"), 4..=4);
     let differences = table(include_str!("three_ways/differences.tsv"), 3..=3);
-    let is_taken = |id: &str| match &only {
-        Some(texts) => texts.split(',').any(|t| id.contains(t)),
+    let is_taken = |id: &str| match &selection {
+        Some(s) => s.takes(&[id], &[]),
         None => is_full || is_in_part(id),
     };
     let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR"));
@@ -491,19 +507,63 @@ fn three_ways() {
     let work = folder.join(format!("three-ways-{}", std::process::id()));
     let kit = Kit::new(&work);
     let _lock = held(&work);
-    let (mut cases, of_tests) = cases();
+    let (all, others, of_tests) = cases();
     let mut summary = Vec::new();
-    let of_all = cases.len();
-    let missing: Vec<&str> = differences.iter().filter(|d| !d[1].starts_with("generated::") && !cases.iter().any(|c| is_of(d, &c.id))).map(|d| d[1]).collect();
+    let mut of_all = all.len();
+    // Of a selection, the lines about what it takes.
+    let is_judged = |line: &str| selection.as_ref().is_none_or(|s| s.takes(&[line], &[]));
+    let missing: Vec<&str> = differences.iter().filter(|d| !d[1].starts_with("generated::") && is_judged(d[1]) && !all.iter().any(|c| is_of(d, &c.id))).map(|d| d[1]).collect();
     let missing: Vec<String> = missing.iter().map(|d| format!("differences.tsv: the program is in no test any more: {d}")).collect();
-    cases.retain(|c| is_taken(&c.id) || only.as_ref().is_some_and(|texts| texts.split(',').any(|t| c.sources.iter().any(|s| s.contains(t)))));
+    let mut names: Vec<Vec<String>> = Vec::new();
+    let mut cases: Vec<Case> = Vec::new();
+    for (case, others) in all.into_iter().zip(others) {
+        let ids: Vec<&str> = [&case.id].into_iter().chain(&others).map(String::as_str).collect();
+        if selection.as_ref().map_or_else(|| is_taken(&case.id), |s| s.takes(&ids, &case.sources)) {
+            names.push(ids.into_iter().map(String::from).collect());
+            cases.push(case);
+        }
+    }
+    // The cases of the tables have tests which run them in the three ways, so only a selection takes them.
+    let mut of_table = selection::Known::new();
+    let mut need_more = Vec::new();
+    if let Some(s) = &selection {
+        for c in selection::table_cases(&root(), &Path::new(env!("CARGO_MANIFEST_DIR")).canonicalize().unwrap().join("tests")) {
+            of_all += 1;
+            let sources = vec![c.source];
+            let id = named(&c.place, &c.dialect, &sources);
+            if c.needs_more {
+                need_more.push(c.place);
+            } else if s.takes(&[&id], &[]) {
+                of_table.insert(id.clone(), c.known);
+                names.push(vec![id.clone()]);
+                cases.push(Case { id, sources, dialect: c.dialect, is_only_read: false });
+            }
+        }
+    }
+    let mut only = Vec::new();
+    if let Some(s) = &selection {
+        let snippets = generated::snippets();
+        let generated: Vec<String> = snippets.iter().map(|s| format!("generated::{}", s.name)).filter(|id| is_taken(id)).collect();
+        let of_the_tests = names.iter().zip(&cases).map(|(ids, c)| (ids.iter().map(String::as_str).collect(), &c.sources[..]));
+        let taken: Vec<(Vec<&str>, &[String])> = of_the_tests.chain(generated.iter().map(|id| (vec![id.as_str()], &[][..]))).collect();
+        let known: Vec<&str> = of_tests.without.iter().chain(&need_more).map(String::as_str).collect();
+        let not_there = s.missing(&taken, &known);
+        // Before anything runs.
+        assert!(not_there.unknown.is_empty(), "{}", not_there.unknown.join("\n"));
+        only = not_there.without;
+        only.push(format!("{} of {} programs, not a whole run ({})", taken.len(), of_all + snippets.len(), selection::VARIABLE));
+    }
     let part = cases.len() / 32 + 1;
-    let mut outcomes = compared(&kit, &cases, &messages, |n, c| only.is_some() || n % part == 0 || differences.iter().any(|d| is_of(d, &c.id)));
+    let mut outcomes = compared(&kit, &cases, &messages, |n, c| n % part == 0 || differences.iter().any(|d| is_of(d, &c.id)));
+    for (case, o) in cases.iter().zip(&mut outcomes) {
+        if let Some(known) = of_table.get(&case.id) {
+            *o = selection::without_known(std::mem::take(o), known);
+        }
+    }
     summary.push(format!("{} of {of_all} programs of the tests, in {} s", cases.len(), start.elapsed().as_secs()));
     let (more, of_more) = generated(&kit, &messages, is_taken, &mut summary);
     cases.extend(more);
     outcomes.extend(of_more);
-
     let tables = Tables { not_yet, messages, differences };
     let Judged { mut wrong, found, refused } = judged(&tables, &cases, &outcomes, is_full);
     wrong.extend(missing);
@@ -524,6 +584,7 @@ fn three_ways() {
     lost.insert("tests in which no program is found".into(), of_tests.without.iter().map(String::as_str).collect());
     lost.insert("tests followed only in part, as they have too many steps".into(), of_tests.cut.iter().map(String::as_str).collect());
     summary.extend(lost.iter().map(|(why, all)| format!("{} {why}", all.len())));
+    summary.extend(only);
     let file = folder.join("three-ways-summary.txt");
     let lists: String = lost.iter().map(|(why, all)| format!("\n{why}\n{}\n", all.iter().map(|id| format!("  {id}")).collect::<Vec<_>>().join("\n"))).collect();
     fs::write(&file, format!("{}\n{lists}", summary.join("\n"))).unwrap();

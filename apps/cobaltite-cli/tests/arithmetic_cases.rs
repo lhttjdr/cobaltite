@@ -22,6 +22,8 @@
 //! with `--unspecified <code>=unguaranteed`: this part has what is shown then, and the warning has to name the point.
 //!
 //! The pages are those of Enterprise Developer 2.1 where `edition` names no other.
+//!
+//! `floating_moves.txt` has the programs of `design/cases/mf-move-floating.tsv`, in the same form.
 
 use std::collections::{BTreeMap, HashMap};
 use std::fs;
@@ -32,6 +34,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 mod native;
 mod not_yet;
 mod parallel;
+mod selection;
 
 use not_yet::NotYet;
 
@@ -61,8 +64,8 @@ fn whole(source: &str) -> String {
     format!("{set}identification division.\nprogram-id. M.\ndata division.\nworking-storage section.\n{rest}goback.\n")
 }
 
-fn cases() -> Vec<Case> {
-    let text = not_yet::cases_of("arithmetic_cases.txt");
+fn cases(file: &str) -> Vec<Case> {
+    let text = not_yet::cases_of(file);
     let mut all = Vec::new();
     for case in text.split("\n=== ").map(|c| c.strip_prefix("=== ").unwrap_or(c)) {
         let (title, rest) = case.split_once('\n').unwrap();
@@ -169,18 +172,8 @@ fn row(case: &Case) -> String {
 /// `COBALTITE_WRITE_CASES=1` writes the table from the programs.
 #[test]
 fn the_table_has_the_cases() {
-    let table = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../design/cases/move-arithmetic.tsv")).unwrap().replace("\r\n", "\n");
-    let rows: Vec<&str> = table.lines().skip(1).collect();
-    let cases = cases();
-    if std::env::var_os("COBALTITE_WRITE_CASES").is_some() {
-        let all: Vec<String> = table.lines().take(1).map(String::from).chain(cases.iter().map(row)).collect();
-        fs::write(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../design/cases/move-arithmetic.tsv"), all.join("\n") + "\n").unwrap();
-        return;
-    }
-    for (at, case) in cases.iter().enumerate() {
-        assert_eq!(rows.get(at).copied(), Some(row(case).as_str()));
-    }
-    assert_eq!(rows.len(), cases.len());
+    let made: Vec<(String, String)> = cases("arithmetic_cases.txt").iter().map(|c| (c.id.clone(), row(c))).collect();
+    selection::table_is_of("move-arithmetic.tsv", &made);
 }
 
 fn shown(o: &Output) -> String {
@@ -274,17 +267,103 @@ fn in_java(dialect: &str, folder: &Path, work: &Path, runtimes: &Runtimes, level
 
 #[test]
 fn arithmetic_cases() {
-    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("arithmetic-cases-{}", std::process::id()));
+    each_in_every_way("arithmetic_cases.txt");
+}
+
+/// MOVE from COMP-1 and COMP-2 to fixed-point items cuts the exact binary value (HRLHLHPDFA02, HRLHLHCLANU036; "COBOL does not
+/// round numbers by default", prwrit of Server Express 4.0 SP2), and a MOVE to them stores the nearest number (HRLHLHCLANU941).
+/// Each row of `design/cases/mf-move-floating.tsv` which names this test has its program.
+#[test]
+fn floating_moves() {
+    let table = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../design/cases/mf-move-floating.tsv")).unwrap();
+    let programs: Vec<String> = cases("floating_moves.txt").into_iter().map(|c| c.id).collect();
+    let rows: Vec<Vec<&str>> = table.lines().map(|l| l.split('\t').collect::<Vec<_>>()).filter(|r| r[7].contains("arithmetic_cases.rs::floating_moves")).collect();
+    // A row without a program of its own says whose program has it.
+    let (own, others): (Vec<_>, Vec<_>) = rows.into_iter().partition(|r| programs.iter().any(|p| p == r[0]));
+    assert_eq!(own.iter().map(|r| r[0]).collect::<Vec<_>>(), programs);
+    for row in others {
+        assert!(programs.iter().any(|p| row[1].contains(&format!("(in the program of {p})"))), "{}: no program", row[0]);
+    }
+    each_in_every_way("floating_moves.txt");
+}
+
+/// The example of "Avoiding Data Inaccuracies" (prwrit of Object COBOL 4.1, Server Express 2.0 and 4.0 SP2): 2.3 in a COMP-2 item
+/// is 2.29 by COMPUTE without ROUNDED, "as COBOL does not round numbers by default", and 2.30 with it; MOVE cuts as the first.
+/// The arithmetic is the point UAR001. IBM rounds the MOVE (Enterprise COBOL 6.4 Programming Guide, pp. 51 to 52: it stores 8.7),
+/// and GnuCOBOL cuts it (measured with cobc 3.2.0). In run, compiled and Java.
+#[test]
+fn data_inaccuracies_prwrit() {
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("data-inaccuracies-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    let compute = "01 a comp-1.\n01 b comp-2.\n01 n pic 9v99.\nprocedure division.\nmove 2.3 to a b\n\
+        compute n = b display n\ncompute n rounded = b display n\nmove b to n display n\n\
+        compute n = a display n\ncompute n rounded = a display n\nmove a to n display n\n";
+    let moved = "01 a comp-1.\n01 b comp-2.\n01 n pic 9v9.\nprocedure division.\nmove 8.7 to a b\n\
+        move a to n\nif n = 8.7 display \"rounded\" else display \"cut\" end-if\n\
+        move b to n\nif n = 8.7 display \"rounded\" else display \"cut\" end-if\n";
+    // Also in parentheses, with a sign, several receivers, floating-point ones, and with ON SIZE ERROR.
+    let forms = "01 a comp-1.\n01 b comp-2.\n01 c comp-2 value 1.5E+60.\n01 n pic s9v99 sign leading separate.\n01 m pic 9v9.\n01 e pic zz9.99.\nprocedure division.\nmove 2.3 to b\n\
+        compute n m rounded e = (b)\ndisplay n \" \" m \" \" e\ncompute n rounded = - b display n\n\
+        compute a = b display a\nmove 1.1 to a\ncompute b = a display b\n\
+        move 12.5 to b\ncompute n = b on size error display \"size\" end-compute\n\
+        compute a = c on size error display \"large\" end-compute\ndisplay a\n";
+    let refused = "01 b comp-2.\n01 n pic 9v99.\nprocedure division.\ndisplay \"S\"\nmove 2.3 to b\ncompute n = b + 0 display n\n";
+
+    let mf = ["--dialect", "MF"];
+    let cases = [
+        (compute, &mf[..], "229\n230\n229\n229\n230\n229"),
+        // The nearest float to 2.3 is 2.29999995231628...; the one of 1.1 is 1.10000002384185791015625, exact as a double.
+        (forms, &mf[..], "+229 23   2.29\n-230\n .23000000E 01\n .110000002384185791E 01\nsize\nlarge\n .11000000E 01"),
+        (moved, &mf[..], "cut\ncut"),
+        (moved, &["--dialect", "IBM"], "rounded\nrounded"),
+        (moved, &["--dialect", "GC"], "cut\ncut"),
+    ];
+    for (at, (source, options, expected)) in cases.into_iter().enumerate() {
+        let folder = work.join(at.to_string());
+        fs::create_dir_all(&folder).unwrap();
+        // Fixed form, as IBM has no other.
+        let fixed: String = whole(source).lines().map(|l| format!("       {}{l}\n", if l.starts_with("01 ") || l.contains("division") || l.starts_with("program-id") || l.contains("section") { "" } else { "    " })).collect();
+        fs::write(folder.join("m.cbl"), fixed).unwrap();
+        let cobaltite = |command: &str, more: &[&str]| {
+            let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg(command).args(options).arg("m.cbl").args(more).current_dir(&folder).stdin(Stdio::null()).output().unwrap();
+            assert!(o.status.success(), "{command} {options:?}: {}", shown(&o));
+            // Nothing is assumed: no point and no warning.
+            assert!(!String::from_utf8_lossy(&o.stderr).contains("UAR"), "{command} {options:?}: {}", shown(&o));
+            o
+        };
+        let mut all = vec![cobaltite("run", &[])];
+        if let Ok(native) = native::options() {
+            let native: Vec<&str> = native.iter().map(String::as_str).chain(["-o", "program"]).collect();
+            cobaltite("compile", &native);
+            all.push(Command::new(folder.join("program")).current_dir(&folder).stdin(Stdio::null()).output().unwrap());
+        }
+        cobaltite("java", &["-o", "."]);
+        let files: Vec<String> = fs::read_dir(&folder).unwrap().flatten().filter_map(|e| e.file_name().into_string().ok()).filter(|n| n.ends_with(".java")).collect();
+        let made = javac(&folder, None, &files);
+        assert!(made.status.success(), "{}", shown(&made));
+        all.push(Command::new("java").args(["-cp", ".", "M"]).current_dir(&folder).stdin(Stdio::null()).output().unwrap());
+        for o in all {
+            assert!(o.status.success() && String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n").trim_end() == expected, "{options:?}: {}", shown(&o));
+        }
+    }
+    // With another operand it is the point UAR001, refused before anything runs.
+    fs::write(work.join("m.cbl"), whole(refused)).unwrap();
+    let native = native::options().map(|native| native.iter().map(String::as_str).chain(["-o", "program"]).collect::<Vec<_>>());
+    for (command, more) in [("run", Some(vec![])), ("compile", native.ok()), ("java", Some(vec!["-o", "."]))] {
+        let Some(more) = more else { continue };
+        let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args([command, "--dialect", "MF", "--format", "free", "m.cbl"]).args(more).current_dir(&work).stdin(Stdio::null()).output().unwrap();
+        assert!(o.status.code() == Some(1) && o.stdout.is_empty() && String::from_utf8_lossy(&o.stderr).contains("(UAR001 "), "{command}: {}", shown(&o));
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
+fn each_in_every_way(file: &str) {
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("{}-{}", file.trim_end_matches(".txt"), std::process::id()));
     let _ = fs::remove_dir_all(&work);
     fs::create_dir_all(&work).unwrap();
-    let mut cases = cases();
     // For work on a few of them: COBALTITE_CASES=NUM-024,NUM-199.
-    if let Ok(ids) = std::env::var("COBALTITE_CASES") {
-        let ids: Vec<&str> = ids.split(',').collect();
-        cases.retain(|c| ids.contains(&c.id.as_str()));
-        assert_eq!(cases.len(), ids.len(), "there is no case of one of these names");
-    }
-    let not_yet = NotYet::of(&["arithmetic_cases.txt"]);
+    let cases = selection::selected(cases(file), |c| &c.id);
+    let not_yet = NotYet::of(&[file]);
     let options = native::options();
     if let Err(why) = options {
         eprintln!("Skipped: compiled programs: {why}.");
@@ -789,5 +868,57 @@ fn the_guide_on_other_results() {
     assert!(run.status.success() && String::from_utf8_lossy(&run.stdout) == format!("{last}\n{last}\n"), "{}", shown(&run));
     let java = in_java("IBM", &work.join("ways/java"), &work, &runtimes, None);
     assert!(!java.is_translated && String::from_utf8_lossy(&java.output.stderr).contains("limited-31"), "{}", shown(&java.output));
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// The guide on COMP-1 and COMP-2 (docs/using/floating-moves.md, the same programs in the three languages): the MOVE cuts
+/// (HRLHLHPDFA02), a decimal item keeps the number, and COMPUTE with ROUNDED rounds it (prwrit of Server Express 4.0 SP2), with
+/// the setting in the command and in cobaltite.toml.
+#[test]
+fn the_guide_on_floating_moves_hrlhlhpdfa02() {
+    let pages = [
+        include_str!("../../../docs/using/floating-moves.md"),
+        include_str!("../../../docs/zh/using/floating-moves.md"),
+        include_str!("../../../docs/ja/using/floating-moves.md"),
+    ];
+    let [english, chinese, japanese] =
+        pages.map(|page| page.replace('\r', "").split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect::<Vec<_>>());
+    assert!(english == chinese && english == japanese);
+    let [cut, decimal, rounded, calculated, command, settings] = &english[..] else { panic!("{english:?}") };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("guide-floating-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    let folders = WAYS.map(|w| work.join(w));
+    folders.iter().for_each(|f| fs::create_dir_all(f).unwrap());
+    let runtimes = Runtimes::default();
+    let shows = |o: &Output, expected: &str| assert!(o.status.success() && String::from_utf8_lossy(&o.stdout).trim_end() == expected, "{}", shown(o));
+    for (source, level, expected) in [(cut, None, "8.6"), (decimal, None, "8.7"), (rounded, None, "8.7"), (calculated, Some("UAR001=unguaranteed"), "17.4")] {
+        assert!(source.contains("PROGRAM-ID. PRICE."));
+        fs::write(work.join("m.cbl"), source.replace("PROGRAM-ID. PRICE.", "PROGRAM-ID. M.")).unwrap();
+        shows(&cobaltite("run", "MF", &folders[0], level).output().unwrap(), expected);
+        if let Ok(options) = native::options() {
+            let made = cobaltite("compile", "MF", &folders[1], level).args(options).args(["-o", "program"]).output().unwrap();
+            assert!(made.status.success(), "{}", shown(&made));
+            shows(&Command::new(folders[1].join("program")).current_dir(&folders[1]).stdin(Stdio::null()).output().unwrap(), expected);
+        }
+        shows(&in_java("MF", &folders[2], &work, &runtimes, level).output, expected);
+    }
+    fs::write(work.join("PRICE.cbl"), calculated).unwrap();
+    let run = |words: &str| Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(words.split_whitespace().skip(1)).current_dir(&work).stdin(Stdio::null()).output().unwrap();
+    shows(&run(command), "17.4");
+    // The table of earlier and present results. The double nearest to 1.1 is 1.100000000000000088..., the float
+    // 1.10000002384..., and the double nearest to 0.1 is 0.10000000000000000555...; the ones below are 1.09999999999999986677...
+    // and 1.09999990463..., with 18 and 8 digits in DISPLAY (HRLHLHPDF402).
+    let now = ["1.1", " .110000000000000009E 01", " .11000000E 01"];
+    assert!(pages.iter().all(|page| now.iter().all(|n| page.contains(&format!(" | `{n}` |\n")))));
+    let changed = "01 d comp-2.\n01 f comp-1.\n01 n pic 9.9.\nprocedure division.\nmove 1.1 to d f\nmove d to n display n display d display f\nmove 0.1 to d\nif d > 0.1 display \"true\" end-if\n";
+    fs::write(work.join("m.cbl"), whole(changed)).unwrap();
+    let o = cobaltite("run", "MF", &folders[0], Some("UAR001=unguaranteed")).output().unwrap();
+    shows(&o, &format!("{}\ntrue", now.join("\n")));
+    let refused = run(&command.replace(" --unspecified UAR001=unguaranteed", ""));
+    assert!(refused.status.code() == Some(1) && refused.stdout.is_empty() && String::from_utf8_lossy(&refused.stderr).contains("(UAR001 "), "{}", shown(&refused));
+    fs::write(work.join("cobaltite.toml"), settings).unwrap();
+    let in_project = "cobaltite run --project . PRICE.cbl";
+    assert!(pages.iter().all(|page| page.contains(&format!("`{in_project}`"))));
+    shows(&run(in_project), "17.4");
     fs::remove_dir_all(&work).unwrap();
 }

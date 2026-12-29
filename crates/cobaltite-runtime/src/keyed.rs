@@ -1360,7 +1360,8 @@ impl KeyedFile {
             .and_then(|f| run_records::read_start(&f).ok())
             .unwrap_or_default();
         if start.as_slice() != run_records::HEADER.as_slice() {
-            if !start.is_empty() && mode != OpenMode::Input {
+            // Something else with the name stays: the OPEN tells it, see `warn_foreign`.
+            if !start.is_empty() && mode != OpenMode::Input && !run_records::is_foreign(&side_path) {
                 let _ = std::fs::remove_file(&side_path);
             }
             return None;
@@ -1935,7 +1936,10 @@ impl KeyedFile {
         }
         if mode == OpenMode::Output {
             // It empties the file: changes which were kept beside the old one have nothing to be applied to.
-            let _ = std::fs::remove_file(crate::run_lock::beside(&real, crate::one_path::RECORDS));
+            let side = crate::run_lock::beside(&real, crate::one_path::RECORDS);
+            if !run_records::is_foreign(&side) {
+                let _ = std::fs::remove_file(side);
+            }
         }
         let state_of_data = data_state(&content);
         if is_by_another && self.records_in(&content, false).is_none() {

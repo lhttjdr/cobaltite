@@ -11,7 +11,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t1068-invalid-forms
 branch: t1068-invalid-forms
 depends: [T1066]
 claims: [crates/cobaltite-cobol]
-progress: 60
+progress: 95
 batch: 295
 ---
 
@@ -23,6 +23,7 @@ Found in the review of T1066: the message says 'which no page shows', but HRCDRH
 
 - 2026-12-29 11:10 Written in the worktree of T1066 on 103031575, uncommitted, neither built nor tested. Rows in the case table copy-replace. Needs a machine; the grammar change needs golden full, core, semantics and interp.
 - 2026-12-29 11:43 Moved into the tree of T1068, uncommitted, not built. `name` in Directives.kg takes `_` and `-`, for EXP_DATE. Rows MIF-042 to 044. Run and commits: see T1068, Result.
+- 2026-12-29 13:20 Committed with T1068 in 08e2b16cd; tests and counts are in the log of T1068.
 
 ## Time
 

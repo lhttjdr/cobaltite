@@ -2,13 +2,13 @@
 id: T1046
 title: STRING and UNSTRING: subscripts and reference modification are taken once at the start (IBM), run and compiled take them late
 short: STRING/UNSTRING：下标取值时机
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 3
 owner: runtime-engineer
-worktree: ../koopa-rs-t1046-b295
-branch: t1046-b295
+worktree: /home/demo/Workspaces/koopa-rs-t1046-joined
+branch: t1046-joined
 depends: []
 claims: [crates/cobaltite-ir, crates/cobaltite-interp, crates/cobaltite-llvm]
 progress: 85
@@ -51,6 +51,8 @@ Others: OS/VS COBOL (GC26-3857-3 p. 210) and BS2000 (p. 353) take INTO, DELIMITE
 - 2026-12-29 10:39 runtime-engineer: on batch294 48bfc4923 with T0963 (d43a08c87, a copy of 7009540b5): staged in ../koopa-rs-t1046-b295 with T1054 and T1084, conflict of ir/src/lib.rs solved; one patch for each in ~/.cobaltite/patches/batch295 (1, 2, 3). Rows A14 and B18 of T1030 with `once` for MF are SSC-007 and the new SSC-023 (through an address; the old binary gives 3cc- and 0010). The rows of T0892 (STF-071, 242 to 244, 246 to 248) and two paragraphs of design/strings-functions.md: patch t0892-rows-once-on-4c865f6b2.patch, to be merged with or after T1046, T1054 and T1084. Nothing of today's stack is compiled.
 - 2026-12-29 10:50 runtime-engineer: review 1 corrected, code only, not compiled: refusals ask `shares` (held.rs), ordinary LINKAGE runs (SSC-024 to 026); the items of an expression are held, with decimals (SSC-027 to 030); GC refuses a function before which several items stand (SSC-031, 032); Java no longer counts what is inside a function or subscript with `once` (SSC-015); guide: subscript 0 before the statement stops (SSC-033), source of STRING for MF. Known limits: two parameters given the same item, ODOSLIDE, NOBOUND. Patch 1 made anew. Next: machine at 11:40.
 - 2026-12-29 11:15 runtime-engineer: second review corrected, code only. held.rs asks `shares` before it refuses a function with decimals; `program` and `show_without_java` are in patch 1; the refusal of Java (P or more than 18 digits) has a clearer text, a test, SSC-034 to 037 and lines in design and guide. Guide: a table of what ran before and now stops, with the messages (GC, RM); VI-99 rule 15; `once` over both parts is a conclusion for IBM and MF; two parameters with the same item. Patches 1 to 3 in ~/.cobaltite/patches/batch295/ made anew (base d43a08c87, trees in ~/.cobaltite/scratch-moved/t1046/trees295c).
+
+- 2026-12-29 12:55 Joined on f8c6d4dc7 with T1054, T1084, T1086, T1090 and T1121 in koopa-rs-t1046-joined. Its probe is PROBE69 (68 is taken by run.occurs-count). STRING in Java keeps `string_by_items` of main; with `once` neither functions nor subscripts of the operands are refused.
 
 ## Time
 

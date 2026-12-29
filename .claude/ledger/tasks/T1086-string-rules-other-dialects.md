@@ -7,8 +7,8 @@ priority: medium
 size: S
 estimate_h: 2
 owner: runtime-engineer
-worktree: /home/demo/Workspaces/koopa-rs-t1086-b295
-branch:
+worktree: /home/demo/Workspaces/koopa-rs-t1046-joined
+branch: t1046-joined
 depends: [T0892]
 claims: [crates/cobaltite-rules/rules]
 progress: 85
@@ -25,9 +25,12 @@ run.fractional-position, run.unstring, run.numval-comma and run.string-operands 
 
 2026-12-29 11:32 runtime-engineer: code, tests, rows, points UAR023/UAR024, guide and compatibility tables (en, zh, ja) written; nothing compiled or tested. Patch `~/.cobaltite/patches/batch295/4-t1086.patch`, onto the three of the stack merged with 1d73ae95a and the research files of 53a7b067f (commit f9bea585f, worktree koopa-rs-t1086-b295). On a machine: `COBALTITE_WRITE_OPTIONS_DUMP=1` and `COBALTITE_WRITE_UNSPECIFIED=1`, then cli `strings_dialects`, `strings_cases`, `string_subscripts`, interp, semantics, rules, java, native, NIST.
 
+- 2026-12-29 12:55 Points of review 1 corrected in the joined tree: value of the test, guide on GnuCOBOL divisions and what ran before, STF-363 (ISO expressions; the message cuts, so 4.99999999999999), wording for items not of USAGE DISPLAY. `K / 2 * 2` with ISO is 5 as before: my earlier note that it can stop was wrong.
+
 ## Time
 
 - 2026-12-29 11:06 → 11:32 runtime-engineer
+- 2026-12-29 12:19 → running runtime-engineer
 
 ## Result
 

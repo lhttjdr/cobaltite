@@ -2,7 +2,7 @@
 
 本文是英文版 [`docs/using/methods.md`](../../using/methods.md) 的翻译，以英文版为准。
 
-Cobaltite 因 `METHOD-ID` 中的短语拒绝某个类时，应该改写成什么。
+Cobaltite 因 `METHOD-ID` 中的短语，或因类中有 [`OPERATOR-ID`](#operator-id) 而拒绝某个类时，应该改写成什么。
 
 相关：[方法和 INVOKE，附依据](../dialects/compatibility/oo-micro-focus.md#方法和-invoke) · [CALL 被拒绝时](calls.md) · [文档目录](../README.md#文档目录)
 
@@ -31,6 +31,7 @@ Cobaltite 因 `METHOD-ID` 中的短语拒绝某个类时，应该改写成什么
 | `ABSTRACT of a method in the CLASS-OBJECT paragraph …`、`not supported: ABSTRACT of the method … in the class extension …` | 去掉该词，写出方法的内容 |
 | `not supported: REDEFINE of a method …` | 如果不论对象引用如何描述，都要执行对象所属类的方法，就去掉该词；否则给方法另起一个名字 |
 | `not supported: ASYNC of a method …`、`not supported: ASYNC-VALUE of a method …`、`not supported: ASYNC-VOID of a method …` | 如果调用者可以等到方法结束，就去掉该词 |
+| `not supported: OPERATOR-ID …, as only managed COBOL has operators …` | [去掉运算符，或写成方法](#operator-id) |
 | `a method with GET PROPERTY has no USING and has RETURNING …` | 写 `PROCEDURE DIVISION RETURNING …`，后面是存放值的数据项 |
 | `a method with SET PROPERTY has one parameter after USING and no RETURNING …` | 写 `PROCEDURE DIVISION USING …`，后面是接收值的一个数据项 |
 
@@ -157,6 +158,71 @@ PROCEDURE DIVISION RETURNING L.
     COMPUTE L = Account::N * 10 + Account::M
     EXIT METHOD.
 END METHOD "rate".
+END CLASS-OBJECT.
+END CLASS Account.
+```
+
+## OPERATOR-ID
+
+运算符（`OPERATOR-ID +`）是托管 COBOL 的一部分（HRLHLHPDFX11），Cobaltite 不执行托管 COBOL。含有运算符的类整个被拒绝。
+
+**受影响的程序：** 用于本机代码、带 `CLASS-CONTROL`，而其中写有 `OPERATOR-ID` 的类。旧版把它当作没有运算符来运行，而且不说明。
+
+| | 旧版 | 现在 |
+| --- | --- | --- |
+| `run`、`compile`、`java` | 运行，忽略运算符 | 拒绝：`not supported: OPERATOR-ID +, as only managed COBOL has operators …` |
+| `check` | 对头部描述的操作数报 `A is not defined` | 不报：在运算符中认识这些操作数 |
+
+**应做什么：** 如果程序中没有地方需要该运算符，就去掉它，程序的行为与以前相同。如果需要，就写一个方法并调用它。
+
+下面的类被拒绝：
+
+```cobol
+CLASS-ID. Account INHERITS FROM Base.
+OBJECT SECTION.
+CLASS-CONTROL.
+    Account IS CLASS "account"
+    Base IS CLASS "base".
+CLASS-OBJECT.
+METHOD-ID. "sum".
+LINKAGE SECTION.
+01 A PIC 9(4).
+01 B PIC 9(4).
+01 C PIC 9(4).
+PROCEDURE DIVISION USING A B RETURNING C.
+    ADD A B GIVING C
+    EXIT METHOD.
+END METHOD "sum".
+END CLASS-OBJECT.
+OPERATOR-ID + .
+LINKAGE SECTION.
+01 A OBJECT REFERENCE.
+01 B OBJECT REFERENCE.
+01 C OBJECT REFERENCE.
+PROCEDURE DIVISION USING A B RETURNING C.
+    SET C TO A.
+END OPERATOR.
+END CLASS Account.
+```
+
+下面的类用 `INVOKE Account "sum"` 对 20 和 15 显示 `0035`：
+
+```cobol
+CLASS-ID. Account INHERITS FROM Base.
+OBJECT SECTION.
+CLASS-CONTROL.
+    Account IS CLASS "account"
+    Base IS CLASS "base".
+CLASS-OBJECT.
+METHOD-ID. "sum".
+LINKAGE SECTION.
+01 A PIC 9(4).
+01 B PIC 9(4).
+01 C PIC 9(4).
+PROCEDURE DIVISION USING A B RETURNING C.
+    ADD A B GIVING C
+    EXIT METHOD.
+END METHOD "sum".
 END CLASS-OBJECT.
 END CLASS Account.
 ```

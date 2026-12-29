@@ -200,6 +200,20 @@ pub fn library() -> &'static str {
     })
 }
 
+/// The source of the class `CobolByteFiles`: `cobaltite_runtime::byte_files` in Java.
+pub fn byte_files() -> &'static str {
+    use cobaltite_rules::unspecified::{registry, Policy};
+    static SOURCE: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    SOURCE.get_or_init(|| {
+        let refusal = registry().decide("UCA056", &Policy::default()).noted().expect_err("it has no value").with("");
+        let quoted = crate::encoded::quoted_text(&refusal);
+        include_str!("CobolByteFiles.java").replace("\"@uca056@\"", &quoted)
+    })
+}
+
+/// The source of the class `CobolWholeFiles`: `cobaltite_runtime::whole_files` in Java, which `CobolByteFiles` calls.
+pub const WHOLE_FILES: &str = include_str!("CobolWholeFiles.java");
+
 /// The source of the class `CobolDescription`, which reads the SQL of a description of the input.
 pub const DESCRIPTION: &str = include_str!("CobolDescription.java");
 
@@ -225,6 +239,8 @@ pub fn runtime(classes: &[Class]) -> Vec<(&'static str, &'static str)> {
         (uses(|c| c.uses_library), "CobolLibrary", library()),
         (!classes.is_empty(), "Cobol", RUNTIME),
         (uses(|c| c.uses_files), "CobolFile", FILES),
+        (uses(|c| c.uses_files), "CobolByteFiles", byte_files()),
+        (uses(|c| c.uses_files), "CobolWholeFiles", WHOLE_FILES),
         (uses(|c| c.uses_keys), "KeyedFile", KEYED_FILES),
         (uses(|c| c.uses_sort), "CobolSort", SORT),
         // CobolDescription puts numbers into hexadecimal floating point too, which needs Functions.
@@ -795,6 +811,9 @@ struct Translator<'a> {
     performs: Option<String>,
     /// [MF] The PERFORMs with such a type, each by its place and a number which tells apart those at one place: `by` of `Cobol.Performs`.
     performs_by: Vec<(At, usize)>,
+    /// The field with the PERFORMs which have not come back, if the program can come to where another one than the
+    /// innermost ends, which then comes back (`any-end-comes-back` of `run.performs-left`).
+    any_end: Option<String>,
     /// The fields with where the GO TO of each paragraph which ALTER changes goes, by the
     /// paragraph: `null` where it went at first.
     altered: HashMap<usize, String>,
@@ -881,7 +900,7 @@ struct Translator<'a> {
 }
 
 /// The note for a PERFORM which can be executed within itself, also after a
-/// jump out of it. COBOL does not define that.
+/// jump out of it, for a dialect in which the first one does not stay active. COBOL does not define that.
 pub const AGAIN: &str = "This PERFORM can be executed again before it has come back, which COBOL does not define. \
     In Java each one comes back, as with GnuCOBOL; Enterprise COBOL forgets the first one";
 
@@ -933,6 +952,7 @@ impl<'a> Translator<'a> {
             follows_jumps: false,
             performs: None,
             performs_by: Vec::new(),
+            any_end: None,
             altered: HashMap::new(),
             segment_field: None,
             // Who calls it looks at it.
@@ -1044,13 +1064,13 @@ impl<'a> Translator<'a> {
         let uses_library = uses("CobolLibrary.");
         let (uses_floats, uses_functions, uses_sql) = (uses_floats, uses("Functions."), uses("CobolSql.") || uses("CobolDescription.") || uses_markup);
         // COMMIT and ROLLBACK of a program without files.
-        let calls_files = uses("CobolFile.");
+        let calls_files = uses("CobolFile.") || uses("CobolByteFiles.");
         comments::javadoc(about, "", &mut lines);
         lines.push(format!("public class {}{} {{", self.class, self.entered()));
         lines.extend(without_gaps(body).into_iter().flat_map(wrap::wrapped));
-        let (mut lines, table) = lines::table(lines);
+        let (mut lines, table, subscripts) = lines::table(lines);
         let table_start = table.clone();
-        lines.extend(lines::field(&table));
+        lines.extend(lines::fields(&table, &subscripts));
         lines.push("}\n".into());
         let source = lines.join("\n");
         let total = source.lines().count();

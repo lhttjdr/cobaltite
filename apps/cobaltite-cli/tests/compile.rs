@@ -18,6 +18,7 @@
 mod limit;
 mod native;
 mod parallel;
+mod selection;
 #[path = "../../../crates/cobaltite-interp/tests/mf_record_locks/relative_key.rs"]
 mod relative_key;
 
@@ -219,6 +220,7 @@ fn compiled_programs_do_what_run_does() {
     let mut names: Vec<String> = fs::read_dir(PROGRAMS).unwrap().flatten().filter_map(|e| e.file_name().to_str()?.strip_suffix(".cbl").map(String::from)).collect();
     names.sort();
     // The programs are compiled and executed on several threads; the messages keep their order.
+    let names = selection::selected(names, |n| n);
     let wrong: Vec<String> = parallel::each(&names, || (), |_, name| compiled_differs(name, &work, options)).into_iter().flatten().collect();
     assert!(wrong.is_empty(), "{} of {} programs differ:\n{}", wrong.len(), names.len(), wrong.join("\n\n"));
     // Kept when something differs, to look at.

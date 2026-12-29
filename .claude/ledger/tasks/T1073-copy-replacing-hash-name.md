@@ -11,7 +11,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t1068-invalid-forms
 branch: t1068-invalid-forms
 depends: [T1057]
 claims: [crates/cobaltite-cobol (COPY, REPLACE)]
-progress: 60
+progress: 95
 batch: 295
 ---
 
@@ -24,6 +24,7 @@ Valid code refused: a data name with a # in front is accepted by T1057, but not 
 - 2026-12-29 11:10 Written in the worktree of T1066 on 103031575, uncommitted, neither built nor tested. Rows in the case table copy-replace. Needs a machine; the grammar change needs golden full, core, semantics and interp.
 - 2026-12-29 11:43 Moved into the tree of T1068, uncommitted, not built. `REPLACING pid BY "z"` leaves `#pid`: `#` is a part of the text-word (see T1068). Rows CPR-056, 057, 063 to 065, RPL-031. Run and commits: see T1068, Result.
 - 2026-12-29 12:07 Rows for `#1st` written after the join, not run: CPR-085, CPR-086, RPL-054 (tree of T1068).
+- 2026-12-29 13:20 Committed with T1068 in 08e2b16cd; tests and counts are in the log of T1068.
 
 ## Time
 

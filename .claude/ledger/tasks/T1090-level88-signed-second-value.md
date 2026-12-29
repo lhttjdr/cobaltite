@@ -2,13 +2,13 @@
 id: T1090
 title: Level 88 VALUE 1 -1 is read as a subtraction: valid code refused, and check says nothing
 short: 条件名 VALUE 1 -1 被读成减法
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 1.5
 owner: runtime-engineer
-worktree: /home/demo/Workspaces/koopa-rs-t1086-b295
-branch:
+worktree: /home/demo/Workspaces/koopa-rs-t1046-joined
+branch: t1046-joined
 depends: [T0916]
 claims: [crates/cobaltite-grammars/kg/Cobol.kg, crates/cobaltite-semantics]
 progress: 85
@@ -22,6 +22,8 @@ Found in T0916: two literals 1 and -1 after VALUE of a level 88 are read as the 
 ## Log
 2026-12-29 11:32 runtime-engineer: started, code only (no machine yet).
 2026-12-29 11:37 runtime-engineer: a binary operator has a space after it (HRLHLPDF603S001), so 1 -1 is two literals in all dialects; an expression is only in format 1 of VALUE. Fixed in Cobol.kg alone. CTL-200 to 205 give the expected results with `run --grammars` of an old binary; compiled, Java and golden have not run. Patch `~/.cobaltite/patches/batch295/5-t1090.patch`, on 4-t1086. The defect was in every dialect, and `1 -1 THRU 0` did not parse.
+
+- 2026-12-29 12:55 Rows CTL-206 and 207 (THRU, FALSE). `78 K VALUE 10 -1` is refused for MF (CTL-208 to 210); GnuCOBOL gives 9 (measured, CTL-211). COMPUTE N = 10 -1 still runs and only --strict names it, as T0462 has it.
 
 ## Time
 - 2026-12-29 11:32 → 11:37 runtime-engineer

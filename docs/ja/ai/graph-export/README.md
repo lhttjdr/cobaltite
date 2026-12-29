@@ -154,6 +154,7 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
   - USING の渡し方は次の渡し方まで続く。括弧の中では自分のパラメーターだけに効く：`(REFERENCE A AS STRING B AS STRING)` は `show(STRING,V:STRING)`。同じページはどちらにも読める（[証拠](../../evidence/README.md#micro-focusメソッドの見出しの括弧の中の渡し方)）。ここで決まるのは ID だけ。
   - `FOR` があるときは、インターフェイスを最後に書く：`CHECKALARM(BINARY-LONG) FOR TYPE IALARM1`。インデクサー（`INDEXER(V:BINARY-LONG) FOR TYPE INTERFACE1`）とプロパティも同じ。1 つのクラスが、名前とシグネチャが同じメンバーを 2 つのインターフェイスのために実装できる（Visual COBOL 12.0 の Methods、Indexers、Properties）。
   - Micro Focus のインデクサーと反復子の ID にもパラメーターが入る：`INDEXER(V:BINARY-LONG)`。パラメーターがなければ名前だけになる：`EVENS`。渡し方を書かないパラメーターも BY VALUE とする。どちらも参照パラメーターを持てないため（COBCH1666）。
+  - Micro Focus の演算子（`OPERATOR-ID`、HRLHLHPDFX11）は `OPERATOR` に記号とシグネチャを付けたもの：`OPERATOR +(V:TYPE C,V:TYPE C)`。`/` は `%2F` と書く。`IMPLICIT` と `EXPLICIT` は最後に返す型も持つ：`OPERATOR IMPLICIT(V:TYPE C) RETURNING STRING`。2 つの変換が、返す型だけで異なりうるため。テスト：`operators_have_their_symbol_and_signature_in_their_ids_hrlhlhpdfx11`。
   - ジェネリック メソッドの型パラメーター（`USING T`）は ID に入らない。それだけが違う 2 つのメソッドを述べるページがないため。2 つあれば、2 つ目は `~2` になる。
   - テスト：`overloads_have_the_type_after_as_in_both_headers_guid_c37c8ac1`、`using_without_a_phrase_is_by_value_in_an_extension_method_7q_yz3dnyr3rtzvkoxvlja`、`members_for_two_interfaces_have_the_interface_in_their_ids_l_sgazftlui2b4yrxcgbda`、`indexers_and_iterators_have_their_parameters_in_their_ids_hpb6irkjfz4s1uqblygnuq`、`type_parameters_are_not_in_the_id_oyk5_qkmqopv4yhtvyxjdw`。
 - リテラルで書いたメソッド名は大文字小文字をそのまま保つ。Enterprise COBOL は「大文字小文字を区別して」処理する（p. 111）。Micro Focus が呼び出すメソッド名を小文字にするのは OOCTRL(+F) のときだけで、Java のためである（HRLHLHOOXT01）。
@@ -544,7 +545,7 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 解析でわからないことはそうと書き、推測しない。
 
 - 呼び先や対象がわからない頂点は `unknown`（理由のリスト）を持つ。`Statement` のものと、`FileDescription` の `assign` がある：
-  - `call-target`：データ項目の CALL
+  - `call-target`：データ項目の CALL、または名前がわからないリテラルの CALL：`c""`、ASCII でない 16 進数字（`X"E2E4C2"`）、CHARSET"EBCDIC" のとき、または Micro Focus、IBM、GnuCOBOL、RM/COBOL、ACUCOBOL-GT 以外の方言での `X"535542"`
   - `assign`：データ項目への ASSIGN、または名前のわからないその他の ASSIGN（`FileDescription`、[プログラム間](#プログラム間)）
   - `sql-dynamic`：PREPARE または EXECUTE IMMEDIATE のテキストがホスト変数または式（リテラル文字列は静的な SQL として解析する）
   - `sql-text`：SQL 文、または PREPARE や EXECUTE IMMEDIATE のリテラル文字列に、文法が読めない部分があり（全体のこともある）、その中の表や列が欠けている可能性がある（残りの部分の辺はある）
@@ -593,6 +594,7 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 | メソッドの後の括弧の中の引数、`OB::M(A)` など（Micro Focus） | `read` | `update`。BY VALUE、BY CONTENT、式は除く |
 | `C::N`、`N OF C`、`TYPE C::N`：クラス C の中や同じファイルのほかの場所でその `STATIC` の項目を指すもの（Micro Focus） | `USES` なし | N の `USES` と `REACHES`。N が見つからない、非公開である、または C が別のファイルにあるときは `unknown` に `member` |
 | `VALUETYPE-ID`（Micro Focus） | `program:PROGRAM` | id にその名前が入る |
+| `OPERATOR-ID`（Micro Focus） | その文はクラスのもの | クラスに含まれる独立した `Program` で、自分の文とデータを持つ |
 | 項目にアドレスを与える EXEC CICS（`GETMAIN SET(ADDRESS OF LK)` など） | 何も示さない | `unknown` に `address` |
 | ラベルのある HANDLE CONDITION、AID、ABEND | ラベルへの辺が HANDLE から出る | HANDLE が有効かもしれない間に、そのように失敗しうる各コマンドから出る。行き先が分からないときは `unknown` に `abend`、`abend-program`、`handle-label`、`handle-condition` |
 | 処理手続きのある XML PARSE | 次のイベントのために戻る辺がない | 手続きの終わりから XML PARSE への `loop` と、それを通る `REACHES` がある |

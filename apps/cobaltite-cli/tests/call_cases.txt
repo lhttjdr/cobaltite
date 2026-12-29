@@ -8953,6 +8953,134 @@ end program M.
 --- out
 ABCDEFGH
 abABCDEF
+=== calls-603 gc-read-again: MOVE x TO b y, b within x by a pointer (measured)
+--- status 0 dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x.
+ 05 x1 pic x(2) value 'ab'.
+ 05 x2 pic x(6) value 'cdefgh'.
+01 y pic x(8).
+linkage section.
+01 b pic x(6).
+procedure division.
+set address of b to address of x2. move x to b y. display y '/' x. stop run.
+--- out
+ababcdef/ababcdef
+=== calls-604 gc-read-again-back: MOVE b TO x y, b within x by a pointer (measured)
+--- status 0 dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x.
+ 05 x1 pic x(2) value 'ab'.
+ 05 x2 pic x(6) value 'cdefgh'.
+01 y pic x(8).
+linkage section.
+01 b pic x(6).
+procedure division.
+set address of b to address of x2. move b to x y. display y '/' x '|'. stop run.
+--- out
+efgh    /cdefgh  |
+=== calls-605 gc-read-again-redefined: MOVE x TO b y, b redefines a part of x (measured)
+--- status 0 dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8) value 'abcdefgh'.
+01 r redefines x.
+ 05 filler pic xx.
+ 05 b pic x(6).
+01 y pic x(8).
+procedure division.
+move x to b y. display y '/' x. stop run.
+--- out
+ababcdef/ababcdef
+=== calls-615 gc-keep-first: MOVE x TO keep, then MOVE keep TO b y, b redefines a part of x (measured)
+--- status 0 dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8) value 'abcdefgh'.
+01 r redefines x.
+ 05 filler pic xx.
+ 05 b pic x(6).
+01 y pic x(8).
+01 keep pic x(8).
+procedure division.
+move x to keep. move keep to b y. display y '/' x. stop run.
+--- out
+abcdefgh/ababcdef
+=== calls-616 gc-read-again-variable: MOVE x TO e(2) y, x a group which ends with a table DEPENDING ON n and e in it (measured)
+--- status 0 dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 6.
+01 g.
+ 05 b pic x.
+ 05 x.
+  07 e pic x occurs 1 to 6 depending on n.
+01 y pic x(6).
+procedure division.
+move 'abcdef' to x. move x to e(2) y. display y '/' x. stop run.
+--- out
+aacdef/aacdef
+=== calls-617 gc-read-again-length: MOVE x TO n y w, x a group which ends with a table DEPENDING ON n, which gets shorter, then longer (measured)
+--- status 0 dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 6.
+01 x.
+ 05 e pic x occurs 1 to 6 depending on n.
+01 y pic x(6).
+01 w pic x(6).
+procedure division.
+move '3bcdef' to x. move x to n y w. display y '/' w '/' n.
+move 2 to n. move '5b' to x. move x to n y w. display y '/' w '/' n. stop run.
+--- out
+3bc   /3bc   /3
+5bcde /5bcde /5
+=== calls-618 gc-subscript-once: MOVE c(i) TO i y, then MOVE c(i) TO r(2) y, GC: an item with a subscript is taken once (measured)
+--- status 0 dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9 value 2.
+01 g.
+ 05 r occurs 2.
+  07 b pic x.
+  07 c pic x(5).
+01 y pic x(5).
+procedure division.
+move 'a00007b00001' to g. move c(i) to i y. display y '/' i.
+move 2 to i. move c(i) to r(2) y. display y '/' r(2) '|'. stop run.
+--- out
+00001/1
+00001/00001 |
+=== calls-619 gc-read-again-too-long: MOVE x TO n y, which sets the count of x above its maximum
+--- status stops dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 6.
+01 x.
+ 05 e pic x occurs 1 to 6 depending on n.
+01 y pic x(6).
+procedure division.
+display 'A'. move '9bc' to x. move x to n y. display y '/' n. stop run.
+--- out
+A
 === calls-606 gc-sender-parts: MOVE x(1:6) TO x(3:6) y, GC (measured)
 --- status 0 dialect GC compiled yes java yes
 identification division.

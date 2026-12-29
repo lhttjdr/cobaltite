@@ -8,7 +8,7 @@ A program that calls OpenTP1 (`CALL 'CBLDCRPC' USING ...`) runs without an OpenT
 - Every program and request code of the manual is in a list, executed or refused with its page. Nothing is unknown to the run.
 - Only `cobaltite run` executes it. A compiled or translated program does not start with `[opentp1]` in its description.
 - Without `[opentp1]` a call of these names is a call as any other. A program which `[[calls]]` of the description answers is not one of OpenTP1.
-- Users read [the guide](../docs/using/input/README.md#opentp1) and [the points](../docs/unspecified-behaviour.md) `UTP001` to `UTP031`.
+- Users read [the guide](../docs/using/input/README.md#opentp1) and [the points](../docs/unspecified-behaviour.md) `UTP001` to `UTP034`.
 - Cases: [cases/opentp1.tsv](cases/opentp1.tsv).
 
 ## Parts
@@ -68,6 +68,9 @@ A transaction has a number of the run, `transaction`; each branch has a `branch_
 - `CBLDCTRN` and TX share these fields, so that RPC, locks and files join a transaction of either.
 - A service joins the transaction of its client unless 32 is added to data name C, or its group has `atomic-update = false`. While it is executed, the locks of the transaction are moved to its session, and back afterwards. The locks of a client which it does not join are `foreign`: it contends with them.
 - `rollback_only` is set by the status codes of `ROLLS_BACK` (PCBL0114 (8)), by U-ROLL or TXROLLBACK of a branch, and by failures of XATMI. The commit of the root then gives 00902 or TX-ROLLBACK.
+- `rollback_only` is what the branch itself did or was told: TXINFORM shows it. `others_roll_back` says that another branch made the transaction only roll back, which no page tells this one: `serve` sets it for a branch that begins later, `served` for one between that branch and the root. TXINFORM then is `UTP033`. The next CALL of a chained RPC is the same branch and keeps both.
+- `is_mhp` says that a call comes from an MHP: from its service program, or from the main program of a run with `mcf-messages`. Of TX and TPCALL nothing is executed there. Each gives its status for a wrong context, but TXOPEN (`UTP025`) and TXBEGIN outside a transaction (`UTP032`). Where a level accepts `UTP032`, `in_mhp` has the transaction which TXBEGIN began, and the calls of TX in it are those of an SPP.
+- `under_mhp` says whether the service program of an SPP is executed for the service program of an MHP, called by it or by another SPP below it: `called_by` sets it at each service. A main program of an MHP does not count, which can begin a transaction itself (PROG0112). There BEGIN, U-ROLL, TXBEGIN and TXROLLBACK are refused where they would do something (`UTP034`); a call which has a status in every SPP gives it.
 - An MHP is the root of a transaction of its own for each message (`serve_mhp`; PROG0112).
 
 ### DAM files and TAM tables
@@ -167,7 +170,7 @@ A transaction which is open at the end is committed (PROG0060), or rolled back i
 ## Decisions
 
 - **The description instead of a system.** What only the system knows (attribute of the transaction, operands, services that are not programs of the run) is asked for in `[opentp1]`. Where the program needs it and it is not told, the call is refused and names the key. Defaults are only those the manual states (`dam_update_block` 8, `jnl_max_datasize` 32000, `parallel_count` 1).
-- **A rule without a status code is a point `UTP…`.** The pages state rules without telling what happens if they are broken. No source may be measured for OpenTP1, so every level refuses. UTP018, the order of a hash table, alone has a recorded choice: the order of the keys finds each record once (PROG0153).
+- **A rule without a status code is a point `UTP…`.** The pages state rules without telling what happens if they are broken. No source may be measured for OpenTP1, so every level refuses. Three have a recorded choice: UTP018, the order of a hash table, as the order of the keys finds each record once (PROG0153), and UTP032 and UTP034, calls which one page forbids where another allows them and tells what they do: they are executed as in an SPP.
 - **A process is a machine of its own, not a thread.** Services run one after another, since the client waits for them. So a lock that another process has can never become free while a call waits for it: a call that waits (WAIT, or a DAM or TAM access that waits) is refused, one that does not gets its status code.
 - **DAM blocks stay on the disk, TAM records are in memory.** A TAM call searches by key and order; a DAM call names its block. No other reason is recorded.
 - **The commit prepares every file first.** A read-only file is the common failure, and it is found before anything has changed. There is no journal: a run that is killed between two files leaves the first one changed.
@@ -187,7 +190,7 @@ A transaction which is open at the end is committed (PROG0060), or rolled back i
 | A service that needs a second process of its group, or the group of the run itself | `serve_elsewhere` | "not supported" |
 | End of a transaction, and a change that waits for one, with EXEC SQL in the run | `sql_keeps`, `can_be_committed` | "not supported" |
 | `RETURNING` of a call | Before the call | UCA040 |
-| A rule of a page without a status code | Where it is broken | `UTP001` to `UTP031` |
+| A rule of a page without a status code | Where it is broken | `UTP001` to `UTP034` |
 | SELECT of a DAM file or TAM table | OPEN | "not supported" |
 
 At a refused call nothing of that call is done. What was done before it stays, but a transaction that is open then is not written.

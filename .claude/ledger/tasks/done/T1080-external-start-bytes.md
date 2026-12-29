@@ -2,7 +2,7 @@
 id: T1080
 title: Start bytes of EXTERNAL records are our own choice and no registered point; Java does not warn about this in DECLARATIVES
 short: EXTERNAL 记录的初始内容未登记
-state: blocked
+state: dropped
 priority: medium
 size: S
 estimate_h: 1.5
@@ -24,6 +24,8 @@ HRLHLHPDF40R says the start value of an EXTERNAL record is undefined; we take by
 First half: T1065. Second half: a called program with DECLARATIVES gives a class which nothing can extend (`class_with_declaratives_is_final`), and policy_of_file.rs::omitted_parameter_passed_on_uca001#ddfd8042 leaves three_ways/differences.tsv.
 
 ## Log
+
+- 2026-12-29 pm: dropped: joined to T1065, the same cause.
 
 - 2026-12-29 11:20 Patch ~/.cobaltite/patches/batch295/T1065-T1080-T1099-v2.patch (whole, on 01b71fc74; replaces T1065-T1080.patch and T1099-on-T1065-T1080.patch). The IBM half is T1100.
 

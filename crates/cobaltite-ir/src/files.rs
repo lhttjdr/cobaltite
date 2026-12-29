@@ -418,7 +418,7 @@ impl Lowerer<'_> {
         // through COBFSTATCONV or CONVERTSTATUS (HRLHLHDRMF01U923, BKCGCGRMSCS003 of 3.0 to 11.0): RM alone keeps
         // the statuses there are. The pages of 2.2 and 2.3 (levels 17 and 18) are not here.
         if let (Some(_), Some(clause)) = (settings.rm, select.child_named("fileStatusClause")) {
-            if settings.rules.mf_level().is_some_and(|l| l <= 18) {
+            if !settings.rules.dialect().rm_file_statuses_told {
                 return error(&clause, "not supported: FILE STATUS with RM up to level 18, which maps the statuses onto those of RM/COBOL without telling which (HRLHLHDRMF01U923 of Enterprise Developer 2.1)");
             }
         }
@@ -567,7 +567,7 @@ impl Lowerer<'_> {
         // [MF] NOKEYCHECK counts for indexed files only (HRCDRHCDIR3Z).
         let checks_keys = self.program.settings_of_select(select).checks_keys || !is_indexed;
         let index_format = self.program.settings_of_select(select).index_format.filter(|_| is_indexed);
-        let edition = cobaltite_runtime::configuration::Edition::of(self.program.settings.rules.syntax.as_deref().and_then(|s| s.strip_prefix("MF:")));
+        let edition = self.program.settings.rules.configuration_edition();
         let keyed = (is_indexed || is_relative).then_some(Keyed { access, keys, number, checks_keys, asks_for_key_check: self.program.settings_of_select(select).key_check_given && is_indexed, index_format, is_opened: false,
             edition,
             against_handler: crate::rules::against_handler(index_format, &self.program.settings.rules),
@@ -654,10 +654,10 @@ impl Lowerer<'_> {
     /// [MF] How the name of a file is mapped. The separator of the elements of a name is that of the platform (BKFHFHNAMEU002); the
     /// procedure is that of the version of the syntax, as MF:NE-4.0 (see `MappingVersion`). With DIALECT"ACU", a sub-path is looked
     /// for in the locations of COBDATA (HRENRHENVV01).
-    fn mapping_of_micro_focus(&self, external: bool, item: bool) -> Mapping {
+    pub(crate) fn mapping_of_micro_focus(&self, external: bool, item: bool) -> Mapping {
         let rules = &self.program.settings.rules;
         let windows = rules.platform.map(|p| p == cobaltite_rules::Platform::Windows);
-        let version = cobaltite_runtime::files::MappingVersion::of(rules.syntax.as_deref().and_then(|s| s.strip_prefix("MF:")));
+        let version = rules.file_name_mapping();
         Mapping::MicroFocus { external, windows, item, version, subpaths: self.program.settings.mf_dialect == "ACU" }
     }
 
@@ -866,7 +866,7 @@ impl Lowerer<'_> {
     /// `object_cobol_mapped` of cobaltite-runtime).
     fn maps_whole_words(&self) -> bool {
         use cobaltite_runtime::files::MappingVersion as V;
-        let version = V::of(self.program.settings.rules.syntax.as_deref().and_then(|s| s.strip_prefix("MF:")));
+        let version = self.program.settings.rules.file_name_mapping();
         self.rules.variable_contents == VariableContents::MicroFocus && matches!(version, V::Cobol32 | V::Level10 | V::ObjectCobol)
     }
 
@@ -1499,7 +1499,7 @@ impl Lowerer<'_> {
             return unsupported(s);
         }
         let open_needed = !self.rules.has_gnucobol_statuses;
-        if open_needed && !(self.is_micro_focus() || self.program.settings.ms) {
+        if open_needed && !(self.dialect().unlock_statement || self.program.settings.ms) {
             return unsupported(s);
         }
         let name = part(s, "fileName")?;

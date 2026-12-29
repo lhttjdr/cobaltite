@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 use crate::charset;
+use crate::current_folder;
 use crate::headed::{Headed, FILE_HEADER};
 use crate::keyed::Stopped;
 use crate::one_path::LockedBy;
@@ -2513,6 +2514,15 @@ mod tests {
         assert_eq!(at2("two", &env(&[("COBDIR", "none;c2"), ("MFEXTMAP", "none;c1")])), Ok("two".into()));
     }
 
+    /// After CBL_CHANGE_DIR (HRCLRHCALL1H) the folder of MFEXTMAP (BKFHFHNAMES017) is where it was, and what the program names is not.
+    #[test]
+    fn a_mapping_file_of_a_variable_counts_from_the_first_folder() {
+        current_folder::change("/changed".into());
+        let at = ["maps/mfextmap.dat", "mfextmap.dat", "data/a.dat"].map(|p| mapper_at(std::path::Path::new(p)));
+        current_folder::forget();
+        assert_eq!(at.map(|p| p.to_string_lossy().replace('\\', "/")), ["maps/mfextmap.dat", "/changed/mfextmap.dat", "/changed/data/a.dat"]);
+    }
+
     /// The mapping in the bytes of the system (`assigned_os_path`), as UNIX has names, with a source in Shift_JIS: a
     /// variable `dd_日本` whose name is Shift_JIS (BKFHFHNAMEU002); COBDATA with two folders, of which only the second,
     /// named in Shift_JIS, has the file (HRENRHENVV01), also for 表.dat, whose 表 X'955C' has `\` as its second byte
@@ -2695,8 +2705,8 @@ mod tests {
             assert_eq!(V::of(Some(v)), V::ReservedCobdata, "{v}");
         }
         for v in [V::EveryElement, V::ReservedCobdata] {
-            assert_eq!(v.procedures(true), &[Procedure::EVERY]);
-            assert_eq!(v.procedures(false), &[Procedure::EVERY]);
+            assert_eq!(procedures(v, true), &[Procedure::EVERY]);
+            assert_eq!(procedures(v, false), &[Procedure::EVERY]);
         }
         let env = |more: &'static [(&'static str, &'static str)]| move |name: &str| more.iter().find(|(n, _)| *n == name).map(|(_, v)| (*v).into());
         let there = |p: &std::path::Path| matches!(p.to_str(), Some("/b/f" | "c:\\b\\f" | "f"));
@@ -3366,6 +3376,14 @@ pub fn assigned_os_path(
     assigned_os_path_on(assigned, mapping, value, names, &crate::configuration::current(), Search::searched_for(creating))
 }
 
+/// Where a file which the mapping reads or looks for is. A folder of MFEXTMAP or COBDIR is one of a configuration file, whose variables tell
+/// it from the folder in which the run began (design/mf-library-files.md); the mapping file in the current folder itself, and the files of
+/// the program, are looked for in the folder to which CBL_CHANGE_DIR changed.
+fn mapper_at(path: &std::path::Path) -> std::path::PathBuf {
+    let is_of_variable = path.file_name().is_some_and(|n| n == "mfextmap.dat") && path.parent().is_some_and(|p| !p.as_os_str().is_empty());
+    if is_of_variable { path.to_path_buf() } else { current_folder::at(path) }
+}
+
 /// [`assigned_os_path`] with the configuration `c`, and the paths of a list `searched` (see [`Search`]).
 fn assigned_os_path_on(
     assigned: &[u8],
@@ -3378,9 +3396,9 @@ fn assigned_os_path_on(
     let text = |bytes: &[u8]| text_of(bytes, &(names.starts)(bytes));
     let os = |p: &std::path::Path| p.to_str().and_then(|t| os_path_of(bytes_of(t)));
     let found = |name: &str| value(&bytes_of(name)).map(|v| std::ffi::OsString::from(text(&v)));
-    let read = |p: &std::path::Path| os(p).and_then(|p| std::fs::read(p).ok()).map(|b| text(&b));
-    let readable = |p: &std::path::Path| os(p).is_some_and(|p| std::fs::File::open(p).is_ok());
-    let present = |p: &std::path::Path| os(p).is_some_and(|p| is_present(&p));
+    let read = |p: &std::path::Path| os(p).and_then(|p| std::fs::read(mapper_at(&p)).ok()).map(|b| text(&b));
+    let readable = |p: &std::path::Path| os(p).is_some_and(|p| std::fs::File::open(mapper_at(&p)).is_ok());
+    let present = |p: &std::path::Path| os(p).is_some_and(|p| is_present(&current_folder::at(&p)));
     let search = Search { searched, present: &present };
     let configured = |ch: char| (names.bytes_of)(ch).map_or_else(|| ch.to_string(), |b| text(&b));
     match assigned_path_in(&text(assigned), mapping, &found, c, &configured, &read, &readable, &search) {
@@ -3401,7 +3419,7 @@ fn assigned_os_path_on(
                 cobaltite_rules::unspecified::Decision::Accept { notice, .. } => unreachable!("{}: a point without a value is accepted at no level", notice.code),
             }
         }
-        Ok(path) => os(&path).ok_or_else(|| {
+        Ok(path) => os(&path).map(|p| current_folder::at(&p)).ok_or_else(|| {
             let shown = shown_bytes(&path.to_string_lossy(), names.shown);
             Unlocated::Refused(format!("not supported: the file {shown}, whose name is not UTF-8, which Windows needs"))
         }),
@@ -3442,13 +3460,13 @@ fn bytes_of(text: &str) -> Vec<u8> {
 
 /// The path of the system with these bytes: on UNIX the bytes, on Windows their characters if they are UTF-8.
 #[cfg(unix)]
-fn os_path_of(bytes: Vec<u8>) -> Option<std::path::PathBuf> {
+pub fn os_path_of(bytes: Vec<u8>) -> Option<std::path::PathBuf> {
     use std::os::unix::ffi::OsStringExt;
     Some(std::ffi::OsString::from_vec(bytes).into())
 }
 
 #[cfg(not(unix))]
-fn os_path_of(bytes: Vec<u8>) -> Option<std::path::PathBuf> {
+pub fn os_path_of(bytes: Vec<u8>) -> Option<std::path::PathBuf> {
     String::from_utf8(bytes).ok().map(Into::into)
 }
 
@@ -3708,7 +3726,7 @@ fn listed_path(
             return refused(format!(
                 "which is opened OUTPUT and is in {there}, not in the first of the paths {paths}: {OUTPUT_OF_LISTS}, and the \
                  version is {}",
-                version.told()
+                told(version)
             ));
         }
         return Ok(there.into());
@@ -4283,7 +4301,7 @@ fn micro_focus_mapped_path(
 ) -> Result<Mapped, Unlocated> {
     let by = |separator| {
         // The products of a level are for Windows or for UNIX: those of the platform whose separator this is.
-        let procedures = version.procedures(separator == '\\');
+        let procedures = procedures(version, separator == '\\');
         let mut mapped = Vec::new();
         for procedure in procedures {
             mapped.push((*procedure, mapped_by(name, separator, external, *procedure, found)?));
@@ -4298,7 +4316,7 @@ fn micro_focus_mapped_path(
                 first.told(),
                 elsewhere.shown(),
                 other.told(),
-                version.told()
+                told(version)
             ))),
         }
     };
@@ -4322,120 +4340,41 @@ fn micro_focus_mapped_path(
     }
 }
 
-/// Which procedure of filename mapping a version of Micro Focus has, by the pages of that version. They differ in
-/// three ways:
-///
-/// - Every element of the name is mapped ("This procedure is then repeated for the next element in the filename":
-///   fhname of Server Express 4.0 SP2, 5.0 and 5.1 WrapPack 2, of Net Express 5.0 and 5.1 WrapPack 1, and
-///   BKFHFHNAMEU002 of Enterprise Developer 3.0 to 11.0), or only the first (fhname of Server Express 1.0 and 2.0,
-///   of Net Express 3.0, 3.1 and 4.0, and the Japanese one of Server Express 2.2, which those of 4.0, 5.0 and 5.1 copy).
-/// - `DD_` as well as `dd_` (mgfile of Server Express 4.0 SP2, BKFHFHNAMEU002), or only `dd_` (each fhname).
-/// - `.` written `_` in the name of the variable ("you must replace the "." with the underscore character": fhname
-///   of Server Express 1.0 and 2.0, and 2.3 of Object COBOL 4.1); not in those of Net Express, nor from Server
-///   Express 4.0 SP2 on.
-///
-/// Object COBOL 4.1 has a procedure of its own (2.3 of fhname). A version whose pages do not tell which it has gets
-/// all that it can have, and a name is refused where they give different files.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub enum MappingVersion {
-    /// Every element, with `dd_` and `DD_`: the last version, level 13 on, Server Express 4.0 SP2 and 5.0, Net
-    /// Express 5.0 and 5.1. Levels 16 to 18 too (Enterprise Developer and Visual COBOL 2.1 to 2.3 Update 2): the
-    /// same procedure is on ファイル名マッピング (BKFHFHNAMEU002 of Visual COBOL 2.3 Update 2, and `BKFHFHNAME` of
-    /// Enterprise Developer 2.1 to 2.3 Update 1, for Windows); `DD_` is named for Windows (HRENRHENVV01 of 2.1 to 2.3
-    /// Update 2), and its order after `dd_` is that of mgfile of Server Express 4.0 SP2.
-    #[default]
-    EveryElement,
-    /// [`MappingVersion::EveryElement`], but COBDATA is "システムで使用するために予約されています" on Windows (HRENRHENVV01
-    /// of 2.1 to 2.2 Update 2), see [`reserved_cobdata`]: Enterprise Developer 2.1, 2.2, 2.2 Update 1 and 2.2 Update 2,
-    /// and levels 16 to 18 without a product (18 is 2.2 Update 2 or 2.3).
-    ReservedCobdata,
-    /// Net Express 3.0, 3.1 and 4.0: the first element, `dd_`.
-    NetExpress,
-    /// Server Express 2.0 and 2.2: the first element, `dd_`, `.` written `_`.
-    ServerExpress,
-    /// Level 11 without its product: Net Express 3.0 and 3.1 on Windows, Server Express 2.0 and 2.2 on UNIX.
-    Level11,
-    /// Level 12 without its product: Net Express 4.0 and 5.0 and 5.1 on Windows, Server Express 4.0 SP1, 4.0 SP2
-    /// and 5.0 on UNIX.
-    Level12,
-    /// Server Express 4.0 SP1, whose page is on no mirror: that of 2.2 or that of 4.0 SP2.
-    ServerExpress40Sp1,
-    /// Object COBOL 4.1, level 10 (2.3 of fhname).
-    ObjectCobol,
-    /// COBOL 3.2, level 10: its own procedure (ch 11, p. 51 of the System Reference Vol 1, B2433-90044, Issue 2 April
-    /// 1994), see `cobol32_path`.
-    Cobol32,
-    /// Level 10 without its product: COBOL 3.2 or Object COBOL 4.1, refused where the two give different files.
-    Level10,
-    /// Levels 1 to 9, whose pages are not here: any of them.
-    Older,
+pub use cobaltite_rules::run_time_files::MappingVersion;
+
+/// The procedures which a version can have, on Windows or on UNIX.
+fn procedures(version: MappingVersion, windows: bool) -> &'static [Procedure] {
+    use Procedure as P;
+    const EVERY: &[Procedure] = &[P::EVERY];
+    const NET: &[Procedure] = &[P::FIRST, P::FIRST_UPPER];
+    const SERVER: &[Procedure] = &[P::PERIODS, P::PERIODS_UPPER];
+    const NET_12: &[Procedure] = &[P::FIRST, P::FIRST_UPPER, P::EVERY];
+    const SERVER_12: &[Procedure] = &[P::PERIODS, P::PERIODS_UPPER, P::EVERY];
+    const OLDER: &[Procedure] = &[P::FIRST, P::FIRST_UPPER, P::PERIODS, P::PERIODS_UPPER, P::EVERY, P::OBJECT_COBOL];
+    match (version, windows) {
+        (MappingVersion::EveryElement | MappingVersion::ReservedCobdata, _) => EVERY,
+        (MappingVersion::NetExpress, _) | (MappingVersion::Level11, true) => NET,
+        (MappingVersion::ServerExpress, _) | (MappingVersion::Level11, false) => SERVER,
+        (MappingVersion::Level12, true) => NET_12,
+        (MappingVersion::Level12, false) | (MappingVersion::ServerExpress40Sp1, _) => SERVER_12,
+        (MappingVersion::ObjectCobol, _) => &[P::OBJECT_COBOL],
+        // Never asked: `micro_focus_path_on` takes these aside, as the procedure of 3.2 is not one of an element.
+        (MappingVersion::Cobol32 | MappingVersion::Level10, _) => unreachable!("the mapping of COBOL 3.2 is not a procedure of elements"),
+        (MappingVersion::Older, _) => OLDER,
+    }
 }
 
-impl MappingVersion {
-    /// That of `MF:<version>`: `version` is a level, as `LEVEL-12`, or a product, as `NE-4.0`; none is the last.
-    pub fn of(version: Option<&str>) -> MappingVersion {
-        let Some(version) = version else { return MappingVersion::EveryElement };
-        match version.to_ascii_uppercase().as_str() {
-            "OC-4.1" => MappingVersion::ObjectCobol,
-            "COBOL-3.2" => MappingVersion::Cobol32,
-            "NE-3.0" | "NE-3.1" | "NE-4.0" => MappingVersion::NetExpress,
-            "SX-2.0" | "SX-2.2" => MappingVersion::ServerExpress,
-            "SX-4.0-SP1" => MappingVersion::ServerExpress40Sp1,
-            "SX-4.0-SP2" | "NE-5.0" | "SX-5.0" | "NE-5.1" => MappingVersion::EveryElement,
-            "VC-2.3" | "VC-2.3-U1" | "VC-2.3-U2" => MappingVersion::EveryElement,
-            _ => match cobaltite_rules::micro_focus_level(version) {
-                Some(1..=9) => MappingVersion::Older,
-                Some(10) => MappingVersion::Level10,
-                Some(11) => MappingVersion::Level11,
-                Some(12) => MappingVersion::Level12,
-                Some(16..=18) => MappingVersion::ReservedCobdata,
-                _ => MappingVersion::EveryElement,
-            },
+/// Why a version does not tell which procedure it has.
+fn told(version: MappingVersion) -> &'static str {
+    match version {
+        MappingVersion::Level11 => "level 11, Net Express 3.0 and 3.1 or Server Express 2.0 and 2.2 (name the product, as MF:NE-3.1)",
+        MappingVersion::Level12 => {
+            "level 12, Net Express 4.0, which maps only the first element, or Server Express 4.0 SP2, 5.0 and Net \
+             Express 5.0, 5.1, which map every one (name the product, as MF:NE-4.0)"
         }
-    }
-
-    /// Whether the pages of the version tell that OPEN looks at the other files of the same run unit: the Sharing Mode of Net
-    /// Express 3.0 and Server Express 1.0 on (lrcpro; HRLHLHCPRO01U019). COBOL 3.2 and Object COBOL 4.1 do not look at them
-    /// on UNIX (`same_proc_excl_detection`, FALSE by default), and of older levels no page is here. See
-    /// [`crate::one_path`].
-    pub fn looks_at_one_path(self) -> bool {
-        !matches!(self, MappingVersion::ObjectCobol | MappingVersion::Cobol32 | MappingVersion::Level10 | MappingVersion::Older)
-    }
-
-    /// The procedures which it can have, on Windows or on UNIX.
-    fn procedures(self, windows: bool) -> &'static [Procedure] {
-        use Procedure as P;
-        const EVERY: &[Procedure] = &[P::EVERY];
-        const NET: &[Procedure] = &[P::FIRST, P::FIRST_UPPER];
-        const SERVER: &[Procedure] = &[P::PERIODS, P::PERIODS_UPPER];
-        const NET_12: &[Procedure] = &[P::FIRST, P::FIRST_UPPER, P::EVERY];
-        const SERVER_12: &[Procedure] = &[P::PERIODS, P::PERIODS_UPPER, P::EVERY];
-        const OLDER: &[Procedure] = &[P::FIRST, P::FIRST_UPPER, P::PERIODS, P::PERIODS_UPPER, P::EVERY, P::OBJECT_COBOL];
-        match (self, windows) {
-            (MappingVersion::EveryElement | MappingVersion::ReservedCobdata, _) => EVERY,
-            (MappingVersion::NetExpress, _) | (MappingVersion::Level11, true) => NET,
-            (MappingVersion::ServerExpress, _) | (MappingVersion::Level11, false) => SERVER,
-            (MappingVersion::Level12, true) => NET_12,
-            (MappingVersion::Level12, false) | (MappingVersion::ServerExpress40Sp1, _) => SERVER_12,
-            (MappingVersion::ObjectCobol, _) => &[P::OBJECT_COBOL],
-            // Never asked: `micro_focus_path_on` takes these aside, as the procedure of 3.2 is not one of an element.
-            (MappingVersion::Cobol32 | MappingVersion::Level10, _) => unreachable!("the mapping of COBOL 3.2 is not a procedure of elements"),
-            (MappingVersion::Older, _) => OLDER,
-        }
-    }
-
-    /// Why it does not tell which procedure it has.
-    fn told(self) -> &'static str {
-        match self {
-            MappingVersion::Level11 => "level 11, Net Express 3.0 and 3.1 or Server Express 2.0 and 2.2 (name the product, as MF:NE-3.1)",
-            MappingVersion::Level12 => {
-                "level 12, Net Express 4.0, which maps only the first element, or Server Express 4.0 SP2, 5.0 and Net \
-                 Express 5.0, 5.1, which map every one (name the product, as MF:NE-4.0)"
-            }
-            MappingVersion::ServerExpress40Sp1 => "Server Express 4.0 SP1, whose File Handling is on no mirror",
-            MappingVersion::Older => "a level before 10, whose File Handling is not here",
-            _ => "the File Handling of the version",
-        }
+        MappingVersion::ServerExpress40Sp1 => "Server Express 4.0 SP1, whose File Handling is on no mirror",
+        MappingVersion::Older => "a level before 10, whose File Handling is not here",
+        _ => "the File Handling of the version",
     }
 }
 

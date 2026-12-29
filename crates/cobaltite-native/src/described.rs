@@ -180,6 +180,11 @@ impl Ctx {
         }
     }
 
+    /// Whether the description of the input names all files which the program can use.
+    pub(crate) fn is_without_other_files(&self) -> bool {
+        self.description().is_some_and(|d| !d.has_other_files)
+    }
+
     /// The value of an environment variable which no program has set: that of the
     /// description, if there is one.
     pub(crate) fn variable_outside(&self, name: &[u8]) -> Result<Option<Vec<u8>>, String> {

@@ -284,6 +284,9 @@ impl Process {
         let not_started = |e: io::Error| cannot(format!("as {SHELL}, which has to start its command{shown}, cannot be started: {e}"));
         let mut command = Command::new(SHELL);
         command.arg("-c").arg(&pipe.command).envs(pipe.variables.iter().map(|(n, v)| (n, v)));
+        if let Some(folder) = crate::current_folder::changed() {
+            command.current_dir(folder);
+        }
         if pipe.way != Way::Output {
             command.stdout(Stdio::piped());
         }

@@ -830,7 +830,7 @@ other dialects, and `[names.words]` for all but GnuCOBOL and Micro Focus, which 
 
 With `intrinsics` the name of an intrinsic function is that function without `FUNCTION`, also where an item has
 the name. `check` knows it; `run` and `java` refuse such a function, as they do with `FUNCTION ALL INTRINSIC` in
-the `REPOSITORY`.
+the `REPOSITORY`, which only `--dialect MF` executes.
 
 Without an option, cobc 3.2 also does these, and so do we with `--dialect GC`:
 

@@ -16,6 +16,7 @@ display-numbers = "readable"
 return-code = "unknown"
 comp-5 = "unknown"
 floating-point = "unknown"
+moved-floats = "unknown"
 display-comp-5 = "unknown"
 byte-order = "unknown"
 # What cobc shows on the screen with -std=cobol85 is not as with -std=default

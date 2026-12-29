@@ -7,7 +7,7 @@ size: S
 estimate_h: 3
 actual_min: 0
 progress: 0
-state: planned
+state: dropped
 worktree:
 branch:
 depends: T0556
@@ -22,6 +22,8 @@ Done: tests, docs en/zh/ja if a documented limit changes, 0 warnings, committed 
 ## Time
 
 ## Log
+
+- 2026-12-29 pm: dropped: joined to T1125, the same cause.
 
 - 2026-12-25 pm: created from T0556 report.
 

@@ -6,6 +6,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+mod selection;
+
 type Sets = BTreeMap<String, BTreeSet<String>>;
 
 /// What the graph has for one program, in the notation of `expected.tsv`.
@@ -171,6 +173,12 @@ fn lines() -> Vec<(String, String, String)> {
     text.lines().filter(|l| !l.starts_with('#')).map(line).collect()
 }
 
+/// The id of the row of a program: DFL-001 of DFL001.
+fn row_of(program: &str) -> String {
+    let (area, number) = program.split_at(program.find(|c: char| c.is_ascii_digit()).unwrap());
+    format!("{area}-{number}")
+}
+
 /// What the graph has where it is not what the expectation says.
 fn difference(f: &Found, expectation: &str) -> Option<String> {
     let (kind, rest) = expectation.split_once(' ').unwrap_or((expectation, ""));
@@ -205,7 +213,13 @@ fn difference(f: &Found, expectation: &str) -> Option<String> {
 }
 
 /// A line `defect` which holds is as wrong as a line `ok` which does not: the table would not tell what the graph does.
-fn check(folder: &str) -> Vec<String> {
+fn check(folder: &str, taken: &[String]) -> Vec<String> {
+    let mut of_folder: Vec<_> = lines().into_iter().filter(|(_, name, _)| cases().join(folder).join("src").join(format!("{}.cbl", name.to_lowercase())).exists()).collect();
+    assert!(!of_folder.is_empty(), "no case in {folder}");
+    of_folder.retain(|(_, name, _)| taken.contains(&row_of(name)));
+    if of_folder.is_empty() {
+        return Vec::new();
+    }
     let root: PathBuf = std::env::temp_dir().join(format!("cobaltite-graph-cases-of-{folder}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
     std::fs::create_dir_all(root.join("src")).unwrap();
@@ -216,8 +230,6 @@ fn check(folder: &str) -> Vec<String> {
     let found = found(&graph_of(&root, folder));
     let _ = std::fs::remove_dir_all(&root);
     let mut wrong = Vec::new();
-    let of_folder: Vec<_> = lines().into_iter().filter(|(_, name, _)| cases().join(folder).join("src").join(format!("{}.cbl", name.to_lowercase())).exists()).collect();
-    assert!(!of_folder.is_empty(), "no case in {folder}");
     for (state, name, expectation) in &of_folder {
         match found.get(name).map(|f| difference(f, expectation)) {
             None => wrong.push(format!("{name}: not in the graph")),
@@ -233,7 +245,9 @@ const FOLDERS: [&str; 6] = ["mf", "ibm", "ora", "oes", "db2", "gc"];
 
 #[test]
 fn cases_of_the_table() {
-    let wrong: Vec<String> = FOLDERS.iter().flat_map(|folder| check(folder)).collect();
+    let ids: BTreeSet<String> = lines().iter().map(|(_, name, _)| row_of(name)).collect();
+    let taken = selection::selected(ids.into_iter().collect(), |id: &String| id);
+    let wrong: Vec<String> = FOLDERS.iter().flat_map(|folder| check(folder, &taken)).collect();
     assert!(wrong.is_empty(), "{} wrong:\n{}", wrong.len(), wrong.join("\n"));
 }
 
@@ -248,7 +262,9 @@ fn rows_and_lines_agree() {
     }
     let mut wrong = Vec::new();
     let mut rows = BTreeSet::new();
-    for row in table.lines().skip(1) {
+    let selection = selection::Selection::given();
+    of.retain(|name, _| selection.has(&row_of(name)));
+    for row in table.lines().skip(1).filter(|r| selection.has(r.split('\t').next().unwrap())) {
         let [id, _, expected, source, _, _, _, test, state, ..] = row.split('\t').collect::<Vec<_>>()[..] else { panic!("{row}") };
         let name = id.replace('-', "");
         if !rows.insert(name.clone()) {
@@ -271,7 +287,7 @@ fn rows_and_lines_agree() {
     for folder in FOLDERS {
         for file in std::fs::read_dir(cases().join(folder).join("src")).unwrap() {
             let file = file.unwrap().file_name().into_string().unwrap();
-            if let Some(name) = file.strip_suffix(".cbl").map(str::to_uppercase).filter(|n| !of.contains_key(n)) {
+            if let Some(name) = file.strip_suffix(".cbl").map(str::to_uppercase).filter(|n| selection.has(&row_of(n)) && !of.contains_key(n)) {
                 wrong.push(format!("{folder}/{name}: a program without a line"));
             }
         }
@@ -441,4 +457,68 @@ fn passes_of_arguments_hrlhlhpdf804() {
         expected.insert(format!("{n} {to}>{from} {order} back reference"));
     }
     assert_eq!(found, expected);
+}
+
+/// The program which a CALL names by a literal with a prefix, itself or in an item or a constant: `Z"..."` has a null at its end
+/// and `X"..."` the characters in hexadecimal (HRLHLHCLANU014F001), `C"..."` escape sequences (8kfo6_Dgq24rHRNIhKKfRg of 12.0); the
+/// name is without the spaces and nulls around it, as `run` takes it (HRLHLHPDF804). ENTRY has such a name too (HRLHLHPDF902). What
+/// is not known is told, and `X"91"` stays a routine of the library.
+#[test]
+fn names_in_literals_with_a_prefix_hrlhlhpdf804_hrlhlhclanu014f001() {
+    let root: PathBuf = std::env::temp_dir().join(format!("cobaltite-graph-prefixes-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"p\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"MF:VC-12.0\"\n").unwrap();
+    let sub = |name: &str| Some(format!("program:{name}"));
+    let routine = |name: &str| Some(format!("routine:{name}"));
+    // The statement, and where it goes: None where that is not known.
+    let calls = [
+        (r#"CALL c"SUB""#, sub("SUB")),
+        (r#"CALL C'Sub'"#, sub("SUB")),
+        (r#"CALL z"SUB""#, sub("SUB")),
+        (r#"CALL X"535542""#, sub("SUB")),
+        (r#"CALL x"53554200""#, sub("SUB")),
+        (r#"CALL c"SUB\0""#, sub("SUB")),
+        (r#"CALL c"""#, None),
+        (r#"CALL X"E2E4C2""#, None),
+        ("CALL OF-VALUE", sub("SUB")),
+        ("CALL OF-MOVE", sub("SUB")),
+        ("CALL OF-CONSTANT", sub("SUB")),
+        (r#"CALL "E1""#, sub("EN")),
+        (r#"CALL "E2""#, sub("EN")),
+        (r#"CALL X"91""#, routine("X\"91\"")),
+        (r#"CALL z"CBL_TOUPPER""#, routine("CBL_TOUPPER")),
+    ];
+    let head = |id: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {id}.\n");
+    let data = "DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 OF-VALUE PIC X(8) VALUE z\"SUB\".\n01 OF-MOVE PIC X(8).\n78 OF-CONSTANT VALUE c\"SUB\".\n";
+    let statements: String = calls.iter().map(|(c, _)| format!("{c}.\n")).collect();
+    // Another name than SUB: the last character is a new line.
+    let main = format!("{}{data}PROCEDURE DIVISION.\n{statements}CALL c\"SUB\\n\".\nMOVE X\"535542\" TO OF-MOVE.\nSTOP RUN.\n", head("MA"));
+    std::fs::write(root.join("src/ma.cbl"), main).unwrap();
+    std::fs::write(root.join("src/sub.cbl"), format!("{}PROCEDURE DIVISION.\nGOBACK.\n", head("SUB"))).unwrap();
+    std::fs::write(root.join("src/en.cbl"), format!("{}PROCEDURE DIVISION.\nGOBACK.\nENTRY c\"E1\".\nGOBACK.\nENTRY X\"4532\".\nGOBACK.\n", head("EN"))).unwrap();
+    // The digits are characters of EBCDIC there, those of the other literals are changed to it.
+    let ebcdic = format!("$SET CHARSET\"EBCDIC\"\n{}PROCEDURE DIVISION.\nCALL X\"535542\".\nCALL z\"SUB\".\nCALL c\"SUB\".\nSTOP RUN.\n", head("EB"));
+    std::fs::write(root.join("src/eb.cbl"), ebcdic).unwrap();
+    let graph = graph_of(&root, "prefixes");
+    let _ = std::fs::remove_dir_all(&root);
+    let to = |id: &str| -> Vec<String> {
+        let edges = graph.iter().filter(|v| v["label"] == "CALLS" && v["start"]["id"] == id);
+        edges.map(|v| v["end"]["id"].as_str().unwrap().to_string()).collect()
+    };
+    let is_unknown = |id: &str| {
+        let node = graph.iter().find(|v| v["type"] == "node" && v["id"] == id).unwrap_or_else(|| panic!("{id}"));
+        node["properties"]["unknown"].as_array().is_some_and(|u| u.iter().any(|r| r == "call-target"))
+    };
+    let check = |id: &str, what: &str, expected: Option<String>| {
+        assert_eq!((to(id), is_unknown(id)), (expected.clone().into_iter().collect(), expected.is_none()), "{what}");
+    };
+    for (n, (call, expected)) in calls.into_iter().enumerate() {
+        check(&format!("statement:MA//#{}", n + 1), call, expected);
+    }
+    let other = to(&format!("statement:MA//#{}", 16));
+    assert!(!other.contains(&"program:SUB".to_string()), "{other:?}");
+    for (n, expected) in [(1, None), (2, sub("SUB")), (3, sub("SUB"))] {
+        check(&format!("statement:EB//#{n}"), "CHARSET\"EBCDIC\"", expected);
+    }
 }

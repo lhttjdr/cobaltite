@@ -30,9 +30,9 @@ const X_AREAS: &str = "\
 ";
 
 /// The areas have no VALUE in the copy files: all numbers 0, so the flags TPBLOCK, TPTRAN, TPTIME, TPNOSIGRSTRT and TPCHANGE.
-const CLEAR: &str = "    INITIALIZE TX-INFO-AREA SVCDEF-REC IT-REC OT-REC STATUS-REC\n        SVCRET-REC\n    MOVE ZERO TO TX-STATUS\n";
+pub(super) const CLEAR: &str = "    INITIALIZE TX-INFO-AREA SVCDEF-REC IT-REC OT-REC STATUS-REC\n        SVCRET-REC\n    MOVE ZERO TO TX-STATUS\n";
 
-fn with_x_areas(program: String) -> String {
+pub(super) fn with_x_areas(program: String) -> String {
     program.replacen("WORKING-STORAGE SECTION.\n", &format!("WORKING-STORAGE SECTION.\n{}", fixed(X_AREAS)), 1)
 }
 
@@ -49,22 +49,22 @@ impl Place {
 }
 
 /// A call of TX with the status only; displays the program and TX-STATUS.
-fn tx(name: &str) -> String {
+pub(super) fn tx(name: &str) -> String {
     format!("    CALL '{name}' USING TX-RETURN-STATUS\n    MOVE TX-STATUS TO SHOW\n    DISPLAY '{name} ' SHOW\n")
 }
 
 /// TXSETTRANCTL and the others, with a value in an item of TX-INFO-AREA.
-fn tx_set(name: &str, item: &str, value: i32) -> String {
+pub(super) fn tx_set(name: &str, item: &str, value: i32) -> String {
     format!("    MOVE {value} TO {item}\n    CALL '{name}' USING TX-INFO-AREA TX-RETURN-STATUS\n    MOVE TX-STATUS TO SHOW\n    DISPLAY '{name} {value} ' SHOW\n")
 }
 
 /// TXINFORM; displays TX-STATUS, FORMAT-ID, TRANSACTION-CONTROL, TRANSACTION-TIMEOUT and TRANSACTION-STATE.
-fn inform() -> String {
+pub(super) fn inform() -> String {
     "    CALL 'TXINFORM' USING TX-INFO-AREA TX-RETURN-STATUS\n    MOVE TX-STATUS TO SHOW\n    MOVE FORMAT-ID TO SHOW-2\n    MOVE TRANSACTION-CONTROL TO SHOW-3\n    MOVE TRANSACTION-TIMEOUT TO SHOW-5\n    MOVE TRANSACTION-STATE TO SHOW-4\n    DISPLAY 'TXINFORM ' SHOW ' ' SHOW-2 ' ' SHOW-3 ' ' SHOW-5 ' '\n        SHOW-4\n".into()
 }
 
 /// The record which TPCALL sends: its type, subtype and LEN.
-fn send(kind: &str, sub: &str, len: i32) -> String {
+pub(super) fn send(kind: &str, sub: &str, len: i32) -> String {
     format!("    MOVE {} TO REC-TYPE OF IT-REC\n    MOVE {} TO SUB-TYPE OF IT-REC\n    MOVE {len} TO LEN OF IT-REC\n", literal(kind), literal(sub))
 }
 
@@ -77,12 +77,12 @@ fn tpcall_as(service: &str, room: i32, kind: &str, label: &str) -> String {
     )
 }
 
-fn tpcall(service: &str, label: &str) -> String {
+pub(super) fn tpcall(service: &str, label: &str) -> String {
     tpcall_as(service, 10, "", label)
 }
 
 /// What [`tpcall`] displays where OTPTYPE-REC and ODATA-REC did not change.
-fn unchanged(label: &str, status: i32) -> String {
+pub(super) fn unchanged(label: &str, status: i32) -> String {
     format!("{label} {status:+04} +000 +010 0 [----------]             \n")
 }
 
@@ -530,6 +530,48 @@ fn tx_in_service_programs_of_cbldcrpc_pcbl0185_prog0190_prog0196() {
     assert_eq!((code, out.as_str()), (0, expected.as_str()), "{messages}");
 }
 
+/// TRANSACTION-STATE of TXINFORM is that of the transaction (PCBL0183). A branch which called TXROLLBACK has TX-ROLLBACK-ONLY
+/// (PCBL0185), also in the next CALL of a chained RPC, which is the same branch (PROG0062). So has the root branch, which is told of it
+/// (PROG0060), and after a status which makes the transaction only roll back (PCBL0114 (8)). A service outside the transaction has
+/// none, and the transaction which TXCOMMIT begins with TX-CHAINED is a new one, TX-ACTIVE (PCBL0182, PCBL0188).
+#[test]
+fn transaction_state_in_branches_pcbl0183_pcbl0185_pcbl0182_pcbl0188_prog0060_prog0062() {
+    let p = Place::new("tx-state");
+    let branch = |name: &str, body: String| with_x_areas(service(name, &format!("{CLEAR}{body}{OK}")));
+    let roll = branch("ROLLPGM", [inform(), tx("TXROLLBACK"), inform()].concat());
+    let own = branch("OWNPGM", [tx("TXCOMMIT"), tx("TXROLLBACK"), inform()].concat());
+    let state = branch("STATEPGM", inform());
+    let description = programs(&[("H", "ROLL", "ROLLPGM"), ("G", "OWN", "OWNPGM"), ("G", "STATE", "STATEPGM")]) + "[[opentp1.services]]\ngroup = \"F\"\nname = \"FAILS\"\nstatus = \"00317\"\n";
+    let ok = "  0002 [OK        ]\n";
+    let inside = |state: u8| format!("TXINFORM +001 +000 +000 +000 {state}\n");
+    let chained = |state: u8| format!("TXINFORM +001 +000 +001 +000 {state}\n");
+    let none = "  0010 [          ]\n";
+    let steps = [
+        (rpc1("OPEN", "OPEN"), "OPEN 00000\n".to_string()),
+        (tx("TXBEGIN"), "TXBEGIN +000\n".into()),
+        (call("G", "STATE", 0, 10, "STATE"), format!("{}STATE 00000\n{ok}", inside(0))),
+        (call("H", "ROLL", 4, 10, "ROLL"), format!("{}TXROLLBACK +000\n{}ROLL 00000\n{ok}", inside(0), inside(2))),
+        (call("H", "ROLL", 4, 10, "ROLL"), format!("{}TXROLLBACK +000\n{}ROLL 00000\n{ok}", inside(2), inside(2))),
+        (inform(), inside(2)),
+        (call("G", "OWN", 0, 10, "OWN"), format!("TXCOMMIT -005\nTXROLLBACK +000\n{}OWN 00000\n{ok}", inside(2))),
+        (call("G", "STATE", 32, 10, "OUTSIDE"), format!("TXINFORM +000 -001 +000 +000 0\nOUTSIDE 00000\n{ok}")),
+        (tx_set("TXSETTRANCTL", "TRANSACTION-CONTROL", 1), "TXSETTRANCTL 1 +000\n".into()),
+        (tx("TXCOMMIT"), "TXCOMMIT -002\n".into()),
+        (inform(), chained(0)),
+        (call("G", "STATE", 0, 10, "STATE"), format!("{}STATE 00000\n{ok}", inside(0))),
+        (tx("TXCOMMIT"), "TXCOMMIT +000\n".into()),
+        (call("F", "FAILS", 0, 10, "FAILS"), format!("FAILS 00317\n{none}")),
+        (inform(), chained(2)),
+        (tx("TXROLLBACK"), "TXROLLBACK +000\n".into()),
+        (inform(), chained(0)),
+        (tx_set("TXSETTRANCTL", "TRANSACTION-CONTROL", 0), "TXSETTRANCTL 0 +000\n".into()),
+        (tx("TXCOMMIT"), "TXCOMMIT +000\n".into()),
+    ];
+    let (procedure, expected): (String, String) = steps.iter().map(|(p, e)| (p.as_str(), e.as_str())).unzip();
+    let (code, out, messages) = p.run_x(&[], &description, &procedure, &[roll, own, state]);
+    assert_eq!((code, out.as_str()), (0, expected.as_str()), "{messages}");
+}
+
 /// UTP028, going on after TPRETURN (PROG0192), takes the policy of the source file of the service program, as the points of
 /// `points_of_a_service_program_take_the_policy_of_its_file_pcbl0030`.
 #[test]
@@ -557,8 +599,10 @@ fn going_on_after_tpreturn_takes_the_policy_of_its_file_prog0192() {
 /// - UTP026: X_OCTET with LEN 0 (PCBL0168, PCBL0174); UTP027: TPSVCSTART and TPRETURN in a service program of CBLDCRPC (PCBL0215);
 /// - UTP028: TPRETURN in a program which the service program called, and anything after it but the end of that (PCBL0174, PROG0192);
 /// - UTP029: TPNOCHANGE and an answer of another type without data or with TPFAIL (PCBL0168).
+/// - UTP033: TXINFORM in a branch of a transaction which another branch, or its client, made only roll back (PCBL0183,
+///   PCBL0185): one which began later, one of such a one, one which called the other, and one of a chained RPC.
 #[test]
-fn points_of_xatmi_and_tx_are_refused_at_every_level_utp024_to_utp029_pcbl0163_pcbl0168_pcbl0174_pcbl0176_pcbl0215_prog0192_prog0197() {
+fn points_of_xatmi_and_tx_are_refused_at_every_level_utp024_to_utp029_utp033_pcbl0163_pcbl0168_pcbl0174_pcbl0176_pcbl0215_prog0192_prog0197() {
     let p = Place::new("x-points");
     let open = rpc1("OPEN", "OPEN");
     let failed = format!("    MOVE 1 TO RPC-C\n{open}");
@@ -581,6 +625,22 @@ fn points_of_xatmi_and_tx_are_refused_at_every_level_utp024_to_utp029_pcbl0163_p
     let no_change = |service: &str, kind: &str| format!("{octet}    MOVE 1 TO TPNOCHANGE-FLAG\n{}", tpcall_as(service, 10, kind, "CALL"));
     let without = "without a successful CBLDCRPC('OPEN    ') before it (PCBL0124)";
     let none: Vec<String> = Vec::new();
+    let branches = programs(&[("G", "STATE", "STATEPGM"), ("G", "OUTER", "OUTERPGM"), ("G", "LONG", "LONGPGM"), ("H", "ROLL", "ROLLPGM")])
+        + "[[opentp1.services]]\ngroup = \"F\"\nname = \"FAILS\"\nstatus = \"00317\"\n";
+    let branch = |name: &str, body: String| with_x_areas(service(name, &format!("{CLEAR}{body}{OK}")));
+    let long = "    IF N = 0\n        MOVE 1 TO N\n        MOVE 11 TO D\n        EXIT PROGRAM\n    END-IF\n";
+    let of_branches = vec![
+        branch("STATEPGM", inform()),
+        branch("OUTERPGM", call("H", "ROLL", 0, 10, "ROLL") + &inform()),
+        branch("LONGPGM", format!("{long}{}", inform())),
+        branch("ROLLPGM", tx("TXROLLBACK")),
+        branch("NESTPGM", call("G", "STATE", 0, 10, "STATE")),
+    ];
+    let with_nest = format!("{branches}[[opentp1.services]]\ngroup = \"N\"\nname = \"NEST\"\nprogram = \"NESTPGM\"\n");
+    let marked = |by: String| format!("{open}{begin}{by}");
+    let (fails, rolls) = (marked(call("F", "FAILS", 0, 10, "FAILS")), marked(call("H", "ROLL", 0, 10, "ROLL")));
+    let (begun, too_long) = (marked(String::new()), marked(call("G", "LONG", 4, 10, "LONG")));
+    let other_branch = "CALL 'TXINFORM' (PCBL0183) in a branch of a transaction which another branch made only roll back";
     // The point, the description, what comes before, the call, the other programs, and what it says.
     let cases: Vec<(&str, &str, &str, String, Vec<String>, String)> = vec![
         ("UTP001", TRANSACTIONS, "", begin.clone(), none.clone(), format!("CALL 'TXBEGIN' (PCBL0180) {without}")),
@@ -631,6 +691,11 @@ fn points_of_xatmi_and_tx_are_refused_at_every_level_utp024_to_utp029_pcbl0163_p
         ("UTP029", &described, &open, no_change("EMPTY", "X_OCTET"), none.clone(), "CALL 'TPCALL' (PCBL0168) with TPNOCHANGE, where the answer without data has another type than OTPTYPE-REC".into()),
         ("UTP029", &described, &open, no_change("FAILS", ""), none.clone(), "CALL 'TPCALL' (PCBL0168) with TPNOCHANGE, where the answer with TPFAIL has another type than OTPTYPE-REC".into()),
         ("UTP029", &one, &open, no_change("GREET", "X_OCTET"), s(&give(0, 0, "", "", 0)), "CALL 'TPCALL' (PCBL0168) with TPNOCHANGE, where the answer without data has another type than OTPTYPE-REC".into()),
+        ("UTP033", &with_nest, &fails, call("G", "STATE", 0, 10, "STATE"), of_branches.clone(), other_branch.into()),
+        ("UTP033", &with_nest, &rolls, call("G", "STATE", 0, 10, "STATE"), of_branches.clone(), other_branch.into()),
+        ("UTP033", &with_nest, &rolls, call("N", "NEST", 0, 10, "NEST"), of_branches.clone(), other_branch.into()),
+        ("UTP033", &with_nest, &begun, call("G", "OUTER", 0, 10, "OUTER"), of_branches.clone(), other_branch.into()),
+        ("UTP033", &with_nest, &too_long, call("G", "LONG", 4, 10, "LONG"), of_branches, other_branch.into()),
     ];
     for (code, description, first, call, others, place) in &cases {
         let point = cobaltite_rules::unspecified::registry().point(code).unwrap();

@@ -69,6 +69,21 @@ class CobolFile {
 
     static final Set<CobolFile> OPEN = new LinkedHashSet<>();
 
+    /** Where a path which the program names is, see {@link Cobol#folder}. */
+    private static String at(String path) {
+        if (Cobol.folder == null) {
+            return path;
+        }
+        // A separator at the end counts, and Path drops it.
+        String place = Cobol.at(Path.of(path)).toString();
+        return namesFolder(path) && !namesFolder(place) ? place + java.io.File.separator : place;
+    }
+
+    /** As `names_a_folder` of cobaltite-runtime: whether the path has a separator at its end, so that it can only name a folder. */
+    static boolean namesFolder(String path) {
+        return path.endsWith("/") || java.io.File.separatorChar == '\\' && path.endsWith("\\");
+    }
+
     /** The extended file status 9/042 of Micro Focus, a broken pipe (HRERRHRERR18): the second character has that number. */
     private static final String BROKEN_PIPE = "9" + (char) 42;
 
@@ -824,10 +839,10 @@ class CobolFile {
         return new IllegalStateException("not supported: " + statement + " of a record of the file " + name + rest);
     }
 
-    /** As `check_number_of_locked` of cobaltite-runtime, UFI037: the RELATIVE KEY has another number than the locked record. */
-    final void decideNumberOfLocked() {
-        decided(point("UFI037"), "not supported: READ NEXT or PREVIOUS of the file " + name + ", whose next record another file of the run unit has locked, as its"
-                + " RELATIVE KEY has another number");
+    /** As `check_number_of_locked` of cobaltite-runtime, UFI037: the RELATIVE KEY has another number than the record which another file, or another run, has locked. */
+    final void decideNumberOfLocked(boolean isRun) {
+        decided(point("UFI037"), "not supported: READ NEXT or PREVIOUS of the file " + name + ", whose next record "
+                + (isRun ? "another run" : "another file of the run unit") + " has locked, as its RELATIVE KEY has another number");
     }
 
     /** The same where the uses of the item of the RELATIVE KEY in the program {@code owner} are followed: it is marked, so that its next use is refused. */
@@ -1579,15 +1594,31 @@ class CobolFile {
         /** Null if it is for the files themselves. */
         private final OpenMode mode;
         private final java.lang.Runnable body;
+        /** The same for a contained program: with PERFORMs, and counts of TIMES, of its own. */
+        private final java.lang.Runnable apart;
         private boolean isRunning;
 
         Declarative(String name, OpenMode mode, java.lang.Runnable body) {
+            this(name, mode, body, body);
+        }
+
+        Declarative(String name, OpenMode mode, java.lang.Runnable body, java.lang.Runnable apart) {
             this.name = name;
             this.mode = mode;
             this.body = body;
+            this.apart = apart;
+        }
+
+        /** This one, for a file which a contained program uses. */
+        Declarative apart() {
+            return new Declarative(name, mode, () -> perform(apart));
         }
 
         void perform() {
+            perform(body);
+        }
+
+        private void perform(java.lang.Runnable body) {
             if (isRunning) {
                 throw new IllegalStateException("the declarative " + name + " is needed again before it has come to its end");
             }
@@ -1976,6 +2007,9 @@ class CobolFile {
         }
         // Those which the program has set, in its bytes.
         Cobol.Environment.forEach((variable, own) -> builder.environment().put(variable, own.chars().allMatch(c -> c < 0x80) ? own : programValue(variable, own)));
+        if (Cobol.folder != null) {
+            builder.directory(Cobol.folder.toFile());
+        }
         flushDisplayed();
         try {
             process = builder.start();
@@ -2702,6 +2736,9 @@ class CobolFile {
         RunLock alone = null;
         try {
             Path path = path();
+            // GnuCOBOL does not create lines for I-O, see openingInputOutput.
+            boolean isUnmade = opensDirectories && kind == Kind.LINES && mode == OpenMode.BOTH;
+            refuseFolderName(path, isNew || !isInput && !isUnmade && isOptional(true));
             wasMissing = isOptional(!isNew && !isInput) && Files.notExists(path);
             if (wasMissing && isInput) {
                 openedAt = path;
@@ -2855,7 +2892,7 @@ class CobolFile {
                 if (header.length == FILE_HEADER || tries <= 1) {
                     break;
                 }
-                RunLock.pause();
+                RunLock.pause(RunLock.PAUSE);
             }
         } else {
             header = readBytes(FILE_HEADER);
@@ -3211,7 +3248,22 @@ class CobolFile {
         if (assigned.isEmpty() && described == null) {
             throw new NoSuchFileException("");
         }
-        return Path.of(place());
+        String place = place();
+        isFolderName = namesFolder(place);
+        return Path.of(place);
+    }
+
+    /** Whether the name which {@link #path} gave last has a separator at its end, which `Path` drops. */
+    private boolean isFolderName;
+
+    /**
+     * Before an OPEN touches anything: "a.dat/" is no name of the file a.dat, nor of one to make (`creates`), as the system tells the
+     * interpreter by an error: the status is 30.
+     */
+    final void refuseFolderName(Path path, boolean creates) throws IOException {
+        if (isFolderName && !Files.isDirectory(path) && (creates || Files.exists(path))) {
+            throw new java.nio.file.FileSystemException(path.toString(), null, "Not a directory");
+        }
     }
 
     /** As `SPACES_IN_ITEMS` of cobaltite-runtime. */
@@ -3266,7 +3318,7 @@ class CobolFile {
     /** As `is_present` of cobaltite-runtime: only "file not found" moves on to the next path of a list (BKFHFHNAMES009). */
     private static boolean isPresent(String path) {
         try {
-            Files.readAttributes(Path.of(path), java.nio.file.attribute.BasicFileAttributes.class);
+            Files.readAttributes(Cobol.at(Path.of(path)), java.nio.file.attribute.BasicFileAttributes.class);
             return true;
         } catch (NoSuchFileException e) {
             return false;
@@ -3392,7 +3444,7 @@ class CobolFile {
             if (first == null) {
                 first = candidate;
             }
-            if (Files.isReadable(Path.of(candidate))) {
+            if (Files.isReadable(Cobol.at(Path.of(candidate)))) {
                 return candidate;
             }
         }
@@ -3752,17 +3804,17 @@ class CobolFile {
             }
             String path = mapped.isList() ? listedPath(mapped) : mapped.paths().get(0);
             reservedCobdata();
-            return mapped.isList() ? path : withCobdata(path);
+            return at(mapped.isList() ? path : withCobdata(path));
         }
         if (!assigned.isEmpty() && assigned.chars().noneMatch(c -> c == '/' || c == '\\' || c == '=' || c == 0)) {
             String path = setVariable("DD_" + assigned);
             if (path != null && !path.isEmpty()) {
-                return path;
+                return at(path);
             }
             String value = setVariable(assigned);
             if (value != null && !value.isEmpty()) {
                 if (allocated == null) {
-                    return value;
+                    return at(value);
                 }
                 String allocatedPath = allocatedPath(value, allocated);
                 if (allocatedPath == null) {
@@ -3771,7 +3823,7 @@ class CobolFile {
                 return allocatedPath;
             }
         }
-        return asGiven(assigned);
+        return at(asGiven(assigned));
     }
 
     /** For messages: where the file is, or the name it is assigned to if that cannot be found out. */
@@ -3799,6 +3851,102 @@ class CobolFile {
         }
         // DSN: a data set, which is not here; only whether its options are valid would differ, and both give "98".
         return null;
+    }
+
+    /**
+     * [MF] As `located` of `cobaltite_runtime::byte_files`: where the file is whose name a routine for byte-stream files gets, found as OPEN
+     * finds it (`creating`: as OPEN OUTPUT); null for a device or a command. This one is no file but has the mapping.
+     */
+    final String placeOfRoutine(String bytes, boolean creating) {
+        assigned = nameOfRoutine(bytes, "the name of a file which a routine gets");
+        String at = Cobol.describedFile(assigned);
+        if (at != null) {
+            return at;
+        }
+        mode = creating ? OpenMode.OUTPUT : OpenMode.INPUT;
+        Mapped mapped = microFocusMappedPlace();
+        if (mapped.isPipe()) {
+            return null;
+        }
+        String path = mapped.isList() ? listedPath(mapped) : mapped.paths().get(0);
+        if (microFocusDevice(path, onWindows) != null) {
+            return null;
+        }
+        reservedCobdata();
+        return at(mapped.isList() ? path : withCobdata(path));
+    }
+
+    /**
+     * [MF] The folder whose name a routine gets, without the mapping of file names; its bytes go to the system of UNIX as they are, as
+     * `folder` of the interpreter has it.
+     */
+    final Path folderOfRoutine(String bytes) {
+        String what = "the name of a folder which a routine gets";
+        return Path.of(Cobol.toSystem(nameOfRoutine(bytes, what), bytes, what));
+    }
+
+    /**
+     * [MF] The value of the environment variable which the name of a file begins with for CBL_LOCATE_FILE, in the bytes of the program, or
+     * null, as `value_of_variable` of the interpreter: one which the program has set, or that of the description of the input or of this
+     * computer.
+     */
+    final String variableOfRoutine(String bytes) {
+        if (bytes.isEmpty()) {
+            return null;
+        }
+        String what = "the name of an environment variable which a routine gets";
+        String variable = nameOfRoutine(bytes, what);
+        String own = Cobol.Environment.of(variable);
+        if (own != null) {
+            return own;
+        }
+        what = "the value of the environment variable " + variable;
+        Cobol.describe();
+        if (Cobol.describedFiles != null) {
+            String value = Cobol.Environment.described(variable);
+            return value == null ? null : Cobol.bytesIn(value, what, encoding);
+        }
+        String value = systemVariable(variable);
+        if (value == null) {
+            return null;
+        }
+        String made = Cobol.onWindows() ? Cobol.charsOfUtf8(value) : value.indexOf('\uFFFD') >= 0 ? null : Cobol.jvmBytes(value);
+        if (made == null) {
+            throw new IllegalStateException("not supported in Java: " + what + ", which a routine gets, has bytes which are no character of " + Cobol.jnu()
+                    + ", in which the JVM reads it (run Java with a locale of the encoding of the value)");
+        }
+        return made;
+    }
+
+    private String nameOfRoutine(String bytes, String what) {
+        String decoder = decoderOfRoutine(what);
+        return Cobol.nameOf(bytes, decoder, encoding.length > 1 ? encoding[1] : decoder, what);
+    }
+
+    private String decoderOfRoutine(String what) {
+        String decoder = encoding.length > 0 ? encoding[0] : "UTF-8";
+        if (decoder.isEmpty()) {
+            throw new IllegalStateException("not supported in Java: " + what + ", read in " + encoding[1] + " when the program runs:"
+                    + " Cobol.nameOf reads only UTF-8, Shift_JIS, EUC-JP, ISO-8859-1 and US-ASCII");
+        }
+        return decoder;
+    }
+
+    /** [MF] Which of these bytes of a name start a character of the encoding of the source. */
+    final boolean[] startsOf(String bytes) {
+        return Cobol.characterStarts(bytes, decoderOfRoutine("a name of a file which a routine gets"));
+    }
+
+    /** Whether this file is open and is the one at `path`, as `is_open` of `one_path` of cobaltite-runtime. */
+    final boolean isAt(Path path) {
+        if (!isOpen() || openedAt == null) {
+            return false;
+        }
+        try {
+            return Files.isSameFile(openedAt, path);
+        } catch (IOException e) {
+            return openedAt.toAbsolutePath().normalize().equals(path.toAbsolutePath().normalize());
+        }
     }
 
     /** Closes it, and gives the status. */
@@ -4342,7 +4490,7 @@ class CobolFile {
                         }
                     }
                 }
-                RunLock.pause();
+                RunLock.pause(RunLock.PAUSE);
             }
         }
 
@@ -4616,6 +4764,44 @@ class CobolFile {
             writeAt(ch, 0, new byte[] {'x'});
         }
 
+        /** As `unreadable` there: why the file, which is there, cannot be read; null if it can, or if none is there. */
+        static String unreadable(Path path) {
+            if (ofThisRun(path) != null) {
+                return null;
+            }
+            for (int tried = 1;; tried++) {
+                // A pipe would wait for one who writes.
+                if (!Files.isRegularFile(path)) {
+                    return null;
+                }
+                try (FileChannel channel = FileChannel.open(path)) {
+                    readStart(channel);
+                    return null;
+                } catch (NoSuchFileException e) {
+                    return null;
+                } catch (IOException e) {
+                    // Windows does not open a file which its last user has removed while another run still has it.
+                    if (File.separatorChar == '/' || tried >= RunLock.TRIES) {
+                        return e.toString();
+                    }
+                }
+                RunLock.pause(RunLock.PAUSE);
+            }
+        }
+
+        /** As `is_foreign` there: whether the file is there and is none of these. */
+        static boolean isForeign(Path path) {
+            if (ofThisRun(path) != null || !Files.isRegularFile(path)) {
+                return false;
+            }
+            try (FileChannel channel = FileChannel.open(path)) {
+                byte[] start = readStart(channel);
+                return !isOurs(start) && !startsWith(start, FAMILY);
+            } catch (IOException e) {
+                return false;
+            }
+        }
+
         /** As `side_state` there: what the side file says of the data beside it. A joined file is read by its own channel, as a close of any other drops the locks of the process on it. */
         static SideState sideState(Path side, Path data) {
             try {
@@ -4670,6 +4856,19 @@ class CobolFile {
                 return entries.list.isEmpty() ? SideState.CURRENT : SideState.PENDING;
             } catch (IOException e) {
                 return SideState.BROKEN;
+            }
+        }
+
+        /** As `is_side_file` there: one of these, of any version, and not something of others which has the name. */
+        static boolean isSideFile(Path side) {
+            if (!Files.isRegularFile(side)) {
+                return false;
+            }
+            try (FileChannel ch = FileChannel.open(side)) {
+                byte[] start = readStart(ch);
+                return start.length == 0 || isOurs(start) || startsWith(start, FAMILY);
+            } catch (IOException e) {
+                return false;
             }
         }
 
@@ -4950,6 +5149,15 @@ class CobolFile {
         }
     }
 
+    /** As `warn_foreign` there, for a relative or indexed file. */
+    final void warnForeign(Path path) {
+        Path place = RunLock.beside(path, ".cobaltite-records");
+        if (microFocus && !isWithoutRecords && RunRecords.isForeign(place) && WARNED.add(place)) {
+            System.err.println("warning: " + place + ", beside " + fileHere() + ", is not a file of changes of Cobaltite, and stays as it is");
+            System.err.flush();
+        }
+    }
+
     private boolean replacesRecords() {
         return openedAs == OpenMode.BOTH && kind != Kind.LINES;
     }
@@ -5148,12 +5356,55 @@ class CobolFile {
         return true;
     }
 
+    /**
+     * As `left_beside` there, for the routines of Micro Focus which have a file whole or its bytes: what to say if a run which was ended has left
+     * changes beside the file which are not in it, or null. With `isAlone` what is beside it and is in the data already goes.
+     */
+    static String leftBeside(Path path, boolean isAlone) {
+        Path place = RunLock.beside(path, ".cobaltite-records");
+        String unreadable = RunRecords.unreadable(place);
+        if (unreadable != null) {
+            return "of the file " + path + ": " + place + " cannot be read, and it can have changes which are not in the file yet: " + unreadable
+                    + "; nothing was changed";
+        }
+        String why;
+        switch (RunRecords.sideState(place, path)) {
+            case PENDING -> why = "has changes of Micro Focus programs which are not in the data file yet";
+            case LATER -> why = "is of a later version of Cobaltite and can have changes which are not in the file yet";
+            case DIFFERS -> why = "has changes for a data file of another length or checksum, so it is not known whether they are in it";
+            case BROKEN -> why = "has changes which cannot be read";
+            default -> {
+                if (isAlone && RunRecords.isSideFile(place)) {
+                    try {
+                        Files.deleteIfExists(place);
+                    } catch (IOException e) {
+                        // It has nothing which is not in the data.
+                    }
+                }
+                return null;
+            }
+        }
+        return "of the file " + path + ": " + place + ' ' + why + "; nothing was changed";
+    }
+
     /** As `refused_by_side_file` there, in every dialect: a file of a later version or changes which this program cannot apply. */
     private void refuseLaterVersion(Path path) {
         if (Files.isDirectory(path)) {
             return;
         }
+        if (CobolByteFiles.hasOpen(path)) {
+            freeForRuns();
+            // UCA056, which has no value at any level.
+            throw new IllegalStateException("not supported: OPEN " + shown(openedAs) + " of " + fileHere() + ", which a routine for byte-stream files has open"
+                    + " in this run" + CobolByteFiles.OPEN_BY_ROUTINE);
+        }
         Path place = RunLock.beside(path, ".cobaltite-records");
+        String unreadable = RunRecords.unreadable(place);
+        if (unreadable != null) {
+            freeForRuns();
+            throw new IllegalStateException("not supported: OPEN " + shown(openedAs) + " of " + fileHere() + ": " + place
+                    + " cannot be read, and it can have changes which are not in the file yet: " + unreadable);
+        }
         if (isKeyed() && microFocus) {
             // The program reads the header and the entries itself, with the data it reads at OPEN.
             if (RunRecords.isOfLaterVersion(place)) {
@@ -5358,26 +5609,40 @@ class CobolFile {
     }
 
     private boolean marked(Path path, String ours, boolean isAlone, String... theirs) {
+        Mark mark = mark(path, ours, isAlone, theirs);
+        markLock = mark.lock;
+        return mark.isAllowed;
+    }
+
+    /** `lock` is null where it cannot be had, and where another run is there: then `isAllowed` is false. */
+    record Mark(RunLock lock, boolean isAllowed) {
+    }
+
+    /** As `mark_of_reader` there: of one which reads and lets nobody write. */
+    static Mark markOfReader(Path path) {
+        return mark(path, ".cobaltite-reads", false, ".cobaltite-writes", ".cobaltite-for-readers");
+    }
+
+    private static Mark mark(Path path, String ours, boolean isAlone, String... theirs) {
         RunLock gate = gateOf(path);
         try {
             Path ourPlace = RunLock.beside(path, ours);
             RunLock own = RunLock.ofThisRun(ourPlace);
-            markLock = own != null ? own.another() : takenLock(ourPlace, isAlone);
+            RunLock lock = own != null ? own.another() : takenLock(ourPlace, isAlone);
             // Another of the same group has the mark, which is alone.
-            if (isAlone && markLock == null) {
-                return false;
+            if (isAlone && lock == null) {
+                return new Mark(null, false);
             }
             for (String name : theirs) {
                 if (hasMark(path, name, gate == null ? RunLock.TRIES : 1)) {
                     // Before the gate is given back.
-                    if (markLock != null) {
-                        markLock.free();
-                        markLock = null;
+                    if (lock != null) {
+                        lock.free();
                     }
-                    return false;
+                    return new Mark(null, false);
                 }
             }
-            return true;
+            return new Mark(lock, true);
         } finally {
             if (gate != null) {
                 gate.free();
@@ -5430,6 +5695,7 @@ class CobolFile {
 
     /** At the end of the program: for the files which it left open. */
     static void closeAll() {
+        CobolByteFiles.closeAll();
         String lost = endAllDisplayed();
         RuntimeException first = lost == null ? null : new IllegalStateException(lost);
         for (CobolFile file : OPEN.toArray(new CobolFile[0])) {

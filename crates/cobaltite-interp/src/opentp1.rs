@@ -209,6 +209,7 @@ impl<'a> Machine<'a> {
         self.swap_world(&mut m);
         let unit = record_locks::enter_run_unit(at + 1);
         m.opentp1.serve(call.joins, continues, Some(&mut self.opentp1));
+        m.opentp1.called_by(&self.opentp1);
         if let Some(r) = request {
             m.opentp1.deliver(r);
         }

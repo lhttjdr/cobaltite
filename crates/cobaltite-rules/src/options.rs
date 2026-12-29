@@ -1517,14 +1517,36 @@ mod tests {
             }
         }
         assert_eq!(refused("MF:LEVEL-12", "RECMODE\"COBOL370\""), [format!("not supported: the option RECMODE\"COBOL370\", {}", why("recmode-cobol370-came-with-2.3-u1"))]);
-        // PERFORM-TYPE: COB370 up to 4.0, COBOL370 and OS390 from 5.0 (HRCDRHCDIR53).
-        for line in ["PERFORM-TYPE\"COBOL370\"", "PERFORM-TYPE\"OS390\""] {
-            assert_eq!(refused("MF:LEVEL-12", line), [format!("not supported: the option {line}, {}", why("perform-type-came-with-5.0"))]);
-        }
+        // PERFORM-TYPE: COB370 up to 4.0, COBOL370 from 3.0 (HRCDRHCDIR53, 3.0 in English), OS390 from level 12, whose
+        // DIALECT"OS390" sets it (rhcdirb9 of REUZE Developer 6.0d, HRCDRHCDIRB9).
         for syntax in ["MF:VC-2.1", "MF:VC-2.3", "MF:VC-2.3-U2", "MF:LEVEL-18", "MF:VC-3.0", "MF:VC-4.0", "MF:LEVEL-19", "MF:LEVEL-12", "MF:SX-4.0-SP2", "MF:LEVEL-13", "MF:LEVEL-15"] {
             assert_eq!(taken(syntax, "PERFORM-TYPE\"COB370\"").perform_depth, taken("MF", "PERFORM-TYPE\"COBOL370\"").perform_depth, "{syntax}");
-            for line in ["PERFORM-TYPE\"COBOL370\"", "PERFORM-TYPE\"OS390\""] {
-                assert_eq!(refused(syntax, line), [format!("not supported: the option {line}, {}", why("perform-type-came-with-5.0"))], "{syntax}");
+        }
+        for (line, reason, before, from) in [
+            (
+                "PERFORM-TYPE\"COBOL370\"",
+                "perform-type-cobol370-came-with-3.0",
+                &["MF:LEVEL-11", "MF:LEVEL-12", "MF:SX-4.0-SP2", "MF:LEVEL-15", "MF:VC-2.1", "MF:VC-2.3", "MF:VC-2.3-U2", "MF:LEVEL-18"][..],
+                &["MF:VC-3.0", "MF:LEVEL-19", "MF:VC-4.0", "MF:VC-5.0", "MF"][..],
+            ),
+            (
+                "PERFORM-TYPE\"OS390\"",
+                "perform-type-os390-came-with-level-12",
+                &["MF:LEVEL-11", "MF:SX-2.2", "MF:LEVEL-10", "MF:OC-4.1"][..],
+                &["MF:LEVEL-12", "MF:SX-4.0-SP2", "MF:LEVEL-13", "MF:LEVEL-15", "MF:VC-2.1", "MF:LEVEL-16", "MF:VC-2.3", "MF:VC-2.3-U2", "MF:VC-3.0", "MF:VC-4.0", "MF:VC-5.0", "MF"][..],
+            ),
+        ] {
+            for syntax in before {
+                assert_eq!(refused(syntax, line), [format!("not supported: the option {line}, {}", why(reason))], "{syntax}");
+            }
+            for syntax in from {
+                assert_eq!(taken(syntax, line).perform_depth, taken("MF", "PERFORM-TYPE\"OSVS\"").perform_depth, "{syntax} {line}");
+            }
+        }
+        // DIALECT"RM" sets PERFORM-TYPE"RM" at once, and one after it wins (HRCDRHCDIR53 of 3.0, in English).
+        for (line, same) in [("DIALECT\"RM\"", "PERFORM-TYPE\"RM\""), ("DIALECT\"RM\" PERFORM-TYPE\"OSVS\"", "PERFORM-TYPE\"OSVS\"")] {
+            for syntax in ["MF:VC-3.0", "MF"] {
+                assert_eq!(applied(syntax, line, Place::BeforeAll).0.perform_depth, taken("MF", same).perform_depth, "{syntax} {line}");
             }
         }
         for syntax in ["MF:VC-5.0", "MF:LEVEL-20", "MF", "MF:LEVEL-11", "MF:SX-2.0", "MF:OC-4.1"] {

@@ -9,6 +9,7 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_core::util::DoubleByteCode;
+use cobaltite_rules::of_dialect::{ConditionNames, InParentheses, OmittedArguments};
 use cobaltite_runtime::{Class, DbcsForm, Decimal, Figurative, Kind, Mixed, Number, Repr, SignPlace};
 use cobaltite_semantics::{Category, ProgramId};
 
@@ -172,14 +173,24 @@ impl Lowerer<'_> {
                 }
                 match self.condition_name(&name) {
                     Some(i) => out.push(Item::Condition(self.observed(self.named_condition(&name, i)?, &name))),
-                    None if self.bits_place(&name)?.is_some() => {
-                        return error(node, format!(
-                            "not supported: the bit data item {} as a boolean condition (HHPTCHPTIP05), which Cobaltite does not execute yet",
-                            text_of(node)
-                        ))
-                    }
-                    None => return error(node, format!("{} is not a condition", text_of(node))),
+                    // [MF] A bit data item of one position (HHPTCHPTIP05).
+                    None => match self.bit_value(&name)? {
+                        Some(value) => {
+                            let c = self.written_boolean_condition(node, &value)?;
+                            out.push(Item::Condition(self.observed(c, &name)));
+                        }
+                        None => return error(node, format!("{} is not a condition", text_of(node))),
+                    },
                 }
+            }
+            // [MF] A boolean expression of one position.
+            "booleanCondition" => {
+                let e = only(node)?;
+                let c = match self.boolean_operand(&e)? {
+                    Some(value) => self.written_boolean_condition(node, &value)?,
+                    None => return error(node, format!("{} is not a condition, as its operands are not boolean (HRLHLHPDF903)", upper(node))),
+                };
+                out.push(Item::Condition(self.observed(c, node)));
             }
             "omittedArgumentCondition" => out.push(Item::Condition(self.observed(self.omitted(node)?, node))),
             "instanceCondition" => out.push(Item::Condition(self.observed(self.instance_condition(node)?, node))),
@@ -219,12 +230,11 @@ impl Lowerer<'_> {
     fn omitted(&self, node: &Rc<Tree>) -> Result<Condition> {
         use cobaltite_semantics::{Definition, Target};
         let text = upper(node);
-        let syntax = self.program.settings.rules.syntax.as_deref().unwrap_or_default();
-        let family = syntax.split(':').next().unwrap_or_default();
-        let rule = match family {
-            "MF" => "HRLHLHPDF60L, syntax rule 1",
-            "GC" => "OpenCOBOL 1.1 Programmers Guide, 6.1.4.2.2, note 6, p. 6-6",
-            _ => {
+        let family = self.program.settings.rules.dialect_for_texts().0;
+        let rule = match self.dialect().omitted_arguments {
+            OmittedArguments::MicroFocus => "HRLHLHPDF60L, syntax rule 1",
+            OmittedArguments::GnuCobol => "OpenCOBOL 1.1 Programmers Guide, 6.1.4.2.2, note 6, p. 6-6",
+            OmittedArguments::Refused => {
                 return error(node, format!(
                     "not supported: the omitted-argument condition {text} (ISO/IEC FCD 1989:2001 8.8.4.1.7) by the rules of {}, as \
                      Cobaltite executes it only by those of Micro Focus (HRLHLHPDF60L) and GnuCOBOL",
@@ -273,13 +283,12 @@ impl Lowerer<'_> {
     /// docs/evidence/README.md). Where it takes the condition alone, dropping the operator and its NOT without a warning,
     /// that is the point UDT044, which `measured` follows; where it refuses or stops, Cobaltite refuses with what it did.
     fn condition_name_as_object(&self, c: Condition, at: &Rc<Tree>, form: Form) -> Result<Condition> {
-        let syntax = self.program.settings.rules.syntax.as_deref().unwrap_or_default();
-        let (family, version) = syntax.split_once(':').unwrap_or((syntax, ""));
+        let (family, version) = self.program.settings.rules.dialect_for_texts();
         let name = upper(at);
         let refused = |pages: &str| error(at, format!("{name} is a condition-name, and cannot be the object of a relation condition: {pages}"));
         let pages = match family {
             "MF" => "the operands of a relation condition are identifiers, literals and arithmetic expressions (HRLHLHPDF60A)",
-            "ISO" if version == "1985" => {
+            "ISO" if version == Some("1985") => {
                 "the operands of a relation condition are identifiers, literals, arithmetic expressions and index-names (ANSI X3.23-1985 \
                  6.3.1.1, VI-54)"
             }
@@ -295,7 +304,7 @@ impl Lowerer<'_> {
                 "the operands of a relation condition are arithmetic expressions, data names and literals (ACUCOBOL-GT 8.1.3 Reference \
                  Manual, 6.3.1, pp. 6-8 to 6-9)"
             }
-            "GC" => return self.condition_name_as_object_of_gnucobol(c, at, form, &name),
+            _ if self.dialect().condition_names_as_operands == ConditionNames::GnuCobol => return self.condition_name_as_object_of_gnucobol(c, at, form, &name),
             _ => {
                 "Cobaltite does not take one there, as the rules were looked up only in the manuals of Micro Focus, ISO, IBM, \
                  ACUCOBOL-GT and GnuCOBOL"
@@ -351,16 +360,15 @@ impl Lowerer<'_> {
     /// every form measured (2026-12-25, -std=default, mf, ibm, cobol85; docs/evidence/README.md), which is the point
     /// UDT045, which `measured` follows.
     fn carried_past_condition_name(&self, at: &Rc<Tree>, ended: &Rc<Tree>) -> Result<()> {
-        let syntax = self.program.settings.rules.syntax.as_deref().unwrap_or_default();
-        let (family, version) = syntax.split_once(':').unwrap_or((syntax, ""));
+        let (family, version) = self.program.settings.rules.dialect_for_texts();
         let (object, name) = (upper(at), upper(ended));
         let pages = match family {
             "MF" => "HRLHLHPDF60Q",
-            "ISO" if version == "1985" => "ANSI X3.23-1985 6.3.3, VI-61",
+            "ISO" if version == Some("1985") => "ANSI X3.23-1985 6.3.3, VI-61",
             "ISO" => "ISO/IEC FCD 1989:2001 8.8.4.2.4.3, general rule 1",
             "IBM" => "Enterprise COBOL 4.2 Language Reference, \"Abbreviated combined relation conditions\", rule 10b, p. 297",
             "ACU" => "ACUCOBOL-GT 8.1.3 Reference Manual, 6.3.8, p. 6-16",
-            "GC" => {
+            _ if self.dialect().condition_names_as_operands == ConditionNames::GnuCobol => {
                 let place = format!(
                     "the relation of {object} after the condition-name {name} leaves out its subject, which no manual of GnuCOBOL tells \
                      how to insert; cobc 3.2 inserts the subject and operator stated before {name} (measured 2026-12-25)"
@@ -647,6 +655,10 @@ impl Lowerer<'_> {
         if self.is_bits(item) {
             return Ok((self.boolean_value(node)?, false));
         }
+        // [MF] That of a COMP-1 or COMP-2 item can be a floating-point literal (HRLHLHPDF40R), as its VALUE.
+        if let Some(number) = self.floating_literal(node).filter(|_| self.kind_of(item).is_ok_and(|k| matches!(k, Kind::Floating(_)))) {
+            return Ok((Operand::Number(number?, 1), false));
+        }
         let of_dbcs = || self.kind_of(item).is_ok_and(|k| matches!(k, Kind::Dbcs(Some(_), ..)));
         let before = self.dbcs_literals.replace((!quoted || of_dbcs()).then_some(false));
         let value = if node.is_node_named("cicsValue") { self.cics_value(node) } else { self.literal(node) };
@@ -717,7 +729,7 @@ impl Lowerer<'_> {
     /// rule 6a and general rule 1c), so it is checked as [`Self::parenthesized_operand`] does. Its value: that of the
     /// arithmetic expression if the name is numeric, else that of the name where the parentheses are taken away.
     /// `None` if `node` is no such name; a condition in parentheses stays one.
-    fn parenthesized_name(&self, node: &Rc<Tree>) -> Option<Result<Value>> {
+    fn parenthesized_name(&self, node: &Rc<Tree>) -> Option<Result<(Value, DbcsLiteral)>> {
         let written = match nodes(node).as_slice() {
             [n] if node.is_node_named("condition") => n.clone(),
             _ => node.clone(),
@@ -731,15 +743,27 @@ impl Lowerer<'_> {
         }
         let name = only(&inner).ok().filter(|_| self.is_value(&inner))?;
         Some(match self.parenthesized_is_numeric(&written, &name) {
-            Ok(true) => self.raw(&name).map(Value::Expression),
-            Ok(false) => self.value(&name),
+            Ok(true) => self.raw(&name).map(|e| (Value::Expression(e), DbcsLiteral::No)),
+            Ok(false) => self.named_value(&name),
             Err(e) => Err(e),
         })
+    }
+
+    /// The value of a name which is no condition; [MF] also a bit data item.
+    fn named_value(&self, name: &Rc<Tree>) -> Result<(Value, DbcsLiteral)> {
+        match self.bit_value(name)? {
+            Some((operand, literal)) => Ok((Value::Operand(operand), literal)),
+            None => Ok((self.value(name)?, DbcsLiteral::No)),
+        }
     }
 
     /// Whether the identifier `atom`, written in parentheses at `node`, is numeric; if it is not, whether the dialect (or
     /// the policy, for Micro Focus) takes it as without the parentheses (`false`), else the refusal with its pages.
     fn parenthesized_is_numeric(&self, node: &Rc<Tree>, atom: &Rc<Tree>) -> Result<bool> {
+        // [MF] Parentheses are those of a boolean expression too (HRLHLPDF603U007).
+        if self.bit_value(atom)?.is_some() {
+            return Ok(false);
+        }
         let numeric = match self.value(atom)? {
             Value::Operand(Operand::Item(p)) => matches!(&*p.kind, Kind::Number(_) | Kind::Floating(_)),
             Value::Operand(Operand::Figurative(f)) => matches!(f, Figurative::Zero),
@@ -750,13 +774,12 @@ impl Lowerer<'_> {
         if numeric {
             return Ok(true);
         }
-        let syntax = self.program.settings.rules.syntax.as_deref().unwrap_or_default();
-        let (family, version) = syntax.split_once(':').unwrap_or((syntax, ""));
+        let (family, version) = self.program.settings.rules.dialect_for_texts();
         let name = upper(atom);
         let refused = |pages: &str| format!("({name}) is an arithmetic expression, as an operand in parentheses is one, and {name} is not numeric: {pages}");
         let text = match family {
-            "GC" => return Ok(false),
-            "MF" => {
+            _ if self.dialect().operands_in_parentheses == InParentheses::Any => return Ok(false),
+            _ if self.dialect().operands_in_parentheses == InParentheses::Point => {
                 let place = refused(
                     "an identifier in an arithmetic expression must be a numeric elementary item (HRLHLPDF603), and of the operands of a \
                      relation condition only a nonnumeric literal may be enclosed in parentheses (HRLHLHPDF60A)",
@@ -766,7 +789,7 @@ impl Lowerer<'_> {
                     Err(text) => text,
                 }
             }
-            "ISO" if version == "1985" => refused(
+            "ISO" if version == Some("1985") => refused(
                 "the identifiers in an arithmetic expression must be numeric elementary items (ANSI X3.23-1985 6.2.1, VI-51; the operands \
                  of a relation condition, 6.3.1.1, VI-54)",
             ),
@@ -788,18 +811,22 @@ impl Lowerer<'_> {
     pub fn subject(&self, node: &Rc<Tree>) -> Result<Subject> {
         let inner = only(node)?;
         if !inner.is_node_named("condition") {
-            let (value, is_dbcs) = self.value_or_dbcs_literal(&self.parenthesized_operand(&inner)?)?;
+            let (value, is_dbcs) = self.relation_operand(&self.parenthesized_operand(&inner)?)?;
             return Ok(Subject::Value(value, is_dbcs));
         }
         // `(X)` of a name X which is no condition.
         if let Some(value) = self.parenthesized_name(&inner) {
-            return Ok(Subject::Value(value?, DbcsLiteral::No));
+            let (value, is_dbcs) = value?;
+            return Ok(Subject::Value(value, is_dbcs));
         }
         match nodes(&inner).as_slice() {
             [n] if n.is_node_named("true") => Ok(Subject::Truth(true)),
             [n] if n.is_node_named("false") => Ok(Subject::Truth(false)),
             // Any name is taken for that of a condition.
-            [n] if self.is_value(n) => Ok(Subject::Value(self.value(&only(n)?)?, DbcsLiteral::No)),
+            [n] if self.is_value(n) => {
+                let (value, is_dbcs) = self.named_value(&only(n)?)?;
+                Ok(Subject::Value(value, is_dbcs))
+            }
             _ => Ok(Subject::Condition(self.condition(&inner)?)),
         }
     }
@@ -829,12 +856,12 @@ impl Lowerer<'_> {
         // An error of the comparison is told at the operand it is with, which in a range is not where the object starts.
         // An operand in parentheses is checked as in a relation condition (HRLHLHPDF903, syntax rule 6a), see
         // `parenthesized_operand`; `named` is the value of a name in parentheses, see `parenthesized_name`.
-        let compare = |relation: Relation, n: &Rc<Tree>, named: Option<Value>| {
+        let compare = |relation: Relation, n: &Rc<Tree>, named: Option<(Value, DbcsLiteral)>| {
             let whole = crate::syntax::position(node);
             let a = value()?;
             let b = match named {
-                Some(b) => (b, DbcsLiteral::No),
-                None => self.value_or_dbcs_literal(&self.parenthesized_operand(n)?)?,
+                Some(b) => b,
+                None => self.relation_operand(&self.parenthesized_operand(n)?)?,
             };
             compared_with_literals(self, a, relation, b, node).map_err(|mut e| {
                 if e.position == whole {
@@ -843,7 +870,24 @@ impl Lowerer<'_> {
                 e
             })
         };
-        let relation = |relation: Relation, n: &Rc<Tree>| compare(relation, n, None);
+        // [MF] With the subject TRUE or FALSE a boolean value of one position is a boolean condition, and it is one as the subject
+        // with the object TRUE or FALSE (HRLHLHPDF903, general rule 1).
+        let relation = |relation: Relation, n: &Rc<Tree>| {
+            if let (Subject::Truth(_), Relation::Equal | Relation::NotEqual) = (subject, relation) {
+                if let Some(value) = self.boolean_operand(n)? {
+                    let c = self.observed(self.written_boolean_condition(n, &value)?, n);
+                    return is(if relation == Relation::Equal { c } else { not(c) });
+                }
+            }
+            compare(relation, n, None)
+        };
+        let truth = |is_true: bool| match subject {
+            Subject::Value(Value::Operand(o), literal) => match self.boolean_condition(&(o.clone(), *literal)) {
+                Some(c) => Ok(if is_true { c } else { not(c) }),
+                None => is(Condition::Always(is_true)),
+            },
+            _ => is(Condition::Always(is_true)),
+        };
         let no_word = |n: &Rc<Tree>| parts(n).iter().all(|p| matches!(p, Part::Node(_)));
         // `(X)` and `NOT (X)` of a name X which is no condition, compared with a value.
         let named = |n: &Rc<Tree>| matches!(subject, Subject::Value(..)).then(|| self.parenthesized_name(n)).flatten();
@@ -857,8 +901,8 @@ impl Lowerer<'_> {
             // syntax rules 2 and 9b, general rules 1c and 2b).
             [Part::Word(w), Part::Node(n)] if w == "=" && n.is_node_named("condition") => is(self.condition(n)?),
             [Part::Node(n)] => match n.name().unwrap_or_default() {
-                "true" => is(Condition::Always(true)),
-                "false" => is(Condition::Always(false)),
+                "true" => truth(true),
+                "false" => truth(false),
                 "condition" => match nodes(n).as_slice() {
                     [c] if self.is_value(c) && self.class_name_of_when(c).is_some() => {
                         self.named_class_of_subject(value()?.0, &only(c)?, n)
@@ -1396,7 +1440,8 @@ impl Lowerer<'_> {
     /// COBOL 4.1 have neither: their simple conditions are "the relation, class, condition-name, switch-status, and sign
     /// conditions" (lrpdf6), and no page tells of an instance-of condition.
     pub(crate) fn before_net_express_4(&self, what: &str, text: &str) -> Option<String> {
-        let level = self.program.settings.rules.mf_level().filter(|&l| l < 12)?;
+        // The level is for the message.
+        let level = self.program.settings.rules.mf_level().filter(|_| !self.dialect().omitted_and_instance_conditions)?;
         Some(format!(
             "not supported: {what} {text} at level {level} of Micro Focus, as it came with Net Express 4.0 and Server Express 4.0 \
              (level 12): the Language Reference of Net Express 3.1 and Server Express 2.2 SP1 does not have it (lrpdf6)"

@@ -8,7 +8,7 @@ Related: [a table with `OCCURS DEPENDING ON`](occurs-count.md) · [directives](d
 
 ## Who is affected
 
-Dialect: `MF` only, with `run` and `compile`. `java` still ends the run at each such subscript, with a message of Java (`Index … out of bounds …`): not yet. It does leave out the digits which `BOUNDOPT` ignores with `NOBOUND`.
+Dialect: `MF` only, with `run` and `compile`. `java` still ends the run at each such subscript, with the same message: not yet. It does leave out the digits which `BOUNDOPT` ignores with `NOBOUND`.
 
 | In the program | Older versions | Now |
 | --- | --- | --- |
@@ -65,6 +65,41 @@ A table in a table, with `BOUND`:
 
 - It displays `4`, which is `b(2 1)`.
 - With `b(2 i)` the run ends: `a subscript of B is 4, and has to be from 1 to 3`.
+
+## In translated Java
+
+**Java from an earlier version can go on with a wrong element, without a message, in every dialect. Java now ends the run there, as `cobaltite run` does.** Translate again, and replace the classes of the runtime (`Cobol.java` and the others) together with those of the programs.
+
+| The program has | Java from an earlier version | Java now |
+| --- | --- | --- |
+| a subscript, a position or a length of more than 9 digits, with a number above 2147483647 | only its last 32 bits count: 4294967297 is 1 | the run ends |
+| an item with `OCCURS DEPENDING ON` of more than 9 digits, for `JSON`, `XML` or a function with `ALL` | the same: 4294967299 is 3 occurrences | the run ends |
+| an argument of `CALL` or `INVOKE` whose subscript is behind its table | the item behind the table is passed | the run ends. For Micro Focus, what is still in the outermost table is passed, as before, if the parameter is the storage of the argument (below) |
+
+```cobol
+       identification division.
+       program-id. translated.
+       data division.
+       working-storage section.
+       01 t.
+          03 e        pic x occurs 3.
+          03 behind   pic x.
+       01 i           pic 9(10) value 4294967297.
+       procedure division.
+           move "ABCD" to t.
+           display e(i).
+           goback.
+```
+
+- Java from an earlier version displays `A`, which is `e(1)`.
+- Now the run ends: `a subscript of E is 4294967297, and has to be from 1 to 3`.
+- Correct the number in the program. No setting brings the earlier result back.
+
+For Micro Focus, `CALL "S" USING C(1 I)` with an `I` which leaves the row, but not the outermost table:
+
+- `run` and `compile` pass what is there.
+- Java does so only if the parameter is the storage of the argument, as in `CALL "S" USING C(1 I) T`, with the table `T` too, where `S` changes one of them.
+- Where Java passes a copy, the run ends: not yet. That is so for `C(1 I)` alone, and for `CALL "S" USING C(1 I) I`, where `S` can change the subscript.
 
 ## What to do
 

@@ -20,6 +20,7 @@ use std::process::{Command, Output, Stdio};
 mod native;
 mod not_yet;
 mod parallel;
+mod selection;
 
 use not_yet::NotYet;
 
@@ -152,6 +153,7 @@ fn table_cases() {
         eprintln!("Skipped: compiled programs: {why}.");
     }
 
+    let cases = selection::selected(cases, |c| c.title.split(' ').next().unwrap());
     let wrong: Vec<String> = parallel::each(&cases, || (), |_, case| {
         let mut wrong = Vec::new();
         // The warning for an accepted point is told when the program is made, not when it runs.

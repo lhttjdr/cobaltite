@@ -125,7 +125,7 @@ impl<'a> Translator<'a> {
                 _ => self.no("a routine of a report which is performed from elsewhere"),
             };
         }
-        Ok(self.call(self.span(last)))
+        Ok(self.call_procedure(last))
     }
 
     /// The methods of the routines of reports.

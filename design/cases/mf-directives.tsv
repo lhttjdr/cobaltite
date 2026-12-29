@@ -217,7 +217,7 @@ MDR-216	RECMODE"V" and RECORDING MODE F	status 0, the file o: "ABCDEF  "	HRCDRHC
 MDR-217	RDW: the length before the record	status 0, shown: 0012/0008	HRCDRHCDIR95 (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-218	HOSTFD: the record before OPEN is the error 203 or 114	the run stops, told: COBRT203 or COBRT114, shown: A	HRCDRHCDIR8S (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-219	NOHOSTFD: the record after CLOSE	status 0, shown: ABCD	HRCDRHCDIR8S (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
-MDR-220	KEYCHECK: a key which the program does not have	status 0, shown: 39	HRCDRHCDIR3Z (VC 11.0 ja)	no	no	no		defect
+MDR-220	KEYCHECK: a key which the program does not have	status 0, shown: 39	HRCDRHCDIR3Z (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-221	NOKEYCHECK: a key which the program does not have	status 0, shown: 00	HRCDRHCDIR3Z (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-222	IOCONV: WRITE FROM and READ INTO convert	status 0, shown: >07    <, the file o: "07  "	HRCDRHCDIR3U (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-223	NOIOCONV: WRITE FROM and READ INTO are group moves	status 0, shown: >07    <, the file o: "07  "	HRCDRHCDIR3U (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
@@ -326,7 +326,7 @@ MDR-326	RETURN-CODE by reference: the default with NOP64, as S9(9) COMP	status 0
 MDR-327	RETURN-CODE by reference: size 2 as S9(4) COMP	status 0, shown: +0001	HRCDRHCDIR5S, GUID-A34A0AD2 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-328	RETURN-CODE by reference: size 2 comp5 as S9(4) COMP-5	status 0, shown: 0001, Java: refused, RTNCODE-TYPE"COMP5", which is for native code only	HRCDRHCDIR5S, GUID-A34A0AD2 (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-329	RETURN-CODE by reference: size 8 as S9(18) COMP	status 0, shown: +000000000000000001	HRCDRHCDIR5S, GUID-A34A0AD2 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
-MDR-330	KEYCHECK: a key which the file does not have	status 0, shown: 39	HRCDRHCDIR3Z (VC 11.0 ja)	no	no	no		defect
+MDR-330	KEYCHECK: a key which the file does not have	status 0, shown: 39	HRCDRHCDIR3Z (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-331	CHARSET"EBCDIC" and then SIGN"ASCII": SIGN is set at the end	status 0, shown: 1K, Java: not yet, data in EBCDIC	HRCDRHCDIR1T, HRCDRHCDIR0X (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-332	no directive, so CHECKDIV"ANSI": division by zero without SIZE ERROR, and the program goes on	shown: A, then refused: ivision by zero	HRCDRHCDIR1U (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	refused
 MDR-333	CHECKDIV"ANSI": division by zero without SIZE ERROR, and the program goes on	shown: A, then refused: ivision by zero	HRCDRHCDIR1U (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	refused
@@ -349,8 +349,8 @@ MDR-349	DIRECTIVES without an extension: .dir is added first	status 0, shown: 00
 MDR-350	DIRECTIVES without an extension: then the file without one	status 0, shown: 00063	HRCDRHCDIR2R (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-351	a comment in a file of DIRECTIVES: & and a space	status 0, shown: 00063	HRCDRHCDIR2R (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-352	DIRECTIVES"$name": the file which the variable names	status 0, shown: 00063	HRCDRHCDIR2R (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
-MDR-353	NOKEYCHECK: READ by a key which the file does not have	status 0, shown: 00/39	HRCDRHCDIR3Z (VC 11.0 ja)	no	no	no		defect
-MDR-354	NOKEYCHECK: START by a key which the file does not have	status 0, shown: 00/39	HRCDRHCDIR3Z (VC 11.0 ja)	no	no	no		defect
+MDR-353	NOKEYCHECK: READ by a key which the file does not have	status 0, shown: 00/39	HRCDRHCDIR3Z (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
+MDR-354	NOKEYCHECK: START by a key which the file does not have	status 0, shown: 00/39	HRCDRHCDIR3Z (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-401	AUTOLOCK, FILESHARE: a file open twice in one run	automatic locks in place of exclusive ones	HRCDRHCDIR1F, HRCDRHCDIR36 (VC 11.0 ja)	yes	read	read	crates/cobaltite-interp/tests/mf_one_path.rs::autolock_and_fileshare_hrcdrhcdir1f_hrcdrhcdir36_hrlhlhpdfa07_hrlhlhpdf611	ok
 MDR-402	WRITELOCK: WRITE and REWRITE while several records are locked	they lock the record	HRCDRHCDIR7C (VC 11.0 ja)	yes	read	read	crates/cobaltite-interp/tests/mf_record_locks/cases.rs::writelock_hrcdrhcdir7c_hrcdrhcdir36	ok
 MDR-403	NODETECT-LOCK: READ of a record which another one has locked	0/000, where DETECT-LOCK gives 9/068	HRCDRHCDIR2N (VC 11.0 ja)	yes	read	read	crates/cobaltite-interp/tests/mf_record_locks/cases.rs::nodetectlock_hrcdrhcdir2n	ok

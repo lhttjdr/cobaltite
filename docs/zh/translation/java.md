@@ -279,7 +279,8 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 ### 控制流
 
 - **PERFORM 和 GO TO：** 只被 PERFORM 的段落是一个方法。如果有不只是提前返回的跳转，方法给出下一个段落，由一个循环继续执行它。
-- **在返回之前再次执行的 PERFORM** 在 Java 中的行为与 GnuCOBOL 的相同。解释器的行为与 Enterprise COBOL 相同。一条注释（`AGAIN`）指出这一点。
+- **在返回之前再次执行的 PERFORM** 在 Java 中每次都回到自己的位置，与 GnuCOBOL 相同。对于 Micro Focus、GnuCOBOL 和 ISO:1985，解释器也是如此。对于其他方言，解释器的行为与 Enterprise COBOL 相同，一条注释（`AGAIN`）指出这一区别。
+- **使用 `--rules GC,GC+IBM` 和 `GC,GC+MVS` 时**，任何一个活动 PERFORM 的末尾都会返回。如果程序能到达最内层以外的末尾，`Cobol.AnyEnd` 保存活动的 PERFORM，异常 `Cobol.CameBack` 逐层离开方法，直到要返回的那一个。在其他程序中，PERFORM 是如上所述的调用。
 - **带 AFTER 的 PERFORM WITH TEST AFTER VARYING** 是一个 `while (true)`，在末尾先测试最内层的数据项，用 `continue` 继续（`perform_varying_after`）。
 - **`SEARCH`** 是一个 `while (true)` 循环，与解释器相同（`cobaltite-ir/src/searching.rs`）：索引超过开始时的出现次数就执行 `AT END`，依次检查各个 `WHEN`，然后索引和 `VARYING` 的数据项前进。`SEARCH ALL` 用 `low` 和 `high` 把表中剩下的部分逐个键地对半分。`WHEN` 中的 `EXIT PERFORM` 通过标签离开内联 `PERFORM`。
 - **ALTER** 把段落的常量放进它所改变的 `GO TO` 所在段落的字段，这个字段为 `null` 时表示去最初的地方；`GO TO` 在它不是 `null` 时像其他跳转一样返回它，没有名字的 `GO TO` 在此之前什么也不做（`procedures.rs`）。
@@ -295,7 +296,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
   - 在 UNIX 上系统只保留低 8 位：300 变成 44。
   - 退出码不是 0 时，测试把它写在程序显示的内容之后（`tests/common/mod.rs` 的 `with_code`），所以与解释器的每次比较都会比较它。用例在 `design/cases/calls.tsv` 中。
 - **带字面量的 STOP** 是 `Cobol.pause(text)`：与解释器一样，显示该文本并等待标准输入的一行（IBM SC27-8713-03 第 457 页：字面量传给操作员，操作员介入后程序继续）。有输入描述（`COBALTITE_INPUT`）时立即继续，与解释器中没有 `accept = "standard-input"` 的描述相同。`main` 在程序开始之前读取描述，Java 在那里拒绝该键，此时什么都还没有执行。单独翻译、不经过那个 `main` 启动的程序（例如由 Java 代码启动）在第一条语句之前读取描述（`Cobol.describe`；测试 `stop_with_a_literal`）。使用屏幕的运行中带字面量的 STOP 会被拒绝：Java 没有屏幕。
-- **运行时错误** 像解释器那样说明出错的位置，在标准错误上输出 `<文件>:<行>:<列>: <文本>`，程序以 3 结束。每个类都有字段 `COBOL_LINES`，对 Java 源码的每一行给出它所翻译自的 COBOL 语句的位置（文件名与传给 `cobaltite java` 的相同，副本文件相对于程序所在的文件夹）；`main` 捕获异常，由 `Cobol.failed` 在其中查找第一个属于翻译出的类的栈帧。类库启动的程序或方法如果在第一条语句之前失败，则说明调用类库的那条语句。
+- **运行时错误** 像解释器那样说明出错的位置，在标准错误上输出 `<文件>:<行>:<列>: <文本>`，程序以 3 结束。每个类都有字段 `COBOL_LINES`，对 Java 源码的每一行给出它所翻译自的 COBOL 语句的位置（文件名与传给 `cobaltite java` 的相同，副本文件相对于程序所在的文件夹）；`main` 捕获异常，由 `Cobol.failed` 在其中查找第一个属于翻译出的类的栈帧。类库启动的程序或方法如果在第一条语句之前失败，则说明调用类库的那条语句。除以零、下标超出表、部分引用超出数据项时，虽然由 Java 类库发现，文字仍与解释器相同：字段 `COBOL_SUBSCRIPTS` 记有每条语句中带下标的数据项。一条语句中有几个大小相同而下标不同的表时，信息列出所有这些表（`a subscript of A or B is 4`）。位数可能超过 `int` 的下标、位置或出现次数，在变成 `int` 之前先检查（`Cobol.occurrence`、`Cobol.position`），所以 4294967297 不会被当作 1。位置的信息用 Java 自己的文字。
   - 语句的一部分出错时，给出的是该部分的位置，它在 Java 源码中自成一行：`SEARCH` 和 `EVALUATE` 的 `WHEN`、`SORT` 和 `MERGE` 的文件。
   - 程序返回的内容不能为 `CALL` 所接受时，给出的是所到达的 `GOBACK` 或 `EXIT PROGRAM` 的位置，它在另一个源文件中时也是如此。只有可能发生这种情况的程序才把该位置保存在字段 `leftAt` 中。执行到语句末尾的程序则给出其最后一个字符的位置。
 
@@ -474,7 +475,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
   - 超过 8 字节的 `BINARY (n)`（HRLHLHPDF40Q）是 `BigDecimal`。16 字节、无符号且最高位为 1 的数在读取时结束运行，与解释器相同（见[语义规则](../execution/semantic-rules.md)），因此这样的 `COMP-5` 项总是放在存储区中（`find_areas`），`BINARY` 项则在 `CALL` 可能设置其字节时放入：`CALL` 只传递其字符，不读取数值。
   - Micro Focus 的 19 到 38 位 `COMP`、`COMP-5` 和 `COMP-X`，以及 `X(9)` 到 `X(16)`，也是如此（HRLHLHCLANU935、HRLHLHCLANU943；测试 `binaries_of_19_to_38_digits_hrlhlhclanu935_hrlhlhclanu943`）。
   - `TALLYING` 的计数器装不下时运行结束（`counting_range`）：`COMP` 和 Micro Focus 的 `COMP-5`（HRLHLHCLANU943）以 `PICTURE` 为限，IBM 和 GnuCOBOL 的 `COMP-5` 以字节为限。
-  - `POINTER` 和 `GO TO DEPENDING ON` 接受这样的数据项：不是 `int` 的数既不是位置也不是过程的序号（`Cobol.intOrZero`），此时指针保持不变。用作下标时运行结束（`Math.toIntExact`）。位数超过 `int` 的其他 `POINTER`（如 `PIC 9(12)`）也同样处理（`tests/programs.rs` 中的测试 `pointers_of_twelve_digits`）。
+  - `POINTER` 和 `GO TO DEPENDING ON` 接受这样的数据项：不是 `int` 的数既不是位置也不是过程的序号（`Cobol.intOrZero`），此时指针保持不变。用作下标时运行结束（`Cobol.occurrence`）。位数超过 `int` 的其他 `POINTER`（如 `PIC 9(12)`）也同样处理（`tests/programs.rs` 中的测试 `pointers_of_twelve_digits`）。
   - `CALL` 的 `RETURNING` 得到的数与解释器一样按 `MOVE` 存放，因此更大的数按 `PICTURE` 截断（`calls.rs` 中的 `take_returned`，测试 `filled_in_other_ways_hrcdrhcdir73`）。
   - 分别翻译的程序不会互相调用（见对不在给定程序之中的字面量名称的 `CALL`），因此以不同的 USQ097 级别生成的类之间不会传递这样的数据项。
   - 测试：`tests/filled_binaries.rs`。
@@ -518,7 +519,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 - **字符数多于记录的 `RECORD CONTAINS`**（`has_longer_area`）：记录是一个与该子句一样长的 `Cobol.Area`，与解释器的存储相同；第一条记录之后的字节开始时与解释器中的相同。所有记录都是该子句的长度时（IBM，以及带 `RECMODE"F"` 的 Micro Focus），较短记录的 `WRITE` 和 `REWRITE` 把整个区交给文件。带它的 `SORT` 文件仍被拒绝。
 - **`EXTERNAL`** 记录是区域，其存储由 `Cobol.external(record, name, size, program, canBeShorter)` 给出：第一个程序创建它，字节都为 0，其他程序在长度允许时得到同一个存储。把它描述得更长的程序（或在规则不允许时更短的程序）在第一次被调用时结束运行，什么都不执行，消息与解释器相同（`the EXTERNAL record 共有 has 6 bytes in 副, but 4 bytes in the program before`）：它的对象此时在类的初始化中创建，`main` 报告 `ExceptionInInitializerError` 里的失败（`Cobol.failed`）。对尚未调用的程序的 `CANCEL` 与解释器一样什么都不做，也不触及它的类（`Cobol.isLoaded`）。`EXTERNAL` 文件是同一个 `CobolFile`，由 `CobolFile.external(name, () -> ...)` 为第一个程序创建；每个程序仍设置自己的 `FILE STATUS`，并有自己的说明性过程。
 - **`LINAGE`**：每次 `OPEN` 和 `WRITE` 之前，文件取得该子句此时的值 `f.paged(lines, footing, top, bottom)`，并像运行时的 `write_on_page` 那样自己记住页面和 `LINAGE-COUNTER`（`f.linageCounter()`）。带 `END-OF-PAGE` 的 `WRITE` 之后询问 `f.isAtEndOfPage()`；`WRITE` 没有出错且没有到达页尾时执行 `NOT END-OF-PAGE`。
-- **文件错误的说明性过程**是类 `CobolFile.Declarative` 的字段，执行它们的节。语句告诉文件程序为它准备了哪些说明性过程：`f.declaring(errors).openInput()`；`f.declare()` 执行此时需要的那个，即对文件打开方式而言的第一个。如果执行了，语句的其余部分就被略过：`if (!f.declare()) { ... }`。`unexpected()` 表示文件结束或无效键是错误，因为语句没有处理它的短语。外层程序中的 `USE GLOBAL` 说明性过程是该程序的类的字段，这个类包含本程序的类：`Outer.this.errUse`。
+- **文件错误的说明性过程**是类 `CobolFile.Declarative` 的字段，执行它们的节。语句告诉文件程序为它准备了哪些说明性过程：`f.declaring(errors).openInput()`；`f.declare()` 执行此时需要的那个，即对文件打开方式而言的第一个。如果执行了，语句的其余部分就被略过：`if (!f.declare()) { ... }`。`unexpected()` 表示文件结束或无效键是错误，因为语句没有处理它的短语。外层程序中的 `USE GLOBAL` 说明性过程是该程序的类的字段，这个类包含本程序的类：`Outer.this.errUse`。除 Micro Focus 外，所有方言都是 `Outer.this.errUse.apart()`，它有自己的 PERFORM 和 `TIMES` 计数。
 - **SORT** 是 `CobolSort`（`sorting.rs`），一个内存中的列表。每个键是一个比较器，从记录的文本中取出它的部分。区位数字按解释器的读法读取（`Cobol.fromZoned`），字符不是数字时也一样：按规则 `run.invalid-zoned`，对 GnuCOBOL 取每个字符的最后四位，对其他方言则结束程序，对 Micro Focus 给出错误 163。程序的 main 方法按该规则设置 `Cobol.readsLowBits` 和 `Cobol.stopsWith163`。如果记录长度不同，每个记录保留属于它的末尾空格，但按 GnuCOBOL 的规则（`asGnuCobol`），所有记录都与记录区一样长。
 - **报表**（`reports.rs`）：IR 把报表语句做成其他操作，作用于不属于任何数据项的位置（`ReportStorage`）。LINE-COUNTER、PAGE-COUNTER、SUM 的计数器以及控制项的已知内容是字段；每个要打印的行是一个 `Cobol.Area`，其中的项像区域中的项一样有方法。IR 的每个例程（例如打印一个组的例程）是一个方法：控制会返回时，它的块是循环中 `switch` 的各个 case，否则依次排列。`CobolFile.print` 和 `printPage` 打印行并换到下一页，与解释器相同。
 

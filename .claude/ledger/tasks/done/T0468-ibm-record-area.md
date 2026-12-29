@@ -7,7 +7,7 @@ size: M
 estimate_h: 1.5
 actual_min: 0
 progress: 0
-state: planned
+state: dropped
 worktree:
 branch:
 depends: 
@@ -21,6 +21,8 @@ From docs/todo.md (item group 20 in tasks/T0451-todo-cleanup.md Result). IBM rec
 ## Time
 
 ## Log
+
+- 2026-12-29 pm: dropped: joined to T0048, the same cause.
 
 - 2026-12-25 08:22 pm: created from T0451's list of open todo items without a task (user: every todo item needs a task).
 

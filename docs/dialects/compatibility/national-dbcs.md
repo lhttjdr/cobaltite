@@ -310,7 +310,7 @@ Functions which a version of IBM does not have:
 - Of a version which is not among these, the functions are not known, and every one is refused.
 
 For Micro Focus the same goes by the level of `MFLEVEL` in `syntax` (`syntax = "MF:LEVEL-21"`), with the
-functions of its Language References (`OF_MF` in `crates/cobaltite-ir/src/functions.rs`). The level, as the version of IBM, is that of `--dialect` when it has one, as `--dialect MF:LEVEL-12`, also with `--rules`, and otherwise that of `syntax`; the options in the source take it too (`FLAGCD`).
+functions of its Language References (`OF_MF` in `crates/cobaltite-rules/src/intrinsics.rs`). The level, as the version of IBM, is that of `--dialect` when it has one, as `--dialect MF:LEVEL-12`, also with `--rules`, and otherwise that of `syntax`; the options in the source take it too (`FLAGCD`).
 A level has the functions of all its products. Names which no level has, such as `CONCATENATE`, are refused as for IBM.
 
 What each level has:
@@ -320,8 +320,7 @@ What each level has:
   have the same 56 functions (`lrpdf7.htm`, `HRLHLHPDF795`).
 - 2.2 Update 2 and 2.3 (level 18) add `ULENGTH`, `UPOS`, `USUBSTR`, `USUPPLEMENTARY`, `UVALID` and `UWIDTH` for alphabetic and alphanumeric arguments of UTF-8 text (ULENGTH, GUID-B1074B5A, of ED22U2; it answers 404 for ED21, ED22 and ED22U1). Their table HRLHLHPDF795 does not list them, but the pages are there, so 3.0 to 5.0 (19, 20) have them too; 6.0 adds national and UTF-8 arguments (GUID-60E2DD1E). They are refused as not executed yet, with this page ([evidence.md](../../evidence/micro-focus.md#mf-pic-u)); below level 18 as functions which the level does not have.
 - 6.0 (21) adds `BIT-OF`, `BIT-TO-CHAR`, `BYTE-LENGTH`, `HEX-OF`,
-  `HEX-TO-CHAR`, `NUMVAL-F`, `TEST-NUMVAL`, `TEST-NUMVAL-C`, `TEST-NUMVAL-F`, `TRIM`, and `BOOLEAN-OF-INTEGER` and
-  `INTEGER-OF-BOOLEAN`, which have pages but no line in the table.
+  `HEX-TO-CHAR`, `NUMVAL-F`, `TEST-NUMVAL`, `TEST-NUMVAL-C`, `TEST-NUMVAL-F` and `TRIM`.
 - 7.0, of the same level, adds `TEST-DATE-YYYYMMDD` and `TEST-DAY-YYYYDDD`.
 - 8.0 (22) adds `COMBINED-DATETIME`, the five `FORMATTED-` functions,
   `INTEGER-OF-FORMATTED-DATE`, `SECONDS-FROM-FORMATTED-TIME`, `SECONDS-PAST-MIDNIGHT`, `TEST-FORMATTED-DATETIME`
@@ -332,13 +331,10 @@ What each level has:
   and 5.1 WS1 and Server Express 5.1 (level 12; the entries "... Function" of their contents, `lhtocc.htm` and `lrtocc.htm`).
 - Visual COBOL 12.0 is of level 24 ("11.0 or later", `LANGLEVEL` of its Directives), and its 87 functions (the topics "The
   ... Function" of "Definitions of Functions") are those of 8.0, `CONTENT-OF` among them.
-- Levels 13 to 15 (Net Express 5.1 WS2 to 6.0 SP1, Visual COBOL R1, HRCDRHCDIR4E) are taken to have the 56 of the
-  levels before and after them, as no list of their functions was found. A function which came after level 12, as
-  `TRIM`, is refused at these levels as one whose presence is not known, not as one which they do not have.
-  - The help of Studio Enterprise Edition 6.0 SP1 for UNIX, cut by the archive, fits this: its directory names 56
-    function pages with the codes of Enterprise Developer 2.1, and the 23 pages still whole (ABS to INTEGER-PART) have
-    their names. Its function table (`HRLHLHPDF795`) is lost, and its page of MFLEVEL lists levels up to 12 only.
-  - Search record: [evidence.md](../../evidence/micro-focus.md#mf-functions-13-15).
+- Net Express 6.0 (14) and every later one have `BOOLEAN-OF-INTEGER` and `INTEGER-OF-BOOLEAN` (`lhpdf910` and `lhpdf911` of REUZE Developer 6.0d, HRLHLHPDF910, HRLHLHPDF911), which have pages but no line in the table. Both are executed; where a boolean value can be used is in the notes on [bit items](README.md).
+- Levels 13 to 15 (Net Express 5.1 WS2 to 6.0 SP1, Visual COBOL R1, HRCDRHCDIR4E) have the 56 of levels 12 and 16, and none of the functions of level 18 or later. `TRIM` is refused there as a function which the level does not have.
+  - For level 13 no book tells whether it has the two boolean functions, so they are refused there with that reason.
+  - Evidence: [evidence.md](../../evidence/micro-focus.md#mf-functions-13-15).
 - Object COBOL 4.1 (level
   10, its default) has 53 of the 56, all but `YEAR-TO-YYYY`, `DATE-TO-YYYYMMDD` and `DAY-TO-YYYYDDD` (section 11.9
   of `lrpdf7.htm`). Level 10 has the 53 of Object COBOL 4.1, as a level has the
@@ -365,7 +361,7 @@ Why level 9 has the 42 too, as no book of its own was found:
 
 Search record before this book was found: [evidence.md](../../evidence/micro-focus.md#mf-functions-level-9).
 
-The other dialects take the functions of their manuals in the same way (`functions_of` in `crates/cobaltite-ir/src/functions.rs`), by the name in `syntax` and, for ISO, its version; another name is refused, as a function of the user where the dialect has those (ISO from 2002, GnuCOBOL), else as a function which the dialect does not have.
+The other dialects take the functions of their manuals in the same way (`functions_of` in `crates/cobaltite-rules/src/intrinsics.rs`), by the name in `syntax` and, for ISO, its version; another name is refused, as a function of the user where the dialect has those (ISO from 2002, GnuCOBOL), else as a function which the dialect does not have.
 
 The 42 functions of the amendment of 1989 to COBOL 85 (ISO 1989:1985/Amd 1) are the 76 of the Final Committee Draft of COBOL 2002 (15.6 to 15.81 of `iso/iso-iec-fcd-1989-2001.pdf`) but the 34 which its Annex D, item 77, names as new; COBOL 85 itself has none (FIPS PUB 21-2). By dialect:
 

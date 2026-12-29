@@ -1,5 +1,5 @@
 //! The directives of Micro Focus which change what a program does, each with its values: the rows of
-//! `design/cases/mf-directives.tsv`, each a program in `directive_cases.txt` with the page it rests on. `run`, the compiled
+//! `design/cases/mf-directives.tsv` and `mf-perform-type.tsv`, each a program in `directive_cases.txt` with the page it rests on. `run`, the compiled
 //! program and Java have to show the same, end with the same status of the process, tell the same where the run stops or is
 //! refused, and leave the same files.
 //!
@@ -7,14 +7,14 @@
 //! status (`stops`: any but that of a program which ended well), and for `run`, compiled programs and Java `yes`, `no`
 //! (refused there, not yet, with the words of `--- not yet`: `not_yet/mod.rs`) or `wrong` (a known defect, `defect` in the table: not run here; who corrects it writes `yes`).
 //! For Java also `stops`: the program is translated, and its run stops where the others go on, not yet, with the words of
-//! `told-java`.
+//! `--- not yet`.
 //! Then the source, and lines which start with `--- `:
 //! - `directives`, `arguments`: options of the command, and arguments of the program;
+//! - `release`: the release of Micro Focus, as `VC-3.0`, where it is another than the latest;
 //! - `encoding`: that of the source and the data (`--encoding`);
 //! - `environment <name>=<value>`: a variable of the environment of the command;
 //! - `given <name>`: another file, which is there before; one ending in `.cbl` is a source of the same run;
-//! - `out`: what is shown; `told`: a part of the messages, which a case with `stops` has to have; `told-java`: that of Java,
-//!   where it stops with words of its own;
+//! - `out`: what is shown; `told`: a part of the messages, which a case with `stops` has to have;
 //! - `wrote <name> <contents>`: a file afterwards, its bytes as `escape_ascii` of Rust writes them, or `there`, `absent` or `varying`, a file of
 //!   records of varying length.
 
@@ -25,6 +25,7 @@ use std::process::{Command, Output, Stdio};
 mod native;
 mod not_yet;
 mod parallel;
+mod selection;
 
 use not_yet::NotYet;
 
@@ -38,6 +39,7 @@ struct Case {
     compiled: String,
     java: String,
     source: String,
+    release: Option<String>,
     directives: Option<String>,
     encoding: Option<String>,
     arguments: Vec<String>,
@@ -45,7 +47,6 @@ struct Case {
     given: Vec<(String, String)>,
     out: String,
     told: Option<String>,
-    told_java: Option<String>,
     wrote: Vec<(String, String)>,
 }
 
@@ -64,6 +65,7 @@ fn cases() -> Vec<Case> {
             let (head, body) = part.split_once('\n').unwrap_or((part, ""));
             let (what, rest) = head.split_once(' ').unwrap_or((head, ""));
             match what {
+                "release" => c.release = Some(rest.to_string()),
                 "directives" => c.directives = Some(rest.to_string()),
                 "arguments" => c.arguments = rest.split(' ').map(str::to_string).collect(),
                 "encoding" => c.encoding = Some(rest.to_string()),
@@ -74,7 +76,6 @@ fn cases() -> Vec<Case> {
                 "given" => c.given.push((rest.to_string(), format!("{}\n", body.trim_end_matches('\n')))),
                 "out" => c.out = body.trim_end_matches('\n').to_string(),
                 "told" => c.told = Some(rest.to_string()),
-                "told-java" => c.told_java = Some(rest.to_string()),
                 "wrote" => {
                     let (name, contents) = rest.split_once(' ').unwrap();
                     c.wrote.push((name.to_string(), contents.to_string()));
@@ -151,7 +152,8 @@ fn directive_cases() {
             fs::write(path, text).unwrap();
         }
         let mut c = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
-        c.arg(command).args(["--format", "FREE", "--dialect", "MF", "--rules"]).arg(&rules);
+        c.arg(command).args(["--format", "FREE", "--rules"]).arg(&rules);
+        c.arg("--dialect").arg(case.release.as_ref().map_or("MF".to_string(), |r| format!("MF:{r}")));
         if let Some(directives) = &case.directives {
             c.arg("--directives").arg(directives);
         }
@@ -178,6 +180,7 @@ fn directive_cases() {
         eprintln!("Skipped: compiled programs: {why}.");
     }
 
+    let cases = selection::selected(cases, |c| c.title.split(' ').next().unwrap());
     let wrong: Vec<String> = parallel::each(&cases, || (), |_, case| {
         let mut wrong = Vec::new();
         // A refusal which is what the case has is `yes`.
@@ -229,13 +232,12 @@ fn directive_cases() {
                 };
                 if case.java == "stops" {
                     // Not one which does not compile or does not start.
-                    let is_told = case.told_java.as_ref().is_some_and(|t| String::from_utf8_lossy(&ran.stderr).contains(t.as_str()));
-                    let is_stopped = ran.status.code() == Some(3) && is_told && java.join("M.class").exists();
-                    if !is_stopped {
-                        wrong.push(format!("java does not stop with the words of `told-java`: {}", shown(&ran)));
+                    if !java.join("M.class").exists() {
+                        wrong.push(format!("java does not stop: {}", shown(&ran)));
                     }
+                    wrong.extend(not_yet.stops_otherwise(case.title.split(' ').next().unwrap(), "java", &ran));
                 } else {
-                    wrong.extend(differs(case, case.told_java.as_ref().or(case.told.as_ref()), &ran, &java).map(|d| format!("java: {d}")));
+                    wrong.extend(differs(case, case.told.as_ref(), &ran, &java).map(|d| format!("java: {d}")));
                 }
             }
         }

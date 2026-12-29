@@ -31,6 +31,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 mod native;
 mod not_yet;
 mod parallel;
+mod selection;
 
 use not_yet::NotYet;
 
@@ -158,18 +159,8 @@ fn row(case: &Case) -> String {
 /// `COBALTITE_WRITE_CASES=1` writes the table from the programs.
 #[test]
 fn the_table_has_the_cases() {
-    let table = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../design/cases/strings-functions.tsv")).unwrap().replace("\r\n", "\n");
-    let rows: Vec<&str> = table.lines().skip(1).collect();
-    let cases = cases();
-    if std::env::var_os("COBALTITE_WRITE_CASES").is_some() {
-        let all: Vec<String> = table.lines().take(1).map(String::from).chain(cases.iter().map(row)).collect();
-        fs::write(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../design/cases/strings-functions.tsv"), all.join("\n") + "\n").unwrap();
-        return;
-    }
-    for (at, case) in cases.iter().enumerate() {
-        assert_eq!(rows.get(at).copied(), Some(row(case).as_str()));
-    }
-    assert_eq!(rows.len(), cases.len());
+    let made: Vec<(String, String)> = cases().iter().map(|c| (c.id.clone(), row(c))).collect();
+    selection::table_is_of("strings-functions.tsv", &made);
 }
 
 fn shown(o: &Output) -> String {
@@ -283,13 +274,7 @@ fn strings_cases() {
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("strings-cases-{}", std::process::id()));
     let _ = fs::remove_dir_all(&work);
     fs::create_dir_all(&work).unwrap();
-    let mut cases = cases();
-    // For work on a few of them: COBALTITE_CASES=STF-024,STF-199.
-    if let Ok(ids) = std::env::var("COBALTITE_CASES") {
-        let ids: Vec<&str> = ids.split(',').collect();
-        cases.retain(|c| ids.contains(&c.id.as_str()));
-        assert_eq!(cases.len(), ids.len(), "there is no case of one of these names");
-    }
+    let cases = selection::selected(cases(), |c| &c.id);
     let not_yet = NotYet::of(&["strings_cases.txt"]);
     let options = native::options();
     if let Err(why) = options {
@@ -412,7 +397,8 @@ fn the_guide_on_strings_and_functions_guid_5166b535_hrlhlhpdfc07_hrlhlhpdfc0b_hr
         GUIDE.map(|page| page.replace('\r', "").split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect::<Vec<_>>());
     assert_eq!(english, chinese);
     assert_eq!(english, japanese);
-    let [amount, message, orders, messages, corrected, shows] = &english[..] else { panic!("{english:?}") };
+    // The examples behind them are in the tests of cobaltite-interp.
+    let [amount, message, orders, messages, corrected, shows, ..] = &english[..] else { panic!("{english:?}") };
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("guide-strings-{}", std::process::id()));
     let _ = fs::remove_dir_all(&work);
     let runtimes = Runtimes::default();

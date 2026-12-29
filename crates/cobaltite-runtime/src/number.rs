@@ -16,6 +16,7 @@ thread_local! {
     static SPACES_ZERO: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     static ZONED_MOVES: std::cell::Cell<ZonedMoves> = const { std::cell::Cell::new(ZonedMoves::ByValue) };
     static MICRO_FOCUS_NUMBERS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    static NEAREST_FLOATS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
 /// [MF] What [`Fault::Unpacked`] says: a COMP item with COMP"UNPACKED" has a digit byte other than 00h to 09h, or a sign
@@ -72,6 +73,25 @@ pub fn beyond_picture_text(value: u128, digits: u32) -> String {
 /// before each operation, from the block of the statement (`Block::spaces_zero` of cobaltite-ir).
 pub fn set_spaces_zero(on: bool) {
     SPACES_ZERO.with(|s| s.set(on));
+}
+
+/// Runs `f`, which moves a constant before the run unit starts, with or without the rule `run.moved-floats` = nearest: a number
+/// goes into a COMP-1 or COMP-2 item as the nearest binary number, the one "that comes closest to the required value"
+/// (prwrit 1.4.4 of Object COBOL 4.1; docs/evidence/micro-focus.md#mf-move-floating), and else as the next one which is not further from zero.
+pub fn with_nearest_floats<T>(on: bool, f: impl FnOnce() -> T) -> T {
+    let was = NEAREST_FLOATS.with(|b| b.replace(on));
+    let out = f();
+    NEAREST_FLOATS.with(|b| b.set(was));
+    out
+}
+
+/// The rule `run.moved-floats` of the run unit, before it starts; see [`with_nearest_floats`].
+pub fn set_nearest_floats(on: bool) {
+    NEAREST_FLOATS.with(|b| b.set(on));
+}
+
+pub(crate) fn has_nearest_floats() -> bool {
+    NEAREST_FLOATS.with(|b| b.get())
 }
 
 fn spaces_are_zero() -> bool {

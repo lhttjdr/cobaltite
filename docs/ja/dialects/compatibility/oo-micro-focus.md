@@ -125,6 +125,7 @@ OOCTRL のオプション（Visual COBOL 8.0 と 11.0 の HRCDRHCDIR4U）：
   - 何も実行する前に拒否するもの：`USING` があるか `RETURNING` のない `GET PROPERTY`、パラメーターがちょうど 1 つでないか `RETURNING` のある `SET PROPERTY`、定数を伴う `AS`。
   - テスト `micro_focus_property_methods_refused_hrlhlhpdfx06`、およびコンパイルしたものと Java での `oo-method-abstract-mf`。
 - プロパティ（GUID-DC9A6B61）かインデクサー（GUID-3148BD21）の `GETTER` と `SETTER` の後の `PROPERTY-VALUE` は、渡す値または受け取る値です。この語を予約するのはマネージ COBOL だけなので（HRLHLHARES01U005）、`check` と `lint` はそこでだけこの語を知っています。`run`、`compile`、`java` は `PROPERTY-ID` と `INDEXER-ID` そのものを拒否します。
+- 見出し自体が記述するパラメーターと戻り項目、つまり `USING BY VALUE i AS BINARY-LONG`、`RETURNING r AS …`、または名前の後の括弧の中の書き方（HRLHLHDPF602、HRLHLHPDFX06）：`check`、`lint`、`uses` とグラフは、そのメソッド、プロパティ、インデクサー、反復子、演算子の中でこれらを認識します。`run`、`compile`、`java` は拒否します。マネージ COBOL だけの書き方だからです。項目は `LINKAGE SECTION` に記述してください。`OPERATOR-ID`（HRLHLHPDFX11）のあるクラスも、この 3 つは拒否します（[すること](../../using/methods.md#operator-id)）。
 - スーパークラスの `PRIVATE` メソッドと同じ名前のメソッドは既定で拒否します（[UDT058](../../unspecified-behaviour.md#登録済みの点)）。スーパークラスの中の `INVOKE SELF` がどちらを実行するかを述べるページはありません（[証拠](../../evidence/micro-focus.md#mf-oo-private-same-name)）。
   - `UDT058=unguaranteed` はオブジェクトのクラスのメソッドを実行し、警告を出します。
   - テスト `micro_focus_private_method_of_the_same_name_udt058_hrlhlhpdfx06`、およびコンパイルしたものと Java での `oo-method-private-mf`。

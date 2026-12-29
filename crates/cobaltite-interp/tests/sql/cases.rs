@@ -7244,10 +7244,11 @@ fn comp_1_and_comp_2_host_variables() {
     let (out, result, d) = outcome_with(toml, &source, Some(OracleOptions::default()));
     assert_eq!((out.as_str(), result), ("+0000000000\n", Ok(0)));
     assert_eq!(d.statements()[1].values, sent("0.10000002384185791", "0.100000000000000006"));
-    // Micro Focus: float and double, shown with 8 and 16 digits.
+    // Micro Focus: float and double, shown with 8 and 16 digits. The nearest numbers to 0.1 are 0.100000001490116... and
+    // 0.10000000000000000555..., so both are 0.1 in as many digits.
     let (out, result, d) = with_micro_focus(&|| outcome_with(toml, &source, Some(OracleOptions::default())));
     assert_eq!((out.as_str(), result), ("+0000000000\n", Ok(0)));
-    assert_eq!(d.statements()[1].values, sent("0.1", "0.09999999999999999"));
+    assert_eq!(d.statements()[1].values, sent("0.1", "0.1"));
     // X'000000000000F07F' is an infinity as a double, lowest byte first.
     let infinite = source.replace("EXEC SQL UPDATE", "MOVE X'000000000000F07F' TO F2-X.\nEXEC SQL UPDATE");
     let (out, result, _) = with_micro_focus(&|| outcome_with(toml, &infinite, Some(OracleOptions::default())));

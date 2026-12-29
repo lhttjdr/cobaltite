@@ -29,8 +29,7 @@ impl Lowerer<'_> {
     /// WHEN-COMPILED of RM/COBOL (LRM p. 22): when the program was compiled, which is when the run started here.
     /// It is parsed as the name it is for the other dialects, and taken for this where the dialect is RM.
     pub(crate) fn when_compiled_register(&self, node: &Tree) -> Option<Operand> {
-        let is_rm = self.program.settings.rules.syntax.as_deref().is_some_and(|s| s == "RM" || s.starts_with("RM:"));
-        if !is_rm || upper(node) != "WHEN-COMPILED" {
+        if !self.dialect().when_compiled_register || upper(node) != "WHEN-COMPILED" {
             return None;
         }
         let call = TextCall { function: TextFunction::CompiledAt, arguments: Vec::new(), numbers: Vec::new(), part: None, is_national: false };

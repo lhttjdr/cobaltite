@@ -2,7 +2,7 @@
 id: T1052
 title: OpenTP1: TX calls that table 4-2 forbids return TX-OK in an MHP, a service and a main program
 short: OpenTP1：不允许的 TX 调用返回成功
-state: running
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 3
@@ -11,8 +11,8 @@ worktree: ../koopa-rs-t1052-opentp1-tx-forbidden
 branch: t1052-opentp1-tx-forbidden
 depends: []
 claims: [crates/cobaltite-description/src/opentp1, crates/cobaltite-java]
-progress: 85
-commits: [7a18c039d, fc7c09df9, b1d38d240]
+progress: 97
+commits: [7a18c039d, fc7c09df9, b1d38d240, 0a9e6f601]
 actual_min: 28
 batch: 295
 ---
@@ -30,6 +30,7 @@ Defects 2 and 3 of the audit T0901: TXROLLBACK and TXCOMMIT in an MHP end its tr
 
 ## Time
 
+- 2026-12-29 12:28 → 13:18 runtime-engineer: joined tree on the pool, returns, one commit (time shared, counted in T1022)
 - 2026-12-29 09:42 → 2026-12-29 10:10 runtime-engineer (28 min, T0876, T0952 and the change of UCA042 beside it)
 - 2026-12-29 12:06 → 12:09 runtime-engineer (return; nothing built)
 
@@ -54,6 +55,8 @@ They become OTP-095 and on of design/cases/opentp1.tsv; the rows OTS-001 to 007 
 
 ## Result
 
+- 2026-12-29 13:18: in 0a9e6f601. The guide says for UTP025 and UTP033 what earlier builds gave and what to do (en, zh, ja).
+- Tree ../koopa-rs-join-library-295, branch join-library-295, base f8c6d4dc7. Precheck ok; tests of the changed crates and tables 100 % passed; three_ways and the whole workspace not run.
 - In an MHP the calls of TX give TX-PROTOCOL-ERROR (-05) and TPCALL gives TPEPROTO; nothing is executed and its transaction goes on. TXOPEN (UTP025) and TXBEGIN outside a transaction (UTP032) are refused at every level.
 - What a branch did to the transaction is known to the caller; TXINFORM in another branch is refused (UTP033), as no page tells it.
 - BEGIN, U-ROLL, TXBEGIN and TXROLLBACK in an SPP below an MHP are refused (UTP034), a contradiction of the guide and the pages.

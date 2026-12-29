@@ -7,6 +7,7 @@ use cobaltite_core::trees::Tree;
 use cobaltite_ir::{
     Area, Condition, End, Expression, Given, NumberFunction, Operand, Operation, Operator, Place, Reading, Relation, Store,
 };
+use cobaltite_rules::PerformsLeft;
 use cobaltite_runtime::{Decimal, Floating, Kind};
 use cobaltite_semantics::ItemId;
 
@@ -228,6 +229,10 @@ impl<'a> Translator<'a> {
     pub(crate) fn at_part<T>(&mut self, part: &Rc<Tree>, write: impl FnOnce(&mut Self) -> T) -> T {
         let place = crate::lines::place(&position(part), &self.source);
         let outer = self.method.lines.current.replace(place);
+        // In the order of the interpreter: the sending item of a MOVE comes before the others.
+        for p in self.operations(part).into_iter().flat_map(|o| cobaltite_ir::unknown::places(o, None).unwrap_or_default()) {
+            crate::lines::subscripts(Some(place), p);
+        }
         let out = write(self);
         self.method.lines.current = outer;
         out
@@ -1827,7 +1832,16 @@ impl<'a> Translator<'a> {
             return String::new();
         }
         self.uses_return_code = true;
-        format!("{}returnCode", self.cast_of_code())
+        self.code_told("", format!("{}returnCode", self.cast_of_code()))
+    }
+
+    /// [MF] `code` where the RETURN-CODE of `of`, a program and a dot or this one, leaves the run: what a routine for byte-stream files
+    /// did not tell of it is asked there (UCA051, UCA053).
+    pub(crate) fn code_told(&self, of: &str, code: String) -> String {
+        match self.ir.follows_statuses && self.uses_return_code {
+            true => format!("Cobol.told({code}, {of}{})", crate::library::CODE_MARKS),
+            false => code,
+        }
     }
 
     /// The system gets the low 4 bytes of a RETURN-CODE which is a long, with RTNCODE-SIZE"8", as `cobaltite run` gives them.
@@ -1891,6 +1905,19 @@ impl<'a> Translator<'a> {
             // The main program is not left by EXIT PROGRAM.
             "EXIT" | "EXIT PROGRAM" => return Ok(Reach::Yes),
             "EXIT PARAGRAPH" => return Ok(self.return_from_unit()),
+            "EXIT SECTION" if self.any_end_comes_back() => {
+                if !self.ends_section(self.method.unit) {
+                    return unsupported(s);
+                }
+                if let Some(performs) = self.leaves_paragraph(self.method.unit) {
+                    self.method.line(format!("{performs}.leaveParagraph();"));
+                }
+                if let Some(last) = self.leaves_through(self.method.unit) {
+                    self.method.line(format!("return Paragraph.{};", self.units[last].constant));
+                    return Ok(Reach::No);
+                }
+                return Ok(self.return_from_unit());
+            }
             "EXIT SECTION" => return self.jump_as(self.jump_to_section_end(self.method.unit)),
             "EXIT PERFORM" | "EXIT PERFORM CYCLE" => {}
             _ => return unsupported(s),
@@ -1973,7 +2000,8 @@ impl<'a> Translator<'a> {
         let at = self.method.lines.len();
         let unit = self.method.unit;
         let is_again = self.reached_from(s, unit).contains(&unit);
-        let stays = self.ir.rules.performs_stay;
+        let stays = self.ir.rules.performs_left.stays();
+        let has_own_count = self.ir.rules.performs_left == PerformsLeft::Stay;
         self.nests |= is_again && stays;
         if is_again && !stays && s.has_child("procedureName") {
             self.note(crate::AGAIN.into());
@@ -1997,7 +2025,7 @@ impl<'a> Translator<'a> {
                 // again before it has ended; with Micro Focus the number is
                 // that of each execution (HRLHLHPDFB01).
                 let rounds = self.is_hexadecimal(value, &[]);
-                let header = if is_again && !stays {
+                let header = if is_again && !has_own_count {
                     let n = self.number(value)?.with_scale(0, rounds);
                     let (kind, code) = times(n);
                     let name = self.fields.top.add("remaining");

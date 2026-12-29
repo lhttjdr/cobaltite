@@ -879,6 +879,9 @@ impl<'a> Translator<'a> {
         if let Err(e) = self.report_declarations(&mut fields) {
             self.fail(e);
         }
+        if let Some(name) = &self.any_end {
+            fields.push(format!("    /** The PERFORMs which have not come back. The end of the range of any of them does, and ends those after it. */\n    private final Cobol.AnyEnd {name} = new Cobol.AnyEnd();"));
+        }
         for (kind, name) in &self.counters {
             fields.push(format!("    /** Counts for a loop which can come to itself again. */\n    private {kind} {name};"));
         }
@@ -894,7 +897,12 @@ impl<'a> Translator<'a> {
         if self.uses_return_code && self.program.parent.is_none() {
             // In 8 bytes with RTNCODE-SIZE"8" (HRCDRHCDIR5S), as `field_type` has it.
             let java = if self.ir.return_code.size == 8 { "long" } else { "int" };
-            fields.push(format!("    {}{java} returnCode;", if self.is_called() { "" } else { "private " }));
+            let access = if self.is_called() { "" } else { "private " };
+            fields.push(format!("    {access}{java} returnCode;"));
+            if self.ir.follows_statuses {
+                fields.push("    /** What a routine for byte-stream files did not tell of RETURN-CODE is marked here (UCA051, UCA053). */".into());
+                fields.push(format!("    {access}final Cobol.Area {} = new Cobol.Area(1);", crate::library::CODE_MARKS));
+            }
         }
         if self.program.parent.is_none() {
             fields.extend(self.markup_registers.iter().map(|name| format!("    private int {name};")));
@@ -907,7 +915,14 @@ impl<'a> Translator<'a> {
             fields.push("    /** The name of what GIVING put there, and of what systemArea() gave, for messages. */\n    private String givenName;\n    String areaName;".into());
             let return_code = crate::encoded::quoted_text(&self.ir.return_code.name);
             let comp_5 = cobaltite_ir::system_area(self.ir).map(|a| crate::calls::area_kind(&Kind::Number(a.1), self.ir.rules.is_little_endian)).unwrap_or_default();
-            fields.push(format!("    /** What the program gave back, else its RETURN-CODE, once. */\n    long systemArea() {{\n        long area = isGiven ? givenArea : {code};\n        areaKind = isGiven ? givenKind : \"{comp_5}\";\n        areaName = isGiven ? givenName : {return_code};\n        isGiven = false;\n        return area;\n    }}"));
+            let passes = match self.ir.follows_statuses && self.uses_return_code {
+                true => {
+                    fields.push(format!("    /** The same as {} for what systemArea() gave. */\n    final Cobol.Area {} = new Cobol.Area(1);", crate::library::CODE_MARKS, crate::library::AREA_MARKS));
+                    format!("        Cobol.passes(isGiven ? null : {}, {});\n", crate::library::CODE_MARKS, crate::library::AREA_MARKS)
+                }
+                false => String::new(),
+            };
+            fields.push(format!("    /** What the program gave back, else its RETURN-CODE, once. */\n    long systemArea() {{\n{passes}        long area = isGiven ? givenArea : {code};\n        areaKind = isGiven ? givenKind : \"{comp_5}\";\n        areaName = isGiven ? givenName : {return_code};\n        isGiven = false;\n        return area;\n    }}"));
         }
         if self.world.tells_leaving(self.id) {
             fields.push("    /** Where the program was left, for a message about what it gave back. */\n    String leftAt;".into());
@@ -1176,7 +1191,7 @@ impl<'a> Translator<'a> {
                     // is set (`assigned.rs`). Else what it has at first is never seen, unless
                     // it is only used by its value: then it has what they are read as.
                     let is_by_value = self.fields.areas.by_value.contains(&item);
-                    let is_never_seen = i.value.is_none() && !is_by_value && number.is_some_and(|n| !crate::assigned::is_number(n, bytes));
+                    let is_never_seen = !crate::assigned::has_value_everywhere(i) && !is_by_value && number.is_some_and(|n| !crate::assigned::is_number(n, bytes));
                     match number {
                         _ if is_never_seen => Ok(none.clone()),
                         Some(n) => match n.constant(bytes) {

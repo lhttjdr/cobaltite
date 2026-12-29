@@ -532,7 +532,7 @@ fn recmode_cob370_up_to_2_3_hrcdrhcdir5h() {
     }
 }
 
-/// HRCDRHCDIR53: PERFORM-TYPE"COB370" of 2.1 to 4.0, COBOL370 and OS390 from 5.0: the end of a procedure comes back from any
+/// HRCDRHCDIR53: PERFORM-TYPE"COB370" of 2.1 to 4.0, COBOL370 from 3.0, OS390 from level 12: the end of a procedure comes back from any
 /// PERFORM which ends there, as with OSVS. COB370, ENTCOBOL and VSC2 came with level 12 (rhcdir53 of Server Express 4.0 SP2
 /// and 5.1, REUZE Developer 6.0d); up to level 11 the page has MF, OSVS and RM (cyadir of Object COBOL 4.1, Server Express
 /// 2.0 and 2.2 SP1; T0420).
@@ -543,8 +543,14 @@ fn perform_type_cob370_up_to_4_0_hrcdrhcdir53() {
     let program = |set: &str| fixed(set, "01 N PIC 9 VALUE 0.", out);
     for syntax in ["MF:VC-2.1", "MF:VC-2.3", "MF:VC-2.3-U2", "MF:VC-3.0", "MF:VC-4.0", "MF:LEVEL-19", "MF:LEVEL-12", "MF:SX-4.0-SP2", "MF:LEVEL-15"] {
         assert_eq!(shown(at(&program("PERFORM-TYPE\"COB370\""), syntax)), "A-EXIT\nBACK\n", "{syntax}");
-        for value in ["COBOL370", "OS390"] {
-            refused(at(&program(&format!("PERFORM-TYPE\"{value}\"")), syntax), &format!("not supported: the option PERFORM-TYPE\"{value}\", which came with Visual COBOL and Enterprise Developer 5.0"));
+        // OS390 is what DIALECT"OS390" sets from level 12 on (rhcdirb9 of REUZE Developer 6.0d, HRCDRHCDIRB9).
+        assert_eq!(shown(at(&program("PERFORM-TYPE\"OS390\""), syntax)), "A-EXIT\nBACK\n", "{syntax}");
+        // COBOL370 is on the English page of 3.0.
+        let did = at(&program("PERFORM-TYPE\"COBOL370\""), syntax);
+        if ["MF:VC-3.0", "MF:VC-4.0", "MF:LEVEL-19"].contains(&syntax) {
+            assert_eq!(shown(did), "A-EXIT\nBACK\n", "{syntax}");
+        } else {
+            refused(did, "not supported: the option PERFORM-TYPE\"COBOL370\", which came with Visual COBOL and Enterprise Developer 3.0");
         }
     }
     // Up to level 11 the page of PERFORM-TYPE describes only MF, OSVS and RM (cyadir; its DIALECT tables set VSC2 and COB370,
@@ -555,6 +561,7 @@ fn perform_type_cob370_up_to_4_0_hrcdrhcdir53() {
         for value in ["ENTCOBOL", "VSC2"] {
             refused(at(&program(&format!("PERFORM-TYPE\"{value}\"")), syntax), &format!("not supported: the option PERFORM-TYPE\"{value}\", which came with level 12: the pages of PERFORM-TYPE up to level 11 describe only MF, OSVS and RM"));
         }
+        refused(at(&program("PERFORM-TYPE\"OS390\""), syntax), "not supported: the option PERFORM-TYPE\"OS390\", which came with level 12, whose DIALECT\"OS390\" sets it (rhcdirb9");
     }
     for syntax in ["MF:VC-5.0", "MF"] {
         assert_eq!(shown(at(&program("PERFORM-TYPE\"COBOL370\""), syntax)), "A-EXIT\nBACK\n", "{syntax}");
@@ -564,7 +571,7 @@ fn perform_type_cob370_up_to_4_0_hrcdrhcdir53() {
 
 /// HRCDRHCDIR53: with PERFORM-TYPE"OSVS" and those like it "the end of a section is regarded as a separate point from the end
 /// of its last paragraph" from Server Express 4.0 SP2 on (rhcdir53 of it, Net Express and Server Express 5.1 and REUZE
-/// Developer 6.0d; HRCDRHCDIR53 of the Remote Development Option and of Visual COBOL 5.0 to 11.0), and "as the same point"
+/// Developer 6.0d; HRCDRHCDIR53 of the Remote Development Option and of Visual COBOL 3.0 and 5.0 to 11.0), and "as the same point"
 /// before (cyadir of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1, rhcdir53 of Server Express 4.0). The Japanese pages of
 /// 2.1 to 4.0 are the translation of Server Express 5.1, whose English original has separate ones. With "RM" they are
 /// separate in all of them.
@@ -601,7 +608,7 @@ fn perform_type_ends_of_sections_hrcdrhcdir53() {
         assert_eq!(run("PERFORM-TYPE\"MF\"", left, syntax), "S2 1\nS1\nS2 2\nBACK FROM S\n", "{syntax}");
         assert_eq!(run("PERFORM-TYPE\"MF\"", nested, syntax), three, "{syntax}");
     }
-    for (value, syntax) in [("COBOL370", "MF:VC-5.0"), ("OS390", "MF:VC-5.0"), ("ENTCOBOL", "MF:VC-4.0"), ("VSC2", "MF:VC-4.0"), ("COB370", "MF:VC-4.0")] {
+    for (value, syntax) in [("COBOL370", "MF:VC-3.0"), ("COBOL370", "MF:VC-5.0"), ("OS390", "MF:VC-2.1"), ("OS390", "MF:VC-5.0"), ("ENTCOBOL", "MF:VC-4.0"), ("VSC2", "MF:VC-4.0"), ("COB370", "MF:VC-4.0")] {
         assert_eq!(run(&format!("PERFORM-TYPE\"{value}\""), left, syntax), "S2 1\nS1\nS2 2\nBACK FROM S2\n", "{value} {syntax}");
     }
 }

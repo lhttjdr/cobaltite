@@ -5,7 +5,7 @@ use std::rc::Rc;
 use cobaltite_core::trees::Tree;
 use cobaltite_rules::ByValue;
 use cobaltite_runtime::{Decimal, Floating, Number, Repr};
-use cobaltite_semantics::{Definition, ItemId, Section};
+use cobaltite_semantics::{Definition, ItemId, Section, Target};
 
 use crate::lower::Lowerer;
 use crate::operands::Value;
@@ -513,10 +513,22 @@ impl Lowerer<'_> {
             },
             // A literal is the name itself, in ASCII as on the system; an item is converted when
             // the program runs (prnals 8.11 of Server Express 2.0).
+            // The number of a routine of the library, X"91", is no character: it stays as it is written (prcblr of Object
+            // COBOL 4.1).
+            Operand::Text(t) if self.is_ebcdic() && cobaltite_semantics::calls::number_of_routine(&self.literal_as_written(node), self.program.library()).is_some() => Ok(Operand::Text(t)),
             Operand::Text(t) if self.is_ebcdic() => Ok(Operand::Text(t.iter().map(|b| cobaltite_runtime::charset::to_ascii(*b)).collect())),
             name @ (Operand::Item(_) | Operand::Text(_)) => Ok(name),
             _ => unsupported(node),
         }
+    }
+
+    /// The source text of a literal, or of that which a constant stands for (HRLHLHPDF40R).
+    fn literal_as_written(&self, node: &Rc<Tree>) -> String {
+        let constant = self.name(node).ok().and_then(|name| match self.resolved(&name.node) {
+            Ok(Some(Target { program, definition: Definition::Constant(i) })) => self.around(program).map(|(_, there)| there.program.constants[i].value.clone()),
+            _ => None,
+        });
+        constant.unwrap_or_else(|| text_of(node))
     }
 
     /// MAPNAME of Micro Focus: the name of CALL with a literal is changed as that of the outermost
@@ -640,7 +652,7 @@ impl Lowerer<'_> {
         };
         for n in nodes(s) {
             match n.name().unwrap_or_default() {
-                "mnemonicName" if self.is_micro_focus() => {}
+                "mnemonicName" if self.dialect().call_conventions => {}
                 // [MF] CALL of a program prototype with nothing before AS (HRLHLHPDF804).
                 "programName" => {
                     program = Some(match prototyped.as_ref().and_then(|p| p.program.as_ref()) {
@@ -895,7 +907,7 @@ impl Lowerer<'_> {
         use cobaltite_rules::NullArguments;
         let page = "for the default runtime context of SQLROWIDGET, the Pro*COBOL Programmer's Guide passes 0 BY VALUE in an item of S9(9) COMP VALUE 0 (10.2, 4-27)";
         let rules = &self.program.settings.rules;
-        let syntax = rules.syntax.as_deref().unwrap_or_default().split(':').next().unwrap_or_default().to_string();
+        let syntax = rules.dialect_for_texts().0.to_string();
         let null_arguments = rules.null_arguments;
         match null_arguments {
             Some(NullArguments::NullAddress) if by == By::Value => {
@@ -1012,8 +1024,8 @@ impl Lowerer<'_> {
     /// [MF] A copy of a whole formal parameter, which is not made while the parameter is omitted (HRLHLHPDF60L, general
     /// rule 1c, which names no way of passing): see `Program::parameter_copies`.
     pub(crate) fn copies_parameter(&mut self, place: &Place, from: &Operand) {
-        let is_mf = self.program.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next() == Some("MF");
-        if let (true, Operand::Item(p)) = (is_mf, from) {
+        let is_known = self.dialect().omitted_arguments == cobaltite_rules::of_dialect::OmittedArguments::MicroFocus;
+        if let (true, Operand::Item(p)) = (is_known, from) {
             let whole = p.part.is_none() && p.subscripts.is_empty() && p.cut.is_none() && matches!(p.area, Area::Parameter(_) | Area::Based(_));
             if let Some(n) = p.item.filter(|_| whole && place.size > 0).and_then(|i| self.parameters.iter().position(|&x| x == i)) {
                 self.parameter_copies.push((place.address, n));

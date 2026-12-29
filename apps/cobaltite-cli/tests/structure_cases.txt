@@ -1,0 +1,3853 @@
+=== STR-001 no division header before PROGRAM-ID (HRLHLHPDF101 (ED 2.1 en); HRLHLHPDFX01 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+DISPLAY "RAN" STOP RUN.
+--- out
+RAN
+--- items
+program:M
+=== STR-002 no Identification Division: the name is that of the file (HRLHLHPDFX01 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X VALUE "A".
+PROCEDURE DIVISION.
+DISPLAY A STOP RUN.
+--- out
+A
+--- items
+program:M data:M/A=1
+=== STR-003 a program of sentences alone (HRLHLHPDF601 (ED 2.1 en); HRLHLHPDFX01 (ED 2.1 en))
+--- status 0 run no compiled no java no check no graph yes
+--- not yet not supported: a program of sentences alone, without the header of its Procedure Division (HRLHLHPDF601)
+DISPLAY "ONE".
+DISPLAY "TWO" STOP RUN.
+--- out
+ONE
+TWO
+--- items
+program:M
+=== STR-004 no Procedure Division header before a paragraph is refused (HRLHLHPDF601 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+A1.
+DISPLAY "ONE".
+STOP RUN.
+--- out
+--- told
+there is no program
+=== STR-005 ID DIVISION for IDENTIFICATION DIVISION (HRLHLHPDFX01 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+ID DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+DISPLAY "RAN" STOP RUN.
+--- out
+RAN
+--- items
+program:M
+=== STR-006 the paragraphs of comments, each with an entry (HRLHLHPDFX01 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+AUTHOR. A. PERSON.
+INSTALLATION. THE PLACE, 2ND FLOOR.
+DATE-WRITTEN. 1 MAY 1999.
+DATE-COMPILED. TODAY.
+SECURITY. NONE.
+REMARKS. IT ADDS.
+PROCEDURE DIVISION.
+DISPLAY "RAN" STOP RUN.
+--- out
+RAN
+--- items
+program:M
+=== STR-007 the paragraphs of comments without an entry (HRLHLHPDFX01 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+AUTHOR.
+INSTALLATION.
+DATE-WRITTEN.
+DATE-COMPILED.
+SECURITY.
+REMARKS.
+PROCEDURE DIVISION.
+DISPLAY "RAN" STOP RUN.
+--- out
+RAN
+--- items
+program:M
+=== STR-008 the paragraphs of comments before PROGRAM-ID (HRLHLHPDFX01 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+SECURITY. NONE.
+AUTHOR. ME.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+DISPLAY "RAN" STOP RUN.
+--- out
+RAN
+--- items
+program:M
+=== STR-009 an entry of comments with COBOL words, periods and an odd quote (HRLHLHPDFX01 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+AUTHOR. THE PROCEDURE DIVISION. DISPLAY "NO. IT'S.
+PROCEDURE DIVISION.
+DISPLAY "RAN" STOP RUN.
+--- out
+RAN
+--- items
+program:M
+=== STR-010 free format: an entry of comments ends with its line (HRLHLHPDFX01 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+AUTHOR. SOMEBODY
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X VALUE "A".
+PROCEDURE DIVISION.
+DISPLAY A STOP RUN.
+--- out
+A
+--- items
+program:M data:M/A=1
+=== STR-011 fixed format: entries of comments of several lines, all six (HRLHLHPDFX01 (ED 2.1 en); HRLHLHPDFX09 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+$SET SOURCEFORMAT"FIXED"
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. M.
+       AUTHOR. A. PERSON
+           PROCEDURE DIVISION. STOP RUN.
+           AND A THIRD LINE
+       INSTALLATION. THE PLACE, 2ND FLOOR
+           PROCEDURE DIVISION. STOP RUN.
+           AND A THIRD LINE
+       DATE-WRITTEN. 1 MAY 1999
+           PROCEDURE DIVISION. STOP RUN.
+           AND A THIRD LINE
+       DATE-COMPILED. TODAY
+           PROCEDURE DIVISION. STOP RUN.
+           AND A THIRD LINE
+       SECURITY. NONE
+           PROCEDURE DIVISION. STOP RUN.
+           AND A THIRD LINE
+       REMARKS. IT ADDS
+           PROCEDURE DIVISION. STOP RUN.
+           AND A THIRD LINE
+       PROCEDURE DIVISION.
+           DISPLAY "RAN" STOP RUN.
+--- out
+RAN
+--- items
+program:M
+=== STR-012 a program-name in quotation marks (HRLHLHPDFX02 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. "M".
+PROCEDURE DIVISION.
+CALL "S" STOP RUN.
+END PROGRAM "M".
+PROGRAM-ID. "S".
+PROCEDURE DIVISION.
+DISPLAY "IN S" GOBACK.
+END PROGRAM "S".
+--- out
+IN S
+--- items
+program:M program:S
+=== STR-013 a program-name in quotation marks with @, # and $ (HRLHLHPDFX02 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+CALL "A@B" CALL "A#$C"
+STOP RUN.
+END PROGRAM M.
+PROGRAM-ID. "A@B".
+PROCEDURE DIVISION.
+DISPLAY "ONE" GOBACK.
+END PROGRAM "A@B".
+PROGRAM-ID. "A#$C".
+PROCEDURE DIVISION.
+DISPLAY "TWO" GOBACK.
+END PROGRAM "A#$C".
+--- out
+ONE
+TWO
+=== STR-014 a program-name which is also that of an item (HRLHLHPDFX02 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 M PIC 9.
+01 S PIC 9.
+PROCEDURE DIVISION.
+MOVE 5 TO M DISPLAY M CALL "S"
+STOP RUN.
+END PROGRAM M.
+PROGRAM-ID. S.
+PROCEDURE DIVISION.
+DISPLAY "IN S"
+GOBACK.
+END PROGRAM S.
+--- out
+5
+IN S
+--- items
+data:M/M=1 data:M/S=1 program:S
+=== STR-015 AS: the name outside of the source (HRLHLHPDFX02 (ED 2.1 en))
+--- status 0 run no compiled no java no check yes graph yes
+--- not yet there is no program "OTHER"
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+CALL "OTHER"
+STOP RUN.
+END PROGRAM M.
+PROGRAM-ID. S AS "OTHER".
+PROCEDURE DIVISION.
+DISPLAY "IN S"
+GOBACK.
+END PROGRAM S.
+--- out
+IN S
+=== STR-016 AS: the name inside is not one to call (HRLHLHPDFX02 (ED 2.1 en))
+--- status 0 run wrong compiled wrong java wrong check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+CALL "S" ON EXCEPTION DISPLAY "NONE" END-CALL
+STOP RUN.
+END PROGRAM M.
+PROGRAM-ID. S AS "OTHER".
+PROCEDURE DIVISION.
+DISPLAY "IN S"
+GOBACK.
+END PROGRAM S.
+--- out
+NONE
+=== STR-017 AS in a contained program is refused (HRLHLHPDFX02 (ED 2.1 en))
+--- status stops run wrong compiled wrong java wrong check wrong graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+PROGRAM-ID. S AS "OTHER".
+PROCEDURE DIVISION.
+DISPLAY "IN S"
+GOBACK.
+END PROGRAM S.
+END PROGRAM M.
+--- out
+=== STR-018 a comment entry behind the program-name with PROGID-COMMENT (HRLHLHPDFX02 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+$SET PROGID-COMMENT
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M THIS IS A COMMENT.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+RAN
+--- items
+program:M
+=== STR-019 COMMON: a sibling calls it, with IS and PROGRAM (HRLHLHPDFX02 (ED 2.1 en); HRLHLHCPRO01U042 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+CALL "S1"
+STOP RUN.
+PROGRAM-ID. S1.
+PROCEDURE DIVISION.
+CALL "S2"
+GOBACK.
+END PROGRAM S1.
+PROGRAM-ID. S2 IS COMMON PROGRAM.
+PROCEDURE DIVISION.
+DISPLAY "IN S2"
+GOBACK.
+END PROGRAM S2.
+END PROGRAM M.
+--- out
+IN S2
+--- items
+program:M/S1 program:M/S2
+=== STR-020 INITIAL: its items are new at each call, those of a program in it too (HRLHLHPDFX02 (ED 2.1 en); HRLHLHCPRO01U052 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+CALL "S" CALL "S"
+STOP RUN.
+END PROGRAM M.
+PROGRAM-ID. S INITIAL.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 9 VALUE 3.
+PROCEDURE DIVISION.
+ADD 1 TO N DISPLAY N CALL "S2" CALL "S2"
+GOBACK.
+PROGRAM-ID. S2.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K PIC 9 VALUE 5.
+PROCEDURE DIVISION.
+ADD 1 TO K DISPLAY "K" K
+GOBACK.
+END PROGRAM S2.
+END PROGRAM S.
+--- out
+4
+K6
+K7
+4
+K6
+K7
+--- items
+program:S program:S/S2
+=== STR-021 COMMON INITIAL PROGRAM: both at once (HRLHLHPDFX02 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+CALL "S1" CALL "S1"
+STOP RUN.
+PROGRAM-ID. S1.
+PROCEDURE DIVISION.
+CALL "S2"
+GOBACK.
+END PROGRAM S1.
+PROGRAM-ID. S2 IS COMMON INITIAL PROGRAM.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 9 VALUE 3.
+PROCEDURE DIVISION.
+ADD 1 TO N DISPLAY N
+GOBACK.
+END PROGRAM S2.
+END PROGRAM M.
+--- out
+4
+4
+=== STR-022 RECURSIVE without a Local-Storage Section: it can call itself (PDFX02), or not (PDF306 of 11.0) (HRLHLHPDFX02 (ED 2.1 en); HRLHLHPDF306 (ED 11.0 ja))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+CALL "S" USING N
+STOP RUN.
+END PROGRAM M.
+PROGRAM-ID. S RECURSIVE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 W PIC 9 VALUE 0.
+LINKAGE SECTION.
+01 D PIC 9.
+PROCEDURE DIVISION USING D.
+ADD 1 TO D DISPLAY D IF D < 3 CALL "S" USING D END-IF ADD 1 TO W DISPLAY "W" W
+GOBACK.
+END PROGRAM S.
+--- out
+--- told
+not supported: S is RECURSIVE without a LOCAL-STORAGE SECTION, for which the
+=== STR-023 RECURSIVE without a Local-Storage Section in a program which contains another is refused (HRLHLHPDFX02 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+CALL "S" USING N
+STOP RUN.
+END PROGRAM M.
+PROGRAM-ID. S RECURSIVE.
+DATA DIVISION.
+LINKAGE SECTION.
+01 D PIC 9.
+PROCEDURE DIVISION USING D.
+ADD 1 TO D DISPLAY D IF D < 3 CALL "S2" USING D END-IF
+GOBACK.
+PROGRAM-ID. S2.
+DATA DIVISION.
+LINKAGE SECTION.
+01 D PIC 9.
+PROCEDURE DIVISION USING D.
+DISPLAY "S2" CALL "S" USING D DISPLAY "END"
+GOBACK.
+END PROGRAM S2.
+END PROGRAM S.
+--- out
+--- told
+not supported: S is RECURSIVE without a LOCAL-STORAGE SECTION, for which the
+=== STR-024 COMMON of a program which is in no other is refused (HRLHLHPDFX02 (ED 2.1 en))
+--- status stops run wrong compiled wrong java wrong check wrong graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+PROGRAM-ID. S COMMON.
+PROCEDURE DIVISION.
+DISPLAY "S"
+GOBACK.
+END PROGRAM S.
+--- out
+=== STR-025 IS PROGRAM without COMMON, INITIAL or RECURSIVE is refused (HRLHLHPDFX02 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M IS PROGRAM.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+Incomplete parse. Last successful match: programPrototypeIdParagraph < programPrototype < sourceUnit < compilationGroup.
+=== STR-026 RECURSIVE in an INITIAL program is refused (HRLHLHPDFX02 (ED 2.1 en))
+--- status stops run wrong compiled wrong java wrong check wrong graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+CALL "S"
+STOP RUN.
+END PROGRAM M.
+PROGRAM-ID. S INITIAL.
+PROCEDURE DIVISION.
+CALL "S2"
+GOBACK.
+PROGRAM-ID. S2 RECURSIVE.
+DATA DIVISION.
+LOCAL-STORAGE SECTION.
+01 V PIC 9 VALUE 1.
+PROCEDURE DIVISION.
+DISPLAY "S2"
+GOBACK.
+END PROGRAM S2.
+END PROGRAM S.
+--- out
+=== STR-027 two contained programs of one name are refused (HRLHLHPDFX02 (ED 2.1 en))
+--- status stops run wrong compiled wrong java wrong check wrong graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+PROGRAM-ID. S.
+PROCEDURE DIVISION.
+DISPLAY "1"
+GOBACK.
+END PROGRAM S.
+PROGRAM-ID. S1.
+PROCEDURE DIVISION.
+DISPLAY "2"
+GOBACK.
+PROGRAM-ID. S.
+PROCEDURE DIVISION.
+DISPLAY "3"
+GOBACK.
+END PROGRAM S.
+END PROGRAM S1.
+END PROGRAM M.
+--- out
+=== STR-028 the example of the scope of program-names: D is COMMON in C (HRLHLHCLANU008 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+CALL "D" ON EXCEPTION DISPLAY "A-NOT" END-CALL CALL "B" CALL "C"
+STOP RUN.
+PROGRAM-ID. B.
+PROCEDURE DIVISION.
+CALL "D" ON EXCEPTION DISPLAY "B-NOT" END-CALL
+GOBACK.
+END PROGRAM B.
+PROGRAM-ID. C.
+PROCEDURE DIVISION.
+CALL "D" CALL "F"
+GOBACK.
+PROGRAM-ID. D COMMON.
+PROCEDURE DIVISION.
+DISPLAY "D"
+GOBACK.
+PROGRAM-ID. E.
+PROCEDURE DIVISION.
+DISPLAY "E"
+GOBACK.
+END PROGRAM E.
+END PROGRAM D.
+PROGRAM-ID. F.
+PROCEDURE DIVISION.
+CALL "D"
+GOBACK.
+END PROGRAM F.
+END PROGRAM C.
+END PROGRAM M.
+--- out
+A-NOT
+B-NOT
+D
+D
+--- items
+program:M/B program:M/C program:M/C/D program:M/C/D/E program:M/C/F
+=== STR-029 CANCEL of the containing program puts the contained ones in their initial state (HRLHLHCPRO01U052 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+CALL "S" CALL "S" CANCEL "S" CALL "S"
+STOP RUN.
+END PROGRAM M.
+PROGRAM-ID. S.
+PROCEDURE DIVISION.
+CALL "S2"
+GOBACK.
+PROGRAM-ID. S2.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+ADD 1 TO N DISPLAY N
+GOBACK.
+END PROGRAM S2.
+END PROGRAM S.
+--- out
+1
+2
+1
+=== STR-030 three programs one after the other (HRLHLHPDF101 (ED 2.1 en); HRLHLHPDF102 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+CALL "S1" CALL "S2"
+STOP RUN.
+END PROGRAM M.
+PROGRAM-ID. S1.
+PROCEDURE DIVISION.
+DISPLAY "1"
+GOBACK.
+END PROGRAM S1.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S2.
+PROCEDURE DIVISION.
+DISPLAY "2"
+GOBACK.
+END PROGRAM S2.
+--- out
+1
+2
+--- items
+program:M program:S1 program:S2
+=== STR-031 the last program needs no end marker (HRLHLHPDF102 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+CALL "S"
+STOP RUN.
+END PROGRAM M.
+PROGRAM-ID. S.
+PROCEDURE DIVISION.
+DISPLAY "S"
+GOBACK.
+--- out
+S
+--- items
+program:M program:S
+=== STR-032 an end marker with another name is refused (HRLHLHPDF102 (ED 2.1 en))
+--- status stops run wrong compiled wrong java wrong check wrong graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM N.
+--- out
+=== STR-033 a program which contains another and has no end marker is refused (HRLHLHPDF102 (ED 2.1 en))
+--- status stops run wrong compiled wrong java wrong check wrong graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+CALL "S"
+STOP RUN.
+PROGRAM-ID. S.
+PROCEDURE DIVISION.
+DISPLAY "S"
+GOBACK.
+END PROGRAM S.
+--- out
+=== STR-034 an end marker in lower case ends the program of the name in upper case (HRLHLHPDF102 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+CALL "S"
+STOP RUN.
+end program m.
+PROGRAM-ID. S.
+PROCEDURE DIVISION.
+DISPLAY "S"
+GOBACK.
+END PROGRAM S.
+--- out
+S
+--- items
+program:M program:S
+=== STR-035 a statement behind the end marker is refused (HRLHLHPDF102 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+DISPLAY "MORE".
+--- out
+--- told
+is not a program
+=== STR-036 end markers of contained programs in the wrong order are refused (HRLHLHPDF102 (ED 2.1 en))
+--- status stops run wrong compiled wrong java wrong check wrong graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+PROGRAM-ID. S1.
+PROCEDURE DIVISION.
+DISPLAY "1"
+GOBACK.
+PROGRAM-ID. S2.
+PROCEDURE DIVISION.
+DISPLAY "2"
+GOBACK.
+END PROGRAM S1.
+END PROGRAM S2.
+END PROGRAM M.
+--- out
+=== STR-037 the Data Division before the Environment Division is refused (HRLHLHPDF101 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X.
+ENVIRONMENT DIVISION.
+PROCEDURE DIVISION.
+DISPLAY "RAN" STOP RUN.
+--- out
+--- told
+is not a program, as it has no PROGRAM-ID
+=== STR-038 all four divisions, each with its header (HRLHLHPDF101 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X VALUE "A".
+PROCEDURE DIVISION.
+DISPLAY A STOP RUN.
+--- out
+A
+--- items
+program:M data:M/A=1
+=== STR-039 a program without a Procedure Division does nothing (HRLHLHPDF601 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X.
+--- out
+--- items
+program:M data:M/A=1
+=== STR-040 a call prototype before the program: its statements are not executed (HRLHLHPDF101 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+PROGRAM-ID. S IS EXTERNAL.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 W PIC X VALUE "?".
+LINKAGE SECTION.
+01 P PIC 9(4).
+PROCEDURE DIVISION USING P.
+DISPLAY "PROTOTYPE".
+END PROGRAM S.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 9(4) VALUE 12.
+PROCEDURE DIVISION.
+CALL "S" USING N
+STOP RUN.
+END PROGRAM M.
+PROGRAM-ID. S.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC 9(4).
+PROCEDURE DIVISION USING P.
+DISPLAY P
+GOBACK.
+END PROGRAM S.
+--- out
+0012
+=== STR-041 two call prototypes (HRLHLHPDF101 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+PROGRAM-ID. S IS EXTERNAL.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 W PIC X VALUE "?".
+LINKAGE SECTION.
+01 P PIC 9(4).
+PROCEDURE DIVISION USING P.
+DISPLAY "PROTOTYPE".
+END PROGRAM S.
+PROGRAM-ID. S2 IS EXTERNAL.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 W PIC X VALUE "?".
+LINKAGE SECTION.
+01 P PIC 9(4).
+PROCEDURE DIVISION USING P.
+DISPLAY "PROTOTYPE".
+END PROGRAM S2.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 9(4) VALUE 12.
+PROCEDURE DIVISION.
+CALL "S" USING N
+STOP RUN.
+END PROGRAM M.
+PROGRAM-ID. S.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC 9(4).
+PROCEDURE DIVISION USING P.
+DISPLAY P
+GOBACK.
+END PROGRAM S.
+--- out
+0012
+=== STR-042 a call prototype behind a program is refused (HRLHLHPDF101 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+PROGRAM-ID. S IS EXTERNAL.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 W PIC X VALUE "?".
+LINKAGE SECTION.
+01 P PIC 9(4).
+PROCEDURE DIVISION USING P.
+DISPLAY "PROTOTYPE".
+END PROGRAM S.
+--- out
+--- told
+the prototype S comes after M, while "call-prototypes and function-prototypes and program-prototypes
+=== STR-043 a program prototype and its end marker (HRLHLHPDF101 (ED 2.1 en); HRLHLHPDF102 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+PROGRAM-ID. S IS PROTOTYPE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 W PIC X VALUE "?".
+LINKAGE SECTION.
+01 P PIC 9(4).
+PROCEDURE DIVISION USING P.
+DISPLAY "PROTOTYPE".
+END PROGRAM S.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 9(4) VALUE 12.
+PROCEDURE DIVISION.
+CALL "S" USING N
+STOP RUN.
+END PROGRAM M.
+PROGRAM-ID. S.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC 9(4).
+PROCEDURE DIVISION USING P.
+DISPLAY P
+GOBACK.
+END PROGRAM S.
+--- out
+0012
+=== STR-044 a function definition, and its use (HRLHLHPDF101 (ED 2.1 en); HRLHLHPDF102 (ED 2.1 en); HRLHLHPDFX08 (ED 2.1 en))
+--- status 0 run no compiled no java no check no graph yes
+--- not yet not supported: F is not a program
+FUNCTION-ID. F.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC 9(4).
+01 Q PIC 9(4).
+PROCEDURE DIVISION USING P RETURNING Q.
+COMPUTE Q = P * 2.
+END FUNCTION F.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+REPOSITORY.
+FUNCTION F.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 9(4) VALUE 12.
+PROCEDURE DIVISION.
+MOVE F(N) TO N DISPLAY N
+STOP RUN.
+END PROGRAM M.
+--- out
+0024
+=== STR-045 a function prototype before the program, the function behind it (HRLHLHPDF101 (ED 2.1 en); HRLHLHPDF102 (ED 2.1 en); HRLHLHPDFX08 (ED 2.1 en))
+--- status 0 run no compiled no java no check no graph yes
+--- not yet not supported: F is not a program
+FUNCTION-ID. F IS PROTOTYPE.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC 9(4).
+01 Q PIC 9(4).
+PROCEDURE DIVISION USING P RETURNING Q.
+END FUNCTION F.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+REPOSITORY.
+FUNCTION F.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 9(4) VALUE 12.
+PROCEDURE DIVISION.
+MOVE F(N) TO N DISPLAY N
+STOP RUN.
+END PROGRAM M.
+FUNCTION-ID. F.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC 9(4).
+01 Q PIC 9(4).
+PROCEDURE DIVISION USING P RETURNING Q.
+COMPUTE Q = P * 2.
+END FUNCTION F.
+--- out
+0024
+=== STR-046 no header before the Environment Division as the first one (HRLHLHPDF201 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+CONFIGURATION SECTION.
+SPECIAL-NAMES.
+DECIMAL-POINT IS COMMA.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC 9V9 VALUE 1,5.
+PROCEDURE DIVISION.
+IF A = 1,5 DISPLAY "T" STOP RUN.
+--- out
+T
+=== STR-047 no header before the Configuration Section as the first thing (HRLHLHPDF202 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+SPECIAL-NAMES.
+DECIMAL-POINT IS COMMA.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC 9V9 VALUE 1,5.
+PROCEDURE DIVISION.
+IF A = 1,5 DISPLAY "T" END-IF STOP RUN.
+--- out
+T
+=== STR-048 an empty Configuration Section, and the Environment Division without one (HRLHLHPDF201 (ED 2.1 en); HRLHLHPDF202 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+ 
+PROCEDURE DIVISION.
+CALL "S"
+STOP RUN.
+END PROGRAM M.
+PROGRAM-ID. S.
+ENVIRONMENT DIVISION.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+GOBACK.
+END PROGRAM S.
+--- out
+RAN
+=== STR-049 SOURCE-COMPUTER, OBJECT-COMPUTER and SPECIAL-NAMES without an entry (HRLHLHPDF203 (ED 2.1 en); HRLHLHPDF204 (ED 2.1 en); HRLHLHPDF205 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+SOURCE-COMPUTER.
+OBJECT-COMPUTER.
+SPECIAL-NAMES.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+RAN
+=== STR-050 SOURCE-COMPUTER and OBJECT-COMPUTER with a name of a computer (HRLHLHPDF203 (ED 2.1 en); HRLHLHPDF204 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+SOURCE-COMPUTER. MY-PC.
+OBJECT-COMPUTER. MY-PC.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+RAN
+=== STR-051 MEMORY SIZE in WORDS is documentary (HRLHLHPDF204 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+OBJECT-COMPUTER. MY-PC MEMORY SIZE 1000 WORDS.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+RAN
+=== STR-052 MEMORY SIZE in CHARACTERS is documentary (HRLHLHPDF204 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+OBJECT-COMPUTER. MY-PC MEMORY SIZE 1000 CHARACTERS.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+RAN
+=== STR-053 MEMORY SIZE in MODULES is documentary (HRLHLHPDF204 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+OBJECT-COMPUTER. MY-PC MEMORY SIZE 1000 MODULES.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+RAN
+=== STR-054 SEGMENT-LIMIT is documentary (HRLHLHPDF204 (ED 2.1 en); HRLHLHSEGM01S008F002 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+OBJECT-COMPUTER. MY-PC SEGMENT-LIMIT IS 20.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+RAN
+=== STR-055 SEGMENT-LIMIT 50 is refused (HRLHLHSEGM01S008F002 (ED 2.1 en))
+--- status stops run wrong compiled wrong java wrong check wrong graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+OBJECT-COMPUTER. MY-PC SEGMENT-LIMIT IS 50.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+=== STR-056 SEGMENT-LIMIT 0 is refused (HRLHLHSEGM01S008F002 (ED 2.1 en))
+--- status stops run wrong compiled wrong java wrong check wrong graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+OBJECT-COMPUTER. MY-PC SEGMENT-LIMIT IS 0.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+=== STR-057 WITH DEBUGGING MODE: the lines with D are executed, in a contained program too (HRLHLHPDF203 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+$SET SOURCEFORMAT"FIXED"
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. M.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
+       PROCEDURE DIVISION.
+           DISPLAY "A".
+      D    DISPLAY "DEBUG".
+           CALL "S".
+           STOP RUN.
+       PROGRAM-ID. S.
+       PROCEDURE DIVISION.
+      D    DISPLAY "DEBUG".
+           GOBACK.
+       END PROGRAM S.
+       END PROGRAM M.
+--- out
+A
+DEBUG
+DEBUG
+=== STR-058 without DEBUGGING MODE the lines with D are comments (HRLHLHPDF203 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+$SET SOURCEFORMAT"FIXED"
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. M.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SOURCE-COMPUTER. PC.
+       PROCEDURE DIVISION.
+           DISPLAY "A".
+      D    DISPLAY "DEBUG".
+           CALL "S".
+           STOP RUN.
+       PROGRAM-ID. S.
+       PROCEDURE DIVISION.
+      D    DISPLAY "DEBUG".
+           GOBACK.
+       END PROGRAM S.
+       END PROGRAM M.
+--- out
+A
+=== STR-059 PROGRAM COLLATING SEQUENCE EBCDIC: relations and condition-names (HRLHLHPDF204 (ED 2.1 en); HRLHLHPDF205 (ED 2.1 en))
+--- status 0 run no compiled no java no check no graph yes
+--- not yet not supported: the order of characters of EB, which is EBCDIC
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+OBJECT-COMPUTER. PC PROGRAM COLLATING SEQUENCE IS EB.
+SPECIAL-NAMES.
+ALPHABET EB IS EBCDIC.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X VALUE "A".
+ 88 A-LOW VALUE "a" THRU "Z".
+01 N PIC X VALUE "1".
+01 K PIC 9 VALUE 1.
+PROCEDURE DIVISION.
+IF A < N DISPLAY "T" ELSE DISPLAY "F" END-IF
+IF "a" < "A" DISPLAY "T" ELSE DISPLAY "F" END-IF
+IF A-LOW DISPLAY "T" ELSE DISPLAY "F" END-IF
+IF K < 2 DISPLAY "T" ELSE DISPLAY "F" END-IF
+STOP RUN.
+END PROGRAM M.
+--- out
+T
+T
+T
+T
+=== STR-060 PROGRAM COLLATING SEQUENCE: with SEQUENCE alone (HRLHLHPDF204 (ED 2.1 en))
+--- status 0 run no compiled no java no check no graph yes
+--- not yet not supported: the order of characters of EB, which is EBCDIC
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+OBJECT-COMPUTER. PC SEQUENCE EB.
+SPECIAL-NAMES.
+ALPHABET EB IS EBCDIC.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X VALUE "A".
+ 88 A-LOW VALUE "a" THRU "Z".
+01 N PIC X VALUE "1".
+01 K PIC 9 VALUE 1.
+PROCEDURE DIVISION.
+IF A < N DISPLAY "T" ELSE DISPLAY "F" END-IF
+STOP RUN.
+END PROGRAM M.
+--- out
+T
+=== STR-061 PROGRAM COLLATING SEQUENCE holds in a contained program and not in the next one (HRLHLHPDF204 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+OBJECT-COMPUTER. PC PROGRAM COLLATING SEQUENCE IS EB.
+SPECIAL-NAMES.
+ALPHABET EB IS "a" THRU "z" "A" THRU "Z" "0" THRU "9".
+PROCEDURE DIVISION.
+CALL "S1" CALL "S2"
+STOP RUN.
+PROGRAM-ID. S1.
+PROCEDURE DIVISION.
+IF "A" < "1" DISPLAY "T" ELSE DISPLAY "F" END-IF
+GOBACK.
+END PROGRAM S1.
+END PROGRAM M.
+PROGRAM-ID. S2.
+PROCEDURE DIVISION.
+IF "A" < "1" DISPLAY "T" ELSE DISPLAY "F" END-IF
+GOBACK.
+END PROGRAM S2.
+--- out
+T
+F
+=== STR-062 SORT of a table with the program collating sequence (HRLHLHPDF204 (ED 2.1 en))
+--- status 0 run yes compiled yes java no check no graph yes
+--- not yet not supported in Java: SORT E ASCENDING KEY E
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+OBJECT-COMPUTER. PC PROGRAM COLLATING SEQUENCE IS EB.
+SPECIAL-NAMES.
+ALPHABET EB IS "a" THRU "z" "A" THRU "Z" "0" THRU "9".
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G VALUE "1Aa".
+ 02 E PIC X OCCURS 3 ASCENDING KEY E.
+PROCEDURE DIVISION.
+SORT E ASCENDING KEY E DISPLAY G
+STOP RUN.
+END PROGRAM M.
+--- out
+aA1
+=== STR-063 SORT of a file: the program collating sequence, and one of its own (HRLHLHPDF204 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+OBJECT-COMPUTER. PC PROGRAM COLLATING SEQUENCE IS EB.
+SPECIAL-NAMES. ALPHABET EB IS "a" THRU "z" "A" THRU "Z" "0" THRU "9" ALPHABET AS1 IS STANDARD-1.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL. SELECT F ASSIGN TO "s.tmp".
+DATA DIVISION.
+FILE SECTION.
+SD F.
+01 R PIC X.
+WORKING-STORAGE SECTION.
+01 E PIC X VALUE "N".
+PROCEDURE DIVISION.
+M1 SECTION.
+SORT F ASCENDING KEY R INPUT PROCEDURE INP OUTPUT PROCEDURE OUTP
+SORT F ASCENDING KEY R COLLATING SEQUENCE AS1 INPUT PROCEDURE INP OUTPUT PROCEDURE OUTP
+STOP RUN.
+INP SECTION.
+RELEASE R FROM "A" RELEASE R FROM "1" RELEASE R FROM "a".
+OUTP SECTION.
+MOVE "N" TO E
+PERFORM UNTIL E = "Y" RETURN F AT END MOVE "Y" TO E NOT AT END DISPLAY R END-RETURN END-PERFORM.
+--- out
+a
+A
+1
+1
+A
+a
+=== STR-064 an alphabet which is not defined is refused (HRLHLHPDF204 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+OBJECT-COMPUTER. PC PROGRAM COLLATING SEQUENCE IS NOWHERE.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+NOWHERE is not an ALPHABET
+=== STR-065 ALPHABET STANDARD-1: digits, capitals, small letters (HRLHLHPDF205 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+OBJECT-COMPUTER. PC SEQUENCE AL.
+SPECIAL-NAMES.
+ALPHABET AL IS STANDARD-1.
+PROCEDURE DIVISION.
+IF "1" < "A" DISPLAY "T" ELSE DISPLAY "F" END-IF
+IF "A" < "a" DISPLAY "T" ELSE DISPLAY "F" END-IF
+STOP RUN.
+END PROGRAM M.
+--- out
+T
+T
+=== STR-066 ALPHABET STANDARD-2: digits, capitals, small letters (HRLHLHPDF205 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+OBJECT-COMPUTER. PC SEQUENCE AL.
+SPECIAL-NAMES.
+ALPHABET AL IS STANDARD-2.
+PROCEDURE DIVISION.
+IF "1" < "A" DISPLAY "T" ELSE DISPLAY "F" END-IF
+IF "A" < "a" DISPLAY "T" ELSE DISPLAY "F" END-IF
+STOP RUN.
+END PROGRAM M.
+--- out
+T
+T
+=== STR-067 ALPHABET NATIVE: digits, capitals, small letters (HRLHLHPDF205 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+OBJECT-COMPUTER. PC SEQUENCE AL.
+SPECIAL-NAMES.
+ALPHABET AL IS NATIVE.
+PROCEDURE DIVISION.
+IF "1" < "A" DISPLAY "T" ELSE DISPLAY "F" END-IF
+IF "A" < "a" DISPLAY "T" ELSE DISPLAY "F" END-IF
+STOP RUN.
+END PROGRAM M.
+--- out
+T
+T
+=== STR-068 ALPHABET ASCII: digits, capitals, small letters (HRLHLHPDF205 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+OBJECT-COMPUTER. PC SEQUENCE AL.
+SPECIAL-NAMES.
+ALPHABET AL IS ASCII.
+PROCEDURE DIVISION.
+IF "1" < "A" DISPLAY "T" ELSE DISPLAY "F" END-IF
+IF "A" < "a" DISPLAY "T" ELSE DISPLAY "F" END-IF
+STOP RUN.
+END PROGRAM M.
+--- out
+T
+T
+=== STR-069 ALPHABET of a literal of several characters: each takes the next position (HRLHLHPDF205 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+OBJECT-COMPUTER. PC SEQUENCE AL.
+SPECIAL-NAMES.
+ALPHABET AL IS "CBA".
+PROCEDURE DIVISION.
+IF "C" < "B" DISPLAY "T" ELSE DISPLAY "F" END-IF
+IF "B" < "A" DISPLAY "T" ELSE DISPLAY "F" END-IF
+IF "A" < "0" DISPLAY "T" ELSE DISPLAY "F" END-IF
+IF "0" < "1" DISPLAY "T" ELSE DISPLAY "F" END-IF
+IF "D" > "A" DISPLAY "T" ELSE DISPLAY "F" END-IF
+STOP RUN.
+END PROGRAM M.
+--- out
+T
+T
+T
+T
+T
+=== STR-070 ALPHABET of several literals (HRLHLHPDF205 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+OBJECT-COMPUTER. PC SEQUENCE AL.
+SPECIAL-NAMES.
+ALPHABET AL IS "Z" "1" "A".
+PROCEDURE DIVISION.
+IF "Z" < "1" DISPLAY "T" ELSE DISPLAY "F" END-IF
+IF "1" < "A" DISPLAY "T" ELSE DISPLAY "F" END-IF
+IF "A" < SPACE DISPLAY "T" ELSE DISPLAY "F" END-IF
+STOP RUN.
+END PROGRAM M.
+--- out
+T
+T
+T
+=== STR-071 ALPHABET with THROUGH, upwards and downwards with THRU (HRLHLHPDF205 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+OBJECT-COMPUTER. PC SEQUENCE AL.
+SPECIAL-NAMES.
+ALPHABET AL IS "A" THROUGH "Z" "9" THRU "0".
+PROCEDURE DIVISION.
+IF "C" < "9" DISPLAY "T" ELSE DISPLAY "F" END-IF
+IF "9" < "8" DISPLAY "T" ELSE DISPLAY "F" END-IF
+IF "1" < "0" DISPLAY "T" ELSE DISPLAY "F" END-IF
+IF "A" < "B" DISPLAY "T" ELSE DISPLAY "F" END-IF
+IF "0" < "a" DISPLAY "T" ELSE DISPLAY "F" END-IF
+STOP RUN.
+END PROGRAM M.
+--- out
+T
+T
+T
+T
+T
+=== STR-072 ALPHABET with ALSO: characters of one position are equal (HRLHLHPDF205 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+OBJECT-COMPUTER. PC SEQUENCE AL.
+SPECIAL-NAMES.
+ALPHABET AL IS "A" ALSO "a" ALSO "0" "B" ALSO "b".
+PROCEDURE DIVISION.
+IF "A" = "a" DISPLAY "T" ELSE DISPLAY "F" END-IF
+IF "a" = "0" DISPLAY "T" ELSE DISPLAY "F" END-IF
+IF "A" < "B" DISPLAY "T" ELSE DISPLAY "F" END-IF
+IF "B" = "b" DISPLAY "T" ELSE DISPLAY "F" END-IF
+IF "b" < "C" DISPLAY "T" ELSE DISPLAY "F" END-IF
+STOP RUN.
+END PROGRAM M.
+--- out
+T
+T
+T
+T
+T
+=== STR-073 ALPHABET of ordinal numbers: 66 is A (HRLHLHPDF205 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+OBJECT-COMPUTER. PC SEQUENCE AL.
+SPECIAL-NAMES.
+ALPHABET AL IS 67 66.
+PROCEDURE DIVISION.
+IF "B" < "A" DISPLAY "T" ELSE DISPLAY "F" END-IF
+IF "A" < "0" DISPLAY "T" ELSE DISPLAY "F" END-IF
+IF "C" > "A" DISPLAY "T" ELSE DISPLAY "F" END-IF
+STOP RUN.
+END PROGRAM M.
+--- out
+T
+T
+T
+=== STR-074 ALPHABET: LOW-VALUE is the first character, HIGH-VALUE the last (HRLHLHPDF205 (ED 2.1 en); HRLHLHCLANU014F004 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+OBJECT-COMPUTER. PC SEQUENCE AL.
+SPECIAL-NAMES.
+ALPHABET AL IS "B" X"00" THRU "@" "C" THRU X"FF" "A".
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC XX.
+PROCEDURE DIVISION.
+MOVE LOW-VALUE TO X DISPLAY X MOVE HIGH-VALUES TO X DISPLAY X
+STOP RUN.
+END PROGRAM M.
+--- out
+BB
+AA
+=== STR-075 ALPHABET: of characters which share the last position the last one is HIGH-VALUE, of the first the first LOW-VALUE (HRLHLHPDF205 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+OBJECT-COMPUTER. PC SEQUENCE AL.
+SPECIAL-NAMES.
+ALPHABET AL IS "B" ALSO "D" X"00" THRU "@" "E" THRU X"FF" "A" ALSO "C".
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC X.
+PROCEDURE DIVISION.
+MOVE LOW-VALUE TO X DISPLAY X MOVE HIGH-VALUE TO X DISPLAY X
+STOP RUN.
+END PROGRAM M.
+--- out
+B
+C
+=== STR-076 ALPHABET with HIGH-VALUE and LOW-VALUE: those of the native sequence (HRLHLHPDF205 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+OBJECT-COMPUTER. PC SEQUENCE AL.
+SPECIAL-NAMES.
+ALPHABET AL IS HIGH-VALUE "A" LOW-VALUE.
+PROCEDURE DIVISION.
+IF X"FF" < "A" DISPLAY "T" ELSE DISPLAY "F" END-IF
+IF "A" < X"00" DISPLAY "T" ELSE DISPLAY "F" END-IF
+IF X"00" < "B" DISPLAY "T" ELSE DISPLAY "F" END-IF
+STOP RUN.
+END PROGRAM M.
+--- out
+T
+T
+T
+=== STR-077 ALPHABET with a character twice is refused (HRLHLHPDF205 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+OBJECT-COMPUTER. PC SEQUENCE AL.
+SPECIAL-NAMES.
+ALPHABET AL IS "ABA".
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+the character A is there twice
+=== STR-078 ALPHABET with a character in a range and alone is refused (HRLHLHPDF205 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+OBJECT-COMPUTER. PC SEQUENCE AL.
+SPECIAL-NAMES.
+ALPHABET AL IS "A" THRU "Z" "M".
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+the character M is there twice
+=== STR-079 ALPHABET with the number 0 is refused (HRLHLHPDF205 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+OBJECT-COMPUTER. PC SEQUENCE AL.
+SPECIAL-NAMES.
+ALPHABET AL IS 0 5.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+there is no character with the number 0
+=== STR-080 ALPHABET with the number 257 is refused (HRLHLHPDF205 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+OBJECT-COMPUTER. PC SEQUENCE AL.
+SPECIAL-NAMES.
+ALPHABET AL IS 257.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+there is no character with the number 257
+=== STR-081 ALPHABET with two characters at THROUGH is refused (HRLHLHPDF205 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+OBJECT-COMPUTER. PC SEQUENCE AL.
+SPECIAL-NAMES.
+ALPHABET AL IS "AB" THRU "Z".
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+there can only be one character before and after THROUGH
+=== STR-082 ALPHABET with two characters at ALSO is refused (HRLHLHPDF205 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+OBJECT-COMPUTER. PC SEQUENCE AL.
+SPECIAL-NAMES.
+ALPHABET AL IS "A" ALSO "ab".
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+there can only be one character after ALSO
+=== STR-083 ALPHABET with a decimal number is refused (HRLHLHPDF205 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+OBJECT-COMPUTER. PC SEQUENCE AL.
+SPECIAL-NAMES.
+ALPHABET AL IS 1.5.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+there is no character with the number 1.5
+=== STR-084 SWITCH-0 to SWITCH-8: off at the start, each set for itself (HRLHLHPDF205 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+SPECIAL-NAMES.
+SWITCH-0 IS SW0 ON STATUS IS ON0 OFF STATUS IS OFF0
+SWITCH-1 IS SW1 ON STATUS IS ON1 OFF STATUS IS OFF1
+SWITCH-2 IS SW2 ON STATUS IS ON2 OFF STATUS IS OFF2
+SWITCH-3 IS SW3 ON STATUS IS ON3 OFF STATUS IS OFF3
+SWITCH-4 IS SW4 ON STATUS IS ON4 OFF STATUS IS OFF4
+SWITCH-5 IS SW5 ON STATUS IS ON5 OFF STATUS IS OFF5
+SWITCH-6 IS SW6 ON STATUS IS ON6 OFF STATUS IS OFF6
+SWITCH-7 IS SW7 ON STATUS IS ON7 OFF STATUS IS OFF7
+SWITCH-8 IS SW8 ON STATUS IS ON8 OFF STATUS IS OFF8.
+PROCEDURE DIVISION.
+SET SW0 SW8 TO ON SET SW3 TO ON SET SW8 TO OFF
+IF ON0 DISPLAY "0 ON" ELSE IF OFF0 DISPLAY "0 OFF" END-IF END-IF
+IF ON1 DISPLAY "1 ON" ELSE IF OFF1 DISPLAY "1 OFF" END-IF END-IF
+IF ON2 DISPLAY "2 ON" ELSE IF OFF2 DISPLAY "2 OFF" END-IF END-IF
+IF ON3 DISPLAY "3 ON" ELSE IF OFF3 DISPLAY "3 OFF" END-IF END-IF
+IF ON4 DISPLAY "4 ON" ELSE IF OFF4 DISPLAY "4 OFF" END-IF END-IF
+IF ON5 DISPLAY "5 ON" ELSE IF OFF5 DISPLAY "5 OFF" END-IF END-IF
+IF ON6 DISPLAY "6 ON" ELSE IF OFF6 DISPLAY "6 OFF" END-IF END-IF
+IF ON7 DISPLAY "7 ON" ELSE IF OFF7 DISPLAY "7 OFF" END-IF END-IF
+IF ON8 DISPLAY "8 ON" ELSE IF OFF8 DISPLAY "8 OFF" END-IF END-IF
+STOP RUN.
+END PROGRAM M.
+--- out
+0 ON
+1 OFF
+2 OFF
+3 ON
+4 OFF
+5 OFF
+6 OFF
+7 OFF
+8 OFF
+=== STR-085 a switch with OFF before ON (HRLHLHPDF205 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+SPECIAL-NAMES.
+SWITCH-1 IS SW OFF STATUS IS A-OFF ON STATUS IS A-ON.
+PROCEDURE DIVISION.
+IF A-ON DISPLAY "T" ELSE DISPLAY "F" END-IF
+IF A-OFF DISPLAY "T" ELSE DISPLAY "F" END-IF
+SET SW TO ON
+IF A-ON DISPLAY "T" ELSE DISPLAY "F" END-IF
+IF A-OFF DISPLAY "T" ELSE DISPLAY "F" END-IF
+STOP RUN.
+END PROGRAM M.
+--- out
+F
+T
+T
+F
+=== STR-086 UPSI-0 and UPSI-7 with condition-names (HRLHLHPDF205 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+SPECIAL-NAMES.
+UPSI-0 IS U0 ON STATUS IS ON0 UPSI-7 IS U7 ON STATUS IS ON7.
+PROCEDURE DIVISION.
+SET U0 TO ON
+IF ON0 DISPLAY "T" ELSE DISPLAY "F" END-IF
+IF ON7 DISPLAY "T" ELSE DISPLAY "F" END-IF
+STOP RUN.
+END PROGRAM M.
+--- out
+T
+F
+=== STR-087 a switch with one condition-name, ON or OFF (HRLHLHPDF205 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+SPECIAL-NAMES.
+SWITCH-1 IS S1 ON STATUS IS A-ON SWITCH-2 IS S2 OFF STATUS IS B-OFF.
+PROCEDURE DIVISION.
+IF A-ON DISPLAY "T" ELSE DISPLAY "F" END-IF
+IF B-OFF DISPLAY "T" ELSE DISPLAY "F" END-IF
+STOP RUN.
+END PROGRAM M.
+--- out
+F
+T
+=== STR-088 each program has switches of its own, SWITCH-TYPE"1", the default (HRCDRHCDIR6V (ED 10.0 ja))
+--- status 0 run yes compiled no java no check no graph yes
+--- not yet (compiled) not supported when compiling: SET of a switch where each program has switches of its own (SWITCH-TYPE"1" of Micro Focus) and the
+--- not yet (java) not supported in Java: SET of a switch where each program has switches of its own (SWITCH-TYPE"1" of Micro Focus) and the run has
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+SPECIAL-NAMES.
+SWITCH-1 IS SW ON STATUS IS A-ON.
+PROCEDURE DIVISION.
+SET SW TO ON CALL "S"
+IF A-ON DISPLAY "T" ELSE DISPLAY "F" END-IF
+STOP RUN.
+END PROGRAM M.
+PROGRAM-ID. S.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+SPECIAL-NAMES. SWITCH-1 IS X1 ON STATUS IS B-ON.
+PROCEDURE DIVISION.
+IF B-ON DISPLAY "T" ELSE DISPLAY "F" END-IF
+GOBACK.
+END PROGRAM S.
+--- out
+F
+T
+=== STR-089 a mnemonic-name of a switch in DISPLAY UPON is refused (HRLHLHPDF205 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+SPECIAL-NAMES.
+SWITCH-1 IS SW ON STATUS IS A-ON.
+PROCEDURE DIVISION.
+DISPLAY "RAN" UPON SW
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+not supported: UPON SW
+=== STR-090 a condition-name of SYSOUT is refused (HRLHLHPDF205 (ED 2.1 en))
+--- status stops run wrong compiled wrong java wrong check wrong graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+SPECIAL-NAMES.
+SYSOUT IS SO ON STATUS IS A-ON.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+=== STR-091 a mnemonic-name of SYSOUT (HRLHLHPDF205 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+SPECIAL-NAMES.
+SYSOUT IS SO.
+PROCEDURE DIVISION.
+DISPLAY "A" UPON SO
+STOP RUN.
+END PROGRAM M.
+--- out
+A
+=== STR-092 a function-name in the place of a mnemonic-name (HRLHLHPDF205 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+DISPLAY "A" UPON SYSOUT DISPLAY "B" UPON CONSOLE
+STOP RUN.
+END PROGRAM M.
+--- out
+A
+B
+=== STR-093 SYMBOLIC CHARACTERS: 66 is A, and it fills an item (HRLHLHPDF205 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+SPECIAL-NAMES.
+SYMBOLIC CHARACTERS CH-A IS 66.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC X(3).
+PROCEDURE DIVISION.
+MOVE CH-A TO X DISPLAY X
+IF X = ALL CH-A DISPLAY "T" ELSE DISPLAY "F" END-IF
+STOP RUN.
+END PROGRAM M.
+--- out
+AAA
+T
+=== STR-094 SYMBOLIC CHARACTER, several names with ARE, and two groups (HRLHLHPDF205 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+SPECIAL-NAMES.
+SYMBOLIC CHARACTER CB CC ARE 67 68 CD CE 69 70.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC X(4).
+PROCEDURE DIVISION.
+MOVE CB TO X(1:1) MOVE CC TO X(2:1) MOVE CD TO X(3:1) MOVE CE TO X(4:1) DISPLAY X
+STOP RUN.
+END PROGRAM M.
+--- out
+BCDE
+=== STR-095 SYMBOLIC CHARACTERS IN an alphabet: 194 of EBCDIC is A (HRLHLHPDF205 (ED 2.1 en))
+--- status 0 run no compiled no java no check no graph yes
+--- not yet not supported: the order of characters of EB, which is EBCDIC
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+SPECIAL-NAMES.
+ALPHABET EB IS EBCDIC SYMBOLIC CHARACTERS CH-A IS 194 IN EB.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC X.
+PROCEDURE DIVISION.
+MOVE CH-A TO X DISPLAY X
+STOP RUN.
+END PROGRAM M.
+--- out
+A
+=== STR-096 two SYMBOLIC clauses (HRLHLHPDF205 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+SPECIAL-NAMES.
+SYMBOLIC CB IS 67 SYMBOLIC CC IS 68.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC X(2).
+PROCEDURE DIVISION.
+MOVE CB TO X(1:1) MOVE CC TO X(2:1) DISPLAY X
+STOP RUN.
+END PROGRAM M.
+--- out
+BC
+=== STR-097 SYMBOLIC CHARACTERS with more names than numbers is refused (HRLHLHPDF205 (ED 2.1 en))
+--- status stops run wrong compiled wrong java wrong check wrong graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+SPECIAL-NAMES.
+SYMBOLIC CHARACTERS CB CC ARE 67.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+=== STR-098 a symbolic-character twice in one clause is refused (HRLHLHPDF205 (ED 2.1 en))
+--- status stops run wrong compiled wrong java wrong check wrong graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+SPECIAL-NAMES.
+SYMBOLIC CHARACTERS CB CB ARE 67 68.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+=== STR-099 SYMBOLIC CHARACTERS with the number 257 is refused (HRLHLHPDF205 (ED 2.1 en))
+--- status stops run wrong compiled wrong java wrong check wrong graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+SPECIAL-NAMES.
+SYMBOLIC CHARACTERS CB IS 257.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+=== STR-100 SYMBOLIC CHARACTERS with the number 0 is refused (HRLHLHPDF205 (ED 2.1 en))
+--- status stops run wrong compiled wrong java wrong check wrong graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+SPECIAL-NAMES.
+SYMBOLIC CHARACTERS CB IS 0.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+=== STR-101 SYMBOLIC CHARACTERS IN a name which is no alphabet is refused (HRLHLHPDF205 (ED 2.1 en))
+--- status stops run wrong compiled wrong java wrong check wrong graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+SPECIAL-NAMES.
+SYMBOLIC CHARACTERS CB IS 67 IN NOWHERE.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+=== STR-102 a symbolic-character as a literal of ALPHABET is refused (HRLHLHPDF205 (ED 2.1 en))
+--- status stops run wrong compiled wrong java wrong check wrong graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+SPECIAL-NAMES.
+SYMBOLIC CHARACTERS CB IS 67 ALPHABET AL IS CB.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+=== STR-103 CLASS: characters of a literal, all of the item have to be in it (HRLHLHPDF205 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+SPECIAL-NAMES.
+CLASS VOWEL IS "AEIOU".
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X(3) VALUE "AEA".
+01 B PIC X(3) VALUE "AXE".
+PROCEDURE DIVISION.
+IF A IS VOWEL DISPLAY "T" ELSE DISPLAY "F" END-IF
+IF B IS VOWEL DISPLAY "T" ELSE DISPLAY "F" END-IF
+IF B IS NOT VOWEL DISPLAY "T" ELSE DISPLAY "F" END-IF
+STOP RUN.
+END PROGRAM M.
+--- out
+T
+F
+T
+=== STR-104 CLASS with THROUGH, and downwards with THRU, and several literals (HRLHLHPDF205 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+SPECIAL-NAMES.
+CLASS HEX IS "0" THROUGH "9" "A" THRU "F" CLASS LOW "z" THRU "a".
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X(3) VALUE "0F9".
+01 B PIC X(3) VALUE "0G9".
+PROCEDURE DIVISION.
+IF A IS HEX DISPLAY "T" ELSE DISPLAY "F" END-IF
+IF B IS HEX DISPLAY "T" ELSE DISPLAY "F" END-IF
+IF A IS LOW DISPLAY "T" ELSE DISPLAY "F" END-IF
+STOP RUN.
+END PROGRAM M.
+--- out
+T
+F
+F
+=== STR-105 CLASS with a range downwards holds the same characters (HRLHLHPDF205 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+SPECIAL-NAMES.
+CLASS LOW "z" THRU "a".
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X(3) VALUE "azm".
+01 B PIC X(3) VALUE "aZm".
+PROCEDURE DIVISION.
+IF A IS LOW DISPLAY "T" ELSE DISPLAY "F" END-IF
+IF B IS LOW DISPLAY "T" ELSE DISPLAY "F" END-IF
+STOP RUN.
+END PROGRAM M.
+--- out
+T
+F
+=== STR-106 CLASS with ordinal numbers: 66 THRU 68 is A to C (HRLHLHPDF205 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+SPECIAL-NAMES.
+CLASS ABC IS 66 THRU 68.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X(3) VALUE "CAB".
+01 B PIC X(3) VALUE "CAD".
+PROCEDURE DIVISION.
+IF A IS ABC DISPLAY "T" ELSE DISPLAY "F" END-IF
+IF B IS ABC DISPLAY "T" ELSE DISPLAY "F" END-IF
+STOP RUN.
+END PROGRAM M.
+--- out
+T
+F
+=== STR-107 CLASS with a symbolic-character is refused (HRLHLHPDF205 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+SPECIAL-NAMES.
+SYMBOLIC CB IS 67 CLASS ABC IS CB.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+CLASS ABC IS CB. is not known in SPECIAL-NAMES: the grammar skips
+=== STR-108 CLASS with the number 257 is refused (HRLHLHPDF205 (ED 2.1 en))
+--- status stops run wrong compiled wrong java wrong check wrong graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+SPECIAL-NAMES.
+CLASS ABC IS 257.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+=== STR-109 CURRENCY SIGN of one character (HRLHLHPDF205 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+SPECIAL-NAMES.
+CURRENCY SIGN IS "F".
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC FFF9.99.
+01 N PIC 99V99.
+PROCEDURE DIVISION.
+MOVE 12.5 TO A DISPLAY A MOVE A TO N DISPLAY N
+STOP RUN.
+END PROGRAM M.
+--- out
+ F12.50
+1250
+=== STR-110 CURRENCY SIGN with a string and PICTURE SYMBOL: the item has the length of the string (HRLHLHPDF205 (ED 2.1 en))
+--- status 0 run yes compiled yes java no check no graph yes
+--- not yet not supported in Java: a currency sign which is not its symbol in upper case
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+SPECIAL-NAMES.
+CURRENCY SIGN IS "EUR" WITH PICTURE SYMBOL "U".
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC U9.99.
+01 L PIC 99.
+PROCEDURE DIVISION.
+MOVE 5 TO A DISPLAY A
+MOVE LENGTH OF A TO L DISPLAY L
+STOP RUN.
+END PROGRAM M.
+--- out
+EUR5.00
+07
+--- items
+data:M/A=7
+=== STR-111 CURRENCY SIGN with a string: the value back from the edited item (HRLHLHPDF205 (ED 2.1 en))
+--- status 0 run yes compiled yes java no check no graph yes
+--- not yet not supported in Java: a currency sign which is not its symbol in upper case
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+SPECIAL-NAMES.
+CURRENCY SIGN IS "EUR" WITH PICTURE SYMBOL "U".
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC U9.99.
+01 N PIC 99V99.
+PROCEDURE DIVISION.
+MOVE 5.25 TO A MOVE A TO N DISPLAY N
+STOP RUN.
+END PROGRAM M.
+--- out
+0525
+=== STR-112 two currency strings, each with its symbol (HRLHLHPDF205 (ED 2.1 en))
+--- status 0 run yes compiled yes java no check no graph yes
+--- not yet not supported in Java: a currency sign which is not its symbol in upper case
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+SPECIAL-NAMES.
+CURRENCY "EUR" PICTURE SYMBOL "U" CURRENCY "JPY" PICTURE SYMBOL "Y".
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC U9.
+01 B PIC Y9.
+PROCEDURE DIVISION.
+MOVE 5 TO A B DISPLAY A DISPLAY B
+STOP RUN.
+END PROGRAM M.
+--- out
+EUR5
+JPY5
+--- items
+data:M/A=4 data:M/B=4
+=== STR-113 CURRENCY SIGN with a digit is refused (HRLHLHPDF205 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+SPECIAL-NAMES.
+CURRENCY SIGN IS "5".
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+"5" cannot be the currency sign, as '5' cannot be one, by
+=== STR-114 CURRENCY SIGN with a plus sign is refused (HRLHLHPDF205 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+SPECIAL-NAMES.
+CURRENCY SIGN IS "+".
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+"+" cannot be the currency sign, as '+' cannot be one, by
+=== STR-115 CURRENCY SIGN with the letter A is refused (HRLHLHPDF205 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+SPECIAL-NAMES.
+CURRENCY SIGN IS "A".
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+"A" cannot be the currency sign, as 'A' cannot be one, by
+=== STR-116 CURRENCY SIGN with two characters without PICTURE SYMBOL is refused (HRLHLHPDF205 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+SPECIAL-NAMES.
+CURRENCY SIGN IS "FF".
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+"FF" cannot be the currency sign, as it must be one character
+=== STR-117 CURRENCY SIGN with the letter E is refused (HRLHLHPDF205 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+SPECIAL-NAMES.
+CURRENCY SIGN IS "E".
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+"E" cannot be the currency sign, as 'E' cannot be one, by
+=== STR-118 CURRENCY SIGN with a figurative constant is refused (HRLHLHPDF205 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+SPECIAL-NAMES.
+CURRENCY SIGN IS ZERO.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+ZERO cannot be the currency sign, as it is not an alphanumeric
+=== STR-119 PICTURE SYMBOL with a digit is refused (HRLHLHPDF205 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+SPECIAL-NAMES.
+CURRENCY SIGN IS "EUR" PICTURE SYMBOL "9".
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+"9" cannot be a currency symbol, as '9' cannot be one, by
+=== STR-120 PICTURE SYMBOL with the letter G is refused (HRLHLHPDF205 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+SPECIAL-NAMES.
+CURRENCY SIGN IS "EUR" PICTURE SYMBOL "G".
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+"G" cannot be a currency symbol, as 'G' cannot be one, by
+=== STR-121 PICTURE SYMBOL with two characters is refused (HRLHLHPDF205 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+SPECIAL-NAMES.
+CURRENCY SIGN IS "EUR" PICTURE SYMBOL "XY".
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+"XY" cannot be a currency symbol, as it must be one character
+=== STR-122 one PICTURE SYMBOL for two currency strings is refused (HRLHLHPDF205 (ED 2.1 en))
+--- status stops run wrong compiled wrong java no check wrong graph n/a
+--- not yet not supported in Java: a currency sign which is not its symbol in upper case
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+SPECIAL-NAMES.
+CURRENCY "EUR" PICTURE SYMBOL "U" CURRENCY "USD" PICTURE SYMBOL "U".
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+one PICTURE SYMBOL for two currency strings
+=== STR-123 DECIMAL-POINT IS COMMA: pictures and literals (HRLHLHPDF205 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+SPECIAL-NAMES.
+DECIMAL-POINT IS COMMA.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC Z.ZZ9,99.
+PROCEDURE DIVISION.
+MOVE 1234,5 TO A DISPLAY A
+STOP RUN.
+END PROGRAM M.
+--- out
+1.234,50
+=== STR-124 NUMERIC SIGN IS TRAILING SEPARATE (HRLHLHPDF205 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+SPECIAL-NAMES.
+NUMERIC SIGN IS TRAILING SEPARATE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC S9(3).
+01 X REDEFINES A PIC X(4).
+01 L PIC 9.
+PROCEDURE DIVISION.
+MOVE -12 TO A MOVE LENGTH OF A TO L DISPLAY L
+DISPLAY X
+STOP RUN.
+END PROGRAM M.
+--- out
+4
+012-
+--- items
+data:M/A=4
+=== STR-125 NUMERIC SIGN IS LEADING SEPARATE CHARACTER (HRLHLHPDF205 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+SPECIAL-NAMES.
+NUMERIC SIGN IS LEADING SEPARATE CHARACTER.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC S9(3).
+01 X REDEFINES A PIC X(4).
+01 L PIC 9.
+PROCEDURE DIVISION.
+MOVE -12 TO A MOVE LENGTH OF A TO L DISPLAY L
+DISPLAY X
+STOP RUN.
+END PROGRAM M.
+--- out
+4
+-012
+--- items
+data:M/A=4
+=== STR-126 NUMERIC SIGN: an item with a SIGN of its own keeps that (HRLHLHPDF205 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+SPECIAL-NAMES.
+NUMERIC SIGN IS TRAILING SEPARATE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC S9(3) SIGN LEADING SEPARATE.
+01 X REDEFINES A PIC X(4).
+PROCEDURE DIVISION.
+MOVE -12 TO A DISPLAY X
+STOP RUN.
+END PROGRAM M.
+--- out
+-012
+=== STR-127 CALL-CONVENTION 0: a call with the mnemonic-name (HRLHLHPDF205 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+SPECIAL-NAMES.
+CALL-CONVENTION 0 IS COB.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC 9 VALUE 1.
+PROCEDURE DIVISION.
+CALL COB "S" USING A DISPLAY A
+STOP RUN.
+END PROGRAM M.
+PROGRAM-ID. S.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC 9.
+PROCEDURE DIVISION USING P.
+ADD 1 TO P
+GOBACK.
+END PROGRAM S.
+--- out
+2
+=== STR-128 CALL-CONVENTION 65536 is refused (HRLHLHPDF205 (ED 2.1 en))
+--- status stops run wrong compiled wrong java wrong check wrong graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+SPECIAL-NAMES.
+CALL-CONVENTION 65536 IS COB.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+=== STR-129 CURSOR and CRT STATUS with qualified items (HRLHLHPDF205 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+SPECIAL-NAMES.
+CURSOR IS C OF G CRT STATUS IS K IN H.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G.
+ 02 C PIC 9(4).
+01 H.
+ 02 K PIC X(3).
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+RAN
+=== STR-130 CRT STATUS with an item of two bytes is refused (HRLHLHPDF205 (ED 2.1 en))
+--- status stops run wrong compiled wrong java wrong check wrong graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+SPECIAL-NAMES.
+CRT STATUS IS K.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K PIC X(2).
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+=== STR-131 CURSOR with an item of five bytes is refused (HRLHLHPDF205 (ED 2.1 en))
+--- status stops run wrong compiled wrong java wrong check wrong graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+SPECIAL-NAMES.
+CURSOR IS C.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 C PIC 9(5).
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+=== STR-132 CONSOLE IS CRT: DISPLAY UPON CONSOLE is not one of the screen (HRLHLHPDF205 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+SPECIAL-NAMES.
+CONSOLE IS CRT.
+PROCEDURE DIVISION.
+DISPLAY "A" UPON CONSOLE
+STOP RUN.
+END PROGRAM M.
+--- out
+A
+=== STR-133 clauses of SPECIAL-NAMES in any order (HRLHLHPDF205 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+SPECIAL-NAMES.
+DECIMAL-POINT IS COMMA SYMBOLIC CH-A IS 66 CLASS VOWEL "AEIOU" SWITCH-1 IS SW ON STATUS IS S-ON ALPHABET AL IS NATIVE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X VALUE "A".
+PROCEDURE DIVISION.
+IF A IS VOWEL DISPLAY "T" ELSE DISPLAY "F" END-IF
+IF A = CH-A DISPLAY "T" ELSE DISPLAY "F" END-IF
+IF S-ON DISPLAY "T" ELSE DISPLAY "F" END-IF
+STOP RUN.
+END PROGRAM M.
+--- out
+T
+T
+F
+=== STR-134 names of SPECIAL-NAMES are used in a contained program (HRLHLHPDF205 (ED 2.1 en); HRLHLHCLANU007 (ED 2.1 en))
+--- status 0 run yes compiled no java no check no graph yes
+--- not yet (compiled) not supported when compiling: SET of a switch where each program has switches of its own (SWITCH-TYPE"1" of Micro Focus) and the
+--- not yet (java) not supported in Java: SET of a switch where each program has switches of its own (SWITCH-TYPE"1" of Micro Focus) and the run has
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+SPECIAL-NAMES.
+SYSOUT IS SO SWITCH-1 IS SW ON STATUS IS S-ON SYMBOLIC CH-A IS 66 CLASS VOWEL "AEIOU" CURRENCY "F" DECIMAL-POINT IS COMMA.
+PROCEDURE DIVISION.
+CALL "S"
+STOP RUN.
+PROGRAM-ID. S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X.
+01 E PIC F9,9.
+PROCEDURE DIVISION.
+SET SW TO ON MOVE CH-A TO A DISPLAY A UPON SO MOVE 1,5 TO E DISPLAY E
+IF S-ON DISPLAY "T" ELSE DISPLAY "F" END-IF
+IF A IS VOWEL DISPLAY "T" ELSE DISPLAY "F" END-IF
+GOBACK.
+END PROGRAM S.
+END PROGRAM M.
+--- out
+A
+F1,5
+T
+T
+=== STR-135 names of SPECIAL-NAMES are not known in the next program (HRLHLHCLANU007 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+SPECIAL-NAMES.
+CLASS VOWEL "AEIOU".
+PROCEDURE DIVISION.
+CALL "S"
+STOP RUN.
+END PROGRAM M.
+PROGRAM-ID. S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X VALUE "A".
+PROCEDURE DIVISION.
+IF A IS VOWEL DISPLAY "T" ELSE DISPLAY "F" END-IF
+GOBACK.
+END PROGRAM S.
+--- out
+--- told
+VOWEL is not defined
+=== STR-136 a Configuration Section in a contained program is refused (HRLHLHPDF202 (ED 2.1 en))
+--- status stops run wrong compiled wrong java wrong check wrong graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+PROGRAM-ID. S.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+SPECIAL-NAMES. DECIMAL-POINT IS COMMA.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+GOBACK.
+END PROGRAM S.
+END PROGRAM M.
+--- out
+=== STR-137 REPOSITORY without an entry, and with the intrinsic functions (HRLHLHPDF202 (ED 2.1 en); HRLHLHPDF206 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+REPOSITORY.
+PROCEDURE DIVISION.
+CALL "S"
+STOP RUN.
+END PROGRAM M.
+PROGRAM-ID. S.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+REPOSITORY. FUNCTION ALL INTRINSIC.
+PROCEDURE DIVISION.
+DISPLAY UPPER-CASE("a")
+GOBACK.
+END PROGRAM S.
+--- out
+A
+=== STR-138 REPOSITORY with two entries (HRLHLHPDF202 (ED 2.1 en); HRLHLHPDF206 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+REPOSITORY.
+FUNCTION UPPER-CASE INTRINSIC
+FUNCTION LOWER-CASE INTRINSIC.
+PROCEDURE DIVISION.
+DISPLAY UPPER-CASE("a") LOWER-CASE("B")
+STOP RUN.
+END PROGRAM M.
+--- out
+Ab
+=== STR-139 a name with OF and with IN (HRLHLHCLANU045F001 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G1.
+ 02 A PIC X VALUE "1".
+  88 IS-ONE VALUE "1".
+ 02 H.
+  03 B PIC X VALUE "2".
+01 G2.
+ 02 A PIC X VALUE "3".
+  88 IS-ONE VALUE "1".
+ 02 H.
+  03 B PIC X VALUE "4".
+PROCEDURE DIVISION.
+DISPLAY A OF G1 A IN G2
+STOP RUN.
+END PROGRAM M.
+--- out
+13
+--- items
+data:M/G1.A=1 data:M/G2.A=1
+=== STR-140 a name with two qualifiers, and with the higher one alone (HRLHLHCLANU045F001 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G1.
+ 02 A PIC X VALUE "1".
+  88 IS-ONE VALUE "1".
+ 02 H.
+  03 B PIC X VALUE "2".
+01 G2.
+ 02 A PIC X VALUE "3".
+  88 IS-ONE VALUE "1".
+ 02 H.
+  03 B PIC X VALUE "4".
+PROCEDURE DIVISION.
+DISPLAY B OF H OF G1 B IN G2 B OF H IN G2
+STOP RUN.
+END PROGRAM M.
+--- out
+244
+--- items
+data:M/G1.H.B=1
+=== STR-141 a condition-name with its variable and with the group (HRLHLHCLANU045F001 (ED 2.1 en); HRLHLHCLANU045F007 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G1.
+ 02 A PIC X VALUE "1".
+  88 IS-ONE VALUE "1".
+ 02 H.
+  03 B PIC X VALUE "2".
+01 G2.
+ 02 A PIC X VALUE "3".
+  88 IS-ONE VALUE "1".
+ 02 H.
+  03 B PIC X VALUE "4".
+PROCEDURE DIVISION.
+IF IS-ONE OF A OF G1 DISPLAY "T" ELSE DISPLAY "F" END-IF
+IF IS-ONE OF G2 DISPLAY "T" ELSE DISPLAY "F" END-IF
+IF IS-ONE IN A IN G2 DISPLAY "T" ELSE DISPLAY "F" END-IF
+STOP RUN.
+END PROGRAM M.
+--- out
+T
+F
+F
+=== STR-142 a condition-name with subscripts (HRLHLHCLANU045F001 (ED 2.1 en); HRLHLHCLANU045F007 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G VALUE "YNNY".
+ 02 L OCCURS 2.
+  03 F PIC X OCCURS 2.
+   88 YES VALUE "Y".
+PROCEDURE DIVISION.
+IF YES(1, 1) DISPLAY "T" ELSE DISPLAY "F" END-IF
+IF YES OF F OF G (2, 1) DISPLAY "T" ELSE DISPLAY "F" END-IF
+IF YES (1 2) DISPLAY "T" ELSE DISPLAY "F" END-IF
+STOP RUN.
+END PROGRAM M.
+--- out
+T
+F
+F
+=== STR-143 a name with the name of its file (HRLHLHCLANU045F001 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F1 ASSIGN TO "f1.dat".
+SELECT F2 ASSIGN TO "f2.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F1.
+01 R.
+ 02 A PIC X.
+FD F2.
+01 R.
+ 02 A PIC X.
+PROCEDURE DIVISION.
+OPEN OUTPUT F1 F2
+MOVE "1" TO A OF F1 MOVE "2" TO A OF R IN F2
+DISPLAY A IN F1 A OF F2 R OF F1
+CLOSE F1 F2 STOP RUN.
+--- out
+121
+=== STR-144 a name which two items have is refused without a qualifier (HRLHLHCLANU045F001 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G1.
+ 02 A PIC X VALUE "1".
+  88 IS-ONE VALUE "1".
+ 02 H.
+  03 B PIC X VALUE "2".
+01 G2.
+ 02 A PIC X VALUE "3".
+  88 IS-ONE VALUE "1".
+ 02 H.
+  03 B PIC X VALUE "4".
+PROCEDURE DIVISION.
+DISPLAY "RAN" DISPLAY A
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+A is ambiguous: it has 2 definitions
+=== STR-145 a name which two items have and nobody uses (HRLHLHCLANU045F001 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G1.
+ 02 A PIC X VALUE "1".
+  88 IS-ONE VALUE "1".
+ 02 H.
+  03 B PIC X VALUE "2".
+01 G2.
+ 02 A PIC X VALUE "3".
+  88 IS-ONE VALUE "1".
+ 02 H.
+  03 B PIC X VALUE "4".
+PROCEDURE DIVISION.
+DISPLAY B OF G1
+STOP RUN.
+END PROGRAM M.
+--- out
+2
+=== STR-146 a qualifier which is not above the name is refused (HRLHLHCLANU045F001 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G1.
+ 02 A PIC X VALUE "1".
+  88 IS-ONE VALUE "1".
+ 02 H.
+  03 B PIC X VALUE "2".
+01 G2.
+ 02 A PIC X VALUE "3".
+  88 IS-ONE VALUE "1".
+ 02 H.
+  03 B PIC X VALUE "4".
+PROCEDURE DIVISION.
+DISPLAY "RAN" DISPLAY B OF A
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+B OF A is not defined
+=== STR-147 qualifiers in the wrong order are refused (HRLHLHCLANU045F001 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G1.
+ 02 A PIC X VALUE "1".
+  88 IS-ONE VALUE "1".
+ 02 H.
+  03 B PIC X VALUE "2".
+01 G2.
+ 02 A PIC X VALUE "3".
+  88 IS-ONE VALUE "1".
+ 02 H.
+  03 B PIC X VALUE "4".
+PROCEDURE DIVISION.
+DISPLAY "RAN" DISPLAY B OF G1 OF H
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+B OF G1 OF H is not defined
+=== STR-148 a qualifier with a subscript is refused (HRLHLHCLANU045F001 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G.
+ 02 T OCCURS 2.
+  03 C PIC X.
+PROCEDURE DIVISION.
+DISPLAY "RAN" DISPLAY C OF T(1) OF G
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+Incomplete parse. Last successful match: displayStatement < statement < sentence < procedureDivision
+=== STR-149 a qualifier in REDEFINES is refused (HRLHLHCLANU045F001 (ED 2.1 en))
+--- status stops run wrong compiled wrong java wrong check wrong graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G.
+ 02 A PIC X.
+ 02 B REDEFINES A OF G PIC 9.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+=== STR-150 seven qualifiers (HRLHLHCLANU045F001 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G1.
+ 02 G2.
+  03 G3.
+   04 G4.
+    05 G5.
+     06 G6.
+      07 G7.
+       08 A PIC X VALUE "A".
+01 A PIC X VALUE "B".
+PROCEDURE DIVISION.
+DISPLAY A OF G7 OF G6 OF G5 OF G4 OF G3 OF G2 OF G1
+STOP RUN.
+END PROGRAM M.
+--- out
+A
+=== STR-151 a level 01 name which an item below another has too (HRLHLHCLANU045F001 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X VALUE "B".
+01 G.
+ 02 A PIC X VALUE "A".
+PROCEDURE DIVISION.
+DISPLAY A OF G DISPLAY "."
+STOP RUN.
+END PROGRAM M.
+--- out
+A
+.
+=== STR-152 a name of a paragraph which is also that of an item is refused (HRLHLHCLANU045F001 (ED 2.1 en))
+--- status stops run wrong compiled wrong java wrong check wrong graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X.
+PROCEDURE DIVISION.
+PERFORM A STOP RUN.
+A.
+DISPLAY "RAN".
+END PROGRAM M.
+--- out
+=== STR-153 a paragraph with OF and IN of its section (HRLHLHCLANU045F001 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+MAIN SECTION.
+PERFORM START-B STOP RUN.
+A1 SECTION.
+P. DISPLAY "A1".
+A1-END. EXIT.
+B1 SECTION.
+P. DISPLAY "B1".
+C1 SECTION.
+START-B. PERFORM P OF A1 PERFORM P IN B1.
+END PROGRAM M.
+--- out
+A1
+B1
+--- items
+section:M/A1 paragraph:M/A1/P paragraph:M/B1/P section:M/C1 paragraph:M/C1/START-B
+=== STR-154 a paragraph of the own section needs no qualifier (HRLHLHCLANU045F001 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+MAIN SECTION.
+PERFORM B1 STOP RUN.
+A1 SECTION.
+P. DISPLAY "A1".
+B1 SECTION.
+GO TO Q.
+P. DISPLAY "B1".
+Q. PERFORM P.
+R. EXIT.
+END PROGRAM M.
+--- out
+B1
+=== STR-155 a paragraph of two sections from a third is refused without a qualifier (HRLHLHCLANU045F001 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+MAIN SECTION.
+DISPLAY "RAN" PERFORM P STOP RUN.
+A1 SECTION.
+P. DISPLAY "A1".
+B1 SECTION.
+P. DISPLAY "B1".
+END PROGRAM M.
+--- out
+--- told
+P is ambiguous: it has 2 definitions
+=== STR-156 two paragraphs of one name in a section, used, are refused (HRLHLHCLANU045F001 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+MAIN SECTION.
+DISPLAY "RAN" PERFORM P STOP RUN.
+P. DISPLAY "1".
+P. DISPLAY "2".
+END PROGRAM M.
+--- out
+--- told
+P is ambiguous: it has 2 definitions
+=== STR-157 two paragraphs of one name in a section which nobody names (HRLHLHCLANU045F001 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+MAIN SECTION.
+P. DISPLAY "1".
+P. DISPLAY "2".
+STOP RUN.
+END PROGRAM M.
+--- out
+1
+2
+=== STR-158 SECTION in the qualifier of a paragraph is refused (HRLHLHCLANU045F001 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+MAIN SECTION.
+DISPLAY "RAN" PERFORM P OF A1 SECTION STOP RUN.
+A1 SECTION.
+P. DISPLAY "A1".
+END PROGRAM M.
+--- out
+--- told
+Incomplete parse. Last successful match: managedStart < identifier < times < performStatement
+=== STR-159 COPY of a text-name, and of one IN and OF a library (HRLHLHCLANU045F001 (ED 2.1 en))
+--- options --preprocess -I ..
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+COPY T. COPY T IN LIB. COPY T OF LIB.
+STOP RUN.
+END PROGRAM M.
+--- file T.cpy
+DISPLAY "HERE".
+--- file LIB/T.cpy
+DISPLAY "LIB".
+--- out
+HERE
+LIB
+LIB
+=== STR-160 qualification from the highest name down with :: (MINrWe_o30Xc_kMAiR6GUg (VC 10.0 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G1.
+ 02 A PIC X VALUE "1".
+  88 IS-ONE VALUE "1".
+ 02 H.
+  03 B PIC X VALUE "2".
+01 G2.
+ 02 A PIC X VALUE "3".
+  88 IS-ONE VALUE "1".
+ 02 H.
+  03 B PIC X VALUE "4".
+PROCEDURE DIVISION.
+MOVE "X" TO G2::A DISPLAY G1::A G2::A G1::H::B G2::B
+STOP RUN.
+END PROGRAM M.
+--- out
+1X24
+=== STR-161 qualification with :: and subscripts, at the lowest name and at each (MINrWe_o30Xc_kMAiR6GUg (VC 10.0 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 TB.
+ 02 G OCCURS 2.
+  03 X PIC XX OCCURS 2.
+PROCEDURE DIVISION.
+MOVE "ABCDEFGH" TO TB
+DISPLAY TB::G(2)::X(1) TB::G::X(1, 2) TB::G(2)::X(2)
+STOP RUN.
+END PROGRAM M.
+--- out
+EFCDGH
+=== STR-162 an identifier with qualifier, subscripts and reference modification (HRLHLHCLANU045F006 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 I PIC 9 VALUE 1.
+01 TB VALUE "ABCDEFGH".
+ 02 G OCCURS 2.
+  03 X PIC XX OCCURS 2.
+01 X PIC X.
+PROCEDURE DIVISION.
+DISPLAY X OF G (2, I) (2:1) X IN G OF TB (I 2)
+MOVE "z" TO X OF TB (1, 1) (1:1) DISPLAY TB
+STOP RUN.
+END PROGRAM M.
+--- out
+FCD
+zBCDEFGH
+=== STR-163 a function as an identifier, its argument qualified, subscripted and reference-modified (HRLHLHCLANU045F006 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G.
+ 02 X PIC X(2) VALUE "ab".
+01 X PIC X.
+01 U VALUE "cdef".
+ 02 T PIC XX OCCURS 2.
+01 R PIC X(3).
+PROCEDURE DIVISION.
+MOVE FUNCTION UPPER-CASE(X OF G) TO R DISPLAY R
+MOVE FUNCTION UPPER-CASE(T(2)) TO R DISPLAY R
+MOVE FUNCTION UPPER-CASE(X OF G(2:1)) TO R DISPLAY R
+MOVE FUNCTION UPPER-CASE("abc")(2:2) TO R DISPLAY R
+STOP RUN.
+END PROGRAM M.
+--- out
+AB 
+EF 
+B  
+BC 
+=== STR-164 ADDRESS OF an item: qualified, subscripted, reference-modified (HRLHLHCLANU045F006 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G.
+ 02 A PIC X VALUE "1".
+01 U VALUE "CDEF".
+ 02 T PIC XX OCCURS 2.
+01 A PIC X.
+LINKAGE SECTION.
+01 V PIC X.
+PROCEDURE DIVISION.
+SET ADDRESS OF V TO ADDRESS OF A OF G DISPLAY V
+SET ADDRESS OF V TO ADDRESS OF T(2) DISPLAY V
+SET ADDRESS OF V TO ADDRESS OF T(1)(2:1) DISPLAY V
+STOP RUN.
+END PROGRAM M.
+--- out
+1
+E
+D
+=== STR-165 ADDRESS OF PROGRAM: a literal, and items qualified, subscripted, reference-modified (HRLHLHCLANU045F006 (ED 2.1 en); HRLHLHCLANU045F012 (ED 2.1 en))
+--- status 0 run no compiled no java no check no graph yes
+--- not yet not supported: ADDRESS OF PROGRAM "S"
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P USAGE PROCEDURE-POINTER.
+01 G.
+ 02 A PIC X VALUE "S".
+01 A PIC X.
+01 U VALUE "S2S ".
+ 02 T PIC XX OCCURS 2.
+PROCEDURE DIVISION.
+SET P TO ADDRESS OF PROGRAM "S" CALL P
+SET P TO ADDRESS OF PROGRAM A OF G CALL P
+SET P TO ADDRESS OF PROGRAM T(2) CALL P
+SET P TO ADDRESS OF PROGRAM T(2)(1:1) CALL P
+STOP RUN.
+END PROGRAM M.
+PROGRAM-ID. S.
+PROCEDURE DIVISION.
+DISPLAY "S"
+GOBACK.
+END PROGRAM S.
+--- out
+S
+S
+S
+S
+=== STR-166 ADDRESS OF PROGRAM of a program which is not there is NULL (HRLHLHCLANU045F012 (ED 2.1 en))
+--- status 0 run no compiled no java no check no graph yes
+--- not yet not supported: ADDRESS OF PROGRAM "NOWHERE"
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P USAGE PROCEDURE-POINTER.
+PROCEDURE DIVISION.
+SET P TO ADDRESS OF PROGRAM "NOWHERE"
+IF P = NULL DISPLAY "T" ELSE DISPLAY "F" END-IF
+STOP RUN.
+END PROGRAM M.
+--- out
+T
+=== STR-167 a local item hides a GLOBAL one, also behind a contained program (HRLHLHCLANU007 (ED 2.1 en); HRLHLHCPRO01U963 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X VALUE "1" GLOBAL.
+PROCEDURE DIVISION.
+CALL "S1" DISPLAY A
+STOP RUN.
+PROGRAM-ID. S1.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X.
+PROCEDURE DIVISION.
+MOVE "2" TO A CALL "S2" DISPLAY A
+GOBACK.
+PROGRAM-ID. S2.
+PROCEDURE DIVISION.
+DISPLAY A MOVE "3" TO A
+GOBACK.
+END PROGRAM S2.
+END PROGRAM S1.
+END PROGRAM M.
+--- out
+1
+2
+3
+=== STR-168 items under a GLOBAL group, and its condition-names, in a contained program (HRLHLHCPRO01U963 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G GLOBAL.
+ 02 A PIC X VALUE "Y".
+  88 YES VALUE "Y".
+PROCEDURE DIVISION.
+CALL "S1"
+STOP RUN.
+PROGRAM-ID. S1.
+PROCEDURE DIVISION.
+DISPLAY A
+IF YES DISPLAY "T" ELSE DISPLAY "F" END-IF
+GOBACK.
+END PROGRAM S1.
+END PROGRAM M.
+--- out
+Y
+T
+=== STR-169 a local item is not known in a contained program (HRLHLHCPRO01U963 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X.
+PROCEDURE DIVISION.
+DISPLAY "RAN" CALL "S1"
+STOP RUN.
+PROGRAM-ID. S1.
+PROCEDURE DIVISION.
+DISPLAY A
+GOBACK.
+END PROGRAM S1.
+END PROGRAM M.
+--- out
+--- told
+A is not defined
+=== STR-170 a paragraph of the containing program is not known in a contained one (HRLHLHCLANU007 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+DISPLAY "RAN" CALL "S1" STOP RUN.
+P1. DISPLAY "P1".
+PROGRAM-ID. S1.
+PROCEDURE DIVISION.
+PERFORM P1
+GOBACK.
+END PROGRAM S1.
+END PROGRAM M.
+--- out
+--- told
+there is no section or paragraph P1
+=== STR-171 paragraphs of one name in two programs (HRLHLHCLANU007 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+PERFORM P1 CALL "S1" STOP RUN.
+P1. DISPLAY "M".
+PROGRAM-ID. S1.
+PROCEDURE DIVISION.
+PERFORM P1 GOBACK.
+P1. DISPLAY "S".
+GOBACK.
+END PROGRAM S1.
+END PROGRAM M.
+--- out
+M
+S
+--- items
+paragraph:M//P1 paragraph:M/S1//P1
+=== STR-172 sections with sentences, paragraphs, and both (HRLHLHPDF601 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+A1 SECTION.
+DISPLAY "1". DISPLAY "2".
+P1.
+DISPLAY "3". DISPLAY "4".
+P2.
+DISPLAY "5".
+B1 SECTION.
+P3.
+DISPLAY "6".
+P4.
+C1 SECTION.
+D1 SECTION.
+DISPLAY "7".
+STOP RUN.
+END PROGRAM M.
+--- out
+1
+2
+3
+4
+5
+6
+7
+--- items
+section:M/A1 section:M/B1 section:M/C1 section:M/D1 paragraph:M/A1/P1 paragraph:M/A1/P2 paragraph:M/B1/P3 paragraph:M/B1/P4
+=== STR-173 sentences and paragraphs before the first section (HRLHLHPDF601 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+DISPLAY "1". DISPLAY "2".
+P1.
+DISPLAY "3". DISPLAY "4".
+P2. DISPLAY "5".
+A1 SECTION.
+DISPLAY "6".
+STOP RUN.
+END PROGRAM M.
+--- out
+1
+2
+3
+4
+5
+6
+--- items
+paragraph:M//P1 paragraph:M//P2 section:M/A1
+=== STR-174 no sections: sentences, then paragraphs, one of them empty (HRLHLHPDF601 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+DISPLAY "1".
+P1.
+P2.
+DISPLAY "2". DISPLAY "3".
+P3. DISPLAY "4".
+STOP RUN.
+END PROGRAM M.
+--- out
+1
+2
+3
+4
+--- items
+paragraph:M//P1 paragraph:M//P2 paragraph:M//P3
+=== STR-175 declaratives: executed at the error, not at the start; a section without USE is performed (HRLHLHPDF601 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "none.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC X.
+PROCEDURE DIVISION.
+DECLARATIVES.
+D1 SECTION.
+USE AFTER ERROR PROCEDURE ON F.
+DISPLAY "D1". DISPLAY "STILL D1".
+D1-P. DISPLAY "D1-P". DISPLAY "END D1-P".
+D1-Q. DISPLAY "D1-Q".
+D2 SECTION.
+D2-P. DISPLAY "D2".
+END DECLARATIVES.
+MAIN SECTION.
+DISPLAY "MAIN" OPEN INPUT F PERFORM D2 DISPLAY "END" STOP RUN.
+--- out
+MAIN
+D1
+STILL D1
+D1-P
+END D1-P
+D1-Q
+D2
+END
+--- items
+section:M/D1 paragraph:M/D1/D1-P paragraph:M/D1/D1-Q section:M/D2 section:M/MAIN
+=== STR-176 a declarative section with segment-number 49 (HRLHLHSEGM01S008F001 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "none.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC X.
+PROCEDURE DIVISION.
+DECLARATIVES.
+D1 SECTION 49.
+USE AFTER ERROR PROCEDURE ON F.
+DISPLAY "D1". DISPLAY "STILL D1".
+D1-P. DISPLAY "D1-P". DISPLAY "END D1-P".
+D1-Q. DISPLAY "D1-Q".
+D2 SECTION.
+D2-P. DISPLAY "D2".
+END DECLARATIVES.
+MAIN SECTION.
+DISPLAY "MAIN" OPEN INPUT F PERFORM D2 DISPLAY "END" STOP RUN.
+--- out
+MAIN
+D1
+STILL D1
+D1-P
+END D1-P
+D1-Q
+D2
+END
+=== STR-177 a declarative section with segment-number 50 is refused (HRLHLHSEGM01S008F001 (ED 2.1 en))
+--- status stops run wrong compiled wrong java wrong check wrong graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "none.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC X.
+PROCEDURE DIVISION.
+DECLARATIVES.
+D1 SECTION 50.
+USE AFTER ERROR PROCEDURE ON F.
+DISPLAY "D1". DISPLAY "STILL D1".
+D1-P. DISPLAY "D1-P". DISPLAY "END D1-P".
+D1-Q. DISPLAY "D1-Q".
+D2 SECTION.
+D2-P. DISPLAY "D2".
+END DECLARATIVES.
+MAIN SECTION.
+DISPLAY "MAIN" OPEN INPUT F PERFORM D2 DISPLAY "END" STOP RUN.
+--- out
+=== STR-178 a segment below 50 keeps an altered GO TO (HRLHLHSEGM01S008F001 (ED 2.1 en); HRLHLHSEGM01U006 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+MAIN SECTION 10.
+PERFORM IND PERFORM IND STOP RUN.
+IND SECTION 49.
+P1. GO TO P2.
+P2. DISPLAY "FIRST" ALTER P1 TO PROCEED TO P3 GO TO PX.
+P3. DISPLAY "LATER".
+PX. EXIT.
+END PROGRAM M.
+--- out
+FIRST
+LATER
+=== STR-179 an independent segment is in its initial state when control comes from another (HRLHLHSEGM01U006 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+MAIN SECTION 10.
+PERFORM IND PERFORM IND STOP RUN.
+IND SECTION 50.
+P1. GO TO P2.
+P2. DISPLAY "FIRST" ALTER P1 TO PROCEED TO P3 GO TO PX.
+P3. DISPLAY "LATER".
+PX. EXIT.
+END PROGRAM M.
+--- out
+FIRST
+FIRST
+=== STR-180 an independent segment keeps its state while control stays in it (HRLHLHSEGM01U006 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 9.
+PROCEDURE DIVISION.
+MAIN SECTION 10.
+PERFORM IND STOP RUN.
+IND SECTION 60.
+P0. MOVE 0 TO N.
+P1. GO TO P2.
+P2. DISPLAY "FIRST" ALTER P1 TO PROCEED TO P3 GO TO P1.
+P3. DISPLAY "LATER".
+END PROGRAM M.
+--- out
+FIRST
+LATER
+=== STR-181 segment-number 100 is refused (HRLHLHSEGM01S008F001 (ED 2.1 en))
+--- status stops run wrong compiled wrong java wrong check wrong graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+A1 SECTION 100.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+=== STR-182 ALTER of a GO TO in an independent segment from another segment is refused (HRLHLHSEGM01S010 (ED 2.1 en))
+--- status stops run wrong compiled wrong java wrong check wrong graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+MAIN SECTION 10.
+DISPLAY "RAN" ALTER P1 TO PROCEED TO P3 PERFORM IND STOP RUN.
+IND SECTION 60.
+P1. GO TO P2.
+P2. DISPLAY "2".
+P3. EXIT.
+END PROGRAM M.
+--- out
+=== STR-183 PERFORM over two independent segments is refused (HRLHLHSEGM01S011 (ED 2.1 en))
+--- status stops run wrong compiled wrong java wrong check wrong graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+MAIN SECTION 10.
+DISPLAY "RAN" PERFORM I1 THRU I2 STOP RUN.
+I1 SECTION 60.
+P1. DISPLAY "1".
+I2 SECTION 61.
+P2. DISPLAY "2".
+END PROGRAM M.
+--- out
+=== STR-184 a section with a parameter and a value, performed and used as a function (GUID-B798A606-166F-469F-9E56-028EF1072645 (ED 9.0 ja))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+declare i0 as binary-long
+perform m2(3) returning i0
+display "i0 = " i0
+declare i1 as binary-long = m2(4)
+display "i1 = " i1
+goback.
+m2 section (i1 as binary-long) returning ret as binary-long.
+compute ret = i1 + 1.
+END PROGRAM M.
+--- out
+i0 = +0000000004
+i1 = +0000000005
+=== STR-185 the value of a section as the argument of another (GUID-B798A606-166F-469F-9E56-028EF1072645 (ED 9.0 ja))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+display a(b(3))
+goback.
+a section(i1 as binary-long) returning i2 as binary-long.
+compute i2 = i1 + 2.
+b section(i1 as binary-long) returning i2 as binary-long.
+compute i2 = i1 * 3.
+END PROGRAM M.
+--- out
++0000000011
+=== STR-186 a parameter with a value for when it is left out (GUID-B798A606-166F-469F-9E56-028EF1072645 (ED 9.0 ja))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+declare i1 as binary-long = m2(4)
+display "i1 = " i1
+compute i1 = m2()
+display "i1 using optional param = " i1
+goback.
+m2 section (i1 as binary-long = 998) returning ret as binary-long.
+compute ret = i1 + 1.
+END PROGRAM M.
+--- out
+i1 = +0000000005
+i1 using optional param = +0000000999
+=== STR-187 a typedef group by reference, its items with :: (GUID-B798A606-166F-469F-9E56-028EF1072645 (ED 9.0 ja))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 td typedef.
+ 03 pic x.
+ 03 n1 pic 9(4).
+ 03 pic x.
+ 03 x1 pic x(40).
+01 g1 td.
+PROCEDURE DIVISION.
+move 1234 to g1::n1.
+display "value before = " g1::n1.
+perform a(reference g1).
+display "value on exit = " g1::n1.
+goback.
+a section (reference g2 as td).
+display "value on entry = " g2::n1
+move 999 to g2::n1.
+END PROGRAM M.
+--- out
+value before = 1234
+value on entry = 1234
+value on exit = 0999
+=== STR-188 PROCEDURE DIVISION USING two items (HRLHLHPDF601 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X VALUE "1".
+01 B PIC X VALUE "2".
+PROCEDURE DIVISION.
+CALL "S" USING A B DISPLAY A B
+STOP RUN.
+END PROGRAM M.
+PROGRAM-ID. S.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC X.
+01 Q PIC X.
+PROCEDURE DIVISION USING P Q.
+DISPLAY Q P MOVE "3" TO P
+GOBACK.
+END PROGRAM S.
+--- out
+21
+32
+=== STR-189 CHAIN to a program with PROCEDURE DIVISION CHAINING (HRLHLHPDF601 (ED 2.1 en))
+--- status 0 run no compiled no java no check no graph yes
+--- not yet not supported: CHAIN "S" USING A
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X(3) VALUE "ABC".
+PROCEDURE DIVISION.
+CHAIN "S" USING A
+STOP RUN.
+END PROGRAM M.
+PROGRAM-ID. S.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC X(3).
+PROCEDURE DIVISION CHAINING P.
+DISPLAY P
+GOBACK.
+END PROGRAM S.
+--- out
+ABC
+=== STR-190 Working-Storage without an entry (HRLHLHPDF301 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+PROCEDURE DIVISION.
+DISPLAY "RAN" STOP RUN.
+--- out
+RAN
+=== STR-191 Working-Storage with level 77 and records in any order (HRLHLHPDF301 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+77 A PIC X VALUE "1".
+01 B.
+ 02 C PIC X VALUE "2".
+77 D PIC X VALUE "3".
+PROCEDURE DIVISION.
+DISPLAY A B C D
+STOP RUN.
+END PROGRAM M.
+--- out
+1223
+--- items
+data:M/A=1 data:M/B.C=1 data:M/D=1
+=== STR-192 Local-Storage with level 77 and a record, new at each call (HRLHLHPDF306 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+CALL "S" CALL "S"
+STOP RUN.
+END PROGRAM M.
+PROGRAM-ID. S.
+DATA DIVISION.
+LOCAL-STORAGE SECTION.
+77 A PIC 9 VALUE 1.
+01 B.
+ 02 C PIC 9 VALUE 5.
+PROCEDURE DIVISION.
+ADD 1 TO A C DISPLAY A C
+GOBACK.
+END PROGRAM S.
+--- out
+26
+26
+--- items
+data:S/A=1 data:S/B.C=1
+=== STR-193 Local-Storage without an entry: the program calls itself (HRLHLHPDF306 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+CALL "S" USING N
+STOP RUN.
+END PROGRAM M.
+PROGRAM-ID. S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 W PIC 9 VALUE 0.
+LOCAL-STORAGE SECTION.
+LINKAGE SECTION.
+01 D PIC 9.
+PROCEDURE DIVISION USING D.
+ADD 1 TO D DISPLAY D IF D < 3 CALL "S" USING D END-IF ADD 1 TO W DISPLAY "W" W
+GOBACK.
+END PROGRAM S.
+--- out
+1
+2
+3
+W1
+W2
+W3
+=== STR-194 Local-Storage in a contained program is refused (HRLHLHPDF306 (ED 2.1 en))
+--- status stops run wrong compiled wrong java wrong check wrong graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+PROGRAM-ID. S.
+DATA DIVISION.
+LOCAL-STORAGE SECTION.
+01 A PIC X.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+GOBACK.
+END PROGRAM S.
+END PROGRAM M.
+--- out
+=== STR-195 an item of Local-Storage in PROCEDURE DIVISION USING is refused (HRLHLHPDF306 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+PROGRAM-ID. S.
+DATA DIVISION.
+LOCAL-STORAGE SECTION.
+01 A PIC X.
+PROCEDURE DIVISION USING A.
+DISPLAY "RAN"
+GOBACK.
+END PROGRAM S.
+--- out
+--- told
+A is not in the LINKAGE SECTION
+=== STR-196 EXTERNAL in Local-Storage is refused (HRLHLHPDF306 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+LOCAL-STORAGE SECTION.
+01 A PIC X EXTERNAL.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+not supported: EXTERNAL here
+=== STR-197 EXEC of a text-name: a program gets the statement, spaces compressed (HRLHLHPDF905 (ED 2.1 en))
+--- status 0 run no compiled no java no check no graph yes
+--- not yet not supported: EXEC S ONE A TWO END-EXEC
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X VALUE "?".
+PROCEDURE DIVISION.
+EXEC S   ONE    A
+   TWO END-EXEC
+STOP RUN.
+END PROGRAM M.
+PROGRAM-ID. S.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC X(25).
+PROCEDURE DIVISION USING P.
+DISPLAY P
+GOBACK.
+END PROGRAM S.
+--- out
+EXEC S ONE A TWO END-EXEC
+=== STR-198 EXECUTE of a text-name: a program gets the statement, spaces compressed (HRLHLHPDF905 (ED 2.1 en))
+--- status 0 run no compiled no java no check no graph yes
+--- not yet not supported: EXECUTE S ONE A TWO END-EXEC
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X VALUE "?".
+PROCEDURE DIVISION.
+EXECUTE S   ONE    A
+   TWO END-EXEC
+STOP RUN.
+END PROGRAM M.
+PROGRAM-ID. S.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC X(28).
+PROCEDURE DIVISION USING P.
+DISPLAY P
+GOBACK.
+END PROGRAM S.
+--- out
+EXECUTE S ONE A TWO END-EXEC
+=== STR-199 qualification with ::: not in Visual COBOL 2.1, refused there (HRLHLHCLANU045F001 (ED 2.1 en))
+--- options --dialect MF:VC-2.1
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G.
+ 02 A PIC X VALUE "A".
+PROCEDURE DIVISION.
+DISPLAY G::A
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+G::A: qualification with :: came with 9.0, level 22 (Cumulative Changes 10.0,
+=== STR-200 a section with a parameter: not in Visual COBOL 2.1, refused there (HRLHLHPDF601 (ED 2.1 en))
+--- options --dialect MF:VC-2.1
+--- status stops run wrong compiled wrong java wrong check wrong graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+perform m2(3)
+goback.
+m2 section (i1 as binary-long).
+display "RAN".
+END PROGRAM M.
+--- out
+=== STR-201 switches of all programs are one, SWITCH-TYPE"2" (HRCDRHCDIR6V (ED 10.0 ja))
+--- status 0 run yes compiled no java no check no graph yes
+--- not yet (compiled) not supported when compiling: SET of a switch where the programs share them as ISO 2002 has it (SWITCH-TYPE"2" of Micro Focus)
+--- not yet (java) not supported in Java: SET of a switch where the programs share them as ISO 2002 has it (SWITCH-TYPE"2" of Micro Focus) and the
+$SET SWITCH-TYPE"2"
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+SPECIAL-NAMES.
+SWITCH-1 IS SW ON STATUS IS A-ON.
+PROCEDURE DIVISION.
+SET SW TO ON CALL "S"
+STOP RUN.
+END PROGRAM M.
+PROGRAM-ID. S.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+SPECIAL-NAMES. SWITCH-1 IS X1 ON STATUS IS B-ON.
+PROCEDURE DIVISION.
+IF B-ON DISPLAY "T" ELSE DISPLAY "F" END-IF
+GOBACK.
+END PROGRAM S.
+--- out
+T
+=== STR-202 RECURSIVE with a Local-Storage Section: it calls itself, and Working-Storage is one for all (HRLHLHPDFX02 (ED 2.1 en); HRLHLHPDF306 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+CALL "S" USING N
+STOP RUN.
+END PROGRAM M.
+PROGRAM-ID. S RECURSIVE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 W PIC 9 VALUE 0.
+LOCAL-STORAGE SECTION.
+LINKAGE SECTION.
+01 D PIC 9.
+PROCEDURE DIVISION USING D.
+ADD 1 TO D DISPLAY D IF D < 3 CALL "S" USING D END-IF ADD 1 TO W DISPLAY "W" W
+GOBACK.
+END PROGRAM S.
+--- out
+1
+2
+3
+W1
+W2
+W3
+--- items
+program:S
+=== STR-203 CURSOR and CRT STATUS in a program without a screen (HRLHLHPDF205 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+SPECIAL-NAMES.
+CURSOR IS C CRT STATUS IS K.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 C PIC 9(4).
+01 K PIC X(3).
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+RAN
+=== STR-204 RECURSIVE in a contained program is refused (HRLHLHPDFX02 (ED 2.1 en))
+--- status stops run wrong compiled wrong java wrong check wrong graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+CALL "S"
+STOP RUN.
+END PROGRAM M.
+PROGRAM-ID. S.
+PROCEDURE DIVISION.
+CALL "S2"
+GOBACK.
+PROGRAM-ID. S2 RECURSIVE.
+DATA DIVISION.
+LOCAL-STORAGE SECTION.
+01 V PIC 9 VALUE 1.
+PROCEDURE DIVISION.
+DISPLAY "S2"
+GOBACK.
+END PROGRAM S2.
+END PROGRAM S.
+--- out
+=== STR-205 RECURSIVE in a program which contains another is refused (HRLHLHPDFX02 (ED 2.1 en))
+--- status stops run wrong compiled wrong java wrong check wrong graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+CALL "S"
+STOP RUN.
+END PROGRAM M.
+PROGRAM-ID. S RECURSIVE.
+DATA DIVISION.
+LOCAL-STORAGE SECTION.
+01 V PIC 9 VALUE 1.
+PROCEDURE DIVISION.
+CALL "S2"
+GOBACK.
+PROGRAM-ID. S2.
+PROCEDURE DIVISION.
+DISPLAY "S2"
+GOBACK.
+END PROGRAM S2.
+END PROGRAM S.
+--- out

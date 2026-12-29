@@ -2,16 +2,16 @@
 id: T0941
 title: Java starts or goes on where run refuses: parameters of the first program, RETURNING, number checks, EXITPROGRAM, BY VALUE, USE FOR DEBUGGING
 short: Java 该拒绝而没拒绝
-state: review
+state: ready-to-merge
 priority: high
 size: M
 estimate_h: 5
 owner: runtime-engineer
 depends: [T0887]
 claims: [crates/cobaltite-java/src/missing.rs, crates/cobaltite-java/src/procedures.rs, crates/cobaltite-java/src/statements.rs, crates/cobaltite-java/src/calls.rs]
-worktree: /home/demo/Workspaces/koopa-rs-t0941-java-refusals
-branch: t0941-java-refusals
-progress: 65
+worktree: ../koopa-rs-t0928-on-java
+branch: t0928-on-java
+progress: 97
 ---
 
 ## Brief
@@ -50,6 +50,7 @@ Base 2871c11e6. "expected" is what run says; the source is the page of its rule.
 - 2026-12-29 09:57 → (open) runtime-engineer
 
 ## Log
+- 13:11: committed as dfcfa0ae2 in ../koopa-rs-t0928-on-java (branch t0928-on-java; parents 6a0678cee and main ee25a9b97), with T0960, T0941, T0942, T1076 and T0928. Named tests green on i-001a82d76178da5dc; logs ~/.cobaltite/scratch-moved/java294/joined1.log to joined4.log. Not run: golden full (Cobol.kg changed), three_ways (its three lists merged with main by lines).
 
 - 10:35 Code, tests (`crates/cobaltite-java/tests/refused_when_run.rs`), rows CALLS-389 to 395 and CTL-190 to 192, docs in three languages are written, uncommitted in the worktree, which also has the uncommitted corrections of T0960. Tests of refused_when_run (7) and micro_focus (144), sql, programs green before RETURNING of an item which was not set was added; that part is not compiled yet. Machine stopped by the coordinator until about 11:40.
 - To do then: refused_when_run, java suite, interp, llvm, compile; three_ways full; remove the corrected lines of differences.tsv (131 + 51 + 14 + 2) and give the rest a cause; precheck against the tip of T0960; commit after T0960 (`git reset --mixed <tip of T0960>` in the worktree keeps the files).

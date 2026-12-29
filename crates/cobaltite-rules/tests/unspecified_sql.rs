@@ -868,3 +868,31 @@ fn every_point_has_a_row_in_the_inventory() {
     let missing: Vec<&str> = registry().points().map(|p| p.code.as_str()).filter(|c| !rows.iter().any(|r| is_of(r, c))).collect();
     assert!(missing.is_empty(), "no row in {} for {missing:?}", file.display());
 }
+
+/// The rows of OpenTP1 in the inventory name each function which asks for the point, and no other: a line number would be wrong after the next change.
+#[test]
+fn the_inventory_names_the_functions_of_opentp1() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let folder = "crates/cobaltite-description/src/opentp1";
+    let mut files: Vec<String> = std::fs::read_dir(root.join(folder)).unwrap().map(|f| format!("{folder}/{}", f.unwrap().file_name().to_str().unwrap())).collect();
+    files.push(format!("{folder}.rs"));
+    let mut asked = std::collections::BTreeSet::new();
+    for file in &files {
+        let mut function = String::new();
+        for line in std::fs::read_to_string(root.join(file)).unwrap().lines() {
+            let start = line.trim_start();
+            let start = start.strip_prefix("pub(super) ").or(start.strip_prefix("pub(crate) ")).or(start.strip_prefix("pub ")).unwrap_or(start);
+            if let Some(name) = start.strip_prefix("fn ") {
+                function = name.chars().take_while(|c| c.is_alphanumeric() || *c == '_').collect();
+            }
+            for code in line.split("decide(\"").skip(1).map(|rest| &rest[..6]).filter(|c| c.starts_with("UTP")) {
+                asked.insert((code.to_string(), format!("{file}:{function}")));
+            }
+        }
+    }
+    let text = std::fs::read_to_string(root.join("docs/unspecified-inventory.tsv")).unwrap();
+    let rows = text.lines().map(|l| l.split('\t').collect::<Vec<_>>()).filter(|r| r[0].starts_with("UTP"));
+    let told: std::collections::BTreeSet<_> = rows.flat_map(|r| r[4].split("; ").map(|place| (r[0].to_string(), place.to_string())).collect::<Vec<_>>()).collect();
+    assert!(told.len() >= 40, "{told:?}");
+    assert_eq!(told, asked);
+}

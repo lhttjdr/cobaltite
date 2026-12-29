@@ -1,7 +1,8 @@
 //! `no` in the cases of a table (`refused` in those of `arithmetic_cases.txt` and `strings_cases.txt`): that way refuses, as not yet
 //! done, what the row has. The case has the words of its refusal in a line of its own, `--- not yet <words>`, or
 //! `--- not yet (java) <words>` where the ways refuse it with different ones. Refused is a program with these words in the message,
-//! the status 1 and nothing shown: a crash, or a refusal for another reason, fails the test.
+//! the status 1 and nothing shown: a crash, or a refusal for another reason, fails the test. `java stops` in `directive_cases.txt` is a
+//! program whose run stops there, with the status 3 and these words.
 
 use std::fs;
 use std::path::Path;
@@ -34,8 +35,9 @@ impl NotYet {
             for case in text.split("=== ").skip(1) {
                 let mut lines = case.lines();
                 let id = lines.next().unwrap().split(' ').next().unwrap();
-                let facts: Vec<&str> = lines.next().unwrap().split(' ').collect();
-                let refuses = |way: &str| facts.windows(2).any(|f| f[0] == way && ["no", "refused"].contains(&f[1]));
+                // The options of a case can stand before its marks.
+                let facts: Vec<&str> = lines.find(|l| l.starts_with("--- ") && l.contains(" java ")).unwrap().split(' ').collect();
+                let refuses = |way: &str| facts.windows(2).any(|f| f[0] == way && ["no", "refused", "stops"].contains(&f[1]));
                 for line in lines.filter_map(|l| l.strip_prefix(LINE)) {
                     let (way, words) = match line.strip_prefix('(').and_then(|l| l.split_once(") ")) {
                         Some((way, words)) => (Some(way.to_string()), words),
@@ -53,13 +55,23 @@ impl NotYet {
 
     /// Why this is not the refusal which the case has for the way, `None` if it is.
     pub fn differs(&self, id: &str, way: &str, o: &Output) -> Option<String> {
+        self.ends_otherwise(id, way, o, o.status.code() == Some(1) && o.stdout.is_empty())
+    }
+
+    /// The same for a program which is translated, and whose run stops, not yet.
+    #[allow(dead_code, reason = "Not every table has such cases.")]
+    pub fn stops_otherwise(&self, id: &str, way: &str, o: &Output) -> Option<String> {
+        self.ends_otherwise(id, way, o, o.status.code() == Some(3))
+    }
+
+    fn ends_otherwise(&self, id: &str, way: &str, o: &Output, is_its_end: bool) -> Option<String> {
         let of_case = || self.0.iter().filter(|w| w.id == id);
         let words = of_case().find(|w| w.way.as_deref() == Some(way)).or_else(|| of_case().find(|w| w.way.is_none()));
         let told = String::from_utf8_lossy(&o.stderr);
         let why = match words {
             None => "the case has no line `--- not yet` for it".to_string(),
             Some(w) if !told.contains(w.words.as_str()) => format!("it is not refused with \"{}\"", w.words),
-            Some(_) if o.status.code() != Some(1) || !o.stdout.is_empty() => "it is not refused before the run".to_string(),
+            Some(_) if !is_its_end => "it does not end so".to_string(),
             Some(_) => return None,
         };
         let shown = format!("{}{told}", String::from_utf8_lossy(&o.stdout));

@@ -438,6 +438,10 @@ fn call(what: &str, args: &mut dyn Arguments, session: &mut Session, around: &Ar
     if session.state == State::NotOpened {
         return stop(before_open(what, policy));
     }
+    // Table 4-2 has no place in an MHP for it (PCBL0163): "TPCALLが間違った状況で呼ばれました" (PCBL0168).
+    if session.is_mhp(o) {
+        return status(args, TPEPROTO).map(|_| Next::Done);
+    }
     // "TPSVCSTARTを呼ぶ前に，サービスルーチン内でほかのXATMIの呼び出しをするとエラーになります" (PCBL0176).
     if session.xatmi.as_ref().is_some_and(|s| !s.started) {
         return status(args, TPEPROTO).map(|_| Next::Done);
@@ -470,7 +474,9 @@ fn call(what: &str, args: &mut dyn Arguments, session: &mut Session, around: &Ar
         // Not TPEITYPE: "SERVICE-NAMEで使えない型のレコードを渡した場合は，TPESYSTEMがリターンされます。呼び出し側がトランザクションモードの場合は，
         // rollback_only状態となります" (note 4). With TPNOTRAN too, as no service was started, whose failure would leave the transaction alone.
         _ => {
-            session.rollback_only |= session.in_transaction;
+            if session.in_transaction {
+                session.can_only_roll_back();
+            }
             return status(args, TPESYSTEM).map(|_| Next::Done);
         }
     };
@@ -481,7 +487,6 @@ fn call(what: &str, args: &mut dyn Arguments, session: &mut Session, around: &Ar
             return Ok(Next::Xatmi(call, request));
         }
         Answer::Outcome(outcome) => {
-            session.rollback_only |= joins && !matches!(outcome, Outcome::Returned { fail: false, .. });
             finish(what, args, outcome, joins, session, policy)?;
         }
         // Of a transaction the time limit ends the process, so that TPETIME is only for the blocking timeout (note 5).
@@ -489,7 +494,9 @@ fn call(what: &str, args: &mut dyn Arguments, session: &mut Session, around: &Ar
             return stop(format!("{what} never gives TPETIME, which the description of the input has for the service {}, in a transaction or with TPNOTIME (PCBL0168); nothing of the call was executed", s.name));
         }
         Answer::Status(n, rolls_back) => {
-            session.rollback_only |= *rolls_back && session.in_transaction;
+            if *rolls_back && session.in_transaction {
+                session.can_only_roll_back();
+            }
             status(args, *n)?;
         }
     }
@@ -507,8 +514,11 @@ pub fn answered(args: &mut dyn Arguments, call: &ServiceCall, session: &mut Sess
     finish("CALL 'TPCALL' (PCBL0168)", args, &outcome, call.joins, session, policy)
 }
 
-/// What the client gets. The transaction can already only roll back if the service failed.
+/// What the client gets. TPESVCERR and TPESVCFAIL of a branch make the transaction only roll back (PCBL0168).
 fn finish(what: &str, args: &mut dyn Arguments, outcome: &Outcome, joins: bool, session: &mut Session, policy: &Policy) -> Result<(), String> {
+    if joins && !matches!(outcome, Outcome::Returned { fail: false, .. }) {
+        session.can_only_roll_back();
+    }
     let Outcome::Returned { fail, code, data } = outcome else { return status(args, TPESVCERR) };
     if long_at(args, policy, 0, TPNOCHANGE_FLAG)? == 1 {
         let head = args.bytes(3)?;
@@ -523,7 +533,9 @@ fn finish(what: &str, args: &mut dyn Arguments, outcome: &Outcome, joins: bool, 
             return stop(refusal(registry().decide("UTP029", policy), place));
         }
         if !matches {
-            session.rollback_only |= joins;
+            if joins {
+                session.can_only_roll_back();
+            }
             return status(args, TPEOTYPE);
         }
     }
