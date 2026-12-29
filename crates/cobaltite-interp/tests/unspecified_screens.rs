@@ -1,7 +1,7 @@
 //! The screen of Micro Focus where the manuals do not settle what happens: each such place asks the
 //! registry of behaviour no manual settles (crates/cobaltite-rules/unspecified/screens.toml,
 //! docs/unspecified-behaviour.md), and is refused with the code of its point at every level, as no
-//! point of the screen has a value which Cobaltite could take. The pages searched are in the
+//! point of the screen has a value which Cobaltite could take, but those of the clauses of a group (USC051, USC052). The pages searched are in the
 //! registry; the tests of the registry check its texts (crates/cobaltite-rules/tests/unspecified_screens.rs).
 
 use std::sync::Arc;
@@ -275,4 +275,44 @@ fn lowered_dbcs(source: &str, policy: &[&str]) -> Result<Vec<cobaltite_ir::Progr
     let lowered = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map_err(|e| e.into_iter().map(|e| e.text).collect());
     cobaltite_core::util::set_thread_source_encoding(None).unwrap();
     lowered
+}
+
+/// USC051 and USC052: BELL, ERASE, BLANK LINE and SIGN at a group, which their pages allow only for elementary items (HRLHLHPDF504, 50A,
+/// 505, 50R), where that of the entries hands each clause of a group down (HRLHLHPDF501). Refused by default and at `measured`, at any
+/// depth and with OLDBLANKLINE too; accepted with a warning at `unguaranteed`. At an item the same clauses run.
+#[test]
+fn clauses_of_a_screen_group_hrlhlhpdf501_504_505_50a_50r() {
+    let first = "at the first elementary item in the group, or alone in an entry before it";
+    let erase = "at the first elementary item in the group, or with COLUMN in an entry before it";
+    let each = "at each elementary item in the group with S in its picture";
+    for (clause, page, code, set, remedy) in [
+        ("BELL", "HRLHLHPDF504", "USC051", "", first),
+        ("BEEP", "HRLHLHPDF504", "USC051", "", first),
+        ("ERASE EOL", "HRLHLHPDF50A", "USC051", "", erase),
+        ("ERASE EOS", "HRLHLHPDF50A", "USC051", "", erase),
+        ("BLANK LINE", "HRLHLHPDF505", "USC051", "", first),
+        ("BLANK LINE", "HRLHLHPDF505", "USC051", "OLDBLANKLINE", first),
+        ("SIGN LEADING SEPARATE", "HRLHLHPDF50R", "USC052", "", each),
+        ("SIGN IS TRAILING SEPARATE CHARACTER", "HRLHLHPDF50R", "USC052", "", each),
+        ("SIGN LEADING", "HRLHLHPDF50R", "USC052", "", each),
+    ] {
+        let outer = format!("01 N PIC S99 VALUE 5.\nSCREEN SECTION.\n01 S {clause}.\n 05 LINE 1 COL 1 PIC 99 FROM N.");
+        let inner = format!("01 N PIC S99 VALUE 5.\nSCREEN SECTION.\n01 S.\n 05 {clause}.\n  10 LINE 1 COL 1 PIC 99 FROM N.");
+        for (data, name) in [(outer, "S"), (inner, "FILLER")] {
+            let source = source(set, "", &data, "DISPLAY S.");
+            let place = format!("not supported: {clause} at the screen group {name}, as it is allowed only with elementary items ({page}): write it {remedy} ({code} ");
+            for policy in [&[][..], &["measured"], &[&*format!("{code}=measured")]] {
+                let errors = lowered(&source, policy).map(|p| p[0].to_string()).unwrap_err();
+                assert!(errors[0].starts_with(&place) && errors[0].ends_with("accepts it with unguaranteed)"), "{errors:?}");
+            }
+            let accepted = lowered(&source, &[&format!("{code}=unguaranteed")]).unwrap_or_else(|e| panic!("{e:?}"));
+            assert_eq!(accepted[0].unspecified_notices.iter().map(|n| n.code.as_str()).collect::<Vec<_>>(), [code], "{clause}");
+        }
+        // SIGN without SEPARATE is not done at an item.
+        if clause == "SIGN LEADING" {
+            continue;
+        }
+        let data = format!("01 N PIC S99 VALUE 5.\nSCREEN SECTION.\n01 S.\n 05 LINE 1 COL 1 PIC S99 {}\n    FROM N {clause}.", if code == "USC052" { "" } else { "SIGN LEADING SEPARATE" });
+        assert!(lowered(&source(set, "", &data, "DISPLAY S."), &[]).is_ok_and(|p| p[0].unspecified_notices.is_empty()), "{clause}");
+    }
 }

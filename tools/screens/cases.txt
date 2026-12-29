@@ -1719,3 +1719,15 @@
 @keys |x{Enter}
 @data 01 A PIC X(3).
 @screen 01 S. 05 VALUE 'a' LINE 2 COL 3 ERASE EOL. 05 PIC X(3) USING A LINE 3 COL 5.
+## v01a
+@code DISPLAY 'zzzzz' AT 0205. DISPLAY 'zzzzz' AT 0305. DISPLAY S.
+@data 01 Y PIC X(5) VALUE 'ab'.
+@screen 01 S BELL ERASE EOL. 05 LINE 2 COL 1 PIC X(5) FROM Y.
+## v01b
+@code DISPLAY 'zzzzz' AT 0205. DISPLAY 'zzzzz' AT 0305. DISPLAY S.
+@data 01 Y PIC X(5) VALUE 'ab'.
+@screen 01 S BLANK LINE. 05 LINE 2 COL 1 PIC X(5) FROM Y.
+## v01c
+@code DISPLAY S.
+@data 01 N PIC 99 VALUE 5.
+@screen 01 S SIGN LEADING SEPARATE. 05 LINE 2 COL 1 PIC 99 FROM N.

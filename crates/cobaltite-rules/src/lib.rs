@@ -853,6 +853,13 @@ impl Rules {
         self.read_as.as_deref().or(self.syntax.as_deref()).is_some_and(|s| s.split(':').next().is_some_and(|name| name.eq_ignore_ascii_case("IBM")))
     }
 
+    /// Whether the source is one of Micro Focus. With `--dialect ACU --rules MF`, or where these rules stand in for a dialect without
+    /// rules, it is not, and what the pages of Micro Focus say of a source is not told of it.
+    pub fn source_is_of_micro_focus(&self) -> bool {
+        let dialect = self.stands_in_for.as_deref().or(self.read_as.as_deref()).or(self.syntax.as_deref());
+        dialect.is_some_and(|s| s.split(':').next().is_some_and(|name| name.eq_ignore_ascii_case("MF")))
+    }
+
     /// Micro Focus up to level 12 has the communication module of the standard of 1974, and with
     /// COMS85 what the standard of 1985 added to it (atcomm of Server Express 4.0 SP2, cyadir);
     /// later levels do not support it (COBCH1895).

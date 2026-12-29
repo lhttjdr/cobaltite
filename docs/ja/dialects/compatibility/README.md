@@ -738,8 +738,9 @@ Micro Focus の文のない `ELSE` または `WHEN OTHER` は、`END-IF`、`END-
   - `PIC 99, .` のように記述項の終止符の前に空白があるとき、IBM ではコンマが項目に含まれます（794 ページ）。ISO 2002 以降と Hitachi では既定で拒否します（[UDT076](../../unspecified-behaviour.md#登録済みの点)）。
   - 未対応：`REPLACE` と `COPY … REPLACING` の疑似原文の最後のコンマ。失われます。
 - `BLANK WHEN ZERO` を書けるのは、`S` のない数字か、`*` のない数字編集の基本項目で、`USAGE` が `DISPLAY` のもの（IBM では `NATIONAL` も）だけです。Micro Focus は `BWZSTAR` のとき `*` も受け付けます。`*` を除くそれ以外と、`9`、`V`、`P` 以外の記号と `S` のある PICTURE は、データ項目、報告書、画面のどれでも、どの方言でも実行前に拒否します（HRLHLHPDF404、HRLHLHPDF40G、HRLHLHPDF40Q、SC27-8713-03 の 195 と 218 ページ、X3.23-1985 の VI-22 と VI-30、RM/COBOL Language Reference 12 の 117 と 125 ページ、cobc 3.2 での実測）。`ISO:1985` の `S` は [UDT072](../../unspecified-behaviour.md#登録済みの点) です。対処：[利用ガイド](../../using/numbers.md#符号や-usage-のある-blank-when-zero)。
+  - Micro Focus の画面節の集団項目には書けます。集団の中の数の項目に効きます（HRLHLHPDF501、[画面](screens.md#micro-focus-の画面)）。
   - まだ拒否しないもの：Micro Focus 以外の方言での、`PIC **9` のように `*` のある項目の句。プログラムは動き、項目はゼロのとき空白になります。
-  - 未対応：RM/COBOL のコンパイルオプション S、数の項目を含む Micro Focus の画面節の集団項目に書いた句（HRLHLHPDF501）、数を表示し `PICTURE` のない GnuCOBOL の画面項目に書いた句。
+  - 未対応：RM/COBOL のコンパイルオプション S、数を表示し `PICTURE` のない GnuCOBOL の画面項目に書いた句。
 - `SET` 条件名 `TO TRUE` は定数を、`TO FALSE` は `FALSE` 句の定数を、`VALUE` の規則で置きます（HRLHLHPDFC03、HRLHLHPDF40R）。`JUSTIFIED` の項目では左から置き、編集項目では編集しません。数字定数は例外です。IBM と RM/COBOL も同じです。GnuCOBOL は転記します。
   - `VALUE ZERO` という語は、編集項目をゼロで埋めます。`SET` でも同じです。`PIC ZZ9` では `000` で、0 なら `  0` です。これは HRLHLHPDF40R と HRLHLHPDFA02 についての私たちの読み方です（[証拠](../../../evidence/micro-focus.md#mf-value-zero-edited)）。
   - `FALSE` 句のない `TO FALSE` は拒否します（HRLHLHPDFC03）。

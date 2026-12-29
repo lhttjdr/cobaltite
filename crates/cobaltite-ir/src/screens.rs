@@ -97,7 +97,19 @@ fn level_of(entry: &Rc<Tree>) -> u32 {
     entry.child_named("levelNumber").and_then(|l| text_of(&l).parse().ok()).unwrap_or_default()
 }
 
-/// The clauses which hold for all items in a group.
+/// What a group has for the items in it: "a clause that appears in the description of a group screen item applies to all the
+/// elementary subordinate items in that group in whose descriptions it would be allowed" (HRLHLHPDF501 of Micro Focus).
+#[derive(Clone, Default)]
+struct Handed {
+    options: Rc<Vec<Rc<Tree>>>,
+    /// The clause BLANK WHEN ZERO, see `Program::takes_blank_when_zero_of_group`. Only [by the pages](Lowerer::is_by_pages).
+    blank_when_zero: Option<Rc<Tree>>,
+    /// JUSTIFIED. Only by the pages.
+    is_justified: bool,
+}
+
+/// The clauses among [`Handed::options`] which hold for all items in a group. BLANK SCREEN clears the screen once, before anything
+/// is shown (HRLHLHPDF505), see `shown_screen`; the pages allow the others only for elementary items, see `only_for_items`.
 fn is_inherited(clause: &str) -> bool {
     !matches!(clause, "blankPhrase" | "blankClause" | "erasePhrase" | "eraseClause" | "beepPhrase" | "bellClause")
 }
@@ -890,15 +902,15 @@ impl<'a> Lowerer<'a> {
         let Some(section) = below(&self.program.node, "screenSection").filter(|_| !matches!(self.rules.screens, Screens::None | Screens::ConsoleIsCrt)) else { return Vec::new() };
         let mut values = Vec::new();
         // The groups around an entry, with their clauses.
-        let mut groups: Vec<(u32, Rc<Vec<Rc<Tree>>>)> = Vec::new();
+        let mut groups: Vec<(u32, Handed)> = Vec::new();
         let all: Vec<Rc<Tree>> = nodes(&section).into_iter().filter(|n| n.is_node_named("screenDescriptionEntry")).collect();
         for (i, node) in all.iter().enumerate() {
             let level = level_of(node);
             groups.retain(|g| g.0 < level);
-            let outer = groups.last().map_or_else(Vec::new, |g| g.1.to_vec());
+            let outer = groups.last().map(|g| g.1.clone()).unwrap_or_default();
             let is_group = all.get(i + 1).is_some_and(|n| level_of(n) > level);
             match self.describe_entry(node, level, outer, is_group) {
-                Ok(entry) => {
+                Ok((entry, handed)) => {
                     if let Content::Work { place, .. } = &entry.content {
                         let f = zero_or_space(&place.kind);
                         let mut bytes = vec![b' '; place.size];
@@ -906,11 +918,11 @@ impl<'a> Lowerer<'a> {
                         let _ = cobaltite_runtime::move_to(&place.kind, &mut bytes, cobaltite_runtime::Source::Figurative(f));
                         values.push((place.address, bytes));
                     }
-                    groups.push((level, entry.options.clone()));
+                    groups.push((level, handed));
                     self.screens.push(entry);
                 }
                 Err(e) => {
-                    groups.push((level, Rc::default()));
+                    groups.push((level, Handed::default()));
                     self.fail(e);
                 }
             }
@@ -918,19 +930,26 @@ impl<'a> Lowerer<'a> {
         values
     }
 
-    fn describe_entry(&mut self, node: &Rc<Tree>, level: u32, mut options: Vec<Rc<Tree>>, is_group: bool) -> Result<Entry> {
+    fn describe_entry(&mut self, node: &Rc<Tree>, level: u32, outer: Handed, is_group: bool) -> Result<(Entry, Handed)> {
         let name = node.child_named("screenName");
         let other = name.and_then(|n| self.program.others.iter().position(|o| Rc::ptr_eq(&o.name_node, &n)));
+        let mut options = outer.options.to_vec();
         options.retain(|o| is_inherited(o.name().unwrap_or_default()));
         let (mut line, mut column, mut picture, mut text) = (None, None, None, None);
         let (mut from, mut to, mut own_size) = (None, None, None);
-        let (mut blank_when_zero, mut justified, mut sign) = (false, false, SignPlace::Last);
+        let (mut own_blank, mut own_justified, mut sign) = (None, false, SignPlace::Last);
         let is_gnucobol = self.rules.screens == Screens::GnuCobol;
+        let is_by_pages = self.is_by_pages();
         for n in nodes(node) {
             // Some have two names in the grammar.
             let n = if n.is_node_named("screenEntryPhrase") { only(&n)? } else { n };
+            if is_group && is_by_pages {
+                self.only_for_items(&n, node)?;
+            }
             match n.name().unwrap_or_default() {
                 "levelNumber" | "screenName" => {}
+                // USC052 leaves it out.
+                "signClause" if is_group && is_by_pages => {}
                 "lineClause" => line = Some(n),
                 "columnClause" => column = Some(n),
                 "pictureClause" => picture = Some(n),
@@ -939,8 +958,8 @@ impl<'a> Lowerer<'a> {
                 "screenUsingClause" => (from, to) = (Some(only(&n)?), Some(only(&n)?)),
                 "screenValueClause" => text = Some(only(&n)?),
                 "literal" => text = Some(n),
-                "blankWhenZeroClause" | "blankWhenZero" => blank_when_zero = true,
-                "justifiedClause" | "justified" => justified = true,
+                "blankWhenZeroClause" | "blankWhenZero" => own_blank = Some(n),
+                "justifiedClause" | "justified" => own_justified = true,
                 "usageClause" if upper(&n).ends_with("DISPLAY") => {}
                 "signClause" => {
                     let words = upper(&n);
@@ -964,6 +983,11 @@ impl<'a> Lowerer<'a> {
                         true => self.screen_option_for_gnucobol(&n, &mut Options::default())?,
                         false => self.option(&n, &mut Options::default())?,
                     }
+                    // "The clause which appears at the lowest level within the hierarchy is the one which takes effect"
+                    // (HRLHLHPDF501): one without a character does not keep the character of a group around it.
+                    if is_by_pages && n.is_node_named("promptPhrase") {
+                        options.retain(|o| !o.is_node_named("promptPhrase") || !outer.options.iter().any(|x| Rc::ptr_eq(x, o)));
+                    }
                     options.push(n);
                 }
             }
@@ -976,7 +1000,7 @@ impl<'a> Lowerer<'a> {
             _ if is_group && has_content => return error(node, "a group on the screen cannot have a PICTURE, or anything which is shown"),
             (None, None) if is_gnucobol && (from.is_some() || to.is_some()) => {
                 let item = from.clone().or_else(|| to.clone()).expect("is there");
-                self.like_item_for_gnucobol(node, &item, from, to, blank_when_zero)?
+                self.like_item_for_gnucobol(node, &item, from, to, own_blank.is_some())?
             }
             (None, None) if from.is_some() || to.is_some() => return error(node, "an item of the screen with FROM, TO or USING needs a PICTURE"),
             (None, None) => (0, Content::Nothing),
@@ -997,7 +1021,10 @@ impl<'a> Lowerer<'a> {
                 if picture.category == Category::Numeric && picture.signed && !has_sign && !is_gnucobol {
                     return error(&clause, "not supported: a number with a sign on the screen, unless the sign is SEPARATE");
                 }
-                let kind = self.kind_by_picture(&picture, Repr::Zoned(sign), blank_when_zero, justified);
+                let blank_when_zero = own_blank.is_some() || outer.blank_when_zero.as_ref().is_some_and(|c| self.program.takes_blank_when_zero_of_group(&picture, c));
+                // JUSTIFIED is "applied according to the normal rules for MOVE" (HRLHLHPDF50G): `kind_by_picture` leaves it out for
+                // numbers and edited items (HRLHLHPDF40B).
+                let kind = self.kind_by_picture(&picture, Repr::Zoned(sign), blank_when_zero, own_justified || outer.is_justified);
                 let kind = Rc::new(kind.or_else(|what| error(&clause, format!("not supported: an item of the screen which {what}")))?);
                 let size = picture.positions as usize + (picture.category == Category::Numeric && picture.signed && has_sign) as usize;
                 let name = node.child_named("screenName").map_or("(screen)".into(), |n| upper(&n));
@@ -1005,7 +1032,48 @@ impl<'a> Lowerer<'a> {
                 (size, Content::Work { place, from, to })
             }
         };
-        Ok(Entry { other, level, node: node.clone(), line, column, options: Rc::new(options), size, content })
+        let options = Rc::new(options);
+        let handed = match is_by_pages {
+            false => Handed { options: options.clone(), ..Handed::default() },
+            true => Handed { options: options.clone(), blank_when_zero: own_blank.or(outer.blank_when_zero), is_justified: own_justified || outer.is_justified },
+        };
+        Ok((Entry { other, level, node: node.clone(), line, column, options, size, content }, handed))
+    }
+
+    /// Whether the clauses of a group count by the pages of Micro Focus: a source of Micro Focus with its screens. A source of another
+    /// dialect with the rules of Micro Focus (`--dialect ACU --rules MF`) is none of its programs.
+    fn is_by_pages(&self) -> bool {
+        self.rules.screens == Screens::MicroFocus && self.program.settings.rules.source_is_of_micro_focus()
+    }
+
+    /// [MF] The clauses which their pages allow only for elementary items, at a group, whose clauses count for its items by the page
+    /// of the entries (HRLHLHPDF501): the points USC051 and USC052. SIZE is refused in every entry.
+    fn only_for_items(&self, clause: &Rc<Tree>, group: &Rc<Tree>) -> Result<()> {
+        let text = upper(clause);
+        // BELL and BLANK LINE can be all that an elementary entry has, and ERASE cannot: it needs COLUMN, LINE or the like
+        // (HRLHLHPDF501).
+        let alone = "at the first elementary item in the group, or alone in an entry before it";
+        let with_column = "at the first elementary item in the group, or with COLUMN in an entry before it";
+        let (page, remedy) = match clause.name().unwrap_or_default() {
+            "beepPhrase" | "bellClause" => ("HRLHLHPDF504", alone),
+            "blankPhrase" | "blankClause" if text == "BLANK LINE" => ("HRLHLHPDF505", alone),
+            "erasePhrase" | "eraseClause" => ("HRLHLHPDF50A", with_column),
+            "signClause" => ("HRLHLHPDF50R", "at each elementary item in the group with S in its picture"),
+            _ => return Ok(()),
+        };
+        let name = group.child_named("screenName").map_or("FILLER".into(), |n| upper(&n));
+        let place = format!("not supported: {text} at the screen group {name}, as it is allowed only with elementary items ({page}): write it {remedy}");
+        let decided = if clause.is_node_named("signClause") { self.decide("USC052", &place) } else { self.decide("USC051", &place) };
+        decided.map(|_| ()).or_else(|text| error(clause, text))
+    }
+
+    /// BLANK SCREEN of an entry, with the colours which the screen gets by it (HRLHLHPDF503, HRLHLHPDF50B).
+    fn blank_screen_of(&self, e: &Entry) -> Result<Options> {
+        let all = self.options_of(e)?;
+        Ok(match all.blank {
+            Some(Blank::Screen) => Options { blank: all.blank, colours: all.colours, control: all.control, ..Options::default() },
+            _ => Options::default(),
+        })
     }
 
     /// The entries of the record in which a screen item is, and which of them it is.
@@ -1024,6 +1092,19 @@ impl<'a> Lowerer<'a> {
         };
         let first = (0..=i).rev().find(|&i| self.screens[i].level <= 1).unwrap_or(0);
         Ok((first..end_of(first), i..end_of(i)))
+    }
+
+    /// The groups of a record in which an entry is.
+    fn groups_around(&self, record: &Range<usize>, entry: usize) -> Vec<usize> {
+        let mut level = self.screens[entry].level;
+        let mut out = Vec::new();
+        for i in (record.start..entry).rev() {
+            if self.screens[i].level < level {
+                level = self.screens[i].level;
+                out.push(i);
+            }
+        }
+        out
     }
 
     fn spot(&self, e: &Entry) -> Result<Spot> {
@@ -1083,10 +1164,14 @@ impl<'a> Lowerer<'a> {
         }
         self.move_to_screen(moves, s)?;
         let mut out = Vec::new();
+        // The clauses of the groups around it count for what is shown, though the statement does not name them (HRLHLHPDF501). All but
+        // BLANK SCREEN are among its own options.
+        let around = if self.is_by_pages() { self.groups_around(&record, shown.start) } else { Vec::new() };
         for i in record {
             let e = &self.screens[i];
             if !shown.contains(&i) {
-                out.push(Piece { size: e.size, ..piece(self.spot(e)?, What::Nothing, &Options::default()) });
+                let options = if around.contains(&i) { self.blank_screen_of(e)? } else { Options::default() };
+                out.push(Piece { size: e.size, ..piece(self.spot(e)?, What::Nothing, &options) });
                 continue;
             }
             let what = match &e.content {
@@ -1123,6 +1208,7 @@ impl<'a> Lowerer<'a> {
                         let text = format!("not supported: ACCEPT of an edited item of the screen into {} with DE-EDIT\"1\", as what is typed need not be all digits", target.name);
                         return error(&e.node, self.de_edit_refusal(&text));
                     }
+                    options.field.shows_zero = self.is_by_pages();
                     // None of these does anything here.
                     (options.blank, options.erase, options.has_bell) = (None, None, false);
                     What::Field(Box::new(Input { place: place.clone(), to: vec![target], options: options.field }))

@@ -47,7 +47,7 @@ These are refused, as it is not known what they do:
 - A `DISPLAY` of a character below 32, but those which clear something: the book "Adis" shows the character of the code,
   such as a diamond for 7, "or in some environments a space" (BKCICIADISS011).
 
-Each of these refusals, and those of the window syntax and of the buffers of Adis below, is a point of the registry of behaviour no manual settles, `USC003` to `USC046` and `USC048` to `USC050` ([unspecified-behaviour.md](../../unspecified-behaviour.md)). The message keeps its text and adds the code and what was searched. No level of `[unspecified]` or `--unspecified` accepts them, as none has a source or a recorded choice (tests in `crates/cobaltite-interp/tests/unspecified_screens.rs` and `crates/cobaltite-rules/tests/unspecified_screens.rs`).
+Each of these refusals, and those of the window syntax and of the buffers of Adis below, is a point of the registry of behaviour no manual settles, `USC003` to `USC046` and `USC048` to `USC052` ([unspecified-behaviour.md](../../unspecified-behaviour.md)). The message keeps its text and adds the code and what was searched. No level of `[unspecified]` or `--unspecified` accepts them, but `USC051` and `USC052` below, as none has a source or a recorded choice (tests in `crates/cobaltite-interp/tests/unspecified_screens.rs` and `crates/cobaltite-rules/tests/unspecified_screens.rs`).
 
 Both disagreements are inside one version, not between versions. Object COBOL 4.1 and Server Express 4.0 SP2 each have them in their own
 Language Reference (lrpdf2; in Japanese for 4.0 SP2) and book of Adis (uiadis), and so do Visual COBOL 8.0 and 11.0 (HRLHLHPDF205 and
@@ -87,7 +87,13 @@ Backspace and Delete use the restore buffer and the overflow buffer of Adis, the
 - Not settled by the pages, and refused: two phrases which give a time (`USC048`), `CRT STATUS` when the time is over (`USC049`), and, with a new start at each character, a key which enters none (`USC050`).
 - Any phrase of the screen makes the `ACCEPT` one of format 5, also `TIME-OUT` alone without `CONSOLE IS CRT`, as in the example of the page. Strict mode takes it without `WITH`, but not without `AFTER`.
 
-And these are not done yet: `SIZE` in `ACCEPT`; `PROTECT`, `GRID`, `LEFTLINE`, `OVERLINE`, `TAB` and
+A clause at a group of the `SCREEN SECTION` counts for the items in it which can have it, also when a statement names only one of them, and the innermost of several counts (HRLHLHPDF501; [guide](../../using/other-results.md#clauses-of-a-group-on-the-screen); cases DAT-690 to DAT-708):
+
+- `BLANK WHEN ZERO` counts for numbers without `S` and numeric-edited items (HRLHLHPDF506), `JUSTIFIED` for alphanumeric and alphabetic ones (HRLHLHPDF50G). `BLANK SCREEN` clears the screen once, before anything is shown (HRLHLHPDF505).
+- While the cursor is in a field, `BLANK WHEN ZERO` does nothing, and the zero is shown (HRLHLHPDF506).
+- Refused by default at a group: `BELL`, `ERASE` and `BLANK LINE` (`USC051`), and `SIGN` (`USC052`). Their pages allow them only for elementary items, against HRLHLHPDF501. `unguaranteed` carries the first three out once, when the group is displayed, and leaves `SIGN` out.
+
+And these are not done yet: `SIZE` in `ACCEPT` and in the `SCREEN SECTION`; `PROTECT`, `GRID`, `LEFTLINE`, `OVERLINE`, `TAB` and
 `ECHO` in the item of `CONTROL`; `OCCURS` and `GLOBAL` in the `SCREEN SECTION`;
 `SECURE` with `USING` or `FROM`; a number with a sign, unless it is `SEPARATE`; options after a screen item in a
 statement; screens of the program around a nested one.

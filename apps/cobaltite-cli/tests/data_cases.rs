@@ -10,7 +10,8 @@
 //! writes `yes`. `no` of the first three has the words of the refusal, `--- not yet` (`not_yet/mod.rs`). A row `unsettled` has `stops`, as no page decides; it can be executed today (`wrong`), until it is refused or is
 //! a registered point. The graph has `n/a` where the program is refused, and `check` where only a call at run time is.
 //! `--- told` is a part of the message, words which only the refusal of the row has. `--- file` is another file
-//! beside the source. `--- items` are the items of the program M, with `=` and the length where the page gives it, or the ids of
+//! beside the source; `keys.toml` is the description of the input with the keys of a program which uses the screen, for `run` and the
+//! compiled program. `--- items` are the items of the program M, with `=` and the length where the page gives it, or the ids of
 //! nodes of the graph, as `paragraph:M/S1/P1`.
 
 use std::collections::BTreeMap;
@@ -89,6 +90,11 @@ impl Case {
         all.extend(self.options.iter().cloned());
         all.push("../M.cbl".to_string());
         all
+    }
+
+    /// The description of the input, from the folder where a way runs.
+    fn input(&self) -> Option<&'static str> {
+        self.files.iter().any(|f| f.0 == "keys.toml").then_some("../keys.toml")
     }
 
     /// The bytes of the source, in the encoding which the options name.
@@ -319,6 +325,59 @@ fn a_double_byte_space_behind_a_picture_hrlhlhclanu904() {
     }
 }
 
+/// The section of docs/using/other-results.md on the clauses of a group on the screen (HRLHLHPDF501, 505, 506, 50G), the same in the three
+/// languages: what its program shows with `run` and compiled, what it shows first, the program with BLANK SCREEN in an entry of its own,
+/// and the refusal it quotes with its remedy (HRLHLHPDF50A).
+#[test]
+fn the_guide_on_clauses_of_a_screen_group_hrlhlhpdf501() {
+    let pages = [include_str!("../../../docs/using/other-results.md"), include_str!("../../../docs/zh/using/other-results.md"), include_str!("../../../docs/ja/using/other-results.md")];
+    let [blocks, chinese, japanese] = pages.map(|p| {
+        let p = p.replace('\r', "");
+        let all: Vec<String> = p.split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect();
+        let at = all.iter().position(|b| b.contains("PROGRAM-ID. GROUPED.")).unwrap();
+        all[at..at + 4].to_vec()
+    });
+    assert!(blocks == chinese && blocks == japanese);
+    let [program, shows, own_entry, message] = &blocks[..] else { unreachable!() };
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("screen-group-guide-{}", std::process::id()));
+    fs::create_dir_all(&folder).unwrap();
+    fs::write(folder.join("in.toml"), "format = 1\nkeys = []\n").unwrap();
+    let cobaltite = |command: &str, name: &str| {
+        let mut c = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
+        c.args([command, "--dialect", "MF", name]).current_dir(&folder).stdin(Stdio::null());
+        c
+    };
+    let shown_by = |source: &str| -> Vec<String> {
+        fs::write(folder.join("m.cbl"), source).unwrap();
+        let mut all = vec![cobaltite("run", "m.cbl").args(["--input", "in.toml"]).output().unwrap()];
+        if let Ok(options) = native::options() {
+            let made = cobaltite("compile", "m.cbl").args(options).args(["-o", "program"]).output().unwrap();
+            assert!(made.status.success(), "{}", shown(&made));
+            all.push(Command::new(folder.join("program")).env("COBALTITE_INPUT", "in.toml").current_dir(&folder).stdin(Stdio::null()).output().unwrap());
+        }
+        all.iter().map(|o| if o.status.success() { String::from_utf8_lossy(&o.stdout).to_string() } else { panic!("{}", shown(o)) }).collect()
+    };
+    let is = |source: &str, expected: &str| shown_by(source).iter().for_each(|out| assert_eq!(out, expected, "{source}"));
+    is(program, shows);
+    let second = "           MOVE 7 TO STOCK\n           DISPLAY F-STOCK\n";
+    assert!(program.contains(second));
+    is(&program.replace(second, ""), "--- screen at the end, cursor at 3,4 ---\n   kg\n\nend\n---\n");
+    let group = "       01 STOCK-FORM BLANK SCREEN JUSTIFIED BLANK WHEN ZERO.\n          05 F-KIND LINE 1 COLUMN 1 PIC X(5) FROM KIND-OF.\n";
+    assert!(program.contains(group));
+    is(&program.replace(group, own_entry), "--- screen at the end, cursor at 2,3 ---\nkg\n07\nend\n---\n");
+    // Refused, with the message of the page, and what it asks for.
+    let refused = program.replace("BLANK SCREEN JUSTIFIED BLANK WHEN ZERO", "ERASE EOS");
+    fs::write(folder.join("m.cbl"), &refused).unwrap();
+    for (command, more) in [("run", &[][..]), ("compile", &["-o", "program"])] {
+        let o = cobaltite(command, "m.cbl").args(more).output().unwrap();
+        assert!(!o.status.success() && o.stdout.is_empty() && String::from_utf8_lossy(&o.stderr).contains(message.trim_end()), "{}", shown(&o));
+    }
+    let entry = "05 LINE 1 COLUMN 1 ERASE EOS.";
+    assert!(pages.iter().all(|p| p.contains(&format!("`{entry}`"))));
+    is(&refused.replace("STOCK-FORM ERASE EOS.\n", &format!("STOCK-FORM.\n          {entry}\n")), "--- screen at the end, cursor at 2,3 ---\nkg\n07\nend\n---\n");
+    fs::remove_dir_all(&folder).unwrap();
+}
+
 fn each_in_every_way(file: &str) {
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("{file}-{}", std::process::id()));
     let _ = fs::remove_dir_all(&work);
@@ -359,12 +418,12 @@ fn each_in_every_way(file: &str) {
             }
             found.push((way, mark, shown(o)));
         };
-        add(0, Did::Ran(cobaltite("run", case, &run).output().unwrap()));
+        add(0, Did::Ran(cobaltite("run", case, &run).args(case.input().iter().flat_map(|i| ["--input", i])).output().unwrap()));
         if let Ok(options) = options {
             let made = cobaltite("compile", case, &compiled).args(options).args(["-o", "program"]).output().unwrap();
             add(1, match made.status.success() {
                 false => Did::Refused(made),
-                true => Did::Ran(Command::new(compiled.join("program")).current_dir(&compiled).stdin(Stdio::null()).output().unwrap()),
+                true => Did::Ran(Command::new(compiled.join("program")).envs(case.input().map(|i| ("COBALTITE_INPUT", i))).current_dir(&compiled).stdin(Stdio::null()).output().unwrap()),
             });
         }
         let made = cobaltite("java", case, &java).args(["-o", "."]).output().unwrap();

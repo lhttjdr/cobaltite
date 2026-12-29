@@ -3297,3 +3297,19 @@ Searched without an answer: whether `REDEFINES` before `COPY` stays, an entry wi
 - The pages above, HRCDRHCDIR90 and HRLHLHCOMP03.
 - IBM: Programmer's Guide of OS/VS COBOL, SC28-6483-2; its Program Logic Manual, LY28-6486-2 (the copy phase, pp. 51, 211, 212); both on the mirror of bitsavers. Migration guides SC28-1939-02 (p. 134) and those of Enterprise COBOL 6.4 and 6.5: they give the statement to write instead, `REPLACING ==01 OLD.== BY == ==`, for an entry of level 01 only.
 - The web through Yahoo! JAPAN in English, Japanese and Chinese: only the pages above. DuckDuckGo and Bing gave no usable result without a browser.
+
+<a id="mf-screen-group-clauses"></a>
+## Micro Focus: BELL, ERASE, BLANK LINE and SIGN at a group of the Screen Section
+
+Question: what these clauses do at a group. Two pages do not agree, so they are the points `USC051` and `USC052`.
+
+- HRLHLHPDF501 of Enterprise Developer 2.1: "A clause that appears in the description of a group screen item applies to all the elementary subordinate items in that group in whose descriptions it would be allowed."
+- The page of each clause: "allowed only with elementary items" (HRLHLHPDF504, `BELL`; HRLHLHPDF50R, `SIGN`; HRLHLHPDF50S, `SIZE`), "only for elementary items" (HRLHLHPDF50A, `ERASE`; HRLHLHPDF505, `BLANK LINE`, where `BLANK SCREEN` "can be specified in any screen description entry").
+- The other clauses say that they apply to the items at group level (HRLHLHPDF502, 503, 507, 509, 50B, 50D to 50F, 50H, 50J, 50L, 50N to 50Q, 50U), or say nothing of groups (`BLANK WHEN ZERO`, HRLHLHPDF506; `JUSTIFIED`, HRLHLHPDF50G; `ZERO-FILL`, HRLHLHPDF50Y), so that HRLHLHPDF501 decides.
+
+Searched without an answer:
+
+- The same chapter in Object COBOL 4.1 (lrpdf5), COBOL for UNIX 5.0 (language-reference-39 to 41), Net Express 3.0 to 4.0, Server Express 1.0 to 4.0, Mainframe Express 2.5 and 3.0, Enterprise Developer 2.1 to 7.0, English and Japanese: the same sentences.
+- The messages of the compiler (emsynt of Server Express 1.0 to 4.0 SP2): none on such a clause at a group.
+- Examples: every page and program in `reference/micro-focus` with a Screen Section or `BLANK SCREEN`. None has one of these clauses at a group; `BLANK SCREEN` stands in an elementary entry of its own (uisckb of Object COBOL 4.1, system-reference-1-11 of COBOL for UNIX 5.0).
+- The web, in English, Japanese and Chinese: Yahoo! JAPAN has only the manuals of other vendors and emsynt; Bing gave no usable result without a browser.

@@ -37,6 +37,7 @@
 | Java：`FILE STATUS` も `USE` 手続きもない[ファイルの文の失敗](files.md)で、ファイル名が項目にあり（`ASSIGN TO DYNAMIC`）、ファイルを一度も開いていないか、その後で項目が変わった場合 | メッセージに名前がない（`reading F () failed with the status 47`）か、最後の `OPEN` のときの名前 | そのとき項目にある名前。`reading F (f.dat) failed with the status 47`。`run` と同じ | 何もしなくてよい。変換し直すとメッセージが変わる |
 | Java：[項目の一部の `INITIALIZE`](#項目の一部の-initialize)（`INITIALIZE A(3:2)` など） | 変換が拒否された | その部分が空白になる（`run` と同じ）。数字項目の一部はまだ対応していない | 変換し直す |
 | すべての方言：[PICTURE の後のコンマと空白](#picture-の後のコンマ)。例：`PIC 99, VALUE 5` | コンマが文字列の一部になり、項目は 1 バイト長い編集項目になるか、プログラムが拒否された | コンマは分離符 | コンパイルと変換をやり直す。この項目を含むレコードのファイルは書き直す |
+| Micro Focus：[画面節の集団項目に書いた句](#画面の集団項目の句)。例：`01 S BLANK SCREEN JUSTIFIED` | 集団項目そのものにだけ効く句があり、`JUSTIFIED` はまったく効かなかった | 各項目に書いたときと同じく、集団の中の項目に効く。`BELL`、`ERASE`、`BLANK LINE`、`SIGN` は集団項目では拒否する（`USC051`、`USC052`） | 句を、必要な項目に書く |
 
 ## 30 桁を超える途中の結果
 
@@ -570,6 +571,67 @@ P is used, but what is in it is not known, as it comes from the parameter P, of 
 ```
 
 `INITIALIZE` の前に `MOVE SPACES TO P` を書くか、記述で `rest = "spaces"` を与えてください。
+
+## 画面の集団項目の句
+
+**Micro Focus の画面節で集団項目に書いた句は、集団の中で、その句を書ける項目のすべてに効きます。** `DISPLAY` や `ACCEPT` が中の一つの項目だけを指定するときも同じです。同じ句が複数のレベルにあれば、最も内側のものが効きます（HRLHLHPDF501）。`run` とコンパイルしたプログラムがこのように動きます。Java は画面をすべて拒否します。
+
+| 集団項目の句 | 以前の Cobaltite | 現在 |
+| --- | --- | --- |
+| `JUSTIFIED` | 無視 | 英数字項目と英字項目に効く。数字項目と編集項目には効かない（HRLHLHPDF50G、HRLHLHPDF40B） |
+| `BLANK WHEN ZERO`（集団に数の項目があるとき） | 無視、その後は拒否 | `S` のない数字項目と数字編集項目に効く（HRLHLHPDF506）。`NOBWZSTAR` では `*` のある PICTURE には効かない |
+| `BLANK SCREEN`（集団の中の一つの項目を `DISPLAY` するとき） | 画面の残りがそのまま残った | 集団の `DISPLAY` と同じく、先に画面を消去する（HRLHLHPDF505） |
+| `PROMPT CHARACTER '*'`（項目に文字のない `PROMPT` があるとき） | `*` | 既定のプロンプト文字。ここでは空白 |
+| `BELL`、`ERASE`、`BLANK LINE` | 集団に対して一度実行 | 実行の前に拒否（`USC051`） |
+| `SIGN … SEPARATE` | 無視 | 実行の前に拒否（`USC052`） |
+
+項目に書いても集団項目に書いても、カーソルがフィールドにある間 `BLANK WHEN ZERO` は働きません。そのとき `ACCEPT` はゼロを表示します（HRLHLHPDF506）。以前の Cobaltite は空白を表示しました。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. GROUPED.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 STOCK PIC 99 VALUE 0.
+       01 KIND-OF PIC XX VALUE "kg".
+       SCREEN SECTION.
+       01 STOCK-FORM BLANK SCREEN JUSTIFIED BLANK WHEN ZERO.
+          05 F-KIND LINE 1 COLUMN 1 PIC X(5) FROM KIND-OF.
+          05 F-STOCK LINE 2 COLUMN 1 PIC 99 FROM STOCK.
+          05 LINE 3 COLUMN 1 VALUE "end".
+       PROCEDURE DIVISION.
+           DISPLAY STOCK-FORM
+           MOVE 7 TO STOCK
+           DISPLAY F-STOCK
+           STOP RUN.
+```
+
+最初の `DISPLAY` は `   kg` と `end` を表示し、在庫の場所には何も表示しません。二つ目は画面を消去するので、最後に残るのは次のとおりです（[入力の記述](input/README.md#keys)に `keys = []` を書いた場合）。
+
+```text
+--- screen at the end, cursor at 2,3 ---
+
+07
+---
+```
+
+画面全体を表示するときだけ消去するには、Micro Focus の例のように、`BLANK SCREEN` を独立した記述項に書きます。
+
+```cobol
+       01 STOCK-FORM.
+          05 BLANK SCREEN.
+          05 F-KIND LINE 1 COLUMN 1 PIC X(5) FROM KIND-OF.
+```
+
+**集団項目の `BELL`、`ERASE`、`BLANK LINE`、`SIGN` は既定で拒否します。** それぞれのページは基本項目にだけ許し、画面記述項のページは集団項目のどの句も中の項目に渡すからです（[根拠](../../evidence/micro-focus.md#mf-screen-group-clauses)）。`01 STOCK-FORM ERASE EOS.` と書くと、メッセージは次のように始まります。
+
+```text
+not supported: ERASE EOS at the screen group STOCK-FORM, as it is allowed only with elementary items (HRLHLHPDF50A): write it at the first elementary item in the group, or with COLUMN in an entry before it (USC051
+```
+
+- `BELL`、`ERASE`、`BLANK LINE` は最初の基本項目（集団の中の集団項目ではなく）か、独立した記述項に書きます。`BELL` と `BLANK LINE` は単独で記述項にできますが、`ERASE` には `05 LINE 1 COLUMN 1 ERASE EOS.` のように位置が必要です（HRLHLHPDF501）。`SIGN` は `S` のある基本項目それぞれに書きます。
+- `--unspecified USC051=unguaranteed` は、集団項目そのものを表示するときに句を一度実行し、警告を出します。`--unspecified USC052=unguaranteed` は `SIGN` を無視します。
+- `--dialect ACU --rules MF` のように、ほかの方言のソースに Micro Focus の規則を使うときは、この節のことは何も当てはまりません。そのプログラムの表示は以前と同じです。
 
 ## Java のクラスの名前
 

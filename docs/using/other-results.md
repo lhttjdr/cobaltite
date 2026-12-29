@@ -35,6 +35,7 @@ Related: [semantic rules](../execution/semantic-rules.md) · [Java translation](
 | Java: [a file statement which fails](files.md) without `FILE STATUS` and `USE` procedure, where the file name is in an item (`ASSIGN TO DYNAMIC`) and the file was never opened, or the item has changed since | The message had no name, `reading F () failed with the status 47`, or that of the last `OPEN` | It has the name which is in the item, `reading F (f.dat) failed with the status 47`, as with `run` | Nothing. The message changes when you translate again |
 | Java: [`INITIALIZE` of a part of an item](#initialize-of-a-part), such as `INITIALIZE A(3:2)` | The translation was refused | The part gets spaces, as with `run`; not yet for a part of a numeric item | Translate again |
 | All dialects: [a comma and a space behind a PICTURE](#a-comma-behind-a-picture), as in `PIC 99, VALUE 5` | The comma was a part of the picture: the item was edited and one byte longer, or the program was refused | The comma is a separator | Compile and translate again; write files again whose records have such an item |
+| Micro Focus: [a clause at a group of the Screen Section](#clauses-of-a-group-on-the-screen), such as `01 S BLANK SCREEN JUSTIFIED` | Some counted only for the group itself, `JUSTIFIED` not at all | They count for the items in the group, as at each item; `BELL`, `ERASE`, `BLANK LINE` and `SIGN` are refused there (`USC051`, `USC052`) | Write the clause at the items which are to have it |
 
 ## More than 30 digits on the way
 
@@ -568,6 +569,67 @@ P is used, but what is in it is not known, as it comes from the parameter P, of 
 ```
 
 Write `MOVE SPACES TO P` before the `INITIALIZE`, or give `rest = "spaces"` in the description.
+
+## Clauses of a group on the screen
+
+**A clause at a group of the Screen Section of Micro Focus counts for every item in the group which can have it**, also when `DISPLAY` or `ACCEPT` names only one of the items. Of the same clause at several levels the innermost counts (HRLHLHPDF501). `run` and compiled programs do so; Java refuses every screen.
+
+| At a group | An earlier Cobaltite | Now |
+| --- | --- | --- |
+| `JUSTIFIED` | Left out | Counts for alphanumeric and alphabetic items, not for numbers and edited items (HRLHLHPDF50G, HRLHLHPDF40B) |
+| `BLANK WHEN ZERO`, with a number in the group | Left out, later refused | Counts for numbers without `S` and numeric-edited items (HRLHLHPDF506); with `NOBWZSTAR` not for a picture with `*` |
+| `BLANK SCREEN`, and `DISPLAY` of one item in the group | The rest of the screen stayed | The screen is cleared first, as with `DISPLAY` of the group (HRLHLHPDF505) |
+| `PROMPT CHARACTER '*'`, and `PROMPT` without a character at an item | `*` | The default prompt character, here a space |
+| `BELL`, `ERASE`, `BLANK LINE` | Carried out once, for the group | Refused before the run (`USC051`) |
+| `SIGN … SEPARATE` | Left out | Refused before the run (`USC052`) |
+
+At an item or a group, `BLANK WHEN ZERO` does nothing while the cursor is in the field: `ACCEPT` shows its zero then (HRLHLHPDF506). An earlier Cobaltite showed spaces.
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. GROUPED.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 STOCK PIC 99 VALUE 0.
+       01 KIND-OF PIC XX VALUE "kg".
+       SCREEN SECTION.
+       01 STOCK-FORM BLANK SCREEN JUSTIFIED BLANK WHEN ZERO.
+          05 F-KIND LINE 1 COLUMN 1 PIC X(5) FROM KIND-OF.
+          05 F-STOCK LINE 2 COLUMN 1 PIC 99 FROM STOCK.
+          05 LINE 3 COLUMN 1 VALUE "end".
+       PROCEDURE DIVISION.
+           DISPLAY STOCK-FORM
+           MOVE 7 TO STOCK
+           DISPLAY F-STOCK
+           STOP RUN.
+```
+
+The first `DISPLAY` shows `   kg` and `end`, and nothing for the stock. The second one clears the screen, so this is left at the end (with `keys = []` in a [description of the input](input/README.md#keys)):
+
+```text
+--- screen at the end, cursor at 2,3 ---
+
+07
+---
+```
+
+To clear the screen only with the whole form, give `BLANK SCREEN` to an entry of its own, as the examples of Micro Focus have it:
+
+```cobol
+       01 STOCK-FORM.
+          05 BLANK SCREEN.
+          05 F-KIND LINE 1 COLUMN 1 PIC X(5) FROM KIND-OF.
+```
+
+**`BELL`, `ERASE`, `BLANK LINE` and `SIGN` at a group are refused by default.** Their pages allow them only for elementary items, and the page of the entries hands every clause of a group down ([evidence](../evidence/micro-focus.md#mf-screen-group-clauses)). With `01 STOCK-FORM ERASE EOS.` the message begins:
+
+```text
+not supported: ERASE EOS at the screen group STOCK-FORM, as it is allowed only with elementary items (HRLHLHPDF50A): write it at the first elementary item in the group, or with COLUMN in an entry before it (USC051
+```
+
+- Write `BELL`, `ERASE` or `BLANK LINE` at the first elementary item, and not at a group in the group, or in an entry of its own. `BELL` and `BLANK LINE` can stand there alone, `ERASE` needs a place, such as `05 LINE 1 COLUMN 1 ERASE EOS.` (HRLHLHPDF501). Write `SIGN` at each elementary item with `S`.
+- `--unspecified USC051=unguaranteed` carries the clause out once, when the group itself is displayed, with a warning. `--unspecified USC052=unguaranteed` leaves `SIGN` out.
+- With the rules of Micro Focus for a source of another dialect, as with `--dialect ACU --rules MF`, nothing of this section holds: such a program shows what it showed before.
 
 ## Names of classes of Java
 

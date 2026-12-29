@@ -545,12 +545,16 @@ fn blank_when_zero_of_no_number_hrlhlhpdf404() {
     let on_group = |dialect: Dialect, below: &str| of(dialect, &format!("01 N PIC 99.\nSCREEN SECTION.\n01 S BLANK WHEN ZERO.\n    05 H.\n        10 LINE 1 COL 1 {below}."));
     let found = on_group(Dialect::GnuCobol, "PIC 99 FROM N");
     assert!(ids_of(&found) == [CLAUSE] && found[0].2.starts_with("S cannot have BLANK WHEN ZERO, as it has items in it"), "{found:?}");
-    let not_yet = "not yet: BLANK WHEN ZERO of the screen group S, which counts for the items in it: write it at each number in the group (HRLHLHPDF501)";
-    for below in ["PIC 99 FROM N", "PIC ZZ9 FROM N"] {
-        assert_eq!(on_group(Dialect::MicroFocus, below), [(Certainty::Sure, CLAUSE, not_yet.to_string(), "BLANK WHEN ZERO".to_string())], "{below}");
-    }
-    for below in ["VALUE \"HELLO\"", "PIC XX FROM N", "PIC 99 FROM N BLANK WHEN ZERO", "PIC S99 SIGN TRAILING SEPARATE FROM N"] {
+    // [MF] It counts for the items in the group which can have it (HRLHLHPDF501, HRLHLHPDF506), and nothing is wrong with it.
+    for below in ["PIC 99 FROM N", "PIC ZZ9 FROM N", "VALUE \"HELLO\"", "PIC XX FROM N", "PIC 99 FROM N BLANK WHEN ZERO", "PIC S99 SIGN TRAILING SEPARATE FROM N"] {
         assert!(on_group(Dialect::MicroFocus, below).is_empty(), "{below}");
+    }
+    // The rules of Micro Focus for a source of another dialect: the pages are not about it, and the clause is not done.
+    let data = "01 N PIC 99.\nSCREEN SECTION.\n01 S BLANK WHEN ZERO.\n    05 LINE 1 COL 1";
+    for (syntax, below, count) in [("ACU", "PIC 99 FROM N", 1), ("ACU", "PIC XX FROM N", 0), ("ACU", "PIC 99 FROM N BLANK WHEN ZERO", 0), ("MF:LEVEL-12", "PIC 99 FROM N", 0)] {
+        let rules = cobaltite_semantics::Rules::of(Dialect::MicroFocus).with_syntax(syntax);
+        let found = parsed(&program("A", &format!("{data} {below}."), "CONTINUE"), Options { rules, ..Options::of(Dialect::MicroFocus) });
+        assert!(found.len() == count && found.iter().all(|f| f.1 == CLAUSE && f.2.starts_with("not yet: BLANK WHEN ZERO of the screen group S")), "{syntax} {below} {found:?}");
     }
     for dialect in [Dialect::MicroFocus, Dialect::GnuCobol] {
         for entry in ["VALUE \"x\" BLANK WHEN ZERO", "BELL BLANK WHEN ZERO", "BLANK WHEN ZERO"] {

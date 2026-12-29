@@ -409,7 +409,7 @@ pub trait Screens: Executes {
         let mut is_first = true;
         let mut is_time_out = false;
         let ended = loop {
-            draw(&typing, &mut screen);
+            draw(&typing, Some(typing.current), &mut screen);
             self.put_view(screen)?;
             if std::mem::take(&mut is_first) {
                 self.write_screen(&format!("for ACCEPT {}", self.on_screen().accepted))?;
@@ -475,7 +475,7 @@ pub trait Screens: Executes {
         }
         // The characters for PROMPT are gone then.
         typing.fields.iter_mut().for_each(|f| f.options.prompt = None);
-        draw(&typing, &mut screen);
+        draw(&typing, None, &mut screen);
         let at = typing.cursor();
         let field = &typing.fields[typing.current];
         screen.ends_at(Verb::Accept, field.at + field.size());
@@ -488,7 +488,7 @@ pub trait Screens: Executes {
         self.put_view(screen)?;
         for (field, input) in typing.fields.iter().zip(inputs) {
             let Some(content) = field.changed() else { continue };
-            self.put_bytes(&input.place, content)?;
+            self.put_bytes(&input.place, &content)?;
             if !input.to.is_empty() {
                 self.move_item(&input.place, &input.to)?;
             }
@@ -1104,9 +1104,11 @@ fn repeat(text: &[u8], at: usize, size: usize, screen: &mut Screen, paint: &Pain
     screen.write(Verb::Display, at, &all, paint)
 }
 
-fn draw(form: &Form, screen: &mut Screen) {
-    for f in &form.fields {
-        screen.write(Verb::Accept, f.at, &f.shown(), &f.paint);
+/// `current`: the field in which the cursor is, `None` at the end.
+fn draw(form: &Form, current: Option<usize>, screen: &mut Screen) {
+    for (i, f) in form.fields.iter().enumerate() {
+        let text = if current == Some(i) { f.shown() } else { f.left() };
+        screen.write(Verb::Accept, f.at, &text, &f.paint);
     }
     screen.cursor = form.cursor();
 }
