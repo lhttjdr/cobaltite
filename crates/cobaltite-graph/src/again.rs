@@ -6,11 +6,12 @@
 //! so INITIAL does not renew it (HRLHLHPDF409).
 
 use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_semantics::calls::{parameters, Local};
 use cobaltite_semantics::flow::{StepId, StepKind};
-use cobaltite_semantics::{Model, Program, Section};
+use cobaltite_semantics::{Model, Outcome, Program, Section};
 
 use crate::control::{Cfg, Node};
 
@@ -25,6 +26,8 @@ pub(crate) struct Again {
     is_new: Vec<bool>,
     /// The records which are passed for each entry.
     parameters: Vec<HashMap<StepId, HashSet<usize>>>,
+    /// The statements from which what is not known can be done ([`leaves_file`]).
+    leaving: Vec<HashSet<StepId>>,
 }
 
 impl Again {
@@ -58,7 +61,7 @@ impl Again {
         by_any.iter().zip(&mut maybe).filter(|(known, _)| **known).for_each(|(_, m)| *m = false);
         // INITIAL counts for the programs in it as well.
         let is_new = |q: usize| std::iter::successors(Some(q), |&q| programs[q].parent).any(|q| programs[q].is_initial);
-        Again { from_outside, by_any, maybe, is_new: (0..programs.len()).map(is_new).collect(), parameters: programs.iter().map(parameters).collect() }
+        Again { from_outside, by_any, maybe, is_new: (0..programs.len()).map(is_new).collect(), parameters: programs.iter().map(parameters).collect(), leaving: leaves_file(model, calls) }
     }
 
     pub fn is_called(&self, program: usize) -> bool {
@@ -75,6 +78,11 @@ impl Again {
 
     pub fn is_new(&self, program: usize) -> bool {
         self.is_new[program]
+    }
+
+    /// The statements of a program from which what is not known can be done, and come back to a program or method of the file.
+    pub fn leaving(&self, program: usize) -> &HashSet<StepId> {
+        &self.leaving[program]
     }
 
     /// Whether the storage of an item stays from one call of its program to the next one, of an entry.
@@ -108,38 +116,96 @@ fn is_called(p: &Program) -> bool {
 
 /// Whether a program can be called while it is running, and what it does then can leave the file: a CALL of a program which is not
 /// known, or an INVOKE, in the program itself or in one of the file which it calls.
-pub(crate) fn may_come_round(model: &Model, q: usize, calls: &[Vec<Local>]) -> bool {
+pub(crate) fn may_come_round(model: &Model, q: usize, calls: &[Vec<Local>], again: &Again) -> bool {
     let p = &model.programs[q];
-    let says_recursive = || {
-        let paragraph = crate::sql::below(&p.node, "programIdParagraph");
-        paragraph.is_some_and(|t: std::rc::Rc<Tree>| t.all_text().to_uppercase().split(|c: char| !c.is_alphanumeric()).any(|w| w == "RECURSIVE"))
-    };
-    let leaves = |q: usize| !leaves_file(&model.programs[q], &calls[q]).is_empty();
+    // Not in the name, as MY-RECURSIVE.
+    let says_recursive = || crate::sql::below(&p.node, "programIdParagraph").is_some_and(|t| crate::shared::keywords(&t).iter().any(|w| w == "RECURSIVE"));
     let reached = crate::shared::reached(calls, calls[q].iter());
-    std::iter::once(q).chain(reached).any(leaves) && (p.items.iter().any(|i| i.section == Section::LocalStorage) || says_recursive())
+    std::iter::once(q).chain(reached).any(|q| !again.leaving(q).is_empty()) && (p.items.iter().any(|i| i.section == Section::LocalStorage) || says_recursive())
 }
 
-/// The statements of a program from which what is not known can be done, and come back to a program or method of the file: a CALL of
-/// a program which is not in it, but for the calls of IBM MQ, and the invocation of a method or the creation of an object.
-pub(crate) fn leaves_file(p: &Program, calls: &[Local]) -> HashSet<StepId> {
+/// For each program its statements from which what is not known can be done, and come back to a program or method of the file: a
+/// CALL of a program which is not in it, but for the calls of IBM MQ, the invocation of a method or a property, and the creation of
+/// an object.
+fn leaves_file(model: &Model, calls: &[Vec<Local>]) -> Vec<HashSet<StepId>> {
     let is_mq = |c: &Local| !c.names.is_empty() && c.names.iter().all(|n| crate::mq::call(n).is_some());
-    let mut out: HashSet<StepId> = calls.iter().filter(|c| c.elsewhere && !is_mq(c)).map(|c| c.step).collect();
-    out.extend(p.flow.steps.iter().enumerate().filter(|(_, s)| matches!(&s.kind, StepKind::Statement(t) if invokes(t))).map(|(step, _)| step));
-    out
+    let members = Members::new(model);
+    let of = |(p, calls): (&Program, &Vec<Local>)| {
+        let mut out: HashSet<StepId> = calls.iter().filter(|c| c.elsewhere && !is_mq(c)).map(|c| c.step).collect();
+        out.extend(p.flow.steps.iter().enumerate().filter(|(_, s)| matches!(&s.kind, StepKind::Statement(t) if members.invokes(t))).map(|(step, _)| step));
+        out
+    };
+    model.programs.iter().zip(calls).map(of).collect()
 }
 
-/// Whether a statement invokes a method: INVOKE, `NEW C(...)`, or `OB::"m"(...)` in an expression.
-fn invokes(t: &std::rc::Rc<Tree>) -> bool {
-    // The statements in this one are steps of their own.
-    fn within(node: &std::rc::Rc<Tree>) -> bool {
-        node.children().iter().any(|c| match () {
-            _ if c.is_node_named("statement") => false,
-            _ if c.is_node_named("creation") && crate::words(c).first().is_some_and(|w| w.eq_ignore_ascii_case("NEW")) => true,
-            _ if c.is_node_named("memberAccess") && c.has_child("managedArguments") => true,
-            _ => within(c),
-        })
+/// What the names after `::` in a file stand for.
+struct Members {
+    /// The names which are resolved to data: `G::X` is also X of the group G (HRLHLHCLANU045F001).
+    data: HashSet<*const Tree>,
+    /// The properties which have statements: the methods with GET PROPERTY or SET PROPERTY (HRLHLHPDFX06) and those of
+    /// PROPERTY-ID, whose statements are executed whenever the property is accessed (GUID-DC9A6B61).
+    properties: HashSet<String>,
+    items: HashSet<String>,
+}
+
+impl Members {
+    fn new(model: &Model) -> Members {
+        let programs = &model.programs;
+        let resolved = programs.iter().flat_map(|p| &p.references).filter(|r| matches!(r.outcome, Outcome::Resolved(_))).map(|r| Rc::as_ptr(&r.node));
+        let dereferenced = programs.iter().flat_map(|p| &p.dereferences).map(|d| Rc::as_ptr(&d.node));
+        let is_property = |p: &&Program| {
+            let words = |id: &str| crate::sql::below(&p.node, id).map(|h| crate::shared::keywords(&h)).unwrap_or_default();
+            p.node.is_node_named("propertyDefinition") || p.node.is_node_named("methodDefinition") && words("methodIdParagraph").iter().any(|w| w == "PROPERTY")
+        };
+        Members {
+            data: resolved.chain(dereferenced).collect(),
+            properties: programs.iter().filter(is_property).map(|p| p.name.trim().to_uppercase()).collect(),
+            items: programs.iter().flat_map(|p| &p.items).filter_map(|i| Some(i.name.as_deref()?.to_uppercase())).collect(),
+        }
     }
-    t.has_child("invokeStatement") || within(t)
+
+    /// Whether a statement invokes a method: INVOKE, `NEW C(...)`, or `OB::"m"(...)` and `OB::Prop` in an expression.
+    fn invokes(&self, t: &Rc<Tree>) -> bool {
+        t.has_child("invokeStatement") || self.within(t)
+    }
+
+    fn within(&self, node: &Rc<Tree>) -> bool {
+        // The statements in this one are steps of their own.
+        node.children().iter().filter(|c| !c.is_node_named("statement")).any(|c| self.is_invocation(c) || self.within(c))
+    }
+
+    fn is_invocation(&self, node: &Rc<Tree>) -> bool {
+        let is_data = |name: &Option<Rc<Tree>>| name.as_ref().is_some_and(|n| self.data.contains(&Rc::as_ptr(n)));
+        let text = |name: &Rc<Tree>| crate::source_words(name).concat().to_uppercase();
+        match node.name().unwrap_or_default() {
+            "creation" => crate::words(node).first().is_some_and(|w| w.eq_ignore_ascii_case("NEW")),
+            "managedExpression" => {
+                let members = node.children_named("memberAccess");
+                // `A(1)::B(2)` with subscripts, whose last name is that of an item.
+                if is_data(&members.last().and_then(|m| m.child_named("memberName"))) {
+                    return false;
+                }
+                let own = ["SELF", "SELFCLASS"];
+                let is_own = |i: usize| i == 0 && node.child_named("identifier_format6").is_some_and(|b| own.contains(&text(&b).as_str()));
+                members.iter().enumerate().any(|(i, m)| {
+                    let Some(name) = m.child_named("memberName") else { return true };
+                    m.has_child("managedArguments") || !(is_own(i) && self.is_item(&text(&name)))
+                })
+            }
+            // `OB::Prop` and `Prop OF OB`. A name after `::` which is no property here can be one of the class of OB.
+            "qualifiedDataName" => {
+                let (Some(qualifier), name) = (node.child_named("qualifier"), node.child_named("dataName")) else { return false };
+                let Some(name) = name.filter(|n| !self.data.contains(&Rc::as_ptr(n))) else { return false };
+                qualifier.child_tokens().iter().any(|t| t.text() == ":") || self.properties.contains(&text(&name))
+            }
+            _ => false,
+        }
+    }
+
+    /// Whether a name of the object itself is an item, and no property with statements.
+    fn is_item(&self, name: &str) -> bool {
+        self.items.contains(name) && !self.properties.contains(name)
+    }
 }
 
 /// Whether the flow of a program comes from one of some statements to another one of them, or back to it.

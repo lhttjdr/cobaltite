@@ -46,7 +46,7 @@ pub(crate) fn build(g: &mut Graph, places: &Places, model: &Model, ids: &[String
         if with_reaches {
             let pairs = |is_called: bool| reaches(model, q, &cfgs[q], list, (shared, addresses), &again, is_called);
             let found = pairs(again.is_called(q));
-            if again.may_be_called(q) && pairs(true) != found || crate::again::may_come_round(model, q, calls) && has_kept(model, q, &again) {
+            if again.may_be_called(q) && pairs(true) != found || crate::again::may_come_round(model, q, calls, &again) && has_kept(model, q, &again) {
                 left.insert(q);
             }
             // Each read of an item, with the writes that reach it.

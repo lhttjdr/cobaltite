@@ -875,3 +875,17 @@ ok	DFL511	reach SHOW().3:N<SHOW().1,PUTN().1
 ok	DFL512	told OBJECT/N=external
 ok	DFL513	told PUBLIC-N=
 ok	DFL513	told K=external
+ok	DFL514	unknown show().1:inherited-data show().4:inherited-data
+ok	DFL515	unknown
+ok	DFL516	reach show().3:OBJECT/N<show().1,PR1().1
+ok	DFL517	reach SHOW().3:N<SHOW().1
+ok	DFL518	told DFL518/PR=accessor
+ok	DFL518	told DFL518/CLASS-OBJECT/SHOW()=
+ok	DFL519	reach SHOW().3:N<SHOW().1,PUTN().1
+ok	DFL520	rw 1=R:TAB1 R:TAB1.DOC
+ok	DFL521	told DFL521-RECURSIVE=
+ok	DFL522	told DFL522=next-call
+ok	DFL523	reach SHOW().3:N<SHOW().1
+defect	DFL524	uses SHOW().1=r:N w:K
+defect	DFL524	uses SHOW().2=w:N
+defect	DFL525	uses SHOW().1=w:E

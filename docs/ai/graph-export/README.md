@@ -535,7 +535,7 @@ How the edges are made:
 - The data of a class, a class object or an object (HRLHLHOOXT04 to HRLHLHOOXT06) stays between the invocations of its methods, and
   the source does not tell which method is invoked next: what a method leaves when it goes back reaches the reads of every method
   of the class.
-  - What is there at an INVOKE, at `OB::Method()` or `NEW`, and at a CALL of a program that is not in the file reaches the other
+  - What is there at an INVOKE, at `OB::Method()`, `OB::Prop` or `NEW`, and at a CALL of a program that is not in the file reaches the other
     methods too, and after it there can be what they wrote.
   - The objects of one class are not told apart: a write to the data of one reaches the reads of that of another.
   - Not between classes: a record which methods of other classes can use has `external` in `unknown` of its `DataItem`. That is
@@ -873,6 +873,8 @@ What the analysis cannot know is said so, never guessed.
   - `alias`: a CALL which passes a GLOBAL or EXTERNAL item to a program that also uses it by its own name, or a CALL or INVOKE
     which passes one storage at two places: `REACHES` does not
     have what is written by one name and read by the other ([Data flow](#data-flow));
+  - `inherited-data`: a name in a class with WITH DATA whose data is not known, as when the source of the other class is not
+    in the project: the name may be in that data, and the statement has no `USES` and `REACHES` for it;
   - `mq-arguments`: a CALL of IBM MQ whose arguments are not as the parameters of its page.
   The edges of what is not known are left out, except for `mq-arguments`: its arguments keep
   the `USES` (`update`) and `REACHES` of any CALL BY REFERENCE.
@@ -883,6 +885,8 @@ What the analysis cannot know is said so, never guessed.
   other source files can write and read it, and `REACHES` does not have that ([Data flow](#data-flow)).
 - A `Program` has `unknown: ["next-call"]` if what one call of it leaves would reach a read in the next one, and the source does not
   tell whether there is a next one ([Data flow](#data-flow)).
+- The `Program` of a property (PROPERTY-ID) has `unknown: ["accessor"]` if there are statements after its GETTER or SETTER: they
+  are executed whenever the property is accessed, and are not in the graph.
 - A called program that is in no unit is a `Program` with `found: false`, unless it is a routine of
   the run-time system (`Routine`).
 - A program whose analysis failed has `analysed: false` and the reason in the manifest. Its vertices
@@ -909,6 +913,9 @@ What the analysis cannot know is said so, never guessed.
 | --- | --- | --- |
 | `EXECUTE ... USING :A` of Pro*COBOL | `read` | `update`, unless the prepared text only reads it |
 | data of a class or an object | no `REACHES` from one method to another | `REACHES`; `external` in `unknown` of what other classes can use |
+| WITH DATA with a digit in the name of a class | the inherited data missing, or that of another class | the data of the class named; `inherited-data` in `unknown` where it is not known |
+| statements after GETTER or SETTER | nothing told | `accessor` in `unknown` of the `Program` |
+| a column of JSON_TABLE with a digit in its name | `READS` of a column of another table | none |
 | one storage passed at two places, as `USING A A` | nothing told | `alias` in `unknown` |
 | an EXEC CICS which gives an item an address, as `GETMAIN SET(ADDRESS OF LK)` | nothing told | `address` in `unknown` |
 

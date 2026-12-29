@@ -1095,7 +1095,13 @@ fn commarea_parameter(p: &Program, using: Option<&[Declared]>) -> Option<Vec<Dec
 
 /// Whether one of these words is in a program, or in one which it contains.
 fn mentions(node: &Rc<Tree>, words: &[&str]) -> bool {
-    node.tokens().iter().any(|t| counts(t) && words.iter().any(|w| t.text().eq_ignore_ascii_case(w)))
+    let is_one = |text: &str| words.iter().any(|w| text.eq_ignore_ascii_case(w));
+    node.children().iter().any(|c| match c.token() {
+        Some(t) => counts(t) && is_one(t.text()),
+        // A name is several tokens where a digit follows a letter: EIBCALEN2 does not have the word EIBCALEN.
+        None if c.is_node_named("cobolWord") => is_one(&text_of(c)),
+        None => mentions(c, words),
+    })
 }
 
 /// The text of a literal, as the name of a program. A national or DBCS literal has `N` or `G`

@@ -3884,6 +3884,48 @@ fn micro_focus_with_data() {
     refused(&[&client(""), &account, &crowded], mf, "the class extension EXTRA has data in the Object-Storage Section of its OBJECT paragraph");
 }
 
+/// The names of the classes are user-defined words, with digits, hyphens, underscores and either case (HRLHLHOOXT02): the class
+/// gets the data of the one which the whole name tells, not of one whose name begins the same.
+#[test]
+fn micro_focus_with_data_and_the_names_of_the_classes() {
+    let mf = Dialect::MicroFocus;
+    let names = [("DFL512", "DFL512", "DFL504"), ("A1B2", "A1B2", "A1C2"), ("Acc-1", "Acc-1", "Acc-2"), ("Acc_1", "Acc_1", "Acc_2"), ("acc-1b", "ACC-1B", "Acc-2b"), ("9Acc", "9Acc", "9Bcc"), ("Data-1", "Data-1", "With-1"), ("Extend-1", "Extend-1", "Inherits-1")];
+    for (parent, written, child) in names {
+        let data = |value: u8| format!("OBJECT-STORAGE SECTION.\n01 N PIC 9 VALUE {value}.\n");
+        let longer = format!("{parent}0");
+        let all = [("Base", "base"), (&longer[..], "longer"), (parent, "parent")];
+        let of_parent = mf_class_of(&format!("{parent} DATA IS PROTECTED INHERITS FROM Base"), parent, &all, "", &data(7));
+        let of_longer = mf_class_of(&format!("{longer} DATA IS PROTECTED INHERITS FROM Base"), &longer, &all, "", &data(1));
+        let all = [(child, "child"), (&longer[..], "longer"), (written, "parent")];
+        let of_child = mf_class_of(&format!("{child} INHERITS FROM {written} WITH DATA"), child, &all, "", &mf_method("show", "", "", "DISPLAY N"));
+        let client = format!(
+            "PROGRAM-ID. Bank.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    {child} IS CLASS \"child\".\n\
+             DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A OBJECT REFERENCE.\nPROCEDURE DIVISION.\n\
+             INVOKE {child} \"new\" RETURNING A\nINVOKE A \"show\"\n    STOP RUN.\n"
+        );
+        assert_eq!(outcome_in(&[&client, &of_longer, &of_parent, &of_child], mf), "7\n", "{parent} {child}");
+        refused(&[&client, &of_child, &of_parent], mf, &format!("not supported: WITH DATA of {} with {}, whose source does not come before it", child.to_uppercase(), parent.to_uppercase()));
+    }
+}
+
+/// The example of docs/using/with-data.md, the same in the three languages: the data is that of ACC2, not of ACC1, which
+/// CLASS-CONTROL has before it (HRLHLHOOXT02).
+#[test]
+fn example_of_the_user_guide_on_with_data_hrlhlhooxt02() {
+    let examples = |page: &str| -> Vec<String> {
+        let page = page.replace("\r\n", "\n");
+        page.split("```cobol\n").skip(1).map(|b| b.split("```").next().unwrap().to_string()).collect()
+    };
+    let english = examples(include_str!("../../../docs/using/with-data.md"));
+    assert_eq!(english, examples(include_str!("../../../docs/zh/using/with-data.md")));
+    assert_eq!(english, examples(include_str!("../../../docs/ja/using/with-data.md")));
+    let [first, second, child] = english.as_slice() else { panic!("{english:?}") };
+    let client = "PROGRAM-ID. Bank.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    SAV3 IS CLASS \"sav\".\n\
+                  DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A OBJECT REFERENCE.\nPROCEDURE DIVISION.\n\
+                  INVOKE SAV3 \"new\" RETURNING A\nINVOKE A \"show\"\n    STOP RUN.\n";
+    assert_eq!(outcome_in(&[client, first, second, child], Dialect::MicroFocus), "2\n");
+}
+
 #[test]
 fn micro_focus_constants_of_the_class_object() {
     // "A constant-name may be used wherever a literal appears in a format .. or in a PICTURE

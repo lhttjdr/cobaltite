@@ -43,6 +43,17 @@ pub(crate) fn unknowns(p: &Program) -> HashMap<*const Tree, Vec<&'static str>> {
     out
 }
 
+/// The statements of a class whose data by WITH DATA is not known (HRLHLHOOXT02) which use a name that may be in it:
+/// `inherited-data`.
+pub(crate) fn inherited_unknown(p: &Program) -> HashMap<*const Tree, Vec<&'static str>> {
+    if !cobaltite_semantics::inherited::lacks_data(&p.node) {
+        return HashMap::new();
+    }
+    let is_data = |node: &Rc<Tree>| !node.is_node_named("procedureName") && node.ancestor("procedureName").is_none();
+    let names = p.references.iter().filter(|r| matches!(r.outcome, Outcome::Undefined) && is_data(&r.node));
+    names.filter_map(|r| Some((Rc::as_ptr(&statement_of(&r.node)?), vec!["inherited-data"]))).collect()
+}
+
 /// The data item a node names, as the id of its program's item.
 fn item_in(node: &Rc<Tree>, refs: &HashMap<*const Tree, (usize, usize)>, data_ids: &[Vec<String>]) -> Option<String> {
     if let Some(&(program, item)) = refs.get(&Rc::as_ptr(node)) {

@@ -8,7 +8,7 @@
 //!
 //! The data of a class, a class object or an object stays between the invocations of its methods (HRLHLHOOXT04 to HRLHLHOOXT06),
 //! and which method is invoked next is not known. So what is there where a method goes back, or where it does something from
-//! which another method can be invoked ([`crate::again::leaves_file`]), is there at the start of every method, and after each
+//! which another method can be invoked ([`Again::leaving`]), is there at the start of every method, and after each
 //! such statement. The objects of one class are not told apart.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -189,7 +189,7 @@ pub(crate) fn is_open(p: &Program, record: usize) -> bool {
 }
 
 /// The words of an entry or a heading which are not in names, as PUBLIC-N, in upper case.
-fn keywords(node: &Rc<Tree>) -> Vec<String> {
+pub(crate) fn keywords(node: &Rc<Tree>) -> Vec<String> {
     let of = |c: &Rc<Tree>| match c.token() {
         Some(t) => vec![t.text().trim().to_uppercase()],
         None if c.is_node_named("cobolWord") => Vec::new(),
@@ -430,7 +430,7 @@ pub(crate) fn reaches<'a>(model: &Model, cfgs: &'a [Cfg], by_program: &[Vec<(usi
                 body.calls[x].push(Called { to, only_these });
             }
         }
-        for step in crate::again::leaves_file(&model.programs[q], &calls[q]) {
+        for &step in again.leaving(q) {
             if let Some(&x) = index[q].get(&crate::control::Node::Statement(step)) {
                 body.invokes[x] = true;
             }

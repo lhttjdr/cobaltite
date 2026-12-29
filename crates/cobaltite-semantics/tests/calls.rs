@@ -546,6 +546,8 @@ fn commareas_which_are_missing() {
     cics("LINK PROGRAM('SUB')", AREA, "DISPLAY CA-1.", &[none]);
     cics("LINK PROGRAM('SUB') CHANNEL('C')", AREA, "DISPLAY CA-1.", &[none]);
     cics("LINK PROGRAM('SUB')", AREA, "IF EIBCALEN > 0 DISPLAY CA-1.", &[]);
+    // A name which begins as EIBCALEN is not it.
+    cics("LINK PROGRAM('SUB')", &format!("{AREA} 01 EIBCALEN2 PIC 9."), "IF EIBCALEN2 > 0 DISPLAY CA-1.", &[none]);
     cics("LINK PROGRAM('SUB')", AREA, "CONTINUE.", &[]);
     let unused = "SUB does not use DFHCOMMAREA, but gets V";
     cics("XCTL PROGRAM('SUB') COMMAREA(V)", P, "CONTINUE.", &[unused]);

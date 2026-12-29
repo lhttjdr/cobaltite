@@ -354,7 +354,7 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
   - ソースからそれが分からず、残したものが読み取りに届くはずのときは、`Program` が `unknown` に `next-call` を持つ。
 - 直接、または同じファイルの他のプログラムを通して自身を呼び出すプログラムは、すべての呼び出しで 1 つの WORKING-STORAGE を使う：`REACHES` は、これらの CALL をプログラム間の CALL と同じようにたどる。LOCAL-STORAGE（HRLHLHPDF306）または RECURSIVE があるプログラムは、実行中に再び呼び出されることがありうる：それ自身、またはそれが呼ぶ同じファイルのプログラムが、ファイルにないプログラムを呼び出すか INVOKE を持ち、残る項目が書かれも読まれもするとき、`Program` は `unknown` に `next-call` を持つ。LOCAL-STORAGE があるメソッドも同じである（HRLHLHOOXT07）。
 - クラス、クラスオブジェクト、オブジェクトのデータ（HRLHLHOOXT04 ～ HRLHLHOOXT06）は、そのメソッドの呼び出しの間で残り、次にどのメソッドが呼び出されるかはソースから分からない：メソッドが戻るときに残したものは、そのクラスのすべてのメソッドの読み取りに届く。
-  - INVOKE、`OB::Method()`、`NEW` のとき、およびファイルにないプログラムの CALL のときにあるものも、ほかのメソッドに届く。その後には、ほかのメソッドが書いたものがありうる。
+  - INVOKE、`OB::Method()`、`OB::Prop`、`NEW` のとき、およびファイルにないプログラムの CALL のときにあるものも、ほかのメソッドに届く。その後には、ほかのメソッドが書いたものがありうる。
   - 1 つのクラスのオブジェクトは区別しない：あるオブジェクトのデータへの書き込みは、別のオブジェクトのデータの読み取りに届く。
   - クラスの間はたどらない：ほかのクラスのメソッドが使えるレコードは、その `DataItem` の `unknown` に `external` を持つ。継承されるデータ（DATA IS PROTECTED または RESTRICTED、および WITH DATA がもたらすもの：HRLHLHOOXT02）と、PROPERTY、PUBLIC、PROTECTED、INTERNAL のある項目である。
   - そのような項目を、自分の名前でもそれを使うそのクラスのメソッドに参照で渡す INVOKE は、`unknown` に `alias` を持つ。
@@ -549,6 +549,7 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
   - `not-found`：呼ばれるプログラムがプロジェクトにない CALL
   - `address`：わからないアドレスへの SET ADDRESS OF、項目の ADDRESS OF を BY REFERENCE で渡す CALL か INVOKE、またはそれにアドレスを与える EXEC CICS。その後その名前で読み書きされるのがどの項目かは示さない（[データフロー](#データフロー)）
   - `alias`：GLOBAL または EXTERNAL の項目を、自分の名前でもそれを使うプログラムに渡す CALL、または同じ記憶域を 2 か所で渡す CALL か INVOKE。一方の名前で書き、もう一方の名前で読むことは `REACHES` にない（[データフロー](#データフロー)）
+  - `inherited-data`：WITH DATA のあるクラスで、そのデータがわからない（もう一方のクラスのソースがプロジェクトにないときなど）ため、そのデータにあるかもしれない名前。その文には、この名前の `USES` と `REACHES` がない
   - `mq-arguments`：実引数がページのパラメーターと合わない IBM MQ の CALL
   作られるはずだった辺は出力しない。ただし `mq-arguments` は例外で、その実引数は普通の CALL BY REFERENCE の `USES`（`update`）と `REACHES` を保つ。
 - どの単位にもない呼び先のプログラムは `found: false` の `Program` である。ただし実行時のルーチン（`Routine`）は除く。
@@ -557,6 +558,7 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 - レコード内の位置が分からない `DataItem` は `unknown: ["layout"]` を持ち、`offset` と `length` を持たない。
 - レベル 01 または 77 の `DataItem` は、EXTERNAL であるか、EXTERNAL のファイルのレコードであるか、ほかのクラスが使えるクラスやオブジェクトのデータであるとき、`unknown: ["external"]` を持つ：別のソースファイルのプログラムがそれを読み書きでき、`REACHES` にはそれがない（[データフロー](#データフロー)）。
 - `Program` は、1 回の呼び出しが残したものが次の呼び出しの読み取りに届くはずで、次の呼び出しがあるかどうかがソースから分からないとき、`unknown: ["next-call"]` を持つ（[データフロー](#データフロー)）。
+- プロパティ（PROPERTY-ID）の `Program` は、GETTER または SETTER の後に文があるとき、`unknown: ["accessor"]` を持つ：プロパティにアクセスするたびに実行される文であり、グラフにはない。
 
 ## 古い版が書いたグラフ
 
@@ -578,6 +580,9 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 | --- | --- | --- |
 | Pro*COBOL の `EXECUTE ... USING :A` | `read` | `update`。準備したテキストが読むだけなら `read` |
 | クラスやオブジェクトのデータ | メソッドの間に `REACHES` がない | `REACHES` がある。ほかのクラスが使えるものは `unknown` に `external` |
+| WITH DATA があり、クラス名に数字がある | 受け継いだデータがない、または別のクラスのデータ | 書かれた名前のクラスのデータ。わからないときは `unknown` に `inherited-data` |
+| GETTER または SETTER の後の文 | 何も示さない | `Program` の `unknown` に `accessor` |
+| JSON_TABLE の、名前に数字がある列 | 別の表の列への `READS` | ない |
 | 同じ記憶域を 2 か所で渡すこと（`USING A A` など） | 何も示さない | `unknown` に `alias` |
 | 項目にアドレスを与える EXEC CICS（`GETMAIN SET(ADDRESS OF LK)` など） | 何も示さない | `unknown` に `address` |
 

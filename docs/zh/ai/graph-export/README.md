@@ -354,7 +354,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
   - 源程序没有表明这一点，而留下的内容会到达某个读时，`Program` 的 `unknown` 中有 `next-call`。
 - 直接或通过同一文件的其他程序调用自身的程序，所有调用共用一个 WORKING-STORAGE：`REACHES` 像程序之间的 CALL 一样跟随这些 CALL。有 LOCAL-STORAGE（HRLHLHPDF306）或 RECURSIVE 的程序在运行期间可能再次被调用：如果它或它调用的同文件程序调用了文件之外的程序，或有 INVOKE，而且某个保留的项既被写也被读，`Program` 的 `unknown` 中就有 `next-call`。有 LOCAL-STORAGE 的方法也一样（HRLHLHOOXT07）。
 - 类、类对象和对象的数据（HRLHLHOOXT04 至 HRLHLHOOXT06）在其方法的各次调用之间保留，而源程序不说明接下来调用哪个方法：一个方法返回时留下的内容到达该类每个方法的读。
-  - 在 INVOKE、`OB::Method()` 或 `NEW` 处，以及在调用文件之外的程序的 CALL 处存在的内容，也到达其他方法；在其之后，可能有其他方法写的内容。
+  - 在 INVOKE、`OB::Method()`、`OB::Prop` 或 `NEW` 处，以及在调用文件之外的程序的 CALL 处存在的内容，也到达其他方法；在其之后，可能有其他方法写的内容。
   - 不区分同一个类的各个对象：对一个对象的数据的写，到达对另一个对象的数据的读。
   - 类之间不跟随：其他类的方法可以使用的记录，其 `DataItem` 的 `unknown` 中有 `external`。这包括继承的数据（DATA IS PROTECTED 或 RESTRICTED，以及 WITH DATA 带来的数据：HRLHLHOOXT02），以及带 PROPERTY、PUBLIC、PROTECTED 或 INTERNAL 的项。
   - INVOKE 把这样的项按引用传给该类中一个也用自己的名字使用它的方法时，其 `unknown` 中有 `alias`。
@@ -549,6 +549,7 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
   - `not-found`：被调程序不在项目里的 CALL；
   - `address`：把某项的 ADDRESS 设为不可知的地址的 SET，以 BY REFERENCE 传递某项的 ADDRESS OF 的 CALL 或 INVOKE，或给它地址的 EXEC CICS：此后用它的名字读写的是哪个项，图中没有（[数据流](#数据流)）；
   - `alias`：CALL 把 GLOBAL 或 EXTERNAL 项传给一个也用自己的名字使用它的程序，或 CALL、INVOKE 在两处传递同一存储：用一个名字写、用另一个名字读的情况，`REACHES` 中没有（[数据流](#数据流)）；
+  - `inherited-data`：类带 WITH DATA，而得不到那份数据（例如另一个类的源程序不在项目里），语句中的名字可能就在那份数据里：该语句没有这个名字的 `USES` 和 `REACHES`；
   - `mq-arguments`：IBM MQ 的 CALL，其实参与页面给出的参数不符。
   本应生成的边不输出；`mq-arguments` 例外：它的实参保留普通 CALL BY REFERENCE 的 `USES`（`update`）和 `REACHES`。
 - 不在任何单元里的被调程序是 `found: false` 的 `Program`，运行时例程（`Routine`）除外。
@@ -557,6 +558,7 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 - 在记录里的位置算不出的 `DataItem` 带 `unknown: ["layout"]`，没有 `offset` 和 `length`。
 - 层号 01 或 77 的 `DataItem` 是 EXTERNAL、是带 EXTERNAL 的文件的记录，或是其他类可以使用的类或对象的数据时，带 `unknown: ["external"]`：其他源文件的程序可以读写它，`REACHES` 中没有这一点（[数据流](#数据流)）。
 - `Program` 的一次调用留下的内容会到达下一次调用中的读，而源程序没有表明是否有下一次时，带 `unknown: ["next-call"]`（[数据流](#数据流)）。
+- 属性（PROPERTY-ID）的 GETTER 或 SETTER 之后有语句时，它的 `Program` 带 `unknown: ["accessor"]`：每次访问该属性都会执行这些语句，而图中没有它们。
 
 ## 旧版本写出的图
 
@@ -578,6 +580,9 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 | --- | --- | --- |
 | Pro*COBOL 的 `EXECUTE ... USING :A` | `read` | `update`，除非预备的文本只读它 |
 | 类或对象的数据 | 方法之间没有 `REACHES` | 有 `REACHES`；其他类可以使用的数据，`unknown` 中有 `external` |
+| WITH DATA，且类名中有数字 | 缺少继承的数据，或是另一个类的数据 | 所写名字的类的数据；得不到时 `unknown` 中有 `inherited-data` |
+| GETTER 或 SETTER 之后的语句 | 没有任何说明 | `Program` 的 `unknown` 中有 `accessor` |
+| JSON_TABLE 中名字带数字的列 | 对另一个表的列的 `READS` | 没有 |
 | 在两处传递同一存储，如 `USING A A` | 不说明 | `unknown` 中有 `alias` |
 | 给某项地址的 EXEC CICS，如 `GETMAIN SET(ADDRESS OF LK)` | 不说明 | `unknown` 中有 `address` |
 

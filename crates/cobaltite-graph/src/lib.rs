@@ -345,6 +345,13 @@ fn copybook_of(places: &Places, copy: &Rc<Tree>) -> (String, Map<String, Value>)
     (id, props)
 }
 
+/// Whether a property has statements after GETTER or SETTER, which are executed whenever it is accessed (GUID-DC9A6B61), and
+/// which the flow does not have.
+fn has_accessor_statements(p: &cobaltite_semantics::Program) -> bool {
+    let has_some = p.node.children_named("accessor").iter().any(|a| sql::below(a, "statement").is_some());
+    has_some && !p.flow.steps.iter().any(|s| matches!(s.kind, StepKind::Statement(_)))
+}
+
 #[allow(clippy::too_many_arguments)]
 fn program(g: &mut Graph, places: &Places, model: &Model, index: usize, (prog, own): (&str, &str), source: &Source, data_ids: &[Vec<String>], inner: &HashSet<*const Tree>, (calls, shared, addresses): (&[Vec<cobaltite_semantics::calls::Local>], &shared::Shared, &address::Addresses)) -> Cfg {
     let p = &model.programs[index];
@@ -358,7 +365,7 @@ fn program(g: &mut Graph, places: &Places, model: &Model, index: usize, (prog, o
         program_props.insert("storage_unknown".into(), json!(why));
     }
     let mut unknown = calls::unknowns(p);
-    for (node, reasons) in cics::unknowns(p).into_iter().chain(sql::unknowns(p, source.parse_sql)).chain(mq::unknowns(p)).chain(data::files_unknown(&model.programs, index)).chain(shared.aliases(model, calls, index)).chain(shared::twice(model, (shared, addresses), calls, index)).chain(addresses.unknowns(model, index)) {
+    for (node, reasons) in cics::unknowns(p).into_iter().chain(sql::unknowns(p, source.parse_sql)).chain(mq::unknowns(p)).chain(data::files_unknown(&model.programs, index)).chain(shared.aliases(model, calls, index)).chain(shared::twice(model, (shared, addresses), calls, index)).chain(addresses.unknowns(model, index)).chain(calls::inherited_unknown(p)) {
         let all = unknown.entry(node).or_default();
         for reason in reasons {
             if !all.contains(&reason) {
@@ -490,6 +497,9 @@ fn program(g: &mut Graph, places: &Places, model: &Model, index: usize, (prog, o
         if !main["using"].is_null() {
             program_props.insert("using".into(), main["using"].clone());
         }
+    }
+    if has_accessor_statements(p) {
+        program_props.insert("unknown".into(), json!(["accessor"]));
     }
     g.node("Program", &id, program_props);
     // COPIES: from the program to each copybook which one of its COPY statements names, also one
