@@ -688,12 +688,15 @@ Micro Focus の文のない `ELSE` または `WHEN OTHER` は、`END-IF`、`END-
 - 略記した条件の `NOT` は、`GREATER`、`>`、`LESS`、`<`、`EQUAL`、`=` の前でだけ演算子の一部です。`>=` や `<>` などの前では、その比較だけを否定し、次の作用対象は `NOT` のない演算子を引き継ぎます（HRLHLHPDF60Q）。`A = 9 OR NOT >= 5 OR 3` は `A = 9 OR NOT (A >= 5) OR A >= 3` です。IBM も同じです。RM/COBOL と GnuCOBOL では、どの演算子でもその一部です。
 - `SET` 条件名 `TO TRUE` は、定数を `VALUE` の規則で置きます（HRLHLHPDFC03、HRLHLHPDF40R）。`JUSTIFIED` の項目では左から置き、編集項目では編集しません。数字定数は例外です。IBM と RM/COBOL も同じです。GnuCOBOL は転記します。
   - 既定で拒否するもの：`BLANK WHEN ZERO` のある項目への数字定数 0（[UDT061](../../unspecified-behaviour.md#登録済みの点)）。
+- `NUMERIC` は 2 進項目、パック項目、`DISPLAY` の項目を調べますが、英字項目には使えません。`CLASS` 句の名前は数字項目には使えません（HRLHLHPDF60H）。
+  - 2 進項目は、`PICTURE` が表せる値なら数字です。それ以外の値では実行が止まります（[UDT068](../../unspecified-behaviour.md#登録済みの点)）。
+- `WHEN` の後の字類条件は、作用対象なしで書けます：`WHEN NUMERIC`、`WHEN NOT HEX`、`WHEN IS ALPHABETIC`（HRLHLHPDF903）。
+- `SET` 条件名 `TO FALSE` は、`VALUE` 句の `FALSE` 句の定数を、`TO TRUE` が最初の定数を置くのと同じように置きます。その句がなければ拒否します（HRLHLHPDFC03）。IBM と RM/COBOL でも同じです（RM の Language Reference Manual 第 2 版、pp. 406、408）。
 
 未対応：
 
-- ページは認めているが、`run`、`compile`、`java` がどれも拒否するもの：2 進項目の `NUMERIC`（HRLHLHPDF60H）、`SET` 条件名 `TO FALSE`（HRLHLHPDFC03）、`EVALUATE` の `WHEN` の後の、作用対象のない字類や符号。`WHEN NUMERIC` など（HRLHLHPDF903）。
-- `java` だけが拒否するもの：節の続きがまだある所の `EXIT SECTION`（HRLHLHPDF907）、`ALTER` で変えられていない名前なしの `GO TO`（HRLHLHPDF909）、`"MF"` 以外の `PERFORM-TYPE`（HRCDRHCDIR53）。
-- HRLHLHPDF60H は認めていないが、実行するもの：英字項目の `NUMERIC` と、数字項目に対する字類名。
+- ページは認めているが、`run`、`compile`、`java` がどれも拒否するもの：1 つの `WHEN` の中で、作用対象のない字類をほかの条件と組み合わせたもの。`WHEN NUMERIC OR = SPACES` など（HRLHLHPDF903）。関数の字類条件、`IF FUNCTION TRIM(X) NUMERIC` など（HRLHLHPDF60H）。`IF` と `WHEN` の後の字類 `DBCS`、`KANJI`、`JAPANESE`（HRLHLHDBCS0ZU903）。
+- `java` だけが拒否するもの：`DECLARATIVES`、`ENTRY`、パラメーター付きの節があるプログラムでの `"MF"` 以外の `PERFORM-TYPE` と、それを使うときに、自分を実行した `PERFORM` より後に戻る `PERFORM`（HRCDRHCDIR53）。
 
 ### Micro Focus のレベル 77 の TYPEDEF
 
@@ -849,7 +852,7 @@ Micro Focus では次のものも含みます：
 | | 状態 |
 | --- | --- |
 | `MOVE`、`INITIALIZE`、`SET`、`ROUNDED` と `ON SIZE ERROR` を伴う算術 | ◐ 指数は 1 から 100 の整数定数だけ、IBM では -100 から -1 も、また浮動小数点では任意。GnuCOBOL では任意の指数、Micro Focus では任意の整数。Micro Focus で値が未定義になる `ON SIZE ERROR` なしのサイズエラーは、`run` と同じくプログラムを終えます（[semantic-rules.md](../../execution/semantic-rules.md#micro-focus)）。Micro Focus では `MOVE` の指標は拒否し、整数でない文字定数は警告とともにゼロになります（[numbers](../../using/numbers.md)） |
-| `IF`、`EVALUATE`、`PERFORM`、`GO TO`、`EXIT`、`STOP RUN`、リテラル付きの `STOP`、`DISPLAY`、`SEARCH` | ◐ Micro Focus では、`EXIT SECTION`、`GO TO`、`WHEN` の一部の形に未対応（[一覧](#micro-focus-の-perform略記した条件set-to-true)）。リテラル付きの `STOP` は SC27-8713-03 の 457 ページのとおり。画面を使う実行では拒否します |
+| `IF`、`EVALUATE`、`PERFORM`、`GO TO`、`EXIT`、`STOP RUN`、リテラル付きの `STOP`、`DISPLAY`、`SEARCH` | ◐ Micro Focus では、`WHEN` と `PERFORM-TYPE` の一部の形に未対応（[一覧](#micro-focus-の-perform略記した条件set-to-true)）。リテラル付きの `STOP` は SC27-8713-03 の 457 ページのとおり。画面を使う実行では拒否します |
 | `PROGRAM COLLATING SEQUENCE`、`SORT` と `MERGE` の `COLLATING SEQUENCE` | ✔ 文字の比較、キー、`MAX`、`MIN`、`ORD-MAX`、`ORD-MIN`、方言の規則が求める場合は `ORD` と `CHAR` にも |
 | `DISPLAY`、`COMP`、`COMP-3`、`COMP-5`、編集項目、表、`P` を含む PICTURE。`COMP-6`（1 バイトに 2 桁、符号なし）と 1 バイトに 1 桁の項目（`COMP2"DECIMAL"` の `COMP-2`） | ✔ `P` を含む編集項目への `ROUNDED` は除く。同じく 1 バイトに 1 桁の `COMP"UNPACKED"` の `COMP` も除き、それを含むプログラムは翻訳時に拒否する（zms1742952256573） |
 | `COMP-1`、`COMP-2` | ◐ IBM について、浮動小数点定数も。浮動小数点の関数と `ON SIZE ERROR` と一緒の固定小数点の除算は不可。`ARITH(EXTEND)` では `ARITH(COMPAT)` と同じく計算する場合のみ（SC27-8714-03、800 ページ） |
@@ -871,7 +874,7 @@ Micro Focus では次のものも含みます：
 | 入力の記述があるときのファイルの場所（`files`、`other-files`） | ✔ `cobaltite run` と同じ：`files` が場所を示し、`other-files` がないと場所を示さないファイルを開くと `run` のメッセージで実行が終わります。プログラムの開始前に読み、`EXEC SQL` がなくても同じです（`files_which_the_description_places_docs_using_input`、[java.md](../../translation/java.md#exec-sql)） |
 | すべてのプログラムでの入力の記述（`COBALTITE_INPUT`） | ◐ 与えられていれば、`EXEC SQL`、ファイル、リテラル付き STOP がなくても `main` がプログラムの開始前に読み、Java が受け付けないキー（`accept`、`calls`、`switches`、`tick` など）はそこで拒否する。そのとき与えられていないプログラムの `CALL` は、`ON EXCEPTION` があっても `run` と同じく実行を終える。日付と時刻はその `now`（止まった時刻か `"computer"`）で、それがなければ日付や時刻を求めると `run` と同じく実行を終える。その `main` を通らずに始めたプログラムは最初の文の前に読む（`description_without_sql_files_or_stop_docs_using_input`、`stop_with_a_literal`、[java.md](../../translation/java.md#exec-sql)） |
 | `WITH DEBUGGING MODE` のプログラムのデバッグ行 | ✔ |
-| `USE FOR DEBUGGING` | ◐ 省かれます。`--debugging` なしの `cobaltite run` と同じです。Java にはデバッグのスイッチがありません |
+| `USE FOR DEBUGGING` | ◐ 省かれます。`--debugging` なしの `cobaltite run` と同じです。Java にはデバッグのスイッチがありません。`run` が拒否するものは `java` も拒否します |
 | `INDEXED` と `RELATIVE` ファイル | ✔ `cobaltite run` と同じファイル；GnuCOBOL と Micro Focus について `READ PREVIOUS` と `UNLOCK` |
 | ファイルの `SORT` と `MERGE`、`RELEASE`、`RETURN` | ✔ [書けない場所](../../using/sort-files.md) |
 | `RECORD VARYING ... DEPENDING ON` | ✔ |

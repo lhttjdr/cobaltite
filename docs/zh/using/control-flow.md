@@ -2,7 +2,7 @@
 
 本文是英文版 [`docs/using/control-flow.md`](../../using/control-flow.md) 的翻译，以英文版为准。
 
-由于 Micro Focus 关于 `PERFORM`、缩写条件或 `SET … TO TRUE` 的规则，程序的运行与预期不同或中途停止时，应该修改什么。
+由于 Micro Focus 关于 `PERFORM`、类条件、缩写条件或 `SET` 的规则，程序的运行与预期不同或中途停止时，应该修改什么。
 
 相关：[规则及其页面](../dialects/compatibility/README.md#micro-focus-的-perform缩写条件和-set-to-true) · [CALL 被拒绝时](calls.md) · [文档目录](../README.md#文档目录)
 
@@ -16,6 +16,8 @@
 | 执行自身的过程 | 可以运行，每个 `PERFORM` 回到自己的位置 |
 | 缩写条件中 `>=`、`<=`、`<>`、`EXCEEDS`、`EQUALS` 或 `UNEQUAL` 之前的 `NOT` | [`NOT` 只对一个关系有效](#缩写条件中的-not)，`--dialect IBM` 也是如此 |
 | 对 `JUSTIFIED` 项或编辑项使用 `SET … TO TRUE` | [字面量按 `VALUE` 的方式放置](#set-to-true)，`--dialect IBM` 和 `RM` 也是如此 |
+| 字母项的 `NUMERIC`，或数字项使用 `CLASS` 子句中的名称 | 运行之前拒绝：[应该改写成什么](#从消息到办法) |
+| `COMP`、`COMP-5` 或 `COMP-X` 项的 `NUMERIC` | 可以运行，值超出 `PICTURE` 的范围时在该处停止 |
 
 ## 早期构建与现在的结果
 
@@ -37,8 +39,15 @@
 | 两个语句之间的 `$SET OLDNEXTSENTENCE` | MF | 拒绝 | 其后的 `NEXT SENTENCE` 与 `CONTINUE` 作用相同 |
 | 程序之前的 `OLDNEXTSENTENCE`，在 Java 中，也包括 `SEARCH` 的 `WHEN` 中的 `NEXT SENTENCE` | MF | 转到下一个句子 | 与 `CONTINUE` 作用相同，和 `run` 及编译的程序一样 |
 | `ADD 1 TO A`，其中 `A` 是 `PIC 9(3) BLANK WHEN ZERO`，因此是数字编辑项（HRLHLHPDF404） | 全部 | `run` 拒绝，`cobaltite check` 不报告 | `check` 报告 `A is numeric-edited, so it cannot be used in arithmetic` |
+| `IF N NUMERIC`，其中 `N` 是字母项 `PIC A(2)` | MF | 检查字符 | 运行之前拒绝（HRLHLHPDF60H） |
+| `IF N IS HEX`，其中 `HEX` 是 `CLASS` 子句中的名称，`N` 是 `PIC 9(2)` | MF | 检查字符 | 运行之前拒绝（HRLHLHPDF60H） |
+| `IF B NUMERIC`，其中 `B` 是 `COMP`、`COMP-5` 或 `COMP-X` | MF | 拒绝 | 真；如果值超出 `PICTURE` 的范围，在该处停止（`UDT068`） |
+| `WHEN NUMERIC`、`WHEN NOT ALPHABETIC`、`WHEN IS HEX` | MF | 拒绝 | 检查 `EVALUATE` 的主体 |
+| `WHEN KANJI`、`WHEN DBCS` 或 `WHEN JAPANESE`，其中该词是某个项的名称 | MF | 与该项比较 | 运行前拒绝：Micro Focus 保留这些词（HRLHLHARES01U005）。请给该项改名 |
+| `SET YES TO FALSE`，其中 `YES` 是 `VALUE "Y" FALSE "N"` | MF, IBM, RM | 拒绝 | `N` |
+| 在 Java 中：其后还有本节其他内容的 `EXIT SECTION`、不带名称的 `GO TO`、`"MF"` 以外的 `PERFORM-TYPE` | MF | 拒绝 | 与 `run` 相同 |
 
-对于最后一行，请在数字项中计算，再传送结果：`ADD 1 TO N` `MOVE N TO A`。要得到第一个 `SET` 的早期结果，请写 `MOVE "A" TO X`。对于 `NOT`，请写出完整的条件。对于被离开的 `PERFORM`，请[让其范围正常结束](#用-go-to-离开-perform)；这样长时间的运行也不会遇到错误 154。
+对于 `ADD` 那一行，请在数字项中计算，再传送结果：`ADD 1 TO N` `MOVE N TO A`。要得到第一个 `SET` 的早期结果，请写 `MOVE "A" TO X`。对于 `NOT`，请写出完整的条件。对于被离开的 `PERFORM`，请[让其范围正常结束](#用-go-to-离开-perform)；这样长时间的运行也不会遇到错误 154。
 
 ## 从消息到办法
 
@@ -47,6 +56,13 @@
 | `PERFORM nested too deeply: 10000000 of them have not come back; …`，在 Java 中为 `PERFORM or CALL nested too deeply: …` | 让范围[正常结束](#用-go-to-离开-perform)，不要用 `GO TO` 离开 |
 | `not supported: SET of a condition-name of …, which has BLANK WHEN ZERO, with the numeric literal 0 (UDT061 …` | [改用 `MOVE`，或设置该点](#set-to-true) |
 | `not supported: a class condition for …, a group which has the length 0 (UDT060 …` | 先测试该组不为空：`IF N > 0 AND G ALPHABETIC`，其中 `N` 是 `DEPENDING ON` 后面的项。没有设置可用，因为 Micro Focus 的两个页面互相矛盾 |
+| `N cannot have this class condition`，对字母项使用 `NUMERIC` 时 | 把同样的字符作为字母数字项检查：`IF N(1:2) NUMERIC`，写出 `N` 的长度 |
+| `N cannot have this class condition`，对数字项使用类名时 | `NUMERIC` 检查数字。对其他类，请检查重定义 `N` 的字母数字项 |
+| `not supported: … tested for the class NUMERIC, with a value which its PICTURE cannot have (UDT068 …` | 改为把数值与界限比较，即 `IF B > 9999`，或用 `--unspecified UDT068=unguaranteed` 把它当作数字 |
+| `not supported: a class condition for the function which is the subject of this WHEN` | 把函数的值传送到一个项，在 `EVALUATE` 之后写该项 |
+| `YES has no FALSE phrase in its VALUE clause, and cannot be set to FALSE` | 加上该短语 `88 YES VALUE "Y" FALSE "N".`，或改用 `MOVE` |
+| `not supported in Java: a PERFORM which comes back after the one it was executed in, with PERFORM-TYPE other than "MF"` | 用 `cobaltite run` 或 `compile` 运行该程序，或不要用 `GO TO` 离开 `PERFORM` |
+| `not supported in Java yet: PERFORM-TYPE other than "MF" in a program with …` | 用 `cobaltite run` 或 `compile` 运行：有 `DECLARATIVES`、`ENTRY` 或带参数的节时，Java 只有 `PERFORM-TYPE"MF"` |
 
 ## 用 GO TO 离开 PERFORM
 

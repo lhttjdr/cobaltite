@@ -274,7 +274,7 @@ impl Lowerer<'_> {
     }
 
     /// What a name from SPECIAL-NAMES is, if it is one.
-    fn special(&self, node: &Rc<Tree>) -> Option<(&Self, &OtherName)> {
+    pub(crate) fn special(&self, node: &Rc<Tree>) -> Option<(&Self, &OtherName)> {
         match self.resolved(&self.name(node).ok()?.node) {
             Ok(Some(Target { program, definition: Definition::Other(i) })) => {
                 let (_, there) = self.around(program)?;

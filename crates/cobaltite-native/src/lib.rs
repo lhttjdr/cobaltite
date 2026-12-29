@@ -243,6 +243,7 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
     // [MF] What reading an item of COMP"UNPACKED" with other bytes says (UDI016), as `cobaltite run` decides it.
     cobaltite_runtime::set_unspecified(meta.programs.iter().map(|p| p.unspecified.clone()).collect());
     cobaltite_runtime::set_micro_focus_numbers(meta.programs.first().is_some_and(|p| p.rules.surroundings == cobaltite_rules::Surroundings::MicroFocus));
+    cobaltite_runtime::set_cuts_digits(meta.programs.first().is_none_or(|p| p.rules.cuts_digits()));
     // [MF] The run-time configuration file, before anything else (HRRTRHRTCF01).
     if let Some(first) = meta.programs.first().filter(|p| p.rules.reads_configuration) {
         // NATIVE-FLOATING-POINT of each program decides whether MAINFRAME_FLOATING_POINT counts for it (HRCDRHCDIRBD).
@@ -2069,6 +2070,7 @@ pub unsafe extern "C" fn cbl_write(ctx: *mut Ctx, file: u32, areas: *const Areas
     let (area, number) = ctx.keyed_operands(file, areas, bytes.is_some());
     let has_control_byte = ctx.meta.files[file as usize].has_control_byte;
     ctx.pass_displayed(file);
+    refuse_state(ctx, file, "WRITE", bytes.as_deref());
     let wrote = ctx.files[file as usize].opened.write(bytes.as_deref(), has_control_byte, advance, page, &area, number);
     refuse_change(ctx, file, "WRITE");
     if let Some(line) = wrote.line {
@@ -2089,9 +2091,18 @@ pub unsafe extern "C" fn cbl_rewrite(ctx: *mut Ctx, file: u32, areas: *const Are
     let (ctx, areas) = (&mut *ctx, &*areas);
     let bytes = ctx.record_bytes(file, areas, from, length, true);
     let (area, number) = ctx.keyed_operands(file, areas, bytes.is_some());
+    refuse_state(ctx, file, "REWRITE", bytes.as_deref());
     let status = ctx.files[file as usize].opened.rewrite(bytes.as_deref(), &area, number);
     refuse_change(ctx, file, "REWRITE");
     ctx.done("rewriting", file, areas, status, handled);
+}
+
+/// The end of the run where no manual tells which of two states of the `statement` counts, UFI056, as `cobaltite run`.
+fn refuse_state(ctx: &mut Ctx, file: u32, statement: &str, bytes: Option<&[u8]>) {
+    let meta = &ctx.meta.files[file as usize];
+    if let Some(why) = ctx.files[file as usize].opened.refused_state(&meta.name, statement, bytes, &meta.shape.rules) {
+        ctx.fail(&why);
+    }
 }
 
 /// The end of the run where no manual tells the status of the `statement`, UFI028 and UFI030, or whether another file has locked the record, UFI034 to

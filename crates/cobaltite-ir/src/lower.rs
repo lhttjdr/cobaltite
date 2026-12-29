@@ -673,7 +673,7 @@ fn program<'a>(
         }
         None => {
             l.current = l.block();
-            l.blocks[l.current].end = End::Leave { or: None, given: None };
+            l.leave_at_end();
         }
     }
     let sql_area = l.sql_area().unwrap_or_else(|e| {

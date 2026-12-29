@@ -217,7 +217,7 @@ fn intermediate_results() {
     check(data, "COMPUTE N = 10 / 4 * 4 DISPLAY N.", "010.00\n", "010.00\n");
     check(data, "COMPUTE N = 1 / 3 * 3 DISPLAY N COMPUTE N ROUNDED = 1 / 3 * 3 DISPLAY N.", "000.99\n001.00\n", "000.99\n001.00\n");
     check(data, "COMPUTE N = 1 / 3 * 1000 DISPLAY N.", "333.33\n", "330.00\n");
-    check(data, "COMPUTE N = A * A / A / A ON SIZE ERROR DISPLAY 'SE' END-COMPUTE DISPLAY N.", "001.00\n", "SE\n000.00\n");
+    check(data, "COMPUTE N = A * A / A / A ON SIZE ERROR DISPLAY 'SE' END-COMPUTE DISPLAY N.", "001.00\n", "000.00\n");
     check(data, "IF 1 / 3 * 3 = 1 DISPLAY 'Y' ELSE DISPLAY 'N'.", "N\n", "N\n");
     // Without ON SIZE ERROR.
     check(data, "COMPUTE N = 1 / Z DISPLAY N.", "000.00\n", "division by zero");

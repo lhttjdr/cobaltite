@@ -4,8 +4,8 @@
 //! brings its programs along.
 //!
 //! - `three_ways/not_yet.tsv` has the refusals of compiled programs and Java for what `run` does: the way, a part of the
-//!   message, why, and for a part which many messages have the number of programs. One which fits no line is an error, and so is a
-//!   line which no program needs.
+//!   message, and why. One which fits no line is an error, and so is a line which no program needs. A line can have the number of
+//!   its programs too, which is then checked; none has it, as each new test would change it.
 //! - `three_ways/messages.tsv` has the messages which are not the same where all else is: the way, a part of that of `run`, a part of that
 //!   of the way, and why. The same holds for it.
 //! - `three_ways/differences.tsv` has the programs which do not do the same: what differs, the program, the cause. The same holds for it,
@@ -83,6 +83,35 @@ fn in_files(folder: &Path, found: &mut Vec<(PathBuf, String, String)>) {
     }
 }
 
+/// Sources which run together, with the one first which `java` can start: `run` and `compile` start the first one, and only the class of
+/// a program which no other one calls has a `main`.
+fn with_start_first(mut sources: Vec<String>) -> Vec<String> {
+    let upper: Vec<String> = sources.iter().map(|s| s.to_uppercase()).collect();
+    let is_called = |i: usize| {
+        let after = upper[i].split("PROGRAM-ID").nth(1).unwrap_or_default().trim_start_matches(['.', ' ', '\n', '\'', '"']);
+        let id = after.split(['.', ' ', '\n', '\'', '"']).next().unwrap_or_default();
+        let calls = ['\'', '"'].map(|q| format!("CALL {q}{id}{q}"));
+        upper.iter().enumerate().any(|(j, s)| j != i && calls.iter().any(|c| s.contains(c)))
+    };
+    if is_called(0) {
+        if let Some(first) = (1..sources.len()).find(|&i| !is_called(i)) {
+            let first = sources.remove(first);
+            sources.insert(0, first);
+        }
+    }
+    sources
+}
+
+#[test]
+fn the_program_which_nobody_calls_starts() {
+    let [sub, main, other] = ["PROGRAM-ID. S.\nGOBACK.", "PROGRAM-ID. M.\nCall 's'.", "PROGRAM-ID. 'O'.\nGOBACK."].map(String::from);
+    let ordered = |all: &[&String]| with_start_first(all.iter().map(|s| s.to_string()).collect());
+    assert_eq!(ordered(&[&sub, &main]), [main.clone(), sub.clone()]);
+    assert_eq!(ordered(&[&sub, &other, &main]), [other.clone(), sub.clone(), main.clone()]);
+    assert_eq!(ordered(&[&main, &sub]), [main.clone(), sub.clone()]);
+    assert_eq!(ordered(&[&sub]), [sub]);
+}
+
 /// The name of a program: the hash is that of its dialect and its sources.
 fn named(place: &str, dialect: &str, sources: &[String]) -> String {
     use sha2::Digest;
@@ -122,7 +151,7 @@ fn cases() -> (Vec<Case>, Vec<Vec<String>>, corpus::Programs) {
                 continue;
             }
             seen.insert(hash, all.len());
-            all.push(Case { id, sources: found.sources.clone(), dialect, is_only_read: false });
+            all.push(Case { id, sources: with_start_first(found.sources.clone()), dialect, is_only_read: false });
             others.push(Vec::new());
         }
     }

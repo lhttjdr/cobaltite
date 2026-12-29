@@ -29,6 +29,7 @@
 - [literals](using/literals.md)：定数のすぐ前のデータ項目 `O` で Micro Focus のプログラムが止まるとき、何を直すか。
 - [ビット演算子](using/bitwise.md)：Micro Focus の `B-AND`、`B-OR`、`B-XOR`、`B-NOT` の作用対象が拒否されるとき、何を直すか。
 - [strings and functions](using/strings-functions.md)：Micro Focus の関数や文字列の文が拒否されるとき、プログラムを止めるとき、何を直すか。
+- [other results](using/other-results.md)：どのプログラムが以前の Cobaltite と違うものを計算し、書き、表示するか、そして何をするか。
 - [directives](using/directives.md)：Micro Focus の指令やその値が拒否されるとき、何を直し、何を設定するか。
 - [指令と結果](using/directive-results.md)：指令のために以前の Cobaltite と結果が変わる Micro Focus のプログラムと、その対処。
 - [厳格モード](using/strict.md)：`--strict` が Micro Focus の後の版の構文を報告したときに、何を書き、何を設定するか。

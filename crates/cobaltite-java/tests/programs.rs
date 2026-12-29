@@ -131,6 +131,13 @@ const PROGRAMS: &[(&str, &str)] = &[
     (N, "IF N = 0 GO TO A. DISPLAY 'NO'. A. ADD 1 TO N DISPLAY N. B. IF N < 3 GO TO A. DISPLAY 'B'."),
     (N, "S1 SECTION. DISPLAY 1. PERFORM S2. PERFORM P2. GO TO E. S2 SECTION. DISPLAY 2. P1. DISPLAY 3. P2. DISPLAY 4. IF N = 0 ADD 1 TO N
          EXIT SECTION. DISPLAY 'N'. S3 SECTION. E. DISPLAY 5."),
+    // EXIT SECTION goes behind the last paragraph: only a PERFORM of the section comes back there.
+    (N, "S SECTION. A. IF N = 0 EXIT SECTION. B. DISPLAY 'NO'. T SECTION. C. DISPLAY 'C'."),
+    (N, "S SECTION. A. IF N = 0 EXIT SECTION. B. DISPLAY 'NO'."),
+    (N, "M SECTION. PERFORM S. PERFORM B. DISPLAY 'NO' STOP RUN. S SECTION. A. DISPLAY 'A'. B. DISPLAY 'B' EXIT SECTION. T SECTION. C. DISPLAY 'C'. STOP RUN."),
+    (N, "M SECTION. PERFORM A THRU S2. DISPLAY 'M' STOP RUN. S1 SECTION. A. DISPLAY 'A' EXIT SECTION. B. DISPLAY 'NO'. S2 SECTION. C. ADD 1 TO N IF N = 1 EXIT SECTION END-IF. D. DISPLAY 'NO'."),
+    // The last paragraph is also come to from a jump out of what is performed.
+    (N, "M. PERFORM P. DISPLAY 'NO'. X. DISPLAY 'X'. Y. DISPLAY 'Y' STOP RUN. P. GO TO X."),
     (N, "PERFORM VARYING I FROM 1 BY 1 UNTIL I > 3 PERFORM P END-PERFORM. DISPLAY I. STOP RUN.
          P. PERFORM VARYING I FROM I BY 1 UNTIL I > 2 DISPLAY I END-PERFORM."),
     (N, "IF N = 0 DISPLAY 1 STOP RUN END-IF. DISPLAY 2."),
@@ -507,7 +514,6 @@ fn what_is_refused() {
         assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}");
     };
     refused("01 E PIC ZZPP.\n01 N PIC 9(3).", "COMPUTE E ROUNDED = N.", "ROUNDED for E, which has P in its picture");
-    refused(N, "S SECTION. A. IF N = 0 EXIT SECTION. B. DISPLAY N.", "EXIT SECTION");
     let table = "01 N PIC 9 VALUE 2.\n01 G.\n 05 T PIC X OCCURS 1 TO 5 DEPENDING ON N VALUE 'A'.\n01 X PIC X(5).";
     refused(table, "IF G = ZERO DISPLAY N.", "comparing a constant with a text of unknown length");
     let after = "01 N PIC 9 VALUE 2.\n01 G.\n 05 T PIC X OCCURS 1 TO 5 DEPENDING ON N.\n 05 E PIC X(3).";

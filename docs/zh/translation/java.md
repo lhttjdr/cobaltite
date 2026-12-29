@@ -70,6 +70,7 @@ COBOL 如何翻译为 Java，面向修改 `crates/cobaltite-java` 的人。
   - 解释器检查的地方（解释器的 `unknown.rs` 和 `strings.rs`），Java 也检查：在读数据项的语句之前（`Cobol.known`）、在条件中，以及 STRING、UNSTRING、INSPECT 和 TRIM 比较或分界之处；消息与解释器一样给出数据项的名字；
   - SQL 一侧把这些字符当作未知范围，用于带 PART 的部分文本；
   - 只有带参数的第一个程序有这些检查，其他程序的翻译不变。
+  没有描述时，第一个程序没有任何参数：`main` 把这一点记入 `argumentsGiven`，运行在使用参数的语句或比较处以 `P is used, but the program was called without it` 结束（HRLHLHPDF620S001）。在翻译没有检查的地方，例如 `STRING`，`main` 在第一条语句之前以 `not supported in Java: P, which the program was called without, is used where Java does not find whether control gets to it` 拒绝运行。自行调用该程序的类的 Java 代码不受影响。测试：`crates/cobaltite-java/tests/refused_when_run.rs`。
   测试：`cases.rs` 中的 `text_known_in_part`。
 - Java 目前继续拒绝 `plsql = "interpreter"`：数据库和描述中的应答（`"database"` 和 `"mock"`）在 Java 中同样执行 PL/SQL 块，而 PL/SQL 解释器是可选的，排在第二位。
 
@@ -254,7 +255,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 - **没有精确结果的函数**，例如 `SQRT`，在 `Functions.java` 中，带有解释器对 GnuCOBOL 给出的数字：最多 96 位，按 `elementary.rs` 中的方法计算。`HexFloat` 使用相同的级数，并舍入到自己的位数。
 - 指数不是整数字面量的**乘方**，对 GnuCOBOL 是 `Functions.power`，指数为整数时带全部数字，否则带函数的数字，与 `exact.rs` 中相同。负数的带小数的乘方是 `Functions.NoPower`，它像除以零一样被捕获。有 `ON SIZE ERROR` 时，语句在 `try` 中（`compute_parts_checked`）。零的零次方存为一，但在那里仍是长度溢出：此时 `Functions.power` 设置 `Functions.zeroPower`，语句事先把它设为 false。
 - **下标 ALL** 是所有出现的流，为函数做成数组（`functions.rs` 中的 `every`）。
-  - 对 IBM，求和的每一步在小数点前的位数不超过最大位数（30）减去各实参的小数位数后所剩的位数，与解释器相同。在和或范围可能更多的地方，`HexFloat.limitedSum` 和 `HexFloat.limited` 抛出 `HexFloat.SizeError`，所以 `ON SIZE ERROR` 在 `try` 中。
+  - 对 IBM，求和的每一步在小数点前的位数不超过最大位数（30）减去各实参的小数位数后所剩的位数，与解释器相同。在和或范围可能更多的地方，`HexFloat.carriedSum` 和 `HexFloat.carried` 截去最前面的位并给出警告（[影响](../using/other-results.md#中间结果超过-30-位)）。
   - 对 IBM，其他实参与其他地方一样计算，带每一步的位数。
   - 在 IBM 用浮点计算函数的地方（对浮点数据项，或对 `MEAN` 等），它是 `HexFloat[]`（`hexadecimal.rs` 中的 `every_hexadecimal`、`all_arguments`）。
 - **对返回数字的函数的 DISPLAY** 像 GnuCOBOL 那样用 `Cobol.shownComputed` 显示：能容纳它的二进制数的位数，或者所需的位数。`MAX`、`MIN` 和 `MEDIAN` 显示它们所对应的那个实参，也包括下标 ALL 所代表的实参：`shown_arguments` 生成 `DISPLAY` 对每个实参所显示内容的 `String[]`，其中出现的路径代替数据项（`occurrence`）。`MEDIAN` 只有在实参个数为奇数时才如此，取相同者中的第一个（`Functions.shownMedian`）。
@@ -295,6 +296,8 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
   - 退出码不是 0 时，测试把它写在程序显示的内容之后（`tests/common/mod.rs` 的 `with_code`），所以与解释器的每次比较都会比较它。用例在 `design/cases/calls.tsv` 中。
 - **带字面量的 STOP** 是 `Cobol.pause(text)`：与解释器一样，显示该文本并等待标准输入的一行（IBM SC27-8713-03 第 457 页：字面量传给操作员，操作员介入后程序继续）。有输入描述（`COBALTITE_INPUT`）时立即继续，与解释器中没有 `accept = "standard-input"` 的描述相同。`main` 在程序开始之前读取描述，Java 在那里拒绝该键，此时什么都还没有执行。单独翻译、不经过那个 `main` 启动的程序（例如由 Java 代码启动）在第一条语句之前读取描述（`Cobol.describe`；测试 `stop_with_a_literal`）。使用屏幕的运行中带字面量的 STOP 会被拒绝：Java 没有屏幕。
 - **运行时错误** 像解释器那样说明出错的位置，在标准错误上输出 `<文件>:<行>:<列>: <文本>`，程序以 3 结束。每个类都有字段 `COBOL_LINES`，对 Java 源码的每一行给出它所翻译自的 COBOL 语句的位置（文件名与传给 `cobaltite java` 的相同，副本文件相对于程序所在的文件夹）；`main` 捕获异常，由 `Cobol.failed` 在其中查找第一个属于翻译出的类的栈帧。类库启动的程序或方法如果在第一条语句之前失败，则说明调用类库的那条语句。
+  - 语句的一部分出错时，给出的是该部分的位置，它在 Java 源码中自成一行：`SEARCH` 和 `EVALUATE` 的 `WHEN`、`SORT` 和 `MERGE` 的文件。
+  - 程序返回的内容不能为 `CALL` 所接受时，给出的是所到达的 `GOBACK` 或 `EXIT PROGRAM` 的位置，它在另一个源文件中时也是如此。只有可能发生这种情况的程序才把该位置保存在字段 `leftAt` 中。执行到语句末尾的程序则给出其最后一个字符的位置。
 
 ### 程序和调用
 
@@ -373,6 +376,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
   - 类库交给程序的类名（`className`、`description`、`display`、`Name`）和 `whatdidntIUnderstand` 的消息使用源代码的编码，而不是 UTF-8，与解释器相同：`bytesForPeople` 按 cobaltite-runtime 的 `text_in_encoding` 编码字符（EUC-JP 中不写 JIS X 0212），没有唯一编码的字符以同样的消息拒绝（测试 `class_names_in_the_encoding_of_the_source_clbase06`）。
   - `tests/messages_in_source_encoding.rs` 为其余每处在 Shift_JIS 中用 Java 和解释器各运行一个程序：EXTERNAL 记录、入口点、指针、FREE、READ 之后未定义的字节、不明的参数、CALL 的系统区域。把没有地址的 LINKAGE 记录的项传给取其地址的程序时，与解释器一样以记录的名字拒绝。RETURNING 的项没有经系统区域返回之物的类型和用法时，与解释器一样指出 RETURN-CODE 或 GIVING 的项（以前是“the system area”）。
   - 被调用程序的对象变量在名字没有大小写之分时（`副`）不再与类同名，因为那样会遮住类。
+  - 如果类名会与翻译或其运行时直接用简单名称使用的 Java 类相同，类名就带一个数字：程序 `SHORT` 是 `Short2`，还有 `String2`、`BigDecimal2`。组项的类和数据项 `JAVA` 的字段也是如此（测试 `programs_and_groups_named_as_classes_of_java`）。
 - 在 UNIX 上，超出 ASCII 的文件名以程序的字节交给文件系统。Java 只能给出字符，由 JVM 按文件名编码（`sun.jnu.encoding`）变成字节。文件名映射之后，`CobolFile` 检查名字中原样交给文件系统的每一部分：JVM 必须由它生成程序的字节，否则拒绝，例如在 UTF-8 的 JVM 上运行的 Shift_JIS 程序：此时请用该编码的 locale 运行 Java。在 Windows 上，文件名以其字符交给文件系统。这由运行的机器决定，而不是规则的 `platform`。由环境变量映射的元素不受影响：`dd_フォルダ` 设为 ASCII 路径时，`フォルダ/a.txt` 在任何 JVM 上都能打开。
 - 以 ISO-2022-JP 读入的程序中超出 ASCII 的字面量文件名，在翻译程序时、运行之前被拒绝：其汉字是 ESC $ B 之后的 ASCII 字节（WHATWG Encoding Standard 12.2.1），`Cobol.nameOf` 无法读取，而解释器把这些字节交给文件系统，而不是 JVM 会生成的 UTF-8。测试 `assign_file_names_in_iso_2022_jp_refused_bkfhfhnameu002`（crates/cobaltite-java/tests/names_in_source_encoding.rs）。
 - OPEN 以及 SORT 的 `USING` 和 `GIVING` 都这样给出文件名。给出文件位置的环境变量（`dd_`、`DD_`、`COBDATA`）的值在 UNIX 上若有不是该编码字符的字节则拒绝，因为 JVM 把它们读成 U+FFFD，会给出别的字节。
@@ -465,7 +469,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 - **超出 `PICTURE` 的 `BINARY`** 取其全部字节表示的数，与解释器相同。Micro Focus 的 `TRUNC`（HRCDRHCDIR73）和 IBM 的 `TRUNC(STD)` 在存入时截断数字，读取时不截断。
   - 只有可能被“存入数字”以外的方式设置的数据项，才按其字节决定类型和范围（`filled.rs`，`Program::filled`）：此时 `9(9) COMP` 是 `long`，`9(18) COMP` 是 `BigDecimal`。其他数据项仍按 `PICTURE`。
   - 这些数据项是：带 `REDEFINES` 或 `RENAMES` 的、所在组会得到字符的、所在记录会被读入的、`EXTERNAL` 的、指针可能指向的、`LINKAGE SECTION` 中的、`BY REFERENCE` 传递的、`RETURNING` 之后的，以及没有 `VALUE` 且可能在设置之前被使用的。
-  - 按 IBM 的规则，中间结果的位数由各 `PICTURE` 决定。超出即为长度错误：有 `ON SIZE ERROR` 时事先检查（`size_tests`），没有时运行结束（`HexFloat.limited`）。对这种数据项使用 `ABS`、`MAX`、`MIN` 等函数时也是如此，`SUM` 和 `RANGE` 的每一步也一样（`limited_steps`）。
+  - 按 IBM 的规则，中间结果的位数由各 `PICTURE` 决定。超出即为长度错误：有 `ON SIZE ERROR` 时事先检查（`size_tests`），没有时运行结束（`HexFloat.limited`）。对这种数据项使用 `ABS`、`MAX`、`MIN` 等函数时也是如此。某一步的位数已达上限（30 或 31）时，超出不是长度错误：`HexFloat.carried` 截去最前面的位（`cuts_digits`），`SUM` 和 `RANGE` 的每一步也一样（`limited_steps`）。
   - 在 Micro Focus 的 `ARITHMETIC"OSVS"` 和 `"VSC2"`（HRCDRHCDIR1A）下，此时不存入任何内容，运行继续。若同时还有以数据项为除数的除法，则用 `try` 保持先后顺序：只有先发生的除以零才会结束运行。在那里，`SUM` 和 `RANGE` 的某一步可能位数过多且没有 `ON SIZE ERROR` 时，拒绝翻译。
   - 超过 8 字节的 `BINARY (n)`（HRLHLHPDF40Q）是 `BigDecimal`。16 字节、无符号且最高位为 1 的数在读取时结束运行，与解释器相同（见[语义规则](../execution/semantic-rules.md)），因此这样的 `COMP-5` 项总是放在存储区中（`find_areas`），`BINARY` 项则在 `CALL` 可能设置其字节时放入：`CALL` 只传递其字符，不读取数值。
   - Micro Focus 的 19 到 38 位 `COMP`、`COMP-5` 和 `COMP-X`，以及 `X(9)` 到 `X(16)`，也是如此（HRLHLHCLANU935、HRLHLHCLANU943；测试 `binaries_of_19_to_38_digits_hrlhlhclanu935_hrlhlhclanu943`）。

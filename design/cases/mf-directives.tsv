@@ -81,12 +81,12 @@ MDR-079	ZEROLENGTHFALSE changes in the code	status 0, shown: T/T/F/F	HRCDRHCDIR7
 MDR-080	OLDNEXTSENTENCE: NEXT SENTENCE is CONTINUE	status 0, shown: S/N	HRCDRHCDIR4Q (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-081	NOOLDNEXTSENTENCE: NEXT SENTENCE goes after the period	status 0, shown: N	HRCDRHCDIR4Q (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-082	PERFORM-TYPE"MF": only the exit of the innermost PERFORM	status 0, shown: A/B/C/D/A2/B/C/BACK	HRCDRHCDIR53 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
-MDR-083	PERFORM-TYPE"COBOL370": the exit reached first	status 0, shown: A/B/C/BACK, Java: not yet, PERFORM-TYPE other than "MF"	HRCDRHCDIR53 (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
-MDR-084	PERFORM-TYPE"ENTCOBOL": the exit reached first	status 0, shown: A/B/C/BACK, Java: not yet, PERFORM-TYPE other than "MF"	HRCDRHCDIR53 (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
-MDR-085	PERFORM-TYPE"OS390": the exit reached first	status 0, shown: A/B/C/BACK, Java: not yet, PERFORM-TYPE other than "MF"	HRCDRHCDIR53 (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
-MDR-086	PERFORM-TYPE"OSVS": the exit reached first	status 0, shown: A/B/C/BACK, Java: not yet, PERFORM-TYPE other than "MF"	HRCDRHCDIR53 (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
-MDR-087	PERFORM-TYPE"VSC2": the exit reached first	status 0, shown: A/B/C/BACK, Java: not yet, PERFORM-TYPE other than "MF"	HRCDRHCDIR53 (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
-MDR-088	PERFORM-TYPE"RM": the exit reached first	status 0, shown: A/B/C/BACK, Java: not yet, PERFORM-TYPE other than "MF"	HRCDRHCDIR53 (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
+MDR-083	PERFORM-TYPE"COBOL370": the exit reached first	status 0, shown: A/B/C/BACK	HRCDRHCDIR53 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
+MDR-084	PERFORM-TYPE"ENTCOBOL": the exit reached first	status 0, shown: A/B/C/BACK	HRCDRHCDIR53 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
+MDR-085	PERFORM-TYPE"OS390": the exit reached first	status 0, shown: A/B/C/BACK	HRCDRHCDIR53 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
+MDR-086	PERFORM-TYPE"OSVS": the exit reached first	status 0, shown: A/B/C/BACK	HRCDRHCDIR53 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
+MDR-087	PERFORM-TYPE"VSC2": the exit reached first	status 0, shown: A/B/C/BACK	HRCDRHCDIR53 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
+MDR-088	PERFORM-TYPE"RM": the exit reached first	status 0, shown: A/B/C/BACK	HRCDRHCDIR53 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-089	NOSTICKY-LINKAGE: the example of the page stops in the second CALL with 203	the run stops, told: has no address, shown: aa/1, Java: not yet, records of the LINKAGE SECTION which each call unlinks	HRCDRHCDIR6S (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-090	STICKY-LINKAGE"1": it stops in the third CALL	the run stops, told: has no address, shown: aa/1/aa/2	HRCDRHCDIR6S (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-091	STICKY-LINKAGE"2": it runs to the end	status 0, shown: aa/1/aa/2/aa/3	HRCDRHCDIR6S (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
@@ -253,8 +253,8 @@ MDR-253	LITVAL-SIZE"2": a literal by value	status 0, shown: 00005	HRCDRHCDIR47 (
 MDR-254	REMAINDER"1": an unsigned quotient of a negative dividend	status 0, shown: 3 -13	HRCDRHCDIR96 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-255	REMAINDER"2": an unsigned quotient of a negative dividend	status 0, shown: 3 -01	HRCDRHCDIR96 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-256	REMAINDER"2" with a rounded quotient	status 0, shown: 03 03	HRCDRHCDIR96 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
-MDR-257	DECLARE of STICKY-PERFORM: buckets	status 0, shown: 1/P/2/X, Java: not yet, PERFORM-TYPE other than "MF"	HRCDRHCDIR6T (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
-MDR-258	NOSTICKY-PERFORM: buckets are cleared	status 0, shown: 1/P/2/Z, Java: not yet, PERFORM-TYPE other than "MF"	HRCDRHCDIR6T (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
+MDR-257	DECLARE of STICKY-PERFORM: buckets	status 0, shown: 1/P/2/X	HRCDRHCDIR6T (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
+MDR-258	NOSTICKY-PERFORM: buckets are cleared	status 0, shown: 1/P/2/Z	HRCDRHCDIR6T (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-259	DISPLAY"CRT" is a screen	refused: screen	GUID-4A9B6F3D (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	refused
 MDR-260	SIGNDISCARD: MOVE of a signed item to a group	status 0, shown: 12	GUID-FC4EC52A (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-261	ALTER: NOALTER refuses	the run stops, told: ALTER with NOALTER	HRCDRHCDIR16 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok

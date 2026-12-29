@@ -330,8 +330,15 @@ impl Lowerer<'_> {
         self.starts_program(division);
         self.connects_at_start(division);
         self.contents(division, None);
-        self.blocks[self.current].end = End::Leave { or: None, given: None };
+        self.leave_at_end();
         self.lower_reports();
+    }
+
+    /// Control which comes to the end of the statements goes back, as by an implicit EXIT PROGRAM (HRLHLHCPRO01U958).
+    pub fn leave_at_end(&mut self) {
+        let at = crate::syntax::end_of_statements(&self.program.node);
+        let block = &mut self.blocks[self.current];
+        (block.end, block.end_position) = (End::Leave { or: None, given: None }, at);
     }
 
     /// The sentences, paragraphs and sections which are in a node. All are in
@@ -1228,8 +1235,18 @@ impl Lowerer<'_> {
             return Ok(());
         }
         if let Some(i) = self.condition_name(target) {
-            let first = self.condition_values(i)?.into_iter().next();
-            let (Some(mut first), "true") = (first, value.name().unwrap_or_default()) else { return unsupported(s) };
+            // The literal of the FALSE phrase is placed as that of the VALUE clause by TRUE ([MF] HRLHLHPDFC03; Enterprise COBOL 6.4
+            // Language Reference, format 4 of SET; RM/COBOL 12 Language Reference, pp. 406 and 408). It has to be there. It is no syntax of
+            // the standard of 1985, which only `strict` tells.
+            let first = match value.name().unwrap_or_default() {
+                "true" => self.condition_values(i)?.into_iter().next(),
+                "false" if self.rules.surroundings != cobaltite_rules::Surroundings::GnuCobol => match self.false_condition_value(i)? {
+                    None => return error(target, format!("{} has no FALSE phrase in its VALUE clause, and cannot be set to FALSE", text_of(target))),
+                    literal => literal,
+                },
+                _ => None,
+            };
+            let Some(mut first) = first else { return unsupported(s) };
             let mut place = self.conditional_variable(target, i)?;
             // [MF] The boolean literal of the VALUE clause, or ZERO.
             if let Kind::Bits(bits) = &*place.kind {

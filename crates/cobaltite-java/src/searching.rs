@@ -63,21 +63,24 @@ impl<'a> Translator<'a> {
             self.method.line(format!("{index_code} = ({low} + {high}) / 2;"));
             let Some(when) = s.children_named("when").first().cloned() else { return unsupported(s) };
             self.position = position(&when);
-            for (same, less, descends) in self.keys_compared(&when)? {
-                let differs = self.test(same, true)?.code;
-                let less = self.test(less, false)?.code;
-                let (further, before) = (format!("{low} = {index_code} + 1;"), format!("{high} = {index_code} - 1;"));
-                let (yes, no) = if descends { (before, further) } else { (further, before) };
-                self.method.open(&format!("if ({differs})"));
-                self.method.open(&format!("if ({less})"));
-                self.method.line(yes);
-                self.method.close(" else {");
-                self.method.indent += 1;
-                self.method.line(no);
-                self.method.close("");
-                self.method.line("continue;");
-                self.method.close("");
-            }
+            self.at_part(&when, |t| -> Result<()> {
+                for (same, less, descends) in t.keys_compared(&when)? {
+                    let differs = t.test(same, true)?.code;
+                    let less = t.test(less, false)?.code;
+                    let (further, before) = (format!("{low} = {index_code} + 1;"), format!("{high} = {index_code} - 1;"));
+                    let (yes, no) = if descends { (before, further) } else { (further, before) };
+                    t.method.open(&format!("if ({differs})"));
+                    t.method.open(&format!("if ({less})"));
+                    t.method.line(yes);
+                    t.method.close(" else {");
+                    t.method.indent += 1;
+                    t.method.line(no);
+                    t.method.close("");
+                    t.method.line("continue;");
+                    t.method.close("");
+                }
+                Ok(())
+            })?;
             reach = reach.or(self.found(&when)?);
             self.method.searches -= 1;
             self.method.close("");
@@ -97,8 +100,11 @@ impl<'a> Translator<'a> {
             let mut reach = self.at_end(s, &format!("{index_code} > {limit}"))?;
             for w in s.children_named("when") {
                 self.position = position(&w);
-                let test = self.test(self.condition(&w)?, false)?.code;
-                self.method.open(&format!("if ({test})"));
+                self.at_part(&w, |t| -> Result<()> {
+                    let test = t.test(t.condition(&w)?, false)?.code;
+                    t.method.open(&format!("if ({test})"));
+                    Ok(())
+                })?;
                 reach = reach.or(self.found(&w)?);
                 self.method.close("");
             }

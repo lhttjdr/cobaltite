@@ -3123,11 +3123,11 @@ impl<'a> Gen<'a> {
 
     /// What LINAGE has now, for the OPEN or WRITE which follows, in the order of the interpreter.
     fn page(&mut self, l: &cobaltite_ir::Linage) {
+        let lines = self.evaluate(&l.lines);
         let footing = match &l.footing {
             Some(e) => self.evaluate(e),
             None => "0".to_string(),
         };
-        let lines = self.evaluate(&l.lines);
         let top = self.evaluate(&l.top);
         let bottom = self.evaluate(&l.bottom);
         self.line(format!("call void @cbl_page(ptr %ctx, i32 {lines}, i32 {footing}, i32 {top}, i32 {bottom})"));

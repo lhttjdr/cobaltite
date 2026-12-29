@@ -234,5 +234,17 @@ values = ["ignored"]
 value = "ignored"
 why = "each object or call keeps its own copy, which the pages of the section tell without an exception; no page of Micro Focus tells whether STATIC is one"
 
+[UDT068]
+name = "unspecified.data.numeric-class-of-binary-mf"
+class = "unknown"
+scope = "MF"
+what = "whether a COMP, COMP-5 or COMP-X item is NUMERIC while its value is one which its bytes can have and its PICTURE cannot, such as 20000 in PIC S9(4) COMP-5"
+searched = "Class Condition (HRLHLHPDF60H) of all versions names these usages for the NUMERIC test, and tells that the contents have to be numeric, with digits and the sign of the data description; no page tells what that is for a binary number beyond the PICTURE; docs/evidence/micro-focus.md#mf-numeric-class-of-binary"
+values = ["numeric"]
+
+[UDT068.unguaranteed]
+value = "numeric"
+why = "all bytes of a binary item are a number, so it is NUMERIC whatever its value is"
+
 [retired]
 UDT011 = "proposed by the inventory (T0356) for BINARY (n) with fewer bytes than its picture needs, which is UDT046 (T0463)"

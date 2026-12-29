@@ -27,9 +27,9 @@ use crate::{comments, Translator};
 /// The field with what the policy of the program decides at the points of its files.
 const POINTS: &str = "POINTS_OF_FILES";
 /// Every point which an object of CobolFile or KeyedFile asks for, in the order of the codes.
-const POINTS_OF_OBJECTS: [&str; 20] = [
+const POINTS_OF_OBJECTS: [&str; 21] = [
     "UFI019", "UFI020", "UFI021", "UFI022", "UFI024", "UFI025", "UFI028", "UFI030", "UFI033", "UFI034", "UFI035", "UFI036", "UFI037", "UFI038",
-    "UFI045", "UFI046", "UFI047", "UFI049", "URR054", "URR055",
+    "UFI045", "UFI046", "UFI047", "UFI049", "UFI056", "URR054", "URR055",
 ];
 /// [MF] The fields with what is decided at UFI039, UFI040 and UFI041, of HOSTFD (HRCDRHCDIR8S, HRLHLHPDFB02).
 pub(crate) const HOSTFD_NOT_OPEN: &str = "POINT_OF_HOSTFD_NOT_OPEN";
@@ -143,6 +143,13 @@ impl<'a> Translator<'a> {
     fn writes_whole_area(&self, f: &File, record: &Place) -> bool {
         let is_text = matches!(f.organization, Organization::Lines | Organization::Print);
         f.length.is_none() && record.size < f.smallest && f.smallest == f.record.size && !is_text
+    }
+
+    /// Whether OCCURS DEPENDING ON can make this record shorter than the shortest one of the file, which is then not written
+    /// (`connection::record_bytes` with no length).
+    fn can_be_too_short(&self, f: &File, record: &Place, cut: &cobaltite_ir::Cut) -> bool {
+        let is_text = matches!(f.organization, Organization::Lines | Organization::Print);
+        !is_text && f.smallest < f.record.size && record.size - (cut.max as usize * cut.stride).min(record.size) < f.smallest
     }
 
     /// The area of the records of a file, and only as much of it as the file has: files
@@ -308,6 +315,11 @@ impl<'a> Translator<'a> {
         }
         if self.can_lock(id) {
             codes.extend(["UFI033", "UFI034", "UFI035", "UFI036", "UFI037"]);
+        }
+        // Only where the length of a record can be one which the file does not have.
+        let has_lengths = file.length.is_some() || file.smallest < file.record.size || self.has_whole_area(file);
+        if !self.ir.rules.has_gnucobol_statuses && has_lengths {
+            codes.push("UFI056");
         }
         codes.sort_unstable();
         codes
@@ -1066,7 +1078,13 @@ impl<'a> Translator<'a> {
                     text = self.area_text(file)?;
                     String::new()
                 }
-                None => String::new(),
+                // Those of a file whose records have one length are all of its area.
+                None => match &record.cut {
+                    Some(cut) if self.can_be_too_short(description, record, cut) && !matches!(o, Operation::Release { .. }) => {
+                        format!("tooShort({} < {}).", self.length_after(0, record, cut)?, description.smallest)
+                    }
+                    _ => String::new(),
+                },
             };
             // Only those which are in the record itself say how long it is.
             let is_short = text.size < record.size || (text.varies && from.is_some());

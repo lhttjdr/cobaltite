@@ -1,4 +1,4 @@
-//! MOVE, arithmetic, numeric formats, ROUNDED, SIZE ERROR, editing and comparison of Micro Focus: every row of
+//! MOVE, arithmetic, numeric formats, ROUNDED, SIZE ERROR, editing and comparison, of Micro Focus unless said: every row of
 //! `design/cases/move-arithmetic.tsv`, each a program in `arithmetic_cases.txt` with the page it rests on. `run`, the
 //! compiled program and Java have to show the same, end with the same status, and tell the same where the run stops.
 //!
@@ -8,10 +8,15 @@
 //!   writes `right`;
 //! - `refused`: the translation is refused, not yet done, with nothing written.
 //!
+//! After them the line can have `dialect IBM` or `dialect GC`, instead of MF. The pages of such a case are told with their book in full,
+//! and those of GC can be a measurement with cobc 3.2.
+//!
 //! What the case has is `--- out`, what is shown, and `--- told`, words of the message where the program stops (with
 //! `--- out` before it) or is refused (without). A case with `--- unsettled` is one which no page
 //! settles: with words, it is refused with them; with `--- out` alone, it is accepted without a word, and the three ways only
 //! have to agree on what they show, which is no evidence.
+//!
+//! `--- warned` has words of a warning of a program which ends well.
 //!
 //! A case with `--- unguaranteed <code>` stops at this point of `docs/unspecified-behaviour.md` by default. It is run a second time
 //! with `--unspecified <code>=unguaranteed`: this part has what is shown then, and the warning has to name the point.
@@ -37,6 +42,8 @@ struct Case {
     source: String,
     out: Option<String>,
     told: Option<String>,
+    warned: Option<String>,
+    dialect: String,
     is_settled: bool,
     /// The code of a point, and what is shown where it is accepted.
     unguaranteed: Option<(String, String)>,
@@ -47,7 +54,7 @@ fn whole(source: &str) -> String {
     if source.contains("program-id") {
         return source.to_string();
     }
-    let (set, rest) = if source.starts_with("$set") { source.split_once('\n').unwrap() } else { ("", source) };
+    let (set, rest) = if ["$set", "cbl "].iter().any(|s| source.starts_with(s)) { source.split_once('\n').unwrap() } else { ("", source) };
     let set = if set.is_empty() { String::new() } else { format!("{set}\n") };
     format!("{set}identification division.\nprogram-id. M.\ndata division.\nworking-storage section.\n{rest}goback.\n")
 }
@@ -60,6 +67,7 @@ fn cases() -> Vec<Case> {
         let (id, title) = title.split_once(' ').unwrap();
         let (ways, rest) = rest.split_once('\n').unwrap();
         let ways: Vec<&str> = ways.strip_prefix("--- ").unwrap_or_else(|| panic!("{id}: no ways")).split(' ').collect();
+        let dialect = ways.iter().position(|w| *w == "dialect").map_or("MF", |at| ways[at + 1]).to_string();
         let ways = WAYS.map(|way| {
             let state = ways[ways.iter().position(|w| *w == way).unwrap_or_else(|| panic!("{id}: no {way}")) + 1];
             assert!(["right", "wrong", "refused"].contains(&state), "{id}: {way} {state}");
@@ -72,7 +80,7 @@ fn cases() -> Vec<Case> {
                 part = Some(code);
                 parts.insert(code, Vec::new());
             } else if let Some(name) = line.strip_prefix("--- ") {
-                assert!(["out", "told", "unsettled"].contains(&name), "{id}: {name}");
+                assert!(["out", "told", "warned", "unsettled"].contains(&name), "{id}: {name}");
                 part = Some(name);
                 parts.insert(name, Vec::new());
             } else if let Some(part) = part {
@@ -83,13 +91,13 @@ fn cases() -> Vec<Case> {
             }
         }
         let mut take = |name: &str| parts.remove(name).map(|lines: Vec<&str>| lines.join("\n").trim_end_matches('\n').to_string());
-        let (out, told, unsettled) = (take("out"), take("told"), take("unsettled"));
+        let (out, told, warned, unsettled) = (take("out"), take("told"), take("warned"), take("unsettled"));
         assert!(told.as_ref().is_none_or(|w| !w.is_empty()), "{id}: which message is expected?");
-        let unguaranteed = part.filter(|p| !["out", "told", "unsettled"].contains(p)).map(|code| (code.to_string(), take(code).unwrap()));
+        let unguaranteed = part.filter(|p| !["out", "told", "warned", "unsettled"].contains(p)).map(|code| (code.to_string(), take(code).unwrap()));
         let is_settled = unsettled.is_none();
         let words = told.or(unsettled.filter(|w| !w.is_empty()));
         assert!(out.is_some() || words.is_some(), "{id}: nothing is expected");
-        all.push(Case { id: id.into(), title: title.into(), ways, source: whole(&source), is_settled, told: words, out, unguaranteed });
+        all.push(Case { id: id.into(), title: title.into(), ways, source: whole(&source), is_settled, told: words, warned, dialect, out, unguaranteed });
     }
     all
 }
@@ -101,6 +109,7 @@ fn edition(page: &str) -> &'static str {
         p if p.starts_with("HRCDRH") => "ED 2.1 ja",
         p if p.starts_with("HRRTRH") => "VC 11.0 ja",
         "xm0i7mmT6SRu4sTHKImiUQ" => "VC 11.0 en",
+        "GUID-FC6FFD2F" => "VC 11.0 ja",
         _ => "ED 2.1 en",
     }
 }
@@ -132,6 +141,9 @@ fn row(case: &Case) -> String {
     if case.ways[0] == "refused" {
         expected = format!("not yet: refused before the run; the page has {expected}");
     }
+    if let Some(warned) = &case.warned {
+        expected += &format!("; warned: \"{warned}\"");
+    }
     if let Some((code, out)) = &case.unguaranteed {
         expected += &format!("; {code}=unguaranteed: a warning, shown: {}", out.replace('\n', " / "));
     }
@@ -147,7 +159,7 @@ fn row(case: &Case) -> String {
     };
     // Where none can do it yet, the test runs the refusal of `run`.
     let [run, compiled, java] = [0, 1, 2].map(|way| if case.ways[way] == "refused" && (way > 0 || state != "refused") { "no" } else { "yes" });
-    let (id, source) = (&case.id, source(pages));
+    let (id, source) = (&case.id, if case.dialect == "MF" { source(pages) } else { pages.to_string() });
     format!("{id}\t{title}\t{}\t{source}\t{run}\t{compiled}\t{java}\tapps/cobaltite-cli/tests/arithmetic_cases.rs::arithmetic_cases\t{state}", expected.trim_end())
 }
 
@@ -172,6 +184,7 @@ fn fits(case: &Case, o: &Output) -> bool {
         Some(told) => o.status.code().is_some_and(|c| c != 0) && String::from_utf8_lossy(&o.stderr).contains(told.as_str()),
         None => o.status.success(),
     };
+    let is_told = is_told && case.warned.as_ref().is_none_or(|w| String::from_utf8_lossy(&o.stderr).matches(w.as_str()).count() == 1);
     is_out && is_told
 }
 
@@ -210,11 +223,13 @@ impl Runtimes {
 }
 
 /// `level`: a point which is accepted, `UAR013=unguaranteed`.
-fn cobaltite(command: &str, folder: &Path, level: Option<&str>) -> Command {
+fn cobaltite(command: &str, dialect: &str, folder: &Path, level: Option<&str>) -> Command {
     let mut c = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
-    c.arg(command).args(["--format", "FREE", "--dialect", "MF", "../m.cbl"]).current_dir(folder).stdin(Stdio::null());
+    c.arg(command).args(["--format", "FREE", "--dialect", dialect, "../m.cbl"]).current_dir(folder).stdin(Stdio::null());
     if let Some(level) = level {
-        c.args(["--unspecified", level]);
+        level.split(' ').for_each(|l| {
+            c.args(["--unspecified", l]);
+        });
     }
     c
 }
@@ -225,8 +240,8 @@ struct Done {
     is_translated: bool,
 }
 
-fn in_java(folder: &Path, work: &Path, runtimes: &Runtimes, level: Option<&str>) -> Done {
-    let made = cobaltite("java", folder, level).args(["-o", "."]).output().unwrap();
+fn in_java(dialect: &str, folder: &Path, work: &Path, runtimes: &Runtimes, level: Option<&str>) -> Done {
+    let made = cobaltite("java", dialect, folder, level).args(["-o", "."]).output().unwrap();
     if !made.status.success() {
         return Done { output: made, is_translated: false };
     }
@@ -266,14 +281,14 @@ fn arithmetic_cases() {
             let done = |level: Option<&str>| {
                 Some(match (*way, options) {
                     ("run", _) => {
-                        let output = cobaltite("run", folder, level).output().unwrap();
+                        let output = cobaltite("run", &case.dialect, folder, level).output().unwrap();
                         // 1 is a program which is refused before it starts, 3 one which stops.
                         Done { is_translated: output.status.code() != Some(1), output }
                     }
-                    ("java", _) => in_java(folder, &work, &runtimes, level),
+                    ("java", _) => in_java(&case.dialect, folder, &work, &runtimes, level),
                     (_, Err(_)) => return None,
                     (_, Ok(options)) => {
-                        let made = cobaltite("compile", folder, level).args(options).args(["-o", "program"]).output().unwrap();
+                        let made = cobaltite("compile", &case.dialect, folder, level).args(options).args(["-o", "program"]).output().unwrap();
                         match made.status.success() {
                             true => Done { output: Command::new(folder.join("program")).current_dir(folder).stdin(Stdio::null()).output().unwrap(), is_translated: true },
                             false => Done { output: made, is_translated: false },
@@ -334,14 +349,14 @@ fn the_guide_on_numbers_hrlhlhpdfa02() {
     // What each way which can be used here does with this program.
     let every = |source: &str, level: Option<&str>, is_java: bool| -> Vec<Output> {
         fs::write(work.join("m.cbl"), source.replace("PROGRAM-ID. CODES.", "PROGRAM-ID. M.")).unwrap();
-        let mut all = vec![cobaltite("run", &folders[0], level).output().unwrap()];
+        let mut all = vec![cobaltite("run", "MF", &folders[0], level).output().unwrap()];
         if let Ok(options) = native::options() {
-            let made = cobaltite("compile", &folders[1], level).args(options).args(["-o", "program"]).output().unwrap();
+            let made = cobaltite("compile", "MF", &folders[1], level).args(options).args(["-o", "program"]).output().unwrap();
             assert!(made.status.success(), "{}", shown(&made));
             all.push(Command::new(folders[1].join("program")).current_dir(&folders[1]).stdin(Stdio::null()).output().unwrap());
         }
         if is_java {
-            all.push(in_java(&folders[2], &work, &runtimes, level).output);
+            all.push(in_java("MF", &folders[2], &work, &runtimes, level).output);
         }
         all
     };
@@ -399,7 +414,7 @@ fn the_guide_on_numbers_hrlhlhpdfa02() {
         let expected = if to.is_empty() { index_message.to_string() } else { changed(index_message, "I is", "KEPT is") };
         fs::write(work.join("m.cbl"), changed(index, "MOVE I TO N", &format!("DISPLAY \"S\" {from}"))).unwrap();
         for (command, folder) in ["run", "compile", "java"].into_iter().zip(&folders) {
-            let mut c = cobaltite(command, folder, None);
+            let mut c = cobaltite(command, "MF", folder, None);
             let o = match command {
                 "compile" | "java" => c.args(["-o", "refused"]),
                 _ => &mut c,
@@ -417,7 +432,7 @@ fn the_guide_on_numbers_hrlhlhpdfa02() {
     let literal = changed(literal, "PROGRAM-ID. RATE.", "PROGRAM-ID. M.");
     every(&literal, None, true).iter().for_each(|o| shows(o, "00"));
     for (command, folder) in ["run", "compile", "java"].into_iter().zip(&folders) {
-        let mut c = cobaltite(command, folder, None);
+        let mut c = cobaltite(command, "MF", folder, None);
         let o = match command {
             "run" => c.output().unwrap(),
             "compile" => match native::options() {
@@ -436,7 +451,7 @@ fn the_guide_on_numbers_hrlhlhpdfa02() {
     // `check` has it as an error with its id, for a number and an edited item, and nothing of digits.
     let check = |source: &str, options: &[&str]| {
         fs::write(work.join("m.cbl"), source).unwrap();
-        cobaltite("check", &folders[0], None).args(options).output().unwrap()
+        cobaltite("check", "MF", &folders[0], None).args(options).output().unwrap()
     };
     let told = warning.trim().strip_prefix("warning: ").unwrap();
     for source in [literal.clone(), changed(&literal, "PIC 9V9.", "PIC Z9.")] {
@@ -455,7 +470,7 @@ fn the_guide_on_numbers_hrlhlhpdfa02() {
     ] {
         fs::write(work.join("m.cbl"), changed(source, "           MOVE ", "           DISPLAY \"S\"\n           MOVE ")).unwrap();
         for (command, folder) in ["run", "compile", "java", "check"].into_iter().zip(folders.iter().chain([&folders[0]])) {
-            let mut c = cobaltite(command, folder, None);
+            let mut c = cobaltite(command, "MF", folder, None);
             let o = if matches!(command, "compile" | "java") { c.args(["-o", "refused"]) } else { &mut c }.output().unwrap();
             let told = format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr));
             assert!(o.status.code() == Some(1) && !told.starts_with("S\n") && told.matches(message.trim()).count() == 1 && told.contains(code), "{command}: {}", shown(&o));
@@ -524,7 +539,7 @@ fn check_tells_what_run_does_hrlhlhpdfa02_hrlhlhpdf40r() {
     fs::create_dir_all(&folder).unwrap();
     let both = |source: &str| {
         fs::write(work.join("m.cbl"), source).unwrap();
-        ["check", "run"].map(|command| cobaltite(command, &folder, None).output().unwrap())
+        ["check", "run"].map(|command| cobaltite(command, "MF", &folder, None).output().unwrap())
     };
     let told = |o: &Output| format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr));
     for (set, data, statement, words, runs) in cases {
@@ -574,9 +589,9 @@ fn the_guide_on_bitwise_operators_hrlhlpdf603s002() {
     let runtimes = Runtimes::default();
     let every_at = |source: &str, level: Option<&str>| -> Vec<Output> {
         fs::write(work.join("m.cbl"), source.replace("PROGRAM-ID. FLAGS.", "PROGRAM-ID. M.")).unwrap();
-        let mut all = vec![cobaltite("run", &folders[0], level).output().unwrap(), in_java(&folders[2], &work, &runtimes, level).output];
+        let mut all = vec![cobaltite("run", "MF", &folders[0], level).output().unwrap(), in_java("MF", &folders[2], &work, &runtimes, level).output];
         if let Ok(options) = native::options() {
-            let made = cobaltite("compile", &folders[1], level).args(options).args(["-o", "program"]).output().unwrap();
+            let made = cobaltite("compile", "MF", &folders[1], level).args(options).args(["-o", "program"]).output().unwrap();
             all.push(match made.status.success() {
                 true => Command::new(folders[1].join("program")).current_dir(&folders[1]).stdin(Stdio::null()).output().unwrap(),
                 false => made,
@@ -652,5 +667,103 @@ fn the_guide_on_bitwise_operators_hrlhlpdf603s002() {
             }
         }
     }
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// The programs of docs/using/other-results.md, the same in the three languages, show in each way what the page has (the last one: `java_names.rs`): an intermediate
+/// result with more than 30 digits (Enterprise COBOL 6.5 Programming Guide, pp. 837-840), a record which is too short for a file
+/// which is not open (cobc 3.2), and what Java had otherwise (HRLHLHPDF80D, GUID-FC6FFD2F, Language Reference of 6.4, pp. 75, 338, 429).
+#[test]
+fn the_guide_on_other_results() {
+    let pages = [
+        include_str!("../../../docs/using/other-results.md"),
+        include_str!("../../../docs/zh/using/other-results.md"),
+        include_str!("../../../docs/ja/using/other-results.md"),
+    ];
+    let [english, chinese, japanese] = pages.map(|p| p.replace('\r', "").split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect::<Vec<_>>());
+    assert_eq!(english, chinese);
+    assert_eq!(english, japanese);
+    let [digits, products, warning, short, statuses, long, long_statuses, setting, set, wide, positions, hundreds, rest, first, one, slack, free, area, part, stop, ..] = &english[..] else {
+        panic!("{english:?}")
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("guide-results-{}", std::process::id()));
+    let runtimes = Runtimes::default();
+    // The dialect, the program and what it shows; the last text is in its messages once, and only the last program stops.
+    let all: [(&str, &str, &str, &str, Option<&str>); 12] = [
+        ("IBM", "RATE", digits, products, Some(warning)),
+        ("GC", "TOOSHORT", short, statuses, None),
+        ("GC", "SETTING", setting, set, None),
+        ("MF", "SETTING", setting, set, None),
+        ("IBM", "WIDE", wide, positions, None),
+        ("GC", "HUNDREDS", hundreds, rest, None),
+        ("MF", "FIRSTONE", first, one, None),
+        ("GC", "SLACK", slack, free, None),
+        ("IBM", "SLACK", slack, free, None),
+        ("IBM", "HUNDREDS", hundreds, "001 002\n", None),
+        ("MF", "HUNDREDS", hundreds, "001 534\n", None),
+        ("IBM", "REST", area, part, Some(stop)),
+    ];
+    for (dialect, name, source, expected, warned) in all {
+        let _ = fs::remove_dir_all(work.join("ways"));
+        let folders = WAYS.map(|w| work.join("ways").join(w));
+        folders.iter().for_each(|f| fs::create_dir_all(f).unwrap());
+        // In free format $SET is at the start of its line.
+        let source: String = source.lines().map(|l| format!("{}\n", l.trim_start())).collect();
+        fs::write(work.join("ways/m.cbl"), source.replace(&format!("PROGRAM-ID. {name}."), "PROGRAM-ID. M.")).unwrap();
+        let mut all = vec![cobaltite("run", dialect, &folders[0], None).output().unwrap(), in_java(dialect, &folders[2], &work, &runtimes, None).output];
+        if let Ok(options) = native::options() {
+            let made = cobaltite("compile", dialect, &folders[1], None).args(options).args(["-o", "program"]).output().unwrap();
+            assert!(made.status.success(), "{}", shown(&made));
+            all.push(Command::new(folders[1].join("program")).current_dir(&folders[1]).stdin(Stdio::null()).output().unwrap());
+        }
+        for o in all {
+            let is_warned = warned.is_none_or(|w| String::from_utf8_lossy(&o.stderr).matches(w.trim()).count() == 1);
+            assert!(o.status.success() != (name == "REST") && String::from_utf8_lossy(&o.stdout) == *expected && is_warned, "{name} {dialect}: {}", shown(&o));
+        }
+    }
+    // The statuses of the short record in the other dialects: refused, or accepted (Language Reference of Enterprise COBOL 6.4, p. 471).
+    let source: String = short.lines().map(|l| format!("{}\n", l.trim_start())).collect();
+    fs::write(work.join("ways/m.cbl"), source.replace("PROGRAM-ID. TOOSHORT.", "PROGRAM-ID. M.")).unwrap();
+    // Its number of occurrences is below the first one of OCCURS, which is a point of its own (HRLHLHPDF40F; p. 205 there).
+    let (state, count) = ("UFI056 unspecified.files.state-or-length", "URR060 unspecified.run.occurs-count-below-first");
+    for (dialect, level, told, expected) in [
+        ("IBM", None, count, None),
+        ("IBM", Some("UFI056=unguaranteed"), count, None),
+        ("IBM", Some("URR060=unguaranteed"), state, None),
+        ("IBM", Some("URR060=unguaranteed UFI056=unguaranteed"), state, Some(statuses.as_str())),
+        ("MF", None, count, None),
+        ("MF", Some("URR060=unguaranteed"), count, Some("48\n00\n")),
+    ] {
+        let java = in_java(dialect, &work.join("ways/java"), &work, &runtimes, level);
+        for o in [cobaltite("run", dialect, &work.join("ways/run"), level).output().unwrap(), java.output] {
+            let is_told = String::from_utf8_lossy(&o.stderr).contains(told);
+            assert!(is_told && o.status.success() == expected.is_some() && String::from_utf8_lossy(&o.stdout) == expected.unwrap_or_default(), "{dialect} {level:?}: {}", shown(&o));
+        }
+    }
+    // A record which is too long: refused, or accepted with the status of the file (HRLHLHPDFC0E, HRLHLHPDFB05; p. 471 there).
+    let source: String = long.lines().map(|l| format!("{}\n", l.trim_start())).collect();
+    fs::write(work.join("ways/m.cbl"), source.replace("PROGRAM-ID. TOOLONG.", "PROGRAM-ID. M.")).unwrap();
+    for (dialect, level) in ["MF", "IBM"].into_iter().flat_map(|d| [(d, None), (d, Some("UFI056=unguaranteed"))]) {
+        let java = in_java(dialect, &work.join("ways/java"), &work, &runtimes, level);
+        for o in [cobaltite("run", dialect, &work.join("ways/run"), level).output().unwrap(), java.output] {
+            let is_told = String::from_utf8_lossy(&o.stderr).contains("UFI056 unspecified.files.state-or-length");
+            let expected = if level.is_some() { long_statuses.as_str() } else { "" };
+            assert!(is_told && o.status.success() == level.is_some() && String::from_utf8_lossy(&o.stdout) == expected, "{dialect} {level:?}: {}", shown(&o));
+        }
+    }
+    // $SET ARITHMETIC"VSC2" keeps the remainder of the mainframe.
+    let source: String = hundreds.lines().map(|l| format!("{}\n", l.trim_start())).collect();
+    fs::write(work.join("ways/m.cbl"), format!("$SET ARITHMETIC\"VSC2\"\n{}", source.replace("PROGRAM-ID. HUNDREDS.", "PROGRAM-ID. M."))).unwrap();
+    for o in [cobaltite("run", "MF", &work.join("ways/run"), None).output().unwrap(), in_java("MF", &work.join("ways/java"), &work, &runtimes, None).output] {
+        assert!(o.status.success() && String::from_utf8_lossy(&o.stdout) == "001 002\n", "{}", shown(&o));
+    }
+    // The remedy for the first program: 31 digits, which Java refuses.
+    let source: String = digits.lines().map(|l| format!("{}\n", l.trim_start())).collect();
+    fs::write(work.join("ways/m.cbl"), format!("CBL ARITH(EXTEND)\n{}", source.replace("PROGRAM-ID. RATE.", "PROGRAM-ID. M."))).unwrap();
+    let run = cobaltite("run", "IBM", &work.join("ways/run"), None).output().unwrap();
+    let last = products.lines().last().unwrap();
+    assert!(run.status.success() && String::from_utf8_lossy(&run.stdout) == format!("{last}\n{last}\n"), "{}", shown(&run));
+    let java = in_java("IBM", &work.join("ways/java"), &work, &runtimes, None);
+    assert!(!java.is_translated && String::from_utf8_lossy(&java.output.stderr).contains("limited-31"), "{}", shown(&java.output));
     fs::remove_dir_all(&work).unwrap();
 }

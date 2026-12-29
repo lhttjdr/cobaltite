@@ -132,7 +132,7 @@ impl Decimal {
         };
         match quick() {
             Some(value) => fitted(value, scale, form),
-            None => limited(self.at(scale) + other.at(scale), scale, form),
+            None => carried(self.at(scale) + other.at(scale), scale, form),
         }
     }
 
@@ -140,7 +140,7 @@ impl Decimal {
         let scale = self.scale + other.scale;
         match self.value.checked_mul(other.value) {
             Some(value) => fitted(value, scale, form),
-            None => limited(BigInt::from(self.value) * other.value, scale, form),
+            None => carried(BigInt::from(self.value) * other.value, scale, form),
         }
     }
 
@@ -155,7 +155,7 @@ impl Decimal {
         } else {
             b *= big_power(shift.unsigned_abs());
         }
-        limited(a / b, form.decimals as i32, form)
+        carried(a / b, form.decimals as i32, form)
     }
 
     /// With this scale, without further digits or rounded: half away from
@@ -186,7 +186,51 @@ fn fitted(value: i128, scale: i32, form: Form) -> Result<Decimal, Fault> {
             return Ok(Decimal { value, scale });
         }
     }
-    limited(value.into(), scale, form)
+    carried(value.into(), scale, form)
+}
+
+/// The digits of a result which an intermediate result with this form carries. Where the compiler left it fewer digits
+/// than the operands can give, as there are no more than 30, or 31 with ARITH(EXTEND), the first ones are cut off, which
+/// is told, "and the program continues running" (Enterprise COBOL 6.5 Programming Guide, Appendix A, pp. 837-840: "30-d
+/// integer and d decimal places are carried"). It is no size error, which "applies only to final results, not to any
+/// intermediate results" (Language Reference, SIZE ERROR phrases). A form with room for more has all digits which the
+/// PICTUREs allow: only a binary item whose bytes hold more can exceed it.
+fn carried(value: BigInt, scale: i32, form: Form) -> Result<Decimal, Fault> {
+    let most = form.integer + form.decimals;
+    if most < MAX_DIGITS || !CUTS.get() {
+        return limited(value, scale, form);
+    }
+    let (value, scale) = match scale - form.decimals as i32 {
+        drop if drop > 0 => (shifted(value, -drop), form.decimals as i32),
+        _ => (value, scale),
+    };
+    let unit = big_power((form.integer as i32 + scale).max(0) as u32);
+    let value = if value.abs() < unit {
+        value
+    } else {
+        warn_cut(most);
+        value % unit
+    };
+    value.to_i128().map(|value| Decimal { value, scale }).ok_or(Fault::TooLarge)
+}
+
+thread_local! {
+    static CUTS: std::cell::Cell<bool> = const { std::cell::Cell::new(true) };
+    static WARNED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// At the start of a run: whether an intermediate result with too many digits loses the first ones, see `Rules::cuts_digits`,
+/// or is a size error. The warning is told again.
+pub fn set_cuts_digits(cuts: bool) {
+    CUTS.set(cuts);
+    WARNED.set(false);
+}
+
+/// Tells once in a run that an intermediate result lost its first digits.
+fn warn_cut(most: u32) {
+    if !WARNED.replace(true) {
+        eprintln!("warning: an intermediate result has more than {most} digits: its first digits are cut off (\"Intermediate results and arithmetic precision\" in the Enterprise COBOL Programming Guide)");
+    }
 }
 
 pub(crate) fn limited(value: BigInt, scale: i32, form: Form) -> Result<Decimal, Fault> {
@@ -232,8 +276,13 @@ mod tests {
     fn more_digits_than_fit() {
         let nines = d("999999999999999999999999999999");
         let form = Form { integer: 30, decimals: 0 };
-        assert_eq!(nines.plus(d("1"), form).unwrap_err(), Fault::TooLarge);
-        assert_eq!(nines.times(nines, form).unwrap_err(), Fault::TooLarge);
+        // The last 30 digits are carried (Enterprise COBOL 6.5 Programming Guide, pp. 837-840).
+        same(nines.plus(d("2"), form).unwrap(), "1");
+        same(nines.times(nines, form).unwrap(), "1");
+        same(nines.negated().plus(d("-2"), form).unwrap(), "-1");
+        same(nines.times(d("1.5"), Form { integer: 29, decimals: 1 }).unwrap(), "99999999999999999999999999998.5");
+        // One with room for fewer has all digits of the PICTUREs, which only filled binary items exceed.
+        assert_eq!(d("99").times(d("99"), Form { integer: 3, decimals: 0 }).unwrap_err(), Fault::TooLarge);
         // The product has 60 digits, of which those after the point go.
         let small = d("0.000000000000000000000000000001");
         same(nines.times(small, form).unwrap(), "0");

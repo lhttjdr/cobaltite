@@ -34,6 +34,9 @@ pub(crate) struct Unit {
     pub parts: Vec<(Rc<Tree>, std::ops::Range<usize>)>,
     /// [MF] The entry point which starts it, as in `entries` of the program.
     pub entry: Option<usize>,
+    /// The empty paragraph without a name after the last one of a section, to which its EXIT SECTION goes (HRLHLHPDF907): only the
+    /// section ends there, and not its last paragraph.
+    pub is_section_end: bool,
     /// The names of its method, and of its constant if jumps are followed.
     pub method: String,
     pub constant: String,
@@ -93,6 +96,9 @@ impl Translator<'_> {
         if self.altered.keys().any(|&p| self.segment_of(p).is_some()) {
             self.segment_field = Some(self.fields.top.add("segment"));
         }
+        if self.ir.buckets.is_some() {
+            self.performs = Some(self.fields.top.add("performs"));
+        }
         if self.can_miss() {
             self.arguments_given = Some(self.fields.top.add("argumentsGiven"));
         }
@@ -104,8 +110,12 @@ impl Translator<'_> {
                 (None, None) => "START".into(),
             };
             let has_paragraphs = self.units[i].node.has_child("paragraph");
-            let method = if self.units[i].entry.is_none() && self.units[i].procedure.is_some() && has_paragraphs { name.clone() + "-START" } else { name.clone() };
-            self.units[i].method = if i == 0 { "start".into() } else { self.fields.methods.add(&camel(&method)) };
+            let name = if self.units[i].is_section_end { name + "-END" } else { name };
+            let method = if self.units[i].is_section_end {
+                name.clone()
+            } else if self.units[i].entry.is_none() && self.units[i].procedure.is_some() && has_paragraphs { name.clone() + "-START" } else { name.clone() };
+            // Nothing calls that of the end of a section.
+            self.units[i].method = if i == 0 { "start".into() } else if self.units[i].is_section_end { method } else { self.fields.methods.add(&camel(&method)) };
             self.units[i].constant = names.add(&constant(&name));
         }
         // Those in sections for debugging, which are left out, are never executed.
@@ -200,9 +210,16 @@ impl Translator<'_> {
             parts.push((s.clone(), from..all.len()));
         }
         self.push_unit(procedure, node, parts, entry);
+        let first = self.units.len();
         for c in nodes(node).iter().filter(|c| c.is_node_named("paragraph") || c.is_node_named("section")) {
             let id = self.program.procedures.iter().position(|p| Rc::ptr_eq(&p.node, c));
             self.add_unit(id, c);
+        }
+        let is_section = procedure.is_some_and(|p| self.program.procedures[p].is_section);
+        // Without paragraphs the end of its statements is that of the section.
+        if is_section && self.units.len() > first && all_named(node, &["exitStatement"]).iter().any(|s| upper(s) == "EXIT SECTION") {
+            self.push_unit(procedure, node, Vec::new(), None);
+            self.units.last_mut().expect("the one just added").is_section_end = true;
         }
     }
 
@@ -223,6 +240,7 @@ impl Translator<'_> {
             sentences,
             parts,
             entry,
+            is_section_end: false,
             method: String::new(),
             constant: String::new(),
             jumps: false,
@@ -242,7 +260,7 @@ impl Translator<'_> {
     pub(crate) fn span(&self, procedure: usize) -> (usize, usize) {
         let first = self.units.iter().position(|u| u.procedure == Some(procedure)).expect("a unit for each procedure");
         // [MF] Also those which an ENTRY statement in it starts.
-        let is_in = |u: &Unit| u.entry.is_some() && u.procedure == Some(procedure) || u.procedure.is_some_and(|p| self.program.procedures[p].section == Some(procedure));
+        let is_in = |u: &Unit| (u.entry.is_some() || u.is_section_end) && u.procedure == Some(procedure) || u.procedure.is_some_and(|p| self.program.procedures[p].section == Some(procedure));
         (first, first + self.units[first + 1..].iter().take_while(|u| is_in(u)).count())
     }
 
@@ -260,6 +278,38 @@ impl Translator<'_> {
         let names = s.children_named("procedureName");
         let (Some(first), Some(last)) = (names.first(), names.last()) else { return Ok(None) };
         Ok(Some((self.span(self.procedure(first)?).0, self.span(self.procedure(last)?).1)))
+    }
+
+    /// The last procedure which a PERFORM with names goes through.
+    fn last_performed(&self, s: &Rc<Tree>) -> Result<usize> {
+        s.children_named("procedureName").last().map_or_else(|| unsupported(s), |n| self.procedure(n))
+    }
+
+    /// The call for the PERFORM statement, or the phrase of SORT or MERGE, `s`, which goes through these units.
+    pub(crate) fn call_of(&mut self, s: &Rc<Tree>, range: (usize, usize)) -> Result<Option<String>> {
+        let last = self.last_performed(s)?;
+        Ok(self.call_by(s, 0, range, last))
+    }
+
+    /// The same for what `s` performs up to the end of the procedure `last`; `n` tells apart the PERFORMs of one statement.
+    /// [MF] With a PERFORM-TYPE other than "MF" also an empty procedure is performed: another PERFORM can come back at its end.
+    pub(crate) fn call_by(&mut self, s: &Rc<Tree>, n: usize, range: (usize, usize), last: usize) -> Option<String> {
+        let Some(performs) = self.performs.clone() else { return self.call(range) };
+        let at = (key(&position(s)), n);
+        let by = self.performs_by.iter().position(|p| *p == at).unwrap_or_else(|| {
+            self.performs_by.push(at);
+            self.performs_by.len() - 1
+        });
+        Some(self.coming_back(format!("perform(Paragraph.{}, {performs}.start({by}, {last}));", self.units[range.0].constant)))
+    }
+
+    /// The procedures which end with a unit, a paragraph before its section.
+    fn ending_with(&self, unit: usize) -> Vec<usize> {
+        let mut out: Vec<usize> = (0..self.program.procedures.len())
+            .filter(|&p| self.units.iter().any(|u| u.procedure == Some(p)) && self.span(p).1 == unit)
+            .collect();
+        out.sort_by_key(|&p| self.program.procedures[p].is_section);
+        out
     }
 
     /// Whether some PERFORM comes back from the end of one of these units.
@@ -303,22 +353,26 @@ impl Translator<'_> {
     }
 
     pub fn jump(&self, from: usize, name: &Rc<Tree>) -> Result<Jump> {
-        let to = self.span(self.procedure(name)?).0;
+        Ok(self.jump_to_unit(from, self.span(self.procedure(name)?).0))
+    }
+
+    /// What EXIT SECTION means for its unit: it goes behind the last paragraph of the section, before what brings back a PERFORM
+    /// of the section (HRLHLHPDF907).
+    pub fn jump_to_section_end(&self, from: usize) -> Jump {
+        let section = self.units[from].procedure.map(|p| self.program.procedures[p].section.unwrap_or(p));
+        let end = self.units.iter().position(|u| u.is_section_end && u.procedure == section);
+        end.map_or(Jump::Return, |to| self.jump_to_unit(from, to))
+    }
+
+    fn jump_to_unit(&self, from: usize, to: usize) -> Jump {
         let is_next = to > from && self.units[from + 1..to].iter().all(|u| u.is_empty);
-        Ok(if to == from {
+        if to == from {
             Jump::Restart
         } else if is_next && !self.comes_back(from..to) {
             Jump::Return
         } else {
             Jump::To(to)
-        })
-    }
-
-    /// Whether EXIT SECTION in a unit is the same as a return.
-    pub fn ends_section(&self, unit: usize) -> bool {
-        let Some(p) = self.units[unit].procedure else { return false };
-        let last = self.span(self.program.procedures[p].section.unwrap_or(p)).1;
-        self.units[unit + 1..=last].iter().all(|u| u.is_empty) && !self.comes_back(unit..last)
+        }
     }
 
     // -- where control goes --------------------------------------------------
@@ -336,13 +390,16 @@ impl Translator<'_> {
             "stopStatement" | "gobackStatement" => stops,
             "exitStatement" if upper(s) == "EXIT PROGRAM" && self.exit_program_leaves(s) => stops,
             "exitStatement" if upper(s) == "EXIT METHOD" => stops,
-            "exitStatement" if matches!(upper(s).as_str(), "EXIT PARAGRAPH" | "EXIT SECTION") => {
-                Flow { returns: true, ..stops }
-            }
+            "exitStatement" if upper(s) == "EXIT PARAGRAPH" => Flow { returns: true, ..stops },
+            "exitStatement" if upper(s) == "EXIT SECTION" => match self.jump_to_section_end(unit) {
+                Jump::To(_) => Flow { jumps: true, ..stops },
+                _ => Flow { returns: true, ..stops },
+            },
             "goToStatement" => {
                 // One which ALTER changes goes where the field says.
                 let is_altered = self.units[unit].procedure.is_some_and(|p| self.altered.contains_key(&p)) && !s.has_child("dependingOn");
-                let is_nothing = is_altered && s.children_named("procedureName").is_empty();
+                // Without a name it does nothing until ALTER changes it (HRLHLHPDF909).
+                let is_nothing = !s.has_child("dependingOn") && s.children_named("procedureName").is_empty();
                 let mut out = Flow { stops: !s.has_child("dependingOn") && !is_nothing, jumps: is_altered, ..Flow::default() };
                 for n in s.children_named("procedureName") {
                     match self.jump(unit, &n) {
@@ -416,13 +473,21 @@ impl Translator<'_> {
         (0..end).filter(|&i| !self.units[i].is_empty).collect()
     }
 
+    /// Whether `perform` follows the way of the program itself: it has a jump, or [MF] a PERFORM-TYPE other than "MF", with which
+    /// a PERFORM can come back at the end of each procedure.
+    fn main_follows(&self, main: &[usize]) -> bool {
+        main.iter().any(|&i| self.units[i].jumps || i > 0 && self.performs.is_some())
+    }
+
     fn find_ranges(&mut self) {
         let main = self.main_units();
-        let main_jumps = main.iter().any(|&i| self.units[i].jumps);
+        let main_jumps = self.main_follows(&main);
         // Also if nothing executes the one with the jump: it is translated too.
         // [MF] An entry point goes on from where it starts as the program does.
-        self.follows_jumps = self.units.iter().any(|u| u.jumps || u.entry.is_some());
-        for &(first, last) in &self.performed.clone() {
+        self.follows_jumps = self.units.iter().any(|u| u.jumps || u.entry.is_some()) || self.performs.is_some() && self.units.len() > 1;
+        // Those of a PERFORM-TYPE other than "MF" go through `perform`.
+        let performed = if self.performs.is_some() { BTreeSet::new() } else { self.performed.clone() };
+        for &(first, last) in &performed {
             if self.is_range_with_jumps(first, last) {
                 self.follows_jumps = true;
                 continue;
@@ -442,7 +507,9 @@ impl Translator<'_> {
         // Where the program ends, if nothing else goes there.
         if let Some(&last) = main.last().filter(|_| !main_jumps) {
             let is_performed = self.performed.iter().any(|r| r.0 <= last && last <= r.1);
-            self.units[last].is_last = !is_performed && !self.jump_targets().contains(&last);
+            // Control which jumps to one before it comes to it from there.
+            let is_reached = self.jump_targets().into_iter().chain(self.section_ends_reached()).any(|t| t <= last);
+            self.units[last].is_last = !is_performed && !is_reached;
         }
         self.units[0].is_last = self.is_start_in_run();
     }
@@ -470,6 +537,13 @@ impl Translator<'_> {
         last < first || self.units[first..=last].iter().any(|u| u.jumps)
     }
 
+    /// The ends of sections to which an EXIT SECTION jumps.
+    fn section_ends_reached(&self) -> Vec<usize> {
+        let exits = |u: &Unit| u.sentences.iter().flat_map(|s| all_named(s, &["exitStatement"])).any(|s| upper(&s) == "EXIT SECTION");
+        let found = self.units.iter().enumerate().filter(|(_, u)| exits(u)).map(|(i, _)| self.jump_to_section_end(i));
+        found.filter_map(|j| if let Jump::To(t) = j { Some(t) } else { None }).collect()
+    }
+
     fn jump_targets(&self) -> BTreeSet<usize> {
         let mut out = BTreeSet::new();
         for (i, u) in self.units.iter().enumerate() {
@@ -493,9 +567,14 @@ impl Translator<'_> {
         let mut stack = vec![(node.clone(), unit)];
         while let Some((node, from)) = stack.pop() {
             let itself = Some(node.clone()).filter(|n| n.is_node_named("performStatement"));
-            let jumps = all_named(&node, &["goToStatement"]);
+            let jumps = all_named(&node, &["goToStatement", "exitStatement"]);
             for s in itself.into_iter().chain(performing(&node)).chain(jumps) {
                 let mut found: Vec<usize> = Vec::new();
+                if s.is_node_named("exitStatement") {
+                    if let (true, Jump::To(t)) = (upper(&s) == "EXIT SECTION", self.jump_to_section_end(from)) {
+                        found.extend(t..self.units.len());
+                    }
+                }
                 if let Ok(Some((first, last))) = self.performed_by(&s) {
                     found.extend(first.min(last)..=last.max(first));
                 }
@@ -549,6 +628,11 @@ impl Translator<'_> {
         }
     }
 
+    /// The place of a program which comes to the end of its statements, as `End::Leave` of the IR has it: a string constant.
+    fn end_of_statements(&self) -> String {
+        crate::lines::constant(crate::lines::place(&cobaltite_ir::end_of_statements(&self.program.node), &self.source))
+    }
+
     pub fn procedures(&mut self) -> Vec<String> {
         let mut out = Vec::new();
         // [MF] A class, its factory and its object definition have data and no statements.
@@ -556,11 +640,14 @@ impl Translator<'_> {
             return out;
         }
         let main = self.main_units();
-        let main_jumps = main.iter().any(|&i| self.units[i].jumps);
+        let main_jumps = self.main_follows(&main);
 
         out.push("    void run() {".to_string());
         if !self.ir.entries.is_empty() {
             out.push("        isCalled = true;".into());
+        }
+        if self.world.tells_leaving(self.id) {
+            out.push(format!("        leftAt = {};", self.end_of_statements()));
         }
         out.extend(self.external_shares());
         if self.has_local_storage() {
@@ -660,6 +747,10 @@ impl Translator<'_> {
             // Control which goes on after the last paragraph.
             let code = if self.is_called() { String::new() } else { self.code_at_stop() };
             self.following_jumps(&mut out, &code);
+            if let Some(performs) = &self.performs {
+                out.insert(1, format!("        {performs}.enter();"));
+                surround(&mut out, 0, ["        } finally {".into(), format!("            {performs}.leave();"), "        }".into()]);
+            }
         }
         // [MF] The system exception handler of the class library ends the run in the program which called the library.
         if self.world.calls_back && self.world.uses_return_code && self.invokes() {
@@ -711,6 +802,9 @@ impl Translator<'_> {
             "    /** [MF] A CALL of one of the entry points of its ENTRY statements, in their order (HRLHLHPDF902). */".into(),
             "    void enterAt(int entry) {".into(),
         ];
+        if self.world.tells_leaving(self.id) {
+            out.push(format!("        leftAt = {};", self.end_of_statements()));
+        }
         if let Some(name) = &self.fields.start_local_storage {
             out.push(format!("        {name}();"));
         }
@@ -801,11 +895,26 @@ impl Translator<'_> {
     /// The paragraphs as constants, and methods which go from one to another.
     fn following_jumps(&self, out: &mut Vec<String>, code: &str) {
         let units: Vec<&Unit> = self.units.iter().enumerate().filter(|(i, u)| *i > 0 || u.jumps).map(|(_, u)| u).collect();
+        let first = self.units.len() - units.len();
+        if let (Some(performs), Some(b)) = (&self.performs, &self.ir.buckets) {
+            let same: Vec<String> = b.sections.iter().map(|(section, last)| format!("{section}, {last}")).collect();
+            out.push(String::new());
+            out.push("    /** [MF] The PERFORMs which have not come back: PERFORM-TYPE lets each come back at the end of its range (HRCDRHCDIR53). */".into());
+            out.push(format!("    private final Cobol.Performs {performs} = new Cobol.Performs({}, {}, new int[] {{{}}});", b.depth, b.sticky, same.join(", ")));
+        }
         out.push(String::new());
         out.push("    /** Where control can jump to, in the order in which it goes on from one to the next. */".into());
         out.push("    private enum Paragraph {".into());
         let last = units.len() - 1;
-        out.extend(units.iter().enumerate().map(|(i, u)| format!("        {}{}", u.constant, if i == last { "" } else { "," })));
+        let ends = |i: usize| match &self.performs {
+            Some(_) => format!("({})", self.ending_with(first + i).iter().map(usize::to_string).collect::<Vec<_>>().join(", ")),
+            None => String::new(),
+        };
+        let after = if self.performs.is_some() { ";" } else { "" };
+        out.extend(units.iter().enumerate().map(|(i, u)| format!("        {}{}{}", u.constant, ends(i), if i == last { after } else { "," })));
+        if self.performs.is_some() {
+            out.extend(["", "        /** The numbers of the procedures which end with it. */", "        final int[] ends;", "", "        Paragraph(int... ends) {", "            this.ends = ends;", "        }"].map(String::from));
+        }
         out.push("    }".into());
         let text = r#"
     /**
@@ -831,6 +940,23 @@ impl Translator<'_> {
     /** Executes one paragraph, and tells where it jumps to: null if control comes to its end. */
     private Paragraph execute(Paragraph paragraph) {
         switch (paragraph) {"#;
+        let text = &match &self.performs {
+            None => text.to_string(),
+            // [MF] Which PERFORM comes back is found among all which have not: one further out ends those within it.
+            Some(performs) => [
+                ("the first to the last one", "the first one on"),
+                ("end of the last one.", "place where its PERFORM comes back."),
+                ("Paragraph first, Paragraph last)", "Paragraph first, Cobol.Performs.Active mine)"),
+                ("        while (true) {\n", "        while (true) try {\n"),
+                ("current == last", &*format!("{performs}.comesBack(mine, current.ends)")),
+                ("            }\n        }\n    }\n\n    /** Executes one", "            }\n        } catch (Cobol.Performs.ComesBack back) {\n            if (back.to != mine) throw back;\n            return;\n        }\n    }\n\n    /** Executes one"),
+            ]
+            .into_iter()
+            .fold(text.to_string(), |text, (from, to)| {
+                assert_eq!(text.matches(from).count(), 1, "the text of `perform` has changed: {from}");
+                text.replace(from, to)
+            }),
+        };
         let text = match self.is_called() {
             true => text.replace("Cobol.StopRun", "Cobol.GoBack"),
             false => text.replace("Cobol.StopRun()", &format!("Cobol.StopRun({code})")),
@@ -1011,6 +1137,11 @@ impl Translator<'_> {
         // literal (no operator), of files (`files`, `other-files`) and of CALL (no program which it does not tell
         // of) counts for every program of the run, also for those translated separately (`Cobol.describe`).
         out.push("        CobolDescription.describe();".into());
+        if let Some(text) = self.cannot_start_without() {
+            out.push("        if (!CobolDescription.given()) {".into());
+            out.push(format!("            Cobol.fail({});", crate::encoded::quoted_text(&text)));
+            out.push("        }".into());
+        }
         // [MF] The module which converts the file statuses with COBFSTATCONV is not called (HRCDRHCDIR1W); the description can name it.
         if let Some((_, first)) = self.world.all.iter().find(|(_, l)| l.converts_file_status) {
             out.push(converts_file_status(&first.name));
@@ -1035,13 +1166,19 @@ impl Translator<'_> {
         }
         // A PERFORM is a call of a method, also one which stays active. A called program can have some of its own.
         let nests = self.nests || self.ir.rules.performs_stay && self.calls_others();
-        if !stops && !self.uses_return_code && !has_files && !gives && parameters.is_none() {
+        if !stops && !self.uses_return_code && !has_files && !gives && parameters.is_none() && self.arguments_given.is_none() {
             out.push(format!("        {instance}.run();"));
             return catch_failure(out, start, nests);
         }
         out.push(format!("        {class} program = {instance};"));
         if let Some(call) = &parameters {
             out.push(format!("        {call};"));
+        }
+        // Only a description of the input gives the first program its parameters.
+        if let Some(field) = &self.arguments_given {
+            out.push("        if (!CobolDescription.given()) {".into());
+            out.push(format!("            program.{field} = 0;"));
+            out.push("        }".into());
         }
         // The system gets the system area as a number, or RETURN-CODE.
         let code = match gives {
@@ -1073,7 +1210,7 @@ impl Translator<'_> {
                 out.push("            code = stop.code;".into());
             }
             if has_files {
-                out.push("        } catch (RuntimeException | Error e) {".into());
+                out.push("        } catch (RuntimeException | java.lang.Error e) {".into());
                 out.push("            CobolFile.closeAllAfterError();".into());
                 out.push("            throw e;".into());
             }

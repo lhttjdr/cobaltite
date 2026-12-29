@@ -235,8 +235,8 @@ fn messages_of_unknown_parameters_show_japanese_data_names() {
 /// after RETURNING which does not have the type and usage of what is given back ends the run with the names in
 /// their characters, when the program comes back (calls.rs, T0306). The program is named in Japanese: the local
 /// variable of its object in Java is no longer named as its class, which it hid, and the message names what was
-/// given back, RETURN-CODE, as the interpreter does, not "the system area" (T0312). The interpreter tells the
-/// GOBACK of the program called as the place, Java the CALL.
+/// given back, RETURN-CODE, as the interpreter does, not "the system area" (T0312). The place is
+/// the GOBACK of the program called (`error_positions.rs`).
 #[test]
 fn messages_of_the_system_area_show_japanese_names_hrlhlhpdf804() {
     let main = |directive: &str, data: &str, call: &str| {

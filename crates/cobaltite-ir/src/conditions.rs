@@ -10,7 +10,7 @@ use std::rc::Rc;
 use cobaltite_core::trees::Tree;
 use cobaltite_core::util::DoubleByteCode;
 use cobaltite_rules::of_dialect::{ConditionNames, InParentheses, OmittedArguments};
-use cobaltite_runtime::{Class, DbcsForm, Decimal, Figurative, Kind, Mixed, Repr, SignPlace};
+use cobaltite_runtime::{Class, DbcsForm, Decimal, Figurative, Kind, Mixed, Number, Repr, SignPlace};
 use cobaltite_semantics::{Category, ProgramId};
 
 use crate::lower::Lowerer;
@@ -18,6 +18,15 @@ use crate::national::{as_bytes, DbcsLiteral};
 use crate::operands::{decimals, is_floating, number_of, unquoted, Value};
 use crate::syntax::{error, internal, nodes, only, parts, text_of, unsupported, upper, Result};
 use crate::*;
+
+/// [MF] The class condition of a WHEN without the identifier, for a subject which is no item. "If identifier-1 is a function-identifier,
+/// it must reference an alphanumeric or national function" (HRLHLHPDF60H); that is not executed, as in IF.
+fn no_item(value: &Value, node: &Rc<Tree>) -> Result<Condition> {
+    match value {
+        Value::Operand(Operand::Function(_)) => error(node, "not supported: a class condition for the function which is the subject of this WHEN"),
+        _ => error(node, "the subject of this WHEN is neither an item nor a function which gives characters, and cannot have a class condition (HRLHLHPDF60H)"),
+    }
+}
 
 type Part = crate::syntax::Part;
 
@@ -424,10 +433,28 @@ impl Lowerer<'_> {
     }
 
     fn class(&self, node: &Rc<Tree>) -> Result<Condition> {
-        let (Some(item), Some(class)) = (node.child_named("identifier"), node.child_named("classType")) else {
-            return unsupported(node);
-        };
+        let Some(item) = node.child_named("identifier") else { return unsupported(node) };
         let place = self.place(&item)?;
+        self.class_of(place, node)
+    }
+
+    /// [MF] WHEN with a class condition without the identifier: the text after the selection subject has to be a valid
+    /// conditional expression (HRLHLHPDF903, syntax rule 8), and a class condition is of an identifier only (HRLHLHPDF60H).
+    fn class_of_subject(&self, value: Value, node: &Rc<Tree>) -> Result<Condition> {
+        // The grammar takes it in every dialect.
+        if self.rules.surroundings != cobaltite_rules::Surroundings::MicroFocus {
+            return unsupported(node);
+        }
+        match value {
+            Value::Operand(Operand::Item(place)) => self.class_of(place, node),
+            other => no_item(&other, node),
+        }
+    }
+
+    /// The class condition `node`, which has the class and NOT, of `place`.
+    fn class_of(&self, place: Place, node: &Rc<Tree>) -> Result<Condition> {
+        let Some(class) = node.child_named("classType") else { return unsupported(node) };
+        let is_micro_focus = self.rules.surroundings == cobaltite_rules::Surroundings::MicroFocus;
         // Of Micro Focus, the class tests of DBCS items are DBCS, KANJI and JAPANESE; with CHARSET"ASCII" DBCS
         // and KANJI ask the operating system which characters are valid, and JAPANESE only names double-byte
         // Japanese and single-byte katakana (HRLHLHDBCS0ZU903).
@@ -449,10 +476,7 @@ impl Lowerer<'_> {
             _ => {}
         }
         if let Some(name) = class.child_named("name") {
-            if place.kind.is_national() {
-                return error(node, format!("{} has national characters, and cannot have this class condition", place.name));
-            }
-            let test = self.unless_empty(&place, self.class_of_program(place.clone(), &name)?, node)?;
+            let test = self.class_by_name(&place, &name, node)?;
             return Ok(if node.has_child("not") { not(test) } else { test });
         }
         let class = match upper(&class).as_str() {
@@ -467,12 +491,68 @@ impl Lowerer<'_> {
             return error(node, format!("not supported: a class condition for {}, which is in floating point", place.name));
         }
         if let Kind::Number(n) = &*place.kind {
-            if class != Class::Numeric || matches!(n.repr, Repr::Binary | Repr::WholeBinary | Repr::Native { .. } | Repr::Wrapped { .. }) {
+            let is_binary = matches!(n.repr, Repr::Binary | Repr::WholeBinary | Repr::Native { .. } | Repr::Wrapped { .. });
+            if class != Class::Numeric || (is_binary && !is_micro_focus) {
                 return error(node, format!("{} cannot have this class condition", place.name));
             }
+            if is_binary {
+                let test = self.binary_is_numeric(&place, *n)?;
+                return Ok(if node.has_child("not") { not(test) } else { test });
+            }
+        }
+        // [MF] "The NUMERIC test cannot be used with an item whose data description describes the item as alphabetic" (HRLHLHPDF60H).
+        // A part of one is alphanumeric.
+        if class == Class::Numeric && is_micro_focus && place.part.is_none() && self.is_elementary_alphabetic(&place) {
+            return error(node, format!("{} cannot have this class condition", place.name));
         }
         let test = self.unless_empty(&place, Condition::Class(place.clone(), class), node)?;
         Ok(if node.has_child("not") { not(test) } else { test })
+    }
+
+    /// The test for the class `name` of the CLASS clause.
+    fn class_by_name(&self, place: &Place, name: &Rc<Tree>, node: &Rc<Tree>) -> Result<Condition> {
+        if place.kind.is_national() {
+            return error(node, format!("{} has national characters, and cannot have this class condition", place.name));
+        }
+        // [MF] "The class-name-1 test must not be used with an item whose data description describes the item as numeric" (HRLHLHPDF60H).
+        if self.rules.surroundings == cobaltite_rules::Surroundings::MicroFocus && matches!(&*place.kind, Kind::Number(_)) {
+            return error(node, format!("{} cannot have this class condition", place.name));
+        }
+        self.unless_empty(place, self.class_of_program(place.clone(), name)?, node)
+    }
+
+    /// [MF] The class of a WHEN which is only a name of the CLASS clause, a class condition without the identifier (HRLHLHPDF903):
+    /// the grammar takes it for the name of an item.
+    fn class_name_of_when(&self, condition: &Rc<Tree>) -> Option<Rc<Tree>> {
+        let name = only(condition).ok()?;
+        let is_class = self.rules.surroundings == cobaltite_rules::Surroundings::MicroFocus && self.special(&name).is_some_and(|s| s.1.kind == "class name");
+        is_class.then_some(name)
+    }
+
+    /// `test` of the class of [`Self::class_name_of_when`] for the subject.
+    fn named_class_of_subject(&self, value: Value, name: &Rc<Tree>, node: &Rc<Tree>) -> Result<Condition> {
+        match value {
+            Value::Operand(Operand::Item(place)) => self.class_by_name(&place, name, node),
+            other => no_item(&other, node),
+        }
+    }
+
+    fn is_elementary_alphabetic(&self, place: &Place) -> bool {
+        place.item.is_some_and(|i| {
+            let item = &self.owner(place).program.items[i];
+            !item.is_group() && item.renames.is_none() && item.picture.as_ref().is_some_and(|p| p.category == Category::Alphabetic)
+        })
+    }
+
+    /// [MF] NUMERIC of a COMP, COMP-5 or COMP-X item (HRLHLHPDF60H names them). Each number which the PICTURE can have
+    /// is numeric. No page tells whether one is which only the bytes can have, UDT068.
+    fn binary_is_numeric(&self, place: &Place, n: Number) -> Result<Condition> {
+        let what = format!("not supported: {} tested for the class NUMERIC, with a value which its PICTURE cannot have", place.name);
+        let Err(text) = self.decide("UDT068", &what) else { return Ok(Condition::Always(true)) };
+        let most = Decimal::new(10i128.pow(n.digits.min(38)) - 1, n.scale);
+        let is = |relation: Relation, limit: Decimal| Condition::Numbers(Expression::Item(place.clone()), relation, Expression::Number(limit));
+        let least = if n.signed { most.negated() } else { Decimal::new(0, 0) };
+        Ok(or(and(is(Relation::GreaterOrEqual, least), is(Relation::LessOrEqual, most)), Condition::Fail(text)))
     }
 
     /// [MF] A class condition of a group which can have the length 0. Without NOT it is false then, and ZEROLENGTHFALSE
@@ -537,27 +617,7 @@ impl Lowerer<'_> {
                 // What SET ... TO FALSE moves is not one of them.
                 Part::Word(w) if matches!(w.as_str(), "WHEN" | "SET" | "TO" | "FALSE") && !out.is_empty() => break,
                 Part::Node(node) if matches!(node.name(), Some("literal" | "cicsValue")) => {
-                    // [MF] Where a DBCS literal can be (HRLHLHDBCS0X), see `named_condition`. A quoted literal of DBCS
-                    // characters only, an NCHAR literal up to level 15 (`old_nchar_literal`), is one only for an item of
-                    // class NCHAR: for another item it is an alphanumeric literal (Net Express 5.1 WP1 lhedbc0s.htm
-                    // "Condition-name"; the Japanese HRLHLHEDBC01 of 2.3 Update 2), so it is not looked at there.
-                    let text = text_of(&node);
-                    let upper = text.trim().to_uppercase();
-                    let quoted = unquoted(upper.strip_prefix("ALL ").unwrap_or(&upper).trim_start()).is_some();
-                    let item = there.program.conditions[condition].item;
-                    if there.is_bits(item) {
-                        let value = there.boolean_value(&node)?;
-                        match out.last_mut() {
-                            Some(last) if std::mem::take(&mut range) => last.high = Some(value),
-                            _ => out.push(ConditionValue { low: value, high: None, node, dbcs: false }),
-                        }
-                        continue;
-                    }
-                    let of_dbcs = || there.kind_of(item).is_ok_and(|k| matches!(k, Kind::Dbcs(Some(_), ..)));
-                    let before = there.dbcs_literals.replace((!quoted || of_dbcs()).then_some(false));
-                    let value = if node.is_node_named("cicsValue") { there.cics_value(&node) } else { there.literal(&node) };
-                    let dbcs = there.dbcs_literals.replace(before) == Some(true);
-                    let value = there.edited_value(item, value?, &node)?;
+                    let (value, dbcs) = there.value_of_condition(condition, &node)?;
                     match out.last_mut() {
                         Some(last) if std::mem::take(&mut range) => {
                             last.high = Some(value);
@@ -570,6 +630,26 @@ impl Lowerer<'_> {
             }
         }
         Ok(out)
+    }
+
+    /// What the literal `node` of the VALUE clause of a level 88 of this program is, and whether it is a DBCS literal.
+    fn value_of_condition(&self, condition: usize, node: &Rc<Tree>) -> Result<(Operand, bool)> {
+        // [MF] Where a DBCS literal can be (HRLHLHDBCS0X), see `named_condition`. A quoted literal of DBCS
+        // characters only, an NCHAR literal up to level 15 (`old_nchar_literal`), is one only for an item of
+        // class NCHAR: for another item it is an alphanumeric literal (Net Express 5.1 WP1 lhedbc0s.htm
+        // "Condition-name"; the Japanese HRLHLHEDBC01 of 2.3 Update 2), so it is not looked at there.
+        let text = text_of(node);
+        let upper = text.trim().to_uppercase();
+        let quoted = unquoted(upper.strip_prefix("ALL ").unwrap_or(&upper).trim_start()).is_some();
+        let item = self.program.conditions[condition].item;
+        if self.is_bits(item) {
+            return Ok((self.boolean_value(node)?, false));
+        }
+        let of_dbcs = || self.kind_of(item).is_ok_and(|k| matches!(k, Kind::Dbcs(Some(_), ..)));
+        let before = self.dbcs_literals.replace((!quoted || of_dbcs()).then_some(false));
+        let value = if node.is_node_named("cicsValue") { self.cics_value(node) } else { self.literal(node) };
+        let dbcs = self.dbcs_literals.replace(before) == Some(true);
+        Ok((self.edited_value(item, value?, node)?, dbcs))
     }
 
     /// [MF] A number as the value of a numeric-edited item, also of a condition-name of one, is what the item has "as if the numeric
@@ -588,16 +668,20 @@ impl Lowerer<'_> {
     }
 
     /// What the clause has after FALSE.
-    pub fn false_value(&self, (program, condition): (ProgramId, usize)) -> Result<Option<Operand>> {
+    pub fn false_value(&self, condition: (ProgramId, usize)) -> Result<Option<Operand>> {
+        Ok(self.false_condition_value(condition)?.map(|v| v.low))
+    }
+
+    /// The same, for SET ... TO FALSE.
+    pub fn false_condition_value(&self, (program, condition): (ProgramId, usize)) -> Result<Option<ConditionValue>> {
         let Some((_, there)) = self.around(program) else { unreachable!("it was found there") };
         let node = &there.program.conditions[condition].node;
         let clause = node.child_named("whenSetToFalseClause").or_else(|| node.child_named("valueClause"));
         let all = clause.map(|c| parts(&c)).unwrap_or_default();
         let mut after = all.into_iter().skip_while(|p| !matches!(p, Part::Word(w) if w == "FALSE"));
-        match after.find_map(|p| if let Part::Node(n) = p { Some(n) } else { None }) {
-            Some(literal) => there.literal(&literal).map(Some),
-            None => Ok(None),
-        }
+        let Some(node) = after.find_map(|p| if let Part::Node(n) = p { Some(n) } else { None }) else { return Ok(None) };
+        let (low, dbcs) = there.value_of_condition(condition, &node)?;
+        Ok(Some(ConditionValue { low, high: None, node, dbcs }))
     }
 
     /// An operand of a relation in parentheses around one identifier, as `(A OF T1)`, is an arithmetic expression
@@ -773,8 +857,14 @@ impl Lowerer<'_> {
                 "true" => is(Condition::Always(true)),
                 "false" => is(Condition::Always(false)),
                 "condition" => match nodes(n).as_slice() {
+                    [c] if self.is_value(c) && self.class_name_of_when(c).is_some() => {
+                        self.named_class_of_subject(value()?.0, &only(c)?, n)
+                    }
                     [c] if self.is_value(c) => relation(Relation::Equal, &only(c)?),
                     [c] if c.is_node_named("negation") && !no_word(c) && only(c).is_ok_and(|x| self.is_value(&x)) => {
+                        if let Some(name) = self.class_name_of_when(&only(c)?) {
+                            return Ok(not(self.named_class_of_subject(value()?.0, &name, n)?));
+                        }
                         relation(Relation::NotEqual, &only(&*only(c)?)?)
                     }
                     [c] if c.is_node_named("parenthesizedCondition") => match named(c) {
@@ -799,6 +889,7 @@ impl Lowerer<'_> {
                 },
                 // WHEN ZERO, for example.
                 "abbreviatedSignCondition" => self.sign(value()?.0, n),
+                "abbreviatedClassCondition" => self.class_of_subject(value()?.0, n),
                 "relationObject" | "abbreviatedDisjunction" | "abbreviatedConjunction" | "abbreviatedNegation" => {
                     self.condition_about_in(n, Some(value()?), parenthesized)
                 }

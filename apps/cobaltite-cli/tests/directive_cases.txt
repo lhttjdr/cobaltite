@@ -1372,7 +1372,7 @@ B
 C
 BACK
 === mdr-083 PERFORM-TYPE"COBOL370": the exit reached first (HRCDRHCDIR53)
---- status 0 run yes compiled yes java no
+--- status 0 run yes compiled yes java yes
 $set perform-type"cobol370"
 identification division.
 program-id. M.
@@ -1395,7 +1395,7 @@ B
 C
 BACK
 === mdr-084 PERFORM-TYPE"ENTCOBOL": the exit reached first (HRCDRHCDIR53)
---- status 0 run yes compiled yes java no
+--- status 0 run yes compiled yes java yes
 $set perform-type"entcobol"
 identification division.
 program-id. M.
@@ -1418,7 +1418,7 @@ B
 C
 BACK
 === mdr-085 PERFORM-TYPE"OS390": the exit reached first (HRCDRHCDIR53)
---- status 0 run yes compiled yes java no
+--- status 0 run yes compiled yes java yes
 $set perform-type"os390"
 identification division.
 program-id. M.
@@ -1441,7 +1441,7 @@ B
 C
 BACK
 === mdr-086 PERFORM-TYPE"OSVS": the exit reached first (HRCDRHCDIR53)
---- status 0 run yes compiled yes java no
+--- status 0 run yes compiled yes java yes
 $set perform-type"osvs"
 identification division.
 program-id. M.
@@ -1464,7 +1464,7 @@ B
 C
 BACK
 === mdr-087 PERFORM-TYPE"VSC2": the exit reached first (HRCDRHCDIR53)
---- status 0 run yes compiled yes java no
+--- status 0 run yes compiled yes java yes
 $set perform-type"vsc2"
 identification division.
 program-id. M.
@@ -1487,7 +1487,7 @@ B
 C
 BACK
 === mdr-088 PERFORM-TYPE"RM": the exit reached first (HRCDRHCDIR53)
---- status 0 run yes compiled yes java no
+--- status 0 run yes compiled yes java yes
 $set perform-type"rm"
 identification division.
 program-id. M.
@@ -5335,7 +5335,7 @@ goback.
 --- out
 03 03
 === mdr-257 DECLARE of STICKY-PERFORM: buckets (HRCDRHCDIR6T)
---- status 0 run yes compiled yes java no
+--- status 0 run yes compiled yes java yes
 $set perform-type"osvs" sticky-perform
 identification division.
 program-id. M.
@@ -5370,7 +5370,7 @@ P
 2
 X
 === mdr-258 NOSTICKY-PERFORM: buckets are cleared (HRCDRHCDIR6T)
---- status 0 run yes compiled yes java no
+--- status 0 run yes compiled yes java yes
 $set perform-type"osvs" nosticky-perform
 identification division.
 program-id. M.
@@ -8630,7 +8630,7 @@ B
 C
 BACK
 === mpt-004-sx-4.0-sp2 PERFORM-TYPE"OSVS" of SX-4.0-SP2: the end of a section is another place than that of its last paragraph (HRCDRHCDIR53)
---- status 0 run yes compiled yes java no
+--- status 0 run yes compiled yes java yes
 $set perform-type"osvs"
 identification division.
 program-id. M.
@@ -8659,7 +8659,7 @@ S1
 S2 2
 BACK FROM S2
 === mpt-004-vc-3.0 PERFORM-TYPE"OSVS" of VC-3.0: the end of a section is another place than that of its last paragraph (HRCDRHCDIR53)
---- status 0 run yes compiled yes java no
+--- status 0 run yes compiled yes java yes
 $set perform-type"osvs"
 identification division.
 program-id. M.
@@ -8688,7 +8688,7 @@ S1
 S2 2
 BACK FROM S2
 === mpt-004-vc-4.0 PERFORM-TYPE"OSVS" of VC-4.0: the end of a section is another place than that of its last paragraph (HRCDRHCDIR53)
---- status 0 run yes compiled yes java no
+--- status 0 run yes compiled yes java yes
 $set perform-type"osvs"
 identification division.
 program-id. M.
@@ -8717,7 +8717,7 @@ S1
 S2 2
 BACK FROM S2
 === mpt-004-vc-11.0 PERFORM-TYPE"OSVS" of VC-11.0: the end of a section is another place than that of its last paragraph (HRCDRHCDIR53)
---- status 0 run yes compiled yes java no
+--- status 0 run yes compiled yes java yes
 $set perform-type"osvs"
 identification division.
 program-id. M.
@@ -8746,7 +8746,7 @@ S1
 S2 2
 BACK FROM S2
 === mpt-005-sx-2.2 PERFORM-TYPE"OSVS" of SX-2.2: the end of a section is that of its last paragraph (rhcdir53, cyadir)
---- status 0 run yes compiled yes java no
+--- status 0 run yes compiled yes java yes
 $set perform-type"osvs"
 identification division.
 program-id. M.
@@ -8775,7 +8775,7 @@ S1
 S2 2
 BACK FROM S
 === mpt-005-sx-4.0-sp1 PERFORM-TYPE"OSVS" of SX-4.0-SP1: the end of a section is that of its last paragraph (rhcdir53, cyadir)
---- status 0 run yes compiled yes java no
+--- status 0 run yes compiled yes java yes
 $set perform-type"osvs"
 identification division.
 program-id. M.
@@ -8804,7 +8804,7 @@ S1
 S2 2
 BACK FROM S
 === mpt-007 PERFORM-TYPE"OSVS": two PERFORMs with the same end come back, the inner one first (HRCDRHCDIR53)
---- status 0 run yes compiled yes java no
+--- status 0 run yes compiled yes java yes
 $set perform-type"osvs"
 identification division.
 program-id. M.
@@ -8827,7 +8827,7 @@ BACK
 B
 C
 === mpt-008 PERFORM-TYPE"OSVS": a third PERFORM with the same end stops the run (HRCDRHCDIR53)
---- status stops run yes compiled yes java no
+--- status stops run yes compiled yes java yes
 $set perform-type"osvs"
 identification division.
 program-id. M.
@@ -8850,7 +8850,7 @@ c. display "C " n.
 A
 B 1
 === mpt-009-vsc2 PERFORM-TYPE"VSC2": a third PERFORM with the same end stops the run (HRCDRHCDIR53)
---- status stops run yes compiled yes java no
+--- status stops run yes compiled yes java yes
 $set perform-type"vsc2"
 identification division.
 program-id. M.
@@ -8873,7 +8873,7 @@ c. display "C " n.
 A
 B 1
 === mpt-009-cobol370 PERFORM-TYPE"COBOL370": a third PERFORM with the same end stops the run (HRCDRHCDIR53)
---- status stops run yes compiled yes java no
+--- status stops run yes compiled yes java yes
 $set perform-type"cobol370"
 identification division.
 program-id. M.
@@ -8896,7 +8896,7 @@ c. display "C " n.
 A
 B 1
 === mpt-009-entcobol PERFORM-TYPE"ENTCOBOL": a third PERFORM with the same end stops the run (HRCDRHCDIR53)
---- status stops run yes compiled yes java no
+--- status stops run yes compiled yes java yes
 $set perform-type"entcobol"
 identification division.
 program-id. M.
@@ -8919,7 +8919,7 @@ c. display "C " n.
 A
 B 1
 === mpt-009-os390 PERFORM-TYPE"OS390": a third PERFORM with the same end stops the run (HRCDRHCDIR53)
---- status stops run yes compiled yes java no
+--- status stops run yes compiled yes java yes
 $set perform-type"os390"
 identification division.
 program-id. M.
@@ -8942,7 +8942,7 @@ c. display "C " n.
 A
 B 1
 === mpt-010 PERFORM-TYPE"RM": a second PERFORM with the same end stops the run (HRCDRHCDIR53)
---- status stops run yes compiled yes java no
+--- status stops run yes compiled yes java yes
 $set perform-type"rm"
 identification division.
 program-id. M.
@@ -8964,7 +8964,7 @@ c. display "C " n.
 --- out
 A
 === mpt-011 PERFORM-TYPE"OSVS" of 4.0: a section, and two PERFORMs which end with its last paragraph (HRCDRHCDIR53)
---- status 0 run yes compiled yes java no
+--- status 0 run yes compiled yes java yes
 $set perform-type"osvs"
 identification division.
 program-id. M.
@@ -8988,7 +8988,7 @@ S2 1
 S2 1
 S2 2
 === mpt-012 PERFORM-TYPE"OSVS" of Server Express 4.0 SP1: these are three with one end (rhcdir53)
---- status stops run yes compiled yes java no
+--- status stops run yes compiled yes java yes
 $set perform-type"osvs"
 identification division.
 program-id. M.
@@ -9010,7 +9010,7 @@ z1.
 --- told more PERFORMs which end at the same place than the 2 which PERFORM-TYPE lets come back
 --- out
 === mpt-013 PERFORM-TYPE"OSVS": a PERFORM executed again before it came back stops the run (HRCDRHCDIR53)
---- status stops run yes compiled yes java no
+--- status stops run yes compiled yes java yes
 $set perform-type"osvs"
 identification division.
 program-id. M.
@@ -9029,7 +9029,7 @@ p. add 1 to n
 --- out
 P 1
 === mpt-014-vc-3.0 PERFORM-TYPE"COBOL370" of VC-3.0 (HRCDRHCDIR53)
---- status 0 run yes compiled yes java no
+--- status 0 run yes compiled yes java yes
 $set perform-type"cobol370"
 identification division.
 program-id. M.
@@ -9055,7 +9055,7 @@ B
 C
 BACK
 === mpt-015-vc-3.0 PERFORM-TYPE"OS390" of VC-3.0 (HRCDRHCDIR53)
---- status 0 run yes compiled yes java no
+--- status 0 run yes compiled yes java yes
 $set perform-type"os390"
 identification division.
 program-id. M.
@@ -9081,7 +9081,7 @@ B
 C
 BACK
 === mpt-014-vc-4.0 PERFORM-TYPE"COBOL370" of VC-4.0 (HRCDRHCDIR53)
---- status 0 run yes compiled yes java no
+--- status 0 run yes compiled yes java yes
 $set perform-type"cobol370"
 identification division.
 program-id. M.
@@ -9107,7 +9107,7 @@ B
 C
 BACK
 === mpt-015-vc-4.0 PERFORM-TYPE"OS390" of VC-4.0 (HRCDRHCDIR53)
---- status 0 run yes compiled yes java no
+--- status 0 run yes compiled yes java yes
 $set perform-type"os390"
 identification division.
 program-id. M.
@@ -9133,7 +9133,7 @@ B
 C
 BACK
 === mpt-016-vc-2.1 PERFORM-TYPE"OS390" of VC-2.1, which DIALECT"OS390" sets there (HRCDRHCDIRB9)
---- status 0 run yes compiled yes java no
+--- status 0 run yes compiled yes java yes
 $set perform-type"os390"
 identification division.
 program-id. M.
@@ -9159,7 +9159,7 @@ B
 C
 BACK
 === mpt-025-sx-4.0-sp2 PERFORM-TYPE"OS390" of SX-4.0-SP2, which DIALECT"OS390" sets there (rhcdirb9)
---- status 0 run yes compiled yes java no
+--- status 0 run yes compiled yes java yes
 $set perform-type"os390"
 identification division.
 program-id. M.
@@ -9185,7 +9185,7 @@ B
 C
 BACK
 === mpt-025-level-15 PERFORM-TYPE"OS390" of LEVEL-15, which DIALECT"OS390" sets there (rhcdirb9)
---- status 0 run yes compiled yes java no
+--- status 0 run yes compiled yes java yes
 $set perform-type"os390"
 identification division.
 program-id. M.
@@ -9257,7 +9257,7 @@ d. display "D".
 --- told which came with Visual COBOL and Enterprise Developer 3.0
 --- out
 === mpt-016-vc-2.3-u2 PERFORM-TYPE"OS390" of VC-2.3-U2, which DIALECT"OS390" sets there (HRCDRHCDIRB9)
---- status 0 run yes compiled yes java no
+--- status 0 run yes compiled yes java yes
 $set perform-type"os390"
 identification division.
 program-id. M.
@@ -9306,7 +9306,7 @@ d. display "D".
 --- told which came with Visual COBOL and Enterprise Developer 3.0
 --- out
 === mpt-018-sx-4.0-sp2 PERFORM-TYPE"COB370" of SX-4.0-SP2 (HRCDRHCDIR53, rhcdir53)
---- status 0 run yes compiled yes java no
+--- status 0 run yes compiled yes java yes
 $set perform-type"cob370"
 identification division.
 program-id. M.
@@ -9332,7 +9332,7 @@ B
 C
 BACK
 === mpt-018-vc-2.1 PERFORM-TYPE"COB370" of VC-2.1 (HRCDRHCDIR53, rhcdir53)
---- status 0 run yes compiled yes java no
+--- status 0 run yes compiled yes java yes
 $set perform-type"cob370"
 identification division.
 program-id. M.
@@ -9358,7 +9358,7 @@ B
 C
 BACK
 === mpt-018-vc-2.3-u2 PERFORM-TYPE"COB370" of VC-2.3-U2 (HRCDRHCDIR53, rhcdir53)
---- status 0 run yes compiled yes java no
+--- status 0 run yes compiled yes java yes
 $set perform-type"cob370"
 identification division.
 program-id. M.
@@ -9384,7 +9384,7 @@ B
 C
 BACK
 === mpt-019-vc-3.0 PERFORM-TYPE"COB370" of VC-3.0 (HRCDRHCDIR53)
---- status 0 run yes compiled yes java no
+--- status 0 run yes compiled yes java yes
 $set perform-type"cob370"
 identification division.
 program-id. M.
@@ -9410,7 +9410,7 @@ B
 C
 BACK
 === mpt-019-vc-4.0 PERFORM-TYPE"COB370" of VC-4.0 (HRCDRHCDIR53)
---- status 0 run yes compiled yes java no
+--- status 0 run yes compiled yes java yes
 $set perform-type"cob370"
 identification division.
 program-id. M.

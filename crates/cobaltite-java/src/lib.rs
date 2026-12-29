@@ -298,7 +298,14 @@ pub type Lowering = Result<Vec<ir::Program>, Vec<Error>>;
 pub fn lowered(model: &sem::Model, utf8: bool, encoding: Option<&SourceEncoding>, file: Option<&str>, has_suite: bool) -> Lowering {
     // Java executes programs as `cobaltite run` does without --debugging: USE FOR DEBUGGING is left out.
     let lower = if has_suite { ir::lower_suite } else { ir::lower_debugging };
-    let lowering = lowered_in(encoding, || lower(model, ir::Options { utf8, coverage: false }, false));
+    let options = || ir::Options { utf8, coverage: false };
+    let lowering = lowered_in(encoding, || {
+        // What `cobaltite run` refuses of them, it refuses with and without the switch.
+        if model.programs.iter().any(|p| syntax::has_debugging_sections(&p.node)) {
+            lower(model, options(), true)?;
+        }
+        lower(model, options(), false)
+    });
     lowering.map_err(|text| vec![Error { position: Position { file: file.map(Into::into), ..Position::default() }, text }]).and_then(|l| l)
 }
 
@@ -424,7 +431,15 @@ fn translate_into(models: &[&sem::Model], lowerings: Vec<Lowering>, options: Opt
             errors.extend(syntax::error::<()>(&i.node, text).err());
         }
         if lowered.buckets.is_some() {
-            errors.extend(syntax::error::<()>(&program.node, "not supported in Java: PERFORM-TYPE other than \"MF\"").err());
+            let with = [
+                (!program.named(&["declaratives"]).is_empty(), "DECLARATIVES"),
+                (!lowered.entries.is_empty(), "ENTRY statements"),
+                (program.procedures.iter().any(|p| p.is_parameterized), "parameterized sections"),
+            ];
+            // [MF] What performs procedures without a PERFORM statement, or starts elsewhere than at the first one.
+            for (_, what) in with.iter().filter(|w| w.0) {
+                errors.extend(syntax::error::<()>(&program.node, format!("not supported in Java yet: PERFORM-TYPE other than \"MF\" in a program with {what}")).err());
+            }
         }
         let gives = |b: &ir::Block| matches!(b.end, ir::End::Call { returning: Some(ir::Returning::Item(_)), .. });
         let is_rm = lowered.rules.by_value == ir::ByValue::GivingByReference;
@@ -776,6 +791,10 @@ struct Translator<'a> {
     ranges: Vec<(String, (usize, usize))>,
     /// The method `perform` is needed, which follows jumps.
     follows_jumps: bool,
+    /// [MF] The field with the PERFORMs which have not come back, with a PERFORM-TYPE other than "MF" (`Cobol.Performs`).
+    performs: Option<String>,
+    /// [MF] The PERFORMs with such a type, each by its place and a number which tells apart those at one place: `by` of `Cobol.Performs`.
+    performs_by: Vec<(At, usize)>,
     /// The fields with where the GO TO of each paragraph which ALTER changes goes, by the
     /// paragraph: `null` where it went at first.
     altered: HashMap<usize, String>,
@@ -802,6 +821,8 @@ struct Translator<'a> {
     /// While the cases of an EXEC SQL statement are written: the subscripts which the lambda
     /// uses, each with the name of the local which keeps it (`places.rs`, `sql.rs`).
     sql_indices: Option<Vec<(String, String)>>,
+    /// While a STRING, UNSTRING or INSPECT about national characters is written, see `strings.rs`.
+    is_wide: bool,
     /// What a [`ir::Expression::Value`] stands for.
     value: Option<numbers::Num>,
     /// The decimals it is computed with, see [`numbers::decimals_of`].
@@ -910,6 +931,8 @@ impl<'a> Translator<'a> {
             first_declarative: 0,
             ranges: Vec::new(),
             follows_jumps: false,
+            performs: None,
+            performs_by: Vec::new(),
             altered: HashMap::new(),
             segment_field: None,
             // Who calls it looks at it.
@@ -922,6 +945,7 @@ impl<'a> Translator<'a> {
             counters: Vec::new(),
             sql_statements: Vec::new(),
             sql_indices: None,
+            is_wide: false,
             value: None,
             value_decimals: None,
             value_is_exact: false,

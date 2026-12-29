@@ -3,7 +3,7 @@
 
 mod common;
 
-use common::{check_group_started_by, check_groups, check_groups_by, java_failures, translated_together, with_files};
+use common::{check_group_started_by, check_groups, check_groups_by, interpreted_by, interpreted_failure, java_failures, model_by, options, translated_together, with_files};
 use cobaltite_semantics::Dialect;
 
 fn subprogram(name: &str, data: &str, linkage: &str, using: &str, procedure: &str) -> String {
@@ -624,9 +624,18 @@ fn values_and_returning() {
     };
     let sub = || subprogram("SUB", "", "01 X PIC S9(9) COMP.", "BY VALUE X", "DISPLAY X.");
     let not = "CALL of SUB with BY VALUE or RETURNING where its header has something else";
-    refused("CALL 'SUB' USING N.", sub(), not);
     refused("CALL 'SUB' USING BY VALUE N RETURNING R.", sub(), not);
-    refused("CALL 'SUB' USING BY VALUE H.", sub(), "CALL with H BY VALUE, which is not described as the parameter");
+    // What is not passed as the header has it ends the run at the CALL.
+    for (i, (call, text)) in [
+        ("CALL 'SUB' USING N.", "N is passed BY REFERENCE or BY CONTENT, but SUB has the parameter X BY VALUE"),
+        ("CALL 'SUB' USING BY VALUE H.", "H is passed BY VALUE, but is not described as the parameter X"),
+    ].into_iter().enumerate() {
+        let group = vec![main_program(&format!("ATCALL{i}"), data, call), sub()];
+        assert!(interpreted_failure(&group, Dialect::Ibm).contains(text), "{call}");
+        check_groups(&format!("values-at-call-{i}"), &[group.clone()], &[]);
+        let theirs = java_failures(&format!("values-at-call-{i}-text"), &[group], Dialect::Ibm);
+        assert!(theirs.contains(text), "{call}: {theirs}");
+    }
     refused("CALL 'SUB' USING OMITTED.", subprogram("SUB", "", "01 X PIC 9.", "X", "CONTINUE."), "CALL with OMITTED or NULL, which pass a null address");
 }
 
@@ -1281,4 +1290,56 @@ fn examples_of_the_guide_on_calls_in_java_hrlhlhpdf409_hrlhlhpdf804() {
     assert_eq!(invoked, &twice.replace("CALL", "INVOKE"));
     let errors = refused(object("CALL 'S'", "WORKING-STORAGE SECTION.\n01 T OBJECT REFERENCE.\nPROCEDURE DIVISION.\nGOBACK GIVING T."));
     assert!(is_told(&errors, given), "{errors}");
+}
+
+/// RETURNING of a CALL into an edited item: "the rules for the MOVE statement are used" (Enterprise COBOL for z/OS 6.5 Language Reference, CALL,
+/// RETURNING phrase, p. 332), so its characters are edited once more (docs/using/calls.md). For Micro Focus both are the same storage (HRLHLHDPF602).
+#[test]
+fn edited_item_of_returning_hrlhlhdpf602() {
+    for (name, dialect, shown) in [("POSE", Dialect::Ibm, "ab  |"), ("POSF", Dialect::MicroFocus, "ab c|")] {
+        let main = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 R PIC XXBX.\nPROCEDURE DIVISION.\nCALL '{name}S' RETURNING R\nDISPLAY R '|'\nSTOP RUN.\nEND PROGRAM {name}.\n");
+        let sub = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}S.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L PIC XXBX.\nPROCEDURE DIVISION RETURNING L.\nMOVE 'abc' TO L\nGOBACK.\nEND PROGRAM {name}S.\n");
+        let group = vec![main, sub];
+        assert_eq!(interpreted_by(&group, dialect).trim_end(), shown, "{name}");
+        check_groups_by(&format!("positions-edited-{name}"), &[group], &[], dialect);
+    }
+    // The remedy: both items without editing, and an edited one in the program called.
+    let main = "IDENTIFICATION DIVISION.\nPROGRAM-ID. POSG.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 R PIC X(4).\nPROCEDURE DIVISION.\nCALL 'POSGS' RETURNING R\nDISPLAY R '|'\nSTOP RUN.\nEND PROGRAM POSG.\n";
+    let sub = "IDENTIFICATION DIVISION.\nPROGRAM-ID. POSGS.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 E PIC XXBX.\nLINKAGE SECTION.\n01 L PIC X(4).\nPROCEDURE DIVISION RETURNING L.\nMOVE 'abc' TO E\nMOVE E TO L\nGOBACK.\nEND PROGRAM POSGS.\n";
+    let group = vec![main.to_string(), sub.to_string()];
+    assert_eq!(interpreted_by(&group, Dialect::Ibm).trim_end(), "ab c|");
+    check_groups_by("positions-edited-remedy", &[group], &[], Dialect::Ibm);
+}
+
+/// The same rules for each kind of edited item, for IBM (Enterprise COBOL 6.5 Language Reference, p. 332): a subscript which the first
+/// characters of the item are is evaluated once, before they come back. A numeric-edited item gets the number which it shows.
+#[test]
+fn edited_items_of_returning_for_ibm() {
+    let main = |name: &str, data: &str, call: &str, shown: &str| {
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\nCALL '{name}S' RETURNING {call}\nDISPLAY {shown} '|'\nSTOP RUN.\nEND PROGRAM {name}.\n")
+    };
+    let sub = |name: &str, data: &str, statement: &str| {
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}S.\nDATA DIVISION.\nLINKAGE SECTION.\n{data}\nPROCEDURE DIVISION RETURNING L.\n{statement}\nGOBACK.\nEND PROGRAM {name}S.\n")
+    };
+    let of_edited = "01 G VALUE '1   xy z'.\n   02 T PIC XXBX OCCURS 2.\n01 GX REDEFINES G.\n   02 I PIC 9.\n   02 FILLER PIC X(7).";
+    let of_binary = "01 G VALUE X'00010007'.\n   02 T PIC S9(4) COMP OCCURS 2.\n01 GX REDEFINES G.\n   02 I PIC S9(4) COMP.\n   02 FILLER PIC XX.";
+    let programs = [
+        ("POSH", main("POSH", of_edited, "T(I)", "G"), sub("POSH", "01 L PIC XXBX.", "MOVE '2bc' TO L"), "2b  xy z|"),
+        ("POSI", main("POSI", of_binary, "T(I)", "T(1) ' ' T(2)"), sub("POSI", "01 L PIC S9(4) COMP.\n01 LX REDEFINES L PIC XX.", "MOVE X'0002' TO LX"), "0002 0007|"),
+        ("POSJ", main("POSJ", "01 R PIC ZZ9.", "R", "R"), sub("POSJ", "01 L PIC ZZ9.\n01 LX REDEFINES L PIC XXX.", "MOVE ' 42' TO LX"), " 42|"),
+        ("POSK", main("POSK", "01 R PIC ZZ9.", "R", "R"), sub("POSK", "01 L PIC ZZ9.", "MOVE 5 TO L"), "  5|"),
+    ];
+    for (name, main, sub, shown) in programs {
+        let group = vec![main, sub];
+        assert_eq!(interpreted_by(&group, Dialect::Ibm).trim_end(), shown, "{name}");
+        check_groups_by(&format!("positions-edited-{name}"), &[group], &[], Dialect::Ibm);
+    }
+    // Java does not edit national characters, so it does not translate what would edit them again.
+    let main = main("POSN", "01 R PIC NNBN USAGE NATIONAL.", "R", "R");
+    let sub = sub("POSN", "01 L PIC NNBN USAGE NATIONAL.\n01 LX REDEFINES L PIC N(4) USAGE NATIONAL.", "MOVE N'abcd' TO LX");
+    let model = |s: &String| model_by(s, Dialect::Ibm);
+    let models = [model(&main), model(&sub)];
+    let failed = cobaltite_java::translate(&models.iter().collect::<Vec<_>>(), options()).expect_err("a refusal");
+    let told: Vec<String> = failed.iter().map(|e| format!("{}:{}: {}", e.position.line, e.position.column, e.text)).collect();
+    assert_eq!(told, ["7:1: not supported in Java: MOVE to the national-edited item R"]);
 }

@@ -688,12 +688,15 @@ Micro Focus 中没有语句的 `ELSE` 或 `WHEN OTHER` 当作 `CONTINUE`，位�
 - 缩写条件中的 `NOT` 只在 `GREATER`、`>`、`LESS`、`<`、`EQUAL` 和 `=` 之前是运算符的一部分。在其他运算符（如 `>=` 和 `<>`）之前，它只否定那一个关系，下一个宾语沿用不带它的运算符（HRLHLHPDF60Q）：`A = 9 OR NOT >= 5 OR 3` 即 `A = 9 OR NOT (A >= 5) OR A >= 3`。IBM 也是如此；对 RM/COBOL 和 GnuCOBOL，它是每个运算符的一部分。
 - `SET` 条件名 `TO TRUE` 按 `VALUE` 的规则放置字面量（HRLHLHPDFC03、HRLHLHPDF40R）：在 `JUSTIFIED` 项中从左边开始，在编辑项中不编辑，数字字面量除外。IBM 和 RM/COBOL 也是如此；GnuCOBOL 传送它。
   - 默认拒绝：对带 `BLANK WHEN ZERO` 的项使用数字字面量 0（[UDT061](../../unspecified-behaviour.md#已登记的点)）。
+- `NUMERIC` 检查二进制项、压缩项和 `DISPLAY` 项，但不检查字母项；`CLASS` 子句中的名称不用于数字项（HRLHLHPDF60H）。
+  - 二进制项只要其值在 `PICTURE` 的范围内就是数字；值超出范围时运行停止（[UDT068](../../unspecified-behaviour.md#已登记的点)）。
+- `WHEN` 之后的类条件可以不带操作数：`WHEN NUMERIC`、`WHEN NOT HEX`、`WHEN IS ALPHABETIC`（HRLHLHPDF903）。
+- `SET` 条件名 `TO FALSE` 放置 `VALUE` 子句中 `FALSE` 短语的字面量，方式与 `TO TRUE` 放置第一个字面量相同；没有该短语时拒绝（HRLHLHPDFC03）。IBM 和 RM/COBOL 也是如此（RM Language Reference Manual 第二版，pp. 406、408）。
 
 尚未实现：
 
-- 页面允许，但 `run`、`compile` 和 `java` 都拒绝：二进制项的 `NUMERIC`（HRLHLHPDF60H），`SET` 条件名 `TO FALSE`（HRLHLHPDFC03），以及 `EVALUATE` 的 `WHEN` 之后没有操作数的类或符号，如 `WHEN NUMERIC`（HRLHLHPDF903）。
-- 只有 `java` 拒绝：其后还有本节其他内容的 `EXIT SECTION`（HRLHLHPDF907），没有被 `ALTER` 改过、不带名称的 `GO TO`（HRLHLHPDF909），以及 `"MF"` 以外的 `PERFORM-TYPE`（HRCDRHCDIR53）。
-- HRLHLHPDF60H 不允许，但会执行：字母项的 `NUMERIC`，以及对数字项使用类名。
+- 页面允许，但 `run`、`compile` 和 `java` 都拒绝：在一个 `WHEN` 中，把不带操作数的类与其他条件组合，如 `WHEN NUMERIC OR = SPACES`（HRLHLHPDF903）；对函数的类条件，如 `IF FUNCTION TRIM(X) NUMERIC`（HRLHLHPDF60H）；以及 `IF` 和 `WHEN` 之后的类 `DBCS`、`KANJI` 和 `JAPANESE`（HRLHLHDBCS0ZU903）。
+- 只有 `java` 拒绝：有 `DECLARATIVES`、`ENTRY` 或带参数的节的程序中 `"MF"` 以外的 `PERFORM-TYPE`，以及使用它时，在包含自己的 `PERFORM` 之后才返回的 `PERFORM`（HRCDRHCDIR53）。
 
 ### Micro Focus 中 77 级的 TYPEDEF
 
@@ -840,7 +843,7 @@ Micro Focus 中没有语句的 `ELSE` 或 `WHEN OTHER` 当作 `CONTINUE`，位�
 | | 状态 |
 | --- | --- |
 | `MOVE`、`INITIALIZE`、`SET`，带 `ROUNDED` 和 `ON SIZE ERROR` 的算术运算 | ◐ 指数只能是 1 至 100 的整数字面量，对 IBM 还可以是 -100 至 -1，浮点下可以是任意指数。对 GnuCOBOL 可以是任意指数，对 Micro Focus 可以是任意整数。对 Micro Focus，没有 `ON SIZE ERROR` 且值未定义的长度错误会结束程序，与 `run` 相同（[semantic-rules.md](../../execution/semantic-rules.md#micro-focus)）。对 Micro Focus，`MOVE` 中的索引被拒绝，不是整数的文字常量得到零并有警告（[numbers](../../using/numbers.md)） |
-| `IF`、`EVALUATE`、`PERFORM`、`GO TO`、`EXIT`、`STOP RUN`、带字面量的 `STOP`、`DISPLAY`、`SEARCH` | ◐ 对 Micro Focus，`EXIT SECTION`、`GO TO` 和 `WHEN` 的一些形式尚未实现（[列表](#micro-focus-的-perform缩写条件和-set-to-true)）。带字面量的 `STOP` 按 SC27-8713-03 第 457 页；在使用屏幕的运行中被拒绝 |
+| `IF`、`EVALUATE`、`PERFORM`、`GO TO`、`EXIT`、`STOP RUN`、带字面量的 `STOP`、`DISPLAY`、`SEARCH` | ◐ 对 Micro Focus，`WHEN` 和 `PERFORM-TYPE` 的一些形式尚未实现（[列表](#micro-focus-的-perform缩写条件和-set-to-true)）。带字面量的 `STOP` 按 SC27-8713-03 第 457 页；在使用屏幕的运行中被拒绝 |
 | `PROGRAM COLLATING SEQUENCE`、`SORT` 和 `MERGE` 的 `COLLATING SEQUENCE` | ✔ 用于字符的比较、键、`MAX`、`MIN`、`ORD-MAX`、`ORD-MIN`，方言的规则要求时也用于 `ORD` 和 `CHAR` |
 | `DISPLAY`、`COMP`、`COMP-3`、`COMP-5` 和编辑型数据项、表、带 `P` 的 PICTURE；`COMP-6`（每字节两位数字，不带符号）和每字节一位数字的数据项（带 `COMP2"DECIMAL"` 的 `COMP-2`） | ✔ 不支持向带 `P` 的编辑型数据项 `ROUNDED`；不支持带 `COMP"UNPACKED"` 的 `COMP`（同样每字节一位数字），含有它的程序在翻译时被拒绝（zms1742952256573） |
 | `COMP-1`、`COMP-2` | ◐ 对 IBM，也包括浮点字面量；不能在同时有浮点函数和 `ON SIZE ERROR` 时进行定点除法；`ARITH(EXTEND)` 下仅限按 `ARITH(COMPAT)` 方式计算之处（SC27-8714-03，第 800 页） |
@@ -862,7 +865,7 @@ Micro Focus 中没有语句的 `ELSE` 或 `WHEN OTHER` 当作 `CONTINUE`，位�
 | 有输入描述时文件的位置（`files`、`other-files`） | ✔ 与 `cobaltite run` 相同：由 `files` 放置；没有 `other-files` 时，打开未放置的文件会以 `run` 的消息结束运行；在程序开始前读取，没有 `EXEC SQL` 时也是如此（`files_which_the_description_places_docs_using_input`，[java.md](../../translation/java.md#exec-sql)） |
 | 每个程序的输入描述（`COBALTITE_INPUT`） | ◐ 只要给出，`main` 就在程序开始之前读取，没有 `EXEC SQL`、文件或带字面量的 STOP 时也是如此，并在那里拒绝 Java 不接受的键（`accept`、`calls`、`switches`、`tick` 等）；此时调用未给出的程序会与 `run` 一样结束运行，有 `ON EXCEPTION` 时也是如此；日期和时间是它的 `now`（停住的时刻或 `"computer"`），没有它时请求日期或时间会与 `run` 一样结束运行；不经过该 `main` 启动的程序在第一条语句之前读取（`description_without_sql_files_or_stop_docs_using_input`、`stop_with_a_literal`，[java.md](../../translation/java.md#exec-sql)） |
 | `WITH DEBUGGING MODE` 程序的调试行 | ✔ |
-| `USE FOR DEBUGGING` | ◐ 略去，与 `cobaltite run` 不带 `--debugging` 时相同：Java 中没有调试开关 |
+| `USE FOR DEBUGGING` | ◐ 略去，与 `cobaltite run` 不带 `--debugging` 时相同：Java 中没有调试开关。`run` 拒绝的写法，`java` 也拒绝 |
 | `INDEXED` 和 `RELATIVE` 文件 | ✔ 与 `cobaltite run` 使用相同的文件；对 GnuCOBOL 和 Micro Focus 有 `READ PREVIOUS` 和 `UNLOCK` |
 | 用于文件的 `SORT` 和 `MERGE`、`RELEASE`、`RETURN` | ✔ [不能写在哪里](../../using/sort-files.md) |
 | `RECORD VARYING ... DEPENDING ON` | ✔ |

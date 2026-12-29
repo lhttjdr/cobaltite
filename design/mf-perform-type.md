@@ -9,7 +9,7 @@ Which end of a procedure brings which `PERFORM` back. Cases: [cases/mf-perform-t
 ## Parts
 
 - `cobaltite-rules`: `directives/MF.toml` has the types with their releases and the setting `perform_depth`.
-- `cobaltite-ir`, `lower.rs`: the ends of paragraphs and sections. run and compiled programs use them. Java refuses every type but `MF`.
+- `cobaltite-ir`, `lower.rs`: the ends of paragraphs and sections. run and compiled programs use them. Java has the same in `procedures.rs` and in `Performs` of `Cobol.java`.
 
 ## Steps
 
@@ -30,9 +30,9 @@ Which end of a procedure brings which `PERFORM` back. Cases: [cases/mf-perform-t
 | the `PERFORM` which is one too many | MPT-008 to 010, 012 |
 | a `PERFORM` executed again before it came back | MPT-013 |
 | the directive, before the run | MPT-017, 020 to 022 |
-| Java | MPT-024 |
+| Java | MPT-024, MPT-026 |
 
 ## Known limits
 
 - `DIALECT"RM"` sets the type, but a program with it is refused for what else that dialect changes (MPT-023).
-- Java: not yet with a type other than `MF`.
+- Java: a type other than `MF` not yet with `DECLARATIVES`, `ENTRY` or parameterized sections, nor for a `PERFORM` which comes back after the one it was executed in (MPT-024, MPT-026).

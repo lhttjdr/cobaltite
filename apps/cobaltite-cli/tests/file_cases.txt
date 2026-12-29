@@ -11328,3 +11328,583 @@ move "zz" to r open input f read f close f display r "."
 goback.
 --- out
 --- told UFI053 unspecified.files.record-delimiter-organization
+=== FILES-790 too-short-gc: GC: the state of the file comes before the length of a record which OCCURS DEPENDING ON makes too short (cobc 3.2)
+--- status 0 dialect GC run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to 'f.dat' status s.
+data division.
+file section.
+fd f record 3 to 5.
+01 r.
+ 02 c pic 9.
+ 02 t pic x occurs 2 to 4 depending on c.
+working-storage section.
+01 s pic xx.
+01 n pic 99 value 1.
+procedure division.
+move '3abcd' to r move 1 to c
+write r display 'write closed ' s rewrite r display 'rewrite closed ' s
+open output f write r display 'write short ' s move 3 to n c write r display 'write ' s
+move 1 to n c rewrite r display 'rewrite in output ' s close f
+open input f write r display 'write in input ' s rewrite r display 'rewrite in input ' s close f
+open i-o f rewrite r display 'rewrite without read ' s
+read f move 1 to n c rewrite r display 'rewrite short ' s
+write r display 'write in i-o ' s close f
+write r display 'write closed ' s rewrite r display 'rewrite closed ' s
+goback.
+--- out
+write closed 48
+rewrite closed 49
+write short 44
+write 00
+rewrite in output 49
+write in input 48
+rewrite in input 49
+rewrite without read 43
+rewrite short 44
+write in i-o 48
+write closed 48
+rewrite closed 49
+=== FILES-791 too-short-varying-gc: GC: the state of the file comes before a length outside of RECORD VARYING (cobc 3.2)
+--- status 0 dialect GC run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to 'f.dat' status s.
+data division.
+file section.
+fd f record varying from 3 to 5 depending on n.
+01 r.
+ 02 c pic 9.
+ 02 t pic x occurs 2 to 4 depending on c.
+working-storage section.
+01 s pic xx.
+01 n pic 99 value 1.
+procedure division.
+move '3abcd' to r move 1 to c
+write r display 'write closed ' s rewrite r display 'rewrite closed ' s
+open output f write r display 'write short ' s move 3 to n c write r display 'write ' s
+move 1 to n c rewrite r display 'rewrite in output ' s close f
+open input f write r display 'write in input ' s rewrite r display 'rewrite in input ' s close f
+open i-o f rewrite r display 'rewrite without read ' s
+read f move 1 to n c rewrite r display 'rewrite short ' s
+write r display 'write in i-o ' s close f
+write r display 'write closed ' s rewrite r display 'rewrite closed ' s
+goback.
+--- out
+write closed 48
+rewrite closed 49
+write short 44
+write 00
+rewrite in output 49
+write in input 48
+rewrite in input 49
+rewrite without read 43
+rewrite short 44
+write in i-o 48
+write closed 48
+rewrite closed 49
+=== FILES-792 too-short-relative-gc: GC: the state of a relative file comes before the length of a record which is too short (cobc 3.2)
+--- status 0 dialect GC run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to 'f.dat' organization relative status s.
+data division.
+file section.
+fd f record 3 to 5.
+01 r.
+ 02 c pic 9.
+ 02 t pic x occurs 2 to 4 depending on c.
+working-storage section.
+01 s pic xx.
+01 n pic 99 value 1.
+procedure division.
+move '3abcd' to r move 1 to c
+write r display 'write closed ' s rewrite r display 'rewrite closed ' s
+open output f write r display 'write short ' s move 3 to n c write r display 'write ' s
+move 1 to n c rewrite r display 'rewrite in output ' s close f
+open input f write r display 'write in input ' s rewrite r display 'rewrite in input ' s close f
+open i-o f rewrite r display 'rewrite without read ' s
+write r display 'write in i-o ' s close f
+write r display 'write closed ' s rewrite r display 'rewrite closed ' s
+goback.
+--- out
+write closed 48
+rewrite closed 49
+write short 44
+write 00
+rewrite in output 49
+write in input 48
+rewrite in input 49
+rewrite without read 43
+write in i-o 48
+write closed 48
+rewrite closed 49
+=== FILES-793 too-short-ibm: IBM, UFI056 and URR060 unguaranteed: the state of the file comes before the length of a record which is too short (Language Reference of Enterprise COBOL 6.4, pp. 302, 432, 471)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- unguaranteed URR060
+--- unguaranteed UFI056
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to 'f.dat' status s.
+data division.
+file section.
+fd f record 3 to 5.
+01 r.
+ 02 c pic 9.
+ 02 t pic x occurs 2 to 4 depending on c.
+working-storage section.
+01 s pic xx.
+01 n pic 99 value 1.
+procedure division.
+move '3abcd' to r move 1 to c
+write r display 'write closed ' s rewrite r display 'rewrite closed ' s
+open output f write r display 'write short ' s move 3 to n c write r display 'write ' s
+move 1 to n c rewrite r display 'rewrite in output ' s close f
+open input f write r display 'write in input ' s rewrite r display 'rewrite in input ' s close f
+open i-o f rewrite r display 'rewrite without read ' s
+read f move 1 to n c rewrite r display 'rewrite short ' s
+write r display 'write in i-o ' s close f
+write r display 'write closed ' s rewrite r display 'rewrite closed ' s
+goback.
+--- out
+write closed 48
+rewrite closed 49
+write short 44
+write 00
+rewrite in output 49
+write in input 48
+rewrite in input 49
+rewrite without read 43
+rewrite short 44
+write in i-o 48
+write closed 48
+rewrite closed 49
+--- told warning: UFI056 unspecified.files.state-or-length
+=== FILES-794 rest-after-part: IBM: a MOVE to a part of the record area leaves the rest undefined after a shorter record (Language Reference of Enterprise COBOL 6.4, p. 429)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to 'f.dat' status s.
+data division.
+file section.
+fd f record varying from 1 to 6 depending on l.
+01 r pic x(6).
+working-storage section.
+01 s pic xx.
+01 l pic 9.
+01 w pic x(6).
+procedure division.
+open output f move 'ABC' to r move 3 to l write r close f open input f read f
+move 'XY' to r(4:2) display r(1:5)
+display r
+goback.
+--- out
+ABCXY
+--- told R is used, but READ left it undefined
+=== FILES-795 rest-after-part-into: IBM: the same after READ INTO, with a figurative constant and in a condition (Language Reference of Enterprise COBOL 6.4, p. 429)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to 'f.dat' status s.
+data division.
+file section.
+fd f record varying from 1 to 6 depending on l.
+01 r pic x(6).
+working-storage section.
+01 s pic xx.
+01 l pic 9.
+01 w pic x(6).
+procedure division.
+open output f move 'ABC' to r move 3 to l write r close f open input f read f into w
+move 'XY' to r(4:2) display r(1:5)
+move spaces to r(4:1) display r(1:5) '|' w '|' if r(6:1) = space display 'NO' end-if
+goback.
+--- out
+ABCXY
+ABC Y|ABC   |
+--- told R is used, but READ left it undefined
+=== FILES-796 environment-value-exception: DISPLAY UPON ENVIRONMENT-VALUE: ON EXCEPTION where no name was chosen, and NOT ON EXCEPTION (HRLHLHPDF80D)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 v pic x(5) value 'aa'.
+01 w pic x(3) value '-'.
+procedure division.
+display v upon environment-value on exception move 'EXC' to w not on exception move 'OK' to w end-display display w
+display 'QQ' upon environment-name on exception move 'EXC' to w not on exception move 'NAM' to w end-display display w
+display v upon environment-value on exception move 'EXC' to w not on exception move 'OK' to w end-display display w
+move x'00' to v(2:1).
+display v upon environment-value not on exception display 'SET'.
+display v upon environment-value on exception display 'NO'.
+display 'END'
+goback.
+--- out
+EXC
+NAM
+OK 
+SET
+END
+=== FILES-797 environment-value-exception-gc: GC: DISPLAY UPON ENVIRONMENT-VALUE: ON EXCEPTION where no name was chosen, and NOT ON EXCEPTION (cobc 3.2)
+--- status 0 dialect GC run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 v pic x(5) value 'aa'.
+01 w pic x(3) value '-'.
+procedure division.
+display v upon environment-value on exception move 'EXC' to w not on exception move 'OK' to w end-display display w
+display 'QQ' upon environment-name on exception move 'EXC' to w not on exception move 'NAM' to w end-display display w
+display v upon environment-value on exception move 'EXC' to w not on exception move 'OK' to w end-display display w
+move x'00' to v(2:1).
+display v upon environment-value not on exception display 'SET'.
+display v upon environment-value on exception display 'NO'.
+display 'END'
+goback.
+--- out
+EXC
+NAM
+OK 
+SET
+END
+=== FILES-798 too-short-varying-mf: MF, UFI056 and URR060 unguaranteed: the state of the file comes before a length outside of RECORD VARYING (HRLHLHPDFC0E, HRLHLHPDFB05, HRLHLPDF613U908)
+--- status 0 dialect MF run yes compiled yes java yes
+--- unguaranteed URR060
+--- unguaranteed UFI056
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to 'f.dat' status s.
+data division.
+file section.
+fd f record varying from 3 to 5 depending on n.
+01 r.
+ 02 c pic 9.
+ 02 t pic x occurs 2 to 4 depending on c.
+working-storage section.
+01 s pic xx.
+01 n pic 99 value 1.
+procedure division.
+move '3abcd' to r move 1 to c
+write r display 'write closed ' s rewrite r display 'rewrite closed ' s
+open output f write r display 'write short ' s move 3 to n c write r display 'write ' s
+move 1 to n c rewrite r display 'rewrite in output ' s close f
+open input f write r display 'write in input ' s rewrite r display 'rewrite in input ' s close f
+open i-o f rewrite r display 'rewrite without read ' s
+read f move 1 to n c rewrite r display 'rewrite short ' s
+write r display 'write in i-o ' s close f
+write r display 'write closed ' s rewrite r display 'rewrite closed ' s
+goback.
+--- out
+write closed 48
+rewrite closed 49
+write short 44
+write 00
+rewrite in output 49
+write in input 48
+rewrite in input 49
+rewrite without read 43
+rewrite short 44
+write in i-o 48
+write closed 48
+rewrite closed 49
+--- told warning: UFI056 unspecified.files.state-or-length
+=== FILES-799 too-short-relative-ibm: IBM, UFI056 and URR060 unguaranteed: the state of a relative file comes before the length of a record which is too short (Language Reference of Enterprise COBOL 6.4, pp. 302, 432, 471)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- unguaranteed URR060
+--- unguaranteed UFI056
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to 'f.dat' organization relative status s.
+data division.
+file section.
+fd f record 3 to 5.
+01 r.
+ 02 c pic 9.
+ 02 t pic x occurs 2 to 4 depending on c.
+working-storage section.
+01 s pic xx.
+01 n pic 99 value 1.
+procedure division.
+move '3abcd' to r move 1 to c
+write r display 'write closed ' s rewrite r display 'rewrite closed ' s
+open output f write r display 'write short ' s move 3 to n c write r display 'write ' s
+move 1 to n c rewrite r display 'rewrite in output ' s close f
+open input f write r display 'write in input ' s rewrite r display 'rewrite in input ' s close f
+open i-o f rewrite r display 'rewrite without read ' s
+write r display 'write in i-o ' s close f
+write r display 'write closed ' s rewrite r display 'rewrite closed ' s
+goback.
+--- out
+write closed 48
+rewrite closed 49
+write short 44
+write 00
+rewrite in output 49
+write in input 48
+rewrite in input 49
+rewrite without read 43
+write in i-o 48
+write closed 48
+rewrite closed 49
+--- told warning: UFI056 unspecified.files.state-or-length
+=== FILES-800 state-or-length-write-ibm: IBM, URR060 unguaranteed: WRITE of a record which is too short to a file which is not open: no page tells which status it has (Language Reference of Enterprise COBOL 6.4, pp. 302, 432, 471)
+--- status stops dialect IBM run yes compiled yes java yes
+--- unguaranteed URR060
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to 'f.dat' status s.
+data division.
+file section.
+fd f record 3 to 5.
+01 r.
+ 02 c pic 9.
+ 02 t pic x occurs 2 to 4 depending on c.
+working-storage section.
+01 s pic xx.
+01 n pic 99 value 1.
+procedure division.
+move '3abcd' to r move 1 to c display 'before' write r display s
+goback.
+--- out
+before
+--- told not supported: WRITE of a record whose length is not valid for the file F, which is not open for it (UFI056 unspecified.files.state-or-length
+=== FILES-801 state-or-length-output-mf: MF, URR060 unguaranteed: REWRITE with a length outside of RECORD VARYING in a file which is open for output: no page tells which status it has (HRLHLHPDFC0E, HRLHLHPDFB05, HRLHLPDF613U908)
+--- status stops dialect MF run yes compiled yes java yes
+--- unguaranteed URR060
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to 'f.dat' status s.
+data division.
+file section.
+fd f record varying from 3 to 5 depending on n.
+01 r.
+ 02 c pic 9.
+ 02 t pic x occurs 2 to 4 depending on c.
+working-storage section.
+01 s pic xx.
+01 n pic 99 value 1.
+procedure division.
+move '3abcd' to r open output f move 3 to n c write r display 'write ' s move 1 to n c rewrite r display s
+goback.
+--- out
+write 00
+--- told not supported: REWRITE of a record whose length is not valid for the file F, which is not open for it (UFI056 unspecified.files.state-or-length
+=== FILES-802 state-or-length-read-mf: MF, URR060 unguaranteed: REWRITE with a length outside of RECORD VARYING without a READ: no page tells which status it has (HRLHLHPDFC0E, HRLHLHPDFB05, HRLHLPDF613U908)
+--- status stops dialect MF run yes compiled yes java yes
+--- unguaranteed URR060
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to 'f.dat' status s.
+data division.
+file section.
+fd f record varying from 3 to 5 depending on n.
+01 r.
+ 02 c pic 9.
+ 02 t pic x occurs 2 to 4 depending on c.
+working-storage section.
+01 s pic xx.
+01 n pic 99 value 1.
+procedure division.
+move '3abcd' to r open output f move 3 to n c write r display 'write ' s move 1 to n c close f open i-o f rewrite r display s
+goback.
+--- out
+write 00
+--- told not supported: REWRITE of a record whose length is not valid for the file F, for which no record was read (UFI056 unspecified.files.state-or-length
+=== FILES-803 state-or-length-write-relative-ibm: IBM, URR060 unguaranteed: WRITE of a record which is too short to a relative file which is open for input: no page tells which status it has (Language Reference of Enterprise COBOL 6.4, pp. 302, 432, 471)
+--- status stops dialect IBM run yes compiled yes java yes
+--- unguaranteed URR060
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to 'f.dat' organization relative status s.
+data division.
+file section.
+fd f record 3 to 5.
+01 r.
+ 02 c pic 9.
+ 02 t pic x occurs 2 to 4 depending on c.
+working-storage section.
+01 s pic xx.
+01 n pic 99 value 1.
+procedure division.
+move '3abcd' to r open output f move 3 to n c write r display 'write ' s move 1 to n c close f open input f write r display s
+goback.
+--- out
+write 00
+--- told not supported: WRITE of a record whose length is not valid for the file F, which is not open for it (UFI056 unspecified.files.state-or-length
+=== FILES-804 state-or-length-read-relative-mf: MF, URR060 unguaranteed: REWRITE with a length outside of RECORD VARYING in a relative file without a READ: no page tells which status it has (HRLHLHPDFC0E, HRLHLHPDFB05, HRLHLPDF613U908)
+--- status stops dialect MF run yes compiled yes java yes
+--- unguaranteed URR060
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to 'f.dat' organization relative status s.
+data division.
+file section.
+fd f record varying from 3 to 5 depending on n.
+01 r.
+ 02 c pic 9.
+ 02 t pic x occurs 2 to 4 depending on c.
+working-storage section.
+01 s pic xx.
+01 n pic 99 value 1.
+procedure division.
+move '3abcd' to r open output f move 3 to n c write r display 'write ' s move 1 to n c close f open i-o f rewrite r display s
+goback.
+--- out
+write 00
+--- told not supported: REWRITE of a record whose length is not valid for the file F, for which no record was read (UFI056 unspecified.files.state-or-length
+=== FILES-805 state-or-length-linage-ibm: IBM, URR060 unguaranteed: WRITE with a length outside of RECORD VARYING to a file with LINAGE which is not open: no page tells which status it has (Language Reference of Enterprise COBOL 6.4, pp. 302, 432, 471)
+--- status stops dialect IBM run yes compiled yes java yes
+--- unguaranteed URR060
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to 'f.dat' status s.
+data division.
+file section.
+fd f record varying from 3 to 5 depending on n linage 5.
+01 r.
+ 02 c pic 9.
+ 02 t pic x occurs 2 to 4 depending on c.
+working-storage section.
+01 s pic xx.
+01 n pic 99 value 1.
+procedure division.
+move '3abcd' to r move 1 to c display 'before' write r after 1 display s
+goback.
+--- out
+before
+--- told not supported: WRITE of a record whose length is not valid for the file F, which is not open for it (UFI056 unspecified.files.state-or-length
+=== FILES-806 too-long-write-mf: MF: WRITE with a length above that of RECORD VARYING to a file which is not open: no page tells which status it has (HRLHLHPDFC0E, HRLHLHPDFB05, HRLHLPDF613U908)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to 'f.dat' status s.
+data division.
+file section.
+fd f record varying from 3 to 5 depending on n.
+01 r pic x(5).
+working-storage section.
+01 s pic xx.
+01 n pic 9 value 9.
+procedure division.
+move 'abcde' to r display 'before'
+write r display s
+goback.
+--- out
+before
+--- told not supported: WRITE of a record whose length is not valid for the file F, which is not open for it (UFI056 unspecified.files.state-or-length
+=== FILES-807 too-long-rewrite-ibm: IBM: REWRITE with a length above that of RECORD VARYING in a file which is not open: no page tells which status it has (Language Reference of Enterprise COBOL 6.4, pp. 302, 432, 471)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to 'f.dat' status s.
+data division.
+file section.
+fd f record varying from 3 to 5 depending on n.
+01 r pic x(5).
+working-storage section.
+01 s pic xx.
+01 n pic 9 value 9.
+procedure division.
+move 'abcde' to r display 'before'
+rewrite r display s
+goback.
+--- out
+before
+--- told not supported: REWRITE of a record whose length is not valid for the file F, which is not open for it (UFI056 unspecified.files.state-or-length
+=== FILES-808 too-long-varying-mf: MF, UFI056 unguaranteed: the state of the file comes before a length above that of RECORD VARYING (HRLHLHPDFC0E, HRLHLHPDFB05, HRLHLPDF613U908)
+--- status 0 dialect MF run yes compiled yes java yes
+--- unguaranteed UFI056
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to 'f.dat' status s.
+data division.
+file section.
+fd f record varying from 3 to 5 depending on n.
+01 r pic x(5).
+working-storage section.
+01 s pic xx.
+01 n pic 9 value 9.
+procedure division.
+move 'abcde' to r display 'before'
+write r display 'write closed ' s rewrite r display 'rewrite closed ' s
+open output f write r display 'write long ' s close f
+goback.
+--- out
+before
+write closed 48
+rewrite closed 49
+write long 44
+--- told warning: UFI056 unspecified.files.state-or-length

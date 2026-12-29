@@ -752,7 +752,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   are separate places from Server Express 4.0 SP2 on, so that each has its own bucket. Before (up to level 11, Net Express 4.0
   and Server Express 4.0 SP1) they are the same place but for `"RM"`: the last `PERFORM` of either comes back at the end of the
   paragraph ([evidence](../../evidence/micro-focus.md#mf-perform-type-section-ends)). `PERFORM-TYPE"MVS"`, which only the page of `DIALECT"MVS"` names (HRCDRHCDIRB8; the pages of `PERFORM-TYPE` of Visual COBOL 11.0, Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1 do not have it), is refused. Java
-  refuses all but `"MF"`.
+  has them too, but not in a program with `DECLARATIVES`, `ENTRY` or parameterized sections, and it stops where a `PERFORM` comes back after the one it was executed in.
 - `ODOSLIDE` of Micro Focus with boolean data items in the same record as a variable-length table is refused before the run:
   - a boolean data item after such a table (GUID-653C3E8B of 2.1 to 11.0; HRCDRHCDIR4N from 5.0 on);
   - any data item after such a table which holds boolean data items (GUID-653C3E8B);
@@ -1255,7 +1255,7 @@ programs which follow. After `ASSIGN"EXTERNAL"` such a name is not made an item 
 | `STICKY-LINKAGE` without a value (HRCDRHCDIR6S): 2.1 to 2.2 Update 1, not `"ENTCOBOL"` and `"OS390"` | A program with parameters is refused (`UDI075`), as its page has only `"1"` and `"2"`, until one of them comes after `DIALECT`. |
 | `PRESERVECASE` with `"ENTCOBOL"`: the default up to 2.3 (HRCDRHCDIRC9) | The names of `XML GENERATE` keep their case, unless `NOPRESERVECASE` is given, before or after `DIALECT`. |
 | `CHARSET"EBCDIC"` (HRCDRHCDIR1Q) | As by itself. |
-| For `cobaltite java` | `CHARSET"EBCDIC"`, `MAPNAME`, `PERFORM-TYPE` and `NOTRUNC` are refused there, and `ARITHMETIC"ENTCOBOL"` and `"OS390"` of the dialects of these names. With `CHARSET"ASCII" NOMAPNAME PERFORM-TYPE"MF" TRUNC` after `DIALECT`, and `ARITHMETIC"VSC2"` for these two, a program is translated. |
+| For `cobaltite java` | `CHARSET"EBCDIC"`, `MAPNAME` and `NOTRUNC` are refused there, and `ARITHMETIC"ENTCOBOL"` and `"OS390"` of the dialects of these names. With `CHARSET"ASCII" NOMAPNAME TRUNC` after `DIALECT`, and `ARITHMETIC"VSC2"` for these two, a program is translated. |
 | `FDCLEAR` (HRCDRHCDIR35) with `DEFAULTBYTE"0"` | The record area holds `LOW-VALUES` after each `WRITE`, but not after one with an invalid key. |
 | `HOSTFD` (HRCDRHCDIR8S), in the versions whose page has it | As by itself: the record area is there only while the file is open. |
 | `FCDCAT` | Left out, see above. |

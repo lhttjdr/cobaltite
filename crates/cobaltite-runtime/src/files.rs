@@ -1583,6 +1583,24 @@ impl SequentialFile {
         self.after_writing(done, printer)
     }
 
+    /// Whether it is open so that WRITE can add records.
+    pub(crate) fn can_write(&self) -> bool {
+        matches!(self.open, Some(Open { stream: Stream::Writer(_) | Stream::TwoWay(_), .. }))
+    }
+
+    /// The status of a REWRITE for which there is no record, whatever its own length is: the file is not open for it, or
+    /// none was read before it.
+    pub(crate) fn cannot_rewrite(&self) -> Option<Status> {
+        let was_read = match &self.open {
+            Some(Open { stream: Stream::TwoWay(_), .. }) => true,
+            Some(Open { stream: Stream::Lines(_), line_at, .. }) if self.rules.lines_of_micro_focus => line_at.is_some(),
+            Some(Open { stream: Stream::Lines(_) | Stream::Both(_), last_read, .. }) => last_read.is_some(),
+            Some(Open { stream: Stream::Uncreated, .. }) => false,
+            _ => return Some(*b"49"),
+        };
+        (!was_read).then_some(*b"43")
+    }
+
     /// Replaces the record which was read last.
     pub fn rewrite(&mut self, record: &[u8]) -> Status {
         let is_both = matches!(self.open, Some(Open { stream: Stream::Both(_), .. }));

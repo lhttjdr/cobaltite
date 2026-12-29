@@ -102,6 +102,8 @@ class CobolFile {
     /** The length of the shortest record. */
     int smallest;
     private boolean hasStatus;
+    /** What {@link #leavesErrors} says. */
+    private boolean leavesErrors;
     /** See {@link #stopsDespiteStatus}. */
     private int rmFileErrors;
     /** What {@link #asGnuCobol} says. */
@@ -165,6 +167,9 @@ class CobolFile {
     /** What {@link #withLength} says. */
     private long wantedLength;
     private boolean hasLength;
+
+    /** The next record which is written or replaced has fewer characters than the shortest one of the file. */
+    private boolean isTooShort;
     private boolean isInLine;
     /** LINAGE: the values which it has now, given by {@link #paged} before OPEN and WRITE; null without LINAGE. */
     private Page given;
@@ -236,7 +241,8 @@ class CobolFile {
     private Path openedAt;
     OpenMode openedAs;
     /** The process which the name of the file started, while it is open, or null. */
-    private Process process;
+    // In full, so that the class of a program PROCESS can have its name.
+    private java.lang.Process process;
     /** The first character of that name, and the command after it, for messages. */
     private char pipeWay;
     private String pipeCommand;
@@ -1572,10 +1578,10 @@ class CobolFile {
         private final String name;
         /** Null if it is for the files themselves. */
         private final OpenMode mode;
-        private final Runnable body;
+        private final java.lang.Runnable body;
         private boolean isRunning;
 
-        Declarative(String name, OpenMode mode, Runnable body) {
+        Declarative(String name, OpenMode mode, java.lang.Runnable body) {
             this.name = name;
             this.mode = mode;
             this.body = body;
@@ -1681,7 +1687,7 @@ class CobolFile {
     }
 
     /** It keeps the mode in which it is open already. One which was closed WITH LOCK cannot be opened. */
-    private void opening(OpenMode newMode, Runnable open) {
+    private void opening(OpenMode newMode, java.lang.Runnable open) {
         // As in cobaltite run, which finds where the file is before anything else of OPEN.
         described = Cobol.describedFile(assigned);
         // "Trap the error status of the write, then open the file again" (HRERRHRERR18).
@@ -1962,11 +1968,11 @@ class CobolFile {
         int longestWait = pipeWay == '|' ? seconds("COBALTITE_PIPE_WAIT", 0, place) : 0;
         int warnsAfter = pipeWay == '|' ? seconds("COBALTITE_PIPE_WARNING", 30, place) : 0;
         String shell = java.io.File.separatorChar == '/' ? "/bin/sh" : "sh";
-        ProcessBuilder builder = new ProcessBuilder(shell, "-c", command).redirectError(ProcessBuilder.Redirect.INHERIT);
+        java.lang.ProcessBuilder builder = new java.lang.ProcessBuilder(shell, "-c", command).redirectError(java.lang.ProcessBuilder.Redirect.INHERIT);
         if (pipeWay == '>') {
-            builder.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+            builder.redirectOutput(java.lang.ProcessBuilder.Redirect.INHERIT);
         } else if (pipeWay == '<') {
-            builder.redirectInput(ProcessBuilder.Redirect.INHERIT);
+            builder.redirectInput(java.lang.ProcessBuilder.Redirect.INHERIT);
         }
         // Those which the program has set, in its bytes.
         Cobol.Environment.forEach((variable, own) -> builder.environment().put(variable, own.chars().allMatch(c -> c < 0x80) ? own : programValue(variable, own)));
@@ -2071,7 +2077,7 @@ class CobolFile {
             while (size >= MOST && !isWriting && !isClosed) {
                 try {
                     wait();
-                } catch (InterruptedException e) {
+                } catch (java.lang.InterruptedException e) {
                     return false;
                 }
             }
@@ -2143,7 +2149,7 @@ class CobolFile {
             while (chunks.isEmpty() && !hasEnded) {
                 try {
                     wait(waitsOn((System.nanoTime() - start) / 1_000_000));
-                } catch (InterruptedException e) {
+                } catch (java.lang.InterruptedException e) {
                     Thread.currentThread().interrupt();
                     throw new java.io.InterruptedIOException();
                 }
@@ -2209,6 +2215,17 @@ class CobolFile {
     /** The same at UFI028, or UFI030 in GnuCOBOL, for a REWRITE or DELETE of a record which another file deleted after it was read. */
     final void decideDeleted(String statement) {
         decided(point(isGnuCobol ? "UFI030" : "UFI028"), "not supported: " + statement + " of the record of the file " + name + " which was read last, as another file deleted it meanwhile");
+    }
+
+    /**
+     * The same at UFI056, for a WRITE or REWRITE of a record whose length is not valid, while the file has no record for it or is not open for it: no
+     * manual tells which of the two states counts. In GnuCOBOL it is measured.
+     */
+    final void decideState(String statement, String status) {
+        if (!isGnuCobol && !status.equals("44")) {
+            String state = status.equals("43") ? "for which no record was read" : "which is not open for it";
+            decided(point("UFI056"), "not supported: " + statement + " of a record whose length is not valid for the file " + name + ", " + state);
+        }
     }
 
     /** [MF] The same at UFI038, for a READ NEXT after READ PREVIOUS found no record before the first one. */
@@ -2309,7 +2326,7 @@ class CobolFile {
                 // Nothing more is read.
             }
         }
-        Process ended = process;
+        java.lang.Process ended = process;
         process = null;
         input = null;
         output = null;
@@ -2318,7 +2335,7 @@ class CobolFile {
         int code;
         try {
             code = ended.waitFor();
-        } catch (InterruptedException e) {
+        } catch (java.lang.InterruptedException e) {
             Thread.currentThread().interrupt();
             return "30";
         }
@@ -2604,12 +2621,13 @@ class CobolFile {
         return input != null || output != null || both != null || isMissing || isUncreated;
     }
 
-    /** Opens it with one of the others, and gives whether it is open then. An error does not end the program. */
-    final boolean tryOpen(Runnable open) {
-        boolean had = hasStatus;
-        hasStatus = true;
-        open.run();
-        hasStatus = had;
+    /** For SORT, which looks at the status itself: whether an error of what is done next does not end the program. */
+    final void leavesErrors(boolean leaves) {
+        leavesErrors = leaves;
+    }
+
+    /** Whether what was done last had no error. */
+    final boolean isGood() {
         return status.startsWith("0");
     }
 
@@ -2657,6 +2675,10 @@ class CobolFile {
         String number = content.substring(name.length(), at);
         boolean isKnown = number.equals("1") || content.startsWith(name + "2\n" + "\0".repeat(7));
         return !number.isEmpty() && !isKnown && at < content.length() && content.charAt(at) == '\n';
+    }
+
+    final String name() {
+        return name;
     }
 
     private void open(boolean isNew, Opener opener) {
@@ -3871,7 +3893,7 @@ class CobolFile {
                 try {
                     path = path.resolveSibling(Files.readSymbolicLink(path));
                     continue;
-                } catch (IOException | UnsupportedOperationException e) {
+                } catch (IOException | java.lang.UnsupportedOperationException e) {
                     // It is no link.
                 }
                 try {
@@ -3962,7 +3984,7 @@ class CobolFile {
         static void pause(long time) {
             try {
                 Thread.sleep(time);
-            } catch (InterruptedException e) {
+            } catch (java.lang.InterruptedException e) {
                 Thread.currentThread().interrupt();
             }
         }
@@ -3978,7 +4000,7 @@ class CobolFile {
             try {
                 // The other users of the data have to lock it too, and there is nothing in it.
                 Files.setPosixFilePermissions(path, PosixFilePermissions.fromString("rw-rw-rw-"));
-            } catch (IOException | UnsupportedOperationException e) {
+            } catch (IOException | java.lang.UnsupportedOperationException e) {
                 // Windows has none, or another run has removed the file.
             }
             return made;
@@ -5829,12 +5851,21 @@ class CobolFile {
         return this;
     }
 
+    /** Before WRITE or REWRITE: whether the record, whose length OCCURS DEPENDING ON says, is shorter than those of the file. */
+    CobolFile tooShort(boolean isTooShort) {
+        this.isTooShort = isTooShort;
+        return this;
+    }
+
     /**
      * Before WRITE or REWRITE of the record `name` in `record`: the part of it which is written
      * must not be undefined, as the interpreter's record_bytes has it.
      */
     CobolFile checking(Cobol.Area record, String name) {
         long length = Integer.MAX_VALUE;
+        if (isTooShort) {
+            return this;
+        }
         if (hasLength) {
             if (wantedLength < smallest || wantedLength > size) {
                 return this;
@@ -5854,6 +5885,10 @@ class CobolFile {
 
     /** What is written of a record. Null if it cannot have the length which {@link #withLength} says. */
     final String exact(String record) {
+        if (isTooShort) {
+            takeLength();
+            return null;
+        }
         if (!hasLength) {
             return record;
         }
@@ -5863,8 +5898,9 @@ class CobolFile {
 
     /** What {@link #withLength} says, or all. -1 if it is not valid. */
     final int takeLength() {
-        long length = hasLength ? wantedLength : size;
+        long length = isTooShort ? -1 : hasLength ? wantedLength : size;
         hasLength = false;
+        isTooShort = false;
         return length >= smallest && length <= size ? (int) length : -1;
     }
 
@@ -6067,7 +6103,14 @@ class CobolFile {
             return;
         }
         if (text == null || both == null) {
-            done("rewriting", text == null ? "44" : "49");
+            // The length counts only where there is a record to replace.
+            boolean isRead = kind == Kind.LINES && hasMicroFocusLines ? lineAt >= 0 : lastRead >= 0;
+            boolean isTwoWay = process != null && pipeWay == '|';
+            String result = isTwoWay && text == null ? "44" : both == null ? "49" : isRead ? "44" : "43";
+            if (text == null) {
+                decideState("REWRITE", result);
+            }
+            done("rewriting", result);
             return;
         }
         byte[] bytes = bytes(text);
@@ -6157,7 +6200,11 @@ class CobolFile {
     private void write(String record, Writer writer) {
         String text = exact(record);
         if (text == null || output == null) {
-            done("writing", text == null ? "44" : "48");
+            // The length counts only where the file can be written.
+            if (text == null) {
+                decideState("WRITE", output == null ? "48" : "44");
+            }
+            done("writing", output == null ? "48" : "44");
             return;
         }
         if (kind == Kind.PRINT && hasControlByte && !text.isEmpty()) {
@@ -6215,15 +6262,18 @@ class CobolFile {
             throw new IllegalArgumentException("the number of lines to advance is " + lines);
         }
         String text = exact(record);
-        if (text == null) {
-            done("writing", "44");
-            return;
-        }
         if (output == null) {
+            if (text == null) {
+                decideState("WRITE", "48");
+            }
             if (!isOpen()) {
                 line = 0;
             }
             done("writing", "48");
+            return;
+        }
+        if (text == null) {
+            done("writing", "44");
             return;
         }
         Page current = page;
@@ -6393,22 +6443,25 @@ class CobolFile {
                 }
             }
             boolean stops = rmFileErrors == 1 && result.charAt(0) > '2' || rmFileErrors == 2 && result.charAt(0) >= '2';
-            if ((!hasStatus || stops) && declared == null && !isLeft) {
+            if ((!hasStatus || stops) && declared == null && !isLeft && !leavesErrors) {
                 fail(what);
             }
         }
         return isGood;
     }
 
-    /** For what does not go on after an error, whether the program looks at the status or not. */
-    final void check(String what) {
-        if (!status.startsWith("0")) {
-            fail(what);
+    /** For SORT, which does not go on after an error, whether the program looks at the status or not. */
+    final void checkForSort(String what) {
+        if (!isGood()) {
+            throw new IllegalStateException(what + " " + name + " for SORT failed with the status " + statusShown());
         }
     }
 
     final void fail(String what) {
-        throw new IllegalStateException(what + " " + name + " (" + placeOrName() + ") failed with the status " + (status.equals(BROKEN_PIPE) ? "9/042" : status.equals(BROKEN_INDEX) ? "9/041" : status.equals(FILE_LOCKED) ? "9/065"
-                : status.equals(RECORD_LOCKED) ? "9/068" : status.equals(DISK_FULL) ? "9/007" : status));
+        throw new IllegalStateException(what + " " + name + " (" + placeOrName() + ") failed with the status " + statusShown());
+    }
+
+    private String statusShown() {
+        return status.equals(BROKEN_PIPE) ? "9/042" : status.equals(BROKEN_INDEX) ? "9/041" : status.equals(FILE_LOCKED) ? "9/065" : status.equals(RECORD_LOCKED) ? "9/068" : status.equals(DISK_FULL) ? "9/007" : status;
     }
 }

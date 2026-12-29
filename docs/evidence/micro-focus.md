@@ -1781,6 +1781,21 @@ One page has two sentences which give different results, so it is refused by def
 - RM/COBOL has the same two sentences with "except as noted" in the second, and gives spaces (Language Reference of version 12, The VALUE Clause, rule 3).
 - Examples: none. No page or program in `reference/micro-focus` has a level 88 with a `VALUE` after an item with `BLANK WHEN ZERO`.
 
+<a id="mf-numeric-class-of-binary"></a>
+## Micro Focus: NUMERIC of a binary item whose value its PICTURE cannot have
+
+Question: is `PIC S9(4) COMP-5` with the value 20000, or an unsigned item with bytes which `HIGH-VALUES` filled, `NUMERIC`? No page tells it, so it is refused where the program comes to it ([UDT068](../unspecified-behaviour.md#registered-points)). With each value which the `PICTURE` can have the item is numeric.
+
+- Class Condition (HRLHLHPDF60H; rjl1742953046728 of Visual COBOL 12.0): for the `NUMERIC` test the item can be `DISPLAY`, `COMP`, `COMP-X`, `COMP-3`, `COMP-5` or `PACKED-DECIMAL`. It is numeric "only if the contents are numeric" and the sign is as the data description says; the page has no sentence for binary numbers.
+- Incompatible Data (HRLHLHDPF60RU033): a reference to contents which the `PICTURE` does not allow is undefined, "except for the class condition". It does not tell what the class condition finds.
+- The pages of `reference/micro-focus`, all versions and languages, searched for `NUMERIC` tests near `COMP`, `COMPUTATIONAL` and `BINARY`: only the page of the class condition.
+- Examples in these pages with `IF … NUMERIC` (`crt-unit-size`, `input-year`): `DISPLAY` items only.
+- IBM: the class condition has no binary usage for `NUMERIC` (Language Reference of Enterprise COBOL 6.4, p. 269).
+- The web, with a browser (headless Chromium), in English, Japanese and Chinese: only Yahoo! JAPAN gave usable results. Google asked for a captcha, DuckDuckGo gave an error, Bing pages about other subjects or none.
+  - Read: Conditional Expressions of Enterprise Developer 2.3 Update 1 (HRLHLHDPF608, `amc.rocketsoftware.co.jp/manuals/ED23U1`) has the text of the class condition, without a sentence for binary numbers. The compatibility guide from Net Express and Server Express to Visual COBOL 8.0 (`VC_compatibility_nxsx_vc8.0.pdf`, 5.2) says that contents which contradict the `PICTURE` give no defined result "except for the class condition", and has `IS NUMERIC` only of a `PIC N` item.
+  - Without a word on it: the Migration Cookbook of Net Express (`Migration_Cookbook.pdf`), the directives of Server Express 5.0 (`cyadir.htm`), Concepts of the COBOL Language of Reuze 6.0 (`lhclan.htm`).
+  - `site:community.rocketsoftware.com` gave four pages about other subjects. The page Class Condition of Enterprise Developer 9.0 (`docs.rocketsoftware.com`) did not load.
+
 <a id="mf-control-flow-messages"></a>
 ## Micro Focus: compiler messages on conditions
 
