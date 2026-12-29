@@ -77,7 +77,7 @@ The causes of `known.tsv`, each not yet right in the graph:
 | `index-names` | Index-names |
 | `registers` | Special registers, the EIB and the fields of DEBUG-ITEM, also at the end of a program without a statement |
 | `later-call` | What one call of a program leaves for the next: in its parameters. The program that calls it has these edges, from CALL to CALL |
-| `global-across-call` | GLOBAL items used by a called program (`global:` before the kind; an argument which the CALL passes has `below:`, and its loss is a finding) |
+| `global-across-call` | GLOBAL items used by a called program (`global:` before the kind; an argument which the CALL passes has `below:`, and its loss is a finding); also GLOBAL and EXTERNAL items which the CALL has as a subscript after GIVING: the graph has only that read |
 | `dereferences` | The pointer before `::`, which a statement reads for the address |
 | `fdclear` | With FDCLEAR a WRITE clears the record area after it (HRCDRHCDIR35) |
 | `reports` | The items which the report groups use: GENERATE, INITIATE and TERMINATE have none of them |

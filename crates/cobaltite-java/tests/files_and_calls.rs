@@ -472,6 +472,48 @@ fn fixture(name: &str) -> String {
     fixed.lines().map(line).collect::<Vec<_>>().join("\n") + "\n"
 }
 
+/// [MF] The item after RETURNING or GIVING of a CALL is the one which its subscripts name before the program runs, whatever that does to
+/// them (ANSI X3.23-1985, 4.3.8, page IV-18). For IBM it is found when the program has come back, by the rules of MOVE (Enterprise COBOL
+/// 6.4 Language Reference, pages 323 and 401), and so does cobc 3.2 (measured).
+/// Also in a CALL without arguments, where the subscript is GLOBAL or EXTERNAL, and for a group with an OCCURS DEPENDING ON.
+/// The programs of the tests of `cobaltite compile`, with what they show.
+#[test]
+fn subscript_of_the_item_after_returning_ansi_1985_iv_18() {
+    let all = [
+        ("giving-subscript-mf", Dialect::MicroFocus),
+        ("giving-subscript-global-mf", Dialect::MicroFocus),
+        ("giving-subscript-depending-mf", Dialect::MicroFocus),
+        ("returning-subscript-ibm", Dialect::Ibm),
+        ("returning-subscript-gc", Dialect::GnuCobol),
+    ];
+    for (name, dialect) in all {
+        let path = format!("{}/../../apps/cobaltite-cli/tests/compile/{name}.shows", env!("CARGO_MANIFEST_DIR"));
+        let shows = std::fs::read_to_string(path).unwrap();
+        let expected: String = shows.lines().filter(|l| !l.starts_with("exit")).map(|l| format!("{l}\n")).collect();
+        assert_eq!(common::interpreted_by(&[fixture(name)], dialect), expected, "{name}");
+        check_groups_by(name, &[vec![fixture(name)]], &[], dialect);
+    }
+    // A subscript which is wrong before the CALL ends the run there, though the program would set a right one. The message is that of Java,
+    // as this table is an array of int.
+    let name = "giving-subscript-wrong-mf";
+    assert_eq!(common::interpreted_by(&[fixture(name)], Dialect::MicroFocus), "A\nFAILED");
+    check_groups_by(name, &[vec![fixture(name)]], &[], Dialect::MicroFocus);
+    let failures = java_failures(name, &[vec![fixture(name)]], Dialect::MicroFocus);
+    assert!(failures.contains(":13:5: Index -1 out of bounds for length 3"), "{failures}");
+    // Not yet in Java: the address of an item of the LINKAGE SECTION as an argument, and elements which an OCCURS DEPENDING ON makes shorter.
+    let refused = [
+        ("returning-address-mf", Dialect::MicroFocus, "not supported in Java: ADDRESS OF L"),
+        ("returning-address-ibm", Dialect::Ibm, "not supported in Java: ADDRESS OF L"),
+        ("returning-address-header-mf", Dialect::MicroFocus, "not supported in Java: ADDRESS OF L"),
+        ("returning-address-header-none-mf", Dialect::MicroFocus, "not supported in Java: ADDRESS OF L"),
+        ("returning-subscript-depending-ibm", Dialect::Ibm, "not supported in Java: T, as its place or length depends on an OCCURS DEPENDING ON which is not at the end"),
+    ];
+    for (name, dialect, expected) in refused {
+        let errors = translated_together(&[fixture(name)], dialect).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e == expected), "{name}: {errors:?}");
+    }
+}
+
 /// [MF] ENTRY of Micro Focus (HRLHLHPDF902, HRPGRHPROG03 of Visual COBOL 11.0): the programs with
 /// ENTRY statements of the tests of `cobaltite compile`, which do the same compiled as with `run`, do
 /// the same in Java, and fail with the same messages.

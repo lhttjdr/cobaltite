@@ -135,7 +135,8 @@ declare ptr @cbl_parameter_addresses(ptr)
 declare ptr @cbl_parameter_lengths(ptr)
 declare void @cbl_memories(ptr, ptr, ptr, i64)
 declare zeroext i1 @cbl_described(ptr, i32, ptr, i64, i32, i32)
-declare void @cbl_described_call(ptr, i32, ptr, ptr, i64, ptr, ptr, i64, ptr, i64, i32, ptr, i64, i32, i32)
+declare void @cbl_described_call(ptr, i32, ptr, ptr, i64, ptr, ptr, i64, ptr, i64, i32)
+declare void @cbl_described_given(ptr, ptr, i64, i32, i32)
 declare void @cbl_calls(ptr, i32, i1, i1)
 declare i1 @cbl_enter(ptr, i32)
 declare ptr @cbl_activation(ptr, i32, ptr, ptr)
@@ -324,6 +325,8 @@ pub(crate) struct Gen<'a> {
     /// The place whose first subscripts are the numbers of occurrences which the function of a
     /// statement of JSON or XML gets.
     given_numbers: Option<*const Place>,
+    /// The place whose subscripts were evaluated before, and the occurrences, from 0, which they named: see `place_held`.
+    held: Option<(*const Place, Vec<String>)>,
     /// Whether arithmetic of binary integers is in the code: see `inline`.
     inlines: bool,
     /// Between `cbl_arithmetic` and `cbl_computed`: the runtime may have had a fault.
@@ -408,6 +411,7 @@ impl<'a> Gen<'a> {
             markup_locators: Vec::new(),
             xml_statements: HashMap::new(),
             given_numbers: None,
+            held: None,
             inlines: inline::inlines(programs),
             in_arithmetic: false,
         }
@@ -1115,6 +1119,27 @@ impl<'a> Gen<'a> {
         self.place_with(p, None)
     }
 
+    /// The same, with the occurrences, from 0, which its subscripts named before; without any they are evaluated now.
+    fn place_held(&mut self, p: &Place, held: Vec<String>) -> Address {
+        self.held = (!held.is_empty()).then(|| (p as *const Place, held));
+        let at = self.place(p);
+        self.held = None;
+        at
+    }
+
+    /// The occurrences, from 0, which the subscripts of the item after RETURNING of a CALL name now, for `place_held` when the program has
+    /// come back, as the interpreter's `held_subscripts`; nothing where they are evaluated only then.
+    fn held_subscripts(&mut self, returning: Option<&Returning>) -> Vec<String> {
+        let mut held = Vec::new();
+        if let Some(Returning::Item(to)) = returning.filter(|_| cobaltite_ir::holds_returning_subscripts(self.rules())) {
+            let name = self.text(&to.name);
+            for s in &to.subscripts {
+                held.push(self.occurrence(&s.value, s.max, name));
+            }
+        }
+        held
+    }
+
     /// The same, with the number of the innermost subscript in `last` if it is given, as a
     /// number of the runtime: the occurrence which `cobaltite_runtime::sql::Occurrence` asks for.
     fn place_with(&mut self, p: &Place, last: Option<&str>) -> Address {
@@ -1179,8 +1204,10 @@ impl<'a> Gen<'a> {
         // In the function of a statement of JSON or XML, the first `%given.count` subscripts
         // are the numbers at `%given`, as the interpreter's `within` takes them.
         let is_given = self.given_numbers == Some(p as *const Place);
+        let held = self.held.as_ref().filter(|(of, _)| *of == p as *const Place).map(|(_, all)| all.clone());
         for (i, s) in p.subscripts.iter().enumerate() {
             let n = match last {
+                _ if held.is_some() => held.as_ref().expect("they are")[i].clone(),
                 Some(h) if i + 1 == count => self.call("i64", "cbl_occurrence", &format!("ptr %ctx, i32 {h}, i64 {}, i32 {name}", s.max)),
                 _ if is_given => {
                     let slot = self.alloca("i64");
@@ -3400,19 +3427,16 @@ impl<'a> Gen<'a> {
         let rc = self.value();
         self.line(format!("{rc} = getelementptr i8, ptr @m{of}, i64 {at}"));
         let kind = self.t.kind(&code.kind);
-        let (to, to_len, to_kind) = match item {
-            Some(to) => {
-                let a = self.place(to);
-                (a.ptr, a.len, self.t.kind(&to.kind))
-            }
-            None => ("null".to_string(), "0".to_string(), 0),
-        };
+        // What it sets can be a subscript of the item after RETURNING, which is found with those of before or of after.
+        let held = self.held_subscripts(returning);
         self.line(format!(
-            "call void @cbl_described_call(ptr %ctx, i32 {program}, ptr {ptrs}, ptr {lens}, i64 {count}, ptr %args, ptr %lens, i64 %count, ptr {rc}, i64 {}, i32 {kind}, ptr {to}, i64 {to_len}, i32 {to_kind}, i32 {item_name})",
+            "call void @cbl_described_call(ptr %ctx, i32 {program}, ptr {ptrs}, ptr {lens}, i64 {count}, ptr %args, ptr %lens, i64 %count, ptr {rc}, i64 {}, i32 {kind})",
             code.size
         ));
-        if let Some(item) = item {
-            self.returned_to(item, &to);
+        if let Some(to) = item {
+            let (a, kind) = (self.place_held(to, held), self.t.kind(&to.kind));
+            self.line(format!("call void @cbl_described_given(ptr %ctx, ptr {}, i64 {}, i32 {kind}, i32 {item_name})", a.ptr, a.len));
+            self.returned_to(to, &a.ptr);
         }
         self.line(format!("br label %b{then}"));
         self.start(&no);
@@ -3835,6 +3859,7 @@ impl<'a> Gen<'a> {
         // back (`cobaltite_ir::ReturningFirst`).
         let is_first = callee.returning_is_first && callee.has_giving && matches!(returning, Some(Returning::Nothing));
         let mut settled: Option<(&Place, String)> = None;
+        let mut held: Vec<String> = Vec::new();
         for (i, a) in arguments.iter().enumerate() {
             let (ptr, mut len) = match (&a.passing, addressed) {
                 (Passing::Omitted, _) => ("null".to_string(), "0".to_string()),
@@ -3877,7 +3902,10 @@ impl<'a> Gen<'a> {
                 settled = Some((to, ptr));
                 ((n + 1).to_string(), Some(&Returning::Nothing))
             }
-            None => (count, returning),
+            None => {
+                held = self.held_subscripts(returning);
+                (count, returning)
+            }
         };
         self.enter_program(id);
         self.line(format!("call void @cbl_caller(ptr %ctx, i32 {program})"));
@@ -3947,12 +3975,12 @@ impl<'a> Gen<'a> {
         match returning {
             // The bytes of the system area, which has the size of `to`, as check_returning wants.
             Some(Returning::Item(to)) if is_area => {
-                let a = self.place(to);
+                let a = self.place_held(to, held);
                 self.line(format!("call void @llvm.memmove.p0.p0.i64(ptr {}, ptr @sa{id}, i64 {}, i1 false)", a.ptr, to.size));
                 settled = Some((to, a.ptr));
             }
             Some(Returning::Item(to)) => {
-                let a = self.place(to);
+                let a = self.place_held(to, held);
                 let kind = self.t.kind(&to.kind);
                 self.line(format!("call void @cbl_move_to(ptr %ctx, i32 {kind}, ptr {}, i64 {})", a.ptr, a.len));
                 settled = Some((to, a.ptr));
@@ -3961,11 +3989,9 @@ impl<'a> Gen<'a> {
             // RETURN-CODE gets the system area as a MOVE of COMP-5 of its size (HRLHLHPDF804).
             None if is_area => match (area_of(callee), self.fixed(program, &programs[program].return_code)) {
                 (Some(area), Some((to_of, to))) => {
-                    self.refuse_characters_given(id);
                     let at = self.value();
                     self.line(format!("{at} = getelementptr i8, ptr @m{to_of}, i64 {to}"));
-                    let (kind, name) = (self.t.kind(&area.kind), self.text(&area.name));
-                    self.line(format!("call void @cbl_move_from(ptr %ctx, i32 {}, i32 {kind}, ptr @sa{id}, i64 {}, i32 {name})", cobaltite_native::ITEM, area.size));
+                    self.moves_area_from(id, &area);
                     let return_code = &programs[program].return_code;
                     let kind = self.t.kind(&return_code.kind);
                     self.line(format!("call void @cbl_move_to(ptr %ctx, i32 {kind}, ptr {at}, i64 {})", return_code.size));
@@ -4000,30 +4026,40 @@ impl<'a> Gen<'a> {
         }
     }
 
-    /// [MF] RETURN-CODE after a CALL without GIVING of program `id` gets what a MOVE of what that program gave back makes of it, as
-    /// `cobaltite run` does (HRLHLHPDF804). `cbl_move_from` takes the area as COMP-5, which characters and pointers are not, so a
-    /// compiled program ends there. Of a number by its usage: not yet either.
-    fn refuse_characters_given(&mut self, id: usize) {
-        let callee = &self.programs[id];
-        let cases: Vec<(usize, &str)> = (callee.blocks.iter().enumerate())
-            .filter_map(|(b, block)| match &block.end {
-                End::Leave { given: Some(area), .. } if matches!(*area.kind, Kind::Text | Kind::RightText | Kind::Pointer(_)) => Some((b + 1, area.name.as_str())),
-                _ => None,
-            })
-            .collect();
+    /// [MF] RETURN-CODE after a CALL without GIVING of program `id` gets what a MOVE of what that program gave back makes of it, by the
+    /// description of the item after GIVING of its GOBACK or EXIT PROGRAM, which `@sak` tells, as the interpreter's `leave` does
+    /// (HRLHLHPDF804, and "according to the rules of the MOVE statement" of HRLHLHPDF907). `area` is its RETURN-CODE in the system area, which is COMP-5.
+    fn moves_area_from(&mut self, id: usize, area: &Place) {
+        let programs = self.programs;
+        let callee = &programs[id];
+        let from = |e: &mut Self, given: &Place| {
+            let (kind, name) = (e.t.kind(&given.kind), e.text(&given.name));
+            e.line(format!("call void @cbl_move_from(ptr %ctx, i32 {}, i32 {kind}, ptr @sa{id}, i64 {}, i32 {name})", cobaltite_native::ITEM, area.size));
+        };
+        let own = self.t.kind(&area.kind);
+        let mut cases: Vec<(usize, &Place, String)> = Vec::new();
+        for (b, block) in callee.blocks.iter().enumerate() {
+            if let End::Leave { given: Some(given), .. } = &block.end {
+                if self.t.kind(&given.kind) != own {
+                    cases.push((b + 1, given, self.label()));
+                }
+            }
+        }
         if cases.is_empty() {
-            return;
+            return from(self, area);
         }
-        let kind = self.value();
+        let (kind, other, on) = (self.value(), self.label(), self.label());
         self.line(format!("{kind} = load i32, ptr @sak{id}"));
-        let on = self.label();
-        let labels: Vec<String> = cases.iter().map(|_| self.label()).collect();
-        let arms: String = cases.iter().zip(&labels).map(|((n, _), l)| format!(" i32 {n}, label %{l}")).collect();
-        self.line(format!("switch i32 {kind}, label %{on} [{arms} ]"));
-        for ((_, name), label) in cases.iter().zip(&labels) {
+        let arms: String = cases.iter().map(|(n, _, l)| format!(" i32 {n}, label %{l}")).collect();
+        self.line(format!("switch i32 {kind}, label %{other} [{arms} ]"));
+        for (_, given, label) in &cases {
             self.start(label);
-            self.fail(&format!("not supported in a compiled program yet: {name} after GIVING, which {} gives back to a CALL without GIVING, as RETURN-CODE (HRLHLHPDF804)", callee.name));
+            from(self, given);
+            self.line(format!("br label %{on}"));
         }
+        self.start(&other);
+        from(self, area);
+        self.line(format!("br label %{on}"));
         self.start(&on);
     }
 

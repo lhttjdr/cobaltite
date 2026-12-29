@@ -76,6 +76,18 @@ fn refused(data: &str, procedure: &str, expected: &str) {
 
 const N: &str = "01 N PIC 9(3).\n01 M PIC S9(3)V99.\n01 I PIC 99.\n01 J PIC 99.";
 
+/// GnuCOBOL: H"07" after GIVING is a literal as any other (cobc 3.2, measured), and is refused before the run as each operand is there.
+#[test]
+fn giving_of_goback_refused_for_gnucobol() {
+    for statement in ["GOBACK GIVING", "STOP RUN GIVING", "EXIT PROGRAM GIVING"] {
+        for operand in ["H\"07\"", "7"] {
+            let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n    {statement} {operand}.\n");
+            let errors = lowered_by(&source, cobaltite_semantics::Dialect::GnuCobol).unwrap_err();
+            assert!(errors.iter().any(|e| e.ends_with(&format!("not supported: {statement} {operand}"))), "{errors:?}");
+        }
+    }
+}
+
 #[test]
 fn arithmetic() {
     check(N, "COMPUTE N = 1500 ON SIZE ERROR DISPLAY 'SE' END-COMPUTE DISPLAY N.", "SE\n\0\0\0\n");

@@ -1720,7 +1720,7 @@ end program S.
 --- told
 S gives back y, but X after RETURNING does not have its type and usage
 === calls-089 re-to-return-code: RETURNING a COMP item without GIVING: RETURN-CODE has its value (HRLHLHPDF907)
---- status 0 dialect MF compiled wrong java yes
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -1738,7 +1738,7 @@ end program S.
 --- out
 +000000300
 === calls-090 re-display-to-return-code: RETURNING a DISPLAY item without GIVING: a MOVE to the system area (HRLHLHPDF907)
---- status 0 dialect MF compiled wrong java yes
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -3134,7 +3134,7 @@ end program S.
 --- out
 
 === calls-170 cc-status-comp: GOBACK GIVING a COMP item in a called program, the caller ends the run (HRLHLHPDF907)
---- status 3 dialect MF compiled wrong java yes
+--- status 3 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -3152,7 +3152,7 @@ end program S.
 --- out
 
 === calls-171 cc-exit-program-comp: EXIT PROGRAM GIVING a COMP item: RETURN-CODE (HRLHLHPDF907)
---- status 0 dialect MF compiled wrong java yes
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -3170,7 +3170,7 @@ end program S.
 --- out
 +000000300
 === calls-172 cc-compx: GOBACK GIVING an X(4) COMP-X item: RETURN-CODE (HRLHLHPDF907)
---- status 0 dialect MF compiled wrong java yes
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -3222,7 +3222,7 @@ end program S.
 --- out
 +000000300
 === calls-176 cc-by-name: GOBACK GIVING a COMP item, CALL of a name in an item (HRLHLHPDF907)
---- status 0 dialect MF compiled wrong java yes
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -3242,7 +3242,7 @@ end program S.
 --- out
 +000000300
 === calls-177 cc-packed-4: GOBACK GIVING a COMP-3 item of 4 bytes: a MOVE to the system area (HRLHLHPDF907)
---- status 0 dialect MF compiled wrong java yes
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -5117,7 +5117,7 @@ end program B.
 in A
 x
 === calls-355 sg-two-displays: One program gives items of USAGE DISPLAY with other PICTUREs to a CALL without GIVING (HRLHLHPDF804)
---- status 0 dialect MF compiled wrong java yes
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -5138,7 +5138,7 @@ end program S.
 +000001234
 -000000012
 === calls-356 sg-comp5-scaled: A CALL without GIVING gets COMP-5 with decimals: RETURN-CODE has the integer (HRLHLHPDF804)
---- status 0 dialect MF compiled wrong java yes
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -5156,7 +5156,7 @@ end program S.
 --- out
 +000000012
 === calls-357 sg-comp3-scaled: A CALL without GIVING gets COMP-3 with decimals: RETURN-CODE has the integer (HRLHLHPDF804)
---- status 0 dialect MF compiled wrong java yes
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -5455,7 +5455,7 @@ end program S.
 --- out
 +000000000000000007
 === calls-371 sg-p64-comp: A CALL without GIVING gets COMP of 8 bytes without a sign (P64) (HRLHLHPDF804)
---- status 0 dialect MF compiled wrong java yes
+--- status 0 dialect MF compiled yes java yes
 $set p64
 identification division.
 program-id. M.
@@ -5512,7 +5512,7 @@ end program S.
 --- out
 -000000000000000002
 === calls-374 sg-p64-over: A CALL without GIVING gets 8 bytes of COMP-X over 2 ** 63 (P64): the low bits (HRLHLHPDF804)
---- status 0 dialect MF compiled wrong java yes
+--- status 0 dialect MF compiled yes java yes
 $set p64
 identification division.
 program-id. M.
@@ -5531,7 +5531,7 @@ end program S.
 --- out
 -223372036854775803
 === calls-375 sg-p64-scaled-comp-5: A CALL without GIVING gets COMP-5 of 8 bytes with decimals and no sign (P64): the integer (HRLHLHPDF804)
---- status 0 dialect MF compiled wrong java yes
+--- status 0 dialect MF compiled yes java yes
 $set p64
 identification division.
 program-id. M.
@@ -5550,7 +5550,7 @@ end program S.
 --- out
 +100000000000000000
 === calls-376 sg-p64-scaled-comp: A CALL without GIVING gets COMP of 8 bytes with decimals and no sign (P64): the integer (HRLHLHPDF804)
---- status 0 dialect MF compiled wrong java yes
+--- status 0 dialect MF compiled yes java yes
 $set p64
 identification division.
 program-id. M.

@@ -355,7 +355,7 @@ fn machine<'a>(programs: &'a [Program], world: World<'a>) -> Machine<'a> {
     let terminal = terminal.map(|t| -> &mut dyn Terminal { t });
     let mcs = mcs.map(|m| -> &mut dyn cobaltite_mcs::Control { m });
     let loaded = programs.iter().map(|_| None).collect();
-    let current = Frame { program: 0, base: 0, parameters: Vec::new(), returning: None, performs: Vec::new(), then: 0, declarative: None, copies: Vec::new(), object: None, local: 0, saved: KeptFrames::default(), again: None, given_null: Vec::new(), first_returned: None };
+    let current = Frame { program: 0, base: 0, parameters: Vec::new(), returning: None, performs: Vec::new(), then: 0, declarative: None, copies: Vec::new(), object: None, local: 0, saved: KeptFrames::default(), again: None, given_null: Vec::new(), first_returned: None, held: Vec::new() };
     let outcome = Outcome::Succeeded;
     let (memory, callers) = (Default::default(), Vec::new());
     let (started, random) = (None, Cell::new(0));
@@ -452,6 +452,9 @@ struct Frame<'a> {
     /// [MF] With the call convention 1024: where the object reference after RETURNING of the CALL is, which is no item to
     /// give something back to, see `Machine::returned_at`.
     first_returned: Option<Range<usize>>,
+    /// What the subscripts of the item of `returning` were when the CALL was made, less one, if they count then:
+    /// `cobaltite_ir::holds_returning_subscripts`. Else nothing.
+    held: Vec<usize>,
 }
 
 /// Of the last operation which can fail.
@@ -1223,11 +1226,12 @@ impl<'a> Machine<'a> {
             true => Some(NOTHING),
             false => returning,
         };
+        let held = self.held_subscripts(returning)?;
         let performs = match is_called_again {
             false => std::mem::take(&mut self.loaded[id].as_mut().expect("it was loaded").sticky),
             true => Vec::new(),
         };
-        let frame = Frame { program: id, base, parameters, returning, performs, then, declarative: None, copies, object: None, local, saved: KeptFrames::default(), again: None, given_null: std::mem::take(&mut self.pending_nulls), first_returned: self.pending_returned.take() };
+        let frame = Frame { program: id, base, parameters, returning, performs, then, declarative: None, copies, object: None, local, saved: KeptFrames::default(), again: None, given_null: std::mem::take(&mut self.pending_nulls), first_returned: self.pending_returned.take(), held };
         self.callers.push(std::mem::replace(&mut self.current, frame));
         self.tell_addresses()?;
         Ok(start)
@@ -1438,23 +1442,27 @@ impl<'a> Machine<'a> {
             let sticky = left.performs.into_iter().filter(|p| p.debugs.is_none()).collect();
             self.loaded[left.program].as_mut().expect("it was called").sticky = sticky;
         }
-        if let Some(Returning::Item(to)) = left.returning {
-            let range = self.range(to)?;
-            self.unknown.knows(range);
+        // Where the item of the CALL is now, with the subscripts of before it if those count (`holds_returning_subscripts`).
+        let gives_to = match left.returning {
+            Some(Returning::Item(to)) => Some(self.range_at(to, &left.held)?),
+            _ => None,
+        };
+        if let Some(range) = &gives_to {
+            self.unknown.knows(range.clone());
         }
         match left.returning {
             // The bytes of the system area, as the item is described as what is given.
             Some(Returning::Item(to)) if is_area => {
-                let range = self.range(to)?;
+                let range = gives_to.expect("an item has a place");
                 self.memory[range].copy_from_slice(&given);
             }
             Some(Returning::Item(to)) if cobaltite_ir::returns_bytes(program.rules.by_value, &to.kind) => {
-                let range = self.range(to)?;
+                let range = gives_to.expect("an item has a place");
                 let operand = Operand::Item(from.clone());
                 move_to(&Kind::Text, &mut self.memory[range], Source::Item(&Kind::Text, &given)).map_err(|f| not_valid(f, &operand, &given))?;
             }
             Some(Returning::Item(to)) => {
-                let range = self.range(to)?;
+                let range = gives_to.expect("an item has a place");
                 let operand = Operand::Item(from.clone());
                 // [MF] COMP without a value: CALL RETURNING into a binary item (HRCDRHCDIR1Z).
                 self.comp_fits(to, &range, Source::Item(&from.kind, &given))?;
@@ -1645,7 +1653,7 @@ impl<'a> Machine<'a> {
                     let around = self.callers.iter().rev().find(|f| f.program == program);
                     let (parameters, given_null) = around.map_or((Vec::new(), Vec::new()), |f| (f.parameters.clone(), f.given_null.clone()));
                     let local = self.local_of(program);
-                    let frame = Frame { program, base, parameters, returning: None, performs: Vec::new(), then, declarative: Some(last), copies: Vec::new(), object: None, local, saved: KeptFrames::default(), again: None, given_null, first_returned: None };
+                    let frame = Frame { program, base, parameters, returning: None, performs: Vec::new(), then, declarative: Some(last), copies: Vec::new(), object: None, local, saved: KeptFrames::default(), again: None, given_null, first_returned: None, held: Vec::new() };
                     self.callers.push(std::mem::replace(&mut self.current, frame));
                     first
                 }
@@ -2160,6 +2168,18 @@ impl<'a> Machine<'a> {
         }
         self.memory.found(self.callers.len(), place, start, &(address..address + size), || memory::owner(self.programs, self.current.program, place));
         Ok(address..address + size)
+    }
+
+    /// What the subscripts of the item after RETURNING of a CALL are now, less one, for `range_at` when the program has come back; nothing
+    /// where they are evaluated only then.
+    fn held_subscripts(&self, returning: Option<&Returning>) -> Result1<Vec<usize>> {
+        match returning {
+            Some(Returning::Item(to)) if cobaltite_ir::holds_returning_subscripts(self.rules()) => {
+                let occurrence = |s: &cobaltite_ir::Subscript| statements::occurrence(self.evaluate(&s.value)?.to_integer(), s.max, &to.name).map_err(Problem::Text);
+                to.subscripts.iter().map(occurrence).collect()
+            }
+            _ => Ok(Vec::new()),
+        }
     }
 
     /// Where in its area a place starts, and how many bytes it has.

@@ -1958,11 +1958,43 @@ fn a_mismatch_with_a_prototype_is_not_compiled_uca030_hrlhlhdpf602() {
     fs::remove_dir_all(&work).unwrap();
 }
 
-/// HRLHLHPDF804: after a CALL without GIVING, RETURN-CODE gets what the program gives back. Of characters, a part of an item or a whole one, a
-/// pointer and ADDRESS OF an item, a compiled program does not do this yet: it ends there with a message and no wrong number.
-/// With GIVING of the CALL, or where the program gives back a number, it runs.
+/// The examples of docs/using/returning.md, the same in the three languages, show what its tables have: the subscript of the item after
+/// RETURNING counts before the CALL (ANSI X3.23-1985, IV-18), and RETURN-CODE gets the number given back (HRLHLHPDF804).
 #[test]
-fn characters_given_back_to_return_code_stop_a_compiled_program_hrlhlhpdf804() {
+fn examples_of_the_guide_on_values_given_back_hrlhlhpdf804() {
+    let pages = [include_str!("../../../docs/using/returning.md"), include_str!("../../../docs/zh/using/returning.md"), include_str!("../../../docs/ja/using/returning.md")];
+    // Each source, and what the first row of the table after it shows.
+    let examples = |page: &str| -> Vec<(String, String)> {
+        let page = page.replace('\r', "");
+        let blocks: Vec<&str> = page.split("```").collect();
+        (1..blocks.len()).step_by(2).map(|i| (blocks[i].strip_prefix("cobol\n").unwrap().to_string(), blocks[i + 1].split("| --- | --- |\n").nth(1).unwrap().split('`').find(|t| t.contains('+')).unwrap().to_string())).collect()
+    };
+    let all = examples(pages[0]);
+    assert!(all.len() == 2 && all == examples(pages[1]) && all == examples(pages[2]), "{all:?}");
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("returning-guide-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    for (i, (source, expected)) in all.iter().enumerate() {
+        let (file, program) = (work.join(format!("e{i}.cbl")), work.join(format!("e{i}")));
+        fs::write(&file, source).unwrap();
+        let ran = cobaltite().args(["run", "--dialect", "MF"]).arg(&file).output().unwrap();
+        let made = cobaltite().arg("compile").args(options).args(["--dialect", "MF"]).arg(&file).arg("-o").arg(&program).output().unwrap();
+        assert!(made.status.success(), "{}", shown(&made));
+        for o in [&ran, &Command::new(&program).output().unwrap()] {
+            assert_eq!((o.status.code(), &*String::from_utf8_lossy(&o.stdout)), (Some(0), format!("{expected}\n").as_str()), "{}", shown(o));
+        }
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// HRLHLHPDF804: after a CALL without GIVING, RETURN-CODE gets what the program gives back as by a MOVE. Characters which are no number, those
+/// of a pointer or an address too, end the run with error 163, in `cobaltite run` and in a compiled program with the same words. With GIVING
+/// of the CALL they are only copied. The numbers are in `compile/giving-moved-mf.cbl`.
+#[test]
+fn characters_given_back_to_return_code_need_a_number_hrlhlhpdf804() {
     let options = match native::options() {
         Ok(o) => o,
         Err(why) => return eprintln!("Skipped: {why}."),
@@ -1972,34 +2004,42 @@ fn characters_given_back_to_return_code_stop_a_compiled_program_hrlhlhpdf804() {
     let source = |call: &str, statement: &str| {
         let lines = ["IDENTIFICATION DIVISION.", "PROGRAM-ID. M.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "01 R PIC X(4).", "01 Q USAGE POINTER.", "PROCEDURE DIVISION.",
             "    DISPLAY \"start\"", &format!("    CALL \"S\" {call}"), "    DISPLAY \"back\"", "    MOVE 0 TO RETURN-CODE", "    STOP RUN.", "END PROGRAM M.",
-            "IDENTIFICATION DIVISION.", "PROGRAM-ID. S.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "01 E PIC X(8) VALUE \"00120000\".", "01 X PIC X(4) VALUE \"0012\".",
-            "01 P USAGE POINTER.", "LINKAGE SECTION.", "01 L PIC X.", "PROCEDURE DIVISION.", "    SET P TO NULL.", &format!("    {statement}."), "END PROGRAM S."];
+            "IDENTIFICATION DIVISION.", "PROGRAM-ID. S.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "01 E PIC X(8) VALUE \"00120A00\".", "01 X PIC X(4) VALUE \"12  \".",
+            "01 Z PIC XXBX VALUE \"12 3\".", "01 P USAGE POINTER.", "PROCEDURE DIVISION.", "    SET P TO NULL.", &format!("    {statement}."), "END PROGRAM S."];
         lines.iter().map(|l| format!("       {l}\n")).collect::<String>()
     };
-    let refused = |name: &str| Some(format!("not supported in a compiled program yet: {name} after GIVING, which S gives back to a CALL without GIVING, as RETURN-CODE (HRLHLHPDF804)"));
+    // The characters of an address are others in each run.
     let cases = [
-        ("", "GOBACK GIVING E(1:4)", refused("E(1:4)")),
-        ("", "EXIT PROGRAM RETURNING E(1:4)", refused("E(1:4)")),
-        ("", "GOBACK GIVING X", refused("X")),
-        ("", "GOBACK GIVING P", refused("P")),
-        ("", "GOBACK GIVING ADDRESS OF X", refused("ADDRESS OF X")),
-        ("GIVING R", "GOBACK GIVING E(1:4)", None),
+        ("", "GOBACK GIVING E(4:4)", Some("E(4:4) does not have a valid number in it, but X\"32304130\" (error 163")),
+        ("", "EXIT PROGRAM RETURNING E(4:4)", Some("E(4:4) does not have a valid number in it, but X\"32304130\" (error 163")),
+        ("", "GOBACK GIVING X", Some("X does not have a valid number in it, but X\"31322020\" (error 163")),
+        ("", "GOBACK GIVING Z", Some("Z does not have a valid number in it, but X\"31322033\" (error 163")),
+        ("", "GOBACK GIVING P", Some("P does not have a valid number in it, but X\"00000000\" (error 163")),
+        ("", "GOBACK GIVING ADDRESS OF X", Some("ADDRESS OF X does not have a valid number in it, but X\"")),
+        ("GIVING R", "GOBACK GIVING E(4:4)", None),
         ("GIVING Q", "GOBACK GIVING P", None),
-        ("", "GOBACK GIVING 7", None),
         // Only what is given back in this run counts.
-        ("", "IF P = NULL GOBACK GIVING 7 ELSE GOBACK GIVING E(1:4) END-IF", None),
+        ("", "IF P = NULL GOBACK GIVING 7 ELSE GOBACK GIVING E(4:4) END-IF", None),
     ];
-    for (i, (call, statement, expected)) in cases.iter().enumerate() {
+    let mut sources: Vec<_> = cases.iter().map(|(call, statement, expected)| (source(call, statement), *statement, *expected)).collect();
+    // An object reference is no number either (calls-377).
+    let object = "      $SET OOCTRL(+P)\n".to_string() + &source("", "GOBACK GIVING P").replace("01 P USAGE POINTER.", "01 P OBJECT REFERENCE.");
+    sources.push((object, "GOBACK GIVING P, an object reference", Some("P does not have a valid number in it, but X\"00000000\" (error 163")));
+    for (i, (text, statement, expected)) in sources.iter().enumerate() {
         let (file, program) = (work.join(format!("g{i}.cbl")), work.join(format!("g{i}")));
-        fs::write(&file, source(call, statement)).unwrap();
+        fs::write(&file, text).unwrap();
         let o = cobaltite().arg("compile").args(options).args(["--dialect", "MF"]).arg(&file).arg("-o").arg(&program).output().unwrap();
         assert!(o.status.success(), "{statement}: {}", shown(&o));
-        let text = shown(&Command::new(&program).stdin(Stdio::null()).output().unwrap());
-        assert!(text.contains("start"), "{statement}: {text}");
-        match expected {
-            Some(refusal) => assert!(text.contains(refusal.as_str()) && !text.contains("back\n"), "{statement}: {text}"),
-            None => assert!(text.contains("back") && !text.contains("not supported"), "{statement}: {text}"),
+        let compiled = Command::new(&program).stdin(Stdio::null()).output().unwrap();
+        let run = cobaltite().args(["run", "--dialect", "MF"]).arg(&file).stdin(Stdio::null()).output().unwrap();
+        for (way, o) in [("run", &run), ("compiled", &compiled)] {
+            let (text, out) = (shown(o), String::from_utf8_lossy(&o.stdout));
+            match expected {
+                Some(message) => assert!(out == "start\n" && !o.status.success() && text.contains(message), "{way}: {statement}: {text}"),
+                None => assert!(out == "start\nback\n" && o.status.success(), "{way}: {statement}: {text}"),
+            }
         }
+        assert_eq!(run.status.code(), compiled.status.code(), "{statement}");
     }
     fs::remove_dir_all(&work).unwrap();
 }

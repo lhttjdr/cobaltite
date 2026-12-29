@@ -1,0 +1,82 @@
+# `CALL` が返す値が違うとき（`RETURNING`、`GIVING`）
+
+Micro Focus の方言のプログラムで、`CALL ... RETURNING` や `CALL ... GIVING` の後、または `RETURN-CODE` の結果が、以前の Cobaltite と違うときに知っておくことです。
+
+関連：[規則とその根拠](../dialects/compatibility/execution.md) · [実行の状態](status.md) · [文書の目次](../README.md#文書の目次)
+
+<a id="the-subscript-of-the-item-changes-in-the-called-program"></a>
+## 呼び出したプログラムが項目の添字を変えるとき
+
+**値は、`CALL` の前に添字が指していた要素に入ります。** 添字は文の最初の段階で 1 回だけ評価されます（ANSI X3.23-1985 の 4.3.8、IV-18 ページ）。以前は、`cobaltite run` とコンパイルしたプログラムは、プログラムが戻ったときに添字が指す要素を使いました。添字が `GLOBAL` か `EXTERNAL` の項目のときは、Java も同じでした。
+
+- 影響を受けるもの：Micro Focus で、呼び出したプログラムが `I` を変える `RETURNING T(I)` と `GIVING T(I)`。`I` は引数、`GLOBAL` の項目、`EXTERNAL` の項目のどれかです。
+- `CALL` の前に `I` が 0 のように範囲の外にあり、呼び出したプログラムが正しい値を入れる場合、`run` とコンパイルしたプログラムは今は `CALL` で終わります：`a subscript of T is 0, and has to be from 1 to 3`。することは同じです。
+- 影響を受けないもの：呼び出したプログラムがアドレスを設定する `LINKAGE SECTION` の項目。
+  - 呼び出したプログラムが `GOBACK GIVING`、`EXIT PROGRAM GIVING`、`RETURN-CODE` で値を返す場合：値は `CALL` の後に項目がある場所に入ります。
+  - 呼び出したプログラムの見出しに `RETURNING` がある場合：見出しの項目は、`CALL` のときに項目が持つ記憶域そのものなので（HRLHLHDPF602）、値はそこに残ります。`CALL` のときにアドレスがなければ、実行はそこで終わります：`L is used, but it has no address`。
+- 逆の影響を受けるもの：IBM と GnuCOBOL のコンパイルしたプログラムで、`CALL` に[入力の記述](input/README.md)だけが答え、`calls.sets` が添字を設定するもの。値は今は `run` と同じく、`CALL` の後に添字が指す要素に入ります。以前は `CALL` の前の要素に入りました。
+- 影響を受けないもの：IBM。値は `CALL` の後に `MOVE` の規則で、そのとき添字が指す要素に入ります（Enterprise COBOL 6.4 Language Reference の 323 ページと 401 ページ）。GnuCOBOL の方言も、cobc 3.2 が同じ動作をするので、影響を受けません。
+
+```cobol
+       PROGRAM-ID. MAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 G.
+          05 T PIC S9(9) COMP-5 OCCURS 3.
+       01 I PIC 9 VALUE 2.
+       PROCEDURE DIVISION.
+           MOVE 2 TO T(2).
+           MOVE 3 TO T(3).
+           CALL "NEXTONE" USING I RETURNING T(I).
+           DISPLAY "T(2) " T(2) ", T(3) " T(3).
+           STOP RUN.
+       END PROGRAM MAIN.
+       PROGRAM-ID. NEXTONE.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 N PIC 9.
+       PROCEDURE DIVISION USING N.
+           ADD 1 TO N.
+           GOBACK RETURNING 7.
+       END PROGRAM NEXTONE.
+```
+
+| 結果 | 表示 |
+| --- | --- |
+| 今 | `T(2) +0000000007, T(3) +0000000003` |
+| 以前、`run` とコンパイルしたプログラム | `T(2) +0000000002, T(3) +0000000007` |
+
+**すること：** 新しい添字の要素に入れたいときは、添字のない項目に返し、`CALL` の後に `MOVE` を書きます。`RETURNING R` と `MOVE R TO T(I)` です。こうすると、どのコンパイラでも同じ結果になります。
+
+<a id="return-code-in-a-compiled-micro-focus-program"></a>
+## コンパイルした Micro Focus のプログラムの `RETURN-CODE`
+
+**`GIVING` のない `CALL` の後、`RETURN-CODE` は、用途が何であっても、プログラムが返した数値です**（HRLHLHPDF804）。`run`、コンパイルしたプログラム、Java は同じ動作をします。以前は、コンパイルしたプログラムは項目のバイトを `COMP-5` として読み、文字やアドレスのときはメッセージを出して終わりました。
+
+- 影響を受けるもの：`cobaltite compile` で作ったプログラムで、呼び出したプログラムが、`COMP-5` でない項目か、小数部のある `COMP-5` の項目を `GOBACK GIVING` や `EXIT PROGRAM GIVING` で返すもの。
+- 影響を受けないもの：小数部のない `COMP-5`、整数、`RETURN-CODE`、`GIVING` のある `CALL`。
+- 数字でない文字やアドレスは、実行をエラー 163 で終わらせます。
+
+```cobol
+       PROGRAM-ID. COUNTER.
+       PROCEDURE DIVISION.
+           CALL "COUNTALL".
+           DISPLAY RETURN-CODE.
+           MOVE 0 TO RETURN-CODE.
+           STOP RUN.
+       END PROGRAM COUNTER.
+       PROGRAM-ID. COUNTALL.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 N PIC S9(9) COMP VALUE 300.
+       PROCEDURE DIVISION.
+           GOBACK RETURNING N.
+       END PROGRAM COUNTALL.
+```
+
+| 結果 | 表示 |
+| --- | --- |
+| 今 | `+000000300` |
+| 以前、コンパイルしたプログラム | `+738263040` |
+
+**すること：** 何もありません。ただし、間違った数値に合わせた処理がプログラムやスクリプトにあれば、それを取り除いてください。

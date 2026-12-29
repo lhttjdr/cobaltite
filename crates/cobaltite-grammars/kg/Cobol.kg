@@ -6492,7 +6492,7 @@ def returningPhrase =
     # is neither an identifier nor an integer (HRLHLHPDF907); cobc 3.2 takes them all (measured 2026-12-29).
     ( %except(MF) (%at (ADDRESS (%not OF))) addressOf
     | (%not (ADDRESS (%not OF))) addressOf
-    | %only(MF) hexadecimal      # [MF] H"nn" is a numeric literal, an integer (HRLHLHCLANU014F002)
+    | %only(MF GC) hexadecimal      # [MF] H"nn" is a numeric literal, an integer (HRLHLHCLANU014F002); cobc 3.2 takes it (measured 2026-12-29)
     | %only(MF ACU GC) identifier
     | %only(MF GC) zero
     | integer
@@ -6545,7 +6545,7 @@ def gobackStatement = %except(TANDEM MF<5 ISO<2002 ICONOSVS ICONVSC2 ICONMF)
           # HRLHLHPDF912IMG of 5.0 to 11.0 does not.
           ( ( %except(ACU MF<20) (%at (ADDRESS (%not OF))) addressOf
             | %except(ACU) (%not (ADDRESS (%not OF))) addressOf
-            | %only(MF) hexadecimal      # [MF] H"nn" is a numeric literal, as in returningPhrase (HRLHLHCLANU014F002)
+            | %only(MF GC) hexadecimal      # [MF] H"nn" is a numeric literal, as in returningPhrase (HRLHLHCLANU014F002); cobc 3.2 takes it (measured 2026-12-29)
             | identifier
             | %except(ACU) zero      # [MF] as in returningPhrase
             | integer
@@ -7860,7 +7860,7 @@ def stopStatement =
         # HRLHLHPDFC06), or ZERO, as in returningPhrase; cobc 3.2 takes every literal (measured 2026-12-29).
         ( %except(MF) (%at (ADDRESS (%not OF))) addressOf
         | (%not (ADDRESS (%not OF))) addressOf
-        | %only(MF) hexadecimal      # [MF] H"nn" is a numeric literal, as in returningPhrase (HRLHLHCLANU014F002)
+        | %only(MF GC) hexadecimal      # [MF] H"nn" is a numeric literal, as in returningPhrase (HRLHLHCLANU014F002); cobc 3.2 takes it (measured 2026-12-29)
         | identifier
         | %only(MF GC) zero
         | integer [%except(GC) SIZE [IS] integer]      # cobc 3.2 has no SIZE (measured 2026-12-29)

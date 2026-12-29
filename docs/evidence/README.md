@@ -1936,6 +1936,25 @@ No family of routines gives a value back for the item after `RETURNING` or `GIVI
   - Bing: no hits, or none about DL/I.
   - No answer: Google (CAPTCHA, 429), DuckDuckGo (challenge), the Wayback Machine (offline).
 
+<a id="subscript-of-returning"></a>
+
+## When a subscript of the item after RETURNING of a CALL is evaluated
+
+`CALL "S" USING I GIVING T(I)`, where S changes I: before S runs for Micro Focus, when S has come back for IBM and GnuCOBOL.
+
+- ANSI X3.23-1985, 4.3.8, Uniqueness of Reference, page IV-18: "Unless otherwise specified by the rules for a statement, any subscripting and reference modification are evaluated only once as the first operation of the execution of that statement."
+- ISO drafts, "Item identification" (FCD 2001, 14.7.3; CD 2009 and FCD 2010, 14.6.4): "the identifiers within a statement are evaluated in left to right order as the first operation of the execution of that statement", unless otherwise specified.
+- IBM specifies otherwise for this item:
+  - The general rule is "as the first step in executing that statement", "unless otherwise specified by the rules for a statement": COBOL for OS/390 & VM 2.2 Language Reference, p. 39; Enterprise COBOL 4.2, p. 67, and 6.4, p. 67; COBOL for Linux on x86 1.2, p. 57.
+  - `CALL`, RETURNING phrase: the return value is assigned "using the rules for the SET statement" for an index, pointer or object reference, else "the rules for the MOVE statement are used" (Enterprise COBOL 6.4, p. 323; 4.2, p. 332; COBOL for Linux 1.2, p. 290; also OS/390 & VM 2.2 and 6.5).
+  - `MOVE`: "Any length evaluation, subscripting, or reference-modification associated with a receiving field (identifier-2) is evaluated immediately before the data is moved into that receiving field" (Enterprise COBOL 6.4, p. 401, with the example `MOVE A(B) TO B, C(B)`; VSE/ESA 1.1, p. 273; also OS/390 & VM 2.2, 4.2, 6.5 and Linux 1.2). `SET`: "immediately before that receiving field is acted upon" (6.4, p. 442).
+  - So a number of occurrences which the program changes counts as it is after the `CALL` too. This agrees with the Programming Guide, "Effects of change in ODO object value" (6.4, pp. 78-83): a changed value has an effect on every later reference.
+  - The Programming Guides on `CALL ... RETURNING` (6.4, pp. 571-572; 6.5; 6.2; 4.2, p. 475; OS/390 & VM 2.2; Linux 1.2, p. 479) have only `RETURNING dataname2`, "stored into dataname2": no example has a subscript there.
+- Micro Focus does not repeat the general rule and has no other for `CALL`: "identifier-8 contains the return value" (HRLHLHPDF804). Its page of `MOVE` has the sentence of IBM: "Any subscripting or indexing associated with identifier-2, is evaluated immediately before the data is moved to the respective data item" (HRLHLHPDFA02). It does not decide here, as HRLHLHPDF804 applies the rules of `MOVE` only to `RETURN-CODE` without `GIVING`, and those of `SET` only to `GIVING ADDRESS OF`. It has rules of its own for `READ INTO` (HRLHLHPDFB02), `RETURN INTO` (HRLHLHPDFB05), `INSPECT` (HRLHLHPDF90C), `PERFORM` (HRLHLHPDFB01), `SET` (HRLHLHPDFC03) and `UNSTRING` (HRLHLHPDFC0B). Searched: all pages in `reference/micro-focus/`, English and Japanese, for subscripts and identifiers which are evaluated.
+- GnuCOBOL, cobc 3.2.0, measured with T = 1 2 3, I = 2, S sets I to 3 and RETURN-CODE to 7, `RETURNING T(I)`: 1 2 7.
+- RM/COBOL passes the item as an argument, so it is found before the program runs.
+- The page of ANSI names subscripting and reference modification only. For the address of an item of the `LINKAGE SECTION` which the program changes, none has a rule for Micro Focus where the value comes from the system area. With `RETURNING` in the header of the program the storage of the item is that of the `CALL`: it "is allocated in the activating source unit" (HRLHLHDPF602).
+
 <a id="mf-prototypes"></a>
 ## Micro Focus: call prototypes and program prototypes
 

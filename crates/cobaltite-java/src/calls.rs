@@ -1153,6 +1153,12 @@ impl<'a> Translator<'a> {
         let mut later: Vec<String> = Vec::new();
         let (returned_to, returned) = self.give_returning(id, call, &object)?;
         self.returned_at = returned_to.clone();
+        // The subscripts of another item after RETURNING count as they are here too, before the program can change them.
+        let found = match call.returning {
+            Some(Returning::Item(a)) if self.invoked.is_none() && returned_to.is_none() && cobaltite_ir::holds_returning_subscripts(&self.ir.rules) => Some(Returning::Item(self.held_place(a)?)),
+            _ => None,
+        };
+        let returning = found.as_ref().or(call.returning);
         for (a, passing, p) in &passed {
             if is_based(p) {
                 continue;
@@ -1312,7 +1318,7 @@ impl<'a> Translator<'a> {
             }
             let kind_of_area = if gives { format!("{object}.areaKind") } else { format!("\"{comp_5}\"") };
             // GIVING of the CALL names an item of that type and usage (HRLHLHPDF804).
-            if let Some(Returning::Item(a)) = call.returning {
+            if let Some(Returning::Item(a)) = returning {
                 let wanted = area_kind(&a.kind, little);
                 if kinds.len() > 1 || kinds[0] != wanted {
                     // The message names what was given back, RETURN-CODE or the item after GIVING, as the
@@ -1342,7 +1348,7 @@ impl<'a> Translator<'a> {
                 }
             }
             let area = area_code;
-            let value = match call.returning {
+            let value = match returning {
                 // An address, which GIVING ADDRESS OF gave.
                 Some(Returning::Item(a)) if matches!(&*a.kind, Kind::Pointer(_)) => {
                     let address = if size < 8 { format!("({area} & 0xFFFFFFFFL)") } else { area.clone() };
@@ -1394,7 +1400,7 @@ impl<'a> Translator<'a> {
                 self.method.line(code + ";");
             }
         }
-        if let (Some(Returning::Item(a)), Some(p)) = (call.returning, &to.returning) {
+        if let (Some(Returning::Item(a)), Some(p)) = (returning, &to.returning) {
             if p.name.is_some() {
                 let a = returned_to.unwrap_or_else(|| Place { cut: None, ..a.clone() });
                 if !self.is_same_storage(p, &a)? {
@@ -1410,7 +1416,7 @@ impl<'a> Translator<'a> {
                 return self.no(format!("CALL with RETURNING of {name}, which does not set what it returns"));
             }
         }
-        if let (Some(Returning::Item(a)), None, None) = (call.returning, &to.returning, area) {
+        if let (Some(Returning::Item(a)), None, None) = (returning, &to.returning, area) {
             if !is_outer {
                 return self.no(format!("CALL with RETURNING of {name}, which is contained in another program"));
             }

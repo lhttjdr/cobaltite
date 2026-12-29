@@ -209,6 +209,21 @@ pub fn check_returning(rule: ByValue, called: &Program, returning: Option<&Retur
     }
 }
 
+/// Whether the subscripts of the item after RETURNING or GIVING of a CALL count as they are before the program is called, whatever that does
+/// to them: for Micro Focus. "Unless otherwise specified by the rules for a statement, any subscripting and reference modification are
+/// evaluated only once as the first operation of the execution of that statement" (ANSI X3.23-1985, 4.3.8, page IV-18), and HRLHLHPDF804
+/// has no other rule.
+///
+/// IBM has one: the item gets the value by the rules of MOVE or SET (Enterprise COBOL 6.4 Language Reference, page 323), and "any length
+/// evaluation, subscripting, or reference-modification associated with a receiving field is evaluated immediately before the data is moved
+/// into that receiving field" (page 401; page 442 for SET): when the program has come back. cobc 3.2 does so too (measured).
+///
+/// The page of ANSI names nothing else. So all the rest is found when the program has come back, for every dialect: the address of an item
+/// of the LINKAGE SECTION, and what an OCCURS DEPENDING ON leaves out of the item (`cut`) or before it (`slides`).
+pub fn holds_returning_subscripts(rules: &crate::Rules) -> bool {
+    rules.by_value == ByValue::SystemArea
+}
+
 /// For Micro Focus the item after GIVING or RETURNING of a CALL has to have the type and usage
 /// which the way the program gave back its value implies (HRLHLHPDF804): `given` is the system
 /// area as GIVING of GOBACK or EXIT PROGRAM left it, or the RETURN-CODE, which is COMP-5
