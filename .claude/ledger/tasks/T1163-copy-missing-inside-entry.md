@@ -14,7 +14,7 @@ claims: [design/copy-replace.md, design/cases/copy-left.tsv, crates/cobaltite-se
 progress: 90
 batch: 298
 actual_min: 47
-commits: [b978c23eb, 6af9db355, 07ffd2515, a05e0c86f]
+commits: [b978c23eb, 6af9db355, 07ffd2515, a05e0c86f, 2a5dd1862]
 updated: 2026-12-30 01:42
 ---
 
@@ -32,8 +32,10 @@ updated: 2026-12-30 01:42
 - 2026-12-30 01:05 grammar-engineer: code started from the passed design (07ffd2515).
 - 2026-12-30 01:21 grammar-engineer: code, docs and tests written; rows (copy_left.rs, 93 programs) and guide tests ran in the pool, last two test corrections open. Two places of the design did not hold and are changed in design/copy-replace.md, to be read again: (1) `incomplete` alone cannot take the length away (`05 A PIC X.` before `COPY M.` has it too), so the item has `lacks_clauses`; (2) CPL-025 said that no data flow is claimed, but the graph has never held it back for a missing copybook, and step 3 says the code of the graph is not changed. Related tests are running.
 - 2026-12-30 01:42 grammar-engineer: a05e0c86f committed; precheck all steps ok, golden full 459/459 and 510/510, 0 differ.
+- 2026-12-30 02:19 grammar-engineer: code review 1 corrected in 2a5dd1862: left_in_text takes sentences too; a REPLACE left before a unit in the programs around it is a gap of the unit (it ends with the separately compiled program); IGNOREEXEC and level 88 in the warning; units.md. Rows CPL-033 to 036. Precheck all steps ok, no further changed results.
 
 ## Time
+- 2026-12-30 01:46 → 2026-12-30 02:19 grammar-engineer (correction of review 1, in turns with T0964)
 
 - 2026-12-30 00:49 → 00:59 internal-designer (10 min)
 - 2026-12-30 01:05 → 2026-12-30 01:42 grammar-engineer (37 min)

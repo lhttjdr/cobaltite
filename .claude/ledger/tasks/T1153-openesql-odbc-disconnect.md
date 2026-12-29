@@ -32,6 +32,7 @@ Found by studies/T0739.md, section 8. Check which forms (CURRENT, ALL, a name) t
   2. CLOSE and GET NEXT RESULT SET after DISCONNECT and CONNECT RESET, with ANSI92ENTRY and without: ODD-034 with its test.
   3. PostgreSQL 82/82, Java sql 497/497, manual_pages 3/3; design_cases red only by PHV-405 and PHV-407 of the base.
   4. Affected: nothing beyond the first commit; CLOSE after CONNECT RESET is refused again as on main. DESCRIBE CURSOR goes on.
+- 2026-12-30 02:20 procobol-engineer: 2252d1dd4, ODD-012 and ODD-022 say what is only read.
 
 ## Time
 - 2026-12-30 01:03 → 01:19 procobol-engineer

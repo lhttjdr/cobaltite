@@ -2,7 +2,7 @@
 id: T1009
 title: Micro Focus - CBL_ALLOC_MEM and CBL_FREE_MEM
 short: MF：内存分配库例程
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 4
@@ -11,12 +11,12 @@ worktree: ../koopa-rs-t1009-alloc-mem
 branch: t1009-alloc-mem
 depends: [T0988]
 claims: [library routines of cobaltite-interp, native, Java]
-progress: 90
+progress: 95
 batch: 297
-actual_min: 70
+actual_min: 199
 started: 2026-12-29 22:15
 commits: [fe4fc3049, 507ad680f]
-updated: 2026-12-30 01:19
+updated: 2026-12-30 02:20
 ---
 
 ## Brief
@@ -46,6 +46,7 @@ HRLHLHEXAM04 (EXIT PROGRAM RETURNING a pointer) needs CBL_ALLOC_MEM, which run a
 - 2026-12-29 23:46 runtime-engineer: design corrected for review 6, docs only. Who makes the third check (table), copies BY CONTENT in Java, row 146; the sentences about existing code read again at their places. Found by that: answers of `[[calls]]`, known only in the run, must keep the check also for a literal (row 150); the byte of the end belongs to what the accessor gives; UCA077 before UCA076; limits of LINKAGE in Java. Rows 149, 150 new. `design-review7.patch`.
 - 2026-12-29 23:51 runtime-engineer: design corrected for review 7, docs only. Undefined bytes in 137, 139, 147, 149, 150 come from UCA052 or UCA059, which Java makes too; 131 and 132 need STICKY-LINKAGE in the suite (a suite is a called program in Java); 139 was not possible in any way (`cobaltite test` takes no --input). End of a name as the code has it, rows 151, 152. `design-review8.patch`.
 - 2026-12-30 01:19 implementer (loop 2), since 00:43: first compile check clean. First run of the rows: run and compiled 10 of 265 cases different, Java 160; corrected in the code: what gets a value (`SET` of a pointer, `ALLOCATE`, `ACCEPT`) need not be known before and is known after; `INITIALIZE` leaves unknown `FILLER` unknown (run, compiled); Java: counter of `PERFORM TIMES`, copies among the numbers BY VALUE, a pointer given back by a program whose parameter is a `Cobol.Area`, `CobolLibrary` also for programs with files and for unit tests. Wrong cases corrected: MLM-007, 008, 012, 021, 025, 047, 081, 137, 164, 165. Tests added: MLM-075, 119, 134, 135, 136 named, the guide example HELD, EMPTIED. progress 90; the tests of tests-for.py run now.
+- 2026-12-30 02:20 implementer (loop 2): done, state review. Found by the tests of tests-for.py and corrected: Java programs with files did not get `CobolLibrary` (javac failed); a test gave `malloc` a signed item. An earlier run of mine filled the quota of /tmp for a moment (01:21), other tasks can have lost output then.
 
 ## Time
 
@@ -57,7 +58,8 @@ HRLHLHEXAM04 (EXIT PROGRAM RETURNING a pointer) needs CBL_ALLOC_MEM, which run a
 - 2026-12-29 23:33 → 2026-12-29 23:39 runtime-engineer (6 min, design for review 5)
 - 2026-12-29 23:43 → 2026-12-29 23:46 runtime-engineer (3 min, design for review 6)
 - 2026-12-29 23:49 → 2026-12-29 23:51 runtime-engineer (2 min, design for review 7)
-- 2026-12-29 23:59 → (open) implementer (loop 2)
+- 2026-12-29 23:59 → 2026-12-30 00:31 implementer (loop 2, first author, 32 min; the end is the time of the last file it wrote)
+- 2026-12-30 00:43 → 2026-12-30 02:20 implementer (loop 2, second author; 97 min, of it more than half waiting for the pool)
 
 ## Result
 
@@ -74,6 +76,14 @@ Step 2 (code, not built): design/mf-library-memory.md has the parts. New: crates
 - MLM-063 cannot be reached: MFU_GET_FILE is refused.
 - ALLOCATE without INITIALIZED stays with zeros (line in found.md): it would change programs which run today.
 - The states `ok` in the table are what the tests are to show; none of them ran.
+
+Loop 2 (code): `~/.cobaltite/patches/batch297/t1009/code-loop2.patch`, `design-loop2.patch`, both on 507ad680f, not committed; the worktree has the same.
+
+- Tests, all in the pool: rows of the task (265 cases, run and compiled, Java) green; runtime, rules, semantics; the named suites of cli, interp, Java, graph, ir, parser; three_ways for the named programs; `results_of_run`: 41838 programs, 0 changed; `statements_of_pro_cobol` against Oracle. After corrections only what was red ran again. Not run: the whole workspace, golden, NIST.
+- Rows: each has a test but MLM-002 and 051, which wait for T1017. MLM-104 is tested in run only.
+- Design changed beside the columns: expected of MLM-081 (Java refuses EBCDIC data) with a line in "Known limits"; MLM-130 without the note on the old result; editions of two sources (MLM-080, 133). To be looked at in the review.
+- Also changed, not named by the design: `INITIALIZE` leaves unknown `FILLER` unknown, and `SET` of a pointer and `ACCEPT` make their item known, also for a parameter with `rest = "unknown"` (docs/using/other-results.md, program EMPTIED).
+- three_ways: three lines in not_yet.tsv (refused by run too), two in differences.tsv (position of UCA053 at STOP RUN, cause known before).
 
 ## For the implementer
 

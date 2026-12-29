@@ -348,3 +348,9 @@ time	task	verb	gate	who	what	back to
 2026-12-30 02:11	T0966	pass	code	ab9b595b79d78229a	patch of 02:10	
 2026-12-30 02:11	T0886	return	unit	aaaafc39e35f158cb	dialect_questions: own questions for a dialect in taking.rs and calls.rs	code
 2026-12-30 02:12	T0966	submit	unit	ac6940401f71b0696	user_function_cases 21/21, prototypes 43/44, three_ways 0 differ	
+2026-12-30 02:20	T0739	submit	code	a08799a9bd39987c5	slice C: 81fcab8a3, caac30234	
+2026-12-30 02:20	T1009	submit	code	ae11c621a23555bd5	code-loop2.patch, design-loop2.patch on 507ad680f	
+2026-12-30 02:21	T0739	return	code	a89bcbcb11ea39f5d	an answer -19516 leaves the cursor open	
+2026-12-30 02:22	T0886	submit	code	afde0684d071ea0c8	patches of 02:22: questions for the dialect are rules	
+2026-12-30 02:23	T0886	pass	code	a9309021332d35963	patches of 02:22	
+2026-12-30 02:23	T0886	submit	unit	afde0684d071ea0c8	t12, t13: dialect questions are rules	
