@@ -790,6 +790,10 @@ pub mod tokens {
             if e < 0 {
                 break;
             }
+            // The next character may have the same place, as those of `put_around`: it is no part of the cut.
+            if e == 0 && ranges.last().is_some_and(|l: &Range| l.end == range.start) {
+                break;
+            }
             let length = range.len();
             // A cut which starts where this range ends starts in the next one. Java Koopa (Tokens.subtoken)
             // took the place after this range instead, which is that of the next one only where the two are
@@ -822,8 +826,8 @@ pub mod tokens {
     }
 
     /// The token without the characters at `left_out`, in their order: the ranges of the rest tell where they
-    /// were. Some character has to be left.
-    pub fn without(token: &TokenRef, left_out: &[usize]) -> TokenRef {
+    /// were. `None` if none is left: there is no token without a place.
+    pub fn without(token: &TokenRef, left_out: &[usize]) -> Option<TokenRef> {
         let mut parts = Vec::new();
         let mut from = 0;
         for &i in left_out.iter().chain([&token.len()]) {
@@ -832,9 +836,12 @@ pub mod tokens {
             }
             from = i + 1;
         }
+        if parts.is_empty() {
+            return None;
+        }
         let text: String = parts.iter().map(|p| p.text()).collect();
         let ranges: Vec<Range> = parts.iter().flat_map(|p| p.ranges().iter().cloned()).collect();
-        Token::from_parts(text, Ranges::from_vec(ranges), token.tags(), token.replaced().cloned())
+        Some(Token::from_parts(text, Ranges::from_vec(ranges), token.tags(), token.replaced().cloned()))
     }
 
     /// The line with each tab padded with spaces to the next stop, every `every` columns from the
@@ -923,6 +930,15 @@ pub mod tokens {
             was_space = false;
         }
         Token::from_parts(text, Ranges::from_vec(ranges), line.tags(), line.replaced().cloned())
+    }
+
+    /// The token with `before` and `after` put around its text, as COPY PREFIXING and SUFFIXING do with a name
+    /// (HRLHLHCOMP02): each of their characters has the place of the first or last character of the token, so that every
+    /// part of the text has a place wherever it is cut.
+    pub fn put_around(token: &TokenRef, before: &str, after: &str) -> TokenRef {
+        let at = |place: &Position, text: &str| vec![Range::new(place.clone(), place.clone()); text.chars().count()];
+        let ranges = [at(token.start(), before), token.ranges().to_vec(), at(token.end(), after)].concat();
+        Token::from_parts(format!("{before}{}{after}", token.text()), Ranges::from_vec(ranges), token.tags(), token.replaced().cloned())
     }
 
     pub fn split(token: &TokenRef, cut: usize) -> (Option<TokenRef>, Option<TokenRef>) {
@@ -1351,6 +1367,43 @@ mod tests {
         assert_eq!((c.start().linenumber, c.start().position_in_line), (2, 5));
         let bc = tokens::subtoken(&joined, 1, 3);
         assert_eq!((bc.start().linenumber, bc.start().position_in_line, bc.end().linenumber, bc.end().position_in_line), (1, 2, 2, 5));
+    }
+
+    /// The characters which are left keep their places, and there is no token when none is left, as of a line with
+    /// only the x"00" which NULL-ESCAPE leaves out (GUID-4B78F3D5).
+    #[test]
+    fn without_characters_guid_4b78f3d5() {
+        let pos = |i| Position::new(None, i - 1, 1, i);
+        let line = Token::new("\0A\0B", pos(1), pos(4), &[]);
+        let left = tokens::without(&line, &[0, 2]).unwrap();
+        let places: Vec<i32> = (0..2).map(|i| tokens::subtoken(&left, i, i + 1).start().position_in_line).collect();
+        assert_eq!((left.text(), places), ("AB", vec![2, 4]));
+        assert_eq!(tokens::without(&line, &[]).unwrap().text(), line.text());
+        assert!(tokens::without(&Token::new("\0", pos(1), pos(1), &[]), &[0]).is_none());
+        assert!(tokens::without(&line, &[0, 1, 2, 3]).is_none());
+    }
+
+    /// A text with words put before and after it: its characters keep their places, wherever it is cut and also after it was
+    /// joined with others; those of the words have the place of its first and of its last character.
+    #[test]
+    fn put_around_keeps_the_places_hrlhlhcomp02() {
+        let pos = |i| Position::new(None, i - 1, 1, i);
+        let name = tokens::put_around(&Token::new("AB", pos(4), pos(5), &[]), "LONG", "XY");
+        let place = |t: &TokenRef| (t.start().position_in_line, t.end().position_in_line);
+        assert_eq!((name.text(), place(&name)), ("LONGABXY", (4, 5)));
+        let whole = tokens::join(&[Token::new("CD", pos(8), pos(9), &[]), name.clone()], &[]);
+        for (token, from) in [(&name, 0), (&whole, 2)] {
+            for (i, column) in [4, 4, 4, 4, 4, 5, 5, 5].into_iter().enumerate() {
+                assert_eq!(place(&tokens::subtoken(token, from + i, from + i + 1)), (column, column), "{i}");
+                assert_eq!(place(&tokens::subtoken_from(token, from + i)), (column, 5), "{i}");
+                assert_eq!(place(&tokens::subtoken(token, from, from + i + 1)), (4, column), "{i}");
+            }
+        }
+        assert_eq!(place(&tokens::subtoken(&whole, 1, 2)).0, 9);
+        // Around a text of several places, as a name continued on the next line.
+        let two = tokens::join(&[Token::new("A", pos(4), pos(4), &[]), Token::new("B", pos(20), pos(20), &[])], &[]);
+        let name = tokens::put_around(&two, "P", "");
+        assert_eq!((0..3).map(|i| place(&tokens::subtoken(&name, i, i + 1)).0).collect::<Vec<_>>(), [4, 4, 20]);
     }
 
     /// CONVSPACE (HRCDRHCDIR26): a double-byte space of a DBCS code becomes two single-byte spaces, x"2020"

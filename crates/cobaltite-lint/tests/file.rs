@@ -11,7 +11,8 @@ const HEAD: &str = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISI
 /// `lint.file.status-unchecked`: ISO/IEC FCD 1989:2001 (COBOL 2002), 9.1.13 and 12.3.4.7: the
 /// I-O status is set by CLOSE, DELETE, OPEN, READ, REWRITE, START, UNLOCK and WRITE, and FILE
 /// STATUS has it. A reachable test of the status before the next input-output on the file is
-/// enough, also inside a paragraph which a PERFORM runs; AT END is not a test; a file without
+/// enough, also inside a paragraph which a PERFORM runs; AT END is not a test; a MOVE to an
+/// item which a condition tests is one; a file without
 /// FILE STATUS is not reported; nor is a statement which only names a record.
 #[test]
 fn status_unchecked() {
@@ -31,9 +32,13 @@ fn status_unchecked() {
     // A test only counts when control reaches it before the next input-output of the file.
     assert_eq!(ours("    OPEN INPUT F.\n    READ F INTO WS-A AT END DISPLAY 'E' END-READ.\n    STOP RUN.\n"), [(18, Severity::Warning), (19, Severity::Warning)]);
     assert_eq!(ours("    OPEN INPUT F.\n    IF WS-FS NOT = '00' DISPLAY 'E' END-IF.\n    READ F INTO WS-A AT END DISPLAY 'E' END-READ.\n    STOP RUN.\n"), [(20, Severity::Warning)]);
-    // AT END is not a test of FILE STATUS; MOVE and a test of the moved item are not either.
+    // AT END is not a test of FILE STATUS.
     assert_eq!(ours("    READ F INTO WS-A AT END DISPLAY 'E' END-READ.\n    STOP RUN.\n"), [(18, Severity::Warning)]);
-    assert_eq!(ours("    OPEN INPUT F.\n    MOVE WS-FS TO WS-A.\n    IF WS-A = '00' DISPLAY 'OK' END-IF.\n    STOP RUN.\n"), [(18, Severity::Warning)]);
+    assert_eq!(ours("    OPEN INPUT F.\n    MOVE WS-FS TO WS-A.\n    IF WS-A = '00' DISPLAY 'OK' END-IF.\n    STOP RUN.\n"), []);
+    // A copy counts when a condition tests it, also in a common paragraph; not one which nothing tests, nor a MOVE before.
+    assert_eq!(ours("    OPEN INPUT F.\n    MOVE WS-FS TO WS-A.\n    PERFORM CHECK-P.\n    STOP RUN.\nCHECK-P.\n    IF WS-A NOT = '00' DISPLAY 'E' END-IF.\n"), []);
+    assert_eq!(ours("    OPEN INPUT F.\n    MOVE WS-FS TO WS-A.\n    DISPLAY WS-A.\n    STOP RUN.\n"), [(18, Severity::Warning)]);
+    assert_eq!(ours("    MOVE WS-FS TO WS-A.\n    OPEN INPUT F.\n    IF WS-A = '00' DISPLAY 'OK' END-IF.\n    STOP RUN.\n"), [(19, Severity::Warning)]);
     // MOVE to a record of an FD and DISPLAY of one are not input-output; WRITE of a record is.
     assert_eq!(ours("    MOVE SPACES TO F-REC.\n    DISPLAY F-REC.\n    STOP RUN.\n"), []);
     assert_eq!(ours("    OPEN OUTPUT F.\n    IF WS-FS NOT = '00' DISPLAY 'E' END-IF.\n    WRITE F-REC.\n    STOP RUN.\n"), [(20, Severity::Warning)]);
@@ -63,4 +68,19 @@ fn status_unchecked() {
     assert_eq!(lint(&source).into_iter().filter(|f| f.1 == STATUS_UNCHECKED).count(), 0);
     let source = format!("{HEAD}    OPEN INPUT F.\n    STOP RUN.\n");
     assert_eq!(lint_with(&source, &[(STATUS_UNCHECKED, "off")]).into_iter().filter(|f| f.1 == STATUS_UNCHECKED).count(), 0);
+}
+
+/// FML-068: a test of a part of the status is one (its first character is a class of its own, 9.1.13), and so is one
+/// which follows the PERFORM of the paragraph with the statement. A test of another item is none.
+#[test]
+fn status_checked_by_a_part_and_after_a_perform() {
+    let group = HEAD.replace("01 WS-FS PIC X(2).", "01 WS-FS. 05 FS-1 PIC X. 05 FS-2 PIC X.");
+    assert_eq!(lines(&format!("{group}    OPEN INPUT F.\n    IF FS-1 NOT = '0' DISPLAY 'E' END-IF.\n    STOP RUN.\n"), STATUS_UNCHECKED), [0; 0]);
+    assert_eq!(lines(&format!("{group}    OPEN INPUT F.\n    IF WS-A NOT = '0' DISPLAY 'E' END-IF.\n    STOP RUN.\n"), STATUS_UNCHECKED), [18]);
+    let performed = |test: &str| format!("{HEAD}    PERFORM READ-P.\n    {test}\n    STOP RUN.\nREAD-P.\n    READ F.\n");
+    assert_eq!(lines(&performed("IF WS-FS NOT = '00' DISPLAY 'E' END-IF."), STATUS_UNCHECKED), [0; 0]);
+    assert_eq!(lines(&performed("DISPLAY 'X'."), STATUS_UNCHECKED), [22]);
+    // The condition of the PERFORM is evaluated after each READ.
+    let until = format!("{HEAD}    PERFORM READ-P UNTIL WS-FS NOT = '00'.\n    STOP RUN.\nREAD-P.\n    READ F.\n");
+    assert_eq!(lines(&until, STATUS_UNCHECKED), [0; 0]);
 }

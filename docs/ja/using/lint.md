@@ -58,7 +58,7 @@
 | `DAT008` | `lint.data.subscripts` | warning | check | 必要より添字の少ない表の項目。最初の出現とみなすコンパイラーもある | `check` |
 | `DAT009` | `lint.data.undefined-after-constant` | warning | check | 定数の条件の後の未定義の名前。cobc は警告だけを出す | `check` |
 | `CAL001` | `lint.call.unknown-program` | info | check | 呼ぶプログラムがすべては分からない `CALL` | `check` |
-| `CAL002` | `lint.call.arguments` | warning | check | 分かる範囲で、呼ばれるプログラムのパラメーターに合わないかもしれない引数 | `check` |
+| `CAL002` | `lint.call.arguments` | warning | check | 分かる範囲で、呼ばれるプログラムのパラメーターに合わないかもしれない引数。`EXEC CICS` があり `USING` のないプログラムは報告しない。CICS のトランスレーターが、ソースには見えないパラメーター `DFHEIBLK` と `DFHCOMMAREA` を付けるので、渡した引数は読まれも書かれもするものとして扱う | `check` |
 | `PRT001` | `lint.portability.not-all-compilers` | warning | check | すべてのコンパイラーができるわけではないこと：ある種のデータの転記、比較、計算、受け渡し | `check`、各コンパイラーの規則による |
 | `CIC001` | `lint.cics.commarea` | warning | check | 収まらないかもしれない COMMAREA、コンテナー、`START` のデータ | `check` |
 | `SQL001` | `lint.sql.oracle-ifdef` | info | check | どこでも定義されていない `EXEC ORACLE IFDEF` と `IFNDEF` の記号 | `check` |
@@ -85,7 +85,7 @@
 |---|---|---|---|---|---|
 | `FLW002` | `lint.flow.alter` | warning | ISO | `ALTER` | ANSI X3.23-1985 の廃要素（付録 C）で、ISO/IEC 1989:2002 にはない。GnuCOBOL 3.2 の `config/cobol85.conf`（`alter-statement: obsolete`）と `cobol2002.conf`（`unconformable`） |
 | `FLW003` | `lint.flow.go-to` | off | style | `GO TO` | スタイル |
-| `FLW004` | `lint.flow.fall-through` | info | style | `PERFORM` で実行され、次の段落にも落ちていく段落 | スタイル。`check` の制御フロー解析が見つける |
+| `FLW004` | `lint.flow.fall-through` | info | style | `PERFORM` で実行され、次の段落にも落ちていく段落。一つの `PERFORM` が両方の段落を実行する場合（`THRU`、または指定した節の中の段落）は報告しない | スタイル。`check` の制御フロー解析が見つける |
 | `DAT010` | `lint.data.unreferenced` | info | style | どの文からもほかの項目からも参照されないデータ項目 | スタイル |
 | `SCP001` | `lint.scope.implicit-end` | info | style | `IF`、`EVALUATE`、`READ` など範囲終了符を持つ文が、`END-` ではなく終止符で終わるもの | スタイル。明示範囲終了符は ISO 1989:1985 から |
 | `SQL003` | `lint.sql.no-where` | warning | style | 埋め込み SQL で、自分の `WHERE` がない `UPDATE` か `DELETE`（`WHERE CURRENT OF` はあるものとみなす）で、対象のインライン・ビューにも `WHERE` がない（それが変える行を選ぶ） | スタイル：すべての行を変える |
@@ -100,13 +100,13 @@
 | `STY001` | `lint.style.magic-number` | off | style | 手続き部の 0 と 1 以外の数字定数、および `allowed` にないもの | スタイル |
 | `SIZ001` | `lint.size.nesting` | warning | style | 入れ子が `max-depth` より深い文（`IF`、`EVALUATE`、インラインの `PERFORM`、`SEARCH`） | スタイル |
 | `SIZ002` | `lint.size.paragraph` | warning | style | 行数が `max-lines` より多い段落 | スタイル |
-| `SQL005` | `lint.sql.unchecked` | warning | style | 有効な `WHENEVER SQLERROR`（段落へ移る、実行する、止める）がなく、次の SQL 文までに制御が届く `SQLCODE` か `SQLSTATE` の検査もない埋め込み SQL | スタイル：エラーが扱われない。WHENEVER は Pro*COBOL Programmer's Guide 10.2, 8-15 |
+| `SQL005` | `lint.sql.unchecked` | warning | style | 有効な `WHENEVER SQLERROR`（段落へ移る、実行する、止める）がなく、次の SQL 文までに制御が届く `SQLCODE` か `SQLSTATE` の検査もない埋め込み SQL。`PERFORM` が実行する段落の中、その `PERFORM` の後、その `UNTIL` の検査も数える。プログラムの条件が検査する項目へのそれらの `MOVE` も、それらの条件名（レベル 88）も数える。`WHENEVER` はソースファイルの中でその後のすべての文に効き、次のプログラムにも及ぶ。宣言（`DECLARE`、`VAR`、`INCLUDE`）は報告しない | スタイル：エラーが扱われない。WHENEVER は Pro*COBOL Programmer's Guide 10.2, 8-15 |
 | `FLW005` | `lint.flow.go-to-out-of-range` | warning | MF | 実行中の `PERFORM` の範囲内から範囲外への `GO TO` | スタイル：そのときどの `PERFORM` から戻るかはコンパイラーと設定で違う（HRCDRHCDIR6T、PERFORM-TYPE。docs/dialects/compatibility/README.md） |
 | `CPY001` | `lint.copy.replacing-clash` | warning | style | `COPY ... REPLACING` の結果、プログラムのほかの名前と同じになる名前 | スタイル：二つの名前が同じになる |
 | `SQL006` | `lint.sql.host-length` | warning | Oracle | `SELECT ... INTO` か `FETCH INTO` で受ける VARCHAR2 または CHAR の列の `CHAR_LENGTH` より文字数の少ない文字型ホスト変数 | Pro*COBOL Programmer's Guide 10.2, 4-19（テキストはホスト変数に切られる）。データベースが必要 |
-| `CIC002` | `lint.cics.resp-unchecked` | warning | CICS | 例外条件を返しうる `EXEC CICS` コマンドで、`RESP`、`RESP2`、`NOHANDLE` がなく、プログラムにも `HANDLE CONDITION` も `IGNORE CONDITION` もないもの | CICS/MVS 2.1.2 Application Programmer's Reference（SC33-0512-1、1991）1.5 節 42–44 ページ：`RESP`、`NOHANDLE`、`HANDLE CONDITION` がなければ、ほとんどの条件の標準動作はタスクの異常終了。スタイル：条件が扱われない |
+| `CIC002` | `lint.cics.resp-unchecked` | warning | CICS | 例外条件を返しうる `EXEC CICS` コマンドで、`RESP`、`RESP2`、`NOHANDLE` がなく、プログラムにも `HANDLE CONDITION` も `IGNORE CONDITION` もないもの。`XCTL` と、`TRANSID`、`COMMAREA`、`CHANNEL`、`INPUTMSG`、`IMMEDIATE` のある `RETURN` はこれに当たり、それらのない `RETURN` は当たらない | CICS TS 5.3 Application Programming Reference（SC34-7402-00）547–549、882 ページ。CICS/MVS 2.1.2 Application Programmer's Reference（SC33-0512-1、1991）1.5 節 42–44 ページ：`RESP`、`NOHANDLE`、`HANDLE CONDITION` がなければ、ほとんどの条件の標準動作はタスクの異常終了。スタイル：条件が扱われない |
 | `CIC003` | `lint.cics.resp2-without-resp` | warning | CICS | `RESP` なしで `RESP2` がある `EXEC CICS` コマンド | CICS TS for z/OS、RESP and RESP2 options：`RESP2` は `RESP` があるときだけ指定できる。スタイル：コマンドが誤り |
-| `FIL001` | `lint.file.status-unchecked` | warning | ISO | `FILE STATUS` を持つファイルの入出力文の後、同じファイルの次の入出力文までに、状態を検査する到達可能な文がないもの | ISO/IEC FCD 1989:2001（COBOL 2002）、9.1.13 と 12.3.4.7：`CLOSE`、`DELETE`、`OPEN`、`READ`、`REWRITE`、`START`、`UNLOCK`、`WRITE` の I-O 状態は `FILE STATUS` の項目にある。スタイル：状態が検査されない |
+| `FIL001` | `lint.file.status-unchecked` | warning | ISO | `FILE STATUS` を持つファイルの入出力文の後、同じファイルの次の入出力文までに、状態またはその一部を検査する到達可能な文がないもの。`PERFORM` が実行する段落の中、その `PERFORM` の後、その `UNTIL` の検査も数える。プログラムの条件が検査する項目への状態の `MOVE` も数える | ISO/IEC FCD 1989:2001（COBOL 2002）、9.1.13 と 12.3.4.7：`CLOSE`、`DELETE`、`OPEN`、`READ`、`REWRITE`、`START`、`UNLOCK`、`WRITE` の I-O 状態は `FILE STATUS` の項目にある。スタイル：状態が検査されない |
 | `SCP002` | `lint.scope.missing-end-program` | warning | MF | 他のソース単位を含む、他のソース単位に含まれる、または他のソース単位に先行するのに `END PROGRAM` がないプログラム | Micro Focus Language Reference（Enterprise Developer 10.0 の HRLHLHPDF102）、End markers、構文規則：他のソース単位を含む、含まれる、または先行するソース単位には終了見出しが必要。スタイル：コンパイラーが必要とする |
 | `NAM001` | `lint.names.duplicate-procedure` | warning | ISO | 同じ節（節にないときは同じプログラム）の別の段落と同じ名前の段落、またはプログラムの別の節と同じ名前の節 | ISO/IEC FCD 1989:2001（COBOL 2002）、8.4.1.1.2 規則 5：明示的に参照される段落名は同じ節の中で重複してはならない。スタイル：二つの手続きが同じ名前になる |
 | `FLW006` | `lint.flow.repeated-when` | warning | style | 同じ文の前の `WHEN` と同じ値を持つ `EVALUATE` の `WHEN`（先のものが選ばれる） | style：`WHEN` は順に調べられ、最初に一致したものが取られる |
@@ -191,7 +191,7 @@ lint = { rules = { FLW003 = "off" } }
 ```
 
 - ルールは一つずつ、コード、コードの頭（`SQL`）または名前で書きます。「all」はありません。ルールでないものはエラーとして報告します（`MET002`）。
-- 何も無効にしない抑止はそれ自体を `MET001`（warning）として報告し、古くなった抑止が見つかるようにします。
+- 何も無効にしない抑止はそれ自体を `MET001`（warning）として報告し、古くなった抑止が見つかるようにします。挙げたルールがすべて設定で無効なら報告しません。
 - `check` のエラーと uncertain は抑止できません。
 
 ## 出力

@@ -496,3 +496,71 @@ fn the_refusal_comes_before_the_parse_usr001_usr002() {
         assert_eq!(ids, [&json!(code_of)], "{dialect:?}: {d}");
     }
 }
+
+/// A line with only x"00" is read as an empty line, and told, as x"00" at the end of a line is not supported with NULL-ESCAPE
+/// (GUID-4B78F3D5): `run` executes nothing, `compile` and `java` write nothing, `check` and `lint` warn, and the graph has the
+/// program with its lines and the warning.
+#[test]
+fn a_line_with_only_null_guid_4b78f3d5() {
+    let source = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       PROCEDURE DIVISION.\n\0\n           DISPLAY \"A\".\n           STOP RUN.\n";
+    let folder = Folder::new("null-line", "P.cbl", source.as_bytes());
+    let told = "line 4: not supported: a NUL character before the end of a line with NULL-ESCAPE";
+    let (code, out, err) = cobaltite(&folder.0, &["run", "--dialect", "MF", "P.cbl"]);
+    assert_eq!((code, out.as_str()), (Some(1), ""), "{err}");
+    assert!(err.contains(told), "{err}");
+    for command in ["compile", "java"] {
+        let (code, out, err) = cobaltite(&folder.0, &[command, "--dialect", "MF", "-o", "made", "P.cbl"]);
+        assert_eq!((code, out.as_str()), (Some(1), ""), "{command}: {err}");
+        assert!(err.contains(told) && !folder.0.join("made").exists(), "{command}: {err}");
+    }
+    for command in ["check", "lint"] {
+        let (code, out, err) = cobaltite(&folder.0, &[command, "--dialect", "MF", "P.cbl"]);
+        assert_eq!(code, Some(0), "{command}: {out}{err}");
+        assert!(format!("{out}{err}").contains(told), "{command}: {out}{err}");
+    }
+    std::fs::create_dir(folder.0.join("src")).unwrap();
+    std::fs::copy(folder.0.join("P.cbl"), folder.0.join("src/P.cbl")).unwrap();
+    std::fs::write(folder.0.join("cobaltite.toml"), "[project]\nname = \"null\"\nsources = [\"src\"]\n\n[source]\nformat = \"fixed\"\ndialect = \"mf\"\n").unwrap();
+    let (code, out, err) = cobaltite(&folder.0, &["analyze", "--project", ".", "-o", "out", "--compress", "none"]);
+    assert_eq!(code, Some(0), "{out}{err}");
+    let manifest = document(&std::fs::read_to_string(folder.0.join("out/manifest.json")).unwrap());
+    assert_eq!(manifest["units"]["src/P.cbl"]["errors"], json!([]));
+    assert_eq!(manifest["units"]["src/P.cbl"]["programs"], json!(["program:P"]));
+    let graph = std::fs::read_to_string(folder.0.join("out/graph.ndjson")).unwrap();
+    let nodes: Vec<Value> = graph.lines().map(document).collect();
+    let display = nodes.iter().find(|n| n["properties"]["verb"] == "DISPLAY").unwrap();
+    assert_eq!(display["properties"]["line"], json!(5));
+}
+
+/// `format` does not lose a x"00" which the reader leaves out (GUID-4B78F3D5): where it is no text of the program, in the columns
+/// before and behind it and in a comment, it stays, and the other lines are laid out; where it is, the file is refused with its
+/// place and stays byte for byte.
+#[test]
+fn format_keeps_a_null_guid_4b78f3d5() {
+    const HEAD: &str = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       PROCEDURE DIVISION.\n";
+    const REST: &str = "           STOP RUN.\n";
+    let far = format!("{}\0\n", " ".repeat(72));
+    let shown = |display: &str| format!("           DISPLAY {display}\n");
+    for (name, before, after, end) in [
+        ("column-1", "\0\n", "\0\n", ""),
+        ("column-7", "      \0\n", "      \0\n", ""),
+        ("column-73", &far, &far, ""),
+        ("comment", "", "", " *> x\0"),
+        ("crlf", "\0\r\n", "\0\r\n", ""),
+    ] {
+        let source = format!("{HEAD}{before}{}{REST}", shown(&format!("  \"A\".{end}")));
+        let folder = Folder::new(&format!("format-null-{name}"), "P.cbl", source.as_bytes());
+        let (code, _, err) = cobaltite(&folder.0, &["format", "--dialect", "MF", "P.cbl"]);
+        assert_eq!(code, Some(0), "{name}: {err}");
+        let expected = format!("{HEAD}{after}{}{REST}", shown(&format!("\"A\".{end}")));
+        assert_eq!(std::fs::read(folder.0.join("P.cbl")).unwrap().escape_ascii().to_string(), expected.as_bytes().escape_ascii().to_string(), "{name}: {err}");
+    }
+    for (name, before, end, place) in [("column-8", "       \0\n", "", "4:8"), ("end", "", "\0", "4:"), ("behind-spaces", "", "  \0", "4:")] {
+        let source = format!("{HEAD}{before}{}{REST}", shown(&format!("  \"A\".{end}")));
+        let folder = Folder::new(&format!("format-null-{name}"), "P.cbl", source.as_bytes());
+        let (code, _, err) = cobaltite(&folder.0, &["format", "--dialect", "MF", "P.cbl"]);
+        assert_eq!(code, Some(1), "{name}: {err}");
+        assert!(err.contains("P.cbl: not formatted, as ") && err.contains(place) && err.contains("1 files, 0 changed, 1 not formatted"), "{name}: {err}");
+        assert_eq!(std::fs::read(folder.0.join("P.cbl")).unwrap(), source.as_bytes(), "{name}");
+    }
+}

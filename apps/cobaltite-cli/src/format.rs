@@ -4,7 +4,9 @@
 //! in and what REPLACE makes are not in it. What the parser did not understand is refused. The
 //! result is parsed again, and its tree has to be the same as the first one but for whitespace,
 //! line ends and positions ([`shape`]); otherwise it is a defect of the formatter, and nothing is
-//! written.
+//! written. What a tree does not show is compared too: the spaces inside EXEC blocks, the case of
+//! each word which `--case` had no reason to change, and the characters which the reader takes
+//! away before the parser ([`written_back`]).
 
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
@@ -36,6 +38,8 @@ pub enum Refusal {
     /// The bytes of the file are not all characters of its encoding, so they cannot be written
     /// back as they were.
     NotEncoded(String),
+    /// Characters of the file which the result could not have as they are.
+    NotKept(String),
     /// `--renumber` would give numbers longer than the sequence area.
     Renumber(String),
 }
@@ -48,6 +52,7 @@ impl std::fmt::Display for Refusal {
                 write!(f, "not formatted, as the parser did not understand the text at {}", places.join(", "))
             }
             Refusal::NotEncoded(how) => write!(f, "not formatted, as {how}"),
+            Refusal::NotKept(how) => write!(f, "not formatted, as {how}"),
             Refusal::Renumber(how) => write!(f, "not formatted, as {how}"),
             Refusal::Changed(how) => write!(f, "not formatted: the result would not be the same program ({how}); this is a defect of the formatter"),
         }
@@ -247,21 +252,107 @@ pub fn format_text(parser: &CobolParser, file: Option<&Path>, text: &str) -> Res
 
 /// As [`format_text`], with a style.
 pub fn format_text_with(parser: &CobolParser, file: Option<&Path>, text: &str, style: &Style) -> Result<String, Refusal> {
-    let results = parser.parse_text(file, text);
-    let tree = understood(&results)?;
-    let out = layout(&tree, text, style, parser.dialect())?;
-    let again = parser.parse_text(file, &out);
-    let tree_again = match understood(&again) {
-        Ok(t) => t,
-        Err(r) => {
-            return Err(Refusal::Changed(format!("the result is {r}")));
+    let tree = understood(&parser.parse_text(file, text))?;
+    // What the reader takes away for a compiler is in the tokens of this tree, and what is behind
+    // the end of the source stays behind it.
+    let wide = |text: &str| text.matches('\u{3000}').count();
+    let special = text.contains(['\0', '\u{1A}']) || wide(text) != 0 && wide(text) != wide(&tree.all_text());
+    let (source, end) = match special {
+        true => {
+            let end = end_of_source(&parser.parse_as_written(file, text), text)?;
+            (understood(&parser.parse_as_written(file, &text[..end]))?, end)
         }
+        false => (tree.clone(), text.len()),
     };
-    let folded = style.case != LetterCase::Keep;
-    if let Some(how) = difference(&shape_with(&tree, folded), &shape_with(&tree_again, folded)) {
-        return Err(Refusal::Changed(how));
+    let (head, behind) = text.split_at(end);
+    written_back(&source, head)?;
+    let laid_out = layout(&source, head, style, parser.dialect())?;
+    let again = |results: &ParseResults| understood(results).map_err(|r| Refusal::Changed(format!("the result is {r}")));
+    let same = |before: &Rc<Tree>, after: &Rc<Tree>| match difference(&shape_with(before, &changed_words(before, parser.dialect(), style.case)), &shape(after)) {
+        Some(how) => Err(Refusal::Changed(how)),
+        None => Ok(()),
+    };
+    let out = format!("{laid_out}{behind}");
+    // As a compiler reads it, and as it is written.
+    let tree_again = again(&parser.parse_text(file, &out))?;
+    same(&tree, &tree_again)?;
+    if special {
+        let source_again = again(&parser.parse_as_written(file, &laid_out))?;
+        same(&source, &source_again)?;
+        written_back(&source_again, &laid_out)?;
+    } else {
+        written_back(&tree_again, &out)?;
+    }
+    let (before, after): (Vec<char>, Vec<char>) = (unusual(text).collect(), unusual(&out).collect());
+    if before != after {
+        return Err(Refusal::Changed(format!("the file has {} control characters and double-byte spaces, the result {} or others", before.len(), after.len())));
     }
     Ok(out)
+}
+
+/// The characters of a line which are layout. A double-byte space or a form feed is none, though Rust counts them
+/// as white space: they stay ([`unusual`]).
+const LAYOUT: [char; 2] = [' ', '\t'];
+
+fn without_spaces_after(text: &str) -> &str {
+    text.trim_end_matches(LAYOUT)
+}
+
+/// The characters which are neither text nor layout, or look like layout and are not: control
+/// characters but for tabs and line ends, and the double-byte space.
+fn unusual(text: &str) -> impl Iterator<Item = char> + '_ {
+    text.chars().filter(|&c| c == '\u{3000}' || c.is_control() && !matches!(c, '\t' | '\r' | '\n'))
+}
+
+/// The characters of a text which are no layout, each with its place: all but spaces, tabs and line
+/// ends. A tab behind a character x"00" counts, as it is escaped (NULL-ESCAPE, GUID-4B78F3D5).
+fn visible(text: &str) -> impl Iterator<Item = (usize, char)> + '_ {
+    let mut before = ' ';
+    text.char_indices().filter(move |&(_, c)| {
+        let escaped = before == '\0' && c == '\t';
+        before = c;
+        escaped || !matches!(c, ' ' | '\t' | '\r' | '\n')
+    })
+}
+
+/// Where the source ends in its text: at a character x"1A" which ends it (EOF-1A, GUID-F58A04C3),
+/// or with the text. `results` are those of [`CobolParser::parse_as_written`], whose tokens have
+/// every character before the end.
+fn end_of_source(results: &ParseResults, text: &str) -> Result<usize, Refusal> {
+    let read = understood(results)?.all_text();
+    let mut read = visible(&read).map(|(_, c)| c);
+    for (at, c) in visible(text) {
+        if read.next() != Some(c) {
+            return match c {
+                '\u{1A}' => Ok(at),
+                _ => Err(not_kept(text, at, c)),
+            };
+        }
+    }
+    Ok(text.len())
+}
+
+/// Checks that the tokens of a tree have all of the text, so that writing the tokens loses nothing.
+/// What is behind the last token is written by itself ([`layout`]).
+fn written_back(tree: &Tree, text: &str) -> Result<(), Refusal> {
+    let read = tree.all_text();
+    if text.starts_with(read.as_str()) {
+        return Ok(());
+    }
+    let mut read = visible(&read).map(|(_, c)| c);
+    match visible(text).find(|&(_, c)| read.next() != Some(c)) {
+        Some((at, c)) => Err(not_kept(text, at, c)),
+        None => Ok(()),
+    }
+}
+
+fn not_kept(text: &str, at: usize, c: char) -> Refusal {
+    let line = 1 + text[..at].matches('\n').count();
+    let what = match c {
+        '\t' => "a tab behind a character x\"00\"".to_string(),
+        c => format!("{c:?}"),
+    };
+    Refusal::NotKept(format!("{what} on line {line} is read as something else, so the result would not have it"))
 }
 
 /// The tree, if all of it was understood.
@@ -326,7 +417,7 @@ fn protected_sets(tree: &Rc<Tree>) -> (HashSet<(i32, i32)>, HashSet<(i32, i32)>,
         blocks: &mut Vec<((i32, i32), (i32, i32))>,
     ) {
         if let Some(name) = node.name() {
-            let is_exec = name.starts_with("exec") && name.ends_with("Statement");
+            let is_exec = is_exec(name);
             let protect = is_exec
                 || name.contains("pseudo")
                 || matches!(name, "copyStatement" | "copyStatementBody" | "replaceStatement" | "replacing");
@@ -456,11 +547,13 @@ fn adjacent(prev: &TokenRef, next: &TokenRef) -> bool {
 }
 
 /// Whether there is a space between two tokens of a line.
-fn space_between(prev: &TokenRef, next: &TokenRef, next_is_decimal_point: bool) -> bool {
+fn space_between(prev: &TokenRef, next: &TokenRef, next_begins_digits: bool) -> bool {
     let np = next.text();
     let pp = prev.text();
-    // A `.` which starts a decimal literal, as in `.005`, is no full stop.
-    if !next_is_decimal_point && matches!(np, "," | ";" | "." | ")") {
+    // A `.` which starts a decimal literal, as in `.005`, is no full stop. And a comma between two numbers with
+    // a digit right behind it, as in `1 ,2`, would make one number of them without its space.
+    let is_apart = next_begins_digits && (np == "." || prev.has_tag(Tag::NUMBER) && !adjacent(prev, next));
+    if !is_apart && matches!(np, "," | ";" | "." | ")") {
         return false;
     }
     if pp == "(" {
@@ -512,8 +605,7 @@ fn space_between(prev: &TokenRef, next: &TokenRef, next_is_decimal_point: bool) 
 }
 
 enum Unit {
-    /// A token, and whether it is the `.` which begins a decimal literal like `.005`, next to
-    /// its digits: it is not a full stop.
+    /// A token, and whether it is a `.` or `,` with a digit right behind it ([`begins_digits`]).
     Code(TokenRef, bool),
     /// The text of a comment at the end of the line, from `*>` on.
     Comment(String),
@@ -531,16 +623,16 @@ fn reflow(body: &[TokenRef], start_col: i32, margin: Option<i32>, cont_col: i32,
             for u in &body[i..] {
                 text.push_str(u.text());
             }
-            units.push(Unit::Comment(text.trim_end().to_string()));
+            units.push(Unit::Comment(without_spaces_after(&text).to_string()));
             break;
         }
         if !t.has_tag(Tag::WHITESPACE) && !t.has_tag(Tag::END_OF_LINE) {
-            let decimal_point = t.text() == "."
+            let digits_follow = matches!(t.text(), "." | ",")
                 && body[i + 1..]
                     .iter()
                     .find(|u| !u.has_tag(Tag::WHITESPACE) && !u.has_tag(Tag::END_OF_LINE) && !u.has_tag(Tag::COMMENT))
                     .is_some_and(|n| n.has_tag(Tag::NUMBER) && adjacent(t, n));
-            units.push(Unit::Code(t.clone(), decimal_point));
+            units.push(Unit::Code(t.clone(), digits_follow));
         }
         i += 1;
     }
@@ -551,10 +643,10 @@ fn reflow(body: &[TokenRef], start_col: i32, margin: Option<i32>, cont_col: i32,
     let mut prev: Option<TokenRef> = None;
     for unit in units {
         match unit {
-            Unit::Code(t, decimal_point) => {
+            Unit::Code(t, digits_follow) => {
                 let tw = width_in_source_columns(t.text(), enc);
                 let (mut sep, mut sep_width) = match &prev {
-                    Some(p) if space_between(p, &t, decimal_point) => (" ", 1),
+                    Some(p) if space_between(p, &t, digits_follow) => (" ", 1),
                     _ => ("", 0),
                 };
                 let mut total = cur_width + sep_width + tw;
@@ -567,7 +659,7 @@ fn reflow(body: &[TokenRef], start_col: i32, margin: Option<i32>, cont_col: i32,
                             }
                             out.push(std::mem::take(&mut cur));
                             cur_width = 0;
-                            col = cont_col;
+                            col = clear_of_column_1(cont_col, t.text());
                             sep = "";
                             sep_width = 0;
                             total = tw;
@@ -658,7 +750,7 @@ fn make_line(
     let has_directive = range.iter().any(|t| {
         t.has_any_tag(&[Tag::SKIPPED, Tag::COMPILER_DIRECTIVE, Tag::SOURCE_FORMAT_DIRECTIVE, Tag::SOURCE_LISTING_DIRECTIVE])
     });
-    let indicator_blank = indicator.is_none_or(|i| tokens[i].text().trim().is_empty());
+    let indicator_blank = indicator.is_none_or(|i| tokens[i].text().trim_matches(LAYOUT).is_empty());
     let exec_line = range.iter().any(|t| exec.contains(&key(t)));
     // EXEC blocks have rules of their own; other protected text keeps its line as it was.
     let is_protected = range.iter().any(|t| { let k = key(t); protected.contains(&k) && !exec.contains(&k) });
@@ -674,16 +766,18 @@ fn make_line(
     }
     let reflowable = format != LineFormat::Other && !has_directive && !is_protected && indicator_blank && code_count > 0;
     let numeric_seq = seq.is_some_and(|i| {
-        let t = tokens[i].text().trim();
+        let t = tokens[i].text().trim_matches(LAYOUT);
         !t.is_empty() && t.chars().all(|c| c.is_ascii_digit())
     });
     SrcLine { start, end, seq, indicator, ident, eol, format, verbatim: !reflowable, exec_line, numeric_seq }
 }
 
-/// The tokens of user-defined names: those inside a cobolWord, and names of defined statements.
+/// The tokens which are no keywords: a PICTURE, which can have the currency sign of the program, and user-defined names: those inside a cobolWord, names of defined statements, and the
+/// names of members, of which a reserved word can be one: what follows `::` is always a name
+/// (`NAME OF T::Length` too, whose tree has no node for it).
 fn name_tokens(tree: &Rc<Tree>) -> HashSet<(i32, i32)> {
     fn walk(node: &Rc<Tree>, set: &mut HashSet<(i32, i32)>) {
-        if matches!(node.name(), Some("cobolWord" | "statementName")) {
+        if matches!(node.name(), Some("cobolWord" | "statementName" | "memberName" | "name" | "entryName" | "pictureString")) {
             for t in node.tokens() {
                 set.insert(key(&t));
             }
@@ -694,23 +788,58 @@ fn name_tokens(tree: &Rc<Tree>) -> HashSet<(i32, i32)> {
     }
     let mut set = HashSet::new();
     walk(tree, &mut set);
+    let mut colons = 0;
+    let mut in_member = false;
+    let mut last: Option<TokenRef> = None;
+    for t in tree.tokens() {
+        let area = t.has_any_tag(&[Tag::SEQUENCE_NUMBER_AREA, Tag::INDICATOR_AREA, Tag::IDENTIFICATION_AREA]);
+        if area || t.has_any_tag(&[Tag::WHITESPACE, Tag::END_OF_LINE, Tag::COMMENT]) {
+            continue;
+        }
+        let part = t.has_tag(Tag::WORD) || t.has_tag(Tag::NUMBER) || matches!(t.text(), "-" | "_" | "#");
+        if t.text().chars().all(|c| c == ':') {
+            colons += t.text().len();
+            in_member = false;
+        } else {
+            // The first word behind the colons, and what is adjacent to it.
+            in_member = part && (colons == 2 || in_member && last.as_ref().is_some_and(|l| adjacent(l, &t)));
+            if in_member {
+                set.insert(key(&t));
+            }
+            colons = 0;
+        }
+        last = Some(t);
+    }
     set
 }
 
-/// Changes the case of reserved words: words in the positions of keywords, which are neither
-/// user-defined names, nor in lines kept as they were, nor inside an EXEC block or pseudo-text.
-fn adapt_case(
-    tokens: &mut [TokenRef],
+/// The words whose case `--case` changes, by their place, with their new text: words in the
+/// positions of keywords, which are neither user-defined names, nor in lines kept as they were, nor
+/// inside an EXEC block or pseudo-text.
+fn changed_words(tree: &Rc<Tree>, dialect: Option<Dialect>, case: LetterCase) -> HashMap<(i32, i32), String> {
+    if case == LetterCase::Keep {
+        return HashMap::new();
+    }
+    let tokens = tree.tokens();
+    let (protected, exec, _) = protected_sets(tree);
+    let lines = build_lines(&tokens, &protected, &exec);
+    let mut line_of = vec![0usize; tokens.len()];
+    for (li, l) in lines.iter().enumerate() {
+        line_of[l.start..=l.end].fill(li);
+    }
+    changed_words_of(&tokens, &name_tokens(tree), &protected, &lines, &line_of, dialect, case)
+}
+
+fn changed_words_of(
+    tokens: &[TokenRef],
     names: &HashSet<(i32, i32)>,
     protected: &HashSet<(i32, i32)>,
     lines: &[SrcLine],
     line_of: &[usize],
     dialect: Option<Dialect>,
     case: LetterCase,
-) {
-    if case == LetterCase::Keep {
-        return;
-    }
+) -> HashMap<(i32, i32), String> {
+    let mut changed = HashMap::new();
     let word_like = |t: &TokenRef| {
         !t.has_tag(Tag::COMMENT)
             && !t.has_tag(Tag::SEQUENCE_NUMBER_AREA)
@@ -747,20 +876,21 @@ fn adapt_case(
             None => true,
         };
         if has_word && !skip && reserved {
-            for t in &mut tokens[i..j] {
+            for t in &tokens[i..j] {
                 if t.has_tag(Tag::WORD) {
                     let text = match case {
                         LetterCase::Upper => t.text().to_uppercase(),
                         _ => t.text().to_lowercase(),
                     };
                     if text != t.text() {
-                        *t = t.with_text(text);
+                        changed.insert(key(t), text);
                     }
                 }
             }
         }
         i = j;
     }
+    changed
 }
 
 /// What the tree says about statements: where each begins and at what depth, and the ranges of
@@ -843,10 +973,19 @@ enum OutLine {
     Raw { origin: usize, text: String },
 }
 
-/// Whether the `.` at `i` begins a decimal literal like `.005`, next to its digits.
-fn is_decimal_point(tokens: &[TokenRef], i: usize) -> bool {
+/// The column for a line of free format laid out at `col`: not the first one if `*`, `/` or `D` and a space would
+/// make a comment or a debugging line of it there (XXEVosWDQ2d60fSqs5d3mw, VC 11.0 en). Only free format begins at
+/// column 1.
+fn clear_of_column_1(col: i32, text: &str) -> i32 {
+    let is_marked = (text.starts_with('*') && !text.starts_with("*>")) || text.starts_with('/') || matches!(text.split(' ').next(), Some("D" | "d"));
+    if col == 1 && is_marked { 2 } else { col }
+}
+
+/// Whether the token at `i` is a `.` or `,` with a digit right behind it: the point of a decimal literal like
+/// `.005`, or a comma which must not come next to the number before it.
+fn begins_digits(tokens: &[TokenRef], i: usize) -> bool {
     let t = &tokens[i];
-    if t.text() != "." {
+    if !matches!(t.text(), "." | ",") {
         return false;
     }
     for j in i + 1..tokens.len() {
@@ -866,29 +1005,10 @@ fn is_decimal_point(tokens: &[TokenRef], i: usize) -> bool {
     false
 }
 
-/// The tokens of a fragment, with the spaces they had between them, from the column of the
-/// first one on.
-fn raw_spaced(indices: &[usize], tokens: &[TokenRef], enc: Option<&str>) -> String {
-    let mut out = String::new();
-    let mut col = 0;
-    let mut first = true;
-    for &k in indices {
-        let t = &tokens[k];
-        if t.has_tag(Tag::WHITESPACE) || t.has_tag(Tag::END_OF_LINE) {
-            continue;
-        }
-        let start = t.start().column();
-        if first {
-            col = start;
-            first = false;
-        } else if start > col {
-            out.push_str(&" ".repeat((start - col) as usize));
-            col = start;
-        }
-        out.push_str(t.text());
-        col += width_in_source_columns(t.text(), enc);
-    }
-    out.trim_end().to_string()
+/// The text of a part of a line, as it was written, from its first character on which is no space.
+fn as_it_was(indices: &[usize], tokens: &[TokenRef]) -> String {
+    let text: String = indices.iter().map(|&k| &tokens[k]).filter(|t| !t.has_tag(Tag::END_OF_LINE)).map(|t| t.text()).collect();
+    text.trim_matches(LAYOUT).to_string()
 }
 
 /// Whether two tokens next to each other in the source must stay on one line: parts of one
@@ -1018,7 +1138,7 @@ fn lay_out_sentence(
                         for &k in &line_tokens[p..] {
                             text.push_str(tokens[k].text());
                         }
-                        let text = text.trim_end().to_string();
+                        let text = without_spaces_after(&text).to_string();
                         let non_ws: Vec<usize> = line_tokens.iter().copied().filter(|&k| !tokens[k].has_tag(Tag::WHITESPACE)).collect();
                         let end_alone = non_ws.len() == 1 && tokens[non_ws[0]].text().eq_ignore_ascii_case("END-EXEC");
                         raw_lines.push((li, orig, text, end_alone));
@@ -1085,7 +1205,7 @@ fn lay_out_sentence(
                 raw.push_str(u.text());
                 j += 1;
             }
-            let text = raw.trim_end().to_string();
+            let text = without_spaces_after(&raw).to_string();
             let cw = width_in_source_columns(&text, enc);
             if !started {
                 col = base;
@@ -1138,7 +1258,7 @@ fn lay_out_sentence(
             body.clear();
             width = 0;
             prev = None;
-            col = col2;
+            col = clear_of_column_1(col2, t.text());
             depth = depth2;
             origin = origin2;
             started = true;
@@ -1147,7 +1267,7 @@ fn lay_out_sentence(
             unit_content_width = 0;
         }
         let tw = width_in_source_columns(t.text(), enc);
-        let dp = is_decimal_point(tokens, i);
+        let dp = begins_digits(tokens, i);
         let glued = prev.is_some_and(|p| glued_pair(&tokens[p], t));
         let (mut sep, mut sep_w) = match prev {
             Some(p) if space_between(&tokens[p], t, dp) => (" ", 1),
@@ -1166,14 +1286,14 @@ fn lay_out_sentence(
                     let sep_bytes = unit_sep_w.max(0) as usize;
                     let content_start = (unit_prefix_len + sep_bytes).min(body.len());
                     let unit_part = body[content_start..].to_string();
-                    let prefix = body[..unit_prefix_len].trim_end().to_string();
+                    let prefix = without_spaces_after(&body[..unit_prefix_len]).to_string();
                     if prefix.is_empty() {
                         return None;
                     }
                     out.push(OutLine::Formatted { origin, col, body: prefix });
                     body = unit_part;
                     width = unit_content_width;
-                    col = col_of(depth + 1);
+                    col = clear_of_column_1(col_of(depth + 1), &body);
                     sep = "";
                     sep_w = 0;
                     total = width + tw;
@@ -1186,7 +1306,7 @@ fn lay_out_sentence(
                     // A new group: break before it.
                     out.push(OutLine::Formatted { origin, col, body: std::mem::take(&mut body) });
                     width = 0;
-                    col = col_of(depth + 1);
+                    col = clear_of_column_1(col_of(depth + 1), t.text());
                     sep = "";
                     sep_w = 0;
                     total = tw;
@@ -1258,8 +1378,12 @@ fn layout(tree: &Rc<Tree>, text: &str, style: &Style, dialect: Option<Dialect>) 
             line_of[i] = li;
         }
     }
-    let names = name_tokens(tree);
-    adapt_case(&mut tokens, &names, &protected, &lines, &line_of, dialect, style.case);
+    let changed = changed_words(tree, dialect, style.case);
+    for t in tokens.iter_mut() {
+        if let Some(text) = changed.get(&key(t)) {
+            *t = t.with_text(text.clone());
+        }
+    }
     let mut pos: HashMap<(i32, i32), usize> = HashMap::new();
     for (i, t) in tokens.iter().enumerate() {
         let s = t.start();
@@ -1395,7 +1519,7 @@ fn layout(tree: &Rc<Tree>, text: &str, style: &Style, dialect: Option<Dialect>) 
         let code: Vec<usize> = body_idx.iter().copied().filter(|&k| is_code(k)).collect();
         if code.is_empty() {
             if let Some(&c) = body_idx.iter().find(|&&k| tokens[k].has_tag(Tag::COMMENT) && !tokens[k].has_tag(Tag::WHITESPACE)) {
-                let raw = raw_spaced(&body_idx, &tokens, enc);
+                let raw = as_it_was(&body_idx, &tokens);
                 let col = tokens[c].start().column().max(AREA_A);
                 out_lines.push(OutLine::Formatted { origin: li, col, body: raw });
             }
@@ -1407,18 +1531,21 @@ fn layout(tree: &Rc<Tree>, text: &str, style: &Style, dialect: Option<Dialect>) 
         let area_a_line = line_is_area_a(first, second, &area_a);
         let (start_col, margin, cont_col) = match l.format {
             LineFormat::Fixed => (if area_a_line { AREA_A } else { AREA_B }, Some(FIXED_MARGIN), AREA_B),
-            LineFormat::Free => (1, style.width, 1 + style.indent.max(0)),
+            LineFormat::Free => (clear_of_column_1(1, first.text()), style.width, 1 + style.indent.max(0)),
             _ => (if area_a_line { AREA_A } else { AREA_B }, None, AREA_B),
         };
         let body_tokens: Vec<TokenRef> = body_idx.iter().map(|&k| tokens[k].clone()).collect();
-        match reflow(&body_tokens, start_col, margin, cont_col, enc) {
+        // Nothing inside an EXEC block changes, also where it begins or ends on the line of another sentence.
+        let of_exec = body_tokens.iter().any(|t| exec_tokens.contains(&key(t)));
+        match reflow(&body_tokens, start_col, margin, cont_col, enc).filter(|_| !of_exec) {
             Some(bodies) => {
                 for (bi, b) in bodies.into_iter().enumerate() {
-                    out_lines.push(OutLine::Formatted { origin: li, col: if bi == 0 { start_col } else { cont_col }, body: b });
+                    let col = if bi == 0 { start_col } else { clear_of_column_1(cont_col, &b) };
+                    out_lines.push(OutLine::Formatted { origin: li, col, body: b });
                 }
             }
             None => {
-                let raw = raw_spaced(&body_idx, &tokens, enc);
+                let raw = as_it_was(&body_idx, &tokens);
                 let col = first.start().column();
                 out_lines.push(OutLine::Formatted { origin: li, col, body: raw });
             }
@@ -1506,19 +1633,20 @@ fn layout(tree: &Rc<Tree>, text: &str, style: &Style, dialect: Option<Dialect>) 
 
 /// What makes the program: the nodes and the tokens, without whitespace, line ends, the sequence
 /// and identification areas and positions. Comments are in it, with their text without spaces at
-/// the end, so that none gets lost.
+/// the end, so that none gets lost, and each line of an EXEC block with the spaces inside it, as
+/// they can be part of a literal or of the text which goes to a browser.
 pub fn shape(tree: &Tree) -> Vec<String> {
-    shape_with(tree, false)
+    shape_with(tree, &HashMap::new())
 }
 
-/// As [`shape`], with the case of words ignored, for `--case`.
-fn shape_with(tree: &Tree, fold_case: bool) -> Vec<String> {
+/// As [`shape`], with the words which `--case` changes as it writes them ([`changed_words`]).
+fn shape_with(tree: &Tree, changed: &HashMap<(i32, i32), String>) -> Vec<String> {
     let mut out = Vec::new();
-    shape_into(tree, &mut out, fold_case);
+    shape_into(tree, &mut out, changed);
     out
 }
 
-fn shape_into(tree: &Tree, out: &mut Vec<String>, fold_case: bool) {
+fn shape_into(tree: &Tree, out: &mut Vec<String>, changed: &HashMap<(i32, i32), String>) {
     if let Some(token) = tree.token() {
         if token.has_tag(Tag::WHITESPACE)
             || token.has_tag(Tag::END_OF_LINE)
@@ -1527,21 +1655,34 @@ fn shape_into(tree: &Tree, out: &mut Vec<String>, fold_case: bool) {
         {
             return;
         }
-        let text = token.text().trim_end();
+        let text = without_spaces_after(changed.get(&key(token)).map_or(token.text(), String::as_str));
         if !text.is_empty() {
-            if fold_case && token.has_tag(Tag::WORD) && !token.has_tag(Tag::COMMENT) {
-                out.push(text.to_uppercase());
-            } else {
-                out.push(text.to_string());
-            }
+            out.push(text.to_string());
         }
         return;
     }
-    out.push(format!("({}", tree.name().unwrap_or_default()));
+    let name = tree.name().unwrap_or_default();
+    out.push(format!("({name}"));
+    if is_exec(name) {
+        let mut line = String::new();
+        for t in tree.tokens() {
+            if t.has_tag(Tag::END_OF_LINE) {
+                out.push(std::mem::take(&mut line).trim_matches(LAYOUT).to_string());
+            } else if !t.has_tag(Tag::SEQUENCE_NUMBER_AREA) && !t.has_tag(Tag::IDENTIFICATION_AREA) {
+                line.push_str(t.text());
+            }
+        }
+        out.push(line.trim_matches(LAYOUT).to_string());
+    }
     for c in tree.children() {
-        shape_into(&c, out, fold_case);
+        shape_into(&c, out, changed);
     }
     out.push(")".into());
+}
+
+/// Whether a node is an EXEC block, by its name.
+fn is_exec(name: &str) -> bool {
+    name.starts_with("exec") && name.ends_with("Statement")
 }
 
 /// Where two shapes first differ, if they do.

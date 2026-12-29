@@ -101,3 +101,25 @@ fn handle_after_command() {
     assert_eq!(ours(&quiet), []);
     assert_eq!(lint_with(&before, &[(HANDLE_AFTER_COMMAND, "off")]).into_iter().filter(|f| f.1 == HANDLE_AFTER_COMMAND).count(), 0);
 }
+
+/// FML-080: XCTL has conditions, and RETURN with TRANSID, COMMAREA, CHANNEL or INPUTMSG or IMMEDIATE (CICS TS 5.3 Application
+/// Programming Reference, SC34-7402-00, pp. 547-549, 882); RETURN without one of them only ends the program.
+#[test]
+fn xctl_and_return_with_options_sc34_7402() {
+    let one = |command: &str| lines(&program(&format!("    EXEC CICS {command} END-EXEC.\n    STOP RUN.\n")), RESP_UNCHECKED);
+    assert_eq!(one("XCTL PROGRAM('P')"), [9]);
+    assert_eq!(one("RETURN TRANSID('T') COMMAREA(WS-A)"), [9]);
+    for options in ["TRANSID('T')", "COMMAREA(WS-A)", "CHANNEL('C')", "INPUTMSG(WS-A)", "TRANSID('T') IMMEDIATE", "IMMEDIATE"] {
+        assert_eq!(one(&format!("RETURN {options}")), [9], "{options}");
+    }
+    assert_eq!(one("RETURN"), [0; 0]);
+    // POP HANDLE has INVREQ without a PUSH HANDLE before it only, a defect of the program and nothing to handle.
+    assert_eq!(one("PUSH HANDLE"), [0; 0]);
+    assert_eq!(one("POP HANDLE"), [0; 0]);
+    assert_eq!(one("XCTL PROGRAM('P') RESP(WS-R)"), [0; 0]);
+    assert_eq!(one("RETURN TRANSID('T') NOHANDLE"), [0; 0]);
+    // The same for a command which runs before HANDLE CONDITION.
+    let before = |command: &str| lines(&program(&format!("    IF WS-A = 'X' EXEC CICS {command} END-EXEC END-IF.\n    EXEC CICS HANDLE CONDITION ERROR(L1) END-EXEC.\n    STOP RUN.\nL1.\n    EXIT.\n")), HANDLE_AFTER_COMMAND);
+    assert_eq!(before("XCTL PROGRAM('P')"), [9]);
+    assert_eq!(before("RETURN"), [0; 0]);
+}

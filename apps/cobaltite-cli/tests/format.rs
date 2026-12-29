@@ -1414,3 +1414,441 @@ fn the_command() {
 fn is_source(path: &Path) -> bool {
     path.extension().and_then(|e| e.to_str()).is_some_and(|e| matches!(e.to_ascii_uppercase().as_str(), "CBL" | "CPY"))
 }
+
+/// A program after `format`, as the command writes it, what the command said, and the output of `run` before and
+/// after it with whether it succeeded. `input`: the text of a file for `--input` of `run`.
+fn before_and_after(name: &str, source: &[u8], reading: &[&str], input: Option<&str>) -> (Vec<u8>, String, [(Vec<u8>, bool); 2]) {
+    let dir = std::env::temp_dir().join(format!("cobaltite-format-{name}-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = dir.join("P.cbl");
+    std::fs::write(&file, source).unwrap();
+    let with_input: &[&str] = if input.is_some() { &["--input", "in.toml"] } else { &[] };
+    std::fs::write(dir.join("in.toml"), input.unwrap_or_default()).unwrap();
+    let command = |verb: &str, more: &[&str]| {
+        std::process::Command::new(env!("CARGO_BIN_EXE_cobaltite")).env_remove("ORACLE_HOME").current_dir(&dir).arg(verb).args(reading).args(more).arg("P.cbl").output().unwrap()
+    };
+    let run = || {
+        let out = command("run", with_input);
+        (out.stdout, out.status.success())
+    };
+    let before = run();
+    let said = String::from_utf8_lossy(&command("format", &[]).stderr).into_owned();
+    let formatted = std::fs::read(&file).unwrap();
+    let after = run();
+    // Again: the same bytes.
+    command("format", &[]);
+    assert_eq!(std::fs::read(&file).unwrap(), formatted, "{name}: not the same the second time");
+    std::fs::remove_dir_all(&dir).unwrap();
+    (formatted, said, [before, after])
+}
+
+/// A program of Micro Focus with these lines in its PROCEDURE DIVISION, from column 12 on.
+fn mf_program(set: &str, lines: &[u8]) -> Vec<u8> {
+    let mut all = format!("{set}       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       PROCEDURE DIVISION.\n").into_bytes();
+    all.extend_from_slice(lines);
+    all
+}
+
+fn has(text: &[u8], part: &[u8]) -> bool {
+    text.windows(part.len()).any(|w| w == part)
+}
+
+/// A character x"00" escapes the one after it (NULL-ESCAPE, the default, GUID-4B78F3D5), so both stay in the
+/// file: x"1A" alone can end the source (EOF-1A, GUID-F58A04C3). The program shows the same after it.
+#[test]
+fn escaped_characters_stay_guid_4b78f3d5() {
+    for (set, escaped, shown) in [
+        ("", &b"A\0\x01B"[..], &b"A\x01B\n"[..]),
+        ("", b"A\0\x1AB", b"A\x1AB\n"),
+        ("      $SET EOF-1A\n", b"A\0\x1AB", b"A\x1AB\n"),
+        ("      $SET NONULL-ESCAPE\n", b"A\0\x01B", b"A\0\x01B\n"),
+    ] {
+        let line = [&b"         DISPLAY   \""[..], escaped, b"\".\n           STOP RUN.\n"].concat();
+        let (formatted, said, [before, after]) = before_and_after("null", &mf_program(set, &line), &["--dialect", "MF"], None);
+        assert!(has(&formatted, &[&b"           DISPLAY \""[..], escaped, b"\"."].concat()), "{}\n{said}", formatted.escape_ascii());
+        assert_eq!((before.0.as_slice(), before.1), (shown, true), "{set}{}", escaped.escape_ascii());
+        assert_eq!(after, before, "{set}{}", escaped.escape_ascii());
+    }
+    // Before a character which can be printed `run` refuses it, as no page tells what it is: after it too.
+    let source = mf_program("", b"         DISPLAY   \"A\0B\".\n           STOP RUN.\n");
+    let (formatted, _, [before, after]) = before_and_after("null-printable", &source, &["--dialect", "MF"], None);
+    assert!(has(&formatted, b"           DISPLAY \"A\0B\"."), "{}", formatted.escape_ascii());
+    assert_eq!([before, after], [(Vec::new(), false), (Vec::new(), false)]);
+    // A tab is read as spaces, so an escaped one would be lost: the file stays as it was.
+    let source = mf_program("", b"         DISPLAY   \"A\0\tB\".\n           STOP RUN.\n");
+    let (formatted, said, _) = before_and_after("null-tab", &source, &["--dialect", "MF"], None);
+    assert_eq!(formatted, source);
+    assert!(said.contains("P.cbl: not formatted, as a tab behind a character x\"00\" on line 4 is read as something else, so the result would not have it"), "{said}");
+}
+
+/// What is behind the character x"1A" which ends the source (EOF-1A, GUID-F58A04C3) stays, byte for byte.
+#[test]
+fn text_behind_the_end_of_the_source_stays_guid_f58a04c3() {
+    let last = b"         DISPLAY   \"A\".\n           STOP RUN.";
+    for behind in [&b"\x1A NOT   COBOL\n\tnot \"  either\n\0"[..], b"\n\x1A", b"\n\x1A\n\x1A   x", b"\n   \x1A x\n"] {
+        let source = mf_program("", &[&last[..], behind].concat());
+        let (formatted, said, [before, after]) = before_and_after("eof-1a", &source, &["--dialect", "MF", "--directives", "EOF-1A"], None);
+        let end = &behind[behind.iter().position(|&b| b == 0x1A).unwrap()..];
+        assert!(formatted.ends_with(end), "{}\n{said}", formatted.escape_ascii());
+        assert!(has(&formatted, b"           DISPLAY \"A\".\n"), "{}\n{said}", formatted.escape_ascii());
+        assert_eq!(before, (b"A\n".to_vec(), true), "{}", behind.escape_ascii());
+        assert_eq!(after, before, "{}", behind.escape_ascii());
+    }
+}
+
+/// A double-byte space which the compiler reads as two single-byte ones (CONVSPACE, HRCDRHCDIR26, with NODBSPACE)
+/// stays one in the file.
+#[test]
+fn double_byte_spaces_stay_hrcdrhcdir26() {
+    let source = mf_program("      $SET NODBSPACE\n", b"         DISPLAY   \"A\x81\x40B\".\n           STOP RUN.\n");
+    let (formatted, said, [before, after]) = before_and_after("dbspace", &source, &["--dialect", "MF", "--encoding", "Shift_JIS"], None);
+    assert!(has(&formatted, b"           DISPLAY \"A\x81\x40B\"."), "{}\n{said}", formatted.escape_ascii());
+    assert_eq!(before, (b"A  B\n".to_vec(), true));
+    assert_eq!(after, before);
+}
+
+/// A double-byte space or a form feed at the end of a `*>` comment, between its words, between two words of a statement and
+/// behind it stays: only spaces and tabs are layout. The program shows the same.
+#[test]
+fn double_byte_spaces_and_form_feeds_are_no_layout() {
+    for (name, line, kept) in [
+        ("wide-end", &b"         DISPLAY   \"A\".  *> \x92\x8D\x81\x40\n"[..], &b"           DISPLAY \"A\". *> \x92\x8D\x81\x40\n"[..]),
+        ("wide-between", b"         DISPLAY   \"A\".  *> \x92\x8D\x81\x40\x92\x8D\n", b"*> \x92\x8D\x81\x40\x92\x8D\n"),
+        ("wide-line", b"         DISPLAY   \"A\".\n      * \x92\x8D\x81\x40\n", b"      * \x92\x8D\x81\x40\n"),
+        ("wide-own-line", b"         DISPLAY   \"A\"\n             *> \x92\x8D\x81\x40\n             .\n", b"*> \x92\x8D\x81\x40\n"),
+        ("feed-end", b"         DISPLAY   \"A\".  *> note\x0C\n", b"           DISPLAY \"A\". *> note\x0C\n"),
+        ("wide-words", b"         DISPLAY\x81\x40\"A\".\n", b"\x81\x40"),
+        ("wide-behind", b"         DISPLAY   \"A\".\x81\x40\n", b"\x81\x40"),
+        ("feed-behind", b"         DISPLAY   \"A\".\x0C\n", b"\x0C"),
+    ] {
+        let source = mf_program("", &[line, b"           STOP RUN.\n"].concat());
+        let (formatted, said, [before, after]) = before_and_after(name, &source, &["--dialect", "MF", "--encoding", "Shift_JIS"], None);
+        assert!(has(&formatted, kept), "{name}: {}\n{said}", formatted.escape_ascii());
+        assert!(said.contains(", 0 not formatted"), "{name}: {said}");
+        assert_eq!(before, (b"A\n".to_vec(), true), "{name}");
+        assert_eq!(after, before, "{name}");
+    }
+}
+
+/// The same in an EXEC block, whose lines keep what is in them: at the end of a line. Between SQL and the statement the
+/// parser does not take it for a space, so the file is not formatted.
+#[test]
+fn double_byte_spaces_stay_in_exec_blocks() {
+    let mf = parser(ParserConfig { dialect: Some(Dialect::from_name("MF").unwrap()), ..ParserConfig::default() });
+    let of = |line: &str| {
+        let source = mf_program("", format!("         {line}\n         END-EXEC.\n           STOP RUN.\n").as_bytes());
+        format_text_with(&mf, None, &String::from_utf8(source).unwrap(), &Style::default())
+    };
+    let got = of("EXEC SQL COMMIT\u{3000}").unwrap();
+    assert!(got.contains("           EXEC SQL COMMIT\u{3000}\n           END-EXEC.\n"), "{got}");
+    assert_eq!(format_text_with(&mf, None, &got, &Style::default()).as_deref(), Ok(got.as_str()));
+    let refused = of("EXEC SQL\u{3000}COMMIT").unwrap_err().to_string();
+    assert!(refused.contains("the parser did not understand the text at 4:21 \"COMMIT\""), "{refused}");
+}
+
+/// x"00" and the character behind it outside of a literal: in a comment both stay, and as a word of a statement they are no
+/// COBOL, so the file is refused and stays as it was (GUID-4B78F3D5).
+#[test]
+fn null_outside_a_literal_guid_4b78f3d5() {
+    let source = mf_program("", b"         DISPLAY   \"A\".  *> x\0\x01y\n           STOP RUN.\n");
+    let (formatted, said, [before, after]) = before_and_after("null-comment", &source, &["--dialect", "MF"], None);
+    assert!(has(&formatted, b"           DISPLAY \"A\". *> x\0\x01y\n"), "{}\n{said}", formatted.escape_ascii());
+    assert_eq!(before, (b"A\n".to_vec(), true));
+    assert_eq!(after, before);
+    let source = mf_program("", b"         DISPLAY   \0\x01 \"A\".\n           STOP RUN.\n");
+    let (formatted, said, _) = before_and_after("null-word", &source, &["--dialect", "MF"], None);
+    assert_eq!(formatted, source);
+    assert!(said.contains("not formatted, as the parser did not understand the text at 4:"), "{said}");
+}
+
+/// Nothing inside an EXEC block changes (docs/using/formatter.md), also where it begins on the line of another
+/// sentence and its own sentence is laid out line by line, as it has a comment line.
+#[test]
+fn exec_block_behind_another_sentence() {
+    let mf = parser(ParserConfig { dialect: Some(Dialect::from_name("MF").unwrap()), ..ParserConfig::default() });
+    let of = |lines: &str| String::from_utf8(mf_program("", lines.as_bytes())).unwrap();
+    for (first, rest) in [
+        ("EXEC SQL SELECT  'x   y'  ||  M INTO  :A", "             FROM T END-EXEC."),
+        ("EXEC CICS SEND  FROM ( A )  LENGTH( 5 )", "             ERASE END-EXEC."),
+        ("EXEC HTML <P  CLASS=\"a   b\">  x   y </P>", "             <B>  z </B> END-EXEC."),
+    ] {
+        let source = of(&format!("           DISPLAY   \"A\". {first}\n      * a comment\n{rest}\n           STOP RUN.\n"));
+        for style in [Style::default(), Style { case: LetterCase::Lower, ..Style::default() }] {
+            let got = format_text_with(&mf, None, &source, &style).unwrap();
+            let lines: Vec<&str> = got.lines().collect();
+            assert!(lines.iter().any(|l| l.trim() == first), "{got}");
+            assert!(lines.iter().any(|l| *l == rest), "{got}");
+            assert!(got.to_lowercase().contains("           display \"a\".\n"), "{got}");
+            assert_eq!(format_text_with(&mf, None, &got, &style).as_deref(), Ok(got.as_str()));
+        }
+    }
+    // Free format: not broken at --width.
+    let free = parser(ParserConfig { format: SourceFormat::FREE, dialect: Some(Dialect::from_name("MF").unwrap()), ..ParserConfig::default() });
+    let source = "identification division.\nprogram-id. P.\nprocedure division.\ndisplay   \"A\". exec sql select  a ,  b  into  :a , :b from t where c = 1\n*> a comment\n  and d = 2 end-exec.\nstop run.\n";
+    let got = format_text_with(&free, None, source, &Style { width: Some(40), ..Style::default() }).unwrap();
+    assert!(got.contains("\"A\".\n") && got.contains("exec sql select  a ,  b  into  :a , :b from t where c = 1\n"), "{got}");
+}
+
+/// The program with such a block gives the same after it.
+#[test]
+fn exec_block_behind_another_sentence_runs_the_same() {
+    let source = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 SQLCODE PIC S9(9) COMP-5.\n       01 A PIC X(5).\n       PROCEDURE DIVISION.\n           DISPLAY   \"A\". EXEC SQL SELECT  N  INTO  :A\n      * a comment\n             FROM T  WHERE M = 'x   y' END-EXEC.\n           DISPLAY A.\n           STOP RUN.\n";
+    let input = "format = 1\n\n[[sql]]\nstatement = \"SELECT N INTO :A FROM T WHERE M = 'x   y'\"\nrows = [[\"found\"]]\n";
+    let (formatted, said, [before, after]) = before_and_after("exec", source.as_bytes(), &["--dialect", "MF"], Some(input));
+    assert!(has(&formatted, b" EXEC SQL SELECT  N  INTO  :A\n"), "{}\n{said}", formatted.escape_ascii());
+    assert_eq!(before, (b"A\nfound\n".to_vec(), true));
+    assert_eq!(after, before);
+}
+
+/// The name behind `::` is the name of a member, also where it is a reserved word, and `--case` leaves it: Java
+/// finds methods by their case (6xX_eDqbHyb7NUoFcytpIg).
+#[test]
+fn names_of_members_keep_their_case_6xx_edqbhyb7nuofcytpig() {
+    let mf = parser(ParserConfig { dialect: Some(Dialect::from_name("MF").unwrap()), ..ParserConfig::default() });
+    let members = ["S::Close()", "S::Replace(\"a\", \"b\")", "type System.IO.File::Delete(\"x\")", "S:: Close()", "S::Next::Close()"];
+    for member in members {
+        let source = String::from_utf8(mf_program("", format!("           Invoke {member}.\n           Move S::Length To N.\n           Stop Run.\n").as_bytes())).unwrap();
+        for (case, move_to, stop) in [(LetterCase::Upper, "MOVE S::Length TO N.", "STOP RUN."), (LetterCase::Lower, "move S::Length to N.", "stop run.")] {
+            let got = match format_text_with(&mf, None, &source, &Style { case, ..Style::default() }) {
+                Ok(got) => got,
+                Err(e) => panic!("{member}: {e}"),
+            };
+            let packed = |s: &str| s.replace(' ', "");
+            // TYPE is a keyword and changes, the names do not.
+            let kept = packed(member).trim_start_matches("type").to_string();
+            assert!(packed(&got).contains(&kept), "{member}: {got}");
+            assert!(got.contains(move_to) && got.contains(stop), "{got}");
+        }
+    }
+}
+
+/// The last check before a file is written: what a tree does not show by its words is compared too.
+#[test]
+fn the_comparison_finds_spaces_of_exec_blocks() {
+    let mf = parser(ParserConfig { dialect: Some(Dialect::from_name("MF").unwrap()), ..ParserConfig::default() });
+    let shape_of = |block: &str| {
+        let text = String::from_utf8(mf_program("", format!("           {block}\n           STOP RUN.\n").as_bytes())).unwrap();
+        shape(mf.parse_text(None, &text).tree.as_ref().unwrap())
+    };
+    let one = shape_of("EXEC HTML <P>  x </P> END-EXEC.");
+    assert_eq!(difference(&one, &shape_of("     EXEC HTML <P>  x </P> END-EXEC.")), None);
+    let how = difference(&one, &shape_of("EXEC HTML <P> x </P> END-EXEC.")).unwrap();
+    assert!(how.contains("<P>  x </P>") && how.contains("<P> x </P>"), "{how}");
+    // The case of a word is part of it.
+    assert!(difference(&shape_of("DISPLAY S::Close."), &shape_of("DISPLAY S::CLOSE.")).is_some());
+}
+
+/// The program with a member whose name is a reserved word gives the same after `--case`.
+#[test]
+fn the_command_with_case_keeps_names_of_members() {
+    let dir = std::env::temp_dir().join(format!("cobaltite-format-member-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = dir.join("P.cbl");
+    std::fs::write(&file, mf_program("", b"           Invoke S::Close().\n           Stop Run.\n")).unwrap();
+    let out = std::process::Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["format", "--dialect", "MF", "--case", "upper"]).arg(&file).output().unwrap();
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    assert_eq!(std::fs::read(&file).unwrap(), mf_program("", b"           INVOKE S::Close().\n           STOP RUN.\n"));
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// What stays as it was: continued literals and words, whose spaces up to column 72 count, debugging lines, the lines of
+/// `$IF` and `>>IF` and of the branch not taken, CR LF and a last line without an end (docs/using/formatter.md,
+/// "What is not touched"). A tab is spaces up to the tab stops of the reader, in a literal too. The program shows the same.
+#[test]
+fn kept_lines_run_the_same() {
+    let long = "           DISPLAY \"x\"    DISPLAY     \"abcdefghijklmnopqrstuvwxy\n      -    \"next\".  DISPLAY \"q\".\n";
+    let shown = format!("x\nabcdefghijklmnopqrstuvwxy{}next\nq\n", " ".repeat(72 - 64));
+    let cases: [(&str, String, &str, String); 7] = [
+        ("literal", long.to_string(), "DISPLAY     \"abcdefghijklmnopqrstuvwxy\n      -    \"next\".", shown),
+        ("word", "           MOVE 7 TO RETURN-CODE  DISPLAY   RETURN-\n      -    CODE.  MOVE 0 TO RETURN-CODE.\n".into(), "RETURN-\n      -    CODE.", String::new()),
+        ("debugging", "           IF 1 = 1\n      D    DISPLAY   \"a\"\n               DISPLAY   \"b\".\n".into(), "      D    DISPLAY   \"a\"\n", "b\n".into()),
+        (
+            "directives",
+            "           DISPLAY   \"a\"\n      $IF 1 = 2\n             \"no\"\n      $ELSE\n             \"yes\"\n      $END\n             \"z\".\n".into(),
+            "      $IF 1 = 2\n",
+            "ayesz\n".into(),
+        ),
+        (
+            "directives-iso",
+            "           DISPLAY   \"a\"\n       >>IF 1 = 2\n             \"no\"\n       >>ELSE\n             \"yes\"\n       >>END-IF\n             \"z\".\n".into(),
+            "       >>IF 1 = 2\n             \"no\"\n       >>ELSE\n",
+            "ayesz\n".into(),
+        ),
+        ("tab-before", "\tDISPLAY   \"p\"\n\t\t\"q\".\n".into(), "           DISPLAY \"p\" \"q\".\n", "pq\n".into()),
+        ("tab", "         DISPLAY   \"p\tq\" \"|\".\n".into(), "           DISPLAY \"p   q\" \"|\".\n", "p   q|\n".into()),
+    ];
+    for (name, lines, kept, shown) in cases {
+        let source = mf_program("", format!("{lines}           STOP RUN.\n").as_bytes());
+        let (formatted, said, [before, after]) = before_and_after(name, &source, &["--dialect", "MF"], None);
+        assert!(has(&formatted, kept.as_bytes()), "{name}: {}\n{said}", formatted.escape_ascii());
+        assert!(before.1 && !before.0.is_empty(), "{name}: {}", before.0.escape_ascii());
+        assert!(shown.is_empty() || before.0 == shown.as_bytes(), "{name}: {}", before.0.escape_ascii());
+        assert_eq!(after, before, "{name}");
+    }
+    // In the DATA DIVISION.
+    for (name, [condition, other, end]) in [("data", ["      $IF 1 = 2", "      $ELSE", "      $END"]), ("data-iso", ["       >>IF 1 = 2", "       >>ELSE", "       >>END-IF"])] {
+        let not_taken = format!("{condition}\n       01   B   PIC X(3) VALUE \"no\".\n{other}\n");
+        let source = format!("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01   A   PIC X(3) VALUE \"one\".\n{not_taken}       01   B   PIC X(3) VALUE \"yes\".\n{end}\n       01   C   PIC X VALUE \"z\".\n       PROCEDURE DIVISION.\n         DISPLAY   A B C.\n           STOP RUN.\n");
+        let (formatted, said, [before, after]) = before_and_after(name, source.as_bytes(), &["--dialect", "MF"], None);
+        let kept = format!("       01 A PIC X(3) VALUE \"one\".\n{not_taken}       01 B PIC X(3) VALUE \"yes\".\n{end}\n       01 C PIC X VALUE \"z\".\n");
+        assert!(has(&formatted, kept.as_bytes()), "{name}: {}\n{said}", formatted.escape_ascii());
+        assert_eq!(before, (b"oneyesz\n".to_vec(), true), "{name}");
+        assert_eq!(after, before, "{name}");
+    }
+    // CR LF, and no end of the last line.
+    let source = b"       IDENTIFICATION DIVISION.\r\n       PROGRAM-ID. P.\r\n       PROCEDURE DIVISION.\r\n         DISPLAY   \"x\".\r\n           STOP RUN.";
+    let (formatted, _, [before, after]) = before_and_after("crlf", source, &["--dialect", "MF"], None);
+    assert!(formatted.ends_with(b"           DISPLAY \"x\".\r\n           STOP RUN."), "{}", formatted.escape_ascii());
+    assert_eq!((before.0.as_slice(), before.1), (&b"x\n"[..], true));
+    assert_eq!(after, before);
+}
+
+/// Free format: a literal continued by `"abc"-`, one put together by `&`, and lines which would begin with `*`, `/` or `D` and
+/// a space in column 1, where they are comments and debugging lines (XXEVosWDQ2d60fSqs5d3mw, VC 11.0 en).
+#[test]
+fn free_lines_stay_out_of_column_1_xxevoswdq2d60fsqs5d3mw() {
+    let source = "      $SET SOURCEFORMAT\"FREE\"\n identification division.\n program-id. F.\n data division.\n working-storage section.\n 01 d pic 99 value 7.\n 01 x pic 99.\n procedure division.\n   display   \"abc\"-\n      \"def\".\n   display   \"abc\" &\n      \"def\".\n   move 1 to\n *> what\n     d\n     x.\n   display d x.\n   compute   x = 6\n *> note\n     * 2.\n   display x.\n   compute   x = 6\n *> note\n     / 2.\n   display x.\n   compute   x = 3 *\n *> note\n     d + 1.\n   display x.\n   stop run.\n";
+    let (formatted, said, [before, after]) = before_and_after("column1", source.as_bytes(), &["--dialect", "MF"], None);
+    assert_ne!(formatted, source.as_bytes(), "{said}");
+    assert_eq!(before, (b"abcdef\nabcdef\n0101\n12\n03\n04\n".to_vec(), true));
+    assert_eq!(after, before, "{}", String::from_utf8_lossy(&formatted));
+    let text = String::from_utf8(formatted).unwrap();
+    for mark in ["* 2.", "/ 2.", "d"] {
+        assert!(text.lines().any(|l| l.starts_with(' ') && l.trim_start().starts_with(mark)), "{mark}: {text}");
+    }
+    // Broken at --width without --indent.
+    let free = parser(ParserConfig { format: SourceFormat::FREE, dialect: Some(Dialect::from_name("MF").unwrap()), ..ParserConfig::default() });
+    let source = "identification division.\nprogram-id. F.\ndata division.\nworking-storage section.\n01 d pic 99 value 7.\n01 x pic 99 value 5.\nprocedure division.\ncompute x = x + x * x / x - x * 2 + x * d + 1 * d + 5 * x / x / x / x / x.\nstop run.\n";
+    for width in 12..40 {
+        let style = Style { indent: 0, width: Some(width), ..Style::default() };
+        let got = format_text_with(&free, None, source, &style).unwrap_or_else(|e| panic!("{width}: {e}"));
+        assert!(!got.lines().any(|l| l.starts_with(['*', '/']) || l.starts_with("d ") || l == "d"), "{width}: {got}");
+        assert_eq!(format_text_with(&free, None, &got, &style).as_deref(), Ok(got.as_str()), "{width}");
+    }
+}
+
+/// A comma between two numbers with a digit right behind it keeps its space: without it, `1,2` is one number where
+/// DECIMAL-POINT IS COMMA holds.
+#[test]
+fn commas_between_numbers_keep_their_space() {
+    for (set, shown) in [("", "12\n"), ("       ENVIRONMENT DIVISION.\n       CONFIGURATION SECTION.\n       SPECIAL-NAMES. DECIMAL-POINT IS COMMA.\n", "")] {
+        let source = format!("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n{set}       PROCEDURE DIVISION.\n         DISPLAY   1 ,2.\n           STOP RUN.\n");
+        let (formatted, said, [before, after]) = before_and_after("comma", source.as_bytes(), &["--dialect", "MF"], None);
+        assert!(has(&formatted, b"           DISPLAY 1 ,2.\n"), "{}\n{said}", formatted.escape_ascii());
+        // DISPLAY of a literal with decimal places is not supported.
+        assert!(shown.is_empty() || (before.1 && before.0 == shown.as_bytes()), "{}", before.0.escape_ascii());
+        assert_eq!(after, before);
+    }
+    // The point of a literal which begins with it is no full stop.
+    let source = String::from_utf8(mf_program("", b"           DISPLAY   5   .5.\n           STOP RUN.\n")).unwrap();
+    let got = format_text_with(&fixed(), None, &source, &Style::default()).unwrap();
+    assert!(got.contains("           DISPLAY 5 .5.\n"), "{got}");
+}
+
+/// A PICTURE with the currency sign of the program is no word: `--case` leaves it.
+#[test]
+fn case_leaves_the_currency_sign() {
+    let source = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       ENVIRONMENT DIVISION.\n       CONFIGURATION SECTION.\n       SPECIAL-NAMES. CURRENCY SIGN IS \"f\".\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 a pic fff9.\n       01 b pic f(3)9.\n       PROCEDURE DIVISION.\n           stop run.\n";
+    let got = format_text_with(&fixed(), None, source, &Style { case: LetterCase::Upper, ..Style::default() }).unwrap();
+    assert!(got.contains("       01 a PIC fff9.\n       01 b PIC f(3)9.\n") && got.contains("           STOP RUN.\n"), "{got}");
+}
+
+/// The programs of `tests/compile` show the same after `cobaltite format` in five styles: output, exit code, and messages but for
+/// the numbers in them, as lines move; `debugging` shows the numbers of its lines itself (DEBUG-LINE). Each program has one of the
+/// styles, in turn. By default every eighth program; `COBALTITE_GOLDEN=full` does all.
+#[test]
+fn the_programs_of_the_compile_tests_run_the_same() {
+    const PROGRAMS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/compile");
+    const STYLES: [&[&str]; 5] = [&[], &["--case", "upper", "--renumber"], &["--case", "lower", "--indent", "1"], &["--indent", "0", "--width", "60"], &["--no-one-statement-per-line"]];
+    // The options of the reading of a source, which `format` has too; true for those with a value.
+    const READING: [(&str, bool); 11] = [
+        ("--dialect", true),
+        ("--sql", true),
+        ("--encoding", true),
+        ("--format", true),
+        ("--tab-length", true),
+        ("--directives", true),
+        ("--rules", true),
+        ("--free-format", false),
+        ("--fixed-format", false),
+        ("--variable-format", false),
+        ("--cics", false),
+    ];
+    let programs = Path::new(PROGRAMS);
+    let words = |name: &str, extension: &str| -> Vec<String> {
+        let text = std::fs::read_to_string(programs.join(format!("{name}.{extension}"))).unwrap_or_default();
+        text.split_whitespace().map(|w| w.replace("{programs}", PROGRAMS)).collect()
+    };
+    let mut names: Vec<String> = std::fs::read_dir(programs).unwrap().flatten().filter_map(|e| e.file_name().to_str()?.strip_suffix(".cbl").map(String::from)).collect();
+    names.sort();
+    let cases: Vec<(String, usize)> = names.iter().step_by(if full() { 1 } else { 8 }).enumerate().map(|(i, n)| (n.clone(), i % STYLES.len())).collect();
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("format-{}", std::process::id()));
+    // Whether the file changed, and what differs.
+    let results = parallel::each(&cases, || (), |_, (name, style)| -> (bool, Option<String>) {
+        let given = words(name, "args");
+        let mut reading: Vec<&String> = Vec::new();
+        for (i, w) in given.iter().enumerate() {
+            match READING.iter().find(|(o, _)| w == o || w.strip_prefix(o).is_some_and(|r| r.starts_with('='))) {
+                Some((o, true)) if w == o => reading.extend(&given[i..(i + 2).min(given.len())]),
+                Some(_) => reading.push(w),
+                None => {}
+            }
+        }
+        let run = |folder: &Path| {
+            let mut command = std::process::Command::new(env!("CARGO_BIN_EXE_cobaltite"));
+            command.env_remove("ORACLE_HOME").arg("run").args(&given);
+            for (extension, option) in [("toml", "--input"), ("mcs", "--mcs")] {
+                let file = match extension {
+                    "mcs" => words(name, "mcs").first().map(|m| programs.join(m)),
+                    _ => Some(programs.join(format!("{name}.toml"))),
+                };
+                if let Some(file) = file.filter(|f| f.exists()) {
+                    command.arg(option).arg(file);
+                }
+            }
+            let rules = programs.join("rules").join(format!("{name}.toml"));
+            if rules.exists() {
+                command.arg("--rules").arg(rules);
+            }
+            let (debugging, arguments): (Vec<String>, Vec<String>) = words(name, "execute").into_iter().partition(|w| w == "--debugging");
+            command.args(debugging).arg(format!("../{name}.cbl")).args(words(name, "sources").iter().map(|s| programs.join(s))).arg("--").args(arguments);
+            let environment = std::fs::read_to_string(programs.join(format!("{name}.env"))).unwrap_or_default();
+            for (variable, value) in environment.lines().filter_map(|l| l.split_once('=')) {
+                command.env(variable, value.replace('@', &folder.display().to_string()).replace("{programs}", PROGRAMS));
+            }
+            let input = std::fs::File::open(programs.join(format!("{name}.in"))).map_or_else(|_| std::process::Stdio::null(), std::process::Stdio::from);
+            let out = command.current_dir(folder).stdin(input).output().unwrap();
+            let messages: String = String::from_utf8_lossy(&out.stderr).replace(&folder.parent().unwrap().display().to_string(), "@").chars().filter(|c| !c.is_ascii_digit()).collect();
+            let mut shown = out.stdout;
+            if name == "debugging" {
+                shown.retain(|b| !b.is_ascii_digit());
+            }
+            (out.status.code(), shown, messages)
+        };
+        let base = work.join(format!("{name}-{style}"));
+        let mut results = Vec::new();
+        let mut texts = Vec::new();
+        for when in ["before", "after"] {
+            let folder = base.join(when).join("work");
+            std::fs::create_dir_all(&folder).unwrap();
+            let source = base.join(when).join(format!("{name}.cbl"));
+            std::fs::copy(programs.join(format!("{name}.cbl")), &source).unwrap();
+            if when == "after" {
+                let out = std::process::Command::new(env!("CARGO_BIN_EXE_cobaltite")).env_remove("ORACLE_HOME").current_dir(&folder).arg("format").args(&reading).args(STYLES[*style]).arg(&source).output().unwrap();
+                if !out.status.success() {
+                    return (false, Some(format!("{name}, {:?}: {}", STYLES[*style], String::from_utf8_lossy(&out.stderr))));
+                }
+            }
+            texts.push(std::fs::read(&source).unwrap());
+            results.push(run(&folder));
+        }
+        let differs = results[0] != results[1];
+        let shown = |r: &(Option<i32>, Vec<u8>, String)| format!("{:?}\n{}\n{}", r.0, r.1.escape_ascii(), r.2);
+        (texts[0] != texts[1], differs.then(|| format!("{name}, {:?}: before\n{}\nafter\n{}", STYLES[*style], shown(&results[0]), shown(&results[1]))))
+    });
+    let changed = results.iter().filter(|r| r.0).count();
+    let wrong: Vec<String> = results.into_iter().filter_map(|r| r.1).collect();
+    assert!(wrong.is_empty(), "{} of {}:\n{}", wrong.len(), cases.len(), wrong.join("\n\n"));
+    assert!(changed * 2 > cases.len(), "only {changed} of {} files changed", cases.len());
+    std::fs::remove_dir_all(&work).unwrap();
+}

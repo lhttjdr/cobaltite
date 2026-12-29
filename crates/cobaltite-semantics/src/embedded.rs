@@ -246,7 +246,7 @@ fn cursor(exec: &Rc<Tree>, statement: &str) -> Option<String> {
 
 /// Whether the statement sets SQLCODE and the like; not if it is only for the
 /// precompiler.
-pub(crate) fn sets_sqlcode(exec: &Rc<Tree>) -> bool {
+pub fn sets_sqlcode(exec: &Rc<Tree>) -> bool {
     const DECLARATIONS: [&str; 9] = [
         "includeStatement",
         "wheneverStatement",
