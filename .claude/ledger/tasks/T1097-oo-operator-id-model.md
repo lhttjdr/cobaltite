@@ -2,7 +2,7 @@
 id: T1097
 title: check says the operands of OPERATOR-ID are not defined: an operator is no unit in the model
 short: MF 类：OPERATOR-ID 的操作数误报未定义
-state: review
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 2

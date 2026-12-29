@@ -3,7 +3,7 @@ id: T0880
 title: Data flow - overlap by place, group writes, INITIALIZE, index-names, screens, DEPENDING ON
 short: 数据流：重叠、INITIALIZE
 after: [T0879]
-state: review
+state: ready-to-merge
 priority: high
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t0880-tree
@@ -13,7 +13,7 @@ claims: [crates/cobaltite-graph/src/data.rs, crates/cobaltite-semantics/src/uses
 size: L
 estimate_h: 4
 actual_min: 125
-progress: 100
+progress: 95
 updated: 2026-12-29
 ---
 
@@ -39,7 +39,7 @@ design/cases/dataflow.tsv.
 - 2026-12-29 12:35 expected.jsonl of calls, control, copybooks, data, mq, structure read: new are `sets_return_code` and `hands_on_return_code`. Two REACHES go away, both false: data.cbl MOVE 1 TO ENTRY-VALUE (1) to DISPLAY ENTRY-VALUE (2) (other bytes); kills.cbl MOVE SPACES TO BUF-PARTS to DISPLAY BUF-L (the MOVE to BUF between them writes all 8 bytes). reaches.tsv follows. The files are from the first run, before the review points: the second run has to confirm them.
 - 2026-12-29 12:35 red on 569d9b11d itself, corrected in batch295: check_for json_after_a_variable_table, compile json-range-mf, guide_directives `starting`. The same lines are taken over here, so that they merge without a conflict.
 - 2026-12-29 12:35 to go on: a machine, `bash ~/.cobaltite/patches/batch295/t0880-tree/second-run.sh t2` (has the id of the old machine and writes to the scratchpad), then commits, precheck. Tree as a patch on b810e5993: ~/.cobaltite/patches/batch295/t0880-tree/all-after-review-points.patch
-- 2026-12-29 13:29 runtime-engineer: committed 254c9651b on t0880-tree-295, base b810e5993, with T1059, T1031, T0987, T1029. Runs on i-0b8a0116242c19232: 13 + 17 + 5 + 2 min. Found by them and corrected: ODOOSVS did not set ODOSLIDE for check; Java did not translate characters, functions and SET to a RETURN-CODE of untold size, and refuses PERFORM VARYING RETURN-CODE; a write of a group with DEPENDING ON still ended all elements; MOVE T(1) TO T(2) read all of T.
+- 2026-12-29 13:29 runtime-engineer: committed dee7a0a71 on t0880-tree-295, base b810e5993, with T1059, T1031, T0987, T1029. Runs on i-0b8a0116242c19232: 13 + 17 + 5 + 2 min. Found by them and corrected: ODOOSVS did not set ODOSLIDE for check; Java did not translate characters, functions and SET to a RETURN-CODE of untold size, and refuses PERFORM VARYING RETURN-CODE; a write of a group with DEPENDING ON still ended all elements; MOVE T(1) TO T(2) read all of T.
 
 ## Time
 
@@ -144,8 +144,61 @@ The guide says who, the message and the remedy for both tasks. The `NOP64` asked
 
 - 2026-12-29 12:36 pm: machine given (i-001a82d76178da5dc); the tree holds T0880, T1059, T1031, T0987, T1029.
 
-- Commit 254c9651b (one for T0880, T1059, T1031, T0987, T1029).
+- Commit dee7a0a71 (one for T0880, T1059, T1031, T0987, T1029).
 - Rows: DFL-768 to 777 new; DFL-082, 360, 361 expect `return-code` in `unknown` (Programming Guide 6.4, p. 509); DFL-637, 764 `update`. MDR-570 to 574.
 - expected.jsonl: two REACHES go away, both false (data.cbl elements 1 and 2; kills.cbl BUF over BUF-PARTS).
 - options_dump/hashes.tsv written anew: the lines which differ are those of P64, NOP64, RTNCODE-SIZE, XOPEN, INTLEVEL, IBMCOMP, COBOL370, LITVAL-SIZE, DIALECT with RTNCODE-SIZE in its list, ODOOSVS, and the values without an option on UNIX. A merge writes it anew.
 - Not run: golden, three_ways, NIST, whole crates.
+
+## Review 2 (PASS)
+
+dee7a0a71:
+- **T0880, T1059, T1031, T1029: PASS.**
+- **T0987: RETURN, docs only.** The guide leaves out programs with `platform = "unix"` which now silently get another result.
+
+I read the code and tried a few programs with main's older binary. I did not compile or run the new commit. The task file says golden, three_ways, NIST and whole crates were not run.
+
+**1. Points of the last return: all five answered**
+- **DEPENDING ON (DFL-768, 769):** a write of the group ends earlier writes only up to the least number of occurrences. With the count item in the group it ends all. Both follow HRLHLHPDF40F.
+- **MOVE nested in ON SIZE ERROR, AT END or WHEN (DFL-770, 771):** only the statement of the use itself is looked at. By reading, `ADD T(1) TO T(2)` keeps its read of T(1), but it has no row.
+- **CEE… with OMITTED (DFL-772, 773):** the earlier value stays possible. The PDF of the 6.4 Programming Guide has the sentence ("not altered if the service is…").
+- **EXEC SQL for IBM (DFL-774 to 776) and an unknown where the register is not named (DFL-775, 777):** both are in the code and in the English graph docs.
+- **MDR-570 to 574:** the double ids are gone.
+
+**2. Changed expectations: each rests on its page, not on our output**
+- **DFL-082, 360, 361 and `literal_dynamic_sql`:** p. 509, "After execution of SQL statements, the content of the RETURN-CODE special register might not be valid". I found that sentence in the PDF.
+- **DFL-637, 764 (`update`):** HRLHLHDPF602 (ED 2.1 en) says the storage of the returning item "is allocated in the activating source unit". DFL-076 has the same for INVOKE.
+- **Tests in graph.rs:**
+  - `mq_calls`: the code cites the MQ reference, p. 201. I did not open that page.
+  - `json_after_a_variable_table`: "at the start of the operation", HRLHLHPDF40F.
+  - `tables_and_columns_left_out` only filters `return-code` out; DFL-774 to 777 cover it.
+- **The two REACHES:** both were false. In data.cbl elements 1 and 2 are different bytes. In kills.cbl `MOVE … TO BUF` writes all 8 bytes in between.
+
+**3. T0987 and T1029: what the guide tells**
+
+Without `platform`, docs/using/directives.md:733-736 tells who, the message and the remedy. T1029 is told too, and a guide test runs its remedies.
+
+**Point 1 (holds up): `platform = "unix"` without `P64`.** Line 733 names only longer groups, 18 digits in `DISPLAY` and `LITVAL-SIZE`. Two silent changes are missing in en, zh and ja:
+- **`CALL "S" USING RETURN-CODE` with a parameter `PIC S9(9) COMP`:** the called program now gets 0 for a small value. With 4 bytes it got the value. The author's own row MDR-531 says so ("the high 4 bytes, 0 for a small value").
+  - The result is right by HRCDRHCDIR5S.
+  - To do: describe the parameter as `PIC S9(18) COMP`, or set `NOP64` or `RTNCODE-SIZE"4"`.
+- **`MOVE RETURN-CODE TO` a `PIC X(9)`:** gives `000000000` where it gave `000000012`. I tried value 12 on the older binary, with and without `$SET P64`. Line 735 tells this only for programs without `platform`, and there is no warning with one.
+  - To do: move it to a numeric item first.
+- **Correction:** add both to "Who gets another result" with old, new and remedy, each with a tested example.
+- **Marks:** C 4 (the guide leaves out a silent change), M 0, R 6 (special MF form), G 0, U 6 = 30. The score is low, but the rule on `Affected` sends such a report back. It is a few lines.
+
+**Point 2 (does not hold up): `cobaltite java` refuses every PERFORM VARYING RETURN-CODE without a platform** (java/src/statements.rs:2095).
+- Yes, this is valid code refused. `PERFORM B VARYING RETURN-CODE FROM 1 BY 1 UNTIL RETURN-CODE > 3` was translated before to a plain, right loop. `run` still executes it and stops only beyond 4 bytes.
+- It is refused at translation, with a clear message and a test, and the guide names it. It says "set the platform" only for the MOVE before it, so put the remedy behind this sentence too.
+- **Better later:** compare in each round, as `run` does.
+- **Marks:** C 6, M 0, R 6, G 0, U 6 = 36.
+
+**Point 3 (note): MDR-570 claims too much.** It lists PERFORM VARYING with `yes` for Java, which refuses it. It also has `yes` for compiled, but the three compile programs named cover characters, a function and SET. Give PERFORM VARYING a row of its own.
+- **Marks:** C 0, M 0, R 6, G 0, U 6 = 18.
+
+**Point 4 (note): `LITVAL-SIZE` "is refused" has no remedy of its own in line 733.** Say: take it out, or `NOP64` for 32-bit programs.
+- **Marks:** C 0, M 0, R 6, G 0, U 6 = 18.
+
+**Proposed line for cases.md:** "A default that changes with the platform: list what changes silently for those who have set the platform (arguments by reference, moves to shorter items), not only what is refused for those who have not."
+
+No older defects for found.md. I changed no project file.

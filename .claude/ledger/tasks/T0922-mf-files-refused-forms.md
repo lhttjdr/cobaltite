@@ -2,7 +2,7 @@
 id: T0922
 title: Micro Focus - OPEN REVERSED, DELETE FILE, START WITH SIZE, split keys, SUPPRESS, LINE ADVANCING FILE, ASSIGN TO DISK
 short: MF 被拒绝的文件写法
-state: running
+state: blocked
 priority: high
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t0922-refused-forms
@@ -11,7 +11,7 @@ depends: [T0894, T0919, T0921]
 claims: []
 size: M
 estimate_h: 7
-progress: 35
+progress: 60
 ---
 
 ## Brief
@@ -114,10 +114,11 @@ Rows and pages only; no code, nothing run. Numbers from FILES-800 on (T0921 uses
 - 2026-12-29 11:27 → 11:30 runtime-engineer
 - 2026-12-29 11:31 → 11:44 runtime-engineer (with T1045 and T1082)
 - 2026-12-29 11:45 → 12:06 runtime-engineer
-- 2026-12-29 12:10 → (open) runtime-engineer
+- 2026-12-29 12:10 → 13:52 runtime-engineer (with T1045, T1081, T1082)
 
 ## Log
 
+- 2026-12-29 13:52: blocked: the join of T0921 and T0990 (`koopa-rs-join-t0990-t1104-t0669`) has only throwaway commits. Progress 60: all written but row 844, nothing compiled.
 - 2026-12-29 12:45: points, rows, guide and docs written; waits for the join of T0921 and T0990, and for a place on the machine.
 - 2026-12-29 11:45: worktree from d71e71e8d (T0921, T0990). Code only, no machine.
 - 2026-12-29 11:44: review of the table and the web search taken in; what stays open is listed under Cases. Code waits for T0921.

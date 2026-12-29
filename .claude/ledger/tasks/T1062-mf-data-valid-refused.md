@@ -59,6 +59,9 @@ From the audit T0917 (tasks/T0917-*.md, defects with pages; rows in design/cases
   - Java: a program without a Procedure Division panicked (STR-039); VALUE with FROM which leaves out elements was refused (DAT-157, 159, 160).
   - Six rules in place of dialect questions; RENAMES of a level 66 not for OC 4.1, NE 3.0 and 3.1. Rows DAT-161 to 164, 173, 284, 329, 352 brought up to date.
   - Tests: precheck against f8c6d4dc7 ok; golden full (before the last corrections, which were in tests only) 510 + 459 + 2 files, 0 differ. Not run on this tree: strings_cases, call, control, file and directive tables, three_ways, NIST, Oracle.
+- 2026-12-29 13:41: d4e047ff3 on 14c878a8b, the point of the second look. RENAMES of a level 66: false for SX-2.0, true from SX-2.2 (2.0.11 SP1 is no release here) and level 12. functions-by-repository: from NE-3.1, SX-2.0 and level 12 (lrpdf2); not OC 4.1, NE 3.0. programs-named-by-file: every release (lrcpro of OC 4.1, HP MPE/iX 5.0), no since. Evidence: docs/evidence/micro-focus.md#mf-structure-by-release. Tests: rules all, micro_focus 231, data_cases 4 (DAT-367, 368 new).
+- 2026-12-29 14:01: DAT-166 to 168 red on batch295 82e4e6451: the rows were old, SET TO FALSE came with dfcfa0ae2 and is right by HRLHLHPDFC03. Patch ~/.cobaltite/patches/batch295/dat-166-168-set-to-false.patch, data_cases 4/4 with it.
+- 2026-12-29 14:23: daec399af on 61de52956 (branch moved-floats-295): run.moved-floats, assumed for IBM since ce7ae7d83, was named for every program; now only where a COMP-1/COMP-2 item gets a number other than 0. cli input 56, rules 7, probes 2, cobaltite-rules all green. Oracle statements_of_pro_cobol not run.
 
 ## Time
 - 2026-12-29 11:26 → 11:45 runtime-engineer (19 min), code only
@@ -198,3 +201,4 @@ T1062 with T1003, T0917 at 14c878a8b, second look by reading: RETURN, small. One
 **Not run:** no build or tests; the green pool run is the task file's claim. The old binary has no storage rules for old MF releases, so the answers by release come from reading only.
 
 **Proposed line for cases.md:** "A rule with `since`: open the book of the first release named and the one before it; the text must change exactly there (a service pack is not its base release)."
+- 2026-12-29 13:42 pm: read d4e047ff3 against the one point of the second look (releases of RENAMES of a level 66 and functions by REPOSITORY): answered, tests at each release named; merges into batch295 without a conflict. ready-to-merge.

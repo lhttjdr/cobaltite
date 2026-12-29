@@ -2,7 +2,7 @@
 id: T0789
 title: Micro Focus - USAGE BIT at level 14, part 3: boolean expressions, COMPUTE, EVALUATE, INSPECT, functions
 short: USAGE BIT 其余部分
-state: review
+state: ready-to-merge
 priority: high
 owner: java-engineer
 size: M
@@ -110,3 +110,58 @@ Notes:
 **Not checked:** anything that needs the new Rust code compiled, such as the generated Java of T1069 and all of T0789. I also did not open the manual pages again for T0789.
 
 **Proposed line for `cases.md`:** "A guard (`%not`) added to a grammar rule: which words does the helper take in the dialects where they are ordinary names? One case with such a name for IBM."
+
+## Review 2 (PASS)
+
+Verdicts: **T1116 (a96bbfacc) RETURN**, 3 points. **T0994 (dc3210928) PASS**. **T0789 (5da091bc8) PASS**.
+By reading: no new code was compiled or run. I ran only small trials with main's old binary. "By reading" marks have C lowered by 2, as `priority.md` says. Marks are C/M/R/G/U.
+
+T1116: RETURN
+The worktree has uncommitted work on top (TABLE-546 to 550). Everything below is about the commit.
+
+1. **Java goes on and changes data where run ends (new with this commit).** `crates/cobaltite-java/src/calls.rs`, `give_returning`: `held_place(.., true)`.
+   - Program: NOBOUND NOBOUNDOPT, `01 g. 03 e pic x occurs 3. 03 z pic x(3)`, `i` = 5, `CALL "S" RETURNING e(i)`, where S has `PROCEDURE DIVISION RETURNING l`.
+   - Run looks at each subscript strictly: `held_subscripts`, `cobaltite-interp/src/lib.rs:2303`, calls `statements::occurrence`. The old binary ends with "a subscript of E is 5, and has to be from 1 to 3"; that function is not in this commit.
+   - Java now passes `at` = 5 on and writes into `z` without a word. The two other RETURNING places in `calls.rs` pass `false`.
+   - Fix: `false` here too, with a case in the three ways. By HRCDRHCDIR1I run and compiled should rather reach the item as well; that is a task of its own.
+   - Marks: 8/1/6/0/6.
+2. **The guide says something false: "`java` does the same with NOBOUND and NOBOUNDOPT"** (`docs/using/table-bounds.md:11` and the paragraph under "In translated Java"; zh and ja too).
+   - `find_reaching` (`areas.rs:423`) leaves out every record which has OCCURS itself or is elementary. Its comment, "a record which is a table itself has nothing behind it", is wrong for a table inside it and for a parameter.
+   - `01 r occurs 2. 05 c pic x occurs 3`, `c(1 5)`: by `numbered` in `lower.rs`, run gives `c(2 2)`; Java ends the run.
+   - `LINKAGE 01 e pic x occurs 1`, `e(i)`: run reads the storage which is passed; Java ends the run.
+   - A fixed subscript beside `ALL` in a function (`every_path`) is strict in Java too, while the IR keeps its reach.
+   - Fix: do them, or name them in the guide as "not yet", with cases marked as defects of Java.
+   - Marks: 2/2/6/1/6.
+3. **A refusal without a test at its place:** `Area.checkPassed` (`Cobol.java`), the branch for a record with an address ("there are only n bytes from the address of its record on").
+   - No case has NOBOUND NOBOUNDOPT with SET ADDRESS OF, neither within the storage nor beyond it.
+   - Marks: 2/2/6/0/6.
+
+What you asked:
+- **Receiver behind the table:** right by reading. The record is one area, items behind the table are read from its bytes, and an unused longer description is included (TABLE-421, 540, 542).
+- **OCCURS DEPENDING ON:** as run. The limit is the maximum and the end is that of the record. A program with ODOSLIDE whose items move is refused before the run. There is no NOBOUND case with it.
+- **LINKAGE:** a group is right, also BY CONTENT and passed on: the end is that of the argument, as in run. The exception is point 2.
+- **Other dialects:** unchanged. The reach exists only with composite subscripts, which is Micro Focus.
+- **Literals outside the table:** still refused before the run.
+
+Notes:
+- No case for FD, EXTERNAL, GLOBAL from a nested program, or LOCAL-STORAGE.
+- A parameter which is reached and also has its address used, given a literal or a copy, gets only its described size (`give`). Java then ends the run with a wrong byte count in the message. Marks: 2/1/2/0/6.
+
+T0994: PASS
+- **Numbers over 2147483647:** `occurrence`, `position` and `reachingOccurrence` look at the whole number before it becomes an `int`. With an offset (`i + n`) no wrapped value can be a valid subscript.
+- **Reference modification:** `checkPart` and `checkPartOrNone` no longer overflow for start plus length.
+- **Counts for ALL, JSON and XML:** they go through `long` or `BigDecimal` and end the run.
+- **Tests:** TABLE-530 to 537, STF-310 and STF-311 are at these places.
+- **The four corrections of the last round** are in the commit.
+
+T0789: PASS
+- **classCondition:** as on main. IBM:6.4 with a class named B-AND, B-OR, B-XOR or B-EXOR has its test. With the new grammar in the old binary, data items `B-NOT` and `B-AND` in EVALUATE and IF give the same answer as before for IBM, ISO 1985, Fujitsu, Hitachi, RM and GC.
+- **Names before level 12:** `IF B-AND = 1`, `EVALUATE B-AND` and `WHEN B-NOT` are tested.
+- **Counts:** UDT is 66 rows, 60 unknown, in all three languages and in the inventory.
+- **`has_not`:** stops at functions, with a test.
+- **Web search:** recorded, with what could not be read.
+- **Packed bytes:** `Machine::characters` gives the 0 and 1 of a bit item for every function argument. No other caller can get a bit item, because `bits_place` is the only way to one. The character set is right too. Tested with items of 1, 4 and 8 positions.
+
+Note, on main already and not from this task: Fujitsu, Hitachi, RM and GC do not parse `WHEN B-NOT` where B-NOT is a data item (old binary, "Incomplete parse"). Whether the word is reserved there I did not look up. Marks if it is not: 6/1/2/0/4.
+
+Proposed line for `cases.md`: "A strict check becomes a reaching one: go through every caller of the helper and compare it with the same place in run (RETURNING, ALL, records which are tables themselves)."

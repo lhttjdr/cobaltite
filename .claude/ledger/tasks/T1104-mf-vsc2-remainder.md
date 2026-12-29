@@ -2,7 +2,7 @@
 id: T1104
 title: MF: DIVIDE REMAINDER with P under ARITHMETIC VSC2 is accepted without a word
 short: VSC2 remainder not told
-state: review
+state: blocked
 priority: high
 size: S
 estimate_h: 1
@@ -11,7 +11,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t1104-vsc2-remainder
 branch: t1104-mf-vsc2-remainder
 depends: [T0942]
 claims: []
-progress: 80
+progress: 90
 batch: 295
 ---
 
@@ -41,6 +41,7 @@ Run when a machine is there (also cargo check --workspace --tests):
 - cargo test --locked --no-fail-fast -p cobaltite-rules --test manual_pages
 - tools/dev/precheck.sh
 - 2026-12-29 12:26 Second return answered: point UAR026 (IBM, P in the quotient with ROUNDED or an edited quotient: refused, `unguaranteed` = 534), rows NUM-538 to 542, IBM-run.toml and option-effects.md corrected. Copy to read: 263b7c2f9, text precheck clean against 8b440b694, not compiled.
+- 2026-12-29 14:26 Part of the joined tree for batch 296: a throwaway commit 2b7951927, not green. What ran, what was corrected and what still has to run: Log of tasks/T0990-mf-suppress-when-all.md.
 
 ## Time
 

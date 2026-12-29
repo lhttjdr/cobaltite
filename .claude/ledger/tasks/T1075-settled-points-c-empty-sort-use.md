@@ -7,12 +7,13 @@ priority: high
 size: S
 estimate_h: 2
 owner: grammar-engineer
-worktree: /home/demo/Workspaces/koopa-rs-t1075-settled-points, /home/demo/Workspaces/koopa-rs-t1075-sort-goes-on
-branch: t1075-mf-settled-points, t1075-sort-goes-on
+worktree: /home/demo/Workspaces/koopa-rs-t1065-t1105-joined
+branch: t1065-t1105-joined
 depends: [T0965]
 claims: [crates/cobaltite-ir, crates/cobaltite-rules (unspecified), crates/cobaltite-java]
-progress: 90 (waits for a machine: the joined tree is not compiled and no test has run)
+progress: 95
 batch: 295
+commits: [65bfe80e8]
 ---
 
 ## Brief
@@ -35,6 +36,8 @@ LIT-011, LIT-029, LIT-031 to 035, NUM-282 (part 1); FILES-683, 684, 686, 687, 86
 - 11:21 to 11:41, with other tasks between
 
 ## Result
+
+- 2026-12-29 14:05 Committed as 65bfe80e8 on t1065-t1105-joined (base f8c6d4dc7), with T0921, T1065, T1075, T1078, T1080, T1099, T1105, T1106, T1119. Pool runs: cargo check without warnings; every named test and changed table green (file_cases, table_cases, call_cases, arithmetic_cases, compile, interp, java and rules whole once and then what was red, lint, three_ways for the changed programs). LIT-033 (an item without PICTURE, with VALUE) stays a defect here: it needs the rule picture-from-value of T1062.
 
 
 - Part 1: "" and c"" are one space, remark DAT014, UDT063 retired; in /home/demo/Workspaces/koopa-rs-t1065-joined (branch t1065-t1078-t1075-joined on batch294 569d9b11d, uncommitted; patch ~/.cobaltite/patches/batch295/T1065-T1080-T1099-T1078-T1075a-joined.patch). Alone: T1075-part1.patch. In batch294 MOVE "" to a number moves zero (NUM-282).

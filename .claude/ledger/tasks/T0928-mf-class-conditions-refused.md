@@ -28,6 +28,10 @@ control-flow.tsv: all former `defect` rows corrected (none left); new rows CTL-1
 - 2026-12-29 11:22 → 11:27 runtime-engineer
 
 ## Log
+
+- 2026-12-29 14:02 runtime-engineer: 61de52956 = 6be3fab3b with batch295 82e4e6451 merged, ready to fast-forward. Third Java crash found by the words: DAT-355.
+
+- 2026-12-29 13:46 runtime-engineer: 6be3fab3b on t0928-on-java answers the three points of Review 3. `--- not yet` in 7 tables, 244 cases less 3 which hold; it found two crashes of Java (MDR-217, 465) and 15 rows whose Java holds.
 - 13:11: committed as dfcfa0ae2 in ../koopa-rs-t0928-on-java (branch t0928-on-java; parents 6a0678cee and main ee25a9b97), with T0960, T0941, T0942, T1076 and T0928. Named tests green on i-001a82d76178da5dc; logs ~/.cobaltite/scratch-moved/java294/joined1.log to joined4.log. Not run: golden full (Cobol.kg changed), three_ways (its three lists merged with main by lines).
 - 12:36: Review 2 answered, on top of java-values-294 in ../koopa-rs-t0928-on-java. DBCS and KANJI in the `%at` list are `%only(MF>=VC-2.3-U1)`; rows CTL-276 to 279 (GC and RM, NOT KANJI and NOT DBCS; GC measured with cobc 3.2), parser and interpreter tests, a guide line (en, zh, ja) for MF items with these names (reserved, HRLHLHARES01U005). `is_alphabetic` was there twice after the join, renamed here. Compiles without warnings; no test of it has run. Open and commands: T0942, "Log".
 - 12:14: Review 1 answered, still NOTHING compiled or run; patch ~/.cobaltite/patches/batch295/t0928.patch renewed (on a7707779f). precheck.py text: nothing found.
@@ -161,3 +165,22 @@ I ran only trials with the older built binary and this commit's grammar (`--gram
 
 **found.md:** if point 1 is not corrected in this batch:
 `| <class> | 2026-12-29 | control_cases.rs:187 | a way with "no" in an ok row: the reason of the refusal is not compared, so a crash of compile or java passes | design/README.md, columns run, compiled, java | T0928 review 3 |`
+
+## Review 4 (PASS)
+
+By reading, plus trials with the old `target/debug` binary (Dec 29 00:53). I compiled and ran nothing of 61de52956 itself. No line holds up part 1.
+
+**1. 6be3fab3b and 61de52956: PASS.**
+- **calls-080, 178 to 181: they really stop, not only the row.** `java/src/calls.rs:1308` writes a `throw` with the words of `cobaltite_ir::passed` (47fb7e196, already in the base). The `yes` way compares status not 0, output and `--- told` (`call_cases.rs`, `fits`). The old binary still refused them as "not supported in Java", so the former `no` was stale.
+- **MDR-217, MDR-465: true reason.** A literal subscript outside its table gets there only as 0 with RDW (`types.rs:1280`, `check_record_word`).
+- **DAT-355: refused, and the crash is reproduced on the old binary** (DISPLAY, MOVE, INSPECT, STRING, ACCEPT, CALL, ADD). All reach the new refusal in `places.rs:76`.
+- Note, one word false, `places.rs:77`: `01 A PIC X(2). 66 R RENAMES A.` crashed at the same place and is now told "an item of level 77". HRLHLHPDF40L allows level 01 too. Write "level 01 or 77" and add a case. C2 M1 R1 G0 U1. Next commit is enough.
+- Note, no case: `T(Z)` with Z = 0 and RDW. `mf-directives.md:75` says Java stops; mdr-450 stops earlier, at `C(1, I)` with I = 3. Its words "has to be from 1 to 2" are not true with RDW (HRCDRHCDIR95). C3 M2 R1 G1 U2.
+
+**2. T1125, 567e48f39: RETURN, small.** One list is the right cure for a forgotten check, but these are missing:
+- `checks-of-operations.md:41-51`: no `Check` for the end of the storage (`beyond_parameter`, `beyond_address`; calls-061), nor for the composite subscript (`Within`: BOUND, NOBOUND, RDW). `Subscript(place, n)` "is in its table" is wrong for Micro Focus there (HRCDRHCDIR1H), and T1116 is to join. C6 M6 R5 G5 U5.
+- Section 5 step 1 against CHK-007 to 009: `before` checks `Defined` for all places, so an undefined subscript of an UNSTRING target which is not reached stops the run, while a missing argument there does not. Say which is meant, with the page, and add a row. C4 M3 R2 G3 U4.
+- `?` cells: section 9 does not name them and no CHK row has them. Unknown for `READ INTO`, `Switch`, `Call`/`Invoke`, `Leave`/`Stop` decides whether Java gives a wrong result without a word. Look at these before slice 2. `Allocate` and `Markup` can wait. C6 M4 R4 G3 U5.
+- Section 4 has no line for CICS, DL/I, `XmlEvent`, SORT USING/GIVING, `Perform`, `Close`, though the match without `_` needs them all. C3 M4 R3 G4 U4.
+- **Slices** (only in the task file): 1 to 4 are useful alone, 5 closes little. 6, the proof, comes last, so 1 to 5 rest on an unproved list: compare run's recorder and llvm's notes with the list in each slice, for its check. C3 M6 R3 G5 U5.
+- Section 6: a program whose list does not match, or with a check left over in Java, is refused. Count over three_ways which programs run today and would stop, and name them in docs/using. For compiled programs a mismatch is our defect: say "internal error", not "not supported". C5 M3 R4 G3 U4.

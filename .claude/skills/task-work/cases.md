@@ -4,6 +4,10 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- A default that changes with the platform: list what changes silently for those who have set the platform (arguments by reference, moves to shorter items), not only what is refused for those who have not.
+- A strict check becomes a reaching one: go through every caller of the helper and compare it with the same place in run (RETURNING, ALL, records which are tables themselves).
+- State put aside for a call or a declarative: list every field Java keeps for it (PERFORMs, counts of loops, locals), and try the form where the loop can also come to itself.
+- Code moved into another unit (class body, contained program): which statements take only what their own unit declares (SD, LINAGE-COUNTER, CD, REPORT, SCREEN)? Run each before and after.
 - A test in fixed format: does each line end by column 72? What is behind it is cut, and the test then checks another program.
 - A new refusal which no level accepts: does the guide say that the program ran before, and what it gave?
 - A rule for numbers with decimals: also integers whose quotient has decimals (K / 2 * 2), and a value which rounds to an integer only in the message.
@@ -277,6 +281,8 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Rules, directives, grammar
 
+- A page with several formats: which format does the quoted rule stand under, and which one does the test program have?
+- a rule with since: open the book of the first release named and the one before it; the text must change exactly there (a service pack is not its base release).
 - A value in a rule file changes: which rule files extend it (ISO1985 and the GC+ layers), and does each have a row and a place in the guide?
 - A search for a point also covers other words for the same thing (currency string, symbol, sign), the directives about it, and general rules with 'as if a MOVE'
 - A search below a unit: which nodes with a header of their own (operator, delegate, nested class) are not units, and do their names leak into the class
@@ -313,9 +319,13 @@ Every line comes from a review return. Go through the common part and the part o
 - `X` and `NOX`; without a value, with `()`, with `""`; as `$SET`, on the command line and in a directive file.
 - A rule file is read by the program before the review: a file that does not parse is no work done.
 - Which other rules use the grammar rule, and who reads the changed node: names, uses, flow, IR, Java, native, graph, lint, strict mode.
+- A check built on the list of uses: which uses are operands of the rule, and which are only named (ADVANCING, FILE STATUS, keys, lengths)?
 
 ## Tools and tests
 
+- A check that a commit can switch off: try each exemption (marker, hand-written line, the tool's own advice) as a branch would use it.
+- A check that compares with a recorded list: who may change the list, what is missing from the run, and what varies are told, never passed over.
+- a mark which allows a way to refuse (no, not yet) must carry the words of the refusal and compare them, else a crash passes.
 - A register or area shared by several programs: rows where only the inner program names it, where none in the middle does, and where a statement changes the old value instead of replacing it
 - A stack of patches which becomes several commits: each one compiles with its tests alone; a test helper is in the first patch which uses it
 - Two tasks of a batch touch one directive or rule: compare their rows for the same program before the join.

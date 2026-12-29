@@ -2,7 +2,7 @@
 id: T1058
 title: GnuCOBOL - MOVE to several items reads a plain sender again for each
 short: GC：多目标 MOVE 每次重读发送项
-state: review
+state: ready-to-merge
 priority: medium
 size: S
 estimate_h: 2

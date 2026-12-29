@@ -2,14 +2,14 @@
 id: T0669
 title: Binary sizes - rule file sizes kept under P64, large CICS literals, SQL host variables over 8 bytes
 short: 二进制大小
-state: review
+state: blocked
 priority: high
 owner: runtime-engineer
 size: S
 estimate_h: 0.4
 worktree: /home/demo/Workspaces/koopa-rs-t0669-binary-sizes
 branch: t0669-binary-sizes
-progress: 80
+progress: 90
 depends: [T0660]
 ---
 
@@ -29,6 +29,7 @@ Each with a test where it happens.
 - 2026-12-26 12:09 pm: created from the review of T0660.
 - 2026-12-29 11:48 am to 12:05 pm (without 11:55 to 12:01 for T1104): code, tests, docs and cases written, nothing compiled; blocked: waits for a pool machine.
 - 2026-12-29 12:26 Return answered: the message names Db2, OpenESQL and Pro*COBOL, HiRDB has its own (LBI-009; its manual could not be read, evidence sql.md#hirdb-binary-host-variables); old and new in the guide; exact division in a CICS literal; Java `no` for LBI-001 to 003, programs cics-long-length-mf and cics-long-length-beyond-mf. Copy to read: 912dfe59f, text precheck clean against 569d9b11d, not compiled. At the join: a line in docs/using/other-results.md, which this base does not have.
+- 2026-12-29 14:26 Part of the joined tree for batch 296: a throwaway commit 2b7951927, not green. What ran, what was corrected and what still has to run: Log of tasks/T0990-mf-suppress-when-all.md.
 
 ## Result
 

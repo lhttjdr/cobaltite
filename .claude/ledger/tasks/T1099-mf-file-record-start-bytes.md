@@ -7,12 +7,13 @@ priority: high
 size: S
 estimate_h: 2
 owner: grammar-engineer
-worktree: /home/demo/Workspaces/koopa-rs-t1065-external-start
-branch: t1065-external-start
+worktree: /home/demo/Workspaces/koopa-rs-t1065-t1105-joined
+branch: t1065-t1105-joined
 depends: [T1065]
 claims: [crates/cobaltite-ir/src/lower.rs]
-progress: 90 (waits for a machine: the joined tree is not compiled and no test has run)
+progress: 95
 batch: 295
+commits: [65bfe80e8]
 ---
 
 ## Brief
@@ -41,6 +42,8 @@ The rows are FILES-730 to 734 now (T0921 has 700 to 712). FILES-734: object refe
 - 11:26 to 11:41 (with the join)
 
 ## Result
+
+- 2026-12-29 14:05 Committed as 65bfe80e8 on t1065-t1105-joined (base f8c6d4dc7), with T0921, T1065, T1075, T1078, T1080, T1099, T1105, T1106, T1119. Pool runs: cargo check without warnings; every named test and changed table green (file_cases, table_cases, call_cases, arithmetic_cases, compile, interp, java and rules whole once and then what was red, lint, three_ways for the changed programs). DISPLAY of PIC 9(4) COMP-5 with spaces is 08224.
 
 cargo check: as T1065. No test run.
 

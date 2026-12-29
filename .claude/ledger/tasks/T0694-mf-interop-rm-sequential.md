@@ -2,13 +2,14 @@
 id: T0694
 title: Micro Focus - INTEROP=RM for fixed and line sequential files (split c)
 short: INTEROP=RM
-state: running
+state: ready-to-merge
+commits: [79cb532f3]
 priority: high
 owner: runtime-engineer
 size: S
 estimate_h: 0.9
 actual_min: 0
-progress: 80
+progress: 100
 depends: [T0693]
 ---
 
@@ -22,6 +23,7 @@ Evidence: tasks/T0687-rm-file-formats-research.md, Result. Tests name the page I
 
 ## Log
 
+- 2026-12-29 14:04 runtime-engineer: committed with T0598 as 79cb532f3; the time is counted there. FILES-860 is FILES-857 with UFI062=unguaranteed: refused in three ways.
 - 2026-12-29 12:38 runtime-engineer: written with T0598, in its tree and patch; blocked: waits for a machine. Result and what to run: T0598, "Result".
 
 - 2026-12-29 12:08 runtime-engineer: done together with T0598 (worktree ../koopa-rs-t0598-rm); cases FILES-856 to 859 and question 3 are in its task file.
@@ -76,3 +78,14 @@ Notes:
 **Proposed for cases.md:** "A replacement in one step becomes a write in place: kill, I/O error and full disk in the middle; is the complete copy kept, and does the next OPEN see it?"
 
 **Join:** `meta.rs` VERSION is 46 here; take the highest of the batch plus 1.
+
+## Review 2 (PASS)
+
+FBR-051, 79cb532f3: PASS. By reading; nothing built or run here (your counts: two_runs 98, file_cases 17, three_ways 11).
+1. Broken-off write: answered. A complete, synced `.whole` exists before the first old byte changes, stays once old bytes were touched, and the message names it. OPEN by each name, INPUT and OUTPUT, is refused. FBR-105, with a kill and an I/O error, in run, compiled and Java, for MF indexed and relative and GC indexed. A full disk leaves both names as they were (FBR-107).
+2. Closed folder: the same with the copy in /var/tmp (FBR-106). If no copy can be made, a warning says so before the write. Guide in English: old, new, what to do; its message is compared with the program in all three languages.
+3. Marks and hard links: the marks of others count without an own mark, and one that cannot be opened is warned about (FBR-108). Containers, PrivateTmp and NFS are told.
+Notes, none holds it up:
+- N1, one line, worth taking along: a failed own mark is warned about only if the run writes (`one_path.rs:1133`, `CobolFile.java:5388`), but `execution.md:1491` says a warning always tells it. With OPEN INPUT and no mark, a writer by the other name gets 00 instead of 9/065, without a word. Drop the condition in both; FBR-108 also does not check the text of this warning. C4 M0 R2 G0 U6.
+- N2: the copy in /var/tmp has a predictable name and is opened with create and truncate (`in_place.rs`, `made`; Java `copied`). A file or link another user put there first is written through, so "only the user can read it" can be false. Delete it first, then create it as new only. C4 M0 R2 G0 U4.
+- N3: many systems clear /var/tmp by age (systemd: 30 days by default). For a closed folder, copy and note then go, and the mixed file opens without a word. Add a line to the guide. C4 M0 R2 G0 U4.

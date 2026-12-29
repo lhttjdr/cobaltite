@@ -2,7 +2,7 @@
 id: T1046
 title: STRING and UNSTRING: subscripts and reference modification are taken once at the start (IBM), run and compiled take them late
 short: STRING/UNSTRING：下标取值时机
-state: running
+state: blocked
 priority: high
 size: S
 estimate_h: 3
@@ -11,8 +11,8 @@ worktree: /home/demo/Workspaces/koopa-rs-t1046-joined
 branch: t1046-joined
 depends: []
 claims: [crates/cobaltite-ir, crates/cobaltite-interp, crates/cobaltite-llvm]
-progress: 85
-batch: 295
+progress: 90
+batch: 296
 ---
 
 ## Brief
@@ -63,6 +63,11 @@ Others: OS/VS COBOL (GC26-3857-3 p. 210) and BS2000 (p. 353) take INTO, DELIMITE
 - 2026-12-29 11:12 → 11:15 runtime-engineer
 
 ## Result
+
+2026-12-29 14:23 STRING and UNSTRING evaluate subscripts once (IBM, ISO 1985, MF) or in turn (GnuCOBOL): `run.string-subscripts`. A position with decimals, as `L(NUMVAL(X):1)`, is now kept too; only such a function as a subscript stays refused. T1045: its rows NUM-492 to 495 wait for this task.
+
+Tree koopa-rs-t1046-joined, all staged, NOT committed: after the last run three points were corrected by reading only (ISO1985.toml has no TRAILING, CTL-211 a program of its own, hashes.tsv to be regenerated for ISO). Copy: ~/.cobaltite/patches/batch296/strings-tree.patch on f8c6d4dc7.
+Still to run: ~/.cobaltite/scratch-moved/t1086/run4.sh (check, options dump written anew, rules, ir, runtime, interp, native, llvm, java, 8 test files of cli), then commit, then precheck.sh. Golden full was green in run 2; the grammar did not change after it.
 
 ## Notes for others
 

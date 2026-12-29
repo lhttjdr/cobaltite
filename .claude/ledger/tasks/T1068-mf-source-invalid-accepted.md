@@ -2,7 +2,7 @@
 id: T1068
 title: COPY, REPLACE and directives - invalid code accepted, check silent
 short: COPY/REPLACE：非法写法未报
-state: ready-to-merge
+state: running
 priority: high
 size: S
 estimate_h: 4
@@ -51,6 +51,7 @@ From the reviews of T1066/T1067: MIF-037 ($IF in a copybook, $END in the source)
 - 2026-12-29 13:27 Merge of 4876a5bf6 resolved in the worktree, being tested. CONSTANT(NAME(1)) was written on both sides: main's stays (grammar, `constant_of_directive`, `in_parentheses_together`), `named_values` uses it. PROBE67 of moved-floats is PROBE69.
 - 2026-12-29 13:27 The page MAiFIN4xY6iPJGWv~M5oZA answers 404. The same title and sentence are on tzq1742952433174 (visualcobolvs_ug_120, read at docs-be.rocketsoftware.com): now in `reference/` with README row, sources.tsv and SHA256SUMS, in S3, and cited in place of the other everywhere.
 - 2026-12-29 13:27 dialects.rs and T0691 ask nothing twice. `OperandRules` is a property (`Dialect::operand_rules`). The test `dialect_questions` now finds `match` too; the 10 other places, which stay: main.rs `storage_of` (2) and the rules of `--dialect`, backend session.rs, and texts with pages in ir calls.rs, conditions.rs (3), national.rs, strings.rs.
+- 2026-12-29 14:02 Do not take cc95a50db nor 08e2b16cd: both have red tests which the named runs did not have. (1) The limit of 256 bytes for a line of free format stops programs which compile.rs writes (2 tests; on 08e2b16cd too), as are `diagrams` and `dialects` with the text of $DISPLAY (corrected). (2) By the merge: COMPUTE of a COMP-1/COMP-2 item alone was refused as UAR001, a wrong refusal, as the batch has new nodes for bitwise operators in the tree (`float_alone`); corrected. DAT-195 and DAT-284 run right now. All of -cli, -java, -ir, -lint, -description is running.
 
 ## Time
 

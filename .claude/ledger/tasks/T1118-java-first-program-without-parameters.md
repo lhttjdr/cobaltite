@@ -7,8 +7,8 @@ priority: high
 size: S
 estimate_h: 4
 owner: java-engineer
-worktree:
-branch:
+worktree: ../koopa-rs-t1118-295
+branch: t1118-address-295
 depends: []
 claims: []
 progress: 0
@@ -34,8 +34,26 @@ Wrong result: Java exit 0, run ends with 'P is used, but the program was called 
   - Left, not covered: `SET P TO ADDRESS OF T` for a missing T (u6). ir/unknown.rs `places` gives `Address::Of`, so Java writes `Cobol.known(t())` before the SET and ends with "a record is used, but it has no address"; run gives NULL. Seen with the built program of main; the lines are the same in java-295. `IF ADDRESS OF T = NULL` has no such line (u9). Rows needed: SET and IF with ADDRESS OF a missing parameter; the patch is Java leaving out `Address::Of` in `unknown_before`.
   - Left, text only: a use of T in a program with ADDRESS OF T says "a record is used" in Java, "T is used" in run.
 
+- 2026-12-29 14:02 The ADDRESS OF part, on batch295 82e4e6451: branch t1118-address-295, worktree /home/demo/Workspaces/koopa-rs-t1118-295. SET and IF with ADDRESS OF a missing parameter give null in Java (CALLS-746, 747). Found with it: a parameter which the description gives ended Java before the first statement if the program takes its address; corrected (CALLS-748). SET P TO ADDRESS OF an item whose bytes are not known ended run, but the address needs none of them; corrected in `unknown::checked` (CALLS-749). u1 to u5b stay refused until step B of T1125.
+- The batch had three stale expectations, red without this work: two tests of refused_when_run.rs (words of T0994) and the line address-passed.cbl of differences.tsv. Corrected in the same commit, with the message in docs/using/calls.md.
+- 2026-12-29 14:10 Committed as 82f3a2169; precheck against 82e4e6451: see its result in the report. Whole three_ways and NIST not run.
+
 ## Time
+
+- 2026-12-29 13:41 → 2026-12-29 14:10 grammar-engineer (ADDRESS OF part, beside T1107, with the waits)
 
 ## Result
 
 ## Notes for others
+
+## Review 1 (PASS)
+
+T1118 (ADDRESS OF part), 82f3a2169 on 82e4e6451: PASS, nothing holds it up. By reading; I built nothing. Six small programs tried only with main's old binary (run, compile).
+- Stops that must stay do stay. Only the addressed place itself is left out (/home/demo/Workspaces/koopa-rs-t1118-295/crates/cobaltite-ir/src/unknown.rs:420); its subscripts are still checked. In Java, `E(I)` with I = 0 stops in `checked_occurrence` and `T(I:1)` with I = 0 in the `Area` constructor (Cobol.java:5146, `checkPart`), so no silent address comes out.
+- Same in the three ways: the old binary gives the same for run and compiled in all my trials (NULL at offset 0; E(2) and T(2:1) "there is no address of ..."). The new Java gives the same by reading.
+- The changed expectations are right: two follow T0994's words ("a subscript of E is 0"), and the removed line of differences.tsv (address-passed.cbl) has lost its cause, as Java now stops like run.
+- Guide: calls.md:239-240, input/sql.md:123 and translation/java.md:154 are there in en, zh and ja.
+Notes:
+1. The cited pages do not say NULL: HRLHLHPDF620S001 says a surplus parameter must not be referenced, HRLHLHPDF60L is the OMITTED condition. Better: HRLHLHPDF804 (OMITTED is "equivalent to passing a null address"); for IBM, Programming Guide 6.4 p. 567 (address compared with NULL). Both speak of a CALL; for the first program of a run NULL stays our reading, so say so in the row. C2 M0 R6 G0 U6 = 24.
+2. ADDRESS OF a later item or part of a missing parameter (E(2), T(2:1)) stops with "there is no address of ...", but the guide says simply NULL. The message has a test only for a LINKAGE record without an address (messages_in_source_encoding.rs:88), not for a missing parameter. One sentence and one case. C4 M0 R6 G0 U6 = 30.
+3. CALLS-748 and 749 do not run compiled ("not looked at", "read"); run them with the area's tables in the batch.

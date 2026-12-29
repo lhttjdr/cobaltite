@@ -2,7 +2,7 @@
 id: T0988
 title: Micro Focus - valid statements of vendor examples which are refused
 short: MF 有效语句被拒绝
-state: running
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 5
@@ -11,8 +11,10 @@ worktree: /home/demo/Workspaces/koopa-rs-t0988-on-b294
 branch: t0988-t0991-b294
 depends: [T0989, T0965, T0708, T0957, T0984, T0916, T0884]
 claims: [crates/cobaltite-ir statements, Cobol.kg]
-progress: 80
+progress: 100
 batch: 295
+commits: [0d2555c09]
+updated: 2026-12-29 13:52
 ---
 
 ## Brief
@@ -66,12 +68,15 @@ EXIT PROGRAM RETURNING a pointer (HRLHLHEXAM04), EXHIBIT NAMED, also qualified (
 - 2026-12-29 10:27 → 2026-12-29 10:34 runtime-engineer (the four other statements, code only)
 - 2026-12-29 10:50 → 2026-12-29 11:18 runtime-engineer (the four other statements, code only)
 - 2026-12-29 11:41 → 2026-12-29 11:58 runtime-engineer (move onto batch294, with T0924)
+- 2026-12-29 12:23 → 2026-12-29 13:52 runtime-engineer (common run and corrections, with T0991)
 
 ## Result
 
-WITH DETAIL: commit 5253081d9, tested. The other four statements are written, not compiled, no test run; they wait for a machine.
+One commit for T0988 and T0991: 0d2555c09 on 45afa2fad (branch t0988-t0991-b294). Precheck ok. Logs: ~/.cobaltite/logs/t0988-{final,last,w2,pre}.log. NIST and the full three_ways were not run.
 
-Affected: none that ran: JSON PARSE WITH DETAIL was refused.
+Affected: no program which ran stops. UCA050, UDT066 and UDT067 stand where main refuses the program already (non-ASCII currency strings and signs; an item after RETURNING of another size or type), so docs/using has no text on them. docs/using/exhibit.md (en, zh, ja) is new.
+
+Decided by an existing point: JSON GENERATE and XML GENERATE of the euro end the run with UXJ025, though the tutorial cpb1742952288102 shows "salary":"€40,000".
 
 ## Notes for others
 
@@ -290,3 +295,22 @@ Read only: nothing compiled, no test run. The commit message itself says it need
 **Proposed line for cases.md:** "A register or area shared by several programs: rows where only the inner program names it, where none in the middle does, and where a statement changes the old value instead of replacing it."
 - 2026-12-29 12:23 Common run of e600f23b1 on i-0d52693e7ee1cfb95 started; log ~/.cobaltite/logs/t0988-common.log
 - 2026-12-29 12:25 Moved to i-001a82d76178da5dc before anything was compiled (first machine overloaded)
+- 2026-12-29 13:52 Common run of e600f23b1: 44 red. Rebased on batch 294 and then on 45afa2fad, corrected. Product defects found by it: levels of USC049/USC050 lost while running; TIME-OUT without WITH made AUTO, BELL, ... and, for IBM and NonStop, TIMEOUT keywords in ACCEPT; NUMVAL-C did not take a currency string which is not UTF-8; UXJ025 named JSON GENERATE at XML GENERATE; Java wrote "!p == 0L" for a negated condition on a pointer (on main too).
+- 2026-12-29 13:52 Findings, no new task: MFS-148, the vendor example HRLHLHEXAM03 is refused, as SET of a procedure pointer TO ENTRY takes no ENTRY point ("there is no program"); valid code refused. Not looked at further.
+- 2026-12-29 13:52 three_ways: ten lines for the position of a message (Java names the CALL), two for not yet (EXHIBIT CHANGED, call x"af").
+- 2026-12-29 13:52 MFS-148 begun by order of the coordinator (code only, no machine), a commit of its own.
+
+## Review 5 (PASS)
+
+T0988 and T0991, 0d2555c09: **PASS**, nothing holds up. I read what changed since e600f23b1 and the author's logs; I built and ran nothing. (The worktree is /home/demo/Workspaces/koopa-rs-t0988-on-b294.)
+- **10 three_ways lines: position only.** I compared the message pairs in the logs by script: all ten are the same text once `file:line:column` is removed. The kind `java errors` means that only the messages differ, not output, status or files. run names the GOBACK or EXIT in the called program, Java the CALL. The last three_ways run of the named programs is green (t0988-w2.log).
+- **NUMVAL-C (MFS-119):** right. runtime/src/functions.rs:218 now compares bytes, and Java is tested with UTF-8, Shift_JIS and windows-1252.
+- **TIME-OUT without WITH:** right. Only this phrase is taken without WITH in MF from level 7 on; IBM, ILE, NonStop, ISO and Fujitsu are left out (Cobol.kg:5212).
+- **USC049/USC050:** the levels now reach the run (runtime/src/screen/program.rs, `RUNNING`). Both are tested at every level where they stop (interp/tests/unspecified_screens.rs:159-168).
+- **UXJ025:** names JSON or XML, in run and Java, tested at `refuse` and `unguaranteed`.
+- **Java `PERFORM UNTIL P = NULL`:** right. The relation itself is turned round (texts.rs, `Condition::Addresses`), and `NOT … AND NOT …` is tested too.
+- **`BEFORE TIME 0`:** a waiting key is read, a release or a resize is not taken for one (console/src/lib.rs, `first_key`). docs/using/screens.md:67 tells old and new. The page is silent on 0, and the test comment says so.
+- **Note 1:** a Java user is sent to the CALL, not to the statement which gives the item back; the message does name program and item. C0 M0 R6 G0 U6 = 18.
+- **Note 2:** MFS-119 has `read` for compiled; `NUMVAL-C` is in none of the `currency-*.cbl` programs. Add it to one. C0 M0 R6 G0 U6 = 18.
+- **Not run, by the task file:** NIST and the full three_ways. The grammar changed, so the batch needs golden full.
+- 2026-12-29 13:55 Merge of batch295 (82e4e6451) begun by order of the coordinator, before MFS-148.

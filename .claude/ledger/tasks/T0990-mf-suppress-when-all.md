@@ -2,7 +2,7 @@
 id: T0990
 title: Micro Focus - SUPPRESS WHEN ALL
 short: MF：SUPPRESS WHEN ALL
-state: review
+state: blocked
 priority: high
 size: S
 estimate_h: 2
@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t0990-sparse-keys
 branch: t0990-sparse-keys
 depends: [T0921]
 claims: [crates/cobaltite-ir files, runtime files]
-progress: 80
+progress: 90
 batch: 295
 ---
 
@@ -44,6 +44,13 @@ Rows of design/cases/files.tsv (programs: apps/cobaltite-cli/tests/file_cases.tx
 - 2026-12-29 11:29 runtime-engineer: written on top of the uncompiled T0921 (b4ca09afb), nothing compiled. Copy: throwaway commit in ~/.cobaltite/scratch-moved/t0990/temp.id. Also corrected: DUPLICATES was not seen where SUPPRESS follows it. On a machine: Unspecified.java and hashes.tsv regenerated, then the tests of T0921 plus java --test run_records; then onto the real commit of T0921.
 - 11:43: Review 1 answered, not compiled: UFI059 retired (00), its Rust and Java parts out; rows 166, 741-743, 755-757 and FBR-106 changed, 763-769 new; web search by Yahoo! JAPAN and Bing with plain requests (no WebSearch and no browser here). The variable length note is of COBOL/2 1.2.0, so 3.2 and 4.0.5 have it: no refusal. Copy to read: 9c0eb30a3 (its parent copy d71e71e8d).
 - 2026-12-29 12:26 T1110 taken in: one character repeated over the whole key is executed (FILES-890, 891), UFI058 has no `unguaranteed` value any more (FILES-754). Copy to read: 3b02f400b (T0921 with it), text precheck clean, not compiled.
+- 2026-12-29 14:26 **Joined tree of T0921, T0990, T1104 and T0669, for batch 296.** Worktree /home/demo/Workspaces/koopa-rs-join-t0990-t1104-t0669, detached at 2b7951927: a throwaway commit, NOT GREEN. Branch join-t0990-t1104-t0669 is not moved (f8c6d4dc7). It contains t0928-on-java 6be3fab3b (in place of java-values-294) and main 07211f812.
+  - Run on i-0b8a0116242c19232: `cargo check --workspace --tests` of the state before the last corrections, no warnings. The 9 test binaries that were red: green now are rules `unspecified` 23, java `unspecified` 2, `files_and_calls` 32, `mf_record_locks` 48, and `three_ways` with the two programs selected (15 passed, 1 ignored). Red: 6 tests, one each in rules `design_cases` and `dialect_questions`, cli `arithmetic_cases` and `file_cases`, interp `cics`, java `error_positions`.
+  - Corrected by reading, not compiled: FILES-761 names the page HRLHLHPDF209 (VC 6.0 ja; the GUID is its picture); new value `run.remainder = "signed-quotient"` for REMAINDER"2" in place of asking `is_exact`; state of NUM-539 and 540; words of the refusal in FILES-209, 211 and 661 to 665; a `/` in a number of EXEC CICS is refused, and docs, LBI-003 and the test say so; OPEN OUTPUT for GIVING tells 9/009 for MF in `error_positions`.
+  - `file_cases` stopped at the words of FILES-209, before any case ran: its cases are not judged since the merge.
+  - To run, in this order, scripts in ~/.cobaltite/scratch-moved/join (the machine id is in them): `bash gen.sh` (check; writes Unspecified.java and options_dump/hashes.tsv again, as the new value changes them; its two java `unspecified` tests are red in that run), `git add -A` and amend, `bash red.sh 3`, `bash test.sh 2` (named tests, whole changed tables, three_ways, precheck).
+  - When green: `git commit-tree HEAD^{tree} -p f8c6d4dc7 -p 6be3fab3b -p 02ff8ca15 -p 07211f812` with a message naming the four tasks and t0928-on-java, then move the branch.
+  - T1075 part 2 (worktree koopa-rs-t1075-sort-goes-on, on b4ca09afb) changes the same SORT code: it has to be put on the joined one.
 
 ## Commands of the common run (T0921 and T0990)
 
