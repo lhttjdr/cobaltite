@@ -68,14 +68,19 @@ EXEC SQL INCLUDE, `-INC`, `++INCLUDE`, BASIS and INSERT on lines of program text
 
 ### Steps
 
-1. **One place finds them.** `Program::gaps` (`crates/cobaltite-semantics/src/build.rs`) gets them in `program()`, right after the `Program` is made and before the environment division is read, by a new function `left_in_text(unit)`: the nodes above, in the order of the text, below the unit, but not below a nested unit (`is_unit`, which has its own `Program`) and not below a `sentence`. The arms `"copyStatement"` in `environment` and `collect_procedures` then add nothing. That in `DataBuilder::walk` only marks (`incomplete` of the open items, `after_gap`), and no longer pushes, so no statement is there twice; `gap()` keeps the push for the other nodes.
-2. **The entry with the COPY in it.** `DataBuilder` marks the item of a data description entry with such a child as `incomplete`, and `layout.rs` gives it no length (`?`), before the clauses are looked at and without an issue: the copybook can bring PICTURE, USAGE or OCCURS. So no "the length of X is not known: no PICTURE" is told for `01 X COPY M.`, where nothing is wrong with the entry. An item which redefines it or comes behind it in a group has no offset either, as after any unknown length.
+1. **One list has them, `Program::gaps`** (`crates/cobaltite-semantics/src/build.rs`), and one function, `is_left(node)`, tells whether a node is one. The order in which `gaps` is filled stays, as `certainty()` depends on it: a mistake found before the first gap is certain, one behind it is not.
+   - `environment` and `DataBuilder::walk` add a node where they come to it, as today for COPY as an entry of its own; REPLACE is new there.
+   - A COPY in a data description entry is added by `gap()` once the entry itself has been looked at. So a mistake in the entry before the COPY, such as its level, stays certain.
+   - `collect_procedures` adds what it adds today.
+   - At the end of `program()`, a new function `left_in_text(unit)` adds what is not in the list yet (`Rc::ptr_eq`), in the order of the text: below the unit, but not below a nested unit (`is_unit`, which has its own `Program`) and not below a `sentence`. So no place of the grammar is forgotten, and no statement is there twice.
+2. **The entry with the COPY in it.** `DataBuilder` marks its item as `incomplete`, and `layout.rs` gives it no length (`?`), before the clauses are looked at and without an issue: the copybook can bring PICTURE, USAGE or OCCURS. So "the length of X is not known: no PICTURE" is not told any more for `01 X COPY M.`, where nothing is wrong with the entry. An item which redefines it or comes behind it in a group has no offset either, as after any unknown length.
 3. **Who asks.** All read `gaps`, as today:
    - `Lowerer::check` (`lower.rs`) and `prototypes::errors` refuse the program. Both take the text from one new function `missing(node)` in `crates/cobaltite-ir/src/syntax.rs` (below). run, compile, java, test, `ir` and `check --json --for` all lower, so none has a rule of its own.
+   - `lower.rs` returns before `check` for a unit without a heading ("what starts here is not a program"), as a COPY or REPLACE between two programs makes one, and for one without a PROCEDURE DIVISION, which can be in the copybook. Both returns give the errors of `gaps` first, then their own.
    - `unsupported(node)` in the same file gives the text of `missing` where the node is a COPY or REPLACE left in the text, or a `compilerStatement` which has one. So a COPY in a sentence or in an FD, which the lowering refuses at its place, has the same words, and `fail` keeps one of two equal errors. `REPLACE OFF` in a sentence without preprocessing keeps `not supported: REPLACE OFF.`
-   - lint (DAT010, the rules of flow, files and CICS), the certainty of the messages of `check`, and the data flow of the graph hold back what they cannot know. Nothing is to be changed there.
+   - lint (DAT010, the rules of flow, files and CICS), the certainty of the messages of `check`, and the data flow of the graph hold back what they cannot know. Their code is not changed; what they tell of these programs is ([below](#what-check-and-lint-tell-otherwise)).
 4. **`++INCLUDE` in a comment line without preprocessing.** `CopyInclude::library_include` makes a directive tree of such a comment, which is not applied and which the options refuse. Its part "is this comment a `++INCLUDE`, and which tree is it" becomes a function of its own. A small source, `IncludesInComments`, calls it in the branch of `cobol_tokens_with_codes` (`crates/cobaltite-parser/src/tokens.rs`) without preprocessing, behind the comments, and follows the directives in the source as `CopyInclude` does. It is left out with `reading.as_written` (the formatter) and without PANVALET"2". The refusal and its words are those which exist.
-5. **`check`, lint and graph say it once.** With preprocessing they tell today why each statement was not done, and nothing is added. Without it, and when not executing, `CobolParser` adds one `Problem` for the file to `ParseResults::preprocessing` (and its text to `preprocessing_problems`), at the place of the first statement. It counts the COPY and REPLACE nodes above, here also those in sentences and nested programs, and each `execSQLStatement` which begins with EXEC SQL INCLUDE, other than of SQLCA and SQLDA, whose items are known. The function is public, and `GrammarParser` of `crates/cobaltite-backend/src/parser.rs`, the parser of the desktop without preprocessing, calls it too. From there it goes the way of a missing copybook: standard error, `check.preprocessing.problem` of `--json`, the warnings of the graph, the key of the unit. It is a warning, so the exit status stays. `parse` tells it on standard error too; `query`, `batch`, `format` and `detect` print no such messages for a file which parses.
+5. **`check`, lint and graph say it once.** With preprocessing they tell today why each statement was not done, and nothing is added. Without it, and when not executing, `CobolParser` adds one `Problem` for the file to `ParseResults::preprocessing` (and its text to `preprocessing_problems`), at the place of the first statement. It counts the COPY and REPLACE nodes above, here also those in sentences and nested programs, and each `execSQLStatement` which begins with EXEC SQL INCLUDE, other than of SQLCA and SQLDA, whose items are known. The function is public, and `GrammarParser` of `crates/cobaltite-backend/src/parser.rs`, the parser of the desktop without preprocessing, calls it too: it returns the `Problem` in `ParseOutcome::preprocessing`, which is always empty there today, and its text in `warnings`, as `PreprocessingParser` does. The graph and the key of the unit read only the first. From there it goes the way of a missing copybook: standard error, `check.preprocessing.problem` of `--json`, the warnings of the graph, the key of the unit. It is a warning, and does not change the exit status by itself. `parse` tells it on standard error too; `query`, `batch`, `format` and `detect` print no such messages for a file which parses.
 
 The stage of the parser for a COPY or REPLACE which another one made (`not_done` in `parser.rs`) stays as it is: with preprocessing it comes first, with its own reason.
 
@@ -107,11 +112,23 @@ The text of the statement is `shortened`, as in `unsupported`.
 | REPLACE outside the sentences of the PROCEDURE DIVISION, run without `--preprocess` | ran with the text as it was before REPLACE | `--preprocess`; or take REPLACE out where it changes nothing |
 | `++INCLUDE` in a comment line with PANVALET"2", run without `--preprocess` | ran without the file | `--preprocess`; or `NOPANVALET-INCLUDES-IN-COMMENTS` where it is only a comment |
 
+### What check and lint tell otherwise
+
+For a program with a COPY in a data description entry, or a REPLACE which was not done, some findings are not certain any more. With no certain one left, the exit status of `check` and `lint` is 0 and not 1, as for every other missing copybook (docs/using/lint.md, "uncertain"). `check --json --for` ends with 1, as the program cannot run.
+
+| Finding | Before | Now |
+| --- | --- | --- |
+| `01 X COPY M.`: the length of X is not known: no PICTURE | problem, 1 | not told; the warning about the copybook, 0 |
+| a name which is not defined, anywhere in the program | problem, 1 | uncertain, "it may be in a copybook", 0 |
+| a wrong level or picture behind the statement | problem, 1 | uncertain, 0 |
+| the same before the statement | problem, 1 | problem, 1 |
+| DAT003, DAT010 and others which need the whole program | told | not told |
+
 The guide is `docs/using/copybooks.md` (en, zh, ja), in the same commit:
 
 - The row of `something is missing here: COPY …` in "From the message to the setting" gets two rows. Without a message about the copybook: copybooks are not read at all, give `--preprocess`, or remove `expand = false`. With one: correct what that message says.
 - A new row has the text of `check` (`… was not read, so what it brings in is not known here`), with the same remedy.
-- A new section "A COPY which is not done stops the program" has the table above in the words of a user, and this example with both commands. The first is refused, the second shows `GOOD`:
+- A new section "A COPY which is not done stops the program" has the table of the programs which stop and that of `check` and `lint`, with the exit status, in the words of a user, and this example with both commands. The first is refused, the second shows `GOOD`:
 
 ```cobol
        IDENTIFICATION DIVISION.
