@@ -111,6 +111,7 @@ A CALL which ends at 1 to 5 has changed nothing. Rows: 1 before 2 and 3 (MLM-157
 **Java: `looks_of_routine(&mut self, call: &Call) -> Result<Option<Place>>`** in `crates/cobaltite-java/src/library.rs` writes steps 1 to 4 before the line of the call. It gives back the item after RETURNING as `held_returning` holds it, which the caller uses for the status, or `None`.
 
 - `call_library`, `byte_file_call`, `memory_call`, `call_unit_routine` and `sqllib` call it, and write no other look. The subscripts which `sqllib` keeps in variables stay, and are taken after it.
+- In steps 3 and 4 `Cobol.there` asks whether a parameter of the first program was given, also of a place without a subscript: `Cobol.reach` asks only for the number of its bytes. Else a file could be emptied before the run ends (MLM-153).
 - It takes the place of `check_given` for a routine. `check_copied`, which stands before the name is looked up, goes behind that for a name in a literal, and is written only where no routine is called: it asks for the subscripts of all copies before the storage of the first.
 - **The looks before every statement** (`looks_before` in `crates/cobaltite-java/src/looks.rs`, which leaves the CALL out with `without_routine`) stand ahead of the CALL, so they would come before step 1. For the CALL of a routine by a literal, that is its `End::Call` and the operations of its copies (MOVE, and `Point` for `ADDRESS OF`):
 

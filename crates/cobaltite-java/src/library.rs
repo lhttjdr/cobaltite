@@ -103,12 +103,12 @@ impl<'a> Translator<'a> {
             self.known_argument("a routine", p)?;
         }
         for p in by_reference {
-            self.look_for_place(p)?;
+            self.look_for_whole(p)?;
             self.check_occurrence(p)?;
             self.check_within_given(p)?;
         }
         let Some(Returning::Item(to)) = call.returning else { return Ok(None) };
-        self.look_for_place(to)?;
+        self.look_for_whole(to)?;
         let held = self.held_returning(to)?;
         self.check_within_given(&held)?;
         Ok(Some(held))
@@ -118,6 +118,14 @@ impl<'a> Translator<'a> {
     fn look_for_place(&mut self, p: &Place) -> Result<()> {
         self.check_given_place(p)?;
         self.check_storage_of(p)
+    }
+
+    /// The same for a place which the routine gets, or the status: also one of the first program of the run, whatever is read of it later.
+    fn look_for_whole(&mut self, p: &Place) -> Result<()> {
+        self.look_for_place(p)?;
+        let area = self.area_which_can_miss(p);
+        self.check_there(area.as_slice());
+        Ok(())
     }
 
     /// The arguments which are not BY VALUE, with the names of their items, for `CobolLibrary.Arguments`.
