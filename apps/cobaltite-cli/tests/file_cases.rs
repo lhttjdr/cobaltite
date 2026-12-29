@@ -1759,3 +1759,18 @@ fn record_zero_not_optional_and_refused_statements_as_the_guide_tells_emrunt_hrl
     }
     fs::remove_dir_all(&work).unwrap();
 }
+
+/// The message of a failed READ which docs/using/other-results.md quotes for Java, in each language, is what FILES-1030 tells in each way.
+#[test]
+fn the_page_of_other_results_has_the_message_of_files_1030() {
+    let cases = include_str!("file_cases.txt");
+    let case = cases.split("=== FILES-1030 ").nth(1).unwrap().split("\n=== ").next().unwrap();
+    let told = case.lines().find_map(|l| l.strip_prefix("--- told ")).unwrap();
+    for page in [
+        include_str!("../../../docs/using/other-results.md"),
+        include_str!("../../../docs/zh/using/other-results.md"),
+        include_str!("../../../docs/ja/using/other-results.md"),
+    ] {
+        assert!(page.contains(&format!("`{told}`")), "{told}");
+    }
+}
