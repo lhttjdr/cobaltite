@@ -935,3 +935,4 @@ Median |factor - 1| of the last 10: 0.64 (batch 291: 0.36), so worse. Median fac
 - Pushed 6 hours after batch 296, while six other tasks of the batch were still returned: what was through no longer waits for the last. Kept as a rule (README, "Convergence").
 - Full test 20 minutes on 3 machines (31 before) with the cache of javac. It found one defect which the unit test did not run: a packed MOVE of GnuCOBOL in Java (T1133), seen only by three_ways. Changed: a change of a number's bytes in Java runs three_ways for all dialects in its unit test.
 - The correction after the full test cost 20 minutes more, as the rest ran after three_ways and on one shared machine.
+- The first whole run of 297b left out three_ways to save time, and the full test was then red only there: 20 lines, one more round of about 25 minutes. Changed: the first run of a joined tree has three_ways in it.

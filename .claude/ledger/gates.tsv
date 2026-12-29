@@ -418,3 +418,12 @@ time	task	verb	gate	who	what	back to
 2026-12-30 04:11	T1126	submit	code	a56a171227c3a6266	small: gc-copy.patch, GnuCOBOL zoned sender always from the copy; WHN-282 to 285	
 2026-12-30 04:12	T1126	pass	code	a51cb69a03f57039a	round 5 PASS, cobc run for ten programs	
 2026-12-30 04:12	T1126	submit	unit	a56a171227c3a6266	evaluate_when 10/10, GnuCOBOL tables 80 and 40, call_cases, string_subscripts, arithmetic_cases, ir; rest in the join	
+2026-12-30 04:33	T0964	pass	unit	aaaafc39e35f158cb	full test of 260b00775 and first run of 8264d768c	
+2026-12-30 04:33	T0966	pass	unit	aaaafc39e35f158cb	full test of 260b00775 and first run of 8264d768c	
+2026-12-30 04:33	T1009	pass	unit	aaaafc39e35f158cb	full test of 260b00775 and first run of 8264d768c	
+2026-12-30 04:33	T1166	submit	unit	a20c14360e2d83b9e	full test 260b00775, golden 459 + 510	
+2026-12-30 04:33	T1166	pass	unit	aaaafc39e35f158cb	full test, golden	
+2026-12-30 04:33	T0886	return	unit	aaaafc39e35f158cb	three programs with UCA066/067 without a line in not_yet.tsv	code
+2026-12-30 04:33	T1017	return	unit	aaaafc39e35f158cb	three Java differences without a line; LKP-185 not run (gui)	code
+2026-12-30 04:33	T1118	return	unit	aaaafc39e35f158cb	DPLACE compiled stops (CALLS-1105); two more differences	code
+2026-12-30 04:33	T1126	return	unit	aaaafc39e35f158cb	hash of a line of differences.tsv	code
