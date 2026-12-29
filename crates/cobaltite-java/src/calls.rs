@@ -234,13 +234,13 @@ impl<'a> World<'a> {
     /// [MF] The programs which can give back something without the type and usage of an item after RETURNING, or what need not be a
     /// number to RETURN-CODE: the interpreter finds it when they come back, so the message has the place of their GOBACK or EXIT
     /// PROGRAM, and not of the CALL. For other compilers the programs with a numeric-edited item after RETURNING, whose characters
-    /// need not be what its picture shows.
+    /// need not be what its picture shows, or with a number which has digits, whose bytes need not be a number.
     fn find_told(&self) -> HashSet<usize> {
         let mut told = HashSet::new();
         for (i, (_, lowered)) in self.all.iter().enumerate().filter(|(_, (_, l))| l.rules.by_value != ByValue::SystemArea) {
             for b in &lowered.blocks {
                 let End::Call { program, returning: Some(Returning::Item(to)), .. } = &b.end else { continue };
-                if matches!(&*to.kind, Kind::Edited(e) if e.is_numeric) {
+                if matches!(&*to.kind, Kind::Edited(e) if e.is_numeric) || has_digits(&to.kind) {
                     told.extend(self.programs_called(i, program));
                 }
             }
@@ -602,7 +602,7 @@ impl<'a> Translator<'a> {
         if let Some(why) = self.cannot_miss(id, arguments.len()) {
             return self.no(format!("CALL of {name} {why}"));
         }
-        if !self.is_as_in_header(id, &call) {
+        if self.not_passed(id, call.arguments, call.returning).is_none() && !self.is_as_in_header(id, &call) {
             return self.no(format!("CALL of {name} with BY VALUE or RETURNING where its header has something else"));
         }
         self.called_as(id, !self.ir.calls_statically);
@@ -955,12 +955,28 @@ impl<'a> Translator<'a> {
         to.parameters.iter().rposition(|p| p.name.is_some() && !is_based(p)).map_or(0, |n| n + 1)
     }
 
-    /// Whether a program can be called with these items.
+    /// Why the run ends when the CALL is made, as in the interpreter, and nothing of it is done: an argument is not passed as the header has
+    /// its parameter, BY VALUE or not, or is not described as it (HRLHLHPDF804).
+    /// With the number of that argument: those after it are not looked at.
+    pub(crate) fn not_passed(&self, id: usize, arguments: &[ir::Argument], returning: Option<&Returning>) -> Option<(usize, String)> {
+        let (rule, to) = (self.ir.rules.by_value, self.interfaces[id].ir);
+        // What the RETURNING of both does not fit in comes first. A length which is only known when the program is executed is checked then, see
+        // `settled_part`.
+        let length = match returning {
+            Some(Returning::Item(a)) if a.known_size().is_none() => cobaltite_ir::given_size(rule, to).ok().flatten(),
+            _ => None,
+        };
+        cobaltite_ir::check_returning(rule, to, returning, length).ok()?;
+        let mut arguments = arguments.iter().take(to.parameters.len()).enumerate();
+        arguments.find_map(|(i, a)| cobaltite_ir::passed(rule, to, i, a, !matches!(a.passing, Passing::Omitted)).err().map(|text| (i, text)))
+    }
+
+    /// Whether a program can be called with these items, or ends the run when it is.
     fn fits(&self, id: usize, call: &Call) -> bool {
         let parameters = self.interfaces[id].parameters.iter();
         self.cannot_miss(id, call.arguments.len()).is_none()
-            && self.is_as_in_header(id, call)
-            && parameters.zip(call.arguments).all(|(p, a)| p.name.is_none() || p.size <= a.place.size)
+            && (self.not_passed(id, call.arguments, call.returning).is_some()
+                || self.is_as_in_header(id, call) && parameters.zip(call.arguments).all(|(p, a)| p.name.is_none() || p.size <= a.place.size))
     }
 
     /// Whether both have the same arguments BY VALUE, and the same after RETURNING.
@@ -1286,6 +1302,17 @@ impl<'a> Translator<'a> {
         }
         let settled = self.settled_part(id, call)?;
         let call = &Call { copies: call.copies.clone(), addresses: call.addresses.clone(), arguments: call.arguments, returning: settled.as_ref().or(call.returning) };
+        if let Some((number, text)) = self.not_passed(id, call.arguments, call.returning) {
+            let text = crate::encoded::quoted_text(&text);
+            let copied: Vec<&Place> = call.copies.iter().filter_map(|(_, from)| if let Operand::Item(p) = from { Some(p) } else { None }).collect();
+            // What can end the run before that is done first.
+            let error = match self.before_argument(&copied, call.arguments, number)? {
+                before if before.is_empty() => format!("new IllegalStateException({text})"),
+                before => format!("Cobol.failure({text}, {})", before.join(", ")),
+            };
+            self.method.line(format!("if (true) {{\n    throw {error};\n}}"));
+            return Ok(());
+        }
         // [MF] What Java has in other forms than its bytes.
         if let Some(Returning::Item(a)) = call.returning.filter(|_| self.invoked.is_none() && self.ir.rules.by_value == ByValue::SystemArea) {
             // Items with national or DBCS characters are refused before: by the lowering, and in `translate`.
@@ -1657,6 +1684,15 @@ impl<'a> Translator<'a> {
                 if is_edited {
                     // The first of the two steps can change what a subscript of the item has.
                     a = self.held_place(&a)?;
+                }
+                // Bytes which are no number are found when the program comes back, as by the interpreter.
+                if p.is_area && to.ir.returning_storage.is_none() && has_digits(&a.kind) {
+                    let bytes = backs.get(&p.item).cloned().unwrap_or_else(|| format!("{object}.{}.text()", p.name.as_ref().expect("a parameter which is used")));
+                    if let Some(value) = Format::of_item(&to.ir.rules, to.program, p.item).and_then(|n| n.decoded(p.size, &bytes)) {
+                        let given = crate::encoded::quoted_text(to.ir.returning.as_ref().map_or("", |r| &r.name));
+                        let given_back = self.method.names.add("givenBack");
+                        self.method.line(format!("try {{\n    var {given_back} = {value};\n}} catch (IllegalArgumentException e) {{\n    throw Cobol.notGiven({bytes}, {given}, {left_at});\n}}"));
+                    }
                 }
                 if !self.is_same_storage(p, &a)? {
                     let from = backs.get(&p.item).cloned();
@@ -2708,4 +2744,9 @@ impl Translator<'_> {
             (self.id == 0 || is_based).then(|| ir.parameters[n].clone())
         })
     }
+}
+
+/// Whether an item is a number whose bytes need not be one: zoned, national or packed, not binary.
+fn has_digits(kind: &Kind) -> bool {
+    matches!(kind, Kind::Number(n) if matches!(n.repr, Repr::Zoned(_) | Repr::National(_) | Repr::Packed | Repr::UnsignedPacked))
 }

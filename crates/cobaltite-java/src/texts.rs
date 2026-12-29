@@ -956,7 +956,7 @@ impl Translator<'_> {
 
     pub fn test(&mut self, c: &Condition, negated: bool) -> Result<Test> {
         let mut checks: Vec<String> = Vec::new();
-        checks.extend(self.given_condition(c));
+        checks.extend(self.given_condition(c)?.iter().map(|c| c.condition()));
         // [MF] HOSTFD (HRCDRHCDIR8S): before a leaf condition, UFI039.
         checks.extend(self.hostfd_condition_checks(c)?);
         if let Some(found) = self.condition_checks(c)? {
@@ -977,10 +977,8 @@ impl Translator<'_> {
         if let Some(named) = self.named(c, negated)? {
             // Of several comparisons with one item; `test` has the check of a single one.
             let mut prefix: Vec<String> = Vec::new();
-            if let Some(check) = self.given_first(c).filter(|_| matches!(c, Condition::And(..) | Condition::Or(..))) {
-                prefix.push(check);
-            }
             if matches!(c, Condition::And(..) | Condition::Or(..)) {
+                prefix.extend(self.given_first(c)?.iter().map(|c| c.condition()));
                 prefix.extend(self.hostfd_named_checks(c));
             }
             return Ok(match prefix.is_empty() {

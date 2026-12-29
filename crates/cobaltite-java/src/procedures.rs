@@ -1022,6 +1022,11 @@ impl Translator<'_> {
         // literal (no operator), of files (`files`, `other-files`) and of CALL (no program which it does not tell
         // of) counts for every program of the run, also for those translated separately (`Cobol.describe`).
         out.push("        CobolDescription.describe();".into());
+        if let Some(text) = self.cannot_start_without() {
+            out.push("        if (!CobolDescription.given()) {".into());
+            out.push(format!("            Cobol.fail({});", crate::encoded::quoted_text(&text)));
+            out.push("        }".into());
+        }
         // [MF] The module which converts the file statuses with COBFSTATCONV is not called (HRCDRHCDIR1W); the description can name it.
         if let Some((_, first)) = self.world.all.iter().find(|(_, l)| l.converts_file_status) {
             out.push(converts_file_status(&first.name));
@@ -1046,13 +1051,19 @@ impl Translator<'_> {
         }
         // A PERFORM is a call of a method, also one which stays active. A called program can have some of its own.
         let nests = self.nests || self.ir.rules.performs_stay && self.calls_others();
-        if !stops && !self.uses_return_code && !has_files && !gives && parameters.is_none() {
+        if !stops && !self.uses_return_code && !has_files && !gives && parameters.is_none() && self.arguments_given.is_none() {
             out.push(format!("        {instance}.run();"));
             return catch_failure(out, start, nests);
         }
         out.push(format!("        {class} program = {instance};"));
         if let Some(call) = &parameters {
             out.push(format!("        {call};"));
+        }
+        // Only a description of the input gives the first program its parameters.
+        if let Some(field) = &self.arguments_given {
+            out.push("        if (!CobolDescription.given()) {".into());
+            out.push(format!("            program.{field} = 0;"));
+            out.push("        }".into());
         }
         // The system gets the system area as a number, or RETURN-CODE.
         let code = match gives {

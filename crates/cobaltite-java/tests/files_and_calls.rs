@@ -3,7 +3,7 @@
 
 mod common;
 
-use common::{check_group_started_by, check_groups, check_groups_by, interpreted_by, java_failures, model_by, options, translated_together, with_files};
+use common::{check_group_started_by, check_groups, check_groups_by, interpreted_by, interpreted_failure, java_failures, model_by, options, translated_together, with_files};
 use cobaltite_semantics::Dialect;
 
 fn subprogram(name: &str, data: &str, linkage: &str, using: &str, procedure: &str) -> String {
@@ -624,9 +624,18 @@ fn values_and_returning() {
     };
     let sub = || subprogram("SUB", "", "01 X PIC S9(9) COMP.", "BY VALUE X", "DISPLAY X.");
     let not = "CALL of SUB with BY VALUE or RETURNING where its header has something else";
-    refused("CALL 'SUB' USING N.", sub(), not);
     refused("CALL 'SUB' USING BY VALUE N RETURNING R.", sub(), not);
-    refused("CALL 'SUB' USING BY VALUE H.", sub(), "CALL with H BY VALUE, which is not described as the parameter");
+    // What is not passed as the header has it ends the run at the CALL.
+    for (i, (call, text)) in [
+        ("CALL 'SUB' USING N.", "N is passed BY REFERENCE or BY CONTENT, but SUB has the parameter X BY VALUE"),
+        ("CALL 'SUB' USING BY VALUE H.", "H is passed BY VALUE, but is not described as the parameter X"),
+    ].into_iter().enumerate() {
+        let group = vec![main_program(&format!("ATCALL{i}"), data, call), sub()];
+        assert!(interpreted_failure(&group, Dialect::Ibm).contains(text), "{call}");
+        check_groups(&format!("values-at-call-{i}"), &[group.clone()], &[]);
+        let theirs = java_failures(&format!("values-at-call-{i}-text"), &[group], Dialect::Ibm);
+        assert!(theirs.contains(text), "{call}: {theirs}");
+    }
     refused("CALL 'SUB' USING OMITTED.", subprogram("SUB", "", "01 X PIC 9.", "X", "CONTINUE."), "CALL with OMITTED or NULL, which pass a null address");
 }
 

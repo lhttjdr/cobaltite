@@ -298,7 +298,14 @@ pub type Lowering = Result<Vec<ir::Program>, Vec<Error>>;
 pub fn lowered(model: &sem::Model, utf8: bool, encoding: Option<&SourceEncoding>, file: Option<&str>, has_suite: bool) -> Lowering {
     // Java executes programs as `cobaltite run` does without --debugging: USE FOR DEBUGGING is left out.
     let lower = if has_suite { ir::lower_suite } else { ir::lower_debugging };
-    let lowering = lowered_in(encoding, || lower(model, ir::Options { utf8, coverage: false }, false));
+    let options = || ir::Options { utf8, coverage: false };
+    let lowering = lowered_in(encoding, || {
+        // What `cobaltite run` refuses of them, it refuses with and without the switch.
+        if model.programs.iter().any(|p| syntax::has_debugging_sections(&p.node)) {
+            lower(model, options(), true)?;
+        }
+        lower(model, options(), false)
+    });
     lowering.map_err(|text| vec![Error { position: Position { file: file.map(Into::into), ..Position::default() }, text }]).and_then(|l| l)
 }
 

@@ -1,6 +1,6 @@
 # プロトタイプのために CALL が拒否されるとき（Micro Focus）
 
-呼び出しプロトタイプ（`IS EXTERNAL`）、プログラム プロトタイプ（`IS PROTOTYPE`）、`CALL ... AS`、最初に渡したプログラムの見出しの `RETURNING` のために Cobaltite が `CALL`、プログラム、指令を拒否したとき、何を直すか、何を設定するかを示します。IBM では、[`RETURNING` の後の編集項目](#an-edited-item-after-returning-for-ibm)は、Java では文字がそのまま戻るときと違う結果になります。
+呼び出しプロトタイプ（`IS EXTERNAL`）、プログラム プロトタイプ（`IS PROTOTYPE`）、`CALL ... AS`、最初に渡したプログラムの見出しの `RETURNING` のために Cobaltite が `CALL`、プログラム、指令を拒否したとき、何を直すか、何を設定するかを示します。IBM では、[`RETURNING` の後の編集項目](#an-edited-item-after-returning-for-ibm)は、Java では文字がそのまま戻るときと違う結果になります。Java については、[`run` が止まるところで止まるプログラム](#translated-programs-which-stop-where-run-stops)も参照してください。
 
 関連：[検査するものとその根拠](../dialects/compatibility/execution.md#call-prototypes-of-micro-focus) · [マニュアルが定めていない動作](../unspecified-behaviour.md) · [Micro Focus の指令](input/README.md#micro-focus-の指令) · [文書の目次](../README.md#文書の目次)
 
@@ -227,6 +227,33 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
 - **各国語編集項目**（`PIC NNBN USAGE NATIONAL`）では、`cobaltite java` は `not supported in Java: MOVE to the national-edited item R` でその `CALL` を拒否します。以前は文字がそのまま戻りました。`run` とコンパイルしたプログラムでは実行できます。
 - **直し方：** 両方の項目を編集のない `PIC X(4)`、`PIC 9(3)`、`PIC N(4) USAGE NATIONAL` で記述し、どちらか一方のプログラムで編集します。各国語項目の編集は、そこでも Java ではできないので、そのようなプログラムは `cobaltite run` か `compile` で実行してください。
 - Micro Focus は影響を受けません。両方の項目は同じ記憶域なので（HRLHLHDPF602）、`ab c` のままです。
+
+<a id="translated-programs-which-stop-where-run-stops"></a>
+## 変換したプログラムは run が止まるところで止まる
+
+**`cobaltite java` で変換したプログラムは、`cobaltite run` と同じ文で、同じ理由で止まります。** 1 つの文に誤りが 2 つあるときは、どちらも先に来るほうを示します。たとえば `MOVE E(I) TO T` の添字です。言葉は違うことがあります。添字では Java は `Index -1 out of bounds for length 3` と、`LINAGE` では文字が数ではないと示し、項目も位置も示しません。
+
+**1 つの文が項目を変え、その後それを添字に使い、さらに呼び出しで渡されなかったパラメーターを使うときは、理由が違うことがあり、まだ `run` と同じではありません。** `MOVE 1 TO I E(I) T` で `I` がその前に 0 なら、`run` は、プログラムが `T` なしで呼ばれたのに `T` を使うことを示します。Java は `I` の前の値で添字を調べ、`Index -1 out of bounds for length 3` と示します。止まる文は同じです。パラメーターを渡すか、前の文で `I` を設定してください。
+
+**`run` とコンパイルしたプログラムでは、メッセージが 1 つ変わります。** `LINAGE` と `FOOTING` の項目にどちらも数が入っていないとき、以前は `FOOTING` の項目を示しましたが、今は `LINAGE` の項目を示します。`OPEN` の前に両方に値を入れてください。
+
+以前のビルドでは、次のプログラムは Java で先へ進むか、別のメッセージを出しました。
+
+| プログラムにあるもの | 以前の Java | 今（`run` と同じ） | すること |
+| --- | --- | --- | --- |
+| 実行を始めるプログラムの見出しに `USING` があり、そのパラメーターを使う | 空の項目のまま続いた | その文で `T is used, but the program was called without it`（HRLHLHPDF620S001） | それを呼び出すプログラムから始めるか、[入力の記述](input/README.md)の `[[parameters]]` でパラメーターを渡す |
+| 同じで、パラメーターを `STRING`、除算、内側のプログラムで使う | 空の項目のまま続いた | 最初の文の前に `not supported in Java: T, which the program was called without, is used where …` | 同じ。または `cobaltite run` を使う |
+| `IF E(I) = 1 CONTINUE END-IF` のように何もしない `IF` で、条件を評価できない | 条件を省いた | 条件のメッセージ。添字が 0 のときなど（HRLHLHPDF90A） | 添字か項目を直すか、`IF` を取り除く |
+| パラメーターと記述の違う項目、または `BY REFERENCE` のパラメーターに `BY VALUE` | `CALL` を実行したか、`cobaltite java` がプログラムを拒否した | `CALL` で `B is passed BY VALUE, but is not described as the parameter X`（HRLHLHPDF804） | 両方の記述を同じにする |
+| IBM で `RETURNING L` があり、プログラムが `GOBACK` までに `L` を設定しない | 0 が戻った。どの文も設定しないときは、今も以前と同じく `cobaltite java` がプログラムを拒否する | その `GOBACK` で `L does not have a valid number in it`（Enterprise COBOL for z/OS 6.5 Language Reference、332 ページ） | `GOBACK` の前に `L` を設定する |
+| `LINAGE` の項目に数が入っていない | ページが正しくない、またはファイルが開かれていないとした | `OPEN` か `WRITE` で、項目が数ではないと示す（HRLHLHPDF40E） | `OPEN` の前に項目に値を入れる |
+| 1 つの手続きに 2 つ書くなど、誤った `USE FOR DEBUGGING` | 何も言わずに省いた | `cobaltite java` が `run` のメッセージでプログラムを拒否する | その文を直す |
+
+- **次の 3 種類のプログラムは、Java ではまだ `run` と同じにはなりません。**
+  - `RETURNING` が呼び出されるプログラムと合わない `CALL`：その `CALL` が実行されなくても、`cobaltite java` は `CALL of S with BY VALUE or RETURNING where its header has something else` でプログラム全体を拒否します。両方の項目を同じに記述してください。
+  - 最初のプログラムが、自分自身か、後にあるプログラムからも呼び出される場合：`run` はパラメーターなしで始めますが、そのクラスには `main` がありません。呼び出す側を最初にするか、`cobaltite run` で始めてください。
+  - 最初のプログラムがパラメーターを使い、`entryCallback` のようにクラスライブラリーがプログラムを呼び出せる場合：クラスは最初の文の前に `not supported in Java: T, which the program was called without, is used, and the class library can call programs too` で止まります。それを呼び出すプログラムから始めてください。
+- **呼び出されるプログラムを 1 つずつ変換している人** のクラスの働きは変わりません。パラメーターがないのは、そのクラス自身の `main` だけです。クラスを呼ぶ Java のコードや変換したプログラムがパラメーターを渡します。
 
 <a id="the-version"></a>
 ## 版

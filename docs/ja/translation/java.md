@@ -70,6 +70,7 @@ COBOL を Java にどう変換するかを、`crates/cobaltite-java` を変更�
   - インタプリタが検査するところ（インタプリタの `unknown.rs` と `strings.rs`）では Java も検査します。データ項目を読む文の前（`Cobol.known`）、条件の中、そして STRING、UNSTRING、INSPECT、TRIM が比較や区切りをするところです。メッセージはインタプリタと同じくデータ項目の名前を示します；
   - SQL 側はこれらの文字を値の分からない範囲として扱い、PART 付きの部分テキストに使います；
   - これらの検査があるのはパラメータを持つ最初のプログラムだけで、ほかのプログラムの翻訳は変わりません。
+  記述がないとき、最初のプログラムにはパラメータが 1 つもありません。`main` がそれを `argumentsGiven` に入れ、実行はパラメータを使う文または比較の位置で `P is used, but the program was called without it` を出して終わります（HRLHLHPDF620S001）。`STRING` のように翻訳に検査がないところでは、`main` が最初の文の前に `not supported in Java: P, which the program was called without, is used where Java does not find whether control gets to it` で実行を拒否します。プログラムのクラスを自分で呼ぶ Java のコードには影響しません。テスト：`crates/cobaltite-java/tests/refused_when_run.rs`。
   テスト：`cases.rs` の `text_known_in_part`。
 - Java は当面 `plsql = "interpreter"` を拒否し続けます。データベースと記述の応答（`"database"` と `"mock"`）は Java でも PL/SQL のブロックを実行し、PL/SQL のインタープリターは任意で二番目のものです。
 

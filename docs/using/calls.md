@@ -1,6 +1,6 @@
 # When a CALL is refused because of a prototype (Micro Focus)
 
-What to change or set when Cobaltite refuses a `CALL`, a program or a directive because of a call prototype (`IS EXTERNAL`), a program prototype (`IS PROTOTYPE`), `CALL ... AS` or a `RETURNING` in the header of the first program. For IBM: [an edited item after `RETURNING`](#an-edited-item-after-returning-for-ibm), which in Java gives another result than the characters as they come back.
+What to change or set when Cobaltite refuses a `CALL`, a program or a directive because of a call prototype (`IS EXTERNAL`), a program prototype (`IS PROTOTYPE`), `CALL ... AS` or a `RETURNING` in the header of the first program. For IBM: [an edited item after `RETURNING`](#an-edited-item-after-returning-for-ibm), which in Java gives another result than the characters as they come back. For Java also: [programs which stop where `run` stops](#translated-programs-which-stop-where-run-stops).
 
 Related: [what is checked, with the evidence](../dialects/compatibility/execution.md#call-prototypes-of-micro-focus) · [behaviour no manual settles](../unspecified-behaviour.md) · [directives of Micro Focus](input/README.md#directives-of-micro-focus) · [all docs](../README.md)
 
@@ -221,6 +221,32 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
 - **A national-edited item**, `PIC NNBN USAGE NATIONAL`: `cobaltite java` refuses the `CALL` with `not supported in Java: MOVE to the national-edited item R`, where it gave back the characters as they are before. `run` and compiled programs take it.
 - **Remedy:** describe both items without editing, `PIC X(4)`, `PIC 9(3)` or `PIC N(4) USAGE NATIONAL`, and edit in one of the two programs. Java does not edit national items there either, so run a program which does with `cobaltite run` or `compile`.
 - Micro Focus is not affected: both items are the same storage (HRLHLHDPF602), so `ab c` stays.
+
+## Translated programs which stop where run stops
+
+**A program translated with `cobaltite java` stops at the same statement and for the same reason as with `cobaltite run`.** If a statement has two errors, both name the one which comes first, as the subscript in `MOVE E(I) TO T`. The words can differ: for a subscript Java says `Index -1 out of bounds for length 3`, for `LINAGE` that the characters are not a number, without the item or the place.
+
+**The reason can be another one, not yet as `run` has it, where a statement changes an item, uses it as a subscript after that, and then uses a parameter which the program was called without.** With `MOVE 1 TO I E(I) T` and `I` 0 before it, `run` says that `T` is used, but the program was called without it; Java looks at the subscript with the old value of `I`, and says `Index -1 out of bounds for length 3`. The statement is the same. Give the parameter, or set `I` in a statement before it.
+
+**In `run` and compiled programs one message changes:** if the items of `LINAGE` and `FOOTING` both have no number, it names the item of `LINAGE`, where it named that of `FOOTING`. Give both a value before `OPEN`.
+
+In Java these programs went on, or had another message, with an earlier build:
+
+| The program has | Earlier in Java | Now, as `run` | What to do |
+| --- | --- | --- | --- |
+| `USING` in the header of the program with which the run starts, and it uses such a parameter | went on with an empty item | `T is used, but the program was called without it` at that statement (HRLHLHPDF620S001) | Start a program which calls it, or give the parameters in the [description of the input](input/README.md), as `[[parameters]]` |
+| the same, where the parameter is used in `STRING`, a division or a contained program | went on with an empty item | `not supported in Java: T, which the program was called without, is used where …`, before the first statement | the same, or use `cobaltite run` |
+| `IF` with nothing to do, as `IF E(I) = 1 CONTINUE END-IF`, and the condition cannot be evaluated | the condition was left out | the message of the condition, as for a subscript which is 0 (HRLHLHPDF90A) | Correct the subscript or the item, or take the `IF` away |
+| `BY VALUE` for an item which is not described as the parameter, or for a parameter `BY REFERENCE` | the `CALL` was executed, or `cobaltite java` refused the program | `B is passed BY VALUE, but is not described as the parameter X` at the `CALL` (HRLHLHPDF804) | Describe both alike |
+| for IBM, `RETURNING L`, and the program does not set `L` on its way to `GOBACK` | 0 came back; if no statement sets it, `cobaltite java` refuses the program, now as before | `L does not have a valid number in it` at its `GOBACK` (Enterprise COBOL for z/OS 6.5 Language Reference, p. 332) | Set `L` before `GOBACK` |
+| `LINAGE` with an item which has no number | the page was not valid, or the file not open | the item is not a number, at the `OPEN` or `WRITE` (HRLHLHPDF40E) | Give the item a value before `OPEN` |
+| `USE FOR DEBUGGING` which is wrong, as two for one procedure | left out without a word | `cobaltite java` refuses the program with the message of `run` | Correct the statement |
+
+- **Three kinds of program do not do in Java what `run` does, not yet:**
+  - A `CALL` whose `RETURNING` does not fit the program called: `cobaltite java` refuses the whole program with `CALL of S with BY VALUE or RETURNING where its header has something else`, also if the `CALL` is never executed. Describe both items alike.
+  - The first program is called too, by itself or by one which comes after it: `run` starts it without its parameters, but its class gets no `main`. Put the program which calls it first, or start it with `cobaltite run`.
+  - The first program uses a parameter, and the class library can call programs, as with `entryCallback`: the class stops before the first statement with `not supported in Java: T, which the program was called without, is used, and the class library can call programs too`. Start a program which calls it.
+- **Whoever translates called programs one by one** gets the same classes as before for them: only their `main` is without parameters. Java code or a translated program which calls the class gives them.
 
 ## The version
 

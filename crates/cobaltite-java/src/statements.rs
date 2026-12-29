@@ -238,7 +238,7 @@ impl<'a> Translator<'a> {
         if self.goes_on(s) {
             return self.statement_itself(s);
         }
-        self.given_before(s);
+        self.given_before(s)?;
         self.reach_before(s)?;
         self.undefined_before(s)?;
         self.unknown_before(s)?;
@@ -1490,6 +1490,12 @@ impl<'a> Translator<'a> {
             if self.method.lines.len() == at + 1 {
                 self.method.lines.truncate(at);
                 self.method.indent -= 1;
+                // Nothing is done, but the run can end where the condition is evaluated.
+                if can_end_the_run(test) {
+                    self.method.open(&format!("if ({test})"));
+                    self.method.line("// Nothing.");
+                    self.method.close("");
+                }
                 return Ok(Reach::Yes);
             }
             self.method.close("");
@@ -1561,8 +1567,8 @@ impl<'a> Translator<'a> {
         if whens.len() > 1 {
             if let Some((subject, cases)) = self.cases(&whens)? {
                 self.at_part(&places[0], |t| -> Result<()> {
-                    if let Some(check) = t.given_first(whens[0].0) {
-                        t.method.line(format!("{check};"));
+                    for check in t.given_first(whens[0].0)? {
+                        t.method.line(check.statement());
                     }
                     // The interpreter checks the subject at the first comparison.
                     let mut first = whens[0].0;
@@ -2419,4 +2425,15 @@ mod tests {
         assert!(numbers(22).is_none(), "after the last occurrence");
         assert!(occurrences(&[], &[(0, 2)], 0).is_none(), "no bytes");
     }
+}
+
+/// Whether evaluating this condition of Java can throw: it calls a method, finds an occurrence or divides.
+fn can_end_the_run(test: &str) -> bool {
+    let bytes = test.as_bytes();
+    let is_call = |i: usize| i > 0 && (bytes[i - 1].is_ascii_alphanumeric() || bytes[i - 1] == b'_' || bytes[i - 1] == b'$');
+    bytes.iter().enumerate().any(|(i, b)| match b {
+        b'(' => is_call(i),
+        b'[' | b'/' | b'%' => true,
+        _ => false,
+    })
 }

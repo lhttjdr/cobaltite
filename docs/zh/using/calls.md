@@ -1,6 +1,6 @@
 # CALL 因原型被拒绝时（Micro Focus）
 
-Cobaltite 因调用原型（`IS EXTERNAL`）、程序原型（`IS PROTOTYPE`）、`CALL ... AS` 或最先给出的程序首部的 `RETURNING` 拒绝某个 `CALL`、程序或指令时，应该修改或设置什么。对于 IBM：[`RETURNING` 之后的编辑数据项](#an-edited-item-after-returning-for-ibm)在 Java 中的结果与各字符原样返回时不同。
+Cobaltite 因调用原型（`IS EXTERNAL`）、程序原型（`IS PROTOTYPE`）、`CALL ... AS` 或最先给出的程序首部的 `RETURNING` 拒绝某个 `CALL`、程序或指令时，应该修改或设置什么。对于 IBM：[`RETURNING` 之后的编辑数据项](#an-edited-item-after-returning-for-ibm)在 Java 中的结果与各字符原样返回时不同。另见 Java 中[在 `run` 停止之处停止的程序](#translated-programs-which-stop-where-run-stops)。
 
 相关：[检查的内容和依据](../dialects/compatibility/execution.md#call-prototypes-of-micro-focus) · [手册没有确定的行为](../unspecified-behaviour.md) · [Micro Focus 的指令](input/README.md#micro-focus-的指令) · [文档目录](../README.md#文档目录)
 
@@ -227,6 +227,33 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
 - **国家编辑数据项**（`PIC NNBN USAGE NATIONAL`）：`cobaltite java` 以 `not supported in Java: MOVE to the national-edited item R` 拒绝该 `CALL`，以前则原样返回字符。`run` 和编译后的程序可以执行。
 - **办法：** 把两个数据项都描述为不带编辑的 `PIC X(4)`、`PIC 9(3)` 或 `PIC N(4) USAGE NATIONAL`，只在其中一个程序中编辑。Java 在那里同样不编辑国家数据项，因此这样的程序请用 `cobaltite run` 或 `compile` 执行。
 - Micro Focus 不受影响：两个数据项是同一存储区（HRLHLHDPF602），所以仍是 `ab c`。
+
+<a id="translated-programs-which-stop-where-run-stops"></a>
+## 翻译后的程序在 run 停止之处停止
+
+**用 `cobaltite java` 翻译的程序，与 `cobaltite run` 在同一条语句、因同一原因停止。** 如果一条语句中有两个错误，两者都指出先出现的那个，例如 `MOVE E(I) TO T` 中的下标。措辞可能不同：对于下标，Java 说 `Index -1 out of bounds for length 3`；对于 `LINAGE`，则说这些字符不是数值，不指出数据项和位置。
+
+**如果一条语句先改变一个数据项，再把它用作下标，然后使用调用时没有给出的参数，原因可能不同，目前还没有做到与 `run` 一致。** 对于 `MOVE 1 TO I E(I) T`，如果 `I` 原来是 0，`run` 指出使用了 `T`，而调用程序时没有给出它；Java 按 `I` 原来的值检查下标，给出 `Index -1 out of bounds for length 3`。停止的语句相同。请给出该参数，或在前一条语句中设置 `I`。
+
+**`run` 和编译后的程序中有一条消息改变：** 如果 `LINAGE` 和 `FOOTING` 的数据项都没有数值，消息指出的是 `LINAGE` 的数据项，以前是 `FOOTING` 的。请在 `OPEN` 之前给两者赋值。
+
+在较早的构建中，这些程序在 Java 中会继续执行，或给出别的消息：
+
+| 程序中有 | 以前在 Java 中 | 现在，与 `run` 相同 | 办法 |
+| --- | --- | --- | --- |
+| 运行所开始的程序首部有 `USING`，并且使用了其中的参数 | 以空的数据项继续执行 | 在该语句处 `T is used, but the program was called without it`（HRLHLHPDF620S001） | 从调用它的程序开始运行，或在[输入描述](input/README.md)中用 `[[parameters]]` 给出参数 |
+| 同上，而参数用在 `STRING`、除法或内含程序中 | 以空的数据项继续执行 | 在第一条语句之前 `not supported in Java: T, which the program was called without, is used where …` | 同上，或使用 `cobaltite run` |
+| 什么也不做的 `IF`，如 `IF E(I) = 1 CONTINUE END-IF`，而条件无法求值 | 略去条件 | 条件的消息，例如下标为 0 时（HRLHLHPDF90A） | 改正下标或数据项，或去掉该 `IF` |
+| 对描述与参数不同的数据项，或对 `BY REFERENCE` 的参数使用 `BY VALUE` | 执行该 `CALL`，或 `cobaltite java` 拒绝该程序 | 在 `CALL` 处 `B is passed BY VALUE, but is not described as the parameter X`（HRLHLHPDF804） | 把两者描述成一致 |
+| 对于 IBM，`RETURNING L` 而程序在到达 `GOBACK` 之前没有设置 `L` | 返回 0；如果没有任何语句设置它，`cobaltite java` 现在仍与以前一样拒绝该程序 | 在其 `GOBACK` 处 `L does not have a valid number in it`（Enterprise COBOL for z/OS 6.5 Language Reference，第 332 页） | 在 `GOBACK` 之前设置 `L` |
+| `LINAGE` 所用的数据项中没有数值 | 页无效，或文件未打开 | 在 `OPEN` 或 `WRITE` 处说明该数据项不是数值（HRLHLHPDF40E） | 在 `OPEN` 之前给该数据项赋值 |
+| 错误的 `USE FOR DEBUGGING`，例如对一个过程写了两个 | 不作说明地略去 | `cobaltite java` 以 `run` 的消息拒绝该程序 | 改正该语句 |
+
+- **有三类程序在 Java 中尚不能与 `run` 一样执行：**
+  - `CALL` 的 `RETURNING` 与被调用的程序不符：即使该 `CALL` 从不执行，`cobaltite java` 也以 `CALL of S with BY VALUE or RETURNING where its header has something else` 拒绝整个程序。请把两个数据项描述成一致。
+  - 第一个程序也被调用，由它自己或由排在它之后的程序调用：`run` 不带参数启动它，而它的类没有 `main`。请把调用它的程序放在最前，或用 `cobaltite run` 启动它。
+  - 第一个程序使用参数，而类库可以调用程序，例如有 `entryCallback` 时：该类在第一条语句之前以 `not supported in Java: T, which the program was called without, is used, and the class library can call programs too` 停止。请从调用它的程序开始运行。
+- **把被调用的程序逐个翻译的人** 得到的类与以前作用相同：只有它们自己的 `main` 没有参数。调用该类的 Java 代码或翻译出的程序会给出参数。
 
 <a id="the-version"></a>
 ## 版本

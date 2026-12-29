@@ -4145,6 +4145,19 @@ final class Cobol {
         return true;
     }
 
+    /**
+     * The parameter `name` is used and the CALL did not give it. What the statement does before it uses the parameter is in `before`,
+     * which Java evaluates first: it can end the run for another reason.
+     */
+    static boolean missing(String name, Object... before) {
+        throw failure(name + " is used, but the program was called without it");
+    }
+
+    /** An error with this text, after `before` was evaluated, which can end the run for another reason. */
+    static IllegalStateException failure(String text, Object... before) {
+        return new IllegalStateException(text);
+    }
+
     /** `cobaltite_runtime::unknown::text`. */
     static String unknownText(String name, String why) {
         return name + " is used, but what is in it is not known, as it comes from " + why;

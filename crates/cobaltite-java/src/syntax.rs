@@ -81,6 +81,11 @@ pub(crate) fn body(s: &Tree, phrase: &str) -> Option<Rc<Tree>> {
     s.child_named(phrase).and_then(|p| p.child_named("nestedStatements"))
 }
 
+/// Whether a program has sections with USE FOR DEBUGGING.
+pub(crate) fn has_debugging_sections(node: &Rc<Tree>) -> bool {
+    !all_named(node, &["debugDeclarative"]).is_empty()
+}
+
 /// All nodes with one of these names, also inside of each other.
 pub(crate) fn all_named(node: &Rc<Tree>, names: &[&str]) -> Vec<Rc<Tree>> {
     let mut out = Vec::new();

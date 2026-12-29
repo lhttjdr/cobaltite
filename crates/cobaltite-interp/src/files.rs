@@ -458,8 +458,9 @@ impl<'a> Machine<'a> {
     fn page(&self, id: FileId) -> Result1<Option<Page>> {
         let Some(l) = &self.programs[self.current.program].files[id].linage else { return Ok(None) };
         let number = |e: &Expression| -> Result1<Option<i128>> { Ok(self.evaluate(e)?.to_integer()) };
+        let lines = number(&l.lines)?;
         let footing = l.footing.as_ref().map(number).transpose()?;
-        let (lines, top, bottom) = (number(&l.lines)?, number(&l.top)?, number(&l.bottom)?);
+        let (top, bottom) = (number(&l.top)?, number(&l.bottom)?);
         Ok(Some(connection::page(lines, footing, top, bottom)))
     }
 
