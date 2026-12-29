@@ -1,6 +1,8 @@
 //! What `check --json` tells about reading and preprocessing a source is in the manifest of `cobaltite analyze` too
 //! (docs/ai/graph-export/units.md, `warnings` of a unit entry).
 
+mod selection;
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -372,7 +374,7 @@ fn files_below(dir: &Path, out: &mut Vec<PathBuf>) {
 /// Every program of tests/compile, in the dialect, the encoding and with the precompiler of its arguments, and every sample of
 /// testdata/koopa for Micro Focus and IBM: what check tells about reading and preprocessing is what the manifest has, and the
 /// files which check cannot parse are the units with an error. A problem of preprocessing is compared without its place, which
-/// check does not give.
+/// check does not give. `COBALTITE_CASES` takes the programs of tests/compile which it names, without the samples.
 #[test]
 fn manifest_tells_what_check_tells_of_every_program() {
     let here = Path::new(env!("CARGO_MANIFEST_DIR"));
@@ -381,7 +383,10 @@ fn manifest_tells_what_check_tells_of_every_program() {
     let mut books = Vec::new();
     let mut listed: Vec<PathBuf> = std::fs::read_dir(&programs).unwrap().flatten().map(|e| e.path()).collect();
     listed.sort();
-    for path in listed {
+    let (sources, others): (Vec<PathBuf>, Vec<PathBuf>) = listed.into_iter().partition(|p| p.extension().is_some_and(|e| e == "cbl"));
+    let is_whole = selection::Selection::given().is_whole();
+    let sources = selection::selected(sources, |p| p.file_stem().and_then(|s| s.to_str()).unwrap());
+    for path in sources.into_iter().chain(others) {
         let name = path.file_name().unwrap().to_string_lossy().into_owned();
         match path.extension().and_then(|e| e.to_str()) {
             Some("cbl") => {
@@ -399,7 +404,7 @@ fn manifest_tells_what_check_tells_of_every_program() {
     samples.retain(|p| p.extension().is_some_and(|e| e == "sample" || e == "ppsample"));
     samples.sort();
     assert!(samples.len() > 30, "{}", samples.len());
-    for dialect in ["mf", "ibm"] {
+    for dialect in ["mf", "ibm"].iter().filter(|_| is_whole) {
         let named = samples.iter().enumerate().map(|(i, p)| (format!("sample-{i}.cbl"), p.clone()));
         groups.entry(settings(dialect, "")).or_default().extend(named);
     }
@@ -445,5 +450,5 @@ fn manifest_tells_what_check_tells_of_every_program() {
     }
     assert!(failures.is_empty(), "{} differences\n{}", failures.len(), failures.join("\n"));
     // The programs show each kind which matters, so that the comparison is not one of nothing.
-    assert!(count > 400 && ["syntax", "preprocessing"].iter().all(|k| kinds.contains(*k)), "{count} {kinds:?}");
+    assert!(!is_whole || count > 400 && ["syntax", "preprocessing"].iter().all(|k| kinds.contains(*k)), "{count} {kinds:?}");
 }

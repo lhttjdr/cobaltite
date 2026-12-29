@@ -4,6 +4,7 @@
 
 mod flow;
 mod parallel;
+mod selection;
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -129,6 +130,7 @@ fn the_graph_has_what_the_runs_show() {
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("flow-{}", std::process::id()));
     fs::create_dir_all(&work).unwrap();
     let all: Vec<(&str, String)> = [PROGRAMS, SMALL].iter().flat_map(|p| names(p).into_iter().map(|n| (*p, n))).collect();
+    let all = selection::selected(all, |(_, name)| name);
     let results = parallel::each(&all, || (), |_, (programs, name)| flow::compare(&recorded(programs, name, &work)));
     let (mut found, mut total, mut wrong) = (flow::Found::new(), flow::Counts::default(), Vec::new());
     for ((_, name), result) in all.iter().zip(results) {
@@ -146,7 +148,9 @@ fn the_graph_has_what_the_runs_show() {
     }
     // The others are of the COBOL 85 suite.
     let is_nist = |p: &str| p.len() >= 6 && p.bytes().all(|b| b.is_ascii_uppercase() || b.is_ascii_digit());
-    wrong.extend(flow::needed().iter().filter(|p| !found.contains_key(**p) && !is_nist(p)).map(|p| format!("{p} of tests/flow/known.tsv is no program")));
+    if selection::Selection::given().is_whole() {
+        wrong.extend(flow::needed().iter().filter(|p| !found.contains_key(**p) && !is_nist(p)).map(|p| format!("{p} of tests/flow/known.tsv is no program")));
+    }
     wrong.extend(flow::differences(&found));
     println!("{} programs: {total:#?}", found.len());
     assert!(wrong.is_empty(), "{} differences between the runs and the graph:\n{}", wrong.len(), wrong.join("\n"));

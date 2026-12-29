@@ -17,6 +17,7 @@ It takes all dialects which the tests name. It leaves to other tests:
 | `three_ways.rs` | The test, the choice of programs, the worker processes, the check of the tables |
 | `three_ways/corpus.rs` | Finds the programs in the text of the tests |
 | `three_ways/ways.rs` | Runs one program in the three ways, in process and with the real commands |
+| `three_ways/selection.rs` | Which programs `COBALTITE_THREE_WAYS` names |
 | `three_ways/generated.rs` | Statements times kinds of operands, from a fixed seed |
 | `three_ways/not_yet.tsv` | What compiled programs and Java refuse and `run` does, with the reason |
 | `three_ways/messages.tsv` | Messages whose words are not the same where all else is, with the reason |
@@ -39,7 +40,24 @@ It takes all dialects which the tests name. It leaves to other tests:
 6. The tables are checked: a refusal, message or difference without a line fails the test. So does a line of `differences.tsv` whose program ran and does not differ so, and in a run of all programs each line which nothing needs and each wrong number in `not_yet.tsv`.
 7. The numbers of programs run, refused and not compared are written to `target/tmp/three-ways-summary.txt`, with the names of those of each kind which is lost. The test shows the numbers and the path, also when it passes and without `--nocapture`.
 
-By default one program in 100 runs, chosen by the hash of its id. That takes about 45 seconds on a machine with 32 cores, 16 programs at once; all programs take about 10 minutes. `COBALTITE_GOLDEN=full` runs all, `COBALTITE_THREE_WAYS=<text>,…` those whose id or source has one of the texts.
+By default one program in 100 runs, chosen by the hash of its id. That takes about 45 seconds on a machine with 32 cores, 16 programs at once; all programs take about 10 minutes. `COBALTITE_GOLDEN=full` runs all.
+
+**`COBALTITE_THREE_WAYS=<name>,…` runs only what it names**, for work on a change. The folders before a name can be left out:
+
+| Name | Programs |
+| --- | --- |
+| `compile.rs`, `giving-part-type-mf.cbl`, `call_cases.txt` | those of the file |
+| `compile.rs::locks_in_compiled_programs` | those of the test; with `*` at the end, of all tests which begin so |
+| `compile.rs::locks_in_compiled_programs#38e79c9d` | that one, as the messages of the test name it |
+| `generated::MF accept*` | generated ones |
+| `NUM-024` | the case of a table in `design/cases`: its program in `*_cases.txt`, and those of the tests which its row names |
+| any other text | those whose name or source has it |
+
+- A name for which there is no program fails, before anything runs. A test without a program, and a case which needs options, files or a description of the input, is only told, unless nothing else is selected.
+- With `COBALTITE_GOLDEN=full` a selection fails, so a full test is never a part.
+- Lines of `differences.tsv` are judged for the selected programs only, those of the other two tables not at all.
+- The programs of the case tables run only when they are selected, as their own tests run them in the three ways. What that test knows is no finding: a way which the case marks (`java no`), and the words of messages.
+- The last line says `<n> of <m> programs, not a whole run`.
 
 ## 5. Decisions
 
