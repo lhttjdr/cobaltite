@@ -10656,3 +10656,99 @@ fn an_unused_half_byte_in_a_group_ends_insert() {
     }
     let _ = fs::remove_dir_all(&work);
 }
+
+/// The SQLCA, the user and items for numbers of the programs of [`records_at_addresses_with_the_database`].
+const OF_ADDRESSES: &str = r##"       01 SQLCA.
+          05 SQLCAID PIC X(8).
+          05 SQLCABC PIC S9(9) COMP-5.
+          05 SQLCODE PIC S9(9) COMP-5.
+          05 SQLERRM.
+             49 SQLERRML PIC S9(4) COMP-5.
+             49 SQLERRMC PIC X(70).
+          05 SQLERRP PIC X(8).
+          05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMP-5.
+          05 SQLWARN PIC X(8).
+          05 SQLEXT PIC X(8).
+       01 USR PIC X(9) VALUE "COBALTITE".
+       01 PWD PIC X(9) VALUE "COBALTITE".
+       01 C-ED PIC -(6)9.
+       01 NN PIC S9(9) COMP.
+"##;
+
+/// PHV-413 and PHV-414: a group as host variable (Pro*COBOL Programmer's Guide 10.2, 4-17) whose record is on memory of CBL_ALLOC_MEM
+/// (HRCLRHCALL1B), where what is not filled is no value and nothing is sent, with SQLNUL and SQLGLM beside it (11-15, 8-9); and one which
+/// redefines the item whose address is set (HRLHLHPDFC03): the row is that of the item at the address. In run, compiled and Java.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn records_at_addresses_with_the_database_4_17_hrclrhcall1b_hrlhlhpdfc03() {
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-it29-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    fs::create_dir_all(&work).unwrap();
+    let options = native::options().unwrap_or_else(|why| panic!("{why}"));
+    let fixed = |text: &str| text.lines().map(|l| format!("       {l}\n")).collect::<String>();
+    let program = |name: &str, storage: &str, linkage: &str, statements: &str| {
+        fixed(&format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.")) + OF_ADDRESSES + &fixed(&format!("{storage}\n{linkage}\n    EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.\n{statements}\n    GOBACK."))
+    };
+    let show = "    MOVE SQLCODE TO C-ED. DISPLAY \"SQL \" C-ED.";
+    let memory = "LINKAGE SECTION.\n01 L.\n   05 G.\n      10 GK PIC S9(4) COMP-3.\n      10 GV PIC X(2).\n   05 TC PIC S9(4) COMP.\n   05 NS PIC S9(4) COMP.\n   05 M-LEN PIC S9(9) COMP.\n   05 M-TEXT PIC X(99).\nPROCEDURE DIVISION.";
+    let allocated = "    CALL \"CBL_ALLOC_MEM\" USING P BY VALUE 200 0.\n    SET ADDRESS OF L TO P.\n    MOVE 2345 TO GK.";
+    let own = "01 P POINTER.\n01 VB PIC X(2) VALUE X\"8001\".\n01 VT REDEFINES VB PIC S9(4) COMP.\n01 M-SIZE PIC S9(9) COMP VALUE 99.";
+    let insert = "    EXEC SQL INSERT INTO IT29 VALUES (:G) END-EXEC.";
+    let filled = format!("{allocated}\n    MOVE \"ab\" TO GV.\n{insert}\n{show}\n    EXEC SQL COMMIT END-EXEC.\n    CALL \"CBL_ALLOC_MEM\" USING P BY VALUE 200 0.\n    SET ADDRESS OF L TO P.\n    EXEC SQL SELECT K, V INTO :G FROM IT29 END-EXEC.\n{show}\n    MOVE GK TO C-ED. DISPLAY C-ED GV.\n\
+        \u{20}   CALL \"SQLNUL\" USING VT TC NS.\n    MOVE TC TO C-ED. DISPLAY C-ED. MOVE NS TO C-ED. DISPLAY C-ED.\n    EXEC SQL DELETE FROM NO_SUCH_IT29 END-EXEC.\n    CALL \"SQLGLM\" USING M-TEXT M-SIZE M-LEN.\n    DISPLAY M-TEXT(1:9).\n    IF M-LEN > 9 DISPLAY \"LENGTH\" END-IF.");
+    let part = format!("{allocated}\n    DISPLAY \"START\".\n{insert}\n{show}\n    EXEC SQL COMMIT END-EXEC.");
+    let table = |name: &str, statements: &str| program(name, "01 VV PIC X(2).", "PROCEDURE DIVISION.", statements);
+    let main = fixed("IDENTIFICATION DIVISION.\nPROGRAM-ID. CASE30.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X.\n   05 XK PIC S9(4) COMP-3 VALUE 1.\n   05 XV PIC X(2) VALUE \"xx\".\n01 Y PIC X.\n01 X-ED PIC -(6)9.\n\
+        PROCEDURE DIVISION.\n    CALL \"S30\" USING X Y.\n    MOVE XK TO X-ED. DISPLAY X-ED XV.\n    STOP RUN.\nEND PROGRAM CASE30.");
+    let called = program(
+        "S30",
+        "01 VV PIC X(2).\n01 W.\n   05 WK PIC S9(4) COMP-3 VALUE 7.\n   05 WV PIC X(2) VALUE \"ww\".",
+        "LINKAGE SECTION.\n01 A PIC X(5).\n01 B REDEFINES A.\n   05 BK PIC S9(4) COMP-3.\n   05 BV PIC X(2).\n01 C PIC X.\nPROCEDURE DIVISION USING B C.",
+        &format!("    SET ADDRESS OF A TO ADDRESS OF W.\n    EXEC SQL INSERT INTO IT29 VALUES (:B) END-EXEC.\n{show}\n    EXEC SQL SELECT K, V INTO :NN, :VV FROM IT29 END-EXEC.\n    MOVE NN TO C-ED. DISPLAY C-ED VV.\n\
+            \u{20}   EXEC SQL UPDATE IT29 SET K = 8, V = 'yy' END-EXEC.\n    EXEC SQL SELECT K, V INTO :B FROM IT29 END-EXEC.\n    EXEC SQL COMMIT END-EXEC.\n    MOVE WK TO C-ED. DISPLAY C-ED WV."),
+    ) + &fixed("END PROGRAM S30.");
+    for (name, text) in [
+        ("make29", table("MAKE29", &format!("    EXEC SQL CREATE TABLE IT29 (K NUMBER, V VARCHAR2(10))\n      END-EXEC.\n{show}"))),
+        ("count29", table("COUNT29", &format!("    EXEC SQL SELECT COUNT(*) INTO :NN FROM IT29 END-EXEC.\n    MOVE NN TO C-ED. DISPLAY \"ROWS \" C-ED.\n    EXEC SQL DROP TABLE IT29 END-EXEC.\n{show}"))),
+        ("filled29", program("FILLED29", own, memory, &filled)),
+        ("part29", program("PART29", own, memory, &part)),
+        ("case30", main + &called),
+    ] {
+        fs::write(work.join(format!("{name}.cbl")), text).unwrap();
+    }
+    let database = with_database(&work, "case29", false);
+    let run = |name: &str, log: &str| cobaltite().arg("run").arg("--input").arg(&database).args(["--dialect", "mf", "--sql", "oracle"]).arg(work.join(format!("{name}.cbl"))).current_dir(&work).env("COBALTITE_DATABASE_LOG", work.join(log)).output().unwrap();
+    let mf = ["--dialect", "mf"].map(String::from);
+    let mut wrong = Vec::new();
+    for (name, expected, told, sent) in [
+        ("filled29", "SQL       0\nSQL       0\n   2345ab\n      1\n      1\nORA-00942\nLENGTH\n", None, 1),
+        ("part29", "START\n", Some("(UCA072 "), 0),
+        ("case30", "SQL       0\n      7ww\n      8yy\n      1xx\n", None, 1),
+    ] {
+        for way in ["run", "compiled", "java"] {
+            let made = run("make29", "m.log");
+            assert_eq!(String::from_utf8_lossy(&made.stdout), "SQL       0\n", "{}", shown(&made));
+            let log = format!("{name}-{way}.log");
+            let source = work.join(format!("{name}.cbl"));
+            let o = match way {
+                "run" => Ok(run(name, &log)),
+                "compiled" => {
+                    let c = cobaltite().arg("compile").args(options).args(["--dialect", "mf", "--sql", "oracle"]).arg(&source).arg("-o").arg(work.join(name)).output().unwrap();
+                    if c.status.success() { Ok(Command::new(work.join(name)).env("COBALTITE_INPUT", &database).env("COBALTITE_DATABASE_LOG", work.join(&log)).current_dir(&work).output().unwrap()) } else { Err(shown(&c)) }
+                }
+                _ => java_one_logged(name, &source, &mf, &database, &work, Some(&work.join(&log))),
+            };
+            let left = run("count29", "c.log");
+            let rows = format!("ROWS       {sent}\nSQL       0\n");
+            let inserts = fs::read_to_string(work.join(&log)).unwrap_or_default().matches("INSERT INTO IT29").count();
+            let is_right = |o: &Output| String::from_utf8_lossy(&o.stdout) == expected && o.status.success() == told.is_none() && told.is_none_or(|t| String::from_utf8_lossy(&o.stderr).contains(t));
+            match &o {
+                Ok(o) if is_right(o) && inserts == sent && String::from_utf8_lossy(&left.stdout) == rows => {}
+                Ok(o) => wrong.push(format!("{name} {way}: {}\n{inserts} INSERT sent; {}", shown(o), shown(&left))),
+                Err(why) => wrong.push(format!("{name} {way}: {why}")),
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n\n"));
+    let _ = fs::remove_dir_all(&work);
+}

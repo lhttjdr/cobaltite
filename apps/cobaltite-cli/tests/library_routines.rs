@@ -719,6 +719,75 @@ fn accept_of_a_field_into_new_memory_after_move_spaces_hrlhlhpdf801_hrclrhcall1b
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// MLM-167: check tells for run and compile what each of them refuses, at the default and with UCA078 accepted (HRCLRHCALL1B, HRLHLHPDFC03).
+#[test]
+fn check_tells_an_address_of_two_parameters_with_one_storage_hrclrhcall1b_hrlhlhpdfc03() {
+    let work = work("library-memory-two-parameters");
+    let case = cases().into_iter().find(|c| c.title.starts_with("mlm-167 ")).unwrap();
+    fs::write(work.join("m.cbl"), &case.source).unwrap();
+    for level in [&[][..], &["--unspecified", "UCA078=unguaranteed"]] {
+        let (all, _) = document(&work, &[&["check", "--json", "--for", "run,compile"][..], &MF, level, &["m.cbl"]].concat());
+        let texts: Vec<&str> = all["diagnostics"].as_array().unwrap().iter().filter(|d| !d["refused_by"].is_null()).map(|d| d["text"].as_str().unwrap()).collect();
+        assert!(texts.iter().any(|t| t.contains(case.told.as_deref().unwrap())), "{level:?}: {all}");
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// MLM-169: what a routine changes behind the item which it gets, by its number of bytes (HRCLRHCALL53, HRCLRHCALL1E), lint tells of the
+/// item there, and what is refused (CBL_READ_FILE, HRCLRHCALL3K) it does not. So no routine changes a neighbour of which lint says nothing.
+#[test]
+fn what_a_routine_changes_behind_its_item_is_told_by_lint_hrclrhcall53_hrclrhcall3k() {
+    use cobaltite_rules::libraries::{all_executed, Reach};
+    let work = work("library-behind-an-item");
+    let program = |call: &str, show: &str| {
+        format!("identification division.\nprogram-id. M.\ndata division.\nworking-storage section.\n01 q.\n 05 qa pic x value \"a\".\n 05 qd pic x(3).\n01 s0 pic x(4) value x\"00000000\".\n01 s1 pic x(4) value x\"FFFFFFFF\".\n\
+                 01 h pic x(4) comp-5 value 0.\n01 off pic x(8) comp-x value 0.\n01 cnt pic x(4) comp-x value 4.\n01 b pic x comp-x value 3.\n01 z pic x comp-x value 0.\n01 nm pic x(9) value \"a.dat\".\n\
+                 procedure division.\nmove \"bCd\" to qd\n{call}\ndisplay {show}\nmove 0 to return-code stop run.\n")
+    };
+    let unused = "QD is given a value, but it is never used";
+    let remark = |source: &str| {
+        fs::write(work.join("m.cbl"), source).unwrap();
+        let out = shown(&command(&work, &[&["lint"][..], &MF, &["m.cbl"]].concat()));
+        out.lines().find(|l| l.contains(unused)).unwrap_or_else(|| panic!("{out}")).to_string()
+    };
+    let options = native::options();
+    let mut routines = 0;
+    for e in all_executed().iter().filter(|e| e.parameters.iter().any(|p| p.count.is_some_and(|c| c.reach == Reach::Storage))) {
+        routines += 1;
+        let name = e.routine.name;
+        let call = |source: &str| format!("call \"{name}\" using {source}qa by value 4");
+        let calls = if e.parameters.len() == 2 { vec![call("")] } else { vec![call("s0 "), call("s1 ")] };
+        let mut is_changed = false;
+        for call in &calls {
+            fs::write(work.join("m.cbl"), program(call, "q")).unwrap();
+            let ran = command(&work, &[&["run"][..], &MF, &["m.cbl"]].concat());
+            assert!(ran.status.success() && ran.stdout.len() >= 5, "{name}: {}", shown(&ran));
+            is_changed |= &ran.stdout[1..4] != b"bCd";
+            if let Ok(options) = options {
+                let options: Vec<&str> = options.iter().map(String::as_str).collect();
+                let made = command(&work, &[&["compile", "-o", "program"][..], &MF, &options, &["m.cbl"]].concat());
+                assert!(made.status.success(), "{name}: {}", shown(&made));
+                let compiled = Command::new(work.join("program")).current_dir(&work).stdin(Stdio::null()).output().unwrap();
+                assert_eq!(compiled.stdout, ran.stdout, "{name}");
+            }
+            let told = remark(&program(call, "qa"));
+            assert!(told.contains(&format!("{unused}, unless it is reached through QA, which {name} gets")), "{name}: {told}");
+        }
+        assert!(is_changed, "{name} changes nothing behind its item");
+    }
+    assert!(routines >= 8, "{routines} routines");
+    let read = "call \"CBL_CREATE_FILE\" using nm b z z h\ncall \"CBL_READ_FILE\" using h off cnt z qa";
+    fs::write(work.join("m.cbl"), program(read, "q")).unwrap();
+    let ran = command(&work, &[&["run"][..], &MF, &["m.cbl"]].concat());
+    assert!(!ran.status.success() && ran.stdout.is_empty() && shown(&ran).contains("UCA055"), "{}", shown(&ran));
+    let told = remark(&program(read, "qa"));
+    assert!(!told.contains("unless"), "{told}");
+    if let Err(why) = options {
+        eprintln!("Skipped: compiled programs: {why}.");
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
 /// A suite whose second test case reaches the CALL (HRCLRHCALL5R): the warning is told once before the first test case, the
 /// other one passes, and this one ends the run with exit code 42, as all that is not supported, interpreted and compiled.
 #[test]

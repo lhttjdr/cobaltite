@@ -298,6 +298,24 @@ fn rm_cobol_finds_the_sender_once() {
     }
 }
 
+/// A MOVE to a receiver which starts within what is sent, without BYTE-MODE-MOVE (HRCDRHCDIR8G): no level of what no page settles lets it go on.
+/// WHN-302, WHN-307.
+#[test]
+fn a_move_which_stops_at_every_level_hrlhlhpdfa02() {
+    let cases = cases();
+    for id in ["WHN-302a", "WHN-307c"] {
+        let case = cases.iter().find(|c| c.id == id).unwrap();
+        let folder = Folder::new(&format!("levels-{id}"));
+        for level in ["refuse", "measured", "unguaranteed"] {
+            let options = [options("MF", None), vec!["--unspecified".to_string(), level.to_string()]].concat();
+            for (way, o) in folder.ways(&case.source, &options) {
+                let is_told = o.status.code().is_some_and(|c| c != 0) && text(&o.stderr).contains(case.told.as_deref().unwrap());
+                assert!(is_told && text(&o.stdout) == *case.out.as_ref().unwrap(), "{id}, {level}, {way}: {}", shown(&o));
+            }
+        }
+    }
+}
+
 /// The look at a place reads the variable of the loop, which is used nowhere else: in Java it is a field and no variable of the `for`.
 /// WHN-305, WHN-306.
 #[test]

@@ -979,6 +979,21 @@ END PROGRAM S.
     all_hold("beside-a-program", vec![case("MUF-320", source.to_string(), Runs("00071235\n9999"))]);
 }
 
+/// A packed parameter gets a copy which COMPUTE makes of X + 1, and the bytes of X itself, whose half byte no page tells (HRLHLHCLANU942): the
+/// function stops where it reads it, at its own line.
+#[test]
+fn a_packed_parameter_with_a_digit_in_its_half_byte_hrlhlhclanu942_hrlhlhdpf60ru033() {
+    let source = || with(F, &[
+        (PARAMETER, "01 P PIC 9(4) COMP-3.\n"),
+        (DO, "    DISPLAY P.\n    MOVE 1 TO R.\n"),
+        (ITEMS, "01 G.\n   05 X PIC 9(4) COMP-3 VALUE 2345.\n01 Z PIC 9(4) VALUE 0.\n"),
+        (USE, "    MOVE F (X + 1) TO Z.\n    MOVE X\"12345F\" TO G.\n    MOVE F (X) TO Z.\n    DISPLAY Z.\n"),
+    ]);
+    let line = 1 + source().lines().position(|l| l == "    DISPLAY P.").unwrap();
+    assert_eq!(line, 11);
+    all_hold("half-byte", vec![case("MUF-321", source(), Stops("2346", "(UAR020 ")), case("MUF-321", source(), Stops("2346", "m.cbl:11:"))]);
+}
+
 /// The bytes of an argument whose contents are not known keep the marks in the function (design/unknown-contents.md).
 #[test]
 fn unknown_bytes_of_an_argument() {

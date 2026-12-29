@@ -1718,6 +1718,39 @@ fn incremental_removed_program_which_got_an_item() {
     }
 }
 
+/// [MF] A source which is another reason than a part comes into the project and goes again: a CALL of CBL_TOUPPER with its length in an item
+/// (HRCLRHCALL53), and a reference to a user function (HRLHLHDPF602), give `linkage-memory`; CBL_ALLOC_MEM with ADDRESS OF an item
+/// (HRCLRHCALL1B) does not, as it gives nothing away. Each run with `--base` has the graph of one without. DFL-888.
+#[test]
+fn incremental_other_reasons_to_leave_an_item_hrclrhcall53_hrclrhcall1b_hrlhlhdpf602() {
+    let of_callers = ["data:MA/R.A", "data:MA/R.D", "data:MB/G.F", "statement:MA//#2", "statement:MB//#1"];
+    let program = |repository: &str, storage: &str, using: &str, statement: &str| {
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. TU.\n{repository}DATA DIVISION.\nWORKING-STORAGE SECTION.\n{storage}LINKAGE SECTION.\n01 L PIC X.\n01 N PIC X(4) COMP-5.\nPROCEDURE DIVISION{using}.\n{statement}.\nGOBACK.\n")
+    };
+    let upper = program("", "", " USING L N", "CALL 'CBL_TOUPPER' USING L BY VALUE N");
+    let alloc = program("", "01 S PIC X(4) COMP-5 VALUE 1.\n", "", "CALL 'CBL_ALLOC_MEM' USING ADDRESS OF L BY VALUE S 0");
+    let function = program("ENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nREPOSITORY. FUNCTION F.\n", "01 A PIC X VALUE 'a'.\n01 Z PIC X.\n", "", "MOVE F(A) TO Z");
+    for (name, source, is_reason) in [("upper", &upper, true), ("alloc", &alloc, false), ("function", &function, true)] {
+        let root = project_of_given_storage(&format!("other-{name}"), "");
+        let (base, whole, last) = (outside(&root, "base"), outside(&root, "whole"), outside(&root, "last"));
+        analyze(&root, &base);
+        assert_eq!(with_linkage_memory(&unknown_of_vertices(&json_lines(&base.join("graph.ndjson")))), [""; 0], "{name}");
+        std::fs::write(root.join("src/tu.cbl"), source).unwrap();
+        let (vertices, manifest) = upper_run(&root, &base, &whole, "comes");
+        let told = with_linkage_memory(&vertices);
+        let of_others: Vec<_> = told.iter().filter(|v| !v.contains(":TU/")).collect();
+        assert_eq!(of_others, if is_reason { of_callers.iter().collect::<Vec<_>>() } else { Vec::new() }, "{name}: {told:?}");
+        assert_eq!(manifest["analyzed"], serde_json::json!(["src/tu.cbl"]), "{name}");
+        std::fs::remove_file(root.join("src/tu.cbl")).unwrap();
+        let (vertices, manifest) = upper_run(&root, &whole, &last, "goes");
+        assert_eq!(with_linkage_memory(&vertices), [""; 0], "{name}");
+        assert_eq!(manifest["analyzed"], serde_json::json!([]), "{name}");
+        for folder in [&root, &base, &whole, &last] {
+            let _ = std::fs::remove_dir_all(folder);
+        }
+    }
+}
+
 /// A removed file: its unit, its shared File, and the calls to it (the caller gets not-found).
 #[test]
 fn incremental_removed_file() {
