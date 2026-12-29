@@ -289,13 +289,13 @@ fn first_of_two_errors_with_a_parameter_hrlhlhpdf620s001() {
     }
 }
 
-/// Not yet as `run`: before the statement Java looks at a subscript which the statement itself sets, so that it tells of the subscript,
-/// where only the parameter is missing (HRLHLHPDF620S001). Both end at the same statement, as docs/using/calls.md has it.
+/// A subscript which the statement itself sets is looked at when its receiver has its turn, so that only the missing parameter is told
+/// (HRLHLHPDF620S001), as docs/using/calls.md has it.
 #[test]
 fn subscript_which_the_statement_sets_before_a_parameter_hrlhlhpdf620s001() {
     let data = "01 G.\n 02 E PIC 9 OCCURS 3 VALUE 1.\n01 I PIC 9 VALUE 0.";
     let source = program("SETSFIRST", data, "01 T PIC XX.", " USING T", "DISPLAY 'in'\nMOVE 1 TO I E(I) T\nDISPLAY 'after' GOBACK.");
-    ends_with_texts("sets-first", &[source], Dialect::MicroFocus, "in\n", "T is used, but the program was called without it", "a subscript of E is 0");
+    ends_with_texts("sets-first", &[source], Dialect::MicroFocus, "in\n", "T is used, but the program was called without it", "T is used, but the program was called without it");
 }
 
 /// The arguments of a CALL are looked at in their order: a subscript before an argument which does not fit, and one after it not
