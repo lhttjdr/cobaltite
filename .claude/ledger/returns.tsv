@@ -428,3 +428,9 @@ batch	task	first review	cause of each return
 295	T0947	pass	answered
 295	T1004	pass	answered
 295	T1006	return	the guide recommends a directive form which is refused; its program does not run with a named dialect; a valid level 88 refused
+295	T1069	pass	by reading
+295	T0994	pass	four corrections answered
+295	T0789	return	a guard in the grammar takes B-AND as an operator where it is a name (IBM)
+295	T0880	return	an earlier element is lost after MOVE to a group with DEPENDING ON; a read is lost in a MOVE nested in ON SIZE ERROR
+295	T1059	return	CEE services with OMITTED, EXEC SQL for IBM and an unnamed register are not told as unknown
+295	T1031	pass	by reading

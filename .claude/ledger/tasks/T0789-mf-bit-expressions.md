@@ -2,7 +2,7 @@
 id: T0789
 title: Micro Focus - USAGE BIT at level 14, part 3: boolean expressions, COMPUTE, EVALUATE, INSPECT, functions
 short: USAGE BIT 其余部分
-state: review
+state: running
 priority: high
 owner: java-engineer
 size: M
@@ -46,3 +46,62 @@ INSPECT of a bit item is refused with its page (needs USAGE DISPLAY, HRLHLHPDF90
 ## Notes for others
 - 2026-12-27 pm: add the test missing from T0788: BINLIT"BOOLEAN" inside a program without PICTURE 1 (literal before it a number, after it boolean).
 - 2026-12-29 java-engineer: the BINLIT test is written (BIT-016). STF-370 to 387 also stand in design/cases/rules-to-code.tsv of 65213ccc4: drop them there at the merge. The web search for UDT070 and UDT071 is not complete: Bing without a browser gave nothing, DuckDuckGo a captcha, Google and Yahoo! JAPAN not asked.
+
+### Web search for UDT070 and UDT071 (manual-researcher, 2026-12-29)
+
+Searched with WebSearch, no browser, in English, Japanese and Chinese. No Micro Focus page settles either; both points stay, with the value `zeros` for each.
+
+**UDT070** (operands of different lengths): `zeros`, on the right, has a better basis than MOVE. The standard has the rule, and the Micro Focus text on the length of the result is that of the standard.
+- ISO/IEC FCD 1989:2001, boolean expressions, page 127 (PDF 149): "If the operands are of unequal length, the operation shall proceed as though the shorter operand were extended on the low-order end by a sufficient number of boolean zeros". The FCD of 2010 (N4561), page 141 (PDF 164): "extended on the right by a sufficient number of boolean zeros to make the operands of equal length". Both: the result has the positions "of the larger item referenced in that operation".
+- COMPUTE of the FCD of 2001, page 438 (PDF 460), general rule 3: "the number of boolean positions in the largest boolean item referenced in the expression". HRLHLHPDF809 has the same words, but not the rule on unequal lengths. So this says what is usual, not what Micro Focus does.
+
+**UDT071** (argument-1 of 0): the standard does not settle it either.
+- FCD of 2001, 15.11.2, page 585 (PDF 607), and of 2010, 15.12.2, page 631 (PDF 654): "Argument-1 shall be a positive integer. Argument-2 shall be a positive nonzero integer", the words of HRLHLHPDF910.
+- For 0 as allowed: "nonzero" stands at argument-2 only. Against it: the same draft has "zero or a positive integer" for RANDOM (15.62.2, PDF 660), where 0 is meant. No definition of "positive" was found in the two drafts.
+
+Not read: HHPTCHPTIP05 of Visual COBOL 3.0 and of a REUZE help (www.microfocus.com/documentation/visual-cobol/VC30/DevHub/HHPTCHPTIP05.html), which is not in `reference/`; www.microfocus.com answers 403. By the summaries of the searches it has an example with a result: BOOLEAN-OF-INTEGER (integer-item, 6) moved to a longer bit item, "padding on the right with 0's". That is MOVE, not an operator, and not 0. So the line "Examples: none with a result" in the evidence holds for the books here only.
+
+The other results: Bitwise Operators (HRLHLPDF603S002), the CBL_ logic routines, both functions, manuals of Fujitsu, Hitachi and IBM by title only. No forum post.
+
+## Review 1 (RETURN)
+
+Reviewed by reading: no cargo, nothing changed. I ran only small trials with main's older binary, and `javac`/`java` 17 on T1069's runtime sources.
+
+**T1069 (third round): PASS by reading.** Compile and the named tests are still to come.
+- **Points of the last review:** all six are answered. The types behind the two `any` in `lib.rs` (`Vec<Argument>`, `Vec<Sent>`) fit. The Java runtime sources compile.
+- **Edge of a piece:** run and Java compute the same end for a parameter, an address, a record passed on from SET ADDRESS OF, and an EXTERNAL view.
+  - Trials with the old interpreter gave the values expected by TABLE-513 and TABLE-515, and by the address part of TABLE-514 (its UNBOUNDED part not tried).
+  - The programs of 513 and 514, as translated by the old binary, give the same result on the new runtime.
+- **Ordinary tables:** I found no program without UNBOUNDED that can now stop. `shareWith` keeps a parameter within its argument, the argument is within its piece, and an address of an EXTERNAL record now reaches all of it.
+
+Notes, none holds it up:
+1. `docs/{,zh/,ja/}dialects/compatibility/README.md`, row `OCCURS UNBOUNDED`: the list of what Java lacks omits the subscript `ALL` in a function of characters. The guide and `execution.md` have it.
+2. With SSRANGE"3", Java refuses a part of such a group or of its occurrence whose length can be 0, before the run and with a true message. The guide does not list it.
+3. Outside this task, on main: `01 Y REDEFINES X PIC X(12)` over `01 X PIC X(6) EXTERNAL` panics the interpreter (`crates/cobaltite-interp/src/lib.rs:1763`, "range end index 16 out of range"). It needs a task.
+
+**T0789: RETURN, one point.**
+1. **Valid code refused in other dialects:** `crates/cobaltite-grammars/kg/Cobol.kg`, `classCondition`, now has `%not (relop | moreArithmeticOp)`.
+   - The first alternative of `moreArithmeticOp` takes `B-AND`, `B-OR`, `B-XOR` and `B-EXOR` in every dialect but MF below 12. That includes IBM, where they are ordinary names.
+   - Scenario: `CLASS B-AND IS "A" THRU "C"` and `IF X B-AND DISPLAY …` with `--dialect IBM:6.4`. Main shows `yes`. By the new rule the class condition cannot match, so the program no longer parses.
+   - Fix: except the same dialects there as `bitwiseConjunction` does, and add this program as an IBM case in `dialects.rs`.
+
+What you asked about:
+- **Numeric `B-AND`/`B-OR`:** they keep their result. `boolean_in` gives nothing unless an operand is surely boolean, and `ZERO` alone is not. A range object (`WHEN C B-AND 3 THRU 5`) is still tried first.
+- **Names before level 12:** unchanged, as both helpers leave out MF below 12. The test has them only in ADD and COMPUTE; add `IF B-AND = 1` and `EVALUATE B-AND`.
+- **Run only:** programs with a bit item are expected to be refused by `compile` and `java` before anything runs (STF-377, 383). Expressions of literals and functions run in all three ways, as the design says.
+
+Notes:
+- `docs/unspecified-behaviour.md` (three languages), count table: `UDT` still says 64 rows, 58 unknown. The inventory now has 66, so 60 unknown.
+- UDT070 and UDT071 are registered, but their web search is not finished (no real browser; Google and Yahoo! JAPAN not asked). The evidence page says so. `evidence.md` wants the search done before a refusal, so finish it or give it a task.
+- Doubt: `has_not` also looks into the arguments of functions. `BOOLEAN-OF-INTEGER(FUNCTION INTEGER-OF-BOOLEAN(B-NOT A) N)` is then refused because `N` is no literal, though the outer expression has no `B-NOT`.
+
+**T0994, the four corrections: all answered.**
+- **Compile error:** `areas.rs:613` uses `as_deref().unwrap_or("FILLER")`.
+- **Speed:** `Cobol.position(long)` returns early for a number that fits an `int`.
+- **Exception for `CALL` with such an element:** it is in `table-bounds.md` in en, zh and ja, with TABLE-538 and 539 as defects of Java.
+- **Wrong name:** a reference modification has its own key, and where two items fit, the message names both ("X or Y").
+- **Row numbers:** its rows are now TABLE-520 to 524 and 530 to 539, so they do not clash with TABLE-500 to 515 of T1069.
+
+**Not checked:** anything that needs the new Rust code compiled, such as the generated Java of T1069 and all of T0789. I also did not open the manual pages again for T0789.
+
+**Proposed line for `cases.md`:** "A guard (`%not`) added to a grammar rule: which words does the helper take in the dialects where they are ordinary names? One case with such a name for IBM."

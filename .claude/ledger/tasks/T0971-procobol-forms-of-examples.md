@@ -71,6 +71,13 @@ $R <machine> $W tools/dev/precheck.sh      # after the commit
 
 ## Notes for others
 
+### Web search for USQ134, USQ128 and USQ132 (manual-researcher, 2026-12-29)
+
+Searched with WebSearch/WebFetch, no browser. All three are silent. USQ128 and USQ132 are not of this task, but docs/evidence/sql.md of this worktree says of both "The web was not searched".
+- **USQ134** (tables beside single items in EXECUTE USING), in English, Japanese and Chinese. Pro\*C/C++ Precompiler Programmer's Guide 9.2, chapter 8 (https://docs.oracle.com/cd/B10500_01/appdev.920/a97269/pc_08arr.htm): "Mixing scalar host variables with host arrays in the VALUES, SET, INTO, or WHERE clause is not allowed. If any of the host variables is an array, all must be arrays." EXECUTE is only in its list of statements which take FOR; nothing on USING, nor on what a mix does. The other results are chapters of the Pro\*COBOL and Pro\*C guides, not opened. No post of Oracle staff.
+- **USQ128** (DECIMAL of an SQLDA: rounded or cut), in English only, two queries: the chapters 4 and 11 of the Pro\*COBOL guides. Read: chapter 4 of 26 (https://docs.oracle.com/en/database/oracle/oracle-database/26/lnpcb/datatypes-and-host-variables.html): DECIMAL "is truncated to the declared length" if significant digits are lost, which the record has already. "On output, if the column has a fractional part, the digits after the decimal point are truncated" stands there under INTEGER, not DECIMAL.
+- **USQ132** (which binary number a COMP-1 or COMP-2 gets), in English only, one query: the same chapter, "fractions do not convert exactly", which the record has already; pages of IBM and Micro Focus on other subjects.
+
 ## Review 1 (RETURN)
 
 **T1091 follow-up (followup-on-f954b0efc.patch): PASS. T0971 (t0971-on-followup.patch): RETURN, small.** By reading only. I found no compile error in either patch. The one thing I ran was main's older binary, for point 1.

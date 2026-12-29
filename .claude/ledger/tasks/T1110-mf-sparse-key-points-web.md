@@ -2,7 +2,7 @@
 id: T1110
 title: MF: web search for UFI057 and UFI058 (sparse keys) before they stay registered points
 short: 稀疏键两点：联网查证
-state: planned
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 1
@@ -11,7 +11,7 @@ worktree:
 branch:
 depends: [T0990]
 claims: []
-progress: 0
+progress: 95
 batch: 295
 ---
 

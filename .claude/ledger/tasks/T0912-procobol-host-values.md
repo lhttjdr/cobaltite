@@ -2,7 +2,7 @@
 id: T0912
 title: Pro*COBOL - values in host variables: NULL, floating point, STRING, JUSTIFIED, conversions
 short: Pro*COBOL 变量取值与转换
-state: running
+state: review
 priority: high
 owner: procobol-engineer
 worktree: ../koopa-rs-t0912-procobol-values
@@ -12,7 +12,7 @@ claims: [crates/cobaltite-description, crates/cobaltite-java/src/CobolDatabase.j
 size: M
 estimate_h: 6
 progress: 90
-actual_min: 204
+actual_min: 209
 ---
 
 ## Brief
@@ -74,8 +74,10 @@ Places in the code: put_row, set_host, set_external_host, give_as, host_text, wi
 - 2026-12-29 10:54 → 2026-12-29 11:09 procobol-engineer
 - 2026-12-29 11:11 → 2026-12-29 11:34 procobol-engineer
 - 2026-12-29 11:35 → 2026-12-29 11:54 procobol-engineer
+- 2026-12-29 11:58 → 2026-12-29 12:15 procobol-engineer (5 min here, 12 min on T0913)
 
 ## Log
+- 2026-12-29 12:15 procobol-engineer: m17.py run, the 4 points of the review of step 3 and the notes corrected, both patches rebuilt; waits for a machine
 - 2026-12-29 04:14 Cases written, code read, no code yet. Stopped for the review points of T0911
 - 2026-12-29 08:16 Cases C22 to C32 for a NUMBER of 39 or 40 digits, with the form proposed and three questions. No code. Stopped for the review of the case table
 - 2026-12-29 08:55 Table corrected (C18 to C38), first step written: PHV-009, PHV-217 to PHV-227. Not built, not run, not committed: no machine. Patch ~/.cobaltite/patches/batch294/t0912/t0912-step1-on-t0911-review3.patch, on T0911's tree
@@ -98,16 +100,22 @@ M = the machine, P = /home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh, W = /
 5. Green: commit, then `$P $M $W 'tools/dev/precheck.sh <base of the batch>'`
 6. `$P $M $W 'COBALTITE_ORACLE_KEEP=1 COBALTITE_ORACLE_SUITES=oracle bash tools/oracle-test.sh'` once, all of the suite (131 programs, 61 refused). Never run: hostfloat-digits (its SQLERRD(3) lines are my reading of 7-6)
 7. `$P $M $W 'bash tools/odbc-test.sh'` once
-8. While Oracle is up: design/probes/procobol-sqlca/m17.py of the step 3 tree (see below), output to oci-17.txt
+8. While Oracle is up: design/probes/procobol-sqlca/m18.py of the step 3 tree (as m17.py: ocilib.py with a user of its own), output to oci-18.txt
 9. Step 3, W = /home/demo/Workspaces/koopa-rs-t0912-step3 (at 610d76537, staged, never compiled; patch ~/.cobaltite/patches/batch295/t0912/step3-with-floating-on-610d76537.patch): put it on the joined commit with ~/.cobaltite/patches/batch295/t0912/step3-alone-after-floating.patch (`git apply --3way --index`; checked, no conflict), then steps 1 to 6 with `-p cobaltite-description --lib texts_into_numbers`, `-p cobaltite-java --test texts_into_numbers` and `-p cobaltite-cli --test compile null_with_unsafe_null` (136 programs, 65 refused)
 
-### Step 3: written, not compiled
-- UNSAFE_NULL and SQL-02112 (C05 to C07); texts, dates and other types into numbers (C13 to C16): PHV-015, 142, 143 and 250 to 257. The type of the column decides (`Database::columns`, `number_of_column`; Java `Cell.of`, `numberOfColumn`). An unknown type or form is refused. Java does each line of texts-into-numbers.tsv (run locally with javac and java).
-- m17.py measures what is refused or inferred now: other forms ('5.', '1E+3'), the names in the text of ORA-03400, NVARCHAR2 and BINARY_DOUBLE, a decimal comma (from 4-31, not measured), an error in row 2 of an array (SQLERRD(3) 1 in hosttextnum is my reading of 7-6). Inferred from no page, to look at first: NULL in a DATE column, and no row, for a number (Cobaltite: -1 and 1403), and the items of the same row before the error (Cobaltite: they have their values).
-- From an Oracle before 23 the errors are refused, as is known only that 19 and 21 have ORA-01722 and no ORA-03400. The web is not searched for it (docs/evidence/sql.md#procobol-text-into-number says so).
+### Step 3: corrected by its review, not compiled
+Measured with m17.py on i-002808bf7ceabee5f at 12:00, the same at AL32UTF8 and JA16SJIS (design/probes/procobol-sqlca/oci-17.txt; copies in ~/.cobaltite/patches/batch295/t0912/m17). User T0912 dropped, folder removed.
+- **ORA-00932 comes by the type, when the query is executed**: also for a NULL, without a row, and `SELECT 5, SYSDATE` leaves the first item. The inferred behaviour was wrong. Now `columns_of` (Java `columnsOf`) looks at the types before the first row is fetched.
+- **Forms**: '5.', '1E+3', '1E-3', '1e3' and a tab around are numbers; '.', 'E3', '- 5', '1 2', '--5', X'00', Inf, NaN and every character which is not ASCII are ORA-03400. 1E126 and 41 digits go into a FLOAT by no rule known: refused.
+- **Types**: NCHAR and NVARCHAR2 are as CHAR. TIMESTAMP with zones, INTERVAL, BLOB, NCLOB are ORA-00932, in Java too. UROWID has another name than ROWID in the text, and ODPI-C has one type for both: both refused. BINARY_FLOAT and BINARY_DOUBLE refused (1.5 only is measured).
+- **Array**: rows 1, ORA-03400, as PHV-250 has it.
+- Point 1: one rule in Rust and Java, 62 lines in texts-into-numbers.tsv, 15 of them bytes. Java gives all 62 (javac and java run here). Point 2: hostmanyrows.out. Point 3: PHV-250 to PHV-263. Point 4: sqlca.md, three languages, 4 rows. Notes: the error of `columns` is told; UROWID. The evidence has the web search.
+- Open, for m18.py (written, never run): '5-', '1E', a line feed, numbers beyond a NUMBER, BINARY_FLOAT and BINARY_DOUBLE, BFILE, JSON, and a cursor defined after OPEN: that FETCH, not OPEN, has the -932 is from reading only.
 - Left: ORA-01406 of release 8.0 for a text cut in a host table.
 
 ## Result
+
+Step 3 after its review (2026-12-29 12:15): see "Step 3: corrected by its review". Case table 263 rows, 0 faults.
 
 Steps 1, 2 and 3a (PHV-016, PHV-149) are written in Rust and Java, with pages in three languages. The tree is /home/demo/Workspaces/koopa-rs-t0912-on-join, uncommitted, on the join of 1d1f51ee9. Patches in ~/.cobaltite/patches/batch294/join-sql, to be applied in this order: 11-t0912, 12-t0911-points-and-fixes, 13-t0912-step2, 14-t0912-step3a (this one also corrects what Oracle showed in step 2, and two defects of ODPI-C for T0911). Only the tree after 12, 13 or 14 compiles.
 

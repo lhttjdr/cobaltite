@@ -2,7 +2,7 @@
 id: T1075
 title: Micro Focus: two points settled by the web search - c"" is one space (UDT063), SORT goes on after a USE procedure (UFI043)
 short: MF：两处已查明的行为
-state: blocked
+state: review
 priority: high
 size: S
 estimate_h: 2

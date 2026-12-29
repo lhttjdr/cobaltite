@@ -2,7 +2,7 @@
 id: T1106
 title: MF: length written of a RECORD VARYING record with an item behind an OCCURS DEPENDING ON table under NOODOSLIDE
 short: 变长记录写出的长度
-state: blocked
+state: review
 priority: high
 size: S
 estimate_h: 1.5

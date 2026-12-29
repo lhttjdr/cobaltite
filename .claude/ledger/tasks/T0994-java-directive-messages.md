@@ -2,7 +2,7 @@
 id: T0994
 title: Java - a stop by division by zero or a subscript has the message of run
 short: Java 报错文字与 run 一致
-state: blocked
+state: review
 priority: high
 size: S
 estimate_h: 2
@@ -123,3 +123,46 @@ T1097: PASS
 - `below` in `inherited.rs` now has the property and the iterator too.
 
 After the fix T0994 needs no further review by reading, only the compile and the counts of the common run. As TABLE-500 to 517 and STF-310 and 311 have never run, their `yes` in the Java column is still only what is expected.
+
+## Review 2 (PASS)
+
+Reviewed by reading: no cargo, nothing changed. I ran only small trials with main's older binary, and `javac`/`java` 17 on T1069's runtime sources.
+
+**T1069 (third round): PASS by reading.** Compile and the named tests are still to come.
+- **Points of the last review:** all six are answered. The types behind the two `any` in `lib.rs` (`Vec<Argument>`, `Vec<Sent>`) fit. The Java runtime sources compile.
+- **Edge of a piece:** run and Java compute the same end for a parameter, an address, a record passed on from SET ADDRESS OF, and an EXTERNAL view.
+  - Trials with the old interpreter gave the values expected by TABLE-513 and TABLE-515, and by the address part of TABLE-514 (its UNBOUNDED part not tried).
+  - The programs of 513 and 514, as translated by the old binary, give the same result on the new runtime.
+- **Ordinary tables:** I found no program without UNBOUNDED that can now stop. `shareWith` keeps a parameter within its argument, the argument is within its piece, and an address of an EXTERNAL record now reaches all of it.
+
+Notes, none holds it up:
+1. `docs/{,zh/,ja/}dialects/compatibility/README.md`, row `OCCURS UNBOUNDED`: the list of what Java lacks omits the subscript `ALL` in a function of characters. The guide and `execution.md` have it.
+2. With SSRANGE"3", Java refuses a part of such a group or of its occurrence whose length can be 0, before the run and with a true message. The guide does not list it.
+3. Outside this task, on main: `01 Y REDEFINES X PIC X(12)` over `01 X PIC X(6) EXTERNAL` panics the interpreter (`crates/cobaltite-interp/src/lib.rs:1763`, "range end index 16 out of range"). It needs a task.
+
+**T0789: RETURN, one point.**
+1. **Valid code refused in other dialects:** `crates/cobaltite-grammars/kg/Cobol.kg`, `classCondition`, now has `%not (relop | moreArithmeticOp)`.
+   - The first alternative of `moreArithmeticOp` takes `B-AND`, `B-OR`, `B-XOR` and `B-EXOR` in every dialect but MF below 12. That includes IBM, where they are ordinary names.
+   - Scenario: `CLASS B-AND IS "A" THRU "C"` and `IF X B-AND DISPLAY …` with `--dialect IBM:6.4`. Main shows `yes`. By the new rule the class condition cannot match, so the program no longer parses.
+   - Fix: except the same dialects there as `bitwiseConjunction` does, and add this program as an IBM case in `dialects.rs`.
+
+What you asked about:
+- **Numeric `B-AND`/`B-OR`:** they keep their result. `boolean_in` gives nothing unless an operand is surely boolean, and `ZERO` alone is not. A range object (`WHEN C B-AND 3 THRU 5`) is still tried first.
+- **Names before level 12:** unchanged, as both helpers leave out MF below 12. The test has them only in ADD and COMPUTE; add `IF B-AND = 1` and `EVALUATE B-AND`.
+- **Run only:** programs with a bit item are expected to be refused by `compile` and `java` before anything runs (STF-377, 383). Expressions of literals and functions run in all three ways, as the design says.
+
+Notes:
+- `docs/unspecified-behaviour.md` (three languages), count table: `UDT` still says 64 rows, 58 unknown. The inventory now has 66, so 60 unknown.
+- UDT070 and UDT071 are registered, but their web search is not finished (no real browser; Google and Yahoo! JAPAN not asked). The evidence page says so. `evidence.md` wants the search done before a refusal, so finish it or give it a task.
+- Doubt: `has_not` also looks into the arguments of functions. `BOOLEAN-OF-INTEGER(FUNCTION INTEGER-OF-BOOLEAN(B-NOT A) N)` is then refused because `N` is no literal, though the outer expression has no `B-NOT`.
+
+**T0994, the four corrections: all answered.**
+- **Compile error:** `areas.rs:613` uses `as_deref().unwrap_or("FILLER")`.
+- **Speed:** `Cobol.position(long)` returns early for a number that fits an `int`.
+- **Exception for `CALL` with such an element:** it is in `table-bounds.md` in en, zh and ja, with TABLE-538 and 539 as defects of Java.
+- **Wrong name:** a reference modification has its own key, and where two items fit, the message names both ("X or Y").
+- **Row numbers:** its rows are now TABLE-520 to 524 and 530 to 539, so they do not clash with TABLE-500 to 515 of T1069.
+
+**Not checked:** anything that needs the new Rust code compiled, such as the generated Java of T1069 and all of T0789. I also did not open the manual pages again for T0789.
+
+**Proposed line for `cases.md`:** "A guard (`%not`) added to a grammar rule: which words does the helper take in the dialects where they are ordinary names? One case with such a name for IBM."

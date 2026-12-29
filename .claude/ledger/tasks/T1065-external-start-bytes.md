@@ -2,7 +2,7 @@
 id: T1065
 title: Start bytes of EXTERNAL records are a point
 short: EXTERNAL 初值未定义
-state: blocked
+state: review
 priority: high
 size: S
 estimate_h: 2

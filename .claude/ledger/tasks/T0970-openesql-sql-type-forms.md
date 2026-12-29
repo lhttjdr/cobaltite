@@ -75,6 +75,22 @@ Without a test: an offset for a record through ODBC (OST-033).
 
 ## Notes for others
 
+### Web search for USQ135 and USQ136 (manual-researcher, 2026-12-29)
+
+Searched with WebSearch/WebFetch, no browser, in English, Japanese and Chinese. Both points stay.
+
+**USQ135** (digits of the fraction in `-FRAC`): not settled, but one more page speaks for the value `digits-of-the-value`, read as the digits of the column, with its trailing zeros.
+- New, in `reference/`: Net Express 6.0, `dbdtyp.htm`, TIMESTAMP and TIMESTAMP-RECORD, Comments: "OpenESQL automatically returns the timestamp value with zeros in the last 3 digits. For example, a fractional value of 123456 under Windows is returned by .NET as 123000." It is told of both types, for a DBMS with more than three digits, when porting to .NET.
+- So a value of six digits is 123456, not 123456000, and zeros at the end are kept: 123000, not 123. The text of `why` should say so; .678 of a column with six digits is then 678000.
+- It does not settle the point: one example, of six digits only; nothing on a column of 3, 7 or 9 digits. TIMESTAMP-RECORD of Visual COBOL 12.0 (rkz1742952528124) and TIMESTAMP of Enterprise Developer 8.0 (GUID-4BC11970) do not have the note.
+- Against it, only by inference: `fraction` of the ODBC structure is "the number of billionths of a second" (Microsoft, ODBC API Reference, C Data Types, note b, https://learn.microsoft.com/en-us/sql/odbc/reference/appendixes/c-data-types). Then .678 would be 678000000, which is not "right justified". No Micro Focus page says that the record is this structure.
+
+**USQ136** (sign of `-TZ-MIN`): no Micro Focus page tells it. There is now a basis for a value `sign-of-the-hour` at `unguaranteed`; the default stays refuse.
+- Microsoft, "Type support, ODBC Date and Time", SQL_SS_TIMESTAMPOFFSET_STRUCT (https://learn.microsoft.com/en-us/sql/relational-databases/native-client-odbc-date-time/data-type-support-for-odbc-date-and-time-improvements): "If the timezone_hour is negative, the timezone_minute must be negative or zero. If the timezone_hour is positive, the timezone_minute must be positive or zero. If the timezone_hour is zero, the timezone_minute may have any value in the range -59 through +59."
+- Only a basis: the items of the record have the order and types of this structure (both offset items signed, two bytes), but that it is this structure is an inference, and the page is of the SQL Server driver, not of OpenESQL. -02:30 is then -2 and -30, and -00:30 is 0 and -30.
+
+Queries: OpenESQL with TIMESTAMP-RECORD, FRAC, datetime2, ".NET limits fractional seconds", TIMESTAMP-OFFSET-RECORD, tz-min, and the like in Japanese and Chinese. They listed Micro Focus pages, and IBM and Embarcadero pages on other products; no forum post. www.microfocus.com answers 403, so its pages were read in `reference/` only.
+
 ## Review 1 (RETURN)
 
 **T0970: RETURN (two small points). T0972: PASS. T0971: PASS, all four points are answered.**

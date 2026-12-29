@@ -22,6 +22,7 @@ The class library source of PCW 1.1: intrnsic.cbl declares STORAGEREQUIREMENTS, 
 ## Log
 
 - 2026-12-29 11:59 Put aside for batch 294 (three_ways). Code, tests, docs and design rows are written and staged in the worktree, not committed, not compiled, not run. Left: the row of `docs/{,zh/,ja/}dialects/compatibility/README.md` on object-oriented COBOL, commit, this file, NUM-362 (grammar: a bitwise operator after `subscript` in `plainSubscript` and `qualifiedSubscript`).
+- 2026-12-29 12:15 The README rows are done: all of T1107 is staged in the worktree. NUM-362 is written on top, not staged, for a commit of its own: Cobol.kg, parser test, arithmetic_cases, design, docs. Nothing compiled or run by cargo; the grammar was read with the built program (`--grammars`): the subscripts are one expression, at MF:OC-4.1 and LEVEL-9 still names. Put aside for batch 294 (f8c6d4dc7).
 
 ## Time
 
