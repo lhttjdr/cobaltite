@@ -12,7 +12,7 @@ branch: t1123-reads
 depends: [T1132]
 claims: [access in semantics uses.rs, cli flow_trace.rs, tests/flow, tests/reads]
 progress: 50
-batch: 298
+batch: 299
 ---
 
 ## Brief

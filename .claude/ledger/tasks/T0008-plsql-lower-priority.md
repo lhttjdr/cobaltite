@@ -44,3 +44,4 @@ Each against Oracle Free 23 with a case in tests/cases and its evidence. The ORA
 
 ## Notes for others
 - 2026-12-25 23:35 pm: user decision (Q40): keep the present scope; remaining gaps low priority, done only when there is room.
+- 2026-12-30 04:24 pm: takes over T0475 (tasks/done/T0475-plsql-q-quote.md): Not done, against the ground in scores.tsv: the lexer reads it, the parser refuses; in EXEC SQL it is refused on purpose (cases.rs:1759).

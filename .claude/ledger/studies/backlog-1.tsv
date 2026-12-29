@@ -1,0 +1,67 @@
+id	verdict	evidence	marks C/M/R/G/U	points	hours	sentence
+T0008	needed	crates/cobaltite-plsql/src/run.rs:2135 (UROWID), run.rs:3118 (zone regions), functions.rs:773-774 (NLSSORT BINARY_AI, linguistic), parser.rs:1717 (N'...'; tried: refused)	2/0/4/0/6	20	5	Only these rest gaps are left; takes T0475; all told.
+T0012	merge into T0022	tried: cobc 3.2 "unexpected AUTO" at CALL ... USING AUTO, cobaltite check --dialect GC silent	2/2/2/0/2	17	0.3	Accepts one form more than cobc; no wrong result.
+T0014	wish	tests/diagrams/rm: 328 specs all "versions: 12"	0/0/2/0/4	8	3	Version marks 7.5 to 11 of diagrams; no program is affected.
+T0016	merge into T0022	tried: cobc refuses LEADING, LEADING SEPARATE and TRAILING without SEPARATE; run --dialect GC takes all three	4/2/2/0/2	23	0.5	Gap still there, half an hour with the other cobc differences.
+T0018	done	crates/cobaltite-parser/tests/diagrams.rs:1847-1867 diagrams_of_ibm, _fujitsu, _rm, _hitachi (315, 598, 328, 348 files)			0	All four dialects are transcribed and tested; 63, 41, 21 and 26 known lines are left.
+T0019	needed	tests/diagrams/acucobol: 1485 known: lines in 275 files	2/0/2/0/2	12	10	Mostly graphical controls of ACUCOBOL; shelf, to be cut by group when somebody needs it.
+T0021	needed	tried: GC+RM and GC+ACU run; GC+COBOL85 lacks 9 rules, GC+GCOS 4	2/0/2/0/2	12	2	Two of four -std values are done (tests/gnucobol.rs:284-293); COBOL85, GCOS and screens are left.
+T0022	needed	tried: CURRENCY SIGN IS "f" with PIC ff9.99 runs in GC (cobc refuses it: retired todo.md, measured 2026-12-19)	4/2/2/0/2	23	3.5	Head of the small differences to cobc; takes T0012, T0016, T0474; the other items were not tried again.
+T0026	wish	.github/workflows/test.yml has no job for the extension; apps/cobaltite-lsp/tests run in the workspace suite	2/0/2/0/2	12	2	Trying the extension on Linux and macOS; no defect known.
+T0028	needed	SQL.kg:440,474,523 still several %balancing; task log 2026-12-22	2/0/2/0/2	12	3	Speed only, but the user said to try both ideas (low priority); the PM may ask again.
+T0030	wish	depends on T0029, merged; not measured again	0/0/2/2/2	9	5	Fewer numbers in Cobol.Area: readability of Java only.
+T0031	merge into T0874	no page of zh or ja is missing and the number of headings is equal in all (compared today); no page names a commit any more	2/0/4/6/2	25	0	Its method is obsolete (translations go with each commit); what is behind in content is met when T0874 rewrites the docs.
+T0041	needed	tried with --dialect RM: ACCEPT FROM DATE-AND-TIME and INITIALIZE WITH FILLER refused	2/0/4/0/4	18	6	Little use before T0465, as every CALL and division of RM is refused; terminal part is T0857, INSPECT TRAILING T1085.
+T0043	needed	not tried: retired todo.md L661-672; no later task names it	2/0/4/0/2	16	4	Descriptor types, MERGE with tables, result set locators of Db2; SQLERRD(1) is out (T0473, T0537).
+T0045	wish	tried: INVOKE ... NEW USING refused; crates/cobaltite-ir/src/objects.rs:520, 1220	2/0/2/0/2	12	8	Needs a JVM beside run; refused and told, nobody asked.
+T0046	needed	crates/cobaltite-ir/src/files.rs:949 refuses DBCS in SUPPRESS; codes not tried	2/0/2/0/2	12	3	DBCS and z/OS codes in XML and JSON; refused and told.
+T0048	needed	tried: READ at end (status 10), then DISPLAY of the record shows the old record without a word, IBM and MF; pages: IBM LR 6.4 READ notes, MF HRLHLHPDFB02 (ED 2.1 en) "undefined"; crates/cobaltite-ir/src/undefined.rs:75 follows short records only	8/4/6/0/6	60	4	Micro Focus is met too, which the brief does not say; a refusal would stop MF programs which run today, so the policy is a decision.
+T0050	wish	crates/cobaltite-interp/examples/fuzz_cobc.rs has no SELECT	2/0/2/0/2	12	2	A better test tool, no defect known.
+T0051	done	apps/cobaltite-cli/tests/compile.rs:220 compiled_programs_do_what_run_does with *-mf.cbl cases which have CLASS-ID or INVOKE (97 of 581 files match)			0	Native OO of Micro Focus is compiled; only the OO of IBM is refused (cobaltite-llvm/src/emit.rs:886), which is not in the brief.
+T0052	wish	docs/translation/native.md:573-609: "has not been compiled on Windows"	2/2/2/0/2	17	1.5	One more test run on Windows (NIST compiled); no defect known.
+T0053	wish	docs/translation/native.md:144, 198	0/0/2/0/2	6	5	Speed only.
+T0055	needed	tried: java --dialect MF gives set(strip(text)), run(), set(text) for one CALL	0/0/2/2/2	9	5	User: not urgent (2026-12-21); takes T0056 and T0057, one design for readable Java.
+T0056	merge into T0055	tried: 105 lines of Java for a program of 14 lines, setters which nothing uses (setT, setTText)	0/0/2/2/2	9	0	Same files and same sample as T0055.
+T0057	merge into T0055	tried: level 78 ERR-NONE becomes equals("0000")	0/0/2/2/2	9	0	Same files and same sample as T0055.
+T0062	wish	crates/cobaltite-description/src/lib.rs:580, 1000: [database] through ODBC knows "db2" for OpenESQL only	2/0/4/2/2	19	2	Research for a real Db2; nobody asked, OpenESQL reaches Db2 by ODBC.
+T0064	wish	crates/cobaltite-interp/tests/dli.rs:445 messages_of_a_transaction (GU, GN, ISRT, PURG, CHNG on the I/O and alternate PCBs); no MFS in dli.md or cobaltite-description	2/0/2/0/2	12	2	The message queues are done; only MFS formats are left, which nobody asked for.
+T0067	wish	no crate for SQL PL; docs/using/input/databases.md:654	2/0/2/0/2	12	2	Waits for T0062 and falls with it.
+T0117	needed	crates/cobaltite-description/src/mq.rs:51 knows "ibm-mq" only	2/0/2/0/2	12	6	The user approved it as step 3 of MQ; the real queue manager covers the need, so ask whether it stays; T0355 is a part of it.
+T0136	needed	crates/cobaltite-interp/tests/cics.rs:1036 pins the refusal; cobaltite-description/src/cics/exec/commands.rs:192	2/2/2/0/2	17	1	LINK SYSID as DPL; refused and told.
+T0296	needed	crates/cobaltite-java/tests/sql.rs:138 (NOT_YET), cobaltite-java/src/sql.rs:118	2/0/6/0/6	24	1	Works in run, refused in Java with its page.
+T0297	merge into T0318	tried: check --strict FUJITSU and HITACHI silent on CALL ... USING OMITTED; the transcribed diagrams have OMITTED only in LABEL, INVOKE and in-line invocation	4/2/2/0/2	23	0.7	Research is nearly answered by the diagrams; strict message is left.
+T0318	needed	tried: check --strict --dialect FUJITSU and FUJITSU:11.1 silent on GOBACK; docs/dialects/compatibility-notes/README.md:327 says it has none	4/2/2/0/2	23	1.5	Takes T0297; T0630 (UNIT, 0.3 h) is the same place.
+T0329	wish	crates/cobaltite-java/src has no knownArea	0/2/4/2/6	22	7	Java stops too, only with the field name and at the MOVE; 7 h for a better text.
+T0331	needed	tried: "Unknown dialect: IBM:6.5"; TYPEDEF runs with IBM already	2/0/4/0/2	16	3	The version and its marks are missing.
+T0336	needed	tried: PIC U refused for IBM with pp. 7-8, 176	6/0/2/0/2	24	19	Valid for 6.4 but told; share the design of varying items with T0466.
+T0355	needed	crates/cobaltite-description/tests/mq.rs:21 pins that "mock" is refused	2/0/2/2/2	15	7	T0345 has the pages and 17 tests; takes T0369.
+T0366	needed	docs/unspecified-inventory.tsv: 19 UNC and 40 UDT rows still "refused"; 30 UDT rows registered	0/0/2/0/6	10	3	About a third is done by other tasks.
+T0367	needed	docs/unspecified-inventory.tsv: 12 UFI, 15 UCA, 14 UCB rows still "refused"; 51 UFI and 49 UCA registered	0/0/4/0/6	14	2	More than half is done by other tasks; of UCB nothing.
+T0369	merge into T0355	UMQ: 3 rows "refused", none registered	0/0/2/0/2	6	0	The points are met only when the mock is built.
+T0370	done	5 of 5 UPL rows registered; crates/cobaltite-rules/tests/unspecified_sql.rs:283-349, cobaltite-interp/tests/sql/cases.rs:3690-3763, apps/cobaltite-cli/tests/oracle.rs:2363 (upl001)			0	What else is unsettled in PL/SQL is refused as "not supported yet", 2 places name no page (run.rs:7967, 8186).
+T0371	needed	tried: java leaves USE FOR DEBUGGING out with a note, run --debugging shows the lines	4/4/2/0/2	28	6	14 lines of differences.tsv were counted before; debugging lines are rare today.
+T0374	needed	tried: MF JSON GENERATE with SUPPRESS of the only item refused; crates/cobaltite-description/src/markup.rs:555 has both values ({} from 5.0 on, null in 3.0 and 4.0)	6/2/6/0/6	59	1	Cheap and valid Micro Focus code: the values are known, only the version rule is missing.
+T0375	needed	crates/cobaltite-rules/src/run.rs:715 SELDOM_NEEDED; cobaltite-ir/src/statements.rs:1750	0/0/4/6/6	23	8	Only a base for T0377; inherits its points (43).
+T0377	needed	tried: every MF run says "may depend on rules which are only assumed"; MF-run.toml has 7 assumed and 3 open rules	4/2/10/0/6	43	4	docs/unspecified-behaviour.md says it is decided, the task waits for the user: refusing by default stops every MF program with a file, CALL or COMP-5.
+T0379	needed	crates/cobaltite-rules/unspecified/objects.toml has 84 points; the rest is not in the inventory (not counted again)	0/0/4/0/6	14	3	Registering only; no result changes.
+T0381	needed	tried: ACCEPT OMITTED refused; docs/unspecified-behaviour.md:1110 names USC006, 008, 013, 027	2/2/2/0/2	17	2	Measured, not executed; screens of GnuCOBOL.
+T0439	wish	specs of ACUCOBOL are marked 8.1.3-10.2 (diagrams_of_acucobol, diagrams.rs:1857); those of IBM begin at 4.2	0/0/2/0/2	6	4	ACUCOBOL half is done; IBM 3.1 and 3.3 are left, nobody asked.
+T0442	needed	tried: cobc 3.2 shows EQ for (N) = "012" and (N + 1) = "013", GC refuses both	6/2/2/0/2	29	1.5	The size of a sum is now measured in one case.
+T0444	needed	USQ012, 014, 015, 048, 050 still "refused", no code in crates; docs/unspecified-behaviour.md:1805 says why	0/2/4/0/6	19	2	Five places which no policy reaches.
+T0452	needed	crates/cobaltite-interp/tests/pcw/library-refusals.txt: 48 lines, 98 in the brief	6/2/2/0/6	33	2	Half is done; left: WINAPI calls 9, REMAINDER 12, EXIT PROGRAM in methods 6; REMAINDER may reach ordinary programs.
+T0457	needed	tried: cobc -free runs indented $set and $display, GC refuses	6/2/2/0/2	29	1	Valid for cobc.
+T0458	needed	tried: STRING into JUSTIFIED and edited items gives in GC what cobc 3.2 gives (12 at the left, "1.2.00"); a binary item is still refused, cobc takes it	6/2/2/0/2	29	1	Two of the three receivers are done in run (compiled and Java not tried); left: binary, packed and floating point.
+T0459	merge into T0614	tried: every HITACHI program is refused ("no rules for run.arithmetic ... and 81 others")	2/0/2/0/4	14	1.5	Cannot be reached before the rules of T0614.
+T0460	needed	docs/execution/cics.md:325; not tried	2/0/2/0/2	12	1.5	A size check which misses two forms of containers.
+T0465	needed	tried: DIVIDE (URR041) and CALL (URR042) refused for RM; docs/dialects/compatibility/execution.md:13: 36 of 63 rules	2/0/6/2/4	25	4	Division, CALL and files block most RM programs, but no manual tells; needs a policy level rather than more reading. Before T0041.
+T0466	needed	tried: PIC X DYNAMIC LENGTH LIMIT refused for MF (GUID-281996F7, 7.0 and later) and IBM (LR 6.4 pp. 195-196); crates/cobaltite-interp/tests/dynamic_length.rs:50-110	6/2/6/2/6	59	10	DYNAMIC LENGTH is valid Micro Focus code: high, needs a design; the COBOL2002 part of the brief belongs to T0614.
+T0467	needed	docs/execution/cics.md:310 (CCSID conversion refused); answers by host variable not tried	2/0/2/0/2	12	2	Refused and told.
+T0469	needed	tried: MOVE of "A B" to packed gives 102 and to ZZZ9 " A B" with cobc, GC refuses	6/4/2/0/2	34	2.5	Values measurable at once.
+T0470	needed	crates/cobaltite-description/src/dli/exec/command.rs:55 refuses the abend DH; docs/execution/dli.md:151	2/0/2/0/2	12	2	OpenTP1 part is done (T0589, apps/cobaltite-cli/tests/opentp1.rs); HANDLE ABEND machinery exists since T0983.
+T0472	needed	crates/cobaltite-description/src/mq.rs:573, 207, 218	2/0/2/0/2	12	1.5	MQCNO 2 to 5, MQOD and MQPMO 2 on refused; T0149 has the layouts.
+T0474	merge into T0022	retired todo.md L316-326 (@OPTIONS, CONTROL DIVISION); not tried	0/2/2/0/2	11	0.5	Same list as T0022, which names both items too.
+T0475	merge into T0008	crates/cobaltite-plsql/src/parser.rs:1721; tests/cases/blocks.toml:55 pins the refusal	2/0/4/0/6	20	1	Not done, against the ground in scores.tsv: the lexer reads it, the parser refuses; in EXEC SQL it is refused on purpose (cases.rs:1759).
+T0492	merge into T0494	crates/cobaltite-grammars/src/dialects.rs:1984; no UDI002 in crates; pinned by cobaltite-parser/tests/dialects.rs:4226	0/0/2/0/6	10	0.7	One refusal outside the policy; same work as T0494.
+T0493	done	URR045 to URR050 (T0528) in crates/cobaltite-rules/unspecified/run.toml; Java: crates/cobaltite-java/tests/micro_focus.rs:2393 configuration_of_jvm_cobol			0	Tuners are registered and JVM COBOL does not read COBCONFIG by the page HRRTRHRTCF01.
+T0494	needed	UAR009 to 011 still "refused", no code in crates; docs/unspecified-behaviour.md:967	4/2/4/0/6	31	2	Easier now: design/policy-at-run-time.md gives the policy of the running program; takes T0492.
+T0502	needed	crates/cobaltite-java/tests/micro_focus.rs:2726 pins the refusal; cobaltite-java/src/files.rs:454, library.rs:223	2/2/4/0/6	25	2	Runs in run, refused in Java with its page.

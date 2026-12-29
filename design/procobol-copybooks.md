@@ -2,7 +2,7 @@
 
 ## Purpose and limits
 
-Pro\*COBOL runs before the compiler and does not read `COPY`. This area is about the entries of data items which it therefore does not see, or sees only in part, and what follows for `:P`.
+Pro\*COBOL runs before the compiler and does not read `COPY`. This area is about the entries of data items which it therefore does not see, or sees only in part, and what follows for `:P` and for COMP5=YES.
 
 - Users read [EXEC SQL and COPY](../docs/using/input/procobol-options.md#procobol-exec-sql-in-copy).
 - Cases: [cases/procobol-copybooks.tsv](cases/procobol-copybooks.tsv); OLC-067 to OLC-073 of [cases/mf-oldcopy.tsv](cases/mf-oldcopy.tsv), with and without [`OLDCOPY`](mf-oldcopy.md).
@@ -30,7 +30,7 @@ Pro\*COBOL runs before the compiler and does not read `COPY`. This area is about
 | `native_binaries`, there | COMP5=YES leaves an item whose `USAGE` begins with a word that Pro\*COBOL does not read |
 | `host_candidates`, `generated_qualifiers`, `partly_unread` of `resolve.rs` | Which of several entries of a name is meant, and what is told if that is not known |
 
-The refusal is of the program (`Program::refused`), found before anything is lowered. `run`, `compile` and `java` give it as an error, `check` and `lint` as `uncertain`, with the same words. The graph has the data flow as the compiler sees it, copybooks included, and does not tell the refusal, as with a host variable wholly in a copybook.
+The refusal is of the program (`Program::refused`), found before anything is lowered. `run`, `compile` and `java` give it as an error, `check` and `lint` as `uncertain`, the point USQ140 as an error, with the same words. The graph has the data flow as the compiler sees it, copybooks included, and does not tell the refusal, as with a host variable wholly in a copybook.
 
 ## Data
 
@@ -63,7 +63,7 @@ A token is not read by Pro\*COBOL if one of these holds:
 - **A definition in the copybook refuses at every level.** The page keeps definitions of host variables out of copybooks. By the README of 11.1 such a declaration is told when its variable is used as a host variable.
 - **Without a definition in the copybook it is a point** (USQ140; PHC-003, 004, 007, 018, 043). The sentence on definitions does not meet it, and no page tells what the precompiler does with the rest of the entry. It cannot see what else the copybook has, so `01 P COPY REC.` with `OLDCOPY` and `05 H` behind it is the same for `:H` (OLC-069). `unguaranteed` takes the whole entry.
 - **Only `VALUE` and the period are no definition.** `SIGN`, `SYNCHRONIZED`, `JUSTIFIED`, `REDEFINES` and the like change what is stored or where, so they are treated as `PICTURE`.
-- **An entry which only begins in the program still counts as one of the name** (PHC-020). Pro\*COBOL takes `01 myvar COPY somefile.cpy` without an error (bug 616243). That it would not know `myvar` then is told nowhere. So another entry does not take its place in silence. With `OLDCOPY` alike. It is no point: a level 01 is generated without qualifiers, so where the precompiler knows this entry, `P` is ambiguous for the compiler too, and `:G.P` is always there as the way out.
+- **An entry which only begins in the program still counts as one of the name** (PHC-020). Pro\*COBOL takes `01 myvar COPY somefile.cpy` without an error (bug 616243). That it would not know `myvar` then is told nowhere. So another entry does not take its place in silence. With `OLDCOPY` alike. It is no point: a level 01 is generated without qualifiers, so where the precompiler knows this entry, `P` is ambiguous for the compiler too, and `:G.P` names the other entry, or another name where it is in no group.
 - **An entry of `REPLACING` does not count** (PHC-022), as the whole statement is not parsed.
 - **COMP5=YES and `01 N COMP COPY P9.`**: the `COMP` stands in the program, in an entry which Pro\*COBOL takes, and "All COMP data items" are converted (A96113-04, 2-2), so N is COMP-5 (PHC-048).
 

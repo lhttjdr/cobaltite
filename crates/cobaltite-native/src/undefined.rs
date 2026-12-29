@@ -395,6 +395,12 @@ pub unsafe extern "C" fn cbl_carry_put(ctx: *mut Ctx, ptr: *const u8, len: u64, 
     }
 }
 
+/// Whether something in storage is undefined, so that the code has to look at what a statement uses.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_some_undefined(ctx: *mut Ctx) -> bool {
+    !(*ctx).undefined.marks.is_empty()
+}
+
 /// Whether something in storage is not known, so that the code has to look at what an operation uses.
 #[no_mangle]
 pub unsafe extern "C" fn cbl_some_not_known(ctx: *mut Ctx) -> bool {

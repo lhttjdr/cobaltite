@@ -33,3 +33,4 @@ Piece of the OpenTP1 split: tasks/T0589-opentp1-impl.md (Notes for others, sizes
 ## Notes for others
 - 2026-12-26 pm: blocked: needs the user to decide whether HITACHI execution rules are high now (OpenTP1 is only usable for real with them). Split before dispatch.
 - 2026-12-26 01:29 pm: user: "OpenTP1优先一些" — the OpenTP1 pieces T0607-T0611 go first; HITACHI execution rules after them (stays high, unblocked from the user question).
+- 2026-12-30 04:24 pm: takes over T0459 (tasks/done/T0459-hitachi-by-value-receiving.md): Cannot be reached before the rules of T0614.
