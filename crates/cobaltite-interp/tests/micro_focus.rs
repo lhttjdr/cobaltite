@@ -5724,3 +5724,128 @@ fn lowered_free_under(levels: &[&str], source: &str) -> Result<Vec<cobaltite_ir:
     let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options { rules: rules.clone(), ..Options::of(Dialect::MicroFocus) });
     cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map_err(|e| e.into_iter().map(|e| e.text).collect())
 }
+
+/// Each PERFORM stays on the stack until the end of its range is reached as the innermost one, also where it is executed
+/// again within itself or after a GO TO out of it (HRLHLHPDFB01, HRLHLHDRMF01U919; run.performs-left). The rows of
+/// design/cases/control-flow.tsv have the same for compiled programs and Java.
+#[test]
+fn performs_stay_active_hrlhlhpdfb01() {
+    let run = |procedure: &str| shown(Ok(lowered_source(&fixed("", "01 I PIC 9(2) VALUE 0.\n01 J PIC 9(2) VALUE 0.", procedure)).unwrap()));
+    assert_eq!(run("M.\n    PERFORM P\n    DISPLAY 'BACK'\n    STOP RUN.\nP.\n    ADD 1 TO I\n    DISPLAY 'A' I\n    IF I < 3 PERFORM P END-IF\n    DISPLAY 'B' I.\nQ.\n    DISPLAY 'Q'."), "A01\nA02\nA03\nB03\nB03\nB03\nBACK\n");
+    // Left by GO TO, performed again, and then fallen into: the first one comes back.
+    let left = "M.\n    ADD 1 TO I\n    PERFORM P\n    DISPLAY 'M'\n    IF I = 2 GO TO P END-IF\n    STOP RUN.\nP.\n    DISPLAY 'P'\n    IF I = 1 GO TO M END-IF.\nQ.\n    DISPLAY 'Q'\n    STOP RUN.";
+    assert_eq!(run(left), "P\nP\nM\nP\nM\nP\nQ\n");
+}
+
+/// The run-time error 154, "PERFORM nested too deeply", "usually results if you have used GO TO to jump out of the range of a
+/// PERFORM" (emrunt of Server Express 2.0).
+#[test]
+fn performs_left_without_end_error_154() {
+    let source = fixed("", "01 I PIC 9 VALUE 0.", "M.\n    PERFORM P\n    STOP RUN.\nP.\n    GO TO M.");
+    let text = shown(lowered_source(&source));
+    assert!(text.starts_with("PERFORM nested too deeply: 10000000 of them have not come back") && text.ends_with("(error 154)"), "{text}");
+}
+
+/// The examples, the messages and the setting of docs/using/control-flow.md, the same in the three languages (HRLHLHPDFB01,
+/// HRLHLHPDF60Q, HRLHLHPDF40R).
+#[test]
+fn examples_of_the_user_guide_on_control_flow_hrlhlhpdfb01_hrlhlhpdf60q_hrlhlhpdf40r() {
+    let pages = [
+        include_str!("../../../docs/using/control-flow.md"),
+        include_str!("../../../docs/zh/using/control-flow.md"),
+        include_str!("../../../docs/ja/using/control-flow.md"),
+    ]
+    .map(|p| p.replace("\r\n", "\n"));
+    let examples = |page: &str| -> Vec<String> { page.split("```cobol\n").skip(1).map(|b| b.split("```").next().unwrap().to_string()).collect() };
+    let english = examples(&pages[0]);
+    assert!(pages.iter().all(|p| examples(p) == english));
+    let shows: Vec<String> = english.iter().map(|e| shown(lowered_source(e))).collect();
+    assert_eq!(shows, ["OK\nCHECKED\nBACK\n", "BACK\n", "O\nN\n", "O\nBACK\n"]);
+    // The two conditions with what they mean, for each digit.
+    for (written, means) in [("A = 9 OR NOT >= 5 OR 3", "A = 9 OR NOT (A >= 5) OR A >= 3"), ("A NOT >= 5 OR 3", "NOT (A >= 5) OR A >= 3"), ("A = 9 OR NOT EXCEEDS 4 OR 3", "A = 9 OR NOT (A > 4) OR A > 3"), ("A = 9 OR NOT > 5 OR 3", "A = 9 OR NOT (A > 5) OR NOT (A > 3)")] {
+        assert!(pages.iter().all(|p| p.contains(&format!("| `{written}` | `{means}` |"))), "{written}");
+        let of = |condition: &str| shown(lowered_source(&fixed("", "01 A PIC 9.", &format!("    PERFORM VARYING A FROM 0 BY 1 UNTIL A = 9\n    IF {condition}\n    DISPLAY A\n    END-IF\n    END-PERFORM"))));
+        assert_eq!(of(written), of(means));
+    }
+    // The start of each message, whose tests are those beside this one.
+    for message in [
+        "`PERFORM nested too deeply: 10000000 of them have not come back; …`",
+        "`not supported: SET of a condition-name of …, which has BLANK WHEN ZERO, with the numeric literal 0 (UDT061 …`",
+        "`not supported: a class condition for …, a group which has the length 0 (UDT060 …`",
+        "`PERFORM or CALL nested too deeply: …`",
+        "--unspecified UDT061=unguaranteed",
+        "rules = { UDT061 = \"unguaranteed\" }",
+    ] {
+        assert!(pages.iter().all(|p| p.contains(message)), "{message}");
+    }
+    // The table of what changed: what each program gives now. The other dialects and the refusals are in the tests of the rules.
+    let results = |row: &str, result: &str| assert!(pages.iter().all(|p| p.lines().any(|l| l.contains(row) && l.contains(result))), "{row} {result}");
+    let now = |data: &str, procedure: &str| shown(lowered_source(&fixed("", data, procedure)));
+    let three = "M.\n    PERFORM P\n    STOP RUN.\nP.\n    ADD 1 TO I\n    IF I < 3 PERFORM P END-IF\n    DISPLAY 'B'.\nQ.\n    DISPLAY 'Q'.";
+    assert_eq!(now("01 I PIC 9 VALUE 0.", three), "B\nB\nB\n");
+    let left = "M.\n    ADD 1 TO I\n    PERFORM P\n    DISPLAY 'M' I\n    IF I = 2 ADD 1 TO I GO TO P END-IF\n    STOP RUN.\nP.\n    IF I = 1 GO TO M END-IF.\nQ.\n    DISPLAY 'Q'.";
+    assert_eq!(now("01 I PIC 9 VALUE 0.", left), "M2\nM3\n");
+    results("10,000,000", "154");
+    for (condition, row) in [
+        ("A = 9 OR NOT >= 5 OR 3", "`IF A = 9 OR NOT >= 5 OR 3`"),
+        ("A NOT >= 5 OR 3", "`IF A NOT >= 5 OR 3`"),
+        ("A = 9 OR NOT EXCEEDS 4 OR 3", "`IF A = 9 OR NOT EXCEEDS 4 OR 3`"),
+        ("A = 9 OR NOT EQUALS 5 OR 5", "`NOT EQUALS 5 OR 5`"),
+        ("A = 9 OR NOT UNEQUAL TO 7 OR 3", "`NOT UNEQUAL TO 7 OR 3`"),
+        ("A = 9 OR NOT <> 7 OR 3", "`NOT <> 7 OR 3`"),
+    ] {
+        results(row, "MF, IBM");
+        assert_eq!(now("01 A PIC 9 VALUE 5.", &format!("    IF {condition} DISPLAY 'T' ELSE DISPLAY 'F' END-IF")), "T\n", "{condition}");
+    }
+    let items = "01 X PIC X(3) JUSTIFIED.\n   88 XA VALUE \"A\".\n01 E PIC ZZ9.\n   88 E7 VALUE \"7\".";
+    for (set, item, result) in [("SET XA TO TRUE", "X", "[A  ]"), ("SET E7 TO TRUE", "E", "[7  ]")] {
+        assert_eq!(now(items, &format!("    {set}\n    DISPLAY '[' {item} ']'")), format!("{result}\n"));
+        results(&format!("`{set}`"), &format!("| `{result}` |"));
+    }
+    assert_eq!(now(items, "    MOVE \"A\" TO X\n    DISPLAY '[' X ']'"), "[  A]\n");
+    results("`SET E0 TO TRUE`", "`UDT061`");
+    results("`IF G ALPHABETIC`", "`UDT060`");
+    results("`$SET OLDNEXTSENTENCE`", "`CONTINUE`");
+    let next = "    IF I = 0 NEXT SENTENCE END-IF DISPLAY 'A'.\n$SET OLDNEXTSENTENCE\n    IF I = 0 NEXT SENTENCE END-IF DISPLAY 'B'.";
+    let next = fixed("", "01 I PIC 9 VALUE 0.", next).replace("       $SET", "$SET");
+    assert_eq!(shown(lowered_source(&next)), "B\n");
+    // The remedies: the length tested first, and MOVE 0.
+    let empty = fixed("", "01 N PIC 9 VALUE 0.\n01 G.\n   05 T PIC X OCCURS 0 TO 5 DEPENDING ON N.", "    IF N > 0 AND G ALPHABETIC DISPLAY 'T' ELSE DISPLAY 'F' END-IF");
+    assert_eq!(shown(lowered_source(&empty)), "F\n");
+    let moved = fixed("", "01 E PIC ZZ9 BLANK WHEN ZERO.\n   88 C VALUE 0.", "    MOVE 0 TO E\n    DISPLAY '[' E ']'");
+    assert_eq!(shown(lowered_source(&moved)), "[   ]\n");
+}
+
+/// The point UDT060: a class condition of a group of length 0 is refused at every level, where the program comes to it, as
+/// HRLHLHPDF60H and HRCDRHCDIR7G contradict each other; with a length it is tested.
+#[test]
+fn class_of_an_empty_group_udt060() {
+    let data = "01 N PIC 9 VALUE 0.\n01 G.\n   05 T PIC X OCCURS 0 TO 5 DEPENDING ON N.";
+    for level in ["refuse", "measured", "unguaranteed"] {
+        for set in ["", "ZEROLENGTHFALSE"] {
+            for condition in ["G ALPHABETIC", "G NOT NUMERIC"] {
+                let source = |n: u8| fixed(set, data, &format!("    MOVE {n} TO N\n    DISPLAY 'BEFORE'\n    IF {condition} DISPLAY 'T' ELSE DISPLAY 'F' END-IF"));
+                let text = shown(lowered_policy(&source(0), &[&format!("UDT060={level}")]));
+                assert!(text.starts_with("BEFORE\nnot supported: a class condition for G, a group which has the length 0 (UDT060 "), "{level} {set} {condition}: {text}");
+                assert!(!shown(lowered_policy(&source(2), &[&format!("UDT060={level}")])).contains("UDT060"), "{level} {set} {condition}");
+            }
+        }
+    }
+}
+
+/// The point UDT061: SET TO TRUE with the numeric literal 0 for an item with BLANK WHEN ZERO, "as if moved" and "independent
+/// of any BLANK WHEN ZERO" (HRLHLHPDF40R). Not for other literals, nor for items without the clause.
+#[test]
+fn set_zero_with_blank_when_zero_udt061() {
+    let source = |clause: &str, value: &str| fixed("", &format!("01 E PIC ZZ9{clause}.\n   88 C VALUE {value}."), "    DISPLAY 'BEFORE'\n    SET C TO TRUE\n    DISPLAY '[' E ']'");
+    let blank = source(" BLANK WHEN ZERO", "0");
+    for level in ["refuse", "measured"] {
+        let errors = lowered_policy(&blank, &[&format!("UDT061={level}")]).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.starts_with("not supported: SET of a condition-name of E, which has BLANK WHEN ZERO, with the numeric literal 0 (UDT061 ")), "{level}: {errors:?}");
+    }
+    let programs = lowered_policy(&blank, &["UDT061=unguaranteed"]).unwrap();
+    assert_eq!(noticed(&programs), ["UDT061"]);
+    assert_eq!(shown(Ok(programs)), "BEFORE\n[   ]\n");
+    assert_eq!(shown(lowered_source(&source(" BLANK WHEN ZERO", "5"))), "BEFORE\n[  5]\n");
+    assert_eq!(shown(lowered_source(&source("", "0"))), "BEFORE\n[  0]\n");
+}

@@ -343,7 +343,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     `micro_focus_sync_is_documentary_by_default`, `micro_focus_sync_with_ibmcomp`, `micro_focus_mfsync_is_uncertain`
     and `micro_focus_acusync_is_uncertain` in `crates/cobaltite-semantics/tests/model.rs` give the offset and length of
     each usage with `SYNC`, and `synchronized_items` in `crates/cobaltite-interp/tests/micro_focus.rs` runs them.
-- Addresses of Micro Focus have 4 bytes, as in its 32-bit environment: `POINTER`, `PROCEDURE-POINTER` ("at least 4
+- Addresses of Micro Focus have 4 bytes where `P64` is not given, as in its 32-bit environment: `POINTER`, `PROCEDURE-POINTER` ("at least 4
   bytes", HRLHLHCLANU945) and `PROGRAM-POINTER`, which is a procedure-pointer (HRLHLHPDF40Q).
   - `OBJECT REFERENCE` has 4
     in any case (HRLHLHPDF40Q of Visual COBOL and Enterprise Developer 4.0 to 11.0, lhpdf40q of Server Express 4.0 SP2
@@ -351,7 +351,13 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   - `P64`, reserved for
     the COBOL system and set for the 64-bit environment (HRCDRHCDIR92), gives `POINTER` 8 bytes, and `PROCEDURE-POINTER`
     and `PROGRAM-POINTER` too ("with a mainframe dialect or the P64 directive, 8 bytes", HRLHLHCLANU945 of Visual COBOL
-    and Enterprise Developer 8.0 to 11.0). `NOP64`, the default, gives back 4 bytes and `RTNCODE-SIZE"4"`.
+    and Enterprise Developer 8.0 to 11.0). `NOP64` gives back 4 bytes and `RTNCODE-SIZE"4"`.
+  - On 64-bit UNIX `P64` is the default, and 64-bit is the mode of Visual COBOL and Enterprise Developer where nothing
+    sets another; `NOP64` is the default in 32-bit mode ([evidence](../../evidence/micro-focus.md#mf-p64-default)).
+    - Not yet: Cobaltite takes `NOP64` wherever `P64` is not given, so it calculates with 4 bytes for such programs too, also with
+      `platform = "unix"`.
+    - For programs of 64-bit UNIX set both today: `platform = "unix"` in a [rule file](../../using/copybooks.md#set-the-platform),
+      and `directives = ['P64']` under `[source]` in `cobaltite.toml`.
   - `P64` also sets `RTNCODE-SIZE"8"` at once (HRCDRHCDIR92), a `RETURN-CODE` of 8 bytes. Whether it does so on
     Windows depends on the version, so programs with `P64` run as follows:
     - Levels 16 to 19 (`MF:LEVEL-16` to `MF:LEVEL-19`): on any platform. The pages of Enterprise Developer 2.1 to 4.0 and
@@ -453,8 +459,8 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   (page 76), says which changes count (one by a `MOVE` to a group, through `REDEFINES`, by `READ` or by a program
   which was called) or what the lengths are before the first change. Enterprise Developer 3.0 to 11.0 and Visual
   COBOL 3.0 to 10.0 here have only a line in the page of `OCCURS` (HRLHLHPDF40F) and the lists of `DIALECT`.
-- `RTNCODE-SIZE"2"`, which the dialects of IBM set, makes `RETURN-CODE` `PIC S9(4) COMP`, and `"4"`, the default,
-  `PIC S9(9) COMP` (HRCDRHCDIR5S); `"8"` makes it `PIC S9(18) COMP` in 8 bytes (the same page of Enterprise
+- `RTNCODE-SIZE"2"`, which the dialects of IBM set, makes `RETURN-CODE` `PIC S9(4) COMP`, and `"4"`, the default
+  with `NOP64`, `PIC S9(9) COMP` (HRCDRHCDIR5S); `"8"` makes it `PIC S9(18) COMP` in 8 bytes (the same page of Enterprise
   Developer 2.1 to 11.0 and Visual COBOL 3.0 to 11.0), in the interpreter, compiled programs and Java, where it is a
   `long`. With `RTNCODE-SIZE"2"` and `TRUNC` it holds 4 digits, without `TRUNC` what 2 bytes do. A program without
   `RETURNING` gives the one which called it what it leaves in the system area, so a `CALL` between two programs whose
@@ -638,7 +644,8 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
 - The rest of the alphabetical list of the directives of Visual COBOL 11.0 (HRCDRHCDIR0W), 111 which were refused
   without a reason, each from its page (the test `micro_focus_rest_of_the_list` in options.rs pins each,
   and their defaults are taken):
-  - Done: with `OLDNEXTSENTENCE` (HRCDRHCDIR4Q) `NEXT SENTENCE` does what `CONTINUE` does; with `ALPHASTART"0"`
+  - Done: with `OLDNEXTSENTENCE` (HRCDRHCDIR4Q) `NEXT SENTENCE` does what `CONTINUE` does, from
+    the `$SET` on which sets it; with `ALPHASTART"0"`
     (HRCDRHCDIR15) the numbers in an `ALPHABET` clause count the characters from 0, so that 66 is `B` (any number
     up to 255, see [options.md](options.md)); with
     `OLDBLANKLINE` (HRCDRHCDIR4O) `BLANK LINE` of the screen section clears what is right of the item, as `ERASE EOL`.
@@ -701,7 +708,9 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     not tell after which of the moves of the statement each subscript is evaluated; `SYSIN`, as for `INDD`; and
     `EARLY-RELEASE`, which does not tell which syntax it adds.
 - `ZEROLENGTHFALSE` of Micro Focus (HRCDRHCDIR7G): all comparisons between two groups of length 0, and between an
-  item of length 0 and a figurative constant, are false, whatever the relation.
+  item of length 0 and a figurative constant, are false, whatever the relation. A class condition of a
+  group which has the length 0 is refused with it and without it
+  ([UDT060](../../unspecified-behaviour.md#registered-points)).
 - `ADV` of Micro Focus "has no effect unless FILETYPE"11" is set" (HRCDRHCDIR7J of Visual COBOL 8.0 and 11.0; cyadir of
   Object COBOL 4.1 and Server Express 1.0 and 2.0), and `FILETYPE"11"` is refused, so it is taken without effect.
 - `AREACHECK` of Micro Focus (HRCDRHCDIR8F; cyadir of Server Express 2.0): a word of the procedure division which starts a

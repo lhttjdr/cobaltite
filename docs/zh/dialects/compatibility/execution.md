@@ -1216,12 +1216,12 @@ JVM 翻译目前只读取文件处理器配置文件中的 `WRITETHRU` 和 `CONV
 | `PIC U` | ✘ 拒绝并给出其三种形式的页码（IBM：总是 UTF-8，参见[那里](#其他方言的国家字符和-dbcs-数据项)）；Micro Focus 从 6.0（级别 21）起给出其页码拒绝，低于该级别则作为该版本没有的内容拒绝，参见[那里](national-dbcs.md#utf-8-items-of-micro-focus) |
 | `PIC X` 和 `PIC U` 的 `DYNAMIC LENGTH` | ✘ 在所有方言中拒绝，并给出页码：这种数据项的长度在运行时变化，从零到它的 `LIMIT`，包含它的组项也是如此（IBM：Enterprise COBOL 6.4 Language Reference，pp. 177、195–196；Micro Focus：Visual COBOL 7.0 到 12.0 的 GUID-281996F7；Hitachi：COBOL2002 言語 拡張仕様編 3021-3-605-60，22.5.1，p. 435；其他：ISO/IEC 1989:2014，13.18.19）。它们没有布局，`check` 报告 `check.layout.length`。cobc 3.2 没有这个子句（任何 `-std` 都是语法错误）。测试：`crates/cobaltite-interp/tests/dynamic_length.rs` |
 | 指针、`ADDRESS OF`、`ALLOCATE`、`FREE`、`BASED` | ◐ 参见[上文](#指针) |
-| 位于组项末尾的 `OCCURS DEPENDING ON` | ✔ |
+| 位于组项末尾的 `OCCURS DEPENDING ON` | ✔ `LINKAGE SECTION` 之外的表，如果其个数是含有该表的组，则在运行之前被拒绝，即使没有语句使用它：`A is not an integer`（HRLHLHPDF40F） |
 | 其后还有内容或位于表内的 `OCCURS DEPENDING ON` | ✔ 对 IBM：其后的内容随元素个数移动，元素的长度与其中的内容一致。对 GnuCOBOL 的 `-std=ibm`，只适用于其后还有内容的情况，且记录中不能有 `REDEFINES`，因为此时 cobc 3.2 找不到这些数据项。不适用于其他方言：cobc 在 `-std=default` 下拒绝它，在 `-std=mf` 下行为不一致。记录中还有 `SYNCHRONIZED` 二进制数据项时不行，在 `RENAMES` 中、作为文件的键、在报表中或与下标 `ALL` 一起使用时也不行。对 IBM，对这类数据项 `INITIALIZE` 是错误 |
 | `GLOBAL` 数据、文件和说明性过程 | ✔ |
 | `EXTERNAL` 数据 | ✔ 对 IBM 不能带 `VALUE` |
 | `EXTERNAL` 文件 | ✔ 前提是所有程序以同样方式描述它们（[如何共享路径](#同一路径上打开的两个-micro-focus-文件)可以不同），且含有其名称、键和长度的数据项也是 `EXTERNAL` |
-| `EXEC SQL`，包括 `PREPARE`、`EXECUTE` 和游标 | ◐ 只在使用 `--input` 时，其中写明了[它给出的结果](../../using/input/sql.md#sql) |
+| `EXEC SQL`，包括 `PREPARE`、`EXECUTE` 和游标 | ◐ 只在使用 `--input` 时，其中写明了[它给出的结果](../../using/input/sql.md#sql)；也包括 Db2 的从 `FINAL TABLE (INSERT ...)` 的 `SELECT`，内层的宿主变量会送出（SQL Reference SC27-8859-02，第 1055 页） |
 | 多行的或非下一行的 `FETCH`，多行的 `INSERT`、`UPDATE`、`DELETE`，作为宿主变量的表 | ◐ [使用 `--input` 时](../../using/input/sql.md#多行以及非下一行) |
 | `DESCRIBE`、`PREPARE ... INTO` | ◐ 用于 Db2 的 `SQLDA`，不含 `INPUT` 和标签 |
 | 带描述符的 `OPEN`、`FETCH`、`EXECUTE` | ◐ 用于带指针的 Db2 `SQLDA`，`SQLTYPE` 为 448、452、456、480、484、492、496、500 和 504；`FETCH` 的行集和带 `FOR n ROWS` 的 `EXECUTE` 可用宿主变量数组。编译后的程序拒绝 IBM 的 480（十六进制） |

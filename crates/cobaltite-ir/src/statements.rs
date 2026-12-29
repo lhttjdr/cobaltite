@@ -15,6 +15,7 @@ use crate::lower::Lowerer;
 use crate::national::{as_bytes, display_of};
 use crate::operands::{Name, as_number, binary, decimals, has_floating, is_floating, shape, Value};
 use crate::rules::most_digits;
+use crate::sections::Kept;
 use crate::syntax::{error, nodes, only, only_of, parts, position, text_of, unsupported, upper, Result};
 use crate::*;
 
@@ -525,7 +526,7 @@ impl Lowerer<'_> {
             "useStatement" => Ok(()),
             "continueStatement" if upper(&s) == "CONTINUE" => Ok(()),
             // With OLDNEXTSENTENCE of Micro Focus it does what CONTINUE does (HRCDRHCDIR4Q).
-            "nextSentenceStatement" if self.program.settings.next_sentence_continues => Ok(()),
+            "nextSentenceStatement" if self.program.old_next_sentences.contains(&(Rc::as_ptr(&s) as usize)) => Ok(()),
             "nextSentenceStatement" => {
                 self.leave(End::Jump(context.next_sentence), &s);
                 Ok(())
@@ -1141,7 +1142,7 @@ impl Lowerer<'_> {
         if let Some(i) = self.condition_name(target) {
             let first = self.condition_values(i)?.into_iter().next();
             let (Some(first), "true") = (first, value.name().unwrap_or_default()) else { return unsupported(s) };
-            let place = self.conditional_variable(target, i)?;
+            let mut place = self.conditional_variable(target, i)?;
             // [MF] The boolean literal of the VALUE clause, or ZERO.
             if let Kind::Bits(bits) = &*place.kind {
                 self.fits_bits(&first.low, *bits, target)?;
@@ -1152,6 +1153,12 @@ impl Lowerer<'_> {
             if matches!(*place.kind, Kind::Dbcs(Some(_), ..)) && (first.dbcs || matches!(first.low, Operand::Figurative(Figurative::Space))) {
                 self.add(Operation::Move { from: first.low, to: vec![place] }, s);
                 return Ok(());
+            }
+            if self.rules.sets_like_value {
+                self.zero_with_blanks(&place, &first.low, target)?;
+                if let Some(kind) = kind_for_value(&place.kind, &first.low) {
+                    place.kind = Rc::new(kind);
+                }
             }
             check_move(&first.low, &place.name, &place.kind, target)?;
             if place.kind.is_national() {
@@ -1167,6 +1174,20 @@ impl Lowerer<'_> {
         let value = self.number_of(self.value(value)?, value)?;
         self.assign(place, value, s);
         Ok(())
+    }
+
+    /// [MF] The numeric literal 0 for a numeric-edited item with BLANK WHEN ZERO: "the same as if the numeric literal were
+    /// moved", and "independent of any BLANK WHEN ZERO", both of the VALUE clause (HRLHLHPDF40R).
+    fn zero_with_blanks(&self, place: &Place, literal: &Operand, node: &Rc<Tree>) -> Result<()> {
+        let is_zero = matches!(literal, Operand::Number(n, _) if n.is_zero()) && matches!(*place.kind, Kind::Edited(_) | Kind::NationalEdited(_));
+        let is_blank = || place.item.is_some_and(|i| self.owner(place).program.items[i].blank_when_zero);
+        if !is_zero || !self.program.settings.rules.has_point("UDT061") || !is_blank() {
+            return Ok(());
+        }
+        // The place has the name of the condition.
+        let name = place.item.and_then(|i| self.owner(place).program.items[i].name.as_deref()).unwrap_or("FILLER");
+        let what = format!("not supported: SET of a condition-name of {name}, which has BLANK WHEN ZERO, with the numeric literal 0");
+        self.decide("UDT061", &what).map(|_| ()).or_else(|text| error(node, text))
     }
 
     /// What DISPLAY shows of an item, or of what a function gives.
@@ -1914,6 +1935,12 @@ impl Lowerer<'_> {
 
     // -- PERFORM and jumps ---------------------------------------------------
 
+    /// Whether a PERFORM is active until the end of its range is reached, also when it was left by a GO TO and is
+    /// executed again (run.performs-left). A PERFORM-TYPE of Micro Focus other than "MF" has its own rules for that.
+    pub fn performs_stay(&self) -> bool {
+        self.rules.performs_stay && self.program.settings.perform_depth.is_none()
+    }
+
     /// Those for debugging are only for each other.
     pub fn procedure(&self, node: &Rc<Tree>) -> Result<ProcedureId> {
         let found = self.any_procedure(node)?;
@@ -1923,7 +1950,7 @@ impl Lowerer<'_> {
         }
     }
 
-    fn any_procedure(&self, node: &Rc<Tree>) -> Result<ProcedureId> {
+    pub(crate) fn any_procedure(&self, node: &Rc<Tree>) -> Result<ProcedureId> {
         match self.definition(&*part(node, "name")?)? {
             Some(Definition::Procedure(i)) => Ok(i),
             _ => error(node, format!("{} is not a section or paragraph", text_of(node))),
@@ -1984,7 +2011,7 @@ impl Lowerer<'_> {
                 if let Some(frame) = frame {
                     l.add(Operation::SaveFrame(frame), s);
                 }
-                l.end(End::Perform { first: l.starts[first], last, then: again, again: false }, s, again);
+                l.end(End::Perform { first: l.starts[first], last, then: again, again: l.performs_stay() }, s, again);
                 l.back_at(s);
                 if let Some(frame) = frame {
                     l.add(Operation::RestoreFrame(frame), s);
@@ -2018,7 +2045,17 @@ impl Lowerer<'_> {
                 let condition = Condition::Numbers(some.clone(), Relation::Greater, Expression::Number(Decimal::ZERO));
                 self.cases = Some(Cases::both("loop", "loop-exit"));
                 self.end(End::Branch { condition, yes: start, no: after }, s, start);
+                // "The number of times specified by ... the initial value ... for that execution" (HRLHLHPDFB01): one
+                // which is executed within itself has a count of its own.
+                let is_within_itself = self.performs_stay() && context.procedure.is_some_and(|p| self.can_come_to(s, p));
+                let count = is_within_itself.then(|| self.frame_of(Kept::Count(left.address..left.address + left.size)));
+                if let Some(count) = count {
+                    self.add(Operation::SaveFrame(count), s);
+                }
                 round(self);
+                if let Some(count) = count {
+                    self.add(Operation::RestoreFrame(count), s);
+                }
                 self.assign(left, binary(Operator::Subtract, some, Expression::Number(Decimal::new(1, 0))), s);
                 self.end(End::Jump(test), s, after);
             }
@@ -2844,5 +2881,19 @@ fn numbered(c: &mut Condition, decision: usize, within: Option<usize>, out: &mut
             numbered(b, decision, within, out);
         }
         _ => {}
+    }
+}
+
+/// As what an item of `kind` takes `literal` by the rules of the VALUE clause, if not as by a MOVE (run.set-condition):
+/// JUSTIFIED does not count, and an edited item takes a nonnumeric literal or a figurative constant as it is written. A
+/// numeric literal is edited.
+fn kind_for_value(kind: &Kind, literal: &Operand) -> Option<Kind> {
+    let is_numeric = matches!(literal, Operand::Number(..));
+    match kind {
+        Kind::RightText => Some(Kind::Text),
+        Kind::RightNational => Some(Kind::National),
+        Kind::Edited(_) if !is_numeric => Some(Kind::Text),
+        Kind::NationalEdited(_) if !is_numeric => Some(Kind::National),
+        _ => None,
     }
 }

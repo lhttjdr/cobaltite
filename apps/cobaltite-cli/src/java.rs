@@ -50,12 +50,12 @@ fn java(o: &Options) -> Result<ExitCode, ExitCode> {
 /// and whether all that was wrong is what Java does not do. With `unit_test`, the first program is
 /// a test suite of the Micro Focus Unit Testing Framework, see [`cobaltite_java::Options::unit_test`].
 pub fn translated(o: &Options, unit_test: bool) -> Result<Vec<cobaltite_java::Class>, (ExitCode, bool)> {
-    translated_into(o, unit_test, &mut Sink::Text)
+    translated_into(o, unit_test, true, &mut Sink::Text)
 }
 
 /// As [`translated`], telling `sink` what is wrong or refused, and the points which the policy accepted. Only text has the
-/// notes, which refuse nothing.
-pub fn translated_into(o: &Options, unit_test: bool, sink: &mut Sink) -> Result<Vec<cobaltite_java::Class>, (ExitCode, bool)> {
+/// notes, which refuse nothing. `starts`: the first program starts the run; not for `check`, which does not know that.
+pub fn translated_into(o: &Options, unit_test: bool, starts: bool, sink: &mut Sink) -> Result<Vec<cobaltite_java::Class>, (ExitCode, bool)> {
     let mut reader = Reader::new(o, cobaltite_parser::CodeTarget::Jvm).map_err(|c| (c, false))?;
     let files = inputs(o, 0).map_err(|c| (c, false))?;
     let (mut sources, mut code) = (Vec::new(), 0);
@@ -71,7 +71,7 @@ pub fn translated_into(o: &Options, unit_test: bool, sink: &mut Sink) -> Result<
         return Err((ExitCode::from(code), false));
     }
     let sources = sources.into_iter().zip(&files).enumerate().map(|(k, (s, file))| Analysed::new(s, file, unit_test && k == 0)).collect();
-    translated_from(o, unit_test, &files, sources, sink)
+    translated_from(o, unit_test, starts, &files, sources, sink)
 }
 
 /// The points no manual settles which the policy accepted while the lines of a file were read, as a tab in a line of
@@ -109,7 +109,7 @@ fn encoding_of(s: &crate::run::Source) -> cobaltite_java::SourceEncoding {
 }
 
 /// As [`translated_into`], of the files, each read, analysed and lowered.
-pub fn translated_from(o: &Options, unit_test: bool, files: &[std::path::PathBuf], all: Vec<Analysed>, sink: &mut Sink) -> Result<Vec<cobaltite_java::Class>, (ExitCode, bool)> {
+pub fn translated_from(o: &Options, unit_test: bool, starts: bool, files: &[std::path::PathBuf], all: Vec<Analysed>, sink: &mut Sink) -> Result<Vec<cobaltite_java::Class>, (ExitCode, bool)> {
     let names: Vec<String> = files.iter().map(|f| f.display().to_string()).collect();
     let told = |e: &cobaltite_java::Error, kind: &str| {
         // The name of a source as it was given.
@@ -132,7 +132,7 @@ pub fn translated_from(o: &Options, unit_test: bool, files: &[std::path::PathBuf
     }
     // All together, as they can call each other.
     let all: Vec<&cobaltite_semantics::Model> = models.iter().collect();
-    let options = cobaltite_java::Options { utf8, switches: o.switches.clone().unwrap_or_default(), unit_test, files: names.clone(), encodings };
+    let options = cobaltite_java::Options { utf8, switches: o.switches.clone().unwrap_or_default(), unit_test, is_part: !starts, files: names.clone(), encodings };
     let (made, accepted) = cobaltite_java::translate_lowered(&all, lowered, options);
     // The warnings of each file, those of the run-time rules among them: once for each file and point, as `run` gives
     // them, also when the translation fails (docs/unspecified-behaviour.md).

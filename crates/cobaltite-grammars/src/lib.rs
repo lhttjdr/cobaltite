@@ -1,9 +1,10 @@
 //! The COBOL family of grammars, ported from the Java `*Grammar` classes.
 //!
-//! The grammar rules are loaded at runtime from Koopa grammar files (`.kg`).
-//! The Java project's files are embedded as defaults (see [`GrammarSources`]),
-//! and can be replaced by files on disk, so grammars can be edited without
-//! recompiling. Native rules (`*BaseGrammar.java`) live in [`base`].
+//! The grammar rules come from Koopa grammar files (`.kg`). The files in `kg`
+//! are embedded as defaults (see [`GrammarSources`]): the build step
+//! (`build.rs`) parses them and stores their rule definitions. They can be
+//! replaced by files on disk, which are parsed at runtime, so grammars can be
+//! edited without recompiling. Native rules (`*BaseGrammar.java`) live in [`base`].
 //!
 //! [`build_grammars`] links all of them into a single [`Grammars`] value,
 //! mirroring the Java class hierarchy:
@@ -27,6 +28,7 @@ pub mod tokens;
 pub mod window1;
 pub mod words;
 
+use std::cell::OnceCell;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -59,12 +61,6 @@ pub struct GrammarSource {
     pub text: String,
 }
 
-impl GrammarSource {
-    fn embedded(name: &str, text: &str) -> GrammarSource {
-        GrammarSource { name: name.to_string(), text: text.to_string() }
-    }
-}
-
 /// The texts of all grammar files.
 #[derive(Clone, Debug)]
 pub struct GrammarSources {
@@ -85,20 +81,33 @@ pub const DIRECTIVES_FILE: &str = "Directives.kg";
 pub const COBOL_PREPROCESSING_FILE: &str = "CobolPreprocessing.kg";
 pub const COBOL_FILE: &str = "Cobol.kg";
 
+/// A grammar file embedded in this crate, with the rule definitions which the build step has made
+/// of its text.
+struct Embedded {
+    name: &'static str,
+    text: &'static str,
+    stored: &'static [u8],
+}
+
+macro_rules! embedded {
+    ($name:literal) => {
+        Embedded {
+            name: $name,
+            text: include_str!(concat!("../kg/", $name)),
+            stored: include_bytes!(concat!(env!("OUT_DIR"), "/", $name, ".stored")),
+        }
+    };
+}
+
+static EMBEDDED: [Embedded; 5] =
+    [embedded!("SQL.kg"), embedded!("CICS.kg"), embedded!("Directives.kg"), embedded!("CobolPreprocessing.kg"), embedded!("Cobol.kg")];
+
 impl Default for GrammarSources {
     /// The grammar files embedded in this crate (copies of the Java ones).
     fn default() -> Self {
-        GrammarSources {
-            sql: GrammarSource::embedded(SQL_FILE, include_str!("../kg/SQL.kg")),
-            cics: GrammarSource::embedded(CICS_FILE, include_str!("../kg/CICS.kg")),
-            directives: GrammarSource::embedded(DIRECTIVES_FILE, include_str!("../kg/Directives.kg")),
-            cobol_preprocessing: GrammarSource::embedded(
-                COBOL_PREPROCESSING_FILE,
-                include_str!("../kg/CobolPreprocessing.kg"),
-            ),
-            cobol: GrammarSource::embedded(COBOL_FILE, include_str!("../kg/Cobol.kg")),
-            extensions: Vec::new(),
-        }
+        let [sql, cics, directives, cobol_preprocessing, cobol] =
+            EMBEDDED.each_ref().map(|e| GrammarSource { name: e.name.to_string(), text: e.text.to_string() });
+        GrammarSources { sql, cics, directives, cobol_preprocessing, cobol, extensions: Vec::new() }
     }
 }
 
@@ -128,7 +137,7 @@ impl GrammarSources {
         }
         let known = [SQL_FILE, CICS_FILE, DIRECTIVES_FILE, COBOL_PREPROCESSING_FILE, COBOL_FILE];
         for path in files.iter().filter(|p| !p.file_name().is_some_and(|n| known.iter().any(|k| n == *k))) {
-            let mut source = GrammarSource::embedded("", "");
+            let mut source = GrammarSource { name: String::new(), text: String::new() };
             source.replace_from(path)?;
             sources.extensions.push(source);
         }
@@ -220,8 +229,12 @@ pub fn define_grammars(
     sources: &GrammarSources,
     words: &Arc<CobolWords>,
 ) -> Result<GrammarIds, Error> {
-    let kg = cobaltite_kg::kg_grammars();
-    let parse = |s: &GrammarSource| cobaltite_kg::parse_grammar(&kg, &s.name, &s.text);
+    // What a user has given has another name or text, and is parsed.
+    let kg = OnceCell::new();
+    let parse = |s: &GrammarSource| match EMBEDDED.iter().find(|e| e.name == s.name && e.text == s.text) {
+        Some(embedded) => Ok(cobaltite_kg::stored::read(embedded.stored)),
+        None => cobaltite_kg::parse_grammar(kg.get_or_init(cobaltite_kg::kg_grammars), &s.name, &s.text),
+    };
     let mut sql_def = parse(&sources.sql)?;
     let mut cics_def = parse(&sources.cics)?;
     let mut directives_def = parse(&sources.directives)?;
@@ -293,4 +306,28 @@ pub fn build_grammars_from(sources: &GrammarSources, words: CobolWords) -> Resul
         return Err(Error::Link(BuildError(format!("rule {}: unknown dialect `{}`{now}", rule, dialect))));
     }
     Ok((grammars, ids))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// What the build step has stored is what the loader makes of the same text now, down to the
+    /// lines which messages name.
+    #[test]
+    fn stored_definitions_are_those_of_the_text() {
+        let kg = cobaltite_kg::kg_grammars();
+        for e in &EMBEDDED {
+            let stored = cobaltite_kg::stored::read(e.stored);
+            let parsed = cobaltite_kg::parse_grammar(&kg, e.name, e.text).unwrap();
+            assert_eq!((&stored.name, &stored.extends, stored.rules.len()), (&parsed.name, &parsed.extends, parsed.rules.len()), "{}", e.name);
+            for (s, p) in stored.rules.iter().zip(&parsed.rules) {
+                assert_eq!((&s.qualified, s.adds, s.line), (&p.qualified, p.adds, p.line), "{}", e.name);
+            }
+            // The names, modifiers and bodies, as code.
+            let code = cobaltite_kg::generator::rules_code;
+            assert!(code(&stored) == code(&parsed), "{}: the bodies differ", e.name);
+            assert!(!stored.rules.is_empty(), "{}", e.name);
+        }
+    }
 }

@@ -487,6 +487,18 @@ fn whenever_of_pro_cobol() {
     assert_eq!((out.as_str(), result), ("ERR\nDONE\nB\n", Ok(0)));
 }
 
+/// [MF] A PERFORM with TIMES which WHENEVER ... GO TO (Pro*COBOL Programmer's Guide 19, 8-11) leaves stays active, and keeps its
+/// count while it is executed again (HRLHLHPDFB01). CTL-186 of design/cases/control-flow.tsv.
+#[test]
+fn times_executed_again_by_whenever_hrlhlhpdfb01() {
+    let text = "MOVE 0 TO N. SQL{WHENEVER NOT FOUND GO TO TOP}. TOP. PERFORM A 3 TIMES. NEXT-ONE. IF N < 5 GO TO A. STOP RUN.
+        A. ADD 1 TO N. DISPLAY 'a'. IF N = 1 SQL{DELETE FROM T1} END-IF. B. DISPLAY 'x'. STOP RUN.";
+    MICRO_FOCUS.with(|m| m.set(true));
+    let (out, result, _) = outcome(&answer("DELETE FROM T1", "sqlcode = 100"), &source(text));
+    MICRO_FOCUS.with(|m| m.set(false));
+    assert_eq!((out.as_str(), result), ("a\n".repeat(7).as_str(), Ok(0)));
+}
+
 /// WHENEVER ... STOP in a called program ends the run as STOP RUN there (Pro*COBOL Programmer's Guide 12.2, 8-14): with the
 /// RETURN-CODE of that program, not of the caller (Enterprise COBOL 6.4 Language Reference, PDF p. 485). calls-335 of
 /// design/cases/calls.tsv.
@@ -632,6 +644,15 @@ C    +0000000003
 ");
     check(&toml, &with("", "SQL{FETCH AFTER C1}. MOVE SQLERRD(3) TO N. DISPLAY 'X'."), "X
 ");
+}
+
+/// The INSERT in FINAL TABLE gets its values from the host variables, and the query gives back the row (SQL Reference
+/// SC27-8859-02, p. 1055).
+#[test]
+fn select_from_final_table() {
+    let toml = answer("SELECT EMPNO ...", "rows = [[12]]");
+    let d = check(&toml, "MOVE 'AB' TO NAME. SQL{SELECT EMPNO INTO :N FROM FINAL TABLE (INSERT INTO EMP (ENAME) VALUES (:NAME))}. DISPLAY N.", "+0012\n");
+    assert_eq!(d.statements()[0].values, [(":NAME".to_string(), Some("AB".to_string()))]);
 }
 
 /// FETCH of several rows, as Db2 has it.

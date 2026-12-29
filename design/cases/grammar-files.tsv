@@ -1,0 +1,18 @@
+id	situation	expected	source	run	compiled	java	test	state
+KGFILE-001	start with the embedded grammars	no text is parsed	design/grammar-files.md	n/a	n/a	n/a	crates/cobaltite-grammars/tests/start.rs::embedded_grammars_are_not_parsed	ok
+KGFILE-002	folder of a user with a changed CICS.kg	that file is parsed, no other; its rule is there	design/grammar-files.md	n/a	n/a	n/a	crates/cobaltite-grammars/tests/start.rs::only_the_file_of_a_user_is_parsed	ok
+KGFILE-003	folder of a user with an unchanged copy of CICS.kg	that file is parsed, no other	design/grammar-files.md	n/a	n/a	n/a	crates/cobaltite-grammars/tests/start.rs::only_the_file_of_a_user_is_parsed	ok
+KGFILE-004	folder of a user with a file which extends Cobol	that file is parsed, no other; its rule and the built-in ones are there	design/grammar-files.md	n/a	n/a	n/a	crates/cobaltite-grammars/tests/start.rs::only_the_extension_of_a_user_is_parsed	ok
+KGFILE-005	text changed in memory under the name of an embedded file	it is parsed	design/grammar-files.md	n/a	n/a	n/a	crates/cobaltite-grammars/tests/start.rs::a_changed_text_is_parsed_whatever_its_name	ok
+KGFILE-006	stored definition of each embedded file	equal to one parsed now: names, modifiers, lines, bodies	design/grammar-files.md	n/a	n/a	n/a	crates/cobaltite-grammars/src/lib.rs::stored_definitions_are_those_of_the_text	ok
+KGFILE-007	every kind of expression the loader makes	comes back as it was	design/grammar-files.md	n/a	n/a	n/a	crates/cobaltite-kg/src/stored.rs::every_expression_comes_back	ok
+KGFILE-008	an expression the loader never makes, such as a function	error which names the rule and the kind	design/grammar-files.md	n/a	n/a	n/a	crates/cobaltite-kg/src/stored.rs::what_no_grammar_file_has_is_not_stored	ok
+KGFILE-009	error in a file of a user	message with file, line and rule	design/grammar-files.md	n/a	n/a	n/a	crates/cobaltite-grammars/tests/stages.rs::grammar_errors_name_the_rule_and_line	ok
+KGFILE-010	error in an extension laid over a stored definition	message with file and line of the extension	design/grammar-files.md	n/a	n/a	n/a	crates/cobaltite-grammars/tests/stages.rs::extending_a_grammar	ok
+KGFILE-011	an extension with `def` and the name of a built-in rule	the rule has the body of the user, not the stored one	docs/execution/semantic-rules.md	n/a	n/a	n/a	crates/cobaltite-grammars/tests/start.rs::an_extension_replaces_a_stored_rule	ok
+KGFILE-012	error in an embedded file	the build fails with file, line and rule	design/grammar-files.md	n/a	n/a	n/a	crates/cobaltite-kg/src/stored.rs::an_error_in_the_text_names_file_line_and_rule	ok
+KGFILE-013	rules of a dialect asked for the first time	its own files are read, those of no other dialect; a second time none	design/grammar-files.md	n/a	n/a	n/a	crates/cobaltite-rules/tests/start.rs::only_the_dialect_which_is_asked_for_is_read	ok
+KGFILE-014	error in a built-in rule file of any dialect	the tests fail, as they read each file	design/grammar-files.md	n/a	n/a	n/a	crates/cobaltite-rules/tests/files.rs::built_in_rules_are_valid	ok
+KGFILE-015	line and comment of each value of the built-in rule files, with LF and with CRLF	the same as looked for in the whole text	design/grammar-files.md	n/a	n/a	n/a	crates/cobaltite-rules/src/file.rs::lines_found_once_are_the_same	ok
+KGFILE-016	a rule file with many values	divided into lines once	design/grammar-files.md	n/a	n/a	n/a	crates/cobaltite-rules/src/file.rs::each_file_is_divided_into_lines_once	ok
+KGFILE-017	whether a node of the grammars can match nothing, asked while they are built	worked out once for each node; the same as without the optimizer	design/grammar-files.md	n/a	n/a	n/a	crates/cobaltite-core/src/grammar.rs::whether_a_node_can_match_nothing_is_worked_out_once	ok

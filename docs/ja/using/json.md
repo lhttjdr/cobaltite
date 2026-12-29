@@ -46,7 +46,7 @@
 - `for`：`--for` があるときだけあります。[run、compile、java が拒否するもの](#runcompilejava-が拒否するもの) を参照してください。
 - `summary`：重大度ごとの診断の数。
 - `exit`：終了コードで、プロセスの終了コードと同じです。
-- 文書は 1 行で書かれ、標準出力にはほかに何も書かれません。標準エラーに書かれるのは、設定についての警告（`check.dialect.patch-unlisted`、`check.dialect.cobcpy-replaced`。文書にも入ります）と、文書ができる前に終わるときの理由（終了コード 2 と 3）だけです。
+- 文書は 1 行で書かれ、標準出力にはほかに何も書かれません。標準エラーに書かれるのは、設定についての警告（`check.dialect.patch-unlisted`、`check.dialect.cobcpy-replaced`、`check.encoding.environment-disagrees`。文書にも入ります。最後のものは、標準エラーには最初のファイルの分だけ、文書にはファイルごとに入ります）と、文書ができる前に終わるときの理由（終了コード 2 と 3）だけです。
 
 ## 診断
 
@@ -108,6 +108,7 @@
 | `check.dialect.storage-unchecked` | 記憶域の規則が成り立つとわかっていない方言のバージョン。check はその規則のまま続ける |
 | `check.dialect.patch-unlisted` | 一覧にない方言のパッチ。その前のリリースとして扱われる（[規則ファイル](rule-files.md#一覧にないパッチ)）。どのファイルのものでもない |
 | `check.dialect.cobcpy-replaced` | ソースの外の指令の COBCPY。指定したフォルダーの代わりに使われる。どのファイルのものでもない |
+| `check.encoding.environment-disagrees` | `COBALTITE_ENCODING` が、`cobaltite.toml` がファイルに指定するエンコーディングと違う。ファイルは `cobaltite.toml` のエンコーディングで読まれる。該当するファイルごとに 1 件で、ファイル名はテキストにある |
 | `check.names.undefined` | 定義されていない名前 |
 | `check.names.no-procedure` | 存在しない節または段落 |
 | `check.names.ambiguous` | 定義が複数ある名前 |
@@ -300,7 +301,7 @@ cobaltite check --json --dialect mf --for run,compile,java P.cbl
 
 ファイルは、各コマンドと同じく、まとめて扱います。ソース以外にも依存するものは、コマンド自身だけが報告します。
 
-- どのプログラムから実行を始めるか：ほかのプログラムから呼び出す必要があるプログラムも、単独で検査できます。最初に実行されるプログラムの [`GOBACK GIVING` が渡す状態](status.md)も報告しません。
+- どのプログラムから実行を始めるか：ほかのプログラムから呼び出す必要があるプログラム（[`RETURNING` のあるもの](calls.md#a-program-with-returning-which-was-given-first)）も、単独で検査できます。最初に実行されるプログラムの [`GOBACK GIVING` が渡す状態](status.md)も報告しません。
 - 入力の記述（`--input`）：これがなければ EXEC SQL、EXEC CICS、EXEC DLI は実行されません。
 - メッセージ制御システム（`--mcs`）：これがなければ COMMUNICATION SECTION のあるプログラムは実行されません。
 - 実行時構成。

@@ -40,6 +40,9 @@ pub struct Use {
     pub may_keep: bool,
     /// For [`Access::Any`]: it is passed by reference to another program.
     pub argument: Option<ArgumentId>,
+    /// For [`Access::Any`]: what is called by the statement gets its value and may give it another one, but does not keep its
+    /// address: a stored procedure or a block of PL/SQL, a method of INVOKE, what gives the result of a CALL of RM/COBOL.
+    pub in_out: bool,
 }
 
 pub(crate) fn analyze(model: &mut Model, options: &Options) {
@@ -319,6 +322,26 @@ impl<'a> Finder<'a> {
             if self.model.programs[*program].items[*i].usage == Usage::ObjectReference)
     }
 
+    /// Whether what is called gets the storage of an item and can read it or give it a value, without being an argument whose
+    /// use in the called program is looked at ([`Use::argument`]):
+    /// - an argument of INVOKE BY REFERENCE, "both a sending and receiving operand" (HRLHLHPDF90D);
+    /// - [MF] the item after RETURNING or GIVING of INVOKE, which the item of the header has the storage of (HRLHLHDPF602);
+    /// - the item after GIVING of CALL with the rule `run.by-value = "giving-by-reference"`, as in RM/COBOL: "functionally the same as any
+    ///   of the USING arguments" (Language Reference 12, p. 283).
+    fn is_passed(&self, node: &Rc<Tree>) -> bool {
+        let settings = &self.model.programs[self.id].settings;
+        let path = path(node);
+        let [statement, top, ..] = &path[..] else { return false };
+        if statement.is_node_named("invokeStatement") {
+            return match access(node) {
+                Access::Any => !path.iter().any(|n| n.is_node_named("addressOf") || n.is_node_named("pointedAt")) && invoke_phrase(statement, top).is_some(),
+                Access::Write => settings.passes_returning,
+                _ => false,
+            };
+        }
+        settings.rules.run.by_value == Some(cobaltite_rules::ByValue::GivingByReference) && statement.is_node_named("callStatement") && top.is_node_named("giving") && access(node) == Access::Write
+    }
+
     fn reference(&mut self, node: &Rc<Tree>, outcome: &Outcome, place: Place) {
         let (targets, certain): (&[Target], bool) = match outcome {
             Outcome::Resolved(t) => (std::slice::from_ref(t), true),
@@ -338,6 +361,12 @@ impl<'a> Finder<'a> {
                     // What is done with it is up to the program which is called.
                     _ if self.arguments.get(&Rc::as_ptr(node)).is_some_and(|a| a.1 == calls::RETURNED) => self.add(t, Access::Any, node, place.step),
                     _ => {
+                        if known && self.is_passed(node) {
+                            let from = self.found[t.program].len();
+                            self.add(t, Access::Any, node, place.step);
+                            self.found[t.program][from..].iter_mut().for_each(|u| u.in_out = true);
+                            continue;
+                        }
                         let access = if known { crate::prototypes::access(&self.model.programs[self.id], node, access(node)) } else { Access::Any };
                         if let Some(always) = place.varied.filter(|_| access == Access::Write) {
                             let from = self.found[t.program].len();
@@ -565,7 +594,8 @@ impl<'a> Finder<'a> {
             Some(cursor) => self.opened.get(&cursor).into_iter().flatten().map(|&s| Some(s)).collect(),
             None => vec![place.step],
         };
-        for n in embedded::names(exec, self.options.pro_cobol).iter().filter(|n| !n.is_procedure) {
+        let open_esql = self.options.open_esql || self.model.programs[self.id].settings.open_esql.is_some();
+        for n in embedded::names(exec, self.options.pro_cobol, open_esql).iter().filter(|n| !n.is_procedure) {
             let targets: Vec<Target> = match self.by_name.get(&(Rc::as_ptr(&n.node), n.name.clone().unwrap_or_else(|| name_of(&n.node)).as_str())) {
                 Some(Outcome::Resolved(t)) => vec![*t],
                 Some(Outcome::Ambiguous(all)) => all.clone(),
@@ -573,7 +603,9 @@ impl<'a> Finder<'a> {
             };
             for &t in &targets {
                 for &step in &steps {
+                    let from = self.found[t.program].len();
                     self.add(t, if targets.len() == 1 { n.access } else { Access::Any }, &n.node, step);
+                    self.found[t.program][from..].iter_mut().for_each(|u| u.in_out = n.in_out && targets.len() == 1);
                 }
             }
         }
@@ -613,7 +645,7 @@ impl<'a> Finder<'a> {
             _ => return,
         };
         let argument = self.arguments.get(&Rc::as_ptr(node)).copied().filter(|_| access == Access::Any && !implicit);
-        self.found[t.program].push(Use { item, access, node: node.clone(), program: self.id, step, implicit, may_keep: false, argument });
+        self.found[t.program].push(Use { item, access, node: node.clone(), program: self.id, step, implicit, may_keep: false, argument, in_out: false });
     }
 }
 
@@ -891,8 +923,7 @@ pub(crate) fn access(node: &Rc<Tree>) -> Access {
         // [MF] The item of INVOKE ... AS, which "setValue" sets (clintr0k).
         ("invokeStatement", _) if keyword_after(s, &path[1]).as_deref() == Some("AS") => Any,
         ("invokeStatement", _) => {
-            let words = keywords_before(s, &path[1]);
-            match words.split(' ').rev().find(|w| ["GIVING", "RETURNING", "VALUE", "CONTENT", "REFERENCE", "USING"].contains(w)) {
+            match invoke_phrase(s, &path[1]) {
                 Some("GIVING" | "RETURNING") => Write,
                 // By reference, unless it says something else.
                 Some("REFERENCE" | "USING") => Any,
@@ -908,6 +939,15 @@ pub(crate) fn access(node: &Rc<Tree>) -> Access {
         ("exitStatement" | "gobackStatement" | "stopStatement", _) => Read,
         _ => Any,
     }
+}
+
+/// The word which tells how INVOKE takes the operand `node`: the last of these before it.
+fn invoke_phrase(statement: &Rc<Tree>, node: &Rc<Tree>) -> Option<&'static str> {
+    const WORDS: [&str; 6] = ["GIVING", "RETURNING", "VALUE", "CONTENT", "REFERENCE", "USING"];
+    if keyword_after(statement, node).as_deref() == Some("AS") {
+        return None;
+    }
+    keywords_before(statement, node).split(' ').rev().find_map(|w| WORDS.into_iter().find(|k| *k == w))
 }
 
 /// Whether a name comes after LENGTH OF.
@@ -1293,7 +1333,7 @@ impl<'a> Judge<'a> {
                 }
             }
         }
-        let is_tested = uses.iter().any(|u| u.access == Access::Any && u.argument.is_none());
+        let is_tested = uses.iter().any(|u| u.access == Access::Any && u.argument.is_none() && !u.in_out);
         (effect, is_tested)
     }
 
@@ -1626,7 +1666,7 @@ fn says_part(node: &Rc<Tree>) -> bool {
 }
 
 /// Whether a step returns to the caller, if there is one.
-pub(crate) fn gives_back(step: &StepKind) -> bool {
+pub fn gives_back(step: &StepKind) -> bool {
     let StepKind::Statement(s) = step else { return matches!(step, StepKind::Finish) };
     let Some(kind) = s.children().into_iter().find(|c| c.is_node()) else { return false };
     kind.is_node_named("gobackStatement")
@@ -1967,7 +2007,7 @@ mod tests {
                     }
                 }
             }
-            let is_tested = uses.iter().any(|u| u.access == Access::Any && u.argument.is_none());
+            let is_tested = uses.iter().any(|u| u.access == Access::Any && u.argument.is_none() && !u.in_out);
             (effect, is_tested)
         }
     }

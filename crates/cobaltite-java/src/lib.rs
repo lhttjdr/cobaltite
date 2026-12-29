@@ -78,6 +78,9 @@ pub struct Options {
     /// translated as a program which is called, with its RETURN-CODE, and the unit test routines
     /// (GUID-D6AC86CD) are those of `Cobol`.
     pub unit_test: bool,
+    /// The programs need not be a whole run, as for `cobaltite check --for java`: what only the first program of a run
+    /// is refused for is not told.
+    pub is_part: bool,
     /// The source files, one for each model, as a run-time error tells them: where it happened
     /// is `<file>:<line>:<column>`, as with the interpreter.
     pub files: Vec<String>,
@@ -527,6 +530,10 @@ fn translate_into(models: &[&sem::Model], lowerings: Vec<Lowering>, options: Opt
     for (t, source) in translators.iter_mut().zip(sources) {
         t.source = source;
     }
+    // As the interpreter and the compiler refuse it.
+    if let Some(r) = translators[0].ir.returned_by_header().filter(|_| !options.is_part) {
+        return Err(translators[0].refused(&format!("{} gives back {r} with RETURNING, so it has to be called by another program", translators[0].ir.name)));
+    }
     // A Java class keeps what its fields point to from one call to the next.
     let unlinked = translators.iter().filter(|t| t.is_called() && t.ir.based.iter().any(|b| b.unlinked));
     let errors: Vec<Error> = unlinked.flat_map(|t| t.refused("not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE")).collect();
@@ -755,6 +762,8 @@ struct Translator<'a> {
     /// is altered: control which comes in from elsewhere renews it.
     segment_field: Option<String>,
     uses_return_code: bool,
+    /// A PERFORM can be active within itself, see `Cobol.nesting`.
+    nests: bool,
     /// The fields of the special registers of JSON and XML which are used, see `markup.rs`.
     markup_registers: BTreeSet<&'static str>,
     /// The local variables for the places without an item which a PERFORM of a parameterized
@@ -879,6 +888,7 @@ impl<'a> Translator<'a> {
             segment_field: None,
             // Who calls it looks at it.
             uses_return_code: world.uses_return_code && world.is_called(id),
+            nests: false,
             markup_registers: BTreeSet::new(),
             temporaries: HashMap::new(),
             keeps_given: false,

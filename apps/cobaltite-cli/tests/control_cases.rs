@@ -1,0 +1,194 @@
+//! Conditions, IF, EVALUATE, PERFORM, GO TO, ALTER and EXIT of Micro Focus: the rows of `design/cases/control-flow.tsv`, each a program
+//! in `control_cases.txt` with the pages it rests on. `run`, the compiled program and Java have to show the same, end with
+//! the same status, and tell the same where the program is refused.
+//!
+//! A case starts with `=== <id> <what it is> (<pages>)`. The line after it has the status (`stops`: refused, nothing is shown), the
+//! dialect, and for each of the three ways `yes`, `no` (that way refuses a valid program, or refuses for another reason than the
+//! row) or `wrong`. Both are known defects: the test fails if the case holds, and who corrects it writes `yes`. `--- told` is a
+//! part of the message, words which only the refusal of the row has.
+
+use std::collections::BTreeMap;
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Output, Stdio};
+
+mod native;
+mod parallel;
+
+const WAYS: [&str; 3] = ["run", "compiled", "java"];
+
+struct Case {
+    id: String,
+    title: String,
+    status: Option<i32>,
+    dialect: String,
+    marks: [String; 3],
+    source: String,
+    out: String,
+    told: Option<String>,
+}
+
+fn cases() -> Vec<Case> {
+    let text = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/control_cases.txt")).unwrap().replace("\r\n", "\n");
+    let mut all = Vec::new();
+    for case in text.split("=== ").skip(1) {
+        let (title, rest) = case.split_once('\n').unwrap();
+        let (facts, rest) = rest.split_once('\n').unwrap();
+        let facts: Vec<&str> = facts.strip_prefix("--- ").unwrap().split(' ').collect();
+        let fact = |name: &str| facts[facts.iter().position(|f| *f == name).unwrap_or_else(|| panic!("{title}: no {name}")) + 1].to_string();
+        let (source, rest) = rest.split_once("--- out\n").unwrap();
+        let (out, told) = rest.split_once("--- told\n").map_or((rest, None), |(out, told)| (out, Some(told.trim_end().to_string())));
+        all.push(Case {
+            id: title.split(' ').next().unwrap().to_string(),
+            title: title.to_string(),
+            status: fact("status").parse().ok(),
+            dialect: fact("dialect"),
+            marks: WAYS.map(fact),
+            source: source.to_string(),
+            out: out.trim_end_matches('\n').to_string(),
+            told,
+        });
+    }
+    all
+}
+
+fn shown(o: &Output) -> String {
+    // Java can end with a trace of thousands of lines.
+    let text = format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr));
+    format!("{:?}\n{}", o.status.code(), text.lines().take(30).collect::<Vec<_>>().join("\n"))
+}
+
+/// Whether the program did what the case has.
+fn fits(case: &Case, o: &Output) -> bool {
+    let is_status = match case.status {
+        Some(status) => o.status.code() == Some(status),
+        None => o.status.code().is_some_and(|c| c != 0),
+    };
+    let out = String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n");
+    is_status && out.trim_end_matches('\n') == case.out && case.told.as_ref().is_none_or(|t| String::from_utf8_lossy(&o.stderr).contains(t.as_str()))
+}
+
+/// What a way did: made nothing from the program, or this.
+enum Did {
+    Refused(Output),
+    Ran(Output),
+}
+
+/// The files of a folder which the runtime does not have already.
+fn javac(folder: &Path, runtime: Option<&Path>) -> Output {
+    let is_new = |n: &String| runtime.is_none_or(|r| fs::read(r.join(n)).ok() != fs::read(folder.join(n)).ok());
+    let is_runtime = |n: &str| ["Cobol", "Functions.java", "HexFloat.java", "Unspecified.java"].iter().any(|r| n.starts_with(r));
+    let files: Vec<String> = fs::read_dir(folder)
+        .unwrap()
+        .flatten()
+        .filter_map(|e| e.file_name().into_string().ok())
+        .filter(|n| n.ends_with(".java") && is_new(n) && (runtime.is_some() || is_runtime(n)))
+        .collect();
+    let mut c = Command::new("javac");
+    c.args(["-J-XX:TieredStopAtLevel=1", "-J-XX:+UseSerialGC", "-J-XX:-UsePerfData", "-encoding", "UTF-8", "-nowarn", "-d", "."]);
+    if let Some(runtime) = runtime {
+        c.arg("-cp").arg(runtime);
+    }
+    c.args(files).current_dir(folder).output().expect("javac has to be on the PATH")
+}
+
+#[test]
+fn control_cases() {
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("control-cases-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    let cases = cases();
+    let cobaltite = |command: &str, case: &Case, folder: &Path| {
+        let mut c = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
+        c.arg(command).args(["--format", "FREE", "--dialect"]).arg(&case.dialect).arg("../m.cbl").current_dir(folder).stdin(Stdio::null());
+        c
+    };
+    // The runtime of Java is compiled once, from the first case.
+    let runtime = work.join("runtime/j");
+    fs::create_dir_all(&runtime).unwrap();
+    let first = cases.iter().find(|c| c.marks[2] == "yes" && c.status == Some(0)).unwrap();
+    fs::write(work.join("runtime/m.cbl"), &first.source).unwrap();
+    for made in [cobaltite("java", first, &runtime).args(["-o", "."]).output().unwrap(), javac(&runtime, None)] {
+        assert!(made.status.success(), "{}", shown(&made));
+    }
+    let options = native::options();
+    if let Err(why) = options {
+        eprintln!("Skipped: compiled programs: {why}.");
+    }
+
+    let wrong: Vec<String> = parallel::each(&cases, || (), |_, case| {
+        let here = work.join(&case.id);
+        let [run, compiled, java] = ["r", "c", "j"].map(|f| here.join(f));
+        [&run, &compiled, &java].iter().for_each(|f| fs::create_dir_all(f).unwrap());
+        fs::write(here.join("m.cbl"), &case.source).unwrap();
+        let mut did = vec![Some(Did::Ran(cobaltite("run", case, &run).output().unwrap()))];
+        did.push(options.ok().map(|options| {
+            let made = cobaltite("compile", case, &compiled).args(options).args(["-o", "program"]).output().unwrap();
+            if !made.status.success() {
+                return Did::Refused(made);
+            }
+            Did::Ran(Command::new(compiled.join("program")).current_dir(&compiled).stdin(Stdio::null()).output().unwrap())
+        }));
+        let made = cobaltite("java", case, &java).args(["-o", "."]).output().unwrap();
+        did.push(Some(if !made.status.success() {
+            Did::Refused(made)
+        } else {
+            let made = javac(&java, Some(&runtime));
+            let classes = std::env::join_paths([java.as_path(), runtime.as_path()]).unwrap();
+            let start = || Command::new("java").args(["-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-XX:-UsePerfData", "-cp"]).arg(classes).arg("M").current_dir(&java).stdin(Stdio::null()).output().unwrap();
+            Did::Ran(if made.status.success() { start() } else { made })
+        }));
+        let mut wrong = Vec::new();
+        for ((way, mark), did) in WAYS.iter().zip(&case.marks).zip(did) {
+            let (found, o) = match did {
+                None => continue,
+                Some(Did::Ran(o)) => (if fits(case, &o) { "yes" } else { "wrong" }, o),
+                // `run` can stop only where it comes to the place, after what it showed; here nothing is executed at all.
+                Some(Did::Refused(o)) if case.status.is_none() => (if case.told.as_ref().is_none_or(|t| shown(&o).contains(t.as_str())) { "yes" } else { "no" }, o),
+                Some(Did::Refused(o)) => ("no", o),
+            };
+            if found != mark {
+                wrong.push(format!("{way} is {found}, and {mark} in the case: {}", shown(&o)));
+            }
+        }
+        (!wrong.is_empty()).then(|| format!("{}\nexpected: {}\n{}", case.title, case.out, wrong.join("\n")))
+    })
+    .into_iter()
+    .flatten()
+    .collect();
+    // Also after a failure: a compiled program for each case fills the disk.
+    fs::remove_dir_all(&work).unwrap();
+    assert!(wrong.is_empty(), "{} of {} cases differ:\n{}", wrong.len(), cases.len(), wrong.join("\n\n"));
+}
+
+/// Each row of the table has its program and each program its row, with the same marks; the state says what the marks say; and one
+/// program has one result.
+#[test]
+fn rows_and_programs() {
+    let table = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../design/cases/control-flow.tsv")).unwrap().replace("\r\n", "\n");
+    let mut rows: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for line in table.lines().skip(1) {
+        let cells: Vec<String> = line.split('\t').map(String::from).collect();
+        assert_eq!(cells.len(), 9, "{line}");
+        assert!(cells.iter().all(|c| !c.is_empty()), "{line}");
+        assert!(rows.insert(cells[0].clone(), cells).is_none(), "twice: {line}");
+    }
+    let mut programs = BTreeMap::new();
+    for case in cases() {
+        let row = rows.remove(&case.id).unwrap_or_else(|| panic!("{} has no row", case.id));
+        // In the table `yes` tells that a test runs it that way, also where the result is a known defect.
+        let ways = case.marks.clone().map(|m| if m == "wrong" { "yes".to_string() } else { m });
+        assert_eq!(row[4..7], ways, "{}", case.id);
+        assert!(case.marks.iter().all(|m| ["yes", "no", "wrong"].contains(&m.as_str())), "{}", case.id);
+        assert_eq!(row[7], "apps/cobaltite-cli/tests/control_cases.rs::control_cases", "{}", case.id);
+        assert!(case.title.ends_with(&format!("({})", row[3])), "{}: other pages", case.id);
+        let is_defect = case.marks.iter().any(|m| m != "yes");
+        assert!(["ok", "refused", "defect", "unsettled"].contains(&row[8].as_str()) && (row[8] == "defect") == is_defect, "{}: {}", case.id, row[8]);
+        assert!(case.status.is_some() || case.told.as_ref().is_some_and(|t| t.split_whitespace().count() > 1), "{}: a refusal needs words of its own message", case.id);
+        if let Some(other) = programs.insert(case.source, case.id.clone()) {
+            panic!("{other} and {} are one program", case.id);
+        }
+    }
+    // A program which needs more than its source has a test of its own.
+    rows.retain(|_, row| row[7].contains("control_cases.rs"));
+    assert!(rows.is_empty(), "rows without a program: {:?}", rows.keys());
+}

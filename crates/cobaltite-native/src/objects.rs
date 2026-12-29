@@ -1212,9 +1212,9 @@ impl library::Objects for Ctx {
         error
     }
 
-    /// That of the run unit, of its first program, as the characters of the run are, in the interpreter too.
+    /// That of the source file of the INVOKE, as in the interpreter.
     fn unspecified(&self) -> &cobaltite_rules::unspecified::Policy {
-        &self.meta.programs[0].unspecified
+        self.policy()
     }
 
     fn is_finalizing(&self, object: usize) -> bool {

@@ -699,6 +699,9 @@ mf	(none) rules.known.names.intrinsics.value	76fb1a541e8a26ee	-	-
 mf	(none) rules.known.names.keys-qualified-by-file.evidence	af02599116823642	-	-
 mf	(none) rules.known.names.keys-qualified-by-file.file	00a5895568b7e53c	-	-
 mf	(none) rules.known.names.keys-qualified-by-file.value	67c4a22e8d5df554	-	-
+mf	(none) rules.known.run.abbreviated-not.evidence	4c024a0bae0403fc	-	-
+mf	(none) rules.known.run.abbreviated-not.file	f8c74b0ca95fb734	-	-
+mf	(none) rules.known.run.abbreviated-not.value	cecdda69fd49afcc	-	-
 mf	(none) rules.known.run.accept.evidence	4c024a0bae0403fc	-	-
 mf	(none) rules.known.run.accept.file	f8c74b0ca95fb734	-	-
 mf	(none) rules.known.run.accept.value	9dadd7257977f9d2	-	-
@@ -843,6 +846,9 @@ mf	(none) rules.known.run.on-exception-after-display.value	98c5c595d7c13d28	-	-
 mf	(none) rules.known.run.ord-and-char.evidence	4c024a0bae0403fc	-	-
 mf	(none) rules.known.run.ord-and-char.file	f8c74b0ca95fb734	-	-
 mf	(none) rules.known.run.ord-and-char.value	9a6bbe22f47862e8	-	-
+mf	(none) rules.known.run.performs-left.evidence	4c024a0bae0403fc	-	-
+mf	(none) rules.known.run.performs-left.file	f8c74b0ca95fb734	-	-
+mf	(none) rules.known.run.performs-left.value	055843a708ef61f0	-	-
 mf	(none) rules.known.run.pointers.evidence	5b0df1ec014b5ca4	-	-
 mf	(none) rules.known.run.pointers.file	f8c74b0ca95fb734	-	-
 mf	(none) rules.known.run.pointers.value	0612ccea9fcf111c	-	-
@@ -873,6 +879,9 @@ mf	(none) rules.known.run.search-varying.value	c8e79a18bced5e9a	-	-
 mf	(none) rules.known.run.separate-signs-without-value.evidence	4c024a0bae0403fc	-	-
 mf	(none) rules.known.run.separate-signs-without-value.file	f8c74b0ca95fb734	-	-
 mf	(none) rules.known.run.separate-signs-without-value.value	82a88777548908e0	-	-
+mf	(none) rules.known.run.set-condition.evidence	4c024a0bae0403fc	-	-
+mf	(none) rules.known.run.set-condition.file	f8c74b0ca95fb734	-	-
+mf	(none) rules.known.run.set-condition.value	909661eb6e770792	-	-
 mf	(none) rules.known.run.size-error-binary.evidence	4c024a0bae0403fc	-	-
 mf	(none) rules.known.run.size-error-binary.file	f8c74b0ca95fb734	-	-
 mf	(none) rules.known.run.size-error-binary.value	4a48b9006f5301c4	-	-
@@ -1157,12 +1166,14 @@ mf	(none) rules.run.lines_of_micro_focus	b2f32228ac65b3f8	-	-
 mf	(none) rules.run.markup_is_gnucobol	7fe82d2660d282c8	-	-
 mf	(none) rules.run.max_digits	f24bc24185395766	-	-
 mf	(none) rules.run.missing_for_update	71ff9795afc467e0	-	-
+mf	(none) rules.run.negates_relations	b2f32228ac65b3f8	-	-
 mf	(none) rules.run.not_alone_size_errors	9563ac3bb58a0dac	-	-
 mf	(none) rules.run.numbers_by_collation	b2f32228ac65b3f8	-	-
 mf	(none) rules.run.numval_f_signs_after	7fe82d2660d282c8	-	-
 mf	(none) rules.run.objects	5c459ab8b17e8f70	-	-
 mf	(none) rules.run.only_moves_fill_groups	7fe82d2660d282c8	-	-
 mf	(none) rules.run.pages_have_whole_lines	7fe82d2660d282c8	-	-
+mf	(none) rules.run.performs_stay	b2f32228ac65b3f8	-	-
 mf	(none) rules.run.pointers	5c459ab8b17e8f70	-	-
 mf	(none) rules.run.precision	9281738f297398dc	-	-
 mf	(none) rules.run.program_names	570c06fa0ad9f5a4	-	-
@@ -1180,6 +1191,7 @@ mf	(none) rules.run.returns_after_end	7fe82d2660d282c8	-	-
 mf	(none) rules.run.same_area	1b6113b0cdbba9c4	-	-
 mf	(none) rules.run.screens	5c459ab8b17e8f70	-	-
 mf	(none) rules.run.separate_signs_are_zero	7fe82d2660d282c8	-	-
+mf	(none) rules.run.sets_like_value	b2f32228ac65b3f8	-	-
 mf	(none) rules.run.sets_varying_to_index	7fe82d2660d282c8	-	-
 mf	(none) rules.run.shares_sort_return	af02599116823642	-	-
 mf	(none) rules.run.shown	5c459ab8b17e8f70	-	-
@@ -3662,8 +3674,8 @@ mf	OLDINDEX	25fc651249546da5	517b568230b392b5	16858c01a7061d05
 mf	OLDINDEX"1"	e3bfb0c12ef46c7f	c2fec8c99265cd25	753bb348512ec325
 mf	OLDINDEX"256"	4392055bd534fb2f	a3514f22f2a4ce65	569823ad00b22f25
 mf	OLDINDEX"X"	3174a3a3bc09b105	19ef3dea067d729d	e7592a011d80bba5
-mf	OLDNEXTSENTENCE	c7b02aea28e31dad	ae54925f0a8b57b5	71ebd3493a283c25
-mf	OLDNEXTSENTENCE NOOLDNEXTSENTENCE	18313817c7dce8e5	b081060096526095	06ed48e65e37ec25
+mf	OLDNEXTSENTENCE	4dca261396654e45	ae54925f0a8b57b5	71ebd3493a283c25
+mf	OLDNEXTSENTENCE NOOLDNEXTSENTENCE	94411afe7066919d	b081060096526095	06ed48e65e37ec25
 mf	OLDNEXTSENTENCE"1"	613dbad3d008ee71	c72efa01a2019dc5	f1ba06f252956925
 mf	OLDNEXTSENTENCE"256"	93962cba72854d55	f4b92037a33b79b5	097e1ccde34f3425
 mf	OLDNEXTSENTENCE"X"	d1fe0fed5309075d	23d8f14f56857a05	1cfd9cf75949c925
@@ -5684,6 +5696,9 @@ ibm	(none) rules.known.names.length.value	fd6c719246987fb5	-	-
 ibm	(none) rules.known.names.rename-records.evidence	9c4837a4e989bbb5	-	-
 ibm	(none) rules.known.names.rename-records.file	49a32a070e220bed	-	-
 ibm	(none) rules.known.names.rename-records.value	535ff73aa41408ad	-	-
+ibm	(none) rules.known.run.abbreviated-not.evidence	b223499543dc03b5	-	-
+ibm	(none) rules.known.run.abbreviated-not.file	7faa22d3e8191f2d	-	-
+ibm	(none) rules.known.run.abbreviated-not.value	75c9872a689377a5	-	-
 ibm	(none) rules.known.run.accept.evidence	b223499543dc03b5	-	-
 ibm	(none) rules.known.run.accept.file	7faa22d3e8191f2d	-	-
 ibm	(none) rules.known.run.accept.value	f42bd0f26f920dbd	-	-
@@ -5834,6 +5849,9 @@ ibm	(none) rules.known.run.on-exception-after-display.value	29826bf044094505	-	-
 ibm	(none) rules.known.run.ord-and-char.evidence	b223499543dc03b5	-	-
 ibm	(none) rules.known.run.ord-and-char.file	7faa22d3e8191f2d	-	-
 ibm	(none) rules.known.run.ord-and-char.value	c93741c878cf0975	-	-
+ibm	(none) rules.known.run.performs-left.evidence	b18f9bf8edf63ea5	-	-
+ibm	(none) rules.known.run.performs-left.file	7faa22d3e8191f2d	-	-
+ibm	(none) rules.known.run.performs-left.value	f2c27f7b479f564d	-	-
 ibm	(none) rules.known.run.pointers.evidence	b223499543dc03b5	-	-
 ibm	(none) rules.known.run.pointers.file	7faa22d3e8191f2d	-	-
 ibm	(none) rules.known.run.pointers.value	b40e84495ecd2d85	-	-
@@ -5864,6 +5882,9 @@ ibm	(none) rules.known.run.search-varying.value	15452fdf936b2f6d	-	-
 ibm	(none) rules.known.run.separate-signs-without-value.evidence	9c4837a4e989bbb5	-	-
 ibm	(none) rules.known.run.separate-signs-without-value.file	7faa22d3e8191f2d	-	-
 ibm	(none) rules.known.run.separate-signs-without-value.value	f77a8a595639b8cd	-	-
+ibm	(none) rules.known.run.set-condition.evidence	b223499543dc03b5	-	-
+ibm	(none) rules.known.run.set-condition.file	7faa22d3e8191f2d	-	-
+ibm	(none) rules.known.run.set-condition.value	395f8d5424567445	-	-
 ibm	(none) rules.known.run.size-error-binary.evidence	b223499543dc03b5	-	-
 ibm	(none) rules.known.run.size-error-binary.file	7faa22d3e8191f2d	-	-
 ibm	(none) rules.known.run.size-error-binary.value	e7432132476684a5	-	-
@@ -6118,12 +6139,14 @@ ibm	(none) rules.run.lines_of_micro_focus	c6abd1d5ee5a6e75	-	-
 ibm	(none) rules.run.markup_is_gnucobol	c6abd1d5ee5a6e75	-	-
 ibm	(none) rules.run.max_digits	6a0f5f0c468e2d35	-	-
 ibm	(none) rules.run.missing_for_update	91125394593a38dd	-	-
+ibm	(none) rules.run.negates_relations	1b619d6bb5fd4a6d	-	-
 ibm	(none) rules.run.not_alone_size_errors	c85d542ccc677845	-	-
 ibm	(none) rules.run.numbers_by_collation	1b619d6bb5fd4a6d	-	-
 ibm	(none) rules.run.numval_f_signs_after	c6abd1d5ee5a6e75	-	-
 ibm	(none) rules.run.objects	b0974da9e5dd904d	-	-
 ibm	(none) rules.run.only_moves_fill_groups	c6abd1d5ee5a6e75	-	-
 ibm	(none) rules.run.pages_have_whole_lines	c6abd1d5ee5a6e75	-	-
+ibm	(none) rules.run.performs_stay	c6abd1d5ee5a6e75	-	-
 ibm	(none) rules.run.pointers	cc9c41a6b8387945	-	-
 ibm	(none) rules.run.precision	cb00ef273dc897fd	-	-
 ibm	(none) rules.run.program_names	73b43141484f0f05	-	-
@@ -6141,6 +6164,7 @@ ibm	(none) rules.run.returns_after_end	c6abd1d5ee5a6e75	-	-
 ibm	(none) rules.run.same_area	71eb7e6e6468b715	-	-
 ibm	(none) rules.run.screens	63ac4cd9719d7a6d	-	-
 ibm	(none) rules.run.separate_signs_are_zero	c6abd1d5ee5a6e75	-	-
+ibm	(none) rules.run.sets_like_value	1b619d6bb5fd4a6d	-	-
 ibm	(none) rules.run.sets_varying_to_index	c6abd1d5ee5a6e75	-	-
 ibm	(none) rules.run.shares_sort_return	1b619d6bb5fd4a6d	-	-
 ibm	(none) rules.run.shown	a284ba3920bf3e1d	-	-
@@ -8448,6 +8472,9 @@ gc	(none) rules.known.names.rename-records.value	c4523b2b22ce1985	-	-
 gc	(none) rules.known.names.warn-after-constant-conditions.evidence	70751e5e44b458e0	-	-
 gc	(none) rules.known.names.warn-after-constant-conditions.file	ec1a0089c5d50eff	-	-
 gc	(none) rules.known.names.warn-after-constant-conditions.value	c4523b2b22ce1985	-	-
+gc	(none) rules.known.run.abbreviated-not.evidence	70751e5e44b458e0	-	-
+gc	(none) rules.known.run.abbreviated-not.file	0af894c3679013af	-	-
+gc	(none) rules.known.run.abbreviated-not.value	2ede8129314fd6c4	-	-
 gc	(none) rules.known.run.accept.evidence	70751e5e44b458e0	-	-
 gc	(none) rules.known.run.accept.file	0af894c3679013af	-	-
 gc	(none) rules.known.run.accept.value	5552a512dfd7dd85	-	-
@@ -8598,6 +8625,9 @@ gc	(none) rules.known.run.on-exception-after-display.value	c55f6306a30d961f	-	-
 gc	(none) rules.known.run.ord-and-char.evidence	70751e5e44b458e0	-	-
 gc	(none) rules.known.run.ord-and-char.file	0af894c3679013af	-	-
 gc	(none) rules.known.run.ord-and-char.value	3127e3fe4591421e	-	-
+gc	(none) rules.known.run.performs-left.evidence	3d9319811ad57ac8	-	-
+gc	(none) rules.known.run.performs-left.file	0af894c3679013af	-	-
+gc	(none) rules.known.run.performs-left.value	c1921234f553125a	-	-
 gc	(none) rules.known.run.pointers.evidence	70751e5e44b458e0	-	-
 gc	(none) rules.known.run.pointers.file	0af894c3679013af	-	-
 gc	(none) rules.known.run.pointers.value	3d1fbfb748cc3166	-	-
@@ -8628,6 +8658,9 @@ gc	(none) rules.known.run.search-varying.value	1d7e386b0ce9e4a4	-	-
 gc	(none) rules.known.run.separate-signs-without-value.evidence	70751e5e44b458e0	-	-
 gc	(none) rules.known.run.separate-signs-without-value.file	0af894c3679013af	-	-
 gc	(none) rules.known.run.separate-signs-without-value.value	c196f8869a5ab333	-	-
+gc	(none) rules.known.run.set-condition.evidence	70751e5e44b458e0	-	-
+gc	(none) rules.known.run.set-condition.file	0af894c3679013af	-	-
+gc	(none) rules.known.run.set-condition.value	5588c74498534635	-	-
 gc	(none) rules.known.run.size-error-binary.evidence	70751e5e44b458e0	-	-
 gc	(none) rules.known.run.size-error-binary.file	0af894c3679013af	-	-
 gc	(none) rules.known.run.size-error-binary.value	2b5ae7c635c72817	-	-
@@ -8906,12 +8939,14 @@ gc	(none) rules.run.lines_of_micro_focus	9697c4fe52570ad1	-	-
 gc	(none) rules.run.markup_is_gnucobol	1c838d37962d7bc8	-	-
 gc	(none) rules.run.max_digits	933f67a83f49b14b	-	-
 gc	(none) rules.run.missing_for_update	32a6b63b49222484	-	-
+gc	(none) rules.run.negates_relations	9697c4fe52570ad1	-	-
 gc	(none) rules.run.not_alone_size_errors	92d565326c82a021	-	-
 gc	(none) rules.run.numbers_by_collation	9697c4fe52570ad1	-	-
 gc	(none) rules.run.numval_f_signs_after	1c838d37962d7bc8	-	-
 gc	(none) rules.run.objects	838ebca25ce7defa	-	-
 gc	(none) rules.run.only_moves_fill_groups	1c838d37962d7bc8	-	-
 gc	(none) rules.run.pages_have_whole_lines	1c838d37962d7bc8	-	-
+gc	(none) rules.run.performs_stay	9697c4fe52570ad1	-	-
 gc	(none) rules.run.pointers	e2fd15258594951b	-	-
 gc	(none) rules.run.precision	583abef6de321bd9	-	-
 gc	(none) rules.run.program_names	1316d3855bb7035e	-	-
@@ -8929,6 +8964,7 @@ gc	(none) rules.run.returns_after_end	1c838d37962d7bc8	-	-
 gc	(none) rules.run.same_area	9927b5eb1adf432e	-	-
 gc	(none) rules.run.screens	e2fd15258594951b	-	-
 gc	(none) rules.run.separate_signs_are_zero	1c838d37962d7bc8	-	-
+gc	(none) rules.run.sets_like_value	9697c4fe52570ad1	-	-
 gc	(none) rules.run.sets_varying_to_index	1c838d37962d7bc8	-	-
 gc	(none) rules.run.shares_sort_return	9697c4fe52570ad1	-	-
 gc	(none) rules.run.shown	2b5e63b1586baaec	-	-
@@ -10107,6 +10143,9 @@ iso	(none) rules.known.names.rename-records.value	608d4deb9710f091	-	-
 iso	(none) rules.known.names.warn-after-constant-conditions.evidence	102045d8126d6ff5	-	-
 iso	(none) rules.known.names.warn-after-constant-conditions.file	c719dfed25fbed49	-	-
 iso	(none) rules.known.names.warn-after-constant-conditions.value	0cf4637a7d4ac8fd	-	-
+iso	(none) rules.known.run.abbreviated-not.evidence	102045d8126d6ff5	-	-
+iso	(none) rules.known.run.abbreviated-not.file	9ba8210ec4f562f1	-	-
+iso	(none) rules.known.run.abbreviated-not.value	a458c9551c57f2a5	-	-
 iso	(none) rules.known.run.accept.evidence	47a84aa10136c641	-	-
 iso	(none) rules.known.run.accept.file	46ac724f2072994d	-	-
 iso	(none) rules.known.run.accept.value	628b674817f54845	-	-
@@ -10257,6 +10296,9 @@ iso	(none) rules.known.run.on-exception-after-display.value	00f8d0bf741f9b69	-	-
 iso	(none) rules.known.run.ord-and-char.evidence	47a84aa10136c641	-	-
 iso	(none) rules.known.run.ord-and-char.file	46ac724f2072994d	-	-
 iso	(none) rules.known.run.ord-and-char.value	40dbaa0b72c115d5	-	-
+iso	(none) rules.known.run.performs-left.evidence	102045d8126d6ff5	-	-
+iso	(none) rules.known.run.performs-left.file	9ba8210ec4f562f1	-	-
+iso	(none) rules.known.run.performs-left.value	1c6a60d69bbf76c5	-	-
 iso	(none) rules.known.run.pointers.evidence	102045d8126d6ff5	-	-
 iso	(none) rules.known.run.pointers.file	9ba8210ec4f562f1	-	-
 iso	(none) rules.known.run.pointers.value	cd4725df44d2baa9	-	-
@@ -10287,6 +10329,9 @@ iso	(none) rules.known.run.search-varying.value	7d4b0cd0e8f91475	-	-
 iso	(none) rules.known.run.separate-signs-without-value.evidence	102045d8126d6ff5	-	-
 iso	(none) rules.known.run.separate-signs-without-value.file	9ba8210ec4f562f1	-	-
 iso	(none) rules.known.run.separate-signs-without-value.value	8b47889f52b42aa9	-	-
+iso	(none) rules.known.run.set-condition.evidence	102045d8126d6ff5	-	-
+iso	(none) rules.known.run.set-condition.file	9ba8210ec4f562f1	-	-
+iso	(none) rules.known.run.set-condition.value	470bd780e65d82bd	-	-
 iso	(none) rules.known.run.size-error-binary.evidence	47a84aa10136c641	-	-
 iso	(none) rules.known.run.size-error-binary.file	46ac724f2072994d	-	-
 iso	(none) rules.known.run.size-error-binary.value	5d0ebfde2b31b661	-	-
@@ -10565,12 +10610,14 @@ iso	(none) rules.run.lines_of_micro_focus	b2ca184bc4398399	-	-
 iso	(none) rules.run.markup_is_gnucobol	0072fde69a35dad5	-	-
 iso	(none) rules.run.max_digits	734c3ec080c45ff5	-	-
 iso	(none) rules.run.missing_for_update	2b02287f9bc17809	-	-
+iso	(none) rules.run.negates_relations	b2ca184bc4398399	-	-
 iso	(none) rules.run.not_alone_size_errors	e9274e3b9bce6685	-	-
 iso	(none) rules.run.numbers_by_collation	0072fde69a35dad5	-	-
 iso	(none) rules.run.numval_f_signs_after	b2ca184bc4398399	-	-
 iso	(none) rules.run.objects	24c921276df37751	-	-
 iso	(none) rules.run.only_moves_fill_groups	b2ca184bc4398399	-	-
 iso	(none) rules.run.pages_have_whole_lines	b2ca184bc4398399	-	-
+iso	(none) rules.run.performs_stay	b2ca184bc4398399	-	-
 iso	(none) rules.run.pointers	fcea6c2738c99901	-	-
 iso	(none) rules.run.precision	2cfe9bff96d7fe25	-	-
 iso	(none) rules.run.program_names	c78724c3f70ee5d5	-	-
@@ -10588,6 +10635,7 @@ iso	(none) rules.run.returns_after_end	b2ca184bc4398399	-	-
 iso	(none) rules.run.same_area	df8ac2cbebd15aa1	-	-
 iso	(none) rules.run.screens	24c921276df37751	-	-
 iso	(none) rules.run.separate_signs_are_zero	0072fde69a35dad5	-	-
+iso	(none) rules.run.sets_like_value	b2ca184bc4398399	-	-
 iso	(none) rules.run.sets_varying_to_index	b2ca184bc4398399	-	-
 iso	(none) rules.run.shares_sort_return	b2ca184bc4398399	-	-
 iso	(none) rules.run.shown	79f7860510378625	-	-

@@ -287,6 +287,8 @@ impl<'a> Translator<'a> {
                     self.method.line("CobolFile.freeAllRecords();");
                 }
             }
+            // [MF] OLDNEXTSENTENCE: it does what CONTINUE does (HRCDRHCDIR4Q).
+            "nextSentenceStatement" if self.program.old_next_sentences.contains(&(Rc::as_ptr(&s) as usize)) => {}
             "nextSentenceStatement" => {
                 self.method.skips_sentence = true;
                 self.method.line("break sentence;");
@@ -650,6 +652,7 @@ impl<'a> Translator<'a> {
         let (ir, area) = match t.area {
             Area::Outer(_) => (self.world.all[self.world.owner(self.id, t.area)].1, Area::Own),
             Area::OuterParameter(_, n) => (self.world.all[self.world.owner(self.id, t.area)].1, Area::Parameter(n)),
+            Area::OuterBased(_, n) => (self.world.all[self.world.owner(self.id, t.area)].1, Area::Based(n)),
             _ => (self.ir, t.area),
         };
         let mut found = ir.data.iter().filter_map(|d| {
@@ -1871,7 +1874,9 @@ impl<'a> Translator<'a> {
         let at = self.method.lines.len();
         let unit = self.method.unit;
         let is_again = self.reached_from(s, unit).contains(&unit);
-        if is_again && s.has_child("procedureName") {
+        let stays = self.ir.rules.performs_stay;
+        self.nests |= is_again && stays;
+        if is_again && !stays && s.has_child("procedureName") {
             self.note(crate::AGAIN.into());
         }
         let Some(phrase) = phrase else {
@@ -1890,9 +1895,10 @@ impl<'a> Translator<'a> {
                 };
                 let count = literal(value);
                 // In COBOL the loop has one counter, also if it is executed
-                // again before it has ended.
+                // again before it has ended; with Micro Focus the number is
+                // that of each execution (HRLHLHPDFB01).
                 let rounds = self.is_hexadecimal(value, &[]);
-                let header = if is_again {
+                let header = if is_again && !stays {
                     let n = self.number(value)?.with_scale(0, rounds);
                     let (kind, code) = times(n);
                     let name = self.fields.top.add("remaining");
@@ -2044,7 +2050,9 @@ impl<'a> Translator<'a> {
             return self.no("PERFORM VARYING with an item which a shorter record can leave undefined");
         }
         let until = self.condition(v)?;
-        let is_local = v.child_named("identifier").is_some_and(|i| {
+        // Not an element of a table whose subscript is one.
+        let is_variable = !self.path(target)?.contains(['.', '[']);
+        let is_local = is_variable && v.child_named("identifier").is_some_and(|i| {
             self.defined_in(&i).iter().any(|d| self.fields.locals.contains(d))
         });
         let assigned = self.assignment(target, from, false)?;

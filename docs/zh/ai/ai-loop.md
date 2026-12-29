@@ -23,7 +23,7 @@ AI 开发 COBOL 时把 `cobaltite` 当作反馈：改代码，然后读 `check -
 写出变化单元的增量上层图（改一个程序写 1/24 个单元，改一个 copybook 写 7 个，删除或新增程序各写 2 个）。编译后的程序计数
 （含决策）与解释器完全一致。图中 DataItem 的 `offset` 和 `length` 在每个阶段的每一项都与 `cobaltite layout` 一致；批处理在
 Java 中运行的 JaCoCo 报告经 `coverage jacoco` 映射后，所列的每条语句、过程、分支与 `run --coverage` 的计数一致（生成的项目中
-268 条语句、11 个过程、55 个分支，无一不同）。图是格式 9：每个阶段 `analyze --level control` 都是全量图去掉 REACHES 边
+268 条语句、11 个过程、55 个分支，无一不同）。图按格式 9 计数：每个阶段 `analyze --level control` 都是全量图去掉 REACHES 边
 （3499 行减到 3013 行，即 486 条 REACHES），`--level summary` 都是全量图裁到接口和骨架（234 行），SQL005 的字面量
 `EXECUTE IMMEDIATE` 有到 `table:AUDIT_LOG` 和 `column:AUDIT_LOG.SEQ_NO` 的 WRITES、READS 边。每个阶段 `analyze --program <名字>` 都写出一个程序单元的
 完整图——该单元的行、它用到的共享顶点和单元内做出的连接——与全量图中该单元的部分一致，不含其它单元的内容。`check`、`lint`、
@@ -88,7 +88,7 @@ copybook 目录，并关闭两条 `[lint]` 规则（隐式作用域结束的风�
    去掉 `[files]` 的输入描述（`COBALTITE_INPUT`）和 Micro Focus 读取的文件环境变量 `dd_ORDERIN`、`dd_REPORTOUT` 在 Java 中
    运行；然后 `org.jacoco.cli report` 和 `cobaltite coverage jacoco <report.xml> <dir> -o <file> --project . <这 21 个程序>`，
    把映射计数与同一程序、同一输入的 `run --coverage` 比较
-9. `cobaltite analyze --project . -o <dir>`（格式 9：`graph.ndjson.gz`，单元文件 `units/<unit>.cgu.gz`）；有上一阶段时再运行
+9. `cobaltite analyze --project . -o <dir>`（`graph.ndjson.gz`，单元文件 `units/<unit>.cgu.gz`）；有上一阶段时再运行
    `analyze --base <上一阶段>/manifest.json --apply-sql`，写出 `upsert.jsonl.gz`、`delete.jsonl` 和 `apply.sql`
 10. `cobaltite analyze --project . --level control` 和 `--level summary`，与全量图逐行比较：control 是全量图去掉到达定义（REACHES；自格式 12 起还有 Definitions 顶点和 DEFINES_INTO），
     summary 是全量图只留程序、例程、copybook、文件、文件描述、表、列、段、节以及 CALL 和 EXEC CICS 语句，连同 CONTAINS、
@@ -256,7 +256,7 @@ MC/DC 向量）、11 个过程。546 个位置全有 `file`、`line`、`column`�
 
 ### 图与 ArcadeDB
 
-生成项目的 `analyze` 写格式 9：24 个二进制单元 `units/<unit>.cgu.gz`，以及 3499 行的 gzip 文件 `graph.ndjson.gz`（manifest 指明）。顶点：24 个 Program、1 个 Routine
+生成项目的 `analyze`（按格式 9 计数）写出：24 个二进制单元 `units/<unit>.cgu.gz`，以及 3499 行的 gzip 文件 `graph.ndjson.gz`（manifest 指明）。顶点：24 个 Program、1 个 Routine
 （`routine:MFU_ASSERT_FAIL_Z`，`kind: "unit-test"`）、10 个 Copybook（`copy/` 的 9 个和 `<builtin>/mfunit/mfunit.cpy`，
 `builtin: true`）、11 个 Paragraph、385 个 Statement、158 个 BasicBlock、448 个 DataItem、2 个 FileDescription、2 个 File、
 5 个 Table、13 个 Column；边：396 条 CONTAINS、28 条 COPIES、158 条 HAS_BLOCK、174 条 FLOWS_TO、5 条 PERFORMS、197 条
@@ -357,7 +357,7 @@ AI 跑全部测试时，要给每个套各自调用的程序。
 | 一个套件的 `test --json` | 0.39 | | | |
 | 32 个代理同时各 `check` 一个程序（最慢者） | | 1.36 | 2.29 | 5.75 |
 
-- 构建语法在每个进程里要 0.31 s 和 68 MB。测量时 `check` 和 `lint` 带 `--project` 会构建两次（第 2 项之后只构建一次）：一次在 `cmd_semantic` 中为命令行选项构建，另一次在 `reading::Reading` 的每个线程创建的 `Session::default()` 中。这就是前两行之间的 0.34 s，约占 3,000 行程序一次检查的三分之一，也是 64 个线程检查 64 个程序时的 4.5 GB。
+- 每个进程都要链接内置语法；语法的文本在构建 Cobaltite 时解析（[performance.md](../execution/performance.md)）。上面的时间来自每个进程都解析这些文本的构建，要 0.31 s 和 68 MB，`check` 和 `lint` 带 `--project` 时还要做两次：这就是前两行之间的 0.34 s，约占 3,000 行程序一次检查的三分之一，也是 64 个线程检查 64 个程序时的 4.5 GB。
 - 带 `--for` 的四行，括号里是用时为相同文件的普通 `check --json --project .` 的几倍。两者轮流测量，当时机器上还有其他构建和测试，所以倍数比秒数更有意义。
 - 无论检查一个程序还是整个项目，`--for run` 的用时最多约为普通 check 的 2.5 倍，三个命令一起最多约 3.3 倍。文件和普通 check 一样在多个线程上读取，所有命令只读一次；分析和降级也在这些线程上进行，为 `run` 和 `compile` 做一次，为 `java` 做一次。每次修改之后都可以这样检查整个项目。
 - `analyze --base` 已经只重算改过的单元；它的开销就是那个单元的图。
@@ -368,9 +368,8 @@ AI 跑全部测试时，要给每个套各自调用的程序。
 
 1. 已完成（2026-12-22）：图的 REACHES。它的计算不再随程序大小的立方增长，格式 12 把每组到达的写只写一次，而不是每对写和读一条边：8 个 10,000 行程序的 `analyze` 用 4.1 s 和 1.8 GB，原来是 10.0 s 和 5.1 GB；2 个 30,000 行程序用 14.0 s 和 1.5 GB，原来是 42.2 s 和 10.2 GB（[performance.md](../execution/performance.md#格式-12-的大小与时间2026-12-22)）。
 2. 已完成（2026-12-22）：`check` 和 `lint` 带 `--project` 时，所有线程共用一套只构建一次的语法：检查一个 3,000 行的程序用 0.74 s 和 80 MB，原来是 1.09 s 和 92 MB；64 个线程检查 64 个程序用 1.3 GB，原来是 4.5 GB（[performance.md](../execution/performance.md#check-和-lint-只构建一次语法2026-12-22)）。
-3. 然后，对命令闭环来说是每个进程构建语法的 0.31 s；像语言服务器那样的常驻进程不付这笔开销。
-4. 如果在第 1 条之后语义模型仍慢于解析，再只重做改动的部分。
-5. 暂不做红绿树：它能缩短的那部分解析在 3,000 行时占一轮的 12%，10,000 行时不到 2%，且在各种大小下都少于模型。完成第 1 和第 4 条后用 `measure.py` 再测。
+3. 如果在第 1 条之后语义模型仍慢于解析，再只重做改动的部分。
+4. 暂不做红绿树：它能缩短的那部分解析在 3,000 行时占一轮的 12%，10,000 行时不到 2%，且在各种大小下都少于模型。完成第 1 和第 3 条后用 `measure.py` 再测。
 
 ## 测试里的程序（2026-12-23）
 

@@ -364,7 +364,8 @@ from. See [docs/using/rule-files.md](docs/using/rule-files.md) for a file of you
 ## Grammars
 
 The grammars are `.kg` files, which come from Koopa, in
-[crates/cobaltite-grammars/kg](crates/cobaltite-grammars/kg). They are read at run time:
+[crates/cobaltite-grammars/kg](crates/cobaltite-grammars/kg). The built-in ones are
+prepared when Cobaltite is built; files of your own are read at run time:
 to change them, copy the folder and pass it with `--grammars <folder>`, or set
 it as the grammar folder in the application. No compilation is needed. To add a
 statement or change a rule, a small file which extends the built-in ones is enough, see
@@ -457,6 +458,10 @@ COBALTITE_GOLDEN=full cargo test --release     # the whole COBOL 85 test suite
 The programs of that suite are also executed, and the results of their tests
 compared with tables: see [nist.rs](apps/cobaltite-cli/tests/nist.rs), and
 [the results and the tests which fail](docs/dialects/compatibility/README.md#the-cobol-85-test-suite).
+
+Programs of the tests also run in each of the three ways (`run`, `compile`, `java`), and
+what can be seen is compared: see [three_ways.rs](apps/cobaltite-cli/tests/three_ways.rs) and
+[its design](design/three-ways.md).
 
 Many tests compare results with the Java version, and need its sources: in a
 folder `koopa` next to this one, or in the folder `KOOPA_JAVA` names. Where

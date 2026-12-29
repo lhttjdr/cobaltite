@@ -68,8 +68,10 @@ not supported: RC after GIVING as the status of the run, as it is not COMP-5 (UC
 
 | Release | Size of the item |
 | --- | --- |
-| Visual COBOL 3.0 and later | that of `RETURN-CODE`, which the directive `RTNCODE-SIZE` gives: 2, 4 (the default) or 8 bytes. The dialects of IBM set 2, and `P64` sets 8 |
+| Visual COBOL 3.0 and later | that of `RETURN-CODE`, which the directive `RTNCODE-SIZE` gives: 2, 4 (the default with `NOP64`) or 8 bytes. The dialects of IBM set 2, and `P64` sets 8 |
 | before 3.0, Server Express, Net Express | 4 bytes, whatever `RTNCODE-SIZE` says; with addresses of 8 bytes (`P64`) also 8 |
+
+**On 64-bit UNIX `P64` is the default of Micro Focus, so the size there is 8 bytes** ([evidence](../evidence/micro-focus.md#mf-p64-default)). Not yet: Cobaltite takes 4 bytes unless `P64` is given. For such programs set `platform = "unix"` in a [rule file](copybooks.md#set-the-platform), and `directives = ['P64']` under `[source]` in `cobaltite.toml`.
 
 ```cobol
       $SET RTNCODE-SIZE"2"

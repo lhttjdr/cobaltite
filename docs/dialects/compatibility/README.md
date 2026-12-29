@@ -615,7 +615,9 @@ rule which was measured with them is one of `GC+IBM` or `GC+MF`, and no evidence
 take 8 bytes (HRCDRHCDIR92; HRLHLHCLANU945 of 8.0 to 11.0), `OBJECT REFERENCE` and `INDEX` stay 4 (HRLHLHPDF40Q).
 `P64` sets `RTNCODE-SIZE"8"`, a `RETURN-CODE` of 8 bytes: from level 20 on on UNIX alone (HRCDRHCDIR5S), so
 programs run with `platform = "unix"` in the rules and get layouts only on Windows or without `platform`; at levels
-16 to 19 on any platform; up to level 15 they get layouts only. Tests: `micro_focus_64_bits` in
+16 to 19 on any platform; up to level 15 they get layouts only. On 64-bit UNIX `P64` is the default
+([evidence](../../evidence/micro-focus.md#mf-p64-default)). Not yet: Cobaltite takes 4 bytes there too unless
+`directives = ['P64']` is set with `platform = "unix"` ([how](option-effects.md)). Tests: `micro_focus_64_bits` in
 `crates/cobaltite-semantics/tests/model.rs` and `micro_focus_run_time_directives` in
 `crates/cobaltite-rules/src/options.rs`.
 
@@ -838,6 +840,24 @@ An `ELSE` or `WHEN OTHER` of Micro Focus without statements is taken as `CONTINU
 - "THEN may be used instead of THAN" (HRLHLHPDF60A of Enterprise Developer 2.3 Update 2 and 11.0).
 - The compiler names it in message COBCH0676, "THEN used instead of THAN" (HRERRHSERRHC of 2.3 and 11.0); `FLAG` reports it, see [options.md](options.md#more-on-flag-of-micro-focus).
 
+### PERFORM, abbreviated conditions and SET TO TRUE of Micro Focus
+
+Three rules differ from those of other compilers.
+
+- Each `PERFORM` stays active until control reaches the end of its range as the innermost one (HRLHLHPDFB01).
+  - A procedure can perform itself, directly or through others. `TIMES` has a count of its own for each `PERFORM`.
+  - A `GO TO` out of the range leaves the `PERFORM` active, also when it is executed again. If control comes to that end later, it goes back behind the first one, and the end of an outer `PERFORM` is not recognised until then.
+  - 10,000,000 active ones end the run with the text of the error 154. The manuals give no number for machine code. In Java their number depends on the stack, which has 512 MB: when it is full, the run ends with a text for the same error.
+- `NOT` in an abbreviated condition is part of the operator only before `GREATER`, `>`, `LESS`, `<`, `EQUAL` and `=`. Before others, such as `>=` and `<>`, it negates that one relation, and the next object takes over the operator without it (HRLHLHPDF60Q): `A = 9 OR NOT >= 5 OR 3` is `A = 9 OR NOT (A >= 5) OR A >= 3`. The same for IBM; for RM/COBOL and GnuCOBOL it is part of each operator.
+- `SET` condition-name `TO TRUE` places the literal by the rules of `VALUE` (HRLHLHPDFC03, HRLHLHPDF40R): from the left in a `JUSTIFIED` item, and unedited in an edited item, unless it is a numeric literal. The same for IBM and RM/COBOL; GnuCOBOL moves it.
+  - Refused by default: the numeric literal 0 for an item with `BLANK WHEN ZERO` ([UDT061](../../unspecified-behaviour.md#registered-points)).
+
+Not yet:
+
+- Refused by `run`, `compile` and `java`, though the pages allow it: `NUMERIC` of a binary item (HRLHLHPDF60H), `SET` condition-name `TO FALSE` (HRLHLHPDFC03), and a class or sign without its operand after `WHEN` of `EVALUATE`, such as `WHEN NUMERIC` (HRLHLHPDF903).
+- Refused by `java` alone: `EXIT SECTION` where more of the section follows (HRLHLHPDF907), `GO TO` without a name which no `ALTER` changed (HRLHLHPDF909), and `PERFORM-TYPE` other than `"MF"` (HRCDRHCDIR53).
+- Executed, though HRLHLHPDF60H does not allow it: `NUMERIC` of an alphabetic item, and a class-name with a numeric item.
+
 ### TYPEDEF at level 77 of Micro Focus
 
 `TYPEDEF` on an elementary item of level 77 is taken in every version of Micro Focus, as at level 01, by `check`, `run` and Java; at levels 02 to 49 it is refused (`check.types.typedef-level`).
@@ -999,14 +1019,14 @@ For Micro Focus these are also:
 | | State |
 | --- | --- |
 | `MOVE`, `INITIALIZE`, `SET`, arithmetic with `ROUNDED` and `ON SIZE ERROR` | ◐ exponents only as integer literals from 1 to 100, for IBM also from -100 to -1, and any in floating point. For GnuCOBOL any exponent, for Micro Focus any integer. For Micro Focus a size error without `ON SIZE ERROR` whose value is undefined ends the program, as in `run` ([semantic-rules.md](../../execution/semantic-rules.md#micro-focus)) |
-| `IF`, `EVALUATE`, `PERFORM`, `GO TO`, `EXIT`, `STOP RUN`, `STOP` with a literal, `DISPLAY`, `SEARCH` | ✔ `STOP` with a literal as SC27-8713-03, p. 457 has it; refused in a run which uses the screen |
+| `IF`, `EVALUATE`, `PERFORM`, `GO TO`, `EXIT`, `STOP RUN`, `STOP` with a literal, `DISPLAY`, `SEARCH` | ◐ for Micro Focus not yet some forms of `EXIT SECTION`, `GO TO` and `WHEN` ([list](#perform-abbreviated-conditions-and-set-to-true-of-micro-focus)). `STOP` with a literal as SC27-8713-03, p. 457 has it; refused in a run which uses the screen |
 | `PROGRAM COLLATING SEQUENCE`, `COLLATING SEQUENCE` of `SORT` and `MERGE` | ✔ for comparisons of characters, keys, `MAX`, `MIN`, `ORD-MAX`, `ORD-MIN`, and `ORD` and `CHAR` where the rules of the dialect say so |
 | `DISPLAY`, `COMP`, `COMP-3`, `COMP-5` and edited items, tables, pictures with `P`; `COMP-6` (two digits in each byte, no sign) and items with a digit in each byte (`COMP-2` with `COMP2"DECIMAL"`) | ✔ not `ROUNDED` into an edited item with `P`; not `COMP` with `COMP"UNPACKED"`, also a digit in each byte, whose programs are refused when translated (zms1742952256573) |
 | `COMP-1`, `COMP-2` | ◐ for IBM, also with floating-point literals, no division in fixed point together with a function in floating point and `ON SIZE ERROR`; with `ARITH(EXTEND)` only where it computes as `ARITH(COMPAT)` (SC27-8714-03, p. 800) |
 | `REDEFINES`, `RENAMES`, `IS NUMERIC` | ✔ |
 | Data without a `VALUE` | ✔ starts with the bytes it has with `cobaltite run`, such as `LOW-VALUES` for IBM. A `DISPLAY` or `COMP-3` number whose bytes are not a number is in a `Cobol.Area` only where it may be used before it is set |
 | Groups used as a whole | ✔ numbers keep the characters which are put into their group, as with `cobaltite run`. Not yet for a record which a nested program reads, and for groups which `CALL` sets: there spaces in a number become zeros, and anything else which is not a number ends the program |
-| `CALL`, `CANCEL`, `LINKAGE SECTION`, `LOCAL-STORAGE SECTION` | ◐ for the programs given together. A program which is recursive (`RECURSIVE`, for Micro Focus also a `LOCAL-STORAGE SECTION`) can be called again before it came back, also through others, also with programs in it, parameterized sections and `DECLARE`, but not one which uses pointers or has parameters `BY REFERENCE` of sections, as the interpreter refuses that; others are refused if they can be. The run ends with the exit status of `cobaltite run`: that of the program with `STOP RUN`, or what a called program gave back. `RETURN-CODE` gets what `GOBACK GIVING` or `EXIT PROGRAM GIVING` gives to a `CALL` without `GIVING` as a `MOVE` (Micro Focus) |
+| `CALL`, `CANCEL`, `LINKAGE SECTION`, `LOCAL-STORAGE SECTION` | ◐ for the programs given together, the calling one first: a first program with `RETURNING` in its header is refused, as by `cobaltite run` ([what to do](../../using/calls.md#a-program-with-returning-which-was-given-first)). A program which is recursive (`RECURSIVE`, for Micro Focus also a `LOCAL-STORAGE SECTION`) can be called again before it came back, also through others, also with programs in it, parameterized sections and `DECLARE`, but not one which uses pointers or has parameters `BY REFERENCE` of sections, as the interpreter refuses that; others are refused if they can be. The run ends with the exit status of `cobaltite run`: that of the program with `STOP RUN`, or what a called program gave back. `RETURN-CODE` gets what `GOBACK GIVING` or `EXIT PROGRAM GIVING` gives to a `CALL` without `GIVING` as a `MOVE` (Micro Focus) |
 | Pointers, `ADDRESS OF`, `SET ADDRESS OF` | ◐ a pointer is a number, the address which `cobaltite run` gives, so the same addresses are shown ²⁸ |
 | `BY VALUE`, `RETURNING` | ◐ items need the same description as the parameters. For GnuCOBOL not `RETURNING` with an item. `OMITTED` ✘, and the conditions `IS OMITTED` (HRLHLHPDF60L) and `IS INSTANCE OF` (HRLHLHPDF60M), which `run` executes, are refused with their pages |
 | `ENTRY` of Micro Focus | ◐ as `cobaltite run` has it ([mfunit.md](../../execution/mfunit.md#entry)), also with `CALL` of a name in an item; a `CANCEL` makes a new object, whose entry points wait for the next `CALL` of the program. Refused besides: `ENTRY` in a block of statements in another statement, as in an `IF` without its end, which HRLHLHPDF902 does not allow when translating to JVM COBOL; `NEXT SENTENCE` before an `ENTRY` of the same sentence; a `CALL` of an entry point of a program which can be running then, or which has items after `USING` in its header |
@@ -1035,7 +1055,7 @@ For Micro Focus these are also:
 | `EXTERNAL` data and files | ✔ all programs share them, as with `cobaltite run`. A program which describes an `EXTERNAL` record longer than a program before it fails when it is first called, also if it does not use the record. An `EXTERNAL` file has to have the same description, `FILE STATUS` or not, and `ADVANCING` or not in all programs which are translated together |
 | `JSON GENERATE`, `JSON PARSE`, `XML GENERATE` | ✔ as with `cobaltite run`: the same text, `COUNT`, `JSON-CODE`, `JSON-STATUS`, `XML-CODE` and exceptions, for IBM, GnuCOBOL and Micro Focus, and refused with the same text where it refuses; not with items whose place or length depends on an `OCCURS DEPENDING ON` which is not at the end, nor with a part of a group whose length depends on an item |
 | `XML PARSE` | ✘ |
-| `STRING`, `UNSTRING`, `INSPECT`, `ACCEPT` | ◐ for IBM `ACCEPT` not with more than 80 characters, except `FROM CONSOLE`; not `STRING` into a number of USAGE DISPLAY, which ISO, IBM and GnuCOBOL allow and `cobaltite run` executes |
+| `STRING`, `UNSTRING`, `INSPECT`, `ACCEPT` | ◐ for IBM `ACCEPT` not with more than 80 characters, except `FROM CONSOLE`; not `STRING` into a number of USAGE DISPLAY, which ISO, IBM and GnuCOBOL allow and `cobaltite run` executes; not yet `ACCEPT ... FROM ENVIRONMENT` (HRLHLHPDF801) |
 | `ABS`, `BIT-OF`, `BIT-TO-CHAR`, `BYTE-LENGTH`, `CHAR`, `CONCATENATE`, `CURRENT-DATE`, `DATE-OF-INTEGER`, `DATE-TO-YYYYMMDD`, `DAY-OF-INTEGER`, `DAY-TO-YYYYDDD`, `FACTORIAL`, `FRACTION-PART`, `HEX-OF`, `HEX-TO-CHAR`, `INTEGER`, `INTEGER-OF-DATE`, `INTEGER-OF-DAY`, `INTEGER-PART`, `LENGTH`, `LOWER-CASE`, `MAX`, `MIN`, `MOD`, `NUMVAL`, `NUMVAL-C`, `ORD`, `ORD-MAX`, `ORD-MIN`, `RANGE`, `REM`, `REVERSE`, `SECONDS-PAST-MIDNIGHT`, `SIGN`, `SUBSTITUTE`, `SUBSTITUTE-CASE`, `SUM`, `TEST-DATE-YYYYMMDD`, `TEST-DAY-YYYYDDD`, `TRIM`, `UPPER-CASE`, `YEAR-TO-YYYY` | ◐ `ORD` only of a single character, no reference modification of the result of `TRIM` and `SUBSTITUTE`, and not with national characters or the subscript `ALL` for those of characters |
 | `ACOS`, `ANNUITY`, `ASIN`, `ATAN`, `COS`, `EXP`, `EXP10`, `LOG`, `LOG10`, `MEAN`, `MEDIAN`, `MIDRANGE`, `PI`, `PRESENT-VALUE`, `SIN`, `SQRT`, `STANDARD-DEVIATION`, `TAN`, `VARIANCE`, `RANDOM`, `NUMVAL-F` | ◐ only for IBM and GnuCOBOL |
 | The subscript `ALL` | ✔ in `SUM`, `MAX`, `MIN`, `RANGE`, `ORD-MAX`, `ORD-MIN`, `MEAN`, `MEDIAN`, `MIDRANGE`, `VARIANCE` and `STANDARD-DEVIATION`, and for GnuCOBOL also in `PRESENT-VALUE`, for IBM also in floating point and with arguments which are computed |
@@ -1059,7 +1079,8 @@ For Micro Focus these are also:
 - Storage which is gone after `CANCEL`, or for `LOCAL-STORAGE` after the call, ends the program where its address
   is used, as in the interpreter.
 - Refused: a record where a pointer says passed on to a parameter whose address is used, as Java does not know
-  which storage it is in, and the address of a program in another one.
+  which storage it is in, the address of a program in another one, and `SET ADDRESS OF` a `GLOBAL` item of the
+  `LINKAGE SECTION` of a program around this one (HRLHLHPDF40A).
 
 ²⁹ Classes of Micro Focus in Java:
 
@@ -1076,8 +1097,8 @@ For Micro Focus these are also:
 - `ON EXCEPTION` of `INVOKE` is not in the format of Micro Focus, and the IR refuses it.
 
 Two things are not defined in COBOL, and can differ from `cobaltite run`: what is in
-an item without `VALUE`, and a `PERFORM` which is executed again before it has
-come back. A note tells of the second.
+an item without `VALUE`, and, for dialects other than Micro Focus, a `PERFORM` which is
+executed again before it has come back. A note tells of the second.
 
 ## Compiling programs
 
@@ -1088,7 +1109,7 @@ position.
 | | State |
 | --- | --- |
 | `MOVE`, `INITIALIZE`, arithmetic and `COMPUTE`, with `ROUNDED` and `ON SIZE ERROR` | ✔ by the rules of every dialect which `run` has |
-| `IF`, `EVALUATE`, `PERFORM` in all its forms, `GO TO`, `GO TO … DEPENDING ON`, `ALTER`, `EXIT`, `STOP RUN`, `GOBACK` | ✔ |
+| `IF`, `EVALUATE`, `PERFORM` in all its forms, `GO TO`, `GO TO … DEPENDING ON`, `ALTER`, `EXIT`, `STOP RUN`, `GOBACK` | ◐ for Micro Focus not yet a class or sign alone after `WHEN` ([list](#perform-abbreviated-conditions-and-set-to-true-of-micro-focus)) |
 | Tables, `OCCURS DEPENDING ON`, reference modification, edited items, `COMP`, `COMP-3`, `COMP-5`, `COMP-1`, `COMP-2` | ✔ |
 | `DISPLAY`, `ACCEPT` from the standard input, of the date, the day and the time | ✔ |
 | `ACCEPT` and `DISPLAY` on the screen, the `SCREEN SECTION`, `CALL X"AF"` | ✔ on the terminal, or with the `keys` of a description of the input |

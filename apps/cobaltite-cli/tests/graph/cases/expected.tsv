@@ -5,6 +5,7 @@
 # flow S>...    all edges of the control flow out of S, with their case
 # rw S=...      all READS and WRITES of S
 # unknown ...   what the statements of the program tell as not known
+# told X=...    what the item X, or the program X, tells as not known
 # A line with `defect` is what the manual says and the graph does not have yet. One that holds fails the test: it is `ok` then.
 # The host variables on READS and WRITES of an SQL statement (`host`, `from`, `into`) are compared with its line `uses`.
 ok	DFL001	uses 1=r:A
@@ -34,7 +35,7 @@ defect	DFL010	reach 7:G1<5
 defect	DFL010	reach 8:G<5,6
 ok	DFL011	reach 1:B<2
 ok	DFL011	reach 1:C<3
-defect	DFL011	reach 1:A<
+ok	DFL011	reach 1:A<
 ok	DFL012	uses 1=iw:RA iw:RB
 ok	DFL012	reach 2:RB<1
 defect	DFL012	reach 4:RB2<3
@@ -46,8 +47,8 @@ ok	DFL014	reach 3:A<P1.2
 ok	DFL014	reach 3:B<P2.3
 ok	DFL014	reach P1.4:SR<P1.3
 ok	DFL014	reach P2.4:SK<P2.2,P1.3
-defect	DFL015	reach M1.3:GA<M1.1,N1.2
-defect	DFL015	reach N1.1:GA<M1.1
+ok	DFL015	reach M1.3:GA<N1.2
+ok	DFL015	reach N1.1:GA<M1.1
 ok	DFL016	reach 2:RB<1
 ok	DFL017	uses 2=iw:RA w:X
 ok	DFL017	reach 4:X<1,2
@@ -98,17 +99,17 @@ ok	DFL038	uses 1=u:I r:A r:B r:C
 ok	DFL038	reach 2:I<1
 ok	DFL039	uses 1=u:I r:A r:B r:C
 ok	DFL039	reach 1:B<P1.1
-defect	DFL040	uses 1=w:HV-SAL r:HV-ENO w:HN r:HI
+ok	DFL040	uses 1=w:HV-SAL r:HV-ENO w:HN r:HI
 ok	DFL040	rw 1=R:EMP R:EMP.SAL R:EMP.EMPNO
-defect	DFL041	uses 1=u:HV-ENO u:HV-NAME
-defect	DFL042	uses 1=u:HV-ENO u:HV-NAME u:HI
-defect	DFL043	reach 3:HV-SAL<1,2
-defect	DFL044	reach 2:HV-ENO<1
-defect	DFL045	reach 2:HV-ENO<1
+ok	DFL041	uses 1=u:HV-ENO u:HV-NAME
+ok	DFL042	uses 1=u:HV-ENO u:HV-NAME u:HI
+ok	DFL043	reach 3:HV-SAL<1,2
+ok	DFL044	reach 2:HV-ENO<1
+ok	DFL045	reach 2:HV-ENO<1
 ok	DFL046	reach 2:HN<1
-defect	DFL046	reach 3:HN<1,2
-defect	DFL047	uses 1=w:HV-ENO r:HV-NAME
-defect	DFL047	rw 1=W:EMP W:EMP.ENAME R:EMP R:EMP.EMPNO
+ok	DFL046	reach 3:HN<1,2
+ok	DFL047	uses 1=w:HV-ENO r:HV-NAME
+ok	DFL047	rw 1=W:EMP W:EMP.ENAME R:EMP R:EMP.EMPNO
 ok	DFL048	uses 1=r:X r:Y r:A
 defect	DFL048	uses 2=r:Y r:A w:B
 defect	DFL049	reach P8.1:A<2
@@ -144,12 +145,12 @@ ok	DFL069	reach 2:RN<1
 defect	DFL069	reach 4:GB<3
 ok	DFL069	reach 4:GC<3
 defect	DFL069	reach 5:GA<
-defect	DFL070	reach 3:X<2
+ok	DFL070	reach 3:X<2
 defect	DFL071	reach 1:N<
 ok	DFL071	reach 3:N<2
 ok	DFL072	reach 3:X<1,2
 defect	DFL072	reach 4:X<1
-defect	DFL073	reach 4:A<1
+ok	DFL073	reach 4:A<1
 ok	DFL074	reach 3:C1<1
 defect	DFL074	reach 4:C2<2
 ok	DFL074	reach 5:CG<1,2
@@ -157,7 +158,7 @@ defect	DFL075	reach 2:A<1
 defect	DFL075	reach 5:A<1
 defect	DFL075	reach 5:B<3
 defect	DFL075	reach 5:C<4
-defect	DFL076	uses 1=r:OB u:A r:B w:C
+ok	DFL076	uses 1=r:OB u:A r:B u:C
 defect	DFL077	reach 2:A<P1.3
 ok	DFL077	flow P3.1>1[loop]
 ok	DFL078	uses 1=w:VC
@@ -166,7 +167,7 @@ ok	DFL079	uses 1=w:HV-NAME
 ok	DFL079	uses 2=w:HV-NAME
 ok	DFL080	uses 3=r:HN w:AENO
 ok	DFL081	uses 1=w:HN
-defect	DFL082	unknown
+ok	DFL082	unknown
 ok	DFL083	uses P1.1=r:HV-ENO
 ok	DFL083	reach P1.1:HV-ENO<P2.2
 ok	DFL084	uses 1=w:X r:G w:A
@@ -479,7 +480,7 @@ ok	DFL256	reach 2:HR-NAME<1
 ok	DFL257	reach 4:A<2,P9.1
 ok	DFL258	uses 3=r:CV w:HV-NAME
 ok	DFL258	rw 2=R:EMP R:EMP.ENAME
-defect	DFL261	reach M1.3:EX1<M1.1,S1.1
+ok	DFL261	reach M1.3:EX1<S1.1
 ok	DFL262	uses 2=iw:RA
 ok	DFL262	reach 4:RA<2
 ok	DFL262	reach 1:A<3
@@ -578,7 +579,7 @@ ok	DFL287	reach P1.1:SW<P2.2
 ok	DFL287	reach P2.3:SW<P2.2
 ok	DFL287	reach P2.4:RA<P2.1
 ok	DFL287	flow P2.1>P2.2[at-end] P2.3[next]
-defect	DFL288	reach M1.2:RA<S1.1
+ok	DFL288	reach M1.2:RA<S1.1
 defect	DFL289	reach DP.1:FS<N1.1
 ok	DFL290	reach DP.1:FS<M1.1
 ok	DFL290	reach M1.2:FS<M1.1
@@ -611,8 +612,8 @@ ok	DFL299	reach 3:K2<1,2
 ok	DFL299	reach 3:K1<2
 ok	DFL300	reach 3:I<2
 ok	DFL300	reach 5:I<4
-defect	DFL300	reach 2:I<2
-defect	DFL300	reach 4:I<4
+ok	DFL300	reach 2:I<2
+ok	DFL300	reach 4:I<4
 ok	DFL325	uses 3=ia:RK
 ok	DFL325	uses 4=ia:RL
 ok	DFL325	uses 5=ir:RK
@@ -628,6 +629,90 @@ ok	DFL329	reach D1.1:B<M1.1
 ok	DFL330	unknown 1:file
 ok	DFL330	rw 1=
 ok	DFL331	reach 2:I<1,3
+ok	DFL332	uses 1=r:HV-ENO
+ok	DFL333	uses 1=w:AENO r:HI r:HN
+ok	DFL334	uses 1=w:HV-NAME
+ok	DFL335	uses 1=r:HV-SAL r:HV-ENO w:HV-NAME
+ok	DFL336	uses 1=r:X r:HV-ENO r:HI w:HN u:HV-SAL
+ok	DFL337	uses 1=w:HN u:HV-ENO
+ok	DFL338	uses 1=u:HV-ENO r:HI
+ok	DFL339	uses 1=r:HV-ENO u:HV-NAME w:HN w:HI
+ok	DFL340	reach 3:HN<1,2
+ok	DFL341	uses 1=u:CV
+ok	DFL342	uses 1=r:A w:B u:C r:D w:E r:I
+ok	DFL343	uses 1=w:N r:A
+ok	DFL344	uses 1=w:N r:A w:B
+ok	DFL345	reach 3:B<1,2
+ok	DFL346	uses 1=u:A r:B
+ok	DFL346	reach 2:A<1
+ok	DFL347	reach M1.3:GA<M1.1
+ok	DFL347	reach M1.6:GA<M1.4
+ok	DFL347	reach N1.1:GA<M1.1,M1.4
+ok	DFL348	reach M1.3:GA<M1.1,N1.2
+ok	DFL349	reach M1.4:GA<M1.1,N1.1
+ok	DFL350	reach M1.3:GA<M1.1
+ok	DFL351	reach M1.3:GA<N2.1
+ok	DFL352	reach M1.3:EX1<M1.1,S1.2
+ok	DFL352	reach S1.1:EB<M1.1
+ok	DFL353	reach M1.3:P1<S1.1
+ok	DFL354	reach N1.3:GA<K1.1
+ok	DFL355	reach N1.1:GA<N1.2
+ok	DFL356	reach M1.3:GA<
+ok	DFL357	unknown M1.2:not-found
+ok	DFL357	told EX1=external
+ok	DFL357	reach M1.3:EX1<M1.1
+ok	DFL358	reach 3:A<1
+ok	DFL358	reach 3:C<2
+ok	DFL358	reach 4:A<1,3
+ok	DFL358	reach 5:C<2,3
+ok	DFL359	uses 1=r:OB u:T1 r:I a:LK
+ok	DFL360	uses 1=w:HV-SAL r:HI r:HV-ENO
+ok	DFL360	rw 1=W:EMP W:EMP.SAL R:EMP R:EMP.SAL R:EMP.EMPNO
+ok	DFL360	uses 2=w:HV-NAME r:HV-ENO
+ok	DFL360	rw 2=W:EMP R:EMP R:EMP.ENAME R:EMP.EMPNO
+ok	DFL360	unknown
+ok	DFL361	uses 1=w:HV-ENO r:HV-NAME
+ok	DFL361	rw 1=W:EMP W:EMP.EMPNO R:EMP R:EMP.EMPNO R:DEPT R:DEPT.DEPTNO R:DEPT.DNAME
+ok	DFL361	unknown
+ok	DFL362	reach 4:X<3
+ok	DFL362	unknown
+ok	DFL363	reach 3:LK<1
+ok	DFL364	reach 4:LK2<3
+ok	DFL365	reach 3:LK<
+ok	DFL365	reach 4:X<
+ok	DFL366	reach 4:LK<
+ok	DFL366	reach 5:X<2
+ok	DFL366	reach 6:Y<
+ok	DFL367	reach 3:G1<
+ok	DFL367	reach 4:G2<2
+ok	DFL368	unknown 1:address
+ok	DFL368	reach 3:LK<2
+ok	DFL369	reach 5:G2<4
+ok	DFL369	unknown
+ok	DFL370	unknown 1:not-found,address
+ok	DFL371	reach 1:N<1
+ok	DFL371	reach 2:N<1
+ok	DFL372	reach 1:N<
+ok	DFL372	reach 2:N<1
+ok	DFL373	reach 4:N<
+ok	DFL374	reach 4:A<6
+ok	DFL375	reach N1.1:INN/N<
+ok	DFL375	told DFL375/INN=
+ok	DFL376	reach N1.1:INN/N<N1.1
+ok	DFL377	reach N1.1:INN/N<N1.1
+ok	DFL377	reach K1.1:NEW/DEEP/K<
+ok	DFL378	reach M1.4:GA<N1.1
+ok	DFL379	reach 1:N<
+ok	DFL379	told DFL379=next-call
+ok	DFL380	reach 3:J<3
+ok	DFL380	reach 4:J<3
+ok	DFL380	reach 5:J<3
+ok	DFL381	reach 3:A<1
+ok	DFL381	reach 3:C<2,P1.2
+ok	DFL381	reach 3:I<3
+ok	DFL382	reach 2:I<2
+ok	DFL382	reach 3:I<2
+ok	DFL382	reach 4:I<2
 ok	DFL301	flow P2.1>2[return] P2.1[return]
 ok	DFL301	reach 2:A<P1.1
 ok	DFL302	flow P3.1>2[return] P2.1[next] P3.1[return]
@@ -688,3 +773,46 @@ ok	DFL323	flow P3.1>3[return] P3.1[return]
 ok	DFL323	reach 3:A<P1.1,P3.1
 ok	DFL324	flow P2.1>2[return] P2.1[return]
 ok	DFL324	reach 2:A<P2.1
+ok	DFL383	reach M1.4:A<
+ok	DFL384	reach M1.4:A<P1.1
+ok	DFL385	reach N1.1:INN/N<
+ok	DFL385	told DFL385/INN=next-call
+ok	DFL386	reach 1:E1<
+ok	DFL386	told EX1=external
+ok	DFL386	told E1=
+ok	DFL386	told A=
+ok	DFL387	reach 3:R1<2
+ok	DFL387	told R1=external
+ok	DFL388	reach 7:LK<4
+ok	DFL388	unknown 3:address 5:address 6:address
+ok	DFL389	unknown 2:address 4:address
+ok	DFL390	reach 5:X<4
+ok	DFL390	unknown 3:address
+ok	DFL391	reach 4:X<3
+ok	DFL391	unknown
+ok	DFL392	reach 4:X<3
+ok	DFL392	unknown
+ok	DFL393	reach M1.4:LK<M1.3
+ok	DFL393	reach M1.5:X<M1.3
+ok	DFL393	unknown
+ok	DFL394	reach M1.4:LK<
+ok	DFL394	reach M1.5:X<M1.3
+ok	DFL394	unknown
+ok	DFL395	reach E1.2:F<M1.1
+ok	DFL396	reach M1.1:F<
+ok	DFL396	reach E1.2:F<M1.2
+ok	DFL397	reach 1:EX1<1
+ok	DFL397	told EX1=external
+ok	DFL398	reach 2:N<2
+ok	DFL398	told DFL398=
+ok	DFL399	reach 1:N<
+ok	DFL399	told DFL399=next-call
+ok	DFL400	reach M1.5:N<M1.2,M1.6
+ok	DFL400	reach M1.7:N<M1.6
+ok	DFL401	reach 3:N<1
+ok	DFL401	unknown 2:not-found
+ok	DFL401	told DFL401=next-call
+ok	DFL402	unknown M1.1:alias
+ok	DFL403	reach show().1:OBJECT/show()/EX1<
+ok	DFL403	told OBJECT/show()/EX1=external
+ok	DFL403	told OBJECT/show()/A=

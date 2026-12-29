@@ -460,7 +460,7 @@ GnuCOBOL 是自由软件，可以与之比较，也可以使用其选项 `-std=i
 | `SYNCHRONIZED` | ✔ | ✔ ²¹ | ✔ | ✘ ²² | ✔ |
 | `USAGE BIT` | – | ◐ ²³ | ✔ | ✔ | ✔ |
 
-²⁰ 使用 `$SET P64` 或 `--directives P64` 时：`POINTER`、`PROCEDURE-POINTER` 和 `PROGRAM-POINTER` 占 8 字节（HRCDRHCDIR92；8.0 至 11.0 的 HRLHLHCLANU945），`OBJECT REFERENCE` 和 `INDEX` 仍为 4 字节（HRLHLHPDF40Q）。`P64` 设定 `RTNCODE-SIZE"8"`，即 8 字节的 `RETURN-CODE`：从级别 20 起只在 UNIX 上（HRCDRHCDIR5S），所以规则中有 `platform = "unix"` 时程序可以运行，在 Windows 上或没有 `platform` 时只有布局；级别 16 至 19 在任何平台上；级别 15 及以下只有布局。测试：`crates/cobaltite-semantics/tests/model.rs` 中的 `micro_focus_64_bits` 和 `crates/cobaltite-rules/src/options.rs` 中的 `micro_focus_run_time_directives`。
+²⁰ 使用 `$SET P64` 或 `--directives P64` 时：`POINTER`、`PROCEDURE-POINTER` 和 `PROGRAM-POINTER` 占 8 字节（HRCDRHCDIR92；8.0 至 11.0 的 HRLHLHCLANU945），`OBJECT REFERENCE` 和 `INDEX` 仍为 4 字节（HRLHLHPDF40Q）。`P64` 设定 `RTNCODE-SIZE"8"`，即 8 字节的 `RETURN-CODE`：从级别 20 起只在 UNIX 上（HRCDRHCDIR5S），所以规则中有 `platform = "unix"` 时程序可以运行，在 Windows 上或没有 `platform` 时只有布局；级别 16 至 19 在任何平台上；级别 15 及以下只有布局。在 64 位 UNIX 上默认的是 `P64`（[证据](../../../evidence/micro-focus.md#mf-p64-default)）。尚未实现：除非同时设置 `directives = ['P64']` 和 `platform = "unix"`，Cobaltite 在那里也按 4 字节计算（[设置方法](option-effects.md)）。测试：`crates/cobaltite-semantics/tests/model.rs` 中的 `micro_focus_64_bits` 和 `crates/cobaltite-rules/src/options.rs` 中的 `micro_focus_run_time_directives`。
 
 ²¹ 默认（`NOIBMCOMP`）时该子句仅起说明作用（HRLHLHPDF40N）；使用 `IBMCOMP` 时，`COMP` 和 `COMP-5` 按其大小对齐。页面没有给出填充的（`IBMCOMP` 下的指针、`INDEX`、`COMP-1`、`COMP-2`；`MFSYNC`；`ACUSYNC`）为不确定，没有偏移。详情：[compatibility-notes.md](../compatibility-notes/README.md#note-21)。
 
@@ -638,6 +638,24 @@ Micro Focus 中没有语句的 `ELSE` 或 `WHEN OTHER` 当作 `CONTINUE`，位�
 - “THEN may be used instead of THAN”（Enterprise Developer 2.3 Update 2 和 11.0 的 HRLHLHPDF60A）。
 - 编译器以消息 COBCH0676“THEN used instead of THAN”指出它（2.3 和 11.0 的 HRERRHSERRHC）；`FLAG` 报告它，见 [options.md](options.md)。
 
+### Micro Focus 的 PERFORM、缩写条件和 SET TO TRUE
+
+有三条规则与其他编译器不同。
+
+- 每个 `PERFORM` 都保持活动，直到控制作为最内层的一个到达其范围的末尾（HRLHLHPDFB01）。
+  - 过程可以直接或通过其他过程执行自身。`TIMES` 对每次 `PERFORM` 有自己的计数。
+  - 用 `GO TO` 离开范围后，该 `PERFORM` 仍然活动，再次执行它时也一样。控制以后到达那个末尾时，会回到第一个之后；在此之前，外层 `PERFORM` 的末尾不被识别。
+  - 活动的达到 10,000,000 个时，运行以错误 154 的文字结束。手册没有给出机器代码的数目。在 Java 中数目取决于栈的大小（512 MB）：栈满时，运行以同一错误的文字结束。
+- 缩写条件中的 `NOT` 只在 `GREATER`、`>`、`LESS`、`<`、`EQUAL` 和 `=` 之前是运算符的一部分。在其他运算符（如 `>=` 和 `<>`）之前，它只否定那一个关系，下一个宾语沿用不带它的运算符（HRLHLHPDF60Q）：`A = 9 OR NOT >= 5 OR 3` 即 `A = 9 OR NOT (A >= 5) OR A >= 3`。IBM 也是如此；对 RM/COBOL 和 GnuCOBOL，它是每个运算符的一部分。
+- `SET` 条件名 `TO TRUE` 按 `VALUE` 的规则放置字面量（HRLHLHPDFC03、HRLHLHPDF40R）：在 `JUSTIFIED` 项中从左边开始，在编辑项中不编辑，数字字面量除外。IBM 和 RM/COBOL 也是如此；GnuCOBOL 传送它。
+  - 默认拒绝：对带 `BLANK WHEN ZERO` 的项使用数字字面量 0（[UDT061](../../unspecified-behaviour.md#已登记的点)）。
+
+尚未实现：
+
+- 页面允许，但 `run`、`compile` 和 `java` 都拒绝：二进制项的 `NUMERIC`（HRLHLHPDF60H），`SET` 条件名 `TO FALSE`（HRLHLHPDFC03），以及 `EVALUATE` 的 `WHEN` 之后没有操作数的类或符号，如 `WHEN NUMERIC`（HRLHLHPDF903）。
+- 只有 `java` 拒绝：其后还有本节其他内容的 `EXIT SECTION`（HRLHLHPDF907），没有被 `ALTER` 改过、不带名称的 `GO TO`（HRLHLHPDF909），以及 `"MF"` 以外的 `PERFORM-TYPE`（HRCDRHCDIR53）。
+- HRLHLHPDF60H 不允许，但会执行：字母项的 `NUMERIC`，以及对数字项使用类名。
+
 ### Micro Focus 中 77 级的 TYPEDEF
 
 在 Micro Focus 的所有版本中，77 级基本项上的 `TYPEDEF` 与 01 级一样被 `check`、`run` 和 Java 接受；02 至 49 级上的则被拒绝（`check.types.typedef-level`）。
@@ -756,15 +774,15 @@ Micro Focus 中没有语句的 `ELSE` 或 `WHEN OTHER` 当作 `CONTINUE`，位�
 | | 状态 |
 | --- | --- |
 | `MOVE`、`INITIALIZE`、`SET`，带 `ROUNDED` 和 `ON SIZE ERROR` 的算术运算 | ◐ 指数只能是 1 至 100 的整数字面量，对 IBM 还可以是 -100 至 -1，浮点下可以是任意指数。对 GnuCOBOL 可以是任意指数，对 Micro Focus 可以是任意整数。对 Micro Focus，没有 `ON SIZE ERROR` 且值未定义的长度错误会结束程序，与 `run` 相同（[semantic-rules.md](../../execution/semantic-rules.md#micro-focus)） |
-| `IF`、`EVALUATE`、`PERFORM`、`GO TO`、`EXIT`、`STOP RUN`、带字面量的 `STOP`、`DISPLAY`、`SEARCH` | ✔ 带字面量的 `STOP` 按 SC27-8713-03 第 457 页；在使用屏幕的运行中被拒绝 |
+| `IF`、`EVALUATE`、`PERFORM`、`GO TO`、`EXIT`、`STOP RUN`、带字面量的 `STOP`、`DISPLAY`、`SEARCH` | ◐ 对 Micro Focus，`EXIT SECTION`、`GO TO` 和 `WHEN` 的一些形式尚未实现（[列表](#micro-focus-的-perform缩写条件和-set-to-true)）。带字面量的 `STOP` 按 SC27-8713-03 第 457 页；在使用屏幕的运行中被拒绝 |
 | `PROGRAM COLLATING SEQUENCE`、`SORT` 和 `MERGE` 的 `COLLATING SEQUENCE` | ✔ 用于字符的比较、键、`MAX`、`MIN`、`ORD-MAX`、`ORD-MIN`，方言的规则要求时也用于 `ORD` 和 `CHAR` |
 | `DISPLAY`、`COMP`、`COMP-3`、`COMP-5` 和编辑型数据项、表、带 `P` 的 PICTURE；`COMP-6`（每字节两位数字，不带符号）和每字节一位数字的数据项（带 `COMP2"DECIMAL"` 的 `COMP-2`） | ✔ 不支持向带 `P` 的编辑型数据项 `ROUNDED`；不支持带 `COMP"UNPACKED"` 的 `COMP`（同样每字节一位数字），含有它的程序在翻译时被拒绝（zms1742952256573） |
 | `COMP-1`、`COMP-2` | ◐ 对 IBM，也包括浮点字面量；不能在同时有浮点函数和 `ON SIZE ERROR` 时进行定点除法；`ARITH(EXTEND)` 下仅限按 `ARITH(COMPAT)` 方式计算之处（SC27-8714-03，第 800 页） |
 | `REDEFINES`、`RENAMES`、`IS NUMERIC` | ✔ |
 | 没有 `VALUE` 的数据 | ✔ 初值与 `cobaltite run` 的字节相同，例如 IBM 的 `LOW-VALUES`。字节不是数字的 `DISPLAY` 或 `COMP-3` 数字项，只在可能先读后写时才是 `Cobol.Area` |
 | 作为整体使用的组项 | ✔ 数字保留放入其组项的字符，与 `cobaltite run` 相同。嵌套程序读取的记录以及 `CALL` 设置的组项尚不支持：在那里数字中的空格变为零，其他任何不是数字的内容使程序终止 |
-| `CALL`、`CANCEL`、`LINKAGE SECTION`、`LOCAL-STORAGE SECTION` | ◐ 适用于一起给出的程序。递归的程序（`RECURSIVE`，Micro Focus 下也包括有 `LOCAL-STORAGE SECTION` 的程序）可以在返回之前再次被调用（也可以经过其他程序），其中也可以含有其他程序、带参数的节和 `DECLARE`，但使用指针或带有节的 `BY REFERENCE` 参数的程序除外，因为解释器拒绝这种情况；其他程序如果可能这样被调用则会被拒绝。运行的退出码与 `cobaltite run` 相同：执行 `STOP RUN` 的程序的退出码，或被调用程序交回的值。`GOBACK GIVING` 或 `EXIT PROGRAM GIVING` 返回给不带 `GIVING` 的 `CALL` 的内容，由 `RETURN-CODE` 按 `MOVE` 得到（Micro Focus） |
-| 指针、`ADDRESS OF`、`SET ADDRESS OF` | ◐ 指针是一个数，即 `cobaltite run` 给出的地址，所以显示的地址相同：`SET`、`SET UP BY` 和 `DOWN BY`（Micro Focus 在记录之内）、所有比较、`DISPLAY`、指针的 `MOVE`、含指针的组项整体使用、`INITIALIZE`（也包括 `REPLACING DATA-POINTER`）、带指针的 `CALL`、`LINKAGE SECTION` 和文件的记录、程序使用其地址的参数（这时参数就在实参所在之处，调用者只是继续传递自己的参数时也是如此），给这样的参数的 `BY CONTENT` 和 `BY VALUE` 副本（在调用结束前有自己的存储），参数化节的参数（`BY REFERENCE` 在实参所在之处，`BY CONTENT` 是每个实参各有自己存储的副本），Micro Focus 的 `GIVING ADDRESS OF`、`ALLOCATE` 和 `FREE`，以及 `SET ... TO ENTRY` 和通过指针的 `CALL`。`CANCEL` 之后、以及调用结束后的 `LOCAL-STORAGE` 中已不存在的存储，在使用其地址处结束程序，与解释器相同。被拒绝的有：把指针所指的记录继续传给其地址被使用的参数，因为 Java 不知道它在哪块存储中，以及嵌套在其他程序中的程序的地址 |
+| `CALL`、`CANCEL`、`LINKAGE SECTION`、`LOCAL-STORAGE SECTION` | ◐ 适用于一起给出的程序，调用者放在最前：首部有 `RETURNING` 的第一个程序会被拒绝，与 `cobaltite run` 相同（[办法](../../using/calls.md#a-program-with-returning-which-was-given-first)）。递归的程序（`RECURSIVE`，Micro Focus 下也包括有 `LOCAL-STORAGE SECTION` 的程序）可以在返回之前再次被调用（也可以经过其他程序），其中也可以含有其他程序、带参数的节和 `DECLARE`，但使用指针或带有节的 `BY REFERENCE` 参数的程序除外，因为解释器拒绝这种情况；其他程序如果可能这样被调用则会被拒绝。运行的退出码与 `cobaltite run` 相同：执行 `STOP RUN` 的程序的退出码，或被调用程序交回的值。`GOBACK GIVING` 或 `EXIT PROGRAM GIVING` 返回给不带 `GIVING` 的 `CALL` 的内容，由 `RETURN-CODE` 按 `MOVE` 得到（Micro Focus） |
+| 指针、`ADDRESS OF`、`SET ADDRESS OF` | ◐ 指针是一个数，即 `cobaltite run` 给出的地址，所以显示的地址相同：`SET`、`SET UP BY` 和 `DOWN BY`（Micro Focus 在记录之内）、所有比较、`DISPLAY`、指针的 `MOVE`、含指针的组项整体使用、`INITIALIZE`（也包括 `REPLACING DATA-POINTER`）、带指针的 `CALL`、`LINKAGE SECTION` 和文件的记录、程序使用其地址的参数（这时参数就在实参所在之处，调用者只是继续传递自己的参数时也是如此），给这样的参数的 `BY CONTENT` 和 `BY VALUE` 副本（在调用结束前有自己的存储），参数化节的参数（`BY REFERENCE` 在实参所在之处，`BY CONTENT` 是每个实参各有自己存储的副本），Micro Focus 的 `GIVING ADDRESS OF`、`ALLOCATE` 和 `FREE`，以及 `SET ... TO ENTRY` 和通过指针的 `CALL`。`CANCEL` 之后、以及调用结束后的 `LOCAL-STORAGE` 中已不存在的存储，在使用其地址处结束程序，与解释器相同。被拒绝的有：把指针所指的记录继续传给其地址被使用的参数，因为 Java 不知道它在哪块存储中，以及嵌套在其他程序中的程序的地址；也拒绝对外层程序 `LINKAGE SECTION` 中的 `GLOBAL` 项使用 `SET ADDRESS OF`（HRLHLHPDF40A） |
 | `BY VALUE`、`RETURNING` | ◐ 数据项需要与形参有相同的描述。对 GnuCOBOL 不能是带数据项的 `RETURNING`。`OMITTED` ✘；`run` 执行的条件 `IS OMITTED`（HRLHLHPDF60L）和 `IS INSTANCE OF`（HRLHLHPDF60M）被拒绝，并给出其页面 |
 | Micro Focus 的 `ENTRY` | ◐ 与 `cobaltite run` 相同（[mfunit.md](../../execution/mfunit.md#entry)），也可以对数据项中的名字 `CALL`；`CANCEL` 生成新的对象，其入口点要等程序下一次被 `CALL`。另外拒绝：在另一条语句的语句块中的 `ENTRY`（如没有结束符的 `IF` 中），HRLHLHPDF902 规定翻译为 JVM COBOL 时不允许；同一句子中 `ENTRY` 之前的 `NEXT SENTENCE`；对这时可能正在运行的程序、或程序头的 `USING` 之后有数据项的程序的入口点的 `CALL` |
 | 源代码编码（Shift_JIS、EUC-JP）中的程序名、入口点名、方法名和文件名 | ◐ 与 `cobaltite run` 读取的相同（HRLHLHPDF902、HRLHLHOOXT07、BKFHFHNAMEU002）：字面量在翻译时读取，字节不是字符时拒绝；数据项在运行时由运行时库中按 WHATWG 编码标准实现的解码器（`Cobol.nameOf`）读取，对所有一字节和两字节序列都与 `cobaltite run` 的相同（`names_in_source_encoding`）。只支持 UTF-8、Shift_JIS、EUC-JP、ISO-8859-1 和 US-ASCII；其他编码在运行时读取名字的地方拒绝。在 UNIX 上（指运行的机器，而不是规则的 `platform`），超出 ASCII 的文件名以程序的字节交给文件系统，在 Windows 上以其字符；Java 只能给出字符，由 JVM 按其文件名编码（`sun.jnu.encoding`）变成字节，所以这些字节不同时拒绝，例如在 UTF-8 的 JVM 上运行的 Shift_JIS 程序；它检查文件名映射之后交给文件系统的部分，所以 `dd_` 映射为 ASCII 路径的日文元素可以打开。在解释器使用字节的地方（程序设置的变量、文件名的部分、在 UNIX 上查找的系统变量），含有多个编码的字符（Shift_JIS 的 X'ED40' 和 X'FA5C' 都是 U+7E8A）的名字被拒绝。类库从数据中取得的名字（"respondsTo" clbeha0m、"implements" clbeha0b、Callback clcalb06、entryCallback clentr09、SortedCollection）以及程序设置的环境变量的名字和值（`DISPLAY UPON ENVIRONMENT-NAME` 和 `ENVIRONMENT-VALUE`，HRLHLHPDF80D；GnuCOBOL 的 `SET ENVIRONMENT`）也这样读取，文件名映射先读这些变量，再读系统的（BKFHFHNAMEU002）；组件框架的信号、套接字和方法名（clbase0a）也一样；Callback 的 `getMessage` 返回程序的字节（clentr06）。解释器 `run_time_names_*` 的程序在两边运行并比较（`check_groups`）。尚不支持：从参数、命令行和环境变量 `ACCEPT`，以及 `DISPLAY UPON ARGUMENT-NUMBER` 和 `COMMAND-LINE` |
@@ -792,7 +810,7 @@ Micro Focus 中没有语句的 `ELSE` 或 `WHEN OTHER` 当作 `CONTINUE`，位�
 | `EXTERNAL` 数据和文件 | ✔ 与 `cobaltite run` 相同，由所有程序共用。把 `EXTERNAL` 记录描述得比之前的程序更长的程序在第一次被调用时失败，即使它不使用该记录。一起翻译的所有程序中，`EXTERNAL` 文件的描述必须相同，是否有 `FILE STATUS`、是否用 `ADVANCING` 也必须一致 |
 | `JSON GENERATE`、`JSON PARSE`、`XML GENERATE` | ✔ 与 `cobaltite run` 相同：文本、`COUNT`、`JSON-CODE`、`JSON-STATUS`、`XML-CODE` 和异常都一致，适用于 IBM、GnuCOBOL 和 Micro Focus；它拒绝的，Java 以相同的文本拒绝。如果数据项的位置或长度取决于不在末尾的 `OCCURS DEPENDING ON`，或者使用长度取决于某个数据项的组的一部分，则不支持 |
 | `XML PARSE` | ✘ |
-| `STRING`、`UNSTRING`、`INSPECT`、`ACCEPT` | ◐ 对 IBM，`ACCEPT` 不能超过 80 个字符，`FROM CONSOLE` 除外；不支持 `STRING` 送入 USAGE DISPLAY 的数字项，ISO、IBM 和 GnuCOBOL 允许它，`cobaltite run` 也执行它 |
+| `STRING`、`UNSTRING`、`INSPECT`、`ACCEPT` | ◐ 对 IBM，`ACCEPT` 不能超过 80 个字符，`FROM CONSOLE` 除外；不支持 `STRING` 送入 USAGE DISPLAY 的数字项，ISO、IBM 和 GnuCOBOL 允许它，`cobaltite run` 也执行它；`ACCEPT ... FROM ENVIRONMENT`（HRLHLHPDF801）尚未实现 |
 | `ABS`、`BIT-OF`、`BIT-TO-CHAR`、`BYTE-LENGTH`、`CHAR`、`CONCATENATE`、`CURRENT-DATE`、`DATE-OF-INTEGER`、`DATE-TO-YYYYMMDD`、`DAY-OF-INTEGER`、`DAY-TO-YYYYDDD`、`FACTORIAL`、`FRACTION-PART`、`HEX-OF`、`HEX-TO-CHAR`、`INTEGER`、`INTEGER-OF-DATE`、`INTEGER-OF-DAY`、`INTEGER-PART`、`LENGTH`、`LOWER-CASE`、`MAX`、`MIN`、`MOD`、`NUMVAL`、`NUMVAL-C`、`ORD`、`ORD-MAX`、`ORD-MIN`、`RANGE`、`REM`、`REVERSE`、`SECONDS-PAST-MIDNIGHT`、`SIGN`、`SUBSTITUTE`、`SUBSTITUTE-CASE`、`SUM`、`TEST-DATE-YYYYMMDD`、`TEST-DAY-YYYYDDD`、`TRIM`、`UPPER-CASE`、`YEAR-TO-YYYY` | ◐ `ORD` 只能用于单个字符，不能对 `TRIM` 和 `SUBSTITUTE` 的结果做引用修饰，且不能用于国家字符；字符函数不能使用下标 `ALL` |
 | `ACOS`、`ANNUITY`、`ASIN`、`ATAN`、`COS`、`EXP`、`EXP10`、`LOG`、`LOG10`、`MEAN`、`MEDIAN`、`MIDRANGE`、`PI`、`PRESENT-VALUE`、`SIN`、`SQRT`、`STANDARD-DEVIATION`、`TAN`、`VARIANCE`、`RANDOM`、`NUMVAL-F` | ◐ 只对 IBM 和 GnuCOBOL |
 | 下标 `ALL` | ✔ 在 `SUM`、`MAX`、`MIN`、`RANGE`、`ORD-MAX`、`ORD-MIN`、`MEAN`、`MEDIAN`、`MIDRANGE`、`VARIANCE` 和 `STANDARD-DEVIATION` 中，对 GnuCOBOL 还可以在 `PRESENT-VALUE` 中，对 IBM 还可以用于浮点以及有计算得出的实参的情况 |
@@ -802,7 +820,7 @@ Micro Focus 中没有语句的 `ELSE` 或 `WHEN OTHER` 当作 `CONTINUE`，位�
 | 带 `OCCURS DEPENDING ON` 的表之后的数据项，以及内含这种表的表 | ✘ |
 | `EXEC SQL` | ◐ 使用输入描述，与 `run --input` 相同，不使用数据库：宿主变量和指示符（也包括 `COMP-1` 和 `COMP-2`：IBM 规则下为十六进制浮点，Micro Focus 规则下为二进制浮点）、SQLCA 和 SQLSTATE、`WHENEVER`、单行语句、游标、动态 SQL、Db2 和 Oracle 方式 4 的 SQLDA、ANSI 动态 SQL 的描述符、LOB 和 BFILE 语句、SQLLIB 的例程，以及大多数 Pro*COBOL 和 OpenESQL 的回答；通过 Oracle JDBC 驱动的 Pro*COBOL `[database]`（ojdbc11，用 23.26.4.0.0 和 Oracle Database Free 23.26.4 测试），驱动与 OCI 做法不同之处被拒绝（[java.md](../../translation/java.md#通过-jdbc-的数据库)）；DATE、RAW、BINARY_FLOAT 和 BINARY_DOUBLE（游标变量的也一样）取得数据库生成的文本，与 `run` 相同，而 RAW 和 LONG RAW 放入 EXEC SQL VAR RAW、VARRAW、LONG RAW 和 LONG VARRAW 的宿主变量时取得其字节，也与 `run` 相同；在字符集与 NLS_LANG 相同的数据库上，宿主变量的字节按原样发送（作为 oracle.sql.CHAR），CHAR 数据的文本也按原样取回（用 `getBytes`，见[证据](../../evidence/sql.md#jdbc-bytes)），这在 AL32UTF8 数据库上成立，在驱动会转换字节的 JA16SJIS 数据库上，文本按字符发送，但字符保不住字节的宿主变量文本在 SQL 语句中作为 RAW 放进 UTL_RAW.CAST_TO_VARCHAR2 发送（在块中（其宿主表除外）、CALL 中以及超过 2000 字节时拒绝，没有 orai18n.jar 时第二个连接也拒绝，ORA-17056），查询的 CHAR 和 VARCHAR2 列由服务器按存储的字节给出（UTL_RAW.CAST_TO_RAW；在那里拒绝连接的 FOR UPDATE 和 WITH 中的函数），RETURNING 的文本和块在宿主变量或宿主表中返回的值也按其字节取得（DUMP、UTL_RAW.CAST_TO_RAW），LONG 列和游标变量通过 DBMS_SQL 取得，会与 `run` 不同的情况被拒绝：超过 32767 字节的 LONG、可滚动游标的 LONG 或与 CHAR、VARCHAR2、LONG、NUMBER 以外类型的列并列的 LONG、与这种列并列的游标变量的 CHAR 数据、块整体使用的宿主表和带文本的 CALL，驱动只按字符给出它们，服务器会丢掉末尾的 JA16SJIS 首字节（GUID-B53EF51C），以及字节会改变时的 CLOB 和语句文本中的码位。尚未支持：`crates/cobaltite-java/tests/sql.rs` 的 `NOT_YET` 中列出的内容（经 MOVE 传递的描述中没有的参数所占的字节，PL/SQL 解释器的块，以及 OpenESQL 的 GEN-SQLCA 生成的 SQLCA，它不是程序的数据项）。规则是第二套实现，纯 Java（`CobolSql.java`）；与解释器共享的测试使两者保持一致（[java.md](../../translation/java.md#exec-sql)） |
 
-有两件事在 COBOL 中未作定义，可能与 `cobaltite run` 不同：没有 `VALUE` 的数据项中有什么，以及在返回之前再次被执行的 `PERFORM`。对于后者会有一条注释说明。
+有两件事在 COBOL 中未作定义，可能与 `cobaltite run` 不同：没有 `VALUE` 的数据项中有什么，以及（Micro Focus 以外的方言）在返回之前再次被执行的 `PERFORM`。对于后者会有一条注释说明。
 
 ## 编译程序
 
@@ -811,7 +829,7 @@ Micro Focus 中没有语句的 `ELSE` 或 `WHEN OTHER` 当作 `CONTINUE`，位�
 | | 状态 |
 | --- | --- |
 | `MOVE`、`INITIALIZE`、算术运算和 `COMPUTE`，带 `ROUNDED` 和 `ON SIZE ERROR` | ✔ 按 `run` 支持的每种方言的规则 |
-| `IF`、`EVALUATE`、各种形式的 `PERFORM`、`GO TO`、`GO TO … DEPENDING ON`、`ALTER`、`EXIT`、`STOP RUN`、`GOBACK` | ✔ |
+| `IF`、`EVALUATE`、各种形式的 `PERFORM`、`GO TO`、`GO TO … DEPENDING ON`、`ALTER`、`EXIT`、`STOP RUN`、`GOBACK` | ◐ 对 Micro Focus，`WHEN` 之后单独的类或符号尚未实现（[列表](#micro-focus-的-perform缩写条件和-set-to-true)） |
 | 表、`OCCURS DEPENDING ON`、引用修饰、编辑型数据项、`COMP`、`COMP-3`、`COMP-5`、`COMP-1`、`COMP-2` | ✔ |
 | `DISPLAY`，从标准输入 `ACCEPT`，以及日期、日和时间的 `ACCEPT` | ✔ |
 | 屏幕上的 `ACCEPT` 和 `DISPLAY`、`SCREEN SECTION`、`CALL X"AF"` | ✔ 在终端上，或使用输入描述中的 `keys` |

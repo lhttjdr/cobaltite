@@ -43,6 +43,7 @@ use cobaltite_ir::{
     Passing, Program, Returning, Rules, Store, LAST_SWITCH,
 };
 use cobaltite_runtime::functions::Now;
+use cobaltite_runtime::performs::{too_deep, KeptFrames, MOST_PERFORMS};
 use cobaltite_runtime::statements::{self, Unchecked};
 use cobaltite_ir::arithmetic::{self, Evaluated, Numbers, Ordered};
 use cobaltite_ir::undefined;
@@ -285,7 +286,7 @@ fn start<'a>(programs: &'a [Program], world: World<'a>) -> Result<Machine<'a>, F
     cobaltite_runtime::set_invalid_zoned(programs.first().map_or(cobaltite_rules::InvalidZoned::Error, |p| p.rules.invalid_zoned));
     cobaltite_runtime::set_zoned_moves(programs.first().map_or(cobaltite_rules::ZonedMoves::ByValue, |p| p.rules.zoned_moves));
     // [MF] What reading an item of COMP"UNPACKED" with other bytes says (UDI016) is decided with this policy.
-    cobaltite_runtime::set_unspecified(&programs.first().map(|p| p.unspecified.clone()).unwrap_or_default());
+    cobaltite_runtime::set_unspecified(programs.iter().map(|p| p.unspecified.clone()).collect());
     cobaltite_runtime::set_beyond_picture_is_point(programs.first().is_some_and(|p| p.rules.surroundings == cobaltite_rules::Surroundings::MicroFocus));
     cobaltite_runtime::set_spaces_zero(false);
     if !matches!(programs.first().map(|p| &p.unit), None | Some(cobaltite_ir::Unit::Program)) {
@@ -354,7 +355,7 @@ fn machine<'a>(programs: &'a [Program], world: World<'a>) -> Machine<'a> {
     let terminal = terminal.map(|t| -> &mut dyn Terminal { t });
     let mcs = mcs.map(|m| -> &mut dyn cobaltite_mcs::Control { m });
     let loaded = programs.iter().map(|_| None).collect();
-    let current = Frame { program: 0, base: 0, parameters: Vec::new(), returning: None, performs: Vec::new(), then: 0, declarative: None, copies: Vec::new(), object: None, local: 0, saved: Vec::new(), again: None, given_null: Vec::new(), first_returned: None };
+    let current = Frame { program: 0, base: 0, parameters: Vec::new(), returning: None, performs: Vec::new(), then: 0, declarative: None, copies: Vec::new(), object: None, local: 0, saved: KeptFrames::default(), again: None, given_null: Vec::new(), first_returned: None };
     let outcome = Outcome::Succeeded;
     let (memory, callers) = (Default::default(), Vec::new());
     let (started, random) = (None, Cell::new(0));
@@ -394,7 +395,7 @@ struct Performed {
     last: ProcedureId,
     then: BlockId,
     /// It is a section for debugging: what the last operation came to before it.
-    debugs: Option<(Outcome, Option<usize>)>,
+    debugs: Option<Box<(Outcome, Option<usize>)>>,
 }
 
 /// A program which was called at least once.
@@ -443,8 +444,8 @@ struct Frame<'a> {
     /// Where what each call of the program has of its own is, LOCAL-STORAGE and the like: as
     /// `base`, unless the program was called again before it came back.
     local: usize,
-    /// What [`Operation::SaveFrame`] kept, with the frame.
-    saved: Vec<(usize, Vec<u8>, Vec<u32>)>,
+    /// What [`Operation::SaveFrame`] kept, with the frame and how many PERFORMs were active: the bytes, then who wrote each.
+    saved: KeptFrames,
     /// [MF] The INVOKE to execute again when this frame, the initialization of a class,
     /// comes back (11.4.2).
     again: Option<&'a cobaltite_ir::Invoke>,
@@ -654,8 +655,11 @@ impl<'a> Machine<'a> {
 
     /// Executes from `at` until the run ends, or the program which nothing called comes back.
     fn run_at(&mut self, mut at: BlockId) -> Result<i32, Failure> {
+        // A program which a statement executes within it, as a method when an object is deleted.
+        let _again = cobaltite_runtime::running_again();
         loop {
             let id = self.current.program;
+            cobaltite_runtime::set_running(id);
             let block = &self.programs[id].blocks[at];
             if self.has_given_back {
                 self.after_tpreturn(block).map_err(|(p, position)| p.at(id, position))?;
@@ -945,7 +949,7 @@ impl<'a> Machine<'a> {
                  2026-12-25)",
                 if now { "true" } else { "false" }
             );
-            registry().decide("UCA002", &self.programs[0].unspecified).noted().map_err(|r| Problem::Text(r.with(&place)))?;
+            registry().decide("UCA002", self.policy()).noted().map_err(|r| Problem::Text(r.with(&place)))?;
         }
         Ok(now)
     }
@@ -1069,7 +1073,7 @@ impl<'a> Machine<'a> {
                     return Ok(then);
                 }
                 if convention.returning_is_first {
-                    if let Some(text) = description::services::refused_with_1024(&name, &self.programs[0].unspecified) {
+                    if let Some(text) = description::services::refused_with_1024(&name, self.policy()) {
                         return Err(Problem::Text(text));
                     }
                 }
@@ -1125,11 +1129,17 @@ impl<'a> Machine<'a> {
         self.enter_program(id, parameters, copies, returning, then)
     }
 
+    /// The policy of behaviour no manual settles which a point reached while running takes: that of the source file of the
+    /// statement, which is in the current program (docs/unspecified-behaviour.md).
+    pub(crate) fn policy(&self) -> &'a cobaltite_rules::unspecified::Policy {
+        &self.programs[self.current.program].unspecified
+    }
+
     /// Before a routine of the run-time system does anything: an item after RETURNING of its CALL, for which it has no
     /// value, ends the run, or keeps its value with the warning of the point UCA040 if a level accepts it.
     pub(crate) fn returning_from(&self, name: &str, returning: Option<&Returning>) -> Result1<()> {
         if let Some(Returning::Item(to)) = returning {
-            let notice = description::services::returning_from(name, &to.name, &self.programs[0].unspecified).map_err(Problem::Text)?;
+            let notice = description::services::returning_from(name, &to.name, self.policy()).map_err(Problem::Text)?;
             cobaltite_rules::unspecified::note(&notice);
         }
         Ok(())
@@ -1138,7 +1148,7 @@ impl<'a> Machine<'a> {
     /// [MF] The arguments of a CALL with the call convention 1024, as `cobaltite_ir::returning_first`
     /// gives them, with the warning of the point UCA018 if a level accepts it.
     fn returning_first(&self, id: usize, gives: bool, convention: cobaltite_ir::Convention, arguments: &[Argument], returning: Option<&Returning>) -> Result1<Option<cobaltite_ir::ReturningFirst>> {
-        let all = cobaltite_ir::returning_first(&self.programs[id], gives, convention, arguments, returning, &self.programs[0].unspecified).map_err(Problem::Text)?;
+        let all = cobaltite_ir::returning_first(&self.programs[id], gives, convention, arguments, returning, self.policy()).map_err(Problem::Text)?;
         if let Some(notice) = all.as_ref().and_then(|a| a.notice.as_ref()) {
             cobaltite_rules::unspecified::note(notice);
         }
@@ -1217,7 +1227,7 @@ impl<'a> Machine<'a> {
             false => std::mem::take(&mut self.loaded[id].as_mut().expect("it was loaded").sticky),
             true => Vec::new(),
         };
-        let frame = Frame { program: id, base, parameters, returning, performs, then, declarative: None, copies, object: None, local, saved: Vec::new(), again: None, given_null: std::mem::take(&mut self.pending_nulls), first_returned: self.pending_returned.take() };
+        let frame = Frame { program: id, base, parameters, returning, performs, then, declarative: None, copies, object: None, local, saved: KeptFrames::default(), again: None, given_null: std::mem::take(&mut self.pending_nulls), first_returned: self.pending_returned.take() };
         self.callers.push(std::mem::replace(&mut self.current, frame));
         self.tell_addresses()?;
         Ok(start)
@@ -1330,7 +1340,7 @@ impl<'a> Machine<'a> {
                  cobc 3.2 passes it on as omitted (measured 2026-12-25)",
                 a.place.name
             );
-            registry().decide("UCA001", &self.programs[0].unspecified).noted().map_err(|r| Problem::Text(r.with(&place)))?;
+            registry().decide("UCA001", self.policy()).noted().map_err(|r| Problem::Text(r.with(&place)))?;
         }
         Ok(self.current.given_null.get(n).copied().unwrap_or(false))
     }
@@ -1579,17 +1589,22 @@ impl<'a> Machine<'a> {
                     self.current.performs.push(Performed { by: at, last, then, debugs: None });
                     return Ok(Some(first));
                 }
-                // If this one is still active it was left by a GO TO, as a
+                // If this one is still active it was left by a GO TO, where a
                 // PERFORM must not be executed within itself. So all since
                 // then were left as well.
-                if let Some(i) = self.current.performs.iter().position(|p| p.by == at && !again) {
+                // With `again` nothing is looked for: the search would take longer with each which is active.
+                let left = if again { None } else { self.current.performs.iter().position(|p| p.by == at) };
+                if let Some(i) = left {
                     self.current.performs.truncate(i);
+                }
+                if again && self.current.performs.len() >= MOST_PERFORMS {
+                    return Err(Problem::Text(too_deep()));
                 }
                 self.current.performs.push(Performed { by: at, last, then, debugs: None });
                 first
             }
             End::Debug { first, last, then, ref subscripts } => {
-                let debugs = Some((self.outcome, self.declared.take()));
+                let debugs = Some(Box::new((self.outcome, self.declared.take())));
                 for (to, n) in subscripts {
                     let n = self.evaluate(n)?;
                     self.put(to, n, false, false)?;
@@ -1600,7 +1615,7 @@ impl<'a> Machine<'a> {
             End::Return { procedure, next } => match self.returned(procedure) {
                 Some(p) => {
                     if let Some(before) = p.debugs {
-                        (self.outcome, self.declared) = before;
+                        (self.outcome, self.declared) = *before;
                     }
                     self.is_back = true;
                     p.then
@@ -1630,7 +1645,7 @@ impl<'a> Machine<'a> {
                     let around = self.callers.iter().rev().find(|f| f.program == program);
                     let (parameters, given_null) = around.map_or((Vec::new(), Vec::new()), |f| (f.parameters.clone(), f.given_null.clone()));
                     let local = self.local_of(program);
-                    let frame = Frame { program, base, parameters, returning: None, performs: Vec::new(), then, declarative: Some(last), copies: Vec::new(), object: None, local, saved: Vec::new(), again: None, given_null, first_returned: None };
+                    let frame = Frame { program, base, parameters, returning: None, performs: Vec::new(), then, declarative: Some(last), copies: Vec::new(), object: None, local, saved: KeptFrames::default(), again: None, given_null, first_returned: None };
                     self.callers.push(std::mem::replace(&mut self.current, frame));
                     first
                 }
@@ -1920,28 +1935,27 @@ impl<'a> Machine<'a> {
             Operation::Fail(text) => return Err(Problem::Text(text.clone())),
             Operation::SaveFrame(n) => {
                 let (base, programs) = (self.current.base, self.programs);
-                let (mut kept, mut writers) = (Vec::new(), Vec::new());
-                for r in &programs[self.current.program].frames[*n] {
-                    kept.extend_from_slice(self.memory.peek(base + r.start..base + r.end));
-                    writers.extend(self.memory.writers(base + r.start..base + r.end));
+                let (memory, ranges) = (&self.memory, &programs[self.current.program].frames[*n]);
+                let parts = ranges.iter().map(|r| memory.peek(base + r.start..base + r.end));
+                self.current.saved.keep(*n, self.current.performs.len(), parts);
+                for r in ranges {
+                    memory.writers(base + r.start..base + r.end).iter().for_each(|w| self.current.saved.add(&w.to_ne_bytes()));
                 }
-                self.current.saved.push((*n, kept, writers));
             }
             // What was kept by a PERFORM which did not come back is left.
             Operation::RestoreFrame(n) => {
                 let (base, programs) = (self.current.base, self.programs);
-                while let Some((m, kept, writers)) = self.current.saved.pop() {
-                    if m != *n {
-                        continue;
-                    }
+                let (memory, ranges) = (&mut self.memory, &programs[self.current.program].frames[*n]);
+                self.current.saved.give_back(*n, self.current.performs.len(), |kept| {
+                    let (kept, writers) = kept.split_at(ranges.iter().map(|r| r.len()).sum());
+                    let writers: Vec<u32> = writers.chunks_exact(4).map(|w| u32::from_ne_bytes(w.try_into().unwrap())).collect();
                     let mut at = 0;
-                    for r in &programs[self.current.program].frames[*n] {
+                    for r in ranges {
                         let writers = writers.get(at..at + r.len()).unwrap_or_default();
-                        self.memory.put_back(base + r.start..base + r.end, writers).copy_from_slice(&kept[at..at + r.len()]);
+                        memory.put_back(base + r.start..base + r.end, writers).copy_from_slice(&kept[at..at + r.len()]);
                         at += r.len();
                     }
-                    break;
-                }
+                });
             }
             Operation::Rewrite { file, record, handled } => self.rewrite(*file, record, *handled)?,
             Operation::Delete { file, handled } => self.delete(*file, *handled)?,

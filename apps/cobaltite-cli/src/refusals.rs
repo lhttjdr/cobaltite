@@ -99,10 +99,10 @@ pub fn add(o: &Options, shared: &Shared, files: &[PathBuf], found: &mut Vec<Valu
         let mut said = sink();
         let made = match each.and_then(|e| e.analysed) {
             Some(files_of) => match all_analysed(files_of, &mut said)? {
-                Some(all) => crate::java::translated_from(o, false, files, all, &mut said),
+                Some(all) => crate::java::translated_from(o, false, false, files, all, &mut said),
                 None => Err((ExitCode::from(json::exit::FOUND), false)),
             },
-            None => crate::java::translated_into(o, false, &mut said),
+            None => crate::java::translated_into(o, false, false, &mut said),
         };
         let made = unless_refused(made.map_err(|(code, _)| code))?;
         close(Command::Java, told.take(found, said, &[Command::Java]), made.is_some());
@@ -318,8 +318,7 @@ fn runs(all: &Lowered, sink: &mut Sink) -> bool {
     for (program, position, text) in &refused {
         let e = cobaltite_ir::Error { position: position.clone(), text: text.clone() };
         let file = all.file(*program);
-        // The policy of a run is that of its first program.
-        tell(sink, &format!("{}:{e}", all.file_of(position, &file)), &e, Path::new(&file), &all.programs[0].unspecified);
+        tell(sink, &format!("{}:{e}", all.file_of(position, &file)), &e, Path::new(&file), &all.programs[*program].unspecified);
     }
     refused.is_empty()
 }

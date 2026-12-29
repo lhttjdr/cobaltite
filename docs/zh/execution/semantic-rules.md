@@ -86,12 +86,12 @@ unsigned = { 4 = 2, 9 = 4, 18 = 8 }
 - 文件名的分隔符 `\` 或 `/`（BKFHFHNAMEU002），以及副本的扩展名 `COPYEXT`（HRCDRHCDIR27）；
 - `LINE SEQUENTIAL` 文件的行尾：Windows 上是 x"0D0A"，UNIX 上是 x"0A"（BKFHFHORGSS005）。在 Windows 上，只以 x"0A" 结尾的行也能读取；在 UNIX 上读到以 x"0D0A" 结尾的行时，其中有一个前面没有 NUL 的控制字符，程序作为未知而结束。没有 `platform` 时，这类文件既不读也不写：程序在第一次 `READ` 或 `WRITE` 一行时结束，消息会说明如何设置它；
 - `$COBDIR/etc/cobopt` 和 `COBOPT` 中的 `-C` 选项是否有效：只在 UNIX 上（GUID-BC811861）；
-- 从级别 20 起 `P64` 下 `RETURN-CODE` 的大小：UNIX 上为 8 字节（HRCDRHCDIR5S）。在 Windows 上以及没有 `platform` 时，这样的程序有布局但不运行，因为页面在那里说法不一（见 [compatibility.md](../dialects/compatibility/README.md) 中的 `P64`）。
+- 从级别 20 起 `P64` 下 `RETURN-CODE` 的大小：UNIX 上为 8 字节（HRCDRHCDIR5S）。在 Windows 上以及没有 `platform` 时，这样的程序有布局但不运行，因为页面在那里说法不一（见 [compatibility.md](../dialects/compatibility/README.md) 中的 `P64`）。`P64` 是 64 位 UNIX 上的默认值（[证据](../../evidence/micro-focus.md#mf-p64-default)），但 `platform = "unix"` 不会设置它：尚未实现。对这样的程序请同时给出 `directives = ['P64']`；没有它时，地址和 `RETURN-CODE` 为 4 字节。
 
-没有设置 `platform` 时，有两处可见的变化：
+没有设置 `platform` 时：
 
-- 读写 `LINE SEQUENTIAL` 文件的 Micro Focus 程序会在那里结束。以前，行尾和运行 Cobaltite 的机器相同。
-- 存在 `$COBDIR/etc/cobopt` 或设置了 `COBOPT`（即使为空）时，每个 Micro Focus 源代码在读取之前就被拒绝，消息会指出找到的文件或变量以及 `platform` 设置。以前，它们在 UNIX 主机上被读取，在 Windows 上被忽略。
+- 读写 `LINE SEQUENTIAL` 文件的 Micro Focus 程序会在那里结束。
+- 存在 `$COBDIR/etc/cobopt` 或设置了 `COBOPT`（即使为空）时，每个 Micro Focus 源代码在读取之前就被拒绝，消息会指出找到的文件或变量以及 `platform` 设置。
 
 8 字节的 `RETURN-CODE`（Micro Focus 的 `RTNCODE-SIZE"8"`）以其低 32 位交给系统。没有页面说明系统从 8 字节中得到什么，所以这是 Cobaltite 的做法，而不是手册的规定。
 
@@ -485,7 +485,7 @@ where def byValue     =  %except(ISO<2002) %read [BY] VALUE (modifier | arg)+  e
 
 ## 运行时规则
 
-程序在执行时做什么，写在 `run`、`run.files` 和 `run.sort` 这几个节中：共 69 条规则，例如 `inspect = "by-phrase"` 或 `"by-position"`。有两个文件包含全部规则，即 [IBM-run](../../../crates/cobaltite-rules/rules/IBM-run.toml) 和 [GC-run](../../../crates/cobaltite-rules/rules/GC-run.toml)，方言 `IBM` 和 `GC` 分别扩展它们。每条规则的含义在 [run.rs](../../../crates/cobaltite-rules/src/run.rs) 中说明。
+程序在执行时做什么，写在 `run`、`run.files` 和 `run.sort` 这几个节中：共 73 条规则，例如 `inspect = "by-phrase"` 或 `"by-position"`。有两个文件包含全部规则，即 [IBM-run](../../../crates/cobaltite-rules/rules/IBM-run.toml) 和 [GC-run](../../../crates/cobaltite-rules/rules/GC-run.toml)，方言 `IBM` 和 `GC` 分别扩展它们。每条规则的含义在 [run.rs](../../../crates/cobaltite-rules/src/run.rs) 中说明。
 
 ### 源程序中的选项
 
@@ -511,7 +511,7 @@ Micro Focus 源程序外的指令先于源程序中的指令：`cobol.dir`、`co
 
 ### Micro Focus
 
-`MF` 所扩展的 [MF-run](../../../crates/cobaltite-rules/rules/MF-run.toml) 包含 69 条中的 66 条，大多来自 Visual COBOL 8.0 的手册，并采用其默认指令。
+`MF` 所扩展的 [MF-run](../../../crates/cobaltite-rules/rules/MF-run.toml) 包含 73 条中的 70 条，大多来自 Visual COBOL 8.0 的手册，并采用其默认指令。
 
 - 每条都注明了所在的页。
 - 其余 3 条未知，文件中说明了原因；只部分已知的 `display-numbers` 也一样，文件中说明了原因。依赖于这些规则的程序很少。这些程序会被拒绝（报错），并指出规则的名称，其他程序则全部执行。
@@ -683,7 +683,7 @@ byte-order = "big-endian"
 
 **请先查看你的编译器的许可证**：它是否允许这样做，以及结果是否可以公开。我们只用 GnuCOBOL 执行这些程序，也用其 `-std=ibm` 和 `-std=mf`。对于 IBM、Micro Focus、Fujitsu 和 Hitachi 的编译器，我们[不这样做](../dialects/compatibility/README.md#不做比较的编译器)，这些编译器的内置规则只来自文档。
 
-第一类**已完成**，涵盖大多数编译器都有的用法的大小和对齐。第二类也已完成，涵盖 `run`、`run.files` 和 `run.sort` 中 69 条规则中的 47 条（不包括手工测量的 `remainder`、`by-value`、`communication`、`pointers`、`environment`、`integer-dates`、`quote`、`objects`、`recursion`、`dbcs-environment`、`files.line-sequential`、同样手工测量的 `files.variable-contents`、用 cobc 3.2 手工测量的四条长度错误规则 `size-error-decimal`、`size-error-binary`、`size-error-bytes` 和 `not-on-size-error-alone`，以及 `zoned-moves`（见 GC-run.toml），以及 Micro Focus 的四条 `comp-5`、`comp-5-moves`、`screens` 和 `configuration`，还有其语句另行测量的 `json-and-xml`；`pointers` 来自 IBM 的手册和运行 cobc 3.2 的结果）；第三类也已完成，涵盖移动和比较：
+第一类**已完成**，涵盖大多数编译器都有的用法的大小和对齐。第二类也已完成，涵盖 `run`、`run.files` 和 `run.sort` 中 73 条规则中的 50 条（不包括手工测量的 `remainder`、`by-value`、`communication`、`pointers`、`environment`、`integer-dates`、`quote`、`objects`、`recursion`、`performs-left`、`dbcs-environment`、`files.line-sequential`、同样手工测量的 `files.variable-contents`、用 cobc 3.2 手工测量的四条长度错误规则 `size-error-decimal`、`size-error-binary`、`size-error-bytes` 和 `not-on-size-error-alone`，以及 `zoned-moves`（见 GC-run.toml），以及 Micro Focus 的四条 `comp-5`、`comp-5-moves`、`screens` 和 `configuration`，还有其语句另行测量的 `json-and-xml`；`pointers` 来自 IBM 的手册和运行 cobc 3.2 的结果）；第三类也已完成，涵盖移动和比较：
 
 ```
 cobaltite probe -o programs                 writes PROBE01.cbl and so on

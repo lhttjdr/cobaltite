@@ -331,7 +331,7 @@ hover 和 completion 加起来不难：`definition` 用已找到的名称在 0.1
 剩下的：
 
 - CPU 主要花在解析和运行 COBOL 上：`nist`（1,063 s，在 `nist.rs` 中），`compile`（520 s，在 `compile.rs` 中），`format`（301 s：每个用例格式化整个套件，并重新解析每种格式以比较其树），`diagrams`（227 s：语法 spec），`sql`（158 s，在 `sql.rs` 中），`unit_test`（158 s），`rules`（98 s），`dialects`（71 s）。`backend` 在一个线程上用 54 s 的 CPU。
-- CLI 测试启动的 `cobaltite` 命令在每个进程中构建内嵌的语法，debug 构建中约 0.3 s 的 CPU：这是最后一个重复的准备工作，测试无法在进程之间共享它。
+- CLI 测试启动的每个 `cobaltite` 命令都要链接内置文法并读取其方言的规则文件：在 debug 构建中对五行程序执行 `run` 共 2.3 亿条指令；使用 Micro Focus 的规则时为 3.3 亿条，因为还要读取其指令。内置文法的文本在构建 Cobaltite 时解析，其他方言的规则不读取；测试：`embedded_grammars_are_not_parsed`（crates/cobaltite-grammars/tests/start.rs）、`only_the_dialect_which_is_asked_for_is_read`（crates/cobaltite-rules/tests/start.rs）。其余部分测试无法在进程之间共享。
 - 用 `RUST_TEST_THREADS=16` 代替 8 得到 87 s：没有收益。
 
 ## 发布测试的时间（2026-12-21）

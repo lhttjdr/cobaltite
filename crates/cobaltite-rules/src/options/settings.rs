@@ -1676,6 +1676,8 @@ impl Settings {
         }
         // SPZERO and NOSPZERO: "$SET: Any", Phase Both, each statement after them has its setting (HRCDRHCDIR64), see
         // `Program::spaces_zero` of cobaltite-semantics.
+        // OLDNEXTSENTENCE and NOOLDNEXTSENTENCE: "$SET: Any" too (HRCDRHCDIR4Q; cyadir of Object COBOL 4.1), see
+        // `Program::old_next_sentences`.
         // DBSPACE and NODBSPACE where their page has "$SET: 任意" (HRCDRHCDIR2J of 2.1 to 2.3; cyadir of Object COBOL
         // 4.1, Server Express 2.2 SP1 and 4.0 SP2): between programs they are for the programs after them, in a program
         // for what is compiled after their $SET (HHBUCHCOMP08 of Enterprise Developer 2.3), each statement and data
@@ -1685,7 +1687,7 @@ impl Settings {
         // BINLIT: each literal B"..." after it has its setting (GUID-9B910ADC), see `Program::boolean_literals` of
         // cobaltite-semantics.
         let is_for_statements_after = can_be == Some(InSource::Anywhere)
-            && matches!(s.name.replace('-', "").to_uppercase().as_str(), "DBSPACE" | "NODBSPACE" | "SPZERO" | "NOSPZERO" | "LEVEL78PREC" | "NOLEVEL78PREC" | "BINLIT");
+            && matches!(s.name.replace('-', "").to_uppercase().as_str(), "DBSPACE" | "NODBSPACE" | "SPZERO" | "NOSPZERO" | "LEVEL78PREC" | "NOLEVEL78PREC" | "BINLIT" | "OLDNEXTSENTENCE" | "NOOLDNEXTSENTENCE");
         if is_late && !is_for_clauses_after(family, s) && !is_for_statements_after && (s.is_definition() || !self.does_same(&before)) {
             *self = before;
             let what = if is_for_all { "the first program" } else { "a program" };

@@ -329,7 +329,7 @@ What each step changed:
 What is left:
 
 - The CPU is mostly parsing and running COBOL: `nist` (1,063 s, in `nist.rs`), `compile` (520 s, in `compile.rs`), `format` (301 s: the full suite formatted for each case and each format parsed again to compare its tree), `diagrams` (227 s: the grammar specs), `sql` (158 s, in `sql.rs`), `unit_test` (158 s), `rules` (98 s), `dialects` (71 s). `backend` is 54 s of CPU on one thread.
-- The `cobaltite` commands which the CLI tests start build the embedded grammars in each process, about 0.3 s of CPU in a debug build: this is the last repeated setup, and a test cannot share it between processes.
+- Each `cobaltite` command which the CLI tests start links the built-in grammars and reads the rule files of its dialect: the `run` of a five-line program takes 0.23 billion instructions in a debug build, 0.33 billion with the rules of Micro Focus, whose directives are read too. The texts of the built-in grammars are parsed when Cobaltite is built, and the rules of the other dialects are not read; tests: `embedded_grammars_are_not_parsed` (crates/cobaltite-grammars/tests/start.rs), `only_the_dialect_which_is_asked_for_is_read` (crates/cobaltite-rules/tests/start.rs). A test cannot share the rest between processes.
 - `RUST_TEST_THREADS=16` instead of 8 gave 87 s: no gain.
 
 ## Time of the release tests (2026-12-21)

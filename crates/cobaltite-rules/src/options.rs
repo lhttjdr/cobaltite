@@ -3277,7 +3277,8 @@ mod tests {
         assert!(set("SPZERO").spaces_zero && !set("SPZERO NOSPZERO").spaces_zero && !set("NOSPZERO").spaces_zero);
         assert!(!Settings::new(Rules::of(Dialect::MicroFocus)).spaces_zero);
         for place in [Place::InProgram, Place::BetweenPrograms] {
-            for line in ["SPZERO", "NOSPZERO", "SPZERO NOSPZERO"] {
+            // OLDNEXTSENTENCE as well (HRCDRHCDIR4Q), see `Program::old_next_sentences` of cobaltite-semantics.
+            for line in ["SPZERO", "NOSPZERO", "SPZERO NOSPZERO", "OLDNEXTSENTENCE", "NOOLDNEXTSENTENCE", "OLD-NEXT-SENTENCE"] {
                 assert_eq!(refusals(Dialect::MicroFocus, Line::Set(line.into()), place), [""; 0], "{line} {place:?}");
             }
         }

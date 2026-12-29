@@ -196,6 +196,39 @@ final class Cobol {
         failed(cause);
     }
 
+    /**
+     * Runs a program whose PERFORMs can be active within themselves, each a call of a method: with a stack of 512 MB, as
+     * the one of the main thread is full after some thousands. A full one ends the run with the text of `too_deep` of
+     * cobaltite_runtime::performs, which counts them.
+     */
+    static void nesting(Runnable program) {
+        Throwable[] end = new Throwable[1];
+        Thread thread = new Thread(null, () -> {
+            try {
+                program.run();
+            } catch (Throwable e) {
+                end[0] = e;
+            }
+        }, "main", 512L << 20);
+        thread.start();
+        try {
+            thread.join();
+        } catch (InterruptedException e) {
+            throw new IllegalStateException(e);
+        }
+        if (end[0] instanceof StackOverflowError) {
+            System.out.flush();
+            System.err.println("PERFORM or CALL nested too deeply: the stack of the Java machine is full; a GO TO out of the range of a PERFORM leaves it active (error 154)");
+            System.exit(3);
+        }
+        if (end[0] instanceof Error e) {
+            throw e;
+        }
+        if (end[0] instanceof RuntimeException e) {
+            throw e;
+        }
+    }
+
     /** Ends the program with this text, as `Operation::Fail` of the interpreter does; a condition of `Condition::Fail` uses it. */
     static boolean fail(String text) {
         throw new IllegalStateException(text);

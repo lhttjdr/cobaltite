@@ -233,8 +233,11 @@ pub struct Program {
     /// Server Express 4.0 SP2). They are in the memory of the paragraph itself.
     pub shared: Vec<Range<usize>>,
     /// What [`Operation::SaveFrame`] keeps: the locals of parameterized sections, and what
-    /// their statements use.
+    /// their statements use; or how often a PERFORM with TIMES is still executed, see `count_frames`.
     pub frames: Vec<Vec<Range<usize>>>,
+    /// Those of `frames` which keep the count of a PERFORM with TIMES whose range can come to it again: the count is
+    /// that of each execution of the PERFORM (HRLHLHPDFB01).
+    pub count_frames: Vec<usize>,
     pub blocks: Vec<Block>,
     /// [MF] HOSTFD (HRCDRHCDIR8S): the file and position of each WRITE and REWRITE, whose implicit MOVE
     /// (FROM) and FILL (FDCLEAR) at that position reach the record area of that file, not as a use of it.
@@ -745,7 +748,7 @@ pub enum End {
     Switch { on: Expression, targets: Vec<BlockId>, otherwise: BlockId },
     /// Goes to `first`, and to `then` from the end of the procedure `last`.
     /// `again`: it can be executed within itself, as a parameterized section can perform
-    /// itself; so what is active is not left by it.
+    /// itself, and any procedure with [`Rules::performs_stay`]; so what is active is not left by it.
     Perform { first: BlockId, last: ProcedureId, then: BlockId, again: bool },
     /// USE FOR DEBUGGING: puts the occurrence numbers into these places, and goes to
     /// `first`, and to `then` from the end of the section `last`. After that the

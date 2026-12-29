@@ -147,6 +147,21 @@ fn assumed_rules() {
     assert_eq!(["G", "A", "B", "C", "U", "X"].map(of), [true, false, true, true, false, false]);
 }
 
+/// An item of PICTURE 9 with BLANK WHEN ZERO is numeric-edited (HRLHLHPDF404), so arithmetic can put a result there but
+/// not calculate with it; docs/using/control-flow.md has the statement and the remedy.
+#[test]
+fn arithmetic_with_blank_when_zero_hrlhlhpdf404() {
+    let errors = ["A is numeric-edited, so it cannot be used in arithmetic"];
+    let data = "01 A PIC 9(3) BLANK WHEN ZERO.\n01 N PIC 9(3).";
+    for (procedure, expected) in [("ADD 1 TO A.", &errors[..]), ("COMPUTE N = A + 1.", &errors), ("ADD 1 TO N MOVE N TO A.", &[]), ("ADD 1 N GIVING A.", &[])] {
+        assert_eq!(found(data, procedure), expected, "{procedure}");
+    }
+    for page in ["", "zh/", "ja/"] {
+        let text = std::fs::read_to_string(format!("{}/../../docs/{page}using/control-flow.md", env!("CARGO_MANIFEST_DIR"))).unwrap();
+        assert!(text.contains("`ADD 1 TO A`") && text.contains(&format!("`{}`", errors[0])) && text.contains("`ADD 1 TO N` `MOVE N TO A`"), "{page}");
+    }
+}
+
 #[test]
 fn arithmetic() {
     check("ADD 1 N TO P. ADD 1 N GIVING NE. COMPUTE NE = N * 2 ** D. SUBTRACT ZERO FROM F. DIVIDE N BY 2 GIVING N REMAINDER D.", &[]);
@@ -277,6 +292,8 @@ fn values() {
 fn values_of_conditions() {
     check_item("01 A PIC 9.\n 88 C VALUE 1 2 THRU 5.\n01 B PIC XX.\n 88 D VALUE 'A' 'AB' SPACES.", &[]);
     check_item("01 A PIC 9.\n 88 C VALUE 'X'.", &["A is numeric, but 'X', a value of C, is not a number"]);
+    // With BLANK WHEN ZERO it is numeric-edited (HRLHLHPDF404).
+    check_item("01 A PIC 9(3) BLANK WHEN ZERO.\n 88 C VALUE '000' SPACES.", &[]);
     check_item("01 A PIC X.\n 88 C VALUE 'XY'.", &["~A cannot have the value 'XY' of C"]);
     check_item("01 A PIC 9.\n 88 C VALUE 10.", &["~A cannot have the value 10 of C"]);
     check_item("01 A PIC 9.\n 88 C VALUE 5 THRU 99.", &[]);

@@ -39,7 +39,7 @@ const CHECKED: &[&str] = &["selectStatement", "withSelectStatement", "intoStatem
 
 /// What gives a query columns which are not those of the tables that DECLARE TABLE declares.
 const OTHER_SOURCES: &[&str] = &[
-    "derivedTable", "lateralTable", "valuesTable", "jsonTable", "xmlTable", "tableCollection", "containersTable", "graphTable", "tableFunction",
+    "dataChangeTable", "derivedTable", "lateralTable", "valuesTable", "jsonTable", "xmlTable", "tableCollection", "containersTable", "graphTable", "tableFunction",
     "hierarchiesClause", "pivotOrUnpivot", "rowPatternClause", "correlationColumns",
 ];
 

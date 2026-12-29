@@ -447,7 +447,8 @@ pub const RETURNS_ITEM: u32 = 2;
 pub unsafe extern "C" fn cbl_described(ctx: &mut Ctx, caller: u32, name: *const u8, len: u64, returning: u32, returning_name: u32) -> bool {
     let name = crate::programs::name_in(ctx, name, len);
     let has_case = ctx.meta.programs[caller as usize].rules.program_names.has_case();
-    let returning_name = ctx.meta.texts[returning_name as usize].clone();
+    // Only a CALL with RETURNING has a name there.
+    let returning_name = if returning == RETURNS_ITEM { ctx.meta.texts[returning_name as usize].clone() } else { String::new() };
     let how = match returning {
         RETURNS_NONE => given::Returning::None,
         RETURNS_NOTHING => given::Returning::Nothing,

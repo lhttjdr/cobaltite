@@ -711,6 +711,12 @@ impl crate::Rules {
         crate::unspecified::SCOPES.iter().copied().find(|s| *s == scope)
     }
 
+    /// Whether the point `code` of the registry is one for these rules: whether its scope is theirs.
+    pub fn has_point(&self, code: &str) -> bool {
+        let point = crate::unspecified::registry().point(code).unwrap_or_else(|| panic!("no point {code}"));
+        self.scope() == Some(point.scope.as_str())
+    }
+
     /// [`Run::for_programs`] with the scope of these rules and the policy they carry.
     pub fn for_programs(&self) -> Result<Decided, Vec<&'static str>> {
         self.run.for_programs(self.scope(), &self.unspecified)
@@ -914,6 +920,17 @@ run_rules! {
     /// The item which SEARCH has after VARYING gets what the index has, each
     /// time that this goes on. Otherwise it goes up by one as well.
     sets_varying_to_index: bool = "search-varying", |v| choice(v, &[("by-one", false), ("as-index", true)]);
+    /// NOT in a combined relation condition is part of the operator only before `GREATER`, `>`, `LESS`, `<`, `EQUAL`
+    /// and `=`. Before others, as `>=`, it is a logical operator: an abbreviation after it takes over the operator
+    /// without the NOT. Otherwise it is part of each operator.
+    negates_relations: bool = "abbreviated-not", |v| choice(v, &[("before-any-operator", false), ("before-simple-operators", true)]);
+    /// SET condition-name TO TRUE places the literal by the rules of the VALUE clause: JUSTIFIED does not count, and an
+    /// edited item takes a nonnumeric literal as it is written. Otherwise it is a MOVE.
+    sets_like_value: bool = "set-condition", |v| choice(v, &[("as-move", false), ("as-value", true)]);
+    /// A PERFORM is active until the end of its range is reached, also when a GO TO left it and it is executed again:
+    /// so a procedure can perform itself, and only the end of the last one is looked for. Otherwise the same PERFORM
+    /// executed again ends the one before and all since then.
+    performs_stay: bool = "performs-left", |v| choice(v, &[("end-when-repeated", false), ("stay-active", true)]);
     /// ACCEPT from the console converts numbers, and gets nothing at the end
     /// of the input. Otherwise the characters are taken as they are.
     accepts_numbers: bool = "accept", |v| choice(v, &[("characters", false), ("numbers", true)]);

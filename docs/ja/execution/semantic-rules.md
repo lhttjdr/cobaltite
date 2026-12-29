@@ -86,12 +86,12 @@ unsigned = { 4 = 2, 9 = 4, 18 = 8 }
 - ファイル名の区切り文字 `\` または `/`（BKFHFHNAMEU002）と、コピーブックの拡張子の `COPYEXT`（HRCDRHCDIR27）
 - `LINE SEQUENTIAL` ファイルの行末：Windows では x"0D0A"、UNIX では x"0A"（BKFHFHORGSS005）。Windows では x"0A" だけで終わる行も読めます。UNIX で x"0D0A" で終わる行を読むと、前に NUL のない制御文字があることになり、不明としてプログラムを終了します。`platform` がなければ、このようなファイルは読みも書きもしません：行の最初の `READ` または `WRITE` でプログラムが終了し、メッセージが設定のしかたを示します。
 - `$COBDIR/etc/cobopt` と `COBOPT` の `-C` オプションが効くかどうか：UNIX でだけ効きます（GUID-BC811861）。
-- レベル 20 以降の `P64` での `RETURN-CODE` の大きさ：UNIX では 8 バイトです（HRCDRHCDIR5S）。Windows と `platform` がないときは、ページが食い違うので、そのようなプログラムはレイアウトを得ますが実行はしません（[compatibility.md](../dialects/compatibility/README.md) の `P64` を参照）。
+- レベル 20 以降の `P64` での `RETURN-CODE` の大きさ：UNIX では 8 バイトです（HRCDRHCDIR5S）。Windows と `platform` がないときは、ページが食い違うので、そのようなプログラムはレイアウトを得ますが実行はしません（[compatibility.md](../dialects/compatibility/README.md) の `P64` を参照）。`P64` は 64 ビットの UNIX でのデフォルトですが（[証拠](../../evidence/micro-focus.md#mf-p64-default)）、`platform = "unix"` は `P64` を設定しません：未対応です。このようなプログラムでは `directives = ['P64']` も指定してください。指定しなければ、アドレスと `RETURN-CODE` は 4 バイトです。
 
-`platform` を設定していない場合、目に見える変更が 2 つあります：
+`platform` を設定していない場合：
 
-- `LINE SEQUENTIAL` ファイルを読み書きする Micro Focus のプログラムは、そこで終了します。以前は、行末が Cobaltite を動かすマシンのものになっていました。
-- `$COBDIR/etc/cobopt` があるか `COBOPT` が設定されていると（空でも）、Micro Focus のソースはすべて読む前に拒否されます。メッセージは見つかったファイルまたは変数と、`platform` の設定を示します。以前は、UNIX のホストでは読まれ、Windows では無視されていました。
+- `LINE SEQUENTIAL` ファイルを読み書きする Micro Focus のプログラムは、そこで終了します。
+- `$COBDIR/etc/cobopt` があるか `COBOPT` が設定されていると（空でも）、Micro Focus のソースはすべて読む前に拒否されます。メッセージは見つかったファイルまたは変数と、`platform` の設定を示します。
 
 8 バイトの `RETURN-CODE`（Micro Focus の `RTNCODE-SIZE"8"`）は、その下位 32 ビットとしてシステムに渡ります。8 バイトからシステムが何を受け取るかを書いたページはないので、これは Cobaltite のやり方であり、マニュアルの規定ではありません。
 
@@ -485,7 +485,7 @@ where def byValue     =  %except(ISO<2002) %read [BY] VALUE (modifier | arg)+  e
 
 ## 実行時の規則
 
-実行されたときにプログラムが何をするかは、セクション `run`、`run.files`、`run.sort` にあります：`inspect = "by-phrase"` または `"by-position"` のような 69 の規則です。二つのファイル [IBM-run](../../../crates/cobaltite-rules/rules/IBM-run.toml) と [GC-run](../../../crates/cobaltite-rules/rules/GC-run.toml) がそのすべてを持ち、方言 `IBM` と `GC` がそれを拡張します。各規則の意味は [run.rs](../../../crates/cobaltite-rules/src/run.rs) にあります。
+実行されたときにプログラムが何をするかは、セクション `run`、`run.files`、`run.sort` にあります：`inspect = "by-phrase"` または `"by-position"` のような 73 の規則です。二つのファイル [IBM-run](../../../crates/cobaltite-rules/rules/IBM-run.toml) と [GC-run](../../../crates/cobaltite-rules/rules/GC-run.toml) がそのすべてを持ち、方言 `IBM` と `GC` がそれを拡張します。各規則の意味は [run.rs](../../../crates/cobaltite-rules/src/run.rs) にあります。
 
 ### ソース中のオプション
 
@@ -511,7 +511,7 @@ Micro Focus では、ソース外の指令がソースの指令より先に来�
 
 ### Micro Focus
 
-[MF-run](../../../crates/cobaltite-rules/rules/MF-run.toml) は `MF` が拡張するもので、69 のうち 66 を持ち、ほとんどは Visual COBOL 8.0 のマニュアルとその既定の指令によるものです。
+[MF-run](../../../crates/cobaltite-rules/rules/MF-run.toml) は `MF` が拡張するもので、73 のうち 70 を持ち、ほとんどは Visual COBOL 8.0 のマニュアルとその既定の指令によるものです。
 
 - それぞれがその記載ページを示します。
 - 残りの 3 つはわかっておらず、ファイルにその理由があります。一部しかわかっていない `display-numbers` についても、ファイルに理由があります。これらに依存するプログラムはわずかです。そのようなプログラムは規則の名前とともに拒否され、それ以外はすべて実行されます。
@@ -683,7 +683,7 @@ byte-order = "big-endian"
 
 **まずお使いのコンパイラのライセンスを確認してください**：これが許されるかどうか、また結果を公開してよいかどうか。私たちがこれらのプログラムを実行するのは GnuCOBOL だけで、その `-std=ibm` と `-std=mf` でも実行します。IBM、Micro Focus、Fujitsu、Hitachi のコンパイラでは[実行しません](../dialects/compatibility/README.md#比較していないコンパイラ)。それらの内蔵の規則は文書だけによるものです。
 
-最初の種類は、ほとんどのコンパイラが持つ用途の大きさと境界合わせについて**できています**。二つ目も、`run`、`run.files`、`run.sort` の 69 の規則のうち 47 について（手で測った `remainder`、`by-value`、`communication`、`pointers`、`environment`、`integer-dates`、`quote`、`objects`、`recursion`、`dbcs-environment`、`files.line-sequential`、同じく手で測った `files.variable-contents`、cobc 3.2 で手で測ったサイズエラーの四つ `size-error-decimal`、`size-error-binary`、`size-error-bytes`、`not-on-size-error-alone`、`zoned-moves`（GC-run.toml を参照）、および Micro Focus 用の四つ `comp-5`、`comp-5-moves`、`screens`、`configuration`、文を別に測った `json-and-xml` を除く。`pointers` は IBM のマニュアルと cobc 3.2 の実行によるもの）できており、三つ目も転記と比較についてできています：
+最初の種類は、ほとんどのコンパイラが持つ用途の大きさと境界合わせについて**できています**。二つ目も、`run`、`run.files`、`run.sort` の 73 の規則のうち 50 について（手で測った `remainder`、`by-value`、`communication`、`pointers`、`environment`、`integer-dates`、`quote`、`objects`、`recursion`、`performs-left`、`dbcs-environment`、`files.line-sequential`、同じく手で測った `files.variable-contents`、cobc 3.2 で手で測ったサイズエラーの四つ `size-error-decimal`、`size-error-binary`、`size-error-bytes`、`not-on-size-error-alone`、`zoned-moves`（GC-run.toml を参照）、および Micro Focus 用の四つ `comp-5`、`comp-5-moves`、`screens`、`configuration`、文を別に測った `json-and-xml` を除く。`pointers` は IBM のマニュアルと cobc 3.2 の実行によるもの）できており、三つ目も転記と比較についてできています：
 
 ```
 cobaltite probe -o programs                 writes PROBE01.cbl and so on

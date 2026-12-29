@@ -438,9 +438,27 @@ def not_in_guide(change):
     return out
 
 
+# A file of the repository read by a test, and a search in a text for one with a line end.
+READS = re.compile(r"\binclude_str!|\bread_to_string\(.*CARGO_MANIFEST_DIR|CARGO_MANIFEST_DIR.*\bread_to_string\(")
+SEARCHES = re.compile(r"\.(?:r?split(?:n|_once|_terminator)?|r?find|contains|starts_with|ends_with|strip_prefix|strip_suffix|matches|replace)"
+                      r"\((?:\d+, )?(?:&?format!\()?(?:\"(?:[^\"\\]|\\.)*\\n|'\\n')")
+WITHOUT_CR = re.compile(r"""\breplace\((?:'\\r'|"\\r\\n"|"\\r"),""")
+
+
+def line_ends(path, text, added):
+    """The lines of a test which read a file of the repository, where the test searches for LF and never takes CR LF for it:
+    the first one of each test."""
+    if not is_test_file(path) or not path.endswith(".rs") or WITHOUT_CR.search(text) or not SEARCHES.search(text):
+        return []
+    reads = [n for n, line in enumerate(text.splitlines(), 1) if n in added and READS.search(line) and ".lines()" not in line]
+    return [f"{path}:{n}: reads a file of the repository, and the test searches for \\n: a checkout on Windows has CR LF, so take "
+            "replace(\"\\r\\n\", \"\\n\") of it" for n in reads[:1]]
+
+
 def notes(change):
     """What is no fault, but goes into the report."""
-    return not_in_guide(change) + form_changes(change)
+    ends = [n for path in sorted(change.files) for n in line_ends(path, change.new(path), change.added.get(path, set()))]
+    return not_in_guide(change) + form_changes(change) + ends
 
 
 def form_changes(change):

@@ -26,7 +26,7 @@ JaCoCo による Java と、それを `cobaltite coverage jacoco` で COBOL の�
 コンパイルしたプログラムはインタープリターとまったく同じ数を、決定も含めて数える。グラフの DataItem の `offset` と
 `length` は、どのフェーズでもすべての項目で `cobaltite layout` と一致する。Java で動かしたバッチの JaCoCo レポートを
 `coverage jacoco` で写したものは、挙げているすべての文・手続き・分岐で `run --coverage` の数と同じである（生成した
-プロジェクトで文 268、手続き 11、分岐 55、違いなし）。グラフはフォーマット 9 である：どのフェーズでも
+プロジェクトで文 268、手続き 11、分岐 55、違いなし）。グラフはフォーマット 9 で数えた：どのフェーズでも
 `analyze --level control` は全グラフから REACHES 辺を除いたもの（3499 行から 3013 行、REACHES 486 本）、
 `--level summary` は全グラフをインターフェースと骨組みに絞ったもの（234 行）で、SQL005 のリテラルの
 `EXECUTE IMMEDIATE` は `table:AUDIT_LOG` への WRITES 辺と `column:AUDIT_LOG.SEQ_NO` への READS 辺を持つ。どのフェーズでも `analyze --program <名前>` は 1 プログラムのユニットの完全なグラフ——ユニットの行、
@@ -99,7 +99,7 @@ MFUnit テスト スイート 3 本、SQL の答えを持つ入力記述があ�
    ファイルに読む環境変数 `dd_ORDERIN`・`dd_REPORTOUT` 付きで Java で実行する。次に `org.jacoco.cli report` と
    `cobaltite coverage jacoco <report.xml> <dir> -o <file> --project . <その 21 プログラム>` を行い、写した数を
    同じプログラム、同じ入力の `run --coverage` の数と比べる
-9. `cobaltite analyze --project . -o <dir>`（フォーマット 9：`graph.ndjson.gz`、ユニット ファイル
+9. `cobaltite analyze --project . -o <dir>`（`graph.ndjson.gz`、ユニット ファイル
    `units/<unit>.cgu.gz`）、前のフェーズがあれば `analyze --base <前>/manifest.json --apply-sql`（`upsert.jsonl.gz`、
    `delete.jsonl`、`apply.sql` を書く）
 10. `cobaltite analyze --project . --level control` と `--level summary` を全グラフと 1 行ずつ比べる：control は全グラフ
@@ -286,7 +286,7 @@ JaCoCo XML、Cobertura は各 6 ミリ秒。copybook の行は copybook とし�
 
 ### グラフと ArcadeDB
 
-生成したプロジェクトの `analyze` はフォーマット 9 で書く。24 のバイナリーのユニット `units/<unit>.cgu.gz` と、3499 行の
+生成したプロジェクトの `analyze` が書くもの（フォーマット 9 で数えた）：24 のバイナリーのユニット `units/<unit>.cgu.gz` と、3499 行の
 gzip の `graph.ndjson.gz`（manifest が名指しする）である。頂点は Program 24、Routine 1（`routine:MFU_ASSERT_FAIL_Z`、
 `kind: "unit-test"`）、Copybook 10（`copy/` の 9 つと `<builtin>/mfunit/mfunit.cpy`、`builtin: true`）、Paragraph 11、
 Statement 385、BasicBlock 158、DataItem 448、FileDescription 2、File 2、Table 5、Column 13。辺は CONTAINS 396、COPIES 28、
@@ -394,7 +394,7 @@ page tells whether the runner looks in other programs`。すべてのテスト�
 | 1 スイートの `test --json` | 0.39 | | | |
 | 32 のエージェントが同時に 1 本ずつ `check`（最も遅いもの） | | 1.36 | 2.29 | 5.75 |
 
-- 文法の構築は各プロセスで 0.31 s と 68 MB。測定時、`check` と `lint` は `--project` のとき 2 回作っていた（2 のあとは 1 回）：`cmd_semantic` でオプション用に 1 回、`reading::Reading` の各スレッドが作る `Session::default()` でもう 1 回。これが最初の 2 行の差 0.34 s で、3,000 行のプログラムのチェックの 3 分の 1、そして 64 スレッドで 64 本をチェックしたときの 4.5 GB。
+- 各プロセスは内蔵の文法をリンクする。文法のテキストは Cobaltite のビルド時に解析される（[performance.md](../execution/performance.md)）。上の時間は、各プロセスがテキストを解析していたビルドのもので、その費用は 0.31 s と 68 MB、`check` と `lint` は `--project` のとき 2 回：これが最初の 2 行の差 0.34 s で、3,000 行のプログラムのチェックの 3 分の 1、そして 64 スレッドで 64 本をチェックしたときの 4.5 GB。
 - `--for` の 4 行の括弧内は、同じファイルの普通の `check --json --project .` の何倍かかるかを示す。両者は交互に測り、その間マシンではほかのビルドとテストも動いていたので、秒数より倍率のほうが意味がある。
 - 1 本でもプロジェクト全体でも、`--for run` は普通の check の最大約 2.5 倍、3 つのコマンド全部で最大約 3.3 倍の時間がかかる。ファイルは普通の check と同じく複数のスレッドで、全コマンドのために 1 回だけ読む。解析と lowering も同じスレッドで、`run` と `compile` のために 1 回、`java` のために 1 回行う。編集のたびにプロジェクト全体をこの方法で検査できる。
 - `analyze --base` はすでに変わった単位だけを計算し直す。その費用はその単位のグラフ。
@@ -405,9 +405,8 @@ page tells whether the runner looks in other programs`。すべてのテスト�
 
 1. 済み（2026-12-22）：グラフの REACHES。その計算はもうプログラムの大きさの 3 乗では増えず、形式 12 は到達する書き込みの集合をそれぞれ一度だけ書き、書き込みと読み取りの組ごとの辺は書かない：10,000 行のプログラム 8 本の `analyze` は 4.1 s、1.8 GB（以前は 10.0 s、5.1 GB）、30,000 行のプログラム 2 本では 14.0 s、1.5 GB（以前は 42.2 s、10.2 GB）（[performance.md](../execution/performance.md#形式-12-の大きさと時間2026-12-22)）。
 2. 済み（2026-12-22）：`check` と `lint` が `--project` のとき、全スレッドで 1 回だけ作った文法を共有する。3,000 行のプログラム 1 本のチェックは 1.09 s と 92 MB から 0.74 s と 80 MB に、64 本を 64 スレッドでは 4.5 GB から 1.3 GB に（[performance.md](../execution/performance.md#check-と-lint-は文法を-1-回だけ作る2026-12-22)）。
-3. 次に、コマンドのループでは各プロセスの文法構築 0.31 s。言語サーバーのように常駐するプロセスはこれを払わない。
-4. 1 の後も意味モデルが解析より遅ければ、変わった部分だけを作り直す。
-5. レッド・グリーン木は今は作らない：縮められる解析の部分は 3,000 行で 1 サイクルの 12%、10,000 行で 2% 未満で、どの大きさでもモデルより小さい。1 と 4 の後に `measure.py` で測り直す。
+3. 1 の後も意味モデルが解析より遅ければ、変わった部分だけを作り直す。
+4. レッド・グリーン木は今は作らない：縮められる解析の部分は 3,000 行で 1 サイクルの 12%、10,000 行で 2% 未満で、どの大きさでもモデルより小さい。1 と 3 の後に `measure.py` で測り直す。
 
 ## テストのプログラム（2026-12-23）
 

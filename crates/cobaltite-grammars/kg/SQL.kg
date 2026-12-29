@@ -4869,7 +4869,7 @@ def tableHints =
 end
 
 def tableReference =
-    ( parenthesizedTableReference | lateralTable | valuesTable | derivedTable | jsonTable | xmlTable
+    ( parenthesizedTableReference | dataChangeTable | lateralTable | valuesTable | derivedTable | jsonTable | xmlTable
     | tableCollection | containersTable | graphTable
     # Oracle: ONLY of a view of a hierarchy (table_reference::= of SELECT).
     | ONLY '(' tableName ')'
@@ -4894,6 +4894,20 @@ def tableReference =
   # The names which the alias gives to the columns: c_alias of values_clause::= of Oracle (SELECT, SQL Language
   # Reference 23, page 48 of chapter 19), and after a query in FROM in other databases.
   where def correlationColumns =  '(' identifier (',' identifier)* ')'  end
+
+  # Db2: data-change-table-reference, the rows which a statement changes (table-reference of the subselect, Db2 12 for z/OS SQL
+  # Reference, SC27-8859-02, p. 1055). TABLE is reserved, so that a table named FINAL or OLD does not have it as its alias.
+  where def dataChangeTable =
+      ( 'FINAL' | 'OLD' ) 'TABLE' '('
+      ( %balancing
+              <{ '(' } { ')' }>
+              <{ '[' } { ']' }>
+              <{ '{' } { '}' }>
+              <{ leftBracketTrigraph } { rightBracketTrigraph }>
+            ( ( insertStatement | updateStatement | deleteStatement | mergeStatement ) %upto { %notnested ')' } )
+        )
+      ')'
+  end
 
   # Oracle: a lateral inline view, a query which sees the tables before it (LATERAL of SELECT, SQL Language
   # Reference 12.1, 19-22; 26, page 72 of chapter 19). LATERAL is not reserved.

@@ -130,6 +130,8 @@ pub enum StepKind {
     Finish,
 }
 
+pub use crate::uses::gives_back;
+
 /// What can be executed; see [`Flow::reach`].
 #[derive(Debug, Default)]
 pub struct Reach {
@@ -439,6 +441,11 @@ impl Builder<'_> {
         self.flow.procedures[procedure].0
     }
 
+    /// [MF] OLDNEXTSENTENCE: NEXT SENTENCE there does what CONTINUE does (HRCDRHCDIR4Q).
+    fn next_sentence_continues(&self, node: &Rc<Tree>) -> bool {
+        self.p.old_next_sentences.contains(&(Rc::as_ptr(node) as usize))
+    }
+
     /// The procedures which a `procedureName` can mean.
     fn procedures(&mut self, name: &Rc<Tree>) -> Vec<usize> {
         let found = name.child_named("name").and_then(|n| self.names.get(&Rc::as_ptr(&n)).cloned());
@@ -450,7 +457,7 @@ impl Builder<'_> {
     fn labels(&mut self, exec: &Rc<Tree>) -> Vec<usize> {
         let mut out = Vec::new();
         // A name without a colon is never a label.
-        for n in embedded::names(exec, false).into_iter().filter(|n| n.is_procedure) {
+        for n in embedded::names(exec, false, false).into_iter().filter(|n| n.is_procedure) {
             let found = self.names.get(&Rc::as_ptr(&n.node)).cloned();
             self.flow.complete &= found.is_some();
             out.extend(found.unwrap_or_default());
@@ -706,7 +713,7 @@ impl Builder<'_> {
                         "when" if !c.has_child("nestedStatements") => {
                             whens += 1;
                             // SEARCH ALL can have neither statements nor NEXT SENTENCE.
-                            let goes_on = !text_of(&c).to_uppercase().ends_with("SENTENCE");
+                            let goes_on = !text_of(&c).to_uppercase().ends_with("SENTENCE") || self.next_sentence_continues(&c);
                             self.link(step, if goes_on { after } else { context.next_sentence }, Case::When(whens));
                         }
                         "when" => {
@@ -742,6 +749,7 @@ impl Builder<'_> {
                 self.link(step, context.next_sentence, Case::False);
                 self.link(step, after, Case::False);
             }
+            "nextSentenceStatement" if self.next_sentence_continues(&s) => self.link(step, after, Case::Next),
             "nextSentenceStatement" => self.link(step, context.next_sentence, Case::Next),
             "performStatement" => self.perform(&s, step, after, context),
             "goToStatement" => {
@@ -834,7 +842,7 @@ impl Builder<'_> {
     fn cics_labels(&mut self, exec: &Rc<Tree>, step: StepId) {
         let text = text_of(exec).to_uppercase();
         // A name without a colon is never a label.
-        for n in embedded::names(exec, false).into_iter().filter(|n| n.is_procedure) {
+        for n in embedded::names(exec, false, false).into_iter().filter(|n| n.is_procedure) {
             let found = self.names.get(&Rc::as_ptr(&n.node)).cloned();
             self.flow.complete &= found.is_some();
             let conditions = cics_conditions(&text, text_of(&n.node).trim().to_uppercase().as_str());
@@ -871,7 +879,8 @@ impl Builder<'_> {
             .and_then(|p| p.child_named("testPosition"))
             .is_some_and(|t| says(&t, "AFTER"));
         let has_by = phrase.as_ref().is_some_and(|p| {
-            p.has_child("by") || p.children_named("after").iter().any(|a| a.has_child("by"))
+            // Without BY it is 1 (GnuCOBOL 3.2, measured).
+            p.is_node_named("varying") || p.has_child("by")
         });
         let names = s.children_named("procedureName");
         if !names.is_empty() {

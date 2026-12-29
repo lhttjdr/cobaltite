@@ -105,7 +105,7 @@
   <rect x="40" y="402" width="340" height="76" class="box" stroke="#9fb3c6"/>
   <text x="58" y="428" class="name">Grammars</text>
   <text x="58" y="448" class="crates">grammars (.kg) · kg</text>
-  <text x="58" y="466" class="desc">COBOL, SQL and CICS, read at run time</text>
+  <text x="58" y="466" class="desc">built in: COBOL, SQL, CICS; or your own</text>
 
   <rect x="40" y="506" width="340" height="76" class="box" stroke="#9fb3c6"/>
   <text x="58" y="532" class="name">Compiler rules</text>

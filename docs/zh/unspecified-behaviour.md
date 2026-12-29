@@ -148,7 +148,9 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 - 项目的策略随 `ParserSettings::unspecified` 传递，由 `cobaltite_project::rules_of` 放进规则，所以命令行、语言服务器和桌面应用读到的都一样。
 - `Config::parse` 和 `Project::new` 拒绝有错误的策略；`[[override]]` 的错误信息写出它的位置和文件。
 - 不存在的代码、前缀、名称、分类或级别是 `cobaltite.toml` 的错误：退出码 2，与 `[lint]` 相同。
-- 运行中遇到的点采用到达它的语句所在源文件的策略。
+- 运行中遇到的点采用到达它的语句所在源文件的策略；被调用的程序、嵌套程序、方法和声明部分中的语句，以及几个程序共用的 `EXTERNAL` 文件，也是如此。
+- 来自 copybook 的语句采用复制它的程序的策略：针对 copybook 的 `[[override]]` 中只有 `encoding` 有效。
+- 不属于任何语句的内容，即运行时配置文件和运行的命令行，采用第一个程序的策略。
 - `compile` 和 `java` 在翻译时解析策略，并把它记录在结果中。换一种策略需要重新编译。
 
 ## 代码
@@ -327,6 +329,8 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UDT057` | `unspecified.data.bits-by-type-mf` | unknown | MF | refuse |
 | `UDT058` | `unspecified.data.private-same-name-mf` | unknown | MF | refuse, unguaranteed |
 | `UDT059` | `unspecified.data.constant-logical-order-mf` | unknown | MF | refuse |
+| `UDT060` | `unspecified.data.class-of-empty-group-mf` | unknown | MF | refuse |
+| `UDT061` | `unspecified.data.set-zero-with-blanks-mf` | unknown | MF | refuse, unguaranteed |
 | `UFI015` | `unspecified.files.name-byte-separator-in-character` | unknown | MF | refuse |
 | `UFI016` | `unspecified.files.assign-printer-letter-case` | unknown | MF | refuse, unguaranteed |
 | `UFI017` | `unspecified.files.assign-printer-external-hyphen` | unknown | MF | refuse |
@@ -769,6 +773,11 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `unguaranteed` 与其他方法一样，执行对象所属类的方法，并给出警告。
   - 应该改写成什么：[使用说明](using/methods.md#private)。
 - `UDT059`（MF）：使用 `LEVEL78-PREC` 时，若 78 级的 `VALUE` 中 `AND`、`OR`、`EXCLUSIVE OR` 或 `NOT` 与另一种运算符并列，哪一个先算。“normal arithmetic rules (BODMAS)”（chq1747658133654）和算术表达式的次序（3vJulV6IiNNG6rwOOvyK~w）都没有这四个（[证据](../evidence/micro-focus.md#mf-level78-prec)）。没有记录值，所以在使用常量的地方（过程部，以及 PICTURE、OCCURS 或 VALUE 子句）每个级别都拒绝。`NOT` 的操作数后面还有运算符时也一样，如 `6 AND NOT 3 AND 5`，其中 `NOT` 可以只作用于 `3`，也可以作用于 `3 AND 5`。整个表达式只有一种运算符且 `NOT` 至多出现在最后一个操作数之前，或用括号括住先算的部分时，不受影响。
+- `UDT060`（MF）：长度为 0 的组的类条件是否为真。类条件的页面说不带 `NOT` 时为假，并由 `ZEROLENGTHFALSE` 反转（HRLHLHPDF60H）；该指令的页面说法相反（HRCDRHCDIR7G）（[证据](../evidence/micro-focus.md#mf-class-of-empty-group)）。
+  - 两个页面互相矛盾，没有记录值，所以每个级别都拒绝：在程序执行到该条件而组的长度为 0 的地方。长度不为 0 时照常测试。
+- `UDT061`（MF）：对带 `BLANK WHEN ZERO` 的数字编辑项，条件名的值是数字字面量 0 时，`SET` 条件名 `TO TRUE` 给出什么。数字字面量如同传送，结果是空格；而 `BLANK WHEN ZERO` 对 `VALUE` 不起作用（HRLHLHPDF40R）（[证据](../evidence/micro-focus.md#mf-set-zero-with-blanks)）。
+  - 默认在程序执行之前拒绝。`measured` 拒绝，因为 MF 没有可实测的来源。
+  - `unguaranteed` 传送该字面量，得到空格，并给出警告。
 - `UNC020`（MF）：`FUNCTION LENGTH` 对 DBCS 字面量（`DBCS` 下的 `G"..."`、`N"..."`）或 NCHAR 字面量（`NCHAR` 下的 `N"..."`，以及到级别 15 为止只含 DBCS 字符的带引号字面量）给出什么。各级别 `LENGTH` 的 Returned Values 只提到 "alphanumeric literal" 和 "national literal"（HRLHLHPDF70O、lhpdf70o.htm），所以没有页面说明（[证据](evidence/README.md#length-nchar-t0443)）。
   - 默认拒绝。`unguaranteed` 按字符计数，与同一类别的数据项相同，并给出警告；`measured` 拒绝，因为 MF 没有可实测的来源。测试 `dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`。
 - `UMQ001`：IBM MQ 开发版队列管理器是允许的来源，但还没有实测，所以 `measured` 仍然拒绝。
@@ -1369,7 +1378,7 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 - `RunRules` 的字段是公开的。要让访问函数询问解析器、使任何位置都不能不经决定就读到值，每个读取的位置都必须处理拒绝：约 1,100 处。
 - `run.arithmetic` 的 `is_limited` 和 `is_exact` 仍被用于其本身以外的事：`cobaltite-ir` 的 `environment.rs`、`lower.rs`、`operands.rs`、`national.rs`，`cobaltite-runtime` 的 `calls.rs`，`cobaltite-interp` 的 `lib.rs`。
 - 降低时发现的拒绝是 `not-executable` 类的诊断，文本中带有代码。它还不是以代码为 `id` 的 `unspecified` 类，因为 `cobaltite_ir::Error` 没有存放代码的字段。
-- 以证据 `open` 或 `assumed` 执行的 14 条规则（清单中的 `URR026` 到 `URR039`，`URR035` 也在其中）还没有被询问。默认拒绝它们会拒绝每个带文件、`CALL` 或 `COMP-5` 项的 Micro Focus 程序，所以各 crate 的测试和示例要先显式设置级别。
+- 以证据 `open` 或 `assumed` 执行的规则（清单中的 `URR026` 到 `URR039` 以及 `URR056` 到 `URR058`）还没有被询问。默认拒绝它们会拒绝每个带文件、`CALL` 或 `COMP-5` 项的 Micro Focus 程序，所以各 crate 的测试和示例要先显式设置级别。
 - `SELDOM_NEEDED` 仍为 `run.arithmetic`、`run.program-names`、`run.files.declaratives-after-close` 和 `run.files.first-declarative` 保留替代值。语法有对应的点时，由解析器设定规则；用户的规则文件没有对应的点时，与以前一样，只在程序需要处才被拒绝。这些替代值尚未去掉。
 
 ## 解释器、Java 和编译后的程序
@@ -1396,9 +1405,9 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 
 | 前缀 | 行数 | 分类 | 实测来源 |
 |---|---|---|---|
-| `URR` | 49 | 4 undefined、6 unspecified、39 unknown | 只有 `ISO1985` 采用 GC 的值 |
+| `URR` | 52 | 4 undefined、9 unspecified、39 unknown | 只有 `ISO1985` 采用 GC 的值 |
 | `UAR` | 12 | 4 undefined、8 unknown | 无 |
-| `UDT` | 58 | 6 undefined、52 unknown | 3 个 GnuCOBOL |
+| `UDT` | 60 | 6 undefined、54 unknown | 3 个 GnuCOBOL |
 | `UNC` | 20 | 1 undefined、19 unknown | 无 |
 | `UFI` | 39 | 6 undefined、33 unknown | 1 个 GnuCOBOL |
 | `UCA` | 32 | 5 undefined、1 unspecified、26 unknown | 无 |
@@ -1425,7 +1434,7 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 
 ## 未决问题
 
-- 已决定：现在以证据 `open` 或 `assumed` 执行的 14 条运行时规则加入登记表，与所有点一样默认拒绝。需要它们的测试和示例明确设置级别。
+- 已决定：现在以证据 `open` 或 `assumed` 执行的运行时规则加入登记表，与所有点一样默认拒绝。需要它们的测试和示例明确设置级别。
 - 有 GnuCOBOL 来源的条目：实测会使它们成为规则，这是现有的证据规则。登记表只在实测之前保留它们。
 
 ## 实现

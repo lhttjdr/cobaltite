@@ -37,7 +37,7 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::time::SystemTime;
 
-use cobaltite_rules::unspecified::{registry, Decision, Policy, Refusal};
+use cobaltite_rules::unspecified::{Decision, Policy, Refusal};
 use serde::{Deserialize, Serialize};
 
 use crate::files::{OpenMode, Organization};
@@ -901,7 +901,7 @@ impl OnePath {
             }
             if is_unknown || runs.others(Area::Unknown)? {
                 // The value is that it locks nothing.
-                if let Err(r) = registry().decide("UFI033", &self.policy).noted() {
+                if let Err(r) = crate::running::decide("UFI033", &self.policy).noted() {
                     return Ok(Err(r.with(&refused)));
                 }
             }
@@ -1032,14 +1032,14 @@ impl OnePath {
                     }
                     if !all.contains(&Verdict::Normal) {
                         // Its only value is 9/065.
-                        registry().decide("UFI025", &self.policy).noted().map_err(|r| r.with(&place))?;
+                        crate::running::decide("UFI025", &self.policy).noted().map_err(|r| r.with(&place))?;
                         return Ok(true);
                     }
                     let unsettled = || match h.unsettled_locks(mode, &locks) {
                         None => Ok(()),
                         Some(Unsettled::Programs) => Err(format!("{place}: {}", programs_differ(if locks.len() > 1 { name } else { &h.name }))),
                         // The value is that it locks nothing.
-                        Some(Unsettled::NoLockMode) => registry().decide("UFI033", &self.policy).noted().map(drop).map_err(|r| r.with(&place)),
+                        Some(Unsettled::NoLockMode) => crate::running::decide("UFI033", &self.policy).noted().map(drop).map_err(|r| r.with(&place)),
                     };
                     let has_locks = !locks.is_empty() && !h.locks.is_empty();
                     if let (Some(own), Some(theirs)) = (layout, h.layout) {
@@ -1079,7 +1079,7 @@ impl OnePath {
                     };
                     return Err(format!("{place}: {why}, with locks for each record, which are not done here"));
                 }
-                registry().decide("UFI024", &self.policy).noted().map_err(|r| r.with(&place))?;
+                crate::running::decide("UFI024", &self.policy).noted().map_err(|r| r.with(&place))?;
             }
             Ok(false)
         })
@@ -1107,7 +1107,7 @@ impl OnePath {
         // Whether a reader makes no mark: it shares with all, so it can be beside a writer.
         let is_reader_for_all = mode == OpenMode::Input && ways.iter().all(|&own| sharing(mode, own, is_keyed) == Sharing::AllOther);
         let can_be = |is_settled| ways.iter().any(|&own| can_be_shared((mode, own, is_keyed), is_settled));
-        let is_shared = can_be(matches!(registry().decide("UFI025", &self.policy), Decision::Accept { .. }));
+        let is_shared = can_be(matches!(crate::running::decide("UFI025", &self.policy), Decision::Accept { .. }));
         let is_by_words = |how| ways.iter().any(|&own| written(mode, own, is_keyed) == how);
         // Those who have the lock together, but not alone, and do not all go together.
         let mark = || match () {
@@ -1226,7 +1226,7 @@ impl OnePath {
             return Ok(Elsewhere::Locked);
         }
         // The other one is alone by the general rule (OUTPUT, or EXTEND of a relative or indexed file) while the table lets both have it: UFI025.
-        registry().decide("UFI025", &self.policy).noted().map_err(|r| r.with(&refused))?;
+        crate::running::decide("UFI025", &self.policy).noted().map_err(|r| r.with(&refused))?;
         Ok(Elsewhere::Locked)
     }
 

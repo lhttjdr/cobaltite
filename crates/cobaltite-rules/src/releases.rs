@@ -266,10 +266,12 @@ pub(crate) fn kept(text: &str) -> &'static str {
     Box::leak(text.to_string().into_boxed_str())
 }
 
+/// A text of a file. Its lines end with LF also where the file has CR LF, as in a checkout on Windows: toml_edit keeps what the
+/// file has, and what the program does must not depend on it.
 pub(crate) fn text(table: &dyn TableLike, key: &str, of: &str) -> Result<Option<&'static str>, Problem> {
     let Some(item) = table.get(key) else { return Ok(None) };
     match item.as_str() {
-        Some(text) if !text.is_empty() => Ok(Some(kept(text))),
+        Some(text) if !text.is_empty() => Ok(Some(kept(&text.replace("\r\n", "\n")))),
         _ => Err((format!("{key} of {of} must be a text"), item.span())),
     }
 }

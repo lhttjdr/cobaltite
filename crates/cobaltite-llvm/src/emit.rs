@@ -3703,7 +3703,7 @@ impl<'a> Gen<'a> {
                 self.fail(&format!("not supported in a compiled program yet: \"invoke\" of an entryCallback for {}, a program for CICS", programs[id].name));
                 continue;
             }
-            if let (true, Err(text)) = (is_program, cobaltite_ir::check_called_by_system(&programs[id], "\"invoke\" of an entryCallback", &programs[0].unspecified)) {
+            if let (true, Err(text)) = (is_program, cobaltite_ir::check_called_by_system(&programs[id], "\"invoke\" of an entryCallback", &programs[self.program].unspecified)) {
                 self.fail(&text);
                 continue;
             }
@@ -3750,7 +3750,7 @@ impl<'a> Gen<'a> {
     /// compiled, and one of a name in an item or of a pointer ends the run where it calls the program.
     fn returning_first(&mut self, id: usize, gives: bool, is_literal: bool, convention: Convention, arguments: &[cobaltite_ir::Argument], returning: Option<&Returning>) -> Result<Option<cobaltite_ir::ReturningFirst>, String> {
         let programs = self.programs;
-        let all = cobaltite_ir::returning_first(&programs[id], gives, convention, arguments, returning, &programs[0].unspecified)?;
+        let all = cobaltite_ir::returning_first(&programs[id], gives, convention, arguments, returning, &programs[self.program].unspecified)?;
         if all.as_ref().is_some_and(|a| a.notice.is_some()) {
             let what = format!(
                 "a CALL of {} with the call convention 1024 where only one of the two has RETURNING (HHMXCHMIXL19): UCA018 is accepted, which compiled programs do not follow yet, as they cannot give its warning",
@@ -4096,7 +4096,7 @@ impl<'a> Gen<'a> {
                  cobc 3.2 passes it on as omitted (measured 2026-12-25)",
                 a.place.name
             );
-            match registry().decide("UCA001", &self.programs[0].unspecified) {
+            match registry().decide("UCA001", &self.programs[self.program].unspecified) {
                 Decision::Refuse(r) => refused = Some(r.with(&place)),
                 Decision::Accept { .. } => {
                     self.refuse(format!(

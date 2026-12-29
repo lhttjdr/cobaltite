@@ -241,7 +241,7 @@ vim.lsp.enable("cobaltite")
 
 ## 文法
 
-文法是 `.kg` 文件，来自 Koopa，位于 [crates/cobaltite-grammars/kg](crates/cobaltite-grammars/kg)。它们在运行时读取：要修改文法，复制该文件夹并用 `--grammars <folder>` 传入，或在应用程序中将其设为文法文件夹。无需编译。要添加一条语句或修改一条规则，只需一个扩展内置文法的小文件即可，参见 [semantic-rules.md](docs/zh/execution/semantic-rules.md#只修改文法的一部分)。
+文法是 `.kg` 文件，来自 Koopa，位于 [crates/cobaltite-grammars/kg](crates/cobaltite-grammars/kg)。内置文法在构建 Cobaltite 时预先处理；您自己的文件在运行时读取：要修改文法，复制该文件夹并用 `--grammars <folder>` 传入，或在应用程序中将其设为文法文件夹。无需编译。要添加一条语句或修改一条规则，只需一个扩展内置文法的小文件即可，参见 [semantic-rules.md](docs/zh/execution/semantic-rules.md#只修改文法的一部分)。
 
 它们与 Koopa 自身截至 2026 年 10 月 31 日的文法保持同步（[4fa7939](https://github.com/krisds/koopa/commit/4fa7939)），另外修正了 [issue 8](https://github.com/krisds/koopa/issues/8)（`PROCEDURE DIVISION USING` 一条 `COPY` 语句）和 [issue 15](https://github.com/krisds/koopa/issues/15)（`XML GENERATE` 的短语，以及函数实参中的下标），以及 `crates/cobaltite-parser/tests/issues.rs` 中的问题。还添加了大量 Koopa 作为“水”跳过的语法；`crates/cobaltite-semantics/tests/understood` 中有其示例。各方言的语法取自其手册。只有 GnuCOBOL 的语法与编译器所接受的内容做过比较。
 
@@ -305,6 +305,8 @@ COBALTITE_GOLDEN=full cargo test --release     # the whole COBOL 85 test suite
 ```
 
 该测试套件中的程序也会被执行，其测试结果与表格做比较：参见 [nist.rs](apps/cobaltite-cli/tests/nist.rs)，以及[结果及失败的测试](docs/zh/dialects/compatibility/README.md#cobol-85-测试套件)。
+
+测试中的程序还会以三种方式（`run`、`compile`、`java`）运行，并比较所有可见的结果：参见 [three_ways.rs](apps/cobaltite-cli/tests/three_ways.rs) 及其[设计](design/three-ways.md)（英文）。
 
 许多测试将结果与 Java 版本做比较，需要其源代码：放在与本仓库相邻的 `koopa` 文件夹中，或放在 `KOOPA_JAVA` 指定的文件夹中。凡 Java 的结果属于缺陷之处，期望结果已作更正。Koopa 的文法测试在 `testdata/koopa` 中。
 

@@ -1,0 +1,461 @@
+# what differs	program	cause
+# "sometimes: " the order of two processes or the time decides, so the line stays when nothing differs. It is for each difference of the way but a panic, no end or no program.
+java out	apps/cobaltite-cli/tests/input.rs::compiled_for_the_jvm_or_natively#b07462b5	$IF tells code for the JVM from native code: not a defect
+java out	crates/cobaltite-interp/tests/micro_focus.rs::compiled_as_native_code#19c6a030	$IF tells code for the JVM from native code: not a defect
+java out	crates/cobaltite-parser/tests/dialects.rs::constants_which_micro_focus_defines#8bf7a15d	$IF tells code for the JVM from native code: not a defect
+java status+out+errors	generated::IBM accept display External	ACCEPT of a text into a numeric item which is EXTERNAL or has P in its PICTURE: Java stops
+java status+out+errors	generated::IBM accept display-scaled External	ACCEPT of a text into a numeric item which is EXTERNAL or has P in its PICTURE: Java stops
+java status+out+errors	generated::IBM accept display-separate External	ACCEPT of a text into a numeric item which is EXTERNAL or has P in its PICTURE: Java stops
+java status+out+errors	generated::MF accept display-scaled External	ACCEPT of a text into a numeric item which is EXTERNAL or has P in its PICTURE: Java stops
+java status+out+errors	apps/cobaltite-cli/tests/graph/cases/mf/src/dfl386.cbl#e3c49e47	DISPLAY of a numeric item which is EXTERNAL and has no value yet: Java stops, as its characters are no number
+java status+errors	crates/cobaltite-interp/tests/micro_focus.rs::by_value_and_giving#2bc2f585	BY VALUE for a parameter which is described without it: Java does not refuse
+java status+errors	crates/cobaltite-interp/tests/micro_focus.rs::by_value_and_giving#854e5c6b	BY VALUE for a parameter which is described without it: Java does not refuse
+java status+out+errors+files	crates/cobaltite-java/tests/nested_and_shared.rs::files#d2e19b98	CANCEL of a program which another source has: Java stops
+java out	crates/cobaltite-interp/tests/gnucobol.rs::intermediate_results#2436e671	COMPUTE with more digits on the way than there are: Java gets the exact result instead of the size error
+java out	crates/cobaltite-interp/tests/outside.rs::variables#67bef05d	DISPLAY UPON ENVIRONMENT-VALUE of a text with X"00": Java takes neither ON EXCEPTION nor NOT ON EXCEPTION
+java not made	crates/cobaltite-interp/tests/programs.rs::arithmetic#cf327c79	DIVIDE of a literal by the literal 0: Java warns of it, which only the option -Werror makes an error
+java status+out+errors	crates/cobaltite-interp/tests/micro_focus.rs::call_names_cut#7dbff931	FOLD-CALL-NAME"LOWER" and a part of an item as the name
+compiled errors	crates/cobaltite-interp/tests/micro_focus.rs::system_area_of_addresses#de2ad4d4	GOBACK GIVING does not check that the item has a number, in compiled code and Java
+compiled out	generated::MF goback-giving comp-decimals Linkage	GOBACK GIVING of an item which is not COMP-5: compiled code gives its bytes back
+compiled out	generated::MF goback-giving comp-decimals LinkageElement	GOBACK GIVING of an item which is not COMP-5: compiled code gives its bytes back
+compiled out	generated::MF goback-giving comp-decimals Local	GOBACK GIVING of an item which is not COMP-5: compiled code gives its bytes back
+compiled out	generated::MF goback-giving comp-unsigned Alone	GOBACK GIVING of an item which is not COMP-5: compiled code gives its bytes back
+compiled out	generated::MF goback-giving comp-unsigned Redefined	GOBACK GIVING of an item which is not COMP-5: compiled code gives its bytes back
+compiled out	generated::MF goback-giving display-separate ElementByItem	GOBACK GIVING of an item which is not COMP-5: compiled code gives its bytes back
+compiled out	generated::MF goback-giving display-separate External	GOBACK GIVING of an item which is not COMP-5: compiled code gives its bytes back
+compiled out	generated::MF goback-giving display-separate LinkageElement	GOBACK GIVING of an item which is not COMP-5: compiled code gives its bytes back
+compiled out	generated::MF goback-giving float ElementByExpression	GOBACK GIVING of an item which is not COMP-5: compiled code gives its bytes back
+compiled out	generated::MF goback-giving float Field	GOBACK GIVING of an item which is not COMP-5: compiled code gives its bytes back
+compiled out	generated::MF goback-giving float LinkageElement	GOBACK GIVING of an item which is not COMP-5: compiled code gives its bytes back
+compiled errors	generated::MF goback-giving letters Alone	GOBACK GIVING of an item which is not COMP-5: compiled code gives its bytes back
+compiled errors	generated::MF goback-giving letters ElementByItem	GOBACK GIVING of an item which is not COMP-5: compiled code gives its bytes back
+compiled errors	generated::MF goback-giving letters Redefined	GOBACK GIVING of an item which is not COMP-5: compiled code gives its bytes back
+compiled status	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#6fe14911	GOBACK GIVING of an item which is not COMP-5: compiled code gives its bytes back
+compiled status+out	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#8344a23c	GOBACK GIVING of an item which is not COMP-5: compiled code gives its bytes back
+compiled status	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#2c5da9b5	GOBACK GIVING of an item which is not COMP-5: compiled code gives its bytes back
+compiled status+out	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#f05865d8	GOBACK GIVING of an item which is not COMP-5: compiled code gives its bytes back
+compiled status	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#978cb96a	GOBACK GIVING of an item which is not COMP-5: compiled code gives its bytes back
+compiled status+out	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#7f264663	GOBACK GIVING of an item which is not COMP-5: compiled code gives its bytes back
+compiled status	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#e49e2174	GOBACK GIVING of an item which is not COMP-5: compiled code gives its bytes back
+compiled status+out	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#50db22ca	GOBACK GIVING of an item which is not COMP-5: compiled code gives its bytes back
+compiled status	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#d3f9b095	GOBACK GIVING of an item which is not COMP-5: compiled code gives its bytes back
+compiled status+out	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#43c62a51	GOBACK GIVING of an item which is not COMP-5: compiled code gives its bytes back
+compiled status+out	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#ba862b6b	GOBACK GIVING of an item which is not COMP-5: compiled code gives its bytes back
+compiled status+out+errors	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#f849e1c0	GOBACK GIVING of an item which is not COMP-5: compiled code gives its bytes back
+compiled status+out+errors	apps/cobaltite-cli/tests/compile.rs::characters_given_back_to_return_code_stop_a_compiled_program_hrlhlhpdf804#36b19380	GOBACK GIVING of characters to RETURN-CODE: compiled code refuses it only when it is reached
+compiled status+out+errors	apps/cobaltite-cli/tests/compile.rs::characters_given_back_to_return_code_stop_a_compiled_program_hrlhlhpdf804#5fdf5b69	GOBACK GIVING of characters to RETURN-CODE: compiled code refuses it only when it is reached
+compiled errors	apps/cobaltite-cli/tests/compile.rs::characters_given_back_to_return_code_stop_a_compiled_program_hrlhlhpdf804#69a7e161	GOBACK GIVING of characters to RETURN-CODE: compiled code refuses it only when it is reached
+compiled errors	apps/cobaltite-cli/tests/compile.rs::characters_given_back_to_return_code_stop_a_compiled_program_hrlhlhpdf804#6f0e3b2a	GOBACK GIVING of characters to RETURN-CODE: compiled code refuses it only when it is reached
+compiled status+out+errors	apps/cobaltite-cli/tests/compile.rs::characters_given_back_to_return_code_stop_a_compiled_program_hrlhlhpdf804#fec6d8ac	GOBACK GIVING of characters to RETURN-CODE: compiled code refuses it only when it is reached
+compiled status+out+errors	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#2dea1abe	GOBACK GIVING of characters to RETURN-CODE: compiled code refuses it only when it is reached
+compiled status+out+errors	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#19f04d54	GOBACK GIVING of characters to RETURN-CODE: compiled code refuses it only when it is reached
+compiled status+out+errors	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#83fa209f	GOBACK GIVING of characters to RETURN-CODE: compiled code refuses it only when it is reached
+compiled status+out+errors	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#0552f556	GOBACK GIVING of characters to RETURN-CODE: compiled code refuses it only when it is reached
+compiled status+out+errors	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#0fbd0e4d	GOBACK GIVING of characters to RETURN-CODE: compiled code refuses it only when it is reached
+compiled status+out+errors	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#f789ddcf	GOBACK GIVING of characters to RETURN-CODE: compiled code refuses it only when it is reached
+compiled errors	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#068426fe	GOBACK GIVING of characters to RETURN-CODE: compiled code refuses it only when it is reached
+compiled errors	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#c186f070	GOBACK GIVING of characters to RETURN-CODE: compiled code refuses it only when it is reached
+compiled errors	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#5c22838e	GOBACK GIVING of characters to RETURN-CODE: compiled code refuses it only when it is reached
+compiled errors	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#80339bd0	GOBACK GIVING of characters to RETURN-CODE: compiled code refuses it only when it is reached
+compiled errors	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#179b7e2e	GOBACK GIVING of characters to RETURN-CODE: compiled code refuses it only when it is reached
+compiled errors	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#a839d406	GOBACK GIVING of characters to RETURN-CODE: compiled code refuses it only when it is reached
+java status+out+errors	crates/cobaltite-semantics/tests/uses.rs::how_statements_use_names#d99edabc	INSPECT REPLACING of a numeric item: Java stops as the result is no number
+java out	crates/cobaltite-interp/tests/national.rs::string_unstring_and_inspect#7c4fa50b	INSPECT of a national item for SPACES
+java out	generated::IBM move-zero national Part	MOVE ZERO to a part of a national item, and its comparison
+java out	generated::IBM relation-literal national Part	MOVE ZERO to a part of a national item, and its comparison
+java status+out+errors	crates/cobaltite-interp/tests/national.rs::moves#775c65a5	MOVE of a national item to a numeric one
+java status+out+errors	crates/cobaltite-interp/tests/gnucobol.rs::files#c12099e6	READ of a last record which is shorter than the record, with a FILE STATUS: Java stops
+java not made	crates/cobaltite-semantics/tests/uses.rs::condition_of_filler#a26c1796	SET of the condition of a FILLER: the Java does not compile
+java takes what run refuses	crates/cobaltite-interp/tests/debugging.rs::items#24ea6686	USE FOR DEBUGGING which run refuses
+java takes what run refuses	crates/cobaltite-interp/tests/debugging.rs::what_is_refused#0912e65c	USE FOR DEBUGGING which run refuses
+java takes what run refuses	crates/cobaltite-interp/tests/debugging.rs::what_is_refused#1391addb	USE FOR DEBUGGING which run refuses
+java takes what run refuses	crates/cobaltite-interp/tests/debugging.rs::what_is_refused#164acb68	USE FOR DEBUGGING which run refuses
+java takes what run refuses	crates/cobaltite-interp/tests/debugging.rs::what_is_refused#1aa43fc0	USE FOR DEBUGGING which run refuses
+java takes what run refuses	crates/cobaltite-interp/tests/debugging.rs::what_is_refused#37fe717e	USE FOR DEBUGGING which run refuses
+java takes what run refuses	crates/cobaltite-interp/tests/debugging.rs::what_is_refused#3e4cd49f	USE FOR DEBUGGING which run refuses
+java takes what run refuses	crates/cobaltite-interp/tests/debugging.rs::what_is_refused#47ee2219	USE FOR DEBUGGING which run refuses
+java takes what run refuses	crates/cobaltite-interp/tests/debugging.rs::what_is_refused#5ac03c86	USE FOR DEBUGGING which run refuses
+java takes what run refuses	crates/cobaltite-interp/tests/debugging.rs::what_is_refused#66a94252	USE FOR DEBUGGING which run refuses
+java takes what run refuses	crates/cobaltite-interp/tests/debugging.rs::what_is_refused#8bfc59ef	USE FOR DEBUGGING which run refuses
+java takes what run refuses	crates/cobaltite-interp/tests/debugging.rs::what_is_refused#a2b0328d	USE FOR DEBUGGING which run refuses
+java takes what run refuses	crates/cobaltite-interp/tests/debugging.rs::what_is_refused#c17ba16d	USE FOR DEBUGGING which run refuses
+java takes what run refuses	crates/cobaltite-interp/tests/debugging.rs::what_is_refused#c8e3584a	USE FOR DEBUGGING which run refuses
+java status+out+errors	apps/cobaltite-cli/tests/compile/zoned-moves-gc.cbl#ad63fab0	a MOVE of zoned items whose characters are not all digits: Java stops in the middle of the program, where it had to refuse at the start
+java status+out+errors	crates/cobaltite-interp/tests/gnucobol.rs::zoned_moves#5caa7c70	a MOVE of zoned items whose characters are not all digits: Java stops in the middle of the program, where it had to refuse at the start
+java status+out+errors	crates/cobaltite-interp/tests/gnucobol.rs::zoned_moves_to_characters#c2654949	a MOVE of zoned items whose characters are not all digits: Java stops in the middle of the program, where it had to refuse at the start
+java status+out+errors	crates/cobaltite-java/tests/gnucobol.rs::zoned_moves#62001cef	a MOVE of zoned items whose characters are not all digits: Java stops in the middle of the program, where it had to refuse at the start
+java not made	apps/cobaltite-cli/tests/line_endings.rs::analyze_decides_the_line_endings_usr001#e9497117	a carriage return alone in a line, which Java copies into a comment
+java not made	apps/cobaltite-cli/tests/line_endings.rs::gnucobol_reads_mixed_endings_as_measured#75a55fbd	a carriage return alone in a line, which Java copies into a comment
+java status+out+errors	crates/cobaltite-interp/tests/national.rs::comparisons#7e69cfa9	a comparison of a national item with ZERO or a figurative constant
+java out	crates/cobaltite-interp/tests/national.rs::comparisons#84a510c9	a comparison of a national item with ZERO or a figurative constant
+java status+out+errors	apps/cobaltite-cli/tests/compile/calls.cbl#b2d60bbe	a numeric item as argument for a parameter with characters: Java stops, as what comes back is no number
+java status+out+errors	crates/cobaltite-interp/tests/national.rs::reference_modification#f9249a2f	a part of a national item which goes beyond its end: Java does not see it
+compiled status+errors	crates/cobaltite-interp/tests/cics.rs::conditions_from_the_description#7a0bc2f6	a program which uses names of CICS and has no EXEC CICS: compiled code does not ask for the description of the input
+compiled errors	crates/cobaltite-semantics/tests/calls.rs::what_is_done_with_commareas#b9964560	a program which uses names of CICS and has no EXEC CICS: compiled code does not ask for the description of the input
+compiled status+errors	crates/cobaltite-semantics/tests/model.rs::names_which_cics_brings#365fa0ea	a program which uses names of CICS and has no EXEC CICS: compiled code does not ask for the description of the input
+java out	crates/cobaltite-interp/tests/gnucobol.rs::lengths_by_record_contains#0fe002ab	a record too short for the file by its OCCURS DEPENDING ON, when the file is not open: Java has the status 48 for 44
+java out	crates/cobaltite-interp/tests/gnucobol.rs::lengths_by_record_contains#89c8f8d1	a record too short for the file by its OCCURS DEPENDING ON, when the file is not open: Java has the status 48 for 44
+compiled status+errors	crates/cobaltite-interp/tests/gnucobol.rs::external_files#f921e5b0	an EXTERNAL file which one program writes with ADVANCING and another without: not refused in compiled code
+java status+out+errors	crates/cobaltite-interp/tests/micro_focus_prototypes.rs::arguments_of_variable_length_hrlhlhdpf602_hrlhlhexam02_hrlhlhclanu045f005#74a21437	an argument of variable length: Java stops, as the item in it is no number
+java not made	crates/cobaltite-interp/tests/programs.rs::searching_elsewhere#76ea2bf9	an index-name in a table of a type which is used twice: the Java does not compile
+java not made	crates/cobaltite-semantics/tests/typedef.rs::names_of_a_type_are_those_of_its_copies#1920ee3d	an index-name in a table of a type which is used twice: the Java does not compile
+java not made	crates/cobaltite-semantics/tests/typedef.rs::names_of_a_type_are_those_of_its_copies#82deab9b	an index-name in a table of a type which is used twice: the Java does not compile
+java not made	crates/cobaltite-interp/tests/micro_focus_prototypes.rs::pointers_and_any_hhclchcall12_hhclchcall13#88599256	an item given for a pointer: the Java does not compile
+compiled status+out+errors	crates/cobaltite-interp/tests/pointers.rs::arguments_without_address#654d045a	an item which has no address as argument, for GnuCOBOL: compiled code stops
+compiled status+out+errors	crates/cobaltite-java/tests/pointers.rs::address_of_parameters#a76308db	an item which has no address as argument, for GnuCOBOL: compiled code stops
+compiled status+out+errors	crates/cobaltite-java/tests/pointers.rs::address_of_parameters#c6d4980e	an item which has no address as argument, for GnuCOBOL: compiled code stops
+java out	crates/cobaltite-interp/tests/gnucobol.rs::first_values#3699ece0	first values of COMP-5 items with SYNCHRONIZED
+compiled status+out+errors	apps/cobaltite-cli/tests/two_runs.rs::a_shared_reader_leaves_a_half_entry_uncut_hrlhlhpdfa07#3d2d2f09	the RELATIVE KEY after a statement which gave no record: compiled code stops as it is no number
+compiled status+out+errors	crates/cobaltite-interp/tests/gnucobol.rs::relative_records_which_are_missing#fde86296	the RELATIVE KEY after a statement which gave no record: compiled code stops as it is no number
+java out	generated::GC divide-remainder display-scaled ElementByExpression from display-signed Element	the REMAINDER with a quotient which has P in its PICTURE
+java status+errors	apps/cobaltite-cli/tests/graph/control/src/ends.cbl#5cae4840	the check that an item has a number, which Java leaves out here
+java status+errors	crates/cobaltite-parser/tests/dialects.rs::a_closing_quote_ends_at_a_separator#13bd7ff2	the check that an item has a number, which Java leaves out here
+java status+errors	crates/cobaltite-parser/tests/dialects.rs::a_closing_quote_ends_at_a_separator#afa4c0c7	the check that an item has a number, which Java leaves out here
+java status+errors	crates/cobaltite-parser/tests/dialects.rs::a_relational_operator_has_a_space_before_and_after_it#0c21607a	the check that an item has a number, which Java leaves out here
+java status+errors	crates/cobaltite-parser/tests/dialects.rs::a_relational_operator_has_a_space_before_and_after_it#1d2a2126	the check that an item has a number, which Java leaves out here
+java status+errors	crates/cobaltite-parser/tests/dialects.rs::a_relational_operator_has_a_space_before_and_after_it#2562cbb2	the check that an item has a number, which Java leaves out here
+java status+errors	crates/cobaltite-parser/tests/dialects.rs::a_relational_operator_has_a_space_before_and_after_it#3761c7b5	the check that an item has a number, which Java leaves out here
+java status+errors	crates/cobaltite-parser/tests/dialects.rs::a_relational_operator_has_a_space_before_and_after_it#6c3785b9	the check that an item has a number, which Java leaves out here
+java status+errors	crates/cobaltite-parser/tests/dialects.rs::a_relational_operator_has_a_space_before_and_after_it#9a453c8c	the check that an item has a number, which Java leaves out here
+java status+errors	crates/cobaltite-parser/tests/dialects.rs::a_relational_operator_has_a_space_before_and_after_it#b77fe681	the check that an item has a number, which Java leaves out here
+java status+errors	crates/cobaltite-parser/tests/dialects.rs::a_relational_operator_has_a_space_before_and_after_it#e4ef9227	the check that an item has a number, which Java leaves out here
+java status+errors	crates/cobaltite-parser/tests/dialects.rs::an_operator_or_a_quote_is_no_separator#05c1e6a0	the check that an item has a number, which Java leaves out here
+java status+errors	crates/cobaltite-parser/tests/dialects.rs::an_operator_or_a_quote_is_no_separator#23a84cdb	the check that an item has a number, which Java leaves out here
+java status+errors	crates/cobaltite-parser/tests/dialects.rs::an_operator_or_a_quote_is_no_separator#24804858	the check that an item has a number, which Java leaves out here
+java status+errors	crates/cobaltite-parser/tests/dialects.rs::an_operator_or_a_quote_is_no_separator#3c1448a4	the check that an item has a number, which Java leaves out here
+java status+errors	crates/cobaltite-parser/tests/dialects.rs::an_operator_or_a_quote_is_no_separator#4c6dcec8	the check that an item has a number, which Java leaves out here
+java status+errors	crates/cobaltite-parser/tests/dialects.rs::an_operator_or_a_quote_is_no_separator#55f7e513	the check that an item has a number, which Java leaves out here
+java status+errors	crates/cobaltite-parser/tests/dialects.rs::an_operator_or_a_quote_is_no_separator#62aeb0ee	the check that an item has a number, which Java leaves out here
+java status+errors	crates/cobaltite-parser/tests/dialects.rs::an_operator_or_a_quote_is_no_separator#9857398a	the check that an item has a number, which Java leaves out here
+java status+errors	crates/cobaltite-parser/tests/dialects.rs::an_operator_or_a_quote_is_no_separator#9d2de7ae	the check that an item has a number, which Java leaves out here
+java status+errors	crates/cobaltite-parser/tests/dialects.rs::an_operator_or_a_quote_is_no_separator#a5f66c1b	the check that an item has a number, which Java leaves out here
+java status+errors	crates/cobaltite-parser/tests/dialects.rs::an_operator_or_a_quote_is_no_separator#a812f7f7	the check that an item has a number, which Java leaves out here
+java status+errors	crates/cobaltite-parser/tests/dialects.rs::an_operator_or_a_quote_is_no_separator#ac0f7df6	the check that an item has a number, which Java leaves out here
+java status+errors	crates/cobaltite-parser/tests/dialects.rs::an_operator_or_a_quote_is_no_separator#da0db70a	the check that an item has a number, which Java leaves out here
+java status+errors	crates/cobaltite-parser/tests/dialects.rs::an_operator_or_a_quote_is_no_separator#f813e0fd	the check that an item has a number, which Java leaves out here
+java status+errors	crates/cobaltite-parser/tests/dialects.rs::flags_of_micro_focus_by_the_standard_of_1985#13b6682d	the check that an item has a number, which Java leaves out here
+java status+errors	crates/cobaltite-parser/tests/dialects.rs::flags_of_micro_focus_by_the_standard_of_1985#18a8d54f	the check that an item has a number, which Java leaves out here
+java status+errors	crates/cobaltite-parser/tests/dialects.rs::flags_of_micro_focus_by_the_standard_of_1985#46b5e7d0	the check that an item has a number, which Java leaves out here
+java status+errors	crates/cobaltite-parser/tests/dialects.rs::flags_of_micro_focus_by_the_standard_of_1985#4f796f75	the check that an item has a number, which Java leaves out here
+java status+errors	crates/cobaltite-parser/tests/dialects.rs::flags_of_micro_focus_by_the_standard_of_1985#627475a0	the check that an item has a number, which Java leaves out here
+java status+errors	crates/cobaltite-parser/tests/dialects.rs::flags_of_micro_focus_by_the_standard_of_1985#76e8cdbd	the check that an item has a number, which Java leaves out here
+java status+errors	crates/cobaltite-parser/tests/dialects.rs::flags_of_micro_focus_by_the_standard_of_1985#7b4c1976	the check that an item has a number, which Java leaves out here
+java status+errors	crates/cobaltite-parser/tests/dialects.rs::flags_of_micro_focus_by_the_standard_of_1985#a681ccfb	the check that an item has a number, which Java leaves out here
+java status+errors	crates/cobaltite-parser/tests/dialects.rs::flags_of_micro_focus_by_the_standard_of_1985#bd769e8d	the check that an item has a number, which Java leaves out here
+java status+errors	crates/cobaltite-parser/tests/dialects.rs::flags_of_micro_focus_by_the_standard_of_1985#c7ecaa0b	the check that an item has a number, which Java leaves out here
+java status+errors	crates/cobaltite-parser/tests/dialects.rs::flags_of_micro_focus_by_the_standard_of_1985#d17913c4	the check that an item has a number, which Java leaves out here
+java status+errors	crates/cobaltite-parser/tests/dialects.rs::flags_of_micro_focus_by_the_standard_of_1985#ef63a9b6	the check that an item has a number, which Java leaves out here
+java status+errors	crates/cobaltite-parser/tests/dialects.rs::flags_of_micro_focus_by_the_standard_of_1985#f2aec1aa	the check that an item has a number, which Java leaves out here
+java status+errors	crates/cobaltite-parser/tests/dialects.rs::flags_of_micro_focus_by_the_standard_of_1985#f372f813	the check that an item has a number, which Java leaves out here
+java status+errors	crates/cobaltite-parser/tests/dialects.rs::flags_of_micro_focus_on_what_is_left_out#a00f4b35	the check that an item has a number, which Java leaves out here
+java status+errors	crates/cobaltite-parser/tests/dialects.rs::micro_focus_by_the_diagrams_of_the_statements#2e842bc6	the check that an item has a number, which Java leaves out here
+java status+errors	crates/cobaltite-parser/tests/dialects.rs::micro_focus_by_the_diagrams_of_the_statements#3ddc85b8	the check that an item has a number, which Java leaves out here
+java status+errors	crates/cobaltite-parser/tests/dialects.rs::micro_focus_by_the_diagrams_of_the_statements#83a3d69e	the check that an item has a number, which Java leaves out here
+java status+errors	crates/cobaltite-parser/tests/dialects.rs::micro_focus_by_the_diagrams_of_the_statements#8aaffd31	the check that an item has a number, which Java leaves out here
+java status+errors	crates/cobaltite-parser/tests/dialects.rs::micro_focus_by_the_diagrams_of_the_statements#8ca1b9b2	the check that an item has a number, which Java leaves out here
+java status+errors	crates/cobaltite-parser/tests/dialects.rs::micro_focus_by_the_diagrams_of_the_statements#a72426db	the check that an item has a number, which Java leaves out here
+java status+errors	crates/cobaltite-semantics/tests/dataflow.rs::item_after_returning_hrlhlhdpf602_hhmxchmixl19#07df22d8	the check that an item has a number, which Java leaves out here
+java status+errors	crates/cobaltite-semantics/tests/dataflow.rs::item_after_returning_hrlhlhdpf602_hhmxchmixl19#33353175	the check that an item has a number, which Java leaves out here
+java errors	apps/cobaltite-cli/tests/graph/cases/mf/src/dfl277.cbl#4554ff1e	the check that an item has a number, which Java leaves out here
+java errors	apps/cobaltite-cli/tests/graph/cases/mf/src/dfl033.cbl#8be7bdb6	the check that an item has a number, which Java leaves out here
+java status+errors	apps/cobaltite-cli/tests/graph/cases/mf/src/dfl131.cbl#7e7140de	the check that an item has a number, which Java leaves out here
+java out	crates/cobaltite-interp/tests/national.rs::classes#756b7c9e	the class of a national item
+java out	crates/cobaltite-interp/tests/national.rs::classes#8529b950	the class of a national item
+java out	crates/cobaltite-interp/tests/national.rs::classes#c9db33af	the class of a national item
+java out	generated::IBM class-letters national Element	the class of a national item
+java out	generated::IBM class-letters national ElementByItem	the class of a national item
+java out	generated::IBM class-letters national External	the class of a national item
+java status+out+errors	apps/cobaltite-cli/tests/calls.rs::calls_between_files#cef79bc8	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	apps/cobaltite-cli/tests/graph.rs::duplicate_program_ids_get_the_unit#60aa1641	the first program was called without its parameters: Java goes on with empty ones
+java status+errors	apps/cobaltite-cli/tests/graph.rs::item_after_returning_hrlhlhdpf602_hhmxchmixl19#f699e5e9	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	apps/cobaltite-cli/tests/input.rs::running_with_a_description#c318ffbe	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-backend/tests/project.rs::calls_between_files#6e814a3f	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-backend/tests/project.rs::calls_between_files#e14294c8	the first program was called without its parameters: Java goes on with empty ones
+java status+errors	crates/cobaltite-backend/tests/project.rs::data_goes_to_programs_in_other_files#6f593e99	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-interp/tests/described.rs::calls_with_values_and_returning#6e746d81	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-interp/tests/described.rs::numbers_keep_their_digits_t0653#3f15a9e7	the first program was called without its parameters: Java goes on with empty ones
+java errors	crates/cobaltite-interp/tests/described.rs::parameters#612d0ead	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-interp/tests/described.rs::parameters#859770ed	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-interp/tests/described.rs::parameters#f36d8d14	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-interp/tests/described.rs::parameters_of_another_program#74889611	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-interp/tests/described.rs::rest_of_a_parameter_leaves_references_null_hrlhlhpdf40q_hrlhlhpdf620s008#f0db1142	the first program was called without its parameters: Java goes on with empty ones
+java status+errors	crates/cobaltite-interp/tests/description_texts_in_source_encoding.rs::description_texts_parameters_in_the_encoding_of_the_source_guid_12d27cd2#595f7b7b	the first program was called without its parameters: Java goes on with empty ones
+java status+errors	crates/cobaltite-interp/tests/description_texts_in_source_encoding.rs::description_texts_parm_in_the_encoding_of_the_source_guid_12d27cd2#4dc1dd3a	the first program was called without its parameters: Java goes on with empty ones
+java status+errors	crates/cobaltite-interp/tests/description_texts_in_source_encoding.rs::description_texts_parm_length_counts_bytes_of_the_encoding_guid_12d27cd2#46d49753	the first program was called without its parameters: Java goes on with empty ones
+java errors	crates/cobaltite-interp/tests/micro_focus.rs::command_line_linkage#1756c3fa	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-interp/tests/micro_focus_prototypes.rs::a_literal_of_a_program_prototype_is_uca037_hrlhlhpdf804_hrlhlhpdfx02#6a1499cc	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-interp/tests/micro_focus_prototypes.rs::several_prototypes_of_a_name_are_uca032_hrlhlhpdf101#6000e430	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-interp/tests/objects.rs::micro_focus_callbacks#ce76d9bd	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-java/tests/messages_in_source_encoding.rs::messages_of_unknown_parameters_show_japanese_data_names#0a6f7a11	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-java/tests/messages_in_source_encoding.rs::messages_of_unknown_parameters_show_japanese_data_names#11c7fa12	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-java/tests/messages_in_source_encoding.rs::messages_of_unknown_parameters_show_japanese_data_names#12fbde7e	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-java/tests/messages_in_source_encoding.rs::messages_of_unknown_parameters_show_japanese_data_names#741511de	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-java/tests/messages_in_source_encoding.rs::messages_of_unknown_parameters_show_japanese_data_names#86973528	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-java/tests/messages_in_source_encoding.rs::messages_of_unknown_parameters_show_japanese_data_names#dc645ce1	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-java/tests/micro_focus.rs::omitted_parameter_passed_on_is_not_translated_hrlhlhpdf60l#eafdcba0	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-java/tests/objects.rs::callbacks_as_in_the_interpreter#a4fe5529	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-java/tests/random.rs::nested#55eb525e	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-java/tests/random.rs::nested#5846daca	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-java/tests/random.rs::nested#8a89c7b0	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-java/tests/random.rs::nested#ad873452	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-java/tests/random.rs::nested#bbc8639f	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-java/tests/random.rs::nested#ce770368	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-java/tests/random.rs::nested#e75d26f0	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-java/tests/random.rs::nested#f7aea7f6	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-java/tests/sql.rs::description_parameters_as_the_interpreter_fills_them#45672d3d	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-java/tests/sql.rs::description_parameters_as_the_interpreter_fills_them#5c5c66db	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-java/tests/sql.rs::description_parameters_as_the_interpreter_fills_them#ceb9dba2	the first program was called without its parameters: Java goes on with empty ones
+java status+errors	crates/cobaltite-java/tests/sql.rs::description_parameters_justified_right#524127bc	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-java/tests/sql.rs::description_parameters_justified_right#f46caf25	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-java/tests/sql.rs::description_parameters_shorter_than_their_area#4e8f6c2f	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-java/tests/sql.rs::description_parameters_shorter_than_their_area#73ec4c9d	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-java/tests/sql.rs::description_parameters_shorter_than_their_area#754a3720	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-java/tests/sql.rs::description_parameters_shorter_than_their_area#ca89c4ad	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-java/tests/sql.rs::description_parameters_with_japanese_names#ba22d84b	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-java/tests/sql.rs::description_parameters_with_japanese_names#f5199674	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-java/tests/sql.rs::description_parm_shorter_than_the_parameter#0a0e1c6f	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-java/tests/sql.rs::description_parm_shorter_than_the_parameter#0d9c3bb3	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-java/tests/sql.rs::description_parm_shorter_than_the_parameter#325cb246	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-java/tests/sql.rs::description_parm_shorter_than_the_parameter#4a86c496	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-java/tests/sql.rs::description_parm_shorter_than_the_parameter#4c0e657e	the first program was called without its parameters: Java goes on with empty ones
+java errors	crates/cobaltite-java/tests/sql.rs::description_parm_shorter_than_the_parameter#52bea2b4	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-java/tests/sql.rs::description_parm_shorter_than_the_parameter#9cf008b2	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-java/tests/sql.rs::description_parm_shorter_than_the_parameter#a60acb3e	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-java/tests/sql.rs::description_parm_shorter_than_the_parameter#ce6ded27	the first program was called without its parameters: Java goes on with empty ones
+java status+errors	crates/cobaltite-java/tests/sql.rs::description_texts_in_iso_8859_1_guid_12d27cd2#a4ac6d71	the first program was called without its parameters: Java goes on with empty ones
+java status+errors	crates/cobaltite-java/tests/sql.rs::description_texts_in_other_encodings_are_refused_in_java#3ebcdada	the first program was called without its parameters: Java goes on with empty ones
+java status+errors	crates/cobaltite-java/tests/sql.rs::description_texts_parm_and_parameters_in_euc_jp_guid_12d27cd2#358e55c4	the first program was called without its parameters: Java goes on with empty ones
+java status+errors	crates/cobaltite-java/tests/sql.rs::description_texts_parm_and_parameters_in_euc_jp_guid_12d27cd2#ad3ea9fa	the first program was called without its parameters: Java goes on with empty ones
+java status+errors	crates/cobaltite-java/tests/sql.rs::description_texts_parm_and_parameters_in_shift_jis_guid_12d27cd2#3032a094	the first program was called without its parameters: Java goes on with empty ones
+java status+errors	crates/cobaltite-java/tests/sql.rs::description_texts_parm_and_parameters_in_shift_jis_guid_12d27cd2#402edd8f	the first program was called without its parameters: Java goes on with empty ones
+java status+errors	crates/cobaltite-java/tests/sql.rs::description_texts_parm_and_parameters_in_shift_jis_guid_12d27cd2#7bf887a4	the first program was called without its parameters: Java goes on with empty ones
+java status+errors	crates/cobaltite-java/tests/sql.rs::description_texts_user_defined_characters_of_shift_jis_guid_12d27cd2#47064087	the first program was called without its parameters: Java goes on with empty ones
+java status+errors	crates/cobaltite-java/tests/sql.rs::description_texts_user_defined_characters_of_shift_jis_guid_12d27cd2#7219a4b3	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-java/tests/sql.rs::json_of_parameters_which_are_not_known#5ffd8f10	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-java/tests/sql.rs::json_of_parameters_which_are_not_known#7c30bdd8	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-java/tests/sql.rs::json_of_parameters_which_are_not_known#7d9e9df7	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-java/tests/sql.rs::json_of_parameters_which_are_not_known#b2bf976e	the first program was called without its parameters: Java goes on with empty ones
+java status+errors	crates/cobaltite-java/tests/sql.rs::json_of_parameters_which_are_not_known#c5d257d7	the first program was called without its parameters: Java goes on with empty ones
+java errors	crates/cobaltite-java/tests/sql.rs::json_of_parameters_which_are_not_known#fa01e841	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-lint/tests/scope.rs::main_no_stop_run#57b843c7	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::an_item_at_two_places_of_a_call_is_one_storage_hrlhlhdpf602#11dd4550	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::an_item_at_two_places_of_a_call_is_one_storage_hrlhlhdpf602#1c70dd39	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::an_item_at_two_places_of_a_call_is_one_storage_hrlhlhdpf602#243332b4	the first program was called without its parameters: Java goes on with empty ones
+java status+errors	crates/cobaltite-semantics/tests/calls.rs::an_item_at_two_places_of_a_call_is_one_storage_hrlhlhdpf602#25606d06	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::an_item_at_two_places_of_a_call_is_one_storage_hrlhlhdpf602#324bc185	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::an_item_at_two_places_of_a_call_is_one_storage_hrlhlhdpf602#46ae9dd9	the first program was called without its parameters: Java goes on with empty ones
+java status+errors	crates/cobaltite-semantics/tests/calls.rs::an_item_at_two_places_of_a_call_is_one_storage_hrlhlhdpf602#4c4d4a73	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::an_item_at_two_places_of_a_call_is_one_storage_hrlhlhdpf602#55061f8e	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::an_item_at_two_places_of_a_call_is_one_storage_hrlhlhdpf602#5ba0dc19	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::an_item_at_two_places_of_a_call_is_one_storage_hrlhlhdpf602#5f87116c	the first program was called without its parameters: Java goes on with empty ones
+java status+errors	crates/cobaltite-semantics/tests/calls.rs::an_item_at_two_places_of_a_call_is_one_storage_hrlhlhdpf602#658703a4	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::an_item_at_two_places_of_a_call_is_one_storage_hrlhlhdpf602#840c583f	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::an_item_at_two_places_of_a_call_is_one_storage_hrlhlhdpf602#991739a4	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::an_item_at_two_places_of_a_call_is_one_storage_hrlhlhdpf602#b629268d	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::an_item_at_two_places_of_a_call_is_one_storage_hrlhlhdpf602#c01ad37c	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::an_item_at_two_places_of_a_call_is_one_storage_hrlhlhdpf602#e1ae7bf7	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::an_item_at_two_places_of_a_call_is_one_storage_hrlhlhdpf602#f23ef000	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::an_item_at_two_places_of_a_call_is_one_storage_hrlhlhdpf602#ff01e094	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::an_item_at_two_places_of_a_call_is_one_storage_hrlhlhdpf602#ff9de1a1	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::arguments_which_do_not_fit#10065200	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::arguments_which_do_not_fit#23fe0a6e	the first program was called without its parameters: Java goes on with empty ones
+java status+errors	crates/cobaltite-semantics/tests/calls.rs::arguments_which_do_not_fit#24cdf843	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::arguments_which_do_not_fit#24ef3a8f	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::arguments_which_do_not_fit#4160335a	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::arguments_which_do_not_fit#417a3034	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::arguments_which_do_not_fit#4945186f	the first program was called without its parameters: Java goes on with empty ones
+java status+errors	crates/cobaltite-semantics/tests/calls.rs::arguments_which_do_not_fit#4e14a92a	the first program was called without its parameters: Java goes on with empty ones
+java status+errors	crates/cobaltite-semantics/tests/calls.rs::arguments_which_do_not_fit#66b5fcd1	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::arguments_which_do_not_fit#7aba3be7	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::arguments_which_do_not_fit#ddd7e6db	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::arguments_which_do_not_fit#e9e62aa5	the first program was called without its parameters: Java goes on with empty ones
+java errors	crates/cobaltite-semantics/tests/calls.rs::candidates_of_an_item#86c0ebba	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::commareas_which_are_missing#af075496	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::numeric_literals#25d2c13a	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::numeric_literals#36684f2d	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::numeric_literals#8dc97d7d	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::numeric_literals#b4a13d16	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::numeric_literals#c5ae7bd7	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::numeric_literals#cfa0db70	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::numeric_literals#e26baef0	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::numeric_literals#ec7745f6	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::numeric_literals_of_other_compilers#03863b71	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::numeric_literals_of_other_compilers#0acacc4b	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::numeric_literals_of_other_compilers#68612355	the first program was called without its parameters: Java goes on with empty ones
+java status+errors	crates/cobaltite-semantics/tests/calls.rs::passed_on#5d1b8d2c	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::passed_on#9fdb899a	the first program was called without its parameters: Java goes on with empty ones
+java errors	crates/cobaltite-semantics/tests/calls.rs::the_programs_an_item_names#d0bca116	the first program was called without its parameters: Java goes on with empty ones
+java errors	crates/cobaltite-semantics/tests/calls.rs::the_programs_an_item_names#f504d308	the first program was called without its parameters: Java goes on with empty ones
+java status+errors	crates/cobaltite-semantics/tests/calls.rs::unsettled_items_after_returning_hhmxchmixl19_hrlhlhpdf804#f8eaca08	the first program was called without its parameters: Java goes on with empty ones
+java status+errors	crates/cobaltite-semantics/tests/calls.rs::what_is_done_with_arguments#078bf004	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::what_is_done_with_arguments#0a652ea5	the first program was called without its parameters: Java goes on with empty ones
+java status+errors	crates/cobaltite-semantics/tests/calls.rs::what_is_done_with_arguments#0faa6ba0	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::what_is_done_with_arguments#a2e9be20	the first program was called without its parameters: Java goes on with empty ones
+java status+errors	crates/cobaltite-semantics/tests/calls.rs::what_is_done_with_the_item_after_returning_hrlhlhdpf602_hrlhlhpdf804#0cec3e53	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::what_is_done_with_the_item_after_returning_hrlhlhdpf602_hrlhlhpdf804#4a61c99a	the first program was called without its parameters: Java goes on with empty ones
+java status+errors	apps/cobaltite-cli/tests/graph/cases/ibm/src/dfl399.cbl#542eede2	the first program was called without its parameters: Java goes on with empty ones
+java status+errors	apps/cobaltite-cli/tests/graph/cases/mf/src/dfl371.cbl#6f3e6a92	the first program was called without its parameters: Java goes on with empty ones
+java status+errors	apps/cobaltite-cli/tests/graph/cases/mf/src/dfl372.cbl#e062184e	the first program was called without its parameters: Java goes on with empty ones
+java out	crates/cobaltite-interp/tests/micro_focus.rs::init_by_type#7aa365ca	the first value of an index-name with INIT-BY-TYPE
+java out	crates/cobaltite-interp/tests/micro_focus.rs::init_by_type#e5098721	the first value of an index-name with INIT-BY-TYPE
+compiled status+out+errors	crates/cobaltite-java/tests/recursion.rs::recursive_program_with_others_in_it#2501ab20	the parameters of a recursive program seen from a program in it, after the inner run came back
+compiled status+out+errors	crates/cobaltite-java/tests/recursion.rs::recursive_program_with_others_in_it#cc5cef0d	the parameters of a recursive program seen from a program in it, after the inner run came back
+java status+out+errors	crates/cobaltite-interp/tests/options.rs::ibm_rest_of_area#947150be	the rest of the record area after a shorter record: Java does not keep that it is undefined, or stops where run goes on
+java status+out+errors	crates/cobaltite-interp/tests/options.rs::ibm_rest_of_area#bc20234c	the rest of the record area after a shorter record: Java does not keep that it is undefined, or stops where run goes on
+java status+out+errors	crates/cobaltite-java/tests/files_and_calls.rs::undefined_rest_of_area#72069a8f	the rest of the record area after a shorter record: Java does not keep that it is undefined, or stops where run goes on
+java status+out+errors	crates/cobaltite-java/tests/files_and_calls.rs::undefined_rest_of_area#76d03cee	the rest of the record area after a shorter record: Java does not keep that it is undefined, or stops where run goes on
+java status+out+errors	crates/cobaltite-java/tests/files_and_calls.rs::undefined_rest_of_area#fa325558	the rest of the record area after a shorter record: Java does not keep that it is undefined, or stops where run goes on
+java errors	apps/cobaltite-cli/tests/compile/oo-dictkeys-mf.cbl#aa56a9f7	a message has another position: run names the end of the method which the class library called, Java the INVOKE, which is right
+java errors	apps/cobaltite-cli/tests/compile/oo-iterators-mf.cbl#34d19b54	a message has another position: run names the end of the method which the class library called, Java the INVOKE, which is right
+java errors	apps/cobaltite-cli/tests/compile/giving-part-type-mf.cbl#4ecdbd6c	a message has another position: Java names the CALL, not the GOBACK GIVING
+java errors	crates/cobaltite-interp/tests/micro_focus.rs::giving_by_type#19615b79	a message has another position: Java names the CALL, not the GOBACK GIVING
+java errors	crates/cobaltite-interp/tests/micro_focus.rs::giving_by_type#387d77ce	a message has another position: Java names the CALL, not the GOBACK GIVING
+java errors	crates/cobaltite-interp/tests/micro_focus.rs::giving_by_type#456998f1	a message has another position: Java names the CALL, not the GOBACK GIVING
+java errors	crates/cobaltite-interp/tests/micro_focus.rs::giving_by_type#7cece684	a message has another position: Java names the CALL, not the GOBACK GIVING
+java errors	crates/cobaltite-interp/tests/micro_focus.rs::giving_by_type#ed734164	a message has another position: Java names the CALL, not the GOBACK GIVING
+java errors	crates/cobaltite-interp/tests/micro_focus.rs::giving_by_type#f860ef52	a message has another position: Java names the CALL, not the GOBACK GIVING
+java errors	crates/cobaltite-java/tests/messages_in_source_encoding.rs::messages_of_the_system_area_show_japanese_names_hrlhlhpdf804#4f6372ac	a message has another position: Java names the CALL, not the GOBACK GIVING
+java errors	crates/cobaltite-java/tests/messages_in_source_encoding.rs::returning_names_the_item_given_back_hrlhlhpdf804#6d73eec5	a message has another position: Java names the CALL, not the GOBACK GIVING
+java errors	crates/cobaltite-java/tests/micro_focus.rs::giving_a_part_of_an_item_hrlhlhpdf907_hrlhlhpdf908#6d17f8d3	a message has another position: Java names the CALL, not the GOBACK GIVING
+java errors	crates/cobaltite-semantics/tests/dataflow.rs::item_after_returning_hrlhlhdpf602_hhmxchmixl19#769fea20	a message has another position: Java names the CALL, not the GOBACK GIVING
+java errors	generated::MF call-giving comp-decimals ElementByExpression	a message has another position: Java names the CALL, not the GOBACK GIVING
+java errors	generated::MF call-giving comp-decimals ElementByItem	a message has another position: Java names the CALL, not the GOBACK GIVING
+java errors	generated::MF call-giving comp-decimals Linkage	a message has another position: Java names the CALL, not the GOBACK GIVING
+java errors	generated::MF call-giving comp-unsigned External	a message has another position: Java names the CALL, not the GOBACK GIVING
+java errors	generated::MF call-giving comp-unsigned Linkage	a message has another position: Java names the CALL, not the GOBACK GIVING
+java errors	generated::MF call-giving comp-unsigned Local	a message has another position: Java names the CALL, not the GOBACK GIVING
+java errors	generated::MF call-giving display-separate Element	a message has another position: Java names the CALL, not the GOBACK GIVING
+java errors	generated::MF call-giving display-separate Linkage	a message has another position: Java names the CALL, not the GOBACK GIVING
+java errors	generated::MF call-giving float ElementByExpression	a message has another position: Java names the CALL, not the GOBACK GIVING
+java errors	generated::MF call-giving float External	a message has another position: Java names the CALL, not the GOBACK GIVING
+java errors	generated::MF call-giving float Linkage	a message has another position: Java names the CALL, not the GOBACK GIVING
+java errors	generated::MF call-giving letters Alone	a message has another position: Java names the CALL, not the GOBACK GIVING
+java errors	generated::MF call-giving letters Linkage	a message has another position: Java names the CALL, not the GOBACK GIVING
+java errors	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#068426fe	a message has another position: Java names the CALL, not the GOBACK GIVING
+java errors	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#c186f070	a message has another position: Java names the CALL, not the GOBACK GIVING
+java errors	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#5c22838e	a message has another position: Java names the CALL, not the GOBACK GIVING
+java errors	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#80339bd0	a message has another position: Java names the CALL, not the GOBACK GIVING
+java errors	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#179b7e2e	a message has another position: Java names the CALL, not the GOBACK GIVING
+java errors	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#a839d406	a message has another position: Java names the CALL, not the GOBACK GIVING
+java errors	apps/cobaltite-cli/tests/compile.rs::characters_given_back_to_return_code_stop_a_compiled_program_hrlhlhpdf804#69a7e161	a message has another position: Java names the CALL, not the GOBACK GIVING
+java errors	apps/cobaltite-cli/tests/compile.rs::characters_given_back_to_return_code_stop_a_compiled_program_hrlhlhpdf804#6f0e3b2a	a message has another position: Java names the CALL, not the GOBACK GIVING
+java errors	crates/cobaltite-interp/tests/micro_focus.rs::system_area_of_addresses#de2ad4d4	a message has another position: Java names the CALL, not the GOBACK GIVING
+java errors	generated::MF goback-giving letters Alone	a message has another position: Java names the CALL, not the GOBACK GIVING
+java errors	generated::MF goback-giving letters ElementByItem	a message has another position: Java names the CALL, not the GOBACK GIVING
+java errors	generated::IBM call-reference-twice edited-text Part	a message has another position: Java names the CALL, not the first use of the parameter
+java errors	generated::IBM call-reference-twice text-right Part	a message has another position: Java names the CALL, not the first use of the parameter
+java errors	apps/cobaltite-cli/tests/compile.rs::locks_for_records_in_compiled_programs_hrlhlhpdfb03_bkfhfhshafs012_hrlhlhpdf409#38e79c9d	a message has another position: Java names the statement, not the file or operand in it
+java errors	apps/cobaltite-cli/tests/two_runs.rs::a_full_disk_at_close_bkfhfhfstas008_hrerrhrerr09#aac13e4b	a message has another position: Java names the statement, not the file or operand in it
+java errors	apps/cobaltite-cli/tests/two_runs.rs::sort_using_a_file_of_another_run_hrlhlhcpro01u019#90b59a6b	a message has another position: Java names the statement, not the file or operand in it
+java errors	apps/cobaltite-cli/tests/two_runs.rs::writes_through_to_a_full_disk_hrcdrhcdir7d_hrflrhexfh26#39bdc210	a message has another position: Java names the statement, not the file or operand in it
+java errors	apps/cobaltite-cli/tests/two_runs.rs::writes_through_to_a_full_disk_hrcdrhcdir7d_hrflrhexfh26#9e696566	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/gnucobol.rs::optional_files#d584f970	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/gnucobol.rs::optional_files#dbb69181	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_one_path.rs::sort_using_and_giving_hrlhlhcpro01u019#02cb4fb9	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_one_path.rs::sort_using_and_giving_hrlhlhcpro01u019#1018a511	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_one_path.rs::sort_using_and_giving_hrlhlhcpro01u019#3e2baac1	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_one_path.rs::sort_using_and_giving_hrlhlhcpro01u019#5a8eacfa	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_one_path.rs::sort_using_and_giving_hrlhlhcpro01u019#68afcb7b	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_one_path.rs::sort_using_and_giving_hrlhlhcpro01u019#941fee0a	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::filetype_21_refuses_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37#05ad7f7e	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::filetype_21_refuses_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37#06d26208	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::filetype_21_refuses_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37#11f140cb	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::filetype_21_refuses_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37#939371e3	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::filetype_21_refuses_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37#e5e01652	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::filetype_21_refuses_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37#fe9af2a1	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::index_format_hrcdrhcdir3n#584fcea0	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/micro_focus.rs::devices_of_micro_focus#20d9e117	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/programs.rs::searching#a932449f	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/programs.rs::sorting#2e5f8e3c	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/programs.rs::sorting#de6ccd2b	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-java/tests/keyed_and_sorted.rs::sorted#0f7ee832	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-java/tests/keyed_and_sorted.rs::sorted#2d6a2473	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-java/tests/keyed_and_sorted.rs::sorted#48c1d5b9	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-java/tests/keyed_and_sorted.rs::sorted#492e5a9d	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-java/tests/keyed_and_sorted.rs::sorted#4a338085	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-java/tests/keyed_and_sorted.rs::sorted#4ba768a0	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-java/tests/keyed_and_sorted.rs::sorted#54757073	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-java/tests/keyed_and_sorted.rs::sorted#8657d62d	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-java/tests/keyed_and_sorted.rs::sorted#9191dd88	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-java/tests/keyed_and_sorted.rs::sorted#9ef9151d	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-java/tests/keyed_and_sorted.rs::sorted#c273c6e8	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-java/tests/keyed_and_sorted.rs::sorted_by_an_alphabet#36fb7286	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-java/tests/keyed_and_sorted.rs::sorted_by_an_alphabet#79dcccd7	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-java/tests/keyed_and_sorted.rs::sorted_by_an_alphabet#8481b091	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-java/tests/keyed_and_sorted.rs::sorted_by_an_alphabet#bd21d4a5	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-java/tests/keyed_and_sorted.rs::sorted_by_an_alphabet#ccafbb60	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-java/tests/keyed_and_sorted.rs::sorted_by_an_alphabet#d8df5e7a	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-java/tests/keyed_and_sorted.rs::sorted_by_an_alphabet#fd938cd4	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-java/tests/keyed_and_sorted.rs::what_it_looks_like#816702b4	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-java/tests/micro_focus.rs::fewer_arguments_end_the_run_hrlhlhpdf620s001_hrlhlhpdf804#281898aa	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-java/tests/names_in_source_encoding.rs::sort_files_with_japanese_names_bkfhfhnameu002#601d284d	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-semantics/tests/dataflow.rs::files#a6cf25f4	a message has another position: Java names the statement, not the file or operand in it
+java errors	apps/cobaltite-cli/tests/graph/cases/mf/src/dfl188.cbl#534cc4a6	a message has another position: Java names the statement, not the file or operand in it
+java errors	apps/cobaltite-cli/tests/graph/cases/mf/src/dfl003.cbl#3514e649	a message has another position: Java names the statement, not the file or operand in it
+java errors	apps/cobaltite-cli/tests/graph/cases/mf/src/dfl187.cbl#2cec7095	a message has another position: Java names the statement, not the file or operand in it
+java errors	apps/cobaltite-cli/tests/graph/cases/mf/src/dfl213.cbl#32dd861b	a message has another position: Java names the statement, not the file or operand in it
+java errors	apps/cobaltite-cli/tests/graph/cases/mf/src/dfl026.cbl#a208344e	a message has another position: Java names the statement, not the file or operand in it
+java errors	apps/cobaltite-cli/tests/graph/cases/mf/src/dfl027.cbl#fe03d3e1	a message has another position: Java names the statement, not the file or operand in it
+java errors	apps/cobaltite-cli/tests/graph_cases.rs::use_procedures_of_sort_and_merge_hrlhlhpdfc04#1a9a4c64	a message has another position: Java names the statement, not the file or operand in it
+java errors	apps/cobaltite-cli/tests/graph_cases.rs::use_procedures_of_sort_and_merge_hrlhlhpdfc04#4a7427ad	a message has another position: Java names the statement, not the file or operand in it
+java errors	apps/cobaltite-cli/tests/graph_cases.rs::use_procedures_of_sort_and_merge_hrlhlhpdfc04#628ed45e	a message has another position: Java names the statement, not the file or operand in it
+java errors	apps/cobaltite-cli/tests/graph_cases.rs::use_procedures_of_sort_and_merge_hrlhlhpdfc04#9c5c7350	a message has another position: Java names the statement, not the file or operand in it
+run no end	apps/cobaltite-cli/tests/terminal.rs::stops#0829951f	the program has a loop without an end
+run no end	apps/cobaltite-cli/tests/terminal.rs::waits_until_it_was_shown#e29cb2cf	the program has a loop without an end
+run no end	apps/cobaltite-lsp/tests/server.rs::files_without_a_project_or_not_saved_yet#fb7b9191	the program has a loop without an end
+run no end	crates/cobaltite-java/tests/files_and_calls.rs::files#dcf668ce	the program has a loop without an end: its file is not there, and it waits for the status 10
+run no end	crates/cobaltite-java/tests/files_and_calls.rs::files#11d10e8f	the program has a loop without an end: its file is not there, and it waits for the status 10
+run no end	crates/cobaltite-java/tests/files_and_calls.rs::files#4a493968	the program has a loop without an end: its file is not there, and it waits for the status 10
+run no end	crates/cobaltite-java/tests/files_and_calls.rs::files#f029845a	the program has a loop without an end: its file is not there, and it waits for the status 10
+run no end	crates/cobaltite-java/tests/files_and_calls.rs::files#2a770b8c	the program has a loop without an end: its file is not there, and it waits for the status 10
+run no end	crates/cobaltite-java/tests/files_and_calls.rs::files#5766c888	the program has a loop without an end: its file is not there, and it waits for the status 10
+run no end	crates/cobaltite-java/tests/programs.rs::notes#f1b0ded8	the program has a loop without an end
+run no end	crates/cobaltite-java/tests/programs.rs::notes#a1fd97fb	the program has a loop without an end
+run no end	crates/cobaltite-parser/tests/dialects.rs::versions_of_compilers#7d183f5f	the program has a loop without an end
+run no end	crates/cobaltite-parser/tests/dialects.rs::versions_of_compilers#660b1b17	the program has a loop without an end
+run no end	crates/cobaltite-parser/tests/issues.rs::program_structure#31327aa4	the program has a loop without an end
+run no end	crates/cobaltite-semantics/tests/model.rs::paragraphs_of_the_same_section_go_first#f4948766	the program has a loop without an end
+run no end	apps/cobaltite-cli/tests/graph/cases/mf/src/dfl285.cbl#6edc7af7	the program has a loop without an end
+run no end	apps/cobaltite-cli/tests/graph/cases/mf/src/dfl331.cbl#375b66ba	the program has a loop without an end
+run no end	generated::MF perform-varying display-scaled External	the program has a loop without an end: 1 is added to an item with P in its PICTURE, which cannot have it
+run no end	generated::MF perform-varying display-scaled Redefined	the program has a loop without an end: 1 is added to an item with P in its PICTURE, which cannot have it
+run no end	generated::MF perform-varying display-scaled Alone	the program has a loop without an end: 1 is added to an item with P in its PICTURE, which cannot have it
+run no end	generated::IBM perform-varying display-scaled External	the program has a loop without an end: 1 is added to an item with P in its PICTURE, which cannot have it
+run no end	generated::IBM perform-varying display-scaled Linkage	the program has a loop without an end: 1 is added to an item with P in its PICTURE, which cannot have it
+run no end	generated::IBM perform-varying display-scaled Alone	the program has a loop without an end: 1 is added to an item with P in its PICTURE, which cannot have it
+run no end	generated::GC perform-varying display-scaled ElementByItem	the program has a loop without an end: 1 is added to an item with P in its PICTURE, which cannot have it
+run no end	generated::GC perform-varying display-scaled Field	the program has a loop without an end: 1 is added to an item with P in its PICTURE, which cannot have it
+run no end	generated::GC perform-varying display-scaled External	the program has a loop without an end: 1 is added to an item with P in its PICTURE, which cannot have it
+java out	generated::IBM call-returning edited-text LinkageElement from display ElementByExpression	CALL RETURNING an edited item: run and compiled code edit the characters which are given back once more, Java keeps them
+java out	generated::IBM call-returning edited-text Field from comp-unsigned Field	CALL RETURNING an edited item: run and compiled code edit the characters which are given back once more, Java keeps them
+java out	generated::IBM call-returning edited-text Element from comp-5 Linkage	CALL RETURNING an edited item: run and compiled code edit the characters which are given back once more, Java keeps them
+compiled	crates/cobaltite-interp/tests/mf_pipes.rs::*	sometimes: a command at the other end of a pipe writes, reads or ends at the same time as the program
+java	crates/cobaltite-interp/tests/mf_pipes.rs::*	sometimes: a command at the other end of a pipe writes, reads or ends at the same time as the program
+compiled	crates/cobaltite-java/tests/micro_focus.rs::pipes_*	sometimes: a command at the other end of a pipe writes, reads or ends at the same time as the program
+java	crates/cobaltite-java/tests/micro_focus.rs::pipes_*	sometimes: a command at the other end of a pipe writes, reads or ends at the same time as the program
+compiled	crates/cobaltite-interp/tests/mf_assign_printer.rs::a_pipe_*	sometimes: a command at the other end of a pipe writes, reads or ends at the same time as the program
+java	crates/cobaltite-interp/tests/mf_assign_printer.rs::a_pipe_*	sometimes: a command at the other end of a pipe writes, reads or ends at the same time as the program
+run no end	crates/cobaltite-java/tests/micro_focus.rs::pipes_wait_for_their_command_fhname_bkfhfhnames015#cb34d962	the program waits for ever for the command of its pipe, which the test ends
+compiled	crates/cobaltite-interp/tests/described.rs::date_and_time#987ddba9	sometimes: the program shows the time
+java	crates/cobaltite-interp/tests/described.rs::date_and_time#987ddba9	sometimes: the program shows the time
+compiled	crates/cobaltite-interp/tests/described.rs::date_and_time#829f0be9	sometimes: the program shows the time
+java	crates/cobaltite-interp/tests/described.rs::date_and_time#829f0be9	sometimes: the program shows the time
+compiled	crates/cobaltite-interp/tests/gnucobol.rs::time_of_the_module#d4b08bb1	sometimes: the program shows the time
+java	crates/cobaltite-interp/tests/gnucobol.rs::time_of_the_module#d4b08bb1	sometimes: the program shows the time
+compiled	crates/cobaltite-interp/tests/programs.rs::functions_of_dates_and_parts#19efeb59	sometimes: the program shows the time
+java	crates/cobaltite-interp/tests/programs.rs::functions_of_dates_and_parts#19efeb59	sometimes: the program shows the time
+compiled	crates/cobaltite-interp/tests/programs.rs::accept#378a8e04	sometimes: the program shows the time
+java	crates/cobaltite-interp/tests/programs.rs::accept#378a8e04	sometimes: the program shows the time
+compiled	crates/cobaltite-java/tests/files_and_calls.rs::description_without_sql_files_or_stop_docs_using_input#a9585120	sometimes: the program shows the time
+java	crates/cobaltite-java/tests/files_and_calls.rs::description_without_sql_files_or_stop_docs_using_input#a9585120	sometimes: the program shows the time
+compiled	crates/cobaltite-java/tests/files_and_calls.rs::description_without_sql_files_or_stop_docs_using_input#e942ef16	sometimes: the program shows the time
+java	crates/cobaltite-java/tests/files_and_calls.rs::description_without_sql_files_or_stop_docs_using_input#e942ef16	sometimes: the program shows the time
+compiled	crates/cobaltite-java/tests/files_and_calls.rs::description_without_sql_files_or_stop_docs_using_input#eb8ab45d	sometimes: the program shows the time
+java	crates/cobaltite-java/tests/files_and_calls.rs::description_without_sql_files_or_stop_docs_using_input#eb8ab45d	sometimes: the program shows the time
+compiled	crates/cobaltite-interp/tests/micro_focus.rs::configuration_run#d8125a1f	sometimes: the program shows the time
+java	crates/cobaltite-interp/tests/micro_focus.rs::configuration_run#d8125a1f	sometimes: the program shows the time
+compiled	crates/cobaltite-interp/tests/rm_cobol.rs::when_compiled_register#d8b5883a	sometimes: the program shows the time
+java	crates/cobaltite-interp/tests/rm_cobol.rs::when_compiled_register#d8b5883a	sometimes: the program shows the time
+compiled	crates/cobaltite-java/tests/files_and_calls.rs::description_without_sql_files_or_stop_docs_using_input#4695636d	sometimes: the program shows the time
+java	crates/cobaltite-java/tests/files_and_calls.rs::description_without_sql_files_or_stop_docs_using_input#4695636d	sometimes: the program shows the time
+java not made	apps/cobaltite-cli/tests/policy_of_file.rs::omitted_parameter_passed_on_uca001#ddfd8042	a section of the DECLARATIVES in a class which other classes call: Java warns of "this" in its field, which only the option -Werror makes an error

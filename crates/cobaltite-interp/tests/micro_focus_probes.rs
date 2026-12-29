@@ -203,10 +203,13 @@ const PROBES: &[(&str, &str, Expected, &str)] = &[
     ("PROBE62", "run.invalid-zoned", Fails("(error 163, COBRT163"), "HRRTRHRTSW0E, COBRT163"),
     ("PROBE63", "run.numval-f-sign", Shown("RULE run.numval-f-sign before\n"), "the sign only before the number (GUID-5166B535 NUMVAL-F, GUID-65449310 TEST-NUMVAL-F)"),
     ("PROBE64", "run.files.into-with-varying", Shown("RULE run.files.into-with-varying group\n"), "RECORD VARYING: HRLHLHPDFB04; X3.23-1985 VII-45"),
+    ("PROBE65", "run.abbreviated-not", Shown("RULE run.abbreviated-not before-simple-operators\n"), "HRLHLHPDF60Q"),
+    ("PROBE66", "run.set-condition", Shown("RULE run.set-condition as-value\n"), "HRLHLHPDFC03, HRLHLHPDF40R"),
 ];
 
 /// The rules which no probe is for, with the test in `tests/` which pins each and its page.
 const OTHERS: &[(&str, &str, &str, &str)] = &[
+    ("run.performs-left", "micro_focus", "performs_stay_active_hrlhlhpdfb01", "HRLHLHPDFB01, HRLHLHDRMF01U919, error 154 of emrunt, Server Express 2.0"),
     ("run.remainder", "micro_focus", "remainders", "REMAINDER\"1\" (HRCDRHCDIR96, HRLHLHPDF80E)"),
     ("run.comp-5", "micro_focus", "comp_5_wraps", "HRLHLHCLANU943, HRCDRHCDIR20"),
     ("run.files.variable-contents", "micro_focus", "variables_hold_paths_for_micro_focus", "BKFHFHNAMEU002, HHFLCHNAME06, HRLHLHPDF209; Filename Mapping of mgfile, Server Express 4.0 SP2"),

@@ -148,7 +148,9 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 - プロジェクトの方針は `ParserSettings::unspecified` に乗り、`cobaltite_project::rules_of` が規則に入れます。したがってコマンドライン、言語サーバー、デスクトップ・アプリケーションは同じように読みます。
 - 誤りのある方針は `Config::parse` と `Project::new` が拒否します。`[[override]]` の誤りのメッセージは、その位置とファイルを挙げます。
 - 存在しないコード、接頭辞、名前、分類、レベルは `cobaltite.toml` の誤りです：`[lint]` と同じく終了コード 2。
-- 実行中に出会う点には、そこへ至った文のソースファイルの方針が使われます。
+- 実行中に出会う点には、そこへ至った文のソースファイルの方針が使われます。呼び出されたプログラム、入れ子のプログラム、メソッド、宣言部分の文でも、複数のプログラムが使う `EXTERNAL` ファイルでも同じです。
+- copybook から来た文には、それをコピーするプログラムの方針が使われます。copybook に対する `[[override]]` で有効なのは `encoding` だけです。
+- 文に属さないもの、つまり実行時構成ファイルと実行のコマンドラインには、最初のプログラムの方針が使われます。
 - `compile` と `java` は変換時に方針を解決し、結果に記録します。別の方針にするには変換し直します。
 
 ## コード
@@ -327,6 +329,8 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UDT057` | `unspecified.data.bits-by-type-mf` | unknown | MF | refuse |
 | `UDT058` | `unspecified.data.private-same-name-mf` | unknown | MF | refuse, unguaranteed |
 | `UDT059` | `unspecified.data.constant-logical-order-mf` | unknown | MF | refuse |
+| `UDT060` | `unspecified.data.class-of-empty-group-mf` | unknown | MF | refuse |
+| `UDT061` | `unspecified.data.set-zero-with-blanks-mf` | unknown | MF | refuse, unguaranteed |
 | `UFI015` | `unspecified.files.name-byte-separator-in-character` | unknown | MF | refuse |
 | `UFI016` | `unspecified.files.assign-printer-letter-case` | unknown | MF | refuse, unguaranteed |
 | `UFI017` | `unspecified.files.assign-printer-external-hyphen` | unknown | MF | refuse |
@@ -769,6 +773,11 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `unguaranteed` は、ほかのメソッドと同じくオブジェクトのクラスのメソッドを実行し、警告を出します。
   - 代わりに何を書くか：[使い方](using/methods.md#private)。
 - `UDT059`（MF）：`LEVEL78-PREC` のもとで、レベル 78 の `VALUE` の中で `AND`、`OR`、`EXCLUSIVE OR`、`NOT` が別の演算子と並ぶとき、どちらが先か。「normal arithmetic rules (BODMAS)」（chq1747658133654）にも算術式の順序（3vJulV6IiNNG6rwOOvyK~w）にもこの四つはありません（[証拠](../evidence/micro-focus.md#mf-level78-prec)）。値が記録されていないので、定数を使う箇所（手続き部、および PICTURE、OCCURS、VALUE 句）でどのレベルでも拒否します。`NOT` の作用対象の後にさらに演算子があるとき、たとえば `6 AND NOT 3 AND 5` も同じで、`NOT` は `3` にも `3 AND 5` にも掛かりえます。式全体で演算子が一種類で `NOT` が最後の作用対象の前にだけあるとき、または先に計算する部分を括弧で囲んだときは対象外です。
+- `UDT060`（MF）：長さ 0 の集団の字類条件が真かどうか。字類条件のページでは `NOT` なしなら偽で、`ZEROLENGTHFALSE` がこれを逆にします（HRLHLHPDF60H）。この指令のページでは反対です（HRCDRHCDIR7G）（[証拠](../evidence/micro-focus.md#mf-class-of-empty-group)）。
+  - 二つのページが矛盾し、値が記録されていないので、どのレベルでも拒否します。拒否するのは、集団の長さが 0 のときにプログラムがこの条件に来た箇所です。ほかの長さでは条件を調べます。
+- `UDT061`（MF）：`BLANK WHEN ZERO` のある数字編集項目で、条件名の値が数字定数 0 のとき、`SET` 条件名 `TO TRUE` が何を入れるか。数字定数は転記したのと同じなので空白になりますが、`VALUE` には `BLANK WHEN ZERO` が効きません（HRLHLHPDF40R）（[証拠](../evidence/micro-focus.md#mf-set-zero-with-blanks)）。
+  - 既定ではプログラムの実行前に拒否します。`measured` は MF に実測できる情報源がないので拒否します。
+  - `unguaranteed` は定数を転記して空白にし、警告を出します。
 - `UNC020`（MF）：DBCS 定数（`DBCS` のもとの `G"..."`、`N"..."`）または NCHAR 定数（`NCHAR` のもとの `N"..."`、およびレベル 15 までの DBCS 文字だけの引用符付き定数）に対して `FUNCTION LENGTH` が返す値。どのレベルでも `LENGTH` の Returned Values が挙げるのは "alphanumeric literal" と "national literal" だけなので（HRLHLHPDF70O、lhpdf70o.htm）、これを決めるページはありません（[証拠](evidence/README.md#length-nchar-t0443)）。
   - 既定では拒否します。`unguaranteed` は同じ字類の項目と同じく文字数を数え、警告を出します。`measured` は MF に実測できる情報源がないので拒否します。テスト `dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`。
 - `UMQ001`：IBM MQ の開発者向けキュー・マネージャーは認められた測定元ですが、まだ何も測っていないので、`measured` でも拒否します。
@@ -1370,7 +1379,7 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 - `RunRules` のフィールドは公開です。どの箇所も決定なしに値を読めないよう、リゾルバーに問い合わせるアクセサーにするには、読むすべての箇所が拒否を扱う必要があります：約 1,100 箇所です。
 - `run.arithmetic` の `is_limited` と `is_exact` は、まだ本来の対象以外にも読まれます：`cobaltite-ir` の `environment.rs`、`lower.rs`、`operands.rs`、`national.rs`、`cobaltite-runtime` の `calls.rs`、`cobaltite-interp` の `lib.rs`。
 - 下ろすときに見つかった拒否は種類 `not-executable` の診断で、文にコードが入ります。コードを `id` とする種類 `unspecified` にはまだなっていません。`cobaltite_ir::Error` にコードを入れるフィールドがないためです。
-- 証拠 `open` または `assumed` で実行している 14 の規則（一覧の `URR026` から `URR039`、`URR035` を含む）は、まだ問い合わせていません。既定で拒否すると、ファイル、`CALL`、`COMP-5` の項目を持つ Micro Focus のプログラムがすべて拒否されるので、先に各 crate のテストと例でレベルを明示する必要があります。
+- 証拠 `open` または `assumed` で実行している規則（一覧の `URR026` から `URR039` と `URR056` から `URR058`）は、まだ問い合わせていません。既定で拒否すると、ファイル、`CALL`、`COMP-5` の項目を持つ Micro Focus のプログラムがすべて拒否されるので、先に各 crate のテストと例でレベルを明示する必要があります。
 - `SELDOM_NEEDED` には `run.arithmetic`、`run.program-names`、`run.files.declaratives-after-close`、`run.files.first-declarative` の代わりの値がまだあります。構文に対応する点があれば解決器が規則を設定し、対応する点のないユーザーの規則ファイルでは、以前と同じくプログラムが必要とする箇所でだけ拒否します。代わりの値はまだ残っています。
 
 ## インタープリター、Java、コンパイルしたプログラム
@@ -1397,9 +1406,9 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 
 | 接頭辞 | 行数 | 分類 | 測定元 |
 |---|---|---|---|
-| `URR` | 49 | undefined 4、unspecified 6、unknown 39 | `ISO1985` だけ GC の値 |
+| `URR` | 52 | undefined 4、unspecified 9、unknown 39 | `ISO1985` だけ GC の値 |
 | `UAR` | 12 | undefined 4、unknown 8 | なし |
-| `UDT` | 58 | undefined 6、unknown 52 | GnuCOBOL 3 |
+| `UDT` | 60 | undefined 6、unknown 54 | GnuCOBOL 3 |
 | `UNC` | 20 | undefined 1、unknown 19 | なし |
 | `UFI` | 39 | undefined 6、unknown 33 | GnuCOBOL 1 |
 | `UCA` | 32 | undefined 5、unspecified 1、unknown 26 | なし |
@@ -1426,7 +1435,7 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 
 ## 未解決の問題
 
-- 決定済み：今は証拠 `open` または `assumed` で実行している 14 の実行時規則は登録簿に入り、他の点と同じく既定で拒否します。それを必要とするテストや例はレベルを明示します。
+- 決定済み：今は証拠 `open` または `assumed` で実行している実行時規則は登録簿に入り、他の点と同じく既定で拒否します。それを必要とするテストや例はレベルを明示します。
 - GnuCOBOL を測定元とする項目：測れば規則になり、これは既存の証拠の規則どおりです。登録簿はそれらを測るまでのあいだだけ持ちます。
 
 ## 実装

@@ -35,6 +35,19 @@ impl Frame {
     }
 }
 
+/// Steps which are executed together: from the entries of the program, or in a range which that performs.
+pub(crate) struct Context {
+    /// The last procedure of the range.
+    pub last: Option<usize>,
+    seen: Vec<u64>,
+}
+
+impl Context {
+    pub fn has(&self, step: StepId) -> bool {
+        self.seen[step / 64] & (1 << (step % 64)) != 0
+    }
+}
+
 pub(crate) struct Frames<'a> {
     flow: &'a Flow,
     pub calls: Vec<Call>,
@@ -185,6 +198,36 @@ impl<'a> Frames<'a> {
             })
             .collect();
         self.calls.iter().map(|c| of_frame[self.of_range[&c.range]].clone()).collect()
+    }
+
+    /// What the program executes from its entries on, and each range which it performs.
+    pub fn contexts(&self, entries: &[StepId]) -> Vec<Context> {
+        let mut own = Context { last: None, seen: vec![0; self.flow.steps.len().div_ceil(64)] };
+        let mut performed: BTreeSet<usize> = BTreeSet::new();
+        let mut todo = entries.to_vec();
+        while let Some(step) = todo.pop() {
+            if own.has(step) {
+                continue;
+            }
+            own.seen[step / 64] |= 1 << (step % 64);
+            for &call in self.calls_at.get(&step).into_iter().flatten() {
+                let f = self.of_range[&self.calls[call].range];
+                performed.insert(f);
+                if self.frames[f].is_back {
+                    todo.extend(self.calls[call].then.iter().map(|t| t.0));
+                }
+            }
+            if !matches!(self.flow.steps[step].kind, StepKind::Perform { .. }) {
+                todo.extend(&self.flow.steps[step].next);
+            }
+        }
+        let mut more: Vec<usize> = performed.iter().copied().collect();
+        while let Some(f) = more.pop() {
+            let inside = self.calls.iter().filter(|c| self.frames[f].has(c.at)).map(|c| self.of_range[&c.range]);
+            more.extend(inside.filter(|&g| performed.insert(g)));
+        }
+        let of = |f: usize| Context { last: Some(self.frames[f].last), seen: self.frames[f].seen.clone() };
+        std::iter::once(own).chain(performed.into_iter().map(of)).collect()
     }
 
     /// The frames which end there and in which this one is executed.

@@ -1008,9 +1008,11 @@ impl Translator<'_> {
         if uses_rowid {
             out.push("        CobolSql.rowidUsed = true;".into());
         }
+        // A PERFORM is a call of a method, also one which stays active. A called program can have some of its own.
+        let nests = self.nests || self.ir.rules.performs_stay && self.calls_others();
         if !stops && !self.uses_return_code && !has_files && !gives && parameters.is_none() {
             out.push(format!("        {instance}.run();"));
-            return catch_failure(out, start);
+            return catch_failure(out, start, nests);
         }
         out.push(format!("        {class} program = {instance};"));
         if let Some(call) = &parameters {
@@ -1058,7 +1060,7 @@ impl Translator<'_> {
         } else if let Some(code) = code {
             out.push(format!("        Cobol.ends({code});"));
         }
-        catch_failure(out, start);
+        catch_failure(out, start, nests);
     }
 }
 
@@ -1092,7 +1094,8 @@ fn performing(node: &Rc<Tree>) -> Vec<Rc<Tree>> {
 /// Puts what catches a GOBACK from other methods into `run`, if there is any.
 /// The end of `main`, whose lines from `start` on are what the program does: a run-time error is told
 /// with where it happened in COBOL, as `cobaltite run` tells it (see `lines.rs`).
-fn catch_failure(out: &mut Vec<String>, start: usize) {
+/// With `nests` it runs with a deep stack.
+fn catch_failure(out: &mut Vec<String>, start: usize, nests: bool) {
     out[start..].iter_mut().filter(|l| !l.is_empty()).for_each(|l| l.insert_str(0, "    "));
     out.insert(start, "        try {".into());
     out.push("        } catch (RuntimeException e) {".into());
@@ -1101,6 +1104,11 @@ fn catch_failure(out: &mut Vec<String>, start: usize) {
     out.push("        } catch (ExceptionInInitializerError e) {".into());
     out.push("            Cobol.failed(e);".into());
     out.push("        }".into());
+    if nests {
+        out[start..].iter_mut().filter(|l| !l.is_empty()).for_each(|l| l.insert_str(0, "    "));
+        out.insert(start, "        Cobol.nesting(() -> {".into());
+        out.push("        });".into());
+    }
     out.push("    }".into());
 }
 

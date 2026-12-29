@@ -829,6 +829,7 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
   - An object reference after `RETURNING` of a `CALL` is refused, with a header too, and so is one after `GIVING` of `GOBACK`
     or `EXIT PROGRAM`.
   - With `RETURNING` in the header the item is the storage of the one of the `CALL` or `INVOKE` (HRLHLHDPF602). Java copies it into the field or area of the program before the call and back after it (`give_returning` and `take_back` in `calls.rs`), and leaves out the first copy where the program sets the item first. The subscripts are kept in local variables before the call. Where the program can see the item by another name, both are one `Cobol.Area`, as for parameters (`sharing.rs`). Object references are always copied: the same one after `USING` and `RETURNING` of an `INVOKE` is refused if the method can use the parameter after it set what it returns.
+  - A first program with `RETURNING` in its header is refused, as in `run` ([what to do](../using/calls.md#a-program-with-returning-which-was-given-first)); `check --for java` sets `Options::is_part` and does not refuse it.
   - RETURN-CODE gets them as a `MOVE` of what was given, also of characters and edited numbers. A
     binary item of 8 bytes without a sign (`P64`) gives its low 64 bits.
   - The call convention 1024, by which the item of `RETURNING` is the first parameter (HHMXCHMIXL19), is refused: Micro

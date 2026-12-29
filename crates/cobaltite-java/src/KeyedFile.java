@@ -169,10 +169,6 @@ final class KeyedFile extends CobolFile {
     private Reading state = Reading.LOST;
     /** The record which was read last, for what changes or deletes it. */
     private String lastRead;
-    /** What is decided at the point UFI028, or UFI030 in GnuCOBOL, or null where no other file can delete a record of this one. */
-    private String[] pointOfDeleted;
-    /** [MF] What is decided at the point UFI038, or null where no program reads this file by READ PREVIOUS. */
-    private String[] pointOfFirst;
     private String lastWritten;
     private long number;
     /** The length of the next record for a file which keeps all of the area. */
@@ -258,21 +254,6 @@ final class KeyedFile extends CobolFile {
         return this;
     }
 
-    /**
-     * What is decided at the point UFI028, or UFI030 in GnuCOBOL: code, "accept" or "refuse", and the text, for REWRITE and DELETE of the record which was read last, if
-     * another file has deleted it.
-     */
-    KeyedFile whenDeleted(String... point) {
-        pointOfDeleted = point;
-        return this;
-    }
-
-    /** [MF] What is decided at the point UFI038, in the same way, for READ NEXT after READ PREVIOUS found no record before the first one. */
-    KeyedFile beforeFirst(String... point) {
-        pointOfFirst = point;
-        return this;
-    }
-
     /** For a program which has no room for larger numbers of records. */
     KeyedFile numbersUpTo(long largest) {
         largestNumber = Math.min(largest, LARGEST_NUMBER);
@@ -310,20 +291,26 @@ final class KeyedFile extends CobolFile {
     }
 
     @Override
-    KeyedFile onOnePath(String... point) {
-        super.onOnePath(point);
+    KeyedFile decidedBy(String[][] points) {
+        super.decidedBy(points);
         return this;
     }
 
     @Override
-    KeyedFile sharesFile(Shares how, String... point) {
-        super.sharesFile(how, point);
+    KeyedFile untoldOnOnePath() {
+        super.untoldOnOnePath();
         return this;
     }
 
     @Override
-    KeyedFile locksRecords(Locks by, boolean isMultiple, boolean onWrite, boolean detects, boolean retries, String[]... points) {
-        super.locksRecords(by, isMultiple, onWrite, detects, retries, points);
+    KeyedFile sharesFile(Shares how) {
+        super.sharesFile(how);
+        return this;
+    }
+
+    @Override
+    KeyedFile locksRecords(Locks by, boolean isMultiple, boolean onWrite, boolean detects, boolean retries) {
+        super.locksRecords(by, isMultiple, onWrite, detects, retries);
         return this;
     }
 
@@ -2050,7 +2037,7 @@ final class KeyedFile extends CobolFile {
                 Entry found = isForward ? after() : before();
                 // [MF] The page has READ NEXT follow then, and does not tell which record it reads (HRLHLHPDFB03).
                 if (found != null && isForward && !isGnuCobol && (state == Reading.OPENED_ENDED || state == Reading.ENDED_PREVIOUS)) {
-                    decideFirst(pointOfFirst);
+                    decideFirst();
                 }
                 if (found == null) {
                     boolean isOpened = state == Reading.OPENED || state == Reading.OPENED_ENDED;
@@ -2481,7 +2468,7 @@ final class KeyedFile extends CobolFile {
     /** The status then, which no manual tells: what is accepted at UFI030 is that nothing is done, as cobc 3.2 has it, and at UFI028 it is 23. */
     private String withoutRead(String statement) {
         lastRead = null;
-        decideDeleted(pointOfDeleted, statement);
+        decideDeleted(statement);
         return isGnuCobol ? "00" : "23";
     }
 

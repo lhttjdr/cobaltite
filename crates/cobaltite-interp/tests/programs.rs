@@ -115,6 +115,37 @@ fn abbreviated_conditions() {
     test("N IS POSITIVE AND NOT I IS ZERO", 5, true);
 }
 
+/// NOT before `>=` in an abbreviated condition, by dialect (run.abbreviated-not): a logical operator, which the next object does
+/// not take over, for Micro Focus (HRLHLHPDF60Q) and IBM (Language Reference of 6.4, pp. 287, 288); part of the operator for
+/// RM/COBOL (message 0066) and GnuCOBOL (measured, PROBE65). NOT before `>` is part of it for all.
+#[test]
+fn not_in_abbreviated_conditions_by_dialect_hrlhlhpdf60q() {
+    use cobaltite_semantics::Dialect;
+    for (dialect, expected) in [(Dialect::MicroFocus, "YN"), (Dialect::Ibm, "YN"), (Dialect::Rm, "NN"), (Dialect::GnuCobol, "NN")] {
+        let shows = |condition: &str| {
+            let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC 9 VALUE 5.\nPROCEDURE DIVISION.\nMAIN-P.\n    IF {condition} DISPLAY 'Y' ELSE DISPLAY 'N' END-IF.\n    STOP RUN.\n");
+            let mut out = Vec::new();
+            run(&lowered_by(&source, dialect).unwrap(), &mut out, &mut Vec::new()).unwrap();
+            String::from_utf8(out).unwrap().trim_end().to_string()
+        };
+        assert_eq!(shows("N = 9 OR NOT >= 5 OR 3") + &shows("N = 9 OR NOT > 4 OR 3"), expected, "{dialect:?}");
+    }
+}
+
+/// SET condition-name TO TRUE of a JUSTIFIED item, by dialect (run.set-condition): by the rules of VALUE for Micro Focus
+/// (HRLHLHPDFC03, HRLHLHPDF40R), IBM (Language Reference of 6.4, pp. 198, 443) and RM/COBOL (Format 4 of SET), and a MOVE for
+/// GnuCOBOL (measured, PROBE66).
+#[test]
+fn set_to_true_of_a_justified_item_by_dialect_hrlhlhpdfc03() {
+    use cobaltite_semantics::Dialect;
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X PIC X(3) JUSTIFIED RIGHT.\n 88 XA VALUE 'A'.\nPROCEDURE DIVISION.\nMAIN-P.\n    SET XA TO TRUE\n    DISPLAY '[' X ']'.\n    STOP RUN.\n";
+    for (dialect, expected) in [(Dialect::MicroFocus, "[A  ]\n"), (Dialect::Ibm, "[A  ]\n"), (Dialect::Rm, "[A  ]\n"), (Dialect::GnuCobol, "[  A]\n")] {
+        let mut out = Vec::new();
+        run(&lowered_by(source, dialect).unwrap(), &mut out, &mut Vec::new()).unwrap();
+        assert_eq!(String::from_utf8(out).unwrap(), expected, "{dialect:?}");
+    }
+}
+
 /// Words of the statement itself, which go on on the next line.
 #[test]
 fn continued_words() {
@@ -2278,6 +2309,49 @@ fn global_items_after_variable_tables() {
     let mut out = Vec::new();
     run(&lowered_source(text).unwrap(), &mut out, &mut Vec::new()).unwrap();
     assert_eq!(String::from_utf8(out).unwrap(), "cdz\nbcabc\n");
+}
+
+/// The object of OCCURS DEPENDING ON "must describe an integer" (HRLHLHPDF40F, Syntax Rules; Enterprise COBOL 6.4 Language Reference,
+/// PDF p. 233); cobc 3.2: "'A' is not numeric". A group whose length depends on itself is refused where it is described, whether a
+/// statement uses it or not, but in the LINKAGE SECTION, where it has no storage, only by a statement which uses it.
+#[test]
+fn tables_whose_number_is_a_group_with_such_a_table_hrlhlhpdf40f() {
+    use cobaltite_semantics::Dialect;
+    let of = |data: &str, procedure: &str| format!("IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n{procedure}\nSTOP RUN.\n");
+    let refused = |what: &str, source: &str, groups: &[&str]| {
+        for dialect in [Dialect::MicroFocus, Dialect::Ibm, Dialect::GnuCobol] {
+            let errors = lowered_by(source, dialect).map(|_| ()).unwrap_err();
+            let expected: Vec<String> = groups.iter().map(|g| format!("{g} is not an integer")).collect();
+            assert!(errors.len() == expected.len() && errors.iter().zip(&expected).all(|(e, x)| e.contains(x)), "{what}: {errors:?}");
+        }
+    };
+    refused("its own group", &of("01 A. 02 B PIC 9 OCCURS 1 TO 5 DEPENDING ON A.", ""), &["A"]);
+    refused("a group around that", &of("01 A. 02 C. 03 B PIC 9 OCCURS 1 TO 5 DEPENDING ON A.", ""), &["A"]);
+    refused("each the group of the other", &of("01 A. 02 B PIC 9 OCCURS 1 TO 5 DEPENDING ON G.\n01 G. 02 H PIC 9 OCCURS 1 TO 5 DEPENDING ON A.", ""), &["G", "A"]);
+    refused("a group which depends on itself", &of("01 A. 02 B PIC 9 OCCURS 1 TO 5 DEPENDING ON A.\n01 G. 02 H PIC 9 OCCURS 1 TO 5 DEPENDING ON A.", ""), &["A", "A"]);
+    let nested = of("01 A GLOBAL. 02 B PIC 9 OCCURS 1 TO 5 DEPENDING ON A.", "").replace("STOP RUN.\n", "STOP RUN.\n\
+        IDENTIFICATION DIVISION. PROGRAM-ID. Q.\nDATA DIVISION. WORKING-STORAGE SECTION.\n01 Z. 02 Y PIC 9 OCCURS 1 TO 5 DEPENDING ON A.\n\
+        PROCEDURE DIVISION.\nGOBACK.\nEND PROGRAM Q.\nEND PROGRAM P.\n");
+    refused("in a program and in one in it", &nested, &["A", "A"]);
+    // In the LINKAGE SECTION: its own group, and each the group of the other.
+    let one = "LINKAGE SECTION.\n01 A. 02 B PIC 9 OCCURS 1 TO 5 DEPENDING ON A.";
+    let two = "LINKAGE SECTION.\n01 A. 02 B PIC 9 OCCURS 1 TO 5 DEPENDING ON G.\n01 G. 02 H PIC 9 OCCURS 1 TO 5 DEPENDING ON A.";
+    for data in [one, two] {
+        for dialect in [Dialect::MicroFocus, Dialect::Ibm, Dialect::GnuCobol] {
+            let mut out = Vec::new();
+            run(&lowered_by(&of(data, "DISPLAY 'RUNS'."), dialect).unwrap(), &mut out, &mut Vec::new()).unwrap();
+            assert_eq!(String::from_utf8(out).unwrap(), "RUNS\n", "{dialect:?}: {data}");
+        }
+    }
+    let used = |data: &str, parameters: &str| of(data, "DISPLAY A.").replace("PROCEDURE DIVISION.", &format!("PROCEDURE DIVISION USING {parameters}."));
+    refused("used in the LINKAGE SECTION", &used(one, "A"), &["A"]);
+    refused("used in the LINKAGE SECTION, by the other", &used(two, "A G"), &["G"]);
+    // No circle: the statement which uses the table is refused, and a program which does not use it runs.
+    let other = "01 K PIC 9 VALUE 1.\n01 A. 02 B PIC 9 OCCURS 1 TO 5 DEPENDING ON K.\n01 G. 02 H PIC 9 OCCURS 1 TO 5 DEPENDING ON A.";
+    refused("a group with another such table", &of(other, "DISPLAY G."), &["A"]);
+    check(other, "DISPLAY K.", "1\n");
+    // The number is an item of the same group, before the table.
+    check("01 A. 02 K PIC 9 VALUE 2. 02 B PIC 9 OCCURS 1 TO 5 DEPENDING ON K VALUE 7.", "DISPLAY A.", "277\n");
 }
 
 #[test]

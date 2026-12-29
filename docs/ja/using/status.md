@@ -71,8 +71,10 @@ not supported: RC after GIVING as the status of the run, as it is not COMP-5 (UC
 
 | リリース | 項目の大きさ |
 | --- | --- |
-| Visual COBOL 3.0 以降 | `RETURN-CODE` の大きさ。指令 `RTNCODE-SIZE` が決め、2、4（既定）、8 バイト。IBM の方言は 2 を、`P64` は 8 を設定する |
+| Visual COBOL 3.0 以降 | `RETURN-CODE` の大きさ。指令 `RTNCODE-SIZE` が決め、2、4（`NOP64` での既定）、8 バイト。IBM の方言は 2 を、`P64` は 8 を設定する |
 | 3.0 より前、Server Express、Net Express | `RTNCODE-SIZE` に関係なく 4 バイト。アドレスが 8 バイトのとき（`P64`）は 8 バイトでもよい |
+
+**64 ビットの UNIX では Micro Focus の既定は `P64` なので、そこでの大きさは 8 バイトです**（[証拠](../../evidence/micro-focus.md#mf-p64-default)）。未対応：`P64` の指定がなければ、Cobaltite は 4 バイトとします。このようなプログラムでは、[規則ファイル](copybooks.md#プラットフォームを設定する)に `platform = "unix"` を、`cobaltite.toml` の `[source]` の下に `directives = ['P64']` を書きます。
 
 ```cobol
       $SET RTNCODE-SIZE"2"

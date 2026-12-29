@@ -498,7 +498,7 @@ impl<'a> Translator<'a> {
     /// tells the warning when the run ends.
     pub(crate) fn returning_from(&mut self, routine: &str, returning: Option<&Returning>) -> Option<String> {
         let Some(Returning::Item(to)) = returning else { return None };
-        match cobaltite_description::services::returning_from(routine, &to.name, &self.world.all[0].1.unspecified) {
+        match cobaltite_description::services::returning_from(routine, &to.name, &self.ir.unspecified) {
             Err(text) => Some(text),
             Ok(notice) => {
                 self.method.line(format!("Cobol.noted({});", crate::encoded::quoted_text(&notice.text)));

@@ -1,6 +1,6 @@
 # When a CALL is refused because of a prototype (Micro Focus)
 
-What to change or set when Cobaltite refuses a `CALL`, a program or a directive because of a call prototype (`IS EXTERNAL`), a program prototype (`IS PROTOTYPE`) or `CALL ... AS`.
+What to change or set when Cobaltite refuses a `CALL`, a program or a directive because of a call prototype (`IS EXTERNAL`), a program prototype (`IS PROTOTYPE`), `CALL ... AS` or a `RETURNING` in the header of the first program.
 
 Related: [what is checked, with the evidence](../dialects/compatibility/execution.md#call-prototypes-of-micro-focus) · [behaviour no manual settles](../unspecified-behaviour.md) · [directives of Micro Focus](input/README.md#directives-of-micro-focus) · [all docs](../README.md)
 
@@ -18,6 +18,7 @@ Related: [what is checked, with the evidence](../dialects/compatibility/executio
 | `CALL with AS or of a program prototype, which came with … (level 12)` | The version which is set does not have `CALL ... AS` | [Set the version](#the-version) |
 | `the option PROTOTYPE"…", as REQUIRED, OPTIONAL and the severity came with … 6.0 (level 21)` | The version which is set has only the level of `PROTOTYPE` | [Set the version](#the-version), or take the word away |
 | `…, which has no call prototype in this source, while PROTOTYPE"REQUIRED" asks for one` (`UCA030`) | The directive `PROTOTYPE` has `REQUIRED` | [Change the directive](#the-directive-prototype), or add the prototype |
+| `… gives back … with RETURNING, so it has to be called by another program` | The program which was given first has `RETURNING` in its header | [Give the calling program first](#a-program-with-returning-which-was-given-first) |
 | `… with PROTOTYPE"SEVERE" that is an error of severity S` | The directive `PROTOTYPE` has `SEVERE` | [Change the directive](#the-directive-prototype) if you want to accept `UCA030` |
 
 ## The item after RETURNING is of another class
@@ -201,6 +202,15 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
 - **If the program changes the parameter for the caller:** describe the argument as the parameter, `PIC X(5)`.
 - **If the program only reads it:** write `USING BY CONTENT SHORT-NAME`. The value is converted as by `MOVE` or `COMPUTE`, and the example shows `abc  .`.
 - Another number of arguments than parameters is allowed. The run ends where the program uses a parameter without an argument. The translation to Java does the same, except for some uses ([translation to Java](../translation/java.md#programs-and-calls)): there it refuses the `CALL`.
+
+## A program with RETURNING which was given first
+
+**A run starts with the first program which is given. If its header has `RETURNING` (HRLHLHPDF307), `cobaltite run`, `compile` and `java` refuse it, as nothing takes what it gives back.** `cobaltite check`, also with `--for`, does not refuse it, as it does not know which program starts the run.
+
+- **Remedy:** give the calling program first, together with the other: `cobaltite java -o out MAIN.cbl S.cbl` instead of `cobaltite java -o out S.cbl`.
+- **Who is affected**, all of them with `cobaltite java`, which made these classes before and now refuses them as `run` does:
+  - Whoever translates called programs one by one. Translate them together with their caller, as the classes of all programs of a run are made together.
+  - Whoever gives the called program before its caller, as in `cobaltite java --dialect MF -o out S.cbl MAIN.cbl`, or has it first in one source. That Java ran when it was started with the class of the caller. Put the caller first: `cobaltite java --dialect MF -o out MAIN.cbl S.cbl`, or move it to the start of the source.
 
 ## The version
 

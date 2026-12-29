@@ -131,15 +131,15 @@ Micro Focus it decides:
   (GUID-BC811861);
 - the size of `RETURN-CODE` with `P64` from level 20 on: 8 bytes on UNIX (HRCDRHCDIR5S). On Windows, and without
   `platform`, such programs get layouts but are not run, as the pages disagree there (see `P64` in
-  [compatibility.md](../dialects/compatibility/README.md)).
+  [compatibility.md](../dialects/compatibility/README.md)). `platform = "unix"` does not set `P64`, though it is the default on
+  64-bit UNIX ([evidence](../evidence/micro-focus.md#mf-p64-default)): not yet. For such programs give
+  `directives = ['P64']` too; without it addresses and `RETURN-CODE` have 4 bytes.
 
-Two changes are visible where `platform` is not set:
+Where `platform` is not set:
 
-- Micro Focus programs that read or write `LINE SEQUENTIAL` files end there. Before, the lines ended as
-  on the machine that ran Cobaltite.
+- Micro Focus programs that read or write `LINE SEQUENTIAL` files end there.
 - With `$COBDIR/etc/cobopt` present or `COBOPT` set, even empty, every Micro Focus source is refused
   before it is read, with a message that names the file or the variable and the `platform` setting.
-  Before, they were read on UNIX hosts and ignored on Windows.
 
 A `RETURN-CODE` of 8 bytes (`RTNCODE-SIZE"8"` of Micro Focus) reaches the system as its low 32 bits. No page
 tells what the system gets from 8 bytes, so this is what Cobaltite does, not what a manual states.
@@ -619,7 +619,7 @@ Findings:
 ## Run-time rules
 
 What programs do when they are executed is in the sections `run`, `run.files` and
-`run.sort`: 69 rules, such as `inspect = "by-phrase"` or `"by-position"`. Two files have
+`run.sort`: 73 rules, such as `inspect = "by-phrase"` or `"by-position"`. Two files have
 all of them, [IBM-run](../../crates/cobaltite-rules/rules/IBM-run.toml) and
 [GC-run](../../crates/cobaltite-rules/rules/GC-run.toml), which the dialects `IBM` and `GC`
 extend. What each rule means is told in
@@ -657,7 +657,7 @@ standard.
 
 ### Micro Focus
 
-[MF-run](../../crates/cobaltite-rules/rules/MF-run.toml), which `MF` extends, has 66 of the 69, most
+[MF-run](../../crates/cobaltite-rules/rules/MF-run.toml), which `MF` extends, has 70 of the 73, most
 from the manuals of Visual COBOL 8.0 and with its default directives.
 
 - Each tells the page where it is.
@@ -981,7 +981,7 @@ IBM, Micro Focus, Fujitsu and Hitachi we [do not](../dialects/compatibility/READ
 the built-in rules for these are only from documents.
 
 The first kind is **done**, for the sizes and the alignment of the usages which most
-compilers have. So is the second, for 47 of the 69 rules in `run`, `run.files` and `run.sort` (not `remainder`, which was measured by hand, `by-value`, `communication`, `pointers`, `environment`, `integer-dates`, `quote`, `objects`, `recursion`, `dbcs-environment`, `files.line-sequential`, `files.variable-contents`, measured by hand too, the four for size errors, `size-error-decimal`, `size-error-binary`, `size-error-bytes` and `not-on-size-error-alone`, and `zoned-moves`, measured by hand with cobc 3.2 (see GC-run.toml), and the four for Micro Focus, `comp-5`, `comp-5-moves`, `screens` and `configuration`, and `json-and-xml`, whose statements were measured by themselves; `pointers` is from the manual of IBM and from running cobc 3.2), and the third, for moves
+compilers have. So is the second, for 50 of the 73 rules in `run`, `run.files` and `run.sort` (not `remainder`, which was measured by hand, `by-value`, `communication`, `pointers`, `environment`, `integer-dates`, `quote`, `objects`, `recursion`, `performs-left`, `dbcs-environment`, `files.line-sequential`, `files.variable-contents`, measured by hand too, the four for size errors, `size-error-decimal`, `size-error-binary`, `size-error-bytes` and `not-on-size-error-alone`, and `zoned-moves`, measured by hand with cobc 3.2 (see GC-run.toml), and the four for Micro Focus, `comp-5`, `comp-5-moves`, `screens` and `configuration`, and `json-and-xml`, whose statements were measured by themselves; `pointers` is from the manual of IBM and from running cobc 3.2), and the third, for moves
 and comparisons:
 
 ```

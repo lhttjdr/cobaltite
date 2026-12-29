@@ -102,7 +102,7 @@ impl World<'_> {
     /// Which program has a place which is used in another one.
     pub fn owner(&self, program: usize, area: Area) -> usize {
         let up = match area {
-            Area::Outer(up) | Area::OuterParameter(up, _) => up,
+            Area::Outer(up) | Area::OuterParameter(up, _) | Area::OuterBased(up, _) => up,
             _ => 0,
         };
         (0..up).fold(program, |i, _| self.parents[i].expect("there are as many"))

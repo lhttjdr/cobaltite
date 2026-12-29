@@ -7,7 +7,7 @@ index-names	read	-	*	-	index|below:index	*	index-names
 index-names	write	-	SET|SEARCH|PERFORM	-	index|below:index	*	index-names
 registers	read	-	*	-	register|below:register	*	return-code-8-mf
 registers	write	-	*	-	register|below:register	*	linage
-later-call	reaches	later-call	*	*	*	*	later-call
+later-call	reaches	later-call	*	*	linkage	*	calls
 global-across-call	read	-	CALL	-	global:working-storage|global:linkage|global:file	*	global-call
 global-across-call	write	-	CALL	-	global:working-storage|global:linkage|global:file	*	global-call
 dereferences	read	-	EXIT|GOBACK	-	working-storage	giving-dereferenced-mf	giving-dereferenced-mf
@@ -40,9 +40,7 @@ exec-dli	write	any	EXEC DLI	-	working-storage	*	dli-batch-ibm
 address-of	write	-	*	-	address|below:address	*	pointers-ibm
 allocate	read	any	FREE	-	working-storage|file|linkage	*	pointers
 allocate	write	any	ALLOCATE|FREE	-	working-storage|file|linkage	*	pointers
-invoke	read	any|any+write|write	INVOKE	-	*	*	oo-callbacks-mf
-invoke	write	any|any+read|read	INVOKE	-	*	*	oo-arguments-mf
-returning	read	write	CALL	-	below:working-storage	giving-rm	giving-rm
+invoke	write	read	INVOKE	-	working-storage	*	oo-intrinsic-mf
 section-parameters	read	-|any|write	PERFORM|DECLARE|DISPLAY|COMPUTE	-	block|working-storage	sections-mf	sections-mf
 section-parameters	write	-|any|read	PERFORM|DECLARE|DISPLAY|COMPUTE	-	block|working-storage	sections-mf	sections-mf
 signs-in-the-source	write	read	MOVE	-	working-storage	zoned-moves-gc	zoned-moves-gc

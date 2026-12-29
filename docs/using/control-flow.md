@@ -1,0 +1,179 @@
+# When PERFORM, NOT or SET TO TRUE does something unexpected (Micro Focus)
+
+What to change when a program runs in another way than you expect, or stops, because of a rule of Micro Focus for `PERFORM`, abbreviated conditions or `SET … TO TRUE`.
+
+Related: [the rules, with their pages](../dialects/compatibility/README.md#perform-abbreviated-conditions-and-set-to-true-of-micro-focus) · [when a CALL is refused](calls.md) · [all docs](../README.md)
+
+**With `--dialect MF`, Cobaltite follows the pages of Micro Focus, in `run`, compiled programs and Java.** Other dialects have other rules, so choose the dialect of the compiler for which the program was written.
+
+## Who is affected
+
+| The program has | What happens |
+| --- | --- |
+| A `GO TO` out of the range of a `PERFORM` | [The `PERFORM` stays active](#go-to-out-of-a-perform) |
+| A procedure which performs itself | It runs, and each `PERFORM` comes back to its own place |
+| `NOT` before `>=`, `<=`, `<>`, `EXCEEDS`, `EQUALS` or `UNEQUAL` in an abbreviated condition | [`NOT` counts for one relation only](#not-in-abbreviated-conditions), also with `--dialect IBM` |
+| `SET … TO TRUE` for a `JUSTIFIED` or an edited item | [The literal is placed as by `VALUE`](#set-to-true), also with `--dialect IBM` and `RM` |
+
+## Results of earlier builds and now
+
+These programs ran with an earlier build of Cobaltite and now give another result, stop, or run at last. Compiled programs and Java do the same.
+
+| Program | `--dialect` | Earlier | Now |
+| --- | --- | --- | --- |
+| A paragraph which performs itself three deep and then displays `B` | MF | `B` twice | `B` three times |
+| A `PERFORM` left by `GO TO` and executed again; later control comes to its end by `GO TO` or by falling through | MF | goes on to the next paragraph | goes back behind the `PERFORM` which was left |
+| `O` performs `P`, `P` leaves by `GO TO O`, and `O` comes to its end the second time ([example](#a-perform-within-a-loop-made-by-go-to)) | MF | goes back behind `PERFORM O` | goes on to the paragraph after `O` |
+| A `PERFORM` left by `GO TO` 10,000,000 times in one run, as in a loop over the records of a large file | MF | runs to its end; in Java, ends after some thousands with a stack overflow | stops with the text of error 154; in Java this comes earlier, when a stack of 512 MB is full |
+| `IF A = 9 OR NOT >= 5 OR 3`, where `A` is 5 | MF, IBM | false | true |
+| `IF A NOT >= 5 OR 3`, where `A` is 5 | MF, IBM | false | true |
+| `IF A = 9 OR NOT EXCEEDS 4 OR 3`, where `A` is 5; also `NOT EQUALS 5 OR 5`, `NOT UNEQUAL TO 7 OR 3`, `NOT <> 7 OR 3` | MF, IBM | false | true |
+| `SET XA TO TRUE`, where `X` is `PIC X(3) JUSTIFIED` and `XA` is `VALUE "A"` | MF, IBM, RM | `[  A]` | `[A  ]` |
+| `SET E7 TO TRUE`, where `E` is `PIC ZZ9` and `E7` is `VALUE "7"` | MF, IBM, RM | `[  7]` | `[7  ]` |
+| `SET E0 TO TRUE`, where `E` is `PIC ZZ9 BLANK WHEN ZERO` and `E0` is `VALUE 0` | MF | spaces | refused before it runs (`UDT061`) |
+| `IF G ALPHABETIC`, where the group `G` has the length 0 | MF | true | stops there (`UDT060`) |
+| `$SET OLDNEXTSENTENCE` between two statements | MF | refused | `NEXT SENTENCE` after it does what `CONTINUE` does |
+| `OLDNEXTSENTENCE` before the program, in Java, also for `NEXT SENTENCE` in a `WHEN` of `SEARCH` | MF | goes to the next sentence | does what `CONTINUE` does, as in `run` and compiled programs |
+| `ADD 1 TO A`, where `A` is `PIC 9(3) BLANK WHEN ZERO` and so numeric-edited (HRLHLHPDF404) | all | `run` refused it, `cobaltite check` said nothing | `check` reports `A is numeric-edited, so it cannot be used in arithmetic` |
+
+For the last row, calculate in a numeric item and move the result: `ADD 1 TO N` `MOVE N TO A`. To have the earlier result of the first `SET`, write `MOVE "A" TO X`. For `NOT`, write the condition in full. For a `PERFORM` which is left, [end its range](#go-to-out-of-a-perform); that also keeps a long run from the error 154.
+
+## From the message to the remedy
+
+| The message has | What to do |
+| --- | --- |
+| `PERFORM nested too deeply: 10000000 of them have not come back; …`, in Java `PERFORM or CALL nested too deeply: …` | [End the range](#go-to-out-of-a-perform) instead of leaving it by `GO TO` |
+| `not supported: SET of a condition-name of …, which has BLANK WHEN ZERO, with the numeric literal 0 (UDT061 …` | [Move the value, or set the point](#set-to-true) |
+| `not supported: a class condition for …, a group which has the length 0 (UDT060 …` | Test first that the group is not empty: `IF N > 0 AND G ALPHABETIC`, where `N` is the item after `DEPENDING ON`. There is no setting, as two pages of Micro Focus contradict each other |
+
+## GO TO out of a PERFORM
+
+The end of a range is recognised only for the `PERFORM` which was executed last and has not come back. After a `GO TO` out of `CHECK-N`, the end of `STEP-1-EXIT` is therefore not recognised here: control goes on into `CHECK-N`, and the program displays `OK`, `CHECKED` and `BACK`.
+
+```cobol
+       PROGRAM-ID. STEPS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 N PIC 9 VALUE 0.
+       PROCEDURE DIVISION.
+       MAIN-LINE.
+           PERFORM STEP-1 THRU STEP-1-EXIT
+           DISPLAY 'BACK'
+           STOP RUN.
+       STEP-1.
+           PERFORM CHECK-N
+           DISPLAY 'CHECKED'.
+       STEP-1-EXIT.
+           EXIT.
+       CHECK-N.
+           ADD 1 TO N
+           IF N = 1 GO TO STEP-1-EXIT.
+           DISPLAY 'OK'.
+```
+
+Let each range end by itself, and test afterwards what it found. This program displays only `BACK`:
+
+```cobol
+       PROGRAM-ID. STEPS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 N PIC 9 VALUE 0.
+       PROCEDURE DIVISION.
+       MAIN-LINE.
+           PERFORM STEP-1 THRU STEP-1-EXIT
+           DISPLAY 'BACK'
+           STOP RUN.
+       STEP-1.
+           PERFORM CHECK-N THRU CHECK-N-EXIT
+           IF N = 1 GO TO STEP-1-EXIT.
+           DISPLAY 'CHECKED'.
+       STEP-1-EXIT.
+           EXIT.
+       CHECK-N.
+           ADD 1 TO N
+           IF N = 1 GO TO CHECK-N-EXIT.
+           DISPLAY 'OK'.
+       CHECK-N-EXIT.
+           EXIT.
+```
+
+### A PERFORM within a loop made by GO TO
+
+Here `P` is left by `GO TO O` the first time. The second `PERFORM P` comes back, but the first one is still active when `O` ends, so its end is not recognised: the program displays `O` and `N`, never `BACK`.
+
+```cobol
+       PROGRAM-ID. AGAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 I PIC 9 VALUE 0.
+       PROCEDURE DIVISION.
+       MAIN-LINE.
+           PERFORM O
+           DISPLAY 'BACK'
+           STOP RUN.
+       O.
+           ADD 1 TO I
+           PERFORM P
+           DISPLAY 'O'.
+       N.
+           DISPLAY 'N'
+           STOP RUN.
+       P.
+           IF I = 1 GO TO O.
+```
+
+Write the loop without the `GO TO`. This program displays `O` and `BACK`:
+
+```cobol
+       PROGRAM-ID. AGAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 I PIC 9 VALUE 0.
+       PROCEDURE DIVISION.
+       MAIN-LINE.
+           PERFORM O
+           DISPLAY 'BACK'
+           STOP RUN.
+       O.
+           PERFORM WITH TEST AFTER UNTIL I > 1
+               ADD 1 TO I
+               PERFORM P
+           END-PERFORM
+           DISPLAY 'O'.
+       N.
+           DISPLAY 'N'
+           STOP RUN.
+       P.
+           CONTINUE.
+```
+
+## NOT in abbreviated conditions
+
+`NOT` is part of the operator only before `GREATER`, `>`, `LESS`, `<`, `EQUAL` and `=`. Write the condition in full if another meaning is wanted.
+
+| Written | Means |
+| --- | --- |
+| `A = 9 OR NOT >= 5 OR 3` | `A = 9 OR NOT (A >= 5) OR A >= 3` |
+| `A NOT >= 5 OR 3` | `NOT (A >= 5) OR A >= 3` |
+| `A = 9 OR NOT EXCEEDS 4 OR 3` | `A = 9 OR NOT (A > 4) OR A > 3` |
+| `A = 9 OR NOT > 5 OR 3` | `A = 9 OR NOT (A > 5) OR NOT (A > 3)` |
+
+## SET TO TRUE
+
+The literal of the condition-name is placed as a `VALUE` clause places it: from the left in a `JUSTIFIED` item, and without editing in an edited one. A numeric literal is edited. To have the value justified or edited, write a `MOVE` instead.
+
+The numeric literal 0 for an item with `BLANK WHEN ZERO` is refused by default, as the page does not tell whether the item then has zeros or spaces ([UDT061](../unspecified-behaviour.md#registered-points)).
+
+- Best: `MOVE 0 TO` the item, which gives spaces.
+- To have spaces without changing the source, with a warning and without a guarantee that Micro Focus does the same:
+
+```sh
+cobaltite run --dialect MF --unspecified UDT061=unguaranteed PROG.cbl
+```
+
+In a project, `cobaltite.toml` has it:
+
+```toml
+[unspecified]
+rules = { UDT061 = "unguaranteed" }
+```
