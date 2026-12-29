@@ -2,7 +2,7 @@
 id: T1096
 title: $SET CONSTANT(N(3)) is refused though HRCDRHCDIR24 allows name and value in parentheses
 short: MF：$SET CONSTANT 括号写法被拒绝
-state: review
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 0.5
@@ -106,3 +106,20 @@ The paper points are answered too: 322 characters, `$IF` and `$END` in two texts
 - The `#1st` row for T1073 is still to be added after the join.
 
 T1062: not reviewed, as you gave it to another agent.
+
+## Review 3 (PASS)
+
+08e2b16cd (T1068, T1073, T1096), second look at the product code: PASS. No dialect, release or level gets another answer than before.
+
+By reading only, nothing compiled or run. I compared every file under `src/` and `kg/` of the commit (32 files) with the reviewed tree (`after-join.patch` applied to 145452925). Only five differ: `cobaltite-grammars/src/dialects.rs`, `cobaltite-parser/src/{parser,tokens}.rs`, `cobaltite-parser/src/preprocessing/copy_include.rs`, `cobaltite-backend/src/parser.rs`.
+
+Confirmed:
+- **Conditions:** the four new properties (`dialects.rs:859-877`) have the same conditions as the places they replace. Three are `name == "MF"`; `has_no_copy_in_comment_entries` is `name == "MF" && !word_directives.osvs`, word for word the old one.
+- **Releases and levels:** neither the old nor the new conditions ask for one, so `MF:VC-x`, `MF:SX-x`, `MF:LEVEL-n`, IBM and ISO versions answer as before.
+- **No dialect:** still false at all callers (`is_some_and` is kept). `RenameNames` (`copy_include.rs:692`) still takes the dialect that is there.
+- **Same dialect object:** each caller asks the same one as before (`self.dialect`, `opts.dialect`, `dialect`), so nothing moved between `strict` and `dialect`.
+- **Split variable:** `micro_focus` in `tokens.rs` became `joins_literals` and `words_of_micro_focus`. Both equal the old value, and each goes to the right place.
+
+Notes, neither holds the commit up:
+1. `tokens.rs:157`: `Replace::of_micro_focus` gets `has_text_words_of_micro_focus()`, but it also switches the rules for comment-entries and for the end of REPLACE (`replace.rs:71`). The result is right today; it would go wrong only if that property were changed for another dialect. Marks: C 0 (wording), M 1, R 0, G 1, U 2.
+2. `preprocessing/replacing.rs:134`: `OperandRules::of(d.name)` still asks for the dialect by name, in a `match` with "MF", "IBM" and "GC". The `dialect_questions` test does not see it, because it looks for `== "MF"`, `!= "MF"`, `matches!(d.name, "` and `"MF:`. The answers are unchanged from the reviewed tree. A property in `dialects.rs` would fit the rule. Marks: C 0 (no effect on results), M 2 (the test misses any such `match`), R 0, G 2, U 2.

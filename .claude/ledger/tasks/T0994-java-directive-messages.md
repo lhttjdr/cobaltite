@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t0994-java-error-texts
 branch: t0994-java-error-texts
 depends: [T0968]
 claims: [crates/cobaltite-java]
-progress: 100
+progress: 95
 batch: 295
 ---
 

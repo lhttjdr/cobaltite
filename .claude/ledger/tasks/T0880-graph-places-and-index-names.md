@@ -3,17 +3,17 @@ id: T0880
 title: Data flow - overlap by place, group writes, INITIALIZE, index-names, screens, DEPENDING ON
 short: 数据流：重叠、INITIALIZE
 after: [T0879]
-state: running
+state: review
 priority: high
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t0880-tree
-branch: none (detached on b810e5993)
+branch: t0880-tree-295
 depends: [T0878]
 claims: [crates/cobaltite-graph/src/data.rs, crates/cobaltite-semantics/src/uses.rs]
 size: L
 estimate_h: 4
-actual_min: 72
-progress: 88
+actual_min: 125
+progress: 100
 updated: 2026-12-29
 ---
 
@@ -39,13 +39,14 @@ design/cases/dataflow.tsv.
 - 2026-12-29 12:35 expected.jsonl of calls, control, copybooks, data, mq, structure read: new are `sets_return_code` and `hands_on_return_code`. Two REACHES go away, both false: data.cbl MOVE 1 TO ENTRY-VALUE (1) to DISPLAY ENTRY-VALUE (2) (other bytes); kills.cbl MOVE SPACES TO BUF-PARTS to DISPLAY BUF-L (the MOVE to BUF between them writes all 8 bytes). reaches.tsv follows. The files are from the first run, before the review points: the second run has to confirm them.
 - 2026-12-29 12:35 red on 569d9b11d itself, corrected in batch295: check_for json_after_a_variable_table, compile json-range-mf, guide_directives `starting`. The same lines are taken over here, so that they merge without a conflict.
 - 2026-12-29 12:35 to go on: a machine, `bash ~/.cobaltite/patches/batch295/t0880-tree/second-run.sh t2` (has the id of the old machine and writes to the scratchpad), then commits, precheck. Tree as a patch on b810e5993: ~/.cobaltite/patches/batch295/t0880-tree/all-after-review-points.patch
+- 2026-12-29 13:29 runtime-engineer: committed 254c9651b on t0880-tree-295, base b810e5993, with T1059, T1031, T0987, T1029. Runs on i-0b8a0116242c19232: 13 + 17 + 5 + 2 min. Found by them and corrected: ODOOSVS did not set ODOSLIDE for check; Java did not translate characters, functions and SET to a RETURN-CODE of untold size, and refuses PERFORM VARYING RETURN-CODE; a write of a group with DEPENDING ON still ended all elements; MOVE T(1) TO T(2) read all of T.
 
 ## Time
 
 - 2026-12-29 11:22 → 11:35 runtime-engineer (13 min)
 - 2026-12-29 11:34 → 12:10 runtime-engineer (36 min)
 - 2026-12-29 12:12 → 12:35 runtime-engineer (23 min)
-- 2026-12-29 12:36 → (open) runtime-engineer
+- 2026-12-29 12:36 → 13:29 runtime-engineer (53 min, mostly waiting for runs)
 
 ## Result
 
@@ -142,3 +143,9 @@ The guide says who, the message and the remedy for both tasks. The `NOP64` asked
 - "A write of a group ends earlier writes only for the occurrences that DEPENDING ON counts at that time."
 
 - 2026-12-29 12:36 pm: machine given (i-001a82d76178da5dc); the tree holds T0880, T1059, T1031, T0987, T1029.
+
+- Commit 254c9651b (one for T0880, T1059, T1031, T0987, T1029).
+- Rows: DFL-768 to 777 new; DFL-082, 360, 361 expect `return-code` in `unknown` (Programming Guide 6.4, p. 509); DFL-637, 764 `update`. MDR-570 to 574.
+- expected.jsonl: two REACHES go away, both false (data.cbl elements 1 and 2; kills.cbl BUF over BUF-PARTS).
+- options_dump/hashes.tsv written anew: the lines which differ are those of P64, NOP64, RTNCODE-SIZE, XOPEN, INTLEVEL, IBMCOMP, COBOL370, LITVAL-SIZE, DIALECT with RTNCODE-SIZE in its list, ODOOSVS, and the values without an option on UNIX. A merge writes it anew.
+- Not run: golden, three_ways, NIST, whole crates.

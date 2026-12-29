@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t1077-header-parameters
 branch: t1097-operator-unit (with T1097)
 depends: [T1027]
 claims: [crates/cobaltite-semantics (check of classes)]
-progress: 100
+progress: 95
 batch: 295
 ---
 

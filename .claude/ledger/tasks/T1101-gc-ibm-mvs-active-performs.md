@@ -8,10 +8,10 @@ size: S
 estimate_h: 4
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t0910-dam-small
-branch: detached 28b8e5d73 on b294-fix-rest f8c6d4dc7
-commits: [4babf4999, 383d6adb8, 28b8e5d73]
-actual_min: 67
-updated: 2026-12-29 13:18
+branch: detached fbbbf2381 on b294-fix-rest f8c6d4dc7
+commits: [4babf4999, 383d6adb8, 28b8e5d73, fbbbf2381]
+actual_min: 73
+updated: 2026-12-29 13:26
 depends: [T0935]
 claims: []
 progress: 95
@@ -29,6 +29,7 @@ T0935 (5f945fb3b) gives GC+IBM and GC+MVS the value of GC. Left for this task: 1
 - 2026-12-29 12:26 procobol-engineer: 383d6adb8 answers review 1, in Java the EXIT SECTION refusal is replaced by the right result. Not compiled, not run: no machine.
 - 2026-12-29 13:18 procobol-engineer: 28b8e5d73, one commit with T0910, T0935 and T1101 on f8c6d4dc7. Common run: check without warnings, named tests, control-flow table (247), opentp1 106, two_runs 92, three_ways 11 (1 ignored) green; precheck ok. Not run: NIST.
 - 2026-12-29 13:18 procobol-engineer: CTL-248 corrected (`Program::declared_counts`: the counts of TIMES are kept for the call of a GLOBAL declarative). CTL-239 and 240 were wrong rows: they come to the refusal of CTL-229 in all three ways; now `refused`, with what cobc shows.
+- 2026-12-29 13:26 procobol-engineer: fbbbf2381 on 28b8e5d73: Java keeps the counts of TIMES around a GLOBAL declarative also where the PERFORM can come to itself (CTL-249, CTL-250). Control-flow table (249) green in the three ways, 2 tests of declaratives in Java, design_cases.
 
 ## Time
 
@@ -36,6 +37,7 @@ T0935 (5f945fb3b) gives GC+IBM and GC+MVS the value of GC. Left for this task: 1
 - 2026-12-29 12:04 → 12:26 procobol-engineer (review 1)
 - 2026-12-29 12:29 → 12:40 procobol-engineer (join on f8c6d4dc7, CTL-248)
 - 2026-12-29 13:08 → 13:18 procobol-engineer (results; between them only waiting)
+- 2026-12-29 13:20 → 13:26 procobol-engineer (counts in Java)
 
 ## Result
 
@@ -164,3 +166,43 @@ T1101, commit 383d6adb8, second round: **PASS**. It holds only once the common r
 - `D ` in column 1 of free format is taken as a debugging line for every dialect; cobc 3.2 with `-std=default` and `ibm` takes it as program text (`program_area.rs`, `tokenize_line`).
 - PERFORM of a whole declarative section which is needed again inside it is refused in run; cobc 3.2 goes on.
 - GC+MVS also stands for `-std=bs2000` and `realia`, which do as `-std=default` with PERFORM.
+
+## Review 3 (RETURN)
+
+28b8e5d73 (T0910, T0935, T1101): RETURN, for one point in Java. `declared_counts` is right in run and compiled programs, and nothing from f8c6d4dc7 is lost.
+By marks the point is low (30), so you can also take the batch as it is and record the point.
+I read the code and measured with cobc 3.2. I did not build or run the new commit. The author did not run NIST.
+
+**1. `Program::declared_counts`**
+
+Point 1: Java loses the count when the PERFORM TIMES can also come to itself within the program.
+- **Place:** /home/demo/Workspaces/koopa-rs-t0910-dam-small/crates/cobaltite-java/src/statements.rs:1937 and procedures.rs, the `apart` lambda (about line 858).
+- **Cause:** such a loop counts in a field, `remaining`. `apart` puts aside only `Cobol.Performs`, not `self.counters`. It is also made only for `any-end-comes-back`, so GC default, ISO:1985, IBM and RM have nothing that saves the field.
+- **Program:** CTL-248 with `IF I = 90 GO TO D1.` added at the end of D3. The GO TO is never taken, but it makes `is_again` true.
+- **Results:** cobc 3.2 with -std=default, ibm and mvs shows `dgdgggfhscggf/`. By reading, run and compiled now give the same, and Java gives `dgdgggfhscf/`, as the outer rounds are lost. An older build does write `for (remaining = 3; ...)` for this program with GC; that code is unchanged for all dialects with a value other than `stay-active`.
+- **New with this commit:** before it, run lost the rounds too, so run and Java now differ. A note in the Java code speaks of the shared count, but not of this case.
+- **Correction:** save and give back the fields of `self.counters` around a declarative for a contained program, in every dialect whose value is not `stay-active`. Add this program as a row next to CTL-248, for GC and GC+IBM.
+- **Marks:** C 8 (wrong result, found by reading), M 0, R 2 (special form of other dialects), G 0, U 2 = 30.
+
+No fault found in the rest:
+- **Run:** the counts are kept in the frame of the declarative and given back before it is left. GOBACK or EXIT PROGRAM inside is refused (interp/src/lib.rs:1522), and the same declarative needed again is refused (:1797).
+- **Compiled:** saved after `cbl_declaring` and restored before `cbl_performs_end`, on the same `%perf` and memory as the other frames.
+- **Nested:** each call for a declarative has its own frame, so declaratives of several outer programs do not mix.
+- **Recursive in Java:** `saveFrame` already has the counters and the PERFORMs. I tried no recursive program.
+- **Dialects:** the save has no limit by dialect. For MF it fits "for that execution" (HRLHLHPDFB01), and Java has a local count there. For IBM and RM the only basis is the cobc measurement; CTL-248 is a GC row, so no row covers them.
+
+**2. Merge conflicts: nothing lost**
+
+The task log does not name the seven files, so I compared all 65 changed files with f8c6d4dc7.
+- No `fn` name in any `.rs` file is missing, tests included.
+- No case id in `design/cases` is missing or there twice.
+- I went through the lines that are gone, up to 25 per file. They are replaced by the new rule (`performs_stay` became `performs_left`), the new text of UFI037 / RKL-018, the `.new` and lock changes of T0910, or moved line numbers in the inventory. In `docs/unspecified-inventory.tsv` 30 lines changed and I saw 25.
+- In `opentp1/data.rs` I read the changes to the code: the old steps are all still there, in `write_as` and `read_again`.
+
+Proposed line for cases.md: "State put aside for a call or a declarative: list every field Java keeps for it (PERFORMs, counts of loops, locals), and try the form where the loop can also come to itself."
+
+No older defects for found.md. I changed no project file.
+
+## Review 4
+
+PM: the point of review 3 is corrected in fbbbf2381 (CTL-249, CTL-250; the whole table green). Not read again by a reviewer.

@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t1058-gc-move-again
 branch: t1058-gc-move-again
 depends: [T1030]
 claims: [crates/cobaltite-interp (MOVE), crates/cobaltite-native]
-progress: 100
+progress: 95
 batch: 295
 ---
 

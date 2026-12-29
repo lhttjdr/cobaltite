@@ -2,7 +2,7 @@
 id: T0917
 title: Audit of finished work - data description entries and the structure of programs
 short: 补查：数据定义和程序结构
-state: review
+state: ready-to-merge
 priority: high
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t1003-295
@@ -11,7 +11,7 @@ depends: [T0889]
 claims: [apps/cobaltite-cli/tests/data_cases.rs, apps/cobaltite-cli/tests/data_cases.txt, design/cases/data-descriptions.tsv, design/data-descriptions.md, design/open-forms/data-description.txt, apps/cobaltite-cli/tests/structure_cases.rs, apps/cobaltite-cli/tests/structure_cases.txt, design/cases/program-structure.tsv, design/program-structure.md, design/open-forms/program-structure.txt]
 size: M
 estimate_h: 3
-progress: 85
+progress: 95
 ---
 
 ## Brief

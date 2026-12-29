@@ -2,16 +2,16 @@
 id: T1062
 title: Data descriptions - valid forms refused
 short: 数据描述：合法写法被拒
-state: running
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 6
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t1003-295
-branch: t1003-295 (T1003, T0917, T1062, on b294-fix-rest f8c6d4dc7: bc23307db)
+branch: t1003-295 (T1003, T0917, T1062, on b294-fix-rest f8c6d4dc7: merge bc23307db, then 14c878a8b)
 depends: [T0917]
 claims: [crates/cobaltite-semantics (data, level 78), crates/cobaltite-ir]
-progress: 85
+progress: 95
 batch: 294
 ---
 
@@ -53,15 +53,26 @@ From the audit T0917 (tasks/T0917-*.md, defects with pages; rows in design/cases
   - Found: RENAMES of a level 66 ran for Net Express 3.0 and 3.1, whose lrpdf4 forbids it. Refused there now; Server Express from 2.0 on, all from level 12 on.
   - Review 2: the three points are corrected (symbolic character and mnemonic name with the name of a function; the tests of the group; data-descriptions.md and the search record).
 
+- 2026-12-29 13:25: 14c878a8b on the merge bc23307db, green. The three points of review 2 are done. The tables, run on the merged tree for the first time, showed more, corrected in the same commit:
+  - COMPUTE of a COMP-1/COMP-2 item alone was still refused (`identifierAtom` in `float_alone`).
+  - A program of sentences alone (STR-003) ran, did nothing and ended with status 0: now refused with its own message; the row is a defect again.
+  - Java: a program without a Procedure Division panicked (STR-039); VALUE with FROM which leaves out elements was refused (DAT-157, 159, 160).
+  - Six rules in place of dialect questions; RENAMES of a level 66 not for OC 4.1, NE 3.0 and 3.1. Rows DAT-161 to 164, 173, 284, 329, 352 brought up to date.
+  - Tests: precheck against f8c6d4dc7 ok; golden full (before the last corrections, which were in tests only) 510 + 459 + 2 files, 0 differ. Not run on this tree: strings_cases, call, control, file and directive tables, three_ways, NIST, Oracle.
+
 ## Time
 - 2026-12-29 11:26 → 11:45 runtime-engineer (19 min), code only
 - 2026-12-29 11:12 → 11:25 runtime-engineer (13 min), code only, T1003 and T0917 corrections among it
 - 2026-12-29 12:23 → 12:30 runtime-engineer (7 min), merge onto b294-fix-rest, code only
-- 2026-12-29 12:31 → (open) runtime-engineer, runs on the pool machine
+- 2026-12-29 12:31 → 2026-12-29 13:25 runtime-engineer, runs on the pool machine (54 min)
 
 ## Result
 
+14c878a8b in t1003-295 (T1003, T0917, T1062 on f8c6d4dc7), for batch 295. Still defects: STR-003 (sentences alone, refused), DAT-284 in Java and check.
+
 ## Notes for others
+
+- STR-003: to execute it, the program node has to stand for the Procedure Division wherever "procedureDivision" is looked for (semantics, ir, java, graph).
 
 ## Review 1 (RETURN)
 
@@ -148,3 +159,42 @@ I compared the lines of every file changed on either side, and the `fn` names of
 **Proposed line for cases.md:** "A test in fixed format: does each line end by column 72? What is behind it is cut, and the test then checks another program."
 
 Programs: /tmp/claude-1000/s/124976812947/scratchpad/mrg/ (sym.cbl, sw.cbl, x0.cbl to x3.cbl)
+
+## Review 3 (RETURN)
+
+T1062 with T1003, T0917 at 14c878a8b, second look by reading: RETURN, small. One point holds it (1). The code is otherwise right in everything you asked about.
+
+**Holds**
+1. `renames-of-renames` is true for release SX-2.0, against that release's own book. Marks C 4, M 1, R 2, G 0, U 6.
+   - Page: `reference/micro-focus/server-express-2.0/lrpdf4.htm` has only "cannot rename another 66 level entry". "May" first comes in `server-express-2.0.11-sp1`. The comment in MF.toml says the same, but its rule below has `[since."SX-2.0"]` true.
+   - The same claim, "Server Express from 2.0 on", is in the compatibility README (:909 ff.) and semantic-rules.md (en, zh, ja). The tests pin it: rules `files.rs` ("SX-2.0", true) and `micro_focus.rs` ("MF:SX-2.0").
+   - Correct it either way: make SX-2.0 false, or say in rule and docs that SX-2.0 stands for 2.0.11 SP1.
+   - In the same change:
+     - Add a case row by release (DAT-130 and DAT-366 have only ED 2.1).
+     - Put the search into docs/evidence; it is only in the rule's comment.
+     - Name the rule or page in the refusal. It says only "R is not in this record, so it cannot be renamed".
+   - No program that ran on main stops: main refuses RENAMES of a level 66 for MF.
+
+**Six rules, other dialects and releases**
+- No built-in dialect gets another answer: all six are false in common.toml and true in MF.toml, and no other built-in dialect extends MF. By release, only `renames-of-renames` changes.
+2. Two rules are true for every MF release, but the oldest books do not show them. Unchanged by this commit, missed before; does not hold. Marks C 4, M 0, R 2, G 0, U 6.
+   - `functions-by-repository`: "without being preceded by the word FUNCTION" is in Net Express 3.1 and Server Express 2.0 and later. I did not find it in Object COBOL 4.1, 4.1.20, 4.2, Net Express 3.0 or Server Express 1.0.
+   - `programs-named-by-file`: "basename" is in Net Express 3.0 and Server Express 1.0 and later. I did not find it in Object COBOL 4.1, 4.1.20 or 4.2.
+   - This is a doubt: I searched only the `lrpdf*` chapters (and `lrclan*` for the first).
+
+**Review 2: all three points answered**
+- Symbolic character and mnemonic name are accepted, with tests at VC-12.0. The test lines are split, and the third case now proves its point. design/data-descriptions.md agrees with design/tables-sort.md. The evidence places are in docs/evidence/micro-focus.md:2719 ff.
+
+**Four corrections: right**
+- COMPUTE of a COMP-1/2 item alone: limited to MF by `floating_of_micro_focus`; the extra `value()` call has no side effect that I found.
+- Java without a Procedure Division, and Java VALUE with FROM: right. No use of the old `.value` is left.
+- STR-003 hits no program that ran, in any dialect. The refusal applies only to MF. The old binary already refuses sentences alone in mf, gc, ibm and rm ("is not a program"), and fujitsu and hitachi have no run rules. The message is tested in run, java and compile.
+- After data, a misspelt or missing Procedure Division header still stops with "Incomplete parse" in my 5 trials, so such a program does not silently do nothing.
+
+**Notes (do not hold)**
+- A user's rule file with `syntax = 'MF'` that does not extend MF now gets false for the six rules. Marks C 4, M 0, R 1, G 0, U 2.
+- cobc 3.2 runs a program of sentences alone with `-std=mf` and `-std=ibm` (warning) and refuses it by default; ours refuses it for GC. Marks C 6, M 0, R 2, G 0, U 2.
+
+**Not run:** no build or tests; the green pool run is the task file's claim. The old binary has no storage rules for old MF releases, so the answers by release come from reading only.
+
+**Proposed line for cases.md:** "A rule with `since`: open the book of the first release named and the one before it; the text must change exactly there (a service pack is not its base release)."

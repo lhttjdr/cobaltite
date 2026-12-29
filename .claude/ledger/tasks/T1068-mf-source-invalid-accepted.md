@@ -2,7 +2,7 @@
 id: T1068
 title: COPY, REPLACE and directives - invalid code accepted, check silent
 short: COPY/REPLACE：非法写法未报
-state: review
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 4
@@ -48,6 +48,9 @@ From the reviews of T1066/T1067: MIF-037 ($IF in a copybook, $END in the source)
 - Notes: `TRAILING ==(TAG)==` is not replaced in RM, as before, while `LEADING ==(TAG)==` is. The COPY pages of the RM/COBOL 12 Language Reference (pdf 60 on) have neither LEADING nor TRAILING; we take them for RM.
 - 2026-12-29 13:20 Committed: 08e2b16cd, a merge of c0e4fd871 and 145452925 with T1068, T1073 and T1096. Precheck against 145452925: all ok but the text rule (program_area.rs:892, reached by rows SRF-008, 043 to 045, 047, 048). Golden full on that commit: 510 of 510 and 459 of 459 files, 0 differ. The run found wrong tests (SRF-004 had text in area A, CPR-053 its message, three programs of conditions.rs, editions of 14 rows) and new questions for the dialect by name, which are now properties in cobaltite-grammars.
 - Note: the page MAiFIN4xY6iPJGWv~M5oZA is cited in the rows, the guide and the evidence, but is not in `reference/`.
+- 2026-12-29 13:27 Merge of 4876a5bf6 resolved in the worktree, being tested. CONSTANT(NAME(1)) was written on both sides: main's stays (grammar, `constant_of_directive`, `in_parentheses_together`), `named_values` uses it. PROBE67 of moved-floats is PROBE69.
+- 2026-12-29 13:27 The page MAiFIN4xY6iPJGWv~M5oZA answers 404. The same title and sentence are on tzq1742952433174 (visualcobolvs_ug_120, read at docs-be.rocketsoftware.com): now in `reference/` with README row, sources.tsv and SHA256SUMS, in S3, and cited in place of the other everywhere.
+- 2026-12-29 13:27 dialects.rs and T0691 ask nothing twice. `OperandRules` is a property (`Dialect::operand_rules`). The test `dialect_questions` now finds `match` too; the 10 other places, which stay: main.rs `storage_of` (2) and the rules of `--dialect`, backend session.rs, and texts with pages in ir calls.rs, conditions.rs (3), national.rs, strings.rs.
 
 ## Time
 
@@ -60,6 +63,7 @@ From the reviews of T1066/T1067: MIF-037 ($IF in a copybook, $END in the source)
 - 2026-12-29 11:51 to 12:06 (review 2, colon, join)
 - 2026-12-29 12:07 to 12:22 (two points of the last review; part of it reading for T1114)
 - 2026-12-29 12:25 to 13:20 (the common run; about half of it waiting for a place)
+- 2026-12-29 13:21 → (open) grammar-engineer
 
 ## Result
 
@@ -292,3 +296,20 @@ None of the three trees has been compiled or run. I read the diffs and made smal
 - Note: NOTE has no test of its own; for MF, `run` refuses the statement anyway.
 
 **Proposed line for cases.md:** "A change of how text-words are split: try matching, LEADING and TRAILING each, in a dialect without an operand rule too (RM)."
+
+## Review 4 (PASS)
+
+08e2b16cd (T1068, T1073, T1096), second look at the product code: PASS. No dialect, release or level gets another answer than before.
+
+By reading only, nothing compiled or run. I compared every file under `src/` and `kg/` of the commit (32 files) with the reviewed tree (`after-join.patch` applied to 145452925). Only five differ: `cobaltite-grammars/src/dialects.rs`, `cobaltite-parser/src/{parser,tokens}.rs`, `cobaltite-parser/src/preprocessing/copy_include.rs`, `cobaltite-backend/src/parser.rs`.
+
+Confirmed:
+- **Conditions:** the four new properties (`dialects.rs:859-877`) have the same conditions as the places they replace. Three are `name == "MF"`; `has_no_copy_in_comment_entries` is `name == "MF" && !word_directives.osvs`, word for word the old one.
+- **Releases and levels:** neither the old nor the new conditions ask for one, so `MF:VC-x`, `MF:SX-x`, `MF:LEVEL-n`, IBM and ISO versions answer as before.
+- **No dialect:** still false at all callers (`is_some_and` is kept). `RenameNames` (`copy_include.rs:692`) still takes the dialect that is there.
+- **Same dialect object:** each caller asks the same one as before (`self.dialect`, `opts.dialect`, `dialect`), so nothing moved between `strict` and `dialect`.
+- **Split variable:** `micro_focus` in `tokens.rs` became `joins_literals` and `words_of_micro_focus`. Both equal the old value, and each goes to the right place.
+
+Notes, neither holds the commit up:
+1. `tokens.rs:157`: `Replace::of_micro_focus` gets `has_text_words_of_micro_focus()`, but it also switches the rules for comment-entries and for the end of REPLACE (`replace.rs:71`). The result is right today; it would go wrong only if that property were changed for another dialect. Marks: C 0 (wording), M 1, R 0, G 1, U 2.
+2. `preprocessing/replacing.rs:134`: `OperandRules::of(d.name)` still asks for the dialect by name, in a `match` with "MF", "IBM" and "GC". The `dialect_questions` test does not see it, because it looks for `== "MF"`, `!= "MF"`, `matches!(d.name, "` and `"MF:`. The answers are unchanged from the reviewed tree. A property in `dialects.rs` would fit the rule. Marks: C 0 (no effect on results), M 2 (the test misses any such `match`), R 0, G 2, U 2.

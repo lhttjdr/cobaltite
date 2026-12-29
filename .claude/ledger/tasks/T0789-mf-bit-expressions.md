@@ -7,7 +7,7 @@ priority: high
 owner: java-engineer
 size: M
 estimate_h: 2.0
-progress: 100
+progress: 95
 depends: [T0788]
 claims: []
 commits: [5da091bc8]

@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t1097-operator-unit
 branch: t1097-operator-unit
 depends: [T1077]
 claims: [crates/cobaltite-semantics, crates/cobaltite-graph]
-progress: 100
+progress: 95
 batch: 295
 ---
 

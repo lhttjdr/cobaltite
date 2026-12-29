@@ -27,6 +27,8 @@ RM status codes (BKCGCGRMSCS003), LOCK MODE AUTOMATIC/RETRYLOCK, RECORD DELIMITE
 
 ## Log
 
+- 2026-12-29 13:30 runtime-engineer: review a605: points 1 to 5 of FBR-051 written with tests (kill and I/O error in the middle, in run, compiled and Java: green), UFI061 with a corrupt index, UFI062 at `unguaranteed`. Merged b294-fix-rest f8c6d4dc7.
+- 2026-12-29 13:30 runtime-engineer: the first runs found: Java programs with only sequential files named KeyedFile without its source; FIL002 crashed on CLOSE of a window or a cursor; 2.2 Update 2 is of level 18, so the statuses are asked for by product. Corrected. Golden full runs now.
 - 2026-12-29 12:38 runtime-engineer: blocked: waits for a machine. The answers to the three questions are done as told; UFI061 `unguaranteed` gives the statuses of RM/COBOL.
 
 - 2026-12-26 17:26 pm: narrowed to split b of T0687: status codes (BKCGCGRMSCS003), locks, RECORD DELIMITER, CODE-SET in SELECT, NO REWIND. The formats are T0693 to T0696.
