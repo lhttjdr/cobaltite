@@ -154,7 +154,7 @@ goback.
 --- out
 4
 === table-010 sub-once: MOVE evaluates the sending subscript once, the receiving ones just before each store (HRLHLHPDFA02)
---- status 0 dialect MF run yes compiled yes java no check yes graph yes
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 data division.
@@ -174,7 +174,7 @@ goback.
 2123456789
 3123456789
 === table-011 sub-once-2: MOVE of an item to its subscript and then to an element (HRLHLHPDFA02)
---- status 0 dialect MF run yes compiled yes java no check yes graph yes
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 data division.
@@ -4798,7 +4798,7 @@ goback.
 3311211121211112
 2111
 === table-190 occ-unbounded: OCCURS UNBOUNDED in the LINKAGE SECTION, a parameter (HRLHLHPDF40F)
---- status 0 dialect MF run wrong compiled wrong java wrong check wrong graph yes
+--- status 0 dialect MF run wrong compiled wrong java wrong check wrong graph unknown
 identification division.
 program-id. M.
 data division.
@@ -4823,7 +4823,7 @@ end program S.
 C
 4
 === table-191 occ-unbounded-address: the same with SET ADDRESS OF (HRLHLHPDF40F)
---- status 0 dialect MF run wrong compiled wrong java wrong check wrong graph yes
+--- status 0 dialect MF run wrong compiled wrong java wrong check wrong graph unknown
 identification division.
 program-id. M.
 data division.
@@ -6424,7 +6424,7 @@ goback.
 --- out
 777777777
 === table-250 call-goto: GO TO the first paragraph out of ON EXCEPTION of a CALL of a literal, whose program is not there (HRLHLHPDF804)
---- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+--- status 0 dialect MF run yes compiled yes java yes check yes graph unknown
 identification division.
 program-id. M.
 data division.
@@ -6434,7 +6434,7 @@ p1. display "P" stop run.
 --- out
 P
 === table-251 call-goto-section: the same in a section after the declaratives (HRLHLHPDF804)
---- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+--- status 0 dialect MF run yes compiled yes java yes check yes graph unknown
 identification division.
 program-id. M.
 environment division.

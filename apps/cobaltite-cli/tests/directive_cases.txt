@@ -2417,7 +2417,7 @@ A
 --- told a subscript of O is 4, and has to be from 1 to 3
 --- told-java out of bounds for length 3
 === mdr-133 BYTE-MODE-MOVE: an overlapping MOVE byte by byte (HRCDRHCDIR8G)
---- status 0 run yes compiled yes java no
+--- status 0 run yes compiled yes java yes
 $set byte-mode-move
 identification division.
 program-id. M.
@@ -2436,7 +2436,7 @@ goback.
 --- out
 AAAAAA
 === mdr-134 BYTEMODEMOVE without hyphens (HRCDRHCDIR8G)
---- status 0 run yes compiled yes java no
+--- status 0 run yes compiled yes java yes
 $set bytemodemove
 identification division.
 program-id. M.
@@ -2472,7 +2472,7 @@ display "X".
 --- out
 --- told not supported: ready trace
 === mdr-136 NOTRACE: READY TRACE does nothing (HRCDRHCDIR71)
---- status 0 run yes compiled yes java no
+--- status 0 run yes compiled yes java yes
 $set notrace
 identification division.
 program-id. M.
@@ -4530,7 +4530,7 @@ goback.
 --- out
 39
 === mdr-221 NOKEYCHECK: a key which the program does not have (HRCDRHCDIR3Z)
---- status 0 run yes compiled yes java no
+--- status 0 run yes compiled yes java yes
 $set nokeycheck
 identification division.
 program-id. M.
@@ -8271,7 +8271,7 @@ goback.
 --- told whose SELECT has KEYCHECK and this statement NOKEYCHECK, as no page tells which of them counts
 --- wrote o absent
 === mdr-489 NOKEYCHECK before one SELECT and KEYCHECK after it: the OPEN of the other files is that of KEYCHECK (HRCDRHCDIR3Z HHBUCHCOMP08)
---- status 0 run yes compiled yes java no
+--- status 0 run yes compiled yes java yes
 identification division.
 program-id. M.
 environment division.
