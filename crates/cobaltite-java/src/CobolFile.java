@@ -1573,7 +1573,7 @@ class CobolFile {
         /** Null if it is for the files themselves. */
         private final OpenMode mode;
         private final Runnable body;
-        /** The same for a contained program: with PERFORMs of its own. */
+        /** The same for a contained program: with PERFORMs, and counts of TIMES, of its own. */
         private final Runnable apart;
         private boolean isRunning;
 

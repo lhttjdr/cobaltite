@@ -1299,8 +1299,8 @@ Where the interpreter gives an address (`crates/cobaltite-interp/src`), and wher
   If it does, the rest of the statement is left out: `if (!f.declare()) { ... }`. `unexpected()` says
   that the end of the file or an invalid key is an error, as the statement has no phrase for it.
   A `USE GLOBAL` one of a program around the one of the file is the field of that program's class, which is
-  around the class of this one: `Outer.this.errUse`. With `--rules GC,GC+IBM` and `GC,GC+MVS` it is `Outer.this.errUse.apart()`,
-  which has the PERFORMs of its own.
+  around the class of this one: `Outer.this.errUse`. For all dialects but Micro Focus it is `Outer.this.errUse.apart()`,
+  which has the PERFORMs and the counts of `TIMES` of its own.
 - **SORT** is a `CobolSort` (`sorting.rs`), a list in memory. Each key is a
   comparator which takes its part out of the text of the record. A zoned number is read as the interpreter reads it
   (`Cobol.fromZoned`), also where its characters are not digits: by the rule `run.invalid-zoned`, for GnuCOBOL by the

@@ -592,8 +592,9 @@ impl<'a> Translator<'a> {
                 let owner = (0..up).fold(self.id, |i, _| world.parents[i].expect("there are as many"));
                 let field = format!("{}.this.{}", world.classes[owner], self.interfaces[owner].declaratives[&d.last]);
                 match self.ir.rules.performs_left {
-                    PerformsLeft::AnyEndComesBack => field + ".apart()",
-                    _ => field,
+                    // Each PERFORM has what it needs in the methods.
+                    PerformsLeft::Stay => field,
+                    PerformsLeft::End | PerformsLeft::StayWithOneCount | PerformsLeft::AnyEndComesBack => field + ".apart()",
                 }
             }
         };

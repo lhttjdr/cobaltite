@@ -854,11 +854,13 @@ impl Translator<'_> {
                 Some(OpenMode::Both) => "CobolFile.OpenMode.BOTH",
             };
             let body = self.call_procedure(section).map_or("{}".into(), |c| format!("{{ {c} }}"));
-            // For a contained program it is as a call of this one: it has PERFORMs of its own, and those active here do not come back in it.
-            let apart = self.any_end.as_ref().filter(|_| own.iter().any(|d| d.last == section && d.outer > 0)).map(|performs| {
-                format!(", () -> {{ Object active = {performs}.saved(); try {body} finally {{ {performs}.restore(active); }} }}")
-            });
-            let apart = apart.unwrap_or_default();
+            // For a contained program it is as a call of this one: it has PERFORMs of its own, and those active here do not come
+            // back in it, and counts of TIMES of its own (measured with cobc 3.2: CTL-242 to CTL-250).
+            let mut kept: Vec<(String, String)> = self.any_end.iter().map(|p| (format!("Object active = {p}.saved();"), format!("{p}.restore(active);"))).collect();
+            kept.extend(self.counters.iter().enumerate().map(|(n, (kind, name))| (format!("{kind} count{n} = {name};"), format!("{name} = count{n};"))));
+            let is_apart = !kept.is_empty() && own.iter().any(|d| d.last == section && d.outer > 0);
+            let (saved, given_back): (Vec<String>, Vec<String>) = kept.into_iter().unzip();
+            let apart = if is_apart { format!(", () -> {{ {} try {body} finally {{ {} }} }}", saved.join(" "), given_back.join(" ")) } else { String::new() };
             let name = &self.program.procedures[section].name;
             out.push(format!("    private final CobolFile.Declarative {field} = new CobolFile.Declarative(\"{name}\", {mode}, () -> {body}{apart});"));
         }
