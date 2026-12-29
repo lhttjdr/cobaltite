@@ -11,7 +11,7 @@ depends: []
 claims: [tools/dev/pool-run.sh, ~/.cobaltite/ec2 image]
 size: M
 estimate_h: 2
-progress: 80
+progress: 90
 actual_min: 105
 ---
 
@@ -30,6 +30,7 @@ Rules: one machine; limits of `.claude/rules/build-ec2.md`; no credentials in th
 - 2026-12-29 03:09 → 03:33 ec2-runner, 24 min
 - 2026-12-29 03:33 → 03:47 ec2-runner, 14 min
 - 2026-12-29 03:48 → 04:48 ec2-runner, 60 min
+- 2026-12-29 12:54 → 13:11 ec2-runner (with the comparison of the closed trees)
 
 ## Log
 - 2026-12-29 02:51 Script written, not installed: `/tmp/claude-1000/s/124976812947/scratchpad/T0931/pool-run.sh`, on top of the version with sccache/S3. Tried only on the development machine with a toy workspace of two crates (`trial.sh` there; user namespace for sudo, a stand-in for ssh, sccache in a folder, not S3). Nothing ran in the pool. Progress 40 %: script done; measuring, installing, texts and image open.
@@ -68,6 +69,19 @@ Rules: one machine; limits of `.claude/rules/build-ec2.md`; no credentials in th
 - What holds the cpu (sampled 45 s each, about 03:49): the program `cobaltite` 59 %, 9 %, 50 %; Java (java, javac, C1, C2) about 30 % on two machines; compilers (rustc, lto, opt) about 41 % on one, next to nothing on another.
 - A trivial `cobaltite run` or `check` costs about 1 s of cpu at each start (m6a, c6i, both loaded; 10 starts: opt-level 1 9.6 s, 2 9.0 s, 3 8.8 s, release 8.4 s of user time). So opt-level gives at most about 13 % there. The flat profile is spread over malloc, free and `cobaltite_core::parse`, with the reader of `#` comments; `crates/cobaltite-grammars/src/lib.rs` embeds the 681 KB of .kg text and `build_grammars_from` builds it at each start. Likely cause: the grammars are parsed anew at each start. Not proven by a call tree (unwinding failed), and other start work (rules) is not separated.
 - For batch 292: `lane-cpu.patch` in ~/.cobaltite/patches/batch292/t0931/ for ~/.cobaltite/ec2/pool-lane.sh (claimed by T0864, not applied; `patch --dry-run` succeeds on its present state). It writes `bin-cpu` (user, system, wall seconds and name of each test binary with all it starts), `cpu.programs`, `cpu.functions` (of cobaltite), `cpu.starts` (how often each program starts). The perf part was tried on a pool machine, the patched lane was not run.
+
+- 2026-12-29 13:10 CPU of the debug lane, from the logs of three full tests (m1/bin-cpu, cpu.programs); no machine used. Progress 90 %: open is only the image.
+
+| full test | machine | cpu of all test binaries | `cobaltite` | Java (javac, java, C1, VM) | idle |
+| --- | --- | --- | --- | --- | --- |
+| 05:30 | c7a.8xlarge | 15346 s | 45 % | 14 % | 18 % |
+| 08:56 | c8i.8xlarge | 11932 s | 9 % | 20 % | 37 % |
+| 11:24 | c7i.8xlarge | 14954 s | 14 % | 30 % | 25 % |
+
+- The share of `cobaltite` fell from 45 % to 9 and 14 %. The three runs had other machines and partly other test binaries, so the totals are not comparable.
+- A higher opt-level is not worth a trial: it gave at most 13 % at a start of `cobaltite`, so about 2 % of the whole now.
+- At 11:24 the work is 14954 s / 32 cores = 467 s, the longest binary 558 s (file_cases, 2139 s of cpu). Splitting or starting file_cases first can gain at most about 90 s; more needs less Java work (javac and the JVM's compiler C1 are 21 of the 30 %).
+- Image (step 4): not made, it needs a machine for the build and one for the trial run.
 
 ### Design
 - Command sees `~/src` and `~/t` (paths of the debug lane of pool-lane.sh) by mounts of its own; the folders stay `~/src-<name>`, `~/t-<name>`. `../koopa` still resolves.

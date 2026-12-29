@@ -2,7 +2,7 @@
 id: T1069
 title: MF - OCCURS UNBOUNDED
 short: OCCURS UNBOUNDED
-state: review
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 4
@@ -11,7 +11,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t1069-occurs-unbounded
 branch: t1069-occurs-unbounded
 depends: [T1049]
 claims: [crates/cobaltite-semantics (layout), crates/cobaltite-ir, crates/cobaltite-java]
-progress: 95 (committed green; merge into the batch open)
+progress: 95
 commits: [025c897e3]
 batch: 295
 ---
@@ -47,6 +47,7 @@ Rows 190 and 191 of the table of tables and SORT (tasks/T1049-*.md): valid by th
 - 2026-12-29 11:11 → 2026-12-29 11:35 runtime-engineer
 - 2026-12-29 12:00 → 2026-12-29 12:02 runtime-engineer
 - 2026-12-29 12:10 → 2026-12-29 13:08 runtime-engineer (with T0691; much of it waiting for places on the machines)
+- 2026-12-29 13:09 → (open) runtime-engineer (merge of batch295)
 
 ## Result
 

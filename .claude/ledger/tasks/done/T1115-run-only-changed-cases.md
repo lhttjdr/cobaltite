@@ -2,7 +2,7 @@
 id: T1115
 title: Tests: run one case, or only the changed ones, of every case table and of three_ways
 short: 测试只跑改动的 case
-state: running
+state: merged
 priority: high
 size: S
 estimate_h: 3
@@ -11,7 +11,7 @@ worktree:
 branch:
 depends: []
 claims: []
-progress: 0
+progress: 100
 batch: 295
 ---
 

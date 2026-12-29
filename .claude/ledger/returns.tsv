@@ -458,3 +458,4 @@ batch	task	first review	cause of each return
 295	T0598	pass	passed by reading; needs its run; a corrupt index case missing
 295	T0694	return	UFI062 tested only at the default level
 295	T0598	return	FBR-051: the complete copy is deleted when the write in place fails; a kill leaves a mixed file which OPEN reads
+295	T0691	pass	by reading: no pair of dialect and level differs; three_ways and golden with the batch
