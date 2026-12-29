@@ -2,7 +2,7 @@
 id: T1017
 title: Micro Focus: reference modification behind the end of a LINKAGE item, inside its memory, is refused
 short: MF：LINKAGE 项之后的部分引用被拒绝
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 5
@@ -11,8 +11,8 @@ worktree: ../koopa-rs-t1017-on-296
 branch: t1017-arguments-of-sections
 depends: [T1009]
 claims: [crates/cobaltite-interp, crates/cobaltite-llvm, crates/cobaltite-java]
-progress: 80
-actual_min: 133
+progress: 90
+actual_min: 175
 batch: 297
 ---
 
@@ -21,6 +21,9 @@ batch: 297
 Vendor examples use the bytes behind a PIC X of LINKAGE, as in call-area(1:64), without any directive; we stop (L(1:64) is not within its 1 characters). By default Micro Focus does not check (HRLHLHCLANU045F005: the result is undefined); SSRANGE 2 and 3 check it (HRCDRHCDIR6Q). Decision of the PM: a part of a LINKAGE item runs by default when it stays inside the memory at that address (the item passed with its whole level 01, or a block of CBL_ALLOC_MEM); with SSRANGE 2 or 3 it stops; what leaves that memory, or a WORKING-STORAGE item, stays refused as today. The data flow (graph) counts the bytes really touched or says unknown. Evidence: c801085f7, docs/evidence/micro-focus.md#mf-refmod-beyond. Case table first, in run, compiled and Java; Affected.
 
 ## Log
+- 2026-12-30 01:09 runtime-engineer (code, taken over): points 1 to 5 of code-review-3.md and LKP-165 to 181 are in the code, each row with its test; code.patch and design.patch renewed (on b2e5eb195, not committed; the four base fixes of the PM are not in them).
+  - Mine besides: LKP-165 and 166 name the item GD, as SD is a reserved word and the statement was not understood; `is_micro_focus` of semantics and graph is now the property `gives_storage_around_items` of the settings (dialect_questions had 5 new questions); a line in three_ways/differences.tsv (CBL_TOUPPER in Java); INVOKE AS, compared addresses and contained programs in the guide (en, zh, ja).
+  - logs/unit297/t1017-r7.log, t1017-precheck.log; the same tests on the base alone: t1017-base.log, t1017-base2.log. Red on the base too: linkage_part_cases LKP-076, 087, 098 (Java), LKP-085 (run and compiled), reads (dfl274, 299, 326 lowered now), check_for usq137, unspecified uca066, rules unspecified UAR020, design_cases (calls.tsv, PHV-405), dialect_questions (ir calls.rs, taking.rs).
 - 2026-12-30 00:30 runtime-engineer (design): design-review-after-code.md: AS OBJECT in LKP-165, 166; LKP-167 without FREEMAIN of an item of WORKING-STORAGE, which the run refuses; new LKP-173 to 181 (scope of contained programs, LINK and XCTL, GETMAIN, an address as an argument in a condition, OB::M and CUSTOM-ATTRIBUTE). Programs tried with cobaltite.296: F(ADDRESS OF QA) and Thing::"go"(QA) are valid by their pages, but the run refuses them as not there yet; F(Z) of LKP-169 too. design-after-code-review.diff renewed.
 - 2026-12-30 00:22 runtime-engineer (design): points 1 to 5 of code-review-3.md: INVOKE A AS C (LKP-165, 166), compared addresses and FREEMAIN (167, 168), functions in EXEC SQL (169, 170), a contained program of another file (171, 172); LKP-039 ok by its tests (not run by me). design-after-code-review.diff. The rows are defect until the code has them.
 - 2026-12-30 00:13 runtime-engineer (loop 2, code): code, tests, case rows and guide written, K5 to K8 with the review's three points included. NEVER COMPILED, no test run; `ok` in the tables is by reading only. All staged in the worktree, no commit; ~/.cobaltite/patches/batch297/t1017/code.patch (on b2e5eb195). precheck.py text: clean.
@@ -82,7 +85,7 @@ Vendor examples use the bytes behind a PIC X of LINKAGE, as in call-area(1:64), 
 - 2026-12-30 00:27 → 00:30 runtime-engineer (design, second review of the additions, 4 min)
 - 2026-12-29 23:43 → 2026-12-30 00:13 runtime-engineer (loop 2, code), 30 min
 - 2026-12-30 00:20 → 00:34 runtime-engineer (code after review 3; session ended), 14 min
-- 2026-12-30 00:41 → (open) runtime-engineer (takes over the code after review 3)
+- 2026-12-30 00:41 → 01:09 runtime-engineer (takes over the code after review 3), 28 min
 
 ## Result
 

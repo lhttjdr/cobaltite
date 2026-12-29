@@ -2,14 +2,14 @@
 id: T1063
 title: Data descriptions - forbidden forms executed
 short: 数据描述：非法写法未报
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 3
 owner: runtime-engineer
 worktree: ../koopa-rs-t1063-slice1
 branch: t1063-slice1
-depends: [T0917]
+depends: [T0917, T1157]
 claims: [crates/cobaltite-semantics (rules of data descriptions)]
 progress: 30
 batch: 298
@@ -47,3 +47,18 @@ From the audit T0917 (tasks/T0917-*.md, defects with pages; rows in design/cases
 Design: design/data-descriptions.md in t1063-slice1 (874c79ee0).
 
 ## Notes for others
+
+## Review 1 (RETURN)
+
+T1063 slice 1, design 874c79ee0: **RETURN**
+1. **Gaps ("A gap in the program changes nothing", "Order and helpers").** `01 T. … COPY "missing". 78 L VALUE LENGTH OF T.` would get a sure "not complete there", though the copybook can hold the next item. The same goes for "no VALUE", REDEFINES between, and forward names. With a gap, today's REDEFINES rule (`build.rs:2431`, tried: "uncertain") and T1157 are Unsure. Use Unsure and add a row; run stops at the gap anyway.
+2. **USAGE INDEX (5b) is refused with a page that does not say it.** GUID-7F6B6B3B and bfc1742953038379 forbid "index-names", not USAGE INDEX. A LINKAGE CONSTANT group with an INDEX item runs today and would stop. Take INDEX out of 5b, or name a page. In Working-Storage 5f still holds.
+3. **Pointer types are incomplete.** The page says "any pointer type", but `Usage::is_pointer()` lacks EVENT-, MONITOR-, MUTEX-, SEMAPHORE- and THREAD-POINTER (HRLHLHPDF40Q). In LINKAGE they pass without a sure error (tried). In Working-Storage they get "give it VALUE", which is the wrong cause. Name them and add a row.
+4. **Constant by its type (DAT-485) is only half covered.** `01 V. 02 V1 T.` with T an elementary CONSTANT type: `MOVE … TO V` changes V1 (runs today), and neither rule nor row tells it. SET ADDRESS OF … TO ADDRESS OF such an item is left out too ("first two rows"), without a reason. The remedy "leave CONSTANT out of the type" has no row, and "Programs which change" has no line for the type.
+5. **Two remedies cannot be followed.** (a) "put the level 78 behind the next item" in DAT-530, where no item follows: say "or describe an item behind the group". (b) "put its level 78 entry before this one" for SELECT/RESERVE (DAT-559): no level 78 can stand before the Environment Division. For an FD (DAT-551), a 78 right after FILE SECTION is not understood (tried); it works only with WORKING-STORAGE before FILE SECTION. Give each place its own words, and a row for each remedy.
+6. **It contradicts T1157.** This design says "The lowering goes on behind such an error to collect the others". T1157 ends `lower_as` before storage at any sure `check.data.*` issue, and all three IDs here are such, including those in the Procedure Division. The place in `analyze_by` and the row numbers do fit. State the order of the two tasks and what is told after the merge. DAT-494 has two messages without T1157's stop ("K has the picture 1" is told today).
+7. **`Any` is silent in more places than CALL BY REFERENCE.** Tried with `uses`: `:K` in a PL/SQL block and in EXEC SQL CALL, CICS COMMAREA(K), and `PROCEDURE DIVISION … RETURNING K`. From `uses.rs`: ENTER, INVOKE … AS. "Not here" names only the CALL. List them (source: `tests/reads/any.tsv`), decide each, and add rows for RETURNING of the header and for the PL/SQL block.
+
+Checked and good: both additions (EXTERNAL: HRLHLHPDF409; one level of OCCURS: bfc1742953038379, also in the ja GUID page); COBCH1966, 1982, 1699 and 1700; HRLHLHPDF40K, 40R and CLANU014F005. `Program::uses` is the one source of writers, no second list. I ran the programs of `cases.txt` with `run`: all as marked, except DAT-558, not tried (needs its copybook). My text search of the tests found no further program that changes. Size is fine for one reading.
+Not checked: compiled, Java, and graph; T1017's own use of `uses`.
+Outside the task: none.

@@ -103,3 +103,15 @@ T1132 slice 1, commit 7276a630f: **RETURN**. All points are first round. Trials 
 10. **Page for the bare SQLDA.** SC27-8859-02 p. 1948 is an example "in a PL/I program", and p. 233 demands the colon. For COBOL it is `ours` (`run` executes it); correct DFL-849, 850, 874, 875, 877, 878 and the page.
 11. **Locators.** The table says INTO of SELECT, FETCH, VALUES and RETURNING; the rule says every `Write` except ALLOCATE and LOB. GET DESCRIPTOR, `:CL := ...`, an OUT bind and EXECUTE INTO are thus open, and 13-5 and E-7 are cited only for INTO. Name them, with a row each or `any`.
 Sound: the other pages opened (Db2 pp. 1979, 1981, 1985, 2165; CICS Guide pp. 308, 372; clintr0k; opfwin 18.2.2); `update` for INVOKE ... AS and DESCRIBE; the RESET walk; the DAT and CAL changes (DAT002 and CAL001 tried with INVOKE ... USING). Not opened: Pro*COBOL, NetCOBOL, HRLHLH pages, CICS Reference. Size is fine, no cut.
+
+## Review 2 (RETURN)
+
+T1132 slice 1, round 2, commit c25c85dfb: **RETURN**, for one point. The other ten are settled.
+1. **`inside`, pairs: "exactly `by_writer` to exactly `by_reader`" makes a finding of a correct graph** (new in this round). OUTR has G GLOBAL: `MOVE 1 TO G. CALL "S" USING G. CALL "INNR".` S adds to its parameter, and the contained INNR does `DISPLAY G`. Tried: the record has the pair CALL "S" (line 8) to CALL "INNR" (line 9), and the reader has its USES only by `inside`. `by_writer` is the ADD in S (line 24), `by_reader` the DISPLAY (line 14). The graph has the correct edge 8 to 14, and none from 24, as the ADD writes L.
+   - Correction: only the side excused by `inside` or `report` is replaced by its `by`. A side with its own USES stands for itself.
+   - Same root (read, not tried): `by` is the innermost statement. In `CALL "SUBG" GIVING T(I)`, I GLOBAL or EXTERNAL, where SUBG does `CALL "S" USING I`, `own` is the parameter of S, so neither `inside` nor `external` holds, although the CALL in SUBG has the USES. For these two rules take the uppermost statement below the CALL which names the item itself. `later-call` can keep the innermost one.
+   - Rows: both programs without a finding; then the first without the edge 8 to 14, and the second without the USES of I at the CALL in SUBG: a finding each.
+Control rows: each rule has one in which the real loss is still a finding. `index-name` FLT-022, `later-call` 023, `inside` 024, `external` 025 (also the passed item), `xctl` 026, `report` 029 and 036, `control` 030, `fields` 031, SQLVAR 032, RESET 033. Addresses, FUNCTION LENGTH and reports of the lowered program are again lines of known.tsv and say what they cover.
+Also checked: the CD sizes add up (87, 33, 10 + 13n). A control in a PAGE FOOTING at TERMINATE is USES in the graph (tried), so leaving that entry out of `control` is right. The T1017 join is now one rule, with its text in the task file.
+PM decision, no finding: it changes the table row "any other statement", the bullets on `Any`, and DFL-857 and 885 to 887.
+Not opened: the Pro*COBOL pages newly cited (5-13, 10-11, 13-4, 13-6, 13-19, 13-24). Next round: only point 1 and the text of the PM decision.
