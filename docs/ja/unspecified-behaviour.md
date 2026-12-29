@@ -927,6 +927,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `USR001`：Micro Focus が定めるのは `SOURCEFORMAT"TERMINAL"` だけで、その行は CR または改行で終わります（GUID-69AC447D）。そこでは点ではありません（形式自体は読まないため拒否、HRCDRHCDIR63）。ほかの形式では `unguaranteed` はそのページと同じく、CR、LF、CR LF のそれぞれが行を終えるものとして読み、そのページを示す警告を出します。
   - `USR002`：`unguaranteed` は GnuCOBOL 3.2（実測）と同じく、各 LF が前の CR の有無にかかわらず行を終え、単独の CR は終えないものとして読みます。GC ではこの読み方が規則です。
   - テスト：`mixed_endings_are_refused_by_default_usr001_usr002`、`mixed_endings_unguaranteed_usr002`、`every_command_decides_the_line_endings_usr001_usr002`、`a_project_decides_each_file_with_its_dialect_usr001_usr002`、`micro_focus_unguaranteed_ends_lines_at_a_cr_usr001_guid_69ac447d`、`terminal_format_ends_lines_at_a_cr_guid_69ac447d`、`gnucobol_reads_mixed_endings_as_measured`（apps/cobaltite-cli/tests/line_endings.rs）。
+- `UDI069` と `USR003` から `USR010`（MF）：BASIS 機構で、ページが述べていないところ。`USR006` と `USR009` を除き、`unguaranteed` で採る選択があります。それぞれの内容と選択は[ガイド](using/input/README.md#the-basis-mechanism)の表にあります。テスト：`crates/cobaltite-parser/tests/basis.rs`。
 - `UXJ001` から `UXJ028`：XML と JSON で、IBM と Micro Focus のページが何も書いていないところ（検索の記録は [compatibility.md](dialects/compatibility/execution.md#xml-と-json) と [evidence.md](evidence/micro-focus.md#mf-xml-four-points)）。文に取れる値がないので、どのレベルも受け入れません。
   - 同じ箇所が IBM でも Micro Focus でも通るときは、調べたページが違うので方言ごとに点があります。
   - 実行中に出会う点は lowering のときに決まり、文と一緒に保持されるので、コンパイルしたプログラムはインタープリターと同じ文で拒否します。Java も `JSON GENERATE`、`JSON PARSE`、`XML GENERATE` では同じです。`XML PARSE` は変換の時点で拒否します。

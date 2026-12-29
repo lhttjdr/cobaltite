@@ -538,7 +538,7 @@ Fujitsu と Hitachi にはそのような規則はありません。
 - ここにある Net Express 5.1 と 6.0、Server Express 5.1 と 6.0、Enterprise Developer 2.1、REUZE Developer 6.0、UNIX 版 Studio Enterprise Edition 6.0 のページ
 - Mainframe Express 2.5 SP1 と 3.0、Server Express 2.0.11 SP1、4.0 と英語の 4.0 SP1、Object COBOL Developer Suite 4.1.40 と 4.2、Net Express 5.0 WrapPack 3 と 5.1 WrapPack 1、英語の Enterprise Developer 2.1：これ以上のことは書いていない（[evidence.md](../evidence/micro-focus.md#mf-old-manuals-download)）
 
-13 個の規則は、Micro Focus だけのための値を持ちます：
+次の規則には、Micro Focus だけの値があります：
 
 - `arithmetic = "40-digits"`：40 桁の 10 進浮動小数点で計算します。
   - 古い本の一冊だけ数が違います：Server Express 2.0.11 SP1（`lrpdf6.htm`）では `ARITHMETIC"MF"` が "evaluates each intermediate result using an internal floating-point register of 38 decimal digits" とあります。ここにあるこの文のほかの 24 の写し（Net Express 4.0 から 5.1 WrapPack 1、Server Express 2.2 SP1 から 5.1 WrapPack 2、Mainframe Express 3.0、Enterprise Developer 2.1 HRLHLPDF603S005、Visual COBOL 11.0 と 12.0）は 40 です。事実の記録だけで、規則は 3.0 以降のためのもので 40 のままです。
@@ -555,6 +555,11 @@ Fujitsu と Hitachi にはそのような規則はありません。
 - `files.advancing-names = "as-after-1"`：`C01` から `C12`、`S01` から `S05`、`CSP` を付けた `ADVANCING` は、文が `BEFORE` と述べていても `AFTER ADVANCING 1 LINE` として働きます。Object COBOL 4.1 の DOS、Windows、OS/2 での動作です（そのプログラマーズ ガイド `prdevc.htm`）。
 - `files.same-area = "storage"`：`SAME AREA` のファイルは、編成にかかわらず、すべての記憶域を、したがってそのレコードを共有します。
 - `reports = "micro-focus"`：COBOL 85 と同じですが、ページは改ページの代わりに `PAGE LIMIT` までの空行で終わり、最初のページの前には何も来ません。
+- `string-operands = "checked"`：次のものはエラーです：`STRING` の送り先の集団項目、テキストの長さが入らない `POINTER`、`DELIMITED BY` のない `DELIMITER IN` と `COUNT IN`、`REVERSE`、`UPPER-CASE`、`LOWER-CASE`、`TRIM` の引数の数字（HRLHLHPDFC07、HRLHLHPDFC0B、HRLHLHPDF71A）。[何を直すか](../using/strings-functions.md)を参照。
+- `fractional-position = "cut-or-rounded"`：部分参照の開始位置や長さが整数でないとき、固定小数点では切り捨て、浮動小数点では四捨五入します（HRLHLHCLANU045F005）。`"not-supported"` では実行がそこで止まります。
+- `unstring = "any-usage"`：`UNSTRING` の各部分は、浮動小数点以外のどの `USAGE` の数字項目にも、編集項目にも、`MOVE` と同じように入ります（HRLHLHPDFC0B）。`"display-only"` では項目は `USAGE DISPLAY` でなければなりません。
+- `numval-comma = "exchanged"`：`DECIMAL-POINT IS COMMA` があるとき、`NUMVAL`、`NUMVAL-C`、`NUMVAL-F` とその検査関数の引数で、コンマとピリオドが入れ替わります（HRLHLHPDF710、HRLHLHPDF711、GUID-5166B535）。`"not-supported"` では、そのときこれらの関数を拒否します。
+- `numval-f-sign = "before-and-in-exponent"`：`NUMVAL-F` の指数には符号が必要です。[NUMVAL-F](../dialects/compatibility/national-dbcs.md) を参照。
 - `comp-5 = "wraps"`（`COMP-5` と `COMP-X` 用）：PICTURE に符号がなくても負の数を 2 の補数として受け取り、サイズエラーがあるかどうかは PICTURE の桁によります。
   - その `VALUE` は PICTURE ではなくバイト数で制限されます：`PIC 9(4) COMP-5 VALUE H"8AE9"` は 35561 で、COMP-5 のバイト順で E9 8A と格納されます（COMP-X はビッグエンディアンで 8A E9）。
   - なお拒否するもの：バイトに収まらない値（`PIC S9(4) COMP-5 VALUE H"8AE9"`、`PIC 99 COMP-X VALUE 256`）、S のない負の値、ゼロでない小数桁が落ちる値。

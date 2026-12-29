@@ -579,18 +579,6 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 
 **古い形式の下層は拒否するので、`analyze -o` で新しく書き、取り込み直すこと。** 次の表のものがソースにあれば、同じソースから違うグラフができる（`apps/cobaltite-cli/tests/graph/cases` と `apps/cobaltite-cli/tests/graph_warnings.rs` の事例でテストする）。
 
-| ソースにあるもの | 形式 21 のグラフ | 形式 22 のグラフ |
-| --- | --- | --- |
-| `EXEC SQL CALL` や PL/SQL ブロックの `:A` | どれも `any` の `USES` | `read`、`write` または `update` で、`REACHES` もある |
-| Db2 の `SELECT ... FROM FINAL TABLE (...)` | 内側の文のホスト変数がない | ホスト変数を読み、表を書く |
-| INVOKE の BY REFERENCE の引数、INVOKE の RETURNING の後の項目（Micro Focus）、CALL の GIVING の後の項目（RM/COBOL） | `any`、または書き込みだけ | `update`：前の値がその文に届く |
-| GLOBAL と EXTERNAL の項目、ファイル内の CALL | CALL を越える `REACHES` がない | プログラム間に `REACHES` がある。呼ばれるプログラムが必ず書くとき、CALL の前の書き込みは終わる |
-| EXTERNAL | 何も示さない | レコードの `unknown` に `external` |
-| SET ADDRESS OF、ポインター | 連絡節の項目だけ | 2 つの名前の間に `REACHES`。`unknown` に `address` |
-| 再び呼び出されるプログラム、自身を呼び出すプログラム | 終わりから始めへの `REACHES` がない | `REACHES` がある。または `Program` の `unknown` に `next-call` |
-| 実行される手続きが PERFORM、SORT、MERGE、または手続きを実行する他の文で終わる | 外側の PERFORM の後への `return` と、それを通る `REACHES` がないことがある | どちらもある |
-| PERFORM VARYING | ループの前の書き込みが BY と後の回の条件に届く | FROM と各回がそれを終わらせる |
-
 | ソースにあるもの | 形式 22 のグラフ | 形式 23 のグラフ |
 | --- | --- | --- |
 | Pro*COBOL の `EXECUTE ... USING :A` | `read` | `update`。準備したテキストが読むだけなら `read` |
@@ -618,7 +606,7 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 | 16 進リテラルの `CALL` | プログラムがない | それが指すプログラムまたはルーチン |
 | オブジェクトや呼び出しごとにコピーがある項目の `STATIC`（Micro Focus） | 何も示さない | `unknown` に `static` |
 
-形式 21 や 22 を読むプログラムは、`Program` と `DataItem` の `unknown` を見ていないことがある（`external`、`next-call`、`address` は 22 から、`member`、`alias`、`inherited-data`、`static` は 23 から）：見なければ、分からない辺が、ない辺と同じに見える。
+形式 22 を読むプログラムは、`unknown` の次の値を知らない：文の `abend`、`abend-program`、`handle-condition`、`handle-label`、`inherited-data`、`member`、`option`、`pointer` と、`DataItem` の `static`。見なければ、分からない辺が、ない辺と同じに見える。
 
 - [単位、キー、マニフェスト](units.md#単位キーマニフェスト)
 - [上層](units.md#上層)

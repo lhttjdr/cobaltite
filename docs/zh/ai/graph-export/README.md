@@ -579,18 +579,6 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 
 **旧格式的基础层会被拒绝，请用 `analyze -o` 重新写并重新导入。** 源程序中有下表所列内容时，同样的源程序得到不同的图（由 `apps/cobaltite-cli/tests/graph/cases` 和 `apps/cobaltite-cli/tests/graph_warnings.rs` 的用例测试）。
 
-| 源程序中 | 格式 21 的图 | 格式 22 的图 |
-| --- | --- | --- |
-| `EXEC SQL CALL` 或 PL/SQL 块中的 `:A` | 一律是 `any` 的 `USES` | `read`、`write` 或 `update`，并有 `REACHES` |
-| Db2 的 `SELECT ... FROM FINAL TABLE (...)` | 缺少内层语句的宿主变量 | 宿主变量被读，表被写 |
-| INVOKE 的 BY REFERENCE 实参；INVOKE 的 RETURNING 之后的项（Micro Focus）和 CALL 的 GIVING 之后的项（RM/COBOL） | `any`，或只是写 | `update`：之前的值到达该语句 |
-| GLOBAL 和 EXTERNAL 项，文件内的 CALL | `REACHES` 不跨 CALL | 程序之间有 `REACHES`；被调程序必定写时，CALL 之前的写终止 |
-| EXTERNAL | 不说明 | 记录的 `unknown` 中有 `external` |
-| SET ADDRESS OF、指针 | 只有连接节的项 | 两个名字之间有 `REACHES`；`unknown` 中有 `address` |
-| 会被再次调用的程序，或调用自身的程序 | 没有从结尾到开头的 `REACHES` | 有 `REACHES`，或 `Program` 的 `unknown` 中有 `next-call` |
-| 被执行的过程以 PERFORM、SORT、MERGE 或其他会执行过程的语句结尾 | 可能缺少回到外层 PERFORM 之后的 `return`，以及经过它的 `REACHES` | 两者都有 |
-| PERFORM VARYING | 循环之前的写到达 BY 和以后各轮的条件 | FROM 和每一轮终止它 |
-
 | 源程序中 | 格式 22 的图 | 格式 23 的图 |
 | --- | --- | --- |
 | Pro*COBOL 的 `EXECUTE ... USING :A` | `read` | `update`，除非预备的文本只读它 |
@@ -618,7 +606,7 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 | 十六进制字面量的 `CALL` | 没有程序 | 它所指的程序或例程 |
 | 每个对象或每次调用各有一份的数据项上的 `STATIC`（Micro Focus） | 不说明 | `unknown` 中有 `static` |
 
-格式 21 或 22 的读取程序可能不看 `Program` 和 `DataItem` 的 `unknown`（`external`、`next-call`、`address` 从 22 起有，`member`、`alias`、`inherited-data`、`static` 从 23 起有）：不看它，不可知的边就像不存在的边。
+格式 22 的读取程序不认识 `unknown` 的这些值：语句的 `abend`、`abend-program`、`handle-condition`、`handle-label`、`inherited-data`、`member`、`option`、`pointer`，以及 `DataItem` 的 `static`。不看它们，不可知的边就像不存在的边。
 
 - [单元、键与清单](units.md#单元键与清单)
 - [上层](units.md#上层)

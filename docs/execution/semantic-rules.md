@@ -705,7 +705,7 @@ The manuals searched:
   4.2, Net Express 5.0 WrapPack 3 and 5.1 WrapPack 1, and Enterprise Developer 2.1 in English: they tell
   nothing more ([evidence.md](../evidence/micro-focus.md#mf-old-manuals-download)).
 
-Thirteen rules have values which are only for Micro Focus:
+These rules have values which are only for Micro Focus:
 
 - `arithmetic = "40-digits"`: it calculates in decimal floating point with 40 digits.
   - One older book has another number: `ARITHMETIC"MF"` "evaluates each intermediate result using an internal
@@ -733,6 +733,17 @@ Thirteen rules have values which are only for Micro Focus:
   organization.
 - `reports = "micro-focus"`: as in COBOL 85, but a page ends with empty lines up to `PAGE LIMIT` in place of a form
   feed, and nothing comes before the first one.
+- `string-operands = "checked"`: a group as the target of `STRING`, a `POINTER` too small for the text, `DELIMITER IN` and
+  `COUNT IN` without `DELIMITED BY`, and a number as the argument of `REVERSE`, `UPPER-CASE`, `LOWER-CASE` or `TRIM` are errors
+  (HRLHLHPDFC07, HRLHLHPDFC0B, HRLHLHPDF71A). See [what to change](../using/strings-functions.md).
+- `fractional-position = "cut-or-rounded"`: a start or length of a part of an item which is no integer is cut in fixed point
+  and rounded in floating point (HRLHLHCLANU045F005). With `"not-supported"` the run stops there.
+- `unstring = "any-usage"`: the pieces of `UNSTRING` can go into numbers of any `USAGE` but floating point and into edited items, as by `MOVE`
+  (HRLHLHPDFC0B). With `"display-only"` the items need `USAGE DISPLAY`.
+- `numval-comma = "exchanged"`: with `DECIMAL-POINT IS COMMA` the comma and the point change places in the argument of `NUMVAL`,
+  `NUMVAL-C`, `NUMVAL-F` and their tests (HRLHLHPDF710, HRLHLHPDF711, GUID-5166B535). With `"not-supported"` these are refused then.
+- `numval-f-sign = "before-and-in-exponent"`: the exponent of `NUMVAL-F` needs its sign, see
+  [NUMVAL-F](../dialects/compatibility/national-dbcs.md).
 - `comp-5 = "wraps"`, for `COMP-5` and `COMP-X`: they get negative numbers as the complement of two, even if the
   picture has no sign, and whether there is a size error is by the digits of the picture.
   - Their `VALUE` is limited by the bytes, not the picture: `PIC 9(4) COMP-5 VALUE H"8AE9"` is 35561, stored
