@@ -779,6 +779,40 @@ fn characters_not_known_move_on_in_a_compiled_program_8_9_usq118() {
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// CBL_OR (HRCLRHCALL3I) reads as many bytes as its length says, also behind the item which it gets: `run` and a compiled program end where some of
+/// them are not known, here SQLERRD(3) after an error (USQ118), and go on where they are.
+#[test]
+fn library_routine_with_bytes_not_known_in_a_compiled_program_hrclrhcall3i_usq118() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("library-not-known-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let input = work.join("input.toml");
+    fs::write(&input, "format = 1\n[[sql]]\nstatement = \"DELETE FROM T\"\nsqlcode = -942\nsqlstate = \"42000\"\nparse-offset = 0\n").unwrap();
+    for (name, length, is_known) in [("known", 4, true), ("not-known", 8, false)] {
+        let call = format!("    CALL \"CBL_OR\" USING FIRST-FOUR DEST BY VALUE {length}.");
+        let lines = ["IDENTIFICATION DIVISION.", "PROGRAM-ID. T.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "    EXEC SQL INCLUDE SQLCA END-EXEC.",
+            "01 PART.", "   03 FIRST-FOUR PIC X(4).", "   03 LAST-FOUR PIC X(4).", "01 SAVED PIC X(136).", "01 DEST PIC X(8) VALUE LOW-VALUES.", "PROCEDURE DIVISION.",
+            "    EXEC SQL DELETE FROM T END-EXEC.", "    MOVE SQLCA TO SAVED.", "    MOVE SAVED(105:4) TO LAST-FOUR.", "    MOVE \"abcd\" TO FIRST-FOUR.", &call,
+            "    DISPLAY DEST(1:4).", "    STOP RUN."];
+        let (source, program) = (work.join(format!("{name}.cbl")), work.join(name));
+        fs::write(&source, lines.iter().map(|l| format!("       {l}\n")).collect::<String>()).unwrap();
+        let language = ["--dialect", "MF", "--sql", "oracle", "--preprocess"];
+        let ran = cobaltite().arg("run").arg("--input").arg(&input).args(language).arg(&source).current_dir(&work).stdin(Stdio::null()).output().unwrap();
+        let made = cobaltite().arg("compile").args(options).args(language).arg(&source).arg("-o").arg(&program).output().unwrap();
+        assert!(made.status.success(), "{name}: {}", shown(&made));
+        let executed = Command::new(&program).env("COBALTITE_INPUT", &input).current_dir(&work).stdin(Stdio::null()).output().unwrap();
+        for (way, o) in [("run", ran), ("compiled", executed)] {
+            let errors = String::from_utf8_lossy(&o.stderr);
+            assert_eq!((o.status.code(), String::from_utf8_lossy(&o.stdout).as_ref()), if is_known { (Some(0), "abcd\n") } else { (Some(3), "") }, "{name} {way}: {}", shown(&o));
+            assert!(is_known || errors.contains("FIRST-FOUR is used, but what is in it is not known") && errors.contains("USQ118"), "{name} {way}: {errors}");
+        }
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
 /// SQLERRM after ORA-01405 for a release whose Error Messages manual does not give its text (USQ017): `run` and a compiled program end where the program
 /// looks at the text or its length, not at the statement (Pro*COBOL Programmer's Guide 10.2, 8-9).
 #[test]
