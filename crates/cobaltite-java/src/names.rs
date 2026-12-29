@@ -207,6 +207,7 @@ mod tests {
         let sources = [
             crate::SQL, crate::DESCRIPTION, crate::DATABASE, crate::UNSPECIFIED, crate::MARKUP, crate::RUNTIME, crate::FILES, crate::KEYED_FILES,
             crate::SORT, crate::FLOATS, crate::FUNCTIONS, crate::UNIT_TEST, include_str!("CobolLibrary.java"),
+            include_str!("CobolByteFiles.java"), include_str!("CobolWholeFiles.java"),
         ];
         let words: HashSet<String> = sources.iter().flat_map(|s| class_words(s)).collect();
         let used: Vec<&str> = lang.split(' ').filter(|n| words.contains(*n)).collect();
