@@ -2629,7 +2629,7 @@ move corresponding a to he(function numval(q)) hf(function numval(q))
 display t
 --- out
 27273040
-=== WHN-291b MF IBM GC
+=== WHN-291b MF IBM ISO:1985 GC
 --- java not supported in Java: the same function in the subscripts of two operands which are found at different times, whose argument the statement changes
 01 q pic x value "1".
 01 c-of value "257".
@@ -2643,7 +2643,7 @@ move c(function numval(q)) to q g d(function numval(q))
 display q g d-of
 --- out
 2212111
-=== WHN-291c MF IBM GC
+=== WHN-291c MF IBM ISO:1985 GC
 01 v pic 9.
 01 q pic x value "1".
 01 c-of value "257".

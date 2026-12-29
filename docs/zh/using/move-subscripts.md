@@ -127,8 +127,8 @@
 | 方言 | 情况 | 消息 | 怎么办 |
 | --- | --- | --- | --- |
 | 使用 `BYTE-MODE-MOVE` 的 `MF` | `MOVE P TO M G`，其中 `CALL` 或地址使 `G` 位于 `P` 之内、第一个字节之后，而 `M` 可能就是 `P` | `not supported: a MOVE from P, of which a copy is sent, to an item which starts within it` | 把 `P` 送入单独的数据项，再发送它 |
-| `MF`，仅限 Java | 把函数 `MOVE` 到 `RETURN-CODE` 和一个以 `RETURN-CODE` 为下标的编辑项 | `not supported in Java: MOVE of a function to E, which is edited or in floating point, and to RETURN-CODE, which numbers it` | 先把函数送入单独的数据项 |
-| `MF`、`IBM` 和 `GC`，仅限 Java | 两个操作数的下标中有同一个函数，而语句在两者之间改变该函数的参数，例如 `MOVE C(FUNCTION NUMVAL(Q)) TO Q G D(FUNCTION NUMVAL(Q))` | `not supported in Java: the same function in the subscripts of two operands which are found at different times, whose argument the statement changes` | 先写 `COMPUTE V = FUNCTION NUMVAL(Q)`，再写 `MOVE C(V) TO Q G D(FUNCTION NUMVAL(Q))` |
+| `MF`，仅限 Java | 把函数 `MOVE` 到 `RETURN-CODE` 和一个以 `RETURN-CODE` 为下标的编辑项。尚不支持，因为 Java 没有保存这种结果的变量；以前结果是错的 | `not supported in Java: MOVE of a function to E, which is edited or in floating point, and to RETURN-CODE, which numbers it` | 先把函数送入单独的数据项 |
+| `MF`、`IBM`、`ISO:1985` 和 `GC`，仅限 Java | 两个操作数的下标中有同一个函数，而语句在两者之间改变该函数的参数，例如 `MOVE C(FUNCTION NUMVAL(Q)) TO Q G D(FUNCTION NUMVAL(Q))`。尚不支持，因为 Java 在一条语句中对一个函数只有一个变量；以前结果是错的 | `not supported in Java: the same function in the subscripts of two operands which are found at different times, whose argument the statement changes` | 先写 `COMPUTE V = FUNCTION NUMVAL(Q)`，再写 `MOVE C(V) TO Q G D(FUNCTION NUMVAL(Q))` |
 | `MF` | `LINKAGE` 数据项的一部分延伸到该项之后，其长度只有运行时才知道，并且需要它的副本 | `not supported yet: L(1:4) is longer than the copy of 1 characters which this statement needs of it` | 见[下文](#a-part-behind-the-end-of-its-item) |
 
 <a id="a-part-behind-the-end-of-its-item"></a>

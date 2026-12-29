@@ -127,8 +127,8 @@
 | 方言 | 内容 | メッセージ | 対処 |
 | --- | --- | --- | --- |
 | `BYTE-MODE-MOVE` を指定した `MF` | `MOVE P TO M G` で、`CALL` またはアドレスにより `G` が `P` の中の先頭バイトより後にあり、`M` が `P` かもしれない場合 | `not supported: a MOVE from P, of which a copy is sent, to an item which starts within it` | `P` を別の項目に移し、それを送る |
-| `MF`、Java だけ | 関数を `RETURN-CODE` と、`RETURN-CODE` を添字とする編集項目に `MOVE` する場合 | `not supported in Java: MOVE of a function to E, which is edited or in floating point, and to RETURN-CODE, which numbers it` | 先に関数を別の項目に移す |
-| `MF`、`IBM`、`GC`、Java だけ | 二つの作用対象の添字に同じ関数があり、その間に文が関数の引数を変える場合。例：`MOVE C(FUNCTION NUMVAL(Q)) TO Q G D(FUNCTION NUMVAL(Q))` | `not supported in Java: the same function in the subscripts of two operands which are found at different times, whose argument the statement changes` | `COMPUTE V = FUNCTION NUMVAL(Q)` の後に `MOVE C(V) TO Q G D(FUNCTION NUMVAL(Q))` と書く |
+| `MF`、Java だけ | 関数を `RETURN-CODE` と、`RETURN-CODE` を添字とする編集項目に `MOVE` する場合。Java にその結果を入れる変数がないため未対応。以前は誤った結果になった | `not supported in Java: MOVE of a function to E, which is edited or in floating point, and to RETURN-CODE, which numbers it` | 先に関数を別の項目に移す |
+| `MF`、`IBM`、`ISO:1985`、`GC`、Java だけ | 二つの作用対象の添字に同じ関数があり、その間に文が関数の引数を変える場合。例：`MOVE C(FUNCTION NUMVAL(Q)) TO Q G D(FUNCTION NUMVAL(Q))`。Java は一つの文で関数ごとに変数を一つしか持たないため未対応。以前は誤った結果になった | `not supported in Java: the same function in the subscripts of two operands which are found at different times, whose argument the statement changes` | `COMPUTE V = FUNCTION NUMVAL(Q)` の後に `MOVE C(V) TO Q G D(FUNCTION NUMVAL(Q))` と書く |
 | `MF` | `LINKAGE` の項目の後ろまで続く部分で、長さが実行時にしか分からず、その写しが必要な場合 | `not supported yet: L(1:4) is longer than the copy of 1 characters which this statement needs of it` | [下記](#a-part-behind-the-end-of-its-item) |
 
 <a id="a-part-behind-the-end-of-its-item"></a>

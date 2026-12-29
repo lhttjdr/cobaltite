@@ -8,7 +8,7 @@ A statement can change, by itself, what one of its later operands depends on: `M
 
 This page has the mechanism, and its use for MOVE, for MOVE, ADD and SUBTRACT CORRESPONDING, STRING, UNSTRING and INSPECT. Every other statement has the answer `Unasked`: its operations stay as they are, and nothing is compared (section 10).
 
-Built are the parts for STRING, UNSTRING and INSPECT (`crates/cobaltite-ir/src/held.rs`) and for the item after RETURNING. The type `When` and the one place are not yet built.
+The one place is `crates/cobaltite-ir/src/when.rs`, and `held.rs` beside it holds. Not yet: the looks of Java which belong to the turn of a receiver, which come with [calls.md](calls.md) (sections 6 and 11).
 
 Others have:
 
@@ -18,12 +18,12 @@ Others have:
 
 ## 2. Parts
 
-| File | Now | With the one place |
-| --- | --- | --- |
-| `when.rs` in `cobaltite-ir` | not there yet | `When`, the answer for each statement, what each operation is sent and changes, the check of the finished list, and `known` for the looks |
-| `crates/cobaltite-ir/src/held.rs` | holds for STRING, UNSTRING, INSPECT, each with its own decision | the only code which holds, asked by `when.rs` |
-| `crates/cobaltite-ir/src/statements.rs` | lowers a MOVE to one or several operations, and its shape decides when an operand is found | asks `held.rs` to hold an operand before the first operation is added |
-| `crates/cobaltite-java/src/missing.rs`, `unknown.rs`, `undefined.rs` | look at all places before the statement | ask `known` when to look |
+| File | What it does |
+| --- | --- |
+| `crates/cobaltite-ir/src/when.rs` | `When`, the answer for each statement, what each operation is sent and changes, the check of the finished list, and `known` for the looks |
+| `crates/cobaltite-ir/src/held.rs` | the only code which holds, asked by `when.rs` |
+| `crates/cobaltite-ir/src/statements.rs` | lowers a MOVE to one or several operations; asks `held.rs` to hold an operand before the first operation is added |
+| `crates/cobaltite-java/src/missing.rs`, `unknown.rs`, `undefined.rs` | the looks at places; ask `known` when to look |
 
 ## 3. Data
 
@@ -121,7 +121,9 @@ pub fn known(statement: &Tree, operations: &[&Operation], operation: usize, whic
 - **Names.** A hidden item has no item of the program, lies in the storage of the program, and has one of these names, constants of `held.rs`: a number which tells where something is, the bytes of a sender, the bytes of an argument, the result of a function. Java and `known` find them by these.
 - **Whether a function depends on what is changed is asked for all occurrences** of an argument with the subscript ALL. `checks.rs` gives the first one only, so `held.rs` adds the range of the tables: `stride * (max - 1)` more bytes for each (WHN-171).
 - **The copy of a table with ALL** starts where the first occurrence does and has the whole range. The argument points into it with its own subscripts and strides. With one table, no other subscript and a count of its own, the copy is only as long as the count says, as a parameter can be shorter than its description.
-- **A function in Java** whose argument is held gets one variable with its value. It is declared behind the variables of the hidden numbers, before the first receiver is stored: Java has no storage for a copy of bytes to compute with. `held.rs` gives the functions of an operation which use a held argument.
+- **A function in Java** whose argument is held gets one variable with its value. It is declared behind the variables of the hidden numbers, before the first receiver is stored: Java has no storage for a copy of bytes to compute with. `held.rs` gives the functions of an operation which use a held argument (`located_functions`), those in the subscripts of receivers too.
+  - **One variable is not enough where a receiver needs the function again.** `late_functions` goes through the receivers of a statement in their order, and gives each function in what tells where one is if an earlier receiver can share storage with an argument of it. Such a function has another value at that turn.
+  - Java refuses the statement if a function which has a held argument is one of these, or if two operands hold its argument in two copies (WHN-291). A function which only receivers have, and whose argument is not held, is evaluated at each turn and needs no variable. With one group CORRESPONDING has one copy and one variable (WHN-293).
 - **A hidden number in Java** has the Java type of the item, `BigDecimal` for one with more than 18 digits or with P. So a MOVE is not refused in Java for its subscript (WHN-172). For STRING, UNSTRING and INSPECT that refusal stays (SSC-036).
 - **The result of a function which is sent**, where the receivers are stored one by one: one operation computes the function once and gives it to one hidden item for each receiver, with the kind and size of that receiver. So the alignment of a JUSTIFIED item is that of its own size (WHN-179). A receiver with reference modification or an OCCURS DEPENDING ON has a hidden item of its longest size, which is not justified, and gets as many characters from the left as it then has. A number goes on as a number of the same kind. All other results go on as bytes, so that nothing is edited or aligned twice.
 - **`Operation::Shares` in Java**: a pair which is asked at the turn of a receiver belongs to the operation behind the check, and its receivers are numbered in that one. A MOVE of several operations so has several such checks.
@@ -245,6 +247,7 @@ What falls away with MOVE:
 | MOVE, STRING, UNSTRING and INSPECT, MF; at run time | A copy is needed of a part of a LINKAGE item which is longer than the item, with a length which only the run knows (WHN-181, 185 to 188) | The copy has a size known before the run. "Not yet" |
 | Java | TRUNC"ACU" with COMP-5 | As now, the rule `run.comp-5-moves` |
 | Java | A function which goes to RETURN-CODE and to an edited item, or one in floating point, whose place RETURN-CODE tells (WHN-173) | Java has no variable for such a result. It ran before, with a wrong result. Message: `MOVE of a function to E, which is edited or in floating point, and to RETURN-CODE, which numbers it` |
+| Java | One function in the subscripts of two operands, one held and one found at its turn, or held at two times, with an argument which the statement changes (WHN-291). "Not yet" | Java has one variable for a function in a statement. It ran before, with a wrong result. Message: `the same function in the subscripts of two operands which are found at different times, whose argument the statement changes`. Remedy: `COMPUTE V = FUNCTION NUMVAL(Q)` first, and V as the subscript of the first operand |
 
 **Refused before the run only for Micro Focus, and where sender and receiver are certainly in one storage:** in one record of the program, by the addresses. Within that record a receiver whose subscript or position is no literal counts as one which can start behind the first byte, as today. A MOVE of one operation is never refused for this.
 
@@ -264,7 +267,7 @@ ISO 1985 and GC run WHN-100, as WHN-143.
 
 - Another result: MOVE to receivers of several kinds (all dialects), TRUNC"ACU" (MF). MOVE, ADD and SUBTRACT CORRESPONDING where a pair changes a subscript of the groups (MF, IBM, ISO 1985, RM): WHN-020, 021, 023 to 025, 190, 191 and 192, silently, so the page has a part of its own with WHN-020 (`273456`, was `223756`) and the way to the result of before: one statement for each pair. Also WHN-177 with `URR061=unguaranteed` (IBM): the held bytes are sent, "11234 ", and not what is in the storage at that time, "11111 ".
 - Runs now, was refused or stopped: WHN-197 with 3 bytes, WHN-198 (the first pair of CORRESPONDING makes the subscript too large, which counts no more), WHN-010, 019, 092 to 097, 102, 103, 127, 128 with `unguaranteed`, 141, 143, 147, 155, 156, 158, 171; in Java also 162, NUM-529 and NUM-580.
-- **Stops now, ran before: WHN-091**, `MOVE X TO I G C(I)` where X is PIC 9 and on C(1), with URR061 (MF, IBM). With BYTE-MODE-MOVE also WHN-180, only where a CALL or an address makes sender and receiver overlap (MF). In Java also WHN-173. The guide names the three.
+- **Stops now, ran before: WHN-091**, `MOVE X TO I G C(I)` where X is PIC 9 and on C(1), with URR061 (MF, IBM). With BYTE-MODE-MOVE also WHN-180, only where a CALL or an address makes sender and receiver overlap (MF). In Java also WHN-173 and WHN-291, which ran with wrong results (WHN-291: `20273040` for `27273040`, and `2515111` for `2212111`). The guide names the four.
 - **Stops though a part behind the end of a LINKAGE item is accepted elsewhere: WHN-181 and 185 to 188** (MF). The page `move-subscripts.md` and the part on SSRANGE in `docs/using/directives.md` (en, zh, ja) tell it with the message and the ways out, which a test runs:
   - No receiver can change the part: put the length into an item of WORKING-STORAGE, and write one MOVE with it for each receiver (WHN-186). With the length as it was, the second MOVE could find another one, without a word.
   - A receiver can change the part itself: put the length into such an item, copy the part to an item of WORKING-STORAGE which is long enough, and send that (WHN-187). It is right in the first case too.
@@ -296,7 +299,7 @@ A program without a dependent operand keeps its operations as they are. The list
 | `Filled`, in MOVE, ADD and SUBTRACT CORRESPONDING, STRING, UNSTRING and INSPECT | all five looks go behind the variables of the hidden items, the sender first, before the check of shared storage and the first receiver | how such a look is written |
 | `Turn` | the look stays before the statement, but behind that of a sender which is `Filled` | it goes to its turn |
 
-- So these rows are right in Java with this page: WHN-154 to 159, 162, 169 and 174. **No program which Java translates today is refused for a held operand** (WHN-174).
+- So these rows are right in Java with this page: WHN-154 to 159, 162, 169 and 174. **No program which Java translates today is refused for a held operand** (WHN-174), but those of WHN-173 and WHN-291, whose results were wrong.
 - These are right in Java with the looks of calls.md: WHN-150 to 153, 170, 175, 270 to 274, 276 and 278. WHN-275 and 277 are right with this page alone, WHN-160 and 161 without it. The unit tests of `known` for them come with this page.
 - With WHN-141 the row SSC-030, its test in `string_subscripts.rs`, the line in `docs/using/string-subscripts.md` (en, zh, ja), and in [string-subscripts.md](string-subscripts.md) the refusal and the first known limit change in the same commit.
 - With WHN-177 two pages (en, zh, ja) get the exception from "each step takes what is in the storage at that time": `docs/using/overlapping-operands.md`, under "Go on with the steps in order", and the line on `URR061` in `docs/unspecified-behaviour.md`. It is a MOVE to receivers of several kinds, one of which can change the sender: what is sent is that of the start. The value of the point stays `in-order`.
