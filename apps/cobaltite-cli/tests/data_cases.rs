@@ -408,11 +408,11 @@ fn guide_on_data_descriptions() {
         let made = command(&["java", "-o", "."]);
         all.push(if made.status.success() {
             let files: Vec<String> = fs::read_dir(&folder).unwrap().flatten().filter_map(|e| e.file_name().into_string().ok()).filter(|n| n.ends_with(".java")).collect();
-            let classes = Command::new("javac").args(["-encoding", "UTF-8", "-nowarn", "-d", "."]).args(&files).current_dir(&folder).output().unwrap();
+            let classes = Command::new("javac").args(["-J-XX:-UsePerfData", "-encoding", "UTF-8", "-nowarn", "-d", "."]).args(&files).current_dir(&folder).output().unwrap();
             assert!(classes.status.success(), "{}", shown(&classes));
             let name = source.split("PROGRAM-ID. ").nth(1).unwrap().split('.').next().unwrap();
             let class = files.iter().filter_map(|n| n.strip_suffix(".java")).find(|n| n.eq_ignore_ascii_case(name)).unwrap_or_else(|| panic!("{name}: {files:?}"));
-            Command::new("java").args(["-cp", "."]).arg(class).current_dir(&folder).stdin(Stdio::null()).output().unwrap()
+            Command::new("java").args(["-XX:-UsePerfData", "-cp", "."]).arg(class).current_dir(&folder).stdin(Stdio::null()).output().unwrap()
         } else {
             made
         });
