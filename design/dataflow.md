@@ -48,6 +48,8 @@ Cases: [cases/dataflow.tsv](cases/dataflow.tsv); the item after RETURNING of a C
 - An argument of a stored procedure and a bind `IN OUT` are `Any` with `Use::in_out`: the graph gives `update` and `REACHES`; `check` takes neither a missing value before it nor a missing use after it as a fault (DFL-041 to 046, 332 to 346). So are the host variables of EXECUTE USING in Pro*COBOL, unless every PREPARE of that name in the file has a literal text which only reads (Guide 10.2, 9-22; DFL-233, 470 to 475); for Db2 they are read (DFL-476).
 - ADDRESS OF an item which a CICS command gets (`Use::new_address`) is an address that is not known: `address` is told, and the link from before ends unless the program may go on after a condition (DFL-477 to 482). A CALL or INVOKE which passes it is told without a SET in the file too (DFL-483, 484).
 - One storage passed by reference at two places is told at the CALL or INVOKE as `alias`, for programs of any file: only the caller knows it (DFL-489 to 493). The edges between the parameters are not drawn.
+- `SELF::N` is the item N of the object, not one of the method with the same name (`Resolver::member_of_self`; DFL-524 to 543); the name of a method or a property of the object comes first. What `::` is applied to, its subscripts and its arguments are read, whatever is done with the member; arguments BY REFERENCE or OUTPUT are `Any`.
+- GETTER and SETTER of a property are entered each on its own, as the methods of a class are (`find_divisions` in `flow.rs`; DFL-518, 536 to 538, 542).
 - `check` counts `Any` as use and as value, so it says nothing where the use is not known; the graph gives `any` and no `REACHES`.
 - The expectations are written from the manual, before the output is looked at, and are compared by a test: `apps/cobaltite-cli/tests/graph_cases.rs`. The lines `defect` of `expected.tsv` are what the graph does not have yet; one that holds fails the test, so the table cannot stay behind the code.
 - The edges of a case are compared for the statements and items which its lines name. Others in its program are not looked at; the whole output is pinned by the fixtures in `apps/cobaltite-cli/tests/graph/*/expected.jsonl`.
@@ -66,9 +68,9 @@ Not yet, with the rows (`defect`) which show each:
 - Whether a program is called again by a program of another file, or while it, or a program of the file which it calls, calls one: told as `next-call` where it matters (DFL-379, 385, 399, 401, 485 to 488).
 - Between programs: USE GLOBAL (DFL-289); EXTERNAL storage between source files, told as `external` (DFL-357, 386, 387); a program that is passed a GLOBAL item and uses it by its own name, told as `alias` (DFL-402).
 - Between classes: inherited data, properties and items which are not private are told as `external` (DFL-503 to 505, 512, 513); an item of the object passed to a method which also uses it by its name as `alias` (DFL-507, 508).
-- The statements after GETTER and SETTER of PROPERTY-ID: told as `accessor` (DFL-518). Data by WITH DATA of a class that is not found: told as `inherited-data` (DFL-514, 515).
+- Data by WITH DATA of a class that is not found: told as `inherited-data` (DFL-514, 515).
 - The member after `::` is not looked up in the class of the object: a name that is no item of the object itself is taken as a property which can have statements (DFL-516, 517, 519), so `REACHES` can have too much there, not too little.
-- An item named by `SELF::` has no `USES` (DFL-524); with `T(1)::E(2)` the table T is taken as written too (DFL-525).
+- An item of a class named by the class, `C::N`, has no `USES`, and `check` calls it not defined (DFL-540).
 - Index-names, screens, the Report Writer, OCCURS DEPENDING ON (DFL-002 to 008, 035, 064, 075, 204, 213).
 - Options of CICS whose direction is not known, HANDLE CONDITION (DFL-048 to 062, 101).
 - Places in the storage: writes are ended by item, not by bytes (DFL-009, 010, 012, 013, 065 to 069, 071, 074, 169).

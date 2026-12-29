@@ -537,3 +537,23 @@ fn host_variables_of_a_prepared_statement() {
     // Of Db2 and OpenESQL they are inputs.
     assert_eq!(remarks("'DELETE FROM T WHERE C = ?'", false), unset);
 }
+
+/// [MF] `T(1)::E(2)` is `E(1 2)`, "DATA-NAME-1::DATA-NAME-2" of HRLHLHCLANU045F001: the same is said of both, whatever the
+/// statement does, and nothing of the table T itself.
+#[test]
+fn names_after_a_group_hrlhlhclanu045f001() {
+    let data = "01 G.\n 05 T OCCURS 3.\n  10 E PIC 9 OCCURS 2.\n  10 H PIC 9.\n01 I PIC 9 VALUE 1.";
+    let issues = |procedure: &str| analyzed(data, procedure, Options::default()).programs[0].issues.iter().map(|i| i.text.clone()).collect::<Vec<_>>();
+    let (unused, never) = ("E is given a value, but it is never used", "H is used, but never given a value");
+    for (statement, expected) in [
+        ("MOVE 3 TO #. DISPLAY H(1).", &[unused, never][..]),
+        ("COMPUTE # = 1. DISPLAY H(1).", &[unused, never]),
+        ("COMPUTE # = # + 1.", &[unused]),
+        ("ADD 1 TO #.", &[unused]),
+        ("MOVE 3 TO #. DISPLAY #.", &[]),
+        ("DISPLAY #.", &["E is used, but never given a value"]),
+    ] {
+        assert_eq!(issues(&statement.replace('#', "T(I)::E(2)")), expected, "{statement}");
+        assert_eq!(issues(&statement.replace('#', "E(I 2)")), expected, "{statement}");
+    }
+}

@@ -346,6 +346,7 @@ impl Resolver<'_> {
                     continue;
                 }
                 "managedExpression" if self.high_low(&c, place) => continue,
+                "managedExpression" if self.member_of_self(&c, place) => continue,
                 // [MF] DATA AT pointer, name AT pointer, pointer AS typedef :: name, pointer :: DATA.
                 "pointerDereference" => {
                     self.pointer_dereference(&c, place);
@@ -764,6 +765,62 @@ impl Resolver<'_> {
         for s in names.iter().flat_map(|(_, s)| s).chain(&modifier) {
             self.walk(s, place);
         }
+        true
+    }
+
+    /// [MF] `SELF::N` is the item N of the object, also where the method has an item N of its own
+    /// (`set self::"gpa" to gpa`, GUID-C5989ABA of Enterprise Developer 11.0), and `SELF::G::X` is X in
+    /// its group G. Not so for the name of a method or property of the object, and nothing is said about a
+    /// name which is none of these: it can be a member of a class this one inherits from.
+    fn member_of_self(&mut self, node: &Rc<Tree>, place: Place) -> bool {
+        let parts: Vec<Rc<Tree>> = node.children().into_iter().filter(|c| c.is_node()).collect();
+        let Some((base, members)) = parts.split_first() else { return false };
+        if !base.is_node_named("identifier_format6") || !matches!(name_of(base).as_str(), "SELF" | "SELFCLASS") {
+            return false;
+        }
+        // Up to the first which is certainly a method: with `()`, or with arguments of types.
+        let is_method = |m: &Rc<Tree>| m.has_child("typeArguments") || m.child_named("managedArguments").is_some_and(|a| !a.has_child("managedArgument"));
+        let names: Vec<Rc<Tree>> =
+            members.iter().filter(|m| m.is_node_named("memberAccess")).take_while(|m| !is_method(m)).filter_map(|m| m.child_named("memberName")).collect();
+        let texts: Vec<String> = names.iter().map(|n| name_of(n).trim_matches(['"', '\'']).to_string()).collect();
+        let Some(first) = texts.first() else { return false };
+        let programs = &self.model.programs;
+        let is_member = |id: ProgramId| ["methodDefinition", "propertyDefinition", "iteratorDefinition"].iter().any(|n| programs[id].node.is_node_named(n));
+        let around: Vec<ProgramId> = std::iter::successors(Some(self.id), |&id| programs[id].parent).collect();
+        let has_statements = |(id, p): (ProgramId, &Program)| is_member(id) && p.parent.is_some_and(|up| around.contains(&up)) && p.name.trim().eq_ignore_ascii_case(first);
+        if programs.iter().enumerate().any(has_statements) {
+            return false;
+        }
+        let of_object = |t: &Target| !is_member(t.program) && matches!(t.definition, Definition::Item(_));
+        let found = self.candidates_where(first, &[], &of_object);
+        let (name, node, qualifiers, found) = if found.is_empty() {
+            if !crate::inherited::lacks_data(&self.program().node) {
+                return false;
+            }
+            // It may be in the data which was not found, as for a name without SELF.
+            (first.clone(), names[0].clone(), Vec::new(), found)
+        } else {
+            let has_members = |t: &Target| self.item_of(*t).is_some_and(|i| matches!(programs[t.program].items[i].usage, Usage::ObjectReference | Usage::Pointer));
+            let (last, above) = texts.split_last().expect("there is one");
+            let wanted: Vec<String> = above.iter().rev().cloned().collect();
+            let below = if above.is_empty() || found.iter().any(has_members) { Vec::new() } else { self.candidates_where(last, &wanted, &of_object) };
+            if below.is_empty() {
+                (first.clone(), names[0].clone(), Vec::new(), found)
+            } else {
+                (last.clone(), names[names.len() - 1].clone(), names[..names.len() - 1].iter().rev().cloned().collect::<Vec<_>>(), below)
+            }
+        };
+        let outcome = match found.as_slice() {
+            [] => Outcome::Undefined,
+            [one] => {
+                self.qualifiers(&qualifiers, *one);
+                Outcome::Resolved(*one)
+            }
+            _ => Outcome::Ambiguous(found),
+        };
+        let qualifiers = qualifiers.iter().map(|q| name_of(q)).collect();
+        self.references.push(Reference { name, qualifiers, node, outcome });
+        members.iter().for_each(|m| self.walk(m, place));
         true
     }
 

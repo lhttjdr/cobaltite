@@ -14,10 +14,13 @@
 | Pro\*COBOL：只给宿主变量赋值的 PL/SQL 块，如 `:A := 1` | 没有提示 | 该值从未使用时为 `DAT001` |
 | Pro\*COBOL：`EXECUTE ... USING` 的宿主变量，而预备的文本可能给它赋值：PL/SQL 块、`CALL`、`RETURNING`，或文件中不是字面量的文本 | 别处都不给它赋值时为 `DAT003` | 没有提示 |
 | Micro Focus：`INVOKE` 的 `RETURNING` 之后的项 | 别处都不使用它时为 `DAT001` | 没有提示：方法得到该项及其值 |
+| Micro Focus：带下标的 `T(1)::E(2)` | 表 T 被当作以同样方式使用，`COMPUTE` 之后的 E 则没有提示 | 与 `E(1 2)` 相同：E 和 T 的其他项都可有 `DAT001` 和 `DAT003` |
+| Micro Focus：属性的 `GETTER` 和 `SETTER` 之后的语句 | 没有提示 | 与方法中相同，有 `DAT001` 和 `DAT003` |
+| Micro Focus：`SELF::N` | 别处都不提到 N 时，`lint` 给出 `DAT010`（从未引用） | 没有提示：N 已被引用 |
 | RM/COBOL：`CALL` 的 `GIVING` 之后的项 | 别处都不使用它时为 `DAT001` | 没有提示：程序得到该项及其值 |
 
 - 存储过程的实参（如 `CALL P(:A)` 中的 `:A`）可以被读也可以被写，没有提示。
-- 依据：Pro\*COBOL Programmer's Guide 10.2 的 6-3 至 6-9、6-16 和 9-22；HRLHLHDPF602；RM/COBOL Language Reference 12 的 p. 283。
+- 依据：Pro\*COBOL Programmer's Guide 10.2 的 6-3 至 6-9、6-16 和 9-22；HRLHLHDPF602；HRLHLHCLANU045F001；Enterprise Developer 11.0 的 GUID-DC9A6B61 和 GUID-C5989ABA；RM/COBOL Language Reference 12 的 p. 283。
 
 ## 新的提示：Pro\*COBOL
 
@@ -105,3 +108,51 @@
 ```
 
 旧版：`RESULT is given a value, but it is never used`。`cobaltite check --dialect RM` 对 `result` 没有提示。
+
+## 新的提示：Micro Focus
+
+```cobol
+       identification division.
+       program-id. nat.
+       data division.
+       working-storage section.
+       01 g.
+          05 t occurs 3.
+             10 e pic 9 occurs 2.
+             10 f pic 9.
+       procedure division.
+           move 3 to t(1)::e(2)
+           display f(1)
+           stop run.
+```
+
+| 项 | `cobaltite check --dialect MF` | 旧版 |
+| --- | --- | --- |
+| `f` | `F is used, but never given a value` | 没有提示 |
+| `e` | `E is given a value, but it is never used` | 相同 |
+
+```cobol
+       class-id. acct.
+       working-storage section.
+       01 total  pic 9(4).
+       method-id. add-one.
+       procedure division.
+           move 2 to self::total.
+       end method.
+       property-id. pr binary-long.
+       local-storage section.
+       01 rate   pic 9(4).
+       01 seen   pic 9(4).
+       getter.
+           move 1 to seen
+           display rate.
+       end property.
+       end class.
+```
+
+| 项 | `cobaltite check --dialect MF` | 旧版 |
+| --- | --- | --- |
+| `seen` | `SEEN is given a value, but it is never used` | 没有提示 |
+| `rate` | `RATE is used, but never given a value` | 没有提示 |
+
+`cobaltite lint --dialect MF` 对 `self::total` 所指的 `total` 不给出 `DAT010`；旧版给出 `data item TOTAL is never referenced`。

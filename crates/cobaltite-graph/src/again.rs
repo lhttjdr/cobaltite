@@ -145,7 +145,6 @@ struct Members {
     /// The properties which have statements: the methods with GET PROPERTY or SET PROPERTY (HRLHLHPDFX06) and those of
     /// PROPERTY-ID, whose statements are executed whenever the property is accessed (GUID-DC9A6B61).
     properties: HashSet<String>,
-    items: HashSet<String>,
 }
 
 impl Members {
@@ -160,7 +159,6 @@ impl Members {
         Members {
             data: resolved.chain(dereferenced).collect(),
             properties: programs.iter().filter(is_property).map(|p| p.name.trim().to_uppercase()).collect(),
-            items: programs.iter().flat_map(|p| &p.items).filter_map(|i| Some(i.name.as_deref()?.to_uppercase())).collect(),
         }
     }
 
@@ -180,17 +178,8 @@ impl Members {
         match node.name().unwrap_or_default() {
             "creation" => crate::words(node).first().is_some_and(|w| w.eq_ignore_ascii_case("NEW")),
             "managedExpression" => {
-                let members = node.children_named("memberAccess");
-                // `A(1)::B(2)` with subscripts, whose last name is that of an item.
-                if is_data(&members.last().and_then(|m| m.child_named("memberName"))) {
-                    return false;
-                }
-                let own = ["SELF", "SELFCLASS"];
-                let is_own = |i: usize| i == 0 && node.child_named("identifier_format6").is_some_and(|b| own.contains(&text(&b).as_str()));
-                members.iter().enumerate().any(|(i, m)| {
-                    let Some(name) = m.child_named("memberName") else { return true };
-                    m.has_child("managedArguments") || !(is_own(i) && self.is_item(&text(&name)))
-                })
+                // `A(1)::B(2)` with subscripts and `SELF::N` have the last name resolved to an item.
+                node.children_named("memberAccess").last().is_some_and(|m| !is_data(&m.child_named("memberName")))
             }
             // `OB::Prop` and `Prop OF OB`. A name after `::` which is no property here can be one of the class of OB.
             "qualifiedDataName" => {
@@ -200,11 +189,6 @@ impl Members {
             }
             _ => false,
         }
-    }
-
-    /// Whether a name of the object itself is an item, and no property with statements.
-    fn is_item(&self, name: &str) -> bool {
-        self.items.contains(name) && !self.properties.contains(name)
     }
 }
 

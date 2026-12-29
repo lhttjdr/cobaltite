@@ -558,7 +558,7 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 - レコード内の位置が分からない `DataItem` は `unknown: ["layout"]` を持ち、`offset` と `length` を持たない。
 - レベル 01 または 77 の `DataItem` は、EXTERNAL であるか、EXTERNAL のファイルのレコードであるか、ほかのクラスが使えるクラスやオブジェクトのデータであるとき、`unknown: ["external"]` を持つ：別のソースファイルのプログラムがそれを読み書きでき、`REACHES` にはそれがない（[データフロー](#データフロー)）。
 - `Program` は、1 回の呼び出しが残したものが次の呼び出しの読み取りに届くはずで、次の呼び出しがあるかどうかがソースから分からないとき、`unknown: ["next-call"]` を持つ（[データフロー](#データフロー)）。
-- プロパティ（PROPERTY-ID）の `Program` は、GETTER または SETTER の後に文があるとき、`unknown: ["accessor"]` を持つ：プロパティにアクセスするたびに実行される文であり、グラフにはない。
+- プロパティ（PROPERTY-ID）の `Program` は GETTER と SETTER の後の文を持つ：それぞれに入口があり、プロパティにアクセスするたびにそこから実行される。
 
 ## 古い版が書いたグラフ
 
@@ -581,7 +581,9 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 | Pro*COBOL の `EXECUTE ... USING :A` | `read` | `update`。準備したテキストが読むだけなら `read` |
 | クラスやオブジェクトのデータ | メソッドの間に `REACHES` がない | `REACHES` がある。ほかのクラスが使えるものは `unknown` に `external` |
 | WITH DATA があり、クラス名に数字がある | 受け継いだデータがない、または別のクラスのデータ | 書かれた名前のクラスのデータ。わからないときは `unknown` に `inherited-data` |
-| GETTER または SETTER の後の文 | 何も示さない | `Program` の `unknown` に `accessor` |
+| GETTER または SETTER の後の文 | 欠けている | グラフにあり、それぞれに入口がある |
+| `SELF::N`（オブジェクトの項目） | `USES` なし | N の `USES` と `REACHES` |
+| `T(1)::E(2)`、`SET OB::P TO 5` | T にも E と同じ `USES`、OB は書き込み | E だけ、OB は読み取り |
 | JSON_TABLE の、名前に数字がある列 | 別の表の列への `READS` | ない |
 | 同じ記憶域を 2 か所で渡すこと（`USING A A` など） | 何も示さない | `unknown` に `alias` |
 | 項目にアドレスを与える EXEC CICS（`GETMAIN SET(ADDRESS OF LK)` など） | 何も示さない | `unknown` に `address` |

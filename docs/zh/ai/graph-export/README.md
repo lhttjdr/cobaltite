@@ -558,7 +558,7 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 - 在记录里的位置算不出的 `DataItem` 带 `unknown: ["layout"]`，没有 `offset` 和 `length`。
 - 层号 01 或 77 的 `DataItem` 是 EXTERNAL、是带 EXTERNAL 的文件的记录，或是其他类可以使用的类或对象的数据时，带 `unknown: ["external"]`：其他源文件的程序可以读写它，`REACHES` 中没有这一点（[数据流](#数据流)）。
 - `Program` 的一次调用留下的内容会到达下一次调用中的读，而源程序没有表明是否有下一次时，带 `unknown: ["next-call"]`（[数据流](#数据流)）。
-- 属性（PROPERTY-ID）的 GETTER 或 SETTER 之后有语句时，它的 `Program` 带 `unknown: ["accessor"]`：每次访问该属性都会执行这些语句，而图中没有它们。
+- 属性（PROPERTY-ID）的 `Program` 含有 GETTER 和 SETTER 之后的语句：两者各有自己的入口，每次访问该属性时进入。
 
 ## 旧版本写出的图
 
@@ -581,7 +581,9 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 | Pro*COBOL 的 `EXECUTE ... USING :A` | `read` | `update`，除非预备的文本只读它 |
 | 类或对象的数据 | 方法之间没有 `REACHES` | 有 `REACHES`；其他类可以使用的数据，`unknown` 中有 `external` |
 | WITH DATA，且类名中有数字 | 缺少继承的数据，或是另一个类的数据 | 所写名字的类的数据；得不到时 `unknown` 中有 `inherited-data` |
-| GETTER 或 SETTER 之后的语句 | 没有任何说明 | `Program` 的 `unknown` 中有 `accessor` |
+| GETTER 或 SETTER 之后的语句 | 缺失 | 在图中，各有一个入口 |
+| `SELF::N`，即对象的项 | 没有 `USES` | 有 N 的 `USES` 和 `REACHES` |
+| `T(1)::E(2)`、`SET OB::P TO 5` | T 有与 E 相同的 `USES`；OB 为写入 | 只有 E；OB 为读取 |
 | JSON_TABLE 中名字带数字的列 | 对另一个表的列的 `READS` | 没有 |
 | 在两处传递同一存储，如 `USING A A` | 不说明 | `unknown` 中有 `alias` |
 | 给某项地址的 EXEC CICS，如 `GETMAIN SET(ADDRESS OF LK)` | 不说明 | `unknown` 中有 `address` |

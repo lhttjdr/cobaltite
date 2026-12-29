@@ -365,12 +365,15 @@ fn build(p: &Program, whenevers: Option<&HashMap<*const Tree, Vec<crate::pro_cob
     b.flow
 }
 
-/// A program has one; a class has one for each of its methods.
+/// A program has one; a class has one for each of its methods. [MF] The statements after GETTER and
+/// SETTER of a property have no division around them; each accessor is entered on its own
+/// (GUID-DC9A6B61, and GUID-3148BD21 for an indexer).
 fn find_divisions(node: &Rc<Tree>, out: &mut Vec<Rc<Tree>>) {
     for c in node.children() {
         match c.name().unwrap_or_default() {
             _ if is_unit(&c) => {}
             "procedureDivision" => out.push(c.clone()),
+            "accessor" if !c.has_child("procedureDivision") => out.push(c.clone()),
             _ => find_divisions(&c, out),
         }
     }

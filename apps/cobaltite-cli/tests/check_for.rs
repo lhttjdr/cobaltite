@@ -476,11 +476,15 @@ fn unused_values_as_the_guide_tells() {
     let docs = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs");
     let pages = ["", "zh/", "ja/"].map(|l| std::fs::read_to_string(docs.join(l).join("using/unused-values.md")).unwrap().replace("\r\n", "\n"));
     let programs = pages.each_ref().map(|p| p.split("```cobol\n").skip(1).map(|b| b.split_once("```").unwrap().0.to_string()).collect::<Vec<_>>());
-    assert!(programs[0].len() == 4 && programs.iter().all(|p| *p == programs[0]));
+    assert!(programs[0].len() == 6 && programs.iter().all(|p| *p == programs[0]));
     let work = std::env::temp_dir().join(format!("cobaltite-unused-values-{}", std::process::id()));
     std::fs::create_dir_all(&work).unwrap();
     let new = ["AMOUNT is used, but never given a value", "RESULT is given a value, but it is never used"];
-    let of: [(&str, &[&str]); 4] = [("--dialect MF --sql oracle", &new), ("--dialect MF --sql oracle", &[]), ("--dialect MF", &[]), ("--dialect RM", &[])];
+    // `T(1)::E(2)` (HRLHLHCLANU045F001), and the statements after GETTER (GUID-DC9A6B61).
+    let of_group = ["F is used, but never given a value", "E is given a value, but it is never used"];
+    let of_getter = ["SEEN is given a value, but it is never used", "RATE is used, but never given a value"];
+    let of: [(&str, &[&str]); 6] =
+        [("--dialect MF --sql oracle", &new), ("--dialect MF --sql oracle", &[]), ("--dialect MF", &[]), ("--dialect RM", &[]), ("--dialect MF", &of_group), ("--dialect MF", &of_getter)];
     for (i, (options, expected)) in of.into_iter().enumerate() {
         let file = work.join(format!("p{i}.cbl"));
         std::fs::write(&file, &programs[0][i]).unwrap();
@@ -491,6 +495,8 @@ fn unused_values_as_the_guide_tells() {
             let text = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
             let found: Vec<&str> = text.lines().filter(|l| l.contains("[DAT001]") || l.contains("[DAT003]")).collect();
             assert!(found.len() == expected.len() && expected.iter().all(|e| found.iter().any(|l| l.contains(e))), "{command} {options}: {text}");
+            // `SELF::TOTAL` names the item (GUID-C5989ABA).
+            assert!(!text.contains("TOTAL"), "{command} {options}: {text}");
         }
     }
     std::fs::remove_dir_all(&work).unwrap();

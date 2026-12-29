@@ -271,7 +271,9 @@ impl<'a> Finder<'a> {
         if let Some(&outcome) = self.references.get(&Rc::as_ptr(c)) {
             // Qualifiers only say which item is meant; unless it is an
             // object, of which the property is used.
-            if !node.is_node_named("qualifier") || self.is_object(outcome) {
+            let only_qualifies = node.is_node_named("qualifier")
+                || member_after(c).is_some_and(|m| matches!(self.references.get(&Rc::as_ptr(&m)), Some(Outcome::Resolved(_) | Outcome::Ambiguous(_))));
+            if !only_qualifies || self.is_object(outcome) {
                 self.reference(c, outcome, place);
             }
             return;
@@ -825,12 +827,41 @@ pub(crate) const VALUES: [&str; 10] = [
     "concatenation",
 ];
 
+/// [MF] For a name before the last `::` of a `managedExpression`, not in the subscripts or arguments of
+/// one: the last name, as E for T in `T(1)::E(2)` (HRLHLHCLANU045F001).
+fn member_after(name: &Rc<Tree>) -> Option<Rc<Tree>> {
+    let mut at = name.parent()?;
+    while !at.is_node_named("managedExpression") {
+        if ["statement", "subscript", "referenceModifier", "index", "managedArguments"].iter().any(|n| at.is_node_named(n)) {
+            return None;
+        }
+        at = at.parent()?;
+    }
+    at.children_named("memberAccess").last()?.child_named("memberName").filter(|last| !Rc::ptr_eq(last, name))
+}
+
 /// How the statement it is in uses a name.
 pub(crate) fn access(node: &Rc<Tree>) -> Access {
     use Access::*;
     let path = path(node);
     let names: Vec<&str> = path.iter().map(|n| n.name().unwrap_or_default()).collect();
     let within = |wanted: &[&str]| names.iter().any(|n| wanted.contains(n));
+    // [MF] What `::` is applied to is only read, whatever is done with the member: the reference OB in
+    // `SET OB::P TO 5` (GUID-DC9A6B61) and in `P OF OB`.
+    if names.iter().rev().nth(1) == Some(&"qualifier") || member_after(node).is_some() {
+        return Read;
+    }
+    // [MF] So are the subscripts and the arguments after it, but for those BY REFERENCE or OUTPUT.
+    if let Some(i) = names.iter().rposition(|n| matches!(*n, "managedArguments" | "index")) {
+        let after = &names[i + 1..];
+        let words = path.get(i + 1).filter(|a| a.is_node_named("managedArgument")).map(|a| a.child_tokens()).unwrap_or_default();
+        let is_passed = words.iter().any(|t| t.text().eq_ignore_ascii_case("REFERENCE") || t.text().eq_ignore_ascii_case("OUTPUT"));
+        let has = |wanted: &[&str]| after.iter().any(|n| wanted.contains(n));
+        if has(&["lengthOf", "byteLengthOf"]) && measures(node) {
+            return Length;
+        }
+        return if has(&["addressOf", "pointedAt"]) || is_passed && !has(&VALUES) { Any } else { Read };
+    }
     if measures(node) {
         return Length;
     }
@@ -878,7 +909,7 @@ pub(crate) fn access(node: &Rc<Tree>) -> Access {
             "to" | "from" | "by" | "into" if !s.has_child("giving") => Update,
             _ => Read,
         },
-        ("computeStatement", "qualifiedDataName") => Write,
+        ("computeStatement", "qualifiedDataName" | "managedExpression") => Write,
         ("acceptStatement", "acceptFromOther") if second != "identifier_format2" => Read,
         ("acceptStatement", "acceptScreenFormat") if second != "identifier" => Read,
         ("acceptStatement", "acceptScreenFormat") if says(&path[1], "UPDATE") => ReadWrite,

@@ -885,8 +885,8 @@ What the analysis cannot know is said so, never guessed.
   other source files can write and read it, and `REACHES` does not have that ([Data flow](#data-flow)).
 - A `Program` has `unknown: ["next-call"]` if what one call of it leaves would reach a read in the next one, and the source does not
   tell whether there is a next one ([Data flow](#data-flow)).
-- The `Program` of a property (PROPERTY-ID) has `unknown: ["accessor"]` if there are statements after its GETTER or SETTER: they
-  are executed whenever the property is accessed, and are not in the graph.
+- The `Program` of a property (PROPERTY-ID) has the statements after GETTER and SETTER: each of the two is entered on its own,
+  whenever the property is accessed.
 - A called program that is in no unit is a `Program` with `found: false`, unless it is a routine of
   the run-time system (`Routine`).
 - A program whose analysis failed has `analysed: false` and the reason in the manifest. Its vertices
@@ -914,7 +914,9 @@ What the analysis cannot know is said so, never guessed.
 | `EXECUTE ... USING :A` of Pro*COBOL | `read` | `update`, unless the prepared text only reads it |
 | data of a class or an object | no `REACHES` from one method to another | `REACHES`; `external` in `unknown` of what other classes can use |
 | WITH DATA with a digit in the name of a class | the inherited data missing, or that of another class | the data of the class named; `inherited-data` in `unknown` where it is not known |
-| statements after GETTER or SETTER | nothing told | `accessor` in `unknown` of the `Program` |
+| statements after GETTER or SETTER | missing | in the graph, with an entry for each |
+| `SELF::N`, an item of the object | no `USES` | `USES` and `REACHES` of N |
+| `T(1)::E(2)`, `SET OB::P TO 5` | `USES` of T as of E; OB written | only E; OB read |
 | a column of JSON_TABLE with a digit in its name | `READS` of a column of another table | none |
 | one storage passed at two places, as `USING A A` | nothing told | `alias` in `unknown` |
 | an EXEC CICS which gives an item an address, as `GETMAIN SET(ADDRESS OF LK)` | nothing told | `address` in `unknown` |

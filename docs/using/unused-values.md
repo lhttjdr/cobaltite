@@ -14,10 +14,13 @@ Related: [lint](lint.md) · [the graph](../ai/graph-export/README.md#a-graph-wri
 | Pro\*COBOL: a block of PL/SQL which only gives a host variable a value, as `:A := 1` | nothing | `DAT001` if the value is never used |
 | Pro\*COBOL: a host variable of `EXECUTE ... USING`, if the prepared text can give it a value: a block of PL/SQL, `CALL`, `RETURNING`, or a text which is not a literal in the file | `DAT003` if nothing else gave it a value | nothing |
 | Micro Focus: the item after `RETURNING` of `INVOKE` | `DAT001` if nothing else used it | nothing: the method gets the item, with its value |
+| Micro Focus: `T(1)::E(2)`, with subscripts | the table T was taken as used in the same way, and after `COMPUTE` nothing was said about E | as for `E(1 2)`: `DAT001` and `DAT003` for E and for the other items of T |
+| Micro Focus: the statements after `GETTER` and `SETTER` of a property | nothing | `DAT001` and `DAT003`, as in a method |
+| Micro Focus: `SELF::N` | `lint` said `DAT010` (never referenced) for N if nothing else named it | nothing: N is referenced |
 | RM/COBOL: the item after `GIVING` of `CALL` | `DAT001` if nothing else used it | nothing: the program gets the item, with its value |
 
 - An argument of a stored procedure, as `:A` in `CALL P(:A)`, can be read and written: it has no remark.
-- The pages: Pro\*COBOL Programmer's Guide 10.2, 6-3 to 6-9, 6-16 and 9-22; HRLHLHDPF602; RM/COBOL Language Reference 12, p. 283.
+- The pages: Pro\*COBOL Programmer's Guide 10.2, 6-3 to 6-9, 6-16 and 9-22; HRLHLHDPF602; HRLHLHCLANU045F001; GUID-DC9A6B61 and GUID-C5989ABA of Enterprise Developer 11.0; RM/COBOL Language Reference 12, p. 283.
 
 ## New remarks: Pro\*COBOL
 
@@ -105,3 +108,51 @@ Older versions: `RESULT is given a value, but it is never used`. `cobaltite chec
 ```
 
 Older versions: `RESULT is given a value, but it is never used`. `cobaltite check --dialect RM` has no remark for `result`.
+
+## New remarks: Micro Focus
+
+```cobol
+       identification division.
+       program-id. nat.
+       data division.
+       working-storage section.
+       01 g.
+          05 t occurs 3.
+             10 e pic 9 occurs 2.
+             10 f pic 9.
+       procedure division.
+           move 3 to t(1)::e(2)
+           display f(1)
+           stop run.
+```
+
+| Item | `cobaltite check --dialect MF` | Older versions |
+| --- | --- | --- |
+| `f` | `F is used, but never given a value` | nothing |
+| `e` | `E is given a value, but it is never used` | the same |
+
+```cobol
+       class-id. acct.
+       working-storage section.
+       01 total  pic 9(4).
+       method-id. add-one.
+       procedure division.
+           move 2 to self::total.
+       end method.
+       property-id. pr binary-long.
+       local-storage section.
+       01 rate   pic 9(4).
+       01 seen   pic 9(4).
+       getter.
+           move 1 to seen
+           display rate.
+       end property.
+       end class.
+```
+
+| Item | `cobaltite check --dialect MF` | Older versions |
+| --- | --- | --- |
+| `seen` | `SEEN is given a value, but it is never used` | nothing |
+| `rate` | `RATE is used, but never given a value` | nothing |
+
+`cobaltite lint --dialect MF` does not say `DAT010` for `total`, which `self::total` names; older versions said `data item TOTAL is never referenced`.
