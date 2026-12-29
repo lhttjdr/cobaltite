@@ -5,7 +5,7 @@
 use cobaltite_ir::{Argument, Expression, Operand, Passing, Returning};
 use cobaltite_rules::libraries::{leads, shown, Does, Executed, Usage};
 use cobaltite_rules::unspecified::{registry, Decision};
-use cobaltite_runtime::library::{place, ABOVE_127, BEYOND_ITEM, OVERLAP};
+use cobaltite_runtime::library::{in_character, place, OVERLAP};
 use cobaltite_runtime::Kind;
 use cobaltite_semantics::ItemId;
 
@@ -67,9 +67,10 @@ impl<'a> Translator<'a> {
         let first = &areas[0];
         let line = match e.does {
             Does::Upper | Does::Lower => {
-                let (beyond, above) = (self.point_of_library(e, "UCA043", BEYOND_ITEM), self.point_of_library(e, "UCA042", ABOVE_127));
-                let leads = quoted(&leads(self.ir.source_encoding.as_deref()));
-                format!("CobolLibrary.inCase({name}, {page}, {}, {first}, {length}, {leads}, {beyond}, {above});", e.does == Does::Upper)
+                let leads = leads(self.ir.source_encoding.as_deref());
+                let inside = self.point_of_library(e, "UCA042", in_character(leads.is_some()));
+                let leads = leads.map_or("null".to_string(), |l| quoted(&l));
+                format!("CobolLibrary.inCase({name}, {page}, {}, {first}, {length}, {leads}, {inside});", e.does == Does::Upper)
             }
             Does::Not => format!("CobolLibrary.not({name}, {page}, {first}, {length});"),
             does => {

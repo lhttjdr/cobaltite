@@ -56,8 +56,7 @@ The length is `X(4) COMP-5`, in programs with addresses of 8 bytes also `X(8) CO
 | before the run | a call convention other than 0 and 1024, and with 1024 the point `UCA021` | MLT-051, MLT-068 |
 | at the CALL, at every level | a length which is negative, or goes over the end of the storage | MLT-021, 039, 061 |
 | at the CALL, Java only | a length over the end of a parameter, an argument with `OCCURS DEPENDING ON` (before the run where the length is a literal), a name in an item | MLT-048, 069, 072, 073 |
-| at the CALL, the point `UCA042` | a byte above 127 within the length of a text routine. `unguaranteed`: the byte, and a character of two bytes, stays | MLT-007, 035 to 037 |
-| at the CALL, the point `UCA043` | the length of a text routine goes over the end of the item, within its storage. `unguaranteed`: the bytes behind it are used | MLT-009 |
+| at the CALL, the point `UCA042` | a character of two bytes (Shift_JIS, GBK, Big5) whose second byte is a letter that the text routine would change. Without an encoding, or with UTF-8: such a letter behind any byte above 127, if the bytes are not UTF-8. `unguaranteed`: the character, or the letter, stays | MLT-035, 077 |
 | at the CALL, the point `UCA044` | two arguments overlap without being the same storage. `unguaranteed`: byte by byte from the left | MLT-024, 070, 071 |
 
 ## Known limits

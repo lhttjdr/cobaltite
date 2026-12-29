@@ -33,22 +33,20 @@ pub fn execute(
     at: &[At],
     length: Option<i128>,
     read: &dyn Fn(usize, usize) -> Result<Vec<u8>, String>,
-    leads: &dyn Fn() -> Vec<u8>,
+    leads: &dyn Fn() -> Option<Vec<u8>>,
     policy: &Policy,
 ) -> Result<Changed, String> {
     let sizes = checked_sizes(e, at, length)?;
     let decide = |code: &str, what: &str| registry().decide(code, policy).noted().map(|_| ()).map_err(|r| r.with(&place(e, what)));
     if e.does.is_text() {
-        if sizes[0] > at[0].size {
-            decide("UCA043", BEYOND_ITEM)?;
-        }
+        // "No size checking is done": a length over the end of the item changes the bytes behind it (BKPPPPLIBRS092).
         let bytes = read(0, sizes[0])?;
-        let is_plain = bytes.is_ascii();
-        if !is_plain {
-            decide("UCA042", ABOVE_127)?;
+        let leads = if bytes.is_ascii() { Some(Vec::new()) } else { leads() };
+        let (bytes, has_kept) = in_case(bytes, e.does == Does::Upper, leads.as_deref());
+        if has_kept {
+            decide("UCA042", in_character(leads.is_some()))?;
         }
-        let leads = if is_plain { Vec::new() } else { leads() };
-        return Ok(Changed { which: 0, bytes: in_case(bytes, e.does == Does::Upper, &leads) });
+        return Ok(Changed { which: 0, bytes });
     }
     if e.does == Does::Not {
         return Ok(Changed { which: 0, bytes: read(0, sizes[0])?.into_iter().map(|b| !b).collect() });
@@ -82,8 +80,12 @@ pub fn execute(
 }
 
 /// What a refusal says after the name of the routine; the points of the registry have the same texts in Java.
-pub const BEYOND_ITEM: &str = "with a length which goes over the end of the item";
-pub const ABOVE_127: &str = "with a byte above 127 within the length";
+pub fn in_character(is_encoding_told: bool) -> &'static str {
+    match is_encoding_told {
+        true => "with a character of two bytes whose second byte is a letter of ASCII",
+        false => "with a letter behind a byte above 127, in bytes which are not UTF-8: it can be the second byte of a character, as of Shift_JIS, and --encoding tells it",
+    }
+}
 pub const OVERLAP: &str = "with two arguments which overlap without being the same storage";
 
 /// The place of a refusal.
@@ -106,7 +108,7 @@ fn checked_sizes(e: &Executed, at: &[At], length: Option<i128>) -> Result<Vec<us
                 return Err(format!("not supported: {}", e.shorter(p)));
             }
             if n > a.room as i128 {
-                return Err(place(e, &format!("with the length {n}, more than the {} bytes from the start of {} to the end of the storage which it is in, and no page tells what is there", a.room, p.name)));
+                return Err(place(e, &format!("with the length {n}, more than the {} bytes from the start of {} to the end of the storage which it is in, and what is behind that storage is not used yet", a.room, p.name)));
             }
             Ok(n as usize)
         })
@@ -117,19 +119,38 @@ fn range(at: &At, size: usize) -> Range<usize> {
     at.start..at.start + size
 }
 
-/// Only the letters of ASCII change; a byte above 127 stays, and so does the one after it if it begins a character of two.
-fn in_case(mut bytes: Vec<u8>, is_upper: bool, leads: &[u8]) -> Vec<u8> {
-    let mut i = 0;
+/// Only the letters of ASCII change, not a byte above 127 (BKPPPPLIBRS092). The second byte of a character of two stays too, and
+/// it is told whether there was one which would have changed as a letter. Without `leads` nothing tells which bytes begin one: in
+/// bytes which are not UTF-8 each letter behind a byte above 127 can be a second byte.
+fn in_case(mut bytes: Vec<u8>, is_upper: bool, leads: Option<&[u8]>) -> (Vec<u8>, bool) {
+    let changed = |b: u8| if is_upper { b.to_ascii_uppercase() } else { b.to_ascii_lowercase() };
+    let (mut i, mut has_kept) = (0, false);
+    let Some(leads) = leads else {
+        // The length can end within a character of UTF-8.
+        let is_utf8 = std::str::from_utf8(&bytes).map_or_else(|e| e.error_len().is_none(), |_| true);
+        let mut before = 0;
+        for b in &mut bytes {
+            let new = changed(*b);
+            if new != *b && !is_utf8 && before > 127 {
+                has_kept = true;
+            } else {
+                *b = new;
+            }
+            before = *b;
+        }
+        return (bytes, has_kept);
+    };
     while i < bytes.len() {
         let b = bytes[i];
         if leads.contains(&b) {
+            has_kept |= bytes.get(i + 1).is_some_and(|&second| changed(second) != second);
             i += 2;
             continue;
         }
-        bytes[i] = if is_upper { b.to_ascii_uppercase() } else { b.to_ascii_lowercase() };
+        bytes[i] = changed(b);
         i += 1;
     }
-    bytes
+    (bytes, has_kept)
 }
 
 /// The truth tables of the pages: the target for the bits 00, 01, 10 and 11 of source and target.
@@ -154,7 +175,7 @@ mod tests {
         let e = executed(Some(Library::MicroFocus), name).unwrap();
         let at: Vec<At> = at.iter().map(|&(start, size)| At { start, size, room: memory.len() - start }).collect();
         let read = |which: usize, n: usize| Ok::<Vec<u8>, String>(memory[at[which].start..at[which].start + n].to_vec());
-        let changed = execute(e, &at, length, &read, &|| vec![0x83], policy)?;
+        let changed = execute(e, &at, length, &read, &|| Some(vec![0x83]), policy)?;
         let mut out = memory.to_vec();
         let start = at[changed.which].start;
         out[start..start + changed.bytes.len()].copy_from_slice(&changed.bytes);
@@ -185,18 +206,32 @@ mod tests {
         assert_eq!(call("X\"F5\"", &byte, &[(0, 1), (1, 8)], None, &strict()), Ok(vec![0xB3, 1, 0, 1, 1, 0, 0, 1, 1]));
     }
 
-    /// HRCLRHCALL53: only the bytes of the length change; the rest is refused or accepted by the points.
+    /// HRCLRHCALL53, BKPPPPLIBRS092: only the letters of ASCII within the length change, over the end of the item too.
     #[test]
     fn letters() {
         assert_eq!(call("CBL_TOUPPER", b"ab1d", &[(0, 4)], Some(3), &strict()), Ok(b"AB1d".to_vec()));
         assert_eq!(call("CBL_TOLOWER", b"AB", &[(0, 2)], Some(0), &strict()), Ok(b"AB".to_vec()));
         assert_eq!(call("CBL_TOUPPER", b"a\xE9", &[(0, 2)], Some(1), &strict()), Ok(b"A\xE9".to_vec()));
-        assert!(call("CBL_TOUPPER", b"a\xE9", &[(0, 2)], Some(2), &strict()).unwrap_err().contains("UCA042"));
-        assert!(call("CBL_TOUPPER", b"abc", &[(0, 2)], Some(3), &strict()).unwrap_err().contains("UCA043"));
-        for n in [-1, 4] {
-            assert!(call("CBL_TOUPPER", b"abc", &[(0, 3)], Some(n), &strict()).unwrap_err().contains("no page tells"), "{n}");
+        assert_eq!(call("CBL_TOUPPER", b"a\xE9b", &[(0, 3)], Some(3), &strict()), Ok(b"A\xE9B".to_vec()));
+        assert_eq!(call("CBL_TOUPPER", b"abcd", &[(0, 2)], Some(3), &strict()), Ok(b"ABCd".to_vec()));
+        for (n, why) in [(-1, "no page tells"), (4, "is not used yet")] {
+            assert!(call("CBL_TOUPPER", b"abc", &[(0, 3)], Some(n), &strict()).unwrap_err().contains(why), "{n}");
         }
-        assert_eq!(in_case(b"a\x83ab\xB1c".to_vec(), true, &[0x83]), b"A\x83aB\xB1C");
+        assert_eq!(in_case(b"a\x83ab\xB1c".to_vec(), true, Some(&[0x83])), (b"A\x83aB\xB1C".to_vec(), true));
+        // A second byte which is no letter, or one which stays anyway, and a first byte at the end.
+        for kept in [&b"\x83\x83a"[..], b"\x83Aa", b"a\x83"] {
+            assert!(!in_case(kept.to_vec(), true, Some(&[0x83])).1, "{kept:?}");
+        }
+        // No encoding: X"8341", and half-width katakana before X"8361"; UTF-8, also one which the length cuts, has no such letter.
+        for (bytes, is_upper, new, has_kept) in [
+            (&b"\x83AA"[..], false, &b"\x83Aa"[..], true),
+            (b"\xB1\x83aa", true, b"\xB1\x83aA", true),
+            (b"\x83Aa", true, b"\x83AA", false),
+            (b"\xC3\xA9a", true, b"\xC3\xA9A", false),
+            (b"\xC3\xA9a\xC3", true, b"\xC3\xA9A\xC3", false),
+        ] {
+            assert_eq!(in_case(bytes.to_vec(), is_upper, None), (new.to_vec(), has_kept), "{bytes:02X?}");
+        }
     }
 
     /// HRCLRHCALL1E: overlapping storage is a point; the same storage is not.

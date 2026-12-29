@@ -715,7 +715,7 @@ Micro Focus のすべてのバージョンで、レベル 77 の基本項目の 
 
 | ルーチン | ページ（Enterprise Developer 7.0） | `run`、コンパイル | Java | `check`、グラフ |
 | --- | --- | --- | --- | --- |
-| `CBL_TOUPPER`、`CBL_TOLOWER` | HRCLRHCALL53、HRCLRHCALL52 | ◐ どのページも述べない 127 より大きいバイト（`UCA042`）と、`CHARSET"EBCDIC"`（HRCLRHCALL13）を除く | ◐ リテラルで | ✔ |
+| `CBL_TOUPPER`、`CBL_TOLOWER` | HRCLRHCALL53、HRCLRHCALL52、BKPPPPLIBRS092 | ◐ どのページも述べない、2 バイト目が英字である 2 バイト文字（`UCA042`）と、`CHARSET"EBCDIC"`（HRCLRHCALL13）を除く | ◐ リテラルで | ✔ |
 | `CBL_AND`、`CBL_OR`、`CBL_XOR`、`CBL_EQ`、`CBL_IMP`、`CBL_NOT` | HRCLRHCALL0E、HRCLRHCALL1E、HRCLRHCALL3I、HRCLRHCALL5H、HRCLRHCALL1T、HRCLRHCALL2Q、HRCLRHCALL3F | ✔ | ◐ リテラルで | ✔ |
 | `X"F4"`、`X"F5"` | HRCLRHCALL74、HRCLRHCALL75 | ✔ | ◐ リテラルで | ✔ |
 

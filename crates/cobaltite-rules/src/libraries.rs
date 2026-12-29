@@ -208,11 +208,12 @@ pub fn executed(library: Option<Library>, name: &str) -> Option<&'static Execute
 
 /// The bytes above 127 which begin a character of two bytes whose second one can be a letter of ASCII, in the encoding of
 /// the source: X"83" of Shift_JIS, as "ア" is X"8341". CBL_TOUPPER and CBL_TOLOWER leave both bytes as they are where a level
-/// accepts such a character (UCA042).
-pub fn leads(encoding: Option<&str>) -> Vec<u8> {
+/// accepts such a letter (UCA042). None where the encoding is UTF-8 or not told: data can have characters of two bytes all the same.
+pub fn leads(encoding: Option<&str>) -> Option<Vec<u8>> {
+    let encoding = Some(encoding?);
     let is_one = |first: u8, second: u8| cobaltite_core::util::decode_strict_with(&[first, second], encoding).is_ok_and(|t| t.chars().count() == 1);
     let letters = || (b'A'..=b'Z').chain(b'a'..=b'z');
-    (0x80..=0xFF).filter(|&first| letters().any(|second| is_one(first, second))).collect()
+    Some((0x80..=0xFF).filter(|&first| letters().any(|second| is_one(first, second))).collect())
 }
 
 /// All which Cobaltite executes.
@@ -456,9 +457,9 @@ mod tests {
     /// "ア" X"8341" and "表" X"955C" of Shift_JIS; in UTF-8 and Latin-1 no letter of ASCII is part of another character.
     #[test]
     fn first_bytes_of_characters_of_two() {
-        let sjis = leads(Some("Shift_JIS"));
+        let sjis = leads(Some("Shift_JIS")).unwrap();
         assert!(sjis.contains(&0x83) && sjis.contains(&0x95) && !sjis.contains(&0xB1), "{sjis:02X?}");
-        assert!(leads(Some("GBK")).contains(&0x81) && leads(None).is_empty() && leads(Some("ISO-8859-1")).is_empty());
+        assert!(leads(Some("GBK")).unwrap().contains(&0x81) && leads(None).is_none() && leads(Some("ISO-8859-1")) == Some(Vec::new()));
     }
 
     /// HRCLRHCALL1E, HRCLRHCALL53 and HRCLRHCALL74: number, passing and length of the parameters.

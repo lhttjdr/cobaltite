@@ -50,10 +50,10 @@ fn fall_through() {
     let mainline = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\nMAIN.\n    PERFORM P1.\nP1.\n    DISPLAY 'P1'.\nP2.\n    DISPLAY 'P2'.\n    EXIT.\n";
     assert_eq!(ours(mainline), [(6, Severity::Info)]);
     // The end of the procedure of XML PARSE goes back for the next event, not on to P2 (Enterprise COBOL 6.4 Language Reference
-    // SC27-8713-03, pp. 491, 493); a range of XML PARSE falls through as that of PERFORM does.
+    // SC27-8713-03, pp. 491, 493); what goes on inside a range of XML PARSE is asked for, as in that of PERFORM.
     let xml = |procedure: &str| ours(&range.replace("PROCEDURE DIVISION.", "DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X PIC X(9) VALUE '<a/>'.\nPROCEDURE DIVISION.").replace("PERFORM P1 THRU P2", &format!("XML PARSE X PROCESSING PROCEDURE {procedure}")));
     assert_eq!(xml("P1"), []);
-    assert_eq!(xml("P1 THRU P2"), [(10, Severity::Info)]);
+    assert_eq!(xml("P1 THRU P2"), []);
     assert_eq!(lint_with(range, &[(FALL_THROUGH, "off")]).into_iter().filter(|f| f.1 == FALL_THROUGH).count(), 0);
     // FML-106: the last paragraph has no next one.
     let last = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\nMAIN.\n    PERFORM P1.\nP1.\n    DISPLAY 'P1'.\n";

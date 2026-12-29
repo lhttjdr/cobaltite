@@ -208,37 +208,28 @@ value = "moved"
 why = "the status is what a MOVE of the item to a COMP-5 item gives, as the page words it for an item of the right usage"
 
 [UCA042]
-name = "unspecified.calls.case-of-byte-above-127-mf"
+name = "unspecified.calls.case-inside-double-byte-character-mf"
 class = "unknown"
 scope = "MF"
-what = "CBL_TOUPPER or CBL_TOLOWER with a byte above 127 within the length"
-searched = "docs/evidence/micro-focus.md#mf-library-text-logic: the pages of both change the case of a string and tell of no character above 127, nor of one of two bytes (HRCLRHCALL53, HRCLRHCALL52); PC_WIN_SET_CHARSET chooses ANSI or OEM for them on Windows only (HRCLRHCALL7P)"
+what = "CBL_TOUPPER or CBL_TOLOWER over a character of two bytes whose second byte is a letter of ASCII which the routine changes, as of Shift_JIS"
+searched = "docs/evidence/micro-focus.md#mf-library-text-logic: C$TOUPPER, which calls CBL_TOUPPER, translates only characters with a value up to 128 (BKPPPPLIBRS092); it speaks of characters of one byte, and the pages of the routines tell of none of two (HRCLRHCALL53, HRCLRHCALL52)"
 values = ["kept"]
 
 [UCA042.unguaranteed]
 value = "kept"
-why = "the byte stays as it is, and so does a character of two bytes; only the letters of ASCII change"
-
-[UCA043]
-name = "unspecified.calls.case-length-over-item-mf"
-class = "unknown"
-scope = "MF"
-what = "CBL_TOUPPER or CBL_TOLOWER with a length which goes over the end of the item, within the storage which it is in"
-searched = "docs/evidence/micro-focus.md#mf-library-text-logic: the length is the number of bytes of the string to change (HRCLRHCALL53, HRCLRHCALL52); only the page of the logic routines tells that the bytes following the item are used (HRCLRHCALL0E)"
-values = ["following-bytes"]
-
-[UCA043.unguaranteed]
-value = "following-bytes"
-why = "the bytes following the item are changed too, as the logic routines use them"
+why = "the character of two bytes stays as it is; the letters of one byte change"
 
 [UCA044]
 name = "unspecified.calls.overlapping-arguments-of-routine-mf"
 class = "unknown"
 scope = "MF"
 what = "two arguments of a logic routine, X\"F4\" or X\"F5\" which overlap without being the same storage"
-searched = "docs/evidence/micro-focus.md#mf-library-text-logic: the operation starts at the left-hand end of both and goes on for the bytes of the length (HRCLRHCALL0E); no page tells what a byte is which the routine changed before it reads it"
+searched = "docs/evidence/micro-focus.md#mf-library-text-logic: the operation starts at the left-hand end of both and goes on for the bytes of the length (HRCLRHCALL0E); the pages of X\"F4\" and X\"F5\" tell the order of the bits only (HRCLRHCALL74, HRCLRHCALL75); no page tells what a byte is which the routine changed before it reads it"
 values = ["from-the-left"]
 
 [UCA044.unguaranteed]
 value = "from-the-left"
 why = "each byte is read when its turn comes, from the left, with what the routine stored before"
+
+[retired]
+UCA043 = "CBL_TOUPPER or CBL_TOLOWER with a length over the end of the item: settled by the page of C$TOUPPER, which calls them and checks no size (BKPPPPLIBRS092), so the bytes behind the item change"
