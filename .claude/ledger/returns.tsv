@@ -595,3 +595,5 @@ batch	task	first review	cause of each return
 297	T1017	return	a word looked for beside a node misses line numbers and comments; second function for one question; patterns of the desktop application
 297	T0966	return	a value put into a hidden item loses the rules for what it was; refusals and statements without a test at their place
 298	T1153	return	a cursor the driver dropped already (second OPEN failed) is missed
+297	T1118	return	old place found but not known, new one known (and the reverse); the sender of a later pair
+298	T1166	return	a test of validity rests on a parser that accepts forbidden pictures

@@ -2,7 +2,7 @@
 id: T1138
 title: Windows: two tests of batch 296 red
 short: Windows 两个测试失败
-state: blocked
+state: review
 priority: high
 size: S
 estimate_h: 1
@@ -11,7 +11,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t1138
 branch: t1138-windows-tests
 depends: []
 claims: []
-progress: 60
+progress: 95
 actual_min: 8
 started: 2026-12-29 23:10
 updated: 2026-12-29 23:23

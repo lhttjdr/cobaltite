@@ -2,7 +2,7 @@
 id: T1166
 title: PICTURE followed by the separator comma or semicolon: the comma is taken into the picture
 short: PIC 后的分隔逗号被当成图形
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 3
@@ -199,3 +199,10 @@ T1166 design review (9df1b3989): **RETURN**. Trials: main's debug binary and cob
 8. **Rows.** DAT-594 has no words of its message, so any syntax error passes. Column 72, continuation and `*>` are only parser tests, though cobc gives 2 / 5 / 2: give them rows and add them to the probe.
 Checked and right: HRLHLHCLANU904, HRLHLHPDF40G, HRLHLHPDF205, IBM pp. 50 and 736, RM p. 27, HP 862332-003, X3.23; the GC table against the probe; DECIMAL-POINT IS COMMA by its page; no other picture reader found (SQL, CICS), and Hitachi USING is named; "write files again" is right. Not checked: ACU p. 2-8 beyond its separator rule, BS2000 rule 11. Size is fine.
 Outside the task: `REPLACE ==99,== BY ==9(3)==` on `PIC 99,.` gives length 4, cobc 3 (same trimming, matching side).
+
+## Review 2 (RETURN)
+
+T1166 design review, round 3 (a8aaf4e2b): **RETURN**, one point; it belongs to point 1 of round 2.
+1. **`string_of` asks `Picture::parse`, and that accepts pictures the page forbids.** Main's binary takes `99CR,`, `99CR.`, `99-,` and `99-.` as edited pictures without a word. Enterprise COBOL 6.4 LR p. 221: CR or DB "must occupy the rightmost two character positions", and a fixed + or - "must be the first or last character". So `PIC ZZ9CR. .` and `PIC ZZ9-. .` have one reading and run with IBM today (5 and 4 bytes). By the design the symbol would stay: one byte longer without a word, and UDT076 for ISO from 2002 on and Hitachi.
+   To do: the test also counts the string as not valid if CR, DB or a fixed trailing + or - stands right before the last symbol; floating signs, as in `--,`, stay valid. `99P.` is accepted the same way: look up whether P may stand beside a decimal point, and say so. Rows: `ZZ9CR` and `ZZ9-`, each with `. .` and `, .`, for IBM and ISO:2002.
+Everything else in the diff is right: the readers named are all there are that take a picture's text into an item (`build.rs`, `types.rs`, `number_clauses.rs`, `reports.rs`), DAT-657 to 659, the mixed blank with GC, T1157 merged first, and the guide with Hitachi and the longer IBM record in all three languages.

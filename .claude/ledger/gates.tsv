@@ -269,3 +269,7 @@ time	task	verb	gate	who	what	back to
 2026-12-30 01:22	T1166	submit	design	a331c280936b3a15e	small: e60b4c978, UDT076	
 2026-12-30 01:23	T1164	pass	code	a89bcbcb11ea39f5d	392276e28	
 2026-12-30 01:23	T1153	return	code	a89bcbcb11ea39f5d	a cursor whose second OPEN failed is not closed; CLOSE after the end not tested	
+2026-12-30 01:26	T1166	return	design	ab05594eaff884c8f	refuses pictures with one valid reading	
+2026-12-30 01:26	T1166	submit	design	a331c280936b3a15e	small: a8aaf4e2b	
+2026-12-30 01:27	T1118	return	design	a480da8f9d986117e	SET: bytes need the moment of their operation; sender of a later pair; INITIALIZE half told	
+2026-12-30 01:27	T1166	return	design	ab05594eaff884c8f	Picture::parse accepts CR, DB and a fixed sign before the last symbol	
