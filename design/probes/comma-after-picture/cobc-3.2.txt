@@ -1,0 +1,48 @@
+cobc (GnuCOBOL) 3.2.0, -x -std=default, fixed format. Each row is the program
+       01 X PIC <text>
+       PROCEDURE DIVISION.  DISPLAY X '/' LENGTH OF X.  STOP RUN.
+with what it shows, or the first message of cobc. \n is an end of line.
+
+99, VALUE 5.                               05/2
+99; VALUE 5.                               05/2
+S99, COMP-3, VALUE 5.                      +05/2
+X(3), VALUE "AB".                          AB /3
+9,999, VALUE "1,234".                      1,234/5
+99,\n           VALUE 5.                   05/2
+99 , VALUE 5.                              05/2
+99, .                                      00/2
+99,.                                       00,/3
+99..                                       00./3
+9,999,.                                    0,000,/6
+99,, VALUE 5.                              05/2
+99, , VALUE 5.                             05/2
+9,999,, VALUE ZERO.                        00000/5
+9,999,,, VALUE ZERO.                       000000/6
+99,; VALUE 5.                              05/2
+9,999,,; VALUE ZERO.                       000000/6
+99,;.                                      00/2
+99,,.                                      00,,/4
+99., VALUE "12.".                          error: PROCEDURE DIVISION header missing
+99.; VALUE "12.".                          error: PROCEDURE DIVISION header missing
+99,VALUE 5.                                error: L must be at start of PICTURE string
+99,COMP.                                   error: C must be followed by R
+99.,; VALUE "12.".                         12./3
+
+Other blanks, column 72, comments, and REPLACE. <TAB> is a tab, <U+3000> the ideographic space in UTF-8.
+
+99,<TAB>VALUE 5.                                           05/2
+99<U+3000>VALUE 5.                                         error: invalid PICTURE character '<byte E3>'
+99,<U+3000>VALUE 5.                                        error: invalid PICTURE character '<byte E3>'
+99;VALUE 5.                                                05/2
+99,;VALUE 5.                                               05/2
+99 ,VALUE 5.                                               05/2
+99. .                                                      00/2 (warning: ignoring redundant .)
+9(1), comma in column 72, VALUE 5 in the next line         5/1
+9(1), comma in column 72, XYZ behind it, VALUE 5 next line 5/1
+9(1), comma in column 72, "-    999 VALUE ..." next line   1,234/5 (warning: continuation of COBOL words used)
+99,*>text, VALUE 5 in the next line                        05/2
+99, a comment line, VALUE 5 in the line after it           05/2
+REPLACE ==:P:== BY ==99,==. PIC :P:.                       00,/3
+REPLACE ==:P:== BY ==9,9,==. PIC :P:.                      0,0,/4
+REPLACE ==:P:== BY ==99==. PIC :P:, VALUE 5.               05/2
+COPY REPLACING ==:P:== BY ==99,== of "01 X PIC :P:."       00,/3
