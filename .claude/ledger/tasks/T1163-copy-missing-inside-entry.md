@@ -22,6 +22,9 @@ batch: 298
 ## Log
 
 - 2026-12-30 00:59 internal-designer: design b978c23eb in t1163-copy-left: section "A COPY or REPLACE left in the text" of design/copy-replace.md, table design/cases/copy-left.tsv (CPL-001 to 026; range 001 to 049 taken). About 100 small programs tried with run of the existing binary. Silent today: COPY behind a clause of a data description entry (every data section, nested and called programs, level 77), REPLACE outside sentences without --preprocess, ++INCLUDE in a comment line with PANVALET"2" without --preprocess, OSVS comment-entry. All other places refuse already. java tried for two programs, compile writes the program, but no compiled program starts on this machine (a valid one neither).
+- 2026-12-30 01:03 internal-designer: 6af9db355, the four points of t1163-design-review1.md corrected; CPL-027 to 030 new (order of certainty, undefined names, PROCEDURE DIVISION in the copybook).
+
+- 2026-12-30 01:04 internal-designer: 07ffd2515, which findings of check depend on the place of the COPY; CPL-031, 032.
 
 ## Time
 
@@ -29,7 +32,7 @@ batch: 298
 
 ## Result
 
-Design ready for review (b978c23eb).
+Design ready for review (07ffd2515).
 
 ## Notes for others
 
