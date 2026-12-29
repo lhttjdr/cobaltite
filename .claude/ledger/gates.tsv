@@ -291,3 +291,7 @@ time	task	verb	gate	who	what	back to
 2026-12-30 01:42	T1017	return	code	a84bc5504af56a694	STF-123 expects the refusal removed; the branches of RETURNING without rows	
 2026-12-30 01:42	T0886	submit	code	afde0684d071ea0c8	code.patch, design.patch on b2e5eb195 with the base fixes	
 2026-12-30 01:42	T1163	submit	code	afa22e902d9fa4208	a05e0c86f	
+2026-12-30 01:43	T1133	submit	code	a3e33c2d8f89e625d	c802454c9: guide, NUM-692 to 695	
+2026-12-30 01:43	T1133	pass	code	a377b69883f0172f2	c802454c9	
+2026-12-30 01:43	T1133	submit	unit	a3e33c2d8f89e625d	NUM-375, 380, 594 to 695; guide; three_ways 107 programs	
+2026-12-30 01:43	T1133	pass	unit	aaaafc39e35f158cb	c802454c9	

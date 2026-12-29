@@ -2,7 +2,7 @@
 id: T1133
 title: Java: a COMP-3 item with an even number of digits has a spare half byte, which run reads as one more digit and Java stops at
 short: Java：COMP-3 偶数位的多余半字节
-state: running
+state: ready-to-merge
 priority: high
 size: M
 estimate_h: 8
@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t1133-java-usings
 branch: t1133-java-usings
 depends: []
 claims: []
-progress: 88
+progress: 100
 batch: 297
 ---
 
@@ -38,6 +38,7 @@ run reads the spare half byte of a COMP-3 item with an even number of digits as 
 - 2026-12-29 23:23 java-engineer: each program NUM-594 to 690 was tried with `run` and `java` of cobaltite.296. All are translated to Java but NUM-610, 636, 637 (RM signs) and 663 (SORT of a table), which the rows have as `no`. The old binary shows the expected result in run and Java only for NUM-605, 609, 615, 621, 641, 643, 653, 666, 667, 669, 679, 686, 689, 690. For all others it shows that the program is accepted, not the new result, as the rule is new (296 has no UAR027). So it is with PRT-035 to 038 and 041 too.
 
 - 2026-12-30 01:38 java-engineer: review 6, points 2 to 5 corrected in unit297-numbers: 2c9875486 (items with P into `checked`; UAR020 and UAR027 as literals; guide test; PHV-405) and 451cc81da (NUM-629 split, NUM-691 is the defect of T1168). arithmetic_cases NUM-375, 380, 594 to 691: 99 of 99; guide, unspecified, policy_of_file, three_ways of the changed programs green. Red and not of this task: design_cases for PHV-407 (T0913); precheck `results` for 12 programs of T0922 without a line.
+- 2026-12-30 01:43 java-engineer: code review points 1 and 2 done: guide (en, zh, ja) names the step of PERFORM VARYING, NUM-692 to 695; 6 of 6 cases, guide test, three_ways 4 of 4 green.
 
 ## Time
 
@@ -51,6 +52,7 @@ run reads the spare half byte of a COMP-3 item with an even number of digits as 
 - 2026-12-29 23:04 → 23:10 java-engineer
 - 2026-12-29 23:14 → 23:23 java-engineer
 - 2026-12-30 01:18 → 01:38 java-engineer
+- 2026-12-30 01:40 → 01:43 java-engineer
 
 ## Cases
 

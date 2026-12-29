@@ -6,11 +6,11 @@ state: running
 priority: high
 size: S
 estimate_h: 3
-owner: runtime-engineer
+owner: grammar-engineer
 worktree: ../koopa-rs-oldcopy298
 branch: oldcopy298
 depends: [T1163]
-claims: [crates/cobaltite-rules/unspecified]
+claims: [crates/cobaltite-rules/unspecified, crates/cobaltite-rules/directives/MF.toml, crates/cobaltite-grammars/src/dialects.rs, crates/cobaltite-parser/src, crates/cobaltite-core/src/trees.rs, crates/cobaltite-semantics/src/pro_cobol.rs, crates/cobaltite-semantics/src/resolve.rs, design/mf-oldcopy.md, design/cases/mf-oldcopy.tsv, docs/using/copybooks.md]
 progress: 60
 batch: 298
 ---
@@ -20,6 +20,7 @@ batch: 298
 OLDCOPY (UDI031, HRLHLHEXAM06); 32767 + 1 in S9(4) COMP-1 of RM source gives -32768 (URR002, Upgrading to VC for VS 10.0 p. 113), we stop; the results of HRCDRHCDIR8R with 7.7 + 1 (UAR001: 9 8 / 8 8 / 8 7), refused by default today; DE-EDIT"1" (UDI033, HP system-reference-2-35); 9(13) BINARY(5) (UDT046, a community thread: decide whether it counts as evidence, see evidence.md); USQ089 (BKDBDBESQLS028); UDI077 (sources disagree). Execute what is settled by default, with the page in the test; narrow the text of the others. Evidence and program of each: /home/demo/.cobaltite/patches/examples/micro-focus.tsv and the task file of T0950. Try each on the newest build first (T0950 used an older one).
 
 ## Log
+- 2026-12-30 01:43 grammar-engineer: code of slice 1 (OLDCOPY) started from the passed design, on a05e0c86f of T1163.
 - 2026-12-30 internal-designer: design review 2: a COPY not applied is left to T1163, which has to be merged first; for 01 against 77 the reading goes past the end of the copybook; rows OLC-039, 095 to 098.
 - 2026-12-30 internal-designer: PM decision: host variables without OLDCOPY are T1165; the page has them in a section of their own, the slice marks the COPY which OLDCOPY did (`replaces_entry`).
 - 2026-12-30 internal-designer: the ten points of t0964-design-review1.md done. The stage is now behind Replacing (matching on the library text), R10 (order) dropped, R1 to R11 each with what to write, host variables by one function copied_at, rows OLC-062 to 094. Tried with the older main binary: `01 X COPY PICM.`, `01 P COPY ELEM REPLACING ==01 OLD== BY == ==.` and `COPY ELEM REPLACING ==01 OLD== BY ==01 NEW==.` as host variables are not refused today without OLDCOPY; the design closes it. Report groups stay not yet (PM brief), with a reason.
@@ -35,6 +36,7 @@ OLDCOPY (UDI031, HRLHLHEXAM06); 32767 + 1 in S9(4) COMP-1 of RM source gives -32
 - 2026-12-29 08:43 → 08:59 manual-researcher
 - 2026-12-30 00:08 → 00:28 internal-designer
 - 2026-12-30 00:30 → 00:47 internal-designer (rework; a pause by the usage limit in it)
+- 2026-12-30 01:43 → (open) grammar-engineer
 
 ## Result
 
