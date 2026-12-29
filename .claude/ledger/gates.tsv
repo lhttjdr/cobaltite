@@ -574,3 +574,5 @@ time	task	verb	gate	who	what	back to
 2026-12-30 08:47	T1169	submit	design	a436cbbf8ccdae318	small: 832f63a26, PROGRAM-ID taken in by the text before it: one refusal	
 2026-12-30 08:48	T1169	return	design	a684355f46be0cd11	COPY left over hidden by taken_in; a named program takes in the next PROGRAM-ID	
 2026-12-30 08:50	B299	submit	itdesign	a4c388e5200c0d562	it/B299.md, 23 cases	
+2026-12-30 08:52	B299	return	itdesign	ae7cd6d706f29783a	5 points; one join defect found (T0997 x T1161)	
+2026-12-30 08:52	B299	submit	itdesign	a4c388e5200c0d562	25 cases, six corrections	
