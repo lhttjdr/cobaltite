@@ -221,6 +221,22 @@ fn names_with_a_number_sign_ase_j0ppo6jrb4gbs5re5fa() {
     assert!(other.contains(" 0012 12x"), "{other}");
 }
 
+/// # stands before a data name, and a name needs only one letter anywhere (HRLHLHCLANU005 of Visual COBOL 11.0), so #1st
+/// is one. Without the # it is 1st, which gets the _ of a name with a digit first in XML. No page has the example itself.
+#[test]
+fn names_with_a_digit_after_the_number_sign_hrlhlhclanu005() {
+    let data = "01 #2nd-g.\n   05 #1st PIC 9(4) VALUE 12.\n   05 #1-a PIC 9 VALUE 3.\n01 D PIC X(99).\n01 I PIC 9(5).\n01 J PIC 9(5).";
+    let trim = "DISPLAY FUNCTION TRIM(D)";
+    check(data, &format!("JSON GENERATE D FROM #2nd-g\n{trim}"), "{\"2nd-g\":{\"1st\":12,\"1-a\":3}}\n");
+    check(data, &format!("JSON GENERATE D FROM #2nd-g NAME OF #1st IS '#1st'\n{trim}"), "{\"2nd-g\":{\"#1st\":12,\"1-a\":3}}\n");
+    check(data, &format!("XML GENERATE D FROM #2nd-g\n{trim}"), "<_2nd-g><_1st>12</_1st><_1-a>3</_1-a></_2nd-g>\n");
+    let parse = "MOVE '{\"2nd-g\":{\"1ST\":1289,\"1-a\":4}}' TO D\nJSON PARSE D INTO #2nd-g\nMOVE JSON-CODE TO I\nMOVE JSON-STATUS TO J\n\
+                 COMPUTE #1-a = #1-a + 1\nDISPLAY I \" \" J \" \" #1st OF #2nd-g #1-a";
+    check(data, parse, "00000 00000 12895\n");
+    // Without a letter it is no name.
+    refused("01 #12 PIC 9.", "DISPLAY 'x'", "not understood: #12");
+}
+
 /// What the omitted # leaves: only the first one goes, a name like another one of the group or starting with xml is refused
 /// as without the #, and so is a name which XML cannot have ("literal-6 must be a valid XML local name",
 /// Su1UnFQnEH6nn8hS27gU_Q of Visual COBOL 11.0).

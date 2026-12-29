@@ -20,6 +20,8 @@ Micro Focus 程序有 `#pid` 这样的数据名，并且读写的 JSON 或 XML �
 | 对 `#xml-a` 的 `XML GENERATE` | 可以运行 | 与 `xml-a` 一样被拒绝 |
 | 对 `##a` 的 `XML GENERATE` | 可以运行 | `not supported: ##A in XML, as #a is not a valid name there` |
 
+`#` 后面是数字的数据名，如 `#1st`，原来以 `not understood` 拒绝，现在可以运行：JSON 中的名字是 `1st`，XML 中是 `_1st`。
+
 ## 示例
 
 ```cobol

@@ -20,6 +20,8 @@ Programs with the dialect `MF` in which these statements write or fill items who
 | `XML GENERATE` of `#xml-a` | ran | refused, as `xml-a` is |
 | `XML GENERATE` of `##a` | ran | `not supported: ##A in XML, as #a is not a valid name there` |
 
+A data name with a digit after the `#`, as `#1st`, was refused with `not understood`. It runs now, as `1st` in JSON and `_1st` in XML.
+
 ## Example
 
 ```cobol

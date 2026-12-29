@@ -33,10 +33,12 @@ Which name an item has in what `JSON GENERATE`, `XML GENERATE` and `JSON PARSE` 
 - **Every level of Micro Focus has the rule**, though only the English pages of 11.0 and 12.0 have the sentence: the older ones do not say another thing.
 - **Two names are compared without the `#`**, as they are the same in the text.
 
+- **`#1st` is one name** (`justAName` of `Cobol.kg`, for Micro Focus only): no page has it, it follows from two rules ([search record](../docs/evidence/micro-focus.md#mf-hash-in-names)). In XML its name is `_1st`.
+
 ## Refusals
 
 - `##a` in XML: `#a` is no XML name, and a name has to be a valid XML local name (literal-6, Su1UnFQnEH6nn8hS27gU_Q).
 
 ## Known limits
 
-- A data name with `#` behind its first character, or with a digit right after the `#`, is not read as one name.
+- A data name with `#` behind its first character is not read as one name.

@@ -20,6 +20,8 @@
 | `#xml-a` の `XML GENERATE` | 動いた | `xml-a` と同じく拒否 |
 | `##a` の `XML GENERATE` | 動いた | `not supported: ##A in XML, as #a is not a valid name there` |
 
+`#1st` のように `#` の直後が数字のデータ名は、以前は `not understood` で拒否されていました。今は実行でき、名前は JSON では `1st`、XML では `_1st` です。
+
 ## 例
 
 ```cobol

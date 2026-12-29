@@ -9828,6 +9828,9 @@ private def justAName =
     | cobolWord: ('TITLE' (%not (@STRING _)) (%not titleOfDisplay))
     | %only(GC) cobolWord: ('READY' (%not TRACE))   # cobc 3.2 has READY TRACE, and READY is a name elsewhere.
     | cobolWord: ('#' ++ anyWord)      # [MF managed COBOL] A reserved word as a name.
+    # [MF] # stands before a data name (AseJ0ppO6JrB4gBS5rE5FA of Visual COBOL 11.0), and a name can begin
+    # with a digit if it has a letter (HRLHLHCLANU005), as #1st. #12 has none.
+    | %only(MF) cobolWord: ('#' ++ ( (%at ( (@NUMBER _) [(@NUMBER _ | '-' | '_')+] (@WORD _) )) word ))
     )
 end 
 
