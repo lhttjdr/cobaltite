@@ -1724,7 +1724,7 @@ code) pin it.
 | `IF`, `EVALUATE`, `PERFORM`, `GO TO`, `EXIT`, `CONTINUE`, `STOP RUN`, `STOP` with a literal, `GOBACK` | ✔ |
 | `CORRESPONDING` for `MOVE`, `ADD` and `SUBTRACT` | ✔ not if one of the items has a name which is there more than once, nor if one of the moves is not permitted |
 | `ALTER` | ✔ not of a `GO TO` with `DEPENDING ON`, which cobc 3.2 allows. For IBM and the standard, sections from 50 are as at first each time control comes from a section with another number, except when it comes back from a `PERFORM` in them. For GnuCOBOL they stay as they were |
-| `STRING`, `UNSTRING`, `INSPECT` | ✔ |
+| `STRING`, `UNSTRING`, `INSPECT` | ✔ for Micro Focus not `STRING` into a group, a `POINTER` too small for the text, nor `DELIMITER IN` and `COUNT IN` without `DELIMITED BY`, which its manual forbids ([what to change](../../using/strings-functions.md)) |
 | `SEARCH`, `SEARCH ALL` | ✔ not with a `WHEN` without statements, nor `VARYING` the item with the number of occurrences |
 | `DISPLAY` | ✔ for Micro Focus not of `COMP-3` with a sign, `SIGN LEADING` which is not separate, nor `COMP-X`, but from 4.0 on with the [dialects of the mainframe](option-effects.md#dialects-of-the-mainframe-which-run) also of `COMP-3` with a sign and of `SIGN LEADING` |
 | `CALL`, `CANCEL`, nested programs, `LOCAL-STORAGE` | ✔ between the given sources, others as described by `--input` |

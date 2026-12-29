@@ -216,7 +216,8 @@ UFI001	unknown	none	refused	crates/cobaltite-ir/src/files.rs:520	not supported: 
 UFI002	unknown	none	refused	crates/cobaltite-ir/src/files.rs:1005	not supported: EXTEND of {name}, which is not OPTIONAL, as it is not known whether it is made
 UDT002	unknown	none	refused	crates/cobaltite-ir/src/functions.rs:464	not supported: FUNCTION {name}, as whether Micro Focus level {level} has it is not known: it came after \
 UDT003	unknown	none	refused	crates/cobaltite-ir/src/functions.rs:488	not supported: FUNCTION {name}, as the functions of {of} are not known
-UAR012	unknown	none	registered (T0361): refused at every level	crates/cobaltite-ir/src/functions.rs:874	not supported: {name}, as it is not known which digits it has for Micro Focus
+UAR012	unknown	none	registered: refused by default; unguaranteed: 40-digits	crates/cobaltite-ir/src/functions.rs	not supported: {name}, as it is not known which digits it has for Micro Focus
+UAR019	unknown	none	registered: refused at every level	crates/cobaltite-ir/src/strings.rs	not supported: UNSTRING into {} without DELIMITED BY, as its USAGE is not DISPLAY and the page of UNSTRING does not tell how many characters such an item takes
 UDT004	unknown	none	refused	crates/cobaltite-ir/src/functions.rs:924	not supported: the currency sign of a program with PICTURE SYMBOL, if the function has no argument for it, as the manual does not tell whether it is the currency strin...
 UAR002	unknown	none	registered (T0361): refused at every level	crates/cobaltite-ir/src/functions.rs:1313	not supported: DISPLAY of a literal which is not only digits, as it is not known what is shown
 UDT005	unknown	none	refused	crates/cobaltite-ir/src/functions.rs:1318	not supported: DISPLAY of a hexadecimal numeric literal, as HRLHLHCLANU014F002 does not tell what is shown

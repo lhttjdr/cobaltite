@@ -90,7 +90,7 @@ impl<'a> Machine<'a> {
             }
             // UNSTRING of characters: `unstring` checks that where each piece ends is known, and
             // moves what is not into fields of characters. What it puts into the fields is known.
-            Operation::Unstring { from, into, .. } if text(from) => {
+            Operation::Unstring { from: Operand::Item(from), into, .. } if text(from) => {
                 moved.push(from);
                 for x in into {
                     moved.extend(std::iter::once(&x.to).chain(&x.delimiter).chain(&x.count));

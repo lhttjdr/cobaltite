@@ -81,30 +81,36 @@ impl Machine<'_> {
 
     pub(crate) fn unstring(
         &mut self,
-        from: &Place,
+        from: &Operand,
         delimiters: &[(Operand, bool)],
         into: &[Field],
         pointer: Option<&Place>,
         tally: Option<&Place>,
     ) -> Result1<()> {
         self.outcome = Outcome::Failed;
-        let national = from.kind.is_wide();
-        let text = self.memory[self.range(from)?].to_vec();
+        let item = match from {
+            Operand::Item(p) => Some(p),
+            _ => None,
+        };
+        let national = item.map_or(from.is_national(), |p| p.kind.is_wide());
+        let text = self.characters(from, 0)?;
         let Some(mut u) = Unstringing::start(national, &text, self.pointer(pointer)?) else { return Ok(()) };
         for (d, all) in delimiters {
             u.delimiter(self.text_of(d, national, 1)?, *all);
         }
         // What is not known of the characters, which `check_known_in` let it take apart: where
         // each piece ends has to be known, and the pieces move it on into characters.
-        let source = self.range(from)?;
-        let unknown = self.unknown_positions(from)?;
+        // All of the arguments of a function are known then.
+        let source = item.map(|p| self.range(p)).transpose()?;
+        let unknown = item.map(|p| self.unknown_positions(p)).transpose()?.flatten();
+        let name = item.map_or("the result of the function", |p| p.name.as_str());
         for field in into {
             if !u.has_more() {
                 break;
             }
             if let Some((positions, why)) = &unknown {
                 if !u.next_is_known(positions) {
-                    return Err(Problem::Text(cobaltite_runtime::unknown::text(&from.name, why)));
+                    return Err(Problem::Text(cobaltite_runtime::unknown::text(name, why)));
                 }
             }
             let range = self.range(&field.to)?;
@@ -112,9 +118,9 @@ impl Machine<'_> {
             let took = u.take(&field.to.kind, &mut self.memory[range.clone()], &field.to.name);
             if !self.unknown.is_empty() {
                 let piece = u.piece().expect("a piece was taken");
-                let taken = self.unknown.taken(&(source.start + piece.start..source.start + piece.end));
-                if !taken.is_empty() && !unknown::moves_characters(from, &field.to) {
-                    return Err(Problem::Text(cobaltite_runtime::unknown::text(&from.name, &taken[0].1)));
+                let taken = source.as_ref().map_or(Vec::new(), |s| self.unknown.taken(&(s.start + piece.start..s.start + piece.end)));
+                if !taken.is_empty() && !item.is_some_and(|p| unknown::moves_characters(p, &field.to)) {
+                    return Err(Problem::Text(cobaltite_runtime::unknown::text(name, &taken[0].1)));
                 }
                 took?;
                 self.unknown.put(&taken, range);

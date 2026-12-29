@@ -451,7 +451,7 @@ pub(crate) fn decimals_of(e: &Expression, value: Option<i32>) -> Option<i32> {
                     all.iter().all(|n| *n == all[0]).then_some(all[0])?
                 }
                 NumberFunction::Random => RANDOM_DECIMALS as i32,
-                NumberFunction::Numval => return None,
+                NumberFunction::Numval { .. } => return None,
                 other if is_approximated(other) => return None,
                 // Others which are translated give integers.
                 _ => 0,
@@ -641,7 +641,7 @@ impl Translator<'_> {
             Modulo | Remainder => of(f.numbers.get(1)?)?,
             Bits(operator) => operator.largest(of(f.numbers.first()?)?, of(f.numbers.get(1)?)?).saturating_add(1),
             // What these give is not larger for a larger argument than their form has room for.
-            Length | NationalLength | Ord | Numval | NumvalError | NumvalFloat | NumvalFloatError | StoredLength | IntegerOfFormatted(_)
+            Length | NationalLength | Ord | Numval { .. } | NumvalError { .. } | NumvalFloat { .. } | NumvalFloatError { .. } | StoredLength | IntegerOfFormatted(_)
             | SecondsOfFormatted(_) | FormattedError(_) | PlaceOfMaximum | PlaceOfMinimum | Factorial | IntegerOfDate | DateOfInteger
             | IntegerOfDay | DayOfInteger | DateError | DayError | FullYear { .. } | Sign | FractionPart | Seconds | CombinedDateTime => {
                 power(f.form.integer)

@@ -367,7 +367,7 @@ fn operation(o: &mut Operation, f: Change) {
             std::iter::once(into).chain(pointer).for_each(|p| place(p, f));
         }
         Operation::Unstring { from, delimiters, into, pointer, tally } => {
-            place(from, f);
+            operand(from, f);
             delimiters.iter_mut().for_each(|d| operand(&mut d.0, f));
             for x in into {
                 std::iter::once(&mut x.to).chain(&mut x.delimiter).chain(&mut x.count).for_each(|p| place(p, f));

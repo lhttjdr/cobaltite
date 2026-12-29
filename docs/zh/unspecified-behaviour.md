@@ -192,11 +192,12 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UAR004` | `unspecified.arithmetic.non-integer-exponent-mf` | unknown | MF | refuse |
 | `UAR006` | `unspecified.arithmetic.remainder-fp-rounding` | unknown | MF | refuse |
 | `UAR007` | `unspecified.arithmetic.not-on-size-error-checkdiv-acos` | unknown | MF | refuse |
-| `UAR012` | `unspecified.arithmetic.approximate-functions-mf` | unknown | MF | refuse |
+| `UAR012` | `unspecified.arithmetic.approximate-functions-mf` | unknown | MF | refuse, unguaranteed |
 | `UAR013` | `unspecified.arithmetic.digits-beyond-picture-mf` | unknown | MF | refuse, unguaranteed |
 | `UAR016` | `unspecified.arithmetic.bitwise-signed-operand-mf` | unknown | MF | refuse |
 | `UAR017` | `unspecified.arithmetic.bitwise-not-without-item-mf` | unknown | MF | refuse |
 | `UAR018` | `unspecified.arithmetic.bitwise-decimals-mf` | unknown | MF | refuse |
+| `UAR019` | `unspecified.arithmetic.unstring-size-of-number-mf` | unknown | MF | refuse |
 | `UCA001` | `unspecified.calls.omitted-parameter-passed-on-gc` | unknown | GC | refuse, measured |
 | `UCA002` | `unspecified.calls.null-address-omitted-gc` | unknown | GC | refuse, measured |
 | `UCA017` | `unspecified.calls.invoked-in-call-prototype-mf` | unknown | MF | refuse, unguaranteed |
@@ -739,10 +740,14 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `UAR016`：带符号的数据项或负数（HRLHLPDF603S002）。在运行之前拒绝；计算得到的操作数小于零时，在该语句处拒绝。
   - `UAR017`：对字面量或算术结果使用 `B-NOT`，以及 `B-OR` 或 `B-XOR` 与大于各数据项的字面量；计算得到的操作数大于所用的最大数据项时，在该语句处拒绝（`B-AND` 则在结果大于它时）；`UAR018`：可能有小数，或 PICTURE 中有 `P` 的操作数。其余在运行之前拒绝。
   - 测试：`arithmetic_cases`（`apps/cobaltite-cli/tests/arithmetic_cases.rs`，NUM-348、NUM-351、NUM-352、NUM-353、NUM-356、NUM-357、NUM-361、NUM-364、NUM-365、NUM-366、NUM-367）和 `bitwise_operands_no_page_tells_uar016_uar017_uar018_hrlhlpdf603s002`（`crates/cobaltite-interp/tests/micro_focus.rs`）。
-- `UAR002` 到 `UAR007` 和 `UAR012`（MF）：Visual COBOL 没有页面说明其结果的算术和 DISPLAY 位置。它们都没有可采用的值，所以所有级别都在降低程序时拒绝，什么都不执行；`measured` 拒绝，因为 MF 没有可测量的来源。
+- `UAR012`（MF）：在 ARITHMETIC"MF" 下，结果为近似值的内部函数（`SQRT`、`LOG`、`SIN`、`MEAN`、`VARIANCE`、`ANNUITY`、`RANDOM` 等）有哪些位。默认拒绝，什么都不执行；`unguaranteed` 把结果截到每个中间结果都有的 40 位（HRLHLPDF603S005），`RANDOM` 的数是我们自己的。`E` 和 `PI` 不在其中：它们的页面给出了数值（HRLHLHPDF70F、HRLHLHPDF715）。
+  - 测试：`approximate_functions_uar012_hrlhlpdf603s005_hrlhlhpdf70f_hrlhlhpdf715`（`crates/cobaltite-interp/tests/micro_focus.rs`）、`strings_cases`（`apps/cobaltite-cli/tests/strings_cases.rs`）。
+- `UAR019`（MF）：没有 `DELIMITED BY` 的 `UNSTRING` 对 `USAGE` 不是 `DISPLAY` 的数（如 `COMP-3`）取多少个字符。页面规定取“当前接收区的长度”那么多，也允许这样的接收项（HRLHLHPDFC0B），但没有说明长度是字节数还是 PICTURE 的位数。所有级别都拒绝，什么都不执行。请写上 `DELIMITED BY`，或先取到 USAGE DISPLAY 的项再传送。查找记录见[证据](../evidence/README.md#unstring-without-delimited-by-into-a-number-which-is-not-display)。
+  - 测试：`unstring_without_delimited_by_into_comp_3_uar019_hrlhlhpdfc0b`（`crates/cobaltite-interp/tests/micro_focus.rs`）。
+- `UAR002` 到 `UAR007`（MF）：Visual COBOL 没有页面说明其结果的算术和 DISPLAY 位置。它们都没有可采用的值，所以所有级别都在降低程序时拒绝，什么都不执行；`measured` 拒绝，因为 MF 没有可测量的来源。
   - `UAR002`：DISPLAY 带符号或小数位的数字文字（HRLHLHPDF402、HRLHLHCLANU014F002）。
   - `UAR003`：COMP2"DECIMAL" 和 SIGN"VAX" 下的 COMP-2（GUID-01D331BD；ACUCOBOL-GT 8.1.3 参考手册 5-70）。
-  - `UAR004`：可能不是整数的指数，以及 `UAR012`：结果为近似值的内部函数，在 ARITHMETIC"MF" 下（HRLHLPDF603S005）。
+  - `UAR004`：可能不是整数的指数，在 ARITHMETIC"MF" 下（HRLHLPDF603S005）。
   - `UAR006`：FP-ROUNDING 和浮点文字下的 REMAINDER（HRCDRHCDIR8R）。
   - `UAR007`：CHECKDIV"ACOS" 下没有 ON SIZE ERROR 的 NOT ON SIZE ERROR（HRCDRHCDIR1U）。
   - 已退役：清单中的 `UAR005` 就是 `UAR001`；`UAR008` 是 Java 翻译的限制（测试见 `crates/cobaltite-java/tests/hexadecimal.rs` 中的 `size_error_without_phrase_with_hexadecimal_floating_point_is_not_yet_in_java`）。
@@ -1434,7 +1439,7 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 | 前缀 | 行数 | 分类 | 实测来源 |
 |---|---|---|---|
 | `URR` | 52 | 4 undefined、9 unspecified、39 unknown | 只有 `ISO1985` 采用 GC 的值 |
-| `UAR` | 15 | 4 undefined、11 unknown | 无 |
+| `UAR` | 16 | 4 undefined、12 unknown | 无 |
 | `UDT` | 64 | 6 undefined、58 unknown | 3 个 GnuCOBOL |
 | `UNC` | 20 | 1 undefined、19 unknown | 无 |
 | `UFI` | 40 | 6 undefined、34 unknown | 1 个 GnuCOBOL |

@@ -67,7 +67,12 @@ name = "unspecified.arithmetic.approximate-functions-mf"
 class = "unknown"
 scope = "MF"
 what = "which digits an intrinsic function which gives an approximate result (SQRT, LOG, MEAN, ANNUITY, ...) has with ARITHMETIC\"MF\""
-searched = "HRLHLPDF603 and HRLHLPDF603S005 (Intermediate Results) of Visual COBOL, and the pages of the functions, none of which tells their digits"
+searched = "HRLHLPDF603 and HRLHLPDF603S005 (Intermediate Results) of Visual COBOL, and the pages of the functions, none of which tells their digits but those of E and PI (HRLHLHPDF70F, HRLHLHPDF715)"
+values = ["40-digits"]
+
+[UAR012.unguaranteed]
+value = "40-digits"
+why = "the result cut to the 40 digits which every intermediate result has (HRLHLPDF603S005); the page of RANDOM tells no digits either, and its numbers are our own"
 
 # HRLHLHPDFA02 moves "the sending item ... as if it were an unsigned numeric integer", and tells of no value which the bytes
 # hold and the picture does not. A picture of X is told: HRLHLHPDF40Q gives its digits, and the vendor's forum shows the move.
@@ -106,6 +111,15 @@ class = "unknown"
 scope = "MF"
 what = "the bits of an operand of a bitwise operator which has decimals, or P in its picture"
 searched = "HRLHLPDF603S002, HRLHLPDF603S003 and HRLHLPDF603U007 (Arithmetic Expressions) of ED 2.1, their pages of Visual COBOL 11.0 and 12.0, lhpdf603 of Server Express 4.0 SP2 and 5.0, and the library routines CBL_AND, CBL_NOT and CBL_XOR (docs/evidence/micro-focus.md#mf-bitwise-operands)"
+
+# HRLHLHPDFC0B takes "the number of characters ... equal to the size of the current receiving area". The box MF of the page allows
+# receivers of any numeric usage, and does not tell that size of them: their bytes, or the digits of their picture.
+[UAR019]
+name = "unspecified.arithmetic.unstring-size-of-number-mf"
+class = "unknown"
+scope = "MF"
+what = "how many characters UNSTRING without DELIMITED BY takes for a number whose USAGE is not DISPLAY"
+searched = "UNSTRING (HRLHLHPDFC0B) of Object COBOL 4.1, Net Express 3.0 to 5.1, Server Express 1.0 to 5.1 and Visual COBOL 2.1 to 12.0, every UNSTRING without DELIMITED BY in the manuals and samples, and the web; docs/evidence/README.md, UNSTRING without DELIMITED BY into a number which is not DISPLAY"
 
 [retired]
 UAR005 = "proposed by the inventory (T0356) for computing with COMP-1 and COMP-2 of Micro Focus, which is UAR001 (T0413)"

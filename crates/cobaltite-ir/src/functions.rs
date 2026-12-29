@@ -18,7 +18,7 @@ use crate::*;
 type Word = crate::syntax::Part;
 
 /// The function which an identifier is, if it is one.
-fn function_in(node: &Rc<Tree>) -> Option<Rc<Tree>> {
+pub(crate) fn function_in(node: &Rc<Tree>) -> Option<Rc<Tree>> {
     let mut node = node.clone();
     while matches!(node.name(), Some("identifier" | "conditionName")) {
         node = only(&node).ok()?;
@@ -707,17 +707,19 @@ impl Lowerer<'_> {
                 "STORED-CHAR-LENGTH" => (NumberFunction::StoredLength, form(9, 0)),
                 // What it can have at most.
                 _ => {
-                    if self.program.pictures.decimal_point_is_comma {
+                    // [MF] The comma and the point change places (HRLHLHPDF710, HRLHLHPDF711, GUID-5166B535).
+                    let comma = self.program.pictures.decimal_point_is_comma;
+                    if comma && !self.rules.numval_has_comma {
                         return unsupported(node);
                     }
                     if name == "NUMVAL-F" {
-                        (NumberFunction::NumvalFloat, form(18, 12))
+                        (NumberFunction::NumvalFloat { comma }, form(18, 12))
                     } else if name == "TEST-NUMVAL-F" {
-                        (NumberFunction::NumvalFloatError, form(9, 0))
+                        (NumberFunction::NumvalFloatError { comma }, form(9, 0))
                     } else if name.starts_with("TEST") {
-                        (NumberFunction::NumvalError, form(9, 0))
+                        (NumberFunction::NumvalError { comma }, form(9, 0))
                     } else {
-                        (NumberFunction::Numval, form(18, 12))
+                        (NumberFunction::Numval { comma }, form(18, 12))
                     }
                 }
             };
@@ -845,6 +847,12 @@ impl Lowerer<'_> {
             "COMBINED-DATETIME" => {
                 (NumberFunction::CombinedDateTime, count(2).map(|_| Form { integer: 7, decimals: forms[1].decimals + 5 })?)
             }
+            // [MF] The pages give the numbers themselves (HRLHLHPDF715, HRLHLHPDF70F).
+            "PI" | "E" if self.rules.precision == Precision::Forty => {
+                count(0)?;
+                let digits = if name == "PI" { 3_141_592_653_589_793_238 } else { 2_718_281_828_459_045_235 };
+                return Ok(Value::Expression(Expression::Number(Decimal::new(digits, 18))));
+            }
             "PI" => (NumberFunction::Pi, count(0).map(|_| float)?),
             "E" => {
                 count(0)?;
@@ -871,7 +879,9 @@ impl Lowerer<'_> {
         };
         if function.is_approximate() && self.rules.precision == Precision::Forty {
             let place = format!("not supported: {name}, as it is not known which digits it has for Micro Focus");
-            return error(node, crate::syntax::refused_point(cobaltite_rules::unspecified::registry().decide("UAR012", &self.program.settings.rules.unspecified), &place));
+            if let Err(text) = self.decide("UAR012", &place) {
+                return error(node, text);
+            }
         }
         let takes_day = matches!(function, NumberFunction::DateOfInteger | NumberFunction::DayOfInteger);
         if let (true, true, [Given::One(day)]) = (self.rules.has_lilian_dates, takes_day, &mut numbers[..]) {

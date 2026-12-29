@@ -1168,7 +1168,7 @@ JVM への翻訳は、ファイル ハンドラー構成ファイルのうち、
 | `IF`、`EVALUATE`、`PERFORM`、`GO TO`、`EXIT`、`CONTINUE`、`STOP RUN`、定数付きの `STOP`、`GOBACK` | ✔ |
 | `MOVE`、`ADD`、`SUBTRACT` の `CORRESPONDING` | ✔ 項目のどれかが複数存在する名前を持つ場合、または転記のどれかが認められない場合は不可 |
 | `ALTER` | ✔ `DEPENDING ON` を持つ `GO TO` のものは不可（cobc 3.2 は許す）。IBM と規格では、50 以降の節は、別の番号の節から制御が来るたびに最初の状態になる。ただしそれらの中の `PERFORM` から戻ってくる場合を除く。GnuCOBOL ではそれまでの状態のまま |
-| `STRING`、`UNSTRING`、`INSPECT` | ✔ |
+| `STRING`、`UNSTRING`、`INSPECT` | ✔ Micro Focus では、マニュアルが禁じる書き方は受け付けない：集団項目への `STRING`、テキストに対して小さすぎる `POINTER`、`DELIMITED BY` のない `DELIMITER IN` と `COUNT IN`（[直し方](../../using/strings-functions.md)） |
 | `SEARCH`、`SEARCH ALL` | ✔ 文のない `WHEN`、および出現数を持つ項目を `VARYING` するものは不可 |
 | `DISPLAY` | ✔ Micro Focus では、符号付きの `COMP-3`、独立していない `SIGN LEADING`、`COMP-X` は不可。ただし 4.0 から、[メインフレームの方言](option-effects.md#実行できるメインフレームの方言)では符号付きの `COMP-3` と `SIGN LEADING` も可 |
 | `CALL`、`CANCEL`、入れ子プログラム、`LOCAL-STORAGE` | ✔ 与えられたソース間で。その他は `--input` の記述どおり |

@@ -144,7 +144,7 @@ impl Translator<'_> {
                         }
                     }
                 }
-                Operation::Unstring { from, into, .. } if is_text(from) => {
+                Operation::Unstring { from: Operand::Item(from), into, .. } if is_text(from) => {
                     moved.push(from);
                     for x in into {
                         moved.push(&x.to);

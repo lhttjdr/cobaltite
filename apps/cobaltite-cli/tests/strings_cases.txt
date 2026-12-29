@@ -1,0 +1,4048 @@
+=== STF-001 STRING DELIMITED BY SIZE: whole items, the rest of the receiver stays (HRLHLHPDFC07)
+--- run right compiled right java right
+01 a pic x(4) value "AB".
+01 b pic x(2) value "CD".
+01 r pic x(8) value all "z".
+01 p pic 99 value 1.
+procedure division.
+string b "E" delimited by size into r
+display r
+--- out
+CDEzzzzz
+=== STF-002 STRING DELIMITED BY a literal: up to it, without it (HRLHLHPDFC07)
+--- run right compiled right java right
+01 a pic x(4) value "AB".
+01 b pic x(2) value "CD".
+01 r pic x(8) value all "z".
+01 p pic 99 value 1.
+procedure division.
+string a "X-Y" delimited by space into r
+display r
+--- out
+ABX-Yzzz
+=== STF-003 STRING with a delimiter of two characters (HRLHLHPDFC07)
+--- run right compiled right java right
+01 a pic x(4) value "AB".
+01 b pic x(2) value "CD".
+01 r pic x(8) value all "z".
+01 p pic 99 value 1.
+procedure division.
+string "A-B--C" delimited by "--" into r
+display r
+--- out
+A-Bzzzzz
+=== STF-004 STRING with a delimiter longer than what is sent, and one which is cut off at the end (HRLHLHPDFC07)
+--- run right compiled right java right
+01 a pic x(4) value "AB".
+01 b pic x(2) value "CD".
+01 r pic x(8) value all "z".
+01 p pic 99 value 1.
+procedure division.
+string "A-" delimited by "--" "B" delimited by "BCD" into r
+display r
+--- out
+A-Bzzzzz
+=== STF-005 STRING with the delimiter at the first character: nothing of it, the next one goes on (HRLHLHPDFC07)
+--- run right compiled right java right
+01 a pic x(4) value "AB".
+01 b pic x(2) value "CD".
+01 r pic x(8) value all "z".
+01 p pic 99 value 1.
+procedure division.
+string "-X" b delimited by "-" into r
+display r
+--- out
+CDzzzzzz
+=== STF-006 STRING with a delimiter in an item, and one phrase for each group of senders (HRLHLHPDFC07)
+--- run right compiled right java right
+01 a pic x(4) value "AB".
+01 b pic x(2) value "CD".
+01 r pic x(8) value all "z".
+01 p pic 99 value 1.
+01 d pic x value "D".
+procedure division.
+string b delimited by d a delimited by space "Q" delimited by size into r
+display r
+--- out
+CABQzzzz
+=== STF-007 STRING of figurative constants: one character each (HRLHLHPDFC07)
+--- run right compiled right java right
+01 a pic x(4) value "AB".
+01 b pic x(2) value "CD".
+01 r pic x(8) value all "z".
+01 p pic 99 value 1.
+procedure division.
+string zero space quote "X" delimited by size into r
+display r
+--- out
+0 "Xzzzz
+=== STF-008 STRING with a figurative constant as delimiter (HRLHLHPDFC07)
+--- run right compiled right java right
+01 a pic x(4) value "AB".
+01 b pic x(2) value "CD".
+01 r pic x(8) value all "z".
+01 p pic 99 value 1.
+procedure division.
+string "120" "304" delimited by zero into r
+display r
+--- out
+123zzzzz
+=== STF-009 STRING WITH POINTER: starts there and ends one behind the last character (HRLHLHPDFC07)
+--- run right compiled right java right
+01 a pic x(4) value "AB".
+01 b pic x(2) value "CD".
+01 r pic x(8) value all "z".
+01 p pic 99 value 1.
+procedure division.
+move 3 to p
+string b delimited by size into r with pointer p
+display r p
+--- out
+zzCDzzzz05
+=== STF-010 STRING with a pointer of 0: overflow, nothing moved, the pointer stays (HRLHLHPDFC07)
+--- run right compiled right java right
+01 a pic x(4) value "AB".
+01 b pic x(2) value "CD".
+01 r pic x(8) value all "z".
+01 p pic 99 value 1.
+procedure division.
+move 0 to p
+string b delimited by size into r pointer p on overflow display "over" not on overflow display "not" end-string
+display r p
+--- out
+over
+zzzzzzzz00
+=== STF-011 STRING with a pointer one behind the receiver: overflow, nothing moved (HRLHLHPDFC07)
+--- run right compiled right java right
+01 a pic x(4) value "AB".
+01 b pic x(2) value "CD".
+01 r pic x(8) value all "z".
+01 p pic 99 value 1.
+procedure division.
+move 9 to p
+string b delimited by size into r pointer p on overflow display "over" not on overflow display "not" end-string
+display r p
+--- out
+over
+zzzzzzzz09
+=== STF-012 STRING with a negative pointer (HRLHLHPDFC07)
+--- run right compiled right java right
+01 a pic x(4) value "AB".
+01 b pic x(2) value "CD".
+01 r pic x(8) value all "z".
+01 p pic 99 value 1.
+01 q pic s99 value -1.
+procedure division.
+string b delimited by size into r pointer q on overflow display "over" end-string
+display r
+if q = -1 display "same" end-if
+--- out
+over
+zzzzzzzz
+same
+=== STF-013 STRING which does not fit: what fits is moved, overflow, the pointer is one behind the receiver (HRLHLHPDFC07)
+--- run right compiled right java right
+01 r pic x(3) value "zzz".
+01 p pic 99 value 2.
+procedure division.
+string "AB" "CD" delimited by size into r pointer p on overflow display "over" not on overflow display "not" end-string
+display r p
+--- out
+over
+zAB04
+=== STF-014 STRING which fills the receiver exactly: no overflow (HRLHLHPDFC07)
+--- run right compiled right java right
+01 r pic x(3) value "zzz".
+01 p pic 99 value 1.
+procedure division.
+string "AB" "C" delimited by size into r pointer p on overflow display "over" not on overflow display "not" end-string
+display r p
+--- out
+not
+ABC04
+=== STF-015 STRING: at an overflow NOT ON OVERFLOW alone is left out (HRLHLHPDFC07)
+--- run right compiled right java right
+01 r pic x(3) value "zzz".
+procedure division.
+string "ABCD" delimited by size into r not on overflow display "not" end-string
+display r
+--- out
+ABC
+=== STF-016 STRING: an empty sender behind a full receiver is no overflow, as the position is only looked at before a character is moved (HRLHLHPDFC07)
+--- run right compiled right java right
+01 r pic x(2) value "zz".
+01 p pic 99 value 1.
+procedure division.
+string "AB" "-" delimited by "-" into r pointer p on overflow display "over" not on overflow display "not" end-string
+display r p
+--- out
+not
+AB03
+=== STF-017 STRING of a number without a sign: its digits (HRLHLHPDFC07)
+--- run right compiled right java right
+01 a pic x(4) value "AB".
+01 b pic x(2) value "CD".
+01 r pic x(8) value all "z".
+01 p pic 99 value 1.
+01 n pic 9(3) value 7.
+procedure division.
+string n delimited by size into r
+display r
+--- out
+007zzzzz
+=== STF-018 STRING of a numeric edited and an alphanumeric edited item: their characters (HRLHLHPDFC07)
+--- run right compiled right java right
+01 a pic x(4) value "AB".
+01 b pic x(2) value "CD".
+01 r pic x(8) value all "z".
+01 p pic 99 value 1.
+01 e pic z9.9 value " 5.0".
+01 f pic xbx value "A B".
+procedure division.
+string e f delimited by size into r
+display r
+--- out
+ 5.0A Bz
+=== STF-019 STRING into a part by reference modification: overflow at the end of the part (HRLHLHPDFC07)
+--- run right compiled right java right
+01 a pic x(4) value "AB".
+01 b pic x(2) value "CD".
+01 r pic x(8) value all "z".
+01 p pic 99 value 1.
+procedure division.
+string "ABCD" delimited by size into r(3:2) on overflow display "over" end-string
+display r
+--- out
+over
+zzABzzzz
+=== STF-020 STRING of parts, of table elements and of qualified items (HRLHLHPDFC07)
+--- run right compiled right java right
+01 g.
+ 02 t pic x(3) occurs 2.
+ 02 u pic x value "U".
+01 h.
+ 02 u pic x value "V".
+01 i pic 9 value 2.
+01 r pic x(8) value all "z".
+procedure division.
+move "ABC" to t(1) move "DEF" to t(2)
+string t(i) t(1)(2:2) u of h u of g delimited by size into r
+display r
+--- out
+DEFBCVUz
+=== STF-021 STRING of a group and into an item of a group (HRLHLHPDFC07)
+--- run right compiled right java right
+01 g.
+ 02 x1 pic x value "A".
+ 02 x2 pic 99 value 5.
+01 h.
+ 02 r pic x(4) value "zzzz".
+ 02 s pic x value "s".
+procedure division.
+string g delimited by size into r
+display h
+--- out
+A05zs
+=== STF-022 STRING of a group with OCCURS DEPENDING ON: the length it has now (HRLHLHPDFC07)
+--- run right compiled right java right
+01 n pic 9 value 2.
+01 g.
+ 02 t pic x occurs 1 to 5 depending on n.
+01 r pic x(8) value all "z".
+procedure division.
+move 5 to n move "ABCDE" to g move 2 to n
+string g "-" delimited by size into r
+display r
+--- out
+AB-zzzzz
+=== STF-023 STRING of functions, one of length 0 too (HRLHLHPDFC07 HRLHLHPDF71H GUID-9DE0BF67)
+--- run right compiled right java right
+01 a pic x(4) value "AB".
+01 b pic x(2) value "CD".
+01 r pic x(8) value all "z".
+01 p pic 99 value 1.
+procedure division.
+string function upper-case("ab") function trim(b) function trim(space) "." delimited by size into r
+display r
+--- out
+ABCD.zzz
+=== STF-024 STRING with a pointer in COMP-5 and in COMP-3 (HRLHLHPDFC07)
+--- run right compiled right java right
+01 a pic x(4) value "AB".
+01 b pic x(2) value "CD".
+01 r pic x(8) value all "z".
+01 p pic 99 value 1.
+01 q pic 9(4) comp-5 value 2.
+01 s pic 9(3) comp-3 value 4.
+procedure division.
+string "AB" delimited by size into r pointer q
+string "CD" delimited by size into r pointer s
+if q = 4 and s = 6 display r end-if
+--- out
+zABCDzzz
+=== STF-025 STRING of a level 78 and of a hexadecimal literal (HRLHLHPDFC07)
+--- run right compiled right java right
+78 k value "KK".
+01 r pic x(4) value "zzzz".
+procedure division.
+string k x"41" delimited by size into r
+display r
+--- out
+KKAz
+=== STF-026 STRING: the statements of ON OVERFLOW can leave by GO TO (HRLHLHPDFC07)
+--- run right compiled right java right
+01 r pic x.
+procedure division.
+string "AB" delimited by size into r on overflow go to over end-string
+display "behind".
+over.
+display r
+--- out
+A
+=== STF-027 STRING inside IF: END-STRING ends it, not the IF (HRLHLHPDFC07)
+--- run right compiled right java right
+01 r pic x(2) value "AB".
+procedure division.
+if r = "AB" string "CD" delimited by size into r on overflow display "over" end-string display "in" else display "else" end-if
+--- out
+in
+=== STF-028 STRING of a binary item is refused: only USAGE DISPLAY (HRLHLHPDFC07)
+--- run right compiled right java right
+01 a pic x(4) value "AB".
+01 b pic x(2) value "CD".
+01 r pic x(8) value all "z".
+01 p pic 99 value 1.
+01 n pic 9(4) comp.
+procedure division.
+string n delimited by size into r
+--- told
+N has to be an integer with USAGE DISPLAY here
+=== STF-029 STRING into an edited item is refused (HRLHLHPDFC07)
+--- run right compiled right java right
+01 r pic x(3)bx.
+procedure division.
+string "A" delimited by size into r
+--- told
+HRLHLHPDFC07
+=== STF-030 STRING into a JUSTIFIED item is refused (HRLHLHPDFC07)
+--- run right compiled right java right
+01 r pic x(4) justified.
+procedure division.
+string "A" delimited by size into r
+--- told
+HRLHLHPDFC07
+=== STF-031 STRING of a numeric literal is refused (HRLHLHPDFC07)
+--- run right compiled right java right
+01 r pic x(4).
+procedure division.
+string 12 delimited by size into r
+--- told
+12 has to be in quotes here
+=== STF-032 STRING of ALL literal is refused (HRLHLHPDFC07)
+--- run right compiled right java right
+01 r pic x(4).
+procedure division.
+string all "A" delimited by size into r
+--- told
+not supported: all "A"
+=== STF-033 STRING of a number with decimals is refused: only integers (HRLHLHPDFC07)
+--- run right compiled right java right
+01 a pic x(4) value "AB".
+01 b pic x(2) value "CD".
+01 r pic x(8) value all "z".
+01 p pic 99 value 1.
+01 n pic 9v9.
+procedure division.
+string n delimited by size into r
+--- told
+N has to be an integer with USAGE DISPLAY here
+=== STF-034 STRING with a pointer which cannot hold the size of the receiver and 1 (HRLHLHPDFC07)
+--- run right compiled right java right
+01 r pic x(20).
+01 p pic 9 value 1.
+procedure division.
+string "A" delimited by size into r pointer p
+display "taken"
+--- told
+HRLHLHPDFC07
+=== STF-035 STRING of a number with a sign in the last digit: its characters as they are (HRLHLHPDFC07)
+--- run right compiled right java refused
+01 a pic x(4) value "AB".
+01 b pic x(2) value "CD".
+01 r pic x(8) value all "z".
+01 p pic 99 value 1.
+01 n pic s9(3) value -7.
+procedure division.
+string n(1:2) n(3:1) delimited by size into r
+if r(1:3) = n(1:3) and r(1:2) = "00" and r(4:1) = "z" display "same" end-if
+move all "z" to r
+string n delimited by size into r
+if r(1:3) = n(1:3) display "same" end-if
+--- out
+same
+same
+=== STF-036 STRING whose sender is the receiver: undefined is only an overlap of two entries, and one character after the other could give XXXX (HRLHLHPDFC07 HRLHLHDPF60RU031)
+--- run right compiled right java refused
+01 r pic x(4) value "AB".
+procedure division.
+string "X" r delimited by size into r
+display r
+--- out
+XXB 
+--- unsettled
+=== STF-037 STRING with a pointer of 0, which has to be 1 or more at the start, where no character is moved (HRLHLHPDFC07)
+--- run right compiled right java right
+01 r pic x(4) value "zzzz".
+01 p pic 9 value 0.
+procedure division.
+string "-" delimited by "-" into r pointer p on overflow display "over" not on overflow display "not" end-string
+--- out
+over
+--- unsettled
+=== STF-038 UNSTRING: the example of the page (HRLHLHPDFC0B)
+--- run right compiled right java right
+ 01 WS-INPUT-BUFFER.
+ 05 FILLER PIC X(050) VALUE 
+ 'AAAAAAAAAAAAAAAAAAAAAAAA:BBBBBBBBBBBBBBBBBBBBBBBBB'.
+ 01 WS-OUTPUT-UNSTR-1 PIC X(50) VALUE SPACES.
+ 01 WS-OUTPUT-UNSTR-2 PIC X(50) VALUE SPACES.
+ 01 WS-DELIMITER1 PIC X(10) VALUE SPACES.
+ 01 WS-DELIMITER2 PIC X(10) VALUE SPACES.
+procedure division.
+ UNSTRING WS-INPUT-BUFFER DELIMITED BY ':'
+ INTO WS-OUTPUT-UNSTR-1 
+ DELIMITER IN WS-DELIMITER1
+ WS-OUTPUT-UNSTR-2
+ DELIMITER IN WS-DELIMITER2
+ display WS-OUTPUT-UNSTR-1 
+ display WS-OUTPUT-UNSTR-2
+ display WS-DELIMITER1
+ display WS-DELIMITER2.
+--- out
+AAAAAAAAAAAAAAAAAAAAAAAA                          
+BBBBBBBBBBBBBBBBBBBBBBBBB                         
+:         
+          
+=== STF-039 UNSTRING by a comma; two delimiters in a row leave an item of spaces (HRLHLHPDFC0B)
+--- run right compiled right java right
+01 s pic x(12) value "AB,C,,DE".
+01 a pic x(3) value "zzz".
+01 b pic x(3) value "zzz".
+01 c pic x(3) value "zzz".
+01 d pic x(9) value "zzz".
+01 e pic x(3) value "zzz".
+01 p pic 99 value 1.
+01 n pic 99 value 0.
+01 k pic 99 value 0.
+01 k2 pic 99 value 0.
+01 y pic x(2) value "zz".
+01 y2 pic x(2) value "zz".
+procedure division.
+unstring s delimited by "," into a b c d
+display a "/" b "/" c "/" d
+--- out
+AB /C  /   /DE       
+=== STF-040 UNSTRING: a number gets zeros where nothing stands between two delimiters (HRLHLHPDFC0B)
+--- run right compiled right java right
+01 s pic x(5) value "12,,3".
+01 a pic 9(3) value 9.
+01 b pic 9(3) value 9.
+01 c pic 9(3) value 9.
+procedure division.
+unstring s delimited by "," into a b c
+display a "/" b "/" c
+--- out
+012/000/003
+=== STF-041 UNSTRING into COMP-3, COMP and COMP-5: any usage which MOVE takes (HRLHLHPDFC0B)
+--- run right compiled right java right
+01 s pic x(6) value "12,,-3".
+01 a pic 9(3) comp-3 value 9.
+01 b pic 9(3) comp value 9.
+01 c pic 9(4) comp-5 value 9.
+01 e pic 9(3).
+procedure division.
+move "12,,34" to s
+unstring s delimited by "," into a b c
+move a to e display e
+move b to e display e
+move c to e display e
+--- out
+012
+000
+034
+=== STF-042 UNSTRING DELIMITED BY ALL: several in a row are one, and DELIMITER IN gets one (HRLHLHPDFC0B)
+--- run right compiled right java right
+01 s pic x(12) value "AB,C,,DE".
+01 a pic x(3) value "zzz".
+01 b pic x(3) value "zzz".
+01 c pic x(3) value "zzz".
+01 d pic x(9) value "zzz".
+01 e pic x(3) value "zzz".
+01 p pic 99 value 1.
+01 n pic 99 value 0.
+01 k pic 99 value 0.
+01 k2 pic 99 value 0.
+01 y pic x(2) value "zz".
+01 y2 pic x(2) value "zz".
+procedure division.
+move "A,,,B" to s
+unstring s delimited by all "," into a delimiter in y b delimiter in y2
+display a "/" y "/" b "/" y2 "/"
+--- out
+A  /, /B  /  /
+=== STF-043 UNSTRING BY ALL of two characters: a rest of one is text (HRLHLHPDFC0B)
+--- run right compiled right java right
+01 s pic x(12) value "AB,C,,DE".
+01 a pic x(3) value "zzz".
+01 b pic x(3) value "zzz".
+01 c pic x(3) value "zzz".
+01 d pic x(9) value "zzz".
+01 e pic x(3) value "zzz".
+01 p pic 99 value 1.
+01 n pic 99 value 0.
+01 k pic 99 value 0.
+01 k2 pic 99 value 0.
+01 y pic x(2) value "zz".
+01 y2 pic x(2) value "zz".
+procedure division.
+move "A---B" to s
+unstring s delimited by all "--" into a b
+display a "/" b
+--- out
+A  /-B 
+=== STF-044 UNSTRING with OR: tried in their order at each character (HRLHLHPDFC0B)
+--- run right compiled right java right
+01 s pic x(12) value "AB,C,,DE".
+01 a pic x(3) value "zzz".
+01 b pic x(3) value "zzz".
+01 c pic x(3) value "zzz".
+01 d pic x(9) value "zzz".
+01 e pic x(3) value "zzz".
+01 p pic 99 value 1.
+01 n pic 99 value 0.
+01 k pic 99 value 0.
+01 k2 pic 99 value 0.
+01 y pic x(2) value "zz".
+01 y2 pic x(2) value "zz".
+procedure division.
+move "1;2;;3" to s
+unstring s delimited by ";" or ";;" into a delimiter in y b delimiter in y2 c
+display a y "/" b y2 "/" c "/"
+--- out
+1  ; /2  ; /   /
+=== STF-045 UNSTRING with OR, the longer one first (HRLHLHPDFC0B)
+--- run right compiled right java right
+01 s pic x(12) value "AB,C,,DE".
+01 a pic x(3) value "zzz".
+01 b pic x(3) value "zzz".
+01 c pic x(3) value "zzz".
+01 d pic x(9) value "zzz".
+01 e pic x(3) value "zzz".
+01 p pic 99 value 1.
+01 n pic 99 value 0.
+01 k pic 99 value 0.
+01 k2 pic 99 value 0.
+01 y pic x(2) value "zz".
+01 y2 pic x(2) value "zz".
+procedure division.
+move "1;2;;3" to s
+unstring s delimited by ";;" or ";" into a delimiter in y b delimiter in y2 c
+display a y "/" b y2 "/" c "/"
+--- out
+1  ; /2  ;;/3  /
+=== STF-046 UNSTRING COUNT IN: the characters examined, not those which fit, without the delimiter (HRLHLHPDFC0B)
+--- run right compiled right java right
+01 s pic x(12) value "AB,C,,DE".
+01 a pic x(3) value "zzz".
+01 b pic x(3) value "zzz".
+01 c pic x(3) value "zzz".
+01 d pic x(9) value "zzz".
+01 e pic x(3) value "zzz".
+01 p pic 99 value 1.
+01 n pic 99 value 0.
+01 k pic 99 value 0.
+01 k2 pic 99 value 0.
+01 y pic x(2) value "zz".
+01 y2 pic x(2) value "zz".
+procedure division.
+move "ABCDE,F" to s
+unstring s delimited by "," or space into a count in k b count in k2
+display a k "/" b k2
+--- out
+ABC05/F  01
+=== STF-047 UNSTRING DELIMITER IN: spaces where the end of the item ends the last one (HRLHLHPDFC0B)
+--- run right compiled right java right
+01 s pic x(4) value "A--B".
+01 a pic x.
+01 b pic x.
+01 y pic x value "z".
+01 y2 pic x(3) value "zzz".
+procedure division.
+unstring s delimited by "--" into a delimiter in y b delimiter in y2
+display a y b y2 "/"
+--- out
+A-B   /
+=== STF-048 UNSTRING without DELIMITED BY: as many characters as each receiver has (HRLHLHPDFC0B)
+--- run right compiled right java right
+01 s pic x(12) value "AB,C,,DE".
+01 a pic x(3) value "zzz".
+01 b pic x(3) value "zzz".
+01 c pic x(3) value "zzz".
+01 d pic x(9) value "zzz".
+01 e pic x(3) value "zzz".
+01 p pic 99 value 1.
+01 n pic 99 value 0.
+01 k pic 99 value 0.
+01 k2 pic 99 value 0.
+01 y pic x(2) value "zz".
+01 y2 pic x(2) value "zz".
+procedure division.
+move "ABCDEFGH" to s
+unstring s into a b(1:2) c
+display a "/" b "/" c
+--- out
+ABC/DEz/FGH
+=== STF-049 UNSTRING without DELIMITED BY: a separate sign is not counted (HRLHLHPDFC0B)
+--- run right compiled right java right
+01 s pic x(6) value "123456".
+01 a pic s9(3) sign trailing separate.
+01 b pic s9(3).
+01 e pic -9(3).
+procedure division.
+unstring s into a b
+move a to e display e with no advancing
+move b to e display e
+--- out
+ 123 456
+=== STF-050 UNSTRING WITH POINTER: starts there, ends one behind the last character examined (HRLHLHPDFC0B)
+--- run right compiled right java right
+01 s pic x(12) value "AB,C,,DE".
+01 a pic x(3) value "zzz".
+01 b pic x(3) value "zzz".
+01 c pic x(3) value "zzz".
+01 d pic x(9) value "zzz".
+01 e pic x(3) value "zzz".
+01 p pic 99 value 1.
+01 n pic 99 value 0.
+01 k pic 99 value 0.
+01 k2 pic 99 value 0.
+01 y pic x(2) value "zz".
+01 y2 pic x(2) value "zz".
+procedure division.
+move 4 to p
+unstring s delimited by "," into a pointer p
+display a p
+--- out
+C  06
+=== STF-051 UNSTRING WITH POINTER to the end of the item (HRLHLHPDFC0B)
+--- run right compiled right java right
+01 s pic x(4) value "A,BC".
+01 a pic x(2).
+01 b pic x(2).
+01 p pic 99 value 1.
+procedure division.
+unstring s delimited by "," into a b pointer p
+display a b p
+--- out
+A BC05
+=== STF-052 UNSTRING TALLYING IN adds the receivers which got something to what is there (HRLHLHPDFC0B)
+--- run right compiled right java right
+01 s pic x(3) value "A,B".
+01 a pic x(3) value "zzz".
+01 b pic x(3) value "zzz".
+01 c pic x(3) value "zzz".
+01 d pic x(9) value "zzz".
+01 e pic x(3) value "zzz".
+01 p pic 99 value 1.
+01 n pic 99 value 0.
+01 k pic 99 value 0.
+01 k2 pic 99 value 0.
+01 y pic x(2) value "zz".
+01 y2 pic x(2) value "zz".
+procedure division.
+move 5 to n
+unstring s delimited by "," into a b c d tallying in n
+display a "/" b "/" c "/" n
+--- out
+A  /B  /zzz/07
+=== STF-053 UNSTRING: a delimiter as the last character starts no further item (HRLHLHPDFC0B)
+--- run right compiled right java right
+01 s pic x(4) value "A,B,".
+01 a pic x value "z".
+01 b pic x value "z".
+01 c pic x value "z".
+01 n pic 9 value 0.
+procedure division.
+unstring s delimited by "," into a b c tallying n on overflow display "over" not on overflow display "not" end-unstring
+display a b c n
+--- out
+not
+ABz2
+=== STF-054 UNSTRING with receivers used up and characters left: overflow, and what was moved stays (HRLHLHPDFC0B)
+--- run right compiled right java right
+01 s pic x(12) value "AB,C,,DE".
+01 a pic x(3) value "zzz".
+01 b pic x(3) value "zzz".
+01 c pic x(3) value "zzz".
+01 d pic x(9) value "zzz".
+01 e pic x(3) value "zzz".
+01 p pic 99 value 1.
+01 n pic 99 value 0.
+01 k pic 99 value 0.
+01 k2 pic 99 value 0.
+01 y pic x(2) value "zz".
+01 y2 pic x(2) value "zz".
+procedure division.
+unstring s delimited by "," into a b pointer p on overflow display "over" not on overflow display "not" end-unstring
+display a b p
+--- out
+over
+AB C  06
+=== STF-055 UNSTRING with a pointer of 0: overflow, nothing is changed (HRLHLHPDFC0B)
+--- run right compiled right java right
+01 s pic x(12) value "AB,C,,DE".
+01 a pic x(3) value "zzz".
+01 b pic x(3) value "zzz".
+01 c pic x(3) value "zzz".
+01 d pic x(9) value "zzz".
+01 e pic x(3) value "zzz".
+01 p pic 99 value 1.
+01 n pic 99 value 0.
+01 k pic 99 value 0.
+01 k2 pic 99 value 0.
+01 y pic x(2) value "zz".
+01 y2 pic x(2) value "zz".
+procedure division.
+move 0 to p
+unstring s delimited by "," into a delimiter in y count in k pointer p tallying n on overflow display "over" not on overflow display "not" end-unstring
+display a y k p n
+--- out
+over
+zzzzz000000
+=== STF-056 UNSTRING with a pointer behind the item: overflow, nothing is changed (HRLHLHPDFC0B)
+--- run right compiled right java right
+01 s pic x(12) value "AB,C,,DE".
+01 a pic x(3) value "zzz".
+01 b pic x(3) value "zzz".
+01 c pic x(3) value "zzz".
+01 d pic x(9) value "zzz".
+01 e pic x(3) value "zzz".
+01 p pic 99 value 1.
+01 n pic 99 value 0.
+01 k pic 99 value 0.
+01 k2 pic 99 value 0.
+01 y pic x(2) value "zz".
+01 y2 pic x(2) value "zz".
+procedure division.
+move 13 to p
+unstring s delimited by "," into a pointer p on overflow display "over" end-unstring
+display a p
+--- out
+over
+zzz13
+=== STF-057 UNSTRING with the pointer at the last character (HRLHLHPDFC0B)
+--- run right compiled right java right
+01 s pic x(4) value "ABCD".
+01 a pic x(2) value "zz".
+01 p pic 9 value 4.
+procedure division.
+unstring s delimited by "," into a pointer p on overflow display "over" not on overflow display "not" end-unstring
+display a p
+--- out
+not
+D 5
+=== STF-058 UNSTRING: a leading delimiter gives an item of spaces first (HRLHLHPDFC0B)
+--- run right compiled right java right
+01 s pic x(12) value "AB,C,,DE".
+01 a pic x(3) value "zzz".
+01 b pic x(3) value "zzz".
+01 c pic x(3) value "zzz".
+01 d pic x(9) value "zzz".
+01 e pic x(3) value "zzz".
+01 p pic 99 value 1.
+01 n pic 99 value 0.
+01 k pic 99 value 0.
+01 k2 pic 99 value 0.
+01 y pic x(2) value "zz".
+01 y2 pic x(2) value "zz".
+procedure division.
+move "  AB" to s
+unstring s delimited by all space into a count in k b
+display a k "/" b
+--- out
+   00/AB 
+=== STF-059 UNSTRING into a JUSTIFIED item: as MOVE (HRLHLHPDFC0B)
+--- run right compiled right java right
+01 s pic x(5) value "A,BCD".
+01 a pic x(3) justified.
+01 b pic x(2) justified.
+procedure division.
+unstring s delimited by "," into a b
+display a "/" b
+--- out
+  A/CD
+=== STF-060 UNSTRING into numbers: the point is behind the last digit, digits are cut on the left (HRLHLHPDFC0B)
+--- run right compiled right java refused
+01 s pic x(8) value "1234,5".
+01 a pic 9(3).
+01 b pic 9(2)v9.
+procedure division.
+unstring s delimited by "," or space into a b
+display a "/" b(1:3)
+--- out
+234/050
+=== STF-061 UNSTRING with delimiters in items and a figurative constant (HRLHLHPDFC0B)
+--- run right compiled right java right
+01 s pic x(12) value "AB,C,,DE".
+01 a pic x(3) value "zzz".
+01 b pic x(3) value "zzz".
+01 c pic x(3) value "zzz".
+01 d pic x(9) value "zzz".
+01 e pic x(3) value "zzz".
+01 p pic 99 value 1.
+01 n pic 99 value 0.
+01 k pic 99 value 0.
+01 k2 pic 99 value 0.
+01 y pic x(2) value "zz".
+01 y2 pic x(2) value "zz".
+01 q pic x value ";".
+procedure division.
+move "A;B0C" to s
+unstring s delimited by q or zero or space into a b c
+display a "/" b "/" c
+--- out
+A  /B  /C  
+=== STF-062 UNSTRING of a part of an item and into table elements (HRLHLHPDFC0B)
+--- run right compiled right java right
+01 s pic x(9) value "1,2,3,4,5".
+01 g.
+ 02 t pic x occurs 3.
+01 i pic 9 value 2.
+procedure division.
+move spaces to g
+unstring s(3:5) delimited by "," into t(i) t(1) t(3)
+display g
+--- out
+324
+=== STF-063 UNSTRING DELIMITER IN of two characters into one: cut as by MOVE (HRLHLHPDFC0B)
+--- run right compiled right java right
+01 s pic x(4) value "A<>B".
+01 a pic x.
+01 y pic x.
+procedure division.
+unstring s delimited by "<>" into a delimiter in y
+display a y
+--- out
+A<
+=== STF-064 UNSTRING: NOT ON OVERFLOW alone at an overflow is left out (HRLHLHPDFC0B)
+--- run right compiled right java right
+01 s pic x(12) value "AB,C,,DE".
+01 a pic x(3) value "zzz".
+01 b pic x(3) value "zzz".
+01 c pic x(3) value "zzz".
+01 d pic x(9) value "zzz".
+01 e pic x(3) value "zzz".
+01 p pic 99 value 1.
+01 n pic 99 value 0.
+01 k pic 99 value 0.
+01 k2 pic 99 value 0.
+01 y pic x(2) value "zz".
+01 y2 pic x(2) value "zz".
+procedure division.
+unstring s delimited by "," into a not on overflow display "not" end-unstring
+display a
+--- out
+AB 
+=== STF-065 UNSTRING inside IF: END-UNSTRING ends it (HRLHLHPDFC0B)
+--- run right compiled right java right
+01 s pic x(12) value "AB,C,,DE".
+01 a pic x(3) value "zzz".
+01 b pic x(3) value "zzz".
+01 c pic x(3) value "zzz".
+01 d pic x(9) value "zzz".
+01 e pic x(3) value "zzz".
+01 p pic 99 value 1.
+01 n pic 99 value 0.
+01 k pic 99 value 0.
+01 k2 pic 99 value 0.
+01 y pic x(2) value "zz".
+01 y2 pic x(2) value "zz".
+procedure division.
+if a = "zzz" unstring s delimited by "," into a on overflow display "over" end-unstring display "in" else display "else" end-if
+--- out
+over
+in
+=== STF-066 UNSTRING twice with the same pointer goes on where the first one ended (HRLHLHPDFC0B)
+--- run right compiled right java right
+01 s pic x(12) value "AB,C,,DE".
+01 a pic x(3) value "zzz".
+01 b pic x(3) value "zzz".
+01 c pic x(3) value "zzz".
+01 d pic x(9) value "zzz".
+01 e pic x(3) value "zzz".
+01 p pic 99 value 1.
+01 n pic 99 value 0.
+01 k pic 99 value 0.
+01 k2 pic 99 value 0.
+01 y pic x(2) value "zz".
+01 y2 pic x(2) value "zz".
+procedure division.
+unstring s delimited by "," into a pointer p
+unstring s delimited by "," into b pointer p
+display a "/" b "/" p
+--- out
+AB /C  /06
+=== STF-067 UNSTRING COUNT IN and DELIMITER IN without DELIMITED BY are refused (HRLHLHPDFC0B)
+--- run right compiled right java right
+01 s pic x(12) value "AB,C,,DE".
+01 a pic x(3) value "zzz".
+01 b pic x(3) value "zzz".
+01 c pic x(3) value "zzz".
+01 d pic x(9) value "zzz".
+01 e pic x(3) value "zzz".
+01 p pic 99 value 1.
+01 n pic 99 value 0.
+01 k pic 99 value 0.
+01 k2 pic 99 value 0.
+01 y pic x(2) value "zz".
+01 y2 pic x(2) value "zz".
+procedure division.
+unstring s into a count in k
+display "taken"
+--- told
+HRLHLHPDFC0B
+=== STF-068 UNSTRING of a number is refused: the sender is alphanumeric (HRLHLHPDFC0B)
+--- run right compiled right java right
+01 s pic x(12) value "AB,C,,DE".
+01 a pic x(3) value "zzz".
+01 b pic x(3) value "zzz".
+01 c pic x(3) value "zzz".
+01 d pic x(9) value "zzz".
+01 e pic x(3) value "zzz".
+01 p pic 99 value 1.
+01 n pic 99 value 0.
+01 k pic 99 value 0.
+01 k2 pic 99 value 0.
+01 y pic x(2) value "zz".
+01 y2 pic x(2) value "zz".
+01 m pic 9(4).
+procedure division.
+unstring m delimited by "," into a
+--- told
+M is a number, which UNSTRING cannot take apart
+=== STF-069 UNSTRING into COMP-1 is refused: no floating point (HRLHLHPDFC0B)
+--- run right compiled right java right
+01 s pic x(12) value "AB,C,,DE".
+01 a pic x(3) value "zzz".
+01 b pic x(3) value "zzz".
+01 c pic x(3) value "zzz".
+01 d pic x(9) value "zzz".
+01 e pic x(3) value "zzz".
+01 p pic 99 value 1.
+01 n pic 99 value 0.
+01 k pic 99 value 0.
+01 k2 pic 99 value 0.
+01 y pic x(2) value "zz".
+01 y2 pic x(2) value "zz".
+01 m comp-1.
+procedure division.
+unstring s delimited by "," into m
+--- told
+M has to have USAGE DISPLAY here
+=== STF-070 UNSTRING into the item which is sent: the result is undefined (HRLHLHPDFC0B)
+--- run right compiled right java right
+01 s pic x(12) value "AB,C,,DE".
+01 a pic x(3) value "zzz".
+01 b pic x(3) value "zzz".
+01 c pic x(3) value "zzz".
+01 d pic x(9) value "zzz".
+01 e pic x(3) value "zzz".
+01 p pic 99 value 1.
+01 n pic 99 value 0.
+01 k pic 99 value 0.
+01 k2 pic 99 value 0.
+01 y pic x(2) value "zz".
+01 y2 pic x(2) value "zz".
+procedure division.
+unstring s delimited by "," into s
+--- out
+--- unsettled
+=== STF-071 UNSTRING whose subscript is changed by a receiver before: rule 21 evaluates it before each transfer, rule 22 once before the search (HRLHLHPDFC0B)
+--- run right compiled right java right
+01 s pic x(3) value "2,A".
+01 i pic 9 value 1.
+01 g.
+ 02 t pic x occurs 2.
+procedure division.
+move spaces to g
+unstring s delimited by "," into i t(i)
+display "[" g "]"
+--- out
+[ A]
+--- unsettled
+=== STF-072 INSPECT: example 1 of the page, TALLYING and REPLACING with ALL, LEADING, FIRST and CHARACTERS (HRLHLHEXAM0A)
+--- run right compiled right java right
+01 count-0 pic 9 value 0.
+01 count-1 pic 9 value 0.
+01 count-2 pic 9 value 0.
+01 count-3 pic 9 value 0.
+01 count-4 pic 9 value 0.
+01 item-0 pic x(14) value 'EFABDBCGABEFGG'.
+01 item-1 pic x(6) value 'BABABC'.
+01 item-2 pic x(4) value 'BBBC'.
+procedure division.
+inspect item-0 tallying
+ count-0 for all "AB", all "D"
+ count-1 for all "BC"
+ count-2 for leading "EF"
+ count-3 for leading "B"
+ count-4 for characters;
+inspect item-0 replacing
+ all "AB" by "XY", "D" by "X"
+ all "BC" by "VW"
+ leading "EF" by "TU"
+ leading "B" by "S"
+ first "G" by "R"
+ first "G" by "P"
+ characters by "Z"
+display count-0 count-1 count-2 count-3 count-4 "/" item-0
+move 0 to count-0
+move 0 to count-1
+move 0 to count-2
+move 0 to count-3
+move 0 to count-4
+inspect item-1 tallying
+ count-0 for all "AB", all "D"
+ count-1 for all "BC"
+ count-2 for leading "EF"
+ count-3 for leading "B"
+ count-4 for characters;
+inspect item-1 replacing
+ all "AB" by "XY", "D" by "X"
+ all "BC" by "VW"
+ leading "EF" by "TU"
+ leading "B" by "S"
+ first "G" by "R"
+ first "G" by "P"
+ characters by "Z"
+display count-0 count-1 count-2 count-3 count-4 "/" item-1
+move 0 to count-0
+move 0 to count-1
+move 0 to count-2
+move 0 to count-3
+move 0 to count-4
+inspect item-2 tallying
+ count-0 for all "AB", all "D"
+ count-1 for all "BC"
+ count-2 for leading "EF"
+ count-3 for leading "B"
+ count-4 for characters;
+inspect item-2 replacing
+ all "AB" by "XY", "D" by "X"
+ all "BC" by "VW"
+ leading "EF" by "TU"
+ leading "B" by "S"
+ first "G" by "R"
+ first "G" by "P"
+ characters by "Z"
+display count-0 count-1 count-2 count-3 count-4 "/" item-2
+move 0 to count-0
+move 0 to count-1
+move 0 to count-2
+move 0 to count-3
+move 0 to count-4
+--- out
+31105/TUXYXVWRXYZZPZ
+20011/SXYXYZ
+01020/SSVW
+=== STF-073 INSPECT: example 2 of the page, CHARACTERS before ALL takes every character (HRLHLHEXAM0A)
+--- run right compiled right java right
+01 count-0 pic 9 value 0.
+01 count-1 pic 9 value 0.
+01 item-0 pic x(3) value 'BBB'.
+01 item-1 pic x(3) value 'ABA'.
+procedure division.
+inspect item-0 tallying
+ count-0 for characters
+ count-1 for all "A";
+inspect item-0 replacing
+ characters by "Z"
+ all "A" by "X"
+display count-0 count-1 "/" item-0
+move 0 to count-0
+move 0 to count-1
+inspect item-1 tallying
+ count-0 for characters
+ count-1 for all "A";
+inspect item-1 replacing
+ characters by "Z"
+ all "A" by "X"
+display count-0 count-1 "/" item-1
+move 0 to count-0
+move 0 to count-1
+--- out
+30/ZZZ
+30/ZZZ
+=== STF-074 INSPECT: example 3 of the page, BEFORE and AFTER (HRLHLHEXAM0A)
+--- run right compiled right java right
+01 count-0 pic 9 value 0.
+01 count-1 pic 9 value 0.
+01 count-2 pic 9 value 0.
+01 item-0 pic x(16) value 'BBEABDABABBCABEE'.
+01 item-1 pic x(6) value 'ADDDDC'.
+01 item-2 pic x(6) value 'ADDDDA'.
+01 item-3 pic x(6) value 'CDDDDC'.
+01 item-4 pic x(7) value 'BDBBBDB'.
+procedure division.
+inspect item-0 tallying
+ count-0 for all "AB" before "BC"
+ count-1 for leading "B" after "D"
+ count-2 for characters after "A" before "C"
+inspect item-0 replacing
+ all "AB" by "XY" before "BC"
+ leading "B" by "W" after "D"
+ first "E" by "V" after "D"
+ characters by "Z" after "A" before "C"
+display count-0 count-1 count-2 "/" item-0
+move 0 to count-0
+move 0 to count-1
+move 0 to count-2
+inspect item-1 tallying
+ count-0 for all "AB" before "BC"
+ count-1 for leading "B" after "D"
+ count-2 for characters after "A" before "C"
+inspect item-1 replacing
+ all "AB" by "XY" before "BC"
+ leading "B" by "W" after "D"
+ first "E" by "V" after "D"
+ characters by "Z" after "A" before "C"
+display count-0 count-1 count-2 "/" item-1
+move 0 to count-0
+move 0 to count-1
+move 0 to count-2
+inspect item-2 tallying
+ count-0 for all "AB" before "BC"
+ count-1 for leading "B" after "D"
+ count-2 for characters after "A" before "C"
+inspect item-2 replacing
+ all "AB" by "XY" before "BC"
+ leading "B" by "W" after "D"
+ first "E" by "V" after "D"
+ characters by "Z" after "A" before "C"
+display count-0 count-1 count-2 "/" item-2
+move 0 to count-0
+move 0 to count-1
+move 0 to count-2
+inspect item-3 tallying
+ count-0 for all "AB" before "BC"
+ count-1 for leading "B" after "D"
+ count-2 for characters after "A" before "C"
+inspect item-3 replacing
+ all "AB" by "XY" before "BC"
+ leading "B" by "W" after "D"
+ first "E" by "V" after "D"
+ characters by "Z" after "A" before "C"
+display count-0 count-1 count-2 "/" item-3
+move 0 to count-0
+move 0 to count-1
+move 0 to count-2
+inspect item-4 tallying
+ count-0 for all "AB" before "BC"
+ count-1 for leading "B" after "D"
+ count-2 for characters after "A" before "C"
+inspect item-4 replacing
+ all "AB" by "XY" before "BC"
+ leading "B" by "W" after "D"
+ first "E" by "V" after "D"
+ characters by "Z" after "A" before "C"
+display count-0 count-1 count-2 "/" item-4
+move 0 to count-0
+move 0 to count-1
+move 0 to count-2
+--- out
+302/BBEXYZXYXYZCABVE
+004/AZZZZC
+005/AZZZZZ
+000/CDDDDC
+030/BDWWWDB
+=== STF-075 INSPECT: example 4 of the page, AFTER and BEFORE together (HRLHLHEXAM0A)
+--- run right compiled right java right
+01 count-0 pic 9 value 0.
+01 item-0 pic x(9) value 'ABABABABC'.
+procedure division.
+inspect item-0 tallying
+ count-0 for all "AB" after "BA" before "BC";
+inspect item-0 replacing
+ all "AB" by "XY" after "BA" before "BC"
+display count-0 "/" item-0
+move 0 to count-0
+--- out
+1/ABABXYABC
+=== STF-076 INSPECT: example 5 of the page, CONVERTING between a quote and # (HRLHLHEXAM0A)
+--- run right compiled right java right
+01 item-0 pic x(16) value 'AC"AEBDFBCD#AB"D'.
+procedure division.
+inspect item-0 converting
+ "ABCD" to "XYZX" after quote before "#".
+display item-0
+--- out
+AC"XEYXFYZX#AB"D
+=== STF-077 INSPECT TALLYING adds to what the counter has (HRLHLHPDF90C)
+--- run right compiled right java right
+01 s pic x(8) value "AABCAADA".
+01 n pic 99 value 0.
+01 m pic 99 value 0.
+procedure division.
+move 10 to n
+inspect s tallying n for all "A"
+display n
+--- out
+15
+=== STF-078 INSPECT ALL: a found text is not used again for the next one (HRLHLHPDF90C)
+--- run right compiled right java right
+01 s pic x(5) value "AAAAA".
+01 n pic 99 value 0.
+procedure division.
+inspect s tallying n for all "AA"
+display n
+--- out
+02
+=== STF-079 INSPECT BEFORE a text which is not there: the whole item; AFTER one: nothing (HRLHLHPDF90C)
+--- run right compiled right java right
+01 s pic x(8) value "AABCAADA".
+01 n pic 99 value 0.
+01 m pic 99 value 0.
+procedure division.
+inspect s tallying n for all "A" before "Z" m for all "A" after "Z"
+display n m
+--- out
+0500
+=== STF-080 INSPECT: BEFORE and AFTER look for their text in the whole item, so BEFORE "B" and AFTER "B" leave nothing (HRLHLHPDF90C)
+--- run right compiled right java right
+01 s pic x(5) value "ABCBD".
+01 n pic 9 value 0.
+procedure division.
+inspect s tallying n for characters after "B" before "B"
+display n
+--- out
+0
+=== STF-081 INSPECT BEFORE: a text which reaches over the limit is not found (HRLHLHPDF90C)
+--- run right compiled right java right
+01 s pic x(4) value "ABCD".
+01 n pic 9 value 0.
+procedure division.
+inspect s tallying n for all "BC" before "C"
+display n
+--- out
+0
+=== STF-082 INSPECT LEADING behind AFTER counts from there (HRLHLHPDF90C)
+--- run right compiled right java right
+01 s pic x(8) value "AABCAADA".
+01 n pic 99 value 0.
+01 m pic 99 value 0.
+procedure division.
+inspect s tallying n for leading "A" after "C" m for leading "A" after "B"
+display n m
+--- out
+0200
+=== STF-083 INSPECT ALL holds for the texts which follow it (HRLHLHPDF90C)
+--- run right compiled right java right
+01 s pic x(8) value "AABCAADA".
+01 n pic 99 value 0.
+01 m pic 99 value 0.
+procedure division.
+inspect s tallying n for all "B" "C" leading "A"
+display n
+--- out
+04
+=== STF-084 INSPECT ALL a text longer than the item (HRLHLHPDF90C)
+--- run right compiled right java right
+01 s pic x(2) value "AB".
+01 n pic 9 value 0.
+procedure division.
+inspect s tallying n for all "ABC"
+display n
+--- out
+0
+=== STF-085 INSPECT REPLACING of two texts by each other in one statement (HRLHLHPDF90C)
+--- run right compiled right java right
+01 s pic x(4) value "ABBA".
+procedure division.
+inspect s replacing all "A" by "B" "B" by "A"
+display s
+--- out
+BAAB
+=== STF-086 INSPECT REPLACING by a figurative constant: as long as the text (HRLHLHPDF90C)
+--- run right compiled right java right
+01 s pic x(6) value "ABCABD".
+procedure division.
+inspect s replacing all "AB" by zero "C" by space
+display s
+--- out
+00 00D
+=== STF-087 INSPECT REPLACING FIRST behind AFTER (HRLHLHPDF90C)
+--- run right compiled right java right
+01 s pic x(8) value "AABCAADA".
+01 n pic 99 value 0.
+01 m pic 99 value 0.
+procedure division.
+inspect s replacing first "A" by "x" after "C"
+display s
+--- out
+AABCxADA
+=== STF-088 INSPECT REPLACING CHARACTERS BEFORE (HRLHLHPDF90C)
+--- run right compiled right java right
+01 s pic x(8) value "AABCAADA".
+01 n pic 99 value 0.
+01 m pic 99 value 0.
+procedure division.
+inspect s replacing characters by "*" before "C"
+display s
+--- out
+***CAADA
+=== STF-089 INSPECT TALLYING and REPLACING: it counts before it replaces (HRLHLHPDF90C)
+--- run right compiled right java right
+01 s pic x(8) value "AABCAADA".
+01 n pic 99 value 0.
+01 m pic 99 value 0.
+procedure division.
+inspect s tallying n for all "A" replacing all "A" by "B" "B" by "A"
+display n s
+--- out
+05BBACBBDB
+=== STF-090 INSPECT CONVERTING of characters into each other (HRLHLHPDF90C)
+--- run right compiled right java right
+01 s pic x(4) value "ABAC".
+procedure division.
+inspect s converting "AB" to "BA"
+display s
+--- out
+BABC
+=== STF-091 INSPECT CONVERTING with items, BEFORE and AFTER (HRLHLHPDF90C)
+--- run right compiled right java right
+01 s pic x(7) value "abc-abc".
+01 f pic x(3) value "abc".
+01 t pic x(3) value "ABC".
+procedure division.
+inspect s converting f to t after "-"
+display s
+inspect s converting f to t before "c"
+display s
+--- out
+abc-ABC
+ABc-ABC
+=== STF-092 INSPECT of a number with a sign: its digits, and the sign stays (HRLHLHPDF90C)
+--- run right compiled right java right
+01 s pic s9(4) value -1551.
+01 n pic 9 value 0.
+01 e pic -9(4).
+procedure division.
+inspect s tallying n for all "1" replacing all "1" by "2"
+move s to e
+display n e
+--- out
+2-2552
+=== STF-093 INSPECT of a numeric edited item: its characters (HRLHLHPDF90C)
+--- run right compiled right java right
+01 s pic z,zz9.99.
+01 n pic 9 value 0.
+procedure division.
+move 1234.5 to s
+inspect s tallying n for all "," replacing all "," by "'"
+display n s
+--- out
+11'234.50
+=== STF-094 INSPECT of a group with OCCURS DEPENDING ON: the length it has now (HRLHLHPDF90C)
+--- run right compiled right java right
+01 k pic 9 value 5.
+01 g.
+ 02 t pic x occurs 1 to 5 depending on k.
+01 n pic 9 value 0.
+procedure division.
+move all "A" to g
+move 3 to k
+inspect g tallying n for characters replacing all "A" by "B"
+move 5 to k
+display n g
+--- out
+3BBBAA
+=== STF-095 INSPECT of a part changes only the part (HRLHLHPDF90C)
+--- run right compiled right java right
+01 s pic x(8) value "AABCAADA".
+01 n pic 99 value 0.
+01 m pic 99 value 0.
+procedure division.
+inspect s(2:3) tallying n for all "A" replacing characters by "-"
+display n s
+--- out
+01A---AADA
+=== STF-096 INSPECT TALLYING of a function (HRLHLHPDF90C HRLHLHPDF71H)
+--- run wrong compiled refused java refused
+01 n pic 9 value 0.
+procedure division.
+inspect function upper-case("abAc") tallying n for all "A"
+display n
+--- out
+2
+--- seen
+not supported: function upper-case("abAc")
+=== STF-097 INSPECT with subscripted items, all evaluated once at the start (HRLHLHPDF90C)
+--- run right compiled right java right
+01 g.
+ 02 t pic x(2) occurs 2.
+01 c.
+ 02 n pic 9 occurs 2.
+01 i pic 9 value 1.
+procedure division.
+move "AB" to t(1) move "BB" to t(2) move zeros to c
+inspect t(i + 1) tallying n(i) for all "B"
+display c
+--- out
+20
+=== STF-098 INSPECT TALLYING FOR TRAILING (HRLHLHPDF90C)
+--- run wrong compiled refused java refused
+01 s pic x(7) value "0A000B0".
+01 n pic 9 value 0.
+01 u pic x(5) value "AB   ".
+01 m pic 9 value 0.
+procedure division.
+inspect s tallying n for trailing "0"
+inspect u tallying m for trailing space
+display n m
+--- out
+13
+--- seen
+not supported: trailing "0"
+=== STF-099 INSPECT REPLACING TRAILING (HRLHLHPDF90C)
+--- run wrong compiled refused java refused
+01 s pic x(6) value "0AB000".
+procedure division.
+inspect s replacing trailing "0" by "-"
+display s
+--- out
+0AB---
+--- seen
+not supported: trailing "0" by "-"
+=== STF-100 INSPECT with low-values and hexadecimal literals (HRLHLHPDF90C)
+--- run right compiled right java right
+01 s pic x(4) value x"41004200".
+01 n pic 9 value 0.
+procedure division.
+inspect s tallying n for all low-values replacing all x"00" by space
+display n s "/"
+--- out
+2A B /
+=== STF-101 INSPECT REPLACING with texts of two lengths is refused (HRLHLHPDF90C)
+--- run right compiled right java right
+01 s pic x(8) value "AABCAADA".
+01 n pic 99 value 0.
+01 m pic 99 value 0.
+procedure division.
+inspect s replacing all "AB" by "X"
+--- told
+"AB" and "X" have to be of the same length, not 2 and 1
+=== STF-102 INSPECT CONVERTING with texts of two lengths is refused (HRLHLHPDF90C)
+--- run right compiled right java right
+--- edition VC 6.0 ja
+01 s pic x(8) value "AABCAADA".
+01 n pic 99 value 0.
+01 m pic 99 value 0.
+procedure division.
+inspect s converting "AB" to "X"
+--- told
+"AB" and "X" have to be of the same length, not 2 and 1
+=== STF-103 INSPECT REPLACING CHARACTERS by two characters is refused (HRLHLHPDF90C)
+--- run right compiled right java right
+01 s pic x(8) value "AABCAADA".
+01 n pic 99 value 0.
+01 m pic 99 value 0.
+procedure division.
+inspect s replacing characters by "XY"
+--- told
+1 characters cannot be replaced by 2
+=== STF-104 INSPECT with BEFORE twice is refused (HRLHLHPDF90C)
+--- run right compiled right java right
+01 s pic x(8) value "AABCAADA".
+01 n pic 99 value 0.
+01 m pic 99 value 0.
+procedure division.
+inspect s tallying n for all "A" before "B" before "C"
+--- told
+not supported: before "C"
+=== STF-105 INSPECT of a binary item is refused (HRLHLHPDF90C)
+--- run right compiled right java right
+01 s pic x(8) value "AABCAADA".
+01 n pic 99 value 0.
+01 m pic 99 value 0.
+01 q pic 9(4) comp.
+procedure division.
+inspect q tallying n for all "1"
+--- told
+Q has to be an integer with USAGE DISPLAY here
+=== STF-106 INSPECT TRAILING with two characters is refused (HRLHLHPDF90C)
+--- run wrong compiled refused java refused
+01 s pic x(8) value "AABCAADA".
+01 n pic 99 value 0.
+01 m pic 99 value 0.
+procedure division.
+inspect s tallying n for trailing "DA"
+--- told
+HRLHLHPDF90C
+--- seen
+not supported: trailing "DA"
+=== STF-107 INSPECT TALLYING into the item which is looked at: undefined (HRLHLHPDF90C)
+--- run right compiled right java right
+01 s pic 9(4) value 1111.
+procedure division.
+inspect s tallying s for all "1"
+display s
+--- out
+1115
+--- unsettled
+=== STF-108 INSPECT REPLACING by a part of the item itself: undefined (HRLHLHPDF90C)
+--- run right compiled right java right
+01 s pic x(8) value "AABCAADA".
+01 n pic 99 value 0.
+01 m pic 99 value 0.
+procedure division.
+inspect s replacing all "A" by s(3:1)
+display s
+--- out
+BBBCBBDB
+--- unsettled
+=== STF-109 INSPECT CONVERTING to a figurative constant (HRLHLHPDF90C)
+--- run right compiled right java right
+--- edition VC 6.0 ja
+01 s pic x(8) value "AABCAADA".
+01 n pic 99 value 0.
+01 m pic 99 value 0.
+procedure division.
+inspect s converting "ABC" to space
+display "[" s "]"
+--- out
+[      D ]
+=== STF-110 Reference modification: start and length, start alone (HRLHLHCLANU045F005)
+--- run right compiled right java right
+01 a pic x(6) value "ABCDEF".
+01 i pic 9 value 2.
+01 j pic 9 value 3.
+procedure division.
+display a(2:3) "/" a(4:) "/" a(1:1) "/" a(6:1)
+--- out
+BCD/DEF/A/F
+=== STF-111 Reference modification of a receiver: only the part changes, filled with spaces (HRLHLHCLANU045F005)
+--- run right compiled right java right
+01 a pic x(6) value "ABCDEF".
+01 i pic 9 value 2.
+01 j pic 9 value 3.
+procedure division.
+move "X" to a(i:j)
+display "[" a "]"
+--- out
+[AX  EF]
+=== STF-112 Reference modification with expressions; a fraction is cut (HRLHLHCLANU045F005)
+--- run right compiled right java right
+01 a pic x(6) value "ABCDEF".
+01 i pic 9 value 2.
+01 j pic 9 value 3.
+procedure division.
+display a(i + 1:j * 1) "/" a(5 / 2:1) "/" a(1:7 / 2)
+--- out
+CDE/B/ABC
+=== STF-113 Reference modification with functions (HRLHLHCLANU045F005 HRLHLHPDF70O)
+--- run right compiled right java right
+01 a pic x(6) value "ABCDEF".
+01 i pic 9 value 2.
+01 j pic 9 value 3.
+procedure division.
+display a(function length("ABC"):function max(1 2))
+--- out
+CD
+=== STF-114 Reference modification of a table element: subscript first (HRLHLHCLANU045F005)
+--- run right compiled right java right
+01 g value "ABCDEF".
+ 02 t pic x(3) occurs 2.
+01 i pic 9 value 2.
+procedure division.
+display t(i)(2:) "/" t(1)(i:1)
+--- out
+EF/B
+=== STF-115 Reference modification of an unsigned number is a text (HRLHLHCLANU045F005)
+--- run right compiled right java right
+01 n pic 9(5) value 12345.
+01 x pic x(4).
+procedure division.
+move n(2:2) to x
+display x "/"
+if n(1:1) = "1" display "text" end-if
+--- out
+23  /
+text
+=== STF-116 Reference modification counts a separate sign (HRLHLHCLANU045F005)
+--- run right compiled right java refused
+01 n pic s9(3) sign leading separate value -123.
+procedure division.
+display n(1:2)
+--- out
+-1
+=== STF-117 Reference modification of a part of a number as receiver (HRLHLHCLANU045F005)
+--- run right compiled right java refused
+01 n pic 9(5) value 12345.
+procedure division.
+move "99" to n(2:2)
+display n
+--- out
+19945
+=== STF-118 Reference modification of an edited item: the characters, no editing (HRLHLHCLANU045F005)
+--- run right compiled right java right
+01 e pic z,zz9.
+procedure division.
+move 1234 to e
+display e(2:2)
+move "XY" to e(1:2)
+display e
+--- out
+,2
+XY234
+=== STF-119 Reference modification of a JUSTIFIED item: the part is not justified (HRLHLHCLANU045F005)
+--- run right compiled right java right
+01 a pic x(5) justified.
+procedure division.
+move "ABCDE" to a
+move "X" to a(2:3)
+display "[" a "]"
+--- out
+[AX  E]
+=== STF-120 Reference modification of a group, over the limits of its items (HRLHLHCLANU045F005)
+--- run right compiled right java right
+01 g.
+ 02 a pic x(2) value "AB".
+ 02 b pic x(2) value "CD".
+procedure division.
+display g(2:2)
+move "12" to g(2:2)
+display a "/" b
+--- out
+BC
+A1/2D
+=== STF-121 Reference modification of a function (HRLHLHCLANU045F005 HRLHLHCLANU045F004)
+--- run right compiled right java right
+01 a pic x(6) value "ABCDEF".
+01 i pic 9 value 2.
+01 j pic 9 value 3.
+procedure division.
+display function upper-case("abcd")(2:2)
+--- out
+BC
+=== STF-122 Reference modification in a condition, a class test and an EVALUATE (HRLHLHCLANU045F005)
+--- run right compiled right java right
+01 a pic x(4) value "12AB".
+procedure division.
+if a(1:2) numeric display "num" end-if
+if a(2:2) not numeric display "not" end-if
+evaluate a(3:1) when "A" display "eval" end-evaluate
+--- out
+num
+not
+eval
+=== STF-123 Reference modification in FUNCTION LENGTH and INITIALIZE (HRLHLHCLANU045F005 HRLHLHPDF70O)
+--- run right compiled right java refused
+01 a pic x(6) value "ABCDEF".
+01 i pic 9 value 2.
+01 j pic 9 value 3.
+01 n pic 99.
+procedure division.
+move function length(a(2:j)) to n
+display n
+initialize a(2:2)
+display a
+--- out
+03
+A  DEF
+=== STF-124 Reference modification with a start of 0: undefined, so the run stops (HRLHLHCLANU045F005)
+--- run right compiled right java right
+01 a pic x(6) value "ABCDEF".
+01 i pic 9 value 2.
+01 j pic 9 value 3.
+procedure division.
+display "before"
+display a(i - 2:1)
+--- out
+before
+--- told
+A(0:1) is not within its 6 characters
+--- told java
+(0:1) is not within 6 characters
+=== STF-125 Reference modification with a start behind the item: undefined, so the run stops (HRLHLHCLANU045F005)
+--- run right compiled right java right
+01 a pic x(6) value "ABCDEF".
+01 i pic 9 value 2.
+01 j pic 9 value 3.
+procedure division.
+display "before"
+display a(i + 5:1)
+--- out
+before
+--- told
+A(7:1) is not within its 6 characters
+--- told java
+(7:1) is not within 6 characters
+=== STF-126 Reference modification with a length of 0: undefined, so the run stops (HRLHLHCLANU045F005)
+--- run right compiled right java right
+01 a pic x(6) value "ABCDEF".
+01 i pic 9 value 2.
+01 j pic 9 value 3.
+procedure division.
+display "before"
+display a(1:i - 2)
+--- out
+before
+--- told
+A(1:0) is not within its 6 characters
+--- told java
+(1:0) is not within 6 characters
+=== STF-127 Reference modification with a part which reaches over the end: undefined, so the run stops (HRLHLHCLANU045F005)
+--- run right compiled right java right
+01 a pic x(6) value "ABCDEF".
+01 i pic 9 value 2.
+01 j pic 9 value 3.
+procedure division.
+display "before"
+display a(i + 3:3)
+--- out
+before
+--- told
+A(5:3) is not within its 6 characters
+--- told java
+(5:3) is not within 6 characters
+=== STF-128 Reference modification with a literal start behind the item is refused (HRLHLHCLANU045F005)
+--- run right compiled right java right
+01 a pic x(6) value "ABCDEF".
+01 i pic 9 value 2.
+01 j pic 9 value 3.
+procedure division.
+display a(7:1)
+--- told
+(7:1) is not within a, which has 6 characters
+=== STF-129 Reference modification of a binary item is refused (HRLHLHCLANU045F005)
+--- run right compiled right java right
+01 n pic 9(4) comp value 1.
+procedure division.
+display n(1:1)
+--- told
+N has no characters to take a part of
+=== STF-130 Reference modification of a part again is refused (HRLHLHCLANU045F005)
+--- run right compiled right java right
+01 a pic x(6) value "ABCDEF".
+01 i pic 9 value 2.
+01 j pic 9 value 3.
+procedure division.
+display a(2:3)(1:1)
+--- told
+Incomplete parse
+=== STF-131 ABS (HRLHLHPDF701)
+--- run right compiled right java right
+01 e pic -(5)9.9(4).
+procedure division.
+compute e rounded = function abs(-5)
+display e
+compute e rounded = function abs(5.25)
+display e
+compute e rounded = function abs(0)
+display e
+--- out
+     5.0000
+     5.2500
+     0.0000
+=== STF-132 ACOS, ASIN and ATAN (HRLHLHPDF702 HRLHLHPDF704 HRLHLHPDF705)
+--- run right compiled right java right
+01 e pic -(5)9.9(4).
+procedure division.
+compute e rounded = function acos(1)
+display e
+compute e rounded = function acos(-1)
+display e
+compute e rounded = function asin(1)
+display e
+compute e rounded = function asin(-1)
+display e
+compute e rounded = function atan(1)
+display e
+compute e rounded = function atan(-1)
+display e
+--- told
+UAR012
+--- unguaranteed UAR012
+     0.0000
+     3.1416
+     1.5708
+    -1.5708
+     0.7854
+    -0.7854
+=== STF-133 SIN, COS and TAN (HRLHLHPDF71C HRLHLHPDF708 HRLHLHPDF71G)
+--- run right compiled right java right
+01 e pic -(5)9.9(4).
+procedure division.
+compute e rounded = function sin(0)
+display e
+compute e rounded = function sin(1)
+display e
+compute e rounded = function cos(0)
+display e
+compute e rounded = function cos(1)
+display e
+compute e rounded = function tan(1)
+display e
+--- told
+UAR012
+--- unguaranteed UAR012
+     0.0000
+     0.8415
+     1.0000
+     0.5403
+     1.5574
+=== STF-134 ANNUITY, with an interest of 0 too (HRLHLHPDF703)
+--- run right compiled right java right
+01 e pic -(5)9.9(4).
+procedure division.
+compute e rounded = function annuity(0 4)
+display e
+compute e rounded = function annuity(0.1 2)
+display e
+--- told
+UAR012
+--- unguaranteed UAR012
+     0.2500
+     0.5762
+=== STF-135 PRESENT-VALUE (HRLHLHPDF716)
+--- run right compiled right java right
+01 e pic -(5)9.9(4).
+procedure division.
+compute e rounded = function present-value(0.1 110 121)
+display e
+compute e rounded = function present-value(0 1 2 3)
+display e
+--- told
+UAR012
+--- unguaranteed UAR012
+   200.0000
+     6.0000
+=== STF-136 E and PI (HRLHLHPDF70F HRLHLHPDF715)
+--- run right compiled right java right
+01 e pic -(5)9.9(4).
+procedure division.
+compute e rounded = function e
+display e
+compute e rounded = function pi
+display e
+--- out
+     2.7183
+     3.1416
+=== STF-137 E and PI with the digits of their pages (HRLHLHPDF70F HRLHLHPDF715)
+--- run right compiled right java right
+01 e pic 9.9(17).
+procedure division.
+compute e = function pi
+display e
+compute e = function e
+display e
+--- out
+3.14159265358979323
+2.71828182845904523
+=== STF-138 EXP, EXP10, LOG and LOG10 (HRLHLHPDF70G HRLHLHPDF70H HRLHLHPDF70Q HRLHLHPDF70R)
+--- run right compiled right java right
+01 e pic -(5)9.9(4).
+procedure division.
+compute e rounded = function exp(0)
+display e
+compute e rounded = function exp(1)
+display e
+compute e rounded = function exp10(3)
+display e
+compute e rounded = function exp10(-2)
+display e
+compute e rounded = function log(1)
+display e
+compute e rounded = function log(function e)
+display e
+compute e rounded = function log10(1000)
+display e
+compute e rounded = function log10(0.01)
+display e
+--- told
+UAR012
+--- unguaranteed UAR012
+     1.0000
+     2.7183
+  1000.0000
+     0.0100
+     0.0000
+     1.0000
+     3.0000
+    -2.0000
+=== STF-139 FACTORIAL up to 19 (HRLHLHPDF70I)
+--- run right compiled right java right
+01 n pic 9(18).
+procedure division.
+compute n = function factorial(0)
+display n
+compute n = function factorial(5)
+display n
+compute n = function factorial(19)
+display n
+--- out
+000000000000000001
+000000000000000120
+121645100408832000
+=== STF-140 INTEGER, INTEGER-PART and FRACTION-PART of numbers with a sign (HRLHLHPDF70K HRLHLHPDF70N HRLHLHPDF70J)
+--- run right compiled right java right
+01 e pic -(5)9.9(4).
+procedure division.
+compute e rounded = function integer(-1.5)
+display e
+compute e rounded = function integer(1.5)
+display e
+compute e rounded = function integer(-2)
+display e
+compute e rounded = function integer-part(-1.5)
+display e
+compute e rounded = function integer-part(1.5)
+display e
+compute e rounded = function integer-part(0)
+display e
+compute e rounded = function fraction-part(-1.5)
+display e
+compute e rounded = function fraction-part(1.5)
+display e
+--- out
+    -2.0000
+     1.0000
+    -2.0000
+    -1.0000
+     1.0000
+     0.0000
+    -0.5000
+     0.5000
+=== STF-141 MOD: the four rows of the page (HRLHLHPDF70Y)
+--- run right compiled right java right
+01 e pic -(5)9.9(4).
+procedure division.
+compute e rounded = function mod(11 5)
+display e
+compute e rounded = function mod(-11 5)
+display e
+compute e rounded = function mod(11 -5)
+display e
+compute e rounded = function mod(-11 -5)
+display e
+--- out
+     1.0000
+     4.0000
+    -4.0000
+    -1.0000
+=== STF-142 REM, with a sign and with decimals (HRLHLHPDF719)
+--- run right compiled right java right
+01 e pic -(5)9.9(4).
+procedure division.
+compute e rounded = function rem(11 5)
+display e
+compute e rounded = function rem(-11 5)
+display e
+compute e rounded = function rem(11 -5)
+display e
+compute e rounded = function rem(5.5 2)
+display e
+--- out
+     1.0000
+    -1.0000
+     1.0000
+     1.5000
+=== STF-143 SIGN (HRLHLHPDF71B)
+--- run right compiled right java right
+01 e pic -(5)9.9(4).
+procedure division.
+compute e rounded = function sign(-3.5)
+display e
+compute e rounded = function sign(0)
+display e
+compute e rounded = function sign(7)
+display e
+--- out
+    -1.0000
+     0.0000
+     1.0000
+=== STF-144 SQRT (HRLHLHPDF71D)
+--- run right compiled right java right
+01 e pic -(5)9.9(4).
+procedure division.
+compute e rounded = function sqrt(16)
+display e
+compute e rounded = function sqrt(2)
+display e
+compute e rounded = function sqrt(0)
+display e
+--- told
+UAR012
+--- unguaranteed UAR012
+     4.0000
+     1.4142
+     0.0000
+=== STF-145 SUM and RANGE (HRLHLHPDF71F HRLHLHPDF718)
+--- run right compiled right java right
+01 e pic -(5)9.9(4).
+procedure division.
+compute e rounded = function sum(1 2 3.5)
+display e
+compute e rounded = function range(3 -4 1)
+display e
+--- out
+     6.5000
+     7.0000
+=== STF-146 MEAN, MEDIAN and MIDRANGE: exact here, also for an even count (HRLHLHPDF70U HRLHLHPDF70V HRLHLHPDF70W)
+--- run right compiled right java right
+01 e pic -(5)9.9(4).
+procedure division.
+compute e rounded = function mean(1 2)
+display e
+compute e rounded = function median(5 1 3)
+display e
+compute e rounded = function median(1 10 2 5)
+display e
+compute e rounded = function midrange(1 9 2)
+display e
+--- told
+UAR012
+--- unguaranteed UAR012
+     1.5000
+     3.0000
+     3.5000
+     5.0000
+=== STF-147 VARIANCE and STANDARD-DEVIATION: divided by the count; 0 for one value (HRLHLHPDF71I HRLHLHPDF71E)
+--- run right compiled right java right
+01 e pic -(5)9.9(4).
+procedure division.
+compute e rounded = function variance(2 4 4 4 5 5 7 9)
+display e
+compute e rounded = function standard-deviation(2 4 4 4 5 5 7 9)
+display e
+compute e rounded = function variance(5)
+display e
+compute e rounded = function standard-deviation(5)
+display e
+--- told
+UAR012
+--- unguaranteed UAR012
+     4.0000
+     2.0000
+     0.0000
+     0.0000
+=== STF-148 Functions of a table with the subscript ALL (HRLHLHPDF71F HRLHLHPDF70T HRLHLHPDF70X HRLHLHPDF718 HRLHLHPDF791)
+--- run right compiled right java right
+01 t.
+ 02 v pic s99 occurs 3.
+01 e pic -99.
+procedure division.
+move 5 to v(1) move -7 to v(2) move 3 to v(3)
+compute e = function sum(v(all)) display e
+compute e = function max(v(all)) display e
+compute e = function min(v(all) 1) display e
+compute e = function range(v(all)) display e
+--- out
+ 01
+ 05
+-07
+ 12
+=== STF-149 The subscript ALL twice: the right one runs first (HRLHLHPDF713 HRLHLHPDF71F HRLHLHPDF791)
+--- run right compiled right java right
+01 t.
+ 02 o occurs 2.
+  03 v pic 9 occurs 3.
+01 n pic 9.
+procedure division.
+move "111511" to t
+compute n = function ord-max(v(all all)) display n
+compute n = function sum(v(2 all)) display n
+compute n = function ord-max(v(all 1)) display n
+--- out
+4
+7
+2
+=== STF-150 Functions of a table with OCCURS DEPENDING ON: the elements it has now (HRLHLHPDF71F HRLHLHPDF718 HRLHLHPDF791)
+--- run right compiled right java right
+01 k pic 9 value 5.
+01 t.
+ 02 v pic 99 occurs 1 to 5 depending on k.
+01 e pic 99.
+procedure division.
+move 1 to v(1) move 2 to v(2) move 40 to v(3)
+move 2 to k
+compute e = function sum(v(all)) display e
+move 1 to k
+compute e = function range(v(all)) display e
+--- out
+03
+00
+=== STF-151 MAX and MIN of numbers (HRLHLHPDF70T HRLHLHPDF70X)
+--- run right compiled right java right
+01 e pic -(5)9.9(4).
+procedure division.
+compute e rounded = function max(1 -5 3.5)
+display e
+compute e rounded = function min(1 -5 3.5)
+display e
+--- out
+     3.5000
+    -5.0000
+=== STF-152 MAX and MIN of texts: the one chosen has its own length; the first of two equal ones (HRLHLHPDF70T HRLHLHPDF70X)
+--- run right compiled right java right
+01 a pic x(2) value "AB".
+01 b pic x(4) value "AB".
+01 n pic 9.
+procedure division.
+display "[" function max("A" "BC" "B") "][" function min("BB" "A") "]"
+compute n = function length(function max(a b)) display n
+compute n = function length(function max(b a)) display n
+--- out
+[BC][A]
+2
+4
+=== STF-153 ORD-MAX and ORD-MIN: the place, the first of equal ones (HRLHLHPDF713 HRLHLHPDF714)
+--- run right compiled right java right
+01 e pic -(5)9.9(4).
+procedure division.
+compute e rounded = function ord-max(3 7 7)
+display e
+compute e rounded = function ord-min(3 1 1)
+display e
+compute e rounded = function ord-max("A" "C" "B")
+display e
+compute e rounded = function ord-min("B" "A" "A")
+display e
+--- out
+     2.0000
+     2.0000
+     2.0000
+     2.0000
+=== STF-154 CHAR and ORD in the native order (HRLHLHPDF706 HRLHLHPDF712)
+--- run right compiled right java right
+01 n pic 999.
+procedure division.
+display function char(66)
+compute n = function ord("A")
+display n
+compute n = function ord(function char(200))
+display n
+--- out
+A
+066
+200
+=== STF-155 CHAR and ORD in the order of the program; of two characters at one place the first of ALPHABET (HRLHLHPDF706 HRLHLHPDF712)
+--- run right compiled right java right
+identification division.
+program-id. M.
+environment division.
+configuration section.
+object-computer. x program collating sequence is z.
+special-names. alphabet z is "B" also "D" "A".
+data division.
+working-storage section.
+01 n pic 999.
+procedure division.
+display function char(1)
+compute n = function ord("A") display n
+compute n = function ord("B") display n
+compute n = function ord("D") display n
+goback.
+--- out
+B
+002
+001
+001
+=== STF-156 CURRENT-DATE and WHEN-COMPILED: 21 characters, a date, a time and the offset (HRLHLHPDF709 HRLHLHPDF71J)
+--- run right compiled right java right
+01 d pic x(21).
+01 n pic 99.
+procedure division.
+move function current-date to d perform look
+move function when-compiled to d perform look
+go to fin.
+look.
+if d(1:16) numeric and d(5:2) >= "01" and d(5:2) <= "12" and d(7:2) <= "31" and d(9:2) < "24" and (d(17:1) = "+" or "-" or "0") and d(18:4) numeric compute n = function length(function current-date) display n end-if.
+fin.
+--- out
+21
+21
+=== STF-157 Dates and days as numbers: 1 is 1601-01-01 (HRLHLHPDF70A HRLHLHPDF70C HRLHLHPDF70L HRLHLHPDF70M HRLHLHPDF793)
+--- run right compiled right java right
+01 n pic 9(8).
+procedure division.
+compute n = function date-of-integer(1) display n
+compute n = function day-of-integer(1) display n
+compute n = function integer-of-date(16010101) display n
+compute n = function integer-of-day(1601365) display n
+compute n = function date-of-integer(function integer-of-date(20000229) + 1) display n
+compute n = function day-of-integer(function integer-of-date(20001231)) display n
+compute n = function date-of-integer(function integer-of-day(1900060)) display n
+compute n = function rem(function integer-of-date(20240101) 7) display n
+--- out
+16010101
+01601001
+00000001
+00000365
+20000301
+02000366
+19000301
+00000001
+=== STF-158 YEAR-TO-YYYY, DATE-TO-YYYYMMDD and DAY-TO-YYYYDDD with the window 1973 to 2072 (HRLHLHPDF71K HRLHLHPDF70B HRLHLHPDF70D)
+--- run right compiled right java right
+01 y pic s9(4).
+01 n pic 9(8).
+procedure division.
+compute y = 2072 - function numval(function current-date(1:4))
+compute n = function year-to-yyyy(73 y) display n
+compute n = function year-to-yyyy(72 y) display n
+compute n = function year-to-yyyy(0 y) display n
+compute n = function date-to-yyyymmdd(851003 y) display n
+compute n = function date-to-yyyymmdd(10203 y) display n
+compute n = function day-to-yyyyddd(99365 y) display n
+--- out
+00001973
+00002072
+00002000
+19851003
+20010203
+01999365
+=== STF-159 YEAR-TO-YYYY and its sisters without the second argument: 50 (HRLHLHPDF71K HRLHLHPDF70B HRLHLHPDF70D)
+--- run right compiled right java right
+01 y pic 99.
+01 a pic 9(8).
+01 b pic 9(8).
+procedure division.
+compute a = function numval(function current-date(1:4)) + 50
+compute y = function mod(a 100)
+compute b = function year-to-yyyy(y)
+if a = b display "year" end-if
+compute b = function integer(function date-to-yyyymmdd(y * 10000 + 101) / 10000)
+if a = b display "date" end-if
+compute b = function integer(function day-to-yyyyddd(y * 1000 + 1) / 1000)
+if a = b display "day" end-if
+--- out
+year
+date
+day
+=== STF-160 NUMVAL: spaces, a sign before or behind, CR and DB (HRLHLHPDF710)
+--- run right compiled right java right
+01 e pic -(5)9.9(4).
+procedure division.
+compute e rounded = function numval("  -12.5 ")
+display e
+compute e rounded = function numval("- 3")
+display e
+compute e rounded = function numval("12.5-")
+display e
+compute e rounded = function numval("7 CR")
+display e
+compute e rounded = function numval("+ .5")
+display e
+compute e rounded = function numval("  42")
+display e
+compute e rounded = function numval("5.")
+display e
+--- out
+   -12.5000
+    -3.0000
+   -12.5000
+    -7.0000
+     0.5000
+    42.0000
+     5.0000
+=== STF-161 NUMVAL-C: currency sign and commas (HRLHLHPDF711)
+--- run right compiled right java right
+01 e pic -(5)9.9(4).
+procedure division.
+compute e rounded = function numval-c("$1,234.50")
+display e
+compute e rounded = function numval-c("-$ 12.5")
+display e
+compute e rounded = function numval-c(" 1,000 CR")
+display e
+compute e rounded = function numval-c("$5-")
+display e
+compute e rounded = function numval-c("EUR 7.25" "EUR")
+display e
+--- out
+  1234.5000
+   -12.5000
+ -1000.0000
+    -5.0000
+     7.2500
+=== STF-162 NUMVAL and NUMVAL-C with DECIMAL-POINT IS COMMA (HRLHLHPDF710 HRLHLHPDF711)
+--- run right compiled right java right
+identification division.
+program-id. M.
+environment division.
+configuration section.
+special-names. decimal-point is comma.
+data division.
+working-storage section.
+01 e pic -(5)9,99.
+procedure division.
+compute e = function numval("12,5") display e
+compute e = function numval-c("$1.234,50") display e
+goback.
+--- out
+    12,50
+  1234,50
+=== STF-163 NUMVAL-F: exponents (GUID-5166B535)
+--- run right compiled right java right
+01 e pic -(5)9.9(4).
+procedure division.
+compute e rounded = function numval-f("1.5E+3")
+display e
+compute e rounded = function numval-f("-2.5E-2")
+display e
+compute e rounded = function numval-f(" 7 ")
+display e
+compute e rounded = function numval-f("1e+2")
+display e
+--- out
+  1500.0000
+    -0.0250
+     7.0000
+   100.0000
+=== STF-164 NUMVAL of 18 digits (HRLHLHPDF710)
+--- run right compiled right java right
+01 n pic 9(18).
+procedure division.
+compute n = function numval("123456789012345678")
+display n
+--- out
+123456789012345678
+=== STF-165 TEST-NUMVAL, TEST-NUMVAL-C and TEST-NUMVAL-F: 0, the first wrong place, or the length and 1 (GUID-BDDC067E GUID-3BEA678D GUID-65449310)
+--- run right compiled right java refused
+01 n pic 99.
+procedure division.
+compute n = function test-numval("-1.5") display n
+compute n = function test-numval("0 1") display n
+compute n = function test-numval("12A") display n
+compute n = function test-numval("   ") display n
+compute n = function test-numval("+") display n
+compute n = function test-numval-c("$1,234.5") display n
+compute n = function test-numval-c("$1$") display n
+compute n = function test-numval-f("1.5E+3") display n
+compute n = function test-numval-f("1E+12345") display n
+compute n = function test-numval-f("1.5E3") display n
+compute n = function test-numval-f("x") display n
+--- out
+00
+03
+03
+04
+02
+00
+03
+00
+08
+05
+01
+=== STF-166 TEST-DATE-YYYYMMDD: the four values (GUID-0F1A0721)
+--- run right compiled right java right
+01 n pic 9.
+procedure division.
+compute n = function test-date-yyyymmdd(20240229) display n
+compute n = function test-date-yyyymmdd(16001231) display n
+compute n = function test-date-yyyymmdd(20241301) display n
+compute n = function test-date-yyyymmdd(20230229) display n
+compute n = function test-date-yyyymmdd(20240100) display n
+compute n = function test-date-yyyymmdd(99991231) display n
+--- out
+0
+1
+2
+3
+3
+0
+=== STF-167 TEST-DAY-YYYYDDD: the three values (GUID-384016F7)
+--- run right compiled right java right
+01 n pic 9.
+procedure division.
+compute n = function test-day-yyyyddd(2024366) display n
+compute n = function test-day-yyyyddd(2023366) display n
+compute n = function test-day-yyyyddd(1600001) display n
+compute n = function test-day-yyyyddd(2024000) display n
+--- out
+0
+2
+1
+2
+=== STF-168 LENGTH and BYTE-LENGTH of literals, items, numbers and groups (HRLHLHPDF70O GUID-05E03E06)
+--- run right compiled right java right
+01 g.
+ 02 a pic x(3).
+ 02 b pic 9(5) comp-3.
+ 02 c pic 9(9) comp.
+01 n pic 99.
+procedure division.
+compute n = function length("ABCDE") display n
+compute n = function length(a) display n
+compute n = function length(b) display n
+compute n = function length(g) display n
+compute n = function byte-length(g) display n
+compute n = function byte-length("AB") display n
+--- out
+05
+03
+03
+10
+10
+02
+=== STF-169 LENGTH and BYTE-LENGTH of a group with OCCURS DEPENDING ON: the length it has now (HRLHLHPDF70O GUID-05E03E06)
+--- run right compiled right java right
+01 k pic 9 value 2.
+01 g.
+ 02 a pic x.
+ 02 t pic xx occurs 1 to 5 depending on k.
+01 n pic 99.
+procedure division.
+compute n = function length(g) display n
+move 4 to k
+compute n = function length(g) display n
+compute n = function byte-length(g) display n
+--- out
+05
+09
+09
+=== STF-170 LOWER-CASE, UPPER-CASE and REVERSE: the same length, other characters stay (HRLHLHPDF70S HRLHLHPDF71H HRLHLHPDF71A)
+--- run right compiled right java right
+01 a pic x(6) value "aB1 z".
+procedure division.
+display "[" function lower-case(a) "][" function upper-case(a) "][" function reverse(a) "]"
+display function reverse("A")
+--- out
+[ab1 z ][AB1 Z ][ z 1Ba]
+A
+=== STF-171 TRIM: both ends, LEADING, TRAILING (GUID-9DE0BF67)
+--- run right compiled right java right
+01 a pic x(7) value "  A B".
+procedure division.
+display "[" function trim(a) "][" function trim(a leading) "][" function trim(a trailing) "]"
+--- out
+[A B][A B  ][  A B]
+=== STF-172 TRIM of spaces: a length of 0 (GUID-9DE0BF67 HRLHLHPDF70O)
+--- run right compiled right java right
+01 a pic x(3) value spaces.
+01 n pic 9.
+procedure division.
+display "[" function trim(a) "]"
+compute n = function length(function trim(a))
+display n
+--- out
+[]
+0
+=== STF-173 HEX-OF, HEX-TO-CHAR, BIT-OF and BIT-TO-CHAR (GUID-8FC4B55B GUID-03D87BDE GUID-DC1BCD67 GUID-5706A65A)
+--- run right compiled right java right
+01 b pic 9(4) comp value 258.
+01 p pic s9(3) comp-3 value -12.
+procedure division.
+display function hex-of("AB") "/" function hex-of(b) "/" function hex-of(p)
+display function hex-to-char("414a") "/" function hex-to-char("4A")
+display function bit-of("A")
+display function bit-to-char("0100000101000010")
+--- out
+4142/0102/012D
+AJ/J
+01000001
+AB
+=== STF-174 RANDOM: 0 or more and less than 1; the same seed gives the same row; without a seed 0 is taken (HRLHLHPDF717)
+--- run right compiled right java right
+01 a pic 9v9(9).
+01 b pic 9v9(9).
+01 c pic 9v9(9).
+01 d pic 9v9(9).
+procedure division.
+compute a = function random
+compute b = function random
+compute c = function random(0)
+compute d = function random
+if a = c and b = d display "same" end-if
+compute a = function random(5) compute b = function random compute c = function random(5) compute d = function random
+if a = c and b = d and a not = b and a < 1 display "seed" end-if
+--- told
+UAR012
+--- unguaranteed UAR012
+same
+seed
+=== STF-175 UUID4: 36 characters of version 4, another one each time (GUID-75552065)
+--- run refused compiled refused java refused
+01 a pic x(36).
+01 b pic x(36).
+01 n pic 99.
+procedure division.
+move function uuid4 to a move function uuid4 to b
+compute n = function length(function uuid4) display n
+if a not = b and a(15:1) = "4" and a(9:1) = "-" and a(24:1) = "-" display "ok" end-if
+--- out
+36
+ok
+=== STF-176 ULENGTH, UPOS, UWIDTH, USUBSTR, USUPPLEMENTARY and UVALID of UTF-8 in alphanumeric items (GUID-B1074B5A GUID-4ED395D8 GUID-E7A9FEE0 GUID-BC61942A GUID-AB0600F2 GUID-BA1875E8)
+--- run refused compiled refused java refused
+01 a pic x(8) value x"41C3A4F09F988042".
+01 n pic 99.
+procedure division.
+compute n = function ulength(a) display n
+compute n = function upos(a 3) display n
+compute n = function upos(a 4) display n
+compute n = function upos(a 9) display n
+compute n = function uwidth(a 1) display n
+compute n = function uwidth(a 2) display n
+compute n = function uwidth(a 3) display n
+compute n = function uwidth(a 9) display n
+compute n = function usupplementary(a) display n
+compute n = function usupplementary("AB") display n
+compute n = function uvalid(a) display n
+compute n = function uvalid(x"41C341") display n
+display function hex-of(function usubstr(a 2 2))
+--- out
+04
+04
+08
+00
+01
+02
+04
+00
+04
+00
+00
+02
+C3A4F09F9880
+=== STF-177 Functions as arguments, subscripts, in conditions and as what MOVE sends (HRLHLHPDF70T HRLHLHCLANU045F004 HRLHLHPDF792)
+--- run right compiled right java right
+01 t value "ABC".
+ 02 v pic x occurs 3.
+01 n pic 99.
+procedure division.
+display v(function max(1 3 2))
+if function mod(7 4) = 3 and function upper-case("a") = "A" display "yes" end-if
+move function integer(function abs(-4.5)) to n
+display n
+compute n = function max(function abs(-9) function min(4 5)) + 1
+display n
+--- out
+C
+yes
+04
+10
+=== STF-178 RANDOM with () and in parentheses among arguments: it has none (HRLHLHPDF717 HRLHLHCLANU045F004)
+--- run right compiled right java right
+01 a pic 9 value 5.
+01 b pic 9 value 7.
+01 n pic 9.
+procedure division.
+compute n = function max(function random () a b)
+display n
+compute n = function max((function random) a b)
+display n
+--- told
+UAR012
+--- unguaranteed UAR012
+7
+7
+=== STF-179 FACTORIAL(-1): outside what the page allows, undefined, so the run stops (HRLHLHPDF790 HRLHLHPDF70I)
+--- run right compiled right java right
+01 k pic s9 value -1.
+01 z pic 9 value 0.
+01 e pic -(9)9.99.
+procedure division.
+display "before"
+compute e = function factorial(k)
+display e
+--- out
+before
+--- told
+-1 is not a valid argument of the function
+--- told java
+there is no room for the factorial of -1
+=== STF-180 MOD(1 0): outside what the page allows, undefined, so the run stops (HRLHLHPDF790 HRLHLHPDF70Y)
+--- run right compiled right java right
+01 k pic s9 value -1.
+01 z pic 9 value 0.
+01 e pic -(9)9.99.
+procedure division.
+display "before"
+compute e = function mod(1 z)
+display e
+--- out
+before
+--- told
+division by zero
+--- told java
+/ by zero
+=== STF-181 REM(1 0): outside what the page allows, undefined, so the run stops (HRLHLHPDF790 HRLHLHPDF719)
+--- run right compiled right java right
+01 k pic s9 value -1.
+01 z pic 9 value 0.
+01 e pic -(9)9.99.
+procedure division.
+display "before"
+compute e = function rem(1 z)
+display e
+--- out
+before
+--- told
+division by zero
+--- told java
+/ by zero
+=== STF-182 INTEGER-OF-DATE of February 30: outside what the page allows, undefined, so the run stops (HRLHLHPDF790 HRLHLHPDF70L)
+--- run right compiled right java right
+01 k pic s9 value -1.
+01 z pic 9 value 0.
+01 e pic -(9)9.99.
+procedure division.
+display "before"
+compute e = function integer-of-date(20230230 + z)
+display e
+--- out
+before
+--- told
+20230230 is not a valid argument of the function
+--- told java
+Invalid date 'FEBRUARY 30'
+=== STF-183 INTEGER-OF-DATE of the year 1600: outside what the page allows, undefined, so the run stops (HRLHLHPDF790 HRLHLHPDF70L)
+--- run right compiled right java right
+01 k pic s9 value -1.
+01 z pic 9 value 0.
+01 e pic -(9)9.99.
+procedure division.
+display "before"
+compute e = function integer-of-date(16000101 + z)
+display e
+--- out
+before
+--- told
+16000101 is not a valid argument of the function
+--- told java
+1600-01-01 is not from 1601 to 9999
+=== STF-184 INTEGER-OF-DAY of day 366 of 2023: outside what the page allows, undefined, so the run stops (HRLHLHPDF790 HRLHLHPDF70M)
+--- run right compiled right java right
+01 k pic s9 value -1.
+01 z pic 9 value 0.
+01 e pic -(9)9.99.
+procedure division.
+display "before"
+compute e = function integer-of-day(2023366 + z)
+display e
+--- out
+before
+--- told
+2023366 is not a valid argument of the function
+--- told java
+Invalid date 'DayOfYear 366' as '2023' is not a leap year
+=== STF-185 DATE-OF-INTEGER(0): outside what the page allows, undefined, so the run stops (HRLHLHPDF790 HRLHLHPDF70A)
+--- run right compiled right java right
+01 k pic s9 value -1.
+01 z pic 9 value 0.
+01 e pic -(9)9.99.
+procedure division.
+display "before"
+compute e = function date-of-integer(z)
+display e
+--- out
+before
+--- told
+0 is not a valid argument of the function
+--- told java
+1600-12-31 is not from 1601 to 9999
+=== STF-186 YEAR-TO-YYYY(100): outside what the page allows, undefined, so the run stops (HRLHLHPDF790 HRLHLHPDF71K)
+--- run right compiled right java right
+01 k pic s9 value -1.
+01 z pic 9 value 0.
+01 e pic -(9)9.99.
+procedure division.
+display "before"
+compute e = function year-to-yyyy(z + 100)
+display e
+--- out
+before
+--- told
+100 is not a valid argument of the function
+=== STF-187 CHAR(0): outside what the page allows, undefined, so it is refused or stops (HRLHLHPDF790 HRLHLHPDF706)
+--- run right compiled right java right
+01 z pic 9 value 0.
+01 h pic x(3) value "123".
+01 g pic x(2) value "4G".
+01 q pic x(8) value "01000002".
+procedure division.
+display function char(z)
+--- told
+0 is not a valid argument of the function
+=== STF-188 CHAR(257): outside what the page allows, undefined, so it is refused or stops (HRLHLHPDF790 HRLHLHPDF706)
+--- run right compiled right java right
+01 z pic 9 value 0.
+01 h pic x(3) value "123".
+01 g pic x(2) value "4G".
+01 q pic x(8) value "01000002".
+procedure division.
+display function char(z + 257)
+--- told
+257 is not a valid argument of the function
+=== STF-189 HEX-TO-CHAR of an odd length: outside what the page allows, undefined, so it is refused or stops (HRLHLHPDF790 GUID-03D87BDE)
+--- run right compiled right java right
+01 z pic 9 value 0.
+01 h pic x(3) value "123".
+01 g pic x(2) value "4G".
+01 q pic x(8) value "01000002".
+procedure division.
+display function hex-to-char(h)
+--- told
+there are no bytes in "123"
+=== STF-190 HEX-TO-CHAR of a letter behind F: outside what the page allows, undefined, so it is refused or stops (HRLHLHPDF790 GUID-03D87BDE)
+--- run right compiled right java right
+01 z pic 9 value 0.
+01 h pic x(3) value "123".
+01 g pic x(2) value "4G".
+01 q pic x(8) value "01000002".
+procedure division.
+display function hex-to-char(g)
+--- told
+there are no bytes in "4G"
+=== STF-191 BIT-TO-CHAR of a 2: outside what the page allows, undefined, so it is refused or stops (HRLHLHPDF790 GUID-5706A65A)
+--- run right compiled right java right
+01 z pic 9 value 0.
+01 h pic x(3) value "123".
+01 g pic x(2) value "4G".
+01 q pic x(8) value "01000002".
+procedure division.
+display function bit-to-char(q)
+--- told
+there are no bytes in "01000002"
+=== STF-192 NUMVAL of a text: outside what the page allows, undefined (HRLHLHPDF790 HRLHLHPDF710)
+--- run right compiled right java right
+01 a pic x(3) value "abc".
+01 b pic x(3).
+01 e pic -(9)9.99.
+procedure division.
+move spaces to b
+display "before"
+compute e = function numval(a)
+display e
+--- out
+before
+--- told
+NUMVAL cannot get a number from "abc"
+--- told java
+'abc' is not a number
+=== STF-193 NUMVAL of spaces: outside what the page allows, undefined (HRLHLHPDF790 HRLHLHPDF710)
+--- run right compiled right java right
+01 a pic x(3) value "abc".
+01 b pic x(3).
+01 e pic -(9)9.99.
+procedure division.
+move spaces to b
+display "before"
+compute e = function numval(b)
+display e
+--- out
+before
+--- told
+NUMVAL cannot get a number from "   "
+--- told java
+'' is not a number
+=== STF-194 NUMVAL-C with two currency signs: outside what the page allows, undefined (HRLHLHPDF790 HRLHLHPDF711)
+--- run right compiled right java right
+01 a pic x(3) value "abc".
+01 b pic x(3).
+01 e pic -(9)9.99.
+procedure division.
+move spaces to b
+display "before"
+compute e = function numval-c("$$1")
+display e
+--- out
+before
+--- told
+NUMVAL cannot get a number from "$$1"
+--- told java
+'$$1' is not an amount
+=== STF-195 NUMVAL-F of a text: outside what the page allows, undefined (HRLHLHPDF790 GUID-5166B535)
+--- run right compiled right java right
+01 a pic x(3) value "abc".
+01 b pic x(3).
+01 e pic -(9)9.99.
+procedure division.
+move spaces to b
+display "before"
+compute e = function numval-f(a)
+display e
+--- out
+before
+--- told
+NUMVAL-F cannot get a number from "abc"
+--- told java
+'abc' is not a number
+=== STF-196 NUMVAL-F with an exponent without a sign: outside what the page allows, undefined (HRLHLHPDF790 GUID-5166B535)
+--- run right compiled right java right
+01 a pic x(3) value "abc".
+01 b pic x(3).
+01 e pic -(9)9.99.
+procedure division.
+move spaces to b
+display "before"
+compute e = function numval-f("1.5E3")
+display e
+--- out
+before
+--- told
+1.5E3
+=== STF-197 A function as receiver is refused (HRLHLHCLANU045F004)
+--- run right compiled right java right
+01 a pic x.
+procedure division.
+move "A" to function upper-case(a)
+--- told
+not supported: function upper-case(a)
+=== STF-198 REVERSE of a number is refused: only letters and characters (HRLHLHPDF71A)
+--- run right compiled right java right
+01 n pic 9(3) value 123.
+procedure division.
+display function reverse(n)
+--- told
+HRLHLHPDF71A
+=== STF-199 SQRT of a text is refused: only numbers (HRLHLHPDF71D)
+--- run right compiled right java right
+01 a pic x value "4".
+01 n pic 9.
+procedure division.
+compute n = function sqrt(a)
+--- told
+A is not a number
+=== STF-200 MAX of a number and a text is refused: all of one class (HRLHLHPDF70T)
+--- run right compiled right java right
+01 a pic x value "4".
+procedure division.
+display function max(a 5)
+--- told
+the arguments of MAX have to be all numbers or all characters
+=== STF-201 National items: LENGTH in characters, LENGTH-AN and BYTE-LENGTH in bytes (HRLHLHPDF70O HRLHLHPDF70P GUID-05E03E06)
+--- run refused compiled refused java refused
+$set nsymbol"national"
+01 a pic n(3) usage national.
+01 n pic 99.
+procedure division.
+compute n = function length(a) display n
+compute n = function length-an(a) display n
+compute n = function byte-length(a) display n
+--- out
+03
+06
+06
+=== STF-202 National items: NATIONAL-OF, DISPLAY-OF and reference modification in characters (HRLHLHPDF70Z HRLHLHPDF70E HRLHLHCLANU045F005)
+--- run refused compiled refused java refused
+$set nsymbol"national"
+01 a pic n(3) usage national.
+procedure division.
+move function national-of("ABC") to a
+display function display-of(a) "/" function display-of(a(2:1))
+--- out
+ABC/B
+=== STF-203 UNSTRING and INSPECT of national items (HRLHLHEDBC11 HRLHLHEDBC0X)
+--- run refused compiled refused java refused
+$set nsymbol"national"
+01 a pic n(4) usage national value n"AB,C".
+01 b pic n(2) usage national.
+01 k pic 9 value 0.
+procedure division.
+unstring a delimited by n"," into b
+display function display-of(b)
+inspect a tallying k for all n"A"
+display k
+--- out
+AB
+1
+=== STF-204 STRING of national items: the pointer counts characters (HRLHLHEDBC10)
+--- run refused compiled refused java refused
+$set nsymbol"national"
+01 a pic n(2) usage national value n"AB".
+01 b pic n(4) usage national value n"zzzz".
+01 p pic 9 value 2.
+procedure division.
+string a delimited by size into b pointer p
+display function display-of(b) p
+--- out
+zABz4
+=== STF-205 STRING of a national item is refused: it is not known which bytes the item has (HRLHLHEDBC10)
+--- run right compiled right java right
+$set nsymbol"national"
+01 a pic n(2) usage national value n"AB".
+01 b pic x(4).
+procedure division.
+string a delimited by size into b
+--- told
+are only for IBM
+=== STF-206 DBCS items: UNSTRING counts characters, not bytes, and fills with DBCS spaces (HRLHLHDBCS1A)
+--- run right compiled right java refused
+$set dbcs"3"
+01 g1.
+ 02 a pic g(4) display-1.
+01 g2.
+ 02 b pic g(3) display-1.
+01 g3.
+ 02 c pic g(3) display-1.
+01 g4.
+ 02 d pic g display-1.
+01 p pic 99 value 1.
+01 k pic 99 value 0.
+procedure division.
+move x"93FA967B81438CEA" to g1
+move x"8143" to g4
+unstring a delimited by d into b count in k c pointer p
+display function hex-of(g2) "/" function hex-of(g3) "/" k p
+--- out
+93FA967B8140/8CEA81408140/0205
+=== STF-207 DBCS items: STRING, the pointer counts characters (HRLHLHDBCS19)
+--- run right compiled right java refused
+$set dbcs"3"
+01 g1.
+ 02 a pic g(4) display-1.
+01 g2.
+ 02 b pic g(3) display-1.
+01 g3.
+ 02 c pic g(3) display-1.
+01 g4.
+ 02 d pic g display-1.
+01 p pic 99 value 1.
+01 k pic 99 value 0.
+procedure division.
+move x"93FA967B81438CEA" to g1
+move x"814081408140" to g2
+move 2 to p
+string a(4:1) delimited by size into b pointer p
+display function hex-of(g2) "/" p
+--- out
+81408CEA8140/03
+=== STF-208 DBCS items: INSPECT counts and replaces characters, not bytes (HRLHLHDBCS15)
+--- run right compiled right java refused
+$set dbcs"3"
+01 g1.
+ 02 a pic g(4) display-1.
+01 g2.
+ 02 b pic g(3) display-1.
+01 g3.
+ 02 c pic g(3) display-1.
+01 g4.
+ 02 d pic g display-1.
+01 p pic 99 value 1.
+01 k pic 99 value 0.
+procedure division.
+move x"93FA967B93FA8CEA" to g1
+move x"93FA" to g4
+inspect a tallying k for all d replacing characters by d
+display k function hex-of(g1)
+--- out
+0293FA93FA93FA93FA
+=== STF-209 Reference modification of DBCS items: positions of characters (HRLHLHDBCS01S010)
+--- run right compiled right java refused
+$set dbcs"3"
+01 g1.
+ 02 a pic g(4) display-1.
+01 g2.
+ 02 b pic g(3) display-1.
+01 g3.
+ 02 c pic g(3) display-1.
+01 g4.
+ 02 d pic g display-1.
+01 p pic 99 value 1.
+01 k pic 99 value 0.
+procedure division.
+move x"93FA967B81438CEA" to g1
+move a(2:2) to b
+display function hex-of(g2)
+--- out
+967B81438140
+=== STF-210 A DBCS and an alphanumeric item in one STRING are refused (HRLHLHDBCS19)
+--- run right compiled right java right
+$set dbcs"3"
+01 g1.
+ 02 a pic g(4) display-1.
+01 g2.
+ 02 b pic g(3) display-1.
+01 g3.
+ 02 c pic g(3) display-1.
+01 g4.
+ 02 d pic g display-1.
+01 p pic 99 value 1.
+01 k pic 99 value 0.
+01 x pic x(4).
+procedure division.
+string a delimited by size into x
+--- told
+if one item or literal of this statement is of class DBCS, all are (HRLHLHDBCS19)
+=== STF-211 UNSTRING with a delimiter in an item which is longer than its text: the spaces count too (HRLHLHPDFC0B)
+--- run right compiled right java right
+01 s pic x(12) value "AB,C,,DE".
+01 a pic x(3) value "zzz".
+01 b pic x(3) value "zzz".
+01 c pic x(3) value "zzz".
+01 d pic x(9) value "zzz".
+01 e pic x(3) value "zzz".
+01 p pic 99 value 1.
+01 n pic 99 value 0.
+01 k pic 99 value 0.
+01 k2 pic 99 value 0.
+01 y pic x(2) value "zz".
+01 y2 pic x(2) value "zz".
+01 q pic x(2) value ";".
+procedure division.
+move "A;B; C" to s
+unstring s delimited by q into a b
+display a "/" b
+--- out
+A;B/C  
+=== STF-212 UNSTRING BY ALL with COUNT IN and POINTER: the delimiters are examined, not counted (HRLHLHPDFC0B)
+--- run right compiled right java right
+01 s pic x(12) value "AB,C,,DE".
+01 a pic x(3) value "zzz".
+01 b pic x(3) value "zzz".
+01 c pic x(3) value "zzz".
+01 d pic x(9) value "zzz".
+01 e pic x(3) value "zzz".
+01 p pic 99 value 1.
+01 n pic 99 value 0.
+01 k pic 99 value 0.
+01 k2 pic 99 value 0.
+01 y pic x(2) value "zz".
+01 y2 pic x(2) value "zz".
+procedure division.
+move "AB,,,C" to s
+unstring s delimited by all "," into a count in k pointer p
+display a k p
+--- out
+AB 0206
+=== STF-213 UNSTRING into an alphabetic item and into a part by reference modification (HRLHLHPDFC0B)
+--- run right compiled right java right
+01 s pic x(12) value "AB,C,,DE".
+01 a pic x(3) value "zzz".
+01 b pic x(3) value "zzz".
+01 c pic x(3) value "zzz".
+01 d pic x(9) value "zzz".
+01 e pic x(3) value "zzz".
+01 p pic 99 value 1.
+01 n pic 99 value 0.
+01 k pic 99 value 0.
+01 k2 pic 99 value 0.
+01 y pic x(2) value "zz".
+01 y2 pic x(2) value "zz".
+01 q pic a(4).
+procedure division.
+move "zzz" to d
+unstring s delimited by "," into q d(2:2)
+display q "/" d
+--- out
+AB  /zC       
+=== STF-214 UNSTRING into a number with a sign: a positive one (HRLHLHPDFC0B)
+--- run right compiled right java right
+01 s pic x(4) value "12,3".
+01 a pic s9(3) value -1.
+01 e pic +9(3).
+procedure division.
+unstring s delimited by "," into a
+move a to e
+display e
+--- out
++012
+=== STF-215 UNSTRING: the counters in COMP, COMP-3 and COMP-5 (HRLHLHPDFC0B)
+--- run right compiled right java right
+01 s pic x(6) value "ABC,DE".
+01 a pic x(3).
+01 b pic x(3).
+01 k pic 9(4) comp.
+01 p pic 9(3) comp-3 value 1.
+01 n pic 9(4) comp-5 value 0.
+procedure division.
+unstring s delimited by "," into a count in k b pointer p tallying n
+if k = 3 and p = 7 and n = 2 display "ok" end-if
+--- out
+ok
+=== STF-216 UNSTRING of a literal delimiter space in a text of words (HRLHLHPDFC0B)
+--- run right compiled right java right
+01 s pic x(14) value "the  quick fox".
+01 a pic x(5).
+01 b pic x(5).
+01 c pic x(5).
+01 n pic 9 value 0.
+procedure division.
+unstring s delimited by all spaces into a b c tallying n
+display a "/" b "/" c "/" n
+--- out
+the  /quick/fox  /3
+=== STF-217 UNSTRING into a numeric-edited item, which rule 4 of Micro Focus does not forbid (HRLHLHPDFC0B)
+--- run right compiled right java right
+01 s pic x(12) value "12,C".
+01 a pic x(3) value "zzz".
+01 b pic x(3) value "zzz".
+01 c pic x(3) value "zzz".
+01 d pic x(9) value "zzz".
+01 e pic x(3) value "zzz".
+01 p pic 99 value 1.
+01 n pic 99 value 0.
+01 k pic 99 value 0.
+01 k2 pic 99 value 0.
+01 y pic x(2) value "zz".
+01 y2 pic x(2) value "zz".
+01 q pic zz9.
+procedure division.
+unstring s delimited by "," into q
+display "[" q "]"
+--- out
+[ 12]
+=== STF-218 STRING with a delimiter of low-values (HRLHLHPDFC07)
+--- run right compiled right java right
+01 a pic x(4) value x"41420043".
+01 r pic x(4) value "zzzz".
+procedure division.
+string a delimited by low-value into r
+display r
+--- out
+ABzz
+=== STF-219 STRING with one DELIMITED BY for several senders (HRLHLHPDFC07)
+--- run right compiled right java right
+01 a pic x(4) value "AB".
+01 b pic x(2) value "CD".
+01 r pic x(8) value all "z".
+01 p pic 99 value 1.
+procedure division.
+string "A-B" "C-D" "E" delimited by "-" into r
+display r
+--- out
+ACEzzzzz
+=== STF-220 STRING into a group is refused: the receiver is elementary (HRLHLHPDFC07)
+--- run right compiled right java right
+01 g.
+ 02 a pic x(2).
+ 02 b pic x(2).
+procedure division.
+string "ABC" delimited by size into g
+display "taken"
+--- told
+HRLHLHPDFC07
+=== STF-221 STRING into a number is refused: the receiver is alphanumeric (HRLHLHPDFC07)
+--- run right compiled right java right
+01 n pic 9(4).
+procedure division.
+string "12" delimited by size into n
+--- told
+HRLHLHPDFC07
+=== STF-222 STRING with a pointer with decimals is refused (HRLHLHPDFC07)
+--- run right compiled right java right
+01 r pic x(4).
+01 p pic 9v9 value 1.
+procedure division.
+string "12" delimited by size into r pointer p
+--- told
+p is a number with decimals, but has to be an integer
+=== STF-223 INSPECT with a separate sign: the sign is not counted (HRLHLHPDF90C)
+--- run right compiled right java right
+01 s pic s9(3) sign leading separate value -111.
+01 n pic 9 value 0.
+procedure division.
+inspect s tallying n for characters
+display n
+inspect s tallying n for all "-"
+display n
+--- out
+3
+3
+=== STF-224 INSPECT LEADING with BEFORE, and REPLACING LEADING (HRLHLHPDF90C)
+--- run right compiled right java right
+01 s pic x(6) value "000100".
+01 n pic 9 value 0.
+procedure division.
+inspect s tallying n for leading "0" before "1"
+inspect s replacing leading "0" by space
+display n "[" s "]"
+--- out
+3[   100]
+=== STF-225 INSPECT REPLACING FIRST of two texts: each once, in the order of the statement (HRLHLHPDF90C)
+--- run right compiled right java right
+01 s pic x(6) value "ABABAB".
+procedure division.
+inspect s replacing first "AB" by "12" first "AB" by "34" all "AB" by "56"
+display s
+--- out
+123456
+=== STF-226 INSPECT TALLYING of characters of a trailing part with LEADING SPACE and FUNCTION REVERSE of an item (HRLHLHPDF90C HRLHLHPDF71A)
+--- run right compiled right java right
+01 s pic x(6) value "AB".
+01 q pic x(6).
+01 n pic 9 value 0.
+procedure division.
+move function reverse(s) to q
+inspect q tallying n for leading space
+display n
+--- out
+4
+=== STF-227 INSPECT BEFORE and AFTER texts of several characters and in items (HRLHLHPDF90C)
+--- run right compiled right java right
+01 s pic x(9) value "A--B==C-D".
+01 q pic x(2) value "==".
+01 n pic 9 value 0.
+procedure division.
+inspect s tallying n for characters after "--" before q
+inspect s replacing all "-" by "+" after q
+display n s
+--- out
+1A--B==C+D
+=== STF-228 INSPECT AFTER a text which begins once more in itself: behind the first one (HRLHLHPDF90C)
+--- run right compiled right java right
+01 s pic x(5) value "AAAAB".
+01 n pic 9 value 0.
+procedure division.
+inspect s tallying n for all "A" after "AA"
+display n
+--- out
+2
+=== STF-229 INSPECT TALLYING into a COMP and a COMP-3 counter, several for one item (HRLHLHPDF90C)
+--- run right compiled right java right
+01 s pic x(8) value "AABCAADA".
+01 n pic 99 value 0.
+01 m pic 99 value 0.
+01 h pic 9(4) comp value 1.
+01 q pic s9(3) comp-3 value 2.
+procedure division.
+inspect s tallying h for all "A" q for all "B" "C" h for characters
+if h = 7 and q = 4 display "ok" end-if
+--- out
+ok
+=== STF-230 INSPECT CONVERTING of a number: digits by digits (HRLHLHPDF90C)
+--- run right compiled right java right
+01 s pic 9(4) value 1203.
+procedure division.
+inspect s converting "0123" to "3210"
+display s
+--- out
+2130
+=== STF-231 INSPECT REPLACING of a signed number by a letter: undefined, as MOVE of it is not a number (HRLHLHPDF90C)
+--- run right compiled right java refused
+01 s pic s9(3) value 121.
+procedure division.
+inspect s replacing all "1" by "A"
+display s(1:1)
+--- unsettled
+S has a sign, and can only get digits from INSPECT
+=== STF-232 Reference modification in MOVE to itself, parts which do not overlap (HRLHLHCLANU045F005)
+--- run right compiled right java refused
+01 a pic x(6) value "ABCDEF".
+01 i pic 9 value 2.
+01 j pic 9 value 3.
+procedure division.
+move a(4:3) to a(1:3)
+display a
+--- out
+DEFDEF
+=== STF-233 Reference modification of a result which is as long as its argument, in STRING (HRLHLHCLANU045F005 GUID-9DE0BF67)
+--- run right compiled right java refused
+01 a pic x(6) value " AB ".
+01 r pic x(4) value "zzzz".
+procedure division.
+string function trim(a)(2:1) a(2:1) delimited by size into r
+display r
+--- out
+BAzz
+=== STF-234 Reference modification: a part of a function which reaches over its end (HRLHLHCLANU045F005 GUID-9DE0BF67)
+--- run right compiled right java refused
+01 a pic x(6) value "AB".
+procedure division.
+display "before"
+display function trim(a)(2:2)
+--- out
+before
+--- told
+the result of the function(2:2) is not within its 2 characters
+=== STF-235 Reference modification with a start and a length from COMP and COMP-3 items (HRLHLHCLANU045F005)
+--- run right compiled right java right
+01 a pic x(6) value "ABCDEF".
+01 i pic 9 value 2.
+01 j pic 9 value 3.
+01 u pic s9(4) comp value 3.
+01 v pic 9(3) comp-3 value 2.
+procedure division.
+display a(u:v) a(u + 1:v - 1)
+--- out
+CDD
+=== STF-236 Functions which give characters, shown by DISPLAY (HRLHLHPDF792 HRLHLHPDF70S HRLHLHPDF71H)
+--- run right compiled right java right
+01 a pic x(3) value "AbC".
+procedure division.
+display function lower-case(a) "/" function upper-case("x-y")
+--- out
+abc/X-Y
+=== STF-237 YEAR-TO-YYYY with a negative second argument: the example of the page, moved to the year of the run (HRLHLHPDF71K)
+--- run right compiled right java right
+01 y pic s9(4).
+01 n pic 9(8).
+procedure division.
+compute y = 1993 - function numval(function current-date(1:4))
+compute n = function year-to-yyyy(98 y) display n
+compute n = function year-to-yyyy(93 y) display n
+--- out
+00001898
+00001993
+=== STF-238 NUMVAL and NUMVAL-C with decimals, one of 18 digits: the result is in floating point, whose digits no page tells (HRLHLHPDF710 HRLHLHPDF711)
+--- run right compiled right java refused
+01 n pic 9(9)v9(9).
+procedure division.
+compute n = function numval("123456789.123456789")
+display n
+compute n = function numval-c("123,456.5")
+display n(1:12)
+--- out
+123456789123456789
+000123456500
+--- unsettled
+=== STF-239 MAX and MIN of texts of two lengths: compared with spaces behind the shorter one (HRLHLHPDF70T HRLHLHPDF70X)
+--- run right compiled right java right
+01 n pic 9.
+procedure division.
+display "[" function max("AB" "AB!") "][" function min("AB" "AB!") "]"
+--- out
+[AB!][AB]
+=== STF-240 MOD and REM of numbers out of a table, INTEGER of an expression (HRLHLHPDF70Y HRLHLHPDF719 HRLHLHPDF70K)
+--- run right compiled right java right
+01 t value "0703".
+ 02 v pic 99 occurs 2.
+01 n pic 99.
+procedure division.
+compute n = function mod(v(1) v(2)) + function rem(v(1) v(2)) display n
+compute n = function integer(v(1) / v(2)) display n
+--- out
+02
+02
+=== STF-241 ORD-MAX with the subscript ALL finds the place in the table (HRLHLHPDF713 HRLHLHPDF714 HRLHLHPDF791)
+--- run right compiled right java refused
+01 t value "ADBDA".
+ 02 v pic x occurs 5.
+01 n pic 99.
+procedure division.
+compute n = function ord-max(v(all)) display n
+compute n = function ord-min(v(all)) display n
+--- out
+02
+01
+=== STF-242 INSPECT which counts and replaces, with the counter as the subscript of the item: the page has them evaluated once at the start, and also two statements one after the other (HRLHLHPDF90C)
+--- run right compiled right java right
+01 g value "ABAAZZ".
+ 02 t pic x(2) occurs 3.
+01 i pic 9 value 1.
+procedure division.
+inspect t(i) tallying i for all "A" replacing all "A" by "x"
+display g i
+--- out
+ABxxZZ2
+--- unsettled
+=== STF-243 INSPECT with two counters, the first one the subscript of the second: evaluated once at the start (HRLHLHPDF90C)
+--- run wrong compiled wrong java wrong
+01 s pic x(4) value "AABB".
+01 c.
+ 02 n pic 9 occurs 5.
+01 i pic 9 value 1.
+procedure division.
+move zeros to c
+inspect s tallying i for all "A" n(i) for all "B"
+display c i
+--- out
+200003
+--- seen
+002003
+=== STF-244 INSPECT which counts and replaces by an item whose subscript is the counter: the page has them evaluated once at the start, and also two statements one after the other (HRLHLHPDF90C)
+--- run right compiled right java right
+01 g value "ABAAZZ".
+ 02 t pic x(2) occurs 3.
+01 i pic 9 value 1.
+procedure division.
+inspect t(2) tallying i for all "A" replacing all "A" by t(i)(2:1)
+display g i
+--- out
+ABZZZZ3
+--- unsettled
+=== STF-245 INSPECT TALLYING into a counter which is too small: no page tells what it gets (HRLHLHPDF90C)
+--- run right compiled right java right
+01 s pic x(12) value all "A".
+01 n pic 9 value 0.
+procedure division.
+display "before"
+inspect s tallying n for all "A"
+display n
+--- out
+before
+--- unsettled
+N is too small for 12
+--- told java
+there is no room for 12
+=== STF-246 STRING into an element whose subscript is the pointer (HRLHLHPDFC07)
+--- run right compiled right java right
+01 g value "ABCDEF".
+ 02 t pic x(3) occurs 2.
+01 i pic 9 value 1.
+procedure division.
+string "xy" delimited by size into t(i) pointer i
+display g i
+--- out
+xyCDEF3
+--- unsettled
+=== STF-247 STRING of elements whose subscript is the pointer (HRLHLHPDFC07)
+--- run right compiled right java right
+01 g value "ABCDEF".
+ 02 t pic x occurs 6.
+01 r pic x(6) value "zzzzzz".
+01 i pic 9 value 1.
+procedure division.
+string t(i) t(i) t(i) delimited by size into r pointer i
+display r i
+--- out
+AAAzzz4
+--- unsettled
+=== STF-248 UNSTRING whose COUNT IN has a subscript which a receiver before it changed: rule 21 and rule 22 differ (HRLHLHPDFC0B)
+--- run right compiled right java right
+01 s pic x(5) value "2,XYZ".
+01 i pic 9 value 1.
+01 c.
+ 02 n pic 9 occurs 3.
+01 a pic x(3).
+procedure division.
+move zeros to c
+unstring s delimited by "," into i a count in n(i)
+display a c i
+--- out
+XYZ0302
+--- unsettled
+=== STF-249 UNSTRING into an alphanumeric-edited item, which rule 4 of Micro Focus does not forbid (HRLHLHPDFC0B)
+--- run right compiled right java right
+01 s pic x(6) value "ABCD,E".
+01 r pic xx/xx.
+procedure division.
+unstring s delimited by "," into r
+display "[" r "]"
+--- out
+[AB/CD]
+=== STF-250 STRING whose sender and receiver are two entries of the same storage: undefined (HRLHLHPDFC07 HRLHLHDPF60RU031)
+--- run right compiled right java refused
+01 r pic x(4) value "AB".
+01 r2 redefines r pic x(4).
+procedure division.
+string "X" r2 delimited by size into r
+display "[" r "]"
+--- out
+[XXB ]
+--- unsettled
+=== STF-251 INSPECT CONVERTING with the same character twice is refused up to 6.0 (HRLHLHPDF90C)
+--- run wrong compiled wrong java wrong
+--- dialect MF:VC-6.0
+--- edition VC 6.0 ja
+01 s pic x(4) value "BABC".
+procedure division.
+inspect s converting "BB" to "XY"
+display s
+--- told
+HRLHLHPDF90C
+--- seen
+XAXC
+=== STF-252 INSPECT CONVERTING with the same character twice: the rule is not on the pages from 7.0 on (HRLHLHPDF90C)
+--- run right compiled right java right
+01 s pic x(4) value "BABC".
+procedure division.
+inspect s converting "BB" to "XY"
+display s
+--- out
+XAXC
+--- unsettled
+=== STF-253 NUMVAL with cr and db in small letters: the diagram has only capitals (HRLHLHPDF710)
+--- run right compiled right java right
+01 e pic -(5)9.
+procedure division.
+compute e = function numval("7db")
+display e
+compute e = function numval("8 cr")
+display e
+--- out
+    -7
+    -8
+--- unsettled
+=== STF-254 LENGTH-AN of items and groups, also with OCCURS DEPENDING ON (HRLHLHPDF70P)
+--- run refused compiled refused java refused
+01 k pic 9 value 2.
+01 c pic 9(9) comp.
+01 g.
+ 02 a pic x.
+ 02 t pic xx occurs 1 to 5 depending on k.
+01 n pic 99.
+procedure division.
+compute n = function length-an(c) display n
+compute n = function length-an(g) display n
+--- out
+04
+05
+=== STF-255 DISPLAY of LENGTH: an integer function can be where an integer item can, but how many digits it shows is not told (HRLHLHPDF792 HRLHLHPDF70O)
+--- run right compiled right java right
+01 a pic x(3).
+procedure division.
+display "before"
+display function length(a)
+--- unsettled
+DISPLAY of a function which gives a number
+=== STF-256 An integer function in place of an integer item: PERFORM TIMES and a subscript (HRLHLHPDF792)
+--- run right compiled right java right
+01 a pic x(3).
+01 n pic 9 value 0.
+01 g value "xyz".
+ 02 v pic x occurs 3.
+procedure division.
+perform function length(a) times add 1 to n end-perform
+display n v(function length(a))
+--- out
+3z
+=== STF-257 UPPER-CASE of a number is refused: only letters and characters (HRLHLHPDF71H)
+--- run right compiled right java right
+01 n pic 99 value 12.
+procedure division.
+display "[" function upper-case(n) "]"
+--- told
+HRLHLHPDF71H
+=== STF-258 LOWER-CASE of a number is refused: only letters and characters (HRLHLHPDF70S)
+--- run right compiled right java right
+01 n pic 99 value 12.
+procedure division.
+display "[" function lower-case(n) "]"
+--- told
+HRLHLHPDF70S
+=== STF-259 TRIM of a number is refused: only letters and characters (GUID-9DE0BF67)
+--- run right compiled right java right
+01 n pic 99 value 12.
+procedure division.
+display "[" function trim(n) "]"
+--- told
+GUID-9DE0BF67
+=== STF-260 UNSTRING with a pointer which cannot hold the size of the item and 1 (HRLHLHPDFC0B)
+--- run right compiled right java right
+01 s pic x(20) value "AB,C".
+01 p pic 9 value 1.
+01 a pic xx.
+procedure division.
+unstring s delimited by "," into a pointer p
+display a p
+--- told
+HRLHLHPDFC0B
+=== STF-261 Reference modification with a COMP-1 item as start and length: rounded (HRLHLHCLANU045F005)
+--- run right compiled right java right
+01 a pic x(6) value "ABCDEF".
+01 f comp-1.
+procedure division.
+move 2.6 to f
+display a(f:1) a(1:f)
+move 2.4 to f
+display a(f:1) a(1:f)
+--- out
+CABC
+BAB
+=== STF-262 Reference modification of an element with the subscript ALL: of each of them (HRLHLHCLANU045F005)
+--- run right compiled right java refused
+01 g value "a1c3b2".
+ 02 v pic xx occurs 3.
+procedure division.
+display function max(v(all)(1:1)) function max(v(all)(2:1))
+--- out
+c3
+=== STF-263 A length of 0 with SSRANGE"3": nothing, when the program runs (HRCDRHCDIR6Q)
+--- run right compiled right java right
+$set ssrange"3"
+01 a pic x(6) value "ABCDEF".
+01 i pic 9 value 0.
+procedure division.
+display "[" a(2:i) "]"
+--- out
+[]
+=== STF-264 A length of 0 with SSRANGE"3" which is known before the run is an error (HRCDRHCDIR6Q)
+--- run right compiled right java right
+$set ssrange"3"
+01 a pic x(6) value "ABCDEF".
+procedure division.
+display "[" a(2:0) "]"
+--- told
+cannot be 0
+=== STF-265 A floating-point argument where a function wants an integer: rounded or cut, the page leaves it open (HRLHLHCLANU045F004)
+--- run right compiled right java right
+01 f comp-2 value 5.6.
+01 n pic 9(8).
+procedure division.
+compute n = function factorial(f)
+display n
+--- unsettled
+UAR001
+=== STF-266 YEAR-TO-YYYY whose last year is not 9999 or less: undefined, so the run stops (HRLHLHPDF790 HRLHLHPDF71K)
+--- run right compiled right java right
+01 n pic 9(8).
+procedure division.
+display "before"
+compute n = function year-to-yyyy(4, 9000)
+display n
+--- out
+before
+--- told
+9000 is not a valid argument of the function
+=== STF-267 YEAR-TO-YYYY whose last year is not 1700 or more: undefined, so the run stops (HRLHLHPDF790 HRLHLHPDF71K)
+--- run right compiled right java right
+01 n pic 9(8).
+procedure division.
+display "before"
+compute n = function year-to-yyyy(4, -400)
+display n
+--- out
+before
+--- told
+-400 is not a valid argument of the function
+=== STF-268 DATE-TO-YYYYMMDD whose last year is not 9999 or less: undefined, so the run stops (HRLHLHPDF790 HRLHLHPDF70B)
+--- run right compiled right java right
+01 n pic 9(8).
+procedure division.
+display "before"
+compute n = function date-to-yyyymmdd(40101, 9000)
+display n
+--- out
+before
+--- told
+9000 is not a valid argument of the function
+=== STF-269 DATE-TO-YYYYMMDD whose last year is not 1700 or more: undefined, so the run stops (HRLHLHPDF790 HRLHLHPDF70B)
+--- run right compiled right java right
+01 n pic 9(8).
+procedure division.
+display "before"
+compute n = function date-to-yyyymmdd(40101, -400)
+display n
+--- out
+before
+--- told
+-400 is not a valid argument of the function
+=== STF-270 DAY-TO-YYYYDDD whose last year is not 9999 or less: undefined, so the run stops (HRLHLHPDF790 HRLHLHPDF70D)
+--- run right compiled right java right
+01 n pic 9(8).
+procedure division.
+display "before"
+compute n = function day-to-yyyyddd(4001, 9000)
+display n
+--- out
+before
+--- told
+9000 is not a valid argument of the function
+=== STF-271 DAY-TO-YYYYDDD whose last year is not 1700 or more: undefined, so the run stops (HRLHLHPDF790 HRLHLHPDF70D)
+--- run right compiled right java right
+01 n pic 9(8).
+procedure division.
+display "before"
+compute n = function day-to-yyyyddd(4001, -400)
+display n
+--- out
+before
+--- told
+-400 is not a valid argument of the function
+=== STF-272 SUM of ALL occurrences of a table which has none: undefined, so the run stops (HRLHLHPDF791)
+--- run right compiled right java right
+01 k pic 9 value 0.
+01 g.
+ 02 t pic 9 occurs 0 to 5 depending on k.
+01 n pic 9(8).
+procedure division.
+display "before"
+compute n = function sum(t(all))
+display n
+--- out
+before
+--- told
+T has 0 occurrences for ALL
+=== STF-273 NUMVAL of 19 digits: outside what the page allows, undefined, so the run stops (HRLHLHPDF790 HRLHLHPDF710)
+--- run right compiled right java right
+01 n pic 9(18).
+procedure division.
+display "before"
+compute n = function numval("1234567890123456789")
+display n
+--- out
+before
+--- told
+NUMVAL cannot get a number from
+--- told java
+'1234567890123456789' is not a number
+=== STF-274 UNSTRING of a function: it is an item which only cannot be a receiver (HRLHLHPDF792 HRLHLHPDFC0B)
+--- run right compiled right java right
+01 a pic xx.
+01 b pic xx.
+procedure division.
+unstring function upper-case("ab,cd") delimited by "," into a b
+display a b
+--- out
+ABCD
+=== STF-275 UNSTRING into a group: its characters (HRLHLHPDFC0B)
+--- run right compiled right java right
+01 s pic x(5) value "x7,cd".
+01 g.
+ 02 a pic xx.
+ 02 b pic 99.
+procedure division.
+unstring s delimited by "," into g
+display "[" g "]"
+--- out
+[x7  ]
+=== STF-276 TRIM before 6.0, whose book has its first page (GUID-9DE0BF67)
+--- run right compiled right java right
+--- dialect MF:VC-5.0
+--- edition VC 6.0 ja
+01 n pic 9(4).
+procedure division.
+compute n = function length(function trim("a "))
+display n
+--- told
+FUNCTION TRIM, which Micro Focus VC-5.0 does not have
+=== STF-277 HEX-OF before 6.0, whose book has its first page (GUID-8FC4B55B)
+--- run right compiled right java right
+--- dialect MF:VC-5.0
+--- edition VC 6.0 ja
+01 n pic 9(4).
+procedure division.
+compute n = function length(function hex-of("a"))
+display n
+--- told
+FUNCTION HEX-OF, which Micro Focus VC-5.0 does not have
+=== STF-278 NUMVAL-F before 6.0, whose book has its first page (GUID-5166B535)
+--- run right compiled right java right
+--- dialect MF:VC-5.0
+--- edition VC 6.0 ja
+01 n pic 9(4).
+procedure division.
+compute n = function numval-f("1E+1")
+display n
+--- told
+FUNCTION NUMVAL-F, which Micro Focus VC-5.0 does not have
+=== STF-279 BYTE-LENGTH before 6.0, whose book has its first page (GUID-05E03E06)
+--- run right compiled right java right
+--- dialect MF:VC-5.0
+--- edition VC 6.0 ja
+01 n pic 9(4).
+procedure division.
+compute n = function byte-length("ab")
+display n
+--- told
+FUNCTION BYTE-LENGTH, which Micro Focus VC-5.0 does not have
+=== STF-280 TEST-DATE-YYYYMMDD before 7.0, whose book has its first page (GUID-0F1A0721)
+--- run right compiled right java right
+--- dialect MF:VC-5.0
+--- edition VC 7.0 ja
+01 n pic 9(4).
+procedure division.
+compute n = function test-date-yyyymmdd(20240101)
+display n
+--- told
+FUNCTION TEST-DATE-YYYYMMDD, which Micro Focus VC-5.0 does not have
+=== STF-281 UUID4 before 8.0, whose book has its first page (GUID-75552065)
+--- run right compiled right java right
+--- dialect MF:VC-7.0
+--- edition VC 8.0 ja
+01 n pic 9(4).
+procedure division.
+compute n = function length(function uuid4)
+display n
+--- told
+FUNCTION UUID4, which Micro Focus VC-7.0 does not have
+=== STF-282 TEST-DATE-YYYYMMDD with 6.0, whose book has no page of it, while 7.0 of the same level has (GUID-0F1A0721)
+--- run right compiled right java right
+--- dialect MF:VC-6.0
+--- edition VC 7.0 ja
+01 n pic 9(4).
+procedure division.
+compute n = function test-date-yyyymmdd(20240101)
+display n
+--- out
+0000
+--- unsettled
+=== STF-283 UNSTRING into COMP-3 without DELIMITED BY is refused: no page tells how many characters it takes (HRLHLHPDFC0B)
+--- run right compiled right java right
+01 s pic x(6) value "123456".
+01 a pic 9(3) comp-3.
+procedure division.
+unstring s into a
+display "taken"
+--- told
+UAR019
+=== STF-284 UNSTRING into numeric-edited items without DELIMITED BY: as many characters as they have (HRLHLHPDFC0B)
+--- run right compiled right java right
+01 s pic x(6) value "012345".
+01 q pic zz9.
+01 r pic z99.
+procedure division.
+unstring s into q r
+display "[" q "][" r "]"
+--- out
+[ 12][345]
+=== STF-285 UNSTRING of nothing between two delimiters into edited items: zero, and spaces (HRLHLHPDFC0B)
+--- run right compiled right java right
+01 s pic x(4) value ",,AB".
+01 q pic zz9 value "zz9".
+01 r pic xbx value "zzz".
+procedure division.
+unstring s delimited by "," into q r
+display "[" q "][" r "]"
+--- out
+[  0][   ]
+=== STF-286 UNSTRING DELIMITER IN an edited item is refused: rule 4 forbids it for delimiters (HRLHLHPDFC0B)
+--- run right compiled right java right
+01 s pic x(4) value "A,B".
+01 a pic x.
+01 r pic xbx.
+procedure division.
+unstring s delimited by "," into a delimiter in r
+display "taken"
+--- told
+UNSTRING into the edited R
+=== STF-287 UNSTRING of what TRIM gives, with POINTER, DELIMITER IN, COUNT IN and TALLYING (HRLHLHPDF792 HRLHLHPDFC0B)
+--- run right compiled right java right
+01 s pic x(12) value "  x,ab;cd".
+01 a pic xx.
+01 b pic xx.
+01 d pic x.
+01 k pic 99.
+01 p pic 99 value 3.
+01 n pic 99 value 0.
+procedure division.
+unstring function trim(s) delimited by "," or ";" into a delimiter in d count in k b pointer p tallying in n
+display a d k b p n
+--- out
+ab;02cd0802
+=== STF-288 NUMVAL-F with a sign in the exponent, and TEST-NUMVAL-F of one without (GUID-5166B535 GUID-65449310)
+--- run right compiled right java refused
+01 e pic -(5)9.99.
+01 n pic 99.
+procedure division.
+compute e = function numval-f("1.5E+3") display e
+compute e = function numval-f("-1.5 E -1") display e
+compute n = function test-numval-f("1.5E3") display n
+--- out
+  1500.00
+    -0.15
+05
+=== STF-289 NUMVAL-F, TEST-NUMVAL, TEST-NUMVAL-C and TEST-NUMVAL-F with DECIMAL-POINT IS COMMA (GUID-5166B535 GUID-65449310 GUID-3BEA678D)
+--- run right compiled right java refused
+identification division.
+program-id. M.
+environment division.
+configuration section.
+special-names. decimal-point is comma.
+data division.
+working-storage section.
+01 e pic -(5)9,99.
+01 n pic 99.
+procedure division.
+compute e = function numval-f("1,5E+2") display e
+compute n = function test-numval("1,5") display n
+compute n = function test-numval("1.5") display n
+compute n = function test-numval-c("$1.234,5") display n
+compute n = function test-numval-f("1,5E+2") display n
+goback.
+--- out
+   150,00
+00
+02
+00
+00
+=== STF-290 NUMVAL of a text with a point where DECIMAL-POINT IS COMMA: undefined, so the run stops (HRLHLHPDF710 HRLHLHPDF790)
+--- run right compiled right java right
+identification division.
+program-id. M.
+environment division.
+configuration section.
+special-names. decimal-point is comma.
+data division.
+working-storage section.
+01 e pic -(5)9,99.
+01 n pic 99.
+procedure division.
+display "before"
+compute e = function numval("1.5") display e
+goback.
+--- out
+before
+--- told
+1.5
+=== STF-291 Reference modification with NUMVAL: a result with decimals is in floating point and rounded, an integer is not (HRLHLHPDF710 HRLHLHCLANU045F005)
+--- run right compiled right java right
+01 a pic x(6) value "ABCDEF".
+procedure division.
+display a(function numval("2.6"):1) a(function numval("5") / 2:1) a(function numval("2.6") * 1:1) a(function numval("4") - 1:1)
+--- out
+CBCC
+=== STF-292 Reference modification with literals which have decimals: cut (HRLHLHCLANU045F005)
+--- run right compiled right java right
+01 a pic x(6) value "ABCDEF".
+procedure division.
+display a(2.6:1.9)
+--- out
+B
+=== STF-293 STRING into a part of a group: it is an elementary alphanumeric item (HRLHLHPDFC07 HRLHLHCLANU045F005)
+--- run right compiled right java right
+01 g.
+ 02 a pic x(2) value "zz".
+ 02 b pic x(2) value "zz".
+procedure division.
+string "ABC" delimited by size into g(1:3)
+display g
+--- out
+ABCz
+=== STF-294 STRING with a pointer which holds just the size of the receiver and 1 (HRLHLHPDFC07)
+--- run right compiled right java right
+01 r pic x(8) value all "z".
+01 p pic 9 value 1.
+procedure division.
+string "AB" delimited by size into r pointer p
+display r p
+--- out
+ABzzzzzz3
+=== STF-295 STRING with a pointer which holds the size of the receiver, not 1 more (HRLHLHPDFC07)
+--- run right compiled right java right
+01 r pic x(9) value all "z".
+01 p pic 9 value 1.
+procedure division.
+string "AB" delimited by size into r pointer p
+display r p
+--- told
+HRLHLHPDFC07
+=== STF-296 STRING with a COMP-5 pointer of one digit, whose byte holds the size of the receiver and 1 (HRLHLHPDFC07)
+--- run right compiled right java right
+01 r pic x(20) value all "z".
+01 p pic 9 comp-5 value 1.
+procedure division.
+string "AB" delimited by size into r pointer p
+display r
+--- out
+ABzzzzzzzzzzzzzzzzzz
+=== STF-297 STRING with a COMP pointer cut to one digit (HRLHLHPDFC07 HRCDRHCDIR73)
+--- run right compiled right java right
+$set trunc
+01 r pic x(20) value all "z".
+01 p pic 9 comp value 1.
+procedure division.
+string "AB" delimited by size into r pointer p
+display r
+--- told
+HRLHLHPDFC07
+=== STF-298 STRING with a COMP pointer of one digit with NOTRUNC, whose byte holds the size and 1 (HRLHLHPDFC07 HRCDRHCDIR73)
+--- run right compiled right java refused
+$set notrunc
+01 r pic x(20) value all "z".
+01 p pic 9 comp value 1.
+procedure division.
+string "AB" delimited by size into r pointer p
+display r
+--- out
+ABzzzzzzzzzzzzzzzzzz
+=== STF-299 UNSTRING DELIMITER IN without DELIMITED BY is refused (HRLHLHPDFC0B)
+--- run right compiled right java right
+01 s pic x(4) value "ABCD".
+01 a pic x(2).
+01 d pic x.
+procedure division.
+unstring s into a delimiter in d
+display a
+--- told
+HRLHLHPDFC0B
+=== STF-300 REVERSE of a literal which is a number is refused (HRLHLHPDF71A)
+--- run right compiled right java right
+procedure division.
+display function reverse(123)
+--- told
+HRLHLHPDF71A
+=== STF-301 TRIM of what a function of numbers gives is refused (GUID-9DE0BF67)
+--- run right compiled right java right
+01 s pic x(4).
+procedure division.
+display function trim(function length(s))
+--- told
+GUID-9DE0BF67
+=== STF-302 REVERSE of a part of a number: the part is alphanumeric (HRLHLHPDF71A HRLHLHCLANU045F005)
+--- run right compiled right java right
+01 n pic 9(3) value 123.
+procedure division.
+display function reverse(n(1:2))
+--- out
+21
+=== STF-303 STRING with a COMP-5 pointer of one digit which gets 13: no page tells whether it holds it (HRLHLHPDFC07 HRCDRHCDIR73)
+--- run right compiled right java right
+01 r pic x(20) value all "z".
+01 p pic 9 comp-5 value 1.
+procedure division.
+string "ABCDEFGHIJKL" delimited by size into r pointer p
+display r
+--- unsettled
+is too small for 13
+--- told java
+there is no room for 13
+=== STF-304 STRING with a COMP pointer of one digit with NOTRUNC which gets 13: the byte holds it (HRLHLHPDFC07 HRCDRHCDIR73)
+--- run right compiled right java refused
+$set notrunc
+01 r pic x(20) value all "z".
+01 p pic 9 comp value 1.
+procedure division.
+string "ABCDEFGHIJKL" delimited by size into r pointer p
+display r
+--- out
+ABCDEFGHIJKLzzzzzzzz
+=== STF-305 YEAR-TO-YYYY whose year has more than two digits, with a last year which is right: the message names the year (HRLHLHPDF790 HRLHLHPDF71K)
+--- run right compiled right java right
+01 n pic 9(8).
+procedure division.
+display "before"
+compute n = function year-to-yyyy(100, 10)
+display n
+--- out
+before
+--- told
+100 is not a valid argument of the function
+=== STF-306 NUMVAL-F with 17 digits before an exponent, of which the page allows 16: undefined, so the run stops (GUID-5166B535 HRLHLHPDF790)
+--- run right compiled right java right
+01 e pic -(18)9.
+procedure division.
+display "before"
+compute e = function numval-f("12345678901234567E+0")
+display e
+--- out
+before
+--- told
+12345678901234567E+0
+--- told java
+'12345678901234567E+0' is not a number
+=== STF-307 Reference modification with MAX, MIN, SUM, RANGE and REM: a result with decimals is in floating point and rounded, an integer is not (HRLHLHPDF70T HRLHLHPDF70X HRLHLHPDF71F HRLHLHPDF718 HRLHLHPDF719 HRLHLHCLANU045F005)
+--- run right compiled right java right
+01 a pic x(6) value "ABCDEF".
+01 d pic 9v9 value 2.6.
+01 n pic 9 value 5.
+procedure division.
+display a(function max(d 1):1) a(function min(d 9):1)
+display a(function sum(1.3 1.3):1) a(function range(3.6 1):1)
+display a(function rem(5.6 3):1) a(function max(d 1) + 1:1)
+display a(function max(n 1) / 2:1) a(1:function max(d 1))
+--- out
+CC
+CC
+CD
+BABC
+=== STF-308 Reference modification with NUMVAL-F, which is always in floating point: rounded (GUID-5166B535 HRLHLHCLANU045F005)
+--- run right compiled right java right
+01 a pic x(6) value "ABCDEF".
+procedure division.
+display a(function numval-f("5") / 2:1) a(function numval-f("2.4E+0"):1)
+--- out
+CB
+=== STF-309 TEST-NUMVAL-F of 16 and of 17 digits before an exponent: the place of the 17th (GUID-65449310 GUID-5166B535)
+--- run right compiled right java refused
+01 n pic 99.
+procedure division.
+compute n = function test-numval-f("1234567890123456E+0") display n
+compute n = function test-numval-f("12345678901234567E+0") display n
+--- out
+00
+17

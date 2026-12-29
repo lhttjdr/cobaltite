@@ -28,6 +28,7 @@
 - [numbers](using/numbers.md)：Micro Focus のプログラムが数の `MOVE` や比較で止まるとき、何を直し、何を設定するか。
 - [literals](using/literals.md)：定数のすぐ前のデータ項目 `O` で Micro Focus のプログラムが止まるとき、何を直すか。
 - [ビット演算子](using/bitwise.md)：Micro Focus の `B-AND`、`B-OR`、`B-XOR`、`B-NOT` の作用対象が拒否されるとき、何を直すか。
+- [strings and functions](using/strings-functions.md)：Micro Focus の関数や文字列の文が拒否されるとき、プログラムを止めるとき、何を直すか。
 - [directives](using/directives.md)：Micro Focus の指令やその値が拒否されるとき、何を直し、何を設定するか。
 - [厳格モード](using/strict.md)：`--strict` が Micro Focus の後の版の構文を報告したときに、何を書き、何を設定するか。
 - [バージョンの名前](using/versions.md)：設定での Micro Focus のバージョンの書き方と、古い名前と新しい名前の対照表。

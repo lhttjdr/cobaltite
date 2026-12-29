@@ -185,7 +185,7 @@ declare i32 @cbl_return(ptr, i32, i32)
 declare zeroext i1 @cbl_string_start(ptr, i1 zeroext, i64, i32, ptr, i64, i32)
 declare zeroext i1 @cbl_string_item(ptr, i32, i32, ptr, i64, i32, i32, ptr, i64, ptr, i64)
 declare void @cbl_string_pointer(ptr, i32, ptr, i64, i32)
-declare zeroext i1 @cbl_unstring_start(ptr, i1 zeroext, ptr, i64, i32, ptr, i64, i32)
+declare zeroext i1 @cbl_unstring_start(ptr, i1 zeroext, i32, i32, ptr, i64, i32, ptr, i64, i32)
 declare void @cbl_unstring_delimiter(ptr, i32, i32, ptr, i64, i1 zeroext)
 declare zeroext i1 @cbl_unstring_more(ptr)
 declare void @cbl_unstring_field(ptr, i32, i32, ptr, i64, i32)
@@ -2780,11 +2780,14 @@ impl<'a> Gen<'a> {
         self.start(&end);
     }
 
-    fn unstring(&mut self, from: &Place, delimiters: &[(Operand, bool)], into: &[cobaltite_ir::Field], pointer: Option<&Place>, tally: Option<&Place>) {
-        let a = self.place(from);
-        let national = from.kind.is_wide();
+    fn unstring(&mut self, from: &Operand, delimiters: &[(Operand, bool)], into: &[cobaltite_ir::Field], pointer: Option<&Place>, tally: Option<&Place>) {
+        let national = match from {
+            Operand::Item(p) => p.kind.is_wide(),
+            other => other.is_national(),
+        };
+        let from = self.operand(from);
         let p = self.counter(pointer);
-        let go = self.call("i1", "cbl_unstring_start", &format!("ptr %ctx, i1 {national}, ptr {}, i64 {}, {p}", a.ptr, a.len));
+        let go = self.call("i1", "cbl_unstring_start", &format!("ptr %ctx, i1 {national}, {from}, {p}"));
         let (body, last, end) = (self.label(), self.label(), self.label());
         self.line(format!("br i1 {go}, label %{body}, label %{end}"));
         self.start(&body);

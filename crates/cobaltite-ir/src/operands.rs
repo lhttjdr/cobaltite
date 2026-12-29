@@ -345,10 +345,60 @@ impl Lowerer<'_> {
 
     /// `(1:8)`
     pub fn modifier(&self, node: &Rc<Tree>) -> Result<crate::Part> {
-        let mut numbers = nodes(node).into_iter().map(|n| self.expression(&n, 0));
+        let mut numbers = nodes(node).into_iter().map(|n| self.position_in_item(&n));
         let Some(start) = numbers.next() else { return unsupported(node) };
         let may_be_empty = self.program.settings.allows_empty_parts;
         Ok(crate::Part { start: start?, length: numbers.next().transpose()?, width: 1, may_be_empty })
+    }
+
+    /// A start or length of reference modification. [MF] A result which is no integer is cut if it is in fixed point,
+    /// and rounded if it is in floating point (HRLHLHCLANU045F005). What is in floating point: a COMP-1 or COMP-2 item,
+    /// NUMVAL, NUMVAL-C, MAX, MIN, RANGE, REM and SUM whose result is no integer (HRLHLHPDF710, HRLHLHPDF711, HRLHLHPDF70T,
+    /// HRLHLHPDF70X, HRLHLHPDF718, HRLHLHPDF719, HRLHLHPDF71F), NUMVAL-F (GUID-5166B535), and the functions of UAR012.
+    fn position_in_item(&self, node: &Rc<Tree>) -> Result<Expression> {
+        if !self.rules.takes_fractional_positions || self.rules.precision == Precision::OsVs {
+            return self.expression(node, 0);
+        }
+        // Rounding it needs no digits which UAR001 leaves open.
+        let floating = match alone(node).map(|n| self.value(&n)).transpose()? {
+            Some(Value::Operand(Operand::Item(p))) if is_floating(&p) && self.rules.precision == Precision::Forty => Some(Expression::Item(p)),
+            _ => None,
+        };
+        let is_item = floating.is_some();
+        let e = match floating {
+            Some(e) => e,
+            None => self.expression(node, 0)?,
+        };
+        let mut mixed = Vec::new();
+        let is_approximate = is_item || has_approximate(&e, &mut mixed);
+        let divides = computes(&e, &[Operator::Divide, Operator::Power]);
+        if let Expression::Number(n) = &e {
+            return Ok(if n.scale <= 0 { e } else { Expression::Number(Decimal::new(n.value / 10i128.pow(n.scale as u32), 0)) });
+        }
+        if !is_approximate && !divides && decimals(&e) == 0 {
+            return Ok(e);
+        }
+        let number = |n: i128, scale: i32| Expression::Number(Decimal::new(n, scale));
+        let half = if is_approximate || matches!(&e, Expression::Function(f) if is_floating_with_decimals(f)) {
+            Some(number(5, 1))
+        } else {
+            // With one of these among others it is in floating point only if one of them gave no integer.
+            let rests = mixed.into_iter().map(|n| {
+                let whole = called(NumberFunction::IntegerPart, vec![n.clone()], Form { integer: 18, decimals: 0 });
+                called(NumberFunction::Absolute, vec![binary(Operator::Subtract, n, whole)], Form { integer: 18, decimals: 18 })
+            });
+            rests.reduce(|a, b| binary(Operator::Add, a, b)).map(|rest| {
+                let all = binary(Operator::Multiply, rest, number(10i128.pow(18), 0));
+                binary(Operator::Multiply, called(NumberFunction::Minimum, vec![number(1, 0), all], Form { integer: 18, decimals: 18 }), number(5, 1))
+            })
+        };
+        let digits = Form { integer: 18, decimals: 0 };
+        let mut whole = match half {
+            Some(half) => called(NumberFunction::Integer, vec![binary(Operator::Add, e, half)], digits),
+            None => called(NumberFunction::IntegerPart, vec![e], digits),
+        };
+        shape_arguments(&mut whole, most_digits(&self.rules));
+        Ok(whole)
     }
 
     pub fn subscripts(&self, all: &[Rc<Tree>]) -> Result<Vec<Expression>> {
@@ -1169,6 +1219,71 @@ pub(crate) fn computes(e: &Expression, operators: &[Operator]) -> bool {
             operators.contains(operator) || computes(left, operators) || computes(right, operators)
         }
         _ => false,
+    }
+}
+
+/// The one operand which an expression has without any operator.
+fn alone(node: &Rc<Tree>) -> Option<Rc<Tree>> {
+    match node.name().unwrap_or_default() {
+        "arithmeticExpression" | "nested" | "expression" | "term" | "factor" | "base" => match nodes(node).as_slice() {
+            [n] => alone(n),
+            _ => None,
+        },
+        _ => Some(node.clone()),
+    }
+}
+
+/// [MF] Whether the result of the function is in floating point just where it is no integer.
+fn is_floating_with_decimals(f: &NumberCall) -> bool {
+    use NumberFunction::*;
+    matches!(f.function, Numval { .. } | Maximum | Minimum | Range | Remainder | Sum)
+}
+
+/// Whether a COMP-1 or COMP-2 item or a function with an approximate result is computed with. `mixed` gets each
+/// function which [`is_floating_with_decimals`].
+fn has_approximate(e: &Expression, mixed: &mut Vec<Expression>) -> bool {
+    match e {
+        Expression::Function(f) if f.function.is_approximate() => true,
+        Expression::Function(f) if is_floating_with_decimals(f) => {
+            mixed.push(e.clone());
+            // The result tells what those in its arguments gave.
+            let mut inside = Vec::new();
+            f.numbers.iter().any(|n| matches!(n, Given::One(e) if has_approximate(e, &mut inside)))
+        }
+        // What one of them gives can be one of its arguments, or come from it.
+        Expression::Function(f) => f.numbers.iter().filter(|_| f.function.is_mixed()).fold(false, |found, n| {
+            matches!(n, Given::One(e) if has_approximate(e, mixed)) || found
+        }),
+        Expression::Negate(e) => has_approximate(e, mixed),
+        Expression::Binary { left, right, .. } => {
+            let found = has_approximate(left, mixed);
+            has_approximate(right, mixed) || found
+        }
+        _ => has_floating(e),
+    }
+}
+
+/// `function` of these numbers.
+fn called(function: NumberFunction, numbers: Vec<Expression>, form: Form) -> Expression {
+    let numbers = numbers.into_iter().map(Given::One).collect();
+    Expression::Function(Box::new(NumberCall { function, text: None, numbers, texts: Vec::new(), form }))
+}
+
+/// [`shape`] for what functions which [`called`] made have as arguments.
+fn shape_arguments(e: &mut Expression, most: u32) {
+    match e {
+        Expression::Function(f) => f.numbers.iter_mut().for_each(|n| {
+            if let Given::One(e) = n {
+                shape_arguments(e, most);
+                shape(e, 0, most);
+            }
+        }),
+        Expression::Negate(e) => shape_arguments(e, most),
+        Expression::Binary { left, right, .. } => {
+            shape_arguments(left, most);
+            shape_arguments(right, most);
+        }
+        _ => {}
     }
 }
 

@@ -300,9 +300,12 @@ impl Translator<'_> {
         let [Operation::Unstring { from, delimiters, into, pointer, tally }] = self.operations(s)[..] else {
             return unsupported(s);
         };
-        let text = self.text_of(from)?;
+        let (text, name) = match from {
+            Operand::Item(p) => (self.text_of(p)?, p.name.as_str()),
+            other => (self.characters(other, 1)?, "the result of the function"),
+        };
         let mut code = match self.tracks_unknown() {
-            true => format!("Cobol.split({}, {})", text.full, crate::encoded::quoted_text(&from.name)),
+            true => format!("Cobol.split({}, {})", text.full, crate::encoded::quoted_text(name)),
             false => format!("Cobol.split({})", text.full),
         };
         for (d, all) in delimiters {
@@ -326,7 +329,7 @@ impl Translator<'_> {
         let pieces = self.method.names.add("pieces");
         self.method.line(format!("Cobol.Pieces {pieces} = {code};"));
         for f in into {
-            self.piece(f, &pieces, text.size, delimiters.is_empty(), &from.name)?;
+            self.piece(f, &pieces, text.size, delimiters.is_empty(), name)?;
         }
         if let Some(p) = pointer {
             self.set_pointer(format!("{pieces}.position()"), text.size, p, test.as_deref())?;

@@ -177,6 +177,10 @@ not by the text.
 | `check.arithmetic.not-integer` | what is not an integer where one is needed |
 | `check.compare.kinds` | a comparison of kinds of items which cannot be compared |
 | `check.string.operand` | an item which cannot be used in STRING |
+| `check.string.receiver` | a group as the target of STRING (HRLHLHPDFC07) |
+| `check.string.pointer` | a POINTER of STRING or UNSTRING which cannot hold 1 more than the size of the text (HRLHLHPDFC07, HRLHLHPDFC0B) |
+| `check.string.delimited` | DELIMITER IN or COUNT IN of an UNSTRING without DELIMITED BY (HRLHLHPDFC0B) |
+| `check.string.argument` | a number as the argument of REVERSE, UPPER-CASE, LOWER-CASE or TRIM (HRLHLHPDF71A, HRLHLHPDF71H, HRLHLHPDF70S, GUID-9DE0BF67) |
 | `check.inspect.lengths` | operands of INSPECT which have to be of the same length |
 | `check.subscripts.not-table` | subscripts of an item which is not in a table |
 | `check.subscripts.count` | not as many subscripts as tables |

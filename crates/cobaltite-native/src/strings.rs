@@ -105,13 +105,13 @@ pub unsafe extern "C" fn cbl_string_pointer(ctx: *mut Ctx, kind: u32, ptr: *mut 
 
 // -- UNSTRING -----------------------------------------------------------------
 
-/// Starts UNSTRING of these bytes, with POINTER if `pkind` is not [`NONE`]. Gives whether it
+/// Starts UNSTRING of the operand `id`, with POINTER if `pkind` is not [`NONE`]. Gives whether it
 /// goes on.
 #[no_mangle]
-pub unsafe extern "C" fn cbl_unstring_start(ctx: *mut Ctx, national: bool, ptr: *const u8, len: u64, pkind: u32, pptr: *const u8, plen: u64, pname: u32) -> bool {
+pub unsafe extern "C" fn cbl_unstring_start(ctx: *mut Ctx, national: bool, tag: u32, id: u32, ptr: *const u8, len: u64, pkind: u32, pptr: *const u8, plen: u64, pname: u32) -> bool {
     let ctx = &mut *ctx;
     ctx.outcome = Outcome::Failed;
-    let text = bytes(ptr, len).to_vec();
+    let text = strings::write(&ctx.characters_of(tag, id, ptr, len, national), national);
     let pointer = ctx.integer_in(pkind, pptr, plen, pname);
     ctx.unstringing = Unstringing::start(national, &text, pointer);
     ctx.unstringing.is_some()

@@ -12,7 +12,7 @@ use cobaltite_runtime::{Arithmetic, Decimal, Float, Floating, Form};
 
 use crate::areas::assigned;
 use crate::data::description_of;
-use crate::functions::elementary;
+use crate::functions::{elementary, signs_of_numval_f};
 use crate::numbers::{is_native, largest_stored, of_floating, plain, power, Num, Type, PRIMARY};
 use crate::places::{floating_of, number_of};
 use crate::rules::has_hexadecimal_floats;
@@ -249,21 +249,23 @@ impl<'a> Translator<'a> {
                 };
                 return Ok(format!("HexFloat.of(Functions.random({seed}))"));
             }
-            NumberFunction::NumvalFloat => {
+            NumberFunction::NumvalFloat { comma } => {
+                let comma = if comma { "Comma" } else { "" };
                 let text = self.characters(call.text.as_ref().expect("has a text"), 1)?;
-                return Ok(format!("HexFloat.numvalF({}, {})", text.code, self.ir.rules.numval_f_signs_after));
+                return Ok(format!("HexFloat.numvalF{comma}({}, {})", text.code, signs_of_numval_f(&self.ir.rules)));
             }
             // The number which the text has, made a long floating-point number, as the
             // interpreter does.
-            NumberFunction::Numval => {
+            NumberFunction::Numval { comma } => {
+                let comma = if comma { "Comma" } else { "" };
                 let text = self.characters(call.text.as_ref().expect("has a text"), 1)?;
                 let code = match &call.texts[..] {
                     [Given::One(sign)] => {
                         // By the rules of IBM spaces around it are an error, so it is not trimmed.
                         let sign = self.characters(sign, 1)?;
-                        format!("Cobol.numvalC({}, {})", text.code, sign.full)
+                        format!("Cobol.numvalC{comma}({}, {})", text.code, sign.full)
                     }
-                    [] => format!("Cobol.numval({})", text.code),
+                    [] => format!("Cobol.numval{comma}({})", text.code),
                     _ => return self.no("the subscript ALL"),
                 };
                 return Ok(format!("HexFloat.of({code})"));

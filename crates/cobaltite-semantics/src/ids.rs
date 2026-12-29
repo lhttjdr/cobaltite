@@ -106,6 +106,10 @@ ids! {
     ARITHMETIC_NOT_INTEGER = "check.arithmetic.not-integer", "what is not an integer where one is needed";
     COMPARE_KINDS = "check.compare.kinds", "a comparison of kinds of items which cannot be compared";
     STRING_OPERAND = "check.string.operand", "an item which cannot be used in STRING";
+    STRING_RECEIVER = "check.string.receiver", "a group as the target of STRING";
+    STRING_POINTER = "check.string.pointer", "a POINTER of STRING or UNSTRING which cannot hold 1 more than the size of the text";
+    STRING_DELIMITED = "check.string.delimited", "DELIMITER IN or COUNT IN of an UNSTRING without DELIMITED BY";
+    STRING_ARGUMENT = "check.string.argument", "a number as the argument of REVERSE, UPPER-CASE, LOWER-CASE or TRIM";
     INSPECT_LENGTHS = "check.inspect.lengths", "operands of INSPECT which have to be of the same length";
 
     // Subscripts and reference modification.

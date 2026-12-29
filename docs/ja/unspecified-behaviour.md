@@ -192,11 +192,12 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UAR004` | `unspecified.arithmetic.non-integer-exponent-mf` | unknown | MF | refuse |
 | `UAR006` | `unspecified.arithmetic.remainder-fp-rounding` | unknown | MF | refuse |
 | `UAR007` | `unspecified.arithmetic.not-on-size-error-checkdiv-acos` | unknown | MF | refuse |
-| `UAR012` | `unspecified.arithmetic.approximate-functions-mf` | unknown | MF | refuse |
+| `UAR012` | `unspecified.arithmetic.approximate-functions-mf` | unknown | MF | refuse, unguaranteed |
 | `UAR013` | `unspecified.arithmetic.digits-beyond-picture-mf` | unknown | MF | refuse, unguaranteed |
 | `UAR016` | `unspecified.arithmetic.bitwise-signed-operand-mf` | unknown | MF | refuse |
 | `UAR017` | `unspecified.arithmetic.bitwise-not-without-item-mf` | unknown | MF | refuse |
 | `UAR018` | `unspecified.arithmetic.bitwise-decimals-mf` | unknown | MF | refuse |
+| `UAR019` | `unspecified.arithmetic.unstring-size-of-number-mf` | unknown | MF | refuse |
 | `UCA001` | `unspecified.calls.omitted-parameter-passed-on-gc` | unknown | GC | refuse, measured |
 | `UCA002` | `unspecified.calls.null-address-omitted-gc` | unknown | GC | refuse, measured |
 | `UCA017` | `unspecified.calls.invoked-in-call-prototype-mf` | unknown | MF | refuse, unguaranteed |
@@ -739,10 +740,14 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `UAR016`：符号付きの項目、または負の数（HRLHLPDF603S002）。実行の前に拒否します。計算した作用対象は、値が 0 より小さいときにその文で拒否します。
   - `UAR017`：定数または算術の結果に対する `B-NOT` と、項目より大きい定数との `B-OR`、`B-XOR`。計算した作用対象は、使われた最大の項目より大きいときにその文で拒否します（`B-AND` では結果が大きいとき）。`UAR018`：小数を持ち得る、または PICTURE に `P` のある作用対象。ほかは実行の前に拒否します。
   - テスト：`arithmetic_cases`（`apps/cobaltite-cli/tests/arithmetic_cases.rs`、NUM-348、NUM-351、NUM-352、NUM-353、NUM-356、NUM-357、NUM-361、NUM-364、NUM-365、NUM-366、NUM-367）と `bitwise_operands_no_page_tells_uar016_uar017_uar018_hrlhlpdf603s002`（`crates/cobaltite-interp/tests/micro_focus.rs`）。
-- `UAR002` ～ `UAR007` と `UAR012`（MF）：結果を Visual COBOL のどのページも述べていない算術と DISPLAY の箇所です。どれも採る値がないため、どのレベルでもプログラムを下げるときに拒否し、何も実行しません。`measured` は拒否します。MF には測定してよいソースがないためです。
+- `UAR012`（MF）：ARITHMETIC"MF" のもとで、近似値を返す組み込み関数（`SQRT`、`LOG`、`SIN`、`MEAN`、`VARIANCE`、`ANNUITY`、`RANDOM` など）がどの桁を持つか。既定では拒否し、何も実行しません。`unguaranteed` では、結果をすべての中間結果が持つ 40 桁で切り捨てます（HRLHLPDF603S005）。`RANDOM` の数は独自のものです。`E` と `PI` は含みません。それぞれのページが値を示しています（HRLHLHPDF70F、HRLHLHPDF715）。
+  - テスト：`approximate_functions_uar012_hrlhlpdf603s005_hrlhlhpdf70f_hrlhlhpdf715`（`crates/cobaltite-interp/tests/micro_focus.rs`）、`strings_cases`（`apps/cobaltite-cli/tests/strings_cases.rs`）。
+- `UAR019`（MF）：`DELIMITED BY` のない `UNSTRING` が、`USAGE` が `DISPLAY` でない数（`COMP-3` など）に何文字を取るか。ページは「現在の受け取り側領域のサイズ」と同じ文字数を取るとし、そのような受け取り側も認めています（HRLHLHPDFC0B）が、サイズがバイト数か PICTURE の桁数かを述べていません。どのレベルでも拒否し、何も実行しません。`DELIMITED BY` を書くか、USAGE DISPLAY の項目に取ってから転記してください。調べた記録は[根拠](../evidence/README.md#unstring-without-delimited-by-into-a-number-which-is-not-display)にあります。
+  - テスト：`unstring_without_delimited_by_into_comp_3_uar019_hrlhlhpdfc0b`（`crates/cobaltite-interp/tests/micro_focus.rs`）。
+- `UAR002` ～ `UAR007`（MF）：結果を Visual COBOL のどのページも述べていない算術と DISPLAY の箇所です。どれも採る値がないため、どのレベルでもプログラムを下げるときに拒否し、何も実行しません。`measured` は拒否します。MF には測定してよいソースがないためです。
   - `UAR002`：符号または小数部のある数字定数の DISPLAY（HRLHLHPDF402、HRLHLHCLANU014F002）。
   - `UAR003`：COMP2"DECIMAL" と SIGN"VAX" のもとの COMP-2（GUID-01D331BD、ACUCOBOL-GT 8.1.3 リファレンスマニュアル 5-70）。
-  - `UAR004`：整数でないかもしれない指数と、`UAR012`：近似値を返す組み込み関数。いずれも ARITHMETIC"MF" のもと（HRLHLPDF603S005）。
+  - `UAR004`：整数でないかもしれない指数。ARITHMETIC"MF" のもと（HRLHLPDF603S005）。
   - `UAR006`：FP-ROUNDING と浮動小数点定数のもとの REMAINDER（HRCDRHCDIR8R）。
   - `UAR007`：CHECKDIV"ACOS" のもとで ON SIZE ERROR のない NOT ON SIZE ERROR（HRCDRHCDIR1U）。
   - 廃止：一覧の `UAR005` は `UAR001` です。`UAR008` は Java 変換の制限です（テストは `crates/cobaltite-java/tests/hexadecimal.rs` の `size_error_without_phrase_with_hexadecimal_floating_point_is_not_yet_in_java`）。
@@ -1435,7 +1440,7 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 | 接頭辞 | 行数 | 分類 | 測定元 |
 |---|---|---|---|
 | `URR` | 52 | undefined 4、unspecified 9、unknown 39 | `ISO1985` だけ GC の値 |
-| `UAR` | 15 | undefined 4、unknown 11 | なし |
+| `UAR` | 16 | undefined 4、unknown 12 | なし |
 | `UDT` | 64 | undefined 6、unknown 58 | GnuCOBOL 3 |
 | `UNC` | 20 | undefined 1、unknown 19 | なし |
 | `UFI` | 40 | undefined 6、unknown 34 | GnuCOBOL 1 |

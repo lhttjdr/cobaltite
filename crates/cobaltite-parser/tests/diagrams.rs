@@ -708,8 +708,8 @@ fn run_time(check: &str, text: &str) -> Result<(), String> {
         }
         "numval-f" => {
             use cobaltite_runtime::functions::{numval_float, numval_float_error};
-            let position = numval_float_error(text.as_bytes(), 18, false, false);
-            match numval_float(text.as_bytes(), 18, false) {
+            let position = numval_float_error(text.as_bytes(), 18, false, cobaltite_rules::NumvalFSign::Before);
+            match numval_float(text.as_bytes(), 18, cobaltite_rules::NumvalFSign::Before) {
                 Some(n) if position == 0 && (n.value, n.scale) == numval_float_of(text) => Ok(()),
                 n => Err(format!("NUMVAL-F gives {n:?}, TEST-NUMVAL-F {position}")),
             }

@@ -192,11 +192,12 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UAR004` | `unspecified.arithmetic.non-integer-exponent-mf` | unknown | MF | refuse |
 | `UAR006` | `unspecified.arithmetic.remainder-fp-rounding` | unknown | MF | refuse |
 | `UAR007` | `unspecified.arithmetic.not-on-size-error-checkdiv-acos` | unknown | MF | refuse |
-| `UAR012` | `unspecified.arithmetic.approximate-functions-mf` | unknown | MF | refuse |
+| `UAR012` | `unspecified.arithmetic.approximate-functions-mf` | unknown | MF | refuse, unguaranteed |
 | `UAR013` | `unspecified.arithmetic.digits-beyond-picture-mf` | unknown | MF | refuse, unguaranteed |
 | `UAR016` | `unspecified.arithmetic.bitwise-signed-operand-mf` | unknown | MF | refuse |
 | `UAR017` | `unspecified.arithmetic.bitwise-not-without-item-mf` | unknown | MF | refuse |
 | `UAR018` | `unspecified.arithmetic.bitwise-decimals-mf` | unknown | MF | refuse |
+| `UAR019` | `unspecified.arithmetic.unstring-size-of-number-mf` | unknown | MF | refuse |
 | `UCA001` | `unspecified.calls.omitted-parameter-passed-on-gc` | unknown | GC | refuse, measured |
 | `UCA002` | `unspecified.calls.null-address-omitted-gc` | unknown | GC | refuse, measured |
 | `UCA017` | `unspecified.calls.invoked-in-call-prototype-mf` | unknown | MF | refuse, unguaranteed |
@@ -739,10 +740,14 @@ The points in the registry now, with the levels that can accept them. A test kee
   - `UAR016`: an item with a sign, or a negative number (HRLHLPDF603S002). Refused before the run; an operand which is computed is refused at the statement, when it is below zero.
   - `UAR017`: `B-NOT` of a literal or of an arithmetic result, and `B-OR` or `B-XOR` with a literal which is larger than the items; a computed operand is refused at the statement, when it is larger than the largest item used (with `B-AND`, when the result is). `UAR018`: an operand which may have decimals or has `P` in its picture. Refused before the run.
   - Tests: `arithmetic_cases` (`apps/cobaltite-cli/tests/arithmetic_cases.rs`, NUM-348, NUM-351, NUM-352, NUM-353, NUM-356, NUM-357, NUM-361, NUM-364, NUM-365, NUM-366, NUM-367) and `bitwise_operands_no_page_tells_uar016_uar017_uar018_hrlhlpdf603s002` (`crates/cobaltite-interp/tests/micro_focus.rs`).
-- `UAR002` to `UAR007` and `UAR012` (MF): places of arithmetic and DISPLAY whose result no page of Visual COBOL tells. None has a value to take, so every level refuses them, when the program is lowered, before anything runs; `measured` refuses, as no source may be measured for MF.
+- `UAR012` (MF): which digits an intrinsic function with an approximate result has (`SQRT`, `LOG`, `SIN`, `MEAN`, `VARIANCE`, `ANNUITY`, `RANDOM` and the like) with ARITHMETIC"MF". Refused by default, before anything runs; `unguaranteed` cuts the result to the 40 digits which every intermediate result has (HRLHLPDF603S005), and the numbers of `RANDOM` are our own. `E` and `PI` are not among them: their pages give the number (HRLHLHPDF70F, HRLHLHPDF715).
+  - Tests: `approximate_functions_uar012_hrlhlpdf603s005_hrlhlhpdf70f_hrlhlhpdf715` (`crates/cobaltite-interp/tests/micro_focus.rs`), `strings_cases` (`apps/cobaltite-cli/tests/strings_cases.rs`).
+- `UAR019` (MF): how many characters `UNSTRING` without `DELIMITED BY` takes for a number whose `USAGE` is not `DISPLAY`, as `COMP-3`. The page takes as many as "the size of the current receiving area" and allows such a receiver (HRLHLHPDFC0B), but does not tell whether its size is its bytes or the digits of its picture. Refused at every level, before anything runs. Write `DELIMITED BY`, or take the piece into an item of USAGE DISPLAY and move it. The search is in [evidence](evidence/README.md#unstring-without-delimited-by-into-a-number-which-is-not-display).
+  - Test: `unstring_without_delimited_by_into_comp_3_uar019_hrlhlhpdfc0b` (`crates/cobaltite-interp/tests/micro_focus.rs`).
+- `UAR002` to `UAR007` (MF): places of arithmetic and DISPLAY whose result no page of Visual COBOL tells. None has a value to take, so every level refuses them, when the program is lowered, before anything runs; `measured` refuses, as no source may be measured for MF.
   - `UAR002`: DISPLAY of a numeric literal with a sign or decimal places (HRLHLHPDF402, HRLHLHCLANU014F002).
   - `UAR003`: COMP-2 with COMP2"DECIMAL" and SIGN"VAX" (GUID-01D331BD; 5-70 of the Reference Manual of ACUCOBOL-GT 8.1.3).
-  - `UAR004`: an exponent which may not be an integer, and `UAR012`: an intrinsic function with an approximate result, with ARITHMETIC"MF" (HRLHLPDF603S005).
+  - `UAR004`: an exponent which may not be an integer, with ARITHMETIC"MF" (HRLHLPDF603S005).
   - `UAR006`: REMAINDER with FP-ROUNDING and a floating-point literal (HRCDRHCDIR8R).
   - `UAR007`: NOT ON SIZE ERROR without ON SIZE ERROR, with CHECKDIV"ACOS" (HRCDRHCDIR1U).
   - Retired: `UAR005` of the inventory is `UAR001`; `UAR008` is a limit of the Java translation (test `size_error_without_phrase_with_hexadecimal_floating_point_is_not_yet_in_java` in `crates/cobaltite-java/tests/hexadecimal.rs`).
@@ -1435,7 +1440,7 @@ The three must do the same at every level.
 | Prefix | Rows | Classes | Measured source |
 |---|---|---|---|
 | `URR` | 52 | 4 undefined, 9 unspecified, 39 unknown | GC values for `ISO1985` only |
-| `UAR` | 15 | 4 undefined, 11 unknown | none |
+| `UAR` | 16 | 4 undefined, 12 unknown | none |
 | `UDT` | 64 | 6 undefined, 58 unknown | 3 GnuCOBOL |
 | `UNC` | 20 | 1 undefined, 19 unknown | none |
 | `UFI` | 40 | 6 undefined, 34 unknown | 1 GnuCOBOL |
