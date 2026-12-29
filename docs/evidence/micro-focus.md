@@ -562,20 +562,21 @@ With `PERFORM-TYPE"OSVS"` and those like it, the end of a section and the end of
 | cyadir of Object COBOL 4.1, Object COBOL Developer Suite 4.1.40 and 4.2, Server Express 1.0, 2.0, 2.0.11 SP1 and 2.2 SP1; COBOL for UNIX 5.0 (HP MPE/iX) | the same point |
 | rhcdir53 of Server Express 4.0 (English) | the same point |
 | rhcdir53 of Server Express 4.0 SP2, Net Express 5.1 WrapPack 1, Server Express 5.1 WrapPack 2 and REUZE Developer 6.0d (English) | a separate point |
-| HRCDRHCDIR53 of the Server Express Remote Development Option, Visual COBOL 7.0 and 8.0 (English) | a separate point |
+| HRCDRHCDIR53 of the Server Express Remote Development Option, Visual COBOL 3.0 PU12, 5.0, 7.0 and 8.0, `vab1742952253850_2` of 12.0 (English) | a separate point |
 | HRCDRHCDIR53 of Enterprise Developer and Visual COBOL 5.0 to 11.0 (Japanese) | a separate point |
 | HRCDRHCDIR53 of Enterprise Developer 2.1 to 4.0 and Visual COBOL 2.3 Update 2 to 4.0; rhcdir53 of Server Express 5.1 (Japanese) | the same point |
 | rhcdir53 of Server Express 5.0 (Japanese) | not told: it has the sentence for `"RM"` only. The release lies between 4.0 SP2 and 5.1 |
 | cyadir of Server Express 4.0 SP2, 5.0 and 5.1 (Japanese) | the same point |
 
-- What decides for 2.1 to 4.0: their Japanese sentence is word for word that of the Japanese Server Express 5.1, whose English original says "separate". The English pages before (4.0 SP2, 5.1, the Remote Development Option) and after (7.0, 8.0) agree. So the translation kept the sentence of an older release.
+- What decides for 2.1 to 4.0: their Japanese sentence is word for word that of the Japanese Server Express 5.1, whose English original says "separate". The English page of 3.0 PU12 says "separate", and so do those before (4.0 SP2, 5.1, the Remote Development Option) and after (5.0, 7.0, 8.0, 12.0). So the translation kept the sentence of an older release.
 - The Japanese cyadir of Server Express 4.0 SP2 to 5.1 repeats an older book and is not followed against the online help of the same products.
 - Net Express 3.0, 3.1 and 4.0 have no page of the directive here. They lie between Server Express 2.x and 4.0, whose books all have the same point, and are taken as those.
 - As one place, both ends have one bucket. At the end of the paragraph the last `PERFORM` of either comes back, and both count towards the depth of two.
-- Not found, no English page of 2.1 to 4.0:
+- **The types by release:** the English page of 3.0 PU12 has `COBOL370, ENTCOBOL, OS390, OSVS, VSC2`, and "`DIALECT"RM"` sets `PERFORM-TYPE"RM"` immediately". So the lists of the Japanese pages of 3.0 and 4.0, `COB370` without `OS390` and `TRICKLE` with `OSVS`, are those of an older release too. The tables of `DIALECT"OS390"` set `PERFORM-TYPE"OS390"` from 2.1 on (HRCDRHCDIRB9), so that value exists there.
+- **More than two with the same end, and two with `"RM"`:** "they do not return correctly" (all books). What they do instead is not told.
+- Not found, no English page of 2.1 to 2.3 and 4.0:
   - docs-be.rocketsoftware.com has Server Express 5.1 WrapPack 2, Net Express 5.1 WrapPack 1 and 7.0 and later; the bundles `dg2` and `dg4` of 3.0 to 6.0 answer 404;
-  - the English pages of 2.1, 3.0, 5.0 and 6.0 in `reference/` do not include the one of this directive;
-  - the CDX search of the Wayback Machine answered "Temporarily Offline".
+  - the Wayback Machine has the page of 3.0 PU12 and of 5.0. That of 4.0 (`vc40`) answers 404; its index lists none for 2.1 to 2.3, and does not answer always.
 
 <a id="native-floating-point-default"></a>
 ## Micro Focus: HOSTARITHMETIC, NATIVE-FLOATING-POINT and its default
@@ -1866,6 +1867,28 @@ With `COMP-6"1"` an item of n digits has n/2 bytes, rounded up. It is a binary n
 - **Examples** (`compatibility-guide-37`): 1234 in `PIC 9(5)` is `00 04 D2`; 123456 in `PIC S9(6)` is `01 E2 40`. So 1 in `PIC 9(7)` is `00 00 00 01`.
 - **Unsigned packed** (`COMP-6"2"`): an odd number of digits gets a zero on the left, "桁数が奇数の場合、パックする前に数値の左端にゼロを追加する"; 123 is `01 23` (BKRTRFDATAS043 of 11.0, Japanese). With a sign in the picture, `"2"` is COMP-3 (HRCDRHCDIR21).
 
+<a id="mf-odoosvs-native-guides"></a>
+
+## Micro Focus: ODOOSVS and NATIVE"EBCDIC" in the guides and on the web
+
+Four points beside the pages of the directives. `SORT` with `USING` or `GIVING` keeps the size of each record; a subscript is checked against the maximum only; `VALUE` behind a sliding table is an error from 6.0 on; `HIGH-VALUE` is `X"FF"` in ASCII data.
+
+- **`SORT` with `USING` or `GIVING`:** a record of variable length keeps "the size of that record when it was read", "regardless of the contents of the data item referenced by a RECORD VARYING DEPENDING ON or OCCURS DEPENDING ON clause" (HRLHLHPDFC04 for `GIVING`; language-reference-63 of HP MPE/iX 5.0 for both). So the warning of IBM's guide (SC28-6483-2, page 374) does not apply here.
+- **Subscripts:** "Bound checking on a variable length table checks only if the subscript or index points outside the maximum length of the table, it does not take account of the table's current length" (prwrit of Object COBOL 4.1, user-guide-15 of HP MPE/iX 5.0).
+- **`ALL` as a subscript of an argument:** "the range of values is determined by the object of the OCCURS DEPENDING ON clause" (language-reference-47 of HP MPE/iX 5.0), so by its present value.
+- **`VALUE` behind such a table:** with `ODOSLIDE`, which `ODOOSVS` sets, "any subsequent data items at the same or higher level must not contain a VALUE clause. If they do, an error (COBCH1962) is now generated", among the changes of release 6.0 (`yxh1768308603529`, Visual COBOL 12.0 and 13.0). What such an item holds before 6.0 is not told.
+- **`HIGH-VALUE` with `NATIVE"EBCDIC"`:**
+  - "By default, the definition of the figurative constant HIGH-VALUES is hex FF"; it is changed by `OVERRIDE` and `SYMBOLIC CHARACTERS` (article 33342 of the Micro Focus knowledge base, on the Rocket community forum: `how-to-change-the-definition-of-high-values-15850`; its products are Visual COBOL, Net Express, Server Express and Studio Enterprise Edition). It has no exception for `NATIVE`, and does not name it.
+  - `x"FF"` "for the extended ASCII character set" (HRLHLHCLANU014F004); `NATIVE"EBCDIC"` leaves the character set as it is.
+  - By its definition this byte is above every other one. The places of the other bytes above `X"7F"` stay open.
+
+Searched:
+
+- **Guides:** all pages of `reference/micro-focus/`, by the effect and not by the name: variable-length tables and groups, current and maximum length, collating sequence and sort order, `HIGH-VALUES` with a byte. The chapters on writing programs, performance, compatibility and conversion are among them.
+- **Web, in English, Japanese and Chinese:** searched with WebSearch/WebFetch, no browser.
+  - `ODOOSVS`: only the pages of the directives and of IBM. A thread of comp.lang.cobol (`vL24hkoXFAI`) compares IBM with `ODOSLIDE` and does not name `ODOOSVS`.
+  - `NATIVE"EBCDIC"`: the community posts 18060 (sorting) and 15850 (`HIGH-VALUES`). Post 14840 has `HIGH-VALUE` as `X"FF"` in a program with `CHARSET"ASCII"`; post 10603 is about `CHARSET"EBCDIC"`.
+
 <a id="mf-directive-values-searched"></a>
 
 ## Micro Focus: searches for FP-ROUNDING, DE-EDIT, ODOOSVS, NATIVE, IDENTIFIERLEN and COMP-6
@@ -2310,6 +2333,48 @@ The pages settle definition, reference, arguments and state. They also settle th
   - `factorial` (HRLHLHEXAM05; `edi1742953059744`) refers to itself, lacks two periods, and has `FUNCTION-ID. factorial.` in one `REPOSITORY`. It shows no output.
 - **The directive:** the vendor compiles `factorial` with `repository(update on)` (HRLHLHEXAM05), and a post of its staff (D. Sacre, community.rocketsoftware.com, 1321) says that Net Express needs `REPOSITORY"UPDATE ON"` for a program with user functions, and that the source has the name of the main program.
 - **Web, in English and Japanese:** searched with WebSearch/WebFetch, no browser: nothing on `RETURN-CODE`, on the returning item before it is set, or on the order in conditions. The pages of COBOL-IT and IBM are no evidence here.
+
+<a id="mf-status-readonly-folder"></a>
+
+## Micro Focus: file status of OPEN on a write-protected file or in a missing folder, and of short records
+
+The statuses are settled but for `OPEN INPUT`: 37 for a file which may only be read, 9/009 for a folder which is not there, 9/018 for a part record at the end.
+
+- **`OPEN I-O` and `EXTEND` of a file which may only be read:** 37, with `NOANS85` 9/037, for every organization.
+  - "OPEN attempted on a file which does not support the open mode" (HRLHLPDF613U907 of Enterprise Developer 2.1).
+  - COBRT037 (HRERRHRERR13 of Enterprise Developer 7.0): "tried to write to a write-protected file". fhscod of Server Express 2.0 has 37 beside RT035, "Attempt to access a file with incorrect permission".
+  - 9/021 (HRERRHRERR0N) is in the first place "File is a directory". It names the read-only attribute too, but the status of the language is the more exact one.
+- **`OPEN OUTPUT`, and `I-O` or `EXTEND` which would make the file, in a folder which is not there:** 9/009. HRERRHRERR0B of Enterprise Developer 7.0: "Directory not found".
+- **A part record at the end:** 9/018. "A part record has been found at the end of a file" (emrunt of Server Express 2.0). A further `READ` gives 46, as the one before was "unsuccessful but did not cause an at end condition" (HRLHLPDF613U908).
+- **`REWRITE` of a line by a shorter one:** successful (HRLHLHPDFB05).
+
+Not told:
+
+- `OPEN INPUT` in a folder which is not there: 35 and 9/009 both fit.
+- The status of `OPEN INPUT` of an indexed file whose index may only be read. That it fails is in the User Guide of COBOL for UNIX on HP MPE/iX 5.0 (user-guide-35): "you can open an indexed file only if you have WRITE permission to the index portion of the file".
+- What is left of the old line after a shorter `REWRITE`, and what the record area holds after 9/018.
+
+Searched without result: all pages of `reference/micro-focus` by the numbers and the texts of the errors, and the web in English, Japanese and Chinese (searched with WebSearch/WebFetch, no browser): only pages of the vendor, no post with a status measured.
+
+<a id="mf-numbers-left-over"></a>
+
+## Micro Focus: the sign of zero, negative values in COMP-X, and invalid half bytes
+
+A negative number which is cut to zero keeps its sign, also in an edited item. A negative result in `COMP-X` is stored as the complement of two.
+
+- **The sign of zero:** "the sign is moved into the receiving item independently of any truncation of the absolute numeric data. It is possible, therefore, for the numeric value to be zero but for the sign to be negative" (Signed Receiving Items, HRLHLHDPF60RS005 of Enterprise Developer 2.1; `orj1742953047960` of Visual COBOL 12.0; language-reference-45 of HP MPE/iX 5.0). It holds for `MOVE` and arithmetic, for signed numeric and signed numeric-edited items.
+- **A negative result in `COMP-X`:** `COMP-5"2"`, the default, tells that negative numbers "are stored in two's complement form, so that ... unsigned COMP-5 items behave like COMP-X", and speaks of arithmetic (`bzh1742952957695_3` of 12.0). `COMP-5"1"` drops the sign of unsigned `COMP-5` items.
+- **A value of more than the bytes hold:** the low bytes are kept. The value is limited to "the largest binary number for which the allocated storage has space" (HRLHLHCLANU943). For a parameter `PIC X(2) COMP-5` which is too small, "binary truncation would occur" (`xco1742952400834` of 12.0).
+- **`BINARY-LONG`, `BINARY-SHORT`, `BINARY-CHAR` and `BINARY-DOUBLE` to characters:** not allowed, as the receiver "must be a numeric or numeric-edited item" (HRLHLHPDFA02).
+- **`X(9)` of `COMP-X`:** 21 digits, by the table of the storage (HRLHLHCLANU935) and the rule of the [forum](#mf-binary-beyond-picture).
+
+Not told:
+
+- `COMP-3` whose unused half byte is not zero. "Any unused half bytes are set to zero" (HRLHLHCLANU942), so the contents are invalid, and the results "are undefined. Such conditions may be detected, and give an error at run-time" (HRLHLHDPF60RU033).
+- Whether `X(8)` of `COMP-X` has 18 or 19 digits in the editions with 38 digits: HRLHLHPDF40Q of Enterprise Developer 7.0 lists both, for 16 sizes in 17 numbers.
+- Whether a zero with a negative sign counts as negative when it is moved on to an edited item.
+
+Searched without result for these: the pages of `MOVE`, `PICTURE`, the usages and the common phrases in all editions of `reference/micro-focus`, and the web in English, Japanese and Chinese (searched with WebSearch/WebFetch, no browser). The thread on `COMP-X` (community.rocketsoftware.com, 20793) tells nothing of negative values, and threads on error 163 tell of spaces only.
 
 <a id="mf-points-in-12-0"></a>
 
