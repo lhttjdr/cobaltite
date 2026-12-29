@@ -1202,7 +1202,7 @@ JVM 翻译目前只读取文件处理器配置文件中的 `WRITETHRU` 和 `CONV
 | 程序的 `COLLATING SEQUENCE`、`SORT` 和 `MERGE` 的 `COLLATING SEQUENCE` | ✔ 不能是 `EBCDIC`，也不适用于索引文件 |
 | `LINAGE`、`LINAGE-COUNTER`、带 `END-OF-PAGE` 的 `WRITE` | ✔ 不适用于 `EXTERNAL` 文件，这类文件也不能被读取，程序也不能修改 `LINAGE-COUNTER` |
 | `RECORD CONTAINS`，包括长度与记录不同的情况 | ✔ |
-| `RECORD DELIMITER`、`PADDING CHARACTER`、`VALUE OF`、`LABEL RECORDS` | ✔ |
+| `RECORD DELIMITER`、`PADDING CHARACTER`、`VALUE OF`、`LABEL RECORDS` | ✔ Micro Focus 4.0 及以后的 `RECORD DELIMITER` 写了另一种文件时会被拒绝：[`UFI053`](../../using/record-delimiter.md) |
 | `CODE-SET` | ✔ 只适用于由 ASCII 字符构成的字母表 |
 | `SAME RECORD AREA` | ✔ |
 | 带 `LOCK`、`REEL`、`UNIT` 和 `NO REWIND` 的 `CLOSE`，带 `NO REWIND` 的 `OPEN` | ✔ 没有磁带，因此 `REEL` 和 `UNIT` 使文件保持打开，`FILE STATUS` 为 07 |

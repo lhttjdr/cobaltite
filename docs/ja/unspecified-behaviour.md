@@ -364,6 +364,8 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UFI049` | `unspecified.files.sequential-open-of-mf-indexed-gc` | unknown | GC | refuse, measured |
 | `UFI050` | `unspecified.files.idxformat-of-directive-and-handler` | unknown | MF | refuse, unguaranteed |
 | `UFI051` | `unspecified.files.nokeycheck-and-handler` | unknown | MF | refuse, unguaranteed |
+| `UFI053` | `unspecified.files.record-delimiter-organization` | unknown | MF | refuse, unguaranteed |
+| `UFI054` | `unspecified.files.binary-sequential-with-advancing-directive` | unknown | MF | refuse, unguaranteed |
 | `UMQ001` | `unspecified.mq.mqlong-byte-order` | unknown | MQ | refuse |
 | `UNC019` | `unspecified.national.dbspace-later-set-level-88` | unknown | MF | refuse, unguaranteed |
 | `UNC020` | `unspecified.national.length-of-dbcs-literal-mf` | unknown | MF | refuse, unguaranteed |
@@ -879,6 +881,8 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 - `UFI049`（GC）：Micro Focus のプログラムが作った索引ファイルを GnuCOBOL のプログラムが `SEQUENTIAL` または `LINE SEQUENTIAL` として `OPEN` すること。既定では `OPEN` で拒否します。`measured` ではファイルを開き、`cobc` 3.2 と同じくヘッダーを含むバイトを読みます。
 - `UFI050`（MF）：COBOL 3.2 以前とレベル 13 から 15 で、`IDXFORMAT` 指令とファイル ハンドラー構成ファイルの別の `IDXFORMAT` のどちらに従うか。既定では実行の開始時に拒否します。`unguaranteed` では、Enterprise Developer 2.1 以降と同じく指令に従います。
 - `UFI051`（MF）：Server Express と Net Express 以外のすべてのリリースで、`NOKEYCHECK` 指令とファイル ハンドラー構成ファイルに書いた `KEYCHECK=ON` のどちらに従うか。既定では実行の開始時に拒否します。`unguaranteed` では指令に従い、`OPEN` はキーを検査しません。
+- `UFI053`（MF）：Visual COBOL 4.0（レベル 19）以降で、別の種類の順ファイルに `RECORD DELIMITER IS LINE-SEQUENTIAL` または `BINARY-SEQUENTIAL` がある場合。HRLHLHPDF209 はこの句が編成を指定するとし、GUID-C343BC7C は `DIALECT"RM"` のときだけ指定するとしています（8.0 と 11.0 の GUID-DE0AF376 も同じ）。既定では拒否します。`unguaranteed` では、3.0 までと同じく句に効果がありません。`ORGANIZATION` に `LINE`、`RECORD`、`BINARY` のどれかがあるときと、どちらの読み方でも同じファイルになるときは、この点は関係しません。[evidence](../evidence/micro-focus.md#mf-record-delimiter) と[対処](using/record-delimiter.md)を参照。
+- `UFI054`（MF）：`ORGANIZATION BINARY SEQUENTIAL` と指令 `SEQUENTIAL"ADVANCING"` の組み合わせ。どちらに従うかを述べるページはありません。既定では拒否し、`unguaranteed` ではレコード順にします。[evidence](../evidence/micro-focus.md#mf-binary-sequential) を参照。
   - 4 つとも[索引ファイルとそのキー](using/indexed-files.md)と[根拠](../evidence/micro-focus.md#mf-keys-of-an-indexed-file)を参照。テスト：`cobaltite-cli` の `file_cases`（プログラムは `indexed_cases.txt`）。
   - テスト：`cobaltite-interp` の `letter_case_of_the_name_ufi016_hrcdrhcdir1e`、`hyphens_with_external_ufi017_hrlhlhpdf209`、`extensions_which_no_page_tells_ufi018_hrcdrhcdir58`（それぞれ既定と `unguaranteed` で）、`cobaltite-rules` の `assign_printer_points_hrcdrhcdir1e_hrcdrhcdir58`、`cobaltite-java` の `assign_printer_unspecified_ufi016_hrcdrhcdir1e`。
 - `UFI026`（MF）：`ASSIGN"EXTERNAL"`（HRCDRHCDIR1D）のとき、`ASSIGN TO PRINTER N OF G` のように `ASSIGN` 句の名前が修飾されている場合のファイル名。このとき名前は外部ファイル参照、つまり 1 つの COBOL の語です（BKFHFHNAMES006）。修飾語が何をするかはどのページにもありません。どのレベルも拒否します。[evidence](evidence/README.md#mf-assign-qualified-external) を参照。テスト：`cobaltite-interp` の `a_qualified_name_after_printer_is_an_item_hrlhlhpdf209`。
@@ -1431,7 +1435,7 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 | `UAR` | 12 | undefined 4、unknown 8 | なし |
 | `UDT` | 60 | undefined 6、unknown 54 | GnuCOBOL 3 |
 | `UNC` | 20 | undefined 1、unknown 19 | なし |
-| `UFI` | 39 | undefined 6、unknown 33 | GnuCOBOL 1 |
+| `UFI` | 41 | undefined 6、unknown 35 | GnuCOBOL 1 |
 | `UCA` | 32 | undefined 5、unspecified 1、unknown 26 | なし |
 | `UCB` | 15 | unknown 15 | なし |
 | `UDI` | 76 | undefined 5、unknown 71 | なし |

@@ -364,6 +364,8 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UFI049` | `unspecified.files.sequential-open-of-mf-indexed-gc` | unknown | GC | refuse, measured |
 | `UFI050` | `unspecified.files.idxformat-of-directive-and-handler` | unknown | MF | refuse, unguaranteed |
 | `UFI051` | `unspecified.files.nokeycheck-and-handler` | unknown | MF | refuse, unguaranteed |
+| `UFI053` | `unspecified.files.record-delimiter-organization` | unknown | MF | refuse, unguaranteed |
+| `UFI054` | `unspecified.files.binary-sequential-with-advancing-directive` | unknown | MF | refuse, unguaranteed |
 | `UMQ001` | `unspecified.mq.mqlong-byte-order` | unknown | MQ | refuse |
 | `UNC019` | `unspecified.national.dbspace-later-set-level-88` | unknown | MF | refuse, unguaranteed |
 | `UNC020` | `unspecified.national.length-of-dbcs-literal-mf` | unknown | MF | refuse, unguaranteed |
@@ -879,6 +881,8 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 - `UFI049`（GC）：GnuCOBOL 的程序以 `SEQUENTIAL` 或 `LINE SEQUENTIAL` 打开由 Micro Focus 的程序创建的索引文件。默认在 `OPEN` 处拒绝；`measured` 打开文件并读取包括文件头在内的字节，与 `cobc` 3.2 相同。
 - `UFI050`（MF）：在 COBOL 3.2 及更早和级别 13 到 15 中，`IDXFORMAT` 指令与文件处理器配置文件中的另一个 `IDXFORMAT` 以哪一个为准。默认在运行开始时拒绝；`unguaranteed` 以指令为准，与 Enterprise Developer 2.1 起相同。
 - `UFI051`（MF）：在 Server Express 和 Net Express 以外的所有版本中，`NOKEYCHECK` 指令与文件处理器配置文件中写出的 `KEYCHECK=ON` 以哪一个为准。默认在运行开始时拒绝；`unguaranteed` 以指令为准，`OPEN` 不检查键。
+- `UFI053`（MF）：从 Visual COBOL 4.0（级别 19）起，另一种类的顺序文件带有 `RECORD DELIMITER IS LINE-SEQUENTIAL` 或 `BINARY-SEQUENTIAL`。HRLHLHPDF209 说该子句指定文件组织，GUID-C343BC7C 说只有使用 `DIALECT"RM"` 时才指定（8.0 和 11.0 的 GUID-DE0AF376 也这样说）。默认拒绝；`unguaranteed` 时该子句不起作用，与 3.0 及更早的版本相同。`ORGANIZATION` 写明 `LINE`、`RECORD` 或 `BINARY` 时，以及两种理解得到同样的文件时，不涉及此点。见 [evidence](../evidence/micro-focus.md#mf-record-delimiter) 和[怎么办](using/record-delimiter.md)。
+- `UFI054`（MF）：`ORGANIZATION BINARY SEQUENTIAL` 与指令 `SEQUENTIAL"ADVANCING"` 同时使用。没有页面说明以哪一个为准。默认拒绝；`unguaranteed` 时为记录顺序文件。见 [evidence](../evidence/micro-focus.md#mf-binary-sequential)。
   - 四个点均见[索引文件及其键](using/indexed-files.md)和[证据](../evidence/micro-focus.md#mf-keys-of-an-indexed-file)。测试：`cobaltite-cli` 的 `file_cases`，程序在 `indexed_cases.txt` 中。
   - 测试：`cobaltite-interp` 的 `letter_case_of_the_name_ufi016_hrcdrhcdir1e`、`hyphens_with_external_ufi017_hrlhlhpdf209` 和 `extensions_which_no_page_tells_ufi018_hrcdrhcdir58`（各在默认级别和 `unguaranteed` 下），`cobaltite-rules` 的 `assign_printer_points_hrcdrhcdir1e_hrcdrhcdir58`，`cobaltite-java` 的 `assign_printer_unspecified_ufi016_hrcdrhcdir1e`。
 - `UFI026`（MF）：带 `ASSIGN"EXTERNAL"`（HRCDRHCDIR1D）时，`ASSIGN` 子句中的名称带限定词，例如 `ASSIGN TO PRINTER N OF G`，此时的文件名。这时名称是外部文件引用，即一个 COBOL 单词（BKFHFHNAMES006），没有页面说明限定词对它的作用。每一级都拒绝。见 [evidence](evidence/README.md#mf-assign-qualified-external)。测试：`cobaltite-interp` 的 `a_qualified_name_after_printer_is_an_item_hrlhlhpdf209`。
@@ -1430,7 +1434,7 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 | `UAR` | 12 | 4 undefined、8 unknown | 无 |
 | `UDT` | 60 | 6 undefined、54 unknown | 3 个 GnuCOBOL |
 | `UNC` | 20 | 1 undefined、19 unknown | 无 |
-| `UFI` | 39 | 6 undefined、33 unknown | 1 个 GnuCOBOL |
+| `UFI` | 41 | 6 undefined、35 unknown | 1 个 GnuCOBOL |
 | `UCA` | 32 | 5 undefined、1 unspecified、26 unknown | 无 |
 | `UCB` | 15 | 15 unknown | 无 |
 | `UDI` | 76 | 5 undefined、71 unknown | 无 |

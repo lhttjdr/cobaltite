@@ -28,6 +28,7 @@ Related: [README](../README.md) · [compatibility](dialects/compatibility/README
 - [indexed files and their keys](using/indexed-files.md): the status 39 for other keys than those of the file (Micro Focus), who is affected, and how to make a file anew.
 - [indexed files written by Java](using/java-files.md): how to convert an indexed file with records of several lengths which an older Java runtime wrote.
 - [`READ INTO` with `RECORD VARYING`](using/read-into.md): why the result differs from older versions, and what to write or set.
+- [`RECORD DELIMITER` of Micro Focus](using/record-delimiter.md): why a program stops with `UFI053`, and what to write or set.
 - [unused values](using/unused-values.md): why `check` and `lint` have other remarks about them than older versions.
 - [your own rule files](using/rule-files.md): how to add a release, rules by release or a directive which Cobaltite does not know, and where a rule is from.
 - [files written over](using/written-files.md): which files `-o` writes over, and what to do when a command refuses to write.

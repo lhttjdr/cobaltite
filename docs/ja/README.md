@@ -28,6 +28,7 @@
 - [索引ファイルとそのキー](using/indexed-files.md)：ファイルと違うキーでの状態 39（Micro Focus）、影響を受けるプログラム、ファイルを作り直す方法。
 - [Java が書いた索引ファイル](using/java-files.md)：古い Java ランタイムが書いた、長さの異なるレコードの索引ファイルを変換する方法。
 - [`RECORD VARYING` があるときの `READ INTO`](using/read-into.md)：結果が古い版と違う理由と、書き方や設定。
+- [Micro Focus の `RECORD DELIMITER`](using/record-delimiter.md)：プログラムが `UFI053` で止まる理由と、書き方や設定。
 - [使われない値](using/unused-values.md)：`check` と `lint` の指摘が古い版と違う理由。
 - [自分の規則ファイル](using/rule-files.md)：Cobaltite の知らないリリース、リリースごとの規則、指令の加え方と、規則の出どころ。
 - [上書きするファイル](using/written-files.md)：`-o` がどのファイルを上書きするか、コマンドが書き込みを拒否したときに何をするか。

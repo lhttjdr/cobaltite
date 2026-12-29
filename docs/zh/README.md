@@ -28,6 +28,7 @@
 - [索引文件及其键](using/indexed-files.md)：键与文件不同时的状态 39（Micro Focus）、谁会受影响，以及怎样重新创建文件。
 - [Java 写出的索引文件](using/java-files.md)：如何转换旧的 Java 运行时写出的、记录长度不同的索引文件。
 - [带 `RECORD VARYING` 的 `READ INTO`](using/read-into.md)：结果为什么与旧版不同，以及应写什么或设置什么。
+- [Micro Focus 的 `RECORD DELIMITER`](using/record-delimiter.md)：程序为什么因 `UFI053` 停止，以及应写什么或设置什么。
 - [未使用的值](using/unused-values.md)：`check` 和 `lint` 对它们的提示为什么与旧版不同。
 - [自己的规则文件](using/rule-files.md)：如何添加 Cobaltite 不知道的发行版、随发行版而不同的规则和指令，以及规则来自哪里。
 - [覆盖哪些文件](using/written-files.md)：`-o` 会覆盖哪些文件，以及命令拒绝写入时怎么办。

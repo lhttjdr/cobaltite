@@ -792,6 +792,21 @@ impl Rules {
         all.meant(version).is_some_and(|r| r.name == "OC-4.1" || all.descends(r.name, "SX-2.0"))
     }
 
+    /// [MF] Whether ORGANIZATION BINARY SEQUENTIAL is there: it came with language level 2.0, COBOL/2 1.0 (compatibility-guide-102), and
+    /// level 3 is the last one before (language-reference-81; the levels of the versions in compatibility-guide-84 and -85).
+    pub fn mf_has_binary_sequential(&self) -> bool {
+        !self.mf_level().is_some_and(|l| l <= 3)
+    }
+
+    /// [MF] Whether the pages of the version disagree on RECORD DELIMITER IS LINE-SEQUENTIAL or BINARY-SEQUENTIAL: from 4.0 on the
+    /// language reference makes it another way to tell the organization (HRLHLHPDF209), and the pages on RM/COBOL have it do so only
+    /// with DIALECT"RM" (GUID-DE0AF376, GUID-C343BC7C). Up to 3.0 "the RECORD DELIMITER clause is documentary only".
+    pub fn mf_record_delimiter_disagrees(&self) -> bool {
+        let Some(version) = self.syntax.as_deref().and_then(|s| s.strip_prefix("MF:")) else { return options::is_micro_focus(self) };
+        let all = releases::micro_focus();
+        all.meant(version).is_none_or(|r| all.descends(r.name, "VC-4.0"))
+    }
+
     /// [MF] The PICTURE of the item which the compiler makes for a word after ASSIGN TO which the program does not declare: PIC
     /// X(255) (fhname from Net Express 3.0 and Server Express 1.0 on, BKFHFHNAMES005), and up to level 10 PIC X(65) (Dynamic File
     /// Assignment of B2433-90044; 2.2.2 of fhname of Object COBOL 4.1).

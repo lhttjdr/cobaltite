@@ -1950,7 +1950,19 @@ It is settled up to 3.0, and with `DIALECT"RM"` from 2.3 on. Without `DIALECT"RM
 - **Against the effect without it:** GUID-DE0AF376 of Visual COBOL 8.0 and 11.0 (Japanese) and `sjz1742952238557` of Enterprise Developer 12.0, on RM/COBOL programs without `DIALECT"RM"`: "RECORD DELIMITER IS LINE-SEQUENTIAL or BINARY-SEQUENTIAL does not set the record delimiting technique for the file. Specify the record delimiting technique in the ORGANIZATION clause or with the SEQUENTIAL directive."
 - **With `DIALECT"RM"`:** `LINE-SEQUENTIAL` goes with `ORGANIZATION SEQUENTIAL`, `LINE SEQUENTIAL` or none; `BINARY-SEQUENTIAL` with `SEQUENTIAL`, `BINARY SEQUENTIAL`, `RECORD SEQUENTIAL` or none. Otherwise the clause is ignored with the message COBCH1773 (GUID-6B4CFA02). Any other name is ignored, a misspelt one too.
 - **The same in both readings:** `LINE-SEQUENTIAL` with `ORGANIZATION LINE SEQUENTIAL`; `BINARY-SEQUENTIAL` where the file is record sequential anyway.
+- **The point `UFI053`** is the case where the two readings give different files.
 - **Not found:** an example with a result; a note on the change in 4.0.
+
+<a id="mf-binary-sequential"></a>
+
+## Micro Focus: ORGANIZATION IS BINARY SEQUENTIAL
+
+It is settled but for the directive `SEQUENTIAL"ADVANCING"`, the point `UFI054`.
+
+- **As `SEQUENTIAL`, and as `LINE SEQUENTIAL` with `RM"ANSI"`:** HRLHLHDRMF01U904.
+- **Record sequential with `RM`, which sets `SEQUENTIAL"LINE"`:** the table of `RM` in the Compatibility Guide of COBOL for UNIX on HP MPE/iX 5.0 (compatibility-guide-102) has "ORGANIZATION: BINARY SEQUENTIAL (sequential)" without an effect of the directive, next to "ORGANIZATION SEQUENTIAL treated as LINE SEQ".
+- **Since language level 2.0:** the same table. Level 3 is the last one before it (language-reference-81; the levels of the versions in compatibility-guide-84 and -85).
+- **Silent on `SEQUENTIAL"ADVANCING"`:** HRLHLHDRMF01U904 names only `RM"ANSI"`; HRCDRHCDIR5X only `ORGANIZATION SEQUENTIAL`; fhdfed of Net Express 3.0 only "the qualifier LINE or RECORD"; compatibility-guide-102 only `RM`.
 
 <a id="mf-octal-literals"></a>
 

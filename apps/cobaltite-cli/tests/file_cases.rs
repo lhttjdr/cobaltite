@@ -501,6 +501,55 @@ fn older_indexed_files_of_java() {
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// `docs/using/record-delimiter.md`: its program is refused with the message there, runs with the option there, and gives the files of its table with
+/// ORGANIZATION; up to 3.0 the clause does nothing (HRLHLHPDF209; GUID-DE0AF376).
+#[test]
+fn record_delimiter_as_the_guide_tells_ufi053_hrlhlhpdf209_guid_de0af376() {
+    let (pages, source) = guide("record-delimiter.md", "cobol");
+    let (_, message) = guide("record-delimiter.md", "text");
+    let (_, command) = guide("record-delimiter.md", "sh");
+    assert_eq!(command, "cobaltite run --dialect MF --unspecified UFI053=unguaranteed delim.cbl\n");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("record-delimiter-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    fs::create_dir_all(&work).unwrap();
+    let rules = work.join("unix-mf.toml");
+    fs::write(&rules, RULES).unwrap();
+    let rules = rules.to_str().unwrap();
+    let clause = "record delimiter is line-sequential";
+    let (lines, records) = ("organization is line sequential", "organization is record sequential");
+    assert!([clause, lines, records, "ab  c   "].iter().all(|t| pages.iter().all(|p| p.contains(&format!("`{t}`")))));
+
+    fs::write(work.join("delim.cbl"), &source).unwrap();
+    let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["run", "--dialect", "MF", "delim.cbl"]).current_dir(&work).stdin(Stdio::null()).output().unwrap();
+    assert!(!o.status.success() && shown(&o).contains(message.trim_end()) && shown(&o).contains("UFI053"), "{}", shown(&o));
+    assert!(!work.join("f.dat").exists());
+    // The warning is given where the program is translated: a compiled program and one in Java do not repeat it. UFI054 is told in the same way.
+    let binary = source.replace(clause, "organization is binary sequential").replacen("       identification", "      $set sequential\"advancing\"\n       identification", 1);
+    for (code, source) in [("UFI053", &source), ("UFI054", &binary)] {
+        fs::write(work.join("warns.cbl"), source).unwrap();
+        for command in [&["run"][..], &["java", "-o", "."]] {
+            let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(command).args(["--dialect", "MF", "--rules", rules, "--unspecified", &format!("{code}=unguaranteed"), "warns.cbl"]).current_dir(&work).stdin(Stdio::null()).output().unwrap();
+            let told = String::from_utf8_lossy(&o.stderr).into_owned();
+            assert!(o.status.success() && told.lines().any(|l| l.contains("warning") && l.contains(code)), "{command:?} {code}: {}", shown(&o));
+        }
+    }
+    let runs: [(&str, &[&str], &[u8]); 5] = [
+        (clause, &["--dialect", "MF", "--unspecified", "UFI053=unguaranteed"], b"ab  c   "),
+        (clause, &["--dialect", "MF:VC-3.0"], b"ab  c   "),
+        (records, &["--dialect", "MF"], b"ab  c   "),
+        (lines, &["--dialect", "MF"], b"ab\nc\n"),
+        (lines, &["--dialect", "MF:VC-3.0"], b"ab\nc\n"),
+    ];
+    for (n, (words, args, content)) in runs.into_iter().enumerate() {
+        let args = [args, &["--rules", rules]].concat();
+        for (o, files) in in_the_ways(&work.join(n.to_string()), "delim.cbl", &source.replace(clause, words), &args, &[]) {
+            assert!(o.status.success(), "{words}: {}", shown(&o));
+            assert_eq!(files.get("f.dat").map(Vec::as_slice), Some(content), "{words} {args:?}");
+        }
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
 /// `docs/using/read-into.md`: the results of its program with RECORD VARYING, now and with the rule file there, for each dialect
 /// it names (Enterprise COBOL 6.5 READ; X3.23-1985 VII-45; HRLHLHPDFB04).
 #[test]

@@ -195,7 +195,7 @@ impl Lowerer<'_> {
         let (mut access, mut is_indexed, mut is_relative) = (Access::Sequential, false, false);
         let (mut number, mut keys, mut is_optional, mut is_not_optional, mut delimiter) = (None, Vec::new(), false, false, None);
         let (mut locking, mut is_vsam_sequential, mut assigned_externally, mut device) = (None, false, false, None);
-        let (mut lock_mode, mut sharing, mut is_told_record) = (None, None, false);
+        let (mut lock_mode, mut sharing, mut is_told_record, mut is_binary) = (None, None, false, false);
         for c in nodes(select) {
             match c.name().unwrap_or_default() {
                 "selectClause" => {
@@ -204,7 +204,7 @@ impl Lowerer<'_> {
                 }
                 // Nothing is kept in blocks here, and there are no tapes.
                 "reserveClause" | "paddingClause" => {}
-                "recordDelimiterClause" if self.rules.has_gnucobol_statuses => delimiter = Some(c),
+                "recordDelimiterClause" if self.rules.has_gnucobol_statuses || self.program.settings.rules.mf_record_delimiter_disagrees() => delimiter = Some(c),
                 "recordDelimiterClause" => {}
                 "assignClause" => {
                     let word = upper(&c).rsplit(' ').next().unwrap_or_default().trim_matches(['\'', '"']).to_string();
@@ -220,6 +220,18 @@ impl Lowerer<'_> {
                     // BKFHFHORGSS004). cobc 3.2 has it too, and BINARY for the same (measured with -std default, mf and ibm).
                     "RECORD SEQUENTIAL" if self.program.settings.has_record_sequential() => is_told_record = true,
                     "BINARY SEQUENTIAL" | "RECORD BINARY SEQUENTIAL" if self.rules.has_gnucobol_statuses => {}
+                    // [MF] "as if ORGANIZATION IS SEQUENTIAL", but "LINE SEQUENTIAL" with RM"ANSI" (HRLHLHDRMF01U904). With RM, and so with
+                    // SEQUENTIAL"LINE", which it sets, it stays sequential (table of RM of the Compatibility Guide, compatibility-guide-102).
+                    "BINARY SEQUENTIAL" if self.program.settings.has_binary_sequential() => {
+                        if !self.program.settings.rules.mf_has_binary_sequential() {
+                            return error(&c, format!("not supported: ORGANIZATION BINARY SEQUENTIAL of {name}, which came with level 4 (language level 2.0: compatibility-guide-102, language-reference-81)"));
+                        }
+                        (is_told_record, is_binary) = (true, true);
+                        if self.program.settings.rm == Some(true) && !file.is_sort_file {
+                            self.needs("run.files.line-sequential", &c)?;
+                            organization = Organization::Lines;
+                        }
+                    }
                     "LINE SEQUENTIAL" => {
                         self.needs("run.files.line-sequential", &c)?;
                         organization = Organization::Lines;
@@ -263,14 +275,14 @@ impl Lowerer<'_> {
         if let (Some(clause), Some(_)) = (&locking, &lock_mode) {
             return error(clause, format!("{name} has both LOCKING, of Microsoft COBOL, and LOCK MODE"));
         }
-        if let Some(clause) = delimiter {
+        if let Some(clause) = delimiter.as_ref().filter(|_| self.rules.has_gnucobol_statuses) {
             // GnuCOBOL has one name there which does something.
             let is_sequential = !is_indexed && !is_relative;
-            match upper(&clause).split(' ').next_back() {
+            match upper(clause).split(' ').next_back() {
                 Some("LINE-SEQUENTIAL") if is_sequential => organization = Organization::Lines,
-                Some("STANDARD-1" | "BINARY-SEQUENTIAL") if organization == Organization::Lines => return unsupported(&clause),
+                Some("STANDARD-1" | "BINARY-SEQUENTIAL") if organization == Organization::Lines => return unsupported(clause),
                 _ if is_sequential => {}
-                _ => return unsupported(&clause),
+                _ => return unsupported(clause),
             }
         }
         let is_printer = device == Some(Device::Printer);
@@ -292,6 +304,7 @@ impl Lowerer<'_> {
                 organization = Organization::Lines;
             }
         }
+        let is_told_lines = organization == Organization::Lines;
         // SEQUENTIAL"LINE" of Micro Focus, which RM sets: a sequential file, told so or not, is line
         // sequential (HRCDRHCDIR5X).
         let settings = &self.program.settings;
@@ -303,6 +316,31 @@ impl Lowerer<'_> {
         // (HRCDRHCDIR5X), as LINE ADVANCING FILE makes it (HRLHLHPDF209).
         if settings.sequential_advancing && !is_told_record && !file.is_sort_file && !is_indexed && !is_relative && organization == Organization::Fixed {
             organization = Organization::LineAdvancing;
+        }
+        // [MF] No page tells whether SEQUENTIAL"ADVANCING" counts for BINARY SEQUENTIAL too: UFI054.
+        if settings.sequential_advancing && is_binary && !file.is_sort_file && organization == Organization::Fixed {
+            let place = format!("not supported: ORGANIZATION BINARY SEQUENTIAL of {name} with SEQUENTIAL\"ADVANCING\", as no page tells which of the two counts (HRLHLHDRMF01U904, HRCDRHCDIR5X)");
+            self.decide("UFI054", &place).or_else(|why| error(select, why))?;
+        }
+        // [MF] From 4.0 on the pages disagree on whether RECORD DELIMITER tells the organization where the other clause does not tell which kind of
+        // sequential file it is (HRLHLHPDF209 against GUID-C343BC7C of 4.0 to 11.0, and GUID-DE0AF376 of 8.0 and 11.0): UFI053, but where the file is of that organization in any case. No other
+        // name does anything (GUID-C343BC7C), nor does a literal.
+        if let Some(clause) = delimiter.filter(|_| !self.rules.has_gnucobol_statuses) {
+            let is_open = !is_told_record && !is_told_lines && !file.is_sort_file && !is_indexed && !is_relative;
+            let words = upper(&clause);
+            let told = words.split(' ').next_back().unwrap_or_default();
+            let is_same = match told {
+                "LINE-SEQUENTIAL" => organization == Organization::Lines,
+                "BINARY-SEQUENTIAL" => organization == Organization::Fixed,
+                _ => true,
+            };
+            if is_open && !is_same {
+                let place = format!(
+                    "not supported: RECORD DELIMITER IS {told} of {name}, by which the file is of that organization in one page (HRLHLHPDF209), and in \
+                     another only with DIALECT\"RM\" (GUID-C343BC7C); tell it by ORGANIZATION and leave the clause out"
+                );
+                self.decide("UFI053", &place).or_else(|why| error(&clause, why))?;
+            }
         }
         // [MF] ASSIGN TO PRINTER, with the name of a file too, is "equivalent to specifying LINE ADVANCING" (16.2.1 of prdevc,
         // Object COBOL 4.1; 15.2.3 of Server Express 2.0): a printer sequential file (fhorgs of Server Express 2.0,
@@ -1133,6 +1171,7 @@ impl Lowerer<'_> {
             Organization::Lines => true,
             Organization::Print => match &clause {
                 Some(c) if has_word(c, "LINE") => true,
+                Some(c) if has_word(c, "BINARY") => self.program.settings.rm == Some(true),
                 Some(c) if has_word(c, "RECORD") => false,
                 _ => self.program.settings.sequential_lines,
             },

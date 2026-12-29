@@ -4,13 +4,14 @@
 //! `cobaltite_runtime::files`; those for UFI016 to UFI018, UFI023, UFI026, UFI027, UFI029 and UFI032 in
 //! crates/cobaltite-interp/tests/mf_assign_printer.rs,
 //! those for UFI019 to UFI022 in crates/cobaltite-interp/tests/mf_pipes.rs, those for UFI024, UFI025, UFI028 and UFI030 in mf_one_path.rs, and
-//! those for UFI033 to UFI038 in mf_record_locks.rs there, those for UFI039 and UFI040 in mf_hostfd.rs, and those for UFI045 to UFI051 in
+//! those for UFI033 to UFI038 in mf_record_locks.rs there, those for UFI039 and UFI040 in mf_hostfd.rs, those for UFI053 in mf_organization.rs, that for
+//! UFI054 in apps/cobaltite-cli/tests/file_cases.txt, and those for UFI045 to UFI051 in
 //! apps/cobaltite-cli/tests/indexed_cases.txt, which `file_cases` runs.
 
 use cobaltite_rules::unspecified::{registry, Decision, Level, Policy, Why};
 
 /// The points of files.
-const POINTS: &[&str] = &["UFI015", "UFI016", "UFI017", "UFI018", "UFI019", "UFI020", "UFI021", "UFI022", "UFI023", "UFI024", "UFI025", "UFI026", "UFI027", "UFI028", "UFI029", "UFI030", "UFI032", "UFI033", "UFI034", "UFI035", "UFI036", "UFI037", "UFI038", "UFI039", "UFI040", "UFI045", "UFI046", "UFI047", "UFI049", "UFI050", "UFI051"];
+const POINTS: &[&str] = &["UFI015", "UFI016", "UFI017", "UFI018", "UFI019", "UFI020", "UFI021", "UFI022", "UFI023", "UFI024", "UFI025", "UFI026", "UFI027", "UFI028", "UFI029", "UFI030", "UFI032", "UFI033", "UFI034", "UFI035", "UFI036", "UFI037", "UFI038", "UFI039", "UFI040", "UFI045", "UFI046", "UFI047", "UFI049", "UFI050", "UFI051", "UFI053", "UFI054"];
 
 #[test]
 fn file_points_are_those_of_the_list() {
@@ -348,6 +349,29 @@ fn directive_and_handler_file_ufi050_ufi051_hrcdrhcdir3n_hrcdrhcdir3z_hrflrhexfh
             policy.take(&format!("{code}={}", level.name())).unwrap();
             match registry().decide(code, &policy) {
                 Decision::Accept { value, .. } => assert!(level == Level::Unguaranteed && value == "directive", "{code} {level}: {value}"),
+                Decision::Refuse(r) => assert!(level != Level::Unguaranteed && r.level == level && r.text.ends_with("accepts it with unguaranteed"), "{}", r.text),
+            }
+        }
+    }
+}
+
+/// UFI053, RECORD DELIMITER as another way to tell the organization, on which HRLHLHPDF209 and GUID-DE0AF376 disagree, and UFI054, BINARY SEQUENTIAL with
+/// SEQUENTIAL"ADVANCING", on which HRLHLHDRMF01U904 and HRCDRHCDIR5X are silent. Nothing may be measured for Micro Focus.
+#[test]
+fn organization_points_ufi053_ufi054_hrlhlhpdf209_guid_de0af376_hrlhlhdrmf01u904() {
+    let points = [
+        ("UFI053", "record-delimiter-organization", ["GUID-DE0AF376", "docs/evidence/micro-focus.md#mf-record-delimiter"], "no-effect"),
+        ("UFI054", "binary-sequential-with-advancing-directive", ["HRLHLHDRMF01U904", "docs/evidence/micro-focus.md#mf-binary-sequential"], "record-sequential"),
+    ];
+    for (code, name, searched, choice) in points {
+        let p = registry().point(code).unwrap();
+        assert_eq!((p.scope.as_str(), p.name.as_str(), p.measured.is_empty()), ("MF", format!("unspecified.files.{name}").as_str(), true));
+        assert!(searched.iter().all(|s| p.searched.contains(s)), "{code}");
+        for level in [Level::Refuse, Level::Measured, Level::Unguaranteed] {
+            let mut policy = Policy::default();
+            policy.take(&format!("{code}={}", level.name())).unwrap();
+            match registry().decide(code, &policy) {
+                Decision::Accept { value, .. } => assert!(level == Level::Unguaranteed && value == choice, "{code} {level}: {value}"),
                 Decision::Refuse(r) => assert!(level != Level::Unguaranteed && r.level == level && r.text.ends_with("accepts it with unguaranteed"), "{}", r.text),
             }
         }
