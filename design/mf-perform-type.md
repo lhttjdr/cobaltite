@@ -1,0 +1,38 @@
+# PERFORM-TYPE (Micro Focus)
+
+Which end of a procedure brings which `PERFORM` back. Cases: [cases/mf-perform-type.tsv](cases/mf-perform-type.tsv). Sources: [evidence](../docs/evidence/micro-focus.md#mf-perform-type-section-ends).
+
+## Purpose and limits
+
+- The directive `PERFORM-TYPE` of Micro Focus only. The flow which the graph shows is in [dataflow.md](dataflow.md) (DFL-312).
+
+## Parts
+
+- `cobaltite-rules`: `directives/MF.toml` has the types with their releases and the setting `perform_depth`.
+- `cobaltite-ir`, `lower.rs`: the ends of paragraphs and sections. run and compiled programs use them. Java refuses every type but `MF`.
+
+## Steps
+
+1. With `MF` only the end of the innermost active `PERFORM` counts.
+2. With the others the end of any active `PERFORM` counts. Among those with the same end the last one comes back first.
+3. Before a `PERFORM` starts, those with the same end are counted: two may be active with the mainframe types, one with `RM`.
+4. The end of a section is another place than the end of its last paragraph, but for the mainframe types up to Server Express 4.0 SP1.
+
+## Decisions
+
+- **English pages win over their Japanese translation.** The Japanese pages of 2.1 to 4.0 have the text of an older release: the end of a section as "the same" place, `COB370`, no `OS390`. The English page of 3.0 has a separate place, `COBOL370` and `OS390`.
+- **Deeper than allowed is refused where it happens.** The page says that they "do not return correctly", and not what they do.
+
+## Refusals
+
+| Place | Rows |
+| --- | --- |
+| the `PERFORM` which is one too many | MPT-008 to 010, 012 |
+| a `PERFORM` executed again before it came back | MPT-013 |
+| the directive, before the run | MPT-017, 020 to 022 |
+| Java | MPT-024 |
+
+## Known limits
+
+- `COBOL370` and `OS390` are refused at 3.0 and 4.0, and `OS390` at 2.1 to 2.3, though these releases have them (MPT-014 to 016).
+- Java: not yet with a type other than `MF`.

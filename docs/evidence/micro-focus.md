@@ -562,20 +562,21 @@ With `PERFORM-TYPE"OSVS"` and those like it, the end of a section and the end of
 | cyadir of Object COBOL 4.1, Object COBOL Developer Suite 4.1.40 and 4.2, Server Express 1.0, 2.0, 2.0.11 SP1 and 2.2 SP1; COBOL for UNIX 5.0 (HP MPE/iX) | the same point |
 | rhcdir53 of Server Express 4.0 (English) | the same point |
 | rhcdir53 of Server Express 4.0 SP2, Net Express 5.1 WrapPack 1, Server Express 5.1 WrapPack 2 and REUZE Developer 6.0d (English) | a separate point |
-| HRCDRHCDIR53 of the Server Express Remote Development Option, Visual COBOL 7.0 and 8.0 (English) | a separate point |
+| HRCDRHCDIR53 of the Server Express Remote Development Option, Visual COBOL 3.0 PU12, 5.0, 7.0 and 8.0, `vab1742952253850_2` of 12.0 (English) | a separate point |
 | HRCDRHCDIR53 of Enterprise Developer and Visual COBOL 5.0 to 11.0 (Japanese) | a separate point |
 | HRCDRHCDIR53 of Enterprise Developer 2.1 to 4.0 and Visual COBOL 2.3 Update 2 to 4.0; rhcdir53 of Server Express 5.1 (Japanese) | the same point |
 | rhcdir53 of Server Express 5.0 (Japanese) | not told: it has the sentence for `"RM"` only. The release lies between 4.0 SP2 and 5.1 |
 | cyadir of Server Express 4.0 SP2, 5.0 and 5.1 (Japanese) | the same point |
 
-- What decides for 2.1 to 4.0: their Japanese sentence is word for word that of the Japanese Server Express 5.1, whose English original says "separate". The English pages before (4.0 SP2, 5.1, the Remote Development Option) and after (7.0, 8.0) agree. So the translation kept the sentence of an older release.
+- What decides for 2.1 to 4.0: their Japanese sentence is word for word that of the Japanese Server Express 5.1, whose English original says "separate". The English page of 3.0 PU12 says "separate", and so do those before (4.0 SP2, 5.1, the Remote Development Option) and after (5.0, 7.0, 8.0, 12.0). So the translation kept the sentence of an older release.
 - The Japanese cyadir of Server Express 4.0 SP2 to 5.1 repeats an older book and is not followed against the online help of the same products.
 - Net Express 3.0, 3.1 and 4.0 have no page of the directive here. They lie between Server Express 2.x and 4.0, whose books all have the same point, and are taken as those.
 - As one place, both ends have one bucket. At the end of the paragraph the last `PERFORM` of either comes back, and both count towards the depth of two.
-- Not found, no English page of 2.1 to 4.0:
+- **The types by release:** the English page of 3.0 PU12 has `COBOL370, ENTCOBOL, OS390, OSVS, VSC2`, and "`DIALECT"RM"` sets `PERFORM-TYPE"RM"` immediately". So the lists of the Japanese pages of 3.0 and 4.0, `COB370` without `OS390` and `TRICKLE` with `OSVS`, are those of an older release too. The tables of `DIALECT"OS390"` set `PERFORM-TYPE"OS390"` from 2.1 on (HRCDRHCDIRB9), so that value exists there.
+- **More than two with the same end, and two with `"RM"`:** "they do not return correctly" (all books). What they do instead is not told.
+- Not found, no English page of 2.1 to 2.3 and 4.0:
   - docs-be.rocketsoftware.com has Server Express 5.1 WrapPack 2, Net Express 5.1 WrapPack 1 and 7.0 and later; the bundles `dg2` and `dg4` of 3.0 to 6.0 answer 404;
-  - the English pages of 2.1, 3.0, 5.0 and 6.0 in `reference/` do not include the one of this directive;
-  - the CDX search of the Wayback Machine answered "Temporarily Offline".
+  - the Wayback Machine has the page of 3.0 PU12 and of 5.0. That of 4.0 (`vc40`) answers 404; its index lists none for 2.1 to 2.3, and does not answer always.
 
 <a id="native-floating-point-default"></a>
 ## Micro Focus: HOSTARITHMETIC, NATIVE-FLOATING-POINT and its default
