@@ -16,6 +16,7 @@ cobaltite java --dialect MF MAIN.cbl -o generated
 | an `EXTERNAL` item as an argument, which a called program changes by its name, or the other way round | one of the two changes is lost | both are one storage |
 | an item as an argument, which a `GLOBAL` declarative of the program around the called one changes, or a program which that calls | one of the two changes is lost | both are one storage |
 | a `GLOBAL` declarative, a method or an entryCallback which calls or cancels a program that is still running | the program is started again, and data are lost | the run ends with the message of `cobaltite run`; a `RECURSIVE` program can be called, and each call has its own parameters |
+| an item as an argument, which the called program also reaches by a pointer (`SET ADDRESS OF`) | one of the two changes is lost | both are one storage |
 | an argument with a subscript, `USING I T(I)`, where the called program changes `I` | the value goes to another element | the element of the time of the `CALL` |
 | an item, or its group, after `USING` and after `GIVING` | what the parameter has | what the program gives back |
 | `RETURN-CODE` as an argument | what the parameter has | the `RETURN-CODE` with which the program ends |
@@ -91,6 +92,9 @@ Where the `CALL` has the name of the program in an item, the translation goes on
 | `not supported in Java: CALL: … gets … BY REFERENCE, which is used or set there other than by the parameter, and Java copies it` | [Pass a copy](#return-code-for-a-contained-program) |
 | `not supported in Java: CALL: … gets … BY REFERENCE twice, and Java copies it` | Pass a copy of it, as below, for one of the two |
 | `not supported in Java: CALL: … gets LINAGE-COUNTER BY REFERENCE and changes it, and Java cannot set it` | [Pass a copy](#return-code-for-a-contained-program) |
+| `not supported in Java: the address of …, a record of the LINKAGE SECTION of a program around this one` | Take the address, or make the `CALL`, in the program which describes the `GLOBAL` record, and pass the pointer |
+| `not supported in Java: passing … to a parameter whose address is used, as it is a record of the LINKAGE SECTION of a program around this one` | The same |
+| `not supported in Java: SET of ADDRESS OF …` | Put the `SET ADDRESS OF` into the program which describes the `GLOBAL` record |
 | `not supported in Java: GIVING of …, an object reference, which has no bytes in Java` | Give the object back with `RETURNING` in the header of a method, or in a parameter |
 
 <a id="return-code-for-a-contained-program"></a>

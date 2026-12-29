@@ -514,13 +514,13 @@ impl Translator<'_> {
                 return self.no(format!("setting some of the digits of {}", to.name));
             }
             let whole = self.whole_size(to);
-            // `replaced` puts nothing into a part of no characters.
+            // `replaced` puts nothing into a part of no characters. In a record where a pointer says only the part has to be there.
             let (_, length, size) = self.bounds(part, whole)?;
             let text = match from {
                 Operand::Figurative(f) if *f != Figurative::Space && size == whole => self.repeated(f, &length, whole)?,
                 _ => self.text(from, size)?,
             };
-            return self.replaced(text, to);
+            return self.moved_text(text, to);
         }
         if let Operand::Text(t) = from {
             if matches!(&*to.kind, Kind::Text) && t.len() > to.size {

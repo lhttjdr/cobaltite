@@ -33,6 +33,14 @@ Cases: [cases/calls.tsv](cases/calls.tsv). The programs are in `apps/cobaltite-c
    `Running` has what can be called or cancelled while it is running. By CALL alone that is refused before the run (`World::reached`); through a declarative, a method or the class library it is only known then, so Java counts these programs (`Cobol.enters`) and ends the run with the words of the interpreter (CALLS-464, 465, 470 to 472, 499 to 501). All which starts a program counts it: a CALL, `enter` for an entryCallback, `main` (CALLS-503) and the test runner (CALLS-504). A RECURSIVE one gets a frame of its own (CALLS-467, 502).
 4. The end of the first program or STOP RUN in any program ends the run: files are closed, and the system gets the exit status.
 
+## Pointers in Java
+
+What a pointer has is not followed. A record which is where a pointer says can be each storage whose address some program takes, and each other such record (`by_pointer` in `sharing.rs`). An argument which can be so is shared where the called program, or one which that calls, uses such a record and one of the two is changed (CALLS-475 to 481, 485 to 496, 498); the subscript of an argument is kept from before the CALL (CALLS-479, CALLS-488). An argument with an address which no pointer reaches there is shared without need, which changes no result (CALLS-493).
+
+The names are not taken as names of one storage inside the called program: MOVE and STRING refuse what can overlap, and would refuse programs whose pointers never say so. DIVIDE only takes another order (CALLS-497).
+
+A pointer can also be in a table, EXTERNAL, redefined, of ALLOCATE or from `SQLADR` (CALLS-511 to 514, 516). SET ADDRESS OF and ADDRESS OF a GLOBAL record in a contained program are refused (CALLS-483, CALLS-484), and so is passing it to a parameter whose address is used (CALLS-507).
+
 ## The exit status
 
 | End of the run | Status |

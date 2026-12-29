@@ -242,8 +242,6 @@ java status+errors	apps/cobaltite-cli/tests/graph/cases/mf/src/dfl371.cbl#6f3e6a
 java status+errors	apps/cobaltite-cli/tests/graph/cases/mf/src/dfl372.cbl#e062184e	the first program was called without its parameters: Java goes on with empty ones
 java out	crates/cobaltite-interp/tests/micro_focus.rs::init_by_type#7aa365ca	the first value of an index-name with INIT-BY-TYPE
 java out	crates/cobaltite-interp/tests/micro_focus.rs::init_by_type#e5098721	the first value of an index-name with INIT-BY-TYPE
-java status+out+errors	crates/cobaltite-interp/tests/options.rs::ibm_rest_of_area#947150be	the rest of the record area after a shorter record: Java does not keep that it is undefined, or stops where run goes on
-java status+out+errors	crates/cobaltite-interp/tests/options.rs::ibm_rest_of_area#bc20234c	the rest of the record area after a shorter record: Java does not keep that it is undefined, or stops where run goes on
 java status+out+errors	crates/cobaltite-java/tests/files_and_calls.rs::undefined_rest_of_area#72069a8f	the rest of the record area after a shorter record: Java does not keep that it is undefined, or stops where run goes on
 java status+out+errors	crates/cobaltite-java/tests/files_and_calls.rs::undefined_rest_of_area#76d03cee	the rest of the record area after a shorter record: Java does not keep that it is undefined, or stops where run goes on
 java status+out+errors	crates/cobaltite-java/tests/files_and_calls.rs::undefined_rest_of_area#fa325558	the rest of the record area after a shorter record: Java does not keep that it is undefined, or stops where run goes on

@@ -16,6 +16,7 @@ cobaltite java --dialect MF MAIN.cbl -o generated
 | 引数の `EXTERNAL` 項目を、呼ばれたプログラムがその名前で変える（またはその逆） | 二つの変更の一方が失われる | 両方が一つの記憶域 |
 | 引数の項目を、呼ばれたプログラムの外側のプログラムの `GLOBAL` 宣言部分（またはそれが呼ぶプログラム）が変える | 二つの変更の一方が失われる | 両方が一つの記憶域 |
 | `GLOBAL` 宣言部分、メソッド、または entryCallback が、まだ実行中のプログラムを呼ぶか取り消す（`CANCEL`） | プログラムが始めからやり直され、データが失われる | `cobaltite run` のメッセージで実行が終わる。`RECURSIVE` のプログラムは呼ぶことができ、呼び出しごとに自分のパラメータを持つ |
+| 引数の項目に、呼ばれたプログラムがポインター（`SET ADDRESS OF`）でも届く | 二つの変更の一方が失われる | 両方が一つの記憶域 |
 | 添字付きの引数 `USING I T(I)` で、呼ばれたプログラムが `I` を変える | 値が別の要素に入る | `CALL` の時点の要素 |
 | `USING` と `GIVING` の両方の後にある項目、またはその集団項目 | パラメータの値 | プログラムが返す値 |
 | 引数としての `RETURN-CODE` | パラメータの値 | プログラムが終わるときの `RETURN-CODE` |
@@ -91,6 +92,9 @@ line 2
 | `not supported in Java: CALL: … gets … BY REFERENCE, which is used or set there other than by the parameter, and Java copies it` | [写しを渡す](#return-code-for-a-contained-program) |
 | `not supported in Java: CALL: … gets … BY REFERENCE twice, and Java copies it` | 二つのうち一つを、下のように写しにして渡します |
 | `not supported in Java: CALL: … gets LINAGE-COUNTER BY REFERENCE and changes it, and Java cannot set it` | [写しを渡す](#return-code-for-a-contained-program) |
+| `not supported in Java: the address of …, a record of the LINKAGE SECTION of a program around this one` | その `GLOBAL` レコードを記述するプログラムでアドレスを取るか `CALL` を行い、ポインタを渡します |
+| `not supported in Java: passing … to a parameter whose address is used, as it is a record of the LINKAGE SECTION of a program around this one` | 同じ |
+| `not supported in Java: SET of ADDRESS OF …` | `SET ADDRESS OF` を、その `GLOBAL` レコードを記述するプログラムに移します |
 | `not supported in Java: GIVING of …, an object reference, which has no bytes in Java` | メソッドの見出しの `RETURNING` か、パラメータでオブジェクトを返します |
 
 <a id="return-code-for-a-contained-program"></a>

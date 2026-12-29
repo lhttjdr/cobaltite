@@ -315,6 +315,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
   - 带下标的实参是 `CALL` 时的那个元素：调用可能改变的下标保存在局部变量中。
   - `CALL` 期间可能执行的内容在一处求出（`executed.rs`）：直接或间接调用的程序和方法，以及那里执行的 `GLOBAL` 声明部分和它们调用的程序。
   - 这样的声明部分、方法或类库的 entryCallback 可能在程序运行期间调用或取消它，对这种程序会计数（`Cobol.enters`），第一个程序和 `cobaltite test` 的测试套件也是如此：运行与解释器一样结束。仅用 `CALL` 就能再次调用的程序，如果不是 `RECURSIVE`，则被拒绝。
+  - 位于指针所指位置的记录，可能是任何被某个程序取过地址的存储：如果被调用的程序有这样的记录，取过地址的实参就与它共享。在被包含的程序中对 `LINKAGE` 的 `GLOBAL` 记录使用 `SET ADDRESS OF` 和 `ADDRESS OF` 会被拒绝。
   - 以下情况被拒绝：需要共享的对象引用，以及 `RETURN-CODE` 作为实参时，它被传递两次，或者内含程序也使用它：用它的名称，用设置它的不带 `RETURNING` 或 `GIVING` 的 `CALL`，或用读它的 `STOP RUN` 或再下一层内含程序的结束。`GLOBAL` 索引名、`JSON-CODE`、`JSON-STATUS`、`XML-CODE` 和 `LINAGE-COUNTER` 同样被拒绝。对于 `INVOKE` 和程序名在数据项中的 `CALL`，运行到该处时才结束（[怎么做](../using/java-calls.md#return-code-for-a-contained-program)）。
 - **含区位数的参数**（单独的或在组项中）是 `Cobol.Area`，因为程序被调用时实参中不一定是数，`BY CONTENT` 的副本也可能只填满其中一部分。只有在程序读参数的地方才读它的字节，所以不是数的数在那里按 `run.invalid-zoned` 结束程序，与解释器相同。
 - **含压缩十进制数的参数**出于同样的原因也是 `Cobol.Area`：传给 `CALL` 的无 `VALUE` 数据项的字节由 `run.data-without-value` 决定，Micro Focus 下是空格（`DEFAULTBYTE"32"`，HRCDRHCDIR2L），不是压缩十进制数。只有当程序在每条路径上、在可能读它们或结束之前都把数存入它们的全部时（`assigned.rs` 中的 `sets_parameter_first`），它们才保持为字段：这时 `CALL` 根本不把实参的字节交给它们，只取回程序存入的值。调用方的这种数据项本身也在区域中，像区位数一样原样交出它的字节。测试：`tests/micro_focus.rs` 中的 `packed_without_value`。

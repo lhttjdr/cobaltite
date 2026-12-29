@@ -755,6 +755,9 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
   - A program which such a declarative, a method or an entryCallback of the class library can call or cancel while it is
     running is counted (`Cobol.enters`), also the first one and a suite of `cobaltite test`: the run ends as in the
     interpreter. One which can be called again by `CALL` alone is refused, if it is not `RECURSIVE`.
+  - A record which is where a pointer says can be any storage whose address some program takes: an argument with such an
+    address is shared with the called program if that has such a record. `SET ADDRESS OF` and `ADDRESS OF` a `GLOBAL`
+    record of `LINKAGE` are refused in a contained program.
   - Refused: an object reference which would have to be shared, and `RETURN-CODE` as an
     argument, if it is given twice, or a contained program uses it as well: by its name, by a `CALL` without `RETURNING`
     or `GIVING`, which sets it, or by `STOP RUN` or the end of a further contained program, which read it. A `GLOBAL`

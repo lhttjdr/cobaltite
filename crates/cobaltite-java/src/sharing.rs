@@ -7,6 +7,9 @@
 //! GLOBAL, EXTERNAL, data of the object, or WORKING-STORAGE of a program which
 //! is called again. If one of them changes it, the parameter becomes a
 //! `Cobol.Area` which is at the place of the item, and that is in one too.
+//!
+//! A record which is where a pointer says can be any storage whose address some program takes, and any other such record:
+//! what a pointer has is not followed (`by_pointer`).
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::ops::Range;
@@ -84,6 +87,10 @@ pub(crate) struct Sharing {
     sqlca: HashSet<(usize, ItemId)>,
     /// The storage which each parameter can be, but for that of the program itself, with the item of RETURNING after them.
     held: Vec<Vec<Vec<Held>>>,
+    /// The records which are where a pointer says, but for the parameters of sections.
+    pointed: HashSet<Storage>,
+    /// The storage whose address some program takes, or a parameter gets which is where its argument is.
+    with_address: HashSet<Storage>,
     /// The calls which give an object reference to a parameter which would have to be shared: caller, program or method, and
     /// the number of the parameter. An object reference is no `Cobol.Area`, so they are refused.
     objects: HashSet<(usize, usize, usize)>,
@@ -253,6 +260,38 @@ impl World<'_> {
         }
     }
 
+    /// Finds [`Sharing::pointed`] and [`Sharing::with_address`]. That of a record counts for all of it, as a pointer can be
+    /// moved in it, and what is described where it says can be longer.
+    fn find_pointed(&mut self) {
+        let all = self.all.clone();
+        let (mut pointed, mut with_address) = (HashSet::new(), HashSet::new());
+        for (i, (p, lowered)) in all.iter().enumerate() {
+            for b in lowered.based.iter().filter(|b| !crate::pointers::is_parameter_of_section(p, b.record)) {
+                let firsts = &self.sharing.firsts[self.sharing.units[i]];
+                pointed.insert(Storage::Record(self.sharing.units[i], firsts.get(&b.record).copied().unwrap_or(b.record)));
+            }
+            let mut add = |place: &Place| with_address.extend(self.held_by(i, place).into_iter().map(|(s, _)| s));
+            crate::pointers::addressed_places(p, lowered).iter().for_each(&mut add);
+            for (id, given) in self.given_by(i) {
+                given.into_iter().filter(|(n, _)| all[id].1.based.iter().any(|b| b.parameter == Some(*n))).for_each(|(_, a)| add(a));
+            }
+        }
+        self.sharing.pointed = pointed;
+        self.sharing.with_address = with_address;
+    }
+
+    /// Whether two storages with different names can be the same, as one of them is where a pointer says.
+    fn by_pointer(&self, a: &Storage, b: &Storage) -> bool {
+        let is_pointed = |s: &Storage| self.sharing.pointed.contains(s);
+        let is_there = |s: &Storage| is_pointed(s) || self.sharing.with_address.contains(s);
+        a != b && (is_pointed(a) && is_there(b) || is_pointed(b) && is_there(a))
+    }
+
+    /// Whether two places of a program can be the same storage because of a pointer.
+    pub fn can_overlap_by_pointer(&self, program: usize, a: &Place, b: &Place) -> bool {
+        self.held_by(program, a).iter().any(|(x, _)| self.held_by(program, b).iter().any(|(y, _)| self.by_pointer(x, y)))
+    }
+
     /// Whether a place which is one of `held` can be what an access is for.
     fn is_held(held: &[Held], a: &Access) -> bool {
         held.iter().any(|(s, r)| *s == a.storage && touch(r, &a.addresses))
@@ -338,6 +377,7 @@ impl World<'_> {
         self.sharing.pieces = pieces;
         self.sharing.accesses = direct;
         self.find_held();
+        self.find_pointed();
         self.find_addressed();
         self.find_sqlca();
 
@@ -558,6 +598,10 @@ impl World<'_> {
         for (i, (n, root, own, held, changes, _)) in passed.iter().enumerate() {
             for (j, (_, root2, own2, held2, changes2, _)) in passed.iter().enumerate().skip(i + 1) {
                 let same = held.iter().any(|(s, r)| held2.iter().any(|(s2, r2)| s == s2 && touch(r, r2))) || root != root2 && self.can_be_same(caller, *root, *root2);
+                let is_pointed = held.iter().any(|(s, _)| held2.iter().any(|(s2, _)| self.by_pointer(s, s2)));
+                if !same && is_pointed && (*changes || *changes2) {
+                    shared.extend([i, j].into_iter().filter(|&k| !is_object(passed[k].0)));
+                }
                 if same && (*changes || *changes2) {
                     shared.extend([i, j]);
                     aliases.insert((unit, *own, *own2));
@@ -567,6 +611,11 @@ impl World<'_> {
                 let Root::Record(other) = a.root else { continue };
                 // What a call has anew is not that of the caller: its own parameters and LOCAL-STORAGE.
                 let is_near = self.sharing.units[a.program] == unit;
+                // Where a pointer says is no storage which a call has anew. The names are not kept as aliases: what refuses
+                // those which can overlap would refuse programs whose pointers never say so.
+                if !is_object(*n) && held.iter().any(|(s, _)| self.by_pointer(s, &a.storage)) {
+                    shared.insert(i);
+                }
                 // An object reference is refused then: not for what the class library only might call.
                 if is_object(*n) && !self.is_in(a.program, id) && !self.sharing.reached[id].contains(&piece) {
                     continue;
@@ -652,7 +701,7 @@ impl World<'_> {
     /// Whether one of these programs and methods, or what they call, can change a place of `program`.
     pub fn is_changed_in(&self, program: usize, called: &[usize], p: &Place) -> bool {
         let held = self.held_by(program, p);
-        called.iter().any(|&id| self.accesses(id).any(|(_, a)| a.changes && Self::is_held(&held, a)))
+        called.iter().any(|&id| self.accesses(id).any(|(_, a)| a.changes && (Self::is_held(&held, a) || held.iter().any(|(s, _)| self.by_pointer(s, &a.storage)))))
     }
 
     /// Whether a call gives a parameter an object reference which it would have to share, see [`Sharing::objects`].
@@ -663,6 +712,10 @@ impl World<'_> {
     pub fn has_aliases(&self, program: usize, p: &Place) -> bool {
         let unit = self.sharing.units[program];
         let Some(Root::Record(root)) = self.root(program, p) else { return false };
+        let is_pointed = |(s, _): &Held| self.sharing.pointed.contains(s) || !self.sharing.pointed.is_empty() && self.sharing.with_address.contains(s);
+        if self.held_by(program, p).iter().any(is_pointed) {
+            return true;
+        }
         self.sharing.aliases.iter().any(|&(u, a, b)| u == unit && (a == root || b == root))
     }
 }

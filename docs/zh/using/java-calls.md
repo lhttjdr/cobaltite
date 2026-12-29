@@ -16,6 +16,7 @@ cobaltite java --dialect MF MAIN.cbl -o generated
 | `EXTERNAL` 数据项作为实参，被调用的程序又用其名字修改它，或者相反 | 两处修改丢失一处 | 两者是同一存储 |
 | 数据项作为实参，被调用程序的外层程序的 `GLOBAL` 声明部分（或它调用的程序）又修改它 | 两处修改丢失一处 | 两者是同一存储 |
 | `GLOBAL` 声明部分、方法或 entryCallback 调用或取消（`CANCEL`）还在运行的程序 | 该程序重新开始，数据丢失 | 运行以 `cobaltite run` 的消息结束；`RECURSIVE` 程序可以再次调用，每次调用有自己的形参 |
+| 数据项作为实参，被调用的程序又通过指针（`SET ADDRESS OF`）访问它 | 两处修改丢失一处 | 两者是同一存储 |
 | 带下标的实参 `USING I T(I)`，被调用的程序修改 `I` | 值进入另一个元素 | `CALL` 时的那个元素 |
 | 同一数据项或其所在的组同时在 `USING` 和 `GIVING` 之后 | 形参的值 | 程序返回的值 |
 | `RETURN-CODE` 作为实参 | 形参的值 | 程序结束时的 `RETURN-CODE` |
@@ -91,6 +92,9 @@ line 2
 | `not supported in Java: CALL: … gets … BY REFERENCE, which is used or set there other than by the parameter, and Java copies it` | [传递副本](#return-code-for-a-contained-program) |
 | `not supported in Java: CALL: … gets … BY REFERENCE twice, and Java copies it` | 两个中有一个按下文传递副本 |
 | `not supported in Java: CALL: … gets LINAGE-COUNTER BY REFERENCE and changes it, and Java cannot set it` | [传递副本](#return-code-for-a-contained-program) |
+| `not supported in Java: the address of …, a record of the LINKAGE SECTION of a program around this one` | 在描述该 `GLOBAL` 记录的程序中取地址或执行 `CALL`，再传递指针 |
+| `not supported in Java: passing … to a parameter whose address is used, as it is a record of the LINKAGE SECTION of a program around this one` | 同上 |
+| `not supported in Java: SET of ADDRESS OF …` | 把 `SET ADDRESS OF` 放到描述该 `GLOBAL` 记录的程序中 |
 | `not supported in Java: GIVING of …, an object reference, which has no bytes in Java` | 用方法首部的 `RETURNING` 或用形参返回对象 |
 
 <a id="return-code-for-a-contained-program"></a>

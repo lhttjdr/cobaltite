@@ -582,6 +582,21 @@ fn parameters_set_by_sql_come_back_hrlhlhpdf804() {
     }
 }
 
+/// CALL "SQLADR" stores the address of its first argument (Pro*COBOL Programmer's Guide 10.2, 11-10): a program which gets the
+/// item and that address has two names for one storage. calls-516.
+#[test]
+fn address_of_an_argument_by_sqladr_11_10() {
+    let source = format!(
+        "IDENTIFICATION DIVISION. PROGRAM-ID. M. DATA DIVISION. WORKING-STORAGE SECTION. {SQLCA} 01 X PIC 9(4) VALUE 1.
+        01 G. 05 N PIC S9(9) COMP-5. 05 Q REDEFINES N USAGE POINTER.
+        PROCEDURE DIVISION. CALL 'SQLADR' USING X N. CALL 'S' USING X Q. DISPLAY 'after ' X. STOP RUN. END PROGRAM M.
+        IDENTIFICATION DIVISION. PROGRAM-ID. S. DATA DIVISION. LINKAGE SECTION. 01 A PIC 9(4). 01 Q USAGE POINTER. 01 B PIC 9(4).
+        PROCEDURE DIVISION USING A Q. SET ADDRESS OF B TO Q. MOVE 5 TO A. DISPLAY 'b ' B. ADD 1 TO B. DISPLAY 'a ' A. GOBACK. END PROGRAM S."
+    );
+    let (out, result, _) = ran(&[model_with(&source, Some(OracleOptions::default()))], true, Some(&description("")));
+    assert_eq!((out.as_str(), result), ("b 0005\na 0006\nafter 0006\n", Ok(0)));
+}
+
 /// WHENEVER counts in its own program only, also in the second of two programs in one source (Pro*COBOL Programmer's Guide 10.2, 8-14).
 #[test]
 fn whenever_in_the_second_program_of_a_source_8_14() {

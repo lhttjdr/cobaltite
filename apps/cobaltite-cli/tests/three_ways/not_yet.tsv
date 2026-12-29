@@ -94,7 +94,9 @@ java	the LIKE condition	RM/COBOL
 java	the PICTURE of 	ON SIZE ERROR with P in the picture
 java	BY REFERENCE and changes it, and Java cannot set it	LINAGE-COUNTER as a parameter which is changed
 java	, and Java copies it	arguments which would have to be one storage with something else
-java	the address of 	ENTRY of a program which is not given
+java	to a parameter whose address is used, as it is a record of the LINKAGE SECTION	the address of a GLOBAL record of LINKAGE of a program around this one
+java	, a record of the LINKAGE SECTION of a program around this one	ADDRESS OF a GLOBAL record of LINKAGE in a contained program
+java	, which is not among the given programs	ENTRY of a program which is not given
 java	the arguments, the command line	the command line and the environment
 java	the call convention 1024	native COBOL only
 java	the communication module	the communication module

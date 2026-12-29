@@ -1400,7 +1400,7 @@ impl<'a> Translator<'a> {
         let scale = self.quotient_scale(quotient)?;
         let mut sources = Vec::new();
         [a, b].into_iter().for_each(|e| expression(e, &mut sources));
-        let is_shared = quotient.item.is_some_and(|i| self.is_viewed(i)) && sources.iter().any(|s| self.can_overlap(s, quotient));
+        let is_shared = quotient.item.is_some_and(|i| self.is_viewed(i)) && sources.iter().any(|s| self.can_overlap(s, quotient) || self.world.can_overlap_by_pointer(self.id, s, quotient));
         let (a, b) = (dividend, divisor);
         let negative = a.can_be_negative || b.can_be_negative;
         let stored = self.ir.rules.remainder_of_stored_quotient;

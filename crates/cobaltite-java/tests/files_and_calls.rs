@@ -1217,7 +1217,7 @@ fn examples_of_the_guide_on_calls_in_java_hrlhlhpdf409_hrlhlhpdf804() {
         let mut rest = errors;
         message.split('…').all(|part| rest.find(part).map(|at| rest = &rest[at + part.len()..]).is_some())
     };
-    let [twice, invoked, contained, again, linage, given] = &told[..] else { panic!("{told:?}") };
+    let [twice, invoked, contained, again, linage, address, passing, set, given] = &told[..] else { panic!("{told:?}") };
     let errors = refused(text(code));
     assert!(is_told(&errors, contained), "{errors}");
     let both = text(code).replace("USING RETURN-CODE", "USING RETURN-CODE RETURN-CODE").replace("USING N.", "USING N O.").replace("DISPLAY RETURN-CODE", "DISPLAY O");
@@ -1239,6 +1239,20 @@ fn examples_of_the_guide_on_calls_in_java_hrlhlhpdf409_hrlhlhpdf804() {
                    IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nLINKAGE SECTION.\n01 A PIC X(2).\nPROCEDURE DIVISION USING A.\nMOVE X'0009' TO A GOBACK.\nEND PROGRAM S.\n";
     let errors = refused(counter.to_string());
     assert!(is_told(&errors, linage), "{errors}");
+    // A GLOBAL record of LINKAGE in a contained program, and the remedy.
+    let linkage = |outer: &str, inner: &str| {
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X PIC X(4) VALUE 'ABCD'.\n01 P USAGE POINTER GLOBAL.\nLINKAGE SECTION.\n01 L PIC X(4) GLOBAL.\n\
+                 PROCEDURE DIVISION.\nSET ADDRESS OF L TO ADDRESS OF X {outer} CALL 'S' DISPLAY L STOP RUN.\n\
+                 IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nPROCEDURE DIVISION.\n{inner} GOBACK.\nEND PROGRAM S.\nEND PROGRAM M.\n")
+    };
+    let passes_on = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nLINKAGE SECTION.\n01 A PIC X(4).\nPROCEDURE DIVISION USING A.\nCALL 'U' USING A GOBACK.\nEND PROGRAM T.\n\
+                     IDENTIFICATION DIVISION.\nPROGRAM-ID. U.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 Q USAGE POINTER.\nLINKAGE SECTION.\n01 B PIC X(4).\nPROCEDURE DIVISION USING B.\nSET Q TO ADDRESS OF B GOBACK.\nEND PROGRAM U.\n";
+    for (inner, message) in [("SET P TO ADDRESS OF L", address), ("CALL 'T' USING L", passing), ("SET ADDRESS OF L TO P", set)] {
+        let errors = refused(linkage("", inner) + if inner.starts_with("CALL") { passes_on } else { "" });
+        assert!(is_told(&errors, message), "{errors}");
+    }
+    let remedied = linkage("SET P TO ADDRESS OF L", "IF P = NULL DISPLAY 'null' ELSE DISPLAY 'set' END-IF");
+    check_groups_by("guide-java-calls-address", &[vec![remedied]], &[], Dialect::MicroFocus);
     let object = |main: &str, sub: &str| {
         format!("$SET OOCTRL(+P)\nIDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X OBJECT REFERENCE.\n01 Y OBJECT REFERENCE.\nPROCEDURE DIVISION.\n{main} STOP RUN.\nEND PROGRAM M.\n\
                  IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\n{sub} GOBACK.\nEND PROGRAM S.\n")

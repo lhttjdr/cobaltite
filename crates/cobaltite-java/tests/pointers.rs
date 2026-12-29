@@ -538,3 +538,38 @@ fn argument_without_storage_which_the_program_does_not_use() {
         }
     }
 }
+
+/// The address of a GLOBAL record of the LINKAGE SECTION is that in a pointer of its own program, which Java has no way to from a
+/// contained one: refused where ADDRESS OF names it or a part of it (HRLHLHPDFC03), and where it is given to a parameter whose address
+/// is used or set there, or in a program to which that one passes it on (HRLHLHPDF804). calls-484, calls-507.
+#[test]
+fn address_of_a_global_linkage_record_in_a_contained_program_hrlhlhpdfc03_hrlhlhpdf804() {
+    let source = |inner: &str, called: &str| {
+        format!(
+            "IDENTIFICATION DIVISION. PROGRAM-ID. GLADR. DATA DIVISION. WORKING-STORAGE SECTION. 01 R PIC X(4) VALUE 'ABCD'.
+LINKAGE SECTION. 01 L GLOBAL. 05 L1 PIC X. 05 L2 PIC X(3).
+PROCEDURE DIVISION. SET ADDRESS OF L TO ADDRESS OF R CALL 'S' DISPLAY R STOP RUN.
+IDENTIFICATION DIVISION. PROGRAM-ID. S. DATA DIVISION. WORKING-STORAGE SECTION. 01 Z1 PIC X. 01 Z2 PIC X. 01 Z3 PIC X. 01 Z4 PIC X. 01 Q USAGE POINTER.
+PROCEDURE DIVISION. {inner} GOBACK.
+END PROGRAM S. END PROGRAM GLADR.
+IDENTIFICATION DIVISION. PROGRAM-ID. T. DATA DIVISION. WORKING-STORAGE SECTION. 01 Q USAGE POINTER. LINKAGE SECTION. 01 A. 05 A1 PIC X(4).
+PROCEDURE DIVISION USING A. {called} GOBACK.
+END PROGRAM T.
+IDENTIFICATION DIVISION. PROGRAM-ID. U. DATA DIVISION. WORKING-STORAGE SECTION. 01 Q USAGE POINTER. LINKAGE SECTION. 01 B PIC X(4).
+PROCEDURE DIVISION USING B. SET Q TO ADDRESS OF B GOBACK.
+END PROGRAM U.
+"
+        )
+    };
+    let whole = "the address of L, a record of the LINKAGE SECTION of a program around this one";
+    for (inner, called, words) in [
+        ("SET Q TO ADDRESS OF L", "DISPLAY A", whole),
+        ("SET Q TO ADDRESS OF L2", "DISPLAY A", "the address of L2, a record of the LINKAGE SECTION of a program around this one"),
+        ("CALL 'T' USING L", "SET ADDRESS OF A TO NULL", whole),
+        ("CALL 'T' USING L", "CALL 'U' USING A", "passing L to a parameter whose address is used, as it is a record of the LINKAGE SECTION of a program around this one"),
+    ] {
+        let errors = translated_together(&[source(inner, called)], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(&format!("not supported in Java: {words}"))), "{inner} {called}: {errors:?}");
+    }
+    check_groups_by("ptr-global-passed", &[vec![source("CALL 'T' USING L DISPLAY L2", "MOVE 'WXYZ' TO A")]], &[], Dialect::MicroFocus);
+}

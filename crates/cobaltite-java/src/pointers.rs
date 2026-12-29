@@ -24,8 +24,14 @@ impl<'a> Translator<'a> {
         self.ir.based.iter().map(|b| b.record).filter(|&r| !self.is_section_parameter(r)).collect()
     }
 
+    /// Whether a record is where a pointer of a program around this one says, which has the area for it.
+    fn is_based_outside(&self, record: ItemId) -> bool {
+        let mut around = std::iter::successors(self.world.parents[self.id], |&i| self.world.parents[i]);
+        around.any(|i| self.world.all[i].1.based.iter().any(|b| b.record == record))
+    }
+
     pub(crate) fn is_section_parameter(&self, record: ItemId) -> bool {
-        self.program.locals.iter().any(|l| l.item == record && matches!(l.role, LocalRole::Parameter { .. }))
+        is_parameter_of_section(self.program, record)
     }
 
     /// Refuses the address of a parameter which Java has as a copy of the argument, or shares
@@ -95,6 +101,9 @@ impl<'a> Translator<'a> {
             return Ok((format!("Cobol.pieceFirst({area})"), format!("Cobol.pieceSize({area})")));
         }
         let name = self.program.items[item].name.clone().unwrap_or_default();
+        if self.is_based_outside(record) {
+            return self.no(format!("passing {name} to a parameter whose address is used, as it is a record of the LINKAGE SECTION of a program around this one"));
+        }
         let first = self.fields.areas.with(record).map(|a| a.first).filter(|_| !self.based_records().contains(&record) && !self.is_parameter(record));
         let Some((first, (before, size))) = first.and_then(|f| Some((f, self.piece_of(f)?))) else {
             return self.no(format!("passing {name} to a parameter whose address is used, as it is not known which storage it is in"));
@@ -196,6 +205,10 @@ impl<'a> Translator<'a> {
             Address::Of(p) => {
                 let Some(item) = p.item else { return self.no(format!("the address of {}", p.name)) };
                 let record = self.record_of(item);
+                // It would get an address of its own, not that in the pointer.
+                if self.is_based_outside(record) {
+                    return self.no(format!("the address of {}, a record of the LINKAGE SECTION of a program around this one", p.name));
+                }
                 let view = self.area_of(item, p)?;
                 let name = crate::encoded::quoted_text(&p.name);
                 if self.based_records().contains(&record) {
@@ -375,7 +388,8 @@ impl<'a> Translator<'a> {
         let is_number = crate::data::number_of_item(self.program, item).is_some() || crate::places::number_of(p).is_some();
         // An SQLCA, or a copy of it, can have characters which are not known outside of the part (`unknown.rs`).
         let is_sqlca = || self.is_viewed(item) && self.can_carry(p) && self.program.items[item].layout.is_some() && self.world.has_sqlca(self.id, p);
-        if is_number || !(self.based_records().contains(&self.record_of(item)) || is_sqlca()) {
+        let record = self.record_of(item);
+        if is_number || !(self.based_records().contains(&record) || self.is_based_outside(record) || is_sqlca()) {
             return Ok(None);
         }
         self.area_of(item, p).map(Some)
@@ -434,16 +448,29 @@ fn addresses_in(c: &cobaltite_ir::Condition, add: &mut dyn FnMut(&Address)) {
     }
 }
 
-/// The records of which a program takes the address. BY REFERENCE of a parameterized section is a
-/// SET ADDRESS OF in the IR, but a copy in Java (see `sections.rs`).
+/// Whether a record is a parameter of a parameterized section.
+pub(crate) fn is_parameter_of_section(program: &crate::nest::Program, record: ItemId) -> bool {
+    program.locals.iter().any(|l| l.item == record && matches!(l.role, LocalRole::Parameter { .. }))
+}
+
+/// The records of which a program takes the address.
 fn addressed_records(program: &crate::nest::Program, ir: &cobaltite_ir::Program) -> Vec<ItemId> {
-    let is_parameter = |r: ItemId| program.locals.iter().any(|l| l.item == r && matches!(l.role, LocalRole::Parameter { .. }));
+    let root = |item: ItemId| std::iter::successors(Some(item), |&i| program.items[i].parent).last().expect("at least itself");
+    let mut out: Vec<ItemId> = addressed_places(program, ir).into_iter().filter_map(|p| p.item).map(root).collect();
+    out.sort_unstable();
+    out.dedup();
+    out
+}
+
+/// The places of which a program takes the address. BY REFERENCE of a parameterized section is a
+/// SET ADDRESS OF in the IR, but a copy in Java (see `sections.rs`).
+pub(crate) fn addressed_places(program: &crate::nest::Program, ir: &cobaltite_ir::Program) -> Vec<Place> {
     let of_parameter =
-        |t: &Place| t.item.is_none() && ir.based.iter().any(|b| b.pointer.area == t.area && b.pointer.address == t.address && is_parameter(b.record));
-    let mut items = Vec::new();
+        |t: &Place| t.item.is_none() && ir.based.iter().any(|b| b.pointer.area == t.area && b.pointer.address == t.address && is_parameter_of_section(program, b.record));
+    let mut places = Vec::new();
     let mut add = |a: &Address| {
         if let Address::Of(p) = a {
-            items.extend(p.item);
+            places.push(p.clone());
         }
     };
     for b in &ir.blocks {
@@ -464,16 +491,7 @@ fn addressed_records(program: &crate::nest::Program, ir: &cobaltite_ir::Program)
             }
         }
     }
-    let root = |mut item: ItemId| {
-        while let Some(p) = program.items[item].parent {
-            item = p;
-        }
-        item
-    };
-    let mut out: Vec<ItemId> = items.into_iter().map(root).collect();
-    out.sort_unstable();
-    out.dedup();
-    out
+    places
 }
 
 /// The records of its own WORKING-STORAGE and LOCAL-STORAGE of which a program takes the
