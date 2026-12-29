@@ -583,6 +583,12 @@ Fujitsu 和 Hitachi 没有这样的规则。
   - `"none"`：拒绝这样的下标（IBM、RM/COBOL、Fujitsu、Hitachi）。
 - `types.sort-table-by-indexes = true`：对另一个表里的表执行不带下标的 `SORT` 时，由外面每个表的第一个索引决定排序哪一次出现（Micro Focus，HRLHLHPDFC04）。否则必须写出下标。
 - `types.sort-places = "restricted"`：在声明部分以及 `SORT` 或 `MERGE` 的过程中拒绝文件的 `SORT` 和 `MERGE`，也拒绝在一个 `MERGE` 中把同一文件写两次（Micro Focus，HRLHLHPDFC04 和 HRLHLHPDFA01；Enterprise COBOL 6.4 Language Reference，第 396 和 453 页；RM/COBOL，LRM 第 410 页；X3.23-1985，XI-16）。`"any"`：不拒绝（其他方言）。
+- `types.unbounded-receiver`：带 `OCCURS UNBOUNDED` 的组项作为接收项、且其出现次数在组项之内时有多长。
+  - `"actual-length"`：按该次数（Enterprise COBOL 6.5 Language Reference，第 210 页）。
+  - `"not-told"`：此时接收项取最大长度，而这样的组项没有最大长度（Micro Focus，HRLHLHPDF40F；其他方言）。除非接受 `URR069` 这一点，否则以它拒绝。
+  - `"beyond-storage"`：拒绝，因为 cobc 3.2 会写到存储区之后（GnuCOBOL，实测）。
+- `types.occurs-unbounded`：是否有 `OCCURS UNBOUNDED`（Micro Focus 3.0 及以后，HRLHLHPDF40F；Enterprise COBOL 6.5 Language Reference，第 209 页；cobc 3.2 实测）。`types.unbounded-byte-length`：`FUNCTION BYTE-LENGTH` 是否像 `LENGTH` 一样接受带它的组项（第 547 页）。
+- `types.length-of-element-alone`：对表元素使用 `LENGTH OF` 是否不需要下标，且结果是一次出现的长度（Enterprise COBOL 6.5 Language Reference，第 23 页）。
 - `types.composite-subscripts = true`：一个数据项的各下标合在一起检查，即所指位置必须在表内（Micro Focus，HRCDRHCDIR1H）。`false`：每个下标都必须在 1 到其出现次数之间（其他方言）。
 - `types.initialize-phrases = true`：`INITIALIZE` 接受 `WITH FILLER`、`TO VALUE` 和 `TO DEFAULT`（Micro Focus，HRLHLHPDF90B）。`false`：带有它们时拒绝（其他方言）。
 - `types.sort-by-ebcdic-alphabet = true`：`SORT` 和 `MERGE` 的 `COLLATING SEQUENCE` 接受 `IS EBCDIC` 的字母表（Micro Focus，HRLHLHPDF205）。`false`：拒绝（其他方言）。

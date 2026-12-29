@@ -459,12 +459,10 @@ fn what_parse_and_generate_refuse_ro5pkrtyxxpyrfrc_2cbqw_c5huvfm3_redtprn24lllig
     // "Data-name-1 … must not follow an item that contains an OCCURS DEPENDING ON clause" (HRLHLHPDF40F, general rule 3).
     let after = "01 M PIC 9 VALUE 1.\n01 G.\n   05 T PIC X OCCURS 1 TO 3 DEPENDING ON M.\n   05 N PIC 9.\n   05 U PIC X OCCURS 1 TO 3 DEPENDING ON N.\n01 D PIC X(99).";
     refused(after, "JSON GENERATE D FROM G", "N cannot have a number of occurrences, as it is after an OCCURS DEPENDING ON itself");
-    // The length of a group is known before the run (rO5PKRtYxXpyRfrc_2cbqw, syntax rule 15, for JSON PARSE).
-    for statement in ["JSON PARSE D INTO G", "JSON GENERATE D FROM G"] {
-        let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 D PIC X(99).\nLINKAGE SECTION.\n01 N PIC 9.\n01 G.\n   05 T PIC X OCCURS 1 TO UNBOUNDED DEPENDING ON N.\nPROCEDURE DIVISION USING N G.\n{statement}\nGOBACK.\n");
-        let errors = lowered_as(&source, SourceFormat::FREE).map(|_| ()).unwrap_err();
-        assert!(errors.iter().any(|e| e.contains("the length of G is not known")), "{errors:?}");
-    }
+    // OCCURS UNBOUNDED cannot be in JSON PARSE (rO5PKRtYxXpyRfrc_2cbqw, syntax rule 15; GUID-B0078DBA). GENERATE is in table_cases.
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 D PIC X(99).\nLINKAGE SECTION.\n01 N PIC 9.\n01 G.\n   05 T PIC X OCCURS 1 TO UNBOUNDED DEPENDING ON N.\nPROCEDURE DIVISION USING N G.\nJSON PARSE D INTO G\nGOBACK.\n";
+    let errors = lowered_as(source, SourceFormat::FREE).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("G cannot be in JSON PARSE, as it has OCCURS UNBOUNDED")), "{errors:?}");
     // The record of a file has all occurrences too, whatever their number is (HRLHLHPDF40F), and so its characters are all of them
     // (HRLHLHPDF40I): 5 bytes are written with N = 2.
     let path = std::env::temp_dir().join(format!("cobaltite-json-record-{}.dat", std::process::id()));

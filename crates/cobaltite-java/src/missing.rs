@@ -131,7 +131,7 @@ fn unchecked(world: &World, id: usize) -> HashSet<usize> {
 
 /// Whether an operation gets to all its places, or ends the run. A computation which can fail need not: with ON SIZE ERROR, or where a
 /// division by zero leaves the result as it is, the rest of it is not done.
-fn is_always_used(o: &Operation) -> bool {
+pub(crate) fn is_always_used(o: &Operation) -> bool {
     match o {
         Operation::Move { .. }
         | Operation::Display { .. }

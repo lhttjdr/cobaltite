@@ -54,6 +54,7 @@ URR056	unspecified	none (IBM)	accepted (evidence open)	crates/cobaltite-rules/ru
 URR057	unspecified	none (RM)	accepted (evidence open)	crates/cobaltite-rules/rules/RM-run.toml:209	run.performs-left
 URR059	unknown	none (MF)	registered: refused by default; unguaranteed: as-receiver	crates/cobaltite-ir/src/operands.rs	not supported: INITIALIZE of {name}, which has an OCCURS DEPENDING ON, with ODOSLIDE (HRLHLHPDF90B, lrpdf9)
 URR060	undefined	none	registered: refused by default; unguaranteed: as-it-is	crates/cobaltite-runtime/src/number.rs	the number of occurrences in {name} is {n}, and has to be from {least} to {max}
+URR069	unknown	none (MF)	registered: refused by default; unguaranteed: actual-length	crates/cobaltite-ir/src/operands.rs	not supported: changing {name}, which has OCCURS UNBOUNDED and the number of its occurrences in it (HRLHLHPDF40F)
 UCB001	unknown	none	refused	crates/cobaltite-cobol/src/copybooks.rs:506	not supported: {} and {} are both candidates, as the manuals do not tell whether Micro Focus tries the next extension of COPYEXT or the next folder first (HRCDRHCDIR27...
 UCB002	unknown	none	refused	crates/cobaltite-cobol/src/copybooks.rs:770	not supported: with COPYSEARCH'RM' it is not in the current folder {}, only {} is, and the page does not tell whether 'RM' looks in the copybook paths, as 'RM-EXPANDED...
 UCI001	unknown	none	refused	crates/cobaltite-description/src/cics/bms.rs:192	the character X'{bytes}' is in columns 71 and 72, so it is not known whether column 72 continues the line
@@ -294,7 +295,7 @@ UNC012	unknown	none	refused	crates/cobaltite-ir/src/strings.rs:823	not supported
 UFI003	undefined	none	refused	crates/cobaltite-ir/src/undefined.rs:101	not supported: READ {name} gave a record shorter than its record area, whose rest is undefined ('READ statement notes' in the Language Reference of 6.4), and {name} is...
 UFI004	undefined	none	refused	crates/cobaltite-ir/src/undefined.rs:483	not supported: {} is passed BY REFERENCE, and a program of the run takes the address of a LINKAGE item: a program called could keep the address of the record ('ADDRESS...
 UOO013	unknown	none	refused	crates/cobaltite-java/src/objects.rs:505	not supported: 'doesNotUnderstand' of {class} with parameters or RETURNING, as the manual does not tell what it gets
-UDT021	unknown	none	refused	crates/cobaltite-java/src/pointers.rs:99	passing {name} to a parameter whose address is used, as it is not known which storage it is in
+UDT021	unknown	none	refused	crates/cobaltite-java/src/pointers.rs:104	passing {name} to a parameter whose address is used, as it is not known which storage it is in
 UAR008	undefined	none	retired (T0361): a limit of the Java translation, not a point	crates/cobaltite-java/src/statements.rs:833	a size error without ON SIZE ERROR, whose value is undefined, with hexadecimal floating point
 UDT022	unknown	none	refused	crates/cobaltite-java/src/statements.rs:637	INITIALIZE with an item after BY of {}, which is in a table, where the occurrence is not known
 UDT023	undefined	none	refused	crates/cobaltite-java/src/statements.rs:2009	PERFORM VARYING with an item which a shorter record can leave undefined

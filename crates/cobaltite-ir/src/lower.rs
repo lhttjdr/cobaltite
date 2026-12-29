@@ -1529,6 +1529,11 @@ impl<'a> Lowerer<'a> {
                     x.certainty == Certainty::Unsure && matches!(x.id, sem::ids::LAYOUT_ALIGNMENT | sem::ids::LAYOUT_LENGTH) && x.text.starts_with("not supported: ") && is_in_record()
                 });
                 let dynamic = self.dynamic_length_refused(i);
+                // Why a table with OCCURS UNBOUNDED in this record cannot be.
+                let unbounded = p.issues.iter().find(|x| {
+                    let is_it = |n: usize| Rc::ptr_eq(&p.items[n].node, &x.node) && p.items[n].occurs.is_some_and(|o| o.unbounded) && p.record_of(n) == i;
+                    x.id == sem::ids::LAYOUT_OCCURRENCES && (0..p.items.len()).any(is_it)
+                });
                 // [MF] Why it is not known where a bit data item in it is, or how long a bit group is.
                 let bits = self.bits_in(i).and_then(|_| {
                     let is_in_record = |x: &sem::Issue| (0..p.items.len()).any(|n| Rc::ptr_eq(&p.items[n].node, &x.node) && p.record_of(n) == i);
@@ -1537,6 +1542,7 @@ impl<'a> Lowerer<'a> {
                 let text = match (string.map(|p| upper(&p)), why) {
                     // PIC U DYNAMIC LENGTH as well: its length is that of DYNAMIC LENGTH, whatever its class.
                     _ if dynamic.is_some() => dynamic.expect("it is some"),
+                    _ if unbounded.is_some() => unbounded.expect("it is some").text.clone(),
                     _ if self.managed_array_refused(i).is_some() => self.managed_array_refused(i).expect("it is some"),
                     (Some(p), _) if p.starts_with('U') => format!("not supported: {name}, which has USAGE UTF-8: {}", self.utf8_refused()),
                     (_, Some(why)) => format!("the length of {name} is not known: {}", why.text),
@@ -1548,6 +1554,11 @@ impl<'a> Lowerer<'a> {
                 self.fail(Error { position: position(&item.node), text });
                 continue;
             };
+            if self.returning == Some(i) && p.is_unbounded(i) {
+                let text = format!("{name}, which has OCCURS UNBOUNDED, cannot be after RETURNING in the header (HRLHLHPDF40F; Enterprise COBOL 6.5 Language Reference, p. 209)");
+                self.fail(Error { position: position(&item.node), text });
+                continue;
+            }
             if place.1 as u64 + layout.total() > MAX_MEMORY {
                 self.fail(Error { position: position(&item.node), text: "there is too much data".into() });
                 return;
@@ -1592,8 +1603,8 @@ impl<'a> Lowerer<'a> {
         }
         for i in 0..p.indexes.len() {
             // With OLDINDEX of Micro Focus an index reaches 65535, and longer tables are not to have
-            // one (HRCDRHCDIR4P).
-            let most = p.items[p.indexes[i].item].occurs.as_ref().and_then(|o| o.max);
+            // one (HRCDRHCDIR4P). One with OCCURS UNBOUNDED has as many as fit into the greatest storage.
+            let most = p.most_occurrences(p.indexes[i].item);
             if self.index_size() == 2 && most.is_some_and(|n| n > 65535) {
                 let text = format!("not supported: the index {} of a table of more than 65535, with OLDINDEX", p.indexes[i].name.to_uppercase());
                 self.fail(Error { position: position(&p.indexes[i].name_node), text });
@@ -2366,6 +2377,10 @@ impl<'a> Lowerer<'a> {
             // [MF] "If the NOODOSLIDE Compiler directive is set, all group items containing the table are considered as always
             // having the maximum number of occurrences, irrespective of the value of data-name-1 and therefore the position of
             // the data items following the table is not changed" (HRLHLHPDF40F). Occurrences of a table around it follow too.
+            // With OCCURS UNBOUNDED there is no such number.
+            Some(AfterTable::Stays) if self.is_unbounded_up_to(id) => {
+                return no("something follows a table with OCCURS UNBOUNDED, which has no maximum number of occurrences for NOODOSLIDE to place it by (HRLHLHPDF40F)");
+            }
             Some(AfterTable::Stays) => return Ok((None, None)),
             // See the rule.
             Some(AfterTable::MovesAsGnuCobol) if !is_even || is_nested(&size) || is_nested(&before) => return no(within),
@@ -2381,6 +2396,24 @@ impl<'a> Lowerer<'a> {
             return no("there are both SYNCHRONIZED and something after an OCCURS DEPENDING ON in the record");
         }
         Ok((None, Some(Slides { before, strides, size })))
+    }
+
+    /// Whether a table with OCCURS UNBOUNDED is in an item, or before it in its record.
+    fn is_unbounded_up_to(&self, id: ItemId) -> bool {
+        let items = &self.program.items;
+        let Some(end) = items[id].layout.map(|l| l.offset + l.size) else { return false };
+        let around: Vec<ItemId> = std::iter::successors(Some(id), |&i| items[i].parent).collect();
+        (0..items.len()).any(|t| {
+            items[t].occurs.is_some_and(|o| o.unbounded)
+                && !around.contains(&t)
+                && self.program.record_of(t) == self.program.record_of(id)
+                && items[t].layout.is_some_and(|l| l.offset < end)
+        })
+    }
+
+    /// Whether `place` is all of a group with a table with OCCURS UNBOUNDED in it. A part of it by reference modification is not.
+    pub(crate) fn is_unbounded_group(&self, place: &Place) -> bool {
+        place.part.is_none() && place.item.is_some_and(|i| self.owner(place).program.is_unbounded_group(i))
     }
 
     /// Whether something is behind an item in its record: another item, or an occurrence of a table which it is in.

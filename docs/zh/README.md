@@ -44,6 +44,7 @@
 - [未使用的值](using/unused-values.md)：`check` 和 `lint` 对它们的提示为什么与旧版不同。
 - [对含 `OCCURS DEPENDING ON` 的组项执行 `INITIALIZE`](using/initialize-depending.md)：哪些方言拒绝它、其他方言设置多少次出现，以及应写什么或设置什么。
 - [程序在带 `OCCURS DEPENDING ON` 的表处停止](using/occurs-count.md)：每种方言允许哪些出现次数、含该表的组项有多长，以及应写什么或设置什么。
+- [没有最大次数的表，`OCCURS UNBOUNDED`](using/occurs-unbounded.md)：哪些方言有它、怎样给它存储区，以及被拒绝时应写什么。
 - [程序在对文件的 `SORT` 或 `MERGE` 处停止](using/sort-files.md)：它们不能写在哪里、`USING` 或 `GIVING` 的文件出错时会怎样，以及应写什么。
 - [Micro Focus：下标超出表的范围](using/table-bounds.md)：`BOUND`、`NOBOUND` 和 `BOUNDOPT` 的作用，以及哪些程序现在会继续执行。
 - [翻译成 Java 的程序中的 `GO TO`](using/java-go-to.md)：为什么翻译后的程序会在旧版 Java 代码结束的地方继续执行。

@@ -208,6 +208,13 @@ impl Lowerer<'_> {
             let page = if rules.dialect_for_texts().0 == "MF" { " (Micro Focus from level 18, GUID-B1074B5A)" } else { "" };
             return error(node, format!("not supported: FUNCTION {name}, a function of UTF-8 text{page}, which is not executed yet"));
         }
+        // "except as an argument to the LENGTH intrinsic function" (HRLHLHPDF40F); IBM has them for BYTE-LENGTH too (p. 547 of the
+        // Language Reference of Enterprise COBOL 6.5).
+        if name != "LENGTH" && !(name == "BYTE-LENGTH" && self.program.settings.rules.byte_length_takes_unbounded == Some(true)) {
+            if let Some(a) = arguments.iter().find(|a| self.any_place(a).is_ok_and(|p| self.is_unbounded_group(&p))) {
+                return error(a, format!("{} cannot be an argument of FUNCTION {name}, as it has OCCURS UNBOUNDED (HRLHLHPDF40F; Enterprise COBOL 6.5 Language Reference, p. 209)", upper(a)));
+            }
+        }
         // [MF] The functions of boolean items, see `booleans.rs`.
         match name.as_str() {
             "BOOLEAN-OF-INTEGER" if self.program.settings.rules.has_micro_focus_bits() => return self.boolean_of_integer(node, &arguments),
@@ -888,8 +895,12 @@ impl Lowerer<'_> {
     /// "MOVE LENGTH OF my-table(1)" MOVE 12, says the chapter on the extensions of
     /// ACUCOBOL-GT (GUID-E09B1605, "LENGTH OF 式"). The subscripts left out are
     /// taken as 1, as the size does not depend on them. None if it is not that.
+    ///
+    /// For IBM the length is that of one occurrence, also of the table: "When referring to a table element, the element
+    /// name need not be subscripted" (LENGTH OF special register, Enterprise COBOL 6.5 Language Reference).
     fn acu_length(&self, item: &Rc<Tree>) -> Result<Option<Operand>> {
-        if !self.program.settings.acu {
+        let is_element_alone = self.program.settings.rules.length_of_element_alone == Some(true);
+        if !self.program.settings.acu && !is_element_alone {
             return Ok(None);
         }
         let name = self.name(item)?;
@@ -899,11 +910,11 @@ impl Lowerer<'_> {
         let Some(Target { program, definition: Definition::Item(id) }) = self.resolved(&name.node)? else { return Ok(None) };
         let Some((up, owner)) = self.around(program) else { return Ok(None) };
         let tables = owner.tables(id)?.len();
-        if name.subscripts.len() >= tables {
+        if name.subscripts.len() >= tables || is_element_alone && !name.subscripts.is_empty() {
             return Ok(None);
         }
         let mut subscripts = self.subscripts(&name.subscripts)?;
-        let is_table = owner.program.items[id].occurs.is_some();
+        let is_table = owner.program.items[id].occurs.is_some() && !is_element_alone;
         let needs = if is_table { tables - 1 } else { tables };
         while subscripts.len() < needs {
             subscripts.push(Expression::Number(Decimal::new(1, 0)));

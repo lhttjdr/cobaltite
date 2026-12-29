@@ -3772,6 +3772,36 @@ fn ids_of_passes_are_unique_hrlhlhdpf602() {
     }
 }
 
+/// OCCURS UNBOUNDED has no greatest number (HRLHLHPDF40F): the graph and `layout` tell so, and no length nor place counted from
+/// one: `unbounded` on the table, on a group with it and on an item after it.
+#[test]
+fn occurs_unbounded_has_no_greatest_length_hrlhlhpdf40f() {
+    use serde_json::json;
+    let program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L.\n    05 N PIC 9(3).\n    05 E PIC X(4) OCCURS 1 TO UNBOUNDED DEPENDING ON N.\n    05 Z PIC X.\n\
+                   PROCEDURE DIVISION USING L.\n    DISPLAY E(1).\n    GOBACK.\n";
+    let root = std::env::temp_dir().join(format!("cobaltite-graph-unbounded-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(&root).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"t\"\nsources = [\".\"]\n\n[source]\nformat = \"free\"\ndialect = \"ibm\"\n").unwrap();
+    std::fs::write(root.join("t.cbl"), program).unwrap();
+    let out = root.join("out");
+    analyze(&root, &out);
+    let graph: Vec<serde_json::Value> = read_text(&out.join("graph.ndjson")).lines().map(|l| serde_json::from_str(l).unwrap()).collect();
+    let told = |id: &str| {
+        let item = graph.iter().find(|v| v["type"] == "node" && v["id"] == id).unwrap_or_else(|| panic!("{id}"));
+        ["offset", "length", "occurs", "unbounded", "unknown"].map(|key| item["properties"].get(key).cloned())
+    };
+    assert_eq!(told("data:T/L"), [Some(json!(0)), None, None, Some(json!(true)), None]);
+    assert_eq!(told("data:T/L.N"), [Some(json!(0)), Some(json!(3)), None, None, None]);
+    assert_eq!(told("data:T/L.E"), [Some(json!(3)), Some(json!(4)), None, Some(json!(true)), None]);
+    assert_eq!(told("data:T/L.Z"), [None, Some(json!(1)), None, Some(json!(true)), None]);
+    let shown = cobaltite().args(["layout", "--format", "FREE", "--dialect", "IBM"]).arg(root.join("t.cbl")).output().unwrap();
+    let shown = String::from_utf8(shown.stdout).unwrap();
+    let columns: Vec<Vec<&str>> = shown.lines().skip(2).map(|l| vec![l[..8].trim(), l[8..16].trim(), l[16..24].trim()]).collect();
+    assert_eq!(columns, [["0", "*", ""], ["0", "3", ""], ["3", "4", "*"], ["*", "1", ""]], "{shown}");
+    let _ = std::fs::remove_dir_all(&root);
+}
+
 /// [MF] The id of a value type has the name of its VALUETYPE-ID (GUID-C5989ABA of Enterprise Developer 11.0), so that two of a file
 /// are two programs.
 #[test]

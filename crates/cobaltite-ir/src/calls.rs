@@ -795,6 +795,10 @@ impl Lowerer<'_> {
                 return Ok(Returning::Item(object));
             }
         }
+        // Before what a receiver has to be: no accepted point (URR069) gives it a maximum length.
+        if let Some(p) = self.any_place(&name).ok().filter(|p| self.is_unbounded_group(p)) {
+            return error(&name, format!("not supported: {} after RETURNING, as it has OCCURS UNBOUNDED and so no maximum length (HRLHLHPDF620S007)", p.name));
+        }
         let to = self.target(&name)?;
         if to.part.is_some() {
             self.check_part_returned(&to, &name)?;
@@ -955,6 +959,9 @@ impl Lowerer<'_> {
             return self.value_argument(node, size, s);
         }
         let is_length = self.length_of(node).is_some();
+        if by == By::Content && !is_length && self.any_place(node).is_ok_and(|p| self.is_unbounded_group(&p)) {
+            return error(node, format!("{} cannot be passed BY CONTENT, as it has OCCURS UNBOUNDED (HRLHLHPDF40F; Enterprise COBOL 6.5 Language Reference, p. 209)", upper(node)));
+        }
         // COBOL2002 passes a constant BY CONTENT as if BY REFERENCE: an alphanumeric one as an
         // item of its length, a numeric one and ZERO as a binary item of 4 bytes, a floating-point
         // one as COMP-2 (言語 拡張仕様編 of 04-70, 25.4.5, general rule 3). Which constants it

@@ -167,7 +167,7 @@ fn items(g: &mut Graph, places: &Places, p: &Program, prog: &str, ids: &[String]
         if let Some(r) = item.redefines {
             props.insert("redefines".into(), json!(ids[r]));
         }
-        layout(&mut props, item, sizes);
+        layout(&mut props, item, sizes, (p.is_after_unbounded(i), p.is_unbounded_group(i)));
         for reason in unknown(i) {
             let all = props.entry("unknown").or_insert_with(|| json!([]));
             all.as_array_mut().expect("a list").push(json!(reason));
@@ -207,14 +207,23 @@ fn items(g: &mut Graph, places: &Places, p: &Program, prog: &str, ids: &[String]
 /// told, its `?`, `unknown` has `layout`. Where the storage rules of the version are not known (`sizes`
 /// false, T0436), as `layout` refuses such a version, none of this is told: `unknown` has `storage-rules`, and
 /// the program has the reason as `storage_unknown`.
-fn layout(props: &mut serde_json::Map<String, serde_json::Value>, item: &cobaltite_semantics::DataItem, sizes: bool) {
+fn layout(props: &mut serde_json::Map<String, serde_json::Value>, item: &cobaltite_semantics::DataItem, sizes: bool, (is_after_unbounded, is_unbounded_group): (bool, bool)) {
     match item.layout {
         _ if !sizes => {
             props.insert("unknown".into(), json!(["storage-rules"]));
         }
         Some(l) => {
-            props.insert("offset".into(), json!(l.offset));
-            props.insert("length".into(), json!(l.size));
+            // Neither has a greatest number: it is not unknown, but there is none.
+            if is_after_unbounded || is_unbounded_group || item.occurs.is_some_and(|o| o.unbounded) {
+                props.insert("unbounded".into(), json!(true));
+            }
+            if !is_after_unbounded {
+                props.insert("offset".into(), json!(l.offset));
+            }
+            // A group with OCCURS UNBOUNDED in it has no greatest length.
+            if !is_unbounded_group {
+                props.insert("length".into(), json!(l.size));
+            }
             if l.moves {
                 props.insert("offset_varies".into(), json!(true));
             }

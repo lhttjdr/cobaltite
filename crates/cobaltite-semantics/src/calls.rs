@@ -570,8 +570,7 @@ fn commarea(model: &Model, targets: &HashMap<*const Tree, Target>, area: &Rc<Tre
     if let Some((name, owner, i)) = item_in(model, targets, area) {
         // It can be a part of it.
         if !a.text.contains('(') {
-            let layout = owner.items[i].layout;
-            a.size = layout.map(|l| l.total());
+            a.size = owner.greatest_length(i);
             a.room = room(owner, i);
             a.number = number(&owner.items[i]);
         }
@@ -881,7 +880,7 @@ fn arguments(model: &Model, targets: &HashMap<*const Tree, Target>, using: &Rc<T
                         let owner = &model.programs[program];
                         let is_element = first_below(&identifier, "subscript").is_some();
                         let layout = owner.items[i].layout;
-                        a.size = layout.map(|l| if is_element { l.size } else { l.total() });
+                        a.size = if is_element { layout.map(|l| l.size) } else { owner.greatest_length(i) };
                         a.room = match passing {
                             Passing::Reference => room(owner, i),
                             _ => a.size,
@@ -971,7 +970,7 @@ fn end_of_record(p: &Program, item: ItemId) -> Option<u64> {
         Some(f) => p.files[f].records.clone(),
         None => (0..p.items.len()).filter(|&i| p.items[i].parent.is_none() && first(i) == first(record)).collect(),
     };
-    all.into_iter().map(|i| p.items[i].layout.map(|l| l.total())).collect::<Option<Vec<_>>>()?.into_iter().max()
+    all.into_iter().map(|i| p.greatest_length(i)).collect::<Option<Vec<_>>>()?.into_iter().max()
 }
 
 /// Whether the storage of an item is as long as its record says. For what is

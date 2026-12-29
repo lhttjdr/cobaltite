@@ -325,4 +325,77 @@ impl Translator<'_> {
         }
         Ok(())
     }
+
+    /// The checks that the places in records with OCCURS UNBOUNDED are in the storage of the argument or of the pointer
+    /// (`Cobol.reachUnbounded`), each as something which is true.
+    fn unbounded_places(&mut self, places: &[&Place]) -> Result<Vec<String>> {
+        let mut out: Vec<String> = Vec::new();
+        for p in places {
+            let Some(item) = p.item else { continue };
+            let record = self.record_of(item);
+            // The whole group without a count is only what is passed on, or its address: all the storage there is.
+            if !self.program.is_unbounded_group(record) || p.cut.is_none() && p.part.is_none() && self.program.is_unbounded_group(item) {
+                continue;
+            }
+            if p.slides.is_some() {
+                return self.no(format!("{}, which is after a table with OCCURS UNBOUNDED or has two of them", p.name));
+            }
+            let (from, length, area) = match (&p.cut, &p.part) {
+                (Some(cut), part) => {
+                    let (from, length) = match part {
+                        Some(part) => {
+                            let (from, length, _) = self.part_with_cut(p, part, cut)?;
+                            (from, length)
+                        }
+                        None => ("1".to_string(), self.length_after(0, p, cut)?),
+                    };
+                    (from, length, self.area_of(item, &Place { cut: None, part: None, ..(*p).clone() })?)
+                }
+                (None, _) => (String::new(), String::new(), self.area_of(item, p)?),
+            };
+            let record = self.area_name(record)?;
+            let name = quoted_text(&p.name);
+            let check = match from.is_empty() {
+                true => format!("Cobol.reachUnbounded({area}, {record}, {name})"),
+                false => format!("Cobol.reachUnbounded({area}, {from}, {length}, {record}, {name})"),
+            };
+            if !out.contains(&check) {
+                out.push(check);
+            }
+        }
+        Ok(out)
+    }
+
+    /// Before a statement: what it always uses of records with OCCURS UNBOUNDED. A place to which control need not get is found by
+    /// `Cobol.Area` where it is used, without its name.
+    pub(crate) fn unbounded_before(&mut self, s: &Rc<Tree>) -> Result<()> {
+        if !(0..self.program.items.len()).any(|i| self.program.items[i].parent.is_none() && self.program.is_unbounded_group(i)) {
+            return Ok(());
+        }
+        let mut places: Vec<&Place> = Vec::new();
+        for o in self.operations(s).into_iter().filter(|o| crate::missing::is_always_used(o)) {
+            crate::data::operation_places(o, &mut places);
+        }
+        for e in self.ends.get(&crate::key(&crate::syntax::position(s))).cloned().unwrap_or_default() {
+            if !matches!(e, cobaltite_ir::End::Branch { .. }) {
+                crate::data::end_places(e, &mut places);
+            }
+        }
+        for check in self.unbounded_places(&places)? {
+            self.method.line(format!("{check};"));
+        }
+        Ok(())
+    }
+
+    /// The same for one comparison or test of a condition, where it is evaluated.
+    pub(crate) fn unbounded_condition(&mut self, c: &cobaltite_ir::Condition) -> Result<Vec<String>> {
+        use cobaltite_ir::Condition;
+        // The method of a condition name (`relative`) is in the class of its group.
+        if self.relative || matches!(c, Condition::And(..) | Condition::Or(..) | Condition::Not(_) | Condition::Observed { .. }) {
+            return Ok(Vec::new());
+        }
+        let mut places = Vec::new();
+        crate::data::condition(c, &mut places);
+        self.unbounded_places(&places)
+    }
 }

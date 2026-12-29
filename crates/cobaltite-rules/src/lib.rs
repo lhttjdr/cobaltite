@@ -134,6 +134,14 @@ pub struct Rules {
     pub sort_table_by_indexes: Option<bool>,
     /// SORT and MERGE of files cannot be in the declaratives nor in a procedure of a SORT or MERGE, and MERGE names a file once.
     pub restricts_sort_places: Option<bool>,
+    /// How long a group with OCCURS UNBOUNDED and the number of its occurrences in it is where it receives something.
+    pub unbounded_receiver: Option<UnboundedReceiver>,
+    /// There is OCCURS UNBOUNDED.
+    pub has_occurs_unbounded: Option<bool>,
+    /// A group with OCCURS UNBOUNDED can be the argument of BYTE-LENGTH too, not only of LENGTH.
+    pub byte_length_takes_unbounded: Option<bool>,
+    /// LENGTH OF an element of a table needs no subscripts, and is the length of one occurrence.
+    pub length_of_element_alone: Option<bool>,
     /// The subscripts of an item are checked together: the place has to be within the table, not each subscript within its own limit.
     pub composite_subscripts: Option<bool>,
     /// INITIALIZE takes the phrases FILLER, VALUE and DEFAULT.
@@ -534,6 +542,18 @@ pub enum ComputedSubscripts {
     Truncated,
     /// Only integers; the final result is truncated.
     OfIntegers,
+}
+
+/// How long a group with OCCURS UNBOUNDED is which has the number of its occurrences in it and receives something
+/// (`types.unbounded-receiver`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum UnboundedReceiver {
+    /// No page tells it: a receiver has its greatest length then, and such a group has none. The point URR069.
+    NotTold,
+    /// As that number says.
+    ActualLength,
+    /// As long as what is sent, also over what is behind its storage: refused.
+    BeyondStorage,
 }
 
 /// What CALL does with the figurative constant NULL as an argument

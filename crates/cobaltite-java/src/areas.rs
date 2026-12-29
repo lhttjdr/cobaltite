@@ -331,6 +331,11 @@ impl Translator<'_> {
         for r in pointed {
             self.add_views(r, in_use.get(&r).cloned().unwrap_or(vec![r]));
         }
+        // A record with OCCURS UNBOUNDED has no storage of its own.
+        let unbounded: Vec<ItemId> = p.own_items.clone().filter(|&r| p.items[r].parent.is_none() && p.is_unbounded_group(r)).collect();
+        for r in unbounded {
+            self.add_views(r, in_use.get(&r).cloned().unwrap_or(vec![r]));
+        }
         // EXEC SQL reads and sets the bytes of its host variables (`sql.rs`), also those of the
         // programs in this one which are its data (GLOBAL).
         let mut sql_items: Vec<ItemId> = self.programs_below().into_iter().flat_map(|(_, l)| crate::sql::sql_records(self.program, l)).filter(|&i| self.program.has(i)).collect();
@@ -757,7 +762,8 @@ impl Translator<'_> {
             return Ok(format!("{indent}{access}final Cobol.Area {name} = Cobol.external({record}, {key}, {}, {program}, {shorter});", e.size));
         }
         let record = self.fields.chain(self.program, area.members[0])[0];
-        if self.based_records().contains(&record) {
+        // One with OCCURS UNBOUNDED is only the storage of an argument, or that of a pointer.
+        if self.based_records().contains(&record) || self.program.is_unbounded_group(record) {
             return Ok(format!("{indent}{access}final Cobol.Area {name} = Cobol.Area.unset({size});"));
         }
         let places = self.places_of(first, self.fields.base_of(record));
@@ -925,7 +931,7 @@ impl Translator<'_> {
         let Some(l) = i.layout else { return };
         let name = self.fields.names[&item].clone();
         let (position, size) = (l.offset - start + 1, l.size);
-        let count = i.occurs.and_then(|o| o.max);
+        let count = self.program.most_occurrences(item);
         // Whether a subscript is good was looked at together with the others (`reached_indexes`).
         let is_reaching = count.is_some() && self.fields.areas.reaching.contains(&self.fields.chain(self.program, item)[0]);
         let reached = format!("{area}reached({position} + {size} * i, {size}).");

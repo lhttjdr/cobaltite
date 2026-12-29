@@ -354,6 +354,10 @@ impl Lowerer<'_> {
                         if is_gnucobol && !self.owner(&place).is_based(id) {
                             return error(&n, format!("{} has to be BASED for ALLOCATE", place.name));
                         }
+                        if self.owner(&place).program.is_unbounded(id) {
+                            let text = format!("{} cannot be in ALLOCATE, as it has OCCURS UNBOUNDED: ALLOCATE ... CHARACTERS and SET ADDRESS OF give it storage (GUID-EE81BF4C; Enterprise COBOL 6.5 Language Reference, p. 321)", place.name);
+                            return error(&n, text);
+                        }
                         to.push(pointer);
                         size = Some(Expression::Number(cobaltite_runtime::Decimal::new(self.owner(&place).layout(id, &n)?.total() as i128, 0)));
                         record = Some((place, id));

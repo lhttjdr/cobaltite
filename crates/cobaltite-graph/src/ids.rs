@@ -292,8 +292,10 @@ fn type_of(i: &DataItem, sizes: bool) -> String {
         }
         out.push_str(&usage);
     }
-    if let Some(n) = i.occurs.as_ref().and_then(|o| o.max) {
-        out.push_str(&format!("[{n}]"));
+    match i.occurs {
+        Some(o) if o.unbounded => out.push_str("[*]"),
+        Some(o) => out.extend(o.max.map(|n| format!("[{n}]"))),
+        None => {}
     }
     out
 }

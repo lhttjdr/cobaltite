@@ -101,12 +101,14 @@ impl Layouter<'_> {
             None => Some(1),
             Some(o) => {
                 let node = self.p.items[id].node.clone();
-                // That of OCCURS UNBOUNDED is only known at run time.
-                let is_unbounded = node.child_named("occursClause").is_some_and(|c| name_of(&c).contains("UNBOUNDED"));
-                if o.max.is_none() && !is_unbounded {
-                    self.p.issue(Certainty::Unsure, ids::LAYOUT_OCCURRENCES, &node, "the number of occurrences is not known".into());
+                if o.unbounded {
+                    self.most_unbounded(id, size)
+                } else {
+                    if o.max.is_none() {
+                        self.p.issue(Certainty::Unsure, ids::LAYOUT_OCCURRENCES, &node, "the number of occurrences is not known".into());
+                    }
+                    o.max
                 }
-                o.max
             }
         };
         if let (Some(offset), Some(size), Some(occurrences)) = (offset, size, occurrences) {
@@ -115,6 +117,34 @@ impl Layouter<'_> {
             self.p.items[id].layout = Some(Layout { offset, size, occurrences, moves, assumed: false, bits });
         }
         size
+    }
+
+    /// The occurrences with which a table with OCCURS UNBOUNDED is laid out, see [`crate::Occurs::unbounded`]: those of all such
+    /// tables of the record fit into [`crate::MOST_UNBOUNDED`] bytes. `None`, with the reason as an issue, where it cannot be.
+    fn most_unbounded(&mut self, id: ItemId, size: Option<u64>) -> Option<u64> {
+        let node = self.p.items[id].node.clone();
+        let name = self.p.items[id].name.clone().unwrap_or_else(|| "FILLER".into());
+        let record = self.p.record_of(id);
+        // "It can be specified only in the Linkage Section" (HRLHLHPDF40F; Enterprise COBOL 6.5 Language Reference, p. 209).
+        if self.p.items[record].section != Section::Linkage {
+            let text = format!("{name} has OCCURS UNBOUNDED, which only an item of the LINKAGE SECTION can have (HRLHLHPDF40F; Enterprise COBOL 6.5 Language Reference, p. 209)");
+            self.p.issue(Certainty::Sure, ids::LAYOUT_OCCURRENCES, &node, text);
+            return None;
+        }
+        if self.rules.has_occurs_unbounded != Some(true) {
+            let text = format!("{name} has OCCURS UNBOUNDED, which this dialect or release does not have (Micro Focus from Visual COBOL 3.0 on, HRLHLHPDF40F; IBM from Enterprise COBOL 5.1 on)");
+            self.p.issue(Certainty::Sure, ids::LAYOUT_OCCURRENCES, &node, text);
+            return None;
+        }
+        // All occurrences of the table around it would be as long as its greatest number of occurrences.
+        let is_in_table = std::iter::successors(self.p.items[id].parent, |&i| self.p.items[i].parent).any(|i| self.p.items[i].occurs.is_some());
+        if is_in_table {
+            let text = format!("not supported: {name}, a table with OCCURS UNBOUNDED which is in another table");
+            self.p.issue(Certainty::Unsure, ids::LAYOUT_OCCURRENCES, &node, text);
+            return None;
+        }
+        let tables = (0..self.p.items.len()).filter(|&i| self.p.items[i].occurs.is_some_and(|o| o.unbounded) && self.p.record_of(i) == record).count() as u64;
+        size.filter(|&n| n > 0).map(|n| crate::MOST_UNBOUNDED / tables / n)
     }
 
     fn elementary(&mut self, id: ItemId) -> Option<u64> {
@@ -525,7 +555,7 @@ impl Layouter<'_> {
         // This only knows what is in the last group within this one and after
         // it, and it moves the last item to the end.
         let slack = size.next_multiple_of(self.table_alignment) - size;
-        if slack > 0 && self.p.items[id].occurs.is_some_and(|o| o.max.is_some_and(|m| m > 1)) {
+        if slack > 0 && self.p.items[id].occurs.is_some_and(|o| o.unbounded || o.max.is_some_and(|m| m > 1)) {
             let mut last = id;
             while let Some(&c) = self.p.items[last].children.last() {
                 last = c;

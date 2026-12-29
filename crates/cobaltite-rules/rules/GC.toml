@@ -80,6 +80,11 @@ move-spaces-to-edited = false
 constant-logic = "truth"
 numbers-for-edited = true
 string-computational = false
+# MOVE to a group with the number in it writes as far as the sender goes, over what is behind the storage, with default, ibm and mf.
+unbounded-receiver = "beyond-storage"
+# A parameter or an item with SET ADDRESS OF, with default, ibm and mf.
+occurs-unbounded = true
+unbounded-byte-length = true
 # %377 is an octal literal of HP COBOL only with -fhp-octal-literals.
 hp-octal-literals = false
 # E(I / 2) and E(I / 2 * 2) with 7 in I are E(3) and E(7), and an item with decimals in a subscript is an error.
@@ -147,6 +152,9 @@ storage = "measured"
 "types.constant-logic" = "measured"
 "types.hp-octal-literals" = "measured"
 "types.computed-subscripts" = "measured"
+"types.unbounded-receiver" = "measured"
+"types.occurs-unbounded" = "measured"
+"types.unbounded-byte-length" = "measured"
 "calls.null-arguments" = "measured"
 run = "measured"
 move = "measured"

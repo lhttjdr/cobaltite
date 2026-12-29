@@ -302,7 +302,7 @@ Only here are the properties flat.
 | `Paragraph` | a paragraph | `name` |
 | `Statement` | a statement | `verb` (`MOVE`, `EXEC SQL`, `EXEC CICS`, ...), `text` (the source as written, at most 200 characters, from the tokens in order: each run of spaces, line ends and comments between them is one space, tokens with nothing between them stay together, as in `G-1` or `A-1B (3:2)`, a continued word or literal is one piece, and the text of COPY REPLACING or REPLACE stands where it replaces, as `PAYROLL-WEEK` for `(TAG)-WEEK`), `ends` for STOP RUN, GOBACK and EXIT PROGRAM (`stop-run`, `goback`, `exit-program`), `mqi` for a CALL of IBM MQ (`MQOPEN`, ...; [IBM MQ](#ibm-mq)), `bytes` where a character of `text` has a code of the encoding which the text does not tell ([Characters with two codes](#characters-with-two-codes)) |
 | `BasicBlock` | statements run one after the other | `statements` (their ids, in order) |
-| `DataItem` | a data description entry | `name`, `level`, `section` (`file`, `working-storage`, `local-storage`, `linkage`, ...), `picture`, `usage` (`display`, `binary`, `packed`, `national`, ...), `occurs` (the most), `occurs_depending`, `redefines` (an id), `offset`, `length`, `offset_varies` ([Data flow](#data-flow); none of the three where the storage rules are not known) |
+| `DataItem` | a data description entry | `name`, `level`, `section` (`file`, `working-storage`, `local-storage`, `linkage`, ...), `picture`, `usage` (`display`, `binary`, `packed`, `national`, ...), `occurs` (the most), `occurs_depending`, `redefines` (an id), `offset`, `length`, `offset_varies`, `unbounded` ([Data flow](#data-flow); none of the three where the storage rules are not known) |
 | `Definitions` | a set of the writes of a data item that reach a read of it ([Data flow](#data-flow)) | `item` (the id of the data item); no position |
 | `FileDescription` | a file of a program, SELECT and FD | `name`, `organization` (`sequential` if none), `access` (`sequential` if none), `assign` (as written), `sort` |
 | `File` | an external file, shared by programs | `name` |
@@ -633,6 +633,8 @@ How the edges are made:
   - `assumed: ["layout"]` where rules which are only assumed decide it (the `!` of `layout`);
   - where it cannot be told (the `?` of `layout`, such as in a record with a missing copybook),
     neither is written, and `unknown` has `layout` ([Unknown](#unknown));
+  - `unbounded: true` where OCCURS UNBOUNDED leaves no greatest number: on the table, which has `occurs_depending` and no
+    `occurs`; on a group with it, which has no `length`; and on an item after it, which has no `offset`;
   - where the storage rules of the version are not known, none of this is written, and `unknown`
     has `storage-rules` ([Storage rules not known](#storage-rules-not-known)).
   An item and the one it REDEFINES have the same offset.

@@ -397,7 +397,7 @@ fn the_guide_on_strings_and_functions_guid_5166b535_hrlhlhpdfc07_hrlhlhpdfc0b_hr
         GUIDE.map(|page| page.replace('\r', "").split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect::<Vec<_>>());
     assert_eq!(english, chinese);
     assert_eq!(english, japanese);
-    // The examples behind them are in the tests of cobaltite-interp.
+    // The examples after these, on names of functions, are run by crates/cobaltite-interp/tests/micro_focus.rs.
     let [amount, message, orders, messages, corrected, shows, ..] = &english[..] else { panic!("{english:?}") };
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("guide-strings-{}", std::process::id()));
     let _ = fs::remove_dir_all(&work);
