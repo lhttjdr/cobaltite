@@ -8243,3 +8243,24 @@ END PROGRAM M.
 RAN
 --- items
 A=2 B=3
+=== DAT-476 RM: the remedy for S, a trailing sign: 01 A PIC 9(4)+ BLANK WHEN ZERO; MOVE -5, then MOVE 0 (RM/COBOL Language Reference 12, p. 117)
+--- options --dialect rm
+--- status 0 run yes compiled yes java no check no graph yes
+--- not yet not supported in Java: signs in digits other than those of SIGN"ASCII", such as those of IBM (SIGN"EBCDIC")
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC 9(4)+ BLANK WHEN ZERO.
+PROCEDURE DIVISION.
+MOVE -5 TO A
+DISPLAY "[" A "]"
+MOVE 0 TO A
+DISPLAY "[" A "]"
+STOP RUN.
+END PROGRAM M.
+--- out
+[0005-]
+[     ]
+--- items
+A=5
