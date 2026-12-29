@@ -2,13 +2,13 @@
 id: T1052
 title: OpenTP1: TX calls that table 4-2 forbids return TX-OK in an MHP, a service and a main program
 short: OpenTP1：不允许的 TX 调用返回成功
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 3
 owner: runtime-engineer
-worktree:
-branch:
+worktree: ../koopa-rs-t1052-opentp1-tx-forbidden
+branch: t1052-opentp1-tx-forbidden
 depends: []
 claims: [crates/cobaltite-description/src/opentp1, crates/cobaltite-java]
 progress: 0
@@ -22,6 +22,8 @@ Defects 2 and 3 of the audit T0901: TXROLLBACK and TXCOMMIT in an MHP end its tr
 ## Log
 
 ## Time
+
+- 2026-12-29 09:42 → (open) runtime-engineer
 
 ## Result
 

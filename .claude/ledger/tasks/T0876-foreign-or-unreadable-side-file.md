@@ -2,7 +2,7 @@
 id: T0876
 title: Keyed files - a foreign or unreadable side file is deleted or taken as none
 short: 外来或读不了的记录文件
-state: planned
+state: running
 priority: high
 owner: runtime-engineer
 worktree:

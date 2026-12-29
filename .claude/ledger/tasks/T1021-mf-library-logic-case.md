@@ -2,7 +2,7 @@
 id: T1021
 title: Micro Focus library: CBL_TOUPPER, CBL_TOLOWER and the logic routines
 short: MF 库例程：大小写与位运算
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 4
@@ -11,9 +11,10 @@ worktree: ../koopa-rs-join-library-294
 branch: join-library-294
 depends: [T1020]
 claims: [crates/cobaltite-runtime, crates/cobaltite-java, crates/cobaltite-rules, crates/cobaltite-ir, crates/cobaltite-interp, crates/cobaltite-native, crates/cobaltite-llvm, crates/cobaltite-semantics, crates/cobaltite-description, crates/cobaltite-graph, apps/cobaltite-cli]
-progress: 70
-actual_min: 30
+progress: 95
+actual_min: 64
 batch: 294
+commits: [57a1e0f24, 6d62cb777]
 ---
 
 ## Brief
@@ -27,20 +28,21 @@ CBL_TOUPPER, CBL_TOLOWER, CBL_AND, CBL_OR, CBL_XOR, CBL_NOT, CBL_EQ, CBL_IMP, CB
 - 2026-12-29 09:06 runtime-engineer: joined with T1020 on 6392beb6e in /home/demo/Workspaces/koopa-rs-join-library-294, patches and tests.txt in ~/.cobaltite/patches/batch294/join-library/. Conflicts only in docs/README.md (three languages) and reference/. MLT-051 has its test, MLT-068 (call convention 1024) is new: 78 case programs, 68 rows. Not compiled. Blocked: waits for a machine.
 - 2026-12-29 09:13 runtime-engineer: the nine points of review 3 written in the joined worktree (95 case programs, check, guide in three languages, table and page). `cargo check --workspace --tests` was clean before most of them; the tests run now on i-07b21e4471a5edd82.
 - 2026-12-29 09:22 runtime-engineer: tests of the routines, semantics calls and all of cobaltite-rules green (209 case programs in run, compiled and Java); `cargo check --workspace --tests` clean. Found by them and corrected: ACUCOBOL-GT got the library of Micro Focus in check, whose rules stand in for it (`Rules::stands_in_for`); check was silent for a character literal as length. LIB-060 changed: a test case which reaches the CALL ends `cobaltite test` with 42, as all that is not supported. The rest of tests.txt runs.
+- 2026-12-29 09:42 runtime-engineer: committed, precheck ok, folders of the machine removed.
 
 ## Time
 
 - 2026-12-29 08:17 → 08:20 runtime-engineer (then T1020, second return)
 - 2026-12-29 08:36 → 09:03 runtime-engineer
 - 2026-12-29 09:05 → 2026-12-29 09:06 runtime-engineer (joined tree of T1020 and T1021)
-- 2026-12-29 09:09 → (open) runtime-engineer (corrections of the review of the code, tests)
+- 2026-12-29 09:09 → 2026-12-29 09:42 runtime-engineer (corrections of the review of the code, tests)
 
 ## Result
 
-- Patch: `~/.cobaltite/patches/batch294/t1021.patch`, on 6297cc619 with `patches/T1020/main.patch` and `java-calls.patch`. Uncommitted in the worktree (T1020 staged, T1021 on top).
-- Needs commit 2fe904e94 (branch `t0997-mf-research`) before it: `editions.tsv` with the pages of ED 7.0 and VC 12.0, else `design_cases` fails. The patch has its own copy of the table, the page and the evidence section of c9150b6f8: at a conflict take those of the patch.
-- To run first: `cobaltite-rules`, `-runtime`, `-ir`, `-semantics --test calls`, `-interp`, `-java`, then `cobaltite-cli --test library_routines --test library_routines_java`.
-- Not yet: Java with the name in an item, with OCCURS DEPENDING ON, and with a length over the end of a LINKAGE item (refused); RETURN-CODE in the data flow of a CALL (MLT-067); a test of its own for convention 4 (MLT-051).
+- Commits 57a1e0f24 (reference lists, by itself green in cobaltite-rules) and 6d62cb777 (T1020 and T1021 together, as T1020 alone is red: its corrections are in the patch of T1021) in `join-library-294`, on 6392beb6e.
+- Tests on i-07b21e4471a5edd82: `cargo check --workspace --tests` 0 warnings; 209 case programs in run, compiled and Java; rules, ir, graph, lint, native, llvm, description, runtime, semantics, interp, java and the CLI tests of tests.txt: 3597 passed, 3 failed (graph format in a test, a JVM flag of a new test, an old message of CBL_THREAD_CREATE), corrected and green in the second run. Precheck against 6392beb6e: ok, all six steps.
+- Not yet: Java with the name in an item, with OCCURS DEPENDING ON, and with a length over the end of a LINKAGE item (refused); RETURN-CODE in the data flow (MLT-067, T1059).
+- With join-graph: both have graph format 23; one table "22 | 23" in docs/ai/graph-export/README.md (en, zh, ja), and one sentence in the comment of `old_base_format_is_refused`.
 
 ## Notes for others
 
