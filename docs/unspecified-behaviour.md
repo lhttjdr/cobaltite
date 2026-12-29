@@ -331,6 +331,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UDT059` | `unspecified.data.constant-logical-order-mf` | unknown | MF | refuse |
 | `UDT060` | `unspecified.data.class-of-empty-group-mf` | unknown | MF | refuse |
 | `UDT061` | `unspecified.data.set-zero-with-blanks-mf` | unknown | MF | refuse, unguaranteed |
+| `UDT065` | `unspecified.data.static-in-copies-mf` | unknown | MF | refuse, unguaranteed |
 | `UFI015` | `unspecified.files.name-byte-separator-in-character` | unknown | MF | refuse |
 | `UFI016` | `unspecified.files.assign-printer-letter-case` | unknown | MF | refuse, unguaranteed |
 | `UFI017` | `unspecified.files.assign-printer-external-hyphen` | unknown | MF | refuse |
@@ -778,6 +779,11 @@ The points in the registry now, with the levels that can accept them. A test kee
 - `UDT061` (MF): what `SET` condition-name `TO TRUE` gives to a numeric-edited item with `BLANK WHEN ZERO` if the value is the numeric literal 0. A numeric literal is as if it were moved, which gives spaces, and `BLANK WHEN ZERO` does not count for a `VALUE` (HRLHLHPDF40R) ([evidence](evidence/micro-focus.md#mf-set-zero-with-blanks)).
   - Refused by default before the program runs. `measured` refuses, as no source may be measured for MF.
   - `unguaranteed` moves the literal, which gives spaces, with a warning.
+- `UDT065` (MF): whether `STATIC` on an item makes one item for all where each object or each call has a copy of its own ([evidence](evidence/micro-focus.md#mf-static-in-copies)). The pages have `STATIC` only on data directly below `CLASS-ID`.
+  - The places: the `OBJECT-STORAGE SECTION` of `OBJECT`, and its `WORKING-STORAGE` with `OOCTRL(+W)` (HRLHLHPDF305); the `LOCAL-STORAGE SECTION` of a program or method, and the `WORKING-STORAGE` of a method with `OOCTRL(+W)` (HRLHLHPDF306); the `WORKING-STORAGE` of a program with `INITIAL`, or contained in one (HRLHLHPDFX02).
+  - Refused by default before anything runs, at the item. `measured` refuses, as no source may be measured for MF.
+  - `unguaranteed` lets each object or call keep its copy, as without the word, with a warning.
+  - What to write instead: [the user guide](using/methods.md#static-on-an-item).
 - `UNC020` (MF): what `FUNCTION LENGTH` gives for a DBCS literal (`G"..."`, `N"..."` under `DBCS`) or an NCHAR literal (`N"..."` under `NCHAR`, and up to level 15 a quoted literal of DBCS characters only). The Returned Values of `LENGTH` name only an "alphanumeric literal" and a "national literal" at every level (HRLHLHPDF70O, lhpdf70o.htm), so no page settles it ([evidence](evidence/README.md#length-nchar-t0443)).
   - Refused by default. `unguaranteed` counts characters, as for an item of the same class, with a warning; `measured` refuses, as no source may be measured for MF. Test `dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`.
 - `UMQ001`: the IBM MQ developer queue manager is an allowed source, but nothing is measured yet, so `measured` still refuses.

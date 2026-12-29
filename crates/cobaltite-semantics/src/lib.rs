@@ -180,6 +180,39 @@ pub struct MayClear {
     pub after_open: bool,
 }
 
+/// [MF] Where an item with STATIC has more than one copy, see [`static_in_copies`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum StaticInCopies {
+    /// The object storage of the OBJECT paragraph: "Each new instance object is allocated its own unique storage"
+    /// (HRLHLHPDF305).
+    Object,
+    /// "A separate copy of the Local-Storage Section is created each time the runtime element is activated" (HRLHLHPDF306).
+    LocalStorage,
+    /// The WORKING-STORAGE of a program with INITIAL, which each call finds in its initial state (HRLHLHPDFX02).
+    Initial,
+}
+
+/// [MF] The storage of an item with STATIC of which each object, or each call, has a copy of its own. No page has STATIC
+/// there (GUID-718D1097 draws it for a field of a class): whether there is then one item for all of them is not known.
+/// `None` where there is one item anyway, as in the WORKING-STORAGE of an object with OOCTRL(-W).
+pub fn static_in_copies(programs: &[Program], id: ProgramId, item: ItemId) -> Option<StaticInCopies> {
+    let p = &programs[id];
+    let x = &p.items[item];
+    if x.copy_of.is_some() || !x.node.child_tokens().iter().any(|w| w.text().eq_ignore_ascii_case("STATIC")) {
+        return None;
+    }
+    let is_object_storage = p.settings.working_storage_of_objects() == Some(true);
+    match x.section {
+        Section::LocalStorage => Some(StaticInCopies::LocalStorage),
+        Section::WorkingStorage if p.node.is_node_named("instanceDefinition") => (is_object_storage || x.node.ancestor("objectStorageSection").is_some()).then_some(StaticInCopies::Object),
+        // With OOCTRL(+W) that of a method is its Local-Storage Section.
+        Section::WorkingStorage if p.node.is_node_named("methodDefinition") => is_object_storage.then_some(StaticInCopies::LocalStorage),
+        // "it and any programs contained within it are placed in their initial state".
+        Section::WorkingStorage => std::iter::successors(Some(id), |&id| programs[id].parent).any(|id| programs[id].is_initial).then_some(StaticInCopies::Initial),
+        _ => None,
+    }
+}
+
 /// [MF] A dereference of a pointer whose storage is not known, as the pointer has no type, or the type is of a program
 /// which contains this one, or does not have the name.
 #[derive(Clone, Debug)]

@@ -910,6 +910,8 @@ What the analysis cannot know is said so, never guessed.
   would change, such as the length of an item. Those before an earlier program of the source are there too.
 - A `DataItem` whose place in its record cannot be told has `unknown: ["layout"]` and no `offset`
   or `length`.
+- A `DataItem` with `STATIC` (Micro Focus) has `unknown: ["static"]` where each object or each call has a copy of its own: whether they share one with this
+  word no page tells ([UDT065](../../unspecified-behaviour.md#registered-points)), so a `REACHES` from one to the next can be missing.
 - A `DataItem` of level 01 or 77 has `unknown: ["external"]` if it is EXTERNAL, a record of a file with EXTERNAL, or data of a class
   or an object which other classes can use: programs of
   other source files can write and read it, and `REACHES` does not have that ([Data flow](#data-flow)).
@@ -961,8 +963,9 @@ What the analysis cannot know is said so, never guessed.
 | a file which cannot be parsed to its end | the programs before the place, without a word | the same programs; the unit in the manifest has the error and `incomplete` ([Incomplete units](units.md#incomplete-units)) |
 | a program in which the error is | as if it were whole | `cut: true`, and in `cut` of the unit; an upper layer keeps the whole one of its base |
 | what the parser warns of, such as a line which is not supported | only `check` tells it | in `warnings` of the unit too |
+| `STATIC` on an item of which each object or call has a copy (Micro Focus) | nothing told | `static` in `unknown` |
 
-The `unknown` of a `Program` and of a `DataItem` is what a reader of format 21 or 22 may not look at, as `external`, `next-call` and `address` came with 22, and `member`, `alias` and `inherited-data` with 23: without it an edge which is not known looks like one that is not there.
+The `unknown` of a `Program` and of a `DataItem` is what a reader of format 21 or 22 may not look at, as `external`, `next-call` and `address` came with 22, and `member`, `alias`, `inherited-data` and `static` with 23: without it an edge which is not known looks like one that is not there.
 
 - [Units, keys and the manifest](units.md#units-keys-and-the-manifest)
 - [The upper layer](units.md#the-upper-layer)

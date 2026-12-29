@@ -128,6 +128,7 @@ Refused:
   - Test `micro_focus_property_methods_refused_hrlhlhpdfx06`, and `oo-method-abstract-mf` compiled and in Java.
 - A method with the name of a `PRIVATE` one of a superclass is refused by default ([UDT058](../../unspecified-behaviour.md#registered-points)): no page tells which of the two `INVOKE SELF` executes in the superclass ([evidence](../../evidence/micro-focus.md#mf-oo-private-same-name)).
   - `UDT058=unguaranteed` executes that of the class of the object, with a warning.
+- `STATIC` on an item of which each object or each call has a copy of its own is refused by default ([UDT065](../../unspecified-behaviour.md#registered-points)): no page has it there. `UDT065=unguaranteed` keeps the copies, with a warning. Tests `…static_on_items_with_copies_udt065…`, in `run`, compiled and in Java.
   - Test `micro_focus_private_method_of_the_same_name_udt058_hrlhlhpdfx06`, and `oo-method-private-mf` compiled and in Java.
 - `INVOKE` of a class, an object reference, `SELF`, `SELFCLASS`, `SUPER` and `NIL`, with the name of the method as a literal or in an item.
 - `USING` `BY REFERENCE`, `BY CONTENT` and `BY VALUE`, with `SELF`, `SELFCLASS`, `NIL` and the names of classes as arguments too; `RETURNING` and `GIVING`.

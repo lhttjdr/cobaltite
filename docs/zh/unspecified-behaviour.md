@@ -331,6 +331,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UDT059` | `unspecified.data.constant-logical-order-mf` | unknown | MF | refuse |
 | `UDT060` | `unspecified.data.class-of-empty-group-mf` | unknown | MF | refuse |
 | `UDT061` | `unspecified.data.set-zero-with-blanks-mf` | unknown | MF | refuse, unguaranteed |
+| `UDT065` | `unspecified.data.static-in-copies-mf` | unknown | MF | refuse, unguaranteed |
 | `UFI015` | `unspecified.files.name-byte-separator-in-character` | unknown | MF | refuse |
 | `UFI016` | `unspecified.files.assign-printer-letter-case` | unknown | MF | refuse, unguaranteed |
 | `UFI017` | `unspecified.files.assign-printer-external-hyphen` | unknown | MF | refuse |
@@ -778,6 +779,11 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 - `UDT061`（MF）：对带 `BLANK WHEN ZERO` 的数字编辑项，条件名的值是数字字面量 0 时，`SET` 条件名 `TO TRUE` 给出什么。数字字面量如同传送，结果是空格；而 `BLANK WHEN ZERO` 对 `VALUE` 不起作用（HRLHLHPDF40R）（[证据](../evidence/micro-focus.md#mf-set-zero-with-blanks)）。
   - 默认在程序执行之前拒绝。`measured` 拒绝，因为 MF 没有可实测的来源。
   - `unguaranteed` 传送该字面量，得到空格，并给出警告。
+- `UDT065`（MF）：在每个对象或每次调用各有一份的地方，数据项上的 `STATIC` 是否让大家共用一份（[证据](../evidence/micro-focus.md#mf-static-in-copies)）。手册中只有直接写在 `CLASS-ID` 之下的数据带 `STATIC`。
+  - 位置：`OBJECT` 的 `OBJECT-STORAGE SECTION`，以及 `OOCTRL(+W)` 时它的 `WORKING-STORAGE`（HRLHLHPDF305）；程序或方法的 `LOCAL-STORAGE SECTION`，以及 `OOCTRL(+W)` 时方法的 `WORKING-STORAGE`（HRLHLHPDF306）；带 `INITIAL` 的程序及其所含程序的 `WORKING-STORAGE`（HRLHLHPDFX02）。
+  - 默认在执行任何内容之前拒绝，位置是该数据项。`measured` 拒绝，因为 MF 没有可实测的来源。
+  - `unguaranteed` 让每个对象或每次调用保留自己的一份，与不写该词时相同，并给出警告。
+  - 应该改写成什么：[使用说明](using/methods.md#数据项上的-static)。
 - `UNC020`（MF）：`FUNCTION LENGTH` 对 DBCS 字面量（`DBCS` 下的 `G"..."`、`N"..."`）或 NCHAR 字面量（`NCHAR` 下的 `N"..."`，以及到级别 15 为止只含 DBCS 字符的带引号字面量）给出什么。各级别 `LENGTH` 的 Returned Values 只提到 "alphanumeric literal" 和 "national literal"（HRLHLHPDF70O、lhpdf70o.htm），所以没有页面说明（[证据](evidence/README.md#length-nchar-t0443)）。
   - 默认拒绝。`unguaranteed` 按字符计数，与同一类别的数据项相同，并给出警告；`measured` 拒绝，因为 MF 没有可实测的来源。测试 `dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`。
 - `UMQ001`：IBM MQ 开发版队列管理器是允许的来源，但还没有实测，所以 `measured` 仍然拒绝。

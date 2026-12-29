@@ -627,6 +627,7 @@ fn program<'a>(
     if let Err(e) = l.object_working_storage(&unit) {
         l.fail(e);
     }
+    l.static_in_copies(model);
     let shared = l.shared_by_objects(&unit);
     let mut values = l.markup_registers(model);
     values.extend(l.cleared());

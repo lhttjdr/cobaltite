@@ -21,6 +21,7 @@ Related: [methods and INVOKE, with the evidence](../dialects/compatibility/oo-mi
 | The message has | What to do |
 | --- | --- |
 | `not supported: STATIC of a method in the OBJECT paragraph …` | [Move the method](#static) to the `CLASS-OBJECT` paragraph |
+| `not supported: STATIC of … in …: no page tells whether there is then one item for all` (`UDT065`) | [Take the word away, or move the item](#static-on-an-item) |
 | `not supported: EXTENSION of a method …` | Write the method in the class itself, or in a class extension (`CLASS-ID. … EXTEND …`), and use `SELF` for the first parameter |
 | `… has a PRIVATE method of this name, and it is not known which of the two INVOKE SELF executes there …` (`UDT058`) | [Give one of the two methods another name](#private) |
 | `the class … has no method …, while that of …, which it inherits, is ABSTRACT …` | Write a method of this name in the class, or `IS ABSTRACT` in its `CLASS-ID` if no object of it is made |
@@ -90,6 +91,29 @@ PROCEDURE DIVISION RETURNING L.
 END METHOD "rate".
 END CLASS-OBJECT.
 END CLASS Account.
+```
+
+## STATIC on an item
+
+`STATIC` on an item is refused by default where each object or each call has a copy of its own ([UDT065](../unspecified-behaviour.md#registered-points)): no page of Micro Focus tells whether all then share one item. Older versions of Cobaltite ran such a program as if the word were not there, without telling it.
+
+**Who is affected:** programs with `STATIC` on an item in one of these places. `run`, `compile` and `java` refuse them; `check` alone says nothing.
+
+| The item is in | Message |
+| --- | --- |
+| the `OBJECT-STORAGE SECTION` of `OBJECT`, or its `WORKING-STORAGE` with `OOCTRL(+W)` | `not supported: STATIC of N in the OBJECT paragraph, where each object has a copy of its own …` |
+| the `LOCAL-STORAGE SECTION` of a program or method, or the `WORKING-STORAGE` of a method with `OOCTRL(+W)` | `not supported: STATIC of N in local storage, of which each call has a copy of its own …` |
+| the `WORKING-STORAGE` of a program with `INITIAL`, or of one contained in it | `not supported: STATIC of N in a program with INITIAL, whose items each call finds in their initial state …` |
+
+**What to do:**
+
+- Each object or call is to have its own item: take `STATIC` away. The program does what it did before.
+- All objects are to share one: move the item to the `WORKING-STORAGE SECTION` directly below `CLASS-CONTROL`, where `STATIC` is allowed.
+- All calls are to share one: move the item to the `WORKING-STORAGE SECTION` of a program without `INITIAL`.
+- To run it as before without changing the source, with a warning and without a guarantee that Micro Focus does the same:
+
+```sh
+cobaltite run --dialect MF --unspecified UDT065=unguaranteed PROG.cbl
 ```
 
 ## An item named by its class

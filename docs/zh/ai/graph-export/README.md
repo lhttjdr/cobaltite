@@ -570,6 +570,7 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 - 找不到的 copybook 带 `found: false`；原因在清单中该单元的 `warnings` 里（[单元](units.md#单元键与清单)）。
 - 有选项被拒绝的 `Program` 带 `refused_options`，即 `check` 对每个选项给出的文本：图中没有这些选项会改变的内容，例如数据项的长度。源文件中写在更早程序之前的选项也在其中。
 - 在记录里的位置算不出的 `DataItem` 带 `unknown: ["layout"]`，没有 `offset` 和 `length`。
+- 带 `STATIC` 的 `DataItem`（Micro Focus）在每个对象或每次调用各有一份的地方带 `unknown: ["static"]`：没有页面说明写了该词后是否共用一份（[UDT065](../../unspecified-behaviour.md#已登记的点)），所以可能缺少从一份到下一份的 `REACHES`。
 - 层号 01 或 77 的 `DataItem` 是 EXTERNAL、是带 EXTERNAL 的文件的记录，或是其他类可以使用的类或对象的数据时，带 `unknown: ["external"]`：其他源文件的程序可以读写它，`REACHES` 中没有这一点（[数据流](#数据流)）。
 - `Program` 的一次调用留下的内容会到达下一次调用中的读，而源程序没有表明是否有下一次时，带 `unknown: ["next-call"]`（[数据流](#数据流)）。
 - 属性（PROPERTY-ID）的 `Program` 含有 GETTER 和 SETTER 之后的语句：两者各有自己的入口，每次访问该属性时进入。
@@ -612,8 +613,9 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 | 无法解析到结尾的文件 | 出错位置之前的程序，没有任何说明 | 同样的程序；清单中的单元有错误和 `incomplete`（[不完整的单元](units.md#不完整的单元)） |
 | 出错位置所在的程序 | 与完整的程序没有区别 | 带 `cut: true`，并列在单元的 `cut` 中；上层保留底层中完整的程序 |
 | 解析器警告的内容，如不支持的行 | 只有 `check` 说明 | 单元的 `warnings` 中也有 |
+| 每个对象或每次调用各有一份的数据项上的 `STATIC`（Micro Focus） | 不说明 | `unknown` 中有 `static` |
 
-格式 21 或 22 的读取程序可能不看 `Program` 和 `DataItem` 的 `unknown`（`external`、`next-call`、`address` 从 22 起有，`member`、`alias`、`inherited-data` 从 23 起有）：不看它，不可知的边就像不存在的边。
+格式 21 或 22 的读取程序可能不看 `Program` 和 `DataItem` 的 `unknown`（`external`、`next-call`、`address` 从 22 起有，`member`、`alias`、`inherited-data`、`static` 从 23 起有）：不看它，不可知的边就像不存在的边。
 
 - [单元、键与清单](units.md#单元键与清单)
 - [上层](units.md#上层)

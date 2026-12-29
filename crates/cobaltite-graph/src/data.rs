@@ -22,7 +22,12 @@ use crate::control::{Cfg, Node};
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn build(g: &mut Graph, places: &Places, model: &Model, ids: &[String], cfgs: &[Cfg], data_ids: &[Vec<String>], parse_sql: &dyn Fn(&str) -> Option<Rc<Tree>>, with_reaches: bool, sizes: bool, (calls, shared, addresses): (&[Vec<cobaltite_semantics::calls::Local>], &crate::shared::Shared, &crate::address::Addresses)) -> BTreeSet<usize> {
     for (i, p) in model.programs.iter().enumerate() {
-        items(g, places, p, &ids[i], &data_ids[i], sizes, &|item| crate::shared::is_external(p, item) || crate::shared::is_open(p, item));
+        items(g, places, p, &ids[i], &data_ids[i], sizes, &|item| {
+            let is_record = p.items[item].parent.is_none() && p.items[item].level != 66;
+            let is_external = is_record && (crate::shared::is_external(p, item) || crate::shared::is_open(p, item));
+            let is_static = cobaltite_semantics::static_in_copies(&model.programs, i, item).is_some();
+            [(is_external, "external"), (is_static, "static")].into_iter().filter(|(is, _)| *is).map(|(_, reason)| reason).collect()
+        });
         files(g, places, p, &ids[i], &data_ids[i]);
     }
     // The uses of each program's statements, with the program of the item.
@@ -140,7 +145,7 @@ fn kebab(debug: &str) -> String {
     out
 }
 
-fn items(g: &mut Graph, places: &Places, p: &Program, prog: &str, ids: &[String], sizes: bool, is_external: &dyn Fn(usize) -> bool) {
+fn items(g: &mut Graph, places: &Places, p: &Program, prog: &str, ids: &[String], sizes: bool, unknown: &dyn Fn(usize) -> Vec<&'static str>) {
     let program = format!("program:{prog}");
     for (i, item) in p.items.iter().enumerate() {
         let mut props = places.of(&item.node);
@@ -163,9 +168,9 @@ fn items(g: &mut Graph, places: &Places, p: &Program, prog: &str, ids: &[String]
             props.insert("redefines".into(), json!(ids[r]));
         }
         layout(&mut props, item, sizes);
-        if item.parent.is_none() && item.level != 66 && is_external(i) {
-            let unknown = props.entry("unknown").or_insert_with(|| json!([]));
-            unknown.as_array_mut().expect("a list").push(json!("external"));
+        for reason in unknown(i) {
+            let all = props.entry("unknown").or_insert_with(|| json!([]));
+            all.as_array_mut().expect("a list").push(json!(reason));
         }
         g.node("DataItem", &ids[i], props);
         // Level 66 belongs to its record, which qualifies it, but is no part of it.

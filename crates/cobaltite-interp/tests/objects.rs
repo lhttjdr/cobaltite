@@ -931,6 +931,72 @@ fn micro_focus_static_item_which_is_not_the_one_of_the_class_guid_cf8f85bd() {
     refused(&[&of_object], mf, "not supported: O by the name of its class");
 }
 
+/// [MF] The point UDT065: STATIC on an item of which each object (HRLHLHPDF305) or each call (HRLHLHPDF306, HRLHLHPDFX02) has a copy
+/// of its own. No page has the word there. Refused before anything runs by default and with `measured`; with `unguaranteed` the
+/// copies stay. The items of the class and of a program without INITIAL are one anyway and are not asked for.
+#[test]
+fn micro_focus_static_on_items_with_copies_udt065_hrlhlhpdf305_hrlhlhpdf306_hrlhlhpdfx02() {
+    let source: String = free_fixture("oo-static-copies-mf").lines().map(|l| format!("{}\n", l.strip_prefix(' ').unwrap_or(l))).collect();
+    let shows = "object 2 method 2 class 2\nobject 3 method 2 class 3\nobject 2 method 2 class 4\nlocal 2\nlocal 2\ninitial 2\ninitial 2\none 2\none 3\n";
+    let at = |source: &str, level: Option<&str>| {
+        let mut rules = (*Rules::of(Dialect::MicroFocus)).clone();
+        level.iter().for_each(|l| rules.unspecified.take(l).unwrap());
+        lowered_by(&[source], Dialect::MicroFocus, rules.into())
+    };
+    let told = |level: Option<&str>, source: &str, expected: &[String]| {
+        let wrong = at(source, level).err().unwrap_or_else(|| panic!("{level:?} accepts it: {source}"));
+        assert!(expected.iter().all(|text| wrong.contains(text)) && wrong.matches("(UDT065 ").count() == expected.len(), "{level:?}: {wrong}\n{source}");
+    };
+    let of = |name: &str, place: &str| format!("not supported: STATIC of {name} in {place}: no page tells whether there is then one item for all (UDT065 ");
+    let object = |name: &str| of(name, "the OBJECT paragraph, where each object has a copy of its own (HRLHLHPDF305)");
+    let local = |name: &str| of(name, "local storage, of which each call has a copy of its own (HRLHLHPDF306)");
+    let initial = |name: &str| of(name, "a program with INITIAL, whose items each call finds in their initial state (HRLHLHPDFX02)");
+    for level in [None, Some("UDT065=measured")] {
+        told(level, &source, &[object("N"), local("K"), local("L"), initial("I")]);
+    }
+    assert_eq!(outcome_of(&at(&source, Some("UDT065=unguaranteed")).unwrap(), ""), shows);
+    // Without the word nothing is asked, and the copies are the same.
+    let plain = ["N", "K", "L", "I"].iter().fold(source, |s, name| {
+        let with = format!("01 {name} PIC 9 VALUE 1 STATIC.");
+        assert!(s.contains(&with));
+        s.replace(&with, &with.replace(" STATIC", ""))
+    });
+    assert_eq!(outcome_of(&at(&plain, None).unwrap(), ""), shows);
+
+    // The other forms of an item of the object, also one which nothing uses.
+    let item = "01 N PIC 9 VALUE 1.";
+    assert!(plain.contains(item));
+    for (name, with) in [
+        ("G", "01 G STATIC.\n   05 N PIC 9 VALUE 1."),
+        ("N OF G", "01 G.\n   05 N PIC 9 VALUE 1 STATIC."),
+        ("N", "77 N PIC 9 VALUE 1 STATIC."),
+        ("N", "01 N PIC 9 VALUE 1 STATIC.\n   88 BIG VALUE 9."),
+        ("X", "01 N PIC 9 VALUE 1.\n01 X PIC 9 STATIC."),
+    ] {
+        told(None, &plain.replace(item, with), &[object(name)]);
+    }
+    // A class which inherits it.
+    let heir = "CLASS-ID. SAVE INHERITS FROM BANK.\nOBJECT SECTION.\nCLASS-CONTROL.\n    SAVE IS CLASS \"save\"\n    BANK IS CLASS \"bank\".\nOBJECT.\nEND OBJECT.\nEND CLASS SAVE.\n";
+    told(None, &(plain.replace(item, "01 N PIC 9 VALUE 1 STATIC.") + heir), &[object("N")]);
+    // The WORKING-STORAGE of an object and of a method: object and local storage with OOCTRL(+W), one item with OOCTRL(-W).
+    let (stored, kept) = ("OBJECT-STORAGE SECTION.\n01 N PIC 9 VALUE 1.", "LOCAL-STORAGE SECTION.\n01 K PIC 9 VALUE 1.");
+    assert!(plain.contains(stored) && plain.contains(kept));
+    let working = plain.replace(stored, "WORKING-STORAGE SECTION.\n01 N PIC 9 VALUE 1 STATIC.").replace(kept, "WORKING-STORAGE SECTION.\n01 K PIC 9 VALUE 1 STATIC.");
+    told(None, &format!("$SET OOCTRL(+W)\n{working}"), &[object("N"), local("K")]);
+    let got = outcome_of(&at(&format!("$SET OOCTRL(-W)\n{working}"), None).unwrap(), "");
+    assert!(got.starts_with("object 2 method 2 class 2\nobject 3 method 3 class 3\nobject 4 method 4 class 4\n"), "{got}");
+    // A program contained in one with INITIAL is in its initial state too.
+    let contained = "IDENTIFICATION DIVISION.\nPROGRAM-ID. OUTER IS INITIAL.\nPROCEDURE DIVISION.\n    CALL \"INNER\"\n    STOP RUN.\n\
+                     IDENTIFICATION DIVISION.\nPROGRAM-ID. INNER.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 Q PIC 9 VALUE 1 STATIC.\n\
+                     PROCEDURE DIVISION.\n    DISPLAY Q\n    EXIT PROGRAM.\nEND PROGRAM INNER.\nEND PROGRAM OUTER.\n";
+    told(None, contained, &[initial("Q")]);
+    assert_eq!(outcome_of(&at(&contained.replace(" IS INITIAL", ""), None).unwrap(), ""), "1\n");
+    // The user guide has the message and the setting.
+    for page in [include_str!("../../../docs/using/methods.md"), include_str!("../../../docs/zh/using/methods.md"), include_str!("../../../docs/ja/using/methods.md")] {
+        assert!(page.contains("no page tells whether there is then one item for all") && page.contains("UDT065=unguaranteed"));
+    }
+}
+
 /// [MF] ABSTRACT methods, with an empty PROCEDURE DIVISION or none, which classes between and below override, in any case of
 /// the name; SYNC; GET PROPERTY and SET PROPERTY, whose methods are named "GET" and "SET" and the name of the property in upper
 /// case (general rule 1); and methods whose own names are "static", SYNC and GET, which are no phrases (HRLHLHPDFX06).
