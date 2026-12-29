@@ -2,7 +2,7 @@
 id: T1166
 title: PICTURE followed by the separator comma or semicolon: the comma is taken into the picture
 short: PIC 后的分隔逗号被当成图形
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 3
@@ -13,7 +13,7 @@ depends: [T1157]
 claims: []
 progress: 90
 batch: 298
-commits: [5d44eeff6, 5c6f9e4da, 1a1d342a4]
+commits: [5d44eeff6, 5c6f9e4da, 1a1d342a4, 89497fb48]
 ---
 
 ## Brief
@@ -167,6 +167,7 @@ Japanese, section:
 
 ## Log
 
+- 2026-12-30 03:04 runtime-engineer: return 1 of the code review worked in, 89497fb48: UDT076 by the dialect of the source (`Rules::read_as`), constants by value, continuation, `backend.rs::a_comma_ends_a_picture_hrlhlhclanu904`, `behind`; rows DAT-663 to 666. Tests: backend, semantics, rules, interp whole, data_cases, java, cli as named: 2847 passed, 0 failed; text step of precheck ok. Not run again: golden, results_of_run, clippy.
 - 2026-12-30 02:13 runtime-engineer: code, 41 programs, tests and docs written, t1157-blank (c5ff6e98f) merged (5d44eeff6). Gap of the design found by DAT-594: a source which is no program is read again as a copybook, without the dialect, so `99., VALUE "12."` of GC was taken; now both parsers give `PictureEnd` to every parse (`with_picture_end`). Suites with golden full running.
 - 2026-12-30 01:45 runtime-engineer: code started on comma298 (fdb06b3fb).
 - 2026-12-30 01:28 Return 3 worked in: CR, DB, a fixed trailing sign and P before the last symbol.
@@ -180,6 +181,7 @@ Japanese, section:
 - 2026-12-30 01:17 → 2026-12-30 01:22 internal-designer (design, return 1; the start is that of the first trial file)
 - 2026-12-30 01:26 internal-designer (design, return 2; end, the start was not noted)
 - 2026-12-30 01:45 → 2026-12-30 02:47 runtime-engineer (code; about 10 min of it for the review points of T1157) (62 min)
+- 2026-12-30 02:51 → 2026-12-30 03:04 runtime-engineer (code review 1) (13 min)
 
 ## Result
 
