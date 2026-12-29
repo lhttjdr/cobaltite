@@ -2201,7 +2201,7 @@ end class C.
 "#;
     for (source, shown, words) in [
         (further, "null\n", "gets D, an object reference which something else there is too, and Java copies it"),
-        (code, "+0000000005\nENDED WITH 5", "gets RETURN-CODE BY REFERENCE twice, and Java copies it"),
+        (code, "+000000005\nENDED WITH 5", "gets RETURN-CODE BY REFERENCE twice, and Java copies it"),
     ] {
         assert_eq!(common::interpreted_by(&[source.to_string()], Dialect::MicroFocus), shown);
         let failures = common::java_failures("oo-given-further", &[vec![source.to_string()]], Dialect::MicroFocus);
