@@ -142,7 +142,7 @@ final class CobolLibrary {
         return n.intValueExact();
     }
 
-    /** CBL_TOUPPER and CBL_TOLOWER: `leads` are the bytes which begin a character of two (HRCLRHCALL53, HRCLRHCALL52). */
+    /** CBL_TOUPPER and CBL_TOLOWER: `leads` are the bytes which begin a character of two, or null if no encoding tells them (HRCLRHCALL53, HRCLRHCALL52). */
     static void inCase(String name, String page, boolean isUpper, Cobol.Area string, Number length, String leads, String inside) {
         int size = checked(name, page, length, string, "string");
         if (size == 0) {
@@ -151,8 +151,17 @@ final class CobolLibrary {
         Cobol.Area area = string.reaching(size);
         char[] bytes = area.text().toCharArray();
         boolean hasKept = false;
+        boolean isUtf8 = leads == null && isUtf8(bytes);
         for (int i = 0; i < size; i++) {
-            if (leads.indexOf(bytes[i]) >= 0) {
+            if (leads == null) {
+                if (changes(bytes[i], isUpper)) {
+                    if (!isUtf8 && i > 0 && bytes[i - 1] > 127) {
+                        hasKept = true;
+                    } else {
+                        bytes[i] ^= 0x20;
+                    }
+                }
+            } else if (leads.indexOf(bytes[i]) >= 0) {
                 i++;
                 hasKept |= i < size && changes(bytes[i], isUpper);
             } else if (changes(bytes[i], isUpper)) {
@@ -163,6 +172,12 @@ final class CobolLibrary {
             point(inside);
         }
         area.put(1, size, new String(bytes));
+    }
+
+    /** Whether they are UTF-8; the length can end within a character of it. */
+    private static boolean isUtf8(char[] bytes) {
+        java.nio.ByteBuffer in = java.nio.ByteBuffer.wrap(new String(bytes).getBytes(java.nio.charset.StandardCharsets.ISO_8859_1));
+        return !java.nio.charset.StandardCharsets.UTF_8.newDecoder().decode(in, java.nio.CharBuffer.allocate(bytes.length), false).isError();
     }
 
     /** Only the letters of ASCII change, not a byte above 127 (BKPPPPLIBRS092). */

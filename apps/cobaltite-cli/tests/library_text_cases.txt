@@ -876,6 +876,165 @@ display v1 " " v2 " " v3
 stop run.
 --- out
 131 097 097
+=== mlt-077 the bytes of a katakana of Shift_JIS, and no encoding is set (HRCLRHCALL53 HRCLRHCALL52 BKPPPPLIBRS092)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+  03 t1 pic x comp-x value 131.
+  03 t2 pic x comp-x value 65.
+  03 t3 pic x comp-x value 65.
+01 v1 pic 999.
+01 v2 pic 999.
+01 v3 pic 999.
+procedure division.
+display "start"
+call "CBL_TOLOWER" using t by value 3
+move t1 to v1
+move t2 to v2
+move t3 to v3
+display v1 " " v2 " " v3
+stop run.
+--- out
+start
+--- told
+UCA042 unspecified.calls.case-inside-double-byte-character-mf
+=== mlt-077-accepted the same, accepted (HRCLRHCALL53 HRCLRHCALL52 BKPPPPLIBRS092)
+--- status 0 dialect MF compiled yes java yes accept UCA042
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+  03 t1 pic x comp-x value 131.
+  03 t2 pic x comp-x value 65.
+  03 t3 pic x comp-x value 65.
+01 v1 pic 999.
+01 v2 pic 999.
+01 v3 pic 999.
+procedure division.
+display "start"
+call "CBL_TOLOWER" using t by value 3
+move t1 to v1
+move t2 to v2
+move t3 to v3
+display v1 " " v2 " " v3
+stop run.
+--- out
+start
+131 065 097
+--- told
+UCA042
+=== mlt-077-upper a katakana behind one of one byte, and no encoding is set (HRCLRHCALL53 HRCLRHCALL52 BKPPPPLIBRS092)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+  03 t1 pic x comp-x value 177.
+  03 t2 pic x comp-x value 131.
+  03 t3 pic x comp-x value 97.
+  03 t4 pic x comp-x value 97.
+01 v1 pic 999.
+01 v2 pic 999.
+01 v3 pic 999.
+01 v4 pic 999.
+procedure division.
+display "start"
+call "CBL_TOUPPER" using t by value 4
+move t1 to v1
+move t2 to v2
+move t3 to v3
+move t4 to v4
+display v1 " " v2 " " v3 " " v4
+stop run.
+--- out
+start
+--- told
+UCA042 unspecified.calls.case-inside-double-byte-character-mf
+=== mlt-077-upper-accepted the same, accepted (HRCLRHCALL53 HRCLRHCALL52 BKPPPPLIBRS092)
+--- status 0 dialect MF compiled yes java yes accept UCA042
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+  03 t1 pic x comp-x value 177.
+  03 t2 pic x comp-x value 131.
+  03 t3 pic x comp-x value 97.
+  03 t4 pic x comp-x value 97.
+01 v1 pic 999.
+01 v2 pic 999.
+01 v3 pic 999.
+01 v4 pic 999.
+procedure division.
+display "start"
+call "CBL_TOUPPER" using t by value 4
+move t1 to v1
+move t2 to v2
+move t3 to v3
+move t4 to v4
+display v1 " " v2 " " v3 " " v4
+stop run.
+--- out
+start
+177 131 097 065
+--- told
+UCA042
+=== mlt-078 no letter behind such a byte would change, and no encoding is set (HRCLRHCALL53 HRCLRHCALL52 BKPPPPLIBRS092)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+  03 t1 pic x comp-x value 97.
+  03 t2 pic x comp-x value 131.
+  03 t3 pic x comp-x value 65.
+01 v1 pic 999.
+01 v2 pic 999.
+01 v3 pic 999.
+procedure division.
+display "start"
+call "CBL_TOUPPER" using t by value 3
+move t1 to v1
+move t2 to v2
+move t3 to v3
+display v1 " " v2 " " v3
+stop run.
+--- out
+start
+065 131 065
+=== mlt-078-cut UTF-8 which the length cuts within a character, and no encoding is set (HRCLRHCALL53 HRCLRHCALL52 BKPPPPLIBRS092)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+  03 t1 pic x comp-x value 195.
+  03 t2 pic x comp-x value 169.
+  03 t3 pic x comp-x value 97.
+  03 t4 pic x comp-x value 195.
+01 v1 pic 999.
+01 v2 pic 999.
+01 v3 pic 999.
+01 v4 pic 999.
+procedure division.
+display "start"
+call "CBL_TOUPPER" using t by value 4
+move t1 to v1
+move t2 to v2
+move t3 to v3
+move t4 to v4
+display v1 " " v2 " " v3 " " v4
+stop run.
+--- out
+start
+195 169 065 195
 === mlt-036 half-width katakana (HRCLRHCALL53 HRCLRHCALL52 BKPPPPLIBRS092)
 --- status 0 dialect MF compiled yes java yes encoding Shift_JIS
 identification division.

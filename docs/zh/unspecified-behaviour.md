@@ -679,7 +679,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - 默认拒绝。只被调用的程序会返回该数据项，不询问这个点。解决办法见[用户指南](using/status.md)。
   - `unguaranteed` 让系统得到把数据项 `MOVE` 到 `COMP-5` 数据项的结果，并给出警告。编译后的程序和 Java 也是这样。
 - `UCA042`（MF）：`CBL_TOUPPER` 或 `CBL_TOLOWER` 遇到第二个字节是会被例程改变的 ASCII 字母的双字节字符，例如 Shift_JIS 的“ア”X"8341"。调用这两个例程的 `C$TOUPPER` 的页面说明只转换值不超过 128 的字符（BKPPPPLIBRS092）；没有页面说明双字节字符（HRCLRHCALL53、HRCLRHCALL52）。检索记录见[证据](../evidence/micro-focus.md#mf-library-text-logic)。
-  - 默认在 `CALL` 处拒绝，不改变任何内容。其他大于 127 的字节不属于这个点：它们保持不变，周围的字母改变。
+  - 默认在 `CALL` 处拒绝，不改变任何内容。其他大于 127 的字节不属于这个点：它们保持不变，周围的字母改变。没有给出编码或为 UTF-8 时，无从得知字符从哪里开始：在不是 UTF-8 的字节中，大于 127 的字节之后每个会改变的字母都属于这个点。
   - `unguaranteed` 保留该双字节字符不变，并给出警告。编译后的程序和 Java 相同。
 - `UCA044`（MF）：逻辑例程、`X"F4"` 或 `X"F5"` 的两个参数重叠，但不是同一存储。没有页面说明例程读取它先前已改变的字节时得到什么。`unguaranteed` 从左起逐字节处理。
 - `UCI001` 至 `UCI052`（CICS）：没有级别能接受它们，因为 CICS 没有允许的实测来源，也没有记录的选择。每一点的调查记录在 [evidence.md](evidence/cics-mq.md#cics-and-dli-points-no-manual-settles)。
