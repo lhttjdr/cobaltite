@@ -144,21 +144,22 @@ fn unused_half_rule() -> UnusedHalf {
     UNUSED_HALF.with(|r| r.get())
 }
 
-/// The point which decides on the unused half byte of a packed item, if it is one.
-fn point_of_unused_half() -> Option<&'static str> {
+/// What is decided on the unused half byte of a packed item with the policy of the running program, and at which point, if it is one.
+fn decided_on_unused_half() -> Option<(&'static str, cobaltite_rules::unspecified::Decision<'static>)> {
+    use crate::running::decide;
+    let policy = cobaltite_rules::unspecified::Policy::default();
     match unused_half_rule() {
         UnusedHalf::LeftOut => None,
-        UnusedHalf::MicroFocus => Some("UAR020"),
-        UnusedHalf::NotTold | UnusedHalf::Numeric => Some("UAR027"),
+        UnusedHalf::MicroFocus => Some(("UAR020", decide("UAR020", &policy))),
+        UnusedHalf::NotTold | UnusedHalf::Numeric => Some(("UAR027", decide("UAR027", &policy))),
     }
 }
 
 /// A packed item has an unused half byte, `half`, which is a digit but not zero: decided with the policy of the running program where
 /// it is a point, `Err` with the refusal. Where it is accepted, and for GnuCOBOL, the half byte is no digit of the number.
 fn unused_half(half: u8, is_comp_6: bool) -> Result<(), Fault> {
-    use cobaltite_rules::unspecified::Policy;
-    let Some(code) = point_of_unused_half() else { return Ok(()) };
-    match crate::running::decide(code, &Policy::default()).noted() {
+    let Some((_, decision)) = decided_on_unused_half() else { return Ok(()) };
+    match decision.noted() {
         Ok(_left_out) => Ok(()),
         Err(_) => Err(Fault::UnusedHalf { half, is_comp_6 }),
     }
@@ -166,8 +167,8 @@ fn unused_half(half: u8, is_comp_6: bool) -> Result<(), Fault> {
 
 /// What [`Fault::UnusedHalf`] says; the Java translation throws the same text.
 pub fn unused_half_text(half: u8, is_comp_6: bool) -> String {
-    use cobaltite_rules::unspecified::{Decision, Policy};
-    let code = point_of_unused_half().expect("a point");
+    use cobaltite_rules::unspecified::Decision;
+    let (code, decision) = decided_on_unused_half().expect("a point");
     let (usage, pages) = match (code, is_comp_6) {
         ("UAR020", false) => ("COMP-3", "HRLHLHCLANU942, HRLHLHDPF60RU033"),
         ("UAR020", true) => ("COMP-6", "HRCDRHCDIR21, HRLHLHCLANU942, HRLHLHDPF60RU033"),
@@ -175,7 +176,7 @@ pub fn unused_half_text(half: u8, is_comp_6: bool) -> String {
         (_, true) => ("COMP-6", UNUSED_HALF_PAGES),
     };
     let place = format!("not supported: reading a {usage} item whose first half byte, which none of its digits uses, is {half:X} and not zero ({pages})");
-    match crate::running::decide(code, &Policy::default()) {
+    match decision {
         Decision::Refuse(r) => r.with(&place),
         Decision::Accept { .. } => unreachable!("internal error: {code} is accepted here"),
     }

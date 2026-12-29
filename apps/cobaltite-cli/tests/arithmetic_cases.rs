@@ -748,6 +748,7 @@ fn the_guide_on_numbers_hrlhlhpdfa02() {
         }
     }
     let of_group = changed(&changed(half, "MOVE AMOUNT TO SHOWN", "MOVE REC TO SHOWN(1:3)"), "DISPLAY SHOWN", "DISPLAY \"MOVED\"");
+    let of_group = changed(&of_group, "SHOWN PIC 9(5)", "SHOWN PIC X(5)");
     for dialect in ["IBM", "MF"] {
         every_of(dialect, whole_number, None, true).iter().for_each(|o| shows(o, "12345"));
         every_of(dialect, &of_group, None, true).iter().for_each(|o| shows(o, "MOVED"));

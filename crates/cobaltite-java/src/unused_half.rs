@@ -66,7 +66,8 @@ impl<'a> Translator<'a> {
                 Operation::Compute { stores, checked: has_phrase, unchecked, .. } if unchecked.adds_single() => {
                     for s in stores {
                         let Some(item) = half(&s.to) else { continue };
-                        if *has_phrase || unchecked.reports() {
+                        // With P at the end the sum itself ends the run if the half byte is not zero (`added_with_p`).
+                        if *has_phrase || unchecked.reports() || number_of(&s.to).is_some_and(|n| n.scale < 0) {
                             checked.insert(item);
                         } else if unchecked.adds_small() && !s.rounded && number_of(&s.to).is_some_and(|n| n.repr == Repr::Packed && n.scale == 0 && n.digits <= 18) {
                             small.insert(item);
