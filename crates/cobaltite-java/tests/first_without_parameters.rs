@@ -232,6 +232,25 @@ fn conditions_loops_and_calls_get_to_a_parameter_hrlhlhpdf620s001() {
     }
 }
 
+/// BY CONTENT copies the parameter (HRLHLHPDF620S001: it must not be referenced), also for a program which does not use the copy. Java makes
+/// none then. Of Micro Focus a whole parameter is passed on as omitted instead, which Java refuses. CALLS-1386.
+#[test]
+fn a_copy_which_the_called_program_does_not_use_hrlhlhpdf620s001() {
+    let called = without_files_of("NOUSE", "01 X PIC X.\n01 Y PIC XX.", "X Y", "DISPLAY 'called'");
+    for dialect in EACH {
+        for (i, (arguments, name)) in [("T(1:1)", "T"), ("T", "T"), ("W T(1:1)", "T"), ("T(1:1) Q(1:1)", "T")].into_iter().enumerate() {
+            if arguments == "T" && dialect == Dialect::MicroFocus {
+                continue;
+            }
+            let first = without_files("FIRST", &format!("CALL 'NOUSE' USING BY CONTENT {arguments}"));
+            runs(&format!("first-copied-{i}"), &[first, called.clone()], dialect, "in\n", Ends::Without(name));
+        }
+        // What is there is copied, and the program called runs.
+        let first = without_files("FIRST", "CALL 'NOUSE' USING BY CONTENT W");
+        runs("first-copied-own", &[first, called.clone()], dialect, "in\nin\ncalled\nafter\nafter\n", Ends::Well);
+    }
+}
+
 const SORTED: &str = "SELECT S ASSIGN TO '@/first.srt'.";
 const SORT: &str = "SORT S ASCENDING KEY SR INPUT PROCEDURE INP OUTPUT PROCEDURE OUTP";
 
