@@ -887,12 +887,12 @@ fn pro_cobol_format_and_ireclen() {
     refused(&["--sql", "oracle"], "line 10: not supported: text in column 81 of a line of Pro*COBOL, beyond IRECLEN=80");
     p.write("p.cob", &format!("{}{:<72}\n      -    'BB{}'.\n", program(&[]), "           DISPLAY 'AAAA", "B".repeat(65)));
     refused(&["--sql", "oracle"], "line 11: not supported: text in column 81 of a line of Pro*COBOL, beyond IRECLEN=80");
-    // A tab in EXEC SQL: no guide tells its column, also where Micro Focus makes it spaces; they leave the format
-    // of input lines to the compiler (GUID-776F3ADD, GUID-B054DAC4). Point USQ052, see
-    // pro_cobol_tab_in_sql_text_usq052_guid_776f3add_guid_b054dac4.
+    // A tab in EXEC SQL goes to its stop, see pro_cobol_tabs_go_to_stops_of_8_columns_lobdemo1_guid_f7e1c804_guid_0499c071.
     p.write("p.cob", &format!("{}           EXEC SQL DELETE FROM T\tWHERE ID = 1 END-EXEC.\n", program(&[])));
-    refused(&["--sql", "oracle"], "line 10: not supported: a tab in a line of EXEC SQL of Pro*COBOL, as no guide tells in which column the text after it is");
-    refused(&["--sql", "oracle", "--dialect", "MF"], "line 10: not supported: a tab in a line of EXEC SQL of Pro*COBOL");
+    for dialect in [&[][..], &["--dialect", "MF"]] {
+        let (code, out, messages) = p.run(&[&["run", "--preprocess", "--input", "or.toml", "--sql", "oracle"], dialect, &["p.cob"]].concat());
+        assert!(code == 0 && out == "ABC  \n", "{dialect:?}: {code} {out} {messages}");
+    }
     p.write("p.cob", &format!("{}           DISPLAY\t'A'.\n", program(&[])));
     assert_eq!(run(&["--sql", "oracle"]), (0, "ABC  \nA\n".into(), String::new()));
 
@@ -954,20 +954,16 @@ fn pro_cobol_format_and_ireclen() {
     assert_eq!(project(&["--precompiler-option", "FORMAT=VARIABLE"]), (0, format!("ABC  \nABC  {}\n", "X".repeat(53)), String::new()));
 }
 
-/// A tab in a line of EXEC SQL is the point USQ052 of the registry: no guide of Pro*COBOL tells in which
-/// column the text after it is; they leave the format of input lines to the COBOL compiler: "These guidelines
-/// for source code format can be overridden by your compiler's rules" (Coding Areas, 26, GUID-776F3ADD; 19c,
-/// 2.2.4, 2-9/2-10) and "The format of input lines is system-dependent. Check your system-specific Oracle
-/// manuals, or your COBOL compiler" (FORMAT, 26, 14.8.19, GUID-B054DAC4; 19c, 14-20).
+/// A tab in a literal of EXEC SQL, and one for which SOURCETABSTOP gives another stop than that of 8 columns, are the point USQ052 with
+/// the dialect MF, whose compiler pads tabs with spaces (HRCDRHCDIRCE): no guide tells whether Pro*COBOL, which reads the line first,
+/// does so too. The other dialects keep the tab, x"09".
 /// - `refuse`, the default: refused, with the code, before anything runs.
 /// - `measured`: no source may be measured for the precompiler, so refused too.
-/// - `unguaranteed`: with the dialect MF the line is read by SOURCETABSTOP (or as one column with NOSOURCETABSTOP), every 8 columns by default
-///   (HRCDRHCDIRCE), and the program runs with the warning of the point; the literal shows the stops: the
-///   tab in column 50 becomes 7 spaces with "8" and 3 with "4". Without MF there are no tab stops of the
-///   compiler to take, and it is still refused, with the code. Also through a project, by its `[unspecified]`
-///   and by `--unspecified`, and for `java`, which reads the lines alike.
+/// - `unguaranteed`: the line is read by SOURCETABSTOP (or as one column with NOSOURCETABSTOP), and the program runs with the warning of
+///   the point; the literal shows the stops: the tab in column 50 becomes 7 spaces with "8" and 3 with "4". Also through a project, by its
+///   `[unspecified]` and by `--unspecified`, and for `java`, which reads the lines alike.
 #[test]
-fn pro_cobol_tab_in_sql_text_usq052_guid_776f3add_guid_b054dac4() {
+fn pro_cobol_tab_in_a_literal_usq052_hrcdrhcdirce() {
     let p = Place::new("pro-cobol-tab-usq052");
     let head = ["IDENTIFICATION DIVISION.", "PROGRAM-ID. P.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "    EXEC SQL INCLUDE SQLCA END-EXEC.", "PROCEDURE DIVISION."];
     let lines: String = head.iter().map(|l| format!("       {l}\n")).collect();
@@ -979,25 +975,26 @@ fn pro_cobol_tab_in_sql_text_usq052_guid_776f3add_guid_b054dac4() {
     p.write("four.toml", "format = 1\n[[sql]]\nstatement = \"DELETE FROM T WHERE NAME = 'A   B'\"\nsqlcode = 0\n");
     p.write("one.toml", "format = 1\n[[sql]]\nstatement = \"DELETE FROM T WHERE NAME = 'A\\tB'\"\nsqlcode = 0\n");
     let run = |command: &str, input: &str, more: &[&str]| p.run(&[&[command, "--preprocess", "--input", input, "--sql", "oracle"], more, &["p.cob"]].concat());
-    let head = "line 7: not supported: a tab in a line of EXEC SQL of Pro*COBOL, as no guide tells in which column the text after it is (Coding Areas, GUID-776F3ADD; IRECLEN, GUID-251BA944): they leave the format of input lines to the COBOL compiler (FORMAT, GUID-B054DAC4)";
-    let point = "(USQ052 unspecified.sql.tab-in-sql-line, unknown: a tab in a line of EXEC SQL of Pro*COBOL, whose column no guide gives is not settled by the manuals (searched: ";
+    let head = "line 7: not supported: a tab in a line of EXEC SQL of Pro*COBOL, in a literal or where SOURCETABSTOP gives another stop than that of 8 columns: Micro Focus pads it with spaces (HRCDRHCDIRCE)";
+    let point = "(USQ052 unspecified.sql.tab-in-sql-line, unknown: ";
     let refused = |more: &[&str], why: &str| {
         let (code, out, messages) = run("run", "eight.toml", more);
         assert!(code != 0 && out.is_empty() && messages.contains(head) && messages.contains(point) && messages.contains(why), "{more:?}: {code} {out} {messages}");
     };
     let accepts = "; [unspecified] in cobaltite.toml or --unspecified USQ052=<level> accepts it with unguaranteed)";
-    // refuse, the default, and given.
-    for dialect in [&[][..], &["--dialect", "MF"]] {
-        refused(dialect, accepts);
-        refused(&[dialect, &["--unspecified", "USQ052=refuse"]].concat(), accepts);
-        // measured: no source for the precompiler.
-        refused(&[dialect, &["--unspecified", "measured"]].concat(), "; measured was asked, but no source may be measured for SQL");
+    // refuse, the default, and given; measured: no source for the precompiler.
+    let mf: &[&str] = &["--dialect", "MF"];
+    refused(mf, accepts);
+    refused(&[mf, &["--unspecified", "USQ052=refuse"]].concat(), accepts);
+    refused(&[mf, &["--unspecified", "measured"]].concat(), "; measured was asked, but no source may be measured for SQL");
+    // The other dialects keep the byte.
+    for dialect in [&[][..], &["--dialect", "IBM"], &["--dialect", "GC"]] {
+        let (code, out, messages) = run("run", "one.toml", dialect);
+        assert!(code == 0 && out == "DONE\n" && !messages.contains("USQ052"), "{dialect:?}: {code} {out} {messages}");
+        assert_ne!(run("run", "eight.toml", dialect).0, 0);
     }
-    // unguaranteed without MF: no tab stops of the compiler.
-    refused(&["--unspecified", "USQ052=unguaranteed"], "; unguaranteed takes the tab stops of the compiler, which only the dialect MF gives, by SOURCETABSTOP (HRCDRHCDIRCE); give --dialect MF, or remove the tab (USQ052 ");
-    refused(&["--unspecified", "USQ052=unguaranteed"], "; no level accepts it)");
     // unguaranteed with MF: the stops of SOURCETABSTOP, "8" by default, and "4".
-    let warning = "warning: USQ052 unspecified.sql.tab-in-sql-line, unknown: a tab in a line of EXEC SQL of Pro*COBOL, whose column no guide gives: compiler-tab-stops is used, which no manual guarantees (the guides leave the format of input lines to the COBOL compiler (GUID-776F3ADD, GUID-B054DAC4)";
+    let warning = "warning: USQ052 unspecified.sql.tab-in-sql-line, unknown: ";
     for level in ["USQ052=unguaranteed", "unguaranteed"] {
         let (code, out, messages) = run("run", "eight.toml", &["--dialect", "MF", "--unspecified", level]);
         assert!(code == 0 && out == "DONE\n" && messages.matches(warning).count() == 1, "{level}: {code} {out} {messages}");
@@ -1039,6 +1036,109 @@ fn pro_cobol_tab_in_sql_text_usq052_guid_776f3add_guid_b054dac4() {
     }
     let (code, _, messages) = p.run(&["format", "--project", ".", "--unspecified", "USQ052=unguaranteed", "p.cob"]);
     assert!(code == 2 && messages.contains("--unspecified is only for check, run, test, ir, java and compile."), "{code} {messages}");
+}
+
+/// A tab goes to the next stop of 8 columns in a block of EXEC SQL, in every dialect: Oracle's sample LOBDEMO1.PCO has the lines
+/// `<TAB><TAB>WHENEVER ...`, `<TAB>      END-EXEC.` and `<TAB><TAB><TAB>SELECT ...` in the guides 12.2 to 26 (26,
+/// GUID-F7E1C804), and those of 11.2 and 12.1 have the same lines with 16, 14 and 24 spaces. A block is found by the columns of its
+/// lines, so in a copybook of COPY it is refused behind a tab too (GUID-0499C071). Rows of design/cases/procobol-lines.tsv.
+#[test]
+fn pro_cobol_tabs_go_to_stops_of_8_columns_lobdemo1_guid_f7e1c804_guid_0499c071() {
+    let p = Place::new("pro-cobol-behind-tab");
+    p.write("in.toml", "format = 1\n[[sql]]\nstatement = \"DELETE FROM T WHERE ID = 1\"\nsqlcode = 0\n");
+    p.write("C.cpy", "\tEXEC SQL DELETE FROM T WHERE ID = 1 END-EXEC.\n");
+    // The seventh line is the first of `body`.
+    let source = |include: &str, body: &str| {
+        let head = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n";
+        format!("{head}{include}\n       PROCEDURE DIVISION.\n{body}           DISPLAY 'DONE'.\n           STOP RUN.\n       Z900-SQLERROR.\n           DISPLAY 'ERROR'.\n")
+    };
+    let sqlca = "           EXEC SQL INCLUDE SQLCA END-EXEC.";
+    let dialects = [&[][..], &["--dialect", "IBM"], &["--dialect", "GC"], &["--dialect", "MF"]];
+    let ask = |command: &[&str], more: &[&str]| p.run(&[command, &["--preprocess", "--sql", "oracle"], more, &["p.cob"]].concat());
+    let run: &[&str] = &["run", "--input", "in.toml"];
+    let whole = "\tEXEC SQL DELETE FROM T WHERE ID = 1 END-EXEC.\n";
+    let plain = "           EXEC SQL DELETE FROM T WHERE ID = 1 END-EXEC.\n";
+    // OR is behind column 72 only by the stops: the text before it ends in column 46, and four tabs lead to column 73.
+    let beyond = format!("           EXEC SQL DELETE FROM T WHERE ID = 1{}OR ID = 2\n           END-EXEC.\n", "\t".repeat(4));
+    let runs = [
+        ("LOBDEMO1.PCO", source(sqlca, &format!("              EXEC SQL \n\t\tWHENEVER SQLERROR DO PERFORM Z900-SQLERROR \n\t      END-EXEC.\n           EXEC SQL DELETE FROM T\n\t\t\tWHERE ID = 1\n\t   END-EXEC.\n")), "DONE\n"),
+        ("behind a tab", source(sqlca, whole), "DONE\n"),
+        ("behind two", source(sqlca, "\t\tEXEC SQL DELETE FROM T WHERE ID = 1 END-EXEC.\n"), "DONE\n"),
+        ("behind a tab and spaces", source(sqlca, "\t   EXEC SQL\n           DELETE FROM T WHERE ID = 1\n           END-EXEC.\n"), "DONE\n"),
+        ("INCLUDE", source("\tEXEC SQL INCLUDE SQLCA END-EXEC.", plain), "DONE\n"),
+        ("only END-EXEC", source(sqlca, "           EXEC SQL DELETE FROM T WHERE ID = 1\n\tEND-EXEC.\n"), "DONE\n"),
+        ("EXEC at the end of the line", source(sqlca, "\tEXEC\n           SQL DELETE FROM T WHERE ID = 1 END-EXEC.\n"), "DONE\n"),
+        ("EXEC, a comment and SQL", source(sqlca, "\tEXEC\n      * NOTE\n\n           SQL DELETE FROM T WHERE ID = 1 END-EXEC.\n"), "DONE\n"),
+        ("between words", source(sqlca, "\tEXEC\tSQL\tDELETE FROM T\tWHERE ID = 1\tEND-EXEC.\n"), "DONE\n"),
+        ("beyond column 72 by the stops", source(sqlca, &beyond), "DONE\n"),
+        ("around a block", source(sqlca, &format!("\tDISPLAY\t'A'.\n{plain}\tDISPLAY\t'B'.\n")), "A\nB\nDONE\n"),
+        ("the words in a literal", source(sqlca, &format!("\tDISPLAY 'EXEC SQL'.\n{plain}")), "EXEC SQL\nDONE\n"),
+        ("the words in comments", source(sqlca, &format!("      *\tEXEC SQL\n\t*> EXEC SQL\n{plain}")), "DONE\n"),
+        ("a comment line in a block", source(sqlca, "           EXEC\n      *\tNOTE\n           SQL DELETE FROM T\n      *\tNOTE\n           WHERE ID = 1 END-EXEC.\n"), "DONE\n"),
+    ];
+    for (what, text, expected) in &runs {
+        p.write("p.cob", text);
+        for dialect in dialects {
+            let (code, out, messages) = ask(run, dialect);
+            assert!(code == 0 && out == *expected && !messages.contains("USQ052"), "{what} {dialect:?}: {code} {out} {messages}");
+            for command in [&["java"][..], &["check", "--json", "--for", "run,compile,java"]] {
+                let (code, out, messages) = ask(command, dialect);
+                assert!(code == 0 && !format!("{out}{messages}").contains("USQ052"), "{what} {dialect:?} {command:?}: {code} {out} {messages}");
+            }
+        }
+    }
+    // `--tab-length` gives other stops: OR is then before column 72. Micro Focus has SOURCETABSTOP for it, which is the point here.
+    p.write("p.cob", &source(sqlca, &beyond));
+    let (code, out, messages) = ask(run, &["--tab-length", "2"]);
+    assert!(code != 0 && out.is_empty(), "{code} {out} {messages}");
+    p.write("p.cob", &source(sqlca, "\t\t\tEXEC SQL DELETE FROM T WHERE ID = 1 END-EXEC.\n"));
+    let four = ["--dialect", "MF", "--directives", "SOURCETABSTOP\"4\""];
+    let (code, out, messages) = ask(run, &four);
+    assert!(code != 0 && out.is_empty() && messages.contains("line 7: not supported: a tab in a line of EXEC SQL") && messages.contains("USQ052"), "{code} {out} {messages}");
+    // A copybook of COPY.
+    p.write("p.cob", &source(sqlca, "           COPY 'C.cpy'.\n"));
+    for dialect in dialects {
+        let (code, out, messages) = ask(run, dialect);
+        assert!(code != 0 && out.is_empty() && messages.contains("line 1: not supported: EXEC SQL in a copybook of COPY, which Pro*COBOL does not read"), "{dialect:?}: {code} {out} {messages}");
+    }
+    // FORMAT=VARIABLE.
+    p.write("p.cob", &source(sqlca, whole));
+    for dialect in dialects {
+        let (code, out, messages) = ask(run, &[dialect, &["--precompiler-option", "FORMAT=VARIABLE", "--format", "VARIABLE"]].concat());
+        assert!(code == 0 && out == "DONE\n", "{dialect:?}: {code} {out} {messages}");
+    }
+    // The next word tells whose block it is: CICS is not of the precompiler, and neither is a source without it.
+    p.write("p.cob", &source(sqlca, "\tEXEC\n           CICS RETURN END-EXEC.\n"));
+    for dialect in dialects {
+        let (_, out, messages) = ask(run, dialect);
+        assert!(!format!("{out}{messages}").contains("a tab in a line"), "{dialect:?}: {out} {messages}");
+    }
+    p.write("p.cob", &source(sqlca, whole));
+    let (code, out, messages) = p.run(&["run", "--preprocess", "--input", "in.toml", "--sql", "db2", "--dialect", "IBM", "p.cob"]);
+    assert!(code == 0 && out == "DONE\n", "db2: {code} {out} {messages}");
+
+    // Three characters of two bytes are the six columns of the sequence number, so EXEC is in column 8.
+    let text = source(sqlca, "@@@@@@ EXEC SQL DELETE FROM T\tWHERE ID = 1 END-EXEC.\n");
+    let at = text.find("@@@@@@").unwrap();
+    std::fs::write(p.0.join("p.cob"), [&text.as_bytes()[..at], b"\x83\x65\x83\x58\x83\x67", &text.as_bytes()[at + 6..]].concat()).unwrap();
+    for dialect in dialects {
+        let (code, out, messages) = ask(run, &[dialect, &["--encoding", "Shift_JIS"]].concat());
+        assert!(code == 0 && out == "DONE\n", "Shift_JIS {dialect:?}: {code} {out} {messages}");
+    }
+
+    // The guide quotes the message, and its line with a literal runs as it says.
+    p.write("p.cob", &source(sqlca, "           EXEC SQL DELETE FROM T WHERE N = 'A\tB' END-EXEC.\n"));
+    p.write("chr.toml", "format = 1\n[[sql]]\nstatement = \"DELETE FROM T WHERE N = 'A' || CHR(9) || 'B'\"\nsqlcode = 0\n");
+    let quoted = "line 7: not supported: a tab in a line of EXEC SQL of Pro*COBOL, in a literal or where SOURCETABSTOP gives another stop than that of 8 columns";
+    let (code, out, messages) = ask(run, &["--dialect", "MF"]);
+    assert!(code != 0 && out.is_empty() && messages.contains(quoted), "{code} {out} {messages}");
+    let written = "WHERE N = 'A' || CHR(9) || 'B'";
+    p.write("p.cob", &source(sqlca, &format!("\tEXEC SQL DELETE FROM T {written} END-EXEC.\n")));
+    let (code, out, messages) = ask(&["run", "--input", "chr.toml"], &["--dialect", "MF"]);
+    assert!(code == 0 && out == "DONE\n", "{code} {out} {messages}");
+    for page in [include_str!("../../../docs/using/input/procobol-options.md"), include_str!("../../../docs/zh/using/input/procobol-options.md"), include_str!("../../../docs/ja/using/input/procobol-options.md")] {
+        assert!(page.contains(quoted) && page.contains(written) && page.contains("--unspecified USQ052=unguaranteed"), "{}", &page[..80]);
+    }
 }
 
 /// Strict mode follows SQLCHECK and COMMON_PARSER of Pro*COBOL from the command line and from a
@@ -1668,8 +1768,7 @@ fn pro_cobol_refuses_a_character_across_an_area_once() {
 /// asterisk (*) in the indicator area" (Comments, GUID-EA15DD4C; 19c, 2.2.6, 2-10): テ across columns 11/12
 /// or 72/73 and a tab after column 7 change nothing there, and the program runs. Pro*COBOL checks area A in a
 /// block only for where EXEC begins (PCB-00403, Error Messages 9.2, A96525-01, p. 43-19). `/` in column 7 is
-/// not such a line (the page names only the asterisk), and a tab in SQL text is refused, also where it became
-/// one space.
+/// not such a line (the page names only the asterisk), and a tab in SQL text goes to its stop (LOBDEMO1.PCO, GUID-F7E1C804).
 #[test]
 fn pro_cobol_comment_lines_of_a_block_are_read() {
     let p = Place::new("pro-cobol-comments");
@@ -1706,13 +1805,14 @@ fn pro_cobol_comment_lines_of_a_block_are_read() {
         let (code, _, messages) = p.run(&["run", "--preprocess", "--input", "in.toml", "--sql", "oracle", "--encoding", "Shift_JIS", "p.cob"]);
         assert!(code != 0 && messages.contains(across) && !messages.contains("where an area of the format FIXED ends"), "{text}: {code} {messages}");
     }
-    // A tab in the SQL text of the block stays refused: in column 12, and in column 16, where SOURCETABSTOP"8"
-    // of MF makes it one space.
-    for line in [&b"           \tAND 1 = 1\n"[..], &b"           AND \t1 = 1\n"[..]] {
-        std::fs::write(p.0.join("p.cob"), block(line)).unwrap();
+    // A tab in the SQL text of the block: in column 12, and in column 16, where it is one space.
+    p.write("tab.toml", "format = 1\n[[sql]]\nstatement = 'DELETE FROM T WHERE 1 = 1 AND ID = 1'\nsqlcode = 0\n");
+    for line in ["           \tWHERE 1 = 1 AND\n           ID = 1\n", "           WHERE\t1 = 1 AND\n           ID = 1\n"] {
+        let text = String::from_utf8(block(line.as_bytes())).unwrap();
+        p.write("p.cob", &text.replace("           WHERE ID = 1\n", ""));
         for dialect in [&[][..], &["--dialect", "MF"][..]] {
-            let (code, _, messages) = p.run(&[&["run", "--preprocess", "--input", "in.toml", "--sql", "oracle"], dialect, &["p.cob"]].concat());
-            assert!(code != 0 && messages.contains("line 8: not supported: a tab in a line of EXEC SQL of Pro*COBOL"), "{dialect:?}: {code} {messages}");
+            let (code, out, messages) = p.run(&[&["run", "--preprocess", "--input", "tab.toml", "--sql", "oracle"], dialect, &["p.cob"]].concat());
+            assert!(code == 0 && out == "C\n", "{dialect:?}: {code} {out} {messages}");
         }
     }
 }

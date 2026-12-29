@@ -366,7 +366,7 @@ IRECLEN，即输入行的长度，按各版指南所写的接受。ORECLEN，即
 | 与 ORECLEN | “The value you specify for IRECLEN should not exceed the value of ORECLEN”（同上各页）；ORECLEN 默认 80（26，GUID-0CB1B401） | IRECLEN 大于 ORECLEN 时拒绝（由用户决定）。FORMAT=VARIABLE 的例子给了 IRECLEN=300 而没有给 ORECLEN（26，GUID-B871F7A4），与此矛盾；在这里它需要 ORECLEN=300 或更大 |
 
 - 第 IRECLEN 列之后的文本被拒绝，因为没有哪一页说明 Pro\*COBOL 怎样处理它。FORMAT=ANSI 且取默认值 80 时，一行的第 73 到 80 列是标识区，其后不能再有文本。
-- 没有哪一页说明制表符之后的文本在哪一列，所以 EXEC SQL 块中的行含有制表符时被拒绝，Micro Focus 已把它换成空格时也一样，即使只换成一个空格；手册把输入行的格式交给编译器（GUID-776F3ADD、GUID-B054DAC4）。这是[手册未定的行为](../../unspecified-behaviour.md#exec-sql-的点)中的点 `USQ052`：使用 `--unspecified USQ052=unguaranteed` 且方言为 MF 时，该行按 SOURCETABSTOP（HRCDRHCDIRCE）读取，并在警告下运行。块中注释行第 7 列之后的制表符被接受，因为那里的文本全是注释（[见下](#procobol-block-area-ends)）。
+- 在每种方言中，制表符都移到下一个 8 列的制表位，与 Oracle 的示例 LOBDEMO1.PCO 相同（GUID-F7E1C804）。在 IRECLEN 中它按一个字节计。方言 MF 有两种情况会被拒绝（[见下](#procobol-tab)）。
 - 列、IRECLEN 和 ORECLEN 按读取源程序所用编码（`--encoding`）的字节计数，这是用户的决定。依据是间接的，没有哪一页对输入行这样说（[evidence.md](../../evidence/sql.md#procobol-multibyte-columns)）：
   - bug 265143 和 606918（8.0.5 与 10.1 的 README）按字节截断生成的行：“72 *bytes* not columns”；
   - Pro\*C 把源程序按 NLS_LANG 字符集的字节读取（COMP_CHARSET，Pro\*C/C++ 9.2）；
@@ -379,12 +379,32 @@ IRECLEN，即输入行的长度，按各版指南所写的接受。ORECLEN，即
 - FORMAT 一页把其余的交给平台：“The format of input lines is system-dependent. Check your system-specific Oracle manuals, or your COBOL compiler.”
 - 测试：`comp5_is_refused`、`format_values`、`ireclen_values` 和 `input_line_problems_by_format_and_ireclen`、`input_line_problems_by_counting`（crates/cobaltite-rules），`oracle_options`（crates/cobaltite-interp/tests/sql），`pro_cobol_format_and_ireclen` 和 `pro_cobol_line_rules_in_include_members`（apps/cobaltite-cli/tests/input.rs），`pro_cobol_format_variable`（crates/cobaltite-project）。
 
+<a id="procobol-tab"></a>
+
+**EXEC SQL 行中的制表符。** 它移到下一个 8 列的制表位，所以制表符后面的块与空格后面的块读法相同。`--tab-length` 可以指定其他制表位，但方言 MF 除外，它用 SOURCETABSTOP 指定。
+
+使用方言 MF 时，有两种情况会在执行任何内容之前停止，因为 Micro Focus 用空格填充制表符（HRCDRHCDIRCE），而没有手册说明 Pro\*COBOL 是否也这样做：
+
+- 块的字面量中的制表符：到达数据库的可能是制表符，也可能是空格；
+- SOURCETABSTOP 或 NOSOURCETABSTOP 使制表位与 8 列的制表位不同的制表符。
+
+```
+line 7: not supported: a tab in a line of EXEC SQL of Pro*COBOL, in a literal or where SOURCETABSTOP gives another stop than that of 8 columns: … (USQ052 …)
+```
+
+- 字面量的处理办法：写出想要的内容，即空格或该字符，例如 `WHERE N = 'A' || CHR(9) || 'B'`。
+- 其他制表位的处理办法：在块的各行中写空格。
+- 如果两种情况都按编译器的读法处理，请使用 `--unspecified USQ052=unguaranteed`。程序会运行，并给出警告。
+- 其他方言把字面量中的制表符原样保留。
+- COPY 的副本中的块作为副本中的块拒绝，在制表符后面时也一样（[见上](#procobol-exec-sql-in-copy)）。在默认方言、IBM 和 GnuCOBOL 下，旧版 Cobaltite 找不到副本中制表符后面的块，会运行该程序。请用 `EXEC SQL INCLUDE` 引入该成员。
+- 在 FIXED 格式中，被制表符移到第 72 列之后的文本不会被读取，与空格后面的文本相同。
+
 <a id="procobol-block-area-ends"></a>
 
 在 EXEC SQL 块中，只有三处区边界会改变 Pro\*COBOL 读到的内容：6/7、7/8 和 72/73。注释行第 7 列之后不检查，SQL 注释中跨过 72/73 的字符照常读取（[evidence.md](../../evidence/sql.md#procobol-areas-tabs-host-whenever)）。
 
 - **11/12，A 区的末尾。** 不检查。EXEC SQL 应写在 B 区，“columns 12 through 72”（26，Coding Areas，GUID-776F3ADD；19c，2.2.4，2-10），但关于 A 区的唯一消息只管关键字从哪里开始：“PCB-00403 EXEC statement cannot begin in Area A”（Error Messages 9.2，A96525-01，p. 43-19；11.2，E17766-03，p. 108-15）。多字节字符绝不会是 EXEC 的 E，所以在哪个区读起来都一样。
-- **注释行。** 块中第 7 列（按字节计）为 `*` 的行，不检查区边界，也不检查第 7 列之后的制表符：“COBOL comment lines start with an asterisk (*) in the indicator area”（26，Comments，GUID-EA15DD4C；19c，2.2.6，2-10），所以其文本全是注释。第 7 列之前的制表符仍会移动指示区，因而被拒绝。第 7 列为 `/` 的行按 SQL 文本检查，因为该页只提到星号。
+- **注释行。** 块中第 7 列（按字节计）为 `*` 的行，不检查区边界，也不检查第 7 列之后的制表符：“COBOL comment lines start with an asterisk (*) in the indicator area”（26，Comments，GUID-EA15DD4C；19c，2.2.6，2-10），所以其文本全是注释。第 7 列之前的制表符会把指示区移到它的制表位。第 7 列为 `/` 的行按 SQL 文本检查，因为该页只提到星号。
 - **SQL 注释。** SQL 注释中跨过 72/73 的字符照常读取：本行在字面量之外以 `--` 或 `*>` 开始的注释，或 `/* ... */` 之中，包括在块中前面某行开始的。无论 Pro\*COBOL 保留哪些字节，注释都没有意义，因为“columns 73 through 80 are ignored”（8.0.5，3-2）。只有第 8 到 72 列能开始或结束注释。字面量只能在续行上从其引号起延续到下一行（26，Continuation Lines，GUID-11119814；19c，2.2.7，2-10），Cobaltite 也这样读。END-EXEC 之后是 COBOL 文本（“END-EXEC.    -- illegal Comment”，GUID-EA15DD4C），那里不认注释。
 - **仍然拒绝：** 任何行中跨过 6/7 或 7/8 的字符；在字面量中、单词中（包括 `:A--B` 这样在 `--` 之后继续的单词）或 END-EXEC 之后跨过 72/73 的字符。
 - **COBOL 一侧。** Pro\*COBOL 在编译器读取源程序之前把块中的行变成注释，所以为编译器做的列检查（[源程序的编码](README.md#源程序的编码)）把固定格式块中各行跨过区边界的字符交给上面的规则。这类行只有一条规则，两个检查不会不一致。

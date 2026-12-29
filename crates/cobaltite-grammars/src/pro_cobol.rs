@@ -1228,7 +1228,7 @@ mod tests {
     fn input_lines_by_the_columns_of_cobaltite() {
         let check = |text: &str, encoding: Option<&str>, in_block: bool| -> Vec<InputLineProblem> {
             let text: Vec<char> = text.chars().collect();
-            input_line_problems(InputLines::default(), &InputLine { format: "FIXED", text: &text, in_block, tab: None, encoding, in_comment: false, in_copybook: false })
+            input_line_problems(InputLines::default(), &InputLine { format: "FIXED", text: &text, columns: &[], in_block, tabs: &[], encoding, in_comment: false, in_copybook: false })
         };
         let sjis = Some("Shift_JIS");
         let sql = "           EXEC SQL SELECT A FROM T WHERE B =";

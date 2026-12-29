@@ -939,14 +939,15 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 - Java 在块中以自己的 CHAR 和 CHAR 的表处理，同样属于这一点。尚未：NLS_LANG 与数据库的字符集不同时它拒绝，`measured` 时也一样，因为那里绑定的大小不可知；CALL 可能给这种标量赋值时也拒绝（[java.md](translation/java.md)）。
 - 检索记录见 [evidence.md](evidence/sql.md) 的“Pro\*COBOL：PL/SQL 块中的 CHARF，USQ051”一节。
 
-`USQ052`：Pro\*COBOL 的 EXEC SQL 块中某行含制表符，且不在注释行的文本中。没有手册说明它之后的文本在哪一列；手册把输入行的格式交给 COBOL 编译器（Coding Areas，GUID-776F3ADD；FORMAT，GUID-B054DAC4）。默认在读行时拒绝，在任何执行之前。
+`USQ052`：Pro\*COBOL 的 EXEC SQL 块中，Micro Focus 不按每 8 列读取的制表符，或字面量中的制表符。一般情况下，制表符移到下一个 8 列的制表位，与 Oracle 的示例 LOBDEMO1.PCO 相同（GUID-F7E1C804）。只有 Micro Focus 自己用空格填充制表符（SOURCETABSTOP，HRCDRHCDIRCE），而没有手册说明先读取该行的 Pro\*COBOL 是否也这样做。因此使用方言 MF 时，字面量中的制表符默认被拒绝，SOURCETABSTOP 或 NOSOURCETABSTOP 给出其他制表位的制表符也被拒绝。拒绝发生在读行时，在任何执行之前。
 
 - `measured`：预编译器没有可实测的来源（scope `SQL`），所以拒绝。
-- `unguaranteed`：值为 `compiler-tab-stops`。方言为 MF 时，该行按 SOURCETABSTOP 读取，默认每 8 列，NOSOURCETABSTOP 时制表符占一列（HRCDRHCDIRCE），与 Cobaltite 读 Micro Focus 的任何行相同，程序运行并给出该点的警告。其他方言没有可取的编译器制表位，该行仍被拒绝，并带代码。
-- 级别来自 `--unspecified` 和项目的 `[unspecified]`（`--project` 加 `--unspecified` 也可）；策略经方言（`Dialect::with_unspecified`）到达读行处。
-- Java：`cobaltite java` 以同样方式读行，因此拒绝或接受相同的程序，给出同样的警告；Java 运行时不会遇到制表符。
-- 测试：`tab_in_a_line_of_a_block_is_point_usq052_guid_776f3add_guid_b054dac4`（crates/cobaltite-rules），`pro_cobol_tab_in_sql_text_usq052_guid_776f3add_guid_b054dac4`（apps/cobaltite-cli/tests/input.rs：两个级别、measured、制表位 "8"、"4" 与 NOSOURCETABSTOP、项目、`java`、`format`）。
-- 检索记录见 [evidence.md](evidence/sql.md#procobol-tab-in-sql-text)。
+- `unguaranteed`：值为 `compiler-tab-stops`。该行的读法与 Micro Focus 的任何行相同：按 SOURCETABSTOP 读取，NOSOURCETABSTOP 时制表符占一列。程序运行并给出该点的警告。
+- 其他方言不涉及此点：字面量中的制表符保持为 x"09"。
+- 项目用 `[unspecified]` 给出级别。
+- Java：`cobaltite java` 以同样方式读行，拒绝和警告都相同。
+- 测试：`tab_in_a_line_of_a_block_is_point_usq052_hrcdrhcdirce`（crates/cobaltite-rules），`pro_cobol_tab_in_a_literal_usq052_hrcdrhcdirce` 和 `pro_cobol_tabs_go_to_stops_of_8_columns_lobdemo1_guid_f7e1c804_guid_0499c071`（apps/cobaltite-cli/tests/input.rs）。
+- 怎么办：[EXEC SQL 行中的制表符](using/input/procobol-options.md#procobol-tab)。检索记录见 [evidence.md](evidence/sql.md#procobol-tab-in-sql-text)。
 
 `USQ053`：在小端规则下，EXEC SQL VAR ... IS VARCHAR、VARRAW、LONG VARCHAR 或 LONG VARRAW 的长度字段是 COMP、BINARY 或 COMP-4 项（在那里是大端）或位于其中；以及 Method 4 中 `CALL "SQLADR"` 的缓冲区是以这样一个 2 或 4 字节的项开头的组。Method 4 的指示变量（该 CALL 把其地址放入 SELDI 或 BNDDI）是这样的项或以这样的项开头的组时也一样（10.2，11-3）。SQLLIB 按机器的字节序读它们（Programmer's Guide 19c，F.1.2，GUID-5EBBE48C）；没有手册说明不给出选项 COMP5 时预编译器是否把这样的项变成 COMP-5。给出 [COMP5=YES](using/input/procobol-options.md#procobol-comp5) 时，该选项涉及的项就是 COMP-5，可以运行（Getting Started for Windows 10.2，2-2）。在所有级别下都在程序运行之前被拒绝。
 

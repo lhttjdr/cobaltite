@@ -221,11 +221,10 @@ fn a_text_bind_cut_to_the_bind_of_the_client_guid_2a4c92cd() {
     }
 }
 
-/// USQ052: a tab in a line of EXEC SQL of Pro*COBOL, whose column no guide gives (Pro*COBOL
-/// Programmer's Guide, Coding Areas GUID-776F3ADD, FORMAT GUID-B054DAC4). Refused by default;
-/// `measured` has no source (scope SQL); `unguaranteed` takes the tab stops of the compiler, with a
-/// notice. The place, which refuses that choice outside the dialect MF, is tested in
-/// apps/cobaltite-cli/tests/input.rs.
+/// USQ052: a tab of EXEC SQL of Pro*COBOL in a literal, or with another stop than that of 8 columns, which Micro Focus pads
+/// (Pro*COBOL Programmer's Guide, Coding Areas GUID-776F3ADD, FORMAT GUID-B054DAC4; HRCDRHCDIRCE). Refused by default;
+/// `measured` has no source (scope SQL); `unguaranteed` takes the tab stops of the compiler, with a notice. The place is
+/// tested in apps/cobaltite-cli/tests/input.rs.
 #[test]
 fn a_tab_in_a_line_of_exec_sql_guid_776f3add() {
     match registry().decide("USQ052", &Policy::default()) {

@@ -1032,8 +1032,8 @@ impl Dialect {
         // The lines which Pro*COBOL reads, by its FORMAT and IRECLEN (crate::pro_cobol::Options).
         let directives = match self.pro_cobol {
             Some(_) => {
-                // The tab stops of the compiler, where the dialect gives them (SOURCETABSTOP of Micro Focus,
-                // HRCDRHCDIRCE): what `unguaranteed` of a tab in a line of EXEC SQL takes.
+                // Whether the compiler has tab stops of its own and pads the tabs by them (SOURCETABSTOP of Micro Focus,
+                // HRCDRHCDIRCE), where the precompiler has stops every 8 columns.
                 let input = cobaltite_rules::oracle::InputLines { compiler_tab_stops: self.own_tab_length().is_some(), ..self.pro_cobol_options.input };
                 directives.with_precompiler_lines(move |line| {
                     // The encoding counts only for a line with a character which is not ASCII; that of its file,
@@ -1042,7 +1042,7 @@ impl Dialect {
                         true => None,
                         false => cobaltite_cobol::util::file_encoding(line.file),
                     };
-                    let facts = cobaltite_rules::oracle::InputLine { format: line.format.name(), text: line.text, in_block: line.in_block, tab: line.tab, in_comment: line.in_comment, encoding: encoding.as_deref(), in_copybook: line.in_copybook };
+                    let facts = cobaltite_rules::oracle::InputLine { format: line.format.name(), text: line.text, columns: line.columns, in_block: line.in_block, tabs: line.tabs, in_comment: line.in_comment, encoding: encoding.as_deref(), in_copybook: line.in_copybook };
                     // And whether it leaves a comment /* ... */ of SQL open for the next line of the block.
                     let (found, open) = cobaltite_rules::oracle::input_line_check(input, &facts);
                     (found.into_iter().map(|(kind, text, refused)| cobaltite_cobol::sources::LineProblem { kind, text, refused }).collect(), open)

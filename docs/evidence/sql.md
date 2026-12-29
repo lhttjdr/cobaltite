@@ -222,21 +222,34 @@ Checked on 2026-12-22 (ledger T0189, applied in T0194). In a block of EXEC SQL, 
 
 <a id="procobol-tab-in-sql-text"></a>
 
-## Pro\*COBOL: a tab in a line of EXEC SQL, USQ052 (T0405, T0408, 2026-12-25)
+## Pro\*COBOL: a tab in a line of EXEC SQL, USQ052
 
-No Oracle page says how Pro\*COBOL counts a tab. The guides leave the format of input lines to the COBOL compiler, so a tab in a line of a block is the point `USQ052` ([unspecified behaviour](../unspecified-behaviour.md#points-of-exec-sql)): refused by default; `unguaranteed` reads the line by the tab stops of the compiler, which Cobaltite knows only for Micro Focus (SOURCETABSTOP).
+A tab goes to the next stop of 8 columns. No page states it as a rule, but Oracle's own sample LOBDEMO1.PCO (26, GUID-F7E1C804) shows it.
 
+- **The sample with tabs.** The guides 12.2, 18, 19, 20 and 26 (large-objects-LOBs.html) print ten lines with the character x"09", six of them in blocks. In 19 they are the lines 1975 to 2176 of the page.
+- **The same lines with spaces.** The guides 11.2 and 12.1 (pco13lob.htm) have no tab in the sample. The spaces are those of stops every 8:
+
+| 12.2 to 26 | 11.2 and 12.1 | Stops every 8 |
+| --- | --- | --- |
+| two tabs, `WHENEVER SQLERROR DO PERFORM Z900-SQLERROR` | 16 spaces | 16 |
+| a tab and 6 spaces, `END-EXEC.` | 14 spaces | 14 |
+| a tab and 3 spaces, `END-EXEC.` | 11 spaces | 11 |
+| three tabs, `SELECT SSS FROM LICENSE_TABLE` | 24 spaces | 24 |
+| a tab and 6 spaces, `PERFORM D000-LOGOFF.`, not in a block | 14 spaces | 14 |
+
+- **It cannot be one column.** With a tab as one column `WHENEVER` would begin in column 3, in the sequence area, and the first `END-EXEC` in column 8, 7 columns before its `EXEC`.
+- **What the sample leaves open.** It has no tab in a literal, and it is of no particular compiler. Micro Focus pads tabs itself (SOURCETABSTOP). So a tab in a literal, and one with another stop, are the point `USQ052` with the dialect MF ([unspecified behaviour](../unspecified-behaviour.md#points-of-exec-sql)).
 - **Referrals to the compiler.**
   - Coding Areas: "These guidelines for source code format can be overridden by your compiler's rules." … "Consult your COBOL compiler documentation for your own platform to determine the actual acceptable formats for COBOL statements." (26, 2.2.4, GUID-776F3ADD; 19c E96466, 2.2.4, p. 2-9/2-10).
   - FORMAT: "The format of input lines is system-dependent. Check your system-specific Oracle manuals, or your COBOL compiler." (26, 14.8.19, GUID-B054DAC4; 19c, p. 14-20; the Japanese guide 26 alike). 8.0.5 (p. 7-21) names only the system-specific Oracle manuals.
   - The system-specific manual, Database Administrator's Reference 19c for Linux and UNIX, 6.4.5 FORMAT Precompiler Option (GUID-455A7B49-DAE8-4C10-9AE6-FEDC578E0F1E): TERMINAL drops columns 1 to 6; nothing on tabs.
 - **The compiler side.** SOURCETABSTOP of Micro Focus, every 8 columns by default (HRCDRHCDIRCE), the stops counted in bytes (◐, [micro-focus.md](micro-focus.md#mf-tab-stops-in-bytes)).
   - COBSQL only: "COBSQL supports only a SOURCETABSTOP value of 8" (CSQL-I-049; Visual COBOL 9.0 ja GUID-B8B69057-9E0A-4AFF-A4B6-D40298210748, 9.0 en adh1743705326097, ED 12.0 en aqq1742952538749). First in 9.0; it is about COBSQL, which Cobaltite refuses, not about procob alone, and says nothing of who expands the tab.
-- **Searched without a result (2026-12-25, ledger T0405).**
+- **Searched for a rule without a result.**
   - `reference/oracle`: Programmer's Guides 8.0.5, 10.2, 11.1, 11.2, 12.1, 12.2, 19, 23 and 26 (tab, tabs, white space, input lines); the Japanese guides, HTML 11.1 to 26 and PDF 10.1 and 10.2 (タブ); Getting Started for Windows 8.1.6 to 10.2; Release Notes 12.1 to 23; the Precompilers 1.8 guide and the Pro\*COBOL 1.8 supplement; the READMEs of 8.0.5, 10.1 ja and 11.1 ja; Error Messages 11.2 (no PCB message on tabs or columns but PCB-00403); procobol-samples (no tab bytes).
   - Web: docs.oracle.com, Database Administrator's Reference 19c, chapter 6 (no tabs); searches for "Pro*COBOL" "tab characters" (only HP COBOL, RM/COBOL, ACUCOBOL and Actian) and for procob with tab, PCB-00400 and PCB-00401 (only CSQL-I-049, Rocket community KM000011842, behind a login).
   - `reference/micro-focus`: CSQL-I-049 only in Visual COBOL and Enterprise Developer 9.0 to 12.0; not in ED 2.3 to 8.0 ja nor VC 3.0, 5.0 and 8.0 ja; VC 2.3 ja and 2.3 Update 2 ja have no CSQL pages.
-  - Ledger T0412 (2026-12-25): the pages of the Micro Focus compiler and of Pro\*COBOL with Micro Focus, searched again: nothing on tabs.
+  - The pages of the Micro Focus compiler and of Pro\*COBOL with Micro Focus, searched again: nothing on tabs.
 
 <a id="tsql"></a>
 
