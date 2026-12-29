@@ -2,7 +2,7 @@
 id: T0966
 title: Micro Focus - user functions, FUNCTION-ID, are refused
 short: MF 自定义函数 FUNCTION-ID
-state: running
+state: review
 priority: high
 size: L
 estimate_h: 8
@@ -11,8 +11,8 @@ worktree: /home/demo/Workspaces/koopa-rs-t0966
 branch: t0966-function-id
 depends: [T0913]
 claims: [function calls in crates/cobaltite-ir, interp, java, llvm]
-progress: 45
-actual_min: 162
+progress: 90
+actual_min: 172
 commits: [1450d6f6c, 8d48ee950, 167490d7f, 35a2bd201, 355f696a3, 8bd0463bb]
 batch: 297
 ---
@@ -37,6 +37,10 @@ FUNCTION-ID programs (127OAGyIpSHVoLyIEU01sA, HRLHLHEXAM05): research first (sin
 - 2026-12-30 00:04 runtime-engineer: loop 2 of slice 1 started; no machine, nothing is compiled.
 - 2026-12-30 01:15 runtime-engineer: slice 1 written, NEVER COMPILED, no test run: patches/batch297/t0966/code-slice1.patch on 8bd0463bb, uncommitted in the worktree.
 - 2026-12-30 02:00 runtime-engineer: compiled, code review 1 corrected (8 points), MUF-304 to 311 new (97 rows), unit test green; patch renewed.
+- 2026-12-30 02:10 runtime-engineer: code review 2 (ENTCOBOL in is_own_function; SIGN of a group) and design-review-late-rows.md (points 1 to 4) done; MUF-029 stays `defect`. r10.txt, r11.txt; patch renewed.
+  - SIGN of a group was more than the message: PIC 9(4) and PIC X(4) in such a group were refused though alike. `is_same` in prototypes.rs compares the sign of signed items only now (HRLHLHPDF40M), also for call prototypes; MUF-041, 042.
+  - micro_focus_prototypes, examples of calls.md: red on the base alone too (base2.txt).
+  - MUF-306 names a numeric item only, not a numeric-edited one: NUMERIC is not asked of an edited item.
 
 ## Time
 
@@ -49,6 +53,7 @@ FUNCTION-ID programs (127OAGyIpSHVoLyIEU01sA, HRLHLHEXAM05): research first (sin
 - 2026-12-29 23:59 → 2026-12-30 00:01 runtime-engineer (2 min)
 - 2026-12-30 00:04 → 01:15 runtime-engineer (code, slice 1; 64 min without the stop by the limit)
 - 2026-12-30 01:14 → 02:00 runtime-engineer (compile, code review 1, unit test, slice 1; 46 min)
+- 2026-12-30 02:00 → 02:10 runtime-engineer (code review 2 and the design review of the changed rows; 10 min)
 
 ## Result
 

@@ -341,3 +341,8 @@ time	task	verb	gate	who	what	back to
 2026-12-30 02:05	T1157	pass	code	adfc7c464d1f4bb9f	c5ff6e98f	
 2026-12-30 02:05	T1157	submit	unit	a20c14360e2d83b9e	415/415, 3146 passed, precheck	
 2026-12-30 02:05	T1157	pass	unit	aaaafc39e35f158cb	c5ff6e98f	
+2026-12-30 02:10	T0886	submit	code	afde0684d071ea0c8	patches of 02:09: check_repeated without the function branch	
+2026-12-30 02:10	T0966	submit	code	ac6940401f71b0696	patch saved again: ENTCOBOL, SIGN of groups, MUF-281 in three	
+2026-12-30 02:10	T0886	pass	code	a9309021332d35963	patches of 02:09	
+2026-12-30 02:10	T0886	submit	unit	afde0684d071ea0c8	t10, t11: six reds green, call_cases 841/841	
+2026-12-30 02:11	T0966	pass	code	ab9b595b79d78229a	patch of 02:10	
