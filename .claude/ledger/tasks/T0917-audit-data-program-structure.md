@@ -45,3 +45,43 @@ Seen with the binary of main of 00:53. The diff from it to batch293 (6392beb6e) 
 
 ## Result
 Not finished: needs a machine, then a commit. To run: cargo check --tests of cobaltite-cli (warnings); `-p cobaltite-cli --test data_cases`; `-p cobaltite-rules --test design_cases --test every_form --test manual_pages`; precheck. Then program-structure.txt.
+
+## Review 1 (RETURN)
+
+T0917, first half (DAT-001 to 323): **RETURN**. I read all 77 defect rows, DAT-087, all refused rows and most ok rows against the pages. "Tried" means `run` with the binary of 00:53; I did not run compiled or Java. Pages are ED 2.1 en unless named. Nothing changed. Rows not named below: no objection.
+
+**Wrong or unsupported expected results**
+1. DAT-291 hides a silent wrong result. It declares `E PIC X(4) JUST`, 88 EE "AB", but never sets it. Tried: `SET EE TO TRUE` gives `[  AB]`. HRLHLHPDFC03 places the literal by the rules of VALUE, and 40R says JUSTIFIED does not count there: `[AB  ]`. Needs a defect row of its own, class S.
+2. DAT-054 (pointer NULL without VALUE): pages disagree. 40R [ISO2002] says NULL. 40R also says "undefined" without VALUE, and HRLHLHCPRO01U052 with HRCDRHCDIR2L fills such Working-Storage with DEFAULTBYTE, default 32. Make it unsettled or a registered point, not class S. Tried: Local-Storage is also not NULL.
+3. DAT-088 ("covers its bytes, not the slack"): 40N says the unused positions are included in "the character positions redefined when this data item is the object of a REDEFINES clause". HRLHLHCLANU936 points the other way. Unsettled. The program also never tests the slack.
+4. DAT-151: its own source 40G lists VALUE as invalid for external floating-point; 40R [MF] allows it, without naming the class of literal. Unsettled.
+5. DAT-207 is a defect, not refused. `NEXT - START OF X1` does not depend on where the records start; by HRLHLHEXAM0B NEXT is the second byte of x1, so 0001. Tried: without the REDEFINES the same expression runs (0010).
+6. DAT-310 is refused only because settings are missing. Tried: with `$SET DBCS"3"` and `--encoding Shift_JIS` it shows 亜亜. "Only for IBM" is wrong, and HRLHLHDBCS01S013 describes only the prefix G.
+7. Doubt, DAT-155, 194 and 294 (current length of the group): 40F also says that with NOODOSLIDE, the default, groups with the table "are considered as always having the maximum number of occurrences". The [ANS85] rule and HRLHLHCLANU020 support the rows; weigh the sentence and record it.
+
+**State and marks**
+8. DAT-302: `yes` for run, compiled and Java was never measured. `HOLDS` in gen.py sets it; the binary refuses all four constants. Run it on batch293 first.
+9. Valid code refused as "not yet" stands as `refused` with `yes`: 067-070, 269, 270, 277, 311, 312, 313. The same case is `defect` with `no` in 028, 031, 252 and 260, and design/README.md defines `no` as "refused there as not yet". Use one rule. The national rows 072, 264 and 275 are right as refused (the pages are silent on display and comparison).
+10. DAT-264 stops at the literal `N"AB"`, not at GROUP-USAGE. Take the literals out.
+
+**Program does not test its title**
+11. DAT-294 "an ODO table within a table DEPENDING ON" has one plain table. Tried: the real nested form is refused, though 40F [OSVS][VSC2] allows it. That is a missing defect, class V.
+12. DAT-323 names Local-Storage; the program has only Working-Storage. DAT-041 and 042 say "range" but stop at 18 digits.
+13. Sources: DAT-282 cites 402, which forbids nothing; the rule is in HRLHLHPDF40H. DAT-218's `+0007` needs HRLHLHPDF80D.
+
+**Missing rows, tried, defects today**
+14. V: numeric literal as VALUE of an edited item (`PIC ZZ9.99 VALUE 1.5`) is refused; 40R [MF] allows it, as does Server Express 4.0 SP2 (lrpdf4). Common code, so high.
+15. F, executed without a word:
+   - EXTERNAL in Thread-Local-Storage (304); EXTERNAL with THREAD-LOCAL (402)
+   - JUSTIFIED on COMP (40Q); SIGN on a group without a signed item (40M)
+   - VALUE of a group with a SYNC item (40R); level 88 `5 THRU 5` (40R: must be less)
+   - REDEFINES below level 01 of an item with a variable table (40K)
+   - TYPEDEF at level 77 (40P: only 01; our message of DAT-226 says "01 or 77")
+16. Editions: parentheses in level 78 (DAT-214, page of 7.0) also run with `MF:VC-2.1`, where 40R of 2.1 says "No parentheses can be used". SIZE, EXCLUSIVE OR, BINARY(n) and CONSTANT also run there and are not in the 2.1 text. No row has an older level.
+
+**Missing rows, no defect seen or not tried**
+17. POINTER with SYNC and IBMCOMP (HRLHLHCLANU944; refused today, like DAT-087); COMP(n) with IBMCOMP rounded up (7.0; tried, right); COMP of 19 to 38 digits and COMP-X of X(9) to X(16) with INTLEVEL"4"; RENAMES of a level 77 (tried, right); CONSTANT with COMP-1, REDEFINES or without VALUE (GUID-7F6B6B3B); Local-Storage in a nested program (306); ANY LENGTH in an outermost program (403: 2.1 forbids it, 7.0 allows it).
+
+**Open list**: all 267 forms taken off have a row naming them, and a word check found their keywords in the programs. Only `N DBCS-character-1 ...` rests on a bad row (point 6).
+
+For cases.md: "an item or level 88 declared in a case program and never used: was its check dropped because the result was wrong?"

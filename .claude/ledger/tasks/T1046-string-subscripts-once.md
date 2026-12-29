@@ -2,7 +2,7 @@
 id: T1046
 title: STRING and UNSTRING: subscripts and reference modification are taken once at the start (IBM), run and compiled take them late
 short: STRING/UNSTRING：下标取值时机
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 3
@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t1046-string-subscripts
 branch: t1046-string-subscripts
 depends: []
 claims: [crates/cobaltite-ir, crates/cobaltite-interp, crates/cobaltite-llvm]
-progress: 50
+progress: 85
 batch: 294
 ---
 
@@ -44,10 +44,14 @@ Others: OS/VS COBOL (GC26-3857-3 p. 210) and BS2000 (p. 353) take INTO, DELIMITE
 
 - 2026-12-29 08:51 runtime-engineer: pages read, cobc 3.2 measured, table written.
 - 2026-12-29 08:54 runtime-engineer: paused for T0983 and T0963. Uncommitted, nothing compiled: rule run.string-subscripts (once, in-turn), PROBE68 with outputs of cobc, `held.rs` of cobaltite-ir (hidden items before the statement), interp, llvm, java strings.rs. Not yet: options_dump hashes, tests, design rows, docs. T1054 uses held.rs too.
+- 2026-12-29 09:10 runtime-engineer: written: tests (cli `string_subscripts`, compile `string-subscripts`), design/string-subscripts.md with SSC-001 to 022, guide docs/using/string-subscripts.md, compatibility, semantic-rules (74 rules), evidence. Patch ~/.cobaltite/patches/batch294/t1046.patch on 6392beb6e; in the worktree it is the index (staged), T1054 is what is not staged. Nothing compiled.
+  - To do on a machine: options_dump/hashes.tsv anew; rules (all), ir, interp, cli `--test string_subscripts --test compile --test arithmetic_cases`, java, three_ways.
+  - T0892's rows STF-071, 246 to 248 and T1030's A14, B18 have the late values for Micro Focus: they have to become those of `once`.
 
 ## Time
 
 - 2026-12-29 08:38 → 08:54 runtime-engineer
+- 2026-12-29 09:04 → 2026-12-29 09:10 runtime-engineer
 
 ## Result
 

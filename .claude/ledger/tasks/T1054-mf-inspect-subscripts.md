@@ -2,12 +2,12 @@
 id: T1054
 title: INSPECT - subscripts once and before, TRAILING, functions
 short: INSPECT 下标求值与 TRAILING
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 5
 owner: runtime-engineer
-worktree:
+worktree: ../koopa-rs-t1046-string-subscripts
 branch:
 depends: [T0892, T1046]
 claims: [crates/cobaltite-interp (INSPECT), crates/cobaltite-ir, crates/cobaltite-java (INSPECT)]

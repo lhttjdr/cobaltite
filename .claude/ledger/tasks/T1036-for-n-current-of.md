@@ -34,6 +34,7 @@ G = Pro*COBOL Programmer's Guide 10.2. Rows in design/cases/procobol-statements.
 
 ## Log
 - 2026-12-29 08:58 Table, code, tests and guide written; nothing compiled or run with cargo (javac, rustfmt parse, precheck.py text clean). Waits for the joined tree and a pool machine.
+- 2026-12-29 On join-sql-294 as ~/.cobaltite/patches/batch294/join-sql/09-t1036.patch; worktree koopa-rs-join-sql2-294 (tree 1d1f51ee9), tests in commands2.txt. Nothing compiled or run with cargo.
 
 ## Time
 

@@ -2,7 +2,7 @@
 id: T0964
 title: Micro Focus - registered points which vendor examples settle or narrow
 short: MF 示例已说明的未定点
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 6
@@ -11,7 +11,7 @@ worktree:
 branch:
 depends: []
 claims: [crates/cobaltite-rules/unspecified]
-progress: 0
+progress: 60
 batch: 294
 ---
 

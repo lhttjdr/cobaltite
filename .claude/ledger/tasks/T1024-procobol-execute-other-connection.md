@@ -79,6 +79,7 @@ RELEASE_CURSOR=YES is T1039.
 - 2026-12-29 08:39 Eight points corrected, code, tests and docs written. Nothing compiled or run with cargo; the Java runtime compiles with javac. precheck.py text finds nothing. tools/dev/precheck.sh was started by mistake on the devbox, whose step is a cargo check, and was ended by its time limit after under 2 minutes; its target is deleted. Points renumbered to USQ126 and USQ127, as T0934 has USQ124 and USQ125.
 
 - 2026-12-29 08:58 Review 2: both points and the minor ones corrected, ORA-02091 too; rows renumbered. Read only: javac, rustfmt parse and precheck.py text; the scan for autonomous parts was tried in Java with 11 texts. The join on koopa-rs-join-sql-294 waits: that tree has open conflicts.
+- 2026-12-29 On join-sql-294 as ~/.cobaltite/patches/batch294/join-sql/08-t1024.patch; worktree koopa-rs-join-sql2-294 (tree 1d1f51ee9), tests in commands2.txt. Nothing compiled or run with cargo.
 
 ## Time
 - 2026-12-29 08:41 → 08:58 docs-writer, corrections of review 2

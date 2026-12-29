@@ -204,3 +204,4 @@ batch	task	first review	cause of each return
 294	T1044	return	the file is checked once per JVM, not per translation, so a second start runs without a word; unit test driver untested
 294	T1021	return	check does not tell two cases the guide names; effects list incomplete; refusals in Java and of X"F4" untested at their place
 294	T1020	pass	code by reading
+294	T0917	return	expected results without support in 7 rows, marks not measured, programs that do not test their title, defects missing

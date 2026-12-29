@@ -4,6 +4,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- An item or level 88 declared in a case program and never used: was its check dropped because the result was wrong?
 - A sentence 'told by check' needs a test of check for each item it lists.
 - Something checked once at the start: what does a second start in the same process do, after a refusal and with another program?
 - A rule taken from the newest page: is its section also in the older editions, and did a section vanish?

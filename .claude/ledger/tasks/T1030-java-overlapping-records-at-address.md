@@ -115,6 +115,14 @@ Decisions asked:
   - Places for T1045: `can_touch`, `is_taken`, `within` in `sent.rs`, `string_by_items` in `strings.rs`.
   - To see on the machine: does it compile; CALLS-560 to 605, NUM-049; whether three_ways/not_yet.tsv lines 56 ("which can overlap") and 58 ("MOVE to several items") still have a program, by the full run.
 - 2026-12-29 09:03 Joined on koopa-rs-join-calls-294 (patches 01 to 05) as `~/.cobaltite/patches/batch294/join-calls/08-t1030.patch`; worktree koopa-rs-t0883-on-calls-294 has the three. Not compiled; tests in tests.txt there.
+- 2026-12-29 09:12 Return 1 corrected, on the calls tree with 01 to 09 (`cargo check` clean on i-07b21e4471a5edd82, tests running).
+  1. The size goes with the text; a sender which is not taken and not moved over goes the old way (CALLS-607).
+  2. BYTE-MODE-MOVE to a later item moves what is there then, as run: `Cobol.movedOver(text, now, distance)` (CALLS-608).
+  3. GC: `Cobol.shareBytes` asks at run time where only a pointer tells that a zoned number shares bytes (CALLS-609).
+  4. Floating point is taken into a local variable too; no refusal is left (CALLS-610 to 612).
+  5. A part of a group of variable length is measured at run time (CALLS-613, 614). An item after an OCCURS DEPENDING ON was and is refused for the whole program by `rules.rs`, not by this.
+  6. The guide has an example with SET ADDRESS OF, the message and both remedies, run by `examples_of_the_guide_on_calls_in_java`.
+  - Lines 56 and 58 of not_yet.tsv are gone with their messages. My CALLS-600 is CALLS-606 now, as T1041 has 600.
 
 ## Time
 

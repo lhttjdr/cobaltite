@@ -22,10 +22,12 @@ FUNCTION-ID programs (127OAGyIpSHVoLyIEU01sA, HRLHLHEXAM05): research first (sin
 ## Log
 
 - 2026-12-29 08:31 manual-researcher: case table for part (a) begun in t0997-mf-research (reading and table only).
+- 2026-12-29 09:12 manual-researcher: table corrected for Review 1, all 16 points, cfc7a55f5. No code.
 
 ## Time
 
 - 2026-12-29 08:31 → 08:41 manual-researcher
+- 2026-12-29 08:55 → 09:12 manual-researcher
 
 ## Result
 
@@ -69,3 +71,32 @@ FUNCTION-ID programs (127OAGyIpSHVoLyIEU01sA, HRLHLHEXAM05): research first (sin
 14. **Graph (097 to 099):** add recursion, a function changing an EXTERNAL item, and the point of 080 as `unknown`. Name the edge type, and give a row for `find callers`.
 15. **The split works.** (a) alone runs the vendor's `usedef`; `factorial` needs (b). Functions in a source of their own need (c), so I would weigh (c) before (b) for real programs. For Java, 089 is right: a refusal before anything is written, naming the function. Add `check --for java`, and a source whose function is never referenced.
 16. **Guide:** no row names a page in docs/using. The user needs the REPOSITORY paragraph to write, the points with their settings, and the limits of (a), with a tested example.
+
+### Answers to Review 1 (manual-researcher, 2026-12-29 09:12, cfc7a55f5)
+
+147 rows, MUF-001 to 149 without 101 and 102 (now rules for the tests in the design page); 8 unsettled: 016, 032, 056, 072, 073, 079, 081, 131. Not run: `design_cases`, `manual_pages`.
+
+1. 093 is a `check` row; run stops there for its storage rules unless `--rules` is given.
+2. Main rows cite VC 2.3 U2 ja and run at 2.3 and 12.0. That manual has no HRLHLHCLANU013 and only one page for conformance.
+3. 084 before the run; 104 for a ring through other functions; 103 at the second activation.
+4. 105 to 107. The releases differ: 2.3 takes COMP-1 and COMP-2 and has only the limit of 8 bytes.
+5. Settled, so no registered point: 080, 108 to 111. Pages vir1742952952903 (VC 12.0), HHPFCHPERF0H (ED 7.0), pbj1742953047391. It follows from the pages, no page has it as one sentence. The silent run of the subscript is right for IF and UNTIL.
+6. 112 to 114. To confirm by the PM: 112 takes the RETURN-CODE from before the reference as exit status, with a warning. MLB-051 of T1022 refuses at that place by default.
+7. 081 has EXTERNAL and called programs.
+8. 115 to 125. PERFORM TIMES and VARYING exclude a function by "described in the Data Division"; SET, SEARCH ALL and RETURNING are "not yet".
+9. 130 to 133. ADD F (X) TO X (131) belongs to the point of 081.
+10. 069 split into 126 to 128, and 129 for every phrase without a row.
+11. 134 to 139.
+12. 140 to 143.
+13. Values and messages are in 037, 039, 064, 078, 095; 021 says that the page names no contained unit.
+14. 097 to 099, 144 to 146. The point of 080 is settled, so the `unknown` row is that of 081.
+15. 147, 148; 089 stays.
+16. 149: `docs/using/functions.md`, three languages, written with the code.
+
+### What (c) costs: functions in a source of their own
+
+- **Needed:** the outside name of a function (its name, or AS); FUNCTION-ID ... IS PROTOTYPE; the entry in REPOSITORY with AS; finding the function in the other sources of the command line, as a called program is found; OPTIONAL and OMITTED with the omitted-argument condition and run-time error 203.
+- **There already:** the comparison with a prototype (`prototypes.rs`, `prototypes/called_as.rs`), the finding of programs in other sources (`calls.rs`), and everything of (a).
+- **Not needed:** several activations at once, LOCAL-STORAGE, an .rdf file. Without a prototype the vendor needs the external repository; ours: the definition in another source of the command line takes its place, with a message when neither is there.
+- **Risk:** the rule for that last case is ours. OPTIONAL and OMITTED can be split off as a step of their own.
+- **Against (b):** (b) changes how storage and PERFORM ranges are held in run and compiled programs, and adds a second implementation in Java; (c) adds names and checks on top of (a). (c) looks smaller, and is what real programs with shared functions need; (b) is what `factorial` needs. Recommended: (c) before (b).

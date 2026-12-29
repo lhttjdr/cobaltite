@@ -59,6 +59,7 @@ Number of host variables of USING (PST-084, PST-096): USQ123, refused at every l
 - 2026-12-29 07:50 → 2026-12-29 08:12 procobol-engineer
 - 2026-12-29 08:19 → 2026-12-29 08:35 procobol-engineer (review 1)
 - 2026-12-29 08:36 → 2026-12-29 09:06 procobol-engineer (USQ125 of review 2, 08:38 to about 08:48; the rest the join of the Pro*COBOL patches of batch 294)
+- 2026-12-29 09:08 → procobol-engineer (join: note on USQ115, tests on i-00fed5add32d3fd2d)
 
 ## Log
 
@@ -73,6 +74,7 @@ Number of host variables of USING (PST-084, PST-096): USQ123, refused at every l
 - 2026-12-29 08:35 procobol-engineer: the 6 points, the check with answers and WITH HOLD with CURRENT OF written. Checked here: javac of the Java runtime, rustfmt reads the changed Rust files, both patches give the same tree. Not compiled in Rust, not run. Error Messages 9.2, 12.2, 19 and 21 have the same text of SQL-02147; web search at Yahoo! JAPAN by script, no browser starts here (docs/evidence/README.md).
 - 2026-12-29 09:06 procobol-engineer: review 2 corrected, `~/.cobaltite/patches/t0934/review3.patch` (on the tree of T0933+T0954) and `with-t0933-t0954.patch` (on 8e8f41761). A place-holder which the block only reads gives no output; two written by the text are refused before the block; where only the result tells, the message says that the block was executed. PST-239, 269 `ok`; PST-262, 265 before the block; PST-264 for tables; new PST-270 to PST-276 (6-14, IN and OUT, INSERT rolled back, COMMIT stays). Javac passed, no Rust compiled, no test run.
 - 2026-12-29 09:06 procobol-engineer: join of T0933+T0954, T0934, T0909, T0939, T1028, T0911, T1016 on 6392beb6e: `~/.cobaltite/patches/batch294/join-sql/01-` to `07-` and `commands.txt`; worktree koopa-rs-join-sql-294, staged. The seven applied in order give the tree 1b40d86ae. Changed beyond the merge: USQ115 in compiled programs stops at the look (new test in compile.rs, PHV-098); SQLWARN2 of a CREATE which PREPARE executes is in doubt at PREPARE (PHV-172); hostchar, hostcurs, hostnum and sqlrows of tests/oracle no longer look at SQLERRD(3) where USQ118 has it unknown.
+- 2026-12-29 09:10 procobol-engineer: join: sqlca.md (en, zh, ja) has who is affected by USQ115, old and new, with an example and its test. Old is blank flags in every way of running: neither main nor batch 293 has USQ115, a compiled program which stopped at the statement was never in a batch. New tree of 01 to 07: 68ef1d65b. No newer patch of T0911 than review3; cargo check started.
 
 ## Result
 
