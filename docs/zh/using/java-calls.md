@@ -24,7 +24,6 @@ cobaltite java --dialect MF MAIN.cbl -o generated
 | 向多个数据项的 `MOVE`、`STRING` 或带 `TALLYING` 的 `INSPECT`，指针（`SET ADDRESS OF`）使目标位于该语句所用的内容之中 | 语句前面的步骤留下的内容，或 `MOVE SPACES` 之前的字符 | `cobaltite run` 的结果 |
 | 对 Micro Focus，向指针使其从发送项内部（不是开头）开始的数据项 `MOVE`（[示例](#move-within-the-sender)） | 全部字符保持原样 | 有 `BYTE-MODE-MOVE` 时逐个传送字符；没有时运行以 `cobaltite run` 的消息结束 |
 | `USAGE DISPLAY` 的数字通过其地址得到其他字符 | 由这些字符得出的数 | 这些字符 |
-| 第一个程序的首部有 `USING`，运行时没有[输入描述中的参数](input/README.md) | 以空的形参继续，退出码 0 | 在使用形参处结束运行：`… is used, but the program was called without it`，退出码 3。在未必用到它的语句中（如 `PERFORM VARYING` 的 `BY` 之后的项），以 `not supported in Java: …, without which the program was called` 结束 |
 | 被调用的程序中的 `STOP RUN`，或 `GOBACK`、`EXIT PROGRAM` 的 `GIVING` | 退出码可能是 0 或调用者的值 | `cobaltite run` 的退出码 |
 
 最后一行关系到检查退出码的脚本：以前以 0 结束的运行现在可能以别的数结束。

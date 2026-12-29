@@ -65,7 +65,7 @@ COBOL を Java にどう変換するかを、`crates/cobaltite-java` を変更�
     - 名前はプログラムの文字のままで、メッセージでも同じです；
     - ほかの領域の名前や、埋めているパラメータより後のパラメータの名前は、インタプリタと同じ言葉で拒否します。
     テスト：`crates/cobaltite-java/tests/sql.rs` の `description_parameters_*`。インタプリタと照合します；
-  - プログラムは記述が与えるものだけで呼ばれます：`parm` では長さの 2 バイトとテキストのバイト、`parameters` では各レコードのバイト（その後のより長い REDEFINES はそれを超えます）で、末尾で省いたパラメータはなく、記述がなければ一つもありません。各文の前に `Cobol.reach` が、その文が読み書きするパラメータの各場所をインタプリタの `range_at` と同じように検査し、メッセージも同じです：`C goes up to byte 102, but the program was called with something of 6 bytes`。ないパラメータは、引数の少ない CALL と同じく `Cobol.given` が検査します：`Q is used, but the program was called without it`。テスト：`crates/cobaltite-java/tests/micro_focus.rs` の `first_program_without_*` と、`crates/cobaltite-java/tests/sql.rs` の `description_parm_shorter_than_the_parameter` と `description_parameters_shorter_than_their_area`；
+  - プログラムは記述が与えるものだけで呼ばれます：`parm` では長さの 2 バイトとテキストのバイト、`parameters` では各レコードのバイト（その後のより長い REDEFINES はそれを超えます）で、末尾で省いたパラメータはありません。各文の前に `Cobol.reach` が、その文が読み書きするパラメータの各場所をインタプリタの `range_at` と同じように検査し、メッセージも同じです：`C goes up to byte 102, but the program was called with something of 6 bytes`、`Q is used, but the program was called without it`。テスト：`crates/cobaltite-java/tests/sql.rs` の `description_parm_shorter_than_the_parameter` と `description_parameters_shorter_than_their_area`；
   - 値の分からないバイトは私用領域の文字（`\uE000` から）で、理由ごとに一つです。そのため MOVE、STRING、UNSTRING、INSPECT はほかの文字と同じようにそれを運びます；
   - インタプリタが検査するところ（インタプリタの `unknown.rs` と `strings.rs`）では Java も検査します。データ項目を読む文の前（`Cobol.known`）、条件の中、そして STRING、UNSTRING、INSPECT、TRIM が比較や区切りをするところです。メッセージはインタプリタと同じくデータ項目の名前を示します；
   - SQL 側はこれらの文字を値の分からない範囲として扱い、PART 付きの部分テキストに使います；
@@ -321,7 +321,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <ブロック、:
 - **パック 10 進数を持つパラメータ**も同じ理由で `Cobol.Area` です。`CALL` に渡された `VALUE` のない項目のバイトは `run.data-without-value` によるもので、Micro Focus では空白（`DEFAULTBYTE"32"`、HRCDRHCDIR2L）であり、パック 10 進数ではありません。プログラムがどの経路でも、読み得る所や終わる前にそのすべてへ数を格納する場合（`assigned.rs` の `sets_parameter_first`）だけはフィールドのままです。そのとき `CALL` は実引数のバイトをまったく渡さず、プログラムが格納したものを受け取ります。呼び出し側のそのような項目もそれ自体が領域にあり、ゾーン形式の数と同じくバイトをそのまま渡します。テスト: `tests/micro_focus.rs` の `packed_without_value`。
 - **パラメータより引数の少ない CALL**（`missing.rs`）：プログラムは実行され、引数のないパラメータを使う所で、インタプリタと同じメッセージで実行が終わります（HRLHLHPDF620S001、HRLHLHPDF804）。
   - 呼び出し側がプログラムのフィールド `argumentsGiven` を設定し、`Cobol.given` が検査します。検査は MOVE、SET、DISPLAY、INITIALIZE、ACCEPT、INSPECT、算術文、GO TO DEPENDING、EVALUATE の `switch` の前にあり、条件では比較ごとにあります。そのため AND と OR が飛ばすものはインタプリタと同じです。
-  - このフィールドがあるのは、どれかの CALL が少ない引数で呼び出すプログラムと、パラメータのある最初のプログラムだけです。後者では `main` が入力の記述の与える数を設定します。そのプログラムには拒否できる CALL がないので、パラメータを使うとは限らない文では `Cobol.mayBeGiven` が、対応していないとして実行を終えます。
+  - このフィールドがあるのは、どれかの CALL が少ない引数で呼び出すプログラムだけです。
   - 制御が必ずしも届かないほかの所でプログラムがそのパラメータを使うなら、CALL を拒否します。ほかの文（CALL の引数、STRING、UNSTRING、READ INTO、PERFORM TIMES、EXEC SQL など）、除算、べき乗、関数、ON SIZE ERROR のある計算、ファイルの記述、中にあるプログラムです。
   - プログラムを呼び出すクラスライブラリのクラス（Callback など）を使うときも拒否します。メソッドが使うより少ない引数での INVOKE も拒否します。
   - テスト：`crates/cobaltite-java/tests/micro_focus.rs` の `fewer_arguments_*`。

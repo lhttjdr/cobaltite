@@ -31,7 +31,6 @@ Cases: [cases/calls.tsv](cases/calls.tsv). The programs are in `apps/cobaltite-c
 3. In Java an argument with a subscript which the call can change (`can_move`) is found before the call, and its subscript kept in a local variable (`held_place`), as the parameter is the occurrence of the time of the CALL.
    What can be executed during a CALL is found in one place, `executed.rs`: what is called and invoked, and the GLOBAL declaratives of the programs around, each a piece of its own with what it performs and calls (CALLS-448 to 451). `can_move`, `tells_register`, what decides on sharing, the rules of a run and `Running` all use it.
    `Running` has what can be called or cancelled while it is running. By CALL alone that is refused before the run (`World::reached`); through a declarative, a method or the class library it is only known then, so Java counts these programs (`Cobol.enters`) and ends the run with the words of the interpreter (CALLS-464, 465, 470 to 472, 499 to 501). All which starts a program counts it: a CALL, `enter` for an entryCallback, `main` (CALLS-503) and the test runner (CALLS-504). A RECURSIVE one gets a frame of its own (CALLS-467, 502).
-   A parameter without an argument ends the run where it is used. In Java the number of arguments is a field, `argumentsGiven`, which the CALL sets, and `main` for the first program (`missing.rs`; CALLS-740 to 742).
 4. The end of the first program or STOP RUN in any program ends the run: files are closed, and the system gets the exit status.
 
 ## Pointers in Java

@@ -3644,61 +3644,6 @@ fn fewer_arguments_end_the_run_hrlhlhpdf620s001_hrlhlhpdf804() {
     check_groups_by("mf-fewer-arguments-used", &groups, &[], Dialect::MicroFocus);
 }
 
-/// The first program of the run is called by nobody, so without a description of the input it has none of its parameters (HRLHLHPDF804:
-/// USING of the CALL gives them): it runs, and the run ends with the words of the interpreter where it uses one, as in a condition where
-/// the comparison is made. What AND leaves out, and a program which never uses its parameter, need none.
-#[test]
-fn first_program_without_its_parameters_hrlhlhpdf804() {
-    let data = "01 W PIC X(4).\n01 C PIC 9(3) VALUE 0.\n01 K PIC 9 VALUE 1.";
-    let uses = [
-        ("T", "DISPLAY T"),
-        ("T", "MOVE 'x' TO T"),
-        ("Q", "ADD 1 TO Q"),
-        ("Q", "ADD 1 TO C Q"),
-        ("Q", "COMPUTE C = 6 / Q"),
-        ("T", "STRING T DELIMITED BY SIZE INTO W"),
-        ("T", "DISPLAY T(1:Q)"),
-        ("T", "CALL 'FIRO' USING T"),
-        ("T", "IF K = 1 AND T = 'ab' DISPLAY 'yes' END-IF"),
-        ("T", "IF K = 2 OR T-KNOWN DISPLAY 'yes' END-IF"),
-        ("T", "EVALUATE T WHEN 'ab' DISPLAY 'a' WHEN 'cd' DISPLAY 'c' WHEN OTHER DISPLAY 'o' END-EVALUATE"),
-        ("Q", "PERFORM Q TIMES DISPLAY 'x' END-PERFORM"),
-        ("T", "PERFORM UNTIL T = 'ab' DISPLAY 'x' END-PERFORM"),
-    ];
-    let other = program("FIRO", "", "01 L PIC XX.", "USING L", "DISPLAY L GOBACK.");
-    let first = |name: &str, procedure: &str| program(name, data, FEWER_LINKAGE, "USING N T Q", &format!("DISPLAY 'in' {procedure} DISPLAY 'after' GOBACK."));
-    let mut groups: Vec<(&str, Vec<String>)> = Vec::new();
-    for (i, (name, statement)) in uses.iter().enumerate() {
-        groups.push((name, vec![first(&format!("FIRU{i}"), statement), other.clone()]));
-    }
-    // In a program in it, which has the parameter as a GLOBAL item.
-    let within = first("FIRG", "CALL 'FIRP'").replacen("01 T PIC XX.", "01 T IS GLOBAL PIC XX.", 1)
-        .replacen("END PROGRAM FIRG.\n", "IDENTIFICATION DIVISION.\nPROGRAM-ID. FIRP.\nPROCEDURE DIVISION.\nDISPLAY T GOBACK.\nEND PROGRAM FIRP.\nEND PROGRAM FIRG.\n", 1);
-    groups.push(("T", vec![within]));
-    for (i, (name, group)) in groups.iter().enumerate() {
-        assert_eq!(common::interpreted_by(group, Dialect::MicroFocus), "in\nFAILED", "{}", group[0]);
-        let message = format!("{name} is used, but the program was called without it");
-        let ours = common::interpreted_failure(group, Dialect::MicroFocus);
-        assert!(ours.contains(&message), "{ours}");
-        let (shown, failures) = common::java_ran(&format!("mf-first-without-{i}"), group, Dialect::MicroFocus);
-        assert!(shown == "in\nFAILED" && failures.contains(&message), "{message}: {shown}{failures}");
-    }
-    let unused = [vec![first("FIRN", "IF K = 2 AND T = 'ab' DISPLAY 'yes' END-IF IF K = 1 OR T-KNOWN DISPLAY 'known' END-IF")]];
-    assert_eq!(common::interpreted_by(&unused[0], Dialect::MicroFocus), "in\nknown\nafter\n");
-    check_groups_by("mf-first-without-unused", &unused, &[], Dialect::MicroFocus);
-}
-
-/// A statement of the first program which need not get to a parameter that is not there: the interpreter does not come to the item after
-/// BY (PERFORM VARYING, HRLHLHPDFB01), and Java, which does not find that, ends the run as not supported and does not go on.
-#[test]
-fn first_program_without_a_parameter_it_need_not_use_hrlhlhpdfb01() {
-    let group = [program("FIRL", "01 C PIC 9(3).", "01 Q PIC 9(3).", "USING Q", "DISPLAY 'in' PERFORM VARYING C FROM 1 BY Q UNTIL C = 1 DISPLAY 'x' END-PERFORM DISPLAY 'after' GOBACK.")];
-    assert_eq!(common::interpreted_by(&group, Dialect::MicroFocus), "in\nafter\n");
-    let (shown, failures) = common::java_ran("mf-first-without-later", &group, Dialect::MicroFocus);
-    let message = "not supported in Java: Q, without which the program was called, in a statement which need not use it";
-    assert!(shown == "in\nFAILED" && failures.contains(message), "{shown}{failures}");
-}
-
 /// Where control need not get to the parameter, or Java does not look, the CALL with fewer arguments is refused before anything is
 /// translated (HRLHLHPDF620S001): the interpreter executes it.
 #[test]
