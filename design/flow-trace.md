@@ -77,7 +77,6 @@ The causes of `known.tsv`, each not yet right in the graph:
 | `registers` | Special registers, the EIB and the fields of DEBUG-ITEM, also at the end of a program without a statement |
 | `later-call` | What one call of a program leaves for the next: in its parameters. The program that calls it has these edges, from CALL to CALL |
 | `global-across-call` | GLOBAL items used by a called program (`global:` before the kind; an argument which the CALL passes has `below:`, and its loss is a finding) |
-| `fdclear` | With FDCLEAR a WRITE clears the record area after it (HRCDRHCDIR35) |
 | `reports` | The items which the report groups use: GENERATE, INITIATE and TERMINATE have none of them |
 | `depending-on`, `after-a-table` | The number of occurrences as read, also by COUNT OF (RM/COBOL); that a move to such a group leaves what is behind its present end; that what is behind the table moves |
 | `initialize` | That INITIALIZE leaves FILLER and pointers |

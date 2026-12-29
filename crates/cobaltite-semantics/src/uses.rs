@@ -585,6 +585,19 @@ impl<'a> Finder<'a> {
         if ["readStatement", "returnStatement"].iter().any(|n| statement.is_node_named(n)) {
             self.may_set(&self.records(t.program, file), step);
         }
+        let p = &self.model.programs[self.id];
+        if statement.is_node_named("writeStatement") && (p.settings.clears_after_write || p.may_clear.after_write) {
+            let is_sure = !p.may_clear.after_write;
+            let records = self.records(t.program, file);
+            match self.clears(t.program, file) {
+                Some(true) if is_sure => self.implicit(&records, Access::Write, step),
+                Some(false) => {}
+                _ => self.may_set(&records, step),
+            }
+        }
+        if statement.is_node_named("openStatement") && self.model.programs[self.id].may_clear.after_open && self.clears(t.program, file) != Some(false) {
+            self.may_set(&self.records(t.program, file), step);
+        }
         let Some(f) = self.files.get(&(t.program, file)) else { return };
         let copy = |names: &[Named]| names.iter().map(|(t, n)| (*t, n.clone())).collect::<Vec<_>>();
         let (status, others) = (copy(&f.status), f.others.clone());
@@ -599,6 +612,18 @@ impl<'a> Finder<'a> {
             }
         }
         self.implicit(&status, Access::Write, step);
+    }
+
+    /// [MF] Whether FDCLEAR clears the record area of a file after each WRITE: not if it is in SAME RECORD AREA
+    /// (HRCDRHCDIR35). `None` for SAME AREA alone, of which the page does not speak.
+    fn clears(&self, program: ProgramId, file: usize) -> Option<bool> {
+        let p = &self.model.programs[program];
+        let f = &p.files[file];
+        if p.files.iter().filter(|x| x.first_record.is_some() && x.first_record == f.first_record).count() > 1 {
+            return Some(false);
+        }
+        let names = |c: &Rc<Tree>| !says(c, "RECORD") && !says(c, "SORT") && !says(c, "SORT-MERGE") && c.children_named("fileName").iter().any(|n| name_of(n) == f.name);
+        (!all_below(&p.node, "sameAreaClause").iter().any(names)).then_some(true)
     }
 
     /// What a statement does with an item which a clause of the file names. [MF] The keys: HRLHLHPDFB02 (READ),

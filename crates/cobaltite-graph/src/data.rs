@@ -331,7 +331,8 @@ pub(crate) fn files_unknown(programs: &[Program], q: usize) -> HashMap<*const Tr
     files_by_step(programs, q).into_iter().filter_map(of_statement).collect()
 }
 
-/// [MF] The reason `pointer`, for the storage at an address which is not known.
+/// [MF] The reasons `pointer`, for the storage at an address which is not known, and `option`, for a FDCLEAR which is refused:
+/// the statement may clear the record area.
 pub(crate) fn storage_unknown(programs: &[Program], q: usize) -> HashMap<*const Tree, Vec<&'static str>> {
     let p = &programs[q];
     let of_step = |s: &cobaltite_semantics::flow::Step| match &s.kind {
@@ -344,6 +345,19 @@ pub(crate) fn storage_unknown(programs: &[Program], q: usize) -> HashMap<*const 
         let mut around = std::iter::successors(Some(d.node.clone()), |n| n.parent()).map(|n| Rc::as_ptr(&n));
         if let Some(at) = around.find(|at| statements.contains(at)) {
             out.insert(at, vec!["pointer"]);
+        }
+    }
+    for owner in programs {
+        let clears = |u: &&Use| u.program == q && u.implicit && u.may_keep && owner.items[owner.record_of(u.item)].file.is_some();
+        for u in owner.uses.iter().filter(clears) {
+            let Some(StepKind::Statement(t)) = u.step.map(|s| &p.flow.steps[s].kind) else { continue };
+            let is = |name: &str| t.child_named(name).is_some();
+            if is("writeStatement") && p.may_clear.after_write || is("openStatement") && p.may_clear.after_open {
+                let all = out.entry(Rc::as_ptr(t)).or_default();
+                if !all.contains(&"option") {
+                    all.push("option");
+                }
+            }
         }
     }
     out

@@ -3309,6 +3309,34 @@ fn coverage_ids_with_a_repeated_name_in_one_file() {
     let _ = std::fs::remove_dir_all(&root);
 }
 
+/// What `check` refuses of the options for a program is on it as `refused_options`, as the graph is without what they would change:
+/// FDCLEAR"2" (HRCDRHCDIR35) before the first of two programs counts for both and for the one in it, one in the second only there.
+#[test]
+fn refused_options_are_on_the_programs_hrcdrhcdir35() {
+    let root = std::env::temp_dir().join(format!("cobaltite-graph-refused-options-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(&root).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"t\"\nsources = [\".\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n").unwrap();
+    let program = |name: &str, more: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\n{more}PROCEDURE DIVISION.\n    GOBACK.\n");
+    let inner = format!("{}END PROGRAM A1.\n", program("A1", ""));
+    let second = program("B", "ENVIRONMENT DIVISION.\n$SET FDCLEAR\"3\"\n");
+    std::fs::write(root.join("t.cbl"), format!("$SET FDCLEAR\"2\"\n{}{inner}END PROGRAM A.\n{second}END PROGRAM B.\n", program("A", ""))).unwrap();
+    std::fs::write(root.join("c.cbl"), program("C", "")).unwrap();
+    let out = root.join("out");
+    analyze(&root, &out);
+    let graph: Vec<serde_json::Value> = read_text(&out.join("graph.ndjson")).lines().map(|l| serde_json::from_str(l).unwrap()).collect();
+    let _ = std::fs::remove_dir_all(&root);
+    let of = |id: &str| -> Vec<String> {
+        let program = graph.iter().find(|v| v["type"] == "node" && v["id"] == id).unwrap_or_else(|| panic!("no {id}"));
+        program["properties"]["refused_options"].as_array().into_iter().flatten().map(|t| t.as_str().unwrap().split(',').next().unwrap().to_string()).collect()
+    };
+    let (two, three) = ("not supported: the option FDCLEAR\"2\"", "not supported: the option FDCLEAR\"3\"");
+    assert_eq!(of("program:A"), [two]);
+    assert_eq!(of("program:A/A1"), [two]);
+    assert_eq!(of("program:B"), [two, three]);
+    assert_eq!(of("program:C"), [""; 0]);
+}
+
 /// At a version of Micro Focus whose storage pages were not read (cobaltite_rules::storage_checked: 3.0 is not
 /// known, 4.0 on lets COMP-X have 16 bytes, HRLHLHPDF40Q), `analyze` tells no offset or length of a data item and
 /// no size of a group parameter in the id of a method; each data item has `unknown: ["storage-rules"]` and each

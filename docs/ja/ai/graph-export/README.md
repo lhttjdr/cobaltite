@@ -189,7 +189,7 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
 
 | 型 | 何か | `id`、`unit`、位置のほかのプロパティ |
 |---|---|---|
-| `Program` | プログラム（入れ子のものも含む） | `name`、`source`（そのファイル）、`dialect`、`entries`（ENTRY 名）、`using`（仮引数の ID、順に）、`analysed`（解析に失敗したら false）、`storage_unknown`（どのデータ項目にもオフセットと長さがない理由：[記憶域規則が分からないとき](#記憶域規則が分からないとき)） |
+| `Program` | プログラム（入れ子のものも含む） | `name`、`source`（そのファイル）、`dialect`、`entries`（ENTRY 名）、`using`（仮引数の ID、順に）、`analysed`（解析に失敗したら false）、`storage_unknown`（どのデータ項目にもオフセットと長さがない理由：[記憶域規則が分からないとき](#記憶域規則が分からないとき)）、`refused_options`（そのオプションが拒否された理由：[不明](#不明)） |
 | `Section` | 手続き部の節 | `name`、`declarative` |
 | `Paragraph` | 段落 | `name` |
 | `Statement` | 文 | `verb`（`MOVE`、`EXEC SQL`、`EXEC CICS` など）、`text`（書かれたとおりのソース、200 文字まで、トークンの順に作る：トークンの間に続く空白、改行、注釈は空白 1 つ、間に何もないトークンはつなげたまま（`G-1`、`A-1B (3:2)`）、継続された語やリテラルは 1 つにまとめ、COPY REPLACING や REPLACE の置き換え後のテキストは置き換えた位置に置く（`(TAG)-WEEK` は `PAYROLL-WEEK`））、`ends`（STOP RUN、GOBACK、EXIT PROGRAM のとき `stop-run`、`goback`、`exit-program`）、`mqi`（IBM MQ の CALL：`MQOPEN` など。[IBM MQ](#ibm-mq)）、`bytes`（`text` のある文字のソースでのコードがテキストから分からないとき。[二つのコードを持つ文字](#二つのコードを持つ文字)） |
@@ -318,6 +318,7 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
     - どれも前の書き込みを終わらせない。文が失敗することも、代入まで進まないこともある。
   - WRITE FROM と REWRITE FROM は FROM の項目を読み、レコードを書く。
   - READ と RETURN は、記憶域を共有するファイルの 01 レコードをすべて書く（HRLHLHPDFB02）。
+  - Micro Focus の FDCLEAR があるとき（DIALECT"ENTCOBOL" も設定する）、WRITE はレコードを読んだ後にファイルの 01 レコードもすべて書くので、それまでに転記した内容は後の読み取りに届かない（HRCDRHCDIR35）。SAME RECORD AREA のファイルは除く。SAME AREA だけのときはページに記述がないので、WRITE は消去するかもしれないだけで、両方の値が後の読み取りに届く。
   - Micro Focus のポインターの参照外し（`P1::X`、`X AT P1`、`DATA AT P1`）のポインターは `read` である。その番地の記憶域に書くときも同じである（la9sNSuv1cVrJ577_SFSKA）。
   - `length`：項目の長さだけを使う。`any`：そのアドレスを使う、またはファイルの句がその項目を指すが、文がそれを読むか書くかは分からない。
   - 暗黙の使用（FILE STATUS、SQLCODE と SQLCA、CRT STATUS、ファイルのレコードとキー）は `implicit: true` を持つ。
@@ -553,6 +554,7 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
   - `abend-program`：HANDLE ABEND PROGRAM。どの文でもタスクが異常終了すると、そのプログラムに制御が移る。そこへの辺はない
   - `handle-label`：HANDLE が、プログラムにない段落や節を指す（その登録集がないときなど）。そこへの辺はない
   - `handle-condition`：HANDLE または IGNORE CONDITION が、マニュアルのどのコマンドにもない条件を指す。その後の RESP も NOHANDLE もない各コマンドから、そのラベルへの辺がある
+  - `option`：Micro Focus の FDCLEAR が拒否された（`"2"`、`"3"`、SELECT 文の間に書いたとき）。WRITE は（`"2"` では OPEN も）レコード領域を消去するかもしれない。両方の値が後の読み取りに届く
   - `pointer`：Micro Focus のポインターの参照外しで、その記憶域が分からない（型のないポインターの `DATA(1:4) AT P1`、外側のプログラムの TYPEDEF など）。ポインターは `read` で、その先への辺はない
   - `alter`：知られていない手続きへの ALTER
   - `file`：入出力文、SORT、MERGE、GENERATE、TERMINATE が、宣言のないファイル、レコード、レポート（その COPY 原文がないときなど）、または複数のファイルが持つレコード名を書いている。その `READS`、`WRITES`、`declarative` の辺と、そのファイルの項目の `USES` は欠ける
@@ -566,6 +568,7 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 - どの単位にもない呼び先のプログラムは `found: false` の `Program` である。ただし実行時のルーチン（`Routine`）は除く。
 - 解析に失敗したプログラムは `analysed: false` を持ち、理由はマニフェストに載る。構文解析で得た頂点だけを持ち、`FLOWS_TO`、`USES`、`REACHES` の辺はない。
 - 見つからなかった copybook は `found: false` を持つ。理由は、マニフェストのその単位の `warnings` にある（[単位](units.md#単位キーマニフェスト)）。
+- 拒否されたオプションのある `Program` には `refused_options` があり、それぞれについての `check` のテキストが入る。グラフには、それらが変えるはずのもの（項目の長さなど）が反映されない。ソースの中で前のプログラムより前に書かれたオプションも含む。
 - レコード内の位置が分からない `DataItem` は `unknown: ["layout"]` を持ち、`offset` と `length` を持たない。
 - レベル 01 または 77 の `DataItem` は、EXTERNAL であるか、EXTERNAL のファイルのレコードであるか、ほかのクラスが使えるクラスやオブジェクトのデータであるとき、`unknown: ["external"]` を持つ：別のソースファイルのプログラムがそれを読み書きでき、`REACHES` にはそれがない（[データフロー](#データフロー)）。
 - `Program` は、1 回の呼び出しが残したものが次の呼び出しの読み取りに届くはずで、次の呼び出しがあるかどうかがソースから分からないとき、`unknown: ["next-call"]` を持つ（[データフロー](#データフロー)）。
@@ -604,6 +607,8 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 | ラベルのある HANDLE CONDITION、AID、ABEND | ラベルへの辺が HANDLE から出る | HANDLE が有効かもしれない間に、そのように失敗しうる各コマンドから出る。行き先が分からないときは `unknown` に `abend`、`abend-program`、`handle-label`、`handle-condition` |
 | 処理手続きのある XML PARSE | 次のイベントのために戻る辺がない | 手続きの終わりから XML PARSE への `loop` と、それを通る `REACHES` がある |
 | `P1::X`、`X AT P1`、`DATA AT P1`：ポインターの参照外し（Micro Focus） | ポインターの `read` がない。`MOVE 'X' TO DATA(1:4) AT P1` が P1 を書き込む | ポインターは `read`。その先の記憶域が分からないときは `unknown` に `pointer` |
+| FDCLEAR または DIALECT"ENTCOBOL" があるときの WRITE（Micro Focus） | レコードを読むだけ | ファイルの 01 レコードもすべて書く。FDCLEAR が拒否されたときは `unknown` に `option` |
+| `check` が拒否するオプション | 何も示さない | `Program` の `refused_options` |
 
 形式 21 や 22 を読むプログラムは、`Program` と `DataItem` の `unknown` を見ていないことがある（`external`、`next-call`、`address` は 22 から、`member`、`alias`、`inherited-data` は 23 から）：見なければ、分からない辺が、ない辺と同じに見える。
 

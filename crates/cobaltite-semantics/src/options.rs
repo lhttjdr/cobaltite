@@ -10,6 +10,8 @@ use cobaltite_rules::directives::Directives;
 use cobaltite_rules::options::{Line, Place, Settings};
 use cobaltite_rules::Rules;
 
+use crate::MayClear;
+
 /// Goes through a source file.
 pub(crate) struct OptionsSoFar {
     base: Settings,
@@ -21,6 +23,12 @@ pub(crate) struct OptionsSoFar {
     has_programs: bool,
     /// Those which are not supported, with the reasons, since they were last asked for.
     refused: Vec<(Rc<Tree>, String)>,
+    /// Why options are refused, of those which count for the program which comes next: see [`crate::Program::refused_options`].
+    all_refused: Vec<String>,
+    /// [MF] Whether DIALECT"ENTCOBOL", which sets FDCLEAR too, is refused where it comes too late to be taken.
+    has_late_entcobol: bool,
+    /// How many of these come from outside the source.
+    refused_outside: usize,
     /// Whether the SQL is for Pro*COBOL: PREPROCESS(cobsql) needs it chosen before the source is read.
     pro_cobol: bool,
     /// The `$SET` and `$DISPLAY` lines at the start of the source, which `cobaltite_rules::cobsql::leading_sets`
@@ -79,7 +87,7 @@ impl OptionsSoFar {
             }
         }
         let flags_at = base.flags_by_both().map(|_| source.clone());
-        OptionsSoFar { flags_at, current: base.clone(), base, outside: outside.clone(), has_own: false, has_programs: false, refused, pro_cobol, leading, source: source.clone(), type_at: None, passed_over, not_in_set: Vec::new() }
+        OptionsSoFar { flags_at, current: base.clone(), base, outside: outside.clone(), has_own: false, has_programs: false, all_refused: refused.iter().map(|r| r.1.clone()).collect(), refused_outside: refused.len(), has_late_entcobol: false, refused, pro_cobol, leading, source: source.clone(), type_at: None, passed_over, not_in_set: Vec::new() }
     }
 
     /// The directives of cobol.dir which the compiler of the level rejects and goes on without, with why.
@@ -169,7 +177,32 @@ impl OptionsSoFar {
         std::mem::take(&mut self.refused)
     }
 
+    /// See [`crate::Program::refused_options`].
+    pub fn all_refused(&self) -> &[String] {
+        &self.all_refused
+    }
+
+    /// [MF] What a FDCLEAR which is refused may clear, also that of DIALECT"ENTCOBOL".
+    pub fn may_clear(&self) -> MayClear {
+        let all: Vec<String> = self.all_refused.iter().map(|why| why.to_uppercase()).collect();
+        let any = |option: &str| all.iter().any(|why| why.contains(option));
+        // FDCLEAR"2" or FDCLEAR(2)
+        let is_two = |why: &String| why.split_once("OPTION FDCLEAR").is_some_and(|(_, value)| value.trim_start_matches(['"', '\'', '(', ' ']).starts_with('2'));
+        MayClear {
+            after_write: any("OPTION FDCLEAR") || any("OPTION NOFDCLEAR") || self.has_late_entcobol,
+            after_open: all.iter().any(is_two),
+        }
+    }
+
     fn take(&mut self, directive: &Rc<Tree>, place: Place) {
+        let from = self.refused.len();
+        self.take_all(directive, place);
+        let is_entcobol = |r: &(Rc<Tree>, String)| r.1.to_uppercase().contains("OPTION DIALECT\"ENTCOBOL");
+        self.has_late_entcobol |= place != Place::BeforeAll && self.refused[from..].iter().any(is_entcobol);
+        self.all_refused.extend(self.refused[from..].iter().map(|r| r.1.clone()));
+    }
+
+    fn take_all(&mut self, directive: &Rc<Tree>, place: Place) {
         // -INC and ++INCLUDE "include all of the data records of one source file" (HRLHLHCOMP0G to 0I): one
         // which the preprocessing did not apply leaves the program without that text, as a COPY statement
         // without its copybook; without LIBRARIAN or PANVALET Micro Focus does not recognise it and gives an
@@ -196,6 +229,7 @@ impl OptionsSoFar {
         }
         if matches!(line, Line::Process(_)) && self.base.start_anew() && place != Place::InProgram && !self.has_own {
             (self.current, self.has_own) = (self.base.clone(), true);
+            self.all_refused.truncate(self.refused_outside);
         }
         // DEFINE in a CBL or PROCESS line which the reader took otherwise than these rules do.
         if let Some(process) = directive.descendant(&["ibm", "process"]) {

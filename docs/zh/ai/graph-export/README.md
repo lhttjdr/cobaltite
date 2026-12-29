@@ -189,7 +189,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 
 | 类型 | 是什么 | `id`、`unit` 和位置之外的属性 |
 |---|---|---|
-| `Program` | 程序，包括嵌套程序 | `name`、`source`（所在文件）、`dialect`、`entries`（ENTRY 名）、`using`（形参的 ID，按顺序）、`analysed`（分析失败时为 false）、`storage_unknown`（为何没有数据项带偏移和长度：见[存储规则未知](#存储规则未知)） |
+| `Program` | 程序，包括嵌套程序 | `name`、`source`（所在文件）、`dialect`、`entries`（ENTRY 名）、`using`（形参的 ID，按顺序）、`analysed`（分析失败时为 false）、`storage_unknown`（为何没有数据项带偏移和长度：见[存储规则未知](#存储规则未知)）、`refused_options`（用于它的选项为何被拒绝：见[未知](#未知)） |
 | `Section` | 过程部的节 | `name`、`declarative` |
 | `Paragraph` | 段落 | `name` |
 | `Statement` | 语句 | `verb`（`MOVE`、`EXEC SQL`、`EXEC CICS` 等）、`text`（源码原样，最多 200 个字符，按记号顺序生成：记号之间连续的空格、换行和注释写成一个空格，中间没有间隔的记号保持相连，如 `G-1`、`A-1B (3:2)`；续行的单词或字面量是一个整体；COPY REPLACING 或 REPLACE 的替换文本出现在被替换的位置，如 `(TAG)-WEEK` 写成 `PAYROLL-WEEK`）、`ends`：STOP RUN、GOBACK、EXIT PROGRAM 时为 `stop-run`、`goback`、`exit-program`；`mqi`：IBM MQ 的 CALL（`MQOPEN` 等；[IBM MQ](#ibm-mq)）；`bytes`：`text` 中某字符在源程序中的码位无法从文本得知时（[有两种码位的字符](#有两种码位的字符)） |
@@ -318,6 +318,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
     - 它们都不终止更早的写：语句可能失败，也可能执行不到赋值；
   - WRITE FROM 和 REWRITE FROM 读 FROM 项，写记录；
   - READ 和 RETURN 写文件的每个 01 记录，它们共用存储（HRLHLHPDFB02）；
+  - 有 Micro Focus 的 FDCLEAR 时（DIALECT"ENTCOBOL" 也会设置它），WRITE 读完记录后还写文件的每个 01 记录，所以之前移入的内容不到达后面的读（HRCDRHCDIR35）；SAME RECORD AREA 的文件除外。只有 SAME AREA 时，该页面没有说明，所以 WRITE 只是可能清除：两个值都到达后面的读；
   - Micro Focus 指针解引用（`P1::X`、`X AT P1`、`DATA AT P1`）中的指针是 `read`，写它所指的存储时也是（la9sNSuv1cVrJ577_SFSKA）；
   - `length`：只用到项的长度；`any`：用到它的地址，或文件的子句点名了它，而不知道该语句是否读或写它；
   - 隐含的使用（FILE STATUS、SQLCODE 与 SQLCA、CRT STATUS、文件的记录和键）带 `implicit: true`；
@@ -553,6 +554,7 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
   - `abend-program`：HANDLE ABEND PROGRAM。任务在任何语句处异常终止时，控制交给该程序；没有到它的边；
   - `handle-label`：HANDLE 点名了程序中没有的段落或节，例如缺少它的 COPY 库：没有到那里的边；
   - `handle-condition`：HANDLE 或 IGNORE CONDITION 点名了手册中任何命令都没有的条件。其后每个不带 RESP 或 NOHANDLE 的命令都有到其标签的边；
+  - `option`：Micro Focus 的 FDCLEAR 被拒绝，例如 `"2"`、`"3"`，或写在 SELECT 语句之间：WRITE（`"2"` 时还有 OPEN）可能清除记录区。两个值都到达后面的读；
   - `pointer`：Micro Focus 的指针解引用，所指的存储未知，例如无类型指针的 `DATA(1:4) AT P1`，或 TYPEDEF 在外层程序中。指针是 `read`；没有到所指内容的边；
   - `alter`：ALTER 了未知的过程；
   - `file`：输入输出语句、SORT、MERGE、GENERATE 或 TERMINATE 点名的文件、记录或报表没有声明（例如缺少其 copybook），或点名的记录名为多个文件所有。它的 `READS`、`WRITES`、`declarative` 边和该文件各项的 `USES` 缺失；
@@ -566,6 +568,7 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 - 不在任何单元里的被调程序是 `found: false` 的 `Program`，运行时例程（`Routine`）除外。
 - 分析失败的程序带 `analysed: false`，原因记在清单里。它只有解析得到的顶点，没有 `FLOWS_TO`、`USES`、`REACHES` 边。
 - 找不到的 copybook 带 `found: false`；原因在清单中该单元的 `warnings` 里（[单元](units.md#单元键与清单)）。
+- 有选项被拒绝的 `Program` 带 `refused_options`，即 `check` 对每个选项给出的文本：图中没有这些选项会改变的内容，例如数据项的长度。源文件中写在更早程序之前的选项也在其中。
 - 在记录里的位置算不出的 `DataItem` 带 `unknown: ["layout"]`，没有 `offset` 和 `length`。
 - 层号 01 或 77 的 `DataItem` 是 EXTERNAL、是带 EXTERNAL 的文件的记录，或是其他类可以使用的类或对象的数据时，带 `unknown: ["external"]`：其他源文件的程序可以读写它，`REACHES` 中没有这一点（[数据流](#数据流)）。
 - `Program` 的一次调用留下的内容会到达下一次调用中的读，而源程序没有表明是否有下一次时，带 `unknown: ["next-call"]`（[数据流](#数据流)）。
@@ -604,6 +607,8 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 | 带标签的 HANDLE CONDITION、AID 或 ABEND | 到标签的边从 HANDLE 出发 | 从 HANDLE 可能有效时每个会这样失败的命令出发；去向未知时，`unknown` 中有 `abend`、`abend-program`、`handle-label` 或 `handle-condition` |
 | 带处理过程的 XML PARSE | 没有为下一个事件返回的边 | 从过程末尾到 XML PARSE 有 `loop`，并有经过它的 `REACHES` |
 | `P1::X`、`X AT P1`、`DATA AT P1`，即指针解引用（Micro Focus） | 没有指针的 `read`；`MOVE 'X' TO DATA(1:4) AT P1` 写入 P1 | 指针是 `read`；所指存储未知时，`unknown` 中有 `pointer` |
+| 有 FDCLEAR 或 DIALECT"ENTCOBOL" 时的 WRITE（Micro Focus） | 只读取记录 | 还写文件的每个 01 记录；FDCLEAR 被拒绝时，`unknown` 中有 `option` |
+| 被 `check` 拒绝的选项 | 不说明 | `Program` 的 `refused_options` |
 
 格式 21 或 22 的读取程序可能不看 `Program` 和 `DataItem` 的 `unknown`（`external`、`next-call`、`address` 从 22 起有，`member`、`alias`、`inherited-data` 从 23 起有）：不看它，不可知的边就像不存在的边。
 

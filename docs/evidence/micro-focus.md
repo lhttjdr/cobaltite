@@ -2041,3 +2041,15 @@ No Micro Focus page tells where the messages go. The best hint is the standard e
 - **Searched without more:**
   - local: every page of `reference/micro-focus/` with `JSON` and `DETAIL`, stderr, standard error, SYSOUT or run-time message;
   - web, in English, Japanese and Chinese, with WebSearch/WebFetch, no browser. docs.rocketsoftware.com answered 404 for the tutorial page, microfocus.com 403, and amc.rocketsoftware.co.jp did not answer.
+
+<a id="fdclear-and-rewrite"></a>
+
+## FDCLEAR and REWRITE
+
+Question: does FDCLEAR clear the record area after a REWRITE too? No page says so; Cobaltite reads it as WRITE only.
+
+- HRCDRHCDIR35 (Enterprise Developer 2.1 to 11.0, Japanese): the buffer is cleared "書き込み操作のたびに", at each write operation. No statement is named.
+- WRITE, HRLHLHPDFC0E (Enterprise Developer 2.1, English): FDCLEAR "causes the contents of the record area to be predictable after a WRITE statement". It is among the directives which may change that statement.
+- REWRITE, HRLHLHPDFB07 (lhpdfb07 or lrpdfb in the older versions): none of the 48 copies in `reference/micro-focus` names FDCLEAR.
+- Getting Started of Micro Focus COBOL for UNIX 5.0 (HP MPE/iX): the area is cleared "after a WRITE operation".
+- Searched: all HTML pages of `reference/micro-focus` for FDCLEAR. The web was not searched.

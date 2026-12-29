@@ -358,6 +358,9 @@ fn program(g: &mut Graph, places: &Places, model: &Model, index: usize, (prog, o
     if let Some(why) = source.storage_unknown {
         program_props.insert("storage_unknown".into(), json!(why));
     }
+    if !p.refused_options.is_empty() {
+        program_props.insert("refused_options".into(), json!(p.refused_options));
+    }
     let mut unknown = calls::unknowns(p);
     for (node, reasons) in cics::unknowns(p).into_iter().chain(sql::unknowns(p, source.parse_sql)).chain(mq::unknowns(p)).chain(data::files_unknown(&model.programs, index)).chain(data::storage_unknown(&model.programs, index)).chain(shared.aliases(model, calls, index)).chain(shared::twice(model, (shared, addresses), calls, index)).chain(addresses.unknowns(model, index)).chain(calls::inherited_unknown(p)).chain(again::members_unknown(model, index)) {
         let all = unknown.entry(node).or_default();

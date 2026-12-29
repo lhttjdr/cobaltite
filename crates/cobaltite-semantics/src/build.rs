@@ -77,6 +77,10 @@ fn units(tree: &Rc<Tree>, parent: Option<ProgramId>, directives: &mut Vec<Rc<Tre
             p.boolean_literals = boolean_literals;
             p.old_next_sentences = old_next_sentences;
             p.refused.extend(options.refused());
+            (p.refused_options, p.may_clear) = match parent {
+                Some(p) => (model.programs[p].refused_options.clone(), model.programs[p].may_clear),
+                None => (options.all_refused().to_vec(), options.may_clear()),
+            };
             // COBSQL does not take object-oriented and nested programs (COBSQL (Known Issues), qzy1742952329320;
             // Database Access Preprocessors, pda1742952467598).
             if p.settings.cobsql.is_some() && (parent.is_some() || p.is_object || !c.is_node_named("sourceUnit")) {
@@ -159,6 +163,8 @@ fn program(
         boolean_literals: Rc::default(),
         normal_order,
         refused: Vec::new(),
+        refused_options: Vec::new(),
+        may_clear: MayClear::default(),
         items: Vec::new(),
         conditions: Vec::new(),
         indexes: Vec::new(),

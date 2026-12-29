@@ -293,7 +293,7 @@ Only here are the properties flat.
 
 | Type | What | Properties besides `id`, `unit` and the position |
 |---|---|---|
-| `Program` | a program, a nested one included | `name`, `source` (its file), `dialect`, `entries` (the ENTRY names), `using` (the ids of the formal parameters, in order), `analysed` (false if the analysis failed), `storage_unknown` (why no data item has an offset or a length: [Storage rules not known](#storage-rules-not-known)) |
+| `Program` | a program, a nested one included | `name`, `source` (its file), `dialect`, `entries` (the ENTRY names), `using` (the ids of the formal parameters, in order), `analysed` (false if the analysis failed), `storage_unknown` (why no data item has an offset or a length: [Storage rules not known](#storage-rules-not-known)), `refused_options` (why options for it are refused: [Unknown](#unknown)) |
 | `Section` | a section of the procedure division | `name`, `declarative` |
 | `Paragraph` | a paragraph | `name` |
 | `Statement` | a statement | `verb` (`MOVE`, `EXEC SQL`, `EXEC CICS`, ...), `text` (the source as written, at most 200 characters, from the tokens in order: each run of spaces, line ends and comments between them is one space, tokens with nothing between them stay together, as in `G-1` or `A-1B (3:2)`, a continued word or literal is one piece, and the text of COPY REPLACING or REPLACE stands where it replaces, as `PAYROLL-WEEK` for `(TAG)-WEEK`), `ends` for STOP RUN, GOBACK and EXIT PROGRAM (`stop-run`, `goback`, `exit-program`), `mqi` for a CALL of IBM MQ (`MQOPEN`, ...; [IBM MQ](#ibm-mq)), `bytes` where a character of `text` has a code of the encoding which the text does not tell ([Characters with two codes](#characters-with-two-codes)) |
@@ -467,6 +467,9 @@ How the edges are made:
     - none of these ends an earlier write: the statement may fail, or not get to the assignment;
   - WRITE FROM and REWRITE FROM read the FROM item and write the record;
   - READ and RETURN write every 01 record of the file, which share their storage (HRLHLHPDFB02);
+  - with FDCLEAR of Micro Focus, which DIALECT"ENTCOBOL" sets too, a WRITE also writes every 01 record of the file after it
+    has read the record, so nothing moved there before reaches a later read (HRCDRHCDIR35); not with SAME RECORD AREA. With SAME
+    AREA alone, of which the page does not speak, the WRITE only may clear: both values reach the read;
   - the pointer of a Micro Focus dereference (`P1::X`, `X AT P1`, `DATA AT P1`) is `read`, also where the storage at its address is
     written (la9sNSuv1cVrJ577_SFSKA);
   - `length`: only the length of the item matters; `any`: its address is used, or a clause of a file names it and the
@@ -880,6 +883,8 @@ What the analysis cannot know is said so, never guessed.
   - `handle-label`: a HANDLE names a paragraph or section which the program does not have, as when its copybook is missing: no edge goes there;
   - `handle-condition`: HANDLE or IGNORE CONDITION names a condition which no command of the reference has. Each command after it
     without RESP or NOHANDLE has an edge to its label;
+  - `option`: FDCLEAR of Micro Focus is refused, as with `"2"`, `"3"` or between the SELECT statements: the WRITE, with `"2"` the
+    OPEN too, may clear the record area. Both values reach the read;
   - `pointer`: a Micro Focus dereference whose storage is not known, as `DATA(1:4) AT P1` of a pointer without a type, or a
     TYPEDEF of the containing program. The pointer is `read`; there is no edge to what is there;
   - `alter`: ALTER of a procedure that is not known;
@@ -899,6 +904,8 @@ What the analysis cannot know is said so, never guessed.
   - `mq-arguments`: a CALL of IBM MQ whose arguments are not as the parameters of its page.
   The edges of what is not known are left out, except for `mq-arguments`: its arguments keep
   the `USES` (`update`) and `REACHES` of any CALL BY REFERENCE.
+- A `Program` with options which are refused has `refused_options`, the text of `check` for each: the graph is without what they
+  would change, such as the length of an item. Those before an earlier program of the source are there too.
 - A `DataItem` whose place in its record cannot be told has `unknown: ["layout"]` and no `offset`
   or `length`.
 - A `DataItem` of level 01 or 77 has `unknown: ["external"]` if it is EXTERNAL, a record of a file with EXTERNAL, or data of a class
@@ -947,6 +954,8 @@ What the analysis cannot know is said so, never guessed.
 | HANDLE CONDITION, AID or ABEND with a label | the way to the label starts at the HANDLE | it starts at each command which can fail so while the HANDLE may be active; `abend`, `abend-program`, `handle-label` or `handle-condition` in `unknown` where a way is not known |
 | XML PARSE with a processing procedure | no way back for the next event | `loop` from its end to the XML PARSE, and the `REACHES` through it |
 | `P1::X`, `X AT P1`, `DATA AT P1`: a dereference (Micro Focus) | no `read` of the pointer; P1 written by `MOVE 'X' TO DATA(1:4) AT P1` | the pointer is `read`; `pointer` in `unknown` where the storage is not known |
+| WRITE with FDCLEAR or DIALECT"ENTCOBOL" (Micro Focus) | the record is only read | every 01 record of the file is written too; `option` in `unknown` where FDCLEAR is refused |
+| an option which `check` refuses | nothing told | `refused_options` of the `Program` |
 
 The `unknown` of a `Program` and of a `DataItem` is what a reader of format 21 or 22 may not look at, as `external`, `next-call` and `address` came with 22, and `member`, `alias` and `inherited-data` with 23: without it an edge which is not known looks like one that is not there.
 
