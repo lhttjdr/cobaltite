@@ -116,8 +116,11 @@ impl<'a> Translator<'a> {
     /// MOVE between two packed numbers, where the half byte of the first one is seen in the second one.
     pub(crate) fn moved_with_half(&mut self, from: &Operand, to: &Place) -> Result<Option<String>> {
         let Operand::Item(p) = from else { return Ok(None) };
-        let Some((n, picture, text, _)) = self.halves_of(p)?.filter(|h| has_unused_half(&h.0)) else { return Ok(None) };
         let Some((t, target, _, setter)) = self.halves_of(to)? else { return Ok(None) };
+        let before = self.method.lines.len();
+        let Some((n, picture, text, _)) = self.halves_of(p)?.filter(|h| has_unused_half(&h.0)) else { return Ok(None) };
+        // An item before this one can have changed the subscript, or the number itself.
+        let text = self.sent_packed(from, text, before);
         // With P in a PICTURE the places of the digits are told, as the pictures do not have them.
         let has_p = |n: &Number| n.scale < 0 || n.scale > n.digits as i32;
         let shift = if has_p(&n) || has_p(&t) {
