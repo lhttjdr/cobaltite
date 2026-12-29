@@ -4832,6 +4832,7 @@ END PROGRAM M.
 a
 === CTL-269 RM: SET condition-name TO FALSE takes the literal of the FALSE phrase (RM/COBOL 12 Language Reference, pp. 406, 408)
 --- status 0 dialect RM run yes compiled yes java no
+--- not yet not supported in Java: signs in digits other than those of SIGN"ASCII", such as those of IBM (SIGN"EBCDIC")
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -4883,6 +4884,7 @@ END PROGRAM M.
 a
 === CTL-278 RM: NOT and an item with the name KANJI, which is a class only for others (RM/COBOL 12 Language Reference, pp. 322, 323)
 --- status 0 dialect RM run yes compiled yes java no
+--- not yet not supported in Java: signs in digits other than those of SIGN"ASCII", such as those of IBM (SIGN"EBCDIC")
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -4901,6 +4903,7 @@ END PROGRAM M.
 a
 === CTL-279 RM: NOT and an item with the name DBCS, which is a class only for others (RM/COBOL 12 Language Reference, pp. 322, 323)
 --- status 0 dialect RM run yes compiled yes java no
+--- not yet not supported in Java: signs in digits other than those of SIGN"ASCII", such as those of IBM (SIGN"EBCDIC")
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -4917,3 +4920,43 @@ STOP RUN.
 END PROGRAM M.
 --- out
 a
+=== CTL-280 IBM: an item with the name KANJI, which is a reserved word (Enterprise COBOL 6.4 Language Reference, p. 769)
+--- status stops dialect IBM run yes compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 KANJI PIC X VALUE "R".
+01 X PIC X VALUE "R".
+PROCEDURE DIVISION.
+EVALUATE X WHEN KANJI
+DISPLAY "a" WITH NO ADVANCING
+WHEN OTHER
+DISPLAY "b" WITH NO ADVANCING
+END-EVALUATE
+STOP RUN.
+END PROGRAM M.
+--- out
+
+--- told
+not supported: KANJI
+=== CTL-281 IBM: an item with the name DBCS, which is a reserved word (Enterprise COBOL 6.4 Language Reference, p. 765)
+--- status stops dialect IBM run yes compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 DBCS PIC X VALUE "R".
+01 X PIC X VALUE "R".
+PROCEDURE DIVISION.
+EVALUATE X WHEN DBCS
+DISPLAY "a" WITH NO ADVANCING
+WHEN OTHER
+DISPLAY "b" WITH NO ADVANCING
+END-EVALUATE
+STOP RUN.
+END PROGRAM M.
+--- out
+
+--- told
+not supported: DBCS

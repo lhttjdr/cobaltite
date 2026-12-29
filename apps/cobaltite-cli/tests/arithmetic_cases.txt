@@ -100,6 +100,7 @@ move s to a move a to n display n
 063063063
 === NUM-009 NOTRUNC: MOVE to COMP is cut to the bytes (HRLHLHCLANU940 HRCDRHCDIR73)
 --- run right compiled right java refused
+--- not yet not supported in Java: A by the rule run.binary = "bytes"
 $set notrunc
 01 a pic 99 comp.
 01 n pic 9(3).
@@ -112,6 +113,7 @@ move s to a move a to n display n
 163007007
 === NUM-010 NOTRUNC: MOVE to a signed COMP item overwrites the sign bit (HRLHLHCLANU940)
 --- run right compiled right java refused
+--- not yet not supported in Java: A by the rule run.binary = "bytes"
 $set notrunc
 01 a pic s99 comp.
 01 e pic -9(3).
@@ -122,6 +124,7 @@ move -200 to a move a to e display e
 -056 056
 === NUM-011 NOTRUNC with IBMCOMP: PIC 99 COMP has two bytes, so 263 fits (HRLHLHCLANU940 HRCDRHCDIR3M HRLHLHCLANU935)
 --- run right compiled right java refused
+--- not yet not supported in Java: A by the rule run.binary = "bytes"
 $set ibmcomp notrunc
 01 a pic 99 comp.
 01 n pic 9(5).
@@ -262,6 +265,7 @@ display x(1:8)
 -0101-03
 === NUM-022 SIGN"EBCDIC": the sign digits of IBM (HRLHLHCLANU933 HRCDRHCDIR61)
 --- run right compiled right java refused
+--- not yet not supported in Java: signs in digits other than those of SIGN"ASCII", such as those of IBM (SIGN"EBCDIC")
 $set sign"EBCDIC"
 01 a pic s9(3).
 01 x redefines a pic x(3).
@@ -806,6 +810,7 @@ move 123 to c move c to n display "/" n
 123456/001234/000123
 === NUM-065 A signed number with NOTRUNC in COMP which is beyond the picture is moved whole (HRCDRHCDIR73 HRLHLHCLANU939)
 --- run right compiled right java refused
+--- not yet not supported in Java: A by the rule run.binary = "bytes"
 $set notrunc
 01 a pic s9(4) comp.
 01 b pic s9(5) comp-3.
@@ -968,6 +973,7 @@ display a "/" x "/" b
 012/12  /025
 === NUM-075 MOVE of a number whose bytes are part of it by reference modification is a text (HRLHLHPDFA02)
 --- run right compiled right java refused
+--- not yet not supported in Java: setting some of the digits of N
 01 n pic 9(5) value 12345.
 01 m pic 9(4).
 01 x pic x(4).
@@ -1281,6 +1287,7 @@ goback.
 [ F12.50][F012]
 === NUM-095 A currency string of more characters with PICTURE SYMBOL (HRLHLHPDF40G)
 --- run right compiled right java refused
+--- not yet not supported in Java: a currency sign which is not its symbol in upper case
 identification division.
 program-id. M.
 environment division.
@@ -1300,6 +1307,7 @@ goback.
 [ EUR12.50][EUR012]09
 === NUM-096 External floating point: MOVE of a number (HRLHLHPDF40G HRLHLHCLANU036)
 --- run refused compiled refused java refused
+--- not yet not supported: A has the picture +9.9(3)E+99
 01 a pic +9.9(3)E+99.
 01 b pic -9.9(3)E-99.
 01 c pic -.9(4)E-99.
@@ -1313,6 +1321,7 @@ display "[" a "][" b "][" c "]"
 [-1.250E-03][-1.250E-03][-.1250E-02]
 === NUM-097 External floating point to a number (HRLHLHPDFA02)
 --- run refused compiled refused java refused
+--- not yet not supported: A has the picture +9.9(3)E+99
 01 a pic +9.9(3)E+99.
 01 x redefines a pic x(10).
 01 n pic 9(5)v9(3).
@@ -1975,6 +1984,7 @@ add 150 to a on size error continue end-add move a to n display n
 063063013
 === NUM-146 NOTRUNC: arithmetic without ON SIZE ERROR keeps the whole result while it fits the bytes (HRLHLHCLANU940)
 --- run right compiled right java refused
+--- not yet not supported in Java: A by the rule run.binary = "bytes"
 $set notrunc
 01 a pic 99 comp value 13.
 01 n pic 9(3).
@@ -2755,6 +2765,8 @@ S
 HOST-NUMMOVE
 === NUM-197 SPZERO: spaces in a number are zeros (HRCDRHCDIR64)
 --- run right compiled refused java refused
+--- not yet (compiled) not supported when compiling: SPZERO of Micro Focus
+--- not yet (java) not supported in Java: SPZERO of Micro Focus, by which statements take spaces in numeric items of USAGE DISPLAY as zeros
 $set spzero
 01 a pic 9(3).
 01 x redefines a pic x(3).
@@ -2781,6 +2793,7 @@ display a "/" b "/" c "/" d
 01250/0001250/0012/-012
 === NUM-199 NOTRUNC: more digits than the picture are a size error, whatever the directive (HRLHLHCLANU939)
 --- run right compiled right java refused
+--- not yet not supported in Java: A by the rule run.binary = "bytes"
 $set notrunc
 01 a pic 99 comp value 13.
 01 n pic 9(3).
@@ -2792,6 +2805,7 @@ E
 013
 === NUM-200 NOTRUNC: the same in COMPUTE, MULTIPLY, SUBTRACT and DIVIDE, with a sign (HRLHLHCLANU939)
 --- run right compiled right java refused
+--- not yet not supported in Java: A by the rule run.binary = "bytes"
 $set notrunc
 01 a pic s9(4) comp value 7.
 01 b pic s9(4) comp value 7.
@@ -2811,6 +2825,7 @@ move b to e display e
  00007 00007
 === NUM-201 NOTRUNC: NOT ON SIZE ERROR alone is not carried out at a size error (HRLHLHCLANU939 HRLHLHPDF60TU902)
 --- run right compiled right java refused
+--- not yet not supported in Java: A by the rule run.binary = "bytes"
 $set notrunc
 01 a pic 99 comp value 13.
 01 b pic 9(4).
@@ -3293,6 +3308,7 @@ move d to e display "/" e
 -00003.000/1234/ 123.45-/-00123.450
 === NUM-243 NOTRUNC: several targets, only that whose picture is too small keeps its value (HRLHLHCLANU939 HRLHLHPDF60TU903)
 --- run right compiled right java refused
+--- not yet not supported in Java: A by the rule run.binary = "bytes"
 $set notrunc
 01 a pic 99 comp value 13.
 01 b pic 9(4) comp value 13.
@@ -3307,6 +3323,7 @@ E
 0163
 === NUM-244 NOTRUNC: with NOT ON SIZE ERROR alone the bytes keep the result (HRLHLHCLANU940 HRLHLHPDF60TU902)
 --- run right compiled right java refused
+--- not yet not supported in Java: A by the rule run.binary = "bytes"
 $set notrunc
 01 a pic 99 comp value 13.
 01 n pic 9(4).
@@ -3317,6 +3334,7 @@ move a to n display n
 0163
 === NUM-245 NOTRUNC: the largest number of the picture fits, one more and one rounded up do not (HRLHLHCLANU939 HRLHLHPDF60S)
 --- run right compiled right java refused
+--- not yet not supported in Java: A by the rule run.binary = "bytes"
 $set notrunc
 01 a pic 99 comp value 0.
 01 b pic s9(9) comp value 0.
@@ -3340,6 +3358,7 @@ c
 -999999999
 === NUM-246 NOTRUNC with IBMCOMP: the picture decides, not the two bytes (HRLHLHCLANU939 HRLHLHCLANU940)
 --- run right compiled right java refused
+--- not yet not supported in Java: A by the rule run.binary = "bytes"
 $set notrunc ibmcomp
 01 a pic 9 comp value 9.
 01 n pic 9(3).
@@ -3642,6 +3661,7 @@ move c to x display "[" x "]"
 
 === NUM-268 NOTRUNC PIC 99 COMP with 163 moved to PIC X: no page tells which digits (HRLHLHCLANU940 HRLHLHPDFA02 docs/evidence/micro-focus.md#mf-binary-beyond-picture)
 --- run right compiled right java refused
+--- not yet not supported in Java: C by the rule run.binary = "bytes"
 $set notrunc
 01 c pic 99 comp.
 01 x pic x(6).
@@ -3686,6 +3706,7 @@ if g = c display "3" end-if
 
 === NUM-271 NOTRUNC PIC 99 COMP with 163: compared with a number as it is, with a text no page tells which digits (HRLHLHCLANU940 HRLHLHPDF60C docs/evidence/micro-focus.md#mf-binary-beyond-picture)
 --- run right compiled right java refused
+--- not yet not supported in Java: C by the rule run.binary = "bytes"
 $set notrunc
 01 c pic 99 comp.
 procedure division.
@@ -3714,6 +3735,7 @@ move d to x display "[" x "]"
 [00000000000000000000000000000000000001  ]
 === NUM-273 NOTRUNC: an item beyond its picture and ADD 1 with ON SIZE ERROR: a size error, the item is kept (HRLHLHCLANU939 HRLHLHCLANU940)
 --- run right compiled right java refused
+--- not yet not supported in Java: A by the rule run.binary = "bytes"
 $set notrunc
 01 a pic 99 comp.
 01 n pic 9(4).
@@ -3729,6 +3751,7 @@ E
 0063
 === NUM-274 NOTRUNC: ADD 250 without a phrase, beyond the byte: undefined, so the run stops (HRLHLHCLANU940 HRLHLHPDF60TU902)
 --- run right compiled right java refused
+--- not yet not supported in Java: A by the rule run.binary = "bytes"
 $set notrunc
 01 a pic 99 comp value 13.
 procedure division.
@@ -3741,6 +3764,7 @@ undefined
 S
 === NUM-275 NOTRUNC: a size error in ADD CORRESPONDING is found for its item alone (HRLHLHCLANU939 HRLHLHPDF60TU903)
 --- run right compiled right java refused
+--- not yet not supported in Java: A by the rule run.binary = "bytes"
 $set notrunc
 01 g.
    02 a pic 99 value 90.
@@ -3772,6 +3796,7 @@ if z = "1200" display "2" end-if
 2
 === NUM-277 NOTRUNC: a REMAINDER beyond the picture is a size error, though the byte holds it (HRLHLHCLANU939 HRLHLHPDF80E)
 --- run right compiled right java refused
+--- not yet not supported in Java: R by the rule run.binary = "bytes"
 $set notrunc
 01 q pic 99 value 7.
 01 r pic 99 comp value 8.
@@ -4702,6 +4727,7 @@ compute r = p b-and 2
 (UAR018 
 === NUM-362 A bitwise operator in a subscript is read as one more subscript and refused (HRLHLHCLANU045F002)
 --- run refused compiled refused java refused
+--- not yet B-OR is not defined
 01 n2 pic xx comp-5 value 2.
 01 x pic x(4) value "abcd".
 01 t redefines x.
@@ -4963,6 +4989,7 @@ divide 1234 by 7 giving t rounded remainder r display r
 --- unsettled
 === NUM-475 IBM: a power with more than 30 digits stops the run, not yet as the page has it: it carries 30 digits, and does not tell how many its internal results have (Programming Guide of Enterprise COBOL 6.5, pp. 838-839)
 --- run right compiled right java refused dialect IBM
+--- not yet not supported in Java: an exponent which is not an integer literal from 1 to 100
 01 I PIC 99 VALUE 99.
 01 N PIC 99 VALUE 30.
 01 R PIC 9(18) VALUE 5.
@@ -4976,6 +5003,7 @@ SE
 an intermediate result has too many digits
 === NUM-476 IBM: ARITH(EXTEND) has 31 digits, and more lose the first ones (Programming Guide of Enterprise COBOL 6.5, pp. 837-840)
 --- run right compiled right java refused dialect IBM
+--- not yet not supported in Java: computing by the rule run.arithmetic = "limited-31"
 cbl arith(extend)
 01 A PIC 9(18) VALUE 100000000000000000.
 01 B PIC 9(18) VALUE 20000000000005.

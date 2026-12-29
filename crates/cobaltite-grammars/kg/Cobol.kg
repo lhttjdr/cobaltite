@@ -9608,8 +9608,9 @@ end
 
 def abbreviatedSignCondition =  signCondition$test  end
 
-# [MF] In WHEN (HRLHLHPDF903). The marks within %at have the releases of classType, but Micro Focus only: they let an item of
-# another dialect or release have the name, also after NOT, where the mark around all this does not see the word.
+# [MF] In WHEN (HRLHLHPDF903). The marks within %at have the releases of classType, but Micro Focus only: they let an item
+# have the name in GnuCOBOL and RM/COBOL, also after NOT, where the mark around all this does not see the word. IBM reserves DBCS
+# and KANJI, and Micro Focus DBCS from level 7 and KANJI from level 8: there an item with the name is refused.
 def abbreviatedClassCondition =
     ( IS [not: NOT] classType
     | [not: NOT] (%at ( NUMERIC | ALPHABETIC | ALPHABETIC-LOWER | ALPHABETIC-UPPER

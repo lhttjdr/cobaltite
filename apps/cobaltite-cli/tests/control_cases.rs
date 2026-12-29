@@ -3,9 +3,9 @@
 //! the same status, and tell the same where the program is refused.
 //!
 //! A case starts with `=== <id> <what it is> (<pages>)`. The line after it has the status (`stops`: refused, nothing is shown), the
-//! dialect, and for each of the three ways `yes`, `no` (that way refuses a valid program, or refuses for another reason than the
-//! row) or `wrong`. Both are known defects: the test fails if the case holds, and who corrects it writes `yes`. `--- told` is a
-//! part of the message, words which only the refusal of the row has.
+//! dialect, and for each of the three ways `yes`, `no` (refused there as not yet, with the words of
+//! `--- not yet`: `not_yet/mod.rs`) or `wrong`, a known defect: the test fails if the case holds, and who corrects it writes `yes`.
+//! `--- told` is a part of the message, words which only the refusal of the row has.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -13,7 +13,10 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
 mod native;
+mod not_yet;
 mod parallel;
+
+use not_yet::NotYet;
 
 const WAYS: [&str; 3] = ["run", "compiled", "java"];
 
@@ -29,7 +32,7 @@ struct Case {
 }
 
 fn cases() -> Vec<Case> {
-    let text = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/control_cases.txt")).unwrap().replace("\r\n", "\n");
+    let text = not_yet::cases_of("control_cases.txt");
     let mut all = Vec::new();
     for case in text.split("=== ").skip(1) {
         let (title, rest) = case.split_once('\n').unwrap();
@@ -110,6 +113,7 @@ fn control_cases() {
     for made in [cobaltite("java", first, &runtime).args(["-o", "."]).output().unwrap(), javac(&runtime, None)] {
         assert!(made.status.success(), "{}", shown(&made));
     }
+    let not_yet = NotYet::of(&["control_cases.txt"]);
     let options = native::options();
     if let Err(why) = options {
         eprintln!("Skipped: compiled programs: {why}.");
@@ -146,7 +150,9 @@ fn control_cases() {
                 Some(Did::Refused(o)) if case.status.is_none() => (if case.told.as_ref().is_none_or(|t| shown(&o).contains(t.as_str())) { "yes" } else { "no" }, o),
                 Some(Did::Refused(o)) => ("no", o),
             };
-            if found != mark {
+            if (found, mark.as_str()) == ("no", "no") {
+                wrong.extend(not_yet.differs(&case.id, way, &o));
+            } else if found != mark {
                 wrong.push(format!("{way} is {found}, and {mark} in the case: {}", shown(&o)));
             }
         }

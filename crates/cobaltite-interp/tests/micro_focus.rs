@@ -6142,8 +6142,10 @@ fn examples_of_the_user_guide_on_control_flow_hrlhlhpdfb01_hrlhlhpdf60q_hrlhlhpd
         let errors = lowered_source(&when(subject, class)).map(|_| ()).unwrap_err();
         assert!(errors.iter().any(|e| e.contains(text)), "{subject} {class}: {errors:?}");
     }
-    // An item with the name of such a class, which is reserved (HRLHLHARES01U005).
+    // An item with the name of such a class, which is reserved (HRLHLHARES01U005); for IBM the control cases CTL-280 and CTL-281.
     results("`WHEN KANJI`", "HRLHLHARES01U005");
+    results("`WHEN KANJI`", "| MF, IBM |");
+    results("`WHEN JAPANESE`", "HRLHLHARES01U005");
     for name in ["KANJI", "DBCS", "JAPANESE"] {
         let source = |item: &str| fixed("", &format!("01 X PIC X VALUE 'Y'.\n01 {item} PIC X VALUE 'Y'."), &format!("    EVALUATE X\n    WHEN {item} DISPLAY 'T'\n    WHEN OTHER DISPLAY 'F'\n    END-EVALUATE"));
         let errors = lowered_source(&source(name)).map(|_| ()).unwrap_err();

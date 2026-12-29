@@ -6,7 +6,7 @@
 //! - `right`: it does what the case has;
 //! - `wrong`: a known defect (`defect` in the table). The case fails when it does what the case has: who corrects it
 //!   writes `right`;
-//! - `refused`: the translation is refused, not yet done, with nothing written.
+//! - `refused`: the translation is refused, not yet done, with nothing written and the words of `--- not yet` (`not_yet/mod.rs`).
 //!
 //! After them the line can have `dialect IBM` or `dialect GC`, instead of MF. The pages of such a case are told with their book in full,
 //! and those of GC can be a measurement with cobc 3.2.
@@ -30,7 +30,10 @@ use std::process::{Command, Output, Stdio};
 use std::sync::{Arc, Mutex, OnceLock};
 
 mod native;
+mod not_yet;
 mod parallel;
+
+use not_yet::NotYet;
 
 const WAYS: [&str; 3] = ["run", "compiled", "java"];
 
@@ -59,7 +62,7 @@ fn whole(source: &str) -> String {
 }
 
 fn cases() -> Vec<Case> {
-    let text = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/arithmetic_cases.txt")).unwrap().replace("\r\n", "\n");
+    let text = not_yet::cases_of("arithmetic_cases.txt");
     let mut all = Vec::new();
     for case in text.split("\n=== ").map(|c| c.strip_prefix("=== ").unwrap_or(c)) {
         let (title, rest) = case.split_once('\n').unwrap();
@@ -281,6 +284,7 @@ fn arithmetic_cases() {
         cases.retain(|c| ids.contains(&c.id.as_str()));
         assert_eq!(cases.len(), ids.len(), "there is no case of one of these names");
     }
+    let not_yet = NotYet::of(&["arithmetic_cases.txt"]);
     let options = native::options();
     if let Err(why) = options {
         eprintln!("Skipped: compiled programs: {why}.");
@@ -315,7 +319,12 @@ fn arithmetic_cases() {
             let is_as_told = match state.as_str() {
                 "right" => fits(case, &first.output),
                 "wrong" => !fits(case, &first.output),
-                _ => !first.is_translated && first.output.status.code() == Some(1) && first.output.stdout.is_empty() && !fits(case, &first.output),
+                _ => {
+                    let differs = not_yet.differs(&case.id, way, &first.output);
+                    let is_refused = differs.is_none() && !first.is_translated && !fits(case, &first.output);
+                    wrong.extend(differs);
+                    is_refused
+                }
             };
             if !is_as_told {
                 wrong.push(format!("{way}, {state} in the case: {}", shown(&first.output)));

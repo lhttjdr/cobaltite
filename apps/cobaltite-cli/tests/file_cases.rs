@@ -6,7 +6,7 @@
 //!
 //! A case starts with `=== <id> <name>: <what it is> (<page>)`. The line after it has the status (`stops`: any but that of a program
 //! which ended well; `any`: no page settles what happens, only the three ways are compared with each other), the dialect, and for
-//! `run`, `compiled` and `java`: `yes`, `no` (refused there, not yet), `read` (not run that way: another row tells what it does) or
+//! `run`, `compiled` and `java`: `yes`, `no` (refused there, not yet, with the words of `--- not yet`: `not_yet/mod.rs`), `read` (not run that way: another row tells what it does) or
 //! `wrong` (a known defect, `defect` in the table). A case which
 //! is `wrong` is run too: one which holds fails the test, so who corrects the defect writes `yes` and `ok`.
 //! `--- in <name> <text>` is a file which is there before, `--- protected <name> <text>` one which may only be read, `--- env <name>
@@ -21,7 +21,10 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
 mod native;
+mod not_yet;
 mod parallel;
+
+use not_yet::NotYet;
 
 const RULES: &str = "format = 1\nname = 'unix-mf'\nextends = ['MF']\nplatform = 'unix'\n";
 /// The rules of RM/COBOL have none for these questions of files, which a user has to answer.
@@ -73,7 +76,7 @@ fn file(line: &str) -> (String, String) {
 
 /// Those of `tests/<name>`.
 fn cases(name: &str) -> Vec<Case> {
-    let text = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests").join(name)).unwrap().replace("\r\n", "\n");
+    let text = not_yet::cases_of(name);
     let mut all = Vec::new();
     for case in text.split("=== ").skip(1) {
         let (title, rest) = case.split_once('\n').unwrap();
@@ -199,6 +202,7 @@ fn file_cases() {
     let files: Vec<String> = fs::read_dir(&folder).unwrap().flatten().filter_map(|e| e.file_name().into_string().ok()).filter(|n| n.ends_with(".java") && is_runtime(n)).collect();
     let made = javac(&folder, None, &files);
     assert!(made.status.success(), "{}", shown(&made));
+    let not_yet = NotYet::of(&["file_cases.txt", "indexed_cases.txt"]);
     let options = native::options();
     if let Err(why) = options {
         eprintln!("Skipped: compiled programs: {why}.");
@@ -220,18 +224,17 @@ fn file_cases() {
         }
         fs::write(here.join("m.cbl"), &case.source).unwrap();
         // What a way which is marked wrong does may not be right.
-        let mut judge = |way: &str, mark: &str, differs: Option<String>| match (mark, differs) {
+        let mut judge = |way: &str, mark: &str, o: &Output, differs: Option<String>| match (mark, differs) {
             ("read", _) => {}
             ("wrong", None) => wrong.push(format!("{way} is marked wrong and holds")),
-            // Refused: it says so, and nothing was executed.
-            ("no", Some(is)) if refused(&is) => {}
-            ("no", is) => wrong.push(format!("{way} is marked no and runs: {is:?}")),
+            ("no", None) => wrong.push(format!("{way} is marked no and holds")),
+            ("no", Some(_)) => wrong.extend(not_yet.differs(case.title.split(' ').next().unwrap(), way, o)),
             ("wrong", Some(is)) if refused(&is) => wrong.push(format!("{way} is marked wrong and is refused: {is}")),
             ("wrong", _) | (_, None) => {}
             (_, Some(is)) => wrong.push(format!("{way}: {is}")),
         };
         let ran = cobaltite("run", case, &run).output().unwrap();
-        judge("run", &case.run, differs(case, &ran, &run));
+        judge("run", &case.run, &ran, differs(case, &ran, &run));
         if case.status == "any" {
             eprintln!("{}: {}", case.title, shown(&ran));
         }
@@ -243,7 +246,7 @@ fn file_cases() {
             let made = cobaltite("compile", case, &compiled).args(options).args(["-o", "program"]).output().unwrap();
             // What run refuses before anything is executed, compile refuses too.
             let done = if made.status.success() { Command::new(compiled.join("program")).current_dir(&compiled).envs(case.variables.iter().cloned()).stdin(Stdio::null()).output().unwrap() } else { made };
-            judge("compiled", &case.compiled, differs(case, &done, &compiled).or_else(|| as_run(&done, &compiled)));
+            judge("compiled", &case.compiled, &done, differs(case, &done, &compiled).or_else(|| as_run(&done, &compiled)));
         }
         if case.java == "read" {
             return (!wrong.is_empty()).then(|| format!("{}\n{}", case.title, wrong.join("\n")));
@@ -252,7 +255,7 @@ fn file_cases() {
         if !made.status.success() {
             // What run refuses before anything is executed, the translation refuses too; `no` is one which it refuses alone.
             let differs = if case.java == "no" { Some(shown(&made)) } else { differs(case, &made, &java).or_else(|| as_run(&made, &java)) };
-            judge("java", &case.java, differs);
+            judge("java", &case.java, &made, differs);
         } else {
             let files: Vec<String> = fs::read_dir(&java).unwrap().flatten().filter_map(|e| e.file_name().into_string().ok()).filter(|n| n.ends_with(".java") && !(is_runtime(n) && folder.join(n).exists())).collect();
             let made = javac(&java, Some(&folder), &files);
@@ -263,7 +266,7 @@ fn file_cases() {
                 made
             };
             let differs = differs(case, &done, &java).or_else(|| as_run(&done, &java));
-            judge("java", &case.java, differs);
+            judge("java", &case.java, &done, differs);
         }
         (!wrong.is_empty()).then(|| format!("{}\n{}", case.title, wrong.join("\n")))
     })

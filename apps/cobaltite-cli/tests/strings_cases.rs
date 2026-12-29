@@ -6,7 +6,7 @@
 //! - `right`: it does what the case has;
 //! - `wrong`: a known defect (`defect` in the table). The case fails when it does what the case has: who corrects it
 //!   writes `right`. `--- seen` is a part of what it shows or tells today, so that it does not fail for another reason;
-//! - `refused`: the translation is refused, not yet done, with nothing written;
+//! - `refused`: the translation is refused, not yet done, with nothing written and the words of `--- not yet` (`not_yet/mod.rs`);
 //! - `?`: nobody has looked. The case fails and tells what it does; `COBALTITE_WRITE_CASES=1` writes `right` or `refused`
 //!   in its place where it does that.
 //!
@@ -29,7 +29,10 @@ use std::process::{Command, Output, Stdio};
 use std::sync::{Arc, Mutex, OnceLock};
 
 mod native;
+mod not_yet;
 mod parallel;
+
+use not_yet::NotYet;
 
 const WAYS: [&str; 3] = ["run", "compiled", "java"];
 
@@ -61,7 +64,7 @@ fn whole(source: &str) -> String {
 }
 
 fn cases() -> Vec<Case> {
-    let text = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/strings_cases.txt")).unwrap().replace("\r\n", "\n");
+    let text = not_yet::cases_of("strings_cases.txt");
     let mut all = Vec::new();
     for case in text.split("\n=== ").map(|c| c.strip_prefix("=== ").unwrap_or(c)) {
         let (title, rest) = case.split_once('\n').unwrap();
@@ -287,6 +290,7 @@ fn strings_cases() {
         cases.retain(|c| ids.contains(&c.id.as_str()));
         assert_eq!(cases.len(), ids.len(), "there is no case of one of these names");
     }
+    let not_yet = NotYet::of(&["strings_cases.txt"]);
     let options = native::options();
     if let Err(why) = options {
         eprintln!("Skipped: compiled programs: {why}.");
@@ -323,7 +327,12 @@ fn strings_cases() {
             let is_as_told = match state.as_str() {
                 "right" => fits(case, way, &first.output),
                 "wrong" => !fits(case, way, &first.output) && shown(&first.output).replace("\r\n", "\n").contains(case.seen.as_deref().unwrap()),
-                "refused" => is_refused,
+                "refused" => {
+                    let differs = not_yet.differs(&case.id, way, &first.output);
+                    let is_as_told = differs.is_none() && is_refused;
+                    wrong.extend(differs);
+                    is_as_told
+                }
                 _ => {
                     let found = if fits(case, way, &first.output) { "right" } else if is_refused { "refused" } else { "?" };
                     found_ways.lock().unwrap().push((case.id.clone(), *way, found));

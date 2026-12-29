@@ -68,7 +68,7 @@ Each directive which changes what a program does, with each of its values: what 
 - Java stops with words of its own at a division by zero, at a subscript outside its table and at a reference modification outside its item (`told-java` in the cases); the place and the status are the same.
 - Refused in Java, not yet, as its translation does not have them; the row names which:
   - data: `COMP` items which hold what their bytes do (`NOTRUNC`), `COMP"UNPACKED"`, EBCDIC, signs other than those of `SIGN"ASCII"`, DBCS characters, an item behind an `OCCURS DEPENDING ON` which is not at the end, a constant compared with a text of unknown length, `MOVE` between items which can overlap;
-  - control: `PERFORM-TYPE` other than `"MF"`, a program which can be called again before it came back, `LINKAGE SECTION` records which each call unlinks, `SWITCH-TYPE` in a run with several programs, a program with parameters which starts the run;
+  - control: a `PERFORM` which with `PERFORM-TYPE` other than `"MF"` comes back after the one it was executed in, a program which can be called again before it came back, `LINKAGE SECTION` records which each call unlinks, `SWITCH-TYPE` in a run with several programs, a program with parameters which starts the run;
   - the rest: `DISPLAY` on the screen, `SPZERO`, `READY TRACE`, an indexed file with `NOKEYCHECK`, `DIALECT"ENTCOBOL"`.
 - `MAPNAME` and `RTNCODE-TYPE"COMP5"` are for native code only, so Java refuses them.
 - `SPZERO`, and `SWITCH-TYPE` in a run with several programs, are not yet in compiled programs either: only the interpreter has them.

@@ -78,7 +78,7 @@ CALLS-076	A BY VALUE parameter passed on BY REFERENCE: changed in the callee, no
 CALLS-077	ADDRESS OF an item of WORKING-STORAGE: the callee reaches the data; its change of the pointer does not count	status 0, shown: XYZ	HRLHLHPDF804 (VC 11.0 ja)	no	no	no		defect
 CALLS-078	BY REFERENCE ADDRESS OF a level 01 of the linkage section: the callee sets the address	status 0, shown: www	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
 CALLS-079	BY VALUE ADDRESS OF: parameter BY VALUE pointer	status 0, shown: XYZ	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
-CALLS-080	BY VALUE pointer to the data, BY REFERENCE parameter: the two must be BY VALUE both	the run stops, nothing shown	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-080	BY VALUE pointer to the data, BY REFERENCE parameter: the two must be BY VALUE both	the run stops, nothing shown	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
 CALLS-081	A group with OCCURS DEPENDING ON as BY CONTENT argument: the maximum length	status 0, shown: 2ab	HRLHLHDPF602 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
 CALLS-082	A USAGE INDEX item as argument	status 0, shown: 2	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
 CALLS-083	A file record as argument, changed before WRITE	status 0, shown: xyz	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
@@ -89,8 +89,8 @@ CALLS-087	GIVING a COMP item of 4 bytes from GOBACK GIVING integer: not the usag
 CALLS-088	GIVING a COMP-5 item from RETURNING a COMP item: not the usage of the value	the run stops, nothing shown	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
 CALLS-089	RETURNING a COMP item without GIVING: RETURN-CODE has its value	status 0, shown: +300	HRLHLHPDF907 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
 CALLS-090	RETURNING a DISPLAY item without GIVING: a MOVE to the system area	status 0, shown: +42	HRLHLHPDF907 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
-CALLS-091	RETURNING a COMP-3 item without GIVING: not the size of the system area	the run stops, nothing shown	HRLHLHPDF907 (VC 11.0 ja)	yes	no	no	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
-CALLS-092	RETURNING a COMP-5 item of 2 bytes, without GIVING: not the size of the system area	the run stops, nothing shown	HRLHLHPDF907 (VC 11.0 ja)	yes	no	no	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-091	RETURNING a COMP-3 item without GIVING: not the size of the system area	the run stops, nothing shown	HRLHLHPDF907 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-092	RETURNING a COMP-5 item of 2 bytes, without GIVING: not the size of the system area	the run stops, nothing shown	HRLHLHPDF907 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
 CALLS-093	RETURNING in the header of a program	status 0, shown: +8	HRLHLHDPF602 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
 CALLS-094	USING and RETURNING in the header	status 0, shown: +10	HRLHLHDPF602 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
 CALLS-095	A nested program gives a value	status 0, shown: +4	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
@@ -176,10 +176,10 @@ CALLS-174	GOBACK GIVING an unsigned COMP-5 item: RETURN-CODE	status 0, shown: +3
 CALLS-175	RETURNING a COMP item in the header, CALL without GIVING	status 0, shown: +300	HRLHLHDPF602 (VC 11.0 ja)	no	no	no		no-test
 CALLS-176	GOBACK GIVING a COMP item, CALL of a name in an item	status 0, shown: +300	HRLHLHPDF907 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
 CALLS-177	GOBACK GIVING a COMP-3 item of 4 bytes: a MOVE to the system area	status 0, shown: -42	HRLHLHPDF907 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
-CALLS-178	BY VALUE COMP-5 of 2 bytes to a parameter of 4 bytes: the descriptions must be identical	the run stops, nothing shown	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
-CALLS-179	BY VALUE COMP-5 of 4 bytes to a parameter of 2 bytes	the run stops, nothing shown	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
-CALLS-180	BY REFERENCE argument, BY VALUE parameter	the run stops, nothing shown	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
-CALLS-181	BY CONTENT argument, BY VALUE parameter	the run stops, nothing shown	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-178	BY VALUE COMP-5 of 2 bytes to a parameter of 4 bytes: the descriptions must be identical	the run stops, nothing shown	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-179	BY VALUE COMP-5 of 4 bytes to a parameter of 2 bytes	the run stops, nothing shown	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-180	BY REFERENCE argument, BY VALUE parameter	the run stops, nothing shown	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-181	BY CONTENT argument, BY VALUE parameter	the run stops, nothing shown	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
 CALLS-182	BY VALUE items and integers of 8 bytes with P64	status 0, shown: -7 +9	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
 CALLS-183	BY VALUE 9 SIZE 8 with P64	status 0, shown: +9	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
 CALLS-184	BY VALUE integers, negative and with SIZE 2 and 1	status 0, shown: +7-2+300-5	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
