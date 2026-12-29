@@ -334,6 +334,9 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UDT059` | `unspecified.data.constant-logical-order-mf` | unknown | MF | refuse |
 | `UDT060` | `unspecified.data.class-of-empty-group-mf` | unknown | MF | refuse |
 | `UDT061` | `unspecified.data.set-zero-with-blanks-mf` | unknown | MF | refuse, unguaranteed |
+| `UDT062` | `unspecified.data.control-literal-ebcdic-mf` | unknown | MF | refuse |
+| `UDT063` | `unspecified.data.empty-control-literal-mf` | unknown | MF | refuse |
+| `UDT064` | `unspecified.data.octal-literal-mf` | unknown | MF | refuse |
 | `UFI015` | `unspecified.files.name-byte-separator-in-character` | unknown | MF | refuse |
 | `UFI016` | `unspecified.files.assign-printer-letter-case` | unknown | MF | refuse, unguaranteed |
 | `UFI017` | `unspecified.files.assign-printer-external-hyphen` | unknown | MF | refuse |
@@ -786,6 +789,10 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 - `UDT061`（MF）：对带 `BLANK WHEN ZERO` 的数字编辑项，条件名的值是数字字面量 0 时，`SET` 条件名 `TO TRUE` 给出什么。数字字面量如同传送，结果是空格；而 `BLANK WHEN ZERO` 对 `VALUE` 不起作用（HRLHLHPDF40R）（[证据](../evidence/micro-focus.md#mf-set-zero-with-blanks)）。
   - 默认在程序执行之前拒绝。`measured` 拒绝，因为 MF 没有可实测的来源。
   - `unguaranteed` 传送该字面量，得到空格，并给出警告。
+- `UDT062`（MF）：`CHARSET"EBCDIC"` 下控制字面量的转义序列是哪些字符。该页给出的是各自的 ASCII 代码，没有提到其他字符集（8kfo6_Dgq24rHRNIhKKfRg）（[依据](../evidence/micro-focus.md#mf-control-literals)）。
+- `UDT063`（MF）：空的控制字面量 `c""` 代表什么。该页在此处写的是 "a string of alphanumeric characters"，没有给出最小长度（8kfo6_Dgq24rHRNIhKKfRg）。
+- `UDT064`（MF）：原生 COBOL 是否有八进制字面量 `o"52"`。只有关于托管 COBOL 的页面有它（Nskd_n6eAYpo1iRdMHiGag、GUID-B2EFD991），数值字面量的页面没有（HRLHLHCLANU014F002）（[依据](../evidence/micro-focus.md#mf-octal-literals)）。
+  - 三者在每个级别都在程序运行之前被拒绝，因为没有记录值。`h"2a"` 就是 `o"52"` 的数。
 - `UNC020`（MF）：`FUNCTION LENGTH` 对 DBCS 字面量（`DBCS` 下的 `G"..."`、`N"..."`）或 NCHAR 字面量（`NCHAR` 下的 `N"..."`，以及到级别 15 为止只含 DBCS 字符的带引号字面量）给出什么。各级别 `LENGTH` 的 Returned Values 只提到 "alphanumeric literal" 和 "national literal"（HRLHLHPDF70O、lhpdf70o.htm），所以没有页面说明（[证据](evidence/README.md#length-nchar-t0443)）。
   - 默认拒绝。`unguaranteed` 按字符计数，与同一类别的数据项相同，并给出警告；`measured` 拒绝，因为 MF 没有可实测的来源。测试 `dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`。
 - `UMQ001`：IBM MQ 开发版队列管理器是允许的来源，但还没有实测，所以 `measured` 仍然拒绝。
@@ -1415,7 +1422,7 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 |---|---|---|---|
 | `URR` | 52 | 4 undefined、9 unspecified、39 unknown | 只有 `ISO1985` 采用 GC 的值 |
 | `UAR` | 12 | 4 undefined、8 unknown | 无 |
-| `UDT` | 60 | 6 undefined、54 unknown | 3 个 GnuCOBOL |
+| `UDT` | 63 | 6 undefined、57 unknown | 3 个 GnuCOBOL |
 | `UNC` | 20 | 1 undefined、19 unknown | 无 |
 | `UFI` | 39 | 6 undefined、33 unknown | 1 个 GnuCOBOL |
 | `UCA` | 32 | 5 undefined、1 unspecified、26 unknown | 无 |

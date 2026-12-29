@@ -726,6 +726,37 @@ they are taken from level 11 on; Object COBOL 4.1, level 10, has none, and below
 them (tests `null_terminated_literals` of the parser and the interpreter, and `oo-components-mf` compiled
 and in Java). For the other dialects they are refused.
 
+### Control literals of Micro Focus
+
+`C"…"` or `c'…'` is an alphanumeric literal in which a backslash and the character after it are one character, from Visual COBOL and Enterprise Developer 12.0 on (8kfo6_Dgq24rHRNIhKKfRg); below 12.0 strict mode reports it. `run`, compiled programs and Java take it wherever an alphanumeric literal can be.
+
+| Written | Byte | Written | Byte |
+| --- | --- | --- | --- |
+| `\'` | `X"27"` | `\b` | `X"08"` |
+| `\"` | `X"22"` | `\f` | `X"0C"` |
+| `\\` | `X"5C"` | `\n` | `X"0A"` |
+| `\0` | `X"00"` | `\r` | `X"0D"` |
+| `\a` | `X"07"` | `\t` | `X"09"` |
+| | | `\v` | `X"0B"` |
+
+- `LENGTH OF c"\n"` is 1.
+- Refused: every other character after a backslash, also `\N`, as the sequences are case sensitive; an empty control literal (`UDT063`); an escape sequence with `CHARSET"EBCDIC"`, as the codes on the page are those of ASCII (`UDT062`).
+- In a literal without the `C` a backslash is itself.
+- Tests: `control_literals_8kfo6_dgq24rhrnihkkfrg` of the parser and the interpreter, `control_literals_refused_8kfo6_dgq24rhrnihkkfrg`, and `literals-mf` compiled.
+
+### Hexadecimal literals of characters with an odd number of digits
+
+`X"0"` is `X"00"` for Micro Focus, and `X"142"` is `X"0142"`: "the number of hexadecimal digits may be odd" (HRLHLHCLANU014F001; lrclan from Object COBOL 4.1 on), and one zero is taken before them (message 1080, emsynt of Server Express 4.0 SP2). `check` and `lint` tell it with [`DAT012`](../../using/lint.md).
+
+- With `DIALECT"ACU"` or `ACU` the zero comes after the digits: `X"414"` is `X"4140"` (BKRFRFSTRCRF2.1.2.2).
+- For the other dialects such a literal is refused.
+- Tests: `odd_hexadecimal_literals_hrlhlhclanu014f001`, `odd_hexadecimal_literals_with_acu_bkrfrfstrcrf2_1_2_2`.
+
+### `< >` with a space, and octal literals of Micro Focus
+
+- `IF A < > B` is `IF A <> B`, as the examples of `FS_STATUS` write it (fhfsha of Object COBOL 4.1.20; test `not_equal_with_a_space_fhfsha`). For the other dialects it is an error.
+- `o"52"` is refused (`UDT064`): only pages on managed COBOL have it ([search record](../../evidence/micro-focus.md#mf-octal-literals)). `h"2a"` is the same number.
+
 ### Hexadecimal numeric literals of Micro Focus
 
 `H"nn"` is a number, the binary value of its hexadecimal digits: "hexadecimal binary values can be

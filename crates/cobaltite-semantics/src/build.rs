@@ -87,6 +87,14 @@ fn units(tree: &Rc<Tree>, parent: Option<ProgramId>, directives: &mut Vec<Rc<Tre
                 p.refused.push((c.clone(), "not supported: a nested program, class or method with PREPROCESS(cobsql), as COBSQL does not take object-oriented or nested programs (qzy1742952329320, pda1742952467598)".to_string()));
             }
             oracle_options(&c, &mut p.refused, model.oracle.release);
+            if parent.is_none() && OddDigits::of(&p.settings) == OddDigits::ZeroBefore {
+                for l in all_below(&c, "alphanumericHexadecimal") {
+                    let text = text_of(&l);
+                    let Some(digits) = crate::calls::text_in(&text[1..]).filter(|d| d.len() % 2 != 0 && d.bytes().all(|b| b.is_ascii_hexdigit())) else { continue };
+                    let what = format!("{text} has an odd number of hexadecimal digits, so one zero is taken before them: X\"0{digits}\" (message 1080, HRLHLHCLANU014F001)");
+                    p.issue(Certainty::Remark, remarks::ODD_HEXADECIMAL, &l, what);
+                }
+            }
             if parent.is_none() {
                 for t in crate::syntax::line_end_literals_past_margin(&c.tokens_after_preprocessing()) {
                     let at = c.find(&t).unwrap_or_else(|| c.clone());
@@ -572,7 +580,8 @@ impl Program {
         let Some(sign) = first_below(node, "sign").and_then(|c| first_below(&c, "literal")) else { return };
         let symbol = first_below(node, "symbol").and_then(|c| first_below(&c, "literal"));
         let family = self.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next().unwrap_or_default().to_string();
-        let value = match currency_literal(&text_of(&sign), &encodings.of(&sign)) {
+        let odd = OddDigits::of(&self.settings);
+        let value = match currency_literal(&text_of(&sign), &encodings.of(&sign), odd, &self.settings.rules) {
             Ok(v) => v,
             Err(why) => return self.issue(Certainty::Sure, ids::DATA_CURRENCY_SIGN, &sign, format!("{} cannot be the currency sign, {why}", text_of(&sign))),
         };
@@ -585,7 +594,7 @@ impl Program {
         }
         let c = match &symbol {
             None => value.chars().next().expect("one character"),
-            Some(l) => match currency_literal(&text_of(l), &encodings.of(l)).and_then(|s| currency_symbol(&s, &family, true).map(|_| s)) {
+            Some(l) => match currency_literal(&text_of(l), &encodings.of(l), odd, &self.settings.rules).and_then(|s| currency_symbol(&s, &family, true).map(|_| s)) {
                 Ok(s) => s.chars().next().expect("one character"),
                 Err(why) => return self.issue(Certainty::Sure, ids::DATA_CURRENCY_SYMBOL, l, format!("{} cannot be a currency symbol, {why}", text_of(l))),
             },
@@ -2458,9 +2467,10 @@ fn oracle_condition(directive: &Rc<Tree>, id: ProgramId, model: &mut Model, unde
 }
 
 /// The characters of an alphanumeric literal of the CURRENCY SIGN clause: what is between the
-/// quotes, with double ones for single ones, or for a hexadecimal literal its bytes in the encoding
+/// quotes, with double ones for single ones, those of a control literal, which only the grammar of Micro Focus has (alphanumeric too, sDXRGYUoaJHOkfAISrLPSQ
+/// of Visual COBOL 12.0), or for a hexadecimal literal its bytes in the encoding
 /// of the source (of its file, [`FileEncodings::of`]), which must be given and known.
-fn currency_literal(text: &str, encoding: &FileEncoding) -> Result<String, String> {
+fn currency_literal(text: &str, encoding: &FileEncoding, odd: OddDigits, rules: &Rules) -> Result<String, String> {
     let upper = text.to_ascii_uppercase();
     // [MF] A DBCS literal cannot be the currency sign (HRLHLHDBCS0P), nor a national one.
     if ["G\"", "G'", "N\"", "N'"].iter().any(|p| upper.starts_with(p)) {
@@ -2475,11 +2485,7 @@ fn currency_literal(text: &str, encoding: &FileEncoding) -> Result<String, Strin
     let not_alphanumeric = || "as it is not an alphanumeric literal".to_string();
     if let Some(hex) = upper.strip_prefix('X') {
         let digits = quoted(hex).ok_or_else(not_alphanumeric)?;
-        // Only hexadecimal digits, in pairs: `from_str_radix` would also take a sign, as in X"+4".
-        if digits.len() % 2 != 0 || !digits.chars().all(|c| c.is_ascii_hexdigit()) {
-            return Err("as it is not a right hexadecimal literal".into());
-        }
-        let bytes: Vec<u8> = (0..digits.len() / 2).map(|i| u8::from_str_radix(&digits[2 * i..2 * i + 2], 16).expect("hexadecimal digits")).collect();
+        let bytes = hexadecimal_bytes(&digits, odd).ok_or("as it is not a right hexadecimal literal")?;
         let encoding = match encoding {
             FileEncoding::NotGiven => return Err(format!("as it is not known which characters its bytes are, as {ENCODING_NOT_GIVEN}")),
             FileEncoding::Known(e) => e.as_deref(),
@@ -2493,6 +2499,13 @@ fn currency_literal(text: &str, encoding: &FileEncoding) -> Result<String, Strin
             return Err("as its bytes are not characters in the encoding of the source".into());
         }
         return Ok(text);
+    }
+    if let Some(control) = text.strip_prefix(['C', 'c']) {
+        let characters = control_literal(control).map_err(|why| format!("as it is no control literal: {why}"))?;
+        return match control_literal_refused(text, &characters, rules) {
+            Some(why) => Err(format!("as it is {why}")),
+            None => Ok(characters),
+        };
     }
     quoted(text).ok_or_else(not_alphanumeric)
 }

@@ -119,7 +119,7 @@
 | `check.qualification.level` | Micro Focus のそのレベルにまだない `::` の修飾 |
 | `check.qualification.flag` | FLAG と FLAGAS が拒否する `::` の修飾 |
 | `check.qualification.subscripts` | 修飾の中の添字が表より多い |
-| `check.literals.octal` | HP COBOL の 8 進リテラル |
+| `check.literals.octal` | HP COBOL または Micro Focus の 8 進リテラル |
 | `check.dereference.level` | Micro Focus のレベルにないポインター間接参照 |
 | `check.dereference.flag` | FLAG と FLAGAS が拒否するポインター間接参照 |
 | `check.dereference.not-pointer` | アドレスを読む項目がポインターでない |

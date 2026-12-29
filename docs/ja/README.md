@@ -24,12 +24,14 @@
 - [制御の流れ](using/control-flow.md)：Micro Focus の `PERFORM`、`NOT`、`SET … TO TRUE` が思ったように動かないとき、または実行が止まるとき、何を直すか。
 - [`WITH DATA`](using/with-data.md)：Micro Focus の、名前に数字があるクラスの結果が古い版と違う理由、または実行されるようになった理由。
 - [numbers](using/numbers.md)：Micro Focus のプログラムが数の `MOVE` や比較で止まるとき、何を直し、何を設定するか。
+- [literals](using/literals.md)：定数のすぐ前のデータ項目 `O` で Micro Focus のプログラムが止まるとき、何を直すか。
 - [directives](using/directives.md)：Micro Focus の指令やその値が拒否されるとき、何を直し、何を設定するか。
 - [厳格モード](using/strict.md)：`--strict` が Micro Focus の後の版の構文を報告したときに、何を書き、何を設定するか。
 - [バージョンの名前](using/versions.md)：設定での Micro Focus のバージョンの書き方と、古い名前と新しい名前の対照表。
 - [Java が書いた索引ファイル](using/java-files.md)：古い Java ランタイムが書いた、長さの異なるレコードの索引ファイルを変換する方法。
 - [`RECORD VARYING` があるときの `READ INTO`](using/read-into.md)：結果が古い版と違う理由と、書き方や設定。
 - [使われない値](using/unused-values.md)：`check` と `lint` の指摘が古い版と違う理由。
+- [JSON と XML での `#` 付きのデータ名](using/json-names.md)：Micro Focus のプログラムが読み書きする名前が以前と違う理由と、`#` を残す方法。
 - [自分の規則ファイル](using/rule-files.md)：Cobaltite の知らないリリース、リリースごとの規則、指令の加え方と、規則の出どころ。
 - [上書きするファイル](using/written-files.md)：`-o` がどのファイルを上書きするか、コマンドが書き込みを拒否したときに何をするか。
 - [formatter](using/formatter.md)：レイアウトだけを変える `cobaltite format`。

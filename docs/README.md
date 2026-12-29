@@ -24,12 +24,14 @@ Related: [README](../README.md) · [compatibility](dialects/compatibility/README
 - [control flow](using/control-flow.md): what to change when `PERFORM`, `NOT` or `SET … TO TRUE` of Micro Focus does something unexpected or stops the run.
 - [`WITH DATA`](using/with-data.md): why a class of Micro Focus with a digit in its name gives another result than in older versions, or runs now.
 - [numbers](using/numbers.md): what to change or set when a `MOVE` or a comparison of a number stops a program of Micro Focus.
+- [literals](using/literals.md): what to change when a data item `O` right before a literal stops a program of Micro Focus.
 - [directives](using/directives.md): what to change or set when a directive of Micro Focus, or a value of one, is refused.
 - [strict mode](using/strict.md): what to write or set when `--strict` reports syntax of a later version of Micro Focus.
 - [names of versions](using/versions.md): how the versions of Micro Focus are named in settings, with a table from the old names to the new ones.
 - [indexed files written by Java](using/java-files.md): how to convert an indexed file with records of several lengths which an older Java runtime wrote.
 - [`READ INTO` with `RECORD VARYING`](using/read-into.md): why the result differs from older versions, and what to write or set.
 - [unused values](using/unused-values.md): why `check` and `lint` have other remarks about them than older versions.
+- [data names with `#` in JSON and XML](using/json-names.md): why a Micro Focus program reads or writes other names than before, and how to keep the `#`.
 - [your own rule files](using/rule-files.md): how to add a release, rules by release or a directive which Cobaltite does not know, and where a rule is from.
 - [files written over](using/written-files.md): which files `-o` writes over, and what to do when a command refuses to write.
 - [formatter](using/formatter.md): `cobaltite format`, which changes only the layout.

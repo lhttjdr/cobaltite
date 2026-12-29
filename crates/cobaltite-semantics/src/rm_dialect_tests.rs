@@ -628,3 +628,56 @@ X.
     assert!(item(p, "X").name.is_some());
     assert_eq!(p.issues.iter().filter(|i| i.certainty == Certainty::Sure).count(), 0, "{:?}", p.issues);
 }
+
+/// Message 1080 (emsynt of Server Express 4.0 SP2) for a hexadecimal literal with an odd number of digits, which
+/// HRLHLHCLANU014F001 allows: the remark `DAT012` at each. None for an even number, for a wrong digit, which is refused,
+/// and with DIALECT"ACU", whose page has no message (BKRFRFSTRCRF2.1.2.2).
+#[test]
+fn odd_hexadecimal_literals_hrlhlhclanu014f001() {
+    let source = "\
+IDENTIFICATION DIVISION.
+PROGRAM-ID. T.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X VALUE x\"0\".
+01 B PIC X VALUE x\"00\".
+01 C PIC XX.
+PROCEDURE DIVISION.
+    MOVE \"a\" & X'123' TO C
+    MOVE X\"12G\" TO C
+    STOP RUN.
+";
+    let texts = |model: &Model| -> Vec<String> {
+        model.programs[0].issues.iter().filter(|i| i.id == remarks::ODD_HEXADECIMAL && i.certainty == Certainty::Remark).map(|i| i.text.clone()).collect()
+    };
+    let (model, _) = built(source, Dialect::MicroFocus);
+    let found = texts(&model);
+    assert_eq!(found.len(), 2, "{found:?}");
+    assert!(found[0].contains("X\"00\" (message 1080, HRLHLHCLANU014F001)") && found[1].contains("X\"0123\""), "{found:?}");
+    assert!(texts(&built_with_dialect(source, "ACU").0).is_empty());
+    assert!(texts(&built(source, Dialect::Ibm).0).is_empty());
+}
+
+/// `check` of `o"52"` for Micro Focus gives the point UDT064 with the pages which have it for managed COBOL only
+/// (Nskd_n6eAYpo1iRdMHiGag of Visual COBOL 12.0, GUID-B2EFD991 of Enterprise Developer 2.1), not the reason for `%377` of
+/// HP COBOL.
+#[test]
+fn octal_literals_in_check_nskd_n6eaypo1irdmhigag() {
+    let source = "\
+IDENTIFICATION DIVISION.
+PROGRAM-ID. T.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 99.
+PROCEDURE DIVISION.
+    MOVE o\"52\" TO N
+    STOP RUN.
+";
+    let model = analyze(&parse(source), Options::of(Dialect::MicroFocus));
+    let found: Vec<&Issue> = model.programs[0].issues.iter().filter(|i| i.id == ids::LITERALS_OCTAL).collect();
+    assert_eq!(found.len(), 1, "{found:?}");
+    let text = &found[0].text;
+    assert!(text.starts_with("not supported: the octal literal o\"52\"") && text.contains("(UDT064 unspecified.data.octal-literal-mf"), "{text}");
+    assert!(text.contains("Nskd_n6eAYpo1iRdMHiGag") && text.contains("GUID-B2EFD991") && !text.contains("HP COBOL"), "{text}");
+    assert_eq!(found[0].certainty, Certainty::Unsure);
+}

@@ -1967,6 +1967,17 @@ No page of native COBOL has `o"52"`. The octal literal of native COBOL is `O#52`
 - **ACUCOBOL-GT syntax** (GUID-0AA94089 of 2.2 Update 2 to 11.0, `e0c3HnbgRDyrL5O~Gy49ew` of 12.0): the prefixes `B#`, `O#`, and `X#` or `H#`; `O#377` is 255.
 - **`o"52"`** is only in examples of managed COBOL: GUID-B2EFD991 (Enterprise Developer 2.1, Visual COBOL 8.0), GUID-284420F8 (8.0 and 11.0), `Nskd_n6eAYpo1iRdMHiGag` (12.0, JVM COBOL Reference). They compare types with C#, Java and VB.NET.
 
+<a id="mf-control-literals"></a>
+
+## Micro Focus: control literals with EBCDIC, and without a character
+
+No page tells which characters the escape sequences are with `CHARSET"EBCDIC"`, nor what `c""` is. Conclusion: both are refused at every level (`UDT062`, `UDT063`).
+
+- **Control Literals** (`8kfo6_Dgq24rHRNIhKKfRg` and `gwr1776773775637` of Visual COBOL 12.0): "a string of alphanumeric characters that can also contain escaped characters". Table 1 gives each sequence the code it has in ASCII, as `0x000A` for `\n`. There is no other character set on the page, no least length, and one example, which has neither case.
+- **Where one can be written:** it is a category of alphanumeric literals (`iwm1742953019027`, `sDXRGYUoaJHOkfAISrLPSQ` of 12.0), so also in `CURRENCY SIGN IS literal-6 PICTURE SYMBOL literal-7`, which "must be an alphanumeric literal" (`oLEqF36k47ngfVeYoHp92w` of 12.0).
+- **Since when:** 12.0 (New Features in 12.0, `xjg1762251187972`), which says no more about it.
+- **Searched without more:** all HTML pages of `reference/micro-focus` for "control literal" and its Japanese words, and the pages of 12.0 with EBCDIC for `c"` and `\n`. The web was not searched for these two.
+
 <a id="mf-case-hash-octal-searched"></a>
 
 ## Micro Focus: searches for CASE, #, RECORD DELIMITER and octal literals

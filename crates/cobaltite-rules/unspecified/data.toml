@@ -201,5 +201,26 @@ values = ["spaces"]
 value = "spaces"
 why = "the literal is moved, and BLANK WHEN ZERO counts for a MOVE, as RM/COBOL tells for the same case (The VALUE Clause, rule 3 of the Language Reference of version 12); no page of Micro Focus tells which of its two sentences is the exception"
 
+[UDT062]
+name = "unspecified.data.control-literal-ebcdic-mf"
+class = "unknown"
+scope = "MF"
+what = "which characters the escape sequences of a control literal, as c\"\\n\", are with CHARSET\"EBCDIC\""
+searched = "Control Literals (8kfo6_Dgq24rHRNIhKKfRg of Visual COBOL 12.0) gives each the code it has in ASCII, as 0x000A for \\n, and names no other character set; docs/evidence/micro-focus.md#mf-control-literals"
+
+[UDT063]
+name = "unspecified.data.empty-control-literal-mf"
+class = "unknown"
+scope = "MF"
+what = "what the control literal c\"\", without a character, stands for"
+searched = "Control Literals (8kfo6_Dgq24rHRNIhKKfRg of Visual COBOL 12.0) has \"a string of alphanumeric characters\" there and gives no least length; docs/evidence/micro-focus.md#mf-control-literals"
+
+[UDT064]
+name = "unspecified.data.octal-literal-mf"
+class = "unknown"
+scope = "MF"
+what = "whether native COBOL has the octal literal o\"52\""
+searched = "only pages which compare managed COBOL with C#, Visual Basic and Java have it (Nskd_n6eAYpo1iRdMHiGag of Visual COBOL 12.0, GUID-B2EFD991 of Enterprise Developer 2.1); the page of numeric literals has hexadecimal ones only (HRLHLHCLANU014F002); docs/evidence/micro-focus.md#mf-octal-literals"
+
 [retired]
 UDT011 = "proposed by the inventory (T0356) for BINARY (n) with fewer bytes than its picture needs, which is UDT046 (T0463)"

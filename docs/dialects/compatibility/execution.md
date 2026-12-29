@@ -662,6 +662,7 @@ these differences:
   Names other than ASCII in `NAME` are refused for the same reason as the
   characters.
 - `WITH DETAIL` is refused, as for IBM: it writes messages of the runtime.
+- A `#` at the start of a data name is not part of the name in JSON (AseJ0ppO6JrB4gBS5rE5FA, c5hUvFM3~REdTprn24lLIg of Visual COBOL 11.0), one only, in `XML GENERATE` too (Su1UnFQnEH6nn8hS27gU_Q). A name from `NAME` keeps it. The older editions do not mention it, and have the same rule here. [What changes for programs](../../using/json-names.md).
 
 ### XML of Micro Focus
 
