@@ -2,7 +2,7 @@
 id: T1009
 title: Micro Focus - CBL_ALLOC_MEM and CBL_FREE_MEM
 short: MF：内存分配库例程
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 4
@@ -425,3 +425,33 @@ T1009, design of the accessor and rows MLM-119 to 137 (read against the code and
 **For cases.md:** "A check moved into the reading function: does that function refuse every kind of mark (range, character, undefined), and who reads the numbers BY VALUE and finds the item of RETURNING?"
 
 Cause of the third return (pm): the design rested on a sentence about `Area.text()` which was not checked in the code. Roles from now: this agent stays the designer; the code is written by another.
+
+## Review 6 (RETURN)
+
+T1009 design, review 6 (design and rows only, by reading; nothing built or run): **RETURN**, for one false sentence that leads to wrong code. Point 2 is a gap the implementer would have to guess; point 3 is one cell.
+
+**1. "Java refuses such a CALL before the run" is false** (end of "The order of every routine", "For a name in an item").
+- What Java does: `call_by_item` (crates/cobaltite-java/src/calls.rs:1118-1268) makes a `switch` at the CALL. It calls the user's programs and entry points, and only `default` ends the run. Row MLM-106, the cases mlm-009-moved and mlm-106 (output `start`) and "Known limits" say the same.
+- Why it matters: Java also makes the undefined-bytes check before such a CALL (java/src/undefined.rs:225-230 and 290-296, through `undefined::end_uses`). That function is `checks::defined(..)`, which keeps only `Check::Defined` (ir/src/checks.rs:35-37; ir/src/undefined.rs:906).
+- Failure: if the arguments become a third value of `Check` and Java is told it needs nothing, `CALL NM USING BUF` with undefined bytes in BUF reaches a user's program without a word. Today the run ends there.
+- Needed: Java makes the third check too. It can do so always, because no routine of the library runs there by a name in an item. Add a row for a user's program called by a name in an item with an undefined argument, in all three ways.
+
+**2. Copies BY CONTENT: "as a CALL of a program has them" points to a helper that does not fit MLM-146.**
+- That CALL uses `take_not_known` (java/src/calls.rs:1645, java/src/unknown.rs:246-254). It gives `None` unless the item is in a record of `has_sqlca` (java/src/sharing.rs:578). So for a host variable `text()` would still end the run, also with byte-count within what is known.
+- Needed: say that the runtime calls (`Cobol.takeNotKnown`, `to`, `back`; Cobol.java:5194ff) are written for every item that is a `Cobol.Area`, without that condition. MLM-146 should name a host variable.
+
+**3. MLM-146 has state `no-test`, but it is `defect`.** Byte-count within the known part is refused today: whole-argument check at interp/src/lib.rs:1191-1196, `check_given` at java/src/calls.rs:724-754. design/README.md:39 calls valid code that is refused a defect.
+
+**Points of review 5: all met.** Accessor in Java, numbers BY VALUE, item after RETURNING (140-142), one order of read and write (143, 144), sources of 130 and classes of 135. The guide lines for 130 and 142 are in "For the implementer".
+
+**MLM-148: refusing is right.** HRCLRHCALL27 (ED 7.0 en) has "On Exit: None" and nothing on this case. HRCLRHCALL18 says the status "is left in the data item specified in the RETURNING clause", and that item would be gone. "Ours" is honest, and no point of its own is needed, as with other uses of freed memory (MLM-058). Comparing before `give_back` works: `frees` decides first and changes nothing (runtime/src/memory.rs:89-99; interp/src/library.rs:96-98).
+
+**Other sentences about existing code, proven:**
+- The unit test branch does not call `check_given`: java/src/calls.rs:657-661; its only callers are 652 and 768.
+- `Check` has two values: ir/src/checks.rs:27-32.
+- `check_have_storage` leaves out parameters: java/src/pointers.rs:181. `hasStorage`: Cobol.java:6747. `size()` is only a field: Cobol.java:5778.
+- `held_returning` exists and is private: java/src/calls.rs:2254.
+- Undefined bytes do not go with a MOVE where there is a CALL: `carries_marks` needs `end_is_followed` or `end_forgotten`, and neither has `End::Call` (ir/src/undefined.rs:333-345, 822-829). So MLM-147 is right.
+- UCA040 for SQLLIB and unit test routines: interp/src/sql.rs:247, testing.rs:105; java/src/calls.rs:664, unit.rs:28; llvm/src/emit/sql.rs:176, unit.rs:64.
+
+Not checked: whether `Cobol.hasStorage` gives the right message for a parameter that was not passed (MLM-141); its test has to show it.

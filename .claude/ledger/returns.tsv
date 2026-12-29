@@ -556,3 +556,5 @@ batch	task	first review	cause of each return
 297	T1017	return	design: one false sentence about the code (SAME RECORD AREA); rows right
 297	T0886	pass	design round 8
 297	T1017	pass	design round 6
+297	T1009	return	design: one false sentence on Java's CALL by a name in an item, one helper that does not fit
+297	T1126	return	design: one row, the result at unguaranteed

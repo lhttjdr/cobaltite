@@ -38,7 +38,7 @@ wait, last, res = collections.defaultdict(list), {}, collections.defaultdict(lam
 for l in open('gates.tsv', encoding='utf8').read().split('\n')[1:]:
     c = l.split('\t')
     if len(c) < 5: continue
-    at = time.mktime(time.strptime(c[0], '%Y-%m-%d %H:%M')); k = (c[1], c[3])
+    at = time.mktime(time.strptime(c[0], '%Y-%m-%d %H:%M')); k = (c[1], 'unit' if c[3] == 'test' else c[3]); c[3] = k[1]
     if c[2] == 'submit': last[k] = at; continue
     if k in last: wait[c[3]].append((at - last.pop(k)) / 60)
     if now - at < days * 86400:

@@ -24,7 +24,8 @@ Dispatch with the Agent tool, one task per agent, independent tasks in parallel 
 | `rules-reviewer` | Loop 2: review of the code against the passed design |
 | `test-reviewer` | Loop 3: review of the test results; design or code at fault |
 | `ec2-runner` | Builds and tests on EC2 when nobody else runs them |
-| `merge-tester` | Batch merge of green branch tips into main, full test, push |
+| `integration-designer` | Loop 4: the cases where the tasks of a batch meet |
+| `merge-tester` | Loop 5: merge of a batch into main, integration test, push |
 
 Other Claude sessions on this machine can be reached with ListAgents / SendMessage; check them before starting duplicate work.
 

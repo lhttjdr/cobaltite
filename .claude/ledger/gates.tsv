@@ -84,3 +84,8 @@ time	task	verb	gate	who	what	back to
 2026-12-29 23:40	T1009	submit	design	a5cee3df765e500a6	design-review6.patch; page and rows for review 5	
 2026-12-29 23:41	T1017	submit	design	a0b3be8e0af3100eb	design-simple-rule-round6.diff, 2 lines	
 2026-12-29 23:42	T1017	pass	design	a9d3ad5529121b558	round 6, the two lines; earlier rounds the rest	
+2026-12-29 23:42	T1126	submit	design	a607cd9c0f37f8700	ccbe17a0d	
+2026-12-29 23:42	T0966	submit	design	a30f7d2088c0685a0	8d48ee950: five slices, 200 rows	
+2026-12-29 23:43	T1009	return	design	a12fa72fa16d51a21	false: Java refuses a CALL by a name in an item; take_not_known does not fit MLM-146	design
+2026-12-29 23:43	T1108	submit	study	af2a2c0a82bb5004f	studies/T1108.md: 30 rows, 6 causes	
+2026-12-29 23:45	T1126	return	design	af29aa955037cd918	WHN-177 at unguaranteed: result changes to 11234, not told	design

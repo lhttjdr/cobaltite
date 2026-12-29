@@ -18,6 +18,10 @@ Tests are the external design (外部設計): they pin every conclusion so nothi
 
 - `design/` holds the detailed design (詳細設計): a page and a case table for each area, format in `design/README.md`. A change of behaviour changes them in the same commit; each row of a table names its test.
 
+## Unit test and integration test
+
+- Unit test: the rows and files of one task, after each change, against its internal design. Integration test: the merged batch with everything at full size, once, against the pages, the guide and the cases where tasks meet (`it/B###.md`). They have their own stage, frequency, cases and review: ledger README, "Stages". Neither stands in for the other: a whole suite is not run for one task, and a fault of a single row found by the integration test gets its unit test.
+
 ## Which tests to run
 
 - While working: only the tests related to the change (`-p <crate> --test <file> <name>`, `COBALTITE_NIST=<programs>`). The full suite runs once per merge batch. Say plainly what has not been fully tested.

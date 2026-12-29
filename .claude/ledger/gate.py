@@ -1,15 +1,20 @@
 #!/usr/bin/env python3
-"""The loops of a task: study, design, code, test. Each ends only by a pass of its review. Rule: README "Stages".
+"""The loops of a task: study, design, code, unit; then those of its batch: itdesign, it. Each ends only by a pass of its review.
+Rule: README "Stages".
 
-gate.py submit <task> <study|design|code|test> <who> "<what: file, patch, commit, counts>"   work handed to its review
-gate.py pass   <task> <study|design|code|test> <who> "<what was read>"                       review passed
-gate.py return <task> <study|design|code|test> <who> "<reason>" [study|design|code]     review returned; for test: where the fault is; for design: study, if that was wrong
+gate.py submit <T####> <study|design|code|unit> <who> "<what: file, patch, commit, counts>"   work handed to its review
+gate.py pass   <T####> <study|design|code|unit> <who> "<what was read>"                       review passed
+gate.py return <T####> <study|design|code|unit> <who> "<reason>" [study|design|code]   returned; for unit: where the fault is; for design: study, if that was wrong
+gate.py submit|pass <B###> <itdesign|it> <who> "<...>"      integration test of a batch: its cases, then its result
+gate.py return <B###> itdesign <who> "<reason>"
+gate.py return <B###> it <who> "<reason>" "T0001:code T0002:design join"    each task named goes back there; join: the merge itself is wrong
 gate.py list [batch]      stage of each task in work, and what the PM has to do next
-gate.py check <batch>     exit 1 when a task of the batch has not passed all
+gate.py check <batch>     exit 1 when a task of the batch has not passed all its loops
+gate.py push <batch>      exit 1 when the integration test of the batch has not passed either
 """
 import glob, os, re, sys, time
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
-GATES = ['study', 'design', 'code', 'test']; LOG = 'gates.tsv'
+GATES = ['study', 'design', 'code', 'unit']; LOG = 'gates.tsv'
 STUDY_SINCE = '2026-12-29 23:36'   # a task whose design was begun earlier has no study
 BEGUN = {'T1125', 'T1127'}           # begun before that, not submitted yet
 
@@ -60,16 +65,50 @@ def record(verb, task, gate, who, what, to=''):
     if gate == 'design' and who in of(['pass', 'return'], 'study'): sys.exit(f'{task}: {who} checked the study; the design needs others')
     if verb != 'submit' and gate == 'code' and who in of(['pass', 'return'], 'design'):
         sys.exit(f'{task}: {who} reviewed the design; the code needs another reviewer')
-    if verb != 'submit' and gate == 'test' and who in of(['submit'], 'code') | of(['submit'], 'design'):
+    if verb != 'submit' and gate == 'unit' and who in of(['submit'], 'code') | of(['submit'], 'design'):
         sys.exit(f'{task}: the results are not reviewed by an author')
-    if verb == 'return' and gate == 'test' and to not in ('design', 'code'):
-        sys.exit('a test return names where the fault is: design or code')
+    if verb == 'return' and gate == 'unit' and to not in ('design', 'code'):
+        sys.exit('a return of unit names where the fault is: design or code')
     new = not os.path.exists(LOG)
     with open(LOG, 'a', encoding='utf8') as f:
         if new: f.write('time\ttask\tverb\tgate\twho\twhat\tback to\n')
         f.write('\t'.join([time.strftime('%Y-%m-%d %H:%M'), task, verb, gate, who, ' '.join(what.split()), to]) + '\n')
     n = back[gate] + (verb == 'return')
     print(task, gate, verb, f'(returns of {gate}: {n})' + (' : PM finds the cause before the next round' if verb == 'return' and n > 1 else ''))
+
+def batch_status(b, ev):
+    st = {'itdesign': 'open', 'it': 'open'}; by = dict.fromkeys(st, ''); back = dict.fromkeys(st, 0)
+    for _, t, verb, gate, who, what, *to in ev:
+        if t != b: continue
+        st[gate] = {'submit': 'submitted', 'pass': 'passed', 'return': 'returned'}[verb]
+        if verb == 'submit': by[gate] = who
+        back[gate] += verb == 'return'
+        if gate == 'itdesign' and verb != 'pass': st['it'] = 'open'
+    # What a task changes after the integration test opens it again.
+    last = max((k for k, e in enumerate(ev) if e[1] == b and e[3] == 'it' and e[2] == 'pass'), default=None)
+    mine = {i for i, _, x, _ in tasks() if x == b[1:]}
+    if last is not None and any(e[1] in mine and e[2] in ('submit', 'return') for e in ev[last:]): st['it'] = 'open'
+    return st, by, back
+
+def record_batch(verb, b, gate, who, what, to=''):
+    ev = events(); st, by, back = batch_status(b, ev)
+    if gate == 'it' and st['itdesign'] != 'passed': sys.exit(f'{b}: the cases of the integration test have not passed (itdesign is {st["itdesign"]})')
+    if gate == 'it' and verb == 'submit' and listing(b[1:]): sys.exit(f'{b}: no integration test before the unit tests of all its tasks have passed')
+    if verb != 'submit':
+        if st[gate] != 'submitted': sys.exit(f'{b}: {gate} was not submitted (it is {st[gate]})')
+        if who == by[gate] or who == 'pm': sys.exit(f'{b}: reviewed by somebody else than the author and the PM')
+        if gate == 'it' and who in {e[4] for e in ev if e[2] == 'submit' and e[3] in ('code', 'design') and e[1] in {i for i, _, x, _ in tasks() if x == b[1:]}}:
+            sys.exit(f'{b}: {who} wrote a part of it')
+    back_to = []
+    if verb == 'return' and gate == 'it':
+        back_to = to.split()
+        if not back_to or any(not re.fullmatch(r'T\d{4}:(design|code)|join', x) for x in back_to): sys.exit('name where each fault is: "T0001:code T0002:design join"')
+    now = time.strftime('%Y-%m-%d %H:%M'); what = ' '.join(what.split())
+    with open(LOG, 'a', encoding='utf8') as f:
+        f.write('\t'.join([now, b, verb, gate, who, what, to]) + '\n')
+        for x in back_to:
+            if x != 'join': f.write('\t'.join([now, x[:5], 'return', 'unit', who, f'integration test of {b}: {what}', x[6:]]) + '\n')
+    print(b, gate, verb, f'(returns of {gate}: {back[gate] + (verb == "return")})')
 
 def listing(batch):
     ev = events(); red = 0; seen = {e[1] for e in ev}
@@ -81,11 +120,15 @@ def listing(batch):
               'submitted': f'PM: get the {cur} reviewed'}[st[cur]]
         if cur and back[cur] > 1: do += f' ({back[cur]} returns: find the cause)'
         red += bool(cur); print(i, ' '.join(f'{g}={st[g]}' for g in GATES), '|', do, '|', short)
-    print(red, 'tasks not through all loops'); return red
+    print(red, 'tasks not through all loops')
+    if batch: print(f'B{batch}', ' '.join(f'{g}={v}' for g, v in batch_status(f'B{batch}', ev)[0].items()))
+    return red
 
 a = sys.argv[1:]
 if not a: sys.exit(__doc__)
 if a[0] == 'list': listing(a[1] if len(a) > 1 else '')
 elif a[0] == 'check': sys.exit(bool(listing(a[1])))
+elif a[0] == 'push': sys.exit(bool(listing(a[1])) or batch_status(f'B{a[1]}', events())[0]['it'] != 'passed')
+elif a[0] in ('submit', 'pass', 'return') and len(a) >= 5 and re.fullmatch(r'B\d+', a[1]) and a[2] in ('itdesign', 'it'): record_batch(*a[:5], *a[5:6])
 elif a[0] in ('submit', 'pass', 'return') and len(a) >= 5 and a[2] in GATES: record(*a[:5], *a[5:6])
 else: sys.exit(__doc__)

@@ -99,26 +99,45 @@ Since 2026-12-22 `.claude/` is in git (agents, rules, ledger), except `settings.
 
 ## Stages (user, 2026-12-29)
 
-Four loops, in this order. The PM owns them: hands work to its review, records each step with `gate.py`, and lets nothing into the next loop without a pass.
+Four loops for each task, in this order, and then two for its batch. The PM owns them: hands work to its review, records each step with `gate.py`, and lets nothing into the next loop without a pass.
 
 | Loop | Work | Review | Passed when |
 | --- | --- | --- | --- |
 | 0 study | `task-investigator`: `studies/T####.md`: pages, what the code does today and where, neighbours, affected programs, assumptions, size and cut | `feasibility-checker`: proves or refutes the assumptions, judges the cut | Every assumption the first slice rests on is proved, and the slice can be done alone |
 | 1 design | `internal-designer`: internal design (`design/<area>.md`) and case table, no product code | `design-reviewer`, by reading | Nothing is left to change |
 | 2 code | The engineer of the area: product code, tests, docs from the passed design; not compiled yet | `rules-reviewer`, against the design and each row of the table | Nothing is left to change |
-| 3 test | The same engineer: compile and unit tests of the task in the pool | `test-reviewer`, on the logs | Every row of the table has a test that ran, counts are as expected, nothing skipped, and expected results come from the page |
+| 3 unit test | The same engineer: compile, and the tests of the rows of the task, in the pool | `test-reviewer`, on the logs | Every row of the table has a test that ran, counts are as expected, nothing skipped, and expected results come from the page |
 
+
+| Loop of the batch | Work | Review | Passed when |
+| --- | --- | --- | --- |
+| 4 integration cases | `integration-designer`, while the tasks are coded: `it/B###.md`: where the tasks meet each other and the rest | `design-reviewer` who reviewed none of these pairs alone | Each pair of tasks that shares a statement, a table, a file or a page has a case or a reason why not |
+| 5 integration test | `merge-tester`: the merged tree, all suites, the cases of loop 4 | `test-reviewer`, no author of the batch | Everything ran at full size, every red result has its owner, none is left |
+
+**Unit test and integration test are two things** (user, 2026-12-29):
+
+| | Unit test (loop 3) | Integration test (loop 5) |
+| --- | --- | --- |
+| Question | Does the task do what its design says? | Do the tasks hold together, with each other, with all that existed, with the guide and with real databases? |
+| Expected from | the internal design and its case table | the pages, the guide (`docs/using`), `it/B###.md` |
+| Scope | the rows of the task (`COBALTITE_CASES=<ids>`, tests of the changed files: `tools/dev/tests-for.py`) | the whole workspace, `three_ways`, golden and NIST at full size, Oracle, MQ, ODBC, oldest Rust, Windows |
+| How often | after each change, many times a day, seconds to minutes | once for a batch; afterwards only what was red and what the correction touches; whole again when the code of a common place changed |
+| When | as soon as loop 2 has passed | when all tasks of the batch have passed loop 3 |
+| Where | several tasks share a machine, or a joined tree; the scope stays that of the task | fresh machines, the merged and committed tree |
+| A red result | back to design or code of this task | the owner is found first: a task (design or code), or the merge; the case that shows it is added to the unit tests of that task, so that it is seen there next time |
+
+- No whole suite in loop 3, no single row corrected by hand in loop 5. `gate.py submit B### it` is refused until every task of the batch has passed its unit test.
 - After loop 0 the PM decides: go, cut into tasks, a root task first, or not at all; and settles the decisions the study names BEFORE the design starts. A design whose ground turns out wrong goes back to the study.
 - Loop 0 is not for small tasks (`small:`) and not for tasks whose design had begun by 2026-12-29 23:36.
 - The roles are separate people (user, 2026-12-29): the designer does not write the code, the reviewer of the design does not review the code, nobody reviews the own work. `gate.py` refuses it. What the implementer has to ask is a gap of the design: the answer goes into the design, not into a message.
 - Only a small task (tests, a line without a change of behaviour) may keep one author: `small:` at the start of the text of `gate.py submit`; the reviewers still differ.
 - A row added by the task never says `not looked at`: it says how check, lint and graph go there. For a group of rows one tested statement in the design is enough ("the graph does not depend on the length"), and the rows point to it.
 - "Go with changes" is a return: the changed work is read again. The next round reads the points and all that changed.
-- The PM passes none of the three.
+- The PM passes none of them.
 - A red test is not simply corrected. Page, design and code are compared first, and the fault is named: the design is wrong or silent → back to loop 1; the code or the test does not follow the design → back to loop 2. Then forward again through each review. A slip which only the compiler finds (type, import, name) is corrected in loop 3 and told in the result.
 - A change of the design after its pass reopens loops 2 and 3; a change of the code reopens loop 3.
 - The second return of one loop: before the next round the PM finds the cause (brief, missing page, task too large, author) and changes that.
-- `python3 -I gate.py list <batch>` after each report: what it names as "PM" is done in the same turn. `gate.py check <batch>` is green before the full test of a batch. Joined trees may be compiled earlier only from tasks which passed loop 2.
+- `python3 -I gate.py list <batch>` after each report: what it names as "PM" is done in the same turn. `gate.py check <batch>` is green before the integration test, `gate.py push <batch>` before the push. Joined trees may be compiled earlier only from tasks which passed loop 2.
 - Research, docs or tools without product behaviour: loop 1 is the brief, passed by a reviewer together with the work.
 
 ## Convergence (user, 2026-12-29: tasks were added faster than closed)

@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t1017-on-296
 branch: t1017-arguments-of-sections
 depends: [T1009]
 claims: [crates/cobaltite-interp, crates/cobaltite-llvm, crates/cobaltite-java]
-progress: 85
+progress: 60
 actual_min: 91
 batch: 297
 ---
@@ -52,6 +52,8 @@ Vendor examples use the bytes behind a PIC X of LINKAGE, as in call-area(1:64), 
 
 - 2026-12-29 23:23 runtime-engineer: library routines in the design (review 6), no code; the same file design-simple-rule.patch, renewed. Lint and graph ask the table of T1009, so T1009 comes first: they need "a length tells how many bytes, also behind the item" with the argument that has it, and "address given out". LKP-137 to 149, DFL-814 to 819. Classification of the routines as input for T1009: ~/.cobaltite/patches/batch297/t1017/routines-for-t1009.tsv. Seen with cobaltite.296: DAT001 for CBL_TOUPPER (item, literal 2) and SQLADR, DAT003 for CBL_OR, whose run gives QD a value. precheck.py text and notes: clean.
 
+- 2026-12-29 23:43 runtime-engineer: loop 2 begun, code from the passed design; no machine.
+
 ## Time
 - 2026-12-29 08:27 → 08:55 grammar-engineer (writing, 28 min, no machine)
 - 2026-12-29 09:39 → 09:52 grammar-engineer (docs, tests, patch, 13 min, no machine)
@@ -64,6 +66,7 @@ Vendor examples use the bytes behind a PIC X of LINKAGE, as in call-area(1:64), 
 - 2026-12-29 23:25 → 23:28 runtime-engineer (given away as the default, table of T1009 named, no code, 3 min)
 - 2026-12-29 23:28 → 23:34 runtime-engineer (read the code for loop 2, design completed, no code written, 6 min)
 - 2026-12-29 23:39 → 23:41 runtime-engineer (one sentence and FOLDERS, no code, 2 min)
+- 2026-12-29 23:43 → (open) runtime-engineer (loop 2, code)
 
 ## Result
 

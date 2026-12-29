@@ -2,7 +2,7 @@
 id: T1126
 title: Root 4: subscripts and senders are found when the page says: each operation says once or late (held.rs of T1046)
 short: 根源：下标求值时机不统一
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 6
@@ -235,3 +235,28 @@ T1126 part (a), 2c8226e15: **RETURN**, for points 1 to 4. I read only the diff f
 - **`is_taken` stays:** right. It is how Java reads the sender once within one operation, and `held.rs` only covers several.
 - **WHN-171:** T = 13242 and G = 2 follow from C(5) = 2; refused today, as told. **WHN-172:** 3 is right. **WHN-173:** `000000 400` is right, and IBM, ISO 1985, GC and cobc give it today.
 - **Section 11:** complete but for point 1.
+
+## Review 6 (RETURN)
+
+T1126 part (a), ccbe17a0d: **RETURN**, for one point only: one row and two sentences. Everything else is settled, so the next round is those lines alone. I read the diff from 2c8226e15 and ran small programs with `run` (296) and cobc 3.2. Java and compiled programs were not tried this time, so WHN-174 and 175 are judged by reading.
+
+**Must change**
+1. **IBM with `URR061=unguaranteed` changes its result, and nobody is told.** This is the program of WHN-177, `MOVE P TO M G` with G on the second byte of P:
+   - Today the record is `11111 `, with the warning. By section 9 the receiver "gets the held bytes", so it becomes `11234 `.
+   - docs/using/overlapping-operands.md says of this level: "The statement then does its steps one after the other, each with what is in the storage at that time". The design says the opposite here, so the coder has to guess which holds.
+   - Sending held bytes is a fair choice: no page guarantees either result. Then add `unguaranteed: a warning, "11234 "` to WHN-177, name it in section 9 under "Another result", and say that the guide page gets the exception (en, zh, ja).
+
+**WHN-180: accept it as "not yet".** I see no simple way to keep the result.
+- Reading the place itself while nothing has changed it can only be decided in the run, as only the CALL tells whether M is P. The copy and the original would have to be compared, and one of them chosen. That means either a decision in each of `run`, compiled programs and Java, which section 8 rules out, or a branch inside a MOVE, which its list of operations does not have.
+- Little is lost. P and G are two data descriptions, so HRLHLHDPF60RU031 calls the result undefined. HRCDRHCDIR8G only says that the characters go one by one.
+- It is narrow: BYTE-MODE-MOVE, several operations, a sender which might be changed, and a real overlap through a CALL or an address. The stop comes in the run, before G is changed, and only in that program. Without the directive it already stops today.
+- Tried: `11111 ` with the directive and a stop without it, as the row says. The guide names it, which is needed.
+
+**The earlier points are answered**
+- **Border with T1118:** the table in section 11 is clear. All five looks at held operands go behind the hidden variables in this task, and those at a turn wait for calls.md. WHN-154, 157, 159 and 169 are covered, and WHN-174 guards what translates today.
+- **`known`:** it needs no rules, as an operand that was changed and not held must be `Late`. `Which` leaves room for arguments, and `Which::Receiver(n)` with the sender's place answers the second reading of GC.
+- **LINKAGE:** only certain overlaps are refused before the run. WHN-176 is right. WHN-177 (default level) and 178 give today what the rows say; cobc agrees with 178.
+- **Results of functions:** one hidden item for each receiver, of its own size. WHN-179 follows from it, and today's wrong result is as told.
+- **WHN-172, WHN-173 and the sentence on arguments in section 10:** done.
+
+Apart from point 1, I found nothing the coder would have to guess.

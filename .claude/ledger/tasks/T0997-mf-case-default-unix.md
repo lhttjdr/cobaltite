@@ -2,7 +2,7 @@
 id: T0997
 title: Micro Focus - CASE is the default on UNIX
 short: MF：UNIX 上程序名区分大小写
-state: running
+state: planned
 priority: high
 size: S
 estimate_h: 3
@@ -21,10 +21,11 @@ HRCDRHCDIR1R says that CASE is the default on UNIX; Server Express 4.0 SP2 has N
 
 ## Log
 - 07:04 research done, commit 45f639019 in t0997-mf-research (worktree koopa-rs-t0997-mf-research). Not implemented.
+- 2026-12-29 23:44 task-investigator: study written, studies/T0997.md. Three slices, about 9 h instead of 3. calls-128 does not change; calls-251 and MDR-095 do. State set back to planned: the feasibility check is next.
 
 ## Time
 - 2026-12-29 06:56 → 07:04 manual-researcher (research, worktree koopa-rs-t0997-mf-research)
-- 2026-12-29 23:36 → (open) task-investigator (study)
+- 2026-12-29 23:36 → 2026-12-29 23:44 task-investigator (study, 8 min)
 
 ## Result
 
