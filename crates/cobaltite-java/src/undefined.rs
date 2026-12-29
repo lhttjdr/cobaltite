@@ -230,7 +230,7 @@ impl<'a> Translator<'a> {
     /// Before a statement: forgets the marks, or checks what its operations use. The moves which
     /// [carry](undefined::carries) bytes of the statements of [`carries_in`] do not use their sending
     /// item: the statement takes its marks, which the receiving items get after the move
-    /// ([`Translator::undefined_after`], or [`Translator::carry`] right after the move of WRITE or
+    /// ([`Translator::give_marks`], or [`Translator::carry`] after the move of WRITE or
     /// REWRITE FROM, before the record is written). In other statements such an item is checked as
     /// used, which is stricter than the interpreter.
     pub fn undefined_before(&mut self, s: &Rc<Tree>, looks: &Looks<'_>) -> Result<()> {
@@ -365,15 +365,47 @@ impl<'a> Translator<'a> {
         Ok(())
     }
 
-    /// Before a part of a statement whose operations have looks of their own: takes the marks which its moves [carry](Self::carry_part).
-    /// Whether they can carry any.
-    pub(crate) fn take_marks(&mut self, s: &Rc<Tree>, part: &[&Operation]) -> Result<bool> {
-        if !self.tracks_undefined() || !carries_in(s) || !self.is_followed(s) {
-            return Ok(false);
+    /// Before a move of a statement whose operations have looks of their own: takes the marks which it carries. Each receiver gets them right
+    /// after it is stored ([`Self::give_marks`]).
+    pub(crate) fn take_marks(&mut self, s: &Rc<Tree>, o: &'a Operation) -> Result<()> {
+        if !self.tracks_undefined() || !carries_in(s) || self.taken.iter().any(|t| std::ptr::eq(*t, o)) || !self.is_followed(s) {
+            return Ok(());
         }
-        let takes: Vec<&Place> = part.iter().filter(|o| !crate::held::is_mark(o)).filter_map(|o| self.carried(o)).collect();
-        self.take(&takes)?;
-        Ok(true)
+        let Some(from) = self.carried(o) else { return Ok(()) };
+        if self.taken.is_empty() {
+            // What a statement before took and did not carry, as it ended with an error.
+            self.method.line("Cobol.carried();");
+        }
+        self.taken.push(o);
+        let area = self.watched_area(from)?.expect("it is watched");
+        self.method.line(format!("Cobol.take({area});"));
+        Ok(())
+    }
+
+    /// Before a move stores into `to`: the number of the marks which this gets then, and its area. Where storing changes what tells where `to`
+    /// is, that is a variable.
+    pub(crate) fn area_for_marks(&mut self, to: &Place) -> Result<Option<(usize, String)>> {
+        let Some(moving) = self.moving else { return Ok(None) };
+        let Some(n) = self.taken.iter().position(|t| std::ptr::eq(*t, moving)) else { return Ok(None) };
+        let element = self.element_of(to)?;
+        let mut area = self.watched_area(element.as_ref().unwrap_or(to))?.expect("what a watched item is moved to is watched");
+        let mut places = Vec::new();
+        crate::data::place(to, &mut places);
+        if places[1..].iter().any(|p| self.can_touch(p, to)) {
+            let name = self.method.names.add("receiver");
+            self.method.line(format!("Cobol.Area {name} = {area};"));
+            area = name;
+        }
+        Ok(Some((n, area)))
+    }
+
+    /// After it: the marks.
+    pub(crate) fn give_marks(&mut self, to: &Place, marks: Option<(usize, String)>) {
+        if let Some((n, area)) = marks {
+            let owner = self.owner();
+            self.method.line(format!("Cobol.carry({n}, {area}, {}, {owner});", undefined::is_justified(to)));
+            self.carried_to += 1;
+        }
     }
 
     /// Whether the marks of all operations of a statement are followed, so that a move can carry them.
@@ -425,8 +457,7 @@ impl<'a> Translator<'a> {
         Ok(true)
     }
 
-    /// After a statement: the receiving items of a MOVE statement get the marks which [`Translator::undefined_before`] took.
-    /// WRITE and REWRITE FROM [carry](Translator::carry) them before the record is written.
+    /// After a statement: the RETURN-CODE has a new number, and no marks are kept any more.
     pub fn undefined_after(&mut self, s: &Rc<Tree>) -> Result<()> {
         if !self.tracks_undefined() {
             return Ok(());
@@ -437,16 +468,16 @@ impl<'a> Translator<'a> {
         if let Some(code) = code.filter(|_| self.ir.follows_statuses) {
             self.defines(code, Form::There)?;
         }
-        // Each operation of INITIALIZE has done it already ([`Translator::fills`], [`Translator::take_marks`]).
-        if s.is_node_named("initializeStatement") {
+        // The other statements have given them already (`files.rs`).
+        if self.taken.is_empty() {
             return Ok(());
         }
-        if !carries_in(s) || is_write(s) || !self.is_followed(s) {
-            return Ok(());
+        let receivers: usize = self.taken.iter().map(|o| changed(o).len()).sum();
+        if self.carried_to != receivers {
+            return self.no("a MOVE some of whose receivers get no marks of undefined bytes, which is an internal error");
         }
-        // Those of the parts before the last one are carried already ([`Translator::carry_part`]).
-        let last = self.statement_parts(s).pop().unwrap_or_default();
-        self.carry_part(&last)
+        self.method.line("Cobol.carried();");
+        Ok(())
     }
 
     /// Before INITIALIZE puts something into an item, where its subscripts are those of the operation: the marks of its bytes are forgotten.
@@ -462,23 +493,6 @@ impl<'a> Translator<'a> {
             // [MF] HOSTFD (HRCDRHCDIR8S): INITIALIZE leaves FILLER undefined, which no piece fills.
             let list: Vec<String> = pieces.iter().flat_map(|(off, bytes)| [off.to_string(), bytes.len().to_string()]).collect();
             self.method.line(format!("Cobol.initialized({area}, new int[]{{{}}});", list.join(", ")));
-        }
-        Ok(())
-    }
-
-    /// After a part of a statement (`held.rs`): the receiving items of its moves get the marks which were taken before it.
-    pub(crate) fn carry_part(&mut self, part: &[&Operation]) -> Result<()> {
-        if !self.tracks_undefined() {
-            return Ok(());
-        }
-        let mut taken = 0;
-        for o in part.iter().filter(|o| !crate::held::is_mark(o)) {
-            if self.carry(o, taken)? {
-                taken += 1;
-            }
-        }
-        if taken > 0 {
-            self.method.line("Cobol.carried();");
         }
         Ok(())
     }

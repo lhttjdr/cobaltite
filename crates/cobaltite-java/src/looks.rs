@@ -638,7 +638,8 @@ impl<'a> Translator<'a> {
         let done = self.looks_before(s, &Looks { operations: vec![o], ends: Vec::new() });
         self.is_at_operation = false;
         self.looked.push(o);
-        done
+        done?;
+        self.take_marks(s, o)
     }
 
     /// Where the copy of what a MOVE sends is made: the looks at its bytes for the operations which send the copy. The first operation, whose
@@ -782,7 +783,7 @@ impl<'a> Translator<'a> {
         First { sent: !self.sends_copy(o), receivers: first.map_or(usize::MAX, |t| t.receiver) }
     }
 
-    fn sends_copy(&self, o: &Operation) -> bool {
+    pub(crate) fn sends_copy(&self, o: &Operation) -> bool {
         self.of_copy.iter().any(|c| std::ptr::eq(*c, o))
     }
 

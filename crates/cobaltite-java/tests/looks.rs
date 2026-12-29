@@ -1,5 +1,5 @@
 //! The looks at places in Java: whether the bytes of a place are known and defined, and whether the place is there (design/calls.md,
-//! "How Java looks at places"; CALLS-1200 to 1249 and 1360 to 1368 of design/cases/calls.tsv). A lambda looks at a place which need not be found, and Java
+//! "How Java looks at places"; CALLS-1200 to 1249 and 1360 to 1370 of design/cases/calls.tsv). A lambda looks at a place which need not be found, and Java
 //! lets it read only variables which are never set again: each program here is compiled by `javac`. The programs run with a description
 //! of the input which gives some bytes of a parameter; a use of others ends the run (docs/using/input/README.md).
 
@@ -463,15 +463,16 @@ fn the_guide() {
     }
 }
 
-/// IBM: these statements after a READ of a record of 3 bytes, `ABC`, into an area of 6. What is behind them is undefined.
+/// IBM: these statements after a READ of a record of 3 bytes, `ABC` or what is before `|`, into an area of 6. What is behind them is undefined.
 #[track_caller]
 fn short_record(name: &str, statements: &str, expected: &str, ends: Ends) {
+    let (record, statements) = statements.split_once("| ").filter(|(r, _)| r.len() == 3).unwrap_or(("ABC", statements));
     let source = with_files(
         name,
         &format!("SELECT F ASSIGN TO '@/{name}.dat' FILE STATUS S."),
         "FD F RECORD VARYING FROM 1 TO 6 DEPENDING ON L.\n01 R PIC X(6).\n01 G.\n 05 T PIC X OCCURS 6.\n01 H.\n 05 TN PIC 9 OCCURS 6.",
-        "01 S PIC XX.\n01 L PIC 9.\n01 I PIC 9 VALUE 0.\n01 W PIC X(6).\n01 XWS VALUE ALL '-'.\n 02 XW PIC X(6) OCCURS 2.",
-        &format!("OPEN OUTPUT F. MOVE 'ABC' TO R. MOVE 3 TO L. WRITE R. CLOSE F. OPEN INPUT F. READ F.\n{statements}.\nDISPLAY 'after'. GOBACK."),
+        "01 S PIC XX.\n01 L PIC 9.\n01 GI.\n 02 I PIC 9 VALUE 0.\n01 W PIC X(6).\n01 XWS VALUE ALL '-'.\n 02 XW PIC X(6) OCCURS 2.",
+        &format!("OPEN OUTPUT F. MOVE '{record}' TO R. MOVE 3 TO L. WRITE R. CLOSE F. OPEN INPUT F. READ F.\n{statements}.\nDISPLAY 'after'. GOBACK."),
     );
     let group = [vec![source.clone()]];
     check_groups_by(&format!("looks-{name}"), &group, &[], Dialect::Ibm);
@@ -509,6 +510,26 @@ fn marks_of_initialize_at_its_operation() {
     short_record("LOOKFILL", "MOVE 2 TO I INITIALIZE T(I) I DISPLAY T(2) '|' DISPLAY T(4)", " |\n", With("T is used, but READ left it undefined"));
     let by_item = "MOVE R TO W MOVE 1 TO I INITIALIZE XW(I) I REPLACING ALPHANUMERIC DATA BY W NUMERIC DATA BY 2 DISPLAY XW(2) DISPLAY XW(1)";
     short_record("LOOKCARR", by_item, "------\n", With("XW is used, but READ left it undefined"));
+}
+
+/// CALLS-1370: each receiver of a MOVE gets the marks of what is sent right after its own store, before a later one changes its subscript.
+#[test]
+fn marks_of_a_move_at_each_receiver() {
+    let undefined = With("XW is used, but READ left it undefined");
+    short_record("LOOKFIRST", "2BC| MOVE 1 TO I MOVE R TO XW(I) GI DISPLAY I DISPLAY XW(2) DISPLAY XW(1)", "2\n------\n", undefined);
+    short_record("LOOKLAST", "2BC| MOVE 1 TO I MOVE R TO GI XW(I) DISPLAY I DISPLAY XW(1) DISPLAY XW(2)", "2\n------\n", undefined);
+    // The same for what EXEC SQL left not known: I is 0 after it.
+    let toml = "format = 1\nother-sql = { sqlcode = 0 }\n";
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. LOOKSQLM.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+        01 SQLCA. 05 SQLCODE PIC S9(9) COMP-5. 05 SQLERRM. 49 SQLERRML PIC S9(4) COMP-5. 49 SQLERRMC PIC X(70).\n\
+        05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMP-5. 05 SQLWARN. 10 SQLWARN0 PIC X. 05 SQLEXT. 10 SQLSTATE PIC X(5).\n\
+        01 SVS.\n 02 SV OCCURS 2.\n  03 FILLER PIC X(76).\n  03 E PIC S9(9) COMP-5 OCCURS 6.\n  03 FILLER PIC X(6).\n01 GI.\n 02 I PIC 99 COMP-5 VALUE 1.\n01 GX REDEFINES GI PIC X.\n\
+        PROCEDURE DIVISION.\nMOVE LOW-VALUES TO SVS\nEXEC SQL DELETE FROM T1 END-EXEC\nMOVE SQLCA TO SV(I) GI\n\
+        IF I = 0 DISPLAY 'none' END-IF\nIF E(2 3) = 0 DISPLAY 'zero' END-IF\nIF E(1 3) = 0 DISPLAY 'zero' END-IF\nDISPLAY 'after' GOBACK.\n";
+    let not_known = "is used, but what is in it is not known, as it comes from the description of the input, which has no `row-count`";
+    let (ours, why) = interpreted_with(source, toml, Dialect::MicroFocus);
+    assert!(ours == "none\nzero\n" && why.as_ref().is_some_and(|w| w.contains(not_known)), "the interpreter shows {ours} and tells {why:?}: {source}");
+    java_ends(&shown_with("looks-sql-move", toml, &[source.to_string()], Dialect::MicroFocus).concat(), "none\nzero\n", With(not_known), source);
 }
 
 /// CALLS-1217 and 1218: what a READ of a shorter record left undefined, by the variable of a loop.

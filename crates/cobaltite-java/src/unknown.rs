@@ -306,18 +306,15 @@ impl Translator<'_> {
         to.iter().all(gets)
     }
 
-    /// After that MOVE: gives the marks to its receiving items, and back to its sending item.
-    pub fn give_not_known(&mut self, taken: &str, from: &Operand, to: &[Place]) -> Result<()> {
-        for t in to {
-            let area = self.area_of(t.item.expect("an item in an area"), t)?;
-            // Another form of a number of the SQLCA: nothing of it is known.
-            let is_count = matches!(from, Operand::Item(from) if unknown::moves_number(self.ir, from, t));
-            self.method.line(match is_count {
-                true => format!("{taken}.toAll({area}, {});", quoted_text(&t.name)),
-                false => format!("{taken}.to({area});"),
-            });
-        }
-        self.method.line(format!("{taken}.back();"));
+    /// After the MOVE has stored into `t`: this gets the marks. The sending item has them again after all receivers.
+    pub fn give_not_known(&mut self, taken: &str, from: &Operand, t: &Place) -> Result<()> {
+        let area = self.area_of(t.item.expect("an item in an area"), t)?;
+        // Another form of a number of the SQLCA: nothing of it is known.
+        let is_count = matches!(from, Operand::Item(from) if unknown::moves_number(self.ir, from, t));
+        self.method.line(match is_count {
+            true => format!("{taken}.toAll({area}, {});", quoted_text(&t.name)),
+            false => format!("{taken}.to({area});"),
+        });
         Ok(())
     }
 

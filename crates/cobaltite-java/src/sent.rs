@@ -132,8 +132,13 @@ impl<'a> Translator<'a> {
                 let item = self.area_at(t)?;
                 self.method.line(format!("if (Cobol.shareBytes({area}, {item})) throw new IllegalStateException({});", quoted_text(cobaltite_runtime::ZONED_OVERLAP)));
             }
+            let marks = self.area_for_marks(t)?;
             let code = self.moved(from, t)?;
             self.method.line(code + ";");
+            self.give_marks(t, marks);
+            if let Some(taken) = self.not_known.clone() {
+                self.give_not_known(&taken, from, t)?;
+            }
             if let (Some(distance), Some(sender), true) = (distance, &sender, i + 1 < to.len() && !self.ir.fills_forward) {
                 self.method.line(format!("Cobol.notMovedOver({distance}, {}, {});", sender.size, sender.name));
             }
@@ -156,8 +161,13 @@ impl<'a> Translator<'a> {
         self.sent = Some(sent);
         for (i, t) in to.iter().enumerate() {
             self.shares_late(i)?;
+            let marks = self.area_for_marks(t)?;
             let code = self.moved(from, t)?;
             self.method.line(code + ";");
+            self.give_marks(t, marks);
+            if let Some(taken) = self.not_known.clone() {
+                self.give_not_known(&taken, from, t)?;
+            }
             if let Some(sent) = &mut self.sent {
                 sent.fills = None;
             }

@@ -229,9 +229,11 @@ impl<'a> Translator<'a> {
             return Ok(());
         }
         self.looks_of_copies(part)?;
-        // INITIALIZE takes them for each operation.
-        if !s.is_node_named("initializeStatement") {
-            self.take_marks(s, &all_others)?;
+        // Those of the others are taken before each of them.
+        for (i, o) in all_others.into_iter().enumerate() {
+            if self.sends_copy(o) || i == 0 && !self.divides_as_acos(s) {
+                self.take_marks(s, o)?;
+            }
         }
         Ok(())
     }

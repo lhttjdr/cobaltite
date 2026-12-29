@@ -275,10 +275,10 @@ impl<'a> Translator<'a> {
         // A phrase of the statement can have statements with receivers and pairs of their own.
         let turns = self.turns_of(s);
         let of_copy = self.copies_sent(s);
-        let outer = (std::mem::replace(&mut self.turns, turns), std::mem::take(&mut self.looked), std::mem::replace(&mut self.of_copy, of_copy), self.moving.take(), std::mem::take(&mut self.held_values));
+        let outer = (std::mem::replace(&mut self.turns, turns), std::mem::take(&mut self.looked), std::mem::take(&mut self.taken), std::mem::take(&mut self.carried_to), std::mem::replace(&mut self.of_copy, of_copy), self.moving.take(), std::mem::take(&mut self.held_values));
         self.held = None;
         let reach = self.statement_with_looks(s);
-        (self.turns, self.looked, self.of_copy, self.moving, self.held_values) = outer;
+        (self.turns, self.looked, self.taken, self.carried_to, self.of_copy, self.moving, self.held_values) = outer;
         reach
     }
 
@@ -300,7 +300,6 @@ impl<'a> Translator<'a> {
         let parts = self.statement_parts(s);
         for (n, part) in parts.iter().cloned().enumerate() {
             if n > 0 {
-                self.carry_part(&parts[n - 1])?;
                 self.begin_part(s, n, &part, Vec::new())?;
                 self.check_shared_in(&part, s)?;
             }
@@ -456,9 +455,13 @@ impl<'a> Translator<'a> {
                         self.method.line(guard);
                     }
                 }
-                self.move_to_all(from, to)?;
+                // Each receiver gets it right after it is stored.
+                self.not_known = taken;
+                let moved = self.move_to_all(from, to);
+                let taken = self.not_known.take();
+                moved?;
                 if let Some(taken) = taken {
-                    self.give_not_known(&taken, from, to)?;
+                    self.method.line(format!("{taken}.back();"));
                 }
             }
             Operation::Compute { value, stores, checked: false, unchecked, .. } => self.undefined_by(*unchecked, |t| t.compute(value, stores))?,
@@ -706,21 +709,18 @@ impl<'a> Translator<'a> {
         // initialized, in the area of the group which the INITIALIZE after them is of.
         let mut copies: Vec<(&Place, &Place)> = Vec::new();
         let mut of_copies: Vec<&'a Operation> = Vec::new();
-        let mut done: Vec<&'a Operation> = Vec::new();
+        let mut copied: Vec<&'a Operation> = Vec::new();
         for o in self.operations(s) {
-            self.carry_part(&std::mem::take(&mut done))?;
             // The looks for those copies stand where the copies are written.
             if crate::areas::fast_copy(o).is_some() {
                 of_copies.push(o);
             } else {
-                done = of_copies.drain(..).chain([o]).collect();
-                for of in &done {
+                for of in std::mem::take(&mut of_copies).into_iter().chain([o]) {
                     self.begin_operation(of, s)?;
                     self.fills(of)?;
-                }
-                // Its moves get the marks before the next operation, which can change a subscript of theirs.
-                if !self.take_marks(s, &done)? {
-                    done.clear();
+                    if !std::ptr::eq(of, o) {
+                        copied.push(of);
+                    }
                 }
             }
             if let Operation::CheckOccurrences { cut, name } = o {
@@ -748,6 +748,14 @@ impl<'a> Translator<'a> {
                     let (Some(a), Some(b)) = (at(from), at(to)) else { return unsupported(s) };
                     self.method.line(format!("{area}.part({b}, {}).set({area}.part({a}, {}).text());", to.size, from.size));
                 }
+                for of in copied.drain(..) {
+                    self.moving = Some(of);
+                    for t in if let Operation::Move { to, .. } = of { &to[..] } else { &[] } {
+                        let marks = self.area_for_marks(t)?;
+                        self.give_marks(t, marks);
+                    }
+                }
+                self.moving = Some(o);
             }
             // REPLACING by an item is a MOVE to each item of the category; one in a table is
             // there once for each occurrence, at its address, see `element_of`.
@@ -825,7 +833,7 @@ impl<'a> Translator<'a> {
         if !copies.is_empty() {
             return unsupported(s);
         }
-        self.carry_part(&done)
+        Ok(())
     }
 
     /// INITIALIZE with an item after BY moves it to each occurrence of an item in a table, at the

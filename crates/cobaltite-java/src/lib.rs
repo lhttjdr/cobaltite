@@ -907,6 +907,11 @@ struct Translator<'a> {
     turns: Vec<looks::Turn<'a>>,
     /// The operations of the statement whose looks are written.
     looked: Vec<&'a ir::Operation>,
+    /// The moves of the statement whose marks are taken, in that order, and how many receivers have got them.
+    taken: Vec<&'a ir::Operation>,
+    carried_to: usize,
+    /// The variable with what EXEC SQL left not known of the item which the MOVE sends.
+    not_known: Option<String>,
     /// Those which send a copy: what is sent was looked at when that was made.
     of_copy: Vec<&'a ir::Operation>,
     /// The looks which are written stand at their operation, which control has come to.
@@ -1034,6 +1039,9 @@ impl<'a> Translator<'a> {
             held_values: HashMap::new(),
             turns: Vec::new(),
             looked: Vec::new(),
+            taken: Vec::new(),
+            carried_to: 0,
+            not_known: None,
             of_copy: Vec::new(),
             is_at_operation: false,
             held: None,
