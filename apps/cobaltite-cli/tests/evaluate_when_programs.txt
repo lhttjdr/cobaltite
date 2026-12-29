@@ -5048,3 +5048,198 @@ end program S.
 --- out
 before
 11234 .1234
+=== WHN-308a MF
+01 t typedef constant pic x.
+01 w pic x(9) value "1x93y45z6".
+01 tb redefines w.
+   05 v occurs 3.
+      10 a pic 9.
+      10 v1 usage t.
+      10 b pic 9.
+01 i redefines w pic 9.
+01 vv pic 9 value 2.
+procedure division.
+initialize v(i) replacing numeric by vv
+display w
+--- out
+2x23y45z6
+=== WHN-308b MF
+01 t typedef constant pic x.
+01 w pic x(9) value "1x93y45z6".
+01 tb redefines w.
+   05 v occurs 3.
+      10 a pic 9.
+      10 v1 usage t.
+      10 b pic 9.
+01 i redefines w pic 9.
+01 vv pic 9 value 2.
+procedure division.
+display "no"
+initialize v(i)
+display w
+--- told
+not yet: INITIALIZE of V, in which V1 would have to keep its value
+--- out
+=== WHN-309a GC
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(5) value "13542".
+procedure division.
+call "S" using x
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 i pic 9 value 1.
+01 j pic 9 value 0.
+01 vv pic 9 value 3.
+01 n5 value "34567".
+   02 n pic 9 occurs 5.
+linkage section.
+01 t.
+   02 c pic 9 occurs 5.
+01 tg redefines t.
+   02 ge occurs 2.
+      03 a pic 9.
+      03 b pic 9.
+   02 filler pic x.
+01 tl redefines t.
+   02 li pic 9.
+   02 filler pic x(4).
+procedure division using t.
+initialize i c(i) replacing numeric data by vv
+display i " " t
+move 1 to i
+move 5 to i c(i)
+display i " " t
+move "35142" to t
+move 1 to i
+move c(i) to i j c(i)
+display i j " " t
+move "13542" to t
+initialize ge(1) replacing numeric data by n(li)
+display t
+goback.
+end program S.
+--- out
+3 13342
+5 13345
+33 35342
+35542
+=== WHN-309b MF IBM
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(5) value "13542".
+procedure division.
+call "S" using x
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 i pic 9 value 1.
+01 j pic 9 value 0.
+01 vv pic 9 value 3.
+01 n5 value "34567".
+   02 n pic 9 occurs 5.
+linkage section.
+01 t.
+   02 c pic 9 occurs 5.
+01 tg redefines t.
+   02 ge occurs 2.
+      03 a pic 9.
+      03 b pic 9.
+   02 filler pic x.
+01 tl redefines t.
+   02 li pic 9.
+   02 filler pic x(4).
+procedure division using t.
+initialize i c(i) replacing numeric data by vv
+display i " " t
+goback.
+end program S.
+--- out
+3 33542
+=== WHN-310a GC
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9 value 1.
+01 vv pic 9 value 3.
+linkage section.
+01 p.
+   02 l pic s9(4) comp.
+   02 c pic 9 occurs 5.
+procedure division using p.
+initialize i c(i) replacing numeric data by vv
+display i " " c(1) c(2) c(3) c(4)
+move 1 to i
+initialize i c(i) replacing numeric data by 5
+display i " " c(1) c(2) c(3) c(4)
+goback.
+end program M.
+--- input
+format = 1
+parm = '1354'
+--- told
+C goes up to byte 7, but the program was called with something of 6 bytes
+--- out
+3 1334
+=== WHN-310b MF IBM
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9 value 1.
+01 vv pic 9 value 3.
+linkage section.
+01 p.
+   02 l pic s9(4) comp.
+   02 c pic 9 occurs 5.
+procedure division using p.
+initialize i c(i) replacing numeric data by vv
+display i " " c(1) c(2) c(3) c(4)
+move 1 to i
+initialize i c(i) replacing numeric data by 5
+display i " " c(1) c(2) c(3) c(4)
+goback.
+end program M.
+--- input
+format = 1
+parm = '1354'
+--- out
+3 3354
+5 5354
+=== WHN-310c MF IBM
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9 value 1.
+01 vv pic 9 value 3.
+linkage section.
+01 p.
+   02 l pic s9(4) comp.
+   02 c pic 9 occurs 5.
+procedure division using p.
+initialize i c(i) replacing numeric data by vv
+display i " " c(1) c(2) c(3) c(4)
+move 1 to i
+initialize i c(i) replacing numeric data by 5
+display i " " c(1) c(2) c(3) c(4)
+goback.
+end program M.
+--- input
+format = 1
+parm = '13542'
+--- out
+3 3354
+5 5354

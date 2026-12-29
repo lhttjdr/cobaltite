@@ -480,6 +480,73 @@ fn guide_on_data_descriptions() {
     fs::remove_dir_all(&folder).unwrap();
 }
 
+/// DAT-730: a CONSTANT before AS of INVOKE, which only the method can change (18.2.2 of opfwin, Server Express 2.0): nothing about CONSTANT, in the
+/// ways, check and lint, and the same as without the clause, though the graph has the item as one which is changed. DAT-731: as the receiver of
+/// RETURNING it is refused, once in each (bfc1742953038379).
+#[test]
+fn constant_in_invoke_opfwin_18_2_2_bfc1742953038379() {
+    let program = |constant: &str, statement: &str| {
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nCLASS-CONTROL. OB IS CLASS \"ob\".\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 K PIC X(5) VALUE \"hello\"{constant}.\n01 N PIC S9(9) COMP-5.\n01 Y PIC X(5) VALUE \"other\".\nPROCEDURE DIVISION.\nDISPLAY \"in\"\n{statement}\nDISPLAY K\nSTOP RUN.\n")
+    };
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("constant-invoke-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&folder);
+    fs::create_dir_all(folder.join("src")).unwrap();
+    fs::write(folder.join("cobaltite.toml"), "[project]\nname = \"p\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n").unwrap();
+    let command = |arguments: &[&str], source: &str| {
+        fs::write(folder.join("src/M.cbl"), source).unwrap();
+        Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(arguments).current_dir(&folder).stdin(Stdio::null()).output().unwrap()
+    };
+    let read = |source: &str| ["check", "lint"].map(|c| command(&[c, "--project", ".", "src/M.cbl"], source));
+    for statement in ["INVOKE K AS OB \"size\" RETURNING N", "INVOKE K AS OB \"setValue\" USING Y"] {
+        let (with, without) = (program(" CONSTANT", statement), program("", statement));
+        let all = |name: &str, source: &str| made(name, source, &["--dialect", "MF"]).into_iter().chain(read(source)).map(|o| shown(&o)).collect::<Vec<_>>();
+        let (of_constant, of_item) = (all("constant-invoke-ways", &with), all("constant-invoke-ways", &without));
+        assert!(of_constant.iter().all(|o| !o.contains("CONSTANT") && !o.contains("cannot be given a value")), "{statement}: {of_constant:?}");
+        assert_eq!(of_constant, of_item, "{statement}");
+        let o = command(&["analyze", "--compress", "none", "--project", ".", "-o", "graph"], &with);
+        assert!(o.status.success(), "{}", shown(&o));
+        let graph: Vec<serde_json::Value> = fs::read_to_string(folder.join("graph/graph.ndjson")).unwrap().lines().map(|l| serde_json::from_str(l).unwrap()).collect();
+        let uses: Vec<_> = graph.iter().filter(|v| v["label"] == "USES" && v["start"]["id"] == "statement:M//#2" && v["end"]["id"] == "data:M/K").map(|v| v["properties"]["access"].clone()).collect();
+        assert_eq!(uses, ["update"], "{statement}");
+        fs::remove_dir_all(folder.join("graph")).unwrap();
+    }
+    let returning = program(" CONSTANT", "INVOKE OB \"m\" RETURNING K");
+    let told = "K cannot be given a value, as it is described with CONSTANT";
+    for o in made("constant-invoke-returning", &returning, &["--dialect", "MF"]) {
+        assert!(!o.status.success() && o.stdout.is_empty() && String::from_utf8_lossy(&o.stderr).matches(told).count() == 1, "{}", shown(&o));
+    }
+    let [checked, linted] = read(&returning).map(|o| format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr)));
+    assert_eq!((checked.matches(told).count(), linted.matches(told).count()), (1, 1), "{checked}\n{linted}");
+    fs::remove_dir_all(&folder).unwrap();
+}
+
+/// DAT-732: CONSTANT without VALUE is an error (GUID-7F6B6B3B); with a missing copybook behind the item that is the error of the ways, which
+/// write nothing, and check has the clause as uncertain only: nothing is certain beside the gap.
+#[test]
+fn constant_without_value_before_a_missing_copybook_guid_7f6b6b3b() {
+    let told = "K cannot have CONSTANT, as it has no VALUE";
+    let program = |more: &str| with_items(&format!("01 K PIC X CONSTANT.\n{more}"), "DISPLAY \"RAN\"");
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("constant-before-a-gap-{}", std::process::id()));
+    fs::create_dir_all(&folder).unwrap();
+    let severities = |source: &str| {
+        fs::write(folder.join("M.cbl"), source).unwrap();
+        let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["check", "--json", "--format", "FREE", "--dialect", "MF", "M.cbl"]).current_dir(&folder).stdin(Stdio::null()).output().unwrap();
+        let all: serde_json::Value = serde_json::from_slice(&o.stdout).unwrap_or_else(|e| panic!("{e}: {}", shown(&o)));
+        let of = |text: &str| all["diagnostics"].as_array().unwrap().iter().filter(|d| d["text"].as_str().unwrap().contains(text)).map(|d| d["severity"].as_str().unwrap().to_string()).collect::<Vec<_>>();
+        (of(told), of("MISSING"))
+    };
+    for o in made("constant-alone", &program(""), &["--dialect", "MF"]) {
+        assert!(!o.status.success() && o.stdout.is_empty() && String::from_utf8_lossy(&o.stderr).matches(told).count() == 1, "{}", shown(&o));
+    }
+    assert_eq!(severities(&program("")), (vec!["error".to_string()], Vec::new()));
+    for o in made("constant-gap", &program("COPY MISSING."), &["--dialect", "MF"]) {
+        assert!(!o.status.success() && o.stdout.is_empty() && String::from_utf8_lossy(&o.stderr).contains("MISSING"), "{}", shown(&o));
+    }
+    let (constant, missing) = severities(&program("COPY MISSING."));
+    assert!(constant.iter().all(|s| s != "error") && !missing.is_empty(), "{constant:?} {missing:?}");
+    fs::remove_dir_all(&folder).unwrap();
+}
+
 fn each_in_every_way(file: &str) {
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("{file}-{}", std::process::id()));
     let _ = fs::remove_dir_all(&work);

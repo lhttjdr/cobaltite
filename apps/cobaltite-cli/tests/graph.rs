@@ -1752,6 +1752,34 @@ fn incremental_other_reasons_to_leave_an_item_hrclrhcall53_hrclrhcall1b_hrlhlhdp
     }
 }
 
+/// [MF] A source with INVOKE A AS C, which gives the method the data of A (18.2.2 of opfwin, Server Express 2.0), comes into the project and goes
+/// again: `linkage-memory` comes for its INVOKE and the neighbour of A and goes. The graph and the warnings are those of a run without
+/// `--base`, also of the sources which did not change. DFL-893.
+#[test]
+fn incremental_invoke_as_server_express_2_0_opfwin_18_2_2() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. TU.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nCLASS-CONTROL. C IS CLASS \"c\".\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 Q.\n05 A PIC X.\n05 D PIC X.\nPROCEDURE DIVISION.\nMOVE 'x' TO D.\nINVOKE A AS C \"m\".\nSTOP RUN.\n";
+    let root = project_of_given_storage("invoke-as", "");
+    let (base, whole, last) = (outside(&root, "base"), outside(&root, "whole"), outside(&root, "last"));
+    let warnings = |manifest: &serde_json::Value| manifest["units"].as_object().unwrap().iter().map(|(unit, of)| (unit.clone(), of["warnings"].clone())).collect::<std::collections::BTreeMap<_, _>>();
+    let of_whole = |folder: &Path| warnings(&serde_json::from_str(&std::fs::read_to_string(folder.join("manifest.json")).unwrap()).unwrap());
+    analyze(&root, &base);
+    assert_eq!(with_linkage_memory(&unknown_of_vertices(&json_lines(&base.join("graph.ndjson")))), [""; 0]);
+    std::fs::write(root.join("src/tu.cbl"), source).unwrap();
+    let (vertices, manifest) = upper_run(&root, &base, &whole, "comes");
+    let told = with_linkage_memory(&vertices);
+    assert!(["data:TU/Q.D", "statement:TU//#2"].iter().all(|v| told.contains(v)), "{told:?}");
+    assert_eq!(manifest["analyzed"], serde_json::json!(["src/tu.cbl"]));
+    assert_eq!(warnings(&manifest), of_whole(&whole));
+    std::fs::remove_file(root.join("src/tu.cbl")).unwrap();
+    let (vertices, manifest) = upper_run(&root, &whole, &last, "goes");
+    assert_eq!(with_linkage_memory(&vertices), [""; 0]);
+    assert_eq!(manifest["analyzed"], serde_json::json!([]));
+    assert_eq!(warnings(&manifest), of_whole(&last));
+    for folder in [&root, &base, &whole, &last] {
+        let _ = std::fs::remove_dir_all(folder);
+    }
+}
+
 /// A removed file: its unit, its shared File, and the calls to it (the caller gets not-found).
 #[test]
 fn incremental_removed_file() {
