@@ -338,7 +338,7 @@ Micro Focus の、数と数字編集項目についての `MOVE`（[利用者が
 - 数字だけの英数字定数は 38 桁までの符号なし整数です。整数を表さない定数はゼロになり、警告が出ます。`check` はエラー `check.moves.not-integer` を報告します（HRLHLHPDFA02）。符号や空白の付いた数字は拒否します（[UAR014](../unspecified-behaviour.md#登録済みの点)）。`RM` では文字をそのまま転記します。
 - 数字の `ALL` は項目の文字位置の数まで繰り返し、符号なし整数として転記します（HRLHLHCLANU014F004）。`PIC 9(3)` への `ALL "12"` は 121 です。USAGE が `DISPLAY` でも `NATIONAL` でもない数では、結果が位置の数によって変わる場合に拒否します（[UAR015](../unspecified-behaviour.md#登録済みの点)）。
 - 文字が PICTURE に合わない編集項目は、数としてはゼロです（HRLHLHPDFA02）。
-- 数字定数による編集項目の `VALUE` は、その定数の `MOVE` と同じですが、`BLANK WHEN ZERO` には左右されません。`PIC ZZ9.99 BLANK WHEN ZERO` の `VALUE 0` は `  0.00` です。この項目のレベル 88 の数も、`SET` でも条件でも同じように編集します。文字の値はそのまま使います（HRLHLHPDFC03）。`BLANK WHEN ZERO` のある項目への定数 0 の `SET` だけは、既定では拒否します（[UDT061](../unspecified-behaviour.md#registered-points)）。符号のある定数は拒否します。それを持てるのは符号付きの数字項目だけだからです（HRLHLHPDF40R）。
+- 数字定数による編集項目の `VALUE` は、その定数の `MOVE` と同じですが、`BLANK WHEN ZERO` には左右されません。`PIC ZZ9.99 BLANK WHEN ZERO` の `VALUE 0` は `  0.00` です。この項目のレベル 88 の数も、`SET` でも条件でも同じように編集します。文字の値はそのまま使います（HRLHLHPDFC03）。`BLANK WHEN ZERO` のある項目への定数 0 の `SET` だけは、既定では拒否します（[UDT061](../unspecified-behaviour.md#登録済みの点)）。符号のある定数は拒否します。それを持てるのは符号付きの数字項目だけだからです（HRLHLHPDF40R）。
 
 ## 文法の中の印
 

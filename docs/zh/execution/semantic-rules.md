@@ -338,7 +338,7 @@ Micro Focus 中与数字项和数字编辑项有关的 `MOVE`（[用户需要修
 - 由数字组成的字母数字常量是无符号整数，最多 38 位。不表示整数的常量得到零，并有警告；`check` 报告错误 `check.moves.not-integer`（HRLHLHPDFA02）。带符号或空格的数字被拒绝（[UAR014](../unspecified-behaviour.md#已登记的点)）。使用 `RM` 时字符按原样传送。
 - 由数字组成的 `ALL` 重复到该项的字符位置数，按无符号整数传送（HRLHLHCLANU014F004）：`ALL "12"` 到 `PIC 9(3)` 得到 121。对于 USAGE 不是 `DISPLAY` 或 `NATIONAL` 的数字项，结果取决于位置数时则拒绝（[UAR015](../unspecified-behaviour.md#已登记的点)）。
 - 字符与 PICTURE 不符的编辑项，作为数字是零（HRLHLHPDFA02）。
-- 编辑项的 `VALUE` 是数字常量时，与传送该常量相同，但不受 `BLANK WHEN ZERO` 影响：`PIC ZZ9.99 BLANK WHEN ZERO` 的 `VALUE 0` 是 `  0.00`。该项的 88 层的数字值以同样方式编辑，`SET` 和条件都如此；文字值按原样使用（HRLHLHPDFC03）。只有对带 `BLANK WHEN ZERO` 的项用常量 0 的 `SET` 默认被拒绝（[UDT061](../unspecified-behaviour.md#registered-points)）。带符号的常量被拒绝，因为只有带符号的数字项才能有这种值（HRLHLHPDF40R）。
+- 编辑项的 `VALUE` 是数字常量时，与传送该常量相同，但不受 `BLANK WHEN ZERO` 影响：`PIC ZZ9.99 BLANK WHEN ZERO` 的 `VALUE 0` 是 `  0.00`。该项的 88 层的数字值以同样方式编辑，`SET` 和条件都如此；文字值按原样使用（HRLHLHPDFC03）。只有对带 `BLANK WHEN ZERO` 的项用常量 0 的 `SET` 默认被拒绝（[UDT061](../unspecified-behaviour.md#已登记的点)）。带符号的常量被拒绝，因为只有带符号的数字项才能有这种值（HRLHLHPDF40R）。
 
 ## 文法中的标记
 
