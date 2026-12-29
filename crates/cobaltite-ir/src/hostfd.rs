@@ -196,7 +196,7 @@ fn screen_call_places<'a>(c: &'a ScreenCall, out: &mut Vec<&'a Place>) {
 
 /// What a statement which HOSTFD refuses at lowering uses, as places: those for the screen, EXEC CICS, EXEC DLI, INVOKE
 /// and XML or JSON. `None` for other operations, which are refused only for particular places of them.
-fn special_operation_places<'a>(operation: &'a Operation) -> Option<Vec<&'a Place>> {
+pub(crate) fn special_operation_places<'a>(operation: &'a Operation) -> Option<Vec<&'a Place>> {
     let mut out: Vec<&'a Place> = Vec::new();
     match operation {
         Operation::DisplayOnScreen(all) => all.iter().for_each(|s| showing_places(s, &mut out)),

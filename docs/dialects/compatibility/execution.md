@@ -634,10 +634,10 @@ These are refused, as it is not known what the compiler does:
   `WHEN` together with `TYPE` `ATTRIBUTE` or `CONTENT`: with that cobc 3.2 can go on
   writing until the disk is full.
 
-Refusals that rest on pages which say nothing are points of the registry of behaviour no manual settles: `UXJ001` to `UXJ028` ([unspecified-behaviour.md](../../unspecified-behaviour.md#registered-points)).
+Refusals that rest on pages which say nothing are points of the registry of behaviour no manual settles: `UXJ001` to `UXJ042` ([unspecified-behaviour.md](../../unspecified-behaviour.md#registered-points)).
 
 - The message names the code, the point and what was searched, after what the program does there.
-- No level of `[unspecified]` or `--unspecified` accepts them, as none has a value the statements could take.
+- No level of `[unspecified]` or `--unspecified` accepts them, as none has a value the statements could take; only `UXJ029`, `UXJ030`, `UXJ032` to `UXJ035` and `UXJ039` to `UXJ042` have one, at `unguaranteed`.
 - Those met while the program runs are decided before it runs, so a compiled program refuses them with the same text.
 - Tests: `markup_points_are_refused_at_every_level` in `crates/cobaltite-interp/tests/unspecified_markup.rs`, and `markup-unspecified-mf` in `apps/cobaltite-cli/tests/compile`.
 
@@ -650,23 +650,34 @@ IBM, translated: how numbers and text are converted and trimmed, the names, the 
 `CONVERTING … BOOLEAN`, `OMITTED`, `COUNT` and `JSON-CODE` 1. So the implementation of IBM is used, with
 these differences:
 
-- The text is UTF-8, or UTF-16 for a national receiver; there is no `ENCODING`, `INDICATING`, `IGNORING` or
-  `CONVERTING … NULL`, which are errors. National items are [refused](national-dbcs.md#national-and-dbcs-items-of-micro-focus).
+- The text is UTF-8, or UTF-16 for a national receiver; there is no `ENCODING`, which is an error. National items are [refused](national-dbcs.md#national-and-dbcs-items-of-micro-focus).
+- `INDICATING`, `IGNORING`, `CONVERTING … NULL` and the subscript `ALL` of the group are those of Visual COBOL 11.0, level 24 (c5hUvFM3~REdTprn24lLIg, rO5PKRtYxXpyRfrc_2cbqw, ap9ZLBEBQgJvQ8RYDXbucA):
+  - The phrases do what they do for IBM 6.4. `IGNORING` of an item with any `CONVERTING` is an error, for IBM only with that from `NULL`.
+  - The indicator of `JSON PARSE` can be outside the group. It gets the value for "no null" also where the text has no name for its item.
+  - What no page tells is refused: `JSON-STATUS` after an indicated null, an array shorter than its table, `NAME` or `SUPPRESS` of the indicator and its name in the text (`UXJ032` to `UXJ035` and `UXJ039` to `UXJ042`, with a value at `unguaranteed`), phrases against each other (`UXJ036`, `UXJ037`) and `ALL` for a table with a name (`UXJ038`). [What changes for programs](../../using/json-null.md).
 - `JSON PARSE` gives `JSON-CODE` 105 for `true` or `false` without `CONVERTING` (IBM: 107), and `JSON-STATUS`
   2 for a name of an item which `SUPPRESS` leaves out (its Appendix E), as if there was no such item.
 - `JSON-CODE` has neither 102, 103, 107 and 108 nor `JSON-STATUS` 4. So these are refused when the program
   runs: text after the JSON value, a name twice in one object, and JSON text which is an array. So is a
   JSON number for an item which is not numeric, which IBM moves as an integer, and a `SUPPRESS` of an item
   whose name is not in the text, as the only example has it.
-- `JSON GENERATE` refuses when the program runs: a table without occurrences, for which the statement
-  writes `[]` and its Appendix B leaves the table out, or `null`; a `SUPPRESS` which leaves nothing, which
+- `JSON GENERATE` writes `[]` for a table without occurrences (general rule 8 of c5hUvFM3~REdTprn24lLIg, Visual COBOL 11.0; the output of the tutorial, cpb1742952288102 of Enterprise Developer 12.0). Appendix B of JSON GENERATE (GUID-6466D4E3) has `null` for a group with nothing but such tables; that does not decide, as the tutorial shows such a group as `"children":{"child":[]}`.
+- Items after a table with `OCCURS DEPENDING ON`:
+  - With `NOODOSLIDE`, the default, `JSON GENERATE`, `JSON PARSE` and `XML GENERATE` take a group with such items. The table has the occurrences which there are, and the items after it stay behind the room for all of them (HRLHLHPDF40F of Enterprise Developer 2.1). With `ODOSLIDE` they are directly behind the occurrences; Java does not have that yet.
+  - The number of occurrences has to be from integer-1 to integer-2 of `OCCURS` (general rule 4b there), and can be 0 for `1 TO`, as in the tutorial (abk1742952287635). Any other number ends the run at the statement. [What changes for programs](../../using/json-tables.md).
+  - A table with `DEPENDING ON` inside another table is refused without `ODOSLIDE` (GUID-C0AA0079). So is the whole group in other statements, such as `MOVE`: HRLHLHPDF40F has two rules for its length.
+  - A receiver, an item of `COUNT` or a text in the room for occurrences which the table does not have now ends the run, as no page settles whether that room is a part of the group (`UXJ031`).
+- `JSON PARSE` refuses characters other than ASCII for an alphanumeric item when the program runs, as no page tells their code page there (`UXJ029`); `--unspecified UXJ029=unguaranteed` puts them in the encoding of the source.
+- `JSON GENERATE` refuses when the program runs: a `SUPPRESS` which leaves nothing, which
   3.0 and 4.0 write as `null` and 5.0 on as `{}`; and characters other than ASCII in alphanumeric items, as
   no page says from which code page they become UTF-8. Before the program runs it refuses `COMP-1` and `COMP-2`, as
   Appendix C gives `COMP-2` a picture which it calls invalid, and does not tell how `COMP-1` is rounded.
   Names other than ASCII in `NAME` are refused for the same reason as the
   characters.
-- `WITH DETAIL` is refused, as for IBM: it writes messages of the runtime.
 - A `#` at the start of a data name is not part of the name in JSON (AseJ0ppO6JrB4gBS5rE5FA, c5hUvFM3~REdTprn24lLIg of Visual COBOL 11.0), one only, in `XML GENERATE` too (Su1UnFQnEH6nn8hS27gU_Q). A name from `NAME` keeps it. The older editions do not mention it, and have the same rule here. [What changes for programs](../../using/json-names.md).
+- `JSON PARSE WITH DETAIL` runs as without the phrase when no message is due (ap9ZLBEBQgJvQ8RYDXbucA).
+  - A reason of `JSON-CODE` or `JSON-STATUS` is a message, and no page tells where it goes, in which order, or how its offset counts (`UXJ030`): the run ends at the statement then.
+  - `--unspecified UXJ030=unguaranteed` writes the sentences of the tables of codes (XFDxownIyb4srCaYz71Jpw, fuBtLnZ~pzGPW_x~V7aQ5g) to the error output, with a warning.
 
 ### XML of Micro Focus
 
@@ -692,7 +703,7 @@ implementation of IBM is used, with these differences; `XMLPARSE"COMPAT"` is ref
 - Refused, as the pages do not tell them: `WITH XML-DECLARATION`, of which only the encoding for a national
   receiver is told; an element with nothing in it (`XML GENERATE` refuses it when the program runs); names
   which start with `xml`, as only names which start with a digit are told to get a `_`; characters other
-  than ASCII; `COMP-1`, `COMP-2` and tables without occurrences, as for JSON.
+  than ASCII; `COMP-1` and `COMP-2`, as for JSON; and tables without occurrences (`UXJ002`).
 
 The pages of Enterprise Developer and Visual COBOL 3.0 to 11.0 were read (`XML GENERATE`, HRLHLHPDFC0G; `XML PARSE`,
 HRLHLHPDFC0F; `XMLPARSE`, GUID-958A71F1; the special registers, HRLHLHCLANU020), and agree on all this. The four
@@ -1799,7 +1810,7 @@ code) pin it.
 | `DYNAMIC LENGTH`, for `PIC X` and `PIC U` | ✘ refused in every dialect, with the page: the length of such an item varies at run time, from zero to its `LIMIT`, and so does that of a group which holds one (IBM: Enterprise COBOL 6.4 Language Reference, pp. 177, 195–196; Micro Focus: GUID-281996F7 of Visual COBOL 7.0 to 12.0; Hitachi: COBOL2002 言語 拡張仕様編 3021-3-605-60, 22.5.1, p. 435; others: ISO/IEC 1989:2014, 13.18.19). They have no layout, and `check` reports `check.layout.length`. cobc 3.2 has no such clause (a syntax error with every `-std`). Test: `crates/cobaltite-interp/tests/dynamic_length.rs` |
 | Pointers, `ADDRESS OF`, `ALLOCATE`, `FREE`, `BASED` | ◐ see [above](#pointers) |
 | `OCCURS DEPENDING ON` at the end of a group | ✔ A table outside of the `LINKAGE SECTION` whose number is a group which has that table is refused before the run, also if no statement uses it: `A is not an integer` (HRLHLHPDF40F) |
-| `OCCURS DEPENDING ON` with something after it or within a table | ✔ for IBM: what is after it moves with the number of occurrences, and occurrences are as long as what is in them. With `-std=ibm` of GnuCOBOL only with something after it, and not with `REDEFINES` in the record, as cobc 3.2 does not find the items then. Not for the others: cobc refuses it with `-std=default`, and is not consistent with `-std=mf`. Not where the record also has `SYNCHRONIZED` binary items, nor in `RENAMES`, as keys of a file, in reports, or with the subscript `ALL`. `INITIALIZE` of such items is an error for IBM |
+| `OCCURS DEPENDING ON` with something after it or within a table | ✔ for Micro Focus with `ODOSLIDE`; with `NOODOSLIDE`, the default, for the items after it, and for the whole group only in `JSON GENERATE`, `JSON PARSE` and `XML GENERATE`. ✔ for IBM: what is after it moves with the number of occurrences, and occurrences are as long as what is in them. With `-std=ibm` of GnuCOBOL only with something after it, and not with `REDEFINES` in the record, as cobc 3.2 does not find the items then. Not for GnuCOBOL otherwise: cobc refuses it with `-std=default`, and is not consistent with `-std=mf`. Not where the record also has `SYNCHRONIZED` binary items, nor in `RENAMES`, as keys of a file, in reports, or with the subscript `ALL`. `INITIALIZE` of such items is an error for IBM |
 | `GLOBAL` data, files and declaratives | ✔ |
 | `EXTERNAL` data | ✔ for IBM not with a `VALUE` |
 | `EXTERNAL` files | ✔ if all programs describe them in the same way (how they [share their path](#two-files-of-micro-focus-open-on-one-path) can differ), and the items with their names, keys and lengths are `EXTERNAL` as well |

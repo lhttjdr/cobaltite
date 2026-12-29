@@ -894,8 +894,10 @@ pub struct Every {
 
 #[derive(Clone, Debug)]
 pub struct Table {
-    /// The number of occurrences, from 1 to `max`.
+    /// The number of occurrences, from `min` to `max`.
     pub count: Expression,
+    /// The fewest which JSON and XML take. The subscript ALL does not look at it.
+    pub min: u64,
     pub max: u64,
     /// Bytes from one occurrence to the next.
     pub stride: usize,

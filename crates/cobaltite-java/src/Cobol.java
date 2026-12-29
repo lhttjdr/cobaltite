@@ -4586,6 +4586,11 @@ final class Cobol {
             return storage(a).all;
         }
 
+        /** Where it starts in another part of the same storage. */
+        int placeIn(Area other) {
+            return offset() - other.offset();
+        }
+
         /** Where it starts in that. */
         private int offset() {
             int at = 0;

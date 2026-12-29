@@ -952,6 +952,10 @@ pub(crate) fn setter(name: &str) -> String {
 /// `target = value`, where the target can be in an area: what gets it is
 /// turned into what sets it.
 pub(crate) fn assigned(target: &str, value: &str) -> String {
+    // JSON-STATUS, which a CALL can give back: what is put into it is told.
+    if let Some(field) = target.strip_prefix("CobolMarkup.told(").and_then(|t| t.strip_suffix(')')) {
+        return format!("{field} = {value}");
+    }
     let Some((owner, name, arguments)) = method_in(target) else { return format!("{target} = {value}") };
     let comma = if arguments.is_empty() { "" } else { ", " };
     format!("{owner}{}({arguments}{comma}{value})", setter(name))

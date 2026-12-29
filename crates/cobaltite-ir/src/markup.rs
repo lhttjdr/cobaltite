@@ -10,13 +10,13 @@ use std::fmt;
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_runtime::markup as generic;
+use cobaltite_runtime::markup::{self as generic, AtNull};
 use cobaltite_runtime::{Figurative, Kind, Number, Repr};
 use cobaltite_semantics::{self as sem, Category, Definition, ItemId, Outcome, Target, Usage};
 
 use crate::lower::Lowerer;
 use crate::statements::Context;
-use crate::syntax::{error, nodes, parts, text_of, unsupported, upper, Result};
+use crate::syntax::{error, nodes, parts, position, text_of, unsupported, upper, Result};
 use crate::*;
 
 type Part = crate::syntax::Part;
@@ -113,6 +113,17 @@ const READ_ONLY: &[&str] = &[
 
 pub(crate) type Registers = Vec<(&'static str, Place)>;
 
+/// Who reads JSON-STATUS in a source unit.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum StatusReaders {
+    #[default]
+    None,
+    /// Only the outermost program, whose storage it is.
+    Outermost,
+    /// Also a program in it.
+    Contained,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Verb {
     JsonGenerate,
@@ -155,6 +166,10 @@ struct Root<'l, 'a> {
     id: ItemId,
     verb: Verb,
     is_whole_table: bool,
+    /// [MF] The last subscript is ALL.
+    is_all: bool,
+    /// The others.
+    subscripts: Vec<Rc<Tree>>,
 }
 
 fn word_in(node: &Tree, word: &str) -> bool {
@@ -196,6 +211,12 @@ impl<'a> Lowerer<'a> {
         if inside.is_empty() {
             return Vec::new();
         }
+        let reads_status = |p: &sem::Program| p.references.iter().any(|r| r.name == "JSON-STATUS" && r.outcome == Outcome::BuiltIn);
+        self.status_readers = match () {
+            _ if inside.iter().any(|p| p.parent.is_some() && reads_status(p)) => StatusReaders::Contained,
+            _ if inside.iter().any(|p| reads_status(p)) => StatusReaders::Outermost,
+            _ => StatusReaders::None,
+        };
         if self.rules.markup_is_gnucobol && model.programs.iter().any(|p| p.parent == Some(id)) {
             self.fail(error::<()>(&self.program.node, "not supported: the special registers of XML and JSON in a program with others in it, for GnuCOBOL").unwrap_err());
         }
@@ -267,6 +288,7 @@ impl<'a> Lowerer<'a> {
     }
 
     pub fn generate_markup(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
+        let is_micro_focus = self.is_micro_focus();
         self.knows_markup(s, false)?;
         let is_xml = s.is_node_named("xmlGenerateStatement");
         let verb = if is_xml { Verb::XmlGenerate } else { Verb::JsonGenerate };
@@ -302,13 +324,13 @@ impl<'a> Lowerer<'a> {
         }
         let (Some(into), Some(from)) = (into, from) else { return unsupported(s) };
         // For XML it is only documentary there (HRLHLHPDFC0G).
-        if self.is_micro_focus() && is_xml {
+        if is_micro_focus && is_xml {
             encoding = None;
             if has_declaration {
                 return unsettled(s, decide("UXJ008", self), "XML-DECLARATION of Micro Focus for a receiver which is not national, as its manuals do not tell which encoding it declares");
             }
         }
-        if let Some(n) = encoding.as_ref().filter(|_| self.is_micro_focus()) {
+        if let Some(n) = encoding.as_ref().filter(|_| is_micro_focus) {
             return error(n, "JSON GENERATE of Micro Focus has no ENCODING: its text is in UTF-8, or in UTF-16 for a national receiver");
         }
         let target = self.receiver_of_markup(&into)?;
@@ -333,13 +355,13 @@ impl<'a> Lowerer<'a> {
         }
         let has_attributes = shape.element.items.iter().flatten().any(|e| e.role == Role::Attribute);
         if namespace.is_some() && has_attributes && !is_gnucobol {
-            let point = if self.is_micro_focus() { decide("UXJ017", self) } else { decide("UXJ009", self) };
+            let point = if is_micro_focus { decide("UXJ017", self) } else { decide("UXJ009", self) };
             return unsettled(s, point, "NAMESPACE and attributes of the first element, as it is not known which of them is first");
         }
         if is_xml && !is_unicode && has_national(&shape.element) {
             return error(s, "this needs a national receiver or ENCODING 1208, as there are national items");
         }
-        if let Some(why) = refused_by_micro_focus(&shape.element).filter(|_| self.is_micro_focus()) {
+        if let Some(why) = refused_by_micro_focus(&shape.element).filter(|_| is_micro_focus) {
             return unsettled(s, decide("UXJ016", self), why);
         }
         let count = match count {
@@ -357,7 +379,7 @@ impl<'a> Lowerer<'a> {
         // for both (GUID-CBAA6E54 of Visual COBOL 11.0). Enterprise COBOL writes a period in JSON
         // "regardless of" the clause (Language Reference of 6.4), and so does GnuCOBOL here.
         let settings = &self.program.settings;
-        let counts = match (is_xml, self.is_micro_focus()) {
+        let counts = match (is_xml, is_micro_focus) {
             (true, true) => settings.comma_in_xml,
             (false, true) => settings.comma_in_json,
             (is_xml, false) => is_xml,
@@ -365,7 +387,7 @@ impl<'a> Lowerer<'a> {
         let point = if counts && self.program.pictures.decimal_point_is_comma { ',' } else { '.' };
         let xml = match is_xml {
             true => {
-                if point == ',' && !is_gnucobol && !self.is_micro_focus() && has_decimals(&shape.element) {
+                if point == ',' && !is_gnucobol && !is_micro_focus && has_decimals(&shape.element) {
                     return unsettled(s, decide("UXJ010", self), "numbers with decimals in XML with DECIMAL-POINT IS COMMA, as it is not known how they are written");
                 }
                 Some(XmlForm { has_declaration, namespace: text(self, namespace, false)?, prefix: text(self, prefix, true)?, suppresses })
@@ -373,20 +395,25 @@ impl<'a> Lowerer<'a> {
             false => None,
         };
         let code = self.needed_register(if is_xml { "XML-CODE" } else { "JSON-CODE" }, s)?;
-        self.add(Operation::Markup(Box::new(Markup::Generate(Generate { xml, into: target, count, code, from: shape, point, micro_focus: self.is_micro_focus(), unsettled: run_time_points(self) }))), s);
+        self.add(Operation::Markup(Box::new(Markup::Generate(Generate { xml, into: target, count, code, from: shape, point, micro_focus: is_micro_focus, unsettled: run_time_points(self) }))), s);
         self.markup_phrases(s, context)
     }
 
     pub fn parse_json(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
+        let is_micro_focus = self.is_micro_focus();
         self.knows_markup(s, true)?;
-        let (mut text, mut into, mut encoding) = (None, None, None);
+        let (mut text, mut into, mut encoding, mut detail) = (None, None, None, None);
         let mut word = String::new();
         let mut rest = Vec::new();
         for p in parts(s) {
             match p {
+                Part::Word(w) if w == "DETAIL" && is_micro_focus => {
+                    let is_written = self.decide("UXJ030", "").is_ok();
+                    detail = Some(generic::Detail { line: position(s).line.max(0) as usize, is_written });
+                }
                 Part::Word(w) if w == "DETAIL" => return error(s, "not supported: WITH DETAIL, which issues messages of the runtime of IBM"),
                 // Micro Focus counts it (Appendix E of JSON PARSE).
-                Part::Word(w) if w == "SUPPRESS" && self.uses("JSON-STATUS") && !self.is_micro_focus() => {
+                Part::Word(w) if w == "SUPPRESS" && self.uses("JSON-STATUS") && !is_micro_focus => {
                     return unsettled(s, decide("UXJ011", self), "SUPPRESS and JSON-STATUS, as it is not known whether what is suppressed counts for that");
                 }
                 Part::Word(w) if !matches!(w.as_str(), "WITH" | "OF" | "ALSO") => word = w,
@@ -401,7 +428,7 @@ impl<'a> Lowerer<'a> {
             }
         }
         let (Some(text), Some(into)) = (text, into) else { return unsupported(s) };
-        if let Some(n) = encoding.as_ref().filter(|_| self.is_micro_focus()) {
+        if let Some(n) = encoding.as_ref().filter(|_| is_micro_focus) {
             return error(n, "JSON PARSE of Micro Focus has no ENCODING: its text is in UTF-8");
         }
         let text = self.document(&text)?;
@@ -414,11 +441,47 @@ impl<'a> Lowerer<'a> {
             return error(&into, "OMITTED is only for groups and tables here");
         }
         let (code, status) = (self.needed_register("JSON-CODE", s)?, self.needed_register("JSON-STATUS", s)?);
-        self.add(Operation::Markup(Box::new(Markup::ParseJson(ParseJson { text, into: shape, code, status, micro_focus: self.is_micro_focus(), unsettled: run_time_points(self) }))), s);
+        let indicating = self.indicating_by_policy(&shape.element, detail.is_some());
+        self.add(Operation::Markup(Box::new(Markup::ParseJson(ParseJson { text, into: shape, code, status, micro_focus: is_micro_focus, encoding: self.encoding_of_json(), detail, indicating, unsettled: run_time_points(self) }))), s);
         self.markup_phrases(s, context)
     }
 
+    /// The encoding in which JSON PARSE of Micro Focus puts characters other than ASCII into an alphanumeric item: that of
+    /// the source, if the policy accepts the point UXJ029. `None` refuses them.
+    /// With CHARSET"EBCDIC" no statement for JSON is executed (`ebcdic::refused`).
+    fn encoding_of_json(&self) -> Option<String> {
+        let accepted = self.is_micro_focus() && self.decide("UXJ029", "").is_ok();
+        accepted.then(|| self.source_encoding().unwrap_or_else(|| "UTF-8".into()))
+    }
+
+    /// What the policy says about JSON PARSE with INDICATING. The points are asked for, with their warnings, only where
+    /// there is an indicator.
+    fn indicating_by_policy(&self, element: &Element, has_detail: bool) -> generic::Indicating {
+        fn has(e: &Element, what: fn(&Element) -> bool) -> bool {
+            what(e) || e.items.iter().flatten().any(|i| has(i, what))
+        }
+        fn has_indicator(e: &Element) -> bool {
+            has(e, |e| !e.indicators.is_empty())
+        }
+        let accepts = |mf: &str, ibm: &str| self.decide(if self.is_micro_focus() { mf } else { ibm }, "").is_ok();
+        let has_table = has(element, |e| e.occurs.is_some() && has_indicator(e));
+        let readers = self.outwards().last().map_or(StatusReaders::None, |l| l.status_readers);
+        let at_null = match readers {
+            _ if !has_indicator(element) => AtNull::Unread,
+            StatusReaders::None if !has_detail => AtNull::Unread,
+            _ if accepts("UXJ032", "UXJ033") => AtNull::Counted,
+            StatusReaders::Outermost if !has_detail && self.program.parent.is_none() => AtNull::AtUse,
+            _ => AtNull::AtOnce,
+        };
+        generic::Indicating {
+            at_null,
+            fills_missing: has_table && accepts("UXJ034", "UXJ035"),
+            passes_names: has(element, |e| !e.indicator_names.is_empty()) && accepts("UXJ041", "UXJ042"),
+        }
+    }
+
     pub fn parse_xml(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
+        let is_micro_focus = self.is_micro_focus();
         self.knows_markup(s, true)?;
         if self.debugging.is_some() {
             return error(s, "not supported: XML PARSE in a program with USE FOR DEBUGGING");
@@ -445,7 +508,7 @@ impl<'a> Lowerer<'a> {
         }
         let from = self.document(&from)?;
         let is_unicode = self.is_unicode(encoding.as_ref(), &from)?;
-        if returns_national && self.is_micro_focus() {
+        if returns_national && is_micro_focus {
             return error(s, "not supported: RETURNING NATIONAL, as national items are refused for Micro Focus");
         }
         if from.kind.is_national() && returns_national {
@@ -466,7 +529,7 @@ impl<'a> Lowerer<'a> {
         let empty = others.map(|o| o.1);
         let (code, event, information) = (register("XML-CODE")?, register("XML-EVENT")?, register("XML-INFORMATION")?);
         let (ask, done) = (self.block(), self.block());
-        let parse = Rc::new(ParseXml { items: XmlItems { from, is_unicode, code, event, information, texts, empty, micro_focus: self.is_micro_focus(), unsettled: run_time_points(self) }, first: self.starts[first], last, ask, done });
+        let parse = Rc::new(ParseXml { items: XmlItems { from, is_unicode, code, event, information, texts, empty, micro_focus: is_micro_focus, unsettled: run_time_points(self) }, first: self.starts[first], last, ask, done });
         self.add(Operation::Markup(Box::new(Markup::StartXml(parse.clone()))), s);
         self.end(End::Jump(ask), s, ask);
         self.end(End::XmlEvent(parse), s, done);
@@ -562,6 +625,7 @@ impl<'a> Lowerer<'a> {
     // -- shapes --------------------------------------------------------------
 
     fn root<'l>(&'l self, node: &Rc<Tree>, verb: Verb) -> Result<Root<'l, 'a>> {
+        let is_micro_focus = self.is_micro_focus();
         let name = self.name(node)?;
         if name.modifier.is_some() {
             return error(node, "this cannot have a reference modification");
@@ -579,14 +643,25 @@ impl<'a> Lowerer<'a> {
             return error(node, format!("not supported: {} here, as cobc 3.2 does not take tables into account", upper(node)));
         }
         // An example of IBM for JSON PARSE has a number, and XML can have any item.
-        if !item.is_group() && verb == Verb::JsonGenerate && !self.rules.markup_is_gnucobol && !is_text_item(item) && !self.is_micro_focus() {
+        if !item.is_group() && verb == Verb::JsonGenerate && !self.rules.markup_is_gnucobol && !is_text_item(item) && !is_micro_focus {
             return error(node, format!("{} has to be alphanumeric, national or a group", upper(node)));
         }
-        let is_whole_table = item.occurs.is_some() && name.subscripts.len() + 1 == tables.len();
+        // [MF] "Only the last subscript can be omitted or replaced with ALL" (c5hUvFM3~REdTprn24lLIg, rO5PKRtYxXpyRfrc_2cbqw of
+        // Visual COBOL 11.0); as an extension, so not with DIALECT"ENTCOBOL" (ap9ZLBEBQgJvQ8RYDXbucA).
+        let is_extended = is_micro_focus && verb != Verb::XmlGenerate && self.program.settings.mf_dialect != "ENTCOBOL";
+        let mut subscripts = name.subscripts.clone();
+        let is_all = is_extended && subscripts.last().is_some_and(crate::operands::is_all);
+        if is_all {
+            subscripts.pop();
+            if item.occurs.is_none() || subscripts.len() + 1 != tables.len() {
+                return error(node, format!("{}, as the subscript ALL is for the occurrences of a table itself, after the subscripts of those around it", upper(node)));
+            }
+        }
+        let is_whole_table = item.occurs.is_some() && subscripts.len() + 1 == tables.len();
         if is_whole_table && verb == Verb::XmlGenerate {
             return error(node, format!("{} needs a subscript here", upper(node)));
         }
-        Ok(Root { owner, up, id, verb, is_whole_table })
+        Ok(Root { owner, up, id, verb, is_whole_table, is_all, subscripts })
     }
 
     /// An item which a phrase is for.
@@ -657,10 +732,6 @@ impl<'a> Lowerer<'a> {
                     let item = Some(self.item_below(root, n)?);
                     out.suppressions.push(Suppression { item, is_numeric: None, role: None, when: Vec::new(), node: n.clone() });
                 }
-                // Neither NULL nor INDICATING and IGNORING are in the syntax of Micro Focus.
-                "converting" | "indicating" | "ignoring" if self.is_micro_focus() && (word_in(n, "NULL") || n.name() != Some("converting")) => {
-                    return error(n, format!("{} is not in the statements for JSON of Micro Focus", upper(n)));
-                }
                 "converting" => self.converting(root, n, &mut out)?,
                 "indicating" => self.indicating(root, n, &mut out)?,
                 "ignoring" => {
@@ -680,10 +751,43 @@ impl<'a> Lowerer<'a> {
             out.names.reverse();
             out.roles.reverse();
         }
+        self.check_indicators(s, root, &out)?;
         if is_gnucobol && !out.roles.is_empty() && out.suppressions.iter().any(|s| s.role == Some(Role::Attribute)) {
             return error(s, "not supported: EVERY ATTRIBUTE and TYPE, which has no effect in cobc 3.2");
         }
         Ok(out)
+    }
+
+    /// What no page tells about INDICATING and the other phrases together.
+    fn check_indicators(&self, s: &Rc<Tree>, root: &Root, phrases: &Phrases) -> Result<()> {
+        let is_micro_focus = self.is_micro_focus();
+        let named = || if is_micro_focus { decide("UXJ039", self) } else { decide("UXJ040", self) };
+        let told = || if is_micro_focus { decide("UXJ036", self) } else { decide("UXJ037", self) };
+        for (at, (id, by, flag)) in phrases.indicators.iter().enumerate() {
+            let is_told = |i: &ItemId| i == by;
+            if phrases.names.iter().any(|n| is_told(&n.0)) || phrases.suppressions.iter().filter_map(|s| s.item.as_ref()).any(is_told) {
+                let code = if is_micro_focus { "UXJ039" } else { "UXJ040" };
+                self.decide(code, "").or_else(|_| {
+                    unsettled(s, named(), format!("NAME or SUPPRESS of {}, which tells whether {} is null", root.name(*by), root.name(*id)))
+                })?;
+            }
+            if root.verb != Verb::JsonParse {
+                continue;
+            }
+            if let Some(other) = phrases.indicators[..at].iter().find(|o| o.1 == *by && (o.0 != *id || o.2 != *flag)) {
+                return unsettled(s, told(), format!("{} as what tells whether {} is null, and also for {}", root.name(*by), root.name(*id), root.name(other.0)));
+            }
+            let suppressed = phrases.suppressions.iter().filter_map(|s| s.item).find(|&i| root.owner.is_below(*id, i));
+            if let Some(i) = suppressed {
+                return unsettled(s, told(), format!("SUPPRESS of {} and INDICATING of {}", root.name(i), root.name(*id)));
+            }
+        }
+        for (at, (id, value)) in phrases.nulls.iter().enumerate().filter(|_| root.verb == Verb::JsonParse) {
+            if phrases.nulls[..at].iter().any(|o| o.0 == *id && o.1 != *value) {
+                return unsettled(s, told(), format!("CONVERTING {} from NULL with two values", root.name(*id)));
+            }
+        }
+        Ok(())
     }
 
     fn item_below(&self, root: &Root, node: &Rc<Tree>) -> Result<ItemId> {
@@ -791,6 +895,11 @@ impl<'a> Lowerer<'a> {
             if condition.0 != root.owner.id {
                 return unsupported(node);
             }
+            // Subscripts are allowed, as a reference to the condition-names of an item in a table "also requires the same combination of
+            // subscripting" (IBM Enterprise COBOL 6.4 Language Reference, p. 71); the phrase is for each occurrence all the same.
+            if self.name(node)?.modifier.is_some() {
+                return error(node, format!("{} is a condition-name, which cannot have reference modification", upper(node)));
+            }
             let item = root.owner.program.conditions[condition.1].item;
             let mut all = Vec::new();
             for v in self.condition_values(condition)? {
@@ -827,12 +936,21 @@ impl<'a> Lowerer<'a> {
             let [value] = values else { return unsupported(n) };
             let value = self.figurative(value)?;
             if !root.owner.program.items[id].is_group() {
-                if !root.can_be(id, &value) {
-                    return error(n, format!("{} cannot be compared with this", root.name(id)));
+                // JSON GENERATE compares it, JSON PARSE moves it: by the rules of comparisons and of MOVE (c5hUvFM3~REdTprn24lLIg,
+                // rO5PKRtYxXpyRfrc_2cbqw of Visual COBOL 11.0; p. 378 and 390 of the Language Reference of 6.4).
+                let is_alphabetic = root.owner.program.items[id].picture.as_ref().is_some_and(|p| p.category == Category::Alphabetic);
+                match root.verb {
+                    Verb::JsonParse if is_alphabetic && value == Figurative::Zero => {
+                        return error(n, format!("{} is alphabetic, which cannot receive ZERO", root.name(id)));
+                    }
+                    Verb::JsonParse => crate::statements::check_move(&Operand::Figurative(value.clone()), &root.name(id), &root.owner.kind_of(id)?, n)?,
+                    _ if !root.can_be(id, &value) => return error(n, format!("{} cannot be compared with this", root.name(id))),
+                    _ => {}
                 }
-                crate::statements::check_move(&Operand::Figurative(value.clone()), &root.name(id), &root.owner.kind_of(id)?, n)?;
             }
-            out.nulls.push((id, value));
+            if !out.nulls.contains(&(id, value.clone())) {
+                out.nulls.push((id, value));
+            }
             return Ok(());
         }
         self.one_character(root, id, n)?;
@@ -850,26 +968,58 @@ impl<'a> Lowerer<'a> {
         let id = self.item_below(root, item)?;
         // `'Y' IN X`
         let (values, named) = match values.split_last() {
-            Some((last, values)) if word_in(n, "IN") => (values, Some(self.item_below(root, last)?)),
+            Some((last, values)) if word_in(n, "IN") => (values, Some(self.indicator_in(root, last)?)),
             _ => (values, None),
         };
         let (flag, of) = self.flag(root, n, values)?;
-        let Some(by) = named.or(of) else { return unsupported(n) };
-        let tables = |i| root.owner.tables(i).map(|t| t.len());
-        if !root.owner.is_below(by, root.id) || by == id || tables(by)? != tables(id)? {
-            return error(n, format!("not supported: {} as what tells whether {} is null", root.name(by), root.name(id)));
+        let Some(by) = named.or(of) else { return error(n, "literals here need IN with the item which has them") };
+        self.check_indicator(root, by, n)?;
+        let refused = |why: &str| error(n, format!("{} cannot tell whether {} is null: {why}", root.name(by), root.name(id)));
+        if by == id {
+            return refused("it is the same item");
+        }
+        // "Within the same dimension" (p. 387 of the Language Reference of 6.4; rO5PKRtYxXpyRfrc_2cbqw).
+        let (own, others) = (root.owner.tables(by)?, root.owner.tables(id)?);
+        if own.len() != others.len() || own.iter().zip(&others).any(|(a, b)| a.2 < b.2) {
+            return refused("it is not in as many tables, with as many occurrences");
         }
         self.one_character(root, by, n)?;
-        out.indicators.push((id, by, flag));
+        if !out.indicators.contains(&(id, by, flag.clone())) {
+            out.indicators.push((id, by, flag));
+        }
         Ok(())
+    }
+
+    /// The item which tells whether another one is null, by its name.
+    fn indicator_in(&self, root: &Root, node: &Rc<Tree>) -> Result<ItemId> {
+        let name = self.name(node)?;
+        match self.resolved(&name.node)? {
+            Some(Target { program, definition: Definition::Item(id) }) if program == root.owner.id && name.subscripts.is_empty() && name.modifier.is_none() => Ok(id),
+            _ => error(node, format!("{} cannot tell whether an item of {} is null", upper(node), root.name(root.id))),
+        }
+    }
+
+    /// For JSON GENERATE it has to be below the group, also with REDEFINES. JSON PARSE has this rule only for the item which
+    /// it tells about (rO5PKRtYxXpyRfrc_2cbqw of Visual COBOL 11.0; p. 386 and 387 of the Language Reference of 6.4).
+    fn check_indicator(&self, root: &Root, by: ItemId, node: &Tree) -> Result<()> {
+        if root.owner.program.items[by].renames.is_some() {
+            return error(node, format!("{} has the clause RENAMES", root.name(by)));
+        }
+        match root.verb == Verb::JsonParse || by != root.id && root.owner.is_below(by, root.id) {
+            true => Ok(()),
+            false => error(node, format!("{} is not an item of {}", root.name(by), root.name(root.id))),
+        }
     }
 
     fn shape(&self, root: &Root, node: &Rc<Tree>, phrases: Phrases) -> Result<Shape> {
         let name = self.name(node)?;
-        let subscripts = self.subscripts(&name.subscripts)?;
+        let subscripts = self.subscripts(&root.subscripts)?;
+        if root.is_all && !phrases.omitted {
+            return unsettled(node, decide("UXJ038", self), format!("{} without NAME OF {} IS OMITTED", upper(node), root.name(root.id)));
+        }
         let place = match root.is_whole_table {
             true => root.owner.whole_table(root.id, &name.node, subscripts.clone())?.0,
-            false => root.owner.place_of(Some(Definition::Item(root.id)), &name.node, subscripts.clone())?,
+            false => root.owner.place_by_items(root.id, &name.node, subscripts.clone())?,
         };
         let place = self.seen(place, root.up);
         let mut names = Vec::new();
@@ -921,12 +1071,18 @@ impl<'a> Lowerer<'a> {
             return error(node, format!("not supported: {}, as cobc 3.2 does not take tables into account", root.name(id)));
         }
         names.extend(item.name.clone());
+        let mut indicator_names = Vec::new();
         let items = match item.is_group() {
             false => None,
             true => {
                 let mut items = Vec::new();
                 for &c in &item.children {
                     let is_indicator = phrases.indicators.iter().any(|i| i.1 == c);
+                    if is_indicator && !root.is_ignored(c) {
+                        // As the names of the items in the text: without the # of Micro Focus.
+                        let name = owner.program.items[c].name.clone();
+                        indicator_names.extend(name.map(|n| n.strip_prefix('#').filter(|_| is_micro_focus).map(str::to_string).unwrap_or(n)));
+                    }
                     if root.is_ignored(c) || is_indicator {
                         continue;
                     }
@@ -1005,24 +1161,35 @@ impl<'a> Lowerer<'a> {
                         return error(node, format!("{} cannot be in what JSON PARSE changes", p.name));
                     }
                 }
-                Some(Table { count, max: layout.occurrences, stride: layout.size as usize })
+                if let (Expression::Item(p), true) = (&count, is_micro_focus) {
+                    // [MF] "Data-name-1 … must not follow an item that contains an OCCURS DEPENDING ON clause" (HRLHLHPDF40F
+                    // of Enterprise Developer 2.1, general rule 3). Only in the group of the statement: elsewhere no statement
+                    // checks it.
+                    if p.item.is_some_and(|i| std::ptr::eq(self.owner(p), owner) && owner.is_below(i, root.id) && owner.follows_variable_table(i)) {
+                        return error(node, format!("{} cannot have a number of occurrences, as it is after an OCCURS DEPENDING ON itself", p.name));
+                    }
+                }
+                // [MF] "The value of the data item referenced by data-name-1 must fall within the range of integer-1 through
+                // integer-2" (HRLHLHPDF40F of Enterprise Developer 2.1, general rule 4b). The tutorial on JSON GENERATE has
+                // 0 for `1 to 5` and shows [] (abk1742952287635, cpb1742952288102 of Enterprise Developer 12.0).
+                let min = match o.min.filter(|_| o.variable && is_micro_focus) {
+                    Some(least) if least > 1 => least,
+                    _ => 0,
+                };
+                Some(Table { count, min, max: layout.occurrences, stride: layout.size as usize })
             }
             _ => None,
         };
         let is_numeric = matches!(&*place.kind, Kind::Number(_) | Kind::Floating(_));
         let (is_suppressed, unless) = self.suppressed(root, id, phrases, (items.is_some(), is_numeric, role))?;
-        let indicator = match phrases.indicators.iter().find(|i| i.0 == id) {
-            None => None,
-            Some((_, by, flag)) => Some(Indicator { place: self.place_of_element(root, *by, subscripts)?, flag: flag.clone() }),
-        };
+        let of_item = phrases.indicators.iter().filter(|i| i.0 == id);
+        let indicators = of_item.map(|(_, by, flag)| Ok(Indicator { place: self.place_of_element(root, *by, subscripts)?, flag: flag.clone() })).collect::<Result<Vec<_>>>()?;
         let boolean = phrases.booleans.iter().find(|b| b.0 == id).map(|b| b.1.clone());
-        let null = phrases.nulls.iter().find(|b| b.0 == id).map(|b| b.1.clone());
+        let nulls: Vec<Figurative> = phrases.nulls.iter().filter(|b| b.0 == id).map(|b| b.1.clone()).collect();
         let is_named = phrases.ignored_nulls.contains(&id);
-        if is_named && (null.is_some() || indicator.is_some()) {
-            return error(node, format!("{} cannot have IGNORING and another phrase for null", root.name(id)));
-        }
-        if null.is_some() && indicator.is_some() {
-            return error(node, format!("not supported: {} with both CONVERTING and INDICATING for null", root.name(id)));
+        // [MF] Not with CONVERTING at all (rO5PKRtYxXpyRfrc_2cbqw); of IBM only its form for null (p. 386).
+        if is_named && (!nulls.is_empty() || !indicators.is_empty() || is_micro_focus && boolean.is_some()) {
+            return error(node, format!("{} cannot have IGNORING and another phrase for its value", root.name(id)));
         }
         Ok(Some(Element {
             name,
@@ -1035,8 +1202,9 @@ impl<'a> Lowerer<'a> {
             is_suppressed,
             unless,
             boolean,
-            null,
-            indicator,
+            nulls,
+            indicators,
+            indicator_names,
             ignores_null: phrases.ignores_all || is_named,
         }))
     }
@@ -1044,6 +1212,7 @@ impl<'a> Lowerer<'a> {
     /// Whether SUPPRESS is for an item, and for which values. `about`: whether it is a
     /// group, a number, and what it is in XML.
     fn suppressed(&self, root: &Root, id: ItemId, phrases: &Phrases, about: (bool, bool, Role)) -> Result<(bool, Vec<Figurative>)> {
+        let is_micro_focus = self.is_micro_focus();
         let (is_group, is_numeric, role) = about;
         let is_gnucobol = self.rules.markup_is_gnucobol;
         let fits = |s: &&Suppression| s.is_numeric.is_none_or(|n| n == is_numeric) && s.role.is_none_or(|r| r == role);
@@ -1057,11 +1226,11 @@ impl<'a> Lowerer<'a> {
         }
         let is_index = root.owner.program.items[id].usage == Usage::Index;
         if let Some(s) = all.iter().find(|s| s.item.is_none() && s.is_numeric.is_some() && is_index) {
-            let point = if self.is_micro_focus() { decide("UXJ019", self) } else { decide("UXJ014", self) };
+            let point = if is_micro_focus { decide("UXJ019", self) } else { decide("UXJ014", self) };
             return unsettled(&s.node, point, format!("this for {}, as it is not known whether an index counts as numeric", root.name(id)));
         }
         if root.verb == Verb::JsonGenerate && !explicit.is_empty() && all.len() > 1 && all.iter().any(|s| !s.when.is_empty()) {
-            let point = if self.is_micro_focus() { decide("UXJ020", self) } else { decide("UXJ015", self) };
+            let point = if is_micro_focus { decide("UXJ020", self) } else { decide("UXJ015", self) };
             return unsettled(&explicit[0].node, point, format!("{} in SUPPRESS more than once, as it is not known which one counts", root.name(id)));
         }
         if let Some(last) = explicit.last() {
@@ -1077,7 +1246,7 @@ impl<'a> Lowerer<'a> {
         // The machine has its own values for these.
         subscripts.resize(root.owner.tables(id)?.len(), Expression::Number(Decimal::new(1, 0)));
         let name = item.name_node.as_ref().unwrap_or(&item.node);
-        Ok(self.seen(root.owner.place_of(Some(Definition::Item(id)), name, subscripts)?, root.up))
+        Ok(self.seen(root.owner.place_by_items(id, name, subscripts)?, root.up))
     }
 
     fn check_for_markup(&self, root: &Root, id: ItemId) -> Result<()> {
@@ -1122,9 +1291,9 @@ impl Root<'_, '_> {
 // -- behaviour no manual settles ---------------------------------------------
 
 /// The decision at the point `code` of the area `UXJ` (docs/unspecified-behaviour.md), under the policy
-/// of the program, as the text of a refusal. No point of XML and JSON has a value which the statements
-/// could take, so every level refuses it; a value which a policy could choose is refused with its code
-/// ("The interpreter, Java and compiled programs" there).
+/// of the program, as the text of a refusal. Those with a value which the statements can take are asked for elsewhere too
+/// (`Lowerer::encoding_of_json`, `Lowerer::parse_json`, `Lowerer::indicating_by_policy`, `Lowerer::check_indicators`), and every
+/// level refuses the others; a value which a policy could choose is refused with its code ("The interpreter, Java and compiled programs" there).
 fn decide(code: &str, l: &Lowerer) -> (String, String) {
     use cobaltite_rules::unspecified::{registry, Decision};
     let text = match registry().decide(code, &l.program.settings.rules.unspecified) {
@@ -1156,6 +1325,15 @@ fn run_time_points(l: &Lowerer) -> generic::Unsettled {
         decide("UXJ025", l),
         decide("UXJ027", l),
         decide("UXJ028", l),
+        decide("UXJ029", l),
+        decide("UXJ030", l),
+        decide("UXJ031", l),
+        decide("UXJ032", l),
+        decide("UXJ033", l),
+        decide("UXJ034", l),
+        decide("UXJ035", l),
+        decide("UXJ041", l),
+        decide("UXJ042", l),
     ])
 }
 

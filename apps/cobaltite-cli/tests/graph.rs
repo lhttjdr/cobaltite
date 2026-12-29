@@ -1355,6 +1355,29 @@ fn outside(root: &Path, name: &str) -> PathBuf {
     root.parent().unwrap().join(format!("{}-{name}", root.file_name().unwrap().to_string_lossy()))
 }
 
+/// The group of `JSON GENERATE` and `XML GENERATE` is read, and that of `JSON PARSE` is written, also with items after a table
+/// with `OCCURS DEPENDING ON` (c5hUvFM3~REdTprn24lLIg and rO5PKRtYxXpyRfrc_2cbqw of Visual COBOL 11.0).
+#[test]
+fn json_after_a_variable_table_c5huvfm3_redtprn24lllig() {
+    let root = std::env::temp_dir().join(format!("cobaltite-graph-json-after-odo-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"t\"\nsources = [\"src\"]\n\n[source]\ndialect = \"mf\"\n").unwrap();
+    std::fs::write(root.join("src/j.cbl"), include_str!("compile/json-after-odo-mf.cbl")).unwrap();
+    let out = outside(&root, "out");
+    analyze(&root, &out);
+    let graph = json_lines(&out.join("graph.ndjson"));
+    let uses: Vec<(&str, &str)> = graph
+        .iter()
+        .filter(|v| v["label"] == "USES" && v["end"]["id"] == "data:JSONODO/G")
+        .map(|v| (v["start"]["id"].as_str().unwrap(), v["properties"]["access"].as_str().unwrap()))
+        .collect();
+    let of = |access: &str| uses.iter().filter(|u| u.1 == access).count();
+    assert_eq!((of("write"), of("read"), uses.len()), (1, 4, 5), "{uses:?}");
+    std::fs::remove_dir_all(&root).unwrap();
+    std::fs::remove_dir_all(&out).unwrap();
+}
+
 /// A changed source: only that unit is changed; its links are written again (the unit's vertices
 /// were deleted), its key differs, the other keys stay; manifest, changes, apply.sql.
 #[test]

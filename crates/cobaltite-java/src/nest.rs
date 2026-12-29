@@ -472,7 +472,7 @@ fn operation(o: &mut Operation, f: Change) {
 fn element(e: &mut ir::Element, f: Change) {
     place(&mut e.place, f);
     e.occurs.iter_mut().for_each(|t| expression(&mut t.count, f));
-    e.indicator.iter_mut().for_each(|i| place(&mut i.place, f));
+    e.indicators.iter_mut().for_each(|i| place(&mut i.place, f));
     e.items.iter_mut().flatten().for_each(|i| element(i, f));
 }
 
