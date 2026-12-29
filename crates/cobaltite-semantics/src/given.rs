@@ -10,7 +10,7 @@ use cobaltite_rules::libraries::{self, AddressUse, Library};
 use crate::calls::{named, resolved, text_in, Argument, Call, Passing};
 use crate::syntax::{first_below, is_unit, name_of, text_of};
 use crate::types::{characters_in, integer};
-use crate::uses::{invoke_phrase, is_function, is_sent_to, keywords_before, measures, member_after, name_of_function, VALUES};
+use crate::uses::{invoke_phrase, is_function, keywords_before, measures, member_after, name_of_function, VALUES};
 use crate::{first_there, Access, Definition, ItemId, Model, Outcome, Program, ProgramId, Section, Target};
 
 /// An item whose storage a statement of a program gives away.
@@ -157,7 +157,7 @@ pub(crate) fn find(model: &Model) -> Vec<(Vec<Given>, bool)> {
             if p.items[u.item].section == Section::Linkage && !out[u.program].1 {
                 out[u.program].1 = model.programs[u.program].goes_beyond_linkage(p, u);
             }
-            if u.in_out && u.step.is_some() && !is_refused_object(p, u) || takes_address_for_cics(u) {
+            if u.in_out && u.step.is_some() || takes_address_for_cics(u) {
                 methods[u.program].push((owner, u.item, u.node.clone()));
             }
         }
@@ -294,21 +294,6 @@ fn method(place: &Rc<Tree>) -> Option<Option<String>> {
         }
     }
     None
-}
-
-/// Whether a use is that of `INVOKE O AS C` with an object reference, which the run refuses.
-fn is_refused_object(p: &Program, u: &crate::Use) -> bool {
-    let is_sent = || {
-        let mut at = u.node.clone();
-        while let Some(up) = at.parent() {
-            if up.is_node_named("invokeStatement") {
-                return is_sent_to(&up, &at);
-            }
-            at = up;
-        }
-        false
-    };
-    p.items[u.item].usage == crate::storage::Usage::ObjectReference && is_sent()
 }
 
 /// Whether a use is `ADDRESS OF` an item in a command of CICS which only takes the address, as `ADDRESS SET(P) USING(ADDRESS OF A)`.

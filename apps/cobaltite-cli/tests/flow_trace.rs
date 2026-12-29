@@ -18,6 +18,8 @@ use serde_json::{json, Value};
 
 const PROGRAMS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/compile");
 const SMALL: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/flow/programs");
+/// Programs which are there for one test of this file, with the record as it is and changed: not among all programs.
+const CONTROLS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/flow/controls");
 
 /// Those which `run` refuses before a statement read or wrote anything, so that there is nothing to compare.
 const REFUSED: &[&str] = &[
@@ -148,6 +150,9 @@ fn the_graph_has_what_the_runs_show() {
     }
     wrong.extend(flow::differences(&found));
     wrong.extend(flow::unlisted_differences(&unlisted, selection::Selection::given().is_whole()));
+    if selection::Selection::given().is_whole() {
+        wrong.extend(flow::unneeded(&total));
+    }
     println!("{} programs: {total:#?}", found.len());
     assert!(wrong.is_empty(), "{} differences between the runs and the graph:\n{}", wrong.len(), wrong.join("\n"));
     // They are some MB, and of use only when something is wrong.
@@ -157,9 +162,9 @@ fn the_graph_has_what_the_runs_show() {
 /// A line of `known.tsv` whose program no longer shows the defect is to go.
 #[test]
 fn a_known_defect_which_is_gone_is_found() {
-    let wrong = flow::differences(&[("index-names".to_string(), Vec::new())].into());
+    let wrong = flow::differences(&[("debugging".to_string(), Vec::new())].into());
     assert_eq!(wrong.len(), 2, "{wrong:?}");
-    assert!(wrong.iter().all(|w| w.starts_with("no longer so") && w.contains("\tindex-names")), "{wrong:?}");
+    assert!(wrong.iter().all(|w| w.starts_with("no longer so") && w.contains("tsv: debugging\t") && w.ends_with("\tdebugging")), "{wrong:?}");
 }
 
 /// The folder for a test, and the record of a small program in it.
@@ -272,7 +277,7 @@ fn a_lost_read_of_a_count_is_found() {
     fs::remove_dir_all(&work).unwrap();
 }
 
-/// The lines for GLOBAL items do not cover an argument which the CALL passes.
+/// The rule for what a called program does by itself does not cover an argument which the CALL passes.
 #[test]
 fn a_lost_argument_is_found() {
     let (work, file) = small("argument", "argument");
@@ -391,4 +396,586 @@ fn a_run_does_not_record_flow_and_coverage() {
         assert!(!file.exists() && !counts.exists());
     }
     fs::remove_dir_all(&work).unwrap();
+}
+
+// -- what is right although the edge is missing ------------------------------
+
+/// The record of a program, whose lines a test takes out or changes.
+struct Record {
+    work: PathBuf,
+    file: PathBuf,
+    program: String,
+    all: String,
+}
+
+impl Record {
+    fn of(test: &str, programs: &str, program: &str) -> Record {
+        let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("flow-{test}-{}", std::process::id()));
+        fs::create_dir_all(&work).unwrap();
+        let file = recorded(programs, program, &work, "COBALTITE_FLOW_TRACE").0;
+        let all = fs::read_to_string(&file).unwrap();
+        Record { work, file, program: program.into(), all }
+    }
+
+    fn lines(&self) -> Vec<Value> {
+        self.all.lines().map(|l| serde_json::from_str(l).unwrap()).collect()
+    }
+
+    /// The last line, about the run.
+    fn run(&self) -> Value {
+        self.lines().pop().unwrap()
+    }
+
+    fn statement(&self, line: u64) -> Value {
+        let is_it = |l: &Value| l["labels"][0] == "Statement" && l["properties"]["line"] == line;
+        self.lines().into_iter().find(is_it).unwrap_or_else(|| panic!("no statement on line {line}"))["id"].clone()
+    }
+
+    /// The site of a line of the run.
+    fn site(&self, line: u64) -> usize {
+        self.run()["sites"].as_array().unwrap().iter().position(|s| s["line"] == line).unwrap_or_else(|| panic!("nothing on line {line}"))
+    }
+
+    /// What is wrong, by edge, what the graph has, verb, writer, kind and place, with each line as `change` leaves it, or without it.
+    fn wrong(&self, change: impl Fn(&mut Value) -> bool) -> Vec<String> {
+        changed(&self.file, &self.all, change);
+        let start = format!("not in the graph: {}: ", self.program);
+        wrong_in(&self.program, &self.file).into_iter().map(|w| w.strip_prefix(&start).unwrap().replace('\t', " ")).collect()
+    }
+
+    /// The same without these `USES`: the line of the statement and the end of the id of the item.
+    fn without_uses(&self, line: u64, item: &str) -> Vec<String> {
+        let of = self.statement(line);
+        let is_it = |l: &Value| l["label"] == "USES" && l["start"]["id"] == of && l["end"]["id"].as_str().unwrap().ends_with(item);
+        assert!(self.lines().iter().any(is_it), "the graph has {item} on line {line}");
+        self.wrong(|l| !is_it(l))
+    }
+
+    /// The same without the `REACHES` of an item from one line to another.
+    fn without_edge(&self, item: &str, from: u64, to: u64) -> Vec<String> {
+        let (from, to) = (self.statement(from), self.statement(to));
+        let lines = self.lines();
+        let writers = |definitions: &Value| lines.iter().any(|l| l["label"] == "DEFINES_INTO" && l["end"]["id"] == *definitions && l["start"]["id"] == from);
+        let is_of = |definitions: &Value| lines.iter().any(|l| l["labels"][0] == "Definitions" && l["id"] == *definitions && l["properties"]["item"].as_str().unwrap().ends_with(item));
+        let is_it = |l: &Value| l["label"] == "REACHES" && l["end"]["id"] == to && is_of(&l["start"]["id"]) && writers(&l["start"]["id"]);
+        assert!(lines.iter().any(is_it), "the graph has {item} from {from} to {to}");
+        self.wrong(|l| !is_it(l))
+    }
+
+    fn right(&self) -> std::collections::BTreeMap<&'static str, usize> {
+        fs::write(&self.file, &self.all).unwrap();
+        flow::compare(&self.file).unwrap().1.right
+    }
+
+    fn done(self) {
+        fs::remove_dir_all(&self.work).unwrap();
+    }
+}
+
+/// `change` for the line of the run only.
+fn in_run(change: impl Fn(&mut Value)) -> impl Fn(&mut Value) -> bool {
+    move |l| {
+        if l["type"] == "run" {
+            change(l);
+        }
+        true
+    }
+}
+
+const NOTHING: [&str; 0] = [];
+
+/// FLT-044. An index-name is compared like an item (HRLHLHPDF40F).
+#[test]
+fn index_names_are_compared() {
+    let r = Record::of("index", SMALL, "index-names");
+    assert_eq!(r.wrong(|_| true), NOTHING);
+    let lost = r.wrong(|l| l["label"] != "USES" || !l["end"]["id"].as_str().unwrap().ends_with("/IX"));
+    // What the PERFORM reads it wrote itself.
+    let expected = ["read - DISPLAY - index IX at 10:12", "read - SEARCH - index IX at 11:12", "write - PERFORM - index IX at 12:12", "write - SEARCH - index IX at 11:12", "write - SET - index IX at 9:12"];
+    assert_eq!(lost, expected);
+    let pairs = r.wrong(|l| l["label"] != "REACHES");
+    for pair in ["DISPLAY SET index IX from 9:12 to 10:12", "SEARCH SET index IX from 9:12 to 11:12"] {
+        assert!(pairs.iter().any(|w| w.starts_with("reaches") && w.ends_with(pair)), "{pair}: {pairs:?}");
+    }
+    assert!(r.right()["index-name"] > 0);
+    r.done();
+}
+
+/// FLT-023. What one call leaves in a parameter for the next is a flow from CALL to CALL of the program which called.
+#[test]
+fn a_flow_to_the_next_call_is_that_of_the_calls() {
+    let r = Record::of("later", PROGRAMS, "calls");
+    assert_eq!(r.wrong(|_| true), NOTHING);
+    assert!(r.right()["later-call"] > 0);
+    let lost = r.without_edge("/A", 11, 13);
+    assert!(lost.len() == 1 && lost[0].starts_with("reaches") && lost[0].ends_with("CALL CALL working-storage A from 11:12 to 13:12"), "{lost:?}");
+    // Without the pair of the two CALLs in the record nothing says that it is compared there.
+    let (first, second) = (r.site(11), r.site(13));
+    let lost = r.wrong(in_run(|l| l["reaches"].as_array_mut().unwrap().retain(|p| p["writer"] != first || p["reader"] != second)));
+    assert!(!lost.is_empty() && lost.iter().all(|w| w.starts_with("reaches later-call") && w.contains(" linkage X ")), "{lost:?}");
+    r.done();
+}
+
+/// FLT-024. What only the called program names by its GLOBAL name is asked for at its statement (HRLHLHPDF40A).
+#[test]
+fn a_global_item_is_asked_for_below_the_call() {
+    let r = Record::of("global", SMALL, "global-inside");
+    assert_eq!(r.wrong(|_| true), NOTHING);
+    let right = r.right();
+    assert!(right["inside"] > 0 && right["inside, pairs"] > 0, "{right:?}");
+    // At the statement and at the CALL, none for the IF of the same program. The CALL has the read of the IF by that statement, so
+    // it is the DISPLAY, the uppermost one of its own way, which counts.
+    assert_eq!(r.without_uses(21, "/G"), ["read - CALL - global:working-storage G at 10:12", "read - DISPLAY - working-storage G at 21:12"]);
+    // The one edge between the two programs, though the IF has one too.
+    let lost = r.without_edge("/G", 15, 21);
+    assert_eq!(lost.len(), 1, "{lost:?}");
+    assert!(lost[0].starts_with("reaches") && lost[0].ends_with("CALL CALL working-storage G from 9:12 to 10:12"), "{lost:?}");
+    r.done();
+}
+
+/// FLT-025. An EXTERNAL item which the called program describes itself is told at the item; one which is passed is asked for at the CALL.
+#[test]
+fn an_external_item_is_excused_only_where_it_is_not_passed() {
+    let r = Record::of("external", PROGRAMS, "invoke-returning-asked-mf");
+    assert_eq!(r.wrong(|_| true), NOTHING);
+    assert!(r.right()["external"] > 0);
+    let lost = r.wrong(|l| {
+        if l["labels"][0] == "DataItem" {
+            l["properties"]["unknown"] = json!([]);
+        }
+        true
+    });
+    assert!(lost.iter().any(|w| w.starts_with("write read INVOKE - below:working-storage I at ")), "{lost:?}");
+    r.done();
+    let r = Record::of("external-passed", SMALL, "external-passed");
+    assert_eq!(r.wrong(|_| true), NOTHING);
+    for (line, name) in [(10, "SPAR"), (11, "SOWN")] {
+        let lost = r.without_uses(line, "/X");
+        assert_eq!(lost, [format!("read - CALL - below:working-storage X at {line}:12"), format!("write - CALL - below:working-storage X at {line}:12")], "{name}");
+    }
+    r.done();
+}
+
+/// FLT-026. EXEC CICS XCTL passes a copy, and the program does not go on (SC34-7401-00, p. 308): not LINK, not an item of LINKAGE.
+#[test]
+fn the_commarea_of_xctl_is_a_copy() {
+    let r = Record::of("xctl", PROGRAMS, "cics-link-described-ebcdic-mf");
+    assert_eq!(r.wrong(|_| true), NOTHING);
+    assert_eq!(r.right()["xctl"], 1);
+    let write = "write read EXEC CICS - working-storage CA at 21:12";
+    let xctl = r.statement(21);
+    let as_link = |l: &mut Value| {
+        if l["id"] == xctl {
+            l["properties"]["text"] = json!("EXEC CICS LINK PROGRAM('OTHER') COMMAREA(CA) END-EXEC");
+        }
+        true
+    };
+    assert_eq!(r.wrong(as_link), [write]);
+    assert_eq!(r.without_uses(21, "/CA"), ["write - EXEC CICS - working-storage CA at 21:12"]);
+    let in_linkage = |l: &mut Value| {
+        if l["labels"][0] == "DataItem" {
+            l["properties"]["section"] = json!("linkage");
+        }
+        true
+    };
+    assert_eq!(r.wrong(in_linkage), [write.replace("working-storage", "linkage")]);
+    r.done();
+}
+
+/// FLT-027. An address is no item of the graph: the lines `address-of` of `known.tsv` cover it, and no rule does.
+#[test]
+fn an_address_is_covered_by_no_rule() {
+    let r = Record::of("address", SMALL, "address-beside");
+    assert_eq!(r.wrong(|_| true), NOTHING);
+    let (found, counts) = flow::compare(&r.file).unwrap();
+    assert!(found.iter().any(|f| f.kind.ends_with("address") && f.verb == "CALL"), "{found:?}");
+    assert!(counts.right.is_empty(), "{:?}", counts.right);
+    // The item beside it is asked for.
+    let lost = r.without_uses(17, "/LX");
+    assert!(lost.iter().any(|w| w.starts_with("write - CALL - below:linkage LX")), "{lost:?}");
+    r.done();
+}
+
+/// FLT-028. Two sources in different folders have one name: a statement is found by its program too.
+#[test]
+fn two_sources_of_one_name_are_told_apart() {
+    let r = Record::of("one-name", SMALL, "address-passed");
+    let mut places: Vec<String> = Vec::new();
+    for l in r.lines().iter().filter(|l| l["labels"][0] == "Statement") {
+        places.push(format!("{}:{}", l["properties"]["line"], l["properties"]["column"]));
+    }
+    let all = places.len();
+    places.sort();
+    places.dedup();
+    assert!(places.len() < all, "no two statements have one place, so this tests nothing");
+    let found = flow::compare(&r.file).unwrap().0;
+    assert!(found.iter().all(|f| f.kind.ends_with("address") && f.verb == "CALL"), "{found:?}");
+    r.done();
+}
+
+/// FLT-029. What a run reads at the entry of a group is asked for at GENERATE and TERMINATE (HRLHLHRWRI10, HRLHLHRWRI11).
+#[test]
+fn an_entry_of_a_report_is_asked_for_at_its_statement() {
+    let r = Record::of("report", PROGRAMS, "report-mf");
+    assert_eq!(r.wrong(|_| true), NOTHING);
+    let right = r.right();
+    assert!(right["report"] > 0 && right["control"] > 0, "{right:?}");
+    let reads = |lost: Vec<String>, name: &str| {
+        assert!(!lost.is_empty() && lost.iter().all(|w| w.starts_with(&format!("read no-statement - - working-storage {name} at "))), "{lost:?}");
+        lost.len()
+    };
+    // The entry with SOURCE and that with SUM; the control at the first entry and at that with SOURCE.
+    assert_eq!(reads(r.without_uses(44, "/AMOUNT"), "AMOUNT"), 2);
+    assert_eq!(reads(r.without_uses(44, "/REGION"), "REGION"), 2);
+    let lost = r.without_edge("/AMOUNT", 43, 44);
+    assert!(!lost.is_empty() && lost.iter().all(|w| w.starts_with("reaches ") && w.contains(" GENERATE COMPUTE working-storage AMOUNT from 43:")), "{lost:?}");
+    r.done();
+}
+
+/// FLT-030. Only the controls of the report itself, at its first entry, and at TERMINATE at those of its footings (HRLHLHRWRI11).
+#[test]
+fn only_a_control_is_put_back_at_the_first_entry() {
+    let r = Record::of("control", PROGRAMS, "report-mf");
+    let run = r.run();
+    let report = run["programs"][0]["reports"][0].clone();
+    let of_place = |place: &Value| run["sites"].as_array().unwrap().iter().position(|s| s == place).unwrap();
+    let first = of_place(&report["first"]);
+    let region = |u: &Value| u["of"]["name"] == "REGION";
+    let is_write = |u: &Value| u["site"] == first && u["writes"] == true && region(u);
+    assert!(run["uses"].as_array().unwrap().iter().any(is_write));
+    let change = |what: &dyn Fn(&mut Value)| r.wrong(in_run(|l| l["uses"].as_array_mut().unwrap().iter_mut().filter(|u| is_write(u)).for_each(what)));
+    let amount = run["uses"].as_array().unwrap().iter().find(|u| u["of"]["name"] == "AMOUNT").unwrap()["of"].clone();
+    let line = run["sites"][first]["line"].as_u64().unwrap();
+    let is_found = |lost: Vec<String>, what: &str| assert!(!lost.is_empty() && lost.iter().all(|w| w.starts_with(what)), "{what}: {lost:?}");
+    is_found(change(&|u| u["of"] = amount.clone()), &format!("write no-statement - - working-storage AMOUNT at {line}:"));
+    // At the entry of the DETAIL.
+    let detail = r.site(32);
+    is_found(change(&|u| u["site"] = json!(detail)), "write no-statement - - working-storage REGION at 32:");
+    // The control of another report.
+    let other = in_run(|l| {
+        let own = l["programs"][0]["reports"][0].clone();
+        l["programs"][0]["reports"] = json!([{ "controls": [], "first": own["first"], "footings": own["footings"] }, { "controls": own["controls"], "first": run["sites"][detail], "footings": [] }]);
+    });
+    let lost = r.wrong(other);
+    assert!(lost.iter().any(|w| w.starts_with(&format!("write no-statement - - working-storage REGION at {line}:"))), "{lost:?}");
+    // TERMINATE reads the control for the footings and at the first entry, not at another entry of the page heading.
+    let terminate = r.site(46);
+    let is_last = |u: &Value| u["site"] == first && u["writes"] == false && region(u) && u["by"] == terminate;
+    assert!(run["uses"].as_array().unwrap().iter().any(is_last));
+    let heading = r.site(26);
+    let lost = r.wrong(in_run(|l| l["uses"].as_array_mut().unwrap().iter_mut().filter(|u| is_last(u)).for_each(|u| u["site"] = json!(heading))));
+    is_found(lost, "read no-statement - - working-storage REGION at 26:");
+    r.done();
+}
+
+/// FLT-031 and 039. In place of the area of a CD each of its fields is asked for which has a name, or which a record behind the CD
+/// describes again (The Communication Module, as DFL-667 to 672).
+#[test]
+fn each_field_of_a_cd_is_asked_for() {
+    let r = Record::of("cd", PROGRAMS, "mcs");
+    assert_eq!(r.wrong(|_| true), NOTHING);
+    assert!(r.right()["fields"] > 0);
+    // Without a name in the CD: the sub-queues, the source.
+    assert_eq!(r.without_uses(13, "IN-QUEUE"), ["read - ACCEPT - communication QUEUE of INQ at 13:12"]);
+    assert_eq!(r.without_uses(15, "IN-STATUS"), ["write - RECEIVE - communication STATUS of INQ at 15:12"]);
+    r.done();
+    // One of each kind of CD: I for INPUT, O for OUTPUT, B for I-O with a record behind it.
+    let r = Record::of("cd-kinds", CONTROLS, "cd-kinds");
+    assert_eq!(r.wrong(|_| true), NOTHING);
+    let run = r.run();
+    let line = |verb: &str| r.lines().iter().find(|l| l["labels"][0] == "Statement" && l["properties"]["verb"] == verb).unwrap()["properties"]["line"].as_u64().unwrap();
+    for (verb, item, lost) in [("RECEIVE", "ILEN", "write - RECEIVE - communication LENGTH of I"), ("SEND", "ODEST", "read - SEND - communication DESTINATION of O"), ("SEND", "OERR", "write - SEND - communication ERROR of O")] {
+        assert_eq!(r.without_uses(line(verb), item), [format!("{lost} at {}:12", line(verb))]);
+    }
+    // ENABLE reads the queue which MOVE gave it, and not the source.
+    let (queue, enable) = (line("MOVE"), line("ENABLE"));
+    let lost = r.without_edge(".IQ", queue, enable);
+    assert!(!lost.is_empty() && lost.iter().all(|w| w.starts_with("reaches ") && w.contains(&format!(" MOVE communication I from {queue}:"))), "{lost:?}");
+    // The fields of B have no names of their own, and the record behind it has one name for most of them.
+    let purge = r.statement(line("PURGE"));
+    let is_of_purge = |l: &Value| l["label"] == "USES" && l["start"]["id"] == purge;
+    let lost = r.wrong(|l| !is_of_purge(l));
+    assert_eq!(lost, [format!("read - PURGE - communication TERMINAL of B at {}:12", line("PURGE")), format!("write - PURGE - communication STATUS of B at {}:12", line("PURGE"))]);
+    // Without that record nobody has a name for them.
+    assert_eq!(r.wrong(|l| {
+        if l["type"] == "run" {
+            let items = l["programs"][0]["items"].as_array_mut().unwrap();
+            items.retain(|i| !i["id"].as_str().unwrap().contains("BREC"));
+        }
+        !is_of_purge(l)
+    }), NOTHING);
+    // A pair of two such statements: the queue which RECEIVE leaves is what the next one reads, and SEND sets nothing which PURGE reads.
+    let (accept, receive) = (r.site(line("ACCEPT")), r.site(line("RECEIVE")));
+    let is_pair = |p: &&Value| p["writer"] == accept && p["reader"] == receive;
+    assert!(run["reaches"].as_array().unwrap().iter().any(|p| is_pair(&p)), "ACCEPT leaves the area for RECEIVE");
+    let turned = in_run(|l| {
+        for p in l["reaches"].as_array_mut().unwrap().iter_mut().filter(|p| p["writer"] == accept && p["reader"] == receive) {
+            (p["writer"], p["reader"], p["by_writer"], p["by_reader"]) = (json!(receive), json!(accept), json!(receive), json!(accept));
+        }
+    });
+    let lost = r.wrong(turned);
+    assert!(lost.len() == 1 && lost[0].starts_with("reaches ") && lost[0].contains(" ACCEPT RECEIVE communication I from "), "{lost:?}");
+    r.done();
+}
+
+/// FLT-032. What a FETCH puts at the addresses of an SQLDA is told by `address` at the statement (SC27-8859-02, p. 1985).
+#[test]
+fn what_lies_at_the_addresses_of_an_sqlda_is_told() {
+    let r = Record::of("sqlda", PROGRAMS, "sql-ibm");
+    assert_eq!(r.wrong(|_| true), NOTHING);
+    let lost = r.wrong(|l| {
+        if let Some(unknown) = l["properties"]["unknown"].as_array_mut() {
+            unknown.retain(|u| u != "address");
+        }
+        true
+    });
+    assert!(!lost.is_empty() && lost.iter().all(|w| w.starts_with("write - EXEC SQL - register SQLVAR(")), "{lost:?}");
+    r.done();
+}
+
+/// FLT-033. After HANDLE ABEND RESET the exit program is entered again with the COMMAREA as it left it (SC34-7402-00, pp. 314, 315;
+/// SC34-7401-00, p. 372): told by `abend-program` at that statement, for what is written on a way with it.
+#[test]
+fn an_exit_program_which_is_entered_again_is_told() {
+    let r = Record::of("reset", PROGRAMS, "cics-abend-exit-reset-ibm");
+    assert_eq!(r.wrong(|_| true), NOTHING);
+    let is_reset = |l: &Value| l["properties"]["text"].as_str().is_some_and(|t| t.contains("HANDLE ABEND RESET"));
+    let untold = |l: &mut Value| {
+        if is_reset(l) {
+            l["properties"]["unknown"] = json!([]);
+        }
+        true
+    };
+    let lost = r.wrong(untold);
+    assert!(lost.len() == 1 && lost[0].starts_with("reaches no-path DISPLAY MOVE linkage DFHCOMMAREA from "), "{lost:?}");
+    // A RESET to which the writer has no way, and which has none to it.
+    let blocks: Vec<Value> = r.lines().into_iter().filter(|l| l["labels"][0] == "Statement" && is_reset(l)).map(|l| l["id"].clone()).collect();
+    let apart = |l: &mut Value| {
+        if let Some(statements) = l["properties"]["statements"].as_array_mut() {
+            statements.retain(|s| !blocks.contains(s));
+        }
+        true
+    };
+    assert_eq!(r.wrong(apart), lost);
+    r.done();
+}
+
+/// FLT-035. A rule which no program needs is told, and none when each was needed.
+#[test]
+fn a_rule_which_nothing_needs_is_found() {
+    let mut all = flow::Counts::default();
+    assert_eq!(flow::unneeded(&all).len(), flow::RULES.len());
+    all.right.extend(flow::RULES.iter().map(|r| (*r, 1)));
+    assert_eq!(flow::unneeded(&all), NOTHING);
+    all.right.remove("xctl");
+    assert_eq!(flow::unneeded(&all), ["no program needs the rule xctl of design/flow-trace.md"]);
+}
+
+/// FLT-036. Each entry has the GENERATE of its own report (HRLHLHRWRI10, HRLHLHRWRI11).
+#[test]
+fn two_reports_are_told_apart() {
+    let r = Record::of("reports", CONTROLS, "two-reports");
+    assert_eq!(r.wrong(|_| true), NOTHING);
+    let lost = r.without_uses(54, "/A");
+    assert!(lost.len() == 1 && lost[0].starts_with("read no-statement - - working-storage A at 36:"), "{lost:?}");
+    let lost = r.without_uses(53, "/A");
+    assert!(lost.len() == 1 && lost[0].starts_with("read no-statement - - working-storage A at 26:"), "{lost:?}");
+    r.done();
+}
+
+/// FLT-029. A line is printed at its LINE clause, which is in the entry and not at its start: it is by the GENERATE too (HRLHLHRWRI0K).
+#[test]
+fn a_line_clause_is_in_its_entry() {
+    let r = Record::of("line-counter", CONTROLS, "line-counter");
+    assert_eq!(r.wrong(|_| true), NOTHING);
+    let lost = r.without_uses(25, "R1.LINE-COUNTER");
+    assert!(lost.len() == 2 && ["read", "write"].iter().all(|a| lost.iter().any(|w| w.starts_with(&format!("{a} no-statement - - register LINE-COUNTER at 19:")))), "{lost:?}");
+    r.done();
+}
+
+/// The uses of an item, by its name, at a line of the run.
+fn uses_at(run: &Value, line: u64, name: &str) -> Vec<Value> {
+    let at = |u: &&Value| run["sites"][u["site"].as_u64().unwrap() as usize]["line"] == line && u["of"]["name"] == name;
+    run["uses"].as_array().unwrap().iter().filter(at).cloned().collect()
+}
+
+/// FLT-037. Which statement a use is by, and the way down to it.
+#[test]
+fn the_record_has_the_way_to_the_statement() {
+    let r = Record::of("paths", SMALL, "paths");
+    let run = r.run();
+    let line = |site: &Value| run["sites"][site.as_u64().unwrap() as usize]["line"].as_u64().unwrap();
+    let way = |u: &Value| u["path"].as_array().unwrap().iter().map(|b| (line(&b["by"]), b["name"].as_str().unwrap_or("-").to_string())).collect::<Vec<_>>();
+    let own = |s: &str| s.to_string();
+    // A statement by itself.
+    for u in uses_at(&run, 10, "G") {
+        assert_eq!((line(&u["by"]), way(&u)), (10, vec![]));
+    }
+    // By its GLOBAL name two programs below: only the lower one names it.
+    let g = uses_at(&run, 12, "G");
+    assert!(g.len() == 2 && g.iter().all(|u| line(&u["by"]) == 12 && way(u) == [(19, own("-")), (24, own("G"))]), "{g:?}");
+    // As the parameter of a parameter: nobody below names X.
+    let x = uses_at(&run, 13, "X");
+    assert!(x.len() == 2 && x.iter().all(|u| way(u) == [(34, own("M")), (44, own("L"))]), "{x:?}");
+    let pair = run["reaches"].as_array().unwrap().iter().find(|p| p["of"]["name"] == "G" && line(&p["writer"]) == 12 && line(&p["reader"]) == 14).unwrap();
+    assert_eq!(pair["writer_path"].as_array().unwrap().iter().map(line).collect::<Vec<_>>(), [19, 24]);
+    assert_eq!((line(&pair["by_writer"]), line(&pair["by_reader"]), pair["reader_path"].as_array().unwrap().len()), (12, 14, 0));
+    r.done();
+    // At an entry the GENERATE or TERMINATE, also after a USE BEFORE REPORTING procedure, whose own statement counts for itself.
+    let r = Record::of("by-reports", CONTROLS, "two-reports");
+    let run = r.run();
+    let by = |at: u64, name: &str, writes: bool| uses_at(&run, at, name).iter().filter(|u| u["writes"] == writes).map(|u| run["sites"][u["by"].as_u64().unwrap() as usize]["line"].as_u64().unwrap()).collect::<std::collections::BTreeSet<_>>();
+    assert_eq!(by(26, "A", false), [53].into());
+    assert_eq!(by(36, "A", false), [54].into());
+    assert_eq!(by(39, "C2", false), [56].into());
+    assert_eq!(by(45, "SEEN", true), [45].into());
+    r.done();
+}
+
+/// FLT-038. What a statement passes by reference, with its item of RETURNING or GIVING: no copy.
+#[test]
+fn the_record_has_what_is_passed() {
+    let passed = |r: &Record, line: u64| {
+        let run = r.run();
+        let at = |p: &&Value| run["sites"][p["site"].as_u64().unwrap() as usize]["line"] == line;
+        run["passes"].as_array().unwrap().iter().filter(at).map(|p| p["of"]["name"].as_str().unwrap().to_string()).collect::<std::collections::BTreeSet<_>>()
+    };
+    let set = |all: &[&str]| all.iter().map(|s| s.to_string()).collect::<std::collections::BTreeSet<_>>();
+    let r = Record::of("passes", SMALL, "passes");
+    assert_eq!(passed(&r, 17), set(&["G", "R"]));
+    assert_eq!(passed(&r, 19), set(&["E"]));
+    // The part G2 is changed, and the CALL passes G. Each element of the table is one.
+    assert_eq!(r.wrong(|_| true), NOTHING);
+    assert_eq!(r.without_uses(17, "/G"), ["read - CALL - below:working-storage G at 17:12", "write - CALL - below:working-storage G at 17:12"]);
+    assert_eq!(r.without_uses(19, "T.E"), ["read - CALL - below:working-storage E at 19:16", "write - CALL - below:working-storage E at 19:16"]);
+    r.done();
+    let r = Record::of("passes-link", PROGRAMS, "cics-abend-exit-reset-ibm");
+    assert_eq!(passed(&r, 11), set(&["STEP"]));
+    r.done();
+    let r = Record::of("passes-invoke", PROGRAMS, "invoke-returning-asked-mf");
+    // The object is no argument.
+    assert_eq!(passed(&r, 41), set(&["K1", "V"]));
+    r.done();
+}
+
+/// FLT-040 and 041. A side with its own USES stands for itself: the edge goes from the CALL which passes G to the statement below the
+/// next CALL which reads it (HRLHLHPDF40A).
+#[test]
+fn only_the_excused_side_of_a_pair_is_replaced() {
+    let r = Record::of("sides", SMALL, "global-and-passed");
+    assert_eq!(r.wrong(|_| true), NOTHING);
+    assert!(r.right()["inside, pairs"] > 0);
+    let lost = r.without_edge("/G", 9, 15);
+    assert!(lost.len() == 1 && lost[0].starts_with("reaches ") && lost[0].ends_with("CALL CALL working-storage G from 9:12 to 10:12"), "{lost:?}");
+    r.done();
+}
+
+/// FLT-042 and 043. The uppermost statement below the CALL which names the item counts, also one which passes it on.
+#[test]
+fn a_call_which_passes_the_item_on_is_asked() {
+    for (program, inner, at_outer) in [("giving-global", 18, true), ("giving-external", 21, false)] {
+        let r = Record::of(program, SMALL, program);
+        assert_eq!(r.wrong(|_| true), NOTHING, "{program}");
+        let right = r.right();
+        assert!(right.contains_key(if at_outer { "inside" } else { "external" }), "{right:?}");
+        let mut expected = vec![format!("read - CALL - below:working-storage I at {inner}:12"), format!("write - CALL - below:working-storage I at {inner}:12")];
+        if at_outer {
+            expected.push("write read CALL - below:working-storage I at 12:12".into());
+        }
+        assert_eq!(r.without_uses(inner, "/I"), expected, "{program}");
+        r.done();
+    }
+}
+
+/// The record of a program in which `word` in `unknown` stays only where `keep` says.
+fn without_word(r: &Record, word: &str, keep: impl Fn(&Value) -> bool) -> Vec<String> {
+    let has = |l: &Value| l["properties"]["unknown"].as_array().is_some_and(|all| all.iter().any(|u| u == word));
+    assert!(r.lines().iter().any(has), "nothing tells {word}");
+    r.wrong(|l| {
+        if has(l) && !keep(l) {
+            l["properties"]["unknown"].as_array_mut().unwrap().retain(|u| u != word);
+        }
+        true
+    })
+}
+
+/// FLT-045 to 049. The graph tells `use-global` for what goes through a USE GLOBAL procedure, performed for a statement of a contained program
+/// (HRLHLHPDFC0C): not for the edges inside of the procedure, and not where it has an open way.
+#[test]
+fn through_a_use_global_procedure_no_edge_is_asked_for() {
+    let r = Record::of("use-global", CONTROLS, "use-global");
+    assert_eq!(r.wrong(|_| true), NOTHING);
+    let lost = without_word(&r, "use-global", |_| false);
+    let has = |lost: &[String], start: &str, end: &str| lost.iter().any(|w| w.starts_with(start) && w.ends_with(end));
+    // 045: from the CALL; 046: from the OPEN itself; 047: from one execution of the procedure to the next.
+    for (start, end) in [
+        ("reaches no-path DISPLAY CALL working-storage G ", "from 32:12 to 33:12"),
+        ("reaches no-path DISPLAY CALL working-storage N ", "from 32:12 to 33:12"),
+        ("reaches no-path DISPLAY OPEN working-storage G ", "from 38:12 to 39:12"),
+        ("reaches later-call ADD ADD working-storage N ", "from 27:12 to 27:12"),
+    ] {
+        assert!(has(&lost, start, end), "{start}{end}: {lost:?}");
+    }
+    // 048 and 049: ADD to MOVE is an edge of the graph, by the GO TO, in one execution and from one to the next.
+    let lost = r.without_edge("/G", 25, 24);
+    assert_eq!(lost.len(), 2, "{lost:?}");
+    assert!(has(&lost, "reaches - MOVE ADD working-storage G ", "from 25:12 to 24:12") && has(&lost, "reaches later-call MOVE ADD working-storage G ", "from 25:12 to 24:12"), "{lost:?}");
+    r.done();
+}
+
+/// FLT-050. What a USE BEFORE REPORTING procedure leaves for its group is told by `use-reporting` of a statement for that report
+/// (HRLHLHRWRI11).
+#[test]
+fn through_a_use_before_reporting_procedure_no_edge_is_asked_for() {
+    let r = Record::of("use-reporting", CONTROLS, "use-reporting");
+    assert_eq!(r.wrong(|_| true), NOTHING);
+    let lost = without_word(&r, "use-reporting", |_| false);
+    assert!(lost.len() == 1 && lost[0].starts_with("reaches no-path GENERATE MOVE working-storage A from 25:12 to "), "{lost:?}");
+    let of_another = r.wrong(|l| {
+        let text = l["properties"]["text"].as_str().unwrap_or_default().to_string();
+        if text == "GENERATE D1" {
+            l["properties"]["text"] = json!("GENERATE D9");
+        }
+        true
+    });
+    assert_eq!(of_another, lost);
+    r.done();
+}
+
+/// FLT-051. A GENERATE which prints at two entries does not reach itself; executed again it does (HRLHLHRWRI0K).
+#[test]
+fn a_generate_does_not_reach_itself() {
+    let r = Record::of("lines-twice", CONTROLS, "lines-twice");
+    assert_eq!(r.wrong(|_| true), NOTHING);
+    let run = r.run();
+    let (once, looped) = (r.site(26), r.site(28));
+    let from = |site: usize| run["reaches"].as_array().unwrap().iter().filter(|p| p["of"]["name"] == "LINE-COUNTER" && p["by_writer"] == site && p["by_reader"] == site).count();
+    assert_eq!(from(once), 0);
+    assert!(from(looped) > 0);
+    // Its USES are there all the same.
+    let uses = |site: usize| run["uses"].as_array().unwrap().iter().filter(|u| u["of"]["name"] == "LINE-COUNTER" && u["by"] == site).count();
+    assert!(uses(once) >= 4, "a read and a write at each of the two lines: {}", uses(once));
+    let lost = r.without_edge("LINE-COUNTER", 28, 28);
+    assert!(!lost.is_empty() && lost.iter().all(|w| w.starts_with("reaches ") && w.contains(" GENERATE GENERATE register LINE-COUNTER ")), "{lost:?}");
+    r.done();
+}
+
+/// FLT-052 and 053. What has no item of the run is the same one below a CALL by its name: an index-name (HRLHLHPDF40F), and the record area of a
+/// GLOBAL file (HRLHLHPDF40A).
+#[test]
+fn a_global_name_without_an_item_is_asked_for_below_the_call() {
+    let r = Record::of("global-index", SMALL, "global-index");
+    assert_eq!(r.wrong(|_| true), NOTHING);
+    assert!(r.right()["inside"] > 0);
+    let lost = r.without_uses(16, "/IX");
+    for w in ["read - CALL - below:index IX at 10:12", "write - CALL - below:index IX at 10:12", "read - SET - index IX at 16:12", "write - SET - index IX at 16:12"] {
+        assert!(lost.contains(&w.to_string()), "{w}: {lost:?}");
+    }
+    r.done();
+    let r = Record::of("global-file", PROGRAMS, "undefined-global-read-ibm");
+    assert_eq!(r.wrong(|_| true), NOTHING);
+    let read = r.statement(28);
+    let lost = r.wrong(|l| l["label"] != "USES" || l["start"]["id"] != read);
+    assert!(lost.contains(&"write - CALL - global:file F at 19:12".to_string()) && lost.contains(&"write - READ - file F at 28:12".to_string()), "{lost:?}");
+    r.done();
 }

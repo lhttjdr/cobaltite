@@ -879,3 +879,154 @@ fn time_out_of_accept_hrlhlhpdf801() {
     check("ACCEPT A AT 0101 WITH TIME-OUT AFTER B.", &[UNUSED, "B is used, but never given a value"]);
     check("MOVE 5 TO B. ACCEPT A AT 0101 WITH TIME-OUT AFTER B. DISPLAY A.", &[]);
 }
+
+/// The remarks of the first program about its items, without those of the test's own.
+fn remarks_of(data: &str, procedure: &str, options: Options) -> Vec<String> {
+    analyzed(data, procedure, options).programs[0].issues.iter().map(|i| i.text.clone()).collect()
+}
+
+const NOTHING: [&str; 0] = [];
+
+/// DFL-866 to 871. The item of INVOKE ... AS is the instance data of the method, which can set it and read it ("setValue", clintr0k of
+/// Server Express 4.0 SP2; 18.2.2 of opfwin, Server Express 2.0), also a group, an occurrence or a redefined item.
+#[test]
+fn data_of_invoke_as_clintr0k_opfwin_18_2_2() {
+    let data = "01 A PIC X(4).\n01 R REDEFINES A PIC X(4).\n01 G.\n   05 G1 PIC X(4).\n01 T.\n   05 E PIC X(4) OCCURS 3.\n01 C OBJECT REFERENCE.\n01 Q PIC X(4) VALUE \"NEW\".\n01 L PIC S9(9) COMP-5.\n";
+    let of = |procedure: &str| remarks_of(data, procedure, Options::of(Dialect::MicroFocus));
+    let send = |item: &str| format!("INVOKE {item} AS C \"setValue\" USING Q.");
+    // 866: without a value before; 867: the method is not looked up; 870: a value which only the method can read.
+    assert_eq!(of(&format!("{} DISPLAY A.", send("A"))), NOTHING);
+    assert_eq!(of("INVOKE A AS C \"size\" RETURNING L."), NOTHING);
+    assert_eq!(of(&format!("MOVE \"x\" TO A. {} STOP RUN.", send("A"))), NOTHING);
+    // 868: used before; without the STOP RUN a second call has the value of the first.
+    assert_eq!(of(&format!("DISPLAY A. {} STOP RUN.", send("A"))), ["A is used before it is given a value"]);
+    // 869: a group and an item in it, an occurrence, and what redefines it.
+    for (item, shown) in [("G", "G1"), ("G1", "G"), ("E(2)", "E(1)"), ("E(1)", "T"), ("A", "R"), ("R", "A")] {
+        assert_eq!(of(&format!("{} DISPLAY {shown}.", send(item))), NOTHING, "{item} {shown}");
+    }
+    // 871: without the INVOKE.
+    assert_eq!(of("MOVE \"x\" TO A. DISPLAY L. STOP RUN."), ["A is given a value, but it is never used", "L is used, but never given a value"]);
+}
+
+/// What an INVOKE does with the names in it: `item access`, with `in out` where the method gets the storage.
+fn uses_of_invoke(data: &str, invoke: &str, dialect: Dialect) -> Vec<String> {
+    let m = analyzed(data, invoke, Options::of(dialect));
+    let p = &m.programs[0];
+    let of = |u: &&Use| u.node.ancestor("invokeStatement").is_some();
+    p.uses.iter().filter(of).map(|u| format!("{} {:?}{}", p.items[u.item].name.as_deref().unwrap(), u.access, if u.in_out { " in out" } else { "" })).collect()
+}
+
+/// DFL-837, 838, 843, 844 and LKP-165. An object reference before AS is only read, with a subscript, a comment or a line between; the
+/// address of an item is no data of the method (NetCOBOL Language Reference V12.2, 11.3.3.3; HRLHLHPDF90D).
+#[test]
+fn what_stands_before_as_of_invoke_hrlhlhpdf90d() {
+    let data = "01 X PIC X(4).\n01 OB OBJECT REFERENCE.\n01 T.\n   05 OT OBJECT REFERENCE OCCURS 3.\n   05 E PIC X(4) OCCURS 3.\n01 I PIC 9 VALUE 1.\n01 C OBJECT REFERENCE.\n01 Q PIC X(4).\n";
+    let of = |invoke: &str| uses_of_invoke(data, invoke, Dialect::MicroFocus);
+    assert_eq!(of("INVOKE X AS C \"m\"."), ["X Any in out", "C Read"]);
+    assert_eq!(of("INVOKE X *> text\n\n AS C \"m\"."), ["X Any in out", "C Read"]);
+    assert_eq!(of("INVOKE E(I) AS C \"m\"."), ["E Any in out", "I Read", "C Read"]);
+    assert_eq!(of("INVOKE OB AS C \"m\"."), ["OB Read", "C Read"]);
+    assert_eq!(of("INVOKE OT(I) AS C \"m\"."), ["OT Read", "I Read", "C Read"]);
+    assert_eq!(of("INVOKE OB AS OBJECT \"m\" USING Q."), ["OB Read", "Q Any in out"]);
+    // The same item as an argument and by value.
+    assert_eq!(of("INVOKE X AS C \"m\" USING X BY VALUE I RETURNING X."), ["X Any in out", "C Read", "X Any in out", "I Read", "X Any in out"]);
+}
+
+/// DFL-874 to 878. An SQLDA of Db2 or OpenESQL without a colon is the item which it is with one (SC27-8859-02, p. 1985; "the colon is
+/// optional", ELF1742952514882, WYI1742952484157, XHP1742952515067 and XTH1742952515813 of Enterprise Developer 11.0); the name of a
+/// descriptor of ANSI dynamic SQL is none.
+#[test]
+fn an_sqlda_without_a_colon_sc27_8859_p1985() {
+    let data = "01 DA.\n   05 SQLDAID PIC X(8).\n   05 SQLDABC PIC S9(9) COMP.\n   05 SQLN PIC S9(4) COMP.\n   05 SQLD PIC S9(4) COMP.\n01 Q PIC X(9).\n";
+    let texts = |options: &Options, procedure: &str| remarks_of(data, procedure, options.clone());
+    let db2 = Options::default();
+    let open_esql = Options { open_esql: true, ..Options::of(Dialect::MicroFocus) };
+    for options in [&db2, &open_esql] {
+        for name in ["DA", ":DA"] {
+            let sql = |s: &str| format!("EXEC SQL {} END-EXEC.", s.replace('@', name));
+            for fill in ["DESCRIBE S2 INTO @", "DESCRIBE SELECT LIST FOR S2 INTO @", "DESCRIBE BIND VARIABLES FOR S2 INTO @", "DESCRIBE CURSOR C4 INTO @", "PREPARE S2 INTO @ FROM 'SELECT 1 FROM T'"] {
+                assert_eq!(texts(options, &format!("MOVE 3 TO SQLN. {} DISPLAY SQLD.", sql(fill))), NOTHING, "{fill} {name}");
+                assert_eq!(texts(options, &format!("DISPLAY SQLD. {} STOP RUN.", sql(fill))), ["SQLD is used before it is given a value"], "{fill} {name}");
+            }
+            for used in ["OPEN C4 USING DESCRIPTOR @", "FETCH C4 USING DESCRIPTOR @", "FETCH C4 INTO DESCRIPTOR @", "EXECUTE S2 USING DESCRIPTOR @", "EXECUTE S2 INTO DESCRIPTOR @"] {
+                let m = analyzed(data, &sql(used), options.clone());
+                let p = &m.programs[0];
+                let found: Vec<_> = p.uses.iter().filter(|u| p.items[u.item].name.as_deref() == Some("DA")).map(|u| (u.access, u.in_out)).collect();
+                assert_eq!(found, [(Access::Any, false)], "{used} {name}");
+            }
+        }
+        // 876: no statement of SQL names it.
+        assert_eq!(texts(options, "MOVE 3 TO SQLN. DISPLAY SQLD."), ["SQLN is given a value, but it is never used", "SQLD is used, but never given a value"]);
+        // 877 and 878: not described; and where the name is that of a descriptor.
+        let undefined = |statement: &str| {
+            let m = analyzed("01 N PIC S9(9) COMP.\n", &format!("EXEC SQL {statement} END-EXEC."), options.clone());
+            m.programs[0].references.iter().filter(|r| r.outcome == Outcome::Undefined).map(|r| r.name.clone()).collect::<Vec<_>>()
+        };
+        for name in ["DA", ":DA"] {
+            assert_eq!(undefined(&format!("DESCRIBE S2 INTO {name}")), ["DA"]);
+        }
+        for statement in ["GET DESCRIPTOR D1 :N = COUNT", "ALLOCATE DESCRIPTOR D1", "DEALLOCATE DESCRIPTOR D1", "FETCH C1 USING SQL DESCRIPTOR LOCAL D1", "OPEN C1 USING DESCRIPTOR GLOBAL D1", "DESCRIBE S2 USING DESCRIPTOR D1"] {
+            assert_eq!(undefined(statement), NOTHING, "{statement}");
+        }
+    }
+}
+
+const LOCATORS: &str = "01 CL SQL-CLOB.\n01 RID SQL-ROWID.\n01 RC PIC X(18).\n01 IND PIC S9(4) COMP.\n01 I PIC S9(4) COMP.\n01 TT.\n   05 TC SQL-CLOB OCCURS 3.\n\
+    01 GL.\n   05 GX PIC X(4).\n   05 GI.\n      10 GC SQL-CLOB.\n      10 GR SQL-ROWID.\n   05 GD REDEFINES GI.\n      10 GB SQL-BLOB.\n      10 FILLER PIC X(4).\n   05 GU SQL-CURSOR.\n01 CX PIC X(4).\n";
+
+/// What an EXEC SQL of Pro*COBOL does with the items which it names, `i` before an implicit use.
+fn uses_of_sql(statement: &str) -> Vec<String> {
+    let m = analyzed(LOCATORS, &format!("EXEC SQL {statement} END-EXEC."), Options { pro_cobol: true, ..Options::of(Dialect::MicroFocus) });
+    let p = &m.programs[0];
+    let mut all: Vec<String> = p.uses.iter().filter(|u| u.step.is_some()).map(|u| format!("{}{} {:?}", if u.implicit { "i" } else { "" }, p.items[u.item].name.as_deref().unwrap_or("FILLER"), u.access)).collect();
+    all.sort();
+    all
+}
+
+/// DFL-853 to 857, 885 to 887. INTO of SELECT, FETCH and RETURNING reads the locator which ALLOCATE has put there (Pro*COBOL
+/// Programmer's Guide 10.2, 4-26, 5-13, 13-5, 13-6, E-7): the target alone, and each locator in a group once.
+#[test]
+fn locators_which_into_fills_13_5() {
+    assert_eq!(uses_of_sql("SELECT C INTO :CL FROM T"), ["CL Update"]);
+    assert_eq!(uses_of_sql("SELECT C INTO CL FROM T"), ["CL Update"]);
+    assert_eq!(uses_of_sql("SELECT C INTO :CL:IND FROM T"), ["CL Update", "IND Write"]);
+    assert_eq!(uses_of_sql("SELECT ROWID INTO :RC FROM T"), ["RC Write"]);
+    assert_eq!(uses_of_sql("SELECT C INTO :CL FROM T WHERE ROWID = :RID"), ["CL Update", "RID Read"]);
+    assert_eq!(uses_of_sql("FETCH C1 INTO :TC, :CL"), ["CL Update", "TC Update"]);
+    assert_eq!(uses_of_sql("UPDATE T SET A = 1 RETURNING C, ROWID INTO :CL, :RID"), ["CL Update", "RID Update"]);
+    // The table and the group around the redefined items; no cursor variable, and nothing for an item which is no locator.
+    assert_eq!(uses_of_sql("SELECT A, C, ROWID INTO :GL FROM T"), ["GL Write", "iGB Update", "iGC Update", "iGR Update"]);
+    assert_eq!(uses_of_sql("SELECT C, D, E INTO :TT FROM T"), ["TT Write", "iTC Update"]);
+    // Where no page tells of a read.
+    for statement in ["EXECUTE S1 INTO :CL", "CALL F(1) INTO :CL", "GET DESCRIPTOR 'O' VALUE 1 :CL = DATA", "ALLOCATE :CL"] {
+        assert_eq!(uses_of_sql(statement), ["CL Write"], "{statement}");
+    }
+    for block in ["SELECT C INTO :CL FROM T;", "FETCH C1 INTO :CL;", ":CL := EMPTY_CLOB();", "INSERT INTO T VALUES (1) RETURNING C INTO :CL;", "EXECUTE IMMEDIATE 'X' USING OUT :CL;"] {
+        assert_eq!(uses_of_sql(&format!("EXECUTE BEGIN {block} END;")), ["CL Write"], "{block}");
+    }
+    assert_eq!(uses_of_sql("EXECUTE DECLARE N NUMBER; BEGIN SELECT C INTO :CL FROM T; END;"), ["CL Write"]);
+}
+
+/// DFL-879. No remark for a locator, with ALLOCATE and without; one on the group stays, and what shares the storage of an allocated one
+/// has its value (Pro*COBOL Programmer's Guide 10.2, 13-5).
+#[test]
+fn remarks_beside_locators_13_5() {
+    let data = "01 CL SQL-CLOB.\n01 CR REDEFINES CL PIC X(4).\n01 GL.\n   05 GC SQL-CLOB.\n   05 GR SQL-ROWID.\n01 CX PIC X(4).\n";
+    let rules = |procedure: &str| {
+        let mut options = Options { pro_cobol: true, ..Options::of(Dialect::MicroFocus) };
+        // The length of a locator is known.
+        let mut rules = (*options.rules).clone();
+        rules.platform = Some(Platform::Windows);
+        options.rules = rules.into();
+        remarks_of(data, procedure, options)
+    };
+    let sql = |s: &str| format!("EXEC SQL {s} END-EXEC. ");
+    let (allocate, select) = (sql("ALLOCATE :CL"), sql("SELECT C INTO :CL FROM T"));
+    let group = sql("SELECT C, ROWID INTO :GL FROM T");
+    assert_eq!(rules(&format!("{allocate}{select}")), NOTHING);
+    assert_eq!(rules(&select), NOTHING);
+    assert_eq!(rules(&format!("{allocate}{select}{}", sql("LOB CLOSE :CL"))), NOTHING);
+    assert_eq!(rules(&format!("{allocate}{select}MOVE CR TO CX. DISPLAY CX.")), NOTHING);
+    assert_eq!(rules(&group), ["GL is given a value, but it is never used"]);
+    assert_eq!(rules(&format!("{group}DISPLAY GL.")), NOTHING);
+}

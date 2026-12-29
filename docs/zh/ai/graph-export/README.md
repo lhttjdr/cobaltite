@@ -311,6 +311,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 
 - `USES` 把每个语句连到它读或写的每个数据项，取自使用分析的结果（`Program::uses`）：
   - 被写的项：MOVE（含 CORRESPONDING，每个项一条边）、COMPUTE 等算术语句、INITIALIZE（它点名的项；有 REPLACING 时，是其中属于所列类别的各项，HRLHLHPDF90B）、READ INTO、RETURN INTO、ACCEPT、STRING 和 UNSTRING 的接收项、SET，以及 CALL 和 INVOKE BY REFERENCE 的实参（`update`：被调程序或方法可能读也可能写它），但 IBM MQ 的调用给出参数方向时按方向（[IBM MQ](#ibm-mq)）；
+  - Micro Focus 的 `INVOKE A AS C "m"` 的 A 为 `update`：它是方法的数据，方法可能读也可能写它，如 "setValue"（clintr0k）。是哪个方法不影响结果。该处的对象引用为 `read`；
   - CALL 或 INVOKE 的 RETURNING 或 GIVING 之后的项是 `write`；Micro Focus 的是 `update`，因为被调程序或方法头部的项就使用它的存储（HRLHLHDPF602），使用调用约定 1024 时它是第一个参数（HHMXCHMIXL19）：被调程序可以读它，也可以让它保持原样。RM/COBOL 的 CALL 也是 `update`：它等同于 USING 的实参（Language Reference 12，第 283 页）；
   - EXEC SQL 的宿主变量按它在语句中的位置是 `read` 或 `write`。在 PL/SQL 块和存储过程的 CALL 中：
     - INTO 和 `:=` 的目标、函数的结果、`OUT` 绑定是 `write`；USING 的绑定不写方向时是 `IN`，即 `read`；
@@ -389,7 +390,9 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
   - 每条执行的语句隐含地读源程序中它之前的 CONTEXT USE 的上下文（12-6）；
   - 有 ORACA=YES 时，语句读 ORACA 的标志，写说明该语句的字段（8-17 至 8-21）；没有这个选项时，ORACA 没有这些使用；
   - 在 `SET DESCRIPTOR 'd' ... REF DATA = :A` 之后，使用 `'d'` 的 EXECUTE、OPEN 或 FETCH 读或写 A（10-6）。不带 REF 时，值经过描述符的传递不显示；
-  - SQLDA 由 DESCRIBE 写，由 OPEN、EXECUTE 和 FETCH 读。它的地址所指的数据项不可知。
+  - SQLDA 由 DESCRIBE 写，由 OPEN、EXECUTE 和 FETCH 读。它的地址所指的数据项不可知；
+  - 带 INTO 的 SELECT、FETCH 和 RETURNING，目标是 LOB 定位符或 SQL-ROWID 时为 `update`：它们需要 ALLOCATE 放在那里的定位符（4-26、5-13、13-5、13-6）。目标是含定位符的组时，组为 `write`，其中每个定位符为隐式的 `update`。在 PL/SQL 块中，以及在带 INTO 的 GET DESCRIPTOR、EXECUTE 和 CALL 中，定位符为 `write`：没有哪一页说明是否用到它原来的值。
+- Db2 或 OpenESQL 的 SQLDA，带不带冒号都一样：DESCRIBE 和 PREPARE INTO 填写它并保留 SQLN，为 `update`；OPEN、FETCH 和 EXECUTE（包括 INTO DESCRIPTOR）为 `read`（Db2 12 for z/OS SQL Reference SC27-8859-02，pp. 1979、1981、1985、2165）。后三者使用其地址所指的内容，图中没有：`unknown` 中有 `address`。
 - 使用含 OCCURS DEPENDING ON 表的组项的语句，也隐式地读 DEPENDING ON 的项：它取的是“操作开始时”的出现次数（HRLHLHPDF40F）。对表本身的 SEARCH 和 SORT 也是如此。
   - 该项在组内而组只接收值时不读：此时使用组的最大长度。
   - 该项在组外时，写该组只在最少出现次数以内终止前面的写：其余元素可能不在计数之内，保留原来的值。
@@ -417,7 +420,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
   - 同一条 EXTERNAL 记录的两种描述按字节比较。
   - 文件之间不跟随：带 EXTERNAL 的项的记录，或带 EXTERNAL 的文件的记录，其 `DataItem` 的 `unknown` 中有 `external`，在方法中也是如此。其他文件的程序可以读写它。
   - CALL 把这样的项按引用传给一个也用自己的名字使用它（或调用这样的程序）的程序时，该 CALL 的 `unknown` 中有 `alias`：用其中一个名字做的读写，对另一个名字没有说明。
-  - CALL 或 INVOKE 在两处按引用传递同一存储时也有 `alias`，如 `USING A A`，或一个组和其中的项（HRLHLHPDF804）：被调程序用一个参数写的内容，可能用另一个参数读到。被调程序只读它们时也给出。字面量表明互不重叠的部分（`T(1) T(2)`、`A(1:4) A(5:4)`）和 IBM MQ 的调用除外。方法之后括号中的实参（`OB::M(A A)`）与 INVOKE 的实参相同。
+  - CALL 或 INVOKE 在两处按引用传递同一存储时也有 `alias`，如 `USING A A`、`INVOKE A AS C "m" USING A`，或一个组和其中的项（HRLHLHPDF804）：被调程序用一个参数写的内容，可能用另一个参数读到。被调程序只读它们时也给出。字面量表明互不重叠的部分（`T(1) T(2)`、`A(1:4) A(5:4)`）和 IBM MQ 的调用除外。方法之后括号中的实参（`OB::M(A A)`）与 INVOKE 的实参相同。
 - 自格式 12 起，到达一次读的那些写经过一个 `Definitions` 顶点，即它们的集合：`写 -DEFINES_INTO-> Definitions -REACHES-> 读`。同一项被同样的写到达的各次读共享这个顶点，所以图里每个集合只存一次，而不是每对写和读一条边。
   - 一次写对某个项到达一次读，当且仅当它有 `DEFINES_INTO` 指向一个 `item` 为该项、且有 `REACHES` 指向该读的 `Definitions` 顶点。没有丢失信息：把两条边连起来，就得到格式 11 的 `REACHES` 边，只有后来的格式更正过的三元组不同（在每个测试项目、NIST 的 NC 程序和[压缩与速度](speed.md#压缩与速度)里的生成程序上测试过）。
   - `item` 在顶点上：被读的项。一次读对它所读、且有写到达的每个项各有一条 `REACHES`，来自该项的集合。格式 11 在一次写对一次读涉及多个项时写 `REACHES[<项 ID>]`；格式 12 改为每个项一个集合。
@@ -599,7 +602,7 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
   - `sql-name`：从文本看不出某列属于哪个表，或修改的是哪个表；其他名字的边照常；
   - `cics-dynamic`：PROGRAM、CHANNEL、CONTAINER 或 TRANSID 的名字是数据项；
   - `abend`：HANDLE ABEND LABEL。任何语句处的程序检查都会到该标签，而只有 CICS 命令有到它的边；
-  - `abend-program`：HANDLE ABEND PROGRAM。任务在任何语句处异常终止时，控制交给该程序；没有到它的边；
+  - `abend-program`：HANDLE ABEND PROGRAM。任务在任何语句处异常终止时，控制交给该程序；没有到它的边。HANDLE ABEND RESET 也有它，条件是控制能从程序开头到达该语句，而途中没有带 LABEL 或 PROGRAM 的 HANDLE ABEND，或者程序中任何地方有 PUSH HANDLE 或 POP HANDLE：在另一程序的 HANDLE ABEND PROGRAM 指定的程序中，下一次异常终止会再次进入本程序，COMMAREA 保持它离开时的内容（SC34-7401-00，p. 372）；
   - `handle-label`：HANDLE 点名了程序中没有的段落或节，例如缺少它的 COPY 库：没有到那里的边；
   - `handle-condition`：HANDLE 或 IGNORE CONDITION 点名了手册中任何命令都没有的条件。其后每个不带 RESP 或 NOHANDLE 的命令都有到其标签的边；
   - `option`：Micro Focus 的 FDCLEAR 被拒绝，例如 `"2"`、`"3"`，或写在 SELECT 语句之间：WRITE（`"2"` 时还有 OPEN）可能清除记录区。两个值都到达后面的读；
@@ -610,7 +613,7 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
   - `use-reporting`：会执行 USE BEFORE REPORTING 过程的 GENERATE 或 TERMINATE（HRLHLHRWRI11）：没有到该过程的边，也没有经过它的 `REACHES`；
   - `not-found`：被调程序不在项目里的 CALL；
   - `user-function`：引用用户函数（Micro Focus 的 `FUNCTION-ID`）的语句：没有到该函数的边，也不说明函数如何改变它的实参；
-  - `address`：把某项的 ADDRESS 设为不可知的地址的 SET，以 BY REFERENCE 传递某项的 ADDRESS OF 的 CALL 或 INVOKE，或给它地址的 EXEC CICS：此后用它的名字读写的是哪个项，图中没有（[数据流](#数据流)）。在 Pro\*COBOL 中还有使用 SQLDA 的语句，以及使用 REF、或描述符可能带 REF 而名称在数据项中的语句；
+  - `address`：把某项的 ADDRESS 设为不可知的地址的 SET，以 BY REFERENCE 传递某项的 ADDRESS OF 的 CALL 或 INVOKE，或给它地址的 EXEC CICS：此后用它的名字读写的是哪个项，图中没有（[数据流](#数据流)）。在 Pro\*COBOL 中还有使用 SQLDA 的语句，以及使用 REF、或描述符可能带 REF 而名称在数据项中的语句；Db2 和 OpenESQL 中是使用 SQLDA 的 OPEN、FETCH 和 EXECUTE；
   - `oraca-text`：有 ORACA=YES 时，OPEN、CLOSE、ROLLBACK 这样的语句，没有手册页说明 ORACA 是否保存它的文本（8-20）；
   - `alias`：CALL 把 GLOBAL 或 EXTERNAL 项传给一个也用自己的名字使用它的程序，或 CALL、INVOKE 在两处传递同一存储：可能用一个名字写、用另一个名字读，而 `REACHES` 中没有（[数据流](#数据流)）；
   - `inherited-data`：类带 WITH DATA，而得不到那份数据（例如另一个类的源程序不在项目里），语句中的名字可能就在那份数据里：该语句没有这个名字的 `USES` 和 `REACHES`；
@@ -642,6 +645,10 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 | 可能超出连接节数据项的 `L(1:N)`（Micro Focus） | 不说明 | 该语句的 `unknown` 中有 `linkage-memory` |
 | 数据项传给 `CALL`、方法、按引用的节或用户函数，或取其 `ADDRESS OF`，它的存储中还有其他数据项，并且项目中有内容可能越出数据项（Micro Focus） | 不说明 | 该语句和其他数据项的 `unknown` 中有 `linkage-memory` |
 | 引用用户函数，即 `FUNCTION-ID`（Micro Focus） | 不说明 | 语句的 `unknown` 中有 `user-function`，按引用传递的实参为 `update` |
+| `INVOKE A AS C "m"`，A 不是对象引用（Micro Focus） | `read` | `update`；A 同时是实参或 RETURNING 的项时，`unknown` 中有 `alias` |
+| Db2 或 OpenESQL 的 EXEC SQL 中的 SQLDA | `any`，不带冒号时没有 `USES` | DESCRIBE 和 PREPARE 为 `update`；OPEN、FETCH 和 EXECUTE 为 `read`，`unknown` 中有 `address`；不带冒号时相同 |
+| 带 INTO 的 `SELECT`、`FETCH` 或 `RETURNING`，目标是定位符或 SQL-ROWID（Pro\*COBOL） | `write` | `update` |
+| 可能是另一程序的退出程序的程序中的 HANDLE ABEND RESET | 不说明 | `unknown` 中有 `abend-program` |
 
 格式 24 把 Oracle 语句中的密码写作 `***`（[密码](#密码)），另有下面第二个表中的差别。
 

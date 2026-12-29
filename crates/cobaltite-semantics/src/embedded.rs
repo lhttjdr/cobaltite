@@ -76,10 +76,10 @@ fn sql(node: &Rc<Tree>, pro_cobol: bool, open_esql: bool, within: &mut Vec<Strin
                 };
                 out.push(HostName { node, qualifiers: parts, access, in_out, name: None, is_procedure: false, new_address: None });
             }
-            // Pro*COBOL: the name of a descriptor, without the colon, as `INTO BNDDSC` (Pro*COBOL
-            // Programmer's Guide 10.2, 10-12 to 10-14, and Sample Program 12); the SQL statement
-            // reads and writes the items of its group.
-            "descriptorName" if pro_cobol && !c.children().iter().any(|x| x.is_node()) => {
+            // The name of a descriptor without the colon. Pro*COBOL: as `INTO BNDDSC` (Programmer's Guide 10.2, 10-12 to 10-14, and
+            // Sample Program 12); the SQL statement reads and writes the items of its group. For the others that of an SQLDA, which
+            // is executed as with a colon; where none stands it is the name of a descriptor and no item.
+            "descriptorName" if (pro_cobol || is_sqlda(&c)) && !c.children().iter().any(|x| x.is_node()) => {
                 let text = text_of(&c);
                 let text = text.trim();
                 if !text.is_empty() && !text.starts_with('\'') && !text.starts_with('"') {
@@ -104,6 +104,25 @@ fn sql(node: &Rc<Tree>, pro_cobol: bool, open_esql: bool, within: &mut Vec<Strin
             }
         }
     }
+}
+
+/// Db2 and OpenESQL: whether a `descriptorName` is where an SQLDA stands (Db2 12 for z/OS SQL Reference SC27-8859-02, pp. 1979, 1981, 1985,
+/// 2165; for OpenESQL, where "the colon is optional", ELF1742952514882, WYI1742952484157, XHP1742952515067 and XTH1742952515813 of Enterprise
+/// Developer 11.0, also after SELECT LIST FOR and BIND VARIABLES FOR). After SQL DESCRIPTOR, GLOBAL or LOCAL and in the statements of ANSI
+/// dynamic SQL it is the name of a descriptor.
+pub(crate) fn is_sqlda(name: &Rc<Tree>) -> bool {
+    const PLACES: [&str; 5] = ["prepareInto", "describeInto", "describeOracle", "parameterList", "fetchUsingDescriptor"];
+    let Some(around) = name.parent() else { return false };
+    let is_named = |t: &cobaltite_core::data::TokenRef| ["SQL", "GLOBAL", "LOCAL"].iter().any(|w| t.text().eq_ignore_ascii_case(w));
+    PLACES.iter().any(|p| around.is_node_named(p)) && !around.child_tokens().iter().any(is_named)
+}
+
+/// Pro*COBOL: whether a host variable is a target, not an indicator or an index, in the INTO of a SELECT, FETCH or RETURNING outside of a
+/// block of PL/SQL, before which the pages have ALLOCATE for a locator (13-5, 13-6, 13-19, 13-24; for SQL-ROWID 4-26, 5-13).
+pub(crate) fn is_filled_by_into(node: &Rc<Tree>) -> bool {
+    const NAMES: [&str; 5] = ["identifier", "hostParameterName", "bareHostParameterName", "hostParameterSpecification", "bareHostParameterSpecification"];
+    let around = std::iter::successors(node.parent(), |n| n.parent()).find(|n| !NAMES.iter().any(|k| n.is_node_named(k)));
+    around.is_some_and(|n| ["into", "fetchInto", "returningInto"].iter().any(|k| n.is_node_named(k))) && node.ancestor("plsqlBlockStatement").is_none()
 }
 
 /// What a statement of SQL does with a host variable.
@@ -195,12 +214,14 @@ fn sql_access(within: &[String]) -> Way {
         "contextFree" => Access::Update,
         "lobInOut" => return Way::InOut,
         "freeHostStatement" => Access::Any,
+        // Also in EXECUTE ... INTO DESCRIPTOR, which has the values put where the descriptor says.
+        "descriptorName" => Access::Any,
         _ if is("executeInto") => Access::Write,
         // Only the procedure knows which of its parameters it sets, unless the argument tells.
         _ if is(OUT) => Access::Write,
         _ if is(IN_OUT) => return Way::InOut,
         // The program of WHENEVER ... DO CALL knows which of its own.
-        _ if is("descriptorName") || is("doCall") => Access::Any,
+        _ if is("doCall") => Access::Any,
         // What GET DESCRIPTOR fills.
         "descriptorItem" | "count" if is("getDescriptorStatement") => Access::Write,
         // Pro*COBOL: a host variable of SET DESCRIPTOR ... REF is read or written through the

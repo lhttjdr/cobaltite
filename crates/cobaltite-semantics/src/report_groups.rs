@@ -111,6 +111,55 @@ fn type_of(entry: &Rc<Tree>) -> Type {
     }
 }
 
+/// What the run does with a report at the entries of the REPORT SECTION, for the comparison of a run with the graph
+/// (design/flow-trace.md).
+pub struct Facts {
+    pub program: ProgramId,
+    /// The items in CONTROL, which GENERATE reads, with their programs.
+    pub controls: Vec<(ProgramId, ItemId)>,
+    /// The entries of all groups; the run does at the first one what is of no group.
+    pub entries: Vec<Rc<Tree>>,
+    /// Those of the groups of TYPE CONTROL FOOTING and REPORT FOOTING.
+    pub footings: Vec<Rc<Tree>>,
+    /// The entry of the report itself.
+    pub entry: Rc<Tree>,
+    /// Its name and those of its groups, one of which a GENERATE names, in upper case.
+    pub names: Vec<String>,
+    /// The statements in the USE BEFORE REPORTING sections for its groups, with the program of each.
+    pub procedures: Vec<(ProgramId, Rc<Tree>)>,
+}
+
+/// Of each report of the programs.
+pub fn facts(model: &Model) -> Vec<Facts> {
+    let of_programs: Vec<HashMap<*const Tree, Target>> = model.programs.iter().map(targets).collect();
+    let procedures = |r: &Report| {
+        let mut out = Vec::new();
+        for (id, p) in model.programs.iter().enumerate() {
+            let is_of_report = |section: &&usize| {
+                let clause = first_below(&p.procedures[**section].node, "beforeReportingDeclarative");
+                let target = clause.and_then(|c| crate::texts::target_in(&of_programs[id], &c));
+                matches!(target, Some(Target { program, definition: Definition::Other(o) }) if program == r.program && r.groups.iter().any(|g| g.other == Some(o)))
+            };
+            for &section in p.flow.declaratives.iter().filter(is_of_report) {
+                let is_in = |s: &&crate::flow::Step| s.procedure.is_some_and(|x| x == section || p.procedures[x].section == Some(section));
+                out.extend(p.flow.steps.iter().filter(is_in).filter_map(|s| if let StepKind::Statement(t) = &s.kind { Some((id, t.clone())) } else { None }));
+            }
+        }
+        out
+    };
+    let of = |r: Report| {
+        let mut controls = Vec::new();
+        items_below(&r.entry.child_named("controlClause").into_iter().collect::<Vec<_>>(), &of_programs[r.program], &mut controls);
+        let is_footing = |g: &&Group| matches!(g.of, Type::ControlFooting | Type::LastFooting | Type::ReportFooting);
+        let entries = r.groups.iter().flat_map(|g| g.entries.clone()).collect();
+        let footings = r.groups.iter().filter(is_footing).flat_map(|g| g.entries.clone()).collect();
+        let others = &model.programs[r.program].others;
+        let names = std::iter::once(r.other).chain(r.groups.iter().filter_map(|g| g.other)).map(|o| others[o].name.to_uppercase()).collect();
+        Facts { program: r.program, controls, entries, footings, names, procedures: procedures(&r), entry: r.entry }
+    };
+    reports(model).into_iter().map(of).collect()
+}
+
 /// What the names in a program stand for.
 pub(crate) fn targets(p: &Program) -> HashMap<*const Tree, Target> {
     let of = |r: &Reference| match r.outcome {

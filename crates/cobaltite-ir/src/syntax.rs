@@ -19,6 +19,13 @@ pub(crate) fn position(node: &Tree) -> Position {
     }
 }
 
+/// Where a node is in the source, with the COPY statements which brought it in.
+pub fn source_place(node: &Tree, copies: &Copies) -> Position {
+    let mut at = position(node);
+    at.copied_at = node.start_token().and_then(|t| copies.token(&t));
+    at
+}
+
 /// Where the last token of a node ends.
 fn end_position(node: &Tree) -> Position {
     node.end_position().map_or_else(Position::default, |p| Position { file: p.resource().cloned(), line: p.linenumber, column: p.position_in_line, copied_at: None })

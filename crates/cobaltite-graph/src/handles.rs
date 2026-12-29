@@ -105,6 +105,51 @@ pub(crate) fn names_unknown_condition(statement: &Rc<Tree>) -> bool {
     (c.is("HANDLE", "CONDITION") || c.is("IGNORE", "CONDITION")) && c.words[2..].iter().any(|w| !is_option(w) && !is_known(w))
 }
 
+/// The HANDLE ABEND RESET to which control can come from an entry of the program without a HANDLE ABEND with LABEL or PROGRAM before
+/// it. If this program is the one of a HANDLE ABEND PROGRAM, such a RESET makes that exit active again, and the next abend enters
+/// the program once more (SC34-7401-00, p. 372). After one of its own the exit is a label or another program.
+///
+/// `flow` still has the ways to the labels. A declarative section is entered by itself, at a statement which fails, so what stands before
+/// it is not known. What follows a PERFORM counts only if control comes to the end of its last procedure. Which exit a POP HANDLE brings
+/// back is not followed: with a PUSH or POP HANDLE in the program each RESET counts which is reached.
+pub(crate) fn resets_of_outside(flow: &Flow) -> Vec<StepId> {
+    let commands: Vec<Option<Command>> = flow.steps.iter().map(|s| if let StepKind::Statement(t) = &s.kind { command(t) } else { None }).collect();
+    let is_abend = |c: &Command| c.is("HANDLE", ABEND);
+    if !commands.iter().flatten().any(|c| is_abend(c) && c.has("RESET")) {
+        return Vec::new();
+    }
+    let has_stack = commands.iter().flatten().any(|c| c.is("PUSH", "HANDLE") || c.is("POP", "HANDLE"));
+    let (mut seen, mut todo, mut found) = (vec![false; flow.steps.len()], flow.entries.clone(), Vec::new());
+    todo.extend(flow.declaratives.iter().map(|&d| flow.procedures[d].0));
+    while let Some(at) = todo.pop() {
+        if std::mem::replace(&mut seen[at], true) {
+            continue;
+        }
+        if let Some(c) = commands[at].as_ref().filter(|c| is_abend(c)) {
+            if c.has("RESET") {
+                found.push(at);
+            } else if !has_stack && (c.has("LABEL") || c.has("PROGRAM")) {
+                continue;
+            }
+        }
+        match flow.steps[at].kind {
+            // What follows it comes after the end of its last procedure.
+            StepKind::Perform { first, .. } => {
+                todo.push(flow.procedures[first].0);
+                continue;
+            }
+            StepKind::End(p) => {
+                let performs = flow.steps.iter().filter(|s| matches!(s.kind, StepKind::Perform { last, .. } if last == p));
+                todo.extend(performs.flat_map(|s| s.next.iter().copied()));
+            }
+            StepKind::Statement(_) | StepKind::Start(_) | StepKind::Round(_) | StepKind::Finish => {}
+        }
+        todo.extend(flow.steps[at].next.iter().copied());
+    }
+    found.sort_unstable();
+    found
+}
+
 impl Command {
     fn has(&self, word: &str) -> bool {
         self.words.iter().any(|w| w == word)

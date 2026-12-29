@@ -1379,7 +1379,8 @@ fn describe_cursor_in_check_lint_and_graph_elf1742952514882() {
     let cursor = of("DESCRIBE CURSOR C1");
     let text = format!("{:?}{:?}", cursor.0, cursor.1);
     assert!(!text.contains("DESCRIBE") && !text.contains("d.cbl:24:"), "{text}");
-    assert!(cursor.2.contains(&("data:D/SQLDA".into(), "any".into())), "{:?}", cursor.2);
+    // It "populates the specified SQLDA", whose SQLN the program has set.
+    assert!(cursor.2.contains(&("data:D/SQLDA".into(), "update".into())), "{:?}", cursor.2);
     assert!(cursor.2.iter().any(|(item, access)| item.starts_with("data:D/SQLCA") && access == "write"), "{:?}", cursor.2);
     assert_eq!(of("DESCRIBE S1"), cursor);
     let _ = std::fs::remove_dir_all(&root);

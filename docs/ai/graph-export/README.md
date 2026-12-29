@@ -457,6 +457,8 @@ How the edges are made:
     receiving items of STRING and UNSTRING, SET, and the arguments of CALL and INVOKE BY REFERENCE (`update`:
     the called program or method may read and write them), except where a call of IBM MQ gives the direction
     of the parameter ([IBM MQ](#ibm-mq));
+  - the item of `INVOKE A AS C "m"` of Micro Focus is `update`: the method has it as its data and may read and write it, as "setValue" does (clintr0k).
+    Which method it is does not count. An object reference there is `read`;
   - the item after RETURNING or GIVING of a CALL or INVOKE is `write`; of Micro Focus it is `update`, as the item in the
     header of the called program or method has its storage (HRLHLHDPF602), or is the first parameter with the call
     convention 1024 (HHMXCHMIXL19): the program can read it, or leave it as it was. For a CALL of RM/COBOL it is `update`
@@ -596,7 +598,13 @@ How the edges are made:
   - with ORACA=YES it reads the flags of the ORACA and writes the fields which tell about it (8-17 to 8-21); without the option the ORACA has none of these;
   - after `SET DESCRIPTOR 'd' ... REF DATA = :A` the EXECUTE, OPEN or FETCH with `'d'` reads or writes A (10-6). That a value goes through a
     descriptor without REF is not shown;
-  - an SQLDA is written by DESCRIBE and read by OPEN, EXECUTE and FETCH. The items at its addresses are not known.
+  - an SQLDA is written by DESCRIBE and read by OPEN, EXECUTE and FETCH. The items at its addresses are not known;
+  - SELECT, FETCH and RETURNING with INTO a locator of a LOB or an SQL-ROWID have `update`: they need the one which ALLOCATE has put there (4-26,
+    5-13, 13-5, 13-6). For a group with locators the group is `write`, and each locator in it `update`, implicitly. In a block of PL/SQL, and
+    for GET DESCRIPTOR, EXECUTE and CALL with INTO, the locator is `write`: no page tells whether its value is used.
+- An SQLDA of Db2 or OpenESQL, with or without a colon, is `update` for DESCRIBE and PREPARE INTO, which fill it and keep SQLN, and `read` for OPEN,
+  FETCH and EXECUTE, also with INTO DESCRIPTOR (Db2 12 for z/OS SQL Reference SC27-8859-02, pp. 1979, 1981, 1985, 2165). What these three use at its
+  addresses is not told: `address` in `unknown`.
 - A statement which uses a group with a table with OCCURS DEPENDING ON reads the item of DEPENDING ON too, implicitly: it takes the
   occurrences which there are "at the start of the operation" (HRLHLHPDF40F). SEARCH and SORT of the table itself do so as well.
   - Not where that item is in the group and the group only gets a value: then its greatest length is used.
@@ -656,7 +664,7 @@ How the edges are made:
     `DataItem`, also in a method. Programs of other files can write and read it.
   - A CALL which passes such an item by reference to a program which also uses it by its own name, or calls one that does, has
     `alias` in `unknown`: what is done by one of the two names is not told of the other.
-  - So has a CALL or INVOKE which passes one storage by reference at two places, as `USING A A` or a group and an item in it
+  - So has a CALL or INVOKE which passes one storage by reference at two places, as `USING A A`, `INVOKE A AS C "m" USING A` or a group and an item in it
     (HRLHLHPDF804): what the called program writes by one parameter can be read by the other. It is told too if the called program only
     reads them. Not for parts which literals say to be apart, `T(1) T(2)` and `A(1:4) A(5:4)`, and not a call of IBM MQ. The
     arguments in the parentheses after a method, `OB::M(A A)`, are those of an INVOKE.
@@ -973,7 +981,10 @@ What the analysis cannot know is said so, never guessed.
     other names are there;
   - `cics-dynamic`: PROGRAM, CHANNEL, CONTAINER or TRANSID names that are data items;
   - `abend`: HANDLE ABEND LABEL. A program check at any statement goes to the label, and only commands of CICS have an edge to it;
-  - `abend-program`: HANDLE ABEND PROGRAM. That program gets control when the task ends abnormally, at any statement; there is no edge to it;
+  - `abend-program`: HANDLE ABEND PROGRAM. That program gets control when the task ends abnormally, at any statement; there is no edge to it.
+    Also HANDLE ABEND RESET, if control can come to it from the start of the program without a HANDLE ABEND with LABEL or PROGRAM before it, or with
+    a PUSH or POP HANDLE anywhere in the program: in the program which HANDLE ABEND PROGRAM of another one names, the next abend enters this program
+    again, with the COMMAREA as it left it (SC34-7401-00, p. 372);
   - `handle-label`: a HANDLE names a paragraph or section which the program does not have, as when its copybook is missing: no edge goes there;
   - `handle-condition`: HANDLE or IGNORE CONDITION names a condition which no command of the reference has. Each command after it
     without RESP or NOHANDLE has an edge to its label;
@@ -994,7 +1005,7 @@ What the analysis cannot know is said so, never guessed.
     what the function does with its arguments is not told;
   - `address`: SET ADDRESS OF an item to an address which is not known, a CALL or INVOKE which passes ADDRESS OF an item BY
     REFERENCE, or an EXEC CICS which gives it one: which item is written and read by its name after that is not told ([Data flow](#data-flow)). In Pro\*COBOL also a statement
-    with an SQLDA, and one with REF, or a descriptor that can have it, whose name is in an item;
+    with an SQLDA, and one with REF, or a descriptor that can have it, whose name is in an item; for Db2 and OpenESQL OPEN, FETCH and EXECUTE with an SQLDA;
   - `oraca-text`: with ORACA=YES, a statement as OPEN, CLOSE or ROLLBACK, of which no page tells whether the ORACA gets its text (8-20);
   - `alias`: a CALL which passes a GLOBAL or EXTERNAL item to a program that also uses it by its own name, or a CALL or INVOKE
     which passes one storage at two places: something can be written by one name and read by the other, which `REACHES` does not
@@ -1046,6 +1057,10 @@ What the analysis cannot know is said so, never guessed.
 | `L(1:N)` of a LINKAGE item which can go beyond it (Micro Focus) | nothing told | `linkage-memory` in `unknown` of the statement |
 | an item given to a `CALL`, a method, a section by reference or a user function, or its `ADDRESS OF`, with other items in its storage, if something in the project can leave an item (Micro Focus) | nothing told | `linkage-memory` in `unknown` of the statement and of the other items |
 | a reference to a function of the user, `FUNCTION-ID` (Micro Focus) | nothing told | `user-function` in `unknown` of the statement, and its arguments by reference are `update` |
+| `INVOKE A AS C "m"`, A no object reference (Micro Focus) | `read` | `update`; `alias` in `unknown` if A is an argument or the item of RETURNING too |
+| an SQLDA in EXEC SQL of Db2 or OpenESQL | `any`, or no `USES` without a colon | `update` for DESCRIBE and PREPARE, `read` and `address` in `unknown` for OPEN, FETCH and EXECUTE, also without a colon |
+| `SELECT`, `FETCH` or `RETURNING` with INTO a locator or an SQL-ROWID (Pro\*COBOL) | `write` | `update` |
+| HANDLE ABEND RESET in a program which can be the exit program of another one | nothing told | `abend-program` in `unknown` |
 
 Format 24 has `***` for the passwords of the statements of Oracle ([Passwords](#passwords)), and the differences of the second table below.
 

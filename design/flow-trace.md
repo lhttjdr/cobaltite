@@ -22,6 +22,8 @@ Cases: [cases/flow-trace.tsv](cases/flow-trace.tsv).
 | `apps/cobaltite-cli/tests/flow/known.tsv` | The defects which are known, by cause |
 | `apps/cobaltite-cli/tests/flow/unlisted.tsv` | What a run may read without a check of [checks-of-operations.md](checks-of-operations.md), with the reason |
 | `apps/cobaltite-cli/tests/flow/programs` | The smallest program for a cause, where `tests/compile` has none |
+| `apps/cobaltite-cli/tests/flow/controls` | Programs for one test each, whose record is compared as it is and with an edge taken out. They are not among all programs, so no list has a line for them |
+| `apps/cobaltite-cli/tests/flow/cd_fields.tsv` | What a statement for a CD does with its fields, and their bytes |
 | `apps/cobaltite-cli/tests/flow_trace.rs`, `nist.rs` | The programs which are compared: `tests/compile`, the small ones, and the COBOL 85 suite |
 
 ## Data and states
@@ -36,7 +38,7 @@ Cases: [cases/flow-trace.tsv](cases/flow-trace.tsv).
 1. Before each operation the recorder gets the statement and how many programs wait for this one.
 2. A write sets the writer of its bytes. It is also a write of the CALL in each program above, for bytes which that program can name: its arguments, and its own items which are GLOBAL.
 3. A read is split by the last writers. Writer and reader are compared in the innermost activation which both have: in the caller the CALL stands for all that is below it. A writer in an earlier activation is a flow from one call to the next.
-4. What a statement reads of what it wrote itself is no edge.
+4. What a statement reads of what it wrote itself is no edge. A GENERATE or TERMINATE prints at several entries, and comes back between them: it has a number of its own (`Level::report_run`), from its start until its program executes another statement outside of a USE BEFORE REPORTING section. A pair of the same activation with the same number on both sides is left out; its `USES` stay. The same GENERATE executed again has another number.
 5. What a statement reads only for the number of occurrences of a table is marked (`counting`): the statement need not name that item.
 6. The test looks for `USES` with the access (`update` is both) to an item which has some of the bytes, and for `REACHES` from the writer to the reader for such an item. Where the `USES` is missing, the `REACHES` is not asked for: that is one defect, not two.
 
@@ -48,7 +50,7 @@ Cases: [cases/flow-trace.tsv](cases/flow-trace.tsv).
 - **A file which cannot be written** is a message; the run is as without it, and the comparison misses the record.
 - **The COBOL 85 suite** records only where it runs neither compiled programs nor Java: next to Java, `run` is executed as users do it. The record does not count for how much a program may write.
 
-- **Told** is `analysed: false`, `sql-text`, `mq-arguments` and `subscript` of the statement, `layout` and `storage-rules` of the item, and for `REACHES` an `alter` in the program. For what lies at the addresses of an SQLDA, which the run names `SQLVAR(n)`, it is `address` of the statement too, and only for these names. For a pair `no-path` of a LINKAGE item it is `abend-program` at a HANDLE ABEND RESET of the program of both statements, if the graph has a way from the writer to this RESET or from it to the writer: else the exit is not entered again after that write. `any` is not told: it has no flow, and the graph does not say so there.
+- **Told** is `analysed: false`, `sql-text`, `mq-arguments` and `subscript` of the statement, `layout` and `storage-rules` of the item, and for `REACHES` an `alter` in the program. For what lies at the addresses of an SQLDA, which the run names `SQLVAR(n)`, it is `address` of the statement too, and only for these names. For a pair `no-path` of a LINKAGE item it is `abend-program` at a HANDLE ABEND RESET of the program of both statements, if the graph has a way from the writer to this RESET or from it to the writer: else the exit is not entered again after that write. For the procedures of USE GLOBAL and USE BEFORE REPORTING see [below](#what-use-global-and-use-reporting-tell). `any` is not told: it has no flow, and the graph does not say so there.
 - **A statement is found by its program and its place**: two sources of one name in different folders have the same `file`.
 - **Known defects** are lines of `known.tsv`: the edge, what the graph has instead, the verbs, the kind of item, and the programs where it may be (`*` for all). A finding which no line covers fails. A line fails when the program it names no longer shows it, so the list gets shorter with each correction. A line with `reads` at its end is for the lowered program only.
 - **A special register** has an item in the graph only where the source names it ([docs/ai/graph-export](../docs/ai/graph-export/README.md)). One which no word of the outermost program names is counted as `register which no program names`, and one which a CALL uses only in another outermost program as `register of the program called`. The words are those of the text, not of the analysis: a register which the analysis lost is a finding.
@@ -56,18 +58,29 @@ Cases: [cases/flow-trace.tsv](cases/flow-trace.tsv).
 - **No cost for a run**: without the recorder each access asks once whether there is one.
 - **A run which is too long** is cut after 20 million records, and the test then fails instead of comparing a part.
 
+### What `use-global` and `use-reporting` tell
+
+The graph has no way into these procedures and none out of them, and says so at the statement which performs one: no `REACHES` goes through it. Each word tells only pairs through the procedure.
+
+- **`use-global`** tells a pair if on one side a statement S has the word and the statement directly below S is of a program around that of S: the procedure is in the outer program and performed for a file statement of the contained one.
+  - S is looked for in the statement of the side itself and in its path: an `OPEN` of the contained program is the writer itself of what the procedure sets (FLT-046), and is on the path of the writer for the `CALL` of that program (FLT-045).
+  - For a `later` pair S can also be the statement which entered the activation of the writer or of the reader, with the first statement of that side as the one below: what the procedure leaves for its next execution (FLT-047). For a pair inside one execution of the procedure the caller is never asked: these edges the graph has.
+- **`use-reporting`** has another condition, as the procedure runs in the program of the GENERATE and nothing is below: a side stands in a USE BEFORE REPORTING section, and a GENERATE or TERMINATE which names the report of that section or a group of it has the word. It tells only `no-path` (FLT-050).
+- **Not with an open way.** `use-global` tells only `no-path` and `ended`, asked for a `later` pair too, between the two statements which are compared. Where the graph has a way and only the edge is missing, something else is wrong: a finding (FLT-048, 049).
+
 ## What is right although the edge is missing
 
 The run and the graph name some things in another way. Each rule below excuses only what its fact proves: it says where the graph has the use instead, and looks there. If it is not there either, it is a finding. For three of them nothing is there to look up: `external`, `xctl` and `control`, each with its reason. None of the rules is a line of `known.tsv`, as such a line would cover a new defect too. They are asked after "told", in this order, and `Counts` has how often each was needed (`right`, printed with the totals). A rule which nothing needed fails a whole run of `flow_trace.rs`; `nist.rs` only prints them. The lowered program ([reads.md](reads.md)) needs only `index-name`: the facts of the others come from a run.
 
 **The facts**, which the record has for the rules:
 
-- `by` of a use: the statement itself; for one at an entry of the REPORT SECTION, where no statement stands, the last GENERATE, INITIATE or TERMINATE which this program came to. `Level` in `memory.rs` keeps that one.
+- `by` of a use: the statement itself; for one in an entry of the REPORT SECTION, where no statement stands, the last GENERATE, INITIATE or TERMINATE which this program came to. `Level` in `memory.rs` keeps that one. A line is printed at its LINE clause, which is in the entry. The command gives the recorder the places in these entries and of the statements in USE BEFORE REPORTING sections (`ReportPlaces`), as the lowered program does not tell them.
 - `path` of a use at a CALL or INVOKE: for each program below it which has not come back, from the uppermost to the innermost, its statement (as in `by`) and the item as that statement names the bytes (`Recorder::named` of its level), if it does. Empty for what a statement does itself.
-- `named_by` of a use, from its `path`: the uppermost statement below the CALL which names the item itself. For a GLOBAL item that is the same item of the same program, for an EXTERNAL one an item in an EXTERNAL area. A program between which gets the item as a parameter and names it only so is passed over. If none names it, there is no `named_by`, and neither `inside` nor `external` holds.
+- `named_by` of a use, from its `path`: the uppermost statement below the CALL which names the item itself. For a GLOBAL item that is the same item of the same program, for an EXTERNAL one an item in an EXTERNAL area. An index-name and the record area of a file have no item; there it is the same name of the same program. A special register is never named by a statement in this sense. A program between which gets the item as a parameter and names it only so is passed over. If none names it, there is no `named_by`, and neither `inside` nor `external` holds.
 - `by_writer`, `by_reader`, `writer_path` and `reader_path` of a pair, in the same way. The path of the writer has only its statements, from `Node::above` of its innermost `Node`, which keeps its `by`; what each of them names is a write of this statement in `uses` of the record, of the same item.
+- `entered_writer` and `entered_reader` of a `later` pair: the statement which entered the activation of each.
 - `passes`: for each CALL, INVOKE, LINK and XCTL the bytes which it passes by reference, and its item of RETURNING or GIVING, from `cobaltite_ir::undefined::called` of the lowered program. A copy for BY CONTENT or BY VALUE is no item. A use is **passed** if one of these of the same statement has a byte of it.
-- `reports` of each program: for each RD the ids of the items in CONTROL (`report_groups`, the same function from which GENERATE takes them), the place of its first group entry, and the places of the entries of its groups of TYPE CONTROL FOOTING and REPORT FOOTING.
+- `reports` of each program: for each RD the ids of the items in CONTROL (`report_groups`, the same function from which GENERATE takes them), the place of its first group entry, and the places of the entries of its groups of TYPE CONTROL FOOTING and REPORT FOOTING; its name and those of its groups, and the places of the statements in its USE BEFORE REPORTING sections.
 
 | Rule | What the run shows | It is right if | Page or reason |
 | --- | --- | --- | --- |
@@ -85,13 +98,14 @@ The run and the graph name some things in another way. Each rule below excuses o
 
 - `USES`: in place of the area each field of the table is asked for by its bytes, in the first destination only. A field without a name in the CD is left out, unless a record after the CD describes the area again. One lost field is a finding.
 - `REACHES` from one statement for a CD to another: right if the fields which the first sets and those which the second reads, by the table, have none in common. With one in common it is a finding.
+- Where the bytes of a pair have no field which the statement of a CD uses, as the source for ENABLE without TERMINAL, that statement uses none of them, and no edge is asked for.
 
 **Also not excused:**
 
 - A use which is passed is never `inside` or `external`: the CALL has to have it.
 - No rule is for an address, a number of occurrences or an argument of FUNCTION LENGTH. The graph has no item for an address, and what a statement names beside it, as `USING X ADDRESS OF X`, proves nothing for it. The lowered program does not say which read is that of the argument: `MOVE X(1:FUNCTION LENGTH(X)) TO Y` has both. These stay lines of `known.tsv`.
 - `report` is not asked for the lowered program, which has no `by`: these programs stay in the line `reports`.
-- Each rule has a row in which the real loss is still a finding: the same record without one edge (FLT-023 to 044).
+- Each rule has a row in which the real loss is still a finding: the same record without one edge (FLT-023 to 053).
 
 ## Known limits
 
@@ -109,6 +123,7 @@ What a rule or a word lets pass:
 
 - `abend-program`: each pair `no-path` of a LINKAGE item in that program whose writer has a way to or from the RESET, also where the abend itself does not come.
 - `control`: a control which TERMINATE reads for a PAGE HEADING whose only entry is the first group entry of the report.
+- What a USE GLOBAL procedure reads of a value which was set before the CALL or in the contained program gives no pair in the record: the writer is in an activation of the outer program which is still active. That such an edge is lost is not seen.
 - `external`: which statement of the called program did it is compared there, but not that the CALL is the way to it. No item of the graph is wrong for it.
 - A pair with a writer or reader which is `external` or `control` is not compared, as the statement has no `USES`.
 
@@ -117,7 +132,7 @@ Some lines of `known.tsv` cover more than their cause, so that a new defect of t
 - `depending-on` for MOVE in `registers-rm`: each lost read of a MOVE there.
 - `address-of`: each address, in any program. The graph has no item for one, so no edge of it can get lost; that a statement lacks `address` or the `USES` of X is not seen.
 - `reports`: any item in the programs which it names, for the lowered program only.
-- `debugging`: in the programs which it names, any item of WORKING-STORAGE which is read where the graph has no way from the write, in and out of the debugging procedures.
+- `debugging`: for index-names only in DB105A; else in the programs which it names, any item of WORKING-STORAGE which is read where the graph has no way from the write, in and out of the debugging procedures.
 
 The causes of `known.tsv`: not yet right in the graph, or where "Nothing" is said a difference of the run:
 

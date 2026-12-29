@@ -3,11 +3,11 @@
 //!
 //! The lines of the graph come first, as `analyze` has them for each source, and then one object with the record.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 use std::io::{self, BufWriter, Write};
 use std::path::{Path, PathBuf};
 
-use cobaltite_interp::{Flow, Named};
+use cobaltite_interp::{Below, Flow, Named};
 use cobaltite_ir::{undefined, unknown, Address, CicsValue, Condition, Cut, Datum, End, Expression, Invoked, Operand, Operation, Passing, Place, Position, Program};
 use cobaltite_runtime::dli::Value as DliValue;
 use cobaltite_semantics::{Access, Model};
@@ -31,12 +31,98 @@ pub fn write(file: &Path, all: &Lowered, flow: &Flow) -> io::Result<()> {
     let names = graphs(&models, &mut out)?;
     let ids = &names.ids;
     let sites: Vec<Value> = flow.sites.iter().map(|(program, p)| site(all, *program, p)).collect();
-    let uses: Vec<Value> = flow.uses.iter().map(|u| json!({ "site": u.site, "of": named(&u.named, ids), "writes": u.writes, "count": u.is_count, "below": u.is_below, "global": u.is_global })).collect();
-    let reaches: Vec<Value> = flow.reaches.iter().map(|r| json!({ "writer": r.writer, "reader": r.reader, "of": named(&r.named, ids), "later": r.is_later_call })).collect();
+    let reports = reports(all, &models, ids);
+    let path = |all: &[Below]| -> Vec<Value> {
+        let of = |b: &Below| match &b.of {
+            Some(i) => json!({ "by": b.by, "program": i.program, "item": i.item.map(|n| &ids[i.program][n]), "name": i.name, "area": format!("{:?}", i.area) }),
+            None => json!({ "by": b.by }),
+        };
+        all.iter().map(of).collect()
+    };
+    let uses: Vec<Value> = flow
+        .uses
+        .iter()
+        .map(|u| json!({ "site": u.site, "of": named(&u.named, ids), "writes": u.writes, "count": u.is_count, "below": u.is_below, "global": u.is_global, "by": u.by, "path": path(&u.path) }))
+        .collect();
+    let of_pair = |r: &cobaltite_interp::Reached| {
+        json!({ "writer": r.writer, "reader": r.reader, "of": named(&r.named, ids), "later": r.is_later_call, "entered_writer": r.entered_writer, "entered_reader": r.entered_reader,
+                "by_writer": r.by_writer, "by_reader": r.by_reader, "writer_path": r.writer_path, "reader_path": path(&r.reader_path) })
+    };
+    let reaches: Vec<Value> = flow.reaches.iter().map(of_pair).collect();
+    let passes = passes(all, &sites, ids);
     let without_place: Vec<Value> = flow.without_place.iter().map(|(site, writes)| json!({ "site": site, "writes": writes })).collect();
     let unlisted: Vec<Value> = flow.unlisted.iter().map(|u| json!({ "site": u.site, "of": u.of, "check": u.check, "role": u.role, "name": u.name })).collect();
-    writeln!(out, "{}", json!({ "type": "run", "programs": programs(all, &names), "sites": sites, "uses": uses, "reaches": reaches, "without_place": without_place, "unlisted": unlisted, "cut": flow.is_cut }))?;
+    writeln!(out, "{}", json!({ "type": "run", "programs": programs(all, &names, &reports), "sites": sites, "uses": uses, "reaches": reaches, "passes": passes, "without_place": without_place, "unlisted": unlisted, "cut": flow.is_cut }))?;
     out.flush()
+}
+
+/// What each CALL, INVOKE, LINK and XCTL which was executed passes by reference, and its item of RETURNING or GIVING. A copy, for BY
+/// CONTENT and BY VALUE, is no item.
+fn passes(all: &Lowered, sites: &[Value], ids: &[Vec<String>]) -> Vec<Value> {
+    let at: HashMap<String, usize> = sites.iter().enumerate().map(|(i, s)| (s.to_string(), i)).collect();
+    let mut out = Vec::new();
+    for (i, p) in all.programs.iter().enumerate() {
+        for b in &p.blocks {
+            let Some(called) = undefined::called(&b.end) else { continue };
+            let Some(&site) = at.get(&site(all, i, &cobaltite_interp::statement_of(p, &b.end_position)).to_string()) else { continue };
+            // A copy which was made for the call has no item.
+            let places = called.arguments.iter().filter(|(_, is_reference)| *is_reference).map(|(place, _)| *place).chain(called.returning).filter(|p| p.item.is_some());
+            out.extend(places.map(|place| json!({ "site": site, "of": named(&cobaltite_interp::named(&all.programs, i, place), ids) })));
+        }
+    }
+    out
+}
+
+type Node = std::rc::Rc<cobaltite_core::trees::Tree>;
+
+/// For each report of the programs of the run: where that program is, its facts, where each program of its model is, and the place of a node.
+fn each_report(models: &[(PathBuf, Model)], mut each: impl FnMut(usize, cobaltite_semantics::ReportFacts, &dyn Fn(usize) -> Option<usize>, &dyn Fn(&Node) -> Position)) {
+    let mut before = 0;
+    for (_, model) in models {
+        let order = cobaltite_ir::activations::lowered_order(model);
+        let index = |id: usize| order.iter().position(|&i| i == id).map(|at| before + at);
+        let reports = cobaltite_semantics::report_facts(model);
+        if let (Some(first), false) = (model.programs.first(), reports.is_empty()) {
+            let copies = cobaltite_ir::copies(&first.node.root());
+            for r in reports {
+                let Some(program) = index(r.program) else { continue };
+                each(program, r, &index, &|node| cobaltite_ir::source_place(node, &copies));
+            }
+        }
+        before += order.len();
+    }
+}
+
+/// What the recorder has to know of the reports of each program: a line is printed at its LINE clause, which is in the entry.
+pub fn report_places(all: &Lowered) -> Vec<cobaltite_interp::ReportPlaces> {
+    let mut out = vec![cobaltite_interp::ReportPlaces::default(); all.programs.len()];
+    each_report(&all.models, |program, r, index, place| {
+        let mut nodes = r.entries;
+        nodes.push(r.entry);
+        while let Some(node) = nodes.pop() {
+            out[program].entries.push(place(&node));
+            nodes.extend(node.children().into_iter().filter(|c| c.is_node()));
+        }
+        for (owner, statement) in &r.procedures {
+            if let Some(owner) = index(*owner) {
+                out[owner].procedures.push(place(statement));
+            }
+        }
+    });
+    out
+}
+
+/// Of each program of the run its reports.
+fn reports(all: &Lowered, models: &[(PathBuf, Model)], ids: &[Vec<String>]) -> Vec<Vec<Value>> {
+    let mut out = vec![Vec::new(); all.programs.len()];
+    each_report(models, |program, r, index, place| {
+        let at = |node: &Node| site(all, program, &place(node));
+        let controls: Vec<&String> = r.controls.iter().filter_map(|&(owner, item)| index(owner).map(|owner| &ids[owner][item])).collect();
+        let footings: Vec<Value> = r.footings.iter().map(at).collect();
+        let procedures: Vec<Value> = r.procedures.iter().filter_map(|(owner, s)| Some(site(all, index(*owner)?, &place(s)))).collect();
+        out[program].push(json!({ "controls": controls, "first": r.entries.first().map(at), "footings": footings, "names": r.names, "procedures": procedures }));
+    });
+    out
 }
 
 /// The same lines without a run: what each operation and each end of a block of the lowered programs uses, whether it is
@@ -85,7 +171,7 @@ pub fn write_reads(file: &Path, all: &Lowered) -> io::Result<()> {
     for p in models.iter().flat_map(|(_, m)| &m.programs) {
         any.extend(p.uses.iter().chain(&p.index_uses).filter(|u| u.access == Access::Any && u.step.is_some()).filter_map(|u| cobaltite_semantics::undecided(&u.node)));
     }
-    writeln!(out, "{}", json!({ "type": "run", "programs": programs(all, &names), "sites": sites, "uses": uses, "reaches": [], "without_place": [], "unlisted": [], "cut": false, "any": any }))?;
+    writeln!(out, "{}", json!({ "type": "run", "programs": programs(all, &names, &[]), "sites": sites, "uses": uses, "reaches": [], "without_place": [], "unlisted": [], "cut": false, "any": any }))?;
     out.flush()
 }
 
@@ -340,8 +426,12 @@ fn is_name(word: &str) -> bool {
     word.starts_with(|c: char| c.is_ascii_alphabetic()) && word.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
 }
 
-fn programs(all: &Lowered, names: &Names) -> Vec<Value> {
-    all.programs.iter().enumerate().map(|(i, p)| json!({ "id": all.ids[i], "items": items(&p.data, &names.ids[i]), "index_names": names.index_names[i], "words": names.words[i] })).collect()
+/// `reports`: of each program, for a run.
+fn programs(all: &Lowered, names: &Names, reports: &[Vec<Value>]) -> Vec<Value> {
+    let of = |(i, p): (usize, &Program)| {
+        json!({ "id": all.ids[i], "items": items(&p.data, &names.ids[i]), "index_names": names.index_names[i], "words": names.words[i], "reports": reports.get(i) })
+    };
+    all.programs.iter().enumerate().map(of).collect()
 }
 
 /// Where each item is, all of its occurrences.

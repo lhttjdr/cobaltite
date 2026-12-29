@@ -20,7 +20,7 @@ mod library;
 mod markup;
 mod memory;
 use memory::RETURNING;
-pub use memory::{named, statement_of, Flow, Named, Reached, Unlisted, Used};
+pub use memory::{named, statement_of, Below, Flow, Named, OfItem, Reached, ReportPlaces, Unlisted, Used};
 mod mq;
 mod opentp1;
 mod objects;
@@ -191,10 +191,11 @@ pub fn run_counted_shared<'a>(programs: &'a [Program], world: World<'a>, coverag
 }
 
 
-/// As [`run_in`], recording what each statement read and wrote (design/flow-trace.md).
-pub fn run_recording<'a>(programs: &'a [Program], world: World<'a>, flow: &mut Flow) -> Result<i32, Failure> {
+/// As [`run_in`], recording what each statement read and wrote (design/flow-trace.md). `reports` is of each program, or empty for programs
+/// without reports.
+pub fn run_recording<'a>(programs: &'a [Program], world: World<'a>, reports: Vec<ReportPlaces>, flow: &mut Flow) -> Result<i32, Failure> {
     let mut m = start(programs, world)?;
-    m.memory.record(programs);
+    m.memory.record(programs, reports);
     let result = m.run();
     *flow = m.memory.recorded();
     m.finish(result)
