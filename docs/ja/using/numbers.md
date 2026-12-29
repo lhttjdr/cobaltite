@@ -271,7 +271,7 @@ not supported: MOVE ALL to N, as no page tells how many character positions a nu
 | 31 文字を超える文字列の、数への転記 | 最後の 31 文字だけを数えた | 最後の 38 文字を数える |
 | 集団項目の `PICTURE` 句。たとえば `01 A PIC X(3).` の後に `02 B PIC X.` がある場合 | 動き、PICTURE は無視された。`A` の長さは `B` の長さだった | どの方言でも実行の前に拒否：`A cannot have a PICTURE clause, as it has items in it`。句を取り除くか、下の項目のレベル番号を変える |
 | `PIC **9` のように PICTURE に `*` がある項目の `BLANK WHEN ZERO`、レベル 11 までの版（`--dialect MF:SX-2.2`、`MF:NE-3.1`、`MF:OC-4.1`） | 動き、ゼロのとき項目は空白になった | 実行前に拒否される。これらの版の省略値は `NOBWZSTAR` だから：`BLANK WHEN ZERO cannot be given for the picture **9, which has *`。`BWZSTAR` を指定する（レベル 11）か、句を取る。Object COBOL 4.1 以前では `BWZSTAR` も `EARLY-RELEASE` が要るので拒否される |
-| `S` の付いた数字項目（`SIGN SEPARATE` も）、`DISPLAY` でない `USAGE` の項目、`X(3)` のような PICTURE の項目（`PICTURE` がなく `VALUE "ABC"` だけの項目も）、集団項目の `BLANK WHEN ZERO`。データ項目、報告書、画面のどれでも | `S` の付いた項目や、たいていの 2 進・パック 10 進項目に値を入れると異常終了した。`SIGN SEPARATE` では 5 も -5 も `S05` と表示した。値を入れなければ動いた。`COMP-1`、`INDEX`、`POINTER`、`X(3)`、集団項目も動いたが、句は働かなかった。IBM と RM/COBOL の短い `COMP` 項目も動いた | どの方言でも[実行前に拒否される](#符号や-usage-のある-blank-when-zero) |
+| `S` の付いた数字項目（`SIGN SEPARATE` も）、`DISPLAY` でない `USAGE` の項目、`X(3)` のような PICTURE の項目（`PICTURE` がなく `VALUE "ABC"` だけの項目も）、集団項目の `BLANK WHEN ZERO`。データ項目、報告書、画面のどれでも | `S` の付いた項目や、たいていの 2 進・パック 10 進項目に値を入れると異常終了した。`SIGN SEPARATE` では 5 も -5 も `S05` と表示した。値を入れなければ動いた。`COMP-1`、`INDEX`、`POINTER`、`X(3)`、集団項目も動いたが、句は働かなかった。IBM と RM/COBOL の短い `COMP` 項目も動いた。`cobaltite java` は異常終了しなかった。`S99` は 1 文字長い `S05` と表示し、`PIC 99 COMP` のあるプログラムのクラスは `javac` が拒否した | どの方言でも[実行前に拒否される](#符号や-usage-のある-blank-when-zero) |
 | `PIC SZZ9`、`S9,999`、`S99CR`、`SX(3)`：`9`、`V`、`P` 以外の記号と `S` | 最初に値を入れたときに異常終了した。値を入れなければ動いた | どの方言でも[実行前に拒否される](#符号や-usage-のある-blank-when-zero) |
 | `cobaltite java`：Z がゼロで A の文字が数でないときの `DIVIDE A BY Z GIVING R ON SIZE ERROR …`、方言が Micro Focus か IBM の場合 | `ON SIZE ERROR` 句が実行された | `run` やコンパイルしたプログラムと同じく、プログラムが止まる：A を先に読む（Micro Focus ではエラー 163）。A にほかの文字が入り得るなら、`DIVIDE` の前に `IF A NUMERIC` で調べる |
 
@@ -468,7 +468,7 @@ not supported: ADD or SUBTRACT to a packed number with P at the end of its PICTU
 
 ## 符号や USAGE のある BLANK WHEN ZERO
 
-**`BLANK WHEN ZERO` を書けるのは、`S` のない `DISPLAY` の数字項目と数字編集項目だけです**（HRLHLHPDF404、HRLHLHPDF40Q）。それ以外は、どの方言でも実行前に拒否されます。次のプログラムは拒否されます。
+**`BLANK WHEN ZERO` を書けるのは、`S` のない `DISPLAY` の数字項目と、`*` のない数字編集項目だけです**（HRLHLHPDF404、HRLHLHPDF40Q）。Micro Focus は `BWZSTAR` のとき `*` も受け付けます。ほかの方言では、`*` のあるプログラムはまだ拒否されません。それ以外は、どの方言でも実行前に拒否されます。次のプログラムは拒否されます。
 
 ```cobol
        IDENTIFICATION DIVISION.
