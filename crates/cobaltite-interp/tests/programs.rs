@@ -2406,6 +2406,50 @@ fn tables_whose_number_is_a_group_with_such_a_table_hrlhlhpdf40f() {
     check("01 A. 02 K PIC 9 VALUE 2. 02 B PIC 9 OCCURS 1 TO 5 DEPENDING ON K VALUE 7.", "DISPLAY A.", "277\n");
 }
 
+/// The object of OCCURS DEPENDING ON "cannot be variably located" and cannot be subscripted (Enterprise COBOL 6.4 Language Reference, PDF p. 233), and
+/// "must have a fixed location" (HRLHLHPDF40F): one in a table whose occurrences differ in length is refused where it is named, also if that length is by
+/// itself. For ODOSLIDE: `a_number_in_the_element_of_its_table_hrlhlhpdf40f` in check_for.rs. With NOODOSLIDE of Micro Focus the occurrences are all of one length, and the name only lacks its subscript.
+#[test]
+fn numbers_in_a_table_of_varying_occurrences_hrlhlhpdf40f() {
+    use cobaltite_semantics::Dialect;
+    let of = |data: &str, procedure: &str| format!("IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n{procedure}\nSTOP RUN.\n");
+    let refused = |what: &str, data: &str, procedure: &str, name: &str| {
+        let source = of(data, procedure);
+        for dialect in [Dialect::Ibm, Dialect::GnuCobol] {
+            let errors = lowered_by(&source, dialect).map(|_| ()).err().unwrap_or_default();
+            let text = format!("{name} cannot have a number of occurrences, as it is in a table whose occurrences differ in length");
+            assert!(errors.iter().any(|e| e.contains(&text)), "{what}, {dialect:?}: {errors:?}");
+        }
+    };
+    let own = "01 G. 05 T OCCURS 3. 10 N PIC 9. 10 C PIC X OCCURS 1 TO 3 DEPENDING ON N.";
+    for (what, procedure) in [("an element", "DISPLAY T(1)."), ("the group", "DISPLAY G."), ("the number", "DISPLAY N(1)."), ("the table in it", "MOVE 'A' TO C(1 1).")] {
+        refused(what, own, procedure, "N");
+    }
+    refused("in a group of the element", "01 G. 05 T OCCURS 3. 10 U. 15 N PIC 9. 10 C PIC X OCCURS 1 TO 3 DEPENDING ON N OF T.", "DISPLAY G.", "N OF T");
+    refused("the table around it varies too", "01 K PIC 9 VALUE 2.\n01 G. 05 T OCCURS 1 TO 3 DEPENDING ON K. 10 N PIC 9. 10 C PIC X OCCURS 1 TO 3 DEPENDING ON N.", "DISPLAY G.", "N");
+    refused("with a subscript", "01 G. 05 T OCCURS 3. 10 N PIC 9. 10 C PIC X OCCURS 1 TO 3 DEPENDING ON N(1).", "DISPLAY T(1).", "N(1)");
+    let two = "01 G. 05 T OCCURS 3. 10 N PIC 9. 10 C PIC X OCCURS 1 TO 3 DEPENDING ON M.\n01 H. 05 U OCCURS 3. 10 M PIC 9. 10 D PIC X OCCURS 1 TO 3 DEPENDING ON N.";
+    refused("each in the table of the other", two, "DISPLAY T(1).", "M");
+    refused("each in the table of the other, with subscripts", &two.replace("ON M", "ON M(1)").replace("ON N", "ON N(1)"), "DISPLAY T(1).", "M(1)");
+    refused("in a TYPEDEF", "01 TY TYPEDEF. 02 N PIC 9. 02 C PIC X OCCURS 1 TO 3 DEPENDING ON N.\n01 G. 05 T OCCURS 3 TYPE TY.", "DISPLAY G.", "N");
+    // A program which does not use the table runs, wherever it is.
+    for data in [own.to_string(), format!("LINKAGE SECTION.\n{own}")] {
+        let source = of(&data, "DISPLAY 'RUNS'.");
+        for dialect in [Dialect::Ibm, Dialect::GnuCobol, Dialect::MicroFocus] {
+            let mut out = Vec::new();
+            run(&lowered_by(&source, dialect).unwrap(), &mut out, &mut Vec::new()).unwrap();
+            assert_eq!(String::from_utf8(out).unwrap(), "RUNS\n", "{dialect:?}: {data}");
+        }
+    }
+    let errors = lowered_by(&of(own, "DISPLAY G."), Dialect::MicroFocus).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("N needs 1 subscripts, not 0")), "{errors:?}");
+    // The number before the table, in the same group, has a fixed place.
+    let mut out = Vec::new();
+    let before = of("01 G. 05 N PIC 9 VALUE 2. 05 T OCCURS 2. 10 C PIC X OCCURS 1 TO 3 DEPENDING ON N.", "MOVE 'ab' TO T(1) MOVE 'cd' TO T(2) DISPLAY G.");
+    run(&lowered_by(&before, Dialect::Ibm).unwrap(), &mut out, &mut Vec::new()).unwrap();
+    assert_eq!(String::from_utf8(out).unwrap(), "2abcd\n");
+}
+
 #[test]
 fn what_variable_tables_cannot_do() {
     let data = "01 C PIC 9.\n01 T.\n 02 N PIC 9.\n 02 R OCCURS 2.\n 03 E PIC X OCCURS 1 TO 5 DEPENDING ON C.\n 02 F PIC X.\n 02 H PIC 9 OCCURS 2.\n\

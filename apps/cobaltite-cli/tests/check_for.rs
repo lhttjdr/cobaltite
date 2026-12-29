@@ -52,6 +52,31 @@ const TEXTS: &str = "       01 X PIC X(4) VALUE 'AB'.\n       01 Y PIC X(4) VALU
 const SEVERAL: &str = "       FIRST-ONE.\n           IF (X) = (Y)\n               STRING X DELIMITED BY SIZE INTO N\n           END-IF.\n       SECOND-ONE.\n           DISPLAY X.\n\
                        \x20      THIRD-ONE.\n           IF (Y) = (X) DISPLAY 'EQ' END-IF.\n           STOP RUN.\n";
 
+/// The number of a table in the element which has the table, whose place has no end (Enterprise COBOL 6.4 Language Reference, PDF p. 233; HRLHLHPDF40F for
+/// ODOSLIDE): run, compile, java and check for each of them refuse it at the name, and make nothing; check alone and analyze come to their end.
+#[test]
+fn a_number_in_the_element_of_its_table_hrlhlhpdf40f() {
+    let data = "       01 G.\n          05 T OCCURS 3.\n             10 N PIC 9.\n             10 C PIC X OCCURS 1 TO 3 DEPENDING ON N.\n";
+    let procedure = "           DISPLAY 'RUNS'.\n           DISPLAY T(2).\n           STOP RUN.\n";
+    let text = "N cannot have a number of occurrences, as it is in a table whose occurrences differ in length by an OCCURS DEPENDING ON";
+    for (dialect, set, line) in [("ibm", "", 8), ("gc", "", 8), ("mf", "      $SET ODOSLIDE\n", 9)] {
+        let dir = folder(&format!("own-number-{dialect}"), &[("T.cbl", &program(set, "T", data, procedure))]);
+        for command in [&["run"][..], &["compile", "-o", "made"], &["java", "-o", "made"]] {
+            let out = cobaltite(&dir, &[command, &["--dialect", dialect, "T.cbl"]].concat());
+            let errors = String::from_utf8_lossy(&out.stderr);
+            assert_eq!((out.status.code(), out.stdout.len()), (Some(1), 0), "{dialect} {command:?}: {errors}");
+            assert!(errors.contains(&format!("T.cbl:{line}:")) && errors.contains(text), "{dialect} {command:?}: {errors}");
+            assert!(!dir.join("made").exists(), "{dialect} {command:?}");
+        }
+        let (all, code) = document(&dir, &["check", "--json", "--dialect", dialect, "--for", "run,compile,java", "T.cbl"]);
+        assert_eq!(code, Some(1), "{dialect}: {all}");
+        assert!(refusals(&all).iter().any(|d| d["text"].as_str().is_some_and(|m| m.contains(text))), "{dialect}: {all}");
+        assert_eq!(cobaltite(&dir, &["check", "--dialect", dialect, "T.cbl"]).status.code(), Some(0), "{dialect}");
+        let graph = cobaltite(&dir, &["analyze", "--dialect", dialect, "-o", "graph", "T.cbl"]);
+        assert_eq!(graph.status.code(), Some(0), "{dialect}: {}", String::from_utf8_lossy(&graph.stderr));
+    }
+}
+
 /// READY TRACE and RESET TRACE with their full stop alone on a line are refused with TRACE by all three commands (HRCDRHCDIR71, HRLHLHDEBU08,
 /// HRLHLHDEBU09), and by none without it.
 #[test]
