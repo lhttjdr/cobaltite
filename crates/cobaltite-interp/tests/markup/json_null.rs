@@ -218,6 +218,24 @@ fn generate_with_converting_to_null_c5huvfm3_redtprn24lllig() {
     generates(&[IBM], &of("N(2) USAGE NATIONAL"), "MOVE SPACE TO A", "CONVERTING A NULL SPACE", null);
 }
 
+/// A condition-name of an item in a table has subscripts as that item (IBM Enterprise COBOL 6.4 Language Reference, SC27-8713-03, p. 71),
+/// in USING of BOOLEAN and in INDICATING; the phrase is for each occurrence, whatever they are.
+#[test]
+fn condition_names_with_subscripts_sc27_8713_p_71() {
+    let flags = "01 G.\n 05 T OCCURS 2.\n  10 F PIC X.\n   88 F-YES VALUE 'T' FALSE 'F'.\n01 K PIC 9 VALUE 2.";
+    for by in ["F-YES", "F-YES(1)", "F-YES(K)"] {
+        generates(&BOTH, flags, "MOVE 'TF' TO G", &format!("CONVERTING F TO JSON BOOLEAN USING {by}"), r#"{"G":{"T":[{"F":true},{"F":false}]}}"#);
+        let one = format!("MOVE 'FT' TO G\nJSON GENERATE D FROM T(K) COUNT I CONVERTING F TO JSON BOOLEAN USING {by} END-JSON\nDISPLAY D(1:I)");
+        shows(&BOTH, flags, &one, r#"{"T":{"F":true}}"#);
+        parses(&BOTH, flags, r#"{"G":{"T":[{"F":true},{"F":false}]}}"#, &format!("CONVERTING F FROM JSON BOOLEAN USING {by}"), "G", "TF");
+    }
+    let nulls = "01 G.\n 05 T OCCURS 2.\n  10 A PIC X.\n  10 N PIC X.\n   88 N-NULL VALUE 'Y' FALSE 'N'.\n01 K PIC 9 VALUE 2.";
+    for by in ["N-NULL", "N-NULL(1)", "N-NULL(K)"] {
+        generates(&BOTH, nulls, "MOVE 'aNbY' TO G", &format!("INDICATING A NULL {by}"), r#"{"G":{"T":[{"A":"a"},{"A":null}]}}"#);
+        parses(&BOTH, nulls, r#"{"G":{"T":[{"A":null},{"A":"x"}]}}"#, &format!("INDICATING A NULL {by}"), "G", "-YxN");
+    }
+}
+
 /// The receiver is too small for null, and COUNT (c5hUvFM3~REdTprn24lLIg: JSON-CODE 1).
 #[test]
 fn generate_of_null_which_does_not_fit_c5huvfm3_redtprn24lllig() {
@@ -251,7 +269,7 @@ fn generate_with_wrong_phrases_c5huvfm3_redtprn24lllig() {
         ("TB INDICATING S NULL 'Y' IN TN", "it is not in as many tables"),
         ("TB INDICATING TA(1) NULL 'Y' IN TN", "is not an item of TB"),
         ("TB INDICATING TA NULL 'Y' IN TN(1)", "cannot tell whether an item of TB is null"),
-        ("TB INDICATING TA NULL TN-NULL(1)", "cannot have a subscript"),
+        ("TB INDICATING TA NULL TN-NULL(1)(1:1)", "is a condition-name, which cannot have reference modification"),
         ("TB CONVERTING TA(1) NULL SPACE", "is not an item of TB"),
         ("G CONVERTING A(1:1) NULL SPACE", "is not an item of G"),
         ("G CONVERTING P NULL LOW-VALUE", "P cannot be compared with this"),
@@ -437,7 +455,7 @@ fn parse_with_wrong_phrases_ro5pkrtyxxpyrfrc_2cbqw() {
         ("TB INDICATING S NULL 'Y' AND 'N' IN TN", "it is not in as many tables"),
         ("TC INDICATING C NULL 'Y' AND 'N' IN TN", "it is not in as many tables, with as many occurrences"),
         ("TB INDICATING TA(1) NULL 'Y' AND 'N' IN TN", "is not an item of TB"),
-        ("TB INDICATING TA NULL TN-NULL(1)", "cannot have a subscript"),
+        ("TB INDICATING TA NULL TN-NULL(1)(1:1)", "is a condition-name, which cannot have reference modification"),
         ("TB CONVERTING TA(1) NULL SPACE", "is not an item of TB"),
         ("G CONVERTING A(1:1) NULL SPACE", "is not an item of G"),
         ("G CONVERTING P NULL SPACE", "P is a number, which cannot receive this constant"),

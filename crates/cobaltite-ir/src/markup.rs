@@ -895,9 +895,10 @@ impl<'a> Lowerer<'a> {
             if condition.0 != root.owner.id {
                 return unsupported(node);
             }
-            let name = self.name(node)?;
-            if !name.subscripts.is_empty() || name.modifier.is_some() {
-                return error(node, format!("{} cannot have a subscript or a reference modification here, as the phrase is for each occurrence", upper(node)));
+            // Subscripts are allowed, as a reference to the condition-names of an item in a table "also requires the same combination of
+            // subscripting" (IBM Enterprise COBOL 6.4 Language Reference, p. 71); the phrase is for each occurrence all the same.
+            if self.name(node)?.modifier.is_some() {
+                return error(node, format!("{} is a condition-name, which cannot have reference modification", upper(node)));
             }
             let item = root.owner.program.conditions[condition.1].item;
             let mut all = Vec::new();

@@ -35,7 +35,7 @@ Micro Focus と IBM の `JSON GENERATE` と `JSON PARSE` が `null` をどう扱
 | `--unspecified UXJ=unguaranteed` | `JSON-STATUS` は 32 になり、プログラムは `oldY` を表示します |
 | 古い版、`IBM` | `all there`、続いて `oldY` |
 
-直し方：標識の項目を調べます。`if a-null = "N" display "all there" end-if` と書くと、プログラムは `oldY` を表示します。`JSON-STATUS` を読まないプログラムはこれまでどおり動きます。
+直し方：標識の項目を調べます。`if a-null = "N" display "all there" end-if` と書くと、プログラムは `oldY` を表示します。`JSON-STATUS` を読まないプログラムはこれまでどおり動きます。内側のプログラムが読むときは、実行は `JSON PARSE` で終わります。
 
 ## 影響を受けるプログラム
 
@@ -49,6 +49,7 @@ Micro Focus と IBM の `JSON GENERATE` と `JSON PARSE` が `null` をどう扱
 | 標識の項目に `NAME` か `SUPPRESS` を書く | `UXJ040`、`UXJ039` | 効果なし | 実行前に拒否します。その句を取り除くか、効果がないことを受け入れます |
 | `JSON PARSE` で、一つの標識を二つの項目に使う、`INDICATING` のある項目に `SUPPRESS` を書く、または一つの項目に定数を二つ書く | `UXJ037`、`UXJ036` | どれか一つの句だけが有効 | どのレベルでも実行前に拒否します。項目ごとに句を一つだけ書きます |
 | `JSON PARSE` で、英字項目に `CONVERTING ... NULL USING ZERO` を書く | なし | ゼロが入る | `MOVE` が許さないので、実行前に拒否します |
+| 条件名に部分参照を付ける（`n-null(1:1)` など）。`BOOLEAN` の `USING` の後も同じで、`BOOLEAN` を使う Micro Focus のプログラムも対象です | なし | 無視していました | 実行前に拒否します。部分参照を取り除きます |
 | 一つの項目に、矛盾しない句が二つある（標識が二つなど） | なし | 二つ目が失われる | 両方が有効です |
 
 次の場合は、これまで拒否していましたが、今は動きます：`INDICATING` のある項目の名前がテキストにない `JSON PARSE`（標識には「null ではない」の値が入ります）と、集団項目の外にある標識。

@@ -35,7 +35,7 @@ Related: [XML and JSON](../dialects/compatibility/execution.md#xml-and-json) · 
 | `--unspecified UXJ=unguaranteed` | `JSON-STATUS` is 32, and the program shows `oldY` |
 | older versions, `IBM` | `all there`, then `oldY` |
 
-What to do: ask the indicator, `if a-null = "N" display "all there" end-if`. The program then shows `oldY`. A program which does not read `JSON-STATUS` runs as before.
+What to do: ask the indicator, `if a-null = "N" display "all there" end-if`. The program then shows `oldY`. A program which does not read `JSON-STATUS` runs as before. If a contained program reads it, the run ends at the `JSON PARSE`.
 
 ## Who is affected
 
@@ -49,6 +49,7 @@ IBM programs which ran before and now stop or give another result. The code of M
 | `NAME` or `SUPPRESS` of the indicator | `UXJ040`, `UXJ039` | no effect | refused before the run; take the phrase out, or accept that it has no effect |
 | `JSON PARSE` with one indicator for two items, `SUPPRESS` of an item with `INDICATING`, or two constants for one item | `UXJ037`, `UXJ036` | one of the phrases counted | refused before the run at every level; write one phrase for each item |
 | `JSON PARSE` with `CONVERTING ... NULL USING ZERO` of an alphabetic item | none | zeros | refused before the run, as `MOVE` does not allow it |
+| A condition-name with reference modification, as `n-null(1:1)`, also after `USING` of `BOOLEAN`; Micro Focus programs with `BOOLEAN` too | none | it was ignored | refused before the run; take it out |
 | Two phrases for one item which agree, as two indicators | none | the second was lost | both count |
 
 These ran into a refusal before and run now: `JSON PARSE` of a text without the name of an item with `INDICATING`, whose indicator gets the value for "no null"; and an indicator outside the group.

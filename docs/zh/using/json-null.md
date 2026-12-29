@@ -35,7 +35,7 @@
 | `--unspecified UXJ=unguaranteed` | `JSON-STATUS` 为 32，程序显示 `oldY` |
 | 旧版，`IBM` | 先显示 `all there`，再显示 `oldY` |
 
-应做的修改：改为检查指示项，`if a-null = "N" display "all there" end-if`。程序随后显示 `oldY`。不读取 `JSON-STATUS` 的程序照旧运行。
+应做的修改：改为检查指示项，`if a-null = "N" display "all there" end-if`。程序随后显示 `oldY`。不读取 `JSON-STATUS` 的程序照旧运行。如果由内含程序读取它，运行在 `JSON PARSE` 处结束。
 
 ## 谁受影响
 
@@ -49,6 +49,7 @@
 | 对指示项使用 `NAME` 或 `SUPPRESS` | `UXJ040`、`UXJ039` | 没有作用 | 运行前拒绝；去掉该短语，或接受它没有作用 |
 | `JSON PARSE` 中一个指示项用于两个数据项，或对带 `INDICATING` 的数据项使用 `SUPPRESS`，或对一个数据项给出两个常量 | `UXJ037`、`UXJ036` | 只有其中一个短语起作用 | 任何级别都在运行前拒绝；每个数据项只写一个短语 |
 | `JSON PARSE` 中对字母数据项使用 `CONVERTING ... NULL USING ZERO` | 无 | 填入零 | 运行前拒绝，因为 `MOVE` 不允许 |
+| 条件名带引用修饰，例如 `n-null(1:1)`，在 `BOOLEAN` 的 `USING` 之后也一样；使用 `BOOLEAN` 的 Micro Focus 程序同样受影响 | 无 | 被忽略 | 运行前拒绝；去掉引用修饰 |
 | 一个数据项有两个互不矛盾的短语，例如两个指示项 | 无 | 第二个丢失 | 两个都起作用 |
 
 以下情况以前被拒绝，现在可以运行：`JSON PARSE` 的文本中没有带 `INDICATING` 的数据项的名字，此时指示项得到“不是 null”的值；以及指示项位于组项之外。

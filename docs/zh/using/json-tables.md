@@ -4,7 +4,7 @@ Micro Focus 程序在 `JSON GENERATE`、`JSON PARSE` 或 `XML GENERATE` 处停�
 
 相关：[Micro Focus 的 JSON](../dialects/compatibility/execution.md#micro-focus-的-json) · [全部文档](../README.md)
 
-**这些语句使用表时，`DEPENDING ON` 后的数据项必须在 `OCCURS` 的下限和上限之间。** 旧版 Cobaltite 在这里接受从 0 到上限的任何数。手册要求这一范围（HRLHLHPDF40F 一般规则 4b）。
+**这些语句使用表时，`DEPENDING ON` 后的数据项必须在 `OCCURS` 的下限和上限之间；对 `JSON GENERATE`，用 `SUPPRESS` 略去该表时也一样。** 旧版 Cobaltite 在这里接受从 0 到上限的任何数。手册要求这一范围（HRLHLHPDF40F 一般规则 4b）。
 
 ## 谁受影响
 

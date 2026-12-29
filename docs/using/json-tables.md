@@ -4,7 +4,7 @@ What to know when a Micro Focus program stops at `JSON GENERATE`, `JSON PARSE` o
 
 Related: [JSON of Micro Focus](../dialects/compatibility/execution.md#json-of-micro-focus) · [all docs](../README.md)
 
-**The item after `DEPENDING ON` has to be from the lower to the upper number of `OCCURS` when one of these statements uses the table.** Older versions of Cobaltite took any number from 0 to the upper one there. The manual asks for the range (HRLHLHPDF40F, general rule 4b).
+**The item after `DEPENDING ON` has to be from the lower to the upper number of `OCCURS` when one of these statements uses the table, and for `JSON GENERATE` also when `SUPPRESS` leaves the table out.** Older versions of Cobaltite took any number from 0 to the upper one there. The manual asks for the range (HRLHLHPDF40F, general rule 4b).
 
 ## Who is affected
 

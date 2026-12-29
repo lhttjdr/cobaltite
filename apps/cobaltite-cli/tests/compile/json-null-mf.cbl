@@ -1,7 +1,8 @@
       * null in JSON of Micro Focus: INDICATING, CONVERTING and
       * IGNORING (c5hUvFM3~REdTprn24lLIg, rO5PKRtYxXpyRfrc_2cbqw of
       * Visual COBOL 11.0) and the subscript ALL
-      * (ap9ZLBEBQgJvQ8RYDXbucA).
+      * (ap9ZLBEBQgJvQ8RYDXbucA). A condition-name with a subscript
+      * (IBM SC27-8713-03, p. 71).
        IDENTIFICATION DIVISION.
        PROGRAM-ID. JSONNULL.
        DATA DIVISION.
@@ -15,6 +16,7 @@
           05 T OCCURS 2.
              10 E PIC X.
              10 I PIC X.
+                88 I-NULL VALUE 'Y' FALSE 'N'.
        01 W.
           05 PIC X VALUE '<'.
           05 V PIC X VALUE '-'.
@@ -32,7 +34,7 @@
            MOVE 'xNyY' TO G(8:4)
            JSON GENERATE D FROM G COUNT K
              INDICATING A IS JSON NULL USING N-NULL
-             ALSO A NULL 'Y' IN M ALSO E NULL 'Y' IN I
+             ALSO A NULL 'Y' IN M ALSO E NULL I-NULL(2)
              CONVERTING B TO JSON NULL USING SPACE
              ALSO B TO JSON NULL USING ZERO
            END-JSON
@@ -42,7 +44,7 @@
            JSON PARSE D INTO G
              INDICATING A NULL N-NULL ALSO A NULL '1' AND '0' IN M
              ALSO B NULL 'y' AND 'n' IN V
-             ALSO E NULL 'Y' AND 'N' IN I
+             ALSO E NULL I-NULL(1)
              CONVERTING B NULL ZERO
            END-JSON
            DISPLAY G W
@@ -60,9 +62,14 @@
            MOVE JSON-STATUS TO K
            DISPLAY G ' ' K
            MOVE '12' TO ACT
+           MOVE SPACES TO D
            JSON GENERATE D FROM B1(ALL) COUNT K NAME B1 OMITTED
            DISPLAY D(1:K)
            MOVE '00' TO ACT
            JSON PARSE D INTO B1(ALL) NAME B1 OMITTED
-           DISPLAY ACT
+           DISPLAY 'ACT ' ACT
+           MOVE 'aYbN' TO G(8:4)
+           JSON GENERATE D FROM T(1) COUNT K
+             CONVERTING I TO JSON BOOLEAN USING I-NULL(1)
+           DISPLAY D(1:K)
            STOP RUN.
