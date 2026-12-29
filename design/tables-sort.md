@@ -103,7 +103,7 @@ INITIALIZE with VALUE, DEFAULT or FILLER is refused for a group with pointers, o
 
 An alphabet which IS EBCDIC is refused outside SORT and MERGE, where HIGH-VALUE and LOW-VALUE would depend on it: not yet.
 
-OCCURS UNBOUNDED (TABLE-190, 191) is refused, as the length of its record is not known before the run: not yet. Java ends the run at each subscript outside its own range (TABLE-009, 055, 229, 414 to 416, 419, 421, 423, 425).
+Java ends the run at a subscript which leaves its own range, but not the outermost table, where the table is a Java array (TABLE-449, 547), and beside ALL (TABLE-555): not yet.
 
 INITIALIZE of an item behind a table of variable length is refused under ODOSLIDE for every version, although no page of 7.0 and later forbids it: not yet.
 

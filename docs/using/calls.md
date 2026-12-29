@@ -224,7 +224,7 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
 
 ## Translated programs which stop where run stops
 
-**A program translated with `cobaltite java` stops at the same statement and for the same reason as with `cobaltite run`.** If a statement has two errors, both name the one which comes first, as the subscript in `MOVE E(I) TO T`. The words can differ: for a subscript Java says `a subscript of E is 0, and has to be from 1 to 3`, for `LINAGE` that the characters are not a number, without the item or the place.
+**A program translated with `cobaltite java` stops at the same statement and for the same reason as with `cobaltite run`.** If a statement has two errors, both name the one which comes first, as the subscript in `MOVE E(I) TO T`. For a subscript the words are the same, `a subscript of E is 0, and has to be from 1 to 3`. They can differ elsewhere: for `LINAGE` Java says that the characters are not a number, without the item or the place.
 
 **The reason can be another one, not yet as `run` has it, where a statement changes an item, uses it as a subscript after that, and then uses a parameter which the program was called without.** With `MOVE 1 TO I E(I) T` and `I` 0 before it, `run` says that `T` is used, but the program was called without it; Java looks at the subscript with the old value of `I`, and says `a subscript of E is 0, and has to be from 1 to 3`. The statement is the same. Give the parameter, or set `I` in a statement before it.
 

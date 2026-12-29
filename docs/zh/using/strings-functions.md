@@ -120,7 +120,7 @@ AB12C3044321
 **`REPOSITORY` 段写有 `FUNCTION ALL INTRINSIC` 的程序，如果它自己的名称（数据项、条件、索引、常量、过程、文件、助记名或字母表等的名称）与内部函数同名，就会被拒绝。** 该段以 `INTRINSIC` 列出的函数也是如此。手册页面禁止这样写（HRLHLHPDF206）。
 
 - 受影响的程序：写有该段并且有这种名称的 Micro Focus 程序。从 Net Express 3.1 和 Server Express 2.0 起。更早的版本中，该段没有函数。
-- 只计算 Micro Focus 在所设版本中具有的函数：`CURRENCY-SYMBOL` 和 `SUBSTITUTE` 可以使用，`ULENGTH` 在级别 18 之前可以使用。级别 13 至 15 是否具有级别 12 之后新增的函数尚不清楚，因此这类名称在那里被拒绝，并由消息说明原因。
+- 只计算 Micro Focus 在所设版本中具有的函数：`CURRENCY-SYMBOL` 和 `SUBSTITUTE` 可以使用，`ULENGTH` 在级别 18 之前可以使用。级别 13 是否具有 `BOOLEAN-OF-INTEGER` 和 `INTEGER-OF-BOOLEAN` 尚不清楚，因此这两个名称在那里被拒绝，并由消息说明原因。
 - 包含在写有该段的程序之内的程序也受影响。
 - 其他程序不受影响：没有该段时，`RANGE` 就是普通名称。
 

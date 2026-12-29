@@ -231,7 +231,7 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
 <a id="translated-programs-which-stop-where-run-stops"></a>
 ## 翻译后的程序在 run 停止之处停止
 
-**用 `cobaltite java` 翻译的程序，与 `cobaltite run` 在同一条语句、因同一原因停止。** 如果一条语句中有两个错误，两者都指出先出现的那个，例如 `MOVE E(I) TO T` 中的下标。措辞可能不同：对于下标，Java 说 `a subscript of E is 0, and has to be from 1 to 3`；对于 `LINAGE`，则说这些字符不是数值，不指出数据项和位置。
+**用 `cobaltite java` 翻译的程序，与 `cobaltite run` 在同一条语句、因同一原因停止。** 如果一条语句中有两个错误，两者都指出先出现的那个，例如 `MOVE E(I) TO T` 中的下标。对于下标，措辞相同：`a subscript of E is 0, and has to be from 1 to 3`。其他地方可能不同：对于 `LINAGE`，Java 说这些字符不是数值，不指出数据项和位置。
 
 **如果一条语句先改变一个数据项，再把它用作下标，然后使用调用时没有给出的参数，原因可能不同，目前还没有做到与 `run` 一致。** 对于 `MOVE 1 TO I E(I) T`，如果 `I` 原来是 0，`run` 指出使用了 `T`，而调用程序时没有给出它；Java 按 `I` 原来的值检查下标，给出 `a subscript of E is 0, and has to be from 1 to 3`。停止的语句相同。请给出该参数，或在前一条语句中设置 `I`。
 

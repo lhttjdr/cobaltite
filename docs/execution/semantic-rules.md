@@ -756,6 +756,12 @@ These rules have values which are only for Micro Focus:
   - `"none"`: such a subscript is refused (IBM, RM/COBOL, Fujitsu, Hitachi).
 - `types.sort-table-by-indexes = true`: `SORT` of a table in another one, without subscripts, sorts the occurrence which the first index of each table around it has (Micro Focus, HRLHLHPDFC04). Otherwise the subscripts have to be written.
 - `types.sort-places = "restricted"`: `SORT` and `MERGE` of files are refused in the declaratives and in a procedure of a `SORT` or `MERGE`, and a file named twice in a `MERGE` (Micro Focus, HRLHLHPDFC04 and HRLHLHPDFA01; Enterprise COBOL 6.4 Language Reference, pp. 396 and 453; RM/COBOL, LRM p. 410; X3.23-1985, XI-16). `"any"`: they are not (the other dialects).
+- `performs-left`: what becomes of a `PERFORM` which a `GO TO` left, or which is executed again within itself ([guide](../using/control-flow.md)).
+  - `"stay-active"`: it stays active, and each execution of `PERFORM … TIMES` has a count of its own (Micro Focus, HRLHLHPDFB01).
+  - `"stay-active-with-one-count"`: the same, with one count for all executions (GnuCOBOL, measured).
+  - `"any-end-comes-back"`: as that, and the end of the range of any active `PERFORM` comes back (GnuCOBOL with `-std=ibm` and `-std=mvs`, measured).
+  - `"end-when-repeated"`: the same `PERFORM` executed again ends it and all since then (IBM and RM/COBOL, whose manuals do not tell it).
+- `moved-floats`: what a `COMP-1` or `COMP-2` item gets from a `MOVE` or a `VALUE` of a number which it cannot hold: `"nearest"` (Micro Focus, [guide](../using/floating-moves.md); assumed for IBM) or `"toward-zero"` (GnuCOBOL).
 - `types.unbounded-receiver`: how long a group with `OCCURS UNBOUNDED` is where it receives something and the number of its occurrences is in it.
   - `"actual-length"`: as that number says (Enterprise COBOL 6.5 Language Reference, p. 210).
   - `"not-told"`: a receiver has its maximum length then, and such a group has none (Micro Focus, HRLHLHPDF40F; the other dialects). It is refused as `URR069`, unless that point is accepted.

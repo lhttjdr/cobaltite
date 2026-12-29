@@ -545,7 +545,7 @@ Fujitsu と Hitachi にはそのような規則はありません。
 
 これらに依存するプログラムは拒否されます。USAGE `DISPLAY` の正の数の末尾に `+` が付くことは、分離した符号から推論したもので、そのとおりに行います。
 
-`COMP-1` と `COMP-2` の `MOVE` と、式がそのような項目 1 つだけの `COMPUTE` は定まっていて、実行します（[根拠](../evidence/micro-focus.md#mf-move-floating)、[ガイド](../using/floating-moves.md)）：
+`COMP-1` と `COMP-2` の `MOVE` と、式がそのような項目 1 つだけの `COMPUTE` は定まっていて、実行します（[根拠](../../evidence/micro-focus.md#mf-move-floating)、[ガイド](../using/floating-moves.md)）：
 
 - 固定小数点の項目へは、正確な 2 進の値を切り捨て、丸めません。8.7 は `PIC 9V9` で 8.6 になります。`ROUNDED` 付きの `COMPUTE` では 8.7 です。
 - `COMP-1` と `COMP-2` の項目へは、最も近い 2 進の数を格納します。1.1 は 1.1 のまま戻ります。
@@ -583,6 +583,12 @@ Fujitsu と Hitachi にはそのような規則はありません。
   - `"none"`：このような添字を拒否します（IBM、RM/COBOL、Fujitsu、Hitachi）。
 - `types.sort-table-by-indexes = true`：ほかの表の中の表を添字なしで `SORT` すると、外側の各表の最初の指標が示す反復を整列します（Micro Focus、HRLHLHPDFC04）。そうでなければ添字を書く必要があります。
 - `types.sort-places = "restricted"`：宣言部分と、`SORT` または `MERGE` の手続きの中で、ファイルの `SORT` と `MERGE` を拒否し、一つの `MERGE` に同じファイルを二度書くことも拒否します（Micro Focus、HRLHLHPDFC04 と HRLHLHPDFA01。Enterprise COBOL 6.4 Language Reference、396 ページと 453 ページ。RM/COBOL、LRM 410 ページ。X3.23-1985、XI-16）。`"any"`：拒否しません（ほかの方言）。
+- `performs-left`：`GO TO` で抜けた `PERFORM`、または自分の中でもう一度実行される `PERFORM` がどうなるか（[ガイド](../using/control-flow.md)）。
+  - `"stay-active"`：有効なままで、`PERFORM … TIMES` は実行ごとに自分の回数を持ちます（Micro Focus、HRLHLHPDFB01）。
+  - `"stay-active-with-one-count"`：同じですが、回数はすべての実行で 1 つです（GnuCOBOL、実測）。
+  - `"any-end-comes-back"`：それに加えて、有効などの `PERFORM` の範囲の終わりでも戻ります（GnuCOBOL の `-std=ibm` と `-std=mvs`、実測）。
+  - `"end-when-repeated"`：同じ `PERFORM` をもう一度実行すると、それとその後のすべてが終わります（IBM と RM/COBOL。マニュアルには記述がありません）。
+- `moved-floats`：`COMP-1` や `COMP-2` の項目が正確に持てない数を `MOVE` や `VALUE` で受けるときの値：`"nearest"` は最も近い数（Micro Focus、[ガイド](../using/floating-moves.md)。IBM では仮定）、`"toward-zero"` はゼロの方向の数（GnuCOBOL）。
 - `types.unbounded-receiver`：`OCCURS UNBOUNDED` のある集団項目が受取り側で、その反復回数が集団の中にあるときの長さ。
   - `"actual-length"`：その回数による長さ（Enterprise COBOL 6.5 Language Reference、p. 210）。
   - `"not-told"`：このとき受取り側は最大の長さになりますが、このような集団にはそれがありません（Micro Focus、HRLHLHPDF40F。ほかの方言も同じ）。`URR069` の点を受け入れないかぎり、それとして拒否します。

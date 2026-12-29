@@ -397,7 +397,8 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     3.0 to 4.0 and Server Express 2.0 to 4.0). So `DIALECT"ENTCOBOL"`, `"MVS"` and `"OS390"`, which set `NOCOBOL370`,
     give 8 bytes from 8.0 (level 22) on and 4 before; `"COBOL370"` to `"COBOL372"` give 8 by the `COBOL370` which they
     set; `"OSVS"`, `"DOSVS"` and `"VSC21"` to `"VSC24"` keep 4. `"BS2000"`, for a mainframe of Siemens, is not
-    decided. All of these are refused for other directives which they set (see `DIALECT` below).
+    decided. `"OSVS"`, `"DOSVS"`, `"VSC21"`, `"VSC22"`, `"MVS"` and `"BS2000"` are refused for other directives which they set
+    (see `DIALECT` below).
   - `THREAD-POINTER` is as long as an address (note ⁶).
   - No manual here tells the sizes of
     `FUNCTION-POINTER`, `EVENT-POINTER`, `MONITOR-POINTER`, `MUTEX-POINTER` and `SEMAPHORE-POINTER`, so items with them

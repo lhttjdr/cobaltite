@@ -46,7 +46,7 @@ These programs ran with an earlier build of Cobaltite and now give another resul
 | `WHEN JAPANESE`, where that is the name of an item | MF | compares with the item | refused before it runs: Micro Focus reserves this word (HRLHLHARES01U005). Give the item another name |
 | `SET YES TO FALSE`, where `YES` is `VALUE "Y" FALSE "N"` | MF, IBM, RM | refused | `N` |
 | In Java: `EXIT SECTION` with more of the section after it, `GO TO` without a name, `PERFORM-TYPE` other than `"MF"` | MF | refused | as in `run` |
-| In Java: `EXIT SECTION` in the last paragraph of a section, where a `PERFORM` of that paragraph executes it | all | comes back to that `PERFORM` | goes on behind the section, as in `run`: only a `PERFORM` of the section comes back there |
+| In Java: `EXIT SECTION` in the last paragraph of a section, where a `PERFORM` of that paragraph, or a `PERFORM … THRU` which ends with it, executes it | all | comes back to that `PERFORM` | goes on behind the section, as in `run`: only a `PERFORM` of the section comes back there |
 
 The first, second, fourth and fifth row are also for `--rules GC,GC+IBM` and `GC,GC+MVS`. This one is only for those two:
 

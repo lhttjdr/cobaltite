@@ -1617,7 +1617,7 @@ The three must do the same at every level.
 
 | Prefix | Rows | Classes | Measured source |
 |---|---|---|---|
-| `URR` | 55 | 5 undefined, 9 unspecified, 41 unknown | GC values for `ISO1985` only |
+| `URR` | 54 | 5 undefined, 8 unspecified, 41 unknown | GC values for `ISO1985` only |
 | `UAR` | 18 | 4 undefined, 14 unknown | none |
 | `UDT` | 67 | 6 undefined, 61 unknown | 3 GnuCOBOL |
 | `UNC` | 20 | 1 undefined, 19 unknown | none |

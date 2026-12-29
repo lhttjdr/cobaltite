@@ -231,7 +231,7 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
 <a id="translated-programs-which-stop-where-run-stops"></a>
 ## 変換したプログラムは run が止まるところで止まる
 
-**`cobaltite java` で変換したプログラムは、`cobaltite run` と同じ文で、同じ理由で止まります。** 1 つの文に誤りが 2 つあるときは、どちらも先に来るほうを示します。たとえば `MOVE E(I) TO T` の添字です。言葉は違うことがあります。添字では Java は `a subscript of E is 0, and has to be from 1 to 3` と、`LINAGE` では文字が数ではないと示し、項目も位置も示しません。
+**`cobaltite java` で変換したプログラムは、`cobaltite run` と同じ文で、同じ理由で止まります。** 1 つの文に誤りが 2 つあるときは、どちらも先に来るほうを示します。たとえば `MOVE E(I) TO T` の添字です。添字では言葉も同じで、`a subscript of E is 0, and has to be from 1 to 3` です。ほかでは違うことがあります。`LINAGE` では Java は文字が数ではないと示し、項目も位置も示しません。
 
 **1 つの文が項目を変え、その後それを添字に使い、さらに呼び出しで渡されなかったパラメーターを使うときは、理由が違うことがあり、まだ `run` と同じではありません。** `MOVE 1 TO I E(I) T` で `I` がその前に 0 なら、`run` は、プログラムが `T` なしで呼ばれたのに `T` を使うことを示します。Java は `I` の前の値で添字を調べ、`a subscript of E is 0, and has to be from 1 to 3` と示します。止まる文は同じです。パラメーターを渡すか、前の文で `I` を設定してください。
 

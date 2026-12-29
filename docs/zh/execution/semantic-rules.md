@@ -545,7 +545,7 @@ Fujitsu 和 Hitachi 没有这样的规则。
 
 依赖这些的程序会被拒绝。USAGE `DISPLAY` 的正数末尾有 `+`，这是从分离符号推断的，并按此执行。
 
-`COMP-1` 和 `COMP-2` 的 `MOVE`，以及表达式只有一个这种项的 `COMPUTE`，已有定论，并且可以执行（[证据](../evidence/micro-focus.md#mf-move-floating)、[指南](../using/floating-moves.md)）：
+`COMP-1` 和 `COMP-2` 的 `MOVE`，以及表达式只有一个这种项的 `COMPUTE`，已有定论，并且可以执行（[证据](../../evidence/micro-focus.md#mf-move-floating)、[指南](../using/floating-moves.md)）：
 
 - 到定点数据项时，截断精确的二进制值，不舍入：8.7 在 `PIC 9V9` 中得到 8.6。带 `ROUNDED` 的 `COMPUTE` 得到 8.7。
 - 到 `COMP-1` 或 `COMP-2` 项时，存入最近的二进制数，因此 1.1 取回仍是 1.1。
@@ -583,6 +583,12 @@ Fujitsu 和 Hitachi 没有这样的规则。
   - `"none"`：拒绝这样的下标（IBM、RM/COBOL、Fujitsu、Hitachi）。
 - `types.sort-table-by-indexes = true`：对另一个表里的表执行不带下标的 `SORT` 时，由外面每个表的第一个索引决定排序哪一次出现（Micro Focus，HRLHLHPDFC04）。否则必须写出下标。
 - `types.sort-places = "restricted"`：在声明部分以及 `SORT` 或 `MERGE` 的过程中拒绝文件的 `SORT` 和 `MERGE`，也拒绝在一个 `MERGE` 中把同一文件写两次（Micro Focus，HRLHLHPDFC04 和 HRLHLHPDFA01；Enterprise COBOL 6.4 Language Reference，第 396 和 453 页；RM/COBOL，LRM 第 410 页；X3.23-1985，XI-16）。`"any"`：不拒绝（其他方言）。
+- `performs-left`：被 `GO TO` 离开的 `PERFORM`，或在自身之内再次执行的 `PERFORM` 会怎样（[指南](../using/control-flow.md)）。
+  - `"stay-active"`：保持活动，`PERFORM … TIMES` 的每次执行各有自己的计数（Micro Focus，HRLHLHPDFB01）。
+  - `"stay-active-with-one-count"`：同上，但所有执行共用一个计数（GnuCOBOL，实测）。
+  - `"any-end-comes-back"`：同上一项，并且任何活动的 `PERFORM` 的范围末尾都会返回（GnuCOBOL 的 `-std=ibm` 和 `-std=mvs`，实测）。
+  - `"end-when-repeated"`：再次执行同一个 `PERFORM` 会结束它及其后的所有 `PERFORM`（IBM 和 RM/COBOL，其手册没有说明）。
+- `moved-floats`：`MOVE` 或 `VALUE` 的数无法由 `COMP-1` 或 `COMP-2` 项精确保存时，该项得到什么：`"nearest"`，最近的数（Micro Focus，[指南](../using/floating-moves.md)；对 IBM 为假定）；或 `"toward-zero"`，向零方向的数（GnuCOBOL）。
 - `types.unbounded-receiver`：带 `OCCURS UNBOUNDED` 的组项作为接收项、且其出现次数在组项之内时有多长。
   - `"actual-length"`：按该次数（Enterprise COBOL 6.5 Language Reference，第 210 页）。
   - `"not-told"`：此时接收项取最大长度，而这样的组项没有最大长度（Micro Focus，HRLHLHPDF40F；其他方言）。除非接受 `URR069` 这一点，否则以它拒绝。
