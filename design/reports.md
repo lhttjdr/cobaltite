@@ -11,6 +11,7 @@ What `GENERATE` does for the items with `SUM` and for `USE BEFORE REPORTING`, wi
 | Part | What it does | Used by |
 | --- | --- | --- |
 | `crates/cobaltite-ir/src/reports.rs` | makes a report of the operations of other statements: a routine for each group, for the control break and for a new page | run, compiled programs, Java, `check --for run` |
+| `containers_in_report` in `crates/cobaltite-semantics/src/resolve.rs`, with `OtherName::in_report` | what can qualify the name of a report group and of a sum counter | every way, check, lint, graph |
 | `crates/cobaltite-java/src/reports.rs` | what Java writes for a statement which has such operations | Java |
 
 There is no code for reports in the interpreter or in the native back end, so a rule is corrected once for all three.
@@ -23,7 +24,7 @@ For each item with `SUM`: its counter, and what is added to it, each with the gr
 
 `Lowerer::generate`:
 
-1. The name is that of a DETAIL or of a report. A report with more than one DETAIL is refused for Micro Focus and COBOL 85.
+1. The name is that of a DETAIL, which the report-name can qualify, or of a report. A report with more than one DETAIL is refused for Micro Focus and COBOL 85.
 2. The control break, with its headings and footings.
 3. The items with `SUM`, each once without `UPON`, else once for each time that `UPON` names the DETAIL. For IBM the name of a report counts as each of its DETAILs in turn, and an item without `UPON` which is the `SOURCE` of DETAILs is added only for these (`sums_by_sources`, the rule `reports = "ibm"`).
 4. With the name of a DETAIL: its `USE BEFORE REPORTING`, and its lines if it is not suppressed. With the name of a report: only the `USE BEFORE REPORTING` of its DETAIL.
@@ -36,6 +37,11 @@ For each item with `SUM`: its counter, and what is added to it, each with the gr
 - IBM goes by the manual of its Report Writer, SC26-4301-03, as supplied, with the option OSVS ([search](../docs/evidence/README.md#ibm-generate-report)): an item which is the `SOURCE` of DETAILs is added for these, any other by each `GENERATE` (p. 183), and `GENERATE` of a report adds as if each DETAIL were generated in turn (p. 214). GC26-3857-3 adds nothing without a DETAIL (p. 277); the later manual does (p. 183). Names are compared as text, as p. 183 wants the same subscripts and qualifiers. In the rest IBM goes by COBOL 85.
 - `UPON D D` adds twice, as the page says it of an item named more than once (HRLHLHRWRI10; X3.23-1985, XIII-54). cobc 3.2 takes only one name after `UPON`.
 - cobc 3.2 takes several DETAILs with the name of a report and adds for all, so the dialects of GnuCOBOL do the same.
+- The report-name qualifies a report group (GENERATE: HRLHLHRWRI17; UPON: HRLHLHRWRI10; USE BEFORE REPORTING: identifier-1 of HRLHLHRWRI1C, HRLHLHCLANU045F001; X3.23-1985, XIII-52 and 66) and a sum counter. A sum counter is also qualified by the named entries around it (HRLHLHRWRI0Q; X3.23-1985, XIII-22). All this is in one place, so the statements and clauses only take the name to which the resolver came.
+- By `reports`: IBM has only the report-name (SC26-4301-03, p. 312, RW-128-S), cobc 3.2 only the groups (measured). The rule and not the dialect decides, so `--rules` changes both together with the printing.
+- The name of an item without `SUM` below level 01 only qualifies ("Data-name-1 can be referenced only if the entry defines a sum counter", HRLHLHRWRI0Q). So `V OF D1` never means a printed item, and an item V in a group D1 of WORKING-STORAGE is found (REPORT-048).
+- `S OF FT` which can be an item and a sum counter is ambiguous (HRLHLHCLANU045F001: the complete set of qualifiers of a name must not be a partial set of another). cobc 3.2 says the same.
+- The graph takes the file and the items of a statement from the group to which its name was resolved, never from the bare name. A name which can be two groups has `file` in `unknown`. It does not depend on COPY, dialect or the kind of refusal: check, lint and graph read the same outcome of the resolver, so the rows of one form stand for the others.
 
 ## Refusals
 
@@ -44,9 +50,16 @@ For each item with `SUM`: its counter, and what is added to it, each with the gr
 | `GENERATE` with the name of a report which has more than one DETAIL, for Micro Focus and COBOL 85 | `generate` in `crates/cobaltite-ir/src/reports.rs`, before anything runs | none |
 | the same for IBM, if one of the DETAILs has a `USE BEFORE REPORTING`: SC26-4301-03 tells it only for a DETAIL which is generated (pp. 216, 231), and COBOL 85 has only one DETAIL | the same | none |
 | more than one name after `UPON`, for GnuCOBOL | `describe_sum` there | none |
+| a name with a qualifier which it does not have, or without one which it needs | the resolver: `... is not defined`, `... is ambiguous` | none |
+| `UPON` with a DETAIL of another report, `GENERATE` with a group which is no DETAIL, `USE BEFORE REPORTING` with a sum counter | `describe_sum`, `generate`, `describe_reporting` there, with the qualified name | none |
+| GnuCOBOL: a sum counter in a statement, also with the name of its group | `sum_counter` there | none |
 
 ## Known limits
 
+- `UPON D1` and `SUM S` without a report-name are ambiguous where another report has the name too, although SC26-4301-03 (p. 168) takes that of the own report, and HRLHLHRWRI10 wants a DETAIL of the same report. With the report-name it runs.
+- `GENERATE R1::D1` and `UPON R1::D1` do not parse, as the pages of these names show no `::`. In `USE BEFORE REPORTING` and for a sum counter, which are identifiers, `::` is taken (HRLHLHCLANU045F001).
+- Java: what `GENERATE` adds is lost where the item with `SUM` is in a copybook, so the total is 0 (REPORT-068). `report_statement` in `crates/cobaltite-java/src/reports.rs` looks for it only in the file of the statement.
+- A contained program cannot use a report of the program around it: `GLOBAL` is not yet supported.
 - IBM: the clause `ALLOW [NO] SOURCE SUM CORR` and a `SOURCE` in a group without `LINE`, as in the dummy DETAIL of SC26-4301-03 (p. 183), are refused.
 - The same syntax rule wants a `CONTROL` clause and a body group for `GENERATE` with the name of a report. That is not checked: such a program runs.
 - GnuCOBOL: cobc 3.2 does not go by `UPON` with `GENERATE` of a DETAIL and adds for each. Ours goes by it (`totals_of_some_details` in `crates/cobaltite-interp/tests/reports.rs`).

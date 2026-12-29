@@ -738,3 +738,40 @@ fn number_sign_within_a_name_hrlhlhclanu002() {
     }
     assert_eq!(signs("      $SET ACU\n", "a#c"), 1);
 }
+
+/// A report group has its report-name as qualifier, so with QUALIFY(EXTEND) an item D1 of level 01 is meant by `D1` alone ("QUALIFY" in the
+/// Programming Guide of 6.4), and the group by `D1 OF R1` (SC26-4301-03, p. 213) with each option.
+#[test]
+fn qualify_beside_a_report_group_sc26_4301_page_213() {
+    let wrong = |option: &str, procedure: &str| -> Vec<String> {
+        let data = "01 D1 PIC X.\nREPORT SECTION.\nRD R1 CONTROL IS FINAL.\n01 D1 TYPE DETAIL LINE PLUS 1.\n 02 COLUMN 1 PIC X VALUE 'A'.";
+        let m = model(Dialect::Ibm, &format!("{option}{}", program("T", data, procedure)));
+        m.programs[0].issues.iter().filter(|i| !i.certainty.is_remark()).map(|i| i.text.clone()).collect()
+    };
+    for option in ["", "       CBL QUALIFY(EXTEND)\n"] {
+        assert_eq!(wrong(option, "GENERATE D1 OF R1"), Vec::<String>::new(), "{option}");
+        assert_eq!(wrong(option, "GENERATE D1 OF R2"), ["D1 OF R2 is not defined"], "{option}");
+    }
+    assert_eq!(wrong("", "MOVE SPACE TO D1"), ["D1 is ambiguous: it has 2 definitions"]);
+    assert_eq!(wrong("       CBL QUALIFY(EXTEND)\n", "MOVE SPACE TO D1"), Vec::<String>::new());
+}
+
+/// The names which qualify are references too, each once: `R1` in `D1 OF R1` to the report, `FT` in `S OF FT OF R1` to the group of R1,
+/// though R2 has a group of that name (HRLHLHRWRI17, HRLHLHRWRI10, HRLHLHRWRI0Q).
+#[test]
+fn qualifiers_of_report_names_are_references_hrlhlhrwri17() {
+    let report = |n: u32| {
+        format!("RD R{n} CONTROL IS FINAL.\n01 D1 TYPE DETAIL LINE PLUS 1.\n 02 COLUMN 1 PIC 9 SOURCE A.\n01 FT TYPE CONTROL FOOTING FINAL LINE PLUS 1.\n 02 S COLUMN 1 PIC 9 SUM A UPON D1 OF R{n}.\n")
+    };
+    let data = format!("01 A PIC 9.\nREPORT SECTION.\n{}{}", report(1), report(2));
+    let m = model(Dialect::MicroFocus, &program("T", data.trim_end(), "GENERATE D1 OF R2 MOVE S OF FT OF R1 TO A"));
+    let p = &m.programs[0];
+    assert!(told(p).is_empty(), "{:?}", told(p));
+    let place = |i: usize| (p.others[i].name.as_str(), p.others[i].in_report.as_ref().map(|r| p.others[r.report].name.as_str()));
+    let of = |r: &Reference| if let Outcome::Resolved(Target { definition: Definition::Other(i), .. }) = r.outcome { Some(place(i)) } else { None };
+    let mut found: Vec<_> = p.references.iter().filter_map(of).collect();
+    found.sort();
+    let (r1, r2) = (Some("R1"), Some("R2"));
+    // UPON in each report, GENERATE, and MOVE.
+    assert_eq!(found, [("D1", r1), ("D1", r2), ("D1", r2), ("FT", r1), ("R1", None), ("R1", None), ("R2", None), ("R2", None), ("S", r1)]);
+}

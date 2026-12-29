@@ -804,7 +804,8 @@ These rules have values which are only for Micro Focus:
   feed, and nothing comes before the first one.
 - `reports = "ibm"`: printed as in COBOL 85. An item after `SUM` without `UPON` which is the `SOURCE` of DETAILs is added only for these,
   and `GENERATE` with the name of a report adds as if there were one for each DETAIL (COBOL Report Writer Precompiler, SC26-4301-03,
-  pp. 183 and 214). See [totals](../using/report-totals.md).
+  pp. 183 and 214). Only the report-name qualifies an item with `SUM`, not its group (p. 312). See [totals](../using/report-totals.md).
+- `reports = "gnucobol"`: as cobc 3.2 prints them. The report-name qualifies nothing, and the group of an item with `SUM` does (measured).
 - `string-operands = "checked"`: a group as the target of `STRING`, a `POINTER` too small for the text, `DELIMITER IN` and
   `COUNT IN` without `DELIMITED BY`, and a number as the argument of `REVERSE`, `UPPER-CASE`, `LOWER-CASE` or `TRIM` are errors
   (HRLHLHPDFC07, HRLHLHPDFC0B, HRLHLHPDF71A). See [what to change](../using/strings-functions.md).

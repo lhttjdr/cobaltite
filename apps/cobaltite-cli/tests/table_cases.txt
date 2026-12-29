@@ -16310,6 +16310,2178 @@ p.
 --- out
 D000001
 T000010
+=== report-029 generate-of-report: two reports have a DETAIL D1: GENERATE D1 OF R1 once and D1 IN R2 twice, each for its own report (HRLHLHRWRI17)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "f.txt" organization line sequential.
+    select g assign to "g.txt" organization line sequential.
+    select i assign to "f.txt" organization line sequential.
+    select j assign to "g.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd g report is r2.
+fd i.
+01 l pic x(7).
+fd j.
+01 k pic x(7).
+working-storage section.
+01 n pic 9(4) value 5.
+01 e pic 9 value 0.
+report section.
+rd r1 control is final.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x(2) value "R1".
+ 02 v column 4 pic 9(4) source n.
+01 ft type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T1".
+ 02 s column 4 pic 9(4) sum n.
+rd r2 control is final.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x(2) value "R2".
+ 02 v column 4 pic 9(4) source n.
+01 ft type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T2".
+ 02 s column 4 pic 9(4) sum n.
+procedure division.
+s0 section.
+p0.
+    open output f g
+    initiate r1 r2
+    generate d1 of r1
+    generate d1 in r2
+    generate d1 in r2
+    terminate r1 r2
+    close f g
+    open input i j
+    perform until e = 1
+      read i at end move 1 to e
+        not at end if l not = spaces display l end-if
+      end-read
+    end-perform
+    move 0 to e
+    perform until e = 1
+      read j at end move 1 to e
+        not at end if k not = spaces display k end-if
+      end-read
+    end-perform
+    close i j
+    goback.
+--- out
+R1 0005
+T1 0005
+R2 0005
+R2 0005
+T2 0010
+=== report-030 generate-of-only-report: only R1 has D1: GENERATE D1 OF R1 and GENERATE D1 do the same (HRLHLHRWRI17, HRLHLHCLANU045F001)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "f.txt" organization line sequential.
+    select g assign to "g.txt" organization line sequential.
+    select i assign to "f.txt" organization line sequential.
+    select j assign to "g.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd g report is r2.
+fd i.
+01 l pic x(7).
+fd j.
+01 k pic x(7).
+working-storage section.
+01 n pic 9(4) value 5.
+01 e pic 9 value 0.
+report section.
+rd r1 control is final.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x(2) value "R1".
+ 02 v column 4 pic 9(4) source n.
+01 ft type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T1".
+ 02 s column 4 pic 9(4) sum n.
+rd r2 control is final.
+01 d2 type detail line plus 1.
+ 02 column 1 pic x(2) value "R2".
+ 02 v column 4 pic 9(4) source n.
+01 f2 type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T2".
+ 02 s2 column 4 pic 9(4) sum n.
+procedure division.
+s0 section.
+p0.
+    open output f g
+    initiate r1 r2
+    generate d1 of r1
+    generate d1
+    generate d2
+    terminate r1 r2
+    close f g
+    open input i j
+    perform until e = 1
+      read i at end move 1 to e
+        not at end if l not = spaces display l end-if
+      end-read
+    end-perform
+    move 0 to e
+    perform until e = 1
+      read j at end move 1 to e
+        not at end if k not = spaces display k end-if
+      end-read
+    end-perform
+    close i j
+    goback.
+--- out
+R1 0005
+R1 0005
+T1 0010
+R2 0005
+T2 0005
+=== report-031 generate-of-other-report: only R1 has D1: GENERATE D1 OF R2 (HRLHLHRWRI17)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "f.txt" organization line sequential.
+    select g assign to "g.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd g report is r2.
+working-storage section.
+01 n pic 9(4) value 5.
+report section.
+rd r1 control is final.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x(2) value "R1".
+ 02 v column 4 pic 9(4) source n.
+01 ft type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T1".
+ 02 s column 4 pic 9(4) sum n.
+rd r2 control is final.
+01 d2 type detail line plus 1.
+ 02 column 1 pic x(2) value "R2".
+ 02 v column 4 pic 9(4) source n.
+01 f2 type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T2".
+ 02 s2 column 4 pic 9(4) sum n.
+procedure division.
+s0 section.
+p0.
+    open output f g
+    initiate r1 r2
+    generate d1 of r2
+    terminate r1 r2
+    close f g
+    goback.
+--- out
+--- told
+D1 OF R2 is not defined
+=== report-032 generate-ambiguous: two reports have a DETAIL D1: GENERATE D1 (HRLHLHCLANU045F001)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "f.txt" organization line sequential.
+    select g assign to "g.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd g report is r2.
+working-storage section.
+01 n pic 9(4) value 5.
+report section.
+rd r1 control is final.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x(2) value "R1".
+ 02 v column 4 pic 9(4) source n.
+01 ft type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T1".
+ 02 s column 4 pic 9(4) sum n.
+rd r2 control is final.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x(2) value "R2".
+ 02 v column 4 pic 9(4) source n.
+01 ft type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T2".
+ 02 s column 4 pic 9(4) sum n.
+procedure division.
+s0 section.
+p0.
+    open output f g
+    initiate r1 r2
+    generate d1
+    terminate r1 r2
+    close f g
+    goback.
+--- out
+--- told
+D1 is ambiguous: it has 2 definitions
+=== report-033 generate-footing: GENERATE of a CONTROL FOOTING with its report-name (HRLHLHRWRI17)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "f.txt" organization line sequential.
+    select g assign to "g.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd g report is r2.
+working-storage section.
+01 n pic 9(4) value 5.
+report section.
+rd r1 control is final.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x(2) value "R1".
+ 02 v column 4 pic 9(4) source n.
+01 ft type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T1".
+ 02 s column 4 pic 9(4) sum n.
+rd r2 control is final.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x(2) value "R2".
+ 02 v column 4 pic 9(4) source n.
+01 ft type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T2".
+ 02 s column 4 pic 9(4) sum n.
+procedure division.
+s0 section.
+p0.
+    open output f g
+    initiate r1 r2
+    generate ft of r1
+    terminate r1 r2
+    close f g
+    goback.
+--- out
+--- told
+FT OF R1 is not a DETAIL
+=== report-034 upon-of-report: two reports have a DETAIL D1: SUM UPON D1 OF R1 in R1 and UPON D1 OF R2 in R2 each count the own one (HRLHLHRWRI10)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "f.txt" organization line sequential.
+    select g assign to "g.txt" organization line sequential.
+    select i assign to "f.txt" organization line sequential.
+    select j assign to "g.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd g report is r2.
+fd i.
+01 l pic x(7).
+fd j.
+01 k pic x(7).
+working-storage section.
+01 n pic 9(4) value 5.
+01 e pic 9 value 0.
+report section.
+rd r1 control is final.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x(2) value "R1".
+ 02 v column 4 pic 9(4) source n.
+01 ft type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T1".
+ 02 s column 4 pic 9(4) sum n upon d1 of r1.
+rd r2 control is final.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x(2) value "R2".
+ 02 v column 4 pic 9(4) source n.
+01 ft type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T2".
+ 02 s column 4 pic 9(4) sum n upon d1 of r2.
+procedure division.
+s0 section.
+p0.
+    open output f g
+    initiate r1 r2
+    generate d1 of r2
+    generate d1 of r1
+    generate d1 of r2
+    terminate r1 r2
+    close f g
+    open input i j
+    perform until e = 1
+      read i at end move 1 to e
+        not at end if l not = spaces display l end-if
+      end-read
+    end-perform
+    move 0 to e
+    perform until e = 1
+      read j at end move 1 to e
+        not at end if k not = spaces display k end-if
+      end-read
+    end-perform
+    close i j
+    goback.
+--- out
+R1 0005
+T1 0005
+R2 0005
+R2 0005
+T2 0010
+=== report-035 upon-of-other-report: SUM UPON D1 OF R2 in R1: the DETAIL has to be of the same report (HRLHLHRWRI10)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "f.txt" organization line sequential.
+    select g assign to "g.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd g report is r2.
+working-storage section.
+01 n pic 9(4) value 5.
+report section.
+rd r1 control is final.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x(2) value "R1".
+ 02 v column 4 pic 9(4) source n.
+01 ft type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T1".
+ 02 s column 4 pic 9(4) sum n upon d1 of r2.
+rd r2 control is final.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x(2) value "R2".
+ 02 v column 4 pic 9(4) source n.
+01 ft type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T2".
+ 02 s column 4 pic 9(4) sum n.
+procedure division.
+s0 section.
+p0.
+    open output f g
+    initiate r1 r2
+    generate d1 of r1
+    terminate r1 r2
+    close f g
+    goback.
+--- out
+--- told
+D1 OF R2 is not a DETAIL of this report
+=== report-036 use-of-report: USE BEFORE REPORTING FT OF R1 with SUPPRESS, and R2 has a group FT too: only the total of R1 is not printed (HRLHLHRWRI1C; HRLHLHCLANU045F001)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph unknown
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "f.txt" organization line sequential.
+    select g assign to "g.txt" organization line sequential.
+    select i assign to "f.txt" organization line sequential.
+    select j assign to "g.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd g report is r2.
+fd i.
+01 l pic x(7).
+fd j.
+01 k pic x(7).
+working-storage section.
+01 n pic 9(4) value 5.
+01 e pic 9 value 0.
+report section.
+rd r1 control is final.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x(2) value "R1".
+ 02 v column 4 pic 9(4) source n.
+01 ft type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T1".
+ 02 s column 4 pic 9(4) sum n.
+rd r2 control is final.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x(2) value "R2".
+ 02 v column 4 pic 9(4) source n.
+01 ft type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T2".
+ 02 s column 4 pic 9(4) sum n.
+procedure division.
+declaratives.
+u section.
+    use before reporting ft of r1.
+dp.
+    suppress printing.
+end declaratives.
+s0 section.
+p0.
+    open output f g
+    initiate r1 r2
+    generate d1 of r1
+    generate d1 of r2
+    terminate r1 r2
+    close f g
+    open input i j
+    perform until e = 1
+      read i at end move 1 to e
+        not at end if l not = spaces display l end-if
+      end-read
+    end-perform
+    move 0 to e
+    perform until e = 1
+      read j at end move 1 to e
+        not at end if k not = spaces display k end-if
+      end-read
+    end-perform
+    close i j
+    goback.
+--- out
+R1 0005
+R2 0005
+T2 0005
+=== report-037 sum-counter-of-report: a sum counter S in both reports: S OF R1, S OF FT, S OF FT OF R1 and S OF R2, FT only in R1; it is read, compared and changed (HRLHLHRWRI10, HRLHLHRWRI0Q)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "f.txt" organization line sequential.
+    select g assign to "g.txt" organization line sequential.
+    select i assign to "f.txt" organization line sequential.
+    select j assign to "g.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd g report is r2.
+fd i.
+01 l pic x(7).
+fd j.
+01 k pic x(7).
+working-storage section.
+01 n pic 9(4) value 5.
+01 e pic 9 value 0.
+01 a pic 99.
+01 b pic 99.
+01 c pic 99.
+01 d pic 99.
+report section.
+rd r1 control is final.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x(2) value "R1".
+ 02 v column 4 pic 9(4) source n.
+01 ft type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T1".
+ 02 s column 4 pic 9(4) sum n.
+rd r2 control is final.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x(2) value "R2".
+ 02 v column 4 pic 9(4) source n.
+01 f2 type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T2".
+ 02 s column 4 pic 9(4) sum n.
+procedure division.
+s0 section.
+p0.
+    open output f g
+    initiate r1 r2
+    generate d1 of r1
+    generate d1 of r1
+    generate d1 of r2
+    move s of r1 to a
+    move s in ft to b
+    move s of ft of r1 to c
+    move s of r2 to d
+    display a " " b " " c " " d
+    if s of r1 = 10 and s of r2 = 5 add 1 to s of r1 end-if
+    terminate r1 r2
+    close f g
+    open input i j
+    perform until e = 1
+      read i at end move 1 to e
+        not at end if l not = spaces display l end-if
+      end-read
+    end-perform
+    move 0 to e
+    perform until e = 1
+      read j at end move 1 to e
+        not at end if k not = spaces display k end-if
+      end-read
+    end-perform
+    close i j
+    goback.
+--- out
+10 10 10 05
+R1 0005
+R1 0005
+T1 0011
+R2 0005
+T2 0005
+=== report-038 ibm-names-of-report: IBM: GENERATE, UPON, USE BEFORE REPORTING and a sum counter with the report-name, each name in both reports (COBOL Report Writer Precompiler, SC26-4301-03, pp. 51, 168, 213 and 312)
+--- status 0 dialect IBM run yes compiled yes java yes check yes graph unknown
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "f.txt" organization line sequential.
+    select g assign to "g.txt" organization line sequential.
+    select i assign to "f.txt" organization line sequential.
+    select j assign to "g.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd g report is r2.
+fd i.
+01 l pic x(7).
+fd j.
+01 k pic x(7).
+working-storage section.
+01 n pic 9(4) value 5.
+01 e pic 9 value 0.
+01 a pic 99.
+01 b pic 99.
+report section.
+rd r1 control is final.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x(2) value "R1".
+ 02 v column 4 pic 9(4) source n.
+01 ft type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T1".
+ 02 s column 4 pic 9(4) sum n upon d1 of r1.
+rd r2 control is final.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x(2) value "R2".
+ 02 v column 4 pic 9(4) source n.
+01 ft type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T2".
+ 02 s column 4 pic 9(4) sum n upon d1 of r2.
+procedure division.
+declaratives.
+u section.
+    use before reporting ft of r1.
+dp.
+    suppress printing.
+end declaratives.
+s0 section.
+p0.
+    open output f g
+    initiate r1 r2
+    generate d1 of r1
+    generate d1 of r2
+    generate d1 of r2
+    move s of r1 to a
+    move s of r2 to b
+    display a " " b
+    terminate r1 r2
+    close f g
+    open input i j
+    perform until e = 1
+      read i at end move 1 to e
+        not at end if l not = spaces display l end-if
+      end-read
+    end-perform
+    move 0 to e
+    perform until e = 1
+      read j at end move 1 to e
+        not at end if k not = spaces display k end-if
+      end-read
+    end-perform
+    close i j
+    goback.
+--- out
+05 10
+R1 0005
+R2 0005
+R2 0005
+T2 0010
+=== report-039 gnucobol-generate: GnuCOBOL: GENERATE D1 OF R1 (measured with cobc 3.2)
+--- status stops dialect GC run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "f.txt" organization line sequential.
+    select g assign to "g.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd g report is r2.
+working-storage section.
+01 n pic 9(4) value 5.
+report section.
+rd r1 control is final
+    page limit 20 lines heading 1 first detail 3 footing 18.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x(2) value "R1".
+ 02 v column 4 pic 9(4) source n.
+01 ft type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T1".
+ 02 s column 4 pic 9(4) sum n.
+rd r2 control is final
+    page limit 20 lines heading 1 first detail 3 footing 18.
+01 d2 type detail line plus 1.
+ 02 column 1 pic x(2) value "R2".
+ 02 v column 4 pic 9(4) source n.
+01 f2 type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T2".
+ 02 s2 column 4 pic 9(4) sum n.
+procedure division.
+s0 section.
+p0.
+    open output f g
+    initiate r1 r2
+    generate d1 of r1
+    terminate r1 r2
+    close f g
+    goback.
+--- out
+--- told
+D1 OF R1 is not defined
+=== report-041 generate-of-file: GENERATE D1 OF F, the file of the report (HRLHLHRWRI17, HRLHLHCLANU045F001)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "f.txt" organization line sequential.
+    select g assign to "g.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd g report is r2.
+working-storage section.
+01 n pic 9(4) value 5.
+report section.
+rd r1 control is final.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x(2) value "R1".
+ 02 v column 4 pic 9(4) source n.
+01 ft type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T1".
+ 02 s column 4 pic 9(4) sum n.
+rd r2 control is final.
+01 d2 type detail line plus 1.
+ 02 column 1 pic x(2) value "R2".
+ 02 v column 4 pic 9(4) source n.
+01 f2 type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T2".
+ 02 s2 column 4 pic 9(4) sum n.
+procedure division.
+s0 section.
+p0.
+    open output f g
+    initiate r1 r2
+    generate d1 of f
+    terminate r1 r2
+    close f g
+    goback.
+--- out
+--- told
+D1 OF F is not defined
+=== report-042 generate-of-itself: GENERATE D1 OF D1 (HRLHLHRWRI17, HRLHLHCLANU045F001)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "f.txt" organization line sequential.
+    select g assign to "g.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd g report is r2.
+working-storage section.
+01 n pic 9(4) value 5.
+report section.
+rd r1 control is final.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x(2) value "R1".
+ 02 v column 4 pic 9(4) source n.
+01 ft type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T1".
+ 02 s column 4 pic 9(4) sum n.
+rd r2 control is final.
+01 d2 type detail line plus 1.
+ 02 column 1 pic x(2) value "R2".
+ 02 v column 4 pic 9(4) source n.
+01 f2 type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T2".
+ 02 s2 column 4 pic 9(4) sum n.
+procedure division.
+s0 section.
+p0.
+    open output f g
+    initiate r1 r2
+    generate d1 of d1
+    terminate r1 r2
+    close f g
+    goback.
+--- out
+--- told
+D1 OF D1 is not defined
+=== report-043 cobol-85-names-of-report: COBOL 85: GENERATE, UPON, USE BEFORE REPORTING and a sum counter with the report-name, and a sum counter with its group (ANSI X3.23-1985, XIII-22, 52, 66 and 78)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes check yes graph unknown
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "f.txt" organization line sequential.
+    select g assign to "g.txt" organization line sequential.
+    select i assign to "f.txt" organization line sequential.
+    select j assign to "g.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd g report is r2.
+fd i.
+01 l pic x(7).
+fd j.
+01 k pic x(7).
+working-storage section.
+01 n pic 9(4) value 5.
+01 e pic 9 value 0.
+01 a pic 99.
+01 b pic 99.
+01 c pic 99.
+report section.
+rd r1 control is final.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x(2) value "R1".
+ 02 v column 4 pic 9(4) source n.
+01 ft type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T1".
+ 02 s column 4 pic 9(4) sum n upon d1 of r1.
+rd r2 control is final.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x(2) value "R2".
+ 02 v column 4 pic 9(4) source n.
+01 f2 type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T2".
+ 02 s column 4 pic 9(4) sum n upon d1 of r2.
+procedure division.
+declaratives.
+u section.
+    use before reporting ft of r1.
+dp.
+    suppress printing.
+end declaratives.
+s0 section.
+p0.
+    open output f g
+    initiate r1 r2
+    generate d1 of r1
+    generate d1 of r2
+    generate d1 of r2
+    move s of r1 to a
+    move s of f2 to b
+    move s of r2 to c
+    display a " " b " " c
+    terminate r1 r2
+    close f g
+    open input i j
+    perform until e = 1
+      read i at end move 1 to e
+        not at end if l not = spaces display l end-if
+      end-read
+    end-perform
+    move 0 to e
+    perform until e = 1
+      read j at end move 1 to e
+        not at end if k not = spaces display k end-if
+      end-read
+    end-perform
+    close i j
+    goback.
+--- out
+05 10 10
+R1 0005
+R2 0005
+R2 0005
+T2 0010
+=== report-044 gnucobol-upon: GnuCOBOL: SUM UPON D1 OF R1 (measured with cobc 3.2)
+--- status stops dialect GC run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "f.txt" organization line sequential.
+    select g assign to "g.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd g report is r2.
+working-storage section.
+01 n pic 9(4) value 5.
+report section.
+rd r1 control is final
+    page limit 20 lines heading 1 first detail 3 footing 18.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x(2) value "R1".
+ 02 v column 4 pic 9(4) source n.
+01 ft type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T1".
+ 02 s column 4 pic 9(4) sum n upon d1 of r1.
+rd r2 control is final
+    page limit 20 lines heading 1 first detail 3 footing 18.
+01 d2 type detail line plus 1.
+ 02 column 1 pic x(2) value "R2".
+ 02 v column 4 pic 9(4) source n.
+01 f2 type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T2".
+ 02 s2 column 4 pic 9(4) sum n.
+procedure division.
+s0 section.
+p0.
+    open output f g
+    initiate r1 r2
+    generate d1
+    terminate r1 r2
+    close f g
+    goback.
+--- out
+--- told
+D1 OF R1 is not defined
+=== report-045 gnucobol-use: GnuCOBOL: USE BEFORE REPORTING FT OF R1 (measured with cobc 3.2)
+--- status stops dialect GC run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "f.txt" organization line sequential.
+    select g assign to "g.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd g report is r2.
+working-storage section.
+01 n pic 9(4) value 5.
+report section.
+rd r1 control is final
+    page limit 20 lines heading 1 first detail 3 footing 18.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x(2) value "R1".
+ 02 v column 4 pic 9(4) source n.
+01 ft type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T1".
+ 02 s column 4 pic 9(4) sum n.
+rd r2 control is final
+    page limit 20 lines heading 1 first detail 3 footing 18.
+01 d2 type detail line plus 1.
+ 02 column 1 pic x(2) value "R2".
+ 02 v column 4 pic 9(4) source n.
+01 f2 type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T2".
+ 02 s2 column 4 pic 9(4) sum n.
+procedure division.
+declaratives.
+u section.
+    use before reporting ft of r1.
+dp.
+    display "use".
+end declaratives.
+s0 section.
+p0.
+    open output f g
+    initiate r1 r2
+    generate d1
+    terminate r1 r2
+    close f g
+    goback.
+--- out
+--- told
+FT OF R1 is not defined
+=== report-046 upon-several: UPON names several DETAILs, one with its report-name, before another SUM with UPON: SUM N UPON D1 D2 OF R1 SUM M UPON D3 OF R1 RESET ON FINAL (HRLHLHRWRI10)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "f.txt" organization line sequential.
+    select g assign to "g.txt" organization line sequential.
+    select i assign to "f.txt" organization line sequential.
+    select j assign to "g.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd g report is r2.
+fd i.
+01 l pic x(7).
+fd j.
+01 k pic x(7).
+working-storage section.
+01 n pic 9(4) value 5.
+01 e pic 9 value 0.
+01 m pic 9(4) value 300.
+01 c pic 9 value 1.
+report section.
+rd r1 controls are final c.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x(2) value "A1".
+ 02 column 4 pic 9(4) source n.
+01 d2 type detail line plus 1.
+ 02 column 1 pic x(2) value "A2".
+ 02 column 4 pic 9(4) source n.
+01 d3 type detail line plus 1.
+ 02 column 1 pic x(2) value "A3".
+ 02 column 4 pic 9(4) source n.
+01 type control footing c line plus 1.
+ 02 column 1 pic x(2) value "C1".
+ 02 column 4 pic 9(4) sum n upon d1 d2 of r1
+    sum m upon d3 of r1 reset on final.
+rd r2 control is final.
+01 d2 type detail line plus 1.
+ 02 column 1 pic x(2) value "R2".
+ 02 v column 4 pic 9(4) source n.
+01 ft type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T2".
+ 02 s column 4 pic 9(4) sum n.
+procedure division.
+s0 section.
+p0.
+    open output f g
+    initiate r1 r2
+    generate d1
+    generate d2 of r1
+    generate d3 of r1
+    move 2 to c
+    generate d3
+    generate d2 of r2
+    terminate r1 r2
+    close f g
+    open input i j
+    perform until e = 1
+      read i at end move 1 to e
+        not at end if l not = spaces display l end-if
+      end-read
+    end-perform
+    move 0 to e
+    perform until e = 1
+      read j at end move 1 to e
+        not at end if k not = spaces display k end-if
+      end-read
+    end-perform
+    close i j
+    goback.
+--- out
+A1 0005
+A2 0005
+A3 0005
+C1 0310
+A3 0005
+C1 0610
+R2 0005
+T2 0005
+=== report-047 item-with-the-name: WORKING-STORAGE has an item D1 beside the DETAIL D1: GENERATE D1 OF R1 is that of the report (HRLHLHRWRI17, HRLHLHCLANU045F001)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "f.txt" organization line sequential.
+    select g assign to "g.txt" organization line sequential.
+    select i assign to "f.txt" organization line sequential.
+    select j assign to "g.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd g report is r2.
+fd i.
+01 l pic x(7).
+fd j.
+01 k pic x(7).
+working-storage section.
+01 n pic 9(4) value 5.
+01 e pic 9 value 0.
+01 g1.
+ 02 d1 pic 99 value 77.
+report section.
+rd r1 control is final.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x(2) value "R1".
+ 02 v column 4 pic 9(4) source n.
+01 ft type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T1".
+ 02 s column 4 pic 9(4) sum n.
+rd r2 control is final.
+01 d2 type detail line plus 1.
+ 02 column 1 pic x(2) value "R2".
+ 02 v column 4 pic 9(4) source n.
+01 f2 type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T2".
+ 02 s2 column 4 pic 9(4) sum n.
+procedure division.
+s0 section.
+p0.
+    open output f g
+    initiate r1 r2
+    generate d1 of r1
+    generate d2
+    display d1 of g1
+    terminate r1 r2
+    close f g
+    open input i j
+    perform until e = 1
+      read i at end move 1 to e
+        not at end if l not = spaces display l end-if
+      end-read
+    end-perform
+    move 0 to e
+    perform until e = 1
+      read j at end move 1 to e
+        not at end if k not = spaces display k end-if
+      end-read
+    end-perform
+    close i j
+    goback.
+--- out
+77
+R1 0005
+T1 0005
+R2 0005
+T2 0005
+=== report-048 item-in-group-of-the-name: an item V in a group D1 of WORKING-STORAGE, and an item V without SUM in the DETAIL D1: V OF D1 is that of WORKING-STORAGE, as the other cannot be referenced (HRLHLHRWRI0Q)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "f.txt" organization line sequential.
+    select g assign to "g.txt" organization line sequential.
+    select i assign to "f.txt" organization line sequential.
+    select j assign to "g.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd g report is r2.
+fd i.
+01 l pic x(7).
+fd j.
+01 k pic x(7).
+working-storage section.
+01 n pic 9(4) value 5.
+01 e pic 9 value 0.
+01 d1.
+ 02 v pic 99 value 77.
+report section.
+rd r1 control is final.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x(2) value "R1".
+ 02 v column 4 pic 9(4) source n.
+01 ft type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T1".
+ 02 s column 4 pic 9(4) sum n.
+rd r2 control is final.
+01 d2 type detail line plus 1.
+ 02 column 1 pic x(2) value "R2".
+ 02 v column 4 pic 9(4) source n.
+01 f2 type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T2".
+ 02 s2 column 4 pic 9(4) sum n.
+procedure division.
+s0 section.
+p0.
+    open output f g
+    initiate r1 r2
+    generate r1
+    generate d2
+    display v of d1
+    terminate r1 r2
+    close f g
+    open input i j
+    perform until e = 1
+      read i at end move 1 to e
+        not at end if l not = spaces display l end-if
+      end-read
+    end-perform
+    move 0 to e
+    perform until e = 1
+      read j at end move 1 to e
+        not at end if k not = spaces display k end-if
+      end-read
+    end-perform
+    close i j
+    goback.
+--- out
+77
+T1 0005
+R2 0005
+T2 0005
+=== report-049 counter-and-item-alike: an item S in a group FT of WORKING-STORAGE, and a sum counter S in the group FT of a report: S OF FT can be both (HRLHLHCLANU045F001, HRLHLHRWRI0Q)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "f.txt" organization line sequential.
+    select g assign to "g.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd g report is r2.
+working-storage section.
+01 n pic 9(4) value 5.
+01 ft.
+ 02 s pic 99 value 77.
+report section.
+rd r1 control is final.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x(2) value "R1".
+ 02 v column 4 pic 9(4) source n.
+01 ft type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T1".
+ 02 s column 4 pic 9(4) sum n.
+rd r2 control is final.
+01 d2 type detail line plus 1.
+ 02 column 1 pic x(2) value "R2".
+ 02 v column 4 pic 9(4) source n.
+01 f2 type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T2".
+ 02 s2 column 4 pic 9(4) sum n.
+procedure division.
+s0 section.
+p0.
+    open output f g
+    initiate r1 r2
+    generate d1
+    display s of ft
+    terminate r1 r2
+    close f g
+    goback.
+--- out
+--- told
+S OF FT is ambiguous: it has 2 definitions
+=== report-050 ibm-counter-and-item-alike: IBM: the same program: the group does not qualify a sum counter, so S OF FT is the item (COBOL Report Writer Precompiler, SC26-4301-03, p. 312)
+--- status 0 dialect IBM run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "f.txt" organization line sequential.
+    select g assign to "g.txt" organization line sequential.
+    select i assign to "f.txt" organization line sequential.
+    select j assign to "g.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd g report is r2.
+fd i.
+01 l pic x(7).
+fd j.
+01 k pic x(7).
+working-storage section.
+01 n pic 9(4) value 5.
+01 e pic 9 value 0.
+01 ft.
+ 02 s pic 99 value 77.
+report section.
+rd r1 control is final.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x(2) value "R1".
+ 02 v column 4 pic 9(4) source n.
+01 ft type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T1".
+ 02 s column 4 pic 9(4) sum n.
+rd r2 control is final.
+01 d2 type detail line plus 1.
+ 02 column 1 pic x(2) value "R2".
+ 02 v column 4 pic 9(4) source n.
+01 f2 type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T2".
+ 02 s2 column 4 pic 9(4) sum n.
+procedure division.
+s0 section.
+p0.
+    open output f g
+    initiate r1 r2
+    generate d1
+    generate d2
+    display s of ft
+    terminate r1 r2
+    close f g
+    open input i j
+    perform until e = 1
+      read i at end move 1 to e
+        not at end if l not = spaces display l end-if
+      end-read
+    end-perform
+    move 0 to e
+    perform until e = 1
+      read j at end move 1 to e
+        not at end if k not = spaces display k end-if
+      end-read
+    end-perform
+    close i j
+    goback.
+--- out
+77
+R1 0005
+T1 0005
+R2 0005
+T2 0005
+=== report-051 ibm-counter-of-group: IBM: S OF FT, a sum counter with the name of its group (COBOL Report Writer Precompiler, SC26-4301-03, p. 312)
+--- status stops dialect IBM run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "f.txt" organization line sequential.
+    select g assign to "g.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd g report is r2.
+working-storage section.
+01 n pic 9(4) value 5.
+01 a pic 99.
+report section.
+rd r1 control is final.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x(2) value "R1".
+ 02 v column 4 pic 9(4) source n.
+01 ft type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T1".
+ 02 s column 4 pic 9(4) sum n.
+rd r2 control is final.
+01 d2 type detail line plus 1.
+ 02 column 1 pic x(2) value "R2".
+ 02 v column 4 pic 9(4) source n.
+01 f2 type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T2".
+ 02 s2 column 4 pic 9(4) sum n.
+procedure division.
+s0 section.
+p0.
+    open output f g
+    initiate r1 r2
+    generate d1
+    move s of ft to a
+    terminate r1 r2
+    close f g
+    goback.
+--- out
+--- told
+S OF FT is not defined
+=== report-052 sum-of-counter: a total of a sum counter S1, which R2 has too: SUM S1 OF R1 (HRLHLHRWRI10)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "f.txt" organization line sequential.
+    select g assign to "g.txt" organization line sequential.
+    select i assign to "f.txt" organization line sequential.
+    select j assign to "g.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd g report is r2.
+fd i.
+01 l pic x(7).
+fd j.
+01 k pic x(7).
+working-storage section.
+01 n pic 9(4) value 5.
+01 e pic 9 value 0.
+01 c pic 9 value 1.
+report section.
+rd r1 controls are final c.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x(2) value "R1".
+ 02 v column 4 pic 9(4) source n.
+01 fc type control footing c line plus 1.
+ 02 column 1 pic x(2) value "C1".
+ 02 s1 column 4 pic 9(4) sum n.
+01 ft type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T1".
+ 02 s column 4 pic 9(4) sum s1 of r1.
+rd r2 control is final.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x(2) value "R2".
+ 02 v column 4 pic 9(4) source n.
+01 ft type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T2".
+ 02 s1 column 4 pic 9(4) sum n.
+procedure division.
+s0 section.
+p0.
+    open output f g
+    initiate r1 r2
+    generate d1 of r1
+    move 2 to c
+    generate d1 of r1
+    generate d1 of r2
+    terminate r1 r2
+    close f g
+    open input i j
+    perform until e = 1
+      read i at end move 1 to e
+        not at end if l not = spaces display l end-if
+      end-read
+    end-perform
+    move 0 to e
+    perform until e = 1
+      read j at end move 1 to e
+        not at end if k not = spaces display k end-if
+      end-read
+    end-perform
+    close i j
+    goback.
+--- out
+R1 0005
+C1 0005
+R1 0005
+C1 0005
+T1 0010
+R2 0005
+T2 0005
+=== report-053 sum-of-other-counter: SUM S1 OF R2 in R1 (HRLHLHRWRI10)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "f.txt" organization line sequential.
+    select g assign to "g.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd g report is r2.
+working-storage section.
+01 n pic 9(4) value 5.
+01 c pic 9 value 1.
+report section.
+rd r1 controls are final c.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x(2) value "R1".
+ 02 v column 4 pic 9(4) source n.
+01 fc type control footing c line plus 1.
+ 02 column 1 pic x(2) value "C1".
+ 02 s1 column 4 pic 9(4) sum n.
+01 ft type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T1".
+ 02 s column 4 pic 9(4) sum s1 of r2.
+rd r2 control is final.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x(2) value "R2".
+ 02 v column 4 pic 9(4) source n.
+01 ft type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T2".
+ 02 s1 column 4 pic 9(4) sum n.
+procedure division.
+s0 section.
+p0.
+    open output f g
+    initiate r1 r2
+    generate d1 of r1
+    terminate r1 r2
+    close f g
+    goback.
+--- out
+--- told
+S1 OF R2 is not an item with SUM in the same report
+=== report-054 use-of-two-reports: a USE BEFORE REPORTING for FT OF R1 and one for D1 OF R2, the second report: each is performed for its own group (HRLHLHRWRI1C; HRLHLHCLANU045F001)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph unknown
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "f.txt" organization line sequential.
+    select g assign to "g.txt" organization line sequential.
+    select i assign to "f.txt" organization line sequential.
+    select j assign to "g.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd g report is r2.
+fd i.
+01 l pic x(7).
+fd j.
+01 k pic x(7).
+working-storage section.
+01 n pic 9(4) value 5.
+01 e pic 9 value 0.
+report section.
+rd r1 control is final.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x(2) value "R1".
+ 02 v column 4 pic 9(4) source n.
+01 ft type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T1".
+ 02 s column 4 pic 9(4) sum n.
+rd r2 control is final.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x(2) value "R2".
+ 02 v column 4 pic 9(4) source n.
+01 ft type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T2".
+ 02 s column 4 pic 9(4) sum n.
+procedure division.
+declaratives.
+u section.
+    use before reporting ft of r1.
+dp.
+    display "footing 1".
+u2 section.
+    use before reporting d1 of r2.
+d2p.
+    display "detail 2".
+end declaratives.
+s0 section.
+p0.
+    open output f g
+    initiate r1 r2
+    generate d1 of r1
+    generate d1 of r2
+    generate d1 of r2
+    terminate r1 r2
+    close f g
+    open input i j
+    perform until e = 1
+      read i at end move 1 to e
+        not at end if l not = spaces display l end-if
+      end-read
+    end-perform
+    move 0 to e
+    perform until e = 1
+      read j at end move 1 to e
+        not at end if k not = spaces display k end-if
+      end-read
+    end-perform
+    close i j
+    goback.
+--- out
+detail 2
+detail 2
+footing 1
+R1 0005
+T1 0005
+R2 0005
+R2 0005
+T2 0010
+=== report-055 use-of-other-report: USE BEFORE REPORTING FT OF R2, FT only in R1 (HRLHLHRWRI1C; HRLHLHCLANU045F001)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "f.txt" organization line sequential.
+    select g assign to "g.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd g report is r2.
+working-storage section.
+01 n pic 9(4) value 5.
+report section.
+rd r1 control is final.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x(2) value "R1".
+ 02 v column 4 pic 9(4) source n.
+01 ft type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T1".
+ 02 s column 4 pic 9(4) sum n.
+rd r2 control is final.
+01 d2 type detail line plus 1.
+ 02 column 1 pic x(2) value "R2".
+ 02 v column 4 pic 9(4) source n.
+01 f2 type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T2".
+ 02 s2 column 4 pic 9(4) sum n.
+procedure division.
+declaratives.
+u section.
+    use before reporting ft of r2.
+dp.
+    display "use".
+end declaratives.
+s0 section.
+p0.
+    open output f g
+    initiate r1 r2
+    generate d1
+    terminate r1 r2
+    close f g
+    goback.
+--- out
+--- told
+FT OF R2 is not defined
+=== report-056 use-twice: two USE BEFORE REPORTING FT OF R1, and R2 has a group FT too (HRLHLHRWRI1C)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "f.txt" organization line sequential.
+    select g assign to "g.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd g report is r2.
+working-storage section.
+01 n pic 9(4) value 5.
+report section.
+rd r1 control is final.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x(2) value "R1".
+ 02 v column 4 pic 9(4) source n.
+01 ft type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T1".
+ 02 s column 4 pic 9(4) sum n.
+rd r2 control is final.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x(2) value "R2".
+ 02 v column 4 pic 9(4) source n.
+01 ft type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T2".
+ 02 s column 4 pic 9(4) sum n.
+procedure division.
+declaratives.
+u section.
+    use before reporting ft of r1.
+dp.
+    display "use".
+u2 section.
+    use before reporting ft of r1.
+d2p.
+    display "use".
+end declaratives.
+s0 section.
+p0.
+    open output f g
+    initiate r1 r2
+    generate d1 of r1
+    terminate r1 r2
+    close f g
+    goback.
+--- out
+--- told
+there are several declaratives for FT OF R1
+=== report-057 use-of-counter: USE BEFORE REPORTING of a sum counter with its report-name (HRLHLHRWRI1C)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "f.txt" organization line sequential.
+    select g assign to "g.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd g report is r2.
+working-storage section.
+01 n pic 9(4) value 5.
+report section.
+rd r1 control is final.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x(2) value "R1".
+ 02 v column 4 pic 9(4) source n.
+01 ft type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T1".
+ 02 s column 4 pic 9(4) sum n.
+rd r2 control is final.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x(2) value "R2".
+ 02 v column 4 pic 9(4) source n.
+01 ft type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T2".
+ 02 s column 4 pic 9(4) sum n.
+procedure division.
+declaratives.
+u section.
+    use before reporting s of r1.
+dp.
+    display "use".
+end declaratives.
+s0 section.
+p0.
+    open output f g
+    initiate r1 r2
+    generate d1 of r1
+    terminate r1 r2
+    close f g
+    goback.
+--- out
+--- told
+S OF R1 is not a group of a report
+=== report-058 counter-in-named-line: a sum counter below a named line in a group without a name: S OF LN, S OF LN OF R1 and S OF R1 (HRLHLHRWRI10, HRLHLHRWRI0Q)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "f.txt" organization line sequential.
+    select g assign to "g.txt" organization line sequential.
+    select i assign to "f.txt" organization line sequential.
+    select j assign to "g.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd g report is r2.
+fd i.
+01 l pic x(7).
+fd j.
+01 k pic x(7).
+working-storage section.
+01 n pic 9(4) value 5.
+01 e pic 9 value 0.
+01 a pic 99.
+01 b pic 99.
+01 c pic 99.
+report section.
+rd r1 control is final.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x(2) value "R1".
+ 02 v column 4 pic 9(4) source n.
+01 type control footing final.
+ 02 ln line plus 1.
+  03 column 1 pic x(2) value "T1".
+  03 s column 4 pic 9(4) sum n.
+rd r2 control is final.
+01 d2 type detail line plus 1.
+ 02 column 1 pic x(2) value "R2".
+ 02 v column 4 pic 9(4) source n.
+01 f2 type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T2".
+ 02 s column 4 pic 9(4) sum n.
+procedure division.
+s0 section.
+p0.
+    open output f g
+    initiate r1 r2
+    generate d1
+    generate d2
+    move s of ln to a
+    move s of ln of r1 to b
+    move s of r1 to c
+    display a " " b " " c
+    terminate r1 r2
+    close f g
+    open input i j
+    perform until e = 1
+      read i at end move 1 to e
+        not at end if l not = spaces display l end-if
+      end-read
+    end-perform
+    move 0 to e
+    perform until e = 1
+      read j at end move 1 to e
+        not at end if k not = spaces display k end-if
+      end-read
+    end-perform
+    close i j
+    goback.
+--- out
+05 05 05
+R1 0005
+T1 0005
+R2 0005
+T2 0005
+=== report-059 item-without-sum: V OF D1, an item of the DETAIL without SUM (HRLHLHRWRI0Q)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "f.txt" organization line sequential.
+    select g assign to "g.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd g report is r2.
+working-storage section.
+01 n pic 9(4) value 5.
+report section.
+rd r1 control is final.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x(2) value "R1".
+ 02 v column 4 pic 9(4) source n.
+01 ft type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T1".
+ 02 s column 4 pic 9(4) sum n.
+rd r2 control is final.
+01 d2 type detail line plus 1.
+ 02 column 1 pic x(2) value "R2".
+ 02 v column 4 pic 9(4) source n.
+01 f2 type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T2".
+ 02 s2 column 4 pic 9(4) sum n.
+procedure division.
+s0 section.
+p0.
+    open output f g
+    initiate r1 r2
+    generate d1
+    display v of d1
+    terminate r1 r2
+    close f g
+    goback.
+--- out
+--- told
+V OF D1 is not defined
+=== report-060 counter-of-other-group: S OF D1, a sum counter with the name of a group which it is not in (HRLHLHRWRI10, HRLHLHRWRI0Q)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "f.txt" organization line sequential.
+    select g assign to "g.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd g report is r2.
+working-storage section.
+01 n pic 9(4) value 5.
+report section.
+rd r1 control is final.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x(2) value "R1".
+ 02 v column 4 pic 9(4) source n.
+01 ft type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T1".
+ 02 s column 4 pic 9(4) sum n.
+rd r2 control is final.
+01 d2 type detail line plus 1.
+ 02 column 1 pic x(2) value "R2".
+ 02 v column 4 pic 9(4) source n.
+01 f2 type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T2".
+ 02 s2 column 4 pic 9(4) sum n.
+procedure division.
+s0 section.
+p0.
+    open output f g
+    initiate r1 r2
+    generate d1
+    display s of d1
+    terminate r1 r2
+    close f g
+    goback.
+--- out
+--- told
+S OF D1 is not defined
+=== report-061 gnucobol-counter-of-group: GnuCOBOL: a total of a sum counter with the name of its group: SUM S1 OF FC (measured with cobc 3.2)
+--- status 0 dialect GC run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "f.txt" organization line sequential.
+    select g assign to "g.txt" organization line sequential.
+    select i assign to "f.txt" organization line sequential.
+    select j assign to "g.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd g report is r2.
+fd i.
+01 l pic x(7).
+fd j.
+01 k pic x(7).
+working-storage section.
+01 n pic 9(4) value 5.
+01 e pic 9 value 0.
+01 c pic 9 value 1.
+report section.
+rd r1 controls are final c
+    page limit 20 lines heading 1 first detail 3 footing 18.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x(2) value "R1".
+ 02 v column 4 pic 9(4) source n.
+01 fc type control footing c line plus 1.
+ 02 column 1 pic x(2) value "C1".
+ 02 s1 column 4 pic 9(4) sum n.
+01 ft type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T1".
+ 02 s column 4 pic 9(4) sum s1 of fc.
+rd r2 control is final
+    page limit 20 lines heading 1 first detail 3 footing 18.
+01 d2 type detail line plus 1.
+ 02 column 1 pic x(2) value "R2".
+ 02 v column 4 pic 9(4) source n.
+01 f2 type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T2".
+ 02 s2 column 4 pic 9(4) sum n.
+procedure division.
+s0 section.
+p0.
+    open output f g
+    initiate r1 r2
+    generate d1
+    generate d1
+    generate d2
+    terminate r1 r2
+    close f g
+    open input i j
+    perform until e = 1
+      read i at end move 1 to e
+        not at end if l not = spaces display l end-if
+      end-read
+    end-perform
+    move 0 to e
+    perform until e = 1
+      read j at end move 1 to e
+        not at end if k not = spaces display k end-if
+      end-read
+    end-perform
+    close i j
+    goback.
+--- out
+R1 0005
+R1 0005
+C1 0010
+T1 0010
+R2 0005
+T2 0005
+=== report-062 gnucobol-counter-of-report: GnuCOBOL: a total of a sum counter with the report-name: SUM S1 OF R1 (measured with cobc 3.2)
+--- status stops dialect GC run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "f.txt" organization line sequential.
+    select g assign to "g.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd g report is r2.
+working-storage section.
+01 n pic 9(4) value 5.
+01 c pic 9 value 1.
+report section.
+rd r1 controls are final c
+    page limit 20 lines heading 1 first detail 3 footing 18.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x(2) value "R1".
+ 02 v column 4 pic 9(4) source n.
+01 fc type control footing c line plus 1.
+ 02 column 1 pic x(2) value "C1".
+ 02 s1 column 4 pic 9(4) sum n.
+01 ft type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T1".
+ 02 s column 4 pic 9(4) sum s1 of r1.
+rd r2 control is final
+    page limit 20 lines heading 1 first detail 3 footing 18.
+01 d2 type detail line plus 1.
+ 02 column 1 pic x(2) value "R2".
+ 02 v column 4 pic 9(4) source n.
+01 f2 type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T2".
+ 02 s2 column 4 pic 9(4) sum n.
+procedure division.
+s0 section.
+p0.
+    open output f g
+    initiate r1 r2
+    generate d1
+    terminate r1 r2
+    close f g
+    goback.
+--- out
+--- told
+S1 OF R1 is not defined
+=== report-064 contained-program: a contained program names the DETAIL of the program around it, and has a report with a DETAIL of that name itself: not of this program (HRLHLHRWRI17, HRLHLHPDF401)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "f.txt" organization line sequential.
+    select g assign to "g.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd g report is r2.
+working-storage section.
+01 n pic 9(4) value 5.
+report section.
+rd r1 control is final.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x(2) value "R1".
+ 02 v column 4 pic 9(4) source n.
+01 ft type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T1".
+ 02 s column 4 pic 9(4) sum n.
+rd r2 control is final.
+01 d2 type detail line plus 1.
+ 02 column 1 pic x(2) value "R2".
+ 02 v column 4 pic 9(4) source n.
+01 f2 type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T2".
+ 02 s2 column 4 pic 9(4) sum n.
+procedure division.
+s0 section.
+p0.
+    open output f g
+    initiate r1 r2
+    generate d1 of r1
+    generate d2
+    call "INNER"
+    terminate r1 r2
+    close f g
+    goback.
+identification division.
+program-id. INNER.
+environment division.
+input-output section.
+file-control.
+    select h assign to "h.txt" organization line sequential.
+data division.
+file section.
+fd h report is r3.
+report section.
+rd r3 control is final.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x(2) value "R3".
+procedure division.
+p.
+    generate d1 of r1
+    goback.
+end program INNER.
+end program M.
+--- out
+--- told
+D1 OF R1 is not a report of this program
+=== report-065 names-with-colons: the qualifier in front, with ::, for a group in USE and for a sum counter: USE BEFORE REPORTING R1::FT, S as R1::FT::S (HRLHLHCLANU045F001)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph unknown
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "f.txt" organization line sequential.
+    select g assign to "g.txt" organization line sequential.
+    select i assign to "f.txt" organization line sequential.
+    select j assign to "g.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd g report is r2.
+fd i.
+01 l pic x(7).
+fd j.
+01 k pic x(7).
+working-storage section.
+01 n pic 9(4) value 5.
+01 e pic 9 value 0.
+01 a pic 99.
+report section.
+rd r1 control is final.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x(2) value "R1".
+ 02 v column 4 pic 9(4) source n.
+01 ft type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T1".
+ 02 s column 4 pic 9(4) sum n.
+rd r2 control is final.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x(2) value "R2".
+ 02 v column 4 pic 9(4) source n.
+01 ft type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T2".
+ 02 s column 4 pic 9(4) sum n.
+procedure division.
+declaratives.
+u section.
+    use before reporting r1::ft.
+dp.
+    move r1::ft::s to a
+    display a
+    suppress printing.
+end declaratives.
+s0 section.
+p0.
+    open output f g
+    initiate r1 r2
+    generate d1 of r1
+    generate d1 of r2
+    terminate r1 r2
+    close f g
+    open input i j
+    perform until e = 1
+      read i at end move 1 to e
+        not at end if l not = spaces display l end-if
+      end-read
+    end-perform
+    move 0 to e
+    perform until e = 1
+      read j at end move 1 to e
+        not at end if k not = spaces display k end-if
+      end-read
+    end-perform
+    close i j
+    goback.
+--- out
+05
+R1 0005
+R2 0005
+T2 0005
+=== report-066 order-of-qualifiers: S OF R1 OF FT: the qualifiers go from the inner to the outer name (HRLHLHCLANU045F001)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "f.txt" organization line sequential.
+    select g assign to "g.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd g report is r2.
+working-storage section.
+01 n pic 9(4) value 5.
+report section.
+rd r1 control is final.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x(2) value "R1".
+ 02 v column 4 pic 9(4) source n.
+01 ft type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T1".
+ 02 s column 4 pic 9(4) sum n.
+rd r2 control is final.
+01 d2 type detail line plus 1.
+ 02 column 1 pic x(2) value "R2".
+ 02 v column 4 pic 9(4) source n.
+01 f2 type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T2".
+ 02 s2 column 4 pic 9(4) sum n.
+procedure division.
+s0 section.
+p0.
+    open output f g
+    initiate r1 r2
+    generate d1
+    display s of r1 of ft
+    terminate r1 r2
+    close f g
+    goback.
+--- out
+--- told
+S OF R1 OF FT is not defined
+=== report-067 gnucobol-counter-moved: GnuCOBOL: MOVE of a sum counter with the name of its group (measured with cobc 3.2)
+--- status stops dialect GC run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "f.txt" organization line sequential.
+    select g assign to "g.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd g report is r2.
+working-storage section.
+01 n pic 9(4) value 5.
+01 a pic 99.
+report section.
+rd r1 control is final
+    page limit 20 lines heading 1 first detail 3 footing 18.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x(2) value "R1".
+ 02 v column 4 pic 9(4) source n.
+01 ft type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T1".
+ 02 s column 4 pic 9(4) sum n.
+rd r2 control is final
+    page limit 20 lines heading 1 first detail 3 footing 18.
+01 d2 type detail line plus 1.
+ 02 column 1 pic x(2) value "R2".
+ 02 v column 4 pic 9(4) source n.
+01 f2 type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T2".
+ 02 s2 column 4 pic 9(4) sum n.
+procedure division.
+s0 section.
+p0.
+    open output f g
+    initiate r1 r2
+    generate d1
+    move s of ft to a
+    terminate r1 r2
+    close f g
+    goback.
+--- out
+--- told
+not supported: S here, as cobc 3.2 has what was printed last in it
+=== report-069 generate-of-self: GENERATE D1 OF SELF: SELF is no report (HRLHLHRWRI17)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "f.txt" organization line sequential.
+    select g assign to "g.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd g report is r2.
+working-storage section.
+01 n pic 9(4) value 5.
+report section.
+rd r1 control is final.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x(2) value "R1".
+ 02 v column 4 pic 9(4) source n.
+01 ft type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T1".
+ 02 s column 4 pic 9(4) sum n.
+rd r2 control is final.
+01 d2 type detail line plus 1.
+ 02 column 1 pic x(2) value "R2".
+ 02 v column 4 pic 9(4) source n.
+01 f2 type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T2".
+ 02 s2 column 4 pic 9(4) sum n.
+procedure division.
+s0 section.
+p0.
+    open output f g
+    initiate r1 r2
+    generate d1 of self
+    terminate r1 r2
+    close f g
+    goback.
+--- out
+--- told
+D1 OF SELF is not a report of this program
 === table-560 colons-multiply-divide: MULTIPLY BY and DIVIDE INTO an item with :: and subscripts (MINrWe_o30Xc_kMAiR6GUg, HRLHLHPDFA03, HRLHLHPDF80E)
 --- status 0 dialect MF run yes compiled yes java yes check yes graph yes
 identification division.

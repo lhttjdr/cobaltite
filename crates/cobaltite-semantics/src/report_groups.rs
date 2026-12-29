@@ -95,6 +95,30 @@ pub(crate) fn reports(model: &Model) -> Vec<Report> {
     out
 }
 
+/// Gives the names of the REPORT SECTION their places ([`OtherName::in_report`]).
+pub(crate) fn place_names(p: &mut Program, data_division: &Rc<Tree>) {
+    for section in all_below(data_division, "reportSection") {
+        let mut report = None;
+        // The entries around the next one: the level of each, and its name if it has one.
+        let mut open: Vec<(u32, Option<usize>)> = Vec::new();
+        for entry in section.children().into_iter().filter(|c| c.is_node()) {
+            let other_at = |name: Option<Rc<Tree>>| name.and_then(|n| p.others.iter().position(|o| Rc::ptr_eq(&o.name_node, &n)));
+            if entry.is_node_named("reportDescriptionEntry") {
+                report = other_at(first_below(&entry, "reportName"));
+            } else if entry.is_node_named("reportGroupDescriptionEntry") {
+                let level = entry.child_named("levelNumber").and_then(|l| text_of(&l).trim().parse().ok()).unwrap_or(1);
+                open.retain(|(around, _)| *around < level);
+                let other = other_at(entry.child_named("dataName"));
+                if let (Some(report), Some(other)) = (report, other) {
+                    let groups = open.iter().rev().filter_map(|(_, name)| *name).collect();
+                    p.others[other].in_report = Some(InReport { report, groups, is_named: level == 1 || entry.has_child("sumClause") });
+                }
+                open.push((level, other));
+            }
+        }
+    }
+}
+
 fn type_of(entry: &Rc<Tree>) -> Type {
     let words: Vec<String> = entry.child_named("reportGroupTypeClause").iter().flat_map(|c| c.child_tokens()).filter(counts).map(|t| t.text().to_uppercase()).collect();
     let is_final = words.iter().any(|w| w == "FINAL");
@@ -172,7 +196,8 @@ pub(crate) fn targets(p: &Program) -> HashMap<*const Tree, Target> {
 /// The reports which GENERATE, INITIATE or TERMINATE names.
 pub(crate) fn named<'a>(reports: &'a [Report], targets: &HashMap<*const Tree, Target>, statement: &Rc<Tree>) -> Vec<Named<'a>> {
     let mut out = Vec::new();
-    for name in statement.children().iter().filter(|c| c.is_node()) {
+    // Its report-name is not a second name.
+    for name in statement.children().iter().filter(|c| c.is_node() && !c.is_node_named("qualifier")) {
         let Some(Target { program, definition: Definition::Other(other) }) = crate::texts::target_in(targets, name) else { continue };
         for report in reports.iter().filter(|r| r.program == program) {
             let detail = report.groups.iter().position(|g| g.other == Some(other));

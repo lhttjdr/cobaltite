@@ -314,6 +314,7 @@ fn program(
         let (section, file, open, last) = (Section::Other, None, Vec::new(), None);
         let mut builder = DataBuilder { p: &mut p, precompiler, before, rules, section, file, open, last, after_gap: false, last_communication: None, in_xd: false };
         builder.walk(&d);
+        crate::report_groups::place_names(builder.p, &d);
         builder.p.blank_when_zero_with_star(&d);
         builder.space_before_the_period(&d);
         builder.p.pictures_of_groups();
@@ -497,7 +498,7 @@ impl Program {
 
     pub(crate) fn other(&mut self, node: &Rc<Tree>, kind: &'static str) {
         let name = name_of(node);
-        self.others.push(OtherName { name: name.clone(), name_node: node.clone(), kind, switch: None, global: true });
+        self.others.push(OtherName { name: name.clone(), name_node: node.clone(), kind, switch: None, global: true, in_report: None });
         self.define(&name, Definition::Other(self.others.len() - 1));
     }
 
@@ -512,7 +513,7 @@ impl Program {
             for node in [assigned, id].into_iter().flatten() {
                 let name = name_of(&node);
                 if is_word(&name) && !self.names.contains_key(&name) && !is_global_around(self.parent, before, &name) {
-                    self.others.push(OtherName { name: name.clone(), name_node: node, kind: "name of a file", switch: None, global: false });
+                    self.others.push(OtherName { name: name.clone(), name_node: node, kind: "name of a file", switch: None, global: false, in_report: None });
                     self.define(&name, Definition::Other(self.others.len() - 1));
                 }
             }

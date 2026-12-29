@@ -840,6 +840,18 @@ fn value_of(text: &str) -> Value {
 }
 
 impl Run {
+    /// Whether the report-name qualifies a report group and a sum counter: not for cobc 3.2 (measured), which tells that
+    /// `D1 IN R1` is not defined.
+    pub fn report_names_qualify(&self) -> bool {
+        self.reports != Some(Reports::GnuCobol)
+    }
+
+    /// Whether the group of a sum counter qualifies it: not for IBM, whose Report Writer takes only the report-name (SC26-4301-03,
+    /// p. 312, RW-128-S).
+    pub fn groups_qualify_sum_counters(&self) -> bool {
+        self.reports != Some(Reports::Ibm)
+    }
+
     /// Enough to execute programs, for the rules of `scope` and with `policy` for the rules which no
     /// manual settles ([`POINTS`]). The result has the keys of those which are still not known:
     /// programs which depend on these have to be refused. The error has all which are not known, if

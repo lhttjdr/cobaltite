@@ -1141,6 +1141,90 @@ fn totals_of_a_report_as_the_guide_tells_hrlhlhrwri11() {
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// `docs/using/report-totals.md`, two reports with the same names: `sale of north-list` in GENERATE, UPON and USE BEFORE REPORTING, and
+/// `sold of south-list` (HRLHLHRWRI17, HRLHLHRWRI10, HRLHLHRWRI1C, HRLHLHRWRI0Q; X3.23-1985, XIII-22, 52 and 66; SC26-4301-03, pp. 51, 168,
+/// 213 and 312), what is refused, and who is affected.
+#[test]
+fn names_of_two_reports_as_the_guide_tells_hrlhlhrwri17() {
+    let (pages, _) = guide("report-totals.md", "cobol");
+    let blocks = pages.each_ref().map(|p| p.split("```cobol\n").nth(3).unwrap().split_once("```").unwrap().0);
+    assert!(blocks.iter().all(|b| *b == blocks[0]));
+    let source = blocks[0];
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("report-names-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    fs::create_dir_all(&work).unwrap();
+    let rules = work.join("unix-mf.toml");
+    fs::write(&rules, RULES).unwrap();
+    let rules = rules.to_str().unwrap();
+    let changed = |source: &str, a: &str, b: &str| {
+        assert!(source.contains(a), "{a}");
+        source.replace(a, b)
+    };
+    let runs_with = |name: &str, args: &[&str], source: &str, copybooks: &[(&str, &[u8])], shown_there: &str| {
+        for (o, files) in in_the_ways(&work.join(name), "regions.cbl", source, args, copybooks) {
+            assert!(o.status.success(), "{name}: {}", shown(&o));
+            assert_eq!(String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n"), shown_there, "{name}");
+            let text = |file: &str| String::from_utf8_lossy(&files[file]).replace("\r\n", "\n");
+            assert_eq!([text("north.txt"), text("south.txt")], ["sale    100\ntotal   100\n", "sale    250\nsale    250\ntotal   500\n"], "{name}");
+        }
+        let folder = work.join(name);
+        copybooks.iter().for_each(|(n, content)| fs::write(folder.join(n), content).unwrap());
+        let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("check").args(args).args(["--json", "--for", "run"]).arg("regions.cbl").current_dir(&folder).stdin(Stdio::null()).output().unwrap();
+        assert!(o.status.success(), "{name}, check: {}", shown(&o));
+    };
+    let runs = |name: &str, args: &[&str], source: &str, shown_there: &str| runs_with(name, args, source, &[], shown_there);
+    let refused = |name: &str, args: &[&str], source: &str, message: &str| {
+        let folder = work.join(name);
+        fs::create_dir_all(&folder).unwrap();
+        fs::write(folder.join("regions.cbl"), source).unwrap();
+        for command in ["run", "check", "java"] {
+            let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg(command).args(args).arg("regions.cbl").current_dir(&folder).stdin(Stdio::null()).output().unwrap();
+            let told = [o.stdout.clone(), o.stderr.clone()].map(|t| String::from_utf8_lossy(&t).to_string()).concat();
+            assert!(!o.status.success() && told.contains(message), "{name}, {command}: {}", shown(&o));
+        }
+        assert!(!folder.join("north.txt").exists(), "{name}: nothing runs before it is refused");
+    };
+    assert!(pages.iter().all(|p| p.contains("`south: 500`") && p.contains("`sold of total of south-list`")));
+    let ways: [(&str, &[&str]); 3] = [("mf", &["--dialect", "MF", "--rules", rules]), ("ibm", &["--dialect", "IBM"]), ("iso", &["--dialect", "ISO:1985"])];
+    let by_group = changed(source, "move sold of south-list", "move sold of total of south-list");
+    // Without a report-name each form is refused.
+    let ambiguous = "SALE is ambiguous: it has 2 definitions";
+    assert!(pages.iter().all(|p| p.contains(&format!("`{ambiguous}`"))));
+    // An item of WORKING-STORAGE with the names of the total.
+    let item = "       01 shown        pic zzz9.\n";
+    let alike = changed(source, item, &format!("{item}       01 total.\n          03 sold      pic 9(4) value 7.\n"));
+    let alike = changed(&alike, "move sold of south-list", "move sold of total");
+    let message = "SOLD OF TOTAL is ambiguous: it has 2 definitions";
+    assert!(pages.iter().all(|p| p.contains(&format!("`{message}`"))));
+    let renamed = changed(&alike, "          03 sold column", "          03 sold-of-list column");
+    for (name, args) in ways {
+        runs(name, args, source, "south: 500\n");
+        for (form, a, b) in [("generate", "generate sale of north-list", "generate sale"), ("upon", "upon sale of north-list", "upon sale")] {
+            refused(&format!("{form}-{name}"), args, &changed(source, a, b), ambiguous);
+        }
+        if name == "ibm" {
+            refused("group-ibm", args, &by_group, "SOLD OF TOTAL OF SOUTH-LIST is not defined");
+            runs("alike-ibm", args, &alike, "south:   7\n");
+        } else {
+            runs(&format!("group-{name}"), args, &by_group, "south: 500\n");
+            // The total has two definitions in the reports and one in WORKING-STORAGE.
+            refused(&format!("alike-{name}"), args, &alike, &message.replace('2', "3"));
+            runs(&format!("renamed-{name}"), args, &renamed, "south:   7\n");
+        }
+    }
+    // REPORT-063: one copybook has the DETAIL of both reports.
+    let detail = source.split_once("rd north-list control is final.\n").unwrap().1.split_once("       01 total").unwrap().0;
+    assert_eq!(source.matches(detail).count(), 2);
+    let copybook = detail.replace("\"sale\"", ":WORD:");
+    let copied = changed(source, detail, "       copy \"sale.cpy\" replacing ==:WORD:== by ==\"sale\"==.\n");
+    let args = ["--dialect", "MF", "--rules", rules, "--preprocess", "-I", "."];
+    runs_with("copied", &args, &copied, &[("sale.cpy", copybook.as_bytes())], "south: 500\n");
+    // The rules for reports decide, and not the dialect.
+    refused("mf-as-ibm", &["--dialect", "MF", "--rules", "IBM"], &by_group, "SOLD OF TOTAL OF SOUTH-LIST is not defined");
+    refused("gc", &["--dialect", "GC"], source, "SALE OF NORTH-LIST is not defined");
+    fs::remove_dir_all(&work).unwrap();
+}
+
 /// `docs/using/occurs-count.md`: a number of occurrences below the first number of OCCURS ends the run, by the dialect, and what the page says
 /// to write (HRLHLHPDF40F; abk1742952287635; Enterprise COBOL 6.4 Language Reference, p. 205; X3.23-1985 VI-27; cobc 3.2).
 #[test]

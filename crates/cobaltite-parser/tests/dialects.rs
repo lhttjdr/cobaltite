@@ -1075,6 +1075,33 @@ fn names_like_the_start_of_a_literal() {
     }
 }
 
+/// The report-name qualifies a report group in GENERATE and after UPON (HRLHLHRWRI17, HRLHLHRWRI10; X3.23-1985, XIII-52 and XIII-66;
+/// SC26-4301-03, pp. 168 and 213). No dialect has an objection, as the names tell whether it is there; a subscript and `::` are no part
+/// of it.
+#[test]
+fn a_report_name_after_a_report_group_hrlhlhrwri17() {
+    let source = |upon: &str, generate: &str| {
+        format!(
+            "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION. INPUT-OUTPUT SECTION. FILE-CONTROL.\n\
+             SELECT F ASSIGN TO 'F'.\nDATA DIVISION. FILE SECTION.\nFD F REPORT R1.\nWORKING-STORAGE SECTION.\n\
+             01 A PIC 99.\n01 B PIC 99.\nREPORT SECTION.\nRD R1 CONTROL FINAL.\n01 D1 TYPE DETAIL LINE PLUS 1.\n\
+             05 COLUMN 1 PIC 99 SOURCE A.\n01 TYPE CONTROL FOOTING FINAL LINE PLUS 1.\n05 COLUMN 1 PIC 99 {upon}.\n\
+             PROCEDURE DIVISION.\nMAIN.\n{generate}.\n"
+        )
+    };
+    let upon = ["SUM A UPON D1 OF R1", "SUM A UPON D1 IN R1 D2 RESET ON FINAL", "SUM A UPON D2 D1 OF R1 SUM B UPON D3"];
+    for dialect in ["MF", "IBM", "ISO:1985", "GC", "FUJITSU"] {
+        for upon in upon {
+            assert!(!complains(&source(upon, "GENERATE D1 OF R1"), dialect), "{dialect}: {upon}");
+        }
+        assert!(!complains(&source("SUM A", "GENERATE D1 IN R1 GENERATE R1"), dialect), "{dialect}");
+        for generate in ["GENERATE D1 OF", "GENERATE D1 OF R1 (1)"] {
+            assert!(complains(&source("SUM A", generate), dialect), "{dialect}: {generate}");
+        }
+    }
+    assert!(complains(&source("SUM A", "GENERATE R1::D1"), "MF"));
+}
+
 /// Whether the parse says anything about the program: an error, a warning, a statement which no
 /// rule took, or tokens which a rule skipped as water.
 fn complains(source: &str, dialect: &str) -> bool {

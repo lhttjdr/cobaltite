@@ -19,7 +19,7 @@ use crate::length::Length;
 use crate::lower::Lowerer;
 use crate::operands::{binary, decimals, report_counter, shape, Value};
 use crate::statements::Context;
-use crate::syntax::{below, error, nodes, only, parts, text_of, unsupported, upper, Result};
+use crate::syntax::{below, error, nodes, only, only_of, parts, text_of, unsupported, upper, Result};
 use crate::*;
 
 type Part = crate::syntax::Part;
@@ -244,6 +244,15 @@ fn end_from(first: u32, lines: &[Line]) -> u32 {
         At::Line(n) | At::NextPage(Some(n)) => n,
         At::NextPage(None) => at,
     })
+}
+
+/// The name of a report group in GENERATE or UPON as it is written, with its report-name: `D1 OF R1`.
+fn written(name: &Rc<Tree>) -> String {
+    let after = name.parent().and_then(|p| nodes(&p).into_iter().find(|c| c.child_index() > name.child_index()));
+    match after.filter(|n| n.is_node_named("qualifier")) {
+        Some(of) => format!("{} {}", upper(name), upper(&of)),
+        None => upper(name),
+    }
 }
 
 impl Lowerer<'_> {
@@ -601,11 +610,13 @@ impl Lowerer<'_> {
                     }
                     counters.push(i);
                 }
+                // It is resolved with the name before it.
+                "UPON" if n.is_node_named("qualifier") => {}
                 "UPON" => {
                     let detail = self.other_of(&n)?;
                     let is_it = |g: &Group| detail.is_some() && g.other == detail && g.of == Type::Detail;
                     let Some(g) = self.reports[id].groups.iter().position(is_it) else {
-                        return error(&n, format!("{} is not a DETAIL of this report", upper(&n)));
+                        return error(&n, format!("{} is not a DETAIL of this report", written(&n)));
                     };
                     if items.len() == start {
                         return error(&n, "UPON is only for items which are not in the REPORT SECTION");
@@ -956,8 +967,8 @@ impl Lowerer<'_> {
         if upper(clause).starts_with("GLOBAL ") {
             return unsupported(clause);
         }
-        let name = self.name(&only(clause)?)?.node;
-        let other = self.other_of(&name)?;
+        let name = only(clause)?;
+        let other = self.other_of(&self.name(&name)?.node)?;
         let as_cobc = self.as_cobc();
         let all = self.reports.iter_mut().flat_map(|r| &mut r.groups);
         let Some(group) = all.into_iter().find(|g| other.is_some() && g.other == other) else {
@@ -1000,7 +1011,7 @@ impl Lowerer<'_> {
     fn report(&self, name: &Rc<Tree>) -> Result<Option<usize>> {
         let other = self.other_of(name)?;
         match self.reports.iter().position(|r| Some(r.other) == other) {
-            None if self.errors.is_empty() => error(name, format!("{} is not a report of this program", upper(name))),
+            None if self.errors.is_empty() => error(name, format!("{} is not a report of this program", written(name))),
             found => Ok(found),
         }
     }
@@ -1026,13 +1037,13 @@ impl Lowerer<'_> {
     /// Also for summary reporting: with the name of a report, all is done but the
     /// printing of a DETAIL.
     pub fn generate(&mut self, s: &Rc<Tree>) -> Result<()> {
-        let name = only(s)?;
+        let name = only_of(s, |c| !c.is_node_named("qualifier"))?;
         let other = self.other_of(&name)?;
         let named = |g: &Group| other.is_some() && g.other == other;
         let group = self.reports.iter().enumerate().find_map(|(i, r)| Some((i, r.groups.iter().position(named)?)));
         let (id, detail) = match group {
             Some((id, g)) if self.reports[id].groups[g].of == Type::Detail => (id, Some(g)),
-            Some(_) => return error(&name, format!("{} is not a DETAIL", upper(&name))),
+            Some(_) => return error(&name, format!("{} is not a DETAIL", written(&name))),
             None => match self.report(&name)? {
                 Some(id) => (id, None),
                 None => return Ok(()),

@@ -259,12 +259,12 @@ impl Resolver<'_> {
                     self.data(&c, &qualifiers, None);
                     continue;
                 }
-                "dataName" if is("valueOfFileId") => {
+                "dataName" if is("valueOfFileId") || is("generateStatement") || is("sumClause") => {
                     let qualifiers = qualifier_after(node, &c).map(|q| q.children_named("dataName").to_vec()).unwrap_or_default();
                     self.data(&c, &qualifiers, None);
                     continue;
                 }
-                "qualifier" if is("recordKeyDefinition") || is("diskClause") || is("assignToClause") || is("valueOfFileId") => continue,
+                "qualifier" if is("recordKeyDefinition") || is("diskClause") || is("assignToClause") || is("valueOfFileId") || is("generateStatement") || is("sumClause") => continue,
                 "octalLiteral" => {
                     self.octal_literal(&c);
                     continue;
@@ -1548,7 +1548,8 @@ impl Resolver<'_> {
     fn chain(&self, t: Target) -> Vec<&str> {
         let p = &self.model.programs[t.program];
         if let Definition::Other(i) = t.definition {
-            return p.others[i].switch.iter().map(String::as_str).collect();
+            let of_report = self.containers_in_report(p, i).into_iter().map(|c| p.others[c].name.as_str());
+            return p.others[i].switch.iter().map(String::as_str).chain(of_report).collect();
         }
         let Some(item) = self.item_of(t) else { return Vec::new() };
         let mut out = p.containers(item);
@@ -1558,6 +1559,18 @@ impl Resolver<'_> {
             }
         }
         out
+    }
+
+    /// The entries of the REPORT SECTION which can qualify one of the [`Program::others`], innermost first: for a report group its
+    /// report, for a sum counter the named entries around it and the report.
+    /// - Micro Focus: HRLHLHRWRI17 (GENERATE), HRLHLHRWRI10 (UPON; "the highest permissible qualifier of a sum counter is the
+    ///   report-name"), HRLHLHRWRI0Q (a control footing and a line qualify a sum counter). COBOL 85: X3.23-1985, XIII-14, 22, 52, 66.
+    /// - IBM has only the report-name (SC26-4301-03, p. 312, RW-128-S), and cobc 3.2 only the groups (measured).
+    fn containers_in_report(&self, p: &Program, other: usize) -> Vec<usize> {
+        let Some(at) = p.others[other].in_report.as_ref().filter(|at| at.is_named) else { return Vec::new() };
+        let run = &self.rules.run;
+        let groups = at.groups.iter().copied().filter(|_| run.groups_qualify_sum_counters());
+        groups.chain(run.report_names_qualify().then_some(at.report)).collect()
     }
 
     fn is_in_table(&self, t: Target, table: ItemId) -> bool {
@@ -1577,6 +1590,10 @@ impl Resolver<'_> {
     /// which qualifiers name; `None` for a definition of no item, as a switch.
     fn containers(&self, target: Target) -> Option<Vec<Definition>> {
         let p = &self.model.programs[target.program];
+        if let Definition::Other(i) = target.definition {
+            let in_report = self.containers_in_report(p, i);
+            return (!in_report.is_empty()).then(|| in_report.into_iter().map(Definition::Other).collect());
+        }
         let item = self.item_of(target)?;
         let mut containers: Vec<Definition> = Vec::new();
         let mut at = if matches!(target.definition, Definition::Item(_)) { p.items[item].parent } else { Some(item) };
@@ -1594,6 +1611,7 @@ impl Resolver<'_> {
         let named = match d {
             Definition::Item(i) => p.items[i].name.as_deref() == Some(name),
             Definition::File(i) => p.files[i].name == name,
+            Definition::Other(i) => p.others[i].name == name,
             _ => false,
         };
         named && self.written_alike(node, &Target { program, definition: d })
