@@ -945,3 +945,50 @@ fn example_of_the_guide_on_a_pipe_left_open_ufi020_hrlhlhpdfc06() {
         });
     }
 }
+
+/// A project of one program of Micro Focus with this policy.
+fn with_policy(name: &str, source: &str, policy: &str) -> Folder {
+    let toml = format!("[project]\nsources = [\".\"]\n[source]\nformat = \"free\"\ndialect = \"mf\"\n[unspecified]\n{policy}\n");
+    Folder::new(name, &[("M.cbl", source), ("cobaltite.toml", &toml)])
+}
+
+/// What `check --for run,compile` tells of the points `codes`: the severity, the line and whether a way refuses the program, by code.
+fn told_by_check(f: &Folder, codes: &[&str]) -> Vec<(String, String, u64, bool)> {
+    let o = f.cobaltite(&["check", "--project", ".", "--json", "--for", "run,compile", "M.cbl"]);
+    let all: serde_json::Value = serde_json::from_slice(&o.stdout).unwrap_or_else(|e| panic!("{e}: {}", shown(&o)));
+    let of = |code: &&str| all["diagnostics"].as_array().unwrap().iter().filter(|d| d["text"].as_str().unwrap().contains(*code)).map(|d| (code.to_string(), d["severity"].as_str().unwrap().to_string(), d["position"]["line"].as_u64().unwrap_or(0), !d["refused_by"].is_null())).collect::<Vec<_>>();
+    codes.iter().flat_map(of).collect()
+}
+
+/// CALLS-1397 and PRT-051: REDEFINES in LINKAGE behind another record (UDT074, HRLHLHPDF40K), whose object gets another address (HRLHLHPDFC03):
+/// refused by default with the name of the record between, and accepted by the default of the project with one warning in each way. UCA078 is
+/// not asked, as one of the two is a parameter.
+#[test]
+fn redefines_past_a_record_with_an_address_udt074_hrlhlhpdf40k() {
+    let source = "identification division.\nprogram-id. M.\ndata division.\nworking-storage section.\n01 x1 pic x value \"q\".\n01 x2 pic x(4) value \"1234\".\nprocedure division.\ncall \"S\" using x1 x2 display x2 goback.\nend program M.\nidentification division.\nprogram-id. S.\ndata division.\nworking-storage section.\n01 w pic 9(4) value 5678.\nlinkage section.\n01 a pic x(4).\n01 m1 pic x.\n01 b redefines a pic 9(4).\nprocedure division using m1 a.\ndisplay b set address of a to address of w display b goback.\nend program S.\n";
+    let f = with_policy("past-a-record", source, "default = \"refuse\"");
+    let refused = f.cobaltite(&["run", "--project", ".", "M.cbl"]);
+    assert!(!refused.status.success() && refused.stdout.is_empty() && text(&refused.stderr).contains("the record M1 of the LINKAGE SECTION is between the two"), "{}", shown(&refused));
+    let points = told_by_check(&f, &["UDT074", "UCA078"]);
+    assert!(points.len() == 1 && points[0].0 == "UDT074" && points[0].3, "{points:?}");
+    let f = with_policy("past-a-record-accepted", source, "default = \"unguaranteed\"");
+    let points = told_by_check(&f, &["UDT074", "UCA078"]);
+    assert!(points.len() == 1 && points[0].0 == "UDT074" && points[0].1 == "warning" && !points[0].3, "{points:?}");
+    let warned = |o: &Output| ["UDT074", "UCA078"].map(|code| text(&o.stderr).matches(&format!("warning: {code} ")).count());
+    let shows = "1234\n5678\n1234\n";
+    let ran = f.cobaltite(&["run", "--project", ".", "M.cbl"]);
+    assert_eq!((ran.status.code(), text(&ran.stdout).as_str(), warned(&ran)), (Some(0), shows, [1, 0]), "{}", shown(&ran));
+    match compile_options() {
+        Ok(options) => {
+            let made = f.cobaltite(&[&["compile", "--project", ".", "-o", "program", "M.cbl"], &options[..]].concat());
+            assert!(made.status.success() && warned(&made) == [1, 0], "{}", shown(&made));
+            let ran = f.output(&mut Command::new(f.0.join("program")));
+            assert_eq!((ran.status.code(), text(&ran.stdout).as_str(), warned(&ran)), (Some(0), shows, [0, 0]), "{}", shown(&ran));
+        }
+        Err(why) => eprintln!("Skipped: {why}."),
+    }
+    let made = f.cobaltite(&["java", "--project", ".", "-o", "told", "M.cbl"]);
+    assert!(made.status.success() && warned(&made) == [1, 0], "{}", shown(&made));
+    let java = f.java(&["M.cbl"], "M");
+    assert_eq!((java.status.code(), text(&java.stdout).as_str()), (Some(0), shows), "{}", shown(&java));
+}
