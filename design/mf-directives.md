@@ -69,7 +69,7 @@ Each directive which changes what a program does, with each of its values: what 
 - Refused in Java, not yet, as its translation does not have them; the row names which:
   - data: `COMP` items which hold what their bytes do (`NOTRUNC`), `COMP"UNPACKED"`, EBCDIC, signs other than those of `SIGN"ASCII"`, DBCS characters, an item behind an `OCCURS DEPENDING ON` which is not at the end, a constant compared with a text of unknown length, `MOVE` between items which can overlap;
   - control: `PERFORM-TYPE` other than `"MF"`, a program which can be called again before it came back, `LINKAGE SECTION` records which each call unlinks, `SWITCH-TYPE` in a run with several programs, a program with parameters which starts the run;
-  - the rest: `DISPLAY` on the screen, `SPZERO`, `READY TRACE`, an indexed file with `NOKEYCHECK`, `DIALECT"ENTCOBOL"`.
+  - the rest: `DISPLAY` on the screen, `SPZERO`, `READY TRACE`, `DIALECT"ENTCOBOL"`.
 - `MAPNAME` and `RTNCODE-TYPE"COMP5"` are for native code only, so Java refuses them.
 - `SPZERO`, and `SWITCH-TYPE` in a run with several programs, are not yet in compiled programs either: only the interpreter has them.
 - `RDW` in Java: not yet. Subscript 0 is not translated, and Java stops where an item leads there.

@@ -4498,7 +4498,7 @@ goback.
 --- out
 ABCD
 === mdr-220 KEYCHECK: a key which the program does not have (HRCDRHCDIR3Z)
---- status 0 run wrong compiled wrong java wrong
+--- status 0 run yes compiled yes java yes
 $set keycheck
 identification division.
 program-id. M.
@@ -6756,7 +6756,7 @@ end program S.
 --- out
 +000000000000000001
 === mdr-330 KEYCHECK: a key which the file does not have (HRCDRHCDIR3Z)
---- status 0 run wrong compiled wrong java wrong
+--- status 0 run yes compiled yes java yes
 $set keycheck
 identification division.
 program-id. M.
@@ -7183,7 +7183,7 @@ TRUNC
 --- out
 00063
 === mdr-353 NOKEYCHECK: READ by a key which the file does not have (HRCDRHCDIR3Z)
---- status 0 run wrong compiled wrong java wrong
+--- status 0 run yes compiled yes java yes
 $set nokeycheck
 identification division.
 program-id. M.
@@ -7220,7 +7220,7 @@ goback.
 00
 39
 === mdr-354 NOKEYCHECK: START by a key which the file does not have (HRCDRHCDIR3Z)
---- status 0 run wrong compiled wrong java wrong
+--- status 0 run yes compiled yes java yes
 $set nokeycheck
 identification division.
 program-id. M.
