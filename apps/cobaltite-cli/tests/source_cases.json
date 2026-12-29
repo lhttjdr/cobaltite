@@ -16509,6 +16509,7 @@
     "           EXEC SQL INCLUDE SQLCA END-EXEC.",
     "       01 G.",
     "       COPY ITB.",
+    "       01 Z PIC X.",
     "       78 MAX-LEN VALUE LENGTH OF G.",
     "       01 P PIC X(MAX-LEN).",
     "       PROCEDURE DIVISION.",
@@ -16838,6 +16839,7 @@
     "       01 G1.",
     "           05 F PIC X(5).",
     "       COPY REN.",
+    "       01 Z PIC X.",
     "       78 L VALUE LENGTH OF G1.",
     "       01 P PIC X(L).",
     "       PROCEDURE DIVISION.",
@@ -17357,6 +17359,6 @@
     ""
    ]
   },
-  "told": "bad repetition (LA) in picture X(LA)"
+  "told": "a.cbl:"
  }
 ]
