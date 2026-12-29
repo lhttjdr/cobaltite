@@ -1430,7 +1430,7 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 | `UDT` | 64 | undefined 6、unknown 58 | GnuCOBOL 3 |
 | `UNC` | 20 | undefined 1、unknown 19 | なし |
 | `UFI` | 39 | undefined 6、unknown 33 | GnuCOBOL 1 |
-| `UCA` | 32 | undefined 5、unspecified 1、unknown 26 | なし |
+| `UCA` | 35 | undefined 5、unspecified 1、unknown 29 | なし |
 | `UCB` | 15 | unknown 15 | なし |
 | `UDI` | 76 | undefined 5、unknown 71 | なし |
 | `USC` | 47 | unknown 47 | GnuCOBOL 14 |
