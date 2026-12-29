@@ -2,10 +2,12 @@
 id: T0665
 title: Mask passwords in SQL other than CONNECT (CREATE or ALTER USER ... IDENTIFIED BY, database links)
 short: SQL 里的密码遮盖
-state: planned
+state: running
 priority: high
 owner: procobol-engineer
 size: S
+worktree: ../koopa-rs-t1007-sql
+branch: t1007-t0627-t0665
 estimate_h: 0.4
 depends: [T0513]
 ---
@@ -13,6 +15,10 @@ depends: [T0513]
 ## Brief
 
 T0513 masks every CONNECT form in messages, the statement record, JSON, ir, Java comments and the graph export (cobaltite-core). Statements such as CREATE USER, ALTER USER, CREATE DATABASE LINK, SET ROLE ... IDENTIFIED BY are not masked. Go by the SQL Language Reference; the same outputs, the same table test.
+
+## Time
+
+- 2026-12-29 11:43 → (open) procobol-engineer (T1007, T0627 and T0665 together)
 
 ## Log
 

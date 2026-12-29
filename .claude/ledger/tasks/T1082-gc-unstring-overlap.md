@@ -2,7 +2,7 @@
 id: T1082
 title: GnuCOBOL: UNSTRING into an item that overlaps the sender (NUM-445)
 short: GC：UNSTRING 源与目标重叠结果错
-state: running
+state: blocked
 priority: medium
 size: S
 estimate_h: 1.5
@@ -23,10 +23,12 @@ Row NUM-445 (measured with cobc 3.2): UNSTRING x DELIMITED BY 'c' INTO b y with 
 
 - 10:52 to 11:12: written with T1045, not compiled; same worktree, patch and commands, see T1045. The sender and the delimiters are read again for each item of INTO, as measured with cobc 3.2; cases NUM-444, NUM-445.
 - 11:27: review 1 corrected, patch 7013f42ce, not compiled: where each delimiter is is found once, only its characters are read again, in run, compiled and Java (NUM-510; the value is the reviewer's measurement, the cobc here did not start: libxml2.so.2 missing).
+- 2026-12-29 11:44: review 2 corrected in draft 4 (snapshot f3263017f): a function as delimiter is evaluated once, in run and Java (NUM-515). cobc 3.2 measured here: NUM-510 `[ab    /cd;ef /2]`, NUM-515 `[b/cbd /e   ]`. Not compiled.
 
 ## Time
 
 - 2026-12-29 10:52 → 11:12 runtime-engineer (T1045, T1081 and T1082 together); review 1 until 11:27, start not noted
+- 2026-12-29 11:38 → 11:44 runtime-engineer
 
 ## Result
 

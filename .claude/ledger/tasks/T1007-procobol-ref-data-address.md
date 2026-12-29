@@ -2,17 +2,17 @@
 id: T1007
 title: Pro*COBOL - REF DATA of a parameter is not kept as an address
 short: Pro*COBOL：REF DATA 参数地址
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 3
 owner: procobol-engineer
-worktree:
-branch:
+worktree: ../koopa-rs-t1007-sql
+branch: t1007-t0627-t0665
 depends: [T0883, T0933]
 claims: [crates/cobaltite-interp sql descriptors, CobolSql.java]
 progress: 0
-batch: 294
+batch: 295
 ---
 
 ## Brief
@@ -22,6 +22,8 @@ SET DESCRIPTOR ... REF DATA = :P with P a parameter: a FETCH in a later CALL wri
 ## Log
 
 ## Time
+
+- 2026-12-29 11:43 → (open) procobol-engineer (T1007, T0627 and T0665 together)
 
 ## Result
 

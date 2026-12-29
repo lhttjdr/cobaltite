@@ -2,7 +2,7 @@
 id: T0908
 title: Pro*COBOL - PIC X(32767) with PICX=VARCHAR2 gives ORA-06502 for its last bytes
 short: 最长字符变量的末尾字节
-state: blocked
+state: review
 priority: high
 owner: procobol-engineer
 worktree: ../koopa-rs-t0908-binds

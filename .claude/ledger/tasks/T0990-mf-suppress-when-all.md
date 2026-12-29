@@ -2,7 +2,7 @@
 id: T0990
 title: Micro Focus - SUPPRESS WHEN ALL
 short: MF：SUPPRESS WHEN ALL
-state: running
+state: blocked
 priority: high
 size: S
 estimate_h: 2
@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t0990-sparse-keys
 branch: t0990-sparse-keys
 depends: [T0921]
 claims: [crates/cobaltite-ir files, runtime files]
-progress: 75
+progress: 80
 batch: 295
 ---
 
@@ -25,21 +25,24 @@ Rows of design/cases/files.tsv (programs: apps/cobaltite-cli/tests/file_cases.tx
 
 | Case | Rows | Result |
 | --- | --- | --- |
-| Stored, not found by the key, two suppressed records | 166, 740 | passes; 166 with UFI059=unguaranteed, as it has a FILE STATUS |
-| Status of a second suppressed record: WRITE, REWRITE, EXTERNAL; accepted; the record itself; another key gives 02; GIVING | 741-744, 755-757 | UFI059 at the statement; not asked in the last three |
+| Stored, not found by the key, two suppressed records | 166, 740 | 00, not found by the key |
+| Status of a second suppressed record: WRITE, REWRITE, EXTERNAL, the vendor's ten records; the record itself; another key gives 02; GIVING | 741-744, 755-757 | 00 (HRLHLPDF613U903); 02 only by the other key |
+| NOKEYCHECK, the key without SUPPRESS and left out | 763, 764 | the keys of the file count |
+| READ PREVIOUS; old file, plain and with orders; UFI057 for DBCS and `WHEN 0` | 765-769 | passed over; as a new one; 39; refused |
 | READ KEY, START, READ NEXT, REWRITE to and from, DELETE, key with the character in part | 745-748 | follow from fhmisc |
 | Words of the clause, COMP-X key | 749, 750 | ZEROS, ZEROES, SPACES, literal with and without ALL and WHEN, before DUPLICATES |
 | Value not one character, national key | 751, 752 | UFI057, every level |
 | No DUPLICATES | 753, 754 | UFI058 |
 | File: other program without SUPPRESS, bytes, orders | 758-760 | 39; header number 3; read back |
 | RECORD KEY, GnuCOBOL | 761, 762 | refused |
-| Two runs, every way beside every way: open before and after the change, killed run, second record (UFI059), a run without SUPPRESS (39) | FBR-105 to 107 (`two_runs.rs`) | through the changes beside the data |
+| Two runs, every way beside every way: open before and after the change, killed run, second record (00), a run without SUPPRESS (39) | FBR-105 to 107 (`two_runs.rs`) | through the changes beside the data |
 
 ## Log
 
 - 2026-12-29 11:32 runtime-engineer: test `a_suppressed_key_of_two_runs_...` in two_runs.rs, rows FBR-105 to 107; not compiled. Newest copy: d71e71e8d. batch294 not merged, as told.
 
 - 2026-12-29 11:29 runtime-engineer: written on top of the uncompiled T0921 (b4ca09afb), nothing compiled. Copy: throwaway commit in ~/.cobaltite/scratch-moved/t0990/temp.id. Also corrected: DUPLICATES was not seen where SUPPRESS follows it. On a machine: Unspecified.java and hashes.tsv regenerated, then the tests of T0921 plus java --test run_records; then onto the real commit of T0921.
+- 11:43: Review 1 answered, not compiled: UFI059 retired (00), its Rust and Java parts out; rows 166, 741-743, 755-757 and FBR-106 changed, 763-769 new; web search by Yahoo! JAPAN and Bing with plain requests (no WebSearch and no browser here). The variable length note is of COBOL/2 1.2.0, so 3.2 and 4.0.5 have it: no refusal. Copy to read: 9c0eb30a3 (its parent copy d71e71e8d).
 
 ## Commands of the common run (T0921 and T0990)
 

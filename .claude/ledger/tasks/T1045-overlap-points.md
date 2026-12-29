@@ -2,7 +2,7 @@
 id: T1045
 title: Overlapping storage in STRING, UNSTRING, INSPECT, INITIALIZE and IBM MOVE: both vendors call the result undefined, run gives one without a word
 short: 重叠存储：结果未定义的语句
-state: running
+state: blocked
 priority: high
 size: S
 estimate_h: 5
@@ -37,10 +37,12 @@ On a machine:
 - For the rebase on T1046: 492 to 495 need his rule. He puts the kept values before the statement; `Operation::Shares` is inserted at the start of the statement and has to stand after them, as its places read them.
 - 11:27: review 1 corrected, patch 7013f42ce, not compiled. (1) UNSTRING: INTO, DELIMITER IN and COUNT IN are no pairs among themselves (NUM-426, 458 run now; 506, 507). (2) check: two counters of INSPECT are not told (508, 509). (3) `ADD 1 TO N NR`: IBM a pair, p. 326 names all operands (500, 502, 503); MF none, each result is a statement of its own (HRLHLHDPF60RU032; 501); check and run say the same. (4) IBM: to a JUSTIFIED item it is the point (505). Notes: functions as sender (498, 499); guide names MOVE of a number to its redefinition and the table fill (511 to 513); SET, ACCEPT, JSON, XML told as not checked; LINKAGE arithmetic CALLS-650, 651. Java `shares_now`: by reading sharing.rs, two records with several names are always in areas, so ordinary LINKAGE items are not refused; a group with OCCURS DEPENDING ON and an item in it were, corrected but for IBM's MOVE to an item later in the group.
 - 11:27: new point URR068, MF STRING of a part of an item into itself whose delimiter the moved characters cover or make (NUM-496, 497, 514; evidence #string-delimiter-in-itself, web not searched).
+- 2026-12-29 11:44: review 2 corrected in draft 4 (snapshot f3263017f, same patch file): headline of the guide, web search of URR068 in the evidence, unreachable `return` in native. Second patch `t1045-late-receivers-on-f3263017f.patch` (snapshot f6f7000a2): a receiver which an earlier receiver numbers is asked when its turn comes, in run, compiled and Java; NUM-484, 485, 488 to 491 are `right`, NUM-516 to 523 are new. Values at `unguaranteed` computed by hand, and the same from main's older binary. Not compiled.
 
 ## Time
 
 - 2026-12-29 10:52 → 11:12 runtime-engineer (T1045, T1081 and T1082 together); review 1 until 11:27, start not noted
+- 2026-12-29 11:38 → 11:44 runtime-engineer
 
 ## Result
 

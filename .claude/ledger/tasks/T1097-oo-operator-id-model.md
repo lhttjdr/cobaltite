@@ -2,7 +2,7 @@
 id: T1097
 title: check says the operands of OPERATOR-ID are not defined: an operator is no unit in the model
 short: MF 类：OPERATOR-ID 的操作数误报未定义
-state: blocked
+state: review
 priority: high
 size: S
 estimate_h: 2
@@ -77,3 +77,52 @@ T1058 (round 2) and T1077 with T1097, by reading the patches. All three PASS on 
 **What the run has to show, as reading cannot:** the ids with `B-NOT`, `<>` and `>=` (how the tokens are split), the column 1 in the texts of `operators_refused_hrlhlhpdfx11`, and that `check` is silent for all 18 symbols.
 
 Scratch programs: /tmp/claude-1000/s/124976812947/scratchpad/t1058/r2/m.cob, /tmp/claude-1000/s/124976812947/scratchpad/t1077/n.cbl, /tmp/claude-1000/s/124976812947/scratchpad/t1077/oo.cbl, /tmp/claude-1000/s/124976812947/scratchpad/t1077/man.cbl
+
+## Review 2 (PASS)
+
+join-java-294 on 569d9b11d: **T0994 RETURN** (one compile error; the rest is right by reading). **T1058, T1077, T1097 PASS**: their review points are in.
+
+By reading only: nothing was compiled and no test was run. Paths are below /home/demo/Workspaces/koopa-rs-join-java-294.
+
+T0994: RETURN
+
+**Holds up**
+1. **Does not compile:** `crates/cobaltite-java/src/areas.rs:613`, in `clearing_up_to_count`.
+   - `format!("the number of occurrences in {} is ", self.program.items[group].name)`: `items` is `Rc<Vec<DataItem>>`, and `DataItem::name` is `Option<String>`, which has no `Display` (E0277).
+   - Fix: `.name.as_deref().unwrap_or("FILLER")`.
+   - `cargo check` stops there, so errors which only a later step finds may still follow. I found no other in the diff.
+
+**What you asked for, by reading**
+- **`index_by`, `as_int`:**
+  - A number which always fits an `int` gives the same code as before.
+  - Others go through `Cobol.occurrence` with the whole expression, so TABLE-512 (10 to 20 digits, `j + 1`, `k - 2`) still runs.
+  - Offsets above 1,000,000,000 stay in the expression.
+- **`area_of`:**
+  - TABLE-515 still runs: with two subscripts, `reachingOccurrence` lets 4 through, and `Area.part` checks what the item is in.
+  - With one subscript, the strict check equals the end of the outermost table (`Reach::Table`, `Reach::Assumed`). `Reach::Record` still reaches further.
+  - A number too large for the place cannot wrap to a valid one.
+- **`held_place`:** the limits are the same as before (`1..=max`, and the part within its item). Only the words are new.
+- **`told`:** it changes an index message only when the code of a program found the error, so arrays of the runtime keep their own text.
+- **Speed:**
+  - A subscript that fits an `int` costs nothing more. A longer one costs a static call with two comparisons, without an allocation.
+  - `Cobol.position(long)` makes a `BigDecimal` on each call. That hits `X(I:1)` in a loop when `I` can be more than an `int`. Before, it was a cast or `Math.toIntExact`. Add `if (n == (int) n) return (int) n;` in front.
+
+**Notes**
+- **Still stops in Java, as before:** `CALL "S" USING C(1 I)` with `I` = 4, where S can change `I`. It goes through `held_place`, which is strict, while TABLE-515 without that change passes the item. `docs/using/table-bounds.md` says without exception that for Micro Focus "what is still in the outermost table is passed, as before". Name this exception there, or use `reaching_occurrence` with a case.
+- **A wrong item can be named for a part:** `subscripted` finds the item by its size alone. If `Area.part` fails for a subscript, and another item of the same statement has a reference modification and that same size, the message names the other item. The run stops rightly; only the name is wrong.
+- **Row numbers clash with other worktrees:** TABLE-500 to 505 are also in T1069, and CALLS-615 to 619 in T1061 (615 to 618) and in T1065 and T1103 (619). None of CALLS-615 to 619 is in batch294.
+
+T1058: PASS
+- `is_read_again` leaves out only subscripts and reference modification. Run, compiled and Java all ask it, and find place and length again.
+- The case with the count above the maximum is there (CALLS-619, three ways), with its sentence in the English `move.md`. The subscripted sender has CALLS-618.
+
+T1077: PASS
+- `in_header` gives nothing for a class, and the operator is a unit.
+- The refusal is tested with `run`, `compile` and `java`.
+- An item in LINKAGE with AS too is one item (MFC-022). `design/mf-classes.md` says that LINKAGE wins where the two differ.
+
+T1097: PASS
+- Operators in a VALUETYPE-ID, in a nested class and alone in a file have a test (`operators_in_other_places_hrlhlhpdfx11`, MFC-023).
+- `below` in `inherited.rs` now has the property and the iterator too.
+
+After the fix T0994 needs no further review by reading, only the compile and the counts of the common run. As TABLE-500 to 517 and STF-310 and 311 have never run, their `yes` in the Java column is still only what is expected.

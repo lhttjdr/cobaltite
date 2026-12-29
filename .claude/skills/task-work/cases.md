@@ -4,6 +4,13 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- A table laid out with a very large maximum: does Java read the whole laid-out size before it cuts to the length by the number?
+- A new refusal in a shared function (argument_of): search the existing tests of every statement which uses it (INVOKE beside CALL), not only those of the statement of the task
+- An operand which is read again in a loop: also as a function, whose argument the loop changes
+- A new expected output in a test with a shared helper: compare it with an existing test of the same item and helper (sign, digits, Shown::Readable)
+- A program whose outside name changes: callers in the index, the Java class, MODULE-ID and messages, not only CALL
+- A refusal that looks at the programs of one source: the same programs in two files of one run
+- A statement which changes an item and uses it as a subscript later in the same statement (MOVE 1 TO I E(I)): a check put before the statement sees the old value
 - A refused case whose message is that of another rule: take the other cause out of the program and see whether it is still refused
 - A limit asked from the greatest number of occurrences: what does it do where there is none (UNBOUNDED)
 - Two operands which only receive are no sender and receiver; one item named twice in a statement (two counters, a dummy item) is no overlap
@@ -149,6 +156,9 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Files and locks
 
+- A check that walks all tokens of a program: comment entries (AUTHOR and the others, the text after PROGRAM-ID), embedded languages, pictures, literals and COPY/REPLACE text each need a valid look-alike that still runs
+- A flag set from the program's own description, while the run uses the description recorded in the file (NOKEYCHECK, EXTERNAL): test a program whose description lacks the clause
+- Words with _, # or a digit first, in every rule that counts, splits or matches words: they are several tokens here
 - A new start value or rule for record areas: FD, SD, EXTERNAL file, SAME RECORD AREA, and what each organization writes of it
 - Bytes that depend on the platform: does the page settle them for Windows as well as UNIX, and is there a row with rules for Windows? Compare what a READ gives back under each reading
 - before a branch is dropped, read the sentence its comment cites
@@ -190,6 +200,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## SQL and PL/SQL
 
+- A parameter table that allows two things (statement or PL/SQL block) and limits only one of them: test both
 - A rule for a host variable in a PL/SQL block: does it also catch the binds of a nested EXECUTE IMMEDIATE, which are variables of the outer block?
 - A claim 'each measured number is so' is checked by a script over every line of the probe files: query, CALL and block
 - A mark kept with an open cursor (option, statement, connection): go through every place which removes the cursor, also the settled CLOSE after COMMIT and the OPEN which fails

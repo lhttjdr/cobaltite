@@ -379,3 +379,11 @@ batch	task	first review	cause of each return
 295	T1069	return	Java does not compile, reads the whole laid-out group; CICS/DLI INTO not asked
 295	T0971	return	EXECUTE IMMEDIATE of an unquoted block refused though the page allows it
 295	T1091	pass	with its follow-up patch
+295	T0994	return	one compile error, a strict place with CALL
+295	T1058	pass	points are in
+295	T1077	pass	points are in
+295	T1097	pass	points are in
+295	T0992	return	comment entries with # stop the program
+295	T1103	pass	corrections are in
+295	T1002	pass	corrections are in
+295	T1061	pass	corrections are in
