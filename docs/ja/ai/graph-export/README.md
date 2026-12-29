@@ -544,7 +544,7 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 解析でわからないことはそうと書き、推測しない。
 
 - 呼び先や対象がわからない頂点は `unknown`（理由のリスト）を持つ。`Statement` のものと、`FileDescription` の `assign` がある：
-  - `call-target`：データ項目の CALL
+  - `call-target`：データ項目の CALL、または名前がわからないリテラルの CALL：`c""`、ASCII でない 16 進数字（`X"E2E4C2"`）、CHARSET"EBCDIC" のとき、または Micro Focus、IBM、GnuCOBOL、RM/COBOL、ACUCOBOL-GT 以外の方言での `X"535542"`
   - `assign`：データ項目への ASSIGN、または名前のわからないその他の ASSIGN（`FileDescription`、[プログラム間](#プログラム間)）
   - `sql-dynamic`：PREPARE または EXECUTE IMMEDIATE のテキストがホスト変数または式（リテラル文字列は静的な SQL として解析する）
   - `sql-text`：SQL 文、または PREPARE や EXECUTE IMMEDIATE のリテラル文字列に、文法が読めない部分があり（全体のこともある）、その中の表や列が欠けている可能性がある（残りの部分の辺はある）

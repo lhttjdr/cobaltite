@@ -738,7 +738,7 @@ impl Program {
     /// The routine of the library which `call` names by `name`, which Cobaltite does not have, or which it executes
     /// ([`Program::executes_routine`]), and whether it is before a program of that name.
     pub fn library_routine(&self, call: &calls::Call, name: &str) -> Option<(&'static cobaltite_rules::libraries::Routine, bool)> {
-        let written = calls::text_in(call.text.trim()).map(|t| t.trim_matches([' ', '\0']).to_string());
+        let written = calls::written_name(&call.text);
         let name = written.as_deref().filter(|w| w.eq_ignore_ascii_case(name)).unwrap_or(name);
         let executed = || cobaltite_rules::libraries::executed(self.library(), name).map(|e| &e.routine);
         let routine = cobaltite_rules::libraries::routine(self.library(), name).or_else(executed).filter(|_| !call.by_cics)?;
