@@ -304,3 +304,7 @@ time	task	verb	gate	who	what	back to
 2026-12-30 01:51	T1001	submit	unit	a7ef68c1d8e7f806d	precheck 7 steps, 717 directive cases, three_ways	
 2026-12-30 01:52	T1017	submit	code	aa06fdb4a1cbc3f03	patches saved again: STF-123, 423, LKP-186 to 198, guide	
 2026-12-30 01:53	T1001	pass	unit	aaaafc39e35f158cb	0ae76dfb2; diagrams and the 59 programs at the join	
+2026-12-30 01:53	T1017	return	code	a84bc5504af56a694	guide: a part of a numeric item is refused in Java	
+2026-12-30 01:54	T1017	submit	code	aa06fdb4a1cbc3f03	the sentence on numeric items, three languages, tested	
+2026-12-30 01:54	T1017	pass	code	a84bc5504af56a694	code.patch 01:53, design.patch 01:52	
+2026-12-30 01:54	T1017	submit	unit	aa06fdb4a1cbc3f03	r8 to r14; whole tables with the join of 297b	
