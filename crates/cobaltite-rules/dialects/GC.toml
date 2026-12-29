@@ -20,3 +20,5 @@ operands-in-parentheses = "any"
 string-receivers = "characters"
 # Measured with cobc 3.2: only a MOVE to a packed item, and ADD and SUBTRACT, have it.
 unused-half-byte = "left-out"
+# Measured with cobc 3.2.
+call-program = "refused"

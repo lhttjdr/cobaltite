@@ -319,9 +319,9 @@ impl World<'_> {
         let all = self.all.clone();
         let (mut pointed, mut with_address) = (HashSet::new(), HashSet::new());
         for (i, (p, lowered)) in all.iter().enumerate() {
-            for b in lowered.based.iter().filter(|b| !crate::pointers::is_parameter_of_section(p, b.record)) {
+            for b in lowered.based.iter().filter(|b| !crate::pointers::is_parameter_of_section(p, b.records[0])) {
                 let firsts = &self.sharing.firsts[self.sharing.units[i]];
-                pointed.insert(Storage::Record(self.sharing.units[i], firsts.get(&b.record).copied().unwrap_or(b.record)));
+                pointed.insert(Storage::Record(self.sharing.units[i], firsts.get(&b.records[0]).copied().unwrap_or(b.records[0])));
             }
             let mut add = |place: &Place| with_address.extend(self.held_by(i, place).into_iter().map(|(s, _)| s));
             crate::pointers::addressed_places(p, lowered).iter().for_each(&mut add);
@@ -818,7 +818,7 @@ impl World<'_> {
         let is_external = given.iter().any(|(n, to)| *n == lowered.parameters.len() && matches!(to.area, Area::External(_)));
         for (i, (n, root, _, _, _, owner)) in passed.iter().enumerate() {
             let is_named_elsewhere = *n == lowered.parameters.len() && (is_external || *owner != caller);
-            if is_named_elsewhere || all[*owner].1.based.iter().any(|b| b.record == *root) {
+            if is_named_elsewhere || all[*owner].1.based.iter().any(|b| b.has(*root)) {
                 shared.insert(i);
             }
         }

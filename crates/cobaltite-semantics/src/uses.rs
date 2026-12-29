@@ -1363,7 +1363,7 @@ fn has_dynamic_length(p: &Program, item: ItemId) -> bool {
 }
 
 /// Whether a name comes after LENGTH OF, or is the argument of FUNCTION LENGTH or BYTE-LENGTH.
-pub(crate) fn measures(node: &Rc<Tree>) -> bool {
+pub fn measures(node: &Rc<Tree>) -> bool {
     let mut at = node.clone();
     while let Some(parent) = at.parent().filter(|p| !p.is_node_named("statement")) {
         match parent.name().unwrap_or_default() {

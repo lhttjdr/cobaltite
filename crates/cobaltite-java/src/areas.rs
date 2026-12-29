@@ -69,6 +69,13 @@ impl Areas {
         self.all.iter().position(|a| a.first == first && !a.members.is_empty())
     }
 
+    /// These records are one area, that of the first of them which has one: also those which the program does not use.
+    fn join(&mut self, records: &[ItemId]) {
+        if let Some(area) = records.iter().find_map(|r| self.by_member.get(r).copied()) {
+            records.iter().for_each(|&r| _ = self.by_member.entry(r).or_insert(area));
+        }
+    }
+
     /// What is first in each of those which have no name yet.
     pub fn firsts(&self) -> Vec<ItemId> {
         self.all.iter().filter(|a| !a.members.is_empty() && a.name.is_empty()).map(|a| a.first).collect()
@@ -150,6 +157,19 @@ impl Translator<'_> {
         let p = self.program;
         // Whether bytes are a number, which decides some of the areas, is as the run reads them: by the rule of the run (`run_unit.rs`).
         self.world.run[self.id].in_force();
+        // All records at one pointer are one area, whichever of them needs it: the address is set there. So before the others.
+        let at_pointers: Vec<Vec<ItemId>> = self.ir.based.iter().map(|b| b.records.clone()).filter(|r| p.has(r[0]) && !self.is_section_parameter(r[0])).collect();
+        let mut without_area = HashSet::new();
+        for records in at_pointers {
+            let members: Vec<ItemId> = records.iter().copied().filter(|r| used.contains(r)).collect();
+            // A parameter of which the program uses nothing, nor its address, has no field to be given to.
+            if members.is_empty() {
+                without_area.extend(records);
+                continue;
+            }
+            self.add_views(records[0], members);
+            self.fields.areas.join(&records);
+        }
         let shared = &self.world.sharing.areas[self.id];
         let read: HashSet<usize> = (self.ir.blocks.iter().flat_map(|b| &b.operations))
             .filter_map(|(o, _)| match o {
@@ -371,7 +391,7 @@ impl Translator<'_> {
         // What a pointer can point into, or where one says, has the bytes of an area.
         let mut pointed: Vec<ItemId> = self.pointed_records().into_iter().collect();
         pointed.sort_unstable();
-        for r in pointed {
+        for r in pointed.into_iter().filter(|r| !without_area.contains(r)) {
             self.add_views(r, in_use.get(&r).cloned().unwrap_or(vec![r]));
         }
         // A record with OCCURS UNBOUNDED has no storage of its own.

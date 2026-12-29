@@ -21,6 +21,7 @@
 | `… gives back … with RETURNING, so it has to be called by another program` | 最初に渡したプログラムの見出しに `RETURNING` がある | [呼び出す側を最初に渡す](#a-program-with-returning-which-was-given-first) |
 | `… with PROTOTYPE"SEVERE" that is an error of severity S` | 指令 `PROTOTYPE` に `SEVERE` がある | `UCA030` を受け入れたいなら[指令を変える](#the-directive-prototype) |
 | `… is more than once after USING of …, and the CALL gives them two storages`（`UCA066`）、または `… and …, which have the same storage, are both after USING of …`（`UCA067`） | 一つのパラメーターに二つの引数が渡る | [引数ごとに名前を付ける](#1-つのパラメーターに-2-つの引数)か、その点を受け入れる |
+| `the address of …, as the parameters … and … have one storage by REDEFINES`（`UCA078`）、または `… are parameters with one storage: …` | 二つのパラメーターが一つの記憶域を共有し、`SET` か `ADDRESS OF` がある | [一つを `USING` から取り除く](#address-beside-redefined-parameters)か、その点を受け入れる |
 | `CALL PROGRAM: PROGRAM after CALL is syntax of Data General Interactive COBOL` | `CALL` の後に語 `PROGRAM` がある | [その語を取り除く](#the-word-program-after-call)：`CALL "SUB"` |
 | `… names after USING, of which there can be at most 62` | Language Reference が許す数より名前が多い（HRLHLHDPF602） | 複数の項目を一つの集団にして渡す |
 
@@ -423,7 +424,6 @@ not supported: NAME-IN is more than once after USING of GREET, and the CALL give
 - **項目とそれを再定義する項目に引数が一つだけのとき：** プログラムは二つ目の名前を最初に使うところまで動き、引数のないほかのパラメーターと同じく、そこで `… is used, but the program was called without it` と示して止まります。以前の Cobaltite はそこでその引数を表示しました。再定義する項目を `USING` から取り除いてください。その項目は、再定義される項目の記憶域を使います。
 - `unguaranteed` で受け入れると、`UCA066` では IBM と同じく最後の引数が有効です。`UCA067` では名前ごとに自分の引数を持ちますが、同じレコード領域のレコードは一つの記憶域のままで、最後の引数が入ります。`run` は警告付きでそう動きます。`java` はこのレベルを拒否します。`compile` は、二つの記憶域が違うことがソースから分かるときに拒否し、それ以外ではコンパイルしたプログラムがその `CALL` で終わります。
 - 影響がないもの：`CALL "GREET" USING FIRST-NAME FIRST-NAME` のように両方が同じ項目の場合、引数が一つの `CALL`、このような見出しがあってもどこからも呼ばれないプログラム。
-- **パラメーターが再定義する項目への `SET ADDRESS OF` は、実行の前に拒否します。** その項目自身が `USING` の後にないときです。パラメーターも一緒に移るかを述べるページはありません（HRLHLHPDF307、HRLHLHPDFC03）。以前の Cobaltite は両方を移しました。代わりに再定義される項目を `USING` の後に書くか、パラメーターを `REDEFINES` なしで記述してください。
 - 見出しに記憶域が同じ二つの項目があると、両方が同じ引数を受け取る場合でも `java` は拒否します。プログラムに同じ名前が 2 回あり、`CALL` のプログラム名が項目にある場合も拒否します。
 
 ほかの方言：
@@ -436,13 +436,91 @@ not supported: NAME-IN is more than once after USING of GREET, and the CALL give
 
 **IBM の結果は新しいものです。** 以前の Cobaltite は、2 回書かれた名前に最初の引数を使いました。上のプログラムは以前は `Anna` を表示し、現在は `--dialect IBM` で `Berta` を表示します。最初の引数が必要なら、見出しの `USING` の後に違う名前を書いてください。GnuCOBOL とその他の方言で拒否されるプログラムは、以前は動いていました。そこでも、パラメーターごとに `REDEFINES` のない自分の名前が必要です。
 
-**IBM では、一つのパラメーターが再定義する項目への `SET ADDRESS OF` は動き、両方の項目が移ります**（Enterprise COBOL 6.4 Language Reference、p. 264）。二つ以上のパラメーターがその項目を再定義するときは、どれが一緒に移るかを述べるページがないため拒否します。以前の Cobaltite はすべてを移しました。
-
 **CICS のプログラムで、`DFHCOMMAREA` を再定義する項目が `USING` の後にあり、`DFHCOMMAREA` 自身がないときは、実行の前に拒否します。** IBM と Micro Focus の両方です。変換プログラムは見出しの名前の前に `DFHCOMMAREA` を置く（CICS TS 5.3 Application Programming Guide、p. 89）ので、二つは記憶域が同じパラメーターになります。以前の Cobaltite はこのようなプログラムを実行しました。
 
 - 影響があるもの：`01 A REDEFINES DFHCOMMAREA` と `PROCEDURE DIVISION USING A`。
 - メッセージ：`not supported: a name more than once after USING, or beside the item which it redefines, in a program for CICS`。
 - 直し方：`PROCEDURE DIVISION USING DFHCOMMAREA` と書くか、`USING` を省きます。このとき `A` は COMMAREA です。`CALL` が渡すのは、これまでどおり `DFHEIBLK` と COMMAREA です。
+
+<a id="address-beside-redefined-parameters"></a>
+## 一つの記憶域を共有するパラメーターとアドレス
+
+**IBM と Micro Focus では、二つ以上のパラメーターが `REDEFINES` で一つの記憶域を共有し、その記憶域のレコードのアドレスを設定するか読み、そのときほかのパラメーターがどこにあるかで結果が変わるプログラムを、実行の前に拒否します。** IBM のあるマニュアルではすべてに一つのレジスターがあり（Enterprise COBOL 3.2 Language Reference、p. 11）、後のマニュアルでは名前ごとに引数があります（Enterprise COBOL 6.4 Language Reference、p. 261）。Micro Focus では、HRLHLHPDFC03 は書かれた項目のアドレスだけを述べています。これは点 `UCA078` です。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 FIRST-NAME PIC X(5) VALUE "Anna".
+       01 SECOND-NAME PIC X(5) VALUE "Berta".
+       PROCEDURE DIVISION.
+           CALL "SHOW" USING FIRST-NAME FIRST-NAME SECOND-NAME
+           GOBACK.
+       END PROGRAM MAIN.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SHOW.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 NAME-IN PIC X(5).
+       01 NAME-R REDEFINES NAME-IN PIC X(5).
+       01 NEXT-NAME PIC X(5).
+       PROCEDURE DIVISION USING NAME-IN NAME-R NEXT-NAME.
+           DISPLAY NAME-IN "," NAME-R
+           SET ADDRESS OF NAME-IN TO ADDRESS OF NEXT-NAME
+           DISPLAY NAME-IN "," NAME-R
+           GOBACK.
+       END PROGRAM SHOW.
+```
+
+```
+not supported: the address of NAME-IN, as the parameters NAME-IN and NAME-R have one storage by REDEFINES: no page tells where each of them is then (UCA078 …)
+```
+
+**直し方：** 二つのうち一つを `USING` から取り除きます。`CALL "SHOW" USING FIRST-NAME SECOND-NAME` と `PROCEDURE DIVISION USING NAME-IN NEXT-NAME` にすると、`NAME-R` は `NAME-IN` の記憶域を使うので、プログラムは三つの方法すべてで動きます。
+
+```
+Anna ,Anna 
+Berta,Berta
+```
+
+または `--unspecified UCA078=unguaranteed` で点を受け入れます。文がアドレスを与えるまで各パラメーターは自分の引数を使い、その後はその記憶域のすべてのレコードがそのアドレスにあります。上のプログラムは同じ 2 行を警告付きで表示します。記憶域が同じ二つの項目がある見出しを、`java` はどのレベルでも拒否します。
+
+以前の Cobaltite で動き、現在は拒否されるプログラム：
+
+| プログラム | すること |
+| --- | --- |
+| `USING A B` で B が A を再定義するか、`USING B C` で両方が A を再定義し、A のアドレスを設定（`SET`、`ALLOCATE`、Micro Focus では `RETURNING` または `GIVING ADDRESS OF` のある `CALL` も）するか読み、ほかのパラメーターも使う | 一つを `USING` から取り除くか、`UCA078` を受け入れる。どの `CALL` も両方に同じ引数を渡すなら、受け入れると以前と同じ結果になる |
+| `USING B C` で両方が A を再定義し、A は `USING` の後になく、A のアドレスを読むだけ | 同じ |
+| 同じ見出しで `BY REFERENCE ADDRESS OF A` を使うか、`EXEC CICS` のオプションで A のアドレスを設定する：`not supported yet: … are parameters with one storage: the called program sets one address, and each of them has its own` | 一つを `USING` から取り除く。`UCA078` を受け入れても動かない |
+| `USING B` で B が A を再定義し、A のアドレスは読むだけで、実行が来ない文で A をデータとして使う：`not supported: A …, as it does not have storage of its own, nor is it a parameter` | B を使う。アドレスを読んでも A に記憶域はできない（Enterprise COBOL 6.4 Language Reference、p. 264、HRLHLHPDF307） |
+
+プログラム全体を見て判断し、文の順序や呼び出し側が渡すものは見ません。そのため、次のものは結果が確かでも拒否します。`UCA078` を受け入れると、その結果になります。
+
+- `USING B C` で両方が A を再定義し、A のアドレスを、A への `SET` の後でだけ読む。
+- ほかのパラメーターを `SET` の前でだけ使う。
+- Micro Focus で、一つのパラメーターが見出しに、もう一つが `ENTRY` にあり、それぞれ自分の `CALL` の後でだけ使う。この場合、一つを `USING` から取り除いても動かない。
+- どの `CALL` も両方に同じ引数を渡し、アドレスを読むだけ。
+
+**Micro Focus の `STICKY-LINKAGE"1"` と `"2"` では、パラメーターが一つでも `UCA078` になることがあります。** `USING B` で B が A を再定義し、A のアドレスを設定するか読む場合です。`USING` の後にない項目は `CALL` の間でリンクを保ち（HRCDRHCDIR6S）、パラメーターは引数を改めて受け取りますが、両者は一つの記憶域です（HRLHLHPDF40K）。
+
+| プログラム | 結果 |
+| --- | --- |
+| A にアドレスを与え（`SET`、`ALLOCATE`、`RETURNING` か `GIVING` 付きの `CALL`、または `BY REFERENCE ADDRESS OF A`）、B を使い、A も使う：データとして使うか、そのアドレスを読むか `BY REFERENCE` で渡す | 現在は拒否：`not supported: the address of A, as the parameter B has the same storage by REDEFINES and STICKY-LINKAGE keeps the link of A apart from that of B: no page tells where each of them is then`。以前は実行できた。二つの名前の一方だけを使うか、その点を受け入れる |
+| A のアドレスを読むだけで、アドレスを与える文がない | 現在は同じメッセージで拒否。その点を受け入れる |
+| A にアドレスを与え、B を使わない | 以前と同じく、A はアドレスを保つ。最初の `CALL` を `IF ADDRESS OF A = NULL` で調べる場合も同じ |
+| A にアドレスを与え、B を使う。A の名前はアドレスを設定する所（`SET`、`ALLOCATE`、`RETURNING` か `GIVING` 付きの `CALL`）にだけある | 2 回目の `CALL` の後、B は自分の引数にある。`"1"` で引数がなければ `B is used, but it has no address` で実行が終わる。以前の Cobaltite は `SET` のアドレスを保った。アドレスを残すには、B ではなく A を使う |
+
+B も使う場合、最初の `CALL` を `IF ADDRESS OF A = NULL` で調べるプログラムは、A のアドレスを読むので拒否されます。点を受け入れると、B が引数を受け取っていれば、両者が一つの記憶域なので、この条件は最初の `CALL` ですでに偽になります。二つの名前の一方だけを使えば避けられます。
+
+点を受け入れると、両方がパラメーターのリンクを使うので、2 回目の `CALL` は A も移します。結果が確かでも拒否される次の 2 種類では、受け入れるとその結果になります。`"2"` で後の `CALL` が何も渡さない場合と、どの `CALL` でも A と B を使う前に A にアドレスを与える場合です。
+
+影響がないもの：
+
+- **パラメーターが一つ：** それが再定義する項目への `SET ADDRESS OF` は両方を移します（Enterprise COBOL 6.4 Language Reference、pp. 225、264、HRLHLHPDF40K、HRLHLHPDFC03）。その項目の `ADDRESS OF` は引数のアドレスです。
+- **ほかのパラメーターが `USING` の後に書かれているだけ、** またはその長さだけを使う場合。
+- **`FUNCTION LENGTH(ADDRESS OF A)`：** アドレスを使いません。
 
 <a id="the-word-program-after-call"></a>
 ## CALL の後の語 PROGRAM

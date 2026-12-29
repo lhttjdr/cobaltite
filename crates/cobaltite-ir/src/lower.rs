@@ -44,8 +44,7 @@ pub(crate) struct Unknown {
     after_table: Option<AfterTable>,
     /// The bytes of an address.
     address: Option<u64>,
-    /// See [`crate::pointers::addressed`].
-    pub(crate) addressed: HashSet<(ProgramId, ItemId)>,
+    pub(crate) addresses: Rc<crate::one_storage::Addresses>,
 }
 
 /// More than any compiler allows.
@@ -161,6 +160,11 @@ pub(crate) struct Lowerer<'a> {
     pub(crate) names: Vec<(ItemId, bool)>,
     /// See [`Program::entry_parameters`].
     pub(crate) entry_parameters: Vec<ItemId>,
+    /// The records which others redefine whose storage has several parameters, for which UCA078 is accepted: a statement which gives
+    /// one of the records an address gives it to all, see `one_storage.rs`.
+    pub(crate) moved_together: HashSet<ItemId>,
+    /// [MF] The records which a parameter redefines, and which keep a link of their own with STICKY-LINKAGE, see `one_storage.rs`.
+    pub(crate) kept_apart: HashSet<ItemId>,
     /// [MF] The names after USING of each ENTRY statement, see `names_of_entries`; `None`: their error is told.
     pub(crate) entry_names: HashMap<*const Tree, Option<crate::taking::Named>>,
     /// What is after RETURNING in the header.
@@ -316,11 +320,11 @@ pub fn lower_suite(model: &sem::Model, options: Options, debugs: bool) -> std::r
 
 fn lower_as(model: &sem::Model, options: Options, debugs: bool, has_suite: bool) -> std::result::Result<Vec<Program>, Vec<Error>> {
     let whole = |text: &str| vec![Error { position: Position::default(), text: text.into() }];
-    let addressed = crate::pointers::addressed(model);
+    let addresses = Rc::new(crate::one_storage::Addresses::of(model));
     let known = |settings: &cobaltite_rules::options::Settings| {
         let rules = &settings.rules;
         match rules.for_programs() {
-            Ok(decided) => Ok((decided.rules, Unknown { name: rules.name.clone(), keys: decided.unknown, refused: decided.refused, notices: decided.notices, after_table: rules.storage.after_variable_table, address: rules.storage.address, addressed: addressed.clone() })),
+            Ok(decided) => Ok((decided.rules, Unknown { name: rules.name.clone(), keys: decided.unknown, refused: decided.refused, notices: decided.notices, after_table: rules.storage.after_variable_table, address: rules.storage.address, addresses: addresses.clone() })),
             Err(missing) => {
                 let what = match missing.as_slice() {
                     all if all.len() <= 3 => format!("there is no rule for {}", all.join(", ")),
@@ -568,6 +572,8 @@ fn program<'a>(
         bit_values: Vec::new(),
         names: Vec::new(),
         entry_parameters: Vec::new(),
+        moved_together: HashSet::new(),
+        kept_apart: HashSet::new(),
         entry_names: HashMap::new(),
         returning: None,
         returning_storage: None,
@@ -715,10 +721,8 @@ fn program<'a>(
         }
         l.names_of_entries(division);
     }
+    l.decide_addresses();
     l.storage(model);
-    for e in l.addressed_beside_parameters() {
-        l.fail(e);
-    }
     if let Some(division) = &division {
         l.describe_dib(division);
     }
@@ -1011,10 +1015,10 @@ fn program<'a>(
     // program can use with it.
     let size = |i: ItemId| p.items[i].layout.map_or(0, |l| l.total() as usize);
     program.global_storage = (l.records.iter())
-        .filter(|(&i, r)| r.0 == Area::Own && (p.items[i].global || p.items[i].external || p.files.iter().any(|f| f.global && f.records.contains(&i)) || l.unknown.addressed.contains(&(l.id, i))))
+        .filter(|(&i, r)| r.0 == Area::Own && (p.items[i].global || p.items[i].external || p.files.iter().any(|f| f.global && f.records.contains(&i)) || l.unknown.addresses.addressed.contains(&(l.id, i))))
         .map(|(&i, r)| r.1..r.1 + size(i))
         .collect();
-    program.addresses_linkage = (l.unknown.addressed.iter()).any(|&(of, i)| of == l.id && p.items[i].section == Section::Linkage);
+    program.addresses_linkage = (l.unknown.addresses.addressed.iter()).any(|&(of, i)| of == l.id && p.items[i].section == Section::Linkage);
     crate::shared::keep_possible(&mut program);
     // Of the files of `program`, which are those of `l` in their order; one of another program is no file of `p`.
     let global: Vec<bool> = l.files.iter().enumerate().filter(|(_, f)| f.is_some()).map(|(i, _)| p.files.get(i).is_none_or(|f| f.global)).collect();
@@ -1487,9 +1491,9 @@ impl<'a> Lowerer<'a> {
         place
     }
 
-    /// Whether the address of the item is set or taken, see [`crate::pointers::addressed`].
+    /// Whether the address of the item is set or taken, see [`crate::one_storage::Addresses`].
     pub(crate) fn is_addressed(&self, item: ItemId) -> bool {
-        self.unknown.addressed.contains(&(self.id, item))
+        self.unknown.addresses.addressed.contains(&(self.id, item))
     }
 
     /// Whether RETURN-CODE of the program is its own, and not that of the outermost one, see [`Program::own_return_code`].
@@ -1590,12 +1594,15 @@ impl<'a> Lowerer<'a> {
             let name = item.name.as_deref().unwrap_or("FILLER");
             // Those of a file share their storage, also with other files.
             let area = item.file.map(|f| self.areas[f]);
-            // Of an item whose address is used and which one parameter redefines: that parameter, whose storage it has.
+            // Of an item whose address is used and which a parameter redefines: that parameter, whose storage it has.
             let redefining = self.redefining_parameter(i);
             let number = self.number_of_parameter(redefining.unwrap_or(i)).filter(|_| item.section == Section::Linkage);
+            let first = self.redefined_record(i);
             let shared = match (item.redefines, area) {
+                // The storage of the item which it redefines has its number, see `one_storage.rs`.
+                _ if number.is_some() && self.redefining_parameter(first) == Some(i) => self.records.get(&first).copied(),
                 // A parameter has its own argument, also beside the item which it redefines, see `taking.rs`.
-                _ if number.is_some() && !is_method && self.redefining_parameter(self.redefined_record(i)) != Some(i) => None,
+                _ if number.is_some() && !is_method => None,
                 (Some(r), _) => self.records.get(&r).copied(),
                 (None, Some(area)) => file_records.get(&area).copied(),
                 (None, None) => None,
@@ -1609,6 +1616,7 @@ impl<'a> Lowerer<'a> {
                     || item.section == Section::Linkage
                         && (self.is_addressed(i)
                             || redefining.is_some()
+                            || number.is_some() && self.is_moved_with_others(i)
                             || (self.program.settings.keeps_all_links || keeps_at_entries) && number.is_some())
                         && self.returning != Some(i) =>
                 {
@@ -1784,6 +1792,7 @@ impl<'a> Lowerer<'a> {
             let address = self.counter(&p.indexes[i].name, self.index().digits).address;
             self.indexes.push((Area::Own, address));
         }
+        self.note_records();
         self.dereferencing();
         self.transfers();
     }
@@ -3244,7 +3253,7 @@ impl<'a> Lowerer<'a> {
             },
             _ => return error(name, format!("not supported: {text} here")),
         };
-        let Some(&(area, record)) = self.records.get(&self.program.record_of(id)) else {
+        let Some(&(area, record)) = self.records.get(&self.program.record_of(id)).filter(|_| !self.is_only_asked_for(self.program.record_of(id), name)) else {
             return error(name, format!("not supported: {text}, as it does not have storage of its own, nor is it a parameter"));
         };
         let ends = self.slides(id, name)?;
@@ -3258,7 +3267,7 @@ impl<'a> Lowerer<'a> {
     /// in another one needs ODOSLIDE (GUID-C0AA0079 of Visual COBOL 11.0).
     pub(crate) fn place_by_items(&self, id: ItemId, name: &Tree, subscripts: Vec<Expression>) -> Result<Place> {
         let stays = self.after_table() == Some(AfterTable::Stays) && self.program.items[id].renames.is_none();
-        let Some(&at) = self.records.get(&self.program.record_of(id)).filter(|_| stays) else {
+        let Some(&at) = self.records.get(&self.program.record_of(id)).filter(|_| stays && !self.is_only_asked_for(self.program.record_of(id), name)) else {
             return self.place_of(Some(Definition::Item(id)), name, subscripts, Length::Sent);
         };
         let left_out = self.left_out_in(id, id, name)?;
@@ -3382,7 +3391,7 @@ impl<'a> Lowerer<'a> {
         if self.is_bits(id) {
             return error(name, self.bits_not_here(id));
         }
-        let Some(&(area, record)) = self.records.get(&self.program.record_of(id)) else {
+        let Some(&(area, record)) = self.records.get(&self.program.record_of(id)).filter(|_| !self.is_only_asked_for(self.program.record_of(id), name)) else {
             return error(name, format!("not supported: {text}, as it does not have storage of its own, nor is it a parameter"));
         };
         if self.varies(id) {

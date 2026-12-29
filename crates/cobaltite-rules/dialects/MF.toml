@@ -56,6 +56,12 @@ string-receivers = "point"
 file-forms-of-micro-focus = true
 # HRLHLHCLANU942, HRLHLHDPF60RU033.
 unused-half-byte = "micro-focus"
+# HRLHLHDPF602: a name may appear more than once, and no page tells which argument it has then.
+repeated-parameters = "point"
+# HRLHLHDPF602, HRLHLHPDF902.
+most-parameters = 62
+# HRLHLHDDGI01U914, HRCDRHCDIR2O.
+call-program = "data-general"
 
 # "For MF only: It must not be DBCS" (LENGTH, language-reference-48.htm of COBOL 3.2, Issue 14), only there.
 [since."COBOL-3.2"]

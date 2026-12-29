@@ -10,12 +10,13 @@
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
+use cobaltite_rules::of_dialect::RepeatedParameters;
 use cobaltite_rules::unspecified::{registry, Decision, Notice};
 use cobaltite_semantics::{Definition, ItemId, Section};
 
 use crate::calls::passed_as;
 use crate::lower::Lowerer;
-use crate::syntax::{error, parts, position, unsupported, upper, Part, Result};
+use crate::syntax::{error, parts, unsupported, upper, Part, Result};
 use crate::*;
 
 /// The names after USING of a header or an ENTRY statement.
@@ -215,9 +216,6 @@ pub(crate) struct Named {
     pub copied: Vec<CopiedParameter>,
 }
 
-/// The most names after USING of Micro Focus (HRLHLHDPF602, HRLHLHPDF902).
-const MOST_NAMES: usize = 62;
-
 impl Lowerer<'_> {
     /// The number of a parameter, as [`Area::Parameter`] has it.
     pub(crate) fn number_of_parameter(&self, item: ItemId) -> Option<usize> {
@@ -228,7 +226,6 @@ impl Lowerer<'_> {
     /// Whether a name can be there twice, or beside the item it redefines, in the USING at `at`: `name` is the second one, and
     /// `items` has those before it.
     pub(crate) fn check_repeated(&self, items: &[(ItemId, bool)], item: ItemId, name: &Tree) -> Result<()> {
-        let (family, version) = self.program.settings.rules.dialect_for_texts();
         let is_gnucobol = self.rules.passes_integers();
         let word = upper(name);
         if is_gnucobol && self.program.items[item].redefines.is_some() {
@@ -246,11 +243,13 @@ impl Lowerer<'_> {
         if is_gnucobol {
             return error(name, format!("{what} after USING, which cobc 3.2 refuses (measured)"));
         }
-        let is_program = !self.is_method() && !self.program.node.is_node_named("functionDefinition");
-        match family {
-            "MF" | "IBM" if is_program => Ok(()),
-            "MF" | "IBM" => error(name, format!("not supported: {what} after USING of a method or a function, which is only executed for programs")),
-            _ => error(name, format!("not supported: {what} after USING by the rules of {family}{}, which is only executed for Micro Focus and IBM", version.map_or(String::new(), |v| format!(" {v}")))),
+        match self.dialect().repeated_parameters {
+            RepeatedParameters::Last | RepeatedParameters::Point if !self.is_method() => Ok(()),
+            RepeatedParameters::Last | RepeatedParameters::Point => error(name, format!("not supported: {what} after USING of a method, which is only executed for programs")),
+            RepeatedParameters::NotExecuted => {
+                let dialect = self.program.settings.rules.written_for_texts();
+                error(name, format!("not supported: {what} after USING by the rules of {dialect}, which is only executed for Micro Focus and IBM"))
+            }
         }
     }
 
@@ -281,68 +280,12 @@ impl Lowerer<'_> {
         self.records.iter().filter(|(_, place)| *place == at).map(|(&i, _)| i).min().unwrap_or(first)
     }
 
-    /// [MF] Not more than 62 names (HRLHLHDPF602, HRLHLHPDF902).
+    /// [MF] Not more names than there can be (HRLHLHDPF602, HRLHLHPDF902).
     pub(crate) fn check_number_of_names(&self, count: usize, at: &Tree) -> Result<()> {
-        match self.program.settings.rules.dialect_for_texts().0 == "MF" && count > MOST_NAMES {
-            true => error(at, format!("{count} names after USING, of which there can be at most {MOST_NAMES} (HRLHLHDPF602, HRLHLHPDF902)")),
-            false => Ok(()),
+        match self.dialect().most_parameters {
+            Some(most) if count > most as usize => error(at, format!("{count} names after USING, of which there can be at most {most} (HRLHLHDPF602, HRLHLHPDF902)")),
+            _ => Ok(()),
         }
-    }
-
-    /// Not for Micro Focus, see `addressed_beside_parameters`: the only parameter which redefines this item of the LINKAGE
-    /// SECTION, which is no parameter, if the address of the item, or of another one which redefines it, is used. Both are one
-    /// storage, that of the argument until SET ADDRESS OF gives another: an operand of SET ADDRESS OF can be used, and so can
-    /// what redefines it (Enterprise COBOL 6.4 Language Reference, p. 264).
-    pub(crate) fn redefining_parameter(&self, record: ItemId) -> Option<ItemId> {
-        let items = &self.program.items;
-        let is_record = |i: ItemId| items[i].section == Section::Linkage && items[i].parent.is_none();
-        let is_mf = self.program.settings.rules.dialect_for_texts().0 == "MF";
-        if is_mf || self.is_method() || !is_record(record) || items[record].redefines.is_some() || self.number_of_parameter(record).is_some() {
-            return None;
-        }
-        let of_one: Vec<ItemId> = (0..items.len()).filter(|&i| is_record(i) && self.redefined_record(i) == record).collect();
-        let mut parameters = of_one.iter().copied().filter(|&i| self.number_of_parameter(i).is_some());
-        let only = parameters.next().filter(|_| parameters.next().is_none())?;
-        let is_used = of_one.iter().any(|&i| i != only && self.is_addressed(i)) && of_one.iter().all(|&i| self.returning != Some(i));
-        is_used.then_some(only)
-    }
-
-    /// An item of the LINKAGE SECTION which is no parameter, whose address is used, and which a parameter redefines: the
-    /// parameter has its own argument here. For Micro Focus no page tells whether it goes with the item when SET ADDRESS OF
-    /// gives that one storage (HRLHLHPDF307, HRLHLHPDFC03). For IBM it does (`redefining_parameter`), but with several such
-    /// parameters no page tells which.
-    pub(crate) fn addressed_beside_parameters(&self) -> Vec<Error> {
-        if self.is_method() {
-            return Vec::new();
-        }
-        let items = &self.program.items;
-        let all: Vec<ItemId> = self.parameters.iter().chain(&self.entry_parameters).copied().filter(|&p| items[p].section == Section::Linkage).collect();
-        let name = |i: ItemId| items[i].name.as_deref().unwrap_or("FILLER").to_uppercase();
-        let is_it = |i: usize| items[i].section == Section::Linkage && items[i].parent.is_none() && !all.contains(&i) && self.returning != Some(i) && self.is_addressed(i);
-        let mut out = Vec::new();
-        for i in (0..items.len()).filter(|&i| is_it(i)) {
-            let of_one: Vec<ItemId> = all.iter().copied().filter(|&p| self.redefined_record(p) == self.redefined_record(i)).collect();
-            // Where it redefines a parameter it is that one's storage.
-            if of_one.is_empty() || of_one.iter().any(|p| self.records.get(p) == self.records.get(&i)) {
-                continue;
-            }
-            let text = match self.program.settings.rules.dialect_for_texts().0 {
-                "MF" => format!(
-                    "not supported: the address of {}, which is not after USING, beside the parameter {} with the same storage: no page tells whether \
-                     the parameter goes with it (HRLHLHPDF307, HRLHLHPDFC03)",
-                    name(i),
-                    name(of_one[0])
-                ),
-                _ => format!(
-                    "not supported: the address of {}, which is not after USING, beside {} parameters which redefine it: no page tells which of them go \
-                     with it (Enterprise COBOL 6.4 Language Reference, pp. 261, 264)",
-                    name(i),
-                    of_one.len()
-                ),
-            };
-            out.push(Error { position: position(&items[i].node), text });
-        }
-        out
     }
 
     /// What [`Takes`] tells of these names, when it is known where items are.
@@ -351,7 +294,7 @@ impl Lowerer<'_> {
             numbers: items.iter().map(|&(i, _)| self.number_of_parameter(i).expect("it is a parameter")).collect(),
             by_value: items.iter().map(|&(i, by_value)| by_value.then(|| self.value_parameter(i)).transpose()).collect::<Result<_>>()?,
             storages: items.iter().map(|&(i, _)| self.first_with_storage(i)).collect(),
-            is_open: self.program.settings.rules.dialect_for_texts().0 == "MF",
+            is_open: self.dialect().repeated_parameters == RepeatedParameters::Point,
         })
     }
 

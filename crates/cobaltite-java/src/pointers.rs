@@ -21,13 +21,13 @@ impl<'a> Translator<'a> {
     /// The records which are where a pointer says, except the parameters BY REFERENCE of
     /// parameterized sections, which are copies (see `sections.rs`).
     pub fn based_records(&self) -> HashSet<ItemId> {
-        self.ir.based.iter().map(|b| b.record).filter(|&r| !self.is_section_parameter(r)).collect()
+        self.ir.based.iter().flat_map(|b| b.records.iter().copied()).filter(|&r| !self.is_section_parameter(r)).collect()
     }
 
     /// Whether a record is where a pointer of a program around this one says, which has the area for it.
     pub(crate) fn is_based_outside(&self, record: ItemId) -> bool {
         let mut around = std::iter::successors(self.world.parents[self.id], |&i| self.world.parents[i]);
-        around.any(|i| self.world.all[i].1.based.iter().any(|b| b.record == record))
+        around.any(|i| self.world.all[i].1.based_with(record).is_some())
     }
 
     pub(crate) fn is_section_parameter(&self, record: ItemId) -> bool {
@@ -62,11 +62,14 @@ impl<'a> Translator<'a> {
     /// The area of a parameter whose address is used, which is the storage of its argument:
     /// one of the program (see `Sharing::addressed`), or of a parameterized section.
     pub(crate) fn shared_parameter_area(&self, record: ItemId) -> Option<String> {
-        let area = self.fields.areas.with(record).filter(|a| a.first == record)?.name.clone();
+        let of = self.fields.areas.with(record)?;
+        let area = of.name.clone();
         if self.is_section_parameter(record) {
-            return self.is_section_parameter_addressed(record).then_some(area);
+            return (of.first == record && self.is_section_parameter_addressed(record)).then_some(area);
         }
-        let n = (0..=self.ir.parameters.len()).find(|&n| crate::sharing::parameter_of(self.program, self.ir, n) == Some(record))?;
+        // The item which the parameter redefines can be the first of the area.
+        let is_it = |p: ItemId| p == record || self.fields.areas.with(p).is_some_and(|a| std::ptr::eq(a, of));
+        let n = (0..=self.ir.parameters.len()).find(|&n| crate::sharing::parameter_of(self.program, self.ir, n).is_some_and(is_it))?;
         let sharing = &self.world.sharing;
         (sharing.addressed[self.id].contains(&n) && sharing.shared[self.id].contains(&n)).then_some(area)
     }
@@ -74,7 +77,7 @@ impl<'a> Translator<'a> {
     /// Whether the address of a parameter of a parameterized section, or of something in it,
     /// is used: also by a program to which it is passed.
     pub(crate) fn is_section_parameter_addressed(&self, record: ItemId) -> bool {
-        let based: Vec<usize> = (self.ir.based.iter().enumerate()).filter(|(_, b)| b.record == record).map(|(n, _)| n).collect();
+        let based: Vec<usize> = (self.ir.based.iter().enumerate()).filter(|(_, b)| b.has(record)).map(|(n, _)| n).collect();
         let mut found = false;
         for (o, _) in self.ir.blocks.iter().flat_map(|b| &b.operations) {
             if let cobaltite_ir::Operation::Point { at: Address::Of(p), .. } = o {
@@ -166,7 +169,9 @@ impl<'a> Translator<'a> {
         if p.item.is_some() || !matches!(&*p.kind, Kind::Pointer(_)) {
             return None;
         }
-        self.ir.based.iter().find(|b| b.pointer.area == p.area && b.pointer.address == p.address).map(|b| b.record)
+        let based = self.ir.based.iter().find(|b| b.pointer.area == p.area && b.pointer.address == p.address)?;
+        // All its records which the program uses are in one area.
+        Some(based.records.iter().copied().find(|&r| self.fields.areas.with(r).is_some()).unwrap_or(based.records[0]))
     }
 
     /// [MF] Pointer Dereferencing: the record of a TYPEDEF is one `Cobol.Area`, which the IR points
@@ -215,8 +220,9 @@ impl<'a> Translator<'a> {
             };
             let Some(record) = place.item.map(|i| self.record_of(i)).filter(|r| self.based_records().contains(r)) else { continue };
             // Not a parameter of this program: one which it was called without can be passed on.
-            let Some(name) = self.ir.based.iter().find(|b| b.record == record && b.parameter.is_none()).map(|b| crate::encoded::quoted_text(&b.name)) else { continue };
-            if checked.insert(record) {
+            let Some(based) = self.ir.based_with(record).filter(|b| b.parameter.is_none()) else { continue };
+            let name = crate::encoded::quoted_text(&based.name);
+            if checked.insert(based.records[0]) {
                 let area = self.area_name(record)?;
                 self.method.line(format!("Cobol.hasStorage({area}, {name});"));
             }
@@ -519,7 +525,7 @@ fn addressed_records(program: &crate::nest::Program, ir: &cobaltite_ir::Program)
 /// SET ADDRESS OF in the IR, but a copy in Java (see `sections.rs`).
 pub(crate) fn addressed_places(program: &crate::nest::Program, ir: &cobaltite_ir::Program) -> Vec<Place> {
     let of_parameter =
-        |t: &Place| t.item.is_none() && ir.based.iter().any(|b| b.pointer.area == t.area && b.pointer.address == t.address && is_parameter_of_section(program, b.record));
+        |t: &Place| t.item.is_none() && ir.based.iter().any(|b| b.pointer.area == t.area && b.pointer.address == t.address && is_parameter_of_section(program, b.records[0]));
     let mut places = Vec::new();
     let mut add = |a: &Address| {
         if let Address::Of(p) = a {

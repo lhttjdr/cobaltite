@@ -537,15 +537,24 @@ impl<'a> Translator<'a> {
     pub fn interface(&self) -> Interface<'a> {
         let p = self.program;
         let sharing = &self.world.sharing;
-        let described = |item: ItemId, is_shared: bool, changes: bool, is_set_first: bool| {
+        let described = |item: ItemId, n: usize, changes: bool, is_set_first: bool| {
+            let is_shared = sharing.shared[self.id].contains(&n);
             // An elementary item which redefines another one, or which is a later record of a record area, is read and set by
             // methods: its storage is the area of the first one (CALLS-937, CALLS-1043).
-            let of_first = || self.fields.areas.with(item).filter(|_| self.is_accessor(item));
+            // One whose address is used is all of that area as well, which has the address (CALLS-1150).
+            let is_addressed = sharing.addressed[self.id].contains(&n);
+            let of_first = || self.fields.areas.with(item).filter(|_| is_addressed || self.is_accessor(item));
             let is_own = self.fields.areas.at(item).is_some();
-            let area = self.fields.areas.at(item).map(|a| self.fields.areas.area(a)).or_else(of_first);
+            // One which is where a pointer says: the CALL sets that pointer, which is in the area of all records there, and never
+            // the view of a group nor the item.
+            let based = self.ir.based_with(item).filter(|b| b.parameter.is_some());
+            let area = match based {
+                Some(b) => b.records.iter().find_map(|&r| self.fields.areas.with(r)),
+                None => self.fields.areas.at(item).map(|a| self.fields.areas.area(a)).or_else(of_first),
+            };
             Parameter {
                 item,
-                name: area.map(|a| &a.name).or(self.fields.names.get(&item)).cloned(),
+                name: area.map(|a| &a.name).or(self.fields.names.get(&item).filter(|_| based.is_none())).cloned(),
                 is_area: area.is_some(),
                 is_shared,
                 size: area.filter(|_| is_own).map_or(size_of(&p.items[item]), |a| a.size),
@@ -556,11 +565,11 @@ impl<'a> Translator<'a> {
         };
         let parameter = |(n, &(_, changes)): (usize, &(bool, bool))| {
             let item = parameter_of(p, self.ir, n).expect("was found for the header");
-            described(item, sharing.shared[self.id].contains(&n), changes, self.sets_parameter_first(n))
+            described(item, n, changes, self.sets_parameter_first(n))
         };
         let n = self.ir.parameters.len();
         let is_set_first = self.ir.returning_storage.is_some() && self.sets_parameter_first(n);
-        let returning = self.ir.returning.as_ref().map(|r| described(r.item.expect("it is an item"), sharing.shared[self.id].contains(&n), true, is_set_first));
+        let returning = self.ir.returning.as_ref().map(|r| described(r.item.expect("it is an item"), n, true, is_set_first));
         let declaratives = self.declaratives.clone();
         let parameters = sharing.parameters[self.id].iter().enumerate().map(parameter).collect();
         Interface { program: p, ir: self.ir, returning, parameters, declaratives, arguments_given: self.arguments_given.clone() }
@@ -1064,7 +1073,7 @@ impl<'a> Translator<'a> {
     /// argument, a parameter whose address it uses has none, which is no such use.
     pub(crate) fn needed(&self, id: usize) -> usize {
         let to = &self.interfaces[id];
-        let is_based = |p: &Parameter| to.ir.based.iter().any(|b| b.record == p.item && b.parameter.is_some());
+        let is_based = |p: &Parameter| to.ir.based_with(p.item).is_some_and(|b| b.parameter.is_some());
         // [MF] One which is not in the LINKAGE SECTION is given its value only by a CALL of the program itself, see `call_one`.
         let is_needed = |n: &usize| {
             let p = &to.parameters[*n];
@@ -1606,7 +1615,7 @@ impl<'a> Translator<'a> {
         if is_again {
             self.method.line(format!("Object[] {frame} = {object}.saveFrame();"));
         }
-        let is_based = |p: &Parameter| to.ir.based.iter().any(|b| b.record == p.item && b.parameter.is_some());
+        let is_based = |p: &Parameter| to.ir.based_with(p.item).is_some_and(|b| b.parameter.is_some());
         // The parameters of a program which can be running can be what the call gives, in another order: all of it is read,
         // and each view of shared storage made, before any of them is given something.
         self.keeps_given = is_again;
@@ -2457,7 +2466,7 @@ impl<'a> Translator<'a> {
                     // Without the rules of GnuCOBOL what has no address cannot be passed: here a parameter of this program, as
                     // `check_have_storage` has the other records.
                     let record = a.place.item.map(|i| self.record_of(i));
-                    match self.ir.based.iter().find(|b| Some(b.record) == record && b.parameter.is_some()) {
+                    match record.and_then(|r| self.ir.based_with(r)).filter(|b| b.parameter.is_some()) {
                         Some(b) if !self.ir.rules.has_gnucobol_pointers() => format!("Cobol.argumentAt({address}, {})", crate::encoded::quoted_text(&b.name)),
                         _ => address,
                     }
@@ -3178,7 +3187,7 @@ impl Translator<'_> {
             } else {
                 match a.place.area {
                     ir::Area::Parameter(n) => (ir.parameter_items.get(n).filter(|&&i| a.place.item == Some(i)).map(|_| n)?, false),
-                    ir::Area::Based(b) => (ir.based.get(b).filter(|b| a.place.item == Some(b.record)).and_then(|b| b.parameter).filter(|&n| ir.parameter_items.len() > n)?, true),
+                    ir::Area::Based(b) => (ir.based.get(b).filter(|b| a.place.item.is_some_and(|i| b.has(i))).and_then(|b| b.parameter).filter(|&n| ir.parameter_items.len() > n)?, true),
                     _ => return None,
                 }
             };

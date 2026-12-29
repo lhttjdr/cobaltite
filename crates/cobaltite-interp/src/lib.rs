@@ -1484,7 +1484,7 @@ impl<'a> Machine<'a> {
             _ if a.is_copy && matches!(a.place.area, Area::Own) => program.parameter_copies.iter().find(|(at, _)| *at == a.place.address).map(|&(_, n)| n),
             _ if !matches!(a.passing, Passing::Reference) || a.place.address != 0 || a.place.part.is_some() || !a.place.subscripts.is_empty() => None,
             Area::Parameter(n) => program.parameter_item(n).filter(|&i| a.place.item == Some(i)).map(|_| n),
-            Area::Based(b) => program.based.get(b).filter(|b| a.place.item == Some(b.record)).and_then(|b| b.parameter).filter(|&n| program.parameter_item(n).is_some()),
+            Area::Based(b) => program.based.get(b).filter(|b| a.place.item.is_some_and(|i| b.has(i))).and_then(|b| b.parameter).filter(|&n| program.parameter_item(n).is_some()),
             _ => None,
         }
     }

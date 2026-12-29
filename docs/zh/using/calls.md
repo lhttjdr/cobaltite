@@ -21,6 +21,7 @@ Cobaltite 因调用原型（`IS EXTERNAL`）、程序原型（`IS PROTOTYPE`）�
 | `… gives back … with RETURNING, so it has to be called by another program` | 最先给出的程序首部有 `RETURNING` | [把调用它的程序放在最前](#a-program-with-returning-which-was-given-first) |
 | `… with PROTOTYPE"SEVERE" that is an error of severity S` | 指令 `PROTOTYPE` 带有 `SEVERE` | 想接受 `UCA030` 时，[修改指令](#the-directive-prototype) |
 | `… is more than once after USING of …, and the CALL gives them two storages`（`UCA066`），或 `… and …, which have the same storage, are both after USING of …`（`UCA067`） | 一个形参得到两个实参 | [让每个实参有自己的名称](#一个参数得到两个实参)，或接受该点 |
+| `the address of …, as the parameters … and … have one storage by REDEFINES`（`UCA078`），或 `… are parameters with one storage: …` | 两个形参共用一个存储，旁边有 `SET` 或 `ADDRESS OF` | [从 `USING` 中去掉其中一个](#address-beside-redefined-parameters)，或接受该点 |
 | `CALL PROGRAM: PROGRAM after CALL is syntax of Data General Interactive COBOL` | `CALL` 之后有 `PROGRAM` 一词 | [去掉该词](#the-word-program-after-call)：`CALL "SUB"` |
 | `… names after USING, of which there can be at most 62` | 名称多于 Language Reference 允许的个数（HRLHLHDPF602） | 把几个数据项作为一个组传递 |
 
@@ -423,7 +424,6 @@ not supported: NAME-IN is more than once after USING of GREET, and the CALL give
 - **数据项和重定义它的数据项只得到一个实参时：** 程序运行到第一次使用第二个名称为止，并在那里以 `… is used, but the program was called without it` 停止，与任何没有实参的形参相同。早先的 Cobaltite 在那里显示该实参。请从 `USING` 中去掉重定义的数据项：它使用被重定义的数据项的存储。
 - 用 `unguaranteed` 接受时：对 `UCA066`，最后一个实参有效，与 IBM 相同。对 `UCA067`，每个名称有自己的实参；同一记录区的记录仍是一个存储，其中是最后一个实参。`run` 这样执行并给出警告。`java` 拒绝该级别。源程序表明两个存储不同时，`compile` 拒绝该级别；否则编译后的程序在该 `CALL` 处结束。
 - 不受影响：两处是同一个数据项，如 `CALL "GREET" USING FIRST-NAME FIRST-NAME`；只有一个实参的 `CALL`；首部如此但没有被调用的程序。
-- **对被形参重定义的数据项使用 `SET ADDRESS OF` 时，在运行之前拒绝，** 前提是该数据项自身不在 `USING` 之后。没有页面说明形参是否随之移动（HRLHLHPDF307、HRLHLHPDFC03）。早先的 Cobaltite 让两者都移动。请改为把被重定义的数据项写在 `USING` 之后，或描述不带 `REDEFINES` 的形参。
 - 首部有存储相同的两个数据项时，即使两者得到同一个实参，`java` 也会拒绝；程序把一个名称写了两次，而 `CALL` 的程序名在数据项中时也会拒绝。
 
 其他方言：
@@ -436,13 +436,91 @@ not supported: NAME-IN is more than once after USING of GREET, and the CALL give
 
 **IBM 的结果是新的。** 早先的 Cobaltite 对写了两次的名称使用第一个实参：上面的程序原来显示 `Anna`，现在用 `--dialect IBM` 时显示 `Berta`。如果需要第一个实参，请在首部的 `USING` 之后使用不同的名称。对 GnuCOBOL 和其他方言，现在被拒绝的程序原来可以运行：在那里每个形参也需要自己的名称，并且不带 `REDEFINES`。
 
-**对 IBM，对被一个形参重定义的数据项使用 `SET ADDRESS OF` 时，程序运行，两个数据项一起移动**（Enterprise COBOL 6.4 Language Reference，p. 264）。有两个或更多形参重定义该数据项时拒绝，因为没有页面说明其中哪些随之移动。早先的 Cobaltite 让它们全部移动。
-
 **在 CICS 程序中，如果 `USING` 之后有重定义 `DFHCOMMAREA` 的数据项，而没有 `DFHCOMMAREA` 自身，则在运行之前拒绝，** IBM 和 Micro Focus 都是如此。翻译器把 `DFHCOMMAREA` 放在首部的名称之前（CICS TS 5.3 Application Programming Guide，p. 89），所以两者是存储相同的两个形参。早先的 Cobaltite 会运行这样的程序。
 
 - 受影响：`01 A REDEFINES DFHCOMMAREA` 与 `PROCEDURE DIVISION USING A`。
 - 消息：`not supported: a name more than once after USING, or beside the item which it redefines, in a program for CICS`。
 - 办法：写 `PROCEDURE DIVISION USING DFHCOMMAREA`，或省略 `USING`。这时 `A` 就是 COMMAREA。`CALL` 仍然给出 `DFHEIBLK` 和 COMMAREA。
+
+<a id="address-beside-redefined-parameters"></a>
+## 共用一个存储的形参旁边的地址
+
+**对 IBM 和 Micro Focus，如果两个或更多形参通过 `REDEFINES` 共用一个存储，程序设置或读取该存储中某个记录的地址，而结果取决于其他形参这时在哪里，则在运行之前拒绝该程序。** IBM 的一本手册中它们共用一个寄存器（Enterprise COBOL 3.2 Language Reference，p. 11），较新的一本中每个名称有自己的实参（Enterprise COBOL 6.4 Language Reference，p. 261）。对 Micro Focus，HRLHLHPDFC03 只说明所写数据项的地址。这是 `UCA078` 点。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 FIRST-NAME PIC X(5) VALUE "Anna".
+       01 SECOND-NAME PIC X(5) VALUE "Berta".
+       PROCEDURE DIVISION.
+           CALL "SHOW" USING FIRST-NAME FIRST-NAME SECOND-NAME
+           GOBACK.
+       END PROGRAM MAIN.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SHOW.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 NAME-IN PIC X(5).
+       01 NAME-R REDEFINES NAME-IN PIC X(5).
+       01 NEXT-NAME PIC X(5).
+       PROCEDURE DIVISION USING NAME-IN NAME-R NEXT-NAME.
+           DISPLAY NAME-IN "," NAME-R
+           SET ADDRESS OF NAME-IN TO ADDRESS OF NEXT-NAME
+           DISPLAY NAME-IN "," NAME-R
+           GOBACK.
+       END PROGRAM SHOW.
+```
+
+```
+not supported: the address of NAME-IN, as the parameters NAME-IN and NAME-R have one storage by REDEFINES: no page tells where each of them is then (UCA078 …)
+```
+
+**办法：** 从 `USING` 中去掉两者之一。改为 `CALL "SHOW" USING FIRST-NAME SECOND-NAME` 和 `PROCEDURE DIVISION USING NAME-IN NEXT-NAME` 后，程序以三种方式都能运行，因为这时 `NAME-R` 使用 `NAME-IN` 的存储：
+
+```
+Anna ,Anna 
+Berta,Berta
+```
+
+或者用 `--unspecified UCA078=unguaranteed` 接受该点。这时每个形参使用自己的实参，直到某个语句给出地址；此后该存储的所有记录都在这个地址。上面的程序显示同样的两行，并给出警告。首部有存储相同的两个数据项时，`java` 在每个级别都拒绝。
+
+用早先的 Cobaltite 可以运行、现在被拒绝的程序：
+
+| 程序 | 怎么做 |
+| --- | --- |
+| `USING A B`，B 重定义 A，或 `USING B C`，两者都重定义 A；设置（`SET`、`ALLOCATE`，对 Micro Focus 还有带 `RETURNING` 或 `GIVING ADDRESS OF` 的 `CALL`）或读取 A 的地址，并且使用另一个形参 | 从 `USING` 中去掉其中一个，或接受 `UCA078`。如果每个 `CALL` 都为两者传递同一个实参，接受后的结果与以前相同 |
+| `USING B C`，两者都重定义 A，而 A 不在 `USING` 之后；只读取 A 的地址 | 同上 |
+| 同样的首部，使用 `BY REFERENCE ADDRESS OF A`，或用 `EXEC CICS` 的选项设置 A 的地址：`not supported yet: … are parameters with one storage: the called program sets one address, and each of them has its own` | 从 `USING` 中去掉其中一个。接受 `UCA078` 没有帮助 |
+| `USING B`，B 重定义 A；只读取 A 的地址，并在运行不会到达的语句中把 A 作为数据使用：`not supported: A …, as it does not have storage of its own, nor is it a parameter` | 使用 B。读取地址不会给 A 存储（Enterprise COBOL 6.4 Language Reference，p. 264；HRLHLHPDF307） |
+
+判断时看整个程序，不看语句的顺序，也不看调用者传递什么。因此下列程序虽然结果确定，也会被拒绝；接受 `UCA078` 会得到这个结果：
+
+- `USING B C`，两者都重定义 A，只在对 A 的 `SET` 之后读取其地址。
+- 另一个形参只在 `SET` 之前使用。
+- 对 Micro Focus，一个形参在首部，另一个在 `ENTRY` 中，并且各自只在自己的 `CALL` 之后使用。这时从 `USING` 中去掉一个没有帮助。
+- 每个 `CALL` 都为两者传递同一个实参，并且只读取地址。
+
+**使用 Micro Focus 的 `STICKY-LINKAGE"1"` 和 `"2"` 时，只有一个形参也可能遇到 `UCA078`。** 这是指 `USING B`、B 重定义 A，并且设置或读取 A 的地址。不在 `USING` 之后的数据项在各次 `CALL` 之间保留其链接（HRCDRHCDIR6S），而形参重新得到它的实参，尽管两者是同一个存储（HRLHLHPDF40K）。
+
+| 程序 | 结果 |
+| --- | --- |
+| 给 A 一个地址（`SET`、`ALLOCATE`、带 `RETURNING` 或 `GIVING` 的 `CALL`，或 `BY REFERENCE ADDRESS OF A`），使用 B，并且也使用 A：作为数据，或者读取它的地址，或用 `BY REFERENCE` 传递它的地址 | 现在被拒绝：`not supported: the address of A, as the parameter B has the same storage by REDEFINES and STICKY-LINKAGE keeps the link of A apart from that of B: no page tells where each of them is then`。以前可以运行。只使用两个名称中的一个，或接受该点 |
+| 只读取 A 的地址，没有语句给它地址 | 现在被拒绝，消息相同。请接受该点 |
+| 给 A 一个地址，并且不使用 B | A 保留它的地址，与以前相同，用 `IF ADDRESS OF A = NULL` 判断第一次 `CALL` 时也一样 |
+| 给 A 一个地址，并且使用 B；A 只在设置地址的地方出现（`SET`、`ALLOCATE`、带 `RETURNING` 或 `GIVING` 的 `CALL`） | 第二次 `CALL` 之后 B 在它的实参处；使用 `"1"` 而没有实参时，运行以 `B is used, but it has no address` 结束。早先的 Cobaltite 保留 `SET` 的地址。如果要保留地址，请使用 A 而不是 B |
+
+如果也使用 B，用 `IF ADDRESS OF A = NULL` 判断第一次 `CALL` 的程序会被拒绝，因为这个判断读取 A 的地址。接受该点后，如果 B 得到了实参，这个判断在第一次 `CALL` 中就已经为假，因为两者是同一个存储；解决办法是只使用两个名称中的一个。
+
+接受该点后，两者都使用形参的链接，因此第二次 `CALL` 也会移动 A。有两类程序结果确定但也被拒绝，接受后会得到这个结果：使用 `"2"` 且后面的 `CALL` 不传递任何内容；每次 `CALL` 都在使用 A 和 B 之前给 A 一个地址。
+
+不受影响：
+
+- **只有一个形参：** 对它所重定义的数据项使用 `SET ADDRESS OF` 时，两者一起移动（Enterprise COBOL 6.4 Language Reference，pp. 225、264；HRLHLHPDF40K、HRLHLHPDFC03）。该数据项的 `ADDRESS OF` 是实参的地址。
+- **另一个形参只写在 `USING` 之后，** 或只使用它的长度。
+- **`FUNCTION LENGTH(ADDRESS OF A)`，** 它不使用地址。
 
 <a id="the-word-program-after-call"></a>
 ## CALL 之后的 PROGRAM 一词

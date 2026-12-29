@@ -3,14 +3,15 @@
 //! show the same, end with the same status of the process, and tell the same where the run stops.
 //!
 //! `linkage_part_cases.txt` has those of `design/cases/mf-linkage-parts.tsv` in the same form: parts of items of LINKAGE which go
-//! beyond their end.
+//! beyond their end. `address_cases.txt` has more programs of the rows on the address of an item which a parameter redefines: `calls-1114-group`
+//! is one of CALLS-1114, whose first one is in `call_cases.txt`.
 //!
 //! A case starts with `=== <id> <what it is> (<page>)`; `calls-012` is the row CALLS-012 of the table. The line after it has the status (`stops`: any but that of a program which ended
 //! well; with `windows` behind it that of Windows, which takes all of the number, where the others keep its low 8 bits), the dialect, and for compiled programs and Java `yes`, `no` (refused there, not yet, with the words of `--- not yet`: `not_yet/mod.rs`) or `wrong` (a known defect,
 //! `defect` in the table: what the case has is what the page tells, and the test fails when that way does it; who corrects it writes `yes`)
 //! or `open` (`unsettled` in the table: not run here). `run` can have them too, and is `yes` without. `unspecified URR061` is a point of
 //! `docs/unspecified-behaviour.md` which stops the program by default: each way is run so first, and then with the point accepted,
-//! which is what the case has. A line `*>file <name>` starts another file, given to the command after the first.
+//! which is what the case has; with several, as `UCA078,UCA067`, the first one stops it by default, and all are accepted then. A line `*>file <name>` starts another file, given to the command after the first.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -40,8 +41,8 @@ struct Case {
     others: Vec<(String, String)>,
     out: String,
     told: Option<String>,
-    /// The code of a point which stops the program by default: the case is what it does where the point is accepted.
-    unspecified: Option<String>,
+    /// The codes of points, of which the first one stops the program by default: the case is what it does where all are accepted.
+    unspecified: Vec<String>,
 }
 
 fn cases(file: &str) -> Vec<Case> {
@@ -72,7 +73,7 @@ fn cases(file: &str) -> Vec<Case> {
             others,
             out: out.trim_end_matches('\n').to_string(),
             told,
-            unspecified: facts.iter().position(|f| *f == "unspecified").map(|at| facts[at + 1].to_string()),
+            unspecified: facts.iter().position(|f| *f == "unspecified").map_or(Vec::new(), |at| facts[at + 1].split(',').map(str::to_string).collect()),
         });
     }
     all
@@ -129,7 +130,7 @@ fn table_and_cases() {
 
 /// What is wrong with what a program did, by the mark of its case.
 fn compared(case: &Case, how: &str, mark: &str, o: &Output, accepts: bool) -> Option<String> {
-    match (mark, fits(case, o, accepts)) {
+    match (mark, fits(case, how, o, accepts)) {
         ("wrong", true) => Some(format!("{how}: right now; write `yes` in the case and change its row in the table")),
         ("wrong", false) | (_, true) => None,
         (_, false) => Some(format!("{how}: {}", shown(o))),
@@ -142,9 +143,9 @@ fn shown(o: &Output) -> String {
 
 /// Whether the program did what the case has.
 ///
-/// `accepts`: with the point accepted which stops it by default.
-fn fits(case: &Case, o: &Output, accepts: bool) -> bool {
-    if let (Some(code), false) = (&case.unspecified, accepts) {
+/// `way`: `run`, `compiled` or `java`. `accepts`: with the point accepted which stops it by default.
+fn fits(case: &Case, way: &str, o: &Output, accepts: bool) -> bool {
+    if let (Some(code), false) = (case.unspecified.first(), accepts) {
         return !o.status.success() && o.stdout.is_empty() && String::from_utf8_lossy(&o.stderr).contains(&format!("({code} "));
     }
     let is_status = match case.status {
@@ -152,7 +153,10 @@ fn fits(case: &Case, o: &Output, accepts: bool) -> bool {
         None => !o.status.success(),
     };
     let out = String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n");
-    is_status && out.trim_end_matches('\n') == case.out && case.told.as_ref().is_none_or(|t| String::from_utf8_lossy(&o.stderr).contains(t.as_str()))
+    let errors = String::from_utf8_lossy(&o.stderr);
+    // Java does not name the record (`three_ways/messages.tsv`).
+    let is_told = |t: &String| errors.contains(t.as_str()) || way == "java" && t.split_once(" is used, but ").is_some_and(|(_, why)| errors.contains(&format!("a record is used, but {why}")));
+    is_status && out.trim_end_matches('\n') == case.out && case.told.as_ref().is_none_or(is_told)
 }
 
 fn javac(folder: &Path, classes: Option<&Path>, files: &[String]) -> Output {
@@ -174,6 +178,19 @@ fn call_cases() {
 #[test]
 fn linkage_part_cases() {
     all_ways("linkage_part_cases.txt", 60);
+}
+
+/// [IBM, MF] More programs on the address of an item which a parameter redefines (Enterprise COBOL 6.4 Language Reference, pp. 261,
+/// 264; HRLHLHPDF40K, HRLHLHPDFC03): groups, tables, the other dialect, one argument or two. Each belongs to a row which names this test.
+#[test]
+fn address_cases() {
+    let table = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../design/cases/calls.tsv")).unwrap();
+    let named: Vec<&str> = table.lines().filter(|l| l.contains("call_cases.rs::address_cases")).map(|l| l.split('\t').next().unwrap()).collect();
+    let row = |c: &Case| c.title.split(' ').next().unwrap().split('-').take(2).collect::<Vec<_>>().join("-").to_uppercase();
+    let rows: Vec<String> = cases("address_cases.txt").iter().map(row).collect();
+    let wrong: Vec<&str> = rows.iter().map(String::as_str).filter(|r| !named.contains(r)).chain(named.iter().copied().filter(|n| !rows.iter().any(|r| r == n))).collect();
+    assert!(wrong.is_empty(), "only in the cases or only in the table: {wrong:?}");
+    all_ways("address_cases.txt", 80);
 }
 
 /// Each case of a file, of which there are more than `least`, in each way.
@@ -208,7 +225,7 @@ fn all_ways(file: &str, least: usize) {
         if case.dialect == "MF" || case.dialect.starts_with("MF:") {
             c.arg("--rules").arg(&rules);
         }
-        if let (Some(code), true) = (&case.unspecified, accepts) {
+        for code in case.unspecified.iter().filter(|_| accepts) {
             c.args(["--unspecified", &format!("{code}=unguaranteed")]);
         }
         c.arg("../m.cbl").args(case.others.iter().map(|(name, _)| format!("../{name}"))).current_dir(folder).stdin(Stdio::null());
@@ -217,7 +234,7 @@ fn all_ways(file: &str, least: usize) {
     // The runtime of Java is the same for all: it is compiled once, from the first case which writes files. A part which
     // that case has no use for, as CobolSort, is compiled with the case which has it.
     let is_runtime = |name: &str| ["Cobol", "Functions.java", "HexFloat.java", "Unspecified.java"].iter().any(|r| name.starts_with(r));
-    let with_files = cases.iter().find(|c| c.java == "yes" && c.source.contains("file-control")).expect("a case with files");
+    let with_files = cases.iter().find(|c| c.java == "yes" && c.told.is_none() && c.source.contains("file-control")).expect("a case with files");
     let folder = runtime.join("j");
     fs::create_dir_all(&folder).unwrap();
     fs::write(runtime.join("m.cbl"), &with_files.source).unwrap();
@@ -239,12 +256,17 @@ fn all_ways(file: &str, least: usize) {
         }
         let mut wrong = Vec::new();
         // A refusal which is what the case has is `yes`.
-        let holds = |way: &str, o: &Output| fits(case, o, true).then(|| format!("{way}, which is no in the case, holds"));
+        let holds = |way: &str, o: &Output| fits(case, way, o, true).then(|| format!("{way}, which is no in the case, holds"));
+        // By default a way which refuses the program anyway can tell the point first.
+        let refused = |way: &str, o: &Output, accepts: bool| {
+            let is_point = !accepts && fits(case, way, o, false);
+            if is_point { None } else { not_yet.differs(case.title.split(' ').next().unwrap(), way, o).or_else(|| holds(way, o)) }
+        };
         let here = work.join(case.title.split(' ').next().unwrap());
         fs::create_dir_all(&here).unwrap();
         fs::write(here.join("m.cbl"), &case.source).unwrap();
         case.others.iter().for_each(|(name, text)| fs::write(here.join(name), text).unwrap());
-        let levels: &[bool] = if case.unspecified.is_some() { &[false, true] } else { &[true] };
+        let levels: &[bool] = if !case.unspecified.is_empty() { &[false, true] } else { &[true] };
         for &accepts in levels {
             let [run, compiled, java] = ["r", "c", "j"].map(|f| here.join(if accepts { f.to_string() } else { format!("{f}-refused") }));
             [&run, &compiled, &java].iter().for_each(|f| fs::create_dir_all(f).unwrap());
@@ -255,14 +277,14 @@ fn all_ways(file: &str, least: usize) {
                 // What run refuses before anything is executed, compile refuses too.
                 let ran = if made.status.success() { Command::new(compiled.join("program")).current_dir(&compiled).stdin(Stdio::null()).output().unwrap() } else { made };
                 if case.compiled == "no" {
-                    wrong.extend(not_yet.differs(case.title.split(' ').next().unwrap(), "compiled", &ran).or_else(|| holds("compiled", &ran)));
+                    wrong.extend(refused("compiled", &ran, accepts));
                 } else {
                     wrong.extend(compared(case, "compiled", &case.compiled, &ran, accepts));
                 }
             }
             let made = cobaltite("java", case, &java, accepts).args(["-o", "."]).output().unwrap();
             if case.java == "no" {
-                wrong.extend(not_yet.differs(case.title.split(' ').next().unwrap(), "java", &made).or_else(|| holds("java", &made)));
+                wrong.extend(refused("java", &made, accepts));
             } else if !made.status.success() {
                 // What run refuses before anything is executed, java refuses too.
                 wrong.extend(compared(case, "java", &case.java, &made, accepts));

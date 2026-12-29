@@ -417,5 +417,17 @@ values = ["own"]
 value = "own"
 why = "each of the two names has its own argument, as for IBM; outside the LINKAGE SECTION, where they stay one storage, the last argument counts"
 
+[UCA078]
+name = "unspecified.calls.address-beside-redefined-parameters"
+class = "unknown"
+scope = "MF, IBM"
+what = "where the records are which have one storage by REDEFINES, when the address of one is set or read, and several of them are parameters or STICKY-LINKAGE keeps the link of one"
+searched = "docs/evidence/micro-focus.md#mf-parameter-which-redefines: one register for all (Enterprise COBOL 3.2 Language Reference, p. 11) or an argument for each name (Enterprise COBOL 6.4 Language Reference, p. 261); HRLHLHPDFC03 tells only the address of the item named; with STICKY-LINKAGE, a link for each item (HRCDRHCDIR6S) or one storage (HRLHLHPDF40K)"
+values = ["own-until-set"]
+
+[UCA078.unguaranteed]
+value = "own-until-set"
+why = "each parameter has its own argument until a statement gives an address, which all records of the storage then have; with STICKY-LINKAGE their link is that of the parameter"
+
 [retired]
 UCA043 = "CBL_TOUPPER or CBL_TOLOWER with a length over the end of the item: settled by the page of C$TOUPPER, which calls them and checks no size (BKPPPPLIBRS092), so the bytes behind the item change"

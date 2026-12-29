@@ -121,6 +121,18 @@ fn values_are_those_of_the_questions_for_the_dialect() {
                 "RM" => UnusedHalf::Numeric,
                 _ => UnusedHalf::NotTold,
             },
+            repeated_parameters: match name {
+                "MF" => RepeatedParameters::Point,
+                "IBM" => RepeatedParameters::Last,
+                _ => RepeatedParameters::NotExecuted,
+            },
+            most_parameters: mf.then_some(62),
+            call_program: match name {
+                "MF" => CallProgram::DataGeneral,
+                "IBM" => CallProgram::NotInFormat,
+                "GC" => CallProgram::Refused,
+                _ => CallProgram::Chain,
+            },
         };
         assert_eq!(rules.dialect(), &expected, "{syntax:?}");
     }

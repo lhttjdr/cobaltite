@@ -121,6 +121,7 @@ crates/cobaltite-ir/src/calls.rs	@calls @prototypes
 crates/cobaltite-ir/src/cics.rs	@cics
 crates/cobaltite-ir/src/communication.rs	@communication
 crates/cobaltite-ir/src/conditions.rs	@control
+crates/cobaltite-ir/src/one_storage.rs	cli:call_cases cli:address_beside_parameters interp:cics_options
 crates/cobaltite-ir/src/taking.rs	cli:call_cases cli:unspecified interp:entries
 crates/cobaltite-ir/src/conventions.rs	@prototypes cli:call_cases
 crates/cobaltite-ir/src/currency.rs	interp:currency_signs java:mf_statements

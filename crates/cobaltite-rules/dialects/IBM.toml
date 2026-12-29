@@ -14,3 +14,7 @@ floating-pictures = true
 picture-symbol-in-numval = "symbol"
 # The STRING statement, p. 462 of the Language Reference of 4.2.
 string-receivers = "display-or-national"
+# "the last value passed" counts, p. 261 of the Language Reference of 6.4.
+repeated-parameters = "last"
+# p. 318 of the Language Reference of 6.4.
+call-program = "not-in-format"

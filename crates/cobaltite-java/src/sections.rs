@@ -282,13 +282,13 @@ impl Translator<'_> {
             let Operation::Point { to, at: Address::Of(argument) } = o else { continue };
             let [pointer] = &to[..] else { continue };
             let based = self.ir.based.iter().find(|b| b.pointer.area == pointer.area && b.pointer.address == pointer.address);
-            let Some(based) = based.filter(|b| self.is_section_parameter(b.record)) else { continue };
+            let Some(based) = based.filter(|b| self.is_section_parameter(b.records[0])) else { continue };
             if let Some(item) = argument.item {
-                out.push(crate::areas::first_of(self.program, based.record));
+                out.push(crate::areas::first_of(self.program, based.records[0]));
                 out.push(crate::areas::first_of(self.program, self.record_of(item)));
-            } else if self.is_section_parameter_addressed(based.record) {
+            } else if self.is_section_parameter_addressed(based.records[0]) {
                 // A copy whose address is used: the parameter is the storage of the copy.
-                out.push(crate::areas::first_of(self.program, based.record));
+                out.push(crate::areas::first_of(self.program, based.records[0]));
             }
         }
         out.sort_unstable();

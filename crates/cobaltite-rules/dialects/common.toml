@@ -82,3 +82,11 @@ file-forms-of-micro-focus = false
 # A digit other than zero in the half byte which no digit of a packed item uses: "left-out", "micro-focus" (UAR020), "not-told" (UAR027),
 # or "numeric", which is the last with an item that is NUMERIC.
 unused-half-byte = "not-told"
+# A name more than once after USING of a program, or beside the item which it redefines, which gets two arguments: "not-executed",
+# "last", the last argument counts, or "point" (UCA066, UCA067).
+repeated-parameters = "not-executed"
+# How many names there can be after USING, or "not-told".
+most-parameters = "not-told"
+# CALL PROGRAM, which is refused in each dialect, is CHAIN ("chain"), that of Data General ("data-general"), "not-in-format", or
+# "refused" by the compiler.
+call-program = "chain"

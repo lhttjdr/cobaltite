@@ -267,7 +267,7 @@ pub(crate) fn programs(model: &sem::Model, lowered: &mut [ir::Program], first: u
     let externals: Vec<usize> = places.iter().map(|place| place.map_or(0, |i| lowered[i].externals.len())).collect();
     for (m, l) in (0..all.len()).filter(|&m| places[m].is_some()).zip(lowered.iter_mut()) {
         for b in &mut l.based {
-            b.record += before[m].items;
+            b.records.iter_mut().for_each(|r| *r += before[m].items);
         }
         for c in &mut l.copied_parameters {
             c.item += before[m].items;

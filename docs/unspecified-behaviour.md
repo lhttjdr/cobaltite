@@ -246,6 +246,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UCA065` | `unspecified.calls.split-join-group-of-23-bytes-mf` | unknown | MF | refuse, unguaranteed |
 | `UCA066` | `unspecified.calls.parameter-named-twice-mf` | unknown | MF | refuse, unguaranteed |
 | `UCA067` | `unspecified.calls.parameter-beside-redefined-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA078` | `unspecified.calls.address-beside-redefined-parameters` | unknown | MF, IBM | refuse, unguaranteed |
 | `UCI001` | `unspecified.cics.bms-character-in-column-72` | unknown | CICS | refuse |
 | `UCI002` | `unspecified.cics.bms-initial-cut-in-a-character` | unknown | CICS | refuse |
 | `UCI003` | `unspecified.cics.utf16-odd-length` | unknown | CICS | refuse |
@@ -835,6 +836,11 @@ The points in the registry now, with the levels that can accept them. A test kee
   - `UCA066`: a name which is more than once after `USING` of the header (HRLHLHDPF602). `unguaranteed`: the last argument counts.
   - `UCA067`: two items with the same storage after `USING`: an item and one which redefines it, or records of one record area (HRLHLHDPF602). `unguaranteed`: each name has its own argument; records of one record area have the last one.
   - A `CALL` with a literal whose arguments are known to differ is refused before the run, others at the `CALL`. No point is asked where both arguments start at the same byte. Compiled programs and Java do not follow `unguaranteed` yet.
+- `UCA078` (MF, IBM): records have one storage by `REDEFINES`, the address of one is set or read, and it matters where a parameter among them is then: with two or more parameters, or with `STICKY-LINKAGE`. What to do: [calls](using/calls.md#address-beside-redefined-parameters). The search is in [evidence](evidence/micro-focus.md#mf-parameter-which-redefines).
+  - Refused before the run, once for each such storage. An older book of IBM has one register for all (Enterprise COBOL 3.2 Language Reference, p. 11), a newer one an argument for each name (Enterprise COBOL 6.4 Language Reference, p. 261). For Micro Focus HRLHLHPDFC03 tells only the address of the item named.
+  - `unguaranteed`: each parameter has its own argument until a statement gives an address, which all records of the storage then have. Java refuses a header with several of them at every level.
+  - With `STICKY-LINKAGE` of Micro Focus one parameter is enough: a record which is not after `USING` keeps its link (HRCDRHCDIR6S), and has one storage with the parameter (HRLHLHPDF40K). It is asked where both are used, or the address is read and no statement gives one. `unguaranteed`: both have the link of the parameter.
+  - With several parameters `BY REFERENCE ADDRESS OF` such a record, and an option of `EXEC CICS` which sets its address, are refused at every level.
 - `UCI001` to `UCI052` (CICS): no level accepts them, as no source may be measured for CICS and none has a recorded choice. The search of each is in [evidence.md](evidence/cics-mq.md#cics-and-dli-points-no-manual-settles).
   - The places found while running decide without the policy of the program, which gives the same refusal at every level; those found when lowering (`UCI051`, `UCI052`) use it.
   - With `--unspecified unguaranteed` (or `measured`) a CICS point still refuses: a place found while running gives the text of level `refuse`, one found when lowering says that the level was asked but no choice is recorded (or no source may be measured), and both end with "no level accepts it" (`cics_points_are_refused_at_every_level`).

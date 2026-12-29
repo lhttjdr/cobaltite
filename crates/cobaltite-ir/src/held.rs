@@ -184,7 +184,7 @@ impl Lowerer<'_> {
         };
         let is_addressed = |p: &Place| {
             let owner = self.owner(p);
-            p.item.is_some_and(|i| self.unknown.addressed.contains(&(owner.id, owner.program.record_of(i))))
+            p.item.is_some_and(|i| self.unknown.addresses.addressed.contains(&(owner.id, owner.program.record_of(i))))
         };
         match (based(a), based(b)) {
             (Some(x), Some(y)) => !(x && y),

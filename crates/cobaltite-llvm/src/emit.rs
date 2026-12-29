@@ -2095,7 +2095,7 @@ impl<'a> Gen<'a> {
         }
         match a.place.area {
             Area::Parameter(n) => p.parameter_item(n).filter(|&i| a.place.item == Some(i)).map(|_| n),
-            Area::Based(b) => p.based.get(b).filter(|b| a.place.item == Some(b.record)).and_then(|b| b.parameter).filter(|&n| p.parameter_item(n).is_some()),
+            Area::Based(b) => p.based.get(b).filter(|b| a.place.item.is_some_and(|i| b.has(i))).and_then(|b| b.parameter).filter(|&n| p.parameter_item(n).is_some()),
             _ => None,
         }
     }

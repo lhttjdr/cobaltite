@@ -246,6 +246,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UCA065` | `unspecified.calls.split-join-group-of-23-bytes-mf` | unknown | MF | refuse, unguaranteed |
 | `UCA066` | `unspecified.calls.parameter-named-twice-mf` | unknown | MF | refuse, unguaranteed |
 | `UCA067` | `unspecified.calls.parameter-beside-redefined-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA078` | `unspecified.calls.address-beside-redefined-parameters` | unknown | MF, IBM | refuse, unguaranteed |
 | `UCI001` | `unspecified.cics.bms-character-in-column-72` | unknown | CICS | refuse |
 | `UCI002` | `unspecified.cics.bms-initial-cut-in-a-character` | unknown | CICS | refuse |
 | `UCI003` | `unspecified.cics.utf16-odd-length` | unknown | CICS | refuse |
@@ -835,6 +836,11 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `UCA066`：見出しの `USING` の後に同じ名前が 2 回以上ある（HRLHLHDPF602）。`unguaranteed`：最後の引数を使います。
   - `UCA067`：`USING` の後に、記憶域が同じ二つの項目がある。ある項目とそれを再定義する項目、または同じレコード領域のレコードです（HRLHLHDPF602）。`unguaranteed`：それぞれの名前が自分の引数を使います。同じレコード領域のレコードには最後の引数が入ります。
   - リテラルの `CALL` で、引数が異なると分かっていれば実行の前に拒否し、ほかは `CALL` で拒否します。2 つの引数が同じバイトから始まる場合は問われません。コンパイルしたプログラムと Java は `unguaranteed` にまだ対応していません。
+- `UCA078`（MF、IBM）：複数のレコードが `REDEFINES` で一つの記憶域を共有し、その一つのアドレスを設定するか読み、そのときその中のパラメーターがどこにあるかで結果が変わる場合。パラメーターが二つ以上あるときか、`STICKY-LINKAGE` を使うときです。対処は[呼び出し](using/calls.md#address-beside-redefined-parameters)にあります。検索の記録は[証拠](../evidence/micro-focus.md#mf-parameter-which-redefines)にあります。
+  - 実行の前に、そのような記憶域ごとに 1 回拒否します。IBM の古いマニュアルではすべてのレコードに一つのレジスターがあり（Enterprise COBOL 3.2 Language Reference、p. 11）、新しいマニュアルでは名前ごとに引数があります（Enterprise COBOL 6.4 Language Reference、p. 261）。Micro Focus では、HRLHLHPDFC03 は書かれた項目のアドレスだけを述べています。
+  - `unguaranteed`：文がアドレスを与えるまで、各パラメーターは自分の引数を使います。その後は、その記憶域のすべてのレコードがそのアドレスにあります。そのようなパラメーターが複数ある見出しを、Java はどのレベルでも拒否します。
+  - Micro Focus の `STICKY-LINKAGE` では、パラメーターは一つで足ります。`USING` の後にないレコードはリンクを保ち（HRCDRHCDIR6S）、パラメーターと一つの記憶域です（HRLHLHPDF40K）。両方を使うとき、またはアドレスを読むだけで、与える文がないときに問われます。`unguaranteed`：両方がパラメーターのリンクを使います。
+  - パラメーターが複数あるとき、このようなレコードの `BY REFERENCE ADDRESS OF` と、そのアドレスを設定する `EXEC CICS` のオプションは、どのレベルでも拒否します。
 - `UCI001` から `UCI052`（CICS）：受け入れるレベルはありません。CICS には許可された実測元がなく、記録された選択もないためです。各点の調査記録は [evidence.md](evidence/cics-mq.md#cics-and-dli-points-no-manual-settles) にあります。
   - 実行中に見つかる点はプログラムのポリシーを使わずに判定し、どのレベルでも同じ拒否になります。lowering 時に見つかる点（`UCI051`、`UCI052`）はプログラムのポリシーを使います。
   - `--unspecified unguaranteed`（または `measured`）を指定しても CICS の点は拒否されます。実行中に見つかる点は `refuse` レベルのテキストを、lowering 時に見つかる点はそのレベルが求められたが記録された選択がない（または実測してよい情報源がない）ことを示し、どちらも「no level accepts it」で終わります（`cics_points_are_refused_at_every_level`）。

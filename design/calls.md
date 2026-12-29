@@ -79,7 +79,7 @@ HRLHLHDPF602 lets a name stand twice in `USING` of the header, and lets a parame
 | --- | --- | --- | --- |
 | A name twice, two different arguments | the point UCA066, by default refused at the CALL; `unguaranteed`: the last argument (CALLS-073, CALLS-900) | the last value passed, p. 261 (CALLS-923) | refused before the run (CALLS-930) |
 | `USING A B`, B redefines A, two different arguments | the point UCA067, by default refused at the CALL; `unguaranteed`: each name has its own (CALLS-072, CALLS-934) | each name has its own, p. 261 (CALLS-952) | refused before the run (CALLS-953) |
-| `USING R1 R2`, two records of one FD, or of files with SAME RECORD AREA | the point UCA067 (CALLS-1040, CALLS-1044); `unguaranteed`: they stay one storage, which has the last argument (CALLS-1046) | not looked at | not looked at |
+| `USING R1 R2`, two records of one FD, or of files with SAME RECORD AREA | the point UCA067 (CALLS-1040, CALLS-1044); `unguaranteed`: they stay one storage, which has the last argument (CALLS-1046) | refused before the run: a parameter has to be in the LINKAGE SECTION, p. 260 (CALLS-1146) | the same, as by cobc 3.2 (CALLS-1147) |
 | Only B is a parameter | a program which uses A is refused, HRLHLHPDF307 (CALLS-936); one which does not runs (CALLS-937) | the same, p. 264 (CALLS-938) | refused before the run (CALLS-953) |
 
 - **The point is at the CALL, not at the header.** The program is valid, and only a CALL with two storages for the name leaves something open. One argument, the same argument twice, or two which begin at the same byte are no doubt. `check` does not warn at the header yet (CALLS-933).
@@ -87,15 +87,163 @@ HRLHLHDPF602 lets a name stand twice in `USING` of the header, and lets a parame
 - The message is given before the called program starts, and after the arguments are compared with the header, so that a missing or wrong argument is told first.
 - **Before the run where it is known.** For a CALL of a literal whose arguments are items of the program itself, literals or copies, `refused_calls` compares them. A subscript, reference modification, an item of the linkage section, a name in an item or a pointer is only known at the CALL, and is asked there (CALLS-907, CALLS-918). So is OMITTED beside a parameter of the caller, or a copy of one: that may be omitted itself (HRLHLHPDF60L), and then both are nowhere (CALLS-1047 to CALLS-1049). So a CALL known to be doubtful stops the program also where control never reaches it.
 - `taken` (`crates/cobaltite-ir/src/taking.rs`) puts the arguments in the order of `Program::parameters`, where each item is once. All three ways take them from there. Java cannot compare addresses while it runs, and refuses what is not known before (`crates/cobaltite-java/src/repeated.rs`). Java refuses the level `unguaranteed` of both points. `compile` refuses it where the source shows the two storages; otherwise the compiled program ends at the CALL.
-- An item which is no parameter has the storage of the item it redefines, if that is a parameter (CALLS-940). A parameter which redefines has its own. So `SET ADDRESS OF` the item beside such a parameter would part the two or move both; for Micro Focus no page tells which, and it is refused (CALLS-946). For IBM an operand of `SET ADDRESS OF` can be used, and what redefines it (Enterprise COBOL 6.4 Language Reference, p. 264): with one such parameter both are one storage, a based record with the number of the parameter, which has the argument until its address is set (`redefining_parameter`, CALLS-1059, CALLS-1060). Several such parameters are refused (CALLS-1061).
+- An item which is no parameter has the storage of the item it redefines, if that is a parameter (CALLS-940). A parameter which redefines has its own. The address of the item beside such a parameter is a section of its own, below.
 - Outside the LINKAGE SECTION items with the same place stay one storage: the arguments are moved into it, one after the other (CALLS-947, CALLS-1041 to CALLS-1043).
+
+## The address of an item which a parameter redefines
+
+`01 A`, `01 B REDEFINES A`, `USING B`, and the program sets or reads `ADDRESS OF A`. IBM and Micro Focus do the same. What the pages tell:
+
+- REDEFINES describes "the same computer storage area" (Enterprise COBOL 6.4 Language Reference, p. 225), and `ADDRESS OF` a sending item of the LINKAGE SECTION is the address of that item (6.4, p. 443). So with one parameter which redefines A, both have one address. An older book says the same of the register itself (Enterprise COBOL 3.2 Language Reference, SC27-1408-01, September 2002, p. 11).
+- Micro Focus says both as well: REDEFINES allows "the same computer storage area to be described by different data description entries" (HRLHLHPDF40K), and after SET "the area of storage referenced by identifier-1 is located at the address" (HRLHLHPDFC03). HRLHLHPDF307 says two things apart. "Except as described in the topic The SET Statement", the Linkage Section is meaningful only under a CALL with USING. And items of it "can be referenced within the Procedure Division of that program only if they are specified as operands of the USING phrase of the PROCEDURE DIVISION header or are subordinate to such operands", without an exception. That an item which SET names can be used too rests on HRLHLHPDFC03, which gives it a storage.
+- An item of the LINKAGE SECTION can be referenced if it is in USING, if it is an operand of SET ADDRESS OF, ALLOCATE, or CALL or INVOKE with BY REFERENCE ADDRESS OF, or if it redefines such an item (6.4, p. 264).
+- ALLOCATE gives the address as SET ADDRESS OF does (6.4, p. 313).
+
+| Use of the address of A | Only B is a parameter | Only A is a parameter | Two or more parameters have this storage |
+| --- | --- | --- | --- |
+| Set: `SET ADDRESS OF A TO`, ALLOCATE A, for Micro Focus also CALL with RETURNING or GIVING ADDRESS OF A | A, B and all which redefine A move together, and can be used (CALLS-946, CALLS-1059, CALLS-1114 to CALLS-1122, CALLS-1126, CALLS-1136, CALLS-1143, CALLS-1250) | the same (CALLS-1171) | another of them is used too: the point UCA078 (CALLS-1061, CALLS-1140, CALLS-1141, CALLS-1251). None is: A is at the address (CALLS-1165, CALLS-1177, CALLS-1253, CALLS-1263) |
+| Set by another program: BY REFERENCE ADDRESS OF A, an option of EXEC CICS | the same (CALLS-1135, CALLS-1137, CALLS-1160) | the same | another of them is used too: refused, not yet, with a text of its own (CALLS-1161); so is BY REFERENCE ADDRESS OF A where A is none of them, as T also gets the address which A has (CALLS-1262). None is: A is at the address (CALLS-1167). A program for CICS with such a header is refused for its names in any case |
+| Only read: `SET Q TO ADDRESS OF A`, a comparison, BY VALUE or BY CONTENT ADDRESS OF A | the address of the argument of B (CALLS-1123, CALLS-1124, CALLS-1160) | the address of its argument (CALLS-1172) | another of them is used too, or A is none of them: UCA078 (CALLS-1139, CALLS-1142, CALLS-1154). Else the address of its argument (CALLS-1166, CALLS-1260) |
+| Its length: `FUNCTION LENGTH(ADDRESS OF A)` | no use of the address | the same | the same (CALLS-1168, CALLS-1169) |
+
+- **A mere read does not count as an operand of SET ADDRESS OF.** Page 264 names the statements which give an item an address. A sending `ADDRESS OF A` gives A none, so A is then refused as data, as without it (CALLS-1125, CALLS-938); so is a further item D which redefines A (CALLS-1127). For Micro Focus it is the same by HRLHLHPDF307 (CALLS-1176). The value of the register is known all the same, as it is that of B.
+- Which uses give an address: `receives_address(node)` in the IR, one function for SET (the receiving side), ALLOCATE, CALL and INVOKE with BY REFERENCE ADDRESS OF, CALL with RETURNING or GIVING ADDRESS OF (HRLHLHPDF804), and `Use::new_address` of the semantics for EXEC CICS. `addressed` keeps what is set or read, as storage needs a pointer for both; the new set `given` has the first kind only. `A` as data is refused where it is placed (`lower.rs`: the two places with "does not have storage of its own, nor is it a parameter", and `place_by_items`, which JSON and XML ask for an item with NOODOSLIDE, CALLS-1273).
+- The kind of the items does not matter to `run` and to compiled programs: both use the pointer of the based record and the offset and size of the item. Java has a class or accessors by kind, so the rows have an elementary item, a group, a table and another length for it.
+- After `SET ADDRESS OF A TO NULL`, or for an omitted argument, a use of A or B ends the run with "B is used, but it has no address": the based record has one name, that of the parameter (CALLS-1133, CALLS-1152); Java does not name the record, as elsewhere (`three_ways/messages.tsv`).
+- INVOKE of IBM has only BY VALUE (6.4, p. 363), so `BY REFERENCE ADDRESS OF A` is refused there as in each INVOKE (CALLS-1153). Micro Focus allows it (HRLHLHPDF90D); it is refused for each item, not yet, before UCA078 is asked (CALLS-1255). IBM has no RETURNING ADDRESS OF (CALLS-1254).
+
+### One parameter with STICKY-LINKAGE
+
+`"1"` and `"2"`, for Micro Focus. The pages are against each other for an A which the only parameter B redefines. By HRCDRHCDIR6S an item which is not after USING of the program called keeps its link, so a later CALL moves B and not A. By HRLHLHPDF40K they are one storage. One pointer for both would show another value of A after a second CALL without a word. So:
+
+| Used in the program | What is done |
+| --- | --- |
+| The address of A is only read: no statement gives it one | the point UCA078, also if B is not used (CALLS-1271) |
+| A statement gives A an address, B is used, and A is used too: as data, or its address is read or passed BY REFERENCE | the point UCA078 (CALLS-1267, CALLS-1271) |
+| A statement gives A an address, and B is not used | no point: A has a based record of its own without a number, and keeps its link, also where its address is read or passed. So the usual test for the first CALL, `IF ADDRESS OF A = NULL`, works (CALLS-1269, CALLS-1274, CALLS-1275) |
+| A statement gives A an address, A is not used otherwise, and B is used | no point: one based record with the number of B, which each CALL links again (CALLS-1270) |
+| A is the parameter, and B, which redefines it, is none | no point: B has no link of its own and is where A is (CALLS-1272) |
+
+- "Gives" is `receives_address`: SET, ALLOCATE, CALL with RETURNING or GIVING, an option of EXEC CICS, and BY REFERENCE ADDRESS OF. B is used as for UCA078 below: as data, or by its address; the order of the statements is not looked at. What belongs to no parameter counts as A does.
+- At `unguaranteed` both have one based record, with the number of B: the link is that of the parameter (CALLS-1268). `BY REFERENCE ADDRESS OF A` runs then, as there is one pointer; the text of CALLS-1161 is not used here.
+- It is decided in `decide_addresses`, where `settings.keeps_links` is `Some(true)`; `redefining_parameter(A)` gives none in the third line. The run time does not change: a based record without a number keeps its address already. (`Based::unlinked` is only set without STICKY-LINKAGE.)
+- Two kinds of programs are refused though their result is certain, and `unguaranteed` gives it: with `"2"`, every later CALL passes nothing; and, with either, A is given an address in every CALL before A and B are used.
+- Nothing changes for Micro Focus without STICKY-LINKAGE, where every CALL ends all links (CALLS-1179), and for IBM, which has no such directive.
+
+### The point UCA078: an address beside parameters with one storage
+
+`unspecified.calls.address-beside-redefined-parameters`, for IBM and Micro Focus. It is for programs where the readings of the pages can give different results. With one parameter it counts only for STICKY-LINKAGE, as told above. With several, all of these have to hold:
+
+- **Two or more parameters have one storage** of the LINKAGE SECTION by REDEFINES: `USING A B`, or `USING B C` where both redefine A. For Micro Focus the names of the header and of all ENTRY statements count together (CALLS-1164); IBM's ENTRY with USING is refused before (CALLS-1018).
+- **The address of a record of that storage is set or read**, by the program or one contained in it (CALLS-1174). A length of an address does not count (CALLS-1168); `LENGTH OF ADDRESS OF A` is refused for each item, whatever redefines it.
+- **Where the other parameter is matters**: a record which belongs to another parameter than that record is used too, or its address. An item which is no parameter belongs to the parameter which it redefines (D redefines A, `USING A B`: D belongs to A). One which redefines none belongs to no single parameter (A, `USING B C`): a mere read of its address always counts, as it is at one argument or the other (CALLS-1139).
+
+What "used" is: each reference in the program or one contained in it, by name, by an item in the record, a condition-name, RENAMES, OCCURS DEPENDING ON, EXEC SQL or EXEC CICS (CALLS-1178). Its name after USING of the header or ENTRY, and its length, are no use (CALLS-1165, CALLS-1170). The order of the statements and the entry points are not looked at.
+
+**No page settles it.** For IBM the books are against each other: one register for all (3.2, p. 11), or an argument for each name (6.4, p. 261). For Micro Focus HRLHLHPDFC03 tells only the address of the item named.
+
+- `refuse`, the default: refused before the run by run, compile and Java alike, also where the CALL passes one argument for both, which only the caller tells. The text is below.
+- `unguaranteed`, with a warning: each parameter has its own argument first. A statement which gives an address gives it to all records of the storage. A read gives the address of the item's own argument; that of an item which is no parameter is the storage of the parameter it redefines, or else of the last parameter after USING which redefines it (CALLS-1155 to CALLS-1159, CALLS-1252, CALLS-1257).
+- `BY REFERENCE ADDRESS OF A` and the options of EXEC CICS which set it are not of the point: under the same conditions they are refused at each level with "not supported yet: ... the called program sets one address, and each of them has its own". This text takes the place of UCA078 for that storage, so nobody is told to accept a point which does not help (CALLS-1161).
+- It is decided while the program is lowered (`Lowerer::decide`), before `storage`, which needs the answer, and in place of the refusals of `addressed_beside_parameters`. UCA067 stays a point of its own, asked at the CALL (CALLS-1162).
+- Java refuses the header `USING A B` at each level, as without an address.
+- The readings differ in each row of the point but those of the next list: with one register B moves by `SET ADDRESS OF A`, with two it stays (CALLS-1061, CALLS-1140, CALLS-1141, CALLS-1164, CALLS-1174, CALLS-1178, CALLS-1251); with one register ADDRESS OF A is ADDRESS OF B, with two it is not (CALLS-1139, CALLS-1142, CALLS-1154).
+
+**The text.** One for both headers with several parameters, and one for STICKY-LINKAGE, given to `decide` as the place; what the registry adds follows it in brackets:
+
+| | Text |
+| --- | --- |
+| `USING A B` | `not supported: the address of A, as the parameters A and B have one storage by REDEFINES: no page tells where each of them is then` (CALLS-1140) |
+| `USING B C`, both redefine A | `not supported: the address of A, as the parameters B and C have one storage by REDEFINES: no page tells where each of them is then` (CALLS-1061, CALLS-1139) |
+| One parameter with STICKY-LINKAGE | `not supported: the address of A, as the parameter B has the same storage by REDEFINES and STICKY-LINKAGE keeps the link of A apart from that of B: no page tells where each of them is then` (CALLS-1267) |
+| `what` of the registry | `where the records are which have one storage by REDEFINES, when the address of one is set or read, and several of them are parameters or STICKY-LINKAGE keeps the link of one` |
+| `searched` of the registry | `docs/evidence/micro-focus.md#mf-parameter-which-redefines: one register for all (Enterprise COBOL 3.2 Language Reference, p. 11) or an argument for each name (Enterprise COBOL 6.4 Language Reference, p. 261); HRLHLHPDFC03 tells only the address of the item named; with STICKY-LINKAGE, a link for each item (HRCDRHCDIR6S) or one storage (HRLHLHPDF40K)` |
+| `value` and `why` of `unguaranteed` | `own-until-set`; `each parameter has its own argument until a statement gives an address, which all records of the storage then have; with STICKY-LINKAGE their link is that of the parameter` |
+
+- The item is the first one in the order of the descriptions whose address counts, also for a further item D. The parameters are those of that storage in the order of `Program::parameters`; three are written `A, B and C`.
+- It points at the description of that item in the program which has it, also if only a contained program uses the address: one place for a rule which looks at the whole program.
+- The refusal comes once for each storage, in the order of the descriptions (CALLS-1266). The texts of CALLS-1161 and CALLS-1262 are given at the same place, also once for each storage, and name the first such statement.
+- The warning at `unguaranteed` is that of the registry, `UCA078 unspecified.calls.address-beside-redefined-parameters, unknown: <what>: own-until-set is used, which no manual guarantees (<why>)`. It comes once for the program, as `decide` keeps one notice for each code.
+
+**Which records share a `Based`, and how an address reaches all.** `storage` (`lower.rs`) makes them:
+
+| Case | Based records | A statement which gives an address |
+| --- | --- | --- |
+| One parameter has the storage | one, with all records of the storage and the number of the parameter; with STICKY-LINKAGE, where A is given an address and B is not used, A has one of its own without a number (CALLS-1269, CALLS-1274) | sets its pointer |
+| Several, and the point does not count | a parameter is based if the address of it, or of what belongs to it, is used; else it stays `Area::Parameter`. What belongs to it shares its place. A which belongs to none has a based record of its own without a number, with what redefines it and is no parameter (CALLS-1177, CALLS-1253, CALLS-1264) | sets the pointer of the item named |
+| Several, and UCA078 is accepted | each parameter of the storage is based, also if its own address is not used (CALLS-1156). A which belongs to none is in that of the last parameter after USING which redefines it (CALLS-1159, CALLS-1258) | sets the pointers of all parameters of the storage |
+
+- The answer of the point is kept for each storage by the record which the others redefine. `storage` meets A before the parameters which redefine it: as with one parameter, `redefining_parameter(A)` then gives the last parameter, and the based record is made at A with its name and number. The others get one of their own.
+- `register_of` gives one pointer. `registers_of` beside it gives all, the one of the item named first, for the three places which set an address here: `set_pointers`, the record of `allocate`, and `returning_phrase`. `passed_register` (BY REFERENCE) and FREE, which takes no ADDRESS OF for IBM and Micro Focus, keep `register_of`. For an item of an outer program it asks the lowerer which owns the item, and takes each pointer with `seen(pointer, up)`, so a SET in a contained program sets all pointers of the outer one (CALLS-1265).
+- SET and ALLOCATE have a list, `to` of `Operation::Point` and `Operation::Allocate`: all pointers go into it. The address is found once, before any is set.
+- `Returning::Item` has one place. The pointer of the item named gets what comes back, and a `Point` of the others to `Address::In` of that pointer is the first operation of the block `then` of `End::Call`, where `call` already puts the check of an object which came back: before NOT ON EXCEPTION, and not if the program could not be called (CALLS-1252). `Returning` stays as it is.
+- A CALL of the program sets each pointer by the number of its parameter, as before; so each has its own argument again (CALLS-1155, CALLS-1257).
+
+**Refused though the result is certain.** The rule looks at the whole program, not at the order of its statements nor at its callers. The guide names these kinds, with `unguaranteed` as the way out, which gives the certain result; not for `BY REFERENCE ADDRESS OF A` and the options of EXEC CICS, which stay refused (CALLS-1161, CALLS-1262):
+
+- `USING B C`, both redefine A, and the address of A is read after a SET of it (CALLS-1258);
+- another parameter is used only before the SET (CALLS-1259);
+- one parameter is in the header and the other in an ENTRY, and each is used only after its own CALL, for Micro Focus (CALLS-1256, CALLS-1257). To take one out of `USING` does not help there;
+- every CALL passes one argument for both, and the address is only read (CALLS-1142, CALLS-1154, CALLS-1155).
+
+**Programs which run without these rules and stop with them.** The guide names each, with what to do:
+
+- `USING A B`, B redefines A, or `USING B C`, both redefine A, for IBM and Micro Focus: UCA078, where the address of A is set (SET, ALLOCATE, CALL with RETURNING or GIVING) or read, and another of the parameters is used; and `USING B C` where the address of A is only read, also if neither B nor C is used (CALLS-1139). Accept the point, or take one of them out of `USING`. At `unguaranteed` a program which passes one argument for both gives the same result.
+- The same with `BY REFERENCE ADDRESS OF A` or an option of EXEC CICS which sets it (CALLS-1161), and `BY REFERENCE ADDRESS OF A` for `USING B C`, also if neither B nor C is used (CALLS-1262): refused at each level. Accepting the point does not help; take one of them out of `USING`.
+- `USING B` where the address of A is only read and A is used as data in a statement which the run does not reach: refused (CALLS-1125, CALLS-1176). Use B. Where the run reaches it, it ends there without these rules.
+
+**With STICKY-LINKAGE `"1"` and `"2"`, for Micro Focus.** `USING B`, B redefines A, and the address of A is set or read. The paragraph of the guide on STICKY-LINKAGE says this in place of "such an item follows its parameter":
+
+- A is given an address, B is used, and A is used too: as data, or its address is read, also by the test for NULL, or passed BY REFERENCE; or the address of A is only read: such a program runs without these rules and stops now, UCA078 (CALLS-1267, CALLS-1271). Accept the point: both then have the link of the parameter, so a second CALL moves A too. Or, where A is given an address, use only one of the two names.
+- Of these, the result is certain where with `"2"` every later CALL passes nothing, or where A is given an address in every CALL before both are used. Accepting the point gives it.
+- B is used, and A is named only where it is set: after a second CALL it is at its argument, and with `"1"` the run ends if there is none. Without these rules it stayed at the address of the SET (CALLS-1270).
+- A is given an address and B is not used: as before, A keeps its address, also with a test of ADDRESS OF A for NULL (CALLS-1269, CALLS-1274).
+
+### One mapping from an item to its record
+
+`Based` has `records`: all records which are at its pointer, the first one being that which the others redefine. It takes the place of the single `record`. `storage` of `lower.rs` fills it when all records have their place, for each based record: a BASED or LOCAL-STORAGE item, a parameter, and an item without a parameter alike. The rest asks only these two:
+
+- `Based::has(record)`: whether a record is at this pointer.
+- `Program::based_with(record)`: the based record which has it, if any.
+
+With the field gone, a place which compares one id does not compile. The places, and what each asks:
+
+| Place | Asks |
+| --- | --- |
+| `whole_parameter` of the interpreter, `passed_on` of `emit.rs`, and `passes_on_omittable` of `calls.rs` in Java (an omitted parameter passed on) | `has(item)`: A stands for the parameter as B does (CALLS-1128 to CALLS-1132) |
+| Java `based_records`: used by `check_not_parameter`, `pointed_records`, `pointer_value`, `piece_code`, `check_have_storage`, `based_part`, `area_in_use`, `declare_area`, `frame_methods` | the set of all `records`, so A, B and D are in it (CALLS-1122, CALLS-1128, CALLS-1144) |
+| Java `is_based_outside` | `has(record)`: a contained program which uses the address, or passes the record on, is refused for A, B and D alike, as CALLS-483; one which uses only the data runs (CALLS-1138) |
+| Java `based_at`: the record of a pointer of the IR, whose area gets the address | the first of `records` which the program has in an area; all are in the same one |
+| Java `is_based` in `needed` and `call_one`, and the callee's side of `tell_addresses` | `based_with(item of the parameter)` with a number: the CALL gives an address and no value |
+| Java `tell_addresses`, the caller's side: the argument is a parameter of the caller, or has its storage | `based_with(record of the argument)` with a number: A and B alike, and the message has the name of the parameter (CALLS-1151) |
+| Java `check_have_storage`, its lookup for the name | `based_with(record of the argument)` without a number |
+| Java `shared_parameter_area`: a parameter which is passed to a program that uses its address. It does not use `Based`, so the compiler does not show it | the parameter whose area is that of the record, not the one whose item is the first of the area: B is found where A is the first (CALLS-1150) |
+| Java `interface`: the field of a parameter | for a based one always the area which has any of `records`, never the view of a group and never the item: the address is set in the area, and all views go with it (CALLS-1114 to CALLS-1121) |
+| Java `sharing.rs`: `find_pointed`, and an argument in storage of a pointer | the first of `records`, which is what `firsts` has; `has(root)` |
+| Java `data.rs`: records which are there when only their address is used | the first of `records` which the program has |
+| Java `sections.rs`, `addressed_places`, `is_section_parameter_addressed` | the first of `records`: a parameter of a section is redefined by nothing |
+| Java `nest.rs` | shifts all of `records` |
+
+Ruled out: to keep `record` as A or as B and to map at each place. Either way one of the names is not found where only the other is looked for, and Java then moves a view (B a group) or refuses the address of A.
+
+This also covers records without a parameter: `ADDRESS OF B` where only the address of A is set (CALLS-1144) is refused by Java without it.
+
+### Check, lint and graph
+
+- `check` without `--for`, and `lint`, do not lower a program, and tell nothing of what only the lowering refuses. That does not depend on the kind of the items or the use; CALLS-1148 is the tested statement for CALLS-1114 to CALLS-1179 and CALLS-1250 to CALLS-1275.
+- `check --for run,compile,java` tells these refusals, each with the commands which refuse (CALLS-1149).
+- The graph has one holder of an address for all records which redefine each other (`storage_root` in `address.rs`), whatever their kind: a write through B after SET ADDRESS OF A reaches a read of the item which is there. DFL-820 of [dataflow.tsv](cases/dataflow.tsv) is the tested statement for the same rows.
+
+### Not yet
+
+`SET ADDRESS OF B`, where B has REDEFINES, is refused in every dialect: CALLS-1145.
 
 ## Parameters of a program for CICS
 
 The CALL gives DFHEIBLK, DFHCOMMAREA and then the names written after USING, whatever the header has. `Program::parameters` has DFHCOMMAREA first, also where the header does not name it or names it later (CALLS-1034 to CALLS-1037).
 
 - A header which names an item that redefines DFHCOMMAREA, and not DFHCOMMAREA, has two parameters with one storage: refused by `no_repeated_names` (CALLS-1062). With DFHCOMMAREA, or without USING, the item is the COMMAREA (CALLS-1063).
-- The EIB is dropped before `taken` puts the arguments in order: it is no parameter, and with it every number would be one too high.
+- The EIB is no parameter, and with it every number would be one too high. `run` drops it before `taken` puts the arguments in order; compiled programs drop it after that, which is the same, as `taken` leaves arguments alone that are in the order of the parameters.
 - The names of the header are numbered in the order of `parameters`, so that the order of the CALL is kept.
 - An ENTRY without USING takes no arguments, also not the EIB; the program uses that of its last CALL (CALLS-1038, CALLS-1039). An ENTRY with USING is refused.
 
@@ -112,6 +260,8 @@ The CALL gives DFHEIBLK, DFHCOMMAREA and then the names written after USING, wha
 
 `CALL PROGRAM` is the statement CHAIN of ACUCOBOL-GT, RM/COBOL and, with the directive DG, of Micro Focus (HRLHLHDDGI01U914). It is refused in every dialect: where the form does not exist, and where CHAIN is not executed (CALLS-1020, CALLS-1023, CALLS-1050 to CALLS-1052).
 
+What a dialect has of this is told by three rules of `crates/cobaltite-rules/dialects/*.toml`: `repeated-parameters` (a name twice, or beside the item which it redefines: the last argument, the points UCA066 and UCA067, or not executed), `most-parameters` (62 names for Micro Focus) and `call-program` (why `CALL PROGRAM` is refused).
+
 ## Valid programs which look like refused ones
 
 These have to go on running, or have to run, whatever is refused beside them.
@@ -121,7 +271,12 @@ These have to go on running, or have to run, whatever is refused beside them.
 | A parameter named twice | the same argument twice; one argument; none, and not used; the name once in the header and once in an ENTRY; a program which is never called; the name twice in the CALL and not in the header | CALLS-901, CALLS-902, CALLS-903, CALLS-904, CALLS-914, CALLS-916, CALLS-917, CALLS-920, CALLS-932, CALLS-931 |
 | A parameter for CICS out of the order of the CALL | the header names DFHCOMMAREA last, first or not at all; an ENTRY without USING | CALLS-1034 to CALLS-1039 |
 | An item which redefines DFHCOMMAREA in a program for CICS | DFHCOMMAREA is after USING, or nothing is | CALLS-1063 |
-| SET ADDRESS OF an item which a parameter redefines | IBM, with one such parameter | CALLS-1059, CALLS-1060 |
+| SET ADDRESS OF an item which a parameter redefines | there is one such parameter, of any kind and in any use; the address is only read; a called program takes the address | CALLS-946, CALLS-1059, CALLS-1060, CALLS-1114 to CALLS-1124, CALLS-1126, CALLS-1128 to CALLS-1138, CALLS-1143, CALLS-1150, CALLS-1151, CALLS-1160, CALLS-1175, CALLS-1250 |
+| SET ADDRESS OF a parameter which another item redefines | the other item is no parameter, or it is DFHCOMMAREA which is redefined | CALLS-1171 to CALLS-1173 |
+| `USING A B`, B redefines A, and the address of A is set or read | B is named only after USING, or only its length is asked; only the length of the address of A is asked | CALLS-1165 to CALLS-1170, CALLS-1177, CALLS-1253, CALLS-1260, CALLS-1263 |
+| SET ADDRESS OF an item which a parameter redefines, with STICKY-LINKAGE | only one of the two is used, also with a test of the address for NULL; the item is the parameter | CALLS-1269, CALLS-1270, CALLS-1272, CALLS-1274, CALLS-1275 |
+| `USING A B`, B redefines A, and no address of either is used by the program | the address of another item is set; a called program takes that of its parameter | CALLS-1163 |
+| ADDRESS OF an item beside one which redefines it | neither is a parameter | CALLS-1144 |
 | Two records as parameters | the same argument for both; only one of them is a parameter; two files with an area each | CALLS-1041, CALLS-1042, CALLS-1043, CALLS-1045 |
 | OMITTED beside an argument | the other one is a parameter which is omitted itself | CALLS-1047, CALLS-1049 |
 | ENTRY with the name of a call convention and USING | the convention is that of the header | CALLS-1006 |

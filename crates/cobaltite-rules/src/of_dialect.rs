@@ -136,6 +136,38 @@ named! {
         Characters = "characters",
     }
 }
+named! {
+    /// A name which is more than once after USING of a program, or beside the item which it redefines, and gets two arguments.
+    RepeatedParameters {
+        /// Such a program is not executed.
+        NotExecuted = "not-executed",
+        /// The last argument counts.
+        Last = "last",
+        /// The points UCA066 and UCA067 decide.
+        Point = "point",
+    }
+}
+named! {
+    /// Why CALL PROGRAM is refused.
+    CallProgram {
+        /// It is CHAIN, which is not executed.
+        Chain = "chain",
+        /// It is the CHAIN of Data General Interactive COBOL, and needs the directive DG.
+        DataGeneral = "data-general",
+        /// The format of CALL does not have the word.
+        NotInFormat = "not-in-format",
+        /// The compiler refuses it.
+        Refused = "refused",
+    }
+}
+
+/// How many there can be at most, or "not-told".
+fn most(v: &Value) -> Result<Option<u32>, String> {
+    match v.as_str() {
+        Some("not-told") => Ok(None),
+        _ => v.as_integer().and_then(|n| u32::try_from(n).ok()).filter(|n| *n > 0).map(Some).ok_or_else(|| "must be a number or \"not-told\"".into()),
+    }
+}
 
 fn digits(v: &Value) -> Result<u32, String> {
     v.as_integer().and_then(|n| u32::try_from(n).ok()).filter(|n| (1..=38).contains(n)).ok_or_else(|| "must be a number of digits".into())
@@ -206,6 +238,9 @@ of_dialect! {
     string_receivers: StringReceivers = "string-receivers", StringReceivers::read;
     file_forms_of_micro_focus: bool = "file-forms-of-micro-focus", yes_or_no;
     unused_half: UnusedHalf = "unused-half-byte", UnusedHalf::read;
+    repeated_parameters: RepeatedParameters = "repeated-parameters", RepeatedParameters::read;
+    most_parameters: Option<u32> = "most-parameters", most;
+    call_program: CallProgram = "call-program", CallProgram::read;
 }
 
 /// The values of a file, or of an entry of its `since`, by their keys.
@@ -290,6 +325,11 @@ impl Rules {
     /// is a rule, see [`Rules::dialect`].
     pub fn dialect_for_texts(&self) -> (&str, Option<&str>) {
         self.syntax.as_deref().map_or(("", None), taken_apart)
+    }
+
+    /// The dialect and its version as a message writes them: `RM`, `MF VC-9.0`. To be shown, not to be asked for.
+    pub fn written_for_texts(&self) -> String {
+        self.syntax.as_deref().map_or("no dialect".into(), |s| s.replacen(':', " ", 1))
     }
 }
 

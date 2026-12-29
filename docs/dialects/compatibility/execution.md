@@ -220,10 +220,11 @@ A parameter with two arguments, by the headers of programs ([what to do](../../u
 - IBM: the last value passed counts, and each name has its own argument (Enterprise COBOL 6.4 Language Reference, p. 261).
 - GnuCOBOL: both are refused, as by cobc 3.2. The other dialects: refused.
 - Micro Focus: not more than 62 names after `USING` (HRLHLHDPF602, HRLHLHPDF902).
+- IBM and Micro Focus: `SET ADDRESS OF` an item which the one parameter redefines moves both (Enterprise COBOL 6.4 Language Reference, pp. 225 and 264; HRLHLHPDF40K, HRLHLHPDFC03). An address beside several parameters with one storage, or beside one with `STICKY-LINKAGE`, is the point [`UCA078`](../../using/calls.md#address-beside-redefined-parameters).
 
 `CALL PROGRAM` is refused in every dialect ([why](../../using/calls.md#the-word-program-after-call)).
 
-Tests: `apps/cobaltite-cli/tests/call_cases.txt`, calls-900 to calls-954, calls-1020 to calls-1023 and calls-1040 to calls-1055, calls-1059 to calls-1061.
+Tests: `apps/cobaltite-cli/tests/call_cases.txt`, calls-900 to calls-954, calls-1020 to calls-1023 and calls-1040 to calls-1055, calls-1059 to calls-1061, calls-1114 to calls-1179 and calls-1250 to calls-1275, and `address_cases.txt` beside it.
 
 ### The omitted-argument condition
 

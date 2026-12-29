@@ -21,6 +21,7 @@ Related: [what is checked, with the evidence](../dialects/compatibility/executio
 | `… gives back … with RETURNING, so it has to be called by another program` | The program which was given first has `RETURNING` in its header | [Give the calling program first](#a-program-with-returning-which-was-given-first) |
 | `… with PROTOTYPE"SEVERE" that is an error of severity S` | The directive `PROTOTYPE` has `SEVERE` | [Change the directive](#the-directive-prototype) if you want to accept `UCA030` |
 | `… is more than once after USING of …, and the CALL gives them two storages` (`UCA066`), or `… and …, which have the same storage, are both after USING of …` (`UCA067`) | One parameter gets two arguments | [Give each argument a name of its own](#a-parameter-with-two-arguments), or accept the point |
+| `the address of …, as the parameters … and … have one storage by REDEFINES` (`UCA078`), or `… are parameters with one storage: …` | `SET` or `ADDRESS OF` beside two parameters with one storage | [Take one of them out of `USING`](#address-beside-redefined-parameters), or accept the point |
 | `CALL PROGRAM: PROGRAM after CALL is syntax of Data General Interactive COBOL` | The word `PROGRAM` after `CALL` | [Take the word away](#the-word-program-after-call): `CALL "SUB"` |
 | `… names after USING, of which there can be at most 62` | More names than the Language Reference allows (HRLHLHDPF602) | Pass several items as one group |
 
@@ -412,7 +413,6 @@ not supported: NAME-IN is more than once after USING of GREET, and the CALL give
 - **One argument for an item and one which redefines it:** the program runs up to the first use of the second name, and stops there with `… is used, but the program was called without it`, as at any parameter without an argument. An earlier Cobaltite showed the argument there. Take the redefining item out of `USING`: it has the storage of the item which it redefines.
 - Accepted with `unguaranteed`: for `UCA066` the last argument counts, as for IBM. For `UCA067` each name has its own argument; records of one record area stay one storage, which has the last argument. `run` does so with a warning. `java` refuses the level. `compile` refuses it where the source shows the two storages; otherwise the compiled program ends at the `CALL`.
 - Not affected: the same item for both, as in `CALL "GREET" USING FIRST-NAME FIRST-NAME`, a `CALL` with one argument, and a program with such a header which nothing calls.
-- **`SET ADDRESS OF` an item which a parameter redefines is refused before the run,** if the item is not after `USING` itself. No page tells whether the parameter goes with it (HRLHLHPDF307, HRLHLHPDFC03). An earlier Cobaltite moved both. Put the redefined item after `USING` instead, or describe the parameter without `REDEFINES`.
 - `java` refuses a header with two items of the same storage also where both get the same argument, and a `CALL` by the name in an item where a program has a name twice.
 
 Other dialects:
@@ -425,13 +425,91 @@ Other dialects:
 
 **The result for IBM is new.** An earlier Cobaltite took the first argument for a name which is there twice: the program above showed `Anna`, and shows `Berta` with `--dialect IBM` now. If the first argument is needed, give the names after `USING` in the header different names. The programs which are refused for GnuCOBOL and the others ran before: there too each parameter needs a name of its own, without `REDEFINES`.
 
-**For IBM `SET ADDRESS OF` an item which one parameter redefines runs, and both items move** (Enterprise COBOL 6.4 Language Reference, p. 264). Where two or more parameters redefine the item it is refused, as no page tells which of them go with it. An earlier Cobaltite moved all of them.
-
 **In a program for CICS `USING` with an item which redefines `DFHCOMMAREA`, without `DFHCOMMAREA` itself, is refused before the run,** for IBM and Micro Focus. The translator puts `DFHCOMMAREA` before the names of the header (CICS TS 5.3 Application Programming Guide, p. 89), so the two are parameters with one storage. An earlier Cobaltite ran such a program.
 
 - Affected: `01 A REDEFINES DFHCOMMAREA` with `PROCEDURE DIVISION USING A`.
 - Message: `not supported: a name more than once after USING, or beside the item which it redefines, in a program for CICS`.
 - Remedy: write `PROCEDURE DIVISION USING DFHCOMMAREA`, or leave out `USING`. `A` then has the COMMAREA. The `CALL` gives `DFHEIBLK` and the COMMAREA, as before.
+
+<a id="address-beside-redefined-parameters"></a>
+## An address beside parameters with one storage
+
+**For IBM and Micro Focus a program is refused before the run if two or more parameters have one storage by `REDEFINES`, the address of a record of that storage is set or read, and it matters where another of them is then.** One book of IBM has one register for all of them (Enterprise COBOL 3.2 Language Reference, p. 11), a later one an argument for each name (Enterprise COBOL 6.4 Language Reference, p. 261). For Micro Focus HRLHLHPDFC03 tells only the address of the item named. This is the point `UCA078`.
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 FIRST-NAME PIC X(5) VALUE "Anna".
+       01 SECOND-NAME PIC X(5) VALUE "Berta".
+       PROCEDURE DIVISION.
+           CALL "SHOW" USING FIRST-NAME FIRST-NAME SECOND-NAME
+           GOBACK.
+       END PROGRAM MAIN.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SHOW.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 NAME-IN PIC X(5).
+       01 NAME-R REDEFINES NAME-IN PIC X(5).
+       01 NEXT-NAME PIC X(5).
+       PROCEDURE DIVISION USING NAME-IN NAME-R NEXT-NAME.
+           DISPLAY NAME-IN "," NAME-R
+           SET ADDRESS OF NAME-IN TO ADDRESS OF NEXT-NAME
+           DISPLAY NAME-IN "," NAME-R
+           GOBACK.
+       END PROGRAM SHOW.
+```
+
+```
+not supported: the address of NAME-IN, as the parameters NAME-IN and NAME-R have one storage by REDEFINES: no page tells where each of them is then (UCA078 …)
+```
+
+**Remedy:** take one of the two out of `USING`. With `CALL "SHOW" USING FIRST-NAME SECOND-NAME` and `PROCEDURE DIVISION USING NAME-IN NEXT-NAME` the program runs in all three ways, as `NAME-R` has the storage of `NAME-IN` then:
+
+```
+Anna ,Anna 
+Berta,Berta
+```
+
+Or accept the point with `--unspecified UCA078=unguaranteed`. Each parameter then has its own argument until a statement gives an address, which all records of the storage have from there on. The program above shows the same two lines, with a warning. `java` refuses a header with two items of one storage at every level.
+
+Programs which ran with an earlier Cobaltite and are refused now:
+
+| Program | What to do |
+| --- | --- |
+| `USING A B`, B redefines A, or `USING B C`, both redefine A; the address of A is set (`SET`, `ALLOCATE`, for Micro Focus `CALL` with `RETURNING` or `GIVING ADDRESS OF`) or read, and another of the parameters is used | Take one of them out of `USING`, or accept `UCA078`. If each `CALL` passes one argument for both, accepting gives the result of before |
+| `USING B C`, both redefine A, which is not after `USING`; the address of A is only read | The same |
+| The same headers with `BY REFERENCE ADDRESS OF A`, or an option of `EXEC CICS` which sets the address of A: `not supported yet: … are parameters with one storage: the called program sets one address, and each of them has its own` | Take one of them out of `USING`. Accepting `UCA078` does not help |
+| `USING B`, B redefines A; the address of A is only read, and A is used as data in a statement which the run does not reach: `not supported: A …, as it does not have storage of its own, nor is it a parameter` | Use B. To read an address gives A no storage (Enterprise COBOL 6.4 Language Reference, p. 264; HRLHLHPDF307) |
+
+The whole program is looked at, not the order of its statements, nor what its callers pass. So these are refused too, though their result is certain; `UCA078` accepted gives it:
+
+- `USING B C`, both redefine A, and the address of A is read only after a `SET` of it.
+- Another parameter is used only before the `SET`.
+- For Micro Focus, one parameter is in the header and the other in an `ENTRY`, and each is used only after its own `CALL`. To take one out of `USING` does not help here.
+- Each `CALL` passes one argument for both, and the address is only read.
+
+**With `STICKY-LINKAGE"1"` and `"2"` of Micro Focus one parameter can be enough for `UCA078`.** `USING B`, B redefines A, and the address of A is set or read. An item which is not after `USING` keeps its link from one `CALL` to the next (HRCDRHCDIR6S), and the parameter gets its argument again, though both are one storage (HRLHLHPDF40K).
+
+| The program | Result |
+| --- | --- |
+| gives A an address (`SET`, `ALLOCATE`, `CALL` with `RETURNING` or `GIVING`, or `BY REFERENCE ADDRESS OF A`), and uses B, and A too: as data, or its address is read or passed `BY REFERENCE` | Refused now: `not supported: the address of A, as the parameter B has the same storage by REDEFINES and STICKY-LINKAGE keeps the link of A apart from that of B: no page tells where each of them is then`. It ran before. Use only one of the two names, or accept the point |
+| only reads the address of A, and no statement gives it one | Refused now with the same message. Accept the point |
+| gives A an address, and does not use B | A keeps its address, as before, also with the test `IF ADDRESS OF A = NULL` for the first `CALL` |
+| gives A an address and uses B; A is named only where it is set (`SET`, `ALLOCATE`, `CALL` with `RETURNING` or `GIVING`) | After a second `CALL` B is at its argument, and with `"1"` the run ends with `B is used, but it has no address` if there is none. An earlier Cobaltite kept the address of the `SET`. Name A instead of B where it is to stay |
+
+Where B is used too, a program with the test `IF ADDRESS OF A = NULL` for the first `CALL` is refused, as the test reads the address of A. With the point accepted, the test is false in the first `CALL` already if B got an argument, as both are one storage; the way out is to use only one of the two names.
+
+With the point accepted both have the link of the parameter, so a second `CALL` moves A too. This gives the certain result for two kinds which are refused too: with `"2"`, where the later `CALL`s pass nothing, and where each `CALL` gives A an address before A and B are used.
+
+Not affected:
+
+- **One parameter:** `SET ADDRESS OF` an item which it redefines moves both (Enterprise COBOL 6.4 Language Reference, pp. 225 and 264; HRLHLHPDF40K, HRLHLHPDFC03). `ADDRESS OF` that item is the address of the argument.
+- **The other parameter is only named after `USING`,** or only its length is used.
+- **`FUNCTION LENGTH(ADDRESS OF A)`,** which uses no address.
 
 <a id="the-word-program-after-call"></a>
 ## The word PROGRAM after CALL

@@ -47,6 +47,7 @@ mod markup;
 mod national;
 mod nested;
 mod objects;
+mod one_storage;
 mod operands;
 mod os_vs;
 mod outside;
@@ -470,6 +471,11 @@ pub struct Entry {
 }
 
 impl Program {
+    /// The record of [`Program::based`] at whose pointer this one is, if any.
+    pub fn based_with(&self, record: cobaltite_semantics::ItemId) -> Option<&Based> {
+        self.based.iter().find(|b| b.has(record))
+    }
+
     /// The characters of a name in these bytes, read in [`Program::source_encoding`]: the name of a
     /// program which CALL or CANCEL gives at run time, of a file, of a method. A literal has the
     /// bytes of its characters in that encoding, and so has an item to which one was moved; bytes of

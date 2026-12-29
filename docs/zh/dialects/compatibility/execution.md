@@ -179,10 +179,11 @@ IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../../../crates/cobaltite-rul
 - IBM：最后传递的值有效，每个名称有自己的实参（Enterprise COBOL 6.4 Language Reference，p. 261）。
 - GnuCOBOL：两者都拒绝，与 cobc 3.2 相同。其他方言：拒绝。
 - Micro Focus：`USING` 之后最多 62 个名称（HRLHLHDPF602、HRLHLHPDF902）。
+- IBM 和 Micro Focus：对唯一的形参所重定义的数据项使用 `SET ADDRESS OF` 时，两者一起移动（Enterprise COBOL 6.4 Language Reference，pp. 225、264；HRLHLHPDF40K、HRLHLHPDFC03）。多个形参共用一个存储，或使用 `STICKY-LINKAGE` 时，其旁边的地址是 [`UCA078`](../../using/calls.md#address-beside-redefined-parameters) 点。
 
 `CALL PROGRAM` 在每种方言中都被拒绝（[原因](../../using/calls.md#the-word-program-after-call)）。
 
-测试：`apps/cobaltite-cli/tests/call_cases.txt`，calls-900 至 calls-954、calls-1020 至 calls-1023、calls-1040 至 calls-1055 和 calls-1059 至 calls-1061。
+测试：`apps/cobaltite-cli/tests/call_cases.txt`，calls-900 至 calls-954、calls-1020 至 calls-1023、calls-1040 至 calls-1055、calls-1059 至 calls-1061、calls-1114 至 calls-1179 和 calls-1250 至 calls-1275，以及同一文件夹的 `address_cases.txt`。
 
 <a id="the-omitted-argument-condition"></a>
 ### 省略实参条件

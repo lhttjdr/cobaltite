@@ -3,6 +3,7 @@
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
+use cobaltite_rules::of_dialect::CallProgram;
 use cobaltite_rules::ByValue;
 use cobaltite_runtime::{Decimal, Floating, Number, Repr};
 use cobaltite_semantics::{Definition, ItemId, Section, Target};
@@ -911,9 +912,17 @@ impl Lowerer<'_> {
             returning = Some(Returning::Item(place));
             stored = Some(store);
         }
+        // The address which comes back is that of all records of one storage, where UCA078 is accepted (`one_storage.rs`).
+        let mut also = None;
+        if let (Some(Returning::Item(pointer)), Some(address)) = (&returning, s.child_named("giving").and_then(|g| g.child_named("addressOf"))) {
+            let to = self.others_returned(&address)?;
+            also = (!to.is_empty()).then(|| Operation::Point { to, at: crate::pointers::Address::In(pointer.clone()) });
+        }
         let after = self.block();
         let returned = stored.or_else(|| returning.as_ref().and_then(|r| self.returned_object(r, s)));
-        let then = if called.is_some() || returned.is_some() { self.block() } else { after };
+        // The number is stored before the address goes on: both come from what the program gave back.
+        let first: Vec<Operation> = returned.into_iter().chain(also).collect();
+        let then = if called.is_some() || !first.is_empty() { self.block() } else { after };
         let otherwise = failed.is_some().then(|| self.block());
         self.cases = Some(crate::statements::Cases::both("exception", "not-exception"));
         let end = match &returning {
@@ -922,10 +931,11 @@ impl Lowerer<'_> {
         };
         self.end(End::Call { program, arguments, returning, convention: Convention { returning_is_first, end }, then, otherwise }, s, after);
         let mut then = then;
-        // [MF] The object which came back is checked, or the number stored, before the statements of NOT ON EXCEPTION.
-        if let Some(check) = returned {
+        // [MF] The object which came back is checked, the number stored, or the address given to the other records of its storage,
+        // before the statements of NOT ON EXCEPTION.
+        if !first.is_empty() {
             self.current = then;
-            self.add(check, s);
+            first.into_iter().for_each(|o| self.add(o, s));
             then = if called.is_some() { self.block() } else { after };
             self.end(End::Jump(then), s, after);
         }
@@ -940,11 +950,11 @@ impl Lowerer<'_> {
         if !s.child_tokens().iter().any(|t| t.text().eq_ignore_ascii_case("PROGRAM")) {
             return Ok(());
         }
-        let why = match self.program.settings.rules.dialect_for_texts().0 {
-            "MF" => "PROGRAM after CALL is syntax of Data General Interactive COBOL, which needs the directive DG (HRLHLHDDGI01U914, HRCDRHCDIR2O)",
-            "IBM" => "the CALL statement does not have PROGRAM (Enterprise COBOL 6.4 Language Reference, p. 318)",
-            "GC" => "cobc 3.2 does not take PROGRAM after CALL",
-            _ => "not supported: it does not come back from the program which it names, as CHAIN, and Cobaltite does not execute that",
+        let why = match self.dialect().call_program {
+            CallProgram::DataGeneral => "PROGRAM after CALL is syntax of Data General Interactive COBOL, which needs the directive DG (HRLHLHDDGI01U914, HRCDRHCDIR2O)",
+            CallProgram::NotInFormat => "the CALL statement does not have PROGRAM (Enterprise COBOL 6.4 Language Reference, p. 318)",
+            CallProgram::Refused => "cobc 3.2 does not take PROGRAM after CALL",
+            CallProgram::Chain => "not supported: it does not come back from the program which it names, as CHAIN, and Cobaltite does not execute that",
         };
         error(s, format!("CALL PROGRAM: {why}"))
     }
@@ -1275,7 +1285,12 @@ impl Lowerer<'_> {
         let is_known = self.dialect().omitted_arguments == cobaltite_rules::of_dialect::OmittedArguments::MicroFocus;
         if let (true, Operand::Item(p)) = (is_known, from) {
             let whole = p.part.is_none() && p.subscripts.is_empty() && p.cut.is_none() && matches!(p.area, Area::Parameter(_) | Area::Based(_));
-            if let Some(n) = p.item.filter(|_| whole && place.size > 0).and_then(|i| self.number_of_parameter(i)) {
+            // An item which the parameter redefines, and which is where it is, stands for it.
+            let number = |i: ItemId| match p.area {
+                Area::Based(n) => self.based[n].parameter.filter(|_| self.based[n].has(i)),
+                _ => self.number_of_parameter(i),
+            };
+            if let Some(n) = p.item.filter(|_| whole && place.size > 0).and_then(number) {
                 self.parameter_copies.push((place.address, n));
             }
         }

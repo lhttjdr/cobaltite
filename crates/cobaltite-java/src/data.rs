@@ -588,9 +588,10 @@ impl<'a> Translator<'a> {
         // A record where a pointer says is there when only its address is used.
         for b in &self.ir.based {
             let is_used = places.iter().any(|q| q.item.is_none() && q.area == b.pointer.area && q.address == b.pointer.address);
-            if is_used && !self.is_section_parameter(b.record) && p.has(b.record) {
-                bases.entry(b.record).or_insert(None);
-                used.insert(b.record);
+            let first = b.records[0];
+            if is_used && !self.is_section_parameter(first) && p.has(first) && !b.records.iter().any(|r| used.contains(r)) {
+                bases.entry(first).or_insert(None);
+                used.insert(first);
             }
         }
         for (item, address) in self.find_keys(&used) {
@@ -898,10 +899,11 @@ impl<'a> Translator<'a> {
             let is_shared = self.is_shared_by_invocations(item);
             let is_declared = !self.fields.hidden.contains(&item) && !self.fields.locals.contains(&Definition::Item(item)) && !self.inherited.contains(&item);
             if is_declared {
-                // Who calls the program sets its parameters.
+                // Who calls the program sets its parameters, also in an area which is declared with another record of it (CALLS-947, CALLS-1043).
+                let is_given = self.is_given(item) || self.fields.areas.with(item).is_some_and(|a| a.members.iter().any(|&m| self.is_given(m)));
                 let access = match () {
                     _ if is_shared => "private static ",
-                    _ if self.is_given(item) || self.has_inherited_data() => "",
+                    _ if is_given || self.has_inherited_data() => "",
                     _ => "private ",
                 };
                 self.declare(item, "    ", access, &mut fields, &mut classes);

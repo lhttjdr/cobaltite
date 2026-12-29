@@ -707,3 +707,21 @@ fn unbounded_groups_which_commands_fill_hrlhlhpdf40f() {
         assert!(lowered(MF, &[], &source).is_ok(), "{:?}\n{source}", lowered(MF, &[], &source).err());
     }
 }
+
+/// The address of the COMMAREA, or of a record which redefines it, is NULL where the program gets none (CICS TS 5.3 Application Programming Guide
+/// SC34-7401-00, pp. 34, 89; Enterprise COBOL 6.4 Language Reference, pp. 225, 443; HRLHLHPDF40K). CALLS-1173; with a COMMAREA it is the program
+/// cics-call-address-ibm.cbl of cobaltite-cli.
+#[test]
+fn address_of_a_commarea_which_is_not_there_apg_pages_34_89() {
+    let linkage = "01 DFHCOMMAREA PIC X(4).\n01 A REDEFINES DFHCOMMAREA PIC X(4).";
+    let procedure = |item: &str| format!("SET Q TO ADDRESS OF {item}.\nIF Q = NULL DISPLAY 'null' ELSE DISPLAY 'there' END-IF.\nCICS{{RETURN}}.");
+    for dialect in [IBM, MF] {
+        for using in ["", " USING DFHCOMMAREA"] {
+            for item in ["DFHCOMMAREA", "A"] {
+                let source = program("", "01 Q POINTER.", linkage, using, &procedure(item));
+                shows(dialect, &[], "[cics]\ntransaction = 'CU01'", &source, "null\n");
+                shows(dialect, &[], TASK, &source, "there\n");
+            }
+        }
+    }
+}

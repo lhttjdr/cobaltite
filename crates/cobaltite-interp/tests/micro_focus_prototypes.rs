@@ -69,8 +69,11 @@ fn accepted(sources: &[&str], code: &str) -> String {
     let programs = lowered(sources, &[&format!("{code}=unguaranteed")]).unwrap();
     let mut noticed: Vec<String> = cobaltite_rules::unspecified::take_reached().into_iter().map(|(n, _)| n.code).collect();
     noticed.extend(programs.iter().flat_map(|p| &p.unspecified_notices).map(|n| n.code.clone()));
+    let out = shown(Ok(programs));
+    // What is decided at a CALL, while the program runs.
+    noticed.extend(cobaltite_interp::reached().reached.into_iter().map(|r| r.notice.code));
     assert!(!noticed.is_empty() && noticed.iter().all(|c| c == code), "{noticed:?}");
-    shown(Ok(programs))
+    out
 }
 
 /// Not supported, whatever the policy says.
@@ -1178,7 +1181,8 @@ fn examples_of_the_guide_on_calls_hrlhlhdpf602_hrlhlhpdf101_sjz1742952238557_hrl
     assert_eq!(all, blocks(include_str!("../../../docs/ja/using/calls.md")));
     // The sources in fixed format, without the columns before the text.
     let sources: Vec<String> = all.iter().filter_map(|b| b.strip_prefix("cobol\n")).map(|b| b.lines().map(|l| format!("{}\n", l.get(7..).unwrap_or_default())).collect()).collect();
-    let [another_class, second, differs, first, nested, with_as, twice] = &sources[..] else { panic!("{} sources", sources.len()) };
+    // The last one is in `address_beside_parameters.rs` of cobaltite-cli.
+    let [another_class, second, differs, first, nested, with_as, twice, _] = &sources[..] else { panic!("{} sources", sources.len()) };
     // A program with a name after AS (HRLHLHPDFX02).
     assert_eq!(shown(lowered(&[with_as], &[])), "CALLED\n");
     // A parameter with two arguments: the message comes before anything runs; accepted, the last argument counts; the remedy.

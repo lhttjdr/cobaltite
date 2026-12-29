@@ -4,13 +4,12 @@
 //! [`Based::pointer`] for it says. That is also what ADDRESS OF has as a special register. If
 //! the record is a parameter, a call sets it.
 
-use std::collections::HashSet;
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_runtime::{Kind, Pointer};
 use cobaltite_semantics as sem;
-use sem::{Definition, ItemId, ProgramId, Section, Target, Usage};
+use sem::{Definition, ItemId, Section, Target, Usage};
 
 use crate::length::Length;
 use crate::lower::Lowerer;
@@ -24,9 +23,11 @@ type Part = crate::syntax::Part;
 /// A record which is where a pointer says.
 #[derive(Clone, Debug)]
 pub struct Based {
+    /// That of the parameter, if one is among the records.
     pub name: String,
-    /// The record, in the items of the semantic model's program.
-    pub record: ItemId,
+    /// All records which are at the pointer, in the items of the semantic model's program: the first is the one which the
+    /// others redefine. See [`Based::has`] and [`Program::based_with`].
+    pub records: Vec<ItemId>,
     /// In the program's own data.
     pub pointer: Place,
     /// Which of the parameters it is. A call makes the pointer have its address.
@@ -57,22 +58,14 @@ pub enum Address {
     Program(Operand),
 }
 
-/// The records of which a statement of any program has the address, or sets it.
-pub(crate) fn addressed(model: &sem::Model) -> HashSet<(ProgramId, ItemId)> {
-    let mut out = HashSet::new();
-    for p in &model.programs {
-        let mut names = Vec::new();
-        with_address(&p.node, &mut names);
-        let names: HashSet<*const Tree> = names.iter().map(Rc::as_ptr).collect();
-        for r in p.references.iter().filter(|r| names.contains(&Rc::as_ptr(&r.node))) {
-            if let sem::Outcome::Resolved(Target { program, definition: Definition::Item(i) }) = r.outcome {
-                out.insert((program, model.programs[program].record_of(i)));
-            }
-        }
+impl Based {
+    /// Whether the record is at this pointer: a parameter, and all which it redefines or which redefine it.
+    pub fn has(&self, record: ItemId) -> bool {
+        self.records.contains(&record)
     }
-    out
 }
 
+/// The names of which a statement has the address, or sets it.
 pub(crate) fn with_address(node: &Rc<Tree>, out: &mut Vec<Rc<Tree>>) {
     match node.name().unwrap_or_default() {
         "addressOf" | "dataAddressIdentifier" => out.extend(below(node, "dataName")),
@@ -152,7 +145,7 @@ impl Lowerer<'_> {
         let unlinked = parameter.is_none() && item.section == Section::Linkage && !self.is_based(id) && self.program.settings.keeps_links == Some(false);
         let kept = parameter.is_some() && self.program.settings.keeps_all_links;
         let kept_at_entry = parameter.is_some() && self.keeps_links_at_entries();
-        self.based.push(Based { name, record: id, pointer, parameter, unlinked, kept, kept_at_entry });
+        self.based.push(Based { name, records: vec![id], pointer, parameter, unlinked, kept, kept_at_entry });
         Ok(Area::Based(self.based.len() - 1))
     }
 
@@ -193,14 +186,29 @@ impl Lowerer<'_> {
         if item.redefines.is_some() {
             return error(node, format!("not supported: setting the address of {}, as it has REDEFINES", place.name));
         }
+        // The register has the name which the statement has: with a parameter which redefines the record that is not its own.
+        let named = |pointer: Place| Place { name: format!("ADDRESS OF {}", item.name.as_deref().unwrap_or("FILLER")), ..pointer };
         match place.area {
-            Area::Based(n) => Ok((self.based[n].pointer.clone(), place)),
+            Area::Based(n) => Ok((named(self.based[n].pointer.clone()), place)),
             Area::OuterBased(..) if self.rules.has_gnucobol_pointers() => {
                 error(node, format!("not supported: setting the address of {}, which is in another program, as cobc cannot compile it", place.name))
             }
-            Area::OuterBased(up, n) => Ok((self.seen(owner.based[n].pointer.clone(), up), place)),
+            Area::OuterBased(up, n) => Ok((named(self.seen(owner.based[n].pointer.clone(), up)), place)),
             _ => wrong(),
         }
+    }
+
+    /// The special registers which a statement sets that gives the record of `node` an address: that of the record first, and with
+    /// it its place. More than one where UCA078 is accepted, see `one_storage.rs`.
+    fn registers_of(&self, node: &Rc<Tree>) -> Result<(Vec<Place>, Place)> {
+        let (pointer, place) = self.register_of(node)?;
+        let others = self.moved_with(&place);
+        Ok((std::iter::once(pointer).chain(others).collect(), place))
+    }
+
+    /// `ADDRESS OF X`, which gets what a CALL gives back: the registers besides that of X which get it too.
+    pub(crate) fn others_returned(&self, address: &Rc<Tree>) -> Result<Vec<Place>> {
+        Ok(self.registers_of(&only(address)?)?.0.split_off(1))
     }
 
     /// `ADDRESS OF X`
@@ -258,6 +266,10 @@ impl Lowerer<'_> {
     pub fn set_pointers(&mut self, targets: Vec<Rc<Tree>>, value: &Rc<Tree>, s: &Rc<Tree>) -> Result<Vec<Rc<Tree>>> {
         let (mut to, mut others) = (Vec::new(), Vec::new());
         for t in targets {
+            if t.is_node_named("addressOf") {
+                to.extend(self.registers_of(&only(&t)?)?.0);
+                continue;
+            }
             match self.pointer_target(&t)? {
                 Some(p) => to.push(p),
                 None => others.push(t),
@@ -351,7 +363,7 @@ impl Lowerer<'_> {
                 Part::Node(n) => match last.as_str() {
                     "ALLOCATE" if n.is_node_named("arithmeticExpression") => size = Some(self.bytes_to_allocate(&n)?),
                     "ALLOCATE" => {
-                        let (pointer, place) = self.register_of(&n)?;
+                        let (pointers, place) = self.registers_of(&n)?;
                         let id = place.item.expect("it is a record");
                         if is_gnucobol && !self.owner(&place).is_based(id) {
                             return error(&n, format!("{} has to be BASED for ALLOCATE", place.name));
@@ -360,7 +372,7 @@ impl Lowerer<'_> {
                             let text = format!("{} cannot be in ALLOCATE, as it has OCCURS UNBOUNDED: ALLOCATE ... CHARACTERS and SET ADDRESS OF give it storage (GUID-EE81BF4C; Enterprise COBOL 6.5 Language Reference, p. 321)", place.name);
                             return error(&n, text);
                         }
-                        to.push(pointer);
+                        to.extend(pointers);
                         size = Some(Expression::Number(cobaltite_runtime::Decimal::new(self.owner(&place).layout(id, &n)?.total() as i128, 0)));
                         record = Some((place, id));
                     }

@@ -215,10 +215,10 @@ fn accepted_with(point: &str, main: &str, environment: &str, sections: &str, usi
     rules.unspecified.take(&format!("{point}=unguaranteed")).unwrap();
     let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options { rules: rules.into(), ..Options::of(Dialect::MicroFocus) });
     let programs = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).unwrap_or_else(|e| panic!("{:?}\n{source}", e.iter().map(|e| &e.text).collect::<Vec<_>>()));
-    cobaltite_rules::unspecified::take_reached();
     let mut out = Vec::new();
     run(&programs, &mut out, &mut Vec::new()).unwrap_or_else(|_| panic!("{source}"));
-    let codes = cobaltite_rules::unspecified::take_reached().into_iter().map(|(n, _)| n.code).collect();
+    // The point is decided at the CALL, while the program runs.
+    let codes = cobaltite_interp::reached().reached.into_iter().map(|r| r.notice.code).collect();
     (String::from_utf8(out).unwrap(), codes)
 }
 
@@ -252,8 +252,8 @@ fn records_of_one_area_have_the_last_argument_where_it_is_accepted_hrlhlhdpf602_
     assert_eq!((out.as_str(), codes), ("abcabc\n", Vec::new()));
 }
 
-/// What stays refused of names after USING, before anything runs: twice in a method (HRLHLHDPF602), also of IBM, and in a function of
-/// IBM (Enterprise COBOL 6.4 Language Reference, p. 261), and by the rules of Fujitsu and RM/COBOL, more than 62 (HRLHLHDPF602, HRLHLHPDF902); and ENTRY with an item of a lower level, one after RETURNING of the header,
+/// What stays refused of names after USING, before anything runs: twice in a method (HRLHLHDPF602), also of
+/// IBM (Enterprise COBOL 6.4 Language Reference, p. 261), and by the rules of RM/COBOL, more than 62 (HRLHLHDPF602, HRLHLHPDF902); and ENTRY with an item of a lower level, one after RETURNING of the header,
 /// one outside the program's storage for parameters, or in a program for CICS (HRLHLHPDF902).
 #[test]
 fn names_after_using_which_are_refused_hrlhlhdpf602_hrlhlhpdf902() {
@@ -261,19 +261,25 @@ fn names_after_using_which_are_refused_hrlhlhdpf602_hrlhlhpdf902() {
         format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nLINKAGE SECTION.\n{linkage}\nPROCEDURE DIVISION{using}.\n    DISPLAY \"NOT HERE\"\n    GOBACK.\n{procedure}\nEND PROGRAM S.\n")
     };
     let method = "IDENTIFICATION DIVISION.\nCLASS-ID. C.\nOBJECT.\nMETHOD-ID. \"m\".\nLINKAGE SECTION.\n01 A PIC X.\nPROCEDURE DIVISION USING A A.\n    EXIT METHOD.\nEND METHOD \"m\".\nEND OBJECT.\nEND CLASS C.\n";
-    refused(method, "not supported: A more than once after USING of a method or a function, which is only executed for programs");
+    refused(method, "not supported: A more than once after USING of a method, which is only executed for programs");
     let of_class = "IDENTIFICATION DIVISION.\nCLASS-ID. C INHERITS Base.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nREPOSITORY. CLASS Base IS \"java.lang.Object\".\nIDENTIFICATION DIVISION.\nOBJECT.\nPROCEDURE DIVISION.\n\
         IDENTIFICATION DIVISION.\nMETHOD-ID. \"m\".\nDATA DIVISION.\nLINKAGE SECTION.\n01 A PIC S9(9) BINARY.\nPROCEDURE DIVISION USING BY VALUE A A.\n    EXIT METHOD.\nEND METHOD \"m\".\nEND OBJECT.\nEND CLASS C.\n";
+    let errors = lowered_in(of_class, Dialect::Ibm).map(|p| p[0].to_string()).unwrap_err();
+    assert!(errors.iter().any(|e| e == "not supported: A more than once after USING of a method, which is only executed for programs"), "{errors:?}");
+    // A function is not executed at all, whatever is after its USING. CALLS-929.
     let function = "IDENTIFICATION DIVISION.\nFUNCTION-ID. F.\nDATA DIVISION.\nLINKAGE SECTION.\n01 A PIC S9(9) BINARY.\n01 R PIC S9(9) BINARY.\nPROCEDURE DIVISION USING A A RETURNING R.\n    MOVE A TO R\n    GOBACK.\nEND FUNCTION F.\n";
-    for source in [of_class, function] {
-        let errors = lowered_in(source, Dialect::Ibm).map(|p| p[0].to_string()).unwrap_err();
-        assert!(errors.iter().any(|e| e == "not supported: A more than once after USING of a method or a function, which is only executed for programs"), "{errors:?}");
+    for source in [function.to_string(), function.replace("USING A A", "USING A")] {
+        let errors = lowered_in(&source, Dialect::Ibm).map(|p| p[0].to_string()).unwrap_err();
+        assert_eq!(errors, ["not supported: F is not a program"]);
     }
-    for dialect in [Dialect::Fujitsu, Dialect::Rm] {
-        let errors = lowered_in(&program("01 A PIC X.", " USING A A", ""), dialect).map(|p| p[0].to_string()).unwrap_err();
-        assert!(errors.iter().any(|e| e.starts_with("not supported: A more than once after USING by the rules of ")), "{errors:?}");
-        let errors = lowered_in(&program("01 A PIC X.\n01 B REDEFINES A PIC 9.", " USING A B", ""), dialect).map(|p| p[0].to_string()).unwrap_err();
-        assert!(errors.iter().any(|e| e.contains("B beside A, which has the same storage, after USING by the rules of ")), "{errors:?}");
+    let twice = program("01 A PIC X.", " USING A A", "");
+    let beside = program("01 A PIC X.\n01 B REDEFINES A PIC 9.", " USING A B", "");
+    for (source, expected) in [(&twice, "not supported: A more than once after USING by the rules of RM"), (&beside, "not supported: B beside A, which has the same storage, after USING by the rules of RM")] {
+        let errors = lowered_in(source, Dialect::Rm).map(|p| p[0].to_string()).unwrap_err();
+        assert!(errors.iter().any(|e| e.starts_with(expected)), "{errors:?}");
+        // No program of Fujitsu is executed.
+        let errors = lowered_in(source, Dialect::Fujitsu).map(|p| p[0].to_string()).unwrap_err();
+        assert!(errors.len() == 1 && errors[0].starts_with("it is not known how FUJITSU executes programs: "), "{errors:?}");
     }
     let items = |n: usize| (1..=n).map(|i| format!("01 A{i} PIC X.\n")).collect::<String>();
     let names = |n: usize| (1..=n).map(|i| format!(" A{i}")).collect::<String>();

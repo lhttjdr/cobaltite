@@ -121,10 +121,10 @@ fn run_refuses_floating_items_of_micro_focus_by_default_uar001_hrlhlpdf603s005()
 }
 
 /// The warnings of the points which the policy accepted, as `run` gives them: the lines of its standard error which tell
-/// of a point of the registry.
+/// of a point of the registry. One which is decided while the program runs has no place before it.
 fn warnings(out: &Output) -> Vec<String> {
     let text = String::from_utf8_lossy(&out.stderr).into_owned();
-    let point = |l: &&str| l.split_once(": warning: ").is_some_and(|(_, w)| w.get(..6).is_some_and(cobaltite_rules::unspecified::is_code));
+    let point = |l: &&str| l.strip_prefix("warning: ").or_else(|| l.split_once(": warning: ").map(|(_, w)| w)).is_some_and(|w| w.get(..6).is_some_and(cobaltite_rules::unspecified::is_code));
     text.lines().filter(point).map(str::to_string).collect()
 }
 

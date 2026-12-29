@@ -179,10 +179,11 @@ Micro Focus では、含まれるプログラムごとに自分の `RETURN-CODE`
 - IBM：最後に渡した値が有効で、名前ごとに自分の引数を持ちます（Enterprise COBOL 6.4 Language Reference、p. 261）。
 - GnuCOBOL：cobc 3.2 と同じく、どちらも拒否します。ほかの方言：拒否します。
 - Micro Focus：`USING` の後の名前は 62 個までです（HRLHLHDPF602、HRLHLHPDF902）。
+- IBM と Micro Focus：ただ一つのパラメーターが再定義する項目への `SET ADDRESS OF` は、両方を移します（Enterprise COBOL 6.4 Language Reference、pp. 225、264、HRLHLHPDF40K、HRLHLHPDFC03）。複数のパラメーターが一つの記憶域を共有するとき、または `STICKY-LINKAGE` を使うときのアドレスは、点 [`UCA078`](../../using/calls.md#address-beside-redefined-parameters) です。
 
 `CALL PROGRAM` はどの方言でも拒否します（[理由](../../using/calls.md#the-word-program-after-call)）。
 
-テスト：`apps/cobaltite-cli/tests/call_cases.txt` の calls-900 から calls-954、calls-1020 から calls-1023、calls-1040 から calls-1055、calls-1059 から calls-1061。
+テスト：`apps/cobaltite-cli/tests/call_cases.txt` の calls-900 から calls-954、calls-1020 から calls-1023、calls-1040 から calls-1055、calls-1059 から calls-1061、calls-1114 から calls-1179、calls-1250 から calls-1275、および同じフォルダーの `address_cases.txt`。
 
 <a id="the-omitted-argument-condition"></a>
 ### 省略引数条件
