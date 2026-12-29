@@ -437,3 +437,6 @@ Every line comes from a review return. Go through the common part and the part o
 - A program which runs with a warning: is the warning compared in compiled and Java too?
 - A row for a second dialect: does its page say it, or only the page of the first?
 - 2026-12-30 T1161, claim: a page was cited for an order it does not give, taken from a reviewer's advice without opening it. Open every page before it is cited, whoever names it. After a change of a row, words too, run `design_cases` (it was red in the join: a page inside brackets without its edition).
+- 2026-12-30 T1169, when: a new message that is certain of its cause is tried with a COPY or REPLACE that was not read in the same unit: then that alone is told.
+- 2026-12-30 T1169, question: text between two programs: try it with the program in front having a name and having none, with and without END PROGRAM.
+- 2026-12-30 T1170, valid: a phrase with several words in its diagram (BLANK LINE, NO BLANK LINE, BLANK SCREEN, NO BLANK SCREEN): a table over all words before the rule is written.

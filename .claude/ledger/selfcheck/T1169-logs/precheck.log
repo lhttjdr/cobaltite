@@ -1,0 +1,35 @@
+pool-run: took i-0381f257f85a7946d (2 other runs there)
+pool-run: t1169-class-control starts from the build of none
+commit   ok        1 s
+text     ok        5 s
+check    ok       27 s
+clippy   ok       21 s
+rules    ok       14 s
+results  ok      178 s
+tests    ok      201 s
+
+precheck of 832f63a26 against 7690be59b: ok (448 s)
+  commit ok, text ok, check ok, clippy ok, rules ok, results ok, tests ok
+  cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 45 passed, 0 failed, 0 ignored (7 binaries)
+  run results: 46319 programs, 45733 of them in the list, 6 changed, 1 vary by the list, in 159 s
+  run results: left out, EXEC SQL, CICS or DL/I, which needs a description of the input: 32 GC, 3 HITACHI, 1 HITACHI64, 3621 IBM, 999 MF, 2 MF:LEVEL-18, 1 MF:VC-12.0, 3 MF:VC-2.1, 2 MF:VC-2.3-U1, 5 MF:VC-2.3-U2
+  run results: left out, a dialect which is not known: 1 IBM:6.5, 6 MF:, 1 MF:2.4, 3 MF:COBOL-3.2 on Windows, 8 MF:LEVEL-, 3 MF:NE-3.1 on Windows, 28 MF:VC-2., 2 MF:VC-2.1, MF:VC-2.2, 1 MF:VC-2.3 --rules MF, 1 MF:VC-2.3-U2-HF07, 2 MF:VC-2.3-U2-HF07 is a patch which is not listed: it is taken as MF:VC-2.3-U2, the release before it., 1 MF:VC-4.0 --rules MF, 1 MF:VC-5.0 --rules MF
+  run results: left out, a dialect without rules: 160 ISO, 252 ISO:1985, 110 ISO:2002, 62 ISO:2014, 4 ISO:2023
+  run results: left out, a version whose storage rules are not known: 5 FUJITSU:11, 18 FUJITSU:11.1, 8 FUJITSU:12, 5 IBM:4.2, 1 IBM:5.1, 2 IBM:5.2, 5 IBM:6.1, 6 IBM:6.2, 3 IBM:6.3, 666 MF:COBOL-3.2, 14 MF:LEVEL-1, 644 MF:LEVEL-10, 111 MF:LEVEL-11, 197 MF:LEVEL-12, 48 MF:LEVEL-13, 31 MF:LEVEL-14, 65 MF:LEVEL-15, 166 MF:LEVEL-19, 8 MF:LEVEL-2, 68 MF:LEVEL-20, 57 MF:LEVEL-21, 47 MF:LEVEL-22, 17 MF:LEVEL-23, 7 MF:LEVEL-3, 2 MF:LEVEL-4, 2 MF:LEVEL-5, 3 MF:LEVEL-6, 42 MF:LEVEL-7, 13 MF:LEVEL-8, 598 MF:LEVEL-9, 50 MF:NE-3.0, 93 MF:NE-3.1, 37 MF:NE-4.0, 42 MF:NE-5.0, 67 MF:NE-5.1, 174 MF:OC-4.1, 167 MF:SX-2.0, 195 MF:SX-2.2, 29 MF:SX-4.0-SP1, 189 MF:SX-4.0-SP2, 133 MF:SX-5.0, 110 MF:VC-10.0, 259 MF:VC-3.0, 170 MF:VC-4.0, 177 MF:VC-5.0, 75 MF:VC-6.0, 8 MF:VC-7.0, 15 MF:VC-8.0, 141 MF:VC-9.0
+  run results: 1 programs of the list are in no test any more
+  run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/copy_left.rs::programs_with_a_copy_left (1766bea15)
+  run gives another result, as told: 1 programs of crates/cobaltite-parser/tests/dialects.rs::micro_focus_syntax_by_product (ba0627211)
+  run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/graph/cases/mf/src/dfl542.cbl (ba0627211)
+  run gives another result, as told: 1 programs of crates/cobaltite-cobol/tests/data/missing.cbl (ba0627211)
+  run gives another result, as told: 1 programs of crates/cobaltite-cobol/tests/data/noeol.cbl (ba0627211)
+  run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/structure_cases.txt::STR-035 (ba0627211)
+  cargo test -p cobaltite-backend --lib: 4 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-cli --lib --test gui_texts --test guide_source_units --test source_units --test three_ways: 65 passed, 0 failed, 1 ignored (5 binaries)
+  cargo test -p cobaltite-ir --lib: 17 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-lsp --test server: 28 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-rules --lib: 172 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-semantics --lib: 44 passed, 0 failed, 0 ignored (1 binaries)
+look at again:
+  apps/cobaltite-cli/tests/source_units.rs:252: looks for a path with /: if it is in a message, Windows has \ there, so take replace('\\', "/") of it
+  apps/cobaltite-lsp/tests/server.rs:1109: looks for a path with /: if it is in a message, Windows has \ there, so take replace('\\', "/") of it
+pool-run: sccache: Compile requests 1227 Cache hits 647 Cache misses 14 Non-cacheable calls 548 
