@@ -394,7 +394,9 @@ pub fn condition_files(program: &Program, condition: &Condition) -> Vec<(FileId,
         }
         Condition::Addresses(a, _, b) => [a, b].into_iter().filter_map(|a| match a {
             Address::Of(p) | Address::In(p) => Some(p),
-            _ => None,
+            // The name is read from the item.
+            Address::Program(crate::Operand::Item(p)) | Address::Outermost(crate::Operand::Item(p)) => Some(p),
+            Address::Program(_) | Address::Outermost(_) | Address::Null => None,
         }).collect(),
         Condition::Same(a, b) => std::iter::once(a).chain(b).collect(),
         Condition::InstanceOf { object, .. } => object.iter().collect(),
@@ -616,7 +618,8 @@ fn refuse_condition_addresses(files: &[Option<File>], c: &Condition, position: &
             for address in [a, b] {
                 let p = match address {
                     Address::Of(p) | Address::In(p) => p,
-                    _ => continue,
+                    // The pointer gets no address in the record.
+                    Address::Program(_) | Address::Outermost(_) | Address::Null => continue,
                 };
                 let Some((_, f)) = file_reached(files, p) else { continue };
                 let what = match address {

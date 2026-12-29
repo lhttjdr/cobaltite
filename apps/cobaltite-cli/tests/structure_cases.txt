@@ -3008,8 +3008,7 @@ END PROGRAM M.
 E
 D
 === STR-165 ADDRESS OF PROGRAM: a literal, and items qualified, subscripted, reference-modified (HRLHLHCLANU045F006 (ED 2.1 en); HRLHLHCLANU045F012 (ED 2.1 en))
---- status 0 run no compiled no java no check no graph yes
---- not yet not supported: ADDRESS OF PROGRAM "S"
+--- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -3038,8 +3037,7 @@ S
 S
 S
 === STR-166 ADDRESS OF PROGRAM of a program which is not there is NULL (HRLHLHCLANU045F012 (ED 2.1 en))
---- status 0 run no compiled no java no check no graph yes
---- not yet not supported: ADDRESS OF PROGRAM "NOWHERE"
+--- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.

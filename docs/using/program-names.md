@@ -207,6 +207,47 @@ An earlier Cobaltite stopped at the `SET`, with `there is no program "NOPE"`, an
 
 - **Remedy:** give the program which has the name to the command, or correct the name.
 
+<a id="address-of-program"></a>
+## ADDRESS OF PROGRAM
+
+**For Micro Focus `ADDRESS OF PROGRAM` gives the address of the separate program with that name, or `NULL` if there is none** (HRLHLHCLANU045F012), from level 12 on (Net Express 4.0, Server Express 4.0). It is a value for `SET` and for conditions with `=` and `NOT =`. `ADDRESS.cbl`:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 P PROCEDURE-POINTER.
+       01 N PIC X(8) VALUE "RATE".
+       PROCEDURE DIVISION.
+           SET P TO ADDRESS OF PROGRAM N
+           IF P = NULL
+               DISPLAY "no RATE"
+           ELSE
+               CALL P
+           END-IF
+           STOP RUN.
+       END PROGRAM MAIN.
+```
+
+```sh
+cobaltite run --dialect MF ADDRESS.cbl
+```
+
+```
+no RATE
+```
+
+```
+warning: ADDRESS OF PROGRAM N: no separate program "RATE" was given, so its value is NULL (HRLHLHCLANU045F012) (reached 1 times)
+```
+
+- **The warning** tells that `NULL` came from a program which was not given to the command. For a name in a literal it comes before the first statement, for one in an item after the run. Its ID is `run.program.not-given`.
+- **What is found:** only programs which are not in others. The name of a contained program or of an `ENTRY` gives `NULL`; `SET … TO ENTRY` finds an `ENTRY`.
+- **After `CANCEL`** of the program a `CALL` of the pointer stops the run (HRLHLHPDF804). Set the pointer again.
+- **A routine** of the library or of the run-time system, such as `MQCONN`, stops the run there: Cobaltite executes it only for a `CALL` of its name.
+- **Not yet, and refused before the run:** as an argument of `CALL` or `INVOKE`, after `GIVING`, in `EVALUATE P WHEN`, and with a program prototype. In Java also a name in an item within a condition; put the address into a pointer with `SET` first.
+
 <a id="small-letters-with-case"></a>
 ## Small letters with CASE
 

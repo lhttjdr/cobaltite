@@ -155,6 +155,7 @@
 - 如果数据项不是连接节的记录，`CALL ... USING ADDRESS OF` 传递的是其地址的副本，与 `BY CONTENT` 相同（HRLHLHPDF804）：被调用的程序可以访问该数据项，但不能改变它的地址。`run` 和编译后的程序支持。
 - `BY VALUE` 之后的 `OMITTED` 相当于 `BY VALUE` 传递 0，大小与系统区相同，其后的参数仍为 `BY VALUE`；`BY REFERENCE` 的参数得到空地址（HRLHLHPDF804）。`run` 和编译后的程序支持；Java 拒绝 `OMITTED`。
 - `SET ... TO ENTRY` 除了程序名，也接受 `ENTRY` 语句的名称。如果没有这个名称，`SET` 不会停止：指针得到系统错误过程的地址，它不是 `NULL`，对它执行 `CALL` 会停止运行，带 `ON EXCEPTION` 时也一样（HRLHLHPDFC03）。`run`、编译后的程序和 Java 都支持。
+- `ADDRESS OF PROGRAM` 给出独立程序的地址，没有给出该程序时为 `NULL` 并带有警告（HRLHLHCLANU045F012），可以用在 `SET` 和条件中，从级别 12 开始。`run`、编译后的程序和 Java 都支持；◐ 尚不支持作为实参、在 `GIVING` 之后、在 `EVALUATE P WHEN` 中和使用原型，在 Java 中条件里的名字还不能在数据项中（[指南](../../using/program-names.md#address-of-program)）。
 
 IBM Enterprise COBOL for z/OS 语言参考（4.2、5.2 及 6.1 至 6.4）的语法图以同样的方式转写，由测试 `diagrams_of_ibm` 检查。已转写：300 个中的 298 个（99.3%），全部九个部分及附录；剩下的 2 个属于 `no-rule`。`NUMVAL` 和 `NUMVAL-F` 的实参、assignment-name 以及文件环境变量的内容对照运行时检查。方法以及语法从中得到的内容见 [compatibility-notes.md](../compatibility-notes/diagrams.md#ibm-diagrams)。
 
@@ -785,7 +786,7 @@ Micro Focus 中没有语句的 `ELSE` 或 `WHEN OTHER` 当作 `CONTINUE`，位�
 - 内部函数前不写 `FUNCTION`，条件是 `REPOSITORY` 段以 `INTRINSIC` 列出该函数，或写有 `FUNCTION ALL INTRINSIC`（HRLHLHPDF206），从 Net Express 3.1 和 Server Express 2.0 起。程序自己的名称与所设版本的函数同名时会被拒绝。
 - `CURSOR IS` 和 `CRT STATUS IS` 中的限定名（HRLHLHPDF205）。
 
-用户函数见[单独的一页](../../using/functions.md)。尚不支持：`ADDRESS OF PROGRAM`、带 `CHAINING` 的 `CHAIN`、使用 text-name 的 `EXEC`。
+用户函数见[单独的一页](../../using/functions.md)。尚不支持：带 `CHAINING` 的 `CHAIN`、使用 text-name 的 `EXEC`。
 
 ### Micro Focus 中 77 级的 TYPEDEF
 

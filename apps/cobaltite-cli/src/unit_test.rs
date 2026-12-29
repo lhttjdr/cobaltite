@@ -284,6 +284,8 @@ struct Ran {
     /// level accepted, as in the document of run; null when it ran as a process of its own, whose
     /// warnings are in `errors`.
     unspecified: serde_json::Value,
+    /// The warnings which only the run could give, for the document.
+    told: Vec<serde_json::Value>,
 }
 
 /// What came of the calls of a test case, as [`cobaltite_interp::Called`] has it, however it ran.
@@ -324,9 +326,11 @@ fn run_one(all: &Lowered, case: TestCase, runner: &Runner, counting: &mut Option
         Some(paths) => cobaltite_cli::unspecified::reached(&reached, |(program, position)| all.json_position(paths, *program, position)),
         None => {
             cobaltite_cli::unspecified::lines(&reached).iter().for_each(|l| eprintln!("{l}"));
+            reached.told.iter().for_each(|t| eprintln!("{}", crate::run::told_line(t)));
             serde_json::Value::Null
         }
     };
+    let told = runner.json.iter().flat_map(|paths| reached.told.iter().map(|t| json::diagnostic("warning", "uncertain", t.id, &t.text, all.json_position(paths, t.position.0, &t.position.1)))).collect();
     // Also when the test case failed or errored, as `run --coverage` writes whatever the end.
     if let Some(agent) = counting {
         let counted = crate::coverage::counted(&all.programs, &all.sources, &all.texts, &all.ids, &counts, Some(&session_of(agent, &case)));
@@ -344,7 +348,7 @@ fn run_one(all: &Lowered, case: TestCase, runner: &Runner, counting: &mut Option
     };
     let calls = Calls { came: called.came, failure, asserted: called.asserted, failure_at };
     let mut ran = judge(all, case, calls, millis, started, runner)?;
-    (ran.output, ran.errors, ran.unspecified) = (written, written_errors, unspecified);
+    (ran.output, ran.errors, ran.unspecified, ran.told) = (written, written_errors, unspecified, told);
     Ok(ran)
 }
 
@@ -366,7 +370,7 @@ fn judge(all: &Lowered, case: TestCase, called: Calls, millis: u128, started: co
         // The code of a point of behaviour no manual settles which the run refused, also of Java (docs/using/json.md).
         let id = cobaltite_rules::unspecified::registry().named_in(&text).map(|p| p.code.as_str());
         let error = Some(serde_json::json!({ "text": plain, "id": id, "position": at }));
-        return Ok(Ran { case, outcome: Outcome::Errored(text), millis, started, error, output: Vec::new(), errors: Vec::new(), unspecified: serde_json::Value::Null });
+        return Ok(Ran { case, outcome: Outcome::Errored(text), millis, started, error, output: Vec::new(), errors: Vec::new(), unspecified: serde_json::Value::Null, told: Vec::new() });
     }
     for (i, came) in called.came.iter().enumerate() {
         if let Came::Back(code) = came {
@@ -384,7 +388,7 @@ fn judge(all: &Lowered, case: TestCase, called: Calls, millis: u128, started: co
     let messages: Vec<String> = called.asserted.into_iter().map(|(_, m)| String::from_utf8_lossy(&m).into_owned()).collect();
     let fails = (code != 0 && !runner.ignore_return_code) || !messages.is_empty();
     let outcome = if fails { Outcome::Failed(code, messages) } else { Outcome::Passed(code) };
-    Ok(Ran { case, outcome, millis, started, error: None, output: Vec::new(), errors: Vec::new(), unspecified: serde_json::Value::Null })
+    Ok(Ran { case, outcome, millis, started, error: None, output: Vec::new(), errors: Vec::new(), unspecified: serde_json::Value::Null, told: Vec::new() })
 }
 
 pub fn cmd_test(args: &[String]) -> ExitCode {
@@ -555,6 +559,7 @@ fn session_of(agent: &Agent, case: &TestCase) -> String {
 fn document(o: &crate::Options, sink: Sink, ran: &[Ran], code: u8) -> Result<ExitCode, Stop> {
     let Sink::Json(paths, mut diagnostics) = sink else { unreachable!("document is only for --json") };
     diagnostics.splice(0..0, crate::reading::settings_diagnostics());
+    diagnostics.extend(ran.iter().flat_map(|r| r.told.iter().cloned()));
     let cases: Vec<serde_json::Value> = ran
         .iter()
         .map(|r| {

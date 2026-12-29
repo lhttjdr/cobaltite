@@ -175,6 +175,7 @@ The Japanese books of 2.1 to 11.0 come from the index `manuals.asp` of amc, and 
 - `CALL ... USING ADDRESS OF` an item which is not a record of the linkage section passes a copy of its address, as `BY CONTENT` does (HRLHLHPDF804): the called program reaches the item, but cannot change its address. In `run` and compiled programs.
 - `OMITTED` after `BY VALUE` is 0 `BY VALUE`, of the size of the system area, and what follows it stays `BY VALUE`; a parameter `BY REFERENCE` gets a null address (HRLHLHPDF804). In `run` and compiled programs; Java refuses `OMITTED`.
 - `SET ... TO ENTRY` takes the name of an `ENTRY` statement as well as that of a program. If there is none of that name the `SET` does not stop: the pointer gets the address of a system error procedure, which is not `NULL`, and a `CALL` of it stops the run, also with `ON EXCEPTION` (HRLHLHPDFC03). In `run`, compiled programs and Java.
+- `ADDRESS OF PROGRAM` gives the address of a separate program, or `NULL` with a warning if it was not given (HRLHLHCLANU045F012), in `SET` and in conditions, from level 12 on. In `run`, compiled programs and Java; ◐ not yet as an argument, after `GIVING`, in `EVALUATE P WHEN` and with a prototype, and in Java not with a name in an item within a condition ([guide](../../using/program-names.md#address-of-program)).
 
 The syntax diagrams of the Language References of IBM Enterprise COBOL for z/OS (4.2, 5.2 and 6.1 to 6.4) are transcribed the same way and checked by the test `diagrams_of_ibm`. Transcribed: 298 of 300 (99.3%), all nine parts and the appendixes; the 2 left are `no-rule`. The arguments of `NUMVAL` and `NUMVAL-F`, the assignment-names and the contents of the environment variables of files are checked against the run time. How, and what the grammar took from them: [compatibility-notes.md](../compatibility-notes/diagrams.md#ibm-diagrams).
 
@@ -991,7 +992,7 @@ These forms are taken by `check`, `run`, compiled programs and Java:
 - An intrinsic function without the word `FUNCTION`, where the `REPOSITORY` paragraph has it with `INTRINSIC`, or has `FUNCTION ALL INTRINSIC` (HRLHLHPDF206), from Net Express 3.1 and Server Express 2.0 on. A program which gives one of its own names that of a function of the version set is refused.
 - A qualified name in `CURSOR IS` and `CRT STATUS IS` (HRLHLHPDF205).
 
-Functions of the user have [a page of their own](../../using/functions.md). Not yet: `ADDRESS OF PROGRAM`, `CHAIN` with `CHAINING`, `EXEC` of a text-name.
+Functions of the user have [a page of their own](../../using/functions.md). Not yet: `CHAIN` with `CHAINING`, `EXEC` of a text-name.
 
 ### TYPEDEF at level 77 of Micro Focus
 

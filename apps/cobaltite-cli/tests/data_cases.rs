@@ -1,5 +1,6 @@
 //! Data description entries and the structure of programs of Micro Focus: the rows of `design/cases/data-descriptions.tsv` and
-//! `program-structure.tsv`, each a program in `data_cases.txt` or `structure_cases.txt` with the pages it rests on. `run`, the
+//! `program-structure.tsv`, each a program in `data_cases.txt` or `structure_cases.txt` with the pages it rests on, and ADDRESS OF PROGRAM,
+//! `mf-program-address.tsv` with `program_address_cases.txt`. `run`, the
 //! compiled program and Java have to show the same, `check --for` has to say beforehand whether they refuse it, and `analyze` has
 //! to have its items with their lengths, its programs, sections and paragraphs.
 //!
@@ -25,7 +26,7 @@ mod parallel;
 use not_yet::NotYet;
 
 /// The programs of a table: `tests/<first>.txt`, `design/cases/<second>.tsv`.
-const TABLES: [(&str, &str); 2] = [("data_cases", "data-descriptions"), ("structure_cases", "program-structure")];
+const TABLES: [(&str, &str); 3] = [("data_cases", "data-descriptions"), ("structure_cases", "program-structure"), ("program_address_cases", "mf-program-address")];
 const WAYS: [&str; 5] = ["run", "compiled", "java", "check", "graph"];
 
 struct Case {
@@ -134,7 +135,8 @@ fn mark(case: &Case, did: &Did) -> &'static str {
             let out = String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n");
             let nothing = o.stdout.is_empty() && o.status.code().is_some_and(|c| c != 0);
             match case.status {
-                Some(status) if o.status.code() == Some(status) && out.trim_end_matches('\n') == case.out => "yes",
+                // One which ends after it has shown something, with the words of `told`.
+                Some(status) if o.status.code() == Some(status) && out.trim_end_matches('\n') == case.out && (status == 0 || tells(case, &shown(o))) => "yes",
                 None if nothing && tells(case, &shown(o)) => "yes",
                 // `run` refuses with a status and without output, too.
                 _ if nothing => "no",
@@ -177,6 +179,8 @@ fn check(case: &Case, folder: &Path) -> (&'static str, String) {
         Some(_) if refused.contains(&true) => "no",
         // The program ends where a program it calls does not fit, which only the run finds.
         None if case.marks[3] == "n/a" && !refused.contains(&true) => "n/a",
+        // Java refuses it for another reason, not yet.
+        None if case.marks[2] == "no" && case.marks[3] == "n/a" && refused == [false, false, true] => "n/a",
         None if refused.contains(&false) => "wrong",
         None if !texts.iter().any(|t| tells(case, t)) => "no",
         _ => "yes",
@@ -217,6 +221,11 @@ fn data_cases() {
 #[test]
 fn structure_cases() {
     each_in_every_way("structure_cases");
+}
+
+#[test]
+fn program_address_cases() {
+    each_in_every_way("program_address_cases");
 }
 
 /// A program of sentences alone (HRLHLHPDF601) is refused, with its own message and nothing on the output: it is not taken for one

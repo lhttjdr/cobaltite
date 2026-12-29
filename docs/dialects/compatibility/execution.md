@@ -560,7 +560,7 @@ their bytes is that of `COMP-5` (see above).
 | `DISPLAY` | 10 digits; not of procedure and function pointers | `0x` and 16 hexadecimal digits | not permitted |
 | `BY REFERENCE`, `BY CONTENT`, `BY VALUE` | ✔ also `ADDRESS OF` | ✔ but not `BY VALUE ADDRESS OF`, which cobc 3.2 gets wrong | as IBM |
 | `ALLOCATE`, `FREE` | ✔ `CHARACTERS` or a record of level 01 or 77 in `LINKAGE`, `INITIALIZED`, `LOC 24` and `31`, `RETURNING` | ✔ of `BASED` items, not a length with decimals | as IBM |
-| `SET ... TO ENTRY`, `CALL` by a pointer | ✔ also an entry point of an `ENTRY` statement, not of a nested program | ✔ an unknown name gives `NULL` | as IBM |
+| `SET ... TO ENTRY`, `CALL` by a pointer | ✔ also an entry point of an `ENTRY` statement, not of a nested program; also `ADDRESS OF PROGRAM` for Micro Focus, `NULL` for an unknown name | ✔ an unknown name gives `NULL` | as IBM |
 | Java | ◐ see [Translating to Java](README.md#translating-to-java) | ◐ the same | ◐ the same |
 
 `USAGE EVENT-POINTER`, `MONITOR-POINTER`, `MUTEX-POINTER` and `SEMAPHORE-POINTER` of Micro Focus are refused;

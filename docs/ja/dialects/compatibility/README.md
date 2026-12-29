@@ -155,6 +155,7 @@ Micro Focus では、文法はここにある言語リファレンスに従い�
 - 連絡節のレコードでない項目の `CALL ... USING ADDRESS OF` は、`BY CONTENT` と同じくアドレスの写しを渡します（HRLHLHPDF804）。呼び出されたプログラムは項目を使えますが、そのアドレスは変えられません。`run` とコンパイルしたプログラムで実行できます。
 - `BY VALUE` の後の `OMITTED` は、システム領域の長さの 0 を `BY VALUE` で渡すのと同じで、その後の引数も `BY VALUE` のままです。`BY REFERENCE` のパラメーターは空アドレスを受け取ります（HRLHLHPDF804）。`run` とコンパイルしたプログラムで実行できます。Java は `OMITTED` を拒否します。
 - `SET ... TO ENTRY` には、プログラムの名前のほかに `ENTRY` 文の名前も書けます。その名前のものがなくても `SET` は停止しません。ポインターは `NULL` ではない、システムのエラー手続きのアドレスを受け取り、その `CALL` は `ON EXCEPTION` があっても実行を停止します（HRLHLHPDFC03）。`run`、コンパイルしたプログラム、Java で実行できます。
+- `ADDRESS OF PROGRAM` は独立したプログラムのアドレスを返し、渡されていなければ警告を出して `NULL` を返します（HRLHLHCLANU045F012）。`SET` と条件に書け、レベル 12 から使えます。`run`、コンパイルしたプログラム、Java で実行できます。◐ 引数、`GIVING` の後、`EVALUATE P WHEN`、プロトタイプはまだで、Java では条件の中の名前が項目にある場合もまだです（[ガイド](../../using/program-names.md#address-of-program)）。
 
 IBM Enterprise COBOL for z/OS の言語解説書（4.2、5.2、6.1 から 6.4）の構文図も同じ方法で書き写し、テスト `diagrams_of_ibm` が照合します。書き写したもの：300 のうち 298（99.3%）、九つの部すべてと付録。残る 2 は `no-rule` です。`NUMVAL` と `NUMVAL-F` の引数、assignment-name、ファイルの環境変数の内容は実行時ライブラリーと照合します。方法と、文法がそこから取り入れたものは [compatibility-notes.md](../compatibility-notes/diagrams.md#ibm-diagrams) を参照してください。
 
@@ -785,7 +786,7 @@ Micro Focus の文のない `ELSE` または `WHEN OTHER` は、`END-IF`、`END-
 - `FUNCTION` を付けない組込み関数。`REPOSITORY` 段落に `INTRINSIC` 付きでその関数があるか、`FUNCTION ALL INTRINSIC` がある場合です（HRLHLHPDF206）。Net Express 3.1 と Server Express 2.0 から使えます。プログラムの自分の名前が、設定した版の関数と同じなら拒否します。
 - `CURSOR IS` と `CRT STATUS IS` の修飾した名前（HRLHLHPDF205）。
 
-ユーザー関数には[専用のページ](../../using/functions.md)があります。まだ対応していないもの：`ADDRESS OF PROGRAM`、`CHAINING` を使う `CHAIN`、text-name の `EXEC`。
+ユーザー関数には[専用のページ](../../using/functions.md)があります。まだ対応していないもの：`CHAINING` を使う `CHAIN`、text-name の `EXEC`。
 
 ### Micro Focus のレベル 77 の TYPEDEF
 

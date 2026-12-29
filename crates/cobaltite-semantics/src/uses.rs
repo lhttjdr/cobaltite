@@ -1184,6 +1184,10 @@ fn decided(node: &Rc<Tree>) -> Option<Access> {
     if measures(node) {
         return Some(Length);
     }
+    // [MF] The content of the item is the name of a program (HRLHLHCLANU045F012).
+    if path.iter().any(|n| crate::syntax::is_program_address(n)) {
+        return Some(Read);
+    }
     if within(&["addressOf", "pointedAt"]) {
         return Some(Any);
     }

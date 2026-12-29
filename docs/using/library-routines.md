@@ -88,7 +88,7 @@ repeat = true
 
 ## Find them before a run
 
-- `check` tells each one, a `CALL` or `SET ... TO ENTRY`, as a remark, `lint` as a warning: the rule `CAL003`, `lint.call.library-routine` ([lint](lint.md)).
+- `check` tells each one, a `CALL`, `SET ... TO ENTRY` or `ADDRESS OF PROGRAM`, as a remark, `lint` as a warning: the rule `CAL003`, `lint.call.library-routine` ([lint](lint.md)).
 - `check --for run` gives it the severity of that rule, and the exit code 1 for a warning or an error. `rules = { CAL003 = "info" }` in `[lint]`, or a comment `cobaltite-lint: allow CAL003`, changes that.
 - The graph of `analyze` has a `Routine` with the page of the routine.
 - A name in an item is told only where its values are known. Else the run ends at the `CALL` without a warning before. With `CHARSET"EBCDIC"` the byte `X"91"` in an item is also the letter `j`: a program `j`, or an answer of `[[calls]]` for `j`, is taken first. If there is none, the run ends at the `CALL`, also with `ON EXCEPTION`. A literal or constant `X"91"` is always the number, and `"j"` always the name.

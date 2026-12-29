@@ -700,6 +700,7 @@ impl Resolver<'_> {
             return p.items.iter().position(|x| x.is_type() && x.name.as_deref() == Some(wanted.as_str()));
         }
         let (is_address, name) = match node.name().unwrap_or_default() {
+            "addressOf" if crate::syntax::is_program_address(node) => return None,
             "addressOf" if address => (true, first_below(node, "qualifiedDataName")?.child_named("dataName")?),
             "qualifiedDataName" => (false, node.child_named("dataName")?),
             // SET ... TO name

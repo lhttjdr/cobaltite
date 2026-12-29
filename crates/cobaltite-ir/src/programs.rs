@@ -4,7 +4,7 @@
 use cobaltite_runtime::letters::{Finding, Reading, Wanted};
 use cobaltite_runtime::programs::{names_for_entries, By, Named, Way};
 
-use crate::{Address, Area, End, Operand, Operation, Position, Program, Unit};
+use crate::{Address, Area, Condition, End, Operand, Operation, Position, Program, Unit};
 
 impl Named for Program {
     fn name(&self) -> &str {
@@ -201,16 +201,86 @@ pub fn is_given(programs: &[Program], name: &str) -> bool {
     programs.iter().any(|p| matches!(p.unit, Unit::Program) && p.name == name)
 }
 
-/// Before the run: each CALL and SET ... TO ENTRY, by a literal, of a routine of the library which Cobaltite does not have
-/// (`cobaltite_rules::libraries`): the index of the program among those of all files, the position and the warning. The run ends at one which is
-/// reached; a name in an item is looked at only there. `is_answered`: the description of the input tells what the call
-/// of this program and name does.
-pub fn missing_routines(files: &[&[Program]], is_answered: &dyn Fn(&Program, &str) -> bool) -> Vec<(usize, Position, String)> {
+/// The programs of several files which are not joined yet.
+fn placed<'a>(files: &[&'a [Program]]) -> Vec<Placed<'a>> {
     let mut programs: Vec<Placed> = Vec::new();
     for file in files {
         let before = programs.len();
         programs.extend(file.iter().map(|program| Placed { program, before }));
     }
+    programs
+}
+
+/// All addresses of programs which a program takes, SET ... TO ENTRY and [MF] ADDRESS OF PROGRAM, in statements and in conditions, each with its
+/// position. Everything which looks for them asks this.
+pub fn program_addresses(p: &Program) -> Vec<(&Address, &Position)> {
+    let mut out = Vec::new();
+    for b in &p.blocks {
+        for (o, position) in &b.operations {
+            if let Operation::Point { at: at @ (Address::Program(_) | Address::Outermost(_)), .. } = o {
+                out.push((at, position));
+            }
+        }
+        if let End::Branch { condition, .. } = &b.end {
+            addresses_in(condition, &b.end_position, &mut out);
+        }
+    }
+    out
+}
+
+fn addresses_in<'p>(c: &'p Condition, position: &'p Position, out: &mut Vec<(&'p Address, &'p Position)>) {
+    match c {
+        Condition::Not(c) => addresses_in(c, position, out),
+        Condition::And(a, b) | Condition::Or(a, b) => [a, b].into_iter().for_each(|c| addresses_in(c, position, out)),
+        Condition::Observed { inner, position, .. } => addresses_in(inner, position, out),
+        Condition::Addresses(a, _, b) => out.extend([a, b].into_iter().filter(|a| matches!(a, Address::Program(_) | Address::Outermost(_))).map(|a| (a, position))),
+        _ => {}
+    }
+}
+
+/// What the address of a program names, and how the statement looks for it.
+pub fn named_by(address: &Address) -> Option<(&Operand, By, &'static str)> {
+    match address {
+        Address::Program(name) => Some((name, By::Entry, "SET ... TO ENTRY")),
+        Address::Outermost(name) => Some((name, By::Address, "ADDRESS OF PROGRAM")),
+        Address::Null | Address::In(_) | Address::Of(_) => None,
+    }
+}
+
+/// [MF] Before the run: each ADDRESS OF PROGRAM with a literal for which no program was given, so that its value is NULL
+/// (HRLHLHCLANU045F012): the index of the program among those of all files, the position and the warning. A name in an item is told when it has
+/// given NULL. `is_answered`: something else than a program answers the name, or it is a routine of the run-time system.
+pub fn missing_programs(files: &[&[Program]], is_answered: &dyn Fn(&Program, &str) -> bool) -> Vec<(usize, Position, String)> {
+    let programs = placed(files);
+    let mut out = Vec::new();
+    for (i, p) in programs.iter().map(|p| p.program).enumerate() {
+        for (address, position) in program_addresses(p) {
+            let Address::Outermost(Operand::Text(bytes)) = address else { continue };
+            let Ok(name) = p.called_name(bytes) else { continue };
+            let is_routine = cobaltite_rules::libraries::warned(p.library, &name, "ADDRESS OF PROGRAM", false).is_some();
+            let wanted = Wanted { name: &name, in_capitals: None, by: By::Address, is_dynamic: !p.calls_statically };
+            let is_found = || cobaltite_runtime::letters::findings(&programs, &p.rules, i, &wanted).iter().any(|f| *f != Finding::Nothing);
+            if !is_routine && !is_found() && !is_answered(p, &name) {
+                out.push((i, position.clone(), cobaltite_runtime::programs::not_given(&name, None)));
+            }
+        }
+    }
+    each_once(&mut out);
+    out
+}
+
+/// A statement which is lowered more than once is told once.
+fn each_once(all: &mut Vec<(usize, Position, String)>) {
+    let mut seen = std::collections::HashSet::new();
+    all.retain(|(i, at, text)| seen.insert((*i, format!("{at:?}"), text.clone())));
+}
+
+/// Before the run: each CALL, SET ... TO ENTRY and ADDRESS OF PROGRAM, by a literal, of a routine of the library which Cobaltite does not have
+/// (`cobaltite_rules::libraries`): the index of the program among those of all files, the position and the warning. The run ends at one which is
+/// reached; a name in an item is looked at only there. `is_answered`: the description of the input tells what the call
+/// of this program and name does.
+pub fn missing_routines(files: &[&[Program]], is_answered: &dyn Fn(&Program, &str) -> bool) -> Vec<(usize, Position, String)> {
+    let programs = placed(files);
     let mut out = Vec::new();
     for (i, p) in programs.iter().map(|p| p.program).enumerate() {
         let mut look = |bytes: &[u8], by: By, statement: &str, position: &Position| {
@@ -229,19 +299,17 @@ pub fn missing_routines(files: &[&[Program]], is_answered: &dyn Fn(&Program, &st
             }
         };
         for b in &p.blocks {
-            for (operation, position) in &b.operations {
-                if let Operation::Point { at: Address::Program(Operand::Text(bytes)), .. } = operation {
-                    look(bytes, By::Entry, "SET ... TO ENTRY", position);
-                }
-            }
             if let End::Call { program: Operand::Text(bytes), .. } = &b.end {
                 look(bytes, By::Call, "CALL", &b.end_position);
             }
         }
+        for (address, position) in program_addresses(p) {
+            if let Some((Operand::Text(bytes), by, statement)) = named_by(address) {
+                look(bytes, by, statement, position);
+            }
+        }
     }
-    // A statement which is lowered more than once is told once.
-    let mut seen = std::collections::HashSet::new();
-    out.retain(|(i, at, text)| seen.insert((*i, format!("{at:?}"), text.clone())));
+    each_once(&mut out);
     out
 }
 
