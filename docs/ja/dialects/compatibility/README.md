@@ -151,7 +151,7 @@ Micro Focus では、文法はここにある言語リファレンスに従い�
   - `CASE` では、独立したプログラム、`ENTRY`、プロトタイプの名前で大文字と小文字を区別します。内部プログラムの名前では区別しません（Enterprise Developer 2.1 の HRLHLHPDFX02）。
   - `CASE` では、文の結果が引用符のない `PROGRAM-ID` の大文字と小文字で変わると、実行がそこで止まります（`UCA082`、[対処](../../using/program-names.md#small-letters-with-case)）。`NOCASE` と `FOLD-CALL-NAME"LOWER"` で、`SET ... TO ENTRY` の名前に大文字があるときも同じです。
   - 既定はどの版でもどの環境でも `NOCASE` です。グラフと lint は大文字と小文字を区別しません。未対応：UNIX での既定の `CASE`（Visual COBOL 11.0 の HRCDRHCDIR1R）。
-- `COMMON` のプログラムの名前は、再帰的でないかぎり、そのプログラム自身とそれに含まれるプログラムからは見えません（HRLHLHCLANU008）。そこでの `CALL` や `CANCEL` は、同じ名前の独立したプログラムを指します。ほかのプログラムに含まれる再帰的なプログラムは、`COMMON` がなくても自身を呼び出せます。GnuCOBOL（cobc 3.2）はどの場合でもそこで見つけます。
+- `COMMON` のプログラムの名前は、再帰的でないかぎり、そのプログラム自身とそれに含まれるプログラムからは見えません（HRLHLHCLANU008）。そこでの `CALL` や `CANCEL` は、同じ名前の独立したプログラムを指します。ほかのプログラムに含まれる再帰的なプログラムは、`COMMON` がなくても自身を呼び出せます。GnuCOBOL（cobc 3.2）はどの場合でもそこで見つけます。`analyze` のグラフも同じ有効範囲で `CALL` をつなぎます。
 - 連絡節のレコードでない項目の `CALL ... USING ADDRESS OF` は、`BY CONTENT` と同じくアドレスの写しを渡します（HRLHLHPDF804）。呼び出されたプログラムは項目を使えますが、そのアドレスは変えられません。`run` とコンパイルしたプログラムで実行できます。
 - `BY VALUE` の後の `OMITTED` は、システム領域の長さの 0 を `BY VALUE` で渡すのと同じで、その後の引数も `BY VALUE` のままです。`BY REFERENCE` のパラメーターは空アドレスを受け取ります（HRLHLHPDF804）。`run` とコンパイルしたプログラムで実行できます。Java は `OMITTED` を拒否します。
 - `SET ... TO ENTRY` には、プログラムの名前のほかに `ENTRY` 文の名前も書けます。その名前のものがなくても `SET` は停止しません。ポインターは `NULL` ではない、システムのエラー手続きのアドレスを受け取り、その `CALL` は `ON EXCEPTION` があっても実行を停止します（HRLHLHPDFC03）。`run`、コンパイルしたプログラム、Java で実行できます。
