@@ -4,6 +4,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- A feature built in slices: does each row of a later slice have its refusal in the earlier one, also those about names and definitions, and does no row of the slice use what its gate refuses?
 - A value held once and moved on as bytes: does the kind of the first receiver (JUSTIFIED, edited, size) still take part?
 - Bytes compared before and after a call: can the code that compares reach that storage, and has it its first value yet at the first execution?
 - A check moved into the reading function: does it refuse every kind of mark (range, character, undefined), and who reads the numbers BY VALUE and finds the item of RETURNING?

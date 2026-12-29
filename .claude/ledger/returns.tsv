@@ -558,3 +558,4 @@ batch	task	first review	cause of each return
 297	T1017	pass	design round 6
 297	T1009	return	design: one false sentence on Java's CALL by a name in an item, one helper that does not fit
 297	T1126	return	design: one row, the result at unguaranteed
+297	T0966	return	design slice 1: gate list, can_share, 028 and 043

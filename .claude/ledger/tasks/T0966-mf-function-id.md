@@ -2,7 +2,7 @@
 id: T0966
 title: Micro Focus - user functions, FUNCTION-ID, are refused
 short: MF 自定义函数 FUNCTION-ID
-state: review
+state: running
 priority: high
 size: L
 estimate_h: 8
@@ -202,3 +202,39 @@ I read the design, all 176 rows, the answers to Review 1, `evaluate-when.md` (3d
 **Can step 1 be coded and tested alone?** Yes in its cut, once 1 to 6 and 9 are settled; 231 and 229 belong to step 1. With 5 it needs T1126 first, or a refusal of functions in receiver subscripts until then.
 
 **Line for `cases.md`:** "Bytes compared before and after a call: can the code that compares reach that storage, and has it its first value yet at the first execution?"
+
+## Review 3 (RETURN)
+
+T0966 design, second correction, 8d48ee950: **RETURN**. Four points, all in slice 1; each is short. The five slices, the common rules and the rest of slice 1 are right.
+
+I read the diff, the whole design page and the changed rows. I looked up each "exists" line in the code and counted the slices by script: 63 + 41 + 76 + 15 + 5 = 200, each row in one slice. Nothing was compiled.
+
+**Must change (slice 1)**
+
+1. **MUF-028 and the gate contradict each other.** 028 is in slice 1 and has `MOVE 5 TO RETURN-CODE` in the function. MUF-274 refuses a function with RETURN-CODE in slice 1. Move the second half of 028 to slice 2.
+2. **The gate does not name every form left out.**
+   - The page says it is "a list of what is taken", but covers only place, arguments, neighbours and the statements of the function. The list itself is not given. Write it: statements, kinds of argument, kinds of result, clauses of FUNCTION-ID, forms of REPOSITORY.
+   - No gate row has these forms of definition and name, whose rows are in slice 3: 009, 014 (`INTRINSIC`), 016 (ENTCOBOL with an intrinsic name), 017 (`AS`), 018, 019 (another name behind END FUNCTION), 023, 060 (63 parameters), 142, 263, 265, 266. Without a refusal, 019 or 060 could run without a word.
+   - Say also that a receiver counts as reached if it, or its subscript, is an argument by reference: `ADD F (X) TO X`, `MOVE F (I) TO T (I)`, `COMPUTE T (I) = F (I)` (131, 132, 260 are slice 2). "Only a receiver" is exempt in the text, so the gate would let the last two through.
+3. **"An own item of the caller that is no argument is out of its reach" is wrong.** In `COMPUTE Z = Y + f (X)` with Y REDEFINES X, or with a group around X, or `T (J) + f (T (I))`, the function changes the operand. The test has to be `can_share` with each argument by reference, not "is it an argument". Correct the sentence and the table line, and add these forms to 274.
+4. **MUF-043 has no code to rest on.** `has_same_definition` is listed as existing, with only a new call. Its `is_same` (`prototypes.rs:1119`) compares the text of edited pictures and never asks for DECIMAL-POINT IS COMMA or the currency sign. `ZZ9.99` in two units of which one has the clause would pass as alike. List that comparison as new, or move 043 to slice 3 and let the gate refuse it.
+
+**Your questions**
+
+- **Review 2:** points 1 to 9 and the small points are answered, except 118 (below).
+- **"Exists / new":** the other lines are right: `effect` 1702, `Effect` 190, `targets` 2107, `can_share` 26, `shares` 176, `hold` 210, `keeps_addresses` 189, `mark_point` 72, `enter_program_at` 1333, `place_returning` 1308, `is_called_again` 938, `call_found_to` 4183, `section_functions` 281. `watched` is in `cobaltite-ir/src/undefined.rs`, line 864; the table says only "in the IR". `can_share` and `hold` are private to `held.rs`.
+- **229:** the simple rule is sound and can be built. It needs no bytes of another unit and gives no false refusal at the first execution (256). It still refuses programs with a certain result (257); that is told as a limit, with a remedy that works.
+- **Slice 1 alone:** yes, after 1 to 4. It needs nothing from T1126. A ring of functions without CALL cannot arise there, as each must stand in front of its user.
+
+**Only slices 2 to 5 (no reason for the return)**
+
+- **249 (slice 4):** the first form, `WHEN f (X) = 2`, is settled by `pbj1742953047391`, which speaks of conditions. The second, `EVALUATE A WHEN f (X)`, is an object and no condition. The page uses "as if each selection subject and selection object were evaluated" as evidence for the subject (083) and sets it aside for the object. Keep the second form as a point, or give a page for it.
+- **268 (slice 3):** "both are evaluated once at the start" is not what the UNSTRING page says. `bwn1767610611286` has the subscripts of identifier-2 to -6 "immediately before the transfer of data into the respective data item", and in another sentence INTO "once, immediately before the examination of the sending fields". Cite both and decide UNSTRING apart from STRING and INSPECT.
+- **Channels (slice 2):** say whether `ACCEPT ... FROM DATE` or `TIME` counts as the terminal. It should not.
+- **118 (slice 3):** `PERFORM FUNCTION INTEGER (2.5) TIMES` runs today, although the same sentence of the page would exclude it. Still not told; the PM may want a task.
+
+**Small point (slice 1)**
+
+- 274 joins about ten forms with the words "not supported yet: " only. Give each form its words and a program of its own, as 251 and 271 do.
+
+**Line for `cases.md`:** "A feature built in slices: does each row of a later slice have its refusal in the earlier one, also those about names and definitions, and does no row of the slice use what its gate refuses?"

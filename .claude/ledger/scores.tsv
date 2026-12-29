@@ -303,3 +303,17 @@ T1128	6	2	9	0	6	valid ordinary Micro Focus code refused; vendor example HRCLRHCA
 T1129	9	2	4	2	6	GitHub run 52443809547: changes lost without a word, Java on Windows only
 T1130	9	1	4	1	8	HRLHLHRWRI11 11a, 11b: wrong totals without a message, by reading
 T1131	5	1	3	0	5	MF directive, refused today (UDI014)
+T1137	8	3	3	3	8	MF/IBM: wrong element initialized without a word if the reading is wrong; T1126
+T1138	3	6	4	3	4	Windows run red hides other faults
+T1139	5	3	4	2	8	lint and graph: told as unknown until then
+T1140	6	2	3	1	8	valid IBM and MF code refused
+T1141	6	3	4	2	6	valid MQ calls refused
+T1142	6	3	4	2	8	valid MF code refused, slice 2
+T1143	6	2	4	2	8	valid MF code refused, slice 3
+T1144	6	2	3	2	8	valid MF code refused, slices 4 and 5
+T1145	6	2	4	1	8	valid MF code refused, DAT-260, 353
+T1146	6	1	2	1	8	valid MF code refused, DAT-152, 153
+T1147	5	2	3	2	6	refused compiled or in Java only
+T1149	8	2	4	2	8	graph links another program than run, with CASE
+T1150	8	2	4	2	8	default of CASE by level, names on UNIX
+T1151	8	1	2	1	8	two records share storage, HRLHLHCLANU005

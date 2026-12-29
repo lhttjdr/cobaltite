@@ -89,3 +89,5 @@ time	task	verb	gate	who	what	back to
 2026-12-29 23:43	T1009	return	design	a12fa72fa16d51a21	false: Java refuses a CALL by a name in an item; take_not_known does not fit MLM-146	design
 2026-12-29 23:43	T1108	submit	study	af2a2c0a82bb5004f	studies/T1108.md: 30 rows, 6 causes	
 2026-12-29 23:45	T1126	return	design	af29aa955037cd918	WHN-177 at unguaranteed: result changes to 11234, not told	design
+2026-12-29 23:45	T0966	return	design	a7aaefd42308ddf2e	slice 1: gate does not name every form; reach by shared storage; MUF-028, 043	design
+2026-12-29 23:45	T0997	submit	study	ae40bd98100ec0e85	studies/T0997.md	
