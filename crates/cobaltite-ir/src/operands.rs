@@ -108,8 +108,8 @@ impl Lowerer<'_> {
                         None => Name { node: node.clone(), subscripts: Vec::new(), modifier },
                     });
                 }
-                // SET ... TO name, or where only a constant was expected.
-                "dataName" | "name" | "integerConstant" | "alphanumericConstant" => {
+                // SET ... TO name, where only a constant was expected, or after ALL.
+                "dataName" | "name" | "integerConstant" | "alphanumericConstant" | "symbolicCharacter" => {
                     return Ok(Name { node, subscripts: Vec::new(), modifier });
                 }
                 _ => return unsupported(&node),
@@ -542,6 +542,16 @@ impl Lowerer<'_> {
         let figurative = node.descendant(&["literalValue", "figurativeConstant"]).or_else(|| node.child_named("figurativeConstant"));
         let figurative = figurative.or_else(|| Some(node.clone()).filter(|n| n.is_node_named("figurativeConstant")));
         if let Some(symbol) = figurative.and_then(|f| f.child_named("symbolicCharacter")) {
+            // [MF] ALL with a constant is ALL with its literal, as a constant-name can be wherever a literal is
+            // (HRLHLHCLANU014F005). cobc 3.2 has the same (measured).
+            if self.symbolic_character(&symbol).is_none() && matches!(self.resolved(&symbol)?, Some(Target { definition: Definition::Constant(_), .. })) {
+                return match self.named(&symbol)? {
+                    Operand::Text(t) => Ok(Operand::Figurative(Figurative::All(t))),
+                    Operand::National(t) => Ok(Operand::Figurative(Figurative::AllNational(t))),
+                    figurative @ Operand::Figurative(_) => Ok(figurative),
+                    _ => error(&symbol, format!("{} is a constant with a number, and ALL needs a nonnumeric literal (HRLHLHCLANU014F004)", upper(&symbol))),
+                };
+            }
             let Some(c) = self.symbolic_character(&symbol) else { return error(&symbol, format!("{} is not a symbolic character", upper(&symbol))) };
             return Ok(Operand::Figurative(Figurative::Character(c?)));
         }

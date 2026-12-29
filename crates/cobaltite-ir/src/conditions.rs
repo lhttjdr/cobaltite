@@ -11,7 +11,7 @@ use cobaltite_core::trees::Tree;
 use cobaltite_core::util::DoubleByteCode;
 use cobaltite_rules::of_dialect::{ConditionNames, InParentheses, OmittedArguments};
 use cobaltite_runtime::{Class, DbcsForm, Decimal, Figurative, Kind, Mixed, Number, Repr, SignPlace};
-use cobaltite_semantics::{Category, ProgramId};
+use cobaltite_semantics::{Category, Definition, ProgramId, Target};
 
 use crate::lower::Lowerer;
 use crate::national::{as_bytes, DbcsLiteral};
@@ -73,6 +73,12 @@ pub(crate) struct ConditionValue {
     pub node: Rc<Tree>,
     /// [MF] Whether they are DBCS literals.
     pub dbcs: bool,
+}
+
+/// A constant-name in the place of a literal, and the literal of its entry, if that is all of the entry.
+struct Named {
+    name: Rc<Tree>,
+    literal: Option<Rc<Tree>>,
 }
 
 impl Lowerer<'_> {
@@ -616,7 +622,7 @@ impl Lowerer<'_> {
                 Part::Word(w) if matches!(w.as_str(), "THRU" | "THROUGH") && !out.is_empty() => range = true,
                 // What SET ... TO FALSE moves is not one of them.
                 Part::Word(w) if matches!(w.as_str(), "WHEN" | "SET" | "TO" | "FALSE") && !out.is_empty() => break,
-                Part::Node(node) if matches!(node.name(), Some("literal" | "cicsValue")) => {
+                Part::Node(node) if matches!(node.name(), Some("literal" | "cicsValue" | "constant")) => {
                     let (value, dbcs) = there.value_of_condition(condition, &node)?;
                     match out.last_mut() {
                         Some(last) if std::mem::take(&mut range) => {
@@ -638,16 +644,22 @@ impl Lowerer<'_> {
         // characters only, an NCHAR literal up to level 15 (`old_nchar_literal`), is one only for an item of
         // class NCHAR: for another item it is an alphanumeric literal (Net Express 5.1 WP1 lhedbc0s.htm
         // "Condition-name"; the Japanese HRLHLHEDBC01 of 2.3 Update 2), so it is not looked at there.
-        let text = text_of(node);
+        let constant = if node.is_node_named("constant") { Some(self.constant_as_literal(node)?) } else { None };
+        let written = constant.as_ref().and_then(|c| c.literal.as_ref()).unwrap_or(node);
+        let text = text_of(written);
         let upper = text.trim().to_uppercase();
         let quoted = unquoted(upper.strip_prefix("ALL ").unwrap_or(&upper).trim_start()).is_some();
         let item = self.program.conditions[condition].item;
         if self.is_bits(item) {
-            return Ok((self.boolean_value(node)?, false));
+            return Ok((self.boolean_value(written)?, false));
         }
         let of_dbcs = || self.kind_of(item).is_ok_and(|k| matches!(k, Kind::Dbcs(Some(_), ..)));
         let before = self.dbcs_literals.replace((!quoted || of_dbcs()).then_some(false));
-        let value = if node.is_node_named("cicsValue") { self.cics_value(node) } else { self.literal(node) };
+        let value = match &constant {
+            Some(c) => self.value_of_constant(c),
+            None if node.is_node_named("cicsValue") => self.cics_value(node),
+            None => self.literal(node),
+        };
         let dbcs = self.dbcs_literals.replace(before) == Some(true);
         Ok((self.edited_value(item, value?, node)?, dbcs))
     }
@@ -682,6 +694,39 @@ impl Lowerer<'_> {
         let Some(node) = after.find_map(|p| if let Part::Node(n) = p { Some(n) } else { None }) else { return Ok(None) };
         let (low, dbcs) = there.value_of_condition(condition, &node)?;
         Ok(Some(ConditionValue { low, high: None, node, dbcs }))
+    }
+
+    /// [MF] A constant-name in the place of a literal: "Its effect is as if the literal in the VALUE clause of its data
+    /// description had been written instead" (HRLHLHCLANU014F005). A data item is no literal.
+    fn constant_as_literal(&self, node: &Rc<Tree>) -> Result<Named> {
+        let name = only(node)?;
+        let Some(Target { program, definition: Definition::Constant(i) }) = self.resolved(&self.name(&name)?.node)? else {
+            // It can be a symbolic character, which `named` has.
+            return match self.named(&name)? {
+                Operand::Item(_) | Operand::Function(_) => error(node, format!("{} is no literal nor constant, which a VALUE clause needs", text_of(node))),
+                _ => Ok(Named { name, literal: None }),
+            };
+        };
+        let Some((_, owner)) = self.around(program) else { return unsupported(node) };
+        let constant = &owner.program.constants[i];
+        // Of an expression, or of $SET CONSTANT, there is no literal which is all of it.
+        let literal = crate::syntax::below(&constant.node, "literal").filter(|l| text_of(l).trim() == constant.value.trim());
+        Ok(Named { name, literal })
+    }
+
+    /// The literal or constant `node` of the VALUE clause of a level 88 as it is written, not edited.
+    pub(crate) fn literal_of_condition(&self, node: &Rc<Tree>) -> Result<Operand> {
+        match node.is_node_named("constant") {
+            true => self.value_of_constant(&self.constant_as_literal(node)?),
+            false => self.literal(node),
+        }
+    }
+
+    fn value_of_constant(&self, constant: &Named) -> Result<Operand> {
+        match &constant.literal {
+            Some(literal) => self.with_codes_of(literal, || self.literal(literal)),
+            None => self.named(&constant.name),
+        }
     }
 
     /// An operand of a relation in parentheses around one identifier, as `(A OF T1)`, is an arithmetic expression

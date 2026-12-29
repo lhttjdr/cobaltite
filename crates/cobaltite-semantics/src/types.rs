@@ -593,8 +593,20 @@ impl Checker<'_> {
             for node in clause.children_named("literal") {
                 self.signed_edited_value(&node, &text_of(&node), &kind);
             }
+            // [MF] A constant is as its literal (HRLHLHCLANU014F005).
+            let mut constants = Vec::new();
+            for node in clause.children_named("constant") {
+                let Some((value, entry)) = node.children().into_iter().find(|c| c.is_node()).and_then(|n| self.constant(&n)) else { continue };
+                let (value, literal) = (value.to_string(), first_below(entry, "literal").filter(|l| text_of(l).trim() == value.trim()));
+                self.signed_edited_value(&node, &value, &kind);
+                let known = match literal {
+                    Some(l) => literals(&l, comma),
+                    None => Constant::parse(&value, '.').map(|n| vec![(value.clone(), Literal::Number(n))]).unwrap_or_default(),
+                };
+                constants.extend(known.into_iter().map(|l| (node.clone(), l)));
+            }
             let all = clause.children_named("literal").into_iter();
-            for (node, (what, l)) in all.flat_map(|n| literals(&n, comma).into_iter().map(move |l| (n.clone(), l))) {
+            for (node, (what, l)) in all.flat_map(|n| literals(&n, comma).into_iter().map(move |l| (n.clone(), l))).chain(constants) {
                 let is_possible = match (&l, &kind) {
                     (Literal::Figurative | Literal::Text(_) | Literal::Repeated(_), Kind::Numeric(_)) => {
                         let text = format!("{of} is numeric, but {what}, a value of {}, is not a number", c.name);

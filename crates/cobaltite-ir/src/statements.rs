@@ -1261,7 +1261,7 @@ impl Lowerer<'_> {
             }
             if self.rules.sets_like_value {
                 // A numeric literal is moved here, and not what `condition_values` has edited, for the point of BLANK WHEN ZERO.
-                if let Some(Ok(number @ Operand::Number(..))) = self.around(i.0).map(|(_, there)| there.literal(&first.node)) {
+                if let Some(Ok(number @ Operand::Number(..))) = self.around(i.0).map(|(_, there)| there.literal_of_condition(&first.node)) {
                     first.low = number;
                 }
                 self.zero_with_blanks(&place, &first.low, target)?;
