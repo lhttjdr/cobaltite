@@ -68,7 +68,7 @@ EXEC SQL INCLUDE, `-INC`, `++INCLUDE`, BASIS and INSERT on lines of program text
 
 ### Steps
 
-1. **One list has them, `Program::gaps`** (`crates/cobaltite-semantics/src/build.rs`), and one function, `is_left(node)`, tells whether a node is one. The order in which `gaps` is filled stays, as `certainty()` depends on it: a mistake found before the first gap is certain, one behind it is not.
+1. **One list has them, `Program::gaps`** (`crates/cobaltite-semantics/src/build.rs`), and one function, `is_left(node)`, tells whether a node is one. The order in which `gaps` is filled stays, as `certainty()` depends on it: a mistake which it judges while the entries are read (the [table below](#what-check-and-lint-tell-otherwise) has the other kinds) is certain before the first gap, and not behind it.
    - `environment` and `DataBuilder::walk` add a node where they come to it, as today for COPY as an entry of its own; REPLACE is new there.
    - A COPY in a data description entry is added by `gap()` once the entry itself has been looked at. So a mistake in the entry before the COPY, such as its level, stays certain.
    - `collect_procedures` adds what it adds today.
@@ -120,15 +120,16 @@ For a program with a COPY in a data description entry, or a REPLACE which was no
 | --- | --- | --- |
 | `01 X COPY M.`: the length of X is not known: no PICTURE | problem, 1 | not told; the warning about the copybook, 0 |
 | a name which is not defined, anywhere in the program | problem, 1 | uncertain, "it may be in a copybook", 0 |
-| a wrong level or picture behind the statement | problem, 1 | uncertain, 0 |
-| the same before the statement | problem, 1 | problem, 1 |
+| found while the entries are read (an item without a level 01, level 88 without an item, REDEFINES, RENAMES, a record without its CD): before the statement | problem, 1 | problem, 1 |
+| the same behind the statement | problem, 1 | uncertain, 0 |
+| found after the whole data division (PICTURE of a group, a length which is not known): before or behind the statement | problem, 1 | uncertain, 0 |
 | DAT003, DAT010 and others which need the whole program | told | not told |
 
 The guide is `docs/using/copybooks.md` (en, zh, ja), in the same commit:
 
 - The row of `something is missing here: COPY …` in "From the message to the setting" gets two rows. Without a message about the copybook: copybooks are not read at all, give `--preprocess`, or remove `expand = false`. With one: correct what that message says.
 - A new row has the text of `check` (`… was not read, so what it brings in is not known here`), with the same remedy.
-- A new section "A COPY which is not done stops the program" has the table of the programs which stop and that of `check` and `lint`, with the exit status, in the words of a user, and this example with both commands. The first is refused, the second shows `GOOD`:
+- A new section "A COPY which is not done stops the program" has the table of the programs which stop and that of `check` and `lint`, with the exit status, in the words of a user (a PICTURE of a group and an unknown length are uncertain on either side of the COPY, a wrong level only behind it), and this example with both commands. The first is refused, the second shows `GOOD`:
 
 ```cobol
        IDENTIFICATION DIVISION.
