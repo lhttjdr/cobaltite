@@ -2555,7 +2555,7 @@ end program J.
 program j
 --- java
 not supported in Java: EBCDIC data (CHARSET"EBCDIC")
-=== lib-149 an item with X"91" and CHARSET"EBCDIC", with ON EXCEPTION (prcblr of Object COBOL 4.1)
+=== lib-163 an item with X"91" and CHARSET"EBCDIC", with ON EXCEPTION (prcblr of Object COBOL 4.1)
 --- status stops dialect MF compiled yes java refused
 $set charset"ebcdic"
 identification division.
@@ -2576,7 +2576,7 @@ nothing
 CALL X"91", a routine of the Micro Focus library (prcblr, Object COBOL 4.1), which Cobaltite does not have.
 --- java
 not supported in Java: EBCDIC data (CHARSET"EBCDIC")
-=== lib-149 the same without ON EXCEPTION: the text names the letter too
+=== lib-163 the same without ON EXCEPTION: the text names the letter too
 --- status stops dialect MF compiled yes java refused
 $set charset"ebcdic"
 identification division.
@@ -2597,7 +2597,7 @@ nothing
 In an item with EBCDIC data the byte is also the letter j: a given program of that name takes its place, or [[calls]] with program = 'j'
 --- java
 not supported in Java: EBCDIC data (CHARSET"EBCDIC")
-=== lib-149 X"E5" moved to a longer item, with EBCDIC spaces after it (HRCLRHCALL73)
+=== lib-163 X"E5" moved to a longer item, with EBCDIC spaces after it (HRCLRHCALL73)
 --- status stops dialect MF compiled yes java refused
 $set charset"ebcdic"
 identification division.
