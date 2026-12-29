@@ -273,3 +273,7 @@ time	task	verb	gate	who	what	back to
 2026-12-30 01:26	T1166	submit	design	a331c280936b3a15e	small: a8aaf4e2b	
 2026-12-30 01:27	T1118	return	design	a480da8f9d986117e	SET: bytes need the moment of their operation; sender of a later pair; INITIALIZE half told	
 2026-12-30 01:27	T1166	return	design	ab05594eaff884c8f	Picture::parse accepts CR, DB and a fixed sign before the last symbol	
+2026-12-30 01:28	T1166	submit	design	a331c280936b3a15e	small: 8248e9d49	
+2026-12-30 01:29	T1166	return	design	ab05594eaff884c8f	P anywhere before a decimal point	
+2026-12-30 01:29	T1166	submit	design	a331c280936b3a15e	small: 953684639	
+2026-12-30 01:29	T1166	pass	design	ab05594eaff884c8f	953684639	

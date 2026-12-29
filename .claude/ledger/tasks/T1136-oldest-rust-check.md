@@ -2,7 +2,7 @@
 id: T1136
 title: The check with the oldest Rust (1.91.1) is red on main; our full test does not run it
 short: 最旧 Rust 版本编译失败
-state: blocked
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 0.7
@@ -11,7 +11,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t1136
 branch: t1136-oldest-rust
 depends: []
 claims: []
-progress: 80
+progress: 100
 updated: 2026-12-29
 actual_min: 3
 batch: 297

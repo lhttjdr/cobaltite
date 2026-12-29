@@ -2,7 +2,7 @@
 id: T1166
 title: PICTURE followed by the separator comma or semicolon: the comma is taken into the picture
 short: PIC 后的分隔逗号被当成图形
-state: running
+state: planned
 priority: high
 size: S
 estimate_h: 3
@@ -21,7 +21,7 @@ Tried on 2026-12-30 with the binary of 296 in MF, IBM, ISO:1985 and GC: `01 X PI
 
 ## Design
 
-The rule, its steps, pages and limits: `design/data-descriptions.md`, "Where a PICTURE ends"; the formatter: `design/format-lint.md`, section 5. Cases: DAT-580 to 599 and 640 to 659, FML-120 to 123. T1157 is merged before this code: steps 3 and 7 change what it brought, so they are done on a tree which has it. Only on branch `t1166-comma`. Here is what the coder has to do besides.
+The rule, its steps, pages and limits: `design/data-descriptions.md`, "Where a PICTURE ends"; the formatter: `design/format-lint.md`, section 5. Cases: DAT-580 to 599 and 640 to 662, FML-120 to 123. T1157 is merged before this code: steps 3 and 7 change what it brought, so they are done on a tree which has it. Only on branch `t1166-comma`. Here is what the coder has to do besides.
 
 ### Code
 
@@ -45,7 +45,7 @@ The rule, its steps, pages and limits: `design/data-descriptions.md`, "Where a P
   - `PIC 99,*> text`; `PIC, 99, VALUE 5`; `PIC X(5), VARYING` of Pro*COBOL (VARYING stays in the clause); `PIC L(10), DEPENDING ON N` (GC);
   - an entry of the File, Local-Storage, Linkage, Report and Screen Section (`PIC 99, FROM N`, `PIC X(3), USING X, HIGHLIGHT`), and of a prototype;
   - with preprocessing: `COPY` with `PIC :P:, :V:.` and `==:P:== BY ==99==`; `REPLACE ==99== BY ==9(3)==` with `PIC 99, VALUE 5`: `99`, `9(3)`. Not `BY ==99,==` with more text behind it: that gives `99` whether the comma is lost or not.
-- `crates/cobaltite-semantics/tests/options.rs`: in `blank_when_zero_of_no_number_hrlhlhpdf404` `PIC S99, COMP` has no issue at all now, and `PIC S99,.` has order 0 (`the picture S99, of X has S`); UDT076 for ISO:2002 and HITACHI at both levels, DAT-658 and 659 are in the function of DAT-640; with place and whole words for the comma and the period, `9(N), .` with a constant N, in an item, a report and a screen entry; none for IBM, MF and ISO:1985.
+- `crates/cobaltite-semantics/tests/options.rs`: in `blank_when_zero_of_no_number_hrlhlhpdf404` `PIC S99, COMP` has no issue at all now, and `PIC S99,.` has order 0 (`the picture S99, of X has S`); UDT076 for ISO:2002 and HITACHI at both levels, DAT-658, 659 and 661 are in the function of DAT-640; `--, .` asks the point for ISO:2002; with place and whole words for the comma and the period, `9(N), .` with a constant N, in an item, a report and a screen entry; none for IBM, MF and ISO:1985.
 - `apps/cobaltite-cli/tests/format.rs`: FML-120 to 123 in one test, for MF.
 - The guide: `the_guide_on_other_results` (`arithmetic_cases.rs`) takes two blocks more behind `used` (`comma, parts`) and the lines `("MF", "PARTS", ...)`, IBM and GC. The page's other tests look for their programs by name or from the end, and stay.
 - No existing test expects the old cut. Searched for a picture with a comma or period before a blank or semicolon: `testdata/koopa`, `../koopa/testsuite` (only a comment in OBIC2A.CBL), the tests of crates and apps (`issues.rs`, TAGGED.CPY, compares the text of the entry, which is the same). Java Koopa has the old cut (`CobolBaseGrammar.java`, `pictureString`), but none of its samples shows it: no line in a list of differences, none of `Changed-results`. Grammar change: golden full is for the batch.
@@ -166,6 +166,7 @@ Japanese, section:
 
 ## Log
 
+- 2026-12-30 01:28 Return 3 worked in: CR, DB, a fixed trailing sign and P before the last symbol.
 - 2026-12-30 01:26 Return 2 worked in: the symbol stays only in a valid picture, decided by `picture::string_of`; guide; T1157 first.
 - 2026-12-30 01:22 Return 1 (eight points) worked in; decisions of the PM on IBM p. 794 and ISO from 2002 on (UDT076).
 - 2026-12-30 01:08 Design written and committed on t1166-comma; tried with the binary of main and cobc 3.2 (probe in design/probes/comma-after-picture).
@@ -179,6 +180,8 @@ Japanese, section:
 ## Result
 
 ## Notes for others
+
+- Finding: `Picture::parse` accepts `99CR,`, `99CR.`, `99-,`, `99-.`, `99P,` (tried with IBM), which Enterprise COBOL 6.4 LR pp. 211 and 221 forbid. Not changed here.
 
 - U+3000 as a space between words has no page for IBM, nor for MF with DBSPACE (the default). It is taken so in the whole source, not only behind a picture.
 - `PIC S9,999 VALUE 5` (MF) and `PIC S99,.` with a number moved crash at moves.rs:227 without any separator comma: S in an edited picture, order 0 of T1157.
