@@ -24,6 +24,8 @@
        01 ROW-TEXT PIC X(12).
        01 ROW-IND PIC S9(4) COMP.
        01 N PIC S9(4) COMP.
+       01 CTL.
+          05 M PIC S9(4) COMP VALUE 2.
        01 K PIC S9(4) COMP VALUE 5.
        01 I PIC S9(4) COMP VALUE -1.
        01 V PIC X(2) VALUE "vv".
@@ -126,6 +128,24 @@
              END-EXEC.
            PERFORM SHOW.
            PERFORM ALL-ROWS.
+      * the item of FOR qualified by its group, also on two lines
+           EXEC SQL FOR :CTL.M INSERT INTO CBL_HF VALUES (:TK, :TV)
+             END-EXEC.
+           PERFORM SHOW.
+           EXEC SQL FOR :CTL.
+             M UPDATE CBL_HF SET V = 'q' WHERE K = :TK END-EXEC.
+           PERFORM SHOW.
+           PERFORM ALL-ROWS.
+           EXEC SQL FOR :CTL.M EXECUTE S1 USING :TK, :TV
+             END-EXEC.
+           PERFORM SHOW.
+           EXEC SQL FOR :CTL.M DELETE FROM CBL_HF WHERE K = :TK
+             END-EXEC.
+           PERFORM SHOW.
+           EXEC SQL FOR :CTL.M INSERT INTO CBL_HF VALUES (:K, :V)
+             END-EXEC.
+           PERFORM SHOW.
+           PERFORM ALL-ROWS.
       * single items: executed once, whatever FOR is (E-41)
            MOVE 2 TO N. MOVE 5 TO K.
            EXEC SQL FOR :N INSERT INTO CBL_HF VALUES (:K, :V)
@@ -140,6 +160,14 @@
            EXEC SQL FOR :N DELETE FROM CBL_HF WHERE K = :K AND V = :V
              END-EXEC.
            PERFORM SHOW.
+      * with RETURNING, of a row and of none, which leaves the item
+           EXEC SQL FOR :N UPDATE CBL_HF SET V = 'rr' WHERE K = :K
+             RETURNING K + 1 INTO :K END-EXEC.
+           PERFORM SHOW.
+           EXEC SQL FOR :N UPDATE CBL_HF SET V = 'no' WHERE K = :K
+             RETURNING K + 1 INTO :K END-EXEC.
+           PERFORM SHOW.
+           MOVE K TO R-ED. DISPLAY "K " R-ED.
            PERFORM ALL-ROWS.
       * FOR of 0: no row, and the next statement (8.0.5 10-12)
            MOVE 0 TO N.

@@ -1779,7 +1779,12 @@ pub(super) fn without_for(text: &str) -> &str {
         return text;
     }
     let rest = rest.trim_start();
-    let end = rest.char_indices().skip(1).find(|&(_, c)| !(c.is_alphanumeric() || matches!(c, '-' | '_' | '$' | '#'))).map_or(rest.len(), |(i, _)| i);
+    let is_name = |c: char| c.is_alphanumeric() || matches!(c, '-' | '_' | '$' | '#');
+    let mut end = rest.char_indices().skip(1).find(|&(_, c)| !is_name(c)).map_or(rest.len(), |(i, _)| i);
+    // `:GROUP.ITEM` (4-18), which can have blanks or a new line at the point (2-9).
+    while let Some(item) = rest[end..].trim_start().strip_prefix('.').map(str::trim_start).filter(|item| rest.starts_with(':') && item.starts_with(is_name)) {
+        end = rest.len() - item.trim_start_matches(is_name).len();
+    }
     match rest.starts_with(':') || rest.starts_with(|c: char| c.is_ascii_digit()) {
         true => rest[end..].trim_start(),
         false => text,
@@ -3406,6 +3411,9 @@ mod tests {
         assert_eq!(without_for("FOR :N INSERT INTO T VALUES (:A)"), "INSERT INTO T VALUES (:A)");
         assert_eq!(without_for("for :ROW-COUNT delete from T where K = :K"), "delete from T where K = :K");
         assert_eq!(without_for("FOR 3 UPDATE T SET A = :A"), "UPDATE T SET A = :A");
+        assert_eq!(without_for("FOR :CTL.N INSERT INTO T VALUES (:A)"), "INSERT INTO T VALUES (:A)");
+        assert_eq!(without_for("FOR :A.B.N-1\n DELETE FROM T WHERE K = :K"), "DELETE FROM T WHERE K = :K");
+        assert_eq!(without_for("FOR :CTL .\n N UPDATE T SET A = :A"), "UPDATE T SET A = :A");
         assert_eq!(without_for("INSERT INTO FORMS VALUES (:A)"), "INSERT INTO FORMS VALUES (:A)");
         assert_eq!(without_for("FORALL"), "FORALL");
     }

@@ -2779,3 +2779,30 @@ fn binds_a_block_may_give_values_in_java_guid_edb24807() {
     );
     let _ = std::fs::remove_dir_all(&folder);
 }
+
+/// `CobolSql.withoutFor` as `without_for` of to_database.rs: the host variable of FOR can be an item qualified by its groups (Pro*COBOL
+/// Programmer's Guide 10.2, 4-18, 7-12), with blanks or a new line at the point (2-9).
+#[test]
+fn for_with_a_qualified_name_4_18_7_12() {
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("without-for-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let cases = [
+        ("FOR :N INSERT INTO T VALUES (:A)", "INSERT INTO T VALUES (:A)"),
+        ("for :ROW-COUNT delete from T where K = :K", "delete from T where K = :K"),
+        ("FOR 3 UPDATE T SET A = :A", "UPDATE T SET A = :A"),
+        ("FOR :CTL.N INSERT INTO T VALUES (:A)", "INSERT INTO T VALUES (:A)"),
+        ("FOR :A.B.N-1\\n DELETE FROM T WHERE K = :K", "DELETE FROM T WHERE K = :K"),
+        ("FOR :CTL .\\n N UPDATE T SET A = :A", "UPDATE T SET A = :A"),
+        ("INSERT INTO FORMS VALUES (:A)", "INSERT INTO FORMS VALUES (:A)"),
+        ("FORALL", "FORALL"),
+    ];
+    let calls: String = cases.iter().map(|(text, _)| format!("        System.out.println(CobolSql.withoutFor(\"{text}\"));\n")).collect();
+    std::fs::write(folder.join("WithoutFor.java"), format!("public class WithoutFor {{\n    public static void main(String[] a) {{\n{calls}    }}\n}}\n")).unwrap();
+    javac(&folder, &["WithoutFor.java".to_string()], Some(runtime()));
+    let separator = if cfg!(windows) { ";" } else { ":" };
+    let out = Command::new("java").args(compiler::JAVA_FLAGS).arg("-cp").arg(format!("{}{separator}{}", folder.display(), runtime().display())).arg("WithoutFor").output().unwrap();
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let shown = String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n");
+    assert_eq!(shown.lines().collect::<Vec<_>>(), cases.map(|(_, left)| left));
+    let _ = std::fs::remove_dir_all(&folder);
+}

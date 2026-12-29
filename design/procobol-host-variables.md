@@ -88,7 +88,7 @@ What a static or dynamic statement of `EXEC SQL` sends from host variables, puts
 
 ## Groups, indicators, FOR and forms of host variables
 
-The rules for PHV-268 to PHV-404, PHV-406 and PHV-407. "PCB-" is a message of the precompiler in Database Error Messages 10.2, 55-5 to 55-14; the books of 8.1.5 to 11.2 have the same ones, 8.0.5 has them without PCB-00238 to PCB-00240, and those from 12.1 on have no such chapter.
+The rules for PHV-268 to PHV-404 and PHV-406 to PHV-411. "PCB-" is a message of the precompiler in Database Error Messages 10.2, 55-5 to 55-14; the books of 8.1.5 to 11.2 have the same ones, 8.0.5 has them without PCB-00238 to PCB-00240, and those from 12.1 on have no such chapter.
 
 - **Where a group may be**: in INTO of SELECT and FETCH and in VALUES of INSERT (4-17), `group_allowed` in crates/cobaltite-ir/src/sql.rs. PCB-00204 forbids every other clause, so WHERE, SET, a select list, an expression, a call in a block, CALL, USING, CONNECT, PREPARE FROM and EXECUTE IMMEDIATE have none.
   - INTO of RETURNING, VALUES of MERGE and the statements of a block are the point USQ137. Ruled out: to accept them by the words "INTO or VALUES clause" of PCB-00204, as the message is older than RETURNING and MERGE and grants nothing.

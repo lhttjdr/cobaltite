@@ -17808,6 +17808,18 @@ final class CobolSql {
         return several ? "not allowed: CURRENT OF a cursor of more than one table, as its ROWID is not of one table (Pro*COBOL Programmer's Guide 10.2, 5-12)" : null;
     }
 
+    /** Where the name ends which goes on at {@code i}. */
+    private static int nameEnd(String text, int i) {
+        while (i < text.length()) {
+            int c = text.codePointAt(i);
+            if (!(Character.isLetterOrDigit(c) || c == '-' || c == '_' || c == '$' || c == '#')) {
+                break;
+            }
+            i += Character.charCount(c);
+        }
+        return i;
+    }
+
     /** `without_for` of to_database.rs: the text of a statement without `FOR :n` or `FOR n` before it (G 7-12). */
     static String withoutFor(String text) {
         String t = text.stripLeading();
@@ -17819,14 +17831,16 @@ final class CobolSql {
             return text;
         }
         rest = rest.stripLeading();
-        int end = rest.length();
-        for (int i = rest.isEmpty() ? 0 : Character.charCount(rest.codePointAt(0)); i < rest.length(); ) {
-            int c = rest.codePointAt(i);
-            if (!(Character.isLetterOrDigit(c) || c == '-' || c == '_' || c == '$' || c == '#')) {
-                end = i;
+        int end = rest.isEmpty() ? 0 : nameEnd(rest, Character.charCount(rest.codePointAt(0)));
+        // `:GROUP.ITEM` (4-18), which can have blanks or a new line at the point (2-9).
+        while (rest.startsWith(":")) {
+            String more = rest.substring(end).stripLeading();
+            String item = more.startsWith(".") ? more.substring(1).stripLeading() : "";
+            int length = nameEnd(item, 0);
+            if (length == 0) {
                 break;
             }
-            i += Character.charCount(c);
+            end = rest.length() - item.length() + length;
         }
         if (rest.startsWith(":") || !rest.isEmpty() && rest.charAt(0) >= '0' && rest.charAt(0) <= '9') {
             return rest.substring(end).stripLeading();
