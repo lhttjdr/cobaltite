@@ -1,6 +1,6 @@
 # Files of Micro Focus: folders, `WRITE ADVANCING` and `USE`
 
-What to change when a program with a Micro Focus dialect gets another status from `OPEN OUTPUT` than with an older version of Cobaltite, or when its `WRITE ADVANCING` is refused.
+What to change when a program with a Micro Focus dialect gets another status from `OPEN OUTPUT` than with an older version of Cobaltite, or when its `WRITE ADVANCING` is refused; also for [the relative record 0](#write-of-the-relative-record-0-gives-9129), [`OPEN EXTEND` with `NOT OPTIONAL`](#open-extend-makes-a-file-with-not-optional) and [file statements which end the run](#file-statements-which-end-the-run).
 
 Related: [a full disk](input/README.md#a-full-disk-micro-focus) · [compatibility](../dialects/compatibility/execution.md#open-output-and-folders) · [all docs](../README.md)
 
@@ -292,3 +292,11 @@ dialect = "mf"
 [unspecified]
 rules = { UFI067 = "unguaranteed" }
 ```
+
+**`START WITH SIZE`, `OPEN INPUT REVERSED` and `DELETE FILE` run, but for three cases which no page tells.** The run ends there with `UFI065`, `UFI066` or `UFI069`, and no level of `--unspecified` accepts them. Older versions refused every program with these forms.
+
+| Message | what to do |
+| --- | --- |
+| `not supported: START of the file F WITH SIZE 3, where the key has 2 bytes` | give a size from 1 to the length of the key |
+| `not supported: READ of the file F, which was opened REVERSED and ends with a part of a record` | read the file without `REVERSED`, or correct it so that it ends with a whole record |
+| `not supported: DELETE FILE of the file F (f.dat), which another SELECT or another run has open` | `CLOSE` the file in the other `SELECT` or run first |

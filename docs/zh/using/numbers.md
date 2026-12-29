@@ -4,6 +4,8 @@
 
 二进制项的值的位数多于它的 PICTURE 而使程序停止时，因 [`MOVE` 中的索引](#索引的-move)被拒绝时，或[文字常量](#把文字常量传送到数字项)、[数字编辑项](#把数字编辑项传送到数字项)作为数字得到零时，应该修改或设置什么；还有哪些 Micro Focus 的数字会使程序停止，或[显示带负号的零](#带负号的零)。
 
+有两节也适用于其他方言：`COMP-3` 或 `COMP-6` 项中[不为零的未使用半字节](#不为零的未使用半字节)，以及[带符号或带 `USAGE` 的 `BLANK WHEN ZERO`](#带符号或带-usage-的-blank-when-zero)。
+
 相关：[文件中的语义规则](../execution/semantic-rules.md) · [手册没有确定的行为](../unspecified-behaviour.md) · [文档目录](../README.md#文档目录)
 
 用旧版本能运行或会停止的程序，现在的结果可能不同：见[旧版本与现在](#旧版本与现在)。
@@ -341,9 +343,9 @@ not supported: moving zero with the sign of a negative number to or from a numer
 | 从 4.0 起，把 `PIC X(8)` 的 `COMP-X` 或 `COMP-5` `MOVE` 到字符项，或与字符比较 | 按 18 位运行，更早的版本 `MOVE` 时是 20 位 | 在运行之前拒绝：18 位还是 19 位（[UAR021](../unspecified-behaviour.md#已登记的点)）；使用 `unguaranteed` 时为 18 位 | 先 `MOVE` 到 20 位的 `DISPLAY` 项 |
 | 位数为偶数的 `COMP-3`，第一个半字节不为零，例如 `PIC 9(4)` 中的 `X"12345F"` | `run` 得到 12345，Java 停止 | 程序在读取该数字处停止（[UAR020](../unspecified-behaviour.md#已登记的点)）；使用 `unguaranteed` 时为 2345 | 改正数据，或把该项多描述一位 |
 | IBM 和 ISO 1985 中的同一情况；RM/COBOL 还包括位数为奇数的 `COMP-6` | `run` 得到 12345；Java 对 IBM 和 ISO 1985 停止，而使用方言自身符号的 RM/COBOL 不能翻译成 Java；`COMP-6` 不加提示地给出各位数字 | 程序在读取该数字处停止，IBM 和 ISO 1985 在做 `NUMERIC` 测试处也停止（[UAR027](../unspecified-behaviour.md#已登记的点)）；使用 `unguaranteed` 时为 2345 | 改正数据，或把该项多描述一位，[见下文](#不为零的未使用半字节) |
-| GnuCOBOL 中的同一情况，见下面的例子 | `run` 得到 12345，并在 `ADD` 中把该半字节置零；Java 停止 | 2345，与 cobc 3.2 相同。超出图片的 `ADD` 和 `SUBTRACT` 把进位的数字留在该半字节中，`MOVE` 到更长的 `COMP-3` 时会带上它 | 和可能过大时：使用 `ON SIZE ERROR`，或把该项多描述一位 |
-| 同上，GnuCOBOL 中比较两个压缩项 | `run` 按 12345 比较，`COMP-6` 则按图片的各位比较；Java 停止 | 按 2345 比较，与 cobc 3.2 相同。带小数、带 `P`、超过 18 位，或两个位数相同且为奇数的 `COMP-6` 项，程序在比较处停止，因为 cobc 3.2 在这些情况下做法不同 | 与 `DISPLAY` 项比较，[见下文](#使用-gnucobol-时) |
-| 同上，GnuCOBOL 中作 `SORT` 或 `MERGE` 的键 | `COMP-3` 计入该半字节，但超出图片的 `ADD` 之后不计入，`COMP-6` 也不计入；其中是 `A` 到 `F` 时程序停止 | 它作为键的多一位数字计入，`A` 到 `F` 为 10 到 15，与 cobc 3.2 相同：9999 加 1 排在 9999 之后 | 需要其他顺序时，用多一位的键，或 `DISPLAY` 项 |
+| GnuCOBOL 中的同一情况，见下面的例子 | `run` 得到 12345，并在 `ADD` 中把该半字节置零；Java 停止 | 2345，与 cobc 3.2 相同。超出 `PICTURE` 的 `ADD` 和 `SUBTRACT` 把进位的数字留在该半字节中，`MOVE` 到更长的 `COMP-3` 时会带上它 | 和可能过大时：使用 `ON SIZE ERROR`，或把该项多描述一位 |
+| 同上，GnuCOBOL 中比较两个压缩项 | `run` 按 12345 比较，`COMP-6` 则按 `PICTURE` 的各位比较；Java 停止 | 按 2345 比较，与 cobc 3.2 相同。带小数、带 `P`、超过 18 位，或两个位数相同且为奇数的 `COMP-6` 项，程序在比较处停止，因为 cobc 3.2 在这些情况下做法不同 | 与 `DISPLAY` 项比较，[见下文](#使用-gnucobol-时) |
+| 同上，GnuCOBOL 中作 `SORT` 或 `MERGE` 的键 | `COMP-3` 计入该半字节，但超出 `PICTURE` 的 `ADD` 之后不计入，`COMP-6` 也不计入；其中是 `A` 到 `F` 时程序停止 | 它作为键的多一位数字计入，`A` 到 `F` 为 10 到 15，与 cobc 3.2 相同：9999 加 1 排在 9999 之后 | 需要其他顺序时，用多一位的键，或 `DISPLAY` 项 |
 | 同上，GnuCOBOL 的 `PICTURE` 以 `P` 结尾，如 `9(4)P`，用于单个数的 `ADD` 或 `SUBTRACT`，或 `PERFORM VARYING` 的步进，和超出 `PICTURE` 且写有 `ON SIZE ERROR` 时也一样 | `run` 计入该半字节、把它置零，或判为溢出错误 | 运行在该语句处停止：`not supported: ADD or SUBTRACT to a packed number with P at the end of its PICTURE …`，因为 cobc 3.2 的做法随加数而不同 | 改正数据，用 `COMPUTE` 代替 `ADD` 或 `SUBTRACT`，或描述该项时不用 `P` |
 | Micro Focus 的 `COMP-6`，位数为奇数，且该半字节不为零 | 不加提示地给出各位数字 | 程序在读取该数字或对其做 `NUMERIC` 测试处停止（[UAR020](../unspecified-behaviour.md#已登记的点)） | 改正数据，[见下文](#不为零的未使用半字节) |
 | 在 `UAR001=unguaranteed` 下用 `COMP-1` 或 `COMP-2` 项作指数，如 `4 ** F` | 指数去掉了小数点：1.5 当作 15 | 运行之前拒绝，因为该项的内容可能不是整数（[UAR004](../unspecified-behaviour.md#已登记的点)）；没有任何级别接受它 | 内容是整数时，先 `MOVE` 到 `PIC 9(4)` 这样的项，再用它作指数：内容为 2 时，`4 ** E` 是 16 |
@@ -419,12 +421,12 @@ not supported: reading a COMP-3 item whose first half byte, which none of its di
            GOBACK.
 ```
 
-- **该数字是无用的内容：** 改正数据，或用 `--unspecified UAR027=unguaranteed` 只取图片的各位。第一个程序这时显示 `02345`，并给出警告。
+- **该数字是无用的内容：** 改正数据，或用 `--unspecified UAR027=unguaranteed` 只取 `PICTURE` 的各位。第一个程序这时显示 `02345`，并给出警告。
 - **Micro Focus：** 相同，只是用 `UAR020` 代替 `UAR027`。位数为奇数的 `COMP-6` 也会停止，例如 `PIC 9(3) COMP-6` 中的 `X"1234"`，在读取它和对它做 `NUMERIC` 测试的地方都是如此。
 
 ### 使用 GnuCOBOL 时
 
-**超出图片的和留在该半字节中：** 该项显示 0000，而更长的项得到 10000（NUM-620）。
+**超出 `PICTURE` 的和留在该半字节中：** 该项显示 0000，而更长的项得到 10000（NUM-620）。
 
 ```cobol
        IDENTIFICATION DIVISION.
@@ -440,7 +442,7 @@ not supported: reading a COMP-3 item whose first half byte, which none of its di
            GOBACK.
 ```
 
-**比较两个不带小数、不超过 18 位的压缩项时忽略该半字节**，因此计数器可以超出图片后再比较（NUM-650、NUM-653 到 NUM-655、NUM-674）。
+**比较两个不带小数、不超过 18 位的压缩项时忽略该半字节**，因此计数器可以超出 `PICTURE` 后再比较（NUM-650、NUM-653 到 NUM-655、NUM-674）。
 
 其中一个在该处有数字，并且符合下列任一条件时，程序停止（NUM-651、NUM-652、NUM-670 到 NUM-673、NUM-675、NUM-676）：
 

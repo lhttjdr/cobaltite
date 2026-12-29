@@ -30,7 +30,7 @@
 - [`WITH DATA`](using/with-data.md)：Micro Focus の、名前に数字があるクラスの結果が古い版と違う理由、または実行されるようになった理由。
 - [move](using/move.md)：GnuCOBOL で複数の項目への `MOVE` が古い版と違う値になる理由と、すること。
 - [クラスの `PROCEDURE DIVISION`](using/class-initialization.md)：Micro Focus のクラスを初期化する文が実行されるようになった理由と、クラスの `LOCAL-STORAGE` を使えなくなったメソッド。
-- [numbers](using/numbers.md)：Micro Focus のプログラムが数の `MOVE` や比較で止まるとき、実行前に拒否されるとき、ゼロになるとき、何を直し、何を設定するか。
+- [numbers](using/numbers.md)：Micro Focus のプログラムが数の `MOVE` や比較で止まるとき、実行前に拒否されるとき、ゼロになるとき、何を直し、何を設定するか。すべての方言について、使わない半バイトがゼロでない `COMP-3` や `COMP-6` の項目と、拒否される `BLANK WHEN ZERO` も。
 - [overlapping-operands](using/overlapping-operands.md)：1 つの文が同じ記憶域を読んで変えるとき、何を直し、何を設定するか（Micro Focus、IBM）。
 - [floating-moves](using/floating-moves.md)：Micro Focus の `COMP-1` や `COMP-2` の項目の `MOVE` で 8.7 が 8.6 になる理由と、代わりに何を書くか。
 - [literals](using/literals.md)：定数のすぐ前のデータ項目 `O` で Micro Focus のプログラムが止まるとき、何を直すか。
@@ -39,7 +39,7 @@
 - [`EXHIBIT`](using/exhibit.md)：Micro Focus の `EXHIBIT NAMED` や `EXHIBIT CHANGED` が拒否されるとき、実行を止めるとき、何を書き、何を設定するか。
 - [時間制限のある `ACCEPT`](using/screens.md)：Micro Focus の画面の `TIME-OUT AFTER`、その単位の設定のしかた、実行が止まる場合。
 - [other results](using/other-results.md)：どのプログラムが以前の Cobaltite と違うものを計算し、書き、表示するか、そして何をするか。
-- [directives](using/directives.md)：Micro Focus の指令やその値が拒否されるとき、何を直し、何を設定するか。
+- [directives](using/directives.md)：Micro Focus の指令やその値が拒否されるとき、何を直し、何を設定するか。`NATIVE"EBCDIC"` がどの順序で比較し、整列するかも。
 - [指令と結果](using/directive-results.md)：指令のために以前の Cobaltite と結果が変わる Micro Focus のプログラムと、その対処。
 - [厳格モード](using/strict.md)：`--strict` が Micro Focus の後の版の構文を報告したときに、何を書き、何を設定するか。
 - [バージョンの名前](using/versions.md)：設定での Micro Focus のバージョンの書き方と、古い名前と新しい名前の対照表。
@@ -48,7 +48,7 @@
 - [コンパイルしたプログラム](using/compiled.md)：`cobaltite compile` で作ったプログラムが止まるか、古い版と違うものを表示する理由と、対処。
 - [自分の添字を変える `STRING`、`UNSTRING`、`INSPECT`](using/string-subscripts.md)：結果が古い版と違う理由と、書き方。
 - [`RECORD VARYING` があるときの `READ INTO`](using/read-into.md)：結果が古い版と違う理由と、書き方や設定。
-- [Micro Focus のファイル](using/files.md)：フォルダーに対する `OPEN OUTPUT` の状態と、`WRITE ADVANCING` が拒否されたときに何を書くか、`SORT`、`MERGE`、2 度目の `OPEN` がどの `USE` の手続きを実行するか。
+- [Micro Focus のファイル](using/files.md)：フォルダーに対する `OPEN OUTPUT` の状態と、`WRITE ADVANCING` が拒否されたときに何を書くか、`SORT`、`MERGE`、2 度目の `OPEN` がどの `USE` の手続きを実行するか、相対レコード 0 と `NOT OPTIONAL` のある `OPEN EXTEND` の状態、どのファイルの文で実行が終わるか。
 - [Micro Focus の `RECORD DELIMITER`](using/record-delimiter.md)：プログラムが `UFI053` で止まる理由と、書き方や設定。
 - [Micro Focus の副キーの抑制される値](using/sparse-keys.md)：`SUPPRESS` の動作と、プログラムが `UFI057`、`UFI058` で止まる理由。
 - [RM/COBOL 向けの Micro Focus プログラムのファイル](using/rm-files.md)：`FILETYPE"21"` のときの状態、`INTEROP=RM`、`CODE-SET`、`CLOSE WITH NO REWIND`。

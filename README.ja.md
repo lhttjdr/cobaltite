@@ -161,6 +161,8 @@ GnuCOBOL のレイアウトは、バージョン 3.2 の既定の構成による
 
 ## コマンドライン
 
+ビルドには Rust 1.91.1 以降が必要です。
+
 ```
 cargo build --release -p cobaltite-cli
 

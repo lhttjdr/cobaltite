@@ -161,6 +161,8 @@ GnuCOBOL 的布局是 3.2 版在默认配置下的布局；`-std=ibm`、`-std=mf
 
 ## 命令行
 
+构建需要 Rust 1.91.1 或更高版本。
+
 ```
 cargo build --release -p cobaltite-cli
 

@@ -30,7 +30,7 @@ Related: [README](../README.md) · [compatibility](dialects/compatibility/README
 - [`WITH DATA`](using/with-data.md): why a class of Micro Focus with a digit in its name gives another result than in older versions, or runs now.
 - [move](using/move.md): why a `MOVE` to several items of GnuCOBOL gives another value than in older versions, and what to do.
 - [The `PROCEDURE DIVISION` of a class](using/class-initialization.md): why the statements which initialize a class of Micro Focus run now, and which methods can no longer use the `LOCAL-STORAGE` of the class.
-- [numbers](using/numbers.md): what to change or set when a `MOVE` or a comparison of a number stops a program of Micro Focus, is refused before the run, or gives zero.
+- [numbers](using/numbers.md): what to change or set when a `MOVE` or a comparison of a number stops a program of Micro Focus, is refused before the run, or gives zero; for every dialect, a `COMP-3` or `COMP-6` item whose unused half byte is not zero, and `BLANK WHEN ZERO` which is refused.
 - [overlapping-operands](using/overlapping-operands.md): what to change or set when a statement reads and changes the same storage (Micro Focus, IBM).
 - [floating-moves](using/floating-moves.md): why a `MOVE` of a `COMP-1` or `COMP-2` item of Micro Focus gives 8.6 for 8.7, and what to write instead.
 - [literals](using/literals.md): what to change when a data item `O` right before a literal stops a program of Micro Focus.
@@ -39,7 +39,7 @@ Related: [README](../README.md) · [compatibility](dialects/compatibility/README
 - [`EXHIBIT`](using/exhibit.md): what to write or set when `EXHIBIT NAMED` or `EXHIBIT CHANGED` of Micro Focus is refused or stops the run.
 - [`ACCEPT` with a time limit](using/screens.md): `TIME-OUT AFTER` of Micro Focus on the screen, how to set its unit, and when it stops the run.
 - [other results](using/other-results.md): which programs compute, write or show something else than with an earlier Cobaltite, and what to do.
-- [directives](using/directives.md): what to change or set when a directive of Micro Focus, or a value of one, is refused.
+- [directives](using/directives.md): what to change or set when a directive of Micro Focus, or a value of one, is refused, and in which order `NATIVE"EBCDIC"` compares and sorts.
 - [results with directives](using/directive-results.md): which programs of Micro Focus give another result than with an older Cobaltite because of their directives, and what to do.
 - [strict mode](using/strict.md): what to write or set when `--strict` reports syntax of a later version of Micro Focus.
 - [names of versions](using/versions.md): how the versions of Micro Focus are named in settings, with a table from the old names to the new ones.
@@ -48,7 +48,7 @@ Related: [README](../README.md) · [compatibility](dialects/compatibility/README
 - [compiled programs](using/compiled.md): why a program made with `cobaltite compile` stops or shows something else than with an earlier version, and what to do.
 - [`STRING`, `UNSTRING` and `INSPECT` which change their own subscripts](using/string-subscripts.md): why the result differs from older versions, and what to write.
 - [`READ INTO` with `RECORD VARYING`](using/read-into.md): why the result differs from older versions, and what to write or set.
-- [files of Micro Focus](using/files.md): which status `OPEN OUTPUT` gives for a folder, what to write when `WRITE ADVANCING` is refused, and which `USE` procedure `SORT`, `MERGE` and a second `OPEN` execute.
+- [files of Micro Focus](using/files.md): which status `OPEN OUTPUT` gives for a folder, what to write when `WRITE ADVANCING` is refused, which `USE` procedure `SORT`, `MERGE` and a second `OPEN` execute, the statuses of the relative record 0 and of `OPEN EXTEND` with `NOT OPTIONAL`, and which file statements end the run.
 - [`RECORD DELIMITER` of Micro Focus](using/record-delimiter.md): why a program stops with `UFI053`, and what to write or set.
 - [suppressed values of alternate keys of Micro Focus](using/sparse-keys.md): what `SUPPRESS` does, and why a program stops with `UFI057` or `UFI058`.
 - [Files of a Micro Focus program for RM/COBOL](using/rm-files.md): the statuses with `FILETYPE"21"`, `INTEROP=RM`, `CODE-SET` and `CLOSE WITH NO REWIND`.

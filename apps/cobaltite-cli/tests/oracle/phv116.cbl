@@ -1,7 +1,7 @@
        IDENTIFICATION DIVISION.
        PROGRAM-ID. ORAPHV116.
       * Pro*COBOL with a database: INSERT with a group, with the
-      * columns named; a group of one item. Rows of
+      * columns named; one item of a group. Rows of
       * design/cases/procobol-host-variables.tsv. The rows are read
       * back by queries of the database, as text. Only the database
       * decides whether it can delete from the first query: without it
@@ -46,8 +46,8 @@
            EXEC SQL DELETE FROM (SELECT K, V FROM (SELECT 1 K, 1 V
              FROM DUAL) MODEL DIMENSION BY (K) MEASURES (V)
              RULES (V[2] = V[1])) END-EXEC.
-      * m03: INSERT with a group, with the columns named; a group of
-      * one item (10.2 4-17).
+      * m03: INSERT with a group, with the columns named; one item
+      * of a group (10.2 4-17).
            EXEC SQL EXECUTE BEGIN EXECUTE IMMEDIATE
              'DROP TABLE CBL_M03'; EXCEPTION WHEN OTHERS THEN NULL; END;
              END-EXEC.
