@@ -35,3 +35,4 @@ Generated MsgId/CorrelId: tests check only uniqueness and the documented prefix.
 ## Result
 
 ## Notes for others
+- 2026-12-30 04:24 pm: takes over T0369 (tasks/done/T0369-ub-mq.md): The points are met only when the mock is built.

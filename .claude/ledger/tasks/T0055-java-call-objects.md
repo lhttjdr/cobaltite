@@ -35,3 +35,5 @@ Sample: tools/ai-loop/sample, on EC2 `cobaltite java --dialect MF --preprocess -
 ## Result
 
 ## Notes for others
+- 2026-12-30 04:24 pm: takes over T0056 (tasks/done/T0056-java-used-accessors.md): Same files and same sample as T0055.
+- 2026-12-30 04:24 pm: takes over T0057 (tasks/done/T0057-java-constants-and-spaces.md): Same files and same sample as T0055.

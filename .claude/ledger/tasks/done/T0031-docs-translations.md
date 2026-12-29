@@ -2,7 +2,7 @@
 id: T0031
 title: "Bring zh and ja docs up to the English"
 owner: docs-writer
-state: planned
+state: dropped
 priority: medium
 size:
 estimate_h:
@@ -18,7 +18,7 @@ claims:
   - docs/ja/**
 evidence: []
 commits: []
-updated: 2026-12-21
+updated: 2026-12-30 04:24
 ---
 
 ## Brief
@@ -34,3 +34,4 @@ todo.md "Translations of the documentation": each translation names the commit i
 ## Result
 
 ## Notes for others
+- 2026-12-30 04:24 pm: goes on inside T0874 (backlog check): no page of zh or ja is missing and the number of headings is equal in all (compared today); no page names a commit any more

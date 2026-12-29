@@ -2,7 +2,7 @@
 id: T0717
 title: Docs - conclusions only, no history, no task ids: all docs but evidence and inventory (en, zh, ja)
 short: 文档只写结论
-state: planned
+state: dropped
 priority: high
 owner: docs-writer
 size: L
@@ -10,6 +10,7 @@ estimate_h: 3
 actual_min: 0
 progress: 0
 depends: [T0663, T0676, T0677, T0685, T0686, T0689]
+updated: 2026-12-30 04:28
 ---
 
 ## Brief
@@ -27,3 +28,4 @@ Starts after batch 282, whose branches edit the same files. Done: no task id in 
 - 2026-12-26 18:40 pm: created.
 
 ## Result
+- 2026-12-30 04:28 pm: goes on inside T0874: grep of task ids in docs/dialects, using, execution, translation, ai, unspecified-behaviour.md: 0

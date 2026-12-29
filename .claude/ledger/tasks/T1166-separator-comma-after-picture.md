@@ -11,8 +11,8 @@ worktree: ../koopa-rs-comma298
 branch: comma298
 depends: [T1157]
 claims: []
-progress: 90
-batch: 298
+progress: 97
+batch: 297
 commits: [5d44eeff6, 5c6f9e4da, 1a1d342a4, 89497fb48]
 ---
 

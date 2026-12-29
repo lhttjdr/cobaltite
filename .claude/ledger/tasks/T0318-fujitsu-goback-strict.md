@@ -29,3 +29,4 @@ T0310 found NetCOBOL V11.1 has no GOBACK statement, yet strict FUJITSU does not 
 ## Result
 
 ## Notes for others
+- 2026-12-30 04:24 pm: takes over T0297 (tasks/done/T0297-omitted-fujitsu-hitachi.md): Research is nearly answered by the diagrams; strict message is left.

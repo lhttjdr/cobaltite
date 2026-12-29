@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t1118-on-t1126
 branch: t1118-looks
 depends: [T1126]
 claims: []
-progress: 95
+progress: 98
 batch: 297
 ---
 
@@ -77,6 +77,8 @@ Wrong result: Java exit 0, run ends with 'P is used, but the program was called 
 - 2026-12-30 02:50 → 2026-12-30 03:01 java-engineer (review round 3)
 - 2026-12-30 03:02 → 2026-12-30 03:05 java-engineer (review round 4)
 - 2026-12-30 03:07 → 2026-12-30 03:14 java-engineer (coverage of loop heads)
+- 2026-12-30 03:16 → 2026-12-30 03:19 java-engineer (coverage, copybooks)
+- 2026-12-30 03:29 → 2026-12-30 03:34 java-engineer (seam with T1009)
 
 ## Cases
 
@@ -132,6 +134,8 @@ In ../koopa-rs-t1118-on-t1126: c39229cb3 merge of refs/join297/3 into T1126; 5bd
 - The four red tests of first_without_parameters were T1118's: correction.patch had never been compiled. The file is not on main. Causes: a divisor which is the value for all receivers (numbers.rs), `(times)` and `(length of the record)`, and a test which wanted Java to name the item without a number.
 - Red with and without this change (joined tree): arithmetic_cases, the_guide_on_numbers and the_table_has_the_cases, call_cases, linkage_part_cases, table_cases, case_tables_name_tests, examples_of_the_guide_on_calls (line 1189).
 - Red of T1126: WHN-275 and 277 with RM in run and compiled; WHN-291, where Java gives 20273040 and run 27273040, though the row says that Java refuses.
+- 263fa7e23 (branch t1118-seam, on 8264d768c): `looks_of_routine` asks `Cobol.there` in steps 3 and 4.
+- d255cacab: the same with copybooks, where a place does not name the copy; t1118/coverage.patch has both commits.
 - 7b29daf6c: coverage jacoco takes the place of a phrase for its statement. Found beside it: `--coverage` refuses a program with SEARCH ALL (`Condition::Observed` in `compared_keys`, cobaltite-ir searching.rs), also with cobaltite.296.
 - ea45da2f1: the area of a receiver with its own subscript in it is found before the store, for both kinds of marks (CALLS-1370).
 - 4ff0d4790: each receiver of a MOVE gets its marks behind its own store, also those of EXEC SQL (CALLS-1370).
