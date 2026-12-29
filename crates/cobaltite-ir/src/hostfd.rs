@@ -539,7 +539,8 @@ pub(crate) fn refuse_in_blocks(l: &mut Lowerer<'_>) {
                     ));
                 }
             }
-            _ => {}
+            End::Jump(_) | End::Altered { .. } | End::Switch { .. } | End::Perform { .. } | End::Debug { .. } | End::Return { .. } | End::Declare { .. } => {}
+            End::StopSort { .. } | End::Leave { .. } | End::Stop { .. } => {}
         }
     }
     for (position, text) in errors {

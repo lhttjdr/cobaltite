@@ -304,7 +304,8 @@ impl<'a> Translator<'a> {
                 self.path(p)?;
             }
         }
-        for p in targets.iter().filter(|p| p.name == RESULT_HELD && number_of(p).is_none() && !matches!(&*p.kind, Kind::Text | Kind::RightText)) {
+        let has_no_variable = |p: &&&Place| p.name == RESULT_HELD && number_of(p).is_none() && !matches!(&*p.kind, Kind::Text | Kind::RightText);
+        if let Some(p) = targets.iter().find(has_no_variable) {
             let receiver = all.iter().find_map(|o| match o {
                 Operation::Move { from: Operand::Item(from), to } if from.item.is_none() && from.area == Area::Own && from.address == p.address => to.first(),
                 _ => None,

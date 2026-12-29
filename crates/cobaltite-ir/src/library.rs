@@ -70,7 +70,18 @@ fn puts_text(program: &Program, name: &[u8]) -> bool {
         Operation::Replace { phrases, .. } => phrases.iter().any(|(_, by)| has(by)),
         Operation::Fill { pieces, .. } => pieces_have(pieces),
         Operation::Allocate { first, pieces, .. } => first.as_ref().is_some_and(has) || pieces_have(pieces),
-        _ => false,
+        Operation::Count(_) | Operation::Compute { .. } | Operation::Divide { .. } | Operation::Accept { .. } | Operation::Display { .. }
+        | Operation::Pause { .. } | Operation::Unlock { .. } | Operation::FreeRecordLocks | Operation::ForgetException
+        | Operation::CheckOccurrences { .. } | Operation::Switch { .. } | Operation::SetObject { .. } | Operation::SetClass { .. }
+        | Operation::Point { .. } | Operation::PointBy { .. } | Operation::Free { .. } | Operation::Tally { .. } | Operation::Convert { .. }
+        | Operation::Alter { .. } | Operation::Open { .. } | Operation::Close { .. } | Operation::DeleteFile { .. } | Operation::Read { .. }
+        | Operation::Write { .. } | Operation::Print { .. } | Operation::PrintPage { .. } | Operation::Shares { .. } | Operation::Fail(_)
+        | Operation::SaveFrame(_) | Operation::RestoreFrame(_) | Operation::Rewrite { .. } | Operation::Delete { .. } | Operation::Start { .. }
+        | Operation::SortBegin { .. } | Operation::SortUsing { .. } | Operation::SortRecords { .. } | Operation::SortGiving { .. }
+        | Operation::SortDeclared { .. } | Operation::SortEnd { .. } | Operation::SortTable { .. } | Operation::Release { .. }
+        | Operation::Return { .. } | Operation::Cancel { .. } | Operation::Receive { .. } | Operation::Send { .. } | Operation::Purge { .. }
+        | Operation::SwitchPaths { .. } | Operation::MessageCount { .. } | Operation::DisplayOnScreen(_) | Operation::AcceptOnScreen(_)
+        | Operation::CallForScreen(_) | Operation::Outside(_) | Operation::Markup(_) | Operation::Sql(_) => false,
     })
 }
 
