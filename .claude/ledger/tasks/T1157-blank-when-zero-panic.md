@@ -2,7 +2,7 @@
 id: T1157
 title: MOVE to a signed or binary item with BLANK WHEN ZERO panics (PIC S99, PIC 99 COMP)
 short: BLANK WHEN ZERO：带符号或二进制数字项 MOVE 时崩溃
-state: running
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 1.5
@@ -11,7 +11,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t1157-blank
 branch: t1157-blank
 depends: []
 claims: []
-progress: 95
+progress: 100
 batch: 297
 actual_min: 79
 commits: [006bdfa42, 9af34dde5, c5ff6e98f]
