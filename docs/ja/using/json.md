@@ -162,8 +162,8 @@
 | `check.layout.boolean` | ODOSLIDE での同じレコードのブール項目と可変長テーブル |
 | `check.value.not-a-number` | 数字項目の数でない VALUE |
 | `check.value.unsigned` | 符号なし項目の負の VALUE |
-| `check.value.no-literal` | 条件名の VALUE が定数でも定数名でもない |
 | `check.value.edited` | 数字編集項目の VALUE が数 |
+| `check.value.no-literal` | 条件名の VALUE が定数でも定数名でもない |
 | `check.value.alphabetic` | 英字項目の VALUE が ZERO |
 | `check.moves.kinds` | 転記できない種類の項目の間の転記 |
 | `check.moves.literal` | その項目に転記できないリテラル |

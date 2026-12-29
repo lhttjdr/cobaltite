@@ -1094,7 +1094,21 @@ impl<'a> Lowerer<'a> {
             Operation::Accept { to, .. } => is_float(to),
             Operation::Unstring { into, .. } => into.iter().any(|f| is_float(&f.to)),
             Operation::Sql(_) | Operation::Markup(_) | Operation::Outside(_) | Operation::AcceptOnScreen(_) => has_items,
-            _ => false,
+            // Arithmetic rounds or cuts by its own rules, and the others put no number into an item.
+            Operation::Count(_) | Operation::Compute { .. } | Operation::Divide { .. } | Operation::Display { .. }
+            | Operation::Pause { .. } | Operation::Unlock { .. } | Operation::FreeRecordLocks | Operation::ForgetException
+            | Operation::CheckOccurrences { .. } | Operation::Switch { .. } | Operation::SetObject { .. }
+            | Operation::SetClass { .. } | Operation::Point { .. } | Operation::PointBy { .. } | Operation::Allocate { .. }
+            | Operation::Free { .. } | Operation::Fill { .. } | Operation::String { .. } | Operation::Tally { .. }
+            | Operation::Replace { .. } | Operation::Convert { .. } | Operation::Alter { .. } | Operation::Open { .. }
+            | Operation::Close { .. } | Operation::Read { .. } | Operation::Write { .. } | Operation::Print { .. }
+            | Operation::PrintPage { .. } | Operation::Fail(_) | Operation::SaveFrame(_) | Operation::RestoreFrame(_)
+            | Operation::Rewrite { .. } | Operation::Delete { .. } | Operation::Start { .. } | Operation::SortBegin { .. }
+            | Operation::SortUsing { .. } | Operation::SortRecords { .. } | Operation::SortGiving { .. }
+            | Operation::SortEnd { .. } | Operation::SortTable { .. } | Operation::Release { .. } | Operation::Return { .. }
+            | Operation::Cancel { .. } | Operation::Receive { .. } | Operation::Send { .. } | Operation::Purge { .. }
+            | Operation::SwitchPaths { .. } | Operation::MessageCount { .. } | Operation::DisplayOnScreen(_)
+            | Operation::CallForScreen(_) => false,
         };
         let by_statement = self.blocks.iter().flat_map(|b| &b.operations).find(|(o, _)| uses(o)).map(|(_, at)| at.clone());
         let by_end = self.blocks.iter().any(|b| has_items && matches!(b.end, End::Cics { .. } | End::Dli { .. }));

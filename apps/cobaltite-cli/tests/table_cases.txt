@@ -11302,6 +11302,7 @@ NONE
 C
 === table-462 unb-sort: SORT of a table with OCCURS UNBOUNDED (HRLHLHPDF40F)
 --- status 0 dialect MF run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: sort e descending
 identification division.
 program-id. M.
 data division.
@@ -11324,6 +11325,7 @@ goback.
 3CBADE
 === table-463 unb-all: the subscript ALL as the argument of a function (HRLHLHPDF40F)
 --- status 0 dialect MF run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: the subscript ALL in a function of characters
 identification division.
 program-id. M.
 data division.
@@ -11697,6 +11699,7 @@ goback.
 something follows a table with OCCURS UNBOUNDED
 === table-479 unb-two-odoslide: the same with ODOSLIDE (HRLHLHPDF40F, HRCDRHCDIR4N)
 --- status 0 dialect MF run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: G, as its place or length depends on an OCCURS DEPENDING ON which is not at the end
 $SET ODOSLIDE SOURCEFORMAT"FREE"
 identification division.
 program-id. M.
@@ -11835,6 +11838,7 @@ goback.
 2zzzDE
 === table-485 unb-ibm-two: IBM: two tables with OCCURS UNBOUNDED, the second behind the first (p. 96 (Enterprise COBOL 6.5 Programming Guide))
 --- status 0 dialect IBM run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: G, as its place or length depends on an OCCURS DEPENDING ON which is not at the end
 identification division.
 program-id. M.
 data division.
@@ -12441,6 +12445,7 @@ zzzCDE
 zyzCDE
 === table-516 unb-part-of-none: SSRANGE"3": a part of such a group and of its occurrence whose length can be 0 (HRLHLHPDF40F, HRCDRHCDIR6Q)
 --- status 0 dialect MF run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: reference modification whose length can be 0 at run time (SSRANGE(ZLEN) of IBM, SSRANGE"3" of Micro Focus)
 $SET SSRANGE"3"
 identification division.
 program-id. M.
