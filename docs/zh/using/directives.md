@@ -103,13 +103,16 @@ not supported: IS-PAID, a boolean data item after the variable-length table ITEM
 
 ## 较晚版本才有的值
 
-**受影响的情形是：所设的版本早于该值出现的版本。** 不带版本的 `dialect = "mf"` 或 `--dialect MF` 接受所有这些值。
+**受影响的情形是：所设的版本早于该值出现的版本。** 不带版本的 `dialect = "mf"` 或 `--dialect MF` 接受此表中的所有值。
 
 | 值 | 从何时起接受 | 更早的版本 |
 | --- | --- | --- |
 | `SSRANGE"3"` | 引入它的 3.0（级别 19） | 拒绝 |
 | `SSRANGE"2"` | 3.0（级别 19） | 拒绝，或作为 `UDI073` 接受 |
 | `COMP-6"3"` | 2.2 Update 2，以及级别 18 | 拒绝，或作为 `UDI074` 接受 |
+| `FP-ROUNDING"COBOL370"` | 5.0（级别 20） | 拒绝：到 4.0 为止它的名称是 `"COB370"` |
+| `FP-ROUNDING"ISO2002"` | 2.2 Update 2（级别 18） | 拒绝：去掉该指令，效果相同 |
+| `FP-ROUNDING"ENTCOBOL"`、`"MVS"`、`"OS390"` | 级别 12 | 拒绝：改写为 `"VSC2"`，舍入方式相同 |
 
 下面的程序被拒绝，因为 `SSRANGE"3"` 是在 2.3 Update 2 之后引入的：
 
@@ -167,6 +170,28 @@ rules = { UDI073 = "unguaranteed", UDI074 = "unguaranteed" }
 ```
 
   接受该点后，不能保证该版本的 Micro Focus 编译器接受该值。
+
+**`FP-ROUNDING"COB370"` 只在级别 11 到 4.0 之间被接受。** 从 5.0 起，以及不带版本时，它被拒绝，因为该指令的页面改为 `"COBOL370"`（HRCDRHCDIR8R）。下面的程序被拒绝：
+
+```cobol
+      $SET FP-ROUNDING"COB370"
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ROUND.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 N PIC 9(3).
+       PROCEDURE DIVISION.
+           COMPUTE N = +7.6E0
+           DISPLAY N
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF ROUND.cbl
+```
+
+- **使用 5.0 或更高版本时，** 请写 `FP-ROUNDING"COBOL370"`。这时程序显示 `008`。
+- **使用 2.1 到 4.0 时，** 保留原名并设置版本，例如 `--dialect MF:VC-4.0 --rules MF`。结果相同。
 
 ## 含有多个文件夹的 COBDIR
 

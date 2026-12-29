@@ -43,6 +43,7 @@ mf	(none) dbcs_sosi	b447d6738631ab38	-	-
 mf	(none) dbcs_space	4d742c6f72be4d49	-	-
 mf	(none) dbcs_space_given	b447d6738631ab38	-	-
 mf	(none) dbcs_space_mixed	b447d6738631ab38	-	-
+mf	(none) de_edit_ignores_picture	b447d6738631ab38	-	-
 mf	(none) declare_in_local_storage	b447d6738631ab38	-	-
 mf	(none) default_returning_first	7fe82d2660d282c8	-	-
 mf	(none) detects_locks	516644d17fe8790a	-	-
@@ -2096,20 +2097,20 @@ mf	DBSPACE"MIXED" NODBSPACE	d3a2e725d5ece4ad	fe4a3dc1775ceca5	2f9851bb3e3dd227
 mf	DBSPACE"MIXED" SAA	1cd57f0031541b03	a52f1d1c2da9b289	1b43a5f056c61d71
 mf	DBSPACE"X"	df8226a1e0dc4889	0da52dfee5f173a5	4827879bdfb72b25
 mf	DBSPACE(MIXED)	7a3b0ab0a5dc8325	b9e6e49c59167c45	bab2f2af227bf765
-mf	DE-EDIT	47c5696c1d25a94b	3286db64757163f7	90596ee51d068325
-mf	DE-EDIT"1"	3c200acb8a3afe9d	4358996b3cd22c03	28f5c3e7084d4725
+mf	DE-EDIT	7e85fe9b483e9d21	4f90313b3a7bfbf5	0d856765859c8825
+mf	DE-EDIT"1"	667808c44951ef01	e5c68af7e2aab3c5	e3ba015f620b7525
 mf	DE-EDIT"2"	94411afe7066919d	b081060096526095	06ed48e65e37ec25
-mf	DE-EDIT"3"	8ef4a30bf11310f5	bf3a6a44d5515473	0e9cd22a96291625
+mf	DE-EDIT"3"	e90864d9313896e5	68c9d7f1f15c90ed	cbb11cb8b4967ea5
 mf	DECLARE	41b00905d175ae5e	45afc3eb8c401db1	5f655a7f35460ce5
 mf	DECLARE"1"	5a4f33ccc3264e46	0f2dcc2e1506f779	559feadc16a53865
 mf	DECLARE"2"	2a93b9ccfe9e44aa	2a908103929e19fd	4ff7625d2f748aa5
 mf	DECLARE"256"	b42f4c5598f8fa6e	2ddf1576e61f1c79	b27ba9f8d16be465
 mf	DECLARE"3"	0cd9ea8078a25c9a	9f65d1cf5af3b9d1	bf1bf05f471308e5
 mf	DECLARE"X"	44f04337b5e37e2c	4e8965a4f15b65d5	23f790a689597025
-mf	DEEDIT	95a5115b1331c7d5	838b22c43eeddb1b	9cfd7b15aa78c025
-mf	DEEDIT"1"	fc600f2ce9f47fff	7b7e5a99bdaa154f	ae9015e016111325
-mf	DEEDIT"256"	274ac46009df2f27	b18440e752cb7f17	08e4c1153580d125
-mf	DEEDIT"X"	11d0f38a582cd1dd	d0d6dea688e965bf	34f801d8b34157a5
+mf	DEEDIT	6ac99512d3c56495	009aa89823390bbd	2f853b04a5feb5a5
+mf	DEEDIT"1"	667808c44951ef01	e5c68af7e2aab3c5	e3ba015f620b7525
+mf	DEEDIT"256"	53563963881fffd9	3dfcedaafe30eb05	abb6b92c6ace4925
+mf	DEEDIT"X"	d61484c0010aad2d	6fea47639af97785	370e890ee1502525
 mf	DEFAULTBYTE	decf25a8b3c44d49	3e0d46ef136defed	6b3bf01c75fef4a5
 mf	DEFAULTBYTE"0"	70cd300944381efd	2cffdd9cb64aca05	ca10b8f3f2d8df59
 mf	DEFAULTBYTE"00"	63411a5b9f49f60d	7ee9d8dd1e6f8edd	65c38d4651c66d57
@@ -2517,17 +2518,23 @@ mf	FORM"1"	94411afe7066919d	b081060096526095	06ed48e65e37ec25
 mf	FORM"256"	94411afe7066919d	b081060096526095	06ed48e65e37ec25
 mf	FORM"X"	94411afe7066919d	b081060096526095	06ed48e65e37ec25
 mf	FP-ROUNDING	ac77e1411533c265	65014ec021f7526d	d9077a90972d9ba5
-mf	FP-ROUNDING"COBOL370"	94bdbf817a664add	7c9e7a79e6acf385	36fe6ccd376aa1e5
-mf	FP-ROUNDING"ENTCOBOL"	94bdbf817a664add	7c9e7a79e6acf385	36fe6ccd376aa1e5
+mf	FP-ROUNDING"COB370"	74f24bb2e821859d	b34ad9bfd35fc605	3bc1611f44dca865
+mf	FP-ROUNDING"COBOL370"	7b58a8bed4a7cf1d	82078e34e2700445	9c84d8932d756aa5
+mf	FP-ROUNDING"ENTCOBOL"	1a991d98e9e3b96a	5a79863834222715	4596af206078d8e5
+mf	FP-ROUNDING"ISO2002"	3fc91585f35fa6cd	dcaca9670d496f15	a984c9f5b58b9dc5
+mf	FP-ROUNDING"MVS"	87a32a7d4107147e	ed95407f6880d305	3ce5552536ac91e5
+mf	FP-ROUNDING"OS390"	11938eefd2777f00	d700d7755905f09d	d761d8d2db57d765
+mf	FP-ROUNDING"OSVS"	0ab5aa42e57eec0d	942ca74b0f6727b5	ecb2ce853933c24d
 mf	FP-ROUNDING"ROCKET"	fc9d33b36f102125	b425acbfd854f10d	00a9a736b81f0ba5
+mf	FP-ROUNDING"VSC2"	94bdbf817a664add	7c9e7a79e6acf385	36fe6ccd376aa1e5
 mf	FPROUNDING	b58f94b231d55d3d	91c23e652c4079d5	527f1c7beadcc425
 mf	FPROUNDING"1"	5de297d6827f73dd	8e9ac1191cd750fd	ac13ebc8c725e7a5
 mf	FPROUNDING"256"	e7ee804709d4cfb9	3b32f075a0af36dd	ab9341f1074908a5
-mf	FPROUNDING"COBOL370"	94bdbf817a664add	7c9e7a79e6acf385	36fe6ccd376aa1e5
-mf	FPROUNDING"ENTCOBOL"	94bdbf817a664add	7c9e7a79e6acf385	36fe6ccd376aa1e5
-mf	FPROUNDING"ISO2002"	94411afe7066919d	b081060096526095	8709d7f5100cd595
-mf	FPROUNDING"MVS"	94bdbf817a664add	7c9e7a79e6acf385	36fe6ccd376aa1e5
-mf	FPROUNDING"OS390"	94bdbf817a664add	7c9e7a79e6acf385	36fe6ccd376aa1e5
+mf	FPROUNDING"COBOL370"	5c2d5b1b661bde15	014f805d38aba205	a903eab37d716ea5
+mf	FPROUNDING"ENTCOBOL"	cc68f6eb7eee1ea5	3615d7eabd228af1	b56e1f1f3cc284a5
+mf	FPROUNDING"ISO2002"	119977d44bb7dc9d	27beb5a9f2e268d5	44012e5d24eefdc5
+mf	FPROUNDING"MVS"	ef3595189c2e7ad7	43f951c3d49b613d	2d7f9bccb1647565
+mf	FPROUNDING"OS390"	8747becee24a9349	63ebd28db45bbc7d	767bb1b0801c0165
 mf	FPROUNDING"OSVS"	0ab5aa42e57eec0d	942ca74b0f6727b5	ecb2ce853933c24d
 mf	FPROUNDING"VSC2"	94bdbf817a664add	7c9e7a79e6acf385	36fe6ccd376aa1e5
 mf	FPROUNDING"X"	234c247d8fe6c013	bf0776d88938fba5	15cc0939d7ef2b25
@@ -4951,6 +4958,7 @@ ibm	(none) dbcs_sosi	9f16d48883a23ad5	-	-
 ibm	(none) dbcs_space	4e308a55b750562d	-	-
 ibm	(none) dbcs_space_given	9f16d48883a23ad5	-	-
 ibm	(none) dbcs_space_mixed	9f16d48883a23ad5	-	-
+ibm	(none) de_edit_ignores_picture	9f16d48883a23ad5	-	-
 ibm	(none) declare_in_local_storage	9f16d48883a23ad5	-	-
 ibm	(none) default_returning_first	c6abd1d5ee5a6e75	-	-
 ibm	(none) detects_locks	4e308a55b750562d	-	-
@@ -7751,6 +7759,7 @@ gc	(none) dbcs_sosi	dd9fa6fbe4afc75e	-	-
 gc	(none) dbcs_space	a485c5e166d3e465	-	-
 gc	(none) dbcs_space_given	dd9fa6fbe4afc75e	-	-
 gc	(none) dbcs_space_mixed	dd9fa6fbe4afc75e	-	-
+gc	(none) de_edit_ignores_picture	dd9fa6fbe4afc75e	-	-
 gc	(none) declare_in_local_storage	dd9fa6fbe4afc75e	-	-
 gc	(none) default_returning_first	9697c4fe52570ad1	-	-
 gc	(none) detects_locks	a485c5e166d3e465	-	-
@@ -9482,6 +9491,7 @@ iso	(none) dbcs_sosi	7a9f4c0bd82d4bf5	-	-
 iso	(none) dbcs_space	87e9eef8f4cddcbd	-	-
 iso	(none) dbcs_space_given	7a9f4c0bd82d4bf5	-	-
 iso	(none) dbcs_space_mixed	7a9f4c0bd82d4bf5	-	-
+iso	(none) de_edit_ignores_picture	7a9f4c0bd82d4bf5	-	-
 iso	(none) declare_in_local_storage	7a9f4c0bd82d4bf5	-	-
 iso	(none) default_returning_first	b2ca184bc4398399	-	-
 iso	(none) detects_locks	87e9eef8f4cddcbd	-	-

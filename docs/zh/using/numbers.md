@@ -238,6 +238,8 @@ not supported: MOVE ALL to N, as no page tells how many character positions a nu
 
 如果程序需要知道，请在 `MOVE` 之前检查这些字符。
 
+使用 `$SET DE-EDIT"1"` 时，不看 PICTURE，按原样取数字；任何其他字符（包括前面的空格）都会使程序停止或被拒绝：`UDI033`，没有级别接受它，因为没有页面说明这时的数字（HRCDRHCDIR2K）。`SCREEN SECTION` 中带 `FROM` 或 `USING` 的项目也是这样；把屏幕上的编辑项用 `ACCEPT` 送入数字项会被拒绝。对这样的 `MOVE` 请去掉该指令，或在它之前写 `$SET DE-EDIT"2"`，之后写 `$SET DE-EDIT"1"`。
+
 ## 数字编辑项的条件名
 
 **88 层的值是数字时，按编辑后的字符处理，`SET` 和 `IF` 都一样**（HRLHLHPDF40R）。下面的程序显示 `[  7]`：

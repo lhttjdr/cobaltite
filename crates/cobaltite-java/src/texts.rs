@@ -365,6 +365,15 @@ impl Translator<'_> {
             return self.no(format!("MOVE of the edited {} to a number in floating point", from.name));
         }
         let text = self.text(sent, 1)?.full;
+        // [MF] DE-EDIT"1": its digits as they stand, as `Editing::with_digits_as_they_stand` has them.
+        if e.ignores_picture() {
+            let refused = cobaltite_ir::not_all_digits(&from.name, &self.program.settings.rules.unspecified);
+            let code = format!("Cobol.digitsAsTheyStand({text}, {})", quoted_text(&refused));
+            let value = Num::new(code, PRIMARY, Type::Big, power(from.size as u32) - 1, 0, false);
+            let target = self.path(to)?;
+            let code = if number_of(to).is_none() { self.edited(value, to) } else { self.stored(value, to, false)? };
+            return Ok(assigned(&target, &code));
+        }
         let code = format!("Cobol.{}({text}, {}, {scale})", if e.others_are_zero() { "deEditOrZero" } else { "deEdit" }, quoted(e.symbol_codes().as_bytes()));
         // With P at its end the number which it shows is its digits times 10^-scale, which
         // `Cobol.deEdit` gives as a `BigDecimal` with that (negative) scale, as `Editing::number_by_symbols` of

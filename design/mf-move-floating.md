@@ -6,7 +6,7 @@ Which digits a fixed-point item gets from an internal floating-point one. Cases:
 
 - A `MOVE` cuts the exact binary value of the sender: 8.7 to `PIC 9V9` gives 8.6. No warning, no registered point.
 - Only Micro Focus. IBM rounds, and GnuCOBOL cuts the binary value too.
-- Arithmetic and comparisons with floating-point items are `UAR001` and are not here, but for the example of the manual (MFL-031).
+- Arithmetic and comparisons with floating-point items are `UAR001`, but for [stores which are alike in any case](mf-directive-values.md#stores-into-comp-1-and-comp-2), and are not here, but for the example of the manual (MFL-031).
 
 ## Parts
 

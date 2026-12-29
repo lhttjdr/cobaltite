@@ -1076,7 +1076,7 @@ For Micro Focus these are also:
 - Recursive programs are translated as well.
 - `COMP-1` and `COMP-2` of Micro Focus are
   translated as far as `cobaltite run` executes them: moved, shown with an exponent and in groups. Computing and
-  comparing with them is refused by both by default (point `UAR001`); with `--unspecified UAR001=unguaranteed` both compute
+  comparing with them is refused by both by default (point `UAR001`), but for [receivers which every reading of the pages stores alike](../../unspecified-behaviour.md); with `--unspecified UAR001=unguaranteed` both compute
   them in the register of 40 digits and round a floating-point receiver to the nearest number (`floating_items_unguaranteed_uar001_hrlhlpdf603s005`
   of `crates/cobaltite-java/tests/micro_focus.rs`). Not yet: `java` gives no warning for the point, as it translates all sources in
   one call which does not give back what the lowering accepted (the same for `UDI007`); `run` and `compile` give it.

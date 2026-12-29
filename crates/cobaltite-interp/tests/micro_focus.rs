@@ -5778,8 +5778,8 @@ fn floating_items_unguaranteed_limits_uar001_hrcdrhcdir8r_hrlhlhdpf60r_hrlhlhcla
 
 /// FP-ROUNDING (HRCDRHCDIR8R), its second rule: if one of the receivers is in floating point, all are rounded, with every
 /// value but "ISO2002" and "OSVS". The example of the page, `compute numeric-field floating-field = 7.7 + 1` with a PIC 999
-/// and a COMP-1, gives 9 with "VSC2" and "COBOL370", 8 with NOFP-ROUNDING, "ISO2002" and "OSVS". The COMP-1 receiver with
-/// ARITHMETIC"MF" is point UAR001, so this is at `unguaranteed`; ADD CORRESPONDING rounds all pairs alike.
+/// and a COMP-1, gives 9 with "VSC2" and "COBOL370", 8 with NOFP-ROUNDING, "ISO2002" and "OSVS". ADD CORRESPONDING rounds all
+/// pairs alike; its COMP-1 receiver is a sender too, the point UAR001, so this is at `unguaranteed`.
 #[test]
 fn floating_receiver_rounds_all_receivers_uar001_hrcdrhcdir8r() {
     let data = "01 NF PIC 999.\n01 FF COMP-1.\n01 S.\n    05 P PIC 9V9 VALUE 7.7.\n    05 C PIC 9 VALUE 1.\n\
@@ -5798,6 +5798,100 @@ fn floating_receiver_rounds_all_receivers_uar001_hrcdrhcdir8r() {
     // Without a floating-point receiver nor sending item nothing is rounded.
     let fixed_only = lowered_under(&[], "FP-ROUNDING\"VSC2\"", data, "    COMPUTE NF = 7.7 + 1 DISPLAY NF.");
     assert_eq!(shown(fixed_only), "008\n");
+}
+
+/// UAR001 is not asked for a COMP-1 or COMP-2 receiver where it makes no difference whether the nearest number is stored or the
+/// cut one, as in the example of HRCDRHCDIR8R: constants whose two numbers are the same, integers which the format holds
+/// exactly (HRLHLHCLANU941), and values with decimals in an item which the program only moves to integers. No warning then.
+#[test]
+fn floating_receivers_which_store_alike_hrcdrhcdir8r_hrlhlhclanu941() {
+    let data = "01 F COMP-1.\n01 D COMP-2.\n01 A PIC 9V99 VALUE 1.10.\n01 B PIC S9(3) COMP-3 VALUE -999.\n01 C PIC 9(7) VALUE 9999999.\n\
+                01 I PIC S9(7) SIGN TRAILING SEPARATE.\n01 N PIC 9(3).\n01 K-22 COMP-1.";
+    for (procedure, expected) in [
+        ("COMPUTE F = 7.7 + 1 DISPLAY F", " .86999998E 01\n"),
+        ("COMPUTE F = - 7.7 DISPLAY F", "-.76999998E 01\n"),
+        ("COMPUTE F ROUNDED = 2.5 ** 2 DISPLAY F", " .62500000E 01\n"),
+        ("COMPUTE D = 1 / 4 DISPLAY D", " .250000000000000000E 00\n"),
+        ("COMPUTE N F = 7.7 + 1 DISPLAY N", "008\n"),
+        ("COMPUTE F = B * B DISPLAY F", " .99800100E 06\n"),
+        ("COMPUTE F = C DISPLAY F", " .99999990E 07\n"),
+        ("MULTIPLY B BY C GIVING D DISPLAY D", "-.998999900100000000E 10\n"),
+        ("ADD A 5.5 GIVING F MOVE F TO I DISPLAY I", "0000006+\n"),
+        ("COMPUTE F = A * B MOVE F TO I DISPLAY I", "0001098-\n"),
+        ("COMPUTE K-22 = A * B MOVE K-22 TO I DISPLAY I", "0001098-\n"),
+        ("INITIALIZE F COMPUTE F = A * 1 MOVE F TO I N\n    MOVE 3 TO F DISPLAY N", "001\n"),
+    ] {
+        let programs = lowered_under(&[], "", data, &format!("    {procedure}")).unwrap_or_else(|e| panic!("{procedure}: {e:?}"));
+        assert!(programs[0].unspecified_notices.iter().all(|n| n.code != "UAR001"), "{procedure}");
+        assert_eq!(shown(Ok(programs)), expected, "{procedure}");
+    }
+}
+
+/// Where the nearest number and the cut one can be told apart, a COMP-1 or COMP-2 receiver is the point UAR001, before anything
+/// runs (HRLHLPDF603S005 does not tell how a result is stored into one): a constant, whatever is done with the item; a value
+/// with decimals in an item of which the program shows more than an integer; more digits than the format holds; and values
+/// of no such form.
+#[test]
+fn floating_receivers_which_can_differ_uar001_hrlhlpdf603s005() {
+    let data = "01 F COMP-1.\n01 D COMP-2.\n01 A PIC 9V99 VALUE 1.10.\n01 B PIC 9(3) VALUE 7.\n01 C PIC 9(8) VALUE 1.\n01 L PIC 9(5)V99 VALUE 1.\n\
+                01 M PIC 9V9.\n01 I PIC 9(3).\n01 X PIC X(20).\n01 E COMP-1 EXTERNAL.\n01 W COMP-1 GLOBAL.\n01 G1.\n    05 H COMP-1.\n    05 R REDEFINES H PIC X(4).\n\
+                01 G2.\n    05 J COMP-1.\n01 K-1 COMP-1.\n01 K22 COMP-1.";
+    let refused = |name: &str, procedure: &str| {
+        let errors = lowered_under(&[], "", data, &format!("    DISPLAY 'NOT HERE'\n    {procedure}")).map(|_| ()).expect_err(procedure);
+        let place = format!("not supported: computing with {name}, as it is not known how Micro Focus converts COMP-1 and COMP-2 (UAR001 ");
+        assert!(errors.iter().any(|e| e.starts_with(&place)), "{procedure}: {errors:?}");
+        let programs = lowered_under(&["UAR001=unguaranteed"], "", data, &format!("    {procedure}")).unwrap_or_else(|e| panic!("{procedure}: {e:?}"));
+        assert!(programs[0].unspecified_notices.iter().any(|n| n.code == "UAR001"), "{procedure}");
+    };
+    // Constants: 1.2 is above its cut number in COMP-1, 7.7 in COMP-2.
+    refused("F", "COMPUTE I F = 0.2 + 1");
+    refused("F", "COMPUTE F = 0.2 + 1 MOVE F TO I");
+    refused("D", "COMPUTE D = 7.7");
+    // Uses of a value with decimals, which show it.
+    refused("F", "COMPUTE F = A * 1 MOVE F TO M");
+    refused("F", "COMPUTE F = A * 1 MOVE F TO I M");
+    refused("F", "COMPUTE F = A * 1 DISPLAY F");
+    refused("F", "COMPUTE F = A * 1 MOVE F TO D");
+    refused("F", "COMPUTE F = A * 1 CALL 'S' USING F");
+    refused("J", "COMPUTE J = A * 1 MOVE G2 TO X");
+    // Names of several tokens: a digit at the end, and a hyphen.
+    refused("K-1", "COMPUTE K-1 = A * 1 DISPLAY K-1");
+    refused("K22", "COMPUTE K22 = A * 1 MOVE K22 TO I M");
+    refused("H", "COMPUTE H = A * 1 MOVE H TO I");
+    refused("E", "COMPUTE E = A * 1 MOVE E TO I");
+    refused("W", "COMPUTE W = A * 1 MOVE W TO I");
+    refused("F", "COMPUTE F = A * 1 IF F = 1 DISPLAY 'ONE' END-IF");
+    // More digits than are exact.
+    refused("F", "COMPUTE F = C");
+    refused("D", "COMPUTE D = C * C");
+    refused("F", "COMPUTE F = L MOVE F TO I");
+    // No such form: divided, a power, a literal in floating point, and an item which is changed by its own value.
+    refused("F", "COMPUTE F = B / 7");
+    refused("F", "COMPUTE F = B ** 2");
+    refused("F", "COMPUTE F = FUNCTION MAX(A B)");
+    refused("F", "COMPUTE F = 2.5E0");
+    refused("F", "ADD 1 TO F");
+    refused("F", "MULTIPLY 2 BY F");
+    // A parameter: its caller can show it.
+    let source = fixed("", "01 A PIC 9V99 VALUE 1.10.\n01 I PIC 9(3).\nLINKAGE SECTION.\n01 P COMP-1.", "    COMPUTE P = A * 1 MOVE P TO I");
+    let with_parameter = source.replace("PROCEDURE DIVISION.", "PROCEDURE DIVISION USING P.");
+    assert_ne!(source, with_parameter);
+    let errors = lowered_source_under(&[], &with_parameter).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.starts_with("not supported: computing with P, as it is not known") && e.contains("(UAR001 ")), "{errors:?}");
+}
+
+/// UAR001 where a COMP-1 item is a sender, or the control of PERFORM VARYING: with every value of FP-ROUNDING, which tells what
+/// is rounded and not the digits which the item brings (HRCDRHCDIR8R); and as the receiver of ADD CORRESPONDING, where it is a
+/// sender too.
+#[test]
+fn floating_senders_with_fp_rounding_uar001_hrcdrhcdir8r() {
+    let data = "01 G COMP-1 VALUE 1.5.\n01 N PIC 9(3).\n01 S.\n    05 C PIC 9 VALUE 1.\n01 R.\n    05 C COMP-1.";
+    for set in ["NOFP-ROUNDING", "FP-ROUNDING\"VSC2\"", "FP-ROUNDING\"OSVS\"", "FP-ROUNDING\"ISO2002\"", "FP-ROUNDING\"COBOL370\"", "FP-ROUNDING\"ENTCOBOL\"", "FP-ROUNDING\"MVS\"", "FP-ROUNDING\"OS390\""] {
+        for procedure in ["COMPUTE N = G * 3", "ADD 1 TO G", "PERFORM VARYING G FROM 1 BY 1 UNTIL G > 3 END-PERFORM", "ADD CORRESPONDING S TO R"] {
+            let errors = lowered_under(&[], set, data, &format!("    DISPLAY 'NOT HERE'\n    {procedure}")).map(|_| ()).unwrap_err();
+            assert!(errors.iter().any(|e| e.contains("(UAR001 ")), "{set} {procedure}: {errors:?}");
+        }
+    }
 }
 
 /// FP-ROUNDING (HRCDRHCDIR8R) with ARITHMETIC"OSVS": Micro Focus stops cutting intermediate results where an expression

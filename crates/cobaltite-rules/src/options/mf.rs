@@ -44,10 +44,10 @@ pub(crate) fn page_of(name: &str, rules: &Rules) -> String {
 /// later $SET counts for what is compiled after that $SET" (HHBUCHCOMP08 of Enterprise Developer 2.3), without hyphens and `NO`. What they
 /// count for is what their pages name: a statement, a description of data or of a file, or a name, by `Program::settings_at` of
 /// cobaltite-semantics. Those for single files are in `is_for_clauses_after`.
-const COUNTS_BY_PLACE: [&str; 30] = [
+const COUNTS_BY_PLACE: [&str; 31] = [
     "DBSPACE", "SPZERO", "LEVEL78PREC", "BINLIT", "APOST", "QUOTE", "FPROUNDING", "ZEROLENGTHFALSE", "IGNOREEXEC", "EXITPROGRAM", "RESTRICTGOTO", "DECLARE",
     "BWZSTAR", "IOCONV", "QUAL", "QUALPROC", "RETRYLOCK", "OLDBLANKLINE", "OLDNEXTSENTENCE", "AREACHECK", "RDW", "DBCSSOSI", "HOSTNUMCOMPARE",
-    "HOSTNUMMOVE", "PRESERVECASE", "INTDATE", "LITVALSIZE", "PROTOTYPE", "DISPLAY", "DEFAULTCALLS",
+    "HOSTNUMMOVE", "PRESERVECASE", "INTDATE", "LITVALSIZE", "PROTOTYPE", "DISPLAY", "DEFAULTCALLS", "DEEDIT",
 ];
 
 /// [MF] Whether the directive, or its `NO`, is one of [`COUNTS_BY_PLACE`], or SWITCH-TYPE or REMAINDER, which are one for a whole program here, so
@@ -618,6 +618,7 @@ pub(crate) fn setting_effect(fields: &[(&'static str, SettingValue)], s: &Settin
         ("folds_call_names", SettingValue::Text(t)) => Some(folds(t)),
         ("host_num_compare", SettingValue::Bool(b)) => Some(Effect::HostNumCompare(b)),
         ("host_num_move", SettingValue::Bool(b)) => Some(Effect::HostNumMove(b)),
+        ("de_edit_ignores_picture", SettingValue::Bool(b)) => Some(Effect::DeEditIgnoresPicture(b)),
         ("ignores_cancel", SettingValue::Bool(b)) => Some(Effect::IgnoreCancel(b)),
         ("ignores_exec", SettingValue::Bool(b)) => Some(Effect::IgnoreExec(b)),
         ("init_by_type", SettingValue::Bool(b)) => Some(Effect::InitByType(b)),
@@ -677,7 +678,7 @@ pub(crate) fn knows_setting(key: &str) -> bool {
         key,
         "flags.alter" | "flags.bwz_star" | "flags.io_conv" | "flags.qual" | "flags.qual_proc" | "flags.rewrite_ls"
             | "flags.term_page" | "flags.rw_hard_page" | "accept_refresh" | "acu" | "allows_empty_parts" | "area_check"
-            | "binary_literals_are_boolean" | "byte_mode_move" | "call_names_cut" | "checks_bounds" | "cuts_subscripts" | "ssrange" | "checks_keys" | "checks_parameter_count"
+            | "binary_literals_are_boolean" | "byte_mode_move" | "call_names_cut" | "checks_bounds" | "cuts_subscripts" | "de_edit_ignores_picture" | "ssrange" | "checks_keys" | "checks_parameter_count"
             | "cics_ecm" | "clears_after_write" | "comma_in_data" | "comma_in_subscripts" | "command_line_linkage"
             | "comp_overflow_undefined" | "constants_in_normal_order" | "converts_file_status" | "declare_in_local_storage" | "default_returning_first"
             | "detects_locks" | "display_at" | "display_sign_separate" | "displays_on_crt" | "exit_program_goes_back" | "external_indexes" | "fast_init"

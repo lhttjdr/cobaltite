@@ -77,6 +77,8 @@ pub(crate) struct Context {
 struct Target {
     place: Place,
     rounded: bool,
+    /// Its name in the statement, for what is said about it.
+    node: Option<Rc<Tree>>,
 }
 
 impl Target {
@@ -1099,6 +1101,11 @@ impl Lowerer<'_> {
         let is_wide = |k: &Kind| k.is_national() || matches!(k, Kind::Dbcs(..));
         let is_signed_zoned = |p: &Place| crate::conditions::is_zoned(p) && matches!(&*p.kind, Kind::Number(n) if n.signed);
         let from_group = matches!(&from, Operand::Item(p) if is_group(self, p));
+        let as_it_stands = match &from {
+            Operand::Item(p) if self.ignores_picture_of(p, s) => Some(p.clone()),
+            _ => None,
+        };
+        let mut has_digits_only = false;
         let mut moves: Vec<(Operand, Vec<Place>)> = Vec::new();
         for (place, node) in to {
             // [MF] NCHAR: an alphanumeric literal gets its characters converted for an item of class NCHAR.
@@ -1117,6 +1124,14 @@ impl Lowerer<'_> {
                     (as_bytes(from.clone()), place)
                 }
                 _ => (from.clone(), place),
+            };
+            // [MF] DE-EDIT"1": the digits of an edited item as they stand, whatever its picture.
+            let from = match (&as_it_stands, &from) {
+                (Some(p), Operand::Item(q)) if p.kind == q.kind && is_number_for_de_edit(&place.kind) => {
+                    has_digits_only = true;
+                    self.digits_as_they_stand(p, &node)?
+                }
+                _ => from,
             };
             // With RM of Micro Focus characters go to a numeric item as to one which is alphanumeric and
             // justified right, filled with spaces on the left (BKCGCGRMCIS002F002 of Visual COBOL 8.0,
@@ -1165,10 +1180,41 @@ impl Lowerer<'_> {
                 return error(s, format!("not supported: moving {} to itself or to what is in the same record, and to groups as well", p.name));
             }
         }
+        if let Some(p) = as_it_stands.filter(|_| has_digits_only) {
+            let text = not_all_digits(&p.name, &self.program.settings.rules.unspecified);
+            let digits: Vec<u8> = (b'0'..=b'9').map(cobaltite_runtime::charset::local).collect();
+            let place = Place { kind: Rc::new(Kind::Text), ..p };
+            self.when(Condition::Not(Box::new(Condition::Characters(place, digits.into()))), s, |l| l.add(Operation::Fail(text), s));
+        }
         for (from, to) in moves {
             self.add(Operation::Move { from, to }, s);
         }
         Ok(())
+    }
+
+    /// [MF] The edited item `p` as the sender of a MOVE to a number or an edited number with DE-EDIT"1", which "ignores the
+    /// PICTURE clause of the sending field" (HRCDRHCDIR2K): the unsigned integer whose digits it holds. What it does with
+    /// other characters is not told, the point UDI033: refused here where the picture always has one, and else when the MOVE
+    /// runs (`move_to`).
+    fn digits_as_they_stand(&self, p: &Place, node: &Tree) -> Result<Operand> {
+        let refused = |why: &str| error(node, self.de_edit_refusal(&format!("not supported: moving {} with DE-EDIT\"1\", {why}", p.name)));
+        match &*p.kind {
+            Kind::Edited(e) if !e.can_be_all_digits() => refused("as its picture always has a character which is no digit"),
+            Kind::Edited(_) if p.size > 38 => refused("as it has more than 38 digits"),
+            Kind::Edited(e) => Ok(Operand::Item(Place { kind: Rc::new(Kind::Edited(e.clone().with_digits_as_they_stand())), ..p.clone() })),
+            // A national edited item is refused for Micro Focus before this (`national.rs`).
+            _ => unreachable!("an edited item of Micro Focus"),
+        }
+    }
+
+    /// [MF] Whether `p` is an edited number which the statement `s` takes with DE-EDIT"1".
+    pub fn ignores_picture_of(&self, p: &Place, s: &Tree) -> bool {
+        p.kind.numeric_editing().is_some() && self.program.settings_at(s).de_edit_ignores_picture
+    }
+
+    /// The refusal of the point UDI033 at `place`: it has no value which a level could accept.
+    pub fn de_edit_refusal(&self, place: &str) -> String {
+        crate::syntax::refused_point(cobaltite_rules::unspecified::registry().decide("UDI033", &self.program.settings.rules.unspecified), place)
     }
 
     fn set(&mut self, s: &Rc<Tree>) -> Result<()> {
@@ -1201,7 +1247,7 @@ impl Lowerer<'_> {
                         if self.move_pointer(&t, &value, n.is_node_named("down"), s)? {
                             continue;
                         }
-                        let item = Target { place: self.place(&t)?, rounded: false };
+                        let item = Target { place: self.place(&t)?, rounded: false, node: None };
                         self.integer_receiver(&item.place, &t)?;
                         let sum = binary(operator, item.as_expression(&t)?, by.clone());
                         self.assign(item.place, sum, s);
@@ -1543,10 +1589,12 @@ impl Lowerer<'_> {
                     if !matches!(&*place.kind, Kind::Number(_) | Kind::Floating(_)) && place.kind.numeric_editing().is_none() {
                         return error(&n, format!("{} is not a number", place.name));
                     }
-                    if !(self.floats_by_statement.get() && is_floating(&place)) {
+                    // [MF] Whether a COMP-1 or COMP-2 item can get the value is asked where that is known: `floating_receivers`.
+                    let is_asked_later = self.floats_by_statement.get() || self.rules.precision == cobaltite_rules::Precision::Forty;
+                    if !(is_asked_later && is_floating(&place)) {
                         crate::operands::can_compute_with(&self.rules, self, &place, &n)?;
                     }
-                    out.push(Target { place, rounded: false });
+                    out.push(Target { place, rounded: false, node: Some(n.clone()) });
                     if self.rounds_all.get() {
                         self.round(out.last_mut().expect("it was pushed"), node)?;
                     }
@@ -1561,6 +1609,20 @@ impl Lowerer<'_> {
             }
         }
         Ok(out)
+    }
+
+    /// [MF] Asks the point UAR001 for the COMP-1 and COMP-2 items among the receivers of an arithmetic statement: not where
+    /// `value` replaces what is in one and is stored alike by every reading of the pages (`floating_stores.rs`).
+    fn floating_receivers(&self, s: &Rc<Tree>, value: &Expression, targets: &[Target], update: Update) -> Result<()> {
+        if self.rules.precision != cobaltite_rules::Precision::Forty {
+            return Ok(());
+        }
+        for t in targets.iter().filter(|t| is_floating(&t.place)) {
+            if !matches!(update, Update::Replace) || !self.stores_alike(value, &t.place, has_floating_literal(s)) {
+                crate::operands::can_compute_with(&self.rules, self, &t.place, t.node.as_ref().unwrap_or(s))?;
+            }
+        }
+        Ok(())
     }
 
     /// The operands right in `node`: those before TO, FROM and so on.
@@ -1647,7 +1709,7 @@ impl Lowerer<'_> {
         for (i, (from, place)) in pairs.into_iter().enumerate() {
             let value = self.computed_of(Value::Operand(Operand::Item(from)), &group)?;
             crate::operands::can_compute_with(&self.rules, self, &place, &group)?;
-            let mut target = Target { place, rounded: false };
+            let mut target = Target { place, rounded: false, node: Some(group.clone()) };
             if rounded {
                 self.round(&mut target, &to)?;
             }
@@ -1760,6 +1822,9 @@ impl Lowerer<'_> {
         let (Some(t), Some(remainder), true) = (targets.pop(), remainder, targets.is_empty()) else {
             return unsupported(s);
         };
+        for t in [&t, &remainder] {
+            crate::operands::can_compute_with(&self.rules, self, &t.place, t.node.as_ref().unwrap_or(s))?;
+        }
         if [&dividend, &divisor].into_iter().any(has_floating) || is_floating(&t.place) || is_floating(&remainder.place) {
             return error(s, "not supported: REMAINDER in floating point");
         }
@@ -1827,10 +1892,11 @@ impl Lowerer<'_> {
 
     /// `continues`: see [`Operation::Compute`].
     fn compute_for(&mut self, s: &Rc<Tree>, mut value: Expression, mut targets: Vec<Target>, update: Update, continues: bool) -> Result<()> {
+        self.floating_receivers(s, &value, &targets, update)?;
         // [MF] FP-ROUNDING but "ISO2002" rounds the receivers if a sending item is in floating point, and but "ISO2002" and
         // "OSVS" also if a receiver is (HRCDRHCDIR8R; ADD and SUBTRACT CORRESPONDING decide in `each_corresponding`).
-        // A COMP-1 or COMP-2 item is only reached where the policy accepts UAR001 (`operands::can_compute_with`); a
-        // floating-point receiver is rounded in any case, below.
+        // A COMP-1 or COMP-2 item as a sender is only reached where the policy accepts UAR001 (`operands::can_compute_with`),
+        // and as a receiver also where `floating_receivers` lets it pass; it is rounded in any case, below.
         let settings = self.program.settings_at(s);
         if (settings.rounds_after_floating && has_floating(&value))
             || (settings.rounds_with_floating_receiver && targets.iter().any(|t| is_floating(&t.place)))
@@ -1889,7 +1955,7 @@ impl Lowerer<'_> {
 
     /// For the program's own assignments, and those without other phrases.
     pub fn assign(&mut self, to: Place, mut value: Expression, node: &Tree) {
-        let target = Target { place: to, rounded: false };
+        let target = Target { place: to, rounded: false, node: None };
         let r = crate::os_vs::Receiver {
             pair: crate::os_vs::operations(&value) == 1,
             binary: crate::os_vs::is_cut_binary(&target.place),
@@ -2512,6 +2578,10 @@ impl Lowerer<'_> {
     /// See [`system_area_with`](Self::system_area_with).
     fn item_in_system_area(&mut self, p: Place, area: Place, given: &Rc<Tree>, s: &Tree, roles: Roles) -> Result<Place> {
         let name = if p.part.is_some() { text_of(given) } else { p.name.clone() };
+        // It is moved to a number where it is used, which can be in another program.
+        if self.ignores_picture_of(&p, s) {
+            return error(given, self.de_edit_refusal(&format!("not supported: {name} after GIVING with DE-EDIT\"1\", as it is an edited item")));
+        }
         let sizes = self.status_sizes(area.size, roles);
         let is_comp_5 = crate::is_of_type(&p.kind, &area.kind, self.rules.is_little_endian) && p.part.is_none();
         // Decimals and P in the PICTURE make it another type than the integer which the area is.
@@ -2817,6 +2887,24 @@ fn is_host_arithmetic(s: &Tree, values: &[&Expression]) -> bool {
 
 fn sum(all: Vec<Expression>, node: &Tree) -> Result<Expression> {
     all.into_iter().reduce(|a, b| binary(Operator::Add, a, b)).map_or_else(|| unsupported(node), Ok)
+}
+
+/// Whether a MOVE of an edited number to an item of this kind takes its value, which DE-EDIT decides.
+pub fn is_number_for_de_edit(kind: &Kind) -> bool {
+    matches!(kind, Kind::Number(_) | Kind::Floating(_)) || kind.numeric_editing().is_some()
+}
+
+/// [MF] Why a MOVE of the edited item `name` with DE-EDIT"1" stops the run (point UDI033, HRCDRHCDIR2K): see `move_to`.
+pub fn not_all_digits(name: &str, policy: &cobaltite_rules::unspecified::Policy) -> String {
+    let place = format!("not supported: moving {name} {NOT_ALL_DIGITS}");
+    crate::syntax::refused_point(cobaltite_rules::unspecified::registry().decide("UDI033", policy), &place)
+}
+
+const NOT_ALL_DIGITS: &str = "with DE-EDIT\"1\", as its characters are not all digits";
+
+/// Whether the operation is that of [`not_all_digits`]. Java checks the characters where it moves them.
+pub fn is_not_all_digits(o: &Operation) -> bool {
+    matches!(o, Operation::Fail(text) if text.contains(NOT_ALL_DIGITS))
 }
 
 fn shown_by(function: TextFunction, arguments: Vec<Given<Operand>>, number: Option<Expression>) -> Operand {

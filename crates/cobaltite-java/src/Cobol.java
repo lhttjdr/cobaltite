@@ -3652,6 +3652,19 @@ final class Cobol {
         return edit(BigDecimal.valueOf(value), codes, digits, scale, blankWhenZero);
     }
 
+    /**
+     * [MF] The digits of an edited item which is moved with DE-EDIT"1", as an unsigned integer whatever its picture
+     * (HRCDRHCDIR2K); with other characters the run stops with {@code refused}.
+     */
+    static BigDecimal digitsAsTheyStand(String text, String refused) {
+        for (int i = 0; i < text.length(); i++) {
+            if (text.charAt(i) < '0' || text.charAt(i) > '9') {
+                fail(refused);
+            }
+        }
+        return new BigDecimal(text);
+    }
+
     /** [MF] As deEdit, but zero where the characters are not what the picture can give (HRLHLHPDFA02). */
     static BigDecimal deEditOrZero(String text, String codes, int scale) {
         try {

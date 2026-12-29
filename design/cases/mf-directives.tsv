@@ -63,14 +63,14 @@ MDR-061	CHECKDIV"VSC2": division by zero is the error 048	the run stops, told: d
 MDR-062	CHECKDIV"OSVS" with SIZE ERROR has no effect	status 0, shown: S/03	HRCDRHCDIR1U (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-063	HOSTARITHMETIC: the result is cut to the digits	status 0, shown: 000 001	HRCDRHCDIR8C (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-064	HOSTARITHMETIC with SIZE ERROR leaves the item	status 0, shown: S/999	HRCDRHCDIR8C (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
-MDR-065	FP-ROUNDING"VSC2": a floating receiver, and a floating sender	status 0, shown: 009/008	HRCDRHCDIR8R (VC 11.0 ja)	no	no	no		defect
-MDR-066	FP-ROUNDING"COBOL370": a floating receiver, and a floating sender	status 0, shown: 009/008	HRCDRHCDIR8R (VC 11.0 ja)	no	no	no		defect
-MDR-067	FP-ROUNDING"ENTCOBOL": a floating receiver, and a floating sender	status 0, shown: 009/008	HRCDRHCDIR8R (VC 11.0 ja)	no	no	no		defect
-MDR-068	FP-ROUNDING"MVS": a floating receiver, and a floating sender	status 0, shown: 009/008	HRCDRHCDIR8R (VC 11.0 ja)	no	no	no		defect
-MDR-069	FP-ROUNDING"OS390": a floating receiver, and a floating sender	status 0, shown: 009/008	HRCDRHCDIR8R (VC 11.0 ja)	no	no	no		defect
-MDR-070	FP-ROUNDING"OSVS": a floating receiver, and a floating sender	status 0, shown: 008/008	HRCDRHCDIR8R (VC 11.0 ja)	no	no	no		defect
-MDR-071	FP-ROUNDING"ISO2002": a floating receiver, and a floating sender	status 0, shown: 008/007	HRCDRHCDIR8R (VC 11.0 ja)	no	no	no		defect
-MDR-072	NOFP-ROUNDING: a floating receiver, and a floating sender	status 0, shown: 008/007	HRCDRHCDIR8R (VC 11.0 ja)	no	no	no		defect
+MDR-065	FP-ROUNDING"VSC2": a floating receiver, and a floating sender	status 0, shown: 009/008	HRCDRHCDIR8R (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
+MDR-066	FP-ROUNDING"COBOL370": a floating receiver, and a floating sender	status 0, shown: 009/008	HRCDRHCDIR8R (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
+MDR-067	FP-ROUNDING"ENTCOBOL": a floating receiver, and a floating sender	status 0, shown: 009/008	HRCDRHCDIR8R (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
+MDR-068	FP-ROUNDING"MVS": a floating receiver, and a floating sender	status 0, shown: 009/008	HRCDRHCDIR8R (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
+MDR-069	FP-ROUNDING"OS390": a floating receiver, and a floating sender	status 0, shown: 009/008	HRCDRHCDIR8R (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
+MDR-070	FP-ROUNDING"OSVS": a floating receiver, and a floating sender	status 0, shown: 008/008	HRCDRHCDIR8R (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
+MDR-071	FP-ROUNDING"ISO2002": a floating receiver, and a floating sender	status 0, shown: 008/007	HRCDRHCDIR8R (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
+MDR-072	NOFP-ROUNDING: a floating receiver, and a floating sender	status 0, shown: 008/007	HRCDRHCDIR8R (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-073	FP-ROUNDING changes in the code	status 0, shown: 007/008/007	HRCDRHCDIR8R (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-074	ODOSLIDE: what follows the table moves	status 0, shown: c/e, Java: not yet, an item behind an OCCURS DEPENDING ON which is not at the end	HRCDRHCDIR4N (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-075	NOODOSLIDE: what follows the table is fixed	status 0, shown: f/f	HRCDRHCDIR4N (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
@@ -268,9 +268,9 @@ MDR-268	RECURSECHECK: a second call of a program which is not recursive	the run 
 MDR-269	CHECK sets RECURSECHECK	the run stops, told: is called again before it came back, but it is not RECURSIVE, shown: S1/T1, Java: not yet, a program which can be called again before it came back	HRCDRHCDIR8E (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-270	NORECURSECHECK: a program which is not recursive is called again	shown: S1/T1, then refused: not RECURSIVE, Java: not yet, a program which can be called again before it came back	HRCDRHCDIR9I, HRLHLHPDF306 (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	refused
 MDR-271	without a directive: a program which is not recursive is called again	shown: S1/T1, then refused: not RECURSIVE, Java: not yet, a program which can be called again before it came back	HRCDRHCDIR9I, HRLHLHPDF306 (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	refused
-MDR-272	DE-EDIT"1"	status 0, shown: 30456	HRCDRHCDIR2K (VC 11.0 ja)	no	no	no		defect
+MDR-272	DE-EDIT"1"	status 0, shown: 30456	HRCDRHCDIR2K (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-273	DE-EDIT"2"	status 0, shown: 00034	HRCDRHCDIR2K (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
-MDR-274	DE-EDIT changes in the code	status 0, shown: 00034/30456	HRCDRHCDIR2K (VC 11.0 ja)	no	no	no		defect
+MDR-274	DE-EDIT changes in the code	status 0, shown: 00034/30456	HRCDRHCDIR2K (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-275	NOOLDREADINTO: READ INTO at the end moves nothing	status 0, shown: 10ZZZZ	HRCDRHCDIR4R (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-276	THE DEFAULT: READ INTO at the end moves nothing	status 0, shown: 10ZZZZ	HRCDRHCDIR4R (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-277	OLDREADINTO: READ INTO at the end moves the record area	refused: UDI039	HRCDRHCDIR4R (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	refused

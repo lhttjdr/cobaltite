@@ -73,7 +73,7 @@ A rule changed in `cobaltite-runtime` therefore has to be changed in `Cobol.java
 - **MOVE to an item without a sign gives the absolute value, but COMP-X and COMP-5 get the complement of two** (HRLHLHPDFA02, HRLHLHCLANU943).
 - **The sign of a number is left out when it is compared with characters.** The page has the number moved to a DISPLAY item, but its first rule makes the comparison one of characters, and MOVE of a signed number to characters does not move the sign (HRLHLHPDF60C, HRLHLHPDFA02).
 - **Bytes that are no number end the run with error 163 in all three ways.** The vendor has this for intermediate code, and for generated code with CHECKNUM (HRRTRHRTSW0E, switch F, on by default); without CHECKNUM, the default, a generated program goes on with an undefined result (HRCDRHCDIR1V).
-- **De-editing follows the picture of the item which is sent** (HRCDRHCDIR2K, DE-EDIT"2").
+- **De-editing follows the picture of the item which is sent** (HRCDRHCDIR2K, DE-EDIT"2"). With DE-EDIT"1" its digits count as they stand ([mf-directive-values.md](mf-directive-values.md)).
 - **COMP-5 and COMP-X of `X(n)` are moved to characters with the digits of their type**, 2, 4, 7, 9, 12 and so on; digits before them are lost (HRLHLHPDF40Q and the vendor's forum, [evidence](../docs/evidence/micro-focus.md#mf-binary-beyond-picture)). Showing all digits of the value was ruled out by the output which the vendor gives.
 - **A numeric picture has no such page**, so a value with more digits than the picture is the point UAR013, asked where the characters are needed (`Number::characters`, `Cobol.digitsOfPicture`): DISPLAY, arithmetic and moves to numbers have all digits.
 - **Bitwise operators work on values, not on bytes.** The smaller operand is moved to an item of the size and type of the larger one (HRLHLPDF603S002), so its value counts; for integers without a sign the size changes the result of B-NOT only.
@@ -90,7 +90,7 @@ A rule changed in `cobaltite-runtime` therefore has to be changed in `Cobol.java
 
 | What | Where | Code |
 | --- | --- | --- |
-| COMP-1 and COMP-2 in an expression or a comparison | before the run | UAR001 |
+| COMP-1 and COMP-2 in an expression or a comparison, or as a receiver where the nearest number and the cut one can be told apart ([mf-directive-values.md](mf-directive-values.md#stores-into-comp-1-and-comp-2)) | before the run | UAR001 |
 | An exponent that may not be an integer | before the run | UAR004 |
 | A bitwise operator with an item which is not COMP-5 or COMP-X, or B-NOT next to another unary operator | before the run | - |
 | An operand of a bitwise operator with a sign; one computed and below zero | before the run; at the statement | UAR016 |

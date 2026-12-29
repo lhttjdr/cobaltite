@@ -737,6 +737,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - 它们都没有可采用的值，所以策略的所有级别都拒绝；拒绝保留原位置的文字并加上代码。`measured` 拒绝，因为 MF 和 IBM 没有可测量的来源。
   - 在读取指令的地方拒绝，什么都不执行。`check` 把拒绝作为 `unspecified` 类的错误给出，退出码为 1；成为点之前它是不确定的警告。
   - `UDI038`（地址为 8 字节时的 LITVAL-SIZE）也在 P64 出现在 LITVAL-SIZE 之后、数字文字不带 SIZE 以 BY VALUE 传递的地方遇到。
+  - `UDI033`（`DE-EDIT"1"`）不在指令处，而在数字编辑项传送到数字项或另一个数字编辑项的 `MOVE` 处遇到：其 PICTURE 总含有非数字字符时在运行前拒绝，否则在 `MOVE` 遇到这样的字符时停止。内容全是数字时按页面所述传送（HRCDRHCDIR2K）。`SCREEN SECTION` 的 `FROM` 和 `USING` 就是这样的 `MOVE`；把屏幕上的编辑项用 `ACCEPT` 送入数字项在运行前拒绝。测试：`de_edit_1_with_other_characters_udi033_hrcdrhcdir2k`（`crates/cobaltite-interp/tests/micro_focus_defaults.rs`）、`de_edit_1_on_the_screen_udi033_hrlhlhpdf50c_hrlhlhpdf501`（`crates/cobaltite-interp/tests/screens.rs`）。
   - `UDI001`：在 CHARSET"EBCDIC" 下 COMMAND-LINE-LINKAGE 交给第一个程序的命令行，在程序开始时按程序的策略决定；解释器和编译后的程序共用这个位置（`cobaltite-description`）。
   - 已退役：`UDI012`（OpenESQL 的 `INIT` 连接失败）由页面规定：SQLCODE 为 -1，“Autoconnect failure”（Visual COBOL 12.0 的 hqm1742952528237）。`UDI041` 到 `UDI052` 是同一位置的测试；`UDI060`（PREPROCESS"window1" 的 AUTOCLOSE，清单中的 `UDI007`）其页面有说明而这里没有实现，是 Cobaltite 的限制。
   - 尚未迁移：高于产品级别的 MF"n"（清单 `UDI002`，由语法在严格模式下拒绝，策略到不了那里），以及 `UDI053` 到 `UDI058` 的运行时调优参数（配置文件在没有策略的情况下读取）。
@@ -780,6 +781,9 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `UAR014`：带符号或空格的数字（`"-5"`、`" 12"`）是否表示整数。HRLHLHPDFA02 对不表示整数的常量传送零，对表示整数的常量按无符号整数传送。请改写成数字常量。
   - `UAR015`：对于 USAGE 不是 DISPLAY 或 NATIONAL 的数字项（如 `COMP-3`），`ALL` 重复多少次：HRLHLHCLANU014F004 按 "character positions" 计算。结果取决于这个数目时才拒绝：`ALL "0"` 总是零。请直接写出数字。
   - 测试：`arithmetic_cases`（`apps/cobaltite-cli/tests/arithmetic_cases.rs`，NUM-280、NUM-281、NUM-284、NUM-302、NUM-303、NUM-310、NUM-320、NUM-326）。
+- `UAR001`（MF）：`COMP-1` 或 `COMP-2` 数据项给计算或比较提供哪些位数字，以及结果存入其中时取最近的数还是向零方向的下一个数（[证据](../evidence/micro-focus.md#mf-floating-items)）。默认在任何内容运行之前拒绝；`unguaranteed` 采用 40 位寄存器和最近的数，并给出警告。
+  - `COMPUTE` 的接收项或 `GIVING` 之后的接收项，在两个数相同或程序无法显出差别时不拒绝：两种方式存入结果相同的定点常量，如 HRCDRHCDIR8R 的 `7.7 + 1` 存入 `COMP-1`；由 `+`、`-` 和 `*` 得到的、不超过 7 位（`COMP-1`）或 15 位（`COMP-2`）的整数；带小数且不超过 6 位或 15 位的这类值，存入工作存储节的数据项，而程序此外只给该项赋值，或把它传送到不带小数的定点数据项。
+  - 测试：`floating_receivers_which_store_alike_hrcdrhcdir8r_hrlhlhclanu941`、`floating_receivers_which_can_differ_uar001_hrlhlpdf603s005`（`crates/cobaltite-interp/tests/micro_focus.rs`）、`directive_cases`（`apps/cobaltite-cli/tests/directive_cases.rs`）。
 - `UAR016` 至 `UAR018`（MF）：`B-AND`、`B-OR`、`B-XOR` 和 `B-NOT` 的操作数，其各位没有页面说明（[证据](../evidence/micro-focus.md#mf-bitwise-operands)）。都没有可取的值，所以每个级别都拒绝。处理办法见[使用说明](using/bitwise.md)。
   - `UAR016`：带符号的数据项或负数（HRLHLPDF603S002）。在运行之前拒绝；计算得到的操作数小于零时，在该语句处拒绝。
   - `UAR017`：对字面量或算术结果使用 `B-NOT`，以及 `B-OR` 或 `B-XOR` 与大于各数据项的字面量；计算得到的操作数大于所用的最大数据项时，在该语句处拒绝（`B-AND` 则在结果大于它时）；`UAR018`：可能有小数，或 PICTURE 中有 `P` 的操作数。其余在运行之前拒绝。

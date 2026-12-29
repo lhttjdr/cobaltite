@@ -11,8 +11,9 @@ What these directives do to a run, where their pages or the manuals they refer t
 | Part | What it does | Used by |
 | --- | --- | --- |
 | `crates/cobaltite-rules/directives/MF.toml` | the forms: `ODOOSVS` and `DE-EDIT"1"` become settings, and no longer whole points | all commands |
+| `floating_stores.rs` of cobaltite-ir | which stores into `COMP-1` and `COMP-2` are alike in any case | run, compiled programs, Java |
 | `lower.rs`, `operands.rs`, `statements.rs` of cobaltite-ir | the counters of `ODOOSVS`, the order of `NATIVE`, the refusals before a run | run, compiled programs, Java |
-| cobaltite-runtime | de-editing without the picture, the order of characters, the refusals during a run | run, compiled programs |
+| cobaltite-runtime | de-editing without the picture (`Editing::with_digits_as_they_stand`), the two numbers of a constant (`Floating::stores_alike`), the order of characters, the refusals during a run | run, compiled programs |
 | `Cobol.java` | the same rules | Java |
 | the names of cobaltite-semantics | `IDENTIFIERLEN` | all commands |
 
@@ -46,7 +47,7 @@ No page tells whether a result of an arithmetic statement is stored as the neare
 
 1. **The value is a constant of fixed-point literals.** Both numbers are computed. Same bytes: it runs, whatever is done with the item later; as a sender of an arithmetic statement the item is still `UAR001`. Other bytes: `UAR001`. The example of HRCDRHCDIR8R is such a constant: 8.7 is 8.69999980926513671875 in a `COMP-1` both ways.
 2. **The value is an integer by its pictures**, from `+`, `-` and `*`, with at most 7 digits for `COMP-1` and 15 for `COMP-2`. It is held exactly, so it runs.
-3. **The value has decimals**, from `+`, `-` and `*` of fixed-point items, with at most 6 digits for `COMP-1` and 15 for `COMP-2`, and every other use of the item in the program is a receiver or a `MOVE` to a fixed-point item without decimals. It runs. An item in a group that is used as a whole, with `REDEFINES`, `EXTERNAL` or `GLOBAL`, or in the linkage section or a file does not count here.
+3. **The value has decimals**, from `+`, `-` and `*` of fixed-point items, with at most 6 digits for `COMP-1` and 15 for `COMP-2`, and every other use of the item in the program is a receiver (of `MOVE`, `INITIALIZE` or an arithmetic statement which replaces it) or a `MOVE` to a fixed-point item without decimals. The names are looked for in the whole program, so a second item of the same name makes it refuse. It runs. An item in a group that is used as a whole, with `REDEFINES`, `EXTERNAL` or `GLOBAL`, or in the linkage section or a file does not count here.
 4. Anything else: `UAR001`.
 
 The digits of a value are the most its pictures allow. Rules 2 and 3 are for the IEEE formats only; with the hexadecimal ones only rule 1 holds. What runs by these rules gives no warning.
@@ -70,6 +71,8 @@ The digits of a value are the most its pictures allow. Rules 2 and 3 are for the
 | --- | --- | --- |
 | a floating-point item as a sender of an arithmetic statement or in a comparison; as a receiver where none of the rules 1 to 3 holds | before the run | `UAR001` |
 | `DE-EDIT"1"` with a sender whose picture has `.`, `,`, `/`, `B`, a sign, `CR`, `DB` or a currency symbol | before the run | `UDI033` |
+| `DE-EDIT"1"` with an edited item of more than 38 characters, or one after `GIVING` of `GOBACK`, `EXIT PROGRAM` or `STOP RUN`, which is moved where it is used | before the run | `UDI033` |
+| `DE-EDIT"1"` with `ACCEPT` of an edited item of the `SCREEN SECTION` into a number or an edited number: what will be typed is not known | before the run | `UDI033` |
 | `DE-EDIT"1"` with other contents which are not all digits, as a leading space or `*` | at the `MOVE` | `UDI033` |
 | a length with `ODOOSVS` whose counter is *unknown*, or whose number is below the minimum | at its use | `UDI014` |
 | a length with `ODOOSVS` for a number above the maximum (SC28-6483-2 p. 172) | at its use | none |
@@ -81,5 +84,5 @@ The digits of a value are the most its pictures allow. Rules 2 and 3 are for the
 
 ## Known limits
 
-- None of this is done yet: `ODOOSVS`, `DE-EDIT"1"`, `NATIVE"EBCDIC"` alone, names longer than `IDENTIFIERLEN` and, by `UAR001`, floating-point items are refused as a whole before the run. The rows with the state `defect` are what the pages settle.
+- Not done yet: `ODOOSVS`, `NATIVE"EBCDIC"` alone and names longer than `IDENTIFIERLEN` are refused as a whole before the run. The rows with the state `defect` are what the pages settle.
 - `MOVE` to and from a floating-point item is not covered by `UAR001`: it cuts to the bits of a `COMP-2`, rounds to those of a `COMP-1`, and gives a fixed-point receiver the cut digits of the exact binary value. So 8.7 moved to a `COMP-1` and on to a `PIC 9V9` is 8.6. No page cited here tells it.

@@ -16,7 +16,7 @@ use crate::environment::all_below;
 use crate::lower::{zero_or_space, Lowerer};
 use crate::operands::{binary, shape, Value};
 use crate::rules::most_digits;
-use crate::statements::{check_move, Context};
+use crate::statements::{check_move, is_number_for_de_edit, Context};
 use crate::syntax::{below, error, nodes, only, parts, text_of, unsupported, upper, Result};
 use crate::*;
 
@@ -582,7 +582,7 @@ impl<'a> Lowerer<'a> {
             true if has_options(phrase) => return error(s, "not supported: options for an item of the SCREEN SECTION in ACCEPT"),
             true => {
                 self.refresh(&target, s)?;
-                self.typed_screen(&target)?
+                self.typed_screen(&target, s)?
             }
             false => {
                 let place = self.changed(&target)?;
@@ -667,9 +667,20 @@ impl<'a> Lowerer<'a> {
                 _ => continue,
             };
             check_move(&from, &place.name, &place.kind, &e.node)?;
-            moves.push(Operation::Move { from, to: vec![place.clone()] });
+            moves.push((from, place.clone(), e.node.clone()));
         }
-        moves.into_iter().for_each(|m| self.add(m, s));
+        self.move_to_screen(moves, s)
+    }
+
+    /// The items of the screen get what FROM and USING have, by the rules of MOVE (HRLHLHPDF50C). With DE-EDIT"1" that is what a
+    /// MOVE of an edited item does then (HRCDRHCDIR2K).
+    fn move_to_screen(&mut self, moves: Vec<(Operand, Place, Rc<Tree>)>, s: &Rc<Tree>) -> Result<()> {
+        for (from, place, node) in moves {
+            match &from {
+                Operand::Item(p) if self.ignores_picture_of(p, s) => self.move_to(from, vec![(place, node)], s)?,
+                _ => self.add(Operation::Move { from, to: vec![place] }, s),
+            }
+        }
         Ok(())
     }
 
@@ -1035,9 +1046,9 @@ impl<'a> Lowerer<'a> {
                 None => Operand::Figurative(zero_or_space(&place.kind).clone()),
             };
             check_move(&from, &place.name, &place.kind, &e.node)?;
-            moves.push(Operation::Move { from, to: vec![place.clone()] });
+            moves.push((from, place.clone(), e.node.clone()));
         }
-        moves.into_iter().for_each(|m| self.add(m, s));
+        self.move_to_screen(moves, s)?;
         let mut out = Vec::new();
         for i in record {
             let e = &self.screens[i];
@@ -1057,7 +1068,7 @@ impl<'a> Lowerer<'a> {
         Ok(out)
     }
 
-    fn typed_screen(&self, node: &Rc<Tree>) -> Result<Vec<Piece>> {
+    fn typed_screen(&self, node: &Rc<Tree>, s: &Rc<Tree>) -> Result<Vec<Piece>> {
         let (record, typed) = self.record_of_screen(node)?;
         let (mut out, mut has_fields) = (Vec::new(), false);
         for i in record {
@@ -1073,6 +1084,12 @@ impl<'a> Lowerer<'a> {
                     self.can_type(place, node)?;
                     let target = self.changed(to)?;
                     check_move(&Operand::Item(place.clone()), &target.name, &target.kind, &e.node)?;
+                    // The item gets what was typed "if necessary" with de-editing (HRLHLHPDF501). What DE-EDIT"1" makes of an
+                    // edited item which is not all digits is not told (UDI033), and what will be typed is not known.
+                    if self.ignores_picture_of(place, s) && is_number_for_de_edit(&target.kind) {
+                        let text = format!("not supported: ACCEPT of an edited item of the screen into {} with DE-EDIT\"1\", as what is typed need not be all digits", target.name);
+                        return error(&e.node, self.de_edit_refusal(&text));
+                    }
                     // None of these does anything here.
                     (options.blank, options.erase, options.has_bell) = (None, None, false);
                     What::Field(Box::new(Input { place: place.clone(), to: vec![target], options: options.field }))
