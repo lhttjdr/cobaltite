@@ -11,6 +11,7 @@ use cobaltite_semantics::ItemId;
 
 use crate::areas::characters_setter;
 use crate::data::number_of_item;
+use crate::encoded::quoted_text;
 use crate::numbers::{storage, Num, Type, PRIMARY};
 use crate::places::number_of;
 use crate::syntax::Result;
@@ -125,7 +126,7 @@ impl<'a> Translator<'a> {
         } else {
             String::new()
         };
-        Ok(Some(format!("{setter}Cobol.movedPacked({text}, {picture}, {target}{shift}))")))
+        Ok(Some(format!("{setter}Cobol.movedPacked({text}, {picture}, {target}, {}{shift}))", quoted_text(&p.name))))
     }
 
     /// The characters of the items of a comparison whose unused half byte has to be zero, those which can have one that is not: the run

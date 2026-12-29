@@ -4691,18 +4691,24 @@ final class Cobol {
     /**
      * [GC] MOVE of a packed number to a packed one, as cobc 3.2 does it (measured), `moved_with_half` of cobaltite-runtime: the unused
      * half byte of the first one, if it is not zero, is moved as the others, aligned by the point; between two of one description
-     * the bytes stay as they are. A picture of COMP-6 ends with that word.
+     * the bytes stay as they are. A picture of COMP-6 ends with that word. The first one, `name`, has to be a valid number.
      */
-    static String movedPacked(String text, String from, String to) {
-        return movedPacked(text, from, to, 0);
+    static String movedPacked(String text, String from, String to, String name) {
+        return movedPacked(text, from, to, name, 0);
     }
 
     /** The same with P in a picture: `shift` is how many decimals the second one has more than its picture and the first one tell. */
-    static String movedPacked(String text, String from, String to, int shift) {
+    static String movedPacked(String text, String from, String to, String name, int shift) {
         String fromDigits = from.replace(" COMP-6", "").replace("S", "");
         String toDigits = to.replace(" COMP-6", "").replace("S", "");
         boolean hasSign = from.equals(from.replace(" COMP-6", ""));
         boolean givesSign = to.equals(to.replace(" COMP-6", ""));
+        // Read for its message only: bytes which are no number end the run also where they would only be copied.
+        if (hasSign) {
+            fromPacked(text, from, name);
+        } else {
+            fromUnsignedPacked(text, fromDigits, name);
+        }
         if (from.equals(to) && shift == 0) {
             return text;
         }

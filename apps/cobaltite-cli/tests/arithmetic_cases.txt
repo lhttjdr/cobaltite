@@ -9359,3 +9359,67 @@ divide 1 into n display v
 02346
 02345
 02345
+=== NUM-696 MOVE of COMP-3 with spaces to itself: no valid number, as cobc -debug tells (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g.
+   02 n pic 9(4) comp-3.
+01 h.
+   02 o pic 9(3) comp-6.
+01 k.
+   02 m pic 9(5) comp-3.
+procedure division.
+move spaces to g
+display "in"
+move n to n display n
+--- told
+N does not have a valid number in it, but X"202020"
+--- out
+in
+=== NUM-697 MOVE of COMP-3 with spaces to COMP-3 with more digits: no valid number, as cobc -debug tells (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g.
+   02 n pic 9(4) comp-3.
+01 h.
+   02 o pic 9(3) comp-6.
+01 k.
+   02 m pic 9(5) comp-3.
+procedure division.
+move spaces to g
+display "in"
+move n to m display m
+--- told
+N does not have a valid number in it, but X"202020"
+--- out
+in
+=== NUM-698 MOVE of COMP-6 with X"123A" to itself: no valid number, as cobc -debug tells (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g.
+   02 n pic 9(4) comp-3.
+01 h.
+   02 o pic 9(3) comp-6.
+01 k.
+   02 m pic 9(5) comp-3.
+procedure division.
+move x"123A" to h
+display "in"
+move o to o display o
+--- told
+O does not have a valid number in it, but X"123A"
+--- out
+in
+=== NUM-699 MOVE of COMP-6 with X"123A" to COMP-3 with more digits: no valid number, as cobc -debug tells (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g.
+   02 n pic 9(4) comp-3.
+01 h.
+   02 o pic 9(3) comp-6.
+01 k.
+   02 m pic 9(5) comp-3.
+procedure division.
+move x"123A" to h
+display "in"
+move o to m display m
+--- told
+O does not have a valid number in it, but X"123A"
+--- out
+in
