@@ -363,7 +363,9 @@ impl Translator<'_> {
             Text { code: stripped, full: code, size, is_constant: false, varies: true }
         };
         let to = &f.to;
-        if is_plain(to) && !self.is_group(to) && !has_no_delimiters && f.delimiter.is_none() && f.count.is_none() {
+        // [MF] One which gets nothing keeps the mark of a RELATIVE KEY in doubt (UFI037), so it is not put there again.
+        let may_stay = cobaltite_ir::undefined::is_number(self.ir, to);
+        if is_plain(to) && !may_stay && !self.is_group(to) && !has_no_delimiters && f.delimiter.is_none() && f.count.is_none() {
             let target = self.path(to)?;
             let code = format!("Cobol.left({pieces}.next({target}), {})", to.size);
             self.method.line(assigned(&target, &code) + ";");

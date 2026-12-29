@@ -292,10 +292,19 @@ impl Translator<'_> {
         // [MF] So are the items of ACCEPT ... FROM ENVIRONMENT, also elementary ones of level 01.
         let accepted = cobaltite_ir::undefined::accepted(self.ir).filter_map(|t| t.item).filter(|&i| p.has(i));
         carried.extend(accepted.map(|i| first_of(p, self.fields.chain(p, i)[0])));
+        // [MF] So is a RELATIVE KEY which a locked record leaves in doubt (`cobaltite_ir::undefined::followed_numbers`).
+        let mut numbers = Vec::new();
+        for item in self.ir.followed_numbers.iter().filter_map(|&f| self.ir.files[f].keyed.as_ref()?.number.as_ref()?.item).filter(|&i| p.has(i)) {
+            let first = first_of(p, self.fields.chain(p, item)[0]);
+            carried.push(first);
+            numbers.push((first, item));
+        }
         carried.sort_unstable();
         carried.dedup();
         for r in carried {
-            self.add_views(r, in_use.get(&r).cloned().unwrap_or(vec![r]));
+            let own = || numbers.iter().find(|(first, _)| *first == r).map_or(r, |&(_, item)| self.fields.chain(p, item)[0]);
+            let members = in_use.get(&r).filter(|m| !m.is_empty()).cloned().unwrap_or_else(|| vec![own()]);
+            self.add_views(r, members);
         }
         // What a pointer can point into, or where one says, has the bytes of an area.
         let mut pointed: Vec<ItemId> = self.pointed_records().into_iter().collect();

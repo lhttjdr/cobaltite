@@ -56,12 +56,18 @@ pub fn put_result(kind: &Kind, bytes: &mut [u8], number: impl Arithmetic, rounde
 /// whether there was a size error is still given, as ON SIZE ERROR would find it, though the target
 /// gets what it gets without the phrase.
 pub fn store_result(kind: &Kind, bytes: &mut [u8], number: impl Arithmetic, rounded: bool, checked: bool, unchecked: Unchecked) -> Result<bool, Fault> {
-    if checked || unchecked.stores_as_checked(kind) {
+    if keeps_value(kind, checked, unchecked) {
         return put_number(&checked_kind(kind, unchecked), bytes, number, rounded, true);
     }
     let fits = if unchecked.reports() { put_number(&checked_kind(kind, unchecked), &mut bytes.to_vec(), number.clone(), rounded, true)? } else { true };
     let stored = stored_kind(kind, unchecked);
     Ok(put_number(&stored, bytes, number, rounded, false)? && fits)
+}
+
+/// Whether [`store_result`] and [`put_result`] leave the item as it was when they give false: with ON SIZE ERROR. Without it a
+/// number which is cut off is stored.
+pub fn keeps_value(kind: &Kind, checked: bool, unchecked: Unchecked) -> bool {
+    checked || unchecked.stores_as_checked(kind)
 }
 
 /// The kind by which a size error is found: [MF] a NOTRUNC binary item as one which holds the digits of its picture, whose

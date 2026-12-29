@@ -22,6 +22,8 @@ pub(crate) struct Undefined {
     writing: Option<(u32, u32)>,
     /// The marks of the bytes which the MOVE being executed takes, see [`cbl_carry_take`].
     taken: Taken,
+    /// [MF] The READ which follows marks the RELATIVE KEY of its file at a locked record, see [`cbl_follow_number`].
+    follows: bool,
     /// [MF] HOSTFD (HRCDRHCDIR8S): where the record area of each file is while it is open, by its
     /// index in [`crate::Meta::files`].
     opened: Vec<Option<Range<usize>>>,
@@ -44,6 +46,16 @@ impl Undefined {
         if let Some(range) = self.opened.get_mut(file as usize).and_then(|slot| slot.take()) {
             self.marks.defines(range);
         }
+    }
+
+    /// [MF] Whether [`cbl_follow_number`] was called for this READ.
+    pub(crate) fn follows_number(&mut self) -> bool {
+        std::mem::take(&mut self.follows)
+    }
+
+    /// [MF] The RELATIVE KEY of `file` after READ NEXT or PREVIOUS came to a locked record with another number: UFI037.
+    pub(crate) fn locked(&mut self, ptr: *const u8, len: u64, file: &str) {
+        self.marks.locked(ptr as usize..ptr as usize + len as usize, file);
     }
 
     /// What is put there is not undefined any more.
@@ -137,6 +149,13 @@ pub unsafe extern "C" fn cbl_hostfd(ctx: *mut Ctx, program: u32, file: u32, plac
 #[no_mangle]
 pub unsafe extern "C" fn cbl_writing(ctx: *mut Ctx, program: u32, name: u32) {
     (*ctx).undefined.writing = Some((name, program));
+}
+
+/// [MF] The uses of the RELATIVE KEY of the file which the READ NEXT or PREVIOUS after this reads are followed
+/// (`cobaltite_ir::undefined::follows_number`): at a locked record it is marked, and the READ is not refused.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_follow_number(ctx: *mut Ctx) {
+    (*ctx).undefined.follows = true;
 }
 
 /// After a READ of a file which can leave bytes undefined: marks those after a shorter record.

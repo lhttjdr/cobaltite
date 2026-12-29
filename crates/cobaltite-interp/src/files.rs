@@ -194,13 +194,20 @@ impl<'a> Machine<'a> {
     }
 
     /// [MF] After READ NEXT or PREVIOUS found the record `number` of a relative file locked: no page tells whether the RELATIVE KEY has its number then,
-    /// UFI037. That is no question where it has that number already.
-    fn check_number_of_locked(&self, id: FileId, number: Option<u64>) -> Result1<()> {
-        let program = &self.programs[self.current.program];
+    /// UFI037. That is no question where it has that number already. The item is marked, so that its next use is refused, or the READ is, if the uses
+    /// of the item are not followed (`undefined::follows_number`).
+    fn check_number_of_locked(&mut self, id: FileId, number: Option<u64>) -> Result1<()> {
+        let programs = self.programs;
+        let program = &programs[self.current.program];
         let file = &program.files[id];
         // What the item has need not be a number.
         let is_there = || matches!(self.record_number(id), Ok(n) if n == number);
         if file.keyed.as_ref().is_none_or(|k| k.number.is_none()) || is_there() {
+            return Ok(());
+        }
+        if let Some(place) = file.keyed.as_ref().and_then(|k| k.number.as_ref()).filter(|_| undefined::follows_number(program, id, programs.iter().any(undefined::keeps_addresses))) {
+            let range = self.range(place)?;
+            self.undefined.locked(range, &file.name);
             return Ok(());
         }
         cobaltite_runtime::record_locks::check_number_of_locked(&file.name, &program.unspecified).map_err(|why| Problem::Text(told_of_lock(why)))
@@ -663,8 +670,8 @@ impl<'a> Machine<'a> {
     /// or all if that is not known ([`undefined::forgotten`]). A place whose subscripts are not
     /// valid is left to the operation, which fails on it; all marks are forgotten then.
     pub(crate) fn forget_changed(&mut self, operation: &Operation) {
-        let Some(places) = undefined::forgotten(operation) else { return self.forget_own() };
         let program = &self.programs[self.current.program];
+        let Some(places) = undefined::forgotten(program, operation) else { return self.forget_own() };
         let watched: Vec<&Place> = places.into_iter().filter(|p| undefined::is_watched(program, p)).collect();
         for p in watched {
             match self.range(p) {
@@ -690,7 +697,7 @@ impl<'a> Machine<'a> {
     /// Before a CALL: only the marks of what the program called can change in its arguments are
     /// forgotten ([`undefined::call_forgotten`]).
     pub(crate) fn forget_called(&mut self, end: &End) {
-        self.forget_places(undefined::call_forgotten(end));
+        self.forget_places(undefined::call_forgotten(&self.programs[self.current.program], end));
     }
 
     /// Only the marks of these places are forgotten, as of an end which tells what it changes

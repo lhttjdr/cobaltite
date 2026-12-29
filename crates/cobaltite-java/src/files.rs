@@ -801,7 +801,8 @@ impl Translator<'_> {
         let mut out = lock.map_or(String::new(), |l| format!("reading(CobolFile.ReadLock.{l})."));
         if !matches!(by, Reading::Key(_)) {
             if let Some(number) = self.relative_key(file)? {
-                out += &format!("relativeKey(() -> {number}).");
+                let followed = self.followed_number(file, by)?.map_or(String::new(), |f| format!(", {f}"));
+                out += &format!("relativeKey(() -> {number}{followed}).");
             }
         }
         Ok(out)
@@ -848,6 +849,9 @@ impl Translator<'_> {
         }
         after.iter().for_each(|n| self.method.line(n));
         if let Some((from, to)) = into {
+            for line in self.into_checks(to)? {
+                self.method.line(line);
+            }
             let has_length = self.ir.files[file].length_read.is_some();
             // The record has its characters by now. One which is a number or edited is moved as that, not as characters.
             let has_value = |p: &Place| p.cut.is_none() && !matches!(&*p.kind, Kind::Text | Kind::RightText);

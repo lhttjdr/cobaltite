@@ -998,11 +998,50 @@ Micro Focus 的程序打开另一个运行正打开着的文件时，`OPEN` 得�
 | `as it is not known whether another file of the run unit still has it locked` | 没有手册说明在另一个文件的 `UNLOCK` 之后、在失败的语句之后，或在 `LOCK MODE IS AUTOMATIC` 的文件中使用 `WITH IGNORE LOCK` 之后，锁是否还在。请用 `COMMIT` 或 `CLOSE` 释放锁。或者加上消息中的代码，例如 `--unspecified UFI036=unguaranteed`：这时记录按未锁定处理 |
 | `as it is not known whether another run still has it locked` | 两个运行之间的同样情况：没有手册说明在那个运行中同一路径的另一个文件 `UNLOCK` 之后，或在失败的语句之后，锁是否还在。请在那个运行中用 `COMMIT` 或 `CLOSE` 释放锁。或者给被拒绝的运行加上消息中的代码，例如 `--unspecified UFI035=unguaranteed`：这时记录按未锁定处理 |
 | `UFI033` | 文件有 `SHARING` 而没有 `LOCK MODE`：加上 `LOCK MODE IS MANUAL` 或 `AUTOMATIC` |
-| `as its RELATIVE KEY has another number` | 没有手册说明在 `READ NEXT` 之后，相对文件的 `RELATIVE KEY` 是否为已锁定记录的编号。如果程序此后不使用该数据项，请加上 `--unspecified UFI037=unguaranteed`：它保持原值。或者对只按顺序读取的文件去掉 `RELATIVE KEY` |
+| `no page tells whether its RELATIVE KEY has the number of that record` | 没有手册说明在 `READ NEXT` 得到 9/068 之后，相对文件的 `RELATIVE KEY` 是否为已锁定记录的编号，而该语句使用了这个数据项。这条语句之前的语句都已执行，包括 `READ` 和写入的内容。请先向它存入编号，或者反复读取直到记录解锁。也可以加上 `--unspecified UFI037=unguaranteed`：数据项保持原值 |
+| `as its RELATIVE KEY has another number` | 同上，但在 `READ` 处拒绝，因为无法跟踪该数据项之后的使用：其他程序、指针或屏幕语句可能访问它。如果程序此后不使用该数据项，请加上 `--unspecified UFI037=unguaranteed`：它保持原值。或者对只按顺序读取的文件去掉 `RELATIVE KEY` |
 | `with locks for each record, which are not done here` | 这种情况下没有记录锁：组织不同的两个文件、Server Express 5.0 或级别 13 之前的版本、带 `USING` 的 `SORT`、同一文件的两个硬链接，或在第一个文件打开期间被另一个程序改动的索引文件。请在第二个 `OPEN` 之前关闭第一个文件 |
 | `the two do not describe its records in the same way` | 两个顺序文件：让两者的 `ORGANIZATION`、`RECORDING MODE` 和记录长度相同 |
 | `they are gone, as something else removed the file` | 程序还打开着相对文件或索引文件时，`<name>.cobaltite-records` 被删除了：尚未写入数据文件的修改就在其中。程序运行期间不要删除或移动 `<name>.cobaltite-…` 这些文件；如果缺少修改，请恢复数据文件 |
+| `which had them, and the file was opened or changed without them since` | `CLOSE` 时的警告，状态为 30：本程序和其他程序还打开着相对文件或索引文件时，`<name>.cobaltite-records` 被删除了，而这些程序的修改就在其中。之后又有别的程序在没有这些修改的情况下使用了数据文件。这些修改不在数据文件里。请重新运行程序；程序运行期间不要删除或移动 `<name>.cobaltite-…` 这些文件 |
 | `the system does not tell whether these are two names, hard links, of one file` | 出现在 Windows 上文件没有索引的驱动器，例如某些网络驱动器：两个文件同时打开，并且其中一个可以被修改。请把其中一个文件复制到本地驱动器，让程序使用这个副本 |
+
+**在 `READ NEXT` 之后使用 `RELATIVE KEY` 的循环**会在遇到已锁定的记录时停止，之前写入的内容已经写入。如果第二个订单已锁定，下面的循环已把第一个和第二个订单的行写入报表，并显示了 `0001`。它在第二次执行 `DISPLAY ORDER-NUMBER` 时停止，退出码为 3：
+
+```cobol
+       SELECT ORDERS ASSIGN TO "orders.dat"
+           ORGANIZATION RELATIVE ACCESS DYNAMIC
+           RELATIVE KEY ORDER-NUMBER
+           LOCK MODE IS MANUAL
+           FILE STATUS IS ORDER-STATUS.
+      *> ...
+       01 ORDER-NUMBER PIC 9(4).
+       01 ORDER-STATUS PIC X(2).
+      *> In the PROCEDURE DIVISION:
+           PERFORM UNTIL ORDER-STATUS = "10"
+               READ ORDERS NEXT WITH LOCK
+               IF ORDER-STATUS NOT = "10"
+                   WRITE REPORT-LINE FROM ORDER-RECORD
+                   DISPLAY ORDER-NUMBER
+               END-IF
+           END-PERFORM
+```
+
+请先检查状态，再使用编号。下面的循环写入第一个订单，显示 `0001` 和 `the order is in use`，然后正常结束：
+
+```cobol
+           PERFORM UNTIL ORDER-STATUS = "10"
+               READ ORDERS NEXT WITH LOCK
+               EVALUATE ORDER-STATUS
+                   WHEN "00"
+                       WRITE REPORT-LINE FROM ORDER-RECORD
+                       DISPLAY ORDER-NUMBER
+                   WHEN X"3944"
+                       DISPLAY "the order is in use"
+                       MOVE "10" TO ORDER-STATUS
+               END-EVALUATE
+           END-PERFORM
+```
 
 ## 磁盘已满（Micro Focus）
 

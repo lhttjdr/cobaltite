@@ -377,13 +377,15 @@ struct Bench<'a> {
     data: [Vec<u8>; 2],
     /// The step whose run removes the file beside the data and is taken for killed before it marks the removed file: the mark is taken away.
     unmarks: Option<usize>,
+    /// With it: the run is taken for killed before it removes the file, which has its name again.
+    keeps: bool,
 }
 
 impl<'a> Bench<'a> {
     fn new(programs: &'a Programs, org: Org, ways: [Way; 3]) -> Bench<'a> {
         let folder = programs.place.join(format!("bench-{}", NEXT.fetch_add(1, Ordering::Relaxed))).join("data-of-it");
         fs::create_dir_all(&folder).unwrap();
-        let mut bench = Bench { programs, folder, org, ways, runs: [None, None, None], data: Default::default(), unmarks: None };
+        let mut bench = Bench { programs, folder, org, ways, runs: [None, None, None], data: Default::default(), unmarks: None, keeps: false };
         fs::write(bench.folder.join("data"), b"").unwrap();
         for n in 1..=2 {
             for step in [Step::Open((0, 'F'), Kind::Alone), Step::Write((0, 'F'), n), Step::Close((0, 'F'))] {
@@ -438,11 +440,20 @@ impl<'a> Bench<'a> {
     fn checked(&mut self, records: u8, steps: &[Step]) -> Result<(), String> {
         let mut model = Model::new(records);
         for (i, &step) in steps.iter().enumerate() {
-            let side = if self.unmarks == Some(i) { Some(fs::File::options().write(true).open(self.folder.join("data.cobaltite-records")).unwrap()) } else { None };
+            let path = self.folder.join("data.cobaltite-records");
+            let side = if self.unmarks == Some(i) { Some(fs::File::options().write(true).open(&path).unwrap()) } else { None };
+            let other_name = self.folder.with_file_name("kept");
+            if side.is_some() && self.keeps {
+                fs::hard_link(&path, &other_name).unwrap();
+            }
             self.does(&mut model, step)?;
             if let Some(mut side) = side {
-                assert!(!self.folder.join("data.cobaltite-records").exists(), "{step:?} has to remove it");
+                assert!(!path.exists(), "{step:?} has to remove it");
                 side.write_all(b"c").unwrap();
+                if self.keeps {
+                    fs::rename(&other_name, &path).unwrap();
+                    model.was_killed = true;
+                }
             }
         }
         let open: Vec<File> = model.open.keys().copied().collect();
@@ -821,6 +832,44 @@ fn a_run_killed_before_it_marks_the_removed_file_hrlhlhcpro01u019_hrlhlhpdfa07()
                 let mut bench = Bench::new(&programs, org, ways);
                 bench.unmarks = steps.iter().position(|s| *s == Close(reader));
                 if let Err(why) = bench.check(2, steps) {
+                    panic!("{org:?} {ways:?}: {steps:?}: {why}");
+                }
+            }
+        }
+    }
+}
+
+/// The last user is killed after it has put the changes into the data file, and before it removes the file beside the data. Another run begins again with that, while the
+/// first one still has records from it: a READ of them goes on, and so does an OPEN by which it is a user again (HRLHLHCPRO01U019, HRLHLHPDFA07).
+#[cfg(unix)]
+#[test]
+fn a_run_killed_before_it_removes_the_file_hrlhlhcpro01u019_hrlhlhpdfa07() {
+    use Kind::*;
+    use Step::*;
+    let programs = Programs::new();
+    let (f, g, h, reader, writer, third) = ((0, 'F'), (0, 'G'), (0, 'H'), (1, 'F'), (1, 'H'), (2, 'F'));
+    for org in [Org::Relative, Org::Indexed] {
+        for ways in ways().into_iter().map(|way| [way; 3]).chain([[Way::Run, Way::Java, Way::Run], [Way::Java, Way::Run, Way::Java]]) {
+            let others = [Open(third, All), Read(g, 1), Read(third, 1), Open(f, All), Close(g), Open(writer, Writes), Rewrite(writer, 2), Read(f, 2)];
+            // The first run is the one which comes next.
+            let itself = [Open(f, All), Read(f, 1), Close(g), Open(writer, Writes), Rewrite(writer, 2), Read(f, 2), Open(third, All), Read(third, 2)];
+            // The first run can have written before, so that its CLOSE is one which could put changes into the data file.
+            let wrote = [Open(f, All), Open(h, Writes), Rewrite(h, 1), Close(h)];
+            let read = [Open(f, All)];
+            let mut all = Vec::new();
+            for before in [&wrote[..], &read] {
+                for change in [Rewrite(writer, 1), Back(writer, 1)] {
+                    for then in [&others, &itself] {
+                        let first = [Open(reader, All), Open(writer, Writes), change, Read(f, 1), Close(writer), Open(g, Readers), Close(f), Close(reader)];
+                        all.push([before, &first, then].concat());
+                    }
+                }
+            }
+            for steps in all {
+                assert!(is_possible(2, &steps), "{steps:?}");
+                let mut bench = Bench::new(&programs, org, ways);
+                (bench.unmarks, bench.keeps) = (steps.iter().position(|s| *s == Close(reader)), true);
+                if let Err(why) = bench.check(2, &steps) {
                     panic!("{org:?} {ways:?}: {steps:?}: {why}");
                 }
             }

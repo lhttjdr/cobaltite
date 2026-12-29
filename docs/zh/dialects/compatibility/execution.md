@@ -935,6 +935,9 @@ Java 和编译后的程序行为相同。测试：`crates/cobaltite-interp/tests
   - `UFI035`：只锁定一条记录的文件，在另一条语句失败之后是否仍持有锁。
   - `UFI036`：`UNLOCK` 是否也释放运行单元的另一个 `SELECT` 在同一路径上锁定的记录。
   - `UFI037`：`READ NEXT` 或 `PREVIOUS` 之后，`RELATIVE KEY` 是否为已锁定记录的编号。数据项已经是这个编号时不涉及此点。
+    - 程序在 `READ` 之后继续，在向该数据项存入内容之前第一条使用它的语句处拒绝。只是反复读取直到记录解锁的循环不会被拒绝。语句使数据项保持原值时，不算存入内容，例如 `ON SIZE ERROR`、带 `RETURNING` 的 `CALL` 的 `ON EXCEPTION`，或者 `UNSTRING` 没有字符可存入该数据项。
+    - 以下也算使用：使用包含它的组项（例如对组项执行 `MOVE`），用 `STRING` 存入该数据项，按键 `READ`，`START`，非顺序存取的 `WRITE`、`REWRITE` 和 `DELETE`，以及传递该数据项或同一记录中位于它之前的数据项的 `CALL`。
+    - 无法跟踪使用时，在 `READ` 处拒绝：数据项为 `GLOBAL` 或 `EXTERNAL`，位于 `LOCAL-STORAGE`、`LINKAGE SECTION` 或文件记录中，或者其地址被取用；`CALL` 以 `BY REFERENCE` 传递它，而运行中的某个程序取用 `LINKAGE` 数据项的地址或设有 `STICKY-LINKAGE"2"`，或者该程序在返回之前可能再次被调用；或者程序含有屏幕语句、`XML`、`JSON`、`EXEC CICS`、`EXEC DLI`、`INVOKE` 或 `USE FOR DEBUGGING`。
 - **记录不在一起的情况**。两个文件只有在内存中共用记录时，才能看到彼此的锁和改动。不共用时，除非两者都是 `INPUT`，否则拒绝第二个 `OPEN`：
   - 通过同一文件的两个硬链接打开。在 UNIX 上按设备号和文件号识别，在 Windows 上按卷序列号和文件索引识别。如果 Windows 不提供这些值（例如某些网络驱动器），则拒绝第二个 `OPEN`，除非两者都只读，或两个文件的创建时间不同。
   - 索引文件在第一个 `OPEN` 之后被别的程序在磁盘上改动，例如程序启动的命令。

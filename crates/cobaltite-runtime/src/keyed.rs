@@ -358,6 +358,19 @@ enum LockSeen {
     Unknown(Refusal, bool),
 }
 
+/// Why CLOSE does not save changes whose side file something else has removed.
+fn gone_text(side: &Path) -> String {
+    format!("something else removed {}, which had them, and the file was opened or changed without them since", side.display())
+}
+
+/// Whether other runs have gone on with the data file at `path` without this side file: they have another one, or had one and have changed the data file.
+fn is_of_others(runs: &RunRecords, ledger: &Ledger, path: &Path) -> bool {
+    match runs.is_at_its_place() {
+        Some(is) => !is,
+        None => std::fs::read(path).is_ok_and(|bytes| data_state(&bytes) != ledger.base),
+    }
+}
+
 fn data_state(bytes: &[u8]) -> (u64, u64) {
     (bytes.len() as u64, run_records::sum(bytes))
 }
@@ -946,7 +959,7 @@ impl KeyedFile {
     /// could change one while a description of this run had it open and shared it with readers only. Else the changes go on from where they were read to.
     fn move_ledger(&mut self, open: &mut Open, store: &Rc<Store>, mode: OpenMode, now: (u64, u64), data_order: Vec<Vec<u8>>) -> Option<Status> {
         let (Some(runs), Some(mut ledger)) = (self.runs.clone(), store.ledger.take()) else { return None };
-        if ledger.base != now || run_records::is_saved(ledger.file(), now) {
+        if ledger.base != now || run_records::is_saved(ledger.file(), ledger.at, now) {
             return self.setup_ledger(open, store, now, data_order, mode);
         }
         ledger.side = Side::Shared(runs.clone());
@@ -1178,6 +1191,20 @@ impl KeyedFile {
             match runs.turn(true) {
                 // Its last user has put the changes into the data file and removed it. One with the name now is that of others.
                 Ok(turn) if runs.is_removed() => drop(turn),
+                Ok(turn) if is_of_others(&runs, &ledger, &open.path) => {
+                    // So it was too if that one was killed before the mark: then it has told the state with the changes. Else something else removed it with
+                    // the changes, and the others go on without them: the data file is theirs. The last user of the removed file does not write it either, and has to read
+                    // first what the runs before it have changed there.
+                    if runs.is_user() {
+                        let _ = self.sync_with(open, &mut ledger, true);
+                    }
+                    let is_last = Rc::strong_count(&store) == 2 && !(runs.is_user() && runs.others(Area::Open).unwrap_or(true));
+                    if is_last && store.was_writable.get() && ledger.had_entries && run_records::saved_state(runs.file()).is_none() && !run_records::is_cut(runs.file(), ledger.at).unwrap_or(false) {
+                        self.not_saved(open, &gone_text(&side_of(open)));
+                        result = FAILED;
+                    }
+                    drop(turn);
+                }
                 Ok(turn) => {
                     if let Err(e) = self.sync_with(open, &mut ledger, true) {
                         self.not_saved(open, &e.to_string());
@@ -1328,6 +1355,11 @@ impl KeyedFile {
                 return Err(io::Error::other("the data file does not have the state the changes began with"));
             }
             ledger.has_header = true;
+        } else if ledger.runs().is_some_and(|runs| !runs.is_user()) && run_records::is_cut(ledger.file(), ledger.at)? {
+            // This run is no user any more, and has read them. The last user was killed after it had put them into the data file, and another run has begun
+            // again with that. Nobody can write as long as this run has only files which share with readers.
+            ledger.had_entries = false;
+            return Ok(());
         }
         let (entries, end, cut) = {
             let file = ledger.file();

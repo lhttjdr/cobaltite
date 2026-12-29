@@ -823,6 +823,7 @@ fn program<'a>(
         carries_undefined: false,
         global_storage: Vec::new(),
         addresses_linkage: false,
+        followed_numbers: Vec::new(),
         unspecified_notices: l.unspecified_notices(),
         as_first: l.as_first.take(),
         is_suite,
@@ -836,6 +837,9 @@ fn program<'a>(
         .map(|(&i, r)| r.1..r.1 + size(i))
         .collect();
     program.addresses_linkage = (l.unknown.addressed.iter()).any(|&(of, i)| of == l.id && p.items[i].section == Section::Linkage);
+    // Of the files of `program`, which are those of `l` in their order; one of another program is no file of `p`.
+    let global: Vec<bool> = l.files.iter().enumerate().filter(|(_, f)| f.is_some()).map(|(i, _)| p.files.get(i).is_none_or(|f| f.global)).collect();
+    program.followed_numbers = crate::undefined::followed_numbers(&program, &global);
     program.carries_undefined = crate::undefined::carries_marks(&program);
     // The first which is no prototype starts the run.
     if model.programs[..id].iter().any(|q| !q.is_prototype()) {

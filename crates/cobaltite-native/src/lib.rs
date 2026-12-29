@@ -780,7 +780,6 @@ pub unsafe extern "C" fn cbl_computed(ctx: *mut Ctx, program: u32, checked: bool
 #[no_mangle]
 pub unsafe extern "C" fn cbl_store(ctx: *mut Ctx, h: u32, kind: u32, ptr: *mut u8, len: u64, rounded: bool, checked: bool, unchecked: u32) {
     let ctx = &mut *ctx;
-    ctx.undefined.defines(ptr, len);
     let target = bytes_mut(ptr, len);
     let kind = ctx.kind(kind).clone();
     let unchecked = statements::Unchecked::new(unchecked as u16);
@@ -790,6 +789,10 @@ pub unsafe extern "C" fn cbl_store(ctx: *mut Ctx, h: u32, kind: u32, ptr: *mut u
         Num::Float(x) => statements::put_result(&kind, target, x, rounded, checked, unchecked),
         Num::Decimal(x) => statements::put_result(&kind, target, x, rounded, checked, unchecked),
     };
+    // An item which has what it had is as undefined as it was.
+    if !matches!(fits, Ok(false)) || !statements::keeps_value(&kind, checked, unchecked) {
+        ctx.undefined.defines(ptr, len);
+    }
     match fits {
         Ok(true) => {}
         Ok(false) => ctx.outcome = Outcome::Failed,
@@ -1633,7 +1636,8 @@ impl Ctx {
     }
 
     /// [MF] After READ NEXT or PREVIOUS found the record `number` of a relative file locked, as `check_number_of_locked` of the interpreter: UFI037.
-    fn check_number_of_locked(&mut self, file: u32, areas: &Areas, number: Option<u64>) {
+    /// `follows`: the uses of the RELATIVE KEY are followed, so that it is marked.
+    fn check_number_of_locked(&mut self, file: u32, areas: &Areas, number: Option<u64>, follows: bool) {
         if !areas.number.is_there() {
             return;
         }
@@ -1646,6 +1650,9 @@ impl Ctx {
             return;
         }
         let f = &self.meta.files[file as usize];
+        if follows {
+            return self.undefined.locked(ptr, len, &f.name);
+        }
         if let Err(why) = record_locks::check_number_of_locked(&f.name, self.policy()) {
             self.fail(&why);
         }
@@ -1837,11 +1844,12 @@ pub unsafe extern "C" fn cbl_read(ctx: *mut Ctx, file: u32, areas: *const Areas,
     let (status, length, number) = ctx.files[file as usize].opened.read_locking(&mut record, by, number, lock);
     refuse_change(ctx, file, "READ");
     ctx.undefined.read = None;
+    let follows = ctx.undefined.follows_number();
     // Otherwise the record stays as it is. One which another file has locked is there too (BKFHFHSHAFS010), but as the READ failed, not the
     // items which only a successful one sets.
     let is_locked = status == files::RECORD_LOCKED;
     if is_locked && !matches!(by, Reading::Key(_)) {
-        ctx.check_number_of_locked(file, areas, number);
+        ctx.check_number_of_locked(file, areas, number, follows);
     }
     if status[0] == b'0' || is_locked {
         ctx.undefined.defines(at, size as u64);

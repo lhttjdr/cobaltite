@@ -3987,6 +3987,9 @@ impl<'a> Gen<'a> {
         self.line(format!("call void @cbl_leave(ptr %ctx, i32 {id})"));
         if let Some((to, ptr)) = settled {
             self.returned_to(to, &ptr);
+            if self.program_tracks() && cobaltite_ir::undefined::is_watched(&programs[program], to) {
+                self.line(format!("call void @cbl_defines(ptr %ctx, ptr {ptr}, i64 {})", to.size));
+            }
         }
         self.line(format!("br label %{then}"));
     }

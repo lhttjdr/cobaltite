@@ -3237,7 +3237,7 @@ fn two_descriptions_of_one_keyed_file_with_left_changes_hrcdrhcdir1f() {
 }
 
 /// The point UFI037 between runs: a READ NEXT of a relative record which another run has locked, whose RELATIVE KEY has not its number
-/// (HRLHLHPDFB03). Its value is that the item stays; UFI033 and UFI035 are asked between runs too (HRCDRHCDIR1F, HRLHLHPDFB03).
+/// (HRLHLHPDFB03). The first use of the item is refused, and a run which does not use it goes on. Its value is that the item stays; UFI033 and UFI035 are asked between runs too (HRCDRHCDIR1F, HRLHLHPDFB03).
 #[test]
 fn unsettled_locks_of_another_run_keyed_ufi033_ufi035_ufi037_hrlhlhpdfb03() {
     let place = Place::new("keyed-unsettled");
@@ -3279,11 +3279,13 @@ fn unsettled_locks_of_another_run_keyed_ufi033_ufi035_ufi037_hrlhlhpdfb03() {
         let first = opening("", &format!("{RELATIVE_IN_ORDER} LOCK MODE IS AUTOMATIC"), "I-O", "READ F DISPLAY 'has' ACCEPT W");
         let second = opening("", &format!("{RELATIVE_IN_ORDER} LOCK MODE IS MANUAL"), "INPUT", "MOVE 0 TO N READ F PERFORM TELL DISPLAY N");
         let accepted = Program::by("second", &second, "MF", *way, &["UFI037=unguaranteed"]);
+        let unused = Program::new("unused", &second.replace("DISPLAY N ", ""), "MF", *way);
         let (first, second) = (Program::new("first", &first, "MF", *way), Program::new("second", &second, "MF", *way));
         let holding = first.having(&folder);
         let (code, out, errors) = second.ran(&folder);
-        assert_eq!((code, out.as_str()), (Some(3), "00\n"), "{way:?} UFI037: {errors}");
-        assert!(errors.contains("whose next record another file of the run unit has locked") && errors.contains("UFI037"), "{way:?} UFI037: {errors}");
+        assert_eq!((code, out.as_str()), (Some(3), "00\n9/068\n"), "{way:?} UFI037: {errors}");
+        assert!(errors.contains("N is used, but READ NEXT or PREVIOUS of the file F came to a locked record (9/068)") && errors.contains("UFI037"), "{way:?} UFI037: {errors}");
+        assert_eq!(unused.shown(&folder), "00\n9/068\n00\n", "{way:?} UFI037 without a use");
         assert_eq!(accepted.shown(&folder), "00\n9/068\n000\n00\n", "{way:?} UFI037 accepted");
         holding.end();
         assert_eq!(names(&folder), ["data"], "{way:?} UFI037");
@@ -3454,6 +3456,96 @@ fn a_second_select_whose_changes_were_removed_is_refused_hrlhlhcpro01u019_hrlhlh
         let (code, out, errors) = holding.refused();
         assert_eq!((code, out.as_str()), (Some(3), ""), "{what}: {errors}");
         assert!(errors.contains("not supported: OPEN INPUT of the file F (data): the changes in ") && errors.contains(&format!(" cannot be read: {MESSAGE}")), "{what}: {errors}");
+    });
+}
+
+/// The same, but another run has made the file anew: the CLOSE of the run whose changes were in it tells that they are lost, with the status 30, and leaves both files to
+/// the other run, which has read the data file without them (HRLHLHCPRO01U019, HRLHLHPDFA07).
+#[test]
+fn changes_whose_file_was_removed_and_made_anew_are_told_hrlhlhcpro01u019_hrlhlhpdfa07() {
+    const MESSAGE: &str = "which had them, and the file was opened or changed without them since";
+    for language in ["", "zh/", "ja/"] {
+        assert!(guide(language).contains(&format!("| `{MESSAGE}` |")), "{language}");
+    }
+    let place = Place::new("keyed-second-anew");
+    let orgs = [INDEXED, RELATIVE];
+    let there = orgs.map(|org| made(&place, org, "MF"));
+    let cases: Vec<_> = ways().into_iter().flat_map(|way| orgs.map(|org| (way, org))).collect();
+    parallel::each(&cases, || (), |_, &(way, org)| {
+        let what = format!("{}-{way:?}", &org[..3]);
+        let there = &there[usize::from(org == RELATIVE)];
+        let folder = place.data(&what, Some(there));
+        let writes = "OPEN I-O H PERFORM TELL MOVE '001new' TO RH MOVE 1 TO N REWRITE RH PERFORM TELL CLOSE H PERFORM TELL";
+        let steps = format!("{F_FOR_ALL} {writes} {G_FOR_READERS} {CLOSE_F} DISPLAY 'closed' ACCEPT W {CLOSE_G}");
+        let first = Program::new(&what, &with_h(org, LOCK_MODE, &with_both(org, "", &steps)), "MF", way);
+        let other = Program::new(&what, &with_both(org, "", &format!("{F_FOR_ALL} DISPLAY 'has' ACCEPT W {READ_F} {CLOSE_F}")), "MF", way);
+        let mut holding = first.holding_with(&folder, Stdio::piped());
+        holding.waits_for("closed");
+        let side = folder.join("data.cobaltite-records");
+        fs::remove_file(&side).unwrap();
+        let beside = other.having(&folder);
+        let (code, out, errors) = holding.refused();
+        assert_eq!((code, out.as_str(), unsaved_g(&errors)), (Some(0), "30\n", 1), "{what}: {errors}");
+        assert!(errors.contains(MESSAGE), "{what}: {errors}");
+        assert!(side.exists() && fs::read(folder.join("data")).unwrap() == *there, "{what}");
+        assert_eq!(beside.end(), "00\n001old\n00\n", "{what}");
+    });
+}
+
+fn unsaved_g(errors: &str) -> usize {
+    errors.matches("warning: the file G (data) could not be saved, so the changes made to it since OPEN are lost: something else removed ").count()
+}
+
+/// The same with a run B which has the removed file too, and has written to the data file before: it closes last and does not write the lost changes over those of the third
+/// run either, also when that has ended and has removed its own file, and tells that they are lost. So does the first run, if the third one has made its file before that
+/// closes (HRLHLHCPRO01U019, HRLHLHPDFA07).
+#[test]
+fn lost_changes_are_not_written_over_those_of_another_run_hrlhlhcpro01u019_hrlhlhpdfa07() {
+    let place = Place::new("keyed-second-over");
+    let orgs = [INDEXED, RELATIVE];
+    let there = orgs.map(|org| made(&place, org, "MF"));
+    let cases: Vec<_> = ways().into_iter().flat_map(|way| orgs.map(|org| (way, org))).flat_map(|(way, org)| ["before", "after", "ended"].map(|kind| (way, org, kind))).collect();
+    parallel::each(&cases, || (), |_, &(way, org, kind)| {
+        let what = format!("{}-{kind}-{way:?}", &org[..3]);
+        let folder = place.data(&what, Some(&there[usize::from(org == RELATIVE)]));
+        let program = |steps: &str| Program::new(&what, &with_h(org, LOCK_MODE, &with_both(org, "", steps)), "MF", way);
+        let writes = |n: u32, text: &str| format!("OPEN I-O H PERFORM TELL MOVE '00{n}{text}' TO RH MOVE {n} TO N REWRITE RH PERFORM TELL");
+        let last = program(&format!("OPEN I-O H PERFORM TELL {F_FOR_ALL} CLOSE H PERFORM TELL DISPLAY 'has' ACCEPT W {CLOSE_F}"));
+        let first = program(&format!("{F_FOR_ALL} {} CLOSE H PERFORM TELL {G_FOR_READERS} {CLOSE_F} DISPLAY 'has' ACCEPT W {CLOSE_G}", writes(1, "new")));
+        let third = program(&format!("{F_FOR_ALL} DISPLAY 'has' ACCEPT W {} DISPLAY 'wrote' ACCEPT W CLOSE H PERFORM TELL {CLOSE_F}", writes(2, "two")));
+
+        let mut last_one = last.holding_with(&folder, Stdio::piped());
+        last_one.waits_for("has");
+        let mut first_one = first.holding_with(&folder, Stdio::piped());
+        first_one.waits_for("has");
+        fs::remove_file(folder.join("data.cobaltite-records")).unwrap();
+        // While the first one has G nobody can write. Without another file in the place of the removed one its changes can still be saved by the last one.
+        let (mut third_one, ended) = match kind {
+            "before" => (third.having(&folder), first_one.refused()),
+            _ => {
+                let ended = first_one.refused();
+                (third.having(&folder), ended)
+            }
+        };
+        let (code, out, errors) = ended;
+        let is_told = kind == "before";
+        assert_eq!((code, out.as_str(), unsaved_g(&errors)), (Some(0), if is_told { "30\n" } else { "00\n" }, usize::from(is_told)), "{what}: {errors}");
+        third_one.go_on();
+        third_one.waits_for("wrote");
+        let (rest, ended) = match kind {
+            "ended" => (third_one.end(), last_one.refused()),
+            _ => {
+                let ended = last_one.refused();
+                (third_one.end(), ended)
+            }
+        };
+        assert_eq!(rest, "00\n00\n", "{what}");
+        let (code, out, errors) = ended;
+        assert_eq!((code, out.as_str()), (Some(0), "30\n"), "{what}: {errors}");
+        assert!(errors.contains("warning: the file F (data) could not be saved") && errors.contains("the file was opened or changed without them since"), "{what}: {errors}");
+        let data = String::from_utf8_lossy(&fs::read(folder.join("data")).unwrap()).into_owned();
+        assert!(data.contains("001old") && data.contains("002two"), "{what}: {data}");
+        assert_eq!(names(&folder), ["data"], "{what}");
     });
 }
 

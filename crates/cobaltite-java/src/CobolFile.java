@@ -822,6 +822,11 @@ class CobolFile {
                 + " RELATIVE KEY has another number");
     }
 
+    /** The same where the uses of the item of the RELATIVE KEY in the program {@code owner} are followed: it is marked, so that its next use is refused. */
+    final void markNumberOfLocked(Cobol.Area item, String owner) {
+        Cobol.lockedKey(item, name, owner, point("UFI037"));
+    }
+
     /**
      * [MF] For an OPEN of this file, which is relative or indexed, while `other` has the path open too: null if both would have their records
      * together, an empty text if the status is 39, and else why they would not.
@@ -3988,6 +3993,7 @@ class CobolFile {
         /** The locks on records: for each the byte of each set of doubts, or 0. */
         private final TreeMap<Long, long[]> records = new TreeMap<>();
         private int members;
+        private int time;
         /** What keeps the changes of the runs and reads them here, see {@link #hold}. */
         private int holders;
         /** Other channels on the same file, see {@link #adopt}. */
@@ -4032,11 +4038,23 @@ class CobolFile {
 
         /** As `is_removed` there. With the gate. */
         boolean wasRemoved() throws IOException {
-            if (isMarked(start())) {
-                return true;
-            }
-            Object there = members == 0 && file != null ? fileAt(path) : null;
-            return there != null && !there.equals(file);
+            return isMarked(start());
+        }
+
+        /** Whether a file of this run which others can change beside it is open. */
+        boolean isUser() {
+            return members > 0;
+        }
+
+        /** Which time it is that this run is a user: it grows when it becomes one. There each time has a `RunRecords` of its own. */
+        int time() {
+            return time;
+        }
+
+        /** As `is_at_its_place` there: null if no file is there or it is not known. */
+        Boolean isAtItsPlace() {
+            Object there = file == null ? null : fileAt(path);
+            return there == null ? null : there.equals(file);
         }
 
         private static boolean isMarked(byte[] start) {
@@ -4044,16 +4062,27 @@ class CobolFile {
         }
 
         /** As `is_saved` there. */
-        static boolean isSaved(FileChannel channel, long[] now) {
+        static boolean isSaved(FileChannel channel, long at, long[] now) {
             try {
-                if (isMarked(readStart(channel))) {
-                    return true;
-                }
-                Header header = readHeader(channel);
-                return header != null && (header.b[0] != 0 || header.b[1] != 0) && Arrays.equals(header.b, now);
+                return isMarked(readStart(channel)) || Arrays.equals(savedState(channel), now) || isCut(channel, at);
             } catch (IOException e) {
                 return false;
             }
+        }
+
+        /** As `saved_state` there: null if there is none. */
+        static long[] savedState(FileChannel channel) {
+            try {
+                Header header = readHeader(channel);
+                return header == null || header.b[0] == 0 && header.b[1] == 0 ? null : header.b;
+            } catch (IOException e) {
+                return null;
+            }
+        }
+
+        /** As `is_cut` there. */
+        static boolean isCut(FileChannel channel, long at) throws IOException {
+            return channel.size() < at;
         }
 
         /** While this is there the run has the gate. */
@@ -4587,7 +4616,9 @@ class CobolFile {
 
         /** One more file of the run which has it open. With the gate for this run alone. */
         Member member() {
-            members++;
+            if (members++ == 0) {
+                time++;
+            }
             return new Member();
         }
 

@@ -316,6 +316,9 @@ pub struct Program {
     /// Whether a statement of it takes or sets the address of a LINKAGE item, see
     /// [`undefined::refused_calls`].
     pub addresses_linkage: bool,
+    /// [MF] The relative files whose RELATIVE KEY is followed after READ NEXT or PREVIOUS came to a locked record, see
+    /// [`undefined::followed_numbers`].
+    pub followed_numbers: Vec<FileId>,
     /// The points of behaviour no manual settles which the policy accepted when the program was lowered,
     /// each with its warning (docs/unspecified-behaviour.md): those of run-time rules without a value.
     pub unspecified_notices: Vec<cobaltite_rules::unspecified::Notice>,

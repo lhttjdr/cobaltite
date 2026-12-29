@@ -1440,7 +1440,9 @@ impl<'a> Machine<'a> {
         }
         if let Some(Returning::Item(to)) = left.returning {
             let range = self.range(to)?;
-            self.unknown.knows(range);
+            self.defines(&range);
+        } else if let Some(at) = self.returned_at.clone() {
+            self.undefined.defines(at);
         }
         match left.returning {
             // The bytes of the system area, as the item is described as what is given.
@@ -1530,7 +1532,10 @@ impl<'a> Machine<'a> {
             // [MF] STICKY-LINKAGE"2": in the initial state links are NULL again (HRCDRHCDIR6S).
             self.kept_copies.retain(|&(program, _)| program != id);
             self.close_files(id)?;
-            self.forget(base..base + self.programs[id].memory.len());
+            let own = base..base + self.programs[id].memory.len();
+            // What the next CALL finds there is as at first: nothing of it is undefined.
+            self.undefined.defines(own.clone());
+            self.forget(own);
         }
         for i in 0..self.programs.len() {
             if self.programs[i].parent == Some(id) {
@@ -1698,7 +1703,8 @@ impl<'a> Machine<'a> {
         self.check_hostfd_operation(operation, position)?;
         if !self.undefined.is_empty() {
             if !undefined::is_followed(operation) && self.forgetting[self.current.program].contains(&undefined::at(position)) {
-                self.check_all(&undefined::forgetting_uses(operation))?;
+                self.check_all(&undefined::forgetting_uses(&self.programs[self.current.program], operation))?;
+                self.check_all(&undefined::number_uses(&self.programs[self.current.program], operation))?;
                 self.forget_changed(operation);
             } else {
                 let program = &self.programs[self.current.program];
@@ -2123,8 +2129,11 @@ impl<'a> Machine<'a> {
                 self.raise(Exception::Unknown("a number which was too large, without ON SIZE ERROR"));
             }
         }
-        self.defines(&range);
-        let fits = statements::store_result(&to.kind, &mut self.memory[range], number, rounded, checked, unchecked)?;
+        let fits = statements::store_result(&to.kind, &mut self.memory[range.clone()], number, rounded, checked, unchecked)?;
+        // An item which has what it had is as undefined as it was.
+        if fits || !statements::keeps_value(&to.kind, checked, unchecked) {
+            self.defines(&range);
+        }
         if !fits {
             self.raise(Exception::SizeError);
             self.outcome = Outcome::Failed;

@@ -2,24 +2,25 @@
 
 ## Purpose and limits
 
-A program can use bytes of which no page, no description and no measurement tells the value. Such a program is stopped where it uses them, and not where they come to be: most programs never look at them. There are three kinds.
+A program can use bytes of which no page, no description and no measurement tells the value. Such a program is stopped where it uses them, and not where they come to be: most programs never look at them. There are four kinds.
 
 | Kind | Where it comes from | Dialects | Kept in |
 | --- | --- | --- | --- |
 | Undefined by a page | READ of a record shorter than the record area ("READ statement notes", Language Reference 6.4); ACCEPT ... FROM ENVIRONMENT without the variable (HRLHLHPDF801) | IBM; Micro Focus | `Marks` |
 | Not filled since OPEN | HOSTFD: the record area is there only while the file is open (HRCDRHCDIR8S), UFI040 | Micro Focus | `Marks` |
+| One of two numbers | The `RELATIVE KEY` after READ NEXT or PREVIOUS came to a locked record with another number, 9/068 (HRLHLHPDFB03 of Visual COBOL 2.3 Update 2 ja), UFI037 | Micro Focus | `Marks` |
 | Not known to us | A parameter the description of the input does not have, or `rest = "unknown"`; fields of the SQLCA and ORACA no page settles; the rest of a VARRAW | all | `Unknown` |
 
-A fourth question is not one of bytes but of time: with HOSTFD, whether the file is open at all when its record area is used (UFI039).
+A fifth question is not one of bytes but of time: with HOSTFD, whether the file is open at all when its record area is used (UFI039).
 
 - Users read [the guide](../docs/using/input/README.md) ("Parameters", HOSTFD).
-- Cases: [cases/unknown-contents.tsv](cases/unknown-contents.tsv).
+- Cases: [cases/unknown-contents.tsv](cases/unknown-contents.tsv), and for the `RELATIVE KEY` [cases/relative-key-after-lock.tsv](cases/relative-key-after-lock.tsv).
 
 ## Parts
 
 | File | What it has | Used by |
 | --- | --- | --- |
-| `crates/cobaltite-runtime/src/undefined.rs` | `Marks`: ranges of addresses with their `Cause` (`Read`, `Accept`, `Opened`) | run, compiled |
+| `crates/cobaltite-runtime/src/undefined.rs` | `Marks`: ranges of addresses with their `Cause` (`Read`, `Accept`, `Opened`, `Locked`) | run, compiled |
 | `crates/cobaltite-runtime/src/unknown.rs` | `Unknown`: ranges with a reason as text; `Symbol` for STRING, UNSTRING and INSPECT; `PART`, the unknown part of the text of a dynamic statement | run |
 | `crates/cobaltite-ir/src/undefined.rs` | The rules: what is tracked, used, carried and forgotten | run, compiled, Java |
 | `crates/cobaltite-ir/src/unknown.rs` | What each operation and end reads (`places`, `end_places`) | run, Java, and HOSTFD |
@@ -40,11 +41,13 @@ A byte of storage has no mark, or one or more marks with a cause.
 | --- | --- | --- |
 | READ gives a shorter record | the bytes behind it, up to the end of the area, get `Read(file)` | - |
 | OPEN of a file with HOSTFD | the whole record area gets `Opened(file)` | - |
+| READ NEXT or PREVIOUS has 9/068, and the `RELATIVE KEY` has another number than the locked record | the item gets `Locked(file)`; an equal number changes nothing | - |
 | CLOSE, or CANCEL of its program | the marks of the area go | - |
 | Something is put into the bytes | they go (`defines`) | they go (`knows`) |
-| MOVE of characters to characters | they go with the bytes, truncated and justified as these, if the program carries marks | they go with the bytes, if the target is not JUSTIFIED |
+| MOVE of characters to characters | they go with the bytes, truncated and justified as these, if the program carries marks; `Locked` never goes with them, so the MOVE is its use | they go with the bytes, if the target is not JUSTIFIED |
+| A statement that leaves its item as it was: a size error, RETURNING of a program that is not found, UNSTRING without characters for the item | `Locked` stays | - |
 | STRING, UNSTRING, INSPECT, TRIM | the marks of what they change go; what they read must have none | they go with the characters; comparing one ends the program |
-| A statement that is not followed | the marks of what it can change go, `Opened` stays (`forget_reads`) | the marks of what it puts go |
+| A statement that is not followed | the marks of what it can change go, `Opened` and `Locked` stay (`forget_reads`) | the marks of what it puts go |
 | Any other use | the program ends | the program ends |
 
 `Accept` marks are not carried by a MOVE: HRLHLHPDF801 tells only that the item is undefined, so the MOVE is already the use.
@@ -54,7 +57,7 @@ A byte of storage has no mark, or one or more marks with a cause.
 ### Before an operation
 
 1. HOSTFD: `hostfd::operation_files` gives the files whose area the operation reaches. One that is not open is UFI039.
-2. The places the operation reads must have no marks (`used`, `places`). For an `Opened` mark the point UFI040 is asked.
+2. The places the operation reads must have no marks (`used`, `places`). For an `Opened` mark the point UFI040 is asked, for a `Locked` one UFI037.
 3. The operation is done. The bytes it puts are defined.
 
 At the end of a block (`end_files`, `end_sent`, `end_places`) and at each leaf of a condition (`condition_files`, `condition_uses`) it is the same. A leaf that AND or OR does not reach is not asked.
@@ -84,6 +87,18 @@ A MOVE carries `Marks` only in a program in which every statement tells what it 
 
 Compiled programs keep the range of the open area by the index of the file, not by its name: two programs of a run can have files of one name.
 
+## RELATIVE KEY after a locked record
+
+The READ goes on with 9/068, and the item is marked; the next use of it is stopped, unless something was put into it before.
+
+- `followed_numbers` names the files for which each use is checked, when the program is lowered. `follows_number` leaves out those whose item a CALL passes BY REFERENCE, if a program of the run can keep where it is (`keeps_addresses`: it takes the address of a LINKAGE item, or has STICKY-LINKAGE"2", HRCDRHCDIR6S) or if the program can be called again before it came back. Of all other files the READ itself is refused (`check_number_of_locked`).
+- What a statement for a file uses of the item is in `number_uses`: READ by the key, START, and WRITE, REWRITE and DELETE unless the access is sequential; also where another file has the item for DEPENDING ON, ADVANCING, LINAGE or ASSIGN.
+- The mark stays with the item. A statement that moves the item on, also in a group, is a use (`carries`), so no copy has to be followed into each kind of statement.
+- The mark goes where something is put into the item, not before the statement: `store_result` with ON SIZE ERROR may put nothing there (`keeps_value`), RETURNING only after a program came back (`call_forgotten`), and UNSTRING only into the items it fills (`forgotten`, `forgetting_uses`). STRING is a use, as it leaves the rest of its item.
+- A program with a statement whose uses are told only while it runs (screen, XML, JSON, EXEC CICS, EXEC DLI, INVOKE, USE FOR DEBUGGING) is not followed, also if that statement does not name the item.
+- Other refusals come first for a key in a table, which RELATIVE KEY cannot name without a subscript, for STOP with an item, and for the statements of the communication module, which Micro Focus does not have.
+- Compiled programs with such a file have no operations inlined, as the checks are in the runtime. In Java the record of the item is an `Area`.
+
 ## Decisions
 
 - **Stop at the use, not at the origin.** The first is an error of the program by the manual. The second would stop programs that never look at the bytes.
@@ -99,6 +114,7 @@ Compiled programs keep the range of the open area by the index of the file, not 
 | --- | --- | --- |
 | Use of the record area while the file is not open | the statement, end or condition | UFI039 |
 | Use of bytes nothing has filled since OPEN | the same | UFI040 |
+| Use of the `RELATIVE KEY` after a locked record; the READ itself where the uses are not followed | the statement, end or condition; the READ | UFI037 |
 | Use of the rest of a shorter record, or of the item of ACCEPT ... FROM ENVIRONMENT | the same | none, an error of the program |
 | Use of bytes that are not known | the same | none; the point of the field, where it has one (USQ035, USQ076, USQ078) |
 | HOSTFD: ADDRESS OF, UNSTRING into the area, CALL BY REFERENCE, screen, CICS, DLI, INVOKE, XML, JSON, a GLOBAL file used in an inner program, items of SELECT and FD, host variables of DECLARE CURSOR | when the program is lowered | none, unless both points are accepted |
@@ -110,4 +126,5 @@ Compiled programs keep the range of the open area by the index of the file, not 
 - Compiled programs do not follow bytes that are not known to us; they stop at the statement that would leave them.
 - Java does not translate screens, CICS, DL/I and the message control system, so the rules for these are only in `run`, and for CICS and `Marks` in compiled programs.
 - A program with STRING, UNSTRING or INSPECT anywhere carries no marks, so a MOVE of marked bytes stops there though the target is perhaps never read.
+- A MOVE of a group that has a `RELATIVE KEY` in doubt stops, though the copy of the key is perhaps never read.
 - The CWA, and what LOAD with HOLD has loaded, must be known at the end of a task when a next task is pending, also if that task never reads them.

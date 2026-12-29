@@ -203,6 +203,8 @@ impl Ctx {
             self.renew[id] = true;
             self.sticky[id].clear();
             self.forget_program(id);
+            // What the next CALL finds there is as at first: nothing of it is undefined.
+            self.undefined.defines(self.memories[id], self.meta.programs[id].size as u64);
             self.close_files(id);
         }
         let inside: Vec<usize> = (0..self.meta.programs.len()).filter(|&i| self.meta.programs[i].parent == Some(id as u32)).collect();

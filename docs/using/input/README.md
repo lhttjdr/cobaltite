@@ -1047,11 +1047,50 @@ A run which ends with exit code 3 and one of these messages:
 | `as it is not known whether another file of the run unit still has it locked` | no manual tells whether the lock is still there after `UNLOCK` of the other file, after a statement which failed, or after `WITH IGNORE LOCK` in a file with `LOCK MODE IS AUTOMATIC`. End the lock with `COMMIT` or `CLOSE`. Or add the code of the message, such as `--unspecified UFI036=unguaranteed`: the record then counts as free |
 | `as it is not known whether another run still has it locked` | the same between two runs: no manual tells whether the lock is still there after `UNLOCK` of another file of that run on the same path, or after a statement which failed. End the lock there with `COMMIT` or `CLOSE`. Or add the code of the message, such as `--unspecified UFI035=unguaranteed`, to the run which is refused: the record then counts as free |
 | `UFI033` | the file has `SHARING` and no `LOCK MODE`: add `LOCK MODE IS MANUAL` or `AUTOMATIC` |
-| `as its RELATIVE KEY has another number` | no manual tells whether the `RELATIVE KEY` of a relative file has the number of the locked record after `READ NEXT`. If the program does not use the item then, add `--unspecified UFI037=unguaranteed`: it stays as it was. Or leave the `RELATIVE KEY` out of a file which is only read in sequence |
+| `no page tells whether its RELATIVE KEY has the number of that record` | no manual tells whether the `RELATIVE KEY` of a relative file has the number of the locked record after `READ NEXT` with 9/068, and the statement uses the item. The `READ` and the statements up to this one are done, also what they wrote. Put a number into it before, or read until the record is free. Or add `--unspecified UFI037=unguaranteed`: the item stays as it was |
+| `as its RELATIVE KEY has another number` | the same, at the `READ` itself, as the later uses of the item are not followed there: another program, a pointer or a statement for the screen can reach it. If the program does not use the item then, add `--unspecified UFI037=unguaranteed`: it stays as it was. Or leave the `RELATIVE KEY` out of a file which is only read in sequence |
 | `with locks for each record, which are not done here` | there are no locks for records in this case: two files of different organizations, a version before Server Express 5.0 or level 13, `SORT` with `USING`, two hard links to one file, or an indexed file which another program changed while the first file has it open. Close the first file before the second `OPEN` |
 | `the two do not describe its records in the same way` | two sequential files: give both the same `ORGANIZATION`, the same `RECORDING MODE` and the same record length |
 | `they are gone, as something else removed the file` | `<name>.cobaltite-records` was deleted while programs had the relative or indexed file open: it has the changes which are not in the data file yet. Do not delete or move the files `<name>.cobaltite-…` while a program runs; restore the data file if changes are missing |
+| `which had them, and the file was opened or changed without them since` | a warning at `CLOSE`, with the status 30: `<name>.cobaltite-records` was deleted while this program and others had the relative or indexed file open, and the changes of these programs were in it. Another program has gone on with the data file without them. They are not in the data file. Run the program again, and do not delete or move the files `<name>.cobaltite-…` while a program runs |
 | `the system does not tell whether these are two names, hard links, of one file` | on Windows, for a drive whose files have no index, such as some network drives: two files are open at once and one of them can be changed. Copy one of the files to a local drive and run the program with that copy |
+
+**A loop which uses the `RELATIVE KEY` after `READ NEXT`** stops at a locked record, after what it has written. If the second order is locked, this one has written the lines of the first and of the second order to the report and displayed `0001`. It stops at the second `DISPLAY ORDER-NUMBER`, with exit code 3:
+
+```cobol
+       SELECT ORDERS ASSIGN TO "orders.dat"
+           ORGANIZATION RELATIVE ACCESS DYNAMIC
+           RELATIVE KEY ORDER-NUMBER
+           LOCK MODE IS MANUAL
+           FILE STATUS IS ORDER-STATUS.
+      *> ...
+       01 ORDER-NUMBER PIC 9(4).
+       01 ORDER-STATUS PIC X(2).
+      *> In the PROCEDURE DIVISION:
+           PERFORM UNTIL ORDER-STATUS = "10"
+               READ ORDERS NEXT WITH LOCK
+               IF ORDER-STATUS NOT = "10"
+                   WRITE REPORT-LINE FROM ORDER-RECORD
+                   DISPLAY ORDER-NUMBER
+               END-IF
+           END-PERFORM
+```
+
+Ask for the status before you use the number. This loop writes the first order, displays `0001` and `the order is in use`, and ends well:
+
+```cobol
+           PERFORM UNTIL ORDER-STATUS = "10"
+               READ ORDERS NEXT WITH LOCK
+               EVALUATE ORDER-STATUS
+                   WHEN "00"
+                       WRITE REPORT-LINE FROM ORDER-RECORD
+                       DISPLAY ORDER-NUMBER
+                   WHEN X"3944"
+                       DISPLAY "the order is in use"
+                       MOVE "10" TO ORDER-STATUS
+               END-EVALUATE
+           END-PERFORM
+```
 
 ## A full disk (Micro Focus)
 

@@ -998,11 +998,50 @@ Micro Focus のプログラムが、別の実行が開いているファイル�
 | `as it is not known whether another file of the run unit still has it locked` | もう一方のファイルの `UNLOCK` の後、失敗した文の後、`LOCK MODE IS AUTOMATIC` のファイルでの `WITH IGNORE LOCK` の後に、ロックが残っているかを述べたマニュアルはありません。`COMMIT` か `CLOSE` でロックを解除してください。または `--unspecified UFI036=unguaranteed` のように、メッセージにあるコードを付けます。その場合、レコードはロックされていないものとします |
 | `as it is not known whether another run still has it locked` | 2 つの実行の間の同じ場合です。相手の実行で、同じパスの別のファイルの `UNLOCK` の後や、失敗した文の後に、ロックが残っているかを述べたマニュアルはありません。相手の実行で `COMMIT` か `CLOSE` によりロックを解除してください。または、拒否された実行に、メッセージにあるコードを `--unspecified UFI035=unguaranteed` のように付けます。その場合、レコードはロックされていないものとします |
 | `UFI033` | ファイルに `SHARING` があり、`LOCK MODE` がありません。`LOCK MODE IS MANUAL` か `AUTOMATIC` を加えてください |
-| `as its RELATIVE KEY has another number` | `READ NEXT` の後、相対ファイルの `RELATIVE KEY` がロックされたレコードの番号になるかを述べたマニュアルはありません。その後でプログラムがこの項目を使わないなら、`--unspecified UFI037=unguaranteed` を付けてください。項目は元のままです。または、順に読むだけのファイルから `RELATIVE KEY` を外してください |
+| `no page tells whether its RELATIVE KEY has the number of that record` | `READ NEXT` が 9/068 になった後、相対ファイルの `RELATIVE KEY` がロックされたレコードの番号になるかを述べたマニュアルはなく、その文がこの項目を使っています。`READ` からこの文の前までの文は、書き込みも含めて実行済みです。先に番号を入れるか、ロックが外れるまで読んでください。または `--unspecified UFI037=unguaranteed` を付けてください。項目は元のままです |
+| `as its RELATIVE KEY has another number` | 同じことを `READ` で拒否したものです。この項目の後の使用を追跡できず、ほかのプログラム、ポインタ、画面の文が使う可能性があります。その後でプログラムがこの項目を使わないなら、`--unspecified UFI037=unguaranteed` を付けてください。項目は元のままです。または、順に読むだけのファイルから `RELATIVE KEY` を外してください |
 | `with locks for each record, which are not done here` | この場合のレコードのロックはありません。編成の違う 2 つのファイル、Server Express 5.0 かレベル 13 より前の版、`USING` のある `SORT`、1 つのファイルの 2 つのハード リンク、最初のファイルが開いている間に別のプログラムが変更した索引ファイルです。2 つ目の `OPEN` の前に最初のファイルを閉じてください |
 | `the two do not describe its records in the same way` | 2 つの順ファイルです。`ORGANIZATION`、`RECORDING MODE`、レコードの長さを同じにしてください |
 | `they are gone, as something else removed the file` | プログラムが相対ファイルまたは索引ファイルを開いている間に `<name>.cobaltite-records` が削除されました。データファイルにまだ入っていない変更はその中にあります。プログラムの実行中は `<name>.cobaltite-…` のファイルを削除も移動もしないでください。変更が足りない場合はデータファイルを復元します |
+| `which had them, and the file was opened or changed without them since` | `CLOSE` 時の警告で、状態は 30 です。このプログラムとほかのプログラムが相対ファイルまたは索引ファイルを開いている間に `<name>.cobaltite-records` が削除され、これらのプログラムの変更はその中にありました。その後、別のプログラムがそれらの変更なしでデータファイルを使いました。変更はデータファイルに入っていません。プログラムをもう一度実行してください。プログラムの実行中は `<name>.cobaltite-…` のファイルを削除も移動もしないでください |
 | `the system does not tell whether these are two names, hard links, of one file` | Windows で、一部のネットワーク ドライブのようにファイルのインデックスがないドライブの場合です。2 つのファイルが同時に開いていて、一方を変更できます。一方のファイルをローカル ドライブにコピーし、そのコピーでプログラムを実行してください |
+
+**`READ NEXT` の後で `RELATIVE KEY` を使うループ**は、ロックされたレコードに来ると止まります。それまでの書き込みは済んでいます。2 番目の注文がロックされている場合、次のループは 1 番目と 2 番目の注文の行を報告書に書き、`0001` を表示しています。そして 2 回目の `DISPLAY ORDER-NUMBER` で、終了コード 3 で止まります：
+
+```cobol
+       SELECT ORDERS ASSIGN TO "orders.dat"
+           ORGANIZATION RELATIVE ACCESS DYNAMIC
+           RELATIVE KEY ORDER-NUMBER
+           LOCK MODE IS MANUAL
+           FILE STATUS IS ORDER-STATUS.
+      *> ...
+       01 ORDER-NUMBER PIC 9(4).
+       01 ORDER-STATUS PIC X(2).
+      *> In the PROCEDURE DIVISION:
+           PERFORM UNTIL ORDER-STATUS = "10"
+               READ ORDERS NEXT WITH LOCK
+               IF ORDER-STATUS NOT = "10"
+                   WRITE REPORT-LINE FROM ORDER-RECORD
+                   DISPLAY ORDER-NUMBER
+               END-IF
+           END-PERFORM
+```
+
+番号を使う前に状態を調べてください。次のループは 1 番目の注文を書き、`0001` と `the order is in use` を表示して、正常に終了します：
+
+```cobol
+           PERFORM UNTIL ORDER-STATUS = "10"
+               READ ORDERS NEXT WITH LOCK
+               EVALUATE ORDER-STATUS
+                   WHEN "00"
+                       WRITE REPORT-LINE FROM ORDER-RECORD
+                       DISPLAY ORDER-NUMBER
+                   WHEN X"3944"
+                       DISPLAY "the order is in use"
+                       MOVE "10" TO ORDER-STATUS
+               END-EVALUATE
+           END-PERFORM
+```
 
 ## ディスクがいっぱいのとき（Micro Focus）
 

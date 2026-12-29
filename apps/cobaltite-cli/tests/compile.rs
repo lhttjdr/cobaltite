@@ -18,6 +18,8 @@
 mod limit;
 mod native;
 mod parallel;
+#[path = "../../../crates/cobaltite-interp/tests/mf_record_locks/relative_key.rs"]
+mod relative_key;
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -761,8 +763,8 @@ fn locks_for_records_in_compiled_programs_hrlhlhpdfb03_bkfhfhshafs012_hrlhlhpdf4
             programs.push((format!("{name}-{level}-{kind}"), locking_program("T", head, kind, *clauses, procedure), *level, *displayed, *refusal));
         }
     }
-    let number = "not supported: READ NEXT or PREVIOUS of the file G, whose next record another file of the run unit has locked, as its RELATIVE KEY has another number (UFI037 ";
-    for (level, displayed, refusal) in [("", "00", number), ("unguaranteed", "00 9/068 0077", "")] {
+    let number = "not supported: GN is used, but READ NEXT or PREVIOUS of the file G came to a locked record (9/068), and no page tells whether its RELATIVE KEY has the number of that record (UFI037 ";
+    for (level, displayed, refusal) in [("", "00 9/068", number), ("unguaranteed", "00 9/068 0077", "")] {
         programs.push((format!("ufi037-{level}"), locking_program("T", "", "RELATIVE", MODES, &format!("{both} <F1> READ F ~ MOVE 77 TO GN READ G NEXT ~ DISPLAY GN")), level, displayed, refusal));
     }
     let external = |name: &str, clause: &str, procedure: &str| locking_program(name, "", "INDEXED", [clause, MODES[1], MODES[2]], procedure).replace("FD F.", "FD F IS EXTERNAL.");
@@ -810,6 +812,54 @@ fn locks_for_records_in_compiled_programs_hrlhlhpdfb03_bkfhfhshafs012_hrlhlhpdf4
             files.push(fs::read(data.join("path.dat")).unwrap());
         }
         assert!(files[0] == files[1], "{name}: the file is not the same");
+    });
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// The RELATIVE KEY after READ NEXT came to a locked record, 9/068, which no page settles (UFI037, HRLHLHPDFB03): compiled programs refuse its next use, or
+/// the READ, where `run` does, with the same text, and display the same before.
+#[test]
+fn relative_key_in_doubt_in_compiled_programs_ufi037_hrlhlhpdfb03() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("relative-key-{}", std::process::id()));
+    let cases = [relative_key::statements(), relative_key::files(), relative_key::calls(), relative_key::without_use(), relative_key::not_followed(), relative_key::not_followed_nor_in_java(), relative_key::host_variables()];
+    let cases: Vec<(relative_key::Case, bool)> = cases.into_iter().flatten().map(|c| (c, false)).collect();
+    let accepted = [relative_key::statements(), relative_key::files(), relative_key::calls(), relative_key::not_followed(), relative_key::not_followed_nor_in_java(), relative_key::host_variables()];
+    let cases: Vec<(relative_key::Case, bool)> = cases.into_iter().chain(accepted.into_iter().flatten().map(|c| (c, true))).collect();
+    parallel::each(&cases, || (), |_, (case, is_accepted)| {
+        let name = format!("{}{}", case.name, if *is_accepted { "-accepted" } else { "" });
+        let folder = work.join(&name);
+        let (source, program) = (folder.join("t.cbl"), folder.join("t"));
+        fs::create_dir_all(&folder).unwrap();
+        fs::write(&source, case.source.replace("@/", "")).unwrap();
+        let mut given = vec!["--format", "FREE", "--dialect", "MF"];
+        if *is_accepted {
+            given.extend(["--unspecified", "UFI037=unguaranteed"]);
+        }
+        let compiled = cobaltite().arg("compile").args(options).args(&given).arg(&source).arg("-o").arg(&program).output().unwrap();
+        assert!(compiled.status.success(), "{name}: {}\n{}", shown(&compiled), case.source);
+        let mut run = cobaltite();
+        run.arg("run").args(&given).arg(&source);
+        let mut made = Command::new(&program);
+        if !case.input.is_empty() {
+            let input = folder.join("input.toml");
+            fs::write(&input, case.input).unwrap();
+            run.arg("--input").arg(&input);
+            made.env("COBALTITE_INPUT", &input);
+        }
+        let refusal = if *is_accepted { "" } else { case.refusal.as_str() };
+        let (code, displayed) = if refusal.is_empty() { (0, case.all) } else { (3, case.before) };
+        for (way, mut command) in [("run", run), ("compiled", made)] {
+            let data = folder.join(way);
+            fs::create_dir_all(&data).unwrap();
+            let o = limit::output_of(command.current_dir(&data).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap());
+            let out = String::from_utf8_lossy(&o.stdout).lines().map(str::trim_end).collect::<Vec<_>>().join(" ");
+            assert_eq!((o.status.code(), out.as_str()), (Some(code), displayed), "{name}, {way}: {}\n{}", shown(&o), case.source);
+            assert!(String::from_utf8_lossy(&o.stderr).contains(refusal), "{name}, {way}: {refusal}: {}", shown(&o));
+        }
     });
     fs::remove_dir_all(&work).unwrap();
 }

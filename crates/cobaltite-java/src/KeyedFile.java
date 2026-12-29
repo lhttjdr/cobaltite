@@ -175,6 +175,9 @@ final class KeyedFile extends CobolFile {
     private int writtenLength;
     /** [MF] What {@link #relativeKey} says for the READ which comes next. */
     private LongSupplier relativeKey;
+    /** [MF] Its item and the program which has it, if the uses of the item are followed: at a locked record it is marked, and the READ goes on. */
+    private Cobol.Area followedKey;
+    private String keyOwner;
     /** What {@code at} says. */
     private int wantedKey;
     private String wanted = "";
@@ -442,6 +445,8 @@ final class KeyedFile extends CobolFile {
         final Map<String, Long> numbers = new HashMap<>();
         long next;
         final long[] base;
+        /** The time as a user in which this run has read it, see {@link RunRecords#time}. */
+        private final int time;
         boolean hasHeader, hadEntries;
         final Map<Long, Integer> told = new HashMap<>();
 
@@ -452,6 +457,7 @@ final class KeyedFile extends CobolFile {
             this.isWritable = isWritable;
             this.desc = desc;
             this.base = base;
+            this.time = runs == null ? 0 : runs.time();
             this.entriesAt = RunRecords.entriesAt(desc);
             this.at = entriesAt;
         }
@@ -468,6 +474,11 @@ final class KeyedFile extends CobolFile {
 
         boolean isShared() {
             return runs != null;
+        }
+
+        /** Whether the run has been a user since it has this one. Another store of the run can have a later one of the same side file. */
+        boolean isOfUser() {
+            return runs.isUser() && time == runs.time();
         }
     }
 
@@ -702,7 +713,11 @@ final class KeyedFile extends CobolFile {
         if (member == null || !microFocus || isWritten(theirs)) {
             return Joins.AS_IT_IS;
         }
-        return theirs.ledger == null ? Joins.BEGINS : theirs.ledger.runs == member.runs ? Joins.AS_IT_IS : Joins.MOVES;
+        if (theirs.ledger == null) {
+            return Joins.BEGINS;
+        }
+        // The side file can be the one which this run has held since it was a user, and others can have changed it meanwhile.
+        return theirs.ledger.runs == member.runs && theirs.ledger.isOfUser() ? Joins.AS_IT_IS : Joins.MOVES;
     }
 
     /**
@@ -711,7 +726,7 @@ final class KeyedFile extends CobolFile {
      */
     private boolean moveLedger(Mode newMode, long[] now) {
         Ledger old = kept.ledger;
-        if (!Arrays.equals(old.base, now) || RunRecords.isSaved(old.channel, now)) {
+        if (!Arrays.equals(old.base, now) || RunRecords.isSaved(old.channel, old.at, now)) {
             kept.ledger = null;
             if (!setupLedger(now, newMode)) {
                 kept.ledger = old;
@@ -793,6 +808,10 @@ final class KeyedFile extends CobolFile {
                 throw new IOException("the data file does not have the state the changes began with");
             }
             l.hasHeader = true;
+        } else if (!l.isOfUser() && RunRecords.isCut(l.channel, l.at)) {
+            // As there: they are in the data file, and another run has begun again with that.
+            l.hadEntries = false;
+            return;
         }
         RunRecords.Entries entries = RunRecords.readEntries(l.channel, l.at, l.desc.largest);
         for (RunRecords.Entry entry : entries.list) {
@@ -1298,6 +1317,13 @@ final class KeyedFile extends CobolFile {
         return this;
     }
 
+    /** [MF] The same with the item of the key in {@code owner}, whose uses are checked (cobaltite_ir::undefined::follows_number). */
+    KeyedFile relativeKey(LongSupplier key, Cobol.Area item, String owner) {
+        followedKey = item;
+        keyOwner = owner;
+        return relativeKey(key);
+    }
+
     @Override
     boolean meetsLock(String first) {
         RecordLocks locks = recordLocks();
@@ -1340,7 +1366,11 @@ final class KeyedFile extends CobolFile {
             isWaitingKeyed = phrase == ReadLock.WAIT || locks.retries();
         }
         if (!isWaitingKeyed && relativeKey != null && !isNumber(relativeKey, Long.parseLong(first))) {
-            decideNumberOfLocked();
+            if (followedKey != null) {
+                markNumberOfLocked(followedKey, keyOwner);
+            } else {
+                decideNumberOfLocked();
+            }
         }
         return true;
     }
@@ -1366,6 +1396,8 @@ final class KeyedFile extends CobolFile {
     private void endPhrase() {
         reading(ReadLock.NONE);
         relativeKey = null;
+        followedKey = null;
+        keyOwner = null;
     }
 
     /**
@@ -1495,10 +1527,10 @@ final class KeyedFile extends CobolFile {
             int length = size;
             int after = 0;
             if (isHeaded) {
-                int start = at + (isWide ? 4 : 2);
-                length = content.length() < start ? -1 : recordLength(content.substring(at, start).getBytes(StandardCharsets.ISO_8859_1));
+                int behind = at + (isWide ? 4 : 2);
+                length = content.length() < behind ? -1 : recordLength(content.substring(at, behind).getBytes(StandardCharsets.ISO_8859_1));
                 after = padding(isWide, length);
-                at = start;
+                at = behind;
             } else if (isVarying) {
                 if (content.length() < at + 4 || content.charAt(at + 2) != 0 || content.charAt(at + 3) != 0) {
                     return false;
@@ -1620,6 +1652,20 @@ final class KeyedFile extends CobolFile {
         return OPEN.stream().noneMatch(f -> f instanceof KeyedFile k && k.kept == kept);
     }
 
+    /** As `is_of_others` of cobaltite-runtime. */
+    private boolean isOfOthers(Ledger l) {
+        Boolean isAtItsPlace = l.runs.isAtItsPlace();
+        if (isAtItsPlace != null) {
+            return !isAtItsPlace;
+        }
+        try {
+            byte[] bytes = Files.readAllBytes(realPath);
+            return !Arrays.equals(l.base, new long[] {bytes.length, RunRecords.sum(bytes)});
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
     /** CLOSE of a file with changes beside it: as `close_with_ledger` of cobaltite-runtime. */
     private String closeWithLedger() {
         Ledger l = kept.ledger;
@@ -1640,8 +1686,20 @@ final class KeyedFile extends CobolFile {
                     // Its last user has put the changes into the data file and removed it. One with the name now is that of others.
                     return result;
                 }
+                if (isOfOthers(l)) {
+                    // As there: by a last user which was killed before the mark, or by something else with the changes.
+                    if (l.isOfUser()) {
+                        syncEntries(l, true);
+                    }
+                    boolean isLastThere = !l.runs.isUser() || l.isOfUser() && !l.runs.others(RunRecords.Area.OPEN);
+                    if (isLastOfKept() && isLastThere && kept.wasWritable && l.hadEntries && RunRecords.savedState(l.runs.channel) == null && !RunRecords.isCut(l.runs.channel, l.at)) {
+                        unsaved = "something else removed " + l.sidePath + ", which had them, and the file was opened or changed without them since";
+                        result = "30";
+                    }
+                    return result;
+                }
                 syncEntries(l, true);
-                boolean isLast = isLastOfKept() && !l.runs.others(RunRecords.Area.OPEN);
+                boolean isLast = isLastOfKept() && !l.runs.others(RunRecords.Area.OPEN) && (l.isOfUser() || !l.runs.isUser());
                 if (isLast && kept.wasWritable && (isChanged || l.hadEntries)) {
                     String saved = saveWithStateB(l);
                     if (saved.equals("00")) {

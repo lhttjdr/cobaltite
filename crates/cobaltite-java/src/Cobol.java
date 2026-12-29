@@ -4020,6 +4020,16 @@ final class Cobol {
         }
     }
 
+    /**
+     * [MF] READ NEXT or PREVIOUS of `file` came to a locked record, and its RELATIVE KEY, which `area` has, has another number: what
+     * it has is not known until something is put there (HRLHLHPDFB03). `point` is what is decided at UFI037, as for {@link #opened}.
+     */
+    static void lockedKey(Area area, String file, String owner, String[] point) {
+        defines(area);
+        int at = area.offset();
+        undefined.add(new Undefined(area.root(), at, at + area.size, file, owner, point));
+    }
+
     /** [MF] HOSTFD: after CLOSE the record area is no longer there, and the marks of its characters are gone. */
     static void closed(Area area) {
         defines(area);
@@ -4188,10 +4198,14 @@ final class Cobol {
         for (Undefined u : undefined) {
             if (u.all == all && u.from < to && from < u.to) {
                 if (u.point != null) {
-                    // [MF] HOSTFD (HRCDRHCDIR8S): nothing has filled these bytes since the file was opened: UFI040.
+                    // [MF] HOSTFD (HRCDRHCDIR8S): nothing has filled these bytes since the file was opened: UFI040. Or it is a RELATIVE KEY after a
+                    // locked record: UFI037.
                     if (u.point[1].equals("refuse")) {
-                        throw new IllegalStateException("not supported: " + name + " is used, but nothing has filled it since the file " + u.file
-                            + " was opened (HOSTFD, HRCDRHCDIR8S) (" + u.point[2] + ")");
+                        String why = u.point[0].equals("UFI037")
+                            ? " is used, but READ NEXT or PREVIOUS of the file " + u.file + " came to a locked record (9/068), and no page tells whether its RELATIVE KEY"
+                                + " has the number of that record"
+                            : " is used, but nothing has filled it since the file " + u.file + " was opened (HOSTFD, HRCDRHCDIR8S)";
+                        throw new IllegalStateException("not supported: " + name + why + " (" + u.point[2] + ")");
                     }
                     noted(u.point[2]);
                     continue;
