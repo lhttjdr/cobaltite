@@ -2,7 +2,7 @@
 id: T1138
 title: Windows: two tests of batch 296 red
 short: Windows 两个测试失败
-state: review
+state: merged
 priority: high
 size: S
 estimate_h: 1
@@ -11,10 +11,10 @@ worktree: /home/demo/Workspaces/koopa-rs-t1138
 branch: t1138-windows-tests
 depends: []
 claims: []
-progress: 95
+progress: 100
 actual_min: 8
 started: 2026-12-29 23:10
-updated: 2026-12-29 23:23
+updated: 2026-12-30 05:17
 commits: [37d2a1d7e, 5288068c7]
 batch: 297
 ---
@@ -141,3 +141,4 @@ T1138 test patch 3, by reading: **PASS**. The false comment is gone, the folder 
 The types are right (`Path::join` gives the same `PathBuf`), and by the code `tmp` is mapped only by `dd_tmp` or `DD_tmp`, so the folder is safe there.
 Open for loop 3: nothing is compiled or run yet. FILES-1025, FLT-022 and CALLS-257 need a green Windows run; the task file still has the wrong sentence about TMP, to be removed.
 - 2026-12-30 03:13 pm: in main (6a6b5bda6); closes when the Windows run 52583231010 is green for FILES-1025, FLT-022, CALLS-257 and integration case 33.
+- 2026-12-30 05:17 pm: proved on Windows (run 52583231010 at 6a6b5bda6, cancelled at 120 minutes after them); its tests in interp and Java for Windows have not run yet.

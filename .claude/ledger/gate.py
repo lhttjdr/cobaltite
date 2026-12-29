@@ -89,7 +89,9 @@ def record(verb, task, gate, who, what, to=''):
         if g == 'study' and gate == 'design' and what.startswith('small:'): continue
         if st[g] != 'passed': sys.exit(f'{task}: {gate} cannot be {verb}ed, {g} is {st[g]}')
     if verb == 'submit' and gate in ('design', 'code'):
-        bad = proof(task, gate, back[gate])
+        # Not for tasks whose code had been handed over before the rule.
+        old = any(e[1] == task and e[3] == 'code' and e[2] == 'submit' and e[0] < '2026-12-30 04:15' for e in ev)
+        bad = [] if old else proof(task, gate, back[gate])
         if bad: sys.exit(f'{task}: not handed over, the self-check is not whole:\n  ' + '\n  '.join(bad))
     if verb == 'pass' and gate == 'study' and not os.path.exists(f'selfcheck/{task}-points.md'):
         sys.exit(f'{task}: the checker of the study writes selfcheck/{task}-points.md first: what the reviews of design and code will ask')

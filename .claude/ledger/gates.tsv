@@ -427,3 +427,16 @@ time	task	verb	gate	who	what	back to
 2026-12-30 04:33	T1017	return	unit	aaaafc39e35f158cb	three Java differences without a line; LKP-185 not run (gui)	code
 2026-12-30 04:33	T1118	return	unit	aaaafc39e35f158cb	DPLACE compiled stops (CALLS-1105); two more differences	code
 2026-12-30 04:33	T1126	return	unit	aaaafc39e35f158cb	hash of a line of differences.tsv	code
+2026-12-30 05:03	T1165	submit	design	a20e41030ff5681e4	small: rows PHC-001 to 042, design/procobol-copybooks.md, 1f4f41bad	
+2026-12-30 05:06	T1063	submit	design	a6bc433c5e1a8ec24	small: additions while coding: gap in a program around, the word CONSTANT in a comment or as a name, XD, READ of a record, INITIALIZE by category	
+2026-12-30 05:06	T1165	return	design	af7242a2a37f9db9a	parameters of DO CALL taken for host variables; form no page settles refused as certain; message untrue; native_binaries	
+2026-12-30 05:09	T1063	return	design	aea27e57ec4adc81d	exemption wider than its sentence (implicit writes), INITIALIZE that writes nothing refused, one name two answers	
+2026-12-30 05:16	T1138	pass	unit	aaaafc39e35f158cb	Windows run 52583231010: call_cases, flow_trace, compile (FILES-1025)	
+2026-12-30 05:17	T0886	submit	code	a5614ed076aedc05b	small: three_ways: lists, compiled undefined.rs, java calls.rs, missing.rs, unknown.rs	
+2026-12-30 05:17	T0886	pass	code	a052537e29e83ae5d	diff on d8def8210, PASS	
+2026-12-30 05:17	T1017	submit	code	a5614ed076aedc05b	small: three_ways: lists, compiled undefined.rs, java calls.rs, missing.rs, unknown.rs	
+2026-12-30 05:17	T1017	pass	code	a052537e29e83ae5d	diff on d8def8210, PASS	
+2026-12-30 05:17	T1118	submit	code	a5614ed076aedc05b	small: three_ways: lists, compiled undefined.rs, java calls.rs, missing.rs, unknown.rs	
+2026-12-30 05:17	T1118	pass	code	a052537e29e83ae5d	diff on d8def8210, PASS	
+2026-12-30 05:17	T1126	submit	code	a5614ed076aedc05b	small: three_ways: lists, compiled undefined.rs, java calls.rs, missing.rs, unknown.rs	
+2026-12-30 05:17	T1126	pass	code	a052537e29e83ae5d	diff on d8def8210, PASS	

@@ -266,6 +266,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## SQL and PL/SQL
 
+- A rule for every name below EXEC SQL: also one which is no host variable, the parameters of WHENEVER ... DO CALL "X" USING P, and a descriptor without a colon
 - A name which is put together or replaced: the same with a name that is not ASCII, in Shift_JIS, for each NLS_LANG (that of the source, another, not told).
 - A correction of the text of a statement: does the query of a cursor, which OPEN sends, get it too?
 - A message with two texts (the statement and what it executes): is each of them masked and cut, not only the first?
@@ -412,3 +413,4 @@ Every line comes from a review return. Go through the common part and the part o
 - A flag set from "a copy was made": is a copy also made where storage only might be shared, and does the flag then hide a stop?
 - A table of routines or functions asked by an analysis: under which condition does the run have each (Pro*COBOL, a directive, a dialect)? And the name in an item instead of a literal?
 - A copy is sent instead of the original: which rules write to the original (sign correction of GnuCOBOL) or look at its place (overlap)? They must still see it.
+- An exemption ("implicit", "in a file"): which other statements fall under its condition? Write the narrowest form, and the program just outside of it.

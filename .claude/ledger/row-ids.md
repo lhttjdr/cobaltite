@@ -64,3 +64,6 @@
 | FILES | 1038 to 1041 | integration B297 |
 | DFL | 888 to 889 | integration B297 |
 | PRT | 050 to 051 | integration B297 |
+| PHC | 001-049 | T1165 | Pro*COBOL host variables and copybooks |
+| DAT | 670 to 689 | T1063 |
+| UDT | 077 (point) | T1063 |

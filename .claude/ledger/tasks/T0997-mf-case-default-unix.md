@@ -11,7 +11,7 @@ worktree: ../koopa-rs-c-t0997-names
 branch: t0997-names-code
 depends: [T0967, T0987, T0886]
 claims: [rules of CASE and FOLD-CALL-NAME, names of programs]
-progress: 15
+progress: 85
 actual_min: 26
 batch: 298
 ---
@@ -21,6 +21,7 @@ batch: 298
 HRCDRHCDIR1R says that CASE is the default on UNIX; Server Express 4.0 SP2 has NOCASE, and HRCDRHCDIR3F speaks of upper-case names. Research by version and platform: the default, what CASE does to PROGRAM-ID, CALL literal, ENTRY and CANCEL, and how FOLD-CALL-NAME goes with it. Then implement for platform = unix with the versions whose page says it. Affected: CALL "s" no longer finds S (calls-128); the guide says who, old, new and what to set.
 
 ## Log
+- 2026-12-30 05:24 runtime-engineer: first part committed (b3be935ec), its suites green. Second part (UCA082 in run, compiled, Java, check, guide) written and green in all three ways: call_cases 915, name_letters_cases, levels, guide; whole suites of rules, runtime, description, semantics, graph, lint, backend, java green, interp runs. Found by the self-check: WHENEVER ... DO CALL as a reader, a program entered while nothing is settled (CALL pp) in Java, refused_calls narrower than the design. Left: comparison with the tree below, precheck, commit. progress counts rows with a green test.
 - 2026-12-30 04:23 runtime-engineer: design merged (90cbc77e2, union of the rows). Written, not compiled, not committed: values of run.program-names with CASE and FOLD-CALL-NAME, the lookup by what names the program (By), Java labels of contained programs. All readers of a program name listed in selfcheck/T0997-code.tsv (28); 6 have no row yet. Prototypes wait for the points of the review.
 - 2026-12-30 00:33 internal-designer: second review corrected, 66ef2c9f3: CALLS-1336 runs, 1335 is UCA082, new rows 1353 and 1354.
 - 2026-12-30 00:30 internal-designer: the seven points of the design review corrected, a5a1cbee9; rows CALLS-1280 to 1352; row-ids up to 1359. Not yet by design: CALLS-1345 (prototype by one reading, run settled the other way).

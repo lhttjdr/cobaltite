@@ -11,9 +11,11 @@ worktree: ../koopa-rs-t1165-entry-in-copybook
 branch: t1165-entry-in-copybook
 depends: [T0964]
 claims: []
-progress: 5
+commits: [1f4f41bad]
+actual_min: 48
+progress: 95
 started: 2026-12-30 04:15
-updated: 2026-12-30 04:16
+updated: 2026-12-30 05:03
 batch: 298
 ---
 
@@ -23,10 +25,29 @@ Without OLDCOPY: `01 X COPY PICM.` with `:X`, and `COPY M REPLACING ==01 OLD== B
 
 ## Log
 - 2026-12-30 04:16 procobol-engineer: read design/mf-oldcopy.md, pro_cobol.rs (copied_at), source_cases; rows first. Row ids: a table of its own with the new prefix PHC, no range of others used.
+- 2026-12-30 04:38 procobol-engineer: table design/cases/procobol-copybooks.tsv (PHC-001 to 042) and OLC-072, 073; page design/procobol-copybooks.md; found in the README of Pro*COBOL 8.1.6 to 11.1: `01 myvar COPY somefile.cpy` is taken by the precompiler without an error (bug 616243), so a second entry of the name stays ambiguous. source_cases 7/7 green (run3.log in scratchpad/T1165), all remedies tried (tries.log).
+- 2026-12-30 04:38 procobol-engineer: my `cargo fmt` changed 288 files of the worktree which I had not edited; restored with `git restore`, my own six brought back by a three-way merge; the diff has only this task.
+- 2026-12-30 04:38 procobol-engineer: P7: native_binaries is as before; row PHC-040 pins the open defect. Progress by steps: rows, design, code, docs written; related suites, golden, precheck, commit left.
+- 2026-12-30 05:03 procobol-engineer: commit 1f4f41bad. Precheck against 260b00775: all ok but `results`: 4 programs (gnucobol.rs corresponding#cac2f001; options.rs blank_when_zero_of_no_number_hrlhlhpdf404, 3). The untouched base gives the same 4 and the same 688 changes: not of this task.
+
+- 2026-12-30 05:06 procobol-engineer: design returned with 5 points (P15, P16 new): DO CALL, a point for what no page settles, words of the message, twin with OLDCOPY, native_binaries. New point USQ140.
 
 ## Time
-- 2026-12-30 04:15 → (open) procobol-engineer
+- 2026-12-30 04:15 → 2026-12-30 05:03 procobol-engineer (48 min)
+- 2026-12-30 05:06 → (open) procobol-engineer
 
 ## Result
 
+- Commit 1f4f41bad in t1165-entry-in-copybook. Code: `CopyStatements` in crates/cobaltite-semantics/src/pro_cobol.rs, asked by resolve.rs; the mark of OLDCOPY is gone from trees.rs and old_copy.rs.
+- Rows: PHC-001 to 042 (design/cases/procobol-copybooks.tsv, page design/procobol-copybooks.md), OLC-072, 073. PHC-040 is an open defect.
+- Tests: related suites 83 binaries, 2311 passed, 1 failed (scan, the wording of the message; its list corrected, then green); source_cases 7/7; golden full 0 differ. Not run: whole workspace, NIST, Oracle suites.
+- Self-check: selfcheck/T1165-design.tsv, T1165-code.tsv, logs in selfcheck/T1165-logs/.
+
 ## Notes for others
+
+- row-ids.md: PHC 001 to 049 for T1165.
+- Open defect PHC-040: COMP5=YES makes an item COMP-5 whose USAGE is of REPLACING (native_binaries).
+- Open: a block of EXEC SQL in the text of REPLACING runs; in a copybook it is refused.
+- Open: an entry with words which REPLACE writes is accepted as a host variable; only text in EXEC SQL is USR013.
+- Open: the graph does not tell this refusal, nor that of an entry wholly in a copybook.
+- Base 260b00775: the 4 programs above need their Changed-results line from the task that changed them.

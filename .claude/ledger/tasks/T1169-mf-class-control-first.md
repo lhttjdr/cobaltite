@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t1169-class-control
 branch: t1169-class-control
 depends: []
 claims: []
-progress: 20
+progress: 75
 batch: 298
 ---
 
@@ -27,9 +27,11 @@ Micro Focus, `run` and `check` end with 0, show nothing and execute no statement
 - 2026-12-30 04:24 cause: the text before IDENTIFICATION DIVISION is parsed as a program of its own (name of the file, no Procedure Division, which is allowed), so it is the first program, runs and does nothing; the real program is contained in it or follows. The same for any environment or data division there, and for PROGRAM-ID. A. without END PROGRAM before another program.
 - 2026-12-30 04:24 today, by command and dialect: ~/.cobaltite/scratch-moved/T1169/today.log (run, check, lint, java, compile, ir, format, flow; 10 dialects, 26 sources), today-analyze.log. Silent with 0: (1) MF run/compile/java/check of the sources above; other dialects refuse in run, silent in check; (2) sentences behind the last END PROGRAM: refused in run, silent in check, lint, analyze, every dialect; (3) no program at all (empty, blank, comments, directives, copybook text): refused in run/compile/java, silent in check, lint, analyze, every dialect. Other text before or behind a program is a parse error everywhere, status 1.
 
+- 2026-12-30 04:57 grammar-engineer: points P1 to P14 answered: rows STR-206 to STR-245 (design/cases/program-structure.tsv), design/program-structure.md "Units which do nothing", selfcheck/T1169-design.tsv whole. Code written, no grammar change. First run in the pool: own tests found ACU (rules of MF stand in for it) told with a page of MF: corrected; everything else of tests-for.py green (83 results, two red, both corrected). A base worktree koopa-rs-t1169-base is made to compare results_of_run, as the list is older than the joined tree; it is removed afterwards.
+
 ## Cases
 
-Draft; A is what stands first, M the program meant. All ways: run, compiled, java, check, lint, analyze, language server.
+The rows as they are now stand in design/cases/program-structure.tsv; this was the draft before the points. A is what stands first, M the program meant. All ways: run, compiled, java, check, lint, analyze, language server.
 
 | Row | Situation | Expected | Page |
 | --- | --- | --- | --- |
