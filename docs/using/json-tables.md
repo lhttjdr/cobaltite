@@ -10,7 +10,7 @@ Related: [JSON of Micro Focus](../dialects/compatibility/execution.md#json-of-mi
 
 - Only the dialect `MF`, and only tables with a lower number of 2 or more, such as `OCCURS 2 TO 5`.
 - Programs which ran before: the table is the last item of the group, or the directive `ODOSLIDE` is on and other items follow it. Without `ODOSLIDE`, a group with items after the table was refused at any number.
-- A number above the upper one ends the run as before. For a table at the end of the group the message then names the group: `the number of occurrences in g is 6, and has to be from 0 to 5`.
+- A number above the upper one ends the run as before. For a table at the end of the group the message then names the group: `the number of occurrences in G is 6, and has to be from 2 to 5`.
 - `1 TO` and `0 TO` take 0 occurrences too: `JSON GENERATE` writes `[]`, as in the tutorial of Micro Focus.
 
 ## Example
@@ -32,12 +32,14 @@ Related: [JSON of Micro Focus](../dialects/compatibility/execution.md#json-of-mi
 
 | Version | Result |
 | --- | --- |
-| now | the run ends with `the number of occurrences of t is 1, and has to be from 2 to 5` |
+| now | the run ends with `the number of occurrences in G is 1, and has to be from 2 to 5` (`URR060`) |
 | older versions | `{"g":{"t":["v"]}}` |
 
 ## What to do
 
 Write the lowest number which the item really has: `occurs 1 to 5`. The program then shows `{"g":{"t":["v"]}}`. The storage stays the same, as it always has the upper number.
+
+`--unspecified URR060=unguaranteed`, which lets [other statements](occurs-count.md) use the smaller number, does not help here: the run then ends with `the number of occurrences of t is 1, and has to be from 2 to 5`.
 
 ## A receiver in the unused room of the table
 

@@ -390,11 +390,17 @@ fn number_of_occurrences_out_of_range_hrlhlhpdf40f() {
         check(data, &generate("XML", n), &text);
         check(data, &format!("MOVE {n} TO N\nMOVE '{{\"G\":{{\"T\":[\"a\"]}}}}' TO D\nJSON PARSE D INTO G\nDISPLAY 'after'"), &text);
     }
-    // Also of a table at the end of the group.
+    // A table at the end of the group: the length of the group needs the number first, and no page tells what a smaller one does (URR060).
     let end = data.replace(".\n   05 K PIC X VALUE 'k'", "");
-    check(&end, &generate("JSON", 1), "the number of occurrences of T is 1, and has to be from 2 to 4");
-    check(&end, &generate("XML", 1), "the number of occurrences of T is 1, and has to be from 2 to 4");
-    check(&end, &generate("JSON", 5), "the number of occurrences in G is 5, and has to be from 0 to 4");
+    for verb in ["JSON", "XML"] {
+        let text = shown(lowered(&end, &generate(verb, 1)));
+        assert!(text.starts_with("the number of occurrences in G is 1, and has to be from 2 to 4 (URR060 "), "{verb}: {text}");
+        // Where the point is accepted, the statement still asks for the range of the table.
+        let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{end}\nPROCEDURE DIVISION.\n{}\n", generate(verb, 1));
+        let text = shown(lowered_with(&source, SourceFormat::FREE, "URR060=unguaranteed"));
+        assert_eq!(text, "the number of occurrences of T is 1, and has to be from 2 to 4", "{verb}");
+    }
+    check(&end, &generate("JSON", 5), "the number of occurrences in G is 5, and has to be from 2 to 4");
     // JSON PARSE looks at the number only where the text has the table, GENERATE always, also of a table with SUPPRESS: the receiver has to
     // have room for what there would be without it.
     check(data, "MOVE 1 TO N\nMOVE '{\"G\":{\"K\":\"x\"}}' TO D\nJSON PARSE D INTO G\nDISPLAY K", "x\n");
@@ -459,13 +465,13 @@ fn what_parse_and_generate_refuse_ro5pkrtyxxpyrfrc_2cbqw_c5huvfm3_redtprn24lllig
         let errors = lowered_as(&source, SourceFormat::FREE).map(|_| ()).unwrap_err();
         assert!(errors.iter().any(|e| e.contains("the length of G is not known")), "{errors:?}");
     }
-    // The record of a file: its length is told in two ways too (HRLHLHPDF40F).
-    let file = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\nSELECT F ASSIGN TO 'x.dat'.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n01 G.\n   05 T PIC X OCCURS 1 TO 3 DEPENDING ON N.\n   05 K PIC X(2).\nWORKING-STORAGE SECTION.\n01 N PIC 9 VALUE 2.\n01 D PIC X(99).\nPROCEDURE DIVISION.\nOPEN OUTPUT F\nJSON GENERATE D FROM G\nGOBACK.\n";
-    let errors = lowered_as(file, SourceFormat::FREE).map(|_| ()).unwrap_err();
-    assert!(errors.iter().any(|e| e.contains("F, as there is something after an OCCURS DEPENDING ON")), "{errors:?}");
-    // The group in other statements: its length is told in two ways (HRLHLHPDF40F).
-    for statement in ["DISPLAY G", "MOVE G TO D", "INITIALIZE G"] {
-        refused(BEHIND, &format!("JSON GENERATE D FROM G\n{statement}"), "as there is something after an OCCURS DEPENDING ON");
+    // The record of a file has all occurrences too, whatever their number is (HRLHLHPDF40F).
+    let file = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\nSELECT F ASSIGN TO 'x.dat'.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n01 G.\n   05 T PIC X OCCURS 1 TO 3 DEPENDING ON N.\n   05 K PIC X(2).\nWORKING-STORAGE SECTION.\n01 N PIC 9 VALUE 2.\n01 D PIC X(99).\nPROCEDURE DIVISION.\nMOVE 'ab.kk' TO G\nJSON GENERATE D FROM G\nDISPLAY FUNCTION TRIM(D)\nDISPLAY G\nGOBACK.\n";
+    assert_eq!(shown(lowered_as(file, SourceFormat::FREE)), "{\"G\":{\"T\":[\"a\",\"b\"],\"K\":\"kk\"}}\nab.kk\n");
+    // The group in other statements: with NOODOSLIDE it is "considered as always having the maximum number of occurrences,
+    // irrespective of the value of data-name-1" (HRLHLHPDF40F).
+    for (statement, expected) in [("DISPLAY G", "ab1c2d3KKpqr42\n"), ("MOVE G TO D\nDISPLAY D(1:14)", "ab1c2d3KKpqr42\n"), ("INITIALIZE G\nDISPLAY R", "  0 0 0     00\n")] {
+        check(BEHIND, &format!("MOVE 'ab1c2d3KKpqr42' TO R\nJSON GENERATE D FROM G\n{statement}"), expected);
     }
 }
 
@@ -490,7 +496,8 @@ fn json_with_odoslide_hrlhlhpdf40f() {
     // The number of occurrences has its range here too (general rule 4b).
     let few = data.replace("VALUE 2", "VALUE 1").replace("1 TO 3", "2 TO 3");
     let generate = "    MOVE 'akk' TO R\n    JSON GENERATE D FROM G\n    DISPLAY FUNCTION TRIM(D)";
-    assert_eq!(shown(lowered_as(&fixed("ODOSLIDE", &few, generate), SourceFormat::FIXED)), "the number of occurrences of T is 1, and has to be from 2 to 3");
+    let text = shown(lowered_as(&fixed("ODOSLIDE", &few, generate), SourceFormat::FIXED));
+    assert!(text.starts_with("the number of occurrences in G is 1, and has to be from 2 to 3 (URR060 "), "{text}");
     assert_eq!(shown(lowered_as(&fixed("ODOSLIDE", &few.replace("2 TO 3", "1 TO 3"), generate), SourceFormat::FIXED)), "{\"G\":{\"T\":[\"a\"],\"K\":\"kk\"}}\n");
     // No page tells the slack bytes of an item that moves.
     let sync = "01 N PIC 9 VALUE 2.\n01 G.\n   05 T PIC X OCCURS 1 TO 3 DEPENDING ON N.\n   05 B PIC S9(9) COMP SYNC.\n01 D PIC X(99).";
@@ -562,10 +569,14 @@ fn guide_on_the_number_of_occurrences_hrlhlhpdf40f() {
     let source = program(&pages[0]);
     assert!(pages.iter().all(|p| program(p) == source && p.contains("`occurs 1 to 5`")));
     let now = shown(lowered_as(&source, SourceFormat::FIXED));
-    assert_eq!(now, "the number of occurrences of t is 1, and has to be from 2 to 5");
+    let told = "the number of occurrences in G is 1, and has to be from 2 to 5";
+    assert!(now.starts_with(&format!("{told} (URR060 ")), "{now}");
+    let accepted = shown(lowered_with(&source, SourceFormat::FIXED, "URR060=unguaranteed"));
+    assert_eq!(accepted, "the number of occurrences of t is 1, and has to be from 2 to 5");
+    assert!(pages.iter().all(|p| p.contains(&format!("`{accepted}`")) && p.contains("`--unspecified URR060=unguaranteed`")));
     let remedied = shown(lowered_as(&source.replace("occurs 2 to 5", "occurs 1 to 5"), SourceFormat::FIXED));
     assert_eq!(remedied, "{\"g\":{\"t\":[\"v\"]}}\n");
-    assert!(pages.iter().all(|p| p.contains(&format!("`{now}`")) && p.contains(&format!("`{}`", remedied.trim_end()))));
+    assert!(pages.iter().all(|p| p.contains(&format!("`{told}`")) && p.contains(&format!("`{}`", remedied.trim_end()))));
     // The receiver in the unused room of the table (UXJ031).
     let unused = |page: &str| page.split("```cobol\n").nth(2).and_then(|b| b.split("```").next()).unwrap().to_string();
     let source = unused(&pages[0]);
