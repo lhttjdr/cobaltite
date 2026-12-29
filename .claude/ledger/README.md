@@ -106,6 +106,7 @@ Three loops, in this order. The PM owns them: hands work to its review, records 
 | 2 code | Author: product code, tests, docs after the passed design; not compiled yet | `rules-reviewer`, against the design and each row of the table | Nothing is left to change |
 | 3 test | Compile and unit tests of the task in the pool | Result review: `rules-reviewer`, or the PM when every row ran green | Every row of the table has a test that ran, counts are as expected, nothing skipped, and expected results come from the page |
 
+- A row added by the task never says `not looked at`: it says how check, lint and graph go there. For a group of rows one tested statement in the design is enough ("the graph does not depend on the length"), and the rows point to it.
 - "Go with changes" is a return: the changed work is read again. The next round reads the points and all that changed.
 - A review is by somebody other than the author. The PM passes neither design nor code.
 - A red test is not simply corrected. Page, design and code are compared first, and the fault is named: the design is wrong or silent → back to loop 1; the code or the test does not follow the design → back to loop 2. Then forward again through each review. A slip which only the compiler finds (type, import, name) is corrected in loop 3 and told in the result.

@@ -4,6 +4,8 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- Storage passed on by PERFORM of a section with parameters: do lint and graph follow it as they follow a CALL?
+- Java: a lambda written around a place: inside PERFORM VARYING, where the subscript is a local variable.
 - A new kind of unknown bytes: does each CALL which only writes an argument accept them?
 - An allow-list for a proof: does a line excuse by name what it means only for one role or program?
 - A stop which older code already had: does the slice send new programs into it, and does a page give a result there?

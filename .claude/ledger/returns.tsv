@@ -523,3 +523,6 @@ batch	task	first review	cause of each return
 297	T1126	pass	table: go with changes: held sender loses URR061, add() has to know the statement, INITIALIZE is unsettled, value is held by its bytes, FROM of WRITE
 297	T1017	return	round 2: seven points met; parameters of sections are Section::Block, rows 106 and 107 would be red. PM checks
 297	T1009	return	arguments only written must be known in run and compiled; CALL by an item set by MOVE refused late; Java second copy outside the catch; malloc without limit
+297	T1133	return	round 3, design and code: ALL in a nested or second argument not refused, silent wrong result; flag kept after an RM program in one JVM; compatibility table
+297	T1118	return	round 3, design and code: lambda around a look reads a local of PERFORM VARYING, Java does not compile; known defects without a row
+297	T1017	return	round 4, design and code: lint and graph do not follow an argument through PERFORM of a section to a CALL (false never used); row said not looked at

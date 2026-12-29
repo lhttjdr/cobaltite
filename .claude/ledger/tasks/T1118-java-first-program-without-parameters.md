@@ -2,7 +2,7 @@
 id: T1118
 title: Java goes on with empty parameters where run ends: the first program has USING and is run without them
 short: Java：首个程序缺少参数时应停止
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 4
@@ -163,3 +163,35 @@ T1118, review 2 of ddd0459e6: RETURN for one thing (1). By reading; programs tri
 Before the batch: nothing of this is compiled; CALLS-891 to 907 say compiled "not looked at".
 - 2026-12-29 22:14 pm: no more review; the rows CALLS-891 to 907 and 1100 to 1105 decide after the compile.
 - 2026-12-29 22:20 pm: joined with the other written tasks of batch 297 in refs/join297/1 (../koopa-rs-join297); list ~/.cobaltite/patches/batch297.md. Corrections after the first compile go on that tree.
+
+## Review 4 (RETURN)
+
+T1118 on refs/join297/3 (b2e5eb195; 39c0ddfbd, 3230c3158, 1194fab96). By reading; `run` and the old Java of cobaltite.296 were tried, and javac on Java which I edited by hand to the new form.
+
+**(1) Design and case table: RETURN**
+1. **Known defects without a row**; they stand only in prose or found.md. Needed, state `defect`:
+   - `run` and compiled: `COMPUTE C = 1 / K + E(K) ON SIZE ERROR`, K = 0, while bytes are marked. design/checks-of-operations.md, section 5 step 1 has it as "not yet corrected". Tried with `run`, MF: a parameter with `rest = 'unknown'` ends with "a subscript of E is 0"; with `rest = 'spaces'` it shows in / se / after. CALLS-1100 to 1105 say `run` yes and do not name the marks.
+   - Java: `STRING 'abcdef' E(K) INTO A` and `UNSTRING W DELIMITED BY ',' INTO A E(K)`, E in WORKING-STORAGE. docs/using/calls.md tells it; I found neither row nor test.
+   - Java: SQL SELECT INTO beyond the bytes given, no row found (found.md:70).
+2. **The rule for looks lacks a condition and a case.** design/calls.md ("The first program has no arguments") names `knownIfFound`, but not how a look reads a subscript which is a local variable in Java. No row has a look inside `PERFORM VARYING I` with `E(I)`: see (2).
+The renumbering is right: 1106 to 1113 are the old 900 to 907, design/calls.md follows, and no id is there twice.
+
+**(2) Code against design and table: RETURN**
+1. **Ordinary programs give Java which does not compile (new with 3230c3158).** crates/cobaltite-java/src/unknown.rs:40 `known_line` and :111 write `Cobol.knownIfFound(() -> … en.e[i - 1] …)`. The variable of a `PERFORM VARYING` which is used nowhere else is a local of the `for`, which a lambda cannot read.
+   - Program: `PROCEDURE DIVISION USING T TT`, `PERFORM VARYING I FROM 1 BY 1 UNTIL I > 3 ADD E(I) TO C DISPLAY E(I) IF E(I) = 2 … END-PERFORM`; the same with `TN(J)` of a parameter.
+   - Java 296 writes `for (int i = 1; …)` with `Cobol.known(…)`. With these lines in the new form and the runtime of the join, javac gives 4 errors: "local variables referenced from a lambda expression must be final or effectively final".
+   - Reach: a first program with USING which has such a loop over a table, with or without a description.
+   - By reading the same in undefined.rs:178 and :315 (`definedIfFound`, `definesIfFound`: IBM, also without USING) and in `check_unknown` (unknown.rs:61; calls.rs, EXEC SQL).
+   - For the lambda of EXEC SQL the translator already keeps the subscript in a local of its own (`kept_index`, places.rs:304). That alone is not enough here: the subscript would be evaluated outside the `try`, and in a condition no declaration can stand before it.
+   - Tests needed: a statement, an IF and an UNTIL in such a loop, for a WORKING-STORAGE table and a parameter; one IBM program with undefined bytes.
+
+**Points of my last review**
+- Point 1 (`unknown_before`): the four programs are met by reading, with rows 1100 to 1103 and tests, but only through the lambda above.
+- Point 2 (SQL): not corrected, as agreed; only the row is missing.
+- Later joins: reach.rs, texts.rs and areas.rs changed for parts which go beyond an item of LINKAGE (`Cobol.behind`). I found nothing there that breaks T1118. I did not review those tasks themselves.
+
+Proposed line for cases.md: "Java: a lambda written around a place: inside `PERFORM VARYING`, where the subscript is a local variable."
+
+## Cause of the returns (pm, 2026-12-29 23:04)
+
+Three returns, each for the correction of the one before: the look before a statement was changed place by place in the generated text, and no design said how a look evaluates its subscripts (order, bounds, Java locals, conditions). So: design first, one mechanism for all looks (known, defined, SQL, calls), its rules for subscripts, and a row for each kind of place (statement, IF, UNTIL, loop local, parameter, WORKING-STORAGE). No code before its pass.

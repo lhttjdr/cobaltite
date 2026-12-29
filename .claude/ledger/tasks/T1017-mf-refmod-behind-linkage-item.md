@@ -2,7 +2,7 @@
 id: T1017
 title: Micro Focus: reference modification behind the end of a LINKAGE item, inside its memory, is refused
 short: MF：LINKAGE 项之后的部分引用被拒绝
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 5
@@ -110,3 +110,28 @@ Points 1, 2, 3, 4, 5, 6 and 8 are met: `fits`, OCCURS DEPENDING ON, the internal
 No other break found in `piece_behind`, `find_behind`, `fits`, `shareFrom`, `behind` with `inUse`, `moved_beyond` or `reached`. After 1, the next check is the tests, not a third reading.
 Proposed line for cases.md: "A rule by the section of an item (LINKAGE): what do parameters of sections and DECLARE items have? They are `Section::Block`."
 - 2026-12-29 23:00 pm: on-join2.patch read, joined (refs/join297/3). Waits for the compile.
+
+## Review 4 (RETURN)
+
+T1017, refs/join297/3 (78df6b241 + b2e5eb195), read against my last return. Nothing was compiled. Trials used cobaltite.296.
+
+**Verdict 1, design and case table: RETURN** (one point)
+1. LKP-110 fixes that a section can pass its parameter whole to a program which goes beyond it, and that the bytes behind the argument are then read and changed. The row has `not looked at` for check and `n/a` for graph, and design/mf-linkage-parts.md does not say what check, lint and graph tell there. Its line for graph ("`linkage-memory` at the statement, the CALL and the items behind the argument") does not hold in this case, see verdict 2. Needed:
+   - the expected result, with a DFL row for graph and a row for lint, both for an argument in the same program and for a parameter of LINKAGE (`perform p(reference l)`, where the items behind stand in the caller);
+   - or a Known limit, but then the output has to say `unknown`: a false "never used" cannot be a limit.
+   Missed before: I asked for this row last time and did not name its analysis.
+
+**Verdict 2, code: RETURN** (the same place, by reading)
+1. Program: `01 r. 03 a td. 03 d pic x.`; `move "d" to d perform p(reference a)`; `p section (reference h as td). call "T" using h n.`; T shows `k(1:n)` with n = 2. By reading, run now shows `d`, where .296 stops.
+   - Lint: "D is given a value, but it is never used [DAT001]". .296 says it, and it stays: `arguments_before` (crates/cobaltite-semantics/src/uses.rs) takes only uses with an `argument` of a CALL, and `a` is an argument of PERFORM. The change makes the remark false, as the program stopped before.
+   - Graph: `behind` (crates/cobaltite-graph/src/calls.rs) looks only in the storage of `h`, finds nothing behind it and gives `None`. So neither the CALL nor `d` gets `linkage-memory`. With `perform p(reference l)`, the CALL in the caller and its items are not marked either.
+   To correct: follow a BY REFERENCE argument of a section to the CALL which gets the parameter, in both places, with tests.
+
+**Met from my last review**
+- Point 1: parameters of sections stop at their end. Design, LKP-106/107 and the guide in en, zh and ja now say the same as `can_leave_item` and `parts.rs`.
+- Point 2: rows LKP-110 and 111 are there. By reading, Java has the end of the storage (`sections_pass_behind`, `passes_pointed` in `find_behind`).
+- Point 3: the message now names the reason. LKP-112/113: .296 already shows the expected output with `run`, and Java refuses them.
+
+**Last patch and join:** no fault found in Java. No use of `sections_go_beyond` is left; copies BY CONTENT are again as before T1017. No id is there twice, and each case in the file has its row.
+Only the compile and the tests can show the rest; I did not try LKP-112/113 compiled.
+Proposed line for cases.md: "Storage passed on by PERFORM of a section with parameters: do lint and graph follow it as they follow a CALL?"

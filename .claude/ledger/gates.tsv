@@ -14,3 +14,6 @@ time	task	verb	gate	who	what	back to
 2026-12-29 23:02	T1017	submit	design	a0b3be8e0af3100eb	refs/join297/3, table after its return	
 2026-12-29 23:02	T1126	submit	design	a607cd9c0f37f8700	first table	
 2026-12-29 23:02	T1126	return	design	af29aa955037cd918	go with changes	
+2026-12-29 23:04	T1133	return	design	a8202402fd36e5db0	missing row: ALL in a nested argument; policy-at-run-time not true after RM; the code fails the row too	
+2026-12-29 23:04	T1118	return	design	a1ff6e4f9fc6c99ee	how a look reads a subscript which is a Java local is not designed; three known defects without a row	
+2026-12-29 23:05	T1017	return	design	a9d3ad5529121b558	LKP-110 not looked at for check, lint and graph; code gives a false never used there	

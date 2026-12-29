@@ -2,7 +2,7 @@
 id: T1133
 title: Java: a COMP-3 item with an even number of digits has a spare half byte, which run reads as one more digit and Java stops at
 short: Java：COMP-3 偶数位的多余半字节
-state: review
+state: running
 priority: high
 size: M
 estimate_h: 8
@@ -146,3 +146,19 @@ T1133, second review at ccec2a517, by reading (nothing compiled): **PASS**, on c
 - **8 half met:** the docs are right, but design/cases/move-arithmetic.tsv has no NUM-6xx row and Unspecified.java no UAR027. Both are generated on the machine (tomorrow.sh) and must be in the same commit.
 - **`MAX(T(ALL))`: yes, refuse it, before the run.** cobc 3.2 does not compile it ("unexpected ALL", 8 `-std` values tried), so no program that cobc takes is lost. One GC-only check at crates/cobaltite-ir/src/conditions.rs:1307, before `Condition::Numbers` is returned, serves run, compiled and Java: a packed item compared with one of the five functions whose `Given::Every` item is packed with an unused half byte. Then crates/cobaltite-ir/src/unused_half.rs:42-43 goes, plus one case and a line in the guide. I would put it into this task, as it is a result without a word; after it only that case needs a look.
 - 2026-12-29 22:20 pm: joined with the other written tasks of batch 297 in refs/join297/1 (../koopa-rs-join297); list ~/.cobaltite/patches/batch297.md. Corrections after the first compile go on that tree.
+
+## Review 3 (RETURN)
+
+T1133 at aed0d1303, by reading, nothing compiled. I read everything that differs from ccec2a517. Points 1 and 2 are small, but "go with changes" is a return.
+
+**(1) Design and case table: RETURN**
+1. **A row is missing:** the refusal with ALL inside a nested or second argument, e.g. `N = MAX(FUNCTION SUM(T(ALL)) U(ALL))`, T and U both 9(4) COMP-3. design/move-arithmetic.md:138 already covers it; no case does, and the code fails it (point 3).
+2. **design/policy-at-run-time.md:43, "its `main` tells its own", is not true after RM.** `microFocusNumbers` (Cobol.java:4282) does not reset `unusedHalfIsNumeric`. So an MF program started by its `main` after an RM one in the same JVM takes X"12345F" as NUMERIC without UAR020. Reset it in what `main` calls, not in `microFocusNumbers` itself: `pointsOfNumbers` calls that for RM too. Or tell this limit as well.
+- Right: the limit GC then IBM/MF in one JVM (design, and docs/translation/java.md in 3 languages); NUM-678 and 679; PHV-405, with no id twice in the join. design/cases/move-arithmetic.tsv still has no NUM-6xx row and Unspecified.java no UAR027: both are generated in loop 3, same commit.
+
+**(2) Code against them: RETURN**
+3. **A result without a word is still possible.** crates/cobaltite-ir/src/unused_half.rs:52-57: `every` goes into any function and gives only the first ALL item it finds; line 64 then drops it if it is not among the compared ones. In the example it finds T (inside SUM), so U is not refused, and at run time only U(1) is looked at. With N = 2345 and U(2) = X"12345F" the program says "same". `cobaltite.296` runs this form, so it can be reached. Correction: take from `compared` the places that come from `Given::Every`, e.g. let `sources` mark them, instead of searching a second time.
+4. **docs/dialects/compatibility/execution.md:529 (zh and ja :401)** says for all these comparisons "The run stops at the comparison". With ALL it is refused before the run, as the guide says. Add half a sentence.
+- Right: the check is for GC only, at the one place where such comparisons are built (conditions.rs:1307), so it serves run, compiled and Java. Zoned items, tables with an odd number of digits, and SUM alone still run (NUM-679). The guide has the remedy in 3 languages.
+
+The next round needs only these four places and the new case.
