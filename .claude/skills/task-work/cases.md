@@ -4,6 +4,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- A value held once and moved on as bytes: does the kind of the first receiver (JUSTIFIED, edited, size) still take part?
 - Bytes compared before and after a call: can the code that compares reach that storage, and has it its first value yet at the first execution?
 - A check moved into the reading function: does it refuse every kind of mark (range, character, undefined), and who reads the numbers BY VALUE and finds the item of RETURNING?
 - Uses that set an address: also CALL RETURNING or GIVING ADDRESS OF, and INVOKE?
@@ -346,6 +347,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Tools and tests
 
+- A design's sentence that a function does NOT do something: is it proved by its body and by a trial, as one that it does?
 - A test for Windows: does its helper set platform = unix? Then the default there is not tested.
 - A check that a commit can switch off: try each exemption (marker, hand-written line, the tool's own advice) as a branch would use it.
 - A check that compares with a recorded list: who may change the list, what is missing from the run, and what varies are told, never passed over.

@@ -2,7 +2,7 @@
 id: T1009
 title: Micro Focus - CBL_ALLOC_MEM and CBL_FREE_MEM
 short: MF：内存分配库例程
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 4
@@ -13,10 +13,10 @@ depends: [T0988]
 claims: [library routines of cobaltite-interp, native, Java]
 progress: 75
 batch: 297
-actual_min: 59
+actual_min: 65
 started: 2026-12-29 22:15
 commits: [fe4fc3049, 507ad680f]
-updated: 2026-12-29 23:31
+updated: 2026-12-29 23:39
 ---
 
 ## Brief
@@ -41,6 +41,7 @@ HRLHLHEXAM04 (EXIT PROGRAM RETURNING a pointer) needs CBL_ALLOC_MEM, which run a
   First to look at when it is compiled: MLM-093, MLM-103 and MLM-107 in Java, MLM-105-item.
 - 2026-12-29 23:27 runtime-engineer: review 3, **design and rows only; the code is not changed for it**. One table of the bytes which each routine reads and writes: design/mf-library-memory.md, "The bytes which a routine uses" (30 routines, 7 of Pro*COBOL, 4 of unit tests; the input of T1017 was compared with the runtime: names count to their end and split reads only param-length, flag1 and split-buf-len, not the whole group). Rows MLM-108 to 119 (108 to 118 `defect`, 119 `no-test`), 010, 075, 080, 093 corrected; 075 is `no-test` until its case with 0, 1, 2 and CANCEL is there. Limit of Java: a static initializer of each class. `design-review4.patch` has the design alone, `code.patch` all. Checked: precheck.py text. For the code: the table, `library::known`, `CobolLibrary.known`, `Changed` with a start, `Area.part` for `text()`, cases for 075 and 108 to 119.
 - 2026-12-29 23:31 runtime-engineer: review 4, **design and rows only, no code changed**. The table of read bytes is gone; each routine reads through one accessor (design/mf-library-memory.md, "The bytes which a routine uses"), the table of parameters keeps the count, its argument, whether it goes behind the item, and the address. Compared with the code: no routine has to write before it has read all. Three things the code needs with it: the interpreter's SQLLIB routines find the place of a later argument after the first was written (MLM-130); SQLLIB in run and compiled, and the unit test routines, read without a check of their own; `Changed` needs a start. Rows MLM-120 to 137 new, 119 rewritten. Checked: precheck.py text. `design-review5.patch` has the design alone.
+- 2026-12-29 23:39 runtime-engineer: design corrected for review 5, docs only, nothing compiled. Page: accessor of Java, numbers BY VALUE, item after RETURNING, copies BY CONTENT, one order of read and write. Rows 110, 127, 130, 131, 134, 135 changed, 138 to 148 new. Diff of the design: `~/.cobaltite/patches/batch297/t1009/design-review6.patch`. For who writes the code: "For the implementer" below.
 
 ## Time
 
@@ -49,6 +50,7 @@ HRLHLHEXAM04 (EXIT PROGRAM RETURNING a pointer) needs CBL_ALLOC_MEM, which run a
 - 2026-12-29 23:03 → 2026-12-29 23:16 runtime-engineer (13 min, corrections of review 2, no machine)
 - 2026-12-29 23:21 → 2026-12-29 23:27 runtime-engineer
 - 2026-12-29 23:28 → 2026-12-29 23:31 runtime-engineer
+- 2026-12-29 23:33 → 2026-12-29 23:39 runtime-engineer (6 min, design for review 5)
 
 ## Result
 
@@ -65,6 +67,31 @@ Step 2 (code, not built): design/mf-library-memory.md has the parts. New: crates
 - MLM-063 cannot be reached: MFU_GET_FILE is refused.
 - ALLOCATE without INITIALIZED stays with zeros (line in found.md): it would change programs which run today.
 - The states `ok` in the table are what the tests are to show; none of them ran.
+
+## For the implementer
+
+Start: `code.patch` in `~/.cobaltite/patches/batch297/t1009/` on 507ad680f (also uncommitted in the worktree). No Rust of it was ever compiled. The target is design/mf-library-memory.md; the order of commands is in the log, 22:58.
+
+**In the patch, stays:**
+- rules: `Does::AllocMem`, `FreeMem`, `is_memory`, `Fault::Pointer`, `below_level_01`; UCA069 to 077 in `calls.toml` and `Unspecified.java`; `libraries.tsv` without the two.
+- ir: `can_allocate` and what it needs in `library.rs`, `Argument::below_01`, `pointer_size`, `can_arise`.
+- runtime: `memory.rs`; `pointer.rs` with origin, owner, freed addresses, limit.
+- interpreter, native, llvm: `call_memory`, `memory_call`, `memory_outlives`; `Meta::VERSION` 48 (another task can have the same number).
+- Java: `memory_call`, `allocate`, `free`, `leaves`, `Cobol.Addresses`, `notKnown`, `tracks_unknown`.
+- semantics, graph; the docs in three languages; 142 cases in `library_memory_cases.txt`.
+
+**In the patch, goes:**
+- `Executed::only_written` (rules), `only_written` (interp `library.rs`, `lib.rs`), `cbl_library_only_writes` (native) with its branches in `check_known_given`, the argument `written` of `check_given` (Java): the design leaves out the arguments BY REFERENCE and BY CONTENT instead.
+- `Cobol.Addresses.pointers(..)` before INVOKE (`java/src/objects.rs`), the size of a pointer given to `allocate`, and `limit = Long.MAX_VALUE` in `Addresses.startAgain`: a static initializer of each class sets the limit.
+
+**Not in the patch, to write:**
+- the accessor and `Changed` with a start (Rust and Java), all routines moved to it, `Arguments` with the names of the items;
+- check of numbers BY VALUE for the unit test routines in Java; the new kind of `Check` for a name in an item;
+- the item after RETURNING found first (interpreter three times, Java three times; `held_returning` is private to `calls.rs`); `hasStorage` before the call line; the item in the block which is freed;
+- copies BY CONTENT in Java with the ranges of EXEC SQL; places first in `oracle_put`;
+- `count` and `address` in the table of parameters, the list `answered`, `reaches_behind`, `gives_address`;
+- cases for MLM-075, 108 to 148 that have no test, and the two tests MLM-134 and 135; then the columns `run`, `compiled`, `java`, `test`, `state` of the rows;
+- guide, en, zh and ja, table of earlier builds: `SQLNUL` and the others with an output as subscript (MLM-130), RETURNING whose subscript the routine changes (MLM-142); `Changed-results` in the commit for what `results_of_run` names.
 
 ## Notes for others
 

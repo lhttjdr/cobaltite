@@ -12,9 +12,9 @@ depends: [T0885]
 claims: []
 size: M
 estimate_h: 5
-actual_min: 119
+actual_min: 121
 progress: 80
-updated: 2026-12-29 23:32
+updated: 2026-12-29 23:38
 ---
 
 ## Brief
@@ -74,7 +74,7 @@ design/cases/calls.tsv; new rows there.
 - 2026-12-29 23:17 → 23:22 runtime-engineer (5 min, design and table after review 4, no code)
 - 2026-12-29 23:24 → 23:28 runtime-engineer (4 min, design and table after review 5, no code)
 - 2026-12-29 23:30 → 23:32 runtime-engineer (2 min, design and table after review 6, no code)
-- 2026-12-29 23:36 → (open) runtime-engineer
+- 2026-12-29 23:36 → 23:38 runtime-engineer (2 min, design and table after review 7, no code)
 
 ## Log
 
@@ -162,6 +162,12 @@ design/cases/calls.tsv; new rows there.
   - 1260 and 1261 are 1166 with two arguments; 1262 and 1263 are 1167 for `USING B C` (BY REFERENCE refused, as T also gets the open address; ALLOCATE and GETMAIN run); 1264 is the second half of 1177.
   - Run with 296: RETURNING and GIVING with one and two parameters (MF: both items move; IBM: refused), 1258, 1260 and 1262 run there today.
   - For loop 2: the guide names the kinds of "Refused though the result is certain" and the affected programs.
+
+- 2026-12-29 23:38 runtime-engineer: loop 1 after review 7 (~/.cobaltite/patches/batch297/t0886/round7/design-review.md), no code, no cargo test. Patch round8/design.patch (base refs/join297/3), not committed. No rule or result changed.
+  - The table of `Based` records of the review holds against lower.rs `storage`; added: UCA078 has to be decided before `storage`, and A (`USING B C`) is met before its parameters, so `redefining_parameter(A)` gives the last one. `registers_of` serves SET, ALLOCATE and RETURNING; the others are set by a `Point` at the start of `then` of `End::Call`, where `call` already checks an object. `Returning` stays.
+  - Text of UCA078, one for both headers, with `what`, `searched`, `value` and `why` of the registry; at the description of the item, once for each storage; the warning once for the program, as `decide` keeps one notice for each code.
+  - New rows: 1265 (contained program at `unguaranteed`), 1266 (two storages). Nits: 1259 has one argument for A and B; BY REFERENCE and EXEC CICS are taken out of the way out by `unguaranteed`.
+  - Checked: FREE and INITIALIZE of ADDRESS OF are refused, ALLOCATE ... RETURNING ADDRESS OF does not parse, so no further statement sets an address.
 
 ## Result
 
@@ -394,3 +400,23 @@ T0886 round 7, design review (round7/design.patch; the worktree has the same). B
 - HRLHLHPDF307: the two sentences are now quoted apart, in the design and in the evidence.
 - The table of uses agrees with the rows; no row id is there twice.
 - The table of places for Java can be coded from as it stands.
+
+## Review 8 (PASS)
+
+T0886 round 8, design review of what changed since round 7 (round8/design.patch; the worktree has the same). By reading; a few statements tried with `cobaltite.296`.
+
+**Verdict: PASS.** Both gaps and both nits of round 7 are closed. The code can be written from these pages.
+
+**Checked against the code**
+- **One warning for the program: true, and the rows say it.** `decide_telling` (crates/cobaltite-ir/src/lower.rs:1273-1284) keeps one notice for each code, for each lowered program. CALLS-1266 has two refusals at the default and one warning at `unguaranteed`; the design says the same.
+- **Texts:** the registry part and the warning have the form of `refusal_text` and `notice_text` (crates/cobaltite-rules/src/unspecified.rs:472-496).
+- **Order:** `storage` runs after the names of the header and of ENTRY are known (lower.rs:708-712), so the point can be decided just before it.
+- **Based records:** the table answers my three questions: B based though its own address is not used, A in two places, and all pointers set. That A comes before its parameters fits the loop of `storage`.
+- **One address for all pointers:** `run` and compiled programs find it once for a `Point` and then set the list (crates/cobaltite-interp/src/pointers.rs:195, crates/cobaltite-llvm/src/emit.rs:2605).
+- **`registers_of` in three places is enough.** The other ways to set ADDRESS OF an item stop before the run in 296, for IBM and Micro Focus: SET ... UP BY, MOVE, INITIALIZE, and ALLOCATE ... RETURNING ADDRESS OF.
+- **CALL RETURNING:** the block `then` is where `call` puts its check today (crates/cobaltite-ir/src/calls.rs:925-931).
+- **CALLS-1265 and 1266:** the results follow from the rules. No row id is there twice.
+
+**Notes for the coder, no new round**
+1. `call` has one slot, `returned`, which can already hold the store of a prototyped RETURNING (calls.rs:907-918). If both can occur, the `Point` to the other pointers must come after that store, not first in the block; otherwise it copies the old address.
+2. "Else it stays `Area::Parameter`" leaves out STICKY-LINKAGE: today it makes parameters based as well (`keeps_all_links`, `keeps_at_entries` in `storage`). Keep that condition.

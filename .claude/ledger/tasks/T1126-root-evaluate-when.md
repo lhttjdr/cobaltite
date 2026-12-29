@@ -2,7 +2,7 @@
 id: T1126
 title: Root 4: subscripts and senders are found when the page says: each operation says once or late (held.rs of T1046)
 short: 根源：下标求值时机不统一
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 6
@@ -24,6 +24,7 @@ actual_min: 66
 Root and place: ~/.cobaltite/patches/roots.md, no. 4.
 
 ## Log
+- 2026-12-29 PM, cause of the returns: the first design described results, not what the coder has to write (signature, order in Java, what happens until T1118). Decision: the looks at held operands go behind the hidden variables in this task; `known` takes an enum for the operand.
 
 - 2026-12-29 22:18 pm: step 1: design and case table, reviewed before the code.
 - 2026-12-29 22:40 runtime-engineer: step 1 written, 420d9d549: design/evaluate-when.md, design/cases/evaluate-when.tsv (WHN-, 69 rows: 26 defect, 43 no-test). Tried with cobaltite.296 `run` in MF, IBM, GC, the main defects in ISO:1985 and RM too, Java for most, cobc 3.2 for GC. Compiled programs only read: here each ends with "the program cannot be started", or does not link (`cbl_move_to_ibm`), as the runtime library beside cobaltite.296 does not match it.
@@ -39,6 +40,7 @@ Root and place: ~/.cobaltite/patches/roots.md, no. 4.
 - 2026-12-29 23:08 → 2026-12-29 23:22 runtime-engineer, 14 min (design part (a))
 - 2026-12-29 23:26 → 2026-12-29 23:28 runtime-engineer, 2 min (section 6)
 - 2026-12-29 23:29 → 2026-12-29 23:35 runtime-engineer, 6 min (code read, design completed)
+- 2026-12-29 23:38 → (open) runtime-engineer
 
 ## Result
 
@@ -199,3 +201,36 @@ T1126 part (a), 3d50e85df: **PASS**. I read 10a4f15c2..3d50e85df and tried WHN-1
 - **T1118:** its calls.md (branch t1133-java-usings) says the looks at unknown or undefined bytes "stay before the statement". Section 6 gives them `Filled`, `Evaluated` or `Turn` (WHN-151, 155, 156, 158). T1118 has to change that sentence.
 - **Merge order:** section 6 points to CALLS-1100 to 1112 and to the control rule of calls.md. Neither is on this branch, only on t1133-java-usings. Join both in one batch, or the page points to rows which are not there.
 - **T0966:** a function in the subscript of a receiver, and what it changes for later receivers, has no rows yet (section 10 says so). Those rows belong to T0966.
+
+## Review 5 (RETURN)
+
+T1126 part (a), 2c8226e15: **RETURN**, for points 1 to 4. I read only the diff from 3d50e85df and ran small programs with `run` and Java (296) and cobc 3.2; compiled programs were not tried.
+
+**Must change (the coder would have to guess)**
+1. **Java between this task and T1118.** Section 11 leaves the looks to calls.md and defers rows 150 to 153, 155, 156, 158, 162 and 170. But rows 154, 157, 159 and 169 need `Filled` too, as MOVE now holds the subscript.
+   - Today's looks stand before the hidden variables. Java already refuses such a case for UNSTRING: `UNSTRING W DELIMITED BY "," INTO I SE(I)` in a first program with USING gives "not supported in Java: a subscript".
+   - So `MOVE SE(J) TO M G`, with SE, J and M parameters of the first program, would be refused as well. It translates today and is right where the parameters differ.
+   - Say what Java does until T1118: put the looks at held operands behind the hidden variables in this task (I would do this), or join both tasks. Add the row above.
+2. **`known` has no `rules`.** Its table asks whether a sender has the answer `Late`, which `wanted` tells only with the rules (a plain sender of GC). Either add `rules`, or write that it is read from the finished operations and how. For a sender of GC which one operation reads again for each receiver, `receiver: None` cannot say which turn is meant. State the answer.
+3. **WHN-100's refusal and LINKAGE.** "Asked of the addresses", and "no literal counts as one which can", leave open whether *might be the same storage* is enough.
+   - `MOVE P TO M G`, all three in LINKAGE, runs today in MF and IBM (tried: 1234 1234). It must not be refused.
+   - Write "only where both are certainly in one storage", and what happens if a CALL gives such an overlap. Add a row with G in LINKAGE; WHN-099 has only L and M there.
+4. **Result of a function, "kind and longest size", then bytes: wrong for JUSTIFIED.** UPPER-CASE("abcd") into X(3) and X(5), both JUSTIFIED, gives `BCD` and ` ABCD` today. Held once in 5 characters and moved on as bytes, the first gets ` AB`. Use one hidden item for each kind *and size*, at least for JUSTIFIED. Add a row with several operations.
+
+**Small, same round**
+- WHN-173: the words of the Java refusal are missing; the row, its test and the guide need them.
+- WHN-172: GC is wrong today too (`run` 5, cobc 3). Add GC to the row.
+
+**The question from T0966: no role for arguments is needed now.**
+- No operation calls a user function yet, so step 6 cannot report that gap. T0966 plans hidden results and `End::Activate`. A hidden result is no operand of the statement, so the MOVE itself stays clean.
+- The design leaves room. `Role` and `operands` are matched without `_`, so a new `Role::Argument` and a field in `Uses` make every place answer.
+- The answer will not be `Once`: arguments are found from left to right, and X BY REFERENCE is one storage (MUF-228 expects 12, MUF-226 the first T(1)). Put one sentence in section 10: "an argument of a user function is not `Sent`; it gets a role of its own with user functions".
+- Cheap now, dear later: `receiver: Option<usize>` makes `None` mean "sent". An enum (`Sent`, `Receiver(usize)`) lets T0966 add `Argument` without a new signature for the looks of T1118. I recommend it, but it is no condition.
+- T0966 also needs `operands` for a block end and the check across blocks. Both can be added later.
+
+**In order**
+- **Signature of `known`, the rest:** `statement`, and the operations without `Shares`, fit what Java's `operations(node)` gives.
+- **Final check:** clear. It compares each operation with those before it and leaves hidden items out. For STRING, UNSTRING and INSPECT it compares only places, and RM/COBOL is left out, with reasons.
+- **`is_taken` stays:** right. It is how Java reads the sender once within one operation, and `held.rs` only covers several.
+- **WHN-171:** T = 13242 and G = 2 follow from C(5) = 2; refused today, as told. **WHN-172:** 3 is right. **WHN-173:** `000000 400` is right, and IBM, ISO 1985, GC and cobc give it today.
+- **Section 11:** complete but for point 1.

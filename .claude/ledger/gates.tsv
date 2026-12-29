@@ -77,3 +77,8 @@ time	task	verb	gate	who	what	back to
 2026-12-29 23:36	T0886	return	design	aa2e9b8b674cbe87b	which records share a Based; text of UCA078 missing	design
 2026-12-29 23:36	T1017	submit	design	a0b3be8e0af3100eb	design-simple-rule.patch changed after its pass	
 2026-12-29 23:36	T1126	submit	design	a607cd9c0f37f8700	2c8226e15 on 3d50e85df	
+2026-12-29 23:38	T1126	return	design	af29aa955037cd918	Java looks before T1118; known without rules; WHN-100 only for certainly one storage; JUSTIFIED result held as bytes	design
+2026-12-29 23:38	T0886	submit	design	a70b0296274df26c6	round8/design.patch: which records share a Based, exact text of UCA078	
+2026-12-29 23:39	T1017	return	design	a9d3ad5529121b558	one false sentence: first_there does know SAME RECORD AREA	design
+2026-12-29 23:39	T0886	pass	design	aa2e9b8b674cbe87b	changes since round 7 against the code, rows 1265, 1266	
+2026-12-29 23:40	T1009	submit	design	a5cee3df765e500a6	design-review6.patch; page and rows for review 5	

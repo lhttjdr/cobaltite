@@ -2,7 +2,7 @@
 id: T1017
 title: Micro Focus: reference modification behind the end of a LINKAGE item, inside its memory, is refused
 short: MF：LINKAGE 项之后的部分引用被拒绝
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 5
@@ -250,3 +250,31 @@ For the review of the code, I will look first at:
 - the default for an argument without an answer, and that `Executed::parameters` and `answered` are the only lists that check, lint and graph ask;
 - the remarks which the present code drops (`arguments_before`), which have to come back with the words;
 - `linkage-memory` turned on and off in reused units (DFL-812, DFL-813).
+
+## Review 9 (RETURN)
+
+T1017 design (design-simple-rule.patch, 23:34, on b2e5eb195): **RETURN**, for one false sentence. The rows are right.
+
+**False, to correct** (section "Where it is in the code", third point, design/mf-linkage-parts.md): "`first_there` and `storage_root` do not know `SAME RECORD AREA`". They do.
+- `first_there` (crates/cobaltite-semantics/src/uses.rs:2248-2254) returns `files[f].first_record`. `record_areas` (build.rs:381-399, called at 340) sets that to the first record of all files in one `SAME RECORD AREA` clause. `storage_root` (crates/cobaltite-graph/src/data.rs:665) is `first_there`.
+- Tests already hold it: `same_area_of_a_file_named_record1_hrlhlhpdf20a` (semantics tests/uses.rs:488) and `overlapping_records_hrlhlhpdfb02_hrlhlhpdf20a` (graph_cases.rs:397).
+- Tried with .296: `READ F` reaches Z in the record of G (`DEFINES_INTO`), and `G1 OVERLAPS F1`.
+- Effect: the coder would build a second way to join these records. The sentence should say that the root already joins them, so DFL-819 needs only the bytes. "`SAME AREA` without `RECORD` is not looked at" is true (build.rs:386).
+
+**True, checked in the code**
+- Order: names and remarks are in one loop (uses.rs:69-111).
+- PERFORM: `by_reference` (registers.rs:450) is private. Only `add_registers` leads to it, called by backend/src/lib.rs:337 and flow_trace.rs:296, not by check or lint. PERFORM alone is enough: a section used as a function with a `BY REFERENCE` parameter is refused (ir/src/sections.rs:401).
+- `overlap` says yes across a REDEFINES (uses.rs:2199-2218).
+- Pending: `say` returns `is_certain`, which ends the search (uses.rs:1626-1650, 1675, 1688). `remarks_by_walks` (2411) has the same form.
+- What goes and what stays: the names are all there (semantics calls.rs:206, 219, 288, 1882; graph calls.rs:89, 151, 169, 289). `beyond_linkage` (graph calls.rs:70) and the marks of reused units (analyze.rs:619-626) do not depend on what goes.
+- `misused` is made in `find`, where only names in literals (or by prototype) are known (calls.rs:431, 442).
+- Test folders: each is analysed as one project (graph_cases.rs:231).
+
+**Rows**
+- LKP-129: holds with .296 (no remark on Z; DAT001 on Z when A is not passed).
+- LKP-158: the bytes are right (E = 1, 3, 5; V = 4), and V catches a coder who takes E as one span 1 to 5.
+- LKP-156, 157, 159: agree with the text; read, not run.
+
+**What the coder would have to guess:** nothing else that changes a result. New folders for DFL-798, 816 and 818 also need an entry in `FOLDERS` (graph_cases.rs).
+
+By reading and with .296 only; no cargo, no tests, no files of the repository changed.
