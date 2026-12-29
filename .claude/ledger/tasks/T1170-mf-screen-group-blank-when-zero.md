@@ -22,8 +22,10 @@ HRLHLHPDF501: the clause on a group of the Screen Section holds for the items of
 Corrected by the points of the review (2026-12-30 05:36, selfcheck/T1170-points.md): since T1157 main refuses the numeric case as "not yet" (number_clauses.rs:170, DAT-457), so this lifts a refusal. JUSTIFIED on a group is still dropped without a word (P4): that is the wrong result. Java refuses every screen: ways are run and compiled. Decision of the PM on P5 and P6 (SIGN, BELL, BLANK LINE, ERASE, SIZE on a group: the page of the clause says elementary items only, HRLHLHPDF501 says in general that a group hands its clauses down): the page of the clause is the special one; what it forbids is a registered point, refused by default, with today's result at `unguaranteed`, unless an example of the vendor has it on a group.
 
 ## Log
+- 2026-12-30 05:31 runtime-engineer: started; read the points, the pages of the Screen Section (ED 2.1 en, HRLHLHPDF501 to 50Y) and the code
 
 ## Time
+- 2026-12-30 05:31 → (open) runtime-engineer
 
 ## Result
 

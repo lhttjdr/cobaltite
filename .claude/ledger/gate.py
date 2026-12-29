@@ -57,6 +57,7 @@ KINDS = {
     'refusal': 'each refusal: page, place, words, and its remedy tried as the message says it: the log; or "none"',
     'claim': 'each sentence about what the code or a program does: file:line or log',
     'when': 'the conditions of each rule: dialects, versions, directives, Pro*COBOL, platform, and what holds without them',
+    'told': 'every guide page, compatibility row, case row and message that tells the state before the change (search the statement and "not yet", "once" in docs/using and design/cases), each corrected or still true; or "none: no behaviour changed"',
     'question': 'a question of cases.md that applies, and the row that answers it',
 }
 PROVED = {'reader', 'valid', 'claim'}

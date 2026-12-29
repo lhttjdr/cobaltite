@@ -619,3 +619,4 @@ batch	task	first review	cause of each return
 297	IT case 23	return	two tasks read the sender of a MOVE by their own path (T1133 half byte, T1126 held copy)
 298	T1165	return	a place that holds names of another kind (parameters of DO CALL) under one rule for all names; a refusal taken as certain without a page
 298	T1063	return	an exemption or condition wider than the sentence it rests on; one question (which K) answered in five places in two ways
+298	T1137	return	other pages and rows which tell the state before the task (calls.md, calls.tsv) not looked for; a row claims dialects its test does not have

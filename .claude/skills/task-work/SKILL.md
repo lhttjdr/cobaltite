@@ -59,6 +59,7 @@ Before a design or code is handed over, write `ledger/selfcheck/T####-design.tsv
 | `refusal` | each refusal: place, words, page | the log where the remedy was tried exactly as the message says it |
 | `claim` | each sentence of design, guide and comments about what code or a program does, "as today" too | `file:line` or the log |
 | `when` | the conditions of each rule: dialect, version, directive, Pro*COBOL, platform | what happens without them, and its row |
+| `told` | every other guide page, compatibility row and case row that still tells the state before the change (search the statement, "not yet", "once" in `docs/` and `design/cases`), in en, zh and ja; also the dialects a row claims beside those its test has | the search; corrected or still true |
 | `question` | each question of `cases.md` that applies | the row that answers it |
 | `cause` | from the second return on, one for each: the common cause of the points returned, not the points | the search that shows no other place has it |
 
