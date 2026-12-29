@@ -3,7 +3,7 @@ id: T0922
 title: Micro Focus - OPEN REVERSED, DELETE FILE, START WITH SIZE, split keys, SUPPRESS, LINE ADVANCING FILE, ASSIGN TO DISK
 short: MF 被拒绝的文件写法
 batch: 297
-state: review
+state: ready-to-merge
 priority: high
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t0922-refused-forms
@@ -12,7 +12,7 @@ depends: [T0894, T0919, T0921]
 claims: []
 size: M
 estimate_h: 7
-progress: 95
+progress: 100
 commits: [602b5b3c8]
 actual_min: 267
 updated: 2026-12-29 20:28

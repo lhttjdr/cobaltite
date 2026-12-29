@@ -3,7 +3,7 @@ id: T0913
 title: Pro*COBOL - groups, indicators and FOR in statements; forms accepted or refused wrongly
 short: Pro*COBOL 变量写法
 batch: 297
-state: review
+state: ready-to-merge
 priority: high
 owner: procobol-engineer
 worktree: ../koopa-rs-t0913-host-groups
@@ -13,7 +13,7 @@ claims: [apps/cobaltite-cli/tests/compile.rs, crates/cobaltite-semantics/src/syn
 size: M
 estimate_h: 5
 actual_min: 128
-progress: 97
+progress: 100
 ---
 
 ## Brief
@@ -350,3 +350,5 @@ Counts: 125 + 18 results, 3869 + 214 passed, 6 + 4 failed. Both commands togethe
 - T1138: FILES-1025, FLT-022 and CALLS-257 need a green Windows run; their Linux parts passed.
 - Skipped: `a_read_only_file_system…` (needs COBALTITE_TEST_SUDO=1); no row names it. No JA16SJIS database in the Oracle suite.
 No failure is an environment fault.
+
+- 2026-12-30 02:02 PM: design review of the changed rows (PHV-401, 408, 409 and the 17 rows): PASS by acb5f587ae670a44f (docs/ai/graph-export README 522-526, dataflow.md step 6: storage, not names). `FOR :CTL.N` is a defect of main, corrected on branch procobol-for-qualified for the second push.
