@@ -171,6 +171,19 @@ IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../../../crates/cobaltite-rul
 
 使用 `RETURNING` 时，`CALL` 不改变 `RETURN-CODE`。对于 IBM，在另一程序设置之前，其返回值为 `LOW-VALUES`，因为手册未对此作定义；对于 Micro Focus，它是 `CALL` 的数据项所具有的值（[上文](#by-value-和-returning)）。使用 `OMITTED` 的形参是错误，`CALL` 中的 `SIZE` 和 `UNSIGNED` 不受支持。条件 `IF X IS OMITTED` 按 IBM 的规则被拒绝（[下文](#the-omitted-argument-condition)）。
 
+对 Micro Focus，每个被包含的程序有自己的 `RETURN-CODE`（HRLHLHCLANU020）；对 IBM 和 GnuCOBOL，外层程序和其中的程序共用一个（[受影响的程序](../../using/directive-results.md#被包含的程序的-return-code)）。
+
+一个形参得到两个实参时，按程序的首部（[怎么做](../../using/calls.md#一个参数得到两个实参)）：
+
+- Micro Focus：允许 `USING` 之后把一个名称写多次，或写存储相同的两个数据项（一个重定义另一个，或两者是同一记录区的记录）（HRLHLHDPF602）。`CALL` 给两者同一个存储时，程序运行。两个存储按 [`UCA066` 和 `UCA067`](../../unspecified-behaviour.md#已登记的点) 拒绝，因为没有页面说明哪个有效。
+- IBM：最后传递的值有效，每个名称有自己的实参（Enterprise COBOL 6.4 Language Reference，p. 261）。
+- GnuCOBOL：两者都拒绝，与 cobc 3.2 相同。其他方言：拒绝。
+- Micro Focus：`USING` 之后最多 62 个名称（HRLHLHDPF602、HRLHLHPDF902）。
+
+`CALL PROGRAM` 在每种方言中都被拒绝（[原因](../../using/calls.md#the-word-program-after-call)）。
+
+测试：`apps/cobaltite-cli/tests/call_cases.txt`，calls-900 至 calls-954、calls-1020 至 calls-1023、calls-1040 至 calls-1055 和 calls-1059 至 calls-1061。
+
 <a id="the-omitted-argument-condition"></a>
 ### 省略实参条件
 
@@ -185,7 +198,8 @@ IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../../../crates/cobaltite-rul
   - `UCA001`：被省略的形参整个以 `BY REFERENCE` 传下去。在传递它的 `CALL` 处拒绝。
   - `UCA002`：空地址作为实参（`NULL`，或没有地址的 `BASED` 项），以及地址被 `SET ADDRESS` 改变的形参。在求值 `IS OMITTED` 处拒绝。使用 `measured` 时，条件跟随形参现在的地址，与 cobc 3.2 相同：被省略的形参得到地址后为假，存在的形参被设为 `NULL` 后为真。传下去时，形参带着这个地址传递。
   - 被省略的形参的 `BY CONTENT` 副本使 cobc 3.2 因信号停止；这里 `CALL` 以错误结束，因为副本要用该形参没有的存储。
-- 在程序运行前拒绝：在 CICS 程序中（CICS 给它 DFHEIBLK 和 DFHCOMMAREA），以及在有 `ENTRY` 语句的程序中，因为这里对入口点的 `CALL` 不向头部的形参传递任何内容。
+- 对带 `USING` 的 `ENTRY` 执行 `CALL` 之后，它说明的是该 `CALL` 的实参（HRLHLHPDF902）。`ENTRY` 没有写出的形参是省略的。
+- 在程序运行前拒绝：在 CICS 程序中（CICS 给它 DFHEIBLK 和 DFHCOMMAREA）。
 - 在求值处拒绝：在主程序中，它不是由 `CALL` 激活的；cobc 3.2 不为带 `USING` 的程序生成可执行程序。
 - 其他方言：被省略的形参不会被传下去，作为其 `ADDRESS OF` 的记录也不会；`CALL` 以错误结束。
 - Java 和编译后的程序拒绝这个条件，并给出其页面。
@@ -1283,7 +1297,7 @@ JVM 翻译目前只读取文件处理器配置文件中的 `WRITETHRU` 和 `CONV
 | `DISPLAY` | ✔ 对 Micro Focus，不能是带符号的 `COMP-3`、非分离的 `SIGN LEADING`，也不能是 `COMP-X`；从 4.0 起，使用[大型机方言](option-effects.md#可以运行的大型机方言)时也可以是带符号的 `COMP-3` 和 `SIGN LEADING` |
 | `CALL`、`CANCEL`、嵌套程序、`LOCAL-STORAGE` | ✔ 在给定的源程序之间，其他程序按 `--input` 的描述 |
 | 第一个程序的参数 | ✔ 按 `--input` 的描述，也可以作为 `PARM` |
-| Micro Focus 的 `ENTRY` | ◐ 只有名字，在最外层程序中，并且在程序本身被调用之后；不支持 `USING`，也不支持控制从前一条语句来到它，参见 [mfunit.md](../../execution/mfunit.md#entry) |
+| Micro Focus 的 `ENTRY` | ◐ 在最外层程序中，并且在程序本身被调用之后，也可以带 `USING`；不支持与首部不同的调用约定，也不支持控制从前一条语句来到它，参见 [mfunit.md](../../execution/mfunit.md#entry) |
 | `CALL` 中和 `PROCEDURE DIVISION` 头部中的 `BY VALUE` 和 `RETURNING`、`OMITTED` | ◐ 参见[下文](#by-value-和-returning) |
 | 省略实参条件 `IS OMITTED` | ◐ 按 Micro Focus 和 GnuCOBOL 的规则，参见[上文](#the-omitted-argument-condition) |
 | Micro Focus 的 INSTANCE OF 条件 `IS INSTANCE OF` | ◐ 用 COBOL 编写的类和类库的类，参见 [oo-micro-focus.md](oo-micro-focus.md#the-instance-of-condition) |

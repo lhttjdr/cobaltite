@@ -15,18 +15,60 @@ pub(super) fn entering_value(k: usize) -> i32 {
 
 impl Gen<'_> {
     /// A CALL of entry point `k` of program `id`; `is_literal`: its name is known when it is compiled. The
-    /// arguments are not passed: an ENTRY with USING is refused.
+    /// arguments are those of the USING of the ENTRY.
     #[allow(clippy::too_many_arguments)]
     pub(super) fn call_entry(&mut self, id: usize, k: usize, is_literal: bool, arguments: &[cobaltite_ir::Argument], returning: Option<&Returning>, convention: Convention, then: &str) {
         // [MF] The call convention 1024: an ENTRY with RETURNING is refused.
-        let returning = match self.returning_first(id, false, is_literal, convention, arguments, returning) {
-            Ok(Some(all)) => all.returning(returning),
-            Ok(None) => returning,
+        let with_first = match self.returning_first(id, false, is_literal, convention, arguments, returning) {
+            Ok(all) => all,
             Err(text) => return self.fail(&text),
+        };
+        let (arguments, returning) = match &with_first {
+            Some(all) => (all.arguments.as_slice(), all.returning(returning)),
+            None => (arguments, returning),
         };
         self.line(format!("call void @cbl_entered(ptr %ctx, i32 {id}, i32 {k})"));
         self.entry_called = Some(k);
-        self.call_found_to(id, true, true, CallArguments::Arguments(&[]), returning, then);
+        self.calls_literal = is_literal;
+        self.call_found_to(id, true, true, CallArguments::Arguments(arguments), returning, then);
+    }
+
+    /// [MF] The points UCA066 and UCA067, if two of the `arguments` for one parameter are two storages, as the interpreter's
+    /// `asks_for_storages`. If a level accepts the point, whose warning compiled programs cannot give, a CALL by a literal
+    /// (`is_literal`) with two storages which are known to differ is not compiled. False if the CALL ends the run in any case:
+    /// then the code after this is not reached.
+    pub(super) fn asks_for_storages(&mut self, ask: &cobaltite_ir::Ask, arguments: &[cobaltite_ir::Argument], called: &str, is_literal: bool) -> bool {
+        let text = match &ask.decision {
+            Err(text) => text.clone(),
+            Ok(notice) => {
+                let what = format!(
+                    "a CALL of {called} which gives one parameter two storages: {} is accepted, which compiled programs do not follow yet, as they \
+                     cannot give its warning",
+                    notice.code
+                );
+                if ask.is_known && is_literal {
+                    self.refuse(&what);
+                }
+                format!("not supported in a compiled program yet: {what}")
+            }
+        };
+        if ask.is_known {
+            self.fail(&text);
+            return false;
+        }
+        // Null for a parameter of this program which was omitted.
+        let [first, second] = [ask.first, ask.second].map(|i| match arguments[i].passing {
+            cobaltite_ir::Passing::Omitted => "null".to_string(),
+            _ => self.argument(&arguments[i]).0,
+        });
+        let (same, other) = (self.label(), self.label());
+        let is_same = self.value();
+        self.line(format!("{is_same} = icmp eq ptr {first}, {second}"));
+        self.line(format!("br i1 {is_same}, label %{same}, label %{other}"));
+        self.start(&other);
+        self.fail(&text);
+        self.start(&same);
+        true
     }
 
     /// Before what a CALL of a name which no program has does next: the entry point which the name

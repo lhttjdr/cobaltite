@@ -322,7 +322,7 @@ impl Ctx {
             let mut bytes = vec![0; items[record].size];
             // A parameter after this one is not there yet.
             let mut area = |_: usize, d: usize| match p.data[d].area {
-                DataArea::Parameter(n) if n as usize > i => Err(Wrong::Text(statements::missing_parameter(&p.parameters[n as usize]))),
+                DataArea::Parameter(n) if n as usize > i => Err(Wrong::Text(statements::missing_parameter(p.parameters.get(n as usize).unwrap_or(&p.data[d].name)))),
                 _ => Ok(0),
             };
             if !given::fill_parameter(i, given, record, &items, &p.name, &mut bytes, &mut area, self.meta.source_encoding.as_deref()).map_err(text_of)?.is_empty() {

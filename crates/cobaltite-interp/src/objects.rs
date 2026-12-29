@@ -910,7 +910,8 @@ impl<'a> Machine<'a> {
     /// [MF] Calls a method, which gets the arguments as a program which is called does.
     fn enter_by_name(&mut self, id: usize, object: usize, invoke: &'a Invoke, arguments: &'a [Argument]) -> Result1<BlockId> {
         self.check_method_returning(id, invoke)?;
-        let parameters = self.parameters_for(id, arguments, None)?;
+        self.needs_eib(id)?;
+        let parameters = self.parameters_for(id, arguments, &self.programs[id].by_value, None)?;
         let copies = self.copies_of(arguments)?;
         self.enter_method(id, object, invoke, parameters, copies, true)
     }

@@ -310,7 +310,7 @@ type Change<'c> = &'c mut dyn FnMut(&mut Place);
 fn for_each_place(p: &mut ir::Program, f: Change) {
     f(&mut p.return_code);
     p.sort_return.iter_mut().for_each(&mut *f);
-    p.by_value.iter_mut().flatten().chain(&mut p.returning).for_each(&mut *f);
+    p.by_value.iter_mut().flatten().chain(p.takes.by_value.iter_mut().flatten()).chain(&mut p.returning).for_each(&mut *f);
     for file in &mut p.files {
         operand(&mut file.assigned, f);
         place(&mut file.record, f);

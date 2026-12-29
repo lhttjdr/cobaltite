@@ -784,8 +784,9 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
   - A record which is where a pointer says can be any storage whose address some program takes: an argument with such an
     address is shared with the called program if that has such a record. `SET ADDRESS OF` and `ADDRESS OF` a `GLOBAL`
     record of `LINKAGE` are refused in a contained program.
+  - For Micro Focus each contained program has a `RETURN-CODE` of its own (HRLHLHCLANU020).
   - Refused: an object reference which would have to be shared, and `RETURN-CODE` as an
-    argument, if it is given twice, or a contained program uses it as well: by its name, by a `CALL` without `RETURNING`
+    argument, if it is given twice, or, for IBM and GnuCOBOL, a contained program uses it as well: by its name, by a `CALL` without `RETURNING`
     or `GIVING`, which sets it, or by `STOP RUN` or the end of a further contained program, which read it. A `GLOBAL`
     index-name, `JSON-CODE`, `JSON-STATUS`, `XML-CODE` and `LINAGE-COUNTER` are refused alike. For `INVOKE`, and for a
     `CALL` of a name in an item, the run ends there when it is made ([what to do](../using/java-calls.md#return-code-for-a-contained-program)).

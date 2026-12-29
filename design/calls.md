@@ -34,7 +34,7 @@ Java finds programs while it translates, with the same function (`programs_named
 - A program is not loaded, loaded, or active. `CANCEL` and the end of an INITIAL program make it not loaded; the next call starts from the first values. A recursive program which is active gets an activation with its own LOCAL-STORAGE.
 - The name of a program or an entry point is that of its literal in the same way: PROGRAM-ID `z"SUB"` and ENTRY `z"E1"` are SUB and E1. `name_with_prefix` of `cobaltite-semantics` gives it to `Program::name`, the graph, the index and the prototypes, and that of `crates/cobaltite-ir/src/entries.rs` to the run. Where the analysis does not know the characters (digits beyond ASCII, or with CHARSET"EBCDIC"), its name stays the literal as it is written, and a CALL of it is unknown. A control character in the name, or no character, is refused (HRLHLHPDFX02, HRLHLHPDF902; Enterprise COBOL 6.4 Language Reference, p. 102; for GnuCOBOL measured with cobc 3.2).
 - The name in a literal of a CALL is without the spaces and nulls around it, so `z"SUB"` is SUB and `c"SUB\n"` is not. `name_in` of `crates/cobaltite-semantics/src/calls.rs` tells the graph and `check` the same name as the run takes (`called_name` of `cobaltite-rules`), or that it is not known.
-- RETURN-CODE is an item of each outermost program. It is zero when the program is first entered (HRLHLHCLANU020). A contained program uses that of its container; the page does not tell the two apart (CALLS-012).
+- RETURN-CODE of Micro Focus is an item of each program, also of a contained one. It is zero when the program is first entered (HRLHLHCLANU020), which calls `JSON-CODE` and `JSON-STATUS` implicitly GLOBAL, but not RETURN-CODE. So what a contained program sets reaches its container only by the end of the CALL, and GIVING keeps it away (CALLS-012, CALLS-955 to CALLS-971). For IBM it is implicitly GLOBAL in the outermost program (Enterprise COBOL 6.4 Language Reference, p. 24), and GnuCOBOL shares it too (cobc 3.2, measured): CALLS-972 to CALLS-974.
 - An EXTERNAL record is made by the program which is first loaded with it: `External::first` is the byte of its DEFAULTBYTE for Micro Focus, 0 for the other dialects, and `External::nulls` the places of its object references, which are null (CALLS-648, 649, 653 to 656). For Micro Focus it is as long as the longest record which redefines it, so each program needs one of that length (HRLHLHPDF409; CALLS-659, 660); the others allow none which is longer (CALLS-661 to 663). Where the programs of a run have another DEFAULTBYTE, that of the first one counts (CALLS-658).
 - The system area has the size of an address (4 or 8 bytes). It takes what a program gives back: `GIVING` of `GOBACK` and `EXIT PROGRAM`, or else `RETURN-CODE`; it is described in [giving.md](giving.md).
 - In Java a program is an object with fields. An argument is copied into a field and back, unless both are known to be one storage: then they share a `Cobol.Area`. They are when two names of the storage can be used during the call and one of them changes it. `sharing.rs` follows the storage of each argument through all `CALL` and `INVOKE` of the run until nothing is added: the same item twice, records in SAME RECORD AREA, GLOBAL and EXTERNAL items, data of an object, and WORKING-STORAGE of a program which is called again. READ of an EXTERNAL file fills the record which the programs share, also in a program which does not name it (CALLS-438).
@@ -71,6 +71,68 @@ IBM calls the result unpredictable where a sender and an item share storage, and
 
 A pointer can also be in a table, EXTERNAL, redefined, of ALLOCATE or from `SQLADR` (CALLS-511 to 514, 516). SET ADDRESS OF and ADDRESS OF a GLOBAL record in a contained program are refused (CALLS-483, CALLS-484), and so is passing it to a parameter whose address is used (CALLS-507).
 
+## Parameters named twice, and parameters which redefine
+
+HRLHLHDPF602 lets a name stand twice in `USING` of the header, and lets a parameter have `REDEFINES`. It does not tell which argument counts where a name, or one storage, has two. HRLHLHPDF307 lets only what is in `USING`, and what is below it, be referenced: the form in the header does not allow every use of the item.
+
+| Form | Micro Focus | IBM | GnuCOBOL |
+| --- | --- | --- | --- |
+| A name twice, two different arguments | the point UCA066, by default refused at the CALL; `unguaranteed`: the last argument (CALLS-073, CALLS-900) | the last value passed, p. 261 (CALLS-923) | refused before the run (CALLS-930) |
+| `USING A B`, B redefines A, two different arguments | the point UCA067, by default refused at the CALL; `unguaranteed`: each name has its own (CALLS-072, CALLS-934) | each name has its own, p. 261 (CALLS-952) | refused before the run (CALLS-953) |
+| `USING R1 R2`, two records of one FD, or of files with SAME RECORD AREA | the point UCA067 (CALLS-1040, CALLS-1044); `unguaranteed`: they stay one storage, which has the last argument (CALLS-1046) | not looked at | not looked at |
+| Only B is a parameter | a program which uses A is refused, HRLHLHPDF307 (CALLS-936); one which does not runs (CALLS-937) | the same, p. 264 (CALLS-938) | refused before the run (CALLS-953) |
+
+- **The point is at the CALL, not at the header.** The program is valid, and only a CALL with two storages for the name leaves something open. One argument, the same argument twice, or two which begin at the same byte are no doubt. `check` does not warn at the header yet (CALLS-933).
+- A copy (`BY CONTENT`, `BY VALUE`, a parameter in WORKING-STORAGE) is a storage of its own, so two of them are two storages, also with the same value (CALLS-908, CALLS-909, CALLS-912).
+- The message is given before the called program starts, and after the arguments are compared with the header, so that a missing or wrong argument is told first.
+- **Before the run where it is known.** For a CALL of a literal whose arguments are items of the program itself, literals or copies, `refused_calls` compares them. A subscript, reference modification, an item of the linkage section, a name in an item or a pointer is only known at the CALL, and is asked there (CALLS-907, CALLS-918). So is OMITTED beside a parameter of the caller, or a copy of one: that may be omitted itself (HRLHLHPDF60L), and then both are nowhere (CALLS-1047 to CALLS-1049). So a CALL known to be doubtful stops the program also where control never reaches it.
+- `taken` (`crates/cobaltite-ir/src/taking.rs`) puts the arguments in the order of `Program::parameters`, where each item is once. All three ways take them from there. Java cannot compare addresses while it runs, and refuses what is not known before (`crates/cobaltite-java/src/repeated.rs`). Java refuses the level `unguaranteed` of both points. `compile` refuses it where the source shows the two storages; otherwise the compiled program ends at the CALL.
+- An item which is no parameter has the storage of the item it redefines, if that is a parameter (CALLS-940). A parameter which redefines has its own. So `SET ADDRESS OF` the item beside such a parameter would part the two or move both; for Micro Focus no page tells which, and it is refused (CALLS-946). For IBM an operand of `SET ADDRESS OF` can be used, and what redefines it (Enterprise COBOL 6.4 Language Reference, p. 264): with one such parameter both are one storage, a based record with the number of the parameter, which has the argument until its address is set (`redefining_parameter`, CALLS-1059, CALLS-1060). Several such parameters are refused (CALLS-1061).
+- Outside the LINKAGE SECTION items with the same place stay one storage: the arguments are moved into it, one after the other (CALLS-947, CALLS-1041 to CALLS-1043).
+
+## Parameters of a program for CICS
+
+The CALL gives DFHEIBLK, DFHCOMMAREA and then the names written after USING, whatever the header has. `Program::parameters` has DFHCOMMAREA first, also where the header does not name it or names it later (CALLS-1034 to CALLS-1037).
+
+- A header which names an item that redefines DFHCOMMAREA, and not DFHCOMMAREA, has two parameters with one storage: refused by `no_repeated_names` (CALLS-1062). With DFHCOMMAREA, or without USING, the item is the COMMAREA (CALLS-1063).
+- The EIB is dropped before `taken` puts the arguments in order: it is no parameter, and with it every number would be one too high.
+- The names of the header are numbered in the order of `parameters`, so that the order of the CALL is kept.
+- An ENTRY without USING takes no arguments, also not the EIB; the program uses that of its last CALL (CALLS-1038, CALLS-1039). An ENTRY with USING is refused.
+
+## Entry points with USING
+
+- `Program::parameters` has the names of the header, each once; the number after them is the item of RETURNING, and then come the parameters which only ENTRY statements name, `Program::entry_parameters`. So what counts `parameters` as those of the header stays right. The header and each `Entry` have a list of their own (`Takes`): the number of the parameter, and `BY REFERENCE` or `BY VALUE`.
+- Java refuses a program which has an ENTRY with USING: its parameters are fields of one object, which the header fills. The name of a call convention may stand before or after the literal (CALLS-1006). Not yet: a name of C and digits after the literal, of which the grammar takes the C alone (CALLS-1054).
+- A CALL compares its arguments with the list of the entry point it found, by the same `passed` as for the header. The numbers which that list does not have get no argument.
+- STICKY-LINKAGE (HRCDRHCDIR6S): without it all links go at each CALL; with `"1"` only those of the items in the list of the entry called; with `"2"` none (CALLS-990 to CALLS-996).
+- An omitted argument is asked for by the list of the entry which is active (CALLS-986).
+- Copies to WORKING-STORAGE and the FILE SECTION are made in a block in front of the first statement after the ENTRY, those of the header only when the program is called by its name (CALLS-272).
+- Control which runs into an ENTRY ends the run, with USING as without it (CALLS-1012).
+- IBM and GnuCOBOL: `ENTRY` is not executed, with or without USING (CALLS-1018, CALLS-1019).
+
+`CALL PROGRAM` is the statement CHAIN of ACUCOBOL-GT, RM/COBOL and, with the directive DG, of Micro Focus (HRLHLHDDGI01U914). It is refused in every dialect: where the form does not exist, and where CHAIN is not executed (CALLS-1020, CALLS-1023, CALLS-1050 to CALLS-1052).
+
+## Valid programs which look like refused ones
+
+These have to go on running, or have to run, whatever is refused beside them.
+
+| Looks like | But | Rows |
+| --- | --- | --- |
+| A parameter named twice | the same argument twice; one argument; none, and not used; the name once in the header and once in an ENTRY; a program which is never called; the name twice in the CALL and not in the header | CALLS-901, CALLS-902, CALLS-903, CALLS-904, CALLS-914, CALLS-916, CALLS-917, CALLS-920, CALLS-932, CALLS-931 |
+| A parameter for CICS out of the order of the CALL | the header names DFHCOMMAREA last, first or not at all; an ENTRY without USING | CALLS-1034 to CALLS-1039 |
+| An item which redefines DFHCOMMAREA in a program for CICS | DFHCOMMAREA is after USING, or nothing is | CALLS-1063 |
+| SET ADDRESS OF an item which a parameter redefines | IBM, with one such parameter | CALLS-1059, CALLS-1060 |
+| Two records as parameters | the same argument for both; only one of them is a parameter; two files with an area each | CALLS-1041, CALLS-1042, CALLS-1043, CALLS-1045 |
+| OMITTED beside an argument | the other one is a parameter which is omitted itself | CALLS-1047, CALLS-1049 |
+| ENTRY with the name of a call convention and USING | the convention is that of the header | CALLS-1006 |
+| A parameter which redefines another one | only one of the two is a parameter and the other is not used; the item which is redefined is the parameter; the same argument for both; one in the header and the other in an ENTRY; never called | CALLS-935, CALLS-937, CALLS-940, CALLS-954, CALLS-947, CALLS-948, CALLS-949 |
+| A register of the container used in a contained program | the container reads it after a CALL without GIVING; IBM and GnuCOBOL share it | CALLS-965, CALLS-966, CALLS-972, CALLS-973, CALLS-974 |
+| An argument missing after ENTRY | it is not used; more arguments than names; STICKY-LINKAGE keeps the link | CALLS-988, CALLS-989, CALLS-991, CALLS-993, CALLS-994 |
+| A parameter passed in another way than the header has | the ENTRY has it that way | CALLS-980 |
+| The word PROGRAM after CALL | a mnemonic name before the name of the program; an item with that name after REMOVE | CALLS-1021, CALLS-1022 |
+| ENTRY with RETURNING | format 2 in a prototype | CALLS-1013 |
+| SET TO FALSE without a FALSE phrase | the name without it is set to TRUE | CALLS-1028 |
+
 ## The exit status
 
 | End of the run | Status |
@@ -103,6 +165,7 @@ In Java, `StopRun` carries the status through the programs which are still activ
 | `RETURN-CODE` of a program is zero when it is first entered | HRLHLHCLANU020 |
 | The item after `GIVING` must have the size, type and usage of what is given back; else the run stops | HRLHLHPDF804, HRLHLHPDF907 |
 | Micro Focus has a value `BY VALUE` only for a parameter `BY VALUE`, and the reverse | HRLHLHPDF804 |
+| A parameter named twice, or beside the item it redefines, is refused where a CALL gives it two storages | The form is valid (HRLHLHDPF602); a message of the compiler (0345, `emsynt.htm` of Server Express 4.0 SP2) forbids the name twice, and neither page tells the argument |
 
 - **A CALL by a name in an item is not refused in Java for a program it may never reach.** What a program gives back is moved by its kind when it has come back; one which is no number ends the run there and not before it.
 - **A compiled program looks whether the called one is active after the arguments** (`cbl_called_again`), as the interpreter does, so that a missing argument is told first. How the program is called is noted before them (`cbl_calls`).
@@ -118,14 +181,14 @@ In Java, `StopRun` carries the status through the programs which are still activ
 
 ## Refusals
 
-- In the lowering, so that nothing is executed: AS in a program within another one (HRLHLHPDFX02) or with a name which `MAPNAME` would change, a parameter in LOCAL-STORAGE (HRLHLHPDF306) or below level 01, one outside the linkage section with `STICKY-LINKAGE"2"` or for CICS, forms of `ENTRY` with `USING` and `CHAIN`, which are not yet executed.
+- In the lowering, so that nothing is executed: AS in a program within another one (HRLHLHPDFX02) or with a name which `MAPNAME` would change, a parameter in LOCAL-STORAGE (HRLHLHPDF306) or below level 01, one outside the linkage section with `STICKY-LINKAGE"2"` or for CICS, more than 62 names after USING for Micro Focus (CALLS-1015), `CALL PROGRAM` (CALLS-1020), `ENTRY` with `RETURNING`, and `CHAIN`, which is not yet executed.
 - Before the run, in `refused_calls` of `crates/cobaltite-ir/src/conventions.rs`: a `CALL`, `CANCEL` or `SET … TO ENTRY` with a literal which is the name of several programs only because of AS (HRLHLHPDFX02; `is_shared_by_as`). Two such programs which nothing calls by that name are not refused: HRLHLHCLANU008 forbids two programs with the same program-name, and the literal after AS is not one. Two copies of a program with the same AS are the same case as two without it, so the run decides (CALLS-771 to 773). The translation to Java refuses the same statements.
 - In the run, where the statement is executed, in Java too (`lookup`, `case_of_several`): a name in an item which several programs have, a name which several separate programs (HRLHLHCLANU008), contained programs (HRLHLHPDFX02) or entry points have without AS, no such program, a program called again while it is active, a parameter passed in another way than the header has.
 - `check --for run,compile` warns of each such statement without AS (`shared_names`, ID `run.program.shared-name`), as two files can each bring their own copy of a program and the statement may never be executed.
 - A `CANCEL` of a program which is active ends the run (HRLHLHPDF805; CALLS-032, 033, 384, 388, 389, 400), in Java too: `Running::is_cancelled` tells which programs can be active there, and `Cobol.checkNotRunning` asks in the run. For IBM a program which nothing calls dynamically, as the main program, is left as it is (CALLS-760).
 - Java refuses in the translation what its fields cannot show, such as arguments shorter than their parameters and null addresses. In the table such rows have `no` for Java.
 
-Java alone refuses a CALL which gives an object reference that would have to be shared, as it is no `Cobol.Area` (CALLS-433). For INVOKE, and for a CALL of a name in an item, the run stops there, as the method or program is only known then (CALLS-434, CALLS-455, CALLS-463). It also refuses RETURN-CODE BY REFERENCE where the copy can be told (`tells_register`): a contained program changes one of the two and uses the other, by the name (CALLS-436), by a CALL without RETURNING or GIVING, which sets it (CALLS-440, CALLS-441), by STOP RUN, which reads it (CALLS-443), or by the end of a further contained program or of itself called again, which reads it (CALLS-452, CALLS-453); or it is given twice (CALLS-442, CALLS-447). The other registers and index-names are refused by the same check (CALLS-457 to 459, 473, 474). Each file has a LINAGE-COUNTER of its own (CALLS-468), which Java cannot set by a parameter (CALLS-469). The order of the statements does not count, so that some programs which would be right are refused too (CALLS-456).
+Java alone refuses a CALL which gives an object reference that would have to be shared, as it is no `Cobol.Area` (CALLS-433). For INVOKE, and for a CALL of a name in an item, the run stops there, as the method or program is only known then (CALLS-434, CALLS-455, CALLS-463). It also refuses RETURN-CODE BY REFERENCE where the copy can be told (`tells_register`): where the programs share it, as for IBM and GnuCOBOL, a contained program changes one of the two and uses the other, by the name, by a CALL without RETURNING or GIVING, which sets it, or by STOP RUN or the end of a further contained program, which read it; or it is given twice (CALLS-442, CALLS-447). The other registers and index-names are refused by the same check (CALLS-457 to 459, 473, 474). Each file has a LINAGE-COUNTER of its own (CALLS-468), which Java cannot set by a parameter (CALLS-469). The order of the statements does not count, so that some programs which would be right are refused too. With a register of its own in each program of Micro Focus a contained program can use only the parameter, so of these only CALLS-451 (the declarative is of the container) and a register given twice stay refused; for IBM and GnuCOBOL, which share it, the check stays.
 
 ## Known limits
 

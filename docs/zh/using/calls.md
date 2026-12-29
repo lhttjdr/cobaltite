@@ -20,6 +20,9 @@ Cobaltite 因调用原型（`IS EXTERNAL`）、程序原型（`IS PROTOTYPE`）�
 | `…, which has no call prototype in this source, while PROTOTYPE"REQUIRED" asks for one`（`UCA030`） | 指令 `PROTOTYPE` 带有 `REQUIRED` | [修改指令](#the-directive-prototype)，或加上原型 |
 | `… gives back … with RETURNING, so it has to be called by another program` | 最先给出的程序首部有 `RETURNING` | [把调用它的程序放在最前](#a-program-with-returning-which-was-given-first) |
 | `… with PROTOTYPE"SEVERE" that is an error of severity S` | 指令 `PROTOTYPE` 带有 `SEVERE` | 想接受 `UCA030` 时，[修改指令](#the-directive-prototype) |
+| `… is more than once after USING of …, and the CALL gives them two storages`（`UCA066`），或 `… and …, which have the same storage, are both after USING of …`（`UCA067`） | 一个形参得到两个实参 | [让每个实参有自己的名称](#一个参数得到两个实参)，或接受该点 |
+| `CALL PROGRAM: PROGRAM after CALL is syntax of Data General Interactive COBOL` | `CALL` 之后有 `PROGRAM` 一词 | [去掉该词](#the-word-program-after-call)：`CALL "SUB"` |
+| `… names after USING, of which there can be at most 62` | 名称多于 Language Reference 允许的个数（HRLHLHDPF602） | 把几个数据项作为一个组传递 |
 
 <a id="the-item-after-returning-is-of-another-class"></a>
 ## RETURNING 之后的数据项属于另一个类
@@ -382,3 +385,74 @@ unspecified = { rules = { UCA031 = "unguaranteed" } }
 ```
 
 `measured` 不能接受这些点，因为 Micro Focus 没有允许测量的来源。完整说明见[配置](../unspecified-behaviour.md#配置)。
+
+## 一个参数得到两个实参
+
+**对 Micro Focus，如果一个 `CALL` 把两个不同的存储给同一个形参，该 `CALL` 会使程序停止。** 当首部把一个名称写了两次，或写了存储相同的两个数据项时，就会这样：一个数据项和重定义它的数据项、同一文件的两个记录，或带 `SAME RECORD AREA` 的文件的记录。Language Reference 允许这样写（HRLHLHDPF602），但没有页面说明这时哪个实参有效。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 FIRST-NAME PIC X(5) VALUE "Anna".
+       01 SECOND-NAME PIC X(5) VALUE "Berta".
+       PROCEDURE DIVISION.
+           CALL "GREET" USING FIRST-NAME SECOND-NAME
+           STOP RUN.
+       END PROGRAM MAIN.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. GREET.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 NAME-IN PIC X(5).
+       PROCEDURE DIVISION USING NAME-IN NAME-IN.
+           DISPLAY NAME-IN
+           GOBACK.
+       END PROGRAM GREET.
+```
+
+```
+not supported: NAME-IN is more than once after USING of GREET, and the CALL gives them two storages, FIRST-NAME as argument 1 and SECOND-NAME as argument 2: no page tells which one counts (HRLHLHDPF602) (UCA066 …)
+```
+
+- **只要源程序表明两个存储不同，就在运行之前拒绝，即使控制永远不会到达该 `CALL`：** 两个数据项、副本（`BY CONTENT`、`BY VALUE`、字面量）或 `OMITTED`，且 `CALL` 使用字面量。其他情况下，运行在该 `CALL` 处结束：带下标，程序名在数据项中，或 `OMITTED` 与调用者的形参并列，而该形参自身也可能被省略。
+- **办法：** 让每个实参有自己的名称：`USING NAME-IN NAME-2`，并描述 `NAME-2`。如果需要重定义，只传递一个实参，`USING` 之后只写被重定义的数据项。
+- 早先的 Cobaltite 会运行这些程序，没有消息，`run` 用第一个实参，Java 用最后一个。对同一文件的两个记录，`run` 在两者中都显示最后一个实参。
+- **数据项和重定义它的数据项只得到一个实参时：** 程序运行到第一次使用第二个名称为止，并在那里以 `… is used, but the program was called without it` 停止，与任何没有实参的形参相同。早先的 Cobaltite 在那里显示该实参。请从 `USING` 中去掉重定义的数据项：它使用被重定义的数据项的存储。
+- 用 `unguaranteed` 接受时：对 `UCA066`，最后一个实参有效，与 IBM 相同。对 `UCA067`，每个名称有自己的实参；同一记录区的记录仍是一个存储，其中是最后一个实参。`run` 这样执行并给出警告。`java` 拒绝该级别。源程序表明两个存储不同时，`compile` 拒绝该级别；否则编译后的程序在该 `CALL` 处结束。
+- 不受影响：两处是同一个数据项，如 `CALL "GREET" USING FIRST-NAME FIRST-NAME`；只有一个实参的 `CALL`；首部如此但没有被调用的程序。
+- **对被形参重定义的数据项使用 `SET ADDRESS OF` 时，在运行之前拒绝，** 前提是该数据项自身不在 `USING` 之后。没有页面说明形参是否随之移动（HRLHLHPDF307、HRLHLHPDFC03）。早先的 Cobaltite 让两者都移动。请改为把被重定义的数据项写在 `USING` 之后，或描述不带 `REDEFINES` 的形参。
+- 首部有存储相同的两个数据项时，即使两者得到同一个实参，`java` 也会拒绝；程序把一个名称写了两次，而 `CALL` 的程序名在数据项中时也会拒绝。
+
+其他方言：
+
+| 方言 | 名称写了两次 | 数据项和重定义它的数据项 |
+| --- | --- | --- |
+| IBM | 最后一个实参有效（Enterprise COBOL 6.4 Language Reference，p. 261） | 每个名称有自己的实参 |
+| GnuCOBOL | 拒绝，与 cobc 3.2 相同 | 形参带 `REDEFINES` 时拒绝，与 cobc 3.2 相同 |
+| 其他 | 拒绝 | 拒绝 |
+
+**IBM 的结果是新的。** 早先的 Cobaltite 对写了两次的名称使用第一个实参：上面的程序原来显示 `Anna`，现在用 `--dialect IBM` 时显示 `Berta`。如果需要第一个实参，请在首部的 `USING` 之后使用不同的名称。对 GnuCOBOL 和其他方言，现在被拒绝的程序原来可以运行：在那里每个形参也需要自己的名称，并且不带 `REDEFINES`。
+
+**对 IBM，对被一个形参重定义的数据项使用 `SET ADDRESS OF` 时，程序运行，两个数据项一起移动**（Enterprise COBOL 6.4 Language Reference，p. 264）。有两个或更多形参重定义该数据项时拒绝，因为没有页面说明其中哪些随之移动。早先的 Cobaltite 让它们全部移动。
+
+**在 CICS 程序中，如果 `USING` 之后有重定义 `DFHCOMMAREA` 的数据项，而没有 `DFHCOMMAREA` 自身，则在运行之前拒绝，** IBM 和 Micro Focus 都是如此。翻译器把 `DFHCOMMAREA` 放在首部的名称之前（CICS TS 5.3 Application Programming Guide，p. 89），所以两者是存储相同的两个形参。早先的 Cobaltite 会运行这样的程序。
+
+- 受影响：`01 A REDEFINES DFHCOMMAREA` 与 `PROCEDURE DIVISION USING A`。
+- 消息：`not supported: a name more than once after USING, or beside the item which it redefines, in a program for CICS`。
+- 办法：写 `PROCEDURE DIVISION USING DFHCOMMAREA`，或省略 `USING`。这时 `A` 就是 COMMAREA。`CALL` 仍然给出 `DFHEIBLK` 和 COMMAREA。
+
+<a id="the-word-program-after-call"></a>
+## CALL 之后的 PROGRAM 一词
+
+**`CALL PROGRAM "SUB"` 在每种方言中都在运行之前被拒绝。** 早先的 Cobaltite 对 Micro Focus、IBM 和 GnuCOBOL 把它当作 `CALL "SUB"` 运行。如果被调用的程序应当返回调用者，请去掉该词。
+
+| 方言 | 原因 | 消息 |
+| --- | --- | --- |
+| Micro Focus | 该写法属于 Data General Interactive COBOL，需要指令 `DG`（HRLHLHDDGI01U914、HRCDRHCDIR2O）。有 `DG` 时它就是 `CHAIN`，而 `CHAIN` 不执行 | `PROGRAM after CALL is syntax of Data General Interactive COBOL` |
+| IBM | `CALL` 的格式中没有该词（Enterprise COBOL 6.4 Language Reference，p. 318） | `the CALL statement does not have PROGRAM` |
+| GnuCOBOL | cobc 3.2 拒绝它 | `cobc 3.2 does not take PROGRAM after CALL` |
+
+不受影响：程序名之前的调用约定助记名，如 `CALL C0 "SUB"`；以及使用 `REMOVE"PROGRAM"` 时名为 `PROGRAM` 的数据项。

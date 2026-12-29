@@ -20,6 +20,9 @@
 | `…, which has no call prototype in this source, while PROTOTYPE"REQUIRED" asks for one`（`UCA030`） | 指令 `PROTOTYPE` に `REQUIRED` がある | [指令を変える](#the-directive-prototype)か、プロトタイプを加える |
 | `… gives back … with RETURNING, so it has to be called by another program` | 最初に渡したプログラムの見出しに `RETURNING` がある | [呼び出す側を最初に渡す](#a-program-with-returning-which-was-given-first) |
 | `… with PROTOTYPE"SEVERE" that is an error of severity S` | 指令 `PROTOTYPE` に `SEVERE` がある | `UCA030` を受け入れたいなら[指令を変える](#the-directive-prototype) |
+| `… is more than once after USING of …, and the CALL gives them two storages`（`UCA066`）、または `… and …, which have the same storage, are both after USING of …`（`UCA067`） | 一つのパラメーターに二つの引数が渡る | [引数ごとに名前を付ける](#1-つのパラメーターに-2-つの引数)か、その点を受け入れる |
+| `CALL PROGRAM: PROGRAM after CALL is syntax of Data General Interactive COBOL` | `CALL` の後に語 `PROGRAM` がある | [その語を取り除く](#the-word-program-after-call)：`CALL "SUB"` |
+| `… names after USING, of which there can be at most 62` | Language Reference が許す数より名前が多い（HRLHLHDPF602） | 複数の項目を一つの集団にして渡す |
 
 <a id="the-item-after-returning-is-of-another-class"></a>
 ## RETURNING の後の項目が別のクラスのとき
@@ -382,3 +385,74 @@ unspecified = { rules = { UCA031 = "unguaranteed" } }
 ```
 
 `measured` ではこれらの点を受け入れられません。Micro Focus には測定してよい情報源がないからです。詳しくは[設定](../unspecified-behaviour.md#設定)を見てください。
+
+## 1 つのパラメーターに 2 つの引数
+
+**Micro Focus では、二つの異なる記憶域を一つのパラメーターに渡す `CALL` はプログラムを止めます。** 見出しに同じ名前が 2 回あるとき、または記憶域が同じ二つの項目があるときに起こります。項目とそれを再定義する項目、一つのファイルの二つのレコード、`SAME RECORD AREA` のあるファイルのレコードです。Language Reference はこれを許しています（HRLHLHDPF602）が、そのときどの引数が有効かを述べるページはありません。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 FIRST-NAME PIC X(5) VALUE "Anna".
+       01 SECOND-NAME PIC X(5) VALUE "Berta".
+       PROCEDURE DIVISION.
+           CALL "GREET" USING FIRST-NAME SECOND-NAME
+           STOP RUN.
+       END PROGRAM MAIN.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. GREET.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 NAME-IN PIC X(5).
+       PROCEDURE DIVISION USING NAME-IN NAME-IN.
+           DISPLAY NAME-IN
+           GOBACK.
+       END PROGRAM GREET.
+```
+
+```
+not supported: NAME-IN is more than once after USING of GREET, and the CALL gives them two storages, FIRST-NAME as argument 1 and SECOND-NAME as argument 2: no page tells which one counts (HRLHLHDPF602) (UCA066 …)
+```
+
+- **二つの記憶域が違うことがソースから分かるときは、制御がその `CALL` に決して来なくても、実行の前に拒否します。** 二つの項目、写し（`BY CONTENT`、`BY VALUE`、定数）、`OMITTED` で、`CALL` が定数を使うときです。それ以外は、その `CALL` で実行が終わります。添え字がある場合、プログラム名が項目にある場合、それ自身が省略されているかもしれない呼び出し側のパラメーターと `OMITTED` が並ぶ場合です。
+- **直し方：** 引数ごとに名前を付けます。`USING NAME-IN NAME-2` と書き、`NAME-2` を記述します。再定義が必要なら、引数を一つだけ渡し、`USING` の後には再定義される項目だけを書きます。
+- 以前の Cobaltite はこれらのプログラムをメッセージなしで実行し、`run` は最初の引数、Java は最後の引数を使いました。一つのファイルの二つのレコードでは、`run` は両方に最後の引数を表示しました。
+- **項目とそれを再定義する項目に引数が一つだけのとき：** プログラムは二つ目の名前を最初に使うところまで動き、引数のないほかのパラメーターと同じく、そこで `… is used, but the program was called without it` と示して止まります。以前の Cobaltite はそこでその引数を表示しました。再定義する項目を `USING` から取り除いてください。その項目は、再定義される項目の記憶域を使います。
+- `unguaranteed` で受け入れると、`UCA066` では IBM と同じく最後の引数が有効です。`UCA067` では名前ごとに自分の引数を持ちますが、同じレコード領域のレコードは一つの記憶域のままで、最後の引数が入ります。`run` は警告付きでそう動きます。`java` はこのレベルを拒否します。`compile` は、二つの記憶域が違うことがソースから分かるときに拒否し、それ以外ではコンパイルしたプログラムがその `CALL` で終わります。
+- 影響がないもの：`CALL "GREET" USING FIRST-NAME FIRST-NAME` のように両方が同じ項目の場合、引数が一つの `CALL`、このような見出しがあってもどこからも呼ばれないプログラム。
+- **パラメーターが再定義する項目への `SET ADDRESS OF` は、実行の前に拒否します。** その項目自身が `USING` の後にないときです。パラメーターも一緒に移るかを述べるページはありません（HRLHLHPDF307、HRLHLHPDFC03）。以前の Cobaltite は両方を移しました。代わりに再定義される項目を `USING` の後に書くか、パラメーターを `REDEFINES` なしで記述してください。
+- 見出しに記憶域が同じ二つの項目があると、両方が同じ引数を受け取る場合でも `java` は拒否します。プログラムに同じ名前が 2 回あり、`CALL` のプログラム名が項目にある場合も拒否します。
+
+ほかの方言：
+
+| 方言 | 同じ名前が 2 回 | 項目とそれを再定義する項目 |
+| --- | --- | --- |
+| IBM | 最後の引数が有効（Enterprise COBOL 6.4 Language Reference、p. 261） | 名前ごとに自分の引数を持つ |
+| GnuCOBOL | cobc 3.2 と同じく拒否 | `REDEFINES` のあるパラメーターは cobc 3.2 と同じく拒否 |
+| その他 | 拒否 | 拒否 |
+
+**IBM の結果は新しいものです。** 以前の Cobaltite は、2 回書かれた名前に最初の引数を使いました。上のプログラムは以前は `Anna` を表示し、現在は `--dialect IBM` で `Berta` を表示します。最初の引数が必要なら、見出しの `USING` の後に違う名前を書いてください。GnuCOBOL とその他の方言で拒否されるプログラムは、以前は動いていました。そこでも、パラメーターごとに `REDEFINES` のない自分の名前が必要です。
+
+**IBM では、一つのパラメーターが再定義する項目への `SET ADDRESS OF` は動き、両方の項目が移ります**（Enterprise COBOL 6.4 Language Reference、p. 264）。二つ以上のパラメーターがその項目を再定義するときは、どれが一緒に移るかを述べるページがないため拒否します。以前の Cobaltite はすべてを移しました。
+
+**CICS のプログラムで、`DFHCOMMAREA` を再定義する項目が `USING` の後にあり、`DFHCOMMAREA` 自身がないときは、実行の前に拒否します。** IBM と Micro Focus の両方です。変換プログラムは見出しの名前の前に `DFHCOMMAREA` を置く（CICS TS 5.3 Application Programming Guide、p. 89）ので、二つは記憶域が同じパラメーターになります。以前の Cobaltite はこのようなプログラムを実行しました。
+
+- 影響があるもの：`01 A REDEFINES DFHCOMMAREA` と `PROCEDURE DIVISION USING A`。
+- メッセージ：`not supported: a name more than once after USING, or beside the item which it redefines, in a program for CICS`。
+- 直し方：`PROCEDURE DIVISION USING DFHCOMMAREA` と書くか、`USING` を省きます。このとき `A` は COMMAREA です。`CALL` が渡すのは、これまでどおり `DFHEIBLK` と COMMAREA です。
+
+<a id="the-word-program-after-call"></a>
+## CALL の後の語 PROGRAM
+
+**`CALL PROGRAM "SUB"` は、どの方言でも実行の前に拒否します。** 以前の Cobaltite は、Micro Focus、IBM、GnuCOBOL でこれを `CALL "SUB"` として実行しました。呼んだプログラムから戻る必要があるなら、その語を取り除いてください。
+
+| 方言 | 理由 | メッセージ |
+| --- | --- | --- |
+| Micro Focus | この書き方は Data General Interactive COBOL のもので、指令 `DG` が必要です（HRLHLHDDGI01U914、HRCDRHCDIR2O）。`DG` があれば `CHAIN` で、`CHAIN` は実行しません | `PROGRAM after CALL is syntax of Data General Interactive COBOL` |
+| IBM | `CALL` の形式にこの語はありません（Enterprise COBOL 6.4 Language Reference、p. 318） | `the CALL statement does not have PROGRAM` |
+| GnuCOBOL | cobc 3.2 が拒否します | `cobc 3.2 does not take PROGRAM after CALL` |
+
+影響がないもの：`CALL C0 "SUB"` のように、プログラム名の前にある呼び出し規則の呼び名。`REMOVE"PROGRAM"` を使うときの、`PROGRAM` という名前の項目。

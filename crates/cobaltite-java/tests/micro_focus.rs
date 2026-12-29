@@ -3902,45 +3902,36 @@ fn dialect_ans85_with_coms85_hrcdrhcdirb0() {
     }
 }
 
-/// RETURN-CODE is one storage for a program and those in it, so a contained program which uses it sees its argument change
-/// (HRLHLHPDF804): refused, as Java copies the argument. One which does not name it runs. calls-436.
+/// Each contained program has a RETURN-CODE of its own (HRLHLHCLANU020), so that of the program around it, given to it as an argument
+/// (HRLHLHPDF804), is changed there only by the parameter: the same in Java as in the interpreter. calls-436, calls-440 to
+/// calls-456. Refused stays an argument which is given twice, as Java copies it.
 #[test]
-fn return_code_given_to_a_contained_program_hrlhlhpdf804() {
+fn return_code_given_to_a_contained_program_hrlhlhpdf804_hrlhlhclanu020() {
     let nested = |body: &str| format!("$SET NOP64\nIDENTIFICATION DIVISION.\nPROGRAM-ID. RCN.\nPROCEDURE DIVISION.\nMOVE 3 TO RETURN-CODE CALL 'RCS' USING RETURN-CODE DISPLAY RETURN-CODE STOP RUN.\n\
         IDENTIFICATION DIVISION.\nPROGRAM-ID. RCS.\nDATA DIVISION.\nLINKAGE SECTION.\n01 A PIC S9(9) COMP.\nPROCEDURE DIVISION USING A.\n{body} GOBACK.\nEND PROGRAM RCS.\nEND PROGRAM RCN.\n");
-    let refused = |sources: &[String], words: &str| {
-        let errors = translated_together(sources, Dialect::MicroFocus).map(|_| ()).unwrap_err();
-        assert!(errors.iter().any(|e| e.contains(&format!("not supported in Java: CALL: RCS gets RETURN-CODE BY REFERENCE{words}, and Java copies it"))), "{errors:?}");
-    };
-    let told = ", which is used or set there other than by the parameter";
-    refused(&[nested("MOVE 5 TO A DISPLAY RETURN-CODE")], told);
-    // Without its name: a CALL sets it, and STOP RUN reads it. calls-440, calls-441 and calls-443.
+    let same = |name: &str, sources: &[String]| check_groups_by(name, &[sources.to_vec()], &[], Dialect::MicroFocus);
+    let own = nested("MOVE 5 TO A DISPLAY RETURN-CODE");
+    assert!(common::interpreted_by(&[own.clone()], Dialect::MicroFocus).starts_with("+000000000\n"));
+    same("mf-return-code-own", &[own]);
     let other = "IDENTIFICATION DIVISION.\nPROGRAM-ID. RCT.\nPROCEDURE DIVISION.\nGOBACK GIVING 7.\nEND PROGRAM RCT.\n".to_string();
-    refused(&[nested("CALL 'RCT' DISPLAY A"), other.clone()], told);
-    refused(&[nested("MOVE 5 TO A CALL 'RCT'"), other], told);
-    refused(&[nested("MOVE 5 TO A STOP RUN")], told);
+    same("mf-return-code-other", &[nested("CALL 'RCT' DISPLAY A"), other.clone()]);
+    same("mf-return-code-other-set", &[nested("MOVE 5 TO A CALL 'RCT'"), other]);
+    same("mf-return-code-stop", &[nested("MOVE 5 TO A STOP RUN")]);
+    same("mf-return-code-contained", &[nested("DISPLAY 'in' MOVE 0 TO A")]);
+    same("mf-return-code-read", &[nested("IF RETURN-CODE = 3 DISPLAY 'three' ELSE DISPLAY 'zero' END-IF")]);
+    // A further contained program, and the same one called again.
+    let further = nested("MOVE 5 TO A CALL 'RCU' GIVING N").replace("END PROGRAM RCS.\n", "IDENTIFICATION DIVISION.\nPROGRAM-ID. RCU.\nPROCEDURE DIVISION.\nGOBACK.\nEND PROGRAM RCU.\nEND PROGRAM RCS.\n");
+    same("mf-return-code-further", &[further.replace("LINKAGE SECTION.", "WORKING-STORAGE SECTION.\n01 N PIC S9(9) COMP-5.\nLINKAGE SECTION.")]);
     // Twice, also for a program which is not contained. calls-442.
     let twice = |body: &str| format!("$SET NOP64\nIDENTIFICATION DIVISION.\nPROGRAM-ID. RCN.\nPROCEDURE DIVISION.\nMOVE 3 TO RETURN-CODE CALL 'RCS' USING RETURN-CODE RETURN-CODE STOP RUN.\nEND PROGRAM RCN.\n\
         IDENTIFICATION DIVISION.\nPROGRAM-ID. RCS.\nDATA DIVISION.\nLINKAGE SECTION.\n01 A PIC S9(9) COMP.\n01 B PIC S9(9) COMP.\nPROCEDURE DIVISION USING A B.\n{body} GOBACK.\nEND PROGRAM RCS.\n");
-    refused(&[twice("MOVE 5 TO A DISPLAY B")], " twice");
-    check_groups_by("mf-return-code-twice-read", &[vec![twice("DISPLAY A B")]], &[], Dialect::MicroFocus);
-    check_groups_by("mf-return-code-contained", &[vec![nested("DISPLAY 'in' MOVE 0 TO A")]], &[], Dialect::MicroFocus);
-    check_groups_by("mf-return-code-read", &[vec![nested("IF RETURN-CODE = 3 DISPLAY 'three' END-IF")]], &[], Dialect::MicroFocus);
-    // The end of a further contained program reads it too, also that of the same program, called again. calls-452, calls-453.
-    let further = nested("MOVE 5 TO A CALL 'RCU' GIVING N").replace("END PROGRAM RCS.\n", "IDENTIFICATION DIVISION.\nPROGRAM-ID. RCU.\nPROCEDURE DIVISION.\nGOBACK.\nEND PROGRAM RCU.\nEND PROGRAM RCS.\n");
-    refused(&[further.replace("LINKAGE SECTION.", "WORKING-STORAGE SECTION.\n01 N PIC S9(9) COMP-5.\nLINKAGE SECTION.")], told);
-    let again = nested("IF N = 0 MOVE 5 TO A CALL 'RCS' USING A GIVING N END-IF").replace("PROGRAM-ID. RCS.", "PROGRAM-ID. RCS IS COMMON RECURSIVE.");
-    refused(&[again.replace("LINKAGE SECTION.", "WORKING-STORAGE SECTION.\n01 N PIC S9(9) COMP-5 VALUE 0.\nLOCAL-STORAGE SECTION.\n01 L PIC 9.\nLINKAGE SECTION.")], told);
-    // By a name in an item the program is only one which can be called: the run ends when it is, and a note tells it. calls-454
-    // is one which finds another program; this is calls-455.
+    let errors = translated_together(&[twice("MOVE 5 TO A DISPLAY B")], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("not supported in Java: CALL: RCS gets RETURN-CODE BY REFERENCE twice, and Java copies it")), "{errors:?}");
+    same("mf-return-code-twice-read", &[twice("DISPLAY A B")]);
+    // By a name in an item. calls-455.
     let by_item = nested("ADD 1 TO A DISPLAY RETURN-CODE").replace("RCN.\nPROCEDURE", "RCN.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 P PIC X(8) VALUE 'RCS'.\nPROCEDURE");
     let by_item = by_item.replace("CALL 'RCS' USING RETURN-CODE DISPLAY RETURN-CODE", "CALL P USING RETURN-CODE");
-    assert_eq!(common::interpreted_by(&[by_item.clone()], Dialect::MicroFocus), "+000000004\nENDED WITH 4");
-    let classes = translated_together(&[by_item.clone()], Dialect::MicroFocus).unwrap();
-    let notes: Vec<String> = classes.iter().flat_map(|c| &c.notes).map(|n| n.text.clone()).collect();
-    assert!(notes.iter().any(|n| n == &format!("the run ends here if it is this program: RCS gets RETURN-CODE BY REFERENCE{told}, and Java copies it")), "{notes:?}");
-    let failures = common::java_failures("mf-return-code-by-item", &[vec![by_item]], Dialect::MicroFocus);
-    assert!(failures.contains(&format!("not supported in Java: CALL: RCS gets RETURN-CODE BY REFERENCE{told}, and Java copies it")), "{failures}");
+    same("mf-return-code-by-item", &[by_item]);
 }
 
 /// The dialects of the IBM mainframe (HRCDRHCDIRB3, B5, B9, BC) and the signs of DISPSIGN"COMPAT" (GUID-D16C5A95): the same in

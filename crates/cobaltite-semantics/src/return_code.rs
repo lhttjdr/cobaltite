@@ -5,8 +5,8 @@
 //!   Language Reference of IBM, "RETURN-CODE special register"; the Language Reference of RM/COBOL 12, p. 21; that of
 //!   NetCOBOL V11.1, 2.3.12; 3021-3-602-50 of Hitachi, 17.1; cobc 3.2, measured.
 //! - With RETURNING or GIVING it does not, but for RM/COBOL, where GIVING has one more argument (p. 283).
-//! - The programs in a program have the register of that one: the same pages, and measured with cobc 3.2. No page of Micro Focus tells
-//!   it: [`ReturnCode::is_shared_untold`].
+//! - The programs in a program have the register of that one: IBM (Enterprise COBOL 6.4 Language Reference, p. 24), and measured with
+//!   cobc 3.2. For Micro Focus each program has its own, which is zero when "that program is first entered" (HRLHLHCLANU020).
 //! - After EXEC SQL "the content of the RETURN-CODE special register might not be valid" (Enterprise COBOL 6.4 Programming Guide, p. 509).
 //! - GOBACK, EXIT PROGRAM and STOP RUN without a value of their own read it.
 //!
@@ -30,16 +30,13 @@ use crate::*;
 /// What a graph has of the register.
 #[derive(Clone, Debug, Default)]
 pub struct ReturnCode {
-    /// The item which stands for it, the last one of the outermost program.
+    /// The item which stands for it, the last one of the program which has the register: the outermost one, or [MF] each.
     pub item: Option<ItemId>,
     /// The statements of the program of which it is not known whether, or to what, they set it, also where nothing names it.
     pub untold: Vec<Rc<Tree>>,
     /// Each CALL which can set the register of its program, named there or not.
     pub calls: Vec<Rc<Tree>>,
-    /// [MF] The register is that of the programs in this one too, which no page tells (head of MF-run.toml): it is taken so, as
-    /// there would be an edge missing otherwise.
-    pub is_shared_untold: bool,
-    /// For a program which is in no other one: it can give its caller, or the run, a value of the register which a CALL or a statement
+    /// For a program which has the register: it can give its caller, or the run, a value of the register which a CALL or a statement
     /// put there, and no statement of the graph reads that.
     pub handed_on: bool,
 }
@@ -65,16 +62,20 @@ const SERVICES: [&str; 28] = [
     "MQDLTMP", "MQGET", "MQINQ", "MQINQMP", "MQMHBUF", "MQOPEN", "MQPUT", "MQPUT1", "MQSET", "MQSETMP", "MQSTAT", "MQSUB", "MQSUBRQ", "CEETDLI",
 ];
 
-/// Gives each program which is in no other one an item for RETURN-CODE, with its uses, if it or a program in it names the register,
+/// Gives each program which has a RETURN-CODE an item for it, with its uses, if it or a program which shares it names the register,
 /// and each program what its CALLs do with it. Only for a graph.
 pub fn add_return_code(model: &mut Model) {
-    let outermost = |mut id: ProgramId| {
-        while let Some(up) = model.programs[id].parent {
-            id = up;
-        }
-        id
+    // The program whose register a program has: the outermost one, or itself.
+    let has_own = |id: ProgramId| {
+        let mut outwards = std::iter::successors(Some(id), |&i| model.programs[i].parent).map(|i| &model.programs[i]);
+        let is_micro_focus = model.programs[id].settings.rules.run.surroundings == Some(Surroundings::MicroFocus);
+        is_micro_focus && outwards.all(is_program)
     };
-    let named: HashSet<ProgramId> = (0..model.programs.len()).filter(|&id| names(&model.programs[id]).next().is_some()).map(outermost).collect();
+    let owners: Vec<ProgramId> = (0..model.programs.len())
+        .map(|id| std::iter::successors(Some(id), |&i| model.programs[i].parent.filter(|_| !has_own(i))).last().expect("it has itself"))
+        .collect();
+    let owner_of = |id: ProgramId| owners[id];
+    let named: HashSet<ProgramId> = (0..model.programs.len()).filter(|&id| names(&model.programs[id]).next().is_some()).map(owner_of).collect();
     let of_sql: Vec<Vec<Rc<Tree>>> = model.programs.iter().map(sql_of).collect();
     if named.is_empty() && model.programs.iter().all(|p| p.calls.is_empty()) && of_sql.iter().all(|s| s.is_empty()) {
         return;
@@ -82,15 +83,14 @@ pub fn add_return_code(model: &mut Model) {
     let calls = calls::within(model);
     let mut found: HashMap<ProgramId, Vec<Use>> = HashMap::new();
     let mut of_calls: Vec<Vec<(Rc<Tree>, Sets)>> = vec![Vec::new(); model.programs.len()];
-    // By the outermost program: whether something from outside, or a statement, gives the register a value, and whether a statement
+    // By the program which has the register: whether something from outside, or a statement, gives the register a value, and whether a statement
     // which ends the program or the run takes it.
     let mut gets: HashSet<ProgramId> = HashSet::new();
     let mut ends: HashSet<ProgramId> = HashSet::new();
-    let mut shared_untold: HashSet<ProgramId> = HashSet::new();
     for id in 0..model.programs.len() {
-        let owner = outermost(id);
+        let owner = owner_of(id);
         let item = model.programs[owner].items.len();
-        let shares = |c: &Local| c.to.iter().any(|&(p, _)| outermost(p) == owner);
+        let shares = |c: &Local| c.to.iter().any(|&(p, _)| owner_of(p) == owner);
         let p = &model.programs[id];
         of_calls[id] = calls_of(model, id, &calls[id], &shares);
         let is_from_outside = |statement: &Rc<Tree>| !calls[id].iter().any(|c| is_at(p, c, statement) && shares(c));
@@ -103,10 +103,6 @@ pub fn add_return_code(model: &mut Model) {
         if p.flow.steps.iter().any(|s| matches!(&s.kind, StepKind::Statement(n) if n.children().iter().any(|c| c.is_node() && is_end(c)))) {
             ends.insert(owner);
         }
-        let is_micro_focus = p.settings.rules.run.surroundings == Some(Surroundings::MicroFocus);
-        if is_micro_focus && id != owner && (names(p).next().is_some() || !of_calls[id].is_empty()) {
-            shared_untold.insert(owner);
-        }
         if named.contains(&owner) {
             let uses = uses_of(model, id, item, &of_calls[id], &of_sql[id]);
             if uses.iter().any(|u| matches!(u.access, Access::Write | Access::Update | Access::ReadWrite)) {
@@ -118,7 +114,7 @@ pub fn add_return_code(model: &mut Model) {
     let handed_on: Vec<bool> = (0..model.programs.len())
         .map(|id| {
             let p = &model.programs[id];
-            p.parent.is_none() && gets.contains(&id) && (!named.contains(&id) && ends.contains(&id) || !gives_item(p) && falls_off_its_end(p))
+            owners[id] == id && gets.contains(&id) && (!named.contains(&id) && ends.contains(&id) || !gives_item(p) && falls_off_its_end(p))
         })
         .collect();
     for (((p, calls), sql), handed_on) in model.programs.iter_mut().zip(of_calls).zip(of_sql).zip(handed_on) {
@@ -134,10 +130,17 @@ pub fn add_return_code(model: &mut Model) {
     for (owner, uses) in found {
         let p = &mut model.programs[owner];
         p.return_code.item = Some(p.items.len());
-        p.return_code.is_shared_untold = shared_untold.contains(&owner);
-        p.items.push(register(&p.node, "RETURN-CODE"));
+        // The programs in it do not see that of Micro Focus.
+        let global = p.settings.rules.run.surroundings != Some(Surroundings::MicroFocus);
+        p.items.push(DataItem { global, ..register(&p.node, "RETURN-CODE") });
         p.uses.extend(uses);
     }
+}
+
+/// Whether it is a program, and no class, nor something in one.
+fn is_program(p: &Program) -> bool {
+    let is_of_class = matches!(p.node.name(), Some("methodDefinition" | "factoryDefinition" | "classObjectDefinition" | "instanceDefinition" | crate::class_body::INITIALIZATION));
+    !is_of_class && !p.is_object && !p.node.has_child("classDefinition")
 }
 
 /// The places where a program names the register, and no item of its own with that name. PROGRAM-STATUS of NetCOBOL is the same

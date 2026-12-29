@@ -20,6 +20,9 @@ Related: [what is checked, with the evidence](../dialects/compatibility/executio
 | `…, which has no call prototype in this source, while PROTOTYPE"REQUIRED" asks for one` (`UCA030`) | The directive `PROTOTYPE` has `REQUIRED` | [Change the directive](#the-directive-prototype), or add the prototype |
 | `… gives back … with RETURNING, so it has to be called by another program` | The program which was given first has `RETURNING` in its header | [Give the calling program first](#a-program-with-returning-which-was-given-first) |
 | `… with PROTOTYPE"SEVERE" that is an error of severity S` | The directive `PROTOTYPE` has `SEVERE` | [Change the directive](#the-directive-prototype) if you want to accept `UCA030` |
+| `… is more than once after USING of …, and the CALL gives them two storages` (`UCA066`), or `… and …, which have the same storage, are both after USING of …` (`UCA067`) | One parameter gets two arguments | [Give each argument a name of its own](#a-parameter-with-two-arguments), or accept the point |
+| `CALL PROGRAM: PROGRAM after CALL is syntax of Data General Interactive COBOL` | The word `PROGRAM` after `CALL` | [Take the word away](#the-word-program-after-call): `CALL "SUB"` |
+| `… names after USING, of which there can be at most 62` | More names than the Language Reference allows (HRLHLHDPF602) | Pass several items as one group |
 
 ## The item after RETURNING is of another class
 
@@ -371,3 +374,74 @@ unspecified = { rules = { UCA031 = "unguaranteed" } }
 ```
 
 `measured` accepts none of these points, as there is no source for Micro Focus which may be measured. All of it: [Configuration](../unspecified-behaviour.md#configuration).
+
+## A parameter with two arguments
+
+**For Micro Focus a `CALL` stops the program if it gives two different storages to one parameter.** That happens where the header has a name twice, or two items with the same storage: an item and one which redefines it, two records of one file, or records of files with `SAME RECORD AREA`. The Language Reference allows it (HRLHLHDPF602), and no page tells which argument then counts.
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 FIRST-NAME PIC X(5) VALUE "Anna".
+       01 SECOND-NAME PIC X(5) VALUE "Berta".
+       PROCEDURE DIVISION.
+           CALL "GREET" USING FIRST-NAME SECOND-NAME
+           STOP RUN.
+       END PROGRAM MAIN.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. GREET.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 NAME-IN PIC X(5).
+       PROCEDURE DIVISION USING NAME-IN NAME-IN.
+           DISPLAY NAME-IN
+           GOBACK.
+       END PROGRAM GREET.
+```
+
+```
+not supported: NAME-IN is more than once after USING of GREET, and the CALL gives them two storages, FIRST-NAME as argument 1 and SECOND-NAME as argument 2: no page tells which one counts (HRLHLHDPF602) (UCA066 …)
+```
+
+- **It is refused before anything runs, even if control never reaches the `CALL`,** where the source shows that the two storages differ: two items, a copy (`BY CONTENT`, `BY VALUE`, a literal) or `OMITTED`, in a `CALL` with a literal. Otherwise the run ends at the `CALL`: with subscripts, with the name of the program in an item, or with `OMITTED` beside a parameter of the caller, which may be omitted itself.
+- **Remedy:** give each argument a name of its own: `USING NAME-IN NAME-2`, with a description of `NAME-2`. Where the redefinition is wanted, pass one argument, and only the item which is redefined after `USING`.
+- An earlier Cobaltite ran these programs without a message, `run` with the first argument and Java with the last one. With two records of one file `run` showed the last argument in both.
+- **One argument for an item and one which redefines it:** the program runs up to the first use of the second name, and stops there with `… is used, but the program was called without it`, as at any parameter without an argument. An earlier Cobaltite showed the argument there. Take the redefining item out of `USING`: it has the storage of the item which it redefines.
+- Accepted with `unguaranteed`: for `UCA066` the last argument counts, as for IBM. For `UCA067` each name has its own argument; records of one record area stay one storage, which has the last argument. `run` does so with a warning. `java` refuses the level. `compile` refuses it where the source shows the two storages; otherwise the compiled program ends at the `CALL`.
+- Not affected: the same item for both, as in `CALL "GREET" USING FIRST-NAME FIRST-NAME`, a `CALL` with one argument, and a program with such a header which nothing calls.
+- **`SET ADDRESS OF` an item which a parameter redefines is refused before the run,** if the item is not after `USING` itself. No page tells whether the parameter goes with it (HRLHLHPDF307, HRLHLHPDFC03). An earlier Cobaltite moved both. Put the redefined item after `USING` instead, or describe the parameter without `REDEFINES`.
+- `java` refuses a header with two items of the same storage also where both get the same argument, and a `CALL` by the name in an item where a program has a name twice.
+
+Other dialects:
+
+| Dialect | A name twice | An item and one which redefines it |
+| --- | --- | --- |
+| IBM | the last argument counts (Enterprise COBOL 6.4 Language Reference, p. 261) | each name has its own argument |
+| GnuCOBOL | refused, as by cobc 3.2 | `REDEFINES` of a parameter is refused, as by cobc 3.2 |
+| others | refused | refused |
+
+**The result for IBM is new.** An earlier Cobaltite took the first argument for a name which is there twice: the program above showed `Anna`, and shows `Berta` with `--dialect IBM` now. If the first argument is needed, give the names after `USING` in the header different names. The programs which are refused for GnuCOBOL and the others ran before: there too each parameter needs a name of its own, without `REDEFINES`.
+
+**For IBM `SET ADDRESS OF` an item which one parameter redefines runs, and both items move** (Enterprise COBOL 6.4 Language Reference, p. 264). Where two or more parameters redefine the item it is refused, as no page tells which of them go with it. An earlier Cobaltite moved all of them.
+
+**In a program for CICS `USING` with an item which redefines `DFHCOMMAREA`, without `DFHCOMMAREA` itself, is refused before the run,** for IBM and Micro Focus. The translator puts `DFHCOMMAREA` before the names of the header (CICS TS 5.3 Application Programming Guide, p. 89), so the two are parameters with one storage. An earlier Cobaltite ran such a program.
+
+- Affected: `01 A REDEFINES DFHCOMMAREA` with `PROCEDURE DIVISION USING A`.
+- Message: `not supported: a name more than once after USING, or beside the item which it redefines, in a program for CICS`.
+- Remedy: write `PROCEDURE DIVISION USING DFHCOMMAREA`, or leave out `USING`. `A` then has the COMMAREA. The `CALL` gives `DFHEIBLK` and the COMMAREA, as before.
+
+<a id="the-word-program-after-call"></a>
+## The word PROGRAM after CALL
+
+**`CALL PROGRAM "SUB"` is refused before the run in every dialect.** An earlier Cobaltite ran it like `CALL "SUB"` for Micro Focus, IBM and GnuCOBOL. Take the word away if the program should come back to its caller.
+
+| Dialect | Why | Message |
+| --- | --- | --- |
+| Micro Focus | The form is of Data General Interactive COBOL and needs the directive `DG` (HRLHLHDDGI01U914, HRCDRHCDIR2O). With `DG` it is `CHAIN`, which is not executed | `PROGRAM after CALL is syntax of Data General Interactive COBOL` |
+| IBM | The format of `CALL` does not have the word (Enterprise COBOL 6.4 Language Reference, p. 318) | `the CALL statement does not have PROGRAM` |
+| GnuCOBOL | cobc 3.2 refuses it | `cobc 3.2 does not take PROGRAM after CALL` |
+
+Not affected: a mnemonic name of a call convention before the name of the program, as in `CALL C0 "SUB"`, and, with `REMOVE"PROGRAM"`, an item which is called `PROGRAM`.

@@ -1178,9 +1178,29 @@ fn examples_of_the_guide_on_calls_hrlhlhdpf602_hrlhlhpdf101_sjz1742952238557_hrl
     assert_eq!(all, blocks(include_str!("../../../docs/ja/using/calls.md")));
     // The sources in fixed format, without the columns before the text.
     let sources: Vec<String> = all.iter().filter_map(|b| b.strip_prefix("cobol\n")).map(|b| b.lines().map(|l| format!("{}\n", l.get(7..).unwrap_or_default())).collect()).collect();
-    let [another_class, second, differs, first, nested, with_as] = &sources[..] else { panic!("{} sources", sources.len()) };
+    let [another_class, second, differs, first, nested, with_as, twice] = &sources[..] else { panic!("{} sources", sources.len()) };
     // A program with a name after AS (HRLHLHPDFX02).
     assert_eq!(shown(lowered(&[with_as], &[])), "CALLED\n");
+    // A parameter with two arguments: the message comes before anything runs; accepted, the last argument counts; the remedy.
+    let of_twice = page.lines().find(|l| l.starts_with("not supported: NAME-IN is more than once")).unwrap().split(" (UCA").next().unwrap();
+    refused_at(&[twice], "", of_twice, "UCA066");
+    assert_eq!(accepted(&[twice], "UCA066"), "Berta\n");
+    let remedy = twice.replacen("USING NAME-IN NAME-IN", "USING NAME-IN NAME-2", 1).replacen("01 NAME-IN PIC X(5).\n", "01 NAME-IN PIC X(5).\n01 NAME-2 PIC X(5).\n", 1);
+    assert_eq!(shown(lowered(&[&remedy], &[])), "Anna \n");
+    assert_eq!(shown(lowered(&[&twice.replacen("USING FIRST-NAME SECOND-NAME", "USING FIRST-NAME FIRST-NAME", 1)], &[])), "Anna \n");
+    // For IBM the last argument counts (Enterprise COBOL 6.4 Language Reference, p. 261).
+    let results = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap().parse_string(twice);
+    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options::of(Dialect::Ibm));
+    let programs = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false });
+    assert_eq!(shown(programs.map_err(|e| e.into_iter().map(|e| e.text).collect())), "Berta\n");
+    // One argument for an item and one which redefines it: the second one has none.
+    let redefined = twice.replacen("USING NAME-IN NAME-IN", "USING NAME-IN NAME-2", 1).replacen("01 NAME-IN PIC X(5).\n", "01 NAME-IN PIC X(5).\n01 NAME-2 REDEFINES NAME-IN PIC X(5).\n", 1);
+    let redefined = redefined.replacen("USING FIRST-NAME SECOND-NAME", "USING FIRST-NAME", 1);
+    assert_eq!(shown(lowered(&[&redefined], &[])), "Anna \n");
+    assert_eq!(shown(lowered(&[&redefined.replacen("DISPLAY NAME-IN", "DISPLAY NAME-2", 1)], &[])), "NAME-2 is used, but the program was called without it");
+    assert_eq!(shown(lowered(&[&redefined.replacen("USING NAME-IN NAME-2", "USING NAME-IN", 1).replacen("DISPLAY NAME-IN", "DISPLAY NAME-2", 1)], &[])), "Anna \n");
+    // Also where control never reaches the CALL.
+    refused_at(&[&twice.replacen("    CALL \"GREET\"", "    STOP RUN\n    CALL \"GREET\"", 1)], "", of_twice, "UCA066");
     // The messages, up to the text of the registry.
     let messages: Vec<&str> = all.iter().filter_map(|b| b.strip_prefix('\n')).filter(|b| !b.starts_with("cobaltite ")).flat_map(str::lines).map(|l| l.split(" (UCA").next().unwrap()).collect();
     let [of_class, of_several, of_program, of_text, of_nested, of_level_12, of_level_21, ..] = messages[..] else { panic!("{messages:?}") };

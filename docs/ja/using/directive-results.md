@@ -13,6 +13,7 @@
 | [`BY REFERENCE` で渡す `RETURN-CODE`](#引数としての-return-code) | バイトは機械の順 | `COMP` と同じく最上位バイトが先頭 |
 | [`INIT-BY-TYPE` と `DEFAULTBYTE"0"`](#init-by-type-と-defaultbyte0) | 効果がなく、すべての項目が `X"00"` | 型によって空白、ゼロ、1 |
 | [`STICKY-LINKAGE"1"` での `ENTRY`](#sticky-linkage1-での-entry) | 引数のところで実行が止まる | 前の呼び出しの引数が残る |
+| [含まれるプログラムの `RETURN-CODE`](#含まれるプログラムの-return-code) | 外側のプログラムのものだった | プログラムごとに自分のものを持ち、最初はゼロ |
 
 ## 引数としての RETURN-CODE
 
@@ -121,3 +122,41 @@ ENT a
 - 変更は不要です。引数なしで `SUB` を呼び出すと、以前と同じく `LINK-1` のリンクは外れます。
 - 前の呼び出しが引数を `BY CONTENT` で渡していた場合、`run` は `ENTRY` の呼び出しで止まり、コンパイルしたプログラムと Java は実行の前にそのプログラムを拒否します。`BY REFERENCE` で渡してください。
 - 写しがそのプログラムに届く可能性があるときも、コンパイルしたプログラムと Java は拒否します。間のプログラムが `BY CONTENT` で受け取ったものをさらに渡す場合と、写し（`BY CONTENT` または定数）を渡す `CALL` がプログラム名を項目に持つ場合です。プログラム名は定数で書いてください。ほかのプログラムだけが受け取る写しは関係しません。
+
+## 含まれるプログラムの RETURN-CODE
+
+**プログラムの中のプログラムは、独立したプログラムと同じく自分の `RETURN-CODE` を持ちます**（HRLHLHCLANU020）。最初に入ったときはゼロで、値は次の `CALL` まで残り、プログラムが戻るときに呼び出し側の `RETURN-CODE` に入ります。**終了状態が変わることがあります。** このプログラムは以前は 8 で終わり、現在は 0 で終わります：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 RESULT PIC S9(9) COMP-5.
+       PROCEDURE DIVISION.
+           MOVE 8 TO RETURN-CODE
+           CALL "CHECKS"
+           STOP RUN.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CHECKS.
+       PROCEDURE DIVISION.
+           IF RETURN-CODE = 8
+               DISPLAY "AN ERROR BEFORE"
+           ELSE
+               DISPLAY "NO ERROR BEFORE"
+           END-IF
+           GOBACK.
+       END PROGRAM CHECKS.
+       END PROGRAM MAIN.
+```
+
+```
+NO ERROR BEFORE
+```
+
+- **影響するもの：** 含まれるプログラムのある Micro Focus のプログラムで、その `CALL` の前に `RETURN-CODE` を設定し、その中または後で読むもの。含まれるプログラムに名前が書かれている必要はありません。何も設定せずに戻ると呼び出し側は 0 になり、そこで `STOP RUN` を実行すると終了状態は 0 です。
+- **直し方、呼び出し側の値を残す：** `CALL "CHECKS" GIVING RESULT` とします。`MAIN` の `RETURN-CODE` は 8 のままで、終了状態も 8 です。
+- **直し方、含まれるプログラムで値を読む：** 項目に移して `USING` で渡すか、その項目を `GLOBAL` にします。
+- 含まれるプログラムの値で終わるには、そこで `STOP RUN GIVING 8` か `MOVE 8 TO RETURN-CODE` を実行します。
+- 影響がないもの：含まれるプログラムが `RETURN-CODE` を設定して戻り、その後に呼び出し側が読む場合。IBM と GnuCOBOL では、以前と同じくすべてのプログラムが一つの `RETURN-CODE` を使います。

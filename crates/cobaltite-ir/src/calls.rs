@@ -19,7 +19,8 @@ use crate::*;
 #[derive(Default)]
 pub(crate) struct Header {
     pub parameters: Vec<ItemId>,
-    pub by_value: Vec<ItemId>,
+    /// Each name after USING in its order, and whether it is BY VALUE: one can be there twice.
+    pub names: Vec<(ItemId, bool)>,
     /// See [`Program::copied_parameters`].
     pub copied: Vec<CopiedParameter>,
     pub returning: Option<ItemId>,
@@ -50,23 +51,29 @@ pub enum Passed {
 }
 
 /// How the program `called` gets the argument `a` for its parameter `i`, or why it cannot get it.
-/// `rule` is the [`ByValue`] of the program which calls;
+/// `rule` is the [`ByValue`] of the program which calls; `values` is [`Program::by_value`], or that of [`taken`](crate::taken);
 /// `has_storage`: the argument is not OMITTED, nor without storage.
-pub fn passed(rule: ByValue, called: &Program, i: usize, a: &Argument, has_storage: bool) -> std::result::Result<Passed, String> {
-    let text = |how: &str, wants: &str| Err(format!("{} is passed {how}, but {} has the parameter {} {wants}", a.place.name, called.name, called.parameters[i]));
-    match (&a.passing, called.by_value.get(i)) {
+pub fn passed(rule: ByValue, called: &Program, values: &[Option<Place>], i: usize, a: &Argument, has_storage: bool) -> std::result::Result<Passed, String> {
+    passed_as(rule, called, i, values.get(i).map(Option::as_ref), a, has_storage)
+}
+
+/// The same with what the parameter is: `wanted` is `None` for an argument which no parameter takes.
+pub(crate) fn passed_as(rule: ByValue, called: &Program, i: usize, wanted: Option<Option<&Place>>, a: &Argument, has_storage: bool) -> std::result::Result<Passed, String> {
+    let text = |how: &str, wants: &str| Err(format!("{} is passed {how}, but {} has the parameter {} {wants}", a.place.name, called.name, called.parameter_name(i)));
+    match (&a.passing, wanted) {
         (Passing::Value(_), Some(Some(to))) if has_storage => by_value(rule, a, to),
         (Passing::Value(_), Some(None)) => text("BY VALUE", "BY REFERENCE"),
         (Passing::Reference, Some(Some(_))) => text("BY REFERENCE or BY CONTENT", "BY VALUE"),
-        (Passing::Omitted, Some(Some(_))) => text("as nothing", "BY VALUE"),
+        // One BY VALUE gets 0 for OMITTED after BY VALUE, see [`omitted_value`].
+        (Passing::Omitted, Some(Some(_))) if !a.is_copy => text("as nothing", "BY VALUE"),
         _ => Ok(Passed::AsIs),
     }
 }
 
 /// [MF] What the parameter `i` of `called` gets for OMITTED after BY VALUE, if it is a parameter BY VALUE: 0 BY VALUE, which
 /// the place of the argument has (HRLHLHPDF804). One BY REFERENCE gets a null address, as for any OMITTED.
-pub fn omitted_value(called: &Program, i: usize, a: &Argument) -> Option<Argument> {
-    let is_value = matches!(a.passing, Passing::Omitted) && a.is_copy && matches!(called.by_value.get(i), Some(Some(_)));
+pub fn omitted_value(values: &[Option<Place>], i: usize, a: &Argument) -> Option<Argument> {
+    let is_value = matches!(a.passing, Passing::Omitted) && a.is_copy && matches!(values.get(i), Some(Some(_)));
     is_value.then(|| Argument { passing: Passing::Value(Operand::Number(Decimal::new(0, 0), 1)), ..a.clone() })
 }
 
@@ -141,14 +148,18 @@ pub fn system_area(program: &Program) -> std::result::Result<(usize, Number), St
 }
 
 /// [MF] With NOPARAMCOUNTCHECK a program has to be called with all the parameters of its USING (HRCDRHCDIR51):
-/// a CALL with fewer arguments is refused when it happens.
-pub fn check_parameter_count(called: &Program, arguments: usize) -> std::result::Result<(), String> {
-    if called.checks_parameter_count || arguments >= called.parameters.len() {
+/// a CALL with fewer arguments is refused when it happens. `entry`: the entry point which is called, with its own USING.
+pub fn check_parameter_count(called: &Program, entry: Option<usize>, arguments: usize) -> std::result::Result<(), String> {
+    let wanted = match entry {
+        Some(k) => called.entries[k].takes.numbers.len(),
+        None => called.parameters.len().max(called.takes.numbers.len()),
+    };
+    if called.checks_parameter_count || arguments >= wanted {
         return Ok(());
     }
     // With the call convention 1024 the item of RETURNING, which is not of USING, is the first of both.
-    let first = usize::from(called.returning_is_first && called.has_giving);
-    let (parameters, arguments) = (called.parameters.len() - first, arguments.saturating_sub(first));
+    let first = usize::from(entry.is_none() && called.returning_is_first && called.has_giving);
+    let (parameters, arguments) = (wanted - first, arguments.saturating_sub(first));
     Err(format!(
         "not supported: {} is called with {arguments} of the {parameters} parameters of its USING, which it needs all of with \
          NOPARAMCOUNTCHECK (HRCDRHCDIR51)",
@@ -420,31 +431,35 @@ impl Lowerer<'_> {
                 if !a.is_node_named("arg") || !name.is_node_named("dataName") {
                     return unsupported(&a);
                 }
-                let item = match self.copied_parameter(&name, out.parameters.len())? {
-                    Some(copied) => {
-                        out.copied.push(copied);
-                        copied.item
-                    }
+                let copied = self.copied_parameter(&name, out.parameters.len())?;
+                let item = match copied {
+                    Some(copied) => copied.item,
                     None => self.linkage_item(&name)?,
                 };
+                self.check_repeated(&out.names, item, &name)?;
                 if out.returning.or(first) == Some(item) {
                     return error(&name, format!("{} cannot be a parameter and after RETURNING", upper(&name)));
                 }
-                out.parameters.push(item);
-                if by_value {
-                    out.by_value.push(item);
+                // One which is there twice is one parameter, see `taking.rs`.
+                if !out.parameters.contains(&item) {
+                    out.copied.extend(copied);
+                    out.parameters.push(item);
                 }
+                out.names.push((item, by_value));
             }
         }
+        self.check_number_of_names(out.names.len(), &header)?;
         if let Some((item, node)) = giving {
             if out.parameters.contains(&item) {
                 return error(&node, format!("{} cannot be after USING and after GIVING", upper(&node)));
             }
             out.parameters.push(item);
+            out.names.push((item, false));
             out.has_giving = true;
         }
         if let Some(item) = first {
             out.parameters.insert(0, item);
+            out.names.insert(0, (item, false));
             out.copied.iter_mut().for_each(|c| c.number += 1);
             out.has_giving = true;
         }
@@ -480,7 +495,7 @@ impl Lowerer<'_> {
     }
 
     /// [MF] The parameter `number`, if it is a level 01 or 77 of the WORKING-STORAGE or FILE SECTION, see [`CopiedParameter`].
-    fn copied_parameter(&self, name: &Tree, number: usize) -> Result<Option<CopiedParameter>> {
+    pub(crate) fn copied_parameter(&self, name: &Tree, number: usize) -> Result<Option<CopiedParameter>> {
         if self.rules.by_value != ByValue::SystemArea || self.is_method() {
             return Ok(None);
         }
@@ -510,13 +525,18 @@ impl Lowerer<'_> {
     /// [MF] Before the first statement: what [`CopiedParameter`] tells. Its bytes, as both items have the same description.
     pub fn copy_parameters(&mut self, division: &Rc<Tree>) {
         let Some(header) = division.child_named("header") else { return };
-        for c in self.copied_parameters.clone().into_iter().filter(|c| !c.is_overwritten) {
+        self.copies_of_parameters(self.copied_parameters.clone(), &header);
+    }
+
+    /// [MF] The same before the first statement after an ENTRY statement `at`, for the names of its USING.
+    pub(crate) fn copies_of_parameters(&mut self, copied: Vec<CopiedParameter>, at: &Rc<Tree>) {
+        for c in copied.into_iter().filter(|c| !c.is_overwritten) {
             // The errors of the item itself are told where it is described.
-            let Ok(to) = self.record(c.item, &header, Length::Passed) else { continue };
+            let Ok(to) = self.record(c.item, at, Length::Passed) else { continue };
             let Some(size) = self.program.items[c.item].layout.map(|l| l.total() as usize) else { continue };
             let to = Place { kind: Rc::new(Kind::Text), size, cut: None, slides: None, ..to };
             let from = Place { area: Area::Parameter(c.number), address: 0, item: None, ..to.clone() };
-            self.add(Operation::Move { from: Operand::Item(from), to: vec![to] }, &header);
+            self.add(Operation::Move { from: Operand::Item(from), to: vec![to] }, at);
         }
     }
 
@@ -551,9 +571,10 @@ impl Lowerer<'_> {
     /// What the header tells of parameters BY VALUE and RETURNING, when it is known where
     /// items are.
     pub fn passed_in_header(&self) -> Result<(Vec<Option<Place>>, Option<Place>)> {
+        // Of a name which is there twice the last one counts (`taking.rs`).
         let by_value = |&i: &ItemId| {
-            let node = &self.program.items[i].node;
-            self.by_value.contains(&i).then(|| self.record(i, node, Length::Sent).and_then(|p| self.check_by_value(p, i, node))).transpose()
+            let is_value = self.names.iter().rev().find(|n| n.0 == i).is_some_and(|n| n.1);
+            is_value.then(|| self.value_parameter(i)).transpose()
         };
         let returning = self.returning.map(|i| self.record(i, &self.program.items[i].node, Length::Sent)).transpose()?;
         // [MF] With the call convention 1024 the item of RETURNING is the first parameter.
@@ -562,6 +583,12 @@ impl Lowerer<'_> {
             self.check_returned_item(&self.record(i, node, Length::Sent)?, node)?;
         }
         Ok((self.parameters.iter().map(by_value).collect::<Result<_>>()?, returning))
+    }
+
+    /// What the parameter `i` BY VALUE is described as.
+    pub(crate) fn value_parameter(&self, i: ItemId) -> Result<Place> {
+        let node = &self.program.items[i].node;
+        self.record(i, node, Length::Sent).and_then(|p| self.check_by_value(p, i, node))
     }
 
     /// [MF] Refuses 5 to 8 bytes in the system area, which has the size of an address (HRLHLHPDF804), where that is not told.
@@ -788,6 +815,7 @@ impl Lowerer<'_> {
     }
 
     pub fn call(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
+        self.refuses_call_program(s)?;
         // Which program a name finds.
         self.needs("run.program-names", s)?;
         let (mut program, mut arguments) = (None, Vec::new());
@@ -904,6 +932,21 @@ impl Lowerer<'_> {
         self.body(then, called, after, s, context);
         self.body(otherwise.unwrap_or(after), failed, after, s, context);
         Ok(())
+    }
+
+    /// `CALL PROGRAM`, which does not come back, as CHAIN: a statement of ACUCOBOL-GT and RM/COBOL, and of Micro Focus with the
+    /// directive DG alone. Not a CALL with a mnemonic name, whose word is in a node, nor of an item with the name PROGRAM.
+    fn refuses_call_program(&self, s: &Rc<Tree>) -> Result<()> {
+        if !s.child_tokens().iter().any(|t| t.text().eq_ignore_ascii_case("PROGRAM")) {
+            return Ok(());
+        }
+        let why = match self.program.settings.rules.dialect_for_texts().0 {
+            "MF" => "PROGRAM after CALL is syntax of Data General Interactive COBOL, which needs the directive DG (HRLHLHDDGI01U914, HRCDRHCDIR2O)",
+            "IBM" => "the CALL statement does not have PROGRAM (Enterprise COBOL 6.4 Language Reference, p. 318)",
+            "GC" => "cobc 3.2 does not take PROGRAM after CALL",
+            _ => "not supported: it does not come back from the program which it names, as CHAIN, and Cobaltite does not execute that",
+        };
+        error(s, format!("CALL PROGRAM: {why}"))
     }
 
     /// `SIZE integer-1` after a literal BY VALUE, for Micro Focus: the number of bytes in which
@@ -1221,7 +1264,7 @@ impl Lowerer<'_> {
         let is_known = self.dialect().omitted_arguments == cobaltite_rules::of_dialect::OmittedArguments::MicroFocus;
         if let (true, Operand::Item(p)) = (is_known, from) {
             let whole = p.part.is_none() && p.subscripts.is_empty() && p.cut.is_none() && matches!(p.area, Area::Parameter(_) | Area::Based(_));
-            if let Some(n) = p.item.filter(|_| whole && place.size > 0).and_then(|i| self.parameters.iter().position(|&x| x == i)) {
+            if let Some(n) = p.item.filter(|_| whole && place.size > 0).and_then(|i| self.number_of_parameter(i)) {
                 self.parameter_copies.push((place.address, n));
             }
         }

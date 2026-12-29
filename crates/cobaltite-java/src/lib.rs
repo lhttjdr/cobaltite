@@ -39,6 +39,7 @@ mod objects;
 mod places;
 mod pointers;
 mod procedures;
+mod repeated;
 mod recursion;
 mod reach;
 mod reports;
@@ -562,6 +563,11 @@ fn translate_into(models: &[&sem::Model], lowerings: Vec<Lowering>, options: Opt
         });
         placed.flatten().collect()
     };
+    // [MF] [IBM] A name more than once after USING; [MF] ENTRY with USING.
+    let errors = placed(repeated::arranged(&mut lowered).into_iter().map(|(n, position, text)| (n, Error { position, text })).collect());
+    if !errors.is_empty() {
+        return Err(errors);
+    }
     // Only a program which a run can start with carries undefined marks, as the first program of
     // `cobaltite_ir::join` does: Java gives `main` to each program which nobody calls, which need
     // not be the first. A program which others call is never the first of its run.

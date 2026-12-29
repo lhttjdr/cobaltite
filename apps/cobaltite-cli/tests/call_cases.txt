@@ -222,7 +222,7 @@ end program S.
 --- out
 +000070000
 === calls-012 rc-nested-own: RETURN-CODE of a nested program and that of its container (HRLHLHCLANU020)
---- status 0 dialect MF run open compiled open java open
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -1559,7 +1559,7 @@ end program S.
 --- out
 abc abc
 === calls-072 pa-redefines-parameter: A parameter which REDEFINES another item of the linkage section (HRLHLHDPF602)
---- status 0 dialect MF run open compiled open java open
+--- status stops dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -1579,9 +1579,11 @@ procedure division using a b.
 display a b goback.
 end program S.
 --- out
-abc123
+
+--- told
+(UCA067 unspecified.calls.
 === calls-073 pa-same-parameter-twice: One name twice in the header: it may appear more than once (HRLHLHDPF602)
---- status 0 dialect MF run open compiled open java open
+--- status stops dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -1597,8 +1599,9 @@ procedure division using a a.
 display a goback.
 end program S.
 --- out
-1
-ok
+
+--- told
+(UCA066 unspecified.calls.
 === calls-074 pa-pass-on: A parameter passed on by reference through two programs (HRLHLHPDF804)
 --- status 0 dialect MF compiled yes java yes
 identification division.
@@ -2222,7 +2225,8 @@ end program S.
 --- out
 P1E1
 === calls-103 en-using: ENTRY with another order of the parameters than the header (HRLHLHPDF902)
---- status 0 dialect MF run wrong compiled wrong java wrong
+--- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java yet: ENTRY E with USING
 identification division.
 program-id. M.
 data division.
@@ -2240,8 +2244,8 @@ display a b no advancing goback. entry "E" using b a. display a b no advancing g
 end program S.
 --- out
 ab ba
-=== calls-104 en-fall-through: Running into an ENTRY statement goes on (HRLHLHPDF902)
---- status 0 dialect MF run open compiled open java open
+=== calls-104 en-fall-through: Running into an ENTRY statement (HRLHLHPDF902)
+--- status stops dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -2255,9 +2259,12 @@ procedure division.
 display "1" no advancing. entry "E". display "2" no advancing. entry "F". display "3" goback.
 end program S.
 --- out
-123
+1
+--- told
+control reaches ENTRY E from the statement before it
 === calls-105 en-value: ENTRY USING BY VALUE (HRLHLHPDF902)
---- status 0 dialect MF run wrong compiled wrong java wrong
+--- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java yet: ENTRY E with USING
 identification division.
 program-id. M.
 data division.
@@ -2274,7 +2281,7 @@ procedure division.
 goback. entry "E" using by value a b. display a b goback.
 end program S.
 --- out
-+000000007+000000008
++0000000007+0000000008
 === calls-106 en-giving: ENTRY and GOBACK GIVING (HRLHLHPDF902)
 --- status 1 dialect MF compiled yes java yes
 identification division.
@@ -2335,7 +2342,8 @@ end program S.
 --- out
 a1
 === calls-109 en-ws-parameter: ENTRY USING an item of WORKING-STORAGE: a copy (HRLHLHPDF902)
---- status 0 dialect MF run wrong compiled wrong java wrong
+--- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java yet: ENTRY E with USING
 identification division.
 program-id. M.
 data division.
@@ -8842,8 +8850,7 @@ end program S.
 --- out
 onetwo
 === calls-440 java-return-code-by-call: RETURN-CODE as argument of a contained program, set there by a CALL without its name (HRLHLHPDF804)
---- status 7 dialect MF compiled yes java no
---- not yet not supported in Java: CALL: S gets RETURN-CODE BY REFERENCE
+--- status 7 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 procedure division.
@@ -8863,11 +8870,10 @@ procedure division.
 goback giving 7.
 end program T.
 --- out
-+000000007
++000000003
 +000000007
 === calls-441 java-return-code-both: The same, where the contained program changes its parameter as well (HRLHLHPDF804)
---- status 7 dialect MF compiled yes java no
---- not yet not supported in Java: CALL: S gets RETURN-CODE BY REFERENCE
+--- status 7 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 procedure division.
@@ -8887,7 +8893,7 @@ procedure division.
 goback giving 7.
 end program T.
 --- out
-+000000007
++000000005
 +000000007
 === calls-442 java-return-code-twice: RETURN-CODE twice as argument: one storage (HRLHLHPDF804)
 --- status 0 dialect MF compiled yes java no
@@ -8909,8 +8915,7 @@ end program S.
 --- out
 +0000000005
 === calls-443 java-return-code-stop: A contained program changes its parameter, which is RETURN-CODE, and ends with STOP RUN (HRLHLHPDF804 HRLHLHPDFC06)
---- status 5 dialect MF compiled yes java no
---- not yet not supported in Java: CALL: S gets RETURN-CODE BY REFERENCE
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 procedure division.
@@ -8925,8 +8930,9 @@ move 5 to a stop run.
 end program S.
 end program M.
 --- out
+
 === calls-444 java-return-code-end: The same, and ends with GOBACK: the CALL gets that RETURN-CODE, also after GIVING (HRLHLHPDF804)
---- status 7 dialect MF compiled yes java yes
+--- status 2 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -8945,8 +8951,8 @@ add 2 to a goback.
 end program S.
 end program M.
 --- out
-+000000005
-+0000000007+000000007
++000000000
++0000000000+000000002
 === calls-445 java-endless-computed: PERFORM UNTIL 1 + 1 = 3 and other conditions of literals (HRLHLHPDFB01)
 --- status 0 dialect MF compiled yes java yes
 identification division.
@@ -9090,7 +9096,7 @@ end program M.
 --- out
 Z233
 === calls-451 java-return-code-declarative: RETURN-CODE as argument of a contained program whose GLOBAL declarative sets it (HRLHLHPDFC0C HRLHLHPDF804)
---- status 7 dialect MF compiled yes java no
+--- status 0 dialect MF compiled yes java no
 --- not yet not supported in Java: CALL: S gets RETURN-CODE BY REFERENCE
 identification division.
 program-id. M.
@@ -9124,8 +9130,7 @@ end program M.
 --- out
 +000000007
 === calls-452 java-return-code-again: RETURN-CODE as argument of a contained program which calls itself with GIVING after it changed its parameter (HRLHLHPDF804)
---- status 5 dialect MF compiled yes java no
---- not yet not supported in Java: CALL: S gets RETURN-CODE BY REFERENCE
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 procedure division.
@@ -9147,11 +9152,10 @@ goback.
 end program S.
 end program M.
 --- out
-n +0000000005
-end +000000005
+n +0000000000
+end +000000000
 === calls-453 java-return-code-further: The contained program changes its parameter, which is RETURN-CODE, and calls a further contained program with GIVING (HRLHLHPDF804)
---- status 5 dialect MF compiled yes java no
---- not yet not supported in Java: CALL: S gets RETURN-CODE BY REFERENCE
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 procedure division.
@@ -9173,7 +9177,7 @@ end program T.
 end program S.
 end program M.
 --- out
-+0000000005
++0000000000
 === calls-454 java-return-code-by-item: CALL of a name in an item with RETURN-CODE, which finds another program than the contained one that uses it (HRLHLHPDF804)
 --- status 3 dialect MF compiled yes java yes
 identification division.
@@ -9203,8 +9207,7 @@ end program OUTER.
 --- out
 outer +000000003
 === calls-456 java-return-code-read-first: The contained program only reads its parameter, which is RETURN-CODE, and then a CALL there sets RETURN-CODE (HRLHLHPDF804)
---- status 0 dialect MF compiled yes java no
---- not yet not supported in Java: CALL: S gets RETURN-CODE BY REFERENCE
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 procedure division.
@@ -13585,3 +13588,3327 @@ stop run.
 --- out
 zz/zz
 abcd/00
+=== calls-901 n-same: A name twice in the header, the same argument twice (HRLHLHDPF602)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+01 y pic x value "2".
+procedure division.
+call "S" using x x display x goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x.
+procedure division using a a.
+display a move "9" to a goback.
+end program S.
+--- out
+1
+9
+=== calls-902 n-one: A name twice in the header, one argument (HRLHLHDPF602)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+01 y pic x value "2".
+procedure division.
+call "S" using x display x goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x.
+procedure division using a a.
+display a move "9" to a goback.
+end program S.
+--- out
+1
+9
+=== calls-904 n-start: A name twice, a group and its first item (HRLHLHDPF602)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+  05 g1 pic x(2) value "ab".
+  05 g2 pic x value "c".
+procedure division.
+call "S" using g g1 goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x(2).
+procedure division using a a.
+display a goback.
+end program S.
+--- out
+ab
+=== calls-905 n-short: A name twice, two arguments with one start, of which one is shorter than the parameter (HRLHLHDPF602)
+--- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java: CALL with G1, which is shorter than A
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+  05 g1 pic x(2) value "ab".
+  05 g2 pic x(2) value "cd".
+procedure division.
+call "S" using g g1 call "S" using g1 g goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x(4).
+procedure division using a a.
+display a goback.
+end program S.
+--- out
+abcd
+abcd
+=== calls-906 n-over: A name twice, two arguments which overlap (HRLHLHDPF602)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g pic x(3) value "abc".
+01 r redefines g.
+  05 r1 pic x.
+  05 r2 pic x(2).
+procedure division.
+display "no" call "S" using g r2 goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x(2).
+procedure division using a a.
+display a goback.
+end program S.
+--- out
+
+--- told
+(UCA066 unspecified.calls.
+=== calls-907 n-subs: A name twice, arguments with subscripts: only the run tells whether they are one storage (HRLHLHDPF602)
+--- status stops dialect MF compiled yes java no
+--- not yet not supported in Java: a CALL of S, which has a name more than once after USING
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+  05 t1 pic x occurs 2.
+01 i pic 9 value 1.
+01 j pic 9 value 1.
+procedure division.
+move "12" to t call "S" using t1(i) t1(j) move 2 to j call "S" using t1(i) t1(j) goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x.
+procedure division using a a.
+display a goback.
+end program S.
+--- out
+1
+--- told
+(UCA066 unspecified.calls.
+=== calls-908 n-content: A name twice, two copies BY CONTENT of one item (HRLHLHDPF602)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+01 y pic x value "2".
+procedure division.
+display "no" call "S" using by content x x goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x.
+procedure division using a a.
+display a goback.
+end program S.
+--- out
+
+--- told
+(UCA066 unspecified.calls.
+=== calls-909 n-value: A name twice BY VALUE (HRLHLHDPF602)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+display "no" call "S" using by value 1 2 goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic s9(9) comp-5.
+procedure division using by value a a.
+display a goback.
+end program S.
+--- out
+
+--- told
+(UCA066 unspecified.calls.
+=== calls-911 n-omitted: A name twice, one argument OMITTED (HRLHLHDPF602)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+01 y pic x value "2".
+procedure division.
+display "no" call "S" using x omitted goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x.
+procedure division using a a.
+display a goback.
+end program S.
+--- out
+
+--- told
+(UCA066 unspecified.calls.
+=== calls-912 n-ws: A name twice of the WORKING-STORAGE (HRLHLHDPF602)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+display "no" call "S" using "1" "2" goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 a pic x.
+procedure division using a a.
+display a goback.
+end program S.
+--- out
+
+--- told
+(UCA066 unspecified.calls.
+=== calls-913 n-three: A name three times, another storage between (HRLHLHDPF602)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+01 y pic x value "2".
+procedure division.
+display "no" call "S" using x y x goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x.
+procedure division using a a a.
+display a goback.
+end program S.
+--- out
+
+--- told
+(UCA066 unspecified.calls.
+=== calls-914 n-between: A name twice with another between, the same argument for both (HRLHLHDPF602)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+01 y pic x value "2".
+procedure division.
+call "S" using x y x goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x.
+01 b pic x.
+procedure division using a b a.
+display a " " b goback.
+end program S.
+--- out
+1 2
+=== calls-915 n-entry2: A name twice after USING of an ENTRY (HRLHLHPDF902)
+--- status stops dialect MF compiled yes java no
+--- not yet not supported in Java yet: ENTRY E with USING
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+01 y pic x value "2".
+procedure division.
+display "no" call "S" call "E" using x y goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x.
+procedure division.
+goback. entry "E" using a a. display a goback.
+end program S.
+--- out
+
+--- told
+(UCA066 unspecified.calls.
+=== calls-916 n-split: A name in the USING of the header and of two ENTRY statements (HRLHLHPDF902)
+--- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java yet: ENTRY E with USING
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+01 y pic x value "2".
+01 z pic x value "3".
+procedure division.
+call "S" using x call "E" using y call "F" using z goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x.
+procedure division using a.
+display a goback. entry "E" using a. display a goback. entry "F" using a. display a goback.
+end program S.
+--- out
+1
+2
+3
+=== calls-917 n-never: A name twice in a program which nothing calls (HRLHLHDPF602)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+display "M" goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x.
+procedure division using a a.
+display a goback.
+end program S.
+--- out
+M
+=== calls-918 n-item: A name twice, CALL of the name in an item: at the CALL (HRLHLHDPF602)
+--- status stops dialect MF compiled yes java no
+--- not yet not supported in Java: a CALL which finds its program when it is executed
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+01 y pic x value "2".
+01 p pic x(8) value "S".
+procedure division.
+display "M" call p using x y goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x.
+procedure division using a a.
+display a goback.
+end program S.
+--- out
+M
+--- told
+(UCA066 unspecified.calls.
+=== calls-922 n-ret: A name after USING and after RETURNING (HRLHLHDPF602)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+01 y pic x value "2".
+procedure division.
+call "S" using x returning y goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x.
+procedure division using a returning a.
+display a goback.
+end program S.
+--- out
+
+--- told
+A cannot be a parameter and after RETURNING
+=== calls-923 n-ibm: A name twice in the header, IBM: the last value passed (Enterprise COBOL 6.4 Language Reference, p. 261)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+01 y pic x value "2".
+procedure division.
+call "S" using x y display x y goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x.
+procedure division using a a.
+display a move "9" to a goback.
+end program S.
+--- out
+2
+19
+=== calls-924 n-ibm1: A name twice in the header, IBM, one argument (Enterprise COBOL 6.4 Language Reference, p. 261)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+01 y pic x value "2".
+procedure division.
+call "S" using x display x goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x.
+procedure division using a a.
+display a move "9" to a goback.
+end program S.
+--- out
+1
+9
+=== calls-925 n-ibm3: A name twice with another between, IBM (Enterprise COBOL 6.4 Language Reference, p. 261)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+01 y pic x value "2".
+01 z pic x value "3".
+procedure division.
+call "S" using x y z goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x.
+01 b pic x.
+procedure division using a b a.
+display a " " b goback.
+end program S.
+--- out
+3 2
+=== calls-926 n-ibmcont: A name twice, IBM, BY CONTENT (Enterprise COBOL 6.4 Language Reference, p. 261)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "S" using by content "1" "2" goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x.
+procedure division using a a.
+display a goback.
+end program S.
+--- out
+2
+=== calls-930 n-gc: A name twice in the header, GC (measured with cobc 3.2) (cobc 3.2)
+--- status stops dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+01 y pic x value "2".
+procedure division.
+call "S" using x y goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x.
+procedure division using a a.
+display a goback.
+end program S.
+--- out
+
+--- told
+A more than once after USING, which cobc 3.2 refuses
+=== calls-932 n-call: An item twice in the CALL, two names in the header (HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+01 y pic x value "2".
+procedure division.
+call "S" using x x goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x.
+01 b pic x.
+procedure division using a b.
+display a move "9" to a display b goback.
+end program S.
+--- out
+1
+9
+=== calls-935 d-same: A parameter beside the one it redefines, the same argument twice (HRLHLHDPF602)
+--- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java: S has an item after USING beside one with the same storage
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(3) value "123".
+procedure division.
+call "S" using x x goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x(3).
+01 b redefines a pic 9(3).
+procedure division using a b.
+display a " " b goback.
+end program S.
+--- out
+123 123
+=== calls-936 d-only: Only the redefining item is a parameter, the other one is used (HRLHLHPDF307)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(3) value "abc".
+01 y pic 9(3) value 123.
+procedure division.
+call "S" using y goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x(3).
+01 b redefines a pic 9(3).
+procedure division using b.
+display a goback.
+end program S.
+--- out
+
+--- told
+A, as it does not have storage of its own
+=== calls-937 d-unused: Only the redefining item is a parameter, the other one is not used (HRLHLHDPF602)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(3) value "abc".
+01 y pic 9(3) value 123.
+procedure division.
+call "S" using y display y goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x(3).
+01 b redefines a pic 9(3).
+procedure division using b.
+display b add 1 to b goback.
+end program S.
+--- out
+123
+124
+=== calls-940 d-obj: The redefined item is the parameter, the redefining one is used (HRLHLHDPF602)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(3) value "abc".
+01 y pic 9(3) value 123.
+procedure division.
+call "S" using y goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x(3).
+01 b redefines a pic 9(3).
+procedure division using a.
+display b goback.
+end program S.
+--- out
+123
+=== calls-942 d-two: Two parameters which redefine a third item (HRLHLHDPF602)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(3) value "abc".
+01 y pic 9(3) value 123.
+procedure division.
+display "no" call "S" using x y goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x(3).
+01 b redefines a pic 9(3).
+01 c redefines a pic x(2).
+procedure division using b c.
+display b goback.
+end program S.
+--- out
+
+--- told
+(UCA067 unspecified.calls.
+=== calls-944 d-one: A parameter beside the one it redefines, one argument (HRLHLHDPF602)
+--- status stops dialect MF compiled yes java no
+--- not yet not supported in Java: S has an item after USING beside one with the same storage
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(3) value "abc".
+01 y pic 9(3) value 123.
+procedure division.
+call "S" using x goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x(3).
+01 b redefines a pic 9(3).
+procedure division using a b.
+display a display b goback.
+end program S.
+--- out
+abc
+--- told
+B is used, but the program was called without it
+=== calls-948 d-never: The same in a program which nothing calls (HRLHLHDPF602)
+--- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java: S has an item after USING beside one with the same storage
+identification division.
+program-id. M.
+data division.
+procedure division.
+display "M" goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x(3).
+01 b redefines a pic 9(3).
+procedure division using a b.
+display a goback.
+end program S.
+--- out
+M
+=== calls-949 d-entry: A in the header and B, which redefines it, in an ENTRY (HRLHLHPDF902)
+--- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java yet: ENTRY E with USING
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(3) value "abc".
+01 y pic 9(3) value 123.
+procedure division.
+call "S" using x call "E" using y goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x(3).
+01 b redefines a pic 9(3).
+procedure division using a.
+display a goback. entry "E" using b. display b goback.
+end program S.
+--- out
+abc
+123
+=== calls-952 d-ibm: A parameter beside the one it redefines, IBM: each has its argument (Enterprise COBOL 6.4 Language Reference, p. 261)
+--- status 0 dialect IBM compiled yes java no
+--- not yet not supported in Java: S has an item after USING beside one with the same storage
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(3) value "abc".
+01 y pic 9(3) value 123.
+procedure division.
+call "S" using x y goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x(3).
+01 b redefines a pic 9(3).
+procedure division using a b.
+display a b goback.
+end program S.
+--- out
+abc123
+=== calls-953 d-gc: A parameter with REDEFINES, GC (measured with cobc 3.2) (cobc 3.2)
+--- status stops dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(3) value "abc".
+01 y pic 9(3) value 123.
+procedure division.
+call "S" using y goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x(3).
+01 b redefines a pic 9(3).
+procedure division using b.
+display b goback.
+end program S.
+--- out
+
+--- told
+B after USING has REDEFINES
+=== calls-955 r-second: RETURN-CODE of a contained program at its second entry (HRLHLHCLANU020 HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "I" display "M" return-code call "I" display "M" return-code move 0 to return-code goback.
+identification division.
+program-id. I.
+data division.
+procedure division.
+display "I" return-code move 4 to return-code goback.
+end program I.
+end program M.
+--- out
+I+000000000
+M+000000004
+I+000000004
+M+000000004
+=== calls-956 r-giving: RETURN-CODE of the container after GIVING of a contained program (HRLHLHCLANU020 HRLHLHPDF804)
+--- status 9 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(9) comp-5.
+procedure division.
+move 9 to return-code call "I" giving n display n return-code stop run.
+identification division.
+program-id. I.
+data division.
+procedure division.
+move 4 to return-code goback.
+end program I.
+end program M.
+--- out
++0000000004+000000009
+=== calls-957 r-nothing: A contained program without the name RETURN-CODE comes back (HRLHLHCLANU020 HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+move 8 to return-code call "I" display return-code stop run.
+identification division.
+program-id. I.
+data division.
+procedure division.
+goback.
+end program I.
+end program M.
+--- out
++000000000
+=== calls-958 r-stop: A contained program without the name RETURN-CODE has STOP RUN (HRLHLHCLANU020 HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+move 8 to return-code call "I" goback.
+identification division.
+program-id. I.
+data division.
+procedure division.
+stop run.
+end program I.
+end program M.
+--- out
+
+=== calls-959 r-levels: RETURN-CODE of a program in a contained program (HRLHLHCLANU020 HRLHLHPDF804)
+--- status 5 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "I" display "M" return-code goback.
+identification division.
+program-id. I.
+data division.
+procedure division.
+display "I" return-code call "J" display "I" return-code goback.
+identification division.
+program-id. J.
+data division.
+procedure division.
+display "J" return-code move 5 to return-code goback.
+end program J.
+end program I.
+end program M.
+--- out
+I+000000000
+J+000000000
+I+000000005
+M+000000005
+=== calls-964 r-reads: A contained program reads RETURN-CODE which the container set (HRLHLHCLANU020 HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+move 9 to return-code call "I" move 0 to return-code goback.
+identification division.
+program-id. I.
+data division.
+procedure division.
+if return-code = 9 display "nine" else display "zero" end-if goback.
+end program I.
+end program M.
+--- out
+zero
+=== calls-965 r-same: RETURN-CODE of a contained program without GIVING (HRLHLHCLANU020 HRLHLHPDF804)
+--- status 4 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "I" display "M" return-code goback.
+identification division.
+program-id. I.
+data division.
+procedure division.
+move 4 to return-code goback.
+end program I.
+end program M.
+--- out
+M+000000004
+=== calls-967 r-outgiv: A contained program calls a separate one, and M has GIVING (HRLHLHCLANU020 HRLHLHPDF804)
+--- status 3 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(9) comp-5.
+procedure division.
+move 3 to return-code call "I" giving n display return-code goback.
+identification division.
+program-id. I.
+data division.
+procedure division.
+call "T" goback.
+end program I.
+end program M.
+identification division.
+program-id. T.
+data division.
+procedure division.
+goback giving 7.
+end program T.
+--- out
++000000003
+=== calls-972 r-ibm: RETURN-CODE of a contained program, IBM: one register (Enterprise COBOL 6.4 Language Reference, p. 24)
+--- status 4 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+move 9 to return-code call "I" display "M" return-code goback.
+identification division.
+program-id. I.
+data division.
+procedure division.
+display "I" return-code move 4 to return-code goback.
+end program I.
+end program M.
+--- out
+I0009
+M0004
+=== calls-974 r-gc: RETURN-CODE of a contained program, GC: one register (measured with cobc 3.2) (cobc 3.2)
+--- status 4 dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+move 9 to return-code call "I" display "M" return-code goback.
+identification division.
+program-id. I.
+data division.
+procedure division.
+display "I" return-code move 4 to return-code goback.
+end program I.
+end program M.
+--- out
+I+000000009
+M+000000004
+=== calls-975 e-ref: ENTRY USING: a change comes back (HRLHLHPDF902)
+--- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java yet: ENTRY E with USING
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+01 y pic x value "2".
+procedure division.
+call "S" call "E" using x display x goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x.
+procedure division.
+goback. entry "E" using a. display a move "9" to a goback.
+end program S.
+--- out
+1
+9
+=== calls-976 e-trans: ENTRY USING with BY REFERENCE and BY VALUE, each up to the next (HRLHLHPDF902)
+--- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java yet: ENTRY E with USING
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+01 y pic x value "2".
+01 z pic x value "3".
+procedure division.
+call "S" call "E" using x y by value 7 8 by reference z goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x.
+01 b pic x.
+01 c pic s9(9) comp-5.
+01 d pic s9(9) comp-5.
+01 f pic x.
+procedure division.
+goback. entry "E" using by reference a b by value c d by reference f. display a b c d f goback.
+end program S.
+--- out
+12+0000000007+00000000083
+=== calls-978 e-content: CALL of an entry point BY CONTENT (HRLHLHPDF902)
+--- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java yet: ENTRY E with USING
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+01 y pic x value "2".
+procedure division.
+call "S" call "E" using by content x display x goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x.
+procedure division.
+goback. entry "E" using a. display a move "9" to a goback.
+end program S.
+--- out
+1
+1
+=== calls-979 e-kind: CALL of an entry point BY VALUE for a parameter BY REFERENCE (HRLHLHPDF902)
+--- status stops dialect MF compiled yes java no
+--- not yet not supported in Java yet: ENTRY E with USING
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+01 y pic x value "2".
+procedure division.
+call "S" call "E" using by value 7 goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x.
+procedure division.
+goback. entry "E" using a. display a goback.
+end program S.
+--- out
+
+--- told
+7 is passed BY VALUE, but S has the parameter A BY REFERENCE
+=== calls-980 e-kindentry: A parameter BY REFERENCE in the header and BY VALUE in the ENTRY (HRLHLHPDF902)
+--- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java yet: ENTRY E with USING
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic s9(9) comp-5 value 1.
+procedure division.
+call "S" using x call "E" using by value 7 goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic s9(9) comp-5.
+procedure division using a.
+display a goback. entry "E" using by value a. display a goback.
+end program S.
+--- out
++0000000001
++0000000007
+=== calls-981 e-value9: ENTRY USING BY VALUE of an item longer than an address (HRLHLHPDF902)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+01 y pic x value "2".
+procedure division.
+call "S" goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x(5).
+procedure division.
+goback. entry "E" using by value a. display a goback.
+end program S.
+--- out
+
+--- told
+the parameter A is BY VALUE, and so has to have at most 4 bytes
+=== calls-983 e-valuefp: ENTRY USING BY VALUE of COMP-1 (HRLHLHPDF902)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+01 y pic x value "2".
+procedure division.
+call "S" goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a comp-1.
+procedure division.
+goback. entry "E" using by value a. display a goback.
+end program S.
+--- out
+
+--- told
+not be in floating point
+=== calls-986 e-omitcond: The omitted-argument condition after ENTRY USING (HRLHLHPDF902 HRLHLHPDF60L)
+--- status 0 dialect MF compiled no java no
+--- not yet (compiled) not supported when compiling: the omitted-argument condition
+--- not yet (java) not supported in Java yet: ENTRY E with USING
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+01 y pic x value "2".
+procedure division.
+call "S" call "E" using x call "E" goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x.
+procedure division.
+goback. entry "E" using a. if a omitted display "omitted" else display "there" end-if goback.
+end program S.
+--- out
+there
+omitted
+=== calls-987 e-few: ENTRY USING with fewer arguments: the one which is missing is used (HRLHLHPDF902)
+--- status stops dialect MF compiled yes java no
+--- not yet not supported in Java yet: ENTRY E with USING
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+01 y pic x value "2".
+procedure division.
+call "S" call "E" using x goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x.
+01 b pic x.
+procedure division.
+goback. entry "E" using a b. display a display b goback.
+end program S.
+--- out
+1
+--- told
+B is used, but the program was called without it
+=== calls-988 e-fewok: ENTRY USING with fewer arguments: the one which is missing is not used (HRLHLHPDF902)
+--- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java yet: ENTRY E with USING
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+01 y pic x value "2".
+procedure division.
+call "S" call "E" using x goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x.
+01 b pic x.
+procedure division.
+goback. entry "E" using a b. display a goback.
+end program S.
+--- out
+1
+=== calls-989 e-more: CALL of an entry point with more arguments than names (HRLHLHPDF902)
+--- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java yet: ENTRY E with USING
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+01 y pic x value "2".
+procedure division.
+call "S" call "E" using y x x goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x.
+01 b pic x.
+procedure division using a b.
+goback. entry "E" using b. display b goback.
+end program S.
+--- out
+2
+=== calls-990 e-only: A parameter of an ENTRY only, used in the program called by its name (HRLHLHPDF902)
+--- status stops dialect MF compiled yes java no
+--- not yet not supported in Java yet: ENTRY E with USING
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+01 y pic x value "2".
+procedure division.
+call "S" call "E" using y call "S" goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+linkage section.
+01 a pic x.
+01 b pic x.
+procedure division.
+if n = 1 display b end-if add 1 to n goback. entry "E" using b. display b goback.
+end program S.
+--- out
+2
+--- told
+B is used, but the program was called without it
+=== calls-991 e-only1: The same with STICKY-LINKAGE"1": the link is kept (HRCDRHCDIR6S HRLHLHPDF902)
+--- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java yet: ENTRY E with USING
+$SET STICKY-LINKAGE"1"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+01 y pic x value "2".
+procedure division.
+call "S" call "E" using y call "S" goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+linkage section.
+01 a pic x.
+01 b pic x.
+procedure division.
+if n = 1 display b end-if add 1 to n goback. entry "E" using b. display b goback.
+end program S.
+--- out
+2
+2
+=== calls-992 e-sticky1: STICKY-LINKAGE"1": a call of an ENTRY unlinks only what its USING has (HRCDRHCDIR6S HRLHLHPDF902)
+--- status stops dialect MF compiled yes java no
+--- not yet not supported in Java yet: ENTRY E with USING
+$SET STICKY-LINKAGE"1"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+01 y pic x value "2".
+procedure division.
+call "S" using x call "E" using y call "E" goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+linkage section.
+01 a pic x.
+01 b pic x.
+procedure division using a.
+goback. entry "E" using b. add 1 to n if n = 1 display a b else display a display b end-if goback.
+end program S.
+--- out
+12
+1
+--- told
+B is used, but it has no address
+=== calls-993 e-sticky2: STICKY-LINKAGE"2": a call of an ENTRY unlinks nothing (HRCDRHCDIR6S HRLHLHPDF902)
+--- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java yet: ENTRY E with USING
+$SET STICKY-LINKAGE"2"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+01 y pic x value "2".
+procedure division.
+call "S" using x call "E" using y call "E" goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x.
+01 b pic x.
+procedure division using a.
+goback. entry "E" using b. display a b goback.
+end program S.
+--- out
+12
+12
+=== calls-995 e-stickyws: STICKY-LINKAGE"2" and ENTRY USING an item of WORKING-STORAGE (HRCDRHCDIR6S HRLHLHPDF902)
+--- status stops dialect MF compiled yes java yes
+$SET STICKY-LINKAGE"2"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+01 y pic x value "2".
+procedure division.
+call "S" goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 a pic x.
+procedure division.
+goback. entry "E" using a. display a goback.
+end program S.
+--- out
+
+--- told
+the parameter A, which is not in the LINKAGE SECTION, with STICKY-LINKAGE"2"
+=== calls-998 e-wsfew: ENTRY USING an item of WORKING-STORAGE, without an argument (HRLHLHPDF902)
+--- status stops dialect MF compiled yes java no
+--- not yet not supported in Java yet: ENTRY E with USING
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+01 y pic x value "2".
+procedure division.
+call "S" call "E" goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 a pic x.
+procedure division.
+goback. entry "E" using a. display "no" goback.
+end program S.
+--- out
+
+--- told
+A is used, but the program was called without it
+=== calls-1000 e-local: ENTRY USING an item of LOCAL-STORAGE (HRLHLHPDF306)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+01 y pic x value "2".
+procedure division.
+call "S" goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w pic x.
+local-storage section.
+01 a pic x.
+procedure division.
+goback. entry "E" using a. display a goback.
+end program S.
+--- out
+
+--- told
+which is in the LOCAL-STORAGE SECTION
+=== calls-1001 e-level: ENTRY USING an item of level 05 (HRLHLHPDF902)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+01 y pic x value "2".
+procedure division.
+call "S" goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 g.
+  05 a pic x.
+procedure division.
+goback. entry "E" using a. display a goback.
+end program S.
+--- out
+
+--- told
+the parameter A must have level 01 or 77 (HRLHLHPDF902)
+=== calls-1003 e-returning: ENTRY with RETURNING in a program (HRLHLHPDF902)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+01 y pic x value "2".
+procedure division.
+call "S" goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x.
+01 b pic x.
+procedure division.
+goback. entry "E" using a returning b. display a goback.
+end program S.
+--- out
+
+--- told
+only format 2 of call prototypes has (HRLHLHPDF902)
+=== calls-1004 e-giving: ENTRY USING, GOBACK GIVING and CALL GIVING (HRLHLHPDF902)
+--- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java yet: ENTRY E with USING
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+01 y pic x value "2".
+01 n pic s9(9) comp-5.
+procedure division.
+call "S" call "E" using x giving n display n goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x.
+procedure division.
+goback. entry "E" using a. display a goback giving 7.
+end program S.
+--- out
+1
++0000000007
+=== calls-1007 e-pointer: CALL of an entry point by a name in an item and by a pointer (HRLHLHPDF902 HRLHLHPDFC03)
+--- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java yet: ENTRY E with USING
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+01 y pic x value "2".
+01 p pic x(8) value "E".
+01 q procedure-pointer.
+procedure division.
+call "S" call p using y set q to entry "E" call q using y goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x.
+procedure division.
+goback. entry "E" using a. display a goback.
+end program S.
+--- out
+2
+2
+=== calls-1008 e-before: CALL of an entry point before its program was called (HRLHLHPDF902)
+--- status stops dialect MF compiled yes java no
+--- not yet not supported in Java yet: ENTRY E with USING
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+01 y pic x value "2".
+procedure division.
+call "E" using x goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x.
+procedure division.
+goback. entry "E" using a. display a goback.
+end program S.
+--- out
+
+--- told
+CALL of the entry point E before S itself was called
+=== calls-1010 e-redef: An item which redefines a parameter of an ENTRY (HRLHLHPDF902)
+--- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java yet: ENTRY E with USING
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(3) value "abc".
+01 y pic 9(3) value 123.
+procedure division.
+call "S" call "E" using y goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x(3).
+01 b redefines a pic 9(3).
+procedure division.
+goback. entry "E" using a. display b goback.
+end program S.
+--- out
+123
+=== calls-1012 e-into: Control runs into ENTRY USING (HRLHLHPDF902)
+--- status stops dialect MF compiled yes java no
+--- not yet not supported in Java yet: ENTRY E with USING
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+01 y pic x value "2".
+procedure division.
+call "S" goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x.
+procedure division.
+display "1" entry "E" using a. display a goback.
+end program S.
+--- out
+1
+--- told
+control reaches ENTRY E from the statement before it
+=== calls-1015 e-many: 63 names after USING (HRLHLHDPF602)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+01 y pic x value "2".
+procedure division.
+call "S" using x goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a1 pic x.
+01 a2 pic x.
+01 a3 pic x.
+01 a4 pic x.
+01 a5 pic x.
+01 a6 pic x.
+01 a7 pic x.
+01 a8 pic x.
+01 a9 pic x.
+01 a10 pic x.
+01 a11 pic x.
+01 a12 pic x.
+01 a13 pic x.
+01 a14 pic x.
+01 a15 pic x.
+01 a16 pic x.
+01 a17 pic x.
+01 a18 pic x.
+01 a19 pic x.
+01 a20 pic x.
+01 a21 pic x.
+01 a22 pic x.
+01 a23 pic x.
+01 a24 pic x.
+01 a25 pic x.
+01 a26 pic x.
+01 a27 pic x.
+01 a28 pic x.
+01 a29 pic x.
+01 a30 pic x.
+01 a31 pic x.
+01 a32 pic x.
+01 a33 pic x.
+01 a34 pic x.
+01 a35 pic x.
+01 a36 pic x.
+01 a37 pic x.
+01 a38 pic x.
+01 a39 pic x.
+01 a40 pic x.
+01 a41 pic x.
+01 a42 pic x.
+01 a43 pic x.
+01 a44 pic x.
+01 a45 pic x.
+01 a46 pic x.
+01 a47 pic x.
+01 a48 pic x.
+01 a49 pic x.
+01 a50 pic x.
+01 a51 pic x.
+01 a52 pic x.
+01 a53 pic x.
+01 a54 pic x.
+01 a55 pic x.
+01 a56 pic x.
+01 a57 pic x.
+01 a58 pic x.
+01 a59 pic x.
+01 a60 pic x.
+01 a61 pic x.
+01 a62 pic x.
+01 a63 pic x.
+procedure division using a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15 a16 a17
+a18 a19 a20 a21 a22 a23 a24 a25 a26 a27 a28 a29 a30 a31 a32 a33 a34 a35 a36 a37
+a38 a39 a40 a41 a42 a43 a44 a45 a46 a47 a48 a49 a50 a51 a52 a53 a54 a55 a56 a57
+a58 a59 a60 a61 a62 a63.
+display a1 goback.
+end program S.
+--- out
+
+--- told
+63 names after USING, of which there can be at most 62
+=== calls-1020 p-nodg: CALL PROGRAM without the directive DG (HRLHLHDDGI01U914 HRCDRHCDIR2O)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+display "no" call program "S" goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+procedure division.
+goback.
+end program S.
+--- out
+
+--- told
+CALL PROGRAM: PROGRAM after CALL is syntax of Data General Interactive COBOL
+=== calls-1024 s-several: SET of two conditions TO FALSE and one TO TRUE (HRLHLHPDFC03)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+  05 f1 pic x value "y".
+    88 c1 value "y" when set to false "n".
+  05 f2 pic x value "y".
+    88 c2 value "y" when set to false "n".
+  05 f3 pic x value "n".
+    88 c3 value "y" when set to false "n".
+procedure division.
+set c1 c2 to false c3 to true display g goback.
+end program M.
+--- out
+nny
+=== calls-1025 s-twice: SET of one condition TO TRUE and then TO FALSE (HRLHLHPDFC03)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+  05 f1 pic x value "y".
+    88 c1 value "y" when set to false "n".
+  05 f2 pic x value "y".
+    88 c2 value "y" when set to false "n".
+  05 f3 pic x value "n".
+    88 c3 value "y" when set to false "n".
+procedure division.
+set c1 to true c1 to false display f1 goback.
+end program M.
+--- out
+n
+=== calls-1027 s-onemiss: SET TO FALSE of two conditions, one without a FALSE phrase (HRLHLHPDFC03)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+  05 f1 pic x value "y".
+    88 c1 value "y" when set to false "n".
+  05 f2 pic x value "n".
+    88 c2 value "y".
+procedure division.
+set c1 c2 to false display g goback.
+end program M.
+--- out
+
+--- told
+c2 has no FALSE phrase in its VALUE clause, and cannot be set to FALSE
+=== calls-1028 s-truemiss: SET TO FALSE, and TO TRUE of one without a FALSE phrase (HRLHLHPDFC03)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+  05 f1 pic x value "y".
+    88 c1 value "y" when set to false "n".
+  05 f2 pic x value "n".
+    88 c2 value "y".
+procedure division.
+set c1 to false c2 to true display g goback.
+end program M.
+--- out
+ny
+=== calls-903 n-none: A name twice, a CALL without arguments (HRLHLHDPF602)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "S" goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x.
+procedure division using a a.
+display a goback.
+end program S.
+--- out
+
+--- told
+A is used, but the program was called without it
+=== calls-910 n-mixed: A name twice, BY REFERENCE and BY VALUE (HRLHLHDPF602)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic s9(9) comp-5 value 1.
+procedure division.
+display "no" call "S" using by reference x by value x goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic s9(9) comp-5.
+procedure division using by reference a by value a.
+display a goback.
+end program S.
+--- out
+
+--- told
+(UCA066 unspecified.calls.
+=== calls-919 n-inside: A name twice in the header of a contained program (HRLHLHDPF602)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+01 y pic x value "2".
+procedure division.
+display "no" call "S" using x y goback.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x.
+procedure division using a a.
+display a goback.
+end program S.
+end program M.
+--- out
+
+--- told
+(UCA066 unspecified.calls.
+=== calls-920 n-first: The first program has a name twice, and nothing gives it arguments (HRLHLHDPF602)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+linkage section.
+01 a pic x.
+procedure division using a a.
+display "M" goback.
+end program M.
+--- out
+M
+=== calls-927 n-ibmval: A name twice, IBM, BY VALUE (Enterprise COBOL 6.4 Language Reference, p. 261)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "S" using by value 1 2 goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic s9(9) binary.
+procedure division using by value a a.
+if a = 1 display 1 else display 2 end-if goback.
+end program S.
+--- out
+2
+=== calls-931 n-callgc: An item twice in the CALL, two names in the header, GC (measured with cobc 3.2) (cobc 3.2)
+--- status 0 dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+01 y pic x value "2".
+procedure division.
+call "S" using x x goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x.
+01 b pic x.
+procedure division using a b.
+display a move "9" to a display b goback.
+end program S.
+--- out
+1
+9
+=== calls-938 d-onlyibm: Only the redefining item is a parameter, the other one is used, IBM (Enterprise COBOL 6.4 Language Reference, p. 264)
+--- status stops dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(3) value "abc".
+01 y pic 9(3) value 123.
+procedure division.
+call "S" using y goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x(3).
+01 b redefines a pic 9(3).
+procedure division using b.
+display a goback.
+end program S.
+--- out
+
+--- told
+does not have storage of its own
+=== calls-939 d-onlysub: Only the redefining item is a parameter, an item below the other one is used (HRLHLHPDF307)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(3) value "abc".
+01 y pic 9(3) value 123.
+procedure division.
+call "S" using y goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a.
+  05 a1 pic x.
+  05 a2 pic x(2).
+01 b redefines a pic 9(3).
+procedure division using b.
+display a1 goback.
+end program S.
+--- out
+
+--- told
+does not have storage of its own
+=== calls-941 d-chain: Two items redefine a third, and one of them is a parameter (HRLHLHPDF307)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(3) value "abc".
+01 y pic 9(3) value 123.
+procedure division.
+call "S" using y goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x(3).
+01 b redefines a pic 9(3).
+01 c redefines a pic x(2).
+procedure division using c.
+display b goback.
+end program S.
+--- out
+
+--- told
+does not have storage of its own
+=== calls-943 d-ibmtwo: Two parameters which redefine a third item, IBM: each has its argument (Enterprise COBOL 6.4 Language Reference, p. 261)
+--- status 0 dialect IBM compiled yes java no
+--- not yet not supported in Java: S has an item after USING beside one with the same storage
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic 9(3) value 123.
+01 y pic x(2) value "ab".
+procedure division.
+call "S" using x y goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x(3).
+01 b redefines a pic 9(3).
+01 c redefines a pic x(2).
+procedure division using b c.
+display b c goback.
+end program S.
+--- out
+123ab
+=== calls-945 d-value: A parameter BY VALUE beside the one it redefines (HRLHLHDPF602)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+display "no" call "S" using by value 1 2 goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic s9(9) comp-5.
+01 b redefines a pic s9(9) comp-5.
+procedure division using by value a b.
+display a goback.
+end program S.
+--- out
+
+--- told
+(UCA067 unspecified.calls.
+=== calls-950 d-stick1: STICKY-LINKAGE"1": A in the header and B, which redefines it, in an ENTRY (HRCDRHCDIR6S HRLHLHPDF902)
+--- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java yet: ENTRY E with USING
+$SET STICKY-LINKAGE"1"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(3) value "abc".
+01 y pic 9(3) value 123.
+procedure division.
+call "S" using x call "E" using y goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x(3).
+01 b redefines a pic 9(3).
+procedure division using a.
+goback. entry "E" using b. display a b goback.
+end program S.
+--- out
+abc123
+=== calls-951 d-stick2: STICKY-LINKAGE"2": A in the header and B, which redefines it, in an ENTRY (HRCDRHCDIR6S HRLHLHPDF902)
+--- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java yet: ENTRY E with USING
+$SET STICKY-LINKAGE"2"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(3) value "abc".
+01 y pic 9(3) value 123.
+procedure division.
+call "S" using x call "E" using y goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x(3).
+01 b redefines a pic 9(3).
+procedure division using a.
+goback. entry "E" using b. display a b goback.
+end program S.
+--- out
+abc123
+=== calls-954 d-gcobj: The redefined item is the parameter, the redefining one is used, GC (measured with cobc 3.2) (cobc 3.2)
+--- status 0 dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(3) value "abc".
+01 y pic 9(3) value 123.
+procedure division.
+call "S" using y goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x(3).
+01 b redefines a pic 9(3).
+procedure division using a.
+display b goback.
+end program S.
+--- out
+123
+=== calls-960 r-common: A contained program sets RETURN-CODE and calls its COMMON sibling (HRLHLHCLANU020 HRLHLHPDF804)
+--- status 4 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(9) comp-5.
+procedure division.
+call "I" stop run.
+identification division.
+program-id. I.
+data division.
+working-storage section.
+01 n pic s9(9) comp-5.
+procedure division.
+move 4 to return-code call "J" giving n display "I" return-code goback.
+end program I.
+identification division.
+program-id. J common.
+data division.
+procedure division.
+display "J" return-code goback.
+end program J.
+end program M.
+--- out
+J+000000000
+I+000000004
+=== calls-961 r-cancel: RETURN-CODE of a contained program after CANCEL of its container (HRLHLHCLANU020 HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "S" cancel "S" call "S" move 0 to return-code goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+procedure division.
+call "I" goback.
+identification division.
+program-id. I.
+data division.
+procedure division.
+display "I" return-code move 4 to return-code goback.
+end program I.
+end program S.
+--- out
+I+000000000
+I+000000000
+=== calls-962 r-initial: RETURN-CODE of a contained INITIAL program (HRLHLHCLANU020 HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "I" call "I" move 0 to return-code goback.
+identification division.
+program-id. I initial.
+data division.
+procedure division.
+display "I" return-code move 4 to return-code goback.
+end program I.
+end program M.
+--- out
+I+000000000
+I+000000000
+=== calls-963 r-exitgiv: A contained program sets RETURN-CODE and ends with GOBACK GIVING (HRLHLHCLANU020 HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "I" display "M" return-code call "I" display "M" return-code move 0 to return-code goback.
+identification division.
+program-id. I.
+data division.
+working-storage section.
+01 k pic 9 value 0.
+procedure division.
+if k = 1 display "again" return-code end-if move 1 to k move 4 to return-code goback giving 6.
+end program I.
+end program M.
+--- out
+M+000000006
+again+000000004
+M+000000006
+=== calls-966 r-outcall: A contained program calls a separate one, which gives back a value (HRLHLHCLANU020 HRLHLHPDF804)
+--- status 7 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "I" display "M" return-code goback.
+identification division.
+program-id. I.
+data division.
+procedure division.
+call "T" display "I" return-code goback.
+end program I.
+end program M.
+identification division.
+program-id. T.
+data division.
+procedure division.
+goback giving 7.
+end program T.
+--- out
+I+000000007
+M+000000007
+=== calls-973 r-ibmstop: A contained program without the name RETURN-CODE has STOP RUN, IBM (Enterprise COBOL 6.4 Language Reference, p. 24)
+--- status 8 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+move 8 to return-code call "I" goback.
+identification division.
+program-id. I.
+data division.
+procedure division.
+stop run.
+end program I.
+end program M.
+--- out
+
+=== calls-977 e-default: ENTRY USING, the first name without BY (HRLHLHPDF902)
+--- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java yet: ENTRY E with USING
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+01 y pic x value "2".
+procedure division.
+call "S" call "E" using x by value 7 goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x.
+01 c pic s9(9) comp-5.
+procedure division.
+goback. entry "E" using a by value c. display a c goback.
+end program S.
+--- out
+1+0000000007
+=== calls-982 e-value8: ENTRY USING BY VALUE of an item of 4 characters (HRLHLHPDF902)
+--- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java yet: ENTRY E with USING
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value "ab".
+procedure division.
+call "S" call "E" using by value x goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x(4).
+procedure division.
+goback. entry "E" using by value a. display a "." goback.
+end program S.
+--- out
+ab  .
+=== calls-984 h-value: A parameter BY VALUE of 5 characters in the header (HRLHLHDPF602)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+01 y pic x value "2".
+procedure division.
+call "S" using by value x goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x(5).
+procedure division using by value a.
+display a goback.
+end program S.
+--- out
+
+--- told
+A is BY VALUE, and so has to have at most 4 bytes
+=== calls-985 e-omit: CALL of an entry point with OMITTED (HRLHLHPDF902)
+--- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java yet: ENTRY E with USING
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+01 y pic x value "2".
+procedure division.
+call "S" call "E" using omitted goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x.
+procedure division.
+goback. entry "E" using a. if address of a = null display "null" end-if goback.
+end program S.
+--- out
+null
+=== calls-996 e-setaddr: A program sets the address of a parameter of its ENTRY (HRLHLHPDF902)
+--- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java yet: ENTRY E with USING
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+01 y pic x value "2".
+procedure division.
+call "S" call "E" using y goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w pic x value "w".
+linkage section.
+01 a pic x.
+procedure division.
+set address of a to address of w goback. entry "E" using a. display a goback.
+end program S.
+--- out
+2
+=== calls-999 e-initial: CALL of an entry point of an INITIAL program after it came back (HRLHLHPDF902)
+--- status stops dialect MF compiled yes java no
+--- not yet not supported in Java yet: ENTRY E with USING
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+01 y pic x value "2".
+procedure division.
+call "S" call "E" using x goback.
+end program M.
+identification division.
+program-id. S initial.
+data division.
+linkage section.
+01 a pic x.
+procedure division.
+goback. entry "E" using a. display a goback.
+end program S.
+--- out
+
+--- told
+CALL of the entry point E
+=== calls-1002 e-nested: ENTRY USING in a contained program (HRLHLHPDF902)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+01 y pic x value "2".
+procedure division.
+display "no" goback.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x.
+procedure division.
+goback. entry "E" using a. display a goback.
+end program S.
+end program M.
+--- out
+
+--- told
+a program which is in another program
+=== calls-1005 e-hdrret: The header has RETURNING, and CALL of its ENTRY has none (HRLHLHPDF902)
+--- status stops dialect MF compiled yes java no
+--- not yet not supported in Java yet: ENTRY E with USING
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+01 y pic x value "2".
+procedure division.
+call "S" using x returning y call "E" using x goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x.
+01 b pic x.
+procedure division using a returning b.
+move "9" to b goback. entry "E" using a. display a goback.
+end program S.
+--- out
+
+--- told
+RETURNING
+=== calls-1009 e-odo: ENTRY USING a table with DEPENDING ON (HRLHLHPDF902)
+--- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java yet: ENTRY E with USING
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 k pic 9 value 3.
+01 t.
+  05 t1 pic x occurs 1 to 5 depending on k.
+procedure division.
+move "abc" to t call "S" call "E" using k t goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic 9.
+01 u.
+  05 u1 pic x occurs 1 to 5 depending on l.
+procedure division.
+goback. entry "E" using l u. display u goback.
+end program S.
+--- out
+abc
+=== calls-1011 e-recursive: A RECURSIVE program calls its own ENTRY, and then uses its own argument (HRLHLHPDF902)
+--- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java yet: ENTRY E with USING
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+01 y pic x value "2".
+procedure division.
+call "S" using x goback.
+end program M.
+identification division.
+program-id. S recursive.
+data division.
+working-storage section.
+01 k pic 9.
+local-storage section.
+01 w pic x value "2".
+linkage section.
+01 a pic x.
+procedure division using a.
+display a call "E" using w display a goback. entry "E" using a. display a goback.
+end program S.
+--- out
+1
+2
+1
+=== calls-1016 e-nocheck: NOPARAMCOUNTCHECK: CALL of an entry point with fewer arguments, the missing one is used (HRLHLHPDF902)
+--- status stops dialect MF compiled no java no
+--- not yet (compiled) not supported when compiling: S with NOPARAMCOUNTCHECK and parameters
+--- not yet (java) not supported in Java yet: ENTRY E with USING
+$SET NOPARAMCOUNTCHECK
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+01 y pic x value "2".
+procedure division.
+call "S" call "E" using x goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x.
+01 b pic x.
+procedure division.
+goback. entry "E" using a b. display a display b goback.
+end program S.
+--- out
+
+--- told
+S is called with 1 of the 2 parameters of its USING, which it needs all of with NOPARAMCOUNTCHECK
+=== calls-1018 e-ibm: ENTRY USING, IBM (Enterprise COBOL 6.4 Language Reference, pp. 338, 339)
+--- status stops dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+01 y pic x value "2".
+procedure division.
+display "no" call "E" using x goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x.
+procedure division.
+goback. entry "E" using a. display a goback.
+end program S.
+--- out
+
+--- told
+not supported: entry "E" using a
+=== calls-1019 e-gc: ENTRY USING, GC (measured with cobc 3.2: it runs there) (cobc 3.2)
+--- status stops dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+01 y pic x value "2".
+procedure division.
+display "no" call "S" call "E" using x goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x.
+procedure division.
+goback. entry "E" using a. display a goback.
+end program S.
+--- out
+
+--- told
+not supported: entry "E" using a
+=== calls-1026 s-qual: SET of a qualified condition TO FALSE (HRLHLHPDFC03)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+  05 a.
+    10 f pic x value "y".
+      88 c value "y" when set to false "n".
+  05 b.
+    10 f pic x value "y".
+      88 c value "y" when set to false "n".
+procedure division.
+set c of b to false display g goback.
+end program M.
+--- out
+yn
+=== calls-1029 s-param: SET TO FALSE of a condition of a parameter (HRLHLHPDFC03)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "y".
+procedure division.
+call "S" using x display x goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x.
+  88 c value "y" when set to false "n".
+procedure division using a.
+set c to false goback.
+end program S.
+--- out
+n
+=== calls-1030 s-ibm: SET of two conditions TO FALSE, IBM (Enterprise COBOL 6.4 Language Reference, p. 443)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+  05 f1 pic x value "y".
+    88 c1 value "y" when set to false "n".
+  05 f2 pic x value "y".
+    88 c2 value "y" when set to false "n".
+  05 f3 pic x value "n".
+    88 c3 value "y" when set to false "n".
+procedure division.
+set c1 c2 to false display g goback.
+end program M.
+--- out
+nnn
+=== calls-1033 s-gc: SET of two conditions TO FALSE and one TO TRUE, GC (measured with cobc 3.2) (cobc 3.2)
+--- status 0 dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+  05 f1 pic x value "y".
+    88 c1 value "y" when set to false "n".
+  05 f2 pic x value "y".
+    88 c2 value "y" when set to false "n".
+  05 f3 pic x value "n".
+    88 c3 value "y" when set to false "n".
+procedure division.
+set c1 c2 to false c3 to true display g goback.
+end program M.
+--- out
+nny
+=== calls-1040 f-two: Two records of one FD as parameters, two arguments (HRLHLHDPF602 HRLHLHPDFB02)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(3) value "abc".
+01 y pic x(3) value "123".
+procedure division.
+display "no" call "S" using x y goback.
+end program M.
+identification division.
+program-id. S.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f.
+01 r1 pic x(3).
+01 r2 pic x(3).
+procedure division using r1 r2.
+display r1 r2 goback.
+end program S.
+--- out
+
+--- told
+(UCA067 unspecified.calls.
+=== calls-1041 f-same: Two records of one FD as parameters, the same argument twice (HRLHLHDPF602 HRLHLHPDFB02)
+--- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java: S has an item after USING beside one with the same storage
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(3) value "abc".
+01 y pic x(3) value "123".
+procedure division.
+call "S" using x x goback.
+end program M.
+identification division.
+program-id. S.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f.
+01 r1 pic x(3).
+01 r2 pic x(3).
+procedure division using r1 r2.
+display r1 r2 goback.
+end program S.
+--- out
+abcabc
+=== calls-1042 f-one: One record of an FD as parameter, the other one is used (HRLHLHDPF602 HRLHLHPDFB02)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(3) value "abc".
+01 y pic x(3) value "123".
+procedure division.
+call "S" using x goback.
+end program M.
+identification division.
+program-id. S.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f.
+01 r1 pic x(3).
+01 r2 pic x(3).
+procedure division using r1.
+display r1 r2 goback.
+end program S.
+--- out
+abcabc
+=== calls-1043 f-second: The second record of an FD as parameter, the first one is used (HRLHLHDPF602 HRLHLHPDFB02)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(3) value "abc".
+01 y pic x(3) value "123".
+procedure division.
+call "S" using x goback.
+end program M.
+identification division.
+program-id. S.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f.
+01 r1 pic x(3).
+01 r2 pic x(3).
+procedure division using r2.
+display r1 r2 goback.
+end program S.
+--- out
+abcabc
+=== calls-1044 f-area: Records of two files with SAME RECORD AREA as parameters (HRLHLHDPF602 HRLHLHPDF20A)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(3) value "abc".
+01 y pic x(3) value "123".
+procedure division.
+display "no" call "S" using x y goback.
+end program M.
+identification division.
+program-id. S.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+select g assign to "g.dat".
+i-o-control.
+same record area for f g.
+data division.
+file section.
+fd f.
+01 r1 pic x(3).
+fd g.
+01 r2 pic x(3).
+procedure division using r1 r2.
+display r1 r2 goback.
+end program S.
+--- out
+
+--- told
+(UCA067 unspecified.calls.
+=== calls-1045 f-files: Records of two files as parameters (HRLHLHDPF602 HRLHLHPDFB02)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(3) value "abc".
+01 y pic x(3) value "123".
+procedure division.
+call "S" using x y goback.
+end program M.
+identification division.
+program-id. S.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+select g assign to "g.dat".
+data division.
+file section.
+fd f.
+01 r1 pic x(3).
+fd g.
+01 r2 pic x(3).
+procedure division using r1 r2.
+display r1 r2 goback.
+end program S.
+--- out
+abc123
+=== calls-1047 n-passed: A name twice, OMITTED and a parameter which was omitted (HRLHLHDPF602 HRLHLHPDF60L)
+--- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java: a CALL of S, which has a name more than once after USING
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+01 y pic x value "2".
+procedure division.
+call "W" using omitted goback.
+end program M.
+identification division.
+program-id. W.
+data division.
+linkage section.
+01 p pic x.
+procedure division using p.
+call "S" using p omitted goback.
+end program W.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x.
+procedure division using a a.
+display "S" goback.
+end program S.
+--- out
+S
+=== calls-1048 n-passed2: A name twice, OMITTED and a parameter which has an argument (HRLHLHDPF602 HRLHLHPDF60L)
+--- status stops dialect MF compiled yes java no
+--- not yet not supported in Java: a CALL of S, which has a name more than once after USING
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+01 y pic x value "2".
+procedure division.
+display "M" call "W" using x goback.
+end program M.
+identification division.
+program-id. W.
+data division.
+linkage section.
+01 p pic x.
+procedure division using p.
+call "S" using p omitted goback.
+end program W.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x.
+procedure division using a a.
+display "S" goback.
+end program S.
+--- out
+M
+--- told
+(UCA066 unspecified.calls.
+=== calls-1049 n-passed3: A name twice, two copies of a parameter which was omitted (HRLHLHDPF602 HRLHLHPDF60L)
+--- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java: a CALL of S, which has a name more than once after USING
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+01 y pic x value "2".
+procedure division.
+call "W" using omitted goback.
+end program M.
+identification division.
+program-id. W.
+data division.
+linkage section.
+01 p pic x.
+procedure division using p.
+call "S" using by content p p goback.
+end program W.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x.
+procedure division using a a.
+display "S" goback.
+end program S.
+--- out
+S
+=== calls-1050 p-ibm: CALL PROGRAM, IBM (Enterprise COBOL 6.4 Language Reference, p. 318)
+--- status stops dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+display "no" call program "S" goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+procedure division.
+goback.
+end program S.
+--- out
+
+--- told
+CALL PROGRAM: the CALL statement does not have PROGRAM (Enterprise COBOL 6.4 Language Reference, p. 318)
+=== calls-1051 p-gc: CALL PROGRAM, GC (measured with cobc 3.2) (cobc 3.2)
+--- status stops dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+display "no" call program "S" goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+procedure division.
+goback.
+end program S.
+--- out
+
+--- told
+CALL PROGRAM: cobc 3.2 does not take PROGRAM after CALL
+=== calls-1052 p-item: CALL PROGRAM with the name in an item, without the directive DG (HRLHLHDDGI01U914 HRCDRHCDIR2O)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic x(8) value "S".
+procedure division.
+display "no" call program n goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+procedure division.
+goback.
+end program S.
+--- out
+
+--- told
+CALL PROGRAM: PROGRAM after CALL is syntax of Data General Interactive COBOL
+=== calls-1053 e-conv: ENTRY with another call convention than the header (HRLHLHPDF902 HRLHLHPDF804)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+01 y pic x value "2".
+procedure division.
+call "S" using x call "E" using y goback.
+end program M.
+identification division.
+program-id. S.
+environment division.
+configuration section.
+special-names. call-convention 1024 is c1024.
+data division.
+linkage section.
+01 a pic x.
+procedure division using a.
+display a goback. entry c1024 "E" using a. display a goback.
+end program S.
+--- out
+
+--- told
+not supported: ENTRY with another call convention than that of the PROCEDURE DIVISION header
+=== calls-1055 p-files: Two files: a name twice in the header of the other one (HRLHLHDPF602)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+01 y pic x value "2".
+procedure division.
+display "no" call "S" using x y goback.
+end program M.
+*>file s.cbl
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x.
+procedure division using a a.
+display a goback.
+end program S.
+--- out
+
+--- told
+(UCA066 unspecified.calls.
+=== calls-946 d-addr: SET ADDRESS OF an item which the parameter redefines (HRLHLHPDF307 HRLHLHPDFC03)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(3) value "abc".
+01 y pic x(3) value "123".
+01 p pointer.
+procedure division.
+set p to address of y display "no" call "S" using x p goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x(3).
+01 b redefines a pic x(3).
+01 p pointer.
+procedure division using b p.
+set address of a to p display a b goback.
+end program S.
+--- out
+
+--- told
+not supported: the address of A, which is not after USING, beside the parameter B with the same storage
+=== calls-947 d-ws: Only the redefining item of the WORKING-STORAGE is a parameter (HRLHLHDPF602)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "S" using "abc" goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 a pic x(3).
+01 b redefines a pic x(3).
+procedure division using b.
+display a b goback.
+end program S.
+--- out
+abcabc
+=== calls-968 r-item: RETURN-CODE of a contained program, CALL of the name in an item (HRLHLHCLANU020 HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic x(8) value "I".
+procedure division.
+call n display "M" return-code call n display "M" return-code move 0 to return-code goback.
+identification division.
+program-id. I.
+data division.
+procedure division.
+display "I" return-code move 4 to return-code goback.
+end program I.
+end program M.
+--- out
+I+000000000
+M+000000004
+I+000000004
+M+000000004
+=== calls-969 r-routine: RETURN-CODE of a contained program after a routine of the library (HRLHLHCLANU020 HRLHLHPDF804)
+--- status 4 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+move 8 to return-code call "I" display "M" return-code goback.
+identification division.
+program-id. I.
+data division.
+working-storage section.
+01 x pic x(3) value "abc".
+procedure division.
+move 7 to return-code call "CBL_TOUPPER" using x by value 3 display "I" return-code move 4 to return-code goback.
+end program I.
+end program M.
+--- out
+I+000000000
+M+000000004
+=== calls-970 r-ent: RETURN-CODE of a contained program with DIALECT"ENTCOBOL" (HRLHLHCLANU020 HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java: MAPNAME, which Micro Focus has for native COBOL only
+$SET DIALECT"ENTCOBOL" NOINDD NOOUTDD SOURCEFORMAT"FREE"
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "I" display "M" return-code call "I" display "M" return-code move 0 to return-code goback.
+identification division.
+program-id. I.
+data division.
+procedure division.
+display "I" return-code move 4 to return-code goback.
+end program I.
+end program M.
+--- out
+I00000
+M00004
+I00004
+M00004
+=== calls-1056 r-os390: RETURN-CODE of a contained program with DIALECT"OS390" (HRLHLHCLANU020 HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java: MAPNAME, which Micro Focus has for native COBOL only
+$SET DIALECT"OS390" NOINDD NOOUTDD SOURCEFORMAT"FREE"
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "I" display "M" return-code call "I" display "M" return-code move 0 to return-code goback.
+identification division.
+program-id. I.
+data division.
+procedure division.
+display "I" return-code move 4 to return-code goback.
+end program I.
+end program M.
+--- out
+I00000
+M00004
+I00004
+M00004
+=== calls-994 e-page2: The program of the page of STICKY-LINKAGE, with "2" (HRCDRHCDIR6S)
+--- status 0 dialect MF compiled yes java yes
+$SET STICKY-LINKAGE"2"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic xx value "aa".
+procedure division.
+call "S" using a call "S" call "E" goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 p pic xx.
+procedure division using p.
+display p goback. entry "E". display p goback.
+end program S.
+--- out
+aa
+aa
+aa
+=== calls-1057 e-page: The program of the page of STICKY-LINKAGE, without the directive (HRCDRHCDIR6S)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic xx value "aa".
+procedure division.
+call "S" using a call "S" call "E" goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 p pic xx.
+procedure division using p.
+display p goback. entry "E". display p goback.
+end program S.
+--- out
+aa
+--- told
+P is used, but the program was called without it
+=== calls-1058 e-page1: The program of the page of STICKY-LINKAGE, with "1" (HRCDRHCDIR6S)
+--- status stops dialect MF compiled yes java yes
+$SET STICKY-LINKAGE"1"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic xx value "aa".
+procedure division.
+call "S" using a call "S" call "E" goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 p pic xx.
+procedure division using p.
+display p goback. entry "E". display p goback.
+end program S.
+--- out
+aa
+--- told
+is used, but it has no address
+=== calls-997 e-fd: ENTRY USING the record of an FD (HRLHLHPDF902 HRLHLHDPF602)
+--- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java yet: ENTRY E with USING
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+01 y pic x value "2".
+procedure division.
+call "S" call "E" using x display x goback.
+end program M.
+identification division.
+program-id. S.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f.
+01 r pic x.
+procedure division.
+goback. entry "E" using r. display r move "9" to r goback.
+end program S.
+--- out
+1
+1
+=== calls-1006 e-cname: ENTRY with the call convention of the program and USING (HRLHLHPDF902 HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java yet: ENTRY E with USING
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+01 y pic x value "2".
+procedure division.
+call "S" using x call "E" using y call "F" using x goback.
+end program M.
+identification division.
+program-id. S.
+environment division.
+configuration section.
+special-names. call-convention 0 is conv.
+data division.
+linkage section.
+01 a pic x.
+procedure division using a.
+display a goback. entry conv "E" using a. display a goback. entry "F" conv using a. display a goback.
+end program S.
+--- out
+1
+2
+1
+=== calls-1021 p-mnem: CALL with a call convention, whose name is before the program (HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+configuration section.
+special-names. call-convention 0 is c0.
+procedure division.
+call c0 "S" goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+procedure division.
+display "S" goback.
+end program S.
+--- out
+S
+=== calls-1022 p-word: CALL of an item with the name PROGRAM (HRLHLHPDF804 HRCDRHCDIR2O)
+--- status 0 dialect MF compiled yes java yes
+$SET REMOVE"PROGRAM"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 program pic x(8) value "S".
+procedure division.
+call program goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+procedure division.
+display "S" goback.
+end program S.
+--- out
+S
+=== calls-1023 p-rm: CALL PROGRAM, which is CHAIN for RM/COBOL (RM/COBOL 12 Language Reference)
+--- status stops dialect RM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+display "no" call program "S" goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+procedure division.
+goback.
+end program S.
+--- out
+
+--- told
+CALL PROGRAM: not supported: it does not come back from the program which it names, as CHAIN
+=== calls-1031 s-ibm2: SET of a condition TO FALSE and one TO TRUE, IBM (Enterprise COBOL 6.4 Language Reference, p. 443)
+--- status stops dialect IBM run wrong compiled wrong java wrong
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+  05 f1 pic x value "y".
+    88 c1 value "y" when set to false "n".
+  05 f2 pic x value "n".
+    88 c2 value "y" when set to false "n".
+procedure division.
+set c1 to false c2 to true display g goback.
+end program M.
+--- out
+
+=== calls-1032 s-ibm61: SET TO FALSE by IBM 6.1 (Enterprise COBOL 6.1 Language Reference)
+--- status stops dialect IBM:6.1 compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+  05 f1 pic x value "y".
+    88 c1 value "y" when set to false "n".
+  05 f2 pic x value "n".
+    88 c2 value "y" when set to false "n".
+procedure division.
+set c1 to false display g goback.
+end program M.
+--- out
+
+--- told
+The storage rules of IBM Enterprise COBOL for z/OS 6.1 are not known
+=== calls-1059 d-addribm: SET ADDRESS OF an item which the only parameter with its storage redefines, IBM (Enterprise COBOL 6.4 Language Reference, p. 264)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(3) value "abc".
+01 y pic x(3) value "123".
+procedure division.
+call "S" using x y goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x(3).
+01 b redefines a pic x(3).
+01 c pic x(3).
+procedure division using b c.
+set address of a to address of c display "A " a " B " b goback.
+end program S.
+--- out
+A 123 B 123
+=== calls-1060 d-addribm2: The same, both items used before SET ADDRESS OF, and changed after it, IBM (Enterprise COBOL 6.4 Language Reference, p. 264)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(3) value "abc".
+01 y pic x(3) value "123".
+procedure division.
+call "S" using x y display x y goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x(3).
+01 b redefines a pic x(3).
+01 c pic x(3).
+procedure division using b c.
+display a b move "new" to b
+set address of a to address of c display a b move "two" to b
+goback.
+end program S.
+--- out
+abcabc
+123123
+newtwo
+=== calls-1061 d-addrtwo: SET ADDRESS OF an item which two parameters redefine, IBM (Enterprise COBOL 6.4 Language Reference, pp. 261 264)
+--- status stops dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(3) value "abc".
+01 y pic x(3) value "123".
+procedure division.
+display "no" call "S" using x y goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x(3).
+01 b redefines a pic x(3).
+01 c redefines a pic x(3).
+procedure division using b c.
+set address of a to address of b display a b c goback.
+end program S.
+--- out
+
+--- told
+not supported: the address of A, which is not after USING, beside 2 parameters which redefine it

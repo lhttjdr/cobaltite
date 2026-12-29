@@ -393,5 +393,29 @@ values = ["one-byte"]
 value = "one-byte"
 why = "the last item gets its one byte, and nothing behind it changes"
 
+[UCA066]
+name = "unspecified.calls.parameter-named-twice-mf"
+class = "unknown"
+scope = "MF"
+what = "a CALL which gives two storages to a parameter whose name is more than once after USING"
+searched = "docs/evidence/micro-focus.md#mf-parameter-named-twice: the header may have the name twice (HRLHLHDPF602), and no page tells which argument it then has; for IBM the last value passed counts (Enterprise COBOL 6.4 Language Reference, p. 261)"
+values = ["last"]
+
+[UCA066.unguaranteed]
+value = "last"
+why = "the last argument for the name counts, as for IBM"
+
+[UCA067]
+name = "unspecified.calls.parameter-beside-redefined-mf"
+class = "unknown"
+scope = "MF"
+what = "a CALL which gives two storages to two parameters with the same storage, by REDEFINES or in one record area"
+searched = "docs/evidence/micro-focus.md#mf-parameter-which-redefines: the header may have both (HRLHLHDPF602), and no page tells whether they are then one storage; for IBM each name has its own argument (Enterprise COBOL 6.4 Language Reference, p. 261)"
+values = ["own"]
+
+[UCA067.unguaranteed]
+value = "own"
+why = "each of the two names has its own argument, as for IBM; outside the LINKAGE SECTION, where they stay one storage, the last argument counts"
+
 [retired]
 UCA043 = "CBL_TOUPPER or CBL_TOLOWER with a length over the end of the item: settled by the page of C$TOUPPER, which calls them and checks no size (BKPPPPLIBRS092), so the bytes behind the item change"

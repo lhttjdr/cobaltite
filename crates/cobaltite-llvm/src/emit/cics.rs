@@ -372,13 +372,14 @@ impl Gen<'_> {
 
     /// A program which went through the translator of CICS is called: what it uses of the EIB
     /// has to be known, and the first program of a source gets the EIB and DFHCOMMAREA first,
-    /// as the interpreter's `without_eib`. Gives the arguments for its parameters.
-    pub(super) fn cics_called<'b>(&mut self, id: usize, arguments: &'b [Argument]) -> &'b [Argument] {
+    /// as the interpreter's `without_eib`. Gives the arguments for its parameters. `is_entry`: an ENTRY statement of it is
+    /// called, which gets neither.
+    pub(super) fn cics_called<'b>(&mut self, id: usize, is_entry: bool, arguments: &'b [Argument]) -> &'b [Argument] {
         let programs = self.programs;
         let callee = &programs[id];
         let Some(cics) = &callee.cics else { return arguments };
         // With NOLINKAGE the translator did not put DFHEIBLK and DFHCOMMAREA into its USING phrase.
-        let (is_outermost, has_commarea) = (callee.parent.is_none() && cics.linkage, cics.has_commarea);
+        let (is_outermost, has_commarea) = (callee.parent.is_none() && cics.linkage && !is_entry, cics.has_commarea);
         let first = match arguments.first() {
             Some(a) if is_outermost => self.argument_range(a).0,
             _ => "null".to_string(),

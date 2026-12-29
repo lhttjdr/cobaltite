@@ -174,8 +174,8 @@ pub fn shared_names(programs: &[Program]) -> Vec<SharedName> {
 }
 
 /// Before the run: each CALL, CANCEL and SET ... TO ENTRY with a literal which is the name of several programs only by AS
-/// ([`SharedName::is_by_as`]); each CALL of a program by a literal which [`returning_first`] refuses, or, with 1024, of a
-/// routine which `routine` refuses: the index of the program, the position and why. A name in an item and a pointer are checked
+/// ([`SharedName::is_by_as`]); each CALL of a program by a literal which [`returning_first`] refuses, or which is known to give
+/// one parameter two storages ([`taken`]), or, with 1024, of a routine which `routine` refuses: the index of the program, the position and why. A name in an item and a pointer are checked
 /// when the statement is executed, and so is a name which several programs or entry points have without AS.
 pub fn refused_calls(programs: &[Program], routine: &dyn Fn(&str, &Policy) -> Option<String>) -> Vec<(usize, Position, String)> {
     let mut out: Vec<_> = shared_names(programs).into_iter().filter(|s| s.is_by_as).map(|s| (s.program, s.position, s.text)).collect();
@@ -189,15 +189,22 @@ pub fn refused_calls(programs: &[Program], routine: &dyn Fn(&str, &Policy) -> Op
             let name = name.as_str();
             let is_dynamic = !p.calls_statically;
             let found = match find_program(programs, i, name, is_dynamic) {
-                Ok(Some(id)) => Some((id, programs[id].has_giving)),
+                Ok(Some(id)) => Some((id, None, programs[id].has_giving)),
                 Ok(None) => match find_entry(programs, name, is_dynamic) {
-                    Ok(found) => found.map(|(id, _)| (id, false)),
+                    Ok(found) => found.map(|(id, k)| (id, Some(k), false)),
                     Err(_) => continue,
                 },
                 Err(_) => continue,
             };
             let refused = match found {
-                Some((id, gives)) => returning_first(&programs[id], gives, *convention, arguments, returning.as_ref(), policy).err(),
+                Some((id, entry, gives)) => match returning_first(&programs[id], gives, *convention, arguments, returning.as_ref(), policy) {
+                    // [MF] Two storages for one parameter (UCA066, UCA067). An argument which does not fit its parameter is told by the CALL.
+                    Ok(first) => {
+                        let arguments = first.as_ref().map_or(arguments.as_slice(), |f| f.arguments.as_slice());
+                        crate::taking::known_doubt(taken(p, &programs[id], entry, arguments).ok().flatten())
+                    }
+                    Err(text) => Some(text),
+                },
                 None if convention.returning_is_first => routine(name, policy),
                 None => None,
             };

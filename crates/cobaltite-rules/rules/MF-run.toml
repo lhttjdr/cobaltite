@@ -23,9 +23,10 @@
 # - sort.sort-return: SORT-RETURN is S9(4) COMP, and 16 in it ends SORT or MERGE (HRLHLHCLANU020;
 #   lrclan and lrpdfa 14.1.1 of Server Express 2.0), but nothing tells whether a program in
 #   another one has its own. For JSON-CODE and JSON-STATUS the page tells that they are GLOBAL in
-#   the outermost program; for SORT-RETURN and RETURN-CODE it does not. cyadir of Object COBOL 4.1
-#   tells RETURN-CODE of a called program, not SORT-RETURN. The data map of Server Express 4.0 SP2
-#   (udpmda) has SORT-RETURN in WORKING-STORAGE, as RETURN-CODE, which does not tell it either.
+#   the outermost program; for SORT-RETURN it does not. RETURN-CODE is of each program: it is zero
+#   "when that program is first entered", and a CALL brings that of the called program to the one
+#   which called (HRLHLHCLANU020, HRLHLHPDF804); of SORT-RETURN no page has such a sentence. The data
+#   map of Server Express 4.0 SP2 (udpmda) has SORT-RETURN in WORKING-STORAGE, which does not tell it.
 # - display-numbers: not for all items, see below.
 format = 1
 name = "MF-run"

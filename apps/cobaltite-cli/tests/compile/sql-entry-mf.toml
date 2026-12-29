@@ -1,0 +1,9 @@
+format = 1
+
+[[sql]]
+statement = "SELECT C INTO :A FROM T1"
+rows = [["a1"]]
+
+[[sql]]
+statement = "SELECT C INTO :B FROM T2"
+rows = [["b2"]]

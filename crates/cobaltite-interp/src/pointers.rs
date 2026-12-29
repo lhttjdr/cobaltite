@@ -111,18 +111,19 @@ impl<'a> Machine<'a> {
 
     /// The special registers ADDRESS OF of parameters get what the program was called with.
     pub(crate) fn tell_addresses(&mut self) -> Result1<()> {
-        self.tell_addresses_at(false)
+        self.tell_addresses_at(None, &[])
     }
 
-    /// The same; `is_entry`: an entry point of an ENTRY statement was called.
-    pub(crate) fn tell_addresses_at(&mut self, is_entry: bool) -> Result1<()> {
+    /// The same; `entry`: the entry point of an ENTRY statement which was called; `left_out`: the parameters which got no argument
+    /// and are not OMITTED, see `cobaltite_ir::Taken`.
+    pub(crate) fn tell_addresses_at(&mut self, entry: Option<usize>, left_out: &[usize]) -> Result1<()> {
         let id = self.current.program;
         // Those before the item of RETURNING which the call left out are in the list as well (`place_returning`).
         let given = self.programs[id].returning_storage.map_or(usize::MAX, |_| self.current.given_null.len());
         for (number, based) in self.programs[id].based.iter().enumerate() {
-            let is_kept = based.kept || is_entry && based.kept_at_entry;
+            let is_kept = based.kept || based.kept_at_entry && based.parameter.is_some_and(|n| !self.programs[id].is_taken_at(entry, n));
             let address = match (based.parameter, based.unlinked) {
-                (Some(n), _) => match self.current.parameters.get(n).filter(|p| p.is_some() || n < given).cloned() {
+                (Some(n), _) => match self.current.parameters.get(n).filter(|p| p.is_some() || n < given && !left_out.contains(&n)).cloned() {
                     Some(Some(p)) => {
                         if (based.kept || based.kept_at_entry) && self.current.copies.iter().any(|c| c.contains(&p.start)) {
                             self.kept_copies.insert((id, number));
@@ -133,7 +134,7 @@ impl<'a> Machine<'a> {
                     }
                     // [MF] STICKY-LINKAGE"2": not passed, it keeps the link of the call before, which is NULL in the
                     // initial state, as the program's data is then as at first (HRCDRHCDIR6S). With "1" so do the
-                    // parameters of the program when an ENTRY is called, which has no USING here. A link to a copy BY
+                    // parameters which are not after USING of the entry point called. A link to a copy BY
                     // CONTENT is to what was made for that call: what is there after it the page does not tell.
                     None if is_kept && self.kept_copies.contains(&(id, number)) => {
                         return Err(Problem::Text(kept_copy(&based.name, if based.kept { "2" } else { "1" })));

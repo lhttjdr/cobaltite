@@ -277,7 +277,7 @@ fn the_guide_on_results_hrcdrhcdir5s_guid_a34a0ad2_guid_fc6ffd2f_hrcdrhcdir6s() 
         GUIDE.map(|page| page.replace('\r', "").split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect::<Vec<_>>());
     assert_eq!(english, chinese);
     assert_eq!(english, japanese);
-    let [code, code_out, by_type, by_type_out, entry, entry_out] = &english[..] else { panic!("{english:?}") };
+    let [code, code_out, by_type, by_type_out, entry, entry_out, contained, contained_out] = &english[..] else { panic!("{english:?}") };
     let changed = |text: &str, old: &str, new: &str| {
         assert!(text.contains(old), "{old}: {text}");
         text.replace(old, new)
@@ -321,4 +321,16 @@ fn the_guide_on_results_hrcdrhcdir5s_guid_a34a0ad2_guid_fc6ffd2f_hrcdrhcdir6s() 
     does("code-comp5", &format!("      $SET RTNCODE-TYPE\"COMP5\"\n{code}"), 0, "+0000000001", None);
     same("by-type", by_type, by_type_out);
     same("entry", entry, entry_out);
+    // RETURN-CODE of a contained program is its own (HRLHLHCLANU020), and what the page tells to do.
+    same("contained", contained, contained_out);
+    let none = "NO ERROR BEFORE";
+    let ends = |name: &str, source: &str, status: i32, out: &str| does(name, source, status, out, Some((status, out)));
+    ends("contained-giving", &changed(contained, "CALL \"CHECKS\"\n", "CALL \"CHECKS\" GIVING RESULT\n"), 8, none);
+    ends("contained-stop", &changed(contained, "GOBACK.", "STOP RUN GIVING 8."), 8, none);
+    ends("contained-move", &changed(contained, "GOBACK.", "MOVE 8 TO RETURN-CODE\n           GOBACK."), 8, none);
+    let read = changed(&changed(contained, "CALL \"CHECKS\"\n", "MOVE RETURN-CODE TO RESULT\n           CALL \"CHECKS\"\n"), "IF RETURN-CODE = 8", "IF RESULT = 8");
+    ends("contained-global", &changed(&read, "01 RESULT PIC", "01 RESULT GLOBAL PIC"), 0, "AN ERROR BEFORE");
+    let linkage = "PROGRAM-ID. CHECKS.\n       DATA DIVISION.\n       LINKAGE SECTION.\n       01 RESULT PIC S9(9) COMP-5.\n       PROCEDURE DIVISION USING RESULT.";
+    let using = changed(&changed(&read, "PROGRAM-ID. CHECKS.\n       PROCEDURE DIVISION.", linkage), "CALL \"CHECKS\"\n", "CALL \"CHECKS\" USING RESULT\n");
+    ends("contained-using", &using, 0, "AN ERROR BEFORE");
 }

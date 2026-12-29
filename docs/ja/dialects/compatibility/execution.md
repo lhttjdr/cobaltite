@@ -171,6 +171,19 @@ Micro Focus の呼び出し規則 1024 では、`CALL` の `RETURNING` または
 
 `RETURNING` を使うと、`RETURN-CODE` は `CALL` によって変わりません。IBM では、相手のプログラムが返すものは、そのプログラムが設定するまでは `LOW-VALUES` です。マニュアルがこれを未定義としているためです。Micro Focus では、`CALL` の項目が持つ値です（[前述](#by-value-と-returning)）。`OMITTED` のパラメータを使うことはエラーで、`CALL` の `SIZE` と `UNSIGNED` はサポートしていません。条件 `IF X IS OMITTED` は IBM の規則では拒否します（[後述](#the-omitted-argument-condition)）。
 
+Micro Focus では、含まれるプログラムごとに自分の `RETURN-CODE` を持ちます（HRLHLHCLANU020）。IBM と GnuCOBOL では、外側のプログラムとその中のプログラムが一つを共用します（[影響するもの](../../using/directive-results.md#含まれるプログラムの-return-code)）。
+
+一つのパラメータに二つの引数が渡る場合、プログラムの見出しについて（[すること](../../using/calls.md#1-つのパラメーターに-2-つの引数)）：
+
+- Micro Focus：`USING` の後に同じ名前を複数回、または記憶域が同じ二つの項目（一方が他方を再定義するか、両方が同じレコード領域のレコード）を書けます（HRLHLHDPF602）。`CALL` が両方に同じ記憶域を渡すとき、プログラムは動きます。二つの記憶域は、どちらが有効かを述べるページがないため、[`UCA066` と `UCA067`](../../unspecified-behaviour.md#登録済みの点) で拒否します。
+- IBM：最後に渡した値が有効で、名前ごとに自分の引数を持ちます（Enterprise COBOL 6.4 Language Reference、p. 261）。
+- GnuCOBOL：cobc 3.2 と同じく、どちらも拒否します。ほかの方言：拒否します。
+- Micro Focus：`USING` の後の名前は 62 個までです（HRLHLHDPF602、HRLHLHPDF902）。
+
+`CALL PROGRAM` はどの方言でも拒否します（[理由](../../using/calls.md#the-word-program-after-call)）。
+
+テスト：`apps/cobaltite-cli/tests/call_cases.txt` の calls-900 から calls-954、calls-1020 から calls-1023、calls-1040 から calls-1055、calls-1059 から calls-1061。
+
 <a id="the-omitted-argument-condition"></a>
 ### 省略引数条件
 
@@ -185,7 +198,8 @@ Micro Focus の呼び出し規則 1024 では、`CALL` の `RETURNING` または
   - `UCA001`：省略されたパラメータを全体のまま `BY REFERENCE` で渡すこと。それを渡す `CALL` で拒否します。
   - `UCA002`：引数としての空アドレス（`NULL`、またはアドレスのない `BASED` 項目）と、`SET ADDRESS` でアドレスが変わったパラメータ。`IS OMITTED` を評価する箇所で拒否します。`measured` では、cobc 3.2 と同じく条件はパラメータの今のアドレスに従います：省略されたパラメータにアドレスを与えると偽、あったパラメータを `NULL` にすると真です。渡すときは、そのアドレスで渡します。
   - 省略されたパラメータの `BY CONTENT` のコピーで cobc 3.2 はシグナルで止まります。ここでは、パラメータにない記憶域をコピーが使うので、`CALL` はエラーで終わります。
-- プログラムの実行前に拒否：CICS のプログラム（CICS が DFHEIBLK と DFHCOMMAREA を与える）、および `ENTRY` 文のあるプログラム。ここでは入口点の `CALL` は見出しのパラメータに何も渡さないためです。
+- `USING` 付きの `ENTRY` を `CALL` した後は、その `CALL` の引数について述べます（HRLHLHPDF902）。`ENTRY` に書かれていないパラメータは省略されています。
+- プログラムの実行前に拒否：CICS のプログラム（CICS が DFHEIBLK と DFHCOMMAREA を与える）。
 - 評価する場所で拒否：どの `CALL` も起動していない主プログラム。cobc 3.2 は `USING` のあるプログラムから実行可能プログラムを作りません。
 - ほかの方言：省略されたパラメータは渡されません。その `ADDRESS OF` のレコードとしても渡されず、`CALL` はエラーで終わります。
 - Java とコンパイル済みプログラムはこの条件を、そのページを示して拒否します。
@@ -1283,7 +1297,7 @@ JVM への翻訳は、ファイル ハンドラー構成ファイルのうち、
 | `DISPLAY` | ✔ Micro Focus では、符号付きの `COMP-3`、独立していない `SIGN LEADING`、`COMP-X` は不可。ただし 4.0 から、[メインフレームの方言](option-effects.md#実行できるメインフレームの方言)では符号付きの `COMP-3` と `SIGN LEADING` も可 |
 | `CALL`、`CANCEL`、入れ子プログラム、`LOCAL-STORAGE` | ✔ 与えられたソース間で。その他は `--input` の記述どおり |
 | 最初のプログラムのパラメータ | ✔ `--input` の記述どおり。`PARM` としても |
-| Micro Focus の `ENTRY` | ◐ 名前だけのもの。一番外側のプログラムの中で、そのプログラム自体が呼ばれた後に。`USING` 付きのもの、前の文から制御が来るときはサポートしません。[mfunit.md](../../execution/mfunit.md#entry) を参照 |
+| Micro Focus の `ENTRY` | ◐ 一番外側のプログラムの中で、そのプログラム自体が呼ばれた後に。`USING` 付きも可。見出しと違う呼び出し規則のもの、前の文から制御が来るときはサポートしません。[mfunit.md](../../execution/mfunit.md#entry) を参照 |
 | `CALL` および `PROCEDURE DIVISION` の見出しでの `BY VALUE` と `RETURNING`、`OMITTED` | ◐ [後述](#by-value-と-returning)を参照 |
 | 省略引数条件 `IS OMITTED` | ◐ Micro Focus と GnuCOBOL の規則で。[前述](#the-omitted-argument-condition)を参照 |
 | Micro Focus の INSTANCE OF 条件 `IS INSTANCE OF` | ◐ COBOL で書かれたクラスとクラスライブラリのクラス。[oo-micro-focus.md](oo-micro-focus.md#the-instance-of-condition) を参照 |

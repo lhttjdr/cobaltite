@@ -232,8 +232,8 @@ impl Lowerer<'_> {
     ///   which no document tells, are the points UCA001 and UCA002, decided where they happen in the interpreter.
     ///
     /// Others are refused, as only these manuals were read for it. So is the condition in a program for CICS, which CICS
-    /// gives DFHEIBLK and DFHCOMMAREA, and in one with an ENTRY statement, as only ENTRY with the name alone is executed,
-    /// and passes nothing to the parameters of the PROCEDURE DIVISION header.
+    /// gives DFHEIBLK and DFHCOMMAREA. In a program with an ENTRY statement it is that of the entry point which was called
+    /// (HRLHLHPDF902): a parameter which its USING does not have got no argument.
     fn omitted(&self, node: &Rc<Tree>) -> Result<Condition> {
         use cobaltite_semantics::{Definition, Target};
         let text = upper(node);
@@ -258,17 +258,9 @@ impl Lowerer<'_> {
                  while the condition is told for the arguments of a CALL (HRLHLHPDF60L)"
             ));
         }
-        let division = std::iter::successors(Some(node.clone()), |n| n.parent()).find(|n| n.is_node_named("procedureDivision"));
-        if division.is_some_and(|d| has_below(&d, "entryStatement")) {
-            return error(node, format!(
-                "not supported: the omitted-argument condition {text} in a program with an ENTRY statement, as a CALL of an entry point \
-                 passes nothing to the parameters of the PROCEDURE DIVISION header here (only ENTRY with the name alone is executed, \
-                 HRLHLHPDF902), so what the condition is then is not known"
-            ));
-        }
         let Some(name) = node.child_named("dataName") else { return internal(node, "an omitted-argument condition without its data-name") };
         let n = match self.resolved(&name)? {
-            Some(Target { program, definition: Definition::Item(i) }) if program == self.id => self.parameters.iter().position(|&p| p == i),
+            Some(Target { program, definition: Definition::Item(i) }) if program == self.id => self.number_of_parameter(i),
             _ => None,
         };
         let Some(n) = n else {
@@ -1182,11 +1174,6 @@ fn parenthesized_identifier(node: &Rc<Tree>) -> Option<Rc<Tree>> {
         inner = only(&inner).ok()?;
     }
     inner.is_node_named("identifierAtom").then_some(inner)
-}
-
-/// Whether there is a node of this name below, not in the programs which are in this one.
-fn has_below(node: &Rc<Tree>, name: &str) -> bool {
-    node.children().iter().any(|c| c.is_node_named(name) || (!c.is_node_named("sourceUnit") && has_below(c, name)))
 }
 
 /// A comparison of characters with what `compared_with_literals` and `zero_length_false` put in front of it.

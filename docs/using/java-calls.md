@@ -105,13 +105,11 @@ Where the `CALL` has the name of the program in an item, the translation goes on
 | `not supported in Java: GIVING of …, an object reference, which has no bytes in Java` | Give the object back with `RETURNING` in the header of a method, or in a parameter |
 
 <a id="return-code-for-a-contained-program"></a>
-### RETURN-CODE for a contained program
+### An index-name or a register for a contained program
 
-A contained program has the `RETURN-CODE` of the program around it, and here gets it as an argument too. The `CALL` is refused where one of the two is changed and the other used. That is so without the name `RETURN-CODE` as well: a `CALL` without `RETURNING` or `GIVING` in the contained program sets it, and `STOP RUN` there reads it.
+A contained program can use a `GLOBAL` index-name and some registers of the program around it by their names, and here gets one of them as an argument too. The `CALL` is refused where one of the two is changed and the other used. What is done during the `CALL` counts, with every program which the contained one calls.
 
-What is done during the `CALL` counts, with every program which the contained one calls, and with the `GLOBAL` declaratives which are performed when a statement with a file fails there. The end of a further contained program reads `RETURN-CODE` too, also after `CALL … GIVING`.
-
-The same holds for the others which are no items:
+Some statements set them without their names:
 
 | Argument | What sets it there without its name |
 | --- | --- |
@@ -122,19 +120,21 @@ The same holds for the others which are no items:
 `LINAGE-COUNTER` is refused too if the called program changes its parameter.
 
 <a id="right-before"></a>
-**Some of the programs refused had the right result before.** Cobaltite does not look at the order of the statements: a contained program which only displays its parameter, and after that makes a `CALL` without `GIVING`, is refused as well. Pass a copy there too.
+**Some of the programs refused had the right result before.** Cobaltite does not look at the order of the statements: a contained program which only displays its parameter, and sets the index-name after that, is refused as well. Pass a copy there too.
 
-The example is for a `RETURN-CODE` of 4 bytes: with `platform = "windows"` or `NOP64`. With `platform = "unix"` it has 8, and the parameter is `PIC S9(18) COMP`. Without either the `CALL` is refused ([directives](directives.md#the-size-of-pointers-and-return-code)).
+For Micro Focus `RETURN-CODE` is not among them: each contained program has [its own](directive-results.md#return-code-of-a-contained-program), and the `CALL` with it as an argument is translated, unless it is there twice or a `GLOBAL` declarative of the program around uses it. For IBM and GnuCOBOL it is shared; a `CALL` without `RETURNING` or `GIVING` sets it, and `STOP RUN` and the end of a further contained program read it.
 
 ```cobol
        IDENTIFICATION DIVISION.
        PROGRAM-ID. MAIN.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
-       01 CODE-NOW PIC S9(9) COMP-5.
+       01 PLACE-NOW PIC S9(9) COMP-5.
+       01 LETTERS GLOBAL.
+          05 LETTER PIC X OCCURS 4 INDEXED BY PLACE.
        PROCEDURE DIVISION.
-           MOVE 3 TO RETURN-CODE
-           CALL "ADDONE" USING RETURN-CODE
+           SET PLACE TO 2
+           CALL "ADDONE" USING PLACE
            STOP RUN.
 
        IDENTIFICATION DIVISION.
@@ -143,8 +143,8 @@ The example is for a `RETURN-CODE` of 4 bytes: with `platform = "windows"` or `N
        LINKAGE SECTION.
        01 N PIC S9(9) COMP-5.
        PROCEDURE DIVISION USING N.
-           ADD 1 TO N
-           DISPLAY RETURN-CODE
+           SET PLACE TO 3
+           DISPLAY N
            GOBACK.
        END PROGRAM ADDONE.
        END PROGRAM MAIN.
@@ -153,11 +153,11 @@ The example is for a `RETURN-CODE` of 4 bytes: with `platform = "windows"` or `N
 Write this in place of the `CALL`, if the program needs only the value:
 
 ```
-           MOVE RETURN-CODE TO CODE-NOW
-           CALL "ADDONE" USING CODE-NOW
+           SET PLACE-NOW TO PLACE
+           CALL "ADDONE" USING PLACE-NOW
 ```
 
-The copy of an index-name is made with `SET CODE-NOW TO IX`.
+The copy of a register is made with `MOVE`.
 
 <a id="move-within-the-sender"></a>
 ## A MOVE to an item within the sender

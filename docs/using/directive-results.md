@@ -11,6 +11,7 @@ Related: [what each directive does](../dialects/compatibility/option-effects.md)
 | [`RETURN-CODE` passed `BY REFERENCE`](#return-code-as-a-parameter) | its bytes were in the order of the machine | the highest byte is first, as in `COMP` |
 | [`INIT-BY-TYPE` with `DEFAULTBYTE"0"`](#init-by-type-with-defaultbyte0) | no effect: all items were `X"00"` | spaces, zero or 1, by the type |
 | [`ENTRY` with `STICKY-LINKAGE"1"`](#entry-with-sticky-linkage1) | the run stopped at the parameter | the parameter of the call before is still there |
+| [`RETURN-CODE` of a contained program](#return-code-of-a-contained-program) | it was that of the program around it | each program has its own, which is zero at first |
 
 ## RETURN-CODE as a parameter
 
@@ -119,3 +120,41 @@ ENT a
 - Nothing to do. A call of `SUB` without a parameter unlinks `LINK-1`, as before.
 - After a call which passed the parameter `BY CONTENT`, `run` stops at the call of the `ENTRY`; a compiled program and Java refuse the program before the run. Pass it `BY REFERENCE`.
 - A compiled program and Java also refuse it where a copy could reach it: a program in between passes on what it got `BY CONTENT`, or a `CALL` with a copy (`BY CONTENT` or of a literal) has the name of the program in an item. Write that name as a literal. Copies which only other programs get do not matter.
+
+## RETURN-CODE of a contained program
+
+**A program in another program has a `RETURN-CODE` of its own, as a separate program has** (HRLHLHCLANU020). It is zero when the program is first entered, keeps its value until the next `CALL`, and goes to the `RETURN-CODE` of the calling program when the program comes back. **The exit status can change:** this program ended with 8 before, and ends with 0 now:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 RESULT PIC S9(9) COMP-5.
+       PROCEDURE DIVISION.
+           MOVE 8 TO RETURN-CODE
+           CALL "CHECKS"
+           STOP RUN.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CHECKS.
+       PROCEDURE DIVISION.
+           IF RETURN-CODE = 8
+               DISPLAY "AN ERROR BEFORE"
+           ELSE
+               DISPLAY "NO ERROR BEFORE"
+           END-IF
+           GOBACK.
+       END PROGRAM CHECKS.
+       END PROGRAM MAIN.
+```
+
+```
+NO ERROR BEFORE
+```
+
+- **Who is affected:** programs for Micro Focus with contained programs, where `RETURN-CODE` is set before the `CALL` of the contained one and read in it or after it. The contained program does not need the name: when it comes back without having set anything, the calling program has 0, and with `STOP RUN` there the exit status is 0.
+- **Remedy, to keep the value of the calling program:** `CALL "CHECKS" GIVING RESULT`. `RETURN-CODE` of `MAIN` stays 8, and so does the exit status.
+- **Remedy, to read the value in the contained program:** move it to an item, and pass that with `USING`, or make the item `GLOBAL`.
+- To end with a value from a contained program: `STOP RUN GIVING 8`, or `MOVE 8 TO RETURN-CODE` there.
+- Not affected: a contained program which sets `RETURN-CODE` and comes back, after which the calling program reads it. For IBM and GnuCOBOL there is one `RETURN-CODE` for all of them, as before.

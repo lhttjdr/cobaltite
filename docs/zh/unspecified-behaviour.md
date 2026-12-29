@@ -244,6 +244,8 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UCA063` | `unspecified.calls.split-with-separators-of-windows-mf` | unknown | MF | refuse, unguaranteed |
 | `UCA064` | `unspecified.calls.join-with-path-of-one-letter-mf` | unknown | MF | refuse, unguaranteed |
 | `UCA065` | `unspecified.calls.split-join-group-of-23-bytes-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA066` | `unspecified.calls.parameter-named-twice-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA067` | `unspecified.calls.parameter-beside-redefined-mf` | unknown | MF | refuse, unguaranteed |
 | `UCI001` | `unspecified.cics.bms-character-in-column-72` | unknown | CICS | refuse |
 | `UCI002` | `unspecified.cics.bms-initial-cut-in-a-character` | unknown | CICS | refuse |
 | `UCI003` | `unspecified.cics.utf16-odd-length` | unknown | CICS | refuse |
@@ -829,6 +831,10 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `UCA064`：在没有驱动器的 Linux 和 UNIX 上，`CBL_JOIN_FILENAME` 的路径只有一个字母（HRCLRHCALL2S）。`unguaranteed`：它是文件夹，不加冒号。
   - `UCA065`：拆分和组合使用 23 字节的组，如较早的示例所写（Server Express 2.0 的 fhdire）。`unguaranteed`：最后一项得到它仅有的一个字节。
   - `UCA057` 到 `UCA059` 在程序查看状态或详细信息时询问，运行结束时对运行的状态也是如此。其他的在 `CALL` 处询问，在文件改变之前。编译的程序和 Java 也是如此。
+- `UCA066` 和 `UCA067`（MF）：一次 `CALL` 给同一个参数两处存储。处理办法见[调用](using/calls.md#一个参数得到两个实参)。检索记录见[证据](../evidence/micro-focus.md#mf-parameter-named-twice)。
+  - `UCA066`：首部的 `USING` 之后同一个名字出现多次（HRLHLHDPF602）。`unguaranteed`：以最后一个实参为准。
+  - `UCA067`：`USING` 之后有存储相同的两个数据项：某个数据项和重定义它的数据项，或同一记录区的记录（HRLHLHDPF602）。`unguaranteed`：每个名字使用自己的实参；同一记录区的记录得到最后一个实参。
+  - 用字面量的 `CALL`，如果已知实参不同，在运行之前拒绝；其他的在 `CALL` 处拒绝。两个实参从同一个字节开始时不询问。编译的程序和 Java 还不支持 `unguaranteed`。
 - `UCI001` 至 `UCI052`（CICS）：没有级别能接受它们，因为 CICS 没有允许的实测来源，也没有记录的选择。每一点的调查记录在 [evidence.md](evidence/cics-mq.md#cics-and-dli-points-no-manual-settles)。
   - 运行时发现的点不使用程序的策略来判定，所有级别下结果都是同样的拒绝；降低（lowering）时发现的点（`UCI051`、`UCI052`）使用程序的策略。
   - 使用 `--unspecified unguaranteed`（或 `measured`）时 CICS 的点仍然拒绝：运行时发现的点给出 `refuse` 级别的文本，降低时发现的点说明请求了该级别但没有记录的选择（或没有可实测的来源），两者都以 “no level accepts it” 结尾（`cics_points_are_refused_at_every_level`）。

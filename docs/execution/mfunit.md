@@ -55,7 +55,11 @@ all three (tests `compiled_programs_do_what_run_does` in `apps/cobaltite-cli/tes
   bytes is refused, as the page says names are cut to 127 bytes but not what a `CALL` of the whole
   name finds (HRPGRHPROG03). MAPNAME changes the names as those of the outermost programs
   (HRCDRHCDIR8X).
-- Refused: `ENTRY` with a calling convention, `USING` or `RETURNING`; and control reaching an `ENTRY`
+- `ENTRY ... USING` takes the arguments of the `CALL` of its name, in its own order and with its own `BY REFERENCE` and
+  `BY VALUE` (HRLHLHPDF902). A parameter which it does not name has no address then, unless `STICKY-LINKAGE` keeps it
+  (HRCDRHCDIR6S). Not yet in Java.
+- Refused: `ENTRY` with another calling convention than the header, with
+  `RETURNING`, or with `USING` in a program for CICS or IMS; and control reaching an `ENTRY`
   from the statement before it. HRLHLHPDF902 and HRPGRHPROG03 do not tell what happens then, nor
   do the pages listed in [What was looked for](#what-was-looked-for).
 - An initial program starts in its initial state each time it is called (HRLHLHCPRO01U042), as

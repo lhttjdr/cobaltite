@@ -753,12 +753,6 @@ fn omitted_argument_condition_refused_hrlhlhpdf60l() {
          be (OpenCOBOL 1.1 Programmers Guide, 6.1.4.2.2, note 6, p. 6-6)",
     );
     has(
-        errors(Dialect::MicroFocus, "", "    IF L IS OMITTED DISPLAY 'O' END-IF\n    GOBACK.\n    ENTRY 'E'."),
-        "not supported: the omitted-argument condition L IS OMITTED in a program with an ENTRY statement, as a CALL of an entry point \
-         passes nothing to the parameters of the PROCEDURE DIVISION header here (only ENTRY with the name alone is executed, \
-         HRLHLHPDF902), so what the condition is then is not known",
-    );
-    has(
         errors(Dialect::MicroFocus, "01 DFHCOMMAREA PIC X.\n", "    IF L IS OMITTED DISPLAY 'O' END-IF\n    EXEC CICS RETURN END-EXEC"),
         "not supported: the omitted-argument condition L IS OMITTED in a program for CICS, which CICS gives DFHEIBLK and DFHCOMMAREA, \
          while the condition is told for the arguments of a CALL (HRLHLHPDF60L)",

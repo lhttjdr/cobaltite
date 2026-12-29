@@ -13,6 +13,7 @@
 | [`BY REFERENCE` 传递的 `RETURN-CODE`](#return-code-作为参数) | 字节按机器的顺序 | 最高字节在前，与 `COMP` 相同 |
 | [`INIT-BY-TYPE` 与 `DEFAULTBYTE"0"`](#init-by-type-与-defaultbyte0) | 没有作用：所有项都是 `X"00"` | 按类型为空格、零或 1 |
 | [`STICKY-LINKAGE"1"` 下的 `ENTRY`](#sticky-linkage1-下的-entry) | 运行在该参数处停止 | 上一次调用的参数仍然有效 |
+| [被包含的程序的 `RETURN-CODE`](#被包含的程序的-return-code) | 就是外层程序的 | 每个程序有自己的，最初为零 |
 
 ## RETURN-CODE 作为参数
 
@@ -121,3 +122,41 @@ ENT a
 - 无需改动。不带参数调用 `SUB` 时，`LINK-1` 与原来一样失去链接。
 - 如果上一次调用以 `BY CONTENT` 传递参数，`run` 在调用 `ENTRY` 时停止；编译后的程序和 Java 在运行之前就拒绝该程序。请以 `BY REFERENCE` 传递。
 - 副本有可能到达该程序时，编译后的程序和 Java 也会拒绝它：中间的程序把以 `BY CONTENT` 得到的内容继续传递，或者传递副本（`BY CONTENT` 或文字）的 `CALL` 把程序名放在数据项中。请把程序名写成文字。只有其他程序得到的副本没有影响。
+
+## 被包含的程序的 RETURN-CODE
+
+**程序中的程序有自己的 `RETURN-CODE`，与单独的程序相同**（HRLHLHCLANU020）。第一次进入该程序时它为零，它的值保留到下一次 `CALL`；程序返回时，该值进入调用方的 `RETURN-CODE`。**退出状态可能改变：** 这个程序原来以 8 结束，现在以 0 结束：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 RESULT PIC S9(9) COMP-5.
+       PROCEDURE DIVISION.
+           MOVE 8 TO RETURN-CODE
+           CALL "CHECKS"
+           STOP RUN.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CHECKS.
+       PROCEDURE DIVISION.
+           IF RETURN-CODE = 8
+               DISPLAY "AN ERROR BEFORE"
+           ELSE
+               DISPLAY "NO ERROR BEFORE"
+           END-IF
+           GOBACK.
+       END PROGRAM CHECKS.
+       END PROGRAM MAIN.
+```
+
+```
+NO ERROR BEFORE
+```
+
+- **受影响的程序：** 含有被包含程序的 Micro Focus 程序，在 `CALL` 被包含程序之前设置 `RETURN-CODE`，并在其中或之后读取它。被包含的程序不必写出这个名称：它没有设置任何值就返回时，调用方得到 0；在其中执行 `STOP RUN` 时，退出状态为 0。
+- **办法，保留调用方的值：** `CALL "CHECKS" GIVING RESULT`。`MAIN` 的 `RETURN-CODE` 仍为 8，退出状态也是 8。
+- **办法，在被包含的程序中读取该值：** 把它移到一个数据项，用 `USING` 传递，或把该数据项设为 `GLOBAL`。
+- 要以被包含程序中的值结束：在那里写 `STOP RUN GIVING 8`，或 `MOVE 8 TO RETURN-CODE`。
+- 不受影响：被包含的程序设置 `RETURN-CODE` 并返回，然后由调用方读取。对 IBM 和 GnuCOBOL，所有这些程序仍共用一个 `RETURN-CODE`。

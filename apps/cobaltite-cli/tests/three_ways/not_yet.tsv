@@ -45,6 +45,9 @@ java	not supported in Java: DISPLAY on the screen	the screen
 java	not supported in Java: DISPLAY of FUNCTION	functions in functions
 java	EBCDIC data	CHARSET"EBCDIC"
 java	not supported in Java: ENTRY in a block	ENTRY within a statement
+java	not supported in Java yet: ENTRY 	ENTRY with USING
+java	has an item after USING beside one with the same storage	a parameter beside the one it redefines
+java	has a name more than once after USING	a name twice after USING, where only the run tells which storages the CALL has
 java	not supported in Java: EXHIBIT CHANGED	what EXHIBIT CHANGED keeps in the run unit
 java	not supported in Java: FUNCTION 	functions which Java does not have, or not with these arguments
 java	is used as a whole, and a part of it only by the item which REDEFINES it	a group with REDEFINES which is used as a whole

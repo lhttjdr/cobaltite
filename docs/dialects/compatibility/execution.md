@@ -212,6 +212,19 @@ that sets it, as the manual leaves it undefined; for Micro Focus it is what the 
 `SIZE` and `UNSIGNED` in a `CALL` are not supported. The condition `IF X IS OMITTED` is refused by the rules of IBM
 ([below](#the-omitted-argument-condition)).
 
+For Micro Focus each contained program has a `RETURN-CODE` of its own (HRLHLHCLANU020), for IBM and GnuCOBOL the program around it and those in it share one ([who is affected](../../using/directive-results.md#return-code-of-a-contained-program)).
+
+A parameter with two arguments, by the headers of programs ([what to do](../../using/calls.md#a-parameter-with-two-arguments)):
+
+- Micro Focus: a name more than once after `USING`, or two items with the same storage (one redefines the other, or both are records of one record area), is allowed (HRLHLHDPF602). Where the `CALL` gives both the same storage the program runs. Two storages are refused by [`UCA066` and `UCA067`](../../unspecified-behaviour.md#registered-points), as no page tells which one counts.
+- IBM: the last value passed counts, and each name has its own argument (Enterprise COBOL 6.4 Language Reference, p. 261).
+- GnuCOBOL: both are refused, as by cobc 3.2. The other dialects: refused.
+- Micro Focus: not more than 62 names after `USING` (HRLHLHDPF602, HRLHLHPDF902).
+
+`CALL PROGRAM` is refused in every dialect ([why](../../using/calls.md#the-word-program-after-call)).
+
+Tests: `apps/cobaltite-cli/tests/call_cases.txt`, calls-900 to calls-954, calls-1020 to calls-1023 and calls-1040 to calls-1055, calls-1059 to calls-1061.
+
 ### The omitted-argument condition
 
 `data-name-1 IS [NOT] OMITTED` is executed by the rules of Micro Focus and GnuCOBOL, and refused by those of other dialects. It is true when the `CALL` gave `OMITTED`, left out the trailing argument, or passed on, whole, a parameter of its own for which it is true.
@@ -225,7 +238,8 @@ that sets it, as the manual leaves it undefined; for Micro Focus it is what the 
   - `UCA001`: a parameter passed on whole `BY REFERENCE` while it is omitted. Refused where the `CALL` passes it.
   - `UCA002`: a null address as the argument (`NULL`, or a `BASED` item without an address), and a parameter whose address `SET ADDRESS` changed. Refused where `IS OMITTED` is evaluated. With `measured` the condition follows the address the parameter has now, as in cobc 3.2: false once an omitted parameter was given an address, true once one was set to `NULL`. Passed on, the parameter goes with that address.
   - A copy `BY CONTENT` of an omitted parameter stops cobc 3.2 with a signal; here the `CALL` ends with an error, as the copy uses storage the parameter does not have.
-- Refused before the program runs: in a program for CICS, which CICS gives DFHEIBLK and DFHCOMMAREA, and in a program with an `ENTRY` statement, as a `CALL` of an entry point passes nothing to the parameters of the header here.
+- After a `CALL` of an `ENTRY` with `USING` it tells of the arguments of that `CALL` (HRLHLHPDF902). A parameter which the `ENTRY` does not name is omitted.
+- Refused before the program runs: in a program for CICS, which CICS gives DFHEIBLK and DFHCOMMAREA.
 - Refused where it is evaluated: in the main program, which no `CALL` activated; cobc 3.2 makes no executable program of one with `USING`.
 - Other dialects: an omitted parameter is not passed on, also not as the record of `ADDRESS OF` it; the `CALL` ends with an error.
 - Java and compiled programs refuse the condition, with its page.
@@ -1843,7 +1857,7 @@ code) pin it.
 | `DISPLAY` | ✔ for Micro Focus not of `COMP-3` with a sign, `SIGN LEADING` which is not separate, nor `COMP-X`, but from 4.0 on with the [dialects of the mainframe](option-effects.md#dialects-of-the-mainframe-which-run) also of `COMP-3` with a sign and of `SIGN LEADING` |
 | `CALL`, `CANCEL`, nested programs, `LOCAL-STORAGE` | ✔ between the given sources, others as described by `--input` |
 | Parameters of the first program | ✔ as described by `--input`, also as `PARM` |
-| `ENTRY` of Micro Focus | ◐ with the name alone, in an outermost program, after the program itself was called; not with `USING`, nor when control comes to it from the statement before it, see [mfunit.md](../../execution/mfunit.md#entry) |
+| `ENTRY` of Micro Focus | ◐ in an outermost program, after the program itself was called, also with `USING`; not with another call convention than the header, nor when control comes to it from the statement before it, see [mfunit.md](../../execution/mfunit.md#entry) |
 | `BY VALUE` and `RETURNING` in `CALL` and in the header of the `PROCEDURE DIVISION`, `OMITTED` | ◐ see [below](#by-value-and-returning) |
 | The omitted-argument condition `IS OMITTED` | ◐ by the rules of Micro Focus and GnuCOBOL, see [above](#the-omitted-argument-condition) |
 | The instance-of condition `IS INSTANCE OF` of Micro Focus | ◐ of classes written in COBOL and of the class library, see [oo-micro-focus.md](oo-micro-focus.md#the-instance-of-condition) |

@@ -3204,3 +3204,55 @@ Without `ISO2002"2"` a pointer of the Working-Storage Section has the bytes of `
 - "A data item of class pointer is initialized to null" has the mark of ISO2002 alone (HRLHLHPDF40R of Enterprise Developer 2.1, dtw1742952255520 of Visual COBOL 12.0).
 - Items "that are not subject to VALUE clauses" are "initialized in accordance with the setting of the DEFAULTBYTE Compiler directive" (HRLHLHCPRO01U052 of Enterprise Developer 2.1).
 - ACUCOBOL-GT: "If a pointer is not explicitly given an initial value, then its initial value is arbitrary" (rhC1zzwej2S5ma7v6ZdsiA of Visual COBOL 12.0).
+
+<a id="mf-parameter-named-twice"></a>
+## Micro Focus: a parameter named twice in USING
+
+No page tells which argument a data-name has that stands twice in `USING` of the procedure division header or of `ENTRY`. The pages do not even agree that it is allowed, so it is a point of its own, by default refused at a `CALL` which gives the name two arguments.
+
+- Allowed: HRLHLHDPF602 (format 1), in the books from Object COBOL 4.1 to Enterprise Developer 12.0: "A particular user-defined word must not appear more than once as data-name-1", and then, marked OSVS, VSC2 and MF, "It may appear more than once." The two lists correspond "on a positional basis", and an argument by reference is used "as if the formal parameter occupies the same storage area as the argument". With two arguments for one name that gives two storage areas, and the page does not choose.
+- Not allowed: message 0345, "USING parameter used twice in parameter list" in the Level II COBOL manual of 1984 (there with the number 154). `emsynt.htm` of Server Express 4.0 and 4.0 SP2 and HRERRHSERRSI of Visual COBOL 11.0 explain it: names cannot be repeated in `USING`; the remedy in Server Express is to remove the extra reference. The list of Visual COBOL 5.0 has the title only.
+- The Level II COBOL Language Reference of 1984 forbids the repeated name in the header and allows it in `USING` of the `CALL`.
+- Other vendors, no evidence for Micro Focus:
+  - Enterprise COBOL 3.1 to 6.5: allowed, and the last value passed is used. ILE COBOL 7.3 and 7.5: the results are unpredictable.
+  - ANSI X3.23-1985, Fujitsu, ACUCOBOL-GT, RM/COBOL (0460) and BS2000 forbid it. cobc 3.2 refuses it with every `-std`.
+- Examples of the vendor: 3,337 headers, `ENTRY` statements and `CHAINING` phrases with parameters in the 6,755 files of `reference/micro-focus/` (all editions, Personal COBOL 1.1, community, copybooks). None names a parameter twice.
+- The web, in English, Japanese and Chinese, eight queries with a headless browser:
+  - Google and DuckDuckGo: refused with a CAPTCHA, which was not gone round.
+  - Bing: nothing on the question.
+  - Yahoo! JAPAN: the message pages above and the `USING` page of IBM. HRERRHSERRSI of Visual COBOL 5.0 and 11.0 and `emsynt.htm` of Server Express 4.0 were opened at amc.rocketsoftware.co.jp.
+
+<a id="mf-parameter-which-redefines"></a>
+## Micro Focus: a parameter that REDEFINES another item
+
+It is allowed, and its address is that of its argument. What the redefined item has is told only where that item is not a parameter itself.
+
+- HRLHLHDPF602 (format 1), books as above: "The data description entry for data-name-1 must not contain a REDEFINES clause", and then, as the extension, "It may contain a REDEFINES clause." "Data-name-1 may, however, be the object of a REDEFINES clause elsewhere in the Linkage Section."
+- Both an item and the one which redefines it as parameters, with two different arguments: no page of Micro Focus tells it, so it is a point of its own. FIPS PUB 21-2 (ANSI X3.23-1985), p. 765, calls the results undefined. Enterprise COBOL 6.4 (Language Reference, p. 261) allows `REDEFINES` for a parameter, and each name in `USING` is replaced by its argument; RM/COBOL and cobc 3.2 refuse it.
+- Two records of one file, or of files with `SAME RECORD AREA`, share their storage without `REDEFINES` (HRLHLHPDFB02, HRLHLHPDF20A), and Micro Focus allows parameters outside the linkage section (HRLHLHDPF602). No page tells which of two arguments the area then has.
+- `SET ADDRESS OF` an item which a parameter redefines: HRLHLHPDFC03 tells the address of the item named, HRLHLHPDF307 which items may be referenced. Neither tells whether the parameter goes with it. Enterprise COBOL 6.4 (Language Reference, p. 264) allows an operand of `SET ADDRESS OF` and what redefines it to be used, which is no evidence for Micro Focus.
+- Examples: none of the headers counted above has such a parameter. `x2 redefines x1` of HRLHLHEXAM01 is an example of `NEXT` in `VALUE`.
+
+<a id="mf-return-code-of-a-contained-program"></a>
+## Micro Focus: RETURN-CODE of a contained program
+
+Each program has its own, zero when that program is first entered.
+
+- HRLHLHCLANU020: `RETURN-CODE` is zero "when that program is first entered". The same page calls `JSON-CODE` and `JSON-STATUS` implicitly `GLOBAL` in the outermost program and says nothing like it of `RETURN-CODE`.
+- Enterprise COBOL says it of `RETURN-CODE` too (Language Reference 6.5, p. 50; 3.1, p. 29): there the contained programs share that of the outermost program. cobc 3.2 shares it as well (measured), with the dialects of GnuCOBOL.
+
+<a id="mf-chain"></a>
+## Micro Focus: CHAIN and what the run unit before leaves
+
+HRLHLHPDF806 settles the statement: no return, a new run unit whose main program is the chained one, the values are moved, and what is missing is a fatal error or goes to `ON EXCEPTION`. Three things are not told.
+
+- EXTERNAL data and files: "the main program in the new run unit" (HRLHLHPDF806) speaks for new ones, and HRLHLHPDF805 keeps them in an implicit `CANCEL`. A point of its own, by default refused.
+- Connections and transactions of `EXEC SQL`: nothing found.
+- `CHAIN` under CICS: nothing found.
+
+Places searched:
+
+- The pages which name `CHAIN` in Visual COBOL 11.0: HRLHLHPDF804, HRLHLHPDF806, HRLHLHDPF602, HRCDRHCDIR3F, HRCDRHCDIRCF, HRLHLHDDGI01U914. Language Reference of Net Express 3.0, 4.0 and 5.0 (Japanese): the same rules.
+- Examples of the vendor in `reference/micro-focus/`: none with `CHAIN` and EXTERNAL data, or with arguments of another length.
+- Other vendors, no evidence for Micro Focus: ACUCOBOL-GT 8.1.3, pp. 6-119 and 6-120, ends the run as `STOP RUN` and starts a new run unit; RM/COBOL 12, pp. 285 and 286 (`CALL PROGRAM`), releases external objects. cobc 3.2 knows the word and does not support the statement (measured).
+- The web, in English, Japanese and Chinese, seven queries with a headless browser: Google asked for a CAPTCHA, which was not gone round; DuckDuckGo gave an error page; Bing had nothing on the question; Yahoo! JAPAN had only the pages above.

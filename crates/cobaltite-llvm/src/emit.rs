@@ -317,6 +317,8 @@ pub(crate) struct Gen<'a> {
     entries: BTreeSet<(Option<u8>, BlockId)>,
     /// [MF] The entry point which the next call of a program is for, see `entries.rs`.
     entry_called: Option<usize>,
+    /// The program or entry point which the next `call_found_to` calls is that of a literal: the CALL always calls it.
+    calls_literal: bool,
     /// Where the item after RETURNING of an INVOKE is, and how many bytes it has, for the next [`Gen::call_found_to`]: found
     /// before the object of the method became the current one.
     returning_at: Option<(String, String)>,
@@ -428,6 +430,7 @@ impl<'a> Gen<'a> {
             altered_in: HashMap::new(),
             entries: BTreeSet::new(),
             entry_called: None,
+            calls_literal: false,
             returning_at: None,
             checks_returned: programs.iter().flat_map(|p| &p.blocks).flat_map(|b| &b.operations).any(|(o, _)| matches!(o, Operation::SetObject { returned: true, .. })),
             externals: Vec::new(),
@@ -590,7 +593,7 @@ impl<'a> Gen<'a> {
         // [MF] NOPARAMCOUNTCHECK (HRCDRHCDIR51): a call with fewer arguments, and a main program whose parameters get no
         // storage, which the interpreter refuses when they happen, are not checked by compiled code, so such a program
         // with parameters is refused.
-        for (i, p) in programs.iter().enumerate().filter(|(_, p)| !p.checks_parameter_count && !p.parameters.is_empty()) {
+        for (i, p) in programs.iter().enumerate().filter(|(_, p)| !p.checks_parameter_count && !(p.parameters.is_empty() && p.entry_parameters.is_empty())) {
             let before = self.program;
             self.program = i;
             self.refuse(format_args!("{} with NOPARAMCOUNTCHECK and parameters, as compiled code does not check the number of arguments of a call (HRCDRHCDIR51)", p.name));
@@ -1567,12 +1570,15 @@ impl<'a> Gen<'a> {
                 self.start(&join);
                 continue;
             }
-            // [MF] STICKY-LINKAGE"1": a call of an ENTRY, which has no USING here, keeps it (HRCDRHCDIR6S).
+            // [MF] STICKY-LINKAGE"1": a call of the program, or of an ENTRY, whose USING does not have it keeps it (HRCDRHCDIR6S).
             let entered = based.kept_at_entry.then(|| {
                 let (called, on) = (self.label(), self.label());
-                let is_entry = self.value();
-                self.line(format!("{is_entry} = icmp sle i32 %declarative, {}", entries::entering_value(0)));
-                self.line(format!("br i1 {is_entry}, label %{on}, label %{called}"));
+                let p = &programs[self.program];
+                let in_header = p.is_taken_at(None, n);
+                let (first, other) = if in_header { (&called, &on) } else { (&on, &called) };
+                let others = (0..p.entries.len()).filter(|&k| p.is_taken_at(Some(k), n) != in_header);
+                let cases: String = others.map(|k| format!(" i32 {}, label %{other}", entries::entering_value(k))).collect();
+                self.line(format!("switch i32 %declarative, label %{first} [{cases} ]"));
                 self.start(&called);
                 on
             });
@@ -2084,8 +2090,8 @@ impl<'a> Gen<'a> {
             return None;
         }
         match a.place.area {
-            Area::Parameter(n) => p.parameter_items.get(n).filter(|&&i| a.place.item == Some(i)).map(|_| n),
-            Area::Based(b) => p.based.get(b).filter(|b| a.place.item == Some(b.record)).and_then(|b| b.parameter).filter(|&n| p.parameter_items.len() > n),
+            Area::Parameter(n) => p.parameter_item(n).filter(|&i| a.place.item == Some(i)).map(|_| n),
+            Area::Based(b) => p.based.get(b).filter(|b| a.place.item == Some(b.record)).and_then(|b| b.parameter).filter(|&n| p.parameter_item(n).is_some()),
             _ => None,
         }
     }
@@ -4165,6 +4171,7 @@ impl<'a> Gen<'a> {
             Some(all) => (all.arguments.as_slice(), all.returning(returning)),
             None => (arguments, returning),
         };
+        self.calls_literal = is_literal;
         self.call_found_to(id, is_dynamic, by_name, CallArguments::Arguments(arguments), returning, &format!("b{then}"));
     }
 
@@ -4195,6 +4202,8 @@ impl<'a> Gen<'a> {
         let callee = &programs[id];
         let by_value = self.rules().by_value;
         let returning_at = self.returning_at.take();
+        let entry = self.entry_called.take();
+        let is_literal = std::mem::take(&mut self.calls_literal);
         if by_name {
             self.line(format!("call void @cbl_calls(ptr %ctx, i32 {id}, i1 {is_dynamic})"));
         }
@@ -4253,9 +4262,26 @@ impl<'a> Gen<'a> {
             _ => None,
         };
         let room = shared.map_or(1, |(n, _)| n + 1);
+        // By the numbers of the parameters, as the interpreter's `arguments_for`: a method has them in their order.
+        let taken = match &given {
+            CallArguments::Arguments(arguments) => match cobaltite_ir::taken(&programs[program], callee, entry, arguments) {
+                Ok(taken) => taken,
+                Err(text) => return self.fail(&text),
+            },
+            _ => None,
+        };
+        let passed = match (&given, &taken) {
+            (CallArguments::Arguments(all), _) => *all,
+            _ => &[][..],
+        };
+        let given = match &taken {
+            Some(t) => CallArguments::Arguments(&t.arguments),
+            None => given,
+        };
+        let values = taken.as_ref().map_or(callee.by_value.as_slice(), |t| t.by_value.as_slice());
         let (arguments, addressed, count, ptrs, lens) = match given {
             CallArguments::Arguments(arguments) => {
-                let arguments = self.cics_called(id, arguments);
+                let arguments = self.cics_called(id, entry.is_some(), arguments);
                 let count = arguments.len();
                 let (ptrs, lens) = (self.alloca(&format!("[{} x ptr]", count.max(room))), self.alloca(&format!("[{} x i64]", count.max(room))));
                 self.leaves_out(&ptrs, count..room - 1);
@@ -4281,14 +4307,14 @@ impl<'a> Gen<'a> {
         let is_first = callee.returning_is_first && callee.has_giving && matches!(returning, Some(Returning::Nothing));
         let mut settled: Option<(&Place, String)> = None;
         for (i, a) in arguments.iter().enumerate() {
-            let omitted_value = cobaltite_ir::omitted_value(callee, i, a);
+            let omitted_value = cobaltite_ir::omitted_value(values, i, a);
             let given = omitted_value.as_ref().unwrap_or(a);
             let (ptr, mut len) = match (&given.passing, addressed.filter(|_| omitted_value.is_none())) {
                 (Passing::Omitted, _) => ("null".to_string(), "0".to_string()),
                 (_, Some(addressed)) => addressed[i].clone(),
                 (_, None) => self.argument(given),
             };
-            match cobaltite_ir::passed(by_value, callee, i, given, !matches!(given.passing, Passing::Omitted)) {
+            match cobaltite_ir::passed(by_value, callee, values, i, given, !matches!(given.passing, Passing::Omitted)) {
                 Ok(cobaltite_ir::Passed::AsIs) => {}
                 Ok(cobaltite_ir::Passed::Value { size, reverses }) => {
                     if reverses {
@@ -4305,6 +4331,11 @@ impl<'a> Gen<'a> {
             self.line(format!("store i64 {len}, ptr {ls}"));
             if is_first && i == 0 {
                 settled = Some((&a.place, ptr));
+            }
+        }
+        for ask in taken.iter().flat_map(|t| &t.asks) {
+            if !self.asks_for_storages(ask, passed, &callee.name, is_literal) {
+                return;
             }
         }
         // What it reads of the EIB which it may get as an argument has to be known.
@@ -4329,7 +4360,8 @@ impl<'a> Gen<'a> {
                 self.line(format!("{ls} = getelementptr i64, ptr {lens}, i64 {n}"));
                 self.line(format!("store i64 {}, ptr {ls}", known.unwrap_or_else(|| cobaltite_ir::returned_size(to))));
                 settled = Some((to, ptr));
-                ((n + 1).to_string(), Some(&Returning::Nothing))
+                let count = if callee.entry_parameters.is_empty() { n + 1 } else { arguments.len().max(n + 1) };
+                (count.to_string(), Some(&Returning::Nothing))
             }
             None => {
                 if held.is_none() {
@@ -4340,14 +4372,15 @@ impl<'a> Gen<'a> {
         };
         self.enter_program(id);
         self.line(format!("call void @cbl_caller(ptr %ctx, i32 {program})"));
-        let declarative = self.entry_called.take().map_or(-1, entries::entering_value);
+        let declarative = entry.map_or(-1, entries::entering_value);
         self.line(format!("call void @p{id}(ptr %ctx, ptr {ptrs}, ptr {lens}, i64 {count}, i1 false, i32 {declarative})"));
         self.line("call void @cbl_caller_back(ptr %ctx)");
         if matches!(callee.unit, Unit::Method(_)) {
             self.line("call void @cbl_method_back(ptr %ctx)");
         }
         // What it gives back is not taken then.
-        let copies: Vec<Place> = arguments.iter().filter(|a| a.is_copy && self.pointers).map(|a| a.place.clone()).collect();
+        let copied = if taken.is_some() { passed } else { arguments };
+        let copies: Vec<Place> = copied.iter().filter(|a| a.is_copy && self.pointers).map(|a| a.place.clone()).collect();
         self.leaves_if_unwinding(Some((id, &copies)));
         // As the interpreter's `leave`: what it gives back is taken before the storage of the call
         // is gone, and then put where it goes.
@@ -4394,7 +4427,7 @@ impl<'a> Gen<'a> {
         self.line(format!("call void @cbl_came_back(ptr %ctx, i32 {id})"));
         // The copies BY CONTENT and BY VALUE are not there for pointers any more.
         let pointers = self.pointers;
-        for a in arguments.iter().filter(|a| a.is_copy && pointers) {
+        for a in copied.iter().filter(|a| a.is_copy && pointers) {
             let at = self.place(&a.place);
             self.line(format!("call void @cbl_forget_copy(ptr %ctx, ptr {}, i64 {})", at.ptr, at.len));
         }
@@ -4662,7 +4695,7 @@ impl<'a> Gen<'a> {
             let (ok, bad) = (self.label(), self.label());
             self.line(format!("br i1 {present}, label %{ok}, label %{bad}"));
             self.start(&bad);
-            let name = self.programs[program].parameters[n].clone();
+            let name = self.programs[program].parameter_name(n).to_string();
             self.fail(&format!(
                 "not supported: {name}, a formal parameter which was omitted and then given an address by SET ADDRESS, passed on in a CALL, \
                  as HRLHLHPDF60L (general rule 1c) tells only of its omitted-argument condition, not of what the program which is called \

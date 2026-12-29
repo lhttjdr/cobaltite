@@ -42,7 +42,8 @@ Micro Focus 的 `ENTRY` 语句（格式 1，HRLHLHPDF902）由 `cobaltite run` �
 - 过程指针的 `SET ... TO ENTRY` 像 `CALL` 一样查找入口点（HRLHLHPDFC03）。如果入口点所在的程序此前没有被调用过，或者之后被 `CANCEL`，指针得到的是 "the address of a COBOL system error procedure"：通过它的 `CALL` 会使程序停止，即使后来调用了该程序也是如此。
 - 包含在其他程序中的程序不能有 `ENTRY`（HRLHLHPDF902、HRPGRHPROG03）。超过 127 字节的名字会被拒绝：
   页面说名字截为 127 字节，但没有说对完整名字的 `CALL` 会找到什么（HRPGRHPROG03）。MAPNAME 像改变最外层程序的名字那样改变这些名字（HRCDRHCDIR8X）。
-- 拒绝：带调用约定、`USING` 或 `RETURNING` 的 `ENTRY`；以及控制从前一条语句来到 `ENTRY`。
+- `ENTRY ... USING` 得到对其名字的 `CALL` 的实参，按自己的顺序，并按自己的 `BY REFERENCE` 和 `BY VALUE`（HRLHLHPDF902）。它没有写出的形参这时没有地址，除非 `STICKY-LINKAGE` 保留它（HRCDRHCDIR6S）。Java 中尚不支持。
+- 拒绝：调用约定与首部不同的 `ENTRY`、带 `RETURNING` 的 `ENTRY`，以及 CICS 或 IMS 程序中带 `USING` 的 `ENTRY`；还有控制从前一条语句来到 `ENTRY`。
   HRLHLHPDF902 和 HRPGRHPROG03 没有说明这时会怎样，[查找过的资料](#查找过的资料)中列出的页面也没有。
 - 初始程序每次被调用时都从初始状态开始（HRLHLHCPRO01U042），如同 `CANCEL` 之后，所以它返回之后不能调用它的入口点。
 - 只在 Java 中拒绝：在另一条语句的语句块中的 `ENTRY`（如没有结束符的 `IF` 中），HRLHLHPDF902 规定翻译为 JVM COBOL

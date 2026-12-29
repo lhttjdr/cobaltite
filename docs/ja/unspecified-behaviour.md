@@ -244,6 +244,8 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UCA063` | `unspecified.calls.split-with-separators-of-windows-mf` | unknown | MF | refuse, unguaranteed |
 | `UCA064` | `unspecified.calls.join-with-path-of-one-letter-mf` | unknown | MF | refuse, unguaranteed |
 | `UCA065` | `unspecified.calls.split-join-group-of-23-bytes-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA066` | `unspecified.calls.parameter-named-twice-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA067` | `unspecified.calls.parameter-beside-redefined-mf` | unknown | MF | refuse, unguaranteed |
 | `UCI001` | `unspecified.cics.bms-character-in-column-72` | unknown | CICS | refuse |
 | `UCI002` | `unspecified.cics.bms-initial-cut-in-a-character` | unknown | CICS | refuse |
 | `UCI003` | `unspecified.cics.utf16-odd-length` | unknown | CICS | refuse |
@@ -829,6 +831,10 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `UCA064`：ドライブのない Linux と UNIX での、1 文字のパスの `CBL_JOIN_FILENAME`（HRCLRHCALL2S）。`unguaranteed`：フォルダーとし、コロンは付けません。
   - `UCA065`：古い例にある、分割と組み立ての 23 バイトの集団（Server Express 2.0 の fhdire）。`unguaranteed`：最後の項目は、ある 1 バイトだけを受け取ります。
   - `UCA057` から `UCA059` は、プログラムが状態や詳細を見るところで問われます。実行の終わりに実行の状態として見るときも同じです。ほかは `CALL` で、ファイルが変わる前に問われます。コンパイルしたプログラムと Java も同じです。
+- `UCA066` と `UCA067`（MF）：1 つのパラメーターに 2 つの記憶域を渡す `CALL`。対処は[呼び出し](using/calls.md#1-つのパラメーターに-2-つの引数)にあります。検索の記録は[証拠](../evidence/micro-focus.md#mf-parameter-named-twice)にあります。
+  - `UCA066`：見出しの `USING` の後に同じ名前が 2 回以上ある（HRLHLHDPF602）。`unguaranteed`：最後の引数を使います。
+  - `UCA067`：`USING` の後に、記憶域が同じ二つの項目がある。ある項目とそれを再定義する項目、または同じレコード領域のレコードです（HRLHLHDPF602）。`unguaranteed`：それぞれの名前が自分の引数を使います。同じレコード領域のレコードには最後の引数が入ります。
+  - リテラルの `CALL` で、引数が異なると分かっていれば実行の前に拒否し、ほかは `CALL` で拒否します。2 つの引数が同じバイトから始まる場合は問われません。コンパイルしたプログラムと Java は `unguaranteed` にまだ対応していません。
 - `UCI001` から `UCI052`（CICS）：受け入れるレベルはありません。CICS には許可された実測元がなく、記録された選択もないためです。各点の調査記録は [evidence.md](evidence/cics-mq.md#cics-and-dli-points-no-manual-settles) にあります。
   - 実行中に見つかる点はプログラムのポリシーを使わずに判定し、どのレベルでも同じ拒否になります。lowering 時に見つかる点（`UCI051`、`UCI052`）はプログラムのポリシーを使います。
   - `--unspecified unguaranteed`（または `measured`）を指定しても CICS の点は拒否されます。実行中に見つかる点は `refuse` レベルのテキストを、lowering 時に見つかる点はそのレベルが求められたが記録された選択がない（または実測してよい情報源がない）ことを示し、どちらも「no level accepts it」で終わります（`cics_points_are_refused_at_every_level`）。

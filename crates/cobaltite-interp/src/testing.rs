@@ -72,8 +72,8 @@ fn entries_run<'a>(programs: &'a [Program], world: World<'a>, entries: &[&str], 
             }
         }
         let Some(name) = name else { break };
-        result = match programs[0].entries.iter().find(|e| e.name == *name) {
-            Some(e) => m.called_by_runner(e.start),
+        result = match programs[0].entries.iter().position(|e| e.name == *name) {
+            Some(k) => m.called_by_runner(k),
             None => Err(Failure::Program { program: 0, position: Position::default(), text: format!("{} has no entry point {name}", programs[0].name) }),
         };
     }
@@ -84,13 +84,13 @@ fn entries_run<'a>(programs: &'a [Program], world: World<'a>, entries: &[&str], 
 }
 
 impl Machine<'_> {
-    /// The first program, called again at an entry point by what runs the tests.
-    fn called_by_runner(&mut self, at: cobaltite_ir::BlockId) -> Result<i32, Failure> {
+    /// The first program, called again at its entry point `entry` by what runs the tests, which passes no arguments.
+    fn called_by_runner(&mut self, entry: usize) -> Result<i32, Failure> {
         let base = self.load(0).map_err(|p| p.at(0, &Position::default()))?;
         self.current = Frame { program: 0, base, parameters: Vec::new(), returning: None, performs: Vec::new(), ends: Default::default(), then: 0, declarative: None, copies: Vec::new(), object: None, local: base, saved: Default::default(), again: None, given_null: Vec::new(), omitted_values: Vec::new(), first_returned: None, held: Vec::new(), invoke_held: Vec::new() };
         (self.given, self.has_stopped) = (None, false);
-        self.tell_addresses_at(at != self.programs[0].entry).map_err(|p| p.at(0, &Position::default()))?;
-        self.run_at(at)
+        self.tell_addresses_at(Some(entry), &[]).map_err(|p| p.at(0, &Position::default()))?;
+        self.run_at(self.programs[0].entries[entry].start)
     }
 
     /// CALL of a unit test routine (GUID-D6AC86CD of Visual COBOL 11.0). Gives whether it was one.

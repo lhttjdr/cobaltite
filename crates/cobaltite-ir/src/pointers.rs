@@ -40,7 +40,8 @@ pub struct Based {
     /// call or after a CANCEL, when they are NULL (HRCDRHCDIR6S).
     pub kept: bool,
     /// A call of an entry point of an ENTRY statement keeps its address: STICKY-LINKAGE"1", with which only the items after
-    /// USING of the entry point called lose their links (HRCDRHCDIR6S). An ENTRY here has no USING, see `entries.rs`.
+    /// USING of the entry point called lose their links (HRCDRHCDIR6S), see [`Program::is_taken_at`]. So does a CALL of the
+    /// program keep that of a parameter which only an ENTRY names.
     pub kept_at_entry: bool,
 }
 

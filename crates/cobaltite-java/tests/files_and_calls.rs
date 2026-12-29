@@ -1403,7 +1403,7 @@ fn linage_counter_of_a_global_file_hrlhlhpdf40e_hrlhlhpdf40a() {
 }
 
 /// The examples and messages of docs/using/java-calls.md, which are the same in the three languages: the record of an EXTERNAL file
-/// (HRLHLHPDF409), and RETURN-CODE as an argument of a contained program (HRLHLHPDF804) with its remedy.
+/// (HRLHLHPDF409), and an index-name as an argument of a contained program (HRLHLHPDF804) with its remedy.
 /// They are for a RETURN-CODE of 4 bytes, as the guide says; without a platform and NOP64 its CALL is refused (HRCDRHCDIR5S).
 #[test]
 fn examples_of_the_guide_on_calls_in_java_hrlhlhpdf409_hrlhlhpdf804() {
@@ -1454,12 +1454,16 @@ fn examples_of_the_guide() {
     let [twice, invoked, contained, again, linage, address, passing, set, given] = &told[..] else { panic!("{told:?}") };
     let errors = refused(text(code));
     assert!(is_told(&errors, contained), "{errors}");
-    let both = text(code).replace("USING RETURN-CODE", "USING RETURN-CODE RETURN-CODE").replace("USING N.", "USING N O.").replace("DISPLAY RETURN-CODE", "DISPLAY O");
+    let both = text(code).replace("USING PLACE", "USING PLACE PLACE").replace("USING N.", "USING N O.").replace("SET PLACE TO 3", "MOVE 3 TO O");
     let errors = refused(both.replace("01 N PIC S9(9) COMP-5.", "01 N PIC S9(9) COMP-5. 01 O PIC S9(9) COMP-5."));
     assert!(is_told(&errors, again), "{errors}");
-    let call = "    CALL \"ADDONE\" USING RETURN-CODE\n";
+    let call = "    CALL \"ADDONE\" USING PLACE\n";
     assert!(text(code).contains(call));
     check_groups_by("guide-java-calls-copy", &[vec![text(code).replace(call, &text(remedy))]], &[], Dialect::MicroFocus);
+    // RETURN-CODE of a contained program is its own for Micro Focus (HRLHLHCLANU020), so that it can be the argument.
+    let register = "IDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nPROCEDURE DIVISION.\nMOVE 3 TO RETURN-CODE CALL 'S' USING RETURN-CODE DISPLAY RETURN-CODE STOP RUN.\n\
+                    IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nLINKAGE SECTION.\n01 A PIC S9(9) COMP.\nPROCEDURE DIVISION USING A.\nADD 1 TO A MOVE 7 TO RETURN-CODE DISPLAY A GOBACK.\nEND PROGRAM S.\nEND PROGRAM MAIN.\n";
+    check_groups_by("guide-java-calls-register", &[vec![register.to_string()]], &[], Dialect::MicroFocus);
     // An index-name is refused by the same message, and its copy made with SET.
     let index = |call: &str| {
         format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 CODE-NOW PIC S9(9) COMP-5.\n01 T GLOBAL.\n05 E PIC X OCCURS 4 INDEXED BY IX.\nPROCEDURE DIVISION.\nSET IX TO 2 {call} STOP RUN.\n\

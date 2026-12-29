@@ -95,7 +95,6 @@ compiled	crates/cobaltite-interp/tests/rm_cobol.rs::when_compiled_register#d8b58
 java	crates/cobaltite-interp/tests/rm_cobol.rs::when_compiled_register#d8b5883a	sometimes: the program shows the time
 compiled	crates/cobaltite-java/tests/files_and_calls.rs::description_without_sql_files_or_stop_docs_using_input#4695636d	sometimes: the program shows the time
 java	crates/cobaltite-java/tests/files_and_calls.rs::description_without_sql_files_or_stop_docs_using_input#4695636d	sometimes: the program shows the time
-java status+out+errors	crates/cobaltite-java/tests/micro_focus.rs::return_code_given_to_a_contained_program_hrlhlhpdf804#13440b0e	RETURN-CODE is used beside the parameter: Java refuses it when it comes to the statement: docs/using/java-calls.md
 java status+out+errors	crates/cobaltite-java/tests/objects.rs::object_references_given_twice_are_refused_hrlhlhpdf804#f925d141	one object reference for two parameters: Java refuses it when it comes to the statement: docs/using/java-calls.md
 java status+out+errors	crates/cobaltite-java/tests/objects.rs::object_references_given_twice_are_refused_hrlhlhpdf804#d3365d38	one object reference for two parameters: Java refuses it when it comes to the statement: docs/using/java-calls.md
 java status+out+errors	crates/cobaltite-java/tests/objects.rs::object_references_given_twice_are_refused_hrlhlhpdf804#95f99f02	an object reference which is changed beside the parameter: Java refuses it when it comes to the statement: docs/using/java-calls.md

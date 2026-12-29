@@ -234,7 +234,7 @@ impl<'a> Machine<'a> {
         self.needs_eib(id)?;
         let callee = &self.programs[id];
         // With NOLINKAGE the translator did not put them into its USING phrase.
-        let rest = match callee.cics.as_ref().filter(|c| callee.parent.is_none() && c.linkage) {
+        Ok(match callee.cics.as_ref().filter(|c| callee.parent.is_none() && c.linkage) {
             None => arguments,
             Some(cics) => {
                 let eib = self.eib()?;
@@ -243,14 +243,12 @@ impl<'a> Machine<'a> {
                 }
                 &arguments[if cics.has_commarea { 1 } else { 2 }..]
             }
-        };
-        self.eib_arguments(id, rest)?;
-        Ok(rest)
+        })
     }
 
     /// What a program reads of the EIB which it gets as an argument, `CALL ... USING DFHEIBLK` or `USING EIBTRNID`, has to be known,
     /// as for a program for CICS (see `Program::eib_parameters` in cobaltite-ir).
-    fn eib_arguments(&self, id: usize, arguments: &[Argument]) -> Result1<()> {
+    pub(crate) fn eib_arguments(&self, id: usize, arguments: &[Argument]) -> Result1<()> {
         let Some(eib) = self.cics.eib else { return Ok(()) };
         let callee = &self.programs[id];
         for (a, bytes) in arguments.iter().zip(&callee.eib_parameters) {

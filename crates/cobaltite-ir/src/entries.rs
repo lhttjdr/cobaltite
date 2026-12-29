@@ -62,12 +62,23 @@ impl Lowerer<'_> {
             return error(s, "ENTRY in a program which is in another program, which the ENTRY statement does not allow (HRLHLHPDF902)");
         }
         let parts = nodes(s);
-        let [literal] = parts.as_slice() else {
-            return error(s, "not supported: ENTRY with a calling convention, USING, or RETURNING, of which only ENTRY with the name alone is executed");
-        };
-        if !literal.is_node_named("literal") {
-            return crate::syntax::unsupported(s);
+        let Some(literal) = parts.iter().find(|n| n.is_node_named("literal")) else { return crate::syntax::unsupported(s) };
+        // The convention is that of the program, whose CALL is the same (HRLHLHPDF902, HRLHLHPDF804).
+        for convention in parts.iter().filter(|n| n.is_node_named("mnemonicName")) {
+            if self.has_returning_first(Some(convention), s)? != self.returning_is_first {
+                return error(s, "not supported: ENTRY with another call convention than that of the PROCEDURE DIVISION header");
+            }
         }
+        let named = match self.entry_names.remove(&Rc::as_ptr(s)) {
+            Some(Some(named)) => named,
+            // Its errors are told already.
+            Some(None) => return Ok(()),
+            None if self.cics_area.is_some() || self.starts_at_entry => match parts.len() {
+                1 => Default::default(),
+                _ => return error(s, "not supported: ENTRY with a calling convention or USING in a program for CICS or IMS"),
+            },
+            None => return error(s, "internal error: an ENTRY statement whose names were not read"),
+        };
         let name = match self.literal(literal)? {
             Operand::Text(t) => t,
             _ => return error(literal, "the name of an entry point is not to be numeric (HRLHLHPDF902)"),
@@ -109,7 +120,9 @@ impl Lowerer<'_> {
         self.add(Operation::Fail(reached.clone()), s);
         let start = self.block();
         self.end(End::Jump(start), s, start);
-        self.entries.push(Entry { name, start, reached });
+        self.copies_of_parameters(named.copied, s);
+        let takes = self.takes_of(&named.items)?;
+        self.entries.push(Entry { name, start, reached, takes });
         Ok(())
     }
 }

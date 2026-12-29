@@ -1277,12 +1277,12 @@ ok	DFL633	code DFL633=hands-on
 ok	DFL633	code DFL633S=
 ok	DFL633	code E1.1=sets
 ok	DFL633	code DFL633E=
-ok	DFL634	uses 1=iw:RETURN-CODE
-ok	DFL634	uses 2=ir:RETURN-CODE
-ok	DFL634	reach 2:RETURN-CODE<1,DFL634I.1
+ok	DFL634	uses 1=
+ok	DFL634	uses 2=
+ok	DFL634	reach DFL634I.2:DFL634I/RETURN-CODE<DFL634I.1
 ok	DFL634	code 1=sets
-ok	DFL634	code DFL634=
-ok	DFL634	told RETURN-CODE=register
+ok	DFL634	code DFL634=hands-on
+ok	DFL634	told DFL634I/RETURN-CODE=
 ok	DFL635	code DFL635=hands-on
 ok	DFL635	code DFL635B=hands-on
 ok	DFL635	code DFL635C=

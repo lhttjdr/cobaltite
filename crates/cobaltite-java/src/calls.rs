@@ -451,8 +451,13 @@ impl<'a> World<'a> {
         (0..self.all.len()).filter(|&i| self.find(program, &self.names[i], true) == Some(i) || is_hidden(i)).collect()
     }
 
+    /// The program which has the RETURN-CODE of program `i`: itself, or the one around it which shares its own.
+    fn owner_of_code(&self, i: usize) -> usize {
+        std::iter::successors(Some(i), |&i| self.parents[i].filter(|_| !self.all[i].1.own_return_code)).last().expect("it has itself")
+    }
+
     /// Whether what is executed for a CALL or INVOKE can tell a copy of a place without an item, such as RETURN-CODE, from it. That
-    /// is one storage for an outermost program and those in it (CALLS-012). It can where one of them changes it and the parameter
+    /// is one storage for an outermost program and those in it, but RETURN-CODE of Micro Focus, which each program has (CALLS-012). It can where one of them changes it and the parameter
     /// is used, or the parameter is changed (`changes`) and one of them reads it. RETURN-CODE is so also without its name: a CALL
     /// without RETURNING or GIVING changes it, and STOP RUN, and the end of a program which another one in there calls, read it.
     /// LINAGE-COUNTER is changed by WRITE and OPEN (`changed_in`).
@@ -469,7 +474,7 @@ impl<'a> World<'a> {
         // The caller too, where it is called again.
         reached.iter().chain([&id]).any(|&i| {
             let piece = self.sharing.piece(i);
-            if outermost(piece.program) != outermost(caller) {
+            if outermost(piece.program) != outermost(caller) || is_code && self.owner_of_code(piece.program) != self.owner_of_code(caller) {
                 return false;
             }
             let (p, blocks) = (self.all[piece.program].1, self.blocks_of(piece));
@@ -533,13 +538,17 @@ impl<'a> Translator<'a> {
         let p = self.program;
         let sharing = &self.world.sharing;
         let described = |item: ItemId, is_shared: bool, changes: bool, is_set_first: bool| {
-            let area = self.fields.areas.at(item).map(|a| self.fields.areas.area(a));
+            // An elementary item which redefines another one, or which is a later record of a record area, is read and set by
+            // methods: its storage is the area of the first one (CALLS-937, CALLS-1043).
+            let of_first = || self.fields.areas.with(item).filter(|_| self.is_accessor(item));
+            let is_own = self.fields.areas.at(item).is_some();
+            let area = self.fields.areas.at(item).map(|a| self.fields.areas.area(a)).or_else(of_first);
             Parameter {
                 item,
                 name: area.map(|a| &a.name).or(self.fields.names.get(&item)).cloned(),
                 is_area: area.is_some(),
                 is_shared,
-                size: area.map_or(size_of(&p.items[item]), |a| a.size),
+                size: area.filter(|_| is_own).map_or(size_of(&p.items[item]), |a| a.size),
                 is_unbounded: p.is_unbounded_group(item),
                 changes,
                 is_set_first,
@@ -1077,7 +1086,7 @@ impl<'a> Translator<'a> {
         };
         cobaltite_ir::check_returning(rule, to, returning, length).ok()?;
         let mut arguments = arguments.iter().take(to.parameters.len()).enumerate();
-        arguments.find_map(|(i, a)| cobaltite_ir::passed(rule, to, i, a, !matches!(a.passing, Passing::Omitted)).err().map(|text| (i, text)))
+        arguments.find_map(|(i, a)| cobaltite_ir::passed(rule, to, &to.by_value, i, a, !matches!(a.passing, Passing::Omitted)).err().map(|text| (i, text)))
     }
 
     /// Whether a program can be called with these items, or ends the run when it is.
@@ -1791,7 +1800,7 @@ impl<'a> Translator<'a> {
             } else if self.world.uses_return_code {
                 self.uses_return_code = true;
                 let widen = if to.ir.return_code.size == 8 { "" } else { "(long) " };
-                return_code_in_area(to.ir, &if is_outer { format!("{widen}{object}.returnCode") } else { format!("{widen}returnCode") })
+                return_code_in_area(to.ir, &if to.ir.own_return_code { format!("{widen}{object}.returnCode") } else { format!("{widen}returnCode") })
             } else {
                 "0L".into()
             };
@@ -1902,7 +1911,7 @@ impl<'a> Translator<'a> {
                 self.method.line(code + ";");
             }
             // [MF] What a routine did not tell of the RETURN-CODE goes with it, or is asked where it is stored (UCA051, UCA053).
-            if to.ir.follows_statuses && self.ir.follows_statuses && is_outer {
+            if to.ir.follows_statuses && self.ir.follows_statuses && to.ir.own_return_code {
                 let marks = if gives { crate::library::AREA_MARKS } else { crate::library::CODE_MARKS };
                 match call.returning {
                     None => {
@@ -1913,7 +1922,7 @@ impl<'a> Translator<'a> {
                 }
             }
         }
-        if self.world.uses_return_code && is_outer && call.returning.is_none() && !gives {
+        if self.world.uses_return_code && to.ir.own_return_code && call.returning.is_none() && !gives {
             self.uses_return_code = true;
             // The low 4 bytes of one of 8 (HRCDRHCDIR5S).
             let cut = if self.ir.return_code.size < to.ir.return_code.size { "(int) " } else { "" };

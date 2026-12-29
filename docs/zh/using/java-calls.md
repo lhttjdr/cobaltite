@@ -105,13 +105,11 @@ line 2
 | `not supported in Java: GIVING of …, an object reference, which has no bytes in Java` | 用方法首部的 `RETURNING` 或用形参返回对象 |
 
 <a id="return-code-for-a-contained-program"></a>
-### 被包含的程序与 RETURN-CODE
+### 被包含的程序与索引名或寄存器
 
-被包含的程序使用外层程序的 `RETURN-CODE`，在这里又把它作为实参得到。两者中有一个被改变而另一个被使用时，拒绝该 `CALL`。没有写出 `RETURN-CODE` 这个名称时也是如此：被包含的程序中不带 `RETURNING` 或 `GIVING` 的 `CALL` 会设置它，那里的 `STOP RUN` 会读它。
+被包含的程序可以按名称使用外层程序的 `GLOBAL` 索引名和一些寄存器，在这里又把其中一个作为实参得到。两者中有一个被改变而另一个被使用时，拒绝该 `CALL`。`CALL` 期间执行的一切都算在内，包括被包含的程序调用的每个程序。
 
-`CALL` 期间执行的一切都算在内：被包含的程序调用的每个程序，以及那里的文件语句失败时执行的 `GLOBAL` 声明部分。再下一层被包含程序的结束也会读 `RETURN-CODE`，`CALL … GIVING` 之后也是如此。
-
-其他不是数据项的实参同样如此：
+有些语句不写名称也会设置它们：
 
 | 实参 | 那里不写其名称而设置它的语句 |
 | --- | --- |
@@ -122,19 +120,21 @@ line 2
 如果被调用的程序修改其形参，`LINAGE-COUNTER` 也会被拒绝。
 
 <a id="right-before"></a>
-**被拒绝的程序中，有些以前的结果是对的。** Cobaltite 不看语句的先后顺序：被包含的程序只显示其形参，然后才执行不带 `GIVING` 的 `CALL`，也会被拒绝。这时同样传递副本。
+**被拒绝的程序中，有些以前的结果是对的。** Cobaltite 不看语句的先后顺序：被包含的程序只显示其形参，然后才设置索引名，也会被拒绝。这时同样传递副本。
 
-本例适用于 4 字节的 `RETURN-CODE`，即设置了 `platform = "windows"` 或 `NOP64` 时。`platform = "unix"` 时它有 8 字节，形参应为 `PIC S9(18) COMP`。两者都没有时拒绝该 `CALL`（[指令](directives.md#指针和-return-code-的大小)）。
+对 Micro Focus，`RETURN-CODE` 不在其中：每个被包含的程序有[自己的 `RETURN-CODE`](directive-results.md#被包含的程序的-return-code)，以它为实参的 `CALL` 会被翻译，除非它写了两次，或外层程序的 `GLOBAL` 声明部分使用它。对 IBM 和 GnuCOBOL 它是共用的；不带 `RETURNING` 或 `GIVING` 的 `CALL` 会设置它，`STOP RUN` 和再下一层被包含程序的结束会读它。
 
 ```cobol
        IDENTIFICATION DIVISION.
        PROGRAM-ID. MAIN.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
-       01 CODE-NOW PIC S9(9) COMP-5.
+       01 PLACE-NOW PIC S9(9) COMP-5.
+       01 LETTERS GLOBAL.
+          05 LETTER PIC X OCCURS 4 INDEXED BY PLACE.
        PROCEDURE DIVISION.
-           MOVE 3 TO RETURN-CODE
-           CALL "ADDONE" USING RETURN-CODE
+           SET PLACE TO 2
+           CALL "ADDONE" USING PLACE
            STOP RUN.
 
        IDENTIFICATION DIVISION.
@@ -143,8 +143,8 @@ line 2
        LINKAGE SECTION.
        01 N PIC S9(9) COMP-5.
        PROCEDURE DIVISION USING N.
-           ADD 1 TO N
-           DISPLAY RETURN-CODE
+           SET PLACE TO 3
+           DISPLAY N
            GOBACK.
        END PROGRAM ADDONE.
        END PROGRAM MAIN.
@@ -153,11 +153,11 @@ line 2
 如果该程序只需要值，把 `CALL` 改写为：
 
 ```
-           MOVE RETURN-CODE TO CODE-NOW
-           CALL "ADDONE" USING CODE-NOW
+           SET PLACE-NOW TO PLACE
+           CALL "ADDONE" USING PLACE-NOW
 ```
 
-索引名的副本用 `SET CODE-NOW TO IX` 生成。
+寄存器的副本用 `MOVE` 生成。
 
 <a id="move-within-the-sender"></a>
 ## 向发送项内部的数据项 MOVE

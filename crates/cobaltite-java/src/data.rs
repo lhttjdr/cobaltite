@@ -956,7 +956,7 @@ impl<'a> Translator<'a> {
             fields.push("    /** How many arguments the CALL had: a parameter without one cannot be used. */".into());
             fields.push(format!("    int {name} = Integer.MAX_VALUE;"));
         }
-        if self.uses_return_code && self.program.parent.is_none() {
+        if self.uses_return_code && self.ir.own_return_code {
             // In 8 bytes with RTNCODE-SIZE"8" (HRCDRHCDIR5S), as `field_type` has it.
             let java = if self.ir.return_code.size == 8 { "long" } else { "int" };
             let access = if self.is_called() { "" } else { "private " };
@@ -1059,7 +1059,7 @@ impl<'a> Translator<'a> {
             counted: others(&self.fields.counted),
             views_counted: others(&self.fields.areas.counted),
             conditions: self.conditions.iter().filter(|(c, _)| !self.program.own_conditions.contains(c)).map(|(c, k)| (*c, k.clone())).collect(),
-            return_code: self.uses_return_code,
+            return_code: self.uses_return_code && !self.ir.own_return_code,
             markup_registers: self.markup_registers.clone(),
         }
     }

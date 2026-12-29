@@ -105,13 +105,11 @@ line 2
 | `not supported in Java: GIVING of …, an object reference, which has no bytes in Java` | メソッドの見出しの `RETURNING` か、パラメータでオブジェクトを返します |
 
 <a id="return-code-for-a-contained-program"></a>
-### 含まれるプログラムと RETURN-CODE
+### 含まれるプログラムと指標名やレジスター
 
-含まれるプログラムは外側のプログラムの `RETURN-CODE` を使い、ここではそれを引数としても受け取ります。二つのうち一方が変わり、もう一方が使われるとき、その `CALL` を拒否します。`RETURN-CODE` という名前を書いていなくても同じです。含まれるプログラムの、`RETURNING` も `GIVING` もない `CALL` はそれを設定し、そこの `STOP RUN` はそれを読みます。
+含まれるプログラムは、外側のプログラムの `GLOBAL` の指標名といくつかのレジスターを名前で使え、ここではその一つを引数としても受け取ります。二つのうち一方が変わり、もう一方が使われるとき、その `CALL` を拒否します。`CALL` の間に実行されるものは、含まれるプログラムが呼ぶすべてのプログラムも含めて数えます。
 
-`CALL` の間に実行されるものはすべて数えます。含まれるプログラムが呼ぶすべてのプログラムと、そこでファイルの文が失敗したときに実行される `GLOBAL` 宣言部分です。さらに内側のプログラムの終わりも `RETURN-CODE` を読みます。`CALL … GIVING` の後でも同じです。
-
-項目ではないほかの引数も同じです。
+名前を書かずにそれらを設定する文もあります。
 
 | 引数 | 名前を書かずにそれを設定する文 |
 | --- | --- |
@@ -122,19 +120,21 @@ line 2
 呼ばれたプログラムがパラメータを変えるときも、`LINAGE-COUNTER` は拒否します。
 
 <a id="right-before"></a>
-**拒否されるプログラムには、以前は結果が正しかったものもあります。** Cobaltite は文の順序を見ません。含まれるプログラムがパラメータを表示するだけで、その後に `GIVING` のない `CALL` を行うものも拒否します。その場合も写しを渡してください。
+**拒否されるプログラムには、以前は結果が正しかったものもあります。** Cobaltite は文の順序を見ません。含まれるプログラムがパラメータを表示するだけで、その後に指標名を設定するものも拒否します。その場合も写しを渡してください。
 
-この例は 4 バイトの `RETURN-CODE`、つまり `platform = "windows"` か `NOP64` のときのものです。`platform = "unix"` では 8 バイトで、パラメータは `PIC S9(18) COMP` です。どちらもなければ、この `CALL` は拒否されます（[指令](directives.md#ポインターと-return-code-の大きさ)）。
+Micro Focus では `RETURN-CODE` はこれに含まれません。含まれるプログラムは[自分の `RETURN-CODE`](directive-results.md#含まれるプログラムの-return-code) を持ち、それを引数にする `CALL` は変換されます。ただし 2 回書かれている場合と、外側のプログラムの `GLOBAL` 宣言部分がそれを使う場合を除きます。IBM と GnuCOBOL では共用です。`RETURNING` も `GIVING` もない `CALL` がそれを設定し、`STOP RUN` とさらに内側のプログラムの終わりがそれを読みます。
 
 ```cobol
        IDENTIFICATION DIVISION.
        PROGRAM-ID. MAIN.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
-       01 CODE-NOW PIC S9(9) COMP-5.
+       01 PLACE-NOW PIC S9(9) COMP-5.
+       01 LETTERS GLOBAL.
+          05 LETTER PIC X OCCURS 4 INDEXED BY PLACE.
        PROCEDURE DIVISION.
-           MOVE 3 TO RETURN-CODE
-           CALL "ADDONE" USING RETURN-CODE
+           SET PLACE TO 2
+           CALL "ADDONE" USING PLACE
            STOP RUN.
 
        IDENTIFICATION DIVISION.
@@ -143,8 +143,8 @@ line 2
        LINKAGE SECTION.
        01 N PIC S9(9) COMP-5.
        PROCEDURE DIVISION USING N.
-           ADD 1 TO N
-           DISPLAY RETURN-CODE
+           SET PLACE TO 3
+           DISPLAY N
            GOBACK.
        END PROGRAM ADDONE.
        END PROGRAM MAIN.
@@ -153,11 +153,11 @@ line 2
 プログラムに値だけが必要なら、`CALL` を次のように書き換えます。
 
 ```
-           MOVE RETURN-CODE TO CODE-NOW
-           CALL "ADDONE" USING CODE-NOW
+           SET PLACE-NOW TO PLACE
+           CALL "ADDONE" USING PLACE-NOW
 ```
 
-指標名の写しは `SET CODE-NOW TO IX` で作ります。
+レジスターの写しは `MOVE` で作ります。
 
 <a id="move-within-the-sender"></a>
 ## 送り出し側の中にある項目への MOVE

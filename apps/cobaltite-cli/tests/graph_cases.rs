@@ -357,6 +357,41 @@ fn return_code_handed_on_to_another_file_hrlhlhclanu020_hrlhlhpdf804() {
     assert_eq!(items, ["data:SUBX/RETURN-CODE"]);
 }
 
+/// [MF] A contained program has a RETURN-CODE of its own, zero when "that program is first entered" (HRLHLHCLANU020), so where both programs
+/// name it there are two items, and the CALL is what the outer one reads. And the arguments of a CALL of an ENTRY go to the names after its
+/// USING, not to those of the header (HRLHLHPDF902). calls-971, calls-1017.
+#[test]
+fn contained_return_codes_and_names_of_an_entry_hrlhlhclanu020_hrlhlhpdf902() {
+    let root: PathBuf = std::env::temp_dir().join(format!("cobaltite-graph-contained-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::copy(cases().join("mf/cobaltite.toml"), root.join("cobaltite.toml")).unwrap();
+    let outer = "IDENTIFICATION DIVISION.\nPROGRAM-ID. MA.\nPROCEDURE DIVISION.\nMOVE 1 TO RETURN-CODE. CALL \"IA\". DISPLAY RETURN-CODE. STOP RUN.\n";
+    let inner = "IDENTIFICATION DIVISION.\nPROGRAM-ID. IA.\nPROCEDURE DIVISION.\nMOVE 5 TO RETURN-CODE. GOBACK.\nEND PROGRAM IA.\nEND PROGRAM MA.\n";
+    std::fs::write(root.join("src/ma.cbl"), format!("{outer}{inner}")).unwrap();
+    let calls = "IDENTIFICATION DIVISION.\nPROGRAM-ID. MB.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X PIC X.\n01 Y PIC X.\nPROCEDURE DIVISION.\nCALL \"SB\" USING X. CALL \"EB\" USING X Y. STOP RUN.\nEND PROGRAM MB.\n";
+    let called = "IDENTIFICATION DIVISION.\nPROGRAM-ID. SB.\nDATA DIVISION.\nLINKAGE SECTION.\n01 A PIC X.\n01 B PIC X.\nPROCEDURE DIVISION USING A.\nGOBACK. ENTRY \"EB\" USING B A. MOVE A TO B. GOBACK.\nEND PROGRAM SB.\n";
+    std::fs::write(root.join("src/mb.cbl"), format!("{calls}{called}")).unwrap();
+    let graph = graph_of(&root, "contained");
+    let _ = std::fs::remove_dir_all(&root);
+    let set = |names: &[&str]| names.iter().map(|n| n.to_string()).collect::<BTreeSet<_>>();
+    let of = &found(&graph)["MA"];
+    assert_eq!((&of.reach["3:RETURN-CODE"], &of.reach["IA.2:IA/RETURN-CODE"]), (&set(&["2"]), &set(&["IA.1"])), "{:?}", of.reach);
+    let registers: BTreeSet<String> = graph.iter().filter_map(|v| v["id"].as_str()).filter(|id| id.starts_with("data:MA/") && id.ends_with("RETURN-CODE")).map(str::to_string).collect();
+    assert_eq!(registers, set(&["data:MA/RETURN-CODE", "data:MA/IA/RETURN-CODE"]));
+    assert!(graph.iter().filter(|v| v["id"].as_str().is_some_and(|id| id.starts_with("data:MA/"))).all(|v| v["properties"]["unknown"].is_null()));
+    // From, to, the place of the argument and whether it is what comes back, of the CALL of the entry point.
+    let passes: BTreeSet<String> = (graph.iter())
+        .filter(|v| v["label"] == "PASSES" && v["properties"]["statement"].as_str().is_some_and(|s| s.ends_with("#2")))
+        .map(|v| {
+            let back = if v["properties"]["back"] == true { " back" } else { "" };
+            format!("{} {} {}{back}", v["start"]["id"].as_str().unwrap(), v["end"]["id"].as_str().unwrap(), v["properties"]["order"])
+        })
+        .collect();
+    let expected = ["data:MB/X data:SB/B 1", "data:SB/B data:MB/X 1 back", "data:MB/Y data:SB/A 2", "data:SB/A data:MB/Y 2 back"];
+    assert_eq!(passes, set(&expected));
+}
+
 /// The records of a file share their storage (HRLHLHPDFB02), and those of the files with SAME RECORD AREA (HRLHLHPDF20A).
 #[test]
 fn overlapping_records_hrlhlhpdfb02_hrlhlhpdf20a() {

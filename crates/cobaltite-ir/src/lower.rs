@@ -157,8 +157,12 @@ pub(crate) struct Lowerer<'a> {
     pub(crate) takes_boolean: Cell<Option<bool>>,
     /// [MF] The VALUE clauses of bit data items.
     pub(crate) bit_values: Vec<crate::bits::BitValue>,
-    /// Those which are BY VALUE.
-    pub by_value: Vec<ItemId>,
+    /// The names after USING of the header, and whether they are BY VALUE.
+    pub(crate) names: Vec<(ItemId, bool)>,
+    /// See [`Program::entry_parameters`].
+    pub(crate) entry_parameters: Vec<ItemId>,
+    /// [MF] The names after USING of each ENTRY statement, see `names_of_entries`; `None`: their error is told.
+    pub(crate) entry_names: HashMap<*const Tree, Option<crate::taking::Named>>,
     /// What is after RETURNING in the header.
     pub returning: Option<ItemId>,
     /// See [`Program::returning_storage`].
@@ -562,7 +566,9 @@ fn program<'a>(
         bits_shown: Cell::new(None),
         takes_boolean: Cell::new(None),
         bit_values: Vec::new(),
-        by_value: Vec::new(),
+        names: Vec::new(),
+        entry_parameters: Vec::new(),
+        entry_names: HashMap::new(),
         returning: None,
         returning_storage: None,
         has_giving: false,
@@ -664,7 +670,7 @@ fn program<'a>(
         }),
         None => Default::default(),
     };
-    (l.parameters, l.by_value, l.returning, l.has_giving) = (header.parameters, header.by_value, header.returning, header.has_giving);
+    (l.parameters, l.names, l.returning, l.has_giving) = (header.parameters, header.names, header.returning, header.has_giving);
     l.returning_is_first = header.returning_is_first;
     l.copied_parameters = header.copied;
     if let Some(division) = &division {
@@ -696,8 +702,23 @@ fn program<'a>(
                 area.uses.extend(uses.into_iter().filter(|f| !area.uses.contains(f)).collect::<Vec<_>>());
             }
         }
+        // The translator of CICS and IMS have parameters of their own.
+        let parameters = l.parameters.clone();
+        l.names.retain(|(i, _)| parameters.contains(i));
+        if l.cics_area.is_some() {
+            if let Err(e) = l.no_repeated_names(division) {
+                l.fail(e);
+            }
+            // DFHCOMMAREA is the first argument after the EIB, wherever the header has it, and also where it does not name it.
+            let of_header = std::mem::take(&mut l.names);
+            l.names = parameters.iter().map(|&p| (p, of_header.iter().any(|n| n.0 == p && n.1))).collect();
+        }
+        l.names_of_entries(division);
     }
     l.storage(model);
+    for e in l.addressed_beside_parameters() {
+        l.fail(e);
+    }
     if let Some(division) = &division {
         l.describe_dib(division);
     }
@@ -705,6 +726,10 @@ fn program<'a>(
         l.describe_eib();
     }
     let (by_value, returning) = l.passed_in_header().unwrap_or_else(|e| {
+        l.fail(e);
+        Default::default()
+    });
+    let takes = l.takes_of(&l.names).unwrap_or_else(|e| {
         l.fail(e);
         Default::default()
     });
@@ -782,7 +807,7 @@ fn program<'a>(
         }
     }
     // [MF] STICKY-LINKAGE without a value, as DIALECT sets it from 2.1 to 2.2 Update 1.
-    if l.program.settings.links_untold && !l.parameters.is_empty() {
+    if l.program.settings.links_untold && !(l.parameters.is_empty() && l.entry_parameters.is_empty()) {
         let place = format!(
             "not supported: a program with parameters with STICKY-LINKAGE without a value, which DIALECT\"{}\" of this release sets: its page has only \
              \"1\" and \"2\", which differ in a parameter which the caller leaves out (HRCDRHCDIR6S); give STICKY-LINKAGE\"1\" or \"2\" after DIALECT",
@@ -810,7 +835,11 @@ fn program<'a>(
         l.with_copies(&mut errors);
         return Err(errors);
     }
-    let eib_parameters = division.as_ref().map(|d| l.eib_parameters(d)).unwrap_or_default();
+    let mut eib_parameters = division.as_ref().map(|d| l.eib_parameters(d)).unwrap_or_default();
+    // What is read through a parameter of an ENTRY is not looked at, so all fields have to be told.
+    if !l.entry_parameters.is_empty() {
+        eib_parameters.resize(l.parameters.len() + 1 + l.entry_parameters.len(), None);
+    }
     let mut memory = vec![0; l.size];
     for (address, bytes) in values {
         memory[address..address + bytes.len()].copy_from_slice(&bytes);
@@ -893,6 +922,8 @@ fn program<'a>(
         checks_parameter_count: p.settings.checks_parameter_count,
         unit,
         parameters: l.parameters.iter().map(|&i| p.items[i].name.clone().unwrap_or_default()).collect(),
+        takes,
+        entry_parameters: l.entry_parameters.iter().map(|&i| crate::EntryParameter { name: p.items[i].name.clone().unwrap_or_default(), item: i }).collect(),
         // Only by the rules of the dialects which execute the omitted-argument condition (see `Lowerer::omitted`).
         parameter_items: match p.settings.rules.dialect().omitted_arguments {
             OmittedArguments::Refused => Vec::new(),
@@ -950,6 +981,7 @@ fn program<'a>(
         unstring_reads_again: rules.surroundings == crate::Surroundings::GnuCobol,
         fills_forward: p.settings.overlapping_operands() == Some(cobaltite_rules::options::Overlapping::Ibm),
         return_code: l.return_code.clone(),
+        own_return_code: l.has_own_return_code(),
         sort_return: l.sort_return.clone(),
         collation: l.order.clone(),
         report_storage: l.report_storage(),
@@ -1455,6 +1487,17 @@ impl<'a> Lowerer<'a> {
         place
     }
 
+    /// Whether the address of the item is set or taken, see [`crate::pointers::addressed`].
+    pub(crate) fn is_addressed(&self, item: ItemId) -> bool {
+        self.unknown.addressed.contains(&(self.id, item))
+    }
+
+    /// Whether RETURN-CODE of the program is its own, and not that of the outermost one, see [`Program::own_return_code`].
+    fn has_own_return_code(&self) -> bool {
+        let is_program = |l: &Lowerer| crate::objects::unit_node(&l.program.node).is_none();
+        self.program.parent.is_none() || self.rules.by_value == ByValue::SystemArea && self.outwards().all(is_program)
+    }
+
     /// A special register.
     fn register(&mut self, name: &str) -> Place {
         let make = if name == "SORT-RETURN" { crate::rules::sort_return } else { crate::rules::return_code };
@@ -1512,7 +1555,8 @@ impl<'a> Lowerer<'a> {
 
     fn storage(&mut self, model: &sem::Model) {
         let p = self.program;
-        self.return_code = match self.shared(|l| Some(l.return_code.clone())) {
+        let own = self.has_own_return_code();
+        self.return_code = match self.shared(|l| Some(l.return_code.clone())).filter(|_| !own) {
             Some(place) => place,
             None => self.register("RETURN-CODE"),
         };
@@ -1546,7 +1590,12 @@ impl<'a> Lowerer<'a> {
             let name = item.name.as_deref().unwrap_or("FILLER");
             // Those of a file share their storage, also with other files.
             let area = item.file.map(|f| self.areas[f]);
+            // Of an item whose address is used and which one parameter redefines: that parameter, whose storage it has.
+            let redefining = self.redefining_parameter(i);
+            let number = self.number_of_parameter(redefining.unwrap_or(i)).filter(|_| item.section == Section::Linkage);
             let shared = match (item.redefines, area) {
+                // A parameter has its own argument, also beside the item which it redefines, see `taking.rs`.
+                _ if number.is_some() && !is_method && self.redefining_parameter(self.redefined_record(i)) != Some(i) => None,
                 (Some(r), _) => self.records.get(&r).copied(),
                 (None, Some(area)) => file_records.get(&area).copied(),
                 (None, None) => None,
@@ -1558,11 +1607,12 @@ impl<'a> Lowerer<'a> {
                 _ if self.is_based(i)
                     || self.is_by_reference_local(i)
                     || item.section == Section::Linkage
-                        && (self.unknown.addressed.contains(&(self.id, i))
-                            || (self.program.settings.keeps_all_links || keeps_at_entries) && self.parameters.contains(&i))
+                        && (self.is_addressed(i)
+                            || redefining.is_some()
+                            || (self.program.settings.keeps_all_links || keeps_at_entries) && number.is_some())
                         && self.returning != Some(i) =>
                 {
-                    match self.based_record(i, self.parameters.iter().position(|&x| x == i)) {
+                    match self.based_record(redefining.unwrap_or(i), number) {
                         Ok(area) => {
                             if item.section == Section::LocalStorage {
                                 let p = &self.based[self.based.len() - 1].pointer;
@@ -1576,7 +1626,7 @@ impl<'a> Lowerer<'a> {
                         }
                     }
                 }
-                (Section::Linkage, None) => match self.parameters.iter().position(|&x| x == i) {
+                (Section::Linkage, None) => match number {
                     // Each invocation has its own, BY VALUE; for Micro Focus they are as those of a
                     // program: "Usually parameters are passed by reference" (11.6.1).
                     Some(_) if is_method && !self.is_micro_focus_objects() => (Area::Own, self.size),

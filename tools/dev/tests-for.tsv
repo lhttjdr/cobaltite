@@ -121,6 +121,7 @@ crates/cobaltite-ir/src/calls.rs	@calls @prototypes
 crates/cobaltite-ir/src/cics.rs	@cics
 crates/cobaltite-ir/src/communication.rs	@communication
 crates/cobaltite-ir/src/conditions.rs	@control
+crates/cobaltite-ir/src/taking.rs	cli:call_cases cli:unspecified interp:entries
 crates/cobaltite-ir/src/conventions.rs	@prototypes cli:call_cases
 crates/cobaltite-ir/src/currency.rs	interp:currency_signs java:mf_statements
 crates/cobaltite-ir/src/cvda.txt	@cics
@@ -202,6 +203,7 @@ crates/cobaltite-java/src/lines.rs	java:programs cli:coverage
 crates/cobaltite-java/src/markup.rs	java:markup
 crates/cobaltite-java/src/missing.rs	@languagejava
 crates/cobaltite-java/src/names.rs	java:names_in_source_encoding java:programs
+crates/cobaltite-java/src/repeated.rs	cli:call_cases
 crates/cobaltite-java/src/nest.rs	java:nested_and_shared
 crates/cobaltite-java/src/numbers.rs	@arithmetic
 crates/cobaltite-java/src/objects.rs	java:objects

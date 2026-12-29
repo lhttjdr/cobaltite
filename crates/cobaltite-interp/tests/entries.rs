@@ -113,7 +113,9 @@ fn entry_statements_which_are_refused() {
     let long = "E".repeat(128);
     refused(&suite("", &format!("ENTRY \"{long}\".\n    GOBACK.")), "a name of more than 127 bytes, which is cut to 127 bytes (HRPGRHPROG03)");
     assert!(lowered(&suite("", &format!("ENTRY \"{}\".\n    GOBACK.", "E".repeat(127)))).is_ok());
-    refused(&suite("01 A PIC X.", "ENTRY \"E1\" USING A.\n    GOBACK."), "not supported: ENTRY with a calling convention, USING, or RETURNING");
+    // USING an item of WORKING-STORAGE is a copy (HRLHLHPDF902); RETURNING is only in format 2.
+    assert!(lowered(&suite("01 A PIC X.", "ENTRY \"E1\" USING A.\n    GOBACK.")).is_ok());
+    refused(&suite("01 A PIC X.\n01 B PIC X.", "ENTRY \"E1\" USING A RETURNING B.\n    GOBACK."), "ENTRY with RETURNING, which only format 2 of call prototypes has (HRLHLHPDF902)");
     refused(&suite("", "ENTRY \"E1\".\n    GOBACK.\nENTRY \"E1\".\n    GOBACK."), "ENTRY E1 twice in the program");
 }
 
@@ -193,5 +195,109 @@ fn names_in_literals_with_a_prefix_hrlhlhpdfx02_hrlhlhpdf902() {
     for sub in ["c\"Sub\"", "z\"Sub\"", "x\"537562\""] {
         assert_eq!(shown(&(calls("Sub") + &named(sub))), "S\n", "{sub}");
         assert_eq!(shown(&(calls("SUB") + &named(sub))), "none\n", "{sub}");
+    }
+}
+
+/// What `main` and `S` show with `point` accepted, and the codes of the warnings. `S` has `linkage` and shows it by `procedure`.
+fn accepted(point: &str, main: &str, linkage: &str, using: &str, procedure: &str) -> (String, Vec<String>) {
+    accepted_with(point, main, "", &format!("LINKAGE SECTION.\n{linkage}"), using, procedure)
+}
+
+/// The same, where `S` has these sections, and before them `environment`.
+fn accepted_with(point: &str, main: &str, environment: &str, sections: &str, using: &str, procedure: &str) -> (String, Vec<String>) {
+    let source = format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X PIC X(3) VALUE \"abc\".\n01 Y PIC X(3) VALUE \"123\".\nPROCEDURE DIVISION.\n    {main}\n    GOBACK.\nEND PROGRAM MAIN.\n\
+         IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\n{environment}DATA DIVISION.\n{sections}\nPROCEDURE DIVISION USING {using}.\n    {procedure}\n    GOBACK.\nEND PROGRAM S.\n"
+    );
+    let results = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap().parse_string(&source);
+    assert!(results.valid, "{:?}\n{source}", results.errors);
+    let mut rules = (*Rules::of(Dialect::MicroFocus)).clone();
+    rules.unspecified.take(&format!("{point}=unguaranteed")).unwrap();
+    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options { rules: rules.into(), ..Options::of(Dialect::MicroFocus) });
+    let programs = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).unwrap_or_else(|e| panic!("{:?}\n{source}", e.iter().map(|e| &e.text).collect::<Vec<_>>()));
+    cobaltite_rules::unspecified::take_reached();
+    let mut out = Vec::new();
+    run(&programs, &mut out, &mut Vec::new()).unwrap_or_else(|_| panic!("{source}"));
+    let codes = cobaltite_rules::unspecified::take_reached().into_iter().map(|(n, _)| n.code).collect();
+    (String::from_utf8(out).unwrap(), codes)
+}
+
+/// HRLHLHDPF602: a name can be in the header twice, and no page tells which argument it has then (UCA066). Accepted, it has the last
+/// one, as for IBM (Enterprise COBOL 6.4 Language Reference, p. 261), and a change goes there. calls-900.
+#[test]
+fn a_parameter_named_twice_has_the_last_argument_where_it_is_accepted_hrlhlhdpf602() {
+    let (out, codes) = accepted("UCA066", "CALL \"S\" USING X Y\n    DISPLAY X Y", "01 A PIC X(3).", "A A", "DISPLAY A\n    MOVE \"new\" TO A");
+    assert_eq!((out.as_str(), codes), ("123\nabcnew\n", vec!["UCA066".to_string()]));
+    // The same storage twice leaves nothing open, and gives no warning.
+    let (out, codes) = accepted("UCA066", "CALL \"S\" USING X X\n    DISPLAY X", "01 A PIC X(3).", "A A", "DISPLAY A\n    MOVE \"new\" TO A");
+    assert_eq!((out.as_str(), codes), ("abc\nnew\n", Vec::new()));
+}
+
+/// HRLHLHDPF602: an item can be in the header beside the one it redefines, and no page tells whether they are then one storage
+/// (UCA067). Accepted, each has its own argument, and a change of one is not seen in the other. calls-934.
+#[test]
+fn a_parameter_beside_the_one_it_redefines_has_its_own_argument_where_it_is_accepted_hrlhlhdpf602() {
+    let (out, codes) = accepted("UCA067", "CALL \"S\" USING X Y\n    DISPLAY X Y", "01 A PIC X(3).\n01 B REDEFINES A PIC X(3).", "A B", "DISPLAY A B\n    MOVE \"xyz\" TO A\n    DISPLAY A B");
+    assert_eq!((out.as_str(), codes), ("abc123\nxyz123\nxyz123\n", vec!["UCA067".to_string()]));
+}
+
+/// HRLHLHPDFB02: the records of a file are one storage, and parameters there are copies (HRLHLHDPF602). So two of them as parameters are
+/// one storage for two arguments (UCA067). Accepted, it has the argument which is moved last. calls-1046.
+#[test]
+fn records_of_one_area_have_the_last_argument_where_it_is_accepted_hrlhlhdpf602_hrlhlhpdfb02() {
+    let environment = "ENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F ASSIGN TO \"f.dat\".\n";
+    let (out, codes) = accepted_with("UCA067", "CALL \"S\" USING X Y", environment, "FILE SECTION.\nFD F.\n01 R1 PIC X(3).\n01 R2 PIC X(3).", "R1 R2", "DISPLAY R1 R2");
+    assert_eq!((out.as_str(), codes), ("123123\n", vec!["UCA067".to_string()]));
+    let (out, codes) = accepted_with("UCA067", "CALL \"S\" USING X X", environment, "FILE SECTION.\nFD F.\n01 R1 PIC X(3).\n01 R2 PIC X(3).", "R1 R2", "DISPLAY R1 R2");
+    assert_eq!((out.as_str(), codes), ("abcabc\n", Vec::new()));
+}
+
+/// What stays refused of names after USING, before anything runs: twice in a method (HRLHLHDPF602), also of IBM, and in a function of
+/// IBM (Enterprise COBOL 6.4 Language Reference, p. 261), and by the rules of Fujitsu and RM/COBOL, more than 62 (HRLHLHDPF602, HRLHLHPDF902); and ENTRY with an item of a lower level, one after RETURNING of the header,
+/// one outside the program's storage for parameters, or in a program for CICS (HRLHLHPDF902).
+#[test]
+fn names_after_using_which_are_refused_hrlhlhdpf602_hrlhlhpdf902() {
+    let program = |linkage: &str, using: &str, procedure: &str| {
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nLINKAGE SECTION.\n{linkage}\nPROCEDURE DIVISION{using}.\n    DISPLAY \"NOT HERE\"\n    GOBACK.\n{procedure}\nEND PROGRAM S.\n")
+    };
+    let method = "IDENTIFICATION DIVISION.\nCLASS-ID. C.\nOBJECT.\nMETHOD-ID. \"m\".\nLINKAGE SECTION.\n01 A PIC X.\nPROCEDURE DIVISION USING A A.\n    EXIT METHOD.\nEND METHOD \"m\".\nEND OBJECT.\nEND CLASS C.\n";
+    refused(method, "not supported: A more than once after USING of a method or a function, which is only executed for programs");
+    let of_class = "IDENTIFICATION DIVISION.\nCLASS-ID. C INHERITS Base.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nREPOSITORY. CLASS Base IS \"java.lang.Object\".\nIDENTIFICATION DIVISION.\nOBJECT.\nPROCEDURE DIVISION.\n\
+        IDENTIFICATION DIVISION.\nMETHOD-ID. \"m\".\nDATA DIVISION.\nLINKAGE SECTION.\n01 A PIC S9(9) BINARY.\nPROCEDURE DIVISION USING BY VALUE A A.\n    EXIT METHOD.\nEND METHOD \"m\".\nEND OBJECT.\nEND CLASS C.\n";
+    let function = "IDENTIFICATION DIVISION.\nFUNCTION-ID. F.\nDATA DIVISION.\nLINKAGE SECTION.\n01 A PIC S9(9) BINARY.\n01 R PIC S9(9) BINARY.\nPROCEDURE DIVISION USING A A RETURNING R.\n    MOVE A TO R\n    GOBACK.\nEND FUNCTION F.\n";
+    for source in [of_class, function] {
+        let errors = lowered_in(source, Dialect::Ibm).map(|p| p[0].to_string()).unwrap_err();
+        assert!(errors.iter().any(|e| e == "not supported: A more than once after USING of a method or a function, which is only executed for programs"), "{errors:?}");
+    }
+    for dialect in [Dialect::Fujitsu, Dialect::Rm] {
+        let errors = lowered_in(&program("01 A PIC X.", " USING A A", ""), dialect).map(|p| p[0].to_string()).unwrap_err();
+        assert!(errors.iter().any(|e| e.starts_with("not supported: A more than once after USING by the rules of ")), "{errors:?}");
+        let errors = lowered_in(&program("01 A PIC X.\n01 B REDEFINES A PIC 9.", " USING A B", ""), dialect).map(|p| p[0].to_string()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains("B beside A, which has the same storage, after USING by the rules of ")), "{errors:?}");
+    }
+    let items = |n: usize| (1..=n).map(|i| format!("01 A{i} PIC X.\n")).collect::<String>();
+    let names = |n: usize| (1..=n).map(|i| format!(" A{i}")).collect::<String>();
+    let too_many = "63 names after USING, of which there can be at most 62 (HRLHLHDPF602, HRLHLHPDF902)";
+    assert!(lowered(&program(&items(62), &format!(" USING{}", names(62)), "")).is_ok());
+    refused(&program(&items(63), &format!(" USING{}", names(63)), ""), too_many);
+    let entry = |using: &str| format!("ENTRY \"E\" USING{using}.\n    GOBACK.");
+    assert!(lowered(&program(&items(62), "", &entry(&names(62)))).is_ok());
+    refused(&program(&items(63), "", &entry(&names(63))), too_many);
+    refused(&program("01 G.\n   05 A PIC X.", "", &entry(" A")), "the parameter A must have level 01 or 77 (HRLHLHPDF902)");
+    refused(&program("01 A PIC X.\n01 R PIC X.", " USING A RETURNING R", &entry(" R")), "not supported: R after USING of ENTRY, which is after RETURNING of the header");
+    let cics = program("01 DFHCOMMAREA PIC X.\n01 A PIC X.", "", &entry(" A")).replace("    DISPLAY", "    EXEC CICS RETURN END-EXEC\n    DISPLAY");
+    refused(&cics, "not supported: ENTRY with a calling convention or USING in a program for CICS or IMS");
+    let twice = program("01 DFHCOMMAREA PIC X.\n01 A PIC X.", " USING DFHCOMMAREA A A", "").replace("    DISPLAY", "    EXEC CICS RETURN END-EXEC\n    DISPLAY");
+    refused(&twice, "not supported: a name more than once after USING, or beside the item which it redefines, in a program for CICS");
+    // The translator puts DFHCOMMAREA before the names of the header, also where that names only an item which redefines it
+    // (CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 89). With DFHCOMMAREA, or without USING, it is one parameter.
+    for dialect in [Dialect::Ibm, Dialect::MicroFocus] {
+        let using = |using: &str| program("01 DFHCOMMAREA PIC X.\n01 A REDEFINES DFHCOMMAREA PIC X.", using, "").replace("    DISPLAY", "    EXEC CICS RETURN END-EXEC\n    DISPLAY");
+        let errors = lowered_in(&using(" USING A"), dialect).map(|p| p[0].to_string()).unwrap_err();
+        let expected = "not supported: a name more than once after USING, or beside the item which it redefines, in a program for CICS";
+        assert!(errors.iter().any(|e| e == expected), "{errors:?}");
+        for valid in [" USING DFHCOMMAREA", ""] {
+            assert!(lowered_in(&using(valid), dialect).is_ok(), "{valid}");
+        }
     }
 }

@@ -65,6 +65,7 @@ mod sql;
 mod statements;
 mod strings;
 mod syntax;
+mod taking;
 
 use std::fmt;
 use std::ops::Range;
@@ -84,6 +85,7 @@ pub const RETURN_CODE_NUMBER: &str = "(number for RETURN-CODE)";
 /// not told (HRCDRHCDIR5S).
 pub const RETURN_CODE_BEYOND: &str = "not supported: a RETURN-CODE which does not fit in 4 bytes";
 pub use calls::{beyond_system_area, check_main_program, check_parameter_count, check_return_codes, check_returning, given_size, holds_returning_subscripts, is_little, is_of_type, is_integer_given, is_register_code, misplaced, not_of_size, not_of_type, omitted_value, passed, refused_given, refused_return_code, returned_size, returns_bytes, system_area, with_giving, Passed};
+pub use taking::{taken, Ask, EntryParameter, Taken, Takes};
 pub use syntax::{copies, end_of_statements, Copies};
 pub use data::Datum;
 pub use lower::{join, lower, lower_debugging, lower_suite, Options};
@@ -212,6 +214,11 @@ pub struct Program {
     pub unit: Unit,
     /// The names of what it is called with.
     pub parameters: Vec<String>,
+    /// For each name after USING of the header, which can be there twice: its parameter.
+    pub takes: Takes,
+    /// [MF] The parameters which only ENTRY statements name (HRLHLHPDF902). The first has the number after that of
+    /// `returning_storage`, two after the last of `parameters`: what counts `parameters` tells of the header alone.
+    pub entry_parameters: Vec<EntryParameter>,
     /// The items of these, in the items of the semantic model's program: a CALL which passes one of them whole, BY
     /// REFERENCE, while it is omitted, passes it on as omitted (HRLHLHPDF60L, general rule 1c; for GnuCOBOL the point
     /// UCA001). Empty by the rules of dialects other than Micro Focus and GnuCOBOL, which do not execute the
@@ -367,6 +374,11 @@ pub struct Program {
     pub unstring_reads_again: bool,
     /// The special register RETURN-CODE.
     pub return_code: Place,
+    /// It is the register of this program alone, or of this one and those in it: that of an outermost program, and [MF] of each
+    /// contained one too. "A program's RETURN-CODE" is zero when "that program is first entered", and gets what a called program
+    /// gives back (HRLHLHCLANU020, HRLHLHPDF804), and no page has it GLOBAL, as it has JSON-CODE. For IBM the contained programs
+    /// share it (Enterprise COBOL 6.4 Language Reference, p. 24), and for GnuCOBOL (measured with cobc 3.2).
+    pub own_return_code: bool,
     /// The special register SORT-RETURN, if the program uses it.
     pub sort_return: Option<Place>,
     /// The order of characters, if it is not that of their bytes. HIGH-VALUE and
@@ -453,6 +465,8 @@ pub struct Entry {
     pub start: BlockId,
     /// What happens when control reaches the ENTRY statement from the statement before it.
     pub reached: String,
+    /// The names after its USING.
+    pub takes: Takes,
 }
 
 impl Program {
@@ -482,7 +496,8 @@ impl Program {
 
     /// The name of parameter `n`, which can be the one of RETURNING, see [`Program::returning_storage`].
     pub fn parameter_name(&self, n: usize) -> &str {
-        self.parameters.get(n).or(self.returning.as_ref().map(|r| &r.name)).map_or("", String::as_str)
+        let of_entry = n.checked_sub(self.parameters.len() + 1).and_then(|k| self.entry_parameters.get(k)).map(|p| &p.name);
+        self.parameters.get(n).or(of_entry).or(self.returning.as_ref().map(|r| &r.name)).map_or("", String::as_str)
     }
 
     /// Whether what is at this address of its memory is one of [`Program::local`]: each call

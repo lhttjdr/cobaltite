@@ -32,7 +32,6 @@ mf/dfl122	1 characters cannot be replaced by 4
 mf/dfl136	not supported: TRANSFORM X FROM Y TO Z
 mf/dfl138	not supported: A after GIVING as the status of the run, as i
 mf/dfl215	not supported: TRY MOVE 1 TO A CATCH EX MOVE 2 TO A END-TRY
-mf/dfl216	not supported: ENTRY with a calling convention, USING, or RE
 mf/dfl274	not supported: SK = K1 K2
 mf/dfl275	SK is not in all records of S1
 mf/dfl278	not supported: reading a file with LINAGE

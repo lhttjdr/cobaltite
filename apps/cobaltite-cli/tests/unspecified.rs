@@ -4,6 +4,8 @@
 use std::path::PathBuf;
 use std::process::{Command, Output};
 
+mod native;
+
 const PROGRAM: &str = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. A.\n       PROCEDURE DIVISION.\n           DISPLAY 'A'.\n           STOP RUN.\n";
 
 fn folder(name: &str, project: Option<&str>) -> PathBuf {
@@ -838,5 +840,56 @@ fn settings_and_commands_of_the_guide_on_calls_hrcdrhcdir7k_hrlhlhdpf602() {
     assert_eq!((code, out.as_str()), (Some(0), "0007\n"), "{errors}");
     let (code, _, errors) = ran(&words("run --project . PROG.cbl"), sources[2]);
     assert_eq!((code, errors.contains("(UCA031 ")), (Some(1), true), "{errors}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// UCA066 and UCA067 (HRLHLHDPF602) accepted: `run` follows them with a warning, and a compiled program and Java, which cannot give it,
+/// say so and show nothing. calls-900, calls-934.
+#[test]
+fn a_parameter_with_two_storages_is_accepted_by_run_alone_uca066_uca067_hrlhlhdpf602() {
+    let dir = folder("two-storages", None);
+    let told = |o: &Output| String::from_utf8_lossy(&o.stderr).into_owned();
+    let source = |called: &str, linkage: &str, using: &str, show: &str| {
+        let text = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X PIC X VALUE \"1\".\n01 Y PIC X VALUE \"2\".\n01 P PIC X(8) VALUE \"S\".\nPROCEDURE DIVISION.\n    DISPLAY \"M\"\n    CALL {called} USING X Y\n    STOP RUN.\nEND PROGRAM MAIN.\n\
+             IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nLINKAGE SECTION.\n{linkage}\nPROCEDURE DIVISION USING {using}.\n    DISPLAY {show}\n    GOBACK.\nEND PROGRAM S.\n"
+        );
+        text.lines().map(|l| format!("       {l}\n")).collect::<String>()
+    };
+    for (code, [linkage, using, show], out, java) in [
+        ("UCA066", ["01 A PIC X.", "A A", "A"], "M\n2\n", "not supported in Java yet: a CALL of S which gives one parameter two storages: UCA066 is accepted"),
+        ("UCA067", ["01 A PIC X.\n01 B REDEFINES A PIC X.", "A B", "A B"], "M\n12\n", "not supported in Java: S has an item after USING beside one with the same storage"),
+    ] {
+        std::fs::write(dir.join("Q.cbl"), source("\"S\"", linkage, using, show)).unwrap();
+        // The name in an item: which program it is, only the run tells.
+        std::fs::write(dir.join("R.cbl"), source("P", linkage, using, show)).unwrap();
+        let level = format!("{code}=unguaranteed");
+        let run = cobaltite(&dir, &["run", "--dialect", "mf", "--unspecified", &level, "Q.cbl"]);
+        assert_eq!((run.status.code(), String::from_utf8_lossy(&run.stdout).replace('\r', "").as_str()), (Some(0), out), "{}", told(&run));
+        assert!(warnings(&run).len() == 1 && warnings(&run)[0].contains(&format!("warning: {code} ")), "{}", told(&run));
+        let run = cobaltite(&dir, &["run", "--dialect", "mf", "Q.cbl"]);
+        assert!(run.status.code() != Some(0) && run.stdout.is_empty() && told(&run).contains(&format!("({code} unspecified.calls.")), "{}", told(&run));
+        let made = cobaltite(&dir, &["java", "--dialect", "mf", "--unspecified", &level, "-o", "out", "Q.cbl"]);
+        assert!(!made.status.success() && told(&made).contains(java), "{}", told(&made));
+        if let Ok(options) = native::options() {
+            let program = dir.join("q-program");
+            let compiled = |file: &str| {
+                let mut args = vec!["compile".to_string(), "--dialect".into(), "mf".into(), "--unspecified".into(), level.clone()];
+                args.extend(options.iter().map(|o| o.to_string()));
+                args.extend(["-o".to_string(), program.display().to_string(), file.to_string()]);
+                cobaltite(&dir, &args.iter().map(String::as_str).collect::<Vec<_>>())
+            };
+            // The source shows the two storages: it is not compiled. By the name in an item the program ends at the CALL.
+            let words = format!("a CALL of S which gives one parameter two storages: {code} is accepted");
+            let made = compiled("Q.cbl");
+            assert!(!made.status.success() && !program.exists() && told(&made).contains(&format!("not supported when compiling: {words}")), "{}", told(&made));
+            let made = compiled("R.cbl");
+            assert!(made.status.success(), "{}", told(&made));
+            let ran = Command::new(&program).current_dir(&dir).output().unwrap();
+            let words = format!("not supported in a compiled program yet: {words}");
+            assert!(ran.status.code() != Some(0) && ran.stdout == b"M\n" && told(&ran).contains(&words), "{}", told(&ran));
+            std::fs::remove_file(&program).unwrap();
+        }
+    }
     let _ = std::fs::remove_dir_all(&dir);
 }

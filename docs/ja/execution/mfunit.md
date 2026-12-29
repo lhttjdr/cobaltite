@@ -50,7 +50,8 @@ Micro Focus の `ENTRY` 文（形式 1、HRLHLHPDF902）は `cobaltite run` と 
 - ほかのプログラムの中にあるプログラムには `ENTRY` を書けません（HRLHLHPDF902、HRPGRHPROG03）。127 バイトを超える名前は
   拒否します。名前は 127 バイトに切り詰められるとページにありますが、名前全体の `CALL` が何を見つけるかは書かれていないためです
   （HRPGRHPROG03）。MAPNAME は一番外側のプログラムの名前と同じようにこれらの名前を変えます（HRCDRHCDIR8X）。
-- 拒否するもの：呼び出し規則、`USING`、`RETURNING` 付きの `ENTRY`。前の文から制御が `ENTRY` に来ること。そのとき
+- `ENTRY ... USING` は、その名前の `CALL` の引数を、自分の順序と自分の `BY REFERENCE`、`BY VALUE` で受け取ります（HRLHLHPDF902）。そこに書かれていないパラメーターは、`STICKY-LINKAGE` が残す場合（HRCDRHCDIR6S）を除き、そのときアドレスを持ちません。Java ではまだ対応していません。
+- 拒否するもの：見出しと違う呼び出し規則の `ENTRY`、`RETURNING` 付きの `ENTRY`、CICS や IMS のプログラムの `USING` 付きの `ENTRY`。前の文から制御が `ENTRY` に来ること。そのとき
   どうなるかは HRLHLHPDF902 にも HRPGRHPROG03 にも、[調べた資料](#調べた資料)のページにも書かれていません。
 - 初期プログラムは呼ばれるたびに初期状態から始まる（HRLHLHCPRO01U042）ので、`CANCEL` の後と同じく、戻った後にはその入口点を
   呼び出せません。

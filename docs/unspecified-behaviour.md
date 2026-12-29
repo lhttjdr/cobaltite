@@ -244,6 +244,8 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UCA063` | `unspecified.calls.split-with-separators-of-windows-mf` | unknown | MF | refuse, unguaranteed |
 | `UCA064` | `unspecified.calls.join-with-path-of-one-letter-mf` | unknown | MF | refuse, unguaranteed |
 | `UCA065` | `unspecified.calls.split-join-group-of-23-bytes-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA066` | `unspecified.calls.parameter-named-twice-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA067` | `unspecified.calls.parameter-beside-redefined-mf` | unknown | MF | refuse, unguaranteed |
 | `UCI001` | `unspecified.cics.bms-character-in-column-72` | unknown | CICS | refuse |
 | `UCI002` | `unspecified.cics.bms-initial-cut-in-a-character` | unknown | CICS | refuse |
 | `UCI003` | `unspecified.cics.utf16-odd-length` | unknown | CICS | refuse |
@@ -829,6 +831,10 @@ The points in the registry now, with the levels that can accept them. A test kee
   - `UCA064`: `CBL_JOIN_FILENAME` with a path of one letter on Linux and UNIX, where no drives are (HRCLRHCALL2S). `unguaranteed`: it is a folder, and no colon is added.
   - `UCA065`: a group of 23 bytes for split and join, as an older example has it (fhdire of Server Express 2.0). `unguaranteed`: its last item gets the one byte it has.
   - `UCA057` to `UCA059` are asked where the program looks at the status or the details, also at the end of the run, for the status of the run. The others are asked at the `CALL`, before a file changes. Compiled programs and Java do the same.
+- `UCA066` and `UCA067` (MF): a `CALL` which gives one parameter two storages. What to do: [calls](using/calls.md#a-parameter-with-two-arguments). The search is in [evidence](evidence/micro-focus.md#mf-parameter-named-twice).
+  - `UCA066`: a name which is more than once after `USING` of the header (HRLHLHDPF602). `unguaranteed`: the last argument counts.
+  - `UCA067`: two items with the same storage after `USING`: an item and one which redefines it, or records of one record area (HRLHLHDPF602). `unguaranteed`: each name has its own argument; records of one record area have the last one.
+  - A `CALL` with a literal whose arguments are known to differ is refused before the run, others at the `CALL`. No point is asked where both arguments start at the same byte. Compiled programs and Java do not follow `unguaranteed` yet.
 - `UCI001` to `UCI052` (CICS): no level accepts them, as no source may be measured for CICS and none has a recorded choice. The search of each is in [evidence.md](evidence/cics-mq.md#cics-and-dli-points-no-manual-settles).
   - The places found while running decide without the policy of the program, which gives the same refusal at every level; those found when lowering (`UCI051`, `UCI052`) use it.
   - With `--unspecified unguaranteed` (or `measured`) a CICS point still refuses: a place found while running gives the text of level `refuse`, one found when lowering says that the level was asked but no choice is recorded (or no source may be measured), and both end with "no level accepts it" (`cics_points_are_refused_at_every_level`).

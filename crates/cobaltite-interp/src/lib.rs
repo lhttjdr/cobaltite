@@ -992,7 +992,7 @@ impl<'a> Machine<'a> {
     fn is_omitted(&self, n: usize) -> Result1<bool> {
         let program = self.current.program;
         if self.callers.is_empty() {
-            let name = &self.programs[program].parameters[n];
+            let name = self.programs[program].parameter_name(n);
             return Err(Problem::Text(format!(
                 "not supported: {name} IS OMITTED in the main program, which no CALL activated: the omitted-argument condition \
                  is told for the arguments of the activating statement (HRLHLHPDF60L; ISO/IEC FCD 1989:2001 8.8.4.1.7)"
@@ -1008,7 +1008,7 @@ impl<'a> Machine<'a> {
         };
         if given_null || now != omitted {
             use cobaltite_rules::unspecified::registry;
-            let name = &self.programs[program].parameters[n];
+            let name = self.programs[program].parameter_name(n);
             let why = match (given_null, now) {
                 (true, true) => format!("{name} was given a null address"),
                 (true, false) => format!("{name} was given a null address, and then an address by SET ADDRESS"),
@@ -1103,7 +1103,7 @@ impl<'a> Machine<'a> {
         let Some(number) = self.ebcdic_name(operand)?.and_then(|raw| cobaltite_rules::libraries::listed_in_ebcdic(&raw, library)) else { return Ok(None) };
         let is_extension = self.programs.iter().any(|p| matches!(&p.unit, cobaltite_ir::Unit::Class { name: n, extends: Some(_), .. } if *n == name.to_lowercase()));
         // A byte which is no character has its number already.
-        if number == name || is_extension || self.is_described(name) || self.entry_named(name, true)?.is_some() {
+        if number == name || is_extension || self.is_described(name) || self.entry_number(name, true)?.is_some() {
             return Ok(None);
         }
         if self.is_described(&number) {
@@ -1163,7 +1163,7 @@ impl<'a> Machine<'a> {
         self.pending_held = None;
         let id = match self.callable(program)? {
             Callable::Unavailable(why) => unreachable!("`called` refuses it: {why}"),
-            Callable::Entry(id, k) => return self.call_entry_with(id, self.programs[id].entries[k].start, arguments, returning, convention, then),
+            Callable::Entry(id, k) => return self.call_entry_with(id, k, arguments, returning, convention, then),
             Callable::Program(id) => {
                 if !matches!(program, Operand::Item(p) if matches!(&*p.kind, Kind::Pointer(_))) {
                     self.called_as(id, program)?;
@@ -1171,8 +1171,8 @@ impl<'a> Machine<'a> {
                 id
             }
             Callable::Described(name) => {
-                if let Some((id, start)) = self.entry_named(&name, self.is_dynamic(program))? {
-                    return self.call_entry_with(id, start, arguments, returning, convention, then);
+                if let Some((id, entry)) = self.entry_number(&name, self.is_dynamic(program))? {
+                    return self.call_entry_with(id, entry, arguments, returning, convention, then);
                 }
                 // [MF] The name of a class extension is that of its file, which CLASS-CONTROL gives
                 // (17.3), as that of a class.
@@ -1241,15 +1241,10 @@ impl<'a> Machine<'a> {
             }
             _ => (arguments, returning),
         };
-        cobaltite_ir::check_parameter_count(&self.programs[id], arguments.len()).map_err(Problem::Text)?;
-        let parameters = self.parameters_for(id, arguments, returned)?;
-        // [MF] STICKY-LINKAGE"2" keeps links, also to copies, see `tell_addresses`.
-        let keeps = self.programs[id].based.iter().any(|b| b.kept);
-        let copies = match keeps || self.programs.iter().any(|p| p.uses_pointers || p.holds_host_variables) {
-            true => arguments.iter().filter(|a| a.is_copy).map(|a| self.range(&a.place)).collect::<Result1<_>>()?,
-            false => Vec::new(),
-        };
-        self.enter_program(id, parameters, copies, returning, then)
+        cobaltite_ir::check_parameter_count(&self.programs[id], None, arguments.len()).map_err(Problem::Text)?;
+        let (parameters, left_out) = self.arguments_for(id, None, arguments, returned)?;
+        let copies = self.copies_for(id, arguments)?;
+        self.enter_program_at(id, parameters, copies, returning, then, None, &left_out)
     }
 
     /// The policy of behaviour no manual settles which a point reached while running takes: that of the source file of the
@@ -1293,7 +1288,7 @@ impl<'a> Machine<'a> {
         returning: Option<&'a Returning>,
         then: BlockId,
     ) -> Result1<BlockId> {
-        self.enter_program_at(id, parameters, copies, returning, then, self.programs[id].entry)
+        self.enter_program_at(id, parameters, copies, returning, then, None, &[])
     }
 
     /// [MF] With the call convention 1024: where the object reference after RETURNING of a CALL is, for the check of what is
@@ -1323,12 +1318,18 @@ impl<'a> Machine<'a> {
             _ => None,
         };
         let is_shared = to.is_some();
-        parameters.resize(program.parameters.len(), None);
-        parameters.push(Some(to.unwrap_or(local + own..local + own + from.size)));
+        // Those of ENTRY statements are after it.
+        let number = program.parameters.len();
+        match program.entry_parameters.is_empty() {
+            true => parameters.resize(number + 1, None),
+            false => parameters.resize(parameters.len().max(number + 1), None),
+        }
+        parameters[number] = Some(to.unwrap_or(local + own..local + own + from.size));
         Ok(is_shared)
     }
 
-    /// Calls a program at `start`: where its procedure division starts, or an entry point.
+    /// Calls a program where its procedure division starts, or at the entry point `entry`. `left_out`: see `cobaltite_ir::Taken`.
+    #[allow(clippy::too_many_arguments)]
     fn enter_program_at(
         &mut self,
         id: usize,
@@ -1336,7 +1337,8 @@ impl<'a> Machine<'a> {
         copies: Vec<Range<usize>>,
         returning: Option<&'a Returning>,
         then: BlockId,
-        start: BlockId,
+        entry: Option<usize>,
+        left_out: &[usize],
     ) -> Result1<BlockId> {
         let is_called_again = self.is_called_again(id)?;
         let base = self.load(id)?;
@@ -1353,8 +1355,9 @@ impl<'a> Machine<'a> {
         };
         let frame = Frame { program: id, base, parameters, returning, performs, ends: Ends::default(), then, declarative: None, copies, object: None, local, saved: KeptFrames::default(), again: None, given_null: std::mem::take(&mut self.pending_nulls), omitted_values: std::mem::take(&mut self.pending_omitted), first_returned: self.pending_returned.take(), held, invoke_held: Vec::new() };
         self.callers.push(std::mem::replace(&mut self.current, frame));
-        self.tell_addresses_at(start != self.programs[id].entry)?;
-        Ok(start)
+        self.tell_addresses_at(entry, left_out)?;
+        let program = &self.programs[id];
+        Ok(entry.map_or(program.entry, |k| program.entries[k].start))
     }
 
     /// Both programs need RETURNING, with the same description. For GnuCOBOL programs do not
@@ -1393,15 +1396,15 @@ impl<'a> Machine<'a> {
     }
 
     /// Where the parameters of a program are. Those BY VALUE are in the copies which were
-    /// made for them, as they are described. `returned`: which of the arguments is the item after RETURNING or GIVING.
-    fn parameters_for(&mut self, id: usize, arguments: &[Argument], returned: Option<usize>) -> Result1<Vec<Option<Range<usize>>>> {
-        let arguments = self.without_eib(id, arguments)?;
+    /// made for them, as they are described by `values`, one for each parameter. `returned`: which of the arguments is the item after RETURNING or GIVING.
+    fn parameters_for(&mut self, id: usize, arguments: &[Argument], values: &[Option<Place>], returned: Option<usize>) -> Result1<Vec<Option<Range<usize>>>> {
+        self.eib_arguments(id, arguments)?;
         let program = &self.programs[id];
         let mut out = Vec::new();
         let mut nulls = Vec::new();
         let mut omitted_values = Vec::new();
         for (i, a) in arguments.iter().enumerate() {
-            let omitted_value = cobaltite_ir::omitted_value(program, i, a);
+            let omitted_value = cobaltite_ir::omitted_value(values, i, a);
             let a = omitted_value.as_ref().unwrap_or(a);
             // The omitted-argument condition of the parameter is true all the same, and of one it is passed on for.
             if omitted_value.is_some() || self.whole_parameter(a).is_some_and(|n| self.current.omitted_values.contains(&n)) {
@@ -1429,7 +1432,7 @@ impl<'a> Machine<'a> {
                 },
             };
             nulls.push(null);
-            let passed = cobaltite_ir::passed(self.rules().by_value, program, i, a, range.is_some()).map_err(Problem::Text)?;
+            let passed = cobaltite_ir::passed(self.rules().by_value, program, values, i, a, range.is_some()).map_err(Problem::Text)?;
             out.push(match (passed, range) {
                 // Where a parameter BY VALUE is in the copy for it, which is changed if its
                 // bytes are to be in the other order.
@@ -1464,7 +1467,7 @@ impl<'a> Machine<'a> {
                 "not supported: {}, a formal parameter which was omitted and then given an address by SET ADDRESS, passed on in a CALL, \
                  as HRLHLHPDF60L (general rule 1c) tells only of its omitted-argument condition, not of what the program which is called \
                  then gets",
-                self.programs[self.current.program].parameters[n]
+                self.programs[self.current.program].parameter_name(n)
             ))),
             // What its address is now: [GC] as cobc 3.2 (measured 2026-12-25), the storage which SET ADDRESS gave it; a null
             // address which SET ADDRESS gave it is passed as one (`has_no_address`), and for Micro Focus it has none.
@@ -1480,8 +1483,8 @@ impl<'a> Machine<'a> {
         match a.place.area {
             _ if a.is_copy && matches!(a.place.area, Area::Own) => program.parameter_copies.iter().find(|(at, _)| *at == a.place.address).map(|&(_, n)| n),
             _ if !matches!(a.passing, Passing::Reference) || a.place.address != 0 || a.place.part.is_some() || !a.place.subscripts.is_empty() => None,
-            Area::Parameter(n) => program.parameter_items.get(n).filter(|&&i| a.place.item == Some(i)).map(|_| n),
-            Area::Based(b) => program.based.get(b).filter(|b| a.place.item == Some(b.record)).and_then(|b| b.parameter).filter(|&n| program.parameter_items.len() > n),
+            Area::Parameter(n) => program.parameter_item(n).filter(|&i| a.place.item == Some(i)).map(|_| n),
+            Area::Based(b) => program.based.get(b).filter(|b| a.place.item == Some(b.record)).and_then(|b| b.parameter).filter(|&n| program.parameter_item(n).is_some()),
             _ => None,
         }
     }
