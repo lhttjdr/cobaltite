@@ -29,39 +29,52 @@ apps/cobaltite-cli/tests/flow/known.tsv lists defects of the graph as known: sql
 
 - 2026-12-30 00:49 internal-designer: design committed, 7276a630f. Programs tried with the existing binary, the comparison rules with a prototype over tests/compile, flow/programs, tests/graph/cases and NIST. Not cargo-tested: no code yet.
 
+- 2026-12-30 01:05 internal-designer: the eleven points of design-review1 corrected, c25c85dfb. Rules address and length dropped, report only for runs. New rows DFL-880 to 887, FLT-036 to 039.
+
+- 2026-12-30 01:06 internal-designer: PM decision on point 11: a locator stays `write` where no page tells of a read, 0bba5235d (DFL-857, 885 to 887).
+
 ## Time
 
 - 2026-12-29 23:43 → 2026-12-29 23:59 task-investigator (study)
 - 2026-12-30 00:00 → 2026-12-30 00:09 feasibility-checker
 - 2026-12-30 00:09 → 2026-12-30 00:49 internal-designer (design; with a pause by the usage limit)
+- 2026-12-30 00:54 → 2026-12-30 01:05 internal-designer (design, round 2)
 
 ## Design
 
-Commit 7276a630f: design/dataflow.md "What a statement does with a place that has a value before", design/flow-trace.md "What is right although the edge is missing", design/reads.md; rows DFL-836 to 879, FLT-022 to 035, RDS-009 to 011.
+Commits 7276a630f, c25c85dfb: design/dataflow.md "What a statement does with a place that has a value before", design/flow-trace.md "What is right although the edge is missing", design/reads.md; rows DFL-836 to 887, FLT-022 to 039, RDS-009 to 011.
 
 ### known.tsv (file lines, header = 1)
 
-- Go: 2, 5-10, 18-23, 26, 28, 29, 32, 33, 39 (19 lines). Lines 2, 18, 19, 23, 28, 29 need the change of the product, the others only the rules of the comparison.
-- Line 34 is narrowed to (tabs) `reports read no-statement - - working-storage mf/dfl749 mf/dfl749 reads`.
+- Go: 2, 5-10, 18, 19, 20, 23, 26, 28, 29, 32 (15 lines). Lines 2, 18, 19, 23, 28, 29 need the change of the product, the others only the rules of the comparison.
+- Stay, as no rule can be narrow enough: 21, 22, 33 (addresses), 39 (FUNCTION LENGTH), 34 (reports of the lowered program). Line 34 gets four more programs, which line 26 covered: `report|report-mf|rwhardpage-hardpg1-mf|rwhardpage-hardpg2-mf`.
 - New (tabs) `search-all read write SEARCH - index mf/dfl005|mf/dfl624 mf/dfl005 reads`.
-- Stay for T1123: 3, 4, 11-17, 24, 25, 27, 30, 31, 35-38. 20 entries in all.
+- Stay for T1123: 3, 4, 11-17, 24, 25, 27, 30, 31, 35-38. 24 entries in all.
 - `a_known_defect_which_is_gone_is_found` takes the program `debugging` (lines 3 and 27) instead of `index-names`.
+
+### For the engineer
+
+- New facts of the record (`by`, `own`, `by_writer`, `by_reader`, `passes`, `reports`): recorder in crates/cobaltite-interp/src/memory.rs, output in apps/cobaltite-cli/src/flow_trace.rs. `Statement::kind` of the program tells GENERATE, INITIATE, TERMINATE. The places of RD groups need `position` of crates/cobaltite-ir/src/syntax.rs, which is pub(crate) now.
+- Not proved before the code: the rules which need `by`. The prototype asked each statement that could be it; with the one which the run must mean, all programs and NIST are clean. A finding there goes back to the design; the rule is not widened.
 
 ### Where the study (section 10) is corrected
 
-- Line 33 (address-passed) and two findings of line 21 are not "told at the CALL": two sources with one basename were mixed up in the comparison. A key of program and place removes them.
+- Lines 21, 22, 33, 34 and 39 do not go. Two sources with one basename (address-passed) were mixed up in the comparison; the key of program and place corrects that.
 - No DAT003 for a locator without ALLOCATE: `is_own` leaves out items of a pseudotype (DFL-879).
-- Line 34 does not go as a whole: dfl749 stays.
+
 
 ### Guide (en, zh, ja, same commit as the code)
 
-- docs/ai/graph-export/README.md: `abend-program` at RESET (en 973, zh/ja 600); `address` for OPEN, FETCH, EXECUTE of Db2 and OpenESQL (en 990, zh/ja 610); SQLDA with PREPARE INTO and without a colon (en 596, zh/ja 390); INVOKE ... AS (near en 457); locators; rows in the table "format 24 to 25", which T1017 creates.
+- docs/ai/graph-export/README.md: `abend-program` at RESET (en 973, zh/ja 600); `address` for OPEN, FETCH, EXECUTE of Db2 and OpenESQL (en 990, zh/ja 610); SQLDA with PREPARE INTO and without a colon (en 596, zh/ja 390); INVOKE ... AS (near en 457), also under `alias` (en 994); EXECUTE ... INTO DESCRIPTOR; locators; rows in the table "format 24 to 25", which T1017 creates.
 - docs/using/unused-values.md: INVOKE ... AS, SQLDA without a colon, CAL001 and DAT002 instead of the old remarks, with a tested example (apps/cobaltite-cli/tests/check_for.rs:533).
 
 ### Shared places
 
 - FORMAT: nothing new in value or shape here, so no raise of its own; 25 of T1017 and T0886 holds.
-- T1017: given.rs takes every `in_out` use with a step as given to a method (line 93) and has an arm for `INVOKE A AS` (`sent_to`, about line 303). Joined, the item would come twice: one `Given` per place, the arm leaves out a place which is there. `invoke_phrase` stays `None` for AS (given.rs, about 323). The item then also gets `linkage-memory`.
+- T1017, at the join (whoever comes second):
+  - given.rs: `sent_to` (about line 303) and its use in the arm `invokeStatement` go; the item comes from the `in_out` use (line 93). `*can_leave = true` in that arm stays. An object reference has no `in_out`, so its filter goes too.
+  - design/mf-linkage-parts.md:174, "INVOKE ... AS", becomes: "The use of A in `INVOKE A AS C` has `in_out` (`Finder::is_sent_to` of `uses.rs`), so it is given away like an argument. `invoke_phrase` has no phrase for it (LKP-165)."
+  - LKP-165 and LKP-166 belong to the unit test of the join; `AS OBJECT` stays read only. The item then also has `linkage-memory` (LKP-166).
 - T0886: `measures` becomes pub in uses.rs; no contradiction.
 - expected.tsv and dataflow.tsv: rows are appended; a join takes the union.
 

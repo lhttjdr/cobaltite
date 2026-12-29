@@ -2,7 +2,7 @@
 id: T1137
 title: INITIALIZE whose subscript lies in what it changes: what the pages say, and the point
 short: INITIALIZE 下标在被改内容内
-state: running
+state: planned
 priority: high
 size: S
 estimate_h: 3.5
@@ -12,7 +12,7 @@ branch: t1137-initialize
 depends: [T1126]
 claims: []
 progress: 30
-actual_min: 55
+actual_min: 61
 batch: 298
 ---
 
@@ -31,11 +31,14 @@ Rows taken out of T1126: ~/.cobaltite/patches/batch297/t1126/part-b/initialize-f
 
 - 2026-12-30 00:52 internal-designer: review 1 answered, all five points; rows WHN-243 and 250 to 258 added, so 59 rows (200 to 258). Not reviewed again.
 
+- 2026-12-30 01:05 internal-designer: review 2 answered; rows WHN-259 to 262, 63 in all. The looks of Java with GnuCOBOL are T1118 (its review 5, point 2); section 12 links to calls.md for it.
+
 ## Time
 
 - 2026-12-29 23:42 → 2026-12-30 00:06 task-investigator (study)
 - 2026-12-30 00:18 → 2026-12-30 00:44 internal-designer (design; includes a stop by the usage limit, length not known)
 - 2026-12-30 00:47 → 2026-12-30 00:52 internal-designer (design, after review 1)
+- 2026-12-30 00:59 → 2026-12-30 01:05 internal-designer (design, after review 2)
 
 ## Result
 
@@ -45,7 +48,7 @@ Design: branch t1137-initialize, 3481bf3fb Merge t1126-evaluate-when into t1137-
 
 ## Notes for others
 
-- PM: row-ids.md needs WHN 200 to 258 for T1137.
+- PM: row-ids.md needs WHN 200 to 262 for T1137.
 
 ## Guide lines
 

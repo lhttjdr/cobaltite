@@ -10,7 +10,7 @@ owner: grammar-engineer
 worktree: ../koopa-rs-t1163-copy-left
 branch: t1163-copy-left
 depends: []
-claims: [design/copy-replace.md, design/cases/copy-left.tsv]
+claims: [design/copy-replace.md, design/cases/copy-left.tsv, crates/cobaltite-semantics/src/build.rs, crates/cobaltite-semantics/src/layout.rs, crates/cobaltite-semantics/src/syntax.rs, crates/cobaltite-ir/src/syntax.rs, crates/cobaltite-ir/src/lower.rs, crates/cobaltite-ir/src/prototypes.rs, crates/cobaltite-parser/src/parser.rs, crates/cobaltite-parser/src/tokens.rs, crates/cobaltite-parser/src/preprocessing/, crates/cobaltite-backend/src/parser.rs, docs/using/copybooks.md]
 progress: 25
 batch: 298
 ---
@@ -26,9 +26,12 @@ batch: 298
 
 - 2026-12-30 01:04 internal-designer: 07ffd2515, which findings of check depend on the place of the COPY; CPL-031, 032.
 
+- 2026-12-30 01:05 grammar-engineer: code started from the passed design (07ffd2515).
+
 ## Time
 
 - 2026-12-30 00:49 → 00:59 internal-designer (10 min)
+- 2026-12-30 01:05 → (open) grammar-engineer
 
 ## Result
 
