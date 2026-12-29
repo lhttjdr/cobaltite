@@ -94,7 +94,7 @@ Which program a name stands for by its letters, and whether a statement may go o
 
 - **`By::Address`** is the value for this form: `pointed` gives the name, and `look` asks `outermost_programs` alone, no contained program and no entry point.
 - **`judge`** gets `goes_on` true, as for `By::Entry`. The form never settles a reading.
-- **Letters count without `CASE` too**, where `FOLD-CALL-NAME` is `"LOWER"`: `pointed` gives two names there, and that page says what follows (PGA-106).
+- **Letters count without `CASE` too**, where `FOLD-CALL-NAME` is `"LOWER"`: `pointed` gives two names there, and that page says what follows: the name in small letters is found (PGA-106), one with a capital letter stops the run with `UCA079`, without a warning about NULL (PGA-107).
 - **`shared_names`, `missing_routines`, `missing_programs`** follow the section "What asks before the run" of that page: a name which either half finds is there, and where the halves differ `shared_names` says nothing.
 - **`check --for`** warns with `run.program.letters` as of a `SET … TO ENTRY`. It takes the addresses of this form from `program_addresses`, so conditions are in it.
 - **NULL by a settled reading.** A literal which only the other half finds had no warning before the run, as it is there by one reading. When the run gives NULL for it, it is told as a name in an item is (R7, PGA-102).
