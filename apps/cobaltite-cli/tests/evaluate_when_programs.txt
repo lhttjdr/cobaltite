@@ -5243,3 +5243,213 @@ parm = '13542'
 --- out
 3 3354
 5 5354
+=== WHN-320a MF IBM ISO:1985 RM
+01 w pic x(9) value "1x93y45z6".
+01 tb redefines w.
+   05 v occurs 3.
+      10 a pic 9.
+      10 x pic x.
+      10 b pic 9.
+01 i redefines w pic 9.
+procedure division.
+initialize v(i) replacing numeric by 2
+display w
+--- out
+2x23y45z6
+=== WHN-320b MF IBM ISO:1985 RM
+01 w pic x(9) value "1x93y45z6".
+01 tb redefines w.
+   05 v occurs 3.
+      10 a pic 9.
+      10 x pic x.
+      10 b pic 9.
+01 i redefines w pic 9.
+procedure division.
+initialize v(i) replacing alphanumeric by "q" numeric by 2
+display w
+--- out
+2q23y45z6
+=== WHN-320c MF IBM ISO:1985
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(9) value "1x93y45z6".
+01 tb redefines w.
+   05 v occurs 3.
+      10 a pic 9.
+      10 x pic x.
+      10 b pic 9.
+01 i redefines w pic 9.
+procedure division.
+call "S" using tb i
+display w
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 tb.
+   05 v occurs 3.
+      10 a pic 9.
+      10 x pic x.
+      10 b pic 9.
+01 l pic 9.
+procedure division using tb l.
+initialize v(l) replacing numeric by 2
+goback.
+end program S.
+--- out
+2x23y45z6
+=== WHN-321a MF IBM ISO:1985 RM
+01 w.
+   05 vg occurs 3.
+      10 v.
+         15 a pic 9 value 1.
+         15 x pic x value "x".
+         15 b pic 9 value 9.
+procedure division.
+move 3 to a(2) move 4 to b(2)
+initialize v(a(1)) replacing numeric by 2
+display a(1) x(1) b(1) a(2) x(2) b(2) a(3) x(3) b(3)
+--- out
+2x23x41x9
+=== WHN-321b MF IBM ISO:1985 RM
+01 w.
+   05 vg occurs 3.
+      10 v.
+         15 a pic 9 value 1.
+         15 x pic x value "x".
+         15 b pic 9 value 9.
+procedure division.
+move 3 to a(2) move 4 to b(2)
+initialize v(a(1)) replacing numeric by 2 alphanumeric by "q"
+display a(1) x(1) b(1) a(2) x(2) b(2) a(3) x(3) b(3)
+--- out
+2q23x41x9
+=== WHN-322 MF IBM ISO:1985 RM
+01 w pic x(12) value "1a2b3c4d5e6f".
+01 tb redefines w.
+   05 v occurs 2.
+      10 c occurs 3.
+         15 n pic 9.
+         15 x pic x.
+01 i redefines w pic 9.
+procedure division.
+initialize v(i) replacing numeric by 2
+display w
+--- out
+2a2b2c4d5e6f
+=== WHN-323a MF IBM ISO:1985 RM
+01 w pic x(9) value "1x93y45z6".
+01 tb redefines w.
+   05 v occurs 3.
+      10 a pic 9.
+      10 filler pic x.
+      10 b pic 9.
+01 i redefines w pic 9.
+procedure division.
+initialize v(i)
+display w
+--- out
+0x03y45z6
+=== WHN-323b MF IBM ISO:1985 RM
+01 w value "1x93y45z6".
+   05 v occurs 3.
+      10 a pic 9.
+      10 filler pic x.
+      10 b pic 9.
+procedure division.
+initialize v(a(1))
+display w
+--- out
+0x03y45z6
+=== WHN-324 MF
+01 f value "x1y2z3w4".
+   02 fe occurs 2.
+      03 fi occurs 2.
+         04 filler pic x.
+         04 fa pic 9.
+01 fr redefines f.
+   02 filler pic x.
+   02 i pic 9.
+procedure division.
+initialize fe(i) replacing numeric by 7
+display f
+--- out
+x7x7z3w4
+=== WHN-325 MF
+--- java initialize v(i) numeric to value
+01 tb.
+   05 v occurs 3.
+      10 a pic 9 value 3.
+      10 x pic x.
+      10 b pic 9 value 4.
+01 w redefines tb pic x(9).
+01 i redefines tb pic 9.
+procedure division.
+move "1x93y45z6" to w
+initialize v(i) numeric to value
+display w
+--- out
+3x43y45z6
+=== WHN-326 MF IBM ISO:1985 RM GC
+01 w value "1x93y45z6".
+   05 v occurs 3.
+      10 a pic 9.
+      10 x pic x.
+      10 b pic 9.
+procedure division.
+move "2q2" to v(a(1))
+display w
+move 1 to a(1)
+move zero to v(a(1))
+display w
+move 1 to a(1)
+move spaces to v(a(1))
+display "[" w "]"
+--- out
+2q23y45z6
+0003y45z6
+[   3y45z6]
+=== WHN-327a GC
+--- waits INITIALIZE of GnuCOBOL which finds the subscript again for each item
+01 w pic x(9) value "1x93y45z6".
+01 tb redefines w.
+   05 v occurs 3.
+      10 a pic 9.
+      10 x pic x.
+      10 b pic 9.
+01 i redefines w pic 9.
+procedure division.
+initialize v(i) replacing numeric by 2
+display w
+--- out
+2x93y25z6
+=== WHN-327b GC
+--- waits INITIALIZE of GnuCOBOL which finds the subscript again for each item
+01 w value "1x93y45z6".
+   05 v occurs 3.
+      10 a pic 9.
+      10 x pic x.
+      10 b pic 9.
+procedure division.
+initialize v(a(1)) replacing numeric by 2
+display w
+--- out
+2x93y25z6
+=== WHN-327c GC
+--- waits INITIALIZE of GnuCOBOL which finds the subscript again for each item
+01 w pic x(9) value "1x93y45z6".
+01 tb redefines w.
+   05 v occurs 3.
+      10 a pic 9.
+      10 filler pic x.
+      10 b pic 9.
+01 i redefines w pic 9.
+procedure division.
+initialize v(i)
+display w
+--- out
+0x93y45z6
