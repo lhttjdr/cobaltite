@@ -42,7 +42,7 @@ use std::ops::Range;
 
 use cobaltite_ir::{
     Area, Argument, Block, BlockId, ByValue, Condition, Cut, Declarative, End, External, Expression, Operand, Operation, Operator, Place, Part, Position, Precision, ProcedureId,
-    Passing, Program, Returning, Rules, Store, LAST_SWITCH,
+    Half, Passing, Program, Returning, Rules, Store, LAST_SWITCH,
 };
 use cobaltite_rules::PerformsLeft;
 use cobaltite_runtime::functions::Now;
@@ -53,7 +53,7 @@ use cobaltite_ir::undefined;
 
 use crate::exceptions::{Exception, Exceptions};
 use cobaltite_runtime::{
-    class_test, compare, Collation, compare_floating, figurative_bytes, move_to, nearest_to_zero, Arithmetic, Decimal,
+    class_test, compare_for, Collation, compare_floating, figurative_bytes, may_be_between, move_to, nearest_to_zero, Arithmetic, Decimal,
     Exact, Fault, Figurative, Float, Form, Forty, Kind, Source,
 };
 
@@ -2757,7 +2757,7 @@ impl<'a> Machine<'a> {
                 let (a, b) = (x.as_ref().unwrap_or(a), y.as_ref().unwrap_or(b));
                 let (from, to) = (self.source(a)?, self.source(b)?);
                 // One of the two at most is a number, whose name is told.
-                let order = compare(from, to, self.collation()).map_err(|fault| match (from, to) {
+                let order = compare_for(from, to, self.collation(), |o| relation.holds(o)).map_err(|fault| match (from, to) {
                     (Source::Item(Kind::Number(_), bytes), _) => not_valid(fault, a, bytes),
                     (_, Source::Item(Kind::Number(_), bytes)) => not_valid(fault, b, bytes),
                     _ => Problem::Fault(fault),
@@ -2769,6 +2769,22 @@ impl<'a> Machine<'a> {
                 let (x, y) = (self.settled(a)?, self.settled(b)?);
                 let (x, y) = (self.source(x.as_ref().unwrap_or(a))?, self.source(y.as_ref().unwrap_or(b))?);
                 relation.holds(cobaltite_runtime::compare_mixed(x, y, self.collation(), *mixed, |o| relation.holds(o))?)
+            }
+            // [MF] A THRU in the order of NATIVE"EBCDIC".
+            Condition::MayBeBetween { low, high } => {
+                let settled = |half: &Half| Ok::<_, Problem>((self.settled(&half.0)?, self.settled(&half.1)?));
+                let (low_values, high_values) = (settled(low)?, high.as_ref().map(settled).transpose()?);
+                let from = self.half(low, &low_values)?;
+                let to = high.as_ref().zip(high_values.as_ref()).map(|(half, values)| self.half(half, values)).transpose()?;
+                may_be_between(from, to, self.collation()).map_err(|(fault, is_high)| {
+                    // One of the two at most is a number, whose name is told.
+                    let (operands, sources) = if is_high { (high.as_ref().unwrap_or(low), to.unwrap_or(from)) } else { (low, from) };
+                    match (sources.subject, sources.bound) {
+                        (Source::Item(Kind::Number(_), bytes), _) => not_valid(fault, &operands.0, bytes),
+                        (_, Source::Item(Kind::Number(_), bytes)) => not_valid(fault, &operands.1, bytes),
+                        _ => Problem::Fault(fault),
+                    }
+                })?
             }
             Condition::Addresses(a, relation, b) => relation.holds(self.address(a)?.cmp(&self.address(b)?)),
             Condition::Same(a, b) => self.same(a, b.as_ref())?,
@@ -2808,6 +2824,15 @@ impl<'a> Machine<'a> {
     /// The order of characters, if the program has one of its own.
     fn collation(&self) -> Option<&Collation> {
         self.programs[self.current.program].collation.as_deref()
+    }
+
+    /// Half of a THRU; `settled` has what [`Self::settled`] gave for its operands.
+    fn half<'b>(&'b self, (subject, bound, mixed): &'b Half, settled: &'b (Option<Operand>, Option<Operand>)) -> Result1<cobaltite_runtime::Half<'b>> {
+        Ok(cobaltite_runtime::Half {
+            subject: self.source(settled.0.as_ref().unwrap_or(subject))?,
+            bound: self.source(settled.1.as_ref().unwrap_or(bound))?,
+            space: mixed.map(|m| m.space),
+        })
     }
 
     fn source<'b>(&'b self, operand: &'b Operand) -> Result1<Source<'b>> {

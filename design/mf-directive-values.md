@@ -83,8 +83,8 @@ The digits of a value are the most its pictures allow. Rules 2 and 3 are for the
 
 ## Known limits
 
-- Not done yet: `ODOOSVS`, `NATIVE"EBCDIC"` alone and names longer than `IDENTIFIERLEN` are refused as a whole before the run. The rows with the state `defect` are what the pages settle.
+- Not done yet: `ODOOSVS` and names longer than `IDENTIFIERLEN` are refused as a whole before the run. The rows with the state `defect` are what the pages settle.
 - `MOVE` to and from a floating-point item is not covered by `UAR001`: it stores the nearest number, and gives a fixed-point receiver the cut digits of the exact binary value ([mf-move-floating.md](mf-move-floating.md)). So 8.7 moved to a `COMP-1` and on to a `PIC 9V9` is 8.6.
-- Of this only `IDENTIFIERLEN` is done: `ODOOSVS`, `DE-EDIT"1"`, `NATIVE"EBCDIC"` alone and, by `UAR001`, floating-point items are refused as a whole before the run. The rows with the state `defect` are what the pages settle.
+- Of this only `IDENTIFIERLEN` is done: `ODOOSVS`, `DE-EDIT"1"` and, by `UAR001`, floating-point items are refused as a whole before the run. The rows with the state `defect` are what the pages settle.
 - A paragraph name of digits alone which is longer than `IDENTIFIERLEN` is not cut, as it cannot be told from a number where the words are read.
 - Versions before 2.1 have no `IDENTIFIERLEN`: a name longer than 128 bytes is refused there.

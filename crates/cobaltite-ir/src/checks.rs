@@ -451,6 +451,12 @@ pub(crate) fn of_condition(condition: &Condition) -> Vec<Check<'_>> {
             l.value(a);
             l.value(b);
         }
+        Condition::MayBeBetween { low, high } => {
+            for (subject, bound, _) in std::iter::once(low).chain(high) {
+                l.value(subject);
+                l.value(bound);
+            }
+        }
         Condition::Class(p, _) | Condition::Characters(p, _) => l.used(p),
         Condition::Addresses(a, _, b) => {
             for a in [a, b] {

@@ -641,7 +641,7 @@ mod tests {
         for (value, signs) in [("acu", crate::EmbeddedSign::Acu), ("mbp", crate::EmbeddedSign::Mbp), ("realia", crate::EmbeddedSign::Realia), ("ncr", crate::EmbeddedSign::Ncr), ("vax", crate::EmbeddedSign::Vax)] {
             assert_eq!(storage(&format!("SIGN\"{value}\"")).embedded_sign, Some(signs), "{value}");
         }
-        // CHARSET"EBCDIC" is taken; NATIVE"EBCDIC" too, which the IR refuses without it, and CHARSET"ASCII"
+        // CHARSET"EBCDIC" is taken; NATIVE"EBCDIC" too, also without it, and CHARSET"ASCII"
         // sets NATIVE"ASCII" at once (HRCDRHCDIR4I).
         assert_eq!((storage("CHARSET\"EBCDIC\"").ebcdic, storage("CHARSET\"ASCII\"").ebcdic), (Some(true), Some(false)));
         assert!(set("NATIVE\"EBCDIC\"").native_ebcdic && !set("NATIVE\"EBCDIC\" CHARSET\"ASCII\"").native_ebcdic);

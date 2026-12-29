@@ -5,7 +5,7 @@ use std::fmt::Write as _;
 
 use cobaltite_ir::arithmetic::{self, Evaluated, Numbers, Ordered};
 use cobaltite_ir::{
-    Advance, Area, BlockId, CicsCommand, Closing, Condition, Convention, End, Expression, FileId, Found, Given, Input, NumberCall, NumberFunction, Operand, Operation, Operator,
+    Advance, Area, BlockId, CicsCommand, Closing, Condition, Convention, End, Expression, FileId, Found, Given, Half, Input, NumberCall, NumberFunction, Operand, Operation, Operator,
     Invoked, Part, Passing, Place, Position, Program, Reading, Relation, Returning, Start, Store, TextCall, TextFunction, Unchecked, Unit,
 };
 use cobaltite_native::{CallMeta, CdMeta, Constant, DataArea, DataMeta, ExternalStart, FileMeta, ProgramMeta, UnitMeta, NONE, VERSION};
@@ -62,7 +62,8 @@ declare void @cbl_missing_parameter(ptr, i32) noreturn
 declare i64 @cbl_target(ptr, i32, i64)
 declare i32 @cbl_order(ptr, i32, i32)
 declare i32 @cbl_order_floating(ptr, i32, i32, i1 zeroext)
-declare i32 @cbl_compare(ptr, i32, i32, i32, ptr, i64, i32, i32, ptr, i64, i32)
+declare i32 @cbl_compare(ptr, i32, i32, i32, ptr, i64, i32, i32, ptr, i64, i32, i32)
+declare zeroext i1 @cbl_may_be_between(ptr, i32, i32, i32, ptr, i64, i32, i32, ptr, i64, i32, i32, i32, i32, i32, ptr, i64, i32, i32, ptr, i64, i32, i32)
 declare i32 @cbl_compare_mixed(ptr, i32, i32, i32, ptr, i64, i32, i32, ptr, i64, i32, i32, i32)
 declare zeroext i1 @cbl_class(ptr, i32, ptr, i64, i32)
 declare void @cbl_move_from(ptr, i32, i32, ptr, i64, i32)
@@ -1861,12 +1862,9 @@ impl<'a> Gen<'a> {
                 self.relation(&order, *relation)
             }
             Condition::Texts(a, relation, b) => {
-                let (at, ai, ap, al, a_name) = self.source(a);
-                let (bt, bi, bp, bl, b_name) = self.source(b);
                 let program = self.program;
-                // The name of the number, which one of the two at most is.
-                let name = if matches!(a, Operand::Item(p) if matches!(&*p.kind, Kind::Number(_))) { a_name } else { b_name };
-                let order = self.call("i32", "cbl_compare", &format!("ptr %ctx, i32 {program}, i32 {at}, i32 {ai}, ptr {ap}, i64 {al}, i32 {bt}, i32 {bi}, ptr {bp}, i64 {bl}, i32 {name}"));
+                let (sides, code) = (self.sides(a, b), relation_code(*relation));
+                let order = self.call("i32", "cbl_compare", &format!("ptr %ctx, i32 {program}, {sides}, i32 {code}"));
                 self.relation(&order, *relation)
             }
             // [MF] DBSPACE"MIXED" (HRCDRHCDIR2J): the DBCS space as a number of two bytes, the first one high.
@@ -1883,6 +1881,20 @@ impl<'a> Gen<'a> {
                     &format!("ptr %ctx, i32 {program}, i32 {at}, i32 {ai}, ptr {ap}, i64 {al}, i32 {bt}, i32 {bi}, ptr {bp}, i64 {bl}, i32 {space}, i32 {defined}, i32 {code}"),
                 );
                 self.relation(&order, *relation)
+            }
+            // [MF] A THRU in the order of NATIVE"EBCDIC". The DBCS space as for the comparison before.
+            Condition::MayBeBetween { low, high } => {
+                let program = self.program;
+                let mut half = |(subject, bound, mixed): &Half| {
+                    let space = mixed.map_or(0, |m| u16::from_be_bytes(m.space));
+                    format!("{}, i32 {space}", self.sides(subject, bound))
+                };
+                let low = half(low);
+                let high = match high {
+                    Some(high) => format!("i32 1, {}", half(high)),
+                    None => "i32 0, i32 0, i32 0, ptr null, i64 0, i32 0, i32 0, ptr null, i64 0, i32 0, i32 0".to_string(),
+                };
+                self.call("i1", "cbl_may_be_between", &format!("ptr %ctx, i32 {program}, {low}, {high}"))
             }
             Condition::Class(p, class) => {
                 let a = self.place(p);
@@ -1961,6 +1973,14 @@ impl<'a> Gen<'a> {
             }
         };
         self.line(format!("br i1 {holds}, label %{yes}, label %{no}"));
+    }
+
+    /// The two operands of a comparison of characters as arguments, and the name of the number, which one of the two at most is.
+    fn sides(&mut self, a: &Operand, b: &Operand) -> String {
+        let (at, ai, ap, al, a_name) = self.source(a);
+        let (bt, bi, bp, bl, b_name) = self.source(b);
+        let name = if matches!(a, Operand::Item(p) if matches!(&*p.kind, Kind::Number(_))) { a_name } else { b_name };
+        format!("i32 {at}, i32 {ai}, ptr {ap}, i64 {al}, i32 {bt}, i32 {bi}, ptr {bp}, i64 {bl}, i32 {name}")
     }
 
     fn relation(&mut self, order: &str, relation: Relation) -> String {
@@ -4926,7 +4946,7 @@ fn decision_of(c: &Condition) -> Option<usize> {
     }
 }
 
-/// The code of a relation for `cbl_compare_mixed`, as `relation_holds` of cobaltite-runtime has it.
+/// The code of a relation for `cbl_compare` and `cbl_compare_mixed`, as `relation_holds` of cobaltite-runtime has it.
 fn relation_code(relation: Relation) -> u32 {
     match relation {
         Relation::Less => 0,

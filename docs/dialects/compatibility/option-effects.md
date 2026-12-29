@@ -29,7 +29,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
 
 - **No effect** have those which are for the listing, the messages, the speed or the way programs are linked, such as
   `LIST`, `MAP` and `OPT`. They are forms with `nothing = true` in [directives/MF.toml](../../../crates/cobaltite-rules/directives/MF.toml). So are those of which
-  only the default does what we do, as `NATIVE"ASCII"` for Micro Focus. For Micro Focus these are the settings of
+  only the default does what we do, as `EBC-COL-SEQ"1"` for Micro Focus. For Micro Focus these are the settings of
   `DIALECT"MF"` (HRCDRHCDIRB7), and the default on the page of each other directive in the manual of Visual COBOL
   11.0, as `TERMPAGE` or `CANCEL`, where it does not depend on another setting.
 - **All others are refused** by `run` and `java`, with their place, whether they are not supported or not known. `check` has an
@@ -123,9 +123,11 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     the extensions of Micro Focus to `ACCEPT` and `DISPLAY` (8.11.2 says that they are not supported with EBCDIC
     data), the screen, the communication module, `EXEC SQL`, the commands of `EXEC CICS` which read the description
     of the input or write to the output, `EXEC DLI`, XML and JSON, objects and debugging. The other commands of
-    `EXEC CICS` run in EBCDIC, with the EIB ([CICS](../../execution/cics.md#charsetebcdic)). Java refuses `CHARSET"EBCDIC"`. `NATIVE"EBCDIC"` without it is refused, as it would
-    compare ASCII characters in the order of EBCDIC; `CHARSET"ASCII"` sets `NATIVE"ASCII"` at once (HRCDRHCDIR4I).
-  - The dialects which set it (`DIALECT"OSVS"`, `"DOSVS"`, `"VSC21"` to `"VSC24"`, `"COBOL370"` to `"COBOL372"`,
+    `EXEC CICS` run in EBCDIC, with the EIB ([CICS](../../execution/cics.md#charsetebcdic)). Java refuses `CHARSET"EBCDIC"`.
+  - `NATIVE"EBCDIC"` without `CHARSET"EBCDIC"` compares and sorts ASCII data in the order of EBCDIC (HRCDRHCDIR4I, HRLHLHACHA01), in `run`, compiled programs and Java. The data and the keys of indexed files stay in ASCII. `CHARSET"ASCII"` behind it sets `NATIVE"ASCII"` at once.
+    - Where a byte without a place in that order decides, the run stops (`UDI084`): [guide](../../using/directives.md#the-order-of-characters-with-nativeebcdic).
+    - Not yet, and refused before the run: an `ALPHABET` other than `STANDARD-1`, `STANDARD-2` and `ASCII`, `CLASS` with `THRU` or a number, and `SYMBOLIC CHARACTERS` without `IN`. Java does not sort tables.
+  - The dialects which set `CHARSET"EBCDIC"` (`DIALECT"OSVS"`, `"DOSVS"`, `"VSC21"` to `"VSC24"`, `"COBOL370"` to `"COBOL372"`,
     `"ENTCOBOL"`, `"MVS"`, `"OS390"` and `"BS2000"`) set the directives of their pages. A dialect is taken only when every
     directive of its page is (HRCDRHCDIR2P); else it is refused with the first of them which is not supported: `NOANS85` for
     `DIALECT"OSVS"`, `FLAGAS"S"` for `DIALECT"MVS"`. The test `micro_focus_dialects_and_what_keeps_them_refused` in options.rs

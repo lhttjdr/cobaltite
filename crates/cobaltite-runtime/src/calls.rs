@@ -376,6 +376,14 @@ pub fn place_of_text(texts: &[Vec<u8>], is_national: bool, order: Ordering, coll
             best = i;
         }
     }
+    // [MF] With NATIVE"EBCDIC" the result is certain if it is by every place which the pages leave open: else UDI084.
+    if let Some(order) = collation.filter(|c| c.is_native()) {
+        for i in (0..texts.len()).filter(|i| *i != best) {
+            if let Some(pair) = crate::moves::compare_and_tell(source(i), source(best), collation)?.1 {
+                order.ask(pair).map_err(|told| Wrong::Text(crate::collation::no_place_text(told)))?;
+            }
+        }
+    }
     Ok(best)
 }
 
@@ -496,7 +504,13 @@ fn text_function_of(s: &dyn Surroundings, function: TextFunction, is_national: b
                 None => place,
             };
             match byte {
-                Some(byte) => text.push(byte),
+                Some(byte) => {
+                    // [MF] NATIVE"EBCDIC": no page tells which byte has this place.
+                    if s.collation().is_some_and(|order| s.rules().numbers_by_collation && !order.has_place(byte)) {
+                        crate::collation::accepted().map_err(|_| Wrong::Text(crate::collation::no_char_text(n)))?;
+                    }
+                    text.push(byte);
+                }
                 None => return Err(Wrong::Text(format!("{n} is not a valid argument of the function"))),
             }
         }
@@ -657,6 +671,10 @@ fn computed_function<N: Arithmetic>(s: &dyn Surroundings, function: NumberFuncti
                 return Err(Wrong::Text(format!("ORD needs one character, not {}", text.len())));
             };
             let order = s.collation().filter(|_| rules.numbers_by_collation);
+            // [MF] NATIVE"EBCDIC": no page gives it one place.
+            if order.is_some_and(|o| !o.has_place(one)) {
+                crate::collation::accepted().map_err(|_| Wrong::Text(crate::collation::no_ord_text(one)))?;
+            }
             of(order.map_or(one, |o| o.position(one)) as i128 + 1)
         }
         NumberFunction::Numval { comma } => {

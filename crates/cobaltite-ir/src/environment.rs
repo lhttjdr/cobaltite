@@ -55,21 +55,44 @@ fn switch_number(system_name: &str) -> Option<u8> {
     number.parse().ok().filter(|n: &u8| *n <= last && n.to_string() == number)
 }
 
+/// What an alphabet is used for: with NATIVE"EBCDIC" the way out of what is not done yet depends on it.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Use {
+    /// PROGRAM COLLATING SEQUENCE, or that of SORT and MERGE. `is_native`: without the phrase the order is that of NATIVE"EBCDIC".
+    Collating { is_native: bool },
+    /// IN of SYMBOLIC CHARACTERS.
+    Symbols,
+    CodeSet,
+}
+
 fn says(clause: &Rc<Tree>, words: &[&str]) -> bool {
     parts(clause).iter().any(|p| matches!(p, Part::Word(w) if words.contains(&w.as_str())))
+}
+
+fn is_native(order: &Order) -> bool {
+    order.as_ref().is_some_and(|o| o.is_native())
 }
 
 impl Lowerer<'_> {
     /// PROGRAM COLLATING SEQUENCE
     pub fn program_order(&self) -> Result<Order> {
-        let Some(clause) = below(&self.program.node, "programCollatingSequenceClause") else {
-            let outer = self.outer.as_ref().filter(|_| self.rules.inherits_collation);
-            return Ok(outer.and_then(|o| o.order.clone()));
-        };
+        let outer = self.outer.as_ref().filter(|_| self.rules.inherits_collation);
+        let otherwise = || outer.map_or_else(|| self.native_order(), |o| o.order.clone());
+        let Some(clause) = below(&self.program.node, "programCollatingSequenceClause") else { return Ok(otherwise()) };
         match &clause.children_named("alphabetName")[..] {
-            [name] if !says(&clause, &["FOR", "ALPHANUMERIC", "NATIONAL"]) => self.alphabet(name),
+            [name] if !says(&clause, &["FOR", "ALPHANUMERIC", "NATIONAL"]) => self.alphabet(name, Use::Collating { is_native: is_native(&otherwise()) }),
             _ => unsupported(&clause),
         }
+    }
+
+    /// [MF] Whether NATIVE"EBCDIC" orders ASCII data (HRCDRHCDIR4I). With CHARSET"EBCDIC" the bytes are EBCDIC, in their own order.
+    fn orders_as_ebcdic(&self) -> bool {
+        self.program.settings.native_ebcdic && !self.is_ebcdic()
+    }
+
+    /// The order where no clause gives one: that of NATIVE"EBCDIC", or of the bytes.
+    pub(crate) fn native_order(&self) -> Order {
+        self.orders_as_ebcdic().then(|| Rc::new(Collation::native_ebcdic()))
     }
 
     /// The COLLATING SEQUENCE phrase of SORT or MERGE, or else this order.
@@ -79,7 +102,7 @@ impl Lowerer<'_> {
             Some(phrase) => match &phrase.children_named("alphabetName")[..] {
                 [name] => match self.ebcdic_order(name) {
                     Some(order) => Ok(order),
-                    None => self.alphabet(name),
+                    None => self.alphabet(name, Use::Collating { is_native: is_native(&otherwise) }),
                 },
                 _ => unsupported(&phrase),
             },
@@ -90,6 +113,10 @@ impl Lowerer<'_> {
     /// EBCDIC codes of the bytes, with the code pages 437 and 37 as for CHARSET"EBCDIC" (`cobaltite_runtime::charset`). Only SORT and
     /// MERGE have it: elsewhere HIGH-VALUE and LOW-VALUE would depend on it too, which is not done yet.
     fn ebcdic_order(&self, name: &Rc<Tree>) -> Option<Order> {
+        // `alphabet` refuses it then, not yet, as its order is that of NATIVE"EBCDIC" and not of code page 37.
+        if self.orders_as_ebcdic() {
+            return None;
+        }
         let wanted = upper(name);
         let depth = if self.rules.inherits_collation { usize::MAX } else { 1 };
         let clause = self.outwards().take(depth).filter(|_| self.program.settings.rules.sort_by_ebcdic_alphabet == Some(true)).find_map(|l| {
@@ -106,8 +133,35 @@ impl Lowerer<'_> {
         Collation::new(&places).ok().map(|order| Some(Rc::new(order)))
     }
 
+    /// [MF] With NATIVE"EBCDIC" and ASCII data only the alphabets of ASCII are done, not yet the others: why this one is refused, with
+    /// what to write instead. For CODE-SET only NATIVE is refused here, as the others are whatever NATIVE is.
+    fn refused_with_native(&self, name: &str, kind: &Rc<Tree>, used: Use) -> Option<String> {
+        let kind_name = kind.name().unwrap_or_default();
+        if !self.orders_as_ebcdic() || matches!(kind_name, "asciiAlphabetType" | "standard1AlphabetType" | "standard2AlphabetType") {
+            return None;
+        }
+        let is_explicit = kind_name == "explicitAlphabetType";
+        let way_out = match used {
+            Use::CodeSet if kind_name != "nativeAlphabetType" => return None,
+            Use::CodeSet => "leave out CODE-SET, as it translates nothing".to_string(),
+            Use::Symbols => "take IN an alphabet which is STANDARD-1, with the number there, as 66 for \"A\"".to_string(),
+            Use::Collating { .. } if is_explicit => {
+                format!("leave out NATIVE\"EBCDIC\" if the characters which {name} does not name may follow in the order of ASCII")
+            }
+            Use::Collating { is_native: true } => "leave out COLLATING SEQUENCE, as NATIVE\"EBCDIC\" gives this order without it".to_string(),
+            Use::Collating { is_native: false } => {
+                "do this in a separate program without PROGRAM COLLATING SEQUENCE, where NATIVE\"EBCDIC\" gives this order".to_string()
+            }
+        };
+        Some(format!(
+            "not supported: the order of characters of {name}, which is {}, with NATIVE\"EBCDIC\": only STANDARD-1, STANDARD-2 and ASCII \
+             are done with it so far; {way_out}",
+            text_of(kind)
+        ))
+    }
+
     /// The order which an alphabet stands for.
-    fn alphabet(&self, name: &Rc<Tree>) -> Result<Order> {
+    fn alphabet(&self, name: &Rc<Tree>, used: Use) -> Result<Order> {
         let wanted = upper(name);
         let depth = if self.rules.inherits_collation { usize::MAX } else { 1 };
         for l in self.outwards().take(depth) {
@@ -116,6 +170,9 @@ impl Lowerer<'_> {
             let Some(clause) = all.iter().find(|a| a.child_named("identifier").is_some_and(|n| upper(&n) == wanted)) else { continue };
             let Some(kind) = clause.child_named("alphabetType") else { return unsupported(clause) };
             let kind = only(&kind)?;
+            if let Some(text) = self.refused_with_native(&wanted, &kind, used) {
+                return error(name, text);
+            }
             return match kind.name().unwrap_or_default() {
                 "explicitAlphabetType" => Ok(Some(Rc::new(l.explicit(&kind)?))),
                 // The order of the bytes: with CHARSET"EBCDIC" NATIVE is EBCDIC (HRCDRHCDIR1T, 4I).
@@ -133,7 +190,7 @@ impl Lowerer<'_> {
 
     /// Characters are in ASCII here, so the characters of a file can only be these.
     pub fn check_code_set(&self, name: &Rc<Tree>) -> Result<()> {
-        match self.alphabet(name)? {
+        match self.alphabet(name, Use::CodeSet)? {
             None => Ok(()),
             Some(_) => error(name, format!("not supported: {} for CODE-SET", upper(name))),
         }
@@ -258,7 +315,15 @@ impl Lowerer<'_> {
             let start = usize::from(self.program.settings.symbol_start);
             let place = upper(number).parse::<usize>().ok().and_then(|p| p.checked_sub(start));
             let order = match &alphabet {
-                Some(a) => self.alphabet(a)?,
+                Some(a) => self.alphabet(a, Use::Symbols)?,
+                None if self.orders_as_ebcdic() => {
+                    let text = format!(
+                        "not supported: the symbolic character {} with NATIVE\"EBCDIC\", as its number goes by the native order (HRLHLHPDF205), \
+                         which is not done here yet; give it IN an alphabet which is STANDARD-1, with its number there, as 66 for \"A\"",
+                        symbol.name
+                    );
+                    return error(number, text);
+                }
                 None => None,
             };
             let character = place.and_then(|p| match &order {
@@ -366,9 +431,18 @@ impl Lowerer<'_> {
         // in the native character set"), whatever ALPHASTART is, which counts in an ALPHABET clause only (HRCDRHCDIR15).
         let mut all = Vec::new();
         for p in parts(&clause) {
+            let needs_order = |n: &Rc<Tree>| n.is_node_named("literalRange") || n.is_node_named("literal") && matches!(there.literal(n), Ok(Operand::Number(..)));
             match p {
                 Part::Word(w) if matches!(w.as_str(), "CLASS" | "IS") => {}
                 Part::Node(n) if Rc::ptr_eq(&n, &o.name_node) => {}
+                Part::Node(n) if there.orders_as_ebcdic() && needs_order(&n) => {
+                    let text = format!(
+                        "not supported: the class {} with NATIVE\"EBCDIC\", as its THROUGH or number goes by the native order (HRLHLHPDF205), \
+                         which is not done here yet; write its characters in a literal, as \"0123456789\" for \"0\" THROUGH \"9\"",
+                        o.name
+                    );
+                    return error(node, text);
+                }
                 Part::Node(n) if n.is_node_named("literal") => all.extend(there.characters_of_alphabet(&n, 1)?),
                 Part::Node(n) if n.is_node_named("literalRange") => all.extend(there.range_of_characters(&n, 1)?),
                 _ => return unsupported(&clause),

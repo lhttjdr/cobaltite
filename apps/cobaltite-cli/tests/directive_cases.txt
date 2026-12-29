@@ -461,7 +461,7 @@ goback.
 --- out
 032
 === mdr-028 NATIVE"EBCDIC": digits after letters (HRCDRHCDIR4I)
---- status 0 run wrong compiled wrong java wrong
+--- status 0 run yes compiled yes java yes
 $set native"ebcdic"
 identification division.
 program-id. M.
@@ -11827,3 +11827,3623 @@ end class Acc.
 --- told does not understand "customer-balance-of-last-month-2024"
 --- out
 A
+=== mdv-025 NATIVE"EBCDIC": digits behind capitals, and those behind small letters (HRCDRHCDIR4I, HRLHLHACHA01)
+--- status 0 run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(1) value "1".
+01 b pic x(1) value "A".
+01 c pic x value "a".
+procedure division.
+if a > b display "yes" else display "no" end-if
+if b > c display "yes" else display "no" end-if
+goback.
+--- out
+yes
+yes
+=== mdv-026 NATIVE"EBCDIC": the data stay ASCII (HRCDRHCDIR4I, HRLHLHACHA01)
+--- status 0 run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x value "a".
+01 b pic x value "1".
+01 c pic x value "A".
+procedure division.
+if a = "a" display "yes" else display "no" end-if
+if b numeric display "yes" else display "no" end-if
+if a alphabetic-lower display "yes" else display "no" end-if
+if b > c display "yes" else display "no" end-if
+goback.
+--- out
+yes
+yes
+yes
+yes
+=== mdv-027 NATIVE"EBCDIC": SORT without COLLATING SEQUENCE (HRLHLHPDF204, HRLHLHACHA01, HRLHLHCLANU933)
+--- status 0 run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w assign to "w".
+data division.
+file section.
+sd w.
+01 wr.
+ 02 k pic x(1).
+working-storage section.
+01 all-of.
+ 02 c pic x(1) occurs 24.
+01 n pic 99 value 0.
+procedure division.
+sort w on ascending key k
+ input procedure put
+ output procedure get
+display "[" all-of "]"
+goback.
+put.
+move "S" to k release wr
+move "s" to k release wr
+move "9" to k release wr
+move "J" to k release wr
+move "Z" to k release wr
+move "{" to k release wr
+move "*" to k release wr
+move "~" to k release wr
+move "r" to k release wr
+move "-" to k release wr
+move " " to k release wr
+move "/" to k release wr
+move "." to k release wr
+move "\" to k release wr
+move "}" to k release wr
+move "z" to k release wr
+move "0" to k release wr
+move "A" to k release wr
+move "I" to k release wr
+move "&" to k release wr
+move "a" to k release wr
+move "<" to k release wr
+move "R" to k release wr
+move "$" to k release wr.
+get.
+perform 24 times
+ return w at end display "none" end-return
+ add 1 to n
+ move k to c(n)
+end-perform.
+--- out
+[ .<&$*-/ar~sz{AI}JR\SZ09]
+=== mdv-027b NATIVE"EBCDIC": MERGE without COLLATING SEQUENCE (HRLHLHPDF204, HRLHLHACHA01, HRLHLHCLANU933)
+--- status 0 run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select one assign to "one" organization sequential.
+select two assign to "two" organization sequential.
+select w assign to "w".
+data division.
+file section.
+fd one.
+01 r1 pic x.
+fd two.
+01 r2 pic x.
+sd w.
+01 wr.
+ 02 k pic x.
+working-storage section.
+01 all-of.
+ 02 c pic x occurs 24.
+01 n pic 99 value 0.
+procedure division.
+open output one two
+move " " to r1 write r1
+move "<" to r1 write r1
+move "$" to r1 write r1
+move "-" to r1 write r1
+move "a" to r1 write r1
+move "~" to r1 write r1
+move "z" to r1 write r1
+move "A" to r1 write r1
+move "}" to r1 write r1
+move "R" to r1 write r1
+move "S" to r1 write r1
+move "0" to r1 write r1
+move "." to r2 write r2
+move "&" to r2 write r2
+move "*" to r2 write r2
+move "/" to r2 write r2
+move "r" to r2 write r2
+move "s" to r2 write r2
+move "{" to r2 write r2
+move "I" to r2 write r2
+move "J" to r2 write r2
+move "\" to r2 write r2
+move "Z" to r2 write r2
+move "9" to r2 write r2
+close one two
+merge w on ascending key k  using one two output procedure get
+display "[" all-of "]"
+goback.
+get.
+perform 24 times
+ return w at end display "none" end-return
+ add 1 to n
+ move k to c(n)
+end-perform.
+--- out
+[ .<&$*-/ar~sz{AI}JR\SZ09]
+=== mdv-028 NATIVE"EBCDIC": SORT with COLLATING SEQUENCE of STANDARD-1, and without (HRLHLHPDFC04, HRLHLHPDF204)
+--- status 0 run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+environment division.
+configuration section.
+special-names.
+alphabet std is standard-1.
+input-output section.
+file-control.
+select w assign to "w".
+data division.
+file section.
+sd w.
+01 wr.
+ 02 k pic x(1).
+working-storage section.
+01 all-of.
+ 02 c pic x(1) occurs 3.
+01 n pic 99 value 0.
+procedure division.
+sort w on ascending key k collating sequence is std input procedure put output procedure get
+display all-of
+move 0 to n
+sort w on ascending key k  input procedure put output procedure get
+display all-of
+goback.
+put.
+move "a" to k release wr move "1" to k release wr move "A" to k release wr.
+get.
+perform 3 times
+ return w at end display "none" end-return
+ add 1 to n
+ move k to c(n)
+end-perform.
+--- out
+1Aa
+aA1
+=== mdv-115 NATIVE"EBCDIC" and PROGRAM COLLATING SEQUENCE of STANDARD-1 (HRLHLHPDF204)
+--- status 0 run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+environment division.
+configuration section.
+object-computer. x program collating sequence is std.
+special-names.
+alphabet std is standard-1.
+input-output section.
+file-control.
+select w assign to "w".
+data division.
+file section.
+sd w.
+01 wr.
+ 02 k pic x(1).
+working-storage section.
+01 all-of.
+ 02 c pic x(1) occurs 2.
+01 n pic 99 value 0.
+01 a pic x(1) value "1".
+01 b pic x(1) value "A".
+procedure division.
+if a < b display "yes" else display "no" end-if
+sort w on ascending key k
+ input procedure put
+ output procedure get
+display all-of
+goback.
+put.
+move "A" to k release wr
+move "1" to k release wr.
+get.
+perform 2 times
+ return w at end display "none" end-return
+ add 1 to n
+ move k to c(n)
+end-perform.
+--- out
+yes
+1A
+=== mdv-030 NATIVE"EBCDIC": the keys of an indexed file are in the order of ASCII (HRCDRHCDIR4I)
+--- status 0 run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select i assign to "i" organization indexed access dynamic record key ik.
+data division.
+file section.
+fd i.
+01 ir.
+ 02 ik pic x.
+ 02 filler pic x(3).
+working-storage section.
+01 a pic x(1) value "1".
+01 b pic x(1) value "A".
+procedure division.
+open output i
+move "a" to ik write ir invalid key display "invalid" end-write
+move "1" to ik write ir invalid key display "invalid" end-write
+move "A" to ik write ir invalid key display "invalid" end-write
+close i
+open input i
+perform 3 times read i next at end display "end" not at end display ik end-read end-perform
+move "1" to ik
+start i key > ik invalid key display "invalid" end-start
+read i next at end display "end" not at end display ik end-read
+close i
+if a > b display "yes" else display "no" end-if
+goback.
+--- out
+1
+A
+a
+A
+yes
+=== mdv-118 NATIVE"EBCDIC": SORT GIVING an indexed file, whose keys are in the order of ASCII (HRCDRHCDIR4I, HRLHLHPDFC04)
+--- status stops run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select i assign to "i" organization indexed access sequential record key ik.
+select w assign to "w".
+data division.
+file section.
+fd i.
+01 ir.
+ 02 ik pic x.
+ 02 filler pic x(3).
+sd w.
+01 wr.
+ 02 k pic x.
+ 02 filler pic x(3).
+procedure division.
+sort w on ascending key k input procedure put giving i
+display "after"
+goback.
+put.
+display "A"
+move "1" to k release wr
+move "A" to k release wr.
+--- out
+A
+--- told writing I (i) failed with the status 21
+=== mdv-031 NATIVE"EBCDIC" CHARSET"ASCII": the order of ASCII (HRCDRHCDIR4I)
+--- status 0 run yes compiled yes java yes
+$set native"ebcdic" charset"ascii"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(1) value "1".
+01 b pic x(1) value "A".
+procedure division.
+if a < b display "yes" else display "no" end-if
+goback.
+--- out
+yes
+=== mdv-119 CHARSET"ASCII" NATIVE"EBCDIC": the order of EBCDIC (HRCDRHCDIR4I)
+--- status 0 run yes compiled yes java yes
+$set charset"ascii" native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(1) value "1".
+01 b pic x(1) value "A".
+procedure division.
+if a > b display "yes" else display "no" end-if
+goback.
+--- out
+yes
+=== mdv-032 NATIVE"EBCDIC": a byte without a place in a comparison (HRLHLHACHA01)
+--- status stops run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(1) value "[".
+01 b pic x(1) value "A".
+procedure division.
+display "A"
+if a < b display "yes" else display "no" end-if
+goback.
+--- out
+A
+--- told not supported: the order of X"5B" and X"41" with NATIVE"EBCDIC", as no page gives X"5B" one place (HRLHLHACHA01); an alphabet which is STANDARD-1 as COLLATING SEQUENCE gives the order of ASCII instead; of several values or THRU with one result, write first the one which is certain (UDI084 unspecified.directives.native-ebcdic-place
+=== mdv-032b NATIVE"EBCDIC": a byte without a place in a comparison (HRLHLHACHA01)
+--- status stops run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(1) value x"8A".
+01 b pic x(1) value "A".
+procedure division.
+display "A"
+if a > b display "yes" else display "no" end-if
+goback.
+--- out
+A
+--- told not supported: the order of X"8A" and X"41" with NATIVE"EBCDIC", as no page gives X"8A" one place (HRLHLHACHA01); an alphabet which is STANDARD-1 as COLLATING SEQUENCE gives the order of ASCII instead; of several values or THRU with one result, write first the one which is certain (UDI084 unspecified.directives.native-ebcdic-place
+=== mdv-032c NATIVE"EBCDIC": a byte without a place in a comparison (HRLHLHACHA01)
+--- status stops run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(1) value "]".
+01 b pic x(1) value "[".
+procedure division.
+display "A"
+if a > b display "yes" else display "no" end-if
+goback.
+--- out
+A
+--- told not supported: the order of X"5B" and X"5D" with NATIVE"EBCDIC", as no page gives X"5B" one place (HRLHLHACHA01); an alphabet which is STANDARD-1 as COLLATING SEQUENCE gives the order of ASCII instead; of several values or THRU with one result, write first the one which is certain (UDI084 unspecified.directives.native-ebcdic-place
+=== mdv-032d NATIVE"EBCDIC": a byte without a place in a SORT (HRLHLHACHA01)
+--- status stops run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w assign to "w".
+data division.
+file section.
+sd w.
+01 wr.
+ 02 k pic x(1).
+working-storage section.
+01 all-of.
+ 02 c pic x(1) occurs 2.
+01 n pic 99 value 0.
+procedure division.
+display "A"
+sort w on ascending key k
+ input procedure put
+ output procedure get
+display all-of
+goback.
+put.
+move "A" to k release wr
+move x"8A" to k release wr.
+get.
+perform 2 times
+ return w at end display "none" end-return
+ add 1 to n
+ move k to c(n)
+end-perform.
+--- out
+A
+--- told not supported: the order of X"8A" and X"41" with NATIVE"EBCDIC", as no page gives X"8A" one place (HRLHLHACHA01); an alphabet which is STANDARD-1 as COLLATING SEQUENCE gives the order of ASCII instead (UDI084 unspecified.directives.native-ebcdic-place
+=== mdv-120 NATIVE"EBCDIC": the places of code page 37 where the point is accepted (HHDATHCONF03)
+--- status 0 run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(1) value "[".
+01 b pic x(1) value "A".
+01 c pic x value "|".
+01 d pic x value "&".
+procedure division.
+if a < b display "yes" else display "no" end-if
+if c < d display "yes" else display "no" end-if
+goback.
+--- unspecified UDI084=unguaranteed
+--- out
+yes
+yes
+--- told warning: UDI084 unspecified.directives.native-ebcdic-place
+=== mdv-121 NATIVE"EBCDIC": equality, and what is behind the character which decides (HRLHLHPDF60C)
+--- status 0 run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(1) value "[".
+01 b pic x(1) value "]".
+01 c pic x value x"8A".
+01 d pic x value x"8A".
+01 e pic xx value x"318A".
+01 f pic xx value x"418B".
+procedure division.
+if a = b display "yes" else display "no" end-if
+if c = d display "yes" else display "no" end-if
+if c not = "A" display "yes" else display "no" end-if
+if e > f display "yes" else display "no" end-if
+goback.
+--- out
+no
+yes
+yes
+yes
+=== mdv-033 NATIVE"EBCDIC": HIGH-VALUES and LOW-VALUES (HRLHLHPDF205)
+--- status 0 run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 key-1 pic x(4) value "zz".
+procedure division.
+if key-1 < high-values display "yes" else display "no" end-if
+if key-1 > low-values display "yes" else display "no" end-if
+goback.
+--- out
+yes
+yes
+=== mdv-122 NATIVE"EBCDIC": HIGH-VALUES is X"FF" (HRLHLHCLANU014F004)
+--- status 0 run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(1) value space.
+01 b pic x(1) value x"FF".
+procedure division.
+move high-values to a
+if a = b display "yes" else display "no" end-if
+if a > "9" display "yes" else display "no" end-if
+if a = high-values display "yes" else display "no" end-if
+goback.
+--- out
+yes
+yes
+yes
+=== mdv-123 NATIVE"EBCDIC": LOW-VALUES is X"00" (HRLHLHPDF205, HRLHLHACHA01)
+--- status 0 run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(1) value space.
+01 b pic x(1) value x"00".
+procedure division.
+move low-values to a
+if a = b display "yes" else display "no" end-if
+if a < " " display "yes" else display "no" end-if
+goback.
+--- out
+yes
+yes
+=== mdv-124 NATIVE"EBCDIC": FUNCTION ORD and FUNCTION CHAR (HRLHLHPDF712, HRLHLHPDF706, HRLHLHACHA01)
+--- status 0 run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 999.
+procedure division.
+compute n = function ord("A")
+display n
+display function char(194)
+goback.
+--- out
+194
+A
+=== mdv-125 NATIVE"EBCDIC": FUNCTION CHAR of a place which no page has a byte for (HRLHLHACHA01)
+--- status stops run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(1) value space.
+01 b pic x(1) value space.
+procedure division.
+display "A"
+move function char(75) to a
+display "after"
+goback.
+--- out
+A
+--- told not supported: FUNCTION CHAR of 75 with NATIVE"EBCDIC", as no page tells which byte has this place (HRLHLHACHA01); an alphabet which is STANDARD-1 as COLLATING SEQUENCE gives the order of ASCII instead (UDI084 unspecified.directives.native-ebcdic-place
+=== mdv-125b NATIVE"EBCDIC": FUNCTION CHAR of a place which no page has a byte for (HRLHLHACHA01)
+--- status stops run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(1) value space.
+01 b pic x(1) value space.
+procedure division.
+display "A"
+move function char(80) to a
+display "after"
+goback.
+--- out
+A
+--- told not supported: FUNCTION CHAR of 80 with NATIVE"EBCDIC", as no page tells which byte has this place (HRLHLHACHA01); an alphabet which is STANDARD-1 as COLLATING SEQUENCE gives the order of ASCII instead (UDI084 unspecified.directives.native-ebcdic-place
+=== mdv-125c NATIVE"EBCDIC": FUNCTION CHAR of a place which no page has a byte for (HRLHLHACHA01)
+--- status stops run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(1) value space.
+01 b pic x(1) value space.
+procedure division.
+display "A"
+move function char(187) to a
+display "after"
+goback.
+--- out
+A
+--- told not supported: FUNCTION CHAR of 187 with NATIVE"EBCDIC", as no page tells which byte has this place (HRLHLHACHA01); an alphabet which is STANDARD-1 as COLLATING SEQUENCE gives the order of ASCII instead (UDI084 unspecified.directives.native-ebcdic-place
+=== mdv-126 NATIVE"EBCDIC": FUNCTION MAX, MIN, ORD-MAX and ORD-MIN (HRLHLHPDF70T, HRLHLHPDF70X, HRLHLHPDF713, HRLHLHPDF714)
+--- status 0 run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(1) value "1".
+01 b pic x(1) value "A".
+01 c pic x value "a".
+01 n pic 9.
+procedure division.
+display function max(a b c)
+display function min(a b c)
+compute n = function ord-max(a b c)
+display n
+compute n = function ord-min(a b c)
+display n
+goback.
+--- out
+1
+a
+1
+3
+=== mdv-127 NATIVE"EBCDIC": THRU of a level 88 and of EVALUATE (HRLHLHPDF204, HRLHLHPDF903)
+--- status 0 run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "B".
+ 88 within value "A" thru "9".
+procedure division.
+perform 2 times
+if within display "in" else display "out" end-if
+evaluate x
+ when "A" thru "9" display "when"
+ when other display "other"
+end-evaluate
+move "a" to x
+end-perform
+goback.
+--- out
+in
+when
+out
+other
+=== mdv-128 NATIVE"EBCDIC": SEARCH ALL (HRLHLHPDF40F, HRLHLHPDFC01)
+--- status 0 run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 02 filler pic x(3) value "aA1".
+01 r redefines t.
+ 02 e occurs 3 ascending key k indexed by i.
+  03 k pic x.
+01 x pic x.
+procedure division.
+move "a" to x
+search all e at end display "none" when k(i) = x display "found" end-search
+move "A" to x
+search all e at end display "none" when k(i) = x display "found" end-search
+move "1" to x
+search all e at end display "none" when k(i) = x display "found" end-search
+move "B" to x
+search all e at end display "none" when k(i) = x display "found" end-search
+goback.
+--- out
+found
+found
+found
+none
+=== mdv-129 NATIVE"EBCDIC": SORT by a group (HRLHLHPDFC04, HRLHLHPDF60B)
+--- status 0 run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w assign to "w".
+data division.
+file section.
+sd w.
+01 wr.
+ 02 g.
+  03 g1 pic x.
+  03 g2 pic x.
+ 02 z pic s9(3).
+procedure division.
+sort w on ascending key g input procedure put output procedure get
+goback.
+put.
+move "1A" to g move -5 to z release wr
+move "A1" to g move 7 to z release wr
+move "aa" to g move 7 to z release wr
+move "A1" to g move -9 to z release wr.
+get.
+perform 4 times
+ return w at end display "none" end-return
+ display g " g"
+end-perform.
+--- out
+aa g
+A1 g
+A1 g
+1A g
+=== mdv-129b NATIVE"EBCDIC": SORT by a descending key (HRLHLHPDFC04, HRLHLHPDF60B)
+--- status 0 run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w assign to "w".
+data division.
+file section.
+sd w.
+01 wr.
+ 02 g.
+  03 g1 pic x.
+  03 g2 pic x.
+ 02 z pic s9(3).
+procedure division.
+sort w on descending key g input procedure put output procedure get
+goback.
+put.
+move "1A" to g move -5 to z release wr
+move "A1" to g move 7 to z release wr
+move "aa" to g move 7 to z release wr
+move "A1" to g move -9 to z release wr.
+get.
+perform 4 times
+ return w at end display "none" end-return
+ display g
+end-perform.
+--- out
+1A
+A1
+A1
+aa
+=== mdv-129c NATIVE"EBCDIC": SORT by a number (HRLHLHPDFC04, HRLHLHPDF60B)
+--- status 0 run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w assign to "w".
+data division.
+file section.
+sd w.
+01 wr.
+ 02 g.
+  03 g1 pic x.
+  03 g2 pic x.
+ 02 z pic s9(3).
+procedure division.
+sort w on ascending key z input procedure put output procedure get
+goback.
+put.
+move "1A" to g move -5 to z release wr
+move "A1" to g move 7 to z release wr
+move "ab" to g move 8 to z release wr
+move "A2" to g move -9 to z release wr.
+get.
+perform 4 times
+ return w at end display "none" end-return
+ display g
+end-perform.
+--- out
+A2
+1A
+A1
+ab
+=== mdv-130 NATIVE"EBCDIC": a number and characters, and a shorter operand (HRLHLHPDF60C, HRLHLHACHA01)
+--- status 0 run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 1.
+01 a pic x(1) value "A".
+01 b pic x(2) value "A.".
+procedure division.
+if n > a display "yes" else display "no" end-if
+if a < b display "yes" else display "no" end-if
+goback.
+--- out
+yes
+yes
+=== mdv-131 NATIVE"EBCDIC" DBCS"3": two items PIC G compare by the numbers of their characters (HRLHLHDBCS0ZU902, HRLHLHEDBC0T)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: N, which has DBCS characters
+$set native"ebcdic" dbcs(3)
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic g(2) display-1 value g"漢字".
+01 o pic g(2) display-1 value g"漢子".
+procedure division.
+if n > o display "yes" else display "no" end-if
+goback.
+--- encoding shift_jis
+--- out
+yes
+=== mdv-132 NATIVE"EBCDIC": a contained program (HRLHLHPDF204)
+--- status 0 run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(1) value "1".
+01 b pic x(1) value "A".
+procedure division.
+if a > b display "yes" else display "no" end-if
+call "INNER"
+goback.
+identification division.
+program-id. INNER.
+data division.
+working-storage section.
+01 a pic x(1) value "1".
+01 b pic x(1) value "A".
+procedure division.
+if a > b display "yes" else display "no" end-if
+goback.
+end program INNER.
+end program M.
+--- out
+yes
+yes
+=== mdv-132b NATIVE"EBCDIC": a contained program takes the PROGRAM COLLATING SEQUENCE over (HRLHLHPDF204)
+--- status 0 run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+environment division.
+configuration section.
+object-computer. x program collating sequence is std.
+special-names.
+alphabet std is standard-1.
+data division.
+working-storage section.
+01 a pic x(1) value "1".
+01 b pic x(1) value "A".
+procedure division.
+if a > b display "yes" else display "no" end-if
+call "INNER"
+goback.
+identification division.
+program-id. INNER.
+data division.
+working-storage section.
+01 a pic x(1) value "1".
+01 b pic x(1) value "A".
+procedure division.
+if a > b display "yes" else display "no" end-if
+goback.
+end program INNER.
+end program M.
+--- out
+no
+no
+=== mdv-168 NATIVE"EBCDIC": the vertical bar, which the table has at three places (zvn1742953023759)
+--- status stops run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(1) value "|".
+01 b pic x(1) value "&".
+procedure division.
+display "A"
+if a > b display "yes" else display "no" end-if
+goback.
+--- out
+A
+--- told not supported: the order of X"7C" and X"26" with NATIVE"EBCDIC", as no page gives X"7C" one place (HRLHLHACHA01); an alphabet which is STANDARD-1 as COLLATING SEQUENCE gives the order of ASCII instead; of several values or THRU with one result, write first the one which is certain (UDI084 unspecified.directives.native-ebcdic-place
+=== mdv-168b NATIVE"EBCDIC": the vertical bar, which the table has at three places (zvn1742953023759)
+--- status stops run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(1) value "|".
+01 b pic x(1) value "$".
+procedure division.
+display "A"
+if a > b display "yes" else display "no" end-if
+goback.
+--- out
+A
+--- told not supported: the order of X"7C" and X"24" with NATIVE"EBCDIC", as no page gives X"7C" one place (HRLHLHACHA01); an alphabet which is STANDARD-1 as COLLATING SEQUENCE gives the order of ASCII instead; of several values or THRU with one result, write first the one which is certain (UDI084 unspecified.directives.native-ebcdic-place
+=== mdv-168c NATIVE"EBCDIC": the vertical bar, which the table has at three places (zvn1742953023759)
+--- status stops run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(1) value "|".
+01 b pic x(1) value "a".
+procedure division.
+display "A"
+if a > b display "yes" else display "no" end-if
+goback.
+--- out
+A
+--- told not supported: the order of X"7C" and X"61" with NATIVE"EBCDIC", as no page gives X"7C" one place (HRLHLHACHA01); an alphabet which is STANDARD-1 as COLLATING SEQUENCE gives the order of ASCII instead; of several values or THRU with one result, write first the one which is certain (UDI084 unspecified.directives.native-ebcdic-place
+=== mdv-168d NATIVE"EBCDIC": the vertical bar, which the table has at three places (zvn1742953023759)
+--- status stops run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(1) value "|".
+01 b pic x(1) value "9".
+procedure division.
+display "A"
+if a > b display "yes" else display "no" end-if
+goback.
+--- out
+A
+--- told not supported: the order of X"7C" and X"39" with NATIVE"EBCDIC", as no page gives X"7C" one place (HRLHLHACHA01); an alphabet which is STANDARD-1 as COLLATING SEQUENCE gives the order of ASCII instead; of several values or THRU with one result, write first the one which is certain (UDI084 unspecified.directives.native-ebcdic-place
+=== mdv-169 NATIVE"EBCDIC": the point is at X"4B" (zvn1742953023759)
+--- status 0 run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(1) value ".".
+01 b pic x(1) value space.
+procedure division.
+if a < "(" display "yes" else display "no" end-if
+if a < "<" display "yes" else display "no" end-if
+if a < "a" display "yes" else display "no" end-if
+if a < "z" display "yes" else display "no" end-if
+goback.
+--- out
+yes
+yes
+yes
+yes
+=== mdv-170 NATIVE"EBCDIC": control characters (zvn1742953023759)
+--- status 0 run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 02 c pic x occurs 8.
+01 i pic 9.
+procedure division.
+move x"090D1C1D1E1F0A20" to t
+perform varying i from 1 by 1 until i > 7
+ if c(i) < c(i + 1) display "yes" else display "no" end-if
+end-perform
+goback.
+--- out
+yes
+yes
+yes
+yes
+yes
+yes
+yes
+=== mdv-171 NATIVE"EBCDIC": a group with PIC S9(3) COMP-3 as a key and in a comparison (zvn1742953023759, prnals 7.9.3)
+--- status 0 run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w assign to "w".
+data division.
+file section.
+sd w.
+01 wr.
+ 02 g.
+  03 g1 pic x.
+  03 g2 pic s9(3) comp-3.
+working-storage section.
+01 a.
+ 02 a1 pic x.
+ 02 a2 pic s9(3) comp-3.
+01 b.
+ 02 b1 pic x.
+ 02 b2 pic s9(3) comp-3.
+01 n pic 9.
+procedure division.
+move "A" to a1 move 8 to a2 move "B" to b1 move 1 to b2
+if a < b display "yes" else display "no" end-if
+sort w on ascending key g input procedure put output procedure get
+goback.
+put.
+move "B" to g1 move 1 to g2 release wr
+move "A" to g1 move 8 to g2 release wr.
+get.
+perform 2 times
+ return w at end display "none" end-return
+ display g1 with no advancing move g2 to n display n
+end-perform.
+--- out
+yes
+A8
+B1
+=== mdv-171b NATIVE"EBCDIC": a group with PIC S9(3) COMP-3 as a key and in a comparison (zvn1742953023759, prnals 7.9.3)
+--- status 0 run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w assign to "w".
+data division.
+file section.
+sd w.
+01 wr.
+ 02 g.
+  03 g1 pic x.
+  03 g2 pic s9(3) comp-3.
+working-storage section.
+01 a.
+ 02 a1 pic x.
+ 02 a2 pic s9(3) comp-3.
+01 b.
+ 02 b1 pic x.
+ 02 b2 pic s9(3) comp-3.
+01 n pic 9.
+procedure division.
+move "A" to a1 move 1 to a2 move "A" to b1 move 2 to b2
+if a < b display "yes" else display "no" end-if
+sort w on ascending key g input procedure put output procedure get
+goback.
+put.
+move "A" to g1 move 2 to g2 release wr
+move "A" to g1 move 1 to g2 release wr.
+get.
+perform 2 times
+ return w at end display "none" end-return
+ display g1 with no advancing move g2 to n display n
+end-perform.
+--- out
+yes
+A1
+A2
+=== mdv-171c NATIVE"EBCDIC": a group with PIC S9(3) COMP-3 as a key and in a comparison (zvn1742953023759, prnals 7.9.3)
+--- status stops run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w assign to "w".
+data division.
+file section.
+sd w.
+01 wr.
+ 02 g.
+  03 g1 pic x.
+  03 g2 pic s9(3) comp-3.
+working-storage section.
+01 a.
+ 02 a1 pic x.
+ 02 a2 pic s9(3) comp-3.
+01 b.
+ 02 b1 pic x.
+ 02 b2 pic s9(3) comp-3.
+01 n pic 9.
+procedure division.
+display "A"
+move "A" to a1 move 2 to a2 move "A" to b1 move 8 to b2
+sort w on ascending key g input procedure put output procedure get
+goback.
+put.
+move "A" to g1 move 8 to g2 release wr
+move "A" to g1 move 2 to g2 release wr.
+get.
+perform 2 times
+ return w at end display "none" end-return
+ display g1 with no advancing move g2 to n display n
+end-perform.
+--- out
+A
+--- told not supported: the order of X"8C" and X"2C" with NATIVE"EBCDIC", as no page gives X"8C" one place (HRLHLHACHA01); an alphabet which is STANDARD-1 as COLLATING SEQUENCE gives the order of ASCII instead (UDI084 unspecified.directives.native-ebcdic-place
+=== mdv-172 NATIVE"EBCDIC": HIGH-VALUES in VALUE, a level 88, INITIALIZE and STRING, and ALL (HRLHLHCLANU014F004)
+--- status 0 run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x value high-values.
+ 88 high-1 value high-values.
+01 b pic x value x"FF".
+01 c pic x.
+01 d pic x(4).
+procedure division.
+if a = b display "yes" else display "no" end-if
+if high-1 display "in" else display "out" end-if
+initialize c replacing alphanumeric data by high-values
+if c = b display "yes" else display "no" end-if
+move spaces to c
+string high-values delimited by size into c
+if c = b display "yes" else display "no" end-if
+move all "A" to d
+display d
+goback.
+--- out
+yes
+in
+yes
+yes
+AAAA
+=== mdv-173 NATIVE"EBCDIC": DISPLAY and ACCEPT (dju1742953132410_2)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: accept a from command-line
+$set native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(8) value "a[1".
+procedure division.
+display a(1:3)
+move spaces to a
+accept a from command-line
+display a(1:3)
+if a = "a[1" display "yes" else display "no" end-if
+goback.
+--- arguments a[1
+--- out
+a[1
+a[1
+yes
+=== mdv-173b NATIVE"EBCDIC": DISPLAY (dju1742953132410_2)
+--- status 0 run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(3) value "a[1".
+procedure division.
+display a
+if a = "a[1" display "yes" else display "no" end-if
+goback.
+--- out
+a[1
+yes
+=== mdv-201 NATIVE"EBCDIC": CODE-SET of STANDARD-1 (HRLHLHPDF406, HRLHLHPDF204)
+--- status 0 run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+environment division.
+configuration section.
+special-names.
+alphabet std is standard-1.
+input-output section.
+file-control.
+select f assign to "f".
+data division.
+file section.
+fd f code-set is std.
+01 fr pic xx.
+working-storage section.
+01 a pic x(1) value "1".
+01 b pic x(1) value "a".
+procedure division.
+open output f
+move "a1" to fr
+write fr
+close f
+if a > b display "yes" else display "no" end-if
+goback.
+--- out
+yes
+--- wrote f "a1"
+=== mdv-203 NATIVE"EBCDIC": alphabets, a class and a symbolic character which nothing uses (HRLHLHPDF204, HRLHLHPDF205)
+--- status 0 run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+environment division.
+configuration section.
+special-names.
+alphabet ebc is ebcdic
+alphabet own is "Z" "A"
+class digits is "0" thru "9"
+symbolic characters big-a is 194.
+data division.
+working-storage section.
+01 a pic x(1) value "1".
+01 b pic x(1) value "A".
+procedure division.
+if a > b display "yes" else display "no" end-if
+goback.
+--- out
+yes
+=== mdv-204 NATIVE"EBCDIC": a CLASS of literals and HIGH-VALUE (HRLHLHPDF205)
+--- status 0 run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+environment division.
+configuration section.
+special-names.
+class vowel is "A" "E" high-value.
+data division.
+working-storage section.
+01 a pic x(1) value "A".
+01 b pic x(1) value space.
+procedure division.
+perform 3 times
+if a vowel display "yes" else display "no" end-if
+if a = "A" move "B" to a else move x"FF" to a end-if
+end-perform
+goback.
+--- out
+yes
+no
+yes
+=== mdv-206 NATIVE"EBCDIC": a symbolic character IN an ALPHABET of STANDARD-1 (HRLHLHPDF205)
+--- status 0 run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+environment division.
+configuration section.
+special-names.
+alphabet std is standard-1
+symbolic characters big-a is 66 in std.
+data division.
+working-storage section.
+01 a pic x(1) value space.
+01 b pic x(1) value space.
+procedure division.
+move big-a to a
+display a
+goback.
+--- out
+A
+=== mdv-206b NATIVE"EBCDIC": a symbolic character IN an ALPHABET of literals (HRLHLHPDF205)
+--- status stops run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+environment division.
+configuration section.
+special-names.
+alphabet own is "Z" "A"
+symbolic characters big-a is 2 in own.
+data division.
+working-storage section.
+01 a pic x(1) value space.
+01 b pic x(1) value space.
+procedure division.
+display "A"
+move big-a to a
+display a
+goback.
+--- out
+--- told not supported: the order of characters of OWN, which is "Z" "A", with NATIVE"EBCDIC": only STANDARD-1, STANDARD-2 and ASCII are done with it so far; take IN an alphabet which is STANDARD-1, with the number there, as 66 for "A"
+=== mdv-207 NATIVE"EBCDIC": the example of the page (prnals 7.9.3 of Object COBOL 4.1)
+--- status 0 run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 field-a pic x value x"4F".
+01 field-b pic x value x"5F".
+procedure division.
+if field-a > field-b display "GREATER" else display "LESS" end-if
+goback.
+--- out
+GREATER
+=== mdv-207b the example of the page without NATIVE (prnals 7.9.3 of Object COBOL 4.1)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 field-a pic x value x"4F".
+01 field-b pic x value x"5F".
+procedure division.
+if field-a > field-b display "GREATER" else display "LESS" end-if
+goback.
+--- out
+LESS
+=== mdv-208 NATIVE"EBCDIC": HIGH-VALUES and LOW-VALUES against bytes without a place (HRLHLHPDF205, HRLHLHCLANU014F004)
+--- status 0 run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic xx.
+01 g.
+ 02 g1 pic s9(5) comp-3 value 98765.
+procedure division.
+move x"8ABF" to x
+perform 2 times
+if x < high-values display "yes" else display "no" end-if
+if x > low-values display "yes" else display "no" end-if
+move "[" to x
+end-perform
+if g < high-values display "yes" else display "no" end-if
+if g > low-values display "yes" else display "no" end-if
+goback.
+--- out
+yes
+yes
+yes
+yes
+yes
+yes
+=== mdv-209 NATIVE"EBCDIC": a kanji and SPACES (HRLHLHPDF60C)
+--- status 0 run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value x"8ABF2020".
+procedure division.
+if x = spaces display "yes" else display "no" end-if
+if x not = spaces display "yes" else display "no" end-if
+goback.
+--- out
+no
+yes
+=== mdv-209b NATIVE"EBCDIC": whether a kanji is behind a space (HRLHLHACHA01)
+--- status stops run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value x"8ABF2020".
+procedure division.
+display "A"
+if x > spaces display "yes" else display "no" end-if
+goback.
+--- out
+A
+--- told not supported: the order of X"8A" and X"20" with NATIVE"EBCDIC", as no page gives X"8A" one place (HRLHLHACHA01); an alphabet which is STANDARD-1 as COLLATING SEQUENCE gives the order of ASCII instead; of several values or THRU with one result, write first the one which is certain (UDI084 unspecified.directives.native-ebcdic-place
+=== mdv-210 NATIVE"EBCDIC": what is before the vertical bar at each of its places (zvn1742953023759)
+--- status 0 run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(1) value "|".
+01 b pic x(2) value "A|".
+01 c pic x value x"FF".
+procedure division.
+if a > " " display "yes" else display "no" end-if
+if a > "." display "yes" else display "no" end-if
+if a > "<" display "yes" else display "no" end-if
+if a > "(" display "yes" else display "no" end-if
+if a > "+" display "yes" else display "no" end-if
+if b > "A" display "yes" else display "no" end-if
+if c > a display "yes" else display "no" end-if
+goback.
+--- out
+yes
+yes
+yes
+yes
+yes
+yes
+yes
+=== mdv-211 NATIVE"EBCDIC": X"01" and a byte without a place (HRLHLHACHA01)
+--- status stops run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(1) value x"01".
+01 b pic x(1) value x"8A".
+procedure division.
+display "A"
+if a < b display "yes" else display "no" end-if
+goback.
+--- out
+A
+--- told not supported: the order of X"8A" and X"01" with NATIVE"EBCDIC", as no page gives X"8A" one place (HRLHLHACHA01); an alphabet which is STANDARD-1 as COLLATING SEQUENCE gives the order of ASCII instead; of several values or THRU with one result, write first the one which is certain (UDI084 unspecified.directives.native-ebcdic-place
+=== mdv-212 NATIVE"EBCDIC": values found by equality (HRLHLHPDF60C, HRLHLHPDF903)
+--- status 0 run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "[".
+ 88 within value "[".
+01 tt value "A|".
+ 02 t pic x occurs 2 indexed by i.
+procedure division.
+if within display "in" else display "out" end-if
+evaluate x
+ when "[" display "bracket"
+ when x"8A" display "kanji"
+ when other display "other"
+end-evaluate
+move x"8A" to x
+evaluate x
+ when "[" display "bracket"
+ when x"8A" display "kanji"
+ when other display "other"
+end-evaluate
+set i to 1
+search t at end display "none" when t(i) = "|" display "found" end-search
+goback.
+--- out
+in
+bracket
+kanji
+found
+=== mdv-213 NATIVE"EBCDIC": THRU of a level 88 and a byte without a place (HRLHLHPDF903, HRLHLHACHA01)
+--- status stops run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value x"8A".
+ 88 within value "A" thru "9".
+procedure division.
+display "A"
+if within display "in" else display "out" end-if
+goback.
+--- out
+A
+--- told not supported: the order of X"8A" and X"41" with NATIVE"EBCDIC", as no page gives X"8A" one place (HRLHLHACHA01); an alphabet which is STANDARD-1 as COLLATING SEQUENCE gives the order of ASCII instead; of several values or THRU with one result, write first the one which is certain (UDI084 unspecified.directives.native-ebcdic-place
+=== mdv-213b NATIVE"EBCDIC": THRU of EVALUATE and a byte without a place (HRLHLHPDF903, HRLHLHACHA01)
+--- status stops run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value x"8A".
+ 88 within value "A" thru "9".
+procedure division.
+display "A"
+evaluate x
+ when "A" thru "9" display "when"
+ when other display "other"
+end-evaluate
+goback.
+--- out
+A
+--- told not supported: the order of X"8A" and X"41" with NATIVE"EBCDIC", as no page gives X"8A" one place (HRLHLHACHA01); an alphabet which is STANDARD-1 as COLLATING SEQUENCE gives the order of ASCII instead; of several values or THRU with one result, write first the one which is certain (UDI084 unspecified.directives.native-ebcdic-place
+=== mdv-214 NATIVE"EBCDIC": NOT, abbreviations, UNTIL and EVALUATE TRUE (HRLHLHPDF60C, HRLHLHPDF204, HRLHLHACHA01)
+--- status 0 run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(1) value "A".
+01 b pic x(1) value "1".
+01 c pic x value "a".
+01 kk value "zZ.0".
+ 02 k pic x occurs 4.
+01 i pic 9.
+procedure division.
+if not a < b display "yes" else display "no" end-if
+if c < a and b display "yes" else display "no" end-if
+perform varying i from 1 by 1 until k(i) >= "0" continue end-perform
+display i
+evaluate true when a > c display "yes" when other display "no" end-evaluate
+goback.
+--- out
+no
+yes
+4
+yes
+=== mdv-215 NATIVE"EBCDIC": each form of an operand (HRLHLHPDF60C, HRLHLHPDF204)
+--- status 0 run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(1) value "1".
+01 b pic x(1) value "A".
+01 g.
+ 02 x pic x value "1".
+01 h.
+ 02 x pic x value "A".
+01 tt value "1A".
+ 02 t pic x occurs 2.
+01 w pic x(3) value "a1A".
+01 red redefines a pic x.
+procedure division.
+if g > h display "yes" else display "no" end-if
+if x of g > x of h display "yes" else display "no" end-if
+if t(1) > t(2) display "yes" else display "no" end-if
+if w(2:1) > w(3:1) display "yes" else display "no" end-if
+if red > "A" display "yes" else display "no" end-if
+call "SUB" using a b
+goback.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+linkage section.
+01 p pic x.
+01 q pic x.
+procedure division using p q.
+if p > q display "yes" else display "no" end-if
+goback.
+end program SUB.
+--- out
+yes
+yes
+yes
+yes
+yes
+yes
+=== mdv-216 NATIVE"EBCDIC": MAX, ORD-MAX and MIN whose result is certain (HRLHLHPDF70T, HRLHLHPDF713, HRLHLHPDF205)
+--- status 0 run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x value x"80".
+01 b pic x value x"FF".
+01 c pic x value x"81".
+01 z pic x value x"00".
+01 n pic 9.
+procedure division.
+if function max(a b c) = high-values display "yes" else display "no" end-if
+compute n = function ord-max(a b c)
+display n
+if function min(a z) = low-values display "yes" else display "no" end-if
+goback.
+--- out
+yes
+2
+yes
+=== mdv-217 NATIVE"EBCDIC": MAX with a byte without a place (HRLHLHPDF70T, HRLHLHACHA01)
+--- status stops run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(1) value "A".
+01 b pic x(1) value x"80".
+procedure division.
+display "A"
+move function max(a b) to a
+display "after"
+goback.
+--- out
+A
+--- told not supported: the order of X"80" and X"41" with NATIVE"EBCDIC", as no page gives X"80" one place (HRLHLHACHA01); an alphabet which is STANDARD-1 as COLLATING SEQUENCE gives the order of ASCII instead (UDI084 unspecified.directives.native-ebcdic-place
+=== mdv-217b NATIVE"EBCDIC": ORD-MIN with a byte without a place (HRLHLHPDF70T, HRLHLHACHA01)
+--- status stops run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(1) value "[".
+01 b pic x(1) value "a".
+01 n pic 9.
+procedure division.
+display "A"
+compute n = function ord-min(a b)
+display n
+goback.
+--- out
+A
+--- told not supported: the order of X"5B" and X"61" with NATIVE"EBCDIC", as no page gives X"5B" one place (HRLHLHACHA01); an alphabet which is STANDARD-1 as COLLATING SEQUENCE gives the order of ASCII instead (UDI084 unspecified.directives.native-ebcdic-place
+=== mdv-218 NATIVE"EBCDIC": FUNCTION ORD of the lowest, the highest and the point (HRLHLHPDF712, HRLHLHACHA01, HRLHLHPDF205)
+--- status 0 run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(1) value x"00".
+01 b pic x(1) value x"FF".
+01 n pic 999.
+procedure division.
+compute n = function ord(a)
+display n
+compute n = function ord(b)
+display n
+compute n = function ord(".")
+display n
+goback.
+--- out
+001
+256
+076
+=== mdv-218b NATIVE"EBCDIC": FUNCTION ORD of a bracket (HRLHLHPDF712, HRLHLHACHA01)
+--- status stops run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(1) value "[".
+01 b pic x(1) value space.
+01 n pic 999.
+procedure division.
+display "A"
+compute n = function ord(a)
+display n
+goback.
+--- out
+A
+--- told not supported: FUNCTION ORD of X"5B" with NATIVE"EBCDIC", as no page gives it one place (HRLHLHACHA01); an alphabet which is STANDARD-1 as COLLATING SEQUENCE gives the order of ASCII instead (UDI084 unspecified.directives.native-ebcdic-place
+=== mdv-218c NATIVE"EBCDIC": FUNCTION ORD of the vertical bar (HRLHLHPDF712, HRLHLHACHA01)
+--- status stops run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(1) value "|".
+01 b pic x(1) value space.
+01 n pic 999.
+procedure division.
+display "A"
+compute n = function ord(a)
+display n
+goback.
+--- out
+A
+--- told not supported: FUNCTION ORD of X"7C" with NATIVE"EBCDIC", as no page gives it one place (HRLHLHACHA01); an alphabet which is STANDARD-1 as COLLATING SEQUENCE gives the order of ASCII instead (UDI084 unspecified.directives.native-ebcdic-place
+=== mdv-219 NATIVE"EBCDIC": FUNCTION CHAR of the first and the last place (HRLHLHPDF706, HRLHLHPDF205)
+--- status 0 run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+procedure division.
+if function char(1) = low-values display "yes" else display "no" end-if
+if function char(256) = high-values display "yes" else display "no" end-if
+goback.
+--- out
+yes
+yes
+=== mdv-219b NATIVE"EBCDIC": FUNCTION CHAR behind the last place (HRLHLHPDF706)
+--- status stops run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(1) value space.
+01 b pic x(1) value space.
+01 n pic 999 value 257.
+procedure division.
+display "A"
+move function char(n) to a
+display "after"
+goback.
+--- out
+A
+--- told 257 is not a valid argument of the function
+=== mdv-220 NATIVE"EBCDIC": SORT USING and GIVING which stops leaves the file of GIVING (HRLHLHPDFC04, HRLHLHACHA01)
+--- status stops run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select one assign to "one" organization sequential.
+select two assign to "two" organization sequential.
+select g assign to "g" organization sequential.
+select w assign to "w".
+data division.
+file section.
+fd one.
+01 r1 pic xx.
+fd two.
+01 r2 pic xx.
+fd g.
+01 gr pic xx.
+sd w.
+01 wr.
+ 02 k pic xx.
+procedure division.
+display "A"
+open output one two g
+move x"C3A9" to r1 write r1
+move "A" to r1 write r1
+move "OL" to gr write gr
+close one two g
+sort w on ascending key k using one giving g
+display "after"
+goback.
+--- out
+A
+--- told not supported: the order of X"C3" and X"41" with NATIVE"EBCDIC", as no page gives X"C3" one place (HRLHLHACHA01); an alphabet which is STANDARD-1 as COLLATING SEQUENCE gives the order of ASCII instead (UDI084 unspecified.directives.native-ebcdic-place
+--- wrote g "OL"
+=== mdv-221 NATIVE"EBCDIC": SORT stops before its output procedure (HRLHLHPDFC04, HRLHLHACHA01)
+--- status stops run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w assign to "w".
+data division.
+file section.
+sd w.
+01 wr.
+ 02 k pic x.
+procedure division.
+sort w on ascending key k input procedure put output procedure get
+goback.
+put.
+display "IN"
+move "[" to k release wr
+move "A" to k release wr.
+get.
+display "OUT"
+return w at end display "none" end-return.
+--- out
+IN
+--- told not supported: the order of X"5B" and X"41" with NATIVE"EBCDIC", as no page gives X"5B" one place (HRLHLHACHA01); an alphabet which is STANDARD-1 as COLLATING SEQUENCE gives the order of ASCII instead (UDI084 unspecified.directives.native-ebcdic-place
+=== mdv-222 NATIVE"EBCDIC": SORT where such a byte decides no pair (HRLHLHPDFC04, HRLHLHACHA01)
+--- status 0 run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w assign to "w".
+data division.
+file section.
+sd w.
+01 wr.
+ 02 k pic x(2).
+working-storage section.
+01 all-of.
+ 02 c pic x(2) occurs 4.
+01 n pic 99 value 0.
+procedure division.
+sort w on ascending key k
+ input procedure put
+ output procedure get
+display all-of
+goback.
+put.
+move "A[" to k release wr
+move "1[" to k release wr
+move "a]" to k release wr
+move "A[" to k release wr.
+get.
+perform 4 times
+ return w at end display "none" end-return
+ add 1 to n
+ move k to c(n)
+end-perform.
+--- out
+a]A[A[1[
+=== mdv-222b NATIVE"EBCDIC": SORT by two keys, the first of which decides (HRLHLHPDFC04, HRLHLHACHA01)
+--- status 0 run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w assign to "w".
+data division.
+file section.
+sd w.
+01 wr.
+ 02 k.
+  03 k1 pic x.
+  03 k2 pic x.
+working-storage section.
+01 all-of.
+ 02 c pic x(2) occurs 4.
+01 n pic 99 value 0.
+procedure division.
+sort w on ascending key k1 on descending key k2
+ input procedure put
+ output procedure get
+display all-of
+goback.
+put.
+move "A[" to k release wr
+move "1[" to k release wr
+move "a]" to k release wr
+move "A[" to k release wr.
+get.
+perform 4 times
+ return w at end display "none" end-return
+ add 1 to n
+ move k to c(n)
+end-perform.
+--- out
+a]A[A[1[
+=== mdv-223 NATIVE"EBCDIC": SORT DESCENDING with a byte without a place (HRLHLHPDFC04, HRLHLHACHA01)
+--- status stops run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w assign to "w".
+data division.
+file section.
+sd w.
+01 wr.
+ 02 k pic x(1).
+working-storage section.
+01 all-of.
+ 02 c pic x(1) occurs 3.
+01 n pic 99 value 0.
+procedure division.
+display "A"
+sort w on descending key k
+ input procedure put
+ output procedure get
+display all-of
+goback.
+put.
+move "A" to k release wr
+move "[" to k release wr
+move "1" to k release wr.
+get.
+perform 3 times
+ return w at end display "none" end-return
+ add 1 to n
+ move k to c(n)
+end-perform.
+--- out
+A
+--- told not supported: the order of X"5B" and X"41" with NATIVE"EBCDIC", as no page gives X"5B" one place (HRLHLHACHA01); an alphabet which is STANDARD-1 as COLLATING SEQUENCE gives the order of ASCII instead (UDI084 unspecified.directives.native-ebcdic-place
+=== mdv-224 NATIVE"EBCDIC": MERGE stops while it reads a file (HRLHLHPDFA01, HRLHLHACHA01)
+--- status stops run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select one assign to "one" organization sequential.
+select two assign to "two" organization sequential.
+select g assign to "g" organization sequential.
+select w assign to "w".
+data division.
+file section.
+fd one.
+01 r1 pic xx.
+fd two.
+01 r2 pic xx.
+fd g.
+01 gr pic xx.
+sd w.
+01 wr.
+ 02 k pic xx.
+procedure division.
+display "A"
+open output one two g
+move "A" to r1 write r1
+move x"C3A9" to r1 write r1
+move "B" to r2 write r2
+move "OL" to gr write gr
+close one two g
+merge w on ascending key k using one two giving g
+display "after"
+goback.
+--- out
+A
+--- told not supported: the order of X"C3" and X"41" with NATIVE"EBCDIC", as no page gives X"C3" one place (HRLHLHACHA01); an alphabet which is STANDARD-1 as COLLATING SEQUENCE gives the order of ASCII instead (UDI084 unspecified.directives.native-ebcdic-place
+--- wrote g "OL"
+=== mdv-224b NATIVE"EBCDIC": MERGE stops when it puts two files together (HRLHLHPDFA01, HRLHLHACHA01)
+--- status stops run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select one assign to "one" organization sequential.
+select two assign to "two" organization sequential.
+select g assign to "g" organization sequential.
+select w assign to "w".
+data division.
+file section.
+fd one.
+01 r1 pic xx.
+fd two.
+01 r2 pic xx.
+fd g.
+01 gr pic xx.
+sd w.
+01 wr.
+ 02 k pic xx.
+procedure division.
+display "A"
+open output one two g
+move "A" to r1 write r1
+move x"C3A9" to r2 write r2
+move "OL" to gr write gr
+close one two g
+merge w on ascending key k using one two giving g
+display "after"
+goback.
+--- out
+A
+--- told not supported: the order of X"C3" and X"41" with NATIVE"EBCDIC", as no page gives X"C3" one place (HRLHLHACHA01); an alphabet which is STANDARD-1 as COLLATING SEQUENCE gives the order of ASCII instead (UDI084 unspecified.directives.native-ebcdic-place
+--- wrote g "OL"
+=== mdv-225 NATIVE"EBCDIC": MERGE of a file in the order of ASCII (HRLHLHPDFA01, HRLHLHPDF204)
+--- status stops run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select one assign to "one" organization sequential.
+select two assign to "two" organization sequential.
+select g assign to "g" organization sequential.
+select w assign to "w".
+data division.
+file section.
+fd one.
+01 r1 pic xx.
+fd two.
+01 r2 pic xx.
+fd g.
+01 gr pic xx.
+sd w.
+01 wr.
+ 02 k pic xx.
+procedure division.
+display "A"
+open output one two g
+move "1" to r1 write r1
+move "A" to r1 write r1
+move "B" to r2 write r2
+move "OL" to gr write gr
+close one two g
+merge w on ascending key k using one two giving g
+display "after"
+goback.
+--- out
+A
+--- told the records of ONE are not in the order of the keys of MERGE
+=== mdv-226 NATIVE"EBCDIC": SORT by the places of code page 37 where the point is accepted (HHDATHCONF03)
+--- status 0 run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w assign to "w".
+data division.
+file section.
+sd w.
+01 wr.
+ 02 k pic x(1).
+working-storage section.
+01 all-of.
+ 02 c pic x(1) occurs 8.
+01 n pic 99 value 0.
+procedure division.
+sort w on ascending key k
+ input procedure put
+ output procedure get
+if all-of = x"7C805E5B5D4139FF" display "yes" else display "no" end-if
+
+goback.
+put.
+move "9" to k release wr
+move x"FF" to k release wr
+move "]" to k release wr
+move "|" to k release wr
+move "A" to k release wr
+move x"80" to k release wr
+move "[" to k release wr
+move "^" to k release wr.
+get.
+perform 8 times
+ return w at end display "none" end-return
+ add 1 to n
+ move k to c(n)
+end-perform.
+--- unspecified UDI084=unguaranteed
+--- out
+yes
+--- told (reached 5 times)
+=== mdv-228 NATIVE"EBCDIC" DBSPACE"MIXED": DBCS spaces are equal to SPACES (HRCDRHCDIR2J)
+--- status 0 run yes compiled yes java yes
+$set native"ebcdic" dbcs(3) dbspace"mixed"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value x"81408140".
+procedure division.
+if x = spaces display "yes" else display "no" end-if
+goback.
+--- encoding shift_jis
+--- out
+yes
+=== mdv-228b NATIVE"EBCDIC" DBSPACE"MIXED": DBCS spaces not below SPACES (HRCDRHCDIR2J, HRLHLHACHA01)
+--- status stops run yes compiled yes java yes
+$set native"ebcdic" dbcs(3) dbspace"mixed"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value x"81408140".
+procedure division.
+display "A"
+if x >= spaces display "yes" else display "no" end-if
+goback.
+--- encoding shift_jis
+--- out
+A
+--- told not supported: the order of X"81" and X"20" with NATIVE"EBCDIC", as no page gives X"81" one place (HRLHLHACHA01); an alphabet which is STANDARD-1 as COLLATING SEQUENCE gives the order of ASCII instead; of several values or THRU with one result, write first the one which is certain (UDI084 unspecified.directives.native-ebcdic-place
+=== mdv-229 NATIVE"EBCDIC": SORT of a table (HRLHLHPDFC04, HRLHLHPDF204)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: sort t ascending
+$set native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 tt value "1Aa".
+ 02 t pic x occurs 3.
+procedure division.
+sort t ascending
+display tt
+goback.
+--- out
+aA1
+=== mdv-229b NATIVE"EBCDIC": SORT of a table with a byte without a place (HRLHLHPDFC04, HRLHLHACHA01)
+--- status stops run yes compiled yes java no
+--- not yet not supported in Java: sort t ascending
+$set native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 tt value "A[".
+ 02 t pic x occurs 2.
+procedure division.
+display "A"
+sort t ascending
+display tt
+goback.
+--- out
+A
+--- told not supported: the order of X"5B" and X"41" with NATIVE"EBCDIC", as no page gives X"5B" one place (HRLHLHACHA01); an alphabet which is STANDARD-1 as COLLATING SEQUENCE gives the order of ASCII instead (UDI084 unspecified.directives.native-ebcdic-place
+=== mdv-230 NATIVE"EBCDIC": an item with USAGE NATIONAL is refused before the run (HRLHLHPDF40Q)
+--- status stops run yes compiled yes java yes
+$set native"ebcdic" dbcs"3" nsymbol"national"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic n(2) usage national.
+procedure division.
+display "A"
+if n < high-values display "yes" else display "no" end-if
+goback.
+--- out
+--- told not supported: N, and other items with USAGE NATIONAL or DISPLAY-1
+=== mdv-230b NATIVE"EBCDIC": an item with USAGE NATIONAL is refused before the run (HRLHLHPDF40Q)
+--- status stops run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic n(2) usage national.
+procedure division.
+display "A"
+if n < high-values display "yes" else display "no" end-if
+goback.
+--- out
+--- told not supported: N, and other items with USAGE NATIONAL or DISPLAY-1
+=== mdv-231 NATIVE"EBCDIC": SUPPRESS of JSON GENERATE (HRLHLHPDFC0G)
+--- status 0 run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 o pic x(40).
+01 JJ.
+ 02 J1 pic x value "|".
+ 02 J2 pic x value space.
+procedure division.
+json generate o from JJ suppress J1 when spaces J2 when spaces end-json
+display o(1:17)
+goback.
+--- out
+{"JJ":{"J1":"|"}}
+=== mdv-232 NATIVE"EBCDIC": UNSTRING, INSPECT and STRING (HRCDRHCDIR4I)
+--- status 0 run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(3) value "a[b".
+01 b pic x.
+01 c pic x.
+procedure division.
+unstring a delimited by "[" into b c
+display b c
+move "x|y" to a
+inspect a replacing all "|" by "/"
+display a
+move spaces to a
+string b "[" c delimited by size into a
+display a
+goback.
+--- out
+ab
+x/y
+a[b
+=== mdv-233 NATIVE"EBCDIC": a program of another source without NATIVE (HRCDRHCDIR4I, HRLHLHPDF204)
+--- status 0 run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(1) value "1".
+01 b pic x(1) value "A".
+procedure division.
+if a > b display "yes" else display "no" end-if
+call "SUB"
+if a > b display "yes" else display "no" end-if
+goback.
+--- given SUB.cbl
+identification division.
+program-id. SUB.
+data division.
+working-storage section.
+01 a pic x(1) value "1".
+01 b pic x(1) value "A".
+procedure division.
+if a > b display "yes" else display "no" end-if
+goback.
+--- out
+yes
+no
+yes
+=== mdv-233b NATIVE"EBCDIC": a method (HRCDRHCDIR4I, HRLHLHPDF204)
+--- status 0 run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+class-control.
+ k is class "k".
+procedure division.
+invoke k "show"
+goback.
+end program M.
+identification division.
+class-id. k inherits from base.
+class-control.
+ base is class "base"
+ k is class "k".
+class-object.
+method-id. "show".
+local-storage section.
+01 a pic x value "1".
+01 b pic x value "A".
+procedure division.
+if a > b display "yes" else display "no" end-if
+exit method.
+end method "show".
+end class-object.
+end class k.
+--- out
+yes
+=== mdv-234 NATIVE"EBCDIC": SEARCH ALL for a byte without a place (HRLHLHPDF40F, HRLHLHACHA01)
+--- status stops run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 02 filler pic x(3) value "ABC".
+01 r redefines t.
+ 02 e occurs 3 ascending key k indexed by i.
+  03 k pic x.
+01 x pic x.
+procedure division.
+display "A"
+move "[" to x
+search all e at end display "none" when k(i) = x display "found" end-search
+goback.
+--- out
+A
+--- told not supported: the order of X"5B" and X"42" with NATIVE"EBCDIC", as no page gives X"5B" one place (HRLHLHACHA01); an alphabet which is STANDARD-1 as COLLATING SEQUENCE gives the order of ASCII instead; of several values or THRU with one result, write first the one which is certain (UDI084 unspecified.directives.native-ebcdic-place
+=== mdv-235 NATIVE"EBCDIC": figurative constants and a level 78 (HRLHLHPDF60C, HRLHLHCLANU014F004, HRLHLHACHA01)
+--- status 0 run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(1) value "A".
+01 b pic x(1) value space.
+01 c pic x value "a".
+01 d pic xx value "AA".
+01 e pic x value ".".
+78 one value "1".
+procedure division.
+if zero > a display "yes" else display "no" end-if
+if quote < c display "yes" else display "no" end-if
+if all "1" > d display "yes" else display "no" end-if
+if space < e display "yes" else display "no" end-if
+if one > a display "yes" else display "no" end-if
+goback.
+--- out
+yes
+yes
+yes
+yes
+yes
+=== mdv-238 NATIVE"EBCDIC": THRU of a level 88 whose upper end decides (HRLHLHPDF40R, HRLHLHACHA01)
+--- status 0 run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "9".
+ 88 within value "[" thru "5".
+procedure division.
+if within display "in" else display "out" end-if
+if not within display "in" else display "out" end-if
+goback.
+--- out
+out
+in
+=== mdv-239 NATIVE"EBCDIC": THRU and NOT THRU of EVALUATE whose upper end decides (HRLHLHPDF903, HRLHLHACHA01)
+--- status 0 run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "9".
+ 88 within value "[" thru "5".
+procedure division.
+evaluate x
+ when "[" thru "5" display "first"
+ when not "[" thru "5" display "second"
+ when other display "other"
+end-evaluate
+goback.
+--- out
+second
+=== mdv-240 NATIVE"EBCDIC": THRU where nothing is within (HRLHLHPDF903, HRLHLHACHA01)
+--- status 0 run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 y pic x value "[".
+01 z pic x value "[".
+01 n pic x value "9".
+01 b pic x value "A".
+procedure division.
+evaluate y
+ when n thru b display "when"
+ when other display "other"
+end-evaluate
+evaluate b
+ when y thru z display "when"
+ when other display "other"
+end-evaluate
+goback.
+--- out
+other
+other
+=== mdv-241 NATIVE"EBCDIC": THRU of a level 88 whose lower end has no place (HRLHLHPDF60C, HRLHLHACHA01)
+--- status stops run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+ 88 within value "[" thru "5".
+procedure division.
+display "A"
+if within display "in" else display "out" end-if
+goback.
+--- out
+A
+--- told not supported: the order of X"5B" and X"31" with NATIVE"EBCDIC", as no page gives X"5B" one place (HRLHLHACHA01); an alphabet which is STANDARD-1 as COLLATING SEQUENCE gives the order of ASCII instead; of several values or THRU with one result, write first the one which is certain (UDI084 unspecified.directives.native-ebcdic-place
+=== mdv-241b NATIVE"EBCDIC": THRU of EVALUATE whose lower end has no place (HRLHLHPDF903, HRLHLHACHA01)
+--- status stops run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+ 88 within value "[" thru "5".
+procedure division.
+display "A"
+evaluate x
+ when "[" thru "5" display "when"
+ when other display "other"
+end-evaluate
+goback.
+--- out
+A
+--- told not supported: the order of X"5B" and X"31" with NATIVE"EBCDIC", as no page gives X"5B" one place (HRLHLHACHA01); an alphabet which is STANDARD-1 as COLLATING SEQUENCE gives the order of ASCII instead; of several values or THRU with one result, write first the one which is certain (UDI084 unspecified.directives.native-ebcdic-place
+=== mdv-241c NATIVE"EBCDIC": two relations which are written are asked one after the other (HRLHLHPDF60C, HRLHLHACHA01)
+--- status stops run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "9".
+ 88 within value "[" thru "5".
+procedure division.
+display "A"
+if x >= "[" and x <= "5" display "yes" else display "no" end-if
+goback.
+--- out
+A
+--- told not supported: the order of X"5B" and X"39" with NATIVE"EBCDIC", as no page gives X"5B" one place (HRLHLHACHA01); an alphabet which is STANDARD-1 as COLLATING SEQUENCE gives the order of ASCII instead; of several values or THRU with one result, write first the one which is certain (UDI084 unspecified.directives.native-ebcdic-place
+=== mdv-242 NATIVE"EBCDIC": a single value beside a THRU (HRLHLHPDF40R, HRLHLHACHA01)
+--- status 0 run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+ 88 within value "[" thru "5" "1".
+ 88 also-1 value "1" "[" thru "5".
+procedure division.
+if within display "in" else display "out" end-if
+if also-1 display "in" else display "out" end-if
+goback.
+--- out
+in
+in
+=== mdv-243 NATIVE"EBCDIC" BOUND: the upper end is not looked at below the lower one (HRLHLHPDF903, HRLHLHACHA01)
+--- status 0 run yes compiled yes java yes
+$set native"ebcdic" bound
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 ttt value "ABC".
+ 02 t pic x occurs 3.
+01 n pic 9 value 9.
+01 x pic x value "a".
+procedure division.
+evaluate x
+ when "A" thru t(n) display "when"
+ when other display "other"
+end-evaluate
+goback.
+--- out
+other
+=== mdv-243b NATIVE"EBCDIC" BOUND: the upper end is looked at behind the lower one (HRLHLHPDF903, HRLHLHACHA01)
+--- status stops run yes compiled yes java yes
+$set native"ebcdic" bound
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 ttt value "ABC".
+ 02 t pic x occurs 3.
+01 n pic 9 value 9.
+01 x pic x value "B".
+procedure division.
+display "A"
+evaluate x
+ when "A" thru t(n) display "when"
+ when other display "other"
+end-evaluate
+goback.
+--- out
+A
+--- told a subscript of T is 9, and has to be from 1 to 3
+=== mdv-245 NATIVE"EBCDIC": a CLASS of a literal (HRLHLHPDF205)
+--- status 0 run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+environment division.
+configuration section.
+special-names.
+class digits is "0123456789".
+data division.
+working-storage section.
+01 a pic x(1) value "5".
+01 b pic x(1) value "A".
+procedure division.
+if a digits display "yes" else display "no" end-if
+if b digits display "yes" else display "no" end-if
+goback.
+--- out
+yes
+no
+=== mdv-246 NATIVE"EBCDIC": PROGRAM COLLATING SEQUENCE of EBCDIC (HRLHLHPDF204, HRLHLHPDF205)
+--- status stops run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+environment division.
+configuration section.
+object-computer. x program collating sequence is ebc.
+special-names.
+alphabet ebc is ebcdic.
+data division.
+working-storage section.
+01 a pic x(1) value "1".
+01 b pic x(1) value "A".
+procedure division.
+display "A"
+if a > b display "yes" else display "no" end-if
+goback.
+--- out
+--- told not supported: the order of characters of EBC, which is ebcdic, with NATIVE"EBCDIC": only STANDARD-1, STANDARD-2 and ASCII are done with it so far; leave out COLLATING SEQUENCE, as NATIVE"EBCDIC" gives this order without it
+=== mdv-246b NATIVE"EBCDIC": PROGRAM COLLATING SEQUENCE of NATIVE (HRLHLHPDF204, HRLHLHPDF205)
+--- status stops run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+environment division.
+configuration section.
+object-computer. x program collating sequence is nat.
+special-names.
+alphabet nat is native.
+data division.
+working-storage section.
+01 a pic x(1) value "1".
+01 b pic x(1) value "A".
+procedure division.
+display "A"
+if a > b display "yes" else display "no" end-if
+goback.
+--- out
+--- told not supported: the order of characters of NAT, which is native, with NATIVE"EBCDIC": only STANDARD-1, STANDARD-2 and ASCII are done with it so far; leave out COLLATING SEQUENCE, as NATIVE"EBCDIC" gives this order without it
+=== mdv-246c NATIVE"EBCDIC": SORT with COLLATING SEQUENCE of EBCDIC (HRLHLHPDFC04, HRLHLHPDF205)
+--- status stops run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+environment division.
+configuration section.
+special-names.
+alphabet ebc is ebcdic.
+input-output section.
+file-control.
+select w assign to "w".
+data division.
+file section.
+sd w.
+01 wr.
+ 02 k pic x(1).
+working-storage section.
+01 all-of.
+ 02 c pic x(1) occurs 3.
+01 n pic 99 value 0.
+procedure division.
+sort w on ascending key k collating sequence is ebc
+ input procedure put
+ output procedure get
+display all-of
+goback.
+put.
+move "1" to k release wr
+move "A" to k release wr
+move "a" to k release wr.
+get.
+perform 3 times
+ return w at end display "none" end-return
+ add 1 to n
+ move k to c(n)
+end-perform.
+--- out
+--- told not supported: the order of characters of EBC, which is ebcdic, with NATIVE"EBCDIC": only STANDARD-1, STANDARD-2 and ASCII are done with it so far; leave out COLLATING SEQUENCE, as NATIVE"EBCDIC" gives this order without it
+=== mdv-246d NATIVE"EBCDIC": SORT with COLLATING SEQUENCE of NATIVE (HRLHLHPDFC04, HRLHLHPDF205)
+--- status stops run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+environment division.
+configuration section.
+special-names.
+alphabet nat is native.
+input-output section.
+file-control.
+select w assign to "w".
+data division.
+file section.
+sd w.
+01 wr.
+ 02 k pic x(1).
+working-storage section.
+01 all-of.
+ 02 c pic x(1) occurs 3.
+01 n pic 99 value 0.
+procedure division.
+sort w on ascending key k collating sequence is nat
+ input procedure put
+ output procedure get
+display all-of
+goback.
+put.
+move "1" to k release wr
+move "A" to k release wr
+move "a" to k release wr.
+get.
+perform 3 times
+ return w at end display "none" end-return
+ add 1 to n
+ move k to c(n)
+end-perform.
+--- out
+--- told not supported: the order of characters of NAT, which is native, with NATIVE"EBCDIC": only STANDARD-1, STANDARD-2 and ASCII are done with it so far; leave out COLLATING SEQUENCE, as NATIVE"EBCDIC" gives this order without it
+=== mdv-246e NATIVE"EBCDIC": MERGE with COLLATING SEQUENCE of EBCDIC (HRLHLHPDFA01, HRLHLHPDF205)
+--- status stops run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+environment division.
+configuration section.
+special-names.
+alphabet ebc is ebcdic.
+input-output section.
+file-control.
+select one assign to "one" organization sequential.
+select two assign to "two" organization sequential.
+select w assign to "w".
+data division.
+file section.
+fd one.
+01 r1 pic x.
+fd two.
+01 r2 pic x.
+sd w.
+01 wr.
+ 02 k pic x.
+working-storage section.
+01 all-of.
+ 02 c pic x occurs 3.
+01 n pic 99 value 0.
+procedure division.
+open output one two
+move "a" to r1 write r1
+move "A" to r1 write r1
+move "1" to r2 write r2
+close one two
+merge w on ascending key k collating sequence is ebc using one two output procedure get
+display "[" all-of "]"
+goback.
+get.
+perform 3 times
+ return w at end display "none" end-return
+ add 1 to n
+ move k to c(n)
+end-perform.
+--- out
+--- told not supported: the order of characters of EBC, which is ebcdic, with NATIVE"EBCDIC": only STANDARD-1, STANDARD-2 and ASCII are done with it so far; leave out COLLATING SEQUENCE, as NATIVE"EBCDIC" gives this order without it
+=== mdv-246f NATIVE"EBCDIC": MERGE with COLLATING SEQUENCE of NATIVE (HRLHLHPDFA01, HRLHLHPDF205)
+--- status stops run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+environment division.
+configuration section.
+special-names.
+alphabet nat is native.
+input-output section.
+file-control.
+select one assign to "one" organization sequential.
+select two assign to "two" organization sequential.
+select w assign to "w".
+data division.
+file section.
+fd one.
+01 r1 pic x.
+fd two.
+01 r2 pic x.
+sd w.
+01 wr.
+ 02 k pic x.
+working-storage section.
+01 all-of.
+ 02 c pic x occurs 3.
+01 n pic 99 value 0.
+procedure division.
+open output one two
+move "a" to r1 write r1
+move "A" to r1 write r1
+move "1" to r2 write r2
+close one two
+merge w on ascending key k collating sequence is nat using one two output procedure get
+display "[" all-of "]"
+goback.
+get.
+perform 3 times
+ return w at end display "none" end-return
+ add 1 to n
+ move k to c(n)
+end-perform.
+--- out
+--- told not supported: the order of characters of NAT, which is native, with NATIVE"EBCDIC": only STANDARD-1, STANDARD-2 and ASCII are done with it so far; leave out COLLATING SEQUENCE, as NATIVE"EBCDIC" gives this order without it
+=== mdv-246g NATIVE"EBCDIC": the comparison and the SORT without the phrase (HRLHLHPDF204, HRLHLHPDFC04)
+--- status 0 run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w assign to "w".
+data division.
+file section.
+sd w.
+01 wr.
+ 02 k pic x(1).
+working-storage section.
+01 all-of.
+ 02 c pic x(1) occurs 3.
+01 n pic 99 value 0.
+01 a pic x(1) value "1".
+01 b pic x(1) value "A".
+procedure division.
+if a > b display "yes" else display "no" end-if
+sort w on ascending key k
+ input procedure put
+ output procedure get
+display all-of
+goback.
+put.
+move "1" to k release wr
+move "A" to k release wr
+move "a" to k release wr.
+get.
+perform 3 times
+ return w at end display "none" end-return
+ add 1 to n
+ move k to c(n)
+end-perform.
+--- out
+yes
+aA1
+=== mdv-246h NATIVE"EBCDIC": the MERGE without the phrase (HRLHLHPDF204, HRLHLHPDFA01)
+--- status 0 run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select one assign to "one" organization sequential.
+select two assign to "two" organization sequential.
+select w assign to "w".
+data division.
+file section.
+fd one.
+01 r1 pic x.
+fd two.
+01 r2 pic x.
+sd w.
+01 wr.
+ 02 k pic x.
+working-storage section.
+01 all-of.
+ 02 c pic x occurs 3.
+01 n pic 99 value 0.
+procedure division.
+open output one two
+move "a" to r1 write r1
+move "A" to r1 write r1
+move "1" to r2 write r2
+close one two
+merge w on ascending key k  using one two output procedure get
+display "[" all-of "]"
+goback.
+get.
+perform 3 times
+ return w at end display "none" end-return
+ add 1 to n
+ move k to c(n)
+end-perform.
+--- out
+[aA1]
+=== mdv-247 NATIVE"EBCDIC": SORT with an ALPHABET EBCDIC in a program with PROGRAM COLLATING SEQUENCE of STANDARD-1 (HRLHLHPDF204, HRLHLHPDFC04)
+--- status stops run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+environment division.
+configuration section.
+object-computer. x program collating sequence is std.
+special-names.
+alphabet std is standard-1
+alphabet ebc is ebcdic.
+input-output section.
+file-control.
+select w assign to "w".
+data division.
+file section.
+sd w.
+01 wr.
+ 02 k pic x(1).
+working-storage section.
+01 all-of.
+ 02 c pic x(1) occurs 3.
+01 n pic 99 value 0.
+procedure division.
+sort w on ascending key k collating sequence is ebc
+ input procedure put
+ output procedure get
+display all-of
+goback.
+put.
+move "1" to k release wr
+move "A" to k release wr
+move "a" to k release wr.
+get.
+perform 3 times
+ return w at end display "none" end-return
+ add 1 to n
+ move k to c(n)
+end-perform.
+--- out
+--- told not supported: the order of characters of EBC, which is ebcdic, with NATIVE"EBCDIC": only STANDARD-1, STANDARD-2 and ASCII are done with it so far; do this in a separate program without PROGRAM COLLATING SEQUENCE, where NATIVE"EBCDIC" gives this order
+=== mdv-247b NATIVE"EBCDIC": the SORT in a separate program (HRLHLHPDF204, HRLHLHPDFC04)
+--- status 0 run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+environment division.
+configuration section.
+object-computer. x program collating sequence is std.
+special-names.
+alphabet std is standard-1.
+data division.
+working-storage section.
+01 a pic x(1) value "1".
+01 b pic x(1) value "A".
+procedure division.
+if a < b display "yes" else display "no" end-if
+call "SUB"
+if a < b display "yes" else display "no" end-if
+goback.
+--- given SUB.cbl
+$set native"ebcdic"
+identification division.
+program-id. SUB.
+environment division.
+input-output section.
+file-control.
+select w assign to "w".
+data division.
+file section.
+sd w.
+01 wr.
+ 02 k pic x(1).
+working-storage section.
+01 all-of.
+ 02 c pic x(1) occurs 3.
+01 n pic 99 value 0.
+procedure division.
+sort w on ascending key k
+ input procedure put
+ output procedure get
+display all-of
+goback.
+put.
+move "1" to k release wr
+move "A" to k release wr
+move "a" to k release wr.
+get.
+perform 3 times
+ return w at end display "none" end-return
+ add 1 to n
+ move k to c(n)
+end-perform.
+--- out
+yes
+aA1
+yes
+=== mdv-248 NATIVE"EBCDIC": SORT with an ALPHABET of literals (HRLHLHPDF205, HRLHLHPDFC04)
+--- status stops run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+environment division.
+configuration section.
+special-names.
+alphabet own is "Z" "A".
+input-output section.
+file-control.
+select w assign to "w".
+data division.
+file section.
+sd w.
+01 wr.
+ 02 k pic x(1).
+working-storage section.
+01 all-of.
+ 02 c pic x(1) occurs 3.
+01 n pic 99 value 0.
+procedure division.
+sort w on ascending key k collating sequence is own
+ input procedure put
+ output procedure get
+display all-of
+goback.
+put.
+move "A" to k release wr
+move "Z" to k release wr
+move "1" to k release wr.
+get.
+perform 3 times
+ return w at end display "none" end-return
+ add 1 to n
+ move k to c(n)
+end-perform.
+--- out
+--- told not supported: the order of characters of OWN, which is "Z" "A", with NATIVE"EBCDIC": only STANDARD-1, STANDARD-2 and ASCII are done with it so far; leave out NATIVE"EBCDIC" if the characters which OWN does not name may follow in the order of ASCII
+=== mdv-248b SORT with an ALPHABET of literals without NATIVE (HRLHLHPDF205, HRLHLHPDFC04)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+configuration section.
+special-names.
+alphabet own is "Z" "A".
+input-output section.
+file-control.
+select w assign to "w".
+data division.
+file section.
+sd w.
+01 wr.
+ 02 k pic x(1).
+working-storage section.
+01 all-of.
+ 02 c pic x(1) occurs 3.
+01 n pic 99 value 0.
+procedure division.
+sort w on ascending key k collating sequence is own
+ input procedure put
+ output procedure get
+display all-of
+goback.
+put.
+move "A" to k release wr
+move "Z" to k release wr
+move "1" to k release wr.
+get.
+perform 3 times
+ return w at end display "none" end-return
+ add 1 to n
+ move k to c(n)
+end-perform.
+--- out
+ZA1
+=== mdv-249 NATIVE"EBCDIC": CODE-SET of an ALPHABET NATIVE (HRLHLHPDF406)
+--- status stops run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+environment division.
+configuration section.
+special-names.
+alphabet nat is native.
+input-output section.
+file-control.
+select f assign to "f".
+data division.
+file section.
+fd f code-set is nat.
+01 fr pic xx.
+procedure division.
+open output f
+move "a1" to fr
+write fr
+close f
+goback.
+--- out
+--- told not supported: the order of characters of NAT, which is native, with NATIVE"EBCDIC": only STANDARD-1, STANDARD-2 and ASCII are done with it so far; leave out CODE-SET, as it translates nothing
+--- wrote f absent
+=== mdv-249b NATIVE"EBCDIC": the file without CODE-SET (HRLHLHPDF406)
+--- status 0 run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f".
+data division.
+file section.
+fd f.
+01 fr pic xx.
+procedure division.
+open output f
+move "a1" to fr
+write fr
+close f
+goback.
+--- out
+--- wrote f "a1"
+=== mdv-250 NATIVE"EBCDIC": ORD and CHAR where the point is accepted (HRLHLHACHA01)
+--- status 0 run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(1) value x"C9".
+01 b pic x(1) value space.
+01 n pic 999.
+procedure division.
+compute n = function ord("[")
+display n
+compute n = function ord(a)
+display n
+if function char(66) = x"C9" display "yes" else display "no" end-if
+if function char(182) = x"B1" display "yes" else display "no" end-if
+if function char(183) = x"B0" display "yes" else display "no" end-if
+goback.
+--- unspecified UDI084=unguaranteed
+--- out
+187
+066
+yes
+yes
+yes
+--- told (reached 5 times)
+=== mdv-251 NATIVE"EBCDIC": SORT with a bracket (HRLHLHPDFC04, HRLHLHPDF205)
+--- status stops run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w assign to "w".
+data division.
+file section.
+sd w.
+01 wr.
+ 02 k pic x(1).
+working-storage section.
+01 all-of.
+ 02 c pic x(1) occurs 3.
+01 n pic 99 value 0.
+procedure division.
+display "A"
+sort w on ascending key k
+ input procedure put
+ output procedure get
+display all-of
+goback.
+put.
+move "[" to k release wr
+move "A" to k release wr
+move "1" to k release wr.
+get.
+perform 3 times
+ return w at end display "none" end-return
+ add 1 to n
+ move k to c(n)
+end-perform.
+--- out
+A
+--- told not supported: the order of X"5B" and X"41" with NATIVE"EBCDIC", as no page gives X"5B" one place (HRLHLHACHA01); an alphabet which is STANDARD-1 as COLLATING SEQUENCE gives the order of ASCII instead (UDI084 unspecified.directives.native-ebcdic-place
+=== mdv-251b NATIVE"EBCDIC": the SORT with COLLATING SEQUENCE of STANDARD-1 (HRLHLHPDFC04, HRLHLHPDF205)
+--- status 0 run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+environment division.
+configuration section.
+special-names.
+alphabet std is standard-1.
+input-output section.
+file-control.
+select w assign to "w".
+data division.
+file section.
+sd w.
+01 wr.
+ 02 k pic x(1).
+working-storage section.
+01 all-of.
+ 02 c pic x(1) occurs 3.
+01 n pic 99 value 0.
+procedure division.
+sort w on ascending key k collating sequence is std
+ input procedure put
+ output procedure get
+display all-of
+goback.
+put.
+move "[" to k release wr
+move "A" to k release wr
+move "1" to k release wr.
+get.
+perform 3 times
+ return w at end display "none" end-return
+ add 1 to n
+ move k to c(n)
+end-perform.
+--- out
+1A[
+=== mdv-252 NATIVE"EBCDIC" and PROGRAM COLLATING SEQUENCE of STANDARD-1: the point is not asked (HRLHLHPDF204, HRLHLHPDF712, HRLHLHPDF706, HRLHLHPDF70T)
+--- status 0 run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+environment division.
+configuration section.
+object-computer. x program collating sequence is std.
+special-names.
+alphabet std is standard-1.
+data division.
+working-storage section.
+01 a pic x(1) value "[".
+01 b pic x(1) value "A".
+01 c pic x value "1".
+01 n pic 999.
+procedure division.
+if a > b display "yes" else display "no" end-if
+if c < b display "yes" else display "no" end-if
+compute n = function ord(a)
+display n
+display function char(92)
+display function max(b a)
+goback.
+--- out
+yes
+yes
+092
+[
+[
+=== mdv-253 NATIVE"EBCDIC" DBSPACE"MIXED": DBCS spaces in a THRU from SPACES (HRCDRHCDIR2J, HRLHLHPDF903, HRLHLHACHA01)
+--- status stops run yes compiled yes java yes
+$set native"ebcdic" dbcs(3) dbspace"mixed"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value x"81408140".
+procedure division.
+display "A"
+evaluate x
+ when spaces thru high-values display "when"
+ when other display "other"
+end-evaluate
+goback.
+--- encoding shift_jis
+--- out
+A
+--- told not supported: the order of X"81" and X"20" with NATIVE"EBCDIC", as no page gives X"81" one place (HRLHLHACHA01); an alphabet which is STANDARD-1 as COLLATING SEQUENCE gives the order of ASCII instead; of several values or THRU with one result, write first the one which is certain (UDI084 unspecified.directives.native-ebcdic-place
+=== mdv-254 NATIVE"EBCDIC": two THRU, the certain one last (HRLHLHACHA01)
+--- status stops run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "2".
+ 88 within value "[" thru "5" "1" thru "3".
+procedure division.
+display "A"
+if within display "in" else display "out" end-if
+goback.
+--- out
+A
+--- told not supported: the order of X"5B" and X"32" with NATIVE"EBCDIC", as no page gives X"5B" one place (HRLHLHACHA01); an alphabet which is STANDARD-1 as COLLATING SEQUENCE gives the order of ASCII instead; of several values or THRU with one result, write first the one which is certain (UDI084 unspecified.directives.native-ebcdic-place
+=== mdv-254b NATIVE"EBCDIC": two THRU, the certain one first (HRLHLHACHA01)
+--- status 0 run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "2".
+ 88 within value "1" thru "3" "[" thru "5".
+procedure division.
+if within display "in" else display "out" end-if
+goback.
+--- out
+in
+=== mdv-255 NATIVE"EBCDIC" ZEROLENGTHFALSE: THRU and NOT THRU of a group of length 0 (HRCDRHCDIR7G, HRLHLHPDF903, HRLHLHPDF60C)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: comparing a constant with a text of unknown length
+$set native"ebcdic" zerolengthfalse odoslide
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+01 g.
+ 02 t pic x occurs 0 to 3 depending on n.
+procedure division.
+evaluate g
+ when low-values thru high-values display "when"
+ when other display "other"
+end-evaluate
+evaluate g
+ when not low-values thru high-values display "when"
+ when other display "other"
+end-evaluate
+evaluate g
+ when not low-values thru x"00" display "when"
+ when other display "other"
+end-evaluate
+move 1 to n
+move "a" to t(1)
+evaluate g
+ when low-values thru high-values display "when"
+ when other display "other"
+end-evaluate
+evaluate g
+ when not low-values thru high-values display "when"
+ when other display "other"
+end-evaluate
+evaluate g
+ when not low-values thru x"00" display "when"
+ when other display "other"
+end-evaluate
+goback.
+--- out
+other
+other
+when
+when
+other
+when
+=== mdv-256 NATIVE"EBCDIC": a level 88 with THRU of a parameter which was not passed (HRCDRHCDIR42)
+--- status stops run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+procedure division.
+display "A"
+call "SUB"
+display "after"
+goback.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+linkage section.
+01 p pic x.
+ 88 within value "A" thru "9".
+procedure division using p.
+display "B"
+if within display "in" else display "out" end-if
+goback.
+end program SUB.
+--- out
+A
+B
+--- told P is used, but the program was called without it
+=== mdv-256b NATIVE"EBCDIC": EVALUATE with THRU of a parameter which was not passed (HRCDRHCDIR42)
+--- status stops run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+procedure division.
+display "A"
+call "SUB"
+display "after"
+goback.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+linkage section.
+01 p pic x.
+procedure division using p.
+display "B"
+evaluate p
+ when "A" thru "9" display "when"
+ when other display "other"
+end-evaluate
+goback.
+end program SUB.
+--- out
+A
+B
+--- told P is used, but the program was called without it
+=== mdv-257 NATIVE"EBCDIC": THRU of a number which is not valid (HRLHLHPDF60C, HRRTRHRTSW0E)
+--- status stops run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 k pic s9(3) comp-3.
+01 kx redefines k pic xx.
+01 t pic x value "9".
+procedure division.
+display "A"
+move x"4141" to kx
+evaluate k
+ when "1" thru t display "when"
+ when other display "other"
+end-evaluate
+goback.
+--- out
+A
+--- told K does not have a valid number in it, but X"4141"
+=== mdv-258 NATIVE"EBCDIC": the WHENs are asked in their order (HRLHLHPDF903, HRLHLHACHA01)
+--- status stops run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+procedure division.
+display "A"
+evaluate x when "[" thru "5" when "1" display "taken" when other display "other" end-evaluate
+goback.
+--- out
+A
+--- told not supported: the order of X"5B" and X"31" with NATIVE"EBCDIC", as no page gives X"5B" one place (HRLHLHACHA01); an alphabet which is STANDARD-1 as COLLATING SEQUENCE gives the order of ASCII instead; of several values or THRU with one result, write first the one which is certain (UDI084 unspecified.directives.native-ebcdic-place
+=== mdv-258b NATIVE"EBCDIC": the certain WHEN first (HRLHLHPDF903, HRLHLHACHA01)
+--- status 0 run yes compiled yes java yes
+$set native"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+procedure division.
+evaluate x when "1" when "[" thru "5" display "taken" when other display "other" end-evaluate
+goback.
+--- out
+taken
+=== mdv-259 NATIVE"EBCDIC" HOSTFD: THRU of a record whose file is closed (HRCDRHCDIR8S, HRLHLHPDF903)
+--- status stops run yes compiled yes java yes
+$set native"ebcdic" hostfd
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f".
+data division.
+file section.
+fd f.
+01 fr pic x.
+ 88 within value "A" thru "9".
+procedure division.
+display "A"
+open output f
+move "a" to fr
+close f
+if within display "in" else display "out" end-if
+goback.
+--- out
+A
+--- told WITHIN is used, but the file F is not open (HOSTFD, HRCDRHCDIR8S) (UFI039
+=== mdv-029 NATIVE"EBCDIC": an ALPHABET NATIVE (HRLHLHPDF205)
+--- status 0 run no compiled no java no
+--- not yet not supported: the order of characters of NAT, which is native, with NATIVE"EBCDIC": only STANDARD-1, STANDARD-2 and ASCII are done with it so far; leave out COLLATING SEQUENCE, as NATIVE"EBCDIC" gives this order without it
+$set native"ebcdic"
+identification division.
+program-id. M.
+environment division.
+configuration section.
+object-computer. x program collating sequence is nat.
+special-names.
+alphabet nat is native.
+data division.
+working-storage section.
+01 a pic x(1) value "1".
+01 b pic x(1) value "A".
+procedure division.
+if a > b display "yes" else display "no" end-if
+goback.
+--- out
+yes
+=== mdv-116 an ALPHABET EBCDIC as PROGRAM COLLATING SEQUENCE without NATIVE (HRLHLHPDF205)
+--- status 0 run no compiled no java no
+--- not yet not supported: the order of characters of EBC, which is ebcdic
+identification division.
+program-id. M.
+environment division.
+configuration section.
+object-computer. x program collating sequence is ebc.
+special-names.
+alphabet ebc is ebcdic.
+data division.
+working-storage section.
+01 a pic x(1) value "1".
+01 b pic x(1) value "A".
+procedure division.
+if a > b display "yes" else display "no" end-if
+goback.
+--- out
+yes
+=== mdv-116b an ALPHABET EBCDIC as PROGRAM COLLATING SEQUENCE with NATIVE"EBCDIC" (HRLHLHPDF205)
+--- status 0 run no compiled no java no
+--- not yet not supported: the order of characters of EBC, which is ebcdic, with NATIVE"EBCDIC": only STANDARD-1, STANDARD-2 and ASCII are done with it so far; leave out COLLATING SEQUENCE, as NATIVE"EBCDIC" gives this order without it
+$set native"ebcdic"
+identification division.
+program-id. M.
+environment division.
+configuration section.
+object-computer. x program collating sequence is ebc.
+special-names.
+alphabet ebc is ebcdic.
+data division.
+working-storage section.
+01 a pic x(1) value "1".
+01 b pic x(1) value "A".
+procedure division.
+if a > b display "yes" else display "no" end-if
+goback.
+--- out
+yes
+=== mdv-117 NATIVE"EBCDIC": an ALPHABET with THRU, ALSO and a number (HRLHLHPDF205, HRLHLHACHA01)
+--- status 0 run no compiled no java no
+--- not yet not supported: the order of characters of OWN, which is "Z" thru "B" 194 "1" also "2", with NATIVE"EBCDIC": only STANDARD-1, STANDARD-2 and ASCII are done with it so far; leave out NATIVE"EBCDIC" if the characters which OWN does not name may follow in the order of ASCII
+$set native"ebcdic"
+identification division.
+program-id. M.
+environment division.
+configuration section.
+object-computer. x program collating sequence is own.
+special-names.
+alphabet own is "Z" thru "B" 194 "1" also "2".
+data division.
+working-storage section.
+01 a pic x(1) value "Z".
+01 b pic x(1) value "A".
+01 c pic x value "1".
+01 d pic x value "2".
+procedure division.
+if a < b display "yes" else display "no" end-if
+if c = d display "yes" else display "no" end-if
+goback.
+--- out
+yes
+yes
+=== mdv-164 NATIVE"EBCDIC": a symbolic character (plo1742952417452, dpa1742953135986_2, zvn1742953023759)
+--- status 0 run no compiled no java no
+--- not yet not supported: the symbolic character BIG-A with NATIVE"EBCDIC", as its number goes by the native order (HRLHLHPDF205), which is not done here yet; give it IN an alphabet which is STANDARD-1, with its number there, as 66 for "A"
+$set native"ebcdic"
+identification division.
+program-id. M.
+environment division.
+configuration section.
+special-names.
+symbolic characters big-a is 194.
+data division.
+working-storage section.
+01 a pic x(1) value space.
+01 b pic x(1) value space.
+procedure division.
+move big-a to a
+display a
+goback.
+--- out
+A
+=== mdv-164b NATIVE"EBCDIC" SYMBSTART"0": a symbolic character (dpa1742953135986_2, zvn1742953023759)
+--- status 0 run no compiled no java no
+--- not yet not supported: the symbolic character BIG-A with NATIVE"EBCDIC", as its number goes by the native order (HRLHLHPDF205), which is not done here yet; give it IN an alphabet which is STANDARD-1, with its number there, as 66 for "A"
+$set native"ebcdic" symbstart"0"
+identification division.
+program-id. M.
+environment division.
+configuration section.
+special-names.
+symbolic characters big-a is 193.
+data division.
+working-storage section.
+01 a pic x(1) value space.
+01 b pic x(1) value space.
+procedure division.
+move big-a to a
+display a
+goback.
+--- out
+A
+=== mdv-165 NATIVE"EBCDIC": a CLASS with THRU of letters (plo1742952417452, zvn1742953023759)
+--- status 0 run no compiled no java no
+--- not yet not supported: the class CAPITALS with NATIVE"EBCDIC", as its THROUGH or number goes by the native order (HRLHLHPDF205), which is not done here yet; write its characters in a literal, as "0123456789" for "0" THROUGH "9"
+$set native"ebcdic"
+identification division.
+program-id. M.
+environment division.
+configuration section.
+special-names.
+class capitals is "A" thru "Z".
+data division.
+working-storage section.
+01 a pic x(1) value "A".
+01 b pic x(1) value "z".
+01 c pic x value "}".
+01 d pic x value "\".
+procedure division.
+if a capitals display "yes" else display "no" end-if
+if b capitals display "yes" else display "no" end-if
+if c capitals display "yes" else display "no" end-if
+if d capitals display "yes" else display "no" end-if
+goback.
+--- out
+yes
+no
+yes
+yes
+=== mdv-166 NATIVE"EBCDIC": a CLASS with a number (plo1742952417452, zvn1742953023759)
+--- status 0 run no compiled no java no
+--- not yet not supported: the class LETTER with NATIVE"EBCDIC", as its THROUGH or number goes by the native order (HRLHLHPDF205), which is not done here yet; write its characters in a literal, as "0123456789" for "0" THROUGH "9"
+$set native"ebcdic"
+identification division.
+program-id. M.
+environment division.
+configuration section.
+special-names.
+class letter is 194.
+data division.
+working-storage section.
+01 a pic x(1) value "A".
+01 b pic x(1) value "B".
+procedure division.
+if a letter display "yes" else display "no" end-if
+if b letter display "yes" else display "no" end-if
+goback.
+--- out
+yes
+no
+=== mdv-166b NATIVE"EBCDIC": a CLASS with THRU a byte without a place (plo1742952417452, zvn1742953023759)
+--- status 0 run no compiled no java no
+--- not yet not supported: the class OWN with NATIVE"EBCDIC", as its THROUGH or number goes by the native order (HRLHLHPDF205), which is not done here yet; write its characters in a literal, as "0123456789" for "0" THROUGH "9"
+$set native"ebcdic"
+identification division.
+program-id. M.
+environment division.
+configuration section.
+special-names.
+class own is "a" thru "]".
+data division.
+working-storage section.
+01 a pic x(1) value "a".
+01 b pic x(1) value "]".
+01 c pic x value x"00".
+procedure division.
+if a own display "yes" else display "no" end-if
+if b own display "yes" else display "no" end-if
+if c own display "yes" else display "no" end-if
+goback.
+--- out
+yes
+yes
+no
+=== mdv-167 NATIVE"EBCDIC" ALPHASTART"0": an ALPHABET with a number (yis1742953135545_2, plo1742952417452)
+--- status 0 run no compiled no java no
+--- not yet not supported: the order of characters of OWN, which is 193, with NATIVE"EBCDIC": only STANDARD-1, STANDARD-2 and ASCII are done with it so far; leave out NATIVE"EBCDIC" if the characters which OWN does not name may follow in the order of ASCII
+$set native"ebcdic" alphastart"0"
+identification division.
+program-id. M.
+environment division.
+configuration section.
+object-computer. x program collating sequence is own.
+special-names.
+alphabet own is 193.
+data division.
+working-storage section.
+01 a pic x(1) value "A".
+01 b pic x(1) value x"00".
+procedure division.
+if a < b display "yes" else display "no" end-if
+goback.
+--- out
+yes
+=== mdv-200 NATIVE"EBCDIC": SORT with an ALPHABET EBCDIC (HRLHLHPDF205, HRLHLHPDFC04)
+--- status 0 run no compiled no java no
+--- not yet not supported: the order of characters of EBC, which is ebcdic, with NATIVE"EBCDIC": only STANDARD-1, STANDARD-2 and ASCII are done with it so far; leave out COLLATING SEQUENCE, as NATIVE"EBCDIC" gives this order without it
+$set native"ebcdic"
+identification division.
+program-id. M.
+environment division.
+configuration section.
+special-names.
+alphabet ebc is ebcdic.
+input-output section.
+file-control.
+select w assign to "w".
+data division.
+file section.
+sd w.
+01 wr.
+ 02 k pic x(1).
+working-storage section.
+01 all-of.
+ 02 c pic x(1) occurs 3.
+01 n pic 99 value 0.
+procedure division.
+sort w on ascending key k collating sequence is ebc
+ input procedure put
+ output procedure get
+display all-of
+goback.
+put.
+move "1" to k release wr
+move "A" to k release wr
+move "a" to k release wr.
+get.
+perform 3 times
+ return w at end display "none" end-return
+ add 1 to n
+ move k to c(n)
+end-perform.
+--- out
+aA1
+=== mdv-202 NATIVE"EBCDIC": CODE-SET of an ALPHABET NATIVE (HRLHLHPDF406)
+--- status 0 run no compiled no java no
+--- not yet not supported: the order of characters of NAT, which is native, with NATIVE"EBCDIC": only STANDARD-1, STANDARD-2 and ASCII are done with it so far; leave out CODE-SET, as it translates nothing
+$set native"ebcdic"
+identification division.
+program-id. M.
+environment division.
+configuration section.
+special-names.
+alphabet nat is native.
+input-output section.
+file-control.
+select f assign to "f".
+data division.
+file section.
+fd f code-set is nat.
+01 fr pic xx.
+procedure division.
+open output f
+move "a1" to fr
+write fr
+close f
+goback.
+--- out
+--- wrote f "a1"
+=== mdv-205 NATIVE"EBCDIC": a CLASS with THRU of digits (HRLHLHPDF205, HRLHLHACHA01)
+--- status 0 run no compiled no java no
+--- not yet not supported: the class DIGITS with NATIVE"EBCDIC", as its THROUGH or number goes by the native order (HRLHLHPDF205), which is not done here yet; write its characters in a literal, as "0123456789" for "0" THROUGH "9"
+$set native"ebcdic"
+identification division.
+program-id. M.
+environment division.
+configuration section.
+special-names.
+class digits is "0" thru "9".
+data division.
+working-storage section.
+01 a pic x(1) value "5".
+01 b pic x(1) value "A".
+procedure division.
+if a digits display "yes" else display "no" end-if
+if b digits display "yes" else display "no" end-if
+goback.
+--- out
+yes
+no
+=== mdv-244 NATIVE"EBCDIC": a CLASS whose ends belong to it (HRLHLHPDF205, HRLHLHACHA01)
+--- status 0 run no compiled no java no
+--- not yet not supported: the class OWN with NATIVE"EBCDIC", as its THROUGH or number goes by the native order (HRLHLHPDF205), which is not done here yet; write its characters in a literal, as "0123456789" for "0" THROUGH "9"
+$set native"ebcdic"
+identification division.
+program-id. M.
+environment division.
+configuration section.
+special-names.
+class own is "[" thru "5".
+data division.
+working-storage section.
+01 a pic x(1) value "5".
+01 b pic x(1) value "[".
+01 c pic x value x"FF".
+01 d pic xx value x"39FF".
+procedure division.
+if a own display "yes" else display "no" end-if
+if b own display "yes" else display "no" end-if
+if c own display "yes" else display "no" end-if
+if d own display "yes" else display "no" end-if
+goback.
+--- out
+yes
+yes
+no
+no

@@ -268,7 +268,7 @@ fn of_condition<'a>(c: &'a Condition, out: &mut Vec<&'a Place>) {
             }
         }
         Condition::Observed { inner, .. } => of_condition(inner, out),
-        Condition::Numbers(..) | Condition::Texts(..) | Condition::MixedTexts(..) | Condition::Class(..) | Condition::Characters(..) | Condition::Like(..) => {
+        Condition::Numbers(..) | Condition::Texts(..) | Condition::MixedTexts(..) | Condition::MayBeBetween { .. } | Condition::Class(..) | Condition::Characters(..) | Condition::Like(..) => {
             out.extend(undefined::condition_uses(c));
         }
         // They look at no item.

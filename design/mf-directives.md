@@ -65,7 +65,7 @@ Each directive which changes what a program does, with each of its values: what 
 
 ## Known limits
 
-- What a page gives a result for and is refused here is a `defect` in the table: `NATIVE"EBCDIC"` alone, and `ODOOSVS`; and within a program `CASE`, `FLAG`, `FLAGAS`, `SAA`, `OOCTRL`, `SWITCH-TYPE` and `REMAINDER` behind the first statement, and a mixed `RETRYLOCK`.
+- What a page gives a result for and is refused here is a `defect` in the table: `ODOOSVS`; and within a program `CASE`, `FLAG`, `FLAGAS`, `SAA`, `OOCTRL`, `SWITCH-TYPE` and `REMAINDER` behind the first statement, and a mixed `RETRYLOCK`.
 - `RETURN-CODE` has 4 bytes without `RTNCODE-SIZE`, as with `NOP64`. With `platform = "unix"` `P64` is the default ([mf-p64.md](mf-p64.md)).
 - The rows with the state `defect` are what differs from the page.
 - The message of a division by zero does not have the error number 048 of `CHECKDIV`, and that of a record used before `OPEN` with `HOSTFD` names both numbers of its page, 203 and 114.

@@ -319,6 +319,8 @@ impl Translator<'_> {
                 return self.no("FUNCTION ORD of something which is not always one character");
             }
             NumberFunction::Ord => match self.collation().filter(|_| self.ir.rules.numbers_by_collation) {
+                // [MF] NATIVE"EBCDIC": UDI084 for one without a place.
+                Some((order, _)) if self.has_native_order() => Num::new(format!("{order}.ord({}.charAt(0))", text.full), PRIMARY, Type::Int, 256, 0, false),
                 Some((order, _)) => Num::new(format!("{order}.position({}.charAt(0)) + 1", text.full), ADDITIVE, Type::Int, 256, 0, false),
                 None => Num::new(format!("{}.charAt(0) + 1", text.full), ADDITIVE, Type::Int, 256, 0, false),
             },

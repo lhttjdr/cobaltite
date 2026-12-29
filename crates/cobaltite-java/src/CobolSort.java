@@ -18,7 +18,7 @@ final class CobolSort {
     private boolean isGnuCobol;
     private final List<String> records = new ArrayList<>();
     /** Null if nothing is sorted. */
-    private Comparator<String> order;
+    private Key[] keys;
     private boolean isSorted;
     /** Those which were not given back yet. Null if nothing is sorted, or after the end. */
     private Iterator<String> rest;
@@ -49,30 +49,91 @@ final class CobolSort {
         return this;
     }
 
+    /** A key: a part of the record, and how two of them are compared. */
+    static final class Key {
+        private final int position, length;
+        private final Comparator<String> comparison;
+        /** That of its characters, or null. */
+        private final Cobol.Order order;
+        private final boolean descends;
+
+        private Key(int position, int length, Comparator<String> comparison, Cobol.Order order, boolean descends) {
+            this.position = position;
+            this.length = length;
+            this.comparison = comparison;
+            this.order = order;
+            this.descends = descends;
+        }
+
+        /** The same for DESCENDING. */
+        Key reversed() {
+            return new Key(position, length, comparison, order, !descends);
+        }
+
+        private String part(String record) {
+            return record.substring(position - 1, position - 1 + length);
+        }
+
+        private int compare(String a, String b) {
+            return descends ? comparison.compare(part(b), part(a)) : comparison.compare(part(a), part(b));
+        }
+
+        /** [MF] Asks for the order of two characters which decides here, if the pages leave it open with NATIVE"EBCDIC". */
+        private void ask(String a, String b) {
+            char[] pair = order == null ? null : order.undecided(part(a), part(b));
+            if (pair != null) {
+                order.ask(pair, false);
+            }
+        }
+    }
+
+    /** Which record comes first by the keys. */
+    private int compare(String a, String b) {
+        for (Key key : keys) {
+            int compared = key.compare(a, b);
+            if (compared != 0) {
+                return compared;
+            }
+        }
+        return 0;
+    }
+
+    /** The same, where the point is asked for an order which is not decided: UDI084. */
+    private int inOrder(String a, String b) {
+        for (Key key : keys) {
+            int compared = key.compare(a, b);
+            if (compared != 0) {
+                key.ask(a, b);
+                return compared;
+            }
+        }
+        return 0;
+    }
+
     /** Orders by the characters in this part of the record. Positions are from 1. */
-    static Comparator<String> text(int position, int length) {
-        return Comparator.comparing(record -> record.substring(position - 1, position - 1 + length));
+    static Key text(int position, int length) {
+        return new Key(position, length, Comparator.naturalOrder(), null, false);
     }
 
     /** The same in an order of characters. */
-    static Comparator<String> text(int position, int length, Cobol.Order order) {
-        return Comparator.comparing(record -> record.substring(position - 1, position - 1 + length), order::compare);
+    static Key text(int position, int length, Cobol.Order order) {
+        return new Key(position, length, order::compare, order, false);
     }
 
     /** Orders by the number in this part of the record. */
-    static Comparator<String> number(int position, int length, Function<String, BigDecimal> value) {
-        return Comparator.comparing(record -> value.apply(record.substring(position - 1, position - 1 + length)));
+    static Key number(int position, int length, Function<String, BigDecimal> value) {
+        return new Key(position, length, Comparator.comparing(value), null, false);
     }
 
     /** Orders by the COMP-1 or COMP-2 in this part of the record. */
-    static Comparator<String> floating(int position, int length, ToDoubleFunction<String> value) {
-        return Comparator.comparingDouble(record -> Cobol.valid(value.applyAsDouble(record.substring(position - 1, position - 1 + length))));
+    static Key floating(int position, int length, ToDoubleFunction<String> value) {
+        return new Key(position, length, Comparator.comparingDouble(part -> Cobol.valid(value.applyAsDouble(part))), null, false);
     }
 
     /** Before {@link #begin}: none of these, the others of the program, is sorted now, as in a procedure of a SORT there can be no other. */
     CobolSort alone(CobolSort... others) {
         for (CobolSort other : others) {
-            if (other.order != null) {
+            if (other.keys != null) {
                 throw new IllegalStateException("the SORT or MERGE of " + name + " is executed in a procedure of that of " + other.name + ", where there can be none");
             }
         }
@@ -80,15 +141,11 @@ final class CobolSort {
     }
 
     /** From here on it gets records, which the first key orders, and the next one those which have the same. */
-    @java.lang.SafeVarargs
-    final void begin(Comparator<String>... keys) {
-        if (order != null) {
+    void begin(Key... all) {
+        if (keys != null) {
             throw new IllegalStateException(name + " is sorted again before that came to its end");
         }
-        order = keys[0];
-        for (int i = 1; i < keys.length; i++) {
-            order = order.thenComparing(keys[i]);
-        }
+        keys = all;
     }
 
     /** For the next record: the value of the item of RECORD VARYING DEPENDING ON, of which that many characters are taken. */
@@ -111,7 +168,7 @@ final class CobolSort {
             }
             record = Cobol.pad(record, size).substring(0, (int) given);
         }
-        if (order == null || isSorted) {
+        if (keys == null || isSorted) {
             throw new IllegalStateException("RELEASE for " + name + " is not in the INPUT PROCEDURE of its SORT");
         }
         String all = smallest == size ? Cobol.pad(record, size) : record;
@@ -147,7 +204,7 @@ final class CobolSort {
         for (String record = file.inSort().over("").read(); record != null; record = file.inSort().over("").read()) {
             add(file.whole(record));
             int last = records.size() - 1;
-            if (isInOrder && last > first && order.compare(records.get(last - 1), records.get(last)) > 0) {
+            if (isInOrder && last > first && inOrder(records.get(last - 1), records.get(last)) > 0) {
                 throw new IllegalStateException("the records of " + file.name() + " are not in the order of the keys of MERGE");
             }
         }
@@ -191,8 +248,13 @@ final class CobolSort {
 
     void sort() {
         // Also finds keys which are no numbers if there is only one record.
-        records.forEach(r -> order.compare(r, r));
-        records.sort(order);
+        records.forEach(r -> compare(r, r));
+        records.sort(this::compare);
+        // [MF] Asked here and not by the sort, whose pairs depend on its algorithm: some pair is open exactly if one of these is
+        // (in_order of cobaltite-runtime).
+        for (int i = 1; i < records.size(); i++) {
+            inOrder(records.get(i - 1), records.get(i));
+        }
         isSorted = true;
         rest = records.iterator();
     }
@@ -246,7 +308,7 @@ final class CobolSort {
     }
 
     void end() {
-        order = null;
+        keys = null;
         isSorted = false;
         rest = null;
         records.clear();

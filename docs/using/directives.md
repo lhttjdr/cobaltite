@@ -12,7 +12,7 @@ And the [conditions of `$IF` and `>>IF`](#conditions-of-if-and-if), which take t
 
 Related: [effects of the directives](../dialects/compatibility/option-effects.md) · [differences between the versions](../dialects/dialect-versions.md) · [directives of Micro Focus](input/README.md#directives-of-micro-focus) · [all docs](../README.md)
 
-**The program is refused before it runs, and nothing of it is executed.** A message with a code, [`UDI007`](#pic-n-and-pic-g-without-dbcs), [`UDI073` or `UDI074`](#values-which-came-with-a-later-version), can be accepted, and the program then runs with a warning; so can `UDI030`, `UDI078` and `UDI079` of the files of [`INDD` and `OUTDD`](#dialects-of-the-mainframe), the last two of which come up only while the program runs. No level of `--unspecified` accepts the others: the manuals settle them, no page tells what happens ([dialects of the mainframe](#dialects-of-the-mainframe)), or you choose the file ([several folders](#cobdir-with-several-folders), [the version](#cobol-dir-and-cobopt-by-version), [`directives.mf`](#directives-mf)).
+**The program is refused before it runs, and nothing of it is executed.** A message with a code, [`UDI007`](#pic-n-and-pic-g-without-dbcs), [`UDI073` or `UDI074`](#values-which-came-with-a-later-version), can be accepted, and the program then runs with a warning; so can `UDI030`, `UDI078` and `UDI079` of the files of [`INDD` and `OUTDD`](#dialects-of-the-mainframe), the last two of which come up only while the program runs, and [`UDI084`](#the-order-of-characters-with-nativeebcdic), which does so too. No level of `--unspecified` accepts the others: the manuals settle them, no page tells what happens ([dialects of the mainframe](#dialects-of-the-mainframe)), or you choose the file ([several folders](#cobdir-with-several-folders), [the version](#cobol-dir-and-cobopt-by-version), [`directives.mf`](#directives-mf)).
 
 ## From the message to the remedy
 
@@ -59,6 +59,9 @@ Related: [effects of the directives](../dialects/compatibility/option-effects.md
 | `not supported: …, with SYNCHRONIZED and MFSYNC"4", as its page has only the boundaries of items of 2, 4 and 8 bytes …` | An item with `SYNC` has another size, such as 3 bytes | Give the item a size of 2, 4 or 8 bytes, or take `SYNC` away: `NOMFSYNC` does the same for all |
 | `not supported: …, with SYNCHRONIZED and ACUSYNC, … (UDI081 …` | With `ACUSYNC` no page tells the boundary of an item of more than 8 bytes, of one with a lower `MFSYNC`, or of one which redefines an item beside that boundary | [Write `MFSYNC"8"`, or the filler as an item](#sync-with-acusync) |
 | `not supported: … as a number here, as … (UDI083 …` | A `b""` literal is a number by default, and no page tells how many digits it has | [Write `BINLIT"BOOLEAN"`, or move it to a numeric item first](#binary-literals-and-binlit) |
+| `not supported: the order of … and … with NATIVE"EBCDIC", as no page gives … one place … (UDI084 …` | A character without a place in the order of EBCDIC, such as `[` or a kanji, decides a comparison or a sort | [Accept `UDI084`, or take the order of ASCII](#the-order-of-characters-with-nativeebcdic) |
+| `not supported: the order of characters of …, which is …, with NATIVE"EBCDIC": only STANDARD-1, STANDARD-2 and ASCII are done with it so far; …` | An alphabet orders the characters, or is in `CODE-SET`, beside `NATIVE"EBCDIC"` | [Do what the message says](#the-order-of-characters-with-nativeebcdic) |
+| `not supported: the … with NATIVE"EBCDIC", as its … goes by the native order …` | A class has `THRU` or a number, or a symbolic character has no `IN` | [Write the characters, or the number in ASCII](#the-order-of-characters-with-nativeebcdic) |
 | `the special register CURRENT-DATE is "valid only as the sending area of a MOVE statement" …` | The register is not what a `MOVE` sends | [Move it to an item, and use that](#the-special-register-current-date) |
 | `not supported: the special register CURRENT-DATE with the directive CURRENT-DATE"MMDDYYYY" … (UDI082 …` | Server Express 2.0 and 2.2 have years of four digits, and no page tells the 8 characters | [Use `FUNCTION CURRENT-DATE`](#the-special-register-current-date) |
 | `not supported: CALL of …, the word of PROGRAM-ID which IDENTIFIERLEN"30" cuts to … (UDI080 …` | The word of `PROGRAM-ID` is longer than what counts, and is cut; the text of a literal or of an item is not | [Call the program by the cut name](#names-longer-than-identifierlen) |
@@ -840,6 +843,109 @@ cobaltite run --dialect MF BITS.cbl
 ```
 
 - **If you want the number,** move the literal to a numeric item first, and use that item.
+
+## The order of characters with NATIVE"EBCDIC"
+
+**`NATIVE"EBCDIC"` without `CHARSET"EBCDIC"` compares and sorts ASCII data in the order of EBCDIC: small letters, capitals, digits** (HRCDRHCDIR4I, HRLHLHACHA01). Older versions of Cobaltite refused every program with it. The data stay ASCII, and the keys of indexed files stay in the order of ASCII. This program sorts four names:
+
+```cobol
+      $SET NATIVE"EBCDIC"
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. NAMES.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SPECIAL-NAMES.
+           ALPHABET ASCII-ORDER IS STANDARD-1.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT W ASSIGN TO "W".
+       DATA DIVISION.
+       FILE SECTION.
+       SD W.
+       01 NAME PIC X(6).
+       WORKING-STORAGE SECTION.
+       01 DONE PIC X VALUE "N".
+       PROCEDURE DIVISION.
+           SORT W ON ASCENDING KEY NAME
+               INPUT PROCEDURE FILL
+               OUTPUT PROCEDURE SHOW
+           STOP RUN.
+       FILL.
+           MOVE "4711-A" TO NAME RELEASE NAME
+           MOVE "SUZUKI" TO NAME RELEASE NAME
+           MOVE "suzuki" TO NAME RELEASE NAME
+           MOVE "山田" TO NAME RELEASE NAME.
+       SHOW.
+           PERFORM UNTIL DONE = "Y"
+               RETURN W AT END MOVE "Y" TO DONE
+                   NOT AT END DISPLAY NAME
+               END-RETURN
+           END-PERFORM.
+```
+
+```
+cobaltite run --dialect MF NAMES.cbl
+```
+
+**It stops at the `SORT`**, as no page gives a place in this order to a byte above `X"7F"`, such as those of kanji. The same holds for `[`, `]` and `^`, and `|` has three places. The program stops only where such a byte decides the order: in `<` and `>`, `THRU`, `SEARCH ALL`, `SORT` and `MERGE`, and in the functions `MAX`, `MIN`, `ORD-MAX`, `ORD-MIN`, `ORD` and `CHAR`. `=` never stops.
+
+There are two ways out, **which give different results**:
+
+- **Accept the point.** The bytes without a place then go where code page 37 has them, but for `X"B0"`, `X"B1"` and `X"C9"`, whose places there belong to other characters. All others keep the order of EBCDIC. No page says that this is the order of Micro Focus, so there is a warning:
+
+```
+cobaltite run --dialect MF --unspecified UDI084=unguaranteed NAMES.cbl
+```
+
+```
+山田
+suzuki
+SUZUKI
+4711-A
+```
+
+- **Take the order of ASCII,** with `COLLATING SEQUENCE IS ASCII-ORDER` behind `KEY NAME`. This is not the order of the mainframe: digits come before capitals, and these before small letters:
+
+```
+4711-A
+SUZUKI
+suzuki
+山田
+```
+
+  For a whole program write `OBJECT-COMPUTER. X PROGRAM COLLATING SEQUENCE IS ASCII-ORDER.` before `SPECIAL-NAMES`.
+
+**Of several ranges write the certain one first.** The ranges of a level 88 and the `WHEN`s of an `EVALUATE` are asked in the order in which they are written. This program stops, as `"2"` may be between `"["` and `"5"`:
+
+```cobol
+      $SET NATIVE"EBCDIC"
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. RANGES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 X PIC X VALUE "2".
+          88 WANTED VALUE "[" THRU "5" "1" THRU "3".
+       PROCEDURE DIVISION.
+           IF WANTED DISPLAY "WANTED" ELSE DISPLAY "OTHER".
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF RANGES.cbl
+```
+
+With `VALUE "1" THRU "3" "[" THRU "5"` it displays `WANTED`.
+
+**Not supported yet with `NATIVE"EBCDIC"`,** and refused before the program runs, if a statement uses it:
+
+| Refused | Write instead |
+| --- | --- |
+| `CLASS DIGITS IS "0" THRU "9"`, and a class with a number | All its characters: `CLASS DIGITS IS "0123456789"` |
+| `COLLATING SEQUENCE` or `PROGRAM COLLATING SEQUENCE` with `ALPHABET HOST IS EBCDIC` or `ALPHABET HOST IS NATIVE` | Nothing: leave the phrase out, as this is the order without it |
+| The same in a `SORT` or `MERGE` of a program which has another `PROGRAM COLLATING SEQUENCE` | The `SORT` in a separate program with `NATIVE"EBCDIC"` and without `PROGRAM COLLATING SEQUENCE`, which is called |
+| The same with an alphabet of literals, such as `ALPHABET OWN IS "Z" "A"` | The program without `NATIVE"EBCDIC"`, if the characters which the alphabet does not name may follow in the order of ASCII |
+| `SYMBOLIC CHARACTERS BIG-A IS 194` | The number in ASCII: `SYMBOLIC CHARACTERS BIG-A IS 66 IN ASCII-ORDER` |
+| `CODE-SET IS HOST` with `ALPHABET HOST IS NATIVE` | Nothing: leave the clause out, as it translates nothing |
 
 ## The special register CURRENT-DATE
 

@@ -365,6 +365,7 @@ pub(crate) fn addressed<'p>(c: &'p Condition, out: &mut Vec<&'p Place>) {
         | Condition::Numbers(..)
         | Condition::Texts(..)
         | Condition::MixedTexts(..)
+        | Condition::MayBeBetween { .. }
         | Condition::Same(..)
         | Condition::Class(..)
         | Condition::Characters(..)
@@ -510,8 +511,27 @@ pub(crate) fn condition<'p>(c: &'p Condition, out: &mut Vec<&'p Place>) {
             address(a, out);
             address(b, out);
         }
+        Condition::MayBeBetween { low, high } => {
+            for (subject, bound, _) in std::iter::once(low).chain(high) {
+                operand(subject, out);
+                operand(bound, out);
+            }
+        }
         Condition::Same(a, b) => std::iter::once(a).chain(b).for_each(|p| place(p, out)),
-        _ => {}
+        // They look at no item, or are refused before their places matter.
+        Condition::Always(_)
+        | Condition::Switch(..)
+        | Condition::Debugging
+        | Condition::Failed
+        | Condition::Succeeded
+        | Condition::AreaKept
+        | Condition::Sql(_)
+        | Condition::Fail(_)
+        | Condition::Like(..)
+        | Condition::Omitted(_)
+        | Condition::Called
+        | Condition::InstanceOf { .. }
+        | Condition::Observed { .. } => {}
     }
 }
 
@@ -922,7 +942,7 @@ impl<'a> Translator<'a> {
         fields.extend(self.sql_statements.iter().cloned());
         if let (Some(name), Some(order)) = (&self.fields.collation, &self.ir.collation) {
             fields.push("    /** PROGRAM COLLATING SEQUENCE: the order in which texts are compared. */".into());
-            fields.push(format!("    private static final Cobol.Order {name} = {};", crate::texts::order_of(order)));
+            fields.push(format!("    private static final Cobol.Order {name} = {};", self.order_of(order)));
         }
         if let Some(name) = &self.arguments_given {
             fields.push("    /** How many arguments the CALL had: a parameter without one cannot be used. */".into());

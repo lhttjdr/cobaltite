@@ -123,10 +123,16 @@ fn not_yet() {
     refused(&with("01 T PIC X(3).", "    MOVE '\u{e9}' TO T"), "not supported: characters other than ASCII in literals with CHARSET\"EBCDIC\"");
     refused(&with("01 T PIC X(3).", "    DISPLAY FUNCTION NATIONAL-OF(T)"), "not supported: national items with CHARSET\"EBCDIC\"");
     refused(&with("01 T PIC X(3).", "    DISPLAY 'HOME' UPON ENVIRONMENT-NAME"), "not supported: ACCEPT and DISPLAY other than those of the standard with CHARSET\"EBCDIC\"");
-    // NATIVE"EBCDIC" alone would compare ASCII data in the order of EBCDIC.
-    refused(&source("NATIVE\"EBCDIC\"", "01 T PIC X.", "    DISPLAY T", ""), "not supported: NATIVE\"EBCDIC\" without CHARSET\"EBCDIC\"");
-    // CHARSET"ASCII" sets NATIVE"ASCII" at once (HRCDRHCDIR4I).
-    assert!(lowered(&source("NATIVE\"EBCDIC\" CHARSET\"ASCII\"", "01 T PIC X.", "    DISPLAY T", "")).is_ok());
+}
+
+/// NATIVE"EBCDIC" without CHARSET"EBCDIC" orders ASCII data as EBCDIC, unless CHARSET"ASCII" comes after it, which sets
+/// NATIVE"ASCII" at once (HRCDRHCDIR4I).
+#[test]
+fn native_ebcdic_and_charset_ascii_hrcdrhcdir4i() {
+    let order = |directives: &str| shown(&source(directives, "01 T PIC X VALUE '1'.", "    IF T > 'A' DISPLAY 'BEHIND' ELSE DISPLAY 'BEFORE' END-IF", ""), b"");
+    assert_eq!(order("NATIVE\"EBCDIC\""), "BEHIND\n");
+    assert_eq!(order("CHARSET\"ASCII\" NATIVE\"EBCDIC\""), "BEHIND\n");
+    assert_eq!(order("NATIVE\"EBCDIC\" CHARSET\"ASCII\""), "BEFORE\n");
 }
 
 /// Records of line sequential files and printers are ASCII on disk: converted after READ and

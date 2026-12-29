@@ -348,6 +348,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UDI081` | `unspecified.directives.acusync-boundary` | unknown | MF | refuse |
 | `UDI082` | `unspecified.directives.current-date-long-year` | unknown | MF | refuse |
 | `UDI083` | `unspecified.directives.binlit-numeric-size` | unknown | MF | refuse |
+| `UDI084` | `unspecified.directives.native-ebcdic-place` | unknown | MF | refuse, unguaranteed |
 | `UDL004` | `unspecified.dli.short-concatenated-key` | unknown | DLI | refuse |
 | `UDT042` | `unspecified.data.parenthesized-nonnumeric-operand-mf` | undefined | MF | refuse, unguaranteed |
 | `UDT043` | `unspecified.data.string-into-number-mf` | undefined | MF | refuse, unguaranteed |
@@ -871,6 +872,8 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `UDI082`：年が 4 桁のときの特殊レジスタ `CURRENT-DATE` の `MOVE`。Server Express 2.0 と 2.2 の既定です（HRCDRHCDIR2C は後のバージョンのページです）。
   - `UDI083`：数である `b""` リテラル（GUID-9B910ADC）を桁数が結果に関わる場所に書いたものと、64 桁を超えるもの。
   - テスト：`directive_cases`（`apps/cobaltite-cli/tests/directive_cases.rs`、MDR-537、MDR-538、MDR-548）、`a_number_whose_size_counts_guid_9b910adc` と `current_date_with_long_years_hrcdrhcdir2c`（`crates/cobaltite-interp/tests/micro_focus_binlit.rs`）、`micro_focus_acusync_untold_guid_363c40c7_hrcdrhcdir83`（`crates/cobaltite-semantics/tests/model.rs`）。
+- `UDI084`（MF）：`CHARSET"EBCDIC"` のない `NATIVE"EBCDIC"` の順序での、`[`、`]`、`^`、`|` と `X"7F"` より上のバイトの位置です（HRLHLHACHA01）。既定と `measured` では、そのようなバイトが決める比較、整列、関数で実行が止まります。`unguaranteed`（`code-page-37`）では、これらのバイトはコード ページ 37 での位置を取り（`X"B0"`、`X"B1"`、`X"C9"` を除く）、警告が出ます。対処は[ガイド](using/directives.md#nativeebcdic-での文字の順序)、調べた記録は[根拠](../evidence/micro-focus.md#mf-native-ebcdic-web)、設計は `design/mf-native-ebcdic.md` にあります。
+  - テスト：`directive_cases`（`apps/cobaltite-cli/tests/directive_cases.rs`、MDV-032、MDV-125、MDV-168、MDV-226、MDV-250）、`places_of_native_ebcdic_udi084_hrlhlhacha01`（`apps/cobaltite-cli/tests/policy_of_file.rs`）。
 - `UDI080`（MF）：`PROGRAM-ID` の語が `IDENTIFIERLEN` より長いプログラムの元の名前で `CALL` や `CANCEL` をすると、どのプログラムが見つかるか（GUID-E0DE015B）。語は切り詰められ、定数は切り詰められない（HRCDRHCDIR99）ので、システムはその名前のファイルを探します（HRLHLHPDF902）。採れる値がないので、すべてのレベルで何も実行する前に拒否します。二つのプログラムが一つのソースにあっても、同じ実行の別々のソースにあっても同じです。その名前が入る長さの項目も拒否します。対処は[ガイド](using/directives.md#identifierlen-より長い名前)、調べた記録は[根拠](../evidence/micro-focus.md#mf-identifierlen-short)にあります。
 - `UAR013`（MF）：PICTURE が数字の 2 進項目の値が PICTURE より多い桁を持つとき、文字への `MOVE` や文字との比較でどの桁を使うか。`COMP-5`、`COMP-X`、`NOTRUNC` の `COMP` で起こり、既定の `TRUNC` の `COMP` でも、集団項目を通してバイトを入れると起こります。38 桁を超える `PIC X(16)` の `COMP-X` と `COMP-5` も同じです。対処：[使い方](using/numbers.md)。項目が何を保持するかを述べるページはあります（HRLHLHCLANU940、HRLHLHCLANU943）が、文字への `MOVE` での扱いを述べるページはありません（HRLHLHPDFA02、[証拠](../evidence/micro-focus.md#mf-binary-beyond-picture)）。
   - 値の桁が多いときだけ、その文で拒否します。`unguaranteed` は PICTURE の桁数だけ末尾の桁を使い、警告を出します。`measured` は拒否します。

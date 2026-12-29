@@ -713,11 +713,12 @@ impl Lowerer<'_> {
         match upper.strip_prefix("ALL ").unwrap_or(&upper).trim_start() {
             "ZERO" | "ZEROS" | "ZEROES" => return figurative(Figurative::Zero),
             "SPACE" | "SPACES" => return figurative(Figurative::Space),
+            // [MF] With NATIVE"EBCDIC" they are X"FF" and X"00" as without it (HRLHLHCLANU014F004, HRLHLHPDF205).
             "HIGH-VALUE" | "HIGH-VALUES" => {
-                return figurative(self.order.as_ref().map_or(Figurative::HighValue, |o| Figurative::Character(o.highest())));
+                return figurative(self.order.as_ref().filter(|o| !o.is_native()).map_or(Figurative::HighValue, |o| Figurative::Character(o.highest())));
             }
             "LOW-VALUE" | "LOW-VALUES" => {
-                return figurative(self.order.as_ref().map_or(Figurative::LowValue, |o| Figurative::Character(o.lowest())));
+                return figurative(self.order.as_ref().filter(|o| !o.is_native()).map_or(Figurative::LowValue, |o| Figurative::Character(o.lowest())));
             }
             // [MF] APOST and QUOTE count from their place on (HRCDRHCDIR19, HRCDRHCDIR5E), for a constant that of its definition.
             "QUOTE" | "QUOTES" if self.quote_is_apostrophe(node) => return figurative(Figurative::Character(b'\'')),

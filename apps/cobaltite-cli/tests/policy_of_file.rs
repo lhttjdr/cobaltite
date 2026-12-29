@@ -354,6 +354,24 @@ fn the_caller_again_after_a_call_uar013_hrlhlhpdfa02() {
     }
 }
 
+/// UDI084, a place which the order of NATIVE"EBCDIC" leaves open: a comparison and a range in `sub`, in `run`, compiled and in
+/// Java (HRLHLHACHA01).
+#[test]
+fn places_of_native_ebcdic_udi084_hrlhlhacha01() {
+    let main = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nPROCEDURE DIVISION.\n    DISPLAY 'START'\n    CALL 'P'\n    STOP RUN.\n";
+    for (name, statement) in [
+        ("relation", "IF X < 'A' DISPLAY 'LESS' ELSE DISPLAY 'NOT LESS' END-IF"),
+        ("range", "EVALUATE X WHEN 'A' THRU '9' DISPLAY 'WITHIN' WHEN OTHER DISPLAY 'OUTSIDE' END-EVALUATE"),
+    ] {
+        let below = format!(
+            "$SET NATIVE\"EBCDIC\"\nIDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X PIC X VALUE '['.\nPROCEDURE DIVISION.\n    DISPLAY 'P'\n    {statement}\n    GOBACK.\n"
+        );
+        let files = [("A.cbl", main), ("sub/B.cbl", &*below)];
+        decided_below(&format!("udi084-{name}"), "mf", "UDI084", "unguaranteed", true, Compiled::Same, &files);
+        decided_below_in_java(&format!("udi084-{name}"), "mf", "UDI084", "unguaranteed", true, &files);
+    }
+}
+
 /// UAR020, the half byte of COMP-3 which no digit uses, and UAR022, zero with a minus sign to an edited item: in `sub`, and in A.cbl
 /// after `sub` came back, in `run`, compiled and in Java (HRLHLHCLANU942, HRLHLHDPF60RU033, HRLHLHPDF40G, HRLHLHDPF60RS005).
 #[test]

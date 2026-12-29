@@ -483,8 +483,33 @@ fn compare_national(a: Source, b: Source) -> Result<Ordering, Fault> {
 }
 
 /// Compares characters, by the order of their bytes or another one. The shorter
-/// text is taken to have spaces after it.
+/// text is taken to have spaces after it. It never asks for the place of a byte in the order of NATIVE"EBCDIC": see
+/// [`compare_for`], and [`compare_and_tell`] where that comes later.
 pub fn compare(a: Source, b: Source, collation: Option<&Collation>) -> Result<Ordering, Fault> {
+    Ok(compare_and_tell(a, b, collation)?.0)
+}
+
+/// [MF] [`compare`] for a relation which `holds` of an order. With NATIVE"EBCDIC" the order can hang on two bytes whose places the pages
+/// leave open: then the point UDI084 is asked, but only if the relation needs to know which is first, so not for equal and not equal.
+pub fn compare_for(a: Source, b: Source, collation: Option<&Collation>, holds: impl Fn(Ordering) -> bool) -> Result<Ordering, Fault> {
+    let (order, pair) = compare_and_tell(a, b, collation)?;
+    ask_for(pair, collation, holds)?;
+    Ok(order)
+}
+
+/// Asks UDI084 for an undecided pair, if the relation needs a direction.
+fn ask_for(pair: Option<(u8, u8)>, collation: Option<&Collation>, holds: impl Fn(Ordering) -> bool) -> Result<(), Fault> {
+    match (pair, collation) {
+        (Some(pair), Some(order)) if holds(Ordering::Less) != holds(Ordering::Greater) => {
+            order.ask(pair).map_err(|(byte, against)| Fault::NoPlace { byte, against })
+        }
+        _ => Ok(()),
+    }
+}
+
+/// [`compare`], and the first two bytes with different places, in the order of the operands, if the pages leave open which of the two is
+/// first (NATIVE"EBCDIC", [`Collation::undecided`]).
+pub fn compare_and_tell(a: Source, b: Source, collation: Option<&Collation>) -> Result<(Ordering, Option<(u8, u8)>), Fault> {
     // [MF] SPZERO: a numeric comparison takes spaces as zeros (DG/UX changes.html, old KB 3871), one with characters
     // or a figurative constant other than ZERO no page tells.
     for s in [a, b] {
@@ -493,13 +518,13 @@ pub fn compare(a: Source, b: Source, collation: Option<&Collation>) -> Result<Or
         }
     }
     if a.is_national() || b.is_national() {
-        return compare_national(a, b);
+        return Ok((compare_national(a, b)?, None));
     }
     if let Some(space) = [a, b].iter().find_map(|s| if let Source::Item(Kind::Dbcs(Some(space), ..), _) = s { Some(*space) } else { None }) {
-        return compare_dbcs(a, b, space);
+        return Ok((compare_dbcs(a, b, space)?, None));
     }
     if let (Source::Item(Kind::Dbcs(None, ..), a), Source::Item(Kind::Dbcs(None, ..), b)) = (a, b) {
-        return if a.len() == b.len() { Ok(a.cmp(b)) } else { Err(Fault::DbcsSpace) };
+        return if a.len() == b.len() { Ok((a.cmp(b), None)) } else { Err(Fault::DbcsSpace) };
     }
     // [MF] The point UDT055: a shorter boolean operand has zeros after it.
     let is_bits = |s: &Source| matches!(s, Source::Item(Kind::Bits(_), _));
@@ -519,11 +544,48 @@ pub fn compare(a: Source, b: Source, collation: Option<&Collation>) -> Result<Or
         }
     };
     let n = a.len().max(b.len());
-    let padded = |t: &[u8], i: usize| {
-        let c = t.get(i).copied().unwrap_or(filler);
-        collation.map_or(c, |order| order.position(c))
+    let padded = |t: &[u8], i: usize| t.get(i).copied().unwrap_or(filler);
+    let place = |c: u8| collation.map_or(c, |order| order.position(c));
+    let first = (0..n).map(|i| (padded(&a, i), padded(&b, i))).find(|(x, y)| place(*x) != place(*y));
+    let Some((x, y)) = first else { return Ok((Ordering::Equal, None)) };
+    Ok((place(x).cmp(&place(y)), collation.is_some_and(|order| order.undecided(x, y)).then_some((x, y))))
+}
+
+/// Half of a THRU, for [`may_be_between`]: the subject and one end. `space`: the DBCS space where the comparison is one of DBSPACE"MIXED"
+/// ([`compare_mixed`]).
+#[derive(Clone, Copy)]
+pub struct Half<'a> {
+    pub subject: Source<'a>,
+    pub bound: Source<'a>,
+    pub space: Option<[u8; 2]>,
+}
+
+/// [MF] Whether the subject of a THRU can be in it, by any place which the pages leave open for a byte in the order of NATIVE"EBCDIC"
+/// (design/mf-native-ebcdic.md, "A range"). Without `high` only the lower end is looked at. It never asks UDI084: the two comparisons do,
+/// which come after a yes. A fault comes with whether the higher end has it.
+pub fn may_be_between(low: Half, high: Option<Half>, collation: Option<&Collation>) -> Result<bool, (Fault, bool)> {
+    let compared = |half: Half| -> Result<(Ordering, Option<(u8, u8)>), Fault> {
+        let told = compare_and_tell(half.subject, half.bound, collation)?;
+        match half.space {
+            // Neither less nor greater for certain: the comparison has a rule of its own.
+            Some(space) if told.0.is_ne() && mixed_equal(half.subject, half.bound, collation, space)? => Ok((Ordering::Equal, None)),
+            _ => Ok(told),
+        }
     };
-    Ok((0..n).map(|i| padded(&a, i).cmp(&padded(&b, i))).find(|o| o.is_ne()).unwrap_or(Ordering::Equal))
+    let (from_low, low_pair) = compared(low).map_err(|f| (f, false))?;
+    if from_low.is_lt() && low_pair.is_none() {
+        return Ok(false);
+    }
+    let Some(high) = high else { return Ok(true) };
+    let (from_high, high_pair) = compared(high).map_err(|f| (f, true))?;
+    if from_high.is_gt() && high_pair.is_none() {
+        return Ok(false);
+    }
+    // To be within, b has to be before a and c before d; with d not behind b and a not behind c that cannot be.
+    if let (Some(order), Some((a, b)), Some((c, d))) = (collation, low_pair, high_pair) {
+        return Ok(!((b == d || order.before(d, b)) && (a == c || order.before(a, c))));
+    }
+    Ok(true)
 }
 
 /// [MF] A comparison of characters with DBSPACE"MIXED" (HRCDRHCDIR2J): `space` is the DBCS space of the
@@ -539,21 +601,26 @@ pub struct Mixed {
 /// [MF] [`compare`] with DBSPACE"MIXED" (HRCDRHCDIR2J), for a relation which `holds` of an order. Where
 /// [`mixed_equal`] finds them equal and [`compare`] does not, they are equal if the comparison is `defined`.
 /// Otherwise no page tells: the order of [`compare`] counts where the relation holds of it as it would of
-/// equal ones (`X >= SPACE`), and else it is [`Fault::MixedSpaces`].
+/// equal ones (`X >= SPACE`), and else it is [`Fault::MixedSpaces`]. An order which NATIVE"EBCDIC" leaves open is asked for as by
+/// [`compare_for`], but not where they are equal by the page.
 pub fn compare_mixed(a: Source, b: Source, collation: Option<&Collation>, mixed: Mixed, holds: impl Fn(Ordering) -> bool) -> Result<Ordering, Fault> {
-    let order = compare(a, b, collation)?;
+    let (order, pair) = compare_and_tell(a, b, collation)?;
     if order.is_eq() || !mixed_equal(a, b, collation, mixed.space)? {
+        ask_for(pair, collation, holds)?;
         return Ok(order);
     }
+    if mixed.defined {
+        return Ok(Ordering::Equal);
+    }
+    ask_for(pair, collation, &holds)?;
     match () {
-        _ if mixed.defined => Ok(Ordering::Equal),
         _ if holds(order) == holds(Ordering::Equal) => Ok(order),
         _ => Err(Fault::MixedSpaces),
     }
 }
 
 /// [MF] Whether a relation holds of an order, by its code in compiled programs and in Java: 0 less, 1 less or
-/// equal, 2 equal, 3 not equal, 4 greater or equal, 5 greater (for [`compare_mixed`]).
+/// equal, 2 equal, 3 not equal, 4 greater or equal, 5 greater (for [`compare_for`] and [`compare_mixed`]).
 pub fn relation_holds(code: u32, order: Ordering) -> bool {
     match code {
         0 => order.is_lt(),
@@ -960,6 +1027,66 @@ mod tests {
         assert_eq!(of_mf(Packed, true, &[0x12, 0x3D]), ["-123", "12L", "-123"]);
         assert_eq!(of_mf(Binary, true, &[0xFF, 0xFE]), ["-002", "00K", "-002"]);
         assert_eq!(of_mf(Binary, true, &[0, 2]), ["+002", "002", "+002"]);
+    }
+
+    /// NATIVE"EBCDIC" (HRCDRHCDIR4I, HRLHLHACHA01): a relation asks for the place of a byte only if it needs a direction, and the pages
+    /// leave open which of the first two different bytes is first.
+    #[test]
+    fn relations_in_the_order_of_native_ebcdic_hrcdrhcdir4i() {
+        let native = Collation::native_ebcdic();
+        let of = |a: &'static [u8], b: &'static [u8], holds: fn(Ordering) -> bool| compare_for(Source::Text(a), Source::Text(b), Some(&native), holds);
+        assert_eq!(of(b"1", b"A", Ordering::is_gt), Ok(Ordering::Greater));
+        assert_eq!(of(b"A", b"A.", Ordering::is_lt), Ok(Ordering::Less));
+        for holds in [Ordering::is_lt, Ordering::is_le, Ordering::is_ge, Ordering::is_gt] {
+            assert_eq!(of(b"[", b"A", holds), Err(Fault::NoPlace { byte: b'[', against: b'A' }));
+            assert_eq!(of(b"A", b"[", holds), Err(Fault::NoPlace { byte: b'[', against: b'A' }));
+            assert!(of(b"1\x8A", b"A\x8B", holds).is_ok() && of(b"[", b"[", holds).is_ok());
+        }
+        assert!(of(b"[", b"A", Ordering::is_eq).is_ok_and(Ordering::is_ne) && of(b"[", b"A", Ordering::is_ne).is_ok());
+        assert_eq!(compare(Source::Text(b"["), Source::Text(b"A"), Some(&native)), Ok(Ordering::Less));
+        // DBSPACE"MIXED": equal by the page is not asked for, and else it is (HRCDRHCDIR2J).
+        let spaces = Source::Text(b"\x81\x40");
+        let mixed = |defined, holds: fn(Ordering) -> bool| compare_mixed(spaces, Source::Figurative(&Figurative::Space), Some(&native), Mixed { space: [0x81, 0x40], defined }, holds);
+        assert_eq!(mixed(true, Ordering::is_eq), Ok(Ordering::Equal));
+        assert_eq!(mixed(false, Ordering::is_eq), Err(Fault::MixedSpaces));
+        assert_eq!(mixed(false, Ordering::is_ge), Err(Fault::NoPlace { byte: 0x81, against: b' ' }));
+    }
+
+    /// The table of "A range" in design/mf-native-ebcdic.md: a THRU is one question (HRLHLHPDF903, HRLHLHACHA01).
+    #[test]
+    fn a_range_is_one_question_hrlhlhpdf903() {
+        let native = Collation::native_ebcdic();
+        let half = |subject, bound, space| Half { subject: Source::Text(subject), bound: Source::Text(bound), space };
+        let between = |subject: &'static [u8], low: &'static [u8], high: &'static [u8]| {
+            may_be_between(half(subject, low, None), Some(half(subject, high, None)), Some(&native)).unwrap()
+        };
+        let cases: [(&[u8], &[u8], &[u8], bool); 10] = [
+            (b"9", b"[", b"5", false),
+            (b"a", b"A", b"[", false),
+            (b"[", b"9", b"A", false),
+            (b"A", b"[", b"[", false),
+            (b"AA", b"[A", b"[B", false),
+            (b"[", b"A", b"9", true),
+            (b"1", b"[", b"5", true),
+            (b"[", b"[", b"9", true),
+            (b"B", b"A", b"9", true),
+            (b"a", b"A", b"9", false),
+        ];
+        for (subject, low, high, may) in cases {
+            assert_eq!(between(subject, low, high), may, "{subject:?} {low:?} {high:?}");
+        }
+        // The lower end alone.
+        let from = |subject, low| may_be_between(half(subject, low, None), None, Some(&native));
+        assert_eq!([from(b"a", b"A"), from(b"[", b"A"), from(b"1", b"A")], [Ok(false), Ok(true), Ok(true)]);
+        // DBCS spaces against SPACE are neither less nor greater for certain (HRCDRHCDIR2J).
+        let space = Some([0x81, 0x40]);
+        let spaces = Half { subject: Source::Text(b"\x81\x40"), bound: Source::Figurative(&Figurative::Space), space };
+        assert_eq!(may_be_between(spaces, Some(spaces), Some(&native)), Ok(true));
+        // Which end has the fault.
+        let n = Kind::Number(Number { repr: Repr::Packed, digits: 3, scale: 0, signed: true, signs: Signs::Ascii });
+        let wrong = Half { subject: Source::Item(&n, b"AA"), bound: Source::Text(b"1"), space: None };
+        assert_eq!(may_be_between(wrong, None, Some(&native)), Err((Fault::NotNumeric, false)));
+        assert_eq!(may_be_between(half(b"1", b"1", None), Some(wrong), Some(&native)), Err((Fault::NotNumeric, true)));
     }
 
     /// DBSPACE"MIXED" (HRCDRHCDIR2J): PIC G or N is equal to SPACE if each pair of bytes is a DBCS space or two spaces

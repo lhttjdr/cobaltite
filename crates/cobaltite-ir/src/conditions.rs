@@ -592,10 +592,10 @@ impl Lowerer<'_> {
         let is_dbcs = matches!(*place.kind, Kind::Dbcs(Some(_), ..));
         let is_bits = matches!(*place.kind, Kind::Bits(_));
         let item = Value::Operand(Operand::Item(place));
-        let mut out: Option<Condition> = None;
         let values = self.condition_values(condition)?;
         // Coverage counts each value too, if there are several or a range.
         let several = values.len() > 1 || values.iter().any(|v| v.high.is_some());
+        let mut tests: Vec<Condition> = Vec::new();
         for v in values {
             // [MF] Those of an item of class DBCS are DBCS literals, and only theirs are (HRLHLHDBCS0X);
             // SPACE is then one (HRLHLHDBCS01U777).
@@ -610,15 +610,55 @@ impl Lowerer<'_> {
             let compare = |r: Relation, x: Operand| self.with_mixed(false, || compared_with_literals(self, (item.clone(), DbcsLiteral::No), r, (Value::Operand(x), if is_bits { DbcsLiteral::Boolean } else { v.dbcs.into() }), &v.node));
             let test = match v.high {
                 None => compare(Relation::Equal, v.low)?,
-                Some(high) => and(compare(Relation::GreaterOrEqual, v.low)?, compare(Relation::LessOrEqual, high)?),
+                Some(high) => self.range(compare(Relation::GreaterOrEqual, v.low)?, compare(Relation::LessOrEqual, high)?),
             };
-            let test = if several { self.observed(test, &v.node) } else { test };
-            out = Some(match out {
-                None => test,
-                Some(before) => or(before, test),
-            });
+            tests.push(if several { self.observed(test, &v.node) } else { test });
         }
-        out.map_or_else(|| unsupported(name), Ok)
+        // [MF] With the order of NATIVE"EBCDIC" the single values come before the ranges: they are asked for by equality, which never needs
+        // the place of a byte (UDI084). One with DBSPACE"MIXED" stays at its place, as it can stop too.
+        if tests.iter().any(has_range) {
+            tests.sort_by_key(|t| has_range(t) || has_mixed(t));
+        }
+        tests.into_iter().reduce(or).map_or_else(|| unsupported(name), Ok)
+    }
+
+    /// THRU in a level 88 and in EVALUATE: `first` is that the subject is not below the lower end, `second` that it is not above the higher
+    /// one. [MF] With the order of NATIVE"EBCDIC" it is one question, which stops only where one place of a byte puts the subject inside and
+    /// another one outside (design/mf-native-ebcdic.md, "A range").
+    fn range(&self, first: Condition, second: Condition) -> Condition {
+        match self.halves(&first, &second) {
+            Some((mut low, mut high)) => {
+                low.checks.extend(low.has_length.take());
+                high.checks.extend(high.has_length.take());
+                within(&low, &high)
+            }
+            None => and(first, second),
+        }
+    }
+
+    /// NOT ... THRU of EVALUATE: `first` is that the subject is below the lower end, `second` that it is above the higher one.
+    fn outside_range(&self, first: Condition, second: Condition) -> Condition {
+        let Some((low, high)) = self.halves(&first, &second) else { return or(first, second) };
+        let inside = within(&low, &high);
+        let lengths = match (&low.has_length, &high.has_length) {
+            (None, None) => return not(inside),
+            (Some(a), Some(b)) => and(a.clone(), b.clone()),
+            (Some(n), None) | (None, Some(n)) => n.clone(),
+        };
+        // [MF] A comparison with a length of 0 is false, whatever its relation is (ZEROLENGTHFALSE, HRCDRHCDIR7G): these tests stay outside
+        // the NOT. In the last part one of the two is false by its length, so that one relation is left.
+        let below = not(Condition::MayBeBetween { low: low.half.clone(), high: None });
+        let below = match low.has_length {
+            Some(n) => and(n, below),
+            None => below,
+        };
+        or(or(below, and(lengths.clone(), not(inside))), and(not(lengths), or(first, second)))
+    }
+
+    /// The two comparisons of a THRU taken apart, if they are of characters and in the order of NATIVE"EBCDIC".
+    fn halves(&self, first: &Condition, second: &Condition) -> Option<(Compared, Compared)> {
+        self.order.as_ref().filter(|o| o.is_native())?;
+        Some((Compared::of(first)?, Compared::of(second)?))
     }
 
     pub fn condition_values(&self, (program, condition): (ProgramId, usize)) -> Result<Vec<ConditionValue>> {
@@ -978,10 +1018,10 @@ impl Lowerer<'_> {
                 },
                 "rangeExpression" => match parts(n).as_slice() {
                     [Part::Node(a), Part::Word(_), Part::Node(b)] => {
-                        Ok(and(relation(Relation::GreaterOrEqual, a)?, relation(Relation::LessOrEqual, b)?))
+                        Ok(self.range(relation(Relation::GreaterOrEqual, a)?, relation(Relation::LessOrEqual, b)?))
                     }
                     [Part::Word(_), Part::Node(a), Part::Word(_), Part::Node(b)] => {
-                        Ok(or(relation(Relation::Less, a)?, relation(Relation::Greater, b)?))
+                        Ok(self.outside_range(relation(Relation::Less, a)?, relation(Relation::Greater, b)?))
                     }
                     // [NOT] operand THROUGH operand is all the grammar gives.
                     _ => internal(n, "a range of an EVALUATE other than [NOT] operand THROUGH operand"),
@@ -1147,6 +1187,72 @@ fn parenthesized_identifier(node: &Rc<Tree>) -> Option<Rc<Tree>> {
 /// Whether there is a node of this name below, not in the programs which are in this one.
 fn has_below(node: &Rc<Tree>, name: &str) -> bool {
     node.children().iter().any(|c| c.is_node_named(name) || (!c.is_node_named("sourceUnit") && has_below(c, name)))
+}
+
+/// A comparison of characters with what `compared_with_literals` and `zero_length_false` put in front of it.
+struct Compared {
+    /// Those of HOST-NUMCOMPARE, each of which stops the program where it does not hold.
+    checks: Vec<Condition>,
+    /// ZEROLENGTHFALSE: that the length is not 0.
+    has_length: Option<Condition>,
+    half: Half,
+    /// The comparison itself, with the relation of a THRU: not below the lower end, not above the higher one.
+    within: Condition,
+}
+
+impl Compared {
+    fn of(condition: &Condition) -> Option<Compared> {
+        let (mut checks, mut has_length, mut rest) = (Vec::new(), None, condition);
+        while let Condition::And(a, b) = rest {
+            match &**a {
+                Condition::Or(_, stops) if matches!(**stops, Condition::Fail(_)) => checks.push((**a).clone()),
+                Condition::Not(_) if has_length.is_none() => has_length = Some((**a).clone()),
+                _ => return None,
+            }
+            rest = b;
+        }
+        let inside = |r: Relation| match r {
+            Relation::Less => Relation::GreaterOrEqual,
+            Relation::Greater => Relation::LessOrEqual,
+            r => r,
+        };
+        let (half, within) = match rest {
+            // By their bytes, whatever the order of characters is.
+            Condition::Texts(a, _, b) if a.is_national() || b.is_national() => return None,
+            Condition::Texts(a, r, b) => ((a.clone(), b.clone(), None), Condition::Texts(a.clone(), inside(*r), b.clone())),
+            Condition::MixedTexts(a, r, b, mixed) => ((a.clone(), b.clone(), Some(*mixed)), Condition::MixedTexts(a.clone(), inside(*r), b.clone(), *mixed)),
+            _ => return None,
+        };
+        Some(Compared { checks, has_length, half, within })
+    }
+}
+
+/// Whether the subject is in a THRU, with the checks of the two halves but not their tests of the length.
+fn within(low: &Compared, high: &Compared) -> Condition {
+    let mut all = low.checks.clone();
+    all.push(Condition::MayBeBetween { low: low.half.clone(), high: None });
+    all.extend(high.checks.iter().cloned());
+    all.push(Condition::MayBeBetween { low: low.half.clone(), high: Some(high.half.clone()) });
+    all.extend([low.within.clone(), high.within.clone()]);
+    all.into_iter().reduce(and).expect("has the comparisons")
+}
+
+/// Whether a leaf of a condition is one of these.
+fn has_leaf(c: &Condition, is_it: fn(&Condition) -> bool) -> bool {
+    match c {
+        Condition::Not(c) => has_leaf(c, is_it),
+        Condition::And(a, b) | Condition::Or(a, b) => has_leaf(a, is_it) || has_leaf(b, is_it),
+        Condition::Observed { inner, .. } => has_leaf(inner, is_it),
+        c => is_it(c),
+    }
+}
+
+fn has_range(c: &Condition) -> bool {
+    has_leaf(c, |c| matches!(c, Condition::MayBeBetween { .. }))
+}
+
+fn has_mixed(c: &Condition) -> bool {
+    has_leaf(c, |c| matches!(c, Condition::MixedTexts(..)))
 }
 
 pub(crate) fn not(c: Condition) -> Condition {

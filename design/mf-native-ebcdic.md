@@ -10,7 +10,7 @@
 
 | Slice | What it does | Rows |
 | --- | --- | --- |
-| 1 | The order, its point, relations, level 88, `EVALUATE`, `SEARCH ALL`, `SORT`, `MERGE`, `MAX`, `MIN`, `ORD-MAX`, `ORD-MIN`, `ORD`, `CHAR`, `HIGH-VALUE`, `LOW-VALUE` | MDV-025 to 028, 030 to 033, 115, 118 to 132, 168 to 173, 201, 203, 204, 206 to 243, 245 to 258; MDR-028 |
+| 1 | The order, its point, relations, level 88, `EVALUATE`, `SEARCH ALL`, `SORT`, `MERGE`, `MAX`, `MIN`, `ORD-MAX`, `ORD-MIN`, `ORD`, `CHAR`, `HIGH-VALUE`, `LOW-VALUE` | MDV-025 to 028, 030 to 033, 115, 118 to 132, 168 to 173, 201, 203, 204, 206 to 243, 245 to 259; MDR-028 |
 | 2 | `ALPHABET` with literals or `NATIVE`, `CLASS` with `THROUGH` or a number, `SYMBOLIC CHARACTERS`, `CODE-SET` with `NATIVE` | MDV-029, 117, 164 to 167, 202, 205, 244 |
 | 3 | `ALPHABET ... IS EBCDIC` everywhere; `COLLATING SEQUENCE` of `SORT` and `MERGE` moves from code page 37 to this table | MDV-116, 200 |
 
@@ -67,7 +67,7 @@ The 124 characters with a place in the table, in its order; X"FF" comes after th
 | `crates/cobaltite-ir/src/environment.rs` | `program_order`, `alphabet`, `ebcdic_order`, `class_of_program`, `character_of_symbol` |
 | `crates/cobaltite-ir/src/lib.rs` | a leaf `Condition::MayBeBetween { low: Half, high: Option<Half> }`, `Half` being `(Operand, Operand, Option<Mixed>)`: the subject, the bound, and what `MixedTexts` has. Only lowering for the native order makes it |
 | `crates/cobaltite-ir/src/conditions.rs` | a function `range(first, second)` which `named_condition` (level 88 with `THRU`) and `rangeExpression` of `selection_in` (`EVALUATE`) call instead of `and`, and the order of the values of a level 88, see "A range" |
-| `checks.rs` (`of_condition`: the operands of the halves there), `hostfd.rs` (as `Texts`) and `show.rs` of `cobaltite-ir`; `statements.rs`, `nest.rs` and `data.rs` of `cobaltite-java` | the new leaf beside `Texts` in each list of conditions. The compiler asks for it in all but one: `condition` of `data.rs` ends in `_ => {}`. There the operands of both halves go to `operand`, or Java loses the check for a parameter which was not passed and for a table without a limit (MDV-256); its `_` is replaced by the conditions it stands for |
+| `checks.rs` (`of_condition`: the operands of the halves there), `hostfd.rs` (as `Texts`) and `show.rs` of `cobaltite-ir`; `statements.rs`, `nest.rs` and `data.rs` of `cobaltite-java` | the new leaf beside `Texts` in each list of conditions. The compiler asks for it in every one, as none ends in `_`: without the leaf in `condition` of `data.rs` Java loses the check for a parameter which was not passed and for a table without a limit (MDV-256), and without it in `condition_files` of `hostfd.rs` all three lose the check for the record of a file which is not open (MDV-259) |
 | `crates/cobaltite-ir/src/operands.rs` | `literal_text`: with the native order `HIGH-VALUE` and `LOW-VALUE` stay `Figurative::HighValue` and `LowValue`, X"FF" and X"00" |
 | `crates/cobaltite-ir/src/lower.rs` | the arm which refuses `NATIVE"EBCDIC"` goes |
 | `crates/cobaltite-interp/src/lib.rs` | `Condition::Texts` calls `compare_for` with its relation, `MayBeBetween` prepares both halves as `Texts` does (`settled`, `source`) and calls `may_be_between` |
@@ -232,7 +232,7 @@ While the program runs, at the statement, by the point `UDI084`; the text of the
 
 - Rows of slice 1: a case each in `apps/cobaltite-cli/tests/directive_cases.txt`, run, compiled and in Java, named after the row (`mdv-025`), unless the row says otherwise. The rows of slices 2 and 3 get their case there too, with `no` for the three ways and the words of the refusal behind `--- not yet`: that is the test of the refusals before the run. `mdr-028` changes from `wrong` to `yes`, and the refusal in `crates/cobaltite-interp/tests/ebcdic.rs` goes.
 - `directive_cases.rs` gets a part `--- unspecified <code>=<level>`, given as `--unspecified` to the three commands, for MDV-120, 226 and 250.
-- MDV-227 is a test in `apps/cobaltite-cli/tests/policy_of_file.rs`, MDV-236 in `apps/cobaltite-cli/tests/check_for.rs`, MDV-237 in `crates/cobaltite-interp/tests/sql.rs`.
+- MDV-227 is a test in `apps/cobaltite-cli/tests/policy_of_file.rs`, MDV-236 in `apps/cobaltite-cli/tests/check_for.rs`, MDV-237 in `crates/cobaltite-interp/tests/sql/cases.rs`, which Java runs too.
 - Each refusal before the run has a case for each of its ways out, which compares the whole text (MDV-164, 205, 246 to 249, and 206 with `IN` an alphabet of literals), and the row of the way out runs in the three ways.
 - Unit tests in `moves.rs`: the table of "A range", and a half with `Mixed`. Characters above X"FF" in Java have no case, as the checks in front keep them from `Order`.
 - Unit tests in `collation.rs`: 256 different places; the list above; the ranges; `Saved` there and back. In `sorting.rs`: for sets of records from a fixed seed, with one and two keys, up and down, the sort asks exactly if some pair is undecided.
@@ -247,10 +247,10 @@ While the program runs, at the statement, by the point `UDI084`; the text of the
 
 ## Which programs change
 
-- None which runs today stops or gives another result: `NATIVE"EBCDIC"` alone is refused before the run now.
+- None which ran stops or gives another result: `NATIVE"EBCDIC"` alone was refused before the run.
 - `SORT` with `COLLATING SEQUENCE` of an alphabet which is `EBCDIC`, without `NATIVE"EBCDIC"`, keeps the order of code page 37 until slice 3.
 
 ## Known limits
 
-- All of this: not yet.
+- Slices 2 and 3 are not done yet: what they open is refused before the run ("Refusals").
 - Java does not sort tables, whatever the order.

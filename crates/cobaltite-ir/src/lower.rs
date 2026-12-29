@@ -377,12 +377,7 @@ fn lower_as(model: &sem::Model, options: Options, debugs: bool, has_suite: bool)
         // What the runtime makes of constants, as the values of items, is in the characters of the program.
         let charset = if model.programs[id].settings.rules.storage.ebcdic == Some(true) { Charset::Ebcdic } else { Charset::Ascii };
         let lowered = charset::within(charset, || program(model, id, options.utf8, options.coverage, debugs, has_suite && places.iter().flatten().count() == 1, (rules[id].0, &rules[id].1), outer, whenever.as_ref(), &mut lowerer));
-        let node = &model.programs[id].node;
         let lowered = match lowered {
-            // NATIVE"EBCDIC" alone would compare ASCII data in the order of EBCDIC (HRCDRHCDIR4I).
-            Ok(p) if model.programs[id].settings.native_ebcdic && !p.ebcdic => {
-                Err(vec![Error { position: position(node), text: "not supported: NATIVE\"EBCDIC\" without CHARSET\"EBCDIC\", which would compare ASCII characters in the order of EBCDIC".into() }])
-            }
             Ok(p) if p.ebcdic => match crate::ebcdic::refused(&p) {
                 refused if refused.is_empty() => Ok(p),
                 refused => Err(refused),
@@ -633,7 +628,7 @@ fn program<'a>(
     }
     l.order = l.program_order().unwrap_or_else(|e| {
         l.fail(e);
-        None
+        l.native_order()
     });
     l.areas = l.record_areas().unwrap_or_else(|e| {
         l.fail(e);

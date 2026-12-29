@@ -1166,6 +1166,100 @@ fn binary_literals_guid_9b910adc() {
     f.shows(&command, "101");
 }
 
+/// A sort in the order of NATIVE"EBCDIC" (HRCDRHCDIR4I, HRLHLHACHA01) with a name in kanji: it stops (UDI084), and each of the two
+/// ways out gives the order which the guide shows; and of two ranges the certain one comes first.
+#[test]
+fn order_of_native_ebcdic_udi084_hrcdrhcdir4i_hrlhlhacha01() {
+    let f = Folder::new("native-ebcdic");
+    let refusal = quoted().into_iter().find(|m| m.contains("UDI084")).unwrap();
+    let program = starting("      $SET NATIVE\"EBCDIC\"\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. NAMES.");
+    let command = starting("cobaltite run --dialect MF NAMES.cbl");
+    f.write("NAMES.cbl", &program);
+    f.tells(&command, &refusal);
+    let accepted = starting("cobaltite run --dialect MF --unspecified UDI084=unguaranteed NAMES.cbl");
+    f.shows(&accepted, starting("山田\n").trim());
+    assert!(f.command(&accepted).2.contains("warning: UDI084 "));
+    // The order of ASCII, for the SORT and for the program.
+    let ascii = starting("4711-A\n");
+    let phrase = quoted_in_text("COLLATING SEQUENCE IS ASCII-ORDER");
+    f.write("NAMES.cbl", &changed(&program, "KEY NAME\n", &format!("KEY NAME\n               {phrase}\n")));
+    f.shows(&command, ascii.trim());
+    let computer = quoted_in_text("OBJECT-COMPUTER. X PROGRAM COLLATING SEQUENCE IS ASCII-ORDER.");
+    f.write("NAMES.cbl", &changed(&program, "       SPECIAL-NAMES.\n", &format!("       {computer}\n       SPECIAL-NAMES.\n")));
+    f.shows(&command, ascii.trim());
+
+    let ranges = starting("      $SET NATIVE\"EBCDIC\"\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. RANGES.");
+    let command = starting("cobaltite run --dialect MF RANGES.cbl");
+    f.write("RANGES.cbl", &ranges);
+    f.tells(&command, &refusal);
+    f.write("RANGES.cbl", &changed(&ranges, "VALUE \"[\" THRU \"5\" \"1\" THRU \"3\"", quoted_in_text("VALUE \"1\" THRU \"3\" \"[\" THRU \"5\"")));
+    f.shows(&command, "WANTED");
+}
+
+/// What is not done yet with NATIVE"EBCDIC" (HRLHLHPDF205, HRLHLHPDFC04, HRLHLHPDF406): each row of the table of the guide is
+/// refused before the run, and what it says to write instead runs.
+#[test]
+fn alphabets_and_classes_with_native_ebcdic_hrlhlhpdf205_hrlhlhpdfc04_hrlhlhpdf406() {
+    let f = Folder::new("native-ebcdic-not-yet");
+    let rows = quoted();
+    let message = |piece: &str| rows.iter().find(|m| m.contains(piece)).unwrap();
+    let (alphabet, native) = (message("only STANDARD-1, STANDARD-2 and ASCII"), message("goes by the native order"));
+    let command = |name: &str| format!("cobaltite run --dialect MF {name}.cbl");
+    // A program of these special names, with a file F of this FD.
+    let program = |computer: &str, names: &str, fd: &str, procedure: &str| {
+        format!(
+            "      $SET NATIVE\"EBCDIC\"\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       ENVIRONMENT DIVISION.\n       CONFIGURATION SECTION.\n{computer}       SPECIAL-NAMES.\n           {names}.\n       \
+             INPUT-OUTPUT SECTION.\n       FILE-CONTROL.\n           SELECT F ASSIGN TO \"f\".\n       DATA DIVISION.\n       FILE SECTION.\n       FD F{fd}.\n       01 R PIC X(2).\n       WORKING-STORAGE SECTION.\n       \
+             01 X PIC X VALUE \"5\".\n       PROCEDURE DIVISION.\n{procedure}           STOP RUN.\n"
+        )
+    };
+    let refused_and_runs = |refused: &str, message: &str, instead: &str, expected: &str| {
+        f.write("P.cbl", refused);
+        f.tells(&command("P"), message);
+        assert_eq!(f.command(&command("P")).1, "", "{refused}");
+        f.write("P.cbl", instead);
+        f.shows(&command("P"), expected);
+    };
+    // The class.
+    let test = "           DISPLAY \"START\"\n           IF X IS DIGITS DISPLAY \"DIGIT\" END-IF\n";
+    let class = |text: &str| program("", quoted_in_text(text), "", test);
+    refused_and_runs(&class("CLASS DIGITS IS \"0\" THRU \"9\""), native, &class("CLASS DIGITS IS \"0123456789\""), "START\nDIGIT");
+    // The symbolic character.
+    let symbol = |text: &str| program("", &format!("ALPHABET ASCII-ORDER IS STANDARD-1\n           {}", quoted_in_text(text)), "", "           MOVE BIG-A TO X\n           DISPLAY X\n");
+    refused_and_runs(&symbol("SYMBOLIC CHARACTERS BIG-A IS 194"), native, &symbol("SYMBOLIC CHARACTERS BIG-A IS 66 IN ASCII-ORDER"), "A");
+    // CODE-SET.
+    let host = quoted_in_text("ALPHABET HOST IS NATIVE");
+    let write = "           OPEN OUTPUT F\n           MOVE \"a1\" TO R\n           WRITE R\n           CLOSE F\n           DISPLAY \"WRITTEN\"\n";
+    let coded = program("", host, &format!(" {}", quoted_in_text("CODE-SET IS HOST")), write);
+    refused_and_runs(&coded, alphabet, &program("", host, "", write), "WRITTEN");
+    assert_eq!(std::fs::read(f.0.join("f")).unwrap(), b"a1");
+
+    // The order of a SORT, and of a program.
+    let names = starting("      $SET NATIVE\"EBCDIC\"\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. NAMES.").replace("山田", "ACME-1");
+    let (standard, key) = ("ALPHABET ASCII-ORDER IS STANDARD-1", "KEY NAME\n");
+    let sorts = |alphabet: &str, name: &str| changed(&changed(&names, standard, quoted_in_text(alphabet)), key, &format!("KEY NAME\n               COLLATING SEQUENCE IS {name}\n"));
+    let whole = |alphabet: &str, name: &str| {
+        let computer = format!("       OBJECT-COMPUTER. X PROGRAM COLLATING SEQUENCE IS {name}.\n       SPECIAL-NAMES.\n");
+        changed(&changed(&names, standard, quoted_in_text(alphabet)), "       SPECIAL-NAMES.\n", &computer)
+    };
+    for text in ["ALPHABET HOST IS EBCDIC", "ALPHABET HOST IS NATIVE"] {
+        for refused in [sorts(text, "HOST"), whole(text, "HOST")] {
+            refused_and_runs(&refused, alphabet, &names, "suzuki\nACME-1\nSUZUKI\n4711-A");
+        }
+    }
+    let own = sorts("ALPHABET OWN IS \"Z\" \"A\"", "OWN");
+    refused_and_runs(&own, alphabet, &changed(&own, "      $SET NATIVE\"EBCDIC\"\n", ""), "ACME-1\n4711-A\nSUZUKI\nsuzuki");
+    // A program with another order: the SORT is in a program of its own, which it calls.
+    let computer = "       OBJECT-COMPUTER. X PROGRAM COLLATING SEQUENCE IS ASCII-ORDER.\n       SPECIAL-NAMES.\n           ALPHABET HOST IS EBCDIC\n";
+    let both = changed(&changed(&names, "       SPECIAL-NAMES.\n", computer), key, "KEY NAME\n               COLLATING SEQUENCE IS HOST\n");
+    f.write("P.cbl", &both);
+    f.tells(&command("P"), alphabet);
+    let caller = program("       OBJECT-COMPUTER. X PROGRAM COLLATING SEQUENCE IS ASCII-ORDER.\n", standard, "", "           IF X < \"A\" DISPLAY \"ASCII\" END-IF\n           CALL \"NAMES\"\n");
+    f.write("P.cbl", &caller);
+    f.write("NAMES.cbl", &changed(&names, "STOP RUN", "GOBACK"));
+    f.shows("cobaltite run --dialect MF P.cbl NAMES.cbl", "ASCII\nsuzuki\nACME-1\nSUZUKI\n4711-A");
+}
+
 /// The special register CURRENT-DATE (HRLHLHCLANU020) by its directive (HRCDRHCDIR2C), and where it is refused.
 #[test]
 fn current_date_hrcdrhcdir2c_hrlhlhclanu020() {

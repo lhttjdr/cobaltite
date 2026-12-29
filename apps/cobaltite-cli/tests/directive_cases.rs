@@ -12,6 +12,7 @@
 //! Then the source, and lines which start with `--- `:
 //! - `directives`, `arguments`: options of the command, and arguments of the program;
 //! - `release`: the release of Micro Focus, as `VC-3.0`, where it is another than the latest;
+//! - `unspecified <code>=<level>`: given to the three commands as `--unspecified`;
 //! - `preprocess`: COPY and REPLACE are done (`--preprocess`), with the folder of the program for copybooks;
 //! - `encoding`: that of the source and the data (`--encoding`);
 //! - `environment <name>=<value>`: a variable of the environment of the command;
@@ -43,6 +44,7 @@ struct Case {
     source: String,
     release: Option<String>,
     directives: Option<String>,
+    unspecified: Option<String>,
     encoding: Option<String>,
     preprocesses: bool,
     arguments: Vec<String>,
@@ -70,6 +72,7 @@ fn cases() -> Vec<Case> {
             match what {
                 "release" => c.release = Some(rest.to_string()),
                 "directives" => c.directives = Some(rest.to_string()),
+                "unspecified" => c.unspecified = Some(rest.to_string()),
                 "arguments" => c.arguments = rest.split(' ').map(str::to_string).collect(),
                 "preprocess" => c.preprocesses = true,
                 "encoding" => c.encoding = Some(rest.to_string()),
@@ -160,6 +163,9 @@ fn directive_cases() {
         c.arg("--dialect").arg(case.release.as_ref().map_or("MF".to_string(), |r| format!("MF:{r}")));
         if let Some(directives) = &case.directives {
             c.arg("--directives").arg(directives);
+        }
+        if let Some(level) = &case.unspecified {
+            c.arg("--unspecified").arg(level);
         }
         if case.preprocesses {
             c.args(["--preprocess", "-I", "."]);
