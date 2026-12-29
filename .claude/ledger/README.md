@@ -136,6 +136,7 @@ Four loops for each task, in this order, and then two for its batch. The PM owns
 - The PM passes none of them.
 - A red test is not simply corrected. Page, design and code are compared first, and the fault is named: the design is wrong or silent → back to loop 1; the code or the test does not follow the design → back to loop 2. Then forward again through each review. A slip which only the compiler finds (type, import, name) is corrected in loop 3 and told in the result.
 - A change of the design after its pass reopens loops 2 and 3; a change of the code reopens loop 3.
+- Passed at the first review is the aim, and by better work, not by a lower bar (user, 2026-12-30): `gate.py submit` takes no design and no code without its self-check with proof (`selfcheck/`, skill `task-work`). Measure: share of first reviews passed, by loop, in each retrospective; no reason for a return is taken off the list to better the figure.
 - The second return of one loop: before the next round the PM finds the cause (brief, missing page, task too large, author) and changes that.
 - `python3 -I gate.py list <batch>` after each report: what it names as "PM" is done in the same turn. `gate.py check <batch>` is green before the integration test, `gate.py push <batch>` before the push. Joined trees may be compiled earlier only from tasks which passed loop 2.
 - Research, docs or tools without product behaviour: loop 1 is the brief, passed by a reviewer together with the work.

@@ -32,6 +32,7 @@ HRCDRHCDIR1R says that CASE is the default on UNIX; Server Express 4.0 SP2 has N
 - 2026-12-29 23:44 task-investigator: study written, studies/T0997.md. Three slices, about 9 h instead of 3. calls-128 does not change; calls-251 and MDR-095 do. State set back to planned: the feasibility check is next.
 
 ## Time
+- 2026-12-30 04:15 → (open) runtime-engineer (code)
 - 2026-12-30 00:32 → 2026-12-30 00:33 internal-designer (design, third round, 1 min)
 - 2026-12-30 00:24 → 2026-12-30 00:30 internal-designer (design, second round, 6 min)
 - 2026-12-29 06:56 → 07:04 manual-researcher (research, worktree koopa-rs-t0997-mf-research)

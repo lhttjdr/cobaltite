@@ -408,5 +408,7 @@ Every line comes from a review return. Go through the common part and the part o
 - A size check relaxed for CALL: also the CALL by a name in an item, and items with OCCURS DEPENDING ON, which have a path of their own in Java.
 - A value which is held for later: its bytes with kind and length, not a number; and do the checks on the original item (shared storage) still see it?
 - A rule by the section of an item (LINKAGE): what do parameters of sections and DECLARE items have? They are `Section::Block`.
-- A rule by place or extent in the source: text from a copybook inside the statement, and one copybook copied twice.
+- A rule by place or extent in the source: text from a copybook inside the statement, and one copybook copied twice where the first copy does not run and the second does.
 - A flag set from "a copy was made": is a copy also made where storage only might be shared, and does the flag then hide a stop?
+- A table of routines or functions asked by an analysis: under which condition does the run have each (Pro*COBOL, a directive, a dialect)? And the name in an item instead of a literal?
+- A copy is sent instead of the original: which rules write to the original (sign correction of GnuCOBOL) or look at its place (overlap)? They must still see it.

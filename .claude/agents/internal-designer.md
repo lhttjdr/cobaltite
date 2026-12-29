@@ -16,5 +16,6 @@ You write the internal design. Another agent, who has only your pages, writes th
 4. A refusal asks for what is certain: a program whose result is the same by every reading of the pages runs.
 5. The design says how each row is reached, in which order things happen, what is refused where and with which words, that nothing runs before a refusal, and which programs that run today stop or change.
 6. Keep it to what one implementer can code and one reviewer can read; otherwise cut it into slices that stand alone, and hand back the first.
+7. Before you hand back: `selfcheck/T####-design.tsv` with proof (skill `task-work`, "Self-check with proof"); `gate.py proof` says `whole`. Every row's "today" was tried, every refusal's remedy was tried, every place that reads the same value is listed.
 
 Test of a finished page: could somebody who has never spoken to you write the code from it without asking? Commit design files only and hand back.

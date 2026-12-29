@@ -35,12 +35,15 @@ apps/cobaltite-cli/tests/flow/known.tsv lists defects of the graph as known: sql
 
 - 2026-12-30 01:10 internal-designer: review 2 corrected, f80191b6a: only the excused side of a pair is replaced, `path` and `named_by` in place of `own` (FLT-037, 040 to 043). Prototype again over all programs: no new finding.
 
+- 2026-12-30 04:15 runtime-engineer: started the code; merging t1132-uses into t1132-uses-code first.
+
 ## Time
 
 - 2026-12-29 23:43 → 2026-12-29 23:59 task-investigator (study)
 - 2026-12-30 00:00 → 2026-12-30 00:09 feasibility-checker
 - 2026-12-30 00:09 → 2026-12-30 00:49 internal-designer (design; with a pause by the usage limit)
 - 2026-12-30 00:54 → 2026-12-30 01:05 internal-designer (design, round 2)
+- 2026-12-30 04:15 → (open) runtime-engineer (code)
 
 ## Design
 
