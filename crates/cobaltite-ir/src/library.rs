@@ -6,6 +6,8 @@ use cobaltite_rules::libraries::{all_executed, below_level_01, executed, is_leng
 use cobaltite_rules::unspecified::{registry, Decision};
 use cobaltite_runtime::Kind;
 
+use cobaltite_runtime::programs::By;
+
 use crate::programs::{find_entry, find_program};
 use crate::{is_little, Argument, End, Operand, Operation, Passing, Position, Program, Returning};
 
@@ -125,7 +127,7 @@ pub fn follow_statuses(programs: &mut [Program]) {
                 End::Call { program: Operand::Text(bytes), .. } => {
                     let Some(name) = p.called_name(bytes).ok().filter(|n| is_file(p, n)) else { continue };
                     let is_dynamic = !p.calls_statically;
-                    if matches!(find_program(programs, i, &name, is_dynamic), Ok(None)) && matches!(find_entry(programs, &name, is_dynamic), Ok(None)) {
+                    if matches!(find_program(programs, i, By::Call, &name, is_dynamic), Ok(None)) && matches!(find_entry(programs, i, By::Call, &name, is_dynamic), Ok(None)) {
                         of_program.push(b);
                     }
                 }
@@ -198,7 +200,7 @@ pub fn refused_routines(programs: &[Program]) -> Vec<RefusedRoutine> {
             let Ok(name) = p.called_name(bytes) else { continue };
             let Some(e) = executed(p.library, &name) else { continue };
             let is_dynamic = !p.calls_statically;
-            if !matches!(find_program(programs, i, &name, is_dynamic), Ok(None)) || !matches!(find_entry(programs, &name, is_dynamic), Ok(None)) {
+            if !matches!(find_program(programs, i, By::Call, &name, is_dynamic), Ok(None)) || !matches!(find_entry(programs, i, By::Call, &name, is_dynamic), Ok(None)) {
                 continue;
             }
             if let Some(text) = refused_call(p, e, arguments, returning.as_ref()) {

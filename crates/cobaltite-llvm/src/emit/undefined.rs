@@ -5,6 +5,7 @@
 use std::collections::HashSet;
 
 use cobaltite_ir::programs::{find_entry, find_program};
+use cobaltite_runtime::programs::By;
 use cobaltite_ir::undefined::{self, At};
 use cobaltite_ir::unknown;
 use cobaltite_ir::{Condition, End, File, FileId, Operand, Operation, Place, Position, Program, Reading};
@@ -206,7 +207,7 @@ impl Gen<'_> {
         match name {
             Operand::Text(bytes) => {
                 let (name, source) = self.literal_name(bytes).ok()?;
-                let is_none = matches!(find_program(programs, self.program, &name, is_dynamic), Ok(None)) && matches!(find_entry(programs, &name, is_dynamic), Ok(None));
+                let is_none = matches!(find_program(programs, self.program, By::Call, &name, is_dynamic), Ok(None)) && matches!(find_entry(programs, self.program, By::Call, &name, is_dynamic), Ok(None));
                 if !is_none || !self.can_call_routine(Some(&name)) {
                     return None;
                 }

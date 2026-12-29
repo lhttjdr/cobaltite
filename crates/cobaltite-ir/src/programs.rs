@@ -1,7 +1,7 @@
 //! Which program a CALL or CANCEL with a name finds. The interpreter finds it when the
 //! statement is executed, and compiled programs when they are compiled, if the name is a literal.
 
-use cobaltite_runtime::programs::Named;
+use cobaltite_runtime::programs::{names_for_entries, By, Named};
 
 use crate::{Address, Area, End, Operand, Operation, Position, Program, Unit};
 
@@ -40,19 +40,19 @@ impl Named for Program {
 }
 
 /// [MF] The program and the entry point which a CALL of this name finds, if no program has it.
-pub fn find_entry(programs: &[Program], name: &str, is_dynamic: bool) -> Result<Option<(usize, usize)>, String> {
-    cobaltite_runtime::programs::find_entry(programs, name, is_dynamic)
+pub fn find_entry(programs: &[Program], current: usize, by: By, name: &str, is_dynamic: bool) -> Result<Option<(usize, usize)>, String> {
+    cobaltite_runtime::programs::find_entry(programs, names_for_entries(&programs[current].rules), by, name, is_dynamic)
 }
 
 /// Which program a name stands for, in the program `current`: one in this program, a COMMON one
 /// in those around it, or one which is not in another. `is_dynamic`: for a CALL which loads the
 /// program, or a CANCEL.
-pub fn find_program(programs: &[Program], current: usize, name: &str, is_dynamic: bool) -> Result<Option<usize>, String> {
+pub fn find_program(programs: &[Program], current: usize, by: By, name: &str, is_dynamic: bool) -> Result<Option<usize>, String> {
     // [GC] Its own routine is before a program of the user.
     if cobaltite_rules::libraries::is_before_programs(programs[current].library, name) {
         return Ok(None);
     }
-    cobaltite_runtime::programs::find_program(programs, programs[current].rules.program_names, current, name, is_dynamic)
+    cobaltite_runtime::programs::find_program(programs, programs[current].rules.program_names, current, by, name, is_dynamic)
 }
 
 /// [MF] The function of the user which [`End::Activate`] in the program `current` names: one of the same source.
@@ -91,12 +91,12 @@ pub fn keep_links_to_copies(programs: &[&Program]) -> Vec<(usize, &'static str)>
         let (Operand::Text(name), is_dynamic) = (name, !programs[from].calls_statically) else { return Found::Any };
         let Ok(name) = programs[from].name_of_bytes(name) else { return Found::Any };
         let name = name.trim_matches([' ', '\0']);
-        match cobaltite_runtime::programs::find_program(programs, programs[from].rules.program_names, from, name, is_dynamic) {
+        match cobaltite_runtime::programs::find_program(programs, programs[from].rules.program_names, from, By::Call, name, is_dynamic) {
             Ok(Some(i)) => return Found::Program(i),
             Ok(None) => {}
             Err(_) => return Found::Any,
         }
-        match cobaltite_runtime::programs::find_entry(programs, name, is_dynamic) {
+        match cobaltite_runtime::programs::find_entry(programs, names_for_entries(&programs[from].rules), By::Call, name, is_dynamic) {
             Ok(found) => found.map_or(Found::Nothing, |(i, _)| Found::Entry(i)),
             Err(_) => Found::Any,
         }
@@ -143,11 +143,11 @@ pub fn is_given(programs: &[Program], name: &str) -> bool {
 pub fn missing_routines(programs: &[Program], is_answered: &dyn Fn(&Program, &str) -> bool) -> Vec<(usize, Position, String)> {
     let mut out = Vec::new();
     for (i, p) in programs.iter().enumerate() {
-        let mut look = |bytes: &[u8], statement: &str, position: &Position| {
+        let mut look = |bytes: &[u8], by: By, statement: &str, position: &Position| {
             // What else is wrong with the name is told when the statement is executed.
             let Ok(name) = p.called_name(bytes) else { return };
             let is_dynamic = !p.calls_statically;
-            let is_there = !matches!(find_program(programs, i, &name, is_dynamic), Ok(None)) || !matches!(find_entry(programs, &name, is_dynamic), Ok(None));
+            let is_there = !matches!(find_program(programs, i, by, &name, is_dynamic), Ok(None)) || !matches!(find_entry(programs, i, by, &name, is_dynamic), Ok(None));
             if is_there || is_answered(p, &name) {
                 return;
             }
@@ -158,11 +158,11 @@ pub fn missing_routines(programs: &[Program], is_answered: &dyn Fn(&Program, &st
         for b in &p.blocks {
             for (operation, position) in &b.operations {
                 if let Operation::Point { at: Address::Program(Operand::Text(bytes)), .. } = operation {
-                    look(bytes, "SET ... TO ENTRY", position);
+                    look(bytes, By::Entry, "SET ... TO ENTRY", position);
                 }
             }
             if let End::Call { program: Operand::Text(bytes), .. } = &b.end {
-                look(bytes, "CALL", &b.end_position);
+                look(bytes, By::Call, "CALL", &b.end_position);
             }
         }
     }
@@ -173,11 +173,11 @@ pub fn missing_routines(programs: &[Program], is_answered: &dyn Fn(&Program, &st
 }
 
 /// All programs which a name stands for there, see [`find_program`].
-pub fn programs_named(programs: &[Program], current: usize, name: &str, is_dynamic: bool) -> Vec<usize> {
+pub fn programs_named(programs: &[Program], current: usize, by: By, name: &str, is_dynamic: bool) -> Vec<usize> {
     if cobaltite_rules::libraries::is_before_programs(programs[current].library, name) {
         return Vec::new();
     }
-    cobaltite_runtime::programs::programs_named(programs, programs[current].rules.program_names, current, name, is_dynamic)
+    cobaltite_runtime::programs::programs_named(programs, programs[current].rules.program_names, current, by, name, is_dynamic)
 }
 
 /// A program with the names which it would have without AS in its PROGRAM-ID.
@@ -212,10 +212,10 @@ impl Named for WithoutAs<'_> {
 /// Whether a name stands for several programs in the program `current` only because AS gives one of them the name of another
 /// one: without AS, [`find_program`] would not find several. Copies of one program, which have the same name after AS and the
 /// same one without it, share both, and AS is not why.
-pub fn is_shared_by_as(programs: &[Program], current: usize, name: &str, is_dynamic: bool) -> bool {
+pub fn is_shared_by_as(programs: &[Program], current: usize, by: By, name: &str, is_dynamic: bool) -> bool {
     let without: Vec<WithoutAs> = programs.iter().map(WithoutAs).collect();
-    let sharing = programs_named(programs, current, name, is_dynamic);
+    let sharing = programs_named(programs, current, by, name, is_dynamic);
     let are_copies = sharing.iter().all(|&i| without[i].name() == without[sharing[0]].name());
     let names = programs[current].rules.program_names;
-    sharing.len() > 1 && !are_copies && cobaltite_runtime::programs::programs_named(&without, names, current, name, is_dynamic).len() < 2
+    sharing.len() > 1 && !are_copies && cobaltite_runtime::programs::programs_named(&without, names, current, by, name, is_dynamic).len() < 2
 }

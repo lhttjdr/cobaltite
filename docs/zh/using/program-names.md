@@ -4,7 +4,7 @@
 
 相关：[CALL 因原型被拒绝时](calls.md) · [自己的规则文件](rule-files.md) · [规则](../execution/semantic-rules.md) · [文档目录](../README.md#文档目录)
 
-**只有下列源程序受影响：`PROGRAM-ID` 中有 `AS`；嵌套程序调用自己的名字；对不存在的程序执行 `SET … TO ENTRY`；在 Java 中，对尚未返回的程序执行 `CANCEL`，由 `entryCallback` 调用 `INITIAL` 程序，或有两个同名的程序。** 较早的 Cobaltite 忽略 `AS`。`AS` 的其他影响，例如指令 `MAPNAME` 会改变的名字，见 [AS 后带有名称的程序](calls.md#a-program-with-a-name-after-as)。
+**只有下列源程序受影响：`PROGRAM-ID` 中有 `AS`；嵌套程序调用自己的名字；对不存在的程序执行 `SET … TO ENTRY`；在 Java 中，对尚未返回的程序执行 `CANCEL`，由 `entryCallback` 调用 `INITIAL` 程序，或有两个同名的程序；对 Micro Focus，使用指令 `CASE`。** 较早的 Cobaltite 忽略 `AS`。`AS` 的其他影响，例如指令 `MAPNAME` 会改变的名字，见 [AS 后带有名称的程序](calls.md#a-program-with-a-name-after-as)。
 
 | 源程序中有 | 方言 | 原来的结果 | 现在的结果 | 办法 |
 | --- | --- | --- | --- | --- |
@@ -18,6 +18,10 @@
 | 对不存在的程序执行 `SET … TO ENTRY` | Micro Focus | 运行在 `SET` 处停止 | 继续运行，到 `CALL` 该地址时停止 | [补上该程序](#set-to-entry-of-a-missing-program) |
 | 对尚未返回的程序执行 `CANCEL` | 全部，在 Java 中 | `CANCEL` 不起作用 | 与 `cobaltite run` 一样，运行在该处停止：`MAIN is cancelled before it came back`。对 IBM 来说，没有被动态 `CALL` 过的程序（例如主程序）保持不变 | 去掉该 `CANCEL` |
 | `entryCallback` 调用的 `INITIAL` 程序 | Micro Focus，在 Java 中 | 每次调用都保留上一次调用的值 | 与 `cobaltite run` 一样，每次调用都从初始值开始（HRLHLHPDFX02） | 无需修改。要保留这些值，请去掉 `INITIAL` |
+| 有 `CASE`，用大小写不同的名字指内含程序 | Micro Focus | 找不到，或者调用了独立程序 | 调用内含程序（HRLHLHPDFX02） | 给独立程序换一个名字 |
+| 有 `CASE`，调用原型是 `"f"`，而语句是 `CALL "F"` | Micro Focus | 原型有效 | 原型无效 | 使用相同的大小写 |
+| 不同文件分别使用 `CASE` 和 `NOCASE`，并且 `CALL` 一个 `ENTRY` | Micro Focus | 按 `ENTRY` 所在文件的规则查找 | 按 `CALL` 所在文件的规则查找 | 两个文件使用相同的指令 |
+| `CASE` 与 `FOLD-CALL-NAME` 同时使用 | Micro Focus | 以 `UDI005` 拒绝 | 按指令转换名字的大小写（HRCDRHCDIR3F） | 无需修改 |
 | 规则文件既没有 `extends`，也没有 `finding-programs` | 全部 | 程序会执行 | 带有嵌套程序的源程序被拒绝 | [补上这条规则](#a-rule-file-without-the-rule) |
 
 <a id="as-in-a-contained-program"></a>

@@ -45,7 +45,7 @@ fn specifiers(model: &Model, id: ProgramId) -> Vec<(String, Option<String>)> {
     fn collect(p: &Program, node: &Rc<Tree>, out: &mut Vec<(String, Option<String>)>) {
         for c in node.children().iter().filter(|c| c.is_node() && !is_unit(c)) {
             match c.child_named("programName").filter(|_| c.is_node_named("programSpecifier")) {
-                Some(name) => out.push((name_of(&name), c.child_named("literal").and_then(|l| calls::name_in(p, &text_of(&l))))),
+                Some(name) => out.push((name_of(&name), c.child_named("literal").and_then(|l| calls::letters_in(p, &text_of(&l))).map(|name| by_rule(p, name)))),
                 None => collect(p, c, out),
             }
         }
@@ -154,7 +154,8 @@ impl Checker<'_> {
         let around: Vec<ProgramId> = std::iter::successors(Some(self.id), |&i| programs[i].parent).collect();
         // The specifier is ignored then.
         if let Some(&own) = around.iter().find(|&&i| called(&programs[i]) == name) {
-            return Ok((own, name));
+            let system = if programs[own].parent.is_none() { outside(&programs[own]) } else { name };
+            return Ok((own, system));
         }
         let first = around.last().copied().unwrap_or(self.id);
         let is_it = |&i: &ProgramId| {
@@ -171,7 +172,7 @@ impl Checker<'_> {
         if prototypes.iter().skip(1).any(|&i| !is_alike(self.model, &signature, &signature_of_header(self.model, i), true)) {
             return Err(format!("not supported: CALL of {name}, which more than one program prototype in this source describes, and not all of them in the same way (HRLHLHPDF206)"));
         }
-        let system = externalized(&programs[found]);
+        let system = outside(&programs[found]);
         match literal {
             Some(l) if l != system => Err(format!(
                 "not supported: CALL of {name}, whose program-specifier has AS {l}, while the {} in the source is {system} for the system (HRLHLHPDF206, HRLHLHPDFX02)",

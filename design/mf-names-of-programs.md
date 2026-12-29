@@ -1,6 +1,6 @@
 # Micro Focus: the letters of a program name
 
-Cases: [cases/calls.tsv](cases/calls.tsv), CALLS-1280 to CALLS-1354. Their programs are in `design/probes/names-of-programs`, each named in brackets in its row. How a CALL works otherwise: [calls.md](calls.md).
+Cases: [cases/calls.tsv](cases/calls.tsv), CALLS-1280 to CALLS-1355. Their programs are in `design/probes/names-of-programs`, each named in brackets in its row. How a CALL works otherwise: [calls.md](calls.md).
 
 ## Purpose and limits
 
@@ -98,7 +98,7 @@ struct Wanted<'a> { name: &'a str, in_capitals: Option<&'a str>, by: By, is_dyna
 ```
 
 - Each half is what the statement finds if every open program has its first or its second name: nothing, one program, several programs, one entry point or several. `in_capitals` is the name which the statement itself has by the second reading: only a `CALL` of an open program prototype has one (step 3).
-- `names` are the rules of the program with the statement, for entry points too.
+- `names` are the rules of the program with the statement, for entry points too if that program is one of Micro Focus.
 - The order inside a half for `Call` and `Entry` is that of today: contained programs and those around, separate programs, entry points. `Cancel` leaves out the last. `Address` asks only for the separate programs, by a search `outermost_programs` which knows no `current`.
 - Two halves agree if they are equal, or if both find several: then the run ends with the same words.
 - For `Entry` and `Address` with `lower-case`, `look` is made for each of the two entries of `pointed`. If the results differ in a half that still counts (both, or the settled one), the statement is the point, with `Doubt::NameOfSet`; the next step is not reached. Else either of them goes on to step 2. With a program `sub`, `"sub"` is found in both ways (CALLS-1336) and `"SUB"` in one (CALLS-1335, 1353). `ENTRY "Ent"` has the stored name `ent` and is compared in the same way (CALLS-1354).
@@ -247,7 +247,7 @@ If no program of the run is open, no `CALL` has a mark and no program has `lower
 | Name | `unspecified.calls.unquoted-program-id-with-case-mf`, in `unspecified/calls.toml` |
 | Class, scope | `unknown`, `MF` |
 | `what` | whether the name of a separate program or prototype whose PROGRAM-ID has no quotation marks is in capitals with CASE, and whether a name with a capital letter in SET ... TO ENTRY finds a program with NOCASE and FOLD-CALL-NAME"LOWER" |
-| `searched` | HRCDRHCDIR1R, HRLHLHCLANU005, HRCDRHCDIR3F, HRLHLHPDFX02; COBOL for UNIX on HP MPE/iX 5.0, `user-guide-24`; `docs/evidence/micro-focus.md#mf-case-default`, with the web |
+| `searched` | HRCDRHCDIR1R, HRLHLHCLANU005, HRCDRHCDIR3F, HRLHLHPDFX02; COBOL for UNIX on HP MPE/iX 5.0, `user-guide-24`; [the search record](../docs/evidence/micro-focus.md#mf-case-default), with the web |
 | `values` | `["as-written"]` |
 | `refuse`, the default | the statement ends the run, exit status 1 |
 | `measured` | refused with the usual words for a point without a source, as Micro Focus has none that may be measured |
@@ -284,7 +284,7 @@ In `NameOfSet` `sub` is the stored name of the first program or entry point whic
 - **A prototype and a program of the same word have the same reading**, so `CALL "f"` of both is no point (CALLS-1341).
 - **A `CALL` is made once, with the prototype.** Making it a second time without it, for the runs settled the other way, would serve only a source with a prototype `f`, a program `"f"` and a third open program which was called in capitals before.
 - **Contained programs have no point**: HRLHLHPDFX02 (ED 2.1 en) is about them alone.
-- **An entry point is looked for by the rules of the caller**, as a program is. Going by the rules of the program with the `ENTRY` made a `CALL "e"` with `CASE` find `ENTRY "E"` of a file with `NOCASE` (CALLS-1328, 1329). This holds for all dialects.
+- **An entry point is looked for by the rules of the caller**, as a program is, if the caller is a program of Micro Focus. Going by the rules of the program with the `ENTRY` made a `CALL "e"` with `CASE` find `ENTRY "E"` of a file with `NOCASE` (CALLS-1328, 1329). A caller of another dialect finds the `ENTRY` of a Micro Focus file by the rules of that file (`names_for_entries`). Only Micro Focus has `ENTRY` (`dialects/MF.toml`): two IBM files with different `PGMNAME` are refused for it (CALLS-1355).
 - **GnuCOBOL keeps `same-case`**, which counts the letters of contained programs too, as measured with cobc 3.2. So `CASE` needs a value of its own.
 
 ## Programs which change

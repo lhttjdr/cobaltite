@@ -18,6 +18,7 @@ use crate::lower::Lowerer;
 use crate::programs::{find_entry, find_program, is_shared_by_as, programs_named};
 use crate::syntax::{below, error, unsupported, upper, Result};
 use crate::*;
+use cobaltite_runtime::programs::By;
 
 /// [MF] The call convention of a CALL.
 #[derive(Clone, Copy, Debug, Default)]
@@ -137,17 +138,17 @@ pub struct SharedName {
 pub fn shared_names(programs: &[Program]) -> Vec<SharedName> {
     let mut out = Vec::new();
     for (i, p) in programs.iter().enumerate() {
-        // `finds_entries`: a name which no program has can be that of an entry point, but not for CANCEL.
-        let mut check = |bytes: &[u8], position: &Position, is_dynamic: bool, finds_entries: bool| {
+        // A name which no program has can be that of an entry point, but not for CANCEL.
+        let mut check = |bytes: &[u8], position: &Position, is_dynamic: bool, by: By| {
             // What else is wrong with the name is told when the statement is executed.
             let Ok(name) = p.called_name(bytes) else { return };
             let name = name.as_str();
-            let found = find_program(programs, i, name, is_dynamic);
-            let is_of_entries = finds_entries && matches!(found, Ok(None));
-            let text = if is_of_entries { find_entry(programs, name, is_dynamic).err() } else { found.err() };
+            let found = find_program(programs, i, by, name, is_dynamic);
+            let is_of_entries = by != By::Cancel && matches!(found, Ok(None));
+            let text = if is_of_entries { find_entry(programs, i, by, name, is_dynamic).err() } else { found.err() };
             if let Some(text) = text {
-                let is_by_as = is_shared_by_as(programs, i, name, is_dynamic);
-                let is_contained = programs_named(programs, i, name, is_dynamic).iter().any(|&j| programs[j].parent.is_some());
+                let is_by_as = is_shared_by_as(programs, i, by, name, is_dynamic);
+                let is_contained = programs_named(programs, i, by, name, is_dynamic).iter().any(|&j| programs[j].parent.is_some());
                 out.push(SharedName { program: i, position: position.clone(), text, is_by_as, is_of_entries, is_contained });
             }
         };
@@ -157,16 +158,16 @@ pub fn shared_names(programs: &[Program]) -> Vec<SharedName> {
                     Operation::Cancel { programs } => {
                         for name in programs {
                             if let Operand::Text(bytes) = name {
-                                check(bytes, position, true, false);
+                                check(bytes, position, true, By::Cancel);
                             }
                         }
                     }
-                    Operation::Point { at: Address::Program(Operand::Text(bytes)), .. } => check(bytes, position, !p.calls_statically, true),
+                    Operation::Point { at: Address::Program(Operand::Text(bytes)), .. } => check(bytes, position, !p.calls_statically, By::Entry),
                     _ => {}
                 }
             }
             if let End::Call { program: Operand::Text(bytes), .. } = &b.end {
-                check(bytes, &b.end_position, !p.calls_statically, true);
+                check(bytes, &b.end_position, !p.calls_statically, By::Call);
             }
         }
     }
@@ -188,9 +189,9 @@ pub fn refused_calls(programs: &[Program], routine: &dyn Fn(&str, &Policy) -> Op
             let Ok(name) = p.called_name(bytes) else { continue };
             let name = name.as_str();
             let is_dynamic = !p.calls_statically;
-            let found = match find_program(programs, i, name, is_dynamic) {
+            let found = match find_program(programs, i, By::Call, name, is_dynamic) {
                 Ok(Some(id)) => Some((id, None, programs[id].has_giving)),
-                Ok(None) => match find_entry(programs, name, is_dynamic) {
+                Ok(None) => match find_entry(programs, i, By::Call, name, is_dynamic) {
                     Ok(found) => found.map(|(id, k)| (id, Some(k), false)),
                     Err(_) => continue,
                 },
@@ -222,7 +223,7 @@ pub fn refused_calls(programs: &[Program], routine: &dyn Fn(&str, &Policy) -> Op
 pub fn untold_arguments(programs: &[Program]) -> Vec<(usize, Position, String)> {
     let is_given = |i: usize, name: &str| {
         let is_dynamic = !programs[i].calls_statically;
-        !matches!(find_program(programs, i, name, is_dynamic), Ok(None)) || !matches!(find_entry(programs, name, is_dynamic), Ok(None))
+        !matches!(find_program(programs, i, By::Call, name, is_dynamic), Ok(None)) || !matches!(find_entry(programs, i, By::Call, name, is_dynamic), Ok(None))
     };
     let of = |i: usize| programs[i].untold_arguments.iter().filter(move |(name, ..)| is_given(i, name)).map(move |(_, position, text)| (i, position.clone(), text.clone()));
     (0..programs.len()).flat_map(of).collect()

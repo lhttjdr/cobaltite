@@ -4,7 +4,7 @@
 
 関連：[プロトタイプのために CALL が拒否されるとき](calls.md) · [自分の規則ファイル](rule-files.md) · [規則](../execution/semantic-rules.md) · [文書の目次](../README.md#文書の目次)
 
-**影響があるのは、`PROGRAM-ID` に `AS` があるソース、内側のプログラムが自分の名前を呼び出すソース、存在しないプログラムの `SET … TO ENTRY` があるソース、そして Java では、まだ戻っていないプログラムの `CANCEL` があるソース、`entryCallback` が `INITIAL` のプログラムを呼び出すソース、同じ名前のプログラムが二つあるソースだけです。** 以前の Cobaltite は `AS` を無視していました。指令 `MAPNAME` が変える名前など、`AS` のそのほかの影響は [AS の後に名前があるプログラム](calls.md#a-program-with-a-name-after-as)にあります。
+**影響があるのは、`PROGRAM-ID` に `AS` があるソース、内側のプログラムが自分の名前を呼び出すソース、存在しないプログラムの `SET … TO ENTRY` があるソース、そして Java では、まだ戻っていないプログラムの `CANCEL` があるソース、`entryCallback` が `INITIAL` のプログラムを呼び出すソース、同じ名前のプログラムが二つあるソース、Micro Focus では指令 `CASE` を使うソースだけです。** 以前の Cobaltite は `AS` を無視していました。指令 `MAPNAME` が変える名前など、`AS` のそのほかの影響は [AS の後に名前があるプログラム](calls.md#a-program-with-a-name-after-as)にあります。
 
 | ソースにあるもの | 方言 | 以前の結果 | 今の結果 | すること |
 | --- | --- | --- | --- | --- |
@@ -18,6 +18,10 @@
 | 存在しないプログラムの `SET … TO ENTRY` | Micro Focus | `SET` で実行が止まった | 実行が続き、そのアドレスの `CALL` で止まる | [プログラムを加える](#set-to-entry-of-a-missing-program) |
 | まだ戻っていないプログラムの `CANCEL` | すべて、Java で | `CANCEL` は何もしなかった | `cobaltite run` と同じく、そこで実行が止まる：`MAIN is cancelled before it came back`。IBM では、主プログラムのように動的な `CALL` で呼び出されていないプログラムはそのまま | その `CANCEL` を取り除く |
 | `entryCallback` が呼び出す `INITIAL` のプログラム | Micro Focus、Java で | 呼び出しごとに前の呼び出しの値が残っていた | `cobaltite run` と同じく、呼び出しごとに初期値から始まる（HRLHLHPDFX02） | 直すものはない。値を残すには `INITIAL` を取り除く |
+| `CASE` があり、内部プログラムを大文字と小文字の違う名前で指す | Micro Focus | 見つからないか、独立したプログラムを呼んだ | 内部プログラムを呼ぶ（HRLHLHPDFX02） | 独立したプログラムの名前を変える |
+| `CASE` があり、呼び出しプロトタイプが `"f"` で、文が `CALL "F"` である | Micro Focus | プロトタイプが効いた | 効かない | 大文字と小文字をそろえる |
+| ファイルごとに `CASE` と `NOCASE` が違い、`ENTRY` を `CALL` する | Micro Focus | `ENTRY` のあるファイルの規則で探した | `CALL` のあるファイルの規則で探す | 両方のファイルに同じ指令を指定する |
+| `CASE` と `FOLD-CALL-NAME` を一緒に使う | Micro Focus | `UDI005` として拒否した | 指令のとおりに名前の大文字と小文字をそろえる（HRCDRHCDIR3F） | 変更は不要 |
 | `extends` も `finding-programs` もない規則ファイル | すべて | プログラムを実行した | 内側のプログラムがあるソースを拒否する | [規則を加える](#a-rule-file-without-the-rule) |
 
 <a id="as-in-a-contained-program"></a>

@@ -305,7 +305,6 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UDI001` | `unspecified.directives.command-line-ebcdic` | unknown | MF | refuse |
 | `UDI003` | `unspecified.directives.flag-lacks` | unknown | MF | refuse |
 | `UDI004` | `unspecified.directives.noacu-after-acu` | unknown | MF | refuse |
-| `UDI005` | `unspecified.directives.fold-call-name-with-case` | unknown | MF | refuse |
 | `UDI006` | `unspecified.directives.dbspace-mixed-ebcdic` | undefined | MF | refuse |
 | `UDI007` | `unspecified.directives.dbcs-default-2x` | unknown | MF | refuse, unguaranteed |
 | `UDI008` | `unspecified.directives.checkrefmod-failure-2x` | unknown | MF | refuse |

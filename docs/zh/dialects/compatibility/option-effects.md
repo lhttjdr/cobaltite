@@ -431,7 +431,10 @@
   - 列表中有 `MF` 或 `NOMF` 的 `DIALECT` 取代它之前的级别。
   - 拒绝：不是该版本级别的数；级别 10 和 11 时的 `"11"`，因为它需要 `EARLY-RELEASE`（Object COBOL 4.1 和 Server Express 1.0 至 2.2 SP1 的 cyadir），以及 Net Express 3.0 和 3.1 的 `"11"`，因为没有找到其指令手册；第一行代码之后的该指令。
   - 测试：`micro_focus_levels_hrcdrhcdir4e_hrcdrhcdir2j`、`micro_focus_without_a_level_cyadir_hrcdrhcdir4e` 和 `micro_focus_pointers_by_level_hrlhlhpdf90b_guid_71314ec2`（cobaltite-rules）、`levels_of_micro_focus_hrcdrhcdir4e`（cobaltite-interp、cobaltite-java）。如何设置：[input](../../using/input/README.md#级别langlevelmflevel-和-mf)。
-- Micro Focus 的 `FOLD-CALL-NAME"UPPER"`（HRCDRHCDIR3F）：`CALL` 和 `CANCEL` 使用的名字都是大写，反正没有 `CASE` 时就是这样。`FOLD-CALL-NAME"LOWER"` 把 `CALL`、`CANCEL`、`ENTRY` 和 `PROGRAM-ID` 的名字变为小写（规则 `run.program-names = "lower-case"`），因此带它的程序和不带它的程序按名字互相找不到，就像在文件名区分大小写的系统上一样。与 `CASE` 同时使用时两者都会被拒绝。
+- Micro Focus 的 `FOLD-CALL-NAME"UPPER"`（HRCDRHCDIR3F）：`CALL` 和 `CANCEL` 使用的名字都是大写，反正没有 `CASE` 时就是这样。`FOLD-CALL-NAME"LOWER"` 把 `CALL`、`CANCEL`、`ENTRY` 和 `PROGRAM-ID` 的名字变为小写（规则 `run.program-names = "lower-case"`），因此带它的程序和不带它的程序按名字互相找不到，就像在文件名区分大小写的系统上一样。
+- Micro Focus 的 `CASE`（HRCDRHCDIR1R）：不在其他程序中的程序的名字，以及 `ENTRY` 的名字，区分大小写（`run.program-names = "same-case-outside"`）。内含程序的名字从不区分大小写（Enterprise Developer 2.1 的 HRLHLHPDFX02）。
+  - 与 `FOLD-CALL-NAME` 同时使用时，`CALL`、`CANCEL`、`ENTRY` 和 `PROGRAM-ID` 的名字与没有 `CASE` 时一样转换大小写。`SET … TO ENTRY` 中的名字保持原样（HRCDRHCDIR3F），并与转换后的名字比较（`"upper-case-but-set"`、`"lower-case-but-set"`）。
+  - 名字按语句所在文件的指令处理，`ENTRY` 的名字也是如此。
 - Micro Focus 的 `MFCOMMENT` 和 `NOMFCOMMENT`（HRCDRHCDIR4F）可以出现在任何位置：从那里起，第一列是 `*` 的行是注释行，或者不是。`SOURCEFORMAT"FREE"` 会设定 `NOMFCOMMENT`。第一列是小于空格的控制字符的行也是注释行（Visual COBOL 8.0 的 HRLHLHINTR01U905 和 HRLHLHCPRO01U979 中的序号，以及 Net Express 3.0 至 4.0 和 Server Express 2.0 的 `lrintr` 和 `lrcpro`）。其他方言不受影响（测试 `control_characters_by_sequence_numbers`）。
   - 第一列的制表符先由默认的 `SOURCETABSTOP`（HRCDRHCDIRCE）展开到其制表位，所以该行是程序文本，从该制表位开始；使用 `NO-SOURCETABSTOP` 时，制表符仍是一个小于空格的字符，该行是注释行。
   - 没有哪一页直接说明这个顺序。证据是间接的：Upgrading to Visual COBOL for Visual Studio 10.0 的“Building the project”（Upgrading_to_VC_for_VS_100.pdf 第 15 页；Cumulative Changes from Net Express to Visual COBOL for Visual Studio 10.0 第 148–149 页是同样的文字；其 HTML 页是 GUID-66D06BD6）说，COBOL 的制表符宽 8 个字符而 IDE 的宽 4 个，所以代码行可能从序号区和指示区（第 1 到 7 列）开始，而不是从第 8 列开始；`SOURCETABSTOP(n)` 可以修正这一点，n 是编译时一个制表符展开成的空格数。可见各区是在制表符展开之后才区分的。

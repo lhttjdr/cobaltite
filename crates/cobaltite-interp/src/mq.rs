@@ -156,13 +156,14 @@ impl Arguments for Args<'_, '_, '_> {
 /// the run, is not one of the MQI, as at the CALL (`Machine::call`).
 pub(crate) fn refused_call(programs: &[cobaltite_ir::Program], described: &[&str]) -> Option<(usize, cobaltite_ir::Position, String)> {
     use cobaltite_ir::programs::{find_entry, find_program};
+    use cobaltite_runtime::programs::By;
     for (i, program) in programs.iter().enumerate() {
         for b in &program.blocks {
             let cobaltite_ir::End::Call { program: cobaltite_ir::Operand::Text(name), arguments, .. } = &b.end else { continue };
             let Ok(name) = std::str::from_utf8(name) else { continue };
             let Some(call) = mq::call(name) else { continue };
             let (name, dynamic) = (name.trim(), !program.calls_statically);
-            let is_program = !matches!(find_program(programs, i, name, dynamic), Ok(None)) || !matches!(find_entry(programs, name, dynamic), Ok(None));
+            let is_program = !matches!(find_program(programs, i, By::Call, name, dynamic), Ok(None)) || !matches!(find_entry(programs, i, By::Call, name, dynamic), Ok(None));
             if is_program || described.iter().any(|c| c.trim().eq_ignore_ascii_case(name)) {
                 continue;
             }

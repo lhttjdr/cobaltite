@@ -184,13 +184,26 @@ fn linkage_part_cases() {
 /// 264; HRLHLHPDF40K, HRLHLHPDFC03): groups, tables, the other dialect, one argument or two. Each belongs to a row which names this test.
 #[test]
 fn address_cases() {
+    each_has_its_row("address_cases.txt", "call_cases.rs::address_cases");
+    all_ways("address_cases.txt", 80);
+}
+
+/// The rows which name this test are those whose cases are in the file.
+fn each_has_its_row(file: &str, test: &str) {
     let table = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../design/cases/calls.tsv")).unwrap();
-    let named: Vec<&str> = table.lines().filter(|l| l.contains("call_cases.rs::address_cases")).map(|l| l.split('\t').next().unwrap()).collect();
+    let named: Vec<&str> = table.lines().filter(|l| l.contains(test)).map(|l| l.split('\t').next().unwrap()).collect();
     let row = |c: &Case| c.title.split(' ').next().unwrap().split('-').take(2).collect::<Vec<_>>().join("-").to_uppercase();
-    let rows: Vec<String> = cases("address_cases.txt").iter().map(row).collect();
+    let rows: Vec<String> = cases(file).iter().map(row).collect();
     let wrong: Vec<&str> = rows.iter().map(String::as_str).filter(|r| !named.contains(r)).chain(named.iter().copied().filter(|n| !rows.iter().any(|r| r == n))).collect();
     assert!(wrong.is_empty(), "only in the cases or only in the table: {wrong:?}");
-    all_ways("address_cases.txt", 80);
+}
+
+/// [MF] More programs on the letters of the names of programs with CASE and FOLD-CALL-NAME (HRCDRHCDIR1R, HRCDRHCDIR3F, HRLHLHPDFX02):
+/// `calls-1318-item` is one of CALLS-1318. Each belongs to a row which names this test.
+#[test]
+fn name_letters_cases() {
+    each_has_its_row("name_letters_cases.txt", "call_cases.rs::name_letters_cases");
+    all_ways("name_letters_cases.txt", 10);
 }
 
 /// Each case of a file, of which there are more than `least`, in each way.
@@ -201,6 +214,7 @@ fn all_ways(file: &str, least: usize) {
     fs::create_dir_all(&runtime).unwrap();
     let rules = work.join("unix-mf.toml");
     fs::write(&rules, RULES).unwrap();
+    let more = cases("call_cases.txt");
     let cases = cases(file);
     assert!(cases.len() > least, "{} cases", cases.len());
     if file == "call_cases.txt" {
@@ -234,7 +248,7 @@ fn all_ways(file: &str, least: usize) {
     // The runtime of Java is the same for all: it is compiled once, from the first case which writes files. A part which
     // that case has no use for, as CobolSort, is compiled with the case which has it.
     let is_runtime = |name: &str| ["Cobol", "Functions.java", "HexFloat.java", "Unspecified.java"].iter().any(|r| name.starts_with(r));
-    let with_files = cases.iter().find(|c| c.java == "yes" && c.told.is_none() && c.source.contains("file-control")).expect("a case with files");
+    let with_files = cases.iter().chain(&more).find(|c| c.java == "yes" && c.told.is_none() && c.source.contains("file-control")).expect("a case with files");
     let folder = runtime.join("j");
     fs::create_dir_all(&folder).unwrap();
     fs::write(runtime.join("m.cbl"), &with_files.source).unwrap();

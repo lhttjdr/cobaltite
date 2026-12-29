@@ -9,7 +9,7 @@ use cobaltite_runtime::{Decimal, Floating, Number, Repr};
 use cobaltite_semantics::{Definition, ItemId, Section, Target};
 
 use crate::length::Length;
-use crate::lower::Lowerer;
+use crate::lower::{Lowerer, NamedProgram};
 use crate::operands::{address_untold, Value};
 use crate::pointers::pointer_in;
 use crate::statements::{part, Context};
@@ -735,7 +735,7 @@ impl Lowerer<'_> {
     fn cut_name(&self, name: Operand, node: &Rc<Tree>) -> Result<Operand> {
         let Some(most) = self.program.settings.call_names_cut else { return Ok(name) };
         let names = self.rules.program_names;
-        let long = self.programs_named.iter().map(String::as_str).filter(|n| n.len() > most).collect::<Vec<_>>();
+        let long = self.programs_named.iter().filter(|p| p.name.len() > most).collect::<Vec<_>>();
         match name {
             Operand::Text(mut t) => {
                 // As the backends take it: without the spaces and NULs at its ends.
@@ -746,9 +746,10 @@ impl Lowerer<'_> {
                 // Each byte as a character, so that names which are cut in the middle of one are
                 // still compared by their bytes.
                 let as_text = |bytes: &[u8]| bytes.iter().map(|b| *b as char).collect::<String>();
-                let called = names.defined(&as_text(&t), true);
-                let is_cut = |program: &str| names.defined(&as_text(&program.as_bytes()[..most]), true) == called;
-                if let Some(program) = long.iter().find(|n| is_cut(n)) {
+                let called = |is_outer: bool| names.referenced(&as_text(&t), is_outer, true);
+                let is_cut = |p: &NamedProgram| names.referenced(&as_text(&p.name.as_bytes()[..most]), p.is_outer, true) == called(p.is_outer);
+                if let Some(program) = long.iter().find(|p| is_cut(p)) {
+                    let (called, program) = (called(program.is_outer), &program.name);
                     return error(node, format!("not supported: CALL of {called}, which is the name of {program} cut to {most} characters with TRUNCCALLNAME, as it is not known whether the names of programs in the same source are cut as well"));
                 }
                 Ok(Operand::Text(t))
@@ -763,7 +764,7 @@ impl Lowerer<'_> {
                     return Ok(Operand::Item(p));
                 }
                 // The item can have the name of a program which is longer.
-                if let Some(program) = long.first() {
+                if let Some(NamedProgram { name: program, .. }) = long.first() {
                     return error(node, format!("not supported: CALL of a name in {} with TRUNCCALLNAME\"{most}\", as it is not known whether the names of programs in the same source are cut as well, and {program} is in the same source", p.name));
                 }
                 if p.part.is_none() {

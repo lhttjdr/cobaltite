@@ -47,7 +47,7 @@ impl Machine<'_> {
         }
         let Ok(Callable::Described(called)) = self.callable(name) else { return false };
         let is_extension = || self.programs.iter().any(|p| matches!(&p.unit, cobaltite_ir::Unit::Class { name: n, extends: Some(_), .. } if *n == called.to_lowercase()));
-        matches!(self.entry_number(&called, self.is_dynamic(name)), Ok(None)) && !is_extension() && self.is_routine(&called)
+        matches!(self.entry_number(cobaltite_runtime::programs::By::Call, &called, self.is_dynamic(name)), Ok(None)) && !is_extension() && self.is_routine(&called)
     }
 
     /// The bytes of an argument which a routine reads, those at `range` of the item `name`: the only way in which one reads them. They

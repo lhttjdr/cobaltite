@@ -2078,6 +2078,20 @@ final class Cobol {
         return moduleName(name);
     }
 
+    /**
+     * [MF] The name `text`, or, with "/" before it, that of the contained program among `inner` which it is but for upper and lower case:
+     * the letters of these never count (HRLHLHPDFX02), and they are found first.
+     */
+    static String containedApart(String text, String... inner) {
+        String name = upperCase(text);
+        for (String i : inner) {
+            if (upperCase(i).equals(name)) {
+                return "/" + i;
+            }
+        }
+        return text;
+    }
+
     /** The same, with "/" before the name of a module, for when one of those in the program has it as well. */
     static String calledApart(String text, boolean folds, String... inner) {
         String name = text.trim();

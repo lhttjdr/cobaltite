@@ -10,6 +10,7 @@ use cobaltite_ir::{
 };
 use cobaltite_native::{CallMeta, CdMeta, Constant, DataArea, DataMeta, ExternalStart, FileMeta, ProgramMeta, UnitMeta, NONE, VERSION};
 use cobaltite_runtime::files::OpenMode;
+use cobaltite_runtime::programs::By;
 use cobaltite_runtime::text::Search;
 use cobaltite_rules::Objects;
 use cobaltite_runtime::{Class, Decimal, Kind};
@@ -138,7 +139,7 @@ declare void @cbl_count(ptr, i32, i32)
 declare void @cbl_observe(ptr, i32, i32, i32, i1)
 declare void @cbl_decide(ptr, i32, i32, i1)
 declare i32 @cbl_find_program(ptr, i32, ptr, i64, i1, i1, i32)
-declare i32 @cbl_find_entry(ptr, ptr, i64, i1, ptr)
+declare i32 @cbl_find_entry(ptr, i32, ptr, i64, i1, ptr)
 declare void @cbl_entered(ptr, i32, i32)
 declare void @cbl_with_1024(ptr, ptr, i64)
 declare void @cbl_number_for_letter(ptr, i32, ptr, i64, ptr, ptr)
@@ -780,7 +781,7 @@ impl<'a> Gen<'a> {
         for (i, p) in programs.iter().enumerate() {
             let calls_others = p.blocks.iter().any(|b| match &b.end {
                 End::Call { program: Operand::Text(bytes), .. } => match p.called_name(bytes) {
-                    Ok(name) => matches!(cobaltite_ir::programs::find_program(programs, i, &name, !p.calls_statically), Ok(None)),
+                    Ok(name) => matches!(cobaltite_ir::programs::find_program(programs, i, By::Call, &name, !p.calls_statically), Ok(None)),
                     // The CALL ends the run.
                     Err(_) => false,
                 },
@@ -3608,12 +3609,12 @@ impl<'a> Gen<'a> {
                     Err(text) => return self.fail(&text),
                 };
                 let is_dynamic = !programs[program].calls_statically;
-                match cobaltite_ir::programs::find_program(programs, program, &name, is_dynamic) {
+                match cobaltite_ir::programs::find_program(programs, program, By::Call, &name, is_dynamic) {
                     Ok(Some(id)) => self.call_found(id, is_dynamic, true, true, arguments, returning, convention, then),
                     Ok(None) => {
                         // [MF] As the interpreter: an entry point, before what else a name which no
                         // program has can be.
-                        match cobaltite_ir::programs::find_entry(programs, &name, is_dynamic) {
+                        match cobaltite_ir::programs::find_entry(programs, program, By::Call, &name, is_dynamic) {
                             Ok(Some((id, k))) => return self.call_entry(id, k, true, arguments, returning, convention, &format!("b{then}")),
                             Ok(None) => {}
                             Err(text) => return self.fail(&text),
@@ -3745,7 +3746,7 @@ impl<'a> Gen<'a> {
         let program = self.program;
         match name {
             Operand::Text(bytes) => {
-                let found = self.literal_name(bytes).and_then(|(name, _)| cobaltite_ir::programs::find_program(self.programs, program, &name, true));
+                let found = self.literal_name(bytes).and_then(|(name, _)| cobaltite_ir::programs::find_program(self.programs, program, By::Cancel, &name, true));
                 match found {
                     Ok(Some(id)) => self.line(format!("call void @cbl_cancel(ptr %ctx, i32 {program}, i32 {id})")),
                     Ok(None) => {}

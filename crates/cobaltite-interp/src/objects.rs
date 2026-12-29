@@ -1786,7 +1786,7 @@ impl<'a> Machine<'a> {
                 let Some(method) = self.method_by_name(&self.hierarchy(class)?, self.objects[r].is_class, message)? else { return Ok(false) };
                 Ok(std::iter::once(&self.current).chain(&self.callers).any(|f| f.program == method && f.object == Some(r)))
             }
-            None => Ok(self.find(message, true)?.is_some_and(|id| self.is_active(id))),
+            None => Ok(self.find(cobaltite_runtime::programs::By::Call, message, true)?.is_some_and(|id| self.is_active(id))),
         }
     }
 
@@ -1838,7 +1838,7 @@ impl<'a> Machine<'a> {
     fn enter_callback(&mut self, receiver: Option<usize>, message: &str, parameters: Vec<Option<Range<usize>>>, copies: Vec<Range<usize>>, invoke: &'a Invoke) -> Result1<BlockId> {
         let which = if receiver.is_some() { "Callback" } else { "entryCallback" };
         let Some(r) = receiver else {
-            let Some(id) = self.find(message, true)? else {
+            let Some(id) = self.find(cobaltite_runtime::programs::By::Call, message, true)? else {
                 return wrong(format!("not supported: \"invoke\" of an entryCallback for {message:?}, which is not a program of this run"));
             };
             cobaltite_ir::check_called_by_system(&self.programs[id], "\"invoke\" of an entryCallback", self.policy()).map_err(Problem::Text)?;

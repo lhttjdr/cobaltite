@@ -5,6 +5,7 @@ use std::ops::Range;
 
 use cobaltite_ir::{Address, Area, Expression, Operand, Place, Pointers};
 use cobaltite_runtime::pointer as addresses;
+use cobaltite_runtime::programs::By;
 use cobaltite_runtime::{move_to, Decimal, Kind};
 
 use crate::{constant, Machine, Problem, Result1};
@@ -280,12 +281,12 @@ impl<'a> Machine<'a> {
 
     fn address_of_program(&self, name_operand: &Operand) -> Result1<u64> {
         let mut name = self.name_of_program(name_operand)?;
-        let found = self.find(&name, self.is_dynamic(name_operand))?.map(|id| (id, self.programs[id].parent.is_some()));
+        let found = self.find(By::Entry, &name, self.is_dynamic(name_operand))?.map(|id| (id, self.programs[id].parent.is_some()));
         if found.is_none() {
             name = self.number_for_letter(name_operand, &name, "SET ... TO ENTRY")?.unwrap_or(name);
         }
         // [MF] An entry point of an ENTRY statement, as CALL finds it (HRLHLHPDFC03).
-        let point = if found.is_none() { self.entry_number(&name, self.is_dynamic(name_operand))? } else { None };
+        let point = if found.is_none() { self.entry_number(By::Entry, &name, self.is_dynamic(name_operand))? } else { None };
         let point = point.map(|(id, k)| {
             let program = &self.programs[id];
             addresses::entry_point((id, k), &program.entries[k].name, &program.name, self.has_available_entries(id))
@@ -312,7 +313,7 @@ impl<'a> Machine<'a> {
 
     fn named_callable(&self, operand: &Operand) -> Result1<Callable> {
         let name = self.name_of_program(operand)?;
-        if let Some(id) = self.find(&name, self.is_dynamic(operand))? {
+        if let Some(id) = self.find(By::Call, &name, self.is_dynamic(operand))? {
             return Ok(Callable::Program(id));
         }
         Ok(Callable::Described(self.number_for_letter(operand, &name, "CALL")?.unwrap_or(name)))

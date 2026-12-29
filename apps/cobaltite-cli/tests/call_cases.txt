@@ -19704,3 +19704,587 @@ move 263 to return-code goback.
 end program S.
 --- out
 
+=== calls-1355 entry-ibm-two-files: IBM, PGMNAME(LONGMIXED) calls "e", and ENTRY "E" is in a file with PGMNAME(COMPAT) (Enterprise COBOL 6.4 Language Reference, pp. 338, 339)
+--- status stops dialect IBM compiled yes java yes
+cbl pgmname(longmixed)
+identification division.
+program-id. "M".
+procedure division.
+display "no" call "e" on exception display "none" end-call goback.
+end program "M".
+*>file entries.cbl
+cbl pgmname(compat)
+identification division.
+program-id. S.
+procedure division.
+goback. entry "E". display "e" goback.
+end program S.
+--- out
+--- told
+not supported: entry "E"
+=== calls-1318 contained-small: CASE: a contained program In1, CALL "in1" (HRLHLHPDFX02 of ED 2.1)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. M.
+procedure division.
+call "in1" on exception display "none" end-call
+stop run.
+program-id. In1.
+procedure division.
+display "in"
+exit program.
+end program In1.
+end program M.
+--- out
+in
+=== calls-1319 contained-literal: CASE: a contained program "In1", CALL "IN1" (HRLHLHPDFX02 of ED 2.1, HRCDRHCDIR3F)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. M.
+procedure division.
+call "IN1" on exception display "none" end-call
+stop run.
+program-id. "In1".
+procedure division.
+display "in"
+exit program.
+end program "In1".
+end program M.
+--- out
+in
+=== calls-1320 contained-common: CASE: a contained program has CALL "b1" of the COMMON program B1 (HRLHLHPDFX02 of ED 2.1)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. M.
+procedure division.
+call "A1"
+stop run.
+program-id. A1.
+procedure division.
+call "b1"
+exit program.
+end program A1.
+program-id. B1 is common.
+procedure division.
+display "b"
+exit program.
+end program B1.
+end program M.
+--- out
+b
+=== calls-1321 contained-twice: CASE: contained programs in1 and "IN1", CALL "in1" (HRLHLHPDFX02 of ED 2.1)
+--- status stops dialect MF compiled yes java yes
+$set case
+program-id. M.
+procedure division.
+call "in1"
+call "IN1"
+stop run.
+program-id. in1.
+procedure division.
+display "a"
+exit program.
+end program in1.
+program-id. "IN1".
+procedure division.
+display "b"
+exit program.
+end program "IN1".
+end program M.
+--- out
+--- told
+there are several programs in1
+=== calls-1322 contained-and-separate: CASE: a contained program SUB and a separate program sub, CALL "sub" (HRLHLHPDFX02 of ED 2.1, HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. M.
+procedure division.
+call "sub"
+stop run.
+program-id. SUB.
+procedure division.
+display "inner"
+exit program.
+end program SUB.
+end program M.
+program-id. sub.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "sub N=" n
+exit program.
+end program sub.
+--- out
+inner
+=== calls-1323 case-and-fold: CASE FOLDCALLNAME"UPPER": CALL "sub" of sub (HRCDRHCDIR3F)
+--- status 0 dialect MF compiled yes java yes
+$set case foldcallname"UPPER"
+program-id. M.
+data division.
+procedure division.
+call "sub"
+stop run.
+end program M.
+program-id. sub.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "sub N=" n
+exit program.
+end program sub.
+--- out
+sub N=1
+=== calls-1324 case-and-dialect: CASE DIALECT"ENTCOBOL", which folds the names (HRCDRHCDIR3F)
+--- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java: MAPNAME, which Micro Focus has for native COBOL only
+$set case dialect"ENTCOBOL" nooutdd
+       program-id. M.
+       data division.
+       procedure division.
+           call "sub"
+           stop run.
+       end program M.
+       program-id. sub.
+       data division.
+       working-storage section.
+       01 n pic 9 value 0.
+       procedure division.
+           add 1 to n
+           display "sub N=" n
+           exit program.
+       end program sub.
+--- out
+sub N=1
+=== calls-1325 case-and-fold-lower: CASE FOLDCALLNAME"LOWER": CALL "SUB" and of an item with Sub (HRCDRHCDIR3F)
+--- status 0 dialect MF compiled yes java yes
+$set case foldcallname"LOWER"
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8).
+procedure division.
+call "SUB"
+move "Sub" to x
+call x
+stop run.
+end program M.
+program-id. SUB.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "SUB N=" n
+exit program.
+end program SUB.
+--- out
+SUB N=1
+SUB N=2
+=== calls-1326 case-and-fold-set: CASE FOLDCALLNAME"UPPER": the name in SET TO ENTRY is not folded (HRCDRHCDIR3F of VC 11.0, HRLHLHPDFC03)
+--- status stops dialect MF compiled yes java yes
+$set case foldcallname"UPPER"
+program-id. M.
+data division.
+working-storage section.
+01 p procedure-pointer.
+procedure division.
+set p to entry "SUB"
+call p
+set p to entry "sub"
+call p
+stop run.
+end program M.
+program-id. sub.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "sub N=" n
+exit program.
+end program sub.
+--- out
+sub N=1
+--- told
+there was no program "sub" when SET gave it the address (HRLHLHPDFC03)
+=== calls-1327 fold-lower-item: FOLDCALLNAME"LOWER": CALL of an item with SUB (HRCDRHCDIR3F)
+--- status 0 dialect MF compiled yes java yes
+$set foldcallname"LOWER"
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8).
+procedure division.
+move "SUB" to x
+call x
+stop run.
+end program M.
+program-id. sub.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "sub N=" n
+exit program.
+end program sub.
+--- out
+sub N=1
+=== calls-1328 case-caller: a file with CASE calls ENTRY "E" of a file with NOCASE (HRCDRHCDIR1R, HRLHLHCLANU005)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. M.
+data division.
+procedure division.
+call "SUB"
+call "e" on exception display "none" end-call
+call "E" on exception display "none" end-call
+goback.
+end program M.
+*>file nocase-entries.cbl
+$set nocase
+program-id. SUB.
+data division.
+procedure division.
+display "s"
+goback
+entry "E"
+display "e"
+goback.
+end program SUB.
+--- out
+s
+none
+e
+=== calls-1329 nocase-caller-entry: a file with NOCASE calls ENTRY "e" of a file with CASE (HRCDRHCDIR1R, HRLHLHCLANU005)
+--- status 0 dialect MF compiled yes java yes
+$set nocase
+program-id. M.
+data division.
+procedure division.
+call "SUB"
+call "e" on exception display "none" end-call
+goback.
+end program M.
+*>file case-entries.cbl
+$set case
+program-id. SUB.
+data division.
+procedure division.
+display "s"
+goback
+entry "e"
+display "e"
+goback.
+end program SUB.
+--- out
+s
+none
+=== calls-1330 truncated: CASE TRUNCCALLNAME"8": the cut name of a program of the source (HRCDRHCDIR99)
+--- status stops dialect MF compiled yes java yes
+$set case trunccallname"8"
+program-id. M.
+data division.
+procedure division.
+call "abcdefghij" on exception display "none" end-call
+stop run.
+end program M.
+program-id. abcdefghij.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "abcdefghij N=" n
+exit program.
+end program abcdefghij.
+--- out
+--- told
+CALL of abcdefgh, which is the name of abcdefghij cut to 8 characters
+=== calls-1336 fold-lower-set-small: FOLDCALLNAME"LOWER": SET TO ENTRY "sub" of sub (HRCDRHCDIR1R, HRCDRHCDIR3F of VC 11.0)
+--- status 0 dialect MF compiled yes java yes
+$set foldcallname"LOWER"
+program-id. M.
+data division.
+working-storage section.
+01 p procedure-pointer.
+procedure division.
+set p to entry "sub"
+call p
+stop run
+end program M.
+program-id. sub.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "sub N=" n
+goback
+end program sub.
+--- out
+sub N=1
+=== calls-1337 fold-upper-set-small: FOLDCALLNAME"UPPER": SET TO ENTRY "sub" of sub (HRCDRHCDIR3F of VC 11.0, HRCDRHCDIR1R)
+--- status 0 dialect MF compiled yes java yes
+$set foldcallname"UPPER"
+program-id. M.
+data division.
+working-storage section.
+01 p procedure-pointer.
+procedure division.
+set p to entry "sub"
+call p
+stop run
+end program M.
+program-id. sub.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "sub N=" n
+goback
+end program sub.
+--- out
+sub N=1
+=== calls-1339 prototype-quoted-other: CASE: call prototype "f", CALL "F" (HRLHLHDPF602, HRLHLHPDFX02, HRCDRHCDIR1R)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. "f" is external.
+data division.
+linkage section.
+01 a pic x(2).
+procedure division using by reference a delimited.
+end program "f".
+program-id. M.
+data division.
+working-storage section.
+01 b pic x(2) value "ab".
+procedure division.
+call "F" using b
+display "M " b
+stop run
+end program M.
+program-id. "F".
+data division.
+linkage section.
+01 a pic x(2).
+procedure division using a.
+move "zz" to a
+goback
+end program "F".
+--- out
+M zz
+=== calls-1340 prototype-quoted-same: CASE: call prototype "f", CALL "f" (HRLHLHDPF602, HRLHLHPDFX02, HRCDRHCDIR1R)
+--- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java yet: a copy which the call prototype of a CALL asks for
+$set case
+program-id. "f" is external.
+data division.
+linkage section.
+01 a pic x(2).
+procedure division using by reference a delimited.
+end program "f".
+program-id. M.
+data division.
+working-storage section.
+01 b pic x(2) value "ab".
+procedure division.
+call "f" using b
+display "M " b
+stop run
+end program M.
+program-id. "f".
+data division.
+linkage section.
+01 a pic x(2).
+procedure division using a.
+move "zz" to a
+goback
+end program "f".
+--- out
+M ab
+=== calls-1341 prototype-word-and-program: CASE: call prototype f and program f, CALL "f" (HRLHLHDPF602, HRLHLHPDFX02, HRCDRHCDIR1R)
+--- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java yet: a copy which the call prototype of a CALL asks for
+$set case
+program-id. f is external.
+data division.
+linkage section.
+01 a pic x(2).
+procedure division using by reference a delimited.
+end program f.
+program-id. M.
+data division.
+working-storage section.
+01 b pic x(2) value "ab".
+procedure division.
+call "f" using b
+display "M " b
+stop run
+end program M.
+program-id. f.
+data division.
+linkage section.
+01 a pic x(2).
+procedure division using a.
+move "zz" to a
+goback
+end program f.
+--- out
+M ab
+=== calls-1343 prototype-word-no-effect: CASE: a prototype from which the CALL takes nothing (HRLHLHDPF602, HRLHLHPDFX02, HRCDRHCDIR1R)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. f is external.
+data division.
+linkage section.
+01 a pic x(2).
+procedure division using by reference a.
+end program f.
+program-id. M.
+data division.
+working-storage section.
+01 b pic x(2) value "ab".
+procedure division.
+call "f" using b
+display "M " b
+stop run
+end program M.
+program-id. "f".
+data division.
+linkage section.
+01 a pic x(2).
+procedure division using a.
+move "zz" to a
+goback
+end program "f".
+--- out
+M zz
+=== calls-1346 prototype-size-other: CASE: call prototype "f" with another size than the program "F" (HRLHLHDPF602, HRLHLHPDFX02, HRCDRHCDIR1R)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. "f" is external.
+data division.
+linkage section.
+01 a pic x(5).
+procedure division using by reference a.
+end program "f".
+program-id. M.
+data division.
+working-storage section.
+01 b pic x(2) value "ab".
+procedure division.
+call "F" using b
+display "M " b
+stop run
+end program M.
+program-id. "F".
+data division.
+linkage section.
+01 a pic x(2).
+procedure division using a.
+move "zz" to a
+goback
+end program "F".
+--- out
+M zz
+=== calls-1347 prototype-required: CASE PROTOTYPE"REQUIRED": CALL "F" with a prototype "f" (HRCDRHCDIR7K, HRCDRHCDIR1R)
+--- status stops dialect MF compiled yes java yes
+$set case prototype"required"
+program-id. "f" is external.
+data division.
+linkage section.
+01 a pic x(2).
+procedure division using by reference a.
+end program "f".
+program-id. M.
+data division.
+working-storage section.
+01 b pic x(2) value "ab".
+procedure division.
+call "F" using b
+display "M " b
+stop run
+end program M.
+program-id. "F".
+data division.
+linkage section.
+01 a pic x(2).
+procedure division using a.
+move "zz" to a
+goback
+end program "F".
+--- out
+--- told
+CALL of F, which has no call prototype in this source
+=== calls-1348 program-prototype-as: CASE: CALL pp of a program prototype AS "sub" (HRLHLHPDFX02, HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. pp as "sub" is prototype.
+procedure division.
+end program pp.
+program-id. M.
+environment division.
+configuration section.
+repository.
+    program pp.
+procedure division.
+call pp
+stop run.
+end program M.
+program-id. "sub".
+procedure division.
+display "sub"
+goback
+end program "sub".
+--- out
+sub
+=== calls-1349 program-prototype-word: CASE: CALL pp of a program prototype pp and a program pp (HRCDRHCDIR1R, HRLHLHCLANU005)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. pp is prototype.
+procedure division.
+end program pp.
+program-id. M.
+environment division.
+configuration section.
+repository.
+    program pp.
+procedure division.
+call pp
+stop run.
+end program M.
+program-id. pp.
+procedure division.
+display "sub"
+goback
+end program pp.
+--- out
+sub
+=== calls-1350 program-prototype-word-quoted: CASE: CALL pp of a program prototype pp and a program "pp" (HRCDRHCDIR1R, HRLHLHCLANU005)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. pp is prototype.
+procedure division.
+end program pp.
+program-id. M.
+environment division.
+configuration section.
+repository.
+    program pp.
+procedure division.
+call pp
+stop run.
+end program M.
+program-id. "pp".
+procedure division.
+display "sub"
+goback
+end program "pp".
+--- out
+sub
