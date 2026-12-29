@@ -11,7 +11,7 @@ depends: []
 claims: [design/cases/strings-functions.tsv]
 size: M
 estimate_h: 2
-actual_min: 31
+actual_min: 40
 progress: 90
 updated: 2026-12-29
 ---
@@ -24,8 +24,8 @@ Area: STRING, UNSTRING, INSPECT in all forms, with overflow, pointers and overla
 
 ## Cases
 
-`design/cases/strings-functions.tsv`, 248 rows (STF-001 to STF-248), pages of VC 11.0 ja: 204 ok, 18 refused, 16 defect, 10 unsettled. Programs: `apps/cobaltite-cli/tests/strings_cases.txt`, driver `strings_cases.rs` (form of arithmetic_cases). Design page: `design/strings-functions.md`.
-Run with `run` of the main checkout's binary (00:53) only. Never compiled or run: the driver, the compiled programs, Java, check, lint, graph. The columns `compiled` and `java` are taken from `run` and, for what Java does not have, from the compatibility tables; the first pool run decides them. Not committed for this reason.
+`design/cases/strings-functions.tsv`, 282 rows (STF-001 to STF-282), pages of VC 11.0 ja, and of older releases where the row says so: 221 ok, 17 refused, 24 defect, 20 unsettled. Programs: `apps/cobaltite-cli/tests/strings_cases.txt`, driver `strings_cases.rs`. Design page: `design/strings-functions.md`.
+Run with `run` of the main checkout's binary (00:53): all 282 do what their row says is seen today. Never compiled or run: the driver, the compiled programs, Java, check, lint, graph. The columns compiled and java say `not looked at`; the first pool run writes them (`COBALTITE_WRITE_CASES=1`), and what it leaves as `?` is a finding. Not committed for this reason.
 
 ## Defects
 
@@ -44,9 +44,16 @@ Seen with `run` of the older binary. Between it and batch293 (6392beb6e) the dif
 11. **A, REVERSE of a number** (STF-198; HRLHLHPDF71A: alphabetic, alphanumeric or national).
 12. **A, POINTER too small for the size of the receiver and 1** (STF-034; HRLHLHPDFC07; UNSTRING has the same rule, not tried).
 
+After review 1:
+- 1 holds for STF-243 only; STF-242 and 244 are `unsettled` (docs/evidence, searched NE 3.0 to VC 12.0).
+- V, UNSTRING into edited items (STF-217, 249), UNSTRING of a function (STF-274), COMP-1 as start and length (STF-261): T1055.
+- A, UPPER-CASE, LOWER-CASE and TRIM of a number (STF-257 to 259), UNSTRING with a POINTER too small (STF-260): T1056.
+- A, INSPECT CONVERTING with a character twice up to 6.0 (STF-251), and STF-106 (TRAILING with two characters, refused only because TRAILING is not supported): INSPECT, T1054.
+- M, `YEAR-TO-YYYY(4, 9000)` names the wrong argument: "4 is not a valid argument".
+
 Points for a decision, `unsettled` in the table:
-- Items which share storage in STRING, UNSTRING, INSPECT: undefined by the pages, run without a word (STF-036, 070, 107, 108).
-- UNSTRING rule 21 against rule 22 (MF) on when subscripts are evaluated (STF-071, 248): ours is rule 21.
+- Items which share storage in STRING, UNSTRING, INSPECT: undefined by the pages, run without a word (STF-036, 070, 107, 108, 250): T1045.
+- UNSTRING rule 21 against rule 22 (ANS85) on when subscripts are evaluated (STF-071, 248): ours is rule 21.
 - STRING with the pointer as subscript (STF-246, 247), and with a pointer of 0 where nothing is moved (STF-037): no page.
 - UAR012 also refuses MEAN, MEDIAN and MIDRANGE where the result is exact (STF-146), and `--unspecified UAR012=unguaranteed` changes nothing, so SQRT and the like have no way at all for MF.
 
@@ -55,10 +62,13 @@ Not covered: rows do not name `forms`, so `design/open-forms/strings-functions.t
 ## Time
 
 - 2026-12-29 08:16 → 08:47 runtime-engineer
+- 2026-12-29 09:06 → 09:15 runtime-engineer (review 1)
 
 ## Log
 
 - 2026-12-29 08:47 runtime-engineer: pages read, 248 programs written and run with `run`, table, page and driver written.
+
+- 2026-12-29 09:15 runtime-engineer: the 21 points of review 1 are in the table (282 rows), the design page and the driver. Patch `~/.cobaltite/patches/batch294/t0892/t0892-review1.patch`, whole, on 6392beb6e. For the PM: the line for cases.md proposed at the end of review 1 is right as it stands.
 
 ## Result
 

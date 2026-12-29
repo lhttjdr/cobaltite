@@ -11,7 +11,7 @@ worktree:
 branch:
 depends: [T1038]
 claims: [crates/cobaltite-semantics, crates/cobaltite-interp]
-progress: 30
+progress: 75
 actual_min: 15
 batch: 294
 ---
@@ -59,11 +59,14 @@ Other places of the same mistake: STATIC below level 01, and the other words of 
 
 ## Log
 
-- 2026-12-29: search and case table done; no code. Rows of S1 to G1 are not in design/cases yet.
+- 2026-12-29: search and case table done; no code.
+- 2026-12-29, after the PM's decision: point UDT065 `unspecified.data.static-in-copies-mf` (default refused, `unguaranteed` keeps the copies) in run, compiled, Java; graph `unknown: static`; docs in three languages; design/mf-static-items.md, cases MSI-001 to 013; graph case DFL-580. Worktree koopa-rs-t1043-static-object, uncommitted, on the joined tree of join-graph.
+- Added to the decision: items of a program with INITIAL, the same question (S13 beside it). K1: `check --for run` tells it, as it lowers; plain `check` does not.
 
 ## Time
 
 - 2026-12-29 08:50 to 09:05: search and case table (with the join of other patches in between)
+- 2026-12-29 09:05: second session, still running (shared with the test of the joined tree)
 
 ## Result
 
