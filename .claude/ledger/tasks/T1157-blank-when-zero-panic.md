@@ -125,6 +125,7 @@ AMOUNT cannot have BLANK WHEN ZERO, as its USAGE, its own or that of a group aro
 - In the repository: only DAT-074 and DAT-109 (a scan over `crates`, `apps`, `testdata`, `tools`, `docs`, the Pro*COBOL samples and Personal COBOL 1.1; one-line entries). Commit message: `Changed-results:` lines for them if `results_of_run` names them.
 
 ## Log
+- 2026-12-30 00:59 runtime-engineer: started the code from the passed design (011714e1e)
 - 2026-12-30 PM: decided on studies/T1157.md: refused before the run in all dialects, one place in semantics; all four cases here; S refused in OS/VS and ISO 1985 too; RM compile option S refused as "not yet". Small: the three proofs for the checker are done by the design and its review.
 - 2026-12-30 design, round 3: the four points of review 2; rows to DAT-475. Measured: screens of cobc 3.2 without PICTURE (`screen.out`). DAT-473 to 475 ran with run and in Java (binary of 2026-12-29 23:43), none compiled.
 - 2026-12-30 design, round 2: the eight points of review 1 and S beside other symbols (`PIC SZZ9`: the pages forbid it, so it is in); rows to DAT-469, point UDT072. Programs tried with run and check of the binary of 2026-12-29 23:43 and cobc 3.2; DAT-467 and 468 also in Java; none compiled.
@@ -135,6 +136,7 @@ AMOUNT cannot have BLANK WHEN ZERO, as its USAGE, its own or that of a group aro
 - 2026-12-30 00:16 → 2026-12-30 00:27 internal-designer
 - 2026-12-30 00:32 → 2026-12-30 00:51 internal-designer (round 2)
 - 2026-12-30 00:54 → 2026-12-30 00:58 internal-designer (round 3)
+- 2026-12-30 00:59 → (open) runtime-engineer
 
 ## Result
 
