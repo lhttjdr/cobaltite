@@ -76,11 +76,18 @@ A function gives an item of its own, with its own length: MAX and MIN that of th
 - **UNSTRING without DELIMITED BY into a number which is not DISPLAY is refused at every level (UAR019).** The page takes as many characters as the receiver has, and does not tell how many a COMP-3 or COMP item has.
 - **NUMVAL, NUMVAL-C, MAX, MIN, RANGE, REM or SUM among other operands in a start or length** is in floating point only where its own result has decimals: `NUMVAL("5") / 2` is cut to 2, `NUMVAL("2.6") * 1` rounded to 3.
 
+- **The rules for the target, the POINTER, DELIMITER IN and COUNT IN, REVERSE, UPPER-CASE and LOWER-CASE hold for every dialect of Micro Focus**: each edition read has them, Object COBOL 4.1, Net Express 3.0 to 5.1, Server Express 1.0 to 5.1, Visual COBOL and Enterprise Developer 2.1 to 12.0. The rule of TRIM is in those from 7.0 on, the first with its page.
+- **A function of the user named as one of these** is not checked.
+- **A part of a group is an elementary item**, so `STRING ... INTO G(1:5)` is allowed (HRLHLHCLANU045F005). A national group is treated as an elementary item.
+- **A POINTER is measured by its digits, or by its bytes** where nothing cuts it to its picture: COMP-5, COMP-X, and COMP with NOTRUNC. The run stops where a COMP-5 or COMP-X item described with 9s gets more digits than its picture has, as no page tells that it holds them (`unsettled`). A size which is not always the same is not checked.
+
 ## Refusals
 
 | What | Where | Page |
 | --- | --- | --- |
 | A sender, receiver or counter of another class or usage than its rule allows | before the run, `strings.rs` in `cobaltite-ir` | HRLHLHPDFC07, HRLHLHPDFC0B, HRLHLHPDF90C |
+| STRING into a group; a POINTER which cannot hold the size and 1; DELIMITER IN or COUNT IN without DELIMITED BY (Micro Focus) | before the run, an error of `check`: `types.rs` in `cobaltite-semantics` | HRLHLHPDFC07, HRLHLHPDFC0B |
+| REVERSE, UPPER-CASE, LOWER-CASE and TRIM of a number (Micro Focus) | the same | HRLHLHPDF71A, HRLHLHPDF71H, HRLHLHPDF70S, GUID-9DE0BF67 |
 | Texts of two lengths in REPLACING and CONVERTING; BEFORE or AFTER twice | before the run | HRLHLHPDF90C |
 | Functions with approximate results, UAR012: `unguaranteed` gives 40 digits | before the run, `functions.rs` in `cobaltite-ir` | [unspecified-behaviour.md](../docs/unspecified-behaviour.md) |
 | UNSTRING without DELIMITED BY into a number which is not DISPLAY, UAR019, at every level | before the run, `strings.rs` in `cobaltite-ir` | HRLHLHPDFC0B |

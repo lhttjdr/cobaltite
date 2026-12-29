@@ -234,6 +234,7 @@ const OTHERS: &[(&str, &str, &str, &str)] = &[
     ("run.fractional-position", "micro_focus", "positions_with_decimals_hrlhlhclanu045f005", "HRLHLHCLANU045F005"),
     ("run.unstring", "micro_focus", "unstring_into_any_usage_hrlhlhpdfc0b_hrlhlhpdf792", "HRLHLHPDFC0B, HRLHLHPDF792"),
     ("run.numval-comma", "micro_focus", "numval_with_decimal_comma_hrlhlhpdf710_hrlhlhpdf711_guid_5166b535", "HRLHLHPDF710, HRLHLHPDF711, GUID-5166B535"),
+    ("run.string-operands", "micro_focus", "string_operands_hrlhlhpdfc07_hrlhlhpdfc0b_hrlhlhpdf71a", "HRLHLHPDFC07, HRLHLHPDFC0B, HRLHLHPDF71A"),
     ("run.zoned-moves", "gnucobol", "zoned_moves", "by-value: the number, which run.invalid-zoned reads, so error 163 (HRRTRHRTSW0E, COBRT163)"),
 ];
 

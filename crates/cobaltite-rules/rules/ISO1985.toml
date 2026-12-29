@@ -64,6 +64,8 @@ collating-sequence = "inherited"
 ord-and-char = "by-sequence"
 # The standard has no NUMVAL-F; as the manual of IBM (p. 609), the sign only before the number.
 numval-f-sign = "before"
+# Not done for this dialect: what its manuals forbid was not looked up.
+string-operands = "not-checked"
 # Not done for this dialect: what it does was not looked up.
 fractional-position = "not-supported"
 # Not done for this dialect: what it does was not looked up.
@@ -167,6 +169,7 @@ run = "open"
 "run.collating-sequence" = "manual"
 "run.ord-and-char" = "manual"
 "run.numval-f-sign" = "manual"
+"run.string-operands" = "open"
 "run.fractional-position" = "open"
 "run.unstring" = "open"
 "run.numval-comma" = "open"

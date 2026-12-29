@@ -2,7 +2,7 @@
 
 この文書は英語版 [`docs/using/strings-functions.md`](../../using/strings-functions.md) の翻訳です。正式なのは英語版です。
 
-Micro Focus のプログラムが `NUMVAL-F` で止まるとき、または拒否されるとき、何を直すか。
+Micro Focus のプログラムが `NUMVAL-F` で止まるとき、または `STRING`、`UNSTRING`、文字の関数で拒否されるとき、何を直すか。
 
 関連：[ファイルに書かれた意味の規則](../execution/semantic-rules.md) · [マニュアルが定めていない動作](../unspecified-behaviour.md) · [文書の目次](../README.md#文書の目次)
 
@@ -37,3 +37,78 @@ NUMVAL-F cannot get a number from "1.5E3   "
 ```
 
 `VALUE "1.5E+3"` にすると `0150000` と表示します。
+
+## マニュアルが許さない項目を使う STRING、UNSTRING、関数
+
+**プログラムは実行前に拒否され、何も表示せず、何も書きません。** `check` はそれぞれの場所をエラーとして報告し、`run`、`compile`、`java` は同じメッセージでプログラムを拒否します。
+
+- 影響を受けるもの：次の 4 つの書き方のどれかがある Micro Focus のプログラム。ほかの方言のプログラムには影響しません。
+- STRING、UNSTRING、REVERSE、UPPER-CASE、LOWER-CASE の規則は、Object COBOL 4.1、Net Express 3.0 ～ 5.1、Server Express 1.0 ～ 5.1、Visual COBOL と Enterprise Developer 2.1 ～ 12.0 のマニュアルにあります。TRIM の規則は 7.0 ～ 12.0 のマニュアルにあります。エラーは Micro Focus のすべての方言で出ます。
+- `OCCURS DEPENDING ON` のある集団項目のように長さが一定でないときは、`POINTER` を検査しません。
+- `COMP-5` と `COMP-X` の項目、`NOTRUNC` のときの `COMP` の項目は、PICTURE ではなくバイトで判断します。実行中に、`PICTURE` が `9` の `COMP-5` または `COMP-X` の項目の位置が PICTURE の桁数を超えると、そこで止まります。桁数を十分に取ってください。
+
+| 書き方 | 以前の結果 | 直し方 | ページ |
+| --- | --- | --- | --- |
+| 集団項目への `STRING ... INTO` | 集団項目にテキストとして入った | 集団項目の一部 `ORDER-G(1:6)`、または基本項目を書く | HRLHLHPDFC07 |
+| テキストの長さに 1 を加えた値には桁数が足りない `POINTER` | 実行され、位置が入らなくなった所で止まった | 桁数の足りる項目を使う | HRLHLHPDFC07、HRLHLHPDFC0B |
+| `DELIMITED BY` のない `UNSTRING` の `DELIMITER IN` または `COUNT IN` | 個数は受け取り側の長さだった | 取り除くか、`DELIMITED BY` を加える | HRLHLHPDFC0B |
+| 数に対する `REVERSE`、`UPPER-CASE`、`LOWER-CASE`、`TRIM` | 数字を文字として扱った | その数を再定義する英数字項目、または数の一部 `AMOUNT(1:4)` を使う | HRLHLHPDF71A、HRLHLHPDF71H、HRLHLHPDF70S、GUID-9DE0BF67 |
+
+次のプログラムは拒否されます。以前は `AB12C3044321` と表示しました。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ORDERS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 ORDER-G.
+          05 ORDER-ID PIC X(4).
+          05 ORDER-TY PIC X(2).
+       01 LINE-X PIC X(12) VALUE "AB12CD".
+       01 POS PIC 9 VALUE 1.
+       01 CNT PIC 99.
+       01 AMOUNT PIC 9(4) VALUE 1234.
+       PROCEDURE DIVISION.
+           STRING "A1" "B2" "C3" DELIMITED BY SIZE INTO ORDER-G
+           UNSTRING LINE-X INTO ORDER-ID COUNT IN CNT POINTER POS
+           DISPLAY ORDER-G CNT FUNCTION REVERSE(AMOUNT)
+           GOBACK.
+```
+
+メッセージは次のとおりです。
+
+```text
+ORDER-G is a group, but the target of STRING has to be an elementary alphanumeric item (HRLHLHPDFC07)
+COUNT IN CNT is in an UNSTRING without DELIMITED BY, which it needs (HRLHLHPDFC0B)
+POS cannot hold 13, 1 more than the size of LINE-X, as the POINTER of UNSTRING has to (HRLHLHPDFC0B)
+AMOUNT is a number, but the argument of REVERSE has to be of letters or other characters (HRLHLHPDF71A)
+```
+
+次のプログラムは受け付けられ、同じ内容を表示します。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ORDERS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 ORDER-G.
+          05 ORDER-ID PIC X(4).
+          05 ORDER-TY PIC X(2).
+       01 LINE-X PIC X(12) VALUE "AB12CD".
+       01 POS PIC 99 VALUE 1.
+       01 CNT PIC 99.
+       01 AMOUNT PIC 9(4) VALUE 1234.
+       01 AMOUNT-X REDEFINES AMOUNT PIC X(4).
+       PROCEDURE DIVISION.
+           STRING "A1" "B2" "C3" DELIMITED BY SIZE INTO ORDER-G(1:6)
+           UNSTRING LINE-X INTO ORDER-ID POINTER POS
+           MOVE LENGTH OF ORDER-ID TO CNT
+           DISPLAY ORDER-G CNT FUNCTION REVERSE(AMOUNT-X)
+           GOBACK.
+```
+
+表示は次のとおりです。
+
+```text
+AB12C3044321
+```

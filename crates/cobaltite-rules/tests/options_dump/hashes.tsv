@@ -912,6 +912,9 @@ mf	(none) rules.known.run.sort.return-after-end.value	e937018215523994	-	-
 mf	(none) rules.known.run.sort.tables.evidence	4c024a0bae0403fc	-	-
 mf	(none) rules.known.run.sort.tables.file	f8c74b0ca95fb734	-	-
 mf	(none) rules.known.run.sort.tables.value	9a6bbe22f47862e8	-	-
+mf	(none) rules.known.run.string-operands.evidence	4c024a0bae0403fc	-	-
+mf	(none) rules.known.run.string-operands.file	f8c74b0ca95fb734	-	-
+mf	(none) rules.known.run.string-operands.value	3e70dbe239c1f2dc	-	-
 mf	(none) rules.known.run.unstring.evidence	4c024a0bae0403fc	-	-
 mf	(none) rules.known.run.unstring.file	f8c74b0ca95fb734	-	-
 mf	(none) rules.known.run.unstring.value	bace964d31b080ac	-	-
@@ -1147,6 +1150,7 @@ mf	(none) rules.run.binary_size_errors	08721eb482a66724	-	-
 mf	(none) rules.run.by_value	a6ab36a2d161a860	-	-
 mf	(none) rules.run.bytes_size_errors	60e15503932b50b9	-	-
 mf	(none) rules.run.cancel_closes_externals	7fe82d2660d282c8	-	-
+mf	(none) rules.run.checks_string_operands	b2f32228ac65b3f8	-	-
 mf	(none) rules.run.closed_files_have_modes	af02599116823642	-	-
 mf	(none) rules.run.cuts_binaries	b2f32228ac65b3f8	-	-
 mf	(none) rules.run.cuts_comp_5_moves	7fe82d2660d282c8	-	-
@@ -5930,6 +5934,9 @@ ibm	(none) rules.known.run.sort.sort-return.value	ecbf6e6e21e41515	-	-
 ibm	(none) rules.known.run.sort.tables.evidence	b223499543dc03b5	-	-
 ibm	(none) rules.known.run.sort.tables.file	7faa22d3e8191f2d	-	-
 ibm	(none) rules.known.run.sort.tables.value	e013d75cc6dbcfbd	-	-
+ibm	(none) rules.known.run.string-operands.evidence	b18f9bf8edf63ea5	-	-
+ibm	(none) rules.known.run.string-operands.file	7faa22d3e8191f2d	-	-
+ibm	(none) rules.known.run.string-operands.value	c30ca85b33cc3865	-	-
 ibm	(none) rules.known.run.unstring.evidence	b18f9bf8edf63ea5	-	-
 ibm	(none) rules.known.run.unstring.file	7faa22d3e8191f2d	-	-
 ibm	(none) rules.known.run.unstring.value	e38b578e44c4d9ad	-	-
@@ -6132,6 +6139,7 @@ ibm	(none) rules.run.binary_size_errors	41b40d72c2bc2895	-	-
 ibm	(none) rules.run.by_value	a88d14048b359bed	-	-
 ibm	(none) rules.run.bytes_size_errors	41b40d72c2bc2895	-	-
 ibm	(none) rules.run.cancel_closes_externals	c6abd1d5ee5a6e75	-	-
+ibm	(none) rules.run.checks_string_operands	c6abd1d5ee5a6e75	-	-
 ibm	(none) rules.run.closed_files_have_modes	c6abd1d5ee5a6e75	-	-
 ibm	(none) rules.run.cuts_binaries	1b619d6bb5fd4a6d	-	-
 ibm	(none) rules.run.cuts_comp_5_moves	c6abd1d5ee5a6e75	-	-
@@ -8718,6 +8726,9 @@ gc	(none) rules.known.run.sort.sort-return.value	df1dc937a32e9723	-	-
 gc	(none) rules.known.run.sort.tables.evidence	70751e5e44b458e0	-	-
 gc	(none) rules.known.run.sort.tables.file	0af894c3679013af	-	-
 gc	(none) rules.known.run.sort.tables.value	8a4b14b46e9343ba	-	-
+gc	(none) rules.known.run.string-operands.evidence	70751e5e44b458e0	-	-
+gc	(none) rules.known.run.string-operands.file	0af894c3679013af	-	-
+gc	(none) rules.known.run.string-operands.value	1fb2797b1efb58ca	-	-
 gc	(none) rules.known.run.unstring.evidence	70751e5e44b458e0	-	-
 gc	(none) rules.known.run.unstring.file	0af894c3679013af	-	-
 gc	(none) rules.known.run.unstring.value	287ab0288f8addf2	-	-
@@ -8944,6 +8955,7 @@ gc	(none) rules.run.binary_size_errors	e28911c89ed9e296	-	-
 gc	(none) rules.run.by_value	5102c0c3c0a3ec33	-	-
 gc	(none) rules.run.bytes_size_errors	e28911c89ed9e296	-	-
 gc	(none) rules.run.cancel_closes_externals	1c838d37962d7bc8	-	-
+gc	(none) rules.run.checks_string_operands	9697c4fe52570ad1	-	-
 gc	(none) rules.run.closed_files_have_modes	1c838d37962d7bc8	-	-
 gc	(none) rules.run.cuts_binaries	1c838d37962d7bc8	-	-
 gc	(none) rules.run.cuts_comp_5_moves	9697c4fe52570ad1	-	-
@@ -10401,6 +10413,9 @@ iso	(none) rules.known.run.sort.sort-return.value	381339eb69940049	-	-
 iso	(none) rules.known.run.sort.tables.evidence	102045d8126d6ff5	-	-
 iso	(none) rules.known.run.sort.tables.file	9ba8210ec4f562f1	-	-
 iso	(none) rules.known.run.sort.tables.value	40dbaa0b72c115d5	-	-
+iso	(none) rules.known.run.string-operands.evidence	102045d8126d6ff5	-	-
+iso	(none) rules.known.run.string-operands.file	46ac724f2072994d	-	-
+iso	(none) rules.known.run.string-operands.value	029cf847249b9791	-	-
 iso	(none) rules.known.run.unstring.evidence	102045d8126d6ff5	-	-
 iso	(none) rules.known.run.unstring.file	46ac724f2072994d	-	-
 iso	(none) rules.known.run.unstring.value	5fe4dfb16c02e731	-	-
@@ -10627,6 +10642,7 @@ iso	(none) rules.run.binary_size_errors	9b89c453f0edd159	-	-
 iso	(none) rules.run.by_value	e8cbddc57ddb2201	-	-
 iso	(none) rules.run.bytes_size_errors	9b89c453f0edd159	-	-
 iso	(none) rules.run.cancel_closes_externals	b2ca184bc4398399	-	-
+iso	(none) rules.run.checks_string_operands	b2ca184bc4398399	-	-
 iso	(none) rules.run.closed_files_have_modes	b2ca184bc4398399	-	-
 iso	(none) rules.run.cuts_binaries	0072fde69a35dad5	-	-
 iso	(none) rules.run.cuts_comp_5_moves	b2ca184bc4398399	-	-

@@ -395,14 +395,15 @@ fn every_way(work: &Path, runtimes: &Runtimes, source: &str) -> Vec<(&'static st
 }
 
 /// The examples of docs/using/strings-functions.md, the same in the three languages: NUMVAL-F stops at an exponent without a
-/// sign (GUID-5166B535, HRLHLHPDF790), and with one gives the number.
+/// sign (GUID-5166B535, HRLHLHPDF790), and with one gives the number; the program with items which the pages of STRING, UNSTRING
+/// and REVERSE do not allow is refused with a message for each, and the corrected one runs.
 #[test]
-fn the_guide_on_strings_and_functions_guid_5166b535() {
+fn the_guide_on_strings_and_functions_guid_5166b535_hrlhlhpdfc07_hrlhlhpdfc0b_hrlhlhpdf71a() {
     let [english, chinese, japanese] =
         GUIDE.map(|page| page.replace('\r', "").split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect::<Vec<_>>());
     assert_eq!(english, chinese);
     assert_eq!(english, japanese);
-    let [amount, message, ..] = &english[..] else { panic!("{english:?}") };
+    let [amount, message, orders, messages, corrected, shows] = &english[..] else { panic!("{english:?}") };
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("guide-strings-{}", std::process::id()));
     let _ = fs::remove_dir_all(&work);
     let runtimes = Runtimes::default();
@@ -418,6 +419,15 @@ fn the_guide_on_strings_and_functions_guid_5166b535() {
     let long = amount.replace("PIC X(8) VALUE \"1.5E3\"", "PIC X(20) VALUE \"12345678901234567E+0\"");
     for (way, o) in every_way(&work, &runtimes, &long) {
         assert!(!o.status.success() && o.stdout.is_empty() && String::from_utf8_lossy(&o.stderr).contains("12345678901234567E+0"), "{way}: {}", shown(&o));
+    }
+    for (way, o) in every_way(&work, &runtimes, orders) {
+        assert!(!o.status.success() && o.stdout.is_empty(), "{way}: {}", shown(&o));
+        let told = String::from_utf8_lossy(&o.stderr);
+        assert_eq!(messages.lines().count(), 4);
+        messages.lines().for_each(|m| assert!(told.contains(m), "{way}: {m}\n{told}"));
+    }
+    for (way, o) in every_way(&work, &runtimes, corrected) {
+        assert!(o.status.success() && String::from_utf8_lossy(&o.stdout).trim_end() == shows.trim_end(), "{way}: {}", shown(&o));
     }
     fs::remove_dir_all(&work).unwrap();
 }

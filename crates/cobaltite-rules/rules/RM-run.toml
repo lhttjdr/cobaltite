@@ -137,6 +137,8 @@ objects = "none"
 # ACCEPT and DISPLAY on the screen and the SCREEN SECTION are those of RM/COBOL (LRM pp. 111,
 # 255-276, 303-314), not those of Micro Focus or GnuCOBOL.
 screens = "not-supported"
+# Not done for this dialect: what its manuals forbid was not looked up.
+string-operands = "not-checked"
 # Not done for this dialect: what it does was not looked up.
 fractional-position = "not-supported"
 # Not done for this dialect: what it does was not looked up.
@@ -221,6 +223,7 @@ return-after-end = "error"
 "run.recursion" = "manual"
 "run.objects" = "manual"
 "run.screens" = "manual"
+"run.string-operands" = "open"
 "run.fractional-position" = "open"
 "run.unstring" = "open"
 "run.numval-comma" = "open"

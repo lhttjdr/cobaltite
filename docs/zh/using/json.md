@@ -171,6 +171,10 @@
 | `check.arithmetic.not-integer` | 需要整数的地方不是整数 |
 | `check.compare.kinds` | 不能互相比较的两种数据项的比较 |
 | `check.string.operand` | 不能用在 STRING 里的数据项 |
+| `check.string.receiver` | 集团项作为 STRING 的接收项（HRLHLHPDFC07） |
+| `check.string.pointer` | STRING 或 UNSTRING 的 POINTER 容不下比文本长度多 1 的值（HRLHLHPDFC07、HRLHLHPDFC0B） |
+| `check.string.delimited` | 没有 DELIMITED BY 的 UNSTRING 中的 DELIMITER IN 或 COUNT IN（HRLHLHPDFC0B） |
+| `check.string.argument` | REVERSE、UPPER-CASE、LOWER-CASE 或 TRIM 的实参是数（HRLHLHPDF71A、HRLHLHPDF71H、HRLHLHPDF70S、GUID-9DE0BF67） |
 | `check.inspect.lengths` | INSPECT 中必须等长的操作数 |
 | `check.subscripts.not-table` | 不在表里的项带下标 |
 | `check.subscripts.count` | 下标个数与表的层数不符 |

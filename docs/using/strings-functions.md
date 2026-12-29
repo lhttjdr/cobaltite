@@ -1,6 +1,6 @@
 # When a function or a string statement is refused (Micro Focus)
 
-What to change when a program of Micro Focus stops or is refused at `NUMVAL-F`.
+What to change when a program of Micro Focus stops at `NUMVAL-F`, or is refused at `STRING`, `UNSTRING` or a function of characters.
 
 Related: [semantic rules](../execution/semantic-rules.md) · [behaviour no manual settles](../unspecified-behaviour.md) · [all docs](../README.md)
 
@@ -35,3 +35,78 @@ NUMVAL-F cannot get a number from "1.5E3   "
 ```
 
 With `VALUE "1.5E+3"` it shows `0150000`.
+
+## STRING, UNSTRING and functions with items the manual does not allow
+
+**The program is refused before it runs: nothing is shown or written.** `check` reports each place as an error, and `run`, `compile` and `java` refuse the program with the same message.
+
+- Affected: programs of Micro Focus, with one of the four forms below. Programs of other dialects are not affected.
+- The rules of STRING, UNSTRING, REVERSE, UPPER-CASE and LOWER-CASE are in the manuals of Object COBOL 4.1, Net Express 3.0 to 5.1, Server Express 1.0 to 5.1, and Visual COBOL and Enterprise Developer 2.1 to 12.0; that of TRIM in those of 7.0 to 12.0. The error is given for every dialect of Micro Focus.
+- Where the size is not always the same, as of a group with `OCCURS DEPENDING ON`, a `POINTER` is not checked.
+- A `COMP-5` or `COMP-X` item, and a `COMP` item with `NOTRUNC`, is measured by its bytes, not by its picture. The run still stops where a `COMP-5` or `COMP-X` item with a `PICTURE` of `9`s gets a position with more digits than its picture has: give it enough digits.
+
+| Form | Result before | What to write | Page |
+| --- | --- | --- | --- |
+| `STRING ... INTO` a group | the group was filled as text | the part of the group, `ORDER-G(1:6)`, or an elementary item | HRLHLHPDFC07 |
+| `POINTER` with too few digits for the size of the text and 1 more | it ran, and stopped where the position did not fit | an item with enough digits | HRLHLHPDFC07, HRLHLHPDFC0B |
+| `DELIMITER IN` or `COUNT IN` of an `UNSTRING` without `DELIMITED BY` | the count was the size of the receiver | leave it out, or add `DELIMITED BY` | HRLHLHPDFC0B |
+| `REVERSE`, `UPPER-CASE`, `LOWER-CASE` or `TRIM` of a number | its digits were taken as characters | an alphanumeric item which redefines it, or a part of it, `AMOUNT(1:4)` | HRLHLHPDF71A, HRLHLHPDF71H, HRLHLHPDF70S, GUID-9DE0BF67 |
+
+This program is refused; before, it showed `AB12C3044321`:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ORDERS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 ORDER-G.
+          05 ORDER-ID PIC X(4).
+          05 ORDER-TY PIC X(2).
+       01 LINE-X PIC X(12) VALUE "AB12CD".
+       01 POS PIC 9 VALUE 1.
+       01 CNT PIC 99.
+       01 AMOUNT PIC 9(4) VALUE 1234.
+       PROCEDURE DIVISION.
+           STRING "A1" "B2" "C3" DELIMITED BY SIZE INTO ORDER-G
+           UNSTRING LINE-X INTO ORDER-ID COUNT IN CNT POINTER POS
+           DISPLAY ORDER-G CNT FUNCTION REVERSE(AMOUNT)
+           GOBACK.
+```
+
+The messages:
+
+```text
+ORDER-G is a group, but the target of STRING has to be an elementary alphanumeric item (HRLHLHPDFC07)
+COUNT IN CNT is in an UNSTRING without DELIMITED BY, which it needs (HRLHLHPDFC0B)
+POS cannot hold 13, 1 more than the size of LINE-X, as the POINTER of UNSTRING has to (HRLHLHPDFC0B)
+AMOUNT is a number, but the argument of REVERSE has to be of letters or other characters (HRLHLHPDF71A)
+```
+
+This one is accepted and shows the same:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ORDERS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 ORDER-G.
+          05 ORDER-ID PIC X(4).
+          05 ORDER-TY PIC X(2).
+       01 LINE-X PIC X(12) VALUE "AB12CD".
+       01 POS PIC 99 VALUE 1.
+       01 CNT PIC 99.
+       01 AMOUNT PIC 9(4) VALUE 1234.
+       01 AMOUNT-X REDEFINES AMOUNT PIC X(4).
+       PROCEDURE DIVISION.
+           STRING "A1" "B2" "C3" DELIMITED BY SIZE INTO ORDER-G(1:6)
+           UNSTRING LINE-X INTO ORDER-ID POINTER POS
+           MOVE LENGTH OF ORDER-ID TO CNT
+           DISPLAY ORDER-G CNT FUNCTION REVERSE(AMOUNT-X)
+           GOBACK.
+```
+
+It shows:
+
+```text
+AB12C3044321
+```

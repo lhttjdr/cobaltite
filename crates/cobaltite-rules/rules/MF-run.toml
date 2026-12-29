@@ -272,6 +272,9 @@ ord-and-char = "by-sequence"
 # The argument of NUMVAL-F can have a sign before the number, and its exponent has to have one: the diagram has no way
 # around it, as it has around the first one (GUID-5166B535, GUID-65449310).
 numval-f-sign = "before-and-in-exponent"
+# The target and POINTER of STRING (HRLHLHPDFC07), the POINTER, DELIMITER IN and COUNT IN of UNSTRING (HRLHLHPDFC0B) and the
+# arguments of REVERSE, UPPER-CASE, LOWER-CASE and TRIM (HRLHLHPDF71A, HRLHLHPDF71H, HRLHLHPDF70S, GUID-9DE0BF67).
+string-operands = "checked"
 # A start or length which is no integer "is truncated" in fixed point and "is rounded" in floating point
 # (HRLHLHCLANU045F005).
 fractional-position = "cut-or-rounded"
@@ -442,6 +445,7 @@ size-error-bytes = "undefined"
 "run.collating-sequence" = "manual"
 "run.ord-and-char" = "manual"
 "run.numval-f-sign" = "manual"
+"run.string-operands" = "manual"
 "run.fractional-position" = "manual"
 "run.unstring" = "manual"
 "run.numval-comma" = "manual"

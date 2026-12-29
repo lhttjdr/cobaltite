@@ -1135,6 +1135,22 @@ fn numval_with_decimal_comma_hrlhlhpdf710_hrlhlhpdf711_guid_5166b535() {
     }
 }
 
+/// `run.string-operands`: operands which the pages forbid are errors of the check, for Micro Focus alone (HRLHLHPDFC07,
+/// HRLHLHPDFC0B, HRLHLHPDF71A).
+#[test]
+fn string_operands_hrlhlhpdfc07_hrlhlhpdfc0b_hrlhlhpdf71a() {
+    let data = "01 G.\n 02 A PIC X(2).\n01 S PIC X(4) VALUE 'ABCD'.\n01 N PIC 9(3).";
+    for (procedure, id) in [("STRING S DELIMITED BY SIZE INTO G.", "check.string.receiver"), ("UNSTRING S INTO A COUNT IN N.", "check.string.delimited"),
+        ("DISPLAY FUNCTION REVERSE(N).", "check.string.argument")] {
+        let source = fixed("", data, procedure);
+        for (dialect, count) in [(Dialect::MicroFocus, 1), (Dialect::Ibm, 0), (Dialect::GnuCobol, 0)] {
+            let results = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap().parse_string(&source);
+            let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options::of(dialect));
+            assert_eq!(model.programs[0].issues.iter().filter(|i| i.id == id).count(), count, "{dialect:?} {procedure}");
+        }
+    }
+}
+
 /// The point UAR019 (HRLHLHPDFC0B): UNSTRING without DELIMITED BY into a number whose USAGE is not DISPLAY is refused at every
 /// level, as no page tells how many characters it takes; with DELIMITED BY, and into a number of USAGE DISPLAY, it runs.
 #[test]

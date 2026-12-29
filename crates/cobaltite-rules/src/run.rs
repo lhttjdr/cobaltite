@@ -999,6 +999,9 @@ run_rules! {
     /// With DECIMAL-POINT IS COMMA the comma and the point change places in the arguments of NUMVAL, NUMVAL-C, NUMVAL-F and
     /// their tests. Otherwise these are refused with it.
     numval_has_comma: bool = "numval-comma", |v| choice(v, &[("not-supported", false), ("exchanged", true)]);
+    /// The target and POINTER of STRING, the POINTER, DELIMITER IN and COUNT IN of UNSTRING and the arguments of REVERSE,
+    /// UPPER-CASE, LOWER-CASE and TRIM have to be what the manual of Micro Focus allows. Otherwise nothing is said of them.
+    checks_string_operands: bool = "string-operands", |v| choice(v, &[("not-checked", false), ("checked", true)]);
     /// DEBUG-ITEM tells what made control go to a procedure, and which statement
     /// did. Otherwise the statement is the last one executed, and a loop of
     /// PERFORM only counts the first time.

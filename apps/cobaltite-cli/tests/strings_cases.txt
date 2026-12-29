@@ -357,7 +357,7 @@ string n delimited by size into r
 --- told
 N has to be an integer with USAGE DISPLAY here
 === STF-034 STRING with a pointer which cannot hold the size of the receiver and 1 (HRLHLHPDFC07)
---- run wrong compiled wrong java wrong
+--- run right compiled right java right
 01 r pic x(20).
 01 p pic 9 value 1.
 procedure division.
@@ -365,8 +365,6 @@ string "A" delimited by size into r pointer p
 display "taken"
 --- told
 HRLHLHPDFC07
---- seen
-taken
 === STF-035 STRING of a number with a sign in the last digit: its characters as they are (HRLHLHPDFC07)
 --- run right compiled right java refused
 01 a pic x(4) value "AB".
@@ -895,7 +893,7 @@ display a "/" b "/" p
 --- out
 AB /C  /06
 === STF-067 UNSTRING COUNT IN and DELIMITER IN without DELIMITED BY are refused (HRLHLHPDFC0B)
---- run wrong compiled wrong java wrong
+--- run right compiled right java right
 01 s pic x(12) value "AB,C,,DE".
 01 a pic x(3) value "zzz".
 01 b pic x(3) value "zzz".
@@ -913,8 +911,6 @@ unstring s into a count in k
 display "taken"
 --- told
 HRLHLHPDFC0B
---- seen
-taken
 === STF-068 UNSTRING of a number is refused: the sender is alphanumeric (HRLHLHPDFC0B)
 --- run right compiled right java right
 01 s pic x(12) value "AB,C,,DE".
@@ -2806,14 +2802,12 @@ move "A" to function upper-case(a)
 --- told
 not supported: function upper-case(a)
 === STF-198 REVERSE of a number is refused: only letters and characters (HRLHLHPDF71A)
---- run wrong compiled wrong java wrong
+--- run right compiled right java right
 01 n pic 9(3) value 123.
 procedure division.
 display function reverse(n)
 --- told
 HRLHLHPDF71A
---- seen
-321
 === STF-199 SQRT of a text is refused: only numbers (HRLHLHPDF71D)
 --- run right compiled right java right
 01 a pic x value "4".
@@ -3122,7 +3116,7 @@ display r
 --- out
 ACEzzzzz
 === STF-220 STRING into a group is refused: the receiver is elementary (HRLHLHPDFC07)
---- run wrong compiled wrong java wrong
+--- run right compiled right java right
 01 g.
  02 a pic x(2).
  02 b pic x(2).
@@ -3131,8 +3125,6 @@ string "ABC" delimited by size into g
 display "taken"
 --- told
 HRLHLHPDFC07
---- seen
-taken
 === STF-221 STRING into a number is refused: the receiver is alphanumeric (HRLHLHPDFC07)
 --- run right compiled right java right
 01 n pic 9(4).
@@ -3509,34 +3501,28 @@ display n v(function length(a))
 --- out
 3z
 === STF-257 UPPER-CASE of a number is refused: only letters and characters (HRLHLHPDF71H)
---- run wrong compiled wrong java wrong
+--- run right compiled right java right
 01 n pic 99 value 12.
 procedure division.
 display "[" function upper-case(n) "]"
 --- told
 HRLHLHPDF71H
---- seen
-[12]
 === STF-258 LOWER-CASE of a number is refused: only letters and characters (HRLHLHPDF70S)
---- run wrong compiled wrong java wrong
+--- run right compiled right java right
 01 n pic 99 value 12.
 procedure division.
 display "[" function lower-case(n) "]"
 --- told
 HRLHLHPDF70S
---- seen
-[12]
 === STF-259 TRIM of a number is refused: only letters and characters (GUID-9DE0BF67)
---- run wrong compiled wrong java wrong
+--- run right compiled right java right
 01 n pic 99 value 12.
 procedure division.
 display "[" function trim(n) "]"
 --- told
 GUID-9DE0BF67
---- seen
-[12]
 === STF-260 UNSTRING with a pointer which cannot hold the size of the item and 1 (HRLHLHPDFC0B)
---- run wrong compiled wrong java wrong
+--- run right compiled right java right
 01 s pic x(20) value "AB,C".
 01 p pic 9 value 1.
 01 a pic xx.
@@ -3545,8 +3531,6 @@ unstring s delimited by "," into a pointer p
 display a p
 --- told
 HRLHLHPDFC0B
---- seen
-AB4
 === STF-261 Reference modification with a COMP-1 item as start and length: rounded (HRLHLHCLANU045F005)
 --- run right compiled right java right
 01 a pic x(6) value "ABCDEF".
@@ -3899,6 +3883,114 @@ procedure division.
 display a(2.6:1.9)
 --- out
 B
+=== STF-293 STRING into a part of a group: it is an elementary alphanumeric item (HRLHLHPDFC07 HRLHLHCLANU045F005)
+--- run right compiled right java right
+01 g.
+ 02 a pic x(2) value "zz".
+ 02 b pic x(2) value "zz".
+procedure division.
+string "ABC" delimited by size into g(1:3)
+display g
+--- out
+ABCz
+=== STF-294 STRING with a pointer which holds just the size of the receiver and 1 (HRLHLHPDFC07)
+--- run right compiled right java right
+01 r pic x(8) value all "z".
+01 p pic 9 value 1.
+procedure division.
+string "AB" delimited by size into r pointer p
+display r p
+--- out
+ABzzzzzz3
+=== STF-295 STRING with a pointer which holds the size of the receiver, not 1 more (HRLHLHPDFC07)
+--- run right compiled right java right
+01 r pic x(9) value all "z".
+01 p pic 9 value 1.
+procedure division.
+string "AB" delimited by size into r pointer p
+display r p
+--- told
+HRLHLHPDFC07
+=== STF-296 STRING with a COMP-5 pointer of one digit, whose byte holds the size of the receiver and 1 (HRLHLHPDFC07)
+--- run right compiled right java right
+01 r pic x(20) value all "z".
+01 p pic 9 comp-5 value 1.
+procedure division.
+string "AB" delimited by size into r pointer p
+display r
+--- out
+ABzzzzzzzzzzzzzzzzzz
+=== STF-297 STRING with a COMP pointer cut to one digit (HRLHLHPDFC07 HRCDRHCDIR73)
+--- run right compiled right java right
+$set trunc
+01 r pic x(20) value all "z".
+01 p pic 9 comp value 1.
+procedure division.
+string "AB" delimited by size into r pointer p
+display r
+--- told
+HRLHLHPDFC07
+=== STF-298 STRING with a COMP pointer of one digit with NOTRUNC, whose byte holds the size and 1 (HRLHLHPDFC07 HRCDRHCDIR73)
+--- run right compiled right java refused
+$set notrunc
+01 r pic x(20) value all "z".
+01 p pic 9 comp value 1.
+procedure division.
+string "AB" delimited by size into r pointer p
+display r
+--- out
+ABzzzzzzzzzzzzzzzzzz
+=== STF-299 UNSTRING DELIMITER IN without DELIMITED BY is refused (HRLHLHPDFC0B)
+--- run right compiled right java right
+01 s pic x(4) value "ABCD".
+01 a pic x(2).
+01 d pic x.
+procedure division.
+unstring s into a delimiter in d
+display a
+--- told
+HRLHLHPDFC0B
+=== STF-300 REVERSE of a literal which is a number is refused (HRLHLHPDF71A)
+--- run right compiled right java right
+procedure division.
+display function reverse(123)
+--- told
+HRLHLHPDF71A
+=== STF-301 TRIM of what a function of numbers gives is refused (GUID-9DE0BF67)
+--- run right compiled right java right
+01 s pic x(4).
+procedure division.
+display function trim(function length(s))
+--- told
+GUID-9DE0BF67
+=== STF-302 REVERSE of a part of a number: the part is alphanumeric (HRLHLHPDF71A HRLHLHCLANU045F005)
+--- run right compiled right java right
+01 n pic 9(3) value 123.
+procedure division.
+display function reverse(n(1:2))
+--- out
+21
+=== STF-303 STRING with a COMP-5 pointer of one digit which gets 13: no page tells whether it holds it (HRLHLHPDFC07 HRCDRHCDIR73)
+--- run right compiled right java right
+01 r pic x(20) value all "z".
+01 p pic 9 comp-5 value 1.
+procedure division.
+string "ABCDEFGHIJKL" delimited by size into r pointer p
+display r
+--- unsettled
+is too small for 13
+--- told java
+there is no room for 13
+=== STF-304 STRING with a COMP pointer of one digit with NOTRUNC which gets 13: the byte holds it (HRLHLHPDFC07 HRCDRHCDIR73)
+--- run right compiled right java refused
+$set notrunc
+01 r pic x(20) value all "z".
+01 p pic 9 comp value 1.
+procedure division.
+string "ABCDEFGHIJKL" delimited by size into r pointer p
+display r
+--- out
+ABCDEFGHIJKLzzzzzzzz
 === STF-305 YEAR-TO-YYYY whose year has more than two digits, with a last year which is right: the message names the year (HRLHLHPDF790 HRLHLHPDF71K)
 --- run right compiled right java right
 01 n pic 9(8).
