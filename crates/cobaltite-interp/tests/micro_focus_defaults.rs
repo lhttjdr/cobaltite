@@ -179,11 +179,11 @@ fn checkrefmod_of_2_3_is_udi008_guid_874f9c72() {
 /// HRDBRHSQLO0S; UDI013 GUID-9EF40673; UDI014 HRCDRHCDIR8Z; UDI015 HRCDRHCDIR2B,
 /// UzGKIpm87v9hkZzljl_NVA; UDI017 and UDI018 HRCDRHCDIR35; UDI019 HRCDRHCDIR5R; UDI020 to UDI027
 /// the cyadir of Object COBOL 4.1 and the directives of Server Express (at level 12, where they are); UDI028 GUID-E8684D0C;
-/// UDI029 GUID-F509BF2B; UDI030 HRCDRHCDIR4Z; UDI031 HRCDRHCDIR90; UDI032 HRCDRHCDIR8K; UDI034
+/// UDI029 GUID-F509BF2B; UDI030 HRCDRHCDIR4Z; UDI032 HRCDRHCDIR8K; UDI034
 /// HRCDRHCDIR30; UDI035 HRCDRHCDIR3Q; UDI036 GUID-757FB533; UDI037 HRCDRHCDIR0Z; UDI038 HRCDRHCDIR47, HRLHLHPDF804;
 /// UDI039 HRCDRHCDIR4R; UDI040 HRCDRHCDIR5A.
 #[test]
-fn directives_no_page_tells_are_refused_at_every_level_udi_hrcdrhcdir90_hrcdrhcdir35_guid_757fb533() {
+fn directives_no_page_tells_are_refused_at_every_level_udi_hrcdrhcdir8k_hrcdrhcdir35_guid_757fb533() {
     let cases = [
         ("MF", "FLAG\"SAA\" FLAGAS\"E\"", "UDI003", "as what SAA lacks is not known"),
         ("MF", "ACU NOACU", "UDI004", "the option NOACU, after ACU"),
@@ -206,7 +206,6 @@ fn directives_no_page_tells_are_refused_at_every_level_udi_hrcdrhcdir90_hrcdrhcd
         ("MF:LEVEL-12", "EARLY-RELEASE", "UDI027", "which syntax it adds"),
         ("MF", "RM-FILE-ERRORS", "UDI028", "what it does without a number"),
         ("MF", "SORTTYPE\"SYNCSORT\"", "UDI029", "what differs from DFSORT"),
-        ("MF", "OLDCOPY", "UDI031", "which rules of the standard of 1968 COPY then follows (HRCDRHCDIR90)"),
         ("MF", "CMPR2", "UDI032", "what VS COBOL II release 2 does otherwise (HRCDRHCDIR8K)"),
         ("MF", "FASTCALL", "UDI034", "what EXIT PROGRAM does in the program which runs first (HRCDRHCDIR30)"),
         ("MF", "INITCALL\"MOD1\"", "UDI035", "whether the module is called at each entry or at the first (HRCDRHCDIR3Q)"),

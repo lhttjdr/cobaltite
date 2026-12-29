@@ -1447,7 +1447,7 @@ impl Resolver<'_> {
     fn generated_qualifiers(&self, t: Target) -> Vec<String> {
         let Some(item) = self.item_of(t) else { return Vec::new() };
         let p = &self.model.programs[t.program];
-        let copied = |i: ItemId| p.items[i].node.start_token().is_some_and(|token| token.replaced().is_some_and(|r| r.copybook().is_some()));
+        let copied = |i: ItemId| crate::pro_cobol::copied_at(&p.items[i].node).is_some();
         let declared = |i: ItemId| self.declared.is_none_or(|d| d[t.program].contains(&i));
         std::iter::successors(p.items[item].parent, |&i| p.items[i].parent)
             .filter(|&i| !copied(i) && declared(i))
@@ -1461,7 +1461,7 @@ impl Resolver<'_> {
         let Some(item) = self.item_of(t) else { return false };
         let p = &self.model.programs[t.program];
         std::iter::successors(Some(item), |&i| p.items[i].parent)
-            .any(|i| p.items[i].node.start_token().is_some_and(|token| token.replaced().is_some_and(|r| r.copybook().is_some())))
+            .any(|i| crate::pro_cobol::copied_at(&p.items[i].node).is_some())
     }
 
     /// Definitions with this name and these qualifiers; from the innermost

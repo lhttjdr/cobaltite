@@ -2587,7 +2587,6 @@ mod tests {
             ("NCHAR\"1\"", nchar),
             ("JAPANESE\"1\"", nchar),
             ("NCHAR\"3\"", "as its value is 1 or 2 (HRCDRHCDIR4J)"),
-            ("OLDCOPY", "as its page does not tell which rules of the standard of 1968 COPY then follows (HRCDRHCDIR90)"),
             ("SYMBSTART\"256\"", SYMBSTART_ABOVE_255),
             ("SYMBSTART\"A\"", "as its value is a number (HRCDRHCDIR6W)"),
             ("SYMBSTART\"\"", "as its value is a number (HRCDRHCDIR6W)"),
@@ -2615,7 +2614,7 @@ mod tests {
             ("SIGN-FIXUP", "as its page only tells that it is partly as NUMPROC(NOPFD) of the mainframe (HRCDRHCDIR98)"),
         ] {
             // The points of the registry of behaviour no manual settles (ledger T0361), with what it adds.
-            let codes = [("OLDCOPY", "UDI031"), ("CMPR2", "UDI032"), ("FASTCALL", "UDI034"), ("INITCALL\"MOD1\"", "UDI035"), ("INITIAL\"2\"", "UDI036"), ("LINKALIAS\"NONE\"", "UDI037"), ("OLDREADINTO", "UDI039"), ("PROTECT-LINKAGE", "UDI040")];
+            let codes = [("CMPR2", "UDI032"), ("FASTCALL", "UDI034"), ("INITCALL\"MOD1\"", "UDI035"), ("INITIAL\"2\"", "UDI036"), ("LINKALIAS\"NONE\"", "UDI037"), ("OLDREADINTO", "UDI039"), ("PROTECT-LINKAGE", "UDI040")];
             // And those of ledger T0496.
             let codes = [&codes[..], &[("PERFORM-TYPE\"MVS\"", "UDI061"), ("DBCS", "UDI062"), ("NUMPROC\"ACOS\"", "UDI067"), ("NUMPROC\"AS400\"", "UDI067"), ("SIGN-FIXUP", "UDI068")]].concat();
             let why = codes.iter().find(|(w, _)| *w == wrong).map_or(why.to_string(), |(_, code)| point(code, why));

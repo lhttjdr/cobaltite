@@ -327,7 +327,7 @@ fn a_copy_which_is_not_done_stops_the_program_hrlhlhcomp02_hrlhlhcomp03_hrcdrhcd
     let state = with("ORDER-STATE PIC X(4) COPY");
     f.write("STATE.cbl", &state);
     f.write("VAL.CPY", &with("           VALUE \"GOOD\"."));
-    let commands: Vec<String> = examples().into_iter().filter(|e| e.starts_with("cobaltite run ")).map(|c| c.trim().to_string()).collect();
+    let commands: Vec<String> = examples().into_iter().filter(|e| e.starts_with("cobaltite run ") && e.contains("STATE.cbl")).map(|c| c.trim().to_string()).collect();
     let [refused, runs] = &commands[..] else { panic!("{commands:?}") };
     let message = with("STATE.cbl:5:32: something is missing here");
     for command in [refused.clone(), refused.replace(" run ", " compile ") + " -o made", refused.replace(" run ", " java ") + " -o made"] {
@@ -409,4 +409,58 @@ fn a_copy_which_is_not_done_stops_the_program_hrlhlhcomp02_hrlhlhcomp03_hrcdrhcd
     f.write("STATE.cbl", &state);
     let (code, _, _) = f.command("", &refused.replace(" run ", " check --json --for run "));
     assert_eq!(code, Some(1));
+}
+
+/// OLDCOPY (HRCDRHCDIR90): the example of the guide, after that of the vendor (zzo1742953059363), and each row of its table: the entry with
+/// this copybook is refused with the message, by `run`, `compile` and `java`, and what the row writes instead runs.
+#[test]
+fn oldcopy_and_each_of_its_messages_hrcdrhcdir90_zzo1742953059363() {
+    let f = Folder::new("oldcopy");
+    f.write("PRODUCT.cbl", &with("01 PRODUCT-CODE COPY COPYPROD."));
+    f.write("COPYPROD.cpy", &with("05 ITEM-NUMBER"));
+    let command = with("PRODUCT.cbl");
+    let (code, out, errors) = f.command("", command.trim());
+    assert!(code == Some(0) && out.trim() == "SCREW00035" && PAGES.iter().all(|p| p.contains("`SCREW00035`")), "{code:?} {out}{errors}");
+
+    let rows = |page: &str| -> Vec<Vec<Vec<String>>> {
+        let page = page.replace('\r', "");
+        let table = page.split("\n\n").find(|p| p.contains("| `a report group, not yet` |")).unwrap();
+        let cells = |row: &str| row.trim_matches('|').split(" | ").map(|c| c.split('`').skip(1).step_by(2).map(String::from).collect()).collect();
+        table.lines().skip(2).map(cells).collect()
+    };
+    let [english, chinese, japanese] = PAGES.map(rows);
+    assert!(english.len() == 12 && english == chinese && english == japanese, "{english:?}");
+    let placed = |l: &String| match l.as_bytes() {
+        [b'$', ..] => format!("      {l}\n"),
+        [b'0', b'1', ..] | [b'7', b'7', ..] => format!("       {l}\n"),
+        _ => format!("           {l}\n"),
+    };
+    for row in &english {
+        let [message, entry, member, instead] = &row[..] else { panic!("{row:?}") };
+        let program = |entry: &[String]| {
+            let entry: String = entry.iter().map(placed).collect();
+            let (files, data) = match message[0].as_str() {
+                m if m.contains("Screen") => ("", format!("       SCREEN SECTION.\n{entry}")),
+                m if m.contains("report group") => (
+                    "       ENVIRONMENT DIVISION.\n       INPUT-OUTPUT SECTION.\n       FILE-CONTROL.\n           SELECT F ASSIGN \"f.txt\".\n",
+                    format!("       FILE SECTION.\n       FD F REPORT IS R.\n       REPORT SECTION.\n       RD R.\n{entry}"),
+                ),
+                m if m.contains("of level 05 or") => ("", format!("       WORKING-STORAGE SECTION.\n       01 G.\n{entry}")),
+                _ => ("", format!("       WORKING-STORAGE SECTION.\n       01 Y PIC X(4).\n{entry}")),
+            };
+            format!("      $SET OLDCOPY\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n{files}       DATA DIVISION.\n{data}       PROCEDURE DIVISION.\n           DISPLAY \"ran\".\n           GOBACK.\n")
+        };
+        f.write("M.cpy", &member.iter().map(placed).collect::<String>());
+        f.write("ELEM.cpy", "       01 OLD PIC X(5).\n");
+        f.write("P.cbl", &program(entry));
+        for command in ["run", "compile", "java"] {
+            let made = if command == "run" { "" } else { " -o made" };
+            let (code, out, errors) = f.command("", &format!("cobaltite {command} --dialect MF --preprocess P.cbl{made}"));
+            assert!(code == Some(1) && out.is_empty() && !f.0.join("made").exists(), "{command} {row:?}: {code:?} {out}{errors}");
+            assert!(errors.contains("not supported: COPY M with OLDCOPY") && errors.contains(&message[0]), "{command} {row:?}: {errors}");
+        }
+        f.write("P.cbl", &program(instead));
+        let (code, out, errors) = f.command("", "cobaltite run --dialect MF --preprocess P.cbl");
+        assert!(code == Some(0) && out.trim() == "ran", "{row:?}: {code:?} {out}{errors}");
+    }
 }

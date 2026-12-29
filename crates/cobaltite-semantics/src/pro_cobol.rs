@@ -3,7 +3,7 @@
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
-use cobaltite_core::data::{Tag, TokenRef};
+use cobaltite_core::data::{Position, Tag, TokenRef};
 use cobaltite_core::trees::Tree;
 use cobaltite_rules::oracle::{Mode, OracleOptions};
 use cobaltite_rules::unspecified::{registry, Decision};
@@ -89,6 +89,27 @@ pub(crate) fn check_declare_sections(model: &mut Model, options: &OracleOptions)
     }
 }
 
+/// Whether the first token of a node is of a copybook of COPY.
+fn begins_in_copybook(node: &Tree) -> bool {
+    node.start_token().is_some_and(|t| is_copied(&t))
+}
+
+fn is_copied(t: &TokenRef) -> bool {
+    t.replaced().is_some_and(|r| r.copybook().is_some())
+}
+
+/// Where the entry of a data item comes from a copybook of COPY, which Pro*COBOL does not read: also that of `01 P COPY ELEM.` with
+/// OLDCOPY of Micro Focus, whose level-number and name are of the program and all else of the copybook (HRCDRHCDIR90).
+pub(crate) fn copied_at(entry: &Rc<Tree>) -> Option<Position> {
+    if begins_in_copybook(entry) {
+        return entry.start_position();
+    }
+    let copy = crate::syntax::all_below(entry, "copyStatement").into_iter().find(|c| c.replaces_entry())?;
+    let is_text = |t: &TokenRef| t.has_tag(Tag::PROGRAM_TEXT_AREA) && !t.has_tag(Tag::COMMENT) && !t.text().trim().is_empty();
+    let first = entry.tokens().into_iter().find(|t| is_text(t) && is_copied(t));
+    first.map(|t| t.start().clone()).or_else(|| copy.start_position())
+}
+
 /// Host variables which Pro*COBOL does not see: an item used in an SQL statement (also as an
 /// indicator) whose entry, or the entry of an item in it or of a group which holds it, is in a
 /// copybook of COPY, also of one in a member of EXEC SQL INCLUDE. "Copy statements are not parsed by
@@ -100,9 +121,7 @@ pub(crate) fn check_declare_sections(model: &mut Model, options: &OracleOptions)
 pub(crate) fn refuse_host_variables_in_copybooks(model: &mut Model) {
     // Where the entry of an item is in a copybook of COPY: the file and line of the entry.
     let copied = |p: &Program, id: ItemId| -> Option<String> {
-        let token = p.items[id].node.start_token()?;
-        token.replaced()?.copybook()?;
-        let start = token.start();
+        let start = copied_at(&p.items[id].node)?;
         Some(format!("{}line {}", start.resource_name().map(|r| format!("{r}: ")).unwrap_or_default(), start.linenumber))
     };
     let mut found = Vec::new();
@@ -369,7 +388,6 @@ pub(crate) fn native_binaries(model: &mut Model, options: &OracleOptions) -> Vec
     if !options.comp5 {
         return open;
     }
-    let copied = |node: &Rc<Tree>| node.start_token().is_some_and(|t| t.replaced().is_some_and(|r| r.copybook().is_some()));
     for (p, open) in model.programs.iter_mut().zip(&mut open) {
         let declared = in_declare_section(p);
         let outside = |id: ItemId| options.declare_section && !declared.contains(&id);
@@ -399,7 +417,7 @@ pub(crate) fn native_binaries(model: &mut Model, options: &OracleOptions) -> Vec
                     matches!(word, "COMP" | "COMPUTATIONAL" | "COMP-4" | "COMPUTATIONAL-4" | "BINARY")
                 }),
             };
-            if clause.is_none_or(|c| copied(&c)) {
+            if clause.is_none_or(|c| begins_in_copybook(&c)) {
                 continue;
             }
             // An item in a Declare Section is a host variable, but the SQLCA and the ORACA have their own sentence there too.

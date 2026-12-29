@@ -16,7 +16,7 @@ use cobaltite_core::trees::{Tree, TreeBuilder};
 use cobaltite_core::{Data, Position, Tag, TokenRef};
 use cobaltite_grammars::dialects::{CodeTarget, Dialect};
 
-use crate::preprocessing::{statements_not_read, BasisFindings, CopyInclude, Problem, ProblemPlace, Replace, SqlInclude};
+use crate::preprocessing::{statements_not_read, BasisFindings, CopyInclude, OldCopy, Problem, ProblemPlace, Replace, SqlInclude};
 use crate::tokens::{cobol_tokens_with_codes, columns_for, Reading};
 use cobaltite_core::sources::{LineSplitter, SourceBytes};
 use cobaltite_core::util::ReadBytes;
@@ -704,6 +704,8 @@ impl CobolParser {
                 }
             }
         }
+        // COPY in an entry with OLDCOPY, where it is not known what becomes of the entry.
+        unclear.extend(parse.source_mut().find_source::<OldCopy>().map(|o| o.refused().to_vec()).unwrap_or_default());
         // EXEC SQL in a copybook of COPY, which Pro*COBOL does not read. When executing, it is among what `precompiler_problems` tells.
         if !self.executing {
             unclear.extend(parse.source_mut().find_source::<CompilerDirectives>().map(|d| d.precompiler_problems_of("copybook")).unwrap_or_default());

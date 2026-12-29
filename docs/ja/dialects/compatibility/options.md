@@ -87,7 +87,7 @@ Micro Focus の指令の書き方（Visual COBOL 11.0 の HRCDRHCDIR0X と HHBUC
 
 Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 376 の名前、430 ページ中 371 ページ、HRCDRHCDIR01）を 1 つずつ、名前、`NO` の形、パラメータの値でここのオプションと照らし合わせました。そのうち 62 は .NET と JVM のコード用（`IL…`、`JVM…`、`JAVA-…`、`DOTNET`、`MANAGED-FNC-PARAM-BY`）で、Cobaltite はそのようなコードを生成しません。ここに規則のない指令は未知の指令として拒否します。
 
-**すべての指令を 1 つずつ実測。** Visual COBOL 11.0 日本語マニュアルにページがある 277 個の指令のうち、184 個は受け付け、34 個は一部を拒否、59 個は全体を拒否します。`NCHAR` と `JAPANESE` を拒否するのはレベル 1 だけで、`DBSPACE"MIXED"` は 2.3 Update 1 から受け付けます。拒否される形式にはすべて理由が付きます。理由なしで拒否されるのは、ページが許さない形式だけです（下記参照）。
+**すべての指令を 1 つずつ実測。** Visual COBOL 11.0 日本語マニュアルにページがある 277 個の指令のうち、185 個は受け付け、34 個は一部を拒否、58 個は全体を拒否します。`NCHAR` と `JAPANESE` を拒否するのはレベル 1 だけで、`DBSPACE"MIXED"` は 2.3 Update 1 から受け付けます。拒否される形式にはすべて理由が付きます。理由なしで拒否されるのは、ページが許さない形式だけです（下記参照）。
 
 テストの方法：
 
@@ -98,7 +98,7 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
 全体を拒否（`NO` 形式以外のすべて）：
 
 - 33 個は .NET と JVM のコード用で、Cobaltite はこれを生成しません：`DOTNET`、`ILSTATIC` とほか 31 個の `IL…` 指令。
-- ほかの 26 個。理由はこの節または `options.rs` のテストにあります：
+- ほかの 25 個。理由はこの節または `options.rs` のテストにあります：
 
 | 指令 | ページ | 指令 | ページ |
 |---|---|---|---|
@@ -106,11 +106,11 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
 | `AMODE` | HRCDRHCDIR9E | `LNKALIGN` | HRCDRHCDIR48 |
 | `BS2000` | HRCDRHCDIR1K | `NLS` | HRCDRHCDIR4L |
 | `CALL-RECOVERY` | HRCDRHCDIR1M | `ODOOSVS` | HRCDRHCDIR8Z |
-| `CMPR2` | HRCDRHCDIR8K | `OLDCOPY` | HRCDRHCDIR90 |
-| `DATA-CONTEXT` | HRCDRHCDIR2D | `OLDREADINTO` | HRCDRHCDIR4R |
-| `DB2` | HRCDRHCDIR7Z | `PCOMP` | HRCDRHCDIRC1 |
-| `DG` | HRCDRHCDIR2O | `PROTECT-LINKAGE` | HRCDRHCDIR5A |
-| `FASTCALL` | HRCDRHCDIR30 | `SIGN-FIXUP` | HRCDRHCDIR98 |
+| `CMPR2` | HRCDRHCDIR8K | `OLDREADINTO` | HRCDRHCDIR4R |
+| `DATA-CONTEXT` | HRCDRHCDIR2D | `PCOMP` | HRCDRHCDIRC1 |
+| `DB2` | HRCDRHCDIR7Z | `PROTECT-LINKAGE` | HRCDRHCDIR5A |
+| `DG` | HRCDRHCDIR2O | `SIGN-FIXUP` | HRCDRHCDIR98 |
+| `FASTCALL` | HRCDRHCDIR30 | `USE` | HRCDRHCDIR74 |
 | `FCDREG` | HRCDRHCDIR34 | `WB2` | HRCDRHCDIR79 |
 | `INITCALL` | HRCDRHCDIR3Q | `WB3` | HRCDRHCDIR7A |
 | `ISO2002` | HRCDRHCDIR3V | `WB` | HRCDRHCDIR78 |

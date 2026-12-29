@@ -5635,6 +5635,8 @@ value = ["1", "2"]
 nothing = true
 
 [OLDCOPY]
+page = "HRCDRHCDIR90"
+set = "any"
 
 [[OLDCOPY.form]]
 no = true
@@ -5643,8 +5645,7 @@ nothing = true
 
 [[OLDCOPY.form]]
 plain = true
-unsettled = "UDI031"
-unsettled-why = "as its page does not tell which rules of the standard of 1968 COPY then follows (HRCDRHCDIR90)"
+nothing = true
 
 [CICSECM]
 

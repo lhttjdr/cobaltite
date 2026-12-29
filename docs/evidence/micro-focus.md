@@ -3279,3 +3279,21 @@ Places searched:
 - Examples of the vendor in `reference/micro-focus/`: none with `CHAIN` and EXTERNAL data, or with arguments of another length.
 - Other vendors, no evidence for Micro Focus: ACUCOBOL-GT 8.1.3, pp. 6-119 and 6-120, ends the run as `STOP RUN` and starts a new run unit; RM/COBOL 12, pp. 285 and 286 (`CALL PROGRAM`), releases external objects. cobc 3.2 knows the word and does not support the statement (measured).
 - The web, in English, Japanese and Chinese, seven queries with a headless browser: Google asked for a CAPTCHA, which was not gone round; DuckDuckGo gave an error page; Bing had nothing on the question; Yahoo! JAPAN had only the pages above.
+
+<a id="mf-oldcopy"></a>
+## Micro Focus: COPY with OLDCOPY
+
+Question: what `01 name COPY member` becomes with `OLDCOPY` (`UDI031`).
+
+Told:
+
+- The name before `COPY` replaces that of the first entry of the member, and the member the entry: `cmh1742952254017` and the example `zzo1742953059363` of Visual COBOL 12.0, HRLHLHCOMP02.
+- The forms (01, 77, a report group, 01 and 77 with `REDEFINES`), which Micro Focus names by OS/VS COBOL: IBM GC26-3857-3, pp. 408, 409.
+- `REPLACING`, the member's own name inside the member, and `COPY` in other places: IBM GC28-6394-6, pp. 314, 315.
+- The order of the new name and `REPLACING`: General Rules for Format 1 of `cmh1742952254017` compare the text-words of the library, so `REPLACING` comes first.
+
+Searched without an answer: whether `REDEFINES` before `COPY` stays, an entry with further clauses before `COPY`, an entry of a level other than 01 and 77 before `COPY`, and a member which does not begin with an entry of level 01 or 77.
+
+- The pages above, HRCDRHCDIR90 and HRLHLHCOMP03.
+- IBM: Programmer's Guide of OS/VS COBOL, SC28-6483-2; its Program Logic Manual, LY28-6486-2 (the copy phase, pp. 51, 211, 212); both on the mirror of bitsavers. Migration guides SC28-1939-02 (p. 134) and those of Enterprise COBOL 6.4 and 6.5: they give the statement to write instead, `REPLACING ==01 OLD.== BY == ==`, for an entry of level 01 only.
+- The web through Yahoo! JAPAN in English, Japanese and Chinese: only the pages above. DuckDuckGo and Bing gave no usable result without a browser.

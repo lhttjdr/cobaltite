@@ -16,14 +16,14 @@ use cobaltite_grammars::dialects::Dialect;
 use cobaltite_grammars::tokens::directive_parser;
 
 use crate::bad_bytes::SharedCodes;
-use crate::preprocessing::{CopyInclude, IncludesInComments, Replace, SqlInclude};
+use crate::preprocessing::{CopyInclude, IncludesInComments, OldCopy, Replace, SqlInclude};
 
 /// Builds the token source for COBOL text (`CobolTokens.getNewSource`):
 ///
 /// `LineSplitter` (on a `StackOfSources`) -> `CompilerDirectives` ->
 /// `ProgramArea` -> `TokenSeparator` -> `InlineComments` ->
 /// \[`CopyInclude` -> `SqlInclude`\] -> `ContinuationOfLines`
-/// -> \[`Replacing` -> `Replace` -> `Replacing`\] -> `EndingHyphens`
+/// -> \[`Replacing` -> `OldCopy` (Micro Focus) -> `Replace` -> `Replacing`\] -> `EndingHyphens`
 ///
 /// [MF] With PREPROCESS(BASIS) from outside the source and preprocessing, the stack reads the lines which the
 /// BASIS mechanism edits in place of those of the file, and a `BasisFindings` above it keeps what the edit found
@@ -157,8 +157,13 @@ pub fn cobol_tokens_with_codes(
         .with_codes(codes.clone());
     // After the copybooks, which can have SQL as well.
     let continuations = ContinuationOfLines::new(Box::new(crate::bad_bytes::BadByteTokens::new(Box::new(SqlComments::new(Box::new(sql)))))).joining_closed_literals(joins_literals);
-    let replaced = replacing(Box::new(continuations));
-    let replace = Replace::new(Box::new(replaced), grammars.clone(), grammar, debugging_lines).with_codes(codes).of_micro_focus(words_of_micro_focus).with_operand_rules(dialect.and_then(|d| d.operand_rules()));
+    let replaced: Box<dyn Source> = Box::new(replacing(Box::new(continuations)));
+    // [MF] OLDCOPY, on the text with the replacements of COPY and before REPLACE.
+    let replaced = match dialect.filter(|d| d.follows_directives_in_source()) {
+        Some(d) => Box::new(OldCopy::new(replaced, d)),
+        None => replaced,
+    };
+    let replace = Replace::new(replaced, grammars.clone(), grammar, debugging_lines).with_codes(codes).of_micro_focus(words_of_micro_focus).with_operand_rules(dialect.and_then(|d| d.operand_rules()));
     words(Box::new(replacing(Box::new(replace))))
 }
 
