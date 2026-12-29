@@ -940,7 +940,8 @@ impl Lowerer<'_> {
             Some(Returning::Item(place)) if returning_is_first => self.end_of(place),
             _ => None,
         };
-        self.end(End::Call { program, arguments, returning, convention: Convention { returning_is_first, end }, then, otherwise }, s, after);
+        let letters = self.call_letters(prototyped.as_ref(), s)?;
+        self.end(End::Call { program, arguments, returning, convention: Convention { returning_is_first, end }, then, otherwise, letters }, s, after);
         let mut then = then;
         // [MF] The object which came back is checked, the number stored, or the address given to the other records of its storage,
         // before the statements of NOT ON EXCEPTION.
@@ -953,6 +954,30 @@ impl Lowerer<'_> {
         self.body(then, called, after, s, context);
         self.body(otherwise.unwrap_or(after), failed, after, s, context);
         Ok(())
+    }
+
+    /// [MF] The second name of a program prototype which is called, and a call prototype which is that of this CALL by one reading of
+    /// UCA082 alone.
+    fn call_letters(&self, prototyped: Option<&cobaltite_semantics::prototypes::Prototyped>, node: &Rc<Tree>) -> Result<Option<Box<CallLetters>>> {
+        let Some(p) = prototyped else { return Ok(None) };
+        let mut name_in_capitals = None;
+        if let (Some(name), Some(capitals)) = (&p.program, &p.program_in_capitals) {
+            // MAPNAME and TRUNCCALLNAME change it as the name itself.
+            let name_of = |name: &str| -> Result<String> {
+                let mapped = self.mapped(Operand::Text(self.bytes_of_name(name, "CALL", node)?), node)?;
+                let Operand::Text(bytes) = self.cut_name(mapped, node)? else { unreachable!("a literal stays one") };
+                self.name_of(&bytes, "CALL", node)
+            };
+            let in_capitals = InCapitals { name: name_of(capitals)?, program_id: name.clone() };
+            name_in_capitals = Some(in_capitals).filter(|c| name_of(name).is_ok_and(|n| n != c.name));
+        }
+        let prototype = p.letters.as_ref().map(|l| CallPrototype {
+            counts: if l.in_capitals { cobaltite_runtime::letters::Reading::InCapitals } else { cobaltite_runtime::letters::Reading::AsWritten },
+            name: l.name.clone(),
+            in_capitals: InCapitals { name: l.capitals.clone(), program_id: l.name.clone() },
+        });
+        let is_open = name_in_capitals.is_some() || prototype.is_some();
+        Ok(is_open.then(|| Box::new(CallLetters { name_in_capitals, prototype })))
     }
 
     /// `CALL PROGRAM`, which does not come back, as CHAIN: a statement of ACUCOBOL-GT and RM/COBOL, and of Micro Focus with the

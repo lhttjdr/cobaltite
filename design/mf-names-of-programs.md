@@ -1,6 +1,6 @@
 # Micro Focus: the letters of a program name
 
-Cases: [cases/calls.tsv](cases/calls.tsv), CALLS-1280 to CALLS-1355. Their programs are in `design/probes/names-of-programs`, each named in brackets in its row. How a CALL works otherwise: [calls.md](calls.md).
+Cases: [cases/calls.tsv](cases/calls.tsv), CALLS-1280 to CALLS-1359. Their programs are in `design/probes/names-of-programs`, each named in brackets in its row. How a CALL works otherwise: [calls.md](calls.md).
 
 ## Purpose and limits
 
@@ -45,9 +45,10 @@ All other cases are settled.
 | --- | --- | --- |
 | The rule for the letters (`ProgramNames`) | `crates/cobaltite-rules/src/run.rs`; set by `directives/MF.toml` and `src/options/settings.rs` | all |
 | Both names of a program | `Program` in `crates/cobaltite-ir/src/lib.rs`, set in `lower.rs`; `ProgramMeta` in `crates/cobaltite-native/src/meta.rs` | run, compiled programs, Java |
-| **What a name finds, and whether the statement may go on (`look`, `judge`)** | `crates/cobaltite-runtime/src/programs.rs` | all that ask today; nobody compares the letters in another place |
+| **What a name finds, and whether the statement may go on (`look`, `judge`, `text`)** | `crates/cobaltite-runtime/src/letters.rs`; the comparison of one name in `programs.rs` beside it | all that ask; nobody compares the letters in another place |
+| What else answers a name (`Answering`) | `crates/cobaltite-description/src/given.rs` | run, compiled programs |
 | The settled reading | a field of `Machine` (`cobaltite-interp`), a field of `Ctx` (`cobaltite-native`), a static field of `Cobol.Letters` (Java) | run; compiled programs; Java |
-| Warning before the run | `apps/cobaltite-cli/src/refusals.rs`, beside `shared_names` | check |
+| Warning before the run | `open_letters` in `crates/cobaltite-ir/src/conventions.rs`, told by `apps/cobaltite-cli/src/refusals.rs` | check |
 
 ## Data and states
 
@@ -67,7 +68,7 @@ All other cases are settled.
   - for `lower-case` and an outer program two entries: the name as written with `folds_program` false, which is compared with the names as they are stored, `sub`; and the name in capitals with `folds_program` true, for which the stored name of each program and `ENTRY` of a file with `lower-case` is put in capitals before it is compared. For a contained one there is one entry, folded;
   - for all others one entry, what `referenced` gives.
 - `any-case` keeps capitals for the `SET`, also with `FOLD-CALL-NAME"UPPER"` (CALLS-1337): the program then has the name `SUB`, which it has without the directive too, and the directive does not affect the `SET`. So the result is that of `NOCASE` alone.
-- `enum By { Call, Cancel, Entry, Address }` says what asks. `Call` and `Cancel` take `referenced`, `Entry` (`SET … TO ENTRY`) and `Address` (`ADDRESS OF PROGRAM`) take `pointed`. `Cancel` and `Address` find no entry points, `Address` finds only programs which are not in others.
+- `enum By { Call, Cancel, Entry }` says what asks. `Call` and `Cancel` take `referenced`, `Entry` (`SET … TO ENTRY`) takes `pointed`. `Cancel` finds no entry points. `ADDRESS OF PROGRAM` gets a value of its own, `Address`, which takes `pointed` and finds only programs which are not in others.
 - One function in `settings.rs` derives the value from whether `CASE` is on and what `FOLD-CALL-NAME` says, after each directive, so the order does not matter. A value from a user's rule file stays, but `same-case` there with dialect MF counts as `CASE` when `FOLD-CALL-NAME` is given.
 - `DIALECT"ENTCOBOL"` and other directives which set `FOLD-CALL-NAME` go through the same function (CALLS-1324).
 - `ProgramNames::has_case` is true for `same-case-outside`. `probe.rs` compares with it and accepts the new value where it accepts `same-case`.
@@ -78,7 +79,7 @@ A program is **open** if all of this holds. Then it has a second name, `Program:
 
 1. Its value is `same-case-outside`.
 2. It is a program or a prototype, and not contained in another program.
-3. Its `PROGRAM-ID` is a word: no literal, with or without a prefix (`z"sub"`), and no `AS`. A program whose name comes from its file is not open.
+3. Its `PROGRAM-ID` is a word: no literal, with or without a prefix (`z"sub"`), and no `AS`. A program whose name comes from its file is not open: its name is the basename as the file is written (HRLHLHPDFX01 (ED 2.1 en), HRCDRHCDIR1R; CALLS-1356, 1357).
 4. The name it would have with `NOCASE`, after `MAPNAME`, differs from its name. So `SUB` is not open (CALLS-1311), and `sub-1` with `MAPNAME` has `sub01` and `SUB01` (CALLS-1302, 1303).
 
 `Named::name_in_capitals()` gives it, `None` by default. `ProgramMeta` gets the same field, and `VERSION` of `meta.rs` goes up by one. The names of `ENTRY` are literals and never open. A prototype is not lowered; its two names are in the semantics (step 3).
@@ -126,7 +127,7 @@ struct Wanted<'a> { name: &'a str, in_capitals: Option<&'a str>, by: By, is_dyna
 
 `goes_on` is true if the run would go on where no program is found:
 
-- `ON EXCEPTION` or `ON OVERFLOW`;
+- `ON EXCEPTION` or `ON OVERFLOW`, without a description of the input: with one that does not tell of the name the run ends in spite of the phrase, so the `CALL` settles the reading (CALLS-1358);
 - a class extension, a library routine which is executed, a routine of the unit test, or one of DL/I, SQLLIB, OpenTP1 or MQ has the name;
 - a description of the input (`[[calls]]`) has the name.
 
@@ -194,23 +195,22 @@ If no program of the run is open, no `CALL` has a mark and no program has `lower
 
 ### 6. Compiled programs
 
-- The state and the decision are in `cobaltite-native`, so that a warning of an accepted point comes at the statement.
-- New function: `cbl_letters(ctx, caller, name, len, by, is_dynamic, goes_on, what) -> i32`: 0 the statement does nothing (`Skips`), 1 the name as written counts, 2 the name in capitals counts. The bytes of `name_in_capitals` and the mark of a prototype are two more parameters, null and 0 if there is none. A point ends the run in it. `goes_on` is what the compiler knows, the phrase and the routines; the function itself adds the description of the input.
-- For a literal `emit.rs` calls `look` while it compiles. If the halves agree and the `CALL` has no mark, the code is that of today. Else it emits `cbl_letters` and a `switch` to one block for each finding, each compiled with `call_found`, `call_entry` or what comes when nothing is found. These emit the checks of the header and of the arguments, or their refusal, for each finding.
-- For an item `cbl_letters` is emitted before `cbl_find_program` only if a program of the run is open. `Ctx::find_program` and `cbl_find_entry` then use the settled reading. `cbl_find_entry` gets the caller as a new parameter.
-- `cbl_program_address` (`pointers.rs`) calls the same judge itself.
+- The state and the decision are in `cobaltite-native` (`letters.rs`), so that a warning of an accepted point comes at the statement. `goes_on` is asked there alone: the phrase, and `Answering` with the description of the input.
+- For a literal `emit.rs` looks at all findings while it compiles. If there is one and the `CALL` has no mark, the code is that of a `CALL` without a doubt. Else `cbl_letters` gives the reading, 1 or 2, or ends the run, and a `switch` goes to one block for each: `call_finding` compiles it with the checks of its header and arguments. What it has to know of the `CALL` (the phrase, the second name, the mark) is in `Meta::letters`.
+- `cbl_counts_prototype` asks the mark, before the arguments, in the block of the finding.
+- For an item `cbl_find_program` decides itself, with `has_phrase` as a parameter; for a `CANCEL` it gives -1 where the statement does nothing. A `CANCEL` by a literal in doubt goes the same way.
+- `cbl_program_address` (`pointers.rs`) decides itself too. `cbl_calls_routine`, asked before the statement for what is undefined or not known, decides without a change of the state.
 
 ### 7. Java
 
-- `Cobol.Letters` has `static Boolean capitals`, `null` while nothing is settled. `main` of a translated program sets it to `null`.
-- Each method first asks what is settled, and then goes by that alone. The texts are written by the translation from the same function of `cobaltite-runtime` as for run.
-- `Letters.only(boolean capitals, boolean goesOn, String text)`, for a finding of one reading (lines 1, 6 and 7): returns whether the program is found, or ends the run with the text. `goesOn` is true for `SET … TO ENTRY`.
-- `Letters.cancels(boolean capitals, boolean isEntered, String text)` is lines 1, 4 and 5 and returns whether the `CANCEL` is executed. While nothing is settled, the first program of the run is the only open one which can have been entered, so `isEntered` is whether the found one is that. For several programs it is true.
-- `Letters.capitals(String text)`, for two different findings (lines 1 and 3): returns the settled reading, by which the code branches, or ends the run with the text.
-- `Letters.prototype(boolean capitals, String text, String notYet)` is asked right before the arguments of a `CALL` with a mark.
-- For `Doubt::NameOfSet` the translation writes the end of the run with the text at the statement, and asks the settled reading before it if only one half differs.
-- For an item, the names with a doubt are known while translating: the first and second names of the open programs. A `switch` over these stands before the one over all names. In that one an open program has two labels, and a contained program the one in capitals; a separate program which has the same label as a contained one gets `/` before it, as for the names of IBM.
-- With `lower-case` and `lower-case-but-set` the item is folded with `Cobol.lowerCase` (CALLS-1327). The line `call_names_cut` of `three_ways/differences.tsv` goes if this was its only cause.
+- `Cobol.Letters` has `static Boolean capitals`, `null` while nothing is settled, and the open programs which the run has entered. `main` of a translated program calls `start`, which sets both back. A `CALL` of an open program notes it, a `CANCEL` takes it away: a program can be entered while nothing is settled, by a `CALL` which both readings carry out (`CALL pp`; the further programs of CALLS-1289).
+- The texts are written by the translation with the function that run uses (`text_shown`), with a place for the name of an item.
+- `Letters.find(key, shown, goesOn, groups…)` is the table of step 2: each group has a name in doubt, a label for what each reading finds ("" for nothing, "!" before a text which ends the run), and the text of the point. It gives the label. `Letters.cancel` is the same for a `CANCEL`, with line 4.
+- By a literal the code branches on the label. What follows a `CALL` that finds one of two programs is there once, behind both.
+- By an item the names in doubt are known while translating: both names of each open program. `find` stands around the name in the `switch` over all programs, where an open program has a label of its own, `#` and its number, so that no two labels are the same. A contained program has "/" before its name where the letters of the others count (`containedApart`), as it is found first in any letters.
+- `Letters.ofSet` compares the name in a `SET … TO ENTRY` of an item in both ways, for `lower-case`.
+- `Letters.prototype(counts, text, notYet)` is asked right before the arguments of a `CALL` with a mark.
+- `WHENEVER … DO CALL` of Pro*COBOL is a `CALL` without a phrase, in all three ways.
 - Java takes only the default level of UCA082. A level which accepts it is refused while translating, before anything is written, as for UCA066.
 
 ### 8. What asks before the run
@@ -219,7 +219,7 @@ If no program of the run is open, no `CALL` has a mark and no program has `lower
 | --- | --- |
 | "Is there such a program": `library.rs`, `ir/programs.rs` (`missing_routines` and `keep_links_to_copies`), `untold_arguments`, `refused_call` of `mq.rs` and `opentp1.rs`, `can_miss_program` of Java | a name which either half finds is there |
 | "Can it be missing": what `ON EXCEPTION` can meet, `described_data` of `emit.rs`, the statuses which follow a `CALL` | a name which one half does not find can be missing |
-| `refused_calls`: conventions, `RETURNING` first, two storages for one parameter | the program or entry point of each half that finds one. It refuses before the run only if the halves agree, or if each of them that finds something is refused; the text is that of the half as written, else of the other. Else the check at the statement refuses, for the program which is called then |
+| `refused_calls`: conventions, `RETURNING` first, two storages for one parameter | the program or entry point of each half that finds one. It refuses before the run only if no reading lets the `CALL` go on: each half finds what is refused, or finds nothing and the `CALL` has no phrase and no routine has the name. With a phrase, a half which finds nothing goes on, as another `CALL` can have settled it. Else the check at the statement refuses, for the program which is called then |
 | `shared_names` | as today where the halves agree; it skips the others |
 | `called_by_literal`, `seen_from` of Java | every program which one of the halves finds |
 
@@ -293,6 +293,7 @@ In `NameOfSet` `sub` is the stored name of the first program or entry point whic
 | --- | --- | --- | --- |
 | `PROGRAM-ID. sub.` and `CALL "sub"` with `ON EXCEPTION`, `SET … TO ENTRY "sub"`, or `CANCEL "sub"` of a program that was entered, such as the first one, and no `CALL` without a phrase before (CALLS-1280, 1290, 1317) | ran | stops with UCA082 | quotation marks |
 | the same with `"SUB"` (CALLS-1289, 1291, 1293) | not found: phrase executed, `CANCEL` without effect | stops with UCA082 | quotation marks |
+| no `PROGRAM-ID` in `sub.cbl` (CALLS-1356) | the name was `SUB` | it is `sub` | `CALL "sub"`, or `NOCASE` |
 | `PROGRAM-ID. sub.` and `CALL "SUB"` without a phrase (CALLS-1282, 1292, 1303) | no program | the program is called | nothing |
 | `PROGRAM-ID. sub.` beside `"SUB"` or `SUB`, and `CALL "SUB"` first (CALLS-1294, 1296) | `SUB` was called | stops with UCA082 | quotation marks |
 | `PROGRAM-ID. sub.` and `Sub.`, and `CANCEL "SUB"` first (CALLS-1338) | no effect | stops with UCA082 | quotation marks |
@@ -362,20 +363,9 @@ The example is `second.cbl` of the probes, with its refusal, and `quoted.cbl` wi
 
 Also to change in three languages: `docs/dialects/compatibility/option-effects.md` (`CASE` and `FOLD-CALL-NAME`), the version table of `docs/dialects/compatibility/README.md`, `docs/using/json.md` (the new ID), `docs/unspecified-behaviour.md` (UCA082 in, UDI005 out). In English: `docs/unspecified-inventory.tsv` and the section on `CASE` in `docs/evidence/micro-focus.md`.
 
-## Order of the code
+## Neighbours
 
-Two commits, each complete with its tests, rows and guide lines:
-
-1. **The settled part**: the values of `run.program-names`, `CASE` with `FOLD-CALL-NAME`, contained programs in any letters, `By` with `pointed`, entry points by the rules of the caller, TRUNCCALLNAME without open programs, the folded item in Java. Also prototypes: `outside`, a quoted one by its letters and one without quotation marks by its word as written, as the program is in this commit. Rows CALLS-1318 to 1330, 1336, 1337, 1339 to 1341, 1343, 1346 to 1350. UCA082 is not there yet; with `lower-case` a `SET … TO ENTRY` finds the program in any letters, as before, until the second commit.
-2. **What is not settled**: the second name of programs and prototypes, `look` and `judge`, the state in the three ways, the mark of a prototype, UCA082, the warning of `check`. All other rows but CALLS-1334, which waits for the letters in graph and lint.
-
-Texts and tests of today which change with them:
-
-- `crates/cobaltite-rules/src/options.rs` (two tests of UDI005), `crates/cobaltite-interp/tests/micro_focus_defaults.rs` (its line of UDI005), the row RAD-035, `options_dump/hashes.tsv`.
-- The comment on `program-names` in `rules/MF-run.toml` says that names of contained programs have a case everywhere. HRLHLHPDFX02 (ED 2.1 en) says the opposite.
-- `Unspecified.java` is generated. `unspecified/run.toml` lists the values of `run.program-names` at URR042: the new ones are for Micro Focus and are not added there.
-
-`ADDRESS OF PROGRAM` is coded after this and takes from here `By::Address`, `pointed`, `look`, `judge` and the texts. It adds nothing to them but its search `outermost_programs`, which `look` calls for `By::Address`. A program that is not found gives NULL, so an open one is always the point while nothing is settled, never NULL.
+`ADDRESS OF PROGRAM` takes from here `pointed`, `look`, `judge` and the texts. It adds the value `By::Address` and its search `outermost_programs`, which `look` calls for it. A program that is not found gives NULL, so an open one is always the point while nothing is settled, never NULL.
 
 Places shared with the forms of `CALL` ([calls.md](calls.md)); which program is found is decided first, and what its arguments may be after it, so the two do not depend on each other:
 

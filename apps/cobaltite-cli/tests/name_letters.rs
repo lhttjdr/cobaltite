@@ -1,0 +1,150 @@
+//! [MF] The point UCA082, the letters of a program name without quotation marks with CASE (HRCDRHCDIR1R against HRLHLHCLANU005 of Enterprise
+//! Developer 2.1), where the other cases of `call_cases.txt` cannot show it: its levels, the description of the input, and what `check` tells
+//! (design/mf-names-of-programs.md, CALLS-1301, 1308 to 1310, 1332, 1333, 1352). Each is `run` and the compiled program; Java refuses a level which
+//! accepts the point, and a description with answers.
+
+use std::path::{Path, PathBuf};
+use std::process::{Command, Output};
+
+mod native;
+
+struct Folder(PathBuf);
+
+impl Folder {
+    /// With these programs of the design (`design/probes/names-of-programs`).
+    fn with(name: &str, programs: &[&str]) -> Folder {
+        let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("name-letters-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let from = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../design/probes/names-of-programs");
+        for p in programs {
+            std::fs::copy(from.join(p), dir.join(p)).unwrap();
+        }
+        Folder(dir)
+    }
+
+    fn cobaltite(&self, arguments: &[&str]) -> Output {
+        Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(arguments).current_dir(&self.0).env_remove("COBDIR").env_remove("COBOPT").output().unwrap()
+    }
+
+    /// `run`, and the compiled program with the same options, which has to do the same: whether it ended well, what it shows and tells.
+    fn both(&self, options: &[&str], program: &str) -> (bool, String, String) {
+        let text = |o: &Output| (o.status.success(), String::from_utf8_lossy(&o.stdout).replace('\r', ""), String::from_utf8_lossy(&o.stderr).to_string());
+        let given: Vec<&str> = options.iter().flat_map(|o| o.splitn(2, if o.starts_with("--input=") { "=" } else { "\n" })).collect();
+        let run = text(&self.cobaltite(&[&["run", "--dialect", "MF"], &given[..], &[program]].concat()));
+        match native::options() {
+            Err(why) => eprintln!("Skipped: compiled programs: {why}."),
+            Ok(native) => {
+                let (described, others): (Vec<&str>, Vec<&str>) = options.iter().partition(|o| o.starts_with("--input="));
+                let made = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["compile", "--dialect", "MF"]).args(others).args(native).args(["-o", "program", program]).current_dir(&self.0).output().unwrap();
+                assert!(made.status.success(), "{}", String::from_utf8_lossy(&made.stderr));
+                let mut program = Command::new(self.0.join("program"));
+                if let Some(d) = described.first() {
+                    program.env("COBALTITE_INPUT", d.trim_start_matches("--input="));
+                }
+                let compiled = text(&program.current_dir(&self.0).output().unwrap());
+                assert_eq!((run.0, &run.1), (compiled.0, &compiled.1), "{}\n{}", run.2, compiled.2);
+                for point in ["UCA082", "UCA019"] {
+                    assert_eq!(run.2.matches(point).count() > 0, compiled.2.matches(point).count() > 0, "{}\n{}", run.2, compiled.2);
+                }
+            }
+        }
+        run
+    }
+
+    fn java_refuses(&self, program: &str) {
+        let o = self.cobaltite(&["java", "--dialect", "MF", "--unspecified", "UCA082=unguaranteed", "-o", "out", program]);
+        let errors = String::from_utf8_lossy(&o.stderr);
+        assert!(!o.status.success() && errors.contains("UCA082 is accepted, which Java does not follow"), "{errors}");
+        assert!(!self.0.join("out").exists() || std::fs::read_dir(self.0.join("out")).unwrap().next().is_none());
+    }
+}
+
+impl Drop for Folder {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+const ACCEPTED: &[&str] = &["--unspecified", "UCA082=unguaranteed"];
+
+/// CALLS-1308, 1309: accepted, the name is as it is written, with one warning for the run; settled by a CALL, nothing is left to accept.
+#[test]
+fn accepted_names_are_as_they_are_written_hrcdrhcdir1r() {
+    let f = Folder::with("accepted", &["second.cbl", "plain-then-other.cbl"]);
+    let (ended, out, errors) = f.both(ACCEPTED, "second.cbl");
+    assert_eq!((ended, out.as_str()), (true, "sub N=1\nsub N=2\nnone\n"), "{errors}");
+    assert_eq!(errors.lines().filter(|l| l.contains("UCA082")).count(), 1, "{errors}");
+    f.java_refuses("second.cbl");
+    let (ended, out, errors) = f.both(ACCEPTED, "plain-then-other.cbl");
+    assert_eq!((ended, out.as_str()), (true, "sub N=1\nnone\n"), "{errors}");
+    assert!(!errors.contains("UCA082"), "{errors}");
+    f.java_refuses("plain-then-other.cbl");
+}
+
+/// CALLS-1310: Micro Focus has no source which may be measured.
+#[test]
+fn measured_has_no_source_hrlhlhclanu005() {
+    let f = Folder::with("measured", &["second.cbl"]);
+    let (ended, out, errors) = f.both(&["--unspecified", "UCA082=measured"], "second.cbl");
+    assert!(!ended && out.is_empty() && errors.contains("UCA082") && errors.contains("measured"), "{errors}");
+}
+
+/// CALLS-1352: the program which the accepted value finds is checked as any other (UCA019, HRLHLHPDF804 of Visual COBOL 11.0).
+#[test]
+fn accepted_and_then_checked_hrlhlhpdf804() {
+    let f = Folder::with("checked", &["two-conventions.cbl"]);
+    let (ended, out, errors) = f.both(&[], "two-conventions.cbl");
+    assert!(!ended && out.is_empty() && errors.contains("UCA082") && !errors.contains("UCA019"), "{errors}");
+    let (ended, out, errors) = f.both(ACCEPTED, "two-conventions.cbl");
+    assert!(!ended && out.is_empty() && errors.contains("UCA082") && errors.contains("UCA019"), "{errors}");
+    // Java refuses the call convention 1024 itself.
+    assert!(!f.cobaltite(&["java", "--dialect", "MF", "-o", "out", "two-conventions.cbl"]).status.success());
+}
+
+/// CALLS-1301: a description of the input which answers the name makes a CALL without a phrase go on, so the CALL is the point.
+#[test]
+fn description_which_answers_the_name_hrcdrhcdir1r() {
+    let f = Folder::with("described", &["plain-capitals.cbl", "answers.toml"]);
+    let (ended, out, errors) = f.both(&["--input=answers.toml"], "plain-capitals.cbl");
+    assert!(!ended && out.is_empty() && errors.contains("CALL of SUB, which finds the program sub only if its name is SUB and not sub") && errors.contains("UCA082"), "{errors}");
+}
+
+/// With a description of the input which does not tell of the name, a CALL with ON EXCEPTION which finds no program ends the run: so only one
+/// reading lets it go on, and it settles the name as a CALL without the phrase does.
+#[test]
+fn description_without_the_name_and_a_phrase_hrcdrhcdir1r() {
+    let f = Folder::with("not-told", &["second.cbl"]);
+    std::fs::write(f.0.join("empty.toml"), "format = 1\n").unwrap();
+    let (ended, out, errors) = f.both(&["--input=empty.toml"], "second.cbl");
+    assert_eq!((ended, out.as_str()), (false, "sub N=1\nsub N=2\n"), "{errors}");
+    assert!(errors.contains("there is no program \"SUB\", and nothing about it in the description of the input") && !errors.contains("UCA082"), "{errors}");
+}
+
+/// CALLS-1332: a warning for each statement which can end the run, none for a CALL which settles the name, and none where the policy accepts it.
+/// CALLS-1333: the check of sizes takes either name.
+#[test]
+fn check_tells_before_the_run_hrcdrhcdir1r_hrlhlhclanu005() {
+    let f = Folder::with("check", &["second.cbl", "set.cbl", "plain-then-other.cbl", "plain-small.cbl", "cancel-first.cbl", "short-argument.cbl", "prototype-word-program-quoted.cbl", "fold-lower-set-capitals.cbl", "fold-lower-set-small.cbl", "unreached.cbl"]);
+    let told = |options: &[&str], program: &str| {
+        let o = f.cobaltite(&[&["check", "--json", "--for", "run,compile", "--dialect", "MF"], options, &[program]].concat());
+        let document: serde_json::Value = serde_json::from_slice(&o.stdout).unwrap_or_else(|e| panic!("{e}: {}", String::from_utf8_lossy(&o.stderr)));
+        let all = document["diagnostics"].as_array().unwrap().iter().filter(|d| d["id"] == "run.program.letters").cloned();
+        all.collect::<Vec<_>>()
+    };
+    let lines = |all: &[serde_json::Value]| all.iter().map(|d| d["position"]["line"].as_u64().unwrap()).collect::<Vec<_>>();
+    // Its CALLs and its CANCEL.
+    let all = told(&[], "second.cbl");
+    assert_eq!(lines(&all), [5, 6, 7, 8], "{all:?}");
+    for d in &all {
+        assert!(d["severity"] == "warning" && d.get("refused_by").is_none() && d["text"].as_str().unwrap().ends_with(", so a run which gets to this statement can end there"), "{d}");
+    }
+    assert_eq!(told(ACCEPTED, "second.cbl").len(), 0);
+    // Only the second CALL, though a run goes on there, as the first settles the name.
+    assert_eq!(told(&[], "plain-then-other.cbl").len(), 1);
+    for (program, count) in [("set.cbl", 1), ("plain-small.cbl", 0), ("prototype-word-program-quoted.cbl", 1), ("fold-lower-set-capitals.cbl", 1), ("fold-lower-set-small.cbl", 0), ("unreached.cbl", 1)] {
+        assert_eq!(told(&[], program).len(), count, "{program}");
+    }
+    let o = f.cobaltite(&["check", "--json", "--dialect", "MF", "short-argument.cbl"]);
+    assert!(String::from_utf8_lossy(&o.stdout).contains("check.calls.size"), "{}", String::from_utf8_lossy(&o.stdout));
+}

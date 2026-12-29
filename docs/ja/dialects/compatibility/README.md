@@ -147,6 +147,10 @@ Micro Focus では、文法はここにある言語リファレンスに従い�
 - `ASSIGN TO DISK FROM` データ項目（HRLHLHPDF209）と、ASCII にない文字を含む通貨文字列（HRLHLHPDF205）は、`run`、コンパイルしたプログラム、Java で実行します。[option-effects.md](option-effects.md) と [national-dbcs.md](national-dbcs.md) を参照してください。
 - Object COBOL 4.1 以降では、見出しの `USING` の後のパラメーターを、`WORKING-STORAGE` または `FILE SECTION` のレベル 01 か 77 の項目にできます（HRLHLHDPF602）。最初の文の前に引数の内容を受け取り、何も戻しません。初期プログラムの `WORKING-STORAGE` は初期値のままです。`run`、コンパイルしたプログラム、Java で実行できます。許されていない `LOCAL-STORAGE` の項目（HRLHLHPDF306）とレベル 01 より下の項目は拒否します。`STICKY-LINKAGE"2"` を指定した場合と CICS のプログラムの場合は、まだ対応していないので拒否します。
 - `PROGRAM-ID` に `AS "定数"` があるプログラムは、操作環境での名前であるその定数で見つかり（HRLHLHPDFX02）、プログラム名では見つかりません。`CALL`、`CANCEL`、`SET ... TO ENTRY` で、`run`、コンパイルしたプログラム、Java、グラフのいずれも対応しています。ほかのプログラムに含まれるプログラムの `AS`（HRLHLHPDFX02）と、`MAPNAME` が変える定数は拒否します。後者は指令のページに説明がないためです（HRCDRHCDIR8X）。`CALL`、`CANCEL`、`SET ... TO ENTRY` の定数が、あるプログラムのプログラム名であり、別のプログラムの `AS` の後の名前でもあるときは、実行の前に拒否します。名前が項目にあるときは、その文で実行が止まります。プログラム名が同じ二つのプログラムは HRLHLHCLANU008 が、含まれるプログラムでは HRLHLHPDFX02 が許していません。このようなプログラムと、同じ `AS` を持つ二つの写しは、Java でも、その名前を使う文に来たときにだけ実行が止まり、`check --for run,compile` が警告します。既存のソースへの影響は[使い方のページ](../../using/program-names.md)にあります。GnuCOBOL（cobc 3.2）では定数の大文字と小文字を区別し、含まれるプログラムにも `AS` を書けます。
+- `CASE` と `FOLD-CALL-NAME`（HRCDRHCDIR1R、HRCDRHCDIR3F）はどの版でも働きます。`run`、コンパイルしたプログラム、Java が対応し、単独でも一緒でも使えます：
+  - `CASE` では、独立したプログラム、`ENTRY`、プロトタイプの名前で大文字と小文字を区別します。内部プログラムの名前では区別しません（Enterprise Developer 2.1 の HRLHLHPDFX02）。
+  - `CASE` では、文の結果が引用符のない `PROGRAM-ID` の大文字と小文字で変わると、実行がそこで止まります（`UCA082`、[対処](../../using/program-names.md#small-letters-with-case)）。`NOCASE` と `FOLD-CALL-NAME"LOWER"` で、`SET ... TO ENTRY` の名前に大文字があるときも同じです。
+  - 既定はどの版でもどの環境でも `NOCASE` です。グラフと lint は大文字と小文字を区別しません。未対応：UNIX での既定の `CASE`（Visual COBOL 11.0 の HRCDRHCDIR1R）。
 - `COMMON` のプログラムの名前は、再帰的でないかぎり、そのプログラム自身とそれに含まれるプログラムからは見えません（HRLHLHCLANU008）。そこでの `CALL` や `CANCEL` は、同じ名前の独立したプログラムを指します。ほかのプログラムに含まれる再帰的なプログラムは、`COMMON` がなくても自身を呼び出せます。GnuCOBOL（cobc 3.2）はどの場合でもそこで見つけます。
 - 連絡節のレコードでない項目の `CALL ... USING ADDRESS OF` は、`BY CONTENT` と同じくアドレスの写しを渡します（HRLHLHPDF804）。呼び出されたプログラムは項目を使えますが、そのアドレスは変えられません。`run` とコンパイルしたプログラムで実行できます。
 - `BY VALUE` の後の `OMITTED` は、システム領域の長さの 0 を `BY VALUE` で渡すのと同じで、その後の引数も `BY VALUE` のままです。`BY REFERENCE` のパラメーターは空アドレスを受け取ります（HRLHLHPDF804）。`run` とコンパイルしたプログラムで実行できます。Java は `OMITTED` を拒否します。
@@ -776,7 +780,7 @@ Micro Focus の文のない `ELSE` または `WHEN OTHER` は、`END-IF`、`END-
 
 次の書き方は、`check`、`run`、コンパイルしたプログラム、Java のどれでも使えます：
 
-- ファイルの最初のプログラムに見出し部または `PROGRAM-ID` がないもの：名前はファイル名です（HRLHLHPDFX01）。2 番目以降のプログラムでは拒否します。
+- ファイルの最初のプログラムに見出し部または `PROGRAM-ID` がないもの：名前はファイル名です（HRLHLHPDFX01）。`CASE` では大文字と小文字もファイル名のとおりです（HRCDRHCDIR1R）。2 番目以降のプログラムでは拒否します。
 - 手続き部のないプログラム。何もしません（HRLHLHPDF601）。文だけで手続き部の見出しがないプログラムはまだ実行できず、拒否します。
 - `FUNCTION` を付けない組込み関数。`REPOSITORY` 段落に `INTRINSIC` 付きでその関数があるか、`FUNCTION ALL INTRINSIC` がある場合です（HRLHLHPDF206）。Net Express 3.1 と Server Express 2.0 から使えます。プログラムの自分の名前が、設定した版の関数と同じなら拒否します。
 - `CURSOR IS` と `CRT STATUS IS` の修飾した名前（HRLHLHPDF205）。

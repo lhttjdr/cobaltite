@@ -31,6 +31,7 @@ mod functions;
 mod held;
 mod hexadecimal;
 mod keyed;
+mod letters;
 mod library;
 mod markup;
 mod missing;
@@ -574,7 +575,7 @@ fn translate_into(models: &[&sem::Model], lowerings: Vec<Lowering>, options: Opt
         placed.flatten().collect()
     };
     // [MF] [IBM] A name more than once after USING; [MF] ENTRY with USING.
-    let errors = placed(repeated::arranged(&mut lowered).into_iter().map(|(n, position, text)| (n, Error { position, text })).collect());
+    let errors = placed(letters::refused(&lowered).into_iter().chain(repeated::arranged(&mut lowered)).map(|(n, position, text)| (n, Error { position, text })).collect());
     if !errors.is_empty() {
         return Err(errors);
     }

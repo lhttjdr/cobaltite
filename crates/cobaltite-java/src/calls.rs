@@ -14,7 +14,8 @@ use cobaltite_core::trees::Tree;
 use cobaltite_ir as ir;
 use cobaltite_ir::{Address, ByValue, End, Operand, Operation, Passing, Place, Returning};
 use cobaltite_rules::libraries::{self, Library};
-use cobaltite_runtime::programs::{several_entries, several_programs, By};
+use cobaltite_runtime::letters::{self, Doubt, Finding, InCapitals, Look, Reading, Wanted};
+use cobaltite_runtime::programs::{several_entries, several_programs, By, Way};
 use cobaltite_runtime::{move_to, Kind, Repr, Source};
 use cobaltite_semantics::ItemId;
 
@@ -193,7 +194,7 @@ impl<'a> World<'a> {
         }
         out.all = all;
         let calls = |i: usize| -> BTreeSet<usize> {
-            out.all[i].1.blocks.iter().filter_map(|b| out.called_by_literal(i, &b.end)).collect()
+            out.all[i].1.blocks.iter().flat_map(|b| out.called_by_literal(i, &b.end)).collect()
         };
         let mut direct: Vec<BTreeSet<usize>> = (0..out.all.len()).map(calls).collect();
         // An item can have the name of any program, but those which called
@@ -266,10 +267,8 @@ impl<'a> World<'a> {
                 let (called, to) = match &b.end {
                     End::Call { program, returning, .. } if !matches!(returning, Some(Returning::Nothing)) => {
                         let mut called = self.programs_called(i, program);
-                        if let (true, Operand::Text(name)) = (called.is_empty(), program) {
-                            let name = crate::encoded::literal_name(lowered, name).ok();
-                            let entry = name.and_then(|n| self.find_entry(i, By::Call, n.as_str(), !lowered.calls_statically).ok().flatten());
-                            called.extend(entry.map(|e| e.0));
+                        if let Operand::Text(_) = program {
+                            called.extend(self.called_by_literal(i, &b.end).into_iter().filter(|id| !called.contains(id)).collect::<Vec<_>>());
                         }
                         let to = match returning {
                             Some(Returning::Item(to)) => Some(to),
@@ -343,20 +342,13 @@ impl<'a> World<'a> {
         self.called_statically.contains(&program)
     }
 
-    /// [MF] The program and the entry point of an ENTRY statement which a CALL of this name finds,
-    /// if no program has the name, as in the interpreter.
-    pub(crate) fn find_entry(&self, from: usize, by: By, name: &str, is_dynamic: bool) -> std::result::Result<Option<(usize, usize)>, String> {
-        let programs: Vec<&ir::Program> = self.all.iter().map(|(_, l)| *l).collect();
-        cobaltite_runtime::programs::find_entry(&programs, cobaltite_runtime::programs::names_for_entries(&self.all[from].1.rules), by, name, is_dynamic)
-    }
-
     /// [MF] Whether a SET ... TO ENTRY can give the address of entry point `k` of program `id`: by its name, or by one in an item.
     fn has_address(&self, id: usize, k: usize) -> bool {
         self.all.iter().enumerate().any(|(i, (_, l))| {
             let is_dynamic = !l.calls_statically;
             l.blocks.iter().flat_map(|b| &b.operations).any(|(o, _)| match o {
                 Operation::Point { at: Address::Program(Operand::Text(name)), .. } => crate::encoded::literal_name(l, name)
-                    .is_ok_and(|name| self.lookup(i, By::Entry, &name, is_dynamic) == Ok(None) && self.find_entry(i, By::Entry, &name, is_dynamic) == Ok(Some((id, k)))),
+                    .is_ok_and(|name| self.findings(i, By::Entry, &name, None, is_dynamic).contains(&Finding::Entry(id, k))),
                 Operation::Point { at: Address::Program(_), .. } => true,
                 _ => false,
             })
@@ -364,14 +356,15 @@ impl<'a> World<'a> {
     }
 
     /// The program which a CALL with a literal in a program finds, [MF] or that of an entry point of an ENTRY statement. None
-    /// where several have the name, as the CALL ends the run.
-    pub(crate) fn called_by_literal(&self, program: usize, end: &End) -> Option<usize> {
-        let End::Call { program: Operand::Text(name), .. } = end else { return None };
+    /// where several have the name, as the CALL ends the run; [MF] two where the readings of a name without quotation marks do not agree.
+    pub(crate) fn called_by_literal(&self, program: usize, end: &End) -> Vec<usize> {
+        let End::Call { program: Operand::Text(name), letters, .. } = end else { return Vec::new() };
         let lowered = self.all[program].1;
         // A name of bytes which are no characters is refused where the CALL is translated.
-        let name = crate::encoded::literal_name(lowered, name).ok()?;
-        let is_dynamic = !lowered.calls_statically;
-        self.lookup(program, By::Call, &name, is_dynamic).ok()?.or_else(|| self.find_entry(program, By::Call, &name, is_dynamic).ok().flatten().map(|e| e.0))
+        let Ok(name) = crate::encoded::literal_name(lowered, name) else { return Vec::new() };
+        let in_capitals = letters.as_ref().and_then(|l| l.name_in_capitals.as_ref());
+        let found = self.findings(program, By::Call, &name, in_capitals, !lowered.calls_statically);
+        found.into_iter().filter_map(|f| if let Finding::Program(id) | Finding::Entry(id, _) = f { Some(id) } else { None }).collect()
     }
 
     /// Those which a CALL by a name in an item can be for.
@@ -384,7 +377,7 @@ impl<'a> World<'a> {
         match name {
             Operand::Text(name) => {
                 let name = crate::encoded::literal_name(self.all[program].1, name).ok();
-                name.and_then(|name| self.find(program, By::Cancel, &name, true)).into_iter().collect()
+                name.map_or(Vec::new(), |name| programs_of(self.findings(program, By::Cancel, &name, None, true)))
             }
             _ => self.seen_from(program),
         }
@@ -405,7 +398,52 @@ impl<'a> World<'a> {
             return Vec::new();
         }
         let programs: Vec<&ir::Program> = self.all.iter().map(|(_, l)| *l).collect();
-        cobaltite_runtime::programs::programs_named(&programs, self.all[from].1.rules.program_names, from, by, name, is_dynamic)
+        cobaltite_runtime::programs::programs_named(&programs, self.all[from].1.rules.program_names, from, by, name, is_dynamic, Reading::AsWritten, Way::First)
+    }
+
+    /// [MF] What a name finds in a program by each reading of the names without quotation marks. `Err`: the point on the name in a SET ... TO ENTRY.
+    fn look(&self, from: usize, wanted: &Wanted) -> std::result::Result<Look, Doubt> {
+        let programs: Vec<&ir::Program> = self.all.iter().map(|(_, l)| *l).collect();
+        if libraries::is_before_programs(self.all[from].1.library, wanted.name) {
+            return Ok(Look { written: Finding::Nothing, capitals: Finding::Nothing });
+        }
+        letters::look(&programs, &self.all[from].1.rules, from, wanted, None)
+    }
+
+    /// Whether the two ways to compare the name in a SET ... TO ENTRY do not find the same by this reading.
+    fn look_in_two_ways(&self, from: usize, wanted: &Wanted, reading: Reading) -> bool {
+        let programs: Vec<&ir::Program> = self.all.iter().map(|(_, l)| *l).collect();
+        letters::look(&programs, &self.all[from].1.rules, from, wanted, Some(reading)).is_err()
+    }
+
+    /// All which it can find.
+    fn findings(&self, from: usize, by: By, name: &str, in_capitals: Option<&InCapitals>, is_dynamic: bool) -> Vec<Finding> {
+        if libraries::is_before_programs(self.all[from].1.library, name) {
+            return Vec::new();
+        }
+        let programs: Vec<&ir::Program> = self.all.iter().map(|(_, l)| *l).collect();
+        letters::findings(&programs, &self.all[from].1.rules, from, &Wanted { name, in_capitals, by, is_dynamic })
+    }
+
+    /// The text with which the run ends at a doubt, for the name `shown`.
+    fn doubt(&self, from: usize, wanted: &Wanted, doubt: Doubt, prototype: Option<(&str, &InCapitals)>, shown: &str) -> String {
+        let programs: Vec<&ir::Program> = self.all.iter().map(|(_, l)| *l).collect();
+        let text = letters::text_shown(&programs, &self.all[from].1.rules, from, wanted, doubt, prototype, shown);
+        self.ends_with(from, &text)
+    }
+
+    /// A level which accepts the point is refused before anything is translated (`letters.rs`).
+    fn ends_with(&self, from: usize, text: &str) -> String {
+        letters::refused(text, &self.all[from].1.unspecified).unwrap_or_else(|| text.to_string())
+    }
+
+    /// Whether a name of a program of the run is open.
+    pub(crate) fn has_open_names(&self) -> bool {
+        self.all.iter().any(|(_, l)| l.name_in_capitals.is_some())
+    }
+
+    pub(crate) fn is_open(&self, id: usize) -> bool {
+        self.all[id].1.name_in_capitals.is_some()
     }
 
     /// The program which a name stands for, or with what the run ends if several have it.
@@ -429,7 +467,7 @@ impl<'a> World<'a> {
         let lowered = self.all[program].1;
         let is_dynamic = !lowered.calls_statically;
         let is_executed = libraries::executed(lowered.library, name).is_some() || cobaltite_runtime::unit_test::routine(name).is_some() || crate::sql::sqllib_named(lowered, name).is_some();
-        is_executed && self.lookup(program, By::Call, name, is_dynamic) == Ok(None) && self.find_entry(program, By::Call, name, is_dynamic) == Ok(None) && self.extension_named(name).is_none()
+        is_executed && self.findings(program, By::Call, name, None, is_dynamic).iter().all(|f| *f == Finding::Nothing) && self.extension_named(name).is_none()
     }
 
     /// The program which a name stands for, if one alone has it.
@@ -476,7 +514,10 @@ impl<'a> World<'a> {
     /// this program: another name can become that of the module.
     fn seen_from(&self, program: usize) -> Vec<usize> {
         let is_hidden = |i: usize| self.is_hidden(program, i) && !self.has_namesake(i);
-        let is_found = |i: usize| Self::BY.iter().any(|&by| self.find(program, by, &self.names[i], true) == Some(i));
+        let is_found = |i: usize| {
+            let names = [Some(&self.names[i]), self.all[i].1.name_in_capitals.as_ref().map(|c| &c.name)];
+            names.into_iter().flatten().any(|name| Self::BY.iter().any(|&by| self.findings(program, by, name, None, true).contains(&Finding::Program(i))))
+        };
         (0..self.all.len()).filter(|&i| is_found(i) || is_hidden(i)).collect()
     }
 
@@ -522,8 +563,7 @@ impl<'a> World<'a> {
     pub fn programs_called(&self, program: usize, name: &Operand) -> Vec<usize> {
         match name {
             Operand::Text(name) => crate::encoded::literal_name(self.all[program].1, name)
-                .ok()
-                .and_then(|name| self.find(program, By::Call, &name, !self.all[program].1.calls_statically))
+                .map_or(Vec::new(), |name| programs_of(self.findings(program, By::Call, &name, None, !self.all[program].1.calls_statically)))
                 .into_iter()
                 .collect(),
             _ => self.by_item[program].clone(),
@@ -609,9 +649,10 @@ impl<'a> Translator<'a> {
     pub(crate) fn entries(&self) -> String {
         let programs: Vec<usize> = self.world.seen_from(self.id).into_iter().filter(|&i| matches!(self.world.all[i].1.unit, ir::Unit::Program)).collect();
         let shared = self.world.names_shared(self.id);
-        let (named, is_apart) = self.letters(By::Call, "name.trim()", &programs, &shared);
+        let (named, is_apart) = self.letters((By::Call, false), "name.trim()", "name.trim()", &programs, &shared);
         let label = |n: &str, is_outer: bool| crate::texts::quoted(if is_apart && !is_outer { format!("/{n}") } else { n.to_string() }.as_bytes());
-        let cases: String = programs.iter().map(|&i| format!("case {} -> {}; ", label(&self.world.names[i], self.world.parents[i].is_none()), self.object_of(i))).collect();
+        let label_of = |i: usize| if self.world.is_open(i) { format!("\"{}\"", open_label(i)) } else { label(&self.world.names[i], self.world.parents[i].is_none()) };
+        let cases: String = programs.iter().map(|&i| format!("case {} -> {}; ", label_of(i), self.object_of(i))).collect();
         let shared = shared.iter().map(|(n, is_outer)| label(n, *is_outer)).collect::<Vec<_>>().join(", ");
         let several = match shared.is_empty() {
             true => String::new(),
@@ -623,7 +664,9 @@ impl<'a> Translator<'a> {
     /// [MF] The name `text` of an item, which has no spaces around it, as it is in the cases for programs which are not in others and for
     /// entry points, and whether those of contained programs have a "/" before them: where the letters of the others count or are folded
     /// otherwise, and those of a contained program never count (HRLHLHPDFX02), which is looked for first.
-    fn letters(&self, by: By, text: &str, programs: &[usize], shared: &BTreeSet<(String, bool)>) -> (String, bool) {
+    ///
+    /// `by`: what the statement is, and whether a CALL has a phrase for a program which is not there. `shown`: the name for messages.
+    fn letters(&self, (by, has_phrase): (By, bool), text: &str, shown: &str, programs: &[usize], shared: &BTreeSet<(String, bool)>) -> (String, bool) {
         use cobaltite_rules::ProgramNames::*;
         let world = self.world;
         let apart = || {
@@ -634,13 +677,79 @@ impl<'a> Translator<'a> {
                 false => (format!("Cobol.containedApart({text}{})", inner.iter().map(|n| format!(", {}", crate::texts::quoted(n.as_bytes()))).collect::<String>()), true),
             }
         };
-        match self.ir.rules.program_names {
+        let (key, is_apart) = match self.ir.rules.program_names {
             OuterCase => apart(),
             UpperCaseButSet | LowerCaseButSet if by == By::Entry => apart(),
+            LowerCase if by == By::Entry => {
+                let (key, is_apart) = apart();
+                (self.name_of_set(&key), is_apart)
+            }
             LowerCase | LowerCaseButSet => (format!("Cobol.lowerCase({text})"), false),
             SameCase | IbmLongMixed => (text.to_string(), false),
             AnyCase | UpperCaseButSet | IbmCompat | IbmLongUpper => (format!("Cobol.upperCase({text})"), false),
+        };
+        let open = self.open_keys(by);
+        if open.is_empty() {
+            return (key, is_apart);
         }
+        let groups: String = open.iter().flat_map(|(key, w, c, doubt)| [key, w, c, doubt]).map(|t| format!(", {}", crate::encoded::quoted_text(t))).collect();
+        let key = match by {
+            By::Cancel => {
+                let classes = (0..world.all.len()).filter(|&i| world.is_open(i)).map(|i| format!("java.util.Map.entry(\"{}\", \"{}\")", open_label(i), world.classes[i]));
+                format!("Cobol.Letters.cancel({key}, {shown}, java.util.Map.ofEntries({}){groups})", classes.collect::<Vec<_>>().join(", "))
+            }
+            By::Entry => format!("Cobol.Letters.find({key}, {shown}, true{groups})"),
+            By::Call => format!("Cobol.Letters.find({key}, {shown}, {}{groups})", goes_on(false, has_phrase)),
+        };
+        (key, is_apart)
+    }
+
+    /// The names by which a statement finds not the same by each reading of the names without quotation marks: the name, the label of what it
+    /// finds as they are written and in capitals, and the text of the point.
+    fn open_keys(&self, by: By) -> Vec<(String, String, String, String)> {
+        let world = self.world;
+        let mut keys = BTreeSet::new();
+        for (_, l) in world.all.iter().filter(|(_, l)| l.name_in_capitals.is_some()) {
+            keys.extend([Some(&l.name), l.name_in_capitals.as_ref().map(|c| &c.name)].into_iter().flatten().cloned());
+        }
+        let label = |f: &Finding, key: &str| match *f {
+            Finding::Nothing => String::new(),
+            Finding::Program(id) if world.is_open(id) => open_label(id),
+            Finding::Program(id) if world.parents[id].is_some() => format!("/{}", world.names[id]),
+            Finding::Program(id) => world.names[id].clone(),
+            Finding::Entry(..) => key.to_string(),
+            Finding::SeveralPrograms => format!("!{}", several_programs("")),
+            Finding::SeveralEntries => format!("!{}", several_entries("")),
+        };
+        let of = |key: String| {
+            let wanted = Wanted { name: &key, in_capitals: None, by, is_dynamic: true };
+            // The name in a SET ... TO ENTRY which is compared in two ways is asked before (`name_of_set`).
+            let programs: Vec<&ir::Program> = world.all.iter().map(|(_, l)| *l).collect();
+            let find = |reading| letters::find_by(&programs, &self.ir.rules, self.id, &wanted, reading, Way::First);
+            let look = Look { written: find(Reading::AsWritten), capitals: find(Reading::InCapitals) };
+            let doubt = if look.agrees() { String::new() } else { world.doubt(self.id, &wanted, doubt_of(&look), None, "\u{1}") };
+            (label(&look.written, &key), label(&look.capitals, &key), doubt, key)
+        };
+        keys.into_iter().map(of).map(|(w, c, doubt, key)| (key, w, c, doubt)).collect()
+    }
+
+    /// The name in a SET ... TO ENTRY with NOCASE and FOLD-CALL-NAME"LOWER", which is the point UCA082 where it finds something in one of the
+    /// two ways to compare it alone.
+    fn name_of_set(&self, key: &str) -> String {
+        let world = self.world;
+        let outer = || (0..world.all.len()).filter(|&i| world.parents[i].is_none() && matches!(world.all[i].1.unit, ir::Unit::Program));
+        let kind = |l: &ir::Program| if l.rules.program_names == cobaltite_rules::ProgramNames::LowerCase { 'l' } else { 'o' };
+        let mut stored: Vec<String> = Vec::new();
+        for l in outer().map(|i| world.all[i].1) {
+            match &l.name_in_capitals {
+                Some(c) => stored.extend([format!("wo:{}", l.name), format!("co:{}", c.name)]),
+                None => stored.push(format!("b{}:{}", kind(l), l.name)),
+            }
+        }
+        stored.extend(outer().map(|i| world.all[i].1).flat_map(|l| l.entries.iter().map(move |e| format!("b{}:{}", kind(l), e.name))));
+        let text = world.ends_with(self.id, &letters::set_text(By::Entry, "\u{1}", "\u{2}"));
+        let stored: String = stored.iter().map(|n| format!(", {}", crate::encoded::quoted_text(n))).collect();
+        format!("Cobol.Letters.ofSet({key}, {}{stored})", crate::encoded::quoted_text(&text))
     }
 
     /// The object of a program, as this one finds it.
@@ -657,10 +766,10 @@ impl<'a> Translator<'a> {
     pub fn call_program(&mut self, s: &Rc<Tree>) -> Result<Reach> {
         let ends = self.ends.get(&key(&position(s)));
         let found = ends.into_iter().flatten().find_map(|e| match e {
-            End::Call { program, arguments, returning, otherwise, .. } => Some((program, arguments, returning, otherwise)),
+            End::Call { program, arguments, returning, otherwise, letters, .. } => Some((program, arguments, returning, otherwise, letters.as_deref())),
             _ => None,
         });
-        let Some((program, arguments, returning, otherwise)) = found else { return unsupported(s) };
+        let Some((program, arguments, returning, otherwise, letters)) = found else { return unsupported(s) };
         if otherwise.is_some() {
             let phrase = s.child_named("onException").or_else(|| s.child_named("onOverflow"));
             if phrase.is_some_and(|p| !all_named(&p, &["notOnException"]).is_empty()) {
@@ -696,62 +805,136 @@ impl<'a> Translator<'a> {
             (None, Operand::Item(name)) => return self.call_by_item(s, name, &call),
             _ => return unsupported(s),
         };
-        let found = match self.world.lookup(self.id, By::Call, called, !self.ir.calls_statically) {
-            Ok(found) => found,
-            Err(text) => return Ok(self.ends_here(&text)),
+        let in_capitals = letters.and_then(|l| l.name_in_capitals.as_ref());
+        let wanted = Wanted { name: called, in_capitals, by: By::Call, is_dynamic: !self.ir.calls_statically };
+        let look = self.world.look(self.id, &wanted).expect("only the name of a SET ... TO ENTRY is compared in two ways");
+        let prototype = letters.and_then(|l| l.prototype.as_ref());
+        let named = |reading| wanted.name_by(reading);
+        if look.agrees() {
+            return self.call_finding(&look.written, called, &call, s, otherwise.is_some(), (prototype, true));
+        }
+        let found = self.found_label(&look, &wanted, goes_on(self.answers(called), otherwise.is_some()));
+        // Two different things: what comes after the CALL is once there.
+        if look.written != Finding::Nothing && look.capitals != Finding::Nothing {
+            self.method.open(&format!("if ({found}.equals(\"c\"))"));
+            let first = self.apart(|t| t.call_finding(&look.capitals, named(Reading::InCapitals), &call, s, otherwise.is_some(), (prototype, false)))?;
+            self.method.close(" else {");
+            self.method.indent += 1;
+            let second = self.apart(|t| t.call_finding(&look.written, named(Reading::AsWritten), &call, s, otherwise.is_some(), (prototype, false)))?;
+            self.method.close("");
+            let reach = first.or(second);
+            return Ok(if matches!(reach, Reach::Yes) { self.phrase(body(s, "notOnException").as_ref()) } else { reach });
+        }
+        let (finding, own, other) = match look.written == Finding::Nothing {
+            true => (&look.capitals, named(Reading::InCapitals), named(Reading::AsWritten)),
+            false => (&look.written, named(Reading::AsWritten), named(Reading::InCapitals)),
         };
-        let Some(id) = found else {
-            match self.world.find_entry(self.id, By::Call, called, !self.ir.calls_statically) {
-                Ok(Some((id, k))) => {
-                    self.call_entry(id, k, &call)?;
-                    return Ok(self.phrase(body(s, "notOnException").as_ref()));
-                }
-                Ok(None) => {}
-                Err(text) => return Ok(self.ends_here(&text)),
+        self.method.open(&format!("if (!{found}.isEmpty())"));
+        let first = self.apart(|t| t.call_finding(finding, own, &call, s, otherwise.is_some(), (prototype, true)))?;
+        self.method.close(" else {");
+        self.method.indent += 1;
+        // By the other reading there is no such program; that it is not among the given ones is not to be told, as it is by this one.
+        let notes = self.notes.len();
+        let second = self.apart(|t| t.call_finding(&Finding::Nothing, other, &call, s, otherwise.is_some(), (prototype, true)))?;
+        let missing = format!("CALL of {other}, which is not among the given programs");
+        let added = self.notes.split_off(notes);
+        self.notes.extend(added.into_iter().filter(|n| !n.text.starts_with(&missing)));
+        self.method.close("");
+        Ok(first.or(second))
+    }
+
+    /// Code in a block of its own, whose variables are not there after it.
+    fn apart<T>(&mut self, of: impl FnOnce(&mut Self) -> Result<T>) -> Result<T> {
+        let names = self.method.names.clone();
+        let made = of(self);
+        self.method.names = names;
+        made
+    }
+
+    /// [MF] Whether something else than a program of the run answers a CALL of this name, which then goes on without one (UCA082).
+    fn answers(&self, called: &str) -> bool {
+        self.extension_called(called).is_some()
+            || libraries::executed(self.ir.library, called).is_some()
+            || self.world.unit_test && cobaltite_runtime::unit_test::routine(called).is_some_and(|r| r.with_length.is_some())
+            || crate::sql::sqllib_named(self.ir, called).is_some()
+    }
+
+    /// [MF] What the name in a literal finds, as the run tells it: "w" as it is written, "c" in capitals, or "" for nothing.
+    fn found_label(&self, look: &Look, wanted: &Wanted, goes_on: &str) -> String {
+        let label = |f: &Finding, own: &str| if *f == Finding::Nothing { String::new() } else { own.to_string() };
+        let of = [String::new(), label(&look.written, "w"), label(&look.capitals, "c"), self.world.doubt(self.id, wanted, doubt_of(look), None, "\u{1}")];
+        let of: String = of.iter().map(|t| format!(", {}", crate::encoded::quoted_text(t))).collect();
+        format!("Cobol.Letters.find(\"\", {}, {goes_on}{of})", crate::encoded::quoted_text(wanted.name))
+    }
+
+    /// A CALL by a literal which finds this. `letters`: a call prototype which counts by one reading alone, and whether NOT ON EXCEPTION is
+    /// done here.
+    fn call_finding(&mut self, finding: &Finding, called: &str, call: &Call<'a>, s: &Rc<Tree>, has_phrase: bool, letters: (Option<&ir::CallPrototype>, bool)) -> Result<Reach> {
+        let (prototype, is_whole) = letters;
+        if let Some(p) = prototype.filter(|_| matches!(finding, Finding::Program(_) | Finding::Entry(..)) || *finding == Finding::Nothing && self.answers(called)) {
+            let wanted = Wanted { name: called, in_capitals: None, by: By::Call, is_dynamic: !self.ir.calls_statically };
+            let text = self.world.doubt(self.id, &wanted, Doubt::Prototype(p.counts), Some((&p.name, &p.in_capitals)), called);
+            let not_yet = letters::without_prototype(called, &p.name, &p.in_capitals, p.counts);
+            let [text, not_yet] = [text, not_yet].map(|t| crate::encoded::quoted_text(&t));
+            self.method.line(format!("Cobol.Letters.prototype({}, {text}, {not_yet});", p.counts == Reading::InCapitals));
+        }
+        let id = match *finding {
+            Finding::Program(id) => id,
+            Finding::SeveralPrograms => return Ok(self.ends_here(&several_programs(called))),
+            Finding::SeveralEntries => return Ok(self.ends_here(&several_entries(called))),
+            Finding::Entry(id, k) => {
+                self.call_entry(id, k, call)?;
+                return Ok(if is_whole { self.phrase(body(s, "notOnException").as_ref()) } else { Reach::Yes });
             }
-            // [MF] The name of a class extension is that of its file, which CLASS-CONTROL gives (17.3).
-            if let Some(k) = self.extension_called(called) {
-                if !arguments.is_empty() || returning.is_some() {
-                    return self.no(self.extension_call_text(k));
-                }
-                self.method.line(format!("Cobol.Objects.register({}.KIND);", self.world.classes[k]));
-                return Ok(self.phrase(body(s, "notOnException").as_ref()));
-            }
-            // [MF] A routine of the run-time library which is executed (`library.rs`).
-            if let Some(e) = libraries::executed(self.ir.library, called) {
-                self.call_library(e, &call)?;
-                return Ok(self.phrase(body(s, "notOnException").as_ref()));
-            }
-            // [MF] A unit test routine of the Micro Focus Unit Testing Framework, as in the
-            // interpreter after a class extension.
-            if let Some(routine) = cobaltite_runtime::unit_test::routine(called) {
-                let reach = self.call_unit_routine(routine, &call)?;
-                return Ok(if matches!(reach, Reach::Yes) { self.phrase(body(s, "notOnException").as_ref()) } else { reach });
-            }
-            // A routine of the SQLLIB of Pro*COBOL, as `call_oracle` of the interpreter.
-            if let Some(routine) = crate::sql::sqllib_named(self.ir, called) {
-                if let Some(text) = self.returning_from(&routine, returning.as_ref()) {
-                    self.method.line(format!("throw new IllegalStateException({});", crate::encoded::quoted_text(&text)));
-                    return Ok(Reach::No);
-                }
-                self.sqllib(&routine, &call)?;
-                return Ok(self.phrase(body(s, "notOnException").as_ref()));
-            }
-            return self.not_given(called, s, &call);
+            Finding::Nothing => return self.call_missing(called, call, s),
         };
         let name = &self.world.names[id];
-        if otherwise.is_some() {
+        if has_phrase && !self.world.is_open(id) {
             self.note(format!("what to do if {name} cannot be called is left out, as it is always there"));
         }
-        if let Some(why) = self.cannot_miss(id, arguments.len()) {
+        if let Some(why) = self.cannot_miss(id, call.arguments.len()) {
             return self.no(format!("CALL of {name} {why}"));
         }
-        if self.not_passed(id, call.arguments, call.returning).is_none() && !self.is_as_in_header(id, &call) {
+        if self.not_passed(id, call.arguments, call.returning).is_none() && !self.is_as_in_header(id, call) {
             return self.no(format!("CALL of {name} with BY VALUE or RETURNING where its header has something else"));
         }
         self.called_as(id, !self.ir.calls_statically);
-        self.call_one(id, &call)?;
-        Ok(self.phrase(body(s, "notOnException").as_ref()))
+        self.call_one(id, call)?;
+        Ok(if is_whole { self.phrase(body(s, "notOnException").as_ref()) } else { Reach::Yes })
+    }
+
+    /// A CALL by a literal of a name which no program and no entry point has.
+    fn call_missing(&mut self, called: &str, call: &Call<'a>, s: &Rc<Tree>) -> Result<Reach> {
+        let (arguments, returning) = (call.arguments, call.returning);
+        // [MF] The name of a class extension is that of its file, which CLASS-CONTROL gives (17.3).
+        if let Some(k) = self.extension_called(called) {
+            if !arguments.is_empty() || returning.is_some() {
+                return self.no(self.extension_call_text(k));
+            }
+            self.method.line(format!("Cobol.Objects.register({}.KIND);", self.world.classes[k]));
+            return Ok(self.phrase(body(s, "notOnException").as_ref()));
+        }
+        // [MF] A routine of the run-time library which is executed (`library.rs`).
+        if let Some(e) = libraries::executed(self.ir.library, called) {
+            self.call_library(e, call)?;
+            return Ok(self.phrase(body(s, "notOnException").as_ref()));
+        }
+        // [MF] A unit test routine of the Micro Focus Unit Testing Framework, as in the
+        // interpreter after a class extension.
+        if let Some(routine) = cobaltite_runtime::unit_test::routine(called) {
+            let reach = self.call_unit_routine(routine, call)?;
+            return Ok(if matches!(reach, Reach::Yes) { self.phrase(body(s, "notOnException").as_ref()) } else { reach });
+        }
+        // A routine of the SQLLIB of Pro*COBOL, as `call_oracle` of the interpreter.
+        if let Some(routine) = crate::sql::sqllib_named(self.ir, called) {
+            if let Some(text) = self.returning_from(&routine, returning) {
+                self.method.line(format!("throw new IllegalStateException({});", crate::encoded::quoted_text(&text)));
+                return Ok(Reach::No);
+            }
+            self.sqllib(&routine, call)?;
+            return Ok(self.phrase(body(s, "notOnException").as_ref()));
+        }
+        self.not_given(called, s, call)
     }
 
     /// A CALL which ends the run when it is executed, whatever its phrases are.
@@ -838,7 +1021,14 @@ impl<'a> Translator<'a> {
     fn not_given(&mut self, called: &str, s: &Rc<Tree>, call: &Call<'a>) -> Result<Reach> {
         let upper = called.trim().to_ascii_uppercase();
         if matches!(upper.as_str(), "CBLTDLI" | "AIBTDLI") || upper.starts_with("MQ") {
-            return self.no(format!("CALL of {called}, which is not among the given programs"));
+            let text = format!("CALL of {called}, which is not among the given programs");
+            // [MF] A program has the name by the other reading of UCA082, so only a run with a description, which could answer it, ends here.
+            let is_given = self.world.findings(self.id, By::Call, called, None, !self.ir.calls_statically).iter().any(|f| *f != Finding::Nothing);
+            if !is_given {
+                return self.no(text);
+            }
+            let text = crate::encoded::quoted_text(&format!("not supported in Java: {text}"));
+            self.method.line(format!("if (CobolDescription.given()) throw new IllegalStateException({text});"));
         }
         self.check_given(called, call)?;
         // A routine of the library which Cobaltite does not have ends the run, also with ON EXCEPTION (`lacks_routine`).
@@ -908,12 +1098,41 @@ impl<'a> Translator<'a> {
         let Operand::Text(called) = program else { return self.no("WHENEVER ... DO CALL of a program whose name is in an item") };
         self.check_copied(&call)?;
         let called = &self.name_of_literal(called, "CALL")?;
-        let found = match self.world.lookup(self.id, By::Call, called, !self.ir.calls_statically) {
-            Ok(found) => found,
-            Err(text) => {
-                self.may_end_here(&text);
+        let wanted = Wanted { name: called, in_capitals: None, by: By::Call, is_dynamic: !self.ir.calls_statically };
+        let look = self.world.look(self.id, &wanted).expect("only the name of a SET ... TO ENTRY is compared in two ways");
+        // [MF] Such a CALL has no phrase, so it settles the reading which finds the program, or ends the run (UCA082).
+        if !look.agrees() {
+            let found = self.found_label(&look, &wanted, goes_on(self.answers(called), false));
+            self.method.open(&format!("switch ({found})"));
+            self.method.switches += 1;
+            for (label, finding) in [("w", &look.written), ("c", &look.capitals)] {
+                if *finding != Finding::Nothing {
+                    self.method.open(&format!("case \"{label}\" ->"));
+                    self.apart(|t| match *finding {
+                        Finding::Program(id) => t.call_action_of(id, &call),
+                        Finding::SeveralPrograms => {
+                            t.may_end_here(&several_programs(called));
+                            Ok(())
+                        }
+                        // As where both readings find it.
+                        _ => t.no(format!("CALL of {called}, which is not among the given programs")),
+                    })?;
+                    self.method.close("");
+                }
+            }
+            let none = crate::encoded::quoted_text(&cobaltite_runtime::statements::no_program(called));
+            self.method.line(format!("default -> throw new IllegalStateException({none});"));
+            self.method.switches -= 1;
+            self.method.close("");
+            return Ok(());
+        }
+        let found = match look.one() {
+            Some(&Finding::Program(id)) => Some(id),
+            Some(Finding::SeveralPrograms) => {
+                self.may_end_here(&several_programs(called));
                 return Ok(());
             }
+            _ => None,
         };
         let Some(id) = found else {
             // [MF] The routine of the library ends the run when the action is done.
@@ -923,18 +1142,22 @@ impl<'a> Translator<'a> {
             }
             return self.no(format!("CALL of {called}, which is not among the given programs"));
         };
+        self.call_action_of(id, &call)
+    }
+
+    fn call_action_of(&mut self, id: usize, call: &Call<'a>) -> Result<()> {
         let name = &self.world.names[id];
-        if let Some(why) = self.cannot_miss(id, arguments.len()) {
+        if let Some(why) = self.cannot_miss(id, call.arguments.len()) {
             return self.no(format!("CALL of {name} {why}"));
         }
-        if !self.is_as_in_header(id, &call) {
+        if !self.is_as_in_header(id, call) {
             return self.no(format!("CALL of {name} with BY VALUE or RETURNING where its header has something else"));
         }
         self.called_as(id, !self.ir.calls_statically);
-        self.call_one(id, &call)
+        self.call_one(id, call)
     }
 
-    /// [MF] A CALL of an entry point of an ENTRY statement, which `find_entry` found as the
+    /// [MF] A CALL of an entry point of an ENTRY statement, which the look found as the
     /// interpreter finds it: only after the program itself was called, and not after a CANCEL since,
     /// which makes a new object (HRPGRHPROG03 of Visual COBOL 11.0). As in the interpreter, the
     /// items after USING of the CALL are not given to the program.
@@ -1116,9 +1339,8 @@ impl<'a> Translator<'a> {
     /// literal, as `call` finds it, which then does the phrase (`not_given`).
     pub(crate) fn can_miss_program(&self, s: &Rc<Tree>) -> bool {
         let is_dynamic = !self.ir.calls_statically;
-        let is_given = |called: &str| {
-            self.world.find(self.id, By::Call, called, is_dynamic).is_some()
-                || !matches!(self.world.find_entry(self.id, By::Call, called, is_dynamic), Ok(None))
+        let is_given = |called: &str, in_capitals: Option<&InCapitals>| {
+            !self.world.findings(self.id, By::Call, called, in_capitals, is_dynamic).contains(&Finding::Nothing)
                 || self.extension_called(called).is_some()
                 || cobaltite_runtime::unit_test::routine(called).is_some()
                 || crate::sql::sqllib_named(self.ir, called).is_some()
@@ -1126,7 +1348,10 @@ impl<'a> Translator<'a> {
         let ends = self.ends.get(&key(&position(s)));
         ends.into_iter().flatten().any(|e| match e {
             End::Call { program: Operand::Item(_), .. } => true,
-            End::Call { program: Operand::Text(called), .. } => self.name_of_literal(called, "CALL").is_ok_and(|called| !is_given(&called)),
+            End::Call { program: Operand::Text(called), letters, .. } => {
+                let in_capitals = letters.as_ref().and_then(|l| l.name_in_capitals.as_ref());
+                self.name_of_literal(called, "CALL").is_ok_and(|called| !is_given(&called, in_capitals))
+            }
             _ => false,
         })
     }
@@ -1226,7 +1451,7 @@ impl<'a> Translator<'a> {
                 (format!("Cobol.Addresses.called({}, {text})", self.path(name)?), Box::new(move |i| classes[i].clone()))
             }
             false => {
-                let (named, label, several, called) = self.as_called(By::Call, &text, &name.name, &seen_all)?;
+                let (named, label, several, called) = self.as_called((By::Call, other.is_some()), &text, &name.name, &seen_all)?;
                 shown = called;
                 shared = several;
                 (named, Box::new(label))
@@ -1357,9 +1582,11 @@ impl<'a> Translator<'a> {
     ///
     /// The third of what this gives are the cases of the names which several programs have ([`World::names_shared`]).
     ///
+    /// `by`: what the statement is, and whether a CALL has a phrase for a program which is not there.
+    ///
     /// The name is read first, into a variable, in the encoding of the source (`encoded.rs`): the
     /// last of what this gives.
-    fn as_called(&mut self, by: By, text: &str, item: &str, programs: &[usize]) -> Result<(String, impl Fn(usize) -> String + use<'a>, Vec<String>, String)> {
+    fn as_called(&mut self, by: (By, bool), text: &str, item: &str, programs: &[usize]) -> Result<(String, impl Fn(usize) -> String + use<'a>, Vec<String>, String)> {
         let decoded = self.name_in_item(text, crate::encoded::Named::Program, item)?;
         let called = self.method.names.add("called");
         self.method.line(format!("String {called} = {decoded};"));
@@ -1372,7 +1599,7 @@ impl<'a> Translator<'a> {
             alone.chain(shared.iter().filter(move |(_, o)| *o == is_outer).map(|(n, _)| n.as_str())).collect::<Vec<_>>()
         };
         let (inner, outer) = (of(false), of(true));
-        let letters = (!is_ibm(self.ir)).then(|| self.letters(by, text, programs, &shared));
+        let letters = (!is_ibm(self.ir)).then(|| self.letters(by, text, text, programs, &shared));
         // Which of them have a "/": for IBM those which are not in others.
         let (is_apart, is_outer_apart) = match &letters {
             Some((_, is_apart)) => (*is_apart, false),
@@ -1380,6 +1607,7 @@ impl<'a> Translator<'a> {
         };
         let several = shared.iter().map(|(n, is_outer)| if is_apart && *is_outer == is_outer_apart { format!("/{n}") } else { n.clone() }).collect::<Vec<_>>();
         let label = move |i: usize| match is_apart && world.parents[i].is_none() == is_outer_apart {
+            _ if world.is_open(i) => open_label(i),
             true => format!("/{}", world.names[i]),
             false => world.names[i].clone(),
         };
@@ -1440,6 +1668,9 @@ impl<'a> Translator<'a> {
 
     /// The same, of a program whose object is there.
     fn cancel_loaded(&mut self, id: usize, forgets: bool) {
+        if self.world.is_open(id) {
+            self.method.line(format!("Cobol.Letters.cancelled(\"{}\");", self.world.classes[id]));
+        }
         if self.world.called_statically.contains(&id) {
             self.method.open(&format!("if (Boolean.TRUE.equals({}.calledDynamically))", self.world.classes[id]));
             self.check_not_running(id);
@@ -1467,41 +1698,50 @@ impl<'a> Translator<'a> {
         match name {
             Operand::Text(called) => {
                 let shown = self.name_of_literal(called, "SET ... TO ENTRY")?;
-                let found = match self.world.lookup(self.id, By::Entry, &shown, !self.ir.calls_statically) {
-                    Ok(found) => found,
-                    Err(text) => {
-                        self.may_end_here(&text);
-                        return Ok("0L".into());
-                    }
-                };
-                match found {
-                    Some(id) if self.world.parents[id].is_some() => self.no(format!("the address of {shown}, which is in another program")),
-                    Some(id) => {
-                        self.called_as(id, !self.ir.calls_statically);
-                        Ok(of(self, id))
-                    }
-                    None => match self.world.find_entry(self.id, By::Entry, &shown, !self.ir.calls_statically) {
-                        Ok(Some(point)) => Ok(self.address_of_entry(point)),
-                        Err(text) => {
+                let wanted = Wanted { name: &shown, in_capitals: None, by: By::Entry, is_dynamic: !self.ir.calls_statically };
+                let programs: Vec<&ir::Program> = self.world.all.iter().map(|(_, l)| *l).collect();
+                let find = |reading, way| letters::find_by(&programs, &self.ir.rules, self.id, &wanted, reading, way);
+                let [written, capitals] = [Reading::AsWritten, Reading::InCapitals].map(|r| find(r, Way::First));
+                // [MF] The name is compared in two ways with NOCASE and FOLD-CALL-NAME"LOWER": the point UCA082 where they do not find the same.
+                let two_ways = [Reading::AsWritten, Reading::InCapitals].map(|r| self.world.look_in_two_ways(self.id, &wanted, r));
+                if two_ways.contains(&true) {
+                    let text = self.world.doubt(self.id, &wanted, Doubt::NameOfSet, None, &shown);
+                    match two_ways {
+                        [true, true] => {
                             self.may_end_here(&text);
-                            Ok("0L".into())
+                            return Ok("0L".into());
                         }
-                        Ok(None) => match self.lacks_routine(&shown, "SET ... TO ENTRY") {
-                            Some(text) => {
-                                self.may_end_here(&text);
-                                Ok("0L".into())
-                            }
-                            None if gnucobol => Ok("0L".into()),
-                            None if is_micro_focus => Ok(format!("Cobol.Addresses.ofMissing({})", crate::encoded::quoted_text(&shown))),
-                            None => self.no(format!("the address of {shown}, which is not among the given programs")),
-                        },
-                    },
+                        [is_written, _] => {
+                            let text = crate::encoded::quoted_text(&text);
+                            self.method.line(format!("if (Cobol.Letters.capitals == null || Cobol.Letters.capitals == {}) {{\n    throw new IllegalStateException({text});\n}}", !is_written));
+                        }
+                    }
                 }
+                if written != capitals {
+                    let look = Look { written, capitals };
+                    let found = self.found_label(&look, &wanted, "true");
+                    let address = self.method.names.add("address");
+                    self.method.line(format!("long {address};"));
+                    self.method.open(&format!("switch ({found})"));
+                    self.method.switches += 1;
+                    for (label, finding) in [("w", &look.written), ("c", &look.capitals), ("", &Finding::Nothing)] {
+                        if label.is_empty() || *finding != Finding::Nothing {
+                            self.method.open(&if label.is_empty() { "default ->".to_string() } else { format!("case \"{label}\" ->") });
+                            let code = self.apart(|t| t.address_of_finding(finding, &shown))?;
+                            self.method.line(format!("{address} = {code};"));
+                            self.method.close("");
+                        }
+                    }
+                    self.method.switches -= 1;
+                    self.method.close("");
+                    return Ok(address);
+                }
+                self.address_of_finding(&written, &shown)
             }
             Operand::Item(p) => {
                 let seen = self.world.seen_from(self.id);
                 let text = self.text_of(p)?.code;
-                let (named, label, shared, called) = self.as_called(By::Entry, &text, &p.name, &seen)?;
+                let (named, label, shared, called) = self.as_called((By::Entry, true), &text, &p.name, &seen)?;
                 let address = self.method.names.add("address");
                 self.method.line(format!("long {address};"));
                 self.method.open(&format!("switch ({named})"));
@@ -1545,6 +1785,30 @@ impl<'a> Translator<'a> {
         }
     }
 
+    /// The address of what the name `shown` in a literal finds.
+    fn address_of_finding(&mut self, finding: &Finding, shown: &str) -> Result<String> {
+        let ends = |t: &mut Self, text: &str| {
+            t.may_end_here(text);
+            Ok("0L".into())
+        };
+        match *finding {
+            Finding::Program(id) if self.world.parents[id].is_some() => self.no(format!("the address of {shown}, which is in another program")),
+            Finding::Program(id) => {
+                self.called_as(id, !self.ir.calls_statically);
+                Ok(format!("Cobol.Addresses.ofProgram(\"{}\")", self.world.classes[id]))
+            }
+            Finding::SeveralPrograms => ends(self, &several_programs(shown)),
+            Finding::Entry(id, k) => Ok(self.address_of_entry((id, k))),
+            Finding::SeveralEntries => ends(self, &several_entries(shown)),
+            Finding::Nothing => match self.lacks_routine(shown, "SET ... TO ENTRY") {
+                Some(text) => ends(self, &text),
+                None if self.ir.rules.has_gnucobol_pointers() => Ok("0L".into()),
+                None if self.ir.rules.pointers == cobaltite_rules::Pointers::MicroFocus => Ok(format!("Cobol.Addresses.ofMissing({})", crate::encoded::quoted_text(shown))),
+                None => self.no(format!("the address of {shown}, which is not among the given programs")),
+            },
+        }
+    }
+
     /// [MF] The address of an entry point of an ENTRY statement, if its program was called and not cancelled since, as in
     /// the interpreter. A program which is not loaded is not touched, which would make its object.
     fn address_of_entry(&self, (id, k): (usize, usize)) -> String {
@@ -1568,6 +1832,9 @@ impl<'a> Translator<'a> {
 
     pub(crate) fn call_one(&mut self, id: usize, call: &Call) -> Result<()> {
         let entering = self.entering.take();
+        if self.world.is_open(id) {
+            self.method.line(format!("Cobol.Letters.enters(\"{}\");", self.world.classes[id]));
+        }
         self.returned_at = None;
         let interfaces = self.interfaces.clone();
         let to = &interfaces[id];
@@ -2867,6 +3134,12 @@ impl<'a> Translator<'a> {
                     _ => return unsupported(s),
                 };
                 let name = self.name_of_literal(name, "CANCEL")?;
+                let wanted = Wanted { name: &name, in_capitals: None, by: By::Cancel, is_dynamic: true };
+                let look = self.world.look(self.id, &wanted).expect("only the name of a SET ... TO ENTRY is compared in two ways");
+                if !look.agrees() {
+                    self.cancel_open(&look, &wanted);
+                    continue;
+                }
                 let found = match self.world.lookup(self.id, By::Cancel, &name, true) {
                     Ok(found) => found,
                     Err(text) => {
@@ -2884,11 +3157,34 @@ impl<'a> Translator<'a> {
         Ok(())
     }
 
+    /// [MF] CANCEL of a name whose readings do not agree (UCA082).
+    fn cancel_open(&mut self, look: &Look, wanted: &Wanted) {
+        let label = |f: &Finding, own: &str| match f {
+            Finding::Nothing => String::new(),
+            Finding::Program(_) => own.to_string(),
+            _ => format!("!{}", several_programs("")),
+        };
+        let of = [String::new(), label(&look.written, "w"), label(&look.capitals, "c"), self.world.doubt(self.id, wanted, doubt_of(look), None, "\u{1}")];
+        let of: String = of.iter().map(|t| format!(", {}", crate::encoded::quoted_text(t))).collect();
+        let found = [("w", &look.written), ("c", &look.capitals)].into_iter().filter_map(|(l, f)| if let Finding::Program(id) = f { Some((l, *id)) } else { None });
+        let found: Vec<(&str, usize)> = found.collect();
+        let classes: Vec<String> = found.iter().map(|(l, id)| format!("\"{l}\", \"{}\"", self.world.classes[*id])).collect();
+        let key = format!("Cobol.Letters.cancel(\"\", {}, java.util.Map.of({}){of})", crate::encoded::quoted_text(wanted.name), classes.join(", "));
+        self.method.open(&format!("switch ({key})"));
+        for (label, id) in found {
+            self.method.open(&format!("case \"{label}\" ->"));
+            self.cancel_one(id);
+            self.method.close("");
+        }
+        self.method.line("default -> { }");
+        self.method.close("");
+    }
+
     /// A `switch` with all programs whose name the item can have.
     fn cancel_by_item(&mut self, name: &Place) -> Result<()> {
         let seen = self.world.seen_from(self.id);
         let text = self.text_of(name)?.code;
-        let (named, label, shared, called) = self.as_called(By::Cancel, &text, &name.name, &seen)?;
+        let (named, label, shared, called) = self.as_called((By::Cancel, true), &text, &name.name, &seen)?;
         self.method.open(&format!("switch ({named})"));
         for id in seen {
             self.method.open(&format!("case \"{}\" ->", label(id)));
@@ -2907,6 +3203,33 @@ impl<'a> Translator<'a> {
         let world = self.world;
         (0..world.all.len()).any(|i| world.is_in(i, id) && world.all[i].1.files.iter().any(|f| f.outer.is_none()))
     }
+}
+
+/// Whether the run goes on where a CALL finds no program, in Java: with a description of the input the phrase is not reached (`not_given`).
+fn goes_on(is_answered: bool, has_phrase: bool) -> &'static str {
+    match (is_answered, has_phrase) {
+        (true, _) => "true",
+        (_, true) => "!CobolDescription.given()",
+        _ => "false",
+    }
+}
+
+/// The label of a program whose name is open, for the names of an item: no name of a program has this character.
+fn open_label(id: usize) -> String {
+    format!("#{id}")
+}
+
+/// Why the readings of a name do not agree.
+fn doubt_of(look: &Look) -> Doubt {
+    match (&look.written, &look.capitals) {
+        (Finding::Nothing, _) => Doubt::OnlyOne(Reading::InCapitals),
+        (_, Finding::Nothing) => Doubt::OnlyOne(Reading::AsWritten),
+        _ => Doubt::Different,
+    }
+}
+
+fn programs_of(findings: Vec<Finding>) -> Vec<usize> {
+    findings.into_iter().filter_map(|f| if let Finding::Program(id) = f { Some(id) } else { None }).collect()
 }
 
 /// The labels of a `case` for these names.

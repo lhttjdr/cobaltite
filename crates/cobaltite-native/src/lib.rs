@@ -18,6 +18,7 @@ pub mod communication;
 mod described;
 pub mod dli;
 mod levels;
+mod letters;
 pub mod library;
 mod meta;
 pub mod markup;
@@ -53,7 +54,7 @@ pub use calls::CallMeta;
 pub use cobaltite_description::services::refused_with_1024;
 pub use communication::CdMeta;
 pub use described::{DataArea, DataMeta, RETURNS_ITEM, RETURNS_NONE, RETURNS_NOTHING};
-pub use meta::{Constant, ExternalStart, FileMeta, Meta, ProgramMeta, UnitMeta, VERSION};
+pub use meta::{Constant, ExternalStart, FileMeta, LettersMeta, Meta, ProgramMeta, UnitMeta, VERSION};
 pub use strings::NONE;
 
 /// A number which was computed, in the kind of arithmetic of its statement.
@@ -159,6 +160,9 @@ pub struct Ctx {
     activations: Vec<Vec<Box<[u8]>>>,
     renew: Vec<bool>,
     ways: Vec<cobaltite_runtime::programs::Ways>,
+    /// [MF] The reading of names without quotation marks which a CALL has settled for the run, as the interpreter has it.
+    letters: Option<cobaltite_runtime::letters::Reading>,
+    has_open_names: bool,
     /// Whether the switch for USE FOR DEBUGGING is on, and for each program how many of its
     /// sections for that are performed and have not come to their end. A description of the
     /// input can leave it unknown.
@@ -298,6 +302,7 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
     };
     let mut storage = pointers::Storage::default();
     storage.addresses.set_pointer_size(meta.pointer_size as usize);
+    let has_open_names = cobaltite_runtime::letters::has_open_names(&meta.programs);
     let ctx = Ctx {
         meta,
         called_name: Vec::new(),
@@ -340,6 +345,8 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
         activations: (0..count).map(|_| Vec::new()).collect(),
         renew: vec![false; count],
         ways: vec![Default::default(); count],
+        letters: None,
+        has_open_names,
         debugging: None,
         debugs: vec![0; count],
         sticky: (0..count).map(|_| Vec::new()).collect(),

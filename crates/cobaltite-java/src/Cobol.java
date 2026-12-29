@@ -2092,6 +2092,109 @@ final class Cobol {
         return text;
     }
 
+    /**
+     * [MF] The two readings of a program name without quotation marks with CASE: the point UCA082, as `cobaltite_runtime::letters` has it. The
+     * texts and what each reading finds come from the translation.
+     */
+    static final class Letters {
+        /** Whether such names are in capitals; null while no CALL has settled it for the run. */
+        static Boolean capitals;
+
+        /** The programs without quotation marks which the run has entered, and not cancelled since. */
+        private static final java.util.Set<String> ENTERED = new java.util.HashSet<>();
+
+        private Letters() {
+        }
+
+        /** A run starts, with this program if its name is open. */
+        static void start(String... program) {
+            capitals = null;
+            ENTERED.clear();
+            java.util.Collections.addAll(ENTERED, program);
+        }
+
+        static void enters(String program) {
+            ENTERED.add(program);
+        }
+
+        static void cancelled(String program) {
+            ENTERED.remove(program);
+        }
+
+        /**
+         * What the name `key` finds: of each name in doubt `open` has it, what it finds as it is written and in capitals ("" for nothing), and
+         * the text of the point, where U+0001 is for the name `shown` of the statement. "!" before a text: the run ends with it and the name.
+         * `goesOn`: the run would go on where nothing is found. Another name is what it finds itself.
+         */
+        static String find(String key, String shown, boolean goesOn, String... open) {
+            return find(key, shown, goesOn, null, open);
+        }
+
+        /** The same for a CANCEL, which does nothing by both readings for a program which was not entered. `classes` has the class of each. */
+        static String cancel(String key, String shown, java.util.Map<String, String> classes, String... open) {
+            return find(key, shown, true, classes, open);
+        }
+
+        private static String find(String key, String shown, boolean goesOn, java.util.Map<String, String> classes, String... open) {
+            for (int i = 0; i < open.length; i += 4) {
+                if (!open[i].equals(key)) {
+                    continue;
+                }
+                String written = open[i + 1];
+                String other = open[i + 2];
+                if (capitals == null && !written.equals(other)) {
+                    boolean isOne = written.isEmpty() || other.isEmpty();
+                    String only = written.isEmpty() ? other : written;
+                    if (isOne && classes != null && classes.containsKey(only) && !ENTERED.contains(classes.get(only))) {
+                        return "";
+                    }
+                    if (goesOn || !isOne) {
+                        throw new IllegalStateException(open[i + 3].replace("\u0001", shown));
+                    }
+                    capitals = written.isEmpty();
+                }
+                String found = capitals != null && capitals ? other : written;
+                if (found.startsWith("!")) {
+                    throw new IllegalStateException(found.substring(1) + shown);
+                }
+                return found;
+            }
+            return key;
+        }
+
+        /**
+         * The name in a SET ... TO ENTRY with NOCASE and FOLD-CALL-NAME"LOWER", unless it finds something in one of two ways alone: as it is
+         * written, or in capitals. `stored`: the names of programs and entry points, each with the reading by which it has it ("w", "c" or "b"
+         * for both), "l" if its file has "LOWER" too, else "o", and ":". A name of a contained program has "/" already.
+         */
+        static String ofSet(String name, String text, String... stored) {
+            if (name.startsWith("/")) {
+                return name;
+            }
+            for (String s : stored) {
+                if (capitals != null && s.charAt(0) == (capitals ? 'w' : 'c')) {
+                    continue;
+                }
+                String own = s.substring(3);
+                String folded = s.charAt(1) == 'l' ? upperCase(own) : own;
+                if (own.equals(name) != folded.equals(upperCase(name))) {
+                    throw new IllegalStateException(text.replace("\u0002", own).replace("\u0001", name));
+                }
+            }
+            return name;
+        }
+
+        /** Before a CALL whose prototype has its name by one reading alone. */
+        static void prototype(boolean counts, String text, String notYet) {
+            if (capitals == null) {
+                throw new IllegalStateException(text);
+            }
+            if (capitals != counts) {
+                throw new IllegalStateException(notYet);
+            }
+        }
+    }
+
     /** The same, with "/" before the name of a module, for when one of those in the program has it as well. */
     static String calledApart(String text, boolean folds, String... inner) {
         String name = text.trim();

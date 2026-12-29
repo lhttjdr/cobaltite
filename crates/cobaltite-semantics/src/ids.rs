@@ -178,6 +178,7 @@ ids! {
     UNSUPPORTED = "check.unsupported.feature", "what Cobaltite does not support, or the rules do not tell";
 
     // Of check --for only.
+    RUN_NAME_LETTERS = "run.program.letters", "a CALL, CANCEL or SET ... TO ENTRY which finds a program only by one reading of a name without quotation marks, with CASE";
     RUN_SHARED_NAME = "run.program.shared-name", "a CALL, CANCEL or SET ... TO ENTRY of a name which several programs or entry points have";
 
     // Of run and test only.

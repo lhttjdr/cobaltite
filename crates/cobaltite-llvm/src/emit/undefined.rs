@@ -4,7 +4,8 @@
 
 use std::collections::HashSet;
 
-use cobaltite_ir::programs::{find_entry, find_program};
+use cobaltite_ir::programs::findings;
+use cobaltite_runtime::letters::{Finding, Wanted};
 use cobaltite_runtime::programs::By;
 use cobaltite_ir::undefined::{self, At};
 use cobaltite_ir::unknown;
@@ -202,22 +203,25 @@ impl Gen<'_> {
     /// Whether this end calls a routine which is executed, asked when the program runs, or `None` if it cannot: as `calls_routine` of
     /// the interpreter. The name in an item is found here, so what it is found with has to be defined.
     fn is_routine_called(&mut self, end: &End) -> Option<String> {
-        let End::Call { program: name, .. } = end else { return None };
+        let End::Call { program: name, otherwise, letters, .. } = end else { return None };
+        let has_phrase = otherwise.is_some();
         let (programs, is_dynamic) = (self.programs, !self.programs[self.program].calls_statically);
         match name {
             Operand::Text(bytes) => {
                 let (name, source) = self.literal_name(bytes).ok()?;
-                let is_none = matches!(find_program(programs, self.program, By::Call, &name, is_dynamic), Ok(None)) && matches!(find_entry(programs, self.program, By::Call, &name, is_dynamic), Ok(None));
+                let in_capitals = letters.as_ref().and_then(|l| l.name_in_capitals.as_ref());
+                let found = findings(programs, self.program, &Wanted { name: &name, in_capitals, by: By::Call, is_dynamic });
+                let is_none = found.contains(&Finding::Nothing);
                 if !is_none || !self.can_call_routine(Some(&name)) {
                     return None;
                 }
                 let (at, length) = self.name_global(source);
-                Some(self.calls_routine(&at, &length, is_dynamic))
+                Some(self.calls_routine(&at, &length, is_dynamic, has_phrase))
             }
             Operand::Item(p) if matches!(&*p.kind, cobaltite_runtime::Kind::Text) => {
                 self.check_used(&unknown::place_uses(p));
                 let at = self.place(p);
-                Some(self.calls_routine(&at.ptr, &at.len, true))
+                Some(self.calls_routine(&at.ptr, &at.len, true, has_phrase))
             }
             _ => None,
         }

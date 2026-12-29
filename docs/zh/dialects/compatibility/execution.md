@@ -104,7 +104,7 @@ IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../../../crates/cobaltite-rul
 
 带有调用原型（`PROGRAM-ID. X IS EXTERNAL.`，HRLHLHPDFX02）的源程序可以运行、编译和翻译成 Java：原型不执行（HRLHLHPDF601），运行从第一个不是原型的程序开始。只有原型的源程序被 `run` 拒绝。
 
-一个原型描述其 `PROGRAM-ID` 所指的程序，以及其每个 `ENTRY` 语句所指的程序（HRLHLHPDF902）。它只对同一源程序中以该名称的字面量进行的 `CALL` 起作用，不对数据项中的名称或指针的 `CALL` 起作用（HRLHLHPDF804）。
+一个原型描述其 `PROGRAM-ID` 所指的程序，以及其每个 `ENTRY` 语句所指的程序（HRLHLHPDF902）。它只对同一源程序中以该名称的字面量进行的 `CALL` 起作用，不对数据项中的名称或指针的 `CALL` 起作用（HRLHLHPDF804）。使用 `CASE` 时，两个名字区分大小写（[小写字母](../../using/program-names.md#small-letters-with-case)）。
 
 `CALL` 从原型取得的内容（HRLHLHDPF602）：
 

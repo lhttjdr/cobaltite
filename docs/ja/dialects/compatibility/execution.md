@@ -104,7 +104,7 @@ Micro Focus の呼び出し規則 1024 では、`CALL` の `RETURNING` または
 
 呼び出しプロトタイプ（`PROGRAM-ID. X IS EXTERNAL.`、HRLHLHPDFX02）のあるソースは、実行、コンパイル、Java への変換ができます。プロトタイプは実行されず（HRLHLHPDF601）、実行はプロトタイプでない最初のプログラムから始まります。プロトタイプだけのソースは `run` が拒否します。
 
-プロトタイプは、その `PROGRAM-ID` のプログラムと、その中の各 `ENTRY` 文のプログラムを記述します（HRLHLHPDF902）。同じソースの中で、その名前の定数による `CALL` に対して働き、項目に入った名前やポインタの `CALL` には働きません（HRLHLHPDF804）。
+プロトタイプは、その `PROGRAM-ID` のプログラムと、その中の各 `ENTRY` 文のプログラムを記述します（HRLHLHPDF902）。同じソースの中で、その名前の定数による `CALL` に対して働き、項目に入った名前やポインタの `CALL` には働きません（HRLHLHPDF804）。`CASE` では二つの名前の大文字と小文字を区別します（[小文字](../../using/program-names.md#small-letters-with-case)）。
 
 `CALL` がプロトタイプから取るもの（HRLHLHDPF602）：
 

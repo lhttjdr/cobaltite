@@ -87,6 +87,7 @@ pub(crate) fn driver(world: &crate::calls::World, uses_files: bool) -> crate::Cl
         lines.push("        Cobol.stopsWith163 = true;".into());
     }
     lines.extend(crate::Translator::rules_of_numbers(world, 0));
+    lines.extend(crate::letters::start(world, 0));
     if program.rules.rounds_moved_floats {
         lines.push("        Cobol.nearestFloats = true;".into());
     }

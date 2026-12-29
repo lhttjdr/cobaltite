@@ -225,7 +225,7 @@ impl Ctx {
                 let Some(method) = self.method_named(&self.hierarchy_of(class)?, self.objects.all[r].is_class, message)? else { return Ok(false) };
                 Ok(self.objects.methods.iter().zip(&self.objects.current).any(|(&m, &o)| m == method && o == r))
             }
-            None => Ok(self.find_program(program as u32, cobaltite_runtime::programs::By::Call, message, true).is_some_and(|id| self.active[id] > 0)),
+            None => Ok(self.found_alone(program as u32, message).is_some_and(|id| self.active[id] > 0)),
         }
     }
 
@@ -274,7 +274,10 @@ impl Ctx {
     fn enter_callback(&mut self, program: usize, receiver: Option<usize>, message: &str, parameters: Vec<Range<usize>>, given: &Given) -> Done {
         let which = if receiver.is_some() { "Callback" } else { "entryCallback" };
         let Some(r) = receiver else {
-            let Some(id) = self.find_program(program as u32, cobaltite_runtime::programs::By::Call, message, true) else {
+            // As a CALL without a phrase.
+            let by = cobaltite_runtime::programs::By::Call;
+            self.settles(program as u32, &cobaltite_runtime::letters::Wanted { name: message, in_capitals: None, by, is_dynamic: true }, false);
+            let Some(id) = self.find_program(program as u32, by, message, true) else {
                 return wrong(format!("not supported: \"invoke\" of an entryCallback for {message:?}, which is not a program of this run"));
             };
             self.check_addresses(id, parameters.len(), which)?;

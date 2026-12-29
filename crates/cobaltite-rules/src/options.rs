@@ -3207,6 +3207,20 @@ mod tests {
             assert_eq!(s.apply(&Line::Set(line.into()), Place::BeforeAll), [""; 0], "{line}");
             assert_eq!(s.rules.run.program_names, Some(names), "{line}");
         }
+        // FOLD-CALL-NAME from outside the source, and CASE and NOCASE in it: what is known of the rule names the directive which gave the value.
+        let mut s = Settings::new(Rules::of(Dialect::MicroFocus));
+        for (line, names) in [("FOLD-CALL-NAME\"LOWER\"", ProgramNames::LowerCase), ("CASE", ProgramNames::LowerCaseButSet), ("NOCASE", ProgramNames::LowerCase), ("CASE", ProgramNames::LowerCaseButSet), ("NOFOLD-CALL-NAME", ProgramNames::OuterCase)] {
+            assert_eq!(s.apply(&Line::Set(line.into()), Place::BeforeAll), [""; 0], "{line}");
+            assert_eq!((s.rules.run.program_names, s.rules.known["run.program-names"].file.as_str()), (Some(names), line));
+        }
+        // A folded value of a rule file stays with FOLD-CALL-NAME, and CASE and NOCASE take its place.
+        let mut rules = Rules::clone(&Rules::of(Dialect::MicroFocus));
+        rules.run.program_names = Some(ProgramNames::LowerCase);
+        let mut s = Settings::new(rules.into());
+        for (line, names) in [("FOLD-CALL-NAME\"UPPER\"", ProgramNames::LowerCase), ("CASE", ProgramNames::UpperCaseButSet), ("NOFOLD-CALL-NAME", ProgramNames::OuterCase), ("NOCASE", ProgramNames::AnyCase)] {
+            assert_eq!(s.apply(&Line::Set(line.into()), Place::BeforeAll), [""; 0], "{line}");
+            assert_eq!(s.rules.run.program_names, Some(names), "{line}");
+        }
         let mut s = Settings::new(Rules::of(Dialect::MicroFocus));
         assert_eq!(s.apply(&Line::Set("FOLD-CALL-NAME\"LOWER\"".into()), Place::BeforeAll), [""; 0]);
         assert_eq!(s.rules.run.program_names, Some(ProgramNames::LowerCase));

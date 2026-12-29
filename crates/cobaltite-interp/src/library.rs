@@ -39,13 +39,21 @@ impl Machine<'_> {
     /// Whether this end is a CALL of such a routine, by a name which is defined and known. What else is wrong with the name is told where
     /// the CALL looks for it.
     pub(crate) fn calls_routine(&self, end: &End) -> bool {
-        let End::Call { program: name, .. } = end else { return false };
+        let End::Call { program: name, otherwise, letters, .. } = end else { return false };
         if let Operand::Item(p) = name {
             if matches!(&*p.kind, Kind::Pointer(_)) || self.check_known(&unknown::place_uses(p)).is_err() {
                 return false;
             }
         }
-        let Ok(Callable::Described(called)) = self.callable(name) else { return false };
+        // The CALL settles the reading of a name without quotation marks, or ends the run, before anything asks for its arguments.
+        let before = self.letters.get();
+        let is_it = self.ends_at_letters(name, otherwise.is_some(), letters.as_deref()) || self.finds_routine(name, letters.as_deref());
+        self.letters.set(before);
+        is_it
+    }
+
+    fn finds_routine(&self, name: &Operand, letters: Option<&cobaltite_ir::CallLetters>) -> bool {
+        let Ok(Callable::Described(called)) = self.callable(name, letters) else { return false };
         let is_extension = || self.programs.iter().any(|p| matches!(&p.unit, cobaltite_ir::Unit::Class { name: n, extends: Some(_), .. } if *n == called.to_lowercase()));
         matches!(self.entry_number(cobaltite_runtime::programs::By::Call, &called, self.is_dynamic(name)), Ok(None)) && !is_extension() && self.is_routine(&called)
     }

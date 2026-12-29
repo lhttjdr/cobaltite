@@ -43,7 +43,7 @@ pub(crate) fn arranged(programs: &mut [ir::Program]) -> Vec<(usize, Position, St
                 continue;
             };
             // What else is wrong with the name is told elsewhere.
-            let found = p.called_name(bytes).and_then(|name| find_program(all, i, cobaltite_runtime::programs::By::Call, &name, !p.calls_statically));
+            let found = p.called_name(bytes).and_then(|name| find_program(all, i, cobaltite_runtime::programs::By::Call, &name, !p.calls_statically, cobaltite_runtime::letters::Reading::AsWritten));
             let Ok(Some(id)) = found else { continue };
             if !has_repeated(&all[id]) && !has_redefined(&all[id]) {
                 continue;

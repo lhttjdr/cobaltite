@@ -72,7 +72,7 @@
 | `preprocessing` | `warning` | いいえ | 前処理の問題。copybook が見つからないなど。`--preprocess` がないときは、読まなかった文があるファイルごとに 1 件（[コピーブック](copybooks.md#処理されなかった-copy-はプログラムを止める)） |
 | `problem` | `error` | はい | 確かな問題 |
 | `not-executable` | `error` | はい | 実行、コンパイル、変換ができないもの。`run` が示し、`check` も `--for` があれば示す |
-| `not-executable` | `warning` | いいえ | そこに来たときにだけ実行を終わらせるもの。`--for run` または `compile` を付けた `check` が示す（`run.program.shared-name`） |
+| `not-executable` | `warning` | いいえ | そこに来たときにだけ実行を終わらせるもの。`--for run` または `compile` を付けた `check` が示す（`run.program.shared-name`、`run.program.letters`） |
 | `uncertain` | `warning` | いいえ | copybook の欠落や未対応の構文によるかもしれない問題 |
 | `remark` | `info` | いいえ | 注記 |
 | `lint` | ルールの重大度 | `error` と `warning` がはい | linter のルールの結果（`lint --json`、[lint.md](lint.md) を参照） |
@@ -220,6 +220,7 @@
 | `check.cics.commarea-size` | DFHCOMMAREA と長さの違う COMMAREA |
 | `check.sql.sqlca-not-filled` | 全体を転記するか渡す SQLCA。設定しないフィールドや値が不明になりうるフィールドがある（[SQL](input/sql.md#sqlca-全体)） |
 | `check.unsupported.feature` | Cobaltite が対応していない、または規則が示さないもの |
+| `run.program.letters` | CASE で、引用符のない名前の一方の読み方でだけプログラムが見つかる CALL、CANCEL、SET ... TO ENTRY |
 | `run.program.shared-name` | 複数のプログラムまたは入口点が持つ名前の CALL、CANCEL、SET ... TO ENTRY |
 | `run.program.not-executable` | ソースにある、実行できないもの |
 | `run.program.inherited-data` | 継承できないクラスのデータ |
@@ -311,6 +312,7 @@ cobaltite check --json --dialect mf --for run,compile,java P.cbl
 - ポリシーが受け入れた点は、`run` が示すのと同じ警告で、拒否ではありません。
 - Cobaltite にない[コンパイラのライブラリのルーチン](library-routines.md)の `CALL` は拒否ではありません。実行はそこに達したときだけ終わるからです。`--for` があるとき、注意 `CAL003` の重大度は `[lint]` のそのルールの重大度で、既定は `warning` です。警告かエラーなら終了コードは 1 です。
 - 複数のプログラムまたは入口点が持つ名前の `CALL`、`CANCEL`、`SET ... TO ENTRY` も警告で（`run.program.shared-name`）、`refused_by` は付きません。実行はそこに来たときにだけ終わります（[program-names.md](program-names.md#as-with-the-name-of-another-program)）。
+- Micro Focus の指令 `CASE` で、`CALL`、`CANCEL`、`SET ... TO ENTRY` の結果が引用符のないプログラム名の大文字と小文字で変わるときも警告で（`run.program.letters`）、`refused_by` は付きません。実行がそこに来ると `UCA082` で終わることがありますが、その前の `CALL` で名前が決まっていることもあります（[program-names.md](program-names.md#small-letters-with-case)）。ポリシーがその点を受け入れるときと、名前が項目にあるときは出ません。
 
 オブジェクト `for` には、書いたコマンドごとに項目があります。
 

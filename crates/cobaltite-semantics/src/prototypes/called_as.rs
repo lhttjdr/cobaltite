@@ -89,7 +89,7 @@ impl Checker<'_> {
     /// What such a CALL passes, and what is wrong with it, which no level of the policy accepts.
     pub(super) fn compare_as(&self, call: &Rc<Tree>, what: &As) -> (Prototyped, Vec<Finding>) {
         let nothing = |text: String| {
-            let prototyped = Prototyped { name: String::new(), program: None, returning_is_first: false, arguments: Vec::new(), returning: None };
+            let prototyped = Prototyped { name: String::new(), program: None, program_in_capitals: None, letters: None, returning_is_first: false, arguments: Vec::new(), returning: None };
             (prototyped, vec![Finding { node: call.clone(), code: None, text }])
         };
         let own = &self.model.programs[self.id];
@@ -112,6 +112,7 @@ impl Checker<'_> {
             As::Named(_) if !call.has_child("programPrototypeName") => Some(name.clone()),
             _ => None,
         };
+        let program_in_capitals = program.as_ref().and_then(|_| calls::open_capitals(&self.model.programs[id]));
         let mut out = Vec::new();
         if let Some(what) = &s.unknown {
             out.push(Finding { node: call.clone(), code: None, text: format!("not supported: CALL of {name}, as the header of its {} has {what}, which is not followed yet", s.kind) });
@@ -126,7 +127,7 @@ impl Checker<'_> {
             if using.children_named("copyStatement").iter().any(|c| !is_copied(c)) {
                 let text = format!("not supported: COPY among the arguments of a CALL of {name} by its header, as the copybook was not read");
                 out.push(Finding { node: using.clone(), code: None, text });
-                return (Prototyped { name, program, returning_is_first, arguments: Vec::new(), returning: None }, out);
+                return (Prototyped { name, program, program_in_capitals, letters: None, returning_is_first, arguments: Vec::new(), returning: None }, out);
             }
             arguments = self.in_phrases(using, &name, &mut out);
         }
@@ -140,7 +141,7 @@ impl Checker<'_> {
         if s.unknown.is_none() {
             self.returning_as(call, &s, &name, &mut out);
         }
-        (Prototyped { name, program, returning_is_first, arguments: derived, returning: None }, out)
+        (Prototyped { name, program, program_in_capitals, letters: None, returning_is_first, arguments: derived, returning: None }, out)
     }
 
     /// The program prototype or program which a program-prototype-name stands for, and the name of the program for the system
@@ -174,7 +175,7 @@ impl Checker<'_> {
         }
         let system = outside(&programs[found]);
         match literal {
-            Some(l) if l != system => Err(format!(
+            Some(l) if l != system && calls::open_capitals(&programs[found]).as_ref() != Some(&l) => Err(format!(
                 "not supported: CALL of {name}, whose program-specifier has AS {l}, while the {} in the source is {system} for the system (HRLHLHPDF206, HRLHLHPDFX02)",
                 signature.kind
             )),

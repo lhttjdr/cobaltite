@@ -93,7 +93,7 @@ fn table_and_cases() {
         rows.push(row[0].to_string());
         let Some(case) = cases.iter().find(|c| id(c) == row[0]) else {
             // A row of another test, or of a form which nobody looked at.
-            if row[7].contains("call_cases.rs") {
+            if row[7].contains("call_cases.rs::call_cases") {
                 wrong.push(format!("{} has no case", row[0]));
             }
             continue;

@@ -2034,13 +2034,27 @@ pub fn outside_name(p: &Program) -> Option<String> {
     as_written(&text).or_else(|| name_with_prefix(&p.settings, &text)).or_else(|| name_in(p, &text))
 }
 
-/// The name in the PROGRAM-ID of a program or a prototype with its letters as they are written: the word, or the literal.
-pub(crate) fn letters_of_name(p: &Program) -> String {
+/// The name in the PROGRAM-ID of a program or a prototype with its letters as they are written: the word, or the literal. [MF] That of a
+/// program without the paragraph is the basename of its file (HRLHLHPDFX01), as the file is written.
+pub fn letters_of_name(p: &Program) -> String {
     let paragraph = ["programIdParagraph", "programPrototypeIdParagraph", "callPrototypeIdParagraph"].iter().find_map(|n| crate::build::part(&p.node, n));
     let name = paragraph.and_then(|i| i.child_named("programName").or_else(|| i.child_named("name"))).map(|n| text_of(&n));
-    let Some(text) = name else { return p.name.clone() };
+    let Some(text) = name else { return crate::build::letters_by_file(p).unwrap_or_else(|| p.name.clone()) };
     // Of a word IDENTIFIERLEN can have cut the end.
     letters_in(p, &text).unwrap_or_else(|| text.trim().chars().take(p.name.chars().count()).collect())
+}
+
+/// The name in capitals of a program or a prototype whose name for the system no page settles with CASE, the point UCA082: that of one which
+/// is not in another program, given by a word with a small letter, without AS.
+pub fn open_capitals(p: &Program) -> Option<String> {
+    let has_case = p.settings.rules.run.program_names == Some(cobaltite_rules::ProgramNames::OuterCase);
+    let paragraph = ["programIdParagraph", "programPrototypeIdParagraph", "callPrototypeIdParagraph"].iter().find_map(|n| crate::build::part(&p.node, n));
+    let paragraph = paragraph.filter(|_| has_case && p.parent.is_none() && !p.is_object)?;
+    let name = paragraph.child_named("programName").or_else(|| paragraph.child_named("name"))?;
+    let is_word = letters_in(p, &text_of(&name)).is_none() && !first_below(&name, "alphanumericLiteral").is_some() && !paragraph.has_child("literal");
+    let letters = letters_of_name(p);
+    let capitals = letters.to_ascii_uppercase();
+    (is_word && capitals != letters).then_some(capitals)
 }
 
 /// The name of a program or a prototype for the system (HRLHLHPDFX02), with its letters: the literal after AS, or its own.

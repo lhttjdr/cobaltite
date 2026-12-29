@@ -82,7 +82,7 @@ use cobaltite_runtime::{Class, Collation, DateTimeFormat, Decimal, Figurative, F
 
 pub use currency::editing_of;
 pub use communication::{Communication, Direction, Ending, PathKind};
-pub use conventions::{check_called_by_system, refused_calls, returning_first, shared_names, untold_arguments, Convention, ReturningFirst, SharedName};
+pub use conventions::{check_called_by_system, refused_calls, returning_first, open_letters, shared_names, untold_arguments, Convention, ReturningFirst, SharedName};
 /// The temporary which gets characters and the results of functions before RETURN-CODE does, where its size is not told.
 pub const RETURN_CODE_NUMBER: &str = "(number for RETURN-CODE)";
 /// [MF] How the text of an [`Operation::Fail`] begins which ends a run where a number beyond 4 bytes goes to a RETURN-CODE whose size is
@@ -93,6 +93,7 @@ pub use taking::{taken, Ask, EntryParameter, Taken, Takes};
 pub use syntax::{copies, end_of_statements, Copies};
 pub use data::Datum;
 pub use lower::{join, lower, lower_debugging, lower_suite, Options};
+pub use cobaltite_runtime::letters::InCapitals;
 pub use cobaltite_rules::{ByValue, Objects, Pointers, ProgramNames, Screens, Surroundings};
 pub use markup::{Element, Flag, Generate, Indicator, Markup, ParseJson, ParseXml, Role, Shape, XmlForm, XmlItems};
 pub use objects::{check_classes, class_initialization, ClassFaults, Invoke, Invoked, Java, Method, Sent, Unit, BASE, ROOT};
@@ -170,6 +171,8 @@ pub struct Program {
     pub cut_name: Option<CutName>,
     /// As CALL finds it, see [`ProgramNames::defined`](cobaltite_rules::ProgramNames::defined).
     pub name: String,
+    /// [MF] The name which it has if names without quotation marks are in capitals with CASE, where that is another one: the point UCA082.
+    pub name_in_capitals: Option<cobaltite_runtime::letters::InCapitals>,
     /// The name as it is written, in upper case if the case does not count. That of a module
     /// can be cut.
     pub written_name: String,
@@ -953,7 +956,7 @@ pub enum End {
     XmlEvent(Rc<ParseXml>),
     /// Goes to `then` when the program comes back, and to `otherwise` if it
     /// cannot be called. Without that it is an error. `convention`: [MF] see [`returning_first`].
-    Call { program: Operand, arguments: Vec<Argument>, returning: Option<Returning>, convention: Convention, then: BlockId, otherwise: Option<BlockId> },
+    Call { program: Operand, arguments: Vec<Argument>, returning: Option<Returning>, convention: Convention, then: BlockId, otherwise: Option<BlockId>, letters: Option<Box<CallLetters>> },
     /// [MF] A reference to a function of the user ([`Unit::Function`], by its name): goes to `then` when the function comes back, whose
     /// returning item is `result`. An end of its own, as nothing of what a CALL can reach, as a library or a name in an item, is for it
     /// (HRLHLHCLANU045F004).
@@ -973,6 +976,23 @@ pub enum End {
     /// Ends all programs. With `given`, GIVING of STOP RUN of Micro Focus, the system gets that system area,
     /// and not the RETURN-CODE (HRLHLHPDFC06).
     Stop { given: Option<Place> },
+}
+
+/// [MF] What a CALL has for the two readings of a name without quotation marks with CASE (`cobaltite_runtime::letters`).
+#[derive(Clone, Debug)]
+pub struct CallLetters {
+    /// The second name of what is called: that of a program prototype.
+    pub name_in_capitals: Option<InCapitals>,
+    /// The call prototype has the name of the CALL by this reading alone, and the CALL is another one without it.
+    pub prototype: Option<CallPrototype>,
+}
+
+/// The names of such a prototype.
+#[derive(Clone, Debug)]
+pub struct CallPrototype {
+    pub counts: cobaltite_runtime::letters::Reading,
+    pub name: String,
+    pub in_capitals: InCapitals,
 }
 
 /// RETURNING in a CALL. RETURN-CODE is then not that of the program which was called.

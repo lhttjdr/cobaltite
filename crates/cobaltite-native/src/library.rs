@@ -102,7 +102,7 @@ pub unsafe extern "C" fn cbl_library_is(ctx: &mut Ctx, caller: u32, call: u32, n
 ///
 /// `name` has `len` bytes.
 #[no_mangle]
-pub unsafe extern "C" fn cbl_calls_routine(ctx: &mut Ctx, caller: u32, name: *const u8, len: u64, is_dynamic: bool, is_oracle: bool) -> bool {
+pub unsafe extern "C" fn cbl_calls_routine(ctx: &mut Ctx, caller: u32, name: *const u8, len: u64, is_dynamic: bool, is_oracle: bool, has_phrase: bool) -> bool {
     if ctx.undefined.check_known(name, len as usize, "").is_err() {
         return false;
     }
@@ -112,7 +112,13 @@ pub unsafe extern "C" fn cbl_calls_routine(ctx: &mut Ctx, caller: u32, name: *co
         Some(_) => !ctx.is_described(caller, &name),
         None => answered(&name).is_some() && (cobaltite_runtime::unit_test::routine(&name).is_some() || is_oracle),
     };
-    is_routine && ctx.is_no_program(caller, &name, is_dynamic)
+    // The CALL settles the reading of a name without quotation marks, or ends the run, before anything asks for its arguments.
+    let wanted = cobaltite_runtime::letters::Wanted { name: &name, in_capitals: None, by: cobaltite_runtime::programs::By::Call, is_dynamic };
+    let before = ctx.letters;
+    let ends = ctx.foresees_call(caller, &wanted, has_phrase);
+    let is_it = ends || is_routine && ctx.is_no_program(caller, &name, is_dynamic);
+    ctx.letters = before;
+    is_it
 }
 
 /// Executes the routine after [`cbl_library_is`], with `count` arguments, as many as it has parameters. `status` is the item

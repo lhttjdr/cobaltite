@@ -271,6 +271,7 @@ pub unsafe extern "C" fn cbl_program_address(ctx: &mut Ctx, caller: u32, name: *
     let raw = bytes(name, len).to_vec();
     let library = ctx.meta.programs[caller as usize].library;
     let mut name = ctx.name_as_in_item(&raw, library, |c| c.text(what).to_string());
+    ctx.settles(caller, &cobaltite_runtime::letters::Wanted { name: &name, in_capitals: None, by: By::Entry, is_dynamic }, true);
     let found = ctx.find_program(caller, By::Entry, &name, is_dynamic).map(|id| (id, ctx.meta.programs[id].parent.is_some()));
     if found.is_none() && is_item {
         name = ctx.number_for_letter(caller, &raw, &name, "SET ... TO ENTRY").unwrap_or(name);

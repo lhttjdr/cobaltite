@@ -1282,6 +1282,7 @@ impl Translator<'_> {
             out.push("        Cobol.stopsWith163 = true;".into());
         }
         out.extend(Self::rules_of_numbers(self.world, self.id));
+        out.extend(crate::letters::start(self.world, self.id));
         if self.ir.rules.rounds_moved_floats {
             out.push("        Cobol.nearestFloats = true;".into());
         }

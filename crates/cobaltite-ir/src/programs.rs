@@ -1,13 +1,18 @@
 //! Which program a CALL or CANCEL with a name finds. The interpreter finds it when the
 //! statement is executed, and compiled programs when they are compiled, if the name is a literal.
 
-use cobaltite_runtime::programs::{names_for_entries, By, Named};
+use cobaltite_runtime::letters::{Finding, Reading, Wanted};
+use cobaltite_runtime::programs::{names_for_entries, By, Named, Way};
 
 use crate::{Address, Area, End, Operand, Operation, Position, Program, Unit};
 
 impl Named for Program {
     fn name(&self) -> &str {
         &self.name
+    }
+
+    fn name_in_capitals(&self) -> Option<&crate::InCapitals> {
+        self.name_in_capitals.as_ref()
     }
 
     fn parent(&self) -> Option<usize> {
@@ -44,15 +49,34 @@ pub fn find_entry(programs: &[Program], current: usize, by: By, name: &str, is_d
     cobaltite_runtime::programs::find_entry(programs, names_for_entries(&programs[current].rules), by, name, is_dynamic)
 }
 
+/// All which a name can find in the program `current`: more than one thing where the two readings of a name without quotation marks do not
+/// agree (`cobaltite_runtime::letters`).
+pub fn findings(programs: &[Program], current: usize, wanted: &Wanted) -> Vec<Finding> {
+    if cobaltite_rules::libraries::is_before_programs(programs[current].library, wanted.name) {
+        return vec![Finding::Nothing];
+    }
+    cobaltite_runtime::letters::findings(programs, &programs[current].rules, current, wanted)
+}
+
+/// Whether a CALL of the name can find a program or an entry point: by one of the readings is enough.
+pub fn can_find(programs: &[Program], current: usize, by: By, name: &str, is_dynamic: bool) -> bool {
+    findings(programs, current, &Wanted { name, in_capitals: None, by, is_dynamic }).iter().any(|f| *f != Finding::Nothing)
+}
+
+/// Whether it can find none.
+pub fn can_miss(programs: &[Program], current: usize, by: By, name: &str, is_dynamic: bool) -> bool {
+    findings(programs, current, &Wanted { name, in_capitals: None, by, is_dynamic }).contains(&Finding::Nothing)
+}
+
 /// Which program a name stands for, in the program `current`: one in this program, a COMMON one
 /// in those around it, or one which is not in another. `is_dynamic`: for a CALL which loads the
-/// program, or a CANCEL.
-pub fn find_program(programs: &[Program], current: usize, by: By, name: &str, is_dynamic: bool) -> Result<Option<usize>, String> {
+/// program, or a CANCEL. `reading`: that which the run has settled, else as the names are written.
+pub fn find_program(programs: &[Program], current: usize, by: By, name: &str, is_dynamic: bool, reading: Reading) -> Result<Option<usize>, String> {
     // [GC] Its own routine is before a program of the user.
     if cobaltite_rules::libraries::is_before_programs(programs[current].library, name) {
         return Ok(None);
     }
-    cobaltite_runtime::programs::find_program(programs, programs[current].rules.program_names, current, by, name, is_dynamic)
+    cobaltite_runtime::programs::find_program(programs, programs[current].rules.program_names, current, by, name, is_dynamic, reading)
 }
 
 /// [MF] The function of the user which [`End::Activate`] in the program `current` names: one of the same source.
@@ -60,20 +84,16 @@ pub fn function_named(programs: &[Program], current: usize, name: &str) -> Optio
     programs.iter().position(|p| matches!(p.unit, Unit::Function) && p.name == name && p.source == programs[current].source)
 }
 
-/// What a CALL can find.
-#[derive(Clone, Copy, PartialEq)]
-enum Found {
-    Program(usize),
-    /// An entry point of this program.
-    Entry(usize),
-    Nothing,
-    /// The name is only known when the program runs.
-    Any,
-}
+/// What a CALL can find: `None` if the name is only known when the program runs.
+struct Found(Option<Vec<Finding>>);
 
 impl Found {
-    fn is_or_can_be(self, id: usize) -> bool {
-        matches!(self, Found::Any) || self == Found::Program(id) || self == Found::Entry(id)
+    fn is_or_can_be(&self, id: usize) -> bool {
+        self.0.as_ref().is_none_or(|all| all.iter().any(|f| matches!(f, Finding::Program(i) | Finding::Entry(i, _) if *i == id)))
+    }
+
+    fn can_enter(&self, id: usize) -> bool {
+        self.0.as_ref().is_none_or(|all| all.iter().any(|f| matches!(f, Finding::Entry(i, _) if *i == id)))
     }
 }
 
@@ -87,24 +107,18 @@ pub fn keep_links_to_copies(programs: &[&Program]) -> Vec<(usize, &'static str)>
     if kept.is_empty() {
         return kept;
     }
-    let find = |from: usize, name: &Operand| {
-        let (Operand::Text(name), is_dynamic) = (name, !programs[from].calls_statically) else { return Found::Any };
-        let Ok(name) = programs[from].name_of_bytes(name) else { return Found::Any };
-        let name = name.trim_matches([' ', '\0']);
-        match cobaltite_runtime::programs::find_program(programs, programs[from].rules.program_names, from, By::Call, name, is_dynamic) {
-            Ok(Some(i)) => return Found::Program(i),
-            Ok(None) => {}
-            Err(_) => return Found::Any,
-        }
-        match cobaltite_runtime::programs::find_entry(programs, names_for_entries(&programs[from].rules), By::Call, name, is_dynamic) {
-            Ok(found) => found.map_or(Found::Nothing, |(i, _)| Found::Entry(i)),
-            Err(_) => Found::Any,
-        }
+    let find = |from: usize, name: &Operand, letters: Option<&crate::CallLetters>| {
+        let (Operand::Text(name), is_dynamic) = (name, !programs[from].calls_statically) else { return Found(None) };
+        let Ok(name) = programs[from].name_of_bytes(name) else { return Found(None) };
+        let in_capitals = letters.and_then(|l| l.name_in_capitals.as_ref());
+        let wanted = Wanted { name: name.trim_matches([' ', '\0']), in_capitals, by: By::Call, is_dynamic };
+        let all = cobaltite_runtime::letters::findings(programs, &programs[from].rules, from, &wanted);
+        Found(Some(all).filter(|all| !all.iter().any(|f| matches!(f, Finding::SeveralPrograms | Finding::SeveralEntries))))
     };
     let ends = || programs.iter().enumerate().flat_map(|(from, p)| p.blocks.iter().map(move |b| (from, &b.end)));
     let calls: Vec<_> = ends()
         .filter_map(|(from, end)| match end {
-            End::Call { program, arguments, .. } => Some((from, find(from, program), arguments)),
+            End::Call { program, arguments, letters, .. } => Some((from, find(from, program, letters.as_deref()), arguments)),
             _ => None,
         })
         .collect();
@@ -126,7 +140,7 @@ pub fn keep_links_to_copies(programs: &[&Program]) -> Vec<(usize, &'static str)>
             break;
         }
     }
-    let is_entered = |id: usize| calls.iter().any(|(_, found, _)| matches!(found, Found::Any) || *found == Found::Entry(id));
+    let is_entered = |id: usize| calls.iter().any(|(_, found, _)| found.can_enter(id));
     kept.into_iter().filter(|&(i, value)| gets[i] && (value == "2" || is_entered(i))).collect()
 }
 
@@ -147,8 +161,7 @@ pub fn missing_routines(programs: &[Program], is_answered: &dyn Fn(&Program, &st
             // What else is wrong with the name is told when the statement is executed.
             let Ok(name) = p.called_name(bytes) else { return };
             let is_dynamic = !p.calls_statically;
-            let is_there = !matches!(find_program(programs, i, by, &name, is_dynamic), Ok(None)) || !matches!(find_entry(programs, i, by, &name, is_dynamic), Ok(None));
-            if is_there || is_answered(p, &name) {
+            if can_find(programs, i, by, &name, is_dynamic) || is_answered(p, &name) {
                 return;
             }
             if let Some(text) = cobaltite_rules::libraries::warned(p.library, &name, statement, is_given(programs, &name)) {
@@ -177,7 +190,7 @@ pub fn programs_named(programs: &[Program], current: usize, by: By, name: &str, 
     if cobaltite_rules::libraries::is_before_programs(programs[current].library, name) {
         return Vec::new();
     }
-    cobaltite_runtime::programs::programs_named(programs, programs[current].rules.program_names, current, by, name, is_dynamic)
+    cobaltite_runtime::programs::programs_named(programs, programs[current].rules.program_names, current, by, name, is_dynamic, Reading::AsWritten, Way::First)
 }
 
 /// A program with the names which it would have without AS in its PROGRAM-ID.
@@ -217,5 +230,5 @@ pub fn is_shared_by_as(programs: &[Program], current: usize, by: By, name: &str,
     let sharing = programs_named(programs, current, by, name, is_dynamic);
     let are_copies = sharing.iter().all(|&i| without[i].name() == without[sharing[0]].name());
     let names = programs[current].rules.program_names;
-    sharing.len() > 1 && !are_copies && cobaltite_runtime::programs::programs_named(&without, names, current, by, name, is_dynamic).len() < 2
+    sharing.len() > 1 && !are_copies && cobaltite_runtime::programs::programs_named(&without, names, current, by, name, is_dynamic, Reading::AsWritten, Way::First).len() < 2
 }

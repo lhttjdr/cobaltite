@@ -3,8 +3,9 @@
 
 use std::ops::Range;
 
-use cobaltite_ir::{Address, Area, Expression, Operand, Place, Pointers};
+use cobaltite_ir::{Address, Area, CallLetters, Expression, Operand, Place, Pointers};
 use cobaltite_runtime::pointer as addresses;
+use cobaltite_runtime::letters::Wanted;
 use cobaltite_runtime::programs::By;
 use cobaltite_runtime::{move_to, Decimal, Kind};
 
@@ -281,6 +282,7 @@ impl<'a> Machine<'a> {
 
     fn address_of_program(&self, name_operand: &Operand) -> Result1<u64> {
         let mut name = self.name_of_program(name_operand)?;
+        self.settles(&Wanted { name: &name, in_capitals: None, by: By::Entry, is_dynamic: self.is_dynamic(name_operand) }, true)?;
         let found = self.find(By::Entry, &name, self.is_dynamic(name_operand))?.map(|id| (id, self.programs[id].parent.is_some()));
         if found.is_none() {
             name = self.number_for_letter(name_operand, &name, "SET ... TO ENTRY")?.unwrap_or(name);
@@ -304,15 +306,15 @@ impl<'a> Machine<'a> {
     }
 
     /// The program which CALL names.
-    pub(crate) fn callable(&self, program: &Operand) -> Result1<Callable> {
-        let Operand::Item(p) = program else { return self.named_callable(program) };
-        let Kind::Pointer(_) = &*p.kind else { return self.named_callable(program) };
+    pub(crate) fn callable(&self, program: &Operand, letters: Option<&CallLetters>) -> Result1<Callable> {
+        let Operand::Item(p) = program else { return self.named_callable(program, letters) };
+        let Kind::Pointer(_) = &*p.kind else { return self.named_callable(program, letters) };
         let address = address_in(p, &self.memory[self.range(p)?]);
         self.addresses.borrow().called(address, &p.name).cloned().map_err(Problem::Text)
     }
 
-    fn named_callable(&self, operand: &Operand) -> Result1<Callable> {
-        let name = self.name_of_program(operand)?;
+    fn named_callable(&self, operand: &Operand, letters: Option<&CallLetters>) -> Result1<Callable> {
+        let name = self.called_by(self.name_of_program(operand)?, letters);
         if let Some(id) = self.find(By::Call, &name, self.is_dynamic(operand))? {
             return Ok(Callable::Program(id));
         }

@@ -701,6 +701,7 @@ UCA078	unknown	none	registered: refused by default; unguaranteed gives each para
 UCA079	unknown	none	registered: refused at every level	crates/cobaltite-runtime/src/programs.rs:function_called	not supported: CALL of {name}, which is a function of this source
 UCA080	unknown	none	registered: refused at every level	crates/cobaltite-semantics/src/user_functions.rs:365	not supported: {name} is a program and a function of this source
 UCA081	unknown	none	registered: refused by default; unguaranteed gives zero or spaces, with a warning	crates/cobaltite-ir/src/undefined.rs:no_value_text	not supported: the returning item {item} of the function {name} is used, but nothing has given it a value in this activation
+UCA082	unknown	none	registered: refused by default; unguaranteed takes the name as it is written, with a warning	crates/cobaltite-runtime/src/letters.rs:accepted	CALL of {name}, which finds the program {program} only if its name is {written} and not {capitals}
 USQ050	unknown	none (MF OpenESQL)	refused	crates/cobaltite-semantics/src/cobsql.rs:64	an item of USAGE COMP, COMP-4 or BINARY, which COBSQL converts to COMP-5 in a way that its pages do not tell alike", "fcx1742952535182, wsr1742952511382, znh1742952511316
 UDT035	unknown	none	refused	crates/cobaltite-semantics/src/inherited.rs:153	not supported: WITH DATA of {name}, which has no {what} paragraph, from {other}, which has data in it, as the manuals do not tell where the copy goes then
 UDT036	unknown	none	refused	crates/cobaltite-semantics/src/lib.rs:882	{} is not known in {}: the grammar skips it

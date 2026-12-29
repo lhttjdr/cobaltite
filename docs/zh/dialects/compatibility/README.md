@@ -147,6 +147,10 @@
 - `ASSIGN TO DISK FROM` 数据项（HRLHLHPDF209）和含非 ASCII 字符的货币字符串（HRLHLHPDF205）在 `run`、编译后的程序和 Java 中都可以执行：见 [option-effects.md](option-effects.md) 和 [national-dbcs.md](national-dbcs.md)。
 - 从 Object COBOL 4.1 起，首部 `USING` 之后的参数可以是 `WORKING-STORAGE` 或 `FILE SECTION` 中的 01 或 77 层数据项（HRLHLHDPF602）：执行第一条语句之前，它得到实参的内容，之后什么都不传回。初始程序的 `WORKING-STORAGE` 保持初始值。`run`、编译后的程序和 Java 都支持。被拒绝的有：不允许的 `LOCAL-STORAGE` 数据项（HRLHLHPDF306）、01 层以下的数据项，以及尚未支持的两种情况：使用 `STICKY-LINKAGE"2"`，或在 CICS 程序中。
 - `PROGRAM-ID` 带有 `AS "文字"` 的程序用该文字找到，即它在操作环境中的名称（HRLHLHPDFX02），用程序名找不到：`CALL`、`CANCEL` 和 `SET ... TO ENTRY` 都如此，`run`、编译后的程序、Java 以及图都支持。被拒绝的有：包含在另一个程序中的程序带 `AS`（HRLHLHPDFX02），以及 `MAPNAME` 会改变的文字，因为该指令的页面没有提到它（HRCDRHCDIR8X）。如果 `CALL`、`CANCEL` 或 `SET ... TO ENTRY` 的文字既是一个程序的程序名，又是另一个程序 `AS` 后的名字，则在运行之前拒绝；名字在数据项中时，运行到该语句停止。HRLHLHCLANU008 不允许两个程序的程序名相同，对被包含的程序则是 HRLHLHPDFX02 不允许；这样的程序，以及 `AS` 相同的两个副本，只在运行到使用该名字的语句时使运行停止，在 Java 中也是如此，`check --for run,compile` 会给出警告。对现有源程序的影响见[用户指南](../../using/program-names.md)。对 GnuCOBOL（cobc 3.2），该文字区分大小写，被包含的程序也可以带 `AS`。
+- `CASE` 和 `FOLD-CALL-NAME`（HRCDRHCDIR1R、HRCDRHCDIR3F）在所有版本中都起作用，`run`、编译后的程序和 Java 都支持，可以单独使用，也可以同时使用：
+  - 使用 `CASE` 时，独立程序、`ENTRY` 和原型的名字区分大小写，内含程序的名字从不区分（Enterprise Developer 2.1 的 HRLHLHPDFX02）。
+  - 使用 `CASE` 时，如果语句的结果取决于不带引号的 `PROGRAM-ID` 的大小写，运行在该处停止（`UCA082`，[处理办法](../../using/program-names.md#small-letters-with-case)）。使用 `NOCASE` 和 `FOLD-CALL-NAME"LOWER"` 时，`SET ... TO ENTRY` 的名字中有大写字母也是如此。
+  - 所有版本和平台的默认值都是 `NOCASE`；图和 lint 不区分名字的大小写。尚未支持：UNIX 上默认使用 `CASE`（Visual COBOL 11.0 的 HRCDRHCDIR1R）。
 - 除非程序是递归的，否则 `COMMON` 程序的名称在该程序自身以及它所包含的程序中不可见（HRLHLHCLANU008）：在那里的 `CALL` 或 `CANCEL` 指的是同名的独立程序。包含在另一个程序中的递归程序，没有 `COMMON` 也可以调用自身。GnuCOBOL（cobc 3.2）在任何情况下都能在那里找到该程序。
 - 如果数据项不是连接节的记录，`CALL ... USING ADDRESS OF` 传递的是其地址的副本，与 `BY CONTENT` 相同（HRLHLHPDF804）：被调用的程序可以访问该数据项，但不能改变它的地址。`run` 和编译后的程序支持。
 - `BY VALUE` 之后的 `OMITTED` 相当于 `BY VALUE` 传递 0，大小与系统区相同，其后的参数仍为 `BY VALUE`；`BY REFERENCE` 的参数得到空地址（HRLHLHPDF804）。`run` 和编译后的程序支持；Java 拒绝 `OMITTED`。
@@ -776,7 +780,7 @@ Micro Focus 中没有语句的 `ELSE` 或 `WHEN OTHER` 当作 `CONTINUE`，位�
 
 `check`、`run`、编译后的程序和 Java 都接受以下写法：
 
-- 文件中的第一个程序没有标识部或 `PROGRAM-ID`：程序名就是文件名（HRLHLHPDFX01）。后面的程序这样写会被拒绝。
+- 文件中的第一个程序没有标识部或 `PROGRAM-ID`：程序名就是文件名（HRLHLHPDFX01），使用 `CASE` 时大小写与文件名一致（HRCDRHCDIR1R）。后面的程序这样写会被拒绝。
 - 没有过程部的程序，它什么都不做（HRLHLHPDF601）。只有句子、没有过程部标题的程序还不能执行，会被拒绝。
 - 内部函数前不写 `FUNCTION`，条件是 `REPOSITORY` 段以 `INTRINSIC` 列出该函数，或写有 `FUNCTION ALL INTRINSIC`（HRLHLHPDF206），从 Net Express 3.1 和 Server Express 2.0 起。程序自己的名称与所设版本的函数同名时会被拒绝。
 - `CURSOR IS` 和 `CRT STATUS IS` 中的限定名（HRLHLHPDF205）。
