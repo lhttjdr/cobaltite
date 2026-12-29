@@ -1,11 +1,12 @@
 # Micro Focus: the letters of a program name
 
-Cases: [cases/calls.tsv](cases/calls.tsv), CALLS-1280 to CALLS-1334. Their programs are in `design/probes/names-of-programs`, each named in brackets in its row. How a CALL works otherwise: [calls.md](calls.md).
+Cases: [cases/calls.tsv](cases/calls.tsv), CALLS-1280 to CALLS-1352. Their programs are in `design/probes/names-of-programs`, each named in brackets in its row. How a CALL works otherwise: [calls.md](calls.md).
 
 ## Purpose and limits
 
-Whether `CALL`, `CANCEL` and `SET … TO ENTRY` find a program whose name has other letters (`sub`, `SUB`), for Micro Focus with the directives `CASE`, `NOCASE` and `FOLD-CALL-NAME`. The other dialects keep their rules.
+Whether `CALL`, `CANCEL`, `SET … TO ENTRY` and `ADDRESS OF PROGRAM` find a program whose name has other letters (`sub`, `SUB`), and whether a `CALL` has a prototype of such a name, for Micro Focus with the directives `CASE`, `NOCASE` and `FOLD-CALL-NAME`. The other dialects keep their rules.
 
+- `ADDRESS OF PROGRAM` is not coded yet; what it asks is laid down here, the rest of it and its rows are its own design.
 - Not here: which level and platform has `CASE` as its default (still `NOCASE`), and the letters of names in the graph and lint.
 - `CHAIN` is refused before it looks for a program. `LINK` and `XCTL` of CICS find a program in any letters and stay so.
 - `INVOKE` and names of classes and methods are not concerned.
@@ -15,12 +16,21 @@ Whether `CALL`, `CANCEL` and `SET … TO ENTRY` find a program whose name has ot
 | Question | Answer | Page |
 | --- | --- | --- |
 | Names outside, with `CASE` | not converted to capitals; Program-ID and called names are among them | HRCDRHCDIR1R (ED 2.1 ja) |
+| `program-id. mainprog.`, an example with its result | `call "mainprog"` finds it and `call "MAINPROG"` does not; `CASE` is not named | COBOL for UNIX on HP MPE/iX 5.0, `user-guide-24` |
 | `PROGRAM-ID. sub.` without quotation marks | "the externalized name is created by folding the name to upper case" | HRLHLHCLANU005 (ED 2.1 en) |
 | `PROGRAM-ID. "sub".` | the literal, as it is written | HRLHLHCLANU005 (ED 2.1 en) |
 | Name of a contained program | "handled in a case-insensitive manner", also in quotation marks; two of one name are forbidden | HRLHLHPDFX02 (ED 2.1 en), HRCDRHCDIR3F (ED 2.1 ja) |
-| `FOLD-CALL-NAME` | folds the names of `CALL`, `CANCEL`, `ENTRY`, `CHAIN` and `PROGRAM-ID`; does not change `SET … TO ENTRY` | HRCDRHCDIR3F (ED 2.1 ja) |
+| `FOLD-CALL-NAME` | folds the names of `CALL`, `CANCEL`, `ENTRY`, `CHAIN` and `PROGRAM-ID` | HRCDRHCDIR3F (ED 2.1 ja) |
+| `FOLD-CALL-NAME` and `SET … TO ENTRY` | does not affect it. The page of ED 2.1 is silent on this | HRCDRHCDIR3F (VC 11.0 ja), also from ED 2.2 U2 on |
+| Names without `CASE` | external symbols are converted to capitals | HRCDRHCDIR1R (VC 11.0 ja) |
+| `PROGRAM-ID. pp AS "sub" IS PROTOTYPE.` | the literal is the name for the system | HRLHLHPDFX02 (VC 11.0 ja) |
 
-The first two stand against each other for a separate program whose name has no quotation marks and has a small letter: it is `sub` or it is `SUB`. All other cases are settled.
+Two things are not settled, and both are the point UCA079:
+
+- **The name of a separate program without quotation marks, with a small letter, with `CASE`**: `sub` by the first two lines, `SUB` by the third. The same holds for a prototype. No page names both `CASE` and such a name and gives the result (`docs/evidence/micro-focus.md`).
+- **The name in a `SET … TO ENTRY` with `NOCASE` and `FOLD-CALL-NAME"LOWER"`**: it is not folded to small letters, but no page tells whether it stays as it is written or is in capitals by `NOCASE`.
+
+All other cases are settled.
 
 ## Parts
 
@@ -39,14 +49,18 @@ The first two stand against each other for a separate program whose name has no 
 | Value | Set by | Separate program, `ENTRY` | Contained program | `SET … TO ENTRY` |
 | --- | --- | --- | --- | --- |
 | `any-case` | `NOCASE`, alone or with `FOLD-CALL-NAME"UPPER"` | capitals | capitals | capitals |
-| `lower-case` | `NOCASE` with `FOLD-CALL-NAME"LOWER"` | small letters | small letters | small letters |
+| `lower-case` | `NOCASE` with `FOLD-CALL-NAME"LOWER"` | small letters | small letters | two names, as written and in capitals: see step 1 |
 | `same-case-outside` (new, `OuterCase`) | `CASE` | as written | capitals | as for `CALL` |
 | `upper-case-but-set` (new) | `CASE` with `FOLD-CALL-NAME"UPPER"` | capitals | capitals | the name in the `SET` as written, compared with the folded one of the program |
 | `lower-case-but-set` (new) | `CASE` with `FOLD-CALL-NAME"LOWER"` | small letters | small letters | the same |
 | `same-case` | GnuCOBOL | as written | as written | as for `CALL` |
 
-- `ProgramNames::defined` and `referenced` give the names as today. A new `pointed(name, is_outer)` gives the name of a `SET … TO ENTRY`; it is `referenced` for all but the two `-but-set` values, which leave the name of an outer program as written and fold that of a contained one.
-- `find_program` and `find_entry` take a `By` (`Call`, `Cancel`, `Set`) in place of only `is_dynamic`, and choose `referenced` or `pointed` by it.
+- `ProgramNames::defined` and `referenced` give the names as today. A new `pointed(name, is_outer) -> Vec<String>` gives the names which a `SET … TO ENTRY` or an `ADDRESS OF PROGRAM` can have:
+  - for the two `-but-set` values the name of an outer program as written, that of a contained one folded;
+  - for `lower-case` the name as written and the name in capitals for an outer program, that of a contained one folded;
+  - for all others what `referenced` gives.
+- `any-case` keeps capitals for the `SET`, also with `FOLD-CALL-NAME"UPPER"`: the directive does not affect it, and `NOCASE` converts external symbols (CALLS-1337). By the same rule a name in the `SET` with `FOLD-CALL-NAME"LOWER"` would never find a program with a letter, which no page says or shows. So that one is the point.
+- `enum By { Call, Cancel, Entry, Address }` says what asks. `Call` and `Cancel` take `referenced`, `Entry` (`SET … TO ENTRY`) and `Address` (`ADDRESS OF PROGRAM`) take `pointed`. `Cancel` and `Address` find no entry points, `Address` finds only programs which are not in others.
 - One function in `settings.rs` derives the value from whether `CASE` is on and what `FOLD-CALL-NAME` says, after each directive, so the order does not matter. A value from a user's rule file stays, but `same-case` there with dialect MF counts as `CASE` when `FOLD-CALL-NAME` is given.
 - `DIALECT"ENTCOBOL"` and other directives which set `FOLD-CALL-NAME` go through the same function (CALLS-1324).
 - `ProgramNames::has_case` is true for `same-case-outside`. `probe.rs` compares with it and accepts the new value where it accepts `same-case`.
@@ -56,40 +70,52 @@ The first two stand against each other for a separate program whose name has no 
 A program is **open** if all of this holds. Then it has a second name, `Program::name_in_capitals: Option<String>`; else that is `None`.
 
 1. Its value is `same-case-outside`.
-2. It is a program and not contained in another one.
+2. It is a program or a prototype, and not contained in another program.
 3. Its `PROGRAM-ID` is a word: no literal, with or without a prefix (`z"sub"`), and no `AS`. A program whose name comes from its file is not open.
 4. The name it would have with `NOCASE`, after `MAPNAME`, differs from its name. So `SUB` is not open (CALLS-1311), and `sub-1` with `MAPNAME` has `sub01` and `SUB01` (CALLS-1302, 1303).
 
-`Named::name_in_capitals()` gives it, `None` by default. `ProgramMeta` gets the same field, and `VERSION` of `meta.rs` goes up by one. The names of `ENTRY` are literals and never open.
+`Named::name_in_capitals()` gives it, `None` by default. `ProgramMeta` gets the same field, and `VERSION` of `meta.rs` goes up by one. The names of `ENTRY` are literals and never open. A prototype is not lowered; its two names are in the semantics (step 3).
 
 ### The settled reading
 
-`enum Reading { AsWritten, InCapitals }`. The state is `Option<Reading>`, one for the whole run, `None` at its start. Only a `CALL` changes it, once, from `None`; `CANCEL` and the end of a program do not set it back. All open programs of the run have the same reading, as it is about what the compiler does and not about one program.
+`enum Reading { AsWritten, InCapitals }`. The state is `Option<Reading>`, one for the whole run, `None` at its start. Only a `CALL` changes it, once, from `None`; an accepted point does too. `CANCEL` and the end of a program do not set it back. Once it is settled, every later statement goes by it, and there is no doubt any more about an open program. All open programs of the run have the same reading, as it is about what the compiler does and not about one program. It says nothing of the name in a `SET … TO ENTRY` with `lower-case`.
 
 ## Steps
 
 ### 1. What the name finds
 
-`look(programs, names, current, name, by, is_dynamic) -> Look { written, capitals }`. Each half is what the statement finds if every open program has its first or its second name: nothing, one program, several programs, or an entry point (one or several). The order inside a half is that of today: contained programs and those around, separate programs, then, not for `CANCEL`, entry points. `names` are the rules of the program with the statement, for entry points too.
+`look(programs, names, current, wanted) -> Look { written, capitals }`, with
+
+```
+struct Wanted<'a> { name: &'a str, in_capitals: Option<&'a str>, by: By, is_dynamic: bool }
+```
+
+- Each half is what the statement finds if every open program has its first or its second name: nothing, one program, several programs, one entry point or several. `in_capitals` is the name which the statement itself has by the second reading: only a `CALL` of an open program prototype has one (step 3).
+- `names` are the rules of the program with the statement, for entry points too.
+- The order inside a half for `Call` and `Entry` is that of today: contained programs and those around, separate programs, entry points. `Cancel` leaves out the last. `Address` asks only for the separate programs, by a search `outermost_programs` which knows no `current`.
+- Two halves agree if they are equal, or if both find several: then the run ends with the same words.
+- For `Entry` and `Address` with `lower-case`, `look` is made for each of the two names. If the results differ in a half that still counts (both, or the settled one), the statement is the point, with `Doubt::NameOfSet`; the next step is not reached. So `"SUB"` finds nothing by either name if the program is `sub` (CALLS-1335), and `"sub"` is the point (CALLS-1336).
 
 `Look::one()` is the finding on which both halves agree, or the only one that is not "nothing". It is `None` if they find two different things.
 
 ### 2. Whether the statement goes on
 
-`judge(look, by, goes_on, is_entered, &mut settled) -> Goes | Skips | Point(Doubt)`, in this order:
+`judge(look, by, goes_on, is_entered, &mut settled) -> Goes(Reading) | Skips | Point(Doubt)`. The first line that fits counts:
 
 | # | The halves | Settled | Statement | Result |
 | --- | --- | --- | --- | --- |
-| 1 | agree, also on "nothing" | any | any | `Goes` |
-| 2 | find two different things | any | any | `Point(Both)` |
-| 3 | only one reading finds something | that reading | any | `Goes` |
-| 4 | the same | the other reading | any | `Point(Settled)` |
-| 5 | the same | not yet | `CANCEL` of a program which this run has not entered, or which was cancelled since | `Skips`: by both readings it does nothing |
-| 6 | the same | not yet | `CANCEL` of any other | `Point(Unsettled)` |
-| 7 | the same | not yet | `CALL`, and nothing else answers the name (`goes_on` is false) | the reading is settled, `Goes` |
-| 8 | the same | not yet | `CALL` with `goes_on`; `SET … TO ENTRY` | `Point(Unsettled)` |
+| 1 | any | yes | any | `Goes` by the settled reading, whatever it finds, also nothing |
+| 2 | agree, also on "nothing" | no | any | `Goes`; nothing is settled |
+| 3 | find two different things | no | any | `Point(Different)` |
+| 4 | only one finds something, and that is one program | no | `CANCEL` of a program which this run has not entered, or which was cancelled since | `Skips`: by both readings it does nothing |
+| 5 | only one finds something, one program or several | no | any other `CANCEL` | `Point(OnlyOne)` |
+| 6 | the same | no | `CALL`, and nothing else answers the name (`goes_on` is false) | that reading is settled, `Goes` |
+| 7 | the same | no | `CALL` with `goes_on`; `Entry`; `Address` | `Point(OnlyOne)` |
 
-After `Goes` the lookups of the statement use the settled reading, or the name as written if nothing is settled.
+- A `CANCEL` for which one half finds several programs is line 5 (CALLS-1338): by that reading the run ends with "there are several programs", by the other it goes on.
+- A `CALL` in line 6 which finds several programs ends the run with these words right after (CALLS-1297).
+- `Address` which finds nothing gives NULL and the run goes on, so it can never settle anything. `Entry` neither.
+- After line 1 the lookups use the settled reading, else the name as written.
 
 `goes_on` is true if the run would go on where no program is found:
 
@@ -99,54 +125,98 @@ After `Goes` the lookups of the statement use the settled reading, or the name a
 
 A routine which is known but refused is not one of them, as the run ends there too.
 
-Why row 7 is safe: by the other reading the run would end at this statement, so a program that works has the reading which finds it. Why row 8 is not: by the other reading the run goes on with another result. The program of CALLS-1280 shows it, as finding `sub` by either name gives a result that neither reading has.
+Why line 6 is safe: by the other reading the run would end at this statement, so a program that works has the reading which finds it. That decides every later statement too: line 1. Why line 7 is not safe: by the other reading the run goes on with another result. CALLS-1280 shows it, as finding `sub` by either name gives a result that neither reading has.
 
-### 3. Order at a statement
+### 3. Prototypes
+
+A prototype is found while the source is analysed, in `crates/cobaltite-semantics/src/prototypes.rs`, which takes all names in capitals today.
+
+**Two uses of a name are kept apart:**
+
+- A word that names a program prototype or a program inside the source (`REPOSITORY`, `CALL pp`, `CALL … AS pp`) is a COBOL word: its letters never count. `called(p)` stays for it, and for `NESTED`, whose names are contained.
+- The name for the system: a new `outside(p) -> Outside { written: String, in_capitals: Option<String> }` takes the place of `externalized(p)`, and of `called(p)` in `Signature::name` for a prototype with `IS EXTERNAL`. It is the literal of `AS` or `PROGRAM-ID` with its letters, or the word with its letters from the heading, as `written_name` of `lower.rs` takes it; `in_capitals` is there if the prototype or program is open. `ProgramNames::defined` of the rules of its file is applied, so with `NOCASE` and for other dialects all is as today. `calls::name_in` gives capitals and is used by the graph too; a second function beside it gives the letters as they are written, for this use and for the literals of `ENTRY`, `CALL` and `REPOSITORY … AS`.
+
+**`CALL "f"` and a prototype with `IS EXTERNAL`** (HRLHLHPDF804, HRLHLHDPF602 (VC 11.0 ja)). The literal goes through `referenced` and is compared with both names of each `Signature`:
+
+| The prototype has the name of the `CALL` | What the `CALL` takes |
+| --- | --- |
+| by both readings: `"f"` with `CALL "f"`, `F` with `CALL "F"` | the prototype, as today |
+| by none: `"f"` with `CALL "F"` | nothing; it is a `CALL` without a prototype (CALLS-1339, 1346, 1347) |
+| by one: `f` with `CALL "f"` or `CALL "F"` | the prototype, and the `CALL` is marked with that reading, if this changes the `CALL` |
+
+- It changes the `CALL` if `Prototyped` differs from what the same `CALL` has without a prototype: the convention, a `Derived` of an argument, or the item after `RETURNING`. If nothing differs there is no mark (CALLS-1343).
+- What is wrong with the `CALL` by the prototype (UCA030, UCA034, UCA035) is told before the run as today, also for a prototype of one reading, as by that reading the program is refused.
+- `PROTOTYPE"REQUIRED"` takes a prototype of either reading as there.
+- UCA031, UCA032 and UCA037 compare the names for the system; two names are the same if they are by either reading.
+
+The mark is `CallLetters { name_in_capitals: Option<Operand>, prototype: Option<Reading> }`, a field of `End::Call`. After step 2, if a program, an entry point, a routine or the description answers the `CALL` and `prototype` is `Some(r)`:
+
+| Settled now | Result |
+| --- | --- |
+| `r` | goes on. That is the usual case: prototype `f` and program `f`, and the `CALL` without a phrase settles it (CALLS-1341) |
+| nothing | `Point(Prototype)` (CALLS-1342, 1344) |
+| the other reading | refused as not yet: `not supported: CALL of f, whose call prototype f does not count, as the name of a program without quotation marks is F in this run: the CALL is only made with the prototype` (CALLS-1345) |
+
+If nothing answers, the arguments are not used and the mark says nothing.
+
+**`CALL pp` of a program prototype** (HRLHLHPDF804, HRLHLHPDF206 (VC 11.0 ja)). The header comes from the prototype by its word, so there is no mark. The program which is called has the name for the system: `Prototyped::program` gets both names of `outside`, and `ir/src/calls.rs` puts the second into `name_in_capitals`.
+
+- `pp AS "sub"` calls `sub` and nothing else (CALLS-1348, 1351).
+- `pp` without `AS` calls `pp` by one reading and `PP` by the other. A `PROGRAM-ID. pp.` is found by both, so the halves agree and nothing is settled (CALLS-1349). A `PROGRAM-ID. "pp".` is found by one (CALLS-1350).
+- `REPOSITORY … PROGRAM pp AS "sub"` is compared with the name of the prototype with its letters.
+
+The graph and `check` take `Prototyped::program` in capitals, as they take all names (`semantics/src/calls.rs`).
+
+### 4. Order at a statement
 
 1. The copies of `BY CONTENT` and `BY VALUE` are made and the name is read from its item, with the refusals of a name that is no text.
 2. `look` and `judge`. A point ends the run here, before the called program, the phrase, the description or a routine is executed. What the program did before stays done.
 3. The program is found by the reading, or the phrase, the description or the routine comes in.
 4. The arguments are compared with the header, and the rest as in [calls.md](calls.md).
 
-The refusal is at the statement, also for a literal, as only the run knows what was settled before. A statement which is never reached refuses nothing (CALLS-1307).
+The mark of a prototype is asked between 3 and 4. The refusal is at the statement, also for a literal, as only the run knows what was settled before. A statement which is never reached refuses nothing (CALLS-1307).
 
-If no program of the run is open, `look` is not called and nothing changes. The interpreter and `Ctx` keep this as one flag, made at the start.
+If no program of the run is open, no `CALL` has a mark and no program has `lower-case`, `look` is not called and nothing changes. The interpreter and `Ctx` keep this as one flag, made at the start.
 
-### 4. Interpreter
+### 5. Interpreter
 
 - `find_program`, `find_entry` and `is_program` of `lib.rs` and `entries.rs` ask through one method which has steps 1 and 2.
+- The check of the header (`returning_first`) and of the arguments (`arguments_for`) is made with the program that was found, at every level. So an accepted point does not get past them (CALLS-1352).
 - An `entryCallback` calls its program as a `CALL` without a phrase does. `is_callback_active` and the service programs of OpenTP1 use `one()` and settle nothing.
 - `Machine::policy` gives the policy, that of the file with the statement.
 
-### 5. Compiled programs
+### 6. Compiled programs
 
 - The state and the decision are in `cobaltite-native`, so that a warning of an accepted point comes at the statement.
-- New function: `cbl_letters(ctx, caller, name, len, by, is_dynamic, goes_on, what) -> i32`: 0 the statement does nothing (`Skips`), 1 the name as written counts, 2 the name in capitals counts. A point ends the run in it. `goes_on` is what the compiler knows, the phrase and the routines; the function itself adds the description of the input.
-- For a literal `emit.rs` calls `look` while it compiles. If the halves agree, the code is that of today. Else it emits `cbl_letters` and a `switch` to one block for each finding, each compiled with `call_found`, `call_entry` or what comes when nothing is found.
+- New function: `cbl_letters(ctx, caller, name, len, by, is_dynamic, goes_on, what) -> i32`: 0 the statement does nothing (`Skips`), 1 the name as written counts, 2 the name in capitals counts. The bytes of `name_in_capitals` and the mark of a prototype are two more parameters, null and 0 if there is none. A point ends the run in it. `goes_on` is what the compiler knows, the phrase and the routines; the function itself adds the description of the input.
+- For a literal `emit.rs` calls `look` while it compiles. If the halves agree and the `CALL` has no mark, the code is that of today. Else it emits `cbl_letters` and a `switch` to one block for each finding, each compiled with `call_found`, `call_entry` or what comes when nothing is found. These emit the checks of the header and of the arguments, or their refusal, for each finding.
 - For an item `cbl_letters` is emitted before `cbl_find_program` only if a program of the run is open. `Ctx::find_program` and `cbl_find_entry` then use the settled reading. `cbl_find_entry` gets the caller as a new parameter.
 - `cbl_program_address` (`pointers.rs`) calls the same judge itself.
 
-### 6. Java
+### 7. Java
 
 - `Cobol.Letters` has `static Boolean capitals`, `null` while nothing is settled. `main` of a translated program sets it to `null`.
-- `Letters.only(boolean capitals, boolean goesOn, String unsettled, String other)` is rows 3, 4, 7 and 8 for a finding of one reading. The texts are written by the translation from the same function of `cobaltite-runtime` as for run.
-- `Letters.cancels(boolean capitals, boolean isEntered, String unsettled, String other)` is rows 3 to 6 and returns whether the `CANCEL` is executed. While nothing is settled, the first program of the run is the only open one which can have been entered, so `isEntered` is whether the found one is that.
-- Two different findings (row 2) end the run with the text at the statement.
+- Each method first asks what is settled, and then goes by that alone. The texts are written by the translation from the same function of `cobaltite-runtime` as for run.
+- `Letters.only(boolean capitals, boolean goesOn, String text)`, for a finding of one reading (lines 1, 6 and 7): returns whether the program is found, or ends the run with the text. `goesOn` is true for `SET … TO ENTRY`.
+- `Letters.cancels(boolean capitals, boolean isEntered, String text)` is lines 1, 4 and 5 and returns whether the `CANCEL` is executed. While nothing is settled, the first program of the run is the only open one which can have been entered, so `isEntered` is whether the found one is that. For several programs it is true.
+- `Letters.capitals(String text)`, for two different findings (lines 1 and 3): returns the settled reading, by which the code branches, or ends the run with the text.
+- `Letters.prototype(boolean capitals, String text, String notYet)` is asked right before the arguments of a `CALL` with a mark.
+- For `Doubt::NameOfSet` the translation writes the end of the run with the text at the statement, and asks the settled reading before it if only one half differs.
 - For an item, the names with a doubt are known while translating: the first and second names of the open programs. A `switch` over these stands before the one over all names. In that one an open program has two labels, and a contained program the one in capitals; a separate program which has the same label as a contained one gets `/` before it, as for the names of IBM.
 - With `lower-case` and `lower-case-but-set` the item is folded with `Cobol.lowerCase` (CALLS-1327). The line `call_names_cut` of `three_ways/differences.tsv` goes if this was its only cause.
 - Java takes only the default level of UCA079. A level which accepts it is refused while translating, before anything is written, as for UCA066.
 
-### 7. What asks before the run
+### 8. What asks before the run
 
 | Where | What it takes |
 | --- | --- |
 | "Is there such a program": `library.rs`, `ir/programs.rs` (`missing_routines` and `keep_links_to_copies`), `untold_arguments`, `refused_call` of `mq.rs` and `opentp1.rs`, `can_miss_program` of Java | a name which either half finds is there |
 | "Can it be missing": what `ON EXCEPTION` can meet, `described_data` of `emit.rs`, the statuses which follow a `CALL` | a name which one half does not find can be missing |
-| `refused_calls`: conventions, `RETURNING` first, two storages for one parameter | the program of `one()`; without one it says nothing, and the statement ends in the point |
+| `refused_calls`: conventions, `RETURNING` first, two storages for one parameter | the program or entry point of each half that finds one. It refuses before the run only if the halves agree, or if each of them that finds something is refused; the text is that of the half as written, else of the other. Else the check at the statement refuses, for the program which is called then |
 | `shared_names` | as today where the halves agree; it skips the others |
 | `called_by_literal`, `seen_from` of Java | every program which one of the halves finds |
 
-### 8. TRUNCCALLNAME
+### 9. TRUNCCALLNAME
 
 `cut_name` (`ir/src/calls.rs`) compares the cut name with a list of the program names in capitals. The list becomes the names as `defined` gives them, and for an open program both; the name of the `CALL` goes through `referenced` first. So the refusal of a name whose cut form is that of the same program comes with `CASE` as it does without (CALLS-1330). A cut name which finds an open program goes through steps 1 and 2 (CALLS-1331).
 
@@ -154,10 +224,12 @@ If no program of the run is open, `look` is not called and nothing changes. The 
 
 - `check --json --for run,compile` warns of each `CALL`, `CANCEL` and `SET … TO ENTRY` with a literal which can end the run with UCA079. Category `not-executable`, new ID `run.program.letters` (`ids::RUN_NAME_LETTERS`), without `refused_by`, at the place of the statement. The text is that of the point, with `, so a run which gets to this statement can end there` behind it. It warns:
   - if the halves find two different things;
-  - if only one finds something, for a `CALL` with `goes_on`, a `SET … TO ENTRY` and a `CANCEL`;
-  - for another `CALL` only if a second `CALL` with a literal in the run needs the other reading.
+  - if only one finds something, for a `CALL` with `goes_on`, a `SET … TO ENTRY` and a `CANCEL`, but not for a `CANCEL` of a program which no `CALL` and no pointer names and which is not the first one;
+  - for a `CALL` with the mark of a prototype, if its program is found by both halves;
+  - for `Doubt::NameOfSet`.
+- A `CALL` without a phrase which only one half finds has no warning.
 - It is a warning, as a `CALL` before can settle the reading (CALLS-1284). It is silent where the policy of the file accepts the point. A name in an item has no warning.
-- `check` for sizes and numbers of arguments, lint and graph take the names in capitals, with `CASE` too. They then join `CALL "SUB"` with `PROGRAM-ID. "sub"` (CALLS-1334), and the check of sizes stays right for an open program (CALLS-1333).
+- `check` compares a `CALL` with its prototype by step 3, as the run does. `check` for sizes and numbers of arguments of a program, lint and graph take the names in capitals, with `CASE` too. They then join `CALL "SUB"` with `PROGRAM-ID. "sub"` (CALLS-1334), and the check of sizes stays right for an open program (CALLS-1333).
 
 ## Refusals
 
@@ -167,38 +239,43 @@ If no program of the run is open, `look` is not called and nothing changes. The 
 | --- | --- |
 | Name | `unspecified.calls.unquoted-program-id-with-case-mf`, in `unspecified/calls.toml` |
 | Class, scope | `unknown`, `MF` |
-| `what` | whether the name of a separate program whose PROGRAM-ID has no quotation marks is in capitals with CASE |
-| `searched` | HRCDRHCDIR1R, HRLHLHCLANU005, HRCDRHCDIR3F, HRLHLHPDFX02 and the section of `docs/evidence/micro-focus.md` on CASE |
+| `what` | whether the name of a separate program or prototype whose PROGRAM-ID has no quotation marks is in capitals with CASE, and whether that in SET ... TO ENTRY is with NOCASE and FOLD-CALL-NAME"LOWER" |
+| `searched` | HRCDRHCDIR1R, HRLHLHCLANU005, HRCDRHCDIR3F, HRLHLHPDFX02; COBOL for UNIX on HP MPE/iX 5.0, `user-guide-24`; `docs/evidence/micro-focus.md#mf-case-default`, with the web |
 | `values` | `["as-written"]` |
 | `refuse`, the default | the statement ends the run, exit status 1 |
 | `measured` | refused with the usual words for a point without a source, as Micro Focus has none that may be measured |
-| `unguaranteed` | goes on with a warning: the settled reading; if none, the name as written, which is settled by this. In row 2 of the table too |
+| `unguaranteed` | goes on with a warning, with the name as written, which is settled by this. For `Doubt::NameOfSet` the name in the `SET` as written, and nothing is settled |
+| `why` of `unguaranteed` | the name is as it is written, as in the example of the User Guide of COBOL for UNIX on HP MPE/iX 5.0 (`user-guide-24`), which does not name CASE, and as HRCDRHCDIR1R has it for external symbols |
 
 A program which the default runs to its end has the same result with `unguaranteed`.
 
-One function in `programs.rs` makes the words for all three ways. `X` is `CALL of`, `CANCEL of` or `SET ... TO ENTRY`, `sub` after it the name in the statement, and `sub` as the program its PROGRAM-ID; `SUB` is its name in capitals:
+One function in `programs.rs` makes the words for all three ways. `X` is `CALL of`, `CANCEL of`, `SET ... TO ENTRY` or `ADDRESS OF PROGRAM`, `sub` after it the name in the statement, and `sub` as the program its PROGRAM-ID; `SUB` is its name in capitals:
 
 | Doubt | Text (the usual end of a point follows) |
 | --- | --- |
-| `Unsettled`, found as written | `X sub, which finds the program sub only if its name is sub and not SUB: without quotation marks and with CASE no page settles which it is (HRCDRHCDIR1R, HRLHLHCLANU005); PROGRAM-ID "sub" or PROGRAM-ID "SUB" does` |
-| `Unsettled`, found in capitals | `X SUB, which finds the program sub only if its name is SUB and not sub: …`, the rest the same |
-| `Settled` | the same, with `, and a CALL before needed the other name` after `SUB` or `sub`, before the colon |
-| `Both` | `X SUB, which does not find the same if the name of the program sub is sub and if it is SUB: …`, the rest the same |
+| `OnlyOne`, found as written | `X sub, which finds the program sub only if its name is sub and not SUB: without quotation marks and with CASE no page settles which it is (HRCDRHCDIR1R, HRLHLHCLANU005); PROGRAM-ID "sub" or PROGRAM-ID "SUB" does` |
+| `OnlyOne`, found in capitals | `X SUB, which finds the program sub only if its name is SUB and not sub: …`, the rest the same |
+| `Different` | `X SUB, which does not find the same if the name of the program sub is sub and if it is SUB: …`, the rest the same |
+| `Prototype` | `CALL of f, whose call prototype f counts only if its name is f and not F: …`, the rest the same. For the reading in capitals `if its name is F and not f` |
+| `NameOfSet` | `X sub with FOLD-CALL-NAME"LOWER" and without CASE, which finds another program or none if the name is SUB: the directive does not affect this name (HRCDRHCDIR3F), and no page tells whether NOCASE has it in capitals; CASE or FOLD-CALL-NAME"UPPER" settles it` |
 
-If several open programs are concerned, the first of the run is named.
+Which program a text names after `the program`: the first one, in the order of the run, of the open programs which have the name of the statement by exactly one of their two names and are in the scope of the statement. That is the same for one program and for several, and for a half which finds an entry point or a program with quotation marks: these are not named, as their names are certain. If there is none, as for `CALL pp` where the statement has two names, the prototype is named: `if the name of the program prototype pp is pp and if it is PP`.
 
 ### Refusals which go or stay
 
-- UDI005 (`CASE` with `FOLD-CALL-NAME`) goes: HRCDRHCDIR3F (ED 2.1 ja) tells which names are folded, and says that a `.obj` file needs `CASE`. The code moves to `[retired]` of `unspecified/directives.toml`, its name to the retired names. UDI050, which names it, keeps its line.
+- UDI005 (`CASE` with `FOLD-CALL-NAME`) goes: HRCDRHCDIR3F (ED 2.1 ja) tells which names are folded, and says that a `.obj` file needs `CASE` with it. The code moves to `[retired]` of `unspecified/directives.toml`, its name to the retired names. UDI050, which names it, keeps its line.
 - `there are several programs …` comes for two contained programs whose names differ only in letters (CALLS-1321), at the statement which names them.
 - IDENTIFIERLEN (UDI080) compares names without their letters, as today.
 
 ## Decisions
 
 - **The reading is settled by the run, not by a rule.** Taking one reading always would give a wrong result without a word to a program written for the other. Refusing every such program would stop those which only one reading lets run.
+- **After it is settled nothing is a point any more.** A program that works has the settled reading, so a later `CALL "SUB"` finds nothing, and the phrase is executed or the run ends as for any missing program (CALLS-1283, 1286, 1298).
 - **Finding the program by either name was ruled out**: CALLS-1280 has a result by it which neither reading has.
-- **A `CANCEL` of a program which was not entered is no point**, as it does nothing by both readings (HRLHLHPDF805 (ED 2.1 en); CALLS-1287, 1288).
+- **A `CANCEL` of a program which was not entered is no point**, as it does nothing by both readings (HRLHLHPDF805 (ED 2.1 en); CALLS-1287, 1288), unless one reading finds several programs.
 - **A description of the input or a routine with the name makes a `CALL` a point as the phrase does** (CALLS-1299 to 1301): by one of the readings it answers, and the run goes on.
+- **A prototype and a program of the same word have the same reading**, so `CALL "f"` of both is no point (CALLS-1341).
+- **A `CALL` is made once, with the prototype.** Making it a second time without it, for the runs settled the other way, would serve only a source with a prototype `f`, a program `"f"` and a third open program which was called in capitals before.
 - **Contained programs have no point**: HRLHLHPDFX02 (ED 2.1 en) is about them alone.
 - **An entry point is looked for by the rules of the caller**, as a program is. Going by the rules of the program with the `ENTRY` made a `CALL "e"` with `CASE` find `ENTRY "E"` of a file with `NOCASE` (CALLS-1328, 1329). This holds for all dialects.
 - **GnuCOBOL keeps `same-case`**, which counts the letters of contained programs too, as measured with cobc 3.2. So `CASE` needs a value of its own.
@@ -207,33 +284,58 @@ If several open programs are concerned, the first of the run is named.
 
 | Source, with `CASE` | Before | Now | What to do |
 | --- | --- | --- | --- |
-| `PROGRAM-ID. sub.` and `CALL "sub"` with `ON EXCEPTION`, `SET … TO ENTRY "sub"`, or `CANCEL "sub"` after it, and no `CALL` without a phrase before | ran | stops with UCA079 | quotation marks |
-| the same with `"SUB"` | not found: phrase executed, `CANCEL` without effect | stops with UCA079 | quotation marks |
-| `PROGRAM-ID. sub.` and `CALL "SUB"` without a phrase | no program | the program is called | nothing |
-| `PROGRAM-ID. sub.` beside `PROGRAM-ID. "SUB".` or `PROGRAM-ID. SUB.`, and `CALL "SUB"` | `SUB` was called | stops with UCA079 | quotation marks |
-| a contained program, named in other letters | not found, or a separate program | it is called | another name for the separate one |
-| two contained programs `in1` and `IN1` | each was called | stops: several programs | another name |
-| a caller with `CASE` and an `ENTRY` in a file with `NOCASE`, or the other way round | found by the letters of the file with the `ENTRY` | found by those of the caller | the same directive in both files |
-| `CASE` with `FOLD-CALL-NAME`, `DIALECT"ENTCOBOL"` | refused, UDI005 | runs | nothing |
-| `TRUNCCALLNAME` with small letters | not found | as without `CASE` | another name |
+| `PROGRAM-ID. sub.` and `CALL "sub"` with `ON EXCEPTION`, `SET … TO ENTRY "sub"`, or `CANCEL "sub"` of a program that was entered, such as the first one, and no `CALL` without a phrase before (CALLS-1280, 1290, 1317) | ran | stops with UCA079 | quotation marks |
+| the same with `"SUB"` (CALLS-1289, 1291, 1293) | not found: phrase executed, `CANCEL` without effect | stops with UCA079 | quotation marks |
+| `PROGRAM-ID. sub.` and `CALL "SUB"` without a phrase (CALLS-1282, 1292, 1303) | no program | the program is called | nothing |
+| `PROGRAM-ID. sub.` beside `"SUB"` or `SUB`, and `CALL "SUB"` first (CALLS-1294, 1296) | `SUB` was called | stops with UCA079 | quotation marks |
+| `PROGRAM-ID. sub.` and `Sub.`, and `CANCEL "SUB"` first (CALLS-1338) | no effect | stops with UCA079 | quotation marks |
+| `PROGRAM-ID. cbl_or.`, the name of a library routine in small letters, and `CALL "cbl_or"` or `CALL "CBL_OR"` first (CALLS-1299, 1300) | the program, or the routine | stops with UCA079 | another name, or quotation marks |
+| `PROGRAM-ID. sub.`, and a description of the input which answers `SUB` (CALLS-1301) | the description answered | stops with UCA079 | quotation marks |
+| a call prototype `f` without quotation marks from which the `CALL` takes something, and a program `"f"` or `"F"` (CALLS-1342, 1344) | the prototype counted | stops with UCA079 | quotation marks in the prototype |
+| a call prototype `"f"` and `CALL "F"` (CALLS-1339, 1346, 1347) | the prototype counted | it does not count | the same letters in both |
+| `CALL pp` of a program prototype with small letters (CALLS-1348 to 1350) | no program | the program is called | nothing |
+| a contained program, named in other letters (CALLS-1318 to 1320, 1322) | not found, or a separate program | it is called | another name for the separate one |
+| two contained programs `in1` and `IN1` (CALLS-1321) | each was called | stops: several programs | another name |
+| a caller with `CASE` and an `ENTRY` in a file with `NOCASE` (CALLS-1328) | found by the letters of the file with the `ENTRY` | found by those of the caller | the same directive in both files |
+| `CASE` with `FOLD-CALL-NAME`, `DIALECT"ENTCOBOL"` (CALLS-1323 to 1326) | refused, UDI005 | runs | nothing |
+| `TRUNCCALLNAME` and a name with small letters which is cut (CALLS-1330, 1331) | not found, or called | refused as without `CASE`; or stops with UCA079 | another name, or quotation marks |
 
-A source with `NOCASE`, the default, changes only by the row on `ENTRY`, and in Java by `FOLD-CALL-NAME"LOWER"` with a name in an item.
+A source with `NOCASE`, the default, changes in four cases:
+
+| Source, with `NOCASE` | Before | Now | What to do |
+| --- | --- | --- | --- |
+| it calls a program `PROGRAM-ID. sub.` of a file with `CASE`, without a phrase (CALLS-1304) | no program | the program is called | nothing |
+| the same with `ON EXCEPTION` (CALLS-1305) | the phrase was executed | stops with UCA079 | quotation marks and capitals: `PROGRAM-ID. "SUB".` |
+| it calls an `ENTRY "e"` of a file with `CASE` (CALLS-1329) | found | not found | the same directive in both files |
+| `FOLD-CALL-NAME"LOWER"`: `SET … TO ENTRY "SUB"` or `"sub"` of a program `sub` (CALLS-1335, 1336) | the program was found | not found, so the `CALL` of the pointer stops the run; or stops with UCA079 | `FOLDCALLNAME"UPPER"`, or `CASE` with the name in small letters in the `SET` |
+
+In Java a name in an item with `FOLD-CALL-NAME"LOWER"` now finds its program (CALLS-1327).
 
 The ways out:
 
 - `PROGRAM-ID. "sub".` (and `END PROGRAM "sub".`): the name is the literal. This is the one to prefer.
 - `FOLDCALLNAME"UPPER"` in all files of the run: names of `PROGRAM-ID`, `CALL`, `CANCEL` and `ENTRY` are in capitals. The name in a `SET … TO ENTRY` has to be written in capitals.
-- `NOCASE` in all files: letters never count.
+- `NOCASE` in all files: letters do not count.
 
 ### Text for the guide
 
 For `docs/using/program-names.md`; a test in `apps/cobaltite-cli/tests/guide_program_names.rs` runs its example. The opening sentence there on which sources are affected gets "or, for Micro Focus, the directive `CASE`".
 
-Row of the table:
+Rows of the table, each for Micro Focus:
 
-> | `CASE`, `PROGRAM-ID. sub.` without quotation marks, and `CALL "sub"` with `ON EXCEPTION`, `CANCEL "sub"` or `SET … TO ENTRY "sub"` | Micro Focus | the program was found | refused at the statement, with `UCA079` | [Put the name in quotation marks](#small-letters-with-case) |
+> | `CASE`, `PROGRAM-ID. sub.` without quotation marks, and `CALL "sub"` or `CALL "SUB"` with `ON EXCEPTION`, `CANCEL` or `SET … TO ENTRY` of it | Micro Focus | the name was taken as it is written | refused at the statement, with `UCA079`, unless a `CALL` without `ON EXCEPTION` found the program before | [Put the name in quotation marks](#small-letters-with-case) |
+>
+> | `CASE`, `PROGRAM-ID. sub.` without quotation marks beside another program `SUB`, a library routine or an answer in the description of the input with that name | Micro Focus | the name was taken as it is written | refused at the statement, with `UCA079` | [Put the name in quotation marks](#small-letters-with-case) |
+>
+> | A `CALL` with `ON EXCEPTION` in a file with `NOCASE`, of `PROGRAM-ID. sub.` in a file with `CASE` | Micro Focus | `ON EXCEPTION` was executed | refused at the statement, with `UCA079` | Write `PROGRAM-ID. "SUB".`, or set the same directive in both files |
 >
 > | `CASE`, and a contained program named in other letters | Micro Focus | not found, or a separate program was called | the contained program is called (HRLHLHPDFX02) | Give the separate program another name |
+>
+> | `CASE`, and a call prototype `"f"` with `CALL "F"` | Micro Focus | the prototype counted | it does not count | Write the same letters |
+>
+> | `CASE` and `NOCASE` in different files, and a `CALL` of an `ENTRY` | Micro Focus | found by the letters of the file with the `ENTRY` | found by those of the file with the `CALL` | Set the same directive in both files |
+>
+> | `FOLD-CALL-NAME"LOWER"` and `SET … TO ENTRY` | Micro Focus | the name was folded | it is not (HRCDRHCDIR3F): not found in capitals, refused with `UCA079` in small letters | Set `FOLDCALLNAME"UPPER"` |
 >
 > | `CASE` with `FOLD-CALL-NAME` | Micro Focus | refused with `UDI005` | the names are folded (HRCDRHCDIR3F) | Nothing |
 
@@ -241,11 +343,12 @@ Section `small-letters-with-case`:
 
 > **With `CASE`, write a program name with small letters in quotation marks.** Without them one page has the name as it is written (HRCDRHCDIR1R) and another has it in capitals (HRLHLHCLANU005). A statement whose result depends on it stops the run.
 >
-> - **Remedy:** `PROGRAM-ID. "sub".` and `END PROGRAM "sub".`
+> - **Remedy:** `PROGRAM-ID. "sub".` and `END PROGRAM "sub".`, also in a call prototype.
 > - Or set `FOLDCALLNAME"UPPER"` for all files. Names in `CALL`, `CANCEL`, `ENTRY` and `PROGRAM-ID` are then in capitals; write the name in `SET … TO ENTRY` in capitals yourself.
 > - Or set `NOCASE` for all files, if no two names differ only in their letters.
-> - A `CALL` without `ON EXCEPTION` runs: if the program had the other name, the run would end there. The statements after it take the same name.
+> - A `CALL` without `ON EXCEPTION` which finds the program runs: if the program had the other name, the run would end there. All statements after it go by the same name, so a `CALL` in other letters finds no program.
 > - `cobaltite check --json --for run,compile` tells of these statements before the run, with the ID `run.program.letters`.
+> - To accept the name as it is written, set `UCA079` to `unguaranteed`. The translation to Java refuses that level.
 
 The example is `second.cbl` of the probes, with its refusal, and `quoted.cbl` with its result.
 
@@ -255,8 +358,8 @@ Also to change in three languages: `docs/dialects/compatibility/option-effects.m
 
 Two commits, each complete with its tests, rows and guide lines:
 
-1. **The settled part**: the values of `run.program-names`, `CASE` with `FOLD-CALL-NAME`, contained programs in any letters, `By` for `SET … TO ENTRY`, entry points by the rules of the caller, TRUNCCALLNAME without open programs, the folded item in Java. Rows CALLS-1318 to 1330. The name of a separate program still counts as it is written, so UCA079 is not there yet.
-2. **Open programs**: the second name, `look` and `judge`, the state in the three ways, UCA079, the warning of `check`. All other rows.
+1. **The settled part**: the values of `run.program-names`, `CASE` with `FOLD-CALL-NAME`, contained programs in any letters, `By` with `pointed`, entry points by the rules of the caller, TRUNCCALLNAME without open programs, the folded item in Java. Also prototypes: `outside`, a quoted one by its letters and one without quotation marks by its word as written, as the program is in this commit. Rows CALLS-1318 to 1330, 1335, 1337, 1339 to 1341, 1343, 1346 to 1350. UCA079 is not there yet; `SET … TO ENTRY "sub"` with `lower-case` (CALLS-1336) finds the program as before until the second commit.
+2. **What is not settled**: the second name of programs and prototypes, `look` and `judge`, the state in the three ways, the mark of a prototype, UCA079, the warning of `check`. All other rows but CALLS-1334, which waits for the letters in graph and lint.
 
 Texts and tests of today which change with them:
 
@@ -264,12 +367,14 @@ Texts and tests of today which change with them:
 - The comment on `program-names` in `rules/MF-run.toml` says that names of contained programs have a case everywhere. HRLHLHPDFX02 (ED 2.1 en) says the opposite.
 - `Unspecified.java` is generated. `unspecified/run.toml` lists the values of `run.program-names` at URR042: the new ones are for Micro Focus and are not added there.
 
+`ADDRESS OF PROGRAM` is coded after this and takes from here `By::Address`, `pointed`, `look`, `judge` and the texts. It adds nothing to them but its search `outermost_programs`, which `look` calls for `By::Address`. A program that is not found gives NULL, so an open one is always the point while nothing is settled, never NULL.
+
 Places shared with the forms of `CALL` ([calls.md](calls.md)); which program is found is decided first, and what its arguments may be after it, so the two do not depend on each other:
 
 | File | There | Here |
 | --- | --- | --- |
-| `ir/src/conventions.rs` | `refused_calls` asks `taken` and `known_doubt` for the program found | the program comes from `one()` |
-| `ir/src/lower.rs`, `lib.rs` | fields for the parameters | the field `name_in_capitals` |
+| `ir/src/conventions.rs` | `refused_calls` asks `taken` and `known_doubt` for the program found | they are asked for the finding of each half |
+| `ir/src/lower.rs`, `lib.rs` | fields for the parameters | the fields `name_in_capitals` and `CallLetters` |
 | `interp/src/lib.rs`, `entries.rs` | `arguments_for`, after the lookup | the lookup before it |
 | `llvm/src/emit.rs`, `emit/entries.rs` | `call_entry` has `is_literal` | each finding of the `switch` passes it on |
 | `native/src/meta.rs` | its fields, `VERSION` | one field more, one version more than the joined tree |
@@ -280,4 +385,5 @@ Places shared with the forms of `CALL` ([calls.md](calls.md)); which program is 
 - Java that starts a translated program with `run` and not with `main` keeps the reading which an earlier run in the same JVM settled, as it does with the points of [policy-at-run-time.md](policy-at-run-time.md).
 - All tests which the unit test runner executes in one process are one run, so a `CALL` in one test settles the reading for the next.
 - `check` does not see a name in an item, and cannot tell which statement comes first.
+- A `CALL` whose prototype counts by one reading only is refused as not yet if the run has settled the other one (CALLS-1345).
 - Lint and graph do not know `CASE` yet: they join names in any letters.
