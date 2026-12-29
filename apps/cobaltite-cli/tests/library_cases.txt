@@ -2475,3 +2475,489 @@ warning: CALL "CEEDAYS": a routine of the libraries of IBM (Language Environment
 CALL "CEEDAYS", a routine of the libraries of IBM (Language Environment, COBOL) (p. 95 of the PDF, Enterprise COBOL for z/OS 6.4 Programming Guide), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken. A given program of that name
 --- java
 CALL "CEEDAYS", a routine of the libraries of IBM (Language Environment, COBOL) (p. 95 of the PDF, Enterprise COBOL for z/OS 6.4 Programming Guide), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken. A given program of that name takes its place; the answers of [[calls]] are not for Java
+=== lib-129 CALL X"91" with CHARSET"EBCDIC", where the byte is the letter j (prcblr of Object COBOL 4.1)
+--- status stops dialect MF compiled yes java refused
+$set charset"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call x"91" on exception display "E" end-call
+display "end"
+stop run.
+--- out
+start
+--- warned
+CALL X"91": a routine of the Micro Focus library (prcblr, Object COBOL 4.1)
+--- told
+CALL X"91", a routine of the Micro Focus library (prcblr, Object COBOL 4.1), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken
+--- java
+not supported in Java: EBCDIC data (CHARSET"EBCDIC")
+=== lib-129 SET ... TO ENTRY X"91" with CHARSET"EBCDIC" (prcblr of Object COBOL 4.1)
+--- status stops dialect MF compiled yes java refused
+$set charset"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 p usage procedure-pointer.
+procedure division.
+display "start"
+set p to entry x"91"
+display "end"
+stop run.
+--- out
+start
+--- warned
+SET ... TO ENTRY X"91": a routine of the Micro Focus library (prcblr, Object COBOL 4.1)
+--- told
+SET ... TO ENTRY X"91", a routine of the Micro Focus library (prcblr, Object COBOL 4.1), which Cobaltite does not have
+--- java
+not supported in Java: EBCDIC data (CHARSET"EBCDIC")
+=== lib-129 CALL X"AF" with CHARSET"EBCDIC", which is for the screen (HRCLRHCALL6W)
+--- status stops dialect MF compiled no java refused
+$set charset"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 k pic x comp-x value 1.
+01 g pic x(4).
+procedure division.
+display "start"
+call x"AF" using k g
+stop run.
+--- out
+--- told
+not supported: the screen with CHARSET"EBCDIC"
+--- java
+not supported: the screen with CHARSET"EBCDIC"
+=== lib-129 a program j called by its letter with CHARSET"EBCDIC", no number (prnals 8.11 of Server Express 2.0)
+--- status 0 dialect MF compiled yes java refused
+$set charset"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+call "j"
+stop run.
+end program M.
+identification division.
+program-id. J.
+procedure division.
+display "program j"
+goback.
+end program J.
+--- out
+program j
+--- java
+not supported in Java: EBCDIC data (CHARSET"EBCDIC")
+=== lib-149 an item with X"91" and CHARSET"EBCDIC", with ON EXCEPTION (prcblr of Object COBOL 4.1)
+--- status stops dialect MF compiled yes java refused
+$set charset"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic x value x"91".
+procedure division.
+display "start"
+call n on exception display "E" end-call
+display "end"
+stop run.
+--- out
+start
+--- warned
+nothing
+--- told
+CALL X"91", a routine of the Micro Focus library (prcblr, Object COBOL 4.1), which Cobaltite does not have.
+--- java
+not supported in Java: EBCDIC data (CHARSET"EBCDIC")
+=== lib-149 the same without ON EXCEPTION: the text names the letter too
+--- status stops dialect MF compiled yes java refused
+$set charset"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic x value x"91".
+procedure division.
+display "start"
+call n
+display "end"
+stop run.
+--- out
+start
+--- warned
+nothing
+--- told
+In an item with EBCDIC data the byte is also the letter j: a given program of that name takes its place, or [[calls]] with program = 'j'
+--- java
+not supported in Java: EBCDIC data (CHARSET"EBCDIC")
+=== lib-149 X"E5" moved to a longer item, with EBCDIC spaces after it (HRCLRHCALL73)
+--- status stops dialect MF compiled yes java refused
+$set charset"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic x(8).
+procedure division.
+display "start"
+move x"E5" to n
+call n on exception display "E" end-call
+display "end"
+stop run.
+--- out
+start
+--- warned
+nothing
+--- told
+CALL X"E5", a routine of the Micro Focus library (HRCLRHCALL73, Enterprise Developer 11.0), which Cobaltite does not have.
+--- java
+not supported in Java: EBCDIC data (CHARSET"EBCDIC")
+=== lib-150 the letter "j" in the item, the same byte (prnals 8.11 of Server Express 2.0)
+--- status stops dialect MF compiled yes java refused
+$set charset"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic x value "j".
+procedure division.
+display "start"
+call n on exception display "E" end-call
+display "end"
+stop run.
+--- out
+start
+--- warned
+nothing
+--- told
+CALL X"91", a routine of the Micro Focus library (prcblr, Object COBOL 4.1), which Cobaltite does not have.
+--- java
+not supported in Java: EBCDIC data (CHARSET"EBCDIC")
+=== lib-151 a given program j is called by the item with X"91" (prnals 8.11 of Server Express 2.0)
+--- status 0 dialect MF compiled yes java refused
+$set charset"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic x value x"91".
+procedure division.
+display "start"
+call n on exception display "E" end-call
+display "end"
+stop run.
+end program M.
+identification division.
+program-id. J.
+procedure division.
+display "program j"
+goback.
+end program J.
+--- out
+start
+program j
+end
+--- warned
+nothing
+--- java
+not supported in Java: EBCDIC data (CHARSET"EBCDIC")
+=== lib-152 [[calls]] with missing = true for the letter: ON EXCEPTION is taken
+--- status 0 dialect MF compiled yes java refused
+$set charset"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic x value x"91".
+procedure division.
+display "start"
+call n on exception display "E" end-call
+display "end"
+stop run.
+--- input
+format = 1
+[[calls]]
+program = 'j'
+missing = true
+--- out
+start
+E
+end
+--- warned
+nothing
+--- java
+not supported in Java: EBCDIC data (CHARSET"EBCDIC")
+=== lib-153 [[calls]] for the number answers the item
+--- status 0 dialect MF compiled yes java refused
+$set charset"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic x value x"91".
+procedure division.
+display "start"
+call n on exception display "E" end-call
+display "end"
+stop run.
+--- input
+format = 1
+[[calls]]
+program = 'X"91"'
+return-code = 0
+--- out
+start
+end
+--- warned
+nothing
+--- java
+not supported in Java: EBCDIC data (CHARSET"EBCDIC")
+=== lib-154 SET ... TO ENTRY of an item with X"91"
+--- status stops dialect MF compiled yes java refused
+$set charset"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic x value x"91".
+01 p usage procedure-pointer.
+procedure division.
+display "start"
+set p to entry n
+display "end"
+stop run.
+--- out
+start
+--- warned
+nothing
+--- told
+SET ... TO ENTRY X"91", a routine of the Micro Focus library (prcblr, Object COBOL 4.1), which Cobaltite does not have.
+--- java
+not supported in Java: EBCDIC data (CHARSET"EBCDIC")
+=== lib-155 SET ... TO ENTRY of the item and CALL of the pointer, answered by the number
+--- status 0 dialect MF compiled yes java refused
+$set charset"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic x value x"91".
+01 p usage procedure-pointer.
+procedure division.
+display "start"
+set p to entry n
+call p
+display "end"
+stop run.
+--- input
+format = 1
+[[calls]]
+program = 'X"91"'
+return-code = 0
+--- out
+start
+end
+--- warned
+nothing
+--- java
+not supported in Java: EBCDIC data (CHARSET"EBCDIC")
+=== lib-156 X"AF", which is no character of the source (HRCLRHCALL6W)
+--- status stops dialect MF compiled yes java refused
+$set charset"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic x value x"AF".
+procedure division.
+display "start"
+call n on exception display "E" end-call
+display "end"
+stop run.
+--- out
+start
+--- warned
+nothing
+--- told
+CALL X"AF", a routine of the Micro Focus library (HRCLRHCALL6W
+--- java
+not supported in Java: EBCDIC data (CHARSET"EBCDIC")
+=== lib-157 X"99", the letter r, a number on no list: a missing program
+--- status 0 dialect MF compiled yes java refused
+$set charset"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic x value x"99".
+procedure division.
+display "start"
+call n on exception display "E" end-call
+display "end"
+stop run.
+--- out
+start
+E
+end
+--- warned
+nothing
+--- java
+not supported in Java: EBCDIC data (CHARSET"EBCDIC")
+=== lib-158 CANCEL of an item with X"91" or X"AF" does nothing (HRLHLHPDF805)
+--- status 0 dialect MF compiled yes java refused
+$set charset"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic x value x"91".
+01 o pic x value x"AF".
+procedure division.
+display "start"
+cancel n
+cancel o
+display "end"
+stop run.
+--- out
+start
+end
+--- warned
+nothing
+--- java
+not supported in Java: EBCDIC data (CHARSET"EBCDIC")
+=== lib-159 the literal "j", with no program j: a missing program (prnals 8.11 of Server Express 2.0)
+--- status 0 dialect MF compiled yes java refused
+$set charset"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call "j" on exception display "E" end-call
+display "end"
+stop run.
+--- out
+start
+E
+end
+--- warned
+nothing
+--- java
+not supported in Java: EBCDIC data (CHARSET"EBCDIC")
+=== lib-160 an entry point j is called by the item with X"91" (HRPGRHPROG03)
+--- status 0 dialect MF compiled yes java refused
+$set charset"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic x value x"91".
+procedure division.
+display "start"
+call "K"
+call n on exception display "E" end-call
+display "end"
+stop run.
+end program M.
+identification division.
+program-id. K.
+procedure division.
+goback.
+entry "j".
+display "entry j"
+goback.
+end program K.
+--- out
+start
+entry j
+end
+--- warned
+nothing
+--- java
+not supported in Java: EBCDIC data (CHARSET"EBCDIC")
+=== lib-161 a constant of level 78 with X"91" is the literal, also with a program j (prcblr of Object COBOL 4.1)
+--- status stops dialect MF compiled yes java refused
+$set charset"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+78 n value x"91".
+procedure division.
+display "start"
+call n on exception display "E" end-call
+display "end"
+stop run.
+end program M.
+identification division.
+program-id. J.
+procedure division.
+display "program j"
+goback.
+end program J.
+--- out
+start
+--- warned
+warning: CALL X"91": a routine of the Micro Focus library (prcblr, Object COBOL 4.1), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+--- told
+CALL X"91", a routine of the Micro Focus library (prcblr, Object COBOL 4.1), which Cobaltite does not have.
+--- java
+not supported in Java: EBCDIC data (CHARSET"EBCDIC")
+=== lib-161 SET ... TO ENTRY of the constant
+--- status stops dialect MF compiled yes java refused
+$set charset"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+78 n value x"91".
+01 p usage procedure-pointer.
+procedure division.
+display "start"
+set p to entry n
+display "end"
+stop run.
+--- out
+start
+--- warned
+warning: SET ... TO ENTRY X"91": a routine of the Micro Focus library (prcblr, Object COBOL 4.1), which Cobaltite does not have. The run ends there if it is reached
+--- told
+SET ... TO ENTRY X"91", a routine of the Micro Focus library (prcblr, Object COBOL 4.1), which Cobaltite does not have.
+--- java
+not supported in Java: EBCDIC data (CHARSET"EBCDIC")
+=== lib-162 a constant with the letter "j" is the name (prnals 8.11 of Server Express 2.0)
+--- status 0 dialect MF compiled yes java refused
+$set charset"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+78 n value "j".
+procedure division.
+display "start"
+call n on exception display "E" end-call
+display "end"
+stop run.
+end program M.
+identification division.
+program-id. J.
+procedure division.
+display "program j"
+goback.
+end program J.
+--- out
+start
+program j
+end
+--- warned
+nothing
+--- java
+not supported in Java: EBCDIC data (CHARSET"EBCDIC")

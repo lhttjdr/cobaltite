@@ -886,7 +886,12 @@ impl<'a> Translator<'a> {
         if self.uses_return_code && self.program.parent.is_none() {
             // In 8 bytes with RTNCODE-SIZE"8" (HRCDRHCDIR5S), as `field_type` has it.
             let java = if self.ir.return_code.size == 8 { "long" } else { "int" };
-            fields.push(format!("    {}{java} returnCode;", if self.is_called() { "" } else { "private " }));
+            let access = if self.is_called() { "" } else { "private " };
+            fields.push(format!("    {access}{java} returnCode;"));
+            if self.ir.follows_statuses {
+                fields.push("    /** What a routine for byte-stream files did not tell of RETURN-CODE is marked here (UCA051, UCA053). */".into());
+                fields.push(format!("    {access}final Cobol.Area {} = new Cobol.Area(1);", crate::library::CODE_MARKS));
+            }
         }
         if self.program.parent.is_none() {
             fields.extend(self.markup_registers.iter().map(|name| format!("    private int {name};")));
@@ -899,7 +904,14 @@ impl<'a> Translator<'a> {
             fields.push("    /** The name of what GIVING put there, and of what systemArea() gave, for messages. */\n    private String givenName;\n    String areaName;".into());
             let return_code = crate::encoded::quoted_text(&self.ir.return_code.name);
             let comp_5 = cobaltite_ir::system_area(self.ir).map(|a| crate::calls::area_kind(&Kind::Number(a.1), self.ir.rules.is_little_endian)).unwrap_or_default();
-            fields.push(format!("    /** What the program gave back, else its RETURN-CODE, once. */\n    long systemArea() {{\n        long area = isGiven ? givenArea : {code};\n        areaKind = isGiven ? givenKind : \"{comp_5}\";\n        areaName = isGiven ? givenName : {return_code};\n        isGiven = false;\n        return area;\n    }}"));
+            let passes = match self.ir.follows_statuses && self.uses_return_code {
+                true => {
+                    fields.push(format!("    /** The same as {} for what systemArea() gave. */\n    final Cobol.Area {} = new Cobol.Area(1);", crate::library::CODE_MARKS, crate::library::AREA_MARKS));
+                    format!("        Cobol.passes(isGiven ? null : {}, {});\n", crate::library::CODE_MARKS, crate::library::AREA_MARKS)
+                }
+                false => String::new(),
+            };
+            fields.push(format!("    /** What the program gave back, else its RETURN-CODE, once. */\n    long systemArea() {{\n{passes}        long area = isGiven ? givenArea : {code};\n        areaKind = isGiven ? givenKind : \"{comp_5}\";\n        areaName = isGiven ? givenName : {return_code};\n        isGiven = false;\n        return area;\n    }}"));
         }
         self.declare_files(&mut fields);
         let inner = (0..self.world.all.len()).filter(|&i| self.world.parents[i] == Some(self.id));

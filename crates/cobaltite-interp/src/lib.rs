@@ -385,6 +385,8 @@ impl Machine<'_> {
         }
         let closed = self.close_all().and(self.close_servers());
         cobaltite_runtime::keyed::forget_unsaved();
+        // [MF] The files of CBL_OPEN_FILE and CBL_CREATE_FILE (HRCLRHCALL1K).
+        cobaltite_runtime::byte_files::close_all();
         let code = result?;
         closed.map_err(Failure::Output)?;
         Ok(code)
@@ -733,7 +735,11 @@ impl<'a> Machine<'a> {
                 let (_, number) = cobaltite_ir::system_area(program).map_err(|t| Problem::Text(t).at(id, &Position::default()))?;
                 Place { kind: std::rc::Rc::new(Kind::Number(number)), ..g.clone() }
             }
-            None => program.return_code.clone(),
+            None => {
+                // [MF] What a routine did not tell of its status would leave the run here (UCA051, UCA053).
+                self.check_all(&[&program.return_code]).map_err(|p| p.at(id, &Position::default()))?;
+                program.return_code.clone()
+            }
         };
         let code = self.number(&area).map_err(|p| p.at(id, &Position::default()))?;
         Ok(code.value as i32)
@@ -1036,8 +1042,37 @@ impl<'a> Machine<'a> {
             _ => "the name of the program".to_string(),
         };
         let library = self.programs[self.current.program].library;
-        let name = cobaltite_rules::libraries::called_name(&bytes, library, |b| self.name_in_source(b, &what))?;
+        let name = match self.ebcdic_name(name)? {
+            Some(raw) => cobaltite_rules::libraries::called_name_in_ebcdic(&raw, library, || self.name_in_source(&bytes, &what))?,
+            None => cobaltite_rules::libraries::called_name(&bytes, library, |b| self.name_in_source(b, &what))?,
+        };
         Ok(name.trim_matches([' ', '\0']).to_string())
+    }
+
+    /// The bytes of the name of a program in an item, if they are EBCDIC.
+    fn ebcdic_name(&self, name: &Operand) -> Result1<Option<Vec<u8>>> {
+        let is_ebcdic = matches!(name, Operand::Item(_)) && self.programs[self.current.program].ebcdic;
+        if is_ebcdic { self.characters(name, 1).map(Some) } else { Ok(None) }
+    }
+
+    /// The number of a routine of the library which the byte of the letter `name` in an item of EBCDIC data is as well, if
+    /// the description of the input answers the number and nothing has the name of the letter. The run ends if nothing
+    /// answers either: ON EXCEPTION is not taken, as in [`Self::lacks_routine`].
+    pub(crate) fn number_for_letter(&self, operand: &Operand, name: &str, statement: &str) -> Result1<Option<String>> {
+        let library = self.programs[self.current.program].library;
+        let Some(number) = self.ebcdic_name(operand)?.and_then(|raw| cobaltite_rules::libraries::listed_in_ebcdic(&raw, library)) else { return Ok(None) };
+        let is_extension = self.programs.iter().any(|p| matches!(&p.unit, cobaltite_ir::Unit::Class { name: n, extends: Some(_), .. } if *n == name.to_lowercase()));
+        // A byte which is no character has its number already.
+        if number == name || is_extension || self.is_described(name) || self.entry_named(name, true)?.is_some() {
+            return Ok(None);
+        }
+        if self.is_described(&number) {
+            return Ok(Some(number));
+        }
+        match cobaltite_rules::libraries::refused_in_ebcdic(library, &number, name, statement) {
+            Some(text) => Err(Problem::Text(text)),
+            None => Ok(None),
+        }
     }
 
     /// The characters of a name which the program gives at run time, of a program, a file, a method or a
@@ -1502,6 +1537,15 @@ impl<'a> Machine<'a> {
                 return Err(Problem::Text(cobaltite_ir::not_of_type(&program.name, &from, to)));
             }
         }
+        // [MF] It gives its RETURN-CODE back, of which a routine for byte-stream files need not have told what it is (UCA051, UCA053).
+        let is_code = program.follows_statuses && giving.is_none() && program.returning.is_none();
+        let untold = if is_code { Some(self.range(&program.return_code)?) } else { None };
+        if let (Some(_), Some(Returning::Item(_))) = (&untold, self.current.returning) {
+            if let Err(problem) = self.check_all(&[&program.return_code]) {
+                self.callers.push(caller);
+                return Err(problem);
+            }
+        }
         self.cics.left(self.callers.len());
         let depth = self.callers.len();
         self.not_understood.retain(|n| n.0 <= depth);
@@ -1555,14 +1599,21 @@ impl<'a> Machine<'a> {
             None if is_area => {
                 let return_code = &self.programs[self.current.program].return_code;
                 let range = self.range(return_code)?;
+                self.undefined.defines(range.clone());
                 let operand = Operand::Item(from.clone());
                 self.comp_fits(return_code, &range, Source::Item(&from.kind, &given))?;
                 move_to(&return_code.kind, &mut self.memory[range], Source::Item(&from.kind, &given)).map_err(|f| not_valid(f, &operand, &given))?;
             }
             None => {
                 let to = self.range(&self.programs[self.current.program].return_code)?;
+                self.undefined.defines(to.clone());
                 self.memory[to].copy_from_slice(&given);
             }
+        }
+        // [MF] What its RETURN-CODE does not tell goes with it: it is asked where that is looked at (UCA051, UCA053).
+        if let (None, Some(from)) = (left.returning, untold) {
+            let to = self.range(&self.programs[self.current.program].return_code)?;
+            self.undefined.pass(from, to);
         }
         for part in &self.programs[left.program].local {
             self.forget(left.local + part.start..left.local + part.end);
@@ -2494,7 +2545,16 @@ impl<'a> Machine<'a> {
         // [MF] HOSTFD (HRCDRHCDIR8S): files whose record area is there only while they are open.
         self.check_hostfd_condition(c)?;
         if !self.undefined.is_empty() {
-            self.check_all(&undefined::condition_uses(c))?;
+            // [MF] Of a status which is not 0 this is known without its number (UCA053).
+            match undefined::compared_with_zero(c).filter(|p| undefined::is_watched(&self.programs[self.current.program], p)) {
+                Some(p) => {
+                    let uses = undefined::condition_uses(c);
+                    self.check_all(&uses.into_iter().filter(|u| !std::ptr::eq(*u, p)).collect::<Vec<_>>())?;
+                    let program = &self.programs[self.current.program];
+                    self.undefined.check_as(self.range(p)?, &p.name, &program.unspecified, true).map_err(Problem::Text)?;
+                }
+                None => self.check_all(&undefined::condition_uses(c))?,
+            }
         }
         self.check_known(&undefined::condition_uses(c))?;
         Ok(match c {

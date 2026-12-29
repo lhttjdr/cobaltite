@@ -303,6 +303,8 @@ pub struct Program {
     pub uses: Vec<Use>,
     /// Its CALL statements, and those commands of CICS which do the same.
     pub calls: Vec<calls::Call>,
+    /// The programs whose address its SET ... TO ENTRY statements take.
+    pub addressed: Vec<calls::Addressed>,
     /// Where others can call it.
     pub entries: Vec<calls::Entry>,
     /// Remarks which depend on the programs it calls, see [`calls::link`].
@@ -687,7 +689,7 @@ pub mod remarks {
     pub const UNDEFINED_AFTER_CONSTANT: &str = "lint.data.undefined-after-constant";
     /// A CALL whose programs are not all known.
     pub const UNKNOWN_PROGRAM: &str = "lint.call.unknown-program";
-    /// A CALL of a routine of the library of the compiler which Cobaltite does not have (`cobaltite_rules::libraries`).
+    /// A CALL or SET ... TO ENTRY of a routine of the library of the compiler which Cobaltite does not have (`cobaltite_rules::libraries`).
     pub const LIBRARY_ROUTINE: &str = "lint.call.library-routine";
     /// Arguments which may not fit the parameters of the program called, as far as is known.
     pub const ARGUMENTS: &str = "lint.call.arguments";
@@ -1066,6 +1068,9 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
         pro_cobol::warn_of_mixed_values(&mut model);
     }
     uses::analyze(&mut model, options);
+    for id in 0..model.programs.len() {
+        model.programs[id].addressed = calls::addressed(&model, id);
+    }
     sqlca::warn_of_copies(&mut model, options.hirdb);
     for id in 0..model.programs.len() {
         calls::check_data_lengths(&mut model, id);

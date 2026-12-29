@@ -62,6 +62,9 @@ The number of a record is its offset in a sequential file, its relative number, 
   - State A: the data file when the changes began.
   - State B: the data file with the changes in it; 0 until CLOSE is about to write it.
 - Any other beginning `cobrec…` belongs to a later version. It is never removed or written over, and the data beside it is not opened.
+- A beginning that is none of these is that of a foreign file (`is_foreign`). It is never removed or written over, and the data opens. A relative or indexed file of Micro Focus warns of it (`warn_foreign`), or of the missing locks where the file is shared.
+- A file that is there and cannot be read (`unreadable`) can have changes: no OPEN of any dialect opens the data beside it, `OUTPUT` neither.
+- A DAM file or TAM table of OpenTP1 is looked at in the same way at its first use (`changes_beside`).
 
 What `side_state` makes of it, for programs that cannot apply changes:
 
@@ -171,7 +174,7 @@ READ WITH WAIT and RETRYLOCK give the gate back, pause (1 ms, doubled up to 50 m
 | RELATIVE KEY after READ NEXT with 9/068 | the next use of the item ([unknown contents](unknown-contents.md#relative-key-after-a-locked-record)) | UFI037 |
 | The record was deleted by another file after the READ | REWRITE, DELETE | UFI028 |
 | Two runs that describe the records differently, SORT USING or GIVING beside I-O, EXTERNAL programs that differ | OPEN, or the CALL that brings the differing program | none (not yet) |
-| Changes beside the file: of a later version, for a program that cannot apply them, of another description, not matching the data file, damaged | OPEN; if they get damaged while the file is open, the next statement | none |
+| Changes beside the file: of a later version, for a program that cannot apply them, of another description, not matching the data file, damaged, not readable for this user | OPEN; if they get damaged while the file is open, the next statement | none |
 | The side file with changes that are not in the data file was removed by something else, and the run becomes a user again | OPEN | none |
 | The same, another run has made a new one, and the run that changed records is no user | CLOSE: status 30 and a warning, the data file stays | none |
 | I-O beside another run when the record locks cannot be had | OPEN | none |

@@ -196,7 +196,9 @@ fn without_comments(text: &str) -> String {
 fn codes_asked_in(text: &str) -> Vec<String> {
     let text = without_comments(&without_test_items(text));
     let mut codes = Vec::new();
-    for name in ["decide(\"", "decide_at(\""] {
+    // The last four are of the routines for files of Micro Focus: a point which no level accepts, and the marks of what is asked for where a
+    // program uses it (in Java the number and the bytes of a buffer, in Rust the status which is not told).
+    for name in ["decide(\"", "decide_at(\"", "never(\"", "fails(number, \"", "leavesBuffer(\"", "Some((\""] {
         for (i, _) in text.match_indices(name) {
             if text[..i].chars().next_back().is_some_and(|c| c.is_alphanumeric() || c == '_') {
                 continue;

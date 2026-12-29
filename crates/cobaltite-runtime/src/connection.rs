@@ -690,6 +690,8 @@ impl<S> Connection<S> {
             }
             if let Some((place, why)) = without_records {
                 one_path::warn_without_records(name, path, mode == OpenMode::Both && !one_path.is_lines, place, &why);
+            } else if is_keyed {
+                one_path::warn_foreign(name, path);
             }
             let records = match &self.opened {
                 Opened::Keyed(f) => Some(f.records()),

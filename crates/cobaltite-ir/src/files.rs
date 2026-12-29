@@ -654,7 +654,7 @@ impl Lowerer<'_> {
     /// [MF] How the name of a file is mapped. The separator of the elements of a name is that of the platform (BKFHFHNAMEU002); the
     /// procedure is that of the version of the syntax, as MF:NE-4.0 (see `MappingVersion`). With DIALECT"ACU", a sub-path is looked
     /// for in the locations of COBDATA (HRENRHENVV01).
-    fn mapping_of_micro_focus(&self, external: bool, item: bool) -> Mapping {
+    pub(crate) fn mapping_of_micro_focus(&self, external: bool, item: bool) -> Mapping {
         let rules = &self.program.settings.rules;
         let windows = rules.platform.map(|p| p == cobaltite_rules::Platform::Windows);
         let version = cobaltite_runtime::files::MappingVersion::of(rules.syntax.as_deref().and_then(|s| s.strip_prefix("MF:")));

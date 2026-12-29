@@ -1756,7 +1756,16 @@ impl<'a> Translator<'a> {
             return String::new();
         }
         self.uses_return_code = true;
-        format!("{}returnCode", self.cast_of_code())
+        self.code_told("", format!("{}returnCode", self.cast_of_code()))
+    }
+
+    /// [MF] `code` where the RETURN-CODE of `of`, a program and a dot or this one, leaves the run: what a routine for byte-stream files
+    /// did not tell of it is asked there (UCA051, UCA053).
+    pub(crate) fn code_told(&self, of: &str, code: String) -> String {
+        match self.ir.follows_statuses && self.uses_return_code {
+            true => format!("Cobol.told({code}, {of}{})", crate::library::CODE_MARKS),
+            false => code,
+        }
     }
 
     /// The system gets the low 4 bytes of a RETURN-CODE which is a long, with RTNCODE-SIZE"8", as `cobaltite run` gives them.

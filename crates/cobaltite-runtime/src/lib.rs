@@ -12,6 +12,7 @@
 //! COMP-5 little-endian.
 
 pub mod bits;
+pub mod byte_files;
 pub mod calls;
 pub mod charset;
 pub mod components;
@@ -21,6 +22,7 @@ pub mod handler;
 pub mod dli;
 pub mod connection;
 pub mod sorting;
+pub mod current_folder;
 mod collation;
 mod decimal;
 mod edit;
@@ -63,6 +65,7 @@ pub mod text;
 pub mod undefined;
 pub mod unit_test;
 pub mod unknown;
+pub mod whole_files;
 pub mod xml;
 
 /// The highest number of a switch.

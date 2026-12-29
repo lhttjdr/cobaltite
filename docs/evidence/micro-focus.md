@@ -2344,7 +2344,16 @@ The pages tell parameters, modes and the form of `RETURN-CODE`, and with the ANS
 - **Names:** quotation marks around a name with spaces (HRCLRHCALL3G, HRCLRHCALL0A), two together for one (`isi1742951688078`). A variable with several folders: `CBL_OPEN_FILE` takes the first which has the file, `CBL_CREATE_FILE` the first (`gkf1742952583527`). A file in a `.lbr` library only for reading (`ckg1742952583448`).
 - **The example cannot copy as printed,** in any edition: its comparisons show "=" where the logic needs ">", so that it would begin with `in-buff(4097:1)` of 4096 bytes.
 - **Not told:** a read or write with flags of other values; what a gap after a write behind the end holds, and the bytes by which `byte-count` 0 extends a file; whether a read with flags 128 also fills the buffer (post 18676 of community.rocketsoftware.com had no data there); the number of a write to a file open for reading, of a closed handle and of missing rights.
-- **Web, in English and Japanese:** searched with WebSearch/WebFetch, no browser: posts 22724 (list of the numbers, by D. Sacre), 27524, 12161 and 15686 of community.rocketsoftware.com, which add nothing. The pages of microfocus.com answer 403.
+- **Deny-modes between processes:** "sharing" of an `OPEN` and of a call of `CBL_OPEN_FILE` is applied alike from Enterprise Developer 2.3 on, with `strict_file_locking=true`, the default (GUID-8AD22EC0-B0B0-4D14-A16A-B4D6CEE5A9E3 of Enterprise Developer 8.0, Japanese).
+- **Web, in English, Japanese and Chinese,** for `UCA051` to `UCA056`: [the search of the file routines](#mf-library-files-web), and with WebSearch/WebFetch community.rocketsoftware.com, where posts 27524, 12161 and 15686 add nothing.
+
+<a id="mf-codes-of-cbl-routines"></a>
+
+- **A list of the vendor for `UCA053` and `UCA057`:** "Error codes delivered by CBL_ routines" (D. Sacre, 2013, post 22724 of community.rocketsoftware.com) names the routines of byte streams, files and folders and "most of the codes". It is the basis of `run-time-error`, and does not say which routine gives which number in which case, so both stay points.
+  - 9/034 "Incorrect mode or file descriptor", 9/142 "File not open - cannot be closed", 9/021 "File is a directory", 9/009 "Directory not found", 9/007 "Disk space exhausted", 9/104 "Null file name used in a file operation".
+  - Two fit a missing right: 9/037 "File access denied" and 9/035 "Attempt to access a file with incorrect permission".
+  - 9/036 "File already exists" says nothing of folders, and a folder which is not empty is not in the list (`UCA058`).
+- **Flags 128 (`UCA052`):** post 18676 of the same community had "no data returned in the input buffer" with `RETURN-CODE` 0, which fits `as-before`; no manual says it.
 
 <a id="mf-library-files"></a>
 
@@ -2367,7 +2376,16 @@ The pages tell parameters and results, and the form of the status with one examp
 - **`CBL_LOCATE_FILE`:** bit 7 of user-mode for names which end at `x"00"`, 3 and bits 2 to 6 reserved, status 0 to 4 and 255 (HRCLRHCALL2T).
 - **Example of `CBL_CHECK_FILE_EXIST`:** `eil1742952400983` shows the size of `mymain.cbl` or "does not exist (or error)". `persist.cbl` of Personal COBOL 1.1 fills the details with low-values before the call.
 - **Not told:** whether join puts quotation marks around a name with spaces; the numbers of other failures (run-time errors 009, 021, 037 and 104 fit, HRERRHRERR0B, HRERRHRERR0N, HRERRHRERR13, HRERRHRERR22); a folder given to the routines of files; a folder which exists for `CBL_CREATE_DIR`; the details of a file which is missing; which names are illegal (status 4).
-- **Web, in English and Japanese:** searched with WebSearch/WebFetch, no browser: nothing on a target which exists. COBOL-IT has other numbers (35, -1, 128) and is no evidence here. The pages of microfocus.com answer 403.
+- **Folders:** no page says whether a name of a folder can have a wildcard (HRCLRHCALL1N, HRCLRHCALL1R, HRCLRHCALL1H).
+
+<a id="mf-library-files-web"></a>
+
+- **Web, in English, Japanese and Chinese, with a browser** (Chromium, headless), for `UCA051` to `UCA065`: nothing settles any of them; for `UCA053` and `UCA057` there is a [list of the vendor](#mf-codes-of-cbl-routines).
+  - Queries: the name of each routine from `CBL_CREATE_FILE` to `CBL_LOCATE_FILE` with its effect: a target which exists, another directory, a wildcard, the same file, a directory which exists or is not empty, a directory given to `CBL_CHECK_FILE_EXIST`, 12592 and the end of the file, flags 128, a write behind the end, the path in the root, drive letters and quotation marks, user-mode and path-flag, a file which COBOL has open; the same with 既に存在, ワイルドカード, ファイルの終わり, 已存在, 文件结尾.
+  - Engines: Bing and Yahoo! JAPAN answered, also with `site:docs.rocketsoftware.com` and `site:community.rocketsoftware.com`, where Yahoo! JAPAN has no page for them. Google gave no results to the browser, DuckDuckGo did not answer.
+  - Read: CBL_RENAME_FILE of Enterprise Developer 8.0 (Japanese), as 7.0; the readme files of Visual COBOL R6 and 9.0 and of Enterprise Server 2.3.1, and the fixes of Visual COBOL and Enterprise Developer 3.0 PU13 on amc.rocketsoftware.co.jp, which name none of the routines; Rosetta Code, "File input/output", which has only a call of `CBL_COPY_FILE`.
+  - Not to be read: KM000033874, "Reading a binary file using CBL_READ_FILE routine" (portal.microfocus.com, "no longer available" without a login); a thread of community.hpe.com and one of stackoverflow.com (403).
+  - No evidence here: ACUCOBOL-GT (BKPPPPLIBRS008), NetCOBOL (4.16 of J2UL-2316), COBOL2002 (USR20270) and COBOL-IT, which have routines of the same names with rules of their own.
 
 <a id="mf-external-advancing"></a>
 

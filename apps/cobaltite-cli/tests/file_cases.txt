@@ -11328,3 +11328,247 @@ move "zz" to r open input f read f close f display r "."
 goback.
 --- out
 --- told UFI053 unspecified.files.record-delimiter-organization
+=== FILES-484 open-separator-at-the-end: MF: a name with a separator at its end in each mode and organization, where a.dat is there and new is not (HRLHLHASTA02)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "a.dat" organization line sequential file status is s.
+select a0 assign to "a.dat/" organization line sequential file status is s.
+select n0 assign to "new/" organization line sequential file status is s.
+select a1 assign to "a.dat/" organization sequential file status is s.
+select n1 assign to "new/" organization sequential file status is s.
+select a2 assign to "a.dat/" organization relative file status is s.
+select n2 assign to "new/" organization relative file status is s.
+select a3 assign to "a.dat/" organization indexed record key a3-k file status is s.
+select n3 assign to "new/" organization indexed record key n3-k file status is s.
+data division.
+file section.
+fd f.
+01 r pic x(3).
+fd a0.
+01 a0-r.
+02 a0-k pic x(3).
+02 a0-v pic x(3).
+fd n0.
+01 n0-r.
+02 n0-k pic x(3).
+02 n0-v pic x(3).
+fd a1.
+01 a1-r.
+02 a1-k pic x(3).
+02 a1-v pic x(3).
+fd n1.
+01 n1-r.
+02 n1-k pic x(3).
+02 n1-v pic x(3).
+fd a2.
+01 a2-r.
+02 a2-k pic x(3).
+02 a2-v pic x(3).
+fd n2.
+01 n2-r.
+02 n2-k pic x(3).
+02 n2-v pic x(3).
+fd a3.
+01 a3-r.
+02 a3-k pic x(3).
+02 a3-v pic x(3).
+fd n3.
+01 n3-r.
+02 n3-k pic x(3).
+02 n3-v pic x(3).
+working-storage section.
+01 s pic xx.
+procedure division.
+open output f move "abc" to r write r close f
+open input a0 display s
+open i-o a0 display s
+open output a0 display s
+open extend a0 display s
+open input n0 display s
+open i-o n0 display s
+open output n0 display s
+open extend n0 display s
+open input a1 display s
+open i-o a1 display s
+open output a1 display s
+open extend a1 display s
+open input n1 display s
+open i-o n1 display s
+open output n1 display s
+open extend n1 display s
+open input a2 display s
+open i-o a2 display s
+open output a2 display s
+open extend a2 display s
+open input n2 display s
+open i-o n2 display s
+open output n2 display s
+open extend n2 display s
+open input a3 display s
+open i-o a3 display s
+open output a3 display s
+open input n3 display s
+open i-o n3 display s
+open output n3 display s
+move spaces to r open input f read f close f display r
+goback.
+--- out
+30
+30
+30
+30
+35
+30
+30
+30
+30
+30
+30
+30
+35
+30
+30
+30
+30
+30
+30
+30
+35
+30
+30
+30
+30
+30
+30
+35
+30
+30
+abc
+--- file a.dat abc\n
+=== FILES-485 open-separator-at-the-end-gc: GC: a name with a separator at its end in each mode and organization, where a.dat is there and new is not (HRLHLHASTA02)
+--- status 0 dialect GC run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "a.dat" organization line sequential file status is s.
+select a0 assign to "a.dat/" organization line sequential file status is s.
+select n0 assign to "new/" organization line sequential file status is s.
+select a1 assign to "a.dat/" organization sequential file status is s.
+select n1 assign to "new/" organization sequential file status is s.
+select a2 assign to "a.dat/" organization relative file status is s.
+select n2 assign to "new/" organization relative file status is s.
+select a3 assign to "a.dat/" organization indexed record key a3-k file status is s.
+select n3 assign to "new/" organization indexed record key n3-k file status is s.
+data division.
+file section.
+fd f.
+01 r pic x(3).
+fd a0.
+01 a0-r.
+02 a0-k pic x(3).
+02 a0-v pic x(3).
+fd n0.
+01 n0-r.
+02 n0-k pic x(3).
+02 n0-v pic x(3).
+fd a1.
+01 a1-r.
+02 a1-k pic x(3).
+02 a1-v pic x(3).
+fd n1.
+01 n1-r.
+02 n1-k pic x(3).
+02 n1-v pic x(3).
+fd a2.
+01 a2-r.
+02 a2-k pic x(3).
+02 a2-v pic x(3).
+fd n2.
+01 n2-r.
+02 n2-k pic x(3).
+02 n2-v pic x(3).
+fd a3.
+01 a3-r.
+02 a3-k pic x(3).
+02 a3-v pic x(3).
+fd n3.
+01 n3-r.
+02 n3-k pic x(3).
+02 n3-v pic x(3).
+working-storage section.
+01 s pic xx.
+procedure division.
+open output f move "abc" to r write r close f
+open input a0 display s
+open i-o a0 display s
+open output a0 display s
+open extend a0 display s
+open input n0 display s
+open i-o n0 display s
+open output n0 display s
+open extend n0 display s
+open input a1 display s
+open i-o a1 display s
+open output a1 display s
+open extend a1 display s
+open input n1 display s
+open i-o n1 display s
+open output n1 display s
+open extend n1 display s
+open input a2 display s
+open i-o a2 display s
+open output a2 display s
+open extend a2 display s
+open input n2 display s
+open i-o n2 display s
+open output n2 display s
+open extend n2 display s
+open input a3 display s
+open i-o a3 display s
+open output a3 display s
+open input n3 display s
+open i-o n3 display s
+open output n3 display s
+move spaces to r open input f read f close f display r
+goback.
+--- out
+30
+30
+30
+30
+35
+35
+30
+35
+30
+30
+30
+30
+35
+35
+30
+35
+30
+30
+30
+30
+35
+35
+30
+35
+30
+30
+30
+35
+35
+30
+abc
+--- file a.dat abc\n

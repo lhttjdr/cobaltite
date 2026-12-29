@@ -132,6 +132,7 @@ declare i32 @cbl_find_program(ptr, i32, ptr, i64, i1, i32)
 declare i32 @cbl_find_entry(ptr, ptr, i64, i1, ptr)
 declare void @cbl_entered(ptr, i32, i32)
 declare void @cbl_with_1024(ptr, ptr, i64)
+declare void @cbl_number_for_letter(ptr, i32, ptr, i64, ptr, ptr)
 declare void @cbl_returning_from(ptr, ptr, i64, i32)
 declare void @cbl_unit_test(ptr, ptr, i32, ptr, i64)
 declare i32 @cbl_unit_is(ptr, ptr, i64)
@@ -183,7 +184,7 @@ declare void @cbl_caller(ptr, i32)
 declare void @cbl_caller_back(ptr)
 declare void @cbl_cancel(ptr, i32, i32)
 declare void @cbl_close_files(ptr, i32)
-declare i64 @cbl_program_address(ptr, i32, ptr, i64, i1, i32)
+declare i64 @cbl_program_address(ptr, i32, ptr, i64, i1, i32, i1)
 declare i32 @cbl_called(ptr, ptr, i64, i1, i32, ptr, ptr)
 declare void @cbl_perform(ptr, i32, i32, i32)
 declare void @cbl_perform_again(ptr, i32, i32, i32)
@@ -497,13 +498,17 @@ impl<'a> Gen<'a> {
     }
 
     /// A name of a program which the runtime takes as it takes one in an item: in the characters
-    /// of the program, which are EBCDIC with CHARSET"EBCDIC" (the IR has it in ASCII).
-    fn name_global(&mut self, name: &[u8]) -> String {
-        if !self.programs[self.program].ebcdic {
-            return self.bytes_global(name);
+    /// of the program, which are EBCDIC with CHARSET"EBCDIC" (the IR has it in ASCII). With its length. The byte of a literal which is
+    /// the number of a routine goes there as the text X"91": it is no character, which could be converted, and in an item it is the letter j.
+    fn name_global(&mut self, name: &[u8]) -> (String, String) {
+        let p = &self.programs[self.program];
+        if !p.ebcdic {
+            return (self.bytes_global(name), name.len().to_string());
         }
+        let number = p.called_name(name).ok().filter(|n| n.starts_with("X\""));
+        let name = number.as_ref().map_or(name, |n| n.as_bytes());
         let ebcdic: Vec<u8> = name.iter().map(|b| cobaltite_runtime::charset::to_ebcdic(*b)).collect();
-        self.bytes_global(&ebcdic)
+        (self.bytes_global(&ebcdic), ebcdic.len().to_string())
     }
 
     fn bytes_global(&mut self, bytes: &[u8]) -> String {
@@ -619,6 +624,7 @@ impl<'a> Gen<'a> {
                 false => None,
             };
             self.t.meta.programs.push(ProgramMeta {
+                name_mapping: Some(p.name_mapping),
                 cds,
                 parameters: p.parameters.clone(),
                 eib_parameters: p.eib_parameters.clone(),
@@ -1464,7 +1470,8 @@ impl<'a> Gen<'a> {
                 let program = self.program;
                 let (ptr, len, is_dynamic, what) = match name {
                     Operand::Text(bytes) => {
-                        (self.name_global(bytes), bytes.len().to_string(), !self.programs[program].calls_statically, "the name of the program".to_string())
+                        let (ptr, len) = self.name_global(bytes);
+                        (ptr, len, !self.programs[program].calls_statically, "the name of the program".to_string())
                     }
                     Operand::Item(p) => {
                         let at = self.place(p);
@@ -1476,7 +1483,7 @@ impl<'a> Gen<'a> {
                     }
                 };
                 let what = self.text(&what);
-                self.call("i64", "cbl_program_address", &format!("ptr %ctx, i32 {program}, ptr {ptr}, i64 {len}, i1 {is_dynamic}, i32 {what}"))
+                self.call("i64", "cbl_program_address", &format!("ptr %ctx, i32 {program}, ptr {ptr}, i64 {len}, i1 {is_dynamic}, i32 {what}, i1 {}", matches!(name, Operand::Item(_))))
             }
         }
     }
@@ -3220,6 +3227,7 @@ impl<'a> Gen<'a> {
                         Some(area) => {
                             let a = self.place(area);
                             self.line(format!("call void @llvm.memmove.p0.p0.i64(ptr @sa{program}, ptr {}, i64 {}, i1 false)", a.ptr, area.size));
+                            self.passes_status(&a.ptr, area.size, &format!("@sa{program}"), area.size);
                         }
                         // Refused with @sa if its size is not known.
                         None => {
@@ -3228,6 +3236,7 @@ impl<'a> Gen<'a> {
                                 self.line(format!("call void @cbl_move_from(ptr %ctx, i32 {tag}, i32 {id}, ptr {ptr}, i64 {len}, i32 {name})"));
                                 let kind = self.t.kind(&area.kind);
                                 self.line(format!("call void @cbl_move_to(ptr %ctx, i32 {kind}, ptr @sa{program}, i64 {})", area.size));
+                                self.passes_status(&ptr, programs[program].return_code.size, &format!("@sa{program}"), area.size);
                             }
                         }
                     }
@@ -3401,8 +3410,8 @@ impl<'a> Gen<'a> {
                         // encoding of the source for the rest, as of a name in an item.
                         let literal = self.bytes_global(name.as_bytes());
                         self.extension(&literal, &name.len().to_string(), false, arguments, returning, then);
-                        let g = self.name_global(source);
-                        self.described(&g, &source.len().to_string(), Some(&name), arguments, returning, then);
+                        let (g, length) = self.name_global(source);
+                        self.described(&g, &length, Some(&name), arguments, returning, then);
                         match otherwise {
                             Some(o) => {
                                 let o = self.to(o);
@@ -3430,18 +3439,29 @@ impl<'a> Gen<'a> {
                 }
                 self.start(&none);
                 self.call_entry_named(&name.ptr, &name.len, arguments, returning, convention, then);
+                // Its byte can be the number of a routine as well, as X"91" is the letter j of EBCDIC.
+                let (at, length) = if programs[program].ebcdic {
+                    let (to, to_len) = (self.alloca("ptr"), self.alloca("i64"));
+                    self.line(format!("call void @cbl_number_for_letter(ptr %ctx, i32 {program}, ptr {}, i64 {}, ptr {to}, ptr {to_len})", name.ptr, name.len));
+                    let (at, length) = (self.value(), self.value());
+                    self.line(format!("{at} = load ptr, ptr {to}"));
+                    self.line(format!("{length} = load i64, ptr {to_len}"));
+                    (at, length)
+                } else {
+                    (name.ptr.clone(), name.len.clone())
+                };
                 if convention.returning_is_first {
-                    self.line(format!("call void @cbl_with_1024(ptr %ctx, ptr {}, i64 {})", name.ptr, name.len));
+                    self.line(format!("call void @cbl_with_1024(ptr %ctx, ptr {at}, i64 {length})"));
                 }
-                self.extension(&name.ptr, &name.len, true, arguments, returning, then);
-                self.described(&name.ptr, &name.len, None, arguments, returning, then);
+                self.extension(&at, &length, true, arguments, returning, then);
+                self.described(&at, &length, None, arguments, returning, then);
                 match otherwise {
                     Some(o) => {
                         let o = self.to(o);
                         self.line(format!("br label %{o}"))
                     }
                     None => {
-                        self.line(format!("call void @cbl_no_program(ptr %ctx, ptr {}, i64 {})", name.ptr, name.len));
+                        self.line(format!("call void @cbl_no_program(ptr %ctx, ptr {at}, i64 {length})"));
                         self.line("unreachable");
                     }
                 }
@@ -4194,6 +4214,10 @@ impl<'a> Gen<'a> {
                 settled = Some((to, a.ptr));
             }
             Some(Returning::Item(to)) if is_area => {
+                if callee.follows_statuses {
+                    let name = self.text("RETURN-CODE");
+                    self.line(format!("call void @cbl_used(ptr %ctx, ptr @sa{id}, i64 {}, i32 {name}, i32 {id})", known.unwrap_or_else(|| cobaltite_ir::returned_size(to))));
+                }
                 let a = self.place_held(to, held.unwrap_or_default());
                 self.line(format!("call void @llvm.memmove.p0.p0.i64(ptr {}, ptr @sa{id}, i64 {}, i1 false)", a.ptr, known.unwrap_or_else(|| cobaltite_ir::returned_size(to))));
                 self.knows(&a.ptr, &a.len);
@@ -4216,6 +4240,7 @@ impl<'a> Gen<'a> {
                     let return_code = &programs[program].return_code;
                     let kind = self.t.kind(&return_code.kind);
                     self.line(format!("call void @cbl_move_to(ptr %ctx, i32 {kind}, ptr {at}, i64 {})", return_code.size));
+                    self.passes_status(&format!("@sa{id}"), area.size, &at, return_code.size);
                 }
                 // Refused with @sa.
                 (None, _) => {}
@@ -4227,6 +4252,9 @@ impl<'a> Gen<'a> {
                     let at = self.value();
                     self.line(format!("{at} = getelementptr i8, ptr @m{to_of}, i64 {to}"));
                     self.line(format!("call void @llvm.memmove.p0.p0.i64(ptr {at}, ptr {source}, i64 {}, i1 false)", callee.return_code.size));
+                    if callee.returning.is_none() {
+                        self.passes_status(&source, callee.return_code.size, &at, callee.return_code.size);
+                    }
                 }
                 _ => self.refuse("a RETURN-CODE which is not at a fixed place"),
             },
@@ -4327,6 +4355,13 @@ impl<'a> Gen<'a> {
         }
         self.start(&on);
         true
+    }
+
+    /// [MF] A RETURN-CODE went from `from` to `to`, with what a routine for byte-stream files did not tell of it (UCA051, UCA053).
+    fn passes_status(&mut self, from: &str, from_len: usize, to: &str, to_len: usize) {
+        if self.programs[self.program].follows_statuses {
+            self.line(format!("call void @cbl_passes(ptr %ctx, ptr {from}, i64 {from_len}, ptr {to}, i64 {to_len})"));
+        }
     }
 
     /// Where the RETURN-CODE of a program is, which it gives back if it has no system area.

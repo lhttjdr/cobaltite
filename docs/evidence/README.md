@@ -130,22 +130,29 @@ Web searches, 2026-12-26:
 
 ## Hitachi OpenTP1: XATMI and TX
 
-**Not settled.** The pages of XATMI and TX forbid some calls without a status for them, and leave some answers open. These are the points `UTP024` to `UTP029` ([Registered points](../unspecified-behaviour.md#registered-points)).
+**Not settled.** The pages of XATMI and TX forbid some calls without a status for them, and leave some answers open. These are the points `UTP024` to `UTP029` and `UTP032` to `UTP034` ([Registered points](../unspecified-behaviour.md#registered-points)).
 
 - The COBOL reference 3000-3-D55-A0 and -B0, PCBL0017, PCBL0163 to PCBL0188, PCBL0206, PCBL0207 and PCBL0215:
   - `UTP024`: seven pages of TX say that they cannot be used together with `CBLDCTRN`; those of `TXCLOSE` and `TXINFORM` do not. The guide forbids it for the calls of TX as a whole (below). No status is for it.
-  - `UTP025`: table 4-2 does not allow `TXOPEN` in a transaction (PCBL0163), but its page lets it be repeated (PCBL0184).
+  - `UTP025`: table 4-2 does not allow `TXOPEN` in a transaction (PCBL0163), but its page lets it be repeated (PCBL0184). Nor does the table allow it in an MHP, and the page has no status for a wrong context.
+  - `UTP032`: table 4-2 allows `TXBEGIN` in an MHP outside a transaction (PCBL0163), and the page of `TXBEGIN` says that an MHP cannot call it (PCBL0180).
+  - `UTP033`: TRANSACTION-STATE is the state of the current transaction (PCBL0183). `TXROLLBACK` in a branch marks that branch, and does not ask the root branch for the rollback by RPC (PCBL0185); U-ROLL marks the process which calls it (PCBL0145). What another branch gets from `TXINFORM` then is not said, and the example of `TXINFORM` only displays the state.
+  - `UTP034`: the pages of the calls and the tables have no SPP below an MHP. `BEGIN` is for an SPP outside a transaction, and `U-ROLL` "can be called from any transaction branch of the global transaction" (PCBL0139, PCBL0145). Table 4-2 allows `TXBEGIN` in an SPP outside a transaction (PCBL0163). It has no place for `TXROLLBACK` in a branch other than the root, which the page of `TXROLLBACK` allows (PCBL0185).
   - `UTP026`: `LEN` 0 is not to be set for X_OCTET (PCBL0168, PCBL0174), and a service with `void` can be called so (PCBL0017).
   - `UTP027`: appendix A.3 lists `TPSVCSTART` and `TPRETURN` for service programs of `CBLDCRPC` too (PCBL0215); by table 4-2 `TPRETURN` is for service programs of XATMI only.
   - `UTP028`: `TPRETURN` is not to be called in a program which the service program calls (PCBL0174).
   - `UTP029`: `TPEOTYPE` is for an answer of another type; an answer without data has none, and with `TPFAIL` another status is due (PCBL0168).
 - プログラム作成の手引 3000-3-D51-A0: the calls of transaction control of OpenTP1 and those of TX are not to be used together, only one of the two (5.2.3, PROG0197; `UTP024`), where table 5-6 has all nine as calls of TX. The operation of any processing after `tpreturn()` is not guaranteed (5.1.7, PROG0192; `UTP028`). UAPs which `dc_rpc_call` calls can call `tpcall()` (PROG0190).
+  - `UTP032`: the list of the calls allows `tx_begin` in an MHP outside a transaction (PROG0024); table 5-7 allows no call of TX in an MHP (PROG0195), and an MHP cannot control a transaction with calls (PROG0059, PROG0112).
+  - `UTP033`: the root branch is told that a branch can only roll back (PROG0060). Nothing is said of the other branches.
+  - `UTP034`: a contradiction. An SPP whose service an MHP requests with `dc_rpc_call` cannot call the functions which control a transaction (2.3.1, PROG0059; 3.7.1, PROG0112), and one is to make sure that it does not. What a call gives then is not said, nor whether the rule holds for an SPP which that SPP calls. In 3.7.1 it follows the rule for the service functions of an MHP; the main function of an MHP can begin a transaction and take synchronisation points between `dc_rpc_open` and `dc_mcf_mainloop` and between that and `dc_rpc_close` (3.7.1 (5), PROG0112, p. 213 of the PDF), so an SPP which the main function calls is not meant. PROG0059 explains the calls as those which begin a transaction or take a synchronisation point.
 - システム定義 3000-3-D52-E0 and -D0: service functions of a server with `server_type` "betran" cannot use the functions of XATMI (DEFI0138).
 - C言語編 3000-3-D54-B0, `tpcall` (PRGC0174), `tpacall` (PRGC0171), `tpreturn` (PRGC0182), `tpsend` (PRGC0183) and `tx_open`: the same rules, and no result for breaking them. The English COBOL reference 3000-3-D55-30(E): the same rule for `LEN`.
 - X/Open: The TX Specification (C504), whose table 7-1 allows `tx_open` in a transaction, and The XATMI Specification (C506), on pubs.opengroup.org (9694999599 and 9694999399): the wording which the pages translate, and no answer to these points. They are not in `reference/`.
 
 **Settled, where the pages disagree:**
 
+- The calls of TX and `TPCALL` in an MHP. Table 4-2 has no place for them, but for `TXBEGIN` (PCBL0163), and gives no status. The page of each has TX-PROTOCOL-ERROR for a call in a wrong context (PCBL0180 to PCBL0188, not `TXOPEN`), and `TPCALL` has TPEPROTO (PCBL0168). Chapter 7 of the TX Specification has TX_PROTOCOL_ERROR for every call which the state does not allow.
 - The transaction attribute. Note 4 of table 4-2 asks for `atomic_update=Y` in a UAP which calls `TXBEGIN`, `TXCOMMIT`, `TXROLLBACK` or a call which sets something (PCBL0163). The guide says that a transaction can be started whatever `atomic_update` is, if `TXOPEN` was called (5.2.2, PROG0196). The guide is followed, as it tells the case with `TXOPEN` and without it apart.
 - A type which the service does not take, with `TPNOTRAN`. Note 4 of `TPCALL` makes the transaction only roll back, without an exception (PCBL0168). The text of `TPNOTRAN` leaves the transaction alone when a service which was started fails; here none is started. So the note is followed.
 - `trn_expiration_time` has to be another value than 0 for XATMI (5.1.5, PROG0190), though the operand can be 0. The description cannot have 0 with `xatmi-services`.
@@ -155,6 +162,16 @@ Web searches, 2026-12-27:
 - Yahoo! JAPAN: "OpenTP1 tx_open トランザクション内 dc_trn_begin 併用 エラー", "OpenTP1 CBLDCTRN TXBEGIN 併用できません 動作", "OpenTP1 tpcall X_OCTET 長さ 0 TPEINVAL", "OpenTP1 TPRETURN サブプログラム 呼び出し TPSVCSTART betran", "OpenTP1 tpreturn 後の処理 保証しません サービス関数 xatmi_cbl", "OpenTP1 tpcall TPNOCHANGE TPEOTYPE 応答 データ部なし", "OpenTP1 XATMI COBOL TPCALL TPRETURN TPSVCSTART example", "XATMI tpcall TPNOCHANGE NULL reply TPEOTYPE", "OpenTP1 tx_open tx_begin dc_trn_begin 日立 事务 混用 错误".
 - Google, DuckDuckGo and Bing: "OpenTP1 XATMI tpreturn TPSVCSTART betran server_type".
 - The hits are the pages above, their older editions as PDFs on tmphero.org, manualzz.com and scribd.com, and pages of other products (Tuxedo, Enduro/X, Fuxedo). None settles a point.
+
+Web searches, 2026-12-29, for TX in an MHP and the state in another branch:
+
+- Yahoo! JAPAN: "OpenTP1 TXINFORM TRANSACTION-STATE TX-ROLLBACK-ONLY トランザクションブランチ", "OpenTP1 tx_info transaction_state rollback_only 非ルートブランチ", "OpenTP1 MHP TXBEGIN TX-PROTOCOL-ERROR", "OpenTP1 MHP tx_rollback 呼び出せません TX_PROTOCOL_ERROR", "tx_info transaction_state TX_ROLLBACK_ONLY subordinate branch new branch global transaction", "OpenTP1 tx_info 事务分支 回滚 状态 TX_ROLLBACK_ONLY". Bing gave nothing usable, DuckDuckGo a captcha, which was not bypassed. Google was not asked.
+- Opened: the pages above and their older editions, `tx_info` of the C reference (PRGC0193), and the commands which show transactions (OPER0356). None settles a point.
+
+Web searches, 2026-12-29, for transaction control in an SPP below an MHP:
+
+- Yahoo! JAPAN: "OpenTP1 MHP SPP サービス要求 トランザクション制御 関数 呼び出せません", "OpenTP1 MHP から呼び出された SPP CBLDCTRN U-ROLL ロールバック", "OpenTP1 MHP dc_rpc_call SPP dc_trn_begin エラー リターン".
+- Opened: PROG0059 and PROG0112, 3000-3-D51-50 (PROG0101), which has the same sentence, and PROG0114, 3000-3-D51-80 (PROG0026), 3000-3-D54-50 (PRGC0028) and 3000-3-D54-B0 (PRGC0029, PRGC0122), which say nothing of it. No page gives a result for the call.
 
 <a id="hitachi-opentp1-mcf-points"></a>
 

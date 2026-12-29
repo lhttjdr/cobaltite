@@ -276,8 +276,11 @@ impl<'a> Machine<'a> {
     // -- programs ------------------------------------------------------------
 
     fn address_of_program(&self, name_operand: &Operand) -> Result1<u64> {
-        let name = self.name_of_program(name_operand)?;
+        let mut name = self.name_of_program(name_operand)?;
         let found = self.find(&name, self.is_dynamic(name_operand))?.map(|id| (id, self.programs[id].parent.is_some()));
+        if found.is_none() {
+            name = self.number_for_letter(name_operand, &name, "SET ... TO ENTRY")?.unwrap_or(name);
+        }
         let is_described = found.is_none() && self.is_described(&name);
         if let Some(text) = self.lacks_routine(&name, "SET ... TO ENTRY").filter(|_| found.is_none()) {
             return Err(Problem::Text(text));
@@ -300,7 +303,10 @@ impl<'a> Machine<'a> {
 
     fn named_callable(&self, operand: &Operand) -> Result1<Callable> {
         let name = self.name_of_program(operand)?;
-        Ok(self.find(&name, self.is_dynamic(operand))?.map_or(Callable::Described(name), Callable::Program))
+        if let Some(id) = self.find(&name, self.is_dynamic(operand))? {
+            return Ok(Callable::Program(id));
+        }
+        Ok(Callable::Described(self.number_for_letter(operand, &name, "CALL")?.unwrap_or(name)))
     }
 
     /// For GnuCOBOL its address is still good after CANCEL.

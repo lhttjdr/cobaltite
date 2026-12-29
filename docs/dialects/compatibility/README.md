@@ -913,7 +913,7 @@ Not yet:
 
 | Dialect | List | `run`, compiled, Java | `check`, `lint`, graph |
 | --- | --- | --- | --- |
-| Micro Focus | the names and numbers in the books of Enterprise Developer 11.0, Visual COBOL 11.0 and Object COBOL 4.1, and a few in older ones, for all versions | ◐ ten are executed, [see below](#routines-of-micro-focus-which-are-executed); of `X"AF"` (HRCLRHCALL6W) some functions are; the others are named, not executed | ✔ |
+| Micro Focus | the names and numbers in the books of Enterprise Developer 11.0, Visual COBOL 11.0 and Object COBOL 4.1, and a few in older ones, for all versions | ◐ 28 are executed, [see below](#routines-of-micro-focus-which-are-executed); of `X"AF"` (HRCLRHCALL6W) some functions are; the others are named, not executed | ✔ |
 | GnuCOBOL | `cobc --list-system` of 3.2, in capitals only | ◐ named, not executed, also if a given program has the name | ✔ |
 | IBM | the services which the Programming Guide and the Migration Guide of Enterprise COBOL 6.4 name | ◐ named, not executed | ✔ |
 | RM/COBOL, ACUCOBOL-GT | the subprogram libraries of their books | ✘ no `CALL` is executed | ✔ |
@@ -929,8 +929,12 @@ Not yet:
 | `CBL_TOUPPER`, `CBL_TOLOWER` | HRCLRHCALL53, HRCLRHCALL52, BKPPPPLIBRS092 | ◐ but for a character of two bytes whose second byte is a letter, which no page settles (`UCA042`), and `CHARSET"EBCDIC"` (HRCLRHCALL13) | ◐ by a literal | ✔ |
 | `CBL_AND`, `CBL_OR`, `CBL_XOR`, `CBL_EQ`, `CBL_IMP`, `CBL_NOT` | HRCLRHCALL0E, HRCLRHCALL1E, HRCLRHCALL3I, HRCLRHCALL5H, HRCLRHCALL1T, HRCLRHCALL2Q, HRCLRHCALL3F | ✔ | ◐ by a literal | ✔ |
 | `X"F4"`, `X"F5"` | HRCLRHCALL74, HRCLRHCALL75 | ✔ | ◐ by a literal | ✔ |
+| `CBL_CREATE_FILE`, `CBL_OPEN_FILE`, `CBL_READ_FILE`, `CBL_WRITE_FILE`, `CBL_CLOSE_FILE`, `CBL_FLUSH_FILE` | HRCLRHCALL1O, HRCLRHCALL3G, HRCLRHCALL3K, HRCLRHCALL57, HRCLRHCALL1K, HRCLRHCALL25, HRCLRHCALL7J | ◐ but for a file in a library (`.lbr`), the locks on bytes, `CHARSET"EBCDIC"` (HRCLRHCALL04), and what no page settles (`UCA051` to `UCA056`) | ◐ by a literal | ✔ |
+| `CBL_CHECK_FILE_EXIST`, `CBL_COPY_FILE`, `CBL_DELETE_FILE`, `CBL_RENAME_FILE` | HRCLRHCALL1I, HRCLRHCALL1M, HRCLRHCALL1S, HRCLRHCALL3R, HRCLRHCALL7J | ◐ but for a file in a library (`.lbr`), a datastore URL, `CHARSET"EBCDIC"` (HRCLRHCALL0A), and what no page settles (`UCA057`, `UCA059`, `UCA060`) | ◐ by a literal | ✔ |
+| `CBL_CREATE_DIR`, `CBL_DELETE_DIR`, `CBL_CHANGE_DIR`, `CBL_READ_DIR`, `CBL_GET_CURRENT_DIR` | HRCLRHCALL1N, HRCLRHCALL1R, HRCLRHCALL1H, fhdire (Server Express 4.0 SP2), HRCLRHCALL2C | ◐ but for `CHARSET"EBCDIC"` (HRCLRHCALL0A), and what no page settles (`UCA057`, `UCA058`, `UCA060`, `UCA061`) | ◐ by a literal | ✔ |
+| `CBL_SPLIT_FILENAME`, `CBL_JOIN_FILENAME`, `CBL_LOCATE_FILE` | HRCLRHCALL4D, HRCLRHCALL2S, HRCLRHCALL2T | ◐ but for a file in a library (`.lbr`), `CHARSET"EBCDIC"` (HRCLRHCALL0A), and what no page settles (`UCA061` to `UCA065`) | ◐ by a literal | ✔ |
 
-- The status, always 0, goes to the item of `RETURNING`, else to `RETURN-CODE` (HRCLRHCALL18); the logic routines leave `RETURN-CODE` as it is (HRCLRHCALL0E).
+- The status goes to the item of `RETURNING`, else to `RETURN-CODE` (HRCLRHCALL18): a file status for the byte-stream files, whole files and folders (HRCLRHCALL7J), numbers of their own for `CBL_GET_CURRENT_DIR` and the routines for names, 0 for the others. The logic routines leave `RETURN-CODE` as it is (HRCLRHCALL0E).
 - In Java also refused: an argument whose length or place depends on `OCCURS DEPENDING ON`, and a length which goes over the end of an item of the `LINKAGE SECTION`.
 - `BY VALUE LENGTH OF item SIZE 4` is taken for every `CALL`, as HRCLRHCALL2C has it.
 

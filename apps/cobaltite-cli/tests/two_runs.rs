@@ -2843,6 +2843,108 @@ fn a_read_of_a_keyed_file_waits_for_another_run_hrlhlhpdfb03_hrcdrhcdir5p_hrflrh
     });
 }
 
+/// Something else has the name of the file of changes beside a relative or indexed file: no OPEN of any mode removes it or changes it, the data file has what the
+/// run wrote, and a run of Micro Focus tells it once. One which shares the file tells that it has no locks for records (HRLHLHPDFA07).
+#[test]
+fn something_else_with_the_name_of_the_changes_stays_hrlhlhpdfa07() {
+    const FOREIGN: &str = "data.cobaltite-records, beside the file F (data), is not a file of changes of Cobaltite, and stays as it is";
+    assert!(["", "zh/", "ja/"].map(guide).iter().all(|text| text.contains("`is not a file of changes of Cobaltite, and stays as it is`")));
+    let place = Place::new("foreign");
+    let mut all = Vec::new();
+    for way in ways() {
+        for org in [INDEXED_IN_ORDER, RELATIVE_IN_ORDER] {
+            MODES.iter().for_each(|mode| all.push((way, org, "MF", "", *mode)));
+            ["I-O", "OUTPUT"].iter().for_each(|mode| all.push((way, org, "MF", "$SET AUTOLOCK", *mode)));
+            ["I-O", "OUTPUT"].iter().for_each(|mode| all.push((way, org, "GC", "", *mode)));
+        }
+    }
+    let kinds = [(INDEXED_IN_ORDER, "MF"), (RELATIVE_IN_ORDER, "MF"), (INDEXED_IN_ORDER, "GC"), (RELATIVE_IN_ORDER, "GC")];
+    let data = kinds.map(|(org, dialect)| made(&place, org, dialect));
+    parallel::each(&all, || (), |_, &(way, org, dialect, head, mode)| {
+        let what = format!("{way:?} {dialect} {head} {org} {mode}");
+        let there = &data[kinds.iter().position(|k| *k == (org, dialect)).unwrap()];
+        let folder = place.data(&format!("data-{way:?}-{dialect}-{}-{mode}-{}", &org[..3], !head.is_empty()), Some(there));
+        fs::write(folder.join("data.cobaltite-records"), "text").unwrap();
+        let then = match mode {
+            "I-O" => "READ F MOVE 'new' TO V REWRITE R PERFORM TELL",
+            "INPUT" => "READ F PERFORM TELL",
+            _ => "MOVE '003new' TO R MOVE 3 TO N WRITE R PERFORM TELL",
+        };
+        let (code, out, errors) = Program::new("foreign", &opening(head, org, mode, then), dialect, way).ran(&folder);
+        assert_eq!((code, out.as_str()), (Some(0), "00\n00\n00\n"), "{what}: {errors}");
+        let warnings: Vec<&str> = errors.lines().filter(|l| l.starts_with("warning: ")).collect();
+        match (dialect, head, mode) {
+            ("GC", ..) => assert!(warnings.is_empty(), "{what}: {errors}"),
+            (_, "$SET AUTOLOCK", "I-O") => assert!(warnings.len() == 1 && warnings[0].contains(": no locks for records can be had at "), "{what}: {errors}"),
+            _ => assert!(warnings.len() == 1 && warnings[0].ends_with(FOREIGN), "{what}: {errors}"),
+        }
+        let bytes = fs::read(folder.join("data")).unwrap();
+        assert_eq!(bytes.windows(3).any(|w| w == b"new"), mode != "INPUT", "{what}");
+        assert_eq!(fs::read(folder.join("data.cobaltite-records")).unwrap(), b"text", "{what}");
+        assert_eq!(names(&folder), ["data", "data.cobaltite-records"], "{what}");
+    });
+}
+
+/// A file of changes which this run may not read can have changes which are not in the data file: no OPEN of any mode, organization and dialect opens the
+/// file, and both stay as they are, so that no old record is read (HRLHLHPDFA07). With the permission the next run finds the changes.
+#[cfg(unix)]
+#[test]
+fn changes_which_cannot_be_read_refuse_the_open_hrlhlhpdfa07() {
+    use std::os::unix::fs::PermissionsExt;
+    const UNREADABLE: &str = "cannot be read, and it can have changes which are not in the file yet";
+    assert!(["", "zh/", "ja/"].map(guide).iter().all(|text| text.contains(&format!("`{UNREADABLE}`"))));
+    let place = Place::new("unreadable");
+    let may_read = |path: &Path, may: bool| fs::set_permissions(path, fs::Permissions::from_mode(if may { 0o644 } else { 0 })).unwrap();
+    let probe = place.0.join("probe");
+    fs::write(&probe, "text").unwrap();
+    may_read(&probe, false);
+    if fs::read(&probe).is_ok() {
+        eprintln!("Skipped: the user of the tests may read every file.");
+        return;
+    }
+    let orgs = [INDEXED_IN_ORDER, RELATIVE_IN_ORDER, "SEQUENTIAL"];
+    let mut all = Vec::new();
+    for way in ways() {
+        for org in orgs {
+            MODES.iter().for_each(|mode| all.push((way, org, "MF", "", *mode)));
+            all.push((way, org, "MF", "$SET AUTOLOCK", "I-O"));
+            all.push((way, org, "MF", "$SET AUTOLOCK", "INPUT"));
+            ["INPUT", "I-O"].iter().for_each(|mode| all.push((way, org, "GC", "", *mode)));
+        }
+    }
+    let kinds: Vec<_> = ["MF", "GC"].iter().flat_map(|dialect| orgs.map(|org| (org, *dialect))).collect();
+    let data: Vec<Vec<u8>> = kinds.iter().map(|(org, dialect)| made(&place, org, dialect)).collect();
+    parallel::each(&all, || (), |_, &(way, org, dialect, head, mode)| {
+        let what = format!("{way:?} {dialect} {head} {org} {mode}");
+        let there = &data[kinds.iter().position(|k| *k == (org, dialect)).unwrap()];
+        let folder = place.data(&format!("data-{way:?}-{dialect}-{}-{mode}-{}", &org[..3], !head.is_empty()), Some(there));
+        let side = folder.join("data.cobaltite-records");
+        fs::write(&side, "cobrec1\n\0\0\0\0\0\0\0\x01").unwrap();
+        may_read(&side, false);
+        let (code, out, errors) = Program::new("unreadable", &opening(head, org, mode, "CONTINUE"), dialect, way).ran(&folder);
+        assert_eq!((code, out.as_str()), (Some(3), ""), "{what}: {errors}");
+        assert!(errors.contains(&format!("not supported: OPEN {mode} of the file F (data): ")) && errors.contains(&format!("data.cobaltite-records {UNREADABLE}: ")), "{what}: {errors}");
+        assert_eq!(names(&folder), ["data", "data.cobaltite-records"], "{what}");
+        may_read(&side, true);
+        assert_eq!((&fs::read(folder.join("data")).unwrap(), fs::read(&side).unwrap().as_slice()), (there, &b"cobrec1\n\0\0\0\0\0\0\0\x01"[..]), "{what}");
+    });
+    // The changes of a killed run.
+    parallel::each(&ways(), || (), |_, &way| {
+        for (org, there) in [(INDEXED, &data[0]), (RELATIVE, &data[1])] {
+            let writes = opening("$SET AUTOLOCK", org, "I-O", "MOVE '003new' TO R MOVE '003' TO K MOVE 3 TO N WRITE R PERFORM TELL DISPLAY 'has' ACCEPT W");
+            let reads = Program::new("reads", &opening("", org, "I-O", "MOVE '003' TO K MOVE 3 TO N READ F PERFORM TELL DISPLAY R"), "MF", way);
+            let folder = place.data(&format!("data-killed-{}-{way:?}", &org[..3]), Some(there));
+            Program::new("writes", &writes, "MF", way).having(&folder).kill();
+            let side = folder.join("data.cobaltite-records");
+            may_read(&side, false);
+            let (code, out, errors) = reads.ran(&folder);
+            assert!((code, out.as_str()) == (Some(3), "") && errors.contains(UNREADABLE), "{org} {way:?}: {out} {errors}");
+            may_read(&side, true);
+            assert_eq!(reads.shown(&folder), "00\n00\n003new\n00\n", "{org} {way:?}");
+        }
+    });
+}
+
 /// A run which is killed keeps what it wrote before: the change is in the side file beside the data, a half entry at its end is cut off, and the
 /// next run reads it, writes the data file and removes the side file (HRLHLHPDFA07).
 #[test]
@@ -3867,5 +3969,248 @@ fn a_second_run_with_other_keys_hrlhlpdf613u907_hrcdrhcdir3z() {
         assert_eq!(holding.end(), "00\n003new\n00\n", "{what}");
         assert_eq!(fs::read(folder.join("data")).unwrap(), [&there[..], b"003new"].concat(), "{what}");
         assert_eq!(names(&folder), ["data"], "{what}");
+    });
+}
+
+/// The routines for byte-stream files beside another run (MLB-050): what the deny-modes do not allow is 9/065, x"3941" (HRCLRHCALL3G,
+/// HRFLRHFSTA02), also against a COBOL OPEN I-O; two which only read and deny no reading have the file together. What the deny-modes would allow but the locks cannot
+/// tell is refused, and nothing of the file changes.
+#[test]
+fn byte_stream_files_in_two_runs_hrclrhcall3g_hrflrhfsta02() {
+    let place = Place::new("byte-streams");
+    let ways = ways();
+    let text = |access: u8, deny: u8, waits: bool| {
+        let hold = if waits { "ACCEPT W" } else { "CONTINUE" };
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X COMP-X VALUE {access}.\n01 D PIC X COMP-X VALUE {deny}.\n\
+             01 Z PIC X COMP-X VALUE 0.\n01 H PIC X(4) COMP-5.\n01 W PIC X(2).\n01 N PIC 9(5).\nPROCEDURE DIVISION.\nCALL \"CBL_OPEN_FILE\" USING \"data\" A D Z H\n\
+             IF RETURN-CODE = 0 DISPLAY '00' {hold} ELSE MOVE RETURN-CODE TO N DISPLAY N END-IF\nMOVE 0 TO RETURN-CODE\nSTOP RUN.\n"
+        )
+    };
+    let program = |name: &str, text: &str| parallel::each(&ways, || (), |_, way| Program::new(name, text, "MF", *way));
+    let alone = program("alone", &text(3, 0, true));
+    let readers = program("readers", &text(1, 1, true));
+    let shares = program("shares", &text(3, 3, true));
+    let cobol = program("cobol", &opening("", RELATIVE, "I-O", "ACCEPT W"));
+    // COBOL files which write beside others: one which denies writing cannot be beside them, whoever comes first.
+    let shared = program("shared", &opening("$SET AUTOLOCK", RELATIVE, "I-O", "ACCEPT W"));
+    let comes = program("comes", &opening("$SET AUTOLOCK", RELATIVE, "I-O", "CONTINUE"));
+    let allows = program("allows", &text(1, 3, false));
+    let reads = program("reads", &text(1, 1, false));
+    let writes = program("writes", &text(3, 0, false));
+    let both = program("both", &text(3, 3, false));
+    let there = made(&place, RELATIVE, "MF");
+    let mut cases = Vec::new();
+    for first in 0..ways.len() {
+        for second in 0..ways.len() {
+            cases.push((&alone[first], &reads[second], Some("14657\n")));
+            cases.push((&readers[first], &reads[second], Some("00\n")));
+            cases.push((&readers[first], &writes[second], Some("14657\n")));
+            cases.push((&cobol[first], &reads[second], Some("14657\n")));
+            cases.push((&shares[first], &both[second], None));
+            cases.push((&shared[first], &reads[second], Some("14657\n")));
+            cases.push((&shared[first], &allows[second], Some("00\n")));
+            cases.push((&readers[first], &comes[second], Some("9/065\n")));
+        }
+    }
+    let cases: Vec<_> = cases.into_iter().enumerate().collect();
+    parallel::each(&cases, || (), |_, (i, (first, second, expected))| {
+        let folder = place.data(&format!("data-{i}"), Some(&there));
+        let held = first.holding(&folder);
+        let (code, out, errors) = second.ran(&folder);
+        match expected {
+            Some(expected) => assert_eq!((code, out.as_str()), (Some(0), *expected), "{i} {:?} beside {:?}: {errors}", second.way, first.way),
+            None => assert!(code != Some(0) && out.is_empty() && errors.contains("which another run has open with a deny-mode by which both could have it"), "{i}: {out}{errors}"),
+        }
+        held.end();
+        assert_eq!((fs::read(folder.join("data")).unwrap(), names(&folder)), (there.clone(), vec!["data".to_string()]), "{i}");
+    });
+}
+
+/// The routines for whole files beside another run (MLF-018): a file which that one has open by a COBOL OPEN is neither deleted, renamed nor
+/// copied, onto or from it (HRCLRHCALL1S, HRCLRHCALL3R, HRCLRHCALL1M). It is said, and nothing changes.
+#[test]
+fn whole_files_in_two_runs_hrclrhcall1s_hrclrhcall3r_hrclrhcall1m() {
+    let place = Place::new("whole-files");
+    let ways = ways();
+    let program = |name: &str, text: &str| parallel::each(&ways, || (), |_, way| Program::new(name, text, "MF", *way));
+    let holds = program("holds", &opening("", RELATIVE, "I-O", "ACCEPT W"));
+    // One which writes beside others, and one which only reads: only beside this one the file can be copied, which is reading too (HRLHLHPDFA07).
+    let shares = program("shares", &opening("$SET AUTOLOCK", RELATIVE, "I-O", "ACCEPT W"));
+    let reads = program("reads", &opening("", RELATIVE, "INPUT", "ACCEPT W"));
+    const COPIES: usize = 2;
+    let calls = ["CBL_DELETE_FILE\" USING \"data\"", "CBL_RENAME_FILE\" USING \"data\" \"new\"", "CBL_COPY_FILE\" USING \"data\" \"new\"", "CBL_COPY_FILE\" USING \"other\" \"data\""];
+    let others: Vec<_> = calls
+        .iter()
+        .enumerate()
+        .map(|(i, call)| {
+            let text = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X PIC X.\nPROCEDURE DIVISION.\nCALL \"{call}\nDISPLAY 'done'\nSTOP RUN.\n");
+            program(&format!("other-{i}"), &text)
+        })
+        .collect();
+    let there = made(&place, RELATIVE, "MF");
+    // No level lets the file go.
+    let deletes = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\nCALL \"{}\nDISPLAY 'done'\nSTOP RUN.\n", calls[0]);
+    let accepting = parallel::each(&ways, || (), |_, way| Program::by("accepting", &deletes, "MF", *way, &["UCA060=unguaranteed"]));
+    let mut cases: Vec<_> = accepting.iter().map(|program| (&holds[0], program, false)).collect();
+    for first in 0..ways.len() {
+        for (other, programs) in others.iter().enumerate() {
+            for second in programs {
+                cases.push((&holds[first], second, false));
+                cases.push((&shares[first], second, false));
+                cases.push((&reads[first], second, other == COPIES));
+            }
+        }
+    }
+    let cases: Vec<_> = cases.into_iter().enumerate().collect();
+    parallel::each(&cases, || (), |_, (i, (first, second, goes_on))| {
+        let folder = place.data(&format!("data-{i}"), Some(&there));
+        fs::write(folder.join("other"), "other").unwrap();
+        let held = first.holding(&folder);
+        let (code, out, errors) = second.ran(&folder);
+        if *goes_on {
+            assert_eq!((code, out.as_str()), (Some(0), "done\n"), "{i} {:?} beside {:?}: {errors}", second.way, first.way);
+            assert_eq!(fs::read(folder.join("new")).unwrap(), there, "{i}");
+            held.end();
+            return assert_eq!(names(&folder), ["data", "new", "other"], "{i}");
+        }
+        let is_told = errors.contains("UCA060") && errors.contains("of a file which another run has open, which is not done here: nothing was changed (");
+        assert!(code != Some(0) && out.is_empty() && is_told, "{i} {:?} beside {:?}: {out}{errors}", second.way, first.way);
+        held.end();
+        assert_eq!((fs::read(folder.join("data")).unwrap(), names(&folder)), (there.clone(), vec!["data".to_string(), "other".to_string()]), "{i}");
+        // And when that run has ended it is done.
+        let (code, out, errors) = second.ran(&folder);
+        assert_eq!((code, out.as_str()), (Some(0), "done\n"), "{i}: {errors}");
+    });
+}
+
+/// A call of each routine which gets the file `data`, and whether that file is there.
+const BESIDE: [(&str, bool); 11] = [
+    ("CBL_DELETE_FILE\" USING \"data\"", true),
+    ("CBL_RENAME_FILE\" USING \"data\" \"new\"", true),
+    ("CBL_RENAME_FILE\" USING \"other\" \"data\"", false),
+    ("CBL_COPY_FILE\" USING \"data\" \"new\"", true),
+    ("CBL_COPY_FILE\" USING \"other\" \"data\"", true),
+    ("CBL_COPY_FILE\" USING \"other\" \"data\"", false),
+    ("CBL_CHECK_FILE_EXIST\" USING \"data\" D", true),
+    ("CBL_OPEN_FILE\" USING \"data\" A B Z H", true),
+    ("CBL_OPEN_FILE\" USING \"data\" B Z Z H", true),
+    ("CBL_CREATE_FILE\" USING \"data\" B Z Z H", true),
+    ("CBL_CREATE_FILE\" USING \"data\" B Z Z H", false),
+];
+
+/// A program which calls the routine, in each way.
+fn calling(call: &str) -> Vec<Program> {
+    let text = format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X COMP-X VALUE 1.\n01 B PIC X COMP-X VALUE 3.\n\
+         01 Z PIC X COMP-X VALUE 0.\n01 H PIC X(4) COMP-5.\n01 D PIC X(16).\nPROCEDURE DIVISION.\nCALL \"{call}\nDISPLAY 'done'\nMOVE 0 TO RETURN-CODE\nSTOP RUN.\n"
+    );
+    parallel::each(&ways(), || (), |_, way| Program::new(call, &text, "MF", *way))
+}
+
+fn guide_on_routines(language: &str) -> String {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../../docs/{language}using/library-routines.md"));
+    fs::read_to_string(path).unwrap().replace("\r\n", "\n")
+}
+
+/// The routines for files beside a file of changes which this run may not read (MLF-105, MLB-079): it can have changes which are not in the data, so, as
+/// OPEN does (HRLHLHPDFA07), each of them stops before anything is changed, and both files stay. With the permission the file can be deleted.
+#[cfg(unix)]
+#[test]
+fn the_routines_for_files_beside_changes_which_cannot_be_read_hrclrhcall1s_hrclrhcall1m_hrclrhcall3r_hrclrhcall1o() {
+    use std::os::unix::fs::PermissionsExt;
+    const WHY: &str = "cannot be read, and it can have changes which are not in the file yet";
+    assert!(["", "zh/", "ja/"].map(guide_on_routines).iter().all(|text| text.contains(&format!("`{WHY}`"))));
+    let place = Place::new("unreadable-changes");
+    let may_read = |path: &Path, may: bool| fs::set_permissions(path, fs::Permissions::from_mode(if may { 0o644 } else { 0 })).unwrap();
+    let probe = place.0.join("probe");
+    fs::write(&probe, "text").unwrap();
+    may_read(&probe, false);
+    if fs::read(&probe).is_ok() {
+        eprintln!("Skipped: the user of the tests may read every file.");
+        return;
+    }
+    // Nothing is left to be put into the data by it.
+    let done = b"cobrec1\n\0\0\0\0\0\0\0\0";
+    let programs: Vec<_> = BESIDE.iter().map(|(call, is_there)| (calling(call), *is_there)).collect();
+    let cases: Vec<_> = programs.iter().flat_map(|(all, is_there)| all.iter().map(move |p| (p, *is_there))).enumerate().collect();
+    parallel::each(&cases, || (), |_, (i, (program, is_there))| {
+        let folder = place.data(&format!("data-{i}"), is_there.then_some(b"text".as_slice()));
+        let side = folder.join("data.cobaltite-records");
+        fs::write(&side, done).unwrap();
+        fs::write(folder.join("other"), "other").unwrap();
+        may_read(&side, false);
+        let before = names(&folder);
+        let (code, out, errors) = program.ran(&folder);
+        may_read(&side, true);
+        let is_told = errors.contains(&format!("data.cobaltite-records {WHY}: ")) && errors.contains("; nothing was changed (");
+        assert!(code != Some(0) && out.is_empty() && is_told, "{i} {:?}: {out}{errors}", program.way);
+        assert_eq!((names(&folder), fs::read(&side).unwrap().as_slice()), (before, done.as_slice()), "{i}");
+        assert_eq!(fs::read(folder.join("data")).ok(), is_there.then(|| b"text".to_vec()), "{i}");
+        assert_eq!(fs::read(folder.join("other")).unwrap(), b"other", "{i}");
+    });
+    parallel::each(&programs[0].0, || (), |_, program| {
+        let folder = place.data(&format!("may-{:?}", program.way), Some(b"text"));
+        fs::write(folder.join("data.cobaltite-records"), done).unwrap();
+        assert_eq!(program.shown(&folder), "done\n", "{:?}", program.way);
+        assert!(names(&folder).is_empty(), "{:?}", program.way);
+    });
+}
+
+/// The routines for files beside changes which a run that was ended has left (MLF-103, MLB-078): as OPEN refuses a file with changes which it cannot
+/// apply (HRLHLHPDFA07), each of them stops before anything is changed. Of a file in which all changes are, what is beside it goes with it; a file of
+/// others with that name stays.
+#[test]
+fn the_routines_for_files_beside_changes_which_were_left_hrclrhcall1s_hrclrhcall1m_hrclrhcall3r_hrclrhcall1o() {
+    let place = Place::new("left-changes");
+    let there = made(&place, RELATIVE, "MF");
+    let writes = opening("$SET AUTOLOCK", RELATIVE, "I-O", "MOVE '003new' TO R MOVE 3 TO N WRITE R PERFORM TELL DISPLAY 'has' ACCEPT W");
+    let killed = place.data("killed", Some(&there));
+    Program::new("writes", &writes, "MF", Way::Run).having(&killed).kill();
+    let pending = fs::read(killed.join("data.cobaltite-records")).unwrap();
+    assert_eq!(fs::read(killed.join("data")).unwrap(), there);
+    let programs: Vec<_> = BESIDE.iter().map(|(call, _)| calling(call)).collect();
+    let mut wrong = pending.clone();
+    *wrong.last_mut().unwrap() ^= 0xFF;
+    let later = b"cobrec2\n12345678changes".to_vec();
+    let sides = [
+        (&pending, "has changes of Micro Focus programs which are not in the data file yet"),
+        (&later, "is of a later version of Cobaltite and can have changes which are not in the file yet"),
+        (&wrong, "has changes which cannot be read"),
+    ];
+    for guide in ["", "zh/", "ja/"].map(guide_on_routines) {
+        sides.iter().for_each(|(_, why)| assert!(guide.contains(&format!("`{why}")), "{why}"));
+        assert!(guide.contains("`has changes for a data file of another length or checksum"));
+    }
+    let mut cases = Vec::new();
+    for (i, (_, is_there)) in BESIDE.iter().enumerate() {
+        for program in &programs[i] {
+            for (side, why) in sides {
+                // Without the data file the state of it is another one, unless the file cannot be read at all.
+                let why = if *is_there || side == &later { why } else { "has changes for a data file of another length or checksum, so it is not known whether they are in it" };
+                cases.push((program, *is_there, side, why));
+            }
+        }
+    }
+    let cases: Vec<_> = cases.into_iter().enumerate().collect();
+    parallel::each(&cases, || (), |_, (i, (program, is_there, side, why))| {
+        let folder = place.data(&format!("left-{i}"), is_there.then_some(there.as_slice()));
+        fs::write(folder.join("data.cobaltite-records"), side).unwrap();
+        fs::write(folder.join("other"), "other").unwrap();
+        let before = names(&folder);
+        let (code, out, errors) = program.ran(&folder);
+        let told = format!("data.cobaltite-records {why}; nothing was changed (");
+        assert!(code != Some(0) && out.is_empty() && errors.contains(&told), "{i} {:?}: {told}\n{out}{errors}", program.way);
+        assert_eq!((names(&folder), &fs::read(folder.join("data.cobaltite-records")).unwrap()), (before, *side), "{i}");
+        assert_eq!(fs::read(folder.join("data")).ok(), is_there.then(|| there.clone()), "{i}");
+    });
+    // With all changes in the file, and beside something which is none of these.
+    let done = b"cobrec1\n\0\0\0\0\0\0\0\0".to_vec();
+    let cases: Vec<_> = programs[0].iter().flat_map(|p| [(p, &done, false), (p, &there, true)]).enumerate().collect();
+    parallel::each(&cases, || (), |_, (i, (program, side, stays))| {
+        let folder = place.data(&format!("gone-{i}"), Some(&there));
+        fs::write(folder.join("data.cobaltite-records"), side).unwrap();
+        assert_eq!(program.shown(&folder), "done\n", "{i} {:?}", program.way);
+        assert_eq!(names(&folder), if *stays { vec!["data.cobaltite-records"] } else { Vec::new() }, "{i} {:?}", program.way);
     });
 }
