@@ -39,6 +39,7 @@ run reads the spare half byte of a COMP-3 item with an even number of digits as 
 
 - 2026-12-30 01:38 java-engineer: review 6, points 2 to 5 corrected in unit297-numbers: 2c9875486 (items with P into `checked`; UAR020 and UAR027 as literals; guide test; PHV-405) and 451cc81da (NUM-629 split, NUM-691 is the defect of T1168). arithmetic_cases NUM-375, 380, 594 to 691: 99 of 99; guide, unspecified, policy_of_file, three_ways of the changed programs green. Red and not of this task: design_cases for PHV-407 (T0913); precheck `results` for 12 programs of T0922 without a line.
 - 2026-12-30 01:43 java-engineer: code review points 1 and 2 done: guide (en, zh, ja) names the step of PERFORM VARYING, NUM-692 to 695; 6 of 6 cases, guide test, three_ways 4 of 4 green.
+- 2026-12-30 02:53 java-engineer: red of three_ways in batch297a (move-to-itself packed-unsigned with spaces): Java's movedPacked did not test the number; corrected on batch297a with NUM-696 to 699. Not corrected, seen by hand: MOVE of an unsigned COMP-3 with sign C to itself gives F in run, cobc 3.2 keeps C.
 
 ## Time
 
@@ -53,6 +54,7 @@ run reads the spare half byte of a COMP-3 item with an even number of digits as 
 - 2026-12-29 23:14 → 23:23 java-engineer
 - 2026-12-30 01:18 → 01:38 java-engineer
 - 2026-12-30 01:40 → 01:43 java-engineer
+- 2026-12-30 02:48 → 02:53 java-engineer
 
 ## Cases
 

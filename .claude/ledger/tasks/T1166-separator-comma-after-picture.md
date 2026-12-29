@@ -2,7 +2,7 @@
 id: T1166
 title: PICTURE followed by the separator comma or semicolon: the comma is taken into the picture
 short: PIC 后的分隔逗号被当成图形
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 3
@@ -220,3 +220,15 @@ T1166 design review, round 3 (a8aaf4e2b): **RETURN**, one point; it belongs to p
 1. **`string_of` asks `Picture::parse`, and that accepts pictures the page forbids.** Main's binary takes `99CR,`, `99CR.`, `99-,` and `99-.` as edited pictures without a word. Enterprise COBOL 6.4 LR p. 221: CR or DB "must occupy the rightmost two character positions", and a fixed + or - "must be the first or last character". So `PIC ZZ9CR. .` and `PIC ZZ9-. .` have one reading and run with IBM today (5 and 4 bytes). By the design the symbol would stay: one byte longer without a word, and UDT076 for ISO from 2002 on and Hitachi.
    To do: the test also counts the string as not valid if CR, DB or a fixed trailing + or - stands right before the last symbol; floating signs, as in `--,`, stay valid. `99P.` is accepted the same way: look up whether P may stand beside a decimal point, and say so. Rows: `ZZ9CR` and `ZZ9-`, each with `. .` and `, .`, for IBM and ISO:2002.
 Everything else in the diff is right: the readers named are all there are that take a picture's text into an item (`build.rs`, `types.rs`, `number_clauses.rs`, `reports.rs`), DAT-657 to 659, the mixed blank with GC, T1157 merged first, and the guide with Hitachi and the longer IBM record in all three languages.
+
+## Review 3 (RETURN)
+
+T1166 code review (5c6f9e4da, 1a1d342a4): **RETURN**. Found by reading; points 1 and 2 come from the design, so it changes too.
+1. **UDT076 asks the wrong dialect.** The parser goes by `--dialect`, but `space_before_period_of_picture_is_told` (`crates/cobaltite-rules/src/lib.rs:848`, used at `semantics/src/build.rs:442`) goes by the syntax of the rules, and `with_syntax` leaves that alone when the names differ. So `--dialect iso:2002 --rules IBM` takes `PIC 99, .` without a word, and `--dialect ibm --rules MF` (or ISO1985) refuses `PIC 99. .` with UDT076, although p. 794 settles it. Main's binary runs a plain program with each of these pairs. Decide by the dialect of the parse; add rows for both directions.
+2. **`-(N), .` with a constant N = 3 loses its comma without a word** (ISO:2002, Hitachi). `can_end_with_symbol` (`semantics/src/picture.rs:152`) counts N as 1, so the floating sign looks fixed; `-(3), .` asks UDT076. Same for `+(N)`. Use the constant's value, or count 2. The tests have only `9(N)`.
+3. **The desktop's own parser has no test.** Nothing in `crates/cobaltite-backend/tests` reaches `with_picture_end` (`backend/src/parser.rs:211`); without that line all stays green. Test GC, IBM and MF, program and copybook, without preprocessing.
+4. **Continuation (minor).** `is_before_a_space` (`picture.rs:126`) takes any token in between for a space, also those skipped by a continuation. `PIC 99,` up to column 72 with `-    .` below has no space by the design's step 1, but gets UDT076 with ISO:2002. Add a row.
+5. **Stale design (minor).** `design/format-lint.md:44` names `begins_digits`, which this commit removed; it is `behind` now.
+**The two corrections are right:** `PictureEnd` for every parse (CobolParser and GrammarParser, `Kept` compares it), and FML-122.
+**No fault found:** the cut and the GC table against the probe, all readers of a picture, IBM p. 794 with matching rules, DECIMAL-POINT IS COMMA, column 72, `*>`, tab, U+3000, EJECT and SQL INCLUDE before a period, formatter, guide and compatibility notes in en/zh/ja, inventory lines, parsing speed (by reading, not measured). Golden and Java Koopa: no list changed; the counts are the coder's.
+**Outside the task:** nothing new. For `cases.md`: "a rule read in the parser by `--dialect` and in semantics by `Rules::syntax`: try `--rules` of another dialect".

@@ -21,7 +21,7 @@
 | WHN | 270 to 299 | T1118, T1126 |
 | NUM | 688 to 690 | T1133 (done) |
 | NUM | 691 | T1133 (defect, corrected by T1168) |
-| NUM | 692 to 695 | T1133 (done) |
+| NUM | 692 to 699 | T1133 (done) |
 | SHS | 001 to 099 | T1127 |
 | CALLS | 1200 to 1249 | T1118 |
 | MLM | 120 to 139 | T1009 |
