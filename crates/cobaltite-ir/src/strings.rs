@@ -618,6 +618,7 @@ impl Lowerer<'_> {
             if kind.is_national() {
                 self.check_characters(&value, &item.node)?;
             }
+            self.moves_into_float(&kind, &value, &item.node)?;
             match cobaltite_runtime::with_nearest_floats(self.rules.rounds_moved_floats, || move_to(&kind, &mut bytes, source_of(&value))) {
                 Ok(()) => {}
                 Err(Fault::DbcsSpace) => return error(&item.node, format!("INITIALIZE: {}", Fault::DbcsSpace)),

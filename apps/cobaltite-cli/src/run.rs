@@ -270,10 +270,12 @@ pub fn warn_of_library(all: &Lowered, description: Option<&Description>, sink: &
     }
 }
 
-/// Tells on which rules it depends what the program does.
+/// Tells on which rules it depends what the program does. `run.moved-floats` is only told if a program gives a floating-point item a
+/// number (`moves_floats` of the IR), as it is the only one which is assumed for IBM.
 pub fn report_assumed(all: &Lowered, sink: &mut Sink) {
     let rules = all.models.iter().flat_map(|(_, m)| &m.programs).flat_map(|p| p.settings.rules.assumed());
-    let mut all: Vec<&str> = rules.filter(|k| k.starts_with("run.") || k.starts_with("storage.")).collect();
+    let is_used = |k: &str| k != "run.moved-floats" || all.programs.iter().any(|p| p.moves_floats);
+    let mut all: Vec<&str> = rules.filter(|k| (k.starts_with("run.") || k.starts_with("storage.")) && is_used(k)).collect();
     all.sort();
     all.dedup();
     if !all.is_empty() {

@@ -127,6 +127,8 @@ pub(crate) struct Lowerer<'a> {
     pub(crate) is_suite: bool,
     /// See [`crate::Program::reported`].
     pub(crate) reported: std::cell::RefCell<Vec<Error>>,
+    /// See [`crate::Program::moves_floats`]: a VALUE or INITIALIZE gives a COMP-1 or COMP-2 item a number.
+    pub(crate) moves_floats: Cell<bool>,
     pub parameters: Vec<ItemId>,
     /// [MF] The copies BY CONTENT and BY VALUE of a whole formal parameter, see [`crate::Program::parameter_copies`].
     pub(crate) parameter_copies: Vec<(usize, usize)>,
@@ -511,6 +513,7 @@ fn program<'a>(
         as_first: Default::default(),
         is_suite,
         reported: Default::default(),
+        moves_floats: Cell::new(false),
         parameters: Vec::new(),
         parameter_copies: Vec::new(),
         prototype_copies: Vec::new(),
@@ -717,6 +720,7 @@ fn program<'a>(
     for e in wrong_files(&l.blocks, |f| l.files[f].as_ref(), rewrites_lines(&l.rules, &l.program.settings)) {
         l.fail(e);
     }
+    l.numbers_into_floats();
     // [MF] HOSTFD (HRCDRHCDIR8S): what reaches a record area which is there only while its file is open in ways which
     // are not followed.
     crate::hostfd::refuse_in_blocks(l);
@@ -887,6 +891,7 @@ fn program<'a>(
         as_first: l.as_first.take(),
         is_suite,
         reported: l.reported.take(),
+        moves_floats: l.moves_floats.get(),
     };
     // The records of its own storage which programs in it use too: GLOBAL ones and those of a GLOBAL
     // file, EXTERNAL ones if one is there, and those whose address a statement takes, which another
@@ -1048,6 +1053,11 @@ fn last_digits(value: Expression, max: u64) -> Expression {
     Expression::Item(p)
 }
 
+/// Whether the value is 0, or a figurative constant, of which a COMP-1 or COMP-2 item can get no other.
+fn is_zero_or_figurative(value: &Operand) -> bool {
+    matches!(value, Operand::Figurative(_)) || matches!(value, Operand::Number(n, _) if n.is_zero())
+}
+
 pub(crate) fn hidden(name: &str, address: usize, digits: u32) -> Place {
     let kind = Rc::new(Kind::Number(Number::counter(digits)));
     let size = if digits <= 4 { 2 } else if digits <= 9 { 4 } else { 8 };
@@ -1061,6 +1071,41 @@ impl<'a> Lowerer<'a> {
         match self.unknown.keys.contains(&key) {
             true => error(node, self.with_refusals(&[key], format!("it is not known how {} executes this: there is no rule for {key}", self.unknown.name))),
             false => Ok(()),
+        }
+    }
+
+    /// Asks for the rule `run.moved-floats`, and keeps that it is used, where `value` goes into an item of this kind before the
+    /// program starts or by INITIALIZE: into a COMP-1 or COMP-2 item, unless it is 0, which each such item holds.
+    pub(crate) fn moves_into_float(&self, kind: &Kind, value: &Operand, node: &Tree) -> Result<()> {
+        if !matches!(kind, Kind::Floating(_)) || is_zero_or_figurative(value) {
+            return Ok(());
+        }
+        self.moves_floats.set(true);
+        self.needs("run.moved-floats", node)
+    }
+
+    /// The same for the statements: MOVE, and what puts a number into its receivers as MOVE does. Of the statements whose receivers are
+    /// not looked at here, for SQL, XML, JSON, screens, CICS and DL/I, it is taken for used if the program has such an item at all.
+    fn numbers_into_floats(&mut self) {
+        let is_float = |p: &Place| matches!(*p.kind, Kind::Floating(_));
+        let has_items = self.program.items.iter().any(|i| matches!(i.usage, Usage::Float | Usage::Double));
+        let uses = |operation: &Operation| match operation {
+            Operation::Move { from, to } => to.iter().any(is_float) && !is_zero_or_figurative(from),
+            Operation::Accept { to, .. } => is_float(to),
+            Operation::Unstring { into, .. } => into.iter().any(|f| is_float(&f.to)),
+            Operation::Sql(_) | Operation::Markup(_) | Operation::Outside(_) | Operation::AcceptOnScreen(_) => has_items,
+            _ => false,
+        };
+        let by_statement = self.blocks.iter().flat_map(|b| &b.operations).find(|(o, _)| uses(o)).map(|(_, at)| at.clone());
+        let by_end = self.blocks.iter().any(|b| has_items && matches!(b.end, End::Cics { .. } | End::Dli { .. }));
+        if by_statement.is_none() && !by_end {
+            return;
+        }
+        self.moves_floats.set(true);
+        let node = self.program.node.clone();
+        if let Err(mut e) = self.needs("run.moved-floats", &node) {
+            e.position = by_statement.unwrap_or(e.position);
+            self.fail(e);
         }
     }
 
@@ -2109,6 +2154,7 @@ impl<'a> Lowerer<'a> {
                 Operand::Text(t) if t.len() > bytes.len() => return error(clause, "the VALUE is longer than the item"),
                 _ => {}
             }
+            self.moves_into_float(&kind, &literal, clause)?;
             if cobaltite_runtime::with_nearest_floats(self.rules.rounds_moved_floats, || move_to(&kind, &mut bytes, source_of(&literal))).is_err() {
                 return unsupported(clause);
             }
