@@ -21,7 +21,7 @@ pub(crate) struct Reading {
 impl<'m> Executes for Machine<'m> {
     type Parts = InProgram;
 
-    fn is_gnucobol(&self) -> bool {
+    fn markup_is_gnucobol(&self) -> bool {
         self.rules().markup_is_gnucobol
     }
 

@@ -3,6 +3,7 @@
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
+use cobaltite_rules::of_dialect::StringReceivers;
 use cobaltite_runtime::{move_to, Fault, Repr};
 use cobaltite_semantics::{self as sem, Category, ItemId, Usage};
 
@@ -685,13 +686,13 @@ impl Lowerer<'_> {
         }
         items.extend(waiting.into_iter().map(|i| (i, None)));
         let (Some(into), Some(receiver)) = (into, receiver) else { return unsupported(s) };
-        let syntax = self.program.settings.rules.syntax.as_deref().unwrap_or_default();
-        if let Err(why) = string_receiver(syntax, &into.kind) {
+        let rules = &self.program.settings.rules;
+        if let Err(why) = string_receiver(rules, &into.kind) {
             let place = format!("{} cannot be the target of STRING: {why}", into.name);
             // [MF] A number of USAGE DISPLAY there is the point UDT043: no page tells what the compiler does with the
             // program, as the books of messages give no severity (HRERRHSERR01) and none names it. `unguaranteed`
             // moves the characters as ISO and IBM do.
-            if !(syntax.split(':').next() == Some("MF") && is_display_number(&into.kind, false)) {
+            if !(rules.dialect().string_receivers == StringReceivers::Point && is_display_number(&into.kind, false)) {
                 return error(&receiver, place);
             }
             if let Err(text) = self.decide("UDT043", &place) {
@@ -1020,17 +1021,23 @@ fn dbcs_space(kind: &Kind) -> Option<[u8; 2]> {
 ///   PIC 9(010) VALUE 0 gives 1234000000. It also takes edited, JUSTIFIED and binary items, into which it puts the
 ///   bytes as well, left-justified (measured 2026-12-25); these are refused by the rules of ISO 2002, which no page
 ///   of GnuCOBOL overrides.
-fn string_receiver(syntax: &str, kind: &Kind) -> std::result::Result<(), String> {
+fn string_receiver(rules: &cobaltite_rules::Rules, kind: &Kind) -> std::result::Result<(), String> {
     if matches!(kind, Kind::Text | Kind::National | Kind::Dbcs(Some(_), cobaltite_runtime::DbcsForm::Left, _)) {
         return Ok(());
     }
-    let (family, version) = syntax.split_once(':').unwrap_or((syntax, ""));
+    // COBOL 85 has no national items; 2002, IBM and GnuCOBOL take USAGE NATIONAL too.
+    let takes = match rules.dialect().string_receivers {
+        StringReceivers::Display => is_display_number(kind, false),
+        StringReceivers::DisplayOrNational => is_display_number(kind, true),
+        StringReceivers::None | StringReceivers::Point => false,
+    };
+    if takes {
+        return Ok(());
+    }
+    let (family, version) = rules.dialect_for_texts();
     match family {
-        // COBOL 85 has no national items; 2002, IBM and GnuCOBOL take USAGE NATIONAL too.
-        "ISO" if version == "1985" && is_display_number(kind, false) => Ok(()),
-        "ISO" | "IBM" | "GC" if version != "1985" && is_display_number(kind, true) => Ok(()),
         "MF" => Err("identifier-3 must be an elementary alphanumeric data item without editing symbols or the JUSTIFIED clause (HRLHLHPDFC07)".into()),
-        "ISO" if version == "1985" => Err("identifier-3 must be of USAGE DISPLAY, and neither edited nor JUSTIFIED (ANSI X3.23-1985 6.25.3, VI-131, syntax rules 2 and 4)".into()),
+        "ISO" if version == Some("1985") => Err("identifier-3 must be of USAGE DISPLAY, and neither edited nor JUSTIFIED (ANSI X3.23-1985 6.25.3, VI-131, syntax rules 2 and 4)".into()),
         "ISO" | "GC" => Err("identifier-3 must be of USAGE DISPLAY or NATIONAL, and neither edited nor JUSTIFIED (ISO/IEC FCD 1989:2001 14.10.39.2, syntax rules 1 and 4)".into()),
         "IBM" => Err("identifier-3 must be of usage DISPLAY, DISPLAY-1 or NATIONAL, neither edited nor external floating point, and not JUSTIFIED (Enterprise COBOL 4.2 Language Reference, STRING statement, p. 462)".into()),
         _ => Err("Cobaltite takes there only an alphanumeric, national or DBCS item which is not JUSTIFIED, as the rules for other receivers were looked up only in the manuals of Micro Focus, ISO, IBM and GnuCOBOL".into()),

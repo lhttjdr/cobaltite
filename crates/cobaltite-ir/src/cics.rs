@@ -766,7 +766,7 @@ impl Lowerer<'_> {
                     // which it does not support as an error too unless CICSECM has OPTION, which then makes it a comment
                     // or an abend (COBEC1213E, HRCORHCPRE05). No page tells which of the two these are, so they are
                     // refused for Micro Focus, with or without OPTION; IBM takes them as the API reference has them.
-                    if let Some(page) = unlisted_by_enterprise_developer(form.command, option).filter(|_| self.is_micro_focus()) {
+                    if let Some(page) = unlisted_by_enterprise_developer(form.command, option).filter(|_| self.dialect().cics_options_of_enterprise_developer) {
                         return error(node, format!(
                             "not supported: the option {option} of EXEC CICS {name} for Micro Focus, as {page} of Enterprise Developer \
                              does not list it, and no page tells whether its preprocessor takes it as an option which is not valid \

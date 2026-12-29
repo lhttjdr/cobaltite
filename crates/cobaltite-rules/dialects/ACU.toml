@@ -1,0 +1,6 @@
+# ACUCOBOL-GT.
+
+format = 1
+
+# "FUNCTION TRIM (argument-1, [argument-2])", Appendix F of extend 11.0.
+trim = "characters"

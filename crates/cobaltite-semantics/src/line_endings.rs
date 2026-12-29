@@ -18,7 +18,7 @@
 use std::rc::Rc;
 
 use cobaltite_core::sources::SourceBytes;
-use cobaltite_rules::options::{is_gnucobol, is_micro_focus};
+use cobaltite_rules::of_dialect::Whose;
 use cobaltite_rules::unspecified::{registry, Decision, Notice};
 use cobaltite_rules::Rules;
 
@@ -62,9 +62,9 @@ pub fn is_warning(text: &str) -> bool {
 /// SOURCEFORMAT"TERMINAL" ([`crate::names_terminal_format`]). Text not read from a file has none.
 pub fn decide(bytes: &SourceBytes, rules: &Rules, terminal: bool) -> Found {
     let mut found = Found::default();
-    let micro_focus = is_micro_focus(rules);
+    let whose = rules.dialect().line_endings;
     // Settled by GUID-69AC447D: a CR or a new-line ends a line.
-    if micro_focus && terminal {
+    if whose == Whose::MicroFocus && terminal {
         return found;
     }
     let given = cobaltite_core::sources::line_endings::are_given();
@@ -75,14 +75,14 @@ pub fn decide(bytes: &SourceBytes, rules: &Rules, terminal: bool) -> Found {
         }
         let file: Option<Rc<str>> = resource.map(Rc::from);
         let at = |line: i32, column: i32| Place { file: file.clone(), line, column };
-        if !is_gnucobol(rules) && !given {
+        if whose != Whose::GnuCobol && !given {
             let lone = mixed.lone_cr.map(|cr| ((cr.line, cr.column), "a CR which ends no line"));
             let other = mixed.other_ending.map(|place| (place, "lines which do not all end in the same way"));
             let ending = mixed.cr_ending.map(|place| (place, "a CR which ends a line"));
             let ((line, column), what) = [lone, other, ending].into_iter().flatten().min_by_key(|(place, _)| *place).expect("it is mixed");
-            let decided = match micro_focus {
-                true => registry().decide("USR001", &rules.unspecified),
-                false => registry().decide("USR002", &rules.unspecified),
+            let decided = match whose {
+                Whose::MicroFocus => registry().decide("USR001", &rules.unspecified),
+                _ => registry().decide("USR002", &rules.unspecified),
             };
             match decided {
                 Decision::Refuse(r) => {

@@ -5,6 +5,7 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 
+use cobaltite_rules::of_dialect::CurrencySign;
 use cobaltite_rules::ImplicitItems;
 
 use crate::assigned::Part;
@@ -300,20 +301,21 @@ fn pictures(settings: &Settings) -> PictureSettings {
     let default = PictureSettings::default();
     let numeric_sign = settings.rules.storage.default_sign.map(|s| Sign { leading: s.leading, separate: s.separate });
     // HRLHLHPDF401IMG of Micro Focus, and p. 214 of the Language Reference of Enterprise COBOL 6.4.
-    let family = settings.rules.syntax.as_deref().unwrap_or_default().split(':').next().unwrap_or_default();
-    let floating_form = matches!(family, "MF" | "IBM");
+    let dialect = settings.rules.dialect();
+    let floating_form = dialect.floating_pictures;
+    let whose = dialect.currency_sign;
     // The sign of the option CURRENCY of IBM, as the CURRENCY SIGN clause has it (see `Program::currency`): a sign in
     // lower case is also the currency string, which editing puts in as it is, as pictures are read in upper case.
     // `CURRENCY('f')` keeps the case of its literal (Programming Guide of 6.4, SC27-8714-03, p. 358).
     let currency_strings = match settings.currency {
-        Some(c) if c.to_ascii_uppercase() != c && family != "GC" => vec![(c, c.to_string())],
+        Some(c) if c.to_ascii_uppercase() != c && whose != CurrencySign::GnuCobol => vec![(c, c.to_string())],
         _ => Vec::new(),
     };
     // [MF] Without CURRENCY-SIGN the currency symbol is `$` alone: "省略値: CURRENCY-SIGN"36" (すなわち "$")"
     // (HRCDRHCDIR2B of Enterprise Developer 2.3); the default of the others, which also takes `\` and `¥`, is not
     // from a page of Micro Focus.
-    let by_default = if family == "MF" { vec!['$'] } else { default.currency.clone() };
-    let currency_rule = (family == "MF").then(|| match settings.currency {
+    let by_default = if whose == CurrencySign::MicroFocus { vec!['$'] } else { default.currency.clone() };
+    let currency_rule = (whose == CurrencySign::MicroFocus).then(|| match settings.currency {
         None => "which is no currency symbol without CURRENCY-SIGN, whose default is \"36\", that is $ (HRCDRHCDIR2B)".to_string(),
         Some(c) => format!("which is no currency symbol with CURRENCY-SIGN\"{}\", that is {c} alone (HRCDRHCDIR2B)", c as u32),
     });
@@ -324,7 +326,7 @@ fn pictures(settings: &Settings) -> PictureSettings {
         currency_strings,
         // For IBM currency symbols are case sensitive (the CURRENCY SIGN clause, p. 129 of the Language Reference of
         // Enterprise COBOL 6.4); see `PictureSettings::currency_case_sensitive`.
-        currency_case_sensitive: family == "IBM",
+        currency_case_sensitive: whose == CurrencySign::Ibm,
         currency_rule,
         ..default
     }
@@ -572,22 +574,22 @@ impl Program {
     fn currency(&mut self, node: &Rc<Tree>, encodings: &FileEncodings) {
         let Some(sign) = first_below(node, "sign").and_then(|c| first_below(&c, "literal")) else { return };
         let symbol = first_below(node, "symbol").and_then(|c| first_below(&c, "literal"));
-        let family = self.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next().unwrap_or_default().to_string();
+        let whose = self.settings.rules.dialect().currency_sign;
         let odd = OddDigits::of(&self.settings);
         let value = match currency_literal(&text_of(&sign), &encodings.of(&sign), odd, &self.settings.rules) {
             Ok(v) => v,
             Err(why) => return self.issue(Certainty::Sure, ids::DATA_CURRENCY_SIGN, &sign, format!("{} cannot be the currency sign, {why}", text_of(&sign))),
         };
         let checked = match &symbol {
-            None => currency_symbol(&value, &family, false),
-            Some(_) => currency_string(&value, &family, &encodings.of(&sign)),
+            None => currency_symbol(&value, whose, false),
+            Some(_) => currency_string(&value, whose, &encodings.of(&sign)),
         };
         if let Err(why) = checked {
             return self.issue(Certainty::Sure, ids::DATA_CURRENCY_SIGN, &sign, format!("{} cannot be the currency sign, {why}", text_of(&sign)));
         }
         let c = match &symbol {
             None => value.chars().next().expect("one character"),
-            Some(l) => match currency_literal(&text_of(l), &encodings.of(l), odd, &self.settings.rules).and_then(|s| currency_symbol(&s, &family, true).map(|_| s)) {
+            Some(l) => match currency_literal(&text_of(l), &encodings.of(l), odd, &self.settings.rules).and_then(|s| currency_symbol(&s, whose, true).map(|_| s)) {
                 Ok(s) => s.chars().next().expect("one character"),
                 Err(why) => return self.issue(Certainty::Sure, ids::DATA_CURRENCY_SYMBOL, l, format!("{} cannot be a currency symbol, {why}", text_of(l))),
             },
@@ -604,7 +606,7 @@ impl Program {
         }
         // For IBM "D" and "d" are different currency symbols (p. 129-130), and pictures are read here in
         // upper case.
-        if let Some(&other) = self.pictures.currency.iter().find(|&&s| family == "IBM" && s != c && s.eq_ignore_ascii_case(&c)) {
+        if let Some(&other) = self.pictures.currency.iter().find(|&&s| whose == CurrencySign::Ibm && s != c && s.eq_ignore_ascii_case(&c)) {
             let at = symbol.as_ref().unwrap_or(&sign);
             return self.issue(Certainty::Sure, ids::DATA_CURRENCY_CASE, at, format!(
                 "not supported: the currency symbols \"{other}\" and \"{c}\", which differ only in case (the CURRENCY SIGN clause, p. 129-130 of the Language Reference of Enterprise COBOL 6.4), as pictures are read here in upper case"
@@ -615,7 +617,7 @@ impl Program {
         // also a symbol in lower case without PICTURE SYMBOL, as "f", is put in as it is. cobc 3.2 puts in the
         // symbol instead: "EUR" WITH PICTURE SYMBOL "@" edits 5 as " @5.00" in @@9.99, which GnuCOBOL
         // follows.
-        if value != c.to_ascii_uppercase().to_string() && family != "GC" {
+        if value != c.to_ascii_uppercase().to_string() && whose != CurrencySign::GnuCobol {
             self.pictures.currency_strings.push((c, value));
         }
     }
@@ -1307,7 +1309,7 @@ impl DataBuilder<'_> {
     /// taken away again, as [`crate::layout::compute`] does it all at the end. Not with a group which is not complete
     /// yet (in `open`), nor for other dialects.
     fn with_lengths_of_items(&mut self, picture: &str) {
-        if !cobaltite_rules::options::is_micro_focus(&self.p.settings.rules) || self.p.settings.acu {
+        if !self.p.settings.rules.dialect().level_78_lengths_and_dates || self.p.settings.acu {
             return;
         }
         let names_items = |c: &Constant| {
@@ -1783,7 +1785,7 @@ impl DataBuilder<'_> {
         let number = || made_up("S9(9)");
         // The precompilers of Micro Focus: OpenESQL, by the option or the directive SQL, and DB2 ECM or OpenESQL for a
         // program in its dialect whose precompiler is not given.
-        let of_micro_focus = self.precompiler.open_esql || self.rules.syntax.as_deref().unwrap_or_default().split(':').next() == Some("MF");
+        let of_micro_focus = self.precompiler.open_esql || self.rules.dialect().open_esql_types;
         let level_of_part = if matches!(self.p.items[id].level, 1 | 2 | 77) { 3 } else { 49 };
         match words {
             [name, ..] | [.., name] if name.ends_with("LOCATOR") => {
@@ -2016,7 +2018,7 @@ impl DataBuilder<'_> {
                     own_usage = Some(Usage::Binary);
                     picture = Some(made_up("S9(4)"));
                 }
-                (Some("COMP-0" | "COMPUTATIONAL-0"), Some(5)) if level.is_some_and(|l| l < 19) => {
+                (Some("COMP-0" | "COMPUTATIONAL-0"), Some(digits @ 5)) if digits > self.p.settings.rules.dialect().ms_comp_0_digits => {
                     if let Some(c) = clause("usageClause") {
                         self.p.refused.push((c, format!(
                             "not supported: COMP-0 of five digits with MS at level {}, as the books of level 12 do not agree on it: \
@@ -2163,8 +2165,7 @@ impl DataBuilder<'_> {
     /// Personal COBOL 1.1, is 268435455. With ACU H"..." is alphanumeric, as in cobaltite-ir.
     fn hexadecimal_number(&self, text: &str) -> Option<u64> {
         let settings = &self.p.settings;
-        let is_micro_focus = settings.rules.syntax.as_deref().is_some_and(|s| s.split(':').next() == Some("MF"));
-        if !is_micro_focus || settings.acu {
+        if !settings.rules.dialect().z_and_h_literals || settings.acu {
             return None;
         }
         let quoted = text.strip_prefix(['H', 'h'])?;
@@ -2525,20 +2526,20 @@ fn currency_literal(text: &str, encoding: &FileEncoding, odd: OddDigits, rules: 
 /// Why a currency symbol cannot be `value`, without PICTURE SYMBOL (literal-6), or by it
 /// (literal-7). Lower case letters are those in upper case, as for Micro Focus a currency
 /// symbol in lower case is the same as in upper case, and IBM and cobc 3.2 exclude both.
-fn currency_symbol(value: &str, family: &str, by_picture_symbol: bool) -> Result<(), String> {
+fn currency_symbol(value: &str, whose: CurrencySign, by_picture_symbol: bool) -> Result<(), String> {
     let mut chars = value.chars();
     let (Some(c), None) = (chars.next(), chars.next()) else {
         let how = if by_picture_symbol { "" } else { " without PICTURE SYMBOL" };
         return Err(format!("as it must be one character{how}"));
     };
-    let (letters, specials, page) = match family {
-        "IBM" => ("ABCDEGNPRSUVXZ", "+-,.*/;()\"='", "the CURRENCY SIGN clause, p. 129-130 of the Language Reference of Enterprise COBOL 6.4"),
-        "GC" => ("ABCDENPRSVXZ", "+-,.*/;()\"='", "as cobc 3.2 refuses it"),
+    let (letters, specials, page) = match whose {
+        CurrencySign::Ibm => ("ABCDEGNPRSUVXZ", "+-,.*/;()\"='", "the CURRENCY SIGN clause, p. 129-130 of the Language Reference of Enterprise COBOL 6.4"),
+        CurrencySign::GnuCobol => ("ABCDENPRSVXZ", "+-,.*/;()\"='", "as cobc 3.2 refuses it"),
         // C and R are allowed for MF, E, N and G are not, and L only for ANS85.
-        "MF" if by_picture_symbol => ("ABDENPSVXZG", "+-,.*/;()\"=", "HRLHLHPDF205"),
-        "MF" => ("ABDLPSVXZENG", "+-,.*/;()\"=", "HRLHLHPDF205"),
+        CurrencySign::MicroFocus if by_picture_symbol => ("ABDENPSVXZG", "+-,.*/;()\"=", "HRLHLHPDF205"),
+        CurrencySign::MicroFocus => ("ABDLPSVXZENG", "+-,.*/;()\"=", "HRLHLHPDF205"),
         // Symbols of pictures for all of them.
-        _ => ("ABDENPSVXZ", "+-,.*/;()\"=", "as it is a symbol of pictures"),
+        CurrencySign::Other => ("ABDENPSVXZ", "+-,.*/;()\"=", "as it is a symbol of pictures"),
     };
     if c.is_ascii_digit() || c == ' ' || letters.contains(c.to_ascii_uppercase()) || specials.contains(c) {
         let page = if page.starts_with("as ") { page.to_string() } else { format!("by {page}") };
@@ -2587,15 +2588,15 @@ impl FileEncodings<'_> {
 const ENCODING_NOT_GIVEN: &str = "the encoding of the text, which was not read from a file, is not given";
 
 /// Why `value` cannot be a currency string with PICTURE SYMBOL (literal-6).
-fn currency_string(value: &str, family: &str, encoding: &FileEncoding) -> Result<(), String> {
-    let (excluded, page) = match family {
-        "IBM" => ("+-.,", "the CURRENCY SIGN clause, p. 129-130 of the Language Reference of Enterprise COBOL 6.4"),
-        "MF" => ("+-,.*", "HRLHLHPDF205"),
-        "GC" => ("+-,.*", "as cobc 3.2 refuses it"),
-        _ => ("+-.,", "as all of them exclude them"),
+fn currency_string(value: &str, whose: CurrencySign, encoding: &FileEncoding) -> Result<(), String> {
+    let (excluded, page) = match whose {
+        CurrencySign::Ibm => ("+-.,", "the CURRENCY SIGN clause, p. 129-130 of the Language Reference of Enterprise COBOL 6.4"),
+        CurrencySign::MicroFocus => ("+-,.*", "HRLHLHPDF205"),
+        CurrencySign::GnuCobol => ("+-,.*", "as cobc 3.2 refuses it"),
+        CurrencySign::Other => ("+-.,", "as all of them exclude them"),
     };
     let by = |why: String| if page.starts_with("as ") { format!("{why}, {page}") } else { format!("{why}, by {page}") };
-    if value.trim_matches(' ').is_empty() && family != "IBM" {
+    if value.trim_matches(' ').is_empty() && whose != CurrencySign::Ibm {
         return Err(by("as it must have a character which is not a space".into()));
     }
     if value.is_empty() {
@@ -2604,7 +2605,7 @@ fn currency_string(value: &str, family: &str, encoding: &FileEncoding) -> Result
     if let Some(c) = value.chars().find(|c| c.is_ascii_digit() || excluded.contains(*c)) {
         return Err(by(format!("as {c:?} cannot be in it")));
     }
-    if family != "MF" {
+    if whose != CurrencySign::MicroFocus {
         return Ok(());
     }
     // The bytes in the encoding of the source, as many however the source had the character: the NEC and IBM

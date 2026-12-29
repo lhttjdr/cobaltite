@@ -121,7 +121,7 @@ impl MarkupRun<'_> {
 impl Executes for MarkupRun<'_> {
     type Parts = Located;
 
-    fn is_gnucobol(&self) -> bool {
+    fn markup_is_gnucobol(&self) -> bool {
         self.ctx().rules(self.meta.program).markup_is_gnucobol
     }
 

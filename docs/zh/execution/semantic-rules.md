@@ -188,6 +188,15 @@ size-error-bytes = "notrunc-cut"
 - 以下是错误，并给出行号（测试在 `src/file.rs`）：有 `since` 而无 `vendor`，或有 `vendor` 而无 `since`；未知的发行版、规则或值；`since` 不按发行版的顺序；规则没有第一个发行版的值；其中含有 `name`、`syntax` 或 `platform`。
 - 用户的文件也可以使用 `since`、`[release]` 和 `[directive]`，它们优先于内置文件（[指南](../using/rule-files.md)；`tests/user_rule_files.rs`）。那里的规则不必有第一个发行版的值：没有时，在第一个 `since` 之前，前面的文件所说的成立。对代码和内置文件来说，用户的发行版就是它所来自的内置发行版。
 
+#### 源程序方言的规则
+
+由源程序属于哪种方言决定、而与执行方式无关的内容，放在 [dialects](../../../crates/cobaltite-rules/dialects) 中：例如 `::` 或下标中的逗号是什么，可以使用哪些货币符号，是否有 `ENTRY`。
+
+- `common.toml` 列出每条规则的含义，以及没有另行说明的方言所用的值；各方言的文件只写不同之处及其页面。`none.toml` 用于没有 `syntax` 的规则。
+- 与规则文件一样，规则可以用 `vendor` 和 `since` 从某个发行版起取另一个值。
+- 它们随 `syntax` 而定，与规则文件无关：借用其他编译器执行方式的文件，仍然使用其语法所属方言的规则。因此规则文件不能写这些规则。
+- `tests/dialect_rules.rs` 在每个发行版上，把每条规则与它所代表的方言和级别进行比较。
+
 #### 各发行版的指令
 
 哪个发行版有哪些指令、有指令的哪些值，指令可以写在源程序的什么位置，以及随发行版而不同的默认值，都写在 [directives](../../../crates/cobaltite-rules/directives) 中，每个厂商一个文件；目前只有 Micro Focus。指令的每个形式做什么也写在这个文件里；需要计算的部分用 `code` 指向 `src/options/mf.rs` 中的函数。
@@ -267,7 +276,7 @@ since."VC-3.0" = { has = true }
 `tests/directive_files.rs` 读取形式的作用和选择方式，`src/options/dump.rs` 检查该文件命名的每个设置和代码都是已知的。有两个测试监督随发行版而不同的内容：
 
 - `src/options/dump.rs` 把每个选项在每个发行版下的作用的哈希值与原来的值进行比较。它的开头说明了省略了哪些选项、平台和策略的组合。
-- `tests/dialect_questions.rs` 列出代码中仍在询问方言的地方。这个列表只能缩短。
+- `tests/dialect_questions.rs` 列出代码中仍在询问方言的地方。这个列表只能缩短。只为引用页面的文本而询问方言的地方也计算在内。
 
 #### 设置其他指令的指令
 

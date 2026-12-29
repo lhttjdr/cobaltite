@@ -3,6 +3,7 @@
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
+use cobaltite_rules::of_dialect::{CommasInSubscripts, Concatenation};
 use cobaltite_rules::{AfterTable, ComputedSubscripts, InitializeDepending};
 use cobaltite_runtime::{Decimal, Figurative, Form, Kind, Repr};
 use cobaltite_semantics::{Definition, ProgramId, Target};
@@ -69,8 +70,7 @@ impl Lowerer<'_> {
                     // general rule 14; [IBM] Enterprise COBOL 6.4 Language Reference, p. 131), which is no
                     // subscript; cobc 3.2 refuses E(1,2) there. Only Micro Focus reads two subscripts, with
                     // NODPC-IN-SUBSCRIPT (HRCDRHCDIRCG), and so does a program without a dialect.
-                    let syntax = self.program.settings.rules.syntax.as_deref().map(|s| s.split(':').next().unwrap_or(s));
-                    if !matches!(syntax, None | Some("MF")) && self.program.pictures.decimal_point_is_comma && has_decimal_comma(&node) {
+                    if self.dialect().commas_in_subscripts == CommasInSubscripts::Decimal && self.program.pictures.decimal_point_is_comma && has_decimal_comma(&node) {
                         return error(&node, "not supported: a comma between digits in subscripts with DECIMAL-POINT IS COMMA, which makes them one decimal literal");
                     }
                     let subscripts = node.children_named("subscript");
@@ -592,8 +592,8 @@ impl Lowerer<'_> {
             let operand = operand?;
             operands.push((operand, p));
         }
-        let is_gnucobol = self.program.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next() == Some("GC");
-        if let Some((_, p)) = operands.iter().find(|(o, _)| is_gnucobol && matches!(o, Operand::Figurative(Figurative::Zero))) {
+        let joined = self.dialect().concatenation;
+        if let Some((_, p)) = operands.iter().find(|(o, _)| joined == Concatenation::SameCategory && matches!(o, Operand::Figurative(Figurative::Zero))) {
             return error(p, format!("{} is numeric, and a concatenation expression of GnuCOBOL joins only literals of the same category", text_of(p)));
         }
         let is_national = operands.iter().any(|(o, _)| matches!(o, Operand::National(_)));
@@ -615,7 +615,7 @@ impl Lowerer<'_> {
         }
         let characters = if is_national { value.len() / 2 } else { value.len() };
         // cobc 3.2 joins more, also with -std=mf (measured with 200).
-        if characters > 160 && self.is_micro_focus() {
+        if characters > 160 && joined == Concatenation::UpTo160 {
             return error(node, format!("the concatenation expression has {characters} characters, and it can have 160 at most"));
         }
         Ok(if is_national { Operand::National(value) } else { Operand::Text(value) })
@@ -724,8 +724,8 @@ impl Lowerer<'_> {
         // of the lietral) by expressing it as: Z"string"" (lhclan of Server Express 5.1, Net
         // Express 5.0 WS3 and 6.0), which `strlen` of C measures without the null (prenvi of
         // Server Express 2.0 and 4.0 SP2). The grammar takes it from level 11 on.
-        let is_micro_focus = self.program.settings.rules.syntax.as_deref().is_some_and(|s| s.split(':').next() == Some("MF"));
-        if let Some(quoted) = upper.strip_prefix('Z').filter(|_| is_micro_focus).and_then(|_| unquoted(&text[1..])) {
+        let has_z_and_h = self.dialect().z_and_h_literals;
+        if let Some(quoted) = upper.strip_prefix('Z').filter(|_| has_z_and_h).and_then(|_| unquoted(&text[1..])) {
             return match quoted {
                 Some(t) if !t.is_empty() => {
                     let mut bytes = self.alphanumeric_bytes_of(&t, node)?;
@@ -735,8 +735,9 @@ impl Lowerer<'_> {
                 _ => error(node, format!("not supported: the literal {text}")),
             };
         }
+        let has_c_and_o = self.dialect().c_and_o_literals;
         // [MF] A control literal, of 12.0 (8kfo6_Dgq24rHRNIhKKfRg).
-        if let Some(quoted) = text.strip_prefix(['C', 'c']).filter(|q| is_micro_focus && q.starts_with(['"', '\''])) {
+        if let Some(quoted) = text.strip_prefix(['C', 'c']).filter(|q| has_c_and_o && q.starts_with(['"', '\''])) {
             return match cobaltite_semantics::control_literal(quoted) {
                 Ok(t) => match cobaltite_semantics::control_literal_refused(text, &t, &self.program.settings.rules) {
                     Some(why) => error(node, why),
@@ -746,7 +747,7 @@ impl Lowerer<'_> {
             };
         }
         // [MF] Octal only on the pages which compare managed COBOL with C# and Java; the pages on literals have none.
-        if is_micro_focus && upper.strip_prefix('O').and_then(unquoted).is_some() {
+        if has_c_and_o && upper.strip_prefix('O').and_then(unquoted).is_some() {
             return error(node, cobaltite_semantics::octal_literal_refused(text, &self.program.settings.rules));
         }
         // With ACU H"..." is the same, "a character literal" (GUID-E09B1605, "文字リテラル").
@@ -762,7 +763,7 @@ impl Lowerer<'_> {
         // literals as: H"nn" ... nn can be repeated up to 8 times, but the number of hexadecimal
         // digits must be even" (HRLHLHCLANU014F002 of Visual COBOL and Enterprise Developer 3.0
         // to 11.0; lrclan of Object COBOL 4.1 to Net Express 6.0): a number, H"8AE9" is 35561.
-        if let Some(hex) = upper.strip_prefix('H').filter(|_| is_micro_focus).and_then(unquoted).flatten() {
+        if let Some(hex) = upper.strip_prefix('H').filter(|_| has_z_and_h).and_then(unquoted).flatten() {
             let even = hex.len() % 2 == 0 && (2..=16).contains(&hex.len());
             return match u64::from_str_radix(&hex, 16).ok().filter(|_| even && hex.chars().all(|c| c.is_ascii_hexdigit())) {
                 Some(n) => Ok(Operand::Number(Decimal::new(n.into(), 0), n.to_string().len() as u32)),
@@ -790,7 +791,7 @@ impl Lowerer<'_> {
                 }
                 Ok(Operand::Number(n, digits))
             }
-            None if is_micro_focus && upper.strip_prefix("ALL ").unwrap_or(&upper).trim_start().strip_prefix('B').and_then(unquoted).is_some() => {
+            None if self.program.settings.rules.has_micro_focus_bits() && upper.strip_prefix("ALL ").unwrap_or(&upper).trim_start().strip_prefix('B').and_then(unquoted).is_some() => {
                 self.binary_literal_refused(node)
             }
             None => unsupported(node),
@@ -1045,7 +1046,7 @@ impl Lowerer<'_> {
     /// Micro Focus set the same arithmetic, but no page of Micro Focus tells how it computes in floating point then
     /// (HRLHLPDF603S005), so what p. 800 of the Programming Guide of 6.4 allows is for IBM only.
     pub(crate) fn ibm_arith_extend(&self) -> bool {
-        self.rules.precision == Precision::Limited31 && self.program.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next() == Some("IBM")
+        self.rules.precision == Precision::Limited31 && self.dialect().arith_extend_in_floating_point
     }
 
     /// An operand of an arithmetic expression or statement, where a COMP-1 or COMP-2 item of Micro Focus is the point

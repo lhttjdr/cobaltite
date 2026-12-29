@@ -16,7 +16,7 @@ impl Lowerer<'_> {
     /// refused when it happens: the ENTRY statement of HRLHLHPDF902 and the restrictions of
     /// HRPGRHPROG03 (Visual COBOL 11.0).
     pub(crate) fn micro_focus_entry(&mut self, s: &Rc<Tree>) -> Result<()> {
-        if !self.is_micro_focus() {
+        if !self.dialect().entry_points {
             return crate::syntax::unsupported(s);
         }
         // A program which is in another one cannot have an ENTRY statement (HRLHLHPDF902, HRPGRHPROG03).

@@ -310,7 +310,7 @@ Functions which a version of IBM does not have:
 - Of a version which is not among these, the functions are not known, and every one is refused.
 
 For Micro Focus the same goes by the level of `MFLEVEL` in `syntax` (`syntax = "MF:LEVEL-21"`), with the
-functions of its Language References (`OF_MF` in `crates/cobaltite-ir/src/functions.rs`). The level, as the version of IBM, is that of `--dialect` when it has one, as `--dialect MF:LEVEL-12`, also with `--rules`, and otherwise that of `syntax`; the options in the source take it too (`FLAGCD`).
+functions of its Language References (`OF_MF` in `crates/cobaltite-rules/src/intrinsics.rs`). The level, as the version of IBM, is that of `--dialect` when it has one, as `--dialect MF:LEVEL-12`, also with `--rules`, and otherwise that of `syntax`; the options in the source take it too (`FLAGCD`).
 A level has the functions of all its products. Names which no level has, such as `CONCATENATE`, are refused as for IBM.
 
 What each level has:
@@ -365,7 +365,7 @@ Why level 9 has the 42 too, as no book of its own was found:
 
 Search record before this book was found: [evidence.md](../../evidence/micro-focus.md#mf-functions-level-9).
 
-The other dialects take the functions of their manuals in the same way (`functions_of` in `crates/cobaltite-ir/src/functions.rs`), by the name in `syntax` and, for ISO, its version; another name is refused, as a function of the user where the dialect has those (ISO from 2002, GnuCOBOL), else as a function which the dialect does not have.
+The other dialects take the functions of their manuals in the same way (`functions_of` in `crates/cobaltite-rules/src/intrinsics.rs`), by the name in `syntax` and, for ISO, its version; another name is refused, as a function of the user where the dialect has those (ISO from 2002, GnuCOBOL), else as a function which the dialect does not have.
 
 The 42 functions of the amendment of 1989 to COBOL 85 (ISO 1989:1985/Amd 1) are the 76 of the Final Committee Draft of COBOL 2002 (15.6 to 15.81 of `iso/iso-iec-fcd-1989-2001.pdf`) but the 34 which its Annex D, item 77, names as new; COBOL 85 itself has none (FIPS PUB 21-2). By dialect:
 
