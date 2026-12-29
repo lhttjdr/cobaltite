@@ -113,7 +113,7 @@ fn programs_which_are_refused() {
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("statements-{}", std::process::id()));
     std::fs::create_dir_all(&work).unwrap();
     let native = native::options();
-    let cases: Vec<Case> = selection::selected(cases(), |c| &c.id).into_iter().filter(|c| file(&c.id, "why").is_some()).collect();
+    let cases: Vec<Case> = selection::selected(cases().into_iter().filter(|c| file(&c.id, "why").is_some()).collect(), |c| &c.id);
     let wrong = parallel::each(&cases, || (), |(), c| {
         let why = file(&c.id, "why").unwrap();
         let out = work.join(&c.id);
@@ -140,7 +140,7 @@ fn programs_which_are_refused() {
 /// `check --for`, `flow` and `uses` take the programs which run.
 #[test]
 fn check_flow_and_uses_take_the_programs_which_run() {
-    let cases: Vec<Case> = selection::selected(cases(), |c| &c.id).into_iter().filter(|c| file(&c.id, "why").is_none()).collect();
+    let cases: Vec<Case> = selection::selected(cases().into_iter().filter(|c| file(&c.id, "why").is_none()).collect(), |c| &c.id);
     let wrong = parallel::each(&cases, || (), |(), c| {
         // `check --for` tells a refusal which `run`, `compile` or `java` gives before anything is executed.
         let failed: Vec<String> = [("check", &["--json", "--for", "run,compile,java"][..]), ("flow", &[]), ("uses", &[])].iter().map(|(how, more)| (how, cobaltite(how, c, more))).filter(|(_, o)| !o.status.success()).map(|(how, o)| format!("{} {how}:\n{}", c.id, shown(&o))).collect();

@@ -1,5 +1,5 @@
 //! `COBALTITE_CASES=<id>,…` runs only these cases of a table, `NUM-024,NUM-199`: for work on a few of them. The id is that of the row in
-//! `design/cases` or of the program, in capitals or not; `IXF-012` is also `IXF-012a`, and `MLT-009` also
+//! `design/cases` or of the program, in capitals or not, with the hyphen before its number or without; `IXF-012` is also `IXF-012a`, and `MLT-009` also
 //! `mlt-009-lower`.
 //!
 //! An id which the table does not have is an error, and so is a selection in the full test (`COBALTITE_GOLDEN=full`). A selected run
@@ -88,8 +88,18 @@ impl Selection {
     }
 }
 
+/// Without the hyphen between the letters at the start and the number: `PST009` for the row `PST-009`, as some programs are named.
+fn plain(id: &str) -> String {
+    match id.split_once('-') {
+        Some((area, rest)) if area.chars().all(char::is_alphabetic) && rest.starts_with(|c: char| c.is_ascii_digit()) => format!("{area}{rest}"),
+        _ => id.to_string(),
+    }
+}
+
 /// Whether `id` is the one given, or one of its parts, which have a small letter or a hyphen and a word behind its number.
 fn is_of(given: &str, id: &str) -> bool {
+    let (given, id) = (plain(given), plain(id));
+    let given = given.as_str();
     let (Some(start), Some(rest)) = (id.get(..given.len()), id.get(given.len()..)) else { return false };
     let is_part = given.ends_with(|c: char| c.is_ascii_digit()) && (rest.starts_with('-') || rest.chars().all(|c| c.is_ascii_lowercase()));
     start.eq_ignore_ascii_case(given) && (rest.is_empty() || is_part)
@@ -100,8 +110,8 @@ fn id_of(row: &str) -> &str {
     row.split('\t').next().unwrap()
 }
 
-/// The cases which `COBALTITE_CASES` has, all without it. To be called with the whole table, right before the cases are run: what counts
-/// them or takes one of them for all comes before.
+/// The cases which `COBALTITE_CASES` has, all without it. To be called with all which the test runs, right before it runs them: what
+/// counts them, takes one of them for all or leaves some out comes before, so that an id of which nothing would run is an error.
 pub fn selected<C>(cases: Vec<C>, id: impl Fn(&C) -> &str) -> Vec<C> {
     let (selection, all) = (Selection::given(), cases.len());
     let taken = selection.taken(cases, id).unwrap_or_else(|why| panic!("{why}"));
@@ -144,6 +154,10 @@ fn selection_of_cases() {
     assert_eq!(taken("IXF-012b"), Ok(vec!["IXF-012b"]));
     assert_eq!(taken("MLT-009"), Ok(vec!["mlt-009-lower"]));
     assert_eq!(of("sort").unwrap().taken(vec!["sort", "sorts"], |c| c), Ok(vec!["sort"]));
+    // With and without the hyphen, as the row and the program have it.
+    assert_eq!(taken("num001"), Ok(vec!["NUM-001"]));
+    assert_eq!(taken("MLT009"), Ok(vec!["mlt-009-lower"]));
+    assert_eq!(of("PST-009").unwrap().taken(vec!["PST009", "PST0091"], |c| c), Ok(vec!["PST009"]));
     // What the table does not have is named.
     assert_eq!(taken("NUM-001,NUM-9,NUM-00"), Err("COBALTITE_CASES: there is no case NUM-9, NUM-00 in this table".into()));
     assert!(of("").unwrap_err().contains("an empty id") && of("NUM-001,").unwrap_err().contains("an empty id"));

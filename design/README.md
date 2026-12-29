@@ -55,8 +55,8 @@ COBALTITE_CASES=NUM-024,NUM-199 cargo test --locked -p cobaltite-cli --test arit
 ```
 
 - **Always name the function.** Without it the other tests of the file run as well, and a function whose table does not have the id fails.
-- An id is that of the row, in capitals or not. `IXF-012` takes its parts `IXF-012a` and `IXF-012b` too, and `MLT-009` takes `mlt-009-lower`.
-- The run says `n of m cases (COBALTITE_CASES)`. An id which the table does not have fails and is named. With `COBALTITE_GOLDEN=full`, the full test, a selection is refused.
+- An id is that of the row, in capitals or not, with the hyphen before its number or without. `IXF-012` takes its parts `IXF-012a` and `IXF-012b` too, and `MLT-009` takes `mlt-009-lower`.
+- The run says `n of m cases (COBALTITE_CASES)`. An id which the function does not run fails and is named. With `COBALTITE_GOLDEN=full`, the full test, a selection is refused.
 - `graph_cases` analyses the whole folder of the selected case, as a class can inherit from that of another case (DFL-504 from DFL-512), and compares only the selected ones.
 - The functions which compare a table with its programs look at the selected rows only. `COBALTITE_WRITE_CASES=1` with a selection writes only those rows.
 
@@ -72,7 +72,7 @@ COBALTITE_CASES=NUM-024,NUM-199 cargo test --locked -p cobaltite-cli --test arit
 | `graph_cases` | `cases_of_the_table` | `rows_and_lines_agree` |
 | `library_routines` | `library_cases` (run and compiled) | |
 | `library_routines_java` | `library_cases_in_java` | |
-| `procobol_statements` | `programs_which_are_refused`, `check_flow_and_uses_take_the_programs_which_run` | `every_row_has_its_program_and_expectation`, always whole |
+| `procobol_statements` | `programs_which_are_refused` for the rows with a `<id>.why`, `check_flow_and_uses_take_the_programs_which_run` for the others | `every_row_has_its_program_and_expectation`, always whole |
 | `compile` | `compiled_programs_do_what_run_does` | |
 | `flow_trace` | `the_graph_has_what_the_runs_show`, also for `tests/flow/programs` | |
 | `format` | `the_programs_of_the_compile_tests_run_the_same`, each in the style which it has in the full test | |
