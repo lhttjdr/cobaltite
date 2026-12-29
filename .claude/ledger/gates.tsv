@@ -309,3 +309,10 @@ time	task	verb	gate	who	what	back to
 2026-12-30 01:54	T1017	pass	code	a84bc5504af56a694	code.patch 01:53, design.patch 01:52	
 2026-12-30 01:54	T1017	submit	unit	aa06fdb4a1cbc3f03	r8 to r14; whole tables with the join of 297b	
 2026-12-30 01:56	T1017	return	unit	aaaafc39e35f158cb	LKP-079 not run on this tree; LKP-100 compiled not run	code
+2026-12-30 01:59	T1153	submit	code	a08799a9bd39987c5	c9f8cda18: ODD-032 to 034	
+2026-12-30 01:59	T0739	submit	code	a08799a9bd39987c5	slice C 81fcab8a3	
+2026-12-30 01:59	T1164	submit	unit	a08799a9bd39987c5	PostgreSQL 85/85, interp and Java sql	
+2026-12-30 01:59	T1017	submit	code	aa06fdb4a1cbc3f03	only a case for LKP-100	
+2026-12-30 01:59	T1017	pass	code	a84bc5504af56a694	code unchanged since round 7; one case row added	
+2026-12-30 01:59	T1017	submit	unit	aa06fdb4a1cbc3f03	r15: LKP-079 in both crates, LKP-100	
+2026-12-30 01:59	T0966	submit	code	ac6940401f71b0696	code-slice1.patch, 8 points, 97 rows	

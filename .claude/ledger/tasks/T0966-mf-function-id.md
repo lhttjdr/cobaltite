@@ -2,7 +2,7 @@
 id: T0966
 title: Micro Focus - user functions, FUNCTION-ID, are refused
 short: MF 自定义函数 FUNCTION-ID
-state: running
+state: review
 priority: high
 size: L
 estimate_h: 8
@@ -11,8 +11,8 @@ worktree: /home/demo/Workspaces/koopa-rs-t0966
 branch: t0966-function-id
 depends: [T0913]
 claims: [function calls in crates/cobaltite-ir, interp, java, llvm]
-progress: 35
-actual_min: 116
+progress: 45
+actual_min: 162
 commits: [1450d6f6c, 8d48ee950, 167490d7f, 35a2bd201, 355f696a3, 8bd0463bb]
 batch: 297
 ---
@@ -36,6 +36,7 @@ FUNCTION-ID programs (127OAGyIpSHVoLyIEU01sA, HRLHLHEXAM05): research first (sin
 - 2026-12-30 00:10 runtime-engineer: 8bd0463bb, design only: MUF-302 (message of 290 before 3.0) and 303 (table on the parameter) in slice 1, V REDEFINES R in 282. 228 rows, slices 89, 44, 73, 17, 5.
 - 2026-12-30 00:04 runtime-engineer: loop 2 of slice 1 started; no machine, nothing is compiled.
 - 2026-12-30 01:15 runtime-engineer: slice 1 written, NEVER COMPILED, no test run: patches/batch297/t0966/code-slice1.patch on 8bd0463bb, uncommitted in the worktree.
+- 2026-12-30 02:00 runtime-engineer: compiled, code review 1 corrected (8 points), MUF-304 to 311 new (97 rows), unit test green; patch renewed.
 
 ## Time
 
@@ -47,18 +48,22 @@ FUNCTION-ID programs (127OAGyIpSHVoLyIEU01sA, HRLHLHEXAM05): research first (sin
 - 2026-12-29 23:45 → 23:49 runtime-engineer (4 min)
 - 2026-12-29 23:59 → 2026-12-30 00:01 runtime-engineer (2 min)
 - 2026-12-30 00:04 → 01:15 runtime-engineer (code, slice 1; 64 min without the stop by the limit)
+- 2026-12-30 01:14 → 02:00 runtime-engineer (compile, code review 1, unit test, slice 1; 46 min)
 
 ## Result
 
-### Code of slice 1 (on 8bd0463bb, uncommitted; never compiled, no test run)
+### Code of slice 1 (on 8bd0463bb, uncommitted; compiled and tested)
 
-Patch `/home/demo/.cobaltite/patches/batch297/t0966/code-slice1.patch`, 66 files. Tests: `apps/cobaltite-cli/tests/user_function_cases.rs`, 21 tests for 88 of the 89 rows. The table says ok/refused and yes for 87 rows IN ADVANCE: a row whose test is red after the compile goes back to `defect` or is corrected. Expected results are from the rows.
+Patch `/home/demo/.cobaltite/patches/batch297/t0966/code-slice1.patch`. The base b2e5eb195 does not compile without the PM's four fixes: they are in the worktree, not in the patch (`base-fixes-used.patch` beside it).
 
-- Points: UCA079 CALL or CANCEL of a function, UCA080 one name for both, UCA081 no result. Ids `check.functions.name|header|argument|place`. Native meta VERSION 49. Graph FORMAT stays 25 (main has 24).
-- Open rows: MUF-021 has no program: a program contained in a function is a grammar error ("Incomplete parse") without the name of the program, so the refusal of the row cannot be reached; for the design. MUF-298 has a test with `#[ignore]`, waits for UCA072 (T1009).
-- MUF-008: only a reference to a function which is not there is refused; an entry of REPOSITORY without a reference runs as before.
-- A compile must settle: types and borrows of everything, first `user_functions.rs` and `activations.rs`; exhaustive matches on `End::Activate` and `UnitMeta::Function`; `Unspecified.java`, whose three rows are written by hand (`COBALTITE_WRITE_UNSPECIFIED=1` compares); how the parser gives `F (ALL "xy")`, `F (SPACES)`, a prototype, EXEC SQL and CICS in a function (088); the lists of `three_ways`.
-- `precheck.py text main` reads commits only, so on the worktree it says nothing of uncommitted code. It was run on a git tree of the worktree with a wrapper: no finding left. After the commit it has to run again.
+- Tests in the pool, logs in `~/.cobaltite/scratch-moved/t0966/logs`: r6.txt (interp, runtime, ir, call, strings, coverage, flow) and r7.txt (last state). `user_function_cases`: 21 passed, 1 ignored (MUF-298, waits for UCA072 of T1009). three_ways of its programs: 0 differ. `cargo check --workspace --tests`: no warning.
+- Red, and red with the same words on the base alone (base1.txt): linkage_part_cases 4, call_cases 2 (calls-1043, 947, Java), jacoco_report_maps_to_the_cobol, the_graph_has_what_the_runs_show, UCA066 in unspecified, parts_beyond_a_parameter_hrlhlhexam04, options dump, design_cases (calls, LKP-079, PHV-405), dialect_questions, UAR020. Unspecified.java differs from the registry only at UAR020 and UAR027 (corrected in unit297, 4a5cc9129); its rows of UCA079 to 081 are those of the generator.
+- results_of_run against the base: 2 programs, only the message (types.rs, functions_of_the_user_named_as_intrinsic_ones, TRIM and REVERSE); both refused before and now. The commit names them in `Changed-results:`.
+- Code review 1: 1 numbers of functions by the rule of the intrinsic ones (MUF-304 to 307); 2 STRING (308, 309); 3 line in not_yet.tsv; 4 forms added to 274, 280, 281, 129; 5 MUF-310; 6 MUF-311; 7 line of the error in 029, the warning of UCA081 in run and compile; 8 each message names its way out.
+- Found by the tests and corrected: SIGN was taken as written where it is only the default (nearly every program was refused); a paragraph with the name of a function was not refused; the graph had no `user-function` and `any` in place of `update`; without REPOSITORY the check of the argument of TRIM took the function of the user (now the intrinsic one, MUF-015; the older test in types.rs expected the other and is changed).
+- Rules in place of questions for the release: `user-functions`, `user-functions-with-entcobol`, `ssrange-2-checks-parts`. Native meta VERSION 51. Graph FORMAT 25 (main has 24).
+- For the designer: `FUNCTION F ()` (part of MUF-281) is not in the grammar, the message is "not understood"; the row says so now, as MUF-021 does for "Incomplete parse". MUF-029 is `defect`: the error names file and line, but not the function, which the row wants "as for a called program"; decide which of the two is meant.
+- MUF-008: only a reference to a function which is not there is refused.
 
 ### After Review 3 (167490d7f)
 

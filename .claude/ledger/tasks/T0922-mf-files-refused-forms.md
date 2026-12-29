@@ -122,6 +122,7 @@ Rows and pages only; no code, nothing run. Numbers from FILES-800 on (T0921 uses
 - 2026-12-29 18:13 → 19:30 runtime-engineer
 - 2026-12-29 19:37 → 19:50 runtime-engineer
 - 2026-12-29 19:50 → 20:28 runtime-engineer
+- 2026-12-30 01:17 → 01:58 procobol-engineer: point 11 of the unit test review (time in T0913)
 
 ## Log
 
@@ -142,6 +143,7 @@ Rows and pages only; no code, nothing run. Numbers from FILES-800 on (T0921 uses
 - 2026-12-29 11:44: review of the table and the web search taken in; what stays open is listed under Cases. Code waits for T0921.
 - 2026-12-29 11:31: rows moved to FILES-800 to 854.
 - 2026-12-29 11:32: case table written from the pages and a search of reference/micro-focus (REVERSED, DELETE FILE, key length, part record, record 0, CLOSE WITH LOCK). No code, no program run. Code waits for T0921.
+- 2026-12-30 01:58 procobol-engineer: e04ffb635 on unit297-sql: Java takes the name in the item when the statement fails; also CLOSE, and an item changed after CLOSE. FILES-1030 to 1037.
 
 ## Result
 

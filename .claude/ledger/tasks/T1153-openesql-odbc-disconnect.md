@@ -2,7 +2,7 @@
 id: T1153
 title: OpenESQL through ODBC: DISCONNECT is refused though the vendor's examples end with it
 short: ODBC：DISCONNECT 被拒
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 1
@@ -11,7 +11,7 @@ worktree: ../koopa-rs-odbc298
 branch: odbc298
 depends: [T0913]
 claims: []
-progress: 100
+progress: 95
 batch: 298
 ---
 

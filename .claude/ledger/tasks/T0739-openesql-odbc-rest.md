@@ -2,7 +2,7 @@
 id: T0739
 title: OpenESQL through ODBC - WHERE CURRENT OF and CALL in dynamic SQL, DESCRIBE CURSOR, other FETCH forms, BEHAVIOR=UNOPTIMIZED, SQLCODE for a missing table
 short: ODBC 其余写法
-state: running
+state: review
 priority: high
 owner: internal-designer
 worktree: /home/demo/Workspaces/koopa-rs-t0739-describe
@@ -53,12 +53,13 @@ Pages of Visual COBOL 12.0 unless told. "ODBC": run and compiled, as Java has no
 | F | a missing table with SQL Server and Db2 (42S02) for USQ113 | done already: the error of the statement; unit test only | hqm1742952528237 |
 
 ## Time
-- 2026-12-30 01:19 → (open) procobol-engineer (slice C, code; worktree ../koopa-rs-odbc298)
+- 2026-12-30 01:19 → 01:58 procobol-engineer (slice C, code; worktree ../koopa-rs-odbc298)
 - 2026-12-30 00:05 → 00:22 internal-designer (slice C; T1153 in the same session)
 - 2026-12-30 00:25 → 00:31 internal-designer (review points of C and T1153)
 - 2026-12-29 12:04 → 12:24 docs-writer (shared with T0970: only the case table)
 
 ## Log
+- 2026-12-30 01:58 procobol-engineer: 81fcab8a3, slice C done, ready for the code review.
 - 2026-12-30 01:41 procobol-engineer: the trial on PostgreSQL 16 confirms the design in every case (first sizes 0, 0, 7, 28, 40, 0; X 28,6; X + 0 scale 0, then 3; UnknownSizes restored): no fallback. Code (run, Java), 8 tests with answers, 3 with PostgreSQL, compiled program, graph test, guide and points in three languages written; first test run on.
 - 2026-12-30 01:19 procobol-engineer: slice C started in koopa-rs-odbc298 (branch odbc298); first the trial.
 - 2026-12-30 00:33 internal-designer: round 2, item 1 corrected, 6928c252c; T1164 before C.
@@ -72,6 +73,10 @@ Pages of Visual COBOL 12.0 unless told. "ODBC": run and compiled, as Java has no
 - 2026-12-26 18:40 pm: created from the pass of T0724.
 
 ## Result
+- Slice C: 81fcab8a3 on odbc298 (worktree koopa-rs-odbc298). DESCRIBE CURSOR with answers (run, compiled, Java) and through ODBC (run). All 62 rows ODC have a test. Slices A, B, E are open.
+- Trial: the design holds, no fallback; its measured values are in the design.
+- Rows changed against the passed design: ODC-021 (COMMIT closes for certain; "may have closed" comes only where the name of the connection is not known, CONNECT ... AS :NAME:I); numeric_precision has the server as an argument.
+- Tests: PostgreSQL 85/85, interp sql 465/465, Java sql 506/506, description lib odbc 34/34, compiled_programs_do_what_run_does ok, graph test ok. Red only by the base: PHV-405, PHV-407 twice, UAR020.
 
 ## Review 1 (RETURN)
 
