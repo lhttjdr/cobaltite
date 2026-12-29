@@ -132,6 +132,7 @@ crates/cobaltite-ir/src/entries.rs	interp:entries @calls
 crates/cobaltite-ir/src/environment.rs	interp:programs interp:described
 crates/cobaltite-ir/src/externals.rs	@calls
 crates/cobaltite-ir/src/files.rs	@files interp:mf_assign_printer
+crates/cobaltite-ir/src/floating_stores.rs	@arithmetic cli:directive_cases
 crates/cobaltite-ir/src/functions.rs	@strings @prototypes
 crates/cobaltite-ir/src/hostfd.rs	interp:mf_hostfd java:mf_hostfd
 crates/cobaltite-ir/src/lib.rs	@language @languagejava @compiled
