@@ -710,7 +710,7 @@ impl<'a> Translator<'a> {
         let mut copies: Vec<(&Place, &Place)> = Vec::new();
         let mut of_copies: Vec<&'a Operation> = Vec::new();
         let mut copied: Vec<&'a Operation> = Vec::new();
-        for o in self.operations(s) {
+        for o in self.after_held(s)? {
             // The looks for those copies stand where the copies are written.
             if crate::areas::fast_copy(o).is_some() {
                 of_copies.push(o);
@@ -803,7 +803,7 @@ impl<'a> Translator<'a> {
                     }
                     continue;
                 }
-                self.initialize_replacing(item, pieces, s)?;
+                self.initialize_replacing(item, to, pieces, s)?;
                 continue;
             }
             let Some(item) = to.item.filter(|_| to.part.is_none()) else { return unsupported(s) };
@@ -826,7 +826,7 @@ impl<'a> Translator<'a> {
                 match self.initialized(item) {
                     Some(value) => self.method.line(assigned(&path, &value) + ";"),
                     // An edited item: what the IR puts there, such as an edited zero.
-                    None => self.initialize_replacing(item, pieces, s)?,
+                    None => self.initialize_replacing(item, to, pieces, s)?,
                 }
             }
         }
@@ -872,10 +872,10 @@ impl<'a> Translator<'a> {
     }
 
     /// INITIALIZE with REPLACING by a literal, or of an edited item: the bytes
-    /// which the IR has for the items it sets, put into each of these items.
-    fn initialize_replacing(&mut self, item: ItemId, pieces: &[(usize, Vec<u8>)], s: &Rc<Tree>) -> Result<()> {
+    /// which the IR has for the items it sets, put into each of these items. `to` is where `item` is: its subscripts are those of each of them.
+    fn initialize_replacing(&mut self, item: ItemId, to: &Place, pieces: &[(usize, Vec<u8>)], s: &Rc<Tree>) -> Result<()> {
         let mut all = Vec::new();
-        if !self.elementary_in(item, &mut all) {
+        if !self.elementary_of_one(item, &mut all) {
             let name = self.program.items[item].name.as_deref().unwrap_or("FILLER");
             return self.no(format!("INITIALIZE {name} REPLACING, as it has OCCURS or REDEFINES"));
         }
@@ -890,7 +890,7 @@ impl<'a> Translator<'a> {
                 if slice.len() != size {
                     return unsupported(s);
                 }
-                let place = self.place_of_item(e);
+                let place = Place { area: to.area, subscripts: to.subscripts.clone(), ..self.place_of_item(e) };
                 let code = match self.format(e) {
                     Some(f) => {
                         let Some(constant) = f.constant(slice) else { return unsupported(s) };
@@ -908,11 +908,13 @@ impl<'a> Translator<'a> {
     /// The elementary items in a group, with their sizes. False if one of them
     /// has OCCURS or REDEFINES, or is in one which has.
     pub(crate) fn elementary_in(&self, item: ItemId, out: &mut Vec<(ItemId, usize)>) -> bool {
+        self.program.items[item].layout.is_some_and(|l| l.occurrences == 1) && self.elementary_of_one(item, out)
+    }
+
+    /// The same for one occurrence of an item, which can have OCCURS itself.
+    fn elementary_of_one(&self, item: ItemId, out: &mut Vec<(ItemId, usize)>) -> bool {
         let i = &self.program.items[item];
-        let Some(l) = i.layout else { return false };
-        if l.occurrences != 1 || i.redefines.is_some() {
-            return false;
-        }
+        let Some(l) = i.layout.filter(|_| i.redefines.is_none()) else { return false };
         if !i.is_group() {
             out.push((item, l.size as usize));
             return true;

@@ -1219,7 +1219,8 @@ Where the interpreter gives an address (`crates/cobaltite-interp/src`), and wher
   (`run.zoned-moves`). Where only a pointer tells that, it is asked when the program runs (`Cobol.shareBytes`).
 - **Numbers which a pointer can reach** keep their characters, as other descriptions can set them (`is_at_address`).
 - **INITIALIZE with REPLACING** by a literal, and of an edited item, puts the bytes which the IR has into each
-  item which they cover (`initialize_replacing`), or into the area of a group which is in bytes. A group with
+  item which they cover (`initialize_replacing`), or into the area of a group which is in bytes. Each item has the
+  subscripts of the one named after `INITIALIZE`, which can have an `OCCURS` of its own. A group with
   `OCCURS` or `REDEFINES` in it is in bytes for this (`find_areas`): the IR has the bytes of all occurrences, and
   none of the items which redefine others. With an item after `BY` it is the `MOVE`s of the IR.
   The IR moves to each occurrence of an item in a table at its address, with only the subscripts of the

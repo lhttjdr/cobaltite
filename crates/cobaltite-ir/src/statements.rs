@@ -517,6 +517,7 @@ impl Lowerer<'_> {
         let outer = self.shared_at.replace((self.current, self.blocks[self.current].operations.len()));
         let turn = self.turn.replace(crate::when::Turn::of(s, self.size()));
         let sender = self.sender.take();
+        self.now_held = None;
         let errors = self.errors.len();
         let done = self.lower_statement_itself(s, context);
         self.shared_at = outer;

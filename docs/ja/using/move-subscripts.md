@@ -1,8 +1,8 @@
-# `MOVE` が自分の添字を変えるとき
+# `MOVE` や `INITIALIZE` が自分の添字を変えるとき
 
 この文書は英語版 [`docs/using/move-subscripts.md`](../../using/move-subscripts.md) の翻訳です。正式なのは英語版です。
 
-複数の項目への `MOVE` の後や、`CORRESPONDING` を指定した `MOVE`、`ADD`、`SUBTRACT` の後の結果が古い版の Cobaltite と違うとき、またはそこで止まるときに知っておくこと。
+複数の項目への `MOVE` の後や、`CORRESPONDING` を指定した `MOVE`、`ADD`、`SUBTRACT` の後、`INITIALIZE` の後の結果が古い版の Cobaltite と違うとき、またはそこで止まるときに知っておくこと。
 
 関連：[`STRING`、`UNSTRING`、`INSPECT`](string-subscripts.md) · [記憶域を共有する作用対象](overlapping-operands.md) · [結果が違うその他のもの](other-results.md) · [文書の目次](../README.md#文書の目次)
 
@@ -10,11 +10,12 @@
 
 ## 影響を受けるプログラム
 
-`MOVE` が、送出し側の位置を決めるもの、または送出し側そのものを自分で変え、その後に別の種類の受取り側がある場合だけです。
+`MOVE` が、送出し側の位置を決めるもの、または送出し側そのものを自分で変え、その後に別の種類の受取り側がある場合です。
 
 - `MOVE N(I) TO I SHOWN` で、`I` が数字項目、`SHOWN` が集団項目、編集項目、各国語項目のいずれかの場合。
 - Micro Focus の `TRUNC"ACU"` では、`B` が `COMP-5` の `MOVE A TO B N(B)` も該当します。`N(B)` は新しい `B` で決まります。
 - `CORRESPONDING` を指定した `MOVE`、`ADD`、`SUBTRACT` で、最初の組が集団項目の添字を変える場合：[下記](#corresponding)。
+- 自分の作用対象の添字を変える `INITIALIZE`：[下記](#initialize)。
 
 | 方言 | 送出し側 | 出典 |
 | --- | --- | --- |
@@ -90,6 +91,53 @@
            MOVE FIRST-N OF NEW-ONES TO FIRST-N OF PLACE-OF(I)
            MOVE SECOND-N OF NEW-ONES TO SECOND-N OF PLACE-OF(I)
 ```
+
+<a id="initialize"></a>
+## `INITIALIZE`
+
+**`INITIALIZE` は、最初の項目を設定する前に、すべての作用対象の添字と部分参照を一度だけ求めます（`MF`、`IBM`、`ISO:1985`、`RM`）。** 古い版の Cobaltite は、後の項目で求め直していました。`GC` は変わりません。
+
+- 出典：X3.23-1985 IV-18 と VI-93、Enterprise COBOL 6.4 Language Reference 67、352 ページ、RM/COBOL 12 Language Reference PDF 195、350 ページ、Micro Focus は HRLHLHPDF90B。このページには `BY` の後の項目についての記述がないので、標準に従います。
+- `BY` の後の項目の内容は、これまでどおり各項目の番のときのものです。一度だけ求めるのはその位置だけです。
+
+影響を受けるのは、項目または `BY` の後の項目の添字、位置、長さを自分で変える文です。
+
+| 文 | 以前 | 現在 |
+| --- | --- | --- |
+| `INITIALIZE K N(K)`：複数の項目があり、その 1 つが後の項目の添字であるもの | 新しい `K` の `N` | 文の実行前の `K` の `N` |
+| `I` が `G(I)` の記憶域にある `INITIALIZE G(I) REPLACING NUMERIC BY V`。`BY V(I)` も同じ | 最初の変更より後の項目は、別の要素のものだった | すべて同じ要素のもの |
+| `MF`：このような集団項目がビットデータ項目、ポインター、オブジェクト参照を持つもの、または `FASTINIT` を使うもの。`BY` の後が項目の `VALUE`。英数字定数による `NCHAR BY`。指令 `COMP` での数値による `NUMERIC BY` | 同上、または実行が止まった | すべて同じ要素のもの |
+| 上のどれかで、新しい添字だけが有効でないもの | 実行が止まった | 実行できる |
+| 上のどれかで、文の実行前の添字を使い、それが有効でないもの：0、表の範囲外、短すぎるパラメーターの終わりより後、まだ数値のない項目（`ISO:1985` では 0）、内容の分からない項目 | 新しい添字で実行した | その `INITIALIZE` で**実行が止まる** |
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. RESETS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01  K PIC 9 VALUE 3.
+       01  ALL-N VALUE "13542".
+           05  N PIC 9 OCCURS 5 TIMES.
+       PROCEDURE DIVISION.
+           INITIALIZE K N(K) REPLACING NUMERIC BY 2
+           DISPLAY K " " ALL-N
+           GOBACK.
+```
+
+`IBM`、`ISO:1985`、`MF`、`RM` では `2 13242` と表示します。設定されるのは `N(3)` です。古い版は `GC` と同じく `2 12542` と表示していました。
+
+以前の結果が必要なら、項目ごとに `INITIALIZE` を書きます。上の `INITIALIZE` の代わりに次を書くと、`K` がその前に 0 でも、値がなくても、どの方言でも `2 12542` と表示します。
+
+```cobol
+           INITIALIZE K REPLACING NUMERIC BY 2
+           INITIALIZE N(K) REPLACING NUMERIC BY 2
+```
+
+- 同じ集団項目の中でも同じです。`INITIALIZE A(I) REPLACING NUMERIC BY V` の後に `INITIALIZE B(I) REPLACING NUMERIC BY V` と書きます。
+- `MF`：`K` が [`CBL_ALLOC_MEM`](library-routines.md) の新しいメモリーにあり、まだ何も入れていないとき、`INITIALIZE K N(K)` は [`UCA072`](../unspecified-behaviour.md#登録済みの点) で止まります。`K` を設定する前に読むためです。上の 2 つの文なら、この場合も実行できます。[入力の記述](input/README.md)に `rest = "unknown"` があるパラメーターでも同じで、`K is used, but what is in it is not known` となります。
+- `--debugging` を使う `MF` と `ISO:1985`：このような項目（`INITIALIZE N(K) K` や、`I` を中に持つ `G(I)` も含む）に対する `USE FOR DEBUGGING` の節は、以前は新しい添字の要素の `DEBUG-SUB-1` と `DEBUG-CONTENTS` を受け取っていました。今は、設定された要素のものを受け取ります。
+- Micro Focus の `FASTINIT` では、文の実行前の添字が指す要素だけが変わります。以前の結果は 2 つの要素の一部ずつを変えたもので、別の書き方はありません。
+- 誤りが 2 つある文では、報告される誤りが変わることがあります。有効な数値のない添字は、範囲外の反復回数より先に報告されます。
 
 <a id="what-stops-now"></a>
 ## 止まるようになったもの
