@@ -998,7 +998,6 @@ value = '13542'
 413542
 === WHN-151 MF IBM
 --- compiled not supported in compiled programs: `rest = "unknown"` for the parameter T
---- java defect
 01 i pic 9 value 0.
 linkage section.
 01 t.
@@ -1272,7 +1271,7 @@ display v
 stop run.
 end program M.
 --- told
-the function F can change I, which tells where the receiver T (I) is
+the function F can change I, which tells where the receiver t(i) is
 --- out
 === WHN-169 MF IBM
 01 i pic 9 value 4.

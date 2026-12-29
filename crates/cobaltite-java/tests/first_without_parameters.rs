@@ -353,7 +353,7 @@ fn what_java_does_not_translate_yet_hrlhlhpdf620s001_hrlhlhpdf60l() {
     let refused = |dialect: Dialect, source: String, shown: &str, words: &str| {
         let group = [source];
         assert_eq!(interpreted_by(&group, dialect), shown, "{dialect:?}: {}", group[0]);
-        let errors = translated_together(&group, dialect).map(|_| ()).unwrap_err();
+        let errors = translated_together(&group, dialect).map(|_| ()).expect_err(&format!("{dialect:?} translates {}", group[0]));
         assert!(errors.len() == 1 && errors[0].starts_with(words), "{dialect:?}: {errors:?}: {}", group[0]);
     };
     refused(Dialect::Ibm, without_files("POWERS", "COMPUTE C = 0 ** K + Q ON SIZE ERROR DISPLAY 'se' END-COMPUTE"), "in\nse\nafter\n", "not supported in Java: an exponent which is not an integer literal from 1 to 100");
