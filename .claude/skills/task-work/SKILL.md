@@ -60,6 +60,7 @@ Before a design or code is handed over, write `ledger/selfcheck/T####-design.tsv
 | `claim` | each sentence of design, guide and comments about what code or a program does, "as today" too | `file:line` or the log |
 | `when` | the conditions of each rule: dialect, version, directive, Pro*COBOL, platform | what happens without them, and its row |
 | `told` | every other guide page, compatibility row and case row that still tells the state before the change (search the statement, "not yet", "once" in `docs/` and `design/cases`), in en, zh and ja; also the dialects a row claims beside those its test has | the search; corrected or still true |
+| `control` | each condition of a new or changed rule (an `if`, an exemption, a match by name or position): drop it alone and name the test that turns red. Write the condition no wider than the sentence of the page or the table it rests on | the test, and the program just outside of the condition |
 | `question` | each question of `cases.md` that applies | the row that answers it |
 | `cause` | from the second return on, one for each: the common cause of the points returned, not the points | the search that shows no other place has it |
 

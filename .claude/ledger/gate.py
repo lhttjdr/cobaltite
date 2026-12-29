@@ -58,6 +58,7 @@ KINDS = {
     'claim': 'each sentence about what the code or a program does: file:line or log',
     'when': 'the conditions of each rule: dialects, versions, directives, Pro*COBOL, platform, and what holds without them',
     'told': 'every guide page, compatibility row, case row and message that tells the state before the change (search the statement and "not yet", "once" in docs/using and design/cases), each corrected or still true; or "none: no behaviour changed"',
+    'control': 'each condition of a new or changed rule, dropped alone: the test that turns red, and the program just outside of the condition; or "none: no rule changed"',
     'question': 'a question of cases.md that applies, and the row that answers it',
 }
 PROVED = {'reader', 'valid', 'claim'}
