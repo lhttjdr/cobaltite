@@ -371,7 +371,7 @@ What these options do is in [input.md](../using/input/openesql.md#openesql). Thi
 
 ## OpenESQL: changes without COMMIT at DISCONNECT, CONNECT RESET and the end of a run
 
-The evidence points to a rollback, for `USQ058` and `USQ055` alike; one example speaks for a commit, and no text. No page states the rule for DISCONNECT, CONNECT RESET or STOP RUN in so many words.
+The evidence points to a rollback, for `USQ058` and `USQ055` alike; one example speaks for a commit, and no text. No page states the rule for DISCONNECT, CONNECT RESET or STOP RUN in so many words. So `rollback` is the only value of the two points, and by default a program that needs the answer is refused.
 
 What speaks for a rollback:
 
@@ -383,7 +383,7 @@ AUTOCOMMIT is off by default and in the examples:
 
 - AUTOCOMMIT (fim1742952483467): "Default: NOAUTOCOMMIT"; "OpenESQL default behavior explicitly turns off the SQL connection's autocommit attribute regardless of how the connection was created". "Managing Transactions" says so from Net Express 3.0 to 6.0 and in Server Express 2.0 to 5.1 WrapPack 2 (`dbesql.htm`).
 - `ESQLVERSION=2.0` sets AUTOCOMMIT (wnj1742952490699), the default 3.0 does not. TRANSACTION is LOCAL by default (oll1742952484353); BEHAVIOR (uqa1742952474083) does not name AUTOCOMMIT.
-- The code of none of the examples below has AUTOCOMMIT, ESQLVERSION or TRANSACTION.
+- The code of none of the examples in the table below has AUTOCOMMIT, ESQLVERSION or TRANSACTION. lrj1742952478734, listed after it, has `sql(thread=isolate autocommit)` and then `SET AUTOCOMMIT OFF`; it ends its changes with COMMIT or ROLLBACK before DISCONNECT.
 
 Examples of Visual COBOL 12.0 which change data and disconnect without COMMIT. Those of the embedded SQL statements are also in the versions from Server Express 2.0 on (`dbembe.htm`, `HRDBRHESQL…`). None says what is in the database afterwards:
 
