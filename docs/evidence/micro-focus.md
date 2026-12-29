@@ -2072,3 +2072,20 @@ No Micro Focus page tells where the messages go. The best hint is the standard e
 - `yxh1768308603529` (Visual COBOL 12.0, changes in 7.0): INITIALIZE of such a group with ODOSLIDE "now results in a severe syntax error, whereas in previous releases this was incorrectly allowed to compile and produced unexpected run-time results".
 - **Not told:** which of the two rules counts from Net Express 4.0 to 6.0. Both stand in the Japanese pages of 2.3 Update 2 and 6.0. Without ODOSLIDE Cobaltite follows the general rule; with ODOSLIDE, whose results 7.0 calls unexpected, it is the point `URR059`.
 - **What is above a lowered count:** HRLHLHPDF40F says that its contents cannot be foretold.
+
+<a id="mf-charset-sign"></a>
+## Micro Focus: SIGN after CHARSET"EBCDIC"
+
+A `SIGN"ASCII"` given behind `CHARSET"EBCDIC"` has no effect: the sign is that of EBCDIC. Two pages of the same versions differ in the time at which `CHARSET"EBCDIC"` sets `SIGN`, and only one of them leaves the result open.
+
+- HRCDRHCDIR1T (`CHARSET`), Visual COBOL and Enterprise Developer 3.0 to 11.0: `DEFAULTBYTE"0"` at once, `SIGN"EBCDIC"` and `NATIVE"EBCDIC"` at the end. 2.1 to 2.3 Update 2 name no time.
+- HRCDRHCDIR0X (how the pages of the directives are to be read), 11.0; the same in cyadir of Server Express 2.0: what is set "at the end" is set when all directives have been processed, so that the user cannot override it; what is set "immediately" can be set again by a later directive.
+- HRCDRHCDIR61 (`SIGN`), 5.0 to 11.0: `CHARSET"EBCDIC"` sets `SIGN"EBCDIC"` immediately. 2.1 to 4.0 name no time.
+- The same page in the older books has "at end", as the page of `CHARSET` beside it: cyadir of Object COBOL 4.1, Server Express 1.0 to 5.1, rhcdir61 of `reuze-developer-6.0d`, system-reference-2-33 and 2-42 of the COBOL for MPE/iX 5.0.
+- HRCDRHCDIR4I (`NATIVE`), 5.0 to 11.0: at the end, as HRCDRHCDIR1T has it.
+- What is set at the end holds whatever was set before it, so HRCDRHCDIR1T decides also where HRCDRHCDIR61 has the value set once more at once.
+
+Searched for an example with both directives:
+
+- `reference/micro-focus`, all pages and the 76 COBOL sources: none gives `CHARSET"EBCDIC"` and `SIGN"ASCII"` together. The table of the signs (HRLHLHCLANU933, lhclan) has three columns, `CHARSET(ASCII)` with each `SIGN` and `CHARSET(EBCDIC)` with `SIGN(EBCDIC)` only. prnals of Object COBOL 4.1 and Server Express 4.0 SP2: with `CHARSET(EBCDIC)` "you also have the behavior of" `SIGN(EBCDIC)`.
+- The web in English, Japanese and Chinese, with `site:` for docs.rocketsoftware.com and amc.rocketsoftware.co.jp: Yahoo! JAPAN gave pages which are in `reference/` and pages of other vendors; Bing in a browser gave nothing on COBOL. Google and DuckDuckGo gave a browser without a window no results. The pages "Default Sign Representation", "ASCII/EBCDIC" and "Setting Compiler Directives" of Enterprise Developer 9.0 on docs.rocketsoftware.com do not name the order of the two directives.

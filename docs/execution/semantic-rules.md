@@ -849,8 +849,9 @@ Twelve rules have values which are only for Micro Focus:
 - `files.missing-for-update = "created"`: `OPEN I-O` and `EXTEND` take a file which is neither
   `OPTIONAL` nor `NOT OPTIONAL` as `OPTIONAL`, and make it with the status 05 if it is not there, as
   the default directive `OPTIONAL-FILE` has it.
-  - `NOOPTIONAL-FILE` gives `"error-for-i-o"`: then `I-O` gives 35, and `EXTEND` of such a file is
-    refused, as the manual makes the file in `OPEN` but the directive tells otherwise.
+  - `NOOPTIONAL-FILE` gives `"error-for-i-o"`: then `I-O` gives 35. `EXTEND` of such a file is an
+    error at run time too (BKCGCGRMCIS002F015, Enterprise Developer 2.3 Update 1); it is refused, as
+    35 is not given there yet.
   - The others have `"error"`, 35 for both.
 - `display-numbers = "micro-focus"`: what `DISPLAY` shows of numbers.
   - There is no decimal point.

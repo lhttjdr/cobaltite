@@ -842,7 +842,8 @@ With the directive `OPTIONAL-FILE`, the default (HRCDRHCDIR4W), `OPEN I-O` and `
 unless it is `NOT OPTIONAL` (`OPEN` in HRLHLHPDFA07): one which is not there is made, and the status is 05, which is for
 an `OPTIONAL` file that was not there. This is so for sequential, line sequential, relative and indexed files. For IBM
 and GnuCOBOL only a file with `OPTIONAL` is made, and the others give 35. With `NOOPTIONAL-FILE`, `I-O` gives
-35. `EXTEND` of such a file is refused then, as `OPEN` tells that it is made and the directive that it is an error.
+35. `EXTEND` of such a file is an error at run time then too, also where `RM` sets the directive
+(BKCGCGRMCIS002F015, Enterprise Developer 2.3 Update 1); it is refused, as 35 is not given there yet.
 
 ## Environment variables of files, for IBM
 
