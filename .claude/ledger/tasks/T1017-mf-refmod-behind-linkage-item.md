@@ -2,7 +2,7 @@
 id: T1017
 title: Micro Focus: reference modification behind the end of a LINKAGE item, inside its memory, is refused
 short: MF：LINKAGE 项之后的部分引用被拒绝
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 5
@@ -12,7 +12,7 @@ branch: t1017-arguments-of-sections
 depends: [T1009]
 claims: [crates/cobaltite-interp, crates/cobaltite-llvm, crates/cobaltite-java]
 progress: 80
-actual_min: 126
+actual_min: 129
 batch: 297
 ---
 
@@ -21,6 +21,7 @@ batch: 297
 Vendor examples use the bytes behind a PIC X of LINKAGE, as in call-area(1:64), without any directive; we stop (L(1:64) is not within its 1 characters). By default Micro Focus does not check (HRLHLHCLANU045F005: the result is undefined); SSRANGE 2 and 3 check it (HRCDRHCDIR6Q). Decision of the PM: a part of a LINKAGE item runs by default when it stays inside the memory at that address (the item passed with its whole level 01, or a block of CBL_ALLOC_MEM); with SSRANGE 2 or 3 it stops; what leaves that memory, or a WORKING-STORAGE item, stays refused as today. The data flow (graph) counts the bytes really touched or says unknown. Evidence: c801085f7, docs/evidence/micro-focus.md#mf-refmod-beyond. Case table first, in run, compiled and Java; Affected.
 
 ## Log
+- 2026-12-30 00:22 runtime-engineer (design): points 1 to 5 of code-review-3.md: INVOKE A AS C (LKP-165, 166), compared addresses and FREEMAIN (167, 168), functions in EXEC SQL (169, 170), a contained program of another file (171, 172); LKP-039 ok by its tests (not run by me). design-after-code-review.diff. The rows are defect until the code has them.
 - 2026-12-30 00:13 runtime-engineer (loop 2, code): code, tests, case rows and guide written, K5 to K8 with the review's three points included. NEVER COMPILED, no test run; `ok` in the tables is by reading only. All staged in the worktree, no commit; ~/.cobaltite/patches/batch297/t1017/code.patch (on b2e5eb195). precheck.py text: clean.
   - Where: semantics `given.rs` (what is given away, words, bytes), `uses.rs`, `calls.rs` (`Linker::can_leave`); graph `calls.rs` (`gives`, `linkage_memory`); `analyze.rs`. Tests: semantics `given_away.rs`; `graph_cases.rs`, `graph.rs` (DFL-812, 813), `check_for.rs` (guide, LKP-122), `linkage_part_cases.txt` (LKP-001, 083).
   - Older graph cases corrected by the page: DFL-490, 491, 556, 794, 795, 799 (797: its row only); DFL-798 is in the new folder `mf-inside`. The old incremental test and `parts_beyond_a_parameter_hrlhlhexam04` are replaced.
@@ -76,7 +77,9 @@ Vendor examples use the bytes behind a PIC X of LINKAGE, as in call-area(1:64), 
 - 2026-12-29 23:39 → 23:41 runtime-engineer (one sentence and FOLDERS, no code, 2 min)
 - 2026-12-29 23:59 → 2026-12-30 00:02 runtime-engineer (design, K5 to K8, 3 min)
 - 2026-12-30 00:04 → 00:05 runtime-engineer (design, review of the additions, 2 min)
+- 2026-12-30 00:20 → 00:22 runtime-engineer (design, points of the code review, 3 min)
 - 2026-12-29 23:43 → 2026-12-30 00:13 runtime-engineer (loop 2, code), 30 min
+- 2026-12-30 00:20 → (open) runtime-engineer (code after review 3)
 
 ## Result
 
@@ -302,3 +305,33 @@ T1017 design, round 6 (design-simple-rule-round6.diff, the two changed lines onl
 - **Programs of the tests:** true. The folders are listed in `FOLDERS` of apps/cobaltite-cli/tests/graph_cases.rs, so each new one has to be named there.
 
 With the previous round, the statements about the code in "Where it is in the code" are checked, and the code can be written from this version. Checked by reading only; no cargo, no tests, no files changed.
+
+## Review 11 (RETURN)
+
+T1017 code review (code.patch on b2e5eb195): **RETURN**, 4 points and 1 on rows. By reading; trees, graph and run tried with cobaltite.296, not the new build. Paths are under /home/demo/Workspaces/koopa-rs-t1017-on-296.
+
+1. **False words in Pro\*COBOL sources** (crates/cobaltite-semantics/src/given.rs:118, `walk` :249). SQL.kg also has nodes `functionName`. .296 shows them inside `execSQLStatement` for `nvl`, `to_char`, `substr`, and `is_of_user` takes each as a user function. One `EXEC SQL SELECT NVL(X,'1') INTO :H` turns `can_leave` on for all sources: DAT001-003 get "unless …" and the graph gets `linkage-memory`, though nothing leaves an item. LKP-132 and DFL-798 fail as soon as such a statement is added. Do not walk into EXEC SQL. Add a lint and a graph row.
+2. **Program nested in another file: the graph is silent, wrongly** (crates/cobaltite-graph/src/calls.rs:443, also `is_there` :580). HRLHLHCLANU008: only its container can name it (COMMON: also programs in that container). Tried: `CALL "inn"`, INN inside OUTER of another file: run says `there is no program "inn"`, the graph joins it to OUTER/INN. So the CALL goes to a program that is not among the sources; it is a reason, as lint has it. The summary needs the scope; add a row. The false CALLS edge is older: a task of its own.
+3. **`INVOKE A AS C "m"`: A is not given away; silence** (uses.rs:451). The Log says it is told as the method. But no phrase stands before A, so `is_passed` is false, `in_out` is not set and `find` skips it. opfwin (SE 4.0 SP2): the statement "uses the data item as an instance of the cloned class"; clintr0k: `setValue` sets it. So A is given to the method "m". The design needs the line, plus a lint and a graph row.
+4. **`IF ADDRESS OF A = P` gives nothing away** (given.rs:121; design/mf-linkage-parts.md:68 "in any statement which takes the address"). HRLHLHPDF60E only compares two addresses (IF, PERFORM, EVALUATE, SEARCH). Now the IF and A's neighbours get `linkage-memory`, and lint names "the address of A". It also hits `IF ADDRESS OF L = NULL` where a longer L2 redefines L. Correct the design first, then the code; one row with a positive control. Doubt, same place: CICS `FREEMAIN DATAPOINTER(ADDRESS OF L)` only ends the address, as CBL_FREE_MEM does (:233).
+5. **Rows:** LKP-039 is still `defect` without a test, though DFL-794 to 799 are `ok`. LKP-153 and DFL-834 expect the words that the code gives now, so they need tests now, not with T1141.
+
+**No fault found:** the other LKP-114 to 164 and DFL-800 to 835 rows marked `ok` have their test at its place; those waiting for T1009 are marked so. DFL-490, 491, 556, 794, 795, 799 follow the page, and I found no other older `mf`/`ora` case that should change. Incremental equals whole by reading, tested both ways (DFL-812, 813). Words, bytes of tables, LKP-001/083 and the docs in en, zh, ja are right, but the docs need points 3 and 4.
+**Compile:** the errors of the first two checks (`join` in syntax.rs, `unused_half.rs`) are in files outside this patch; check3 finishes without errors or warnings. t1017-unit.log was still running: no failure so far, given_away 15/15.
+Doubt: `managedArguments` (:117) has no test for being in a statement, so `CUSTOM-ATTRIBUTE IS X(…)` in a data entry would be a reason too.
+For cases.md: "A walk by node name: does the tree of EXEC SQL or CICS have nodes of the same name?"
+
+## Review 12 (RETURN)
+
+T1017 code review (code.patch on b2e5eb195): **RETURN**, 4 points and 1 on rows. By reading; trees, graph and run tried with cobaltite.296, not the new build. Paths are under /home/demo/Workspaces/koopa-rs-t1017-on-296.
+
+1. **False words in Pro\*COBOL sources** (crates/cobaltite-semantics/src/given.rs:118, `walk` :249). SQL.kg also has nodes `functionName`. .296 shows them inside `execSQLStatement` for `nvl`, `to_char`, `substr`, and `is_of_user` takes each as a user function. One `EXEC SQL SELECT NVL(X,'1') INTO :H` turns `can_leave` on for all sources: DAT001-003 get "unless …" and the graph gets `linkage-memory`, though nothing leaves an item. LKP-132 and DFL-798 fail as soon as such a statement is added. Do not walk into EXEC SQL. Add a lint and a graph row.
+2. **Program nested in another file: the graph is silent, wrongly** (crates/cobaltite-graph/src/calls.rs:443, also `is_there` :580). HRLHLHCLANU008: only its container can name it (COMMON: also programs in that container). Tried: `CALL "inn"`, INN inside OUTER of another file: run says `there is no program "inn"`, the graph joins it to OUTER/INN. So the CALL goes to a program that is not among the sources; it is a reason, as lint has it. The summary needs the scope; add a row. The false CALLS edge is older: a task of its own.
+3. **`INVOKE A AS C "m"`: A is not given away; silence** (uses.rs:451). The Log says it is told as the method. But no phrase stands before A, so `is_passed` is false, `in_out` is not set and `find` skips it. opfwin (SE 4.0 SP2): the statement "uses the data item as an instance of the cloned class"; clintr0k: `setValue` sets it. So A is given to the method "m". The design needs the line, plus a lint and a graph row.
+4. **`IF ADDRESS OF A = P` gives nothing away** (given.rs:121; design/mf-linkage-parts.md:68 "in any statement which takes the address"). HRLHLHPDF60E only compares two addresses (IF, PERFORM, EVALUATE, SEARCH). Now the IF and A's neighbours get `linkage-memory`, and lint names "the address of A". It also hits `IF ADDRESS OF L = NULL` where a longer L2 redefines L. Correct the design first, then the code; one row with a positive control. Doubt, same place: CICS `FREEMAIN DATAPOINTER(ADDRESS OF L)` only ends the address, as CBL_FREE_MEM does (:233).
+5. **Rows:** LKP-039 is still `defect` without a test, though DFL-794 to 799 are `ok`. LKP-153 and DFL-834 expect the words that the code gives now, so they need tests now, not with T1141.
+
+**No fault found:** the other LKP-114 to 164 and DFL-800 to 835 rows marked `ok` have their test at its place; those waiting for T1009 are marked so. DFL-490, 491, 556, 794, 795, 799 follow the page, and I found no other older `mf`/`ora` case that should change. Incremental equals whole by reading, tested both ways (DFL-812, 813). Words, bytes of tables, LKP-001/083 and the docs in en, zh, ja are right, but the docs need points 3 and 4.
+**Compile:** the errors of the first two checks (`join` in syntax.rs, `unused_half.rs`) are in files outside this patch; check3 finishes without errors or warnings. t1017-unit.log was still running: no failure so far, given_away 15/15.
+Doubt: `managedArguments` (:117) has no test for being in a statement, so `CUSTOM-ATTRIBUTE IS X(…)` in a data entry would be a reason too.
+For cases.md: "A walk by node name: does the tree of EXEC SQL or CICS have nodes of the same name?"

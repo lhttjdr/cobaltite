@@ -3,7 +3,7 @@ id: T0886
 title: CALL - same name twice, parameter that redefines another, RETURN-CODE of a contained program; ENTRY USING, CHAIN, SET TO FALSE
 short: CALL 同名参数、CHAIN
 batch: 297
-state: review
+state: running
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0886-call-forms
@@ -12,9 +12,9 @@ depends: [T0885]
 claims: []
 size: M
 estimate_h: 5
-actual_min: 153
+actual_min: 154
 progress: 85
-updated: 2026-12-30 00:19
+updated: 2026-12-30 00:22
 ---
 
 ## Brief
@@ -77,6 +77,8 @@ design/cases/calls.tsv; new rows there.
 - 2026-12-29 23:36 → 23:38 runtime-engineer (2 min, design and table after review 7, no code)
 - 2026-12-29 23:40 → 00:10 runtime-engineer (30 min, loop 2: code, tests, docs; nothing compiled)
 - 2026-12-30 00:17 → 00:19 runtime-engineer (2 min, design for STICKY-LINKAGE after the code review)
+- 2026-12-30 00:21 → (open) runtime-engineer (points 1 and 2 of review 9, STICKY-LINKAGE)
+- 2026-12-30 00:21 → 00:22 runtime-engineer (1 min, design for STICKY-LINKAGE after its review)
 
 ## Log
 - 2026-12-30 PM: STICKY-LINKAGE"1": the page (HRCDRHCDIR6S) holds, an item that is not in USING keeps its link. Where that puts two items of one storage at two addresses, the design decides between own links and the point, never a silent value.
@@ -188,6 +190,8 @@ design/cases/calls.tsv; new rows there.
   - (b), and for "2" as well as "1": with "2" a second CALL USING X Y would also show A at X without a word (296: at Y). Point UCA078 where A and B are both used, or the address of A is read or passed BY REFERENCE. Only A used: a based record of its own, no change of the run time. Only B used: one record, as coded.
   - Rows 1267 to 1273 new; 1179 is now the program without STICKY-LINKAGE; 1167 and 1263 without EXEC CICS, `ok`.
   - For the coder: `decide_addresses`, `redefining_parameter`, `place_by_items`; texts `what`, `searched`, `why` of UCA078 change (guide, unspecified docs, Unspecified.java if it has them); the cases calls-1179-one and the one for "2" become refusals; the STICKY paragraph of docs/using/calls.md (en, zh, ja) follows design/calls.md, "With STICKY-LINKAGE".
+
+- 2026-12-30 00:22 runtime-engineer: code/design-sticky.diff again, after code/design-review-sticky.md. Where a statement gives A an address and B is not used, A has a record of its own, also if its address is read or passed (rows 1274, 1275 new; 1271 corrected). The two certain kinds are named in design/calls.md; the guide has to take them over with the code.
 
 ## Result
 
@@ -442,3 +446,21 @@ T0886 round 8, design review of what changed since round 7 (round8/design.patch;
 **Notes for the coder, no new round**
 1. `call` has one slot, `returned`, which can already hold the store of a prototyped RETURNING (calls.rs:907-918). If both can occur, the `Point` to the other pointers must come after that store, not first in the block; otherwise it copies the old address.
 2. "Else it stays `Area::Parameter`" leaves out STICKY-LINKAGE: today it makes parameters based as well (`keeps_all_links`, `keeps_at_entries` in `storage`). Keep that condition.
+
+## Review 9 (RETURN)
+
+T0886 code review, by reading; old behaviour tried with `cobaltite.296`. Paths are in /home/demo/Workspaces/koopa-rs-t0886-call-forms.
+**Verdict: RETURN.** Point 1 goes to the design, points 2 and 3 are small. I found no compile error.
+1. **STICKY-LINKAGE"1" (your question 1): the page does not demand the stop. The code follows the design, and the design is wrong.** HRCDRHCDIR6S: with "1" only the items in the USING of the program called lose their link, "other linkage items keep the previous link". A is not in USING. One pointer with B's number (`crates/cobaltite-ir/src/lower.rs:1590-1613`, `crates/cobaltite-interp/src/pointers.rs:123`) drops A's link.
+   - Second CALL without arguments, `DISPLAY A`: 296 shows 1234 as the page says; by the code it now stops with "B is used, but it has no address".
+   - Worse: second CALL `USING X Y`, no new SET, `DISPLAY A`: 296 shows 1234; by the code it shows abcd without a word.
+   - For B alone the stop is right (296 showed 1234 there). CALLS-1179 does list the stop, but its cases show `A B` together, so B hides A. CALLS-991 already keeps an item that is not in USING.
+   - The design must decide between this page and "one storage" (HRLHLHPDF40K): A keeps its link, or a refusal or point; not a silent value. It needs rows for A alone, B alone, and a second CALL with and without arguments, then the STICKY paragraph of docs/using/calls.md (en, zh, ja) and the list of affected programs in design/calls.md.
+2. **`crates/cobaltite-ir/src/lower.rs:3261` (`place_by_items`) does not ask `is_only_asked_for`;** lines 3247 and 3385 do. Micro Focus with NOODOSLIDE: `USING B`, ADDRESS OF A only read, A a group with items after an OCCURS DEPENDING ON, `JSON GENERATE ... FROM A` (`markup.rs:1025`, `1259`). A is taken as data, where CALLS-1176 refuses it. The design names only "the two places", so correct it there too, with a case.
+3. **design/cases/calls.tsv:994 and 1020 (CALLS-1167, 1263) still have the EXEC CICS halves and `defect`.** Your decision is not carried out. Take them out also at design/calls.md:105 and 154, then mark the rows `ok`.
+
+**Your question 2, `one_storage.rs`:** SET, ALLOCATE and CALL RETURNING/GIVING set all pointers through `registers_of`. BY REFERENCE ADDRESS OF, also to library routines, and EXEC CICS options are refused at each level where they count. A POINTER in a group only reads. INVOKE keeps its own refusal. SET UP BY, FREE and CHAIN set nothing here. No place is missing except point 2.
+**Compile errors (question 3):** I checked imports, moves, borrows, match arms, the removed `record` field and the new test files. Only the compiler can confirm this.
+**Doubt, no change asked:** the CICS text of CALLS-1161 always comes beside "a name more than once after USING ... in a program for CICS", so a user sees two messages.
+**In order:** each row except 1145 (not yet) names a test, and each case id fits its row. UCA078 is tested at the default and at `unguaranteed` in its place, before anything runs. CALLS-1161/1262 are tested at both levels. Run, compiled and Java use the same `records`. The guide agrees in en, zh and ja, and its example is tested. No comparison with vendor compilers. Apart from point 1, I found no program right today that stops without the guide naming it.
+**Proposed line for cases.md:** "Two items made one storage: does a directive or page treat them differently (in USING or not), and does a test use each one alone?"

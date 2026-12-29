@@ -2,7 +2,7 @@
 id: T1108
 title: MF: the rest of the valid data descriptions and program structure forms which are refused
 short: 数据描述：合法写法被拒（其余）
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 4
@@ -37,6 +37,7 @@ The rows left by T1062 (its task file, rows left): ADDRESS OF PROGRAM, CHAIN wit
 - 2026-12-29 23:36 → 2026-12-29 23:42 task-investigator (study) (6 min)
 - 2026-12-29 23:44 → 2026-12-29 23:52 feasibility-checker (study check, start from the first scratch file) (9 min)
 - 2026-12-29 23:59 → 2026-12-30 00:15 internal-designer (16 min)
+- 2026-12-30 00:20 → (open) internal-designer (return 1 of the design)
 
 ## Result
 

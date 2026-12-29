@@ -140,6 +140,10 @@ Four loops for each task, in this order, and then two for its batch. The PM owns
 - `python3 -I gate.py list <batch>` after each report: what it names as "PM" is done in the same turn. `gate.py check <batch>` is green before the integration test, `gate.py push <batch>` before the push. Joined trees may be compiled earlier only from tasks which passed loop 2.
 - Research, docs or tools without product behaviour: loop 1 is the brief, passed by a reviewer together with the work.
 
+## Designs in work
+
+`design-snapshot.sh` keeps the design files of every task in work, uncommitted ones too, as commits of `refs/design/<worktree>` (`git show refs/design/<worktree>:design/<page>`). The PM runs it with each progress report. They reach main with the batch.
+
 ## Convergence (user, 2026-12-29: tasks were added faster than closed)
 
 - In work (`running` + `review` + `blocked` with code written) at most 40 tasks. Above it nobody starts new code or a new audit; agents finish, compile, commit. `new-task.py` refuses above the limit.

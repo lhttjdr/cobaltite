@@ -157,3 +157,13 @@ time	task	verb	gate	who	what	back to
 2026-12-30 00:19	T1126	submit	design	a607cd9c0f37f8700	a743dbf69	
 2026-12-30 00:19	T1126	pass	design	af29aa955037cd918	42597097f with the two corrections made in a743dbf69, as the reviewer said	
 2026-12-30 00:20	T1108	return	design	a1575db4e3a5343fc	letters of names need T0997's point; HOSTFD gap; list form of the search; NULL for an item silent; conflict of pages; rows missing	
+2026-12-30 00:20	T0886	submit	design	a70b0296274df26c6	design-sticky.diff: CALLS-1267 to 1273	
+2026-12-30 00:20	T1017	return	code	ac0927903a7bdb3f6	functionName in EXEC SQL taken as a user function; program nested in another file; INVOKE item AS class; IF ADDRESS OF only compares	design
+2026-12-30 00:21	B297	submit	itdesign	a234a3a82e4be25a1	it/B297.md, 32 cases, eight points answered	
+2026-12-30 00:21	B297	pass	itdesign	a5638205bed30b5bb	32 cases, review 3	
+2026-12-30 00:21	T0739	submit	design	aa90be12ebbc72c87	6afd3f4a8, ODC rows	
+2026-12-30 00:21	T1153	submit	design	aa90be12ebbc72c87	small: 49c620a30, ODD rows; evidence t1153-disconnect	
+2026-12-30 00:21	T0886	return	design	aa2e9b8b674cbe87b	1271 stops the usual first-call test of A alone; the two certain programs of rule 2 named; else right	
+2026-12-30 00:21	T0997	submit	design	aaa37767816567a7e	a4561589f, CALLS-1280 to 1334	
+2026-12-30 00:24	T0886	submit	design	a70b0296274df26c6	design-sticky.diff corrected, rows 1271, 1274, 1275	
+2026-12-30 00:24	T1017	submit	design	a0b3be8e0af3100eb	design-after-code-review.diff, LKP-165 to 172	

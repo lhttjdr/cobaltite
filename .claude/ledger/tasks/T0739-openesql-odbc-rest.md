@@ -4,9 +4,9 @@ title: OpenESQL through ODBC - WHERE CURRENT OF and CALL in dynamic SQL, DESCRIB
 short: ODBC 其余写法
 state: running
 priority: high
-owner: docs-writer
-worktree: /home/demo/Workspaces/koopa-rs-t0739-openesql-odbc-rest
-branch: t0739-openesql-odbc-rest
+owner: internal-designer
+worktree: /home/demo/Workspaces/koopa-rs-t0739-describe
+branch: t0739-describe
 claims: [to_odbc.rs, odbc.rs, odbc/driver.rs, DESCRIBE in ir/src/sql.rs]
 batch: 298
 size: M
@@ -53,9 +53,11 @@ Pages of Visual COBOL 12.0 unless told. "ODBC": run and compiled, as Java has no
 | F | a missing table with SQL Server and Db2 (42S02) for USQ113 | done already: the error of the statement; unit test only | hqm1742952528237 |
 
 ## Time
+- 2026-12-30 00:05 → 00:22 internal-designer (slice C; T1153 in the same session)
 - 2026-12-29 12:04 → 12:24 docs-writer (shared with T0970: only the case table)
 
 ## Log
+- 2026-12-30 internal-designer: slice C designed: design/openesql-describe-cursor.md, design/cases/openesql-describe-cursor.tsv (ODC-001 to 035, 050 to 067), first commit of t0739-describe. No cargo run; design_cases rules checked by hand and precheck text.
 - 2026-12-30 PM: this task is slice C (DESCRIBE CURSOR); design next. Shares execSQL files with T0913: coded on the joined tree after it. Two PostgreSQL trials named in studies/T0739.md belong to its unit tests.
 - 2026-12-29 PM: decisions on studies/T0739.md: slices C, A, B, E in this order; DISCONNECT first as T1153; compiled programs through ODBC are T1154, until then "not yet" and told; E alone, with FOR UPDATE a point after a web search; A at a closed cursor or another connection as in static SQL; FETCH ABSOLUTE with answers stays.
 

@@ -82,3 +82,5 @@ One line each: class (A now, B next batch, C later; README "Convergence"), date,
 | B | 2026-12-29 | MF, INVOKE BY REFERENCE ADDRESS OF x | valid (HRLHLHPDF90D), refused for any item | CALLS-1255 | T0886 | 1 | with T1140, same place |
 | C | 2026-12-29 | PERFORM ... TIMES | `PERFORM FUNCTION INTEGER (2.5) TIMES` runs for MF, though the page wants an item of the Data Division; look at the other pages on functions before anything is refused | xgo1742952254119 (VC 12.0) | T0966 | 1 | accepts more than the page, no wrong result |
 | B | 2026-12-29 | MF directive DISPSIGN | value ROCKET (ED 11.0 release notes, page of 12.0) is refused as an option | see studies/T0964.md | T0964 | 1 | a new value of late versions, told |
+| C | 2026-12-30 | Db2 for z/OS, EXEC SQL DESCRIBE CURSOR | refused as "is of OpenESQL", though Db2 has the statement | SC27-8859-02 | T0739 | 1 | with the other Db2 forms |
+| C | 2026-12-30 | GC, BLANK WHEN ZERO with V or P | cobc gives V and PP bytes of their own in such items, we do not | measured, cobc 3.2 | T1157 | 1 | |
