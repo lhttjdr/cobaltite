@@ -1291,7 +1291,10 @@ const STACK_SIZE: usize = 64 * 1024 * 1024;
 fn main() -> ExitCode {
     let thread = std::thread::Builder::new().stack_size(STACK_SIZE).spawn(start);
     match thread.map(|t| t.join()) {
-        Ok(Ok(code)) => code,
+        Ok(Ok(code)) => match run::ended() {
+            Some(number) => std::process::exit(number),
+            None => code,
+        },
         // It was told on the way.
         Ok(Err(_)) => ExitCode::from(101),
         Err(e) => {

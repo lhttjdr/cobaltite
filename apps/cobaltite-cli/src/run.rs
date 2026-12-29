@@ -497,6 +497,27 @@ pub fn cmd_ir(o: &Options) -> ExitCode {
     }
 }
 
+/// The return code of the run where the system takes all of it, as Windows does and `ExitCode` cannot give.
+static ENDED: std::sync::OnceLock<i32> = std::sync::OnceLock::new();
+
+/// What the system keeps of a return code: on Windows the number, elsewhere its low 8 bits.
+fn kept(code: i32) -> i32 {
+    if cfg!(windows) { code } else { i32::from(code as u8) }
+}
+
+/// The end of a run with this return code.
+fn ends(code: i32) -> ExitCode {
+    if cfg!(windows) {
+        let _ = ENDED.set(code);
+    }
+    ExitCode::from(code as u8)
+}
+
+/// The number with which the process has to end, where `ExitCode` cannot give it. Asked at the very end, when all is closed.
+pub fn ended() -> Option<i32> {
+    ENDED.get().copied()
+}
+
 pub fn cmd_run(o: &Options) -> ExitCode {
     run(o).unwrap_or_else(|code| code)
 }
@@ -675,7 +696,7 @@ fn run(o: &Options) -> Result<ExitCode, ExitCode> {
     if o.json {
         return run_document(o, sink, Some((&all, &result, &reached)), described.as_ref(), &written, &written_errors);
     }
-    Ok(result.map_or(ExitCode::from(3), |code| ExitCode::from(code as u8)))
+    Ok(result.map_or(ExitCode::from(3), ends))
 }
 
 /// The points of behaviour no manual settles which a run reached, with the program and the position.
@@ -688,8 +709,8 @@ fn run_document(o: &Options, sink: Sink, ran: Option<(&Lowered, &Result<i32, Fai
     diagnostics.splice(0..0, crate::reading::settings_diagnostics());
     let files = inputs(o, 0)?;
     let (end, return_code, failure, exit) = match ran {
-        None => ("not-run", None, None, json::exit::FOUND),
-        Some((_, Ok(code), _)) => ("returned", Some(*code), None, *code as u8),
+        None => ("not-run", None, None, i32::from(json::exit::FOUND)),
+        Some((_, Ok(code), _)) => ("returned", Some(*code), None, kept(*code)),
         Some((all, Err(f), _)) => {
             let (end, position) = match f {
                 Failure::Program { program, position, .. } => ("error", all.json_position(&paths, *program, position)),
@@ -700,7 +721,7 @@ fn run_document(o: &Options, sink: Sink, ran: Option<(&Lowered, &Result<i32, Fai
                 Failure::Program { text, .. } => text.clone(),
                 other => other.to_string(),
             };
-            (end, None, Some(serde_json::json!({ "text": text, "id": f.id(), "position": position })), json::exit::IO)
+            (end, None, Some(serde_json::json!({ "text": text, "id": f.id(), "position": position })), i32::from(json::exit::IO))
         }
     };
     let mut document = serde_json::Map::new();
@@ -725,7 +746,8 @@ fn run_document(o: &Options, sink: Sink, ran: Option<(&Lowered, &Result<i32, Fai
     json::written(&mut document, "errors", written_errors);
     document.insert("exit".into(), exit.into());
     json::print(&serde_json::Value::Object(document)).map_err(|_| ExitCode::from(json::exit::IO))?;
-    Ok(ExitCode::from(exit))
+    // The program ended with a return code, or its exit is one of json::exit.
+    Ok(return_code.map_or(ExitCode::from(exit as u8), ends))
 }
 
 /// What the EXEC SQL statements which were executed ended with, for `run --json` (docs/using/json.md):

@@ -3,7 +3,7 @@
 //! show the same, end with the same status of the process, and tell the same where the run stops.
 //!
 //! A case starts with `=== <id> <what it is> (<page>)`; `calls-012` is the row CALLS-012 of the table. The line after it has the status (`stops`: any but that of a program which ended
-//! well), the dialect, and for compiled programs and Java `yes`, `no` (refused there, not yet) or `wrong` (a known defect,
+//! well; with `windows` behind it that of Windows, which takes all of the number, where the others keep its low 8 bits), the dialect, and for compiled programs and Java `yes`, `no` (refused there, not yet) or `wrong` (a known defect,
 //! `defect` in the table: not run here; who corrects it writes `yes`).
 
 use std::fs;
@@ -38,7 +38,10 @@ fn cases() -> Vec<Case> {
         let (out, told) = rest.split_once("--- told\n").map_or((rest, None), |(out, told)| (out, Some(told.trim_end().to_string())));
         all.push(Case {
             title: title.to_string(),
-            status: fact("status").parse().ok(),
+            status: match facts.iter().position(|f| *f == "windows").filter(|_| cfg!(windows)) {
+                Some(at) => Some(facts[at + 1].parse().unwrap()),
+                None => fact("status").parse().ok(),
+            },
             dialect: fact("dialect"),
             compiled: fact("compiled"),
             java: fact("java"),

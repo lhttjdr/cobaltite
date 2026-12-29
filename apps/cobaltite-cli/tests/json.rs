@@ -170,6 +170,25 @@ fn run_a_program_which_ends() {
     assert_eq!(document, expected);
 }
 
+/// A return code which has more than 8 bits, or a sign: Windows takes all of it, the others its low 8 bits. The process and `exit`
+/// have the same, with and without --json, as the table of docs/using/status.md tells (HRLHLHPDFC06).
+#[test]
+fn run_ends_with_what_the_system_keeps_of_the_return_code_hrlhlhpdfc06() {
+    let guides = [include_str!("../../../docs/using/status.md"), include_str!("../../../docs/zh/using/status.md"), include_str!("../../../docs/ja/using/status.md")];
+    for (number, low, whole) in [("300", 44, 300), ("256", 0, 256), ("-1", 255, -1)] {
+        let statement = format!("MOVE {number} TO RETURN-CODE");
+        guides.iter().for_each(|g| assert!(g.contains(&format!("| `{statement}` | {low} | {whole} | {low} |")), "{statement}"));
+        let program = format!("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. CODES.\n       PROCEDURE DIVISION.\n           {statement}.\n           STOP RUN.\n");
+        let f = Folder::new(&format!("codes{number}"), &[("CODES.cbl", &program)]);
+        let expected = if cfg!(windows) { whole } else { low };
+        let (document, errors, code) = run(&f.0, &["run", "--json", "--dialect", "MF", "CODES.cbl"]);
+        assert_eq!((errors.as_str(), code), ("", Some(expected)), "{document}");
+        assert_eq!((&document["end"], &document["return_code"], &document["exit"]), (&json!("returned"), &json!(whole), &json!(expected)), "{document}");
+        let text = Command::new(env!("CARGO_BIN_EXE_cobaltite")).env_remove("ORACLE_HOME").current_dir(&f.0).args(["run", "--dialect", "MF", "CODES.cbl"]).output().unwrap();
+        assert_eq!(text.status.code(), Some(expected), "{}", String::from_utf8_lossy(&text.stderr));
+    }
+}
+
 /// An error at run time, in a copybook: where it is, with the COPY statement it came through, what
 /// it displayed before, and exit code 3, as without --json.
 #[test]

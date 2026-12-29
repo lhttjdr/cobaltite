@@ -138,6 +138,18 @@ MFUT_CODE: failed
 
 Translate the program again, and look at the scripts which start it: a step which took 0 for success gets the code now. How it works: [java.md](../translation/java.md).
 
+## The exit status on Windows
+
+**Windows takes the whole return code; Linux and macOS keep its low 8 bits.** `cobaltite run`, compiled programs and Java do the same. Who is affected: scripts on Windows which start `cobaltite run` or a compiled program (`cobaltite compile`), or read `exit` of `run --json`, with a program whose return code is negative or above 255.
+
+| In the program | Linux, macOS | Windows | `run` and compiled programs of an earlier Cobaltite on Windows |
+| --- | --- | --- | --- |
+| `MOVE 300 TO RETURN-CODE` | 44 | 300 | 44 |
+| `MOVE 256 TO RETURN-CODE` | 0 | 256 | 0 |
+| `MOVE -1 TO RETURN-CODE` | 255 | -1 | 255 |
+
+Compile the programs again to have the whole number, and look at the scripts which compare the status with such a number. A return code from 0 to 255 is the same on all systems, so it is the one to use.
+
 ## Accept the point
 
 **With the level `unguaranteed` the status is what a `MOVE` of the item to a `COMP-5` item gives, with a warning.** Nothing promises that a Micro Focus compiler does the same. For one command:

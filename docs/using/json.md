@@ -389,7 +389,7 @@ These are the same with and without `--json`. `--json` with another command than
 
 | `end` | What happened | `exit` |
 |---|---|---|
-| `returned` | the run unit ended: STOP RUN, or GOBACK of the first program | the return code, its low 8 bits |
+| `returned` | the run unit ended: STOP RUN, or GOBACK of the first program | the return code: its low 8 bits, on Windows [the whole number](status.md#the-exit-status-on-windows) |
 | `error` | the program did something wrong, or what is not supported; `failure` tells what and where | 3 |
 | `input` | the description of the input does not fit the programs; nothing was executed | 3 |
 | `output` | what the program displays could not be written | 3 |

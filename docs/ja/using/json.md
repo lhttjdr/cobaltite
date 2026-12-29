@@ -373,7 +373,7 @@ COPY の連鎖には `--preprocess` が必要です。これがないと copyboo
 
 | `end` | 何が起きたか | `exit` |
 |---|---|---|
-| `returned` | 実行単位が終わった：STOP RUN、または最初のプログラムの GOBACK | 戻りコードの下位 8 ビット |
+| `returned` | 実行単位が終わった：STOP RUN、または最初のプログラムの GOBACK | 戻りコード：下位 8 ビット、Windows では[数の全体](status.md#the-exit-status-on-windows) |
 | `error` | プログラムが誤ったこと、または未対応のことをした。`failure` が何をどこでかを示す | 3 |
 | `input` | 入力の記述がプログラムに合わない。何も実行していない | 3 |
 | `output` | プログラムの表示を書けなかった | 3 |

@@ -143,6 +143,19 @@ MFUT_CODE: failed
 
 请重新翻译程序，并检查启动它的脚本：把 0 当作成功的步骤现在会得到这个码。实现方式见 [java.md](../translation/java.md)。
 
+<a id="the-exit-status-on-windows"></a>
+## Windows 上的退出码
+
+**Windows 取整个返回码；Linux 和 macOS 只保留低 8 位。** `cobaltite run`、编译后的程序和 Java 都一样。受影响的有：在 Windows 上启动 `cobaltite run` 或编译后的程序（`cobaltite compile`）、或读取 `run --json` 的 `exit` 的脚本，且程序的返回码为负数或大于 255。
+
+| 在程序中 | Linux、macOS | Windows | 较早的 Cobaltite 的 `run` 和编译后的程序在 Windows 上 |
+| --- | --- | --- | --- |
+| `MOVE 300 TO RETURN-CODE` | 44 | 300 | 44 |
+| `MOVE 256 TO RETURN-CODE` | 0 | 256 | 0 |
+| `MOVE -1 TO RETURN-CODE` | 255 | -1 | 255 |
+
+重新编译程序后才会得到整个数。请检查把退出码与这样的数比较的脚本。0 到 255 的返回码在所有系统上都相同，所以应使用这个范围。
+
 <a id="accept-the-point"></a>
 ## 接受这个点
 

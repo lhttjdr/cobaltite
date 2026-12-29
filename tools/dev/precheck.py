@@ -455,10 +455,30 @@ def line_ends(path, text, added):
             "replace(\"\\r\\n\", \"\\n\") of it" for n in reads[:1]]
 
 
+# A path with a folder in what a test looks for in a message, and the messages taken with one separator.
+PATH_IN_TEXT = re.compile(r'(?:contains|refused|is_told|told)\b.*"[^"\n]*?(?<![\w/:.])[\w.-]+/[\w./-]*\.(?:cpy|cbl|csv|json|toml|java|dat)\b')
+ONE_SEPARATOR = re.compile(r"""\breplace\((?:'\\\\'|"\\\\"),""")
+# The status of a process which only the low 8 bits of a number give.
+LOW_BITS = re.compile(r"code\(\), Some\((?:12[89]|1[3-9]\d|2\d\d)\)|^--- status (?:12[89]|1[3-9]\d|2\d\d) (?!windows )")
+
+
+def on_windows(path, text, added):
+    """Lines of a test which can fail on Windows alone: a path with / looked for in a message which has the separator of the
+    system (the first one of each test), and a status which only a system with 8 bits gives."""
+    if not is_test_file(path):
+        return []
+    lines = [(n, line) for n, line in enumerate(text.splitlines(), 1) if n in added]
+    paths = [n for n, line in lines if path.endswith(".rs") and not ONE_SEPARATOR.search(text) and PATH_IN_TEXT.search(line)]
+    bits = [n for n, line in lines if LOW_BITS.search(line)]
+    return ([f"{path}:{n}: looks for a path with /: if it is in a message, Windows has \\ there, so take replace('\\\\', \"/\") of it" for n in paths[:1]]
+            + [f"{path}:{n}: a status of 128 or more: Windows gives the whole return code, others its low 8 bits" for n in bits[:1]])
+
+
 def notes(change):
     """What is no fault, but goes into the report."""
     ends = [n for path in sorted(change.files) for n in line_ends(path, change.new(path), change.added.get(path, set()))]
-    return not_in_guide(change) + form_changes(change) + ends
+    windows = [n for path in sorted(change.files) for n in on_windows(path, change.new(path), change.added.get(path, set()))]
+    return not_in_guide(change) + form_changes(change) + ends + windows
 
 
 def form_changes(change):

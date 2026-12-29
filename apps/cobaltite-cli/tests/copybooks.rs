@@ -531,7 +531,8 @@ fn copydir_before_copypath_nge1742953117033() {
     let given = |directives: &'static str, more: &[&'static str], name: &str| ran(&[&["MF", "--directives", directives], more].concat(), name);
     // A refusal, before which nothing ran.
     let refused = |result: Result<String, String>, parts: &[&str]| {
-        let why = result.unwrap_err();
+        // The messages have the separator of the system.
+        let why = result.unwrap_err().replace('\\', "/");
         assert!(why.contains("[]") && !why.starts_with("Some(0)") && parts.iter().all(|p| why.contains(p)), "{parts:?}: {why}");
     };
 
@@ -665,6 +666,7 @@ fn copydir_for_sql_include_hrdbrhesql0j_nge1742953117033() {
     let refused = |more: &[&str], other: &str| {
         let args = [&["run", "--preprocess", "--dialect", "MF", "--sql", "openesql", "--directives", "COPYDIR\"d1\""][..], more].concat();
         let (out, messages, code) = run_in(&f.0, &args, Path::new("s/P.cbl"));
+        let messages = messages.replace('\\', "/");
         let is_told = ["EXEC SQL INCLUDE BOOK: not supported:", other, "d1/BOOK.cpy", place].iter().all(|p| messages.contains(p));
         assert!(code != Some(0) && out.is_empty() && is_told, "{more:?}: {code:?} {out} {messages}");
     };

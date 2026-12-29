@@ -373,7 +373,7 @@ COPY 链需要 `--preprocess`。没有它就不读 copybook，其中的文本也
 
 | `end` | 发生了什么 | `exit` |
 |---|---|---|
-| `returned` | 运行单元结束：STOP RUN，或第一个程序的 GOBACK | 返回码的低 8 位 |
+| `returned` | 运行单元结束：STOP RUN，或第一个程序的 GOBACK | 返回码：低 8 位，在 Windows 上是[整个数](status.md#the-exit-status-on-windows) |
 | `error` | 程序做了错误的事，或做了不支持的事；`failure` 说明是什么、在哪里 | 3 |
 | `input` | 输入描述与程序不符；什么也没执行 | 3 |
 | `output` | 程序显示的内容无法写出 | 3 |

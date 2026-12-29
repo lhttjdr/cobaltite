@@ -562,7 +562,8 @@ pub unsafe extern "C" fn cbl_stop(ctx: *mut Ctx, kind: u32, ptr: *const u8, len:
         ctx.exit(3);
     }
     ctx.done_for_runner();
-    ctx.exit(code as u8 as i32)
+    // All of the number: Windows takes it, UNIX keeps the low 8 bits.
+    ctx.exit(code)
 }
 
 // -- numbers ------------------------------------------------------------------
