@@ -117,6 +117,36 @@
 - 只要使用到次数为止的出现，就写出它们的字符：`display amounts(1:used)`。
 - 位于另一个可变长表中的可变长表需要 `ODOSLIDE`（GUID-C0AA0079-7BA3-4751-8DDB-5B2578DA5EB6）。没有它时，外层表的一个出现现在被拒绝：`an OCCURS DEPENDING ON is in another one, which needs ODOSLIDE`。请设置该指令。
 
+## 次数是表的元素
+
+**对 `IBM`、`RM` 和 `GC`，`DEPENDING ON` 后面的名称不能带下标。这样的程序在运行之前被拒绝。** 旧版 Cobaltite 会运行它。
+
+```cobol
+       identification division.
+       program-id. shows.
+       data division.
+       working-storage section.
+       01 used          pic 9.
+       01 counts.
+          03 how-many   pic 9 occurs 2.
+       01 amounts.
+          03 amount     pic 9 occurs 1 to 5 depending on how-many(2).
+       procedure division.
+           move 3 to how-many(2).
+           move how-many(2) to used.
+           move "12345" to amounts.
+           display "amounts " amounts.
+           goback.
+```
+
+| 方言 | 旧版 Cobaltite | 现在 | 依据 |
+| --- | --- | --- | --- |
+| `IBM`、`RM`、`GC` | `amounts 123` | 拒绝：`HOW-MANY(2) cannot have a number of occurrences, as it is an element of a table` | Enterprise COBOL 6.4 Language Reference，PDF 第 233 页；RM/COBOL 12 Language Reference，消息 0438；cobc 3.2：语法错误 |
+| `MF` | `amounts 123` | 相同 | HRLHLHPDF40F |
+
+- 带 `$SET ODOSLIDE` 的 `MF` 只在含有 `how-many` 的表的各元素长度不同时拒绝，即该表中还有带 `DEPENDING ON` 的表时：`HOW-MANY(2) cannot have a number of occurrences, as it is in a table whose occurrences differ in length by an OCCURS DEPENDING ON`。次数的位置必须固定（HRLHLHPDF40F）。
+- 怎么办：改用表之外的数据项，写 `depending on used`，并像示例那样在使用该表之前把次数传送给它。这样 `cobaltite run` 在这些方言中都能运行它。
+
 ## 怎么办
 
 - 要让程序不加修改地运行，请接受 `URR060` 这一点。此时按原值使用次数并给出警告；没有手册保证编译器也这样做。一项设置就适用于 Micro Focus、IBM 和 COBOL 85 的所有程序：

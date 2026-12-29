@@ -26,12 +26,13 @@ A place of a program around the one which uses it is `Area::Outer`, `Area::Outer
 
 - The object "must describe an integer" (HRLHLHPDF40F, enterprise-developer 2.1). A group whose length depends on itself has no length, so it is refused where it is described. In the LINKAGE SECTION it has no storage in the program, which runs as long as no statement uses it. Any other object which is no integer is refused by the statement which uses the table.
 - cobc 3.2 refuses such a group too: "'A' is not numeric".
-- A number in the same element as its table: cobc 3.2 refuses the outer table by default ("'T' cannot have an OCCURS clause due to 'C'") and takes a subscript after DEPENDING ON in no `-std` tried (default, ibm, mf). With `-std=ibm` and `-std=mf` it takes the form without a subscript; the manuals of both compilers forbid it, so Cobaltite does not follow it there.
+- A number in the same element as its table: cobc 3.2 refuses the outer table by default ("'T' cannot have an OCCURS clause due to 'C'") and takes a subscript after DEPENDING ON in no `-std` tried (default, ibm, mf, rm). With `-std=ibm`, `mf` and `rm` it takes the form without a subscript, which Cobaltite does not have yet: what the number is then was not measured.
 
 ## 6. Refusals
 
 - `<name> is not an integer`: run, compile and java, before anything runs.
-- `<name> cannot have a number of occurrences, as it is in a table whose occurrences differ in length by an OCCURS DEPENDING ON`: the same. The place of such a number depends on a number of occurrences, where the table is in the same element on itself; the object "cannot be variably located" (Enterprise COBOL 6.4 Language Reference, PDF p. 233) and "must have a fixed location" (HRLHLHPDF40F). With a subscript it is refused only where the circle closes.
+- `<name> cannot have a number of occurrences, as it is in a table whose occurrences differ in length by an OCCURS DEPENDING ON`: the same. The place of such a number depends on a number of occurrences, where the table is in the same element on itself; the object "cannot be variably located" (Enterprise COBOL 6.4 Language Reference, PDF p. 233) and "must have a fixed location" (HRLHLHPDF40F). A name with a subscript is refused the same way for MF with ODOSLIDE, and for ISO, Fujitsu and Hitachi only where the circle closes.
+- `<name> cannot have a number of occurrences, as it is an element of a table`: IBM and RM for each element of a table, GC for one with a subscript (Enterprise COBOL 6.4 Language Reference, PDF pp. 101, 233; RM/COBOL 12 Language Reference, message 0438, PDF p. 527; cobc 3.2 has a syntax error).
 - `<program> gives back <item> with RETURNING, so it has to be called by another program`: run, compile and java, for the first program of the run. `check` does not know which program is the first, and does not refuse it.
 - Java: SET ADDRESS OF an item of a program around this one, and ACCEPT FROM ENVIRONMENT.
 

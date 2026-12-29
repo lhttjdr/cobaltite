@@ -2415,7 +2415,7 @@ fn numbers_in_a_table_of_varying_occurrences_hrlhlhpdf40f() {
     let of = |data: &str, procedure: &str| format!("IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n{procedure}\nSTOP RUN.\n");
     let refused = |what: &str, data: &str, procedure: &str, name: &str| {
         let source = of(data, procedure);
-        for dialect in [Dialect::Ibm, Dialect::GnuCobol] {
+        for dialect in [Dialect::Ibm, Dialect::GnuCobol, Dialect::Rm] {
             let errors = lowered_by(&source, dialect).map(|_| ()).err().unwrap_or_default();
             let text = format!("{name} cannot have a number of occurrences, as it is in a table whose occurrences differ in length");
             assert!(errors.iter().any(|e| e.contains(&text)), "{what}, {dialect:?}: {errors:?}");
@@ -2443,6 +2443,24 @@ fn numbers_in_a_table_of_varying_occurrences_hrlhlhpdf40f() {
     }
     let errors = lowered_by(&of(own, "DISPLAY G."), Dialect::MicroFocus).map(|_| ()).unwrap_err();
     assert!(errors.iter().any(|e| e.contains("N needs 1 subscripts, not 0")), "{errors:?}");
+    // In another table, whose elements are all of one length or not: no name in the clause can be subscripted, and an element of a table needs that.
+    let fixed = "01 W. 05 N PIC 9 OCCURS 2.\n01 G. 05 C PIC X OCCURS 1 TO 3 DEPENDING ON N(2).";
+    let varying = "01 K PIC 9 VALUE 2.\n01 W. 05 V OCCURS 2. 10 N PIC 9. 10 E PIC X OCCURS 1 TO 3 DEPENDING ON K.\n01 G. 05 C PIC X OCCURS 1 TO 3 DEPENDING ON N(1).";
+    let element = |data: &str, dialect, name: &str| {
+        let errors = lowered_by(&of(data, "DISPLAY G."), dialect).map(|_| ()).err().unwrap_or_default();
+        assert!(errors.iter().any(|e| e.contains(&format!("{name} cannot have a number of occurrences, as it is an element of a table"))), "{dialect:?}, {data}: {errors:?}");
+    };
+    for dialect in [Dialect::Ibm, Dialect::GnuCobol, Dialect::Rm] {
+        element(fixed, dialect, "N(2)");
+        element(varying, dialect, "N(1)");
+    }
+    for dialect in [Dialect::Ibm, Dialect::Rm] {
+        element(&fixed.replace("N(2)", "N"), dialect, "N");
+    }
+    // Micro Focus only asks for a fixed place, which N(2) has here.
+    let mut out = Vec::new();
+    run(&lowered_by(&of(fixed, "MOVE 2 TO N(2) MOVE 'abc' TO G DISPLAY G."), Dialect::MicroFocus).unwrap(), &mut out, &mut Vec::new()).unwrap();
+    assert_eq!(String::from_utf8(out).unwrap(), "ab\n");
     // The number before the table, in the same group, has a fixed place.
     let mut out = Vec::new();
     let before = of("01 G. 05 N PIC 9 VALUE 2. 05 T OCCURS 2. 10 C PIC X OCCURS 1 TO 3 DEPENDING ON N.", "MOVE 'ab' TO T(1) MOVE 'cd' TO T(2) DISPLAY G.");

@@ -53,13 +53,13 @@ const SEVERAL: &str = "       FIRST-ONE.\n           IF (X) = (Y)\n             
                        \x20      THIRD-ONE.\n           IF (Y) = (X) DISPLAY 'EQ' END-IF.\n           STOP RUN.\n";
 
 /// The number of a table in the element which has the table, whose place has no end (Enterprise COBOL 6.4 Language Reference, PDF p. 233; HRLHLHPDF40F for
-/// ODOSLIDE): run, compile, java and check for each of them refuse it at the name, and make nothing; check alone and analyze come to their end.
+/// ODOSLIDE; RM/COBOL 12 Language Reference, message 0438, PDF p. 527): run, compile, java and check for each of them refuse it at the name, and make nothing; check alone and analyze come to their end.
 #[test]
 fn a_number_in_the_element_of_its_table_hrlhlhpdf40f() {
     let data = "       01 G.\n          05 T OCCURS 3.\n             10 N PIC 9.\n             10 C PIC X OCCURS 1 TO 3 DEPENDING ON N.\n";
     let procedure = "           DISPLAY 'RUNS'.\n           DISPLAY T(2).\n           STOP RUN.\n";
     let text = "N cannot have a number of occurrences, as it is in a table whose occurrences differ in length by an OCCURS DEPENDING ON";
-    for (dialect, set, line) in [("ibm", "", 8), ("gc", "", 8), ("mf", "      $SET ODOSLIDE\n", 9)] {
+    for (dialect, set, line) in [("ibm", "", 8), ("gc", "", 8), ("rm", "", 8), ("mf", "      $SET ODOSLIDE\n", 9)] {
         let dir = folder(&format!("own-number-{dialect}"), &[("T.cbl", &program(set, "T", data, procedure))]);
         for command in [&["run"][..], &["compile", "-o", "made"], &["java", "-o", "made"]] {
             let out = cobaltite(&dir, &[command, &["--dialect", dialect, "T.cbl"]].concat());
@@ -75,6 +75,27 @@ fn a_number_in_the_element_of_its_table_hrlhlhpdf40f() {
         let graph = cobaltite(&dir, &["analyze", "--dialect", dialect, "-o", "graph", "T.cbl"]);
         assert_eq!(graph.status.code(), Some(0), "{dialect}: {}", String::from_utf8_lossy(&graph.stderr));
     }
+}
+
+/// ODOSLIDE: "data-name-1 must have a fixed location" (HRLHLHPDF40F). An element of a table whose elements differ in length has none, also with a subscript and
+/// in another record; one of a table whose elements are all of one length has.
+#[test]
+fn a_number_with_a_subscript_for_odoslide_hrlhlhpdf40f() {
+    let text = "N(2) cannot have a number of occurrences, as it is in a table whose occurrences differ in length by an OCCURS DEPENDING ON";
+    let after = "       01 G.\n          05 C PIC X OCCURS 1 TO 3 DEPENDING ON N(2).\n";
+    let varying = format!("       01 K PIC 9 VALUE 2.\n       01 W.\n          05 V OCCURS 2.\n             10 N PIC 9.\n             10 E PIC X OCCURS 1 TO 3 DEPENDING ON K.\n{after}");
+    let fixed = format!("       01 W.\n          05 N PIC 9 OCCURS 2.\n{after}");
+    let procedure = "           MOVE 2 TO N(2).\n           MOVE 'abc' TO G.\n           DISPLAY G.\n           STOP RUN.\n";
+    let set = "      $SET ODOSLIDE\n";
+    let dir = folder("number-odoslide", &[("V.cbl", &program(set, "V", &varying, procedure)), ("F.cbl", &program(set, "F", &fixed, procedure))]);
+    for command in [&["run"][..], &["compile", "-o", "made"], &["java", "-o", "made"]] {
+        let out = cobaltite(&dir, &[command, &["--dialect", "mf", "V.cbl"]].concat());
+        let errors = String::from_utf8_lossy(&out.stderr);
+        assert_eq!((out.status.code(), out.stdout.len()), (Some(1), 0), "{command:?}: {errors}");
+        assert!(errors.contains("V.cbl:12:") && errors.contains(text), "{command:?}: {errors}");
+    }
+    let out = cobaltite(&dir, &["run", "--dialect", "mf", "F.cbl"]);
+    assert_eq!((out.status.code(), String::from_utf8_lossy(&out.stdout).trim_end()), (Some(0), "ab"), "{}", String::from_utf8_lossy(&out.stderr));
 }
 
 /// READY TRACE and RESET TRACE with their full stop alone on a line are refused with TRACE by all three commands (HRCDRHCDIR71, HRLHLHDEBU08,

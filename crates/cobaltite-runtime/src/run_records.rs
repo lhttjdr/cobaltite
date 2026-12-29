@@ -107,9 +107,18 @@ pub struct RunRecords {
 impl Drop for RunRecords {
     fn drop(&mut self) {
         // What [`Turn`] and [`Member`] did not give back, as after an error. Not only by closing the file, as in [`crate::run_lock`]: a process which another
-        // thread starts has the open file too until its program is there. On Windows no other process has it, and closing is enough.
+        // thread starts has the open file too until its program is there. On Windows the system unlocks what is left after closing, but "the time it takes
+        // [...] depends upon available system resources", so "it is recommended that your process explicitly unlock all files it has locked"
+        // (https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-lockfileex, Remarks): there with the ranges which were locked.
         #[cfg(unix)]
         let _ = unlock(&self.file, 0, 0);
+        #[cfg(windows)]
+        {
+            let _ = unlock(&self.file, GATE, 1);
+            for byte in self.bytes.take() {
+                let _ = unlock(&self.file, byte, 1);
+            }
+        }
     }
 }
 

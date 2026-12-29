@@ -117,6 +117,36 @@ The same holds for a record which gets its number by `FROM`. With `01 line-out.`
 - To use only the occurrences up to the number, write their characters: `display amounts(1:used)`.
 - A table with `DEPENDING ON` in another one needs `ODOSLIDE` (GUID-C0AA0079-7BA3-4751-8DDB-5B2578DA5EB6). Without it an occurrence of the outer table is refused now: `an OCCURS DEPENDING ON is in another one, which needs ODOSLIDE`. Set the directive.
 
+## A number which is an element of a table
+
+**For `IBM`, `RM` and `GC` the name after `DEPENDING ON` cannot have a subscript. Such a program is refused before it runs.** Older versions of Cobaltite ran it.
+
+```cobol
+       identification division.
+       program-id. shows.
+       data division.
+       working-storage section.
+       01 used          pic 9.
+       01 counts.
+          03 how-many   pic 9 occurs 2.
+       01 amounts.
+          03 amount     pic 9 occurs 1 to 5 depending on how-many(2).
+       procedure division.
+           move 3 to how-many(2).
+           move how-many(2) to used.
+           move "12345" to amounts.
+           display "amounts " amounts.
+           goback.
+```
+
+| Dialect | Older versions of Cobaltite | Now | Source |
+| --- | --- | --- | --- |
+| `IBM`, `RM`, `GC` | `amounts 123` | refused: `HOW-MANY(2) cannot have a number of occurrences, as it is an element of a table` | Enterprise COBOL 6.4 Language Reference, PDF p. 233; RM/COBOL 12 Language Reference, message 0438; cobc 3.2: a syntax error |
+| `MF` | `amounts 123` | the same | HRLHLHPDF40F |
+
+- `MF` with `$SET ODOSLIDE` refuses it only if the elements of the table with `how-many` differ in length, as that table has a table with `DEPENDING ON` in it: `HOW-MANY(2) cannot have a number of occurrences, as it is in a table whose occurrences differ in length by an OCCURS DEPENDING ON`. The number "must have a fixed location" (HRLHLHPDF40F).
+- What to do: write an item outside of the tables, `depending on used`, and move the number to it before the table is used, as the example does. `cobaltite run` then runs it in each of these dialects.
+
 ## What to do
 
 - To run the programs as they are, accept the point `URR060`. The number is then used as it is, a warning tells it, and no manual guarantees that the compiler does the same. One setting is enough for all programs, of Micro Focus, IBM and COBOL 85:
