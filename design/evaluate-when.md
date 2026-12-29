@@ -235,7 +235,7 @@ ISO 1985 and GC run WHN-100, as WHN-143.
 
 **Programs whose result changes, and who tells it.** A page `docs/using/move-subscripts.md` (en, zh, ja) has the old and the new result, with an example which a test runs, and a line in `docs/using/other-results.md`; the commit has `Changed-results:` lines.
 
-- Another result: MOVE to receivers of several kinds (all dialects), TRUNC"ACU" (MF).
+- Another result: MOVE to receivers of several kinds (all dialects), TRUNC"ACU" (MF). Also WHN-177 with `URR061=unguaranteed` (IBM): the held bytes are sent, "11234 ", and not what is in the storage at that time, "11111 ".
 - Runs now, was refused or stopped: WHN-010, 019, 092 to 097, 102, 103, 127, 128 with `unguaranteed`, 141, 143, 147, 155, 156, 158, 171; in Java also 162, NUM-529 and NUM-580.
 - **Stops now, ran before: WHN-091**, `MOVE X TO I G C(I)` where X is PIC 9 and on C(1), with URR061 (MF, IBM). With BYTE-MODE-MOVE also WHN-180, only where a CALL or an address makes sender and receiver overlap (MF). In Java also WHN-173. The guide names the three.
 - With the looks at a turn, which come with [calls.md](calls.md): Java runs WHN-150, 151 and 153, stops for WHN-152 and 175, where `run` stops already, and has the message of `run` for WHN-170.
@@ -265,3 +265,4 @@ A program without a dependent operand keeps its operations as they are. The list
 - So these rows are right in Java with this page: WHN-154 to 159, 162, 169 and 174. **No program which Java translates today is refused for a held operand** (WHN-174).
 - These have their test with `run` and compiled programs, and stay `defect` for Java until the looks go to their turn: WHN-150 to 153, 170 and 175. WHN-160 and 161 are right already and stay so.
 - With WHN-141 the row SSC-030, its test in `string_subscripts.rs`, the line in `docs/using/string-subscripts.md` (en, zh, ja), and in [string-subscripts.md](string-subscripts.md) the refusal and the first known limit change in the same commit.
+- With WHN-177 two pages (en, zh, ja) get the exception from "each step takes what is in the storage at that time": `docs/using/overlapping-operands.md`, under "Go on with the steps in order", and the line on `URR061` in `docs/unspecified-behaviour.md`. It is a MOVE to receivers of several kinds, one of which can change the sender: what is sent is that of the start. The value of the point stays `in-order`.
