@@ -158,7 +158,7 @@ It is built after all programs of the run are lowered, so the lowering itself ca
 
 ### When a pair is asked
 
-**At the start of the statement every pair is asked whose two places can be found. A pair with a place which cannot be found waits for its turn, and such a place is reported only there.**
+**At the start of the statement every pair is asked whose two places can be found. A pair with a place which cannot be found is dropped, and the use of the operand reports that place.**
 
 - A place cannot be found when its item of LINKAGE has no address, its argument was left out, or a subscript or a part is out of range.
 - The pages speak of the operands of the statement and do not except those which control does not come to: "If identifier-1 or identifier-2 occupies the same storage area as identifier-3 or identifier-4, undefined results will occur" (Enterprise COBOL 6.4, PDF p. 487). So two operands which are found and share a byte stop the run, also when the statement would not have come to one of them (SHS-062, 063).
@@ -166,26 +166,14 @@ It is built after all programs of the run are lowered, so the lowering itself ca
 
 `Operation::Shares` finds both places of each pair at the start today, and stops where one is not there. What changes:
 
-- **`Operation::Shares` never reports a place.** It asks what it can find. Of the rest it keeps the pairs which have a turn, and the use of the operand reports the place, with the text of today.
-- `Pair` gets `turn: Option<usize>`, where the pair is asked if it was not at the start:
-
-  | Statement | Turn of a pair which waits |
-  | --- | --- |
-  | STRING | item n, for the item and its delimiter with INTO and with POINTER. After an overflow, or with a POINTER outside INTO, no turn comes |
-  | UNSTRING | receiver n, for it, its DELIMITER IN and COUNT IN with the sender, the delimiters, POINTER and TALLYING |
-  | READ and RETURN with INTO | right before the move of the record, which there is not at the end of the file |
-  | Arithmetic | receiver n; REMAINDER is the second one. A size error of the value has no turns |
-  | All others, and the operands of a value | none: each is used before anything changes, so its own use reports it |
-
-- At its turn the operand is looked for once more. If it is still not there, the use of it right behind reports it.
-- `Late` stays as it is, for a receiver whose place an earlier one changes. Its `first` can be missing: then the pair is dropped, as the value could not be computed either. So `COMPUTE I OWN = 1 / Z + LE(I)` with a size error goes on, with I = 0 (SHS-092, 093).
+- **`Operation::Shares` never reports a place.** It asks what it can find and drops the rest. The use of the operand reports the place, with the text of today, if the statement comes to it.
+- Nothing is lost by this, as no place which is not there at the start is there later in the statement. STRING and UNSTRING hold their subscripts, `pairs` leaves out an item of INTO whose subscript the record of READ can change, and a receiver which an earlier one numbers is `Late`.
+- `Late` stays as it is, for a receiver whose place an earlier one changes. A place of it which cannot be found drops the pair in the same way: `first` at the start, the receiver at its turn. So `COMPUTE I OWN = 1 / Z + LE(I)` with a size error goes on, with I = 0 (SHS-092, 093).
 - **The three engines:** the search for a place gets a second form, which answers "not there" where the first one stops the run.
   - The interpreter has it with `range`, whose error is dropped there.
-  - `place_with` of `emit.rs` gets the label to which its checks go instead of the stop; a flag for each waiting pair says whether it was asked.
-  - Java writes the same checks as a condition before the pair, and a `boolean` for each waiting pair.
-  - A place which is always there (own storage, constant subscripts) needs neither, and its code stays as it is.
-- `string`, `unstring`, `compute` and `divide` call `shares_late` at the start of each turn. They take the waiting pairs before their first early return, so that none is left for the next statement.
-- The run ends where a pair is found, so nobody sees whether STRING had already moved something. The guide says that a statement stops before it changes anything, with two exceptions; an operand which is found only at its turn is the third.
+  - `place_with` of `emit.rs` gets the label to which its checks go instead of the stop. It is the one behind the pair.
+  - Java writes the same checks as a condition before the pair.
+  - A place which is always there (own storage, constant subscripts) does not need it, and its code stays as it is.
 
 ## 5. LINKAGE items and addresses
 
@@ -255,7 +243,7 @@ It is built after all programs of the run are lowered, so the lowering itself ca
 
 | What | Where | Code |
 | --- | --- | --- |
-| Operands which share a byte, Micro Focus and IBM | at the start of the statement, or at the turn of the operand ("When a pair is asked", section 4) | URR061 |
+| Operands which share a byte, Micro Focus and IBM | at the start of the statement; for `Late` pairs at the turn of the receiver ("When a pair is asked", section 4) | URR061 |
 | GnuCOBOL: a zoned number to characters of the same bytes | before the run only on `Always`; else at run time | none; not yet (SHS-040, 041) |
 | GnuCOBOL: INSPECT TALLYING whose pattern or text depends on an earlier counter | refused by `held.rs` until slice 2, then done | none |
 | GnuCOBOL: the same behind a phrase with LEADING | before the run on `Always`; else at run time | none; not yet (SHS-096, 097) |
@@ -298,7 +286,7 @@ Each can be coded and tested alone. Wrong results come first.
 
 | | What | Rows | Results which change |
 | --- | --- | --- | --- |
-| 1 | `given.rs` for all dialects, `given_storage`, `keep_possible`; places which are not there, and the turns of STRING, UNSTRING, arithmetic and INTO | SHS-001 to 013, 055, 056, 058 to 071, 086, 087, 091 to 093 | programs which ran to the end stop with URR061; some which stopped run |
+| 1 | `given.rs` for all dialects, `given_storage`, `keep_possible`; pairs with a place which is not there are dropped | SHS-001 to 013, 055, 056, 058 to 071, 086, 087, 091 to 093 | programs which ran to the end stop with URR061; some which stopped run |
 | 2 | Pairs of INSPECT TALLYING over all phrases; GnuCOBOL's INSPECT phrase by phrase; SET, with `check` | SHS-014 to 020, 072 to 085, 088 to 090, 094 to 097 | the same for MF and IBM; GnuCOBOL shows what cobc shows, or refuses |
 | 3 | A place without an item has its storage in Java; the name of the record in READ INTO | SHS-021 to 023 | Java stops as `run` does; the text for MF |
 | 4 | Level 0, with SAME AREA: `count_items`, `room`, `overlaps.rs`, the graph; DFL-279 | SHS-024 to 026, 028, 031 to 036 | `check` and graph only |
@@ -314,7 +302,7 @@ Each can be coded and tested alone. Wrong results come first.
   - `docs/using/string-subscripts.md`, in the three languages: the row of `INSPECT TALLYING` for `GC`, and "Two parameters are taken for two items";
   - `apps/cobaltite-cli/tests/string_subscripts.rs`: `storage_at_an_address_is_refused_as_cobc_3_2_finds_it_once`, and the test of INSPECT TALLYING whose programs `pattern` and `before` are refused for `GC`. They then show what cobc shows, measured anew. None of them has LEADING;
   - `docs/unspecified-behaviour.md`, in the three languages: URR061 names SET among what is not checked yet, and so does [move-arithmetic](move-arithmetic.md). ACCEPT, JSON and XML stay there.
-- Slices 1 and 2 stop programs which run today. The guide on overlapping operands has to say so in the same commit, in the three languages, with an example: a recursive program which moves between its own item and the parameter that it gave itself, INSPECT with a counter and a pattern in one storage, and SET between two pointers of which one redefines the other. It also gets the operand which is found only at its turn, and the order of INSPECT with the point accepted.
+- Slices 1 and 2 stop programs which run today. The guide on overlapping operands has to say so in the same commit, in the three languages, with an example: a recursive program which moves between its own item and the parameter that it gave itself, INSPECT with a counter and a pattern in one storage, and SET between two pointers of which one redefines the other. It also gets the order of INSPECT with the point accepted.
 
 ## 13. Known limits
 
