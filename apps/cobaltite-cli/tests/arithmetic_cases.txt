@@ -3858,7 +3858,7 @@ move all "1" to n
 display n
 --- unsettled
 cannot receive this constant
-=== NUM-286 DE-EDIT"1": how the number is read without the picture (HRCDRHCDIR2K)
+=== NUM-286 DE-EDIT"1": how contents with a point are read without the picture (HRCDRHCDIR2K)
 --- run right compiled right java right
 $set de-edit"1"
 01 e pic zz9.99.

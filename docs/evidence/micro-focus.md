@@ -1795,7 +1795,8 @@ Only a sending item whose contents are all digits is settled: `DE-EDIT"1"` reads
 
 - **Pages:** HRCDRHCDIR2K (all versions), `tcTAJtj~W0Hy9S19wWrMyQ` (Visual COBOL 12.0), cyadir of Server Express 4.0 SP2, HP MPE/iX 5.0. `"1"`: "Behavior as in earlier versions of this Compiler. Ignores the PICTURE clause of the sending field". `"2"`: de-edits according to the picture.
 - **The only example:** `a pic 909V99 value "30456"`, `b pic 9(5)`, `move a to b`: `b` is 30456 with `"1"` and 00034 with `"2"`.
-- **Not told for `"1"`:** a sign, `CR` and `DB`, a decimal point character, a comma, a currency symbol, `*`, spaces, `BLANK WHEN ZERO`, a receiver with decimals, an edited receiver. The page of `MOVE` (HRLHLHPDFA02) says only that the directive "controls whether the value of numeric-edited sending fields is determined by their PICTURE clause or not".
+- **Not told for `"1"`:** a sign, `CR` and `DB`, a decimal point character, a comma, a currency symbol, `*`, spaces, `BLANK WHEN ZERO`. The page of `MOVE` (HRLHLHPDFA02) moves zero when the data do not conform to the edited picture, but `"1"` ignores that picture.
+- **The receiver:** the number is moved by the normal rules (HRLHLHPDFA02): aligned at the decimal point, positive for an unsigned sender, edited by the picture of the receiver. So 30456 gives `+30456` in `S9(5)`, `30456.00` in `9(5)V99` and `30,456` in `ZZ,ZZ9`.
 - **Searched without more:**
   - the compatibility guide of HP MPE/iX 5.0 ("Changes the behavior of edited to numeric moves") and the change lists of COBOL 3.2 to Object COBOL 4.1.10;
   - simotime.com (`dirpil01.htm`), which names the directive without a result;
@@ -1820,7 +1821,10 @@ With `ODOOSVS` the length of a variable-length group, and the address of what fo
   - a change from outside the program: the object in the linkage section needs `MOVE REC-AMT-CNT TO REC-AMT-CNT` (COBOL for OS/390 & VM 2.2 Migration Guide, SC28-1939-02, page 167).
 - **Senders and receivers alike** take the current length, not the maximum for a receiver (Migration Guide, page 139).
 - **Undefined by the guide:** the length before the first change: "The length of REC-1 may never have been calculated at all. In this case, the result of the move will be unpredictable".
-- **Not told:** whether `ACCEPT`, `STRING`, `INSPECT`, `INITIALIZE`, a `VALUE` or the parameter of a `CALL` counts as a change for Micro Focus.
+- **`INITIALIZE`** acts as a `MOVE` to each item, so it is a change; with `ODOSLIDE` it cannot have an item with `DEPENDING ON` in its description (HRLHLHPDF90B).
+- **Sorting (pages 374 to 376):** `SORT` with `USING` or `GIVING` may use a wrong length, and `RETURN INTO` "should never be used". The program of figure 152 uses the record after a plain `RETURN`, so `RETURN` computes the lengths as `READ` does.
+- **More than the maximum (page 172):** the length is still computed and reaches into the next record.
+- **Not told:** whether `ACCEPT`, `STRING`, `INSPECT`, `SET`, `PERFORM VARYING`, a `VALUE` or the parameter of a `CALL` counts as a change for Micro Focus; a number below the minimum.
 
 <a id="mf-native-ebcdic-alone"></a>
 
@@ -1832,8 +1836,12 @@ With `ODOOSVS` the length of a variable-length group, and the address of what fo
 - **Where it applies:** without `PROGRAM COLLATING SEQUENCE` the native sequence is used, for nonnumeric comparisons and for the keys of `SORT` and `MERGE` without `COLLATING SEQUENCE` (HRLHLHPDF204). `ALPHABET ... IS NATIVE` is ASCII or EBCDIC as the directive says (HRLHLHPDF205).
 - **Where it does not:** comparisons of DBCS and national items (HRLHLHDBCS0ZU902, HRLHLHEDBC0T), and indexed files.
 - **The order:** the table of HRLHLHACHA01; from 2.3 Update 2 `EBC-COL-SEQ"1"`, the default, is this fixed order (GUID-AFB39961). So `"1" > "A"` and `"A" > "a"` are true.
-- **A sort of ASCII data:** a post on the Rocket community forum by a "Rocketeer" (`sort-collating-sequence-of-ebcdic-with-dialect-entcobol-charset-ascii-18060`) puts `NATIVE(EBCDIC)` after `CHARSET(ASCII)` and gets spaces, special characters, small letters, capital letters, digits.
-- **Not told:** the place of bytes outside ASCII, such as those of Shift_JIS.
+- **A sort of ASCII data:** a post on the Rocket community forum by a "Rocketeer" (`sort-collating-sequence-of-ebcdic-with-dialect-entcobol-charset-ascii-18060`) puts `NATIVE(EBCDIC)` after `CHARSET(ASCII)` and names the order spaces, special characters, small letters, capital letters, digits. That is a rough order only: by HRLHLHACHA01 `~` (`X"A1"`) is between `r` and `s`, `{` (`X"C0"`) before `A`, `}` (`X"D0"`) between `I` and `J`, and `\` (`X"E0"`) between `R` and `S`. The table of 11.0 prints `(` and `)` for `X"C0"` and `X"D0"`; HRLHLHCLANU933 gives the braces.
+- **`HIGH-VALUE` and `LOW-VALUE`** are the highest and the lowest character of the sequence of the program (HRLHLHPDF205), and `ORD` and `CHAR` use that sequence too (HRLHLHPDF712, HRLHLHPDF706). `LOW-VALUE` is `X"00"`, as NUL is first in both columns of HRLHLHACHA01.
+- **Not told:**
+  - the place of `[`, `]` and `^`: the table has no character at `X"AD"`, `X"BD"`, `X"BA"`, `X"BB"` and `X"B0"`;
+  - the place of bytes outside ASCII, such as those of Shift_JIS;
+  - which byte `HIGH-VALUE` is in ASCII data.
 
 <a id="mf-identifierlen-short"></a>
 
@@ -1841,8 +1849,9 @@ With `ODOOSVS` the length of a variable-length group, and the address of what fo
 
 A name longer than `IDENTIFIERLEN` is valid; only its first characters count. Names which differ only after them are the same name.
 
-- **Page:** GUID-E0DE015B (2.3 to 11.0) and `WtViNMIXbc2Dj1YdsIgxtQ` (Visual COBOL 12.0): "Specifies the portion of an identifier name that the compiler will consider to be significant". `"30"` and `"31"` are characters, `"62"` and `"128"` bytes. The default is `"128"`.
-- **Two items** whose names have the same first 30 characters therefore have the same name with `"30"`, with the rules for names defined twice.
+- **Page:** GUID-E0DE015B (2.3 to 11.0) and `WtViNMIXbc2Dj1YdsIgxtQ` (Visual COBOL 12.0): "Specifies the portion of an identifier name that the compiler will consider to be significant". `"62"` and `"128"` are bytes. `"30"` and `"31"` are characters in ASCII, UTF-16, Shift_JIS and EUC, but bytes in UTF-8: "識別子が UTF-8 エンコードの場合、integer はバイト数を示します". The default is `"128"`.
+- **Two items** whose names have the same first 30 characters therefore have the same name with `"30"`, with the rules for names defined twice: valid when a qualifier tells them apart or when neither is referred to (HRLHLHCLANU045F001).
+- **Not told:** whether the names in `PROGRAM-ID`, `CALL`, `CANCEL`, `ENTRY`, `EXTERNAL` and `ASSIGN` are cut; what happens when the last byte that counts is within a character.
 - **Not found:** an example with a result.
 
 <a id="mf-comp-6-binary"></a>
