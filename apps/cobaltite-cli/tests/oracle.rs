@@ -480,6 +480,11 @@ fn java_one_logged(name: &str, source: &Path, args: &[String], database: &Path, 
 
 /// `java_one_logged` with the jars `jars` of the driver.
 fn java_one_with(name: &str, source: &Path, args: &[String], database: &Path, work: &Path, log: Option<&Path>, jars: &[PathBuf]) -> Result<Output, String> {
+    java_command(name, source, args, database, work, log, jars).map(|mut java| java.output().unwrap())
+}
+
+/// The command which runs the translated program.
+fn java_command(name: &str, source: &Path, args: &[String], database: &Path, work: &Path, log: Option<&Path>, jars: &[PathBuf]) -> Result<Command, String> {
     let folder = work.join(format!("{name}-java"));
     let translated = cobaltite().arg("java").args(["--dialect", "ibm", "--sql", "oracle"]).args(args).arg(source).arg("-o").arg(&folder).output().unwrap();
     if !translated.status.success() {
@@ -499,7 +504,8 @@ fn java_one_with(name: &str, source: &Path, args: &[String], database: &Path, wo
     if let Some(log) = log {
         java.arg(format!("-Dcobaltite.database.log={}", log.display()));
     }
-    Ok(java.arg(&main).current_dir(work).env_remove("COBALTITE_INPUT").output().unwrap())
+    java.arg(&main).current_dir(work).env_remove("COBALTITE_INPUT");
+    Ok(java)
 }
 
 /// USQ006 to USQ008 (T0380): LOB OPEN of a BFILE or a LOB which is open already, and READ or LOAD FROM
@@ -1424,8 +1430,21 @@ fn make_sample_schema(at: &str, statements: &[String]) {
     db.disconnect().unwrap();
 }
 
+/// What the command does, given what is typed at the terminal.
+fn typed_at(command: &mut Command, typed: &[u8]) -> Output {
+    use std::io::Write;
+    use std::process::Stdio;
+    let mut child = command.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
+    child.stdin.take().unwrap().write_all(typed).unwrap();
+    child.wait_with_output().unwrap()
+}
+
 /// The sample programs of the guide, with `run`, each after the tables are made again: each
 /// displays what `tests/oracle-samples/<name>.out` has. Skipped where the guide is not there.
+/// `<program>-<case>` is another input of the program. Sample Programs 10 and 12 take any statement
+/// (Pro*COBOL Programmer's Guide 10.2, 11-34, 10-22): with an INSERT, UPDATE, DELETE or CREATE TABLE, OPEN
+/// executes it (11-22), DESCRIBE finds no select-list items (11-25), and SQLERRD(3) has the rows; these cases
+/// run compiled and in Java too.
 #[test]
 #[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
 fn samples_of_the_guide() {
@@ -1441,41 +1460,28 @@ fn samples_of_the_guide() {
     fs::create_dir_all(&work).unwrap();
     let schema = sample_schema(&guide);
     let programs = sample_programs(&guide);
-    let names: Vec<&str> = SAMPLE_PROGRAMS.iter().map(|(_, n)| *n).filter(|n| Path::new(SAMPLES).join(format!("{n}.out")).exists()).collect();
+    let mut names: Vec<String> = fs::read_dir(SAMPLES).unwrap().flatten().filter_map(|e| e.file_name().to_str()?.strip_suffix(".out").map(String::from)).collect();
+    names.sort();
+    let native = native::options().unwrap_or_else(|why| panic!("{why}"));
     let mut wrong = Vec::new();
     for name in &names {
-        let Some((_, text)) = programs.iter().find(|(n, _)| n == name) else {
+        let program = name.split('-').next().unwrap();
+        let Some((_, text)) = programs.iter().find(|(n, _)| *n == program) else {
             wrong.push(format!("{name} is not in the guide at {}", guide.display()));
             continue;
         };
         let source = work.join(format!("{name}.cbl"));
         fs::write(&source, text).unwrap();
-        make_sample_schema(&at, &schema);
-        let more: Vec<String> = fs::read_to_string(Path::new(SAMPLES).join(format!("{name}.args"))).unwrap_or_default().split_whitespace().map(String::from).collect();
+        let more: Vec<String> = fs::read_to_string(Path::new(SAMPLES).join(format!("{program}.args"))).unwrap_or_default().split_whitespace().map(String::from).collect();
         // What is typed at the terminal: ACCEPT takes the lines of the standard input.
         let typed = fs::read(Path::new(SAMPLES).join(format!("{name}.in"))).unwrap_or_default();
         let accept = if typed.is_empty() { "" } else { "accept = \"standard-input\"\n" };
         let database = work.join(format!("{name}.toml"));
         fs::write(&database, format!("format = 1\n{accept}[database]\nkind = \"oracle\"\nconnect = \"{at}\"\n")).unwrap();
-        let mut child = cobaltite()
-            .arg("run")
-            .arg("--input")
-            .arg(&database)
-            .args(["--dialect", "ibm", "--sql", "oracle", "--preprocess"])
-            .args(&more)
-            .arg(&source)
-            .current_dir(&work)
-            .stdin(std::process::Stdio::piped())
-            .stdout(std::process::Stdio::piped())
-            .stderr(std::process::Stdio::piped())
-            .spawn()
-            .unwrap();
-        {
-            use std::io::Write;
-            let mut stdin = child.stdin.take().unwrap();
-            stdin.write_all(&typed).unwrap();
-        }
-        let o = child.wait_with_output().unwrap();
+        let mut run = cobaltite();
+        run.arg("run").arg("--input").arg(&database).args(["--dialect", "ibm", "--sql", "oracle", "--preprocess"]).args(&more).arg(&source).current_dir(&work);
+        make_sample_schema(&at, &schema);
+        let o = typed_at(&mut run, &typed);
         let expected = fs::read_to_string(Path::new(SAMPLES).join(format!("{name}.out"))).unwrap();
         let got = shown(&o);
         if std::env::var_os("COBALTITE_WRITE_SAMPLES").is_some() {
@@ -1483,6 +1489,32 @@ fn samples_of_the_guide() {
         }
         if got != format!("exit Some(0)\n--- out\n{expected}--- errors\n") {
             wrong.push(format!("{name}:\n{got}"));
+        }
+        if program == name {
+            continue;
+        }
+        let more: Vec<String> = std::iter::once("--preprocess".to_string()).chain(more).collect();
+        let compiled = work.join(name);
+        let made = cobaltite().arg("compile").args(native).args(["--dialect", "ibm", "--sql", "oracle"]).args(&more).arg(&source).arg("-o").arg(&compiled).output().unwrap();
+        // A program translated to Java reads the terminal for ACCEPT and takes no `accept`.
+        let database_of_java = work.join(format!("{name}-java.toml"));
+        fs::write(&database_of_java, format!("format = 1\n[database]\nkind = \"oracle\"\nconnect = \"{at}\"\n")).unwrap();
+        let mut others = Vec::new();
+        match made.status.success() {
+            true => {
+                let mut command = Command::new(&compiled);
+                command.env("COBALTITE_INPUT", &database).current_dir(&work);
+                others.push(("compiled", Ok(command)));
+            }
+            false => others.push(("compiled", Err(shown(&made)))),
+        }
+        others.push(("java", java_command(name, &source, &more, &database_of_java, &work, None, &[ojdbc()])));
+        for (how, command) in others {
+            make_sample_schema(&at, &schema);
+            let got = command.map(|mut c| shown(&typed_at(&mut c, &typed))).unwrap_or_else(|why| why);
+            if got != format!("exit Some(0)\n--- out\n{expected}--- errors\n") {
+                wrong.push(format!("{name} {how}:\n{got}"));
+            }
         }
     }
     println!("{} sample programs of the guide at {}", names.len(), guide.display());
@@ -4019,7 +4051,8 @@ fn connect_at_a_database_using_guid_8e024106() {
         "   05 SQLEXT PIC X(8).".into(),
         "01 USR PIC X(10) VALUE \"COBALTITE\".".into(),
         "01 PWD PIC X(10) VALUE \"COBALTITE\".".into(),
-        format!("01 S PIC X(40) VALUE \"{at}\"."),
+        "01 S PIC X(80)".into(),
+        format!("    VALUE \"{at}\"."),
         "01 DBN PIC X(10) VALUE \"DB2\".".into(),
         "01 U PIC X(12).".into(),
         "01 SHOWN PIC -(8)9.".into(),
@@ -8459,9 +8492,15 @@ fn a_name_for_the_table_of_insert_t0622() {
     let mut statements: Vec<String> = ["    MOVE 11 TO TA(1). MOVE 12 TO TA(2). MOVE 13 TO TA(3)."].map(String::from).to_vec();
     let mut printed = String::from("BEFORE\n");
     let mut show = |statements: &mut Vec<String>, name: &str, code: i32, rows: i32| {
-        statements.push("    MOVE SQLCODE TO CODE1. MOVE SQLERRD(3) TO ROWS1.".to_string());
-        statements.push(format!("    DISPLAY \"{name}\" CODE1 ROWS1."));
-        printed.push_str(&format!("{name}{code:>9}{rows:>9}\n"));
+        // After an error SQLERRD(3) is undefined (Pro*COBOL Programmer's Guide 10.2, 8-9; USQ118).
+        if code == 0 {
+            statements.push("    MOVE SQLCODE TO CODE1. MOVE SQLERRD(3) TO ROWS1.".to_string());
+            statements.push(format!("    DISPLAY \"{name}\" CODE1 ROWS1."));
+            printed.push_str(&format!("{name}{code:>9}{rows:>9}\n"));
+        } else {
+            statements.push(format!("    MOVE SQLCODE TO CODE1. DISPLAY \"{name}\" CODE1."));
+            printed.push_str(&format!("{name}{code:>9}\n"));
+        }
     };
     for (name, sql, rows) in inserts {
         statements.push("    EXEC SQL".to_string());
@@ -8509,6 +8548,223 @@ fn a_name_for_the_table_of_insert_t0622() {
     db.execute(&"DROP TABLE CBL_T0622".into(), &mut []).unwrap();
     db.disconnect().unwrap();
     assert!(wrong.is_empty(), "{}", wrong.join("\n\n"));
+    let _ = fs::remove_dir_all(&work);
+}
+
+/// Pro*COBOL Programmer's Guide 10.2, 7-6: "An error is detected while processing a row" is one of the cases in which a FETCH or SELECT INTO of
+/// host tables returns fewer rows, and "the cumulative number of rows returned can be found in SQLERRD(3)" (8-9: "the number of rows processed
+/// successfully"). The rows before the error are in the host tables, the elements after them keep their values: SELECT INTO, FETCH of a
+/// cursor, whose second FETCH adds to the rows of the first, and FETCH of a cursor variable; by `run` and Java.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn rows_of_host_tables_before_an_error_7_6() {
+    let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-rows-before-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let data = ["01 TAS.", "   05 TA PIC S9(4) COMP OCCURS 3.", "01 SHOWN PIC -(8)9.", "01 CV SQL-CURSOR."];
+    let clear = "    MOVE 7 TO TA(1) TA(2) TA(3).";
+    let show = |name: &str| {
+        [
+            format!("    MOVE SQLCODE TO SHOWN. DISPLAY \"{name}\" SHOWN."),
+            "    MOVE SQLERRD(3) TO SHOWN. DISPLAY SHOWN.".to_string(),
+            "    DISPLAY TA(1) \" \" TA(2) \" \" TA(3).".to_string(),
+        ]
+    };
+    let mut statements = Vec::new();
+    let mut add = |lines: &[&str], name: &str| {
+        statements.push(clear.to_string());
+        statements.extend(lines.iter().map(|l| format!("    {l}")));
+        statements.extend(show(name));
+    };
+    // The third row divides by zero: ORA-01476.
+    add(&["EXEC SQL SELECT 60 / (3 - LEVEL) INTO :TA FROM DUAL", "  CONNECT BY LEVEL <= 5 END-EXEC."], "SELECT");
+    // The fifth row does.
+    add(&["EXEC SQL DECLARE C1 CURSOR FOR SELECT 60 / (5 - LEVEL)", "  FROM DUAL CONNECT BY LEVEL <= 6 END-EXEC.", "EXEC SQL OPEN C1 END-EXEC.", "EXEC SQL FETCH C1 INTO :TA END-EXEC."], "FETCH");
+    add(&["EXEC SQL FETCH C1 INTO :TA END-EXEC."], "AGAIN");
+    add(
+        &["EXEC SQL ALLOCATE :CV END-EXEC.", "EXEC SQL EXECUTE BEGIN OPEN :CV FOR", "  SELECT 60 / (2 - LEVEL) FROM DUAL CONNECT BY LEVEL <= 4;", "  END; END-EXEC.", "EXEC SQL FETCH :CV INTO :TA END-EXEC."],
+        "VARIABLE",
+    );
+    let printed = "BEFORE\nSELECT    -1476\n        2\n0030 0060 0007\nFETCH        0\n        3\n0015 0020 0030\n\
+        AGAIN    -1476\n        4\n0060 0007 0007\nVARIABLE    -1476\n        1\n0060 0007 0007\n";
+    let text = t0535_program("ROWSBEF", &data, &statements);
+    assert!(text.lines().all(|l| l.trim_end().len() <= 72), "{text}");
+    let source = work.join("rowsbef.cbl");
+    fs::write(&source, text).unwrap();
+    let database = work.join("database.toml");
+    fs::write(&database, format!("format = 1\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\n")).unwrap();
+    for java in [false, true] {
+        let o = t0535_way(&source, &[], java, None, &database, &work);
+        assert_eq!(shown(&o), format!("exit Some(0)\n--- out\n{printed}--- errors\n"), "java {java}");
+    }
+    let _ = fs::remove_dir_all(&work);
+}
+
+/// SQLERRD(3) where the database does not tell the rows (Pro*COBOL Programmer's Guide 10.2, 8-9; README of 10.1 and 11.1, bug 414298): after CREATE TABLE ...
+/// AS SELECT the program ends at the look, whatever the level of USQ118, also after the PREPARE which executes it (9-4), but not after its EXECUTE,
+/// which executes nothing; a prepared block with a host table which failed, and a FETCH of host
+/// tables of a closed cursor (USQ077 accepted), are no table operation, so they are the point USQ118; by `run` and Java.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn rows_processed_which_the_database_does_not_tell_8_9_usq118() {
+    use cobaltite_description::sql::database::Database;
+    let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-rows-not-told-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let data = ["01 TAS.", "   05 TA PIC S9(4) COMP OCCURS 3.", "01 SHOWN PIC -(8)9."];
+    let database = work.join("database.toml");
+    fs::write(&database, format!("format = 1\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\n")).unwrap();
+    let drop = ["EXEC SQL EXECUTE BEGIN", "  EXECUTE IMMEDIATE 'DROP TABLE CBL_ROWS89';", "  EXCEPTION WHEN OTHERS THEN NULL; END; END-EXEC."];
+    let create = ["EXEC SQL CREATE TABLE CBL_ROWS89 AS", "  SELECT LEVEL A FROM DUAL", "  CONNECT BY LEVEL <= 3 END-EXEC."];
+    let prepare = ["EXEC SQL PREPARE S1 FROM", "  'CREATE TABLE CBL_ROWS89 AS SELECT 1 A FROM DUAL'", "  END-EXEC."];
+    let execute = ["EXEC SQL EXECUTE S1 END-EXEC."];
+    let block = ["MOVE 1 TO TA(1) TA(2) TA(3).", "EXEC SQL PREPARE S1 FROM", "  'BEGIN :A := 1 / 0; END;' END-EXEC.", "EXEC SQL EXECUTE S1 USING :TA END-EXEC."];
+    let closed = ["EXEC SQL DECLARE C1 CURSOR FOR SELECT 1 FROM DUAL", "  END-EXEC.", "EXEC SQL OPEN C1 END-EXEC.", "EXEC SQL CLOSE C1 END-EXEC.", "EXEC SQL FETCH C1 INTO :TA END-EXEC."];
+    let table = "the library of the database, which does not tell the rows which a CREATE TABLE ... AS SELECT processed";
+    // The statements, the SQLCODE, the levels at which it ends at the look, what it says, and the level which accepts 0.
+    // Without either the program goes on: no row was processed where the table is not there (ORA-00942).
+    let missing = ["EXEC SQL SELECT A INTO :TA FROM CBL_NOT_THERE", "  END-EXEC."];
+    let cases: [(&str, &[&[&str]], i32, &[Option<&str>], &str, Option<&str>); 6] = [
+        ("ROWSNONE", &[&missing], -942, &[], "", None),
+        ("ROWSCTAS", &[&drop, &create], 0, &[None, Some("USQ=unguaranteed")], table, None),
+        ("ROWSPREP", &[&drop, &prepare], 0, &[None, Some("USQ=unguaranteed")], table, None),
+        ("ROWSEXEC", &[&drop, &prepare, &execute], 0, &[], "", None),
+        ("ROWSBLCK", &[&block], -1476, &[None], "which failed with SQLCODE -1476, after which the guide calls it undefined", Some("USQ118=unguaranteed")),
+        ("ROWSCLOS", &[&closed], -1001, &[Some("USQ077=unguaranteed")], "which failed with SQLCODE -1001, after which the guide calls it undefined", Some("USQ=unguaranteed")),
+    ];
+    for (id, parts, code, levels, says, accepts) in cases {
+        let mut statements: Vec<String> = parts.iter().flat_map(|p| p.iter()).map(|l| format!("    {l}")).collect();
+        statements.extend(["    MOVE SQLCODE TO SHOWN. DISPLAY SHOWN.", "    MOVE SQLERRD(3) TO SHOWN. DISPLAY SHOWN."].map(String::from));
+        let text = t0535_program(id, &data, &statements);
+        assert!(text.lines().all(|l| l.trim_end().len() <= 72), "{text}");
+        let source = work.join(format!("{}.cbl", id.to_lowercase()));
+        fs::write(&source, text).unwrap();
+        for java in [false, true] {
+            for &level in levels {
+                let o = t0535_way(&source, &[], java, level, &database, &work);
+                assert_eq!(String::from_utf8_lossy(&o.stdout), format!("BEFORE\n{code:>9}\n"), "{id} java {java} {level:?}: {}", shown(&o));
+                let errors = String::from_utf8_lossy(&o.stderr);
+                assert!(!o.status.success() && errors.contains(says) && errors.contains("USQ118") != matches!(id, "ROWSCTAS" | "ROWSPREP"), "{id} java {java} {level:?}: {}", shown(&o));
+            }
+            if levels.is_empty() {
+                let o = t0535_way(&source, &[], java, None, &database, &work);
+                assert_eq!(shown(&o), format!("exit Some(0)\n--- out\nBEFORE\n{code:>9}\n        0\n--- errors\n"), "{id} java {java}");
+            }
+            if accepts.is_some() {
+                let o = t0535_way(&source, &[], java, accepts, &database, &work);
+                assert_eq!(String::from_utf8_lossy(&o.stdout), format!("BEFORE\n{code:>9}\n        0\n"), "{id} java {java}: {}", shown(&o));
+                assert!(o.status.success() && String::from_utf8_lossy(&o.stderr).contains("USQ118"), "{id} java {java}: {}", shown(&o));
+            }
+        }
+    }
+    let mut db = cobaltite_description::sql::Oracle::new(at, None);
+    db.connect("COBALTITE", "COBALTITE", None).unwrap();
+    db.execute(&"DROP TABLE CBL_ROWS89".into(), &mut []).unwrap();
+    db.disconnect().unwrap();
+    let _ = fs::remove_dir_all(&work);
+}
+
+/// The ROWID which a cursor of CURRENT OF gets behind its columns is no column, also where an error stops a FETCH of host tables (Pro*COBOL
+/// Programmer's Guide 10.2, 5-12, 7-6): the row before the error is in the host table; by `run` and Java.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn rows_before_an_error_with_current_of_5_12_7_6() {
+    let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-rows-current-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let data = ["01 TAS.", "   05 TA PIC S9(4) COMP OCCURS 3.", "01 SHOWN PIC -(8)9."];
+    let statements = [
+        "EXEC SQL EXECUTE BEGIN", "  EXECUTE IMMEDIATE 'DROP TABLE CBL_CUR512';", "  EXCEPTION WHEN OTHERS THEN NULL; END; END-EXEC.",
+        "EXEC SQL CREATE TABLE CBL_CUR512 (A NUMBER) END-EXEC.", "EXEC SQL INSERT INTO CBL_CUR512 VALUES (1) END-EXEC.", "EXEC SQL INSERT INTO CBL_CUR512 VALUES (2) END-EXEC.",
+        "EXEC SQL COMMIT END-EXEC.", "EXEC SQL DECLARE C1 CURSOR FOR", "  SELECT 60 / (2 - A) FROM CBL_CUR512 END-EXEC.", "EXEC SQL OPEN C1 END-EXEC.",
+        "MOVE 7 TO TA(1) TA(2) TA(3).", "EXEC SQL FETCH C1 INTO :TA END-EXEC.", "MOVE SQLCODE TO SHOWN. DISPLAY SHOWN.", "MOVE SQLERRD(3) TO SHOWN. DISPLAY SHOWN.",
+        "DISPLAY TA(1) \" \" TA(2) \" \" TA(3).", "EXEC SQL ROLLBACK END-EXEC.", "EXEC SQL DROP TABLE CBL_CUR512 END-EXEC.",
+        // Only names C1 in CURRENT OF, which makes its query get the ROWID.
+        "IF TA(1) = 0", "  EXEC SQL DELETE FROM CBL_CUR512", "    WHERE CURRENT OF C1 END-EXEC", "END-IF.",
+    ];
+    let text = t0535_program("ROWSCUR", &data, &statements.map(|l| format!("    {l}")));
+    assert!(text.lines().all(|l| l.trim_end().len() <= 72), "{text}");
+    let source = work.join("rowscur.cbl");
+    fs::write(&source, text).unwrap();
+    let database = work.join("database.toml");
+    fs::write(&database, format!("format = 1\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\n")).unwrap();
+    for java in [false, true] {
+        let o = t0535_way(&source, &[], java, None, &database, &work);
+        assert_eq!(shown(&o), "exit Some(0)\n--- out\nBEFORE\n    -1476\n        1\n0060 0007 0007\n--- errors\n", "java {java}");
+    }
+    let _ = fs::remove_dir_all(&work);
+}
+
+/// CURRENT OF after a FETCH of host tables is "the latest row returned by a FETCH statement" (Pro*COBOL Programmer's Guide 10.2, 7-13; 5-12):
+/// the last of a full FETCH, of one with FOR n, and of the last one, which has fewer rows and is NOT FOUND (7-6). After a FETCH of no row it is
+/// SQL-02118 and changes nothing. The host tables and indicators have the columns, without the ROWID; by `run`, compiled and in Java.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn current_of_after_a_fetch_of_host_tables_7_13() {
+    let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-current-tables-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let data = [
+        "01 TAS.", "   05 TA PIC S9(4) COMP OCCURS 3.", "   05 TC PIC S9(4) COMP OCCURS 3.", "   05 TI PIC S9(4) COMP OCCURS 3.",
+        "01 RAS.", "   05 RA PIC S9(4) COMP OCCURS 6.", "   05 RB PIC S9(4) COMP OCCURS 6.",
+        "01 N PIC S9(4) COMP VALUE 2.", "01 I PIC S9(4) COMP.", "01 SHOWN PIC -(8)9.",
+    ];
+    let code = "MOVE SQLCODE TO SHOWN. DISPLAY SHOWN.";
+    let rows = "MOVE SQLERRD(3) TO SHOWN. DISPLAY SHOWN.";
+    let keys = "DISPLAY TA(1) \" \" TA(2) \" \" TA(3).";
+    let fetch = "EXEC SQL FETCH C1 INTO :TA, :TC:TI END-EXEC.";
+    let mut statements = vec![
+        "EXEC SQL EXECUTE BEGIN", "  EXECUTE IMMEDIATE 'DROP TABLE CBL_CUR713';", "  EXCEPTION WHEN OTHERS THEN NULL; END; END-EXEC.",
+        "EXEC SQL CREATE TABLE CBL_CUR713", "  (A NUMBER, B NUMBER, C NUMBER) END-EXEC.",
+        // The rows 1 to 7, B 0, and C ten times A but NULL in the row 2.
+        "EXEC SQL INSERT INTO CBL_CUR713", "  SELECT LEVEL, 0, DECODE(LEVEL, 2, NULL, LEVEL * 10)", "  FROM DUAL CONNECT BY LEVEL <= 7 END-EXEC.",
+        "EXEC SQL COMMIT END-EXEC.",
+        "EXEC SQL DECLARE C1 CURSOR FOR", "  SELECT A, C FROM CBL_CUR713 ORDER BY A END-EXEC.",
+        "EXEC SQL OPEN C1 END-EXEC.",
+    ];
+    // Rows 1 to 3: the row 3 is changed.
+    statements.extend([fetch, code, rows, keys, "MOVE TI(2) TO SHOWN. DISPLAY SHOWN.", "DISPLAY TI(1) \" \" TI(3) \" \" TC(1) \" \" TC(3)."]);
+    statements.extend(["EXEC SQL UPDATE CBL_CUR713 SET B = 1", "  WHERE CURRENT OF C1 END-EXEC.", code, rows]);
+    // Rows 4 and 5: the row 5 is deleted, and the third element stays.
+    statements.extend(["EXEC SQL FOR :N FETCH C1 INTO :TA, :TC:TI", "  END-EXEC.", code, rows, keys]);
+    statements.extend(["EXEC SQL DELETE FROM CBL_CUR713", "  WHERE CURRENT OF C1 END-EXEC.", code, rows]);
+    // Rows 6 and 7, NOT FOUND: the row 7 is changed.
+    statements.extend([fetch, code, rows, keys]);
+    statements.extend(["EXEC SQL UPDATE CBL_CUR713 SET B = 2", "  WHERE CURRENT OF C1 END-EXEC.", code, rows]);
+    // No row: none is current.
+    statements.extend([fetch, code, rows]);
+    statements.extend(["EXEC SQL UPDATE CBL_CUR713 SET B = 3", "  WHERE CURRENT OF C1 END-EXEC.", code]);
+    statements.extend([
+        "EXEC SQL CLOSE C1 END-EXEC.",
+        "EXEC SQL DECLARE C2 CURSOR FOR", "  SELECT A, B FROM CBL_CUR713 ORDER BY A END-EXEC.",
+        "EXEC SQL OPEN C2 END-EXEC.", "EXEC SQL FETCH C2 INTO :RA, :RB END-EXEC.", code,
+        "PERFORM VARYING I FROM 1 BY 1 UNTIL I > 6", "  DISPLAY RA(I) \" \" RB(I)", "END-PERFORM.",
+        "EXEC SQL CLOSE C2 END-EXEC.", "EXEC SQL DROP TABLE CBL_CUR713 END-EXEC.",
+    ]);
+    let statements: Vec<String> = statements.iter().map(|l| format!("    {l}")).collect();
+    let text = t0535_program("CURTAB", &data, &statements);
+    assert!(text.lines().all(|l| l.trim_end().len() <= 72), "{text}");
+    let source = work.join("curtab.cbl");
+    fs::write(&source, text).unwrap();
+    let database = work.join("database.toml");
+    fs::write(&database, format!("format = 1\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\n")).unwrap();
+    let n = |v: i32| format!("{v:>9}\n");
+    let expected = [
+        "exit Some(0)\n--- out\nBEFORE\n".to_string(),
+        n(0), n(3), "0001 0002 0003\n".into(), n(-1), "0000 0000 0010 0030\n".into(), n(0), n(1),
+        n(0), n(5), "0004 0005 0003\n".into(), n(0), n(1),
+        n(1403), n(7), "0006 0007 0003\n".into(), n(0), n(1),
+        n(1403), n(7), n(-2118),
+        n(0), "0001 0000\n0002 0000\n0003 0001\n0004 0000\n0006 0000\n0007 0002\n--- errors\n".into(),
+    ].concat();
+    let program = work.join("curtab");
+    let native = native::options().unwrap_or_else(|why| panic!("{why}"));
+    let made = cobaltite().arg("compile").args(native).args(["--dialect", "ibm", "--sql", "oracle"]).arg(&source).arg("-o").arg(&program).output().unwrap();
+    assert!(made.status.success(), "not compiled: {}", shown(&made));
+    let compiled = Command::new(&program).env("COBALTITE_INPUT", &database).current_dir(&work).output().unwrap();
+    for (how, o) in [("run", t0535_way(&source, &[], false, None, &database, &work)), ("java", t0535_way(&source, &[], true, None, &database, &work)), ("compiled", compiled)] {
+        assert_eq!(shown(&o), expected, "{how}");
+    }
     let _ = fs::remove_dir_all(&work);
 }
 
@@ -8578,19 +8834,20 @@ fn statements_of_pro_cobol() {
         let mut did = Vec::new();
         let mut holds = true;
         for (way, how) in ["run", "compiled", "java"].into_iter().enumerate() {
-            let mut result = one(&case.id, way);
-            let mut wanted = expected(&case.id);
-            if has_after {
-                result += &one(&after, way);
-                wanted += &expected(&after);
-            }
-            // A warning which `run` gives has `<id>.err`.
-            let warned = way == 0 && statements::file(&case.id, "err").is_some_and(|w| result.starts_with(wanted.as_str()) && result.contains(w.trim()));
+            let own = one(&case.id, way);
+            // What it left in the database, also after a refusal.
+            let (left, wanted_left) = if has_after { (one(&after, way), expected(&after)) } else { Default::default() };
+            let result = format!("{own}{left}");
+            let wanted = expected(&case.id) + &wanted_left;
+            // A warning has `<id>.err`, and the ways which do not give it `<id>.quiet`: each of the others has to.
+            let warns = statements::file(&case.id, "err").filter(|_| !statements::file(&case.id, "quiet").is_some_and(|q| q.split_whitespace().any(|w| w == how)));
+            let warned = warns.as_ref().is_some_and(|w| result.starts_with(wanted.as_str()) && result.contains(w.trim()));
             holds &= result == wanted || warned;
             let right = match case.ways[way] {
-                true => result == wanted || warned,
+                true if warns.is_some() => warned,
+                true => result == wanted,
                 // Refused where it runs, with `<id>.err`, after what `<id>.out` has; of a defect that is what it should do.
-                false => result.contains(statements::file(&case.id, "err").unwrap().trim()) && (case.state == "defect" || result.starts_with(&wanted.replace("exit Some(0)", "exit Some(3)"))),
+                false => own.contains(statements::file(&case.id, "err").unwrap().trim()) && (case.state == "defect" || own.starts_with(&expected(&case.id).replace("exit Some(0)", "exit Some(3)")) && left == wanted_left),
             };
             if !right {
                 failed.push(format!("{} {how}:\n{result}", case.id));
@@ -8608,6 +8865,107 @@ fn statements_of_pro_cobol() {
     });
     let wrong: Vec<String> = wrong.into_iter().flatten().collect();
     assert!(wrong.is_empty(), "{} of {} rows:\n{}", wrong.len(), cases.len(), wrong.join("\n\n"));
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// PREPARE of a block, which the database does not parse with `plsql = "mock"` and `"interpreter"`, needs a connection as every other
+/// statement (Pro*COBOL Programmer's Guide 10.2, 3-1): ORA-01012 "not logged on" (Oracle Database Error Messages 19, 72-15) at PREPARE
+/// and at EXECUTE; after CONNECT nothing is parsed, ORA-01003 (72-14).
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn prepare_of_a_block_without_a_connection_3_1() {
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-block-unconnected-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let native = native::options().unwrap_or_else(|why| panic!("{why}"));
+    let lines = [
+        "IDENTIFICATION DIVISION.",
+        "PROGRAM-ID. BLOCKUN.",
+        "DATA DIVISION.",
+        "WORKING-STORAGE SECTION.",
+        "    EXEC SQL INCLUDE SQLCA END-EXEC.",
+        "01 USR PIC X(9) VALUE \"COBALTITE\".",
+        "01 E1 PIC -(8)9.",
+        "PROCEDURE DIVISION.",
+        "    EXEC SQL PREPARE S1 FROM 'BEGIN NULL; END;' END-EXEC.",
+        "    MOVE SQLCODE TO E1.",
+        "    DISPLAY \"prepare\" E1.",
+        "    EXEC SQL EXECUTE S1 END-EXEC.",
+        "    MOVE SQLCODE TO E1.",
+        "    DISPLAY \"execute\" E1.",
+        "    EXEC SQL CONNECT :USR IDENTIFIED BY :USR END-EXEC.",
+        "    EXEC SQL EXECUTE S1 END-EXEC.",
+        "    MOVE SQLCODE TO E1.",
+        "    DISPLAY \"execute\" E1.",
+        "    EXEC SQL COMMIT WORK RELEASE END-EXEC.",
+        "    STOP RUN.",
+    ];
+    let source = work.join("blockun.cbl");
+    fs::write(&source, lines.iter().map(|l| format!("       {l}\n")).collect::<String>()).unwrap();
+    let program = work.join("blockun");
+    let made = cobaltite().arg("compile").args(native).args(["--dialect", "ibm", "--sql", "oracle", "--preprocess"]).arg(&source).arg("-o").arg(&program).output().unwrap();
+    assert!(made.status.success(), "{}", shown(&made));
+    let at = with_database(&work, "block-unconnected", false);
+    let plain = fs::read_to_string(&at).unwrap();
+    for plsql in ["mock", "interpreter"] {
+        let database = work.join(format!("{plsql}.toml"));
+        fs::write(&database, format!("{plain}plsql = \"{plsql}\"\n")).unwrap();
+        let run = cobaltite().args(["run", "--dialect", "ibm", "--sql", "oracle", "--preprocess", "--input"]).arg(&database).arg(&source).current_dir(&work).output().unwrap();
+        let compiled = Command::new(&program).env("COBALTITE_INPUT", &database).current_dir(&work).output().unwrap();
+        let java = java_one_with("blockun", &source, &["--preprocess".to_string()], &database, &work, None, &[ojdbc()]).unwrap_or_else(|e| panic!("{e}"));
+        for (how, o) in [("run", run), ("compiled", compiled), ("java", java)] {
+            assert_eq!(shown(&o), "exit Some(0)\n--- out\nprepare    -1012\nexecute    -1012\nexecute    -1003\n--- errors\n", "{plsql} {how}");
+        }
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// PREPARE has the database parse the text (Pro*COBOL Programmer's Guide 10.2, 9-14). JDBC has no call for that, so Java does it by
+/// DBMS_SQL.PARSE. A user who cannot call DBMS_SQL is told so where the PREPARE runs, and no SQLCODE of the block of the runtime comes
+/// to the program: here a package of the schema of CBL_PLAIN (tools/oracle-pdb.sh) hides that of SYS. OCI needs no package: 0 by run
+/// and compiled.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn prepare_in_java_needs_dbms_sql_9_14() {
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-no-dbms-sql-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let native = native::options().unwrap_or_else(|why| panic!("{why}"));
+    let database = with_database(&work, "no-dbms-sql", false);
+    let lines = [
+        "IDENTIFICATION DIVISION.",
+        "PROGRAM-ID. NODBMS.",
+        "DATA DIVISION.",
+        "WORKING-STORAGE SECTION.",
+        "    EXEC SQL INCLUDE SQLCA END-EXEC.",
+        "01 USR PIC X(9) VALUE \"CBL_PLAIN\".",
+        "01 E1 PIC -(8)9.",
+        "PROCEDURE DIVISION.",
+        "    EXEC SQL CONNECT :USR IDENTIFIED BY :USR END-EXEC.",
+        "    EXEC SQL EXECUTE IMMEDIATE",
+        "      'CREATE OR REPLACE PACKAGE DBMS_SQL AS N NUMBER; END;'",
+        "      END-EXEC.",
+        "    MOVE SQLCODE TO E1.",
+        "    DISPLAY \"package\" E1.",
+        "    EXEC SQL PREPARE S1 FROM 'SELECT DUMMY FROM DUAL'",
+        "      END-EXEC.",
+        "    MOVE SQLCODE TO E1.",
+        "    DISPLAY \"prepare\" E1.",
+        "    EXEC SQL COMMIT WORK RELEASE END-EXEC.",
+        "    STOP RUN.",
+    ];
+    let source = work.join("nodbms.cbl");
+    fs::write(&source, lines.iter().map(|l| format!("       {l}\n")).collect::<String>()).unwrap();
+    let run = cobaltite().args(["run", "--dialect", "ibm", "--sql", "oracle", "--preprocess", "--input"]).arg(&database).arg(&source).current_dir(&work).output().unwrap();
+    let program = work.join("nodbms");
+    let made = cobaltite().arg("compile").args(native).args(["--dialect", "ibm", "--sql", "oracle", "--preprocess"]).arg(&source).arg("-o").arg(&program).output().unwrap();
+    assert!(made.status.success(), "{}", shown(&made));
+    let compiled = Command::new(&program).env("COBALTITE_INPUT", &database).current_dir(&work).output().unwrap();
+    for (how, o) in [("run", run), ("compiled", compiled)] {
+        assert_eq!(shown(&o), "exit Some(0)\n--- out\npackage        0\nprepare        0\n--- errors\n", "{how}");
+    }
+    let java = java_one_with("nodbms", &source, &["--preprocess".to_string()], &database, &work, None, &[ojdbc()]).unwrap_or_else(|e| panic!("{e}"));
+    let errors = String::from_utf8_lossy(&java.stderr);
+    assert_eq!((java.status.code(), String::from_utf8_lossy(&java.stdout).as_ref()), (Some(3), "package        0\n"), "{errors}");
+    assert!(errors.contains("PREPARE needs the privilege EXECUTE on DBMS_SQL and DBMS_UTILITY in Java, which the user of the connection does not have"), "{errors}");
     fs::remove_dir_all(&work).unwrap();
 }
 

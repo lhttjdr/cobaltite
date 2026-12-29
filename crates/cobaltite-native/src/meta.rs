@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 
 /// Changes whenever [`Meta`] or the functions of the runtime change in a way which programs that
 /// were compiled before cannot go with.
-pub const VERSION: u32 = 41;
+pub const VERSION: u32 = 42;
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Meta {
@@ -56,6 +56,10 @@ pub struct Meta {
     /// [MF] Those by a literal which are refused before the run.
     #[serde(default)]
     pub library_refused: Vec<crate::library::RefusedRoutine>,
+    /// Whether the code follows what is not known after a statement of SQL (`cobaltite_ir::unknown::can_arise`): else
+    /// the statement which would leave it so ends the run.
+    #[serde(default)]
+    pub follows_not_known: bool,
     /// Each EXEC CICS command.
     pub cics: Vec<crate::cics::CicsMeta>,
     /// Each EXEC DLI command.

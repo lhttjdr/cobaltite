@@ -111,9 +111,10 @@ impl Lowerer<'_> {
             let mut file = file.map_err(|e| self.fail(e)).ok();
             // INTO moves only what was read where the rest is not spaces. Where it is
             // undefined any record can be shorter, also one of a file of records of
-            // one length; lines are always followed by spaces.
+            // one length; lines are always followed by spaces. [MF] With HOSTFD it is
+            // undefined too (UFI041).
             let has_rest = |f: &File| match self.rules.rest_of_area {
-                RestOfArea::Spaces => false,
+                RestOfArea::Spaces => crate::undefined::rest_in_doubt(f),
                 RestOfArea::Kept => f.smallest != f.record.size,
                 RestOfArea::Undefined => !matches!(f.organization, Organization::Lines | Organization::Print | Organization::LineAdvancing),
             };

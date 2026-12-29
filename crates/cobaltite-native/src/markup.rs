@@ -150,12 +150,14 @@ impl Executes for MarkupRun<'_> {
 
     fn bytes(&mut self, i: &u32, numbers: &[usize]) -> Result<Vec<u8>, Problem> {
         let (ptr, len) = self.located(*i, PLACE, numbers);
+        self.ctx().undefined.check_known(ptr, len as usize, self.name(i)).map_err(Problem::Text)?;
         // SAFETY: what the program found, which goes on for so many bytes.
         Ok(unsafe { bytes(ptr, len) }.to_vec())
     }
 
     fn change<R>(&mut self, i: &u32, numbers: &[usize], f: impl FnOnce(&mut [u8]) -> R) -> Result<R, Problem> {
         let (ptr, len) = self.located(*i, PLACE, numbers);
+        self.ctx_mut().undefined.knows(ptr, len);
         // SAFETY: as `bytes`.
         Ok(f(unsafe { bytes_mut(ptr, len) }))
     }

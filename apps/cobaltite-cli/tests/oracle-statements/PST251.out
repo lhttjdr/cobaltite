@@ -1,0 +1,6 @@
+set    -2145
+describe    -2145
+execute    -2145
+fetch    -2145
+close        0
+rows        0

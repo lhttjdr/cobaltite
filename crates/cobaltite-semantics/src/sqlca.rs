@@ -248,7 +248,7 @@ fn copied(not_filled: Option<&str>, model: &Model) -> String {
     let filled = not_filled.map(|t| format!(" {t}: the copy holds what the program had in them.")).unwrap_or_default();
     format!(
         "the SQLCA goes as a whole to a copy or to another program.{filled} After some statements {not_known} can be not known: \
-         run and Java then stop where something looks at them, and a compiled program goes on with what they had before. \
+         the program then ends where something looks at them, in the copy too. \
          Nothing has to be done if the copy is only asked for SQLCODE and what is always known; otherwise give {answers} \
          in the answers of the description of the input{indicators}"
     )

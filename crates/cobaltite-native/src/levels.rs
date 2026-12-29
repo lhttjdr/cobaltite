@@ -221,6 +221,11 @@ impl Ctx {
             let text = format!("not supported when compiling: {} is used in a program which LINK started, after an address of its storage was given", self.name_of(owner));
             self.fail(&text);
         }
+        // What is kept is put back without what was not known of it.
+        if self.undefined.check_known(range.start as *const u8, range.len(), "").is_err() {
+            let text = format!("not supported when compiling: {} is used in a program which LINK started, while something in its storage is not known after a statement of SQL", self.name_of(owner));
+            self.fail(&text);
+        }
         // SAFETY: the memory of the program, or the EXTERNAL record.
         let bytes: Box<[u8]> = unsafe { crate::bytes(range.start as *const u8, range.len() as u64) }.into();
         let (mut alters, mut files) = (Vec::new(), Vec::new());

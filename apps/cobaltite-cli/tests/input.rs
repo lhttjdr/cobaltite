@@ -2646,6 +2646,28 @@ fn cobsql_runs_with_its_options() {
     assert!(none.trim_end().ends_with("1403"), "{none}");
 }
 
+/// DECLARE CURSOR and DECLARE DATABASE of a copybook hold from the place of its EXEC SQL INCLUDE on: "must physically (not just logically) precede"
+/// (Pro*COBOL Programmer's Guide 10.2, 5-10), and the name after AT is declared before (3-5, E-19).
+#[test]
+fn declarations_of_pro_cobol_in_a_copybook() {
+    let p = Place::new("pro-cobol-declared-in-a-copybook");
+    p.write("DECL.cob", "           EXEC SQL DECLARE DB7 DATABASE END-EXEC.\n           EXEC SQL DECLARE C1 CURSOR FOR\n             SELECT NAME FROM CUST END-EXEC.\n");
+    p.write("in.toml", "format = 1\nother-sql = { sqlcode = 0 }\n[[sql]]\nstatement = 'SELECT NAME ...'\nrows = [['ABC']]\n");
+    let (copy, open, at) = ("    EXEC SQL INCLUDE DECL END-EXEC.", "    EXEC SQL OPEN C1 END-EXEC.", "    EXEC SQL AT DB7 DELETE FROM T END-EXEC.");
+    let run = |lines: [&str; 3]| {
+        let mut all = vec!["IDENTIFICATION DIVISION.", "PROGRAM-ID. P.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "    EXEC SQL INCLUDE SQLCA END-EXEC.", "01 NAME PIC X(5).", "PROCEDURE DIVISION."];
+        all.extend(lines);
+        all.extend(["    EXEC SQL FETCH C1 INTO :NAME END-EXEC.", "    DISPLAY NAME."]);
+        p.write("p.cob", &all.iter().map(|l| format!("       {l}\n")).collect::<String>());
+        p.run(&["run", "--sql", "oracle", "--preprocess", "--input", "in.toml", "p.cob"])
+    };
+    assert_eq!(run([copy, open, at]), (0, "ABC  \n".into(), String::new()));
+    let (code, out, messages) = run([open, copy, at]);
+    assert!(code != 0 && out.is_empty() && messages.contains("the cursor C1 is used before its DECLARE in the source"), "{code} {out} {messages}");
+    let (code, out, messages) = run([at, copy, open]);
+    assert!(code != 0 && out.is_empty() && messages.contains("AT DB7 without DECLARE DATABASE"), "{code} {out} {messages}");
+}
+
 /// The release of `--sql oracle:V` counts for what runs without a project too: CWH_SQL99, from 11.2 on,
 /// closes held cursors at ROLLBACK by default, and before 11.2 they stay open (Programmer's Guide 11.2,
 /// What's New xxvii; 26, E.14); options of a later release are refused (11.1, 14-34).

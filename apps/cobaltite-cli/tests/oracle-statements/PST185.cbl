@@ -1,0 +1,64 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PST185.
+      * PST185: EXECUTE, OPEN and DESCRIBE after a PREPARE with an
+      * error, where an earlier PREPARE was good, and after the next
+      * good one. Expected: ORA-01003, and nothing is executed; then 0
+      * (Database Error Messages 19, 72-14; Programmer's Guide 10.2,
+      * 9-14).
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+           EXEC SQL INCLUDE SQLCA END-EXEC.
+           EXEC SQL BEGIN DECLARE SECTION END-EXEC.
+       01 USR PIC X(9) VALUE "COBALTITE".
+       01 PWD PIC X(9) VALUE "COBALTITE".
+       01 ROWCNT PIC S9(9) COMP.
+       01 N PIC S9(4) COMP.
+       01 TXT PIC X(150).
+           EXEC SQL END DECLARE SECTION END-EXEC.
+       01 E1 PIC -(8)9.
+       01 E2 PIC -(8)9.
+       PROCEDURE DIVISION.
+           EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
+           EXEC SQL EXECUTE BEGIN EXECUTE IMMEDIATE
+             'DROP TABLE CBL_PS185'; EXCEPTION WHEN OTHERS THEN NULL;
+             END; END-EXEC.
+           EXEC SQL CREATE TABLE CBL_PS185 (K NUMBER PRIMARY KEY, V
+             VARCHAR2(10)) END-EXEC.
+           EXEC SQL INSERT INTO CBL_PS185 VALUES (1, 'a') END-EXEC.
+           EXEC SQL ALLOCATE DESCRIPTOR 'out' END-EXEC.
+           EXEC SQL PREPARE S1 FROM 'SELECT K FROM CBL_PS185' END-EXEC.
+           EXEC SQL DECLARE C1 CURSOR FOR S1 END-EXEC.
+           EXEC SQL PREPARE S1 FROM 'SELECT Q FROM CBL_PS185' END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "prepare" E1.
+           EXEC SQL OPEN C1 END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "open" E1.
+           DISPLAY SQLERRMC(1:SQLERRML).
+           EXEC SQL DESCRIBE OUTPUT S1 USING DESCRIPTOR 'out' END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "describe" E1.
+           EXEC SQL PREPARE S2 FROM 'DELETE FROM CBL_PS185' END-EXEC.
+           EXEC SQL PREPARE S2 FROM 'DELETE FROM CBL_PS185 WHERE Q = 1'
+             END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "prepare" E1.
+           EXEC SQL EXECUTE S2 END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "execute" E1.
+           EXEC SQL SELECT COUNT(*) INTO :ROWCNT FROM CBL_PS185
+             END-EXEC.
+           MOVE ROWCNT TO E1.
+           DISPLAY "rows" E1.
+           EXEC SQL PREPARE S1 FROM 'SELECT K FROM CBL_PS185' END-EXEC.
+           EXEC SQL OPEN C1 END-EXEC.
+           EXEC SQL FETCH C1 INTO :N END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "fetch" E1.
+           EXEC SQL CLOSE C1 END-EXEC.
+           GO TO FINISH.
+       FINISH.
+           EXEC SQL ROLLBACK END-EXEC.
+           EXEC SQL DROP TABLE CBL_PS185 END-EXEC.
+           EXEC SQL COMMIT WORK RELEASE END-EXEC.
+           STOP RUN.

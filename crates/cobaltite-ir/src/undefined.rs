@@ -231,6 +231,13 @@ pub fn is_number(program: &Program, p: &Place) -> bool {
     p.area == Area::Own && numbers(program).any(|n| extent(n).start < e.end && e.start < extent(n).end)
 }
 
+/// [MF] HOSTFD: whether READ of the file leaves the rest of its record area after a shorter record undefined
+/// (HRLHLHPDFB02 of Enterprise Developer 2.1), the point UFI041: where [`holds_marks`], and not for lines, which are
+/// always followed by spaces.
+pub fn rest_in_doubt(file: &File) -> bool {
+    holds_marks(file) && !matches!(file.organization, Organization::Lines | Organization::Print)
+}
+
 /// Whether some file of the program [`tracks`] or [`holds_marks`], it has items of [`accepted`], or the RELATIVE KEY of
 /// one of its files is followed ([`followed_numbers`]), or JSON-STATUS is one of [`untold`].
 pub fn has_tracked(program: &Program) -> bool {

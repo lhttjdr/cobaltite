@@ -1537,11 +1537,12 @@ No Micro Focus page tells how a file name of ISO-2022-JP is given to UNIX, nor h
 
 ## Pro\*COBOL: another number of host variables
 
-Question: what `EXECUTE ... USING` gives when it has fewer or more host variables than the statement has place-holders. No page searched settles it, so both are refused where the statement runs.
+Question: what `EXECUTE ... USING` gives when it has fewer or more host variables than the statement has place-holders. No page searched settles it, so both are refused where the statement runs (`USQ123`).
 
 Local `reference/oracle/` (text from `pdftotext`, HTML grepped):
 
 - Pro\*COBOL guides 8.0.5, 8.1.5, 8.1.6, 9.0, 9.2, 10.1, 10.2, 11.1, 11.2, 12.1, 12.2, 18, 19, 20, 21, 23 and 26: "Every place-holder in the dynamic SQL statement after PREPARE must correspond to a host variable in the USING clause" (10.2, 9-11), not what happens otherwise. None names ORA-01006 or ORA-01008.
+- The same guides on one host variable for several place-holders of a block: "each appearance must correspond to a host variable in the USING clause" and "output (column) values are assigned to output host variables" (10.2, 9-22); an example gives one host table for two parameters IN, `USING :INTTAB, :II, :INTTAB` (6-14; the same in 11.1 to 26). So a place-holder which the block only reads gives no value, and one which it writes gives its own (PST-239, PST-269 to PST-271, PST-276). Nothing on which value the host variable keeps where the block writes two: refused (`USQ125`, PST-262, PST-265, PST-272 to PST-275).
 - Table 8-4 of the same guides: SQLSTATE 07001 "using clause does not match parameter specs", without an error number (10.2, 8-23).
 - Database Error Messages 19: ORA-01008 "not all variables bound" (72-15), ORA-01006 "bind variable does not exist" (72-14), which "may also be caused by a mismatch between a Precompiler program and the related library, SQLLIB". No SQL-02xxx is of the number of host variables.
 - Precompiler guide 1.8: the same rule and the same 07001 without a number.
@@ -1549,7 +1550,69 @@ Local `reference/oracle/` (text from `pdftotext`, HTML grepped):
 
 At the database, `EXECUTE IMMEDIATE` of PL/SQL gives ORA-01008 for a missing bind and ORA-01006 for an extra one, measured ([PL/SQL](plsql.md)). That does not tell what SQLLIB does before it calls the database.
 
-Not searched: the web.
+The web, on 2026-12-29, without a browser, as none starts on the machine of the search:
+
+- Yahoo! JAPAN, four queries in English and Japanese (Pro\*COBOL, `EXECUTE USING`, number of host variables, SQLSTATE 07001, ORA-01006, ORA-01008): only lists of SQLSTATE and the chapters of the guides, nothing on what SQLLIB does.
+- Bing: only general pages on ORA-01008. The tag `oracle-pro-c` of Stack Overflow: nothing on it.
+- DuckDuckGo, Mojeek, Ask TOM and the Oracle forums gave no result to read.
+- One host variable for a place-holder which occurs twice in a block, in English, Japanese and Chinese at Yahoo! JAPAN: only the chapters of the guides and pages on the dynamic SQL of PL/SQL itself.
+
+## Pro\*COBOL: descriptors after an error
+
+Questions: what a descriptor has after a DESCRIBE OUTPUT which ended with SQL-02149; what RETURNING gives into an item which has no `REF DATA`; what `EXECUTE ... USING` does with the host variables of RETURNING. No page searched settles them, so each is refused where the statement runs.
+
+Local `reference/oracle/`:
+
+- Pro\*COBOL Programmer's Guide 10.2, 19 and 26, the chapter of ANSI dynamic SQL: "DML returning clauses require the REF form of SET DESCRIPTOR" (10-14), "The INTO clause implements the RETURNING clause" (10-17), nothing on an item without it, on `USING`, or on the items after an error.
+- Database Error Messages 19, 154-7: SQL-02149, "Increase the MAX number of occurrences when allocating the descriptor" as its action; not what is in it.
+
+GET VALUE above WITH MAX has two pages, and none says which counts, so it is refused where the statement runs (`USQ124`):
+
+- "If item_number is greater than COUNT, the "no data found" condition is returned. item_number must be greater than 0" (Pro\*COBOL Programmer's Guide 10.2, 10-11; the same in 8.1.5, 19 and 26), without a word on WITH MAX.
+- SQL-02147: "The value clause in a dynamic GET or SET statement is less than one or greater than MAX given for descriptor allocation" (Database Error Messages 19, 154-7; the same in 9.2, 12.2 and 21).
+- Pro\*C/C++ Programmer's Guide 19: nothing on it.
+- The web, on 2026-12-29, without a browser, as none starts on the machine of the search: Yahoo! JAPAN, in English and Japanese (SQL-02147, GET DESCRIPTOR, WITH MAX): only the Error Messages and guides of Oracle and pages on other products.
+
+## Pro\*COBOL: what PREPARE does at the database
+
+Question: which errors PREPARE gives, whether it executes a data definition statement, and what EXECUTE after it does. The manuals settle that PREPARE parses and that a data definition statement is executed by it; what the parse finds was measured.
+
+Manuals (`reference/oracle/`):
+
+- Pro\*COBOL Programmer's Guide 10.2: "PREPARE parses the SQL statement" (9-14; also 9-4, C-5, E-55); of data definition statements "executed once the PREPARE is completed" (9-4), the same in 9.0 to 26.
+- Programmer's Guide to the Oracle Precompilers 1.8, chapter 10, and Pro\*COBOL Precompiler Programmer's Guide 8.0.3, chapter 11: "SQL data definition statements such as CREATE are executed when they are PREPAREd".
+- Database Error Messages 19: ORA-01003 (72-14), SQL-02122 (154-3); 10.2, 58-3 for the second.
+- PL/SQL Packages and Types Reference 19, DBMS_SQL: "DDL statements are run on the parse"; its Example 2 has PARSE and then EXECUTE of a `create table`, so the first EXECUTE after the parse does not run it again. A second one: [USQ122](sql.md).
+- A cursor whose statement is prepared again: "re-prepare the SQL statement and re-open the cursor if the SQL statement changes" (10.2, C-6; the same in 19 and 26). What a FETCH or CURRENT OF before that OPEN gives is on no page: searched in chapters 5, 8, 9, 10, 11 and appendix C of 10.2, 19 and 26, and in Database Error Messages 19, where ORA-01002 has "rebinding any placeholders in the SQL statement, then issuing a fetch before reexecuting the statement", but no new PREPARE.
+
+Measured on Oracle Database Free 23.26, by OCI_PARSE_ONLY (ODPI-C) and by DBMS_SQL.PARSE, which tell the same:
+
+| Text | At the parse |
+| --- | --- |
+| Queries and DML with an error | ORA-00900, -904, -911, -913, -942, with the offset |
+| Queries and DML with place-holders or RETURNING | No error; nothing is executed |
+| A block or CALL without place-holders | PLS-00103, PLS-00201, PLS-00306, ORA-00942, for CALL ORA-06576 |
+| A block or CALL with place-holders | Only PLS-00103; unknown names come at EXECUTE |
+| ALTER SESSION, SET ROLE, SET TRANSACTION, LOCK TABLE, EXPLAIN PLAN, SAVEPOINT, COMMIT, ROLLBACK | Nothing is executed |
+| CREATE, COMMENT, GRANT, TRUNCATE, DROP | Executed, or its error (ORA-00955, -942, -1917); EXECUTE after it gives 0 and does nothing, also a second time |
+| CREATE PROCEDURE which does not compile | ORA-24344 by DBMS_SQL, success with a warning by OCI |
+
+## Pro\*COBOL: a cursor or statement at another connection, SQL-02117 and SQL-02122
+
+Question: what OPEN of a cursor which is open at another connection gives with MODE=ANSI, what PREPARE or OPEN gives where the cursor may be closed, and what EXECUTE gives at another connection than its PREPARE. No page settles any of them; SQL-02122 with MODE=ORACLE is settled.
+
+- Database Error Messages 19, 154-3 (the same in 10.2 and 21, and at docs.oracle.com/en/error-help/db/sql-02122/): SQL-02117 is for "an attempt to OPEN a cursor that was already OPENed with MODE={ANSI|ANSI14|ANSI13}", SQL-02122 for "an OPEN or a PREPARE statement using a cursor that is currently open for another database connection". The first names no connection, the second no mode, so both fit an OPEN with MODE=ANSI.
+- Pro\*COBOL Programmer's Guide 10.2, 3-6 (the same in 19 and 26): such an OPEN "is illegal because emp_cursor is still open", with no error and no mode; 14-22, MODE; Table 8-4 (8-24 and 8-27) has a SQLSTATE for each of the two errors. For Methods 2 to 4 AT is only in DECLARE STATEMENT (3-6, 9-21); nothing on an EXECUTE after the host variable of AT has changed. Searched as well: Pro\*C/C++ 19 and 26, Precompilers 1.8, chapter 8, Pro\*COBOL 8.0.3, chapter 9.
+- Whether a cursor is closed by REQUEST BEGIN or REQUEST END: Pro\*COBOL 26, 5.10, tells of the connection and of an uncommitted transaction, which REQUEST END rolls back, not of cursors; the other guides do not have the statements. COMMIT with MODE=ANSI14 is the point USQ080.
+- The web, without a browser, as none starts on the machine of the search: Yahoo! JAPAN in English, Japanese and Chinese gave the message pages of Oracle, guides of other vendors, and one report on Pro\*C (mozi.tistory.com/156): a statement executed without AT, where the program had connected only with AT, ended with SQL-02122, and AT at the EXECUTE corrected it. It is a report on one program, no page of the vendor, so it settles nothing; it does show that an EXECUTE elsewhere is not simply done there.
+
+## Pro\*COBOL: OPEN and FETCH of a cursor whose statement is no query
+
+Question: what OPEN of a cursor for a prepared INSERT, UPDATE, DELETE, DDL or block does, what SQLERRD(3) has then, and what a FETCH gives.
+
+- OPEN executes the statement: Programmer's Guide 10.2, 11-22 ("With non-queries, OPENing the cursor executes the dynamic SQL statement"), 11-25; the same in 26, 11.6.7. Pro\*C/C++ 19, Oracle dynamic SQL method 4: "If the statement is not a query (SELECT), the statement processing is completed after the OPEN".
+- SQLERRD(3) is the rows processed: "the number of rows processed by the most recently executed SQL statement" (8-9), and Sample Programs 10 (11-34) and 12 (10-22) show it after such an OPEN as "NUMBER OF ROWS PROCESSED". "Zeroed after an OPEN statement and incremented after a FETCH statement" (8-9) is of a query, which only a FETCH follows.
+- FETCH: no page found. It "returns a row from the active set" (11-27), which only a query has. Searched: Programmer's Guide 10.2 and 26, chapters 5, 8, 10 and 11; Pro\*C/C++ 19, chapters 14 and 15; Database Error Messages 19: ORA-01002 "fetch out of sequence" is of a cursor which is no longer valid, ORA-24338 of a statement not executed, ORA-24374 of output variables not defined; none names a statement which is no query.
 
 ## Oracle test databases: CONNECT refused under load, ORA-01012 after it (T0582, 2026-12-25)
 

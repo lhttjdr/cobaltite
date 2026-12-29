@@ -3964,6 +3964,14 @@ final class Cobol {
             }
         }
 
+        /** `area` got another form of what was read, as a number which is edited: nothing of the item `name` is known. */
+        void toAll(Area area, String name) {
+            if (!marks.isEmpty()) {
+                int at = area.offset();
+                unknown.add(new Unknown(area.root(), at, at + area.size, marks.get(0).why, name));
+            }
+        }
+
         /** The characters were read: those which are not known are so again. */
         void back() {
             to(from);
@@ -4203,10 +4211,15 @@ final class Cobol {
 
     /** After a READ which gave a record of `length` characters to this area. */
     static void readTo(Area area, int length, String file, String owner) {
+        readTo(area, length, file, owner, null);
+    }
+
+    /** The same; with HOSTFD of Micro Focus `point` is what is decided at UFI041: code, "accept" or "refuse", and the text. */
+    static void readTo(Area area, int length, String file, String owner, String[] point) {
         defines(area);
         if (length < area.size) {
             int at = area.offset();
-            undefined.add(new Undefined(area.root(), at + length, at + area.size, file, owner, null));
+            undefined.add(new Undefined(area.root(), at + length, at + area.size, file, owner, point));
         }
     }
 
@@ -4400,14 +4413,16 @@ final class Cobol {
         for (Undefined u : undefined) {
             if (u.all == all && u.from < to && from < u.to) {
                 if (u.point != null) {
-                    // [MF] HOSTFD (HRCDRHCDIR8S): nothing has filled these bytes since the file was opened: UFI040. Or it is a RELATIVE KEY after a
-                    // locked record: UFI037.
+                    // [MF] HOSTFD: nothing has filled these bytes since the file was opened (HRCDRHCDIR8S), UFI040, or they
+                    // are after the record which READ gave (HRLHLHPDFB02), UFI041. Or it is a RELATIVE KEY after a locked record: UFI037.
                     if (u.point[1].equals("refuse")) {
-                        String why = u.point[0].equals("UFI037")
-                            ? " is used, but READ NEXT or PREVIOUS of the file " + u.file + " came to a locked record (9/068), and no page tells whether its RELATIVE KEY"
-                                + " has the number of that record"
-                            : " is used, but nothing has filled it since the file " + u.file + " was opened (HOSTFD, HRCDRHCDIR8S)";
-                        throw new IllegalStateException("not supported: " + name + why + " (" + u.point[2] + ")");
+                        String why = switch (u.point[0]) {
+                            case "UFI037" -> "READ NEXT or PREVIOUS of the file " + u.file + " came to a locked record (9/068), and no page tells whether its RELATIVE KEY"
+                                + " has the number of that record";
+                            case "UFI041" -> "READ left it undefined, as the record of " + u.file + " was shorter (HOSTFD, HRLHLHPDFB02)";
+                            default -> "nothing has filled it since the file " + u.file + " was opened (HOSTFD, HRCDRHCDIR8S)";
+                        };
+                        throw new IllegalStateException("not supported: " + name + " is used, but " + why + " (" + u.point[2] + ")");
                     }
                     noted(u.point[2]);
                     continue;

@@ -188,7 +188,7 @@ PgMap = ["1, 21000, , -811, 21000", "0, 00000, 'duplicate', -803, 22002, Unique 
   - 点 `USQ089`（没有值，见[手册未规定的行为](../../unspecified-behaviour.md)）：放进表的 `FETCH` 取到了行，但少于表的元素个数。页面给出“没有更多可取的行”时为 100，但没有页面给出这种情况的 SQLCODE。来自 `OPEN` 的行时在每个级别都被拒绝，在表得到任何值之前；它自己的回答需要 `sqlcode`。
 - 单独声明的 `MFSQLMESSAGETEXT`（`PIC X(n)`）在 SQLCODE 不为 0 时得到答案的整个 `message`，也包括超出 `SQLERRMC` 70 字节的部分；SQLCODE 为 0 时保持不变（BKDBDBESQLS015）。
 - `SQLERRD(1)` 和 `SQLERRD(2)` 是服务器错误的编号和严重程度。查看它们的程序会被拒绝，因为描述不提供它们；通过其存储区的其他名称（如重定义 SQLCA 的项）查看时也一样。整体移动或传递 SQLCA 的程序不会被拒绝，但会得到警告：这时这两个字段是程序自己放入的内容，而不是错误的编号和严重程度（[整个 SQLCA](sql.md#整个-sqlca)）。
-- OpenESQL 自身的错误（如 -19701）没有 SQLSTATE（hqm1742952528237）。它使查看 SQLSTATE 的程序停止，但不使只整体移动或传递 SQLCA 的程序停止。
+- OpenESQL 自身的错误（如 -19701）没有 SQLSTATE（hqm1742952528237）。程序在此后查看 SQLSTATE 的地方结束，在 SQLCA 的副本中查看也一样（[整个 SQLCA](sql.md#整个-sqlca)）；使用 `TESTSQLSTATE` 时在语句处拒绝。
 - `sqlwarn` 可以设置 `SQLWARN2` 到 `SQLWARN4`。5 会被拒绝：在 OpenESQL 的 SQLCA 中 `SQLWARN5` 是保留的（iaf1742952518103）。
 
 仍然拒绝的内容见 [compatibility.md](../../dialects/compatibility/README.md#预编译器)。
@@ -269,7 +269,7 @@ OpenESQL 怎样找到数据库：
 - `RETURNING :out` 得到驱动返回的连接字符串。
 - 操作系统认证（用户为单个 `/` 且密码为空格或省略，或者完全没有用户）只写明"When using Oracle, DB2 or SQL Server"。`kind = "postgresql"` 或 `"mysql"` 时被拒绝。
 - 这时 `[database]` 的 `connect` 是默认数据源：用于没有数据源的 `CONNECT`。`INIT` 的数据源来自 `DB`。
-- `INIT` 连接失败时给出 SQLCODE -1，"Autoconnect failure"（hqm1742952528237、HRDBRHESQL17），程序必须“check SQLCODE immediately on startup”。下一条语句得到 -19701。这些页面没有给出 -1 的 SQLSTATE，所以读取 SQLSTATE 的程序在此被拒绝。测试 `init_through_odbc_hqm1742952528237`。
+- `INIT` 连接失败时给出 SQLCODE -1，"Autoconnect failure"（hqm1742952528237、HRDBRHESQL17），程序必须“check SQLCODE immediately on startup”。下一条语句得到 -19701。这些页面没有给出 -1 的 SQLSTATE，所以程序在查看 SQLSTATE 的地方结束。测试 `init_through_odbc_hqm1742952528237`。
 - OpenESQL 自身的错误（12.0 消息手册的 hqm1742952528237）：-19701 和 -19702，连接不存在；-19703，无法建立连接；-19707，名称重复。
 
 SQLCODE 和 SQLSTATE 来自驱动的诊断信息：
@@ -340,8 +340,8 @@ SQLCODE 和 SQLSTATE 来自驱动的诊断信息：
     - 页面没有规定之处，包括其后针对前一条语句所满足条件的 `WHENEVER`，是点 `USQ092`（[未规定的行为](../../unspecified-behaviour.md#exec-sql-的点)），每个级别都拒绝。
   - 当前连接被 `RESET` 而其他连接仍然打开时，没有页面说明此时哪个连接是当前连接，或者是否有当前连接。此时的语句，以及对当前连接的 `RESET`，都被拒绝，直到 `SET CONNECTION` 选定一个连接（见下文）。
   - `RESET` 关闭其连接的游标。对这样的游标执行 `FETCH` 和 `CLOSE` 被拒绝，与 `COMMIT` 之后相同。
-  - 这些页面没有给出 -19701、-19702 和 -19707 的 SQLSTATE，所以之后读取 SQLSTATE 的程序被拒绝。
-  - 页面为 -19701 和 -19702 各给出两个文本，没有说什么时候出现哪一个。之后读取 `SQLERRM` 的程序是点 `USQ059`：默认拒绝。`unguaranteed` 级别下，没有连接时的语句得到 "NULL connection name"，没有连接时的 `RESET` 或 `DISCONNECT` 得到 "Attempt to close non-existent connection"。测试 `texts_of_minus_19701_and_19702_through_odbc_usq059`。
+  - 这些页面没有给出 -19701、-19702 和 -19707 的 SQLSTATE，所以程序在此后查看 SQLSTATE 的地方结束。使用 `TESTSQLSTATE` 时语句本身被拒绝。
+  - 页面为 -19701 和 -19702 各给出两个文本，没有说什么时候出现哪一个。之后查看 `SQLERRM` 的程序是点 `USQ059`：默认在查看处结束。`unguaranteed` 级别下，没有连接时的语句得到 "NULL connection name"，没有连接时的 `RESET` 或 `DISCONNECT` 得到 "Attempt to close non-existent connection"。测试 `texts_of_minus_19701_and_19702_through_odbc_usq059`。
     - 各版本都用 "or" 并列两个文本：Visual COBOL 12.0（hqm1742952528237）、3.0 和 5.0 到 10.0、Enterprise Developer 7.0 到 10.0、Server Express 2.0 到 5.1（[证据](../../evidence/sql.md)）。
   - `RESET` 一个还有未被 `COMMIT` 或 `ROLLBACK` 结束的修改的连接，是点 `USQ058`：`CONNECT`（bcj1764777205979）和 `DISCONNECT`（iij1742952484981）都没有说这些修改被提交还是回滚。默认在断开任何连接之前拒绝；`unguaranteed` 级别下回滚这些修改，并给出它的警告。什么算修改，见下面的 `COMMIT`。测试 `connect_reset_with_changes_through_odbc_usq058`。
   - 形式 1 或 2 的数据源是 DSN，含 `=` 时是连接字符串。写成 `用户名.密码` 或 `用户名/密码` 的用户给出连接字符串的关键字 `UID`（用户名）和 `PWD`（密码）。
@@ -457,14 +457,14 @@ SQLCODE 和 SQLSTATE 来自驱动的诊断信息：
   - 此处的点没有值，在每个级别都被拒绝（[手册未规定的行为](../../unspecified-behaviour.md)）：
     - `USQ081`：带指示变量的这种文本，因为没有页面说明指示变量得到什么。
     - `USQ082`：不是 ASCII 的文本，因为没有页面说明放不下的字符如何截断。
-    - `USQ083`：读取 `SQLERRMC` 的程序，因为 `01004` 的消息来自驱动程序，而这里不询问驱动程序。
+    - `USQ083`：程序在查看 `SQLERRMC` 的地方结束，因为 `01004` 的消息来自驱动程序，而这里不询问驱动程序。
     - `USQ084`：同时还有其他警告的截断，例如两行的 `SELECT INTO` 的 `21000`。
   - 二进制列以 `SQL_C_BINARY` 取得，原样放进 `SQL TYPE BINARY(n)`，有 `PICXBINARY` 时放进 `PIC X(n)`：宿主变量较小时截断，并设 `SQLWARN1`、+1 和 `01004`；较大时其余部分填 `X"00"`（GUID-54084BF1）。没有 `PICXBINARY` 时 `PIC X` 宿主变量是点 `USQ033`（GUID-4C913416）。带指示变量的截断是点 `USQ081`。放进两者都不是的宿主变量的二进制列被拒绝。测试 `binary_columns_through_odbc_guid_54084bf1`。
   - 给 `COMP-1` 或 `COMP-2` 宿主变量的浮点列以 `SQL_C_DOUBLE` 取得，原样放进去，`COMP-1` 取最接近的值。超过 `COMP-1` 最大值的是点 `USQ088`，在每个级别都被拒绝：宿主变量“必须与赋给它的值兼容”（HRDBRHESQL0T），而没有页面说明不兼容时怎样。
   - 放进其他宿主变量时，浮点列与其他数字一样以驱动程序的文本取得：`REAL` 0.1 放进 `PIC V9(9)` 是 .1。测试 `floating_point_through_odbc_uie1742952528511`。
 - 带宿主变量的动态 SQL：`PREPARE` 对文本调用 SQLPrepare，`EXECUTE` 用 `USING` 的宿主变量替换参数标记，`EXECUTE IMMEDIATE` 执行不带参数的文本，已准备查询的游标用 `USING` 的宿主变量打开（Visual COBOL 12.0 的 PREPARE jmt1742952515913、EXECUTE xhp1742952515067、EXECUTE IMMEDIATE ezh1742952515167、OPEN xth1742952515813）。测试 `dynamic_sql_through_odbc_jmt1742952515913`。
   - 文本原样交给驱动，因此错误出现在 `PREPARE` 还是 `EXECUTE` 由驱动决定；`SQLERRD(3)` 和事务的结束与程序中直接写出的语句相同。与那里一样，只执行查询和原样发送的语句，其他语句在驱动之前被拒绝。
-  - `EXECUTE IMMEDIATE` 的结果集被丢弃："If any rows are returned, SQLCODE is set to +1"（ezh1742952515167）。没有行的结果集没有返回行，因此为 0。页面没有给出 +1 时的 SQLSTATE，而是否有行只有在语句运行之后才知道，所以读取 SQLSTATE 或用 `TESTSQLSTATE` 依据它的程序，在驱动执行返回结果集的语句之前就被拒绝（`EXECUTE IMMEDIATE` 为此先准备文本）。
+  - `EXECUTE IMMEDIATE` 的结果集被丢弃："If any rows are returned, SQLCODE is set to +1"（ezh1742952515167）。没有行的结果集没有返回行，因此为 0。页面没有给出 +1 时的 SQLSTATE，而是否有行只有在语句运行之后才知道，所以程序在 +1 之后查看 SQLSTATE 的地方结束。使用 `TESTSQLSTATE` 时语句本身要依据 SQLSTATE，因此在驱动执行返回结果集的语句之前就被拒绝（`EXECUTE IMMEDIATE` 为此先准备文本）。
   - 空文本为 -19957 "Statement text not found or empty"（hqm1742952528237）。
   - 所在连接被 `CONNECT RESET` 之后，语句不再是已准备的，对它的 `EXECUTE` 被拒绝。
   - 用 `EXECUTE` 执行返回结果集的语句是点 `USQ063`：页面只说不能这样做。默认在驱动执行之前拒绝；在 `unguaranteed` 下结果集像 `EXECUTE IMMEDIATE` 那样被丢弃。测试 `execute_of_a_query_through_odbc_usq063`。

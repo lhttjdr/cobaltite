@@ -154,6 +154,8 @@ mkdir "$work/bin"
 cat >"$work/bin/cargo" <<'CARGO'
 #!/usr/bin/env bash
 # Tests nothing: says which databases it got, and fails, or stays while a file is there, if it is told to.
+# The build before the suites is none of them, but fails too if it is told to.
+if [ "${1:-}" = build ]; then case "$*" in *"${FAKE_FAILS:-no such}"*) exit 101 ;; *) exit 0 ;; esac; fi
 echo "cargo ${COBALTITE_ORACLE:-none} ${COBALTITE_ORACLE_JA16SJIS:-none} $*"
 echo "threads ${RUST_TEST_THREADS:-none} jobs ${COBALTITE_TEST_JOBS:-none}"
 case "$*" in *"${FAKE_FAILS:-no such}"*) exit 101 ;; *) while [ -e "${FAKE_STAYS:-/no such}" ]; do sleep 0.2; done ;; esac
@@ -177,6 +179,11 @@ if run RUST_TEST_THREADS=3 COBALTITE_TEST_JOBS=2 COBALTITE_ORACLE=//before:1/Y C
 [ "$(grep -c '^cargo .* //elsewhere:1/X ' "$work/fails")" = 4 ] || wrong "the database elsewhere: $(cat "$work/fails")"
 [ "$(grep -cx 'threads 3 jobs 2' "$work/fails")" = 4 ] || wrong "threads which are set: $(cat "$work/fails")"
 for name in $(of_log "$work/fails"); do ! there "$name" || wrong "$name is left after a failed suite"; done
+# The build of the runtime fails: exit 1, and no suite runs.
+failed=0
+run FAKE_FAILS=cobaltite-native >"$work/unbuilt" 2>&1 || failed=$?
+[ "$failed" = 1 ] || wrong "a failed build gives exit $failed: $(cat "$work/unbuilt")"
+! grep -q '^cargo ' "$work/unbuilt" || wrong "a suite runs after a failed build: $(cat "$work/unbuilt")"
 # Two suites, with a tab and a line end between them; without COBALTITE_ORACLE_JA16SJIS none gets a
 # database in JA16SJIS.
 unset COBALTITE_ORACLE_JA16SJIS RUST_TEST_THREADS COBALTITE_TEST_JOBS
@@ -192,6 +199,46 @@ for none in ' ' $'\n' $'\t'; do
   if run COBALTITE_ORACLE_SUITES="$none" >"$work/none" 2>&1; then wrong "no suite gives exit 0"; fi
   [ "$(cat "$work/none")" = "COBALTITE_ORACLE_SUITES names no suite" ] || wrong "no suite: $(cat "$work/none")"
 done
+
+# Refusals of tools/oracle-db.sh and oracle-pdb.sh, each with a `docker` which only answers, so that no container is made.
+mkdir "$work/docker"
+cat >"$work/docker/sudo" <<'DOCKER'
+#!/usr/bin/env bash
+case "$*" in
+  *inspect*) echo true ;;
+  "docker port "*) [ -n "${FAKE_PORT:-}" ] && echo "0.0.0.0:$FAKE_PORT" ;;
+  *" logs "*) echo 'DATABASE IS READY TO USE!' ;;
+  *sqlplus*)
+    case "$(cat)" in
+      *"NAME = 'processes'"*) echo 200 ;;
+      *"INSTR(NAME, 'CBL_R')"*) echo 'ORA-00600: made up' ;;
+      *"'NLS_CHARACTERSET'"*) echo AL32UTF8 ;;
+    esac ;;
+esac
+exit 0
+DOCKER
+chmod +x "$work/docker/sudo"
+# $1: a file whose %s is the process of the script, which nobody can read, or nothing; then the message.
+# Sourced, as tools/oracle-test.sh does it, so that the container would be one of the run.
+refuses() {
+  local file=$1 message=$2 out
+  shift 2
+  if out=$(env -u COBALTITE_ORACLE_KEEP -u COBALTITE_ORACLE_CHARSET "$@" PATH="$work/docker:$PATH" COBALTITE_ORACLE_SLOT="$slot" FILE="$file" DB="$tools/oracle-db.sh" bash -c '
+      if [ -n "$FILE" ]; then file=${FILE/\%s/$$}; : >"$file"; chmod 000 "$file"; echo "$file" >"$0"; fi
+      . "$DB"' "$work/unreadable" 2>&1); then wrong "$message: exit 0: $out"; fi
+  [ -z "$file" ] || rm -f "$(cat "$work/unreadable")"
+  printf '%s\n' "$out" | grep -Eq "$message" || wrong "$message: $out"
+}
+prefix=cobaltite-oracle; [ "$slot" = task ] || prefix=$prefix-merge
+refuses "/tmp/$prefix-%s.lock" "^the lock /tmp/$prefix-[0-9]+[.]lock cannot be read$"
+refuses "/tmp/cobaltite-oracle-pdb-$prefix-%s.lock" "^the lock /tmp/cobaltite-oracle-pdb-$prefix-[0-9]+[.]lock cannot be read$" FAKE_PORT=1
+refuses '' "^$prefix-[0-9]+ has no port$"
+refuses '' "^the databases of lost runs in $prefix-[0-9]+ were not dropped$" FAKE_PORT=1
+unreadable=/tmp/cobaltite-oracle-pdb-no-such-$$.lock
+: >"$unreadable"; chmod 000 "$unreadable"
+if out=$(bash "$pdb" lost "no-such-$$" 2>&1); then wrong "a lock which cannot be read: exit 0"; fi
+rm -f "$unreadable"
+[ "$out" = "the lock $unreadable cannot be read" ] || wrong "a lock which cannot be read: $out"
 
 # With COBALTITE_ORACLE_JA16SJIS=start: databases in both containers, of each suite those it needs.
 run COBALTITE_ORACLE_JA16SJIS=start >"$work/both" 2>&1 || wrong "a run with JA16SJIS: $(cat "$work/both")"
@@ -238,6 +285,12 @@ if [ "$slot" = merge ]; then
   wait "$gone" 2>/dev/null || true
   if COBALTITE_ORACLE_SLOT=$slot COBALTITE_ORACLE_PROCESSES=100000 bash "$tools/oracle-db.sh" >"$work/processes" 2>&1; then wrong "more PROCESSES while a run lives"; fi
   grep -q "it cannot start again while tests use.*$(of_log "$work/lives")" "$work/processes" || wrong "the message of PROCESSES: $(cat "$work/processes")"
+  # A database which is not open counts as well.
+  other=$(of_log "$work/lives")
+  sysdba "ALTER PLUGGABLE DATABASE $other CLOSE IMMEDIATE;" >/dev/null
+  if COBALTITE_ORACLE_SLOT=$slot COBALTITE_ORACLE_PROCESSES=100000 bash "$tools/oracle-db.sh" >"$work/closed" 2>&1; then wrong "more PROCESSES while a run has a closed database"; fi
+  grep -q "it cannot start again while tests use.*$other" "$work/closed" || wrong "PROCESSES and a closed database: $(cat "$work/closed")"
+  sysdba "ALTER PLUGGABLE DATABASE $other OPEN;" >/dev/null
   # The database of a lost run is no reason: it is dropped.
   ! there "${at_lost##*/}" && ! grep -q "tests use.*${at_lost##*/}" "$work/processes" || wrong "PROCESSES and a lost run: $(cat "$work/processes")"
 fi

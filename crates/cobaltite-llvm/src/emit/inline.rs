@@ -11,7 +11,9 @@
 //!
 //! Not done for any program of the run unit if one of them follows undefined bytes (the runtime
 //! forgets the marks of what it stores) or has USE FOR DEBUGGING, nor with `COBALTITE_NO_INLINE`,
-//! with which the tests compare it.
+//! with which the tests compare it. Where the code follows what is not known after a statement of SQL
+//! (`cobaltite_ir::unknown`), what the arithmetic reads is checked before the operation, the condition or the place, as for calls of the
+//! runtime, and what it stores is known then.
 
 use cobaltite_ir::arithmetic::{self, Evaluated, Numbers, Ordered};
 use cobaltite_ir::{End, Expression, Operator, Place, Program, Relation, Store, Unchecked};
@@ -92,7 +94,7 @@ struct Checked<'a> {
 }
 
 /// Whether the arithmetic of these programs can be in the code: see above. Not with EBCDIC, whose
-/// digits the runtime converts.
+/// digits the runtime converts, and not where the runtime has to be told what is put into storage.
 pub(super) fn inlines(programs: &[Program]) -> bool {
     let debugs = |p: &Program| p.blocks.iter().any(|b| matches!(b.end, End::Debug { .. }));
     std::env::var_os("COBALTITE_NO_INLINE").is_none() && !programs.iter().any(|p| cobaltite_ir::undefined::has_tracked(p) || debugs(p) || p.ebcdic)
@@ -554,6 +556,7 @@ impl Gen<'_> {
     /// is within what the item can hold; else what does not fit is cut off.
     fn write_integer(&mut self, v: &str, b: Bounds, to: &Place, n: &Number, fits: bool) {
         let a = self.place(to);
+        self.knows(&a.ptr, &a.len);
         if is_binary(n) {
             let wraps = matches!(n.repr, Repr::Wrapped { .. });
             // Without a sign it is the absolute value.

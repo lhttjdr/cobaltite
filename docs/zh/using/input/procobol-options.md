@@ -38,7 +38,7 @@
 | `FORMAT`、`IRECLEN`、`ORECLEN` | Pro\*COBOL 读取源程序各行的方式，必须与 Cobaltite 读取它们的格式一致：见 [COMP5 与 FORMAT](#comp5-与-format)。不能写在 `EXEC ORACLE OPTION` 中。FORMAT=TERMINAL 被拒绝。 |
 | `COMP5` | YES 把可以作宿主变量的 COMP、COMP-4 和 BINARY 项变成 COMP-5；NO 被拒绝：见 [COMP5](#procobol-comp5)。不能写在 `EXEC ORACLE OPTION` 中。 |
 
-UNSAFE_NULL=NO（默认）时，没有指示变量的 NULL 使语句以 SQLCODE -1405 和 SQLSTATE 22002 结束（14-30、7-4、7-7）。此时 SQLERRMC 是 `pro-cobol` 所指版本的 Oracle Database Error Messages 中 ORA-01405 的文本：8.0.5 到 19 为 `ORA-01405: fetched column value is NULL`（8.0.5，15-112；19，72-58；10.1 到 11.2 的手册没有这一条，其前后的手册一致），26 为 `ORA-01405: The fetched column returned a NULL value.`（其 error help 页）。版本为 1.8、20、21 和 23 时，使用 SQLERRM 的程序会被拒绝：这里没有 1.8、20 和 23 的这本手册，而 21 的手册（72-59）与其 21c 的 error help 页不一致。使用 SQLERRD 的程序同样会被拒绝，因为语句失败后 SQLERRD(3) 没有定义，而对宿主表，手册没有说含 NULL 的那一行是否计入（8-9）。
+UNSAFE_NULL=NO（默认）时，没有指示变量的 NULL 使语句以 SQLCODE -1405 和 SQLSTATE 22002 结束（14-30、7-4、7-7）。此时 SQLERRMC 是 `pro-cobol` 所指版本的 Oracle Database Error Messages 中 ORA-01405 的文本：8.0.5 到 19 为 `ORA-01405: fetched column value is NULL`（8.0.5，15-112；19，72-58；10.1 到 11.2 的手册没有这一条，其前后的手册一致），26 为 `ORA-01405: The fetched column returned a NULL value.`（其 error help 页）。版本为 1.8、20、21 和 23 时，该文本未知，程序在查看 SQLERRM 的地方结束：这里没有 1.8、20 和 23 的这本手册，而 21 的手册（72-59）与其 21c 的 error help 页不一致。SQLERRD(3) 也未知，因为语句失败后它没有定义，而对宿主表，手册没有说含 NULL 的那一行是否计入（8-9）。
 
 只影响列表、消息、生成的代码或运行速度的选项不起作用。第 14 章的其他选项按下表逐个决定，每个拒绝都附有理由和页码；手册不允许同时出现的取值也会被拒绝。
 
@@ -53,7 +53,7 @@ UNSAFE_NULL=NO（默认）时，没有指示变量的 NULL 使语句以 SQLCODE 
   - 适用于 `{YES | NO}` 的选项（Table 14-2）。还接受名称的 OUTLINE 和 PLAN_BASELINE，以及取数字的选项，保持所给的值。测试 `boolean_values_by_14_3`。
 - 同一选项给出多次时只有最后一个有效，也只检查它的值（26，14.3.1），PREFETCH 和 MEMFORPREFETCH 也一样（测试 `prefetch_checked_at_the_last_one_by_14_3_1`）。DEFINE 和 INCLUDE 例外：每次出现都添加一个符号或一个文件夹（[INCLUDE](#procobol-include-option)）。
 - 比 `pro-cobol` 更晚的版本才有的选项，对该版本拒绝。
-- 源代码中的 `EXEC ORACLE OPTION` 可以写那些页面上没有说 “Cannot be entered inline” 的选项（26，14.8），前提是它们不起作用。ORACA 按其所在位置执行；SELECT_ERROR、DEFINE 和非空的 INCLUDE 在那里被拒绝，因为内联选项作用于源代码中位于其后的语句（26，14.6；10.2，14-7）。
+- 源代码中的 `EXEC ORACLE OPTION` 可以写那些页面上没有说 “Cannot be entered inline” 的选项（26，14.8），前提是它们不起作用。ORACA 和 SELECT_ERROR 按其所在位置执行：它们作用于源代码中位于其后的语句，也包括后面的程序，直到下一个为止（26，14.6；10.2，14-6、14-7、14-27；测试 `select_error_inline_14_27`、`PST046`）。DEFINE 和非空的 INCLUDE 在那里被拒绝。
 - 消息中的 USERID 不显示密码。
 
 | 选项 | 接受 | 拒绝及理由 | 26，14.8 |

@@ -275,6 +275,18 @@ values = ["as-nohostfd"]
 value = "as-nohostfd"
 why = "the record area is the storage as without HOSTFD, not cleared by OPEN: what was in it stays until something fills it"
 
+[UFI041]
+name = "unspecified.files.rest-of-area"
+class = "undefined"
+scope = "MF"
+what = "what the record area of a file compiled with HOSTFD holds after the record which READ gave, where that is shorter (run.files.rest-of-area)"
+searched = "docs/evidence/micro-focus.md#mf-rest-of-area: READ of Enterprise Developer 2.1 (HRLHLHPDFB02) calls the contents of the data items which lie beyond the range of the current data record undefined, and that of Visual COBOL 2.3 Update 2 (HRLHLHPDFB03) too; no page tells what is there"
+values = ["spaces"]
+
+[UFI041.unguaranteed]
+value = "spaces"
+why = "the rest of the record area gets spaces, as without HOSTFD (run.files.rest-of-area)"
+
 [UFI045]
 name = "unspecified.files.indexed-record-sizes"
 class = "unknown"

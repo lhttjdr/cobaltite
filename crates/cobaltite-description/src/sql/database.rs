@@ -430,6 +430,11 @@ pub trait Database {
     /// The columns of the select list of `text`, which is not executed and whose bind variables
     /// need no values: none if it is no query (Pro*COBOL Programmer's Guide 10.2, 11-25).
     fn describe(&mut self, text: &Chars) -> Answered<Vec<Described>>;
+    /// Has the database parse a statement without executing it, whose place-holders have no values yet: PREPARE
+    /// (Pro*COBOL Programmer's Guide 10.2, 9-14). A data definition statement would be executed by it.
+    fn parse(&mut self, text: &Chars) -> Answered<()>;
+    /// Whether there is a session at the connection in use: ORA-01012 if not.
+    fn connected(&mut self) -> Answered<()>;
     /// The row of a scrollable cursor where `to` moves it, and its number, counted from 1; `None`
     /// when there is none there. The columns of `into` which are locators of LOBs, by their handles,
     /// get the LOBs of the row, which the database keeps for the handle of the row: a column of a
@@ -438,6 +443,14 @@ pub trait Database {
     /// The next `n` rows of an open cursor, each fetched when it is wanted; fewer when there are
     /// no more. `into` as of [`Database::scroll`].
     fn fetch(&mut self, cursor: &str, n: usize, into: &[Option<LobInto>]) -> Answered<Vec<Vec<Cell>>>;
+    /// [`Database::fetch`] for host tables: with an error, the rows before the one which it stopped at too ("An error is
+    /// detected while processing a row", Pro*COBOL Programmer's Guide 10.2, 7-6).
+    fn fetch_until_error(&mut self, cursor: &str, n: usize, into: &[Option<LobInto>]) -> (Vec<Vec<Cell>>, Answered<()>) {
+        match self.fetch(cursor, n, into) {
+            Ok(rows) => (rows, Ok(())),
+            Err(e) => (Vec::new(), Err(e)),
+        }
+    }
     fn close(&mut self, cursor: &str) -> Answered<()>;
     fn commit(&mut self) -> Answered<()>;
     fn rollback(&mut self) -> Answered<()>;
@@ -471,6 +484,14 @@ pub trait Database {
     /// OUT or IN OUT of CHAR whose argument is a text of another type, which no manual tells. The others do nothing with it: Oracle
     /// has a length for it.
     fn out_char(&mut self, _decided: Result<cobaltite_rules::unspecified::Decision<'static>, String>) {}
+    /// The decision at UPL002, before each statement: whether the interpreter of PL/SQL takes what a statement left in a variable of
+    /// INTO whose value the pages call undefined. The others do nothing with it: Oracle has a value there.
+    fn undefined_into(&mut self, _decided: Result<cobaltite_rules::unspecified::Decision<'static>, String>) {}
+    /// After a block of the interpreter of PL/SQL: which of its bind variables, from 0, have no defined value (UPL002), where that
+    /// is refused. Taken, so that a second call gives none.
+    fn undefined_binds(&mut self) -> Vec<usize> {
+        Vec::new()
+    }
     /// After a block of the interpreter of PL/SQL: the bytes of a value which it gave a text bind
     /// variable, and the bytes of the bind of the client to which it cut it, as Oracle does where
     /// NLS_LANG is not the database character set (USQ056, `to_database::usq056_after`). Taken, so
@@ -980,6 +1001,16 @@ impl Database for Logged {
         self.inner.describe(text)
     }
 
+    fn parse(&mut self, text: &Chars) -> Answered<()> {
+        self.log(vec![Json::Text("parse"), Json::Chars(text)]);
+        self.inner.parse(text)
+    }
+
+    // Nothing is asked of the database.
+    fn connected(&mut self) -> Answered<()> {
+        self.inner.connected()
+    }
+
     fn scroll(&mut self, cursor: &str, to: Scroll, into: &[Option<LobInto>]) -> Answered<Option<(Vec<Cell>, u64)>> {
         let to_text = match to {
             Scroll::Absolute(n) => format!("Absolute {n}"),
@@ -993,6 +1024,11 @@ impl Database for Logged {
     fn fetch(&mut self, cursor: &str, n: usize, into: &[Option<LobInto>]) -> Answered<Vec<Vec<Cell>>> {
         self.log(vec![Json::Text("fetch"), Json::Text(cursor), Json::Number(n as u64), locators_json(into)]);
         self.inner.fetch(cursor, n, into)
+    }
+
+    fn fetch_until_error(&mut self, cursor: &str, n: usize, into: &[Option<LobInto>]) -> (Vec<Vec<Cell>>, Answered<()>) {
+        self.log(vec![Json::Text("fetch"), Json::Text(cursor), Json::Number(n as u64), locators_json(into)]);
+        self.inner.fetch_until_error(cursor, n, into)
     }
 
     fn close(&mut self, cursor: &str) -> Answered<()> {
@@ -1040,6 +1076,12 @@ impl Database for Logged {
 
     fn out_char(&mut self, decided: Result<cobaltite_rules::unspecified::Decision<'static>, String>) {
         self.inner.out_char(decided)
+    }
+    fn undefined_into(&mut self, decided: Result<cobaltite_rules::unspecified::Decision<'static>, String>) {
+        self.inner.undefined_into(decided)
+    }
+    fn undefined_binds(&mut self) -> Vec<usize> {
+        self.inner.undefined_binds()
     }
 
     fn compiled_with_errors(&mut self) -> bool {
@@ -1178,22 +1220,33 @@ pub(super) fn host_name_end(chars: &[char], start: usize) -> usize {
 /// with a semicolon, which the text in the program does not have, and so does the text of a stored
 /// unit ([`ends_with_semicolon`]).
 pub fn bound(text: &str) -> Result<(String, Vec<String>), String> {
-    bound_text(text, super::is_plsql_block(text) || ends_with_semicolon(text))
+    bound_text(text, super::is_plsql_block(text) || ends_with_semicolon(text), false, false)
 }
 
 /// [`bound`] for a database through ODBC (OpenESQL): only a block and CREATE PACKAGE get a semicolon at the end and have bind
 /// variables by name. That of other units is for Oracle ([`ends_with_semicolon`]).
 pub(super) fn bound_odbc(text: &str) -> Result<(String, Vec<String>), String> {
-    bound_text(text, super::is_plsql_block(text) || stored_unit(text) == Some(Unit::Package))
+    bound_text(text, super::is_plsql_block(text) || stored_unit(text) == Some(Unit::Package), false, false)
 }
 
 /// [`bound`] for the text of dynamic SQL, which goes as the program has it. That of a stored unit
 /// keeps its end, with the semicolon or without it; a trigger has no bind variables ([`makes_trigger`]).
+/// Also in a block each appearance of a place-holder is a bind variable of its own: "if the same place-holder appears two or more
+/// times in the PREPAREd string, each appearance must correspond to a host variable in the USING clause" (Pro*COBOL Programmer's
+/// Guide 10.2, 9-22).
 pub(super) fn bound_dynamic(text: &str) -> Result<(String, Vec<String>), String> {
     if makes_trigger(text) {
         return Ok((text.to_string(), Vec::new()));
     }
-    bound_text(text, super::is_plsql_block(text))
+    bound_text(text, super::is_plsql_block(text), false, true)
+}
+
+/// [`bound_dynamic`] for PREPARE, which only parses the text: the INTO of RETURNING stays, without which it is ORA-00925.
+pub(super) fn parsed_dynamic(text: &str) -> Result<String, String> {
+    if makes_trigger(text) {
+        return Ok(text.to_string());
+    }
+    bound_text(text, super::is_plsql_block(text), super::words(text).first().is_some_and(|w| w != "SELECT" && w != "WITH"), true).map(|(t, _)| t)
 }
 
 /// Whether the text of a dynamic statement creates a trigger. The names after its colons, `:NEW.A` or `:OLD.A`, are its rows and no
@@ -1202,7 +1255,9 @@ pub(super) fn makes_trigger(text: &str) -> bool {
     stored_unit(text) == Some(Unit::Trigger)
 }
 
-fn bound_text(text: &str, block: bool) -> Result<(String, Vec<String>), String> {
+/// `into_stays`: INTO with its host variables is part of the statement, not of the program. `each`: each appearance of a name in a
+/// block is a bind variable of its own, as in SQL.
+fn bound_text(text: &str, block: bool, into_stays: bool, each: bool) -> Result<(String, Vec<String>), String> {
     let chars: Vec<char> = text.chars().collect();
     let is_name = is_host_char;
     let mut out = String::with_capacity(text.len());
@@ -1253,7 +1308,7 @@ fn bound_text(text: &str, block: bool) -> Result<(String, Vec<String>), String> 
             ':' if chars.get(i + 1).is_some_and(|&c| is_name(c) && c != '-') => {
                 let end = host_name_end(&chars, i + 1);
                 let name = chars[i + 1..end].iter().collect::<String>().to_uppercase();
-                let n = match names.iter().position(|n| block && *n == name) {
+                let n = match names.iter().position(|n| block && !each && *n == name) {
                     Some(at) => at + 1,
                     None => {
                         names.push(name);
@@ -1267,7 +1322,7 @@ fn bound_text(text: &str, block: bool) -> Result<(String, Vec<String>), String> 
                     out.push(' ');
                 }
             }
-            _ if !block && depth == 0 && is_word(&chars, i, "INTO") => {
+            _ if !block && !into_stays && depth == 0 && is_word(&chars, i, "INTO") => {
                 // INTO :A, :B of a query: up to the next word which is not a host variable.
                 let mut j = i + 4;
                 let mut hosts = 0;
@@ -1540,6 +1595,16 @@ pub fn state_of_ora(code: i32) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Each appearance of a place-holder in a dynamic block is a bind variable of its own (Pro*COBOL Programmer's Guide 10.2, 9-22);
+    /// in a static block a host variable is one, however often it occurs.
+    #[test]
+    fn place_holders_of_a_dynamic_block_9_22() {
+        let text = "BEGIN :P := 40 + :P; F(:Q, :P); END;";
+        let names = |n: &[&str]| n.iter().map(|n| n.to_string()).collect::<Vec<_>>();
+        assert_eq!(bound_dynamic(text).unwrap(), ("BEGIN :1 := 40 + :2; F(:3, :4); END;".to_string(), names(&["P", "P", "Q", "P"])));
+        assert_eq!(bound(text).unwrap(), ("BEGIN :1 := 40 + :1; F(:2, :1); END;".to_string(), names(&["P", "Q"])));
+    }
 
     /// The end of the text of a unit of PL/SQL (Pro*COBOL Programmer's Guide 10.2, 6-15, 6-16; PL/SQL Language Reference 19, ch. 15): a static
     /// one gets the semicolon of its END, a type and a trigger with CALL none; the text of dynamic SQL stays as it is, with `:NEW` of a trigger.

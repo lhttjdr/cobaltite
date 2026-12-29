@@ -1910,7 +1910,11 @@ impl<'a> Machine<'a> {
                         self.undefined.carry(carried, range.clone(), undefined::is_justified(t));
                     }
                     if !taken.is_empty() {
-                        self.unknown.put(&taken, range);
+                        match from {
+                            // Another form of a number of the SQLCA: nothing of it is known.
+                            Operand::Item(p) if cobaltite_ir::unknown::moves_number(&self.programs[self.current.program], p, t) => self.unknown.mark(range, &taken[0].1),
+                            _ => self.unknown.put(&taken, range),
+                        }
                     }
                 }
             }

@@ -588,6 +588,8 @@ impl<'a> Machine<'a> {
             // What is after a shorter record, see [`cobaltite_ir::undefined`].
             if undefined::tracks(self.rules(), file) && length < range.len() {
                 self.undefined.mark(range.start + length..range.end, &file.name);
+            } else if undefined::rest_in_doubt(file) && length < range.len() {
+                self.undefined.mark_rest(range.start + length..range.end, &file.name);
             } else if length < range.len() {
                 if let Some(text) = undefined::refused_short(self.rules(), file) {
                     return Err(Problem::Text(text));

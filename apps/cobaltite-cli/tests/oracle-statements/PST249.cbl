@@ -1,0 +1,46 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PST249.
+      * PST249: EXECUTE USING of an INSERT with RETURNING, with a host
+      * variable for each place-holder. Expected: refused where it runs,
+      * and nothing is executed: only the INTO descriptor gets what
+      * RETURNING gives (Programmer's Guide 10.2, 10-17, 10-18).
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+           EXEC SQL INCLUDE SQLCA END-EXEC.
+           EXEC SQL BEGIN DECLARE SECTION END-EXEC.
+       01 USR PIC X(9) VALUE "COBALTITE".
+       01 PWD PIC X(9) VALUE "COBALTITE".
+       01 ROWCNT PIC S9(9) COMP.
+       01 CNT PIC S9(9) COMP VALUE 1.
+       01 TWO PIC S9(9) COMP VALUE 2.
+       01 VAL PIC S9(9) COMP VALUE 1.
+       01 RET PIC S9(9) COMP VALUE 77.
+       01 RET2 PIC S9(9) COMP VALUE 78.
+       01 IND PIC S9(4) COMP VALUE 5.
+       01 TYP PIC S9(9) COMP VALUE 3.
+       01 LEN PIC S9(9) COMP VALUE 4.
+       01 TXT PIC X(150).
+           EXEC SQL END DECLARE SECTION END-EXEC.
+       01 E1 PIC -(8)9.
+       01 E2 PIC -(8)9.
+       PROCEDURE DIVISION.
+           EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
+           EXEC SQL EXECUTE BEGIN EXECUTE IMMEDIATE
+             'DROP TABLE CBL_PS249'; EXCEPTION WHEN OTHERS THEN NULL;
+             END; END-EXEC.
+           EXEC SQL CREATE TABLE CBL_PS249 (K NUMBER PRIMARY KEY, V
+             VARCHAR2(10)) END-EXEC.
+           MOVE SPACES TO TXT.
+           STRING "INSERT INTO CBL_PS249 (K) VALUES (:A) RETURN"
+             "ING K INTO :B"
+             DELIMITED BY SIZE INTO TXT.
+           EXEC SQL PREPARE S FROM :TXT END-EXEC.
+           DISPLAY "before".
+           EXEC SQL EXECUTE S USING :VAL, :RET END-EXEC.
+           DISPLAY "after".
+           GO TO FINISH.
+       FINISH.
+           EXEC SQL ROLLBACK END-EXEC.
+           EXEC SQL DROP TABLE CBL_PS249 END-EXEC.
+           EXEC SQL COMMIT WORK RELEASE END-EXEC.
+           STOP RUN.

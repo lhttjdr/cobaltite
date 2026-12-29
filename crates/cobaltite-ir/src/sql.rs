@@ -138,26 +138,64 @@ fn whenever_in(node: &Rc<Tree>, now: &mut Whenever, out: &mut HashMap<*const Tre
     }
 }
 
-/// ORACA=YES or NO of the EXEC ORACLE OPTION before each SQL statement which has one before it in
-/// the source: the scope of an inline option is positional, to the end of the file and so across
-/// program units (Pro*COBOL Programmer's Guide 10.2, 14-6).
-pub(crate) fn oraca_inline(root: &Rc<Tree>) -> HashMap<*const Tree, bool> {
-    fn walk(node: &Rc<Tree>, now: &mut Option<bool>, out: &mut HashMap<*const Tree, bool>) {
+/// What the EXEC ORACLE OPTION before a SQL statement set of the options which are followed where they stand in the source
+/// (`oracle_options` of cobaltite-semantics refuses the others which change what a program does).
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+pub(crate) struct InlineOptions {
+    oraca: Option<bool>,
+    /// SELECT_ERROR (Pro*COBOL Programmer's Guide 10.2, 14-27; the asterisk of Table 14-2 on 14-8).
+    select_error: Option<bool>,
+}
+
+/// Those of each SQL statement which has one of them before it in the source: the scope of an inline option is positional, to the
+/// end of the file and so across program units (Pro*COBOL Programmer's Guide 10.2, 14-6, 14-7).
+pub(crate) fn inline_options(root: &Rc<Tree>) -> HashMap<*const Tree, InlineOptions> {
+    fn walk(node: &Rc<Tree>, now: &mut InlineOptions, out: &mut HashMap<*const Tree, InlineOptions>) {
         for c in node.children() {
             if let Some((name, value)) = cobaltite_semantics::oracle_option(&c) {
-                if name == "ORACA" {
-                    *now = Some(value == "YES");
+                match name.as_str() {
+                    "ORACA" => now.oraca = Some(value == "YES"),
+                    "SELECT_ERROR" => now.select_error = Some(value == "YES"),
+                    _ => {}
                 }
             } else if c.is_node_named("execSQLStatement") {
-                out.extend(now.map(|v| (Rc::as_ptr(&c), v)));
+                if *now != InlineOptions::default() {
+                    out.insert(Rc::as_ptr(&c), *now);
+                }
             } else {
                 walk(&c, now, out);
             }
         }
     }
     let mut out = HashMap::new();
-    walk(root, &mut None, &mut out);
+    walk(root, &mut InlineOptions::default(), &mut out);
     out
+}
+
+/// What of ROLLBACK a statement joins that Pro*COBOL does not let it: "you cannot specify the RELEASE option in a ROLLBACK TO
+/// SAVEPOINT statement" (Programmer's Guide 10.2, 3-14), and RELEASE is neither with TO nor with FORCE (E-56).
+fn rollback_with_release(s: &Rc<Tree>) -> Option<&'static str> {
+    if !s.is_node_named("rollbackStatement") {
+        return None;
+    }
+    // The words of the statement itself: a savepoint and the text of FORCE are nodes.
+    fn words(node: &Rc<Tree>, out: &mut Vec<String>) {
+        for c in node.children() {
+            match c.name() {
+                Some("identifier" | "stringLiteral") => {}
+                Some(_) => words(&c, out),
+                None => out.push(c.all_text().trim().to_uppercase()),
+            }
+        }
+    }
+    let mut all = Vec::new();
+    words(s, &mut all);
+    let has = |word: &str| all.iter().any(|w| w == word);
+    match has("RELEASE") {
+        true if has("TO") => Some("TO SAVEPOINT"),
+        true if s.has_child("rollbackForce") => Some("FORCE"),
+        _ => None,
+    }
 }
 
 /// Which handles of Pro*COBOL a statement takes.
@@ -194,12 +232,14 @@ pub(crate) fn context_use(node: &Rc<Tree>, now: &mut ContextUse, out: &mut HashM
 }
 
 /// Whether SQL which the grammar does not know can stay as it is. It cannot if
-/// it may have a host variable, or be the kind of the statement.
+/// it may have a host variable, or be the kind of the statement. INTO in a block of PL/SQL can have a variable of the block,
+/// also an element of a collection (PL/SQL Language Reference 23, 14, SELECT INTO Statement); a host variable has its colon there.
 pub(crate) fn is_only_text(n: &NotUnderstood) -> bool {
     let is_in = |name: &str| n.within.is_node_named(name) || n.within.ancestor(name).is_some();
     let has_targets = ["into", "fetchInto", "executeInto", "valuesInto", "returningInto", "callInto", "hostAssignment"];
     let is_kind = ["execSQLStatement", "sqlStatement"].iter().any(|k| n.within.is_node_named(k));
-    is_in("sqlStatement") && !is_kind && !has_targets.iter().any(|t| n.within.is_node_named(t)) && !n.tokens.iter().any(|t| t.text().starts_with(':'))
+    let of_block = is_in("plsqlBlock") || is_in("plsqlBlockStatement") || is_in("plsqlBody");
+    is_in("sqlStatement") && !is_kind && (of_block || !has_targets.iter().any(|t| n.within.is_node_named(t))) && !n.tokens.iter().any(|t| t.text().starts_with(':'))
 }
 
 /// The statement in EXEC SQL, with its kind.
@@ -684,6 +724,9 @@ impl Lowerer<'_> {
             let why = "as CONNECT has AT either before it or after the user and the password, not both (Pro*COBOL Programmer's Guide 19c, E.9 CONNECT, GUID-8E024106; 10.2, 3-4, E-12)";
             return error(&s, format!("not supported: {}, {why}", text_of(&s)));
         }
+        if let Some(what) = rollback_with_release(&s).filter(|_| self.oracle.is_some()) {
+            return error(&s, format!("not allowed: ROLLBACK {what} with RELEASE (Pro*COBOL Programmer's Guide 10.2, {}): {}", if what == "FORCE" { "E-56, E-57" } else { "3-14, E-56" }, text_of(&s)));
+        }
         if let Some(what) = of_open_esql(&s).filter(|_| self.open_esql.is_none()) {
             return error(&s, format!("not supported: {}, as {what} is of OpenESQL, the precompiler of Micro Focus, which needs sql = \"openesql\" (--sql openesql) or its SQL directive", text_of(&s)));
         }
@@ -998,7 +1041,10 @@ impl Lowerer<'_> {
             uses.retain(|u| u.name != h.name);
         }
         let at = self.statement_at(&s, &action)?;
-        let oracle = self.oracle.map(|o| OracleOptions { oraca: self.oraca.get(&Rc::as_ptr(exec)).copied().unwrap_or(o.oraca), ..o });
+        let oracle = self.oracle.map(|o| {
+            let inline = self.inline_options.get(&Rc::as_ptr(exec)).copied().unwrap_or_default();
+            OracleOptions { oraca: inline.oraca.unwrap_or(o.oraca), select_error: inline.select_error.unwrap_or(o.select_error), ..o }
+        });
         let source = oracle.filter(|o| o.oraca).map(|_| {
             let at = position(exec);
             let file = at.file.as_deref().unwrap_or_default();
@@ -1826,9 +1872,93 @@ impl Lowerer<'_> {
         found.map_or_else(|| error(&name, format!("there is no DECLARE for the cursor {} in this source", cursor_name(&name, self.cursor_case()))), Ok)
     }
 
-    /// CURSORCASE of OpenESQL: the names of cursors are told apart by case (HRDBRHSQLO0F of Visual COBOL 11.0).
-    fn cursor_case(&self) -> bool {
-        self.open_esql.is_some_and(|o| o.cursor_case)
+    /// How the names of cursors are told apart.
+    fn cursor_case(&self) -> CursorNames {
+        match self.open_esql {
+            Some(o) if o.cursor_case => CursorNames::AsWritten,
+            _ if self.oracle.is_some() => CursorNames::First31,
+            _ => CursorNames::Upper,
+        }
+    }
+
+    /// Pro*COBOL: what has to be declared before it in the source. The DECLARE of a cursor "must physically (not just logically)
+    /// precede all other SQL statements referencing the cursor" (Programmer's Guide 10.2, 5-10), and the name of a database after AT,
+    /// if it is no host variable, needs a DECLARE DATABASE before it (3-5, E-18, E-19). Both are known in all of what is precompiled
+    /// together (E-18), so a program before this one in the source can have them.
+    pub fn declared_before_use(&mut self, root: &Rc<Tree>) {
+        struct Walk<'a> {
+            own: &'a Rc<Tree>,
+            names: CursorNames,
+            cursors: Vec<String>,
+            databases: Vec<String>,
+            /// The cursors which this program uses before their DECLARE, and the databases without one.
+            early: Vec<(Rc<Tree>, String)>,
+            unknown: Vec<(Rc<Tree>, String)>,
+        }
+        fn walk(node: &Rc<Tree>, is_own: bool, w: &mut Walk) {
+            for c in node.children() {
+                if Rc::ptr_eq(&c, w.own) {
+                    walk(&c, true, w);
+                } else if c.is_node_named("sourceUnit") {
+                    walk(&c, false, w);
+                } else if c.is_node_named("execSQLStatement") {
+                    statement(&c, is_own, w);
+                } else {
+                    walk(&c, is_own, w);
+                }
+            }
+        }
+        fn statement(exec: &Rc<Tree>, is_own: bool, w: &mut Walk) {
+            let Some(sql) = exec.child_named("sqlStatement") else { return };
+            let Some(s) = nodes(&sql).into_iter().find(|n| !n.is_node_named("atDatabase")) else { return };
+            if let Some(d) = s.child_named("databaseName").filter(|_| s.is_node_named("declareDatabaseStatement")) {
+                w.databases.push(upper(&d));
+                return;
+            }
+            if is_own {
+                for at in [sql.child_named("atDatabase"), s.child_named("atDatabase")].into_iter().flatten() {
+                    let Some(name) = at.child_named("databaseName") else { continue };
+                    if !w.databases.contains(&upper(&name)) {
+                        let text = upper(&name);
+                        w.unknown.push((name, text));
+                    }
+                }
+            }
+            if s.is_node_named("declareCursorStatement") {
+                w.cursors.extend(s.child_named("cursorName").map(|n| cursor_name(&n, w.names)));
+            } else if is_own {
+                let used = match s.name() {
+                    Some("openStatement" | "fetchStatement" | "closeStatement") => below(&s, "cursorName"),
+                    // CURRENT OF, whose name is in the WHERE of the statement.
+                    Some("updateStatement" | "deleteStatement") => s.child_named("where").and_then(|n| n.child_named("cursorName")),
+                    _ => None,
+                };
+                if let Some(n) = used {
+                    let name = cursor_name(&n, w.names);
+                    if !w.cursors.contains(&name) {
+                        w.early.push((n, name));
+                    }
+                }
+            }
+        }
+        if self.oracle.is_none() {
+            return;
+        }
+        let own = self.program.node.clone();
+        let mut w = Walk { own: &own, names: self.cursor_case(), cursors: Vec::new(), databases: Vec::new(), early: Vec::new(), unknown: Vec::new() };
+        walk(root, Rc::ptr_eq(root, &own), &mut w);
+        let Walk { early, unknown, .. } = w;
+        for (node, name) in early {
+            // One which has no DECLARE at all is told where the statement is lowered.
+            if self.cursors.iter().any(|c| c.name == name) {
+                let text = format!("the cursor {name} is used before its DECLARE in the source, which has to come before all other SQL statements with it (Pro*COBOL Programmer's Guide 10.2, 5-10)");
+                self.fail(Error { position: position(&node), text });
+            }
+        }
+        for (node, name) in unknown {
+            let text = format!("AT {name} without DECLARE DATABASE: a name after AT which is no host variable has to be declared before it in the source, EXEC SQL DECLARE {name} DATABASE END-EXEC (Pro*COBOL Programmer's Guide 10.2, 3-5, E-19)");
+            self.fail(Error { position: position(&node), text });
+        }
     }
 
     /// EXEC SQL VAR and ARRAYLEN only tell the precompiler about host variables (Pro*COBOL
@@ -2145,7 +2275,7 @@ impl Lowerer<'_> {
                         match self.declared_cursor(&d) {
                             Ok(cursor) => {
                                 // [MF] HOSTFD (HRCDRHCDIR8S): host variables of DECLARE CURSOR in a record area which is
-                                // there only while the file is open are refused at lowering, unless both points accept
+                                // there only while the file is open are refused at lowering, unless all points accept
                                 // them.
                                 if let Query::Text { uses, .. } = &cursor.query {
                                     crate::hostfd::refuse_cursor(self, &cursor.name, &d, uses);
@@ -2192,6 +2322,16 @@ impl Lowerer<'_> {
         }
         for c in &mut self.cursors {
             c.current_of = current_of.contains(&c.name);
+        }
+        // CURRENT OF makes the cursor one FOR UPDATE (Pro*COBOL Programmer's Guide 10.2, 3-16), which WITH HOLD must not be (3-11). Told
+        // once, for the program which declares it.
+        if self.oracle.is_some() {
+            let held: Vec<String> = self.cursors.iter().filter(|c| c.holds && c.current_of && own.contains(&c.name)).map(|c| c.name.clone()).collect();
+            for name in held {
+                let Some(d) = own_declaration(&self.program.node, &name, self.cursor_case()) else { continue };
+                let text = format!("WITH HOLD of a cursor which CURRENT OF names: the precompiler adds FOR UPDATE to it (Pro*COBOL Programmer's Guide 10.2, 3-16), and the cursor {name} must not be declared for UPDATE (3-11, E-18)");
+                self.fail(Error { position: crate::syntax::position(&d), text });
+            }
         }
     }
 
@@ -2315,7 +2455,10 @@ impl Lowerer<'_> {
     fn declared_cursor(&self, d: &Rc<Tree>) -> Result<Cursor> {
         let name = cursor_name(&*part(d, "cursorName")?, self.cursor_case());
         if self.cursors.iter().any(|c| c.name == name) {
-            return error(d, format!("the cursor {name} is declared twice"));
+            return error(d, format!("the cursor {name} is declared twice{}", if self.oracle.is_some() { " (Pro*COBOL Programmer's Guide 10.2, 5-10; only the first 31 characters of a name count, 5-9)" } else { "" }));
+        }
+        if self.oracle.is_some() && d.child_named("holdability").is_some_and(|h| upper(&h) == "WITH HOLD") && updatability(d) == Some(Some(true)) {
+            return error(d, format!("WITH HOLD of a cursor FOR UPDATE: the cursor {name} must not be declared for UPDATE (Pro*COBOL Programmer's Guide 10.2, 3-11, E-18)"));
         }
         let query = part(d, "queryExpression")?;
         let query = match query.child_named("statementName") {
@@ -3126,7 +3269,8 @@ impl Lowerer<'_> {
         const STATISTICS: [&str; 6] = ["ORAHOC", "ORAMOC", "ORACOC", "ORANOR", "ORANPR", "ORANEX"];
         let nothing = SqlArea {
             uses_state: uses("SQLSTATE") || looks_at(&|n| n == "SQLSTATE"),
-            uses_count: uses("SQLERRD") || element(3, true).is_some(),
+            // Not where the program only looks at others of them, or only gives it a value.
+            uses_count: referenced.iter().any(|(node, s)| matches!(s, None | Some(3)) && !only_written(node)) || element(3, true).is_some(),
             uses_message: ["SQLERRM", "SQLERRML", "SQLERRMC"].iter().any(|n| uses(n)) || looks_at(&|n| matches!(n, "SQLERRM" | "SQLERRML" | "SQLERRMC")),
             // A program which only moves or passes all of it goes on: what is not known is marked so, and only a look at it ends the program.
             // So does one which gets it from the program which calls: that one can look at it by names of its own.
@@ -3137,8 +3281,8 @@ impl Lowerer<'_> {
             reads_first: subscripts.iter().any(|s| !matches!(s, Some(2 | 3))) || element(1, false).is_some(),
             reads_reserved: reserved_read.is_some(),
             // SQLERRD(5) of Pro*COBOL, the offset of a parse error (Programmer's Guide 19, 8.3.3.4, p. 8-7), or SQLERRD with a
-            // subscript which is not a number: after a statement after which what it has is not known, it is marked so, and a
-            // compiled program refuses (`Executing::tell`).
+            // subscript which is not a number: after a statement after which what it has is not known, it is marked so, and
+            // the program ends where it looks at it (`Executing::tell`).
             reads_offset: self.oracle.is_some()
                 && (referenced.iter().any(|(node, s)| matches!(s, None | Some(5)) && !only_written(node)) || element(5, true).is_some()),
             // Not known after a block of Pro*COBOL which gave a longer text than its host variable (`Executing::tell`).
@@ -3422,7 +3566,7 @@ fn is_oracle_sqlda_name(clause: &Rc<Tree>) -> bool {
     })
 }
 
-fn cursor_of(d: &Rc<Tree>, query: Query, cased: bool, open_esql: Option<OpenEsqlOptions>) -> Result<Cursor> {
+fn cursor_of(d: &Rc<Tree>, query: Query, cased: CursorNames, open_esql: Option<OpenEsqlOptions>) -> Result<Cursor> {
     let says = |clause: &str, text: &str| d.child_named(clause).is_some_and(|c| upper(&c) == text);
     // KEYSET, DYNAMIC and STATIC of OpenESQL scroll; FORWARD is DYNAMIC which only goes forward
     // (SET SCROLLOPTION of Visual COBOL 11.0).
@@ -3517,12 +3661,26 @@ fn declarations(node: &Rc<Tree>, out: &mut Vec<Rc<Tree>>) {
     }
 }
 
-/// The name of a cursor: in upper case, or as it is written with CURSORCASE of OpenESQL.
-fn cursor_name(name: &Tree, cased: bool) -> String {
-    if cased { text_of(name) } else { upper(name) }
+/// How the names of cursors are told apart.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum CursorNames {
+    /// CURSORCASE of OpenESQL: by case (HRDBRHSQLO0F of Visual COBOL 11.0).
+    AsWritten,
+    Upper,
+    /// Pro*COBOL: "They can be any length, but only the first 31 characters are significant" (Programmer's Guide 10.2, 5-9).
+    First31,
 }
 
-fn own_declaration(program: &Rc<Tree>, cursor: &str, cased: bool) -> Option<Rc<Tree>> {
+/// The name of a cursor, as it is told apart from others.
+fn cursor_name(name: &Tree, names: CursorNames) -> String {
+    match names {
+        CursorNames::AsWritten => text_of(name),
+        CursorNames::Upper => upper(name),
+        CursorNames::First31 => upper(name).chars().take(31).collect(),
+    }
+}
+
+fn own_declaration(program: &Rc<Tree>, cursor: &str, cased: CursorNames) -> Option<Rc<Tree>> {
     let mut all = Vec::new();
     declarations(program, &mut all);
     all.into_iter().find(|d| d.child_named("cursorName").is_some_and(|n| cursor_name(&n, cased) == cursor))
@@ -3589,7 +3747,7 @@ pub(crate) fn hirdb_area(external: usize, repr: Repr) -> (usize, Vec<Place>) {
 }
 
 /// The cursors of `CURRENT OF` in `node`, by [`cursor_name`].
-fn names_of_current_of(node: &Rc<Tree>, out: &mut Vec<String>, cased: bool) {
+fn names_of_current_of(node: &Rc<Tree>, out: &mut Vec<String>, cased: CursorNames) {
     for c in node.children() {
         if c.is_node_named("cursorName") && node.is_node_named("where") {
             out.push(cursor_name(&c, cased));

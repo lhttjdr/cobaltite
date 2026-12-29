@@ -99,7 +99,12 @@
            STOP RUN.
        SHOW-CODE.
            MOVE SQLCODE TO SHOWN-N.
-           DISPLAY "SQLCODE" SHOWN-N " ROWS " SQLERRD(3).
+      * After an error SQLERRD(3) is undefined (G 10.2, 8-9).
+           IF SQLCODE < 0
+             DISPLAY "SQLCODE" SHOWN-N
+           ELSE
+             DISPLAY "SQLCODE" SHOWN-N " ROWS " SQLERRD(3)
+           END-IF.
            IF SQLERRML > 0
              DISPLAY SQLERRMC(1:SQLERRML)
            END-IF.
