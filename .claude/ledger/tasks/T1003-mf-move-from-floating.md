@@ -2,7 +2,7 @@
 id: T1003
 title: Micro Focus - MOVE of a floating item to a fixed-point one cuts 8.7 to 8.6
 short: MF：浮点项 MOVE 到定点项
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 3
@@ -11,7 +11,7 @@ worktree:
 branch:
 depends: [T0993]
 claims: [moves of cobaltite-ir, runtime number.rs, Number.java]
-progress: 0
+progress: 25
 batch: 294
 ---
 
@@ -22,9 +22,11 @@ batch: 294
 ## Log
 
 - 2026-12-29 07:12 Research done: commit 9b7a7919d in t0997-mf-research, docs/evidence/micro-focus.md#mf-move-floating.
+- 09:31 manual-researcher: case table and design page, 9fc868cae in t0997-mf-research. No code.
 
 ## Time
 - 2026-12-29 07:05 → 2026-12-29 07:12 manual-researcher (research, worktree koopa-rs-t0997-mf-research)
+- 2026-12-29 09:15 → 09:31 manual-researcher (T1003, T1001 and T1000 together, search and tables)
 
 ## Result
 
@@ -41,3 +43,18 @@ Research only, no code.
 ### Decision (PM, 2026-12-29)
 
 MOVE cuts, it does not round (settled, HRLHLHCLANU036, HRLHLHPDFA02). Which value is cut is a registered unspecified point like UAR001: Micro Focus is silent, so it is refused by default, and only where the two readings (exact binary value, or the 7 or 16 accurate digits) give different results; accepted with a warning at the level `unguaranteed`. IBM rounds; GnuCOBOL stays as measured. The guide names this under Affected, because such programs run today. Evidence: 9b7a7919d, docs/evidence/micro-focus.md#mf-move-floating.
+
+### Case table (manual-researcher, 2026-12-29 09:31, 9fc868cae)
+
+`design/cases/mf-move-floating.tsv` (MFL-001 to 030, 13 unsettled), `design/mf-move-floating.md`, evidence `#mf-move-floating` corrected. No new page in 12.0 or older editions shows a result.
+
+- **Correction to the decision:** "7 or 16 digits" is not enough for COMP-2. 8.7 is 8.699999999999999289; with 16 digits it is 8.699999999999999, so both readings give 8.6 and the defect would pass without a word. 15 digits (prwrit: "15-16") must be tested too, except for integers. COMP-1 needs its 7 only. Checked by a script for all numbers of up to 5 digits with one or two decimals.
+- **Who is hit:** of those numbers, 40 % (one decimal) and 48 % (two decimals) lie below their decimal value, so a receiver with the same decimals is refused by default.
+- **Settled:** exact values, integers, values where all readings agree, group moves, COMP-1 to COMP-2, IBM and GC.
+- **For the PM:** MFL-020, how a MOVE stores 1.10 in a COMP-1 (nearest or cut), is not told either. Proposed: keep the nearest and register nothing, as the pages promise IEEE support.
+
+## Decisions of the PM (2026-12-29)
+
+- COMP-2 counts 15 digits, COMP-1 7: where the value cut from 15 (7) digits and the value cut from the exact binary number differ, it is the registered point (refused by default, unguaranteed gives the digits of the page). COMP-2 with 16 digits is dropped.
+- MFL-020: the nearest value is stored, no point.
+- Code: a33100ee61c3acb74, before the rest of T0917.

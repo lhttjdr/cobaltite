@@ -2,16 +2,16 @@
 id: T1056
 title: Strings and functions - invalid forms accepted
 short: 字符串与函数：非法写法未报
-state: planned
+state: blocked
 priority: high
 size: S
 estimate_h: 3
 owner: runtime-engineer
-worktree:
-branch:
+worktree: ../koopa-rs-t0892-audit-strings-functions
+branch: t0892-audit-strings-functions
 depends: [T0892]
 claims: [crates/cobaltite-semantics (STRING, UNSTRING, functions)]
-progress: 0
+progress: 80
 batch: 294
 ---
 
@@ -23,6 +23,11 @@ From the audit T0892 (tasks/T0892-*.md, section Defects, with causes and lines; 
 
 ## Time
 
+- 2026-12-29 09:23 → 09:31 runtime-engineer
+
 ## Result
+
+Errors of check, and so refusals of run, compile and Java, in crates/cobaltite-semantics/src/types.rs: check.string.receiver, .pointer, .delimited, .argument; only for Micro Focus, at every level, as every edition looked at has the rules. Rows STF-034, 067, 198, 220, 257 to 260 are expected right, STF-293 to 304 new. Guide docs/using/strings-functions.md with a tested example. Patch batch294/t1056.patch, on top of t1055.patch. Never compiled; to run as T1055.
+STF-303 (unsettled): a COMP-5 or COMP-X pointer of 9s which gets more digits than its picture stops the run.
 
 ## Notes for others

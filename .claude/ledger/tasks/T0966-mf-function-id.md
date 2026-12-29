@@ -23,11 +23,13 @@ FUNCTION-ID programs (127OAGyIpSHVoLyIEU01sA, HRLHLHEXAM05): research first (sin
 
 - 2026-12-29 08:31 manual-researcher: case table for part (a) begun in t0997-mf-research (reading and table only).
 - 2026-12-29 09:12 manual-researcher: table corrected for Review 1, all 16 points, cfc7a55f5. No code.
+- 09:31 manual-researcher: a page says it outright that conditions end when their value is found; added to MUF-080, 108 to 111, 9fc868cae.
 
 ## Time
 
 - 2026-12-29 08:31 → 08:41 manual-researcher
 - 2026-12-29 08:55 → 09:12 manual-researcher
+- (in the time of T1003)
 
 ## Result
 
@@ -100,3 +102,7 @@ FUNCTION-ID programs (127OAGyIpSHVoLyIEU01sA, HRLHLHEXAM05): research first (sin
 - **Not needed:** several activations at once, LOCAL-STORAGE, an .rdf file. Without a prototype the vendor needs the external repository; ours: the definition in another source of the command line takes its place, with a message when neither is there.
 - **Risk:** the rule for that last case is ours. OPTIONAL and OMITTED can be split off as a step of their own.
 - **Against (b):** (b) changes how storage and PERFORM ranges are held in run and compiled programs, and adds a second implementation in Java; (c) adds names and checks on top of (a). (c) looks smaller, and is what real programs with shared functions need; (b) is what `factorial` needs. Recommended: (c) before (b).
+
+### Point 5, a direct source (2026-12-29 09:31)
+
+The feature table of the Compatibility Guide (compatibility-guide-97, HP MPE/iX 5.0, since LEVEL II COBOL): "Conditional expressions evaluated left-to-right", "Conditional exps: evaluation ends when value found". The answer above, that no page has it as one sentence, is replaced by this.
