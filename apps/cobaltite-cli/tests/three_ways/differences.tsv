@@ -4,8 +4,6 @@ java out	apps/cobaltite-cli/tests/input.rs::compiled_for_the_jvm_or_natively#b07
 java out	crates/cobaltite-interp/tests/micro_focus.rs::compiled_as_native_code#19c6a030	$IF tells code for the JVM from native code: not a defect
 java out	crates/cobaltite-parser/tests/dialects.rs::constants_which_micro_focus_defines#8bf7a15d	$IF tells code for the JVM from native code: not a defect
 java status+out+errors+files	crates/cobaltite-java/tests/nested_and_shared.rs::files#d2e19b98	CANCEL of a program which another source has: Java stops
-java out	crates/cobaltite-interp/tests/gnucobol.rs::intermediate_results#2436e671	COMPUTE with more digits on the way than there are: Java gets the exact result instead of the size error
-java out	crates/cobaltite-interp/tests/outside.rs::variables#67bef05d	DISPLAY UPON ENVIRONMENT-VALUE of a text with X"00": Java takes neither ON EXCEPTION nor NOT ON EXCEPTION
 java not made	crates/cobaltite-interp/tests/programs.rs::arithmetic#cf327c79	DIVIDE of a literal by the literal 0: Java warns of it, which only the option -Werror makes an error
 java status+out+errors	crates/cobaltite-interp/tests/micro_focus.rs::call_names_cut#7dbff931	FOLD-CALL-NAME"LOWER" and a part of an item as the name
 compiled errors	crates/cobaltite-java/tests/error_positions.rs::goback_of_what_does_not_fit_hrlhlhpdf804#485a5261	GOBACK GIVING of characters to RETURN-CODE: compiled code refuses it only when it is reached
@@ -13,9 +11,6 @@ compiled errors	crates/cobaltite-java/tests/error_positions.rs::goback_of_what_d
 compiled errors	crates/cobaltite-java/tests/error_positions.rs::goback_of_what_does_not_fit_hrlhlhpdf804#c6de1123	GOBACK GIVING of characters to RETURN-CODE: compiled code refuses it only when it is reached
 compiled errors	crates/cobaltite-java/tests/error_positions.rs::goback_of_what_does_not_fit_hrlhlhpdf804#dd0180dd	GOBACK GIVING of characters to RETURN-CODE: compiled code refuses it only when it is reached
 java status+out+errors	crates/cobaltite-semantics/tests/uses.rs::how_statements_use_names#d99edabc	INSPECT REPLACING of a numeric item: Java stops as the result is no number
-java out	crates/cobaltite-interp/tests/national.rs::string_unstring_and_inspect#7c4fa50b	INSPECT of a national item for SPACES
-java out	generated::IBM move-zero national Part	MOVE ZERO to a part of a national item, and its comparison
-java out	generated::IBM relation-literal national Part	MOVE ZERO to a part of a national item, and its comparison
 java status+out+errors	crates/cobaltite-interp/tests/national.rs::moves#775c65a5	MOVE of a national item to a numeric one
 java status+out+errors	crates/cobaltite-interp/tests/gnucobol.rs::files#c12099e6	READ of a last record which is shorter than the record, with a FILE STATUS: Java stops
 java not made	crates/cobaltite-semantics/tests/uses.rs::condition_of_filler#a26c1796	SET of the condition of a FILLER: the Java does not compile
@@ -27,35 +22,17 @@ java status+out+errors	crates/cobaltite-java/tests/gnucobol.rs::zoned_moves#6200
 java out	crates/cobaltite-java/tests/gnucobol.rs::a_plain_sender_is_read_again_for_each_item*	MOVE to several items by the rules of GnuCOBOL: run and compiled programs take a plain sender once, cobc 3.2 reads it again, as Java does
 java not made	apps/cobaltite-cli/tests/line_endings.rs::analyze_decides_the_line_endings_usr001#e9497117	a carriage return alone in a line, which Java copies into a comment
 java not made	apps/cobaltite-cli/tests/line_endings.rs::gnucobol_reads_mixed_endings_as_measured#75a55fbd	a carriage return alone in a line, which Java copies into a comment
-java status+out+errors	crates/cobaltite-interp/tests/national.rs::comparisons#7e69cfa9	a comparison of a national item with ZERO or a figurative constant
-java out	crates/cobaltite-interp/tests/national.rs::comparisons#84a510c9	a comparison of a national item with ZERO or a figurative constant
 java status+out+errors	apps/cobaltite-cli/tests/compile/calls.cbl#b2d60bbe	a numeric item as argument for a parameter with characters: Java stops, as what comes back is no number
-java status+out+errors	crates/cobaltite-interp/tests/national.rs::reference_modification#f9249a2f	a part of a national item which goes beyond its end: Java does not see it
-java out	crates/cobaltite-interp/tests/gnucobol.rs::lengths_by_record_contains#0fe002ab	a record too short for the file by its OCCURS DEPENDING ON, when the file is not open: Java has the status 48 for 44
-java out	crates/cobaltite-interp/tests/gnucobol.rs::lengths_by_record_contains#89c8f8d1	a record too short for the file by its OCCURS DEPENDING ON, when the file is not open: Java has the status 48 for 44
 java status+out+errors	crates/cobaltite-interp/tests/micro_focus_prototypes.rs::arguments_of_variable_length_hrlhlhdpf602_hrlhlhexam02_hrlhlhclanu045f005#74a21437	an argument of variable length: Java stops, as the item in it is no number
 java not made	crates/cobaltite-interp/tests/programs.rs::searching_elsewhere#76ea2bf9	an index-name in a table of a type which is used twice: the Java does not compile
 java not made	crates/cobaltite-semantics/tests/typedef.rs::names_of_a_type_are_those_of_its_copies#1920ee3d	an index-name in a table of a type which is used twice: the Java does not compile
 java not made	crates/cobaltite-semantics/tests/typedef.rs::names_of_a_type_are_those_of_its_copies#82deab9b	an index-name in a table of a type which is used twice: the Java does not compile
 java not made	crates/cobaltite-interp/tests/micro_focus_prototypes.rs::pointers_and_any_hhclchcall12_hhclchcall13#88599256	an item given for a pointer: the Java does not compile
-java out	crates/cobaltite-interp/tests/gnucobol.rs::first_values#3699ece0	first values of COMP-5 items with SYNCHRONIZED
 compiled status+out+errors	apps/cobaltite-cli/tests/two_runs.rs::a_shared_reader_leaves_a_half_entry_uncut_hrlhlhpdfa07#3d2d2f09	the RELATIVE KEY after a statement which gave no record: compiled code stops as it is no number
 compiled status+out+errors	crates/cobaltite-interp/tests/gnucobol.rs::relative_records_which_are_missing#fde86296	the RELATIVE KEY after a statement which gave no record: compiled code stops as it is no number
-java out	generated::GC divide-remainder display-scaled ElementByExpression from display-signed Element	the REMAINDER with a quotient which has P in its PICTURE
 java errors	apps/cobaltite-cli/tests/graph/cases/mf/src/dfl033.cbl#8be7bdb6	a number of LINAGE which is none: Java names neither the item nor the place
-java out	crates/cobaltite-interp/tests/national.rs::classes#756b7c9e	the class of a national item
-java out	crates/cobaltite-interp/tests/national.rs::classes#8529b950	the class of a national item
-java out	crates/cobaltite-interp/tests/national.rs::classes#c9db33af	the class of a national item
-java out	generated::IBM class-letters national Element	the class of a national item
-java out	generated::IBM class-letters national ElementByItem	the class of a national item
-java out	generated::IBM class-letters national External	the class of a national item
 java errors	crates/cobaltite-java/tests/sql.rs::json_of_parameters_which_are_not_known#fa01e841	the first program uses a parameter where Java does not find whether control gets to it: refused before the first statement, not yet
 java errors	crates/cobaltite-semantics/tests/calls.rs::the_programs_an_item_names#f504d308	the first program uses a parameter where Java does not find whether control gets to it: refused before the first statement, not yet
-java out	crates/cobaltite-interp/tests/micro_focus.rs::init_by_type#7aa365ca	the first value of an index-name with INIT-BY-TYPE
-java out	crates/cobaltite-interp/tests/micro_focus.rs::init_by_type#e5098721	the first value of an index-name with INIT-BY-TYPE
-java status+out+errors	crates/cobaltite-java/tests/files_and_calls.rs::undefined_rest_of_area#72069a8f	the rest of the record area after a shorter record: Java does not keep that it is undefined, or stops where run goes on
-java status+out+errors	crates/cobaltite-java/tests/files_and_calls.rs::undefined_rest_of_area#76d03cee	the rest of the record area after a shorter record: Java does not keep that it is undefined, or stops where run goes on
-java status+out+errors	crates/cobaltite-java/tests/files_and_calls.rs::undefined_rest_of_area#fa325558	the rest of the record area after a shorter record: Java does not keep that it is undefined, or stops where run goes on
 java status+out+errors	crates/cobaltite-java/tests/mf_record_locks.rs::relative_key_in_doubt_with_use_for_debugging_hrlhlhpdfb03#ba6fdeed	USE FOR DEBUGGING, whose uses of a RELATIVE KEY run does not follow: Java leaves it out, and the key is known: not a defect
 java errors	generated::IBM call-reference-twice edited-text Part	a message has another position: Java names the CALL, not the first use of the parameter
 java errors	generated::IBM call-reference-twice text-right Part	a message has another position: Java names the CALL, not the first use of the parameter
@@ -131,7 +108,6 @@ java status+out+errors	crates/cobaltite-java/tests/refused_when_run.rs::first_pr
 java status+out+errors	crates/cobaltite-java/tests/refused_when_run.rs::first_program_whose_parameter_a_read_or_a_contained_program_uses_hrlhlhpdf620s001#3cc4f433	the first program uses a parameter where Java does not find whether control gets to it: refused before the first statement, not yet
 java status+out+errors	crates/cobaltite-java/tests/refused_when_run.rs::first_program_with_parameters_beside_callbacks_hrlhlhpdf620s001_clentr09#169246a0	the first program uses a parameter, and the class library can call programs: refused before the first statement, not yet
 java not made	crates/cobaltite-java/tests/refused_when_run.rs::first_program_which_is_called_has_no_main_hrlhlhpdf620s001#0c5c8b98	the first program is called too: Java writes no main for it, not yet
-java status+out+errors	crates/cobaltite-java/tests/refused_when_run.rs::first_program_which_is_called_has_no_main_hrlhlhpdf620s001#438e886c	the first program is called too: Java writes no main for it, not yet
 java out+errors	crates/cobaltite-java/tests/sql.rs::description_gives_a_parameter_which_nothing_checks_hrlhlhpdf620s001#d59fd41e	the first program uses a parameter where Java does not find whether control gets to it: refused before the first statement, not yet
 java errors+files	apps/cobaltite-cli/tests/compile/linage-without-numbers-ibm.cbl#5fa37e1e	a number of LINAGE which is none: Java names neither the item nor the place, and OPEN leaves no file
 java errors+files	apps/cobaltite-cli/tests/graph/cases/mf/src/dfl277.cbl#4554ff1e	a number of LINAGE which is none: Java names neither the item nor the place, and OPEN leaves no file

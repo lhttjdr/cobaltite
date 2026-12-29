@@ -499,7 +499,7 @@ where def byValue     =  %except(ISO<2002) %read [BY] VALUE (modifier | arg)+  e
 
 `CBL TRUNC(BIN)` のようなソース中のオプションは、それが対象とするプログラムの規則を変更します。[options.rs](../../../crates/cobaltite-rules/src/options.rs) を参照してください。それらはすべての規則ファイルより優先され、そのときの規則の根拠はそのオプションのものになります。[それらが何をするかはこちらです](../dialects/compatibility/options.md#ソース中のオプション)。次の値は IBM のオプションのためのもので、ファイルに書くこともできます：
 
-- `arithmetic = "limited-31"`：`limited` と同じですが 31 桁です。`ARITH(EXTEND)` のためのものです。これと一緒に `max-digits` は 31 にすべきです。
+- `arithmetic = "limited-31"`：`limited` と同じですが 31 桁です。`ARITH(EXTEND)` のためのものです。これと一緒に `max-digits` は 31 にすべきです。どちらも、桁が多すぎる途中の結果は先頭の桁を失い、警告を出しますが、桁あふれではありません（[影響](../using/other-results.md#30-桁を超える途中の結果)）。
 - `arithmetic = "os-vs"`：OS/VS COBOL の中間結果（GC26-3857-3 の付録 D）で、Micro Focus の `ARITHMETIC"OSVS"` のためのものです。[compatibility.md](../dialects/compatibility/options.md#ソース中のオプション) を参照してください。これと一緒に `max-digits` は 18 にすべきです。
 - `display-numbers = "sign-in-front"`：`DISPLAY` は符号を独立した文字として表示します。`DISPSIGN(SEP)` のためのものです。
 - `display-numbers = "micro-focus-compat"` と `"micro-focus-sep"`：`"micro-focus"` と同じで、符号は最後の数字の中か前に付きます。IBM メインフレームの方言での Micro Focus の `DISPSIGN"COMPAT"` と `"SEP"` のためのものです（GUID-D16C5A95）。

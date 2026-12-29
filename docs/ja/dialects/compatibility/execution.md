@@ -577,6 +577,10 @@ GnuCOBOL の予約語、および `-freserved-words` の一覧（`acu`、`bs2000
 
 既定の指令 `OPTIONAL-FILE`（HRCDRHCDIR4W）では、`OPEN I-O` と `OPEN EXTEND` は、`NOT OPTIONAL` でない限りファイルを `OPTIONAL` として扱います（HRLHLHPDFA07 の `OPEN`）。存在しないファイルは作られ、状態は 05 になります。これは存在しなかった `OPTIONAL` ファイルの状態です。順ファイル、行順ファイル、相対ファイル、索引ファイルのどれでもそうです。IBM と GnuCOBOL では `OPTIONAL` の付いたファイルだけが作られ、それ以外は 35 になります。`NOOPTIONAL-FILE` ではどちらも 35 になります。`RM` がこの指令を設定する場合も同じです（BKCGCGRMCIS002F015、Enterprise Developer 2.3 Update 1）。
 
+## 開かれていないファイルへの長さが有効でないレコード
+
+レコードの長さが有効でなく、しかもファイルがその文のために開かれていないか、`REWRITE` の前にレコードが読まれていないとき、`WRITE` や `REWRITE` の状態は 2 つ考えられます。GnuCOBOL では `cobc` 3.2 と同じくファイルの状態 48、49、43 です。ほかのすべての方言では点 `UFI056` で、既定ではその文で拒否し、`unguaranteed` では GnuCOBOL と同じになります（[evidence](../../evidence/README.md#state-before-length)）。
+
 ## IBM のファイルの環境変数
 
 ファイルは、環境変数 `DD_` と名前、または名前だけの環境変数が示す場所にあり、どちらもなければ名前そのものです。IBM ではその名前は assignment-name の外部名で、`label-` と `S-` または `AS-` の後ろの部分です（SC27-8713-03 の 142 ページ）。インタープリター、ネイティブ・コード、Java は同じ動作をします。

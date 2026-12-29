@@ -659,6 +659,7 @@ impl<'a> Machine<'a> {
         let bytes = self.record_bytes(id, record, false)?;
         let (area, number) = self.keyed_operands(id, bytes.is_some())?;
         self.pass_displayed(id)?;
+        self.refuse_state(id, "WRITE", bytes.as_deref())?;
         let wrote = self.file(id).write(bytes.as_deref(), has_control_byte, advance.map(|a| (a, before)), page, &area, number);
         self.refuse_change(id, "WRITE")?;
         if let Some(line) = wrote.line {
@@ -846,6 +847,7 @@ impl<'a> Machine<'a> {
         let bytes = self.record_bytes(id, record, true)?;
         self.uses_key_for_update(id)?;
         let (area, number) = self.keyed_operands(id, bytes.is_some())?;
+        self.refuse_state(id, "REWRITE", bytes.as_deref())?;
         let status = self.file(id).rewrite(bytes.as_deref(), &area, number);
         self.refuse_change(id, "REWRITE")?;
         self.done("rewriting", id, status, handled)
@@ -891,6 +893,13 @@ impl<'a> Machine<'a> {
         let status = self.file(id).delete(&area, number);
         self.refuse_change(id, "DELETE")?;
         self.done("deleting from", id, status, handled)
+    }
+
+    /// The end of the run where no manual tells which of two states of the `statement` counts, UFI056.
+    fn refuse_state(&mut self, id: FileId, statement: &str, bytes: Option<&[u8]>) -> Result1<()> {
+        let program = &self.programs[self.current.program];
+        let rules = cobaltite_ir::shape(&program.files[id], program).rules;
+        self.file(id).refused_state(&program.files[id].name, statement, bytes, &rules).map_or(Ok(()), |why| Err(Problem::Text(why)))
     }
 
     /// The end of the run where no manual tells the status of the `statement`, UFI028, UFI030 and UFI034 to UFI036, or a READ would wait for ever.

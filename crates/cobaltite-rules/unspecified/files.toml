@@ -391,3 +391,15 @@ values = ["record-sequential"]
 [UFI054.unguaranteed]
 value = "record-sequential"
 why = "the word BINARY tells the kind of file, as LINE and RECORD do, for which the directive does not count"
+
+[UFI056]
+name = "unspecified.files.state-or-length"
+class = "unknown"
+scope = "ISO"
+what = "the status of a WRITE or REWRITE of a record whose length is not valid while the file is not open for the statement, or while no record was read before the REWRITE, in other dialects than GnuCOBOL"
+searched = "docs/evidence/README.md#state-before-length: ISO/IEC FCD 1989 of 2010, 9.1.12 (if more than one value applies, the implementor determines which), pp. 302, 432 and 471 of the Language Reference of Enterprise COBOL 6.4 and HRLHLHPDFC0E, HRLHLHPDFB05 and HRLHLPDF613U908 of Enterprise Developer 2.1 (a condition for each status, no order), and the web in English, Japanese and Chinese"
+values = ["state-first"]
+
+[UFI056.unguaranteed]
+value = "state-first"
+why = "the state of the file counts, 48 for WRITE, 49 for REWRITE and 43 without the READ, as only a statement which may take place looks at the record; cobc 3.2 does so"

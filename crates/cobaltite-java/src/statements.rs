@@ -267,7 +267,7 @@ impl<'a> Translator<'a> {
                     self.operation(o, s)?;
                 }
             }
-            "displayStatement" => self.display(s)?,
+            "displayStatement" => return self.display(s),
             "initializeStatement" => self.initialize(s)?,
             "addStatement" | "subtractStatement" | "multiplyStatement" | "divideStatement" | "computeStatement" => {
                 return self.arithmetic(s);
@@ -441,8 +441,8 @@ impl<'a> Translator<'a> {
                 self.method.line(format!("Cobol.Environment.name({name}{encoding});"));
             }
             cobaltite_ir::Outside::SetValue(value) => {
-                let value = self.text(value, 1)?.code;
-                self.method.line(format!("Cobol.Environment.setValue({value}, {trims});"));
+                let code = self.set_environment(value)?;
+                self.method.line(code + ";");
             }
             cobaltite_ir::Outside::SetVariable { name, value } => {
                 let name = self.variable_name(name)?;
@@ -453,6 +453,13 @@ impl<'a> Translator<'a> {
             _ => return self.no(crate::undefined::NOT_OUTSIDE),
         }
         Ok(())
+    }
+
+    /// The call which gives the variable whose name was chosen this value, false if none was.
+    fn set_environment(&mut self, value: &Operand) -> Result<String> {
+        let trims = self.ir.rules.surroundings == cobaltite_ir::Surroundings::GnuCobol;
+        let value = self.text(value, 1)?.code;
+        Ok(format!("Cobol.Environment.setValue({value}, {trims})"))
     }
 
     /// The Java expression of the name of an environment variable: a literal read now, an item
@@ -495,7 +502,33 @@ impl<'a> Translator<'a> {
         Ok(())
     }
 
-    fn display(&mut self, s: &Rc<Tree>) -> Result<()> {
+    /// DISPLAY UPON ENVIRONMENT-NAME and ENVIRONMENT-VALUE with ON EXCEPTION and NOT ON EXCEPTION, as `display_outside` of
+    /// cobaltite-ir has them: only a value for which no name was chosen is an exception.
+    fn display_outside(&mut self, what: &'a cobaltite_ir::Outside, s: &Rc<Tree>) -> Result<Reach> {
+        let (failed, mut succeeded) = (body(s, "onException"), body(s, "notOnException"));
+        if succeeded.is_none() && !self.ir.rules.display_has_exceptions {
+            succeeded = failed.as_ref().and_then(cobaltite_ir::misplaced).and_then(|p| p.child_named("nestedStatements"));
+        }
+        // A phrase after it can be that of a statement around it, which has it then.
+        let has_phrases = self.condition(s).is_ok();
+        match what {
+            cobaltite_ir::Outside::SetValue(value) if has_phrases => {
+                let code = self.set_environment(value)?;
+                let is_set = self.method.names.add("isSet");
+                self.method.line(format!("boolean {is_set} = {code};"));
+                self.branch(&format!("!{is_set}"), &is_set, failed.as_ref(), succeeded.as_ref())
+            }
+            _ => {
+                self.outside(what)?;
+                Ok(if has_phrases { self.phrase(succeeded.as_ref()) } else { Reach::Yes })
+            }
+        }
+    }
+
+    fn display(&mut self, s: &Rc<Tree>) -> Result<Reach> {
+        if let [Operation::Outside(what)] = self.operations(s)[..] {
+            return self.display_outside(what, s);
+        }
         // Its statements are always executed (`display` of cobaltite-ir); elsewhere the phrase is of a statement around it.
         if self.ir.rules.display_has_exceptions && s.has_child("notOnException") {
             return self.no("NOT ON EXCEPTION of a DISPLAY");
@@ -547,7 +580,7 @@ impl<'a> Translator<'a> {
             };
             self.method.line(format!("Cobol.{method}({});", parts.join(" + ")));
         }
-        Ok(())
+        Ok(Reach::Yes)
     }
 
     fn initialize(&mut self, s: &Rc<Tree>) -> Result<()> {
@@ -1009,7 +1042,7 @@ impl<'a> Translator<'a> {
             return self.compute_hexadecimal_checked(value, stores, failed, succeeded);
         }
         let all = || std::iter::once(value).chain(stores.iter().filter_map(|t| t.with.as_ref()));
-        // Except for GnuCOBOL a sum for the subscript ALL, or of filled binary items, can be too large in one of its steps.
+        // Except for GnuCOBOL the numbers for the subscript ALL are computed where a size error is caught.
         if all().any(|e| self.has_hexadecimal_parts(e) || self.has_limited_steps(e) || (!self.keeps_digits() && has_every(e))) {
             return self.compute_parts_checked(value, stores, s, failed, succeeded);
         }
@@ -1272,7 +1305,8 @@ impl<'a> Translator<'a> {
         failed: Option<&Rc<Tree>>,
         succeeded: Option<&Rc<Tree>>,
     ) -> Result<Reach> {
-        let scale = self.quotient_scale(&quotient.to)?;
+        let own_scale = self.quotient_scale(&quotient.to)?;
+        let scale = own_scale.max(0) as u32;
         if floating_of(rest).is_some() {
             return unsupported(s);
         }
@@ -1291,8 +1325,9 @@ impl<'a> Translator<'a> {
         let [all, exact, rest_name] = ["quotient", "exactQuotient", "remainder"].map(|n| self.method.names.add(n));
         let (big_x, big_y) = (x.big(), y.big());
         self.method.line(format!("BigDecimal {all} = {big_x}.divide({big_y}, {}, RoundingMode.DOWN);", scale + rounded as u32));
-        let exact = if rounded {
-            self.method.line(format!("BigDecimal {exact} = {big_x}.divide({big_y}, {scale}, RoundingMode.DOWN);"));
+        // With P in its PICTURE the item has none of the last digits of the quotient, and the remainder is that of what it has.
+        let exact = if rounded || own_scale < 0 {
+            self.method.line(format!("BigDecimal {exact} = {big_x}.divide({big_y}, {own_scale}, RoundingMode.DOWN);"));
             exact
         } else {
             all.clone()
@@ -1303,7 +1338,7 @@ impl<'a> Translator<'a> {
         let max = without(x.max.saturating_mul(crate::numbers::power(y.scale + scale + rounded as u32)), x.scale);
         let quotient_value = Num::new(all, PRIMARY, Type::Big, max, scale + rounded as u32, negative);
         let rest_scale = x.scale.max(y.scale + scale);
-        let rest_max = y.max.saturating_mul(crate::numbers::power(rest_scale - y.scale - scale));
+        let rest_max = y.max.saturating_mul(crate::numbers::power(rest_scale - y.scale - scale + own_scale.min(0).unsigned_abs()));
         let rest_value = Num::new(rest_name, PRIMARY, Type::Big, rest_max, rest_scale, x.can_be_negative);
         let Some(f) = flag else {
             for (value, place, rounded) in [(quotient_value, &quotient.to, rounded), (rest_value, rest, false)] {
@@ -1355,12 +1390,14 @@ impl<'a> Translator<'a> {
         format!("{value}.remainder(BigDecimal.TEN.pow({before_point}))")
     }
 
-    /// The decimals of a quotient, which may be numeric-edited.
-    fn quotient_scale(&self, quotient: &Place) -> Result<u32> {
+    /// The decimals of a quotient, which may be numeric-edited; below zero with P in its PICTURE, but not where intermediate
+    /// results have limits: there the quotient for the remainder is one of them (`limited_division` of cobaltite-runtime).
+    fn quotient_scale(&self, quotient: &Place) -> Result<i32> {
         match number_of(quotient) {
-            Some(q) => Ok(q.scale.max(0) as u32),
+            Some(q) if !self.keeps_digits() => Ok(q.scale.max(0)),
+            Some(q) => Ok(q.scale),
             None => match self.edited_decimals(quotient) {
-                Some(decimals) if floating_of(quotient).is_none() => Ok(decimals),
+                Some(decimals) if floating_of(quotient).is_none() => Ok(decimals as i32),
                 _ => self.no(format!("REMAINDER with the quotient {}", quotient.name)),
             },
         }
@@ -1426,7 +1463,8 @@ impl<'a> Translator<'a> {
         quotient: &'a Place,
         rest: &'a Place,
     ) -> Result<()> {
-        let scale = self.quotient_scale(quotient)?;
+        let own_scale = self.quotient_scale(quotient)?;
+        let scale = own_scale.max(0) as u32;
         let mut sources = Vec::new();
         [a, b].into_iter().for_each(|e| expression(e, &mut sources));
         let is_shared = quotient.item.is_some_and(|i| self.is_viewed(i)) && sources.iter().any(|s| self.can_touch(s, quotient));
@@ -1458,12 +1496,18 @@ impl<'a> Translator<'a> {
         let names = ["quotient", "remainder"].map(|n| self.method.names.add(n));
         let max = without(a.max.saturating_mul(crate::numbers::power(b.scale + scale)), a.scale);
         self.method.line(format!("BigDecimal {} = {}.divide({}, {scale}, RoundingMode.DOWN);", names[0], a.big(), b.big()));
-        let exact = self.quotient_for_remainder(&names[0], quotient);
+        let mut exact = names[0].clone();
+        if own_scale < 0 {
+            // With P in its PICTURE the item has none of the last digits.
+            exact = self.method.names.add("exactQuotient");
+            self.method.line(format!("BigDecimal {exact} = {}.setScale({own_scale}, RoundingMode.DOWN);", names[0]));
+        }
+        let exact = self.quotient_for_remainder(&exact, quotient);
         self.method.line(format!("BigDecimal {} = {}.subtract({exact}.multiply({}));", names[1], a.big(), b.big()));
         let quotient_value = Num::new(names[0].clone(), PRIMARY, Type::Big, max, scale, negative);
         // It is less than the divisor in the last place of the quotient.
         let rest_scale = a.scale.max(b.scale + scale);
-        let rest_max = b.max.saturating_mul(crate::numbers::power(rest_scale - b.scale - scale));
+        let rest_max = b.max.saturating_mul(crate::numbers::power(rest_scale - b.scale - scale + own_scale.min(0).unsigned_abs()));
         let rest_value = Num::new(names[1].clone(), PRIMARY, Type::Big, rest_max, rest_scale, a.can_be_negative);
         for (value, place) in [(quotient_value, quotient), (rest_value, rest)] {
             let target = self.path(place)?;

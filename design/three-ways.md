@@ -24,7 +24,7 @@ It takes all dialects which the tests name. It leaves to other tests:
 
 ## 3. Data
 
-- A program is its sources (the first one is started) and a dialect. Its id is `<file>::<test>#<hash>`, the hash being of the dialect and the sources: a changed program is a new one, and a moved line is not.
+- A program is its sources (the first one is started) and a dialect. Where the first one is called by another one, one which nobody calls is put before it: `run` starts the first source, and Java has a `main` only for a program which no other one calls (`the_program_which_nobody_calls_starts`). Its id is `<file>::<test>#<hash>`, the hash being of the dialect and the sources: a changed program is a new one, and a moved line is not.
 - An outcome has what differs for each way, the refusals of each way, and why the program was left out, if it was. What differs is one of: `status`, `out`, `errors`, `files` or several of them (`java status+out`), `panics`, `no end`, `not made`, `not made in time`, `java takes what run refuses`; and of `run` itself `run panics`, `run no end`, `run not the same twice`.
 - A line of `not_yet.tsv` has the way, a part of the message, the reason. It can have the number of its programs, which a run of all programs then checks; no line has it, as each new test would change it.
 - A line of `differences.tsv` has what differs, an id, the cause; the id can end with `*`. It is for just that difference: one which comes later, such as a panic, is a new one.

@@ -29,6 +29,7 @@
 - [literals](using/literals.md)：Micro Focus 的程序因数据项 `O` 紧挨着字面量而停止时，应该修改什么。
 - [位运算符](using/bitwise.md)：Micro Focus 的 `B-AND`、`B-OR`、`B-XOR` 或 `B-NOT` 的操作数被拒绝时，应该修改什么。
 - [strings and functions](using/strings-functions.md)：Micro Focus 的函数或字符串语句被拒绝或使程序停止时，应该修改什么。
+- [other results](using/other-results.md)：哪些程序计算、写出或显示的内容与早期 Cobaltite 不同，以及应该怎么做。
 - [directives](using/directives.md)：Micro Focus 的指令或指令的值被拒绝时，应该修改或设置什么。
 - [指令与结果](using/directive-results.md)：Micro Focus 的哪些程序因指令而得到与旧版 Cobaltite 不同的结果，以及应该怎么做。
 - [严格模式](using/strict.md)：`--strict` 报告较晚版本的 Micro Focus 语法时，应改写或设置什么。

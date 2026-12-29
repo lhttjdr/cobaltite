@@ -2334,3 +2334,19 @@ Searched, local only:
 
 - the pages of CALL and CANCEL and of FOLD-CALL-NAME (HRLHLHPDF804, HRLHLHPDF805, HRCDRHCDIR3F of Visual COBOL 11.0);
 - chapters prcall, prwrit and prprep of Server Express 4.0 SP2, and the chapters on library routines of Server Express 2.0 and Object COBOL 4.1, for the order of the search, precedence and equal names.
+
+<a id="state-before-length"></a>
+
+## A record of a wrong length for a file which is not open for the statement
+
+Question: which status has a `WRITE` or `REWRITE` for which the file is not open, or which has no `READ` before it, if the length of the record is wrong too: 48, 49 or 43, or 44?
+
+Result: no manual of IBM or Micro Focus tells it, so it is the point `UFI056` for every dialect but GnuCOBOL. For GnuCOBOL it is 48, 49 or 43.
+
+- ANSI X3.23-1985 (FIPS PUB 21-2), I-O status of sequential, relative and indexed files (pp. VII-3, VIII-3 and IX-3; also XVII-90, the elements which the implementor defines): "If more than one value applies, the implementor determines which of the applicable values to place in the I-O status."
+- ISO/IEC FCD 1989 of 2010, 9.1.12: the same sentence. Its general rules have the state of the file first (`WRITE`, 14.9.47, 48 in rule 1 and 44 in rule 15; `REWRITE`, 14.9.33, 49 in rule 2, 43 in rule 4 and 44 in rules 16 and 19), which is why `unguaranteed` does so.
+- IBM: Enterprise COBOL 6.4 Language Reference, "the associated sequential file must be open in OUTPUT or EXTEND mode" when `WRITE` is executed (p. 471), I-O mode for `REWRITE` (p. 432); table 34 (p. 302) has a condition for each status, and no order.
+- Micro Focus, Enterprise Developer 2.1: the file "must be open" in the mode "at the time of the execution of this statement" (HRLHLHPDFC0E for `WRITE`, HRLHLHPDFB05 for `REWRITE`, which asks for the successful `READ` next); HRLHLPDF613U908 has a condition for each status, and no order. So has `fhscod` of Server Express 4.0 (Japanese).
+- Measured with cobc 3.2, for sequential and relative files: 48, 49 and 43.
+- Examples: those of the pages named here check no status of such a record.
+- The web, in English, Japanese and Chinese, with the statuses, the statements and "record length", "not open", "order" and "precedence", also with `site:` for ibm.com, docs.rocketsoftware.com and amc.rocketsoftware.co.jp: Google and Yahoo! JAPAN answered, Bing gave pages about COBOL in general, DuckDuckGo gave nothing. Read: APAR PQ29656 of IBM (48 for 44 at a `WRITE` to a VSAM file which was open; a defect, and one state only), simotime.com/vsmfsk01.htm, ibmmainframes.com and konkomaji.com (one condition for each status).

@@ -255,7 +255,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 - **没有精确结果的函数**，例如 `SQRT`，在 `Functions.java` 中，带有解释器对 GnuCOBOL 给出的数字：最多 96 位，按 `elementary.rs` 中的方法计算。`HexFloat` 使用相同的级数，并舍入到自己的位数。
 - 指数不是整数字面量的**乘方**，对 GnuCOBOL 是 `Functions.power`，指数为整数时带全部数字，否则带函数的数字，与 `exact.rs` 中相同。负数的带小数的乘方是 `Functions.NoPower`，它像除以零一样被捕获。有 `ON SIZE ERROR` 时，语句在 `try` 中（`compute_parts_checked`）。零的零次方存为一，但在那里仍是长度溢出：此时 `Functions.power` 设置 `Functions.zeroPower`，语句事先把它设为 false。
 - **下标 ALL** 是所有出现的流，为函数做成数组（`functions.rs` 中的 `every`）。
-  - 对 IBM，求和的每一步在小数点前的位数不超过最大位数（30）减去各实参的小数位数后所剩的位数，与解释器相同。在和或范围可能更多的地方，`HexFloat.limitedSum` 和 `HexFloat.limited` 抛出 `HexFloat.SizeError`，所以 `ON SIZE ERROR` 在 `try` 中。
+  - 对 IBM，求和的每一步在小数点前的位数不超过最大位数（30）减去各实参的小数位数后所剩的位数，与解释器相同。在和或范围可能更多的地方，`HexFloat.carriedSum` 和 `HexFloat.carried` 截去最前面的位并给出警告（[影响](../using/other-results.md#中间结果超过-30-位)）。
   - 对 IBM，其他实参与其他地方一样计算，带每一步的位数。
   - 在 IBM 用浮点计算函数的地方（对浮点数据项，或对 `MEAN` 等），它是 `HexFloat[]`（`hexadecimal.rs` 中的 `every_hexadecimal`、`all_arguments`）。
 - **对返回数字的函数的 DISPLAY** 像 GnuCOBOL 那样用 `Cobol.shownComputed` 显示：能容纳它的二进制数的位数，或者所需的位数。`MAX`、`MIN` 和 `MEDIAN` 显示它们所对应的那个实参，也包括下标 ALL 所代表的实参：`shown_arguments` 生成 `DISPLAY` 对每个实参所显示内容的 `String[]`，其中出现的路径代替数据项（`occurrence`）。`MEDIAN` 只有在实参个数为奇数时才如此，取相同者中的第一个（`Functions.shownMedian`）。
@@ -468,7 +468,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 - **超出 `PICTURE` 的 `BINARY`** 取其全部字节表示的数，与解释器相同。Micro Focus 的 `TRUNC`（HRCDRHCDIR73）和 IBM 的 `TRUNC(STD)` 在存入时截断数字，读取时不截断。
   - 只有可能被“存入数字”以外的方式设置的数据项，才按其字节决定类型和范围（`filled.rs`，`Program::filled`）：此时 `9(9) COMP` 是 `long`，`9(18) COMP` 是 `BigDecimal`。其他数据项仍按 `PICTURE`。
   - 这些数据项是：带 `REDEFINES` 或 `RENAMES` 的、所在组会得到字符的、所在记录会被读入的、`EXTERNAL` 的、指针可能指向的、`LINKAGE SECTION` 中的、`BY REFERENCE` 传递的、`RETURNING` 之后的，以及没有 `VALUE` 且可能在设置之前被使用的。
-  - 按 IBM 的规则，中间结果的位数由各 `PICTURE` 决定。超出即为长度错误：有 `ON SIZE ERROR` 时事先检查（`size_tests`），没有时运行结束（`HexFloat.limited`）。对这种数据项使用 `ABS`、`MAX`、`MIN` 等函数时也是如此，`SUM` 和 `RANGE` 的每一步也一样（`limited_steps`）。
+  - 按 IBM 的规则，中间结果的位数由各 `PICTURE` 决定。超出即为长度错误：有 `ON SIZE ERROR` 时事先检查（`size_tests`），没有时运行结束（`HexFloat.limited`）。对这种数据项使用 `ABS`、`MAX`、`MIN` 等函数时也是如此。某一步的位数已达上限（30 或 31）时，超出不是长度错误：`HexFloat.carried` 截去最前面的位（`cuts_digits`），`SUM` 和 `RANGE` 的每一步也一样（`limited_steps`）。
   - 在 Micro Focus 的 `ARITHMETIC"OSVS"` 和 `"VSC2"`（HRCDRHCDIR1A）下，此时不存入任何内容，运行继续。若同时还有以数据项为除数的除法，则用 `try` 保持先后顺序：只有先发生的除以零才会结束运行。在那里，`SUM` 和 `RANGE` 的某一步可能位数过多且没有 `ON SIZE ERROR` 时，拒绝翻译。
   - 超过 8 字节的 `BINARY (n)`（HRLHLHPDF40Q）是 `BigDecimal`。16 字节、无符号且最高位为 1 的数在读取时结束运行，与解释器相同（见[语义规则](../execution/semantic-rules.md)），因此这样的 `COMP-5` 项总是放在存储区中（`find_areas`），`BINARY` 项则在 `CALL` 可能设置其字节时放入：`CALL` 只传递其字符，不读取数值。
   - Micro Focus 的 19 到 38 位 `COMP`、`COMP-5` 和 `COMP-X`，以及 `X(9)` 到 `X(16)`，也是如此（HRLHLHCLANU935、HRLHLHCLANU943；测试 `binaries_of_19_to_38_digits_hrlhlhclanu935_hrlhlhclanu943`）。

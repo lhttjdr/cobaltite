@@ -380,6 +380,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UFI052` | `unspecified.files.external-advancing-in-one-program` | unknown | MF | refuse, unguaranteed |
 | `UFI053` | `unspecified.files.record-delimiter-organization` | unknown | MF | refuse, unguaranteed |
 | `UFI054` | `unspecified.files.binary-sequential-with-advancing-directive` | unknown | MF | refuse, unguaranteed |
+| `UFI056` | `unspecified.files.state-or-length` | unknown | ISO | refuse, unguaranteed |
 | `UMQ001` | `unspecified.mq.mqlong-byte-order` | unknown | MQ | refuse |
 | `UNC019` | `unspecified.national.dbspace-later-set-level-88` | unknown | MF | refuse, unguaranteed |
 | `UNC020` | `unspecified.national.length-of-dbcs-literal-mf` | unknown | MF | refuse, unguaranteed |
@@ -950,6 +951,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 - `UFI052`（MF）：对运行单元中另一个程序用 `ADVANCING` 写的 `EXTERNAL` 记录顺序文件执行没有 `ADVANCING` 的 `WRITE`。没有页面禁止它，也没有页面说明会写入什么：只有名称和记录长度必须一致（HRLHLHPDF409），而没有该短语的 `WRITE` 的作用只对行顺序文件和列表设备有说明（HRLHLHPDFC0E）。默认在 `WRITE` 处拒绝，Java 在运行之前拒绝。`unguaranteed` 按 `AFTER ADVANCING 1 LINE` 写入记录。使用 `ASSIGN TO PRINTER` 的文件不是这种情况。测试：`apps/cobaltite-cli/tests/compile` 的 `external-advancing-mf`、`external-advancing-level-mf` 和 `external-advancing-printer-mf`，`cobaltite-java` 的 `external_file_with_one_advancing_program_ufi052_hrlhlhpdfc0e`。
 - `UFI053`（MF）：从 Visual COBOL 4.0（级别 19）起，另一种类的顺序文件带有 `RECORD DELIMITER IS LINE-SEQUENTIAL` 或 `BINARY-SEQUENTIAL`。HRLHLHPDF209 说该子句指定文件组织，GUID-C343BC7C 说只有使用 `DIALECT"RM"` 时才指定（8.0 和 11.0 的 GUID-DE0AF376 也这样说）。默认拒绝；`unguaranteed` 时该子句不起作用，与 3.0 及更早的版本相同。`ORGANIZATION` 写明 `LINE`、`RECORD` 或 `BINARY` 时，以及两种理解得到同样的文件时，不涉及此点。见 [evidence](../evidence/micro-focus.md#mf-record-delimiter) 和[怎么办](using/record-delimiter.md)。
 - `UFI054`（MF）：`ORGANIZATION BINARY SEQUENTIAL` 与指令 `SEQUENTIAL"ADVANCING"` 同时使用。没有页面说明以哪一个为准。默认拒绝；`unguaranteed` 时为记录顺序文件。见 [evidence](../evidence/micro-focus.md#mf-binary-sequential)。
+- `UFI056`（GnuCOBOL 以外的所有方言）：记录长度无效，同时文件没有为该语句打开，或 `REWRITE` 之前没有读过记录时，`WRITE` 或 `REWRITE` 的状态。两种情况各有状态：48、49 或 43，以及 44。ISO 由实现者决定，IBM 和 Micro Focus 没有页面说明。默认在该语句处拒绝，不写入任何内容。`unguaranteed` 给出文件的状态 48、49 或 43，与 cobc 3.2 相同。见[证据](../evidence/README.md#state-before-length)和[受影响的程序](using/other-results.md#过短或过长的记录)。测试：`file_cases` 的 FILES-793 以及 FILES-798 到 FILES-808。
 - `UFI026`（MF）：带 `ASSIGN"EXTERNAL"`（HRCDRHCDIR1D）时，`ASSIGN` 子句中的名称带限定词，例如 `ASSIGN TO PRINTER N OF G`，此时的文件名。这时名称是外部文件引用，即一个 COBOL 单词（BKFHFHNAMES006），没有页面说明限定词对它的作用。每一级都拒绝。见 [evidence](evidence/README.md#mf-assign-qualified-external)。测试：`cobaltite-interp` 的 `a_qualified_name_after_printer_is_an_item_hrlhlhpdf209`。
 - `UFI027`（MF）：不带 `EXTERNAL` 和 `ASSIGN"EXTERNAL"` 的 `ASSIGN TO` 单词，程序既没有声明它，其他地方也没有它；适用于 2.3 Update 1、2.3 Update 2 和 6.0 以外的版本。该单词是程序从不赋值的数据项（HRLHLHPDF209、BKFHFHNAMES005），没有页面说明此时 `OPEN` 会怎样。默认在执行任何内容之前拒绝。`unguaranteed` 打开以所写单词为名的文件。改写方法见 [ASSIGN](using/input/README.md#assign)。另见 [execution.md](dialects/compatibility/execution.md) 和 [evidence](evidence/README.md#mf-assign-undeclared-word)。测试：`cobaltite-interp` 的 `a_word_which_only_assign_has_is_ufi027_hrcdrhcdir1d_hrlhlhpdf209`。
 - `UFI029`（MF）：Object COBOL 4.1 和 Server Express 2.0 到 5.1（也包括级别 10 和 11）中带文件名的 `ASSIGN TO KEYBOARD` 或 `DISPLAY`。设备一章说文件是行顺序文件（prdevc），语言参考说该词被忽略（lrpdf2、lhpdf209）。默认拒绝；`unguaranteed` 时为行顺序文件。文件本来就是行顺序文件时不涉及此点；在其他版本中该词被忽略，也不涉及。见 [evidence](evidence/README.md#mf-assign-console-with-name)。测试：`cobaltite-interp` 的 `keyboard_and_display_with_a_name_ufi029_prdevc_hrlhlhpdf209`。
@@ -1561,7 +1563,7 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 25 处，登记�
 | `UAR` | 18 | 4 undefined、14 unknown | 无 |
 | `UDT` | 64 | 6 undefined、58 unknown | 3 个 GnuCOBOL |
 | `UNC` | 20 | 1 undefined、19 unknown | 无 |
-| `UFI` | 49 | 7 undefined、42 unknown | 1 个 GnuCOBOL |
+| `UFI` | 50 | 7 undefined、43 unknown | 1 个 GnuCOBOL |
 | `UCA` | 35 | 5 undefined、1 unspecified、29 unknown | 无 |
 | `UCB` | 15 | 15 unknown | 无 |
 | `UDI` | 78 | 5 undefined、73 unknown | 无 |

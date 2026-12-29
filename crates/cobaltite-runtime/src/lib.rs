@@ -70,7 +70,7 @@ pub const LAST_SWITCH: u8 = 36;
 
 pub use bits::Bits;
 pub use collation::Collation;
-pub use decimal::{Decimal, Form, MAX_DIGITS};
+pub use decimal::{set_cuts_digits, Decimal, Form, MAX_DIGITS};
 pub use edit::{expanded as expanded_picture, Editing};
 pub use elementary::Elementary;
 pub use exact::{Arithmetic, Exact};

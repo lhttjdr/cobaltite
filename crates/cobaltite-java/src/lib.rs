@@ -809,6 +809,8 @@ struct Translator<'a> {
     /// While the cases of an EXEC SQL statement are written: the subscripts which the lambda
     /// uses, each with the name of the local which keeps it (`places.rs`, `sql.rs`).
     sql_indices: Option<Vec<(String, String)>>,
+    /// While a STRING, UNSTRING or INSPECT about national characters is written, see `strings.rs`.
+    is_wide: bool,
     /// What a [`ir::Expression::Value`] stands for.
     value: Option<numbers::Num>,
     /// The decimals it is computed with, see [`numbers::decimals_of`].
@@ -929,6 +931,7 @@ impl<'a> Translator<'a> {
             counters: Vec::new(),
             sql_statements: Vec::new(),
             sql_indices: None,
+            is_wide: false,
             value: None,
             value_decimals: None,
             value_is_exact: false,

@@ -599,8 +599,8 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
   (`every` in `functions.rs`).
   - For IBM each step of a sum has no more digits before the point than the most digits (30)
     leave besides the decimals of the arguments, as in the interpreter. Where a sum or a range
-    can have more, `HexFloat.limitedSum` and `HexFloat.limited` throw a `HexFloat.SizeError`,
-    so `ON SIZE ERROR` is in a `try`.
+    can have more, `HexFloat.carriedSum` and `HexFloat.carried` cut off the first digits, with a
+    warning ([what that changes](../using/other-results.md#more-than-30-digits-on-the-way)).
   - For IBM other arguments are computed as anywhere else, with the digits of each step.
   - Where IBM computes the function in floating point, for an item in floating point or for
     `MEAN` and the like, it is a `HexFloat[]` (`every_hexadecimal`, `all_arguments` in
@@ -1135,7 +1135,9 @@ Where the interpreter gives an address (`crates/cobaltite-interp/src`), and wher
     `VALUE` which can be used before they are set.
   - By the rules of IBM an intermediate result has the digits of the `PICTURE`s. One with more is a size error, tested
     before with `ON SIZE ERROR` (`size_tests`); without it the run ends (`HexFloat.limited`). This also holds for `ABS`,
-    `MAX`, `MIN` and other functions of such an item, and for each step of `SUM` and `RANGE` (`limited_steps`).
+    `MAX`, `MIN` and other functions of such an item. Where a step has as many digits as there can be, 30 or 31, one with
+    more is no size error: `HexFloat.carried` cuts off its first digits (`cuts_digits`), also in each step of `SUM` and
+    `RANGE` (`limited_steps`).
   - With `ARITHMETIC"OSVS"` and `"VSC2"` of Micro Focus (HRCDRHCDIR1A) nothing is stored then, and the run goes on. With a
     division by an item a `try` keeps the order: only a division by zero which comes first ends the run. `SUM` and
     `RANGE` where a step can have too many digits are refused there without `ON SIZE ERROR`.

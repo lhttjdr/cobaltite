@@ -499,7 +499,7 @@ where def byValue     =  %except(ISO<2002) %read [BY] VALUE (modifier | arg)+  e
 
 源程序中的选项，例如 `CBL TRUNC(BIN)`，会改变它们所针对的程序的规则，参见 [options.rs](../../../crates/cobaltite-rules/src/options.rs)。它们优先于所有规则文件，此时规则的证据就是该选项的证据。[这是它们的作用](../dialects/compatibility/options.md#源程序中的选项)。以下这些值用于 IBM 的选项，也可以写在文件中：
 
-- `arithmetic = "limited-31"`：与 `limited` 相同，但为 31 位，用于 `ARITH(EXTEND)`。与之配合时 `max-digits` 应为 31。
+- `arithmetic = "limited-31"`：与 `limited` 相同，但为 31 位，用于 `ARITH(EXTEND)`。与之配合时 `max-digits` 应为 31。两者都会在中间结果位数超出时丢掉最前面的位并给出警告，这不是长度错误（[影响](../using/other-results.md#中间结果超过-30-位)）。
 - `arithmetic = "os-vs"`：OS/VS COBOL 的中间结果（GC26-3857-3 的附录 D），用于 Micro Focus 的 `ARITHMETIC"OSVS"`；参见 [compatibility.md](../dialects/compatibility/options.md#源程序中的选项)。与之配合时 `max-digits` 应为 18。
 - `display-numbers = "sign-in-front"`：`DISPLAY` 将符号显示为单独的字符，用于 `DISPSIGN(SEP)`。
 - `display-numbers = "micro-focus-compat"` 和 `"micro-focus-sep"`：同 `"micro-focus"`，但符号在最后一位数字里或在前面，用于 Micro Focus 在 IBM 大型机方言下的 `DISPSIGN"COMPAT"` 和 `"SEP"`（GUID-D16C5A95）。

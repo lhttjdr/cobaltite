@@ -540,6 +540,12 @@ final class KeyedFile extends CobolFile {
     }
 
     @Override
+    KeyedFile tooShort(boolean isTooShort) {
+        super.tooShort(isTooShort);
+        return this;
+    }
+
+    @Override
     KeyedFile over(String area) {
         super.over(area);
         return this;
@@ -2938,12 +2944,15 @@ final class KeyedFile extends CobolFile {
     }
 
     private String put(String record) {
-        if (record == null) {
-            return "44";
-        }
         boolean isAllowed = mode == Mode.OUTPUT || (mode == Mode.EXTEND && !isDirect) || (mode == Mode.BOTH && isDirect);
         if (!isAllowed) {
+            if (record == null) {
+                decideState("WRITE", "48");
+            }
             return "48";
+        }
+        if (record == null) {
+            return "44";
         }
         if (isUncreated) {
             return "24";
@@ -3001,7 +3010,10 @@ final class KeyedFile extends CobolFile {
 
     private String replace(String record) {
         if (record == null) {
-            return "44";
+            // The length counts only where there is a record to replace.
+            String status = mode != Mode.BOTH ? "49" : !isDirect && lastRead == null ? "43" : "44";
+            decideState("REWRITE", status);
+            return status;
         }
         String own = isRelative ? wanted : keys.get(0).in(record);
         String result = checkCurrent(own, "REWRITE");

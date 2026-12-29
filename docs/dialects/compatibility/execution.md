@@ -861,6 +861,10 @@ an `OPTIONAL` file that was not there. This is so for sequential, line sequentia
 and GnuCOBOL only a file with `OPTIONAL` is made, and the others give 35. With `NOOPTIONAL-FILE` both give
 35, also where `RM` sets the directive (BKCGCGRMCIS002F015, Enterprise Developer 2.3 Update 1).
 
+## A record of a wrong length for a file which is not open
+
+A `WRITE` or `REWRITE` of a record whose length is not valid, while the file is not open for it or no record was read before the `REWRITE`, has two statuses to choose from. In GnuCOBOL it is that of the file, 48, 49 or 43, as `cobc` 3.2 has it. For every other dialect it is the point `UFI056`, refused by default at the statement; `unguaranteed` does as GnuCOBOL ([evidence](../../evidence/README.md#state-before-length)).
+
 ## Environment variables of files, for IBM
 
 A file is where the environment variable `DD_` and its name says, or the one with the name alone, or else at the name

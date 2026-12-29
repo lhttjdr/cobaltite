@@ -11,7 +11,8 @@
 //! is `wrong` is run too: one which holds fails the test, so who corrects the defect writes `yes` and `ok`.
 //! `--- in <name> <text>` is a file which is there before, `--- protected <name> <text>` one which may only be read, `--- env <name>
 //! <text>` a variable of the environment, `--- file <name> <text>` a file which has to be there afterwards, `--- told <text>` what the
-//! run says on its error output, `--- args <arguments>` more arguments for `cobaltite`. \\, \n, \r, \t, \0 and \x with two hexadecimal
+//! run says on its error output, `--- args <arguments>` more arguments for `cobaltite`, `--- unguaranteed <code>` a point of
+//! behaviour no manual settles which is accepted so. \\, \n, \r, \t, \0 and \x with two hexadecimal
 //! digits, up to \x7f, are written so in the texts of files.
 
 use std::collections::BTreeMap;
@@ -41,6 +42,8 @@ struct Case {
     before: Vec<(String, String)>,
     protected: Vec<(String, String)>,
     variables: Vec<(String, String)>,
+    /// The points of behaviour no manual settles which are accepted with `unguaranteed`.
+    accepted: Vec<String>,
     after: Vec<(String, String)>,
 }
 
@@ -80,7 +83,7 @@ fn cases(name: &str) -> Vec<Case> {
         let (before, rest) = rest.split_once("--- source\n").unwrap();
         let (source, rest) = rest.split_once("--- out\n").unwrap();
         let facts = |what: &str| before.lines().filter_map(|l| l.strip_prefix(what)).map(file).collect::<Vec<_>>();
-        assert!(before.lines().all(|l| ["--- in ", "--- protected ", "--- env ", "--- args "].iter().any(|p| l.starts_with(p))), "{title}");
+        assert!(before.lines().all(|l| ["--- in ", "--- protected ", "--- env ", "--- args ", "--- unguaranteed "].iter().any(|p| l.starts_with(p))), "{title}");
         let mut case = Case {
             title: title.to_string(),
             status: fact("status"),
@@ -95,6 +98,7 @@ fn cases(name: &str) -> Vec<Case> {
             before: facts("--- in "),
             protected: facts("--- protected "),
             variables: facts("--- env "),
+            accepted: before.lines().filter_map(|l| l.strip_prefix("--- unguaranteed ")).map(|c| format!("{c}=unguaranteed")).collect(),
             after: Vec::new(),
         };
         for line in rest.lines() {
@@ -178,6 +182,9 @@ fn file_cases() {
         if case.dialect == "RM" {
             c.arg("--rules").arg(&files_of_rm);
         }
+        case.accepted.iter().for_each(|a| {
+            c.args(["--unspecified", a]);
+        });
         c.args(&case.args).arg("../m.cbl").current_dir(folder).stdin(Stdio::null()).envs(case.variables.iter().cloned());
         c
     };

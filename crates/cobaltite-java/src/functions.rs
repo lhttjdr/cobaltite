@@ -5,7 +5,7 @@ use cobaltite_ir::style;
 use cobaltite_rules::NumvalFSign;
 use cobaltite_runtime::{Decimal, Elementary, Kind, Style, MAX_DIGITS};
 
-use crate::numbers::{limited, of_floating, power, without, Num, Type, ADDITIVE, MULTIPLICATIVE, PRIMARY, RANDOM_DECIMALS};
+use crate::numbers::{carried, limited, of_floating, power, without, Num, Type, ADDITIVE, MULTIPLICATIVE, PRIMARY, RANDOM_DECIMALS};
 use crate::places::{floating_of, literal, number_of};
 use crate::statements::is_not_zero;
 use crate::syntax::Result;
@@ -352,8 +352,9 @@ impl Translator<'_> {
             }
         }
         let steps = self.limited_steps(call);
-        // A size error ends the program, except with ON SIZE ERROR.
-        if let Some(before) = steps.filter(|_| self.ir.rules.ignores_division_by_zero() && !self.is_checked) {
+        let cuts = self.ir.rules.cuts_digits();
+        // [MF] A size error ends the program, except with ON SIZE ERROR.
+        if let Some((before, _)) = steps.filter(|_| !cuts && self.ir.rules.ignores_division_by_zero() && !self.is_checked) {
             let name = function_name(call.function);
             return self.no(format!("{name} of a binary item whose bytes hold more than its PICTURE, which can have more than {before} digits before the point, without ON SIZE ERROR"));
         }
@@ -365,8 +366,9 @@ impl Translator<'_> {
             return self.no("FUNCTION MOD or REM of a function in floating point");
         }
         let within = |n: Num| match steps {
-            Some(before) => limited(Num::new(n.big(), PRIMARY, Type::Big, n.max, n.scale, n.can_be_negative), before),
-            None if has_any_size => limited(n, MAX_DIGITS - call.form.decimals.min(MAX_DIGITS)),
+            Some((before, most)) if cuts => carried(n, before, most),
+            Some((before, _)) => limited(Num::new(n.big(), PRIMARY, Type::Big, n.max, n.scale, n.can_be_negative), before),
+            None if has_any_size && !cuts => limited(n, MAX_DIGITS - call.form.decimals.min(MAX_DIGITS)),
             None => n,
         };
         let bigs = || all.iter().map(Num::big).collect::<Vec<_>>().join(", ");
@@ -455,22 +457,24 @@ impl Translator<'_> {
 }
 
 impl Translator<'_> {
-    /// For SUM and RANGE of a binary item whose bytes hold more than its PICTURE: the digits before the point which each
-    /// step has room for, if one can have more. The PICTUREs keep below that, but not all bytes of COMP.
-    fn limited_steps(&self, call: &NumberCall) -> Option<u32> {
+    /// For SUM and RANGE of a binary item whose bytes hold more than its PICTURE, or of a function in floating point: the
+    /// digits before the point which each step has room for, and all of its digits, if one can have more. The PICTUREs
+    /// keep below that.
+    fn limited_steps(&self, call: &NumberCall) -> Option<(u32, u32)> {
         if !matches!(call.function, NumberFunction::Sum | NumberFunction::Range) {
             return None;
         }
         let most = self.ir.rules.most_digits()?;
         let before = most - call.form.decimals.min(most);
-        let is_filled = call.numbers.iter().any(|n| matches!(n, Given::One(e) if self.has_filled(e)));
-        let can_have_more = is_filled && self.function_bound(call, self.value_bound()).is_none_or(|b| b > power(before));
-        can_have_more.then_some(before)
+        // [MF] There the sum of a function in floating point has a limit of its own, see `within`.
+        let is_filled = || call.numbers.iter().any(|n| matches!(n, Given::One(e) if self.has_filled(e)));
+        let can_have_more = (self.ir.rules.cuts_digits() || is_filled()) && self.function_bound(call, self.value_bound()).is_none_or(|b| b > power(before));
+        can_have_more.then_some((before, most))
     }
 
-    /// Whether there is such a function in it, which finds a size error while it computes.
+    /// [MF] Whether there is such a function in it, which finds a size error while it computes.
     pub(crate) fn has_limited_steps(&self, e: &Expression) -> bool {
-        has_function(e, &|f: &NumberCall| self.limited_steps(f).is_some())
+        !self.ir.rules.cuts_digits() && has_function(e, &|f: &NumberCall| self.limited_steps(f).is_some())
     }
 
     /// SIGN, FRACTION-PART, SECONDS-PAST-MIDNIGHT and those of dates which take integers, as
@@ -665,21 +669,22 @@ impl Translator<'_> {
             NumberFunction::Range => can_be_too_large(largest.saturating_mul(2)),
             _ => false,
         };
-        // That is a size error, which ends the program, except with ON SIZE ERROR.
-        if limits && self.ir.rules.ignores_division_by_zero() && !self.is_checked {
+        // [MF] That is a size error, which ends the program, except with ON SIZE ERROR.
+        let cuts = self.ir.rules.cuts_digits();
+        if limits && !cuts && self.ir.rules.ignores_division_by_zero() && !self.is_checked {
             return self.no(format!("{} with the subscript ALL, which can have more than {most} digits, without ON SIZE ERROR", function_name(call.function)));
         }
         let largest_of = |max: u128| if limits { max.min(limit - 1) } else { max };
         Ok(match call.function {
             NumberFunction::Sum if limits => {
-                let code = format!("HexFloat.limitedSum({before}, {array})");
+                let code = if cuts { format!("HexFloat.carriedSum({before}, {most}, {array})") } else { format!("HexFloat.limitedSum({before}, {array})") };
                 Num::new(code, PRIMARY, Type::Big, largest_of(largest.saturating_mul(count)), decimals, negative)
             }
             NumberFunction::Sum => big("sum", largest.saturating_mul(count), negative),
             NumberFunction::Maximum => big("maximum", largest, negative),
             NumberFunction::Minimum => big("minimum", largest, negative),
             NumberFunction::Range if limits => {
-                let code = format!("HexFloat.limited(Functions.range({array}), {before})");
+                let code = if cuts { format!("HexFloat.carried(Functions.range({array}), {before}, {most})") } else { format!("HexFloat.limited(Functions.range({array}), {before})") };
                 Num::new(code, PRIMARY, Type::Big, largest_of(largest.saturating_mul(2)), decimals, false)
             }
             NumberFunction::Range => big("range", largest.saturating_mul(2), false),

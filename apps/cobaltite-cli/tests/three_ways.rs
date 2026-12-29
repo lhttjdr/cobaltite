@@ -79,6 +79,35 @@ fn in_files(folder: &Path, found: &mut Vec<(PathBuf, String, String)>) {
     }
 }
 
+/// Sources which run together, with the one first which `java` can start: `run` and `compile` start the first one, and only the class of
+/// a program which no other one calls has a `main`.
+fn with_start_first(mut sources: Vec<String>) -> Vec<String> {
+    let upper: Vec<String> = sources.iter().map(|s| s.to_uppercase()).collect();
+    let is_called = |i: usize| {
+        let after = upper[i].split("PROGRAM-ID").nth(1).unwrap_or_default().trim_start_matches(['.', ' ', '\n', '\'', '"']);
+        let id = after.split(['.', ' ', '\n', '\'', '"']).next().unwrap_or_default();
+        let calls = ['\'', '"'].map(|q| format!("CALL {q}{id}{q}"));
+        upper.iter().enumerate().any(|(j, s)| j != i && calls.iter().any(|c| s.contains(c)))
+    };
+    if is_called(0) {
+        if let Some(first) = (1..sources.len()).find(|&i| !is_called(i)) {
+            let first = sources.remove(first);
+            sources.insert(0, first);
+        }
+    }
+    sources
+}
+
+#[test]
+fn the_program_which_nobody_calls_starts() {
+    let [sub, main, other] = ["PROGRAM-ID. S.\nGOBACK.", "PROGRAM-ID. M.\nCall 's'.", "PROGRAM-ID. 'O'.\nGOBACK."].map(String::from);
+    let ordered = |all: &[&String]| with_start_first(all.iter().map(|s| s.to_string()).collect());
+    assert_eq!(ordered(&[&sub, &main]), [main.clone(), sub.clone()]);
+    assert_eq!(ordered(&[&sub, &other, &main]), [other.clone(), sub.clone(), main.clone()]);
+    assert_eq!(ordered(&[&main, &sub]), [main.clone(), sub.clone()]);
+    assert_eq!(ordered(&[&sub]), [sub]);
+}
+
 /// The programs of all tests, each once for each dialect.
 fn cases() -> (Vec<Case>, corpus::Programs) {
     use sha2::Digest;
@@ -108,7 +137,7 @@ fn cases() -> (Vec<Case>, corpus::Programs) {
             let hash = sha2::Sha256::digest(format!("{dialect}\n{}", found.sources.join("\n=\n")));
             let hash: String = hash.iter().take(4).map(|b| format!("{b:02x}")).collect();
             if seen.insert(hash.clone()) {
-                all.push(Case { id: format!("{}#{hash}", found.place), sources: found.sources.clone(), dialect, is_only_read: false });
+                all.push(Case { id: format!("{}#{hash}", found.place), sources: with_start_first(found.sources.clone()), dialect, is_only_read: false });
             }
         }
     }

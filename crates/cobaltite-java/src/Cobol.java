@@ -550,6 +550,63 @@ final class Cobol {
         return 0;
     }
 
+    /** The same with a figurative constant, whose national characters `unit` are repeated to the length of the other one. */
+    static int compareNationalAll(String a, boolean aNational, String unit) {
+        String x = aNational ? a : national(a);
+        return compareNational(x, true, nationalAll(unit, x.length()), true);
+    }
+
+    /** National characters repeated to so many bytes. */
+    static String nationalAll(String unit, int size) {
+        return size <= 0 ? "" : unit.repeat((size - 1) / unit.length() + 1).substring(0, size);
+    }
+
+    /** National characters as those of ASCII, and X'FF' for all others: `narrow` of national.rs. */
+    static String narrow(String national) {
+        char[] out = new char[national.length() / 2];
+        for (int i = 0; i < out.length; i++) {
+            char low = national.charAt(2 * i + 1);
+            out[i] = national.charAt(2 * i) == 0 && low < 0x80 ? low : (char) 0xFF;
+        }
+        return new String(out);
+    }
+
+    /** National characters with a `char` for each position, for STRING, UNSTRING and INSPECT. */
+    static String units(String national) {
+        char[] out = new char[national.length() / 2];
+        for (int i = 0; i < out.length; i++) {
+            out[i] = (char) (national.charAt(2 * i) << 8 | national.charAt(2 * i + 1));
+        }
+        return new String(out);
+    }
+
+    /** The bytes of such a text, the other way round. */
+    static String nationalBytes(String units) {
+        char[] out = new char[2 * units.length()];
+        for (int i = 0; i < units.length(); i++) {
+            out[2 * i] = (char) (units.charAt(i) >> 8);
+            out[2 * i + 1] = (char) (units.charAt(i) & 0xFF);
+        }
+        return new String(out);
+    }
+
+    /**
+     * The first byte, counted from 1, of a part of an item which has `size` characters of `width` bytes. The program ends if the
+     * part, which starts at the character `start` and has `length` of them, is not within the item, or has less than `least`.
+     */
+    static int firstByte(int start, int length, int least, int size, int width) {
+        if (start < 1 || length < least || start > size || length > size - start + 1) {
+            throw new IndexOutOfBoundsException("(" + start + ":" + length + ") is not within " + size + " characters");
+        }
+        return (start - 1) * width + 1;
+    }
+
+    /** The bytes of that part. */
+    static int bytesOf(int start, int length, int least, int size, int width) {
+        firstByte(start, length, least, size, width);
+        return length * width;
+    }
+
     // -- text ---------------------------------------------------------------
 
     /** With spaces up to the size of the field. */
@@ -612,7 +669,7 @@ final class Cobol {
     }
 
     private static void checkPartOrNone(int size, int start, int length) {
-        if (start < 1 || start > size || length < 0 || start - 1 + length > size) {
+        if (start < 1 || start > size || length < 0 || start - 1L + length > size) {
             throw new IndexOutOfBoundsException("(" + start + ":" + length + ") is not within " + size + " characters");
         }
     }
@@ -639,7 +696,7 @@ final class Cobol {
     }
 
     private static void checkPart(int size, int start, int length) {
-        if (start < 1 || length < 1 || start - 1 + length > size) {
+        if (start < 1 || length < 1 || start - 1L + length > size) {
             throw new IndexOutOfBoundsException("(" + start + ":" + length + ") is not within " + size + " characters");
         }
     }
@@ -1079,11 +1136,13 @@ final class Cobol {
             chosenIn = encoding;
         }
 
-        /** DISPLAY UPON ENVIRONMENT-VALUE: nothing if no name was chosen, as the interpreter has it. */
-        static void setValue(String value, boolean trims) {
-            if (chosen != null && !chosen.isEmpty()) {
-                set(chosen, value, trims, chosenIn);
+        /** DISPLAY UPON ENVIRONMENT-VALUE. False, for ON EXCEPTION, if no name was chosen: then nothing is set. */
+        static boolean setValue(String value, boolean trims) {
+            if (chosen == null || chosen.isEmpty()) {
+                return false;
             }
+            set(chosen, value, trims, chosenIn);
+            return true;
         }
 
         /**

@@ -255,7 +255,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <ブロック、:
 - **厳密な結果を持たない関数**（`SQRT` など）は `Functions.java` にあり、インタプリタが GnuCOBOL について持つ桁を使います：最大 96 桁で、`elementary.rs` と同じように計算します。`HexFloat` も同じ級数を使い、自分の桁に丸めます。
 - **べき乗**で指数が整数リテラルでないものは、GnuCOBOL では `Functions.power` です。整数の指数では全桁を、それ以外では関数の桁を使います。`exact.rs` と同じです。負の数の小数を含むべき乗は `Functions.NoPower` であり、ゼロ除算と同じように捕捉されます。`ON SIZE ERROR` がある場合、文は `try` の中にあります（`compute_parts_checked`）。0 の 0 乗は 1 として格納しますが、そこではやはりサイズエラーです：そのとき `Functions.power` は `Functions.zeroPower` を設定し、文は事前にそれを false にします。
 - **添字 ALL** はすべての出現のストリームで、関数のために配列にします（`functions.rs` の `every`）。
-  - IBM では、合計の各段階は、最大桁数（30）から引数の小数桁を除いた桁数より多くの整数桁を持ちません。インタプリタと同じです。合計や範囲がそれより多くの桁を持ちうる場合、`HexFloat.limitedSum` と `HexFloat.limited` が `HexFloat.SizeError` を投げるので、`ON SIZE ERROR` は `try` の中にあります。
+  - IBM では、合計の各段階は、最大桁数（30）から引数の小数桁を除いた桁数より多くの整数桁を持ちません。インタプリタと同じです。合計や範囲がそれより多くの桁を持ちうる場合、`HexFloat.carriedSum` と `HexFloat.carried` が先頭の桁を切り捨て、警告を出します（[影響](../using/other-results.md#30-桁を超える途中の結果)）。
   - IBM では、それ以外の引数はほかの場所と同じく、各段階の桁で計算します。
   - IBM が関数を浮動小数点で計算する場合（浮動小数点のデータ項目や、`MEAN` などの場合）、それは `HexFloat[]` です（`hexadecimal.rs` の `every_hexadecimal`、`all_arguments`）。
 - **数値を返す関数の DISPLAY** は、GnuCOBOL と同じように `Cobol.shownComputed` で表示します：それを収める余地のある 2 進数の桁、または必要なだけの桁です。`MAX`、`MIN`、`MEDIAN` は、それが該当する引数を表示します。添字 ALL が表すものも同様です：`shown_arguments` は、各引数について `DISPLAY` が示すものの `String[]` を作り、そこでは出現の経路がデータ項目の代わりになります（`occurrence`）。`MEDIAN` がそうなるのは引数の数が奇数の場合だけで、同じ値の最初のものです（`Functions.shownMedian`）。
@@ -468,7 +468,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <ブロック、:
 - **`PICTURE` を超える値を持つ `BINARY`** は、インタープリターと同じく全バイトの数値になります。Micro Focus の `TRUNC`（HRCDRHCDIR73）と IBM の `TRUNC(STD)` は格納時に桁を切り捨て、読み取り時には切り捨てません。
   - 数値の格納以外の方法で設定されうる項目だけが、バイトに基づく型と範囲を持ちます（`filled.rs`、`Program::filled`）。このとき `9(9) COMP` は `long`、`9(18) COMP` は `BigDecimal` です。ほかの項目は `PICTURE` に基づくままです。
   - 対象は、`REDEFINES` や `RENAMES` のある項目、文字を受け取る集団の中の項目、読み込まれるレコードの中の項目、`EXTERNAL` の項目、ポインターが指しうる項目、`LINKAGE SECTION` の項目、`BY REFERENCE` で渡す項目、`RETURNING` の後の項目、`VALUE` がなく設定前に使われうる項目です。
-  - IBM の規則では、中間結果の桁数は `PICTURE` で決まります。それを超えると桁あふれです。`ON SIZE ERROR` があれば事前に検査し（`size_tests`）、なければ実行が終わります（`HexFloat.limited`）。このような項目の `ABS`、`MAX`、`MIN` などの関数でも、`SUM` と `RANGE` の各段階でも同じです（`limited_steps`）。
+  - IBM の規則では、中間結果の桁数は `PICTURE` で決まります。それを超えると桁あふれです。`ON SIZE ERROR` があれば事前に検査し（`size_tests`）、なければ実行が終わります（`HexFloat.limited`）。このような項目の `ABS`、`MAX`、`MIN` などの関数でも同じです。段階の桁数が上限（30 または 31）に達しているときは、超えても桁あふれではありません。`HexFloat.carried` が先頭の桁を切り捨てます（`cuts_digits`）。`SUM` と `RANGE` の各段階も同じです（`limited_steps`）。
   - Micro Focus の `ARITHMETIC"OSVS"` と `"VSC2"`（HRCDRHCDIR1A）では、このとき何も格納せずに実行を続けます。項目による除算も含む場合は `try` で順序を保ち、先に起きたゼロ除算だけが実行を終わらせます。そこでは、`SUM` と `RANGE` の途中の桁数が多すぎうる場合、`ON SIZE ERROR` がなければ翻訳を拒否します。
   - 8 バイトを超える `BINARY (n)`（HRLHLHPDF40Q）は `BigDecimal` です。符号なしの 16 バイトで最上位ビットが 1 の数値は、インタープリターと同じく読み取り時に実行を終わらせます（[意味規則](../execution/semantic-rules.md)を参照）。そのため、このような `COMP-5` の項目は常に領域に置かれ（`find_areas`）、`BINARY` の項目は `CALL` がそのバイトを設定しうる場合に置かれます。`CALL` は文字を渡すだけで、数値としては読み取りません。
   - Micro Focus の 19 から 38 桁の `COMP`、`COMP-5`、`COMP-X` と、`X(9)` から `X(16)` も同じです（HRLHLHCLANU935、HRLHLHCLANU943。テスト `binaries_of_19_to_38_digits_hrlhlhclanu935_hrlhlhclanu943`）。

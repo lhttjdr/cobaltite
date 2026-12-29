@@ -4769,3 +4769,223 @@ display "S"
 compute r = n2 + 1 b-or 70000 display r
 --- unsettled
 (UAR017 
+=== NUM-460 IBM: an intermediate result with more than 30 digits loses the first ones, which is no size error (Programming Guide of Enterprise COBOL 6.5, pp. 837-840; Language Reference of Enterprise COBOL 6.4, p. 297)
+--- run right compiled right java right dialect IBM
+01 N PIC 9(3)V99 VALUE 7.
+01 A PIC 9(18) VALUE 999999999999999999.
+01 X PIC 9(18) VALUE 100000000000000000.
+01 Y PIC 9(18) VALUE 20000000000005.
+01 R PIC 9(18) VALUE 0.
+procedure division.
+compute n = a * a / a / a on size error display 'SE' not on size error display 'OK' end-compute display n
+compute r = x * y / x on size error display 'SE' end-compute display r
+compute r = x * y / x display r
+--- out
+OK
+00000
+000000000000000005
+000000000000000005
+--- warned
+an intermediate result has more than 30 digits: its first digits are cut off
+=== NUM-461 GC: all digits of an intermediate result count (cobc 3.2)
+--- run right compiled right java right dialect GC
+01 N PIC 9(3)V99 VALUE 7.
+01 A PIC 9(18) VALUE 999999999999999999.
+procedure division.
+compute n = a * a / a / a on size error display 'SE' not on size error display 'OK' end-compute display n
+--- out
+OK
+001.00
+=== NUM-462 GC: DIVIDE GIVING an item with P: the remainder is that of what the item has (cobc 3.2)
+--- run right compiled right java right dialect GC
+01 SV PIC S9(4)V99 VALUE 1234.50.
+01 TV PIC 9(3)PP.
+01 R PIC S9(3).
+procedure division.
+divide sv by 7 giving tv remainder r display tv ' ' r
+divide sv by 7 giving tv rounded remainder r display tv ' ' r
+move -1234.50 to sv divide sv by 7 giving tv remainder r display tv ' ' r
+--- out
+00100 +534
+00200 +534
+00100 -534
+=== NUM-463 IBM: a national item with ZERO and SPACE has as many of them as it has characters (Language Reference of Enterprise COBOL 6.4, p. 277)
+--- run right compiled right java right dialect IBM
+01 N PIC N(4).
+procedure division.
+move zero to n if n = zero and n not = space display 'Y' else display 'N' end-if
+if n > space display 'G' end-if if space > n display 'L' end-if
+move zero to n(2:2) move n'a' to n(1:1) if n = n'a000' display 'P' end-if if n(2:2) = zero display 'Z' else display 'NZ' end-if
+--- out
+Y
+G
+P
+Z
+=== NUM-464 IBM: the class of a national item is that of its characters (Language Reference of Enterprise COBOL 6.4, p. 271)
+--- run right compiled right java right dialect IBM
+01 N PIC N(4).
+procedure division.
+move 'ab' to n if n is alphabetic display 'A' else display 'NA' end-if if n is alphabetic-lower display 'L' else display 'NL' end-if
+move '1234' to n if n is numeric display 'N' else display 'NN' end-if move '12' to n if n is numeric display 'N' else display 'NN' end-if
+--- out
+A
+L
+N
+NN
+=== NUM-465 IBM: positions of a part of a national item are characters (Language Reference of Enterprise COBOL 6.4, p. 75)
+--- run right compiled right java right dialect IBM
+01 N PIC N(4) VALUE N'abcd'.
+01 G.
+ 05 M PIC N(3) OCCURS 2.
+01 I PIC 9 VALUE 2.
+procedure division.
+if n(2:2) = n'bc' display 'Y' end-if move n'x' to n(4:1) if n = n'abcx' display 'Y' end-if
+move n'q' to n(i:) if n = n'aq  ' display 'Y' end-if
+move n'xyz' to m(2) move n'w' to m(i)(3:1) if m(2) = n'xyw' display 'Y' end-if
+--- out
+Y
+Y
+Y
+Y
+=== NUM-466 IBM: a part which goes beyond the characters of a national item (Language Reference of Enterprise COBOL 6.4, p. 75)
+--- run right compiled right java right dialect IBM
+01 N PIC N(4) VALUE N'abcd'.
+01 K PIC 9 VALUE 4.
+procedure division.
+if n(k:1) = n'd' display 'Y' end-if if n(k:2) = n'd' display 'N' end-if
+--- out
+Y
+--- told
+(4:2) is not within
+=== NUM-467 IBM: STRING into and UNSTRING of a national item count characters (Language Reference of Enterprise COBOL 6.4, pp. 459, 466)
+--- run right compiled right java right dialect IBM
+01 N PIC N(6).
+01 A PIC N(3).
+01 B PIC N(3).
+01 K PIC 99 VALUE 1.
+procedure division.
+move spaces to n string n'ab' n'b c' delimited by space n'x' delimited by size into n pointer k display k if n = n'abbx  ' display 'Y' end-if
+move 'ab,b,c' to n move 1 to k unstring n delimited by n',' into a b pointer k display k if a = n'ab' and b = n'b' display 'Y' end-if
+move 6 to k string n'zz' delimited by size into n pointer k on overflow display 'O' end-string display k
+--- out
+05
+Y
+06
+Y
+O
+07
+=== NUM-468 IBM: INSPECT of a national item looks at characters, and not at bytes (Language Reference of Enterprise COBOL 6.4, p. 358)
+--- run right compiled right java right dialect IBM
+01 N PIC N(6) VALUE N'abcabc'.
+01 K PIC 99 VALUE 0.
+procedure division.
+inspect n tallying k for characters display k
+move 0 to k inspect n tallying k for characters before n'c' display k
+move nx'610061616100006100200020' to n move 0 to k inspect n tallying k for all n'a' display k
+move ' ab' to n move 0 to k inspect n tallying k for leading spaces display k
+inspect n replacing all n'a' by n'z' if n = n' zb' display 'Y' end-if
+inspect n replacing characters by n'q' after n'z' if n = n' zqqqq' display 'Y' end-if
+inspect n converting n'zq' to n'yr' if n = n' yrrrr' display 'Y' end-if
+--- out
+06
+02
+01
+01
+Y
+Y
+Y
+=== NUM-469 INIT-BY-TYPE: an index-name of the WORKING-STORAGE SECTION starts with 1 (GUID-FC6FFD2F)
+--- run right compiled right java right
+$set init-by-type
+01 T.
+ 03 C PIC X OCCURS 3 INDEXED BY K.
+01 I PIC 9.
+procedure division.
+set i to k display i
+--- out
+1
+=== NUM-470 GC: the bytes which SYNCHRONIZED leaves free (cobc 3.2)
+--- run right compiled right java right dialect GC
+01 G.
+ 05 A PIC X.
+ 05 B COMP-5 PIC S9(9) SYNC.
+01 M.
+ 05 N PIC X VALUE 'N'.
+ 05 O COMP-5 PIC S9(4) SYNC.
+procedure division.
+inspect g replacing all low-value by '.' inspect m replacing all low-value by '.' display g '|' m '|'
+--- out
+    ....|N...|
+=== NUM-471 IBM: the remainder of a DIVIDE GIVING an item with P is that of the quotient in an intermediate field (Language Reference of Enterprise COBOL 6.4, p. 338)
+--- run right compiled right java right dialect IBM
+01 T PIC 9(3)PP.
+01 R PIC 9(3).
+procedure division.
+divide 1234 by 7 giving t remainder r display r
+divide 1234 by 7 giving t rounded remainder r display r
+--- out
+002
+002
+=== NUM-472 ARITHMETIC"VSC2": an intermediate result with too many digits is a size error: only the mainframe is told to cut its first ones (HRLHLPDF603S005)
+--- run right compiled right java right
+$set arithmetic"vsc2"
+01 LX.
+ 05 L PIC 9(18) COMP.
+01 D PIC 9V9(12) VALUE 0.
+01 Q PIC 9(9) VALUE 7.
+procedure division.
+move high-values to lx
+compute q = function sum(l d) on size error display 'SE' end-compute display q
+--- out
+SE
+000000007
+=== NUM-473 DIVIDE GIVING an item with P: the remainder is that of what the item has (HRLHLHPDF80E)
+--- run right compiled right java right
+01 T PIC 9(3)PP.
+01 R PIC 9(3).
+procedure division.
+divide 1234 by 7 giving t remainder r display r
+divide 1234 by 7 giving t rounded remainder r display r
+--- out
+534
+534
+=== NUM-474 ARITHMETIC"VSC2": DIVIDE GIVING an item with P: no page tells of the quotient of the mainframe rules (HRLHLHPDF80E HRLHLPDF603S005)
+--- run right compiled right java right
+$set arithmetic"vsc2"
+01 T PIC 9(3)PP.
+01 R PIC 9(3).
+procedure division.
+divide 1234 by 7 giving t remainder r display r
+divide 1234 by 7 giving t rounded remainder r display r
+--- out
+002
+002
+--- unsettled
+=== NUM-475 IBM: a power with more than 30 digits stops the run, not yet as the page has it: it carries 30 digits, and does not tell how many its internal results have (Programming Guide of Enterprise COBOL 6.5, pp. 838-839)
+--- run right compiled right java refused dialect IBM
+01 I PIC 99 VALUE 99.
+01 N PIC 99 VALUE 30.
+01 R PIC 9(18) VALUE 5.
+procedure division.
+compute r = i ** 30 on size error display 'SE' end-compute display r
+compute r = i ** n display r
+--- out
+SE
+000000000000000005
+--- told
+an intermediate result has too many digits
+=== NUM-476 IBM: ARITH(EXTEND) has 31 digits, and more lose the first ones (Programming Guide of Enterprise COBOL 6.5, pp. 837-840)
+--- run right compiled right java refused dialect IBM
+cbl arith(extend)
+01 A PIC 9(18) VALUE 100000000000000000.
+01 B PIC 9(18) VALUE 20000000000005.
+01 C PIC 9(18) VALUE 200000000000005.
+01 R PIC 9(18) VALUE 0.
+procedure division.
+compute r = a * b / a display r
+compute r = a * c / a on size error display 'SE' end-compute display r
+--- out
+000020000000000005
+000000000000000005
+--- warned
+an intermediate result has more than 31 digits: its first digits are cut off

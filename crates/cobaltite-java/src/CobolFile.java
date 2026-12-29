@@ -167,6 +167,9 @@ class CobolFile {
     /** What {@link #withLength} says. */
     private long wantedLength;
     private boolean hasLength;
+
+    /** The next record which is written or replaced has fewer characters than the shortest one of the file. */
+    private boolean isTooShort;
     private boolean isInLine;
     /** LINAGE: the values which it has now, given by {@link #paged} before OPEN and WRITE; null without LINAGE. */
     private Page given;
@@ -2211,6 +2214,17 @@ class CobolFile {
     /** The same at UFI028, or UFI030 in GnuCOBOL, for a REWRITE or DELETE of a record which another file deleted after it was read. */
     final void decideDeleted(String statement) {
         decided(point(isGnuCobol ? "UFI030" : "UFI028"), "not supported: " + statement + " of the record of the file " + name + " which was read last, as another file deleted it meanwhile");
+    }
+
+    /**
+     * The same at UFI056, for a WRITE or REWRITE of a record whose length is not valid, while the file has no record for it or is not open for it: no
+     * manual tells which of the two states counts. In GnuCOBOL it is measured.
+     */
+    final void decideState(String statement, String status) {
+        if (!isGnuCobol && !status.equals("44")) {
+            String state = status.equals("43") ? "for which no record was read" : "which is not open for it";
+            decided(point("UFI056"), "not supported: " + statement + " of a record whose length is not valid for the file " + name + ", " + state);
+        }
     }
 
     /** [MF] The same at UFI038, for a READ NEXT after READ PREVIOUS found no record before the first one. */
@@ -5783,12 +5797,21 @@ class CobolFile {
         return this;
     }
 
+    /** Before WRITE or REWRITE: whether the record, whose length OCCURS DEPENDING ON says, is shorter than those of the file. */
+    CobolFile tooShort(boolean isTooShort) {
+        this.isTooShort = isTooShort;
+        return this;
+    }
+
     /**
      * Before WRITE or REWRITE of the record `name` in `record`: the part of it which is written
      * must not be undefined, as the interpreter's record_bytes has it.
      */
     CobolFile checking(Cobol.Area record, String name) {
         long length = Integer.MAX_VALUE;
+        if (isTooShort) {
+            return this;
+        }
         if (hasLength) {
             if (wantedLength < smallest || wantedLength > size) {
                 return this;
@@ -5808,6 +5831,10 @@ class CobolFile {
 
     /** What is written of a record. Null if it cannot have the length which {@link #withLength} says. */
     final String exact(String record) {
+        if (isTooShort) {
+            takeLength();
+            return null;
+        }
         if (!hasLength) {
             return record;
         }
@@ -5817,8 +5844,9 @@ class CobolFile {
 
     /** What {@link #withLength} says, or all. -1 if it is not valid. */
     final int takeLength() {
-        long length = hasLength ? wantedLength : size;
+        long length = isTooShort ? -1 : hasLength ? wantedLength : size;
         hasLength = false;
+        isTooShort = false;
         return length >= smallest && length <= size ? (int) length : -1;
     }
 
@@ -6021,7 +6049,14 @@ class CobolFile {
             return;
         }
         if (text == null || both == null) {
-            done("rewriting", text == null ? "44" : "49");
+            // The length counts only where there is a record to replace.
+            boolean isRead = kind == Kind.LINES && hasMicroFocusLines ? lineAt >= 0 : lastRead >= 0;
+            boolean isTwoWay = process != null && pipeWay == '|';
+            String result = isTwoWay && text == null ? "44" : both == null ? "49" : isRead ? "44" : "43";
+            if (text == null) {
+                decideState("REWRITE", result);
+            }
+            done("rewriting", result);
             return;
         }
         byte[] bytes = bytes(text);
@@ -6111,7 +6146,11 @@ class CobolFile {
     private void write(String record, Writer writer) {
         String text = exact(record);
         if (text == null || output == null) {
-            done("writing", text == null ? "44" : "48");
+            // The length counts only where the file can be written.
+            if (text == null) {
+                decideState("WRITE", output == null ? "48" : "44");
+            }
+            done("writing", output == null ? "48" : "44");
             return;
         }
         if (kind == Kind.PRINT && hasControlByte && !text.isEmpty()) {
@@ -6169,15 +6208,18 @@ class CobolFile {
             throw new IllegalArgumentException("the number of lines to advance is " + lines);
         }
         String text = exact(record);
-        if (text == null) {
-            done("writing", "44");
-            return;
-        }
         if (output == null) {
+            if (text == null) {
+                decideState("WRITE", "48");
+            }
             if (!isOpen()) {
                 line = 0;
             }
             done("writing", "48");
+            return;
+        }
+        if (text == null) {
+            done("writing", "44");
             return;
         }
         Page current = page;

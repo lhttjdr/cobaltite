@@ -5,7 +5,7 @@
 use std::cell::Cell;
 
 use cobaltite_ir::{Expression, Given, NumberCall, NumberFunction, Operator, Place, Precision};
-use cobaltite_runtime::{Decimal, Floating, Number, Repr};
+use cobaltite_runtime::{Decimal, Floating, Number, Repr, MAX_DIGITS};
 
 use crate::areas::assigned;
 use crate::data::description_of;
@@ -471,6 +471,17 @@ pub(crate) fn limited(n: Num, integer: u32) -> Num {
     Num::new(code, PRIMARY, Type::Big, power(integer + n.scale) - 1, n.scale, n.can_be_negative)
 }
 
+/// What an intermediate result carries which has as many digits as there can be: see `decimal::carried` of
+/// cobaltite-runtime.
+pub(crate) fn carried(n: Num, integer: u32, most: u32) -> Num {
+    let max = power(integer + n.scale) - 1;
+    if n.max <= max {
+        return n;
+    }
+    let code = format!("HexFloat.carried({}, {integer}, {most})", n.argument());
+    Num::new(code, PRIMARY, Type::Big, max, n.scale, n.can_be_negative)
+}
+
 /// From this a number can have more than 40 digits, which Micro Focus cuts off.
 const FORTY_DIGITS_FROM: u128 = 10u128.pow(38);
 
@@ -591,6 +602,10 @@ impl Translator<'_> {
             b = Num { code, precedence: PRIMARY, kind: Type::Big, literal: None, ..b };
         }
         let result = self.within_forty(self.computed(operator, a, b, decimals));
+        if self.cuts_digits(form) {
+            let fits = !has_any_size && self.result_bound(e, self.value_bound()).is_some_and(|b| b <= power(form.integer));
+            return Ok(if fits { result } else { carried(result, form.integer, form.integer + form.decimals) });
+        }
         if is_too_large {
             // The interpreter ends the run there: an intermediate result has too many digits.
             let code = format!("HexFloat.limited({}, {})", result.argument(), form.integer);
@@ -611,7 +626,13 @@ impl Translator<'_> {
     /// bound of an [`Expression::Value`], if it is known.
     pub(crate) fn can_be_too_large(&self, e: &Expression, value: Option<u128>) -> bool {
         let Expression::Binary { form, .. } = e else { return false };
-        !self.keeps_digits() && self.has_filled(e) && self.result_bound(e, value).is_none_or(|b| b > power(form.integer))
+        !self.keeps_digits() && !self.cuts_digits(form) && self.has_filled(e) && self.result_bound(e, value).is_none_or(|b| b > power(form.integer))
+    }
+
+    /// Whether an intermediate result with this form has as many digits as there can be, and loses the first ones where the
+    /// operands give more.
+    pub(crate) fn cuts_digits(&self, form: &cobaltite_runtime::Form) -> bool {
+        self.ir.rules.cuts_digits() && form.integer + form.decimals >= MAX_DIGITS
     }
 
     /// Whether it is computed with a binary item whose bytes can hold more than its PICTURE.

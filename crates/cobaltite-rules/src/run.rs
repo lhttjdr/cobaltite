@@ -234,6 +234,13 @@ impl RunRules {
         self.most_digits().is_some()
     }
 
+    /// Whether an intermediate result with more digits than [there can be](Self::most_digits) loses the first ones, as the
+    /// mainframe has it. [MF] ARITHMETIC"VSC2" and the like do not: no page of Micro Focus tells that (HRLHLPDF603S005),
+    /// and it is a size error.
+    pub fn cuts_digits(&self) -> bool {
+        self.is_limited() && self.surroundings != Surroundings::MicroFocus
+    }
+
     /// Those which an intermediate result can have, if it [is limited](Self::is_limited).
     pub fn most_digits(&self) -> Option<u32> {
         match self.precision {
