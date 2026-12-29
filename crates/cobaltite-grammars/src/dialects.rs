@@ -841,7 +841,14 @@ impl Dialect {
     pub fn all_versions(&self) -> impl Iterator<Item = Dialect> {
         let (d, versions) = (*self, self.versions);
         let one = versions.is_empty().then_some(d);
-        one.into_iter().chain(versions.iter().map(move |v| Dialect { version: Some(*v), ..d }))
+        // Not `Dialect { version: Some(*v), ..d }`: the closure would then hold each field of `d` by itself, and Rust 1.91.1,
+        // the oldest which the crates allow, stops with an internal error (broken MIR) at a field that is an array of
+        // computed length (`condition_levels`). A copy of the whole `d` is held whole.
+        one.into_iter().chain(versions.iter().map(move |v| {
+            let mut of_version = d;
+            of_version.version = Some(*v);
+            of_version
+        }))
     }
 
     /// What [`Dialect::from_name`] takes: `IBM`, `ISO:1985`.
