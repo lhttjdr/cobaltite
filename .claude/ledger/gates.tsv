@@ -200,3 +200,5 @@ time	task	verb	gate	who	what	back to
 2026-12-30 00:33	T0997	submit	design	aaa37767816567a7e	66ef2c9f3: CALLS-1335, 1336, 1353, 1354	
 2026-12-30 00:33	T1108	return	design	a1575db4e3a5343fc	two rows: PGA-106, PGA-101	
 2026-12-30 00:33	T0739	submit	design	aa90be12ebbc72c87	6928c252c	
+2026-12-30 00:42	T0997	pass	design	aabe03d91e56a6248	66ef2c9f3; mixed files LOWER and NOCASE: text and a row with the code	
+2026-12-30 00:43	T0739	pass	design	a17ed7ae529ca077e	6928c252c	
