@@ -190,8 +190,6 @@ impl Lowerer<'_> {
                      level 14 has one (lhpdf910, lhpdf911), and no book of level 13 is here"
                 ),
             );
-                ),
-            );
         }
         if let Some(cobaltite_rules::intrinsics::Intrinsic { has, of, knows_version, functions_of_user, basis }) = rules.intrinsic(&name) {
             match has {
