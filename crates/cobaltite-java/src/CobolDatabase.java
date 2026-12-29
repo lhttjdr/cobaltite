@@ -390,6 +390,12 @@ final class CobolDatabase {
 
         List<Described> describe(String text) throws Failed;
 
+        /** `Database::parse`: has the database parse a statement without executing it (PREPARE, Pro*COBOL Programmer's Guide 10.2, 9-14). */
+        void parse(String text) throws Failed;
+
+        /** `Database::connected`: ORA-01012 without a session at the connection in use. */
+        void connected() throws Failed;
+
         /** `Database::scroll`: `into` for each column which goes into a locator of a LOB, null for the others. */
         Scrolled scroll(String cursor, Scroll to, List<LocatorSlot> into) throws Failed;
 
@@ -607,7 +613,7 @@ final class CobolDatabase {
 
     /** `bound`: the text of a statement for the database, and the names of the host variables of its bind variables. */
     static CobolDescription.Pair<String, List<String>> bound(String text) {
-        return boundText(text, CobolSql.isPlsqlBlock(text) || endsWithSemicolon(text));
+        return boundText(text, CobolSql.isPlsqlBlock(text) || endsWithSemicolon(text), false);
     }
 
     /**
@@ -619,7 +625,17 @@ final class CobolDatabase {
         if (makesTrigger(text)) {
             return new CobolDescription.Pair<>(text, new ArrayList<>());
         }
-        return boundText(text, CobolSql.isPlsqlBlock(text));
+        return boundText(text, CobolSql.isPlsqlBlock(text), false);
+    }
+
+    /** {@link #boundDynamic} for PREPARE, which only parses the text: the INTO of RETURNING stays, without which it is ORA-00925. */
+    static String parsedDynamic(String text) {
+        if (makesTrigger(text)) {
+            return text;
+        }
+        List<String> words = CobolDescription.words(text);
+        boolean query = words.isEmpty() || words.get(0).equals("SELECT") || words.get(0).equals("WITH");
+        return boundText(text, CobolSql.isPlsqlBlock(text), !query).first;
     }
 
     /** `makes_trigger`: whether the text of a dynamic statement creates a trigger, whose `:NEW` and `:OLD` are no bind variables. */
@@ -627,7 +643,7 @@ final class CobolDatabase {
         return "Trigger".equals(storedUnit(CobolDescription.words(text)));
     }
 
-    private static CobolDescription.Pair<String, List<String>> boundText(String text, boolean block) {
+    private static CobolDescription.Pair<String, List<String>> boundText(String text, boolean block, boolean intoStays) {
         int[] chars = text.codePoints().toArray();
         StringBuilder out = new StringBuilder(text.length());
         int i = 0;
@@ -661,7 +677,7 @@ final class CobolDatabase {
                 if (i + 1 < chars.length && chars[i] == '.' && chars[i + 1] == '.') {
                     out.append(' ');
                 }
-            } else if (!block && depth == 0 && isWord(chars, i, "INTO")) {
+            } else if (!block && !intoStays && depth == 0 && isWord(chars, i, "INTO")) {
                 int j = i + 4;
                 int hosts = 0;
                 while (true) {
@@ -3326,6 +3342,62 @@ final class CobolDatabase {
             // oracle.rs defines the columns here (`column_define`); the JDBC driver does not define those of a cursor variable again
             // (ORA-17028), so `convertedCell` converts what the definition would.
             cursors.put(cursor, new Open(open.connection(), open.statement(), open.rows(), List.copyOf(nationals), List.copyOf(raws), open.raw(), open.variable(), open.dbms()));
+        }
+
+        /**
+         * JDBC has no parse alone, as OCI_PARSE_ONLY of `oracle::parse`: DBMS_SQL.PARSE does the same (PL/SQL Packages and Types Reference 19,
+         * DBMS_SQL). The text goes as it is, so its offset is that of the database.
+         */
+        @Override
+        public void parse(String text) throws Failed {
+            Connection c = connection();
+            String block = "DECLARE COBALTITE_C INTEGER; BEGIN COBALTITE_C := DBMS_SQL.OPEN_CURSOR; BEGIN DBMS_SQL.PARSE(COBALTITE_C, ?, DBMS_SQL.NATIVE);"
+                    + " EXCEPTION WHEN OTHERS THEN ? := SQLCODE; ? := DBMS_SQL.LAST_ERROR_POSITION; ? := DBMS_UTILITY.FORMAT_ERROR_STACK; END;"
+                    + " DBMS_SQL.CLOSE_CURSOR(COBALTITE_C); END;";
+            java.sql.Clob clob = null;
+            try (CallableStatement statement = c.prepareCall(block)) {
+                // PL/SQL takes a text of up to 32767 bytes as VARCHAR2.
+                if (text.getBytes(StandardCharsets.UTF_8).length <= 32000) {
+                    statement.setString(1, text);
+                } else {
+                    clob = c.createClob();
+                    clob.setString(1, text);
+                    statement.setClob(1, clob);
+                }
+                statement.registerOutParameter(2, Types.NUMERIC);
+                statement.registerOutParameter(3, Types.NUMERIC);
+                statement.registerOutParameter(4, Types.VARCHAR);
+                statement.execute();
+                BigDecimal code = statement.getBigDecimal(2);
+                if (code != null) {
+                    BigDecimal at = statement.getBigDecimal(3);
+                    Failed f = failed(withoutBlockLines(new SQLException(statement.getString(4), null, -code.intValue())));
+                    if (f.code != null && at != null) {
+                        f.offset = at.intValue();
+                        f.parsed = text;
+                    }
+                    throw f;
+                }
+            } catch (SQLException e) {
+                if (e.getErrorCode() == 6550) {
+                    throw Failed.refused("PREPARE needs the privilege EXECUTE on DBMS_SQL and DBMS_UTILITY in Java, which the user of the connection does not have: "
+                            + failed(e).getMessage());
+                }
+                throw failed(e);
+            } finally {
+                if (clob != null) {
+                    try {
+                        clob.free();
+                    } catch (SQLException e) {
+                        // Nothing is left of it.
+                    }
+                }
+            }
+        }
+
+        @Override
+        public void connected() throws Failed {
+            connection();
         }
 
         @Override
@@ -7841,6 +7913,18 @@ final class CobolDatabase {
         public List<Described> describe(String text) throws Failed {
             log("describe", text(text));
             return inner.describe(text);
+        }
+
+        @Override
+        public void parse(String text) throws Failed {
+            log("parse", text(text));
+            inner.parse(text);
+        }
+
+        // Nothing is asked of the database.
+        @Override
+        public void connected() throws Failed {
+            inner.connected();
         }
 
         @Override

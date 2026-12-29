@@ -577,6 +577,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USQ113` | `unspecified.sql.openesql-level-49-unknown-parameter` | unknown | MF | refuse, unguaranteed |
 | `USQ114` | `unspecified.sql.openesql-close-of-call-not-one-row` | unknown | MF | refuse |
 | `USQ120` | `unspecified.sql.compile-warning-of-other-statement` | unknown | ORACLE | refuse, measured |
+| `USQ122` | `unspecified.sql.data-definition-executed-again` | unknown | ORACLE | refuse, measured |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `USR003` | `unspecified.source.basis-relative-literal` | unknown | MF | refuse, unguaranteed |
@@ -1090,7 +1091,7 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 
 `USQ077`：Pro\*COBOL の開いていないカーソルの FETCH と、一度も開いていないカーソルの CLOSE。"You cannot fetch from a closed cursor"（Pro\*COBOL Programmer's Guide 10.2、5-11；E-10）ですが、そのような FETCH が何を返すかはどのページにもありません。カーソルが何で閉じたかにかかわらず、既定では応答やデータベースに渡す前に拒否します。
 
-- 対象の文：一度も開いていない、OPEN が失敗した、CLOSE で閉じた、またはプリコンパイラ・オプションのとおり COMMIT か ROLLBACK で終了したカーソルの FETCH（3-11、3-12、14-11；CWH_SQL99、11.2 What's New xxvii）；一度も開いていない、または OPEN が失敗したカーソルの CLOSE。
+- 対象の文：一度も開いていない、最後の OPEN が失敗した（前に開いていた場合も同じ）、CLOSE で閉じた、またはプリコンパイラ・オプションのとおり COMMIT か ROLLBACK で終了したカーソルの FETCH（3-11、3-12、14-11；CWH_SQL99、11.2 What's New xxvii）；一度も開いていない、または OPEN が失敗したカーソルの CLOSE。
 - 決まっているので点ではないもの：CLOSE、COMMIT または ROLLBACK で閉じたカーソルの CLOSE は、MODE=ORACLE または ANSI13 では 0、MODE=ANSI または ANSI14 では SQL-02114、SQLSTATE 24000 で終わります。SQL-02114 は "a cursor that was already CLOSEd with MODE={ANSI|ANSI14}" のエラーで、"A CLOSEd cursor can be re-CLOSEd only when MODE={ORACLE|ANSI13}" です（Oracle Database Error Messages 19 154-2、21 158-2；G 14-22；Table 8-4、8-24；Precompilers 1.8、Table 6-4：MODE=ORACLE では "no error"）。
 - ほかに点ではないもの：RELEASE で解放したカーソル（どのレベルでも拒否）；COMMIT か ROLLBACK で終了した FOR UPDATE または CURRENT OF のカーソルの FETCH。その "Fetch out of Sequence error" はデータベースが返します（3-16）；REQUEST BEGIN または END で終了したかもしれないカーソル。これらは応答を取るか、データベースに渡します。
 - MODE=ANSI または ANSI14 では、一度も開いていないカーソルの CLOSE をどのレベルでも拒否します：そのカーソルを閉じていると呼ぶページがなく、SQL-02114 も 0 も推測になるからです。
@@ -1235,6 +1236,14 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 - `measured`：SQLCODE は 0、SQLSTATE は 01000、SQLWARN0 と SQLWARN5 は "W" で、ガイドにある文と同じです。この点の警告を付けます。Oracle Database Free 23.26.4 で測ったのは、データベースが同じ ORA-24344 を返すことです。Pro\*COBOL がフラグを立てることは、そこからの推論です。
 - テスト：`the_warning_of_the_compilation_at_other_statements_8_9`（crates/cobaltite-rules）、`the_units_of_plsql_which_a_program_makes_6_15_8_9`（apps/cobaltite-cli：run、コンパイルしたプログラム、Java、両レベル）。
 - 調べた場所は [evidence/sql.md](../evidence/sql.md) にあります。
+
+`USQ122`：プログラムが 1 回の `PREPARE` のあとで同じデータ定義文を 2 回目に実行する場合。`EXECUTE` でも、その文のカーソルの `OPEN` でも同じです。`PREPARE` はこの種の文を実行するので（Pro\*COBOL Programmer's Guide 10.2、9-4）、その後の最初の `EXECUTE` は 0 で、何もしません。もう一度実行したときに文がまた実行されるかを述べるページはありません。MODE=ANSI では、`COMMIT` や `ROLLBACK` の後の最初の `EXECUTE` も同じです。その後は文を準備し直す必要があり（9-10）、準備し直さない `EXECUTE` が何をするかを述べるページはありません。
+
+- 既定では、その `EXECUTE` または `OPEN` でプログラムが止まり、データベースには何も送りません。
+- `measured`：0 で、何も実行せず、この点の警告を出します。Oracle Database Free 23.26.4 で測ったのは、解析済みのこの種の文を実行しても、2 回目も含めて何も起きないことです。Pro\*COBOL が文をもう一度解析しないことは 9-4 から導いた結論です。
+- 対処：実行するたびに `PREPARE` し直すか、`EXECUTE IMMEDIATE` を使います。
+- テスト：`a_data_definition_statement_executed_again_9_4`（crates/cobaltite-rules）、`statements_of_pro_cobol` の PST-187、PST-201、PST-210、PST-220（apps/cobaltite-cli：run、コンパイル、Java、両方のレベル）。
+- 調べた記録は [evidence/sql.md](../evidence/sql.md) にあります。
 
 `USQ090`：OpenESQL の `OPEN` の `USING` にあるホスト テーブル。ホスト配列は `INSERT`、`UPDATE`、`DELETE` の入力、`SELECT` と `FETCH` の `INTO`、そして「CALL、EXECUTE、INSERT、または UPDATE の複数操作」のためのものです（ホスト配列、Visual COBOL 11.0 の BKDBDBHOSTU002）。`OPEN` には `FOR` がなく、そのページは `USING` のテーブルが何をするかを書いていません（12.0 の xth1742952515813、11.0 の HRDBRHESQL0L）。
 
@@ -1427,7 +1436,7 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 
 一覧からわかること：
 
-- 登録簿の 16 の点が測った値を持ちます。`UCA001`、`UCA002`、`UDT044`、`UDT045`、`UFI030` は GnuCOBOL で、`USQ006` から `USQ008`、`USQ051`、`USQ056`、`USQ060` から `USQ062`、`USQ068`、`USQ120`、`UPL001` は Oracle Database Free で測りました。
+- 登録簿の 17 の点が測った値を持ちます。`UCA001`、`UCA002`、`UDT044`、`UDT045`、`UFI030` は GnuCOBOL で、`USQ006` から `USQ008`、`USQ051`、`USQ056`、`USQ060` から `USQ062`、`USQ068`、`USQ120`、`USQ122`、`UPL001` は Oracle Database Free で測りました。
 - 測定元が GnuCOBOL の画面の 14 の点（`USC`）は、まだ測れます。
 - SQL の 52 の点のうち、Micro Focus OpenESQL の点には測定元がありません。Pro*COBOL の点は、データベースと SQLLIB のどちらが決めるかをそれぞれ確かめる必要があり、測れるのは前者だけです。
 - MQ：プログラムが 2 進項目を宣言していないときの MQLONG フィールドのバイト順と、C の宣言と異なる MQSD の COBOL 宣言。

@@ -83,7 +83,7 @@ Oracle のクライアントが必要とすることのある ORACLE_HOME は、
   - 複数の表のカーソル（結合、表の並び、`UNION`）への `CURRENT OF` は、応答でもデータベースでも許されません：「You cannot use the CURRENT OF clause with a cursor declared with a join」（5-12）。テスト：apps/cobaltite-cli/tests/oracle-refused。
 - `SELECT ... INTO` は受け取れる数より 1 行多く取り出します。0 行なら「見つからない」、2 行なら `-2112` と `21000`（表 8-4 の SQL-02112）、`SELECT_ERROR=NO` なら最初の行です。
 - PL/SQL ブロック（`EXECUTE BEGIN ... END; END-EXEC`）と `CALL` は、ホスト変数に代入した値を返します。ブロックの中では、1 つのホスト変数はどこにあっても 1 つのバインド変数です。`CALL` は SQL の CALL で、そのままデータベースに渡します（G E-9）。そのため存在しない名前は ORA-06576 になります。`INTO` があれば、関数が返す値は問合せの行と同じようにそのホスト変数に入ります。NULL も同じです（6-16）。
-- `COMMIT`、`ROLLBACK`、`RELEASE` はトランザクションと接続を終えます。`COMMIT COMMENT 'text'`（`RELEASE` 付きも）、`ROLLBACK TO SAVEPOINT`、そして不確定な分散トランザクションを終えて現在のトランザクションには影響しない `COMMIT` と `ROLLBACK FORCE`（G E-11、E-56）は、そのままデータベースに渡します。SQL Language Reference 23（COMMIT の FORCE Clause）には `FORCE 'text', integer` がありますが、Oracle Database Free 23 はこれに ORA-00922 を返します。方法 1 から 3 の動的 SQL も実行します。`PREPARE` はテキストを保持するだけで、実行時にデータベースが解析します。
+- `COMMIT`、`ROLLBACK`、`RELEASE` はトランザクションと接続を終えます。`COMMIT COMMENT 'text'`（`RELEASE` 付きも）、`ROLLBACK TO SAVEPOINT`、そして不確定な分散トランザクションを終えて現在のトランザクションには影響しない `COMMIT` と `ROLLBACK FORCE`（G E-11、E-56）は、そのままデータベースに渡します。SQL Language Reference 23（COMMIT の FORCE Clause）には `FORCE 'text', integer` がありますが、Oracle Database Free 23 はこれに ORA-00922 を返します。方法 1 から 3 の動的 SQL も実行します。テキストは [`PREPARE`](#prepare) でデータベースが解析します。
 
 - `EXEC SQL VAR` のホスト変数への `FETCH`：得た値は、答えのときと同じく外部データ型を通ります（G 4-34 から 4-38）。カーソルの問合せのホスト変数も同じです。
 - 文が送る `VAR` のホスト変数はそのテキストか数値です。
@@ -186,14 +186,102 @@ Oracle Database Free 23 で `oracle` crate（OCI）を通して実測した結�
 プログラマーズ・ガイド 12.1（日本語版、`reference/` の HTML）のサンプル・プログラムは、`apps/cobaltite-cli/tests/oracle.rs` のテスト `samples_of_the_guide` が `run` で Oracle Database Free に対して実行します。このテストは `tools/oracle-test.sh` が実行します。テストはガイドからプログラムを取り出し、DEPT 表と EMP 表とその行（「DEPT表およびEMP表のサンプル」）、CALLDEMO.SQL と SAMPLE11.SQL のパッケージも取り出します。各プログラムの前に、これらをユーザー SCOTT にもう一度作ります。サンプルは SCOTT/TIGER でログオンし、このユーザーは `tools/oracle-db.sh` が作ります。そのうえで `<name>.in` を入力し、各プログラムの表示を `tests/oracle-samples/<name>.out` と比べます。ガイドがないときは、理由を表示して何もしません。
 
 - 実行し、ガイドの行に対して Oracle と同じことをするもの：1、2、3、6、7、8、9、10、11、14。サンプル・プログラム 2 は TURNER のところで ORA-01405 で止まります。ガイドでは TURNER の COMM が NULL で、プログラムは標識変数なしにそれをフェッチするためです。
+- 10 と 12 は、入力した INSERT、UPDATE、DELETE、CREATE TABLE でも実行し、コンパイルしたプログラムと Java でも実行します。`OPEN` が[それらを実行します](#問合せでない文の-open)。
 - 拒否するところまで実行するもの：
   - 4 は、イメージを表示するところまで。標識変数がなく、ホスト変数より長い LONG RAW は、ガイドの 4-20 ではエラー、5-5 ではエラーではありません。
-  - 12 は、`GET DESCRIPTOR` で PRECISION を取るところで拒否します。どの `SET DESCRIPTOR` もそれを設定していないためです。
+  - 問合せを入力した 12 は、`GET DESCRIPTOR` で PRECISION を取るところで拒否します。どの `SET DESCRIPTOR` もそれを設定していないためです。
 - 本文の修正は一つです。ガイドは 1 と 4 の最初の注釈行を、6 桁の一連番号領域なしに組んでいるため、`*` が 1 桁目にあります。テストはほかのサンプルと同じく 7 桁目に置きます。
 - 拒否するもの：ORACON と、12 章の ORATHRD2、THREAD-1、THREAD-2。Micro Focus のスレッドの `START` が必要で、それを拒否するためです。使っている実行時コンテキストはできています（ユニット 9。[ハンドルと実行時コンテキスト](sql.md#procobol-のハンドルと実行時コンテキスト)）。
 - 実行しないもの：サンプル・プログラム 5 は Oracle Forms のユーザー・エグジットです（8.0.5 のガイドの 13-9、8.1.5 の 12-9。それ以降のガイドにサンプル・プログラム 5 はありません）。サンプル・プログラム 13 については、ガイドは "See SAMPLE13.PCO in the demo directory" としか書いておらず（12.2 の 2.4.1.2 "Nested Program Example"、2-20）、本文がありません。
 
-インタプリタとコンパイルしたプログラムには cargo のフィーチャー `oracle` が必要で、実行時には Oracle Instant Client が必要です。`tools/oracle-test.sh` はコンテナで Oracle Database Free を起動し、`apps/cobaltite-cli/tests/oracle` のプログラムをそれで実行します（インタプリタとコンパイル後の両方）。データベースの代わりに各プログラムの答えでも実行し、どれも同じ結果になります。答えのないプログラムはデータベースだけが決めるもので、データベースがなければ拒否します。コンテナはその実行だけのもので、空いているポートを使います。`COBALTITE_ORACLE_KEEP=1` を設定すると、次の実行のために残るコンテナ `cobaltite-oracle` を使います。PL/SQL インタープリターのケースも Oracle で実行します。`tools/oracle-db.sh` だけを実行すると、データベースを起動して残します（コンテナ `cobaltite-oracle`）。ケースを測ったときと同じ Oracle Database Free 23.26.4 を、固定したイメージで使います。マージテストも `tools/oracle-test.sh` を実行します。
+### PREPARE
+
+`PREPARE` ではデータベースがテキストを解析します。そのため、テキストの誤りは `EXECUTE` や `OPEN` より前に、`PREPARE` のエラーになります（Pro\*COBOL Programmer's Guide 10.2、9-4、9-14、E-55）。
+
+| テキスト | `PREPARE` | `EXECUTE`、`OPEN`、`DESCRIBE` |
+| --- | --- | --- |
+| 問合せ、INSERT、UPDATE、DELETE、MERGE | -900、-904、-942 などのエラーを返し、その位置を SQLERRD(5) に入れます | 実行し、開き、または記述します |
+| PL/SQL ブロックまたは `CALL` | -6550 などのエラーを返します。プレースホルダーがあると構文エラーだけです。値がなければ、データベースはほかの誤りを判断できません | 名前の誤りはここで返します |
+| プレースホルダーのないデータ定義文（CREATE、DROP、GRANT、TRUNCATE など） | 実行してコミットするか、そのエラーを返します（Precompilers 1.8、10 章、Pro\*COBOL 8.0.3、11 章） | 最初の `EXECUTE` または `OPEN` は 0 を返し、何もしません。2 回目と、MODE=ANSI では `COMMIT` や `ROLLBACK` の後の最初の実行は拒否します（`USQ122`、[規定されていない動作](../../unspecified-behaviour.md)） |
+| ALTER SESSION、ALTER SYSTEM、COMMIT、ROLLBACK など | 解析だけします | 実行します |
+| 接続がないときのすべてのテキスト | -1012 | -1012 |
+| エラーになった `PREPARE` の後 | | -1003、"no statement parsed"、SQLSTATE 24000（Database Error Messages 19、72-14）。同じ名前の文が前に `PREPARE` できていても同じです |
+
+- `plsql = "mock"` または `"interpreter"` では、PL/SQL ブロックと、PROCEDURE、FUNCTION、PACKAGE の CREATE と DROP を `PREPARE` で解析しません。`"interpreter"` では `CALL` も解析しません。これらのエラーは `EXECUTE` で返します。接続がないときは、これらも -1012 です。
+- ある接続で開いているカーソルの文を別の接続で `PREPARE` したとき、またそのカーソルを別の接続で `OPEN` したときは、SQL-02122、SQLSTATE 82117 です（Database Error Messages 19、154-3）。MODE=ANSI、ANSI14、ANSI13 では SQL-02117 も当てはまるため、この `OPEN` を拒否します。
+- データ定義文を、`PREPARE` とは別の接続で `EXECUTE` または `OPEN` すると拒否します。その接続では実行されていないためです（3-6）。その接続で準備してください。
+- 開いているカーソルの文をもう一度 `PREPARE` した後は、そのカーソルの `FETCH` と `WHERE CURRENT OF` を、`OPEN` が成功するまで拒否します。プログラムはカーソルを開き直す必要があります（C-6）。同じテキストの `PREPARE` でも同じです。
+- `OPEN` がエラーになった後、カーソルは開いていません。前に開いていた場合も同じです。`FETCH` と `CLOSE` は `USQ077`、`CURRENT OF` は SQL-02118 です（5-12）。
+- Java の `PREPARE` は、パッケージ DBMS_SQL と DBMS_UTILITY を使います。JDBC では解析だけを行えないためです。接続のユーザーがこれらを呼び出せないときは拒否します。
+
+**影響を受けるプログラム。** 以前のバージョンの `PREPARE` は、テキストを保持して 0 を返すだけでした。例は `apps/cobaltite-cli/tests/oracle-statements/` のプログラムで、新しい結果を示します。
+
+| プログラムの書き方 | 以前の結果 | 新しい結果 | 対処 | 例 |
+| --- | --- | --- | --- | --- |
+| SQLCODE を `EXECUTE` や `OPEN` の後でだけ調べる | そこでテキストのエラー | そこでは -1003。テキストのエラーは `PREPARE` で返る | `PREPARE` の後で SQLCODE を調べるか、そこで WHENEVER SQLERROR を有効にする | `PST194` |
+| データ定義文を準備し、後で実行する、または実行しない | `EXECUTE` で実行、または実行されない | `PREPARE` で実行し、トランザクションをコミットする | 実行したい場所で準備するか、`EXECUTE IMMEDIATE` を使う | `PST187` |
+| データ定義文を 1 回準備して何度も実行する（ループの中の TRUNCATE など） | 毎回実行 | `PREPARE` で 1 回だけ実行し、2 回目の `EXECUTE` でプログラムが止まる（`USQ122`） | 毎回準備し直すか、`EXECUTE IMMEDIATE` を使う | `PST213`、`PST201` |
+| テキストが使う表を作る前、または CONNECT の前に準備する | 0 | -942 または -1012 | `PREPARE` をそれらの後に移す | `PST184` |
+| `AT` 付きでカーソルを宣言し、その文に `AT` 付きの `DECLARE STATEMENT` がない | テキストはカーソルの接続で実行 | テキストは既定の接続で解析する。そこで -1012 または -942、`OPEN` で -1003 | 9-21 が求める `EXEC SQL AT ... DECLARE ... STATEMENT` を加える | `PST214` |
+| `AT` とホスト変数のカーソルを、`CLOSE` せずに別の接続で開く | MODE=ORACLE では 0、MODE=ANSI では -2117 | MODE=ORACLE では -2122、MODE=ANSI ではプログラムが止まる | 先にカーソルを `CLOSE` する（3-6） | `PST212` |
+| NULL を ANSI 記述子に取り出す | `FETCH` で -1405 | `FETCH` は 0。INDICATOR のない `GET DESCRIPTOR` で -1405 | `GET DESCRIPTOR` で INDICATOR を取り出す（[記述子](sql.md)） | `PST215` |
+| カーソルの文を準備し直した後、開いているカーソルから取り出す | 古いテキストの行 | `FETCH` でプログラムが止まる | `PREPARE` の後でカーソルを `OPEN` し直す | `PST205` |
+| カーソルの文を準備し直した後、そのカーソルの `WHERE CURRENT OF` で行を変更する | 古いテキストの行を変更 | `UPDATE` または `DELETE` でプログラムが止まる | `PREPARE` の後でカーソルを `OPEN` し直し、`FETCH` する | `PST217` |
+| 開いているカーソル（自分の問合せを持つものも含む）の 2 回目の `OPEN` がエラーになった後も使い続ける | `FETCH` は最初の `OPEN` の行、`CLOSE` は 0 | `FETCH` または `CLOSE` でプログラムが止まる（`USQ077`）。`CURRENT OF` は -2118 | `OPEN` の後で SQLCODE を調べ、成功したときだけ続ける | `PST219`、`PST218` |
+| 準備したデータ定義文を `PREPARE` とは別の接続で実行する、または開く | そこで実行 | `EXECUTE` または `OPEN` でプログラムが止まる | その接続で準備するか、`AT` 付きの `EXECUTE IMMEDIATE` を使う | `PST202`、`PST203` |
+| 開いているカーソルの文を別の接続で準備する | 0 | -2122。カーソルとその文はそのまま | 先にカーソルを `CLOSE` するか、別の文名を使う | `PST191` |
+| MODE=ANSI で、`COMMIT` や `ROLLBACK` の後に準備済みのデータ定義文を実行する | `EXECUTE` で実行 | `PREPARE` で実行し、`EXECUTE` でプログラムが止まる（`USQ122`） | `COMMIT` の後で準備し直すか（9-10）、`EXECUTE IMMEDIATE` を使う | `PST210` |
+| 問合せでない準備済みの文のカーソルを開く | データベースではプログラムが止まる。応答では `rows` のある応答を使う | その文を実行する（[下記](#問合せでない文の-open)）。応答ではその文の応答を使う | データベースでは不要。応答ではその文に `row-count` を与える | `PST195` |
+
+`PST194` は `not prepared` を表示します。
+
+```cobol
+           EXEC SQL PREPARE S1 FROM
+             'DELETE FROM NO_SUCH_TABLE' END-EXEC.
+           IF SQLCODE < 0
+             DISPLAY "not prepared"
+           ELSE
+             EXEC SQL EXECUTE S1 END-EXEC
+           END-IF.
+```
+
+`PST213` は毎回、表を空にします。
+
+```cobol
+           PERFORM 2 TIMES
+             EXEC SQL INSERT INTO CBL_PS213 VALUES (1, 'a')
+               END-EXEC
+             EXEC SQL PREPARE S1 FROM 'TRUNCATE TABLE CBL_PS213'
+               END-EXEC
+           END-PERFORM.
+```
+
+`PST212` は同じカーソルを 2 つの接続で開きます。
+
+```cobol
+           MOVE "DB1" TO DBN.
+           EXEC SQL AT :DBN DECLARE C1 CURSOR FOR SELECT 1 FROM DUAL
+             END-EXEC.
+           EXEC SQL OPEN C1 END-EXEC.
+           EXEC SQL CLOSE C1 END-EXEC.
+           MOVE "DB2" TO DBN.
+           EXEC SQL OPEN C1 END-EXEC.
+```
+
+### 問合せでない文の OPEN
+
+カーソルの準備済みの文が問合せでないとき、`OPEN` は `EXECUTE` と同じようにその文を実行します（Pro\*COBOL Programmer's Guide 10.2、11-22、11-25）。ガイドのサンプル・プログラム 10 と 12 は、入力されたどの文にもこの形を使います。
+
+- `USING` のホスト変数または記述子は、その文のものです。
+- SQLCODE と `SQLERRD(3)`（処理された行数）は、その文の結果です。`DESCRIBE SELECT LIST` は 0 項目になります（11-25）。
+- `OPEN` のたびにもう一度実行します。`CLOSE` は 0 になります。
+- データ定義文は `PREPARE` で実行済みなので、その後の最初の `OPEN` は何もしません。2 回目は、2 回目の `EXECUTE` と同じように拒否します。
+- このようなカーソルの `FETCH` は拒否します。結果を述べたページがないためです。
+- 記述ファイルの応答を使うときは、`rows` のある応答ではなく、その文の応答（`row-count` 付き）を使います。
+
+### データベースを使うテスト
+
+インタプリタとコンパイルしたプログラムには cargo のフィーチャー `oracle` が必要で、実行時には Oracle Instant Client が必要です。`tools/oracle-test.sh` はコンテナで Oracle Database Free を起動し、`apps/cobaltite-cli/tests/oracle` のプログラムをそれで実行します（インタプリタとコンパイル後の両方）。データベースの代わりに各プログラムの答えでも実行し、どれも同じ結果になります。答えのないプログラムはデータベースだけが決めるもので、データベースがなければ拒否します。コンテナはその実行だけのもので、空いているポートを使います。`COBALTITE_ORACLE_KEEP=1` を設定すると、次の実行のために残るコンテナ `cobaltite-oracle` を使います。PL/SQL インタープリターのケースも Oracle で実行します。`tools/oracle-db.sh` だけを実行すると、データベースを起動して残します（コンテナ `cobaltite-oracle`）。ケースを測ったときと同じ Oracle Database Free 23.26.4 を、固定したイメージで使います。完全なマージテストは同じデータベースで同じテストを実行しますが、このスクリプトを使わず、自分で `cargo` を起動します。
 
 JA16SJIS のデータベースは 2 つ目のコンテナで、`tests/oracle_sjis.rs` のためのものです。`COBALTITE_ORACLE_CHARSET=JA16SJIS bash tools/oracle-db.sh` は、そのマシンで最初に実行したときに oracle/docker-images からイメージを作り（30 〜 40 分ほど。gvenzl のイメージは AL32UTF8 だけ）、コンテナ `cobaltite-oracle-ja16sjis` をポート 1522 で残します。接続文字列は `COBALTITE_ORACLE_JA16SJIS` にあります。`COBALTITE_ORACLE_JA16SJIS=start` を設定すると `tools/oracle-test.sh` もこれを起動します。このデータベースがなければ、これらのテストはスキップします。
 

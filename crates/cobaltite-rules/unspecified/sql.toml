@@ -845,5 +845,21 @@ version = "23.26.4"
 value = "sqlwarn5"
 test = "apps/cobaltite-cli/tests/oracle.rs::the_units_of_plsql_which_a_program_makes_6_15_8_9"
 
+[USQ122]
+name = "unspecified.sql.data-definition-executed-again"
+class = "unknown"
+scope = "ORACLE"
+what = "a second EXECUTE of Pro*COBOL, or OPEN of a cursor, of a data definition statement which PREPARE executed, or the first one after a COMMIT or ROLLBACK with MODE=ANSI, without another PREPARE between: whether the statement is executed again"
+searched = "Pro*COBOL Programmer's Guide 10.2, 19 and 26, chapter of Oracle dynamic SQL (10.2, 9-4, 9-10, 9-21) and PREPARE, EXECUTE of the appendix (E-30, E-55); 8.0.3, chapter 11, and Programmer's Guide to the Oracle Precompilers 1.8, chapter 10 (executed when they are PREPAREd); PL/SQL Packages and Types Reference 19, DBMS_SQL (run by the parse call); OCI Programmer's Guides 7.3 and 19; the web (docs/evidence/sql.md, points of EXEC SQL, USQ122)"
+values = ["nothing"]
+
+# Measured with OCI and with DBMS_SQL: a parsed data definition statement is executed by the parse, and an execution of it, also a
+# second one, gives 0 and does nothing. That Pro*COBOL parses the statement no second time follows from 9-4, and is not measured.
+[[USQ122.measured]]
+source = "oracle-free"
+version = "23.26.4"
+value = "nothing"
+test = "apps/cobaltite-cli/tests/oracle.rs::statements_of_pro_cobol"
+
 [retired]
 USQ013 = "RETURNING ... INTO of no row: no place reaches it, as UPDATE and DELETE of no row end with NOT FOUND first, INSERT ... SELECT takes no RETURNING (ORA-03049) and INSERT ... VALUES returns its row; only MERGE returns no row without an error on Oracle Database Free 23ai, whose RETURNING the grammar does not take (T0362, 2026-12-24)"

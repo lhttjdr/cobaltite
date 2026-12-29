@@ -430,6 +430,11 @@ pub trait Database {
     /// The columns of the select list of `text`, which is not executed and whose bind variables
     /// need no values: none if it is no query (Pro*COBOL Programmer's Guide 10.2, 11-25).
     fn describe(&mut self, text: &Chars) -> Answered<Vec<Described>>;
+    /// Has the database parse a statement without executing it, whose place-holders have no values yet: PREPARE
+    /// (Pro*COBOL Programmer's Guide 10.2, 9-14). A data definition statement would be executed by it.
+    fn parse(&mut self, text: &Chars) -> Answered<()>;
+    /// Whether there is a session at the connection in use: ORA-01012 if not.
+    fn connected(&mut self) -> Answered<()>;
     /// The row of a scrollable cursor where `to` moves it, and its number, counted from 1; `None`
     /// when there is none there. The columns of `into` which are locators of LOBs, by their handles,
     /// get the LOBs of the row, which the database keeps for the handle of the row: a column of a
@@ -980,6 +985,16 @@ impl Database for Logged {
         self.inner.describe(text)
     }
 
+    fn parse(&mut self, text: &Chars) -> Answered<()> {
+        self.log(vec![Json::Text("parse"), Json::Chars(text)]);
+        self.inner.parse(text)
+    }
+
+    // Nothing is asked of the database.
+    fn connected(&mut self) -> Answered<()> {
+        self.inner.connected()
+    }
+
     fn scroll(&mut self, cursor: &str, to: Scroll, into: &[Option<LobInto>]) -> Answered<Option<(Vec<Cell>, u64)>> {
         let to_text = match to {
             Scroll::Absolute(n) => format!("Absolute {n}"),
@@ -1178,13 +1193,13 @@ pub(super) fn host_name_end(chars: &[char], start: usize) -> usize {
 /// with a semicolon, which the text in the program does not have, and so does the text of a stored
 /// unit ([`ends_with_semicolon`]).
 pub fn bound(text: &str) -> Result<(String, Vec<String>), String> {
-    bound_text(text, super::is_plsql_block(text) || ends_with_semicolon(text))
+    bound_text(text, super::is_plsql_block(text) || ends_with_semicolon(text), false)
 }
 
 /// [`bound`] for a database through ODBC (OpenESQL): only a block and CREATE PACKAGE get a semicolon at the end and have bind
 /// variables by name. That of other units is for Oracle ([`ends_with_semicolon`]).
 pub(super) fn bound_odbc(text: &str) -> Result<(String, Vec<String>), String> {
-    bound_text(text, super::is_plsql_block(text) || stored_unit(text) == Some(Unit::Package))
+    bound_text(text, super::is_plsql_block(text) || stored_unit(text) == Some(Unit::Package), false)
 }
 
 /// [`bound`] for the text of dynamic SQL, which goes as the program has it. That of a stored unit
@@ -1193,7 +1208,15 @@ pub(super) fn bound_dynamic(text: &str) -> Result<(String, Vec<String>), String>
     if makes_trigger(text) {
         return Ok((text.to_string(), Vec::new()));
     }
-    bound_text(text, super::is_plsql_block(text))
+    bound_text(text, super::is_plsql_block(text), false)
+}
+
+/// [`bound_dynamic`] for PREPARE, which only parses the text: the INTO of RETURNING stays, without which it is ORA-00925.
+pub(super) fn parsed_dynamic(text: &str) -> Result<String, String> {
+    if makes_trigger(text) {
+        return Ok(text.to_string());
+    }
+    bound_text(text, super::is_plsql_block(text), super::words(text).first().is_some_and(|w| w != "SELECT" && w != "WITH")).map(|(t, _)| t)
 }
 
 /// Whether the text of a dynamic statement creates a trigger. The names after its colons, `:NEW.A` or `:OLD.A`, are its rows and no
@@ -1202,7 +1225,8 @@ pub(super) fn makes_trigger(text: &str) -> bool {
     stored_unit(text) == Some(Unit::Trigger)
 }
 
-fn bound_text(text: &str, block: bool) -> Result<(String, Vec<String>), String> {
+/// `into_stays`: INTO with its host variables is part of the statement, not of the program.
+fn bound_text(text: &str, block: bool, into_stays: bool) -> Result<(String, Vec<String>), String> {
     let chars: Vec<char> = text.chars().collect();
     let is_name = is_host_char;
     let mut out = String::with_capacity(text.len());
@@ -1267,7 +1291,7 @@ fn bound_text(text: &str, block: bool) -> Result<(String, Vec<String>), String> 
                     out.push(' ');
                 }
             }
-            _ if !block && depth == 0 && is_word(&chars, i, "INTO") => {
+            _ if !block && !into_stays && depth == 0 && is_word(&chars, i, "INTO") => {
                 // INTO :A, :B of a query: up to the next word which is not a host variable.
                 let mut j = i + 4;
                 let mut hosts = 0;

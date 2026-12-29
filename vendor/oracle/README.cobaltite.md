@@ -56,6 +56,8 @@ else changes. The last part, the text in the encoding of the connection, uses on
   passes the chosen type to `SqlValue::for_column` instead of the column's own.
 - `Bfile` (`src/sql_type/mod.rs`): exported (`pub use` instead of `pub(crate) use`), so that a BFILE
   locator which a SELECT gives can be held and bound back for Pro*COBOL's LOB FILE statements.
+- `Statement::parse_only` (`src/statement.rs`): `dpiStmt_execute` with `DPI_MODE_EXEC_PARSE_ONLY` (OCI_PARSE_ONLY), so that
+  the database parses a statement without executing it and without values for its place-holders: PREPARE of Pro*COBOL.
 - `ResultSet::define` (`src/row.rs`, with `Stmt::define_again` in `src/statement.rs`): defines
   the columns again with such a function, before any row is fetched, by building the row of the
   crate again (`dpiStmt_define` for each column); an error after a row was fetched. A

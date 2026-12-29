@@ -83,7 +83,7 @@ Oracle 客户端可能需要的 ORACLE_HOME，也会使其中 `pcbcfg.cfg` 的�
   - 对多表游标（连接、表的列表、`UNION`）使用 `CURRENT OF` 是不允许的，用应答时和用数据库时都一样：“You cannot use the CURRENT OF clause with a cursor declared with a join”（5-12）。测试：apps/cobaltite-cli/tests/oracle-refused。
 - `SELECT ... INTO` 比它能接收的多取一行：没有行为"未找到"，两行为 `-2112` 和 `21000`（表 8-4 的 SQL-02112），`SELECT_ERROR=NO` 时取第一行。
 - PL/SQL 块（`EXECUTE BEGIN ... END; END-EXEC`）和 `CALL` 交回它们赋给宿主变量的值；块中一个宿主变量无论出现在哪里都是同一个绑定变量。`CALL` 就是 SQL 的 CALL，原样交给数据库（G E-9），所以不存在的名字得到 ORA-06576；带 `INTO` 时，函数返回的值像查询的一行那样放进它的宿主变量，NULL 也一样（6-16）。
-- `COMMIT`、`ROLLBACK` 和 `RELEASE` 结束事务和连接。`COMMIT COMMENT 'text'`（也可以带 `RELEASE`）、`ROLLBACK TO SAVEPOINT`，以及结束一个存疑分布式事务、不影响当前事务的 `COMMIT` 和 `ROLLBACK FORCE`（G E-11、E-56），原样交给数据库。SQL Language Reference 23（COMMIT 的 FORCE Clause）有 `FORCE 'text', integer`，但 Oracle Database Free 23 对它给出 ORA-00922。方法 1 到 3 的动态 SQL 也执行；`PREPARE` 只保存文本，执行时由数据库解析。
+- `COMMIT`、`ROLLBACK` 和 `RELEASE` 结束事务和连接。`COMMIT COMMENT 'text'`（也可以带 `RELEASE`）、`ROLLBACK TO SAVEPOINT`，以及结束一个存疑分布式事务、不影响当前事务的 `COMMIT` 和 `ROLLBACK FORCE`（G E-11、E-56），原样交给数据库。SQL Language Reference 23（COMMIT 的 FORCE Clause）有 `FORCE 'text', integer`，但 Oracle Database Free 23 对它给出 ORA-00922。方法 1 到 3 的动态 SQL 也执行；数据库在 [`PREPARE`](#prepare) 时解析文本。
 
 - `FETCH` 到 `EXEC SQL VAR` 的宿主变量：得到的值与回答时一样，经过外部数据类型（G 4-34 到 4-38）。游标查询中的宿主变量也是如此。
 - 语句发送的 `VAR` 宿主变量是其文本或数值。
@@ -186,14 +186,102 @@ Oracle Database Free 23 通过 `oracle` crate（OCI）的实测结果：
 程序员指南 12.1（日文版，`reference/` 中的 HTML）的示例程序，由 `apps/cobaltite-cli/tests/oracle.rs` 的测试 `samples_of_the_guide` 用 `run` 对 Oracle Database Free 运行，`tools/oracle-test.sh` 会运行这个测试。测试从指南中取出程序、DEPT 和 EMP 表及其行（"DEPT表およびEMP表のサンプル"），以及 CALLDEMO.SQL 和 SAMPLE11.SQL 的包。每个程序运行前，它都为用户 SCOTT 重新建立这些对象；示例程序以 SCOTT/TIGER 登录，这个用户由 `tools/oracle-db.sh` 建立。然后输入 `<name>.in`，把每个程序显示的内容与 `tests/oracle-samples/<name>.out` 比较。没有指南时，测试打印原因并跳过。
 
 - 运行，结果与 Oracle 对指南中的行所做的相同：1、2、3、6、7、8、9、10、11 和 14。示例程序 2 在 TURNER 处以 ORA-01405 停止：指南中 TURNER 的 COMM 为 NULL，而程序取它时没有指示变量。
+- 10 和 12 还用输入的 INSERT、UPDATE、DELETE 和 CREATE TABLE 运行，也编译运行和在 Java 中运行：`OPEN` [会执行它们](#对非查询语句执行-open)。
 - 运行到被拒绝的地方为止：
   - 4，到显示图像为止。没有指示变量、又比宿主变量长的 LONG RAW，指南 4-20 说是错误，5-5 说不是。
-  - 12，在 `GET DESCRIPTOR` 取 PRECISION 时被拒绝，因为没有 `SET DESCRIPTOR` 设过它。
+  - 输入查询的 12，在 `GET DESCRIPTOR` 取 PRECISION 时被拒绝，因为没有 `SET DESCRIPTOR` 设过它。
 - 对正文的一处修正：指南把 1 和 4 开头的注释行排在没有六列序号区的位置，`*` 落在第 1 列；测试把它们放到第 7 列，与其他示例相同。
 - 拒绝：ORACON，以及第 12 章的 ORATHRD2、THREAD-1 和 THREAD-2，因为它们需要 Micro Focus 线程的 `START`，而它被拒绝。它们使用的运行时上下文已经完成（单元 9；[句柄与运行时上下文](sql.md#procobol-的句柄与运行时上下文)）。
 - 不运行：示例程序 5，Oracle Forms 用户出口（8.0.5 版指南 13-9，8.1.5 版 12-9；之后的指南没有示例程序 5）；示例程序 13，指南只写了 "See SAMPLE13.PCO in the demo directory"（12.2 版 2.4.1.2 "Nested Program Example"，2-20），没有正文。
 
-解释器和编译后的程序需要 cargo 特性 `oracle`，运行时需要 Oracle Instant Client。`tools/oracle-test.sh` 在容器中启动 Oracle Database Free，用它执行 `apps/cobaltite-cli/tests/oracle` 中的程序（解释执行和编译执行），并用它们的答案代替数据库再执行一次：结果都相同。没有答案的程序属于只有数据库能决定的情况，没有数据库时被拒绝。容器只属于这次运行，使用空闲的端口；设置 `COBALTITE_ORACLE_KEEP=1` 时使用容器 `cobaltite-oracle`，它保留到下一次运行。它也用 Oracle 执行 PL/SQL 解释器的用例。单独运行 `tools/oracle-db.sh` 只启动数据库并保留它（容器 `cobaltite-oracle`）：用固定的镜像，即 Oracle Database Free 23.26.4，因为用例是用它实测的。合并测试也运行 `tools/oracle-test.sh`。
+### PREPARE
+
+`PREPARE` 让数据库解析文本，所以文本中的错误在 `PREPARE` 时就报告，早于 `EXECUTE` 或 `OPEN`（Pro\*COBOL Programmer's Guide 10.2，9-4、9-14、E-55）。
+
+| 文本 | `PREPARE` | `EXECUTE`、`OPEN`、`DESCRIBE` |
+| --- | --- | --- |
+| 查询、INSERT、UPDATE、DELETE、MERGE | 报告其错误，例如 -900、-904、-942，错误位置在 SQLERRD(5) 中 | 执行、打开或描述它 |
+| PL/SQL 块或 `CALL` | 报告其错误，例如 -6550。有占位符时只报告语法错误，因为没有值时数据库无法判断其他错误 | 此时报告名称的错误 |
+| 没有占位符的数据定义语句，例如 CREATE、DROP、GRANT、TRUNCATE | 执行并提交，或者报告其错误（Precompilers 1.8，第 10 章；Pro\*COBOL 8.0.3，第 11 章） | 第一个 `EXECUTE` 或 `OPEN` 返回 0，不做任何事；第二个，以及 MODE=ANSI 时 `COMMIT` 或 `ROLLBACK` 之后的第一个，被拒绝（`USQ122`，见[未写明的行为](../../unspecified-behaviour.md)） |
+| ALTER SESSION、ALTER SYSTEM、COMMIT、ROLLBACK 等 | 只解析 | 执行 |
+| 任何文本，没有连接时 | -1012 | -1012 |
+| 出错的 `PREPARE` 之后 | | -1003，"no statement parsed"，SQLSTATE 24000（Database Error Messages 19，72-14）；同名语句以前 `PREPARE` 成功过也一样 |
+
+- `plsql = "mock"` 或 `"interpreter"` 时，PL/SQL 块以及 PROCEDURE、FUNCTION、PACKAGE 的 CREATE 和 DROP 在 `PREPARE` 时不解析，`"interpreter"` 时 `CALL` 也不解析：它们的错误在 `EXECUTE` 时报告。没有连接时它们同样得到 -1012。
+- 游标在一个连接上打开时，在另一个连接上对它的语句执行 `PREPARE`，或者在另一个连接上 `OPEN` 这个游标，得到 SQL-02122，SQLSTATE 82117（Database Error Messages 19，154-3）。MODE=ANSI、ANSI14 和 ANSI13 时拒绝这样的 `OPEN`，因为 SQL-02117 也适用。
+- 在与 `PREPARE` 不同的连接上对数据定义语句执行 `EXECUTE` 或 `OPEN` 会被拒绝：它在那里没有被执行过（3-6）。请在那个连接上准备它。
+- 已打开游标的语句被重新 `PREPARE` 之后，对该游标的 `FETCH` 和 `WHERE CURRENT OF` 会被拒绝，直到有一次 `OPEN` 成功：程序必须重新打开游标（C-6）。用相同的文本 `PREPARE` 也一样。
+- `OPEN` 出错之后游标就是未打开的，即使它以前是打开的：`FETCH` 和 `CLOSE` 属于 `USQ077`，`CURRENT OF` 得到 SQL-02118（5-12）。
+- 在 Java 中，`PREPARE` 使用包 DBMS_SQL 和 DBMS_UTILITY，因为 JDBC 不能只做解析。连接的用户不能调用它们时，拒绝执行。
+
+**受影响的程序。** 早期版本的 `PREPARE` 只保存文本并返回 0。示例是 `apps/cobaltite-cli/tests/oracle-statements/` 中的程序，它们显示新的结果。
+
+| 程序的写法 | 原来的结果 | 现在的结果 | 处理办法 | 示例 |
+| --- | --- | --- | --- | --- |
+| 只在 `EXECUTE` 或 `OPEN` 之后检查 SQLCODE | 在那里得到文本的错误 | 在那里得到 -1003；文本的错误在 `PREPARE` 时给出 | 在 `PREPARE` 之后检查 SQLCODE，或者让 WHENEVER SQLERROR 在那里生效 | `PST194` |
+| 先准备数据定义语句，以后才执行或者根本不执行 | 在 `EXECUTE` 时执行，或者从不执行 | 在 `PREPARE` 时执行，并提交事务 | 在应当执行的地方准备它，或者使用 `EXECUTE IMMEDIATE` | `PST187` |
+| 准备一次数据定义语句，执行多次，例如循环中的 TRUNCATE | 每次都执行 | 只在 `PREPARE` 时执行一次；程序在第二个 `EXECUTE` 处停止（`USQ122`） | 每次都重新准备，或者使用 `EXECUTE IMMEDIATE` | `PST213`、`PST201` |
+| 在文本所用的表建立之前，或者在 CONNECT 之前准备文本 | 0 | -942 或 -1012 | 把 `PREPARE` 移到它们之后 | `PST184` |
+| 用 `AT` 声明游标，而它的语句没有带 `AT` 的 `DECLARE STATEMENT` | 文本在游标的连接上执行 | 文本在默认连接上解析：在那里得到 -1012 或 -942，`OPEN` 得到 -1003 | 加上 9-21 要求的 `EXEC SQL AT ... DECLARE ... STATEMENT` | `PST214` |
+| 游标用 `AT` 加宿主变量，不 `CLOSE` 就在另一个连接上打开 | MODE=ORACLE 时为 0；MODE=ANSI 时为 -2117 | MODE=ORACLE 时为 -2122；MODE=ANSI 时程序停止 | 先 `CLOSE` 游标（3-6） | `PST212` |
+| 把 NULL 取到 ANSI 描述符中 | `FETCH` 得到 -1405 | `FETCH` 得到 0；没有 INDICATOR 的 `GET DESCRIPTOR` 得到 -1405 | 在 `GET DESCRIPTOR` 中取 INDICATOR（[描述符](sql.md)） | `PST215` |
+| 游标的语句重新准备之后，仍从已打开的游标取行 | 得到旧文本的行 | 程序在 `FETCH` 处停止 | `PREPARE` 之后重新 `OPEN` 游标 | `PST205` |
+| 游标的语句重新准备之后，用该游标的 `WHERE CURRENT OF` 修改行 | 修改旧文本的行 | 程序在 `UPDATE` 或 `DELETE` 处停止 | `PREPARE` 之后重新 `OPEN` 游标并 `FETCH` | `PST217` |
+| 对已打开的游标（包括自带查询的游标）再次 `OPEN` 出错后继续使用它 | `FETCH` 得到第一次 `OPEN` 的行；`CLOSE` 为 0 | 程序在 `FETCH` 或 `CLOSE` 处停止（`USQ077`）；`CURRENT OF` 得到 -2118 | 在 `OPEN` 之后检查 SQLCODE，成功后才继续 | `PST219`、`PST218` |
+| 在与 `PREPARE` 不同的连接上执行或打开预备的数据定义语句 | 在那里执行 | 程序在 `EXECUTE` 或 `OPEN` 处停止 | 在那个连接上准备它，或者使用带 `AT` 的 `EXECUTE IMMEDIATE` | `PST202`、`PST203` |
+| 游标打开时，在另一个连接上准备它的语句 | 0 | -2122；游标和它的语句保持不变 | 先 `CLOSE` 游标，或者使用另一个语句名 | `PST191` |
+| MODE=ANSI 时，在 `COMMIT` 或 `ROLLBACK` 之后执行预备的数据定义语句 | 在 `EXECUTE` 时执行 | 在 `PREPARE` 时执行；程序在 `EXECUTE` 处停止（`USQ122`） | `COMMIT` 之后重新准备（9-10），或者使用 `EXECUTE IMMEDIATE` | `PST210` |
+| 为不是查询的预备语句打开游标 | 使用数据库时程序停止；使用回答时取带 `rows` 的回答 | 执行该语句（[见下](#对非查询语句执行-open)）；使用回答时取该语句的回答 | 使用数据库时不需要改；使用回答时为该语句给出 `row-count` | `PST195` |
+
+`PST194` 显示 `not prepared`：
+
+```cobol
+           EXEC SQL PREPARE S1 FROM
+             'DELETE FROM NO_SUCH_TABLE' END-EXEC.
+           IF SQLCODE < 0
+             DISPLAY "not prepared"
+           ELSE
+             EXEC SQL EXECUTE S1 END-EXEC
+           END-IF.
+```
+
+`PST213` 每次都清空表：
+
+```cobol
+           PERFORM 2 TIMES
+             EXEC SQL INSERT INTO CBL_PS213 VALUES (1, 'a')
+               END-EXEC
+             EXEC SQL PREPARE S1 FROM 'TRUNCATE TABLE CBL_PS213'
+               END-EXEC
+           END-PERFORM.
+```
+
+`PST212` 在两个连接上打开同一个游标：
+
+```cobol
+           MOVE "DB1" TO DBN.
+           EXEC SQL AT :DBN DECLARE C1 CURSOR FOR SELECT 1 FROM DUAL
+             END-EXEC.
+           EXEC SQL OPEN C1 END-EXEC.
+           EXEC SQL CLOSE C1 END-EXEC.
+           MOVE "DB2" TO DBN.
+           EXEC SQL OPEN C1 END-EXEC.
+```
+
+### 对非查询语句执行 OPEN
+
+游标对应的预备语句不是查询时，`OPEN` 会执行该语句，与 `EXECUTE` 相同（Pro\*COBOL Programmer's Guide 10.2，11-22、11-25）。指南的示例程序 10 和 12 对输入的任何语句都这样用。
+
+- `USING` 的宿主变量或描述符就是该语句的宿主变量或描述符。
+- SQLCODE 和 `SQLERRD(3)`（处理的行数）是该语句的结果；`DESCRIBE SELECT LIST` 得到 0 项（11-25）。
+- 每次 `OPEN` 都会再执行一次；`CLOSE` 得到 0。
+- 数据定义语句在 `PREPARE` 时已经执行，之后的第一个 `OPEN` 不再做任何事；第二个与第二个 `EXECUTE` 一样被拒绝。
+- 对这样的游标执行 `FETCH` 会被拒绝，因为没有任何一页说明结果。
+- 使用描述文件的回答时，取该语句的回答（带 `row-count`），而不是带 `rows` 的回答。
+
+### 使用数据库的测试
+
+解释器和编译后的程序需要 cargo 特性 `oracle`，运行时需要 Oracle Instant Client。`tools/oracle-test.sh` 在容器中启动 Oracle Database Free，用它执行 `apps/cobaltite-cli/tests/oracle` 中的程序（解释执行和编译执行），并用它们的答案代替数据库再执行一次：结果都相同。没有答案的程序属于只有数据库能决定的情况，没有数据库时被拒绝。容器只属于这次运行，使用空闲的端口；设置 `COBALTITE_ORACLE_KEEP=1` 时使用容器 `cobaltite-oracle`，它保留到下一次运行。它也用 Oracle 执行 PL/SQL 解释器的用例。单独运行 `tools/oracle-db.sh` 只启动数据库并保留它（容器 `cobaltite-oracle`）：用固定的镜像，即 Oracle Database Free 23.26.4，因为用例是用它实测的。完整的合并测试用同样的数据库运行同样的测试，但自己启动 `cargo`，不经过这个脚本。
 
 JA16SJIS 的数据库是第二个容器，供 `tests/oracle_sjis.rs` 使用：`COBALTITE_ORACLE_CHARSET=JA16SJIS bash tools/oracle-db.sh` 在一台机器上第一次运行时从 oracle/docker-images 构建镜像（约 30 到 40 分钟；gvenzl 的镜像只有 AL32UTF8），并保留容器 `cobaltite-oracle-ja16sjis`，端口 1522，连接串在 `COBALTITE_ORACLE_JA16SJIS` 中。设置 `COBALTITE_ORACLE_JA16SJIS=start` 时 `tools/oracle-test.sh` 也启动它；没有这个数据库时这些测试被跳过。
 

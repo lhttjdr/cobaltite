@@ -39,6 +39,8 @@ sqlstate = "40001"
 | Pro*COBOL 的带 `RETURNING ... INTO` 的 `INSERT`、`UPDATE`、`DELETE` | 与 `SELECT ... INTO` 相同：含一行的 `rows`，或不含行表示“未找到” |
 | 其他任何语句 | `sqlcode`；没有条目时，按 `other-sql` 所述 |
 
+使用 Pro\*COBOL 时，如果 `PREPARE` 的答案是错误，之后对该语句的 `EXECUTE`、`DESCRIBE` 和 `OPEN` 得到 -1003，"no statement parsed"，与[使用数据库时](databases.md#prepare)相同，不需要条目。其他预编译器则拒绝。
+
 有 `rows` 时，若没有 `sqlcode` 则为 0。一行为每个宿主变量给出一个值，对结构则为其中每个数据项给出一个值。表在每个出现中得到一行。`{ null = true }` 需要指示变量，并使该变量保持原值。还可以有以下内容：
 
 - `sqlstate`：没有它时，对 0 和“未找到”分别为 `00000` 或 `02000`。对任何其他 `SQLCODE`，如果没有它而某个程序使用了 `SQLSTATE`，就是错误。其存储区的任何名称都算：它下面的条件名（88 层）或数据项、包含它的组、重定义它的项。只给它赋值（如 `INITIALIZE SQLCA`）、或只整体移动或传递 SQLCA 的程序不需要它：见[整个 SQLCA](#整个-sqlca)。
@@ -502,6 +504,12 @@ VARCHAR2（1）在任何 MODE 下都可用于 `PIC X(n)`。Table 11-2 说的是�
 
 输出项在 `FETCH` 之前只需要 TYPE 和 LENGTH，可以设置，也可以来自 `DESCRIBE OUTPUT`。没有 DATA 时，`FETCH` 按 TYPE 和 LENGTH 把每个值保存在项中，`GET DESCRIPTOR ... DATA` 像放入任何宿主变量一样把它复制到自己的宿主变量：对 `PIC X` 数字变成字符，放不下时截断并设置 `SQLWARN1`。指南说输出要“before doing a FETCH”设置，并且“After the FETCH of the output descriptor, use GET DESCRIPTOR to access the returned data”（10-4）；ANSI 的值语义“makes a copy”，只有 `REF DATA` 不是这样（10-5）。Sample Program 12 就是这样做的（10-24、10-25），8.1.5 到 26 的各版指南都一样。
 
+只有没有指示变量的宿主变量得到 NULL 时才是错误（10-12、10-13）：
+
+- `FETCH` 把 NULL 保存在项中，返回 0；之后没有 INDICATOR 的 `GET DESCRIPTOR ... DATA` 得到 ORA-01405，SQLSTATE 22002，有 INDICATOR 时得到 0 和 -1；
+- 使用 `REF DATA` 时，`FETCH` 直接把它放入宿主变量，所以没有 `REF INDICATOR` 时 `FETCH` 得到 ORA-01405（10-6、5-4）；
+- 测试：`a_null_of_a_descriptor_is_of_get_10_13`。
+
 描述符的数字（COUNT、`VALUE` 的编号、TYPE、LENGTH 等）放在 `PIC S9(9)` 或 `PIC S9(4)` 中，指示变量和 RETURNED_LENGTH 放在 `PIC S9(4)` 中，都可以是 COMP 或 COMP-5：
 
 - 手册写的是 COMP（10-4、10-5）；Table 4-6（4-12）把 COMP-5 作为 "byte-swapped integer" 与它并列，COMP-5=yes（Getting Started for Windows 10.2，2-2）或 MAKESYN "COMP-5" = "COMP"（19c，F.1.2，GUID-5EBBE48C）也会把 COMP 变成 COMP-5；
@@ -638,10 +646,10 @@ INSERT、UPDATE 和 DELETE 的表可以是子查询（G E-23、E-40、E-64），
 | `COMMIT`、`ROLLBACK` | CLOSE_ON_COMMIT=NO 时只结束 FOR UPDATE 的游标，以及源代码中任何地方用于 CURRENT OF 的游标；为 YES 时结束所有不带 WITH HOLD 的游标。此后对 FOR UPDATE 的游标 FETCH 需要答案，因为由数据库给出 Fetch out of Sequence 错误（G 3-16）；其他游标的 FETCH 属于 `USQ077`，任何已结束游标的 CLOSE 都有定论（见下）。从 11.2 起，除非 CWH_SQL99=NO，ROLLBACK 也结束 WITH HOLD 的游标。MODE=ANSI14 或 ISO14 且未指定 CLOSE_ON_COMMIT 时，其他游标是否结束，页面互相矛盾：这样的游标的下一条 OPEN、FETCH 或 CLOSE 属于 `USQ080`，默认拒绝 | G 3-11、3-12、5-11、14-11；11.2，What's New xxvii；26，E.14；26，3.6、3.7 与 Table 14-1、14.8.6 相对 | `defaults_of_pro_cobol`、`cursors_after_commit`、`cwh_sql99_rollback_closes_held_cursor`、`cursor_after_commit_with_mode_ansi14_usq080` |
 | `COMMIT ... RELEASE`、`ROLLBACK ... RELEASE`，然后 `CONNECT` | 释放该运行时上下文中该数据库（AT）上打开的游标和在其上准备的语句。在再次 OPEN 或 PREPARE 之前，这样的游标的 FETCH 和 CLOSE、这样的语句的 EXECUTE 和 DESCRIBE，以及为它声明的游标的 OPEN，在发送之前就被拒绝，在所有级别下都是如此，使用答案时与使用数据库时相同：没有页面说明它们的结果。CONNECT 之前它们属于 `USQ067` | G 3-11、3-12、9-10 | `cursors_and_statements_after_release_3_11_9_10` |
 | 已关闭的游标的 `CLOSE` | 被 CLOSE、COMMIT 或 ROLLBACK 关闭的游标：MODE=ORACLE 或 ANSI13 时为 0，MODE=ANSI 或 ANSI14 时为 SQL-02114（SQLCODE -2114，SQLSTATE 24000），不经答案也不经数据库；COMMIT 或 ROLLBACK 之后它也关闭数据库中的语句，游标随后算作被 CLOSE 关闭。从未打开或 OPEN 失败的游标的 CLOSE 属于 `USQ077`（见下）；MODE=ANSI 或 ANSI14 时在所有级别都被拒绝 | G 14-22，Table 8-4（8-24）；Error Messages 19，154-2（SQL-02114）；Precompilers 1.8，Table 6-4 | `statements_on_a_closed_cursor_usq077_5_11_e_10`、`statements_on_a_closed_cursor_usq077`、`open_of_an_open_cursor_and_close_of_a_closed_one_by_mode` |
-| 未打开的游标的 `FETCH` | 从未打开、OPEN 失败、被 CLOSE 关闭，或如上被 COMMIT 或 ROLLBACK 结束：在交给答案或数据库之前就被拒绝，属于 `USQ077`，因为程序不能从已关闭的游标 FETCH，但没有页面说明该 FETCH 的结果。用 `USQ077=unguaranteed` 时照旧执行：使用数据库时以 Cobaltite 给出的 ORA-01001 "invalid cursor" 结束；使用答案时采用其答案。不属于该点的是：被 COMMIT 结束的 FOR UPDATE 游标（G 3-16），以及可能被 REQUEST BEGIN 或 END 结束的游标 | G 5-11、E-10、3-16；Error Messages 19，72-13 | `statements_on_a_closed_cursor_usq077_5_11_e_10`、`statements_on_a_closed_cursor_usq077` |
+| 未打开的游标的 `FETCH` | 从未打开、最近一次 OPEN 失败（以前打开过也一样）、被 CLOSE 关闭，或如上被 COMMIT 或 ROLLBACK 结束：在交给答案或数据库之前就被拒绝，属于 `USQ077`，因为程序不能从已关闭的游标 FETCH，但没有页面说明该 FETCH 的结果。用 `USQ077=unguaranteed` 时照旧执行：使用数据库时以 Cobaltite 给出的 ORA-01001 "invalid cursor" 结束；使用答案时采用其答案。不属于该点的是：被 COMMIT 结束的 FOR UPDATE 游标（G 3-16），以及可能被 REQUEST BEGIN 或 END 结束的游标 | G 5-11、E-10、3-16；Error Messages 19，72-13 | `statements_on_a_closed_cursor_usq077_5_11_e_10`、`statements_on_a_closed_cursor_usq077` |
 | ALTER、ANALYZE、ASSOCIATE 和 DISASSOCIATE STATISTICS、AUDIT、COMMENT、CREATE、DROP、FLASHBACK、GRANT、NOAUDIT、PURGE、RENAME、REVOKE、TRUNCATE，用 EXECUTE IMMEDIATE 时也一样 | 像 COMMIT 一样结束游标，失败时也一样 | G 3-11、E-57、Table 2-1；SQL Language Reference 19 和 23 第 10 章 | `the_statements_which_commit_by_themselves_2_1_3_11`、`defaults_of_pro_cobol` |
 | ALTER SESSION、ALTER SYSTEM、SET ROLE、EXPLAIN PLAN；不带 ON COMMIT PRESERVE DEFINITION 的 CREATE PRIVATE TEMPORARY TABLE；对私有临时表的 DROP TABLE 和 TRUNCATE TABLE | 不提交：游标和 LOB 定位符保持原样。对 DROP 和 TRUNCATE，名称以 `ORA$PTT_`（PRIVATE_TEMP_TABLE_PREFIX 的默认值）开头的表是私有临时表。使用其他前缀时，这两条语句按会提交的语句处理：其后对 FOR UPDATE 游标的 FETCH 被拒绝，有 LOB 打开时语句本身也被拒绝 | G Table 2-1，"To control sessions"；SQL Language Reference 19 第 10 章、CREATE TABLE、DROP TABLE 和 TRUNCATE TABLE | `the_statements_which_commit_by_themselves_2_1_3_11` |
-| 对已打开的游标 `OPEN` | MODE=ORACLE 时重新打开。MODE=ANSI、ANSI14 或 ANSI13 时为 SQL-02117（SQLCODE -2117，SQLSTATE 24000），不经答案也不经数据库，游标保持原位置打开。在这些模式下，对 REQUEST BEGIN 或 END 可能已关闭的游标 `OPEN` 在任何级别都被拒绝，因为没有页面说明它是否仍然打开，除非其后的 COMMIT 或 ROLLBACK 按选项关闭了该游标 | G 14-22、5-11、8-24 的 Table 8-4；Error Messages 19，154-3（SQL-02117）；Precompilers 1.8，Table 6-4 | `open_of_an_open_cursor_sql_02117_table_6_4`、`defaults_of_pro_cobol`、`precompiler_options`、`open_of_an_open_cursor_and_close_of_a_closed_one_by_mode` |
+| 对已打开的游标 `OPEN` | MODE=ORACLE 时重新打开；在与打开它时不同的连接上，MODE=ORACLE 时为 SQL-02122，其他模式时被拒绝，直到 `CLOSE`（[PREPARE](databases.md#prepare)）。MODE=ANSI、ANSI14 或 ANSI13 时为 SQL-02117（SQLCODE -2117，SQLSTATE 24000），不经答案也不经数据库，游标保持原位置打开。在这些模式下，对 REQUEST BEGIN 或 END 可能已关闭的游标 `OPEN` 在任何级别都被拒绝，因为没有页面说明它是否仍然打开，除非其后的 COMMIT 或 ROLLBACK 按选项关闭了该游标 | G 14-22、5-11、8-24 的 Table 8-4；Error Messages 19，154-3（SQL-02117）；Precompilers 1.8，Table 6-4 | `open_of_an_open_cursor_sql_02117_table_6_4`、`defaults_of_pro_cobol`、`precompiler_options`、`open_of_an_open_cursor_and_close_of_a_closed_one_by_mode` |
 | 行的结束 | `--sql oracle` 时 SQLCODE 为 +1403，或按 END_OF_FETCH；描述写了 `not-found` 时以描述为准 | G 14-14 | `defaults_of_pro_cobol` |
 | `SQLERRD(3)` | SELECT INTO 后为 1 或 0；FETCH 后为累计数 | G 8-6 | `defaults_of_pro_cobol` |
 | `SQLERRD(1)`、`(2)`、`(4)`、`(6)` | 保留给将来使用：查看其中之一、或以非数字下标查看 SQLERRD 的程序在运行前被拒绝（`USQ057`）；使用 `USQ057=unguaranteed` 时每条语句在其中留下 0。给它们赋值和移动整个 SQLCA 不被拒绝 | 19 与 23，8.3.4.5，p. 8-9 | `sqlerrd_reserved_for_future_use_usq057` |

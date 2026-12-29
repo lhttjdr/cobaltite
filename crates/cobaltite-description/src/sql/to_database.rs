@@ -5,7 +5,7 @@
 use super::interpreted::Answers;
 use super::database::{Answered, Failed};
 
-use super::database::{bound, bound_dynamic, host_name_end, literal_end, makes_subprogram, national_chars, national_text, state_of_ora, Bind, BindKind, Bound, Chars, Database, Described, LobDone, LobInto, LobKind, LobOp, LobType, Returning, Scroll, TableKind, Texts};
+use super::database::{parsed_dynamic, bound, bound_dynamic, host_name_end, literal_end, makes_subprogram, national_chars, national_text, state_of_ora, Bind, BindKind, Bound, Chars, Database, Described, LobDone, LobInto, LobKind, LobOp, LobType, Returning, Scroll, TableKind, Texts};
 use super::*;
 use crate::ItemName;
 
@@ -13,6 +13,28 @@ use crate::ItemName;
 const SELECTED: &str = "SELECT INTO";
 
 impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
+    /// ORA-01012, if the program is not logged on to the database of the statement (`Executing::not_parsed`); `None` too
+    /// where the answers of the description stand for the database.
+    pub(super) fn not_connected(&mut self) -> Done<Option<Ending>> {
+        if !self.description.database.as_ref().is_some_and(|d| !d.server.is_odbc() && d.connect.is_some()) {
+            return Ok(None);
+        }
+        if self.session.database.is_none() {
+            self.session.database = Some(database::open(self.description).or_else(wrong)?);
+        }
+        let context = self.context.map_or(String::new(), |c| c.to_string());
+        let connection = format!("{context}@{}", self.at.as_ref().map_or("", |(_, name)| name));
+        let db = self.session.database.as_mut().expect("it is opened");
+        db.at(&connection);
+        match db.connected() {
+            Ok(()) => Ok(None),
+            Err(Failed::Refused(why)) => wrong(why),
+            Err(Failed::Database { code, .. }) => {
+                Ok(Some(Ending { code: -code, state: Some(state_of_ora(code).into()), message: Some(NOT_LOGGED_ON.into()), ..Ending::default() }))
+            }
+        }
+    }
+
     /// What the database of `[database]` gives to a statement.
     pub(super) fn from_database(&mut self, s: &Sql<M::Place>, other: Option<&str>, codes: &Codes, values: &[(String, Option<HostSent>)]) -> Done<Answer> {
         let text = short(&s.text);
@@ -813,8 +835,23 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     }
                 }
             }
-            // It is parsed when it is executed.
-            SqlAction::Prepare { .. } => Ok(done(None)),
+            // `other`: the text which the database parses, or executes as a data definition statement
+            // (`Executing::parses_at_prepare`, `defines_at_prepare`); any other text waits for EXECUTE.
+            SqlAction::Prepare { .. } => match other {
+                None => Ok(done(None)),
+                Some(prepared) => {
+                    if defines_at_prepare(prepared) {
+                        let (t, names) = bound_dynamic(prepared).or_else(wrong)?;
+                        let mut answers = Answers::new(self.description, &mut *self.given, names);
+                        match db.execute_answered(&t, &mut [], &mut answers) {
+                            Err(e) => Err(e),
+                            Ok(_) => Ok(compiled(db, &self.unspecified, false, &text)?),
+                        }
+                    } else {
+                        db.parse(&parsed_dynamic(prepared).or_else(wrong)?).map(|()| done(None))
+                    }
+                }
+            },
             SqlAction::ExecuteImmediate { .. } | SqlAction::ExecutePrepared { .. } => {
                 let (t, at) = to_bind(other.unwrap_or_default())?;
                 if table_rows.is_some() {
@@ -1363,6 +1400,12 @@ impl InText<'_> {
 
     fn nationals(&mut self, cursor: &str, nationals: &[bool], raws: &[bool]) -> Answered<()> {
         self.db.nationals(cursor, nationals, raws).map_err(|f| self.failed(f, None))
+    }
+
+    /// Has the database parse a text ([`Database::parse`]).
+    fn parse(&mut self, text: &str) -> Answered<()> {
+        let sent = self.chars(text)?;
+        self.db.parse(&sent).map_err(|f| self.failed(f, Some(text)))
     }
 
     /// The columns, each with its name as it is shown (its bytes stay in [`Described::name`]).
@@ -2297,7 +2340,7 @@ pub(super) fn of_one_table(query: &str) -> Result<(), String> {
 }
 
 /// Where `CURRENT OF name` is in a text, and the name.
-fn current_of(text: &str) -> Option<(usize, usize, String)> {
+pub(super) fn current_of(text: &str) -> Option<(usize, usize, String)> {
     let (words, _) = words_at(text);
     words.windows(3).find(|w| w[0].2 == "CURRENT" && w[1].2 == "OF").map(|w| (w[0].0, w[2].1, w[2].2.clone()))
 }

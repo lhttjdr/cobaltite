@@ -577,6 +577,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `USQ113` | `unspecified.sql.openesql-level-49-unknown-parameter` | unknown | MF | refuse, unguaranteed |
 | `USQ114` | `unspecified.sql.openesql-close-of-call-not-one-row` | unknown | MF | refuse |
 | `USQ120` | `unspecified.sql.compile-warning-of-other-statement` | unknown | ORACLE | refuse, measured |
+| `USQ122` | `unspecified.sql.data-definition-executed-again` | unknown | ORACLE | refuse, measured |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `USR003` | `unspecified.source.basis-relative-literal` | unknown | MF | refuse, unguaranteed |
@@ -1090,7 +1091,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 
 `USQ077`: FETCH of a cursor of Pro\*COBOL which is not open, and CLOSE of one which was never opened. "You cannot fetch from a closed cursor" (Pro\*COBOL Programmer's Guide 10.2, 5-11; E-10), but no page says what such a FETCH gives. It is refused by default, before anything goes to the answers or the database, whatever closed the cursor.
 
-- Which statements: a FETCH of a cursor never opened, whose OPEN failed, closed by CLOSE, or ended by COMMIT or ROLLBACK as the precompiler options have it (3-11, 3-12, 14-11; CWH_SQL99, 11.2 What's New xxvii); a CLOSE of a cursor never opened or whose OPEN failed.
+- Which statements: a FETCH of a cursor never opened, whose last OPEN failed (also where it was open before), closed by CLOSE, or ended by COMMIT or ROLLBACK as the precompiler options have it (3-11, 3-12, 14-11; CWH_SQL99, 11.2 What's New xxvii); a CLOSE of a cursor never opened or whose OPEN failed.
 - Settled, not the point: a CLOSE of a cursor which CLOSE, COMMIT or ROLLBACK closed ends with 0 with MODE=ORACLE or ANSI13 and with SQL-02114, SQLSTATE 24000, with MODE=ANSI or ANSI14. SQL-02114 is of "a cursor that was already CLOSEd with MODE={ANSI|ANSI14}", and "A CLOSEd cursor can be re-CLOSEd only when MODE={ORACLE|ANSI13}" (Oracle Database Error Messages 19 154-2, 21 158-2; G 14-22; Table 8-4 on 8-24; Precompilers 1.8, Table 6-4: "no error" with MODE=ORACLE).
 - Not the point either: a cursor freed by RELEASE (refused at every level); a FETCH of a cursor FOR UPDATE or of CURRENT OF which COMMIT or ROLLBACK ended, whose "Fetch out of Sequence error" the database gives (3-16); a cursor which REQUEST BEGIN or END may have ended. These take an answer, or go to the database.
 - With MODE=ANSI or ANSI14 a CLOSE of a cursor never opened is refused at every level: no page calls such a cursor closed, so both SQL-02114 and 0 would be guesses.
@@ -1234,6 +1235,14 @@ All of them are refused before a host variable gets anything, but `WHENEVER`, wh
 - By default the program stops after the statement. The database has executed and committed it, as only its warning tells that the unit does not compile. A unit which compiles does not reach the point.
 - `measured`: SQLCODE 0, SQLSTATE 01000, SQLWARN0 and SQLWARN5 "W", as at the statements of the guide, with the warning of the point. Measured on Oracle Database Free 23.26.4 is that the database gives the same ORA-24344; that Pro\*COBOL sets the flag is concluded from it.
 - Tests: `the_warning_of_the_compilation_at_other_statements_8_9` (crates/cobaltite-rules), `the_units_of_plsql_which_a_program_makes_6_15_8_9` (apps/cobaltite-cli: run, compiled and Java, both levels).
+- What was searched is in [evidence/sql.md](evidence/sql.md).
+
+`USQ122`: a program executes a data definition statement a second time after one `PREPARE`, by `EXECUTE` or by `OPEN` of a cursor for it. `PREPARE` executes such a statement (Pro\*COBOL Programmer's Guide 10.2, 9-4), so the first `EXECUTE` after it is 0 and does nothing; whether another one executes it again no page says. With MODE=ANSI the same holds for the first `EXECUTE` after a `COMMIT` or `ROLLBACK`: the statement then has to be prepared again (9-10), and no page says what `EXECUTE` without that does.
+
+- By default the program stops at that `EXECUTE` or `OPEN`, before anything goes to the database.
+- `measured`: 0, and nothing is executed, with the warning of the point. Measured on Oracle Database Free 23.26.4 is that the execution of a parsed statement of this kind does nothing, also a second time; that Pro\*COBOL does not parse it again is concluded from 9-4.
+- What to do: `PREPARE` it each time that it is to run, or use `EXECUTE IMMEDIATE`.
+- Tests: `a_data_definition_statement_executed_again_9_4` (crates/cobaltite-rules), `statements_of_pro_cobol` with PST-187, PST-201, PST-210 and PST-220 (apps/cobaltite-cli: run, compiled and Java, both levels).
 - What was searched is in [evidence/sql.md](evidence/sql.md).
 
 `USQ090`: a host table in `USING` of `OPEN` of OpenESQL. Host arrays are for the input of `INSERT`, `UPDATE` and `DELETE`, `INTO` of `SELECT` and `FETCH`, and "multiple CALL, EXECUTE, INSERT, or UPDATE operations" (ホスト配列, BKDBDBHOSTU002 of Visual COBOL 11.0); `OPEN` has no `FOR`, and its page does not say what a table in its `USING` does (xth1742952515813 of 12.0, HRDBRHESQL0L of 11.0).
@@ -1427,7 +1436,7 @@ The three must do the same at every level.
 
 What the inventory shows:
 
-- 16 points of the registry have a measured value: `UCA001`, `UCA002`, `UDT044`, `UDT045` and `UFI030` on GnuCOBOL; `USQ006` to `USQ008`, `USQ051`, `USQ056`, `USQ060` to `USQ062`, `USQ068`, `USQ120` and `UPL001` on Oracle Database Free.
+- 17 points of the registry have a measured value: `UCA001`, `UCA002`, `UDT044`, `UDT045` and `UFI030` on GnuCOBOL; `USQ006` to `USQ008`, `USQ051`, `USQ056`, `USQ060` to `USQ062`, `USQ068`, `USQ120`, `USQ122` and `UPL001` on Oracle Database Free.
 - The 14 points of screens (`USC`) with a GnuCOBOL source can still be measured.
 - Of the 52 SQL points, those of Micro Focus OpenESQL have no source. Each Pro*COBOL point needs a check of whether the database or SQLLIB decides it; only the first can be measured.
 - MQ: the byte order of an MQLONG field where the program declares no binary item, and the COBOL declaration of MQSD, which differs from the C one.

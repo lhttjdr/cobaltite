@@ -1,0 +1,64 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PST209.
+      * PST209: a PREPARE with an error in one runtime context, a good
+      * one of the same name in another, and EXECUTE in both. Expected:
+      * each context has its own statement: 0 in the second, ORA-01003
+      * in the first (Programmer's Guide 10.2, 12-7; Database Error
+      * Messages 19, 72-14).
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+           EXEC SQL INCLUDE SQLCA END-EXEC.
+           EXEC SQL BEGIN DECLARE SECTION END-EXEC.
+       01 USR PIC X(9) VALUE "COBALTITE".
+       01 PWD PIC X(9) VALUE "COBALTITE".
+       01 ROWCNT PIC S9(9) COMP.
+       01 TXT PIC X(150).
+           EXEC SQL END DECLARE SECTION END-EXEC.
+       01 E1 PIC -(8)9.
+       01 E2 PIC -(8)9.
+       01 CTX1 SQL-CONTEXT.
+       01 CTX2 SQL-CONTEXT.
+       PROCEDURE DIVISION.
+           EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
+           EXEC SQL EXECUTE BEGIN EXECUTE IMMEDIATE
+             'DROP TABLE CBL_PS209'; EXCEPTION WHEN OTHERS THEN NULL;
+             END; END-EXEC.
+           EXEC SQL CREATE TABLE CBL_PS209 (K NUMBER PRIMARY KEY, V
+             VARCHAR2(10)) END-EXEC.
+           EXEC SQL CONTEXT ALLOCATE :CTX1 END-EXEC.
+           EXEC SQL CONTEXT ALLOCATE :CTX2 END-EXEC.
+           EXEC SQL INSERT INTO CBL_PS209 VALUES (1, 'a') END-EXEC.
+           EXEC SQL COMMIT END-EXEC.
+           EXEC SQL CONTEXT USE :CTX1 END-EXEC.
+           EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
+           EXEC SQL PREPARE S1 FROM 'DELETE FROM CBL_PS209 WHERE Q = 1'
+             END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "first" E1.
+           EXEC SQL CONTEXT USE :CTX2 END-EXEC.
+           EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
+           EXEC SQL PREPARE S1 FROM 'DELETE FROM CBL_PS209' END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "second" E1.
+           EXEC SQL CONTEXT USE :CTX1 END-EXEC.
+           EXEC SQL EXECUTE S1 END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "first" E1.
+           EXEC SQL CONTEXT USE :CTX2 END-EXEC.
+           EXEC SQL EXECUTE S1 END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "second" E1.
+           EXEC SQL COMMIT WORK RELEASE END-EXEC.
+           EXEC SQL CONTEXT USE :CTX1 END-EXEC.
+           EXEC SQL COMMIT WORK RELEASE END-EXEC.
+           EXEC SQL CONTEXT USE DEFAULT END-EXEC.
+           EXEC SQL SELECT COUNT(*) INTO :ROWCNT FROM CBL_PS209
+             END-EXEC.
+           MOVE ROWCNT TO E1.
+           DISPLAY "rows" E1.
+           GO TO FINISH.
+       FINISH.
+           EXEC SQL ROLLBACK END-EXEC.
+           EXEC SQL DROP TABLE CBL_PS209 END-EXEC.
+           EXEC SQL COMMIT WORK RELEASE END-EXEC.
+           STOP RUN.

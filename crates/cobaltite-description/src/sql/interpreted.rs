@@ -1306,6 +1306,18 @@ impl Database for Interpreted {
         p.rows_out(got, into)
     }
 
+    /// The blocks of PL/SQL do not come here (`Executing::parses_at_prepare`).
+    fn parse(&mut self, text: &Chars) -> database::Answered<()> {
+        let p = self.client;
+        let text = p.inward(text)?;
+        self.inner()?.parse(&text).map_err(|f| p.out_failed(f))
+    }
+
+    fn connected(&mut self) -> database::Answered<()> {
+        let p = self.client;
+        self.inner()?.connected().map_err(|f| p.out_failed(f))
+    }
+
     fn describe(&mut self, text: &Chars) -> database::Answered<Vec<Described>> {
         // A query is the database's to describe.
         let p = self.client;
@@ -1583,6 +1595,12 @@ mod tests {
             unreachable!("no SQL in these blocks")
         }
         fn nationals(&mut self, _: &str, _: &[bool], _: &[bool]) -> database::Answered<()> {
+            unreachable!("no SQL in these blocks")
+        }
+        fn parse(&mut self, _: &Chars) -> database::Answered<()> {
+            unreachable!("no SQL in these blocks")
+        }
+        fn connected(&mut self) -> database::Answered<()> {
             unreachable!("no SQL in these blocks")
         }
         fn describe(&mut self, _: &Chars) -> database::Answered<Vec<Described>> {

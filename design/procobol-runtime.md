@@ -53,8 +53,9 @@ And by handle: cursor variables, locators, ROWIDs, runtime contexts. CONTEXT USE
 
 | State | Set by | OPEN | FETCH | CLOSE |
 | --- | --- | --- | --- | --- |
-| Not known | start, or an OPEN that failed | opens | `USQ077` | `USQ077`, refused with MODE=ANSI |
+| Not known | start, or an OPEN that failed, also of an open cursor | opens | `USQ077` | `USQ077`, refused with MODE=ANSI |
 | Open | OPEN | opens again with MODE=ORACLE, else SQL-02117 | the next row | closes |
+| Open, its statement prepared again | PREPARE | opens again | refused, and CURRENT OF too | closes |
 | Closed | CLOSE | opens | `USQ077` | 0, or SQL-02114 with MODE=ANSI, ANSI14 |
 | Ended by COMMIT or ROLLBACK | `closes_cursors`, by FOR UPDATE, WITH HOLD, CLOSE_ON_COMMIT, CWH_SQL99 | opens | `USQ077`; for FOR UPDATE the database says it | as closed |
 | Ended, but the pages disagree (`unsettled`) | COMMIT with MODE=ANSI14 | `USQ080` | `USQ080` | `USQ080` |

@@ -2725,6 +2725,9 @@ final class CobolSql {
         /** `Session::prepared_at` and `freed`: the database of AT (null for the default one) of each prepared statement, and those which RELEASE freed (`frees`). */
         HashMap<Key, String> preparedAt = new HashMap<>();
         HashSet<Key> freed = new HashSet<>();
+        /** `Session::unparsed` and `defined`: the statements whose last PREPARE ended with an error, and those whose PREPARE executed a data definition statement, with whether an EXECUTE followed (`notParsed`). */
+        HashSet<Key> unparsed = new HashSet<>();
+        HashMap<Key, Defined> defined = new HashMap<>();
         HashMap<Key, Open> open = new HashMap<>();
         /** `Session::source_dates` and `run_dates`: what SET OPTION set of dates and times in each source file, and last in any of them. */
         final HashMap<Integer, DateOptions> sourceDates = new HashMap<>();
@@ -2808,6 +2811,12 @@ final class CobolSql {
             HashSet<Key> fr = freed;
             freed = other.freed;
             other.freed = fr;
+            HashSet<Key> un = unparsed;
+            unparsed = other.unparsed;
+            other.unparsed = un;
+            HashMap<Key, Defined> de = defined;
+            defined = other.defined;
+            other.defined = de;
             HashMap<Key, Open> o = open;
             open = other.open;
             other.open = o;
@@ -2868,6 +2877,8 @@ final class CobolSql {
         HashMap<Key, Prepared> prepared = new HashMap<>();
         HashMap<Key, String> preparedAt = new HashMap<>();
         HashSet<Key> freed = new HashSet<>();
+        HashSet<Key> unparsed = new HashSet<>();
+        HashMap<Key, Defined> defined = new HashMap<>();
         HashMap<Key, Open> open = new HashMap<>();
         HashMap<Key, String> closed = new HashMap<>();
         HashMap<AnsiKey, AnsiArea> descriptors = new HashMap<>();
@@ -2876,6 +2887,8 @@ final class CobolSql {
     /** `Open`: a cursor which is open. */
     static final class Open {
         String text;
+        /** `Open::statement`: the name of its prepared statement, null for none. */
+        String statement;
         List<List<CobolDescription.Cell>> rows;
         List<At> at;
         long size;
@@ -2891,6 +2904,16 @@ final class CobolSql {
         List<Boolean> nationals;
         /** And those of its first FETCH which are of EXEC SQL VAR ... IS RAW, VARRAW, LONG RAW or LONG VARRAW, whose RAW columns it defined as bytes. */
         List<Boolean> raws;
+        /** `Open::executed`: its statement is no query, which OPEN executed ({@code executedByOpen}). */
+        boolean executed;
+        /** `Open::stale`: its statement was prepared again after the OPEN, so its rows are not those of the cursor any more ({@code notClosed}). */
+        boolean stale;
+    }
+
+    /** `Defined`: what followed the PREPARE which executed a data definition statement ({@code notParsed}). */
+    private static final class Defined {
+        boolean executed;
+        boolean ended;
     }
 
     /** `At`: the rows which a cursor is on, from 1 on. */
@@ -5999,11 +6022,15 @@ final class CobolSql {
             switch (s.action.kind) {
                 case "ExecuteImmediate" -> other = dynamic;
                 case "Prepare" -> {
-                    if (s.describes != null) {
+                    // PREPARE of Pro*COBOL parses the text at the database, or executes a data definition statement.
+                    if (s.describes != null || dynamic != null && parsesAtPrepare(s, dynamic)) {
                         other = dynamic;
                     }
                 }
                 case "ExecutePrepared", "Describe" -> {
+                    if (isUnparsed(s, s.action.name)) {
+                        break;
+                    }
                     Prepared p = prepared(s.action.name);
                     other = p.text();
                     textCodes = p.codes();
@@ -6015,7 +6042,9 @@ final class CobolSql {
                         own = s.uses.subList(0, s.uses.size() - 1);
                     }
                     Query q = cursor().query;
-                    if (q.prepared != null) {
+                    if (q.prepared != null && isUnparsed(s, q.prepared)) {
+                        // `notParsed`
+                    } else if (q.prepared != null) {
                         Prepared p = prepared(q.prepared);
                         other = p.text();
                         textCodes = p.codes();
@@ -6076,6 +6105,7 @@ final class CobolSql {
             if (leading.isEmpty() || !leading.get(0).equals("CONNECT")) {
                 Result2 off = loggedOff(s, sessionAt);
                 if (off != null) {
+                    prepareFailed(s);
                     endedHere(s, off);
                     return;
                 }
@@ -6086,6 +6116,28 @@ final class CobolSql {
                 endedHere(s, closedHere);
                 return;
             }
+            // OPEN of a statement which is no query executes it, as EXECUTE does.
+            Sql executed = executedByOpen(s, other);
+            boolean opens = executed != null;
+            if (opens) {
+                s = executed;
+            }
+            Result2 notParsed = notParsed(s);
+            if (notParsed != null) {
+                if (opens && notParsed.ending.code >= 0) {
+                    openedByExecution();
+                }
+                endedHere(s, notParsed);
+                return;
+            }
+            // What the database does not parse at PREPARE needs a connection too (3-1).
+            if (s.oracle != null && s.action.is("Prepare") && other == null && notConnected()) {
+                prepareFailed(s);
+                endedHere(s, settled(-1012, CobolDatabase.stateOfOra(1012), NOT_LOGGED_ON));
+                return;
+            }
+            // Whether this PREPARE executes a data definition statement.
+            boolean defines = s.action.is("Prepare") && s.oracle != null && other != null && definesAtPrepare(other);
             Long forRows = s.rows != null && s.rows.wanted != null ? sqlNumber(s.rows.wanted) : null;
             List<String> inputs = binds(other == null ? "" : other).first;
             boolean isDynamic = s.action.is("ExecutePrepared") || s.action.is("Open") && cursor().query.prepared != null;
@@ -6133,7 +6185,7 @@ final class CobolSql {
             sourceBytesKept(s);
             textInNlsLang(s);
             if (s.oracle != null) {
-                boolean dynamicText = s.action.is("ExecuteImmediate") || s.action.is("ExecutePrepared");
+                boolean dynamicText = defines || s.action.is("ExecuteImmediate") || s.action.is("ExecutePrepared");
                 List<String> w = CobolDescription.words(!dynamicText ? s.text : other == null ? "" : other);
                 boolean commits = !w.isEmpty() && w.get(0).equals("COMMIT") && !w.contains("FORCE") || definition(w) != null;
                 if (commits) {
@@ -6267,9 +6319,19 @@ final class CobolSql {
             tell(result, what, s);
             boolean warned = s.oracle != null && (truncated || !result.ending.warnings.isEmpty());
             session.outcome = outcome(description, s, result.ending, warned);
-            if (s.action.is("Prepare")) {
+            if (s.action.is("Prepare") && s.oracle != null && code < 0) {
+                prepareFailed(s);
+            } else if (s.action.is("Prepare")) {
                 Key key = new Key(program.source, s.action.name);
                 session.freed.remove(key);
+                session.unparsed.remove(key);
+                session.defined.remove(key);
+                if (defines) {
+                    session.defined.put(key, new Defined());
+                }
+                if (s.oracle != null) {
+                    preparedAgain(s.action.name);
+                }
                 if (dynamic != null && code >= 0) {
                     session.preparedAt.put(key, this.at == null ? null : this.at[1]);
                     session.prepared.put(key, new Prepared(dynamic, textCodes, textNotKnown));
@@ -6283,7 +6345,7 @@ final class CobolSql {
                 lockMayBeHeld();
             }
             String first = what.isEmpty() ? "" : what.get(0);
-            String definition = s.oracle != null ? definition(what) : null;
+            String definition = s.oracle != null ? definition(defines ? CobolDescription.words(other) : what) : null;
             String endedBy;
             if (definition != null) {
                 endedBy = definition;
@@ -6299,6 +6361,9 @@ final class CobolSql {
             if (endedBy != null) {
                 String database = this.at == null ? null : this.at[1];
                 session.closesCursors(endedBy, endedBy.equals("ROLLBACK"), s.oracle, s.openEsql, true, database);
+                if (endedBy.equals("COMMIT") || endedBy.equals("ROLLBACK")) {
+                    definitionsEnded(database);
+                }
                 transactionEnded(database, endedBy.equals("ROLLBACK"));
             }
             if (s.openEsql != null) {
@@ -6333,9 +6398,59 @@ final class CobolSql {
                     sessionChanged(database, "Maybe");
                 }
             }
+            if (opens && code >= 0) {
+                openedByExecution();
+            }
+            if (s.oracle != null && code < 0 && (opens || s.action.is("Open"))) {
+                openFailed();
+            }
             if (seen != null) {
                 seen.code = code;
             }
+        }
+
+        /**
+         * `Executing::executed_by_open`: OPEN of a cursor of a prepared statement which is no query, as the EXECUTE of that statement:
+         * "With non-queries, OPENing the cursor executes the dynamic SQL statement" (Pro*COBOL Programmer's Guide 10.2, 11-22); null for a
+         * query.
+         */
+        private Sql executedByOpen(Sql s, String other) {
+            if (s.oracle == null || !s.action.is("Open") || other == null || cursor().query.prepared == null) {
+                return null;
+            }
+            List<String> words = CobolDescription.words(other);
+            // Of a text known only in part OPEN tells that (`notKnown`): it may be a query.
+            if (words.isEmpty() || List.of("SELECT", "WITH", "(").contains(words.get(0)) || other.indexOf('\uFFFC') >= 0) {
+                return null;
+            }
+            Sql e = s.copy();
+            e.action = new Action();
+            e.action.kind = "ExecutePrepared";
+            e.action.name = cursor().query.prepared;
+            e.at = cursor().at;
+            return e;
+        }
+
+        /** `Executing::opened_by_execution`: the cursor is open after `executed_by_open`, and has no rows. */
+        private void openedByExecution() {
+            Key key = cursorKey();
+            if (session.database != null) {
+                try {
+                    session.database.close(cursorName(context, key));
+                } catch (CobolDatabase.Failed f) {
+                    // As `let _ = db.close(..)`.
+                }
+            }
+            Open open = new Open();
+            open.statement = cursor().query.prepared;
+            open.rows = List.of();
+            open.at = new ArrayList<>(List.of(At.row(0)));
+            open.size = 1;
+            open.holds = cursor().holds;
+            open.database = this.at == null ? null : this.at[1];
+            open.executed = true;
+            session.closed.remove(key);
+            session.open.put(key, open);
         }
 
         /**
@@ -6624,6 +6739,12 @@ final class CobolSql {
         /** `OPENED_AGAIN` of sql.rs: the text of SQL-02117 in Oracle Database Error Messages 19 (154-3) and 21 (158-3). */
         private static final String OPENED_AGAIN = "SQL-02117: Invalid SQL Cursor usage: trying to OPEN an OPENed cursor";
 
+        /** `OPEN_ELSEWHERE` of sql.rs: the text of SQL-02122 in Oracle Database Error Messages 10.2 (58-3) and 19 (154-3). */
+        private static final String OPEN_ELSEWHERE = "SQL-02122: Invalid OPEN or PREPARE for this database connection";
+
+        /** `NOT_PARSED` of sql.rs: the text of ORA-01003 in Oracle Database Error Messages 19 (72-14). */
+        private static final String NOT_PARSED = "ORA-01003: no statement parsed";
+
         /**
          * `closed_by_options` of sql.rs: whether {@code by} closed a cursor as the options of the precompiler have it (COMMIT, ROLLBACK, a
          * data definition statement; 3-11, 3-12, 14-11), not REQUEST BEGIN or END, SYNCPOINT, the commit of autocommit mode or RELEASE.
@@ -6651,12 +6772,29 @@ final class CobolSql {
                 return openedAgain(s);
             }
             boolean isFetch = s.action.is("Fetch");
+            // CURRENT OF is the row which the last FETCH got, of the statement before (`preparedAgain`).
+            WordAt[] current = s.oracle != null && s.action.is("Execute") ? currentOf(s.text) : null;
+            if (current != null) {
+                String name = current[2].word();
+                for (Map.Entry<Key, Open> e : session.open.entrySet()) {
+                    if (e.getKey().source() == program.source && asciiEqualsIgnoreCase(e.getKey().name(), name) && e.getValue().endedBy == null && e.getValue().stale) {
+                        throw wrong(staleCursor(shortly(s.text), name, "CURRENT OF"));
+                    }
+                }
+            }
             if (s.oracle == null || !isFetch && !s.action.is("Close")) {
                 return null;
             }
             Key key = cursorKey();
             Open o = session.open.get(key);
             String ended;
+            if (o != null && o.endedBy == null && o.executed && isFetch) {
+                throw wrong("not supported: " + shortly(s.text) + ", as OPEN executed the statement of the cursor " + key.name()
+                        + ", which is no query (Pro*COBOL Programmer's Guide 10.2, 11-22): FETCH returns the rows of a query (11-27), and no page says what it gives here");
+            }
+            if (o != null && o.stale && isFetch && (o.endedBy == null || !o.endedBy.equals(RELEASED) && !closedByOptions(o.endedBy))) {
+                throw wrong(staleCursor(shortly(s.text), key.name(), "a FETCH"));
+            }
             if (o == null) {
                 ended = session.closed.containsKey(key) ? "CLOSE closed the cursor " + key.name() : null;
             } else if (o.endedBy == null || !closedByOptions(o.endedBy) || o.forUpdate && isFetch) {
@@ -6752,16 +6890,22 @@ final class CobolSql {
          * again (Pro*COBOL Programmer's Guide 10.2, 14-22; Precompilers 1.8, Table 6-4): null. With MODE=ANSI, ANSI14 or ANSI13 it is
          * SQL-02117, SQLSTATE 24000, and nothing goes to the answers or the database (Oracle Database Error Messages 19, 154-3; 21,
          * 158-3; Table 8-4 on 8-24); the cursor stays open where it was. A cursor which REQUEST BEGIN or END may have closed is
-         * refused there at every level.
+         * refused there at every level. At another connection than the one where it is open it is SQL-02122 with MODE=ORACLE
+         * (`openedElsewhere`), and refused with the others.
          */
         private Result2 openedAgain(Sql s) {
-            if (s.oracle.mode.equals("Oracle")) {
-                return null;
-            }
             Key key = cursorKey();
             Open o = session.open.get(key);
             if (o == null) {
                 return null;
+            }
+            boolean elsewhere = isElsewhere(o);
+            if (s.oracle.mode.equals("Oracle")) {
+                return elsewhere ? openedElsewhere(s, key) : null;
+            }
+            if (o.endedBy == null && elsewhere) {
+                throw wrong("not supported: " + shortly(s.text) + ", as the cursor " + key.name()
+                        + " is open at another connection: with MODE=ANSI, ANSI14 and ANSI13 both SQL-02117, of an OPEN of an open cursor, and SQL-02122, of an OPEN at another connection, are for it (Database Error Messages 19, 154-3), and no page says which it is");
             }
             if (o.endedBy == null) {
                 Result2 r = new Result2();
@@ -6776,6 +6920,199 @@ final class CobolSql {
                         + ": with MODE=ANSI, ANSI14 and ANSI13 an OPEN of an open cursor is SQL-02117 (Database Error Messages 19, 154-3), but whether the cursor is still open no page says");
             }
             return null;
+        }
+
+        /** `Executing::is_elsewhere`: whether a cursor is at another connection than that of AT of the statement. */
+        private boolean isElsewhere(Open open) {
+            String at = this.at == null ? null : this.at[1];
+            return open.database == null || at == null ? open.database != at : !sameIgnoringCase(open.database, at);
+        }
+
+        /**
+         * `Executing::opened_elsewhere`: OPEN of the cursor `key`, which was opened at another connection, or PREPARE of its statement
+         * there: SQL-02122 (Database Error Messages 10.2, 58-3; 19, 154-3), SQLSTATE 82117 (Pro*COBOL Programmer's Guide 10.2, Table 8-4 on
+         * 8-27); null where the cursor is closed; refused where it may be.
+         */
+        private Result2 openedElsewhere(Sql s, Key key) {
+            Open o = session.open.get(key);
+            if (o == null) {
+                return null;
+            }
+            if (o.endedBy == null) {
+                return settled(-2122, "82117", OPEN_ELSEWHERE);
+            }
+            if (!o.endedBy.equals(RELEASED) && (o.unsettled || !closedByOptions(o.endedBy))) {
+                throw wrong("not supported: " + shortly(s.text) + ", as " + o.endedBy + " may have closed the cursor " + key.name()
+                        + ", which was opened at another connection: while it is open this is SQL-02122 (Database Error Messages 19, 154-3), but whether it still is no page says");
+            }
+            return null;
+        }
+
+        /** An error which needs neither the answers nor the database. */
+        private Result2 settled(int code, String state, String message) {
+            Result2 r = new Result2();
+            r.ending.code = code;
+            r.ending.state = state;
+            r.ending.message = message;
+            session.lastMessage = message;
+            return r;
+        }
+
+        /**
+         * `Executing::parses_at_prepare`: whether PREPARE of `text` with Pro*COBOL goes to the database, which parses it (Pro*COBOL Programmer's
+         * Guide 10.2, 9-14, E-55): with `connect`, but not the blocks and stored subprograms of `plsql = "mock"` and `"interpreter"`, nor a
+         * text known only in part.
+         */
+        private boolean parsesAtPrepare(Sql s, String text) {
+            CobolDescription.Database d = description.database;
+            if (s.oracle == null || d == null || d.connect() == null || text.indexOf('\uFFFC') >= 0) {
+                return false;
+            }
+            if (d.plsql().equals("database")) {
+                return true;
+            }
+            boolean call = !d.mock() && CobolDescription.words(text).stream().findFirst().map("CALL"::equals).orElse(false);
+            return !isPlsqlBlock(text) && !isStoredDdl(text) && !call;
+        }
+
+        /** `defines_at_prepare`: whether PREPARE of a text executes it, a data definition statement without place-holders (Precompilers 1.8, ch. 10; 9-4). */
+        private static boolean definesAtPrepare(String text) {
+            List<String> w = CobolDescription.words(text);
+            if (w.isEmpty() || !DEFINITIONS.contains(w.get(0)) || w.get(0).equals("ALTER") && w.size() > 1 && List.of("SESSION", "SYSTEM").contains(w.get(1))) {
+                return false;
+            }
+            try {
+                return CobolDatabase.boundDynamic(text).second.isEmpty();
+            } catch (CobolSql.Wrong e) {
+                return false;
+            }
+        }
+
+        /** `Executing::is_unparsed`: whether the last PREPARE of the statement `name` of Pro*COBOL ended with an error. */
+        private boolean isUnparsed(Sql s, String name) {
+            return s.oracle != null && session.unparsed.contains(new Key(program.source, name));
+        }
+
+        /**
+         * `Executing::not_parsed`: what a PREPARE before the statement, or an open cursor for the statement of a PREPARE, already settles.
+         * - EXECUTE, DESCRIBE and OPEN of a statement whose PREPARE ended with an error: ORA-01003 (Database Error Messages 19, 72-14), SQLSTATE
+         *   24000 (Pro*COBOL Programmer's Guide 10.2, Table 8-4); without a connection ORA-01012.
+         * - EXECUTE of a data definition statement, which PREPARE executed at the same connection: 0, and nothing is executed; another one
+         *   is the point USQ122, and so is the first after a COMMIT or ROLLBACK with MODE=ANSI (9-10). At another connection it is refused, as nothing executed it there (3-6).
+         * - PREPARE of the statement of a cursor which is open at another connection: `openedElsewhere`.
+         */
+        private Result2 notParsed(Sql s) {
+            if (s.oracle == null) {
+                return null;
+            }
+            String name;
+            switch (s.action.kind) {
+                case "Prepare" -> {
+                    List<Key> keys = new ArrayList<>();
+                    for (java.util.Map.Entry<Key, Open> e : session.open.entrySet()) {
+                        if (e.getKey().source() == program.source && s.action.name.equals(e.getValue().statement) && isElsewhere(e.getValue())) {
+                            keys.add(e.getKey());
+                        }
+                    }
+                    keys.sort(java.util.Comparator.comparing(Key::name));
+                    for (Key key : keys) {
+                        Result2 r = openedElsewhere(s, key);
+                        if (r != null) {
+                            return r;
+                        }
+                    }
+                    return null;
+                }
+                case "ExecutePrepared", "Describe" -> name = s.action.name;
+                case "Open" -> name = cursor().query.prepared;
+                default -> name = null;
+            }
+            if (name == null) {
+                return null;
+            }
+            Key key = new Key(program.source, name);
+            if (session.unparsed.contains(key)) {
+                if (s.action.is("Open")) {
+                    openFailed();
+                }
+                return notConnected() ? settled(-1012, CobolDatabase.stateOfOra(1012), NOT_LOGGED_ON) : settled(-1003, CobolDatabase.stateOfOra(1003), NOT_PARSED);
+            }
+            String at = this.at == null ? null : this.at[1];
+            String prepared = session.preparedAt.get(key);
+            boolean isHere = prepared == null || at == null ? prepared == at : sameIgnoringCase(prepared, at);
+            Defined defined = session.defined.get(key);
+            if (!s.action.is("ExecutePrepared") || defined == null) {
+                return null;
+            }
+            if (!isHere) {
+                throw wrong("not supported: " + shortly(s.text) + ", as PREPARE executed the data definition statement " + key.name()
+                        + " (Pro*COBOL Programmer's Guide 10.2, 9-4) at another connection: AT names this one now (3-6), where nothing executed it, and no page says what this gives; prepare it at this connection to execute it here");
+            }
+            boolean isAnsi = s.oracle.mode.equals("Ansi") || s.oracle.mode.equals("Ansi14");
+            if (defined.executed || defined.ended && isAnsi) {
+                String why = defined.executed
+                        ? "an EXECUTE or OPEN of it followed already: no page says whether another one executes it again"
+                        : "a COMMIT or ROLLBACK followed, after which MODE=ANSI needs another PREPARE (9-10): no page says whether EXECUTE without it executes the statement again";
+                Unspecified.Decision d = decide("USQ122");
+                if (d == null || !d.accepted || !d.value.equals("nothing")) {
+                    throw wrong(refusedAtDecided("USQ122", d, "not supported: " + shortly(s.text) + ", as PREPARE executed the data definition statement " + key.name()
+                            + " (Pro*COBOL Programmer's Guide 10.2, 9-4) and " + why + "; prepare it again, or use EXECUTE IMMEDIATE, to execute it again"));
+                }
+                noted(d);
+            }
+            defined.executed = true;
+            return new Result2();
+        }
+
+        /**
+         * `Executing::prepare_failed`: what the session knows of the statement of a PREPARE which ended with an error: nothing is parsed
+         * (`notParsed`), also where an earlier PREPARE of it was good. Of another statement nothing.
+         */
+        private void prepareFailed(Sql s) {
+            if (s.oracle == null || !s.action.is("Prepare")) {
+                return;
+            }
+            Key key = new Key(program.source, s.action.name);
+            session.freed.remove(key);
+            session.defined.remove(key);
+            session.preparedAt.remove(key);
+            session.prepared.remove(key);
+            session.unparsed.add(key);
+            preparedAgain(s.action.name);
+        }
+
+        /** `Executing::prepared_again`: the open cursors for the statement `name`, which a PREPARE replaced (Pro*COBOL Programmer's Guide 10.2, C-6). */
+        private void preparedAgain(String name) {
+            for (java.util.Map.Entry<Key, Open> e : session.open.entrySet()) {
+                if (e.getKey().source() == program.source && name.equals(e.getValue().statement)) {
+                    e.getValue().stale = true;
+                }
+            }
+        }
+
+        /**
+         * `Executing::open_failed`: after an OPEN which ended with an error, where the cursor was open before: it gave no rows, and those of the
+         * OPEN before it are not its, so the cursor is one whose OPEN failed, as where it was not open before (USQ077).
+         */
+        private void openFailed() {
+            Key key = cursorKey();
+            session.open.remove(key);
+            session.currentRows.remove(key);
+        }
+
+        /** `stale_cursor` */
+        private static String staleCursor(String statement, String cursor, String what) {
+            return "not supported: " + statement + ", as the statement of the cursor " + cursor
+                    + " was prepared again after the cursor was opened: the program has to open the cursor again (Pro*COBOL Programmer's Guide 10.2, C-6), and no page says what "
+                    + what + " before that gives";
+        }
+
+        /** `Session::definitions_ended`: after COMMIT or ROLLBACK at {@code database}, for MODE=ANSI (Pro*COBOL Programmer's Guide 10.2, 9-10). */
+        private void definitionsEnded(String database) {
+            for (Map.Entry<Key, Defined> e : session.defined.entrySet()) {
+                String at = session.preparedAt.get(e.getKey());
+                e.getValue().ended |= at == null || database == null ? at == database : sameIgnoringCase(at, database);
+            }
         }
 
         /** `Executing::freed_statement` */
@@ -7383,6 +7720,7 @@ final class CobolSql {
                     String database = this.at == null ? null : this.at[1];
                     Open open = new Open();
                     open.text = text;
+                    open.statement = c.query.prepared;
                     open.rows = a.rows;
                     open.at = new ArrayList<>(List.of(At.row(0)));
                     open.size = 1;
@@ -7923,6 +8261,27 @@ final class CobolSql {
                 default -> false;
             };
             return block ? !d.mock() : d.connect() != null;
+        }
+
+        /** `Executing::not_connected`: whether the program is not logged on to the database of the statement; false too where the answers stand for it. */
+        private boolean notConnected() {
+            CobolDescription.Database d = description.database;
+            if (d == null || d.connect() == null) {
+                return false;
+            }
+            if (session.database == null) {
+                session.database = CobolDatabase.open(description);
+            }
+            session.database.at((context == 0 ? "" : Long.toUnsignedString(context)) + "@" + (this.at == null ? "" : this.at[1]));
+            try {
+                session.database.connected();
+                return false;
+            } catch (CobolDatabase.Failed f) {
+                if (f.code == null) {
+                    throw wrong(f.getMessage());
+                }
+                return true;
+            }
         }
 
         /** `Executing::from_database`: what the database of [database] gives to a statement. */
@@ -8587,8 +8946,17 @@ final class CobolSql {
                         int r = places.indexOf(null);
                         return ofDatabase(r < 0 ? null : oneCell(given.get(r)), sets(reads, at, binds, back, hosts), new CobolDescription.Ending());
                     }
-                    // It is parsed when it is executed.
+                    // `other`: the text which the database parses, or executes as a data definition statement (`parsesAtPrepare`,
+                    // `definesAtPrepare`); any other text waits for EXECUTE.
                     case "Prepare" -> {
+                        if (other == null) {
+                            return done(null);
+                        }
+                        if (definesAtPrepare(other)) {
+                            db.execute(CobolDatabase.boundDynamic(other).first, new ArrayList<>());
+                            return compiled(db, false, text);
+                        }
+                        db.parse(CobolDatabase.parsedDynamic(other));
                         return done(null);
                     }
                     case "ExecuteImmediate", "ExecutePrepared" -> {
@@ -12418,15 +12786,14 @@ final class CobolSql {
                     CobolDescription.Cell cell = row.get(j);
                     long code = kinds.get(j)[0];
                     long length = kinds.get(j)[1];
-                    if (cell.is == CobolDescription.Cell.Is.NULL && entry.indicator == null) {
-                        // As for a host variable without an indicator.
+                    if (cell.is == CobolDescription.Cell.Is.NULL && entry.indicator == null && entry.data != null && entry.data.values() == null) {
+                        // REF DATA is the host variable itself (10-6): as for one without an indicator. Any other item keeps the
+                        // NULL, and only GET of its DATA without INDICATOR is the error (10-12, 10-13).
                         if (!o.unsafeNull) {
                             return false;
                         }
-                        if (entry.data != null && entry.data.values() == null) {
-                            Place p = ansiPlace(entry.data.host(), at);
-                            m.notKnown(p, "a NULL, which Pro*COBOL leaves as it is with UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4)");
-                        }
+                        Place p = ansiPlace(entry.data.host(), at);
+                        m.notKnown(p, "a NULL, which Pro*COBOL leaves as it is with UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4)");
                         ansiPut(entry, AnsiFetched.NULL, i, array != null);
                         continue;
                     }
@@ -12435,7 +12802,7 @@ final class CobolSql {
                         case BOOLEAN -> throw new IllegalStateException("answers with true or false are refused for descriptors");
                         case NULL -> {
                             ansiPut(entry, AnsiFetched.NULL, i, array != null);
-                            if (entry.indicator.ref() != null) {
+                            if (entry.indicator != null && entry.indicator.ref() != null) {
                                 setPlace(ansiPlace(entry.indicator.ref(), at), ansiNumber(-1));
                             }
                         }

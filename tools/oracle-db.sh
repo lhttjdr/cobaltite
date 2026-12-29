@@ -203,9 +203,16 @@ parameter() {
 had=$(parameter processes)
 case "$had" in '' | *[!0-9]*) echo "PROCESSES of $name could not be read: $had"; exit 1 ;; esac
 if [ "$had" -lt "$processes" ]; then
-  # Databases which a lost run left are no reason to refuse.
-  bash "$(dirname "${BASH_SOURCE[0]}")/oracle-pdb.sh" lost "$name" || { echo "the databases of lost runs in $name were not dropped"; exit 1; }
-  runs=$(printf '%s\n' 'SET HEADING OFF FEEDBACK OFF PAGESIZE 0' "SELECT NAME FROM V\$PDBS WHERE NAME LIKE 'CBL\_R%' ESCAPE '\' AND OPEN_MODE = 'READ WRITE' UNION SELECT P.NAME FROM V\$PDBS P JOIN V\$SESSION S ON S.CON_ID = P.CON_ID WHERE S.USERNAME IN ('COBALTITE', 'SCOTT');" 'EXIT' |
+  # The lock of tools/oracle-pdb.sh until the instance is there again: no run makes a database meanwhile.
+  # Opened to read, as above.
+  pdb_lock=/tmp/cobaltite-oracle-pdb-$name.lock
+  [ -e "$pdb_lock" ] || (umask 022; : >>"$pdb_lock") 2>/dev/null || true
+  [ -r "$pdb_lock" ] || { echo "the lock $pdb_lock cannot be read"; exit 1; }
+  exec 7<"$pdb_lock"
+  flock 7
+  # Databases which a lost run left are no reason to refuse; one of a run which lives is, open or not.
+  bash "$(dirname "${BASH_SOURCE[0]}")/oracle-pdb.sh" lost "$name" held || { echo "the databases of lost runs in $name were not dropped"; exit 1; }
+  runs=$(printf '%s\n' 'SET HEADING OFF FEEDBACK OFF PAGESIZE 0' "SELECT NAME FROM V\$PDBS WHERE NAME LIKE 'CBL\_R%' ESCAPE '\' UNION SELECT P.NAME FROM V\$PDBS P JOIN V\$SESSION S ON S.CON_ID = P.CON_ID WHERE S.USERNAME IN ('COBALTITE', 'SCOTT');" 'EXIT' |
     "${docker[@]}" exec -i "$name" sqlplus -s / as sysdba | tr -s ' \r\n' ' ')
   [ -z "${runs// }" ] || { echo "PROCESSES of $name is $had, not $processes, and it cannot start again while tests use$runs"; exit 1; }
   echo "PROCESSES of $name is $had: set to $processes, and the instance starts again" >&2
@@ -221,6 +228,7 @@ if [ "$had" -lt "$processes" ]; then
   done
   echo EXIT | "${docker[@]}" exec -i "$name" sqlplus -s -L COBALTITE/COBALTITE@//localhost:1521/FREEPDB1 >/dev/null 2>&1 ||
     { echo "FREEPDB1 of $name does not take CONNECT after the start"; exit 1; }
+  exec 7>&-
 fi
 
 exec 8>&-

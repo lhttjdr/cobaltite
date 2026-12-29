@@ -577,6 +577,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USQ113` | `unspecified.sql.openesql-level-49-unknown-parameter` | unknown | MF | refuse, unguaranteed |
 | `USQ114` | `unspecified.sql.openesql-close-of-call-not-one-row` | unknown | MF | refuse |
 | `USQ120` | `unspecified.sql.compile-warning-of-other-statement` | unknown | ORACLE | refuse, measured |
+| `USQ122` | `unspecified.sql.data-definition-executed-again` | unknown | ORACLE | refuse, measured |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `USR003` | `unspecified.source.basis-relative-literal` | unknown | MF | refuse, unguaranteed |
@@ -1089,7 +1090,7 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 
 `USQ077`：Pro\*COBOL 中未打开的游标的 FETCH，以及从未打开的游标的 CLOSE。"You cannot fetch from a closed cursor"（Pro\*COBOL Programmer's Guide 10.2，5-11；E-10），但没有页面说明这样的 FETCH 得到什么。无论游标因何关闭，默认都拒绝，在交给应答或数据库之前。
 
-- 涉及的语句：从未打开、OPEN 失败、被 CLOSE 关闭，或按预编译器选项被 COMMIT 或 ROLLBACK 结束的游标的 FETCH（3-11、3-12、14-11；CWH_SQL99，11.2 What's New xxvii）；从未打开或 OPEN 失败的游标的 CLOSE。
+- 涉及的语句：从未打开、最近一次 OPEN 失败（以前打开过也一样）、被 CLOSE 关闭，或按预编译器选项被 COMMIT 或 ROLLBACK 结束的游标的 FETCH（3-11、3-12、14-11；CWH_SQL99，11.2 What's New xxvii）；从未打开或 OPEN 失败的游标的 CLOSE。
 - 有定论、不属于该点：被 CLOSE、COMMIT 或 ROLLBACK 关闭的游标的 CLOSE，MODE=ORACLE 或 ANSI13 时以 0 结束，MODE=ANSI 或 ANSI14 时以 SQL-02114、SQLSTATE 24000 结束。SQL-02114 针对 "a cursor that was already CLOSEd with MODE={ANSI|ANSI14}"，且 "A CLOSEd cursor can be re-CLOSEd only when MODE={ORACLE|ANSI13}"（Oracle Database Error Messages 19 154-2，21 158-2；G 14-22；Table 8-4，8-24；Precompilers 1.8，Table 6-4：MODE=ORACLE 时 "no error"）。
 - 同样不属于该点：被 RELEASE 释放的游标（所有级别都拒绝）；被 COMMIT 或 ROLLBACK 结束的 FOR UPDATE 或用于 CURRENT OF 的游标的 FETCH，其 "Fetch out of Sequence error" 由数据库给出（3-16）；可能被 REQUEST BEGIN 或 END 结束的游标。它们取应答，或交给数据库。
 - MODE=ANSI 或 ANSI14 下，从未打开的游标的 CLOSE 在所有级别都拒绝：没有页面称这样的游标为已关闭，所以 SQL-02114 和 0 都是猜测。
@@ -1234,6 +1235,14 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 - `measured`：SQLCODE 为 0，SQLSTATE 为 01000，SQLWARN0 和 SQLWARN5 为 "W"，与指南所列的语句相同，并给出该点的警告。在 Oracle Database Free 23.26.4 上测得的是数据库给出同样的 ORA-24344；Pro\*COBOL 设置该标志是由此推断的。
 - 测试：`the_warning_of_the_compilation_at_other_statements_8_9`（crates/cobaltite-rules）、`the_units_of_plsql_which_a_program_makes_6_15_8_9`（apps/cobaltite-cli：run、编译后的程序和 Java，两个级别）。
 - 检索记录见 [evidence/sql.md](../evidence/sql.md)。
+
+`USQ122`：程序在一次 `PREPARE` 之后第二次执行同一条数据定义语句，用 `EXECUTE`，或者用该语句的游标的 `OPEN`。`PREPARE` 会执行这种语句（Pro\*COBOL Programmer's Guide 10.2，9-4），所以其后的第一个 `EXECUTE` 返回 0，什么也不做；再执行一次时语句是否又被执行，没有页面说明。MODE=ANSI 时，`COMMIT` 或 `ROLLBACK` 之后的第一个 `EXECUTE` 也是这样：那时语句必须重新准备（9-10），没有页面说明不重新准备就 `EXECUTE` 会怎样。
+
+- 默认情况下，程序在该 `EXECUTE` 或 `OPEN` 处停止，不向数据库发送任何内容。
+- `measured`：返回 0，什么也不执行，并给出该点的警告。在 Oracle Database Free 23.26.4 上测得的是：执行一条已解析的这种语句什么也不做，第二次也一样；Pro\*COBOL 不会再次解析它，是由 9-4 推出的。
+- 处理办法：每次要执行时都重新 `PREPARE`，或者使用 `EXECUTE IMMEDIATE`。
+- 测试：`a_data_definition_statement_executed_again_9_4`（crates/cobaltite-rules），`statements_of_pro_cobol` 的 PST-187、PST-201、PST-210 和 PST-220（apps/cobaltite-cli：run、编译和 Java，两个级别）。
+- 搜索记录见 [evidence/sql.md](../evidence/sql.md)。
 
 `USQ090`：OpenESQL 的 `OPEN` 的 `USING` 中的宿主表。宿主数组用于 `INSERT`、`UPDATE`、`DELETE` 的输入，`SELECT` 和 `FETCH` 的 `INTO`，以及“多次 CALL、EXECUTE、INSERT 或 UPDATE 操作”（ホスト配列，Visual COBOL 11.0 的 BKDBDBHOSTU002）；`OPEN` 没有 `FOR`，它的页面也没有说明 `USING` 中的表起什么作用（12.0 的 xth1742952515813，11.0 的 HRDBRHESQL0L）。
 
@@ -1426,7 +1435,7 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 
 清单显示：
 
-- 登记表中有 16 个点有实测值：`UCA001`、`UCA002`、`UDT044`、`UDT045` 和 `UFI030` 在 GnuCOBOL 上测得；`USQ006` 至 `USQ008`、`USQ051`、`USQ056`、`USQ060` 至 `USQ062`、`USQ068`、`USQ120` 和 `UPL001` 在 Oracle Database Free 上测得。
+- 登记表中有 17 个点有实测值：`UCA001`、`UCA002`、`UDT044`、`UDT045` 和 `UFI030` 在 GnuCOBOL 上测得；`USQ006` 至 `USQ008`、`USQ051`、`USQ056`、`USQ060` 至 `USQ062`、`USQ068`、`USQ120`、`USQ122` 和 `UPL001` 在 Oracle Database Free 上测得。
 - 以 GnuCOBOL 为来源的 14 个屏幕的点（`USC`）仍可实测。
 - 52 个 SQL 的点中，Micro Focus OpenESQL 的点没有来源。每个 Pro*COBOL 的点都要先确认是由数据库还是由 SQLLIB 决定；只有前者可以实测。
 - MQ：程序没有声明二进制项时 MQLONG 字段的字节序，以及与 C 声明不同的 MQSD 的 COBOL 声明。

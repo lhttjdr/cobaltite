@@ -480,6 +480,11 @@ fn java_one_logged(name: &str, source: &Path, args: &[String], database: &Path, 
 
 /// `java_one_logged` with the jars `jars` of the driver.
 fn java_one_with(name: &str, source: &Path, args: &[String], database: &Path, work: &Path, log: Option<&Path>, jars: &[PathBuf]) -> Result<Output, String> {
+    java_command(name, source, args, database, work, log, jars).map(|mut java| java.output().unwrap())
+}
+
+/// The command which runs the translated program.
+fn java_command(name: &str, source: &Path, args: &[String], database: &Path, work: &Path, log: Option<&Path>, jars: &[PathBuf]) -> Result<Command, String> {
     let folder = work.join(format!("{name}-java"));
     let translated = cobaltite().arg("java").args(["--dialect", "ibm", "--sql", "oracle"]).args(args).arg(source).arg("-o").arg(&folder).output().unwrap();
     if !translated.status.success() {
@@ -499,7 +504,8 @@ fn java_one_with(name: &str, source: &Path, args: &[String], database: &Path, wo
     if let Some(log) = log {
         java.arg(format!("-Dcobaltite.database.log={}", log.display()));
     }
-    Ok(java.arg(&main).current_dir(work).env_remove("COBALTITE_INPUT").output().unwrap())
+    java.arg(&main).current_dir(work).env_remove("COBALTITE_INPUT");
+    Ok(java)
 }
 
 /// USQ006 to USQ008 (T0380): LOB OPEN of a BFILE or a LOB which is open already, and READ or LOAD FROM
@@ -1424,8 +1430,21 @@ fn make_sample_schema(at: &str, statements: &[String]) {
     db.disconnect().unwrap();
 }
 
+/// What the command does, given what is typed at the terminal.
+fn typed_at(command: &mut Command, typed: &[u8]) -> Output {
+    use std::io::Write;
+    use std::process::Stdio;
+    let mut child = command.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
+    child.stdin.take().unwrap().write_all(typed).unwrap();
+    child.wait_with_output().unwrap()
+}
+
 /// The sample programs of the guide, with `run`, each after the tables are made again: each
 /// displays what `tests/oracle-samples/<name>.out` has. Skipped where the guide is not there.
+/// `<program>-<case>` is another input of the program. Sample Programs 10 and 12 take any statement
+/// (Pro*COBOL Programmer's Guide 10.2, 11-34, 10-22): with an INSERT, UPDATE, DELETE or CREATE TABLE, OPEN
+/// executes it (11-22), DESCRIBE finds no select-list items (11-25), and SQLERRD(3) has the rows; these cases
+/// run compiled and in Java too.
 #[test]
 #[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
 fn samples_of_the_guide() {
@@ -1441,41 +1460,28 @@ fn samples_of_the_guide() {
     fs::create_dir_all(&work).unwrap();
     let schema = sample_schema(&guide);
     let programs = sample_programs(&guide);
-    let names: Vec<&str> = SAMPLE_PROGRAMS.iter().map(|(_, n)| *n).filter(|n| Path::new(SAMPLES).join(format!("{n}.out")).exists()).collect();
+    let mut names: Vec<String> = fs::read_dir(SAMPLES).unwrap().flatten().filter_map(|e| e.file_name().to_str()?.strip_suffix(".out").map(String::from)).collect();
+    names.sort();
+    let native = native::options().unwrap_or_else(|why| panic!("{why}"));
     let mut wrong = Vec::new();
     for name in &names {
-        let Some((_, text)) = programs.iter().find(|(n, _)| n == name) else {
+        let program = name.split('-').next().unwrap();
+        let Some((_, text)) = programs.iter().find(|(n, _)| *n == program) else {
             wrong.push(format!("{name} is not in the guide at {}", guide.display()));
             continue;
         };
         let source = work.join(format!("{name}.cbl"));
         fs::write(&source, text).unwrap();
-        make_sample_schema(&at, &schema);
-        let more: Vec<String> = fs::read_to_string(Path::new(SAMPLES).join(format!("{name}.args"))).unwrap_or_default().split_whitespace().map(String::from).collect();
+        let more: Vec<String> = fs::read_to_string(Path::new(SAMPLES).join(format!("{program}.args"))).unwrap_or_default().split_whitespace().map(String::from).collect();
         // What is typed at the terminal: ACCEPT takes the lines of the standard input.
         let typed = fs::read(Path::new(SAMPLES).join(format!("{name}.in"))).unwrap_or_default();
         let accept = if typed.is_empty() { "" } else { "accept = \"standard-input\"\n" };
         let database = work.join(format!("{name}.toml"));
         fs::write(&database, format!("format = 1\n{accept}[database]\nkind = \"oracle\"\nconnect = \"{at}\"\n")).unwrap();
-        let mut child = cobaltite()
-            .arg("run")
-            .arg("--input")
-            .arg(&database)
-            .args(["--dialect", "ibm", "--sql", "oracle", "--preprocess"])
-            .args(&more)
-            .arg(&source)
-            .current_dir(&work)
-            .stdin(std::process::Stdio::piped())
-            .stdout(std::process::Stdio::piped())
-            .stderr(std::process::Stdio::piped())
-            .spawn()
-            .unwrap();
-        {
-            use std::io::Write;
-            let mut stdin = child.stdin.take().unwrap();
-            stdin.write_all(&typed).unwrap();
-        }
-        let o = child.wait_with_output().unwrap();
+        let mut run = cobaltite();
+        run.arg("run").arg("--input").arg(&database).args(["--dialect", "ibm", "--sql", "oracle", "--preprocess"]).args(&more).arg(&source).current_dir(&work);
+        make_sample_schema(&at, &schema);
+        let o = typed_at(&mut run, &typed);
         let expected = fs::read_to_string(Path::new(SAMPLES).join(format!("{name}.out"))).unwrap();
         let got = shown(&o);
         if std::env::var_os("COBALTITE_WRITE_SAMPLES").is_some() {
@@ -1483,6 +1489,32 @@ fn samples_of_the_guide() {
         }
         if got != format!("exit Some(0)\n--- out\n{expected}--- errors\n") {
             wrong.push(format!("{name}:\n{got}"));
+        }
+        if program == name {
+            continue;
+        }
+        let more: Vec<String> = std::iter::once("--preprocess".to_string()).chain(more).collect();
+        let compiled = work.join(name);
+        let made = cobaltite().arg("compile").args(native).args(["--dialect", "ibm", "--sql", "oracle"]).args(&more).arg(&source).arg("-o").arg(&compiled).output().unwrap();
+        // A program translated to Java reads the terminal for ACCEPT and takes no `accept`.
+        let database_of_java = work.join(format!("{name}-java.toml"));
+        fs::write(&database_of_java, format!("format = 1\n[database]\nkind = \"oracle\"\nconnect = \"{at}\"\n")).unwrap();
+        let mut others = Vec::new();
+        match made.status.success() {
+            true => {
+                let mut command = Command::new(&compiled);
+                command.env("COBALTITE_INPUT", &database).current_dir(&work);
+                others.push(("compiled", Ok(command)));
+            }
+            false => others.push(("compiled", Err(shown(&made)))),
+        }
+        others.push(("java", java_command(name, &source, &more, &database_of_java, &work, None, &[ojdbc()])));
+        for (how, command) in others {
+            make_sample_schema(&at, &schema);
+            let got = command.map(|mut c| shown(&typed_at(&mut c, &typed))).unwrap_or_else(|why| why);
+            if got != format!("exit Some(0)\n--- out\n{expected}--- errors\n") {
+                wrong.push(format!("{name} {how}:\n{got}"));
+            }
         }
     }
     println!("{} sample programs of the guide at {}", names.len(), guide.display());
@@ -8584,11 +8616,13 @@ fn statements_of_pro_cobol() {
                 result += &one(&after, way);
                 wanted += &expected(&after);
             }
-            // A warning which `run` gives has `<id>.err`.
-            let warned = way == 0 && statements::file(&case.id, "err").is_some_and(|w| result.starts_with(wanted.as_str()) && result.contains(w.trim()));
+            // A warning has `<id>.err`, and the ways which do not give it `<id>.quiet`: each of the others has to.
+            let warns = statements::file(&case.id, "err").filter(|_| !statements::file(&case.id, "quiet").is_some_and(|q| q.split_whitespace().any(|w| w == how)));
+            let warned = warns.as_ref().is_some_and(|w| result.starts_with(wanted.as_str()) && result.contains(w.trim()));
             holds &= result == wanted || warned;
             let right = match case.ways[way] {
-                true => result == wanted || warned,
+                true if warns.is_some() => warned,
+                true => result == wanted,
                 // Refused where it runs, with `<id>.err`, after what `<id>.out` has; of a defect that is what it should do.
                 false => result.contains(statements::file(&case.id, "err").unwrap().trim()) && (case.state == "defect" || result.starts_with(&wanted.replace("exit Some(0)", "exit Some(3)"))),
             };
@@ -8608,6 +8642,107 @@ fn statements_of_pro_cobol() {
     });
     let wrong: Vec<String> = wrong.into_iter().flatten().collect();
     assert!(wrong.is_empty(), "{} of {} rows:\n{}", wrong.len(), cases.len(), wrong.join("\n\n"));
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// PREPARE of a block, which the database does not parse with `plsql = "mock"` and `"interpreter"`, needs a connection as every other
+/// statement (Pro*COBOL Programmer's Guide 10.2, 3-1): ORA-01012 "not logged on" (Oracle Database Error Messages 19, 72-15) at PREPARE
+/// and at EXECUTE; after CONNECT nothing is parsed, ORA-01003 (72-14).
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn prepare_of_a_block_without_a_connection_3_1() {
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-block-unconnected-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let native = native::options().unwrap_or_else(|why| panic!("{why}"));
+    let lines = [
+        "IDENTIFICATION DIVISION.",
+        "PROGRAM-ID. BLOCKUN.",
+        "DATA DIVISION.",
+        "WORKING-STORAGE SECTION.",
+        "    EXEC SQL INCLUDE SQLCA END-EXEC.",
+        "01 USR PIC X(9) VALUE \"COBALTITE\".",
+        "01 E1 PIC -(8)9.",
+        "PROCEDURE DIVISION.",
+        "    EXEC SQL PREPARE S1 FROM 'BEGIN NULL; END;' END-EXEC.",
+        "    MOVE SQLCODE TO E1.",
+        "    DISPLAY \"prepare\" E1.",
+        "    EXEC SQL EXECUTE S1 END-EXEC.",
+        "    MOVE SQLCODE TO E1.",
+        "    DISPLAY \"execute\" E1.",
+        "    EXEC SQL CONNECT :USR IDENTIFIED BY :USR END-EXEC.",
+        "    EXEC SQL EXECUTE S1 END-EXEC.",
+        "    MOVE SQLCODE TO E1.",
+        "    DISPLAY \"execute\" E1.",
+        "    EXEC SQL COMMIT WORK RELEASE END-EXEC.",
+        "    STOP RUN.",
+    ];
+    let source = work.join("blockun.cbl");
+    fs::write(&source, lines.iter().map(|l| format!("       {l}\n")).collect::<String>()).unwrap();
+    let program = work.join("blockun");
+    let made = cobaltite().arg("compile").args(native).args(["--dialect", "ibm", "--sql", "oracle", "--preprocess"]).arg(&source).arg("-o").arg(&program).output().unwrap();
+    assert!(made.status.success(), "{}", shown(&made));
+    let at = with_database(&work, "block-unconnected", false);
+    let plain = fs::read_to_string(&at).unwrap();
+    for plsql in ["mock", "interpreter"] {
+        let database = work.join(format!("{plsql}.toml"));
+        fs::write(&database, format!("{plain}plsql = \"{plsql}\"\n")).unwrap();
+        let run = cobaltite().args(["run", "--dialect", "ibm", "--sql", "oracle", "--preprocess", "--input"]).arg(&database).arg(&source).current_dir(&work).output().unwrap();
+        let compiled = Command::new(&program).env("COBALTITE_INPUT", &database).current_dir(&work).output().unwrap();
+        let java = java_one_with("blockun", &source, &["--preprocess".to_string()], &database, &work, None, &[ojdbc()]).unwrap_or_else(|e| panic!("{e}"));
+        for (how, o) in [("run", run), ("compiled", compiled), ("java", java)] {
+            assert_eq!(shown(&o), "exit Some(0)\n--- out\nprepare    -1012\nexecute    -1012\nexecute    -1003\n--- errors\n", "{plsql} {how}");
+        }
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// PREPARE has the database parse the text (Pro*COBOL Programmer's Guide 10.2, 9-14). JDBC has no call for that, so Java does it by
+/// DBMS_SQL.PARSE. A user who cannot call DBMS_SQL is told so where the PREPARE runs, and no SQLCODE of the block of the runtime comes
+/// to the program: here a package of the schema of CBL_PLAIN (tools/oracle-pdb.sh) hides that of SYS. OCI needs no package: 0 by run
+/// and compiled.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn prepare_in_java_needs_dbms_sql_9_14() {
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-no-dbms-sql-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let native = native::options().unwrap_or_else(|why| panic!("{why}"));
+    let database = with_database(&work, "no-dbms-sql", false);
+    let lines = [
+        "IDENTIFICATION DIVISION.",
+        "PROGRAM-ID. NODBMS.",
+        "DATA DIVISION.",
+        "WORKING-STORAGE SECTION.",
+        "    EXEC SQL INCLUDE SQLCA END-EXEC.",
+        "01 USR PIC X(9) VALUE \"CBL_PLAIN\".",
+        "01 E1 PIC -(8)9.",
+        "PROCEDURE DIVISION.",
+        "    EXEC SQL CONNECT :USR IDENTIFIED BY :USR END-EXEC.",
+        "    EXEC SQL EXECUTE IMMEDIATE",
+        "      'CREATE OR REPLACE PACKAGE DBMS_SQL AS N NUMBER; END;'",
+        "      END-EXEC.",
+        "    MOVE SQLCODE TO E1.",
+        "    DISPLAY \"package\" E1.",
+        "    EXEC SQL PREPARE S1 FROM 'SELECT DUMMY FROM DUAL'",
+        "      END-EXEC.",
+        "    MOVE SQLCODE TO E1.",
+        "    DISPLAY \"prepare\" E1.",
+        "    EXEC SQL COMMIT WORK RELEASE END-EXEC.",
+        "    STOP RUN.",
+    ];
+    let source = work.join("nodbms.cbl");
+    fs::write(&source, lines.iter().map(|l| format!("       {l}\n")).collect::<String>()).unwrap();
+    let run = cobaltite().args(["run", "--dialect", "ibm", "--sql", "oracle", "--preprocess", "--input"]).arg(&database).arg(&source).current_dir(&work).output().unwrap();
+    let program = work.join("nodbms");
+    let made = cobaltite().arg("compile").args(native).args(["--dialect", "ibm", "--sql", "oracle", "--preprocess"]).arg(&source).arg("-o").arg(&program).output().unwrap();
+    assert!(made.status.success(), "{}", shown(&made));
+    let compiled = Command::new(&program).env("COBALTITE_INPUT", &database).current_dir(&work).output().unwrap();
+    for (how, o) in [("run", run), ("compiled", compiled)] {
+        assert_eq!(shown(&o), "exit Some(0)\n--- out\npackage        0\nprepare        0\n--- errors\n", "{how}");
+    }
+    let java = java_one_with("nodbms", &source, &["--preprocess".to_string()], &database, &work, None, &[ojdbc()]).unwrap_or_else(|e| panic!("{e}"));
+    let errors = String::from_utf8_lossy(&java.stderr);
+    assert_eq!((java.status.code(), String::from_utf8_lossy(&java.stdout).as_ref()), (Some(3), "package        0\n"), "{errors}");
+    assert!(errors.contains("PREPARE needs the privilege EXECUTE on DBMS_SQL and DBMS_UTILITY in Java, which the user of the connection does not have"), "{errors}");
     fs::remove_dir_all(&work).unwrap();
 }
 

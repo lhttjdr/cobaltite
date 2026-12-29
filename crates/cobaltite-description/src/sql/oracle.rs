@@ -1110,11 +1110,27 @@ impl Database for Oracle {
         Ok(())
     }
 
+    fn parse(&mut self, text: &Chars) -> Answered<()> {
+        let fail = self.codec.failer();
+        let sql = text.0.clone();
+        let c = self.connection()?;
+        let mut statement = c.statement_bytes(&sql).build().map_err(fail)?;
+        statement.parse_only().map_err(fail)
+    }
+
+    fn connected(&mut self) -> Answered<()> {
+        self.connection().map(|_| ())
+    }
+
     fn describe(&mut self, text: &Chars) -> Answered<Vec<Described>> {
         let fail = self.codec.failer();
         let sql = text.0.clone();
         let c = self.connection()?;
         let mut statement = c.statement_bytes(&sql).build().map_err(fail)?;
+        // No select list, so no items (Pro*COBOL Programmer's Guide 10.2, 11-25); OCI only describes a query (ORA-24333).
+        if !statement.is_query() {
+            return Ok(Vec::new());
+        }
         let columns = statement.describe_only().map_err(fail)?;
         let mut out = Vec::new();
         for (i, column) in columns.iter().enumerate() {

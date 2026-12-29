@@ -194,6 +194,11 @@ pub struct Session<P = ()> {
     /// which COMMIT or ROLLBACK ... RELEASE of that database freed, until PREPARE again (`Executing::frees`).
     prepared_at: HashMap<(usize, String), Option<String>>,
     freed: std::collections::HashSet<(usize, String)>,
+    /// Pro*COBOL: the statements whose last PREPARE ended with an error, so that nothing is parsed for them
+    /// (`Executing::not_parsed`), and those whose PREPARE executed a data definition statement
+    /// (`Executing::defines_at_prepare`), with what followed, until PREPARE again.
+    unparsed: std::collections::HashSet<(usize, String)>,
+    defined: HashMap<(usize, String), Defined>,
     /// The cursors which are open, in the same way.
     open: HashMap<(usize, String), Open>,
     /// Pro*COBOL: the cursors which CLOSE closed and which were not opened again, with the database of AT of each (`None`
@@ -290,11 +295,22 @@ pub struct Session<P = ()> {
     connection: Option<Option<String>>,
 }
 
+/// What followed the PREPARE which executed a data definition statement (`Executing::not_parsed`).
+#[derive(Clone, Copy, Default)]
+struct Defined {
+    /// An EXECUTE, or an OPEN of a cursor for it.
+    executed: bool,
+    /// COMMIT or ROLLBACK at the connection of the PREPARE.
+    ended: bool,
+}
+
 /// What a runtime context of Pro*COBOL has of a [`Session`].
 struct Contexted<P> {
     prepared: HashMap<(usize, String), (String, Codes, Option<String>)>,
     prepared_at: HashMap<(usize, String), Option<String>>,
     freed: std::collections::HashSet<(usize, String)>,
+    unparsed: std::collections::HashSet<(usize, String)>,
+    defined: HashMap<(usize, String), Defined>,
     open: HashMap<(usize, String), Open>,
     closed: HashMap<(usize, String), Option<String>>,
     descriptors: HashMap<(Option<usize>, String), AnsiArea<P>>,
@@ -302,7 +318,7 @@ struct Contexted<P> {
 
 impl<P> Default for Contexted<P> {
     fn default() -> Contexted<P> {
-        Contexted { prepared: HashMap::new(), prepared_at: HashMap::new(), freed: Default::default(), open: HashMap::new(), closed: HashMap::new(), descriptors: HashMap::new() }
+        Contexted { prepared: HashMap::new(), prepared_at: HashMap::new(), freed: Default::default(), unparsed: Default::default(), defined: Default::default(), open: HashMap::new(), closed: HashMap::new(), descriptors: HashMap::new() }
     }
 }
 
@@ -312,6 +328,8 @@ impl<P> Default for Session<P> {
             prepared: HashMap::new(),
             prepared_at: HashMap::new(),
             freed: Default::default(),
+            unparsed: Default::default(),
+            defined: Default::default(),
             open: HashMap::new(),
             closed: HashMap::new(),
             descriptors: HashMap::new(),
@@ -441,9 +459,23 @@ impl<P> Session<P> {
         std::mem::swap(&mut self.prepared, &mut other.prepared);
         std::mem::swap(&mut self.prepared_at, &mut other.prepared_at);
         std::mem::swap(&mut self.freed, &mut other.freed);
+        std::mem::swap(&mut self.unparsed, &mut other.unparsed);
+        std::mem::swap(&mut self.defined, &mut other.defined);
         std::mem::swap(&mut self.open, &mut other.open);
         std::mem::swap(&mut self.closed, &mut other.closed);
         std::mem::swap(&mut self.descriptors, &mut other.descriptors);
+    }
+
+    /// After COMMIT or ROLLBACK at `database`: the data definition statements which PREPARE executed there. With MODE=ANSI a
+    /// statement has to be prepared again after it (Pro*COBOL Programmer's Guide 10.2, 9-10).
+    fn definitions_ended(&mut self, database: &Option<String>) {
+        for (key, d) in &mut self.defined {
+            let there = match (self.prepared_at.get(key).and_then(|at| at.as_deref()), database.as_deref()) {
+                (Some(a), Some(b)) => a.eq_ignore_ascii_case(b),
+                (a, b) => a == b,
+            };
+            d.ended |= there;
+        }
     }
 
     /// After a unit of work, which ended by this: the cursors which may be closed then. With
@@ -594,6 +626,8 @@ pub fn unused<'a>(description: &'a Description, given: &'a [usize]) -> impl Iter
 struct Open {
     /// Of the prepared statement, if it is for one.
     text: Option<String>,
+    /// The name of that statement.
+    statement: Option<String>,
     rows: Rc<[Vec<Cell>]>,
     /// Where it can be. There is more than one if the documents do not agree.
     at: Vec<At>,
@@ -622,6 +656,11 @@ struct Open {
     /// descriptor asked to give RAW columns as bytes (`ansi_raws` of to_database.rs): the same, with
     /// the items of a RAW type.
     nationals: Option<(Vec<bool>, Vec<bool>)>,
+    /// Pro*COBOL: its statement is no query, which OPEN executed (`Executing::executed_by_open`).
+    executed: bool,
+    /// Pro*COBOL: its statement was prepared again after the OPEN, so its rows are not those of the cursor any more
+    /// (`Executing::prepared_again`, `Executing::not_closed`).
+    stale: bool,
 }
 
 /// The rows which a cursor is on, from 1 on. Both are 0 before the first row, and one
@@ -744,6 +783,16 @@ fn is_plsql_block(text: &str) -> bool {
         Some("EXECUTE") => matches!(words.get(1).map(String::as_str), Some("BEGIN" | "DECLARE")),
         _ => false,
     }
+}
+
+/// Whether PREPARE of a text executes it: a data definition statement without place-holders. "SQL data definition
+/// statements such as CREATE are executed when they are PREPAREd" (Programmer's Guide to the Oracle Precompilers 1.8, ch. 10;
+/// Pro*COBOL Precompiler Programmer's Guide 8.0.3, ch. 11), "executed once the PREPARE is completed" (Pro*COBOL Programmer's
+/// Guide 10.2, 9-4). ALTER SESSION and ALTER SYSTEM are none (SQL Language Reference 19, chapter 10): EXECUTE executes them.
+fn defines_at_prepare(text: &str) -> bool {
+    let w = words(text);
+    let is = |i: usize, of: &[&str]| w.get(i).is_some_and(|w| of.contains(&w.as_str()));
+    is(0, &DEFINITIONS) && !(is(0, &["ALTER"]) && is(1, &["SESSION", "SYSTEM"])) && database::bound_dynamic(text).is_ok_and(|(_, names)| names.is_empty())
 }
 
 /// Whether a text is CREATE or DROP of a stored PROCEDURE, FUNCTION or PACKAGE, which the
@@ -1614,6 +1663,18 @@ const CLOSED_AGAIN: &str = "SQL-02114: Invalid SQL Cursor usage: trying to CLOSE
 /// MODE=ANSI, ANSI14 or ANSI13 (`Executing::opened_again`).
 const OPENED_AGAIN: &str = "SQL-02117: Invalid SQL Cursor usage: trying to OPEN an OPENed cursor";
 
+/// The text of SQL-02122 in Oracle Database Error Messages 10.2 (58-3) and 19 (154-3) (`Executing::opened_elsewhere`).
+const OPEN_ELSEWHERE: &str = "SQL-02122: Invalid OPEN or PREPARE for this database connection";
+
+/// The text of ORA-01003 in Oracle Database Error Messages 19 (72-14) (`Executing::not_parsed`).
+const NOT_PARSED: &str = "ORA-01003: no statement parsed";
+
+/// Why a FETCH or CURRENT OF (`what`) of a cursor is refused whose statement was prepared again after its OPEN
+/// (`Open::stale`).
+fn stale_cursor(statement: &str, cursor: &str, what: &str) -> String {
+    format!("not supported: {statement}, as the statement of the cursor {cursor} was prepared again after the cursor was opened: the program has to open the cursor again (Pro*COBOL Programmer's Guide 10.2, C-6), and no page says what {what} before that gives")
+}
+
 /// Whether `by`, which ended a cursor of Pro*COBOL (`Open::ended_by`), closed it as the options of the precompiler have
 /// it: COMMIT, ROLLBACK and a data definition statement, which commits (Pro*COBOL Programmer's Guide 10.2, 3-11, 3-12,
 /// 14-11). REQUEST BEGIN may replace the connection and REQUEST END rolls back only a transaction which is not
@@ -2444,9 +2505,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             SqlAction::ExecuteImmediate { .. } => other = dynamic.clone(),
             // A database through ODBC prepares the text itself (`from_odbc`).
             SqlAction::Prepare { .. } if s.describes.is_some() || self.description.database.as_ref().is_some_and(|d| d.server.is_odbc()) => other = dynamic.clone(),
+            // PREPARE of Pro*COBOL parses the text at the database, or executes a data definition statement.
+            SqlAction::Prepare { .. } => other = dynamic.as_ref().filter(|t| self.parses_at_prepare(s, t)).cloned(),
             // Without a connection through ODBC they are -19701, whether the statement is prepared or not
             // (`from_odbc`): PREPARE before CONNECT was that too, and prepared nothing.
-            SqlAction::ExecutePrepared { name } | SqlAction::Describe { name, .. } if self.unconnected(name) => {}
+            SqlAction::ExecutePrepared { name } | SqlAction::Describe { name, .. } if self.unconnected(name) || self.is_unparsed(s, name) => {}
             SqlAction::ExecutePrepared { name } | SqlAction::Describe { name, .. } => (other, codes, not_known) = self.prepared(name).map(|(t, c, n)| (Some(t), c, n))?,
             SqlAction::Open { .. } => {
                 // The host variable of FOR is not one of USING.
@@ -2455,7 +2518,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     _ => &s.uses[..],
                 };
                 match &self.cursor().query {
-                    Query::Prepared(name) if self.unconnected(name) => {}
+                    Query::Prepared(name) if self.unconnected(name) || self.is_unparsed(s, name) => {}
                     Query::Prepared(name) => (other, codes, not_known) = self.prepared(name).map(|(t, c, n)| (Some(t), c, n))?,
                     Query::Text { text, uses } if own.is_empty() => {
                         // Of a stored procedure of OpenESQL, what only comes back is not read: through ODBC the result and the
@@ -2514,6 +2577,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         };
         if !words(&s.text).first().is_some_and(|w| w == "CONNECT") {
             if let Some(result) = self.logged_off(s, session_at)? {
+                self.prepare_failed(s);
                 return self.ended_here(s, result);
             }
         }
@@ -2521,6 +2585,29 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if let Some(result) = self.not_closed(s)? {
             return self.ended_here(s, result);
         }
+        // OPEN of a statement which is no query executes it, as EXECUTE does.
+        let executed = self.executed_by_open(s, other.as_deref());
+        let (s, opens) = match &executed {
+            Some(e) => (e, true),
+            None => (s, false),
+        };
+        if let Some(result) = self.not_parsed(s)? {
+            if opens && result.ending.code >= 0 {
+                self.opened_by_execution();
+            }
+            return self.ended_here(s, result);
+        }
+        // What the database does not parse at PREPARE needs a connection too (3-1).
+        if s.oracle.is_some() && matches!(s.action, SqlAction::Prepare { .. }) && other.is_none() {
+            if let Some(ending) = self.not_connected()? {
+                self.session.last_message = ending.message.clone();
+                self.session.last_message_chars = None;
+                self.prepare_failed(s);
+                return self.ended_here(s, Result2 { ending, ..Result2::default() });
+            }
+        }
+        // Whether this PREPARE executes a data definition statement.
+        let defines = matches!(s.action, SqlAction::Prepare { .. }) && s.oracle.is_some() && other.as_deref().is_some_and(defines_at_prepare);
         // The values of a descriptor of ANSI dynamic SQL, for the bind variables of the statement.
         let for_rows = match s.rows.as_ref().and_then(|r| r.wanted.as_ref()) {
             Some(n) => Some(self.sql_number(n)?),
@@ -2572,6 +2659,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if s.oracle.is_some() {
             let w = match &s.action {
                 SqlAction::ExecuteImmediate { .. } | SqlAction::ExecutePrepared { .. } => words(other.as_deref().unwrap_or_default()),
+                _ if defines => words(other.as_deref().unwrap_or_default()),
                 _ => words(&s.text),
             };
             let commits = w.first().is_some_and(|f| f == "COMMIT" && !w.iter().any(|x| x == "FORCE")) || definition(&w).is_some();
@@ -2712,9 +2800,19 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // sets a flag.
         let warned = s.oracle.is_some() && (self.truncated || !result.ending.warnings.is_empty());
         self.session.outcome = outcome(description, s, &result.ending, warned)?;
-        if let SqlAction::Prepare { name, .. } = &s.action {
+        if let (SqlAction::Prepare { .. }, Some(_), true) = (&s.action, s.oracle, code < 0) {
+            self.prepare_failed(s);
+        } else if let SqlAction::Prepare { name, .. } = &s.action {
             let key = (self.program.source, name.clone());
             self.session.freed.remove(&key);
+            self.session.unparsed.remove(&key);
+            self.session.defined.remove(&key);
+            if defines {
+                self.session.defined.insert(key.clone(), Defined::default());
+            }
+            if s.oracle.is_some() {
+                self.prepared_again(name);
+            }
             match dynamic {
                 Some(text) if code >= 0 => {
                     self.session.prepared_at.insert(key.clone(), self.at.as_ref().map(|(_, name)| name.clone()));
@@ -2736,7 +2834,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if s.oracle.is_some() && !lob::cannot_lock(what) {
             self.lock_may_be_held();
         }
-        let definition = definition(what).filter(|_| s.oracle.is_some());
+        let definition = match defines {
+            true => definition(&words(other.as_deref().unwrap_or_default())),
+            false => definition(what),
+        }
+        .filter(|_| s.oracle.is_some());
         let ended_by = match () {
             _ if definition.is_some() => definition,
             _ if code < 0 => None,
@@ -2747,6 +2849,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if let Some(by) = ended_by {
             let database = self.at.as_ref().map(|(_, name)| name.clone());
             self.session.closes_cursors(by, by == "ROLLBACK", s.oracle, s.open_esql, Some(&database));
+            if by == "COMMIT" || by == "ROLLBACK" {
+                self.session.definitions_ended(&database);
+            }
             self.transaction_ended(database, by == "ROLLBACK");
         }
         if let Some(o) = s.open_esql {
@@ -2790,11 +2895,69 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 self.session_changed(database, lob::SessionChange::Maybe);
             }
         }
+        if opens && code >= 0 {
+            self.opened_by_execution();
+        }
+        if s.oracle.is_some() && code < 0 && (opens || matches!(s.action, SqlAction::Open { .. })) {
+            self.open_failed();
+        }
         if let Some(seen) = &mut self.seen {
             seen.code = Some(code);
             seen.ending = Some(ending);
         }
         Ok(())
+    }
+
+    /// Pro*COBOL: OPEN of a cursor of a prepared statement which is no query, as the EXECUTE of that statement: "With
+    /// non-queries, OPENing the cursor executes the dynamic SQL statement" (Pro*COBOL Programmer's Guide 10.2, 11-22), with
+    /// the host variables or the descriptor of USING (11-25). SQLERRD(3) is the rows processed (8-9), which Sample Programs
+    /// 10 and 12 show after it. `None` for a query, whose rows OPEN identifies.
+    fn executed_by_open(&self, s: &Sql<M::Place>, other: Option<&str>) -> Option<Sql<M::Place>> {
+        if s.oracle.is_none() || !matches!(s.action, SqlAction::Open { .. }) {
+            return None;
+        }
+        let Query::Prepared(name) = &self.cursor().query else { return None };
+        // Without a text the PREPARE failed (`Executing::not_parsed`), whatever its text was. Of a text known only in part
+        // OPEN tells that (`Executing::not_known`): it may be a query.
+        let is_query = |w: &String| w == "SELECT" || w == "WITH" || w == "(";
+        if words(other?).first().is_none_or(is_query) || other?.contains(PART) {
+            return None;
+        }
+        Some(Sql { action: SqlAction::ExecutePrepared { name: name.clone() }, at: self.cursor().at.clone(), ..s.clone() })
+    }
+
+    /// The cursor is open after `Executing::executed_by_open`: CLOSE closes it, and it has no rows for a FETCH
+    /// (`Executing::not_closed`).
+    fn opened_by_execution(&mut self) {
+        let key = self.cursor_key();
+        // Of a query which it was open for, with MODE=ORACLE (Table 6-4).
+        if let Some(db) = self.session.database.as_mut() {
+            let _ = db.close(&to_database::cursor_name(self.context, &key));
+        }
+        let statement = match &self.cursor().query {
+            Query::Prepared(name) => Some(name.clone()),
+            Query::Text { .. } => None,
+        };
+        let (holds, database) = (self.cursor().holds, self.at.as_ref().map(|(_, name)| name.clone()));
+        let open = Open {
+            text: None,
+            statement,
+            rows: Rc::new([]),
+            at: vec![At::row(0)],
+            size: 1,
+            fetched: 0,
+            holds,
+            for_update: false,
+            ended_by: None,
+            unsettled: false,
+            database,
+            result_sets: Default::default(),
+            nationals: None,
+            executed: true,
+            stale: false,
+        };
+        self.session.closed.remove(&key);
+        self.session.open.insert(key, open);
     }
 
     /// OpenESQL: what SET OPTION of dates and times sets when it ends well (`date_options`), or `None` for another statement.
@@ -3045,11 +3208,28 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             return self.opened_again(s, o.mode);
         }
         let is_fetch = matches!(s.action, SqlAction::Fetch { .. });
+        // CURRENT OF is the row which the last FETCH got, of the statement before (`Executing::prepared_again`).
+        if let Some((_, _, name)) = Some(&s.text).filter(|_| matches!(s.action, SqlAction::Execute)).and_then(|t| to_database::current_of(t)) {
+            let source = self.program.source;
+            if self.session.open.iter().any(|(k, o)| k.0 == source && k.1.eq_ignore_ascii_case(&name) && o.ended_by.is_none() && o.stale) {
+                return wrong(stale_cursor(&short(&s.text), &name, "CURRENT OF"));
+            }
+        }
         if !is_fetch && !matches!(s.action, SqlAction::Close { .. }) {
             return Ok(None);
         }
         let key = self.cursor_key();
         let ended = match self.session.open.get(&key) {
+            Some(Open { ended_by: None, executed: true, .. }) if is_fetch => {
+                return wrong(format!(
+                    "not supported: {}, as OPEN executed the statement of the cursor {}, which is no query (Pro*COBOL Programmer's Guide 10.2, 11-22): FETCH returns the rows of a query (11-27), and no page says what it gives here",
+                    short(&s.text),
+                    key.1
+                ));
+            }
+            Some(Open { ended_by, stale: true, .. }) if is_fetch && ended_by.is_none_or(|by| by != RELEASED && !closed_by_options(by)) => {
+                return wrong(stale_cursor(&short(&s.text), &key.1, "a FETCH"));
+            }
             Some(Open { ended_by: None, .. }) => return Ok(None),
             Some(Open { ended_by: Some(RELEASED), .. }) => return Ok(None),
             Some(Open { for_update: true, .. }) if is_fetch => return Ok(None),
@@ -3145,6 +3325,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     }
 
     /// Pro*COBOL: OPEN of a cursor which is open in the runtime context.
+    /// - At another connection than the one where it is open, with MODE=ORACLE, it is SQL-02122 (`Executing::opened_elsewhere`).
     /// - With MODE=ORACLE it opens it again, "to avoid re-parsing" (Pro*COBOL Programmer's Guide 10.2, 14-22; 5-11, C-5),
     ///   and "open an already OPENed cursor" is "no error" (Programmer's Guide to the Oracle Precompilers 1.8, Table 6-4):
     ///   `None`, the statement goes on.
@@ -3160,11 +3341,17 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// guesses, unless a COMMIT or ROLLBACK after it closed it as the options have it (`Session::closes_cursors`). A cursor
     /// which RELEASE freed is `Executing::not_freed`'s.
     fn opened_again(&mut self, s: &Sql<M::Place>, mode: Mode) -> Done<Option<Result2>> {
-        if matches!(mode, Mode::Oracle) {
-            return Ok(None);
-        }
         let key = self.cursor_key();
+        let elsewhere = self.session.open.get(&key).is_some_and(|o| self.is_elsewhere(o));
+        if matches!(mode, Mode::Oracle) {
+            return if elsewhere { self.opened_elsewhere(s, &key) } else { Ok(None) };
+        }
         match self.session.open.get(&key) {
+            Some(Open { ended_by: None, .. }) if elsewhere => wrong(format!(
+                "not supported: {}, as the cursor {} is open at another connection: with MODE=ANSI, ANSI14 and ANSI13 both SQL-02117, of an OPEN of an open cursor, and SQL-02122, of an OPEN at another connection, are for it (Database Error Messages 19, 154-3), and no page says which it is",
+                short(&s.text),
+                key.1
+            )),
             Some(Open { ended_by: None, .. }) => {
                 let ending = Ending { code: -2117, state: Some("24000".into()), message: Some(OPENED_AGAIN.into()), ..Ending::default() };
                 self.session.last_message = Some(OPENED_AGAIN.into());
@@ -3177,6 +3364,175 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 key.1
             )),
             _ => Ok(None),
+        }
+    }
+
+    /// Whether a cursor is at another connection than that of AT of the statement. The names of AT are the same in
+    /// any case of their letters.
+    fn is_elsewhere(&self, open: &Open) -> bool {
+        match (&open.database, self.at.as_ref().map(|(_, name)| name)) {
+            (None, None) => false,
+            (Some(a), Some(b)) => !a.eq_ignore_ascii_case(b),
+            _ => true,
+        }
+    }
+
+    /// Pro*COBOL: OPEN of the cursor `key`, which was opened at another connection, or PREPARE of its statement there. It is
+    /// SQL-02122 "Invalid OPEN or PREPARE for this database connection", whose cause is "An attempt was made to execute an
+    /// OPEN or a PREPARE statement using a cursor that is currently open for another database connection" (Database Error
+    /// Messages 10.2, 58-3; 19, 154-3), SQLSTATE 82117 (Pro*COBOL Programmer's Guide 10.2, Table 8-4 on 8-27). Nothing goes to
+    /// the answers or the database, and the cursor and the statement stay as they were. `None` where the cursor is closed. One
+    /// which may be closed (REQUEST BEGIN or END, or the point USQ080) is refused, as both would be guesses.
+    fn opened_elsewhere(&mut self, s: &Sql<M::Place>, key: &(usize, String)) -> Done<Option<Result2>> {
+        match self.session.open.get(key) {
+            Some(Open { ended_by: None, .. }) => {
+                let ending = Ending { code: -2122, state: Some("82117".into()), message: Some(OPEN_ELSEWHERE.into()), ..Ending::default() };
+                self.session.last_message = Some(OPEN_ELSEWHERE.into());
+                self.session.last_message_chars = None;
+                Ok(Some(Result2 { ending, ..Result2::default() }))
+            }
+            Some(Open { ended_by: Some(by), unsettled, .. }) if *by != RELEASED && (*unsettled || !closed_by_options(by)) => wrong(format!(
+                "not supported: {}, as {by} may have closed the cursor {}, which was opened at another connection: while it is open this is SQL-02122 (Database Error Messages 19, 154-3), but whether it still is no page says",
+                short(&s.text),
+                key.1
+            )),
+            _ => Ok(None),
+        }
+    }
+
+    /// Whether PREPARE of `text` with Pro*COBOL goes to the database, which parses it: "PREPARE parses the SQL statement"
+    /// (Pro*COBOL Programmer's Guide 10.2, 9-14, E-55). It does with `connect`, but not for what the database does not
+    /// execute either, the blocks of PL/SQL and the stored subprograms of `plsql = "mock"` and `"interpreter"`, whose
+    /// errors come at EXECUTE, nor for a text known only in part.
+    fn parses_at_prepare(&self, s: &Sql<M::Place>, text: &str) -> bool {
+        let Some(d) = self.description.database.as_ref().filter(|d| s.oracle.is_some() && d.connect.is_some()) else { return false };
+        let own = match d.plsql {
+            crate::Plsql::Database => false,
+            crate::Plsql::Mock => is_plsql_block(text) || is_stored_ddl(text),
+            crate::Plsql::Interpreter => is_plsql_block(text) || is_stored_ddl(text) || words(text).first().is_some_and(|w| w == "CALL"),
+        };
+        !own && !text.contains(PART)
+    }
+
+    /// Whether the last PREPARE of the statement `name` of Pro*COBOL ended with an error.
+    fn is_unparsed(&self, s: &Sql<M::Place>, name: &str) -> bool {
+        s.oracle.is_some() && self.session.unparsed.contains(&(self.program.source, name.to_string()))
+    }
+
+    /// Pro*COBOL: what a PREPARE before the statement, or an open cursor for the statement of a PREPARE, already settles, so
+    /// that nothing goes to the answers or the database.
+    /// - EXECUTE, DESCRIBE and OPEN of a statement whose PREPARE ended with an error: ORA-01003 "no statement parsed", "a
+    ///   host language program call referenced a cursor with no associated parsed SQL statement", of DESCRIBE, BIND and
+    ///   EXECUTE among others (Database Error Messages 19, 72-14), SQLSTATE 24000 (Pro*COBOL Programmer's Guide 10.2,
+    ///   Table 8-4). Without a connection it is ORA-01012, as of any other statement.
+    /// - EXECUTE of a data definition statement, which PREPARE executed (`defines_at_prepare`), at the connection of that
+    ///   PREPARE: 0, and nothing is executed, the first time (DBMS_SQL of the PL/SQL Packages Reference 19 has PARSE and then
+    ///   EXECUTE of one, "run by the parse call"). Whether another EXECUTE runs it again is the point USQ122, and so is the
+    ///   first one after a COMMIT or ROLLBACK with MODE=ANSI, which then needs another PREPARE (9-10). At another
+    ///   connection, which AT with a host variable can name by then (3-6), nothing has executed it, and no page says what
+    ///   EXECUTE gives there: refused, never 0 with nothing done.
+    /// - PREPARE of the statement of a cursor which is open at another connection (`Executing::opened_elsewhere`).
+    fn not_parsed(&mut self, s: &Sql<M::Place>) -> Done<Option<Result2>> {
+        if s.oracle.is_none() {
+            return Ok(None);
+        }
+        let name = match &s.action {
+            SqlAction::Prepare { name, .. } => {
+                let of = |k: &(usize, String), o: &Open| k.0 == self.program.source && o.statement.as_ref() == Some(name) && self.is_elsewhere(o);
+                let mut keys: Vec<_> = self.session.open.iter().filter(|(k, o)| of(k, o)).map(|(k, _)| k.clone()).collect();
+                keys.sort();
+                for key in keys {
+                    if let Some(result) = self.opened_elsewhere(s, &key)? {
+                        return Ok(Some(result));
+                    }
+                }
+                return Ok(None);
+            }
+            SqlAction::ExecutePrepared { name } | SqlAction::Describe { name, .. } => name,
+            SqlAction::Open { .. } => match &self.cursor().query {
+                Query::Prepared(name) => name,
+                Query::Text { .. } => return Ok(None),
+            },
+            _ => return Ok(None),
+        };
+        let key = (self.program.source, name.clone());
+        if self.session.unparsed.contains(&key) {
+            let ending = match self.not_connected()? {
+                Some(ending) => ending,
+                None => Ending { code: -1003, state: Some(database::state_of_ora(1003).into()), message: Some(NOT_PARSED.into()), ..Ending::default() },
+            };
+            self.session.last_message = ending.message.clone();
+            self.session.last_message_chars = None;
+            if matches!(s.action, SqlAction::Open { .. }) {
+                self.open_failed();
+            }
+            return Ok(Some(Result2 { ending, ..Result2::default() }));
+        }
+        let at = self.at.as_ref().map(|(_, name)| name.as_str());
+        let is_here = match (self.session.prepared_at.get(&key).and_then(|at| at.as_deref()), at) {
+            (Some(a), Some(b)) => a.eq_ignore_ascii_case(b),
+            (a, b) => a == b,
+        };
+        if !matches!(s.action, SqlAction::ExecutePrepared { .. }) {
+            return Ok(None);
+        }
+        match self.session.defined.get(&key) {
+            None => return Ok(None),
+            Some(_) if !is_here => {
+                return wrong(format!(
+                    "not supported: {}, as PREPARE executed the data definition statement {} (Pro*COBOL Programmer's Guide 10.2, 9-4) at another connection: AT names this one now (3-6), where nothing executed it, and no page says what this gives; prepare it at this connection to execute it here",
+                    short(&s.text),
+                    key.1
+                ));
+            }
+            Some(d) if !d.executed && !(d.ended && s.oracle.is_some_and(|o| matches!(o.mode, Mode::Ansi | Mode::Ansi14))) => {}
+            Some(d) => {
+                let why = match d.executed {
+                    true => "an EXECUTE or OPEN of it followed already: no page says whether another one executes it again",
+                    false => "a COMMIT or ROLLBACK followed, after which MODE=ANSI needs another PREPARE (9-10): no page says whether EXECUTE without it executes the statement again",
+                };
+                let place = format!(
+                    "not supported: {}, as PREPARE executed the data definition statement {} (Pro*COBOL Programmer's Guide 10.2, 9-4) and {why}; prepare it again, or use EXECUTE IMMEDIATE, to execute it again",
+                    short(&s.text),
+                    key.1
+                );
+                match self.decide("USQ122") {
+                    Ok(Decision::Accept { value, notice }) if value == "nothing" => cobaltite_rules::unspecified::note(&notice),
+                    decision => return wrong(refused_at(decision, place)),
+                }
+            }
+        }
+        self.session.defined.entry(key).or_default().executed = true;
+        Ok(Some(Result2::default()))
+    }
+
+    /// Pro*COBOL: what the session knows of the statement of a PREPARE which ended with an error: nothing is parsed
+    /// (`Executing::not_parsed`), also where an earlier PREPARE of it was good. Of another statement nothing.
+    fn prepare_failed(&mut self, s: &Sql<M::Place>) {
+        let (SqlAction::Prepare { name, .. }, Some(_)) = (&s.action, s.oracle) else { return };
+        let key = (self.program.source, name.clone());
+        self.session.freed.remove(&key);
+        self.session.defined.remove(&key);
+        self.session.prepared_at.remove(&key);
+        self.session.prepared.remove(&key);
+        self.session.unparsed.insert(key);
+        self.prepared_again(name);
+    }
+
+    /// Pro*COBOL: after an OPEN which ended with an error, where the cursor was open before: it gave no rows, and those of the
+    /// OPEN before it are not its, so the cursor is one whose OPEN failed, as where it was not open before (USQ077).
+    fn open_failed(&mut self) {
+        let key = self.cursor_key();
+        self.session.open.remove(&key);
+        self.session.current_rows.remove(&key);
+    }
+
+    /// Pro*COBOL: the open cursors for the statement `name`, which a PREPARE replaced: "re-prepare the SQL statement and re-open
+    /// the cursor if the SQL statement changes" (Pro*COBOL Programmer's Guide 10.2, C-6).
+    fn prepared_again(&mut self, name: &str) {
+        let source = self.program.source;
+        for (_, open) in self.session.open.iter_mut().filter(|(k, o)| k.0 == source && o.statement.as_deref() == Some(name)) {
+            open.stale = true;
         }
     }
 
@@ -3535,9 +3891,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 // CURRENT OF makes Pro*COBOL add FOR UPDATE (3-16).
                 let is_for_update = |t: &str| words(t).windows(2).any(|w| w[0] == "FOR" && w[1] == "UPDATE");
                 let for_update = s.oracle.is_some() && (c.current_of || other.is_some_and(is_for_update));
+                let statement = match &c.query {
+                    Query::Prepared(name) => Some(name.clone()),
+                    Query::Text { .. } => None,
+                };
                 let database = self.at.as_ref().map(|(_, name)| name.clone());
                 let result_sets = a.result_sets.iter().cloned().collect();
-                let open = Open { text, rows: rows.clone(), at: vec![At::row(0)], size: 1, fetched: 0, holds: c.holds, for_update, ended_by: None, unsettled: false, database, result_sets, nationals: None };
+                let open = Open { text, statement, rows: rows.clone(), at: vec![At::row(0)], size: 1, fetched: 0, holds: c.holds, for_update, ended_by: None, unsettled: false, database, result_sets, nationals: None, executed: false, stale: false };
                 self.session.closed.remove(&key);
                 self.session.open.insert(key, open);
                 only(&a.ending)
@@ -7706,8 +8066,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 }
                 for (j, (entry, cell)) in area.items.iter_mut().zip(row).enumerate() {
                     let (code, length) = kinds[j];
-                    if matches!(cell, Cell::Null) && entry.indicator.is_none() {
-                        // As for a host variable without an indicator.
+                    if matches!((cell, &entry.data), (Cell::Null, Some(AnsiData::Ref(_)))) && entry.indicator.is_none() {
+                        // REF DATA is the host variable itself (10-6): as for one without an indicator. Any other item
+                        // keeps the NULL, and only GET of its DATA without INDICATOR is the error (10-12, 10-13).
                         if !o.unsafe_null {
                             return Ok(false);
                         }

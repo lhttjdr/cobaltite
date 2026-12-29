@@ -1551,6 +1551,47 @@ At the database, `EXECUTE IMMEDIATE` of PL/SQL gives ORA-01008 for a missing bin
 
 Not searched: the web.
 
+## Pro\*COBOL: what PREPARE does at the database
+
+Question: which errors PREPARE gives, whether it executes a data definition statement, and what EXECUTE after it does. The manuals settle that PREPARE parses and that a data definition statement is executed by it; what the parse finds was measured.
+
+Manuals (`reference/oracle/`):
+
+- Pro\*COBOL Programmer's Guide 10.2: "PREPARE parses the SQL statement" (9-14; also 9-4, C-5, E-55); of data definition statements "executed once the PREPARE is completed" (9-4), the same in 9.0 to 26.
+- Programmer's Guide to the Oracle Precompilers 1.8, chapter 10, and Pro\*COBOL Precompiler Programmer's Guide 8.0.3, chapter 11: "SQL data definition statements such as CREATE are executed when they are PREPAREd".
+- Database Error Messages 19: ORA-01003 (72-14), SQL-02122 (154-3); 10.2, 58-3 for the second.
+- PL/SQL Packages and Types Reference 19, DBMS_SQL: "DDL statements are run on the parse"; its Example 2 has PARSE and then EXECUTE of a `create table`, so the first EXECUTE after the parse does not run it again. A second one: [USQ122](sql.md).
+- A cursor whose statement is prepared again: "re-prepare the SQL statement and re-open the cursor if the SQL statement changes" (10.2, C-6; the same in 19 and 26). What a FETCH or CURRENT OF before that OPEN gives is on no page: searched in chapters 5, 8, 9, 10, 11 and appendix C of 10.2, 19 and 26, and in Database Error Messages 19, where ORA-01002 has "rebinding any placeholders in the SQL statement, then issuing a fetch before reexecuting the statement", but no new PREPARE.
+
+Measured on Oracle Database Free 23.26, by OCI_PARSE_ONLY (ODPI-C) and by DBMS_SQL.PARSE, which tell the same:
+
+| Text | At the parse |
+| --- | --- |
+| Queries and DML with an error | ORA-00900, -904, -911, -913, -942, with the offset |
+| Queries and DML with place-holders or RETURNING | No error; nothing is executed |
+| A block or CALL without place-holders | PLS-00103, PLS-00201, PLS-00306, ORA-00942, for CALL ORA-06576 |
+| A block or CALL with place-holders | Only PLS-00103; unknown names come at EXECUTE |
+| ALTER SESSION, SET ROLE, SET TRANSACTION, LOCK TABLE, EXPLAIN PLAN, SAVEPOINT, COMMIT, ROLLBACK | Nothing is executed |
+| CREATE, COMMENT, GRANT, TRUNCATE, DROP | Executed, or its error (ORA-00955, -942, -1917); EXECUTE after it gives 0 and does nothing, also a second time |
+| CREATE PROCEDURE which does not compile | ORA-24344 by DBMS_SQL, success with a warning by OCI |
+
+## Pro\*COBOL: a cursor or statement at another connection, SQL-02117 and SQL-02122
+
+Question: what OPEN of a cursor which is open at another connection gives with MODE=ANSI, what PREPARE or OPEN gives where the cursor may be closed, and what EXECUTE gives at another connection than its PREPARE. No page settles any of them; SQL-02122 with MODE=ORACLE is settled.
+
+- Database Error Messages 19, 154-3 (the same in 10.2 and 21, and at docs.oracle.com/en/error-help/db/sql-02122/): SQL-02117 is for "an attempt to OPEN a cursor that was already OPENed with MODE={ANSI|ANSI14|ANSI13}", SQL-02122 for "an OPEN or a PREPARE statement using a cursor that is currently open for another database connection". The first names no connection, the second no mode, so both fit an OPEN with MODE=ANSI.
+- Pro\*COBOL Programmer's Guide 10.2, 3-6 (the same in 19 and 26): such an OPEN "is illegal because emp_cursor is still open", with no error and no mode; 14-22, MODE; Table 8-4 (8-24 and 8-27) has a SQLSTATE for each of the two errors. For Methods 2 to 4 AT is only in DECLARE STATEMENT (3-6, 9-21); nothing on an EXECUTE after the host variable of AT has changed. Searched as well: Pro\*C/C++ 19 and 26, Precompilers 1.8, chapter 8, Pro\*COBOL 8.0.3, chapter 9.
+- Whether a cursor is closed by REQUEST BEGIN or REQUEST END: Pro\*COBOL 26, 5.10, tells of the connection and of an uncommitted transaction, which REQUEST END rolls back, not of cursors; the other guides do not have the statements. COMMIT with MODE=ANSI14 is the point USQ080.
+- The web, without a browser, as none starts on the machine of the search: Yahoo! JAPAN in English, Japanese and Chinese gave the message pages of Oracle, guides of other vendors, and one report on Pro\*C (mozi.tistory.com/156): a statement executed without AT, where the program had connected only with AT, ended with SQL-02122, and AT at the EXECUTE corrected it. It is a report on one program, no page of the vendor, so it settles nothing; it does show that an EXECUTE elsewhere is not simply done there.
+
+## Pro\*COBOL: OPEN and FETCH of a cursor whose statement is no query
+
+Question: what OPEN of a cursor for a prepared INSERT, UPDATE, DELETE, DDL or block does, what SQLERRD(3) has then, and what a FETCH gives.
+
+- OPEN executes the statement: Programmer's Guide 10.2, 11-22 ("With non-queries, OPENing the cursor executes the dynamic SQL statement"), 11-25; the same in 26, 11.6.7. Pro\*C/C++ 19, Oracle dynamic SQL method 4: "If the statement is not a query (SELECT), the statement processing is completed after the OPEN".
+- SQLERRD(3) is the rows processed: "the number of rows processed by the most recently executed SQL statement" (8-9), and Sample Programs 10 (11-34) and 12 (10-22) show it after such an OPEN as "NUMBER OF ROWS PROCESSED". "Zeroed after an OPEN statement and incremented after a FETCH statement" (8-9) is of a query, which only a FETCH follows.
+- FETCH: no page found. It "returns a row from the active set" (11-27), which only a query has. Searched: Programmer's Guide 10.2 and 26, chapters 5, 8, 10 and 11; Pro\*C/C++ 19, chapters 14 and 15; Database Error Messages 19: ORA-01002 "fetch out of sequence" is of a cursor which is no longer valid, ORA-24338 of a statement not executed, ORA-24374 of output variables not defined; none names a statement which is no query.
+
 ## Oracle test databases: CONNECT refused under load, ORA-01012 after it (T0582, 2026-12-25)
 
 The intermittent SQLCODE -1012 of the cli Oracle suite in the merge test came from CONNECTs which the listener refused with TNS-12516 because all PROCESSES of the instance were taken. `tools/oracle-db.sh` now raises PROCESSES from 200 to 400, and `tools/oracle-test.sh` ends with the listener refusals of its run.

@@ -1,0 +1,47 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PST184.
+      * PST184: PREPARE and EXECUTE without a connection, then EXECUTE
+      * after CONNECT, and PREPARE again. Expected: ORA-01012,
+      * ORA-01012; ORA-01003, as nothing was parsed; 0 (Database Error
+      * Messages 19, 72-14, 72-15; Programmer's Guide 10.2, 9-14).
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+           EXEC SQL INCLUDE SQLCA END-EXEC.
+           EXEC SQL BEGIN DECLARE SECTION END-EXEC.
+       01 USR PIC X(9) VALUE "COBALTITE".
+       01 PWD PIC X(9) VALUE "COBALTITE".
+       01 ROWCNT PIC S9(9) COMP.
+       01 TXT PIC X(150).
+           EXEC SQL END DECLARE SECTION END-EXEC.
+       01 E1 PIC -(8)9.
+       01 E2 PIC -(8)9.
+       PROCEDURE DIVISION.
+           EXEC SQL PREPARE S1 FROM 'DELETE FROM DUAL WHERE 1 = 0'
+             END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "prepare" E1.
+           EXEC SQL EXECUTE S1 END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "execute" E1.
+           EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
+           EXEC SQL EXECUTE BEGIN EXECUTE IMMEDIATE
+             'DROP TABLE CBL_PS184'; EXCEPTION WHEN OTHERS THEN NULL;
+             END; END-EXEC.
+           EXEC SQL CREATE TABLE CBL_PS184 (K NUMBER PRIMARY KEY, V
+             VARCHAR2(10)) END-EXEC.
+           EXEC SQL EXECUTE S1 END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "execute" E1.
+           EXEC SQL PREPARE S1 FROM 'DELETE FROM CBL_PS184' END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "prepare" E1.
+           EXEC SQL INSERT INTO CBL_PS184 VALUES (1, 'a') END-EXEC.
+           EXEC SQL EXECUTE S1 END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "execute" E1.
+           GO TO FINISH.
+       FINISH.
+           EXEC SQL ROLLBACK END-EXEC.
+           EXEC SQL DROP TABLE CBL_PS184 END-EXEC.
+           EXEC SQL COMMIT WORK RELEASE END-EXEC.
+           STOP RUN.
