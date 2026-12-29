@@ -15,7 +15,7 @@ Not in here: `DESCRIBE` of a prepared statement and `PREPARE INTO`, whose result
 | elf1742952514882 (ED 12.0 en) | The operand is "the name of an open cursor"; the statement "describes the result set for an open cursor"; the colon of the SQLDA is optional; with SQLN 0 no entries are made and SQLD gets the number required |
 | BKDBDBDATAS022 (VC 11.0 ja) | What DESCRIBE returns depends on the data source; SQLLEN of NUMERIC and DECIMAL has the precision and the scale of the result |
 | HRDBRHESQL18 (VC 11.0 ja) | The items of the SQLDA and the values of SQLTYPE |
-| hqm1742952528237 (vcedmessages 12.0 en) | -19701 without a connection |
+| hqm1742952528237 (VCM 12.0 en) | -19701 without a connection |
 | pih1742952490398 (ED 12.0 en) | ANSI92ENTRY gives an SQLSTATE for `FETCH` of a cursor which is not open; it names no `DESCRIBE` |
 
 No page says what a cursor which is not open gives, nor what the statement gives when the cursor has no result set left.
@@ -73,7 +73,7 @@ An answer with columns is used once, or always with `repeat = true`. A program w
 ### Through ODBC
 
 1. -19701 without any connection, as for every statement. The gate of the current connection, USQ130, does not hold for a statement `at_its_cursor()`: `DESCRIBE CURSOR`, `FETCH`, `CLOSE` and `GET NEXT RESULT SET` go to the connection of their cursor, as with answers. Every other statement still stops there.
-2. The cursor has to be open: `session.open` has it and `ended_by` is `None`, as `FETCH` asks. Else it is refused. `ended_by` has to be right for this: a `COMMIT` or `ROLLBACK` at one connection must not mark the cursors of another (ODC-074). `closes_cursors` goes by the current connection of the session, which has to follow `CONNECT`, `SET CONNECTION` and the end of a connection through ODBC too; that has to hold before this statement is coded.
+2. The cursor has to be open: `session.open` has it and `ended_by` is `None`, as `FETCH` asks. Else it is refused. `ended_by` has to be right for this: a `COMMIT` or `ROLLBACK` at one connection must not mark the cursors of another (ODC-074). `closes_cursors` goes by the current connection of the session, which through ODBC is that of the driver.
 3. `Odbc::described_cursor(cursor)` asks the handle of the cursor. It gives one of three results:
    - `NoResultSet` if `at_end` is set or `kinds` is empty;
    - `RowOfCall` if `own` is set;
@@ -99,7 +99,7 @@ Steps 2 to 4 are one function without an early return (no `?` and no `return` be
 
 `FirstSizes { sizes: Option<Vec<usize>>, unknown_sizes: Option<i32>, parses: bool }` is kept in `Cursor`, anew for each result set. An error in step 1, 2 or 3 makes `sizes` `None`, and is no error of `OPEN`. An error in step 4 is one of `OPEN`, as the connection would go on with another setting. `parses` is true if 65538 is not 0 or cannot be read, or if the cursor was opened with a concurrency (`Opening::concurrency`): the driver may then have described the columns itself before step 3. Nothing goes to the server.
 
-`numeric_precision(sql_type, now, first, unknown_sizes, parses) -> Precision` is asked at `DESCRIBE CURSOR`, for the SQL types 2 and 3; any other type, and any other server, is `Declared`. `now` is the size of SQLDescribeCol at that moment, `first` the one kept. The first line that fits:
+`numeric_precision(server, sql_type, now, first, unknown_sizes, parses) -> Precision` is asked at `DESCRIBE CURSOR`, for the SQL types 2 and 3; any other type, and any other server, is `Declared`. `now` is the size of SQLDescribeCol at that moment, `first` the one kept. The first line that fits:
 
 | `first` | Result |
 | --- | --- |
@@ -110,18 +110,11 @@ Steps 2 to 4 are one function without an early return (no `?` and no `return` be
 | not there, `now` is 0 or at least 28 | `NotKnown` |
 | not there, any other `now` | `Declared` |
 
-### First step of the coder: a trial
+Measured with PostgreSQL 16 and psqlODBC, with the connection string as it is and with `UseDeclareFetch=1;Fetch=1`, `UnknownSizes=1`, `UnknownSizes=2` and `Parse=1`, for X NUMERIC, X + 0, D NUMERIC(7,2), E NUMERIC(28,2), F NUMERIC(40,2) and SUM(D):
 
-The table above rests on reading the source of psqlODBC. Before anything else a test with the feature `odbc`, run by `tools/odbc-test.sh` and not committed, prints the size and the digits of `first_sizes` and then of the usual SQLDescribeCol, for the columns X NUMERIC, X + 0, D NUMERIC(7,2), E NUMERIC(28,2), F NUMERIC(40,2) and SUM(D):
-
-- at `OPEN`, after the first and the second `FETCH`, and after 100;
-- with the connection string as it is, and with each of `UseDeclareFetch=1;Fetch=1`, `UnknownSizes=1`, `UnknownSizes=2` and `Parse=1` added;
-- for a cursor with a concurrency, and for the second of two result sets;
-- with `DESCRIBE S1` of X on the same connection afterwards, which has to give what it gives without the trial (28 and 6 with the string as it is).
-
-Expected: the first sizes are 0, 0, 7, 28, 40 and 0, in every case but those of `parses`, where X may be 28. The usual SQLDescribeCol gives 28 and 6 for X at every moment with the string as it is, and for X + 0 digits which follow the rows read.
-
-If a declared column and one without a precision cannot be told apart so, or the attribute cannot be set or restored through the driver manager, the fallback is the last three lines of the table alone: `first_sizes` only reads 65542, and `sizes` is always `None`. A declared NUMERIC of 28 or more digits is then refused with those without a precision, ODC-053 and ODC-068 expect that, and the guide says it. Neither way lets a column without a precision through without the point.
+- The first sizes are 0, 0, 7, 28, 40 and 0, at `OPEN` and for the second of two result sets. X has 28 with `Parse=1`, and for a cursor with a scroll type and a concurrency.
+- The usual SQLDescribeCol gives 28 and 6 for X at every moment, and 28 with the scale of the rows read so far for X + 0; with `UnknownSizes=2` both sizes and scales are of the rows.
+- The attribute is as it was afterwards, and `DESCRIBE S1` gives the same as without the cursor.
 
 ## Decisions
 
@@ -155,13 +148,14 @@ When it runs, with the SQLDA and the SQLCA untouched. `{text}` is the short text
 | Never opened, or closed by `CLOSE` | `not supported: DESCRIBE CURSOR of the cursor C1, which is not open, as the page describes the result set of an open cursor and gives no SQLCODE for another (elf1742952514882): {text}` |
 | `ended_by` is set and `closed` | the same with `which COMMIT closed` for `which is not open`, and the statement which closed it |
 | `ended_by` is set and not `closed` | the same with `which COMMIT may have closed`; with AUTOCOMMIT `which the commit of autocommit mode may have closed` |
-| These three with answers | behind it: `; the description of the input needs an answer for {text}` |
+| The second `OPEN` of the open cursor failed | the same with `which the failed OPEN closed` |
+| These four with answers | behind it: `; the description of the input needs an answer for {text}` |
 | No result set, ODBC | `not supported: DESCRIBE CURSOR of the cursor C1, which has no result set, as the page describes the result set of an open cursor (elf1742952514882): {text}` |
 | The row of a call at PostgreSQL, ODBC | `not supported with a database through ODBC yet: DESCRIBE CURSOR of the cursor C1 of a stored procedure whose OUT parameters PostgreSQL gives as its row: {text}` |
 | A NUMERIC without a precision, ODBC | in the list of USQ074: `the precision and the scale of the NUMERIC column X, which has none declared, as the driver gives its default or that of the rows read so far and SQLLEN has those of the result (BKDBDBDATAS022); a CAST in the query to a NUMERIC with a precision and a scale which hold its values settles it` |
 | The same, `NotKnown` | the same with `of which the driver does not tell whether they are declared` for `which has none declared`, and at the end `a CAST in the query to a NUMERIC with a precision below 28, without UnknownSizes in the connection string, settles it` |
 
-One function makes the first four, for both ways; Java has the same.
+One function makes the first five, for both ways; Java has the same.
 
 ## What changes for programs
 
@@ -176,9 +170,7 @@ No program which runs today stops or gives another result.
 - `what_open_esql_still_refuses` loses its line of `DESCRIBE CURSOR`. `what_is_only_of_open_esql_is_refused` stays.
 - `numeric_precision` has a unit test in `odbc.rs`, without a database.
 - `connect_through_odbc_bcj1764777205979` keeps its USQ130 of `DELETE` and `CONNECT RESET`.
-- The rows with "PostgreSQL:" in front need a real PostgreSQL, by the model of `describe_through_odbc_hrdbrhesql0c`, run by `tools/odbc-test.sh`; without one they say that they were skipped. The trial of ODC-050 and ODC-051 uses the table `T (K INTEGER NOT NULL, C CHAR(5), D NUMERIC(7,2), X NUMERIC)` with the rows `(1, 'a', 1.25, 5)` and `(2, 'b', 2.5, 1.125)`.
-
-The values for X and X + 0 at `unguaranteed` (ODC-051) are confirmed by the trial; the row gets what it printed if that differs.
+- The rows with "PostgreSQL:" in front need a real PostgreSQL, by the model of `describe_through_odbc_hrdbrhesql0c`, run by `tools/odbc-test.sh`; without one they say that they were skipped.
 
 ## Docs which change with the code
 

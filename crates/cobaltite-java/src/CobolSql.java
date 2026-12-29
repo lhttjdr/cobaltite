@@ -674,6 +674,11 @@ final class CobolSql {
         boolean is(String k) {
             return kind.equals(k);
         }
+
+        /** `SqlAction::at_its_cursor`: a statement at its open cursor, which has no AT and goes to the connection of the cursor. */
+        boolean atItsCursor() {
+            return is("Fetch") || is("Close") || is("NextResultSet") || is("DescribeCursor");
+        }
     }
 
     /** `Descriptor`: an SQLDA of Db2. */
@@ -2975,6 +2980,8 @@ final class CobolSql {
         boolean stopped;
         ArrayDeque<List<List<CobolDescription.Cell>>> resultSets = new ArrayDeque<>();
         String database;
+        /** `Open::query`: OpenESQL, the text by which the answer of its OPEN was found, with its AT; null after GET NEXT RESULT SET. */
+        String query;
         /** `Open::connection`: OpenESQL, its connection, or KNOWN_NOT. */
         String connection = KNOWN_NOT;
         /** `Open::nationals`: of a cursor variable with a database, the host variables of its first FETCH which are PIC N; null before it. */
@@ -6686,6 +6693,10 @@ final class CobolSql {
                         textNotKnown = p.notKnown();
                     }
                 }
+                case "DescribeCursor" -> {
+                    Open open = session.open.get(cursorKey());
+                    other = open == null || open.endedBy != null ? null : open.query;
+                }
                 case "Open" -> {
                     List<Host> own = s.uses;
                     if (s.rows != null && s.rows.wanted != null && s.rows.wanted.host != null && !s.uses.isEmpty()) {
@@ -6748,9 +6759,9 @@ final class CobolSql {
             if (atValue != null) {
                 values.add(atValue);
             }
-            // After RELEASE only CONNECT begins a session again (`loggedOff`). FETCH, CLOSE and GET NEXT RESULT SET have no AT:
-            // they are at the database of their cursor, which OPEN took (3-5).
-            String sessionAt = s.action.is("Fetch") || s.action.is("Close") || s.action.is("NextResultSet") ? cursorDatabase() : this.at == null ? null : this.at[1];
+            // After RELEASE only CONNECT begins a session again (`loggedOff`). FETCH, CLOSE, GET NEXT RESULT SET and DESCRIBE CURSOR have
+            // no AT: they are at the database of their cursor, which OPEN took (3-5).
+            String sessionAt = s.action.atItsCursor() ? cursorDatabase() : this.at == null ? null : this.at[1];
             List<String> leading = CobolDescription.words(s.text);
             if (leading.isEmpty() || !leading.get(0).equals("CONNECT")) {
                 Result2 off = loggedOff(s, sessionAt);
@@ -6987,7 +6998,7 @@ final class CobolSql {
             if (s.openEsql != null && code >= 0 && asksForTraces(s.text)) {
                 warnOfTraces();
             }
-            List<String> what0 = s.action.is("Prepare") || s.action.is("Describe") ? CobolDescription.words(s.text) : CobolDescription.words(other != null ? other : s.text);
+            List<String> what0 = s.action.is("Prepare") || s.action.is("Describe") || s.action.is("DescribeCursor") ? CobolDescription.words(s.text) : CobolDescription.words(other != null ? other : s.text);
             List<String> what = withoutCount(what0);
             Integer ofInsert = rowsOfInsert(what);
             if (used != null && code == 0 && ofInsert != null) {
@@ -8595,14 +8606,34 @@ final class CobolSql {
             return false;
         }
 
+        /** `FAILED_OPEN` of connections.rs */
+        private static final String FAILED_OPEN = "the failed OPEN";
+
         /** `closed_with_connection` of connections.rs */
-        private static final List<String> CLOSED_WITH_CONNECTION = List.of("DISCONNECT", "CONNECT RESET", "COMMIT RELEASE", "ROLLBACK RELEASE", "RESET CONNECTION", "SYNCPOINT");
+        private static final List<String> CLOSED_WITH_CONNECTION = List.of(FAILED_OPEN, "DISCONNECT", "CONNECT RESET", "COMMIT RELEASE", "ROLLBACK RELEASE", "RESET CONNECTION", "SYNCPOINT");
 
         /** `closed_with_connection` of connections.rs */
         private static String closedWithConnection(String cursor, String by, String text, boolean fetches) {
             String tells = fetches ? "the pages of OpenESQL tell what a FETCH of a closed cursor gives only with ANSI92ENTRY (pih1742952490398)"
                     : "a cursor \"must be declared and opened before it can be closed\" (CLOSE, upl1742952514415), and no page tells what a CLOSE gives else";
+            if (by.equals(FAILED_OPEN)) {
+                return by + " closed the cursor " + cursor + ", as OPEN of an open cursor closes it and then opens it again (ssm1742952490517), and " + tells + ": the description of the input needs an answer for " + text;
+            }
             return by + " closed the cursor " + cursor + ", or may have where it is not known which connection it ends, and " + tells + ": the description of the input needs an answer for " + text;
+        }
+
+        /** `Executing::not_described` and `not_described` of connections.rs: why DESCRIBE CURSOR is refused, null where its cursor is open for certain. */
+        private String notDescribed(Sql s) {
+            if (!s.action.is("DescribeCursor")) {
+                return null;
+            }
+            Open open = session.open.get(cursorKey());
+            if (open != null && open.endedBy == null) {
+                return null;
+            }
+            String state = open == null ? "which is not open" : "which " + open.endedBy + (open.closed ? " closed" : " may have closed");
+            return "not supported: DESCRIBE CURSOR of the cursor " + cursorKey().name() + ", " + state
+                    + ", as the page describes the result set of an open cursor and gives no SQLCODE for another (elf1742952514882): " + shortly(s.text);
         }
 
         /**
@@ -8683,7 +8714,7 @@ final class CobolSql {
                 return noConnection(s, ends ? -19702 : -19701, ends ? "Attempt to close non-existent connection" : "NULL connection name");
             }
             // A FETCH or CLOSE goes to the connection of its cursor, which tells itself whether that ended.
-            if (s.action.is("Fetch") || s.action.is("Close") || s.action.is("NextResultSet") || s.action.is("FetchVariable") || s.action.is("CloseVariable")) {
+            if (s.action.atItsCursor() || s.action.is("FetchVariable") || s.action.is("CloseVariable")) {
                 return null;
             }
             if (change != null) {
@@ -8733,7 +8764,7 @@ final class CobolSql {
 
         /** `Executing::by_its_connection`: of a statement whose answer tells no SQLCODE of its own; and the point USQ131. */
         private CobolDescription.Answer byItsConnection(Sql s, List<CobolDescription.Pair<String, String>> values) {
-            boolean ofCursor = s.action.is("Open") || s.action.is("Fetch") || s.action.is("Close") || s.action.is("NextResultSet");
+            boolean ofCursor = s.action.is("Open") || s.action.atItsCursor();
             if (!ofCursor && description.otherSql != null && description.otherSql.code < 0) {
                 return null;
             }
@@ -8752,7 +8783,7 @@ final class CobolSql {
 
         /** `Executing::without_an_answer`: the point USQ064 for dynamic SQL which the pages do not allow, where `other-sql` would say that it succeeded. */
         private void withoutAnAnswer(Sql s, String other) {
-            boolean ofCursor = s.action.is("Open") || s.action.is("Fetch") || s.action.is("Close") || s.action.is("NextResultSet");
+            boolean ofCursor = s.action.is("Open") || s.action.atItsCursor();
             boolean others = !ofCursor && description.otherSql != null;
             if (others && description.otherSql.code < 0) {
                 return;
@@ -8951,7 +8982,8 @@ final class CobolSql {
                 if (s.describesOracle != null && s.describesOracleIsBind && description.otherSql != null) {
                     return forOthers();
                 }
-                throw error;
+                String notDescribed = notDescribed(s);
+                throw notDescribed == null ? error : wrong(notDescribed + "; the description of the input needs an answer for " + shortly(s.text));
             }
             switch (s.action.kind) {
                 case "Open": {
@@ -8959,6 +8991,11 @@ final class CobolSql {
                     Open was = session.open.get(key);
                     CobolDescription.Answer a = required(answer, error);
                     if (a.ending.code < 0) {
+                        // `closed_by_failed_open`: NOCHECKDUPCURSOR has closed it before (ssm1742952490517); -19516 says that it is open.
+                        if (s.openEsql != null && was != null && !was.closed && a.ending.code != -19516) {
+                            was.endedBy = FAILED_OPEN;
+                            was.closed = true;
+                        }
                         return only(a.ending);
                     }
                     if (a.rows == null) {
@@ -8981,6 +9018,7 @@ final class CobolSql {
                     open.endedBy = null;
                     open.database = database;
                     open.connection = session.connectionAt(database);
+                    open.query = s.openEsql == null || other == null ? null : this.at == null ? other : this.at[0] + " " + other;
                     open.resultSets = new ArrayDeque<>(a.resultSets);
                     open.releases = releases(s);
                     session.closed.remove(key);
@@ -9233,6 +9271,7 @@ final class CobolSql {
                     if (open == null || open.endedBy != null) {
                         throw wrong("the cursor " + key.name() + " is not open, and what GET NEXT RESULT SET does then is not supported");
                     }
+                    open.query = null;
                     List<List<CobolDescription.Cell>> rows = open.resultSets.pollFirst();
                     if (rows != null) {
                         open.rows = rows;

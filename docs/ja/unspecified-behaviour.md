@@ -1306,12 +1306,12 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 
 - テスト：`sql_points_are_refused_at_every_level`（crates/cobaltite-rules）、`prepared_at_another_connection_through_odbc_usq065`（crates/cobaltite-interp/tests/sql、PostgreSQL で OPEN と EXECUTE を既定と `unguaranteed` で。PREPARE の接続では両方とも動きます）。
 
-`USQ074`：ODBC 経由の OpenESQL の DESCRIBE または PREPARE INTO で、SQLTYPE か SQLLEN をマニュアルが決めていない列と、DESCRIBE BIND VARIABLES FOR で SQLNAME をどのページも書いていないパラメーター。SQLDA のページは SQLTYPE の値を挙げ（HRDBRHESQL18）、DESCRIBE 文のページは整数と DECIMAL の SQLLEN だけを書いています（BKDBDBDATAS022）。
+`USQ074`：ODBC 経由の OpenESQL の DESCRIBE、DESCRIBE CURSOR または PREPARE INTO で、SQLTYPE か SQLLEN をマニュアルが決めていない列と、DESCRIBE BIND VARIABLES FOR で SQLNAME をどのページも書いていないパラメーター。SQLDA のページは SQLTYPE の値を挙げ（HRDBRHESQL18）、DESCRIBE 文のページは整数と DECIMAL の SQLLEN だけを書いています（BKDBDBDATAS022）。
 
-- 未決：BIGINT の SQLLEN（ページは "1, 2, 4, or 18"）、日付・時刻・タイムスタンプの SQLLEN、浮動小数点の列と長い列、ドライバーが Unicode で返す列（`SQL_WCHAR` など）、ドライバーが NULL を許すか知らない列、DESCRIBE BIND VARIABLES FOR の入力パラメーターの SQLNAME（HRDBRHESQL0C、HRDBRHESQL18）。
+- 未決：BIGINT の SQLLEN（ページは "1, 2, 4, or 18"）、日付・時刻・タイムスタンプの SQLLEN、浮動小数点の列と長い列、ドライバーが Unicode で返す列（`SQL_WCHAR` など）、ドライバーが NULL を許すか知らない列、DESCRIBE BIND VARIABLES FOR の入力パラメーターの SQLNAME（HRDBRHESQL0C、HRDBRHESQL18）。DESCRIBE CURSOR では、精度を宣言していない、または宣言したかどうかをドライバーが示さない PostgreSQL の NUMERIC の精度と位取りも含みます。SQLLEN は結果の精度と位取りですが（BKDBDBDATAS022）、ドライバーが返すのは既定値の 28 と 6 か、それまでに読んだ行の値です。問い合わせで精度のある NUMERIC に `CAST` すれば解決します。
 - 既定：SQLDA に書く前に拒否します。
-- `unguaranteed`：値 `by-name`、点の警告付き。ODBC の型と同じ名前の SQLTYPE（ESQL-BIGINT 492、ESQL-REAL 482、ESQL-DOUBLE 480、ESQL-LONGVARCHAR 408、ESQL-WCHAR 1080、ESQL-WVARCHAR 1090、ESQL-WLONGVARCHAR 1100）。SQLLEN は BIGINT で 8、REAL で 4、DOUBLE で 8、文字と文字形式の日付時刻では列の長さ、レコード形式では 6、6、16。NULL を許すか分からないときは奇数の SQLTYPE。パラメーターの SQLNAME はその位置（派生列と同じ、HRDBRHESQL18）。
-- テスト：`dynamic_sql_of_openesql_xhp1742952515067_jmt1742952515913`（crates/cobaltite-rules）、`sqlvars_of_odbc_types_hrdbrhesql18`（crates/cobaltite-description）、`describe_through_odbc_usq074_usq075`（crates/cobaltite-interp/tests/sql、PostgreSQL で BIGINT と DATE を既定と `unguaranteed` で）、`describe_bind_variables_through_odbc_hrdbrhesql0c`（同じく、パラメーターの SQLNAME）。
+- `unguaranteed`：値 `by-name`、点の警告付き。ODBC の型と同じ名前の SQLTYPE（ESQL-BIGINT 492、ESQL-REAL 482、ESQL-DOUBLE 480、ESQL-LONGVARCHAR 408、ESQL-WCHAR 1080、ESQL-WVARCHAR 1090、ESQL-WLONGVARCHAR 1100）。SQLLEN は BIGINT で 8、REAL で 4、DOUBLE で 8、文字と文字形式の日付時刻では列の長さ、レコード形式では 6、6、16。NULL を許すか分からないときは奇数の SQLTYPE。パラメーターの SQLNAME はその位置（派生列と同じ、HRDBRHESQL18）。このような NUMERIC では、その時点でドライバーが返す値。
+- テスト：`dynamic_sql_of_openesql_xhp1742952515067_jmt1742952515913`（crates/cobaltite-rules）、`sqlvars_of_odbc_types_hrdbrhesql18`（crates/cobaltite-description）、`describe_through_odbc_usq074_usq075`（crates/cobaltite-interp/tests/sql、PostgreSQL で BIGINT と DATE を既定と `unguaranteed` で）、`describe_bind_variables_through_odbc_hrdbrhesql0c`（同じく、パラメーターの SQLNAME）、`describe_cursor_of_a_numeric_through_odbc_usq074_bkdbdbdatas022`（同じく、NUMERIC）、`precision_of_a_numeric_through_odbc_bkdbdbdatas022`（crates/cobaltite-description）。
 
 `USQ075`：`BEHAVIOR` も `DESCRIBEDTCHAR` も `DESCRIBEDTREC` も指定しないときの、OpenESQL の DESCRIBE または PREPARE INTO の日付・時刻・タイムスタンプ列。既定についてページの記述が食い違っています。
 
@@ -1700,6 +1700,7 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 
 - すべてのレベルで拒否します。ODBC 経由でも記述の答えでも同じです。その文の `sqlcode` を示す答えがあれば、それに従います。
 - `SET CONNECTION`、`CONNECT`、`AT` で接続を指定してください。
+- `FETCH`、`CLOSE`、`GET NEXT RESULT SET`、`DESCRIBE CURSOR` はカーソルの接続へ行くので、このような文ではありません。
 - テスト：`statements_without_a_current_connection_iij1742952484981_usq130`（crates/cobaltite-interp/tests/sql、答えで）、`connect_through_odbc_bcj1764777205979`（PostgreSQL で）。
 
 `USQ131`：`PREPARE` の後で接続が終わった OpenESQL の文を、新しい `CONNECT` の後で `EXECUTE` または `DESCRIBE` する場合。その文のカーソルの `OPEN` も同じです。`PREPARE`（jmt1742952515913）と `DISCONNECT`（iij1742952484981）のページは、文がまだ準備済みかどうかを書いていません。

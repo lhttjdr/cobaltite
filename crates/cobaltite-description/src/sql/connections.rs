@@ -249,7 +249,7 @@ impl<M: Memory> Executing<'_, '_, M> {
             };
         }
         // A FETCH or CLOSE goes to the connection of its cursor, which tells itself whether that ended.
-        if matches!(s.action, SqlAction::Fetch { .. } | SqlAction::Close { .. } | SqlAction::NextResultSet { .. } | SqlAction::FetchVariable { .. } | SqlAction::CloseVariable { .. }) {
+        if s.action.at_its_cursor() || matches!(s.action, SqlAction::FetchVariable { .. } | SqlAction::CloseVariable { .. }) {
             return Ok(None);
         }
         match (change, &self.at) {
@@ -284,7 +284,7 @@ impl<M: Memory> Executing<'_, '_, M> {
     /// Of a statement with the answers of a description whose answer tells no SQLCODE of its own.
     pub(super) fn by_its_connection(&self, s: &Sql<M::Place>, values: &[(String, Option<String>)]) -> Done<Option<Answer>> {
         // An `other-sql` with an error is what the statements get.
-        let of_cursor = matches!(s.action, SqlAction::Open { .. } | SqlAction::Fetch { .. } | SqlAction::Close { .. } | SqlAction::NextResultSet { .. });
+        let of_cursor = s.action.at_its_cursor() || matches!(s.action, SqlAction::Open { .. });
         if !of_cursor && self.description.other_sql.as_ref().is_some_and(|e| e.code < 0) {
             return Ok(None);
         }
@@ -305,7 +305,7 @@ impl<M: Memory> Executing<'_, '_, M> {
     /// The point USQ064 for a statement of OpenESQL which has no answer of its own, where `other-sql` would say that it succeeded:
     /// dynamic SQL which the pages do not allow.
     pub(super) fn without_an_answer(&self, s: &Sql<M::Place>, other: Option<&str>) -> Done<()> {
-        let of_cursor = matches!(s.action, SqlAction::Open { .. } | SqlAction::Fetch { .. } | SqlAction::Close { .. } | SqlAction::NextResultSet { .. });
+        let of_cursor = s.action.at_its_cursor() || matches!(s.action, SqlAction::Open { .. });
         let others = self.description.other_sql.as_ref().filter(|_| !of_cursor);
         if others.is_some_and(|e| e.code < 0) {
             return Ok(());
@@ -324,12 +324,30 @@ impl<M: Memory> Executing<'_, '_, M> {
     }
 }
 
+/// Why DESCRIBE CURSOR of a cursor which is not open for certain is refused: the page has "the name of an open cursor", and no SQLCODE
+/// for another (elf1742952514882). `ended`: what closed it, and whether that is certain; `None` where it was never opened, or CLOSE
+/// closed it.
+pub(super) fn not_described(cursor: &str, ended: Option<(&str, bool)>, text: &str) -> String {
+    let state = match ended {
+        None => "which is not open".to_string(),
+        Some((by, true)) => format!("which {by} closed"),
+        Some((by, false)) => format!("which {by} may have closed"),
+    };
+    format!("not supported: DESCRIBE CURSOR of the cursor {cursor}, {state}, as the page describes the result set of an open cursor and gives no SQLCODE for another (elf1742952514882): {text}")
+}
+
+/// What `Open::ended_by` has after an OPEN of an open cursor of OpenESQL which failed.
+pub(super) const FAILED_OPEN: &str = "the failed OPEN";
+
 /// Why FETCH or CLOSE of a cursor of OpenESQL which `by` closed needs an answer of its own.
 pub(super) fn closed_with_connection(cursor: &str, by: &str, text: &str, fetches: bool) -> Option<String> {
     let tells = match fetches {
         true => "the pages of OpenESQL tell what a FETCH of a closed cursor gives only with ANSI92ENTRY (pih1742952490398)",
         false => "a cursor \"must be declared and opened before it can be closed\" (CLOSE, upl1742952514415), and no page tells what a CLOSE gives else",
     };
+    if by == FAILED_OPEN {
+        return Some(format!("{by} closed the cursor {cursor}, as OPEN of an open cursor closes it and then opens it again (ssm1742952490517), and {tells}: the description of the input needs an answer for {text}"));
+    }
     ["DISCONNECT", "CONNECT RESET", "COMMIT RELEASE", "ROLLBACK RELEASE", "RESET CONNECTION", "SYNCPOINT"].contains(&by).then(|| {
         format!("{by} closed the cursor {cursor}, or may have where it is not known which connection it ends, and {tells}: the description of the input needs an answer for {text}")
     })

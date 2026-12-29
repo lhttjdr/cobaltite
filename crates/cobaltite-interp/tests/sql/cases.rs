@@ -1927,6 +1927,268 @@ fn describe_select_list_and_bind_variables_hrdbrhesql0c() {
     assert!(failed.contains("not supported without a database through ODBC: DESCRIBE BIND VARIABLES FOR, as it describes the input parameters (HRDBRHESQL0C)"), "{failed}");
 }
 
+/// The columns of `SELECT NAME, PRICE FROM CUST` in the answers for DESCRIBE CURSOR.
+const DESCRIBED: &str = "columns = [{ name = 'NAME', type = 452, length = 5, ccsid = 37 }, { name = 'PRICE', type = 485, length = [7, 2] }]";
+/// Shows an SQLDA which DESCRIBE CURSOR filled.
+const SHOW_SQLDA: &str = "DISPLAY SQLD. PERFORM VARYING N FROM 1 BY 1 UNTIL N > SQLD DISPLAY SQLTYPE(N) ' ' SQLLEN(N) ' ' SQLNAMEC(N)(1:SQLNAMEL(N)) END-PERFORM.";
+
+/// The part of [`DATA`] which declares the SQLDA.
+fn sqlda_of_data() -> &'static str {
+    let from = DATA.find("01 SQLDA.").unwrap();
+    &DATA[from..from + DATA[from..].find("\n01 SV.").unwrap()]
+}
+
+/// The rows and the columns of a query for the answers of a description, both as often as they are asked for.
+fn described_rows(query: &str, rows: &str) -> String {
+    format!("{}{}", answer(query, &format!("repeat = true\nrows = {rows}")), answer(query, &format!("{DESCRIBED}\nrepeat = true")))
+}
+
+/// DESCRIBE CURSOR of OpenESQL "describes the result set for an open cursor" (DESCRIBE, elf1742952514882 of Enterprise Developer 12.0),
+/// with the values of SQLTYPE and SQLLEN of HRDBRHESQL18 (Visual COBOL 11.0): of a static cursor, with the colon of the SQLDA and
+/// without it, of a prepared one, whose text at OPEN counts, of a call, WITH HOLD after COMMIT, before and after each FETCH. The columns
+/// are in the answer for the query, as for DESCRIBE of a statement. With SQLN 0, or less than the columns, only SQLD is set.
+#[test]
+fn describe_cursor_of_open_esql_elf1742952514882() {
+    let run = |toml: &str, procedure: &str| {
+        let (out, result, _) = open_esql(|| outcome(toml, &source(procedure).replace(SQLCA, OPEN_ESQL_SQLCA)));
+        (out, result)
+    };
+    let query = "SELECT NAME, PRICE FROM CUST";
+    let toml = format!("other-sql = {{ sqlcode = 0 }}\n{}{}", described_rows(query, "[['ANN', 1.5], ['BOB', 2]]"), answer("SELECT NAME FROM CUST", "columns = [{ name = 'NAME', type = 452, length = 5, ccsid = 37 }]"));
+    let columns = "+0002\n+0452 +0005 NAME\n+0485 +1794 PRICE\n";
+    let open = format!("MOVE 5 TO SQLN. SQL{{DECLARE C1 CURSOR FOR {query}}} SQL{{OPEN C1}}");
+    for sqlda in [":SQLDA", "SQLDA"] {
+        let whole = format!("{open} SQL{{DESCRIBE CURSOR C1 INTO {sqlda}}} DISPLAY SQLCODE ' ' SQLDAID ' ' SQLDABC. {SHOW_SQLDA} SQL{{FETCH C1 INTO :NAME, :PRICE}} DISPLAY NAME.");
+        assert_eq!(run(&toml, &whole), (format!("+0000000000 SQLDA    +000000236\n{columns}ANN  \n"), Ok(0)), "{sqlda}");
+    }
+    let prepared = format!(
+        "MOVE 5 TO SQLN. SQL{{PREPARE S1 FROM '{query}'}} SQL{{DECLARE C1 CURSOR FOR S1}} SQL{{OPEN C1}} SQL{{DESCRIBE CURSOR C1 INTO :SQLDA}} {SHOW_SQLDA}
+        SQL{{PREPARE S1 FROM 'SELECT NAME FROM CUST'}} SQL{{DESCRIBE CURSOR C1 INTO :SQLDA}} DISPLAY SQLD. SQL{{DESCRIBE S1 INTO :SQLDA}} DISPLAY SQLD.
+        SQL{{FETCH C1 INTO :NAME, :PRICE}} DISPLAY NAME."
+    );
+    assert_eq!(run(&toml, &prepared), (format!("{columns}+0002\n+0001\nANN  \n"), Ok(0)));
+    for (room, length) in [("0", "+000000016"), ("1", "+000000060")] {
+        let small = format!(
+            "MOVE 9 TO SQLTYPE(1) SQLTYPE(2). {open} MOVE {room} TO SQLN. SQL{{DESCRIBE CURSOR C1 INTO :SQLDA}} DISPLAY SQLCODE ' ' SQLD ' ' SQLDABC. MOVE 5 TO SQLN. DISPLAY SQLTYPE(1) SQLTYPE(2)."
+        );
+        assert_eq!(run(&toml, &format!("MOVE 5 TO SQLN. {small}")), (format!("+0000000000 +0002 {length}\n+0009+0009\n"), Ok(0)), "{room}");
+    }
+    let (out, result) = run(&toml, &format!("{open} MOVE -1 TO SQLN. DISPLAY 'BEFORE'. SQL{{DESCRIBE CURSOR C1 INTO :SQLDA}} DISPLAY 'AFTER'."));
+    let failed = result.unwrap_err();
+    assert!(out == "BEFORE\n" && failed.contains("SQLN is -1, but it has to tell how many SQLVAR there are"), "{out}{failed}");
+    // At any time while it is open.
+    let fetch = "SQL{FETCH C1 INTO :NAME, :PRICE} DISPLAY SQLCODE ' ' NAME.";
+    let describe = "SQL{DESCRIBE CURSOR C1 INTO :SQLDA} DISPLAY SQLCODE ' ' SQLD.";
+    let all = "+0000000000 ANN  \n+0000000000 +0002\n+0000000000 BOB  \n+0000000100 BOB  \n+0000000000 +0002\n+0000000100 BOB  \n";
+    assert_eq!(run(&toml, &format!("{open} {fetch} {describe} {fetch} {fetch} {describe} {fetch}")), (all.into(), Ok(0)));
+    // A cursor which COMMIT leaves open: WITH HOLD, or by CLOSE_ON_COMMIT=NO.
+    for (directive, hold) in [("SQL", "WITH HOLD"), ("SQL(CLOSE_ON_COMMIT=NO)", "")] {
+        let held = format!("MOVE 5 TO SQLN. SQL{{DECLARE C1 CURSOR {hold} FOR {query}}} SQL{{CONNECT TO 'D' AS A}} SQL{{OPEN C1}} SQL{{COMMIT}} {describe}");
+        assert_eq!(with_sql_directive(directive, &toml, &held), ("+0000000000 +0002\n".into(), Ok(0)), "{directive}");
+    }
+    // DESCRIBE uses no host variable: the value of one is not asked for, and an answer with `with` cannot be for it.
+    let of_n = "SELECT NAME, PRICE FROM CUST WHERE N = :N";
+    let rows = answer(of_n, "with = { N = 1 }\nrows = [['ANN', 1.5]]");
+    let hosts = format!("MOVE 5 TO SQLN. MOVE 1 TO N. SQL{{DECLARE C1 CURSOR FOR {of_n}}} SQL{{OPEN C1}} MOVE 2 TO N. {describe}");
+    assert_eq!(run(&format!("{rows}{}", answer(of_n, DESCRIBED)), &hosts), ("+0000000000 +0002\n".into(), Ok(0)));
+    let failed = run(&format!("{rows}{}", answer(of_n, &format!("with = {{ N = 1 }}\n{DESCRIBED}"))), &hosts).1.unwrap_err();
+    assert!(failed.contains("has N in `with`, which this does not use: DESCRIBE CURSOR C1 INTO :SQLDA"), "{failed}");
+    // The cursor of a stored procedure, by the text of its call.
+    let call = format!("MOVE 5 TO SQLN. MOVE 1 TO N. SQL{{DECLARE C1 CURSOR FOR CALL P(:N)}} SQL{{OPEN C1}} {describe}");
+    assert_eq!(run(&described_rows("CALL P(:N)", "[['ANN', 1.5]]"), &call), ("+0000000000 +0002\n".into(), Ok(0)));
+    // AT of the DECLARE stands before the query, as in the answer of OPEN.
+    let at = format!("MOVE 5 TO SQLN. SQL{{AT DB1 DECLARE C1 CURSOR FOR {query}}} SQL{{OPEN C1}} {describe}");
+    let at_query = format!("AT DB1 {query}");
+    assert_eq!(run(&described_rows(&at_query, "[['ANN', 1.5]]"), &at), ("+0000000000 +0002\n".into(), Ok(0)));
+    let failed = run(&format!("{}{}", answer(&at_query, "rows = []"), answer(query, DESCRIBED)), &at).1.unwrap_err();
+    assert!(failed.contains("the description of the input has no answer for DESCRIBE CURSOR C1 INTO :SQLDA, which is AT DB1 SELECT NAME"), "{failed}");
+}
+
+/// The example of the guide (docs/using/input/openesql.md, "DESCRIBE CURSOR"), the same in each language: one answer for OPEN and one for
+/// DESCRIBE CURSOR (elf1742952514882 of Enterprise Developer 12.0).
+#[test]
+fn describe_cursor_example_of_the_guide_elf1742952514882() {
+    let example = |language: &str| {
+        let guide = Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../../docs/{language}using/input/openesql.md"));
+        let text = std::fs::read_to_string(guide).unwrap().replace("\r\n", "\n");
+        let of = &text[text.find("\n## DESCRIBE CURSOR\n").unwrap()..];
+        let toml = &of[of.find("```toml\n").unwrap() + 8..];
+        toml[..toml.find("```").unwrap()].to_string()
+    };
+    let toml = example("");
+    assert_eq!((example("zh/"), example("ja/")), (toml.clone(), toml.clone()));
+    let procedure = format!(
+        "MOVE 5 TO SQLN. SQL{{DECLARE C1 CURSOR FOR SELECT NAME, PRICE FROM CUST}} SQL{{OPEN C1}} SQL{{DESCRIBE CURSOR C1 INTO :SQLDA}} {SHOW_SQLDA}
+        SQL{{FETCH C1 INTO :NAME, :PRICE}} DISPLAY NAME ' ' PRICE."
+    );
+    let (out, result, _) = open_esql(|| outcome(&toml, &source(&procedure).replace(SQLCA, OPEN_ESQL_SQLCA)));
+    assert_eq!((out.as_str(), result), ("+0002\n+0452 +0005 NAME\n+0485 +1794 PRICE\nANN   +00001.50\n", Ok(0)));
+}
+
+/// The answer for DESCRIBE CURSOR (elf1742952514882 of Enterprise Developer 12.0) in a description: the columns of the query count once
+/// without `repeat`, for DESCRIBE of the statement too; `other-sql` has none, nor has an answer with only `sqlcode = 0`. After GET NEXT
+/// RESULT SET (qez1742952484255) the columns of the query, those of its first result set, are not taken: the statement needs an answer of
+/// its own, until the cursor is opened again.
+#[test]
+fn answers_for_describe_cursor_elf1742952514882_qez1742952484255() {
+    let run = |toml: &str, procedure: &str| {
+        let (out, result, _) = open_esql(|| outcome(toml, &source(procedure).replace(SQLCA, OPEN_ESQL_SQLCA)));
+        (out, result)
+    };
+    let query = "SELECT NAME, PRICE FROM CUST";
+    let describe = "SQL{DESCRIBE CURSOR C1 INTO :SQLDA} DISPLAY SQLCODE ' ' SQLD.";
+    let own = "DESCRIBE CURSOR C1 INTO :SQLDA";
+    let two = format!("MOVE 5 TO SQLN. SQL{{PREPARE S1 FROM '{query}'}} SQL{{DECLARE C1 CURSOR FOR S1}} SQL{{OPEN C1}} SQL{{DESCRIBE S1 INTO :SQLDA}} DISPLAY SQLD. {describe}");
+    let once = format!("other-sql = {{ sqlcode = 0 }}\n{}{}", answer(query, "rows = []"), answer(query, DESCRIBED));
+    let (out, result) = run(&once, &two);
+    let failed = result.unwrap_err();
+    assert!(out == "+0002\n" && failed.contains("the description of the input has an answer for this 1 times, but not once more: DESCRIBE CURSOR C1 INTO :SQLDA, which is SELECT NAME, PRICE FROM CUST"), "{out}{failed}");
+    assert_eq!(run(&format!("other-sql = {{ sqlcode = 0 }}\n{}", described_rows(query, "[]")), &two), ("+0002\n+0000000000 +0002\n".into(), Ok(0)));
+    let open = format!("MOVE 5 TO SQLN. SQL{{DECLARE C1 CURSOR FOR {query}}} SQL{{OPEN C1}} DISPLAY SQLCODE.");
+    for other in [0, -1] {
+        let toml = format!("other-sql = {{ sqlcode = {other} }}\n{}", answer(query, "rows = []"));
+        let (out, result) = run(&toml, &format!("{open} {describe}"));
+        let failed = result.unwrap_err();
+        assert!(out == "+0000000000\n" && failed.contains("the description of the input has no answer for DESCRIBE CURSOR C1 INTO :SQLDA, which is SELECT NAME, PRICE FROM CUST"), "{other}: {out}{failed}");
+    }
+    let failed = run(&format!("{}{}", answer(query, "rows = []"), answer(own, "sqlcode = 0")), &format!("{open} {describe}")).1.unwrap_err();
+    assert!(failed.contains("the description of the input needs an answer with `columns` for DESCRIBE CURSOR C1 INTO :SQLDA"), "{failed}");
+    // Several result sets.
+    let queries = "SELECT NAME, PRICE FROM CUST; SELECT NAME FROM U;";
+    let sets = format!("{}{}", answer(queries, "repeat = true\nrows = [['ANN', 1]]\nresult-sets = [[['BOB']]]"), answer(queries, &format!("{DESCRIBED}\nrepeat = true")));
+    let open = format!("MOVE 5 TO SQLN. SQL{{DECLARE C1 CURSOR FOR {queries}}} SQL{{OPEN C1}} {describe}");
+    let next = "SQL{GET NEXT RESULT SET FOR C1} DISPLAY SQLCODE.";
+    for (nexts, shown) in [(next.to_string(), "+0000000000\n"), (format!("{next} {next}"), "+0000000000\n+0000000100\n")] {
+        let (out, result) = run(&sets, &format!("{open} {nexts} {describe}"));
+        let failed = result.unwrap_err();
+        assert_eq!(out, format!("+0000000000 +0002\n{shown}"));
+        assert!(failed.ends_with("the description of the input has no answer for DESCRIBE CURSOR C1 INTO :SQLDA"), "{failed}");
+        let again = format!("{open} {nexts} SQL{{CLOSE C1}} SQL{{OPEN C1}} {describe}");
+        assert_eq!(run(&sets, &again), (format!("+0000000000 +0002\n{shown}+0000000000 +0002\n"), Ok(0)));
+    }
+    let owns = format!("{}{}{}", answer(queries, "rows = [['ANN', 1]]\nresult-sets = [[['BOB']]]"), answer(own, DESCRIBED), answer(own, "columns = [{ name = 'NAME', type = 452, length = 5, ccsid = 37 }]"));
+    assert_eq!(run(&owns, &format!("{open} {next} {describe}")), ("+0000000000 +0002\n+0000000000\n+0000000000 +0001\n".into(), Ok(0)));
+}
+
+/// The SQLDA of DESCRIBE CURSOR (elf1742952514882 of Enterprise Developer 12.0) is any group with its items (HRDBRHESQL18 of Visual COBOL
+/// 11.0): under another name, over a buffer, at the address of one, GLOBAL of the containing program; with COMP-5 as with BINARY the
+/// first two bytes of SQLLEN of a DECIMAL are the precision and the scale. The cursor may be of another program of the source.
+#[test]
+fn sqlda_of_describe_cursor_elf1742952514882_hrdbrhesql18() {
+    let query = "SELECT NAME, PRICE FROM CUST";
+    let toml = format!("other-sql = {{ sqlcode = 0 }}\n{}", described_rows(query, "[['ANN', 1.5]]"));
+    let run = |source: &str| {
+        let (out, result, _) = open_esql(|| outcome(&toml, source));
+        (out, result)
+    };
+    let program = |procedure: &str| source(procedure).replace(SQLCA, OPEN_ESQL_SQLCA);
+    let open = format!("SQL{{DECLARE C1 CURSOR FOR {query}}} SQL{{OPEN C1}}");
+    let filled = ("+0002\n+0452 +0005 NAME\n+0485 +1794 PRICE\n".to_string(), Ok(0));
+    let describe = format!("MOVE 5 TO SQLN. {open} SQL{{DESCRIBE CURSOR C1 INTO :SQLDA}} {SHOW_SQLDA}");
+    let fixed = sqlda_of_data().replace("OCCURS 0 TO 750 DEPENDING ON SQLN", "OCCURS 5");
+    assert_ne!(fixed, sqlda_of_data());
+    let another = program(&describe.replace(":SQLDA", ":MY-DA")).replace("01 SQLDA.", "01 MY-DA.");
+    assert_eq!(run(&another), filled);
+    let over = program(&describe).replace(sqlda_of_data(), &format!("01 BUF PIC X(500). {}", fixed.replace("01 SQLDA.", "01 SQLDA REDEFINES BUF.")));
+    assert_eq!(run(&over), filled);
+    let linked = program(&format!("SET ADDRESS OF SQLDA TO ADDRESS OF BUF. {describe}"))
+        .replace(sqlda_of_data(), "01 BUF PIC X(500).")
+        .replace("PROCEDURE DIVISION.", &format!("LINKAGE SECTION.\n{fixed}\nPROCEDURE DIVISION."));
+    assert_eq!(run(&linked), filled);
+    let contained = program(&format!("MOVE 5 TO SQLN. CALL 'Q'. {SHOW_SQLDA} STOP RUN.")).replace("01 SQLDA.", "01 SQLDA GLOBAL.")
+        + &program(&format!("{open} SQL{{DESCRIBE CURSOR C1 INTO :SQLDA}}")).replace("PROGRAM-ID. P.", "PROGRAM-ID. Q.").replace(sqlda_of_data(), "")
+        + "END PROGRAM Q.\nEND PROGRAM P.\n";
+    assert_eq!(run(&contained), filled);
+    let second = program(&format!("{open} CALL 'Q'. STOP RUN."))
+        + "END PROGRAM P.\n"
+        + &program(&format!("MOVE 5 TO SQLN. SQL{{DESCRIBE CURSOR C1 INTO :SQLDA}} {SHOW_SQLDA} GOBACK.")).replace("PROGRAM-ID. P.", "PROGRAM-ID. Q.")
+        + "END PROGRAM Q.\n";
+    assert_eq!(run(&second), filled);
+    // The bytes 7 and 2, whatever the order of the bytes of the number.
+    let comp5 = program(&describe).replace(" BINARY.", " COMP-5.");
+    for (little, length) in [(true, "+00519"), (false, "+01794")] {
+        let run = || outcome(&toml, &comp5);
+        let (out, result, _) = open_esql(|| if little { with_micro_focus(&run) } else { run() });
+        assert_eq!((out, result), (format!("+00002\n+00452 +00005 NAME\n+00485 {length} PRICE\n"), Ok(0)));
+    }
+}
+
+/// What DESCRIBE CURSOR (elf1742952514882 of Enterprise Developer 12.0) refuses before the program runs: no SQLDA, or one which is none
+/// (HRDBRHESQL18), as DESCRIBE of a statement does; a cursor without a DECLARE, whose name CURSORCASE tells apart by case; AT, which its
+/// syntax has not; and the statement for another precompiler than OpenESQL.
+#[test]
+fn describe_cursor_refused_before_the_run_elf1742952514882_hrdbrhesql18() {
+    let declare = "DISPLAY 'BEFORE'. SQL{DECLARE Cur1 CURSOR FOR SELECT A FROM T} SQL{OPEN Cur1}";
+    let of = |source: &str, why: &str| {
+        let errors = open_esql(|| lowered(source)).map(|p| p[0].to_string()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(why)), "{why}: {errors:?}");
+    };
+    let into = |sqlda: &str| source(&format!("{declare} SQL{{DESCRIBE CURSOR Cur1 INTO {sqlda}}}."));
+    of(&into(":NODA"), "NODA is not defined");
+    of(&into(":NAME"), "not supported: NAME, as it has no SQL");
+    let linkage = into(":SQLDA").replace(sqlda_of_data(), "").replace("PROCEDURE DIVISION.", &format!("LINKAGE SECTION.\n{}\nPROCEDURE DIVISION.", sqlda_of_data()));
+    of(&linkage, "not supported: :SQLDA, as it does not have storage of its own, nor is it a parameter");
+    of(&source("SQL{DESCRIBE CURSOR C1 INTO :SQLDA}."), "there is no DECLARE for the cursor C1 in this source");
+    of(&source(&format!("{declare} SQL{{AT DB1 DESCRIBE CURSOR Cur1 INTO :SQLDA}}.")), "DESCRIBE CURSOR has no AT in its syntax (elf1742952514882): the cursor is at the database of its DECLARE");
+    let other_case = "MOVE 5 TO SQLN. SQL{DECLARE Cur1 CURSOR FOR SELECT NAME, PRICE FROM CUST} SQL{OPEN Cur1} SQL{DESCRIBE CURSOR CUR1 INTO :SQLDA} DISPLAY SQLD.";
+    let toml = described_rows("SELECT NAME, PRICE FROM CUST", "[]");
+    assert_eq!(with_sql_directive("SQL(NOCURSORCASE)", &toml, other_case), ("+0002\n".into(), Ok(0)));
+    let errors = refused_with_directive("SQL(CURSORCASE)", other_case);
+    assert!(errors.iter().any(|e| e.contains("there is no DECLARE for the cursor CUR1 in this source")), "{errors:?}");
+    // Db2 is in `what_is_only_of_open_esql_is_refused`.
+    let errors = lowered_for(&into(":SQLDA"), true).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("DESCRIBE CURSOR is of OpenESQL")), "{errors:?}");
+}
+
+/// DESCRIBE CURSOR of a cursor which is not open for certain is refused when it runs: the page has "the name of an open cursor", and no
+/// SQLCODE for another (elf1742952514882 of Enterprise Developer 12.0); that of ANSI92ENTRY is for FETCH (pih1742952490398). The words
+/// tell what closed it: CLOSE, COMMIT, SYNCPOINT, the commit of autocommit mode, DISCONNECT (iij1742952484981) or CONNECT RESET of its
+/// connection, while a cursor of another connection stays open. An answer for the statement itself is taken all the same, and without
+/// any connection it is -19701 (hqm1742952528237 of the messages).
+#[test]
+fn describe_cursor_which_is_not_open_elf1742952514882_pih1742952490398_iij1742952484981() {
+    let query = "SELECT NAME, PRICE FROM CUST";
+    let toml = format!("other-sql = {{ sqlcode = 0 }}\n{}", described_rows(query, "[['ANN', 1.5]]"));
+    let declare = format!("MOVE 5 TO SQLN. MOVE 9 TO SQLD. SQL{{DECLARE C1 CURSOR FOR {query}}}");
+    let describe = "DISPLAY 'BEFORE'. SQL{DESCRIBE CURSOR C1 INTO :SQLDA} DISPLAY SQLCODE ' ' SQLD.";
+    let connect = "SQL{CONNECT TO 'D' AS A} SQL{CONNECT TO 'D' AS B}";
+    let own = "DESCRIBE CURSOR C1 INTO :SQLDA";
+    let not_open = "which is not open";
+    let closed = [
+        ("SQL", String::new(), not_open),
+        ("SQL(ANSI92ENTRY)", String::new(), not_open),
+        ("SQL", "SQL{OPEN C1} SQL{CLOSE C1}".to_string(), not_open),
+        ("SQL(ANSI92ENTRY)", "SQL{OPEN C1} SQL{CLOSE C1}".into(), not_open),
+        ("SQL", "SQL{OPEN C1} SQL{COMMIT}".into(), "which COMMIT closed"),
+        // The name of the connection is not known, so nor whether the COMMIT is there.
+        ("SQL", "MOVE 0 TO I. MOVE 'A' TO NAME. SQL{CONNECT TO 'D' AS :NAME:I} SQL{OPEN C1} SQL{COMMIT}".into(), "which COMMIT may have closed"),
+        ("SQL", format!("{connect} SQL{{OPEN C1}} SQL{{COMMIT}}"), "which COMMIT closed"),
+        ("SQL", format!("{connect} SQL{{OPEN C1}} SQL{{SYNCPOINT}}"), "which SYNCPOINT closed"),
+        ("SQL(AUTOCOMMIT)", format!("{connect} SQL{{OPEN C1}}"), "which the commit of autocommit mode may have closed"),
+        ("SQL", format!("{connect} SQL{{SET CONNECTION A}} SQL{{OPEN C1}} SQL{{SET CONNECTION B}} SQL{{DISCONNECT A}}"), "which DISCONNECT closed"),
+        ("SQL(ANSI92ENTRY)", format!("{connect} SQL{{SET CONNECTION A}} SQL{{OPEN C1}} SQL{{SET CONNECTION B}} SQL{{DISCONNECT A}}"), "which DISCONNECT closed"),
+        ("SQL", format!("{connect} SQL{{SET CONNECTION A}} SQL{{OPEN C1}} SQL{{CONNECT RESET}} SQL{{SET CONNECTION B}}"), "which CONNECT RESET closed"),
+        ("SQL(ANSI92ENTRY)", format!("{connect} SQL{{SET CONNECTION A}} SQL{{OPEN C1}} SQL{{CONNECT RESET}} SQL{{SET CONNECTION B}}"), "which CONNECT RESET closed"),
+    ];
+    for (directive, before, state) in closed {
+        let procedure = format!("{declare} {before} {describe}");
+        let (out, result) = with_sql_directive(directive, &toml, &procedure);
+        let failed = result.unwrap_err();
+        let expected = format!(
+            "not supported: DESCRIBE CURSOR of the cursor C1, {state}, as the page describes the result set of an open cursor and gives no SQLCODE for another (elf1742952514882): {own}; the description of the input needs an answer for {own}"
+        );
+        assert!(out == "BEFORE\n" && failed.contains(&expected), "{directive} {before}: {out}{failed}");
+        let with_own = |rest: &str| format!("{toml}{}", answer(own, rest));
+        assert_eq!(with_sql_directive(directive, &with_own(DESCRIBED), &procedure), ("BEFORE\n+0000000000 +0002\n".into(), Ok(0)), "{directive} {before}");
+        let whenever = format!("{} STOP RUN. FAILED. DISPLAY 'FAILED ' SQLCODE ' ' SQLD.", procedure.replace("DISPLAY 'BEFORE'.", "SQL{WHENEVER SQLERROR GOTO FAILED} DISPLAY 'BEFORE'."));
+        assert_eq!(with_sql_directive(directive, &with_own("sqlcode = -1"), &whenever), ("BEFORE\nFAILED -0000000001 +0009\n".into(), Ok(0)), "{directive} {before}");
+    }
+    let none = format!("{declare} {connect} SQL{{OPEN C1}} SQL{{DISCONNECT ALL}} {describe}");
+    assert_eq!(with_sql_directive("SQL", &toml, &none), ("BEFORE\n-0000019701 +0009\n".into(), Ok(0)));
+    let at_a = format!("{declare} {connect} SQL{{SET CONNECTION A}} SQL{{OPEN C1}} SQL{{SET CONNECTION B}} SQL{{DISCONNECT CURRENT}} {describe}");
+    assert_eq!(with_sql_directive("SQL", &toml, &at_a), ("BEFORE\n+0000000000 +0002\n".into(), Ok(0)));
+}
+
 /// The host variables are where SQLDATA and SQLIND say, as in "Field descriptions of an
 /// occurrence of a base SQLVAR" of the SQL Reference of Db2 for z/OS.
 #[test]
@@ -11666,7 +11928,6 @@ fn what_open_esql_still_refuses() {
     of("SQL{FOR :N EXECUTE IMMEDIATE :Q}.", "the pages do not tell what FOR does there");
     of("SQL{FOR :N EXECUTE IMMEDIATE :Q}.", &unspecified_text("USQ044", None));
     of("SQL{CONNECT WITH PROMPT}.", "WITH PROMPT asks for what the connection needs in a dialog");
-    of("SQL{DESCRIBE CURSOR C1 INTO :SQLDA}.", "the SQLDA of OpenESQL is not executed");
     of("SQL{DECLARE C1 DATASET CURSOR FOR SELECT A FROM T}.", "DATASET is only for the OpenESQL Managed Runtime");
     of("SQL{DECLARE C1 KEYSET CURSOR FOR SELECT A FROM T} SQL{OPEN C1} SQL{FETCH PREVIOUS C1 INTO :NAME}.", "does not tell whether they are the same");
     of("SQL{DECLARE C1 KEYSET CURSOR FOR SELECT A FROM T} SQL{OPEN C1} SQL{FETCH PREVIOUS C1 INTO :NAME}.", &unspecified_text("USQ046", None));
@@ -12129,6 +12390,46 @@ fn checkdupcursor_of_open_esql() {
     for directive in ["SQL(ANSI92ENTRY)", "SQL(ANSI92ENTRY CHECKDUPCURSOR)"] {
         assert_eq!(with_sql_directive(directive, &rows, checked), ("-000001951607005Cursor is duplicated\n".into(), Ok(0)), "{directive}");
     }
+}
+
+/// NOCHECKDUPCURSOR, the default, "automatically closes the cursor and then re-opens it" (ssm1742952490517 of Visual COBOL 12.0), so a
+/// cursor whose second OPEN failed is closed: FETCH, CLOSE ("must be declared and opened before it can be closed", upl1742952514415), GET
+/// NEXT RESULT SET and DESCRIBE CURSOR (elf1742952514882) need an answer of their own, whatever `other-sql` says, and the next OPEN opens
+/// it. With CHECKDUPCURSOR or ANSI92ENTRY the second OPEN is -19516 before it closes anything, so the cursor goes on. The example is that
+/// of the guide (docs/using/input/openesql.md, "Errors of cursors, NULL and EXECUTE IMMEDIATE"), the same in each language.
+#[test]
+fn cursor_whose_second_open_failed_ssm1742952490517_upl1742952514415_elf1742952514882() {
+    let query = answer("SELECT A FROM T", "rows = [[\"A1\"], [\"A2\"]]") + &answer("SELECT A FROM T", "sqlcode = -10000") + &answer("SELECT A FROM T", "rows = [[\"C1\"]]");
+    let columns = answer("SELECT A FROM T", "columns = [{ name = 'A', type = 452, length = 5, ccsid = 37 }]\nrepeat = true");
+    let toml = format!("other-sql = {{ sqlcode = 0 }}\n{query}{columns}");
+    let begin = "MOVE 5 TO SQLN. SQL{DECLARE C1 CURSOR FOR SELECT A FROM T} SQL{OPEN C1} SQL{FETCH C1 INTO :NAME} SQL{OPEN C1} DISPLAY SQLCODE.";
+    for (statement, why) in [
+        ("FETCH C1 INTO :NAME", "the failed OPEN closed the cursor C1, as OPEN of an open cursor closes it and then opens it again (ssm1742952490517), and the pages of OpenESQL tell what a FETCH of a closed cursor gives only with ANSI92ENTRY (pih1742952490398): the description of the input needs an answer for FETCH C1 INTO :NAME"),
+        ("CLOSE C1", "the failed OPEN closed the cursor C1, as OPEN of an open cursor closes it and then opens it again (ssm1742952490517), and a cursor \"must be declared and opened before it can be closed\""),
+        ("GET NEXT RESULT SET FOR C1", "the cursor C1 is not open"),
+        ("DESCRIBE CURSOR C1 INTO :SQLDA", "not supported: DESCRIBE CURSOR of the cursor C1, which the failed OPEN closed, as the page describes the result set of an open cursor"),
+    ] {
+        let (out, result) = with_sql_directive("SQL", &toml, &format!("{begin} SQL{{{statement}}} DISPLAY 'AFTER'."));
+        let failed = result.unwrap_err();
+        assert!(out == "-0000010000\n" && failed.contains(why), "{statement}: {out}{failed}");
+    }
+    let again = format!("{begin} SQL{{OPEN C1}} DISPLAY SQLCODE. SQL{{FETCH C1 INTO :NAME}} DISPLAY NAME. SQL{{DESCRIBE CURSOR C1 INTO :SQLDA}} DISPLAY SQLD. SQL{{CLOSE C1}} DISPLAY SQLCODE.");
+    assert_eq!(with_sql_directive("SQL", &toml, &again), ("-0000010000\n+0000000000\nC1   \n+0001\n+0000000000\n".into(), Ok(0)));
+    let goes_on = format!("{begin} SQL{{DESCRIBE CURSOR C1 INTO :SQLDA}} DISPLAY SQLD. SQL{{FETCH C1 INTO :NAME}} DISPLAY NAME. SQL{{CLOSE C1}} DISPLAY SQLCODE.");
+    for directive in ["SQL(CHECKDUPCURSOR)", "SQL(ANSI92ENTRY)"] {
+        assert_eq!(with_sql_directive(directive, &toml, &goes_on), ("-0000019516\n+0001\nA2   \n+0000000000\n".into(), Ok(0)), "{directive}");
+    }
+    let example = |language: &str| {
+        let guide = Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../../docs/{language}using/input/openesql.md"));
+        let text = std::fs::read_to_string(guide).unwrap().replace("\r\n", "\n");
+        let sqlcode = text.find("sqlcode = -10000\n").unwrap();
+        let from = text[..sqlcode].rfind("```toml\n").unwrap() + 8;
+        text[from..from + text[from..].find("```").unwrap()].to_string()
+    };
+    let toml = example("");
+    assert_eq!((example("zh/"), example("ja/")), (toml.clone(), toml.clone()));
+    let procedure = "SQL{DECLARE C1 CURSOR FOR SELECT A FROM T} SQL{OPEN C1} DISPLAY SQLCODE. SQL{OPEN C1} DISPLAY SQLCODE. SQL{FETCH C1 INTO :NAME} DISPLAY SQLCODE.";
+    assert_eq!(with_sql_directive("SQL", &toml, procedure), ("+0000000000\n-0000010000\n-0000000501\n".into(), Ok(0)));
 }
 
 /// OPEN of a cursor which is open with ANSI92ENTRY gives -19516 and 07005 (pih1742952490398 of Visual COBOL 12.0) before the
@@ -14835,6 +15136,7 @@ fn statements_without_a_connection_through_odbc_hqm1742952528237() {
             ("SQL{EXECUTE S1 USING :NUMS}", "-0000019701"),
             ("MOVE 1 TO SQLN. SQL{DESCRIBE S1 INTO :SQLDA}", "-0000019701"),
             ("MOVE 1 TO SQLN. SQL{DESCRIBE BIND VARIABLES FOR S1 INTO :SQLDA}", "-0000019701"),
+            ("MOVE 1 TO SQLN. SQL{DECLARE C1 CURSOR FOR SELECT A FROM T} SQL{DESCRIBE CURSOR C1 INTO :SQLDA}", "-0000019701"),
             ("SQL{DECLARE C1 CURSOR FOR S1} SQL{OPEN C1}", "-0000019701"),
             ("SQL{DECLARE C1 CURSOR FOR S1} SQL{OPEN C1 USING :N}", "-0000019701"),
             ("SQL{COMMIT}", "-0000019701"),
@@ -15772,6 +16074,50 @@ fn cursors_after_disconnect_through_odbc_iij1742952484981_bcj1764777205979_pih17
     }
 }
 
+/// An answer with -19516, "Cursor is duplicated" (hqm1742952528237), for a second OPEN says that the cursor is open (CHECKDUPCURSOR,
+/// ssm1742952490517, and ANSI92ENTRY, pih1742952490398, of Visual COBOL 12.0), so it closes nothing. With AUTOCOMMIT the OPEN gets to
+/// its answer, as the commit after the first one may have closed the cursor: FETCH and
+/// DESCRIBE CURSOR say that, not -19519 nor that the OPEN closed it.
+#[test]
+fn second_open_answered_with_minus_19516_ssm1742952490517_pih1742952490398() {
+    let toml = format!("other-sql = {{ sqlcode = 0 }}\n{}{}", answer("SELECT A FROM T", "rows = [[\"A1\"]]"), answer("SELECT A FROM T", "sqlcode = -19516\nsqlstate = \"24000\""));
+    for directive in ["SQL(AUTOCOMMIT ANSI92ENTRY)", "SQL(AUTOCOMMIT CHECKDUPCURSOR)"] {
+        for (statement, why) in [
+            ("FETCH C1 INTO :NAME", "whether the cursor C1 is still open after the commit of autocommit mode depends on the database"),
+            ("DESCRIBE CURSOR C1 INTO :SQLDA", "DESCRIBE CURSOR of the cursor C1, which the commit of autocommit mode may have closed"),
+        ] {
+            let procedure = format!("SQL{{DECLARE C1 CURSOR FOR SELECT A FROM T}} SQL{{OPEN C1}} SQL{{OPEN C1}} DISPLAY SQLCODE. SQL{{{statement}}} DISPLAY 'AFTER' SQLCODE.");
+            let (out, result) = with_sql_directive(directive, &toml, &procedure);
+            assert!(out == "-0000019516\n" && result.as_ref().is_err_and(|e| e.contains(why)), "{directive} {statement}: {out}{result:?}");
+        }
+        // CLOSE goes by `other-sql`, as without the second OPEN.
+        let closed = "SQL{DECLARE C1 CURSOR FOR SELECT A FROM T} SQL{OPEN C1} SQL{OPEN C1} DISPLAY SQLCODE. SQL{CLOSE C1} DISPLAY SQLCODE.";
+        assert_eq!(with_sql_directive(directive, &toml, closed), ("-0000019516\n+0000000000\n".into(), Ok(0)), "{directive}");
+    }
+}
+
+/// Through ODBC too a cursor whose second OPEN failed is closed (NOCHECKDUPCURSOR, ssm1742952490517 of Visual COBOL 12.0): FETCH, CLOSE,
+/// GET NEXT RESULT SET and DESCRIBE CURSOR (elf1742952514882) are refused with the name of the cursor, and the next OPEN opens it.
+#[test]
+fn cursor_whose_second_open_failed_through_odbc_ssm1742952490517_elf1742952514882() {
+    let Some(c) = odbc_connection("cursor_whose_second_open_failed_through_odbc_ssm1742952490517_elf1742952514882") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let begin = "MOVE 5 TO SQLN. SQL{DECLARE C1 CURSOR FOR SELECT CAST(:NAME AS INTEGER) AS K} SQL{CONNECT USING :CS} MOVE '1' TO NAME. SQL{OPEN C1} DISPLAY SQLCODE.
+        MOVE 'X' TO NAME. SQL{OPEN C1} DISPLAY SQLSTATE.";
+    for (statement, why) in [
+        ("FETCH C1 INTO :N", "not supported: FETCH of the cursor C1, which is not open"),
+        ("CLOSE C1", "not supported: CLOSE of the cursor C1, which is not open"),
+        ("GET NEXT RESULT SET FOR C1", "not supported: GET NEXT RESULT SET for the cursor C1, which is not open"),
+        ("DESCRIBE CURSOR C1 INTO :SQLDA", "not supported: DESCRIBE CURSOR of the cursor C1, which the failed OPEN closed, as the page describes the result set of an open cursor"),
+    ] {
+        let (out, result) = odbc_outcome(&toml, &format!("{begin} SQL{{{statement}}} DISPLAY 'AFTER'."), &c);
+        let failed = result.unwrap_err();
+        assert!(out == "+0000000000\n22P02\n" && failed.contains(why), "{statement}: {out}{failed}");
+    }
+    let again = format!("{begin} MOVE '3' TO NAME. SQL{{OPEN C1}} DISPLAY SQLCODE. SQL{{DESCRIBE CURSOR C1 INTO :SQLDA}} DISPLAY SQLD. SQL{{FETCH C1 INTO :N}} DISPLAY N. SQL{{CLOSE C1}} DISPLAY SQLCODE.");
+    assert_eq!(odbc_outcome(&toml, &again, &c), ("+0000000000\n22P02\n+0000000000\n+0001\n+0003\n+0000000000\n".into(), Ok(0)));
+}
+
 /// A cursor whose second OPEN failed, which the driver has closed then, is closed by DISCONNECT and CONNECT RESET of its connection as
 /// any other ("all cursors opened for that connection are automatically closed", iij1742952484981 of Enterprise Developer 12.0): CLOSE
 /// is refused as not open (upl1742952514415), and FETCH with ANSI92ENTRY -19519 and 24000 (pih1742952490398).
@@ -16188,6 +16534,198 @@ fn describe_through_odbc_hrdbrhesql0c() {
     let expected = "+0000000000\nSQLDA    +000000236 +0003\n+0496 +0004 k\n+0501 +0002 s\n+0485 +1794 p\n+0000000000 +0003\n+0000\n\
         +0000000000 +0007 -0001 +00012.34 +0000\n+0000000100\n+0000000000 +0000000001\n+0000000000 +0008 +0009 +0000 -0001\n";
     assert_eq!(odbc_outcome(&toml, &procedure, &c), (expected.into(), Ok(0)));
+}
+
+/// Makes the table of the tests of DESCRIBE CURSOR at the current connection, with two rows.
+const DESCRIBED_TABLE: &str = "SQL{CREATE TEMPORARY TABLE CBL_ODBC_DC (K INTEGER NOT NULL, C CHAR(5), D NUMERIC(7,2), X NUMERIC, E NUMERIC(28,2), F NUMERIC(40,2), G NUMERIC(27,2))}
+    SQL{INSERT INTO CBL_ODBC_DC VALUES (1, 'a', 1.25, 5, 1, 1, 1), (2, 'b', 2.5, 1.125, 2, 2, 2)} SQL{COMMIT} MOVE 5 TO SQLN. MOVE 9 TO SQLD.";
+
+/// DESCRIBE CURSOR through ODBC describes the result set of the open cursor (elf1742952514882 of Enterprise Developer 12.0) as DESCRIBE of
+/// a statement does (HRDBRHESQL18 of Visual COBOL 11.0), before and after each FETCH, and moves nothing: also when the statement was
+/// prepared again, WITH HOLD after COMMIT, when another connection is the current one, after a COMMIT there, and for each result set. The
+/// SQLDA stays as it was where it is refused: no result set is left, the row of the OUT parameters of a call, and what DESCRIBE of a
+/// statement refuses.
+#[test]
+fn describe_cursor_through_odbc_elf1742952514882_hrdbrhesql18() {
+    let Some(c) = odbc_connection("describe_cursor_through_odbc_elf1742952514882_hrdbrhesql18") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let run = |procedure: &str| odbc_outcome(&toml, procedure, &c);
+    let query = "SELECT K, C, D FROM CBL_ODBC_DC ORDER BY K";
+    let describe = format!("SQL{{DESCRIBE CURSOR C1 INTO :SQLDA}} DISPLAY SQLCODE. {SHOW_SQLDA}");
+    let columns = "+0000000000\n+0003\n+0496 +0004 k\n+0453 +0005 c\n+0485 +1794 d\n";
+    let fetch = "SQL{FETCH C1 INTO :I, :NAME, :PRICE} DISPLAY SQLCODE ' ' I.";
+    let end = "SQL{ROLLBACK} SQL{DISCONNECT ALL}";
+    for fetching in ["UseDeclareFetch=0", "UseDeclareFetch=1;Fetch=1"] {
+        let procedure = format!("SQL{{CONNECT USING :CS}} {DESCRIBED_TABLE} SQL{{DECLARE C1 CURSOR FOR {query}}} SQL{{OPEN C1}} {describe} {fetch} {describe} {fetch} {describe} {fetch} {describe} {end}.");
+        let expected = format!("{columns}+0000000000 +0001\n{columns}+0000000000 +0002\n{columns}+0000000100 +0002\n{columns}");
+        assert_eq!(odbc_outcome(&toml, &procedure, &format!("{c};{fetching}")), (expected, Ok(0)), "{fetching}");
+    }
+    let prepared = format!(
+        "SQL{{CONNECT USING :CS}} {DESCRIBED_TABLE} MOVE '{query}' TO Q. SQL{{PREPARE S1 FROM :Q}} SQL{{DECLARE C1 CURSOR FOR S1}} SQL{{OPEN C1}}
+        MOVE 'SELECT K FROM CBL_ODBC_DC' TO Q. SQL{{PREPARE S1 FROM :Q}} {describe} SQL{{DESCRIBE S1 INTO :SQLDA}} DISPLAY SQLD. {fetch} {end}."
+    );
+    assert_eq!(run(&prepared), (format!("{columns}+0001\n+0000000000 +0001\n"), Ok(0)));
+    let held = format!("SQL{{CONNECT USING :CS}} {DESCRIBED_TABLE} SQL{{DECLARE C1 CURSOR WITH HOLD FOR {query}}} SQL{{OPEN C1}} SQL{{COMMIT}} {describe} {fetch} {end}.");
+    assert_eq!(run(&held), (format!("{columns}+0000000000 +0001\n"), Ok(0)));
+    for commit in ["", "SQL{COMMIT}"] {
+        let at_a = format!("SQL{{CONNECT USING :CS AS A}} {DESCRIBED_TABLE} SQL{{DECLARE C1 CURSOR FOR {query}}} SQL{{OPEN C1}} SQL{{CONNECT USING :CS AS B}} {commit} {describe} {fetch} {end}.");
+        assert_eq!(run(&at_a), (format!("{columns}+0000000000 +0001\n"), Ok(0)), "{commit}");
+    }
+    for (room, length) in [("0", "+000000016"), ("1", "+000000060")] {
+        let small = format!(
+            "SQL{{CONNECT USING :CS}} {DESCRIBED_TABLE} MOVE 77 TO SQLTYPE(1). SQL{{DECLARE C1 CURSOR FOR {query}}} SQL{{OPEN C1}} MOVE {room} TO SQLN.
+            SQL{{DESCRIBE CURSOR C1 INTO :SQLDA}} DISPLAY SQLCODE ' ' SQLD ' ' SQLDABC. MOVE 1 TO SQLN. DISPLAY SQLTYPE(1). {end}."
+        );
+        assert_eq!(run(&small), (format!("+0000000000 +0003 {length}\n+0077\n"), Ok(0)), "{room}");
+    }
+    // The name of a derived column is the one which PostgreSQL gives it.
+    let derived = format!("SQL{{CONNECT USING :CS}} {DESCRIBED_TABLE} SQL{{DECLARE C1 CURSOR FOR SELECT K + 1 FROM CBL_ODBC_DC}} SQL{{OPEN C1}} {describe} {end}.");
+    assert_eq!(run(&derived), ("+0000000000\n+0001\n+0497 +0004 ?column?\n".into(), Ok(0)));
+    let after = format!("SQL{{CONNECT USING :CS}} {DESCRIBED_TABLE} SQL{{DECLARE C1 CURSOR FOR {query}}} SQL{{OPEN C1}} SQL{{DESCRIBE CURSOR C1 INTO :SQLDA}} SQL{{GET DIAGNOSTICS :N = NUMBER}} DISPLAY N. SQL{{COMMIT}} DISPLAY SQLCODE. {end}.");
+    // One record, that of a statement which ended well (GET DIAGNOSTICS, ykl1742952515265 of Visual COBOL 12.0).
+    assert_eq!(run(&after), ("+0001\n+0000000000\n".into(), Ok(0)));
+    let several = format!(
+        "SQL{{CONNECT USING :CS}} MOVE 5 TO SQLN. SQL{{DECLARE C1 CURSOR FOR SELECT 1 AS A; SELECT 2 AS B, 3 AS C;}} SQL{{OPEN C1}} {describe}
+        SQL{{GET NEXT RESULT SET FOR C1}} DISPLAY SQLCODE. {describe} SQL{{GET NEXT RESULT SET FOR C1}} DISPLAY SQLCODE. {describe}"
+    );
+    let (out, result) = run(&several);
+    let failed = result.unwrap_err();
+    assert_eq!(out, "+0000000000\n+0001\n+0497 +0004 a\n+0000000000\n+0000000000\n+0002\n+0497 +0004 b\n+0497 +0004 c\n+0000000100\n");
+    assert!(failed.contains("not supported: DESCRIBE CURSOR of the cursor C1, which has no result set, as the page describes the result set of an open cursor (elf1742952514882)"), "{failed}");
+    let call = "SQL{CONNECT USING :CS} SQL{CREATE PROCEDURE CBL_ODBC_DP(OUT A NUMERIC) LANGUAGE SQL AS 'SELECT 5.0'} MOVE 5 TO SQLN. MOVE 9 TO SQLD.
+        SQL{DECLARE C1 CURSOR FOR CALL CBL_ODBC_DP(:N OUT)} SQL{OPEN C1} DISPLAY SQLCODE ' ' SQLD. SQL{DESCRIBE CURSOR C1 INTO :SQLDA} DISPLAY 'AFTER'.";
+    let (out, result) = run(call);
+    let failed = result.unwrap_err();
+    let row = "not supported with a database through ODBC yet: DESCRIBE CURSOR of the cursor C1 of a stored procedure whose OUT parameters PostgreSQL gives as its row";
+    assert!(out == "+0000000000 +0009\n" && failed.contains(row), "{out}{failed}");
+    for (value, why) in [
+        ("CAST(1 AS BIGINT)", "SQLLEN of a BIGINT column"),
+        ("CURRENT_DATE", "not supported: DESCRIBE of a date, a time or a timestamp without BEHAVIOR, DESCRIBEDTCHAR or DESCRIBEDTREC"),
+        ("CAST('a' AS BYTEA)", "not supported with a database through ODBC yet: DESCRIBE of the column v, a binary column"),
+    ] {
+        let (out, result) = run(&format!("SQL{{CONNECT USING :CS}} MOVE 5 TO SQLN. SQL{{DECLARE C1 CURSOR FOR SELECT {value} AS V}} SQL{{OPEN C1}} DISPLAY SQLCODE. {describe}"));
+        let failed = result.unwrap_err();
+        assert!(out == "+0000000000\n" && failed.contains(why), "{value}: {out}{failed}");
+    }
+}
+
+/// SQLLEN of a NUMERIC has "the precision and the scale" of the result (DESCRIBE statement, BKDBDBDATAS022 of Visual COBOL 11.0). A declared
+/// precision goes there, however large, whatever UnknownSizes the connection string has. A column of PostgreSQL without one is part of the
+/// point USQ074 for DESCRIBE CURSOR: refused by default, with the CAST which settles it, and at `unguaranteed` what psqlODBC gives at that
+/// moment. With Parse=1, or a cursor with a concurrency, it does not tell a declared 28 from its default. DESCRIBE of a statement gives what
+/// it gives without the cursor.
+#[test]
+fn describe_cursor_of_a_numeric_through_odbc_usq074_bkdbdbdatas022() {
+    let Some(c) = odbc_connection("describe_cursor_of_a_numeric_through_odbc_usq074_bkdbdbdatas022") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let with = |string: &str, procedure: &str| odbc_outcome(&toml, procedure, &format!("{c}{string}"));
+    let open = |columns: &str| format!("SQL{{CONNECT USING :CS}} {DESCRIBED_TABLE} SQL{{DECLARE C1 CURSOR FOR SELECT {columns} AS V FROM CBL_ODBC_DC ORDER BY K}} SQL{{OPEN C1}}");
+    let end = "SQL{ROLLBACK} SQL{DISCONNECT ALL}";
+    let fetch = "SQL{FETCH C1 INTO :F2}";
+    // PIC S9(4) shows no more than four digits.
+    let is = |precision: u32, scale: u32| format!("SQL{{DESCRIBE CURSOR C1 INTO :SQLDA}} IF SQLLEN(1) = {} DISPLAY SQLTYPE(1) ELSE DISPLAY SQLTYPE(1) ' NOT ' SQLLEN(1) END-IF.", precision * 256 + scale);
+    let none = "the precision and the scale of the NUMERIC column v, which has none declared, as the driver gives its default or that of the rows read so far and SQLLEN has those of the result (BKDBDBDATAS022); a CAST in the query to a NUMERIC with a precision and a scale which hold its values settles it";
+    let not_told = "the precision and the scale of the NUMERIC column v, of which the driver does not tell whether they are declared, as the driver gives its default or that of the rows read so far and SQLLEN has those of the result (BKDBDBDATAS022); a CAST in the query to a NUMERIC with a precision below 28, without UnknownSizes in the connection string, settles it";
+    let refused = |(out, result): (String, Result<i32, String>), before: &str, why: &str, of: &str| {
+        // With Parse=1 the driver gives the name of the column as the query writes it.
+        let failed = result.unwrap_err().replace("NUMERIC column V,", "NUMERIC column v,");
+        assert_eq!(out, before, "{of}: {failed}");
+        assert!(failed.contains(why) && failed.contains(&unspecified_text("USQ074", None)), "{of}: {failed}");
+    };
+    for string in ["", ";UnknownSizes=1", ";UnknownSizes=2"] {
+        for (column, precision, scale) in [("D", 7, 2), ("G", 27, 2), ("E", 28, 2), ("F", 40, 2), ("CAST(X AS NUMERIC(9,3))", 9, 3), ("CAST(X AS NUMERIC(40,3))", 40, 3)] {
+            let procedure = format!("{} {} {fetch} {} {end}.", open(column), is(precision, scale), is(precision, scale));
+            assert_eq!(with(string, &procedure), ("+0485\n+0485\n".into(), Ok(0)), "{string} {column}");
+        }
+        for column in ["X", "X + 0"] {
+            refused(with(string, &format!("{} DISPLAY SQLD. {}", open(column), is(28, 6))), "+0009\n", none, &format!("{string} {column}"));
+        }
+    }
+    let sum = "SQL{DECLARE C1 CURSOR FOR SELECT SUM(D) AS V FROM CBL_ODBC_DC} SQL{OPEN C1} DISPLAY SQLD. SQL{DESCRIBE CURSOR C1 INTO :SQLDA} DISPLAY 'AFTER'.";
+    refused(with("", &format!("SQL{{CONNECT USING :CS}} {DESCRIBED_TABLE} {sum}")), "+0009\n", none, "SUM(D)");
+    let second = "SQL{DECLARE C1 CURSOR FOR SELECT K FROM CBL_ODBC_DC; SELECT X AS V FROM CBL_ODBC_DC;} SQL{OPEN C1} SQL{GET NEXT RESULT SET FOR C1} DISPLAY SQLCODE. SQL{DESCRIBE CURSOR C1 INTO :SQLDA} DISPLAY 'AFTER'.";
+    refused(with("", &format!("SQL{{CONNECT USING :CS}} {DESCRIBED_TABLE} {second}")), "+0000000000\n", none, "the second result set");
+    // At `unguaranteed`: the default of the driver for a column of a table; the scale of the rows read so far for an expression.
+    let one = ";UseDeclareFetch=1;Fetch=1";
+    cobaltite_rules::unspecified::take_reached();
+    for (column, first, then) in [("X", 6, 6), ("X + 0", 0, 3)] {
+        let procedure = format!("{} {fetch} {} {fetch} {} {end}.", open(column), is(28, first), is(28, then));
+        assert_eq!(with_unspecified("USQ074=unguaranteed", || with(one, &procedure)), ("+0485\n+0485\n".into(), Ok(0)), "{column}");
+        let noticed: Vec<String> = cobaltite_interp::reached().reached.iter().map(|r| r.notice.code.clone()).collect();
+        assert_eq!(noticed, ["USQ074"], "{column}");
+        refused(with(one, &format!("{} {fetch} DISPLAY SQLD. {}", open(column), is(28, first))), "+0009\n", none, column);
+    }
+    // What the driver does not tell.
+    let mut unsure = Vec::new();
+    for (column, precision) in [("D", Some(7)), ("E", None), ("X", None)] {
+        let end = if precision.is_some() { end } else { "" };
+        unsure.push((column, precision, with(";Parse=1", &format!("{} DISPLAY SQLD. {} {end}.", open(column), is(7, 2)))));
+        let concurrent = format!("SQL{{CONNECT USING :CS}} {DESCRIBED_TABLE} SQL{{DECLARE C1 STATIC OPTCC CURSOR FOR SELECT {column} AS V FROM CBL_ODBC_DC}} SQL{{OPEN C1}} DISPLAY SQLD. {} {end}.", is(7, 2));
+        unsure.push((column, precision, odbc_directive_outcome("SQL(TARGETDB=DB2 BEHAVIOR=ANSI)", &toml, &concurrent, &c)));
+    }
+    for (column, precision, ran) in unsure {
+        match precision {
+            Some(_) => assert_eq!(ran, ("+0009\n+0485\n".into(), Ok(0)), "{column}"),
+            None => refused(ran, "+0009\n", not_told, column),
+        }
+    }
+    // DESCRIBE of a statement, which has no point for it, at the same connection.
+    for string in ["", ";UnknownSizes=1", ";UnknownSizes=2"] {
+        let statement = |cursor: &str| {
+            format!(
+                "SQL{{CONNECT USING :CS}} {DESCRIBED_TABLE} {cursor} MOVE 'SELECT X, X + 0 AS Y FROM CBL_ODBC_DC' TO Q. SQL{{PREPARE S1 FROM :Q}} SQL{{DESCRIBE S1 INTO :SQLDA}}
+                DISPLAY SQLTYPE(1) ' ' SQLLEN(1) ' ' SQLTYPE(2) ' ' SQLLEN(2). {end}."
+            )
+        };
+        let alone = with(string, &statement(""));
+        assert!(alone.0.starts_with("+0485 +7174 ") && alone.1 == Ok(0), "{string}: {alone:?}");
+        let cursor = "SQL{DECLARE C1 CURSOR FOR SELECT X FROM CBL_ODBC_DC} SQL{OPEN C1} SQL{DESCRIBE CURSOR C1 INTO :SQLDA}";
+        assert_eq!(with_unspecified("USQ074=unguaranteed", || with(string, &statement(cursor))), alone, "{string}");
+    }
+}
+
+/// DESCRIBE CURSOR through ODBC of a cursor which is not open is refused (elf1742952514882 of Enterprise Developer 12.0), with ANSI92ENTRY
+/// too, whose SQLSTATE is for FETCH (pih1742952490398): never opened, closed by CLOSE, COMMIT, or CONNECT RESET of its connection
+/// (bcj1764777205979), and with AUTOCOMMIT always, as the commit after OPEN may have closed it (HRDBRHSQLO06 of Visual COBOL 11.0). It and
+/// FETCH, GET NEXT RESULT SET and CLOSE go to the connection of the cursor, also when the current one has ended, where another statement
+/// is the point USQ130.
+#[test]
+fn describe_cursor_which_is_not_open_through_odbc_elf1742952514882_bcj1764777205979_hrdbrhsqlo06() {
+    let Some(c) = odbc_connection("describe_cursor_which_is_not_open_through_odbc_elf1742952514882_bcj1764777205979_hrdbrhsqlo06") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let declare = "MOVE 5 TO SQLN. MOVE 9 TO SQLD. SQL{DECLARE C1 CURSOR FOR SELECT 1 AS K} SQL{DECLARE C2 CURSOR FOR SELECT 2 AS K, 3 AS L}";
+    let words = |cursor: &str, state: &str| {
+        format!("not supported: DESCRIBE CURSOR of the cursor {cursor}, {state}, as the page describes the result set of an open cursor and gives no SQLCODE for another (elf1742952514882): DESCRIBE CURSOR {cursor} INTO :SQLDA")
+    };
+    for (directive, before, state) in [
+        ("SQL", "SQL{CONNECT USING :CS}", "which is not open"),
+        ("SQL(ANSI92ENTRY)", "SQL{CONNECT USING :CS}", "which is not open"),
+        ("SQL", "SQL{CONNECT USING :CS} SQL{OPEN C1} SQL{CLOSE C1}", "which is not open"),
+        ("SQL", "SQL{CONNECT USING :CS} SQL{OPEN C1} SQL{COMMIT}", "which COMMIT closed"),
+        ("SQL(ANSI92ENTRY)", "SQL{CONNECT USING :CS} SQL{OPEN C1} SQL{COMMIT}", "which COMMIT closed"),
+        ("SQL(AUTOCOMMIT)", "SQL{CONNECT USING :CS} SQL{OPEN C1}", "which the commit of autocommit mode may have closed"),
+        ("SQL", "SQL{CONNECT USING :CS AS A} SQL{OPEN C1} SQL{CONNECT USING :CS AS B} SQL{SET CONNECTION A} SQL{CONNECT RESET} SQL{SET CONNECTION B}", "which CONNECT RESET closed"),
+        ("SQL(ANSI92ENTRY)", "SQL{CONNECT USING :CS AS A} SQL{OPEN C1} SQL{CONNECT USING :CS AS B} SQL{SET CONNECTION A} SQL{CONNECT RESET} SQL{SET CONNECTION B}", "which CONNECT RESET closed"),
+    ] {
+        let (out, result) = odbc_directive_outcome(directive, &toml, &format!("{declare} {before} DISPLAY SQLCODE ' ' SQLD. SQL{{DESCRIBE CURSOR C1 INTO :SQLDA}} DISPLAY 'AFTER'."), &c);
+        let failed = result.unwrap_err();
+        assert!(out == "+0000000000 +0009\n" && failed.contains(&words("C1", state)), "{directive} {before}: {out}{failed}");
+    }
+    // C1 is at A and C2 at B, whose connection ends.
+    let ended = format!("{declare} SQL{{CONNECT USING :CS AS A}} SQL{{OPEN C1}} SQL{{CONNECT USING :CS AS B}} SQL{{OPEN C2}} SQL{{CONNECT RESET}} DISPLAY SQLCODE.");
+    let (out, result) = odbc_outcome(&toml, &format!("{ended} SQL{{DESCRIBE CURSOR C1 INTO :SQLDA}} DISPLAY SQLCODE ' ' SQLD. SQL{{DESCRIBE CURSOR C2 INTO :SQLDA}} DISPLAY 'AFTER'."), &c);
+    let failed = result.unwrap_err();
+    assert!(out == "+0000000000\n+0000000000 +0001\n" && failed.contains(&words("C2", "which CONNECT RESET closed")), "{out}{failed}");
+    let others = "SQL{FETCH C1 INTO :N} DISPLAY SQLCODE ' ' N. SQL{GET NEXT RESULT SET FOR C1} DISPLAY SQLCODE. SQL{CLOSE C1} DISPLAY SQLCODE.";
+    for (then, why) in [
+        ("SQL{FETCH C2 INTO :N, :I}", "not supported: FETCH of the cursor C2, which is not open".to_string()),
+        ("SQL{SELECT 1 INTO :N}", "a statement after the current connection ended while others are open".to_string()),
+    ] {
+        let (out, result) = odbc_outcome(&toml, &format!("{ended} {others} {then} DISPLAY 'AFTER'."), &c);
+        let failed = result.unwrap_err();
+        assert!(out == "+0000000000\n+0000000000 +0001\n+0000000100\n+0000000000\n" && failed.contains(&why), "{then}: {out}{failed}");
+        assert!(then.contains("FETCH") || failed.ends_with(&unspecified_text("USQ130", None)), "{failed}");
+    }
 }
 
 /// USQ074: what the pages leave open of SQLTYPE and SQLLEN of DESCRIBE (HRDBRHESQL18,

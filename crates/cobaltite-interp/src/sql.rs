@@ -373,10 +373,7 @@ impl Machine<'_> {
         let id = self.current.program;
         let programs = self.programs;
         let p = &programs[id];
-        let cursor = match s.action {
-            SqlAction::Open { cursor } | SqlAction::Fetch { cursor, .. } | SqlAction::Close { cursor } | SqlAction::NextResultSet { cursor } => Some(cursor),
-            _ => None,
-        };
+        let cursor = s.action.cursor();
         let declared = cursor.filter(|_| matches!(s.action, SqlAction::Open { .. })).and_then(|c| declared_uses(programs, id, c));
         let program = sql::Program {
             source: p.source,

@@ -83,6 +83,35 @@ sets = { DEPT = "SALES" }
 
 由多个查询组成、每个后面跟 `;` 的游标，每个查询给出一个结果集（GUID-F76DC9CA）。它的 `statement` 是全部查询的文本，如 `"SELECT A FROM T; SELECT B FROM U;"`；其 `OPEN` 的答案中，第一个结果集写在 `rows` 中，其余的写在 `result-sets` 中。
 
+## DESCRIBE CURSOR
+
+`DESCRIBE CURSOR C1 INTO :SQLDA` 把打开的游标的结果集的列放入 SQLDA（Enterprise Developer 12.0 的 elf1742952514882）。使用描述的答案时，列写在针对该游标查询的带 `columns` 的答案中，与对语句的 `DESCRIBE` 相同：
+
+```toml
+[[sql]]
+statement = "SELECT NAME, PRICE FROM CUST"
+rows = [["ANN", 1.5], ["BOB", 2]]
+
+[[sql]]
+statement = "SELECT NAME, PRICE FROM CUST"
+columns = [
+  { name = "NAME", type = 452, length = 5, ccsid = 1208 },
+  { name = "PRICE", type = 485, length = [7, 2] },
+]
+```
+
+- `OPEN` 取带 `rows` 的答案，`DESCRIBE CURSOR` 取带 `columns` 的答案。一个答案只用于一条语句；`repeat = true` 使它可用于多条，包括同一文本的 `DESCRIBE S1` 和 `DESCRIBE CURSOR C1`。
+- 用 `AT DB1` 声明的游标在查询前写 `AT DB1`，与 `OPEN` 的答案相同。
+- 已准备语句的文本取 `OPEN` 时的文本，即使之后又用同一名称执行了 `PREPARE`。
+- `GET NEXT RESULT SET` 之后不再取该查询的列，因为那是第一个结果集的列。请为语句本身给出答案：`statement = "DESCRIBE CURSOR C1 INTO :SQLDA"`。
+- 不能确定处于打开状态的游标会停止运行，有 `ANSI92ENTRY` 时也一样：页面说的是 "the name of an open cursor"，没有给出其他情况的 SQLCODE。被 `COMMIT`、自动提交模式的提交或其连接的结束关闭或可能关闭的游标也是如此。针对语句本身的答案可以给出结果。
+- 最后一个连接结束之后得到 -19701。
+- 在程序运行前拒绝：语句前的 `AT`（其语法中没有），以及没有 `DECLARE` 的游标。
+
+**受影响的程序**：含有 `DESCRIBE CURSOR` 的程序；没有这项支持时整个程序被拒绝。这些程序可以运行，并需要带 `columns` 的答案。
+
+测试：`describe_cursor_of_open_esql_elf1742952514882`、`answers_for_describe_cursor_elf1742952514882_qez1742952484255`、`describe_cursor_which_is_not_open_elf1742952514882_pih1742952490398_iij1742952484981`、`describe_cursor_example_of_the_guide_elf1742952514882`；编译：`sql-describe-cursor-mf.cbl`。经数据库的情况见[下文](#通过-odbc-连接数据库)。
+
 ## 连接、游标和 other-sql
 
 使用描述文件的答案时，连接结束，它的游标也随之关闭；不可能成功的语句不会从 `other-sql` 得到 0（Visual COBOL 和 Enterprise Developer 12.0）。
@@ -144,6 +173,7 @@ sqlcode = -501
 
 - 对未打开的游标执行 `FETCH` 时，`ANSI92ENTRY` 的页面只给出 SQLSTATE。-19519 来自默认的 SQLCODE 映射，它对应 Db2 的 -501，即 "the cursor identified in a FETCH or CLOSE statement is not open"（rbd1742951809525；Db2 12 for z/OS，SC27-8845-02）。
 - 游标在 `OPEN` 之前、`CLOSE` 之后，以及确定关闭了它的语句之后，是未打开的。自动提交模式之后，这一点不确定：`FETCH` 需要答案。
+- 第二次 `OPEN` 失败后游标保持关闭，因为 `OPEN` 会先关闭它（ssm1742952490517）。其后的 `FETCH`、`CLOSE` 和 `DESCRIBE CURSOR` 停止运行并要求答案；经 ODBC 时被拒绝，与任何未打开的游标相同。再次 `OPEN` 会打开它。
 - `FETCH` 自己的带 `sqlcode` 的答案保持该 SQLCODE，有 `ANSI92ENTRY` 时的 0 也一样；此时其他列照常放入。
 - -19516 之后的 `SQLERRMC` 是 "Cursor is duplicated"（hqm1742952528237）。没有页面给出 -19519 和 -19425 的文本：查看它的程序被拒绝，-19425 之后查看 `SQLERRD(3)` 的程序也一样。
 - 没有页面说明取到这样的 NULL 之后宿主变量的内容。`run` 和 Java 在程序查看它时停止；编译后的程序无法标记它，因此拒绝该 `FETCH`。`SELECT INTO` 取到这样的 NULL 时被拒绝，因为它的页面没有提到。
@@ -159,6 +189,8 @@ sqlcode = -501
 | 解释执行或在 Java 中，取到 NULL 而没有指示变量 | 运行停止："has NULL for" | 表中的值 | 程序使用该值时加上指示变量 |
 | 使用答案，用 `EXECUTE IMMEDIATE` 执行查询 | 运行停止："has rows" | +1 | 无需处理 |
 | 在 `CHECKDUPCURSOR` 的 -19516 之后读取 `SQLERRMC` | 空格 | "Cursor is duplicated" | 无需处理 |
+| 使用答案，在第二次 `OPEN` 失败后读取或关闭该游标 | 第一次 `OPEN` 的行，以及 0 | 运行停止："the failed OPEN closed the cursor" | 在 `OPEN` 之后检查 SQLCODE，或为 `FETCH` 或 `CLOSE` 给出答案 |
+| 经 ODBC，在第二次 `OPEN` 失败后关闭该游标 | 0 | 运行停止："which is not open" | 在 `OPEN` 之后检查 SQLCODE |
 
 有了这个答案，不带指示变量的 `FETCH` 到 `:N, :NAME, :PRICE` 给出 0、`22002` 和 `SQLWARN2`，`:N` 和 `:PRICE` 得到 1 和 1.5。有 `ANSI92ENTRY` 时给出 -19425，`:PRICE` 保持原样：
 
@@ -168,7 +200,23 @@ statement = "SELECT A, B, C FROM T"
 rows = [[1, { null = true }, 1.5], [2, "B2", 2.5]]
 ```
 
-测试：`checkdupcursor_of_open_esql`、`open_again_with_ansi92entry_before_its_answer_hrdbrhsqlo0a`、`fetch_of_a_cursor_not_open_with_ansi92entry_pih1742952490398_rbd1742951809525`、`null_without_an_indicator_in_fetch_of_open_esql_wyi1742952484157_iaf1742952518103`、`execute_immediate_which_returns_rows_ezh1742952515167`、`rows_which_do_not_fit_the_host_variables_of_open_esql_iaf1742952518103_ahi1742952516498`；经 ODBC：`open_again_with_ansi92entry_through_odbc_hrdbrhsqlo0a`、`null_without_an_indicator_in_fetch_through_odbc_wyi1742952484157`；编译：`sql-ansi92-mf.cbl`、`sql-immediate-mf.cbl`、`a_fetch_of_open_esql_which_gets_null_without_an_indicator_wyi1742952484157`。
+有了这些答案，第二次 `OPEN` 给出 -10000，其后的 `FETCH` 给出 -501：
+
+```toml
+[[sql]]
+statement = "SELECT A FROM T"
+rows = [["A1"]]
+
+[[sql]]
+statement = "SELECT A FROM T"
+sqlcode = -10000
+
+[[sql]]
+statement = "FETCH C1 INTO :NAME"
+sqlcode = -501
+```
+
+测试：`checkdupcursor_of_open_esql`、`open_again_with_ansi92entry_before_its_answer_hrdbrhsqlo0a`、`fetch_of_a_cursor_not_open_with_ansi92entry_pih1742952490398_rbd1742951809525`、`null_without_an_indicator_in_fetch_of_open_esql_wyi1742952484157_iaf1742952518103`、`execute_immediate_which_returns_rows_ezh1742952515167`、`rows_which_do_not_fit_the_host_variables_of_open_esql_iaf1742952518103_ahi1742952516498`、`cursor_whose_second_open_failed_ssm1742952490517_upl1742952514415_elf1742952514882`；经 ODBC：`cursor_whose_second_open_failed_through_odbc_ssm1742952490517_elf1742952514882`、`open_again_with_ansi92entry_through_odbc_hrdbrhsqlo0a`、`null_without_an_indicator_in_fetch_through_odbc_wyi1742952484157`；编译：`sql-ansi92-mf.cbl`、`sql-immediate-mf.cbl`、`a_fetch_of_open_esql_which_gets_null_without_an_indicator_wyi1742952484157`。
 
 ## 日期和时间
 
@@ -451,7 +499,7 @@ SQLCODE 和 SQLSTATE 来自驱动的诊断信息：
     - `ERRORMAP` 像映射 SQLCA 一样映射驱动程序的每条记录，`~` 使 `MESSAGE_TEXT` 成为空格（SQL Error Mapping，rzl1742952189757）。
     - `ROW_NUMBER`、`DB2_ROW_NUMBER` 和 `COLUMN_NUMBER` 是记录所在的行和列：取自驱动程序（`SQL_DIAG_ROW_NUMBER`、`SQL_DIAG_COLUMN_NUMBER`）；宿主表逐组执行，行为元素的序号。没有行或列的记录是点 `USQ101`：默认和 `measured` 下被拒绝；`unguaranteed` 下给出 ODBC 的数值，没有为 -1，不知道为 -2，并给出警告。
     - 页面没有规定之处，包括其后针对前一条语句所满足条件的 `WHENEVER`，是点 `USQ092`（[未规定的行为](../../unspecified-behaviour.md#exec-sql-的点)），每个级别都拒绝。
-  - 当前连接被 `RESET` 或 `DISCONNECT` 而其他连接仍然打开时，没有页面说明此时哪个连接是当前连接，或者是否有当前连接。此时的语句，以及对当前连接的 `RESET` 或 `DISCONNECT`，是点 `USQ130`，被拒绝，直到 `SET CONNECTION` 选定一个连接（见下文）。`FETCH`、`CLOSE` 和 `GET NEXT RESULT SET` 发往其游标所在的连接，所以对仍然打开的连接的游标照常运行。
+  - 当前连接被 `RESET` 或 `DISCONNECT` 而其他连接仍然打开时，没有页面说明此时哪个连接是当前连接，或者是否有当前连接。此时的语句，以及对当前连接的 `RESET` 或 `DISCONNECT`，是点 `USQ130`，被拒绝，直到 `SET CONNECTION` 选定一个连接（见下文）。`FETCH`、`CLOSE`、`GET NEXT RESULT SET` 和 `DESCRIBE CURSOR` 发往其游标所在的连接，所以对仍然打开的连接的游标照常运行。
   - `RESET` 和 `DISCONNECT` 关闭其连接的所有游标，包括 `WITH HOLD` 的。对这样的游标执行 `FETCH` 和 `CLOSE` 被拒绝，与 `COMMIT` 之后相同；有 `ANSI92ENTRY` 时 `FETCH` 得到 -19519 和 `24000`（pih1742952490398）。测试 `cursors_after_disconnect_through_odbc_iij1742952484981_bcj1764777205979_pih1742952490398`。
   - 这些页面没有给出 -19701、-19702 和 -19707 的 SQLSTATE，所以程序在此后查看 SQLSTATE 的地方结束。使用 `TESTSQLSTATE` 时语句本身被拒绝。
   - 页面为 -19701 和 -19702 各给出两个文本，没有说什么时候出现哪一个。之后查看 `SQLERRM` 的程序是点 `USQ059`：默认在查看处结束。`unguaranteed` 级别下，没有连接时的语句得到 "NULL connection name"，没有连接时的 `RESET` 或 `DISCONNECT` 得到 "Attempt to close non-existent connection"。测试 `texts_of_minus_19701_and_19702_through_odbc_usq059`。
@@ -591,7 +639,12 @@ SQLCODE 和 SQLSTATE 来自驱动的诊断信息：
     - `TINYINT`、`SMALLINT`、`INTEGER` 为 502、500、496，SQLLEN 为 1、2、4（COMP-5）；`NUMERIC` 和 `DECIMAL` 为 484，SQLLEN 第一个字节为精度、第二个字节为小数位（COMP-3）；`CHAR` 为 452，`VARCHAR` 为 452（`DESCRIBEVARCHARPICX`，默认）或 448（`DESCRIBEVARCHAR49`），SQLLEN 为列长。可为 NULL 的列取奇数 SQLTYPE。
     - 日期、时间、时间戳在 `DESCRIBEDTREC`（`BEHAVIOR=ANSI` 或 `UNOPTIMIZED` 也会设置）下为 386、390、394，在 `DESCRIBEDTCHAR`（`BEHAVIOR=OPTIMIZED` 或 `MAINFRAME` 也会设置）下为 384、388、392。都没有指定时各页面说法不一：点 `USQ075`，默认拒绝，`unguaranteed` 时取记录形式。明确指定的 `DESCRIBEDTCHAR` 或 `DESCRIBEDTREC` 不论在 `BEHAVIOR` 之前还是之后都优先：`DESCRIBEDTREC` 覆盖 `BEHAVIOR=OPTIMIZED`（GUID-D9FDAD96），而只有 `OPTIMIZED` 设置 `DESCRIBEDTCHAR`（GUID-158F8CE2）。
     - 手册没有给出的部分是点 `USQ074`，默认在写入 SQLDA 之前拒绝：`BIGINT` 的 SQLLEN（页面写 "1, 2, 4, or 18"）、日期时间的 SQLLEN、浮点列和长列、驱动以 Unicode 给出的列、不知道能否为 NULL 的列。`unguaranteed` 时取同名的 SQLTYPE（ESQL-BIGINT 492 等）。测试 `describe_through_odbc_usq074_usq075`。
-    - 二进制列和其他 ODBC 类型（`BIT`、`GUID`、区间）被拒绝。`DESCRIBE CURSOR` 无论有无数据库都在程序运行前被拒绝（测试 `what_open_esql_still_refuses`）。
+    - 二进制列和其他 ODBC 类型（`BIT`、`GUID`、区间）被拒绝。
+  - `DESCRIBE CURSOR` 按同样的规则把打开的游标的 SQLDescribeCol 结果放入 SQLDA（Enterprise Developer 12.0 的 elf1742952514882）。它发往游标所在的连接，即使当前连接是另一个；它不移动游标，下一条 `FETCH` 仍给出原来的行。`GET NEXT RESULT SET` 之后描述的是那个结果集。测试 `describe_cursor_through_odbc_elf1742952514882_hrdbrhesql18`。
+    - 没有打开的游标被拒绝，有 `ANSI92ENTRY` 时也一样，因为页面没有给出 SQLCODE。使用 AUTOCOMMIT 时每条 `DESCRIBE CURSOR` 都被拒绝，与 `FETCH` 相同：`OPEN` 之后的提交可能已经关闭了游标。请使用默认的 `SQL(NOAUTOCOMMIT)`。测试 `describe_cursor_which_is_not_open_through_odbc_elf1742952514882_bcj1764777205979_hrdbrhsqlo06`。
+    - PostgreSQL 中没有声明精度的 `NUMERIC`，例如 `X NUMERIC`、`X + 0` 或 `SUM(D)`，属于点 `USQ074`：SQLLEN 应为结果的精度和小数位（BKDBDBDATAS022），而驱动程序给出的是其默认值 28 和 6，或者到目前为止读取的行的值。默认拒绝；`unguaranteed` 时程序得到驱动程序此刻给出的值。在查询中用 `CAST` 可以解决：`SELECT CAST(X AS NUMERIC(9,3)) ...`。对语句的 `DESCRIBE` 给出驱动程序的默认值，不涉及该点。测试 `describe_cursor_of_a_numeric_through_odbc_usq074_bkdbdbdatas022`。
+    - 声明了的精度照常描述，最大为 255。连接字符串中有 `Parse=1`，或者游标带有并发选项时，驱动程序不能区分声明的精度 28 和它的默认值：此时两者都是该点，用 `CAST` 转换为小于 28 的精度即可解决。
+    - 被拒绝：已经没有结果集的游标。尚未实现：PostgreSQL 把 `OUT` 参数作为行给出的存储过程的游标。
   - `DESCRIBE SELECT LIST FOR` 就是 `DESCRIBE`，即其默认形式。`DESCRIBE BIND VARIABLES FOR` 改为放入输入参数，即 SQLDescribeParam 给出的内容：SQLD 为参数个数（没有参数的语句为 0），每个参数的 SQLTYPE 和 SQLLEN 与列相同（DESCRIBE HRDBRHESQL0C、BKDBDBDATAS019）。测试 `describe_bind_variables_through_odbc_hrdbrhesql0c`、`describe_select_list_and_bind_variables_hrdbrhesql0c`。
     - 没有页面给出参数的 SQLNAME（HRDBRHESQL18 只说列）。它与 `USQ074` 的其余部分一起保留为未定：默认在触及 SQLDA 之前拒绝，`unguaranteed` 时为参数的位置，与派生列相同。
     - 没有经 ODBC 的数据库时，`DESCRIBE BIND VARIABLES FOR` 在运行时被拒绝：输入描述的应答描述的是列，而不是参数。
@@ -599,4 +652,4 @@ SQLCODE 和 SQLSTATE 来自驱动的诊断信息：
   - `FETCH`、`EXECUTE`、`OPEN` 的 `USING DESCRIPTOR`（以及 `FETCH INTO DESCRIPTOR`）按程序设置的 SQLTYPE 和 SQLLEN，使用 SQLDATA 处的宿主变量和 SQLIND 处的指示变量，与没有数据库时相同（BKDBDBDATAS020、BKDBDBDATAS021）。测试 `describe_through_odbc_hrdbrhesql0c`。
 - 在询问驱动程序之前被拒绝：无符号压缩十进制宿主变量（uie1742952528511）；`kind = "postgresql"` 时的 `ALLOWNULLCHAR`（HRDBRHSQLO04）；`AT`；需要 `kind = "oracle"` 的 Pro\*COBOL 语句，以及既非 OpenESQL 也非 Pro\*COBOL 的语句；`kind = "oracle"` 时的 OpenESQL。测试 `open_esql_through_odbc_without_a_driver_bcj1764777205979`。
 - `INIT=S` 和 `INIT=X` 在任何运行中都被拒绝（测试 `other_options_of_open_esql`）。
-- 尚未实现、因而被拒绝：`DESCRIBE CURSOR`，动态 SQL 中的 `CALL`，`INSERT`、搜索式 `UPDATE` 或 `DELETE`、`SELECT INTO`、`FETCH NEXT`、`CALL` 以及已准备 `INSERT`、`UPDATE` 或 `DELETE` 的 `EXECUTE` 以外的语句的宿主表，`NEXT`、`PRIOR`、`FIRST`、`LAST` 以外的 `FETCH`，动态 SQL 中的 `WHERE CURRENT OF`，`AT`，不是 SQL 的 OpenESQL 语句（如 `BEGIN TRAN`、`QUERY ODBC`），宿主变量表的其余部分，以及 Java 翻译：它把 `[database]` 的 ODBC kind 作为尚未实现拒绝（测试 `java_refuses_openesql_through_odbc_bcj1764777205979`）。`CONNECT` 之后的这些语句在驱动程序执行之前被拒绝（测试 `not_done_through_odbc_yet_hrdbrhsqlo0b`）。
+- 尚未实现、因而被拒绝：动态 SQL 中的 `CALL`，`INSERT`、搜索式 `UPDATE` 或 `DELETE`、`SELECT INTO`、`FETCH NEXT`、`CALL` 以及已准备 `INSERT`、`UPDATE` 或 `DELETE` 的 `EXECUTE` 以外的语句的宿主表，`NEXT`、`PRIOR`、`FIRST`、`LAST` 以外的 `FETCH`，动态 SQL 中的 `WHERE CURRENT OF`，`AT`，不是 SQL 的 OpenESQL 语句（如 `BEGIN TRAN`、`QUERY ODBC`），宿主变量表的其余部分，以及 Java 翻译：它把 `[database]` 的 ODBC kind 作为尚未实现拒绝（测试 `java_refuses_openesql_through_odbc_bcj1764777205979`）。`CONNECT` 之后的这些语句在驱动程序执行之前被拒绝（测试 `not_done_through_odbc_yet_hrdbrhsqlo0b`）。

@@ -83,6 +83,35 @@ sets = { DEPT = "SALES" }
 
 それぞれ `;` を後に付けた複数の問い合わせのカーソルは、問い合わせごとに結果セットを返します（GUID-F76DC9CA）。その `statement` は `"SELECT A FROM T; SELECT B FROM U;"` のように問い合わせ全体の文字列です。その `OPEN` の答えでは、最初の結果セットを `rows` に、ほかを `result-sets` に書きます。
 
+## DESCRIBE CURSOR
+
+`DESCRIBE CURSOR C1 INTO :SQLDA` は、開いているカーソルの結果セットの列を SQLDA に入れます（Enterprise Developer 12.0 の elf1742952514882）。記述の答えを使うときは、文の `DESCRIBE` と同じく、カーソルの問い合わせに対する `columns` を持つ答えに列を書きます：
+
+```toml
+[[sql]]
+statement = "SELECT NAME, PRICE FROM CUST"
+rows = [["ANN", 1.5], ["BOB", 2]]
+
+[[sql]]
+statement = "SELECT NAME, PRICE FROM CUST"
+columns = [
+  { name = "NAME", type = 452, length = 5, ccsid = 1208 },
+  { name = "PRICE", type = 485, length = [7, 2] },
+]
+```
+
+- `OPEN` は `rows` を持つ答えを、`DESCRIBE CURSOR` は `columns` を持つ答えを使います。答えは 1 つの文のためのものです。`repeat = true` があれば複数の文に使え、同じテキストの `DESCRIBE S1` と `DESCRIBE CURSOR C1` にも使えます。
+- `AT DB1` で宣言したカーソルは、`OPEN` の答えと同じく、問い合わせの前に `AT DB1` を書きます。
+- 準備済みの文のテキストは `OPEN` のときのものです。そのあとで同じ名前を `PREPARE` しても変わりません。
+- `GET NEXT RESULT SET` のあとは、問い合わせの列を使いません。最初の結果セットの列だからです。文そのものに答えを書いてください：`statement = "DESCRIBE CURSOR C1 INTO :SQLDA"`。
+- 確実に開いているとはいえないカーソルでは実行が止まります。`ANSI92ENTRY` があっても同じです。ページは "the name of an open cursor" とだけ述べ、ほかの場合の SQLCODE を書いていません。`COMMIT`、自動コミット モードのコミット、接続の終わりが閉じた、または閉じた可能性のあるカーソルも同じです。文そのものへの答えがあれば、それを使います。
+- 最後の接続が終わったあとは -19701 になります。
+- プログラムの実行前に拒否するもの：文の前の `AT`（構文にありません）と、`DECLARE` のないカーソル。
+
+**影響を受けるプログラム**：`DESCRIBE CURSOR` を持つプログラム。この対応がなければプログラム全体が拒否されます。これらのプログラムは動き、`columns` を持つ答えが要ります。
+
+テスト：`describe_cursor_of_open_esql_elf1742952514882`、`answers_for_describe_cursor_elf1742952514882_qez1742952484255`、`describe_cursor_which_is_not_open_elf1742952514882_pih1742952490398_iij1742952484981`、`describe_cursor_example_of_the_guide_elf1742952514882`。コンパイル：`sql-describe-cursor-mf.cbl`。データベースを使う場合は[下](#odbc-を通したデータベース)を参照。
+
 ## 接続、カーソルと other-sql
 
 記述ファイルの答えでは、接続が終わるとそのカーソルも閉じ、成功しえない文は `other-sql` から 0 を得ません（Visual COBOL と Enterprise Developer 12.0）。
@@ -144,6 +173,7 @@ sqlcode = -501
 
 - 開いていないカーソルの `FETCH` について、`ANSI92ENTRY` のページは SQLSTATE だけを示します。-19519 は既定の SQLCODE マッピングのもので、Db2 の -501、"the cursor identified in a FETCH or CLOSE statement is not open" に当たります（rbd1742951809525、Db2 12 for z/OS、SC27-8845-02）。
 - カーソルが開いていないのは、`OPEN` の前、`CLOSE` の後、そして確実に閉じた文の後です。自動コミット モードの後は確実ではないので、`FETCH` に答えが要ります。
+- 2 回目の `OPEN` が失敗すると、カーソルは閉じたままです。`OPEN` が先に閉じるからです（ssm1742952490517）。その後の `FETCH`、`CLOSE`、`DESCRIBE CURSOR` は実行を止めて答えを求めます。ODBC 経由では、開いていないほかのカーソルと同じく拒否します。もう一度 `OPEN` すれば開きます。
 - `FETCH` 自身の `sqlcode` のある答えは、その SQLCODE を保ちます。`ANSI92ENTRY` があるときの 0 も同じで、ほかの列も入ります。
 - -19516 の後の `SQLERRMC` は "Cursor is duplicated" です（hqm1742952528237）。-19519 と -19425 のテキストを示すページはなく、それを見るプログラムは拒否します。-19425 の後の `SQLERRD(3)` も同じです。
 - そのような NULL の後にホスト変数が何を持つかを示すページはありません。`run` と Java はプログラムがそれを見るところで止まります。コンパイルしたプログラムは印を付けられないため、その `FETCH` を拒否します。`SELECT INTO` のそのような NULL は、ページが述べていないため拒否します。
@@ -159,6 +189,8 @@ sqlcode = -501
 | インタープリターか Java で、標識変数なしに NULL を取り出す | 実行が止まる："has NULL for" | 表の値 | プログラムがその値を使うなら標識変数を加える |
 | 答えを使い、`EXECUTE IMMEDIATE` で問い合わせを実行する | 実行が止まる："has rows" | +1 | 何もしない |
 | `CHECKDUPCURSOR` の -19516 の後で `SQLERRMC` を読む | 空白 | "Cursor is duplicated" | 何もしない |
+| 答えを使い、2 回目の `OPEN` が失敗した後でカーソルを読む、または閉じる | 最初の `OPEN` の行と 0 | 実行が止まる："the failed OPEN closed the cursor" | `OPEN` の後で SQLCODE を調べるか、`FETCH` か `CLOSE` に答えを書く |
+| ODBC 経由で、2 回目の `OPEN` が失敗した後でカーソルを閉じる | 0 | 実行が止まる："which is not open" | `OPEN` の後で SQLCODE を調べる |
 
 この答えがあれば、標識変数のない `:N, :NAME, :PRICE` への `FETCH` は 0、`22002`、`SQLWARN2` を返し、`:N` と `:PRICE` は 1 と 1.5 を受け取ります。`ANSI92ENTRY` があれば -19425 を返し、`:PRICE` は元のままです：
 
@@ -168,7 +200,23 @@ statement = "SELECT A, B, C FROM T"
 rows = [[1, { null = true }, 1.5], [2, "B2", 2.5]]
 ```
 
-テスト：`checkdupcursor_of_open_esql`、`open_again_with_ansi92entry_before_its_answer_hrdbrhsqlo0a`、`fetch_of_a_cursor_not_open_with_ansi92entry_pih1742952490398_rbd1742951809525`、`null_without_an_indicator_in_fetch_of_open_esql_wyi1742952484157_iaf1742952518103`、`execute_immediate_which_returns_rows_ezh1742952515167`、`rows_which_do_not_fit_the_host_variables_of_open_esql_iaf1742952518103_ahi1742952516498`。ODBC 経由：`open_again_with_ansi92entry_through_odbc_hrdbrhsqlo0a`、`null_without_an_indicator_in_fetch_through_odbc_wyi1742952484157`。コンパイル：`sql-ansi92-mf.cbl`、`sql-immediate-mf.cbl`、`a_fetch_of_open_esql_which_gets_null_without_an_indicator_wyi1742952484157`。
+これらの答えがあれば、2 回目の `OPEN` は -10000 を、その後の `FETCH` は -501 を返します：
+
+```toml
+[[sql]]
+statement = "SELECT A FROM T"
+rows = [["A1"]]
+
+[[sql]]
+statement = "SELECT A FROM T"
+sqlcode = -10000
+
+[[sql]]
+statement = "FETCH C1 INTO :NAME"
+sqlcode = -501
+```
+
+テスト：`checkdupcursor_of_open_esql`、`open_again_with_ansi92entry_before_its_answer_hrdbrhsqlo0a`、`fetch_of_a_cursor_not_open_with_ansi92entry_pih1742952490398_rbd1742951809525`、`null_without_an_indicator_in_fetch_of_open_esql_wyi1742952484157_iaf1742952518103`、`execute_immediate_which_returns_rows_ezh1742952515167`、`rows_which_do_not_fit_the_host_variables_of_open_esql_iaf1742952518103_ahi1742952516498`、`cursor_whose_second_open_failed_ssm1742952490517_upl1742952514415_elf1742952514882`。ODBC 経由：`cursor_whose_second_open_failed_through_odbc_ssm1742952490517_elf1742952514882`、`open_again_with_ansi92entry_through_odbc_hrdbrhsqlo0a`、`null_without_an_indicator_in_fetch_through_odbc_wyi1742952484157`。コンパイル：`sql-ansi92-mf.cbl`、`sql-immediate-mf.cbl`、`a_fetch_of_open_esql_which_gets_null_without_an_indicator_wyi1742952484157`。
 
 ## 日付と時刻
 
@@ -451,7 +499,7 @@ cargo の機能 `odbc` があり、`[database]` が ODBC の種類のとき、�
     - `ERRORMAP` は SQLCA と同じようにドライバーの各レコードを変え、`~` は `MESSAGE_TEXT` を空白にします（SQL Error Mapping、rzl1742952189757）。
     - `ROW_NUMBER`、`DB2_ROW_NUMBER`、`COLUMN_NUMBER` はレコードの行と列で、ドライバーのものです（`SQL_DIAG_ROW_NUMBER`、`SQL_DIAG_COLUMN_NUMBER`）。組ごとに実行するホスト テーブルでは、行は要素の番号です。行や列のないレコードは点 `USQ101` で、既定と `measured` では拒否し、`unguaranteed` では ODBC の数（なければ -1、わからなければ -2）を警告とともに返します。
     - ページが定めていないところは、前の文が満たした条件についてのそのあとの `WHENEVER` も含めて点 `USQ092` で（[未規定の動作](../../unspecified-behaviour.md#exec-sql-の点)）、どのレベルでも拒否します。
-  - ほかの接続が開いたまま現在の接続を `RESET` または `DISCONNECT` したとき、どの接続が現在の接続になるのか、なるものがあるのかを述べるページはありません。そのときの文と、現在の接続の `RESET` と `DISCONNECT` は点 `USQ130` で、`SET CONNECTION` が接続を選ぶまで拒否します（下記）。`FETCH`、`CLOSE`、`GET NEXT RESULT SET` はカーソルの接続へ行くので、残っている接続のカーソルに対しては動きます。
+  - ほかの接続が開いたまま現在の接続を `RESET` または `DISCONNECT` したとき、どの接続が現在の接続になるのか、なるものがあるのかを述べるページはありません。そのときの文と、現在の接続の `RESET` と `DISCONNECT` は点 `USQ130` で、`SET CONNECTION` が接続を選ぶまで拒否します（下記）。`FETCH`、`CLOSE`、`GET NEXT RESULT SET`、`DESCRIBE CURSOR` はカーソルの接続へ行くので、残っている接続のカーソルに対しては動きます。
   - `RESET` と `DISCONNECT` は、`WITH HOLD` のものも含めて、その接続のカーソルをすべて閉じます。そのカーソルの `FETCH` と `CLOSE` は、`COMMIT` の後と同じく拒否します。`ANSI92ENTRY` があれば `FETCH` は -19519 と `24000` を得ます（pih1742952490398）。テスト `cursors_after_disconnect_through_odbc_iij1742952484981_bcj1764777205979_pih1742952490398`。
   - これらのページは -19701、-19702、-19707 の SQLSTATE を示さないので、プログラムはその後で SQLSTATE を参照するところで終わります。`TESTSQLSTATE` では文そのものを拒否します。
   - ページは -19701 と -19702 にそれぞれ 2 つのテキストを示し、どちらがいつ来るかは書いていません。その後で `SQLERRM` を参照するプログラムは点 `USQ059` で、デフォルトでは参照するところで終わります。`unguaranteed` では、接続のない文は "NULL connection name"、接続のない `RESET` と `DISCONNECT` は "Attempt to close non-existent connection" を得ます。テスト `texts_of_minus_19701_and_19702_through_odbc_usq059`。
@@ -591,7 +639,12 @@ cargo の機能 `odbc` があり、`[database]` が ODBC の種類のとき、�
     - `TINYINT`、`SMALLINT`、`INTEGER` は 502、500、496 で SQLLEN は 1、2、4（COMP-5）。`NUMERIC` と `DECIMAL` は 484 で、SQLLEN の最初のバイトが精度、次のバイトが位取り（COMP-3）。`CHAR` は 452、`VARCHAR` は 452（`DESCRIBEVARCHARPICX`、既定）か 448（`DESCRIBEVARCHAR49`）で、SQLLEN は列の長さ。NULL を許す列は奇数の SQLTYPE です。
     - 日付・時刻・タイムスタンプは `DESCRIBEDTREC`（`BEHAVIOR=ANSI` か `UNOPTIMIZED` でも設定）で 386、390、394、`DESCRIBEDTCHAR`（`BEHAVIOR=OPTIMIZED` か `MAINFRAME` でも設定）で 384、388、392 です。どれもないときはページの記述が食い違います：点 `USQ075`、既定で拒否、`unguaranteed` ではレコード形式。明示した `DESCRIBEDTCHAR` か `DESCRIBEDTREC` は `BEHAVIOR` の前でも後でも優先します：`DESCRIBEDTREC` は `BEHAVIOR=OPTIMIZED` を上書きし（GUID-D9FDAD96）、`DESCRIBEDTCHAR` を設定するのは `OPTIMIZED` だけです（GUID-158F8CE2）。
     - マニュアルが決めていない部分は点 `USQ074` で、既定では SQLDA に書く前に拒否します：`BIGINT` の SQLLEN（ページは "1, 2, 4, or 18"）、日付時刻の SQLLEN、浮動小数点の列と長い列、ドライバーが Unicode で返す列、NULL を許すか分からない列。`unguaranteed` では同じ名前の SQLTYPE（ESQL-BIGINT 492 など）を使います。テスト `describe_through_odbc_usq074_usq075`。
-    - バイナリ列とほかの ODBC の型（`BIT`、`GUID`、間隔）は拒否します。`DESCRIBE CURSOR` は、データベースの有無にかかわらずプログラムの実行前に拒否します（テスト `what_open_esql_still_refuses`）。
+    - バイナリ列とほかの ODBC の型（`BIT`、`GUID`、間隔）は拒否します。
+  - `DESCRIBE CURSOR` は、開いているカーソルの SQLDescribeCol の結果を同じ規則で SQLDA に入れます（Enterprise Developer 12.0 の elf1742952514882）。別の接続が現在の接続でも、カーソルの接続に送ります。カーソルは動かさないので、次の `FETCH` は本来の行を返します。`GET NEXT RESULT SET` のあとはその結果セットを記述します。テスト `describe_cursor_through_odbc_elf1742952514882_hrdbrhesql18`。
+    - 開いていないカーソルは、`ANSI92ENTRY` があっても拒否します。ページが SQLCODE を書いていないからです。AUTOCOMMIT ではすべての `DESCRIBE CURSOR` を `FETCH` と同じく拒否します。`OPEN` のあとのコミットがカーソルを閉じた可能性があるからです。既定の `SQL(NOAUTOCOMMIT)` を使ってください。テスト `describe_cursor_which_is_not_open_through_odbc_elf1742952514882_bcj1764777205979_hrdbrhsqlo06`。
+    - 精度を宣言していない PostgreSQL の `NUMERIC`（`X NUMERIC`、`X + 0`、`SUM(D)` など）は点 `USQ074` に含まれます。SQLLEN は結果の精度と位取りですが（BKDBDBDATAS022）、ドライバーが返すのは既定値の 28 と 6 か、それまでに読んだ行の値です。既定では拒否し、`unguaranteed` ではその時点でドライバーが返す値になります。問い合わせの `CAST` で解決できます：`SELECT CAST(X AS NUMERIC(9,3)) ...`。文の `DESCRIBE` は、点なしでドライバーの既定値を返します。テスト `describe_cursor_of_a_numeric_through_odbc_usq074_bkdbdbdatas022`。
+    - 宣言した精度は 255 まで記述します。接続文字列に `Parse=1` があるときと、同時実行制御を指定したカーソルでは、ドライバーは宣言した精度 28 と既定値を区別しません。そのときは両方がこの点になり、28 未満の精度への `CAST` で解決できます。
+    - 拒否するもの：結果セットが残っていないカーソル。まだないもの：PostgreSQL が `OUT` パラメーターを行として返すストアド プロシージャのカーソル。
   - `DESCRIBE SELECT LIST FOR` は `DESCRIBE` で、その既定の形です。`DESCRIBE BIND VARIABLES FOR` は代わりに入力パラメーターを、SQLDescribeParam が返すとおりに入れます。SQLD はその数（パラメーターのない文では 0）、各パラメーターの SQLTYPE と SQLLEN は列と同じです（DESCRIBE HRDBRHESQL0C、BKDBDBDATAS019）。テスト `describe_bind_variables_through_odbc_hrdbrhesql0c`、`describe_select_list_and_bind_variables_hrdbrhesql0c`。
     - パラメーターの SQLNAME はどのページにもありません（HRDBRHESQL18 は列についてだけ述べます）。`USQ074` のほかの部分とともに未定として残し、既定では SQLDA に触れる前に拒否し、`unguaranteed` ではパラメーターの位置とします（派生列と同じ）。
     - ODBC 経由のデータベースがなければ、`DESCRIBE BIND VARIABLES FOR` は実行時に拒否します。入力の記述の応答が記述するのは列で、パラメーターではありません。
@@ -599,4 +652,4 @@ cargo の機能 `odbc` があり、`[database]` が ODBC の種類のとき、�
   - `FETCH`、`EXECUTE`、`OPEN` の `USING DESCRIPTOR`（と `FETCH INTO DESCRIPTOR`）は、プログラムが設定した SQLTYPE と SQLLEN に従い、SQLDATA のホスト変数と SQLIND の標識変数を使います。データベースがないときと同じです（BKDBDBDATAS020、BKDBDBDATAS021）。テスト `describe_through_odbc_hrdbrhesql0c`。
 - ドライバーに尋ねる前に拒否するもの：符号なしパック 10 進数のホスト変数（uie1742952528511）、`kind = "postgresql"` での `ALLOWNULLCHAR`（HRDBRHSQLO04）、`AT`、`kind = "oracle"` が要る Pro\*COBOL の文と、OpenESQL でも Pro\*COBOL でもない文、`kind = "oracle"` での OpenESQL。テスト `open_esql_through_odbc_without_a_driver_bcj1764777205979`。
 - `INIT=S` と `INIT=X` はどの実行でも拒否します（テスト `other_options_of_open_esql`）。
-- まだなく、拒否するもの：`DESCRIBE CURSOR`、動的 SQL の `CALL`、`INSERT`、探索 `UPDATE` と `DELETE`、`SELECT INTO`、`FETCH NEXT`、`CALL`、準備済みの `INSERT`、`UPDATE`、`DELETE` の `EXECUTE` 以外の文のホスト テーブル、`NEXT`、`PRIOR`、`FIRST`、`LAST` 以外の `FETCH`、動的 SQL の `WHERE CURRENT OF`、`AT`、SQL でない OpenESQL の文（`BEGIN TRAN`、`QUERY ODBC` など）、ホスト変数の表の残り、Java への翻訳（`[database]` の ODBC の kind を、まだないとして拒否します。テスト `java_refuses_openesql_through_odbc_bcj1764777205979`）。`CONNECT` のあとのこれらの文は、ドライバーが実行する前に拒否します（テスト `not_done_through_odbc_yet_hrdbrhsqlo0b`）。
+- まだなく、拒否するもの：動的 SQL の `CALL`、`INSERT`、探索 `UPDATE` と `DELETE`、`SELECT INTO`、`FETCH NEXT`、`CALL`、準備済みの `INSERT`、`UPDATE`、`DELETE` の `EXECUTE` 以外の文のホスト テーブル、`NEXT`、`PRIOR`、`FIRST`、`LAST` 以外の `FETCH`、動的 SQL の `WHERE CURRENT OF`、`AT`、SQL でない OpenESQL の文（`BEGIN TRAN`、`QUERY ODBC` など）、ホスト変数の表の残り、Java への翻訳（`[database]` の ODBC の kind を、まだないとして拒否します。テスト `java_refuses_openesql_through_odbc_bcj1764777205979`）。`CONNECT` のあとのこれらの文は、ドライバーが実行する前に拒否します（テスト `not_done_through_odbc_yet_hrdbrhsqlo0b`）。

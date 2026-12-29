@@ -163,6 +163,9 @@ pub enum SqlAction<P> {
     /// OpenESQL: GET NEXT RESULT SET, the next result set of the cursor (Visual COBOL 11.0,
     /// GET NEXT RESULT SET).
     NextResultSet { cursor: usize },
+    /// OpenESQL: DESCRIBE CURSOR, the columns of the result set of an open cursor (DESCRIBE, elf1742952514882 of Enterprise
+    /// Developer 12.0). The SQLDA is `Sql::describes`.
+    DescribeCursor { cursor: usize },
     /// DESCRIBE. `bind`: DESCRIBE BIND VARIABLES FOR of OpenESQL, which describes the input
     /// parameters instead of the result columns (DESCRIBE, HRDBRHESQL0C of Visual COBOL 11.0).
     Describe {
@@ -1118,6 +1121,7 @@ impl<P> SqlAction<P> {
             SqlAction::Fetch { cursor, from, is_rowset } => SqlAction::Fetch { cursor: *cursor, from: from.map(f), is_rowset: *is_rowset },
             SqlAction::Close { cursor } => SqlAction::Close { cursor: *cursor },
             SqlAction::NextResultSet { cursor } => SqlAction::NextResultSet { cursor: *cursor },
+            SqlAction::DescribeCursor { cursor } => SqlAction::DescribeCursor { cursor: *cursor },
             SqlAction::Describe { name, bind } => SqlAction::Describe { name: name.clone(), bind: *bind },
             SqlAction::AllocateDescriptor { name, most, array } => {
                 SqlAction::AllocateDescriptor { name: name.map(f), most: *most, array: array.as_ref().map(|n| n.map(f)) }
@@ -1141,14 +1145,18 @@ impl<P> SqlAction<P> {
     /// The cursor which it is for: an index into the cursors of the program.
     pub fn cursor(&self) -> Option<usize> {
         match self {
-            SqlAction::Open { cursor } | SqlAction::Fetch { cursor, .. } | SqlAction::Close { cursor } | SqlAction::NextResultSet { cursor } => Some(*cursor),
+            SqlAction::Open { cursor }
+            | SqlAction::Fetch { cursor, .. }
+            | SqlAction::Close { cursor }
+            | SqlAction::NextResultSet { cursor }
+            | SqlAction::DescribeCursor { cursor } => Some(*cursor),
             _ => None,
         }
     }
 
-    /// Whether it is a statement of OpenESQL at its open cursor, which has no AT and goes to the connection of the cursor.
+    /// Whether it is a statement at its open cursor, which has no AT and goes to the connection of the cursor.
     pub fn at_its_cursor(&self) -> bool {
-        matches!(self, SqlAction::Fetch { .. } | SqlAction::Close { .. } | SqlAction::NextResultSet { .. })
+        matches!(self, SqlAction::Fetch { .. } | SqlAction::Close { .. } | SqlAction::NextResultSet { .. } | SqlAction::DescribeCursor { .. })
     }
 }
 

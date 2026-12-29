@@ -1339,6 +1339,52 @@ fn sql() {
     let _ = std::fs::remove_dir_all(&root);
 }
 
+/// DESCRIBE CURSOR of OpenESQL (elf1742952514882 of Enterprise Developer 12.0) in check, lint and the graph is as DESCRIBE of a statement:
+/// no message for it, its SQLDA is used with the access any, and it writes the SQLCA.
+#[test]
+fn describe_cursor_in_check_lint_and_graph_elf1742952514882() {
+    let root = std::env::temp_dir().join(format!("cobaltite-graph-describe-cursor-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"d\"\nsources = [\"src\"]\n[source]\nformat = \"free\"\ndialect = \"mf\"\nsql = \"openesql\"\n").unwrap();
+    let file = root.join("src/d.cbl");
+    let of = |describe: &str| {
+        let program = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. D.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\nEXEC SQL INCLUDE SQLCA END-EXEC.\n01 Q PIC X(20) VALUE 'SELECT A FROM T'.\n\
+             01 SQLDA.\n 05 SQLDAID PIC X(8).\n 05 SQLDABC PIC S9(9) COMP-5.\n 05 SQLN PIC S9(4) COMP-5.\n 05 SQLD PIC S9(4) COMP-5.\n 05 SQLVAR OCCURS 5.\n  10 SQLTYPE PIC S9(4) COMP-5.\n\
+             \x2010 SQLLEN PIC S9(4) COMP-5.\n  10 SQLNAME.\n   49 SQLNAMEL PIC S9(4) COMP-5.\n   49 SQLNAMEC PIC X(30).\nPROCEDURE DIVISION.\nEXEC SQL WHENEVER SQLERROR GOTO E END-EXEC\n\
+             EXEC SQL PREPARE S1 FROM :Q END-EXEC\nEXEC SQL DECLARE C1 CURSOR FOR S1 END-EXEC\nMOVE 5 TO SQLN\nEXEC SQL OPEN C1 END-EXEC\nEXEC SQL {describe} INTO :SQLDA END-EXEC\n\
+             EXEC SQL CLOSE C1 END-EXEC\nDISPLAY SQLD\nGOBACK.\nE.\nDISPLAY SQLCODE\nGOBACK.\n"
+        );
+        std::fs::write(&file, program).unwrap();
+        let said = |command: &str| {
+            let out = cobaltite().args([command, "--project"]).arg(&root).output().unwrap();
+            (String::from_utf8(out.stdout).unwrap(), String::from_utf8(out.stderr).unwrap(), out.status.code())
+        };
+        let out = root.join("out");
+        let _ = std::fs::remove_dir_all(&out);
+        let run = cobaltite().args(["analyze", "--units-plain", "--project"]).arg(&root).arg("-o").arg(&out).output().unwrap();
+        assert_eq!(run.status.code(), Some(0), "{}", String::from_utf8_lossy(&run.stderr));
+        let lines: Vec<serde_json::Value> = read_text(&out.join("graph.ndjson")).lines().map(|l| serde_json::from_str(l).unwrap()).collect();
+        let statement = lines.iter().find(|l| l["properties"]["text"].as_str().is_some_and(|t| t.starts_with("EXEC SQL DESCRIBE"))).unwrap_or_else(|| panic!("no DESCRIBE"));
+        let id = statement["id"].as_str().unwrap();
+        let mut uses: Vec<(String, String)> = lines
+            .iter()
+            .filter(|l| l["label"] == "USES" && l["start"]["id"] == id)
+            .map(|l| (l["end"]["id"].as_str().unwrap().to_string(), l["properties"]["access"].as_str().unwrap().to_string()))
+            .collect();
+        uses.sort();
+        (said("check"), said("lint"), uses)
+    };
+    let cursor = of("DESCRIBE CURSOR C1");
+    let text = format!("{:?}{:?}", cursor.0, cursor.1);
+    assert!(!text.contains("DESCRIBE") && !text.contains("d.cbl:24:"), "{text}");
+    assert!(cursor.2.contains(&("data:D/SQLDA".into(), "any".into())), "{:?}", cursor.2);
+    assert!(cursor.2.iter().any(|(item, access)| item.starts_with("data:D/SQLCA") && access == "write"), "{:?}", cursor.2);
+    assert_eq!(of("DESCRIBE S1"), cursor);
+    let _ = std::fs::remove_dir_all(&root);
+}
+
 /// CICS: PUT and GET CONTAINER are WRITES and READS of a Container; LINK and XCTL with a
 /// COMMAREA are CALLS (via link, xctl) and PASSES commarea to DFHCOMMAREA; START and RETURN
 /// TRANSID are STARTS of a Transaction; RUNS from [cics.transactions]; a name that is a data
