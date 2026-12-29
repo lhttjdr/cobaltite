@@ -31,6 +31,7 @@ const EDGE_TYPES: [&str; 20] = [
 /// The vertex types of a unit: those deleted by `DELETE FROM <type> WHERE unit = ...`.
 const UNIT_TYPES: [&str; 8] = ["Program", "Section", "Paragraph", "Statement", "BasicBlock", "DataItem", "Definitions", "FileDescription"];
 const PROGRAM_PREFIX: &str = "{\"type\":\"node\",\"id\":\"program:";
+const NODE_PREFIX: &str = "{\"type\":\"node\",\"id\":\"";
 const STATEMENT_PREFIX: &str = "{\"type\":\"node\",\"id\":\"statement:";
 const NODE_TYPE: &str = "{\"type\":\"node\"";
 const EDGE_TYPE: &str = "{\"type\":\"relationship\"";
@@ -121,7 +122,8 @@ fn add_unknown(line: &str, reason: &str) -> String {
     let line = line.trim_end_matches('\r');
     if let Some(at) = line.find("\"unknown\":[") {
         let start = at + "\"unknown\":[".len();
-        if line[start..].starts_with(&quoted) || line[start..].starts_with(&format!("{quoted},")) {
+        let list = line[start..].split(']').next().unwrap_or_default();
+        if list.split(',').any(|r| r == quoted) {
             return line.to_string();
         }
         return format!("{}{quoted},{}", &line[..start], &line[start..]);
@@ -605,15 +607,23 @@ fn copy_file(from: &Path, to: &Path) -> io::Result<()> {
 
 /// The vertex lines (`nodes`) or the edge lines of a unit file, each with its line end.
 /// A unit file holds the lines of its unit as analysed, before the links: the statements whose
-/// CALL names a program which no unit has are given `not-found` here, as the lines are read.
+/// CALL names a program which no unit has are given `not-found` here, as the lines are read, and those of
+/// `cobaltite_graph::Links::linkage_memory` that reason.
 fn unit_part(part: &UnitPart, nodes: bool) -> io::Result<Vec<u8>> {
     let mut out = Vec::new();
     let mut put = |line: &[u8]| {
-        let patched = (nodes && !part.not_found.is_empty() && line.starts_with(STATEMENT_PREFIX.as_bytes()))
+        let mut patched = (nodes && !part.not_found.is_empty() && line.starts_with(STATEMENT_PREFIX.as_bytes()))
             .then(|| std::str::from_utf8(line).ok())
             .flatten()
             .filter(|l| node_id(l, STATEMENT_PREFIX).is_some_and(|id| part.not_found.contains(&format!("statement:{id}"))))
             .map(|l| add_unknown(l, "not-found"));
+        if nodes && !part.linkage_memory.is_empty() {
+            let l = patched.as_deref().or_else(|| std::str::from_utf8(line).ok());
+            let with = l.filter(|l| node_id(l, NODE_PREFIX).is_some_and(|id| part.linkage_memory.contains(id)));
+            if let Some(l) = with.map(|l| add_unknown(l, cobaltite_graph::LINKAGE_MEMORY)) {
+                patched = Some(l);
+            }
+        }
         out.extend_from_slice(patched.as_ref().map_or(line, |p| p.as_bytes()));
         out.push(b'\n');
     };
@@ -635,15 +645,16 @@ fn unit_part(part: &UnitPart, nodes: bool) -> io::Result<Vec<u8>> {
     Ok(out)
 }
 
-/// A unit file to read, with the statements of the unit which are not found.
+/// A unit file to read, with the statements of the unit which are not found, and its vertices with `linkage-memory`.
 struct UnitPart {
     path: PathBuf,
     not_found: HashSet<String>,
+    linkage_memory: HashSet<String>,
 }
 
 impl UnitPart {
     fn of(dir: &Path, s: &UnitState) -> UnitPart {
-        UnitPart { path: dir.join(&s.file), not_found: s.not_found.iter().cloned().collect() }
+        UnitPart { path: dir.join(&s.file), not_found: s.not_found.iter().cloned().collect(), linkage_memory: s.linkage_memory.iter().cloned().collect() }
     }
 }
 
@@ -944,6 +955,8 @@ struct UnitState {
     kept: Vec<Value>,
     file: String,
     not_found: Vec<String>,
+    /// See `cobaltite_graph::Links::linkage_memory`.
+    linkage_memory: Vec<String>,
     analyzed: bool,
     /// The unit file exists in `out` (analyzed or copied for --whole-callers).
     in_out: bool,
@@ -975,6 +988,7 @@ impl UnitState {
         }
         m.insert("summary".into(), Value::Array(self.interface.clone()));
         m.insert("not_found".into(), json!(self.not_found));
+        m.insert("linkage_memory".into(), json!(self.linkage_memory));
         Value::Object(m)
     }
 
@@ -1116,11 +1130,11 @@ fn unit_of_id(id: &str, program_units: &[(String, String)]) -> Option<String> {
     None
 }
 
-/// The not-found statements of each unit.
-fn not_found_by_unit(not_found: &[String], states: &[UnitState]) -> BTreeMap<String, Vec<String>> {
+/// The ids of statements or data items by their unit.
+fn ids_by_unit(ids: &[String], states: &[UnitState]) -> BTreeMap<String, Vec<String>> {
     let pu = program_units(&states.iter().map(|s| (s.unit.clone(), s.programs.clone())).collect::<Vec<_>>());
     let mut out: BTreeMap<String, Vec<String>> = BTreeMap::new();
-    for id in not_found {
+    for id in ids {
         if let Some(unit) = unit_of_id(id, &pu) {
             out.entry(unit).or_default().push(id.clone());
         }
@@ -1470,16 +1484,21 @@ fn write_base(workspace: &Workspace, root: &Path, out: &Path, threads: Option<us
             kept: Vec::new(),
             file: a.file,
             not_found: Vec::new(),
+            linkage_memory: Vec::new(),
             analyzed: true,
             in_out: true,
         });
     }
     let shared_lines = cobaltite_graph::shared(&summaries);
-    let (links, not_found_vec) = cobaltite_graph::links(&summaries, &workspace.project().config().cics.transactions, &routine_kind);
+    let cobaltite_graph::Links { lines: links, not_found, linkage_memory } = cobaltite_graph::links(&summaries, &workspace.project().config().cics.transactions, &routine_kind);
     let links = if level == Level::Summary { filter_summary_links(&links) } else { links };
+    let behind = ids_by_unit(&linkage_memory, &states);
+    for s in &mut states {
+        s.linkage_memory = behind.get(&s.unit).cloned().unwrap_or_default();
+    }
     let links = match &want {
         None => {
-            let nf_map = not_found_by_unit(&not_found_vec, &states);
+            let nf_map = ids_by_unit(&not_found, &states);
             for s in &mut states {
                 s.not_found = nf_map.get(&s.unit).cloned().unwrap_or_default();
             }
@@ -1837,6 +1856,7 @@ fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path,
                 kept: Vec::new(),
                 file: units.rel(unit),
                 not_found: old["not_found"].as_array().cloned().unwrap_or_default().into_iter().filter_map(|v| v.as_str().map(String::from)).collect(),
+                linkage_memory: old["linkage_memory"].as_array().cloned().unwrap_or_default().into_iter().filter_map(|v| v.as_str().map(String::from)).collect(),
                 analyzed: false,
                 in_out: false,
             });
@@ -1856,6 +1876,7 @@ fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path,
                 kept: Vec::new(),
                 file: a.file,
                 not_found: Vec::new(),
+                linkage_memory: Vec::new(),
                 analyzed: true,
                 in_out: true,
             });
@@ -1898,6 +1919,7 @@ fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path,
             kept: Vec::new(),
             file: a.file,
             not_found: Vec::new(),
+            linkage_memory: Vec::new(),
             analyzed: true,
             in_out: true,
         };
@@ -1912,16 +1934,19 @@ fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path,
         summaries.extend(s.interface.iter().cloned());
     }
     let shared_lines = cobaltite_graph::shared(&summaries);
-    let (links, not_found_vec) = cobaltite_graph::links(&summaries, &workspace.project().config().cics.transactions, &routine_kind);
+    let cobaltite_graph::Links { lines: links, not_found, linkage_memory } = cobaltite_graph::links(&summaries, &workspace.project().config().cics.transactions, &routine_kind);
     let links = if level == Level::Summary { filter_summary_links(&links) } else { links };
-    let nf_map = not_found_by_unit(&not_found_vec, &states);
-    // A reused unit whose links changed (a callee was removed or added) has other not-found
-    // statements. Its unit file holds its lines before the links, so it is not parsed again: the
+    let nf_map = ids_by_unit(&not_found, &states);
+    let behind = ids_by_unit(&linkage_memory, &states);
+    // A reused unit whose links changed (a callee was removed or added, or goes beyond its parameter now) has other
+    // not-found statements or other vertices with `linkage-memory`. Its unit file holds its lines before the links, so it is
+    // not parsed again: the
     // file is copied from the base, and its new not-found statements are put in as it is read.
     let mut relinked: BTreeSet<String> = BTreeSet::new();
     for s in &mut states {
         let cur = nf_map.get(&s.unit).cloned().unwrap_or_default();
-        if !s.analyzed && cur != s.not_found {
+        let cur_behind = behind.get(&s.unit).cloned().unwrap_or_default();
+        if !s.analyzed && (cur != s.not_found || cur_behind != s.linkage_memory) {
             let old = &base_units[&s.unit];
             let src = base_dir.join(old["file"].as_str().unwrap_or_default());
             copy_file(&src, &out.join(&s.file)).map_err(|e| format!("{}: {e}", src.display()))?;
@@ -1929,6 +1954,7 @@ fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path,
             relinked.insert(s.unit.clone());
         }
         s.not_found = cur;
+        s.linkage_memory = cur_behind;
     }
 
     let current: BTreeMap<String, usize> = states.iter().enumerate().map(|(i, s)| (s.unit.clone(), i)).collect();
@@ -2145,6 +2171,7 @@ fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path,
             let mut e = old.clone();
             e["file"] = json!(states[i].file);
             e["not_found"] = json!(states[i].not_found);
+            e["linkage_memory"] = json!(states[i].linkage_memory);
             m_units.insert(u.clone(), e);
         }
     }
@@ -2179,7 +2206,7 @@ mod ordered_parts_test {
         let good = dir.join("good.jsonl");
         write_lines(&good, &ok).unwrap();
         let paths: Vec<UnitPart> = (0..64)
-            .map(|k| UnitPart { path: if k == 40 { dir.join("missing.jsonl") } else { good.clone() }, not_found: HashSet::new() })
+            .map(|k| UnitPart { path: if k == 40 { dir.join("missing.jsonl") } else { good.clone() }, not_found: HashSet::new(), linkage_memory: HashSet::new() })
             .collect();
         let mut seen = 0usize;
         let r = ordered_parts(&paths, true, Some(8), |_| {

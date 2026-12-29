@@ -413,3 +413,15 @@ fn returning_which_does_not_fit_in_a_call_not_executed_hrlhlhpdf804() {
         assert_eq!(errors, ["not supported in Java: CALL of NOTRUNS with BY VALUE or RETURNING where its header has something else"]);
     }
 }
+
+/// [MF] A part of a LINKAGE item as an argument is the storage from there on. Where that is shorter than the parameter, Java stops at
+/// the CALL, and run where the program uses what is not there (HRLHLHCLANU045F005, HRLHLHDPF602).
+#[test]
+fn part_of_linkage_item_shorter_than_the_parameter_hrlhlhclanu045f005_hrlhlhdpf602() {
+    let main = program("PARTA", "01 N PIC 9(4) COMP-5 VALUE 3.", "", "", "CALL 'PARTB' USING W N GOBACK.");
+    let passes = program("PARTB", "", "01 L PIC X.\n01 N PIC 9(4) COMP-5.", " USING L N", "DISPLAY 'in' CALL 'PARTC' USING L(2:N) GOBACK.");
+    let uses = program("PARTC", "", "01 K PIC X(20).", " USING K", "DISPLAY K GOBACK.");
+    let there = "but the program was called with something of 3 bytes";
+    let in_java = "not supported in Java: CALL with a part of an item after which there are only 3 bytes, for a parameter of 20";
+    ends_with_texts("part-shorter", &[main, passes, uses], Dialect::MicroFocus, "in\n", there, in_java);
+}

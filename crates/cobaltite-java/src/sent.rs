@@ -482,7 +482,9 @@ impl<'a> Translator<'a> {
             Allows::Characters => format!(", {}", self.text_of(a)?.full),
             _ => String::new(),
         };
-        if a.area == b.area && !matches!(a.area, cobaltite_ir::Area::Based(_)) && a.slides.is_none() && b.slides.is_none() {
+        // [MF] One which can go beyond its item is looked for in the storage there first, as the interpreter does.
+        let is_beyond = [a, b].iter().any(|q| q.part.as_ref().is_some_and(|part| part.can_leave_item)) && [a, b].iter().all(|q| q.item.is_some_and(|i| self.is_viewed(i)));
+        if a.area == b.area && !is_beyond && !matches!(a.area, cobaltite_ir::Area::Based(_)) && a.slides.is_none() && b.slides.is_none() {
             let distance = distance(&self.start_of(a)?, &self.start_of(b)?);
             let (x, y) = (self.length_now(a)?, self.length_now(b)?);
             return Ok(Some(format!("Cobol.isUndefined({allows}, {distance}, {x}, {y}{sent})")));

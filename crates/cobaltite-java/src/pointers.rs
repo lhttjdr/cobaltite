@@ -8,7 +8,7 @@
 
 use std::collections::HashSet;
 
-use cobaltite_ir::{Address, Expression, Operand, Place, Pointers, Relation};
+use cobaltite_ir::{Address, Area, Expression, Operand, Place, Pointers, Relation};
 use cobaltite_runtime::Kind;
 use cobaltite_semantics::{ItemId, LocalRole, Section};
 
@@ -115,6 +115,45 @@ impl<'a> Translator<'a> {
         };
         let area = self.area_name(first)?;
         Ok((format!("Cobol.offsetOf({area}) - {before}"), size.to_string()))
+    }
+
+    /// The same for a parameter of which a part can go beyond its end (`Sharing::behind`): where the piece ends counts there. That of a
+    /// parameter, or of a record where a pointer says, is known when the program runs: -1 then leaves it to `Cobol.behind`, which looks
+    /// at what the argument is in. Other records are pieces of the program which has them, which can be one around this one.
+    pub(crate) fn piece_behind(&mut self, item: ItemId, argument: &Place) -> Result<(String, String)> {
+        let record = self.record_of(item);
+        let area = self.fields.areas.with(record).map(|a| a.name.clone());
+        let piece = match argument.area {
+            Area::Own | Area::Outer(_) => {
+                let owner = self.world.owner(self.id, argument.area);
+                let base = argument.address.checked_sub(self.program.items[item].layout.map_or(0, |l| l.offset as usize));
+                base.and_then(|base| self.world.all[owner].1.records.iter().find(|r| r.contains(&base)).map(|r| (base - r.start, r.len())))
+            }
+            Area::External(n) => self.ir.externals.get(n).map(|e| (0, e.size)),
+            _ => None,
+        };
+        match (area, piece) {
+            (Some(area), Some((before, size))) => Ok((format!("Cobol.offsetOf({area}) - {before}"), size.to_string())),
+            (Some(area), None) if self.is_given_place(argument) => Ok((format!("Cobol.pieceFirst({area})"), format!("Cobol.pieceSize({area})"))),
+            _ => self.no(format!("internal error: it is not known in which storage {} is, which is passed to a program that can go beyond it", argument.name)),
+        }
+    }
+
+    /// Whether a place is in a parameter, or where a pointer says.
+    fn is_given_place(&self, p: &Place) -> bool {
+        matches!(p.area, Area::Parameter(_) | Area::OuterParameter(..) | Area::Based(_) | Area::OuterBased(..))
+    }
+
+    /// Whether a part of a parameter of a parameterized section can go beyond its end, in the program or in one to which it is passed.
+    pub(crate) fn sections_go_beyond(&self) -> bool {
+        let is_it = |p: &Place| p.item.is_some_and(|i| self.is_section_parameter(self.record_of(i)));
+        let is_beyond = |p: &&Place| is_it(p) && p.part.as_ref().is_some_and(|part| part.can_leave_item);
+        crate::data::places(self.ir).iter().any(is_beyond)
+            || self.ir.blocks.iter().any(|b| {
+                let cobaltite_ir::End::Call { program: name, arguments, .. } = &b.end else { return false };
+                let called = self.world.programs_called(self.id, name);
+                arguments.iter().enumerate().any(|(n, a)| is_it(&a.place) && called.iter().any(|&id| self.world.sharing.behind[id].contains(&n)))
+            })
     }
 
     pub(crate) fn record_of(&self, mut item: ItemId) -> ItemId {
@@ -391,10 +430,19 @@ impl<'a> Translator<'a> {
     /// The area of the part of an item which is where a pointer says, as only that part has to be
     /// in the storage there.
     pub fn based_part(&mut self, p: &Place) -> Result<Option<String>> {
-        let Some(item) = p.item.filter(|_| p.part.is_some() && p.cut.is_none() && p.slides.is_none()) else { return Ok(None) };
+        let Some(item) = p.item.filter(|_| p.part.is_some() && p.slides.is_none()) else { return Ok(None) };
         let is_number = crate::data::number_of_item(self.program, item).is_some() || crate::places::number_of(p).is_some();
         // An SQLCA, or a copy of it, can have characters which are not known outside of the part (`unknown.rs`).
         let is_sqlca = || self.is_viewed(item) && self.can_carry(p) && self.program.items[item].layout.is_some() && self.world.has_sqlca(self.id, p);
+        // [MF] One which can go beyond an item of LINKAGE has the bytes there, of a number too. Where Java has the item as a copy
+        // of the argument, which is where no program of the translation calls it, nothing is behind it: `Cobol.part` stops there.
+        let i = &self.program.items[item];
+        if p.part.as_ref().is_some_and(|part| part.can_leave_item) && self.is_viewed(item) && i.layout.is_some() && i.renames.is_none() {
+            return self.area_of(item, p).map(Some);
+        }
+        if p.cut.is_some() {
+            return Ok(None);
+        }
         let record = self.record_of(item);
         if is_number || !(self.based_records().contains(&record) || self.is_based_outside(record) || is_sqlca()) {
             return Ok(None);

@@ -56,7 +56,7 @@ declare i64 @cbl_occurrence(ptr, i32, i64, i32)
 declare i64 @cbl_occurrence_or_outside(ptr, i32, i64, i32, ptr)
 declare i64 @cbl_beside_table(ptr, i64, i64, i64, ptr)
 declare void @cbl_reached(ptr, i64, i64, i64, i64, i32, i32, ptr)
-declare i64 @cbl_part(ptr, i32, i32, i64, i64, i1 zeroext, i32, ptr)
+declare i64 @cbl_part(ptr, i32, i32, i64, i64, i1 zeroext, i1 zeroext, i32, ptr)
 declare void @cbl_beyond_parameter(ptr, i32, i64, i64) noreturn
 declare void @cbl_missing_parameter(ptr, i32) noreturn
 declare i64 @cbl_target(ptr, i32, i64)
@@ -1204,6 +1204,10 @@ impl<'a> Gen<'a> {
                 if to.known_size().is_none() {
                     held.push(len);
                 }
+                // As the interpreter: one which goes beyond the item has to be in the storage there.
+                if part.can_leave_item {
+                    self.place_held(to, held.clone());
+                }
             }
         }
         held
@@ -1323,7 +1327,7 @@ impl<'a> Gen<'a> {
             None => "0".to_string(),
         };
         let slot = self.alloca("i64");
-        let len = self.call("i64", "cbl_part", &format!("ptr %ctx, i32 {start}, i32 {length}, i64 {all}, i64 {}, i1 {}, i32 {name}, ptr {slot}", part.width, part.may_be_empty));
+        let len = self.call("i64", "cbl_part", &format!("ptr %ctx, i32 {start}, i32 {length}, i64 {all}, i64 {}, i1 {}, i1 {}, i32 {name}, ptr {slot}", part.width, part.may_be_empty, part.can_leave_item));
         let from = self.value();
         self.line(format!("{from} = load i64, ptr {slot}"));
         (from, len)

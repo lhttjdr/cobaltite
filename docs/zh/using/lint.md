@@ -72,6 +72,7 @@
 | `DAT011` | `lint.data.empty-group` | warning | MF | 没有从属数据项的组，在 `DIALECT"RM"` 下长度为 0 | `DIALECT"RM"` 下的 COBCH0217 和 COBCH0256（sjz1742952238557） |
 | `DAT012` | `lint.data.odd-hexadecimal` | warning | MF | 位数为奇数的十六进制字面量 `X"…"`，在其前面补一个零：`X"0"` 就是 `X"00"` | 消息 1080（Server Express 4.0 SP2 的 emsynt）；HRLHLHCLANU014F001 |
 | `DAT013` | `lint.data.empty-literal` | warning | MF | 没有字符的字母数字字面量 `""` 或 `c""`，它是一个空格 | 消息 1010（Server Express 4.0 SP2 的 emsynt；COBCH1010，qbf1742953214218）和 COBCH1178（son1742953227627） |
+| `DAT014` | `lint.data.part-beyond-item` | warning | MF | 起点和长度都是文字、超出 `LINKAGE SECTION` 数据项末尾的部分引用，如 `PIC X` 的 `L(1:10)`：它取用数据项之后的字节。在 `SSRANGE"2"` 或 `"3"` 下是错误，见 [SSRANGE](directives.md#ssrange) | Rocket Messages 12.0 的 COBCH1111（jvq1742953222662）；HRLHLHCLANU045F005；HRCDRHCDIR6Q |
 | `FIL002` | `lint.file.close-no-rewind` | warning | MF | 对行顺序文件使用 `CLOSE ... WITH NO REWIND`，编译器只在 `DIALECT"RM"` 下接受。该短语不起作用，请删除 | Enterprise Developer 11.0 的 HRLHLHPDF807（只用于记录顺序文件）；sjz1742952238557（没有 `DIALECT"RM"` 时不能用于行顺序文件） |
 | `NAM002` | `lint.names.implicit-data-name` | warning | MF | 数据部中没有定义的数据名，`DIALECT"RM"` 为它在工作存储节假设一个数据项 | sjz1742952238557；RM/COBOL Language Reference Manual 第二版，第 69、70、78、79、81、83、88、105、107、120 页 |
 

@@ -81,6 +81,10 @@ pub(crate) struct Sharing {
     /// or as they are passed on to one whose address the program called uses. They are the
     /// storage of the argument, which has the address. Also those with OCCURS UNBOUNDED, and those which get such a group.
     pub addressed: Vec<HashSet<usize>>,
+    /// [MF] The numbers of the parameters of each program of which a part can go beyond the end, there or in a program to
+    /// which they are passed on (`cobaltite_ir::Part::can_leave_item`): they are the storage of the argument, and know where
+    /// the piece which that is in ends.
+    pub behind: Vec<HashSet<usize>>,
     /// The numbers of the parameters of each program which are where a pointer says, as the
     /// program gets the address of the argument.
     pub based: Vec<HashSet<usize>>,
@@ -132,14 +136,26 @@ impl Sharing {
     }
 }
 
+/// Where bytes end whose end only the run knows: further than any storage.
+const OPEN: usize = 1 << 40;
+
 /// All which a place can be, whatever its subscripts are: the whole table if
-/// they are not constants. [MF] With NOBOUND and NOBOUNDOPT that is the whole record.
+/// they are not constants. [MF] With NOBOUND and NOBOUNDOPT that is the whole record, and a part which can go beyond its item
+/// is all from there on.
 pub(crate) fn extent(items: &[DataItem], p: &Place) -> Place {
+    let out = extent_of_item(items, p);
+    match p.part.as_ref().is_some_and(|part| part.can_leave_item) {
+        true => Place { size: OPEN, ..out },
+        false => out,
+    }
+}
+
+fn extent_of_item(items: &[DataItem], p: &Place) -> Place {
     let mut out = Place { subscripts: Vec::new(), ..p.clone() };
     if let Some(within) = p.subscripts.iter().find_map(|s| s.within).filter(|_| crate::places::reaches_record(p)) {
         out.address = within.from;
         // Of a parameter it is not known how long it is.
-        out.size = (within.to - within.from).min(1 << 40);
+        out.size = (within.to - within.from).min(OPEN);
         return out;
     }
     let Some(item) = p.item.filter(|_| !p.subscripts.is_empty()) else { return out };
@@ -257,9 +273,16 @@ impl World<'_> {
                     given.flat_map(|(id, all)| all.into_iter().map(move |(n, a)| (id, n, a))).map(|(id, n, a)| (id, n, self.held_by(caller, a))).collect()
                 };
                 for (id, n, all) in found {
+                    let is_open = self.sharing.behind[id].contains(&n);
                     let held = &mut self.sharing.held[id][n];
-                    for h in all {
-                        if !held.contains(&h) {
+                    for mut h in all {
+                        // A part goes beyond the argument there (`find_behind`).
+                        if is_open {
+                            h.1.end = OPEN;
+                        }
+                        // One in another says nothing more. A program which passes on a later part of what it gets would else find
+                        // new ones without end.
+                        if !held.iter().any(|(s, r)| *s == h.0 && r.start <= h.1.start && h.1.end <= r.end) {
                             held.push(h);
                             more = true;
                         }
@@ -419,6 +442,7 @@ impl World<'_> {
         self.sharing.executed = executed;
         self.sharing.pieces = pieces;
         self.sharing.accesses = direct;
+        self.find_behind();
         self.find_held();
         self.find_characters();
         self.find_pointed();
@@ -566,6 +590,58 @@ impl World<'_> {
         self.sharing.based = all.iter().map(|(_, lowered)| lowered.based.iter().filter_map(|b| b.parameter).collect()).collect();
     }
 
+    /// The parameters which a part goes beyond, see [`Sharing::behind`].
+    fn find_behind(&mut self) {
+        let all = self.all.clone();
+        let mut behind = vec![HashSet::new(); all.len()];
+        let of = |world: &Self, i: usize, p: &Place| match p.area {
+            Area::Parameter(n) | Area::OuterParameter(_, n) => Some((world.owner(i, p.area), n)),
+            _ => None,
+        };
+        let is_pointed = |p: &Place| matches!(p.area, Area::Based(_) | Area::OuterBased(..));
+        // Those whose address a program puts into a pointer, as PERFORM does for a section with parameters: a part of what is there
+        // can go beyond the parameter too.
+        let mut pointed = vec![Vec::new(); all.len()];
+        let mut beyond_pointed = vec![false; all.len()];
+        for (i, (_, lowered)) in all.iter().enumerate() {
+            let blocks: Vec<_> = lowered.blocks.iter().collect();
+            let places = crate::data::places_in(lowered, &blocks).into_iter().chain(changed_in(lowered, &blocks));
+            for p in places.filter(|p| p.part.as_ref().is_some_and(|part| part.can_leave_item)) {
+                beyond_pointed[i] |= is_pointed(p);
+                if let Some((owner, n)) = of(self, i, p) {
+                    behind[owner].insert(n);
+                }
+            }
+            for (o, _) in lowered.blocks.iter().flat_map(|b| &b.operations) {
+                if let Operation::Point { at: ir::Address::Of(p), .. } = o {
+                    pointed[i].extend(of(self, i, p));
+                }
+            }
+        }
+        loop {
+            let mut more = Vec::new();
+            for caller in 0..all.len() {
+                for (id, given) in self.given_by(caller) {
+                    for (_, a) in given.into_iter().filter(|(n, _)| behind[id].contains(n)) {
+                        beyond_pointed[caller] |= is_pointed(a);
+                        more.extend(of(self, caller, a));
+                    }
+                }
+                if beyond_pointed[caller] {
+                    more.extend(pointed[caller].iter().copied());
+                }
+            }
+            more.retain(|(owner, m)| !behind[*owner].contains(m));
+            if more.is_empty() {
+                break;
+            }
+            more.into_iter().for_each(|(i, n)| {
+                behind[i].insert(n);
+            });
+        }
+        self.sharing.behind = behind;
+    }
+
     /// The record which a place of a program is in, with the outermost program around it.
     fn record_with(&self, program: usize, p: &Place) -> Option<(usize, ItemId)> {
         match self.root(program, p)? {
@@ -677,8 +753,13 @@ impl World<'_> {
         let known = |(n, a): &(usize, Place)| {
             let (is_used, changes) = *parameters.get(*n)?;
             let Some(Root::Record(root)) = self.root(caller, a).filter(|_| is_used) else { return None };
+            // One which a part goes beyond can be all which stands behind the argument.
+            let mut held = self.held_by(caller, a);
+            if self.sharing.behind[id].contains(n) {
+                held.iter_mut().for_each(|(_, r)| r.end = OPEN);
+            }
             let own = first_of(there, parameter_of(there, lowered, *n)?);
-            Some((*n, root, own, self.held_by(caller, a), changes, self.owner(caller, a.area)))
+            Some((*n, root, own, held, changes, self.owner(caller, a.area)))
         };
         let passed: Vec<_> = given.iter().filter_map(known).collect();
         let is_near = self.sharing.units[caller] == unit;
@@ -719,9 +800,11 @@ impl World<'_> {
                 }
             }
         }
-        // A parameter whose address is used is the storage of the argument, and one whose subscripts reach what is behind it.
-        let whole: HashSet<usize> = self.sharing.addressed[id].union(&self.sharing.reaching[id]).copied().collect();
-        for (n, a) in given.iter().filter(|(n, _)| whole.contains(n)) {
+        // A parameter whose address is used is the storage of the argument, and one whose subscripts reach what is behind it, or
+        // which a part goes beyond. So is one which gets such a part, as only the run knows how long that is and where it is.
+        let is_beyond = |a: &Place| a.part.as_ref().is_some_and(|part| part.can_leave_item);
+        let whole: HashSet<usize> = [&self.sharing.addressed[id], &self.sharing.reaching[id], &self.sharing.behind[id]].into_iter().flatten().copied().collect();
+        for (n, a) in given.iter().filter(|(n, a)| whole.contains(n) || is_beyond(a)) {
             let Some(own) = parameter_of(there, lowered, *n) else { continue };
             self.sharing.shared[id].insert(*n);
             self.sharing.areas[id].insert(first_of(there, own));

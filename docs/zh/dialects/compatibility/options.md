@@ -196,6 +196,7 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
 - 接受：
   - `INITIAL"1"`（GUID-757FB533），即默认值：`IS INITIAL` 程序在每次进入时先填 `DEFAULTBYTE`，再赋 `VALUE`，这里就是这样做的。与 `INIT-BY-TYPE` 同用时无论顺序都拒绝，因为页面说两者同用是错误。`INITIAL"2"` 仍然拒绝。
   - `SSRANGE"3"`（HRCDRHCDIR6Q）：程序运行时引用修饰的长度可以为 0，与 IBM 的 `SSRANGE(ZLEN)` 相同；长度为字面量 0 仍是错误。Java 与 IBM 时一样执行它们，见下文的 `SSRANGE(ZLEN)`。
+  - `SSRANGE"1"`、`"2"` 和不带值的 `SSRANGE`（HRCDRHCDIR6Q）：`"2"` 和 `"3"` 检查连接节数据项的部分引用是否在该项内结束。使用 `"1"` 和默认的 `NOSSRANGE` 时，它可以到达实参所在的 01 级末尾。不带值时，从 3.0 起是 `"2"`，更早是 `"1"`（[哪些程序受影响](../../using/directives.md#ssrange)）。
   - `COMP"DISPLAY"`（HRCDRHCDIR1Z）：`COMP` 数据项即 `DISPLAY`；`COMP"BINARY"` 恢复为二进制数据项。
   - `LITVAL-SIZE"1"` 到 `"4"`（HRCDRHCDIR47）：不带 `SIZE` 的 `BY VALUE` 数字字面量以该字节数传递。地址为 8 字节时拒绝，因为此时字面量填满 8 字节的系统区（HRLHLHPDF804），两个页面都没有说哪个优先。
   - 级别 12 及以下的 `ANALYZE`、`EANIM`、`EDITOR`、`GANIM`、`LOGICOPT`、`RNIM`、`STRUCT` 和 `XNIM`（Object COBOL 4.1 的 cyadir）：与 `COBOLDIR` 一样从命令行和指令文件接受，因为它们用于工具，条目只禁止 `$SET`。`CICS-CPY`、`CICSOPT` 和 `CICSOPTIMIZE` 仍然拒绝，因为它们改变 CICS 的 BLL 单元的处理方式。

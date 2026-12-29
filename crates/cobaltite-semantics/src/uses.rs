@@ -1607,6 +1607,7 @@ impl<'a> Judge<'a> {
             let passed = &f.passed;
             // What is said first holds, if it does.
             let groups: Vec<ItemId> = self.groups_of(item).collect();
+            let before_it = self.arguments_before(item);
             let mut say = |u: &Use, what: &str, is_unused: bool, unread: Vec<ArgumentId>, unwritten: Vec<ArgumentId>| {
                 let needed = u.argument.filter(|_| u.program == self.id && !is_unused);
                 let text = match needed {
@@ -1622,7 +1623,7 @@ impl<'a> Judge<'a> {
                     BEFORE => crate::remarks::USED_BEFORE_SET,
                     _ => crate::remarks::NEVER_SET,
                 };
-                let is_certain = unread.is_empty() && unwritten.is_empty() && needed.is_none();
+                let is_certain = unread.is_empty() && unwritten.is_empty() && before_it.is_empty() && needed.is_none();
                 if is_certain && !pending_items.contains(&item) {
                     out.push((u.node.clone(), rule, text));
                 } else {
@@ -1636,6 +1637,7 @@ impl<'a> Judge<'a> {
                         is_unused,
                         if_none_reads: unread,
                         if_none_writes: unwritten,
+                        if_none_behind: before_it.clone(),
                         if_needed: needed,
                         if_set: u.argument.filter(|_| is_unused),
                     });
@@ -1711,6 +1713,7 @@ impl<'a> Judge<'a> {
             reads: depends(&[Access::Read, Access::ReadWrite, Access::Any]),
             writes: depends(&[Access::Write, Access::Update, Access::ReadWrite, Access::Any]),
             takes: self.taken(&uses, entry),
+            behind: self.behind(&uses, by_value),
             ..Default::default()
         };
         if by_value {
@@ -1860,6 +1863,18 @@ impl<'a> Judge<'a> {
         seen
     }
 
+    /// See [`Effect::behind`]: `uses` are those of the parameter. A copy has nothing of the caller behind it.
+    fn behind(&self, uses: &[&Use], by_value: bool) -> Depends {
+        let p = self.p;
+        if by_value || !p.settings.lets_parts_leave_linkage() {
+            return Depends::default();
+        }
+        Depends {
+            always: uses.iter().any(|u| crate::parts::name_goes_beyond(p, p, u.item, &u.node)),
+            on: uses.iter().filter(|u| u.program == self.id).filter_map(|u| u.argument).collect(),
+        }
+    }
+
     /// How many bytes of the item a statement certainly uses. Often that
     /// depends on the value, or on the other items, so `None`.
     fn bytes_used(&self, u: &Use) -> Option<u64> {
@@ -1927,6 +1942,24 @@ impl<'a> Judge<'a> {
     fn has_value(&self, item: ItemId) -> bool {
         let items = &self.items[&self.roots[item]];
         items.iter().any(|&i| (self.p.items[i].value.is_some() || self.is_constant(i)) && self.overlap(i, item))
+    }
+
+    /// [MF] The arguments of this program which stand before the item in its level 01, so that a program which is called with
+    /// one of them can use the item by a part which goes beyond its parameter: see [`Effect::behind`].
+    fn arguments_before(&self, item: ItemId) -> Vec<ArgumentId> {
+        let (p, record) = (self.p, self.p.record_of(item));
+        if !cobaltite_rules::options::is_micro_focus(&p.settings.rules) {
+            return Vec::new();
+        }
+        let span = |i: ItemId| p.items[i].layout.map(|l| (l.offset, l.offset + l.total()));
+        let is_before = |of: ItemId| match (span(of), span(item)) {
+            (Some((start, _)), Some((_, end))) => start < end,
+            _ => true,
+        };
+        let uses = self.uses.get(&self.roots[item]).into_iter().flatten().map(|&i| &p.uses[i]);
+        // One which has the item in it passes it.
+        let others = uses.filter(|u| u.program == self.id && p.record_of(u.item) == record && u.item != item && !self.contains(u.item, item));
+        others.filter(|u| is_before(u.item)).filter_map(|u| u.argument).collect()
     }
 
     fn is_constant(&self, item: ItemId) -> bool {
@@ -2394,6 +2427,7 @@ mod tests {
                     self.sharing(item).into_iter().partition(|u| u.argument.is_some() && u.program == self.id);
                 // What is said first holds, if it does.
                 let groups: Vec<ItemId> = self.groups_of(item).collect();
+                let before_it = self.arguments_before(item);
                 let mut say = |u: &Use, what: &str, is_unused: bool, unread: Vec<ArgumentId>, unwritten: Vec<ArgumentId>| {
                     let needed = u.argument.filter(|_| u.program == self.id && !is_unused);
                     let text = match needed {
@@ -2409,7 +2443,7 @@ mod tests {
                         BEFORE => crate::remarks::USED_BEFORE_SET,
                         _ => crate::remarks::NEVER_SET,
                     };
-                    let is_certain = unread.is_empty() && unwritten.is_empty() && needed.is_none();
+                    let is_certain = unread.is_empty() && unwritten.is_empty() && before_it.is_empty() && needed.is_none();
                     if is_certain && !pending.iter().any(|r: &Pending| r.item == item) {
                         out.push((u.node.clone(), rule, text));
                     } else {
@@ -2422,6 +2456,7 @@ mod tests {
                             is_unused,
                             if_none_reads: unread,
                             if_none_writes: unwritten,
+                            if_none_behind: before_it.clone(),
                             if_needed: needed,
                             if_set: u.argument.filter(|_| is_unused),
                         });
@@ -2509,6 +2544,7 @@ mod tests {
                 reads: depends(&[Access::Read, Access::ReadWrite, Access::Any]),
                 writes: depends(&[Access::Write, Access::Update, Access::ReadWrite, Access::Any]),
                 takes: self.taken(&uses, entry),
+                behind: self.behind(&uses, by_value),
                 ..Default::default()
             };
             if by_value {

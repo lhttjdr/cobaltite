@@ -311,6 +311,19 @@ impl Translator<'_> {
         name
     }
 
+    /// The same as a `long`, for a position which can be behind an item: one which is no `int` is told as it is.
+    pub fn position(&mut self, e: &Expression) -> Result<String> {
+        if is_random(e) {
+            return self.no("FUNCTION RANDOM in a subscript, a position or a length");
+        }
+        let n = self.number(e)?;
+        Ok(match n.kind {
+            Type::Int | Type::Long => n.code,
+            // Others than integers end the program.
+            _ => format!("{}.longValueExact()", n.primary()),
+        })
+    }
+
     /// For a position, a length or a number of lines, which is an `int`. RANDOM is refused where the interpreter could compute it
     /// another number of times.
     pub fn integer(&mut self, e: &Expression) -> Result<Num> {

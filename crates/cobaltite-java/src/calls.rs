@@ -1089,12 +1089,14 @@ impl<'a> Translator<'a> {
         arguments.find_map(|(i, a)| cobaltite_ir::passed(rule, to, &to.by_value, i, a, !matches!(a.passing, Passing::Omitted)).err().map(|text| (i, text)))
     }
 
-    /// Whether a program can be called with these items, or ends the run when it is.
+    /// Whether a program can be called with these items, or ends the run when it is. [MF] How much there is behind a part which can go
+    /// beyond its item is looked at when the program is called (`Cobol.shareFrom`).
     fn fits(&self, id: usize, call: &Call) -> bool {
+        let is_beyond = |a: &Place| a.part.as_ref().is_some_and(|part| part.can_leave_item);
         let parameters = self.interfaces[id].parameters.iter();
         self.cannot_miss(id, call.arguments.len()).is_none()
             && (self.not_passed(id, call.arguments, call.returning).is_some()
-                || self.is_as_in_header(id, call) && parameters.zip(call.arguments).all(|(p, a)| p.name.is_none() || p.size <= a.place.size))
+                || self.is_as_in_header(id, call) && parameters.zip(call.arguments).all(|(p, a)| p.name.is_none() || p.size <= a.place.size || is_beyond(&a.place)))
     }
 
     /// Whether both have the same arguments BY VALUE, and the same after RETURNING.
@@ -1677,6 +1679,12 @@ impl<'a> Translator<'a> {
                     self.give(id, p, &a.name, text, &object)?
                 }
                 None => match self.shared_storage(p, a)? {
+                    // [MF] The program has the storage from there on, also where the part is shorter than the parameter.
+                    Some(area) if !p.is_unbounded && a.part.as_ref().is_some_and(|part| part.can_leave_item) => {
+                        let area = self.shared_view(area);
+                        let (first, size) = self.piece_behind(a.item.expect("an item which is shared"), a)?;
+                        format!("Cobol.shareFrom({object}.{}, {area}, {first}, {size})", p.name.as_ref().expect("a parameter which is used"))
+                    }
                     // One whose address is used also knows the piece of storage, for that.
                     Some(area) if self.world.sharing.addressed[id].contains(&parameter_number(to, p)) => {
                         let (first, size) = self.piece_code(a.item.expect("an item which is shared"))?;
@@ -1685,7 +1693,13 @@ impl<'a> Translator<'a> {
                     }
                     Some(area) => {
                         let area = self.shared_view(area);
-                        format!("{object}.{}.shareWith({area})", p.name.as_ref().expect("a parameter which is used"))
+                        let name = p.name.as_ref().expect("a parameter which is used");
+                        if self.world.sharing.behind[id].contains(&parameter_number(to, p)) {
+                            let (first, size) = self.piece_behind(a.item.expect("an item which is shared"), a)?;
+                            format!("Cobol.shareWith({object}.{name}, {area}, {first}, {size})")
+                        } else {
+                            format!("{object}.{name}.shareWith({area})")
+                        }
                     }
                     // Its bytes need not be a number, and the program does not read them.
                     None if p.is_set_first && !p.is_area && p.size == a.size && a.part.is_none() => continue,
@@ -2125,7 +2139,9 @@ impl<'a> Translator<'a> {
     /// The `Cobol.Area` with an item, if the parameter is to be the same.
     fn shared_storage(&mut self, p: &Parameter, a: &Place) -> Result<Option<String>> {
         let Some(item) = a.item.filter(|&i| p.is_shared && self.is_viewed(i)) else { return Ok(None) };
-        if p.size > a.size && !p.is_unbounded {
+        // [MF] How much there is behind a part which can go beyond its item is looked at when the program runs (`Cobol.shareFrom`).
+        let is_beyond = a.part.as_ref().is_some_and(|part| part.can_leave_item);
+        if p.size > a.size && !p.is_unbounded && !is_beyond {
             return self.no(format!("CALL with {}, which is shorter than the parameter", a.name));
         }
         self.area_of(item, a).map(Some)
@@ -2196,7 +2212,7 @@ impl<'a> Translator<'a> {
         let Some(cut) = &a.cut else {
             let held = self.held_place(a, true)?;
             if let (Some(part), None) = (&held.part, held.known_size()) {
-                self.measured_part(&held.name, part, held.size / part.width)?;
+                self.measured_part(&held, part, held.size / part.width)?;
             }
             return Ok(());
         };
@@ -2207,7 +2223,7 @@ impl<'a> Translator<'a> {
         let name = self.method.names.add("size");
         self.method.line(format!("int {name} = {};", if part.width == 1 { length } else { format!("({length}) / {}", part.width) }));
         cut.within.iter().try_for_each(|c| self.check_counts(&a.name, c))?;
-        self.measured_part(&a.name, part, name)?;
+        self.measured_part(a, part, name)?;
         Ok(())
     }
 
@@ -2240,6 +2256,23 @@ impl<'a> Translator<'a> {
 
     /// Where the reference modification of a place starts, in a local variable, if it is no literal and the size of the place is known.
     fn hold_part(&mut self, a: &mut Place) -> Result<()> {
+        if let Some(part) = a.part.clone().filter(|part| part.can_leave_item && a.known_size().is_some()) {
+            let start = match crate::places::literal(&part.start) {
+                Some(_) => part.start.clone(),
+                None => {
+                    let start = self.integer(&part.start)?.code;
+                    let at = self.method.names.add("at");
+                    self.method.line(format!("int {at} = {start};"));
+                    self.local_number(at)
+                }
+            };
+            if let Some(length) = part.length.clone() {
+                if self.found_beyond(a, &part, start.clone(), length)? {
+                    a.part = Some(Box::new(ir::Part { start, ..*part }));
+                    return Ok(());
+                }
+            }
+        }
         if let (Some(size), whole) = (a.known_size(), a.size) {
             if let Some(part) = a.part.as_mut().filter(|part| crate::places::literal(&part.start).is_none()) {
                 let start = self.integer(&part.start)?.code;
@@ -2279,8 +2312,8 @@ impl<'a> Translator<'a> {
     }
 
     /// Where a part starts and how many characters it has, in local variables, which are declared here. The program ends here if it is not
-    /// within the item `name`, which has `whole` characters.
-    fn measured_part(&mut self, name: &str, part: &ir::Part, whole: impl std::fmt::Display) -> Result<(String, String)> {
+    /// within the item `a`, which has `whole` characters, or [MF] in the storage there if it can go beyond the item.
+    fn measured_part(&mut self, a: &Place, part: &ir::Part, whole: impl std::fmt::Display) -> Result<(String, String)> {
         let (at, length) = (self.method.names.add("at"), self.method.names.add("length"));
         let start = self.integer(&part.start)?.code;
         self.method.line(format!("int {at} = {start};"));
@@ -2289,8 +2322,24 @@ impl<'a> Translator<'a> {
             None => format!("{whole} - {at} + 1"),
         };
         self.method.line(format!("int {length} = {code};"));
-        self.method.line(format!("Cobol.checkPartOf({}, {at}, {length}, {}, {whole});", crate::encoded::quoted_text(name), if part.may_be_empty { 0 } else { 1 }));
+        let least = if part.may_be_empty { 0 } else { 1 };
+        let (start, count) = (self.local_number(at.clone()), self.local_number(length.clone()));
+        if !self.found_beyond(a, part, start, count)? {
+            self.method.line(format!("Cobol.checkPartOf({}, {at}, {length}, {least}, {whole});", crate::encoded::quoted_text(&a.name)));
+        }
         Ok((at, length))
+    }
+
+    /// [MF] For a part which can go beyond its item: ends the program here if it is not in the storage there. False if Java looks for
+    /// it in the item only.
+    fn found_beyond(&mut self, a: &Place, part: &ir::Part, start: ir::Expression, length: ir::Expression) -> Result<bool> {
+        if !part.can_leave_item {
+            return Ok(false);
+        }
+        let part = Some(Box::new(ir::Part { start, length: Some(length), ..part.clone() }));
+        let Some(code) = self.based_part(&Place { part, cut: None, ..a.clone() })? else { return Ok(false) };
+        self.method.line(format!("{code};"));
+        Ok(true)
     }
 
     /// [MF] The item after RETURNING of an INVOKE, with its subscripts and its part as they are now: see [`Self::held_place`]. Here the
@@ -2298,7 +2347,7 @@ impl<'a> Translator<'a> {
     pub(crate) fn held_for_invoke(&mut self, a: &Place) -> Result<Place> {
         let mut a = self.held_returning(a)?;
         if let (Some(part), None) = (a.part.clone(), a.known_size()) {
-            let (at, length) = self.measured_part(&a.name, &part, a.size / part.width)?;
+            let (at, length) = self.measured_part(&a, &part, a.size / part.width)?;
             let start = self.local_number(at);
             a.part = Some(Box::new(ir::Part { start, length: Some(self.local_number(length)), ..*part }));
         }
@@ -2315,7 +2364,7 @@ impl<'a> Translator<'a> {
         let (Some(part), None, Ok(Some(size))) = (&a.part, a.known_size(), cobaltite_ir::given_size(by_value, there)) else { return Ok(None) };
         let mut a = self.held_returning(&Place { cut: None, part: None, ..a.clone() })?;
         let (width, whole) = (part.width, a.size / part.width);
-        let (at, length) = self.measured_part(&a.name, part, whole)?;
+        let (at, length) = self.measured_part(&a, part, whole)?;
         let bytes = if width == 1 { length.clone() } else { format!("{length} * {width}") };
         let ends = |test: String, text: String| {
             let (before, after) = text.split_once('\u{1}').unwrap_or((&text, ""));
@@ -2469,7 +2518,13 @@ impl<'a> Translator<'a> {
                 format!("Cobol.shareWith({object}.{name}, {area}, {first}, {size})")
             } else {
                 let area = self.shared_view(area);
-                format!("{object}.{name}.shareWith({area})")
+                match self.world.sharing.behind[id].contains(&parameter_number(to, p)) {
+                    true => {
+                        let (first, size) = self.piece_behind(a.item.expect("an item which is shared"), &a)?;
+                        format!("Cobol.shareWith({object}.{name}, {area}, {first}, {size})")
+                    }
+                    false => format!("{object}.{name}.shareWith({area})"),
+                }
             };
             return Ok((Some(a), Some(code)));
         }
@@ -2561,6 +2616,17 @@ impl<'a> Translator<'a> {
         }
         if size > text.size {
             return self.no(format!("CALL with {a}, which is shorter than {cobol}"));
+        }
+        // [MF] A program which goes beyond the parameter has the rest of the copy there, which is as long as the argument.
+        if p.is_shared && self.world.sharing.behind[id].contains(&parameter_number(&interfaces[id], p)) && text.size != crate::texts::UNBOUNDED {
+            let target = format!("{object}.{}", p.name.as_ref().expect("a parameter which is used"));
+            let all = self.kept(text.full);
+            return Ok(format!("Cobol.shareWith({target}, new Cobol.Area({n}, {all}), 0, {n})", n = text.size));
+        }
+        // One whose length only the run knows is no text here: `find_shared` makes its parameter the storage (`Cobol.shareFrom`), and
+        // a copy of it has the size of the item (`argument_of` of cobaltite-ir).
+        if text.size == crate::texts::UNBOUNDED {
+            return self.no(format!("internal error: CALL with the bytes of a part of {a} whose length is not known"));
         }
         // [MF] What is behind the parameter can be read there too (`Sharing::reaching`).
         if self.world.sharing.reaching[id].contains(&parameter_number(&interfaces[id], p)) && p.is_area && p.is_shared && !self.world.sharing.addressed[id].contains(&parameter_number(&interfaces[id], p)) {

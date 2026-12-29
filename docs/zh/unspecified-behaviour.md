@@ -871,7 +871,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 - `UDI072`（MF）：使用级别 11 及以下的产品时，`INITIALIZE` 是否设置对象引用。其页面说索引和指针数据项不受影响，没有提到对象引用（lrpdf9）。
   - 在同样的位置，默认和 `measured` 都拒绝。`unguaranteed` 像指针一样保持它们不变，并给出警告。
 - `UDI073` 和 `UDI074`（MF）：某版本的页面没有列出、但也没有资料说明是后来才有的指令取值。默认在读取指令的地方拒绝，什么都不执行；`unguaranteed` 接受该值并给出警告，`measured` 拒绝，因为 MF 没有可测量的来源。查找记录见[证据](evidence/micro-focus.md#mf-values-of-ssrange-and-comp-6)，处理办法见[指南](using/directives.md#较晚版本才有的值)。
-  - `UDI073`：3.0 之前的 `SSRANGE"2"`（HRCDRHCDIR6Q）。按 `SSRANGE` 执行。
+  - `UDI073`：3.0 之前的 `SSRANGE"2"`（HRCDRHCDIR6Q）。按从 3.0 起的含义执行。
   - `UDI074`：2.2 Update 2 之前的 `COMP-6"3"`（HRCDRHCDIR21、GUID-338E190E）。在这里没有效果。
   - 测试：`values_by_product_hrcdrhcdir6q_hrcdrhcdir21_guid_338e190e_hrcdrhcdir2l_hrcdrhcdir5a`（`crates/cobaltite-rules/src/options.rs`）、`values_which_came_with_a_version_hrcdrhcdir6q_guid_338e190e_hrcdrhcdir21` 和 `values_from_outside_the_source_hrcdrhcdir6q_hrcdrhcdir21_guid_338e190e_hhbuchcomp09`（`apps/cobaltite-cli/tests/guide_directives.rs`）。
 - `UDI030`（MF）：带 `R` 的 `OUTDD` 的记录如何排列（HRCDRHCDIR4Z），大型机方言会设置它。默认以及使用 `measured` 时，写这种记录的 `DISPLAY` 在任何东西执行之前拒绝。使用 `unguaranteed` 时，121 长的记录有 120 个字符的文本，其他长度的记录能放多少就放多少，后面是空格，并给出警告。设计见 `design/mf-outdd.md`。

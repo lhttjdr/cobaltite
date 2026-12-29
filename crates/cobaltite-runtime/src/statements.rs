@@ -383,8 +383,19 @@ pub fn reached(at: i128, size: usize, within: Within, n: i128, max: u64, name: &
 /// bytes. `start` and `length` are those of the characters; without a length it is the rest.
 /// The length can be 0 if `may_be_empty`, as with SSRANGE(ZLEN) of IBM; the start has to be
 /// within the item anyway ("SSRANGE" in the Programming Guide of 6.4).
-pub fn reference_part(start: i128, length: Option<i128>, size: usize, width: usize, may_be_empty: bool, name: &str) -> Result<Range<usize>, String> {
+///
+/// If it `can_leave_item`, it can end behind those bytes, as one of an item of LINKAGE of Micro Focus (HRLHLHEXAM04): whoever
+/// asks then has to find out whether it ends within the storage which the item is in. Such an end is no more than 2^61, so that
+/// nothing which is added to it overflows.
+#[allow(clippy::too_many_arguments)]
+pub fn reference_part(start: i128, length: Option<i128>, size: usize, width: usize, may_be_empty: bool, can_leave_item: bool, name: &str) -> Result<Range<usize>, String> {
     let all = (size / width) as i128;
+    if let (true, Some(length)) = (can_leave_item, length.filter(|&length| start >= 1 && length >= 1)) {
+        let end = (start - 1).saturating_add(length).saturating_mul(width as i128);
+        if end <= 1 << 61 {
+            return Ok((start as usize - 1) * width..end as usize);
+        }
+    }
     let length = length.unwrap_or(all - start + 1);
     let least = if may_be_empty { 0 } else { 1 };
     if start < 1 || length < least || start > all || length > all - start + 1 {
@@ -752,5 +763,22 @@ mod tests {
         assert!(reached(10, 1, within(Reach::Assumed), 7, 3, "E").unwrap_err().ends_with("only with NOBOUNDOPT too (HRCDRHCDIR1I)"));
         assert!(reached(10, 1, within(Reach::Record), 7, 3, "E").unwrap_err().ends_with("what is outside of that is not known (HRCDRHCDIR1I)"));
         assert_eq!((outside(0), outside(7), outside(i128::MAX), outside(i128::MIN + 1)), (-1, 6, 1 << 31, -(1 << 31)));
+    }
+
+    /// HRLHLHEXAM04: a part which can leave its item ends where start and length say, in bytes; HRCDRHCDIR6Q: they are positive.
+    #[test]
+    fn parts_which_leave_their_item_hrlhlhexam04_hrcdrhcdir6q() {
+        let part = |start, length, width, leaves| reference_part(start, length, 4, width, false, leaves, "L");
+        assert_eq!(part(1, Some(10), 1, true), Ok(0..10));
+        assert_eq!(part(6, Some(2), 1, true), Ok(5..7));
+        // Characters of two bytes.
+        assert_eq!((part(2, Some(3), 2, true), part(2, Some(1), 2, true)), (Ok(2..8), Ok(2..4)));
+        // Without a length it ends with the item, so it cannot start behind it.
+        assert_eq!(part(3, None, 1, true), Ok(2..4));
+        assert!(part(5, None, 1, true).is_err());
+        for (start, length) in [(0, 2), (-1, 2), (1, 0), (2, -1), (1, i128::MAX), (i128::MAX, 1)] {
+            assert!(part(start, Some(length), 1, true).is_err(), "{start}:{length}");
+        }
+        assert!(part(1, Some(5), 1, false).is_err() && part(1, Some(3), 2, false).is_err());
     }
 }

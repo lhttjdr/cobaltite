@@ -3397,9 +3397,14 @@ fn has_floating_literal(n: &Rc<Tree>) -> bool {
     !n.is_node_named("nestedStatements") && (n.is_node_named("floatingPoint") || n.children().iter().any(has_floating_literal))
 }
 
-/// Whether two places can have bytes in common, with all occurrences of their tables.
+/// Whether two places can have bytes in common, with all occurrences of their tables. [MF] A part which can go beyond its item can be all
+/// from there on.
 fn overlaps(a: &Place, b: &Place) -> bool {
-    a.area == b.area && a.address < b.address + b.size && b.address < a.address + a.size
+    let end = |p: &Place| match p.part.as_ref().is_some_and(|part| part.can_leave_item) {
+        true => usize::MAX,
+        false => p.address + p.size,
+    };
+    a.area == b.area && a.address < end(b) && b.address < end(a)
 }
 
 /// Coverage: numbers the [`Condition::Observed`] of a decision in the order in which they are written,

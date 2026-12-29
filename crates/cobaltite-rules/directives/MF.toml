@@ -4787,27 +4787,31 @@ value = "3"
 has = false
 why = "ssrange-3-came-with-3.0"
 since."VC-3.0" = { has = true }
-setting = { "ssrange" = "empty-parts" }
+setting = { "part_checks" = "inside-or-empty" }
 
 [[SSRANGE.form]]
 value = "2"
 point = "UDI073"
 why = "ssrange-2-untold"
 since."VC-3.0" = { has = true }
-setting = { "ssrange" = "no-empty-parts" }
+setting = { "part_checks" = "inside" }
 
 [[SSRANGE.form]]
 value = "1"
-setting = { "ssrange" = "no-empty-parts" }
+setting = { "part_checks" = "positive" }
 
+# Without a value it is "1" up to 2.3 Update 2, whose pages list only that (negative or zero
+# values), and "2" from 3.0 on.
 [[SSRANGE.form]]
 no-value = true
-setting = { "ssrange" = "no-empty-parts" }
+setting = { "part_checks" = "positive" }
+since."VC-3.0" = { setting = { "part_checks" = "inside" } }
 
+# The default. SSRANGE sets BOUND too, NOSSRANGE leaves it as it is.
 [[SSRANGE.form]]
 no = true
 no-value = true
-setting = { "allows_empty_parts" = false }
+setting = { "part_checks" = "off" }
 
 [STICKY-LINKAGE]
 page = "HRCDRHCDIR6S"

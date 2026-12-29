@@ -150,6 +150,10 @@ pub(crate) fn point_of_count(is_point: bool, least: u64) -> &'static str {
     }
 }
 
+/// [MF] The size of a text which is a part that can go beyond its item, of which only the run knows how long it is
+/// (`cobaltite_ir::Part::can_leave_item`): more than any item has.
+pub(crate) const UNBOUNDED: usize = 1 << 30;
+
 impl Translator<'_> {
     /// A `Cobol.Order` for an order of characters: the position of each of the 256, and the first one at each position, in pieces of 32;
     /// for that of NATIVE"EBCDIC" also the lowest and the highest place of each, and what is decided at UDI084.
@@ -271,7 +275,7 @@ impl Translator<'_> {
 
     /// The area of a place which is no part, as long as it is now.
     pub(crate) fn area_now(&mut self, item: cobaltite_semantics::ItemId, p: &Place) -> Result<String> {
-        if p.cut.is_none() {
+        if p.cut.is_none() || p.part.as_ref().is_some_and(|part| part.can_leave_item) {
             return self.area_of(item, p);
         }
         let length = self.length_now(p)?;
@@ -325,7 +329,9 @@ impl Translator<'_> {
         if matches!(p.item.and_then(|i| self.format(i)), Some(Format::Floating(_))) {
             return self.no(format!("the characters of the number {}", p.name));
         }
-        if let Some(cut) = &p.cut {
+        // [MF] A part which can go beyond its item is in the storage there, whatever occurrences the item has.
+        let beyond = if p.part.as_ref().is_some_and(|part| part.can_leave_item) { self.based_part(p)? } else { None };
+        if let (Some(cut), None) = (&p.cut, &beyond) {
             let length = self.length_after(0, p, cut)?;
             let size = self.whole_size(p);
             if let Some(area) = self.area_in_use(p)? {
@@ -349,11 +355,14 @@ impl Translator<'_> {
             }
             return Ok(Text { code: format!("Cobol.strip({full})"), full, size: p.size, is_constant: false, varies: true });
         }
-        if let (Some(area), Some(part)) = (self.based_part(p)?, &p.part) {
+        let based = if beyond.is_some() { beyond } else { self.based_part(p)? };
+        if let (Some(area), Some(part)) = (based, &p.part) {
             // Only these bytes, which need not all be in the storage where it is.
             let full = format!("{area}.text()");
-            let varies = literal(part.length.as_ref().unwrap_or(&part.start)).is_none();
-            return Ok(Text { code: format!("Cobol.strip({full})"), full, size: p.size, is_constant: false, varies });
+            let length = literal(part.length.as_ref().unwrap_or(&part.start));
+            // One which can go beyond the item can be longer than that.
+            let size = if part.can_leave_item { length.and_then(|n| usize::try_from(n).ok()).unwrap_or(UNBOUNDED).min(UNBOUNDED) } else { p.size };
+            return Ok(Text { code: format!("Cobol.strip({full})"), full, size, is_constant: false, varies: length.is_none() });
         }
         let whole = self.whole_size(p);
         let path = self.path(p)?;
@@ -407,6 +416,9 @@ impl Translator<'_> {
 
     /// A part of a text with this size.
     pub fn part_of(&mut self, part: &Part, source: &str, whole: usize) -> Result<Text> {
+        if whole == UNBOUNDED {
+            return self.no("internal error: a part of a part of an item of LINKAGE whose length is not known");
+        }
         let (start, length, size) = self.bounds(part, whole)?;
         // With SSRANGE(ZLEN) of IBM ("SSRANGE" in the Programming Guide of 6.4, SC27-8714-03) the part can
         // have no characters, as `statements::reference_part` of cobaltite-runtime allows with `may_be_empty`.
@@ -625,6 +637,9 @@ impl Translator<'_> {
             }
         }
         if to.cut.is_some() {
+            if let Some(code) = self.moved_beyond(from, to)? {
+                return Ok(code);
+            }
             let known = to.part.as_ref().and_then(|p| literal(p.length.as_ref()?)).map(|n| n as usize);
             let text = match (from, known) {
                 (Operand::Figurative(f), None) if *f != Figurative::Space => {
@@ -684,6 +699,9 @@ impl Translator<'_> {
         if number_of(to).is_some() {
             let value = self.moved_number(from, to)?;
             return Ok(assigned(&target, &self.stored(value, to, false)?));
+        }
+        if let Some(code) = self.moved_beyond(from, to)? {
+            return Ok(code);
         }
         if let Some(part) = &to.part {
             if to.item.and_then(|i| crate::data::number_of_item(self.program, i)).is_some() {
@@ -844,6 +862,21 @@ impl Translator<'_> {
         Ok(self.set_text(to, &target, &new))
     }
 
+    /// [MF] A MOVE to a part which can go beyond its item of LINKAGE: into the storage there.
+    fn moved_beyond(&mut self, from: &Operand, to: &Place) -> Result<Option<String>> {
+        let Some(part) = to.part.as_ref().filter(|part| part.can_leave_item) else { return Ok(None) };
+        let Some(area) = self.based_part(to)? else { return Ok(None) };
+        let known = part.length.as_ref().and_then(literal).and_then(|n| usize::try_from(n).ok());
+        Ok(Some(match (from, known) {
+            // A long one is made when the program runs, and is no literal in the class.
+            (Operand::Figurative(f), known) if *f != Figurative::Space && known.is_none_or(|n| n > 1000) => {
+                let unit = if let Figurative::All(t) = f { t.clone() } else { figurative_bytes(f, 1) };
+                format!("Cobol.fill({area}, {})", quoted(&unit))
+            }
+            _ => format!("{area}.set({})", self.text(from, known.unwrap_or(1).min(UNBOUNDED))?.code),
+        }))
+    }
+
     /// The statement for a MOVE of characters.
     pub fn moved_text(&mut self, text: Text, to: &Place) -> Result<String> {
         if to.part.is_some() || to.cut.is_some() {
@@ -914,7 +947,9 @@ impl Translator<'_> {
                     self.note_numbers(to);
                 }
                 let code = if text.size > to.size {
-                    self.note(format!("{} has room for {} of {} characters", to.name, to.size, text.size));
+                    if text.size != UNBOUNDED {
+                        self.note(format!("{} has room for {} of {} characters", to.name, to.size, text.size));
+                    }
                     format!("Cobol.left({}, {})", text.code, to.size)
                 } else if self.is_group(to) && !text.is_constant {
                     text.full

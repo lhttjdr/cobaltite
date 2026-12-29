@@ -1,0 +1,2413 @@
+=== lkp-002 the whole record of the caller from its first byte on (HRLHLHEXAM04)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+move 10 to n call "S" using r n
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(18) comp-5.
+procedure division using l n.
+display "before" display l(1:n) goback.
+end program S.
+--- out
+before
+abcdefghij
+=== lkp-003 MOVE to a part behind the item: the caller has the bytes (HRLHLHEXAM04)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+01 m pic 9(4) comp-5 value 3.
+procedure division.
+move 2 to n call "S" using r n display r
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(18) comp-5.
+procedure division using l n.
+add 1 to n move "zz" to l(n:2) subtract 1 from n move "y" to l(9:n) goback.
+end program S.
+--- out
+abzzefghy 
+=== lkp-004 a part which begins behind the item (HRLHLHCLANU045F005)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+move 5 to n call "S" using r n
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(18) comp-5.
+procedure division using l n.
+display l(n:2) goback.
+end program S.
+--- out
+ef
+=== lkp-005 without a length it ends with the item (HRLHLHCLANU045F005)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+move 1 to n call "S" using r n
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(18) comp-5.
+procedure division using l n.
+display l(n:) goback.
+end program S.
+--- out
+a
+=== lkp-006 an argument within a record: to the end of its level 01 (HRLHLHEXAM04)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+move 9 to n call "S" using b n
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(18) comp-5.
+procedure division using l n.
+display "before" display l(1:n) goback.
+end program S.
+--- out
+before
+bcdefghij
+=== lkp-007 one byte behind the level 01 of the argument (HRLHLHCLANU045F005)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+move 10 to n call "S" using b n
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(18) comp-5.
+procedure division using l n.
+display "before" display l(1:n) goback.
+end program S.
+--- out
+before
+--- told
+L goes up to byte 10, but the program was called with something of 9 bytes
+=== lkp-008 another level 01 behind that of the argument (HRLHLHCLANU045F005)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 w pic x value "w".
+01 v pic x value "v".
+procedure division.
+move 2 to n call "S" using w n display v
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(18) comp-5.
+procedure division using l n.
+display "before" display l(1:n) goback.
+end program S.
+--- out
+before
+--- told
+L goes up to byte 2, but the program was called with something of 1 bytes
+=== lkp-009 a level 77 as the argument (HRLHLHCLANU045F005)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+77 w pic x(3) value "xyz".
+procedure division.
+move 3 to n call "S" using w n move 4 to n call "S" using w n
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(18) comp-5.
+procedure division using l n.
+display "before" display l(1:n) goback.
+end program S.
+--- out
+before
+xyz
+before
+--- told
+L goes up to byte 4, but the program was called with something of 3 bytes
+=== lkp-010 an occurrence of a table as the argument (HRLHLHEXAM04)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 g value "a1b2c3d4e5".
+03 t pic x(2) occurs 5.
+01 i pic 9 value 3.
+procedure division.
+move 6 to n call "S" using t(i) n
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(18) comp-5.
+procedure division using l n.
+display "before" display l(1:n) goback.
+end program S.
+--- out
+before
+c3d4e5
+=== lkp-011 a part as the argument (HRLHLHEXAM04)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 x pic x(10) value "abcdefghij".
+procedure division.
+move 7 to n call "S" using x(4:2) n
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(18) comp-5.
+procedure division using l n.
+display "before" display l(1:n) goback.
+end program S.
+--- out
+before
+defghij
+=== lkp-012 a record of a file as the argument, which has a longer record too (HRLHLHEXAM04)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" organization line sequential.
+data division.
+file section.
+fd f.
+01 r1 pic x(2).
+01 r2 pic x(6).
+working-storage section.
+01 n pic 9(18) comp-5.
+procedure division.
+open output f move "uvwxyz" to r2 move 2 to n call "S" using r1 n close f
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(18) comp-5.
+procedure division using l n.
+display "before" display l(1:n) goback.
+end program S.
+--- out
+before
+uv
+=== lkp-013 BY CONTENT: the copy is as long as the argument (HRLHLHDPF602)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+move 10 to n call "S" using by content r by reference n display r
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(18) comp-5.
+procedure division using l n.
+move "z" to l(n:1) display l(1:n) goback.
+end program S.
+--- out
+abcdefghiz
+abcdefghij
+=== lkp-014 BY VALUE: the copy is as long as the argument (HRLHLHDPF602)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 x pic x(4) comp-5 value 1684234849.
+procedure division.
+move 4 to n call "S" using by value x by reference n
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x(4) comp-5.
+01 k redefines l pic x.
+01 n pic 9(18) comp-5.
+procedure division using by value l by reference n.
+display k(1:n) goback.
+end program S.
+--- out
+abcd
+=== lkp-015 passed on to a third program (HRLHLHDPF602)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+move 9 to n call "S" using b n display r
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(18) comp-5.
+procedure division using l n.
+call "T" using l n goback.
+end program S.
+identification division.
+program-id. T.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(18) comp-5.
+procedure division using l n.
+display l(1:n) move "z" to l(n:1) goback.
+end program T.
+--- out
+bcdefghij
+abcdefghiz
+=== lkp-016 an item at the address of another one (HRLHLHEXAM04)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+01 p pointer.
+linkage section.
+01 l pic x.
+procedure division.
+set p to address of b set address of l to p move 9 to n display l(1:n)
+goback.
+end program M.
+--- out
+bcdefghij
+=== lkp-017 an item at an address moved on (HRLHLHEXAM04)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+01 p pointer.
+linkage section.
+01 l pic x.
+procedure division.
+set p to address of r set p up by 3 set address of l to p move 7 to n display l(1:n) add 1 to n display l(1:n)
+goback.
+end program M.
+--- out
+defghij
+--- told
+L goes up to byte 8, but there are only 7 bytes from the address of its record on
+=== lkp-018 a block of ALLOCATE, all of it and one byte more (HRLHLHEXAM04)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 p pointer.
+linkage section.
+01 l pic x.
+procedure division.
+allocate 64 characters returning p set address of l to p move 64 to n move all "xy" to l(1:n) display l(1:n) add 1 to n display l(1:n)
+goback.
+end program M.
+--- out
+xyxyxyxyxyxyxyxyxyxyxyxyxyxyxyxyxyxyxyxyxyxyxyxyxyxyxyxyxyxyxyxy
+--- told
+L goes up to byte 65, but there are only 64 bytes from the address of its record on
+=== lkp-019 a block which FREE gave back (HRLHLHEXAM04)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 p pointer.
+linkage section.
+01 l pic x.
+procedure division.
+allocate 64 characters returning p set address of l to p free p move 4 to n display "before" display l(1:n)
+goback.
+end program M.
+--- out
+before
+--- told
+ is used, but its address is
+=== lkp-020 an item which has no address (HRLHLHEXAM04)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+linkage section.
+01 l pic x.
+procedure division.
+set address of l to null move 4 to n display "before" display l(1:n)
+goback.
+end program M.
+--- out
+before
+--- told
+ is used, but it has no address
+=== lkp-021 a group as the parameter (HRLHLHCLANU045F005)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+move 10 to n call "S" using r n
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l.
+03 l1 pic x.
+03 l2 pic x.
+01 n pic 9(18) comp-5.
+procedure division using l n.
+display "before" display l(1:n) goback.
+end program S.
+--- out
+before
+abcdefghij
+=== lkp-022 an item within a group of LINKAGE (HRLHLHEXAM04)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+move 9 to n call "S" using r n
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l.
+03 l1 pic x.
+03 l2 pic x.
+01 n pic 9(18) comp-5.
+procedure division using l n.
+display l2(1:n) goback.
+end program S.
+--- out
+bcdefghij
+=== lkp-023 an occurrence of a table of LINKAGE (HRLHLHEXAM04)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+01 i pic 9 value 2.
+procedure division.
+move 6 to n call "S" using r n i
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l.
+03 t pic x(2) occurs 2.
+01 i pic 9.
+01 n pic 9(18) comp-5.
+procedure division using l n i.
+display t(i)(1:n) goback.
+end program S.
+--- out
+cdefgh
+=== lkp-025 a literal length (post 6988)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+call "S" using r n
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(18) comp-5.
+procedure division using l n.
+display l(1:10) goback.
+end program S.
+--- out
+abcdefghij
+=== lkp-026 literals over an item of WORKING-STORAGE (HRLHLHCLANU045F005)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+display "before" display a(1:3)
+goback.
+end program M.
+--- out
+--- told
+(1:3) is not within a, which has 1 character
+=== lkp-027 a start of 0 (HRLHLHCLANU045F005)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+move 0 to n call "S" using r n
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(18) comp-5.
+procedure division using l n.
+display "before" display l(n:1) goback.
+end program S.
+--- out
+before
+--- told
+(0:1) is not within
+=== lkp-028 SSRANGE"1" does not check the end (HRCDRHCDIR6Q)
+--- status 0 dialect MF compiled yes java yes
+$set ssrange"1"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+move 10 to n call "S" using r n
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(18) comp-5.
+procedure division using l n.
+display "before" display l(1:n) goback.
+end program S.
+--- out
+before
+abcdefghij
+=== lkp-029 SSRANGE"2" checks the end (HRCDRHCDIR6Q)
+--- status stops dialect MF compiled yes java yes
+$set ssrange"2"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+move 10 to n call "S" using r n
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(18) comp-5.
+procedure division using l n.
+display "before" display l(1:n) goback.
+end program S.
+--- out
+before
+--- told
+(1:10) is not within
+=== lkp-030 SSRANGE"3" checks the end (HRCDRHCDIR6Q)
+--- status stops dialect MF compiled yes java yes
+$set ssrange"3"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+move 10 to n call "S" using r n
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(18) comp-5.
+procedure division using l n.
+display "before" display l(1:n) goback.
+end program S.
+--- out
+before
+--- told
+(1:10) is not within
+=== lkp-032 BOUND and CHECK change nothing here (HRCDRHCDIR1H HRCDRHCDIR8E)
+--- status 0 dialect MF compiled yes java yes
+$set bound check checknum
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+move 10 to n call "S" using r n
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(18) comp-5.
+procedure division using l n.
+display "before" display l(1:n) goback.
+end program S.
+--- out
+before
+abcdefghij
+=== lkp-033 an item of WORKING-STORAGE, within its level 01 (HRLHLHCLANU045F005)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+move 3 to n display "before" display a(1:n)
+goback.
+end program M.
+--- out
+before
+--- told
+(1:3) is not within
+=== lkp-034 the result of a function (HRLHLHCLANU045F005)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+move 9 to n display "before" display function upper-case(a)(1:n)
+goback.
+end program M.
+--- out
+before
+--- told
+(1:9) is not within
+=== lkp-035 another dialect: IBM (as other dialects have it)
+--- status stops dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(9) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+move 10 to n call "S" using r n
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(9) comp-5.
+procedure division using l n.
+display "before" display l(1:n) goback.
+end program S.
+--- out
+before
+--- told
+(1:10) is not within
+=== lkp-036 both operands in the same memory, not overlapping (HRLHLHEXAM04)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+move 3 to n call "S" using r n display r
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(18) comp-5.
+procedure division using l n.
+move l(1:n) to l(5:n) goback.
+end program S.
+--- out
+abcdabchij
+=== lkp-041 without a length, from behind the item on (HRLHLHCLANU045F005)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+move 2 to n call "S" using r n
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(18) comp-5.
+procedure division using l n.
+display "before" display l(n:) goback.
+end program S.
+--- out
+before
+--- told
+(2:0) is not within
+=== lkp-042 MOVE one byte behind the level 01 of the argument (HRLHLHCLANU045F005)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+move 10 to n call "S" using b n display r
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(18) comp-5.
+procedure division using l n.
+display "before" move all "z" to l(1:n) goback.
+end program S.
+--- out
+before
+--- told
+L goes up to byte 10, but the program was called with something of 9 bytes
+=== lkp-043 a length of 18 digits, and a start: nothing overflows (HRLHLHCLANU045F005)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+move 999999999999999999 to n call "S" using r n
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(18) comp-5.
+procedure division using l n.
+display "before" display l(n:n) goback.
+end program S.
+--- out
+before
+--- told
+L goes up to byte 1999999999999999997, but the program was called with something of 10 bytes
+=== lkp-044 an EXTERNAL item as the argument (HRLHLHEXAM04)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 e is external.
+03 e1 pic x(2).
+03 e2 pic x(3).
+procedure division.
+move "vwxyz" to e move 5 to n call "S" using e1 n
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(18) comp-5.
+procedure division using l n.
+display "before" display l(1:n) goback.
+end program S.
+--- out
+before
+vwxyz
+=== lkp-045 an item of LOCAL-STORAGE as the argument (HRLHLHEXAM04)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+local-storage section.
+01 o value "vwxyz".
+03 o1 pic x(2).
+03 o2 pic x(3).
+procedure division.
+move 5 to n call "S" using o1 n
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(18) comp-5.
+procedure division using l n.
+display "before" display l(1:n) goback.
+end program S.
+--- out
+before
+vwxyz
+=== lkp-046 BY CONTENT: behind the copy, though the record goes on (HRLHLHDPF602)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+move 2 to n call "S" using by content a by reference n
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(18) comp-5.
+procedure division using l n.
+display "before" display l(1:n) goback.
+end program S.
+--- out
+before
+--- told
+L goes up to byte 2, but the program was called with something of 1 bytes
+=== lkp-047 a number of USAGE DISPLAY as the parameter (HRLHLHCLANU045F005)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic 9(4) value 1234.
+03 b pic x(3) value "xyz".
+procedure division.
+move 7 to n call "S" using r n display r
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic 9(4).
+01 n pic 9(18) comp-5.
+procedure division using l n.
+display l(1:n) move "5w" to l(4:2) goback.
+end program S.
+--- out
+1234xyz
+1235wyz
+=== lkp-048 an item within a group of LINKAGE, behind the argument (HRLHLHCLANU045F005)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+move 10 to n call "S" using r n
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l.
+03 l1 pic x.
+03 l2 pic x.
+01 n pic 9(18) comp-5.
+procedure division using l n.
+display "before" display l2(1:n) goback.
+end program S.
+--- out
+before
+--- told
+L2 goes up to byte 11, but the program was called with something of 10 bytes
+=== lkp-050 a literal start behind the item (COBCH1111)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+call "S" using r n display r
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(18) comp-5.
+procedure division using l n.
+display l(5:2) move "yz" to l(9:2) goback.
+end program S.
+--- out
+ef
+abcdefghyz
+=== lkp-051 literals which go behind the argument (HRLHLHCLANU045F005)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+call "S" using r n
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(18) comp-5.
+procedure division using l n.
+display "before" display l(1:11) goback.
+end program S.
+--- out
+before
+--- told
+L goes up to byte 11, but the program was called with something of 10 bytes
+=== lkp-052 literals with SSRANGE"2" (HRCDRHCDIR6Q)
+--- status stops dialect MF compiled yes java yes
+$set ssrange"2"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+call "S" using r n
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(18) comp-5.
+procedure division using l n.
+display "before" display l(1:10) goback.
+end program S.
+--- out
+--- told
+(1:10) is not within l, which has 1 character
+=== lkp-053 literals with SSRANGE"3" (HRCDRHCDIR6Q)
+--- status stops dialect MF compiled yes java yes
+$set ssrange"3"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+call "S" using r n
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(18) comp-5.
+procedure division using l n.
+display "before" display l(1:10) goback.
+end program S.
+--- out
+--- told
+(1:10) is not within l, which has 1 character
+=== lkp-054 a length of 0 (HRLHLHCLANU045F005)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+move 0 to n call "S" using r n
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(18) comp-5.
+procedure division using l n.
+display "before" display l(1:n) goback.
+end program S.
+--- out
+before
+--- told
+(1:0) is not within
+=== lkp-055 a negative length (HRLHLHCLANU045F005)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+01 m pic s9(4) comp-5 value -2.
+procedure division.
+call "S" using r m
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 m pic s9(4) comp-5.
+01 n pic 9(18) comp-5.
+procedure division using l m.
+display "before" display l(4:m) goback.
+end program S.
+--- out
+before
+--- told
+(4:-2) is not within
+=== lkp-056 SSRANGE"1" checks a length of 0 (HRCDRHCDIR6Q)
+--- status stops dialect MF compiled yes java yes
+$set ssrange"1"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+move 0 to n call "S" using r n
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(18) comp-5.
+procedure division using l n.
+display "before" display l(1:n) goback.
+end program S.
+--- out
+before
+--- told
+(1:0) is not within
+=== lkp-057 SSRANGE without a number, from 3.0 on (HRCDRHCDIR6Q)
+--- status stops dialect MF compiled yes java yes
+$set ssrange
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+move 10 to n call "S" using r n
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(18) comp-5.
+procedure division using l n.
+display "before" display l(1:n) goback.
+end program S.
+--- out
+before
+--- told
+(1:10) is not within
+=== lkp-058 SSRANGE without a number at 2.3 Update 2 (HRCDRHCDIR6Q)
+--- status 0 dialect MF:VC-2.3-U2 compiled yes java yes
+$set ssrange
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+move 10 to n call "S" using r n
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(18) comp-5.
+procedure division using l n.
+display "before" display l(1:n) goback.
+end program S.
+--- out
+before
+abcdefghij
+=== lkp-061 SSRANGE"3" lets the length be 0 (HRCDRHCDIR6Q)
+--- status 0 dialect MF compiled yes java yes
+$set ssrange"3"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+move 0 to n call "S" using r n
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(18) comp-5.
+procedure division using l n.
+display "[" l(1:n) "]" goback.
+end program S.
+--- out
+[]
+=== lkp-062 NOBOUND after SSRANGE"2" changes nothing here (HRCDRHCDIR1H)
+--- status stops dialect MF compiled yes java yes
+$set ssrange"2" nobound
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+move 10 to n call "S" using r n
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(18) comp-5.
+procedure division using l n.
+display "before" display l(1:n) goback.
+end program S.
+--- out
+before
+--- told
+(1:10) is not within
+=== lkp-063 an item of LOCAL-STORAGE, within its level 01 (HRLHLHCLANU045F005)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+local-storage section.
+01 o value "vwxyz".
+03 o1 pic x(2).
+03 o2 pic x(3).
+procedure division.
+move 3 to n display "before" display o1(1:n)
+goback.
+end program M.
+--- out
+before
+--- told
+(1:3) is not within
+=== lkp-065 another dialect: ISO:1985 (as other dialects have it)
+--- status stops dialect ISO:1985 compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(4).
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+move 10 to n call "S" using r n
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(4).
+procedure division using l n.
+display "before" display l(1:n) goback.
+end program S.
+--- out
+before
+--- told
+(1:10) is not within
+=== lkp-072 IF (HRLHLHEXAM04)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+move 10 to n call "S" using r n
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(18) comp-5.
+procedure division using l n.
+if l(1:n) = "abcdefghij" display "same" end-if if l(1:n) > "abcdefghii" display "more" end-if goback.
+end program S.
+--- out
+same
+more
+=== lkp-073 STRING from a part behind the item (HRLHLHEXAM04)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+01 t pic x(12) value spaces.
+procedure division.
+move 9 to n call "S" using r n t
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 t pic x(12).
+01 n pic 9(18) comp-5.
+procedure division using l n t.
+string l(2:n) delimited by size "." delimited by size into t display t goback.
+end program S.
+--- out
+bcdefghij.  
+=== lkp-074 UNSTRING of a part behind the item (HRLHLHEXAM04)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r pic x(7) value "ab,cd,e".
+01 t pic x(3).
+01 u pic x(3).
+procedure division.
+move 7 to n call "S" using r n t u display t u
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 t pic x(3).
+01 u pic x(3).
+01 n pic 9(18) comp-5.
+procedure division using l n t u.
+unstring l(1:n) delimited by "," into t u goback.
+end program S.
+--- out
+ab cd 
+=== lkp-075 INSPECT of a part behind the item (HRLHLHEXAM04)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r pic x(7) value "abacada".
+01 k pic 9 value 0.
+procedure division.
+move 7 to n call "S" using r n k display r k
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 k pic 9.
+01 n pic 9(18) comp-5.
+procedure division using l n k.
+inspect l(1:n) tallying k for all "a" inspect l(1:n) replacing all "a" by "z" goback.
+end program S.
+--- out
+zbzczdz4
+=== lkp-076 INITIALIZE of a part behind the item (HRLHLHEXAM04)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+move 4 to n call "S" using r n display r "."
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(18) comp-5.
+procedure division using l n.
+initialize l(3:n) goback.
+end program S.
+--- out
+ab    ghij.
+=== lkp-077 ACCEPT into a part behind the item (HRLHLHEXAM04)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+01 e pic 9(8).
+01 g redefines e pic x(8).
+procedure division.
+move 8 to n accept e from date yyyymmdd call "S" using r n if r(1:2) = "ab" and r(3:2) = g(1:2) display "date" end-if
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(18) comp-5.
+procedure division using l n.
+accept l(3:n) from date yyyymmdd goback.
+end program S.
+--- out
+date
+=== lkp-078 a part behind the item as an argument (HRLHLHEXAM04)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+move 4 to n call "S" using r n display r
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(18) comp-5.
+procedure division using l n.
+call "T" using l(3:n) goback.
+end program S.
+identification division.
+program-id. T.
+data division.
+linkage section.
+01 k pic x(4).
+procedure division using k.
+display k move "z" to k(1:1) goback.
+end program T.
+--- out
+cdef
+abzdefghij
+=== lkp-082 a GLOBAL item of LINKAGE in a program within the program (HRLHLHEXAM04)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+move 10 to n call "S" using r n
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l global pic x.
+01 n global pic 9(18) comp-5.
+procedure division using l n.
+call "T" goback.
+identification division.
+program-id. T.
+procedure division.
+display l(1:n) goback.
+end program T.
+end program S.
+--- out
+abcdefghij
+=== lkp-085 the item of RETURNING, which has the storage of that of the caller (HRLHLHDPF602)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+move 4 to n call "S" using n returning a display r
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(18) comp-5.
+procedure division using n returning l.
+move "wxyz" to l(1:n) goback.
+end program S.
+--- out
+wxyzefghij
+=== lkp-086 REDEFINES in LINKAGE (HRLHLHEXAM04)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+move 10 to n call "S" using r n
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 k redefines l pic x(2).
+01 n pic 9(18) comp-5.
+procedure division using l n.
+display k(1:n) goback.
+end program S.
+--- out
+abcdefghij
+=== lkp-087 OMITTED as the argument (HRLHLHDPF602)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+move 4 to n call "S" using omitted n
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(18) comp-5.
+procedure division using l n.
+display "before" display l(1:n) goback.
+end program S.
+--- out
+before
+--- told
+L is used, but the program was called without it
+=== lkp-089 an argument whose length varies by OCCURS DEPENDING ON (HRLHLHEXAM04)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 c pic 9 value 2.
+01 v.
+03 v1 pic x value "v".
+03 t pic x occurs 1 to 5 depending on c.
+procedure division.
+move 5 to c move "vabcde" to v move 2 to c move 6 to n call "S" using v n
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(18) comp-5.
+procedure division using l n.
+display "before" display l(1:n) goback.
+end program S.
+--- out
+before
+vabcde
+=== lkp-090 one item passed twice: each name has the bytes of the other (HRLHLHEXAM04)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+move 9 to n call "S" using a b n display r
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 k pic x.
+01 n pic 9(18) comp-5.
+procedure division using l k n.
+move "z" to l(2:1) display k(1:n) move "y" to k(n:1) display l(10:1) goback.
+end program S.
+--- out
+zcdefghij
+y
+azcdefghiy
+=== lkp-091 CALL by a name in an item (HRLHLHEXAM04)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+01 s pic x(8) value "S".
+procedure division.
+move 10 to n call s using r n
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(18) comp-5.
+procedure division using l n.
+display "before" display l(1:n) goback.
+end program S.
+--- out
+before
+abcdefghij
+=== lkp-092 an argument shorter than the parameter (HRLHLHCLANU045F005)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r pic x(3) value "abc".
+procedure division.
+move 4 to n call "S" using r n
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x(2).
+01 n pic 9(18) comp-5.
+procedure division using l n.
+display l(1:2) display "before" display l(2:n) goback.
+end program S.
+--- out
+ab
+before
+--- told
+L goes up to byte 5, but the program was called with something of 3 bytes
+=== lkp-081 a parameter of a method (HRLHLHEXAM04 HRLHLHPDF90D)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+object section.
+class-control.
+Thing is class "thing".
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+move 9 to n invoke Thing "go" using b n display r goback.
+end program M.
+*>file thing.cbl
+class-id. Thing inherits from Base.
+object section.
+class-control.
+Thing is class "thing"
+Base is class "base".
+class-object.
+method-id. "go".
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(18) comp-5.
+procedure division using l n.
+display l(1:n) move "z" to l(n:1) exit method.
+end method "go".
+end class-object.
+end class Thing.
+--- out
+bcdefghij
+abcdefghiz
+=== lkp-094 MOVE of a part to an item which it reaches: they share storage, though no description says so (HRLHLHEXAM04 HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes unspecified URR061
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+move 8 to n call "S" using r n display r
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 g.
+03 e pic x.
+03 f pic x.
+01 n pic 9(18) comp-5.
+procedure division using g n.
+move f(1:n) to e(1:8) goback.
+end program S.
+--- out
+bcdefghiij
+=== lkp-095 a part after RETURNING which goes behind the argument: before the program is called (HRLHLHDPF602)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+move 10 to n call "S" using r n
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(18) comp-5.
+procedure division using l n.
+display "before" call "T" returning l(n:2) goback.
+end program S.
+identification division.
+program-id. T.
+data division.
+linkage section.
+01 v pic xx.
+procedure division returning v.
+display "called" move "yz" to v goback.
+end program T.
+--- out
+before
+--- told
+L goes up to byte 11, but the program was called with something of 10 bytes
+=== lkp-096 a part after RETURNING behind the item (HRLHLHDPF602)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+move 9 to n call "S" using r n display r
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(18) comp-5.
+procedure division using l n.
+call "T" returning l(n:2) goback.
+end program S.
+identification division.
+program-id. T.
+data division.
+linkage section.
+01 v pic xx.
+procedure division returning v.
+display "called" move "yz" to v goback.
+end program T.
+--- out
+called
+abcdefghyz
+=== lkp-097 literals BY CONTENT behind the item: the copy is as long as the part (HRLHLHEXAM04 HRLHLHDPF602)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+move 1 to n call "S" using r n display r
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(18) comp-5.
+procedure division using l n.
+call "T" using by content l(3:4) goback.
+end program S.
+identification division.
+program-id. T.
+data division.
+linkage section.
+01 k pic x(4).
+procedure division using k.
+display k goback.
+end program T.
+--- out
+cdef
+abcdefghij
+=== lkp-098 BY CONTENT with a length which only the run knows, behind the item: the copy has the size of the item: not yet (HRLHLHDPF602)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+move 4 to n call "S" using r n
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(18) comp-5.
+procedure division using l n.
+display "before" call "T" using by content l(1:n) goback.
+end program S.
+identification division.
+program-id. T.
+data division.
+linkage section.
+01 k pic x(4).
+procedure division using k.
+display k goback.
+end program T.
+--- out
+before
+--- told
+(1:4) is not within
+=== lkp-099 a part within the item as an argument, with numbers which only the run knows (HRLHLHDPF602)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+move 4 to n call "S" using r n display r
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x(9).
+01 n pic 9(18) comp-5.
+procedure division using l n.
+call "T" using l(n:4) goback.
+end program S.
+identification division.
+program-id. T.
+data division.
+linkage section.
+01 k pic x(4).
+procedure division using k.
+display k goback.
+end program T.
+--- out
+defg
+abcdefghij
+=== lkp-101 CALL by a name in an item with a part as long as the parameter, which is longer than the item (HRLHLHDPF602)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+move 4 to n call "S" using r n
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w pic x(8) value "T".
+linkage section.
+01 l pic x(2).
+01 n pic 9(18) comp-5.
+procedure division using l n.
+call w using l(1:n) goback.
+end program S.
+identification division.
+program-id. T.
+data division.
+linkage section.
+01 k pic x(4).
+procedure division using k.
+display k goback.
+end program T.
+--- out
+abcd
+=== lkp-102 a group with an OCCURS DEPENDING ON: beyond the occurrences which there are (HRLHLHEXAM04)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "2".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+move 8 to n call "S" using r n display r
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l.
+03 c pic 9.
+03 t pic x occurs 1 to 5 depending on c.
+01 n pic 9(18) comp-5.
+procedure division using l n.
+display l(1:n) move "yz" to l(n:2) move all "x" to l(5:3) goback.
+end program S.
+--- out
+2bcdefgh
+2bcdxxxyzj
+=== lkp-103 the same behind the storage of the argument (HRLHLHCLANU045F005)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "2".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+move 11 to n call "S" using r n
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l.
+03 c pic 9.
+03 t pic x occurs 1 to 5 depending on c.
+01 n pic 9(18) comp-5.
+procedure division using l n.
+display "before" display l(1:n) goback.
+end program S.
+--- out
+before
+--- told
+L goes up to byte 11, but the program was called with something of 10 bytes
+=== lkp-104 a GLOBAL item of WORKING-STORAGE, which a program within the program passes (HRLHLHEXAM04)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 z pic x(3) value "zzz".
+01 r global.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+01 n global pic 9(18) comp-5.
+procedure division.
+move 9 to n call "I" display r goback.
+identification division.
+program-id. I.
+procedure division.
+call "S" using b n goback.
+end program I.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(18) comp-5.
+procedure division using l n.
+display l(1:n) move "z" to l(n:1) goback.
+end program S.
+--- out
+bcdefghij
+abcdefghiz
+=== lkp-105 the same behind its level 01 (HRLHLHCLANU045F005)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 z pic x(3) value "zzz".
+01 r global.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+01 n global pic 9(18) comp-5.
+procedure division.
+move 10 to n call "I" display r goback.
+identification division.
+program-id. I.
+procedure division.
+call "S" using b n goback.
+end program I.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(18) comp-5.
+procedure division using l n.
+display "before" display l(1:n) goback.
+end program S.
+--- out
+before
+--- told
+L goes up to byte 10, but the program was called with something of 9 bytes
+=== lkp-106 a parameter of a section with parameters, which gets an item of LINKAGE (HRLHLHEXAM04)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+move 10 to n call "S" using r n display r
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 td typedef.
+03 b pic x.
+linkage section.
+01 l td.
+01 n pic 9(18) comp-5.
+procedure division using l n.
+perform p(reference l) goback.
+p section (reference h as td).
+display h(1:n) move "z" to h(n:1).
+end program S.
+--- out
+abcdefghij
+abcdefghiz
+=== lkp-107 the same with an argument behind the item: up to the end and one byte more (HRLHLHEXAM04 HRLHLHCLANU045F005)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+move 5 to n call "S" using r n move 6 to n call "S" using r n
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 td typedef.
+03 b pic x.
+linkage section.
+01 l td.
+01 n pic 9(18) comp-5.
+procedure division using l n.
+perform p(reference l(6:1)) goback.
+p section (reference h as td).
+display h(1:n) move "z" to h(n:1).
+end program S.
+--- out
+fghij
+--- told
+H goes up to byte 6, but there are only 5 bytes from the address of its record on
+=== lkp-031 SSRANGE"2" in the source of the called program only (HRCDRHCDIR6Q)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+move 3 to n display "before" call "S" using r n
+goback.
+end program M.
+*>file s.cbl
+$set ssrange"2"
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(18) comp-5.
+procedure division using l n.
+display l(1:n) goback.
+end program S.
+--- out
+before
+--- told
+(1:3) is not within
+=== lkp-108 SSRANGE"2" in the source of the caller only (HRCDRHCDIR6Q)
+--- status 0 dialect MF compiled yes java yes
+$set ssrange"2"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+move 3 to n call "S" using r n
+goback.
+end program M.
+*>file s.cbl
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(18) comp-5.
+procedure division using l n.
+display l(1:n) goback.
+end program S.
+--- out
+abc
+=== lkp-064 an item with BASED outside LINKAGE: only LINKAGE is let go on (HRLHLHEXAM04)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+01 e pic x based.
+procedure division.
+set address of e to address of r move 3 to n display "before" display e(1:n)
+goback.
+end program M.
+--- out
+before
+--- told
+(1:3) is not within
+=== lkp-084 STICKY-LINKAGE: a parameter which an earlier call gave (HRCDRHCDIR6S)
+--- status 0 dialect MF compiled yes java yes
+$set sticky-linkage"2"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+move 10 to n call "S" using r n call "E"
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(18) comp-5.
+procedure division using l n.
+goback.
+entry "E".
+display l(1:n) goback.
+end program S.
+--- out
+abcdefghij

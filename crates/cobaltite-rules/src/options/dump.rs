@@ -181,7 +181,7 @@ fn write_settings(out: &mut Out, before: Option<&Settings>, after: &Settings) {
         out, "", Settings, before, after;
         return_code_unknown address_untold return_code_untold is_initial currency n_is_dbcs dbcs dbcs_space dbcs_space_given dbcs_space_mixed dbcs_sosi dbcs_check
         nchar dbcs_given completes_qualifiers is_dynamic removes_signs has_control_byte checks_varying
-        allows_empty_parts checks_bounds cuts_subscripts init_pointers_given fast_init object_working_storage parameter_types
+        allows_empty_parts checks_part_ends checks_bounds cuts_subscripts init_pointers_given fast_init object_working_storage parameter_types
         class_object_paragraph native_ebcdic ms open_esql error_map sql_login accept_refresh flag flag_as flag_std
         flag_cd zero_length_false rounds_after_floating rounds_with_floating_receiver call_names_cut
         comma_in_subscripts comma_in_xml comma_in_json return_code_comp5 no_mf given_mf_level folds_call_names folds_to_lower names_folded_by_directive

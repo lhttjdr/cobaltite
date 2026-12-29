@@ -50,6 +50,27 @@ fn check(caller: &str, sub: &str, expected: &[&str]) {
     assert_eq!(findings(caller, P, " USING P", sub), expected, "{caller} / {sub}");
 }
 
+/// [MF] A program which goes beyond its parameter uses and changes what stands behind the argument in its level 01
+/// (HRLHLHEXAM04): of these items it is not said that their value is never used, or that they have none.
+#[test]
+fn parts_beyond_a_parameter_hrlhlhexam04() {
+    const G2: &str = "G2 is given a value, but it is never used";
+    let of = |dialect, caller: &str, sub: &str| findings_of(dialect, caller, "01 P PIC X.\n01 N PIC 9(4).", " USING P N", sub);
+    let mf = |caller: &str, sub: &str| of(Dialect::MicroFocus, caller, sub);
+    let (caller, given) = ("MOVE 'ab' TO G2. CALL 'SUB' USING G1 V.", "CALL 'SUB' USING G1 V. DISPLAY G2.");
+    assert_eq!(mf(caller, "DISPLAY P(1:N)."), [""; 0]);
+    assert_eq!(mf(caller, "DISPLAY P(1:4)."), [""; 0]);
+    assert_eq!(mf(given, "MOVE 'abcd' TO P(1:N)."), [""; 0]);
+    // Within the parameter, or as a copy of the argument.
+    assert_eq!(mf(caller, "DISPLAY P(1:1) N."), [G2]);
+    assert_eq!(mf(caller, "DISPLAY P N."), [G2]);
+    assert_eq!(mf(&caller.replace("USING G1", "USING BY CONTENT G1 BY REFERENCE"), "DISPLAY P(1:N)."), [G2]);
+    // What stands before the argument is not behind it.
+    assert_eq!(mf("MOVE 'ab' TO G1. CALL 'SUB' USING G2 V.", "DISPLAY P(1:N)."), ["G1 is given a value, but it is never used"]);
+    // Only Micro Focus has it.
+    assert_eq!(of(Dialect::Ibm, caller, "DISPLAY P(1:N)."), [G2]);
+}
+
 #[test]
 fn what_is_done_with_arguments() {
     check("MOVE 1 TO A. CALL 'SUB' USING A.", "DISPLAY P.", &[]);

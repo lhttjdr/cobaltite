@@ -2538,6 +2538,10 @@ impl<'a> Machine<'a> {
                     if to.known_size().is_none() {
                         held.push(range.len() / part.width);
                     }
+                    // One which goes beyond the item has to be in the storage there, also before the CALL does anything.
+                    if part.can_leave_item {
+                        self.range(to)?;
+                    }
                 }
                 Ok(held)
             }
@@ -2605,7 +2609,7 @@ impl<'a> Machine<'a> {
             Some(&n) => Some(n as i128),
             None => part.length.as_ref().map(integer).transpose()?,
         };
-        statements::reference_part(start, length, all, part.width, part.may_be_empty, name).map_err(Problem::Text)
+        statements::reference_part(start, length, all, part.width, part.may_be_empty, part.can_leave_item, name).map_err(Problem::Text)
     }
 
     /// The bytes of an operand as they are, and of a bit data item its characters 0 and 1. `length` is for figurative

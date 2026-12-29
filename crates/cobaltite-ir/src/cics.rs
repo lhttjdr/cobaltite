@@ -666,7 +666,9 @@ impl<'l> Reader<'l, '_> {
             if !matches!(&*place.kind, Kind::Text | Kind::RightText) {
                 return error(self.node, format!("not supported: a part of {}", place.name));
             }
-            place.part = Some(Box::new(Part { start, length, width: 1, may_be_empty: self.l.program.settings.allows_empty_parts }));
+            let mut part = Part { start, length, width: 1, may_be_empty: self.l.program.settings.allows_empty_parts, can_leave_item: false };
+            part.can_leave_item = self.l.can_leave_item(&place, &part);
+            place.part = Some(Box::new(part));
             place.kind = Rc::new(Kind::Text);
         }
         Ok(place)

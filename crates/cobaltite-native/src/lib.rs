@@ -1089,9 +1089,10 @@ pub unsafe extern "C" fn cbl_fill(ptr: *mut u8, len: u64, offset: u64, from: *co
 }
 
 /// Reference modification of `size` bytes: gives the length and puts where it starts into
-/// `start`. `length` is 0 if it is the rest. `may_be_empty` is that of the part.
+/// `start`. `length` is 0 if it is the rest. `may_be_empty` and `can_leave_item` are those of the part.
 #[no_mangle]
-pub unsafe extern "C" fn cbl_part(ctx: *mut Ctx, from: u32, length: u32, size: u64, width: u64, may_be_empty: bool, name: u32, start: *mut u64) -> u64 {
+#[allow(clippy::too_many_arguments)]
+pub unsafe extern "C" fn cbl_part(ctx: *mut Ctx, from: u32, length: u32, size: u64, width: u64, may_be_empty: bool, can_leave_item: bool, name: u32, start: *mut u64) -> u64 {
     let ctx = &mut *ctx;
     *start = 0;
     if ctx.skips() {
@@ -1099,7 +1100,7 @@ pub unsafe extern "C" fn cbl_part(ctx: *mut Ctx, from: u32, length: u32, size: u
     }
     let from = integer(ctx, from).unwrap_or(0);
     let length = (length != 0).then(|| integer(ctx, length).unwrap_or(0));
-    match statements::reference_part(from, length, size as usize, width as usize, may_be_empty, ctx.text(name)) {
+    match statements::reference_part(from, length, size as usize, width as usize, may_be_empty, can_leave_item, ctx.text(name)) {
         Ok(range) => {
             *start = range.start as u64;
             range.len() as u64

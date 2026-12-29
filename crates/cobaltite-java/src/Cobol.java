@@ -6326,6 +6326,28 @@ final class Cobol {
             return pieceSize;
         }
 
+        /**
+         * Where the storage which it is in ends in its root: that of the piece which a parameter was given, or which is at
+         * the address of a record, or all of it, of which a program may be called with less.
+         */
+        private int memoryEnd() {
+            for (Area a = this; ; a = a.of) {
+                if (a.pieceFirst >= 0) {
+                    return a.pieceFirst + a.pieceSize;
+                }
+                if (a.address != 0) {
+                    Addresses.Piece piece = Addresses.at(a.address);
+                    if (piece == null) {
+                        throw new IllegalStateException("a record is used, but its address is not that of any storage, or of storage which is gone");
+                    }
+                    return piece.start() + piece.size();
+                }
+                if (a.of == null) {
+                    return a.calledWith >= 0 ? a.calledWith : a.size;
+                }
+            }
+        }
+
         /** A part of it, which is still the same storage. */
         final Area part(int position, int size) {
             return new Area(this, position, size);
@@ -6938,9 +6960,55 @@ final class Cobol {
         return piece == null ? record.pieceSize() : piece.size();
     }
 
+    /** The furthest end of a part, as `reference_part` of cobaltite-runtime has it: nothing overflows up to there. */
+    private static final long FURTHEST_END = 1L << 61;
+
+    /**
+     * [MF] The part `(start:length)`, in characters of `width` bytes, of an item of the record `record` of LINKAGE. It can end
+     * behind the item, as in HRLHLHEXAM04, but not behind the storage which the record is in: the level 01 of the argument, or
+     * the piece at the address. The run ends as in the interpreter: `reference_part`, `beyond_parameter` and `beyond_address`
+     * of cobaltite-runtime.
+     */
+    static Area behind(Area item, Area record, long start, long length, int width, String name, boolean isAtAddress) {
+        Area.storage(record.rootArea());
+        boolean isPart = start >= 1 && length >= 1 && start <= FURTHEST_END && length <= FURTHEST_END && (start - 1 + length) * width <= FURTHEST_END;
+        if (!isPart) {
+            throw new IndexOutOfBoundsException("(" + start + ":" + length + ") is not within " + item.size / width + " characters");
+        }
+        long last = item.offset() - record.offset() + (start - 1 + length) * width;
+        long all = record.memoryEnd() - record.offset();
+        if (last > all) {
+            throw new IllegalStateException(name + " goes up to byte " + last + (isAtAddress
+                    ? ", but there are only " + all + " bytes from the address of its record on"
+                    : ", but the program was called with something of " + all + " bytes"));
+        }
+        return item.within((int) ((start - 1) * width), (int) (length * width));
+    }
+
+    /** [MF] A figurative constant into all of a part whose length only the run knows. */
+    static void fill(Area part, String unit) {
+        part.set(filled(unit, part.size));
+    }
+
     /** The parameter is the storage of another area, which is in this piece of storage. */
     static void shareWith(Area parameter, Area other, int first, int size) {
         parameter.shareWith(other, first, size);
+    }
+
+    /**
+     * [MF] The same for an argument which is a part that can go beyond its item: the parameter is the storage from there on, of
+     * which there can be more than the part has.
+     */
+    static void shareFrom(Area parameter, Area other, int first, int size) {
+        int end = first >= 0 ? first + size : other.memoryEnd();
+        if (other.offset() + parameter.size > end) {
+            throw new IllegalStateException("not supported in Java: CALL with a part of an item after which there are only " + (end - other.offset())
+                    + " bytes, for a parameter of " + parameter.size);
+        }
+        parameter.of = other;
+        parameter.isPassed = true;
+        parameter.pieceFirst = first;
+        parameter.pieceSize = size;
     }
 
     /**

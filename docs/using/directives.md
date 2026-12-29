@@ -198,8 +198,8 @@ cobaltite run --dialect MF:VC-3.0 --rules MF PART.cbl
       $SET SSRANGE
 ```
 
-  Cobaltite checks the parts of items at every value. Only `SSRANGE"3"` lets a part have the length 0 when the program runs; with the others the program stops there.
-- **For `SSRANGE"2"` and `COMP-6"3"` in an earlier version** no page tells whether the compiler has the value. Cobaltite does the same with `SSRANGE"2"` as with `SSRANGE`, and takes `COMP-6"3"` as 2.2 Update 2 does: packed decimal without a sign. So leave the value or the directive out, or accept the point for one command or for the project:
+  Only `SSRANGE"3"` lets a part have the length 0 when the program runs; with the others the program stops there. What else the values check: [SSRANGE](#ssrange).
+- **For `SSRANGE"2"` and `COMP-6"3"` in an earlier version** no page tells whether the compiler has the value. Cobaltite does with `SSRANGE"2"` what it does from 3.0 on, and takes `COMP-6"3"` as 2.2 Update 2 does: packed decimal without a sign. So leave the value or the directive out, or accept the point for one command or for the project:
 
 ```
 cobaltite run --dialect MF:VC-2.3-U2 --unspecified UDI073=unguaranteed PART.cbl
@@ -233,6 +233,67 @@ cobaltite run --dialect MF ROUND.cbl
 
 - **With 5.0 or later,** write `FP-ROUNDING"COBOL370"`. The program then shows `008`.
 - **With 2.1 to 4.0,** keep the name and set the version, as `--dialect MF:VC-4.0 --rules MF`. The result is the same.
+
+## SSRANGE
+
+**For Micro Focus, `L(1:N)` can go beyond an item `L` of the LINKAGE SECTION, up to the end of the level 01 of the argument.** Old result: the run ends at the end of the item. New result: the program goes on with the bytes behind it. Affected are called programs which describe a parameter with fewer bytes than the caller passes, as the examples of the manual do (HRLHLHEXAM04):
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PARTS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 CUSTOMER.
+          05 CODE-1 PIC X VALUE "A".
+          05 NAME-1 PIC X(6) VALUE "TANAKA".
+       01 N PIC 9(4) COMP-5 VALUE 7.
+       PROCEDURE DIVISION.
+           CALL "SHOW" USING CUSTOMER N
+           STOP RUN.
+       END PROGRAM PARTS.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SHOW.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 FIRST-BYTE PIC X.
+       01 N PIC 9(4) COMP-5.
+       PROCEDURE DIVISION USING FIRST-BYTE N.
+           DISPLAY FIRST-BYTE(1:N)
+           EXIT PROGRAM.
+       END PROGRAM SHOW.
+```
+
+```
+cobaltite run --dialect MF PARTS.cbl
+```
+
+```
+ATANAKA
+```
+
+- **For the old result,** give `SSRANGE"2"` or `"3"` (HRCDRHCDIR6Q):
+
+```
+      $SET SSRANGE"2"
+```
+
+```
+FIRST-BYTE(1:7) is not within its 1 characters
+```
+
+- **Behind the level 01 of the argument the run ends** before anything is read or written. With 8 in `N`:
+
+```
+FIRST-BYTE goes up to byte 8, but the program was called with something of 7 bytes
+```
+
+- **`SSRANGE` without a value** checks the end from 3.0 on, as `"2"`. Before, it is as `"1"`, which checks only that start and length are positive.
+- **Literals** such as `FIRST-BYTE(1:7)` are a warning (`DAT014`; old result: an error), and an error only with `SSRANGE"2"` or `"3"`.
+- **Items of other sections** end the run at the end of the item; so do other dialects.
+- **`CALL … USING BY CONTENT L(1:N)`** copies at most the bytes of the item where `N` is an item: a part which goes beyond it ends the run. With literals the copy is as long as the part.
+- **`cobaltite java`:** translate the called program together with its callers. Alone, it gets a copy as long as the item, and the part stops there: not yet. Where such a part is an argument and less is behind it than the parameter has, the run ends at the `CALL`.
+- **`cobaltite analyze`** marks such a statement, its `CALL` and the items behind the argument with `linkage-memory` in `unknown`.
 
 ## COBDIR with several folders
 

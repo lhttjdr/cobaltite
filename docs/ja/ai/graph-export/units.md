@@ -4,7 +4,7 @@
 
 この文書は英語版 [`docs/ai/graph-export/units.md`](../../../ai/graph-export/units.md) の翻訳です。正式なのは英語版です。
 
-[グラフ出力：制御フローとデータフローの JSON lines（形式 24）](README.md) の一部です。関連：[文書の目次](../../README.md#文書の目次)
+[グラフ出力：制御フローとデータフローの JSON lines（形式 25）](README.md) の一部です。関連：[文書の目次](../../README.md#文書の目次)
 
 ## 単位、キー、マニフェスト
 
@@ -54,7 +54,7 @@
 
 ```json
 {
-  "format": 24,
+  "format": 25,
   "cobaltite": "0.1.0+<hash of the executable>",
   "layer": "base",
   "base": null,
@@ -70,6 +70,7 @@
       "warnings": [],
       "read": {"folders": ["/project/copy"], "files": ["/project/src/payroll.cbl", "/project/copy/emprec.cpy"], "variables": []},
       "summary": [{"program": "program:PAYROLL", "entries": [{"name": "PAYROLL", "using": [], "cics": false}], "calls": [], "files": [], "tables": [], "containers": [], "transactions": []}],
+      "linkage_memory": [],
       "not_found": []
     }
   },
@@ -82,7 +83,7 @@
 }
 ```
 
-単位の項目では、`read` はキーがソースのほかに依存するもの（読んだフォルダ、ファイル、変数。パスは絶対パス）、`summary` は links を計算するインタフェース要約（そのハッシュが `interface`）、`not_found` はプロジェクトにないプログラムを呼ぶ文のリストである。`analyzed` は今回構文解析した単位のリストで、`--base` のときは下層から再利用しなかった単位である。`graph` はグラフのファイル名である。`level` は `full` か `summary`（[要約レベル](#要約レベル)）。`format` がこの cobaltite の形式と違う、または `level` が違う下層のマニフェストは拒否し、`analyze -o` で下層を作り直すよう伝える。
+単位の項目では、`read` はキーがソースのほかに依存するもの（読んだフォルダ、ファイル、変数。パスは絶対パス）、`summary` は links を計算するインタフェース要約（そのハッシュが `interface`）、`linkage_memory` は、ほかの単位の呼び出しによって `linkage-memory` が付く頂点のリスト、`not_found` はプロジェクトにないプログラムを呼ぶ文のリストである。`analyzed` は今回構文解析した単位のリストで、`--base` のときは下層から再利用しなかった単位である。`graph` はグラフのファイル名である。`level` は `full` か `summary`（[要約レベル](#要約レベル)）。`format` がこの cobaltite の形式と違う、または `level` が違う下層のマニフェストは拒否し、`analyze -o` で下層を作り直すよう伝える。
 
 単位の項目の `bad_bytes` は、ソースとそれが取り込むものの中で、エンコーディングの文字でないバイトを挙げる。それぞれ `{"file", "line", "column", "text", "in"}`（`in` は `comment` か `program`）で、位置はその U+FFFD のところである。グラフではそこが U+FFFD になる（[input.md](../../using/input/README.md#ソースのエンコーディング)）。
 

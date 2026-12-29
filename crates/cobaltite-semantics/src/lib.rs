@@ -54,6 +54,7 @@ pub mod line_endings;
 pub mod open_esql;
 mod options;
 mod overlaps;
+mod parts;
 pub mod picture;
 pub mod pro_cobol;
 pub mod prototypes;
@@ -776,6 +777,8 @@ pub mod remarks {
 
     /// CLOSE WITH NO REWIND of a line sequential file, which Micro Focus has for record sequential files only (HRLHLHPDF807).
     pub const CLOSE_NO_REWIND: &str = "lint.file.close-no-rewind";
+    /// Reference modification with numbers which go beyond the end of an item of LINKAGE, which Micro Focus lets a program do.
+    pub const PART_BEYOND_ITEM: &str = "lint.data.part-beyond-item";
 
     pub const ALL: &[&str] = &[
         NEVER_EXECUTED,
@@ -805,6 +808,7 @@ pub mod remarks {
         ODD_HEXADECIMAL,
         EMPTY_LITERAL,
         CLOSE_NO_REWIND,
+        PART_BEYOND_ITEM,
     ];
 }
 

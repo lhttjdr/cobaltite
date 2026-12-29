@@ -2719,10 +2719,18 @@ mod tests {
         for syntax in ["MF:SX-2.0", "MF:LEVEL-12", "MF:LEVEL-15", "MF:VC-2.1", "MF:VC-2.2-U2", "MF:VC-2.3", "MF:VC-2.3-U2", "MF:LEVEL-18"] {
             refused(syntax, "SSRANGE\"3\"", why("ssrange-3-came-with-3.0"));
             untold(syntax, "SSRANGE\"2\"", why("ssrange-2-untold"), "UDI073");
-            assert!(!taken(syntax, "SSRANGE").allows_empty_parts && !taken(syntax, "SSRANGE\"1\"").allows_empty_parts, "{syntax}");
+            // Without a number it is "1" there, which does not check the end of a part.
+            for line in ["SSRANGE", "SSRANGE\"1\"", "NOSSRANGE"] {
+                let settings = taken(syntax, line);
+                assert!(!settings.allows_empty_parts && !settings.checks_part_ends, "{syntax} {line}");
+            }
         }
         for syntax in ["MF:VC-3.0", "MF:LEVEL-19", "MF:VC-4.0", "MF:VC-5.0", "MF:VC-11.0", "MF"] {
             assert!(taken(syntax, "SSRANGE\"3\"").allows_empty_parts && !taken(syntax, "SSRANGE\"2\"").allows_empty_parts, "{syntax}");
+            for (line, checks) in [("SSRANGE", true), ("SSRANGE\"2\"", true), ("SSRANGE\"3\"", true), ("SSRANGE\"1\"", false), ("NOSSRANGE", false)] {
+                let settings = taken(syntax, line);
+                assert_eq!((settings.checks_part_ends, settings.lets_parts_leave_linkage()), (checks, !checks), "{syntax} {line}");
+            }
         }
         for syntax in ["MF:OC-4.1", "MF:LEVEL-12", "MF:VC-2.1", "MF:VC-2.2-U1", "MF:LEVEL-17"] {
             untold(syntax, "COMP-6\"3\"", why("comp-6-3-untold"), "UDI074");
@@ -3620,6 +3628,11 @@ mod tests {
         for other in ["SSRANGE", "SSRANGE\"1\"", "SSRANGE\"2\"", "NOSSRANGE", "SSRANGE\"3\" SSRANGE\"2\"", "SSRANGE\"3\" NOSSRANGE"] {
             assert!(!set(Dialect::MicroFocus, other).allows_empty_parts, "{other}");
         }
+        // The last one counts for the end of a part of an item of LINKAGE too; only Micro Focus lets it be behind the item.
+        for (given, checks) in [("SSRANGE\"1\" SSRANGE\"2\"", true), ("SSRANGE\"2\" SSRANGE\"1\"", false), ("SSRANGE\"3\" NOSSRANGE", false), ("SSRANGE\"2\" NOBOUND", true)] {
+            assert_eq!(set(Dialect::MicroFocus, given).checks_part_ends, checks, "{given}");
+        }
+        assert!(plain.lets_parts_leave_linkage() && !Settings::new(Rules::of(Dialect::Ibm)).lets_parts_leave_linkage());
         // HRCDRHCDIR1Z: COMP"DISPLAY", and COMP"BINARY", the default, which gives COMP back.
         assert_eq!(set(Dialect::MicroFocus, "COMP\"DISPLAY\"").rules.storage.comp, Some(crate::Comp::Display));
         assert_eq!(set(Dialect::MicroFocus, "COMP\"DISPLAY\" COMP\"BINARY\"").rules.storage.comp, Some(crate::Comp::Binary));

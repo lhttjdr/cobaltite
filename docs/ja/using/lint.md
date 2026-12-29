@@ -72,6 +72,7 @@
 | `DAT011` | `lint.data.empty-group` | warning | MF | 従属項目のない集団項目。`DIALECT"RM"` では長さが 0 です | `DIALECT"RM"` の COBCH0217 と COBCH0256（sjz1742952238557） |
 | `DAT012` | `lint.data.odd-hexadecimal` | warning | MF | 桁数が奇数の 16 進定数 `X"…"`。前にゼロを 1 個補います：`X"0"` は `X"00"` です | メッセージ 1080（Server Express 4.0 SP2 の emsynt）。HRLHLHCLANU014F001 |
 | `DAT013` | `lint.data.empty-literal` | warning | MF | 文字のない英数字定数 `""` と `c""`。空白 1 文字です | メッセージ 1010（Server Express 4.0 SP2 の emsynt。COBCH1010、qbf1742953214218）と COBCH1178（son1742953227627） |
+| `DAT014` | `lint.data.part-beyond-item` | warning | MF | 開始位置と長さがリテラルで、`LINKAGE SECTION` の項目の終わりを越える部分参照（`PIC X` の `L(1:10)` など）。項目の後ろにあるバイトを使います。`SSRANGE"2"` と `"3"` ではエラーです。[SSRANGE](directives.md#ssrange) を参照 | Rocket Messages 12.0 の COBCH1111（jvq1742953222662）。HRLHLHCLANU045F005。HRCDRHCDIR6Q |
 | `FIL002` | `lint.file.close-no-rewind` | warning | MF | 行順ファイルの `CLOSE ... WITH NO REWIND`。コンパイラが受け付けるのは `DIALECT"RM"` のときだけです。この句は何もしないので、削除してください | Enterprise Developer 11.0 の HRLHLHPDF807（レコード順ファイルだけ）。sjz1742952238557（`DIALECT"RM"` がないと行順ファイルには書けない） |
 | `NAM002` | `lint.names.implicit-data-name` | warning | MF | データ部で定義されていないデータ名。`DIALECT"RM"` は作業場所節に項目を仮定します | sjz1742952238557。RM/COBOL Language Reference Manual 第 2 版、69、70、78、79、81、83、88、105、107、120 ページ |
 

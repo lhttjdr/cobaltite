@@ -121,7 +121,7 @@ impl Translator<'_> {
         let (Area::Parameter(_), Some(item)) = (p.area, p.item) else { return Ok(None) };
         let name = quoted_text(&p.name);
         let area = match (&p.cut, &p.part) {
-            (Some(cut), Some(part)) => {
+            (Some(cut), Some(part)) if !part.can_leave_item => {
                 let (from, length, _) = self.part_with_cut(p, part, cut)?;
                 let whole = self.area_of(item, &Place { cut: None, part: None, size: self.whole_size(p), ..p.clone() })?;
                 format!("{whole}.part({from}, {length})")

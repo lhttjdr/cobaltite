@@ -200,8 +200,8 @@ cobaltite run --dialect MF:VC-3.0 --rules MF PART.cbl
       $SET SSRANGE
 ```
 
-  无论取哪个值，Cobaltite 都会检查数据项的部分引用。只有 `SSRANGE"3"` 允许运行时长度为 0；取其他值时，程序在该处停止。
-- **对于更早版本中的 `SSRANGE"2"` 和 `COMP-6"3"`，** 没有页面说明编译器是否有该值。在 Cobaltite 中，`SSRANGE"2"` 与 `SSRANGE` 效果相同，`COMP-6"3"` 按 2.2 Update 2 处理：没有符号的压缩十进制。所以请去掉该值或该指令，或者为一条命令或整个项目接受该点：
+  只有 `SSRANGE"3"` 允许运行时长度为 0；取其他值时，程序在该处停止。这些值还检查什么：[SSRANGE](#ssrange)。
+- **对于更早版本中的 `SSRANGE"2"` 和 `COMP-6"3"`，** 没有页面说明编译器是否有该值。在 Cobaltite 中，`SSRANGE"2"` 的效果与从 3.0 起相同，`COMP-6"3"` 按 2.2 Update 2 处理：没有符号的压缩十进制。所以请去掉该值或该指令，或者为一条命令或整个项目接受该点：
 
 ```
 cobaltite run --dialect MF:VC-2.3-U2 --unspecified UDI073=unguaranteed PART.cbl
@@ -235,6 +235,67 @@ cobaltite run --dialect MF ROUND.cbl
 
 - **使用 5.0 或更高版本时，** 请写 `FP-ROUNDING"COBOL370"`。这时程序显示 `008`。
 - **使用 2.1 到 4.0 时，** 保留原名并设置版本，例如 `--dialect MF:VC-4.0 --rules MF`。结果相同。
+
+## SSRANGE
+
+**对 Micro Focus，`L(1:N)` 可以超出连接节的数据项 `L`，直到实参所在的 01 级末尾。** 旧结果：运行在数据项末尾结束。新结果：程序继续使用其后的字节。受影响的是把参数描述得比调用方传递的更短的被调程序，手册的例子就是这样（HRLHLHEXAM04）：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PARTS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 CUSTOMER.
+          05 CODE-1 PIC X VALUE "A".
+          05 NAME-1 PIC X(6) VALUE "TANAKA".
+       01 N PIC 9(4) COMP-5 VALUE 7.
+       PROCEDURE DIVISION.
+           CALL "SHOW" USING CUSTOMER N
+           STOP RUN.
+       END PROGRAM PARTS.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SHOW.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 FIRST-BYTE PIC X.
+       01 N PIC 9(4) COMP-5.
+       PROCEDURE DIVISION USING FIRST-BYTE N.
+           DISPLAY FIRST-BYTE(1:N)
+           EXIT PROGRAM.
+       END PROGRAM SHOW.
+```
+
+```
+cobaltite run --dialect MF PARTS.cbl
+```
+
+```
+ATANAKA
+```
+
+- **需要旧结果时，** 请给出 `SSRANGE"2"` 或 `"3"`（HRCDRHCDIR6Q）：
+
+```
+      $SET SSRANGE"2"
+```
+
+```
+FIRST-BYTE(1:7) is not within its 1 characters
+```
+
+- **超出实参的 01 级时，运行结束，** 此前不读也不写任何内容。`N` 为 8 时：
+
+```
+FIRST-BYTE goes up to byte 8, but the program was called with something of 7 bytes
+```
+
+- **不带值的 `SSRANGE`** 从 3.0 起检查末尾，与 `"2"` 相同。更早时与 `"1"` 相同，只检查起始位置和长度是否为正。
+- **字面量**，如 `FIRST-BYTE(1:7)`，是警告（`DAT014`；旧结果：错误），只有使用 `SSRANGE"2"` 或 `"3"` 时才是错误。
+- **其他节的数据项** 在数据项末尾结束运行；其他方言也是如此。
+- **`CALL … USING BY CONTENT L(1:N)`**：`N` 是数据项时，副本最多只有该项的字节，超出该项的部分会让运行结束。用字面量时，副本与该部分一样长。
+- **`cobaltite java`：** 请把被调程序和调用方一起翻译。单独翻译时，它得到与数据项一样长的副本，引用在那里停止：尚未支持。这样的部分作为参数传递、而其后的字节少于被调用方的参数时，运行在 `CALL` 处结束。
+- **`cobaltite analyze`** 在这样的语句、它的 `CALL` 和实参之后的数据项的 `unknown` 中写出 `linkage-memory`。
 
 ## 含有多个文件夹的 COBDIR
 

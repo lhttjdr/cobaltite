@@ -278,6 +278,12 @@ fn literal(e: &Expression) -> Option<i128> {
     }
 }
 
+/// The end of bytes of which only the run knows how many they are, as [`crate::Within::to`] of a parameter.
+pub(crate) const OPEN: usize = i64::MAX as usize;
+
+/// More than any storage has, and few enough to compute with.
+const FURTHEST: usize = 1 << 40;
+
 /// The bytes which a place has, or can have, and whether it has exactly these.
 pub fn bytes(p: &Place) -> (Range<usize>, bool) {
     let mut is_exact = p.cut.is_none() && p.slides.is_none();
@@ -290,6 +296,18 @@ pub fn bytes(p: &Place) -> (Range<usize>, bool) {
                 more += s.stride * (s.max.max(1) as usize - 1);
             }
         }
+    }
+    // [MF] A part which can go beyond its item starts and ends where its numbers say (`Part::can_leave_item`), and that is the
+    // whole range where it is not known here.
+    if let Some(part) = p.part.as_ref().filter(|part| part.can_leave_item) {
+        let number = |e: &Expression| literal(e).and_then(|n| usize::try_from(n).ok()).filter(|n| (1..=FURTHEST).contains(n));
+        return match (number(&part.start), part.length.as_ref().and_then(number)) {
+            (Some(first), Some(n)) => {
+                let start = start + (first - 1) * part.width;
+                (start..start + n * part.width + more, is_exact)
+            }
+            (first, _) => (start + (first.unwrap_or(1) - 1) * part.width..OPEN, false),
+        };
     }
     let mut size = p.size;
     // With OCCURS DEPENDING ON everything can only be nearer.

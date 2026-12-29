@@ -1224,7 +1224,7 @@ impl Place {
             Some(length) => number(length)?,
             None => (self.size / part.width + 1).checked_sub(number(&part.start)?)?,
         };
-        Some(characters * part.width)
+        Some(characters.saturating_mul(part.width))
     }
 
     pub(crate) fn has_fixed_length(&self) -> bool {
@@ -1242,10 +1242,15 @@ impl Place {
 }
 
 impl Place {
-    /// The bytes which it can have: with all occurrences of the tables it is in, and what its subscripts reach besides them.
+    /// The bytes which it can have: with all occurrences of the tables it is in, and what its subscripts reach besides them. A part
+    /// which can go beyond its item has no end which is known here.
     pub fn extent(&self) -> std::ops::Range<usize> {
         let tables: usize = self.subscripts.iter().map(|s| s.stride * (s.max.max(1) as usize - 1)).sum();
-        let all = self.address..self.address + self.size.max(1) + tables;
+        let end = match self.part.as_ref().is_some_and(|part| part.can_leave_item) {
+            true => shared::OPEN,
+            false => self.address + self.size.max(1) + tables,
+        };
+        let all = self.address..end;
         match self.subscripts.first().and_then(|s| s.within) {
             Some(w) => all.start.min(w.from)..all.end.max(w.to),
             None => all,
@@ -1341,6 +1346,9 @@ pub struct Part {
     /// The length can be 0 when the program is executed: SSRANGE(ZLEN) of IBM. Then the
     /// part is an item of no characters.
     pub may_be_empty: bool,
+    /// [MF] The part can end behind the item, in the storage which that is in: one of an item of LINKAGE, see
+    /// `Settings::lets_parts_leave_linkage` of cobaltite-rules. Not set where its numbers tell that it does not.
+    pub can_leave_item: bool,
 }
 
 #[derive(Clone, Debug)]

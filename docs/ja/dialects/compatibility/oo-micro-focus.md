@@ -348,9 +348,7 @@ Personal COBOL 1.1 のクラスライブラリのうち 5 つのクラスがそ�
 - ソースは `reference/` か COBALTITE_PCW が指すフォルダから読みます。ソースはリポジトリにないので、なければ "Skipped" と出します。
 - ライブラリの 76 のソースはすべて `check --dialect MF:OC-4.1 --preprocess` で解析できます。最後は guibase.cbl で、DATA DIVISION の見出しも WORKING-STORAGE SECTION の見出しもないメソッドがありました（テスト `micro_focus_method_without_data_headers`）。
 - 継承の順に実行すると（`run --dialect MF:OC-4.1 --rules MF --preprocess`）50 のメッセージが出て、テスト `class_library_refusals_pcw` がそれを固定しています（`tests/pcw/library-refusals.txt`）。
-- `RETURNING` の後に項目の一部を書いた四つの文は、その中に入っていませんが、実行されるとそこで実行が終わります。
-  - associtn.cbl の 405 行と 412 行：`"finalize"` はオブジェクト参照を返しますが、その部分は文字です。
-  - collectn.cbl の 1280 行と 1284 行：その部分は `lnkRealString` の 1 文字を越えています。
+- `RETURNING` の後に項目の一部を書いた二つの文は、その中に入っていませんが、実行されるとそこで実行が終わります：associtn.cbl の 405 行と 412 行です。`"finalize"` はオブジェクト参照を返しますが、その部分は文字です。
 
 拒否するもの：
 

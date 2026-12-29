@@ -1602,3 +1602,24 @@ ok	DFL791	reach 3:N<2
 ok	DFL792	uses 1=l:X w:A
 ok	DFL793	uses 1=r:X r:N
 ok	DFL793	uses 2=r:K w:R
+ok	DFL794	unknown M1.2:linkage-memory S1.1:linkage-memory
+ok	DFL794	told D=linkage-memory
+ok	DFL794	told A=
+ok	DFL794	told B=
+ok	DFL794	told R=
+ok	DFL794	reach M1.3:D<M1.1
+ok	DFL795	unknown M1.2:linkage-memory S1.1:linkage-memory T1.1:linkage-memory
+ok	DFL795	told B=linkage-memory
+ok	DFL795	told D=linkage-memory
+ok	DFL795	told A=
+ok	DFL796	unknown S1.1:linkage-memory
+ok	DFL796	told B=
+ok	DFL796	told D=
+ok	DFL797	unknown M1.2:linkage-memory S1.1:linkage-memory
+ok	DFL797	told B=linkage-memory
+ok	DFL798	unknown
+ok	DFL798	told B=
+ok	DFL799	unknown S1.1:linkage-memory
+ok	DFL799	told A=
+ok	DFL799	told B=
+ok	DFL799	told D=

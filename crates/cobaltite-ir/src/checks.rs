@@ -585,7 +585,7 @@ pub(crate) fn inside<'a>(p: &'a Place, out: &mut Vec<&'a Place>) {
 }
 
 fn part_of<'a>(p: &'a Part, out: &mut Vec<&'a Place>) {
-    let Part { start, length, width: _, may_be_empty: _ } = p;
+    let Part { start, length, width: _, may_be_empty: _, can_leave_item: _ } = p;
     expression(start, out);
     length.iter().for_each(|e| expression(e, out));
 }

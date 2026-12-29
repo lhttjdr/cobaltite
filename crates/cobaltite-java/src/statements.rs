@@ -2470,14 +2470,16 @@ fn times(n: Num) -> (&'static str, String) {
 }
 
 /// Whether two places can have storage in common. For items in tables only
-/// the first occurrence is looked at, so they are taken to do so.
+/// the first occurrence is looked at, so they are taken to do so. [MF] A part which can go beyond its item can be all from there on.
 pub(crate) fn overlaps(a: &Place, b: &Place) -> bool {
     if a.area != b.area {
         return false;
     }
-    !a.subscripts.is_empty()
-        || !b.subscripts.is_empty()
-        || (a.address < b.address + b.size && b.address < a.address + a.size)
+    let end = |p: &Place| match p.part.as_ref().is_some_and(|part| part.can_leave_item) {
+        true => usize::MAX,
+        false => p.address + p.size,
+    };
+    !a.subscripts.is_empty() || !b.subscripts.is_empty() || (a.address < end(b) && b.address < end(a))
 }
 
 /// The value of a condition which has only numeric literals.

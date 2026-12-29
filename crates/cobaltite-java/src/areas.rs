@@ -905,12 +905,12 @@ impl Translator<'_> {
                     }
                 }
             };
-            let Some(part) = &p.part else { return Ok(code) };
-            let (start, length, _) = self.part(part, own.size as usize)?;
-            return Ok(format!("{code}.part({start}, {length})"));
+            return self.part_of_area(item, p, code, own.size as usize);
         }
         let code = if i.is_group() {
-            self.path(&Place { part: None, ..p.clone() })?
+            // The length by an OCCURS DEPENDING ON is that of the part, see `part_of_area`.
+            let is_beyond = p.part.as_ref().is_some_and(|part| part.can_leave_item);
+            self.path(&Place { part: None, cut: p.cut.clone().filter(|_| !is_beyond), ..p.clone() })?
         } else {
             let is_member = self.fields.areas.is_member(item);
             // What it is in, without the subscript of its own.
@@ -949,8 +949,26 @@ impl Translator<'_> {
                 None => format!("{code}.part({position}, {})", own.size),
             }
         };
+        self.part_of_area(item, p, code, own.size as usize)
+    }
+
+    /// The part of a place in the area `code` of its item, if it has one.
+    fn part_of_area(&mut self, item: ItemId, p: &Place, code: String, size: usize) -> Result<String> {
         let Some(part) = &p.part else { return Ok(code) };
-        let (start, length, _) = self.part(part, own.size as usize)?;
+        if let Some(length) = part.length.as_ref().filter(|_| part.can_leave_item) {
+            let record = self.record_of(item);
+            let all = self.area_of(record, &Place { item: Some(record), part: None, subscripts: Vec::new(), cut: None, slides: None, ..p.clone() })?;
+            let (start, length) = (self.position(&part.start)?, self.position(length)?);
+            let is_at_address = matches!(p.area, cobaltite_ir::Area::Based(_) | cobaltite_ir::Area::OuterBased(..));
+            let name = crate::encoded::quoted_text(&p.name);
+            // A group with an OCCURS DEPENDING ON has the occurrences which there are, whose number is looked at first.
+            let code = match &p.cut {
+                Some(cut) => format!("Cobol.inUse({code}, {})", self.length_after(0, p, cut)?),
+                None => code,
+            };
+            return Ok(format!("Cobol.behind({code}, {all}, {start}, {length}, {}, {name}, {is_at_address})", part.width));
+        }
+        let (start, length, _) = self.part(part, size)?;
         Ok(format!("{code}.part({start}, {length})"))
     }
 

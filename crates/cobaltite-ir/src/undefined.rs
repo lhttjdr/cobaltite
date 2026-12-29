@@ -622,7 +622,7 @@ pub fn used<'a>(program: &'a Program, operation: &'a Operation) -> Vec<Cow<'a, P
         } else if let Some(n) = moved_bytes(from, to) {
             if let Some(i) = out.iter().position(|p| std::ptr::eq(&**p, from)) {
                 let number = |n: usize| Expression::Number(Decimal::new(n as i128, 0));
-                let part = Part { start: number(1), length: Some(number(n)), width: 1, may_be_empty: false };
+                let part = Part { start: number(1), length: Some(number(n)), width: 1, may_be_empty: false, can_leave_item: false };
                 out[i] = Cow::Owned(Place { part: Some(Box::new(part)), ..from.clone() });
             }
         }

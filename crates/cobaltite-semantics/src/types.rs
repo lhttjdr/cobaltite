@@ -1379,7 +1379,19 @@ impl Checker<'_> {
             return self.report(Certainty::Sure, ids::REFERENCE_ZERO, node, format!("the length of a part of {name} cannot be 0"));
         }
         let Some(Some(start)) = bounds.first().copied() else { return };
-        let end = start + bounds.get(1).copied().flatten().unwrap_or(1) - 1;
+        let end = start.saturating_add(bounds.get(1).copied().flatten().unwrap_or(1)) - 1;
+        // [MF] The compiler makes code for one of an item of LINKAGE, with a warning (COBCH1111).
+        if start > 0 && crate::parts::beyond(&self.model.programs[self.id], p, i, node).is_some() {
+            if end > size {
+                let text = format!(
+                    "{} goes beyond {name}, which has {}: it is what stands behind it in the storage which the program is given (COBCH1111)",
+                    text_of(node),
+                    characters(size)
+                );
+                self.report(Certainty::Remark, crate::remarks::PART_BEYOND_ITEM, node, text);
+            }
+            return;
+        }
         if start == 0 || end > size {
             let text = format!("{} is not within {name}, which has {}", text_of(node), characters(size));
             self.report(Certainty::Sure, ids::REFERENCE_RANGE, node, text);
@@ -1884,8 +1896,13 @@ fn length(p: &Program, i: ItemId, kind: &Kind) -> Option<u64> {
     item.layout.map(|l| l.size).filter(|_| !item.children.iter().any(|&c| varies(p, c)))
 }
 
+/// How many characters an item has of which reference modification takes a part, if that is always the same.
+pub(crate) fn characters_in(p: &Program, item: ItemId) -> Option<u64> {
+    kind(&p.items[item]).and_then(|k| length(p, item, &k))
+}
+
 /// The value of something which is only an integer.
-fn integer(node: &Rc<Tree>) -> Option<u64> {
+pub(crate) fn integer(node: &Rc<Tree>) -> Option<u64> {
     let text = text_of(node);
     text.chars().all(|c| c.is_ascii_digit()).then(|| text.parse().ok())?
 }

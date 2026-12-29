@@ -255,6 +255,17 @@ fn parts() {
     check("DISPLAY X(0:1).", &["(0:1) is not within X, which has 4 characters"]);
     check("DISPLAY T(1)(4:).", &["(4:) is not within T, which has 3 characters"]);
     check("DISPLAY X(1:0).", &["the length of a part of X cannot be 0"]);
+    // [MF] What stands behind an item of LINKAGE is storage which the program was given: a warning, as COBCH1111, but not for a
+    // start or a length of 0 (HRLHLHCLANU045F005).
+    check("DISPLAY LK(1:1) LK(1:N) LK(N:3).", &[]);
+    check(
+        "DISPLAY LK(1:10).",
+        &["~(1:10) goes beyond LK, which has 1 character: it is what stands behind it in the storage which the program is given (COBCH1111)"],
+    );
+    check("DISPLAY LK(0:9).", &["(0:9) is not within LK, which has 1 character"]);
+    check("DISPLAY LK(1:0).", &["the length of a part of LK cannot be 0"]);
+    check("DISPLAY LK(2:).", &["(2:) is not within LK, which has 1 character"]);
+    assert_eq!(found_with(ITEMS, "DISPLAY LK(1:10).", Options::of(Dialect::Ibm)), ["(1:10) is not within LK, which has 1 character"]);
     // As long as another item says.
     let data = "01 N PIC 9.\n01 R.\n 05 E PIC X OCCURS 1 TO 9 DEPENDING ON N.";
     assert_eq!(found(data, "DISPLAY R(5:1)."), [""; 0]);

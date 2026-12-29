@@ -1345,6 +1345,7 @@ JVM 翻译目前只读取文件处理器配置文件中的 `WRITETHRU` 和 `CONV
 | DBCS 数据项、`PIC G` | ◐ 对 IBM 只限不依赖于其代码页的内容；对 Micro Focus 在指令 `DBCS` 下按源程序的代码页（Shift_JIS 或 EUC-JP）执行，拒绝的内容见[那里](national-dbcs.md#micro-focus-的国家字符和-dbcs-数据项) |
 | `PIC U` | ✘ 拒绝并给出其三种形式的页码（IBM：总是 UTF-8，参见[那里](#其他方言的国家字符和-dbcs-数据项)）；Micro Focus 从 6.0（级别 21）起给出其页码拒绝，低于该级别则作为该版本没有的内容拒绝，参见[那里](national-dbcs.md#utf-8-items-of-micro-focus) |
 | `PIC X` 和 `PIC U` 的 `DYNAMIC LENGTH` | ✘ 在所有方言中拒绝，并给出页码：这种数据项的长度在运行时变化，从零到它的 `LIMIT`，包含它的组项也是如此（IBM：Enterprise COBOL 6.4 Language Reference，pp. 177、195–196；Micro Focus：Visual COBOL 7.0 到 12.0 的 GUID-281996F7；Hitachi：COBOL2002 言語 拡張仕様編 3021-3-605-60，22.5.1，p. 435；其他：ISO/IEC 1989:2014，13.18.19）。它们没有布局，`check` 报告 `check.layout.length`。cobc 3.2 没有这个子句（任何 `-std` 都是语法错误）。测试：`crates/cobaltite-interp/tests/dynamic_length.rs` |
+| Micro Focus 中超出连接节数据项的 `L(1:N)` | ✔ 直到实参所在的 01 级末尾，或该地址处存储的末尾；使用 `SSRANGE"2"` 或 `"3"` 时到数据项末尾（[哪些程序受影响](../../using/directives.md#ssrange)）；Java 只在被调程序与调用方一起翻译时支持 |
 | 指针、`ADDRESS OF`、`ALLOCATE`、`FREE`、`BASED` | ◐ 参见[上文](#指针) |
 | Micro Focus 的下标，`BOUND`、`NOBOUND` 和 `BOUNDOPT` | ✔ 按整个表检查，或直到记录或参数的末尾（[哪些程序受影响](../../using/table-bounds.md)）；在 Java 中，使用 `BOUND` 而表是 Java 数组时，以及在函数中与 `ALL` 并用时，尚不支持 |
 | 位于组项末尾的 `OCCURS DEPENDING ON` | ✔ 值从 `OCCURS` 的第一个数到第二个数；Micro Focus 对 `1 TO` 还允许 0，GnuCOBOL 允许从 0 起的任何值。其他值使运行结束；从 0 起的较小的值可以接受（`URR060`）（[哪些程序受影响](../../using/occurs-count.md)）。`LINKAGE SECTION` 之外的表，如果其个数是含有该表的组，则在运行之前被拒绝，即使没有语句使用它：`A is not an integer`（HRLHLHPDF40F） |

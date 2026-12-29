@@ -757,7 +757,7 @@ impl Lowerer<'_> {
                 }
                 if p.part.is_none() {
                     let number = |n: usize| Expression::Number(Decimal::new(n as i128, 0));
-                    p.part = Some(Box::new(Part { start: number(1), length: Some(number(most)), width: 1, may_be_empty: false }));
+                    p.part = Some(Box::new(Part { start: number(1), length: Some(number(most)), width: 1, may_be_empty: false, can_leave_item: false }));
                 }
                 Ok(Operand::Item(p))
             }
@@ -1213,8 +1213,19 @@ impl Lowerer<'_> {
                 let place = self.with_length(place, Length::Passed, node)?;
                 return Ok(Argument { end: self.end_of(&place), place, passing: Passing::Reference, is_copy: false, null: false });
             }
-            // Its bytes as they are.
-            Operand::Item(p) => (p.size, Operand::Item(Place { kind: Rc::new(Kind::Text), ..p })),
+            // Its bytes as they are. [MF] The copy of a part which goes beyond its item is as long as that. Where only the run knows how
+            // long it is, the copy has the size of the item, and the part has to end within it.
+            Operand::Item(mut p) => {
+                let mut size = p.size;
+                let known = p.known_size();
+                if let Some(part) = p.part.as_mut().filter(|part| part.can_leave_item) {
+                    match known {
+                        Some(n) => size = size.max(n),
+                        None => part.can_leave_item = false,
+                    }
+                }
+                (size, Operand::Item(Place { kind: Rc::new(Kind::Text), ..p }))
+            }
             Operand::Text(t) | Operand::National(t) => (t.len(), Operand::Text(t)),
             Operand::Number(n, digits) if is_length || self.rules.passes_integers() => {
                 self.needs("run.by-value", node)?;

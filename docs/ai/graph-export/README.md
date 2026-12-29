@@ -1,10 +1,10 @@
-# Graph export: control flow and data flow as JSON lines (format 24)
+# Graph export: control flow and data flow as JSON lines (format 25)
 
 The JSON lines that `cobaltite analyze` writes: control flow and data flow of each program, for a graph database.
 
 Related: [ai-loop](../ai-loop.md) · [json](../../using/json.md) · [performance](../../execution/performance.md) · [all docs](../../README.md)
 
-Status: format 24. A base layer of an older format is refused: write a new one with `analyze -o`. Size and speed:
+Status: format 25. A base layer of an older format is refused: write a new one with `analyze -o`. Size and speed:
 [Compression and speed](speed.md#compression-and-speed). Each part is fixed by a test which pins its output (see
 [Tests](speed.md#tests)).
 
@@ -1003,6 +1003,8 @@ What the analysis cannot know is said so, never guessed.
     routine of the Micro Focus library which Cobaltite does not have, of SQLLIB ("unpredictable", Pro*COBOL Programmer's Guide 10.2,
     A-2), of OpenTP1, DL/I or IBM MQ, and an EXEC SQL in a program for IBM. Both the value before the statement and one of the statement
     reach a read ([Data flow](#data-flow));
+  - `linkage-memory`: a part of an item of the LINKAGE SECTION can go beyond the item (Micro Focus, `L(1:N)`). It is at the statement, at
+    the `CALL` which passes the argument, and at the items behind the argument in its level 01;
   - `mq-arguments`: a CALL of IBM MQ whose arguments are not as the parameters of its page;
   - `subscript`: Micro Focus with `NOBOUND` and `NOBOUNDOPT`, and a subscript which is not a literal: it can lead outside its table, to
     another item of the record. `check` and `lint` tell nothing of the values of the items of such a record. With other settings each subscript is
@@ -1033,6 +1035,10 @@ What the analysis cannot know is said so, never guessed.
 ## A graph written by an older version
 
 **A base layer of an older format is refused, so write a new one with `analyze -o` and load it anew.** The same sources give another graph where they have what this table names (tested by the cases of `apps/cobaltite-cli/tests/graph/cases` and `apps/cobaltite-cli/tests/graph_warnings.rs`).
+
+| In the source | Graph of format 24 | Graph of format 25 |
+| --- | --- | --- |
+| `L(1:N)` of a LINKAGE item which can go beyond it (Micro Focus) | nothing told | `linkage-memory` in `unknown` of the statement, of the `CALL` and of the items behind the argument |
 
 Format 24 has `***` for the passwords of the statements of Oracle ([Passwords](#passwords)), and the differences of the second table below.
 

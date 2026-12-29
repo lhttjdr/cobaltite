@@ -237,7 +237,9 @@ impl Lowerer<'_> {
             {
                 return error(&m, format!("{} has no characters to take a part of", place.name));
             }
-            place.part = Some(Box::new(crate::Part { width: if is_wide { 2 } else { 1 }, ..self.modifier(&m)? }));
+            let mut part = crate::Part { width: if is_wide { 2 } else { 1 }, ..self.modifier(&m)? };
+            part.can_leave_item = self.can_leave_item(&place, &part);
+            place.part = Some(Box::new(part));
             place.kind = Rc::new(match dbcs {
                 Some((space, code)) => Kind::Dbcs(space, cobaltite_runtime::DbcsForm::Left, code),
                 None if is_wide => Kind::National,
@@ -360,7 +362,20 @@ impl Lowerer<'_> {
         let mut numbers = nodes(node).into_iter().map(|n| self.position_in_item(&n));
         let Some(start) = numbers.next() else { return unsupported(node) };
         let may_be_empty = self.program.settings.allows_empty_parts;
-        Ok(crate::Part { start: start?, length: numbers.next().transpose()?, width: 1, may_be_empty })
+        Ok(crate::Part { start: start?, length: numbers.next().transpose()?, width: 1, may_be_empty, can_leave_item: false })
+    }
+
+    /// Whether a part of an item can end behind it: [`crate::Part::can_leave_item`]. Without a length it ends where the item
+    /// does, and with numbers for the start and the length it is known.
+    pub(crate) fn can_leave_item(&self, place: &Place, part: &crate::Part) -> bool {
+        let is_linkage = matches!(place.area, Area::Parameter(_) | Area::OuterParameter(..) | Area::Based(_) | Area::OuterBased(..))
+            && place.item.is_some_and(|i| self.owner(place).program.items[i].section == cobaltite_semantics::Section::Linkage);
+        let Some(length) = part.length.as_ref().filter(|_| is_linkage && self.program.settings.lets_parts_leave_linkage()) else { return false };
+        let number = |e: &Expression| if let Expression::Number(n) = e { n.to_integer() } else { None };
+        match (number(&part.start), number(length)) {
+            (Some(start), Some(length)) if place.has_fixed_length() => start.saturating_add(length) > (place.size / part.width) as i128 + 1,
+            _ => true,
+        }
     }
 
     /// A start or length of reference modification. [MF] A result which is no integer is cut if it is in fixed point,

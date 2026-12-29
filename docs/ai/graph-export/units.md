@@ -2,7 +2,7 @@
 
 English · [简体中文](../../zh/ai/graph-export/units.md) · [日本語](../../ja/ai/graph-export/units.md)
 
-Part of [Graph export: control flow and data flow as JSON lines (format 24)](README.md). Related: [all docs](../../README.md)
+Part of [Graph export: control flow and data flow as JSON lines (format 25)](README.md). Related: [all docs](../../README.md)
 
 ## Units, keys and the manifest
 
@@ -84,7 +84,7 @@ no other unit's links change.
 
 ```json
 {
-  "format": 24,
+  "format": 25,
   "cobaltite": "0.1.0+<hash of the executable>",
   "layer": "base",
   "base": null,
@@ -100,6 +100,7 @@ no other unit's links change.
       "warnings": [],
       "read": {"folders": ["/project/copy"], "files": ["/project/src/payroll.cbl", "/project/copy/emprec.cpy"], "variables": []},
       "summary": [{"program": "program:PAYROLL", "entries": [{"name": "PAYROLL", "using": [], "cics": false}], "calls": [], "files": [], "tables": [], "containers": [], "transactions": []}],
+      "linkage_memory": [],
       "not_found": []
     }
   },
@@ -114,8 +115,7 @@ no other unit's links change.
 
 Of a unit entry, `read` is what the key depends on besides the source (the folders, files and
 variables read, as absolute paths), `summary` is the interface summary the links are computed from (its hash is
-`interface`), and `not_found` lists the statements which name a called program the project does
-not have. `analyzed` lists the units parsed on this run; with `--base` those not reused from the
+`interface`), `linkage_memory` lists the vertices which have `linkage-memory` by a call of another unit, and `not_found` lists the statements which name a called program the project does not have. `analyzed` lists the units parsed on this run; with `--base` those not reused from the
 base. `graph` names the graph file. `level` is `full` or `summary` ([Summary level](#summary-level)).
 A base manifest of another `format` than that of this cobaltite, or of another `level`, is refused, telling to
 write a new base layer with `analyze -o`.

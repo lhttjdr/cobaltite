@@ -1,10 +1,10 @@
-# グラフ出力：制御フローとデータフローの JSON lines（形式 24）
+# グラフ出力：制御フローとデータフローの JSON lines（形式 25）
 
 `cobaltite analyze` が書く JSON lines です。各プログラムの制御フローとデータフローをグラフ データベース向けに出力します。
 
 関連：[ai-loop](../ai-loop.md) · [json](../../using/json.md) · [performance](../../execution/performance.md) · [文書の目次](../../README.md#文書の目次)
 
-状態：形式 24。古い形式の下層は拒否するので、`analyze -o` で新しく書くこと。サイズと速度は[圧縮と速度](speed.md#圧縮と速度)を参照。各部分はその出力をテストが固定している（[テスト](speed.md#テスト)を参照）。
+状態：形式 25。古い形式の下層は拒否するので、`analyze -o` で新しく書くこと。サイズと速度は[圧縮と速度](speed.md#圧縮と速度)を参照。各部分はその出力をテストが固定している（[テスト](speed.md#テスト)を参照）。
 
 `cobaltite analyze` は、プロジェクトの各プログラムについて文単位の制御フローグラフとデータフローを出力し、プログラム同士をつなぐ呼び出し・ファイル・表・CICS データも出力する。出力は型付きの頂点と型付きの辺からなるグラフで、1 行に 1 つの JSON オブジェクトを書く。グラフデータベース向けである。ArcadeDB に合わせて設計しており、下層は ArcadeDB の Neo4j インポーターが読める形式である。
 
@@ -611,6 +611,7 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
   - `address`：わからないアドレスへの SET ADDRESS OF、項目の ADDRESS OF を BY REFERENCE で渡す CALL か INVOKE、またはそれにアドレスを与える EXEC CICS。その後その名前で読み書きされるのがどの項目かは示さない（[データフロー](#データフロー)）。Pro\*COBOL では、SQLDA を使う文と、REF を使う文や REF を持ちうる記述子の名前が項目にある文も同じである
   - `oraca-text`：ORACA=YES のとき、OPEN、CLOSE、ROLLBACK のように、そのテキストを ORACA が受け取るかどうかをどのページも述べていない文（8-20）
   - `alias`：GLOBAL または EXTERNAL の項目を、自分の名前でもそれを使うプログラムに渡す CALL、または同じ記憶域を 2 か所で渡す CALL か INVOKE。一方の名前で書き、もう一方の名前で読むことがあり、それは `REACHES` にない（[データフロー](#データフロー)）
+  - `linkage-memory`：連絡節の項目の部分参照が項目を越えることがある（Micro Focus、`L(1:N)`）。その文、引数を渡す `CALL`、引数のレベル 01 の中で引数より後ろにある項目に付く
   - `inherited-data`：WITH DATA のあるクラスで、そのデータがわからない（もう一方のクラスのソースがプロジェクトにないときなど）ため、そのデータにあるかもしれない名前。その文には、この名前の `USES` と `REACHES` がない
   - `member`：`TYPE C::` または `C::`（Micro Focus）の後のクラスのメンバー名で、そのような STATIC の項目、定数、メソッド、プロパティが見つからないもの。別のところにあるクラスの項目かもしれず、その文にはこの名前の `USES` がない
   - `return-code`：実行後の RETURN-CODE の値が分からない文。RETURN-CODE を名指さないプログラムにもある。次のものの CALL と、IBM のプログラムの EXEC SQL である。CALL の相手は、Cobaltite が持たない Micro Focus のライブラリルーチン、SQLLIB の関数（「unpredictable」、Pro*COBOL Programmer's Guide 10.2、A-2）、OpenTP1、DL/I、IBM MQ である。文の前の値も文が与える値も後の読み取りに届く（[データフロー](#データフロー)）
@@ -631,6 +632,10 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 ## 古い版が書いたグラフ
 
 **古い形式の下層は拒否するので、`analyze -o` で新しく書き、取り込み直すこと。** 次の表のものがソースにあれば、同じソースから違うグラフができる（`apps/cobaltite-cli/tests/graph/cases` と `apps/cobaltite-cli/tests/graph_warnings.rs` の事例でテストする）。
+
+| ソースにあるもの | 形式 24 のグラフ | 形式 25 のグラフ |
+| --- | --- | --- |
+| 連絡節の項目を越えることがある `L(1:N)`（Micro Focus） | 何も示さない | その文、`CALL`、引数の後ろの項目の `unknown` に `linkage-memory` |
 
 形式 24 は Oracle の文の中のパスワードを `***` とする（[パスワード](#パスワード)）。ほかに下の 2 つ目の表の違いがある。
 

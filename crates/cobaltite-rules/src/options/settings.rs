@@ -157,6 +157,10 @@ pub struct Settings {
     /// ("SSRANGE" in the Programming Guide of 6.4, "Reference modification" in the Language
     /// Reference of 6.4).
     pub allows_empty_parts: bool,
+    /// SSRANGE"2" and "3" of Micro Focus, and SSRANGE without a value from 3.0 on: a reference modification has to end
+    /// within its item (HRCDRHCDIR6Q). With "1" and NOSSRANGE, the default, one of an item of LINKAGE only has to stay in the
+    /// storage which the item is in; see [`Settings::lets_parts_leave_linkage`].
+    pub checks_part_ends: bool,
     /// BOUND of Micro Focus, its default: a subscript which leaves its table ends the run (HRCDRHCDIR1H). CHECK and SSRANGE set it
     /// too, and NOCHECK sets NOBOUND (HRCDRHCDIR8E, HRCDRHCDIR6Q).
     pub checks_bounds: bool,
@@ -685,8 +689,9 @@ pub(crate) enum Effect {
     ControlByte(bool),
     CheckVarying(bool),
     EmptyParts(bool),
-    /// SSRANGE of Micro Focus, with whether a part can be empty: it sets BOUND too.
-    SsRange(bool),
+    /// SSRANGE and NOSSRANGE of Micro Focus: whether a part can have the length 0, whether it has to end within its item, and
+    /// whether it is SSRANGE, which sets BOUND too.
+    PartChecks { empty: bool, ends: bool, bounds: bool },
     Bounds(bool),
     CutsSubscripts(bool),
     InitializePointers(bool),
@@ -907,6 +912,7 @@ impl Settings {
             allows_empty_parts: false,
             checks_bounds: true,
             cuts_subscripts: true,
+            checks_part_ends: false,
             init_pointers_given: None,
             fast_init,
             object_working_storage: None,
@@ -1482,7 +1488,10 @@ impl Settings {
             Effect::ControlByte(has) => self.has_control_byte = has,
             Effect::CheckVarying(checks) => self.checks_varying = Some(checks),
             Effect::EmptyParts(allows) => self.allows_empty_parts = allows,
-            Effect::SsRange(allows) => (self.allows_empty_parts, self.checks_bounds) = (allows, true),
+            Effect::PartChecks { empty, ends, bounds } => {
+                (self.allows_empty_parts, self.checks_part_ends) = (empty, ends);
+                self.checks_bounds |= bounds;
+            }
             Effect::Bounds(checks) => self.checks_bounds = checks,
             Effect::CutsSubscripts(cuts) => self.cuts_subscripts = cuts,
             Effect::InitializePointers(does) => self.init_pointers_given = Some(does),
@@ -1887,6 +1896,14 @@ impl Settings {
         }
         *self = after;
         Ok(())
+    }
+
+    /// [MF] Whether a part of an item of LINKAGE can go beyond the end of the item, as long as it stays in the storage which
+    /// the item is in: that of the argument, to the end of its level 01, or that at the address. Without SSRANGE"2" or "3"
+    /// (HRCDRHCDIR6Q) the end is not checked and the result is undefined (HRLHLHCLANU045F005), and the examples of the vendor
+    /// have the bytes behind such an item (HRLHLHEXAM04).
+    pub fn lets_parts_leave_linkage(&self) -> bool {
+        is_micro_focus(&self.rules) && !self.checks_part_ends
     }
 
     /// [MF] Whether INITIALIZE sets data pointers, program pointers and object references.

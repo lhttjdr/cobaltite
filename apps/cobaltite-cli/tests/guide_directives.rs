@@ -1402,3 +1402,25 @@ fn names_longer_than_identifierlen_guid_e0de015b_hrcdrhcdir99() {
     f.write("BALANCES.cbl", &right.replace("CUSTOMER-BALANCE-OF-LAST-MONTH-202", "A漢漢漢漢漢漢漢漢漢漢-"));
     f.tells(&command, quoted().iter().find(|m| m.contains("is within a character")).unwrap());
 }
+
+/// SSRANGE (HRCDRHCDIR6Q): a part of an item of LINKAGE goes on in the level 01 of the argument (HRLHLHEXAM04), what stops it, and
+/// that an item of WORKING-STORAGE stops as before.
+#[test]
+fn parts_beyond_an_item_of_linkage_hrlhlhexam04_hrcdrhcdir6q() {
+    let f = Folder::new("parts-of-linkage");
+    let (program, command) = (starting("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. PARTS."), starting("cobaltite run --dialect MF PARTS.cbl"));
+    f.write("PARTS.cbl", &program);
+    f.shows(&command, starting("ATANAKA").trim());
+    let outside = starting("FIRST-BYTE(1:7) is not within");
+    let checked = starting("      $SET SSRANGE\"2\"\n");
+    for set in [checked.clone(), checked.replace('2', "3"), checked.replace("\"2\"", "")] {
+        f.write("PARTS.cbl", &format!("{set}{program}"));
+        f.tells(&command, outside.trim());
+    }
+    f.write("PARTS.cbl", &format!("{}{program}", checked.replace('2', "1")));
+    f.shows(&command, "ATANAKA");
+    f.write("PARTS.cbl", &changed(&program, "VALUE 7.", "VALUE 8."));
+    f.tells(&command, starting("FIRST-BYTE goes up to byte 8").trim());
+    f.write("PARTS.cbl", &changed(&program, "FIRST-BYTE(1:N)", "FIRST-BYTE(1:7)"));
+    f.shows(&command, "ATANAKA");
+}

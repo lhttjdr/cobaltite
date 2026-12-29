@@ -200,8 +200,8 @@ cobaltite run --dialect MF:VC-3.0 --rules MF PART.cbl
       $SET SSRANGE
 ```
 
-  どの値でも、Cobaltite は項目の部分参照を検査します。実行時に長さ 0 を許すのは `SSRANGE"3"` だけで、ほかの値ではプログラムがそこで止まります。
-- **それより前のバージョンの `SSRANGE"2"` と `COMP-6"3"`** については、コンパイラーにその値があるかどうかを述べるページがありません。Cobaltite では `SSRANGE"2"` は `SSRANGE` と同じ動作で、`COMP-6"3"` は 2.2 Update 2 と同じく、符号のないパック 10 進数として扱います。値または指令を外すか、一つのコマンドまたはプロジェクト全体で点を受け入れてください：
+  実行時に長さ 0 を許すのは `SSRANGE"3"` だけで、ほかの値ではプログラムがそこで止まります。値ごとのほかの検査：[SSRANGE](#ssrange)。
+- **それより前のバージョンの `SSRANGE"2"` と `COMP-6"3"`** については、コンパイラーにその値があるかどうかを述べるページがありません。Cobaltite では `SSRANGE"2"` は 3.0 以降と同じ動作で、`COMP-6"3"` は 2.2 Update 2 と同じく、符号のないパック 10 進数として扱います。値または指令を外すか、一つのコマンドまたはプロジェクト全体で点を受け入れてください：
 
 ```
 cobaltite run --dialect MF:VC-2.3-U2 --unspecified UDI073=unguaranteed PART.cbl
@@ -235,6 +235,67 @@ cobaltite run --dialect MF ROUND.cbl
 
 - **5.0 以降を使っているなら、** `FP-ROUNDING"COBOL370"` と書いてください。プログラムは `008` を表示します。
 - **2.1 から 4.0 を使っているなら、** 名前はそのままで、`--dialect MF:VC-4.0 --rules MF` のようにバージョンを設定してください。結果は同じです。
+
+## SSRANGE
+
+**Micro Focus では、`L(1:N)` は連絡節の項目 `L` を越えて、引数のレベル 01 の終わりまで届きます。** 旧結果：項目の終わりで実行が終わります。新結果：プログラムはその後ろのバイトを使って続きます。対象は、呼び出し側が渡すより短くパラメーターを記述した、呼ばれるプログラムです。マニュアルの例もそうしています（HRLHLHEXAM04）：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PARTS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 CUSTOMER.
+          05 CODE-1 PIC X VALUE "A".
+          05 NAME-1 PIC X(6) VALUE "TANAKA".
+       01 N PIC 9(4) COMP-5 VALUE 7.
+       PROCEDURE DIVISION.
+           CALL "SHOW" USING CUSTOMER N
+           STOP RUN.
+       END PROGRAM PARTS.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SHOW.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 FIRST-BYTE PIC X.
+       01 N PIC 9(4) COMP-5.
+       PROCEDURE DIVISION USING FIRST-BYTE N.
+           DISPLAY FIRST-BYTE(1:N)
+           EXIT PROGRAM.
+       END PROGRAM SHOW.
+```
+
+```
+cobaltite run --dialect MF PARTS.cbl
+```
+
+```
+ATANAKA
+```
+
+- **旧結果にするには、** `SSRANGE"2"` または `"3"` を指定してください（HRCDRHCDIR6Q）：
+
+```
+      $SET SSRANGE"2"
+```
+
+```
+FIRST-BYTE(1:7) is not within its 1 characters
+```
+
+- **引数のレベル 01 を越えると実行が終わります。** その前には何も読み書きしません。`N` が 8 のとき：
+
+```
+FIRST-BYTE goes up to byte 8, but the program was called with something of 7 bytes
+```
+
+- **値のない `SSRANGE`** は、3.0 から `"2"` と同じく終わりを検査します。それより前は `"1"` と同じで、開始位置と長さが正かどうかだけを検査します。
+- **リテラル**、たとえば `FIRST-BYTE(1:7)` は警告（`DAT014`）です（旧結果：エラー）。エラーになるのは `SSRANGE"2"` か `"3"` のときだけです。
+- **ほかの節の項目** では、項目の終わりで実行が終わります。ほかの方言も同じです。
+- **`CALL … USING BY CONTENT L(1:N)`**：`N` がデータ項目のとき、コピーは最大でもその項目のバイト数で、項目を越える部分では実行が終わります。定数なら、コピーはその部分と同じ長さです。
+- **`cobaltite java`：** 呼ばれるプログラムは、呼び出し側と一緒に変換してください。単独では項目と同じ長さのコピーを受け取り、部分参照はそこで止まります。まだ対応していません。このような部分を引数として渡し、その後ろにあるバイト数が受け取る側のパラメーターより少ないときは、`CALL` で実行が終わります。
+- **`cobaltite analyze`** は、そのような文、その `CALL`、引数の後ろの項目の `unknown` に `linkage-memory` を書きます。
 
 ## 複数のフォルダがある COBDIR
 

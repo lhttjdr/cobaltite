@@ -20355,3 +20355,17 @@ fn a_packed_host_variable_with_a_digit_in_its_unused_half_byte_uar020_hrlhlhclan
     let values = format!("{:?}", described.unwrap().statements()[0].values);
     assert!(values.contains("2345") && !values.contains("12345"), "{values}");
 }
+
+/// A part of an item of LINKAGE is no host variable of Pro*COBOL, as no part is (Programmer's Guide 10.2, 7-3): nothing behind the item
+/// goes to the database.
+#[test]
+fn part_of_a_linkage_item_as_host_variable_7_3() {
+    for part in ["L(1:N)", "L(1:4)", "L(1:1)"] {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\nLINKAGE SECTION.\n01 L PIC X.\n01 N PIC S9(4) COMP-5.\n\
+            PROCEDURE DIVISION USING L N.\nEXEC SQL INSERT INTO T VALUES (:{part}) END-EXEC.\nGOBACK.\n"
+        );
+        let errors = lowered_for(&source, true).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains("has a subscript or is a part of an item, which Pro*COBOL takes only in a block of PL/SQL (Programmer's Guide 10.2, 7-3)")), "{part}: {errors:?}");
+    }
+}

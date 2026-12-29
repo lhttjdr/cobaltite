@@ -546,7 +546,7 @@ fn is_inner(node: &Tree) -> bool {
 }
 
 /// The same, for what is between the name and the nearest node `outer` around it.
-fn is_inner_of(node: &Rc<Tree>, outer: &str) -> bool {
+pub(crate) fn is_inner_of(node: &Rc<Tree>, outer: &str) -> bool {
     std::iter::successors(node.parent(), |n| n.parent()).take_while(|n| !n.is_node_named(outer)).any(|n| INNER.iter().any(|i| n.is_node_named(i)))
 }
 

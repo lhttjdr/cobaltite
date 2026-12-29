@@ -1,10 +1,10 @@
-# 图导出：控制流与数据流的 JSON lines（格式 24）
+# 图导出：控制流与数据流的 JSON lines（格式 25）
 
 `cobaltite analyze` 输出的 JSON lines：每个程序的控制流和数据流，供图数据库使用。
 
 相关：[ai-loop](../ai-loop.md) · [json](../../using/json.md) · [performance](../../execution/performance.md) · [文档目录](../../README.md#文档目录)
 
-状态：格式 24。旧格式的基础层会被拒绝，请用 `analyze -o` 重新写。大小与速度见[压缩与速度](speed.md#压缩与速度)。每一部分都有测试固定其输出（见[测试](speed.md#测试)）。
+状态：格式 25。旧格式的基础层会被拒绝，请用 `analyze -o` 重新写。大小与速度见[压缩与速度](speed.md#压缩与速度)。每一部分都有测试固定其输出（见[测试](speed.md#测试)）。
 
 `cobaltite analyze` 为项目里的每个程序输出语句级控制流图和数据流，并输出把程序连起来的调用、文件、表和 CICS 数据。输出是一张由带类型的顶点和带类型的边组成的图，每行一个 JSON 对象，供图数据库使用。它按 ArcadeDB 设计，底层用的是 ArcadeDB 的 Neo4j 导入器能读的格式。
 
@@ -614,6 +614,7 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
   - `inherited-data`：类带 WITH DATA，而得不到那份数据（例如另一个类的源程序不在项目里），语句中的名字可能就在那份数据里：该语句没有这个名字的 `USES` 和 `REACHES`；
   - `member`：`TYPE C::` 或 `C::`（Micro Focus）之后的类成员名，而找不到这样的 STATIC 项、常量、方法或属性：它可能是别处某个类的项，该语句没有它的 `USES`；
   - `return-code`：执行后不知道 RETURN-CODE 是什么的语句，没有点名它的程序中也有：对以下各项的 CALL，以及 IBM 程序中的 EXEC SQL。CALL 的对象是 Cobaltite 没有的 Micro Focus 库例程、SQLLIB 的函数（“unpredictable”，Pro*COBOL Programmer's Guide 10.2，A-2）、OpenTP1、DL/I 或 IBM MQ。语句之前的值和语句给的值都到达后面的读（[数据流](#数据流)）；
+  - `linkage-memory`：连接节数据项的部分引用可能超出该项（Micro Focus，`L(1:N)`）。它出现在该语句、传递实参的 `CALL`，以及实参所在的 01 级中位于实参之后的数据项上；
   - `mq-arguments`：IBM MQ 的 CALL，其实参与页面给出的参数不符；
   - `subscript`：Micro Focus 指定 `NOBOUND` 和 `NOBOUNDOPT`，且下标不是字面量：它可能指到表外，即记录中的另一个项。对这种记录中各项的值，`check` 和 `lint` 不作提示。其他设置下，认为每个下标都在自己的范围内；嵌套在另一个表中的表也是如此，虽然 `BOUND` 在那里只看整个表。
   本应生成的边不输出；`mq-arguments` 和 `subscript` 例外：前者的实参保留普通 CALL BY REFERENCE 的 `USES`（`update`）和 `REACHES`，后者保留带下标的项自己的边。
@@ -631,6 +632,10 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 ## 旧版本写出的图
 
 **旧格式的基础层会被拒绝，请用 `analyze -o` 重新写并重新导入。** 源程序中有下表所列内容时，同样的源程序得到不同的图（由 `apps/cobaltite-cli/tests/graph/cases` 和 `apps/cobaltite-cli/tests/graph_warnings.rs` 的用例测试）。
+
+| 源程序中 | 格式 24 的图 | 格式 25 的图 |
+| --- | --- | --- |
+| 可能超出连接节数据项的 `L(1:N)`（Micro Focus） | 不说明 | 该语句、`CALL` 和实参之后的数据项的 `unknown` 中有 `linkage-memory` |
 
 格式 24 把 Oracle 语句中的密码写作 `***`（[密码](#密码)），另有下面第二个表中的差别。
 

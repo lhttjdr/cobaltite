@@ -634,7 +634,10 @@ pub(crate) fn setting_effect(fields: &[(&'static str, SettingValue)], s: &Settin
         ("flags.rw_hard_page", SettingValue::Bool(on)) => Some(Effect::OnOff(Flag::RwHardPage, on)),
         ("accept_refresh", SettingValue::Bool(b)) => Some(Effect::AcceptRefresh(b)),
         ("acu", SettingValue::Bool(b)) => Some(Effect::Acu(b)),
-        ("allows_empty_parts", SettingValue::Bool(b)) => Some(Effect::EmptyParts(b)),
+        ("part_checks", SettingValue::Text("off")) => Some(Effect::PartChecks { empty: false, ends: false, bounds: false }),
+        ("part_checks", SettingValue::Text("positive")) => Some(Effect::PartChecks { empty: false, ends: false, bounds: true }),
+        ("part_checks", SettingValue::Text("inside")) => Some(Effect::PartChecks { empty: false, ends: true, bounds: true }),
+        ("part_checks", SettingValue::Text("inside-or-empty")) => Some(Effect::PartChecks { empty: true, ends: true, bounds: true }),
         ("area_check", SettingValue::Bool(b)) => Some(Effect::AreaCheck(b)),
         ("binary_literals_are_boolean", SettingValue::Bool(b)) => Some(Effect::BinaryLiterals(b)),
         ("current_date", SettingValue::Text("MMDDYY")) => Some(Effect::CurrentDate(CurrentDate::MonthFirst)),
@@ -645,8 +648,6 @@ pub(crate) fn setting_effect(fields: &[(&'static str, SettingValue)], s: &Settin
         ("byte_mode_move", SettingValue::Bool(b)) => Some(Effect::ByteModeMove(b)),
         ("checks_bounds", SettingValue::Bool(b)) => Some(Effect::Bounds(b)),
         ("cuts_subscripts", SettingValue::Bool(b)) => Some(Effect::CutsSubscripts(b)),
-        ("ssrange", SettingValue::Text("no-empty-parts")) => Some(Effect::SsRange(false)),
-        ("ssrange", SettingValue::Text("empty-parts")) => Some(Effect::SsRange(true)),
         ("call_names_cut", SettingValue::Bool(false)) => Some(Effect::CallNamesCut(None)),
         ("checks_keys", SettingValue::Bool(b)) => Some(Effect::KeyCheck(b)),
         ("checks_parameter_count", SettingValue::Bool(b)) => Some(Effect::ParameterCountCheck(b)),
@@ -741,8 +742,8 @@ pub(crate) fn knows_setting(key: &str) -> bool {
     matches!(
         key,
         "flags.alter" | "flags.bwz_star" | "flags.io_conv" | "flags.qual" | "flags.qual_proc" | "flags.rewrite_ls"
-            | "flags.term_page" | "flags.rw_hard_page" | "accept_refresh" | "acu" | "allows_empty_parts" | "area_check"
-            | "binary_literals_are_boolean" | "current_date" | "synchronizes_groups" | "byte_mode_move" | "call_names_cut" | "checks_bounds" | "cuts_subscripts" | "de_edit_ignores_picture" | "ssrange" | "checks_keys" | "checks_parameter_count"
+            | "flags.term_page" | "flags.rw_hard_page" | "accept_refresh" | "acu" | "area_check"
+            | "binary_literals_are_boolean" | "current_date" | "synchronizes_groups" | "byte_mode_move" | "call_names_cut" | "checks_bounds" | "cuts_subscripts" | "de_edit_ignores_picture" | "checks_keys" | "checks_parameter_count"
             | "cics_ecm" | "clears_after_write" | "comma_in_data" | "comma_in_subscripts" | "command_line_linkage"
             | "comp_overflow_undefined" | "constants_in_normal_order" | "converts_file_status" | "declare_in_local_storage" | "default_returning_first"
             | "detects_locks" | "display_at" | "display_sign_separate" | "displays_on_crt" | "exit_program_goes_back" | "external_indexes" | "fast_init"
@@ -750,7 +751,7 @@ pub(crate) fn knows_setting(key: &str) -> bool {
             | "host_num_compare" | "host_num_move" | "hostfd" | "indd" | "outdd" | "ignores_cancel" | "ignores_exec" | "init_by_type" | "init_pointers_given"
             | "initial_one" | "iso_switches" | "length_from_catalog" | "maps_names" | "mf_alone" | "ms" | "n_is_dbcs"
             | "names_printer_files" | "native_ebcdic" | "native_floats" | "next_sentence_continues" | "no_mf" | "old_blank_line"
-            | "open_esql" | "osvs" | "perform_depth" | "preserves_case" | "print_extension" | "record_words" | "restricts_go_to" | "retries_locks"
+            | "open_esql" | "osvs" | "part_checks" | "perform_depth" | "preserves_case" | "print_extension" | "record_words" | "restricts_go_to" | "retries_locks"
             | "return_code_comp5" | "rm" | "rm_file_errors" | "rounds_after_floating" | "runtime_encoding"
             | "sequential_advancing" | "sequential_lines" | "shares_files" | "sign_discard" | "source_encoding" | "spaces_zero"
             | "sticky_linkage" | "sticky_perform" | "synchronizes_up_to" | "tab_stop" | "traces" | "write_locks" | "writes_through" | "zero_length_false"

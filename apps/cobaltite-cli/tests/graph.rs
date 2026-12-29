@@ -1578,6 +1578,42 @@ fn incremental_folders_of_copydir_nge1742953117033() {
     }
 }
 
+/// [MF] A program in another file which goes beyond its parameter now (HRLHLHEXAM04): the caller is not parsed again, and its CALL
+/// and the items behind the argument get `linkage-memory` from the links.
+#[test]
+fn incremental_part_beyond_a_parameter_hrlhlhexam04() {
+    let root: PathBuf = std::env::temp_dir().join(format!("cobaltite-graph-beyond-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"p\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n").unwrap();
+    let main = "IDENTIFICATION DIVISION.\nPROGRAM-ID. MA.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 R.\n05 A PIC X.\n05 B PIC X.\n01 N PIC 9 VALUE 2.\n\
+        PROCEDURE DIVISION.\nMOVE 'ab' TO R.\nCALL 'SU' USING A N.\nDISPLAY B.\nSTOP RUN.\n";
+    let sub = |part: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. SU.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L PIC X.\n01 N PIC 9.\nPROCEDURE DIVISION USING L N.\nDISPLAY L{part} N.\nGOBACK.\n");
+    std::fs::write(root.join("src/ma.cbl"), main).unwrap();
+    std::fs::write(root.join("src/su.cbl"), sub("")).unwrap();
+    let told = |lines: &[serde_json::Value]| -> Vec<String> {
+        let has = |v: &&serde_json::Value| v["properties"]["unknown"].as_array().is_some_and(|u| u.iter().any(|r| r == "linkage-memory"));
+        let mut ids: Vec<String> = lines.iter().filter(has).map(|v| v["id"].as_str().unwrap().to_string()).collect();
+        ids.sort();
+        ids
+    };
+    let base = outside(&root, "base");
+    analyze(&root, &base);
+    assert_eq!(told(&json_lines(&base.join("graph.ndjson"))), Vec::<String>::new());
+    std::fs::write(root.join("src/su.cbl"), sub("(1:N)")).unwrap();
+    let upper = outside(&root, "upper");
+    analyze_with(&root, &upper, &["--base", base.join("manifest.json").to_str().unwrap()]);
+    let changes: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(upper.join("changes.json")).unwrap()).unwrap();
+    assert_eq!(changed_units(&changes, "changed"), vec!["src/ma.cbl", "src/su.cbl"]);
+    let manifest: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(upper.join("manifest.json")).unwrap()).unwrap();
+    assert_eq!(manifest["analyzed"], serde_json::json!(["src/su.cbl"]));
+    assert_eq!(manifest["units"]["src/ma.cbl"]["linkage_memory"], serde_json::json!(["data:MA/R.B", "statement:MA//#2"]));
+    assert_eq!(told(&json_lines(&upper.join("upsert.jsonl"))), ["data:MA/R.B", "statement:MA//#2", "statement:SU//#1"]);
+    for folder in [&root, &base, &upper] {
+        let _ = std::fs::remove_dir_all(folder);
+    }
+}
+
 /// A removed file: its unit, its shared File, and the calls to it (the caller gets not-found).
 #[test]
 fn incremental_removed_file() {
@@ -1788,7 +1824,8 @@ fn units_plain_and_gzip_graph() {
 /// and format 22, whose units did not tell that a source could not be parsed (`incomplete`, `cut`), whose arguments of `OB::M(A)` were only read, and which did not tell `alias` for `USING A A` (HRLHLHCLANU045F009, HRLHLHPDF804), and whose ways to the labels of HANDLE
 /// came from the HANDLE, without `abend` (SC34-7401-00, p. 372), and which did not have the routines of the compiler's
 /// library and what they do with their arguments (HRCLRHCALL5R, HRCLRHCALL53, format 23); and format 23, whose `text` of the other
-/// statements of SQL had their passwords and whose index-names were not there (`index-name` in `usage`, HRLHLHPDF40F, format 24).
+/// statements of SQL had their passwords and whose index-names were not there (`index-name` in `usage`, HRLHLHPDF40F, format 24); and format
+/// 24, which did not tell `linkage-memory` (HRLHLHEXAM04, format 25).
 #[test]
 fn old_base_format_is_refused() {
     let root = copy_of("incremental", "old-base");
@@ -1796,14 +1833,14 @@ fn old_base_format_is_refused() {
     analyze(&root, &base);
     let path = base.join("manifest.json");
     let upper = outside(&root, "upper");
-    for old in [1, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23] {
+    for old in [1, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24] {
         let mut m: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
         m["format"] = serde_json::json!(old);
         std::fs::write(&path, serde_json::to_string(&m).unwrap()).unwrap();
         let run = cobaltite().arg("analyze").arg("--project").arg(&root).arg("--base").arg(&path).arg("-o").arg(&upper).output().unwrap();
         assert_ne!(run.status.code(), Some(0));
         let err = String::from_utf8_lossy(&run.stderr);
-        assert!(err.contains(&format!("format {old},")) && err.contains("format 24") && err.contains("write a new base layer"), "{err}");
+        assert!(err.contains(&format!("format {old},")) && err.contains("format 25") && err.contains("write a new base layer"), "{err}");
     }
     let _ = std::fs::remove_dir_all(&root);
     let _ = std::fs::remove_dir_all(&base);

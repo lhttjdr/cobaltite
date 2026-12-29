@@ -2,6 +2,9 @@
 //! which are right, each a program in `call_cases.txt` with the page it rests on. `run`, the compiled program and Java have to
 //! show the same, end with the same status of the process, and tell the same where the run stops.
 //!
+//! `linkage_part_cases.txt` has those of `design/cases/mf-linkage-parts.tsv` in the same form: parts of items of LINKAGE which go
+//! beyond their end.
+//!
 //! A case starts with `=== <id> <what it is> (<page>)`; `calls-012` is the row CALLS-012 of the table. The line after it has the status (`stops`: any but that of a program which ended
 //! well; with `windows` behind it that of Windows, which takes all of the number, where the others keep its low 8 bits), the dialect, and for compiled programs and Java `yes`, `no` (refused there, not yet, with the words of `--- not yet`: `not_yet/mod.rs`) or `wrong` (a known defect,
 //! `defect` in the table: what the case has is what the page tells, and the test fails when that way does it; who corrects it writes `yes`)
@@ -41,8 +44,8 @@ struct Case {
     unspecified: Option<String>,
 }
 
-fn cases() -> Vec<Case> {
-    let text = not_yet::cases_of("call_cases.txt");
+fn cases(file: &str) -> Vec<Case> {
+    let text = not_yet::cases_of(file);
     let mut all = Vec::new();
     for case in text.split("=== ").skip(1) {
         let (title, rest) = case.split_once('\n').unwrap();
@@ -79,7 +82,7 @@ fn cases() -> Vec<Case> {
 #[test]
 fn table_and_cases() {
     let table = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../design/cases/calls.tsv")).unwrap();
-    let cases = cases();
+    let cases = cases("call_cases.txt");
     let id = |c: &Case| c.title.split(' ').next().unwrap().to_uppercase();
     let mut wrong = Vec::new();
     let mut rows = Vec::new();
@@ -163,26 +166,40 @@ fn javac(folder: &Path, classes: Option<&Path>, files: &[String]) -> Output {
 
 #[test]
 fn call_cases() {
-    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("call-cases-{}", std::process::id()));
+    all_ways("call_cases.txt", 150);
+}
+
+/// [MF] `L(1:N)` of an item of LINKAGE takes what stands behind it in the storage which the program is given (HRLHLHEXAM04,
+/// HRLHLHCLANU045F005), but not with SSRANGE"2" and "3" (HRCDRHCDIR6Q).
+#[test]
+fn linkage_part_cases() {
+    all_ways("linkage_part_cases.txt", 60);
+}
+
+/// Each case of a file, of which there are more than `least`, in each way.
+fn all_ways(file: &str, least: usize) {
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("{}-{}", file.trim_end_matches(".txt"), std::process::id()));
     let _ = fs::remove_dir_all(&work);
     let runtime = work.join("runtime");
     fs::create_dir_all(&runtime).unwrap();
     let rules = work.join("unix-mf.toml");
     fs::write(&rules, RULES).unwrap();
-    let cases = cases();
-    assert!(cases.len() > 150, "{} cases", cases.len());
-    // The guide has the messages of a REDEFINES longer than an EXTERNAL record.
-    for id in ["calls-660 ", "calls-661 "] {
-        let told = cases.iter().find(|c| c.title.starts_with(id)).and_then(|c| c.told.clone()).unwrap();
-        for page in [include_str!("../../../docs/using/status.md"), include_str!("../../../docs/zh/using/status.md"), include_str!("../../../docs/ja/using/status.md")] {
-            assert!(page.contains(&format!("`{told}`")), "{told}");
+    let cases = cases(file);
+    assert!(cases.len() > least, "{} cases", cases.len());
+    if file == "call_cases.txt" {
+        // The guide has the messages of a REDEFINES longer than an EXTERNAL record.
+        for id in ["calls-660 ", "calls-661 "] {
+            let told = cases.iter().find(|c| c.title.starts_with(id)).and_then(|c| c.told.clone()).unwrap();
+            for page in [include_str!("../../../docs/using/status.md"), include_str!("../../../docs/zh/using/status.md"), include_str!("../../../docs/ja/using/status.md")] {
+                assert!(page.contains(&format!("`{told}`")), "{told}");
+            }
         }
-    }
-    // And that of a program which calls itself without end.
-    let told = cases.iter().find(|c| c.title.starts_with("calls-665 ")).and_then(|c| c.told.clone()).unwrap();
-    let message = told.strip_prefix("R ").unwrap();
-    for page in [include_str!("../../../docs/using/control-flow.md"), include_str!("../../../docs/zh/using/control-flow.md"), include_str!("../../../docs/ja/using/control-flow.md")] {
-        assert!(page.contains(&format!("`… {message}: …`")), "{message}");
+        // And that of a program which calls itself without end.
+        let told = cases.iter().find(|c| c.title.starts_with("calls-665 ")).and_then(|c| c.told.clone()).unwrap();
+        let message = told.strip_prefix("R ").unwrap();
+        for page in [include_str!("../../../docs/using/control-flow.md"), include_str!("../../../docs/zh/using/control-flow.md"), include_str!("../../../docs/ja/using/control-flow.md")] {
+            assert!(page.contains(&format!("`… {message}: …`")), "{message}");
+        }
     }
     let cobaltite = |command: &str, case: &Case, folder: &Path, accepts: bool| {
         let mut c = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
@@ -209,7 +226,7 @@ fn call_cases() {
     let files: Vec<String> = fs::read_dir(&folder).unwrap().flatten().filter_map(|e| e.file_name().into_string().ok()).filter(|n| n.ends_with(".java") && is_runtime(n)).collect();
     let made = javac(&folder, None, &files);
     assert!(made.status.success(), "{}", shown(&made));
-    let not_yet = NotYet::of(&["call_cases.txt"]);
+    let not_yet = NotYet::of(&[file]);
     let options = native::options();
     if let Err(why) = options {
         eprintln!("Skipped: compiled programs: {why}.");
@@ -274,7 +291,7 @@ fn call_cases() {
 /// language, and the page has what they show (measured with cobc 3.2).
 #[test]
 fn the_guide_on_move_measured() {
-    let cases = cases();
+    let cases = cases("call_cases.txt");
     let case = |id: &str| cases.iter().find(|c| c.title.starts_with(&format!("{id} "))).unwrap();
     for page in [include_str!("../../../docs/using/move.md"), include_str!("../../../docs/zh/using/move.md"), include_str!("../../../docs/ja/using/move.md")] {
         let page = page.replace("\r\n", "\n");

@@ -2647,3 +2647,20 @@ fn groups_with_occurs_depending_on_without_length_sc33_0512_1_p_26_hrlhlhclanu02
     let source = format!("{}END PROGRAM P.\n{sub}END PROGRAM Q.\n", program("P", data, "", main));
     check_all("[cics]\nts = [{ name = 'OLD', items = ['5ABCDE'] }]", &source, "EXEC CICS WRITEQ TS QUEUE('NEW') FROM('2zz')\n+00032zz\nLENGERR\n7ABzzzzz\n+00032AB\n7ABzzzzz\n");
 }
+
+/// [MF] DFHCOMMAREA described with one byte: `DFHCOMMAREA(1:EIBCALEN)` is the COMMAREA which the program got, and what is behind that
+/// ends the run (HRLHLHEXAM04, HRLHLHCLANU045F005).
+#[test]
+fn dfhcommarea_with_the_length_of_eibcalen_hrlhlhexam04() {
+    let toml = "[cics]\ncommarea = { value = 'abcdefgh' }";
+    let run = |procedure: &str| {
+        let source = program("P", "01 N PIC S9(4) COMP-5.", "01 DFHCOMMAREA PIC X.", procedure);
+        let (out, result, _) = outcome_of(toml, &lowered_as(&source, cobaltite_semantics::Dialect::MicroFocus).unwrap_or_else(|e| panic!("{e:?}")));
+        (out, result)
+    };
+    let all = "DISPLAY DFHCOMMAREA(1:EIBCALEN).";
+    assert_eq!(run(&format!("{all} CICS{{RETURN}}.")), ("abcdefgh\n".to_string(), Ok(0)));
+    let (out, result) = run(&format!("{all} COMPUTE N = EIBCALEN + 1. DISPLAY DFHCOMMAREA(1:N). CICS{{RETURN}}."));
+    assert_eq!(out, "abcdefgh\n");
+    assert!(result.as_ref().is_err_and(|e| e.contains("DFHCOMMAREA goes up to byte 9, but the program was called with something of 8 bytes")), "{result:?}");
+}

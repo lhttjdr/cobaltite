@@ -201,6 +201,9 @@ pub struct Effect {
     /// The same for the arguments it, or a part of it, is passed on as; with
     /// where in the parameter they start.
     pub extent_on: Vec<(ArgumentId, u64)>,
+    /// [MF] It can use and change what stands behind the parameter, by reference modification which goes beyond its end
+    /// (HRLHLHEXAM04): what the caller has behind the argument in its level 01.
+    pub behind: Depends,
     /// That it reads and writes is only what is possible: what it does is not
     /// known.
     pub is_guess: bool,
@@ -212,6 +215,8 @@ pub struct Done {
     /// They may use the value which it has at the call, if only to change it.
     pub reads: bool,
     pub writes: bool,
+    /// See [`Effect::behind`].
+    pub behind: bool,
 }
 
 /// For the arguments of a call, and for [`Call::returned`]. `None` if it is not known.
@@ -279,6 +284,8 @@ pub struct Pending<P = Rc<Tree>> {
     pub(crate) is_unused: bool,
     pub(crate) if_none_reads: Vec<ArgumentId>,
     pub(crate) if_none_writes: Vec<ArgumentId>,
+    /// [MF] The arguments behind which the item stands: see [`Effect::behind`].
+    pub(crate) if_none_behind: Vec<ArgumentId>,
     pub(crate) if_needed: Option<ArgumentId>,
     /// The item after RETURNING which gets the value: the program gives it one, and needs none.
     pub(crate) if_set: Option<ArgumentId>,
@@ -351,6 +358,7 @@ impl Unit {
             is_unused: r.is_unused,
             if_none_reads: r.if_none_reads.clone(),
             if_none_writes: r.if_none_writes.clone(),
+            if_none_behind: r.if_none_behind.clone(),
             if_needed: r.if_needed,
             if_set: r.if_set,
         };
@@ -1870,6 +1878,8 @@ struct Does {
     takes: bool,
     /// See [`Effect::extent`].
     extent: u64,
+    /// See [`Effect::behind`].
+    behind: bool,
     /// See [`Effect::is_guess`].
     is_guess: bool,
 }
@@ -1976,7 +1986,7 @@ pub fn passed(model: &Model, others: &Settled) -> Vec<Vec<Passed>> {
         let arguments = files[0][u].calls[c].arguments.iter().flatten().enumerate();
         let done = |a: usize| {
             let d = l.effect(0, u, (c, a));
-            (!d.is_guess).then_some(Done { reads: d.takes, writes: d.writes })
+            (!d.is_guess).then_some(Done { reads: d.takes, writes: d.writes, behind: d.behind })
         };
         Passed { arguments: arguments.map(|(a, _)| done(a)).collect(), returned: done(RETURNED) }
     };
@@ -1990,7 +2000,7 @@ pub fn of_executed_routine(model: &Model, program: ProgramId, (c, a): ArgumentId
     libraries::executed(p.library(), p.calls.get(c)?.to.first()?)?;
     let files = [summarize(model)];
     let l = Linker::names(&files);
-    l.of_routine(0, program, &files[0][program].calls[c], a).map(|d| Done { reads: d.reads, writes: d.writes })
+    l.of_routine(0, program, &files[0][program].calls[c], a).map(|d| Done { reads: d.reads, writes: d.writes, behind: d.behind })
 }
 
 /// [MF] Whether it is known what a CALL and the program which it calls do with their items after RETURNING, if there are any. Not
@@ -2039,6 +2049,7 @@ impl<'a, P: Clone> Linker<'a, P> {
                 takes: so(does.takes),
                 extent: does.extent,
                 extent_on: Vec::new(),
+                behind: so(does.behind),
                 is_guess: does.is_guess,
             };
         }
@@ -2100,10 +2111,10 @@ impl<'a, P: Clone> Linker<'a, P> {
 
     /// What is done with an argument by the programs it is passed to.
     fn effect(&self, f: usize, u: usize, (c, a): ArgumentId) -> Does {
-        const UNKNOWN: Does = Does { reads: true, writes: true, needs: false, is_needed: false, takes: true, extent: 0, is_guess: true };
+        const UNKNOWN: Does = Does { reads: true, writes: true, needs: false, is_needed: false, takes: true, extent: 0, behind: false, is_guess: true };
         let call = &self.files[f][u].calls[c];
         let Some(targets) = self.targets(f, u, call) else { return self.of_routine(f, u, call, a).unwrap_or(UNKNOWN) };
-        let mut out = Does { reads: false, writes: false, needs: true, is_needed: true, takes: false, extent: u64::MAX, is_guess: false };
+        let mut out = Does { reads: false, writes: false, needs: true, is_needed: true, takes: false, extent: u64::MAX, behind: false, is_guess: false };
         for t in targets {
             let entry = self.entry(t);
             let of = |a: usize| match &entry.parameters {
@@ -2115,7 +2126,7 @@ impl<'a, P: Clone> Linker<'a, P> {
                     Some(x) if x.by_value => UNKNOWN,
                     _ => self.does.get(&(t, a)).copied().unwrap_or_default(),
                 },
-                _ => UNKNOWN,
+                _ => Does { behind: self.does.get(&(t, a)).is_some_and(|d| d.behind), ..UNKNOWN },
             };
             let mut does = of(a);
             // The parameters of one storage are one: the value which it needs can be that which it gives another of them.
@@ -2130,6 +2141,7 @@ impl<'a, P: Clone> Linker<'a, P> {
                 is_needed: out.is_needed & does.is_needed,
                 takes: out.takes | does.takes,
                 extent: out.extent.min(does.extent),
+                behind: out.behind | does.behind,
                 is_guess: out.is_guess | does.is_guess,
             };
         }
@@ -2159,7 +2171,7 @@ impl<'a, P: Clone> Linker<'a, P> {
         let writes = matches!(usage, libraries::Usage::Changed | libraries::Usage::Written);
         // CBL_LOCATE_FILE reads the path-flag only with user-mode 2 (HRCLRHCALL2T).
         let needs = reads && e.parameters[a].name != "path-flag";
-        Some(Does { reads, writes, needs, is_needed: needs, takes: reads, extent: e.parameters[a].bytes.unwrap_or(0), is_guess: false })
+        Some(Does { reads, writes, needs, is_needed: needs, takes: reads, extent: e.parameters[a].bytes.unwrap_or(0), behind: false, is_guess: false })
     }
 
     /// What each program does with its parameters, also through others.
@@ -2185,6 +2197,7 @@ impl<'a, P: Clone> Linker<'a, P> {
                                 is_needed: is(&p.effect.needs, |d| d.is_needed),
                                 takes: is(&p.effect.takes, |d| d.takes),
                                 extent: passed_on.chain([p.effect.extent]).max().unwrap_or(0),
+                                behind: is(&p.effect.behind, |d| d.behind),
                                 is_guess: p.effect.is_guess || unknown(&p.effect.reads) || unknown(&p.effect.writes),
                             };
                             next.insert(((f, u, e), i), does);
@@ -2222,6 +2235,7 @@ impl<'a, P: Clone> Linker<'a, P> {
         for r in &unit.pending {
             let holds = r.if_none_reads.iter().all(|&a| !self.effect(f, u, a).reads)
                 && r.if_none_writes.iter().all(|&a| !self.effect(f, u, a).writes)
+                && r.if_none_behind.iter().all(|&a| !self.effect(f, u, a).behind)
                 && r.if_needed.is_none_or(|a| self.effect(f, u, a).is_needed)
                 && r.if_set.is_none_or(|a| self.effect(f, u, a).writes && r.if_none_reads.iter().all(|&a| !self.effect(f, u, a).needs));
             if !holds || done.contains(&r.item) || (r.is_unused && r.groups.iter().any(|g| unused.contains(g))) {
