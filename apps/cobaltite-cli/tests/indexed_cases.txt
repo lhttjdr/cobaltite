@@ -5959,7 +5959,7 @@ if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
 00
 --- file k.dat cobaltite indexed file 2\n\0\0\0\0\0\0\0\0\0\0\\\0\0\0\0\0\0\0\0\x06\x01\0\0\0\0\0\0\0\x06\0\0\0\x02\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\x02\0\0\0\0\0\0\0\0\x02\0\0\0\0\0\0\0\x03\x01
 === IXF-109 21 under the tag of a file
---- status stops dialect MF:VC-11.0 run yes compiled yes java read
+--- status stops dialect MF:VC-11.0 run yes compiled yes java yes
 --- in extfh.cfg [k.dat]\nIDXFORMAT=21\n
 --- source
 identification division.
@@ -5998,7 +5998,7 @@ if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
 --- out
 --- told has IDXFORMAT=21 under [k.dat]
 === IXF-109b 21 under the default tag
---- status stops dialect MF:VC-11.0 run yes compiled yes java read
+--- status stops dialect MF:VC-11.0 run yes compiled yes java yes
 --- in extfh.cfg [XFH-DEFAULT]\nIDXFORMAT=21\n
 --- source
 identification division.
@@ -6078,7 +6078,7 @@ if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
 before
 00
 === IXF-111 directive 0, SX-4.0-SP2
---- status stops dialect MF:SX-4.0-SP2 run yes compiled yes java read
+--- status stops dialect MF:SX-4.0-SP2 run yes compiled yes java yes
 --- in extfh.cfg [XFH-DEFAULT]\nIDXFORMAT=3\n
 --- source
 $set idxformat"0"
@@ -6118,7 +6118,7 @@ if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
 --- out
 --- told the file wins over the directive IDXFORMAT, which the program has (mgdirs of Server Express). Take IDXFORMAT out of the file, or set it to 0 or 8
 === IXF-111b directive 0, SX-2.0
---- status stops dialect MF:SX-2.0 run yes compiled yes java read
+--- status stops dialect MF:SX-2.0 run yes compiled yes java yes
 --- in extfh.cfg [XFH-DEFAULT]\nIDXFORMAT=3\n
 --- source
 $set idxformat"0"
@@ -6158,7 +6158,7 @@ if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
 --- out
 --- told the file wins over the directive IDXFORMAT, which the program has (mgdirs of Server Express). Take IDXFORMAT out of the file, or set it to 0 or 8
 === IXF-111c directive 0, SX-2.2
---- status stops dialect MF:SX-2.2 run yes compiled yes java read
+--- status stops dialect MF:SX-2.2 run yes compiled yes java yes
 --- in extfh.cfg [XFH-DEFAULT]\nIDXFORMAT=3\n
 --- source
 $set idxformat"0"
@@ -6198,7 +6198,7 @@ if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
 --- out
 --- told the file wins over the directive IDXFORMAT, which the program has (mgdirs of Server Express). Take IDXFORMAT out of the file, or set it to 0 or 8
 === IXF-111d directive 0, SX-5.0
---- status stops dialect MF:SX-5.0 run yes compiled yes java read
+--- status stops dialect MF:SX-5.0 run yes compiled yes java yes
 --- in extfh.cfg [XFH-DEFAULT]\nIDXFORMAT=3\n
 --- source
 $set idxformat"0"
@@ -6238,7 +6238,7 @@ if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
 --- out
 --- told the file wins over the directive IDXFORMAT, which the program has (mgdirs of Server Express). Take IDXFORMAT out of the file, or set it to 0 or 8
 === IXF-111e directive 0, LEVEL-11
---- status stops dialect MF:LEVEL-11 run yes compiled yes java read
+--- status stops dialect MF:LEVEL-11 run yes compiled yes java yes
 --- in extfh.cfg [XFH-DEFAULT]\nIDXFORMAT=3\n
 --- source
 $set idxformat"0"
@@ -6278,7 +6278,7 @@ if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
 --- out
 --- told the file wins over the directive IDXFORMAT, which the program has (mgdirs of Server Express). Take IDXFORMAT out of the file, or set it to 0 or 8
 === IXF-111f directive 8, SX-4.0-SP2
---- status stops dialect MF:SX-4.0-SP2 run yes compiled yes java read
+--- status stops dialect MF:SX-4.0-SP2 run yes compiled yes java yes
 --- in extfh.cfg [XFH-DEFAULT]\nIDXFORMAT=3\n
 --- source
 $set idxformat"8"
@@ -8624,7 +8624,7 @@ if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
 00
 cobaltite indexed file 123456789
 === IXF-142 directive 0, NE-3.0
---- status stops dialect MF:NE-3.0 run yes compiled yes java read
+--- status stops dialect MF:NE-3.0 run yes compiled yes java yes
 --- in extfh.cfg [XFH-DEFAULT]\nIDXFORMAT=3\n
 --- source
 $set idxformat"0"
@@ -8664,7 +8664,7 @@ if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
 --- out
 --- told the file wins over the directive IDXFORMAT, which the program has (mgdirs of Server Express). Take IDXFORMAT out of the file, or set it to 0 or 8
 === IXF-142b directive 0, NE-3.1
---- status stops dialect MF:NE-3.1 run yes compiled yes java read
+--- status stops dialect MF:NE-3.1 run yes compiled yes java yes
 --- in extfh.cfg [XFH-DEFAULT]\nIDXFORMAT=3\n
 --- source
 $set idxformat"0"
@@ -8704,7 +8704,7 @@ if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
 --- out
 --- told the file wins over the directive IDXFORMAT, which the program has (mgdirs of Server Express). Take IDXFORMAT out of the file, or set it to 0 or 8
 === IXF-142c directive 0, NE-4.0
---- status stops dialect MF:NE-4.0 run yes compiled yes java read
+--- status stops dialect MF:NE-4.0 run yes compiled yes java yes
 --- in extfh.cfg [XFH-DEFAULT]\nIDXFORMAT=3\n
 --- source
 $set idxformat"0"
@@ -8744,7 +8744,7 @@ if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
 --- out
 --- told the file wins over the directive IDXFORMAT, which the program has (mgdirs of Server Express). Take IDXFORMAT out of the file, or set it to 0 or 8
 === IXF-142d directive 0, NE-5.0
---- status stops dialect MF:NE-5.0 run yes compiled yes java read
+--- status stops dialect MF:NE-5.0 run yes compiled yes java yes
 --- in extfh.cfg [XFH-DEFAULT]\nIDXFORMAT=3\n
 --- source
 $set idxformat"0"
@@ -8784,7 +8784,7 @@ if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
 --- out
 --- told the file wins over the directive IDXFORMAT, which the program has (mgdirs of Server Express). Take IDXFORMAT out of the file, or set it to 0 or 8
 === IXF-142e directive 0, NE-5.1
---- status stops dialect MF:NE-5.1 run yes compiled yes java read
+--- status stops dialect MF:NE-5.1 run yes compiled yes java yes
 --- in extfh.cfg [XFH-DEFAULT]\nIDXFORMAT=3\n
 --- source
 $set idxformat"0"
@@ -8824,7 +8824,7 @@ if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
 --- out
 --- told the file wins over the directive IDXFORMAT, which the program has (mgdirs of Server Express). Take IDXFORMAT out of the file, or set it to 0 or 8
 === IXF-142f directive 0, LEVEL-12
---- status stops dialect MF:LEVEL-12 run yes compiled yes java read
+--- status stops dialect MF:LEVEL-12 run yes compiled yes java yes
 --- in extfh.cfg [XFH-DEFAULT]\nIDXFORMAT=3\n
 --- source
 $set idxformat"0"
@@ -8864,7 +8864,7 @@ if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
 --- out
 --- told the file wins over the directive IDXFORMAT, which the program has (mgdirs of Server Express). Take IDXFORMAT out of the file, or set it to 0 or 8
 === IXF-143 directive 0, OC-4.1
---- status stops dialect MF:OC-4.1 run yes compiled yes java read
+--- status stops dialect MF:OC-4.1 run yes compiled yes java yes
 --- in extfh.cfg [XFH-DEFAULT]\nIDXFORMAT=3\n
 --- source
 $set idxformat"0"
@@ -8904,7 +8904,7 @@ if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
 --- out
 --- told only IDXFORMAT with another value than "0"
 === IXF-143b directive 0, LEVEL-10
---- status stops dialect MF:LEVEL-10 run yes compiled yes java read
+--- status stops dialect MF:LEVEL-10 run yes compiled yes java yes
 --- in extfh.cfg [XFH-DEFAULT]\nIDXFORMAT=3\n
 --- source
 $set idxformat"0"
@@ -9271,8 +9271,8 @@ if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
 --- out
 before
 00
-=== IXF-146 directive 0, COBOL-3.2
---- status stops dialect MF:COBOL-3.2 run yes compiled yes java read
+=== IXF-146 directive 0, LEVEL-9
+--- status stops dialect MF:LEVEL-9 run yes compiled yes java yes
 --- in extfh.cfg [XFH-DEFAULT]\nIDXFORMAT=3\n
 --- source
 $set idxformat"0"
@@ -9311,8 +9311,8 @@ tell.
 if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
 --- out
 --- told UFI050
-=== IXF-146b directive 0, LEVEL-9
---- status stops dialect MF:LEVEL-9 run yes compiled yes java read
+=== IXF-146b directive 0, LEVEL-13
+--- status stops dialect MF:LEVEL-13 run yes compiled yes java yes
 --- in extfh.cfg [XFH-DEFAULT]\nIDXFORMAT=3\n
 --- source
 $set idxformat"0"
@@ -9351,8 +9351,8 @@ tell.
 if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
 --- out
 --- told UFI050
-=== IXF-146c directive 0, LEVEL-13
---- status stops dialect MF:LEVEL-13 run yes compiled yes java read
+=== IXF-146c directive 0, LEVEL-14
+--- status stops dialect MF:LEVEL-14 run yes compiled yes java yes
 --- in extfh.cfg [XFH-DEFAULT]\nIDXFORMAT=3\n
 --- source
 $set idxformat"0"
@@ -9391,8 +9391,8 @@ tell.
 if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
 --- out
 --- told UFI050
-=== IXF-146d directive 0, LEVEL-14
---- status stops dialect MF:LEVEL-14 run yes compiled yes java read
+=== IXF-146d directive 0, LEVEL-15
+--- status stops dialect MF:LEVEL-15 run yes compiled yes java yes
 --- in extfh.cfg [XFH-DEFAULT]\nIDXFORMAT=3\n
 --- source
 $set idxformat"0"
@@ -9431,48 +9431,8 @@ tell.
 if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
 --- out
 --- told UFI050
-=== IXF-146e directive 0, LEVEL-15
---- status stops dialect MF:LEVEL-15 run yes compiled yes java read
---- in extfh.cfg [XFH-DEFAULT]\nIDXFORMAT=3\n
---- source
-$set idxformat"0"
-identification division.
-program-id. M.
-environment division.
-input-output section.
-file-control.
-select fa assign to "k.dat" organization indexed access dynamic record key fa-a alternate record key fa-b with duplicates file status is s.
-data division.
-file section.
-fd fa.
-01 fa-r.
-03 fa-a pic xx.
-03 fa-b pic x.
-03 fa-c pic x.
-03 fa-d.
-05 fa-d1 pic x.
-05 fa-d2 pic x.
-working-storage section.
-01 s pic xx.
-01 s-b redefines s.
-03 filler pic x.
-03 sn pic x comp-x.
-01 nn pic 999.
-procedure division.
-main-1.
-display "before" open output fa
-move "11xpAA" to fa-r write fa-r
-move "22xqBB" to fa-r write fa-r
-move "33yrCC" to fa-r write fa-r
-close fa
-open input fa perform tell
-goback.
-tell.
-if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
---- out
---- told UFI050
-=== IXF-146f directive 8 at measured, LEVEL-14
---- status stops dialect MF:LEVEL-14 run yes compiled yes java read
+=== IXF-146e directive 8 at measured, LEVEL-14
+--- status stops dialect MF:LEVEL-14 run yes compiled yes java yes
 --- args --unspecified UFI050=measured
 --- in extfh.cfg [XFH-DEFAULT]\nIDXFORMAT=3\n
 --- source
@@ -9513,50 +9473,7 @@ if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
 --- out
 --- told UFI050
 === IXF-147 directive 0 at unguaranteed, LEVEL-14
---- status 0 dialect MF:LEVEL-14 run yes compiled yes java read
---- args --unspecified UFI050=unguaranteed
---- in extfh.cfg [XFH-DEFAULT]\nIDXFORMAT=3\n
---- source
-$set idxformat"0"
-identification division.
-program-id. M.
-environment division.
-input-output section.
-file-control.
-select fa assign to "k.dat" organization indexed access dynamic record key fa-a alternate record key fa-b with duplicates file status is s.
-data division.
-file section.
-fd fa.
-01 fa-r.
-03 fa-a pic xx.
-03 fa-b pic x.
-03 fa-c pic x.
-03 fa-d.
-05 fa-d1 pic x.
-05 fa-d2 pic x.
-working-storage section.
-01 s pic xx.
-01 s-b redefines s.
-03 filler pic x.
-03 sn pic x comp-x.
-01 nn pic 999.
-procedure division.
-main-1.
-display "before" open output fa
-move "11xpAA" to fa-r write fa-r
-move "22xqBB" to fa-r write fa-r
-move "33yrCC" to fa-r write fa-r
-close fa
-open input fa perform tell
-goback.
-tell.
-if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
---- out
-before
-00
---- told UFI050
-=== IXF-147b directive 0 at unguaranteed, COBOL-3.2
---- status 0 dialect MF:COBOL-3.2 run yes compiled yes java read
+--- status 0 dialect MF:LEVEL-14 run yes compiled yes java yes
 --- args --unspecified UFI050=unguaranteed
 --- in extfh.cfg [XFH-DEFAULT]\nIDXFORMAT=3\n
 --- source
@@ -9599,7 +9516,7 @@ before
 00
 --- told UFI050
 === IXF-148 the tag of a file, SX-4.0-SP2
---- status stops dialect MF:SX-4.0-SP2 run yes compiled yes java read
+--- status stops dialect MF:SX-4.0-SP2 run yes compiled yes java yes
 --- in extfh.cfg [k.dat]\nIDXFORMAT=3\n
 --- source
 $set idxformat"0"
@@ -9843,7 +9760,7 @@ if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
 --- out
 --- told with IDXFORMAT"3"
 === IXF-151 filetype 0, SX-4.0-SP2
---- status stops dialect MF:SX-4.0-SP2 run yes compiled yes java read
+--- status stops dialect MF:SX-4.0-SP2 run yes compiled yes java yes
 --- in extfh.cfg [XFH-DEFAULT]\nIDXFORMAT=3\n
 --- source
 $set filetype"0"
@@ -9883,7 +9800,7 @@ if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
 --- out
 --- told the file wins over the directive IDXFORMAT, which the program has (mgdirs of Server Express). Take IDXFORMAT out of the file, or set it to 0 or 8
 === IXF-152 sort using, SX-4.0-SP2
---- status stops dialect MF:SX-4.0-SP2 run yes compiled yes java read
+--- status stops dialect MF:SX-4.0-SP2 run yes compiled yes java yes
 --- in extfh.cfg [XFH-DEFAULT]\nIDXFORMAT=3\n
 --- source
 $set idxformat"0"
@@ -9932,7 +9849,7 @@ if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
 --- out
 --- told the file wins over the directive IDXFORMAT, which the program has (mgdirs of Server Express). Take IDXFORMAT out of the file, or set it to 0 or 8
 === IXF-152b sort giving, SX-4.0-SP2
---- status stops dialect MF:SX-4.0-SP2 run yes compiled yes java read
+--- status stops dialect MF:SX-4.0-SP2 run yes compiled yes java yes
 --- in extfh.cfg [XFH-DEFAULT]\nIDXFORMAT=3\n
 --- source
 $set idxformat"0"
@@ -10015,8 +9932,77 @@ tell.
 if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
 --- out
 before
+=== IXF-154 external, the one which opens it has directive 8, VC-11.0
+--- status stops dialect MF:VC-11.0 run yes compiled yes java yes
+--- in extfh.cfg [XFH-DEFAULT]\nIDXFORMAT=3\n
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select fa assign to "k.dat" organization indexed access dynamic record key fa-a file status is s.
+data division.
+file section.
+fd fa is external.
+01 fa-r.
+03 fa-a pic xx.
+03 fa-b pic x.
+03 fa-c pic x.
+03 fa-d.
+05 fa-d1 pic x.
+05 fa-d2 pic x.
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+01 nn pic 999.
+procedure division.
+main-1.
+display "before" call "N"
+goback.
+tell.
+if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
+end program M.
+$set idxformat"8"
+identification division.
+program-id. N.
+environment division.
+input-output section.
+file-control.
+select fa assign to "k.dat" organization indexed access dynamic record key fa-a file status is s.
+data division.
+file section.
+fd fa is external.
+01 fa-r.
+03 fa-a pic xx.
+03 fa-b pic x.
+03 fa-c pic x.
+03 fa-d.
+05 fa-d1 pic x.
+05 fa-d2 pic x.
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+01 nn pic 999.
+procedure division.
+main-1.
+open output fa
+move "11xpAA" to fa-r write fa-r
+move "22xqBB" to fa-r write fa-r
+move "33yrCC" to fa-r write fa-r
+close fa
+goback.
+tell.
+if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
+end program N.
+--- out
+--- told opening FA
 === IXF-155 other keys, SX-2.2
---- status 0 dialect MF:SX-2.2 run yes compiled yes java read
+--- status 0 dialect MF:SX-2.2 run yes compiled yes java yes
 --- in extfh.cfg [XFH-DEFAULT]\nKEYCHECK=ON\n
 --- source
 $set nokeycheck
@@ -10065,7 +10051,7 @@ if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
 --- out
 39
 === IXF-155b other keys, SX-4.0-SP2
---- status 0 dialect MF:SX-4.0-SP2 run yes compiled yes java read
+--- status 0 dialect MF:SX-4.0-SP2 run yes compiled yes java yes
 --- in extfh.cfg [XFH-DEFAULT]\nKEYCHECK=ON\n
 --- source
 $set nokeycheck
@@ -10114,7 +10100,7 @@ if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
 --- out
 39
 === IXF-155c other keys, NE-5.1
---- status 0 dialect MF:NE-5.1 run yes compiled yes java read
+--- status 0 dialect MF:NE-5.1 run yes compiled yes java yes
 --- in extfh.cfg [XFH-DEFAULT]\nKEYCHECK=ON\n
 --- source
 $set nokeycheck
@@ -10162,8 +10148,8 @@ tell.
 if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
 --- out
 39
-=== IXF-156 other keys, COBOL-3.2
---- status stops dialect MF:COBOL-3.2 run yes compiled yes java read
+=== IXF-156 other keys, OC-4.1
+--- status stops dialect MF:OC-4.1 run yes compiled yes java yes
 --- in extfh.cfg [XFH-DEFAULT]\nKEYCHECK=ON\n
 --- source
 $set nokeycheck
@@ -10211,8 +10197,8 @@ tell.
 if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
 --- out
 --- told UFI051
-=== IXF-156b other keys, OC-4.1
---- status stops dialect MF:OC-4.1 run yes compiled yes java read
+=== IXF-156b other keys, LEVEL-13
+--- status stops dialect MF:LEVEL-13 run yes compiled yes java yes
 --- in extfh.cfg [XFH-DEFAULT]\nKEYCHECK=ON\n
 --- source
 $set nokeycheck
@@ -10260,8 +10246,8 @@ tell.
 if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
 --- out
 --- told UFI051
-=== IXF-156c other keys, LEVEL-13
---- status stops dialect MF:LEVEL-13 run yes compiled yes java read
+=== IXF-156c other keys, LEVEL-14
+--- status stops dialect MF:LEVEL-14 run yes compiled yes java yes
 --- in extfh.cfg [XFH-DEFAULT]\nKEYCHECK=ON\n
 --- source
 $set nokeycheck
@@ -10309,8 +10295,8 @@ tell.
 if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
 --- out
 --- told UFI051
-=== IXF-156d other keys, LEVEL-14
---- status stops dialect MF:LEVEL-14 run yes compiled yes java read
+=== IXF-156d other keys, LEVEL-15
+--- status stops dialect MF:LEVEL-15 run yes compiled yes java yes
 --- in extfh.cfg [XFH-DEFAULT]\nKEYCHECK=ON\n
 --- source
 $set nokeycheck
@@ -10358,8 +10344,8 @@ tell.
 if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
 --- out
 --- told UFI051
-=== IXF-156e other keys, LEVEL-15
---- status stops dialect MF:LEVEL-15 run yes compiled yes java read
+=== IXF-156e other keys, VC-2.1
+--- status stops dialect MF:VC-2.1 run yes compiled yes java yes
 --- in extfh.cfg [XFH-DEFAULT]\nKEYCHECK=ON\n
 --- source
 $set nokeycheck
@@ -10407,8 +10393,8 @@ tell.
 if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
 --- out
 --- told UFI051
-=== IXF-156f other keys, VC-2.1
---- status stops dialect MF:VC-2.1 run yes compiled yes java read
+=== IXF-156f other keys, VC-11.0
+--- status stops dialect MF:VC-11.0 run yes compiled yes java yes
 --- in extfh.cfg [XFH-DEFAULT]\nKEYCHECK=ON\n
 --- source
 $set nokeycheck
@@ -10456,57 +10442,8 @@ tell.
 if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
 --- out
 --- told UFI051
-=== IXF-156g other keys, VC-11.0
---- status stops dialect MF:VC-11.0 run yes compiled yes java read
---- in extfh.cfg [XFH-DEFAULT]\nKEYCHECK=ON\n
---- source
-$set nokeycheck
-identification division.
-program-id. M.
-environment division.
-input-output section.
-file-control.
-select fa assign to "k.dat" organization indexed access dynamic record key fa-a alternate record key fa-b with duplicates file status is s.
-select fb assign to "k.dat" organization indexed access dynamic record key fb-a file status is s.
-data division.
-file section.
-fd fa.
-01 fa-r.
-03 fa-a pic xx.
-03 fa-b pic x.
-03 fa-c pic x.
-03 fa-d.
-05 fa-d1 pic x.
-05 fa-d2 pic x.
-fd fb.
-01 fb-r.
-03 fb-a pic xx.
-03 fb-b pic x.
-03 fb-c pic x.
-03 fb-d.
-05 fb-d1 pic x.
-05 fb-d2 pic x.
-working-storage section.
-01 s pic xx.
-01 s-b redefines s.
-03 filler pic x.
-03 sn pic x comp-x.
-01 nn pic 999.
-procedure division.
-main-1.
-open output fa
-move "11xpAA" to fa-r write fa-r
-move "22xqBB" to fa-r write fa-r
-move "33yrCC" to fa-r write fa-r
-close fa
-open input fb perform tell  close fb
-goback.
-tell.
-if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
---- out
---- told UFI051
-=== IXF-156h the tag of a file, VC-11.0
---- status stops dialect MF:VC-11.0 run yes compiled yes java read
+=== IXF-156g the tag of a file, VC-11.0
+--- status stops dialect MF:VC-11.0 run yes compiled yes java yes
 --- in extfh.cfg [k.dat]\nKEYCHECK=ON\n
 --- source
 $set nokeycheck
@@ -10554,8 +10491,8 @@ tell.
 if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
 --- out
 --- told KEYCHECK=ON under [k.dat]
-=== IXF-156i other keys at measured, VC-11.0
---- status stops dialect MF:VC-11.0 run yes compiled yes java read
+=== IXF-156h other keys at measured, VC-11.0
+--- status stops dialect MF:VC-11.0 run yes compiled yes java yes
 --- args --unspecified UFI051=measured
 --- in extfh.cfg [XFH-DEFAULT]\nKEYCHECK=ON\n
 --- source
@@ -10605,7 +10542,7 @@ if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
 --- out
 --- told UFI051
 === IXF-157 the tag of a file, SX-4.0-SP2
---- status stops dialect MF:SX-4.0-SP2 run yes compiled yes java read
+--- status stops dialect MF:SX-4.0-SP2 run yes compiled yes java yes
 --- in extfh.cfg [k.dat]\nKEYCHECK=ON\n
 --- source
 $set nokeycheck
@@ -10653,48 +10590,9 @@ tell.
 if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
 --- out
 --- told KEYCHECK=ON under [k.dat]
-=== IXF-158 java: directive 0, SX-4.0-SP2
---- status stops dialect MF:SX-4.0-SP2 run yes compiled yes java wrong
---- in extfh.cfg [XFH-DEFAULT]\nIDXFORMAT=3\n
---- source
-$set idxformat"0"
-identification division.
-program-id. M.
-environment division.
-input-output section.
-file-control.
-select fa assign to "k.dat" organization indexed access dynamic record key fa-a alternate record key fa-b with duplicates file status is s.
-data division.
-file section.
-fd fa.
-01 fa-r.
-03 fa-a pic xx.
-03 fa-b pic x.
-03 fa-c pic x.
-03 fa-d.
-05 fa-d1 pic x.
-05 fa-d2 pic x.
-working-storage section.
-01 s pic xx.
-01 s-b redefines s.
-03 filler pic x.
-03 sn pic x comp-x.
-01 nn pic 999.
-procedure division.
-main-1.
-display "before" open output fa
-move "11xpAA" to fa-r write fa-r
-move "22xqBB" to fa-r write fa-r
-move "33yrCC" to fa-r write fa-r
-close fa
-open input fa perform tell
-goback.
-tell.
-if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
---- out
---- told the file wins over the directive IDXFORMAT, which the program has (mgdirs of Server Express). Take IDXFORMAT out of the file, or set it to 0 or 8
-=== IXF-158b java: nokeycheck, SX-4.0-SP2
---- status 0 dialect MF:SX-4.0-SP2 run yes compiled yes java wrong
+=== IXF-158 records which contradict the keys and the entry
+--- status 0 dialect MF:SX-4.0-SP2 run yes compiled yes java yes
+--- in k.dat 11xpAA22xqBB33yrCC
 --- in extfh.cfg [XFH-DEFAULT]\nKEYCHECK=ON\n
 --- source
 $set nokeycheck
@@ -10703,18 +10601,9 @@ program-id. M.
 environment division.
 input-output section.
 file-control.
-select fa assign to "k.dat" organization indexed access dynamic record key fa-a alternate record key fa-b with duplicates file status is s.
-select fb assign to "k.dat" organization indexed access dynamic record key fb-a file status is s.
+select fb assign to "k.dat" organization indexed access dynamic record key fb-a alternate record key fb-b file status is s.
 data division.
 file section.
-fd fa.
-01 fa-r.
-03 fa-a pic xx.
-03 fa-b pic x.
-03 fa-c pic x.
-03 fa-d.
-05 fa-d1 pic x.
-05 fa-d2 pic x.
 fd fb.
 01 fb-r.
 03 fb-a pic xx.
@@ -10731,19 +10620,15 @@ working-storage section.
 01 nn pic 999.
 procedure division.
 main-1.
-open output fa
-move "11xpAA" to fa-r write fa-r
-move "22xqBB" to fa-r write fa-r
-move "33yrCC" to fa-r write fa-r
-close fa
-open input fb perform tell  close fb
+open input fb perform tell
 goback.
 tell.
 if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
 --- out
 39
+--- file k.dat 11xpAA22xqBB33yrCC
 === IXF-159 other keys at unguaranteed, VC-11.0
---- status 0 dialect MF:VC-11.0 run yes compiled yes java read
+--- status 0 dialect MF:VC-11.0 run yes compiled yes java yes
 --- args --unspecified UFI051=unguaranteed
 --- in extfh.cfg [XFH-DEFAULT]\nKEYCHECK=ON\n
 --- source
@@ -10794,7 +10679,7 @@ if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
 00
 --- told UFI051
 === IXF-159b other keys at unguaranteed, LEVEL-14
---- status 0 dialect MF:LEVEL-14 run yes compiled yes java read
+--- status 0 dialect MF:LEVEL-14 run yes compiled yes java yes
 --- args --unspecified UFI051=unguaranteed
 --- in extfh.cfg [XFH-DEFAULT]\nKEYCHECK=ON\n
 --- source
@@ -10988,3 +10873,593 @@ tell.
 if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
 --- out
 39
+=== IXF-161 global, VC-11.0
+--- status stops dialect MF:VC-11.0 run yes compiled yes java yes
+--- in extfh.cfg [XFH-DEFAULT]\nIDXFORMAT=3\n
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select fa assign to "k.dat" organization indexed access dynamic record key fa-a alternate record key fa-b with duplicates file status is s.
+data division.
+file section.
+fd fa is global.
+01 fa-r.
+03 fa-a pic xx.
+03 fa-b pic x.
+03 fa-c pic x.
+03 fa-d.
+05 fa-d1 pic x.
+05 fa-d2 pic x.
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+01 nn pic 999.
+procedure division.
+main-1.
+display "before" call "N"
+goback.
+tell.
+if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
+program-id. N.
+procedure division.
+open output fa close fa goback.
+end program N.
+end program M.
+--- out
+--- told opening FA
+=== IXF-162 two files, VC-11.0
+--- status stops dialect MF:VC-11.0 run yes compiled yes java yes
+--- in extfh.cfg [XFH-DEFAULT]\nIDXFORMAT=3\n
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select fb assign to "k.dat" organization indexed access dynamic record key fb-a alternate record key fb-b with duplicates file status is s.
+select fa assign to "l.dat" organization indexed access dynamic record key fa-a alternate record key fa-b with duplicates file status is s.
+data division.
+file section.
+fd fb.
+01 fb-r.
+03 fb-a pic xx.
+03 fb-b pic x.
+03 fb-c pic x.
+03 fb-d.
+05 fb-d1 pic x.
+05 fb-d2 pic x.
+fd fa.
+01 fa-r.
+03 fa-a pic xx.
+03 fa-b pic x.
+03 fa-c pic x.
+03 fa-d.
+05 fa-d1 pic x.
+05 fa-d2 pic x.
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+01 nn pic 999.
+procedure division.
+main-1.
+display "before" open output fb open output fa
+goback.
+tell.
+if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
+--- out
+--- told opening FA
+=== IXF-163 the entry: 256
+--- status stops dialect MF:VC-11.0 run yes compiled yes java yes
+--- in extfh.cfg [k.dat]\nIDXFORMAT=256\n
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+
+data division.
+file section.
+
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+01 nn pic 999.
+procedure division.
+main-1.
+display "before"
+goback.
+tell.
+if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
+--- out
+--- told as its value is an integer from 0 to 255
+=== IXF-163b the entry: a sign
+--- status stops dialect MF:VC-11.0 run yes compiled yes java yes
+--- in extfh.cfg [k.dat]\nIDXFORMAT=+3\n
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+
+data division.
+file section.
+
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+01 nn pic 999.
+procedure division.
+main-1.
+display "before"
+goback.
+tell.
+if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
+--- out
+--- told as its value is an integer from 0 to 255
+=== IXF-163c the entry: no value
+--- status stops dialect MF:VC-11.0 run yes compiled yes java yes
+--- in extfh.cfg [k.dat]\nIDXFORMAT=\n
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+
+data division.
+file section.
+
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+01 nn pic 999.
+procedure division.
+main-1.
+display "before"
+goback.
+tell.
+if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
+--- out
+--- told as its value is an integer from 0 to 255
+=== IXF-163d the entry: 17 for all files
+--- status stops dialect MF:VC-11.0 run yes compiled yes java yes
+--- in extfh.cfg [xfh-default]\nIDXFORMAT=17\n
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+
+data division.
+file section.
+
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+01 nn pic 999.
+procedure division.
+main-1.
+display "before"
+goback.
+tell.
+if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
+--- out
+--- told as IDXFORMAT 17 to 21 cannot be under [XFH-DEFAULT]
+=== IXF-163e the entry: small letters
+--- status stops dialect MF:VC-11.0 run yes compiled yes java yes
+--- in extfh.cfg [k.dat]\nidxformat=3\n
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+
+data division.
+file section.
+
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+01 nn pic 999.
+procedure division.
+main-1.
+display "before"
+goback.
+tell.
+if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
+--- out
+--- told as idxformat is no option
+=== IXF-163f the entry: no tag
+--- status stops dialect MF:VC-11.0 run yes compiled yes java yes
+--- in extfh.cfg IDXFORMAT=3\n
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+
+data division.
+file section.
+
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+01 nn pic 999.
+procedure division.
+main-1.
+display "before"
+goback.
+tell.
+if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
+--- out
+--- told as it is before the first tag
+=== IXF-163g the entry: keycheck off
+--- status stops dialect MF:VC-11.0 run yes compiled yes java yes
+--- in extfh.cfg [k.dat]\nKEYCHECK=OFF\n
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+
+data division.
+file section.
+
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+01 nn pic 999.
+procedure division.
+main-1.
+display "before"
+goback.
+tell.
+if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
+--- out
+--- told as KEYCHECK is taken here only with its default, ON
+=== IXF-163h the entry: keycheck without a tag
+--- status stops dialect MF:VC-11.0 run yes compiled yes java yes
+--- in extfh.cfg KEYCHECK=ON\n
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+
+data division.
+file section.
+
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+01 nn pic 999.
+procedure division.
+main-1.
+display "before"
+goback.
+tell.
+if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
+--- out
+--- told as it is before the first tag
+=== IXF-163i the entry: a tag without its end
+--- status stops dialect MF:VC-11.0 run yes compiled yes java yes
+--- in extfh.cfg [k.dat\nIDXFORMAT=0\n
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+
+data division.
+file section.
+
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+01 nn pic 999.
+procedure division.
+main-1.
+display "before"
+goback.
+tell.
+if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
+--- out
+--- told a tag is in square brackets
+=== IXF-163j the entry: no equals sign
+--- status stops dialect MF:VC-11.0 run yes compiled yes java yes
+--- in extfh.cfg [k.dat]\nIDXFORMAT 3\n
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+
+data division.
+file section.
+
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+01 nn pic 999.
+procedure division.
+main-1.
+display "before"
+goback.
+tell.
+if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
+--- out
+--- told as it is neither a tag nor an option
+=== IXF-163k the entry: a comment
+--- status stops dialect MF:VC-11.0 run yes compiled yes java yes
+--- in extfh.cfg * IDXFORMAT\n[k.dat]\nIDXFORMAT=8\n
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+
+data division.
+file section.
+
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+01 nn pic 999.
+procedure division.
+main-1.
+display "before"
+goback.
+tell.
+if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
+--- out
+--- told as it is neither a tag nor an option
+=== IXF-164 the entry 008
+--- status 0 dialect MF:VC-11.0 run yes compiled yes java yes
+--- in extfh.cfg [k.dat]\nIDXFORMAT=008\n
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select fa assign to "k.dat" organization indexed access dynamic record key fa-a alternate record key fa-b with duplicates file status is s.
+data division.
+file section.
+fd fa.
+01 fa-r.
+03 fa-a pic xx.
+03 fa-b pic x.
+03 fa-c pic x.
+03 fa-d.
+05 fa-d1 pic x.
+05 fa-d2 pic x.
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+01 nn pic 999.
+procedure division.
+main-1.
+display "before" open output fa
+move "11xpAA" to fa-r write fa-r
+move "22xqBB" to fa-r write fa-r
+move "33yrCC" to fa-r write fa-r
+close fa
+open input fa perform tell
+goback.
+tell.
+if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
+--- out
+before
+00
+=== IXF-165 the entries 0, 4 and 5
+--- status stops dialect MF:VC-11.0 run yes compiled yes java yes
+--- in extfh.cfg [XFH-DEFAULT]\nIDXFORMAT=0\n[a.dat]\nIDXFORMAT=4\n[b.dat]\nIDXFORMAT=5\n
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select fa assign to "k.dat" organization indexed access dynamic record key fa-a alternate record key fa-b with duplicates file status is s.
+data division.
+file section.
+fd fa.
+01 fa-r.
+03 fa-a pic xx.
+03 fa-b pic x.
+03 fa-c pic x.
+03 fa-d.
+05 fa-d1 pic x.
+05 fa-d2 pic x.
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+01 nn pic 999.
+procedure division.
+main-1.
+display "before" open output fa
+move "11xpAA" to fa-r write fa-r
+move "22xqBB" to fa-r write fa-r
+move "33yrCC" to fa-r write fa-r
+close fa
+open input fa perform tell
+goback.
+tell.
+if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
+--- out
+--- told has IDXFORMAT=4 under [a.dat]
+=== IXF-167 directive 0, COBOL-3.2
+--- status stops dialect MF:COBOL-3.2 run yes compiled yes java no
+--- in extfh.cfg [XFH-DEFAULT]\nIDXFORMAT=3\n
+--- source
+$set idxformat"0"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select fa assign to "k.dat" organization indexed access dynamic record key fa-a alternate record key fa-b with duplicates file status is s.
+data division.
+file section.
+fd fa.
+01 fa-r.
+03 fa-a pic xx.
+03 fa-b pic x.
+03 fa-c pic x.
+03 fa-d.
+05 fa-d1 pic x.
+05 fa-d2 pic x.
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+01 nn pic 999.
+procedure division.
+main-1.
+display "before" open output fa
+move "11xpAA" to fa-r write fa-r
+move "22xqBB" to fa-r write fa-r
+move "33yrCC" to fa-r write fa-r
+close fa
+open input fa perform tell
+goback.
+tell.
+if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
+--- out
+--- told UFI050
+=== IXF-168 directive 0 at unguaranteed, COBOL-3.2
+--- status 0 dialect MF:COBOL-3.2 run yes compiled yes java no
+--- args --unspecified UFI050=unguaranteed
+--- in extfh.cfg [XFH-DEFAULT]\nIDXFORMAT=3\n
+--- source
+$set idxformat"0"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select fa assign to "k.dat" organization indexed access dynamic record key fa-a alternate record key fa-b with duplicates file status is s.
+data division.
+file section.
+fd fa.
+01 fa-r.
+03 fa-a pic xx.
+03 fa-b pic x.
+03 fa-c pic x.
+03 fa-d.
+05 fa-d1 pic x.
+05 fa-d2 pic x.
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+01 nn pic 999.
+procedure division.
+main-1.
+display "before" open output fa
+move "11xpAA" to fa-r write fa-r
+move "22xqBB" to fa-r write fa-r
+move "33yrCC" to fa-r write fa-r
+close fa
+open input fa perform tell
+goback.
+tell.
+if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
+--- out
+before
+00
+--- told UFI050
+=== IXF-169 other keys, COBOL-3.2
+--- status stops dialect MF:COBOL-3.2 run yes compiled yes java no
+--- in extfh.cfg [XFH-DEFAULT]\nKEYCHECK=ON\n
+--- source
+$set nokeycheck
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select fa assign to "k.dat" organization indexed access dynamic record key fa-a alternate record key fa-b with duplicates file status is s.
+select fb assign to "k.dat" organization indexed access dynamic record key fb-a file status is s.
+data division.
+file section.
+fd fa.
+01 fa-r.
+03 fa-a pic xx.
+03 fa-b pic x.
+03 fa-c pic x.
+03 fa-d.
+05 fa-d1 pic x.
+05 fa-d2 pic x.
+fd fb.
+01 fb-r.
+03 fb-a pic xx.
+03 fb-b pic x.
+03 fb-c pic x.
+03 fb-d.
+05 fb-d1 pic x.
+05 fb-d2 pic x.
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+01 nn pic 999.
+procedure division.
+main-1.
+open output fa
+move "11xpAA" to fa-r write fa-r
+move "22xqBB" to fa-r write fa-r
+move "33yrCC" to fa-r write fa-r
+close fa
+open input fb perform tell  close fb
+goback.
+tell.
+if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
+--- out
+--- told UFI051

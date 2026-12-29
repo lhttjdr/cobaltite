@@ -111,6 +111,9 @@ impl<'a> Translator<'a> {
                     cobaltite_runtime::keyed::UncheckedKeys::AtOpen => "AT_OPEN",
                 };
                 more += &format!(".withoutKeyCheck(KeyedFile.Unchecked.{how})");
+                if self.key_check_of_handler(file) == cobaltite_runtime::handler::KeyCheck::Wins {
+                    more += ".unlessHandlerChecks()";
+                }
             } else {
                 // The configuration file which could set isam_open_key_check is for native programs, so it has its default, FALSE.
                 use cobaltite_runtime::configuration::Edition;

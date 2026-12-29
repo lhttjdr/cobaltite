@@ -89,6 +89,41 @@ pub(crate) fn unchecked_as(rules: &cobaltite_rules::Rules) -> cobaltite_runtime:
     }
 }
 
+/// [MF] An indexed file which some statement of the run opens, for the check of the file handler configuration file when the run starts.
+pub struct HandledFile {
+    /// The program which describes it first, whose policy decides UFI050 and UFI051, and the file there.
+    pub program: usize,
+    pub file: crate::FileId,
+    pub directive: cobaltite_runtime::handler::Directive,
+    pub key_check: cobaltite_runtime::handler::KeyCheck,
+}
+
+/// [MF] Those of all programs of a run, each once, in the order of the programs. An EXTERNAL file which one program opens is opened for each
+/// program which describes it, and is refused if it is for one of them, so it has the least of the directives and the greatest of the key
+/// checks: no page tells which program's directive it is opened with (HRCDRHCDIR3N, HRLHLHPDF409). It has the name of the first program which
+/// describes it. A GLOBAL file is that of the program around: `parents` has for each program the one which contains it.
+pub fn handled_files(programs: &[&crate::Program], parents: &[Option<usize>]) -> Vec<HandledFile> {
+    use cobaltite_runtime::handler::{Directive, KeyCheck};
+    let ids = || programs.iter().enumerate().flat_map(|(i, p)| (0..p.files.len()).map(move |id| (i, id)));
+    let mut opened = std::collections::BTreeMap::new();
+    for (i, id) in ids() {
+        let f = &programs[i].files[id];
+        let Some(k) = f.keyed.as_ref().filter(|k| !k.keys.is_empty()) else { continue };
+        let (i, id) = match f.outer {
+            Some((up, theirs)) => ((0..up).fold(i, |x, _| parents[x].expect("there are as many")), theirs),
+            None => (i, id),
+        };
+        let of = &programs[i].files[id];
+        let first = ids().find(|&(j, g)| crate::externals::is_same_file(programs[i], of, &programs[j].files[g])).unwrap_or((i, id));
+        let entry = opened.entry(first).or_insert((false, Directive::Wins, KeyCheck::Same));
+        entry.0 |= k.is_opened;
+        entry.1 = entry.1.min(k.against_handler);
+        entry.2 = entry.2.max(k.key_check_of_handler);
+    }
+    let is_opened = opened.into_iter().filter(|(_, (is_opened, ..))| *is_opened);
+    is_opened.map(|((program, file), (_, directive, key_check))| HandledFile { program, file, directive, key_check }).collect()
+}
+
 /// What a file of the program `p` is, for opening it, with the policy of `p` for behaviour no manual settles, which an
 /// OPEN refused when it happens asks (URR054, URR055).
 pub fn shape(f: &crate::File, p: &crate::Program) -> cobaltite_runtime::connection::Shape {

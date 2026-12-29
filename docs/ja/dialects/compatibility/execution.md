@@ -610,7 +610,7 @@ OPEN のとき、ファイルを作る前に拒否するもの：
 - 最後より前の空の項目。最後の空の項目（ページ自身の `dd_dir=/a/b;/c/d;` のように）は無視しますが、ファイルがどのパスにもなく、リストの要素を除いた名前の場所にあるときは拒否します。その空の項目はカレント ディレクトリを表すかもしれず、ページは述べていないためです。
 - ライブラリ、つまり `.lbr` を含む項目（ライブラリ名、BKFHFHNAMES010）。ここでは行いません。
 - COBDATA が設定されているとき：区切り文字のないリストのパス、または `DIALECT"ACU"` でのリスト全般。COBDATA がリストのパスにも適用されるかをどのページも述べていないためです。
-- Java では、`SEARCHONCREATE` が最初以外のパスまたは上の拒否のどれかを示しうる `OUTPUT` で、ファイル ハンドラー構成ファイルがあるとき。Java はそのファイルを読まないためです。
+- Java では、`SEARCHONCREATE` が最初以外のパスまたは上の拒否のどれかを示しうる `OUTPUT` で、ファイル ハンドラー構成ファイルがあるとき。Java はその中の `SEARCHONCREATE` を読まないためです。
 
 Object COBOL 4.1 と COBOL 3.2 には複数パスの独自の規則があります（下記）。テスト：`cobaltite-runtime` の `mapping_of_2_x_bkfhfhnameu002_bkfhfhnames009`、`cobaltite-interp` の `micro_focus_2_3_files` のプログラム（`path_lists_of_2_3_bkfhfhnames009`、`path_lists_refused_bkfhfhnames009`、`search_on_create_hrflrhexfh29`、`output_of_lists_before_4_0_sp2_fhname`）、`cobaltite-java` の `path_lists_bkfhfhnames009` と `path_lists_refused_bkfhfhnames009`。
 
@@ -1157,7 +1157,8 @@ COBOL 3.2（`MF:COBOL-3.2`）には上の 53 のチューナーではなく、�
 
 - このファイルが影響するのは、索引ファイルを開く文を持つ実行だけです。両方が `0` か `8` なら、結果は優先順位によりません。
 - ここで扱わない形式の指令は、ファイルが優先する場合でも、プログラムの検査時に拒否します。
-- Java はこの 2 つの項目をまだ読みません。翻訳したプログラムは指令に従って、メッセージなしで実行します。
+- `run`、コンパイルしたプログラム、Java の動作は同じです。Java のコードから `main` を通さずに起動した翻訳プログラムは、最初の文の前にこのファイルを読みます。
+- その他のオプションのうち、Java が読むのは `WRITETHRU` と `CONVERTSTATUS` だけです。
 - テスト：`cobaltite-cli` の `file_cases` の IXF-109 から IXF-111 と IXF-142 以降の行、`cobaltite-rules` の `every_release_has_its_order_of_directive_and_handler_file`。
 
 `IDXFORMAT` 指令（HRCDRHCDIR3N）は 0 ～ 255 のどの整数も受け付けます。ただし `ANS85` と一緒に使えない `"2"` は除きます。`"0"` か `"8"` なら、プログラムは指令がないときと同じです。`"21"`（2.2 Update 2 から）では、索引ファイルの形式は指令がないときと同じで、RM/COBOL の形式ではなく、エラー出力がファイルごとに一度知らせます。RM/COBOL の印があるファイルは `OPEN` で拒否し、そのまま残します。その他の形式では、索引ファイルを開くプログラムはコンパイル時にその文で拒否し、索引ファイルを開かないプログラムはそのまま実行します。

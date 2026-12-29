@@ -683,6 +683,27 @@ fn a_suite_with_another_value_of_writethru_is_refused_hrflrhexfh26() {
     }
 }
 
+/// A test suite which opens an indexed file does nothing where the file handler configuration file has another format (HRFLRHEXFH15), or
+/// KEYCHECK=ON against its NOKEYCHECK (HRFLRHEXFH1C, HRCDRHCDIR3Z), in each way.
+#[test]
+fn a_suite_with_an_indexed_file_is_refused_by_the_handler_file_hrflrhexfh15_hrflrhexfh1c() {
+    let text = with_file(&suite("entry MFU-TC-PREFIX & \"One\".\nopen output F\nclose F\ngoback returning MFU-PASS-RETURN-CODE."), "indexed record key R");
+    for (how, arguments) in ways() {
+        for (name, set, entry, told) in [
+            ("idxformat", "", "IDXFORMAT=3", "opening F, an indexed file, as the file handler configuration file extfh.cfg has IDXFORMAT=3 under [XFH-DEFAULT]"),
+            ("keycheck", "      $set nokeycheck\n", "KEYCHECK=ON", "opening F, an indexed file, with NOKEYCHECK, as the file handler configuration file extfh.cfg has KEYCHECK=ON"),
+        ] {
+            let place = Place::new(&format!("handler-{name}-{}", how.replace(' ', "_")));
+            place.write("suite.cbl", &format!("{set}{text}"));
+            place.write("extfh.cfg", &format!("[XFH-DEFAULT]\n{entry}\n"));
+            let all: Vec<&str> = arguments.iter().copied().chain(["-report:noprintfile", "suite.cbl"]).collect();
+            let (code, out, err) = place.test(&all);
+            assert!(code != 0 && format!("{out}{err}").contains(told), "{how}, {name}: {code} {out}{err}");
+            assert!(!place.has("data"), "{how}, {name}");
+        }
+    }
+}
+
 /// [MF] A program which a test case calls first, and which describes an EXTERNAL record longer than the suite
 /// (HRLHLHPDF409: the same length), ends the test case with the message of the interpreter (`external_record` of
 /// cobaltite-runtime). In Java its object is made in the initializer of its class, and the runner of `--java`

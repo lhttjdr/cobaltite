@@ -64,7 +64,15 @@ warning: the keys of F (f.dat) cannot be checked, as KEYCHECK asks (HRCDRHCDIR3Z
 | 同じ行がファイルやフォルダーのタグの下にある | 違うキー：00 | 開始時に拒否 | 同上 |
 | Visual COBOL と Enterprise Developer を含む、その他のすべてのリリース：`NOKEYCHECK` があり、`extfh.cfg` のどれかのタグの下に `KEYCHECK=ON` がある | 違うキー：00 | 開始時に拒否：`UFI051` | `ON` はデフォルトなので、`extfh.cfg` から `KEYCHECK` を取り除く。または指令に従う `--unspecified UFI051=unguaranteed` を使う |
 
-対象は、索引ファイルを開く文のあるプログラムだけです。Java に翻訳したプログラムは今までどおり指令に従って実行します。これらの項目をまだ読まず、メッセージも出しません。
+対象は、索引ファイルを開く文のあるプログラムだけです。`run`、コンパイルしたプログラム、Java の動作は同じです。
+
+**古い版の Cobaltite で Java に翻訳したプログラム**はこれらの項目を無視します。翻訳し直してください。その後は、`extfh.cfg` に次のものがあると、`run` と同じように開始時に停止します。Java のコードから `main` を通さずに起動したときも同じです。
+
+- `0` と `8` 以外の形式（指令のないプログラムでも同じ）、`KEYCHECK=OFF`、無効な値：その行を削除するか、`IDXFORMAT=8`、`KEYCHECK=ON` と書く
+- 最初のタグより前のオプション：`[XFH-DEFAULT]` などのタグの下に移す
+- 小文字で書いたこの 2 つの名前：大文字で書く
+- `]` のないタグ：`[名前]` と書く
+- タグでもオプションでもない行（コメントなど）と、UTF-8 でないファイル：その行を削除し、ファイルを UTF-8 で保存する
 
 たとえば `--dialect MF:SX-4.0-SP2` では、`$set idxformat"0"` のあるプログラムは、次の `extfh.cfg` があると
 

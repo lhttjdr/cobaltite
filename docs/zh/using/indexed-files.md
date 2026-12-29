@@ -64,7 +64,15 @@ warning: the keys of F (f.dat) cannot be checked, as KEYCHECK asks (HRCDRHCDIR3Z
 | 同样的一行在某个文件或文件夹的标签之下 | 键不同：00 | 开始时被拒绝 | 同上 |
 | 其他所有版本，包括 Visual COBOL 和 Enterprise Developer：带有 `NOKEYCHECK`，而 `extfh.cfg` 的任一标签之下有 `KEYCHECK=ON` | 键不同：00 | 开始时被拒绝：`UFI051` | 从 `extfh.cfg` 中去掉 `KEYCHECK`，因为 `ON` 就是默认值；或使用 `--unspecified UFI051=unguaranteed`，这时以指令为准 |
 
-只涉及带有打开索引文件的语句的程序。翻译成 Java 的程序仍按指令运行：它目前不读取这些项，也不给出提示。
+只涉及带有打开索引文件的语句的程序。`run`、编译的程序和 Java 的行为相同。
+
+**由旧版本 Cobaltite 翻译成 Java 的程序**会忽略这些项，请重新翻译。之后，`extfh.cfg` 中有以下内容时，程序也会像 `run` 一样在开始时停止，由 Java 代码启动、不经过 `main` 时也是如此：
+
+- `0` 和 `8` 以外的格式（程序没有指令时也一样）、`KEYCHECK=OFF`、无效的值：删除该行，或写成 `IDXFORMAT=8`、`KEYCHECK=ON`
+- 第一个标签之前的选项：移到 `[XFH-DEFAULT]` 等标签之下
+- 用小写字母书写的这两个名称：改用大写字母
+- 缺少 `]` 的标签：写成 `[名称]`
+- 既不是标签也不是选项的行（例如注释），以及不是 UTF-8 的文件：删除该行，并以 UTF-8 保存文件
 
 例如，使用 `--dialect MF:SX-4.0-SP2` 时，带有 `$set idxformat"0"` 的程序遇到这个 `extfh.cfg`
 

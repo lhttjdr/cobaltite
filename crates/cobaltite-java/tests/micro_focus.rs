@@ -2067,6 +2067,95 @@ fn file_status_conversion_without_main_hrcdrhcdir1w() {
     let _ = std::fs::remove_dir_all(&folder);
 }
 
+/// IDXFORMAT and KEYCHECK of the file handler configuration file (HRFLRHEXFH15, HRFLRHEXFH1C of Visual COBOL 2.3) in a program which Java code
+/// starts without the main of a translated program: they are read before the first statement, as main reads them. The file is that of a program
+/// inside the second of two sources, and the tag is in Japanese. Java code can also start the second program, which the first one calls, start a
+/// program again after it was refused, and start programs of two translations. A program of IBM does not read the file, nor what it calls.
+#[test]
+fn handler_file_without_main_hrflrhexfh15_hrflrhexfh1c() {
+    let folder = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("mf-handler-driver-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&folder);
+    std::fs::create_dir_all(&folder).unwrap();
+    let indexed = |name: &str, end: &str| {
+        let select = "SELECT FA ASSIGN TO \"HDRIVE.IDX\" ORGANIZATION INDEXED RECORD KEY K.";
+        with_files(name, select, "FD FA.\n01 R.\n02 K PIC XX.", "", &format!("OPEN OUTPUT FA CLOSE FA {end}"))
+    };
+    let outer = source("HDOUTER", "", "CALL \"HDINNER\" GOBACK.");
+    let first = source("HDFIRST", "", "DISPLAY 'RAN' CALL \"HDOUTER\" STOP RUN.");
+    let nested = format!("$SET NOKEYCHECK\n{outer}\n{}\nEND PROGRAM HDINNER.\nEND PROGRAM HDOUTER.\n", indexed("HDINNER", "GOBACK."));
+    let mut classes = translated_together(&[first, nested], Dialect::MicroFocus).unwrap();
+    let name_of = |classes: &[cobaltite_java::Class], has_main: bool| {
+        classes.iter().find(|c| c.source.contains("static void main(") == has_main).expect("one has a main and one has none").name.clone()
+    };
+    let (class, second) = (name_of(&classes, true), name_of(&classes, false));
+    let other = translated_together(&[indexed("HDOTHER", "DISPLAY 'OTHER' GOBACK.")], Dialect::MicroFocus).unwrap();
+    let other_class = other[0].name.clone();
+    // A program of IBM which calls one of Micro Focus, translated together.
+    let ibm = common::model_by(&source("HDIBM", "", "DISPLAY 'IBM' CALL \"HDLATER\" GOBACK."), Dialect::Ibm);
+    let later = common::model_by(&indexed("HDLATER", "DISPLAY 'LATER' GOBACK."), Dialect::MicroFocus);
+    let mixed = cobaltite_java::translate(&[&ibm, &later], cobaltite_java::Options { files: vec!["ibm.cbl".into(), "later.cbl".into()], ..common::options() });
+    let mixed = mixed.map_err(|e| e.into_iter().map(|e| e.text).collect::<Vec<_>>()).unwrap();
+    let (ibm_class, later_class) = (name_of(&mixed, true), name_of(&mixed, false));
+    classes.extend(other);
+    classes.extend(mixed);
+    // Starts each, and tells why it ended.
+    let driver = |name: &str, started: &[String]| {
+        let each = |s: &String| {
+            format!(
+                "        try {{\n            {s}.run();\n        }} catch (Cobol.StopRun stop) {{\n        }} catch (RuntimeException e) {{\n            System.out.flush();\n            System.err.println(e.getMessage());\n            code = 3;\n        }}\n"
+            )
+        };
+        let all: String = started.iter().map(each).collect();
+        let text = format!("public class {name} {{\n    public static void main(String[] args) {{\n        int code = 0;\n{all}        System.exit(code);\n    }}\n}}\n");
+        std::fs::write(folder.join(format!("{name}.java")), text).unwrap();
+    };
+    let new = |class: &str| format!("new {class}()");
+    driver("HandlerDriver", &[new(&class)]);
+    driver("CalledDriver", &[format!("{second}.program")]);
+    driver("AgainDriver", &[new(&class), new(&class)]);
+    driver("OtherDriver", &[new(&other_class), new(&class)]);
+    driver("IbmDriver", &[new(&ibm_class), format!("{later_class}.program")]);
+    for (name, text) in classes.iter().map(|c| (c.name.as_str(), c.source.as_str())).chain(cobaltite_java::runtime(&classes)) {
+        std::fs::write(folder.join(format!("{name}.java")), text).unwrap();
+    }
+    let files: Vec<_> = std::fs::read_dir(&folder).unwrap().map(|e| e.unwrap().file_name()).collect();
+    let made = std::process::Command::new("javac").args(common::JAVAC_FLAGS).args(["-encoding", "UTF-8"]).args(&files).current_dir(&folder).output().unwrap();
+    assert!(made.status.success(), "{}", String::from_utf8_lossy(&made.stderr));
+    let run = |class: &str, handler: &[u8]| {
+        let _ = std::fs::remove_file(folder.join("HDRIVE.IDX"));
+        std::fs::write(folder.join("extfh.cfg"), handler).unwrap();
+        let mut java = std::process::Command::new("java");
+        java.args(common::JAVA_FLAGS).args(["-Dfile.encoding=UTF-8", "-Dstderr.encoding=UTF-8", "-Dsun.stderr.encoding=UTF-8", "-cp", "."]).arg(class);
+        java.current_dir(&folder).stdin(std::process::Stdio::null()).env_remove("COBALTITE_INPUT").env_remove("EXTFH").env_remove("COBDIR").env_remove("COBCONFIGJVM");
+        let out = java.output().unwrap();
+        let text = |bytes: &[u8]| String::from_utf8_lossy(bytes).replace("\r\n", "\n");
+        (out.status.code(), text(&out.stdout), text(&out.stderr))
+    };
+    let opening = "not supported: opening FA, an indexed file, ";
+    let format_3 = "[売上.dat]\nIDXFORMAT=3\n".as_bytes();
+    let key_check = b"[XFH-DEFAULT]\nKEYCHECK=ON\n".as_slice();
+    let told_format = format!("{opening}as the file handler configuration file extfh.cfg has IDXFORMAT=3 under [売上.dat], ");
+    let told_keys = format!("{opening}with NOKEYCHECK, as the file handler configuration file extfh.cfg has KEYCHECK=ON under [XFH-DEFAULT]. ");
+    for (class, times) in [(class.as_str(), 1), ("HandlerDriver", 1), ("CalledDriver", 1), ("AgainDriver", 2)] {
+        // In Shift_JIS the file cannot be read, as in run.
+        let not_read = "the file handler configuration file extfh.cfg cannot be read: stream did not contain valid UTF-8";
+        for (handler, told) in [(format_3, told_format.as_str()), (key_check, &told_keys), (b"[\x94\x84\x8f\xe3.dat]\nIDXFORMAT=8\n", not_read)] {
+            let (code, out, errors) = run(class, handler);
+            assert!(code != Some(0) && out.is_empty() && errors.matches(told).count() == times, "{class} {told}: {code:?} {out:?} {errors}");
+            assert!(!folder.join("HDRIVE.IDX").exists(), "{class} {told}");
+        }
+    }
+    let (code, out, errors) = run("OtherDriver", key_check);
+    assert!((code, out.as_str(), errors.matches(&told_keys).count()) == (Some(3), "OTHER\n", 1), "{code:?} {out:?} {errors}");
+    assert_eq!(run(&ibm_class, format_3), (Some(0), "IBM\nLATER\n".into(), String::new()));
+    let (code, out, errors) = run("IbmDriver", format_3);
+    assert!((code, out.as_str(), errors.matches(&told_format).count()) == (Some(3), "IBM\nLATER\n", 1), "{code:?} {out:?} {errors}");
+    for (class, out) in [("CalledDriver", ""), ("HandlerDriver", "RAN\n"), (class.as_str(), "RAN\n"), ("AgainDriver", "RAN\nRAN\n"), ("OtherDriver", "OTHER\nRAN\n")] {
+        assert_eq!(run(class, b"[XFH-DEFAULT]\nIDXFORMAT=8\n"), (Some(0), out.into(), String::new()), "{class}");
+    }
+    let _ = std::fs::remove_dir_all(&folder);
+}
+
 /// ASSIGN TO DYNAMIC: the value of the data item is the name of the file (HRLHLHPDF209; BKFHFHNAMES005,
 /// HHFLCHNAME02 of Enterprise Developer 11.0), the same in Java as in the interpreter.
 #[test]

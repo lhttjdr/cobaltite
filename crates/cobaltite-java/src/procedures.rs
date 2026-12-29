@@ -64,7 +64,7 @@ impl Translator<'_> {
         // [MF] An ABSTRACT method can be without one (HRLHLHPDFX06): it does nothing, and is one empty unit.
         let is_method = matches!(self.ir.unit, cobaltite_ir::Unit::Method(_));
         let Some(division) = division.or_else(|| is_method.then(|| self.program.node.clone())) else { return };
-        ["main", "run", "start", "perform", "execute", "enterAt"].iter().for_each(|m| self.fields.methods.reserve(m));
+        ["main", "run", "start", "perform", "execute", "enterAt", crate::files::READ_HANDLER_FILE].iter().for_each(|m| self.fields.methods.reserve(m));
         if self.files_of(self.id) {
             self.fields.methods.reserve("closeFiles");
         }
@@ -561,6 +561,10 @@ impl Translator<'_> {
         // code: it reads the description of the input before its first statement, as main does (T0461).
         if self.world.parents[self.id].is_none() {
             out.push("        Cobol.describe();".into());
+            // [MF] The file handler configuration file too, unless another program called this one.
+            if self.has_files() {
+                out.extend(crate::files::reads_handler_file(self.world, self.id, false).map(|l| format!("        {l}")));
+            }
         }
         // [MF] As main does, for a program translated separately from the one whose main started the run (HRCDRHCDIR1W).
         if self.ir.converts_file_status {
@@ -655,11 +659,16 @@ impl Translator<'_> {
             }
             surround(&mut out, 0, after);
         }
+        if let Some((before, after)) = crate::files::reads_no_handler_file(self.world, self.id).filter(|_| self.world.parents[self.id].is_none() && self.has_files()) {
+            surround(&mut out, 0, after);
+            out.insert(1, before);
+        }
         if out.iter().any(|l| l.contains(crate::texts::POINT_BEYOND_PICTURE)) {
             out.push(String::new());
             out.push("    /** [MF] UAR013, for the digits of a binary item beyond its picture, moved to characters or compared with them. */".into());
             out.push(format!("    static final String[] {} = {{{}}};", crate::texts::POINT_BEYOND_PICTURE, self.decided_point("UAR013")));
         }
+        out.extend(crate::files::handler_method(self.world, self.id));
         if self.is_called() {
             catch_go_back(&mut out);
         } else {
@@ -971,9 +980,9 @@ impl Translator<'_> {
         };
         // What it does, which a run-time error ends.
         let start = out.len();
-        // [MF] WRITETHRU of the file handler configuration file (HRFLRHEXFH26), which is refused before anything runs.
-        if self.ir.rules.reads_configuration {
-            out.push(format!("        Cobol.handlerConfiguration({});", on_windows(self.ir.windows)));
+        // [MF] The file handler configuration file, which is refused before anything runs.
+        if let Some(reads) = crate::files::reads_handler_file(self.world, self.id, true) {
+            out.push(format!("        {reads}"));
         }
         // [MF] The status which GOBACK cannot give is refused before anything runs, as `cobaltite run` does (HRLHLHPDFC06, UCA041).
         if let Some(e) = self.ir.as_first.refused.first() {

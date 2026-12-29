@@ -610,7 +610,7 @@ Micro Focus 对文件名（常量、数据项的内容或 `ASSIGN TO EXTERNAL` �
 - 最后一项之前的空项。最后的空项（如该页自己的 `dd_dir=/a/b;/c/d;`）被忽略，但如果文件不在任何路径中、却在去掉列表元素后的名字处，则拒绝，因为该空项可能表示当前目录，而该页没有说明。
 - 库，即含 `.lbr` 的项（「ライブラリ名」，BKFHFHNAMES010），这里没有实现。
 - 设置了 COBDATA 时：列表中没有分隔符的路径，或在 `DIALECT"ACU"` 下的任何列表，因为没有页面说明 COBDATA 是否也适用于列表的路径。
-- 在 Java 中，`SEARCHONCREATE` 会给出第一条以外的路径或上面的某个拒绝、且存在文件处理器配置文件时的 `OUTPUT`，因为 Java 不读取该文件。
+- 在 Java 中，`SEARCHONCREATE` 会给出第一条以外的路径或上面的某个拒绝、且存在文件处理器配置文件时的 `OUTPUT`，因为 Java 不读取其中的 `SEARCHONCREATE`。
 
 Object COBOL 4.1 和 COBOL 3.2 对多条路径有各自的规则（见下文）。测试：`cobaltite-runtime` 的 `mapping_of_2_x_bkfhfhnameu002_bkfhfhnames009`，`cobaltite-interp` 的 `micro_focus_2_3_files` 中的程序（`path_lists_of_2_3_bkfhfhnames009`、`path_lists_refused_bkfhfhnames009`、`search_on_create_hrflrhexfh29`、`output_of_lists_before_4_0_sp2_fhname`），以及 `cobaltite-java` 的 `path_lists_bkfhfhnames009` 和 `path_lists_refused_bkfhfhnames009`。
 
@@ -1157,7 +1157,8 @@ COBOL 3.2（`MF:COBOL-3.2`）有自己的 14 个运行时可调参数，而不�
 
 - 只有带有打开索引文件的语句的运行才受此文件影响。两边都是 `0` 或 `8` 时，结果与优先顺序无关。
 - 指令给出这里不实现的格式时，检查程序时就拒绝，即使应以文件为准。
-- Java 目前不读取这两项：翻译后的程序按指令运行，不给出提示。
+- `run`、编译的程序和 Java 的行为相同。由 Java 代码启动、不经过 `main` 的翻译程序，在第一条语句之前读取该文件。
+- 其他选项中，Java 只读取 `WRITETHRU` 和 `CONVERTSTATUS`。
 - 测试：`cobaltite-cli` 的 `file_cases` 中的 IXF-109 到 IXF-111 以及 IXF-142 之后的各行，和 `cobaltite-rules` 的 `every_release_has_its_order_of_directive_and_handler_file`。
 
 `IDXFORMAT` 指令（HRCDRHCDIR3N）接受 0 到 255 的任何整数，但 `"2"` 除外，它不能与 `ANS85` 同用。取 `"0"` 或 `"8"` 时程序与没有该指令时相同；取 `"21"` 时（从 2.2 Update 2 起），索引文件的格式与没有该指令时相同，不是 RM/COBOL 的格式，错误输出对每个文件提示一次；带有 RM/COBOL 标记的文件在 `OPEN` 时被拒绝，并保持原样。取其他格式时，打开索引文件的程序在编译时于该语句处被拒绝，不打开索引文件的程序照常运行。

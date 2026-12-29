@@ -190,8 +190,9 @@ impl Program {
                     well(name, &cobaltite("java").arg("-o").arg(&own).arg(&cobol).output().unwrap());
                     let mut sources: Vec<PathBuf> = fs::read_dir(&own).unwrap().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "java")).collect();
                     sources.sort();
-                    // All but the program itself is the runtime, made once for the programs which have the same texts of it.
-                    let (program, runtime): (Vec<PathBuf>, Vec<PathBuf>) = sources.into_iter().partition(|p| p.file_name().is_some_and(|n| n == "T.java"));
+                    // All but the programs is the runtime, made once for the programs which have the same texts of it.
+                    let runtimes = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../crates/cobaltite-java/src");
+                    let (runtime, program): (Vec<PathBuf>, Vec<PathBuf>) = sources.into_iter().partition(|p| runtimes.join(p.file_name().unwrap()).exists());
                     let mut texts = DefaultHasher::new();
                     runtime.iter().for_each(|p| (p.file_name(), fs::read(p).unwrap()).hash(&mut texts));
                     let runtime = once(format!("runtime {:x}", texts.finish()), |folder| {

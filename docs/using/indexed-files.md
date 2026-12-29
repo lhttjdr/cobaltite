@@ -64,7 +64,15 @@ With `NOKEYCHECK` a program can name other keys than the file has. The keys of t
 | The same under the tag of a file or a folder | other keys: 00 | refused when it starts | the same |
 | Every other release, Visual COBOL and Enterprise Developer too: has `NOKEYCHECK`, and `extfh.cfg` has `KEYCHECK=ON` under any tag | other keys: 00 | refused when it starts: `UFI051` | Take `KEYCHECK` out of `extfh.cfg`, as `ON` is its default; or `--unspecified UFI051=unguaranteed`, with which the directive counts |
 
-Only programs with a statement which opens an indexed file are concerned. A program translated to Java still runs by its directives: it does not read these entries yet, and says nothing.
+Only programs with a statement which opens an indexed file are concerned. `run`, compiled programs and Java do the same.
+
+A **program translated to Java** by an older version of Cobaltite ignores these entries: translate it again. It then also stops at its start, as `run` does, also where Java code starts it without its `main`, for these lines of `extfh.cfg`:
+
+- another format than `0` and `8`, also where the program has no directive; `KEYCHECK=OFF`; a value which is none: take the line out, or write `IDXFORMAT=8` or `KEYCHECK=ON`
+- an option before the first tag: put it below a tag such as `[XFH-DEFAULT]`
+- one of the two names in small letters: write it in capital letters
+- a tag without its `]`: write it as `[name]`
+- a line which is neither a tag nor an option, such as a comment, and a file which is not in UTF-8: take the line out, and store the file in UTF-8
 
 For example, with `--dialect MF:SX-4.0-SP2` a program with `$set idxformat"0"` and this `extfh.cfg`
 

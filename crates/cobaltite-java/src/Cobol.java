@@ -2246,48 +2246,113 @@ final class Cobol {
     static boolean handlerWritesThrough;
 
     /**
-     * [MF] Reads WRITETHRU and CONVERTSTATUS of the file handler configuration file when the run starts. What `parse` of `handler` in
-     * cobaltite-runtime refuses of them is refused here with the same words, before the program does anything. The other options are not
-     * read in Java.
+     * [MF] The translations whose files were checked against that file, each by its class with {@code readHandlerFile}. While a program of other
+     * rules runs, by which nothing reads the file, its translation is here too.
+     */
+    static final java.util.Set<String> HANDLED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** [MF] Its name, null if there is none. */
+    static String handlerFile;
+
+    /** [MF] IDXFORMAT other than 0 and 8, the first with its tag, null if there is none: `index_formats` of `Handler`. */
+    static String[] handlerFormat;
+
+    /** [MF] The first tag with KEYCHECK=ON, null if there is none, and whether one is for all files: `key_checks` of `Handler`. */
+    static String handlerKeyCheck;
+    static boolean handlerChecksAllKeys;
+
+    /**
+     * [MF] Reads WRITETHRU, CONVERTSTATUS, IDXFORMAT and KEYCHECK of the file handler configuration file when the run starts. What `parse` of
+     * `handler` in cobaltite-runtime refuses of them is refused here with the same words, before the program does anything. The other options
+     * are not read in Java.
      */
     static void handlerConfiguration(Boolean onWindows) {
         handlerWritesThrough = false;
+        handlerFormat = null;
+        handlerKeyCheck = null;
+        handlerChecksAllKeys = false;
         String file = handlerFile(onWindows);
+        handlerFile = file;
         if (file == null) {
             return;
         }
         List<String> lines;
         try {
-            lines = java.nio.file.Files.readAllLines(java.nio.file.Path.of(file), java.nio.charset.StandardCharsets.ISO_8859_1);
+            lines = java.nio.file.Files.readAllLines(java.nio.file.Path.of(file), java.nio.charset.StandardCharsets.UTF_8);
+        } catch (java.nio.charset.CharacterCodingException e) {
+            throw new IllegalStateException("the file handler configuration file " + file + " cannot be read: stream did not contain valid UTF-8");
         } catch (IOException e) {
             throw new IllegalStateException("the file handler configuration file " + file + " cannot be read: " + e);
         }
-        boolean hasTag = false;
+        String tag = null;
         for (String text : lines) {
             String line = text.trim();
-            hasTag |= line.startsWith("[");
             int at = line.indexOf('=');
-            String option = at < 0 || line.startsWith("[") ? "" : line.substring(0, at).trim();
-            boolean converts = option.equalsIgnoreCase("CONVERTSTATUS");
-            if (!converts && !option.equalsIgnoreCase("WRITETHRU")) {
+            String why = null;
+            if (line.isEmpty()) {
                 continue;
             }
-            String value = line.substring(at + 1).trim();
-            String why = null;
-            if (!hasTag) {
-                why = "it is before the first tag, and no page tells to which files it applies (GUID-040699E3)";
-            } else if (!option.equals(converts ? "CONVERTSTATUS" : "WRITETHRU")) {
-                why = option + " is no option of the file handler configuration file of Visual COBOL 2.3 (HRFLRHEXFH0P)";
-            } else if (converts) {
-                why = "what CONVERTSTATUS does is not done here (HRFLRHEXFH0V)";
-            } else if (!value.equals("ON") && !value.equals("OFF")) {
-                why = "WRITETHRU is ON or OFF (HRFLRHEXFH26)";
+            if (line.startsWith("[")) {
+                if (line.length() > 2 && line.endsWith("]")) {
+                    tag = line.substring(1, line.length() - 1);
+                    continue;
+                }
+                why = "no page tells what it is: a tag is in square brackets (GUID-040699E3)";
+            } else if (at < 0) {
+                why = "it is neither a tag nor an option, and no page tells of other lines, nor of comments, in this file (GUID-040699E3, HRFLRHEXFH0P)";
+            } else {
+                String option = line.substring(0, at).trim();
+                String known = option.toUpperCase(java.util.Locale.ROOT);
+                if (!List.of("CONVERTSTATUS", "WRITETHRU", "IDXFORMAT", "KEYCHECK").contains(known)) {
+                    continue;
+                }
+                if (tag == null) {
+                    why = "it is before the first tag, and no page tells to which files it applies (GUID-040699E3)";
+                } else if (!option.equals(known)) {
+                    why = option + " is no option of the file handler configuration file of Visual COBOL 2.3 (HRFLRHEXFH0P)";
+                } else {
+                    why = handlerOption(option, line.substring(at + 1).trim(), tag);
+                }
             }
             if (why != null) {
                 throw new IllegalStateException("not supported: the line \"" + line.replace("\\", "\\\\").replace("\"", "\\\"")
                         + "\" of the file handler configuration file " + file + ", as " + why);
             }
-            handlerWritesThrough |= value.equals("ON");
+        }
+    }
+
+    /** Keeps an option of that file under a tag, or tells why it is refused. */
+    private static String handlerOption(String option, String value, String tag) {
+        boolean isForAll = tag.equalsIgnoreCase("XFH-DEFAULT");
+        switch (option) {
+            case "CONVERTSTATUS":
+                return "what CONVERTSTATUS does is not done here (HRFLRHEXFH0V)";
+            case "WRITETHRU":
+                if (!value.equals("ON") && !value.equals("OFF")) {
+                    return "WRITETHRU is ON or OFF (HRFLRHEXFH26)";
+                }
+                handlerWritesThrough |= value.equals("ON");
+                return null;
+            case "KEYCHECK":
+                if (!value.equals("ON")) {
+                    return "KEYCHECK is taken here only with its default, ON, which is what is done here (HRFLRHEXFH1C)";
+                }
+                handlerKeyCheck = handlerKeyCheck == null ? tag : handlerKeyCheck;
+                handlerChecksAllKeys |= isForAll;
+                return null;
+            default:
+                String digits = value.replaceFirst("^0+(?=.)", "");
+                if (!digits.matches("[0-9]{1,3}") || Integer.parseInt(digits) > 255) {
+                    return "its value is an integer from 0 to 255 (HRFLRHEXFH15)";
+                }
+                int format = Integer.parseInt(digits);
+                if (format >= 17 && format <= 21 && isForAll) {
+                    return "IDXFORMAT 17 to 21 cannot be under [XFH-DEFAULT] (HRFLRHEXFH15)";
+                }
+                if (format != 0 && format != 8 && handlerFormat == null) {
+                    handlerFormat = new String[] {tag, value};
+                }
+                return null;
         }
     }
 

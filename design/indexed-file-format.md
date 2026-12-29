@@ -161,5 +161,5 @@ Server Express 4.0 to 5.1 and Net Express 5.1 reserve 16 to 255 (rhcdir3n). The 
 - `KEYCHECK` of Object COBOL 4.1 to Server Express 2.0 compares the number of keys only (cyadir); the file handler looks at the rest, by its default `KEYCHECK=ON`. In fhcnfg of Server Express 1.0 the texts of `ON` and `OFF` are the wrong way round, which is taken as a misprint.
 - Object COBOL Developer Suite 4.1.40 and 4.2, Server Express 1.0 and 2.0.11 SP1, and Visual COBOL 13.0 have no name here, so no rule of their own.
 - Split keys and `SUPPRESS` are refused in a program, so the header has no place for them. They need a later version of it.
+- A class of Micro Focus which Java code uses without a program of the translation does not read extfh.cfg.
 - Files of RM/COBOL without the mark `RMKF` would not be known: whether its versions 3 and 4 have it was not found.
-- Java does not read `IDXFORMAT` and `KEYCHECK` of extfh.cfg: a translated program runs by its directives where the entry wins, without a message.

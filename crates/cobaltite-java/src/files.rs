@@ -232,12 +232,16 @@ impl Translator<'_> {
     /// The code of a point, whether it is accepted, and the text, as the policy of the program decides it when it is
     /// translated: three strings of Java.
     pub fn decided_point(&self, code: &str) -> String {
-        use cobaltite_rules::unspecified::{registry, Decision};
-        let (is_accepted, text) = match registry().decide(code, &self.ir.unspecified) {
-            Decision::Accept { notice, .. } => ("accept", notice.text),
-            Decision::Refuse(r) => ("refuse", r.text),
-        };
-        format!("\"{code}\", \"{is_accepted}\", {}", crate::encoded::quoted_text(&text))
+        decided_by(code, &self.ir.unspecified)
+    }
+
+    /// [MF] The most that KEYCHECK=ON of the file handler configuration file is for the programs which describe the file: an EXTERNAL one is one
+    /// object for all of them.
+    pub fn key_check_of_handler(&self, id: FileId) -> cobaltite_runtime::handler::KeyCheck {
+        let (ir, file) = (self.ir, &self.ir.files[id]);
+        let others = self.world.all.iter().flat_map(|(_, l)| l.files.iter()).filter(|g| cobaltite_ir::externals::is_same_file(ir, file, g));
+        let all = others.chain([file]).filter_map(|g| g.keyed.as_ref().map(|k| k.key_check_of_handler));
+        all.max().unwrap_or_default()
     }
 
     /// [MF] An indexed file begins with the record of its keys, which only a line sequential file is not told to find with 39.
@@ -1068,6 +1072,99 @@ impl Translator<'_> {
             ));
         }
     }
+}
+
+/// The code of a point, whether it is accepted, and the text, as `policy` decides it when the program is translated: three strings of Java.
+fn decided_by(code: &str, policy: &cobaltite_rules::unspecified::Policy) -> String {
+    use cobaltite_rules::unspecified::{registry, Decision};
+    let (is_accepted, text) = match registry().decide(code, policy) {
+        Decision::Accept { notice, .. } => ("accept", notice.text),
+        Decision::Refuse(r) => ("refuse", r.text),
+    };
+    format!("\"{code}\", \"{is_accepted}\", {}", crate::encoded::quoted_text(&text))
+}
+
+/// The method which reads the file handler configuration file, see [`handler_method`].
+pub(crate) const READ_HANDLER_FILE: &str = "readHandlerFile";
+
+/// The first program which is in no other: its class has [`handler_method`] for all.
+fn has_handler_method(world: &crate::calls::World, id: usize) -> bool {
+    let is_program = |i: usize| world.parents[i].is_none() && matches!(world.all[i].1.unit, cobaltite_ir::Unit::Program);
+    is_program(id) && !(0..id).any(is_program)
+}
+
+/// The class with that method, if `id` is a program and some program of the run has the rules for the file.
+fn handler_class<'w>(world: &'w crate::calls::World, id: usize) -> Option<&'w str> {
+    let reads = world.all.iter().any(|(_, l)| l.rules.reads_configuration) && matches!(world.all[id].1.unit, cobaltite_ir::Unit::Program);
+    (0..world.all.len()).find(|&i| reads && has_handler_method(world, i)).map(|i| world.classes[i].as_str())
+}
+
+/// [MF] The call of that method for the program `id`, if its rules have the file: with `starts` where a run surely starts with it, which reads the
+/// file anew.
+pub(crate) fn reads_handler_file(world: &crate::calls::World, id: usize, starts: bool) -> Option<String> {
+    let first = &world.all[id].1;
+    let class = handler_class(world, id).filter(|_| first.rules.reads_configuration)?;
+    Some(format!("{class}.{READ_HANDLER_FILE}({}, {starts});", crate::procedures::on_windows(first.windows)))
+}
+
+/// A run which starts with the program `id`, of other rules, does not read the file, nor do the programs which it calls: the statement before
+/// those of its `run`, and the end of the block around them.
+pub(crate) fn reads_no_handler_file(world: &crate::calls::World, id: usize) -> Option<(String, [String; 3])> {
+    let class = handler_class(world, id).filter(|_| !world.all[id].1.rules.reads_configuration)?;
+    let after = ["        } finally {".into(), format!("            if (isFirst$) Cobol.HANDLED.remove(\"{class}\");"), "        }".into()];
+    Some((format!("        boolean isFirst$ = Cobol.HANDLED.add(\"{class}\");"), after))
+}
+
+/// [MF] The method which reads the file handler configuration file when the run starts, and refuses it for the indexed files which some statement
+/// of the programs opens, before anything runs (HRFLRHEXFH15, HRFLRHEXFH1C, HRFLRHEXFH26). A program which Java code starts without a main
+/// calls it too, and one which another program called finds that the files were checked. It is once in the classes, with the files of all programs:
+/// those of another translation have their own.
+pub(crate) fn handler_method(world: &crate::calls::World, id: usize) -> Vec<String> {
+    use cobaltite_runtime::handler::{Directive, KeyCheck};
+    if !has_handler_method(world, id) || !world.all.iter().any(|(_, l)| l.rules.reads_configuration) {
+        return Vec::new();
+    }
+    let mut out = vec![
+        String::new(),
+        "    /** [MF] Reads the file handler configuration file and checks the files of these programs, before the first statement of a run. */".into(),
+        format!("    static void {READ_HANDLER_FILE}(Boolean onWindows, boolean starts) {{"),
+        format!("        if (!starts && Cobol.HANDLED.contains(\"{}\")) {{", world.classes[id]),
+        "            return;".into(),
+        "        }".into(),
+        "        Cobol.handlerConfiguration(onWindows);".into(),
+    ];
+    // `Program::parent` counts from the first program of its source, `parents` from that of all.
+    let programs: Vec<&cobaltite_ir::Program> = world.all.iter().map(|(_, l)| *l).collect();
+    let files = cobaltite_ir::handled_files(&programs, &world.parents);
+    if !files.is_empty() {
+        out.push("        KeyedFile.refusedByHandler(".into());
+    }
+    for (i, f) in files.iter().enumerate() {
+        let p = programs[f.program];
+        let directive = match f.directive {
+            Directive::None => "NONE",
+            Directive::Loses => "LOSES",
+            Directive::IsZero => "IS_ZERO",
+            Directive::Untold => "UNTOLD",
+            Directive::Wins => "WINS",
+        };
+        let key_check = match f.key_check {
+            KeyCheck::Same => "SAME",
+            KeyCheck::Untold => "UNTOLD",
+            KeyCheck::Wins => "WINS",
+        };
+        let point = |is_asked: bool, code: &str| if is_asked { format!("new String[] {{{}}}", decided_by(code, &p.unspecified)) } else { "null".into() };
+        out.push(format!(
+            "            new KeyedFile.Handled({}, KeyedFile.Directive.{directive}, {}, KeyedFile.KeyCheck.{key_check}, {}){}",
+            crate::encoded::quoted_text(&p.files[f.file].name),
+            point(f.directive == Directive::Untold, "UFI050"),
+            point(f.key_check == KeyCheck::Untold, "UFI051"),
+            if i + 1 < files.len() { "," } else { ");" }
+        ));
+    }
+    out.push(format!("        Cobol.HANDLED.add(\"{}\");", world.classes[id]));
+    out.push("    }".into());
+    out
 }
 
 #[cfg(test)]

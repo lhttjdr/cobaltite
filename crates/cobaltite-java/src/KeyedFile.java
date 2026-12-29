@@ -154,6 +154,7 @@ final class KeyedFile extends CobolFile {
     private boolean asksForKeyCheck;
     /** [MF] NOKEYCHECK: what it does by the pages of the release, as `UncheckedKeys` of cobaltite-runtime; null without it. */
     private Unchecked unchecked;
+    private boolean yieldsToHandler;
     /** [MF] COBOL 3.2, whose isam_open_key_check is FALSE: why an OPEN with other keys is refused; null for the others. */
     private String refusalOfOtherKeys;
     private boolean isRefusalPoint;
@@ -308,6 +309,101 @@ final class KeyedFile extends CobolFile {
     KeyedFile withoutKeyCheck(Unchecked how) {
         unchecked = how;
         return this;
+    }
+
+    /** [MF] KEYCHECK=ON of the file handler configuration file wins over NOKEYCHECK (mgdirs of Server Express). It is read after the files are made. */
+    KeyedFile unlessHandlerChecks() {
+        yieldsToHandler = true;
+        return this;
+    }
+
+    private Unchecked unchecked() {
+        return yieldsToHandler && Cobol.handlerChecksAllKeys ? null : unchecked;
+    }
+
+    /** [MF] What IDXFORMAT of a program is against that of the file handler configuration file, as `Directive` of cobaltite-runtime. */
+    enum Directive {
+        NONE,
+        LOSES,
+        IS_ZERO,
+        UNTOLD,
+        WINS
+    }
+
+    /** [MF] What KEYCHECK=ON of that file is for a program, as `KeyCheck` of cobaltite-runtime. */
+    enum KeyCheck {
+        SAME,
+        UNTOLD,
+        WINS
+    }
+
+    /** [MF] An indexed file which some statement opens. The points UFI050 and UFI051 are there where they are asked. */
+    record Handled(String name, Directive directive, String[] ofFormat, KeyCheck keyCheck, String[] ofKeys) {
+    }
+
+    /**
+     * [MF] Refuses the run before its first statement where the file handler configuration file has a format which is not done here, or
+     * KEYCHECK=ON against NOKEYCHECK, with the words of `refused_open` and `refused_key_check` of cobaltite-runtime. Of several files that with
+     * the first name.
+     */
+    static void refusedByHandler(Handled... files) {
+        String first = null;
+        String why = null;
+        for (Handled f : files) {
+            String text = refusedFormat(f);
+            text = text == null ? refusedKeyCheck(f) : text;
+            int order = first == null ? -1 : f.name().compareTo(first);
+            if (text != null && (order < 0 || order == 0 && text.compareTo(why) < 0)) {
+                first = f.name();
+                why = text;
+            }
+        }
+        if (why != null) {
+            throw new IllegalStateException(why);
+        }
+    }
+
+    private static String refusedFormat(Handled f) {
+        String[] entry = Cobol.handlerFormat;
+        if (entry == null || f.directive() == Directive.WINS) {
+            return null;
+        }
+        String wins = switch (f.directive()) {
+            case LOSES -> "; in Server Express, and here in Net Express as in it, the file wins over the directive IDXFORMAT, which the program has"
+                    + " (mgdirs of Server Express)";
+            case IS_ZERO -> "; in Object COBOL 4.1 only IDXFORMAT with another value than \"0\", which the program has, wins over the file"
+                    + " (mgdirs of Server Express)";
+            default -> "";
+        };
+        String place = "not supported: opening " + f.name() + ", an indexed file, as the file handler configuration file " + Cobol.handlerFile
+                + " has IDXFORMAT=" + entry[1] + " under [" + entry[0] + "], and indexed files are kept here in a format of their own, which stands"
+                + " only for the default, 0, and for 8, which is the same; to which files a tag applies is not decided here (HRFLRHEXFH15,"
+                + " GUID-040699E3)" + wins + ". Take IDXFORMAT out of the file, or set it to 0 or 8";
+        return f.directive() == Directive.UNTOLD ? refused(f.ofFormat(), place) : place;
+    }
+
+    private static String refusedKeyCheck(Handled f) {
+        if (Cobol.handlerKeyCheck == null || f.keyCheck() == KeyCheck.SAME || f.keyCheck() == KeyCheck.WINS && Cobol.handlerChecksAllKeys) {
+            return null;
+        }
+        String place = "not supported: opening " + f.name() + ", an indexed file, with NOKEYCHECK, as the file handler configuration file "
+                + Cobol.handlerFile + " has KEYCHECK=ON under [" + Cobol.handlerKeyCheck + "]";
+        String remedy = "Take KEYCHECK out of the file, or NOKEYCHECK out of the program";
+        if (f.keyCheck() == KeyCheck.UNTOLD) {
+            return refused(f.ofKeys(), place + ". " + remedy);
+        }
+        return place + ", which wins over the directive in Server Express, and here in Net Express as in it (mgdirs of Server Express), for the files to"
+                + " which the tag applies, and which those are is not decided here (GUID-040699E3); under [XFH-DEFAULT] it is for all files. " + remedy;
+    }
+
+    /** What {@link #decided} throws at a point, or null where it is accepted, which is told at the end of the run. */
+    private static String refused(String[] point, String place) {
+        try {
+            decided(point, place);
+            return null;
+        } catch (IllegalStateException e) {
+            return e.getMessage();
+        }
     }
 
     /** [MF] A program of COBOL 3.2 does not look at the keys, and no page tells what comes then: the point URR054, or, of level 10 alone, a plain refusal. */
@@ -760,7 +856,7 @@ final class KeyedFile extends CobolFile {
         }
         if (!hasSameKeys) {
             keysDiffer = refusalOfOtherKeys != null;
-            if (unchecked == null || unchecked == Unchecked.AT_OPEN && !isPart) {
+            if (unchecked() == null || unchecked() == Unchecked.AT_OPEN && !isPart) {
                 return "39";
             }
         }
@@ -1443,7 +1539,7 @@ final class KeyedFile extends CobolFile {
             keysDiffer = false;
             result = load(newMode);
             // [MF] NOKEYCHECK, and a file which does not tell its keys: as `refused_open` of cobaltite-runtime.
-            if (result.equals("39") && keysDiffer && unchecked != null) {
+            if (result.equals("39") && keysDiffer && unchecked() != null) {
                 decided(point("URR055"), "not supported: OPEN of " + name + " with NOKEYCHECK, as the keys of its records do not match those of the"
                         + " program: its page tells only that I/O which names such a key gets 3/9, not what other I/O does with the file"
                         + " (HRCDRHCDIR3Z)");

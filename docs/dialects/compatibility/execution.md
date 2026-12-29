@@ -927,7 +927,7 @@ Refused at the OPEN, before a file is made:
 - While COBDATA is set: a path of the list without a separator, or any list with `DIALECT"ACU"`, as no page tells
   whether COBDATA applies to the paths of a list.
 - In Java, `OUTPUT` where `SEARCHONCREATE` would give another path than the first, or one of the refusals above, and
-  there is a file handler configuration file, which Java does not read.
+  there is a file handler configuration file, of which Java does not read `SEARCHONCREATE`.
 
 Object COBOL 4.1 and COBOL 3.2 have their own rules for several paths (below). Tests:
 `mapping_of_2_x_bkfhfhnameu002_bkfhfhnames009` of `cobaltite-runtime`, the programs of `micro_focus_2_3_files` of
@@ -1687,7 +1687,8 @@ BKFHFHCNFGS008 for striping):
 
 - The file counts only against a run with a statement which opens an indexed file. With `0` or `8` in both, nothing depends on the order.
 - A directive with a format which is not done is refused when the program is checked, also where the file would win.
-- Java does not read these two entries yet: a translated program runs by its directives, without a message.
+- `run`, compiled programs and Java do the same. A translated program which Java code starts without its `main` reads the file before its first statement.
+- Of the other options Java reads only `WRITETHRU` and `CONVERTSTATUS`.
 - Tests: the rows IXF-109 to IXF-111 and from IXF-142 on in `file_cases` of `cobaltite-cli`, and `every_release_has_its_order_of_directive_and_handler_file` of `cobaltite-rules`.
 
 The directive `IDXFORMAT` (HRCDRHCDIR3N) is taken with any integer from 0 to 255 but `"2"`, which cannot be with

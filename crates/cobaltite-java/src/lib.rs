@@ -650,7 +650,7 @@ fn translate_into(models: &[&sem::Model], lowerings: Vec<Lowering>, options: Opt
     }
     if options.unit_test && errors.is_empty() {
         let uses_files = out.iter().any(|c| c.uses_files);
-        out.push(unit::driver(&world.classes[0], &lowered[0], uses_files));
+        out.push(unit::driver(&world, uses_files));
     }
     if errors.is_empty() { Ok(out) } else { Err(errors) }
 }
