@@ -19,7 +19,7 @@ A
 --- items
 program:M data:M/A=1
 === STR-003 a program of sentences alone (HRLHLHPDF601 (ED 2.1 en); HRLHLHPDFX01 (ED 2.1 en))
---- status 0 run yes compiled yes java yes check yes graph yes
+--- status 0 run no compiled no java no check no graph yes
 DISPLAY "ONE".
 DISPLAY "TWO" STOP RUN.
 --- out

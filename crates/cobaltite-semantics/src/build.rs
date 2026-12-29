@@ -129,8 +129,7 @@ fn part(unit: &Rc<Tree>, name: &str) -> Option<Rc<Tree>> {
 /// [MF] The name of a program without PROGRAM-ID, if it is the first of its file: "Another way to identify the first source element
 /// defined in a file is with the basename, which is derived from the filename" (HRLHLHPDFX01).
 fn name_by_file(unit: &Rc<Tree>, rules: &Rules) -> Option<String> {
-    let is_mf = rules.syntax.as_deref().unwrap_or_default().split(':').next() == Some("MF");
-    if !is_mf || !unit.has_child("programDefinition") {
+    if rules.programs_named_by_file != Some(true) || !unit.has_child("programDefinition") {
         return None;
     }
     let start = unit.start_position()?;
@@ -2064,12 +2063,12 @@ impl DataBuilder<'_> {
         // [MF] An item without a USAGE in a group with one of a number "may be declared with a PICTURE character-string that
         // describes an alphabetic, alphanumeric, alphanumeric-edited or numeric-edited data item" (HRLHLHPDF40Q), which is
         // DISPLAY then. For COMP-5 the same page takes an alphanumeric item of 1 to 8 bytes as a number: that stays.
-        let is_micro_focus = cobaltite_rules::options::is_micro_focus(&self.p.settings.rules) && !self.p.settings.acu;
+        let takes_texts = self.p.settings.rules.texts_in_binary_groups == Some(true) && !self.p.settings.acu;
         let category = picture.as_ref().map(|p| p.category);
         let is_no_number = matches!(category, Some(Category::Alphabetic | Category::Alphanumeric | Category::AlphanumericEdited | Category::NumericEdited));
         let inherited = inherited.filter(|u| match u {
-            Usage::Binary | Usage::Packed => !(is_micro_focus && is_no_number),
-            Usage::NativeBinary => !(is_micro_focus && is_no_number && category != Some(Category::Alphanumeric)),
+            Usage::Binary | Usage::Packed => !(takes_texts && is_no_number),
+            Usage::NativeBinary => !(takes_texts && is_no_number && category != Some(Category::Alphanumeric)),
             _ => true,
         });
         // HRLHLHPDF40Q: the number of bytes of the group is for its binary items
@@ -2272,9 +2271,9 @@ impl DataBuilder<'_> {
                 found.push(record);
                 continue;
             }
-            // [MF] "A 66 level entry may rename another 66 level entry" (HRLHLHPDF40L), one before it: from level 11 on (lrpdf4 of
-            // Server Express 2.2 SP1). Object COBOL 4.1 and Net Express 3.0 have "cannot" alone.
-            let is_allowed = self.micro_focus_types() && self.p.settings.rules.level_of_micro_focus().is_none_or(|level| level >= 11);
+            // [MF] "A 66 level entry may rename another 66 level entry" (HRLHLHPDF40L), one before it, in the releases whose
+            // book has that sentence.
+            let is_allowed = self.p.settings.rules.renames_of_renames == Some(true);
             let target = (record + 1..id).find(|&i| {
                 let item = &self.p.items[i];
                 item.name.as_ref() == Some(&name)

@@ -909,8 +909,8 @@ These forms are taken by `check`, `run`, compiled programs and Java:
 | No `PICTURE`, with a text as `VALUE` | from level 12 on | HRLHLHPDF402 |
 | An alphanumeric or edited item in a group with `COMP` or `COMP-3` | all | HRLHLHPDF40Q |
 | `FLOAT-SHORT` and `FLOAT-LONG`, the same as `COMP-1` and `COMP-2` | those which have the words | HRLHLHPDF40Q |
-| Level 88 of a `COMP-1` or `COMP-2` item, with floating-point literals | all | HRLHLHPDF40R |
-| `RENAMES` of another level 66 | from level 11 on | HRLHLHPDF40L |
+| Level 88 of a `COMP-1` or `COMP-2` item, with floating-point literals; testing it is a comparison with such an item, refused by default (point `UAR001`) | all | HRLHLHPDF40R |
+| `RENAMES` of another level 66 | Server Express from 2.0 on, and all from level 12 on | HRLHLHPDF40L |
 | `VALUE` with `FROM` and `TO` for the elements of a table | from level 12 on | HRLHLHPDF40R |
 | `THREAD-LOCAL-STORAGE SECTION`, as `WORKING-STORAGE`, in a program | those which have the section | HRLHLHPDF304 |
 
@@ -921,7 +921,7 @@ Not yet: `ANY LENGTH`, external floating-point items. The message names the clau
 These forms are taken by `check`, `run`, compiled programs and Java:
 
 - The first program of a file without an Identification Division or `PROGRAM-ID`: its name is that of the file (HRLHLHPDFX01). A later one is refused.
-- A program without a Procedure Division, which does nothing (HRLHLHPDF601).
+- A program without a Procedure Division, which does nothing (HRLHLHPDF601). One of sentences alone, without the header of its Procedure Division, is not yet executed and is refused.
 - An intrinsic function without the word `FUNCTION`, where the `REPOSITORY` paragraph has it with `INTRINSIC`, or has `FUNCTION ALL INTRINSIC` (HRLHLHPDF206). A program which gives one of its own names that of a function of the version set is refused.
 - A qualified name in `CURSOR IS` and `CRT STATUS IS` (HRLHLHPDF205).
 

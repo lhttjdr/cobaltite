@@ -734,11 +734,13 @@ fn picture_implied_by_value_hrlhlhpdf402() {
 #[test]
 fn renames_of_level_66_hrlhlhpdf40l() {
     let source = fixed("", "01 G.\n 02 A PIC X.\n 02 B PIC X.\n66 R RENAMES A.\n66 S RENAMES R.", "DISPLAY S.");
-    for syntax in ["MF:LEVEL-11", "MF:VC-12.0"] {
+    for syntax in ["MF:SX-2.0", "MF:LEVEL-11", "MF:NE-4.0", "MF:VC-12.0"] {
         assert!(lowered_at(&source, syntax).is_ok(), "{syntax}");
     }
-    let errors = lowered_at(&source, "MF:LEVEL-10").map(|_| ()).unwrap_err();
-    assert!(!errors.is_empty());
+    // Their books only have "cannot rename another 66 level entry" (lrpdf4).
+    for syntax in ["MF:LEVEL-10", "MF:NE-3.0", "MF:NE-3.1"] {
+        assert!(lowered_at(&source, syntax).is_err(), "{syntax}");
+    }
 }
 
 /// LENGTH OF a floating-point literal in a level 78 counts "the digits of the mantissa and exponent (excluding leading zeroes)"
@@ -1481,6 +1483,15 @@ fn names_of_functions_which_the_version_does_not_have_hrlhlhpdf206() {
         assert!(told.iter().any(|e| e.starts_with("MIN cannot be a name of the program")), "{syntax}: {told:?}");
         assert_eq!(shown(lowered_at(&source("SUBSTITUTE", "DISPLAY SUBSTITUTE"), syntax)), "E\n", "{syntax}");
     }
+    // A symbolic character and a mnemonic name of such a name are no functions either.
+    let special = |names: &str, procedure: &str| {
+        let clause = format!("       SPECIAL-NAMES.\n           {names}.\n       REPOSITORY.");
+        source("A", procedure).replace("       REPOSITORY.", &clause)
+    };
+    let symbolic = special("SYMBOLIC CHARACTERS SUBSTITUTE IS 66", "DISPLAY SUBSTITUTE");
+    assert_eq!(shown(lowered_at(&symbolic, "MF:VC-12.0")), "A\n");
+    let mnemonic = special("CONSOLE IS SUBSTITUTE", "DISPLAY A UPON SUBSTITUTE");
+    assert_eq!(shown(lowered_at(&mnemonic, "MF:VC-12.0")), "E\n");
     // Nothing declares it, and Micro Focus does not have it.
     let told = errors(&source("A", "DISPLAY SUBSTITUTE(A 'E' 'F')"), "MF:VC-12.0");
     assert!(told.iter().any(|e| e.contains("FUNCTION SUBSTITUTE, which Micro Focus")), "{told:?}");
@@ -1513,9 +1524,10 @@ fn name_of_a_function_is_told_in_the_guide_hrlhlhpdf206() {
 fn group_with_items_after_a_variable_table_has_all_occurrences_hrlhlhpdf40f() {
     let data = "01 N PIC 9 VALUE 5.\n01 G.\n 05 T PIC X OCCURS 1 TO 5 DEPENDING ON N.\n 05 Z PIC X.\n01 B PIC X(9).";
     for (procedure, expected) in [
-        ("MOVE '12345Z' TO G MOVE 2 TO N MOVE G TO B DISPLAY B(6:1) IF LENGTH OF G = 6 DISPLAY 'SIX'.", "Z\nSIX\n"),
+        ("MOVE '12345Z' TO G MOVE 2 TO N MOVE G TO B DISPLAY B(6:1)\n    IF LENGTH OF G = 6 DISPLAY 'SIX'.", "Z\nSIX\n"),
         ("MOVE 2 TO N MOVE 'ABCDEFGHI' TO B MOVE B TO G DISPLAY T(2) Z.", "BF\n"),
-        ("MOVE 'ABCDEF' TO G MOVE 2 TO N MOVE 'Y' TO Z MOVE 'ABCDEF' TO B IF G = B DISPLAY 'SAME' ELSE DISPLAY 'OTHER'.", "OTHER\n"),
+        // With the two occurrences alone, or with Z behind them, it would be another text.
+        ("MOVE 'ABCDEF' TO G MOVE 'ABCDEF' TO B MOVE 2 TO N\n    IF G = B DISPLAY 'SAME' ELSE DISPLAY 'OTHER'.", "SAME\n"),
         ("MOVE 'Z' TO Z MOVE 'A' TO T(2) MOVE 2 TO N DISPLAY T(2) Z.", "AZ\n"),
     ] {
         assert_eq!(shown(lowered_policy(&fixed("", data, procedure), &[])), expected, "{procedure}");

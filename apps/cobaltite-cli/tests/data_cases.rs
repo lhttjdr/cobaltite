@@ -215,6 +215,24 @@ fn structure_cases() {
     each_in_every_way("structure_cases");
 }
 
+/// A program of sentences alone (HRLHLHPDF601) is refused, with its own message and nothing on the output: it is not taken for one
+/// without a Procedure Division, which does nothing. STR-003 is the same program.
+#[test]
+fn a_program_of_sentences_alone_is_told_hrlhlhpdf601() {
+    let case = cases("structure_cases").into_iter().find(|c| c.id == "STR-003").unwrap();
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("sentences-alone-{}", std::process::id()));
+    case.write(&folder);
+    let here = folder.join("w");
+    fs::create_dir_all(&here).unwrap();
+    let told = "not supported: a program of sentences alone, without the header of its Procedure Division (HRLHLHPDF601)";
+    let native = native::options().map(|o| [vec!["compile"], o.iter().map(|o| &**o).collect(), vec!["-o", "program"]].concat());
+    for way in [Some(vec!["run"]), Some(vec!["java", "-o", "."]), native.ok()].into_iter().flatten() {
+        let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg(way[0]).args(case.arguments()).args(&way[1..]).current_dir(&here).stdin(Stdio::null()).output().unwrap();
+        assert!(!o.status.success() && o.stdout.is_empty() && String::from_utf8_lossy(&o.stderr).contains(told), "{way:?}: {}", shown(&o));
+    }
+    fs::remove_dir_all(&folder).unwrap();
+}
+
 fn each_in_every_way(file: &str) {
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("{file}-{}", std::process::id()));
     let _ = fs::remove_dir_all(&work);

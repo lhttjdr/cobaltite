@@ -2719,7 +2719,8 @@ The pages settle the values of the indicator, and not what the statement does ar
 - **Where the sentence stands:** in every edition in the syntax rule on items which follow the table, as its exception, with their unchanged place as the purpose. In Net Express 3.0 and 3.1 (`lrpdf4.htm`) the places of the entries behind the table vary "unless the NOODOSLIDE Compiler directive is set. In this case, the containing record is considered as always containing the maximum number".
 - **The rules it would undo for a record which ends with the table:** the general rules on the length of the group as a sender and a receiver, with the count outside and inside it, stand without an exception in the same editions, Net Express 3.0 to Visual COBOL 12.0.
 - **Other pages which use the count, without naming the directive:** HRLHLHPDF70O (FUNCTION LENGTH), HRLHLHCLANU020 (LENGTH OF), HRLHLHPDF40I (the length of a record at output).
-- **The directive itself:** HRCDRHCDIR4N speaks of the items behind the table.
+- **The directive itself:** HRCDRHCDIR4N speaks of the items behind the table; so do cyadir of Object COBOL 4.1 and Server Express 2.0, urw1742952254369 of Visual COBOL 12.0 and system-reference-2-39 of HP MPE/iX 5.0. Language-reference-35 of HP MPE/iX 5.0 has the sentence for "the containing record".
+- **Searched without a result:** an example with an item behind the table and what it shows: the `SQLDA` of HRDBRHESQL18, fnw1742952544182 and zvh1743377775320 have the table at the end; Yahoo! JAPAN and Bing, in English, Japanese and Chinese, found only these pages.
 - **Programs of Micro Focus with the default:**
   - `personal-cobol-1.1/chararry.cbl` and `picx.cbl`: `instancedata` is a table up to `h"0FFFFFFF"` bytes; only the count can give its length;
   - `cobol-for-unix-hp-mpeix-5.0/user-guide-18.htm`: `cmd-line` with `OCCURS 1 TO 999 DEPENDING` is the sender of `UNSTRING`, and the text asks for DEPENDING so that nothing behind the end is read;

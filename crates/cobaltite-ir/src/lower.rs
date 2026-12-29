@@ -15,7 +15,7 @@ use sem::{Category, Certainty, Definition, ItemId, Outcome, ProgramId, Section, 
 
 use crate::files::wrong_files;
 use crate::nested::{agree_on_files, elsewhere, Outer};
-use crate::syntax::*;
+use crate::syntax::{*, Part};
 use crate::*;
 
 #[derive(Clone, Debug)]
@@ -448,7 +448,11 @@ fn program<'a>(
     // [MF] An ABSTRACT method can be without one: its "PROCEDURE DIVISION must be empty" (HRLHLHPDFX06).
     let is_abstract = || unit == Some("method") && rules.objects == cobaltite_rules::Objects::MicroFocus && crate::objects::is_abstract_method(&heading);
     // [MF] "The Procedure Division is optional" in a program (HRLHLHPDF601): one without it does nothing.
-    let can_be_without = unit.is_none() && p.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next() == Some("MF");
+    let can_be_without = unit.is_none() && p.settings.rules.optional_procedure_division == Some(true);
+    // Its sentences are in the tree of the program itself then, where nothing looks for them: without this it would do nothing.
+    if can_be_without && p.node.child_named("programDefinition").is_some_and(|d| d.has_child("procedureWithoutHeader")) {
+        return Err(wrong("not supported: a program of sentences alone, without the header of its Procedure Division (HRLHLHPDF601)".into()));
+    }
     if division.is_none() && !is_data && !can_be_without && !is_abstract() {
         return Err(wrong(format!("{} has no PROCEDURE DIVISION", p.name)));
     }
@@ -1793,7 +1797,7 @@ impl<'a> Lowerer<'a> {
     /// with ALL the name of any intrinsic function (HRLHLHPDF206): those of Micro Focus at the version set. A name which only another
     /// dialect or a later version has as a function is a name as any other.
     fn names_of_functions(&mut self) {
-        if !self.is_micro_focus() {
+        if self.program.settings.rules.functions_by_repository != Some(true) {
             return;
         }
         let p = self.program;
@@ -1870,7 +1874,7 @@ impl<'a> Lowerer<'a> {
         let is_turned = self.program.dbcs_space_turned.contains(&(Rc::as_ptr(&self.program.items[id].node) as usize));
         let outer = self.dbcs_space_turned.replace(is_turned);
         let clause = self.program.items[id].value_clause.clone().expect("the clause of the value");
-        let is_of_table = self.is_micro_focus() && parts(&clause).iter().any(|p| matches!(p, Part::Word(w) if w == "FROM"));
+        let is_of_table = self.program.settings.rules.table_values == Some(true) && parts(&clause).iter().any(|p| matches!(p, Part::Word(w) if w == "FROM"));
         let value = match (is_of_table, &nodes(&clause)[..]) {
             (true, _) => self.values_of_table(id, &clause),
             (false, [one]) => self.initial_value_of(id, &clause, one),

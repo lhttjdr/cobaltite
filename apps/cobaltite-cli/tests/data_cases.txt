@@ -3553,7 +3553,7 @@ END PROGRAM M.
 1200
 --- items
 G T
-=== DAT-161 table VALUE FROM a subscript beyond the table is refused, as every VALUE FROM (HRLHLHPDF40R (ED 2.1 en))
+=== DAT-161 table VALUE FROM a subscript beyond the table is refused (HRLHLHPDF40R (ED 2.1 en))
 --- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -3567,8 +3567,8 @@ STOP RUN.
 END PROGRAM M.
 --- out
 --- told
-not supported: VALUES 1 FROM (5)
-=== DAT-162 table VALUE TO before FROM is refused, as every VALUE FROM (HRLHLHPDF40R (ED 2.1 en))
+the subscript 5 of FROM is not an integer from 1 to 4, as OCCURS has it
+=== DAT-162 table VALUE TO before FROM is refused (HRLHLHPDF40R (ED 2.1 en))
 --- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -3582,8 +3582,8 @@ STOP RUN.
 END PROGRAM M.
 --- out
 --- told
-not supported: VALUES 1 FROM (3) TO (2)
-=== DAT-163 VALUE FROM without OCCURS is refused, as every VALUE FROM (HRLHLHPDF40R (ED 2.1 en))
+the occurrence of TO is before that of FROM
+=== DAT-163 VALUE FROM without OCCURS is refused (HRLHLHPDF40R (ED 2.1 en))
 --- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -3596,8 +3596,8 @@ STOP RUN.
 END PROGRAM M.
 --- out
 --- told
-not supported: VALUES 1 FROM (1)
-=== DAT-164 one subscript in FROM for two dimensions is refused, as every VALUE FROM (HRLHLHPDF40R (ED 2.1 en))
+VALUE with FROM is for an item with OCCURS or in one
+=== DAT-164 one subscript in FROM for two dimensions is refused (HRLHLHPDF40R (ED 2.1 en))
 --- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -3612,7 +3612,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 --- told
-not supported: VALUES 1 FROM (1)
+FROM needs a subscript for each OCCURS of the item, which are 2
 === DAT-165 level 88: one value, a list, ranges with THRU and THROUGH (HRLHLHPDF40R (ED 2.1 en); HRLHLHPDF402 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -3771,7 +3771,8 @@ F
 122
 --- items
 G T
-=== DAT-173 level 88 of a COMP-1 item (HRLHLHPDF40R (ED 2.1 en); HRLHLHPDF402 (ED 2.1 en))
+=== DAT-173 level 88 of a COMP-1 item, with UAR001=unguaranteed (HRLHLHPDF40R (ED 2.1 en); HRLHLHPDF402 (ED 2.1 en))
+--- options --dialect mf --unspecified UAR001=unguaranteed
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -5800,7 +5801,7 @@ END PROGRAM M.
 --- told
 not supported: TRUE
 === DAT-284 INITIALIZE of an item of the Linkage Section with its VALUE (HRLHLHPDF40R (ED 2.1 en); HRLHLHPDF90B (ED 2.1 en))
---- status 0 run no compiled no java no check no graph yes
+--- status 0 run yes compiled yes java no check no graph yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -6719,7 +6720,7 @@ END PROGRAM M.
 --- items
 A B
 === DAT-329 EXTERNAL in the Thread-Local-Storage Section is refused (HRLHLHPDF304 (ED 2.1 en))
---- status stops run wrong compiled wrong java wrong check wrong graph n/a
+--- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -6732,6 +6733,8 @@ DISPLAY "RAN"
 STOP RUN.
 END PROGRAM M.
 --- out
+--- told
+EXTERNAL cannot be given in the THREAD-LOCAL-STORAGE SECTION (HRLHLHPDF304)
 === DAT-330 EXTERNAL with THREAD-LOCAL is refused (HRLHLHPDF402 (ED 2.1 en))
 --- status stops run wrong compiled wrong java wrong check wrong graph n/a
 IDENTIFICATION DIVISION.
@@ -7071,7 +7074,7 @@ DISPLAY "[" P "]" GOBACK.
 END PROGRAM S.
 --- out
 --- told
-the length of P is not known
+not supported: P, whose length is that of the argument (ANY LENGTH)
 === DAT-353 ANY LENGTH in an outermost program, 7.0 (HRLHLHPDF403 (ED 7.0 en))
 --- status 0 run no compiled no java no check no graph yes
 IDENTIFICATION DIVISION.

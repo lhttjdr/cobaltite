@@ -293,11 +293,11 @@ fn data_inaccuracies_prwrit() {
         move a to n\nif n = 8.7 display \"rounded\" else display \"cut\" end-if\n\
         move b to n\nif n = 8.7 display \"rounded\" else display \"cut\" end-if\n";
     // Also in parentheses, with a sign, several receivers, floating-point ones, and with ON SIZE ERROR.
-    let forms = "01 a comp-1.\n01 b comp-2.\n01 c comp-2 value 1.5E+200.\n01 n pic s9v99 sign leading separate.\n01 m pic 9v9.\n01 e pic zz9.99.\nprocedure division.\nmove 2.3 to b\n\
+    let forms = "01 a comp-1.\n01 b comp-2.\n01 c comp-2 value 1.5E+60.\n01 n pic s9v99 sign leading separate.\n01 m pic 9v9.\n01 e pic zz9.99.\nprocedure division.\nmove 2.3 to b\n\
         compute n m rounded e = (b)\ndisplay n \" \" m \" \" e\ncompute n rounded = - b display n\n\
         compute a = b display a\nmove 1.1 to a\ncompute b = a display b\n\
         move 12.5 to b\ncompute n = b on size error display \"size\" end-compute\n\
-        compute a = c on size error display \"large\" end-compute display a\n";
+        compute a = c on size error display \"large\" end-compute\ndisplay a\n";
     let refused = "01 b comp-2.\n01 n pic 9v99.\nprocedure division.\ndisplay \"S\"\nmove 2.3 to b\ncompute n = b + 0 display n\n";
 
     let mf = ["--dialect", "MF"];
@@ -339,8 +339,10 @@ fn data_inaccuracies_prwrit() {
     }
     // With another operand it is the point UAR001, refused before anything runs.
     fs::write(work.join("m.cbl"), whole(refused)).unwrap();
-    for command in ["run", "compile", "java"] {
-        let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args([command, "--dialect", "MF", "--format", "free", "m.cbl"]).current_dir(&work).stdin(Stdio::null()).output().unwrap();
+    let native = native::options().map(|native| native.iter().map(String::as_str).chain(["-o", "program"]).collect::<Vec<_>>());
+    for (command, more) in [("run", Some(vec![])), ("compile", native.ok()), ("java", Some(vec!["-o", "."]))] {
+        let Some(more) = more else { continue };
+        let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args([command, "--dialect", "MF", "--format", "free", "m.cbl"]).args(more).current_dir(&work).stdin(Stdio::null()).output().unwrap();
         assert!(o.status.code() == Some(1) && o.stdout.is_empty() && String::from_utf8_lossy(&o.stderr).contains("(UAR001 "), "{command}: {}", shown(&o));
     }
     fs::remove_dir_all(&work).unwrap();

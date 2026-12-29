@@ -1809,7 +1809,7 @@ impl Lowerer<'_> {
         loop {
             let below = nodes(&node);
             node = match (node.name().unwrap_or_default(), below.as_slice()) {
-                ("arithmeticExpression" | "nested" | "expression" | "term" | "factor", [one]) => one.clone(),
+                ("arithmeticExpression" | "nested" | "expression" | "term" | "factor" | "identifierAtom", [one]) => one.clone(),
                 ("base", [sign, atom]) if matches!(sign.name(), Some("neg" | "pos")) => {
                     negative ^= sign.is_node_named("neg");
                     atom.clone()

@@ -249,6 +249,39 @@ fn composite_subscripts_initialize_and_ebcdic_alphabets_hrcdrhcdir1h_hrlhlhpdf90
     }
 }
 
+/// What Micro Focus takes in the structure of a program and in data descriptions: functions by the REPOSITORY paragraph (HRLHLHPDF206), no
+/// Procedure Division (HRLHLHPDF601), no PROGRAM-ID (HRLHLHPDFX01), VALUE with FROM (HRLHLHPDF40R), texts in a group of numbers
+/// (HRLHLHPDF40Q), and RENAMES of a level 66, which Object COBOL 4.1 and Net Express
+/// 3.0 and 3.1 do not take (HRLHLHPDF40L, lrpdf4).
+#[test]
+fn structure_and_data_of_micro_focus_hrlhlhpdf206_hrlhlhpdf601_hrlhlhpdfx01_hrlhlhpdf40r_hrlhlhpdf40q_hrlhlhpdf40l() {
+    let f = Folder::new("structure-and-data");
+    let all = |r: &Rules| {
+        [r.functions_by_repository, r.optional_procedure_division, r.programs_named_by_file, r.table_values, r.texts_in_binary_groups, r.renames_of_renames]
+    };
+    let keys = [
+        "functions-by-repository", "optional-procedure-division", "programs-named-by-file", "table-values", "texts-in-binary-groups", "renames-of-renames",
+    ];
+    for (value, expected) in [("true", Some(true)), ("false", Some(false)), ("'unknown'", None)] {
+        for (i, key) in keys.into_iter().enumerate() {
+            f.write("x.toml", &format!("format = 1\nname = 'x'\nextends = ['MF']\n[types]\n{key} = {value}\n"));
+            let mut wanted = [Some(true); 6];
+            wanted[i] = expected;
+            assert_eq!(all(&f.load(&["x.toml"]).unwrap()), wanted, "{key} = {value}");
+        }
+    }
+    for (name, _) in built_in() {
+        let r = Rules::load(&[name.to_string()], Path::new("")).unwrap();
+        if r.syntax.is_some() {
+            assert_eq!(all(&r), [Some(name == "MF"); 6], "{name}");
+        }
+    }
+    for (release, renames) in [("OC-4.1", false), ("NE-3.0", false), ("NE-3.1", false), ("SX-2.0", true), ("SX-2.2", true), ("NE-4.0", true), ("SX-4.0-SP1", true), ("NE-5.1", true), ("VC-12.0", true)] {
+        f.write("x.toml", &format!("format = 1\nname = 'x'\nextends = ['MF']\nsyntax = 'MF:{release}'\n"));
+        assert_eq!(f.load(&["x.toml"]).unwrap().renames_of_renames, Some(renames), "{release}");
+    }
+}
+
 #[test]
 fn lists_of_names() {
     let f = Folder::new("names");

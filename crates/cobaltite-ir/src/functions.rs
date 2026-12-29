@@ -383,10 +383,16 @@ fn elementary(name: &str) -> Option<Elementary> {
 }
 
 impl Lowerer<'_> {
+    /// Which functions there are depends on both.
+    fn dialect_and_version(&self) -> (&str, Option<&str>) {
+        let syntax = self.program.settings.rules.syntax.as_deref().unwrap_or_default();
+        syntax.split_once(':').map_or((syntax, None), |(d, v)| (d, Some(v)))
+    }
+
     /// [MF] Whether the version set has this intrinsic function; `None` where that is not known, as for one which came after level 12
     /// at the levels 13 to 15. The names of the other dialects, as SUBSTITUTE of GnuCOBOL, are no functions of Micro Focus.
     pub(crate) fn micro_focus_has_function(&self, name: &str) -> Option<bool> {
-        let version = self.program.settings.rules.syntax.as_deref().and_then(|s| s.split_once(':')).map(|(_, v)| v);
+        let (_, version) = self.dialect_and_version();
         if mf_after_12(name) && mf_without_book(version).is_some() {
             return None;
         }
@@ -408,7 +414,7 @@ impl Lowerer<'_> {
     /// [MF] The intrinsic function which an identifier is without the word FUNCTION, as the REPOSITORY paragraph names it with
     /// INTRINSIC, or has FUNCTION ALL INTRINSIC (HRLHLHPDF206). Only the name tells it from an item with subscripts.
     fn function_without_word(&self, node: &Rc<Tree>) -> Option<Rc<Tree>> {
-        if !self.is_micro_focus() {
+        if self.program.settings.rules.functions_by_repository != Some(true) {
             return None;
         }
         let mut node = node.clone();
@@ -426,7 +432,12 @@ impl Lowerer<'_> {
         let is_named = self.outwards().any(|l| l.program.takes_without_function(&upper(&name)));
         // What the program declares by that name is no function: `names_of_functions` refuses it where it is declared, if Micro
         // Focus has the function. One which nothing declares and which Micro Focus does not have is told as such by `function`.
-        let is_declared = || matches!(self.resolved(&name), Ok(Some(t)) if !matches!(t.definition, Definition::Other(_)));
+        // Mnemonic names, symbolic characters and the like are declared too; the REPOSITORY paragraph only names a function.
+        let is_of_repository = |t: Target| match t.definition {
+            Definition::Other(i) => self.outwards().any(|l| l.id == t.program && matches!(l.program.others[i].kind, "intrinsic function" | "function")),
+            _ => false,
+        };
+        let is_declared = || matches!(self.resolved(&name), Ok(Some(t)) if !is_of_repository(t));
         (is_named && !is_declared()).then_some(node)
     }
 
@@ -435,7 +446,8 @@ impl Lowerer<'_> {
         // What looks like an item with subscripts: they are the arguments.
         if node.is_node_named("identifier_format2") {
             let named = part(node, "qualifiedDataName")?;
-            let arguments = named.children_named("subscript").iter().map(|s| {
+            let subscripts = named.children_named("subscript");
+            let arguments = subscripts.iter().map(|s| {
                 let direct = only(s)?;
                 if direct.is_node_named("directSubscript") { only(&direct) } else { unsupported(node) }
             });
@@ -481,8 +493,7 @@ impl Lowerer<'_> {
         // "function-name-1 must be one of the intrinsic function names or a user-defined
         // function name" (Language Reference of Enterprise COBOL 6.4, "Function definitions").
         // These are not executed. Which names are intrinsic depends on the version.
-        let syntax = self.program.settings.rules.syntax.as_deref().unwrap_or_default();
-        let (dialect, version) = syntax.split_once(':').map_or((syntax, None), |(d, v)| (d, Some(v)));
+        let (dialect, version) = self.dialect_and_version();
         let has = match dialect {
             "IBM" => Some((ibm_has(version, &name), version.map_or("IBM".to_string(), |v| format!("IBM {v}")))),
             "MF" => Some((mf_has(version, &name), version.map_or("Micro Focus".to_string(), |v| format!("Micro Focus {}", v.strip_prefix("LEVEL-").map_or_else(|| v.to_string(), |level| format!("level {level}")))))),

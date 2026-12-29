@@ -26,7 +26,8 @@ use std::ops::Range;
 
 use cobaltite_ir::{Area, End, Operand, Operation, Place};
 use cobaltite_runtime::{Figurative, Repr};
-use cobaltite_semantics::ItemId;
+use cobaltite_semantics::assigned::{parts, Part};
+use cobaltite_semantics::{DataItem, ItemId};
 
 use crate::data::{expression, operand, place, places, places_of_file, size_of};
 use crate::numbers::{field_type, Type};
@@ -68,6 +69,12 @@ enum Role {
     Unknown,
 }
 
+/// Whether a VALUE gives each occurrence of an item its bytes. [MF] One with FROM leaves out those which no part of it reaches (HRLHLHPDF40R).
+pub(crate) fn has_value_everywhere(item: &DataItem) -> bool {
+    let has_from = |clause: &std::rc::Rc<cobaltite_core::trees::Tree>| parts(clause).iter().any(|p| matches!(p, Part::Word(w) if w == "FROM"));
+    item.value.is_some() && !item.value_clause.as_ref().is_some_and(has_from)
+}
+
 /// Whether these are the bytes of a number, as it would put them there itself.
 pub(crate) fn is_number(format: Format, bytes: &[u8]) -> bool {
     match format {
@@ -94,7 +101,7 @@ impl Translator<'_> {
         let mut by_value = Vec::new();
         for i in 0..p.items.len() {
             let item = &p.items[i];
-            if item.is_group() || item.renames.is_some() || item.value.is_some() || !p.has(i) {
+            if item.is_group() || item.renames.is_some() || has_value_everywhere(item) || !p.has(i) {
                 continue;
             }
             let (Some(format), Some(l)) = (self.format(i), item.layout) else { continue };

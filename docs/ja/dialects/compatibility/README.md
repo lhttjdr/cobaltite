@@ -706,8 +706,8 @@ Micro Focus の文のない `ELSE` または `WHEN OTHER` は、`END-IF`、`END-
 | `PICTURE` を省き、`VALUE` に文字列を書く | レベル 12 以降 | HRLHLHPDF402 |
 | `COMP` または `COMP-3` の集団の中の英数字項目と編集項目 | すべて | HRLHLHPDF40Q |
 | `FLOAT-SHORT` と `FLOAT-LONG`（`COMP-1` と `COMP-2` と同じ） | その語がある版 | HRLHLHPDF40Q |
-| 浮動小数点定数を持つ、`COMP-1` または `COMP-2` 項目のレベル 88 | すべて | HRLHLHPDF40R |
-| 別のレベル 66 の `RENAMES` | レベル 11 以降 | HRLHLHPDF40L |
+| 浮動小数点定数を持つ、`COMP-1` または `COMP-2` 項目のレベル 88。その判定はこの種の項目との比較なので、既定では拒否します（`UAR001`） | すべて | HRLHLHPDF40R |
+| 別のレベル 66 の `RENAMES` | Server Express は 2.0 以降、すべての版でレベル 12 以降 | HRLHLHPDF40L |
 | 表の要素に `FROM` と `TO` で与える `VALUE` | レベル 12 以降 | HRLHLHPDF40R |
 | プログラムの `THREAD-LOCAL-STORAGE SECTION`。`WORKING-STORAGE` と同じ | この節がある版 | HRLHLHPDF304 |
 
@@ -718,7 +718,7 @@ Micro Focus の文のない `ELSE` または `WHEN OTHER` は、`END-IF`、`END-
 次の書き方は、`check`、`run`、コンパイルしたプログラム、Java のどれでも使えます：
 
 - ファイルの最初のプログラムに見出し部または `PROGRAM-ID` がないもの：名前はファイル名です（HRLHLHPDFX01）。2 番目以降のプログラムでは拒否します。
-- 手続き部のないプログラム。何もしません（HRLHLHPDF601）。
+- 手続き部のないプログラム。何もしません（HRLHLHPDF601）。文だけで手続き部の見出しがないプログラムはまだ実行できず、拒否します。
 - `FUNCTION` を付けない組込み関数。`REPOSITORY` 段落に `INTRINSIC` 付きでその関数があるか、`FUNCTION ALL INTRINSIC` がある場合です（HRLHLHPDF206）。プログラムの自分の名前が、設定した版の関数と同じなら拒否します。
 - `CURSOR IS` と `CRT STATUS IS` の修飾した名前（HRLHLHPDF205）。
 
