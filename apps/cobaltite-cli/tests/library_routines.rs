@@ -11,6 +11,7 @@ use serde_json::{json, Value};
 mod library;
 mod native;
 mod parallel;
+mod selection;
 
 use library::{cases, cobaltite, differs, folder, shown, warns, work, WARNING};
 
@@ -31,6 +32,7 @@ fn library_cases() {
     if let Err(why) = options {
         eprintln!("Skipped: compiled programs: {why}.");
     }
+    let cases = selection::selected(cases, |c| c.title.split(' ').next().unwrap());
     let wrong: Vec<String> = parallel::each(&cases, || (), |_, case| {
         let here = folder(&work, case);
         let mut wrong = Vec::new();
