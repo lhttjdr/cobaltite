@@ -362,6 +362,152 @@ fn abend_exit_programs() {
     fails_all(&three(main, &sub.replace("'X'", "'Y'"), "GOBACK."), "HANDLE ABEND PROGRAM('Y'), which is not among the sources");
 }
 
+/// HANDLE ABEND RESET: "an exit canceled by a HANDLE ABEND CANCEL command, or by CICS, is reactivated"; CANCEL is the default and
+/// cancels the exit "at the logical level of the application program in control" (CICS TS 5.3 Application Programming Reference,
+/// SC34-7402-00, p. 315; Application Programming Guide, SC34-7401-00, p. 372). Cases: design/cases/cics-handle-abend.tsv.
+#[test]
+fn handle_abend_reset_sc34_7402_p315() {
+    let exit = |before: &str, after: &str| {
+        format!(
+            "MOVE 0 TO N. CICS{{HANDLE ABEND LABEL(L1)}}. {before} CICS{{ABEND ABCODE('OOPS')}}. DISPLAY 'no'. GOBACK.\n\
+             L1. ADD 1 TO N. CICS{{ASSIGN ABCODE(A)}}. DISPLAY N A. {after} GOBACK."
+        )
+    };
+    let ended = |procedure: &str, output: &str, code: &str| {
+        let (out, result, _) = outcome("[cics]", &source(procedure));
+        assert_eq!(out, output, "{procedure}");
+        assert!(result.as_ref().is_err_and(|e| e.contains(&format!("the task ends with the abend {code}"))), "{procedure}: {result:?}");
+    };
+    let cancel = "CICS{HANDLE ABEND CANCEL}.";
+    let reset = "CICS{HANDLE ABEND RESET}.";
+    check("[cics]", &exit(&format!("{cancel} {reset}"), ""), "+0001OOPS\n");
+    // CANCEL is the default, and a second one changes nothing.
+    check("[cics]", &exit(&format!("CICS{{HANDLE ABEND}}. {reset}"), ""), "+0001OOPS\n");
+    check("[cics]", &exit(&format!("{cancel} {cancel} {reset}"), ""), "+0001OOPS\n");
+    // Without RESET it stays canceled.
+    ended(&exit(cancel, ""), "", "OOPS");
+    ended(&exit(&format!("{cancel} {reset} {cancel}"), ""), "", "OOPS");
+    // RESET of an active exit, and without any exit.
+    check("[cics]", &exit(reset, ""), "+0001OOPS\n");
+    ended(&format!("{reset} CICS{{ABEND ABCODE('OOPS')}}."), "", "OOPS");
+    // In the exit routine, where CICS made it inactive, also after a CANCEL there.
+    let again = |handle: &str| format!("IF N < 3 {handle} CICS{{ABEND ABCODE('MORE')}} END-IF.");
+    check("[cics]", &exit("", &again("CICS{HANDLE ABEND RESET}")), "+0001OOPS\n+0002MORE\n+0003MORE\n");
+    check("[cics]", &exit("", &again("CICS{HANDLE ABEND CANCEL} CICS{HANDLE ABEND RESET}")), "+0001OOPS\n+0002MORE\n+0003MORE\n");
+    ended(&exit("", &again("CICS{HANDLE ABEND CANCEL}")), "+0001OOPS\n", "MORE");
+    // Another exit takes the place of a canceled one.
+    check("[cics]", &format!("CICS{{HANDLE ABEND LABEL(L2)}}. {cancel} {} L2. DISPLAY 'L2'.", exit(reset, "")), "+0001OOPS\n");
+    // PUSH HANDLE suspends it, canceled or not, and POP HANDLE has it back as it was.
+    let (push, pop) = ("CICS{PUSH HANDLE}.", "CICS{POP HANDLE}.");
+    check("[cics]", &exit(&format!("{cancel} {push} {pop} {reset}"), ""), "+0001OOPS\n");
+    check("[cics]", &exit(&format!("{push} {cancel} {pop}"), ""), "+0001OOPS\n");
+    ended(&exit(&format!("{cancel} {push} {pop}"), ""), "", "OOPS");
+    ended(&exit(&format!("{push} {reset}"), ""), "", "OOPS");
+}
+
+/// CANCEL and RESET are for the exit of the program which says them, also with a program as the exit, and an exit which is canceled
+/// is none for a program at a lower level or a contained one (SC34-7402-00, p. 314 and 315: "The first active abend exit found").
+#[test]
+fn handle_abend_reset_at_each_level_sc34_7402_p314() {
+    let two = |main: &str, other: &str| format!("{}END PROGRAM P.\n{}END PROGRAM Q.\n", source(main), program("Q", "01 A PIC X(4).", "01 DFHCOMMAREA. 05 CB PIC X(4).", other));
+    let ends = |source: &str, expected: &str| {
+        let (out, result, _) = outcome("[cics]", source);
+        assert!(out.is_empty() && result.as_ref().is_err_and(|e| e.contains(expected)), "{out}{result:?}");
+    };
+    let main = |more: &str| format!("CICS{{HANDLE ABEND LABEL(L1)}}. {more} CICS{{LINK PROGRAM('Q')}}. DISPLAY 'no'. GOBACK. L1. CICS{{ASSIGN ABCODE(A)}}. DISPLAY 'L1 ' A.");
+    let (cancel, reset, abend) = ("CICS{HANDLE ABEND CANCEL}.", "CICS{HANDLE ABEND RESET}.", "CICS{ABEND ABCODE('OOPS')}.");
+    ends(&two(&main(cancel), abend), "the task ends with the abend OOPS");
+    check_all("[cics]", &two(&main(&format!("{cancel} {reset}")), abend), "L1 OOPS\n");
+    // RESET in the program below does not reactivate it, and CANCEL there does not cancel it.
+    ends(&two(&main(cancel), &format!("{reset} {abend}")), "the task ends with the abend OOPS");
+    check_all("[cics]", &two(&main(""), &format!("{cancel} {abend}")), "L1 OOPS\n");
+    // A program as the exit.
+    let exit = format!("CICS{{HANDLE ABEND PROGRAM('Q')}}. {cancel} {reset} {abend} DISPLAY 'no'.");
+    check_all("[cics]", &two(&exit, "CICS{ASSIGN ABCODE(A)}. DISPLAY 'Q ' A. CICS{RETURN}."), "Q OOPS\n");
+    // Around a contained program: one which is canceled is not there, an active one is refused as not supported.
+    let contained = |more: &str| {
+        let inner = program("N", "01 A PIC X(4).", "01 DFHCOMMAREA. 05 CN PIC X(4).", "CICS{ABEND ABCODE('OOPS')}.");
+        let outer = source(&format!("CICS{{HANDLE ABEND LABEL(L1)}}. {more} CALL 'N' USING DFHEIBLK DFHCOMMAREA. GOBACK. L1. DISPLAY 'L1'."));
+        format!("{outer}{inner}END PROGRAM N.\nEND PROGRAM P.\n")
+    };
+    ends(&contained(cancel), "the task ends with the abend OOPS");
+    ends(&contained(&format!("{cancel} {reset}")), "not supported: the abend OOPS, which a program around this one handles");
+}
+
+/// "CICS deactivates the exit upon entry to the exit routine or program", and HANDLE ABEND RESET reactivates it "at the logical
+/// level of the issuing program" (SC34-7401-00, p. 372): also in a program which is the exit, and which took the place of the
+/// one which named it.
+#[test]
+fn handle_abend_reset_in_an_exit_program_sc34_7401_p372() {
+    let three = |main: &str, sub: &str, exit: &str| {
+        let commarea = "01 DFHCOMMAREA. 05 CB PIC X(4).";
+        format!("{}END PROGRAM P.\n{}END PROGRAM Q.\n{}END PROGRAM X.\n", source(main), program("Q", "01 A PIC X(4).", commarea, sub), program("X", "01 A PIC X(4).", commarea, exit))
+    };
+    let ends = |source: &str, output: &str, code: &str| {
+        let (out, result, _) = outcome("[cics]", source);
+        assert_eq!(out, output, "{source}");
+        assert!(result.as_ref().is_err_and(|e| e.contains(&format!("the task ends with the abend {code}"))), "{result:?}");
+    };
+    let main = "MOVE 'in' TO A. CICS{LINK PROGRAM('Q') COMMAREA(A)}. DISPLAY 'back ' A. CICS{RETURN}.";
+    let sub = "CICS{HANDLE ABEND PROGRAM('X')}. CICS{ABEND ABCODE('ONE1')}. DISPLAY 'no'.";
+    let exit = |handle: &str| format!("CICS{{ASSIGN ABCODE(A)}}. DISPLAY 'X ' A CB. IF A = 'ONE1' MOVE 'more' TO CB {handle} CICS{{ABEND ABCODE('TWO2')}} END-IF. MOVE 'exit' TO CB. CICS{{RETURN}}.");
+    let (reset, cancel) = ("CICS{HANDLE ABEND RESET}", "CICS{HANDLE ABEND CANCEL}");
+    check_all("[cics]", &three(main, sub, &exit(reset)), "X ONE1in  \nX TWO2more\nback exit\n");
+    check_all("[cics]", &three(main, sub, &exit(&format!("{cancel} {reset}"))), "X ONE1in  \nX TWO2more\nback exit\n");
+    // Without RESET, or with CANCEL after it, the exit stays inactive: the task ends, or the exit of the level above gets the abend.
+    for handle in ["", cancel, &format!("{reset} {cancel}")] {
+        ends(&three(main, sub, &exit(handle)), "X ONE1in  \n", "TWO2");
+    }
+    let above = "CICS{HANDLE ABEND LABEL(L1)}. MOVE 'in' TO A. CICS{LINK PROGRAM('Q') COMMAREA(A)}. DISPLAY 'no'. L1. CICS{ASSIGN ABCODE(A)}. DISPLAY 'L1 ' A.";
+    check_all("[cics]", &three(above, sub, &exit("")), "X ONE1in  \nL1 TWO2\n");
+    check_all("[cics]", &three(above, sub, &exit(reset)), "X ONE1in  \nX TWO2more\nno\nL1 TWO2\n");
+    // At the top level.
+    let top = "CICS{HANDLE ABEND PROGRAM('X')}. CICS{ABEND ABCODE('ONE1')}. DISPLAY 'no'.";
+    let at_top = |handle: &str| format!("CICS{{ASSIGN ABCODE(A)}}. DISPLAY 'X ' A. IF A = 'ONE1' {handle} CICS{{ABEND ABCODE('TWO2')}} END-IF. CICS{{RETURN}}.");
+    check_all("[cics]", &three(top, "GOBACK.", &at_top(reset)), "X ONE1\nX TWO2\n");
+    ends(&three(top, "GOBACK.", &at_top("")), "X ONE1\n", "TWO2");
+    // A program which XCTL started has not the exit of the one before it.
+    let passed = "CICS{HANDLE ABEND PROGRAM('X')}. CICS{XCTL PROGRAM('Q')}.";
+    ends(&three(passed, &format!("{reset}. CICS{{ABEND ABCODE('OOPS')}}."), "DISPLAY 'no'."), "", "OOPS");
+}
+
+/// The exit of a program to which an abend went is not active (SC34-7401-00, p. 372), so an abend in a contained program goes to
+/// the first active exit of a level above, or ends the task (SC34-7402-00, p. 314).
+#[test]
+fn abend_in_a_contained_program_after_the_exit_was_used_sc34_7402_p314() {
+    let inner = program("N", "01 A PIC X(4).", "01 DFHCOMMAREA. 05 CN PIC X(4).", "CICS{ABEND ABCODE('SUBX')}.");
+    let uses = "CICS{HANDLE ABEND LABEL(L2)}. CICS{ABEND ABCODE('USED')}. GOBACK. L2. DISPLAY 'L2'. CALL 'N' USING DFHEIBLK DFHCOMMAREA. DISPLAY 'no'.";
+    let (out, result, _) = outcome("[cics]", &format!("{}{inner}END PROGRAM N.\nEND PROGRAM P.\n", source(uses)));
+    assert_eq!(out, "L2\n");
+    assert!(result.as_ref().is_err_and(|e| e.contains("the task ends with the abend SUBX")), "{result:?}");
+    let main = source("CICS{HANDLE ABEND LABEL(L1)}. CICS{LINK PROGRAM('Q')}. DISPLAY 'no'. L1. CICS{ASSIGN ABCODE(A)}. DISPLAY 'L1 ' A.");
+    let sub = program("Q", "01 A PIC X(4).", "01 DFHCOMMAREA. 05 CB PIC X(4).", uses);
+    check_all("[cics]", &format!("{main}END PROGRAM P.\n{sub}{inner}END PROGRAM N.\nEND PROGRAM Q.\n"), "L2\nL1 SUBX\n");
+}
+
+/// The examples of docs/using/input/README.md, the same in the three languages.
+#[test]
+fn the_guide_has_handle_abend_reset_sc34_7402_p315() {
+    let examples = |page: &str| -> [String; 2] {
+        let page = page.replace('\r', "");
+        let found: Vec<&str> = page.split("```cobol\n").skip(1).map(|b| b.split("```").next().unwrap()).filter(|b| b.contains("HANDLE ABEND RESET")).collect();
+        <[&str; 2]>::try_from(found).expect("two examples").map(str::to_string)
+    };
+    let english = examples(include_str!("../../../docs/using/input/README.md"));
+    assert_eq!(english, examples(include_str!("../../../docs/zh/using/input/README.md")));
+    assert_eq!(english, examples(include_str!("../../../docs/ja/using/input/README.md")));
+    let [label, exit_program] = &english;
+    // What each shows, and without the RESET what it shows before the task ends with which abend.
+    for (example, shows, before, code) in [(label, "exit after LATE\n", "", "LATE"), (exit_program, "cleanup after ORD1\ncleanup after CLN1\n", "cleanup after ORD1\n", "CLN1")] {
+        check_all("[cics]", example, shows);
+        let without = example.replace("EXEC CICS HANDLE ABEND RESET END-EXEC", "");
+        assert_ne!(&without, example);
+        let (out, result, _) = outcome("[cics]", &without);
+        assert_eq!(out, before);
+        assert!(result.as_ref().is_err_and(|e| e.contains(&format!("the task ends with the abend {code}"))), "{result:?}");
+    }
+}
+
 /// The address of DFHCOMMAREA can be set, and that of the storage of a program which LINK
 /// started is gone after it.
 #[test]

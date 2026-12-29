@@ -536,7 +536,10 @@ impl<'a> Machine<'a> {
                 };
                 let level = self.cics.levels.iter().rposition(|l| l.depth <= depth).expect("the program is in a level");
                 let (channel, commarea) = (self.cics.levels[level].channel, self.cics.levels[level].commarea.clone());
-                self.restarts_level(level, id, channel, commarea)
+                let entry = self.restarts_level(level, id, channel, commarea)?;
+                let depth = self.cics.levels[level].depth;
+                self.cics.state.entered_exit(depth, name);
+                Ok(entry)
             }
         }
     }

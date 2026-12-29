@@ -33,7 +33,8 @@ pub enum Exit {
 pub struct Handling {
     pub conditions: BTreeMap<String, Handle>,
     pub keys: BTreeMap<String, Option<Label>>,
-    /// Where an abend goes to, and whether it still does.
+    /// Where an abend goes to, and whether it does: not after HANDLE ABEND CANCEL, nor after an abend went there,
+    /// until HANDLE ABEND RESET.
     pub exit: Option<(Exit, bool)>,
 }
 
@@ -93,8 +94,9 @@ pub trait Control: Executes {
                     _ if program.is_some() => program.map(|p| (Exit::Program(p.to_uppercase()), true)),
                     Some(Some(to)) => Some((Exit::Label(to), true)),
                     Some(None) => return wrong("not supported: HANDLE ABEND LABEL without a label"),
-                    None if has(c, "RESET") => all.now.exit.take().map(|(to, _)| (to, true)),
-                    None => None,
+                    // RESET: "an exit canceled by a HANDLE ABEND CANCEL command, or by CICS, is reactivated"
+                    // (SC34-7402-00, p. 315). CANCEL, the default, only makes it inactive.
+                    None => all.now.exit.take().map(|(to, _)| (to, has(c, "RESET"))),
                 };
             }
             _ => {
@@ -155,7 +157,7 @@ pub trait Control: Executes {
     fn exit_for(&mut self, code: &str, cancels: bool, why: &str) -> Result<(usize, Exit), Problem> {
         if !cancels {
             let mut depth = self.depth();
-            if self.is_handled_outside(|h| h.exit.is_some()) {
+            if self.is_handled_outside(|h| h.exit.as_ref().is_some_and(|e| e.1)) {
                 return wrong(format!("not supported: the abend {code}, which a program around this one handles: {why}"));
             }
             let levels = self.level_depths();
