@@ -269,6 +269,60 @@ directives = ['FOLDCOPYNAME"LOWER"', 'COPYEXT"cpy,CPY,inc"']
 - 試すのは一覧にある拡張子だけです。`COPYEXT",cbl,cpy"` のような空の項目は、拡張子のない名前を表します。
 - `cobaltite.toml` の `[copybooks]` の `extensions` は、Micro Focus の `COPY` には効きません。
 
+## 1968 年の規格の COPY：OLDCOPY
+
+**`OLDCOPY` があると、コピーブックの最初の記述項が `01 name COPY member` または `77 name COPY member` に置き換わり、名前は `COPY` の前のものになります。** OS/VS COBOL（`LANGLVL(1)`）のプログラムはこのように書かれています。ほかの場所の `COPY` は、この指令がないときと同じです。
+
+```cobol
+      $SET OLDCOPY
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PRODUCT.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 PRODUCT-CODE COPY COPYPROD.
+       PROCEDURE DIVISION.
+           DISPLAY PRODUCT-CODE.
+           GOBACK.
+```
+
+`COPYPROD.cpy`：
+
+```cobol
+       01 PROD-CD.
+          05 ITEM-NAME PIC X(5) VALUE "SCREW".
+          05 ITEM-NUMBER PIC 9(5) VALUE 35.
+```
+
+```
+cobaltite run --dialect MF --preprocess PRODUCT.cbl
+```
+
+`SCREW00035` を表示します。`PRODUCT-CODE` は `PROD-CD` の項目を持ち、`PROD-CD` は定義されません。
+
+- 記述項の前に `$SET OLDCOPY` を書くか、`--directives OLDCOPY` を付けます。プロジェクトでは `directives = ['OLDCOPY']` です。`$SET NOOLDCOPY` まで効きます。`DIALECT` はこれを無効にするので、その後に書いてください。
+- 先に `REPLACING` を行い、そのとき名前はコピーブックのままです。最初の記述項を取り除く句 `REPLACING ==01 OLD== BY == ==` は、`OLDCOPY` のないプログラムのためのものです。
+- コピーブックの中で最初の記述項を参照する名前は変わりません。`DEPENDING ON N OF OLD` には、`REPLACING OLD BY` と自分の名前を書きます。
+- Pro\*COBOL にとって、このような項目はコピーブックの中にあるので、ホスト変数にはできません（[EXEC SQL と COPY](input/procobol-options.md#procobol-exec-sql-in-copy)）。
+
+**影響を受けるプログラム。** `OLDCOPY` がなければ何も変わりません。`OLDCOPY` を使い、この 2 つの形だけを持つプログラムは実行されます。次の場合は、マニュアルが結果を述べていないか、まだ対応していないので、プログラムは拒否され、メッセージは `not supported: COPY M with OLDCOPY` で始まります。
+
+| メッセージにあるもの | 記述項 | コピーブック `M` の始まり | 書き換え |
+| --- | --- | --- | --- |
+| `no page tells whether it replaces an entry of level 05 or goes on with it` | `05 X COPY M.` | `PIC X(5).` | `$SET NOOLDCOPY` `05 X COPY M.` `$SET OLDCOPY` |
+| `it is in the Screen Section` | `01 S COPY M.` | `01 OLD.` `05 LINE 1 VALUE "s".` | `$SET NOOLDCOPY` `01 S COPY M REPLACING ==01 OLD== BY == ==.` `$SET OLDCOPY` |
+| `a report group, not yet` | `01 D COPY M.` | `01 OLD TYPE DETAIL LINE PLUS 1.` `05 COLUMN 1 PIC X VALUE "x".` | `$SET NOOLDCOPY` `01 D COPY M REPLACING ==01 OLD== BY == ==.` `$SET OLDCOPY` |
+| `the entry of level 01 before it has no data-name` | `01 COPY M.` | `NAMED PIC X(5).` | `$SET NOOLDCOPY` `01 COPY M.` `$SET OLDCOPY` |
+| `the entry before it has REDEFINES` | `01 X REDEFINES Y COPY M.` | `01 OLD.` `05 R PIC X(4).` | `$SET NOOLDCOPY` `01 X REDEFINES Y COPY M REPLACING ==01 OLD== BY == ==.` `$SET OLDCOPY` |
+| `the entry before it has more than its level-number and its data-name` | `01 X PIC X(4) COPY M.` | `VALUE "abcd".` | `$SET NOOLDCOPY` `01 X PIC X(4) COPY M.` `$SET OLDCOPY` |
+| `the copybook begins with COPY ELEM, not with an entry` | `01 X COPY M.` | `COPY ELEM.` | `01 X COPY ELEM.` |
+| `the copybook begins with PIC, not with a data description entry` | `01 X COPY M.` | `PIC X(5).` | `$SET NOOLDCOPY` `01 X COPY M.` `$SET OLDCOPY` |
+| `after REPLACING the copybook begins with PIC` | `01 X COPY M REPLACING ==01 OLD== BY == ==.` | `01 OLD PIC X(5).` | `01 X COPY M.` |
+| `the copybook begins with an entry of level 05, not 01 or 77` | `01 X COPY M.` | `05 F PIC X(5).` | `01 X.` `COPY M.` |
+| `the entry has level 77, that of the copybook 01 and items below it` | `77 X COPY M.` | `01 OLD.` `05 F PIC X(5).` | `01 X COPY M.` |
+| `the first entry of the copybook has no data-name` | `01 X COPY M.` | `01 FILLER PIC X(5).` | `$SET NOOLDCOPY` `01 X COPY M REPLACING ==01 FILLER== BY == ==.` `$SET OLDCOPY` |
+
+最後の列が記述項に置き換わります。それぞれの部分を 1 行に書きます。
+
 ## プロジェクトの完全な例
 
 UNIX 用のプログラムが `src` に、小文字のコピーブックが `copy` と `../shared/copy` にあり、その一部は拡張子が `.inc` です。`unix.toml` は[上](#プラットフォームを設定する)と同じです：

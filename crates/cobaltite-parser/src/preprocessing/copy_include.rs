@@ -19,6 +19,7 @@ use cobaltite_cobol::sources::ReplacingPhrase;
 use cobaltite_grammars::dialects::{as_directive, CopyRenaming, Dialect, Platform};
 
 use super::includes_in_comments::{include_in_comment, IncludeInComment};
+use super::old_copy::Mark;
 use super::places::Places;
 use super::replacing::{all_phrases_from, phrases_for_joining, refused_operand, PhrasesOf, RenameNames, Renaming};
 use super::statement::{self, Line};
@@ -60,6 +61,9 @@ pub struct CopyInclude {
     places: Places,
     /// Micro Focus: where each COPY with REPLACING is which was done.
     with_replacing: Vec<Position>,
+    /// Micro Focus: with OLDCOPY, what goes behind the COPY statement which was done, for the stage behind the replacements
+    /// (`super::old_copy`).
+    old_copy: Option<Mark>,
 }
 
 impl CopyInclude {
@@ -90,6 +94,7 @@ impl CopyInclude {
             warned_of_both: false,
             places: Places::default(),
             with_replacing: Vec::new(),
+            old_copy: None,
         }
     }
 
@@ -218,6 +223,7 @@ impl CopyInclude {
 
             if self.handle_copy_statement(&copy, &mut line) {
                 self.pending.push_back(Data::Tree(copy));
+                self.pending.extend(self.old_copy.take().map(Data::custom));
             } else {
                 // The statement goes on as program text, whose parse finds what it uses.
                 self.dialect_uses.truncate(uses_before);
@@ -514,6 +520,7 @@ impl CopyInclude {
     fn handle_copy_statement(&mut self, copy: &Rc<Tree>, line: &mut Line) -> bool {
         let at = || copy.start_position().as_ref().and_then(ProblemPlace::of);
         let Some(mut text_name) = statement::all_text_of(copy, "textName") else { return false };
+        let name_as_written = text_name.clone();
         // TRUNCCOPY cuts the name to its length (HRCDRHCDIR9A).
         if let Some(length) = self.dialect.and_then(|d| d.word_directives.copy_names) {
             let length = usize::from(length);
@@ -687,6 +694,8 @@ impl CopyInclude {
         let Some(replaced) = replaced(copy) else { return false };
 
         let columns = columns_for(&self.project, Some(&copybook), self.dialect);
+        let has_old_copy = self.dialect.is_some_and(|d| d.has_old_copy());
+        let old_copy = has_old_copy.then(|| !instructions.is_empty() || self.copied_with_replacing(copy).is_some());
         let Some(stack) = self.input_stack() else { return false };
 
         // Sources are pushed in reverse order: the rest of the line, the end
@@ -697,6 +706,9 @@ impl CopyInclude {
         if let Some(r) = &replacements {
             stack.push(Box::new(ListSource::new([Data::from(ReplacementData::new(false, false, r.clone()))])));
         }
+        if old_copy.is_some() {
+            stack.push(Box::new(ListSource::new([Data::custom(Mark::End)])));
+        }
         let splitter = LineSplitter::for_file(&copybook, &text, line_endings::choices()).with_column_rule(columns);
         stack.push(Box::new(AsReplacing::new(Box::new(splitter), replaced)));
         if let Some(r) = &replacements {
@@ -706,6 +718,8 @@ impl CopyInclude {
         if !instructions.is_empty() {
             self.with_replacing.extend(copy.start_position());
         }
+        // Not on the stack: a directive on the first line of the copybook would come before it.
+        self.old_copy = old_copy.map(|replacing| Mark::Start { name: name_as_written, place: copy.start_position().map(|p| p.to_string()).unwrap_or_default(), replacing });
         copy.set_applied();
         copy.set_copybook(&copybook);
         self.handled.push(copy.clone());

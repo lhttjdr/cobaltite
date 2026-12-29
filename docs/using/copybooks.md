@@ -267,6 +267,60 @@ directives = ['FOLDCOPYNAME"LOWER"', 'COPYEXT"cpy,CPY,inc"']
 - Only the extensions of the list are tried. An empty one, as in `COPYEXT",cbl,cpy"`, is the name without an extension.
 - `extensions` of `[copybooks]` in `cobaltite.toml` does not count for `COPY` of Micro Focus.
 
+## COPY of the standard of 1968: OLDCOPY
+
+**With `OLDCOPY`, the first entry of the copybook takes the place of `01 name COPY member` or `77 name COPY member`, and keeps the name before `COPY`.** Programs of OS/VS COBOL (`LANGLVL(1)`) are written so. Everywhere else `COPY` is as without the directive.
+
+```cobol
+      $SET OLDCOPY
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PRODUCT.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 PRODUCT-CODE COPY COPYPROD.
+       PROCEDURE DIVISION.
+           DISPLAY PRODUCT-CODE.
+           GOBACK.
+```
+
+`COPYPROD.cpy`:
+
+```cobol
+       01 PROD-CD.
+          05 ITEM-NAME PIC X(5) VALUE "SCREW".
+          05 ITEM-NUMBER PIC 9(5) VALUE 35.
+```
+
+```
+cobaltite run --dialect MF --preprocess PRODUCT.cbl
+```
+
+It shows `SCREW00035`. `PRODUCT-CODE` has the items of `PROD-CD`, and `PROD-CD` is not defined.
+
+- Set it with `$SET OLDCOPY` before the entries, with `--directives OLDCOPY`, or in a project with `directives = ['OLDCOPY']`. It counts up to `$SET NOOLDCOPY`. A `DIALECT` turns it off, so write it behind that.
+- `REPLACING` is done first, with the names as they are in the copybook. A phrase which takes the first entry away, `REPLACING ==01 OLD== BY == ==`, is for programs without `OLDCOPY`.
+- The names in the copybook which refer to its first entry do not change. For `DEPENDING ON N OF OLD`, write `REPLACING OLD BY` and your name.
+- For Pro\*COBOL such an item is in a copybook, so it cannot be a host variable ([EXEC SQL and COPY](input/procobol-options.md#procobol-exec-sql-in-copy)).
+
+**Who is affected.** Without `OLDCOPY` nothing changes. A program with `OLDCOPY` which has only these two forms runs. In the cases below the manuals do not tell the result, or it is not done yet. The program is then refused with a message that begins `not supported: COPY M with OLDCOPY`:
+
+| The message has | The entry | The copybook `M` begins with | Write |
+| --- | --- | --- | --- |
+| `no page tells whether it replaces an entry of level 05 or goes on with it` | `05 X COPY M.` | `PIC X(5).` | `$SET NOOLDCOPY` `05 X COPY M.` `$SET OLDCOPY` |
+| `it is in the Screen Section` | `01 S COPY M.` | `01 OLD.` `05 LINE 1 VALUE "s".` | `$SET NOOLDCOPY` `01 S COPY M REPLACING ==01 OLD== BY == ==.` `$SET OLDCOPY` |
+| `a report group, not yet` | `01 D COPY M.` | `01 OLD TYPE DETAIL LINE PLUS 1.` `05 COLUMN 1 PIC X VALUE "x".` | `$SET NOOLDCOPY` `01 D COPY M REPLACING ==01 OLD== BY == ==.` `$SET OLDCOPY` |
+| `the entry of level 01 before it has no data-name` | `01 COPY M.` | `NAMED PIC X(5).` | `$SET NOOLDCOPY` `01 COPY M.` `$SET OLDCOPY` |
+| `the entry before it has REDEFINES` | `01 X REDEFINES Y COPY M.` | `01 OLD.` `05 R PIC X(4).` | `$SET NOOLDCOPY` `01 X REDEFINES Y COPY M REPLACING ==01 OLD== BY == ==.` `$SET OLDCOPY` |
+| `the entry before it has more than its level-number and its data-name` | `01 X PIC X(4) COPY M.` | `VALUE "abcd".` | `$SET NOOLDCOPY` `01 X PIC X(4) COPY M.` `$SET OLDCOPY` |
+| `the copybook begins with COPY ELEM, not with an entry` | `01 X COPY M.` | `COPY ELEM.` | `01 X COPY ELEM.` |
+| `the copybook begins with PIC, not with a data description entry` | `01 X COPY M.` | `PIC X(5).` | `$SET NOOLDCOPY` `01 X COPY M.` `$SET OLDCOPY` |
+| `after REPLACING the copybook begins with PIC` | `01 X COPY M REPLACING ==01 OLD== BY == ==.` | `01 OLD PIC X(5).` | `01 X COPY M.` |
+| `the copybook begins with an entry of level 05, not 01 or 77` | `01 X COPY M.` | `05 F PIC X(5).` | `01 X.` `COPY M.` |
+| `the entry has level 77, that of the copybook 01 and items below it` | `77 X COPY M.` | `01 OLD.` `05 F PIC X(5).` | `01 X COPY M.` |
+| `the first entry of the copybook has no data-name` | `01 X COPY M.` | `01 FILLER PIC X(5).` | `$SET NOOLDCOPY` `01 X COPY M REPLACING ==01 FILLER== BY == ==.` `$SET OLDCOPY` |
+
+The last column takes the place of the entry; each part is a line of its own.
+
 ## A complete project
 
 Programs for UNIX in `src`, copybooks in lower case in `copy` and `../shared/copy`, some with the extension `.inc`; `unix.toml` as [above](#set-the-platform):

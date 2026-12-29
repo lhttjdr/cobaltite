@@ -4786,7 +4786,9 @@
     ""
    ]
   },
-  "told": "OLDCOPY"
+  "shows": [
+   "x"
+  ]
  },
  {
   "id": "CPR-047",
@@ -7799,6 +7801,3534 @@
   },
   "shows": [
    "l"
+  ]
+ },
+ {
+  "id": "OLC-001",
+  "page": "zzo1742953059363 (VC 12.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 PRODUCT-CODE COPY COPYPROD.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY PRODUCT-CODE.",
+    "           DISPLAY ITEM-NAME OF PRODUCT-CODE.",
+    "           GOBACK.",
+    ""
+   ],
+   "COPYPROD.cpy": [
+    "       01 PROD-CD.",
+    "           05 ITEM-NAME PIC X(5) VALUE \"AAAAA\".",
+    "           05 ITEM-NUMBER PIC 9(5) VALUE 35.",
+    ""
+   ]
+  },
+  "shows": [
+   "AAAAA00035",
+   "AAAAA"
+  ]
+ },
+ {
+  "id": "OLC-002",
+  "page": "zzo1742953059363 (VC 12.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 PRODUCT-CODE COPY COPYPROD.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"RAN\".",
+    "           DISPLAY PROD-CD.",
+    "           GOBACK.",
+    ""
+   ],
+   "COPYPROD.cpy": [
+    "       01 PROD-CD.",
+    "           05 ITEM-NAME PIC X(5) VALUE \"AAAAA\".",
+    "           05 ITEM-NUMBER PIC 9(5) VALUE 35.",
+    ""
+   ]
+  },
+  "told": "PROD-CD is not defined"
+ },
+ {
+  "id": "OLC-003",
+  "page": "cmh1742952254017 (VC 12.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 P COPY ELEM.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ],
+   "ELEM.cpy": [
+    "       01 OLD PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "shows": [
+   "hello"
+  ]
+ },
+ {
+  "id": "OLC-004",
+  "page": "IBM GC26-3857-3, pp. 408-409",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       77 P COPY E77.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ],
+   "E77.cpy": [
+    "       77 OLD PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "shows": [
+   "hello"
+  ]
+ },
+ {
+  "id": "OLC-005",
+  "page": "cmh1742952254017 (VC 12.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 P COPY TWO.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY P.",
+    "           DISPLAY T(2).",
+    "           DISPLAY SECOND-ONE.",
+    "           GOBACK.",
+    ""
+   ],
+   "TWO.cpy": [
+    "       01 OLD.",
+    "           05 T PIC 9 OCCURS 3 VALUE 7.",
+    "       01 SECOND-ONE PIC X(3) VALUE \"two\".",
+    ""
+   ]
+  },
+  "shows": [
+   "777",
+   "7",
+   "two"
+  ]
+ },
+ {
+  "id": "OLC-006",
+  "page": "cmh1742952254017 (VC 12.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 Y PIC X(4) VALUE \"abcd\".",
+    "       01 P COPY RED.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY P.",
+    "           DISPLAY R.",
+    "           GOBACK.",
+    ""
+   ],
+   "RED.cpy": [
+    "       01 OLD REDEFINES Y.",
+    "           05 R PIC X(4).",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd",
+   "abcd"
+  ]
+ },
+ {
+  "id": "OLC-007",
+  "page": "IBM GC26-3857-3, pp. 408-409",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X PIC X(10) VALUE \"ccccc00007\".",
+    "       PROCEDURE DIVISION.",
+    "           CALL \"SUB\" USING X.",
+    "           GOBACK.",
+    "       END PROGRAM A.",
+    "       PROGRAM-ID. SUB.",
+    "       DATA DIVISION.",
+    "       LINKAGE SECTION.",
+    "       01 P COPY RECN.",
+    "       PROCEDURE DIVISION USING P.",
+    "           DISPLAY F.",
+    "           DISPLAY N.",
+    "           GOBACK.",
+    "       END PROGRAM SUB.",
+    ""
+   ],
+   "RECN.cpy": [
+    "       01 OLD.",
+    "           05 F PIC X(5).",
+    "           05 N PIC 9(5).",
+    ""
+   ]
+  },
+  "shows": [
+   "ccccc",
+   "00007"
+  ]
+ },
+ {
+  "id": "OLC-008",
+  "page": "IBM GC26-3857-3, pp. 408-409",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       ENVIRONMENT DIVISION.",
+    "       INPUT-OUTPUT SECTION.",
+    "       FILE-CONTROL.",
+    "           SELECT FI ASSIGN \"fi.dat\".",
+    "       DATA DIVISION.",
+    "       FILE SECTION.",
+    "       FD FI.",
+    "       01 P COPY RECN.",
+    "       PROCEDURE DIVISION.",
+    "           OPEN OUTPUT FI.",
+    "           MOVE \"bbbbb\" TO F.",
+    "           MOVE 42 TO N.",
+    "           WRITE P.",
+    "           CLOSE FI.",
+    "           OPEN INPUT FI.",
+    "           MOVE ALL \"9\" TO P.",
+    "           READ FI.",
+    "           DISPLAY N.",
+    "           CLOSE FI.",
+    "           GOBACK.",
+    ""
+   ],
+   "RECN.cpy": [
+    "       01 OLD.",
+    "           05 F PIC X(5).",
+    "           05 N PIC 9(5).",
+    ""
+   ]
+  },
+  "shows": [
+   "00042"
+  ]
+ },
+ {
+  "id": "OLC-009",
+  "page": "cmh1742952254017 (VC 12.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       LOCAL-STORAGE SECTION.",
+    "       01 P COPY REC.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ],
+   "REC.cpy": [
+    "       01 OLD.",
+    "           05 F PIC X(5) VALUE \"AAAAA\".",
+    "           05 N PIC 9(5) VALUE 35.",
+    ""
+   ]
+  },
+  "shows": [
+   "AAAAA00035"
+  ]
+ },
+ {
+  "id": "OLC-010a",
+  "page": "cmh1742952254017 (VC 12.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 P COPY REC.",
+    "       01 Q COPY REC.",
+    "       PROCEDURE DIVISION.",
+    "           MOVE \"bbbbb\" TO F OF Q.",
+    "           DISPLAY P.",
+    "           DISPLAY Q.",
+    "           GOBACK.",
+    ""
+   ],
+   "REC.cpy": [
+    "       01 OLD.",
+    "           05 F PIC X(5) VALUE \"AAAAA\".",
+    "           05 N PIC 9(5) VALUE 35.",
+    ""
+   ]
+  },
+  "shows": [
+   "AAAAA00035",
+   "bbbbb00035"
+  ]
+ },
+ {
+  "id": "OLC-010b",
+  "page": "cmh1742952254017 (VC 12.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 P COPY REC.",
+    "       01 Q COPY REC.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY F.",
+    "           GOBACK.",
+    ""
+   ],
+   "REC.cpy": [
+    "       01 OLD.",
+    "           05 F PIC X(5) VALUE \"AAAAA\".",
+    "           05 N PIC 9(5) VALUE 35.",
+    ""
+   ]
+  },
+  "told": "F is ambiguous"
+ },
+ {
+  "id": "OLC-011",
+  "page": "HRLHLHCOMP02 (VC 7.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01",
+    "      * between",
+    "           P",
+    "",
+    "           COPY ELEM.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ],
+   "ELEM.cpy": [
+    "       01 OLD PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "shows": [
+   "hello"
+  ]
+ },
+ {
+  "id": "OLC-012",
+  "page": "HRLHLHCOMP02 (VC 7.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 P COPY ELEM. 01 Q COPY ELEM.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY P.",
+    "           DISPLAY Q.",
+    "           GOBACK.",
+    ""
+   ],
+   "ELEM.cpy": [
+    "       01 OLD PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "shows": [
+   "hello",
+   "hello"
+  ]
+ },
+ {
+  "id": "OLC-013",
+  "page": "HRLHLHCOMP02 (VC 7.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           COPY HEADM.",
+    "           COPY ELEM.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ],
+   "ELEM.cpy": [
+    "       01 OLD PIC X(5) VALUE \"hello\".",
+    ""
+   ],
+   "HEADM.cpy": [
+    "       01 P",
+    ""
+   ]
+  },
+  "shows": [
+   "hello"
+  ]
+ },
+ {
+  "id": "OLC-014",
+  "page": "HRLHLHCOMP02 (VC 7.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           COPY WHOLE.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ],
+   "ELEM.cpy": [
+    "       01 OLD PIC X(5) VALUE \"hello\".",
+    ""
+   ],
+   "WHOLE.cpy": [
+    "       01 P COPY ELEM.",
+    ""
+   ]
+  },
+  "shows": [
+   "hello"
+  ]
+ },
+ {
+  "id": "OLC-015",
+  "page": "HRLHLHCOMP02 (VC 7.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 P COPY M.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ],
+   "M.cpy": [
+    "      * first",
+    "",
+    "           EJECT",
+    "      $SET OLDCOPY",
+    "       01 OLD PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "shows": [
+   "hello"
+  ]
+ },
+ {
+  "id": "OLC-016",
+  "page": "HRLHLHCOMP02 (VC 7.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 P COPY M.",
+    "       01 Q PIC X(2) VALUE \"qq\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY P.",
+    "           DISPLAY Q.",
+    "           GOBACK.",
+    ""
+   ],
+   "M.cpy": [
+    "       01 OLD PIC X(5) VALUE \"hello\"."
+   ]
+  },
+  "shows": [
+   "hello",
+   "qq"
+  ]
+ },
+ {
+  "id": "OLC-017",
+  "page": "cmh1742952254017 (VC 12.0 en)",
+  "state": "holds",
+  "options": [
+   "--format",
+   "FREE"
+  ],
+  "files": {
+   "a.cbl": [
+    "$SET OLDCOPY",
+    "program-id. A.",
+    "data division.",
+    "working-storage section.",
+    "01 P copy ELEM.",
+    "procedure division.",
+    "display P.",
+    "goback.",
+    ""
+   ],
+   "ELEM.cpy": [
+    "01 OLD pic X(5) value \"hello\".",
+    ""
+   ]
+  },
+  "shows": [
+   "hello"
+  ]
+ },
+ {
+  "id": "OLC-018",
+  "page": "ours: a level-number is a number",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 P COPY M.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ],
+   "M.cpy": [
+    "       1 OLD PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "shows": [
+   "hello"
+  ]
+ },
+ {
+  "id": "OLC-019",
+  "page": "cmh1742952254017 (VC 12.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 P COPY TAG REPLACING ==:TAG:== BY ==X==.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY X-F OF P.",
+    "           GOBACK.",
+    ""
+   ],
+   "TAG.cpy": [
+    "       01 :TAG:-REC.",
+    "           05 :TAG:-F PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "shows": [
+   "hello"
+  ]
+ },
+ {
+  "id": "OLC-020",
+  "page": "cmh1742952254017 (VC 12.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 P COPY M.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ],
+   "M.cpy": [
+    "       01 OL",
+    "      -    D PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "shows": [
+   "hello"
+  ]
+ },
+ {
+  "id": "OLC-021",
+  "page": "cmh1742952254017 (VC 12.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 PROD",
+    "      -    UCT COPY ELEM.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY PRODUCT.",
+    "           GOBACK.",
+    ""
+   ],
+   "ELEM.cpy": [
+    "       01 OLD PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "shows": [
+   "hello"
+  ]
+ },
+ {
+  "id": "OLC-022",
+  "page": "IBM GC28-6394-6, pp. 314-315",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 PAYROLL COPY PAYLIB REPLACING A BY PAYROLL",
+    "           B BY PAY-CODE C BY GROSSPAY.",
+    "       01 L PIC 9(9).",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY PAY-CODE.",
+    "           DISPLAY GROSSPAY.",
+    "           MOVE FUNCTION LENGTH(PAYROLL) TO L.",
+    "           DISPLAY L.",
+    "           GOBACK.",
+    ""
+   ],
+   "PAYLIB.cpy": [
+    "       01 A.",
+    "           02 B PIC S99 VALUE 2.",
+    "           02 C PIC S9(5)V99 VALUE 1.5.",
+    "           02 D PIC 9999 OCCURS 1 TO 52 TIMES",
+    "           DEPENDING ON B OF A.",
+    ""
+   ]
+  },
+  "shows": [
+   "02+",
+   "0000150+",
+   "000000017"
+  ]
+ },
+ {
+  "id": "OLC-023",
+  "page": "IBM GC28-6394-6, pp. 314-315",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 PAYROLL COPY PAYLIB.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY C.",
+    "           GOBACK.",
+    ""
+   ],
+   "PAYLIB.cpy": [
+    "       01 A.",
+    "           02 B PIC S99 VALUE 2.",
+    "           02 C PIC S9(5)V99 VALUE 1.5.",
+    "           02 D PIC 9999 OCCURS 1 TO 52 TIMES",
+    "           DEPENDING ON B OF A.",
+    ""
+   ]
+  },
+  "told": "B OF A is not defined"
+ },
+ {
+  "id": "OLC-024a",
+  "page": "cmh1742952254017 (VC 12.0 en); IBM GC28-6394-6, pp. 314-315",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 P COPY ELEM REPLACING ==01 OLD PIC==",
+    "           BY ==01 NEW PIC==.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ],
+   "ELEM.cpy": [
+    "       01 OLD PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "shows": [
+   "hello"
+  ]
+ },
+ {
+  "id": "OLC-024b",
+  "page": "cmh1742952254017 (VC 12.0 en); IBM GC28-6394-6, pp. 314-315",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 P COPY ELEM REPLACING LEADING ==OL== BY ==NE==.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ],
+   "ELEM.cpy": [
+    "       01 OLD PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "shows": [
+   "hello"
+  ]
+ },
+ {
+  "id": "OLC-025",
+  "page": "HRLHLHCOMP02 (VC 7.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 Y PIC X(4) VALUE \"abcd\".",
+    "       01 P COPY RED PREFIXING ZZ.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY ZZR.",
+    "           GOBACK.",
+    ""
+   ],
+   "RED.cpy": [
+    "       01 OLD REDEFINES Y.",
+    "           05 R PIC X(4).",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "OLC-026a",
+  "page": "HRLHLHCOMP02 (VC 7.0 en); cmh1742952254017 (VC 12.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 P COPY NEST.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ],
+   "NEST.cpy": [
+    "       01 Q COPY ELEM.",
+    ""
+   ],
+   "ELEM.cpy": [
+    "       01 OLD PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "shows": [
+   "hello"
+  ]
+ },
+ {
+  "id": "OLC-026b",
+  "page": "HRLHLHCOMP02 (VC 7.0 en); cmh1742952254017 (VC 12.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 P COPY NEST.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY Q.",
+    "           GOBACK.",
+    ""
+   ],
+   "NEST.cpy": [
+    "       01 Q COPY ELEM.",
+    ""
+   ],
+   "ELEM.cpy": [
+    "       01 OLD PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "told": "Q is not defined"
+ },
+ {
+  "id": "OLC-026c",
+  "page": "HRLHLHCOMP02 (VC 7.0 en); cmh1742952254017 (VC 12.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 P COPY NEST.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY OLD.",
+    "           GOBACK.",
+    ""
+   ],
+   "NEST.cpy": [
+    "       01 Q COPY ELEM.",
+    ""
+   ],
+   "ELEM.cpy": [
+    "       01 OLD PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "told": "OLD is not defined"
+ },
+ {
+  "id": "OLC-027",
+  "page": "HRLHLHCOMP02 (VC 7.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 P COPY NEST5.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ],
+   "FIVES.cpy": [
+    "           05 F PIC X(5) VALUE \"five!\".",
+    ""
+   ],
+   "NEST5.cpy": [
+    "       01 OLD.",
+    "           COPY FIVES.",
+    ""
+   ]
+  },
+  "shows": [
+   "five!"
+  ]
+ },
+ {
+  "id": "OLC-028",
+  "page": "HRLHLHCOMP03 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "           REPLACE ==F== BY ==G==.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 P COPY REC.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY G.",
+    "           GOBACK.",
+    ""
+   ],
+   "REC.cpy": [
+    "       01 OLD.",
+    "           05 F PIC X(5) VALUE \"AAAAA\".",
+    "           05 N PIC 9(5) VALUE 35.",
+    ""
+   ]
+  },
+  "shows": [
+   "AAAAA"
+  ]
+ },
+ {
+  "id": "OLC-029a",
+  "page": "ours: COPY is in no entry there",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           COPY REC.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY OLD.",
+    "           GOBACK.",
+    ""
+   ],
+   "REC.cpy": [
+    "       01 OLD.",
+    "           05 F PIC X(5) VALUE \"AAAAA\".",
+    "           05 N PIC 9(5) VALUE 35.",
+    ""
+   ]
+  },
+  "shows": [
+   "AAAAA00035"
+  ]
+ },
+ {
+  "id": "OLC-029b",
+  "page": "ours: COPY is in no entry there",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 P. COPY FIVES.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ],
+   "FIVES.cpy": [
+    "           05 F PIC X(5) VALUE \"five!\".",
+    ""
+   ]
+  },
+  "shows": [
+   "five!"
+  ]
+ },
+ {
+  "id": "OLC-030",
+  "page": "IBM GC28-6394-6, pp. 314-315, option 10",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       PROCEDURE DIVISION.",
+    "       P1. COPY STMTS.",
+    "           GOBACK.",
+    ""
+   ],
+   "STMTS.cpy": [
+    "           DISPLAY \"in\".",
+    ""
+   ]
+  },
+  "shows": [
+   "in"
+  ]
+ },
+ {
+  "id": "OLC-031",
+  "page": "cmh1742952254017 (VC 12.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A PIC 9V99 VALUE 1.77.",
+    "       01 P COPY ELEM.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ],
+   "ELEM.cpy": [
+    "       01 OLD PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "shows": [
+   "177",
+   "hello"
+  ]
+ },
+ {
+  "id": "OLC-032",
+  "page": "HRCDRHCDIR90 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET NOOLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X COPY PICM.",
+    "      $SET OLDCOPY",
+    "       01 P COPY ELEM.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY X.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ],
+   "PICM.cpy": [
+    "           PIC X(5) VALUE \"hello\".",
+    ""
+   ],
+   "ELEM.cpy": [
+    "       01 OLD PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "shows": [
+   "hello",
+   "hello"
+  ]
+ },
+ {
+  "id": "OLC-033a",
+  "page": "HRCDRHCDIR90 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [
+   "--directives",
+   "OLDCOPY"
+  ],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 P COPY ELEM.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ],
+   "ELEM.cpy": [
+    "       01 OLD PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "shows": [
+   "hello"
+  ]
+ },
+ {
+  "id": "OLC-034",
+  "page": "HRCDRHCDIRB7 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY DIALECT\"MF\"",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X COPY PICM.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ],
+   "PICM.CPY": [
+    "           PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "shows": [
+   "hello"
+  ]
+ },
+ {
+  "id": "OLC-035a",
+  "page": "HRLHLHCOMP0N (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       PROCEDURE DIVISION.",
+    "      $IF OLDCOPY SET",
+    "           DISPLAY \"set\".",
+    "      $ELSE",
+    "           DISPLAY \"not set\".",
+    "      $END",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "set"
+  ]
+ },
+ {
+  "id": "OLC-035b",
+  "page": "HRLHLHCOMP0N (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       PROCEDURE DIVISION.",
+    "      $IF OLDCOPY SET",
+    "           DISPLAY \"set\".",
+    "      $ELSE",
+    "           DISPLAY \"not set\".",
+    "      $END",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "not set"
+  ]
+ },
+ {
+  "id": "OLC-037",
+  "page": "HRLHLHCOMP02 (VC 7.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       AUTHOR. ME",
+    "           01 P COPY REC.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"x\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "x"
+  ]
+ },
+ {
+  "id": "OLC-038a",
+  "page": "ours: DECLARE SECTION is no section of the data division",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL BEGIN DECLARE SECTION END-EXEC.",
+    "       01 P COPY ELEM.",
+    "           EXEC SQL END DECLARE SECTION END-EXEC.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY P.",
+    "           DISPLAY LENGTH OF P.",
+    "           GOBACK.",
+    ""
+   ],
+   "ELEM.cpy": [
+    "       01 OLD PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "shows": [
+   "hello",
+   "000000005"
+  ]
+ },
+ {
+  "id": "OLC-038b",
+  "page": "ours: DECLARE SECTION is no section of the data division",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL BEGIN DECLARE SECTION END-EXEC",
+    "       01 P COPY ELEM.",
+    "           EXEC SQL END DECLARE SECTION END-EXEC.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY P.",
+    "           DISPLAY LENGTH OF P.",
+    "           GOBACK.",
+    ""
+   ],
+   "ELEM.cpy": [
+    "       01 OLD PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "shows": [
+   "hello",
+   "000000005"
+  ]
+ },
+ {
+  "id": "OLC-039a",
+  "page": "ours: the general refusal of a COPY left in the text (design/copy-replace.md)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 P COPY MISSING.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"RAN\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "something is missing here: COPY MISSING. (its text is not in the program"
+ },
+ {
+  "id": "OLC-039b",
+  "page": "ours: the general refusal of a COPY left in the text (design/copy-replace.md)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X PIC X(4) COPY MISSING.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"RAN\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "something is missing here: COPY MISSING. (its text is not in the program"
+ },
+ {
+  "id": "OLC-040",
+  "page": "ours: messages name the line which has the fault",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 P COPY M.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ],
+   "M.cpy": [
+    "       01 OLD.",
+    "           05 Q PIC X(2) VALUE NOPE.",
+    ""
+   ]
+  },
+  "told": "M.cpy:2:"
+ },
+ {
+  "id": "OLC-042a",
+  "page": "searched: docs/evidence/micro-focus.md#mf-oldcopy",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 Y PIC X(4) VALUE \"abcd\".",
+    "       01 X REDEFINES Y COPY RED.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ],
+   "RED.cpy": [
+    "       01 OLD REDEFINES Y.",
+    "           05 R PIC X(4).",
+    ""
+   ]
+  },
+  "told": ": the entry before it has REDEFINES, and no page tells whether that stays when the entry is replaced; write $SET NOOLDCOPY before the entry and $SET OLDCOPY behind it, and REPLACING ==01 OLD== BY == == in the COPY (UDI031 "
+ },
+ {
+  "id": "OLC-042b",
+  "page": "searched: docs/evidence/micro-focus.md#mf-oldcopy",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 Y PIC X(4) VALUE \"abcd\".",
+    "       77 X REDEFINES Y COPY RED.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ],
+   "RED.cpy": [
+    "       01 OLD REDEFINES Y.",
+    "           05 R PIC X(4).",
+    ""
+   ]
+  },
+  "told": ": the entry before it has REDEFINES, and no page tells whether that stays when the entry is replaced; write $SET NOOLDCOPY before the entry and $SET OLDCOPY behind it, and REPLACING ==01 OLD== BY == == in the COPY (UDI031 "
+ },
+ {
+  "id": "OLC-043a",
+  "page": "searched: docs/evidence/micro-focus.md#mf-oldcopy",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 COPY NAMEM.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY NAMED.",
+    "           GOBACK.",
+    ""
+   ],
+   "NAMEM.cpy": [
+    "           NAMED PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "told": ": the entry of level 01 before it has no data-name; give the entry a data-name, or, if the copybook goes on with the entry, write $SET NOOLDCOPY before the entry and $SET OLDCOPY behind it (UDI031 "
+ },
+ {
+  "id": "OLC-043b",
+  "page": "searched: docs/evidence/micro-focus.md#mf-oldcopy",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 FILLER COPY PICM.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"RAN\".",
+    "           GOBACK.",
+    ""
+   ],
+   "PICM.cpy": [
+    "           PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "told": ": the entry of level 01 before it has no data-name; give the entry a data-name, or, if the copybook goes on with the entry, write $SET NOOLDCOPY before the entry and $SET OLDCOPY behind it (UDI031 "
+ },
+ {
+  "id": "OLC-044",
+  "page": "searched: docs/evidence/micro-focus.md#mf-oldcopy",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X PIC X(4) COPY VAL.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"RAN\".",
+    "           GOBACK.",
+    ""
+   ],
+   "VAL.cpy": [
+    "           VALUE \"abcd\".",
+    ""
+   ]
+  },
+  "told": ": the entry before it has more than its level-number and its data-name; write $SET NOOLDCOPY before the entry and $SET OLDCOPY behind it (UDI031 "
+ },
+ {
+  "id": "OLC-045",
+  "page": "searched: docs/evidence/micro-focus.md#mf-oldcopy",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       SCREEN SECTION.",
+    "       01 S COPY SCR.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY S.",
+    "           GOBACK.",
+    ""
+   ],
+   "SCR.cpy": [
+    "       01 OLD.",
+    "           05 LINE 1 COLUMN 1 VALUE \"s\".",
+    ""
+   ]
+  },
+  "told": ": it is in the Screen Section, and the pages tell it of data descriptions; write $SET NOOLDCOPY before the entry and $SET OLDCOPY behind it, and REPLACING ==01 OLD== BY == == in the COPY (UDI031 "
+ },
+ {
+  "id": "OLC-046a",
+  "page": "IBM GC26-3857-3, pp. 408-409, option 2",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       ENVIRONMENT DIVISION.",
+    "       INPUT-OUTPUT SECTION.",
+    "       FILE-CONTROL.",
+    "           SELECT FI ASSIGN \"fi.txt\".",
+    "           SELECT FB ASSIGN \"fi.txt\" LINE SEQUENTIAL.",
+    "       DATA DIVISION.",
+    "       FILE SECTION.",
+    "       FD FI REPORT IS R.",
+    "       FD FB.",
+    "       01 B PIC X(20).",
+    "       REPORT SECTION.",
+    "       RD R.",
+    "       01 D COPY GRP.",
+    "       PROCEDURE DIVISION.",
+    "           OPEN OUTPUT FI.",
+    "           INITIATE R.",
+    "           GENERATE D.",
+    "           TERMINATE R.",
+    "           CLOSE FI.",
+    "           OPEN INPUT FB.",
+    "           READ FB.",
+    "           DISPLAY B(1:1).",
+    "           CLOSE FB.",
+    "           GOBACK.",
+    ""
+   ],
+   "GRP.cpy": [
+    "       01 OLD TYPE DETAIL LINE PLUS 1.",
+    "           05 COLUMN 1 PIC X VALUE \"x\".",
+    ""
+   ]
+  },
+  "told": ": a report group, not yet; write $SET NOOLDCOPY before the entry and $SET OLDCOPY behind it, and REPLACING ==01 OLD== BY == == in the COPY"
+ },
+ {
+  "id": "OLC-046b",
+  "page": "IBM GC26-3857-3, pp. 408-409, option 2",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       ENVIRONMENT DIVISION.",
+    "       INPUT-OUTPUT SECTION.",
+    "       FILE-CONTROL.",
+    "           SELECT FI ASSIGN \"fi.txt\".",
+    "           SELECT FB ASSIGN \"fi.txt\" LINE SEQUENTIAL.",
+    "       DATA DIVISION.",
+    "       FILE SECTION.",
+    "       FD FI REPORT IS R.",
+    "       FD FB.",
+    "       01 B PIC X(20).",
+    "       REPORT SECTION.",
+    "       RD R.",
+    "       01 COPY GRP.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"RAN\".",
+    "           GOBACK.",
+    ""
+   ],
+   "GRP.cpy": [
+    "       01 OLD TYPE DETAIL LINE PLUS 1.",
+    "           05 COLUMN 1 PIC X VALUE \"x\".",
+    ""
+   ]
+  },
+  "told": ": a report group, not yet; write $SET NOOLDCOPY before the entry and $SET OLDCOPY behind it, and REPLACING ==01 OLD== BY == == in the COPY"
+ },
+ {
+  "id": "OLC-047",
+  "page": "cmh1742952254017 (VC 12.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       ENVIRONMENT DIVISION.",
+    "       INPUT-OUTPUT SECTION.",
+    "       FILE-CONTROL.",
+    "           SELECT FI ASSIGN \"fi.txt\".",
+    "           SELECT FB ASSIGN \"fi.txt\" LINE SEQUENTIAL.",
+    "       DATA DIVISION.",
+    "       FILE SECTION.",
+    "       FD FI REPORT IS R.",
+    "       FD FB.",
+    "       01 B PIC X(20).",
+    "       REPORT SECTION.",
+    "       RD R.",
+    "       01 D TYPE DETAIL LINE PLUS 1.",
+    "           05 COLUMN 1 PIC X VALUE \"x\".",
+    "       PROCEDURE DIVISION.",
+    "           CALL \"SUB\".",
+    "           GOBACK.",
+    "       END PROGRAM A.",
+    "       PROGRAM-ID. SUB.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 P COPY ELEM.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    "       END PROGRAM SUB.",
+    ""
+   ],
+   "ELEM.cpy": [
+    "       01 OLD PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "shows": [
+   "hello"
+  ]
+ },
+ {
+  "id": "OLC-048a",
+  "page": "searched: docs/evidence/micro-focus.md#mf-oldcopy",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X COPY M.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ],
+   "ELEM.cpy": [
+    "       01 OLD PIC X(5) VALUE \"hello\".",
+    ""
+   ],
+   "M.cpy": [
+    "           COPY ELEM.",
+    ""
+   ]
+  },
+  "told": ": the copybook begins with COPY ELEM, not with an entry; name the copybook which it copies in the COPY of the entry (UDI031 "
+ },
+ {
+  "id": "OLC-048b",
+  "page": "searched: docs/evidence/micro-focus.md#mf-oldcopy",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X COPY M.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ],
+   "M.cpy": [
+    "           REPLACE ==A== BY ==B==.",
+    "       01 OLD PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "told": ": the copybook begins with REPLACE, not with a data description entry; let the copybook begin with the entry, or, if it goes on with the entry before COPY, write $SET NOOLDCOPY before the entry and $SET OLDCOPY behind it (UDI031 "
+ },
+ {
+  "id": "OLC-049",
+  "page": "searched: docs/evidence/micro-focus.md#mf-oldcopy",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X COPY PICM.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ],
+   "PICM.cpy": [
+    "           PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "told": ": the copybook begins with PIC, not with a data description entry; let the copybook begin with the entry, or, if it goes on with the entry before COPY, write $SET NOOLDCOPY before the entry and $SET OLDCOPY behind it (UDI031 "
+ },
+ {
+  "id": "OLC-050a",
+  "page": "searched: docs/evidence/micro-focus.md#mf-oldcopy",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X COPY M.",
+    "       01 NEXT-ONE PIC X VALUE \"n\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY NEXT-ONE.",
+    "           GOBACK.",
+    ""
+   ],
+   "M.cpy": [
+    ""
+   ]
+  },
+  "told": ": the copybook has no data description entry; let the copybook begin with the entry, or, if it goes on with the entry before COPY, write $SET NOOLDCOPY before the entry and $SET OLDCOPY behind it (UDI031 "
+ },
+ {
+  "id": "OLC-050b",
+  "page": "searched: docs/evidence/micro-focus.md#mf-oldcopy",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X COPY M.",
+    "       01 NEXT-ONE PIC X VALUE \"n\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY NEXT-ONE.",
+    "           GOBACK.",
+    ""
+   ],
+   "M.cpy": [
+    "      * one",
+    "      * two",
+    ""
+   ]
+  },
+  "told": ": the copybook has no data description entry; let the copybook begin with the entry, or, if it goes on with the entry before COPY, write $SET NOOLDCOPY before the entry and $SET OLDCOPY behind it (UDI031 "
+ },
+ {
+  "id": "OLC-051a",
+  "page": "searched: docs/evidence/micro-focus.md#mf-oldcopy",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X COPY FIVES.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ],
+   "FIVES.cpy": [
+    "           05 F PIC X(5) VALUE \"five!\".",
+    ""
+   ]
+  },
+  "told": ": the copybook begins with an entry of level 05, not 01 or 77; write 01 X with a period before COPY, if the entries of the copybook are below it (UDI031 "
+ },
+ {
+  "id": "OLC-051b",
+  "page": "searched: docs/evidence/micro-focus.md#mf-oldcopy",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       77 X COPY FIVES.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ],
+   "FIVES.cpy": [
+    "           05 F PIC X(5) VALUE \"five!\".",
+    ""
+   ]
+  },
+  "told": ": the copybook begins with an entry of level 05, not 01 or 77; write 01 X with a period before COPY, if the entries of the copybook are below it (UDI031 "
+ },
+ {
+  "id": "OLC-052a",
+  "page": "searched: docs/evidence/micro-focus.md#mf-oldcopy",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X COPY FIL.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ],
+   "FIL.cpy": [
+    "       01 FILLER PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "told": ": the first entry of the copybook has no data-name; write $SET NOOLDCOPY before the entry and $SET OLDCOPY behind it, and take the level-number and FILLER of the copybook away with REPLACING (UDI031 "
+ },
+ {
+  "id": "OLC-052b",
+  "page": "searched: docs/evidence/micro-focus.md#mf-oldcopy",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X COPY NOFIL.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ],
+   "NOFIL.cpy": [
+    "       01 PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "told": ": the first entry of the copybook has no data-name; write $SET NOOLDCOPY before the entry and $SET OLDCOPY behind it, and take the level-number of the copybook away with REPLACING (UDI031 "
+ },
+ {
+  "id": "OLC-053",
+  "page": "searched: docs/evidence/micro-focus.md#mf-oldcopy",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X COPY ELEM REPLACING ==01 OLD== BY == ==.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ],
+   "ELEM.cpy": [
+    "       01 OLD PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "told": ": after REPLACING the copybook begins with PIC, not with a data description entry; leave out the phrase which takes the level-number and the data-name away, as OLDCOPY does that; let the copybook begin with the entry, or, if it goes on with the entry before COPY, write $SET NOOLDCOPY before the entry and $SET OLDCOPY behind it (UDI031 "
+ },
+ {
+  "id": "OLC-054",
+  "page": "cmh1742952254017 (VC 12.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X COPY FIL REPLACING FILLER BY NEW.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ],
+   "FIL.cpy": [
+    "       01 FILLER PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "shows": [
+   "hello"
+  ]
+ },
+ {
+  "id": "OLC-055",
+  "page": "searched: docs/evidence/micro-focus.md#mf-oldcopy",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 Y PIC X(5) VALUE \"abcde\".",
+    "           COPY O REPLACING ==P== BY ==P REDEFINES Y==.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ],
+   "ELEM.cpy": [
+    "       01 OLD PIC X(5) VALUE \"hello\".",
+    ""
+   ],
+   "O.cpy": [
+    "       01 P COPY ELEM.",
+    ""
+   ]
+  },
+  "told": ": the entry before it has REDEFINES, and no page tells whether that stays when the entry is replaced; write $SET NOOLDCOPY before the entry and $SET OLDCOPY behind it, and take the level-number and the data-name of the copybook away with REPLACING (UDI031 "
+ },
+ {
+  "id": "OLC-056a",
+  "page": "searched: docs/evidence/micro-focus.md#mf-oldcopy",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET PANVALET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X COPY M.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ],
+   "ELEM.cpy": [
+    "       01 OLD PIC X(5) VALUE \"hello\".",
+    ""
+   ],
+   "M.cpy": [
+    "       ++INCLUDE ELEM",
+    ""
+   ]
+  },
+  "told": ": the copybook begins with ++INCLUDE ELEM, not with an entry; name the copybook which it copies in the COPY of the entry (UDI031 "
+ },
+ {
+  "id": "OLC-056b",
+  "page": "searched: docs/evidence/micro-focus.md#mf-oldcopy",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET PANVALET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X COPY M.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ],
+   "ELEM.cpy": [
+    "       01 OLD PIC X(5) VALUE \"hello\".",
+    ""
+   ],
+   "M.cpy": [
+    "      *++INCLUDE ELEM",
+    ""
+   ]
+  },
+  "told": ": the copybook begins with ++INCLUDE ELEM, not with an entry; name the copybook which it copies in the COPY of the entry (UDI031 "
+ },
+ {
+  "id": "OLC-057a",
+  "page": "searched: docs/evidence/micro-focus.md#mf-oldcopy",
+  "state": "holds",
+  "options": [
+   "--unspecified",
+   "UDI031=unguaranteed"
+  ],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 Y PIC X(4) VALUE \"abcd\".",
+    "       01 X REDEFINES Y COPY RED.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ],
+   "RED.cpy": [
+    "       01 OLD REDEFINES Y.",
+    "           05 R PIC X(4).",
+    ""
+   ]
+  },
+  "told": "unguaranteed"
+ },
+ {
+  "id": "OLC-057b",
+  "page": "searched: docs/evidence/micro-focus.md#mf-oldcopy",
+  "state": "holds",
+  "options": [
+   "--unspecified",
+   "UDI031=measured"
+  ],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 Y PIC X(4) VALUE \"abcd\".",
+    "       01 X REDEFINES Y COPY RED.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ],
+   "RED.cpy": [
+    "       01 OLD REDEFINES Y.",
+    "           05 R PIC X(4).",
+    ""
+   ]
+  },
+  "told": "measured"
+ },
+ {
+  "id": "OLC-062",
+  "page": "cmh1742952254017 (VC 12.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 P COPY ELEM REPLACING",
+    "           ==OLD PIC X(5) VALUE \"hello\"==",
+    "           BY ==OLD PIC X(4) VALUE \"hell\"==.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY P.",
+    "           DISPLAY LENGTH OF P.",
+    "           GOBACK.",
+    ""
+   ],
+   "ELEM.cpy": [
+    "       01 OLD PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "shows": [
+   "hell",
+   "000000004"
+  ]
+ },
+ {
+  "id": "OLC-063a",
+  "page": "ours: every reading gives the same item",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X COPY E77.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ],
+   "E77.cpy": [
+    "       77 OLD PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "shows": [
+   "hello"
+  ]
+ },
+ {
+  "id": "OLC-063b",
+  "page": "ours: every reading gives the same item",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       77 X COPY ELEM.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ],
+   "ELEM.cpy": [
+    "       01 OLD PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "shows": [
+   "hello"
+  ]
+ },
+ {
+  "id": "OLC-064a",
+  "page": "searched: docs/evidence/micro-focus.md#mf-oldcopy",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       77 X COPY REC.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ],
+   "REC.cpy": [
+    "       01 OLD.",
+    "           05 F PIC X(5) VALUE \"AAAAA\".",
+    "           05 N PIC 9(5) VALUE 35.",
+    ""
+   ]
+  },
+  "told": ": the entry has level 77, that of the copybook 01 and items below it; give both level 01 (UDI031 "
+ },
+ {
+  "id": "OLC-064b",
+  "page": "searched: docs/evidence/micro-focus.md#mf-oldcopy",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X COPY M.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ],
+   "M.cpy": [
+    "       77 OLD.",
+    "           05 F PIC X(5).",
+    ""
+   ]
+  },
+  "told": ": the entry has level 01, that of the copybook 77 and items below it; give both level 01 (UDI031 "
+ },
+ {
+  "id": "OLC-065a",
+  "page": "searched: docs/evidence/micro-focus.md#mf-oldcopy",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 G.",
+    "           05 X COPY PICM.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ],
+   "PICM.cpy": [
+    "           PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "told": ": no page tells whether it replaces an entry of level 05 or goes on with it; write $SET NOOLDCOPY before the entry and $SET OLDCOPY behind it (UDI031 "
+ },
+ {
+  "id": "OLC-065b",
+  "page": "searched: docs/evidence/micro-focus.md#mf-oldcopy",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 G.",
+    "           05 X COPY E05.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ],
+   "E05.cpy": [
+    "           05 OLD PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "told": ": no page tells whether it replaces an entry of level 05 or goes on with it; write $SET NOOLDCOPY before the entry and $SET OLDCOPY behind it, and REPLACING ==05 OLD== BY == == in the COPY (UDI031 "
+ },
+ {
+  "id": "OLC-066",
+  "page": "searched: docs/evidence/micro-focus.md#mf-oldcopy",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 G.",
+    "           05 F PIC X(4).",
+    "           88 IS-ON COPY VAL.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"RAN\".",
+    "           GOBACK.",
+    ""
+   ],
+   "VAL.cpy": [
+    "           VALUE \"abcd\".",
+    ""
+   ]
+  },
+  "told": ": no page tells whether it replaces an entry of level 88 or goes on with it; write $SET NOOLDCOPY before the entry and $SET OLDCOPY behind it (UDI031 "
+ },
+ {
+  "id": "OLC-067",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "           EXEC SQL BEGIN DECLARE SECTION END-EXEC.",
+    "       01 P COPY ELEM.",
+    "           EXEC SQL END DECLARE SECTION END-EXEC.",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL SELECT N INTO :P FROM T END-EXEC.",
+    "           DISPLAY \"RAN\".",
+    "           GOBACK.",
+    ""
+   ],
+   "ELEM.cpy": [
+    "       01 OLD PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "told": "ELEM.cpy: line 1), which Pro*COBOL does not read"
+ },
+ {
+  "id": "OLC-068a",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "           EXEC SQL BEGIN DECLARE SECTION END-EXEC.",
+    "       01 P COPY REC.",
+    "           EXEC SQL END DECLARE SECTION END-EXEC.",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL SELECT N INTO :P FROM T END-EXEC.",
+    "           DISPLAY \"RAN\".",
+    "           GOBACK.",
+    ""
+   ],
+   "REC.cpy": [
+    "       01 OLD.",
+    "           05 F PIC X(5) VALUE \"AAAAA\".",
+    "           05 N PIC 9(5) VALUE 35.",
+    ""
+   ]
+  },
+  "told": "REC.cpy: line 1), which Pro*COBOL does not read"
+ },
+ {
+  "id": "OLC-068b",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "           EXEC SQL BEGIN DECLARE SECTION END-EXEC.",
+    "       01 P COPY REC.",
+    "           EXEC SQL END DECLARE SECTION END-EXEC.",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL SELECT N INTO :F FROM T END-EXEC.",
+    "           DISPLAY \"RAN\".",
+    "           GOBACK.",
+    ""
+   ],
+   "REC.cpy": [
+    "       01 OLD.",
+    "           05 F PIC X(5) VALUE \"AAAAA\".",
+    "           05 N PIC 9(5) VALUE 35.",
+    ""
+   ]
+  },
+  "told": "REC.cpy: line 2), which Pro*COBOL does not read"
+ },
+ {
+  "id": "OLC-069",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "           EXEC SQL BEGIN DECLARE SECTION END-EXEC.",
+    "       01 P COPY REC.",
+    "           05 H PIC X.",
+    "           EXEC SQL END DECLARE SECTION END-EXEC.",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL SELECT N INTO :H FROM T END-EXEC.",
+    "           DISPLAY \"RAN\".",
+    "           GOBACK.",
+    ""
+   ],
+   "REC.cpy": [
+    "       01 OLD.",
+    "           05 F PIC X(5) VALUE \"AAAAA\".",
+    "           05 N PIC 9(5) VALUE 35.",
+    ""
+   ]
+  },
+  "told": "REC.cpy: line 1), which Pro*COBOL does not read"
+ },
+ {
+  "id": "OLC-070",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "           EXEC SQL BEGIN DECLARE SECTION END-EXEC.",
+    "           EXEC SQL INCLUDE MEMB END-EXEC.",
+    "           EXEC SQL END DECLARE SECTION END-EXEC.",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL SELECT N INTO :P FROM T END-EXEC.",
+    "           DISPLAY \"RAN\".",
+    "           GOBACK.",
+    ""
+   ],
+   "ELEM.cpy": [
+    "       01 OLD PIC X(5) VALUE \"hello\".",
+    ""
+   ],
+   "MEMB.cob": [
+    "       01 P COPY ELEM.",
+    ""
+   ]
+  },
+  "told": "ELEM.cpy: line 1), which Pro*COBOL does not read"
+ },
+ {
+  "id": "OLC-071",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "           EXEC SQL BEGIN DECLARE SECTION END-EXEC.",
+    "       01 P COPY ELEM.",
+    "       01 H PIC X(5).",
+    "           EXEC SQL END DECLARE SECTION END-EXEC.",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL SELECT N INTO :H FROM T END-EXEC.",
+    "           MOVE H TO P.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ],
+   "ELEM.cpy": [
+    "       01 OLD PIC X(5) VALUE \"hello\".",
+    ""
+   ],
+   "in.toml": [
+    "format = 1",
+    "name = \"x\"",
+    "",
+    "[[sql]]",
+    "statement = \"SELECT N INTO :H FROM T\"",
+    "rows = [[\"world\"]]",
+    ""
+   ]
+  },
+  "shows": [
+   "world"
+  ]
+ },
+ {
+  "id": "OLC-074",
+  "page": "HRLHLHCOMP02 (VC 7.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 P COPY ELEM SUPPRESS.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ],
+   "ELEM.cpy": [
+    "       01 OLD PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "shows": [
+   "hello"
+  ]
+ },
+ {
+  "id": "OLC-075a",
+  "page": "HRLHLHCOMP02 (VC 7.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 P COPY \"ELEM.CPY\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ],
+   "ELEM.CPY": [
+    "       01 OLD PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "shows": [
+   "hello"
+  ]
+ },
+ {
+  "id": "OLC-075b",
+  "page": "HRLHLHCOMP02 (VC 7.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 P COPY ELEM OF LIB.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ],
+   "LIB/ELEM.cpy": [
+    "       01 OLD PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "shows": [
+   "hello"
+  ]
+ },
+ {
+  "id": "OLC-075c",
+  "page": "HRLHLHCOMP02 (VC 7.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 P COPY ELEM IN LIB.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ],
+   "LIB/ELEM.cpy": [
+    "       01 OLD PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "shows": [
+   "hello"
+  ]
+ },
+ {
+  "id": "OLC-075d",
+  "page": "HRLHLHCOMP02 (VC 7.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X COPY \"PICM.CPY\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ],
+   "PICM.CPY": [
+    "           PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "told": "not supported: COPY \"PICM.CPY\" with OLDCOPY, at "
+ },
+ {
+  "id": "OLC-076",
+  "page": "HRLHLHCOMP02 (VC 7.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 P COPY REC SUFFIXING ZZ.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY FZZ OF P.",
+    "           GOBACK.",
+    ""
+   ],
+   "REC.cpy": [
+    "       01 OLD.",
+    "           05 F PIC X(5) VALUE \"AAAAA\".",
+    "           05 N PIC 9(5) VALUE 35.",
+    ""
+   ]
+  },
+  "shows": [
+   "AAAAA"
+  ]
+ },
+ {
+  "id": "OLC-077a",
+  "page": "HRLHLHCOMP02 (VC 7.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 P COPY AJ JOINING B AS PREFIX.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY B-A-F OF P.",
+    "           GOBACK.",
+    ""
+   ],
+   "AJ.cpy": [
+    "       01 A-OLD.",
+    "           05 A-F PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "shows": [
+   "hello"
+  ]
+ },
+ {
+  "id": "OLC-077b",
+  "page": "HRLHLHCOMP02 (VC 7.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 P COPY AJ DISJOINING A JOINING B AS PREFIX.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY B-F OF P.",
+    "           GOBACK.",
+    ""
+   ],
+   "AJ.cpy": [
+    "       01 A-OLD.",
+    "           05 A-F PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "shows": [
+   "hello"
+  ]
+ },
+ {
+  "id": "OLC-078",
+  "page": "cmh1742952254017 (VC 12.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           COPY WHOLE PREFIXING ZZ.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY ZZP.",
+    "           DISPLAY ZZF.",
+    "           GOBACK.",
+    ""
+   ],
+   "REC.cpy": [
+    "       01 OLD.",
+    "           05 F PIC X(5) VALUE \"AAAAA\".",
+    "           05 N PIC 9(5) VALUE 35.",
+    ""
+   ],
+   "WHOLE.cpy": [
+    "       01 P COPY REC.",
+    ""
+   ]
+  },
+  "shows": [
+   "AAAAA00035",
+   "AAAAA"
+  ]
+ },
+ {
+  "id": "OLC-079",
+  "page": "IBM GC28-6394-6, pp. 314-315, options 1 to 5",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       ENVIRONMENT DIVISION.",
+    "       INPUT-OUTPUT SECTION.",
+    "       FILE-CONTROL.",
+    "           SELECT FI COPY SEL.",
+    "           SELECT SO ASSIGN \"so.dat\".",
+    "           SELECT FR ASSIGN \"fr.txt\".",
+    "       DATA DIVISION.",
+    "       FILE SECTION.",
+    "       FD FI COPY FDC.",
+    "       01 I PIC X(5).",
+    "       SD SO COPY FDC.",
+    "       01 J PIC X(5).",
+    "       FD FR REPORT IS R.",
+    "       REPORT SECTION.",
+    "       RD R COPY RDC.",
+    "       01 D TYPE DETAIL LINE PLUS 1.",
+    "           05 COLUMN 1 PIC X VALUE \"x\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"RAN\".",
+    "           GOBACK.",
+    ""
+   ],
+   "SEL.cpy": [
+    "           ASSIGN \"fi.dat\".",
+    ""
+   ],
+   "FDC.cpy": [
+    "           RECORD CONTAINS 5 CHARACTERS.",
+    ""
+   ],
+   "RDC.cpy": [
+    "           PAGE LIMIT 60.",
+    ""
+   ]
+  },
+  "shows": [
+   "RAN"
+  ]
+ },
+ {
+  "id": "OLC-080",
+  "page": "HRLHLHCOMP02 (VC 7.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 P COPY FREEM.",
+    "       01 Q PIC X(2) VALUE \"qq\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY P.",
+    "           DISPLAY Q.",
+    "           GOBACK.",
+    ""
+   ],
+   "FREEM.cpy": [
+    "      $SET SOURCEFORMAT\"FREE\"",
+    "01 OLD PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "shows": [
+   "hello",
+   "qq"
+  ]
+ },
+ {
+  "id": "OLC-081",
+  "page": "HRLHLHCOMP0N (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 P COPY IFM.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ],
+   "IFM.cpy": [
+    "      $IF NOSUCH DEFINED",
+    "       01 WRONG PIC X.",
+    "      $ELSE",
+    "       01 OLD PIC X(5) VALUE \"hello\".",
+    "      $END",
+    ""
+   ]
+  },
+  "shows": [
+   "hello"
+  ]
+ },
+ {
+  "id": "OLC-082a",
+  "page": "ours: with the clause a debugging line is text of the program",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 P COPY DBG.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ],
+   "DBG.cpy": [
+    "      D    01 DBG PIC X VALUE \"d\".",
+    "       01 OLD PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "shows": [
+   "hello"
+  ]
+ },
+ {
+  "id": "OLC-082b",
+  "page": "ours: with the clause a debugging line is text of the program",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       ENVIRONMENT DIVISION.",
+    "       CONFIGURATION SECTION.",
+    "       SOURCE-COMPUTER. X WITH DEBUGGING MODE.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 P COPY DBG.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY P.",
+    "           DISPLAY OLD.",
+    "           GOBACK.",
+    ""
+   ],
+   "DBG.cpy": [
+    "      D    01 DBG PIC X VALUE \"d\".",
+    "       01 OLD PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "shows": [
+   "d",
+   "hello"
+  ]
+ },
+ {
+  "id": "OLC-083a",
+  "page": "ours: the text of the message, which has to be true",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 G.",
+    "      $SET NOOLDCOPY",
+    "           05 X COPY PICM.",
+    "      $SET OLDCOPY",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ],
+   "PICM.cpy": [
+    "           PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "shows": [
+   "hello"
+  ]
+ },
+ {
+  "id": "OLC-083b",
+  "page": "ours: the text of the message, which has to be true",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 G.",
+    "      $SET NOOLDCOPY",
+    "           05 X COPY E05 REPLACING ==05 OLD== BY == ==.",
+    "      $SET OLDCOPY",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ],
+   "E05.cpy": [
+    "           05 OLD PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "shows": [
+   "hello"
+  ]
+ },
+ {
+  "id": "OLC-084a",
+  "page": "ours: the text of the message, which has to be true",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       SCREEN SECTION.",
+    "      $SET NOOLDCOPY",
+    "       01 S COPY SCR REPLACING ==01 OLD== BY == ==.",
+    "      $SET OLDCOPY",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"RAN\".",
+    "           GOBACK.",
+    ""
+   ],
+   "SCR.cpy": [
+    "       01 OLD.",
+    "           05 LINE 1 COLUMN 1 VALUE \"s\".",
+    ""
+   ]
+  },
+  "shows": [
+   "RAN"
+  ]
+ },
+ {
+  "id": "OLC-084b",
+  "page": "ours: the text of the message, which has to be true",
+  "state": "holds",
+  "options": [
+   "--rules",
+   "unix.toml"
+  ],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       ENVIRONMENT DIVISION.",
+    "       INPUT-OUTPUT SECTION.",
+    "       FILE-CONTROL.",
+    "           SELECT FI ASSIGN \"fi.txt\".",
+    "           SELECT FB ASSIGN \"fi.txt\" LINE SEQUENTIAL.",
+    "       DATA DIVISION.",
+    "       FILE SECTION.",
+    "       FD FI REPORT IS R.",
+    "       FD FB.",
+    "       01 B PIC X(20).",
+    "       REPORT SECTION.",
+    "       RD R.",
+    "      $SET NOOLDCOPY",
+    "       01 D COPY GRP REPLACING ==01 OLD== BY == ==.",
+    "      $SET OLDCOPY",
+    "       PROCEDURE DIVISION.",
+    "           OPEN OUTPUT FI.",
+    "           INITIATE R.",
+    "           GENERATE D.",
+    "           TERMINATE R.",
+    "           CLOSE FI.",
+    "           OPEN INPUT FB.",
+    "           READ FB.",
+    "           DISPLAY B(1:1).",
+    "           CLOSE FB.",
+    "           GOBACK.",
+    ""
+   ],
+   "GRP.cpy": [
+    "       01 OLD TYPE DETAIL LINE PLUS 1.",
+    "           05 COLUMN 1 PIC X VALUE \"x\".",
+    ""
+   ],
+   "unix.toml": [
+    "format = 1",
+    "name = \"unix-mf\"",
+    "extends = [\"MF\"]",
+    "platform = \"unix\"",
+    ""
+   ]
+  },
+  "shows": [
+   "x"
+  ]
+ },
+ {
+  "id": "OLC-085a",
+  "page": "ours: the text of the message, which has to be true",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "      $SET NOOLDCOPY",
+    "       01 COPY NAMEM.",
+    "      $SET OLDCOPY",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY NAMED.",
+    "           GOBACK.",
+    ""
+   ],
+   "NAMEM.cpy": [
+    "           NAMED PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "shows": [
+   "hello"
+  ]
+ },
+ {
+  "id": "OLC-085b",
+  "page": "ours: the text of the message, which has to be true",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 P COPY ELEM.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ],
+   "ELEM.cpy": [
+    "       01 OLD PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "shows": [
+   "hello"
+  ]
+ },
+ {
+  "id": "OLC-086a",
+  "page": "ours: the text of the message, which has to be true",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 Y PIC X(4) VALUE \"abcd\".",
+    "      $SET NOOLDCOPY",
+    "       01 X REDEFINES Y",
+    "           COPY RED2 REPLACING ==01 OLD== BY == ==.",
+    "      $SET OLDCOPY",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ],
+   "RED2.cpy": [
+    "       01 OLD.",
+    "           05 R PIC X(4).",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "OLC-086b",
+  "page": "ours: the text of the message, which has to be true",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 Y PIC X(4) VALUE \"abcd\".",
+    "      $SET NOOLDCOPY",
+    "       77 X REDEFINES Y",
+    "           COPY E4 REPLACING ==77 OLD== BY == ==.",
+    "      $SET OLDCOPY",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ],
+   "E4.cpy": [
+    "       77 OLD PIC X(4).",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "OLC-087",
+  "page": "ours: the text of the message, which has to be true",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "      $SET NOOLDCOPY",
+    "       01 X PIC X(4) COPY VAL.",
+    "      $SET OLDCOPY",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ],
+   "VAL.cpy": [
+    "           VALUE \"abcd\".",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "OLC-088",
+  "page": "ours: the text of the message, which has to be true",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X COPY ELEM.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ],
+   "ELEM.cpy": [
+    "       01 OLD PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "shows": [
+   "hello"
+  ]
+ },
+ {
+  "id": "OLC-089a",
+  "page": "ours: the text of the message, which has to be true",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "      $SET NOOLDCOPY",
+    "       01 X COPY PICM.",
+    "      $SET OLDCOPY",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ],
+   "PICM.cpy": [
+    "           PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "shows": [
+   "hello"
+  ]
+ },
+ {
+  "id": "OLC-089b",
+  "page": "ours: the text of the message, which has to be true",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X COPY M.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ],
+   "M.cpy": [
+    "       01 OLD PIC X(5) VALUE \"hello\".",
+    "           REPLACE ==A== BY ==B==.",
+    ""
+   ]
+  },
+  "shows": [
+   "hello"
+  ]
+ },
+ {
+  "id": "OLC-089c",
+  "page": "ours: the text of the message, which has to be true",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X COPY ELEM.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ],
+   "ELEM.cpy": [
+    "       01 OLD PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "shows": [
+   "hello"
+  ]
+ },
+ {
+  "id": "OLC-090",
+  "page": "ours: the text of the message, which has to be true",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X. COPY FIVES.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ],
+   "FIVES.cpy": [
+    "           05 F PIC X(5) VALUE \"five!\".",
+    ""
+   ]
+  },
+  "shows": [
+   "five!"
+  ]
+ },
+ {
+  "id": "OLC-091",
+  "page": "ours: the text of the message, which has to be true",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X COPY REC.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ],
+   "REC.cpy": [
+    "       01 OLD.",
+    "           05 F PIC X(5) VALUE \"AAAAA\".",
+    "           05 N PIC 9(5) VALUE 35.",
+    ""
+   ]
+  },
+  "shows": [
+   "AAAAA00035"
+  ]
+ },
+ {
+  "id": "OLC-092a",
+  "page": "ours: the text of the message, which has to be true",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "      $SET NOOLDCOPY",
+    "       01 X COPY FIL REPLACING ==01 FILLER== BY == ==.",
+    "      $SET OLDCOPY",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ],
+   "FIL.cpy": [
+    "       01 FILLER PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "shows": [
+   "hello"
+  ]
+ },
+ {
+  "id": "OLC-092b",
+  "page": "ours: the text of the message, which has to be true",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "      $SET NOOLDCOPY",
+    "       01 X COPY NOFIL REPLACING ==01 PIC== BY ==PIC==.",
+    "      $SET OLDCOPY",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ],
+   "NOFIL.cpy": [
+    "       01 PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "shows": [
+   "hello"
+  ]
+ },
+ {
+  "id": "OLC-093",
+  "page": "ours: the text of the message, which has to be true",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 Y PIC X(4) VALUE \"abcd\".",
+    "       01 X REDEFINES Y",
+    "           COPY TAG REPLACING ==:TAG:== BY ==X==.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ],
+   "TAG.cpy": [
+    "       01 :TAG:-REC.",
+    "           05 :TAG:-F PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "told": ": the entry before it has REDEFINES, and no page tells whether that stays when the entry is replaced; write $SET NOOLDCOPY before the entry and $SET OLDCOPY behind it, and take the level-number and the data-name of the copybook away with REPLACING (UDI031 "
+ },
+ {
+  "id": "OLC-096",
+  "page": "searched: docs/evidence/micro-focus.md#mf-oldcopy",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X PIC X(4) COPY SELF.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"RAN\".",
+    "           GOBACK.",
+    ""
+   ],
+   "SELF.cpy": [
+    "       01 OLD PIC X(4) COPY SELF.",
+    ""
+   ]
+  },
+  "told": ": the entry before it has more than its level-number and its data-name; write $SET NOOLDCOPY before the entry and $SET OLDCOPY behind it, and REPLACING ==01 OLD== BY == == in the COPY (UDI031 "
+ },
+ {
+  "id": "OLC-097a",
+  "page": "searched: docs/evidence/micro-focus.md#mf-oldcopy",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X COPY M.",
+    "           05 F PIC X(5).",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ],
+   "M.cpy": [
+    "       77 OLD.",
+    ""
+   ]
+  },
+  "told": ": the entry has level 01, that of the copybook 77 and items below it; give both level 01 (UDI031 "
+ },
+ {
+  "id": "OLC-097b",
+  "page": "searched: docs/evidence/micro-focus.md#mf-oldcopy",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X COPY E77.",
+    "           COPY FIVES.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ],
+   "E77.cpy": [
+    "       77 OLD PIC X(5) VALUE \"hello\".",
+    ""
+   ],
+   "FIVES.cpy": [
+    "           05 F PIC X(5) VALUE \"five!\".",
+    ""
+   ]
+  },
+  "told": ": the entry has level 01, that of the copybook 77 and items below it; give both level 01 (UDI031 "
+ },
+ {
+  "id": "OLC-098a",
+  "page": "ours: every reading gives the same item",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X COPY E77.",
+    "       01 Q COPY ELEM.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY X.",
+    "           DISPLAY Q.",
+    "           GOBACK.",
+    ""
+   ],
+   "E77.cpy": [
+    "       77 OLD PIC X(5) VALUE \"hello\".",
+    ""
+   ],
+   "ELEM.cpy": [
+    "       01 OLD PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "shows": [
+   "hello",
+   "hello"
+  ]
+ },
+ {
+  "id": "OLC-098b",
+  "page": "ours: every reading gives the same item",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X COPY E77.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ],
+   "E77.cpy": [
+    "       77 OLD PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "shows": [
+   "hello"
   ]
  }
 ]

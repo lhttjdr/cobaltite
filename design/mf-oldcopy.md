@@ -1,10 +1,10 @@
 # OLDCOPY of Micro Focus
 
-`COPY` as the standard of 1968 has it: with the directive `OLDCOPY`, `01 name COPY member` and `77 name COPY member` put the first entry of the member in the place of the whole entry, under the name before `COPY`. Everything else about `COPY` is on [the page of COPY and REPLACE](copy-replace.md). Cases: [cases/mf-oldcopy.tsv](cases/mf-oldcopy.tsv). The code does not have this yet: every row is `no-test`, and `OLDCOPY` is refused where it is written.
+`COPY` as the standard of 1968 has it: with the directive `OLDCOPY`, `01 name COPY member` and `77 name COPY member` put the first entry of the member in the place of the whole entry, under the name before `COPY`. Everything else about `COPY` is on [the page of COPY and REPLACE](copy-replace.md). Cases: [cases/mf-oldcopy.tsv](cases/mf-oldcopy.tsv).
 
 ## Purpose and limits
 
-- Micro Focus only, every release, off by default (`NOOLDCOPY`, HRCDRHCDIR90). `$SET` can have it anywhere, and it counts for the `COPY` statements after it. The lists of `DIALECT` have `NOOLDCOPY`, so a `DIALECT` after it turns it off.
+- Micro Focus only, every release, off by default (`NOOLDCOPY`, HRCDRHCDIR90). `$SET` can have it anywhere, and it counts for the `COPY` statements after it. The lists of `DIALECT` have `NOOLDCOPY` from level 12 on, so a `DIALECT` after it turns it off. Those of level 11 for `MF` and the dialects of IBM do not name it (cyadir), and leave it as it is.
 - Done while the source is read. The text which it makes is that of `COPY member REPLACING ==01 OLD== BY == ==`, which layout, run, compiled programs, Java part, check, lint and graph read today. One part behind the parser has to know that a copybook made the entry: the host variables of Pro\*COBOL, below.
 - Left to others: `EXEC SQL INCLUDE`, `-INC` and `++INCLUDE`, which the page does not name; `cobaltite find copies` and the formatter, which read the statement as it is written.
 
@@ -54,13 +54,13 @@ The first state is `Data`, for a copybook which is read alone. A sentence has a 
 
 ## Steps
 
-1. **`CopyInclude`** does all that it does today, with its problems (a missing copybook, a recursion). With `old_copy` it pushes on the stack, in this order: the rest of the line, the end of the replacements, `End`, the member, `Start`, the start of the replacements. Then `set_applied`, as today. A `COPY` which is not applied (missing, recursive, refused, or no preprocessing) has no marks, and `OldCopy` has no rule for it: the general refusal of a `COPY` left in the text, which comes before this slice and is told on [the page of COPY](copy-replace.md), stops the program.
+1. **`CopyInclude`** does all that it does today, with its problems (a missing copybook, a recursion). With `old_copy` it pushes on the stack, in this order: the rest of the line, the end of the replacements, `End`, the member, the start of the replacements. `Start` it hands on itself, right behind the `COPY` statement: on the stack a directive on the first line of the member would come before it. Then `set_applied`, as today. A `COPY` which is not applied (missing, recursive, refused, or no preprocessing) has no marks, and `OldCopy` has no rule for it: the general refusal of a `COPY` left in the text, which comes before this slice and is told on [the page of COPY](copy-replace.md), stops the program.
 2. **`Replacing`** makes the replacements, those of statements around it too, on the whole text of the member and so before the name changes (General Rules for Format 1). `PREFIXING`, `SUFFIXING`, `JOINING` and `DISJOINING` are such phrases too, whether through `RenameNames` or `phrases_for_joining`, and see the member with its level-number and name: neither needs a change. The name of the first entry gets its prefix and is then dropped.
 3. **`OldCopy` meets `Start`** and takes it out. If the section is `Other`, or the sentence being read has no level, nothing is done: `COPY` behind a period, in `SELECT`, `FD`, `SD`, `RD`, in a paragraph.
 4. Else it judges **the entry before `COPY`**: R1 to R6, in this order.
 5. It reads **the start of the member** into its queue, with a second record of the same kind, until the end of the second run, the end of the sentence, the `End` of this member, or a tree by which another text was copied: `copyStatement` or `execSqlIncludeStatement` with `is_applied()`, or a directive with a node which has a `copybook()` (`-INC`, `++INCLUDE`). It judges it: R7 to R11. Only where one level is 1 and the other 77 it reads on for R10, to the first word behind the period which ends the first entry. This goes past `End`, into the text of the program behind `COPY` or of a next copybook, as an item below the entry can stand there; at the end of the source there is none. Trees and marks met on the way go into the queue and do not stop it. All that is in the queue is afterwards taken as if it came then, so a next `Start` in it is judged by steps 3 to 8.
 6. **The first two runs of the member are taken out** of the queue if they are a level and a name, refused or not. So a refused program gives `check` few further messages. All else goes on as it is. The record of the entry before `COPY` stays open and is fed with what goes on.
-7. A `copyStatement` which is applied is kept back until the next data is seen, as `Start` comes right behind it. Where the two words were taken out, it gets `set_replaces_entry()`; then it is handed on. No other `COPY` gets the mark.
+7. For a `copyStatement` which is applied the next data is looked at, as `Start` comes right behind it. Where the two words were taken out, it gets `set_replaces_entry()`; then it is handed on. No other `COPY` gets the mark.
 8. A refusal goes into `refused`, at most one for each `COPY`, the first which holds.
 
 `Start` and `End` never leave the stage. A second `COPY` in the first entry of the member (`01 Q COPY ELEM.`) needs nothing more: `01 Q` is gone, the open entry is `01 P`, and the inner `Start` meets step 3 with it.
@@ -69,13 +69,13 @@ The first state is `Data`, for a copybook which is read alone. A sentence has a 
 
 ### Host variables of Pro\*COBOL
 
-The entry of `01 P COPY ELEM.` begins in the program, and its description is in the copybook, which Pro\*COBOL does not read. `in_copybook_of_copy`, `generated_qualifiers`, `refuse_host_variables_in_copybooks` and, for the entry of a part of a `VARYING` item, `native_binaries` look at the first token of the entry only. They all ask one new function of `pro_cobol.rs` in its place: `copied_at(entry) -> Option<Position>`.
+The entry of `01 P COPY ELEM.` begins in the program, and its description is in the copybook, which Pro\*COBOL does not read. `in_copybook_of_copy`, `generated_qualifiers` and `refuse_host_variables_in_copybooks` ask one function of `pro_cobol.rs`: `copied_at(entry) -> Option<Position>`.
 
 - As today: the start of the first token of the entry, if its `replaced()` has a `copybook()`.
 - Else, if the entry has a `copyStatement` below it with `replaces_entry()`: the start of the first program-text token of the entry whose `replaced()` has a `copybook()`, or that of the statement if there is none.
 - Else none, as today: also for an entry which goes on in a copybook without the mark. A member of `EXEC SQL INCLUDE` is none (`by_precompiler`).
 
-Then `:P` is refused with the message there is, `not supported: the host variable P, declared in a copybook of COPY (<file>: line <n>), which Pro*COBOL does not read: …`, for an elementary item and for a group. An item which no `EXEC SQL` uses stays the compiler's. The clause `USAGE` in `native_binaries` is asked by its own first token, as today.
+Then `:P` is refused with the message there is, `not supported: the host variable P, declared in a copybook of COPY (<file>: line <n>), which Pro*COBOL does not read: …`, for an elementary item and for a group. An item which no `EXEC SQL` uses stays the compiler's. `native_binaries` asks the first token of the clause, `USAGE` or, for a part of a `VARYING` item, `PICTURE`: with and without `OLDCOPY` that is of the copybook.
 
 ## Decisions
 
@@ -133,18 +133,9 @@ The text of `UDI031`:
 - With `OLDCOPY` no program runs today, so none changes. One runs if its `COPY` statements are of the two forms, or are where the directive changes nothing. The others are refused at the statement and no longer at the directive.
 - Without `OLDCOPY` nothing changes, host variables included.
 
-## To be changed with the code
+## Tests
 
-| Where | What |
-| --- | --- |
-| `apps/cobaltite-cli/tests/source_cases.json` and `source_cases.rs` | The rows of this table with a program; `every_row_has_its_program` reads both tables. `CPR-046` becomes `ok`: `$SET OLDCOPY` in a program without `COPY` runs |
-| `crates/cobaltite-interp/tests/micro_focus_defaults.rs`, `crates/cobaltite-rules/src/options.rs`, `crates/cobaltite-rules/tests/mf_directives.rs` | `OLDCOPY` leaves the lists of what is refused; `mf_directives.rs` has it as `Accepted` with both forms |
-| `apps/cobaltite-cli/tests/unspecified.rs` | The test of refused directives takes `CMPR2` (`UDI032`, HRCDRHCDIR8K) in its place |
-| `crates/cobaltite-rules/tests/options_dump`, `crates/cobaltite-java/src/Unspecified.java` | Generated again; for Java with `COBALTITE_WRITE_UNSPECIFIED=1` |
-| `docs/unspecified-inventory.tsv` | The row of `UDI031`: its place is `old_copy.rs` |
-| `docs/using/input/procobol-options.md` and `docs/dialects/compatibility/README.md`, three languages | Where they tell of host variables in copybooks: also an item of `01 name COPY` with `OLDCOPY`, with the message, and the item in a member of `EXEC SQL INCLUDE` in its place |
-| `docs/dialects/compatibility/options.md` and `option-effects.md`, three languages | `OLDCOPY` leaves the table of what is refused whole (25 others) and the list of refused ones, and gets a line beside `TRUNCCOPY`: what it does, the refused forms, the pages |
-| `docs/using/copybooks.md`, three languages | A section on `COPY` of 1968: the example of the vendor, where to set the directive, the messages R1 to R11, each with its program before and after. `guide_copybooks.rs` runs its examples and checks the messages |
+The programs of the table are in `apps/cobaltite-cli/tests/source_cases.json`, a letter behind the number for each of several of one row. `source_cases.rs` runs them with `run`, compiled and in Java, and with `check`, `lint` and `analyze`. `old_copy.rs` has the rows about releases, dialects, projects and other commands, and `guide_copybooks.rs` the example and the table of messages of [the guide](../docs/using/copybooks.md#copy-of-the-standard-of-1968-oldcopy).
 
 ## Known limits
 

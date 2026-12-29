@@ -516,6 +516,15 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   cyadir of Object COBOL 4.1); the dialects of IBM set `TRUNCCOPY"8"`, the others `NOTRUNCCOPY`, the default. The
   pages do not tell whether a literal, which can have a folder and an extension, is cut, so `COPY` with a longer
   literal is refused. Object COBOL 4.1 also cuts the names of `++INCLUDE`, which `TRUNCINC` does (see `LIBRARIAN` and `PANVALET`).
+- `OLDCOPY` puts the first entry of a copybook in the place of `01 name COPY member` or `77 name COPY member`, under the name
+  before `COPY` (HRCDRHCDIR90, cmh1742952254017 with its example zzo1742953059363 of Visual COBOL 12.0; IBM GC26-3857-3,
+  pp. 408-409, and GC28-6394-6, pp. 314-315). It can be in any `$SET` and counts for the `COPY` statements after it;
+  `NOOLDCOPY` is the default, also of each `DIALECT` from level 12 on.
+  - Elsewhere `COPY` is as without it: behind a period, in `SELECT`, `FD`, `SD`, `RD` and in paragraphs.
+  - Refused, as the pages do not tell the result (`UDI031`): an entry of another level, with `REDEFINES`, without a name or
+    with more than its name, one of the Screen Section, and a copybook which does not begin with such an entry. A report
+    group is not done yet.
+  - Each message and what to write: [COPY of the standard of 1968](../../using/copybooks.md#copy-of-the-standard-of-1968-oldcopy).
 - `COPYEXT` gives the extensions which `COPY` tries in turn for a name without one, and only these, `""` for none (HRCDRHCDIR27 of Visual COBOL 11.0); a name with an extension is that of its file.
   - Its default is `"cbl,CPY"` on Windows and `",cbl,cpy"` on UNIX, so it is taken from `platform` of the rules (see semantic-rules.md); without that, a copybook is refused where the two would take other files, as with `BARE` and `BARE.cpy` in one folder.
   - Each dialect of `DIALECT` sets it: `"cbl,CPY,"` for `MF` (HRCDRHCDIRB7), `"CPY,CBL"` for those of IBM.
@@ -691,8 +700,8 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     which reads directives from a file; `CALLSORT` other than `"EXTSM"`; `DATACOMPRESS` and `KEYCOMPRESS` other than `"0"`,
     `IDXFORMAT` without a value and `"2"` (the others but `"0"`, `"8"` and `"21"` where an indexed file is opened, see
     [execution.md](execution.md#the-file-handler-configuration-of-micro-focus)), `IXNLSKEY`, `IXNUMKEY`, `LOCKTYPE"1"` and `"2"`, and `FCDREG`, as files are not kept in
-    those forms or with those blocks here; `ACTUAL-PARAMS`, `NCHAR"1"`, `JAPANESE"1"`
-    and `OLDCOPY`, for source which is not read so here (`LIBRARIAN`, `PANVALET` and `DIRECTIVES-IN-COMMENTS` are taken, see above); `SYMBSTART` without a number or above 255
+    those forms or with those blocks here; `ACTUAL-PARAMS`, `NCHAR"1"` and `JAPANESE"1"`,
+    for source which is not read so here (`LIBRARIAN`, `PANVALET` and `DIRECTIVES-IN-COMMENTS` are taken, see above); `SYMBSTART` without a number or above 255
     (the other numbers are accepted); `CURRENT-DATE` with years of four digits, which only Server Express 2.0 to 5.1 has;
     `CALL-RECOVERY` and `DATA-CONTEXT`, for CICS; and those whose pages do not tell enough or whose behaviour is not
     done here: `CMPR2`, `DEFAULTCALLS` other than `"0"` and `"1024"`, `FASTCALL`, `INITCALL`, `INITIAL"2"`,

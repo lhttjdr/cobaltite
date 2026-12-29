@@ -118,7 +118,7 @@ pub struct Dialect {
 pub struct BasisLevels(pub [cobaltite_rules::unspecified::Level; BASIS_POINTS.len()]);
 
 /// The points of conditional compilation of Micro Focus, which are met while the lines are read, and that of REPLACE in EXEC SQL.
-pub const CONDITION_POINTS: [&str; 3] = ["USR011", "USR013", "USR014"];
+pub const CONDITION_POINTS: [&str; 4] = ["USR011", "USR013", "USR014", "UDI031"];
 
 /// The points of [`BasisLevels`].
 pub const BASIS_POINTS: [&str; 9] = ["UDI069", "USR003", "USR004", "USR005", "USR006", "USR007", "USR008", "USR009", "USR010"];
@@ -222,6 +222,9 @@ pub struct WordDirectives {
     /// TRUNCCOPY: the names of copybooks are cut to so many characters, from 8 to 255
     /// (HRCDRHCDIR9A). It changes no words, but is set as these are, also by DIALECT.
     pub copy_names: Option<u8>,
+    /// OLDCOPY: COPY in an entry of level 01 or 77 as the standard of 1968 has it (HRCDRHCDIR90). Its default is NOOLDCOPY,
+    /// which each list of DIALECT has from level 12 on.
+    pub old_copy: bool,
     /// COPYEXT: the extensions tried in turn for the name of a copybook without one, `""` for none, in
     /// upper case and as written, with commas (HRCDRHCDIR27). `None` for its default, which is
     /// another on Windows than on UNIX; DIALECT"RM" sets `,cbl,CBL`.
@@ -451,6 +454,7 @@ impl WordDirectives {
         flag_as: None,
         flag_std: None,
         copy_names: None,
+        old_copy: false,
         copy_extensions: None,
         copy_search: None,
         copy_path: None,
@@ -609,6 +613,8 @@ impl WordDirectives {
                 ("NOFLAGSTD", _) => self.flag_std = None,
                 ("TRUNCCOPY", Some(length)) => self.copy_names = length.parse().ok().filter(|l| *l >= 8).or(self.copy_names),
                 ("NOTRUNCCOPY", _) => self.copy_names = None,
+                ("OLDCOPY", None) => self.old_copy = true,
+                ("NOOLDCOPY", None) => self.old_copy = false,
                 ("COPYEXT", Some(extensions)) => self.copy_extensions = Some(interned(extensions)),
                 ("COPYSEARCH", Some(search)) => self.copy_search = Some(interned(&search.to_ascii_uppercase())),
                 // COPYPATH($COBCPY), its default as each edition writes it (HRCDRHCDIRCQ): the folders of COBCPY.
@@ -1109,6 +1115,11 @@ impl Dialect {
     /// `None` where no compiler of this dialect has those statements.
     pub fn directives_of_libraries(&self) -> Option<WordDirectives> {
         (self.name == "MF").then_some(self.word_directives)
+    }
+
+    /// Whether COPY in an entry of level 01 or 77 replaces the entry: OLDCOPY of Micro Focus (HRCDRHCDIR90).
+    pub fn has_old_copy(&self) -> bool {
+        self.name == "MF" && self.word_directives.old_copy
     }
 
     /// Whether the BASIS mechanism edits the program before it is read: PREPROCESS(BASIS) from outside the source.
@@ -4479,6 +4490,7 @@ mod tests {
                 "LIBRARIAN",
                 "PANVALET",
                 "TRUNCCOPY\"8\"",
+                "OLDCOPY",
                 "OSVS",
                 "NOMF",
                 "FLAG\"VSC2\"",
@@ -4500,7 +4512,7 @@ mod tests {
     fn dialect_mf_and_ans85_set_their_whole_lists_hrcdrhcdirb7_hrcdrhcdirb0() {
         let before = r#"VSC2"3" COBOL370 ENTCOBOL MVS OS390 SAA"2" ISO2002 BS2000 XOPEN MS DG PREPROCESS"window1" COLOR ENDP
             PREPROCESS(PREXML) ENDP PREPROCESS(BASIS) ENDP LIBRARIAN PANVALET NOPANVALET-INCLUDES-IN-COMMENTS TRUNCINC"13"
-            INC-FORMAT"MAINFRAME" MF-OO PROGID-COMMENT MF"7" FLAG"VSC2" FLAGAS"S" FLAGSTD"H" TRUNCCOPY"9" COPYEXT"abc"
+            INC-FORMAT"MAINFRAME" MF-OO PROGID-COMMENT MF"7" FLAG"VSC2" FLAGAS"S" FLAGSTD"H" TRUNCCOPY"9" OLDCOPY COPYEXT"abc"
             COPYSEARCH"RM" COPYPATH"abc" FOLDCOPYNAME"LOWER" COMS85 ILGEN NOMF NOANS85"#;
         for ibm in ["OSVS", "DOSVS"] {
             for level in [Some("LEVEL-11"), Some("LEVEL-12"), Some("LEVEL-16"), Some("LEVEL-19"), Some("LEVEL-20"), Some("LEVEL-24"), None] {
@@ -4516,6 +4528,7 @@ mod tests {
                     flag_as: None,
                     copy_names: None,
                     mf_level: None,
+                    old_copy: false,
                     ..old
                 };
                 let extensions = WordDirectives::NONE.set("COPYEXT\"cbl,CPY,\"", level).copy_extensions;
@@ -4532,6 +4545,8 @@ mod tests {
                     entcobol: cyadir,
                     os390: cyadir,
                     progid_comment: cyadir,
+                    // The list of level 11 does not name it.
+                    old_copy: cyadir,
                     librarian: old.librarian.filter(|_| cyadir),
                     panvalet: old.panvalet.filter(|_| cyadir),
                     copy_extensions: if cyadir { old.copy_extensions } else { extensions },
@@ -4567,7 +4582,7 @@ mod tests {
     #[test]
     fn other_dialects_set_their_whole_lists_hrcdrhcdirb1_to_bc() {
         let before = r#"SAA"1" MVS OS390 ENTCOBOL COBOL370"1" VSC2"1" ISO2002 BS2000 XOPEN MS DG LIBRARIAN PANVALET TRUNCINC"13" COPYSEARCH"RM"
-            PROGID-COMMENT MF"7" FLAG"MF" FLAGAS"E" FLAGSTD"H" COPYEXT"abc" FOLDCOPYNAME"LOWER""#;
+            PROGID-COMMENT OLDCOPY MF"7" FLAG"MF" FLAGAS"E" FLAGSTD"H" COPYEXT"abc" FOLDCOPYNAME"LOWER""#;
         let extensions = |text: &str| WordDirectives::NONE.set(&format!("COPYEXT\"{text}\""), None).copy_extensions;
         let upper = Some(FoldCase::Upper);
         // What all of them do from level 12 on; IBM those of its mainframes, which have the same but for the words of each.
@@ -4582,6 +4597,7 @@ mod tests {
             flag_std: None,
             progid_comment: false,
             fold_copy_name: upper,
+            old_copy: false,
             ..old
         };
         let ibm = |old: WordDirectives| WordDirectives { flag_as: Some('S'), panvalet: None, copy_names: Some(8), copy_extensions: extensions("CPY,CBL"), os390: false, ..common(old) };

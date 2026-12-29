@@ -87,7 +87,7 @@ Micro Focus 指令的写法（Visual COBOL 11.0 的 HRCDRHCDIR0X 和 HHBUCHCOMP0
 
 Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个名字，430 页中的 371 页，HRCDRHCDIR01）逐个按名字、`NO` 形式和参数值与这里的选项对照过。其中 62 个用于 .NET 和 JVM 代码（`IL…`、`JVM…`、`JAVA-…`、`DOTNET`、`MANAGED-FNC-PARAM-BY`），Cobaltite 不生成这类代码。这里没有规则的指令作为未知指令被拒绝。
 
-**逐个实测的全部指令。** Visual COBOL 11.0 日文手册中有页面的 277 个指令里，184 个接受，34 个部分拒绝，59 个整个拒绝。`NCHAR` 和 `JAPANESE` 只在级别 1 被拒绝，`DBSPACE"MIXED"` 从 2.3 Update 1 起接受。每个被拒绝的形式都给出原因；只有页面不允许的形式被拒绝时不给原因（见下文）。
+**逐个实测的全部指令。** Visual COBOL 11.0 日文手册中有页面的 277 个指令里，185 个接受，34 个部分拒绝，58 个整个拒绝。`NCHAR` 和 `JAPANESE` 只在级别 1 被拒绝，`DBSPACE"MIXED"` 从 2.3 Update 1 起接受。每个被拒绝的形式都给出原因；只有页面不允许的形式被拒绝时不给原因（见下文）。
 
 测试方法：
 
@@ -98,7 +98,7 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
 整个拒绝（除 `NO` 形式外的所有形式）：
 
 - 33 个用于 .NET 和 JVM 代码，Cobaltite 不生成这种代码：`DOTNET`、`ILSTATIC` 和另外 31 个 `IL…` 指令。
-- 另外 26 个，原因见本节或 `options.rs` 的测试：
+- 另外 25 个，原因见本节或 `options.rs` 的测试：
 
 | 指令 | 页 | 指令 | 页 |
 |---|---|---|---|
@@ -106,11 +106,11 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
 | `AMODE` | HRCDRHCDIR9E | `LNKALIGN` | HRCDRHCDIR48 |
 | `BS2000` | HRCDRHCDIR1K | `NLS` | HRCDRHCDIR4L |
 | `CALL-RECOVERY` | HRCDRHCDIR1M | `ODOOSVS` | HRCDRHCDIR8Z |
-| `CMPR2` | HRCDRHCDIR8K | `OLDCOPY` | HRCDRHCDIR90 |
-| `DATA-CONTEXT` | HRCDRHCDIR2D | `OLDREADINTO` | HRCDRHCDIR4R |
-| `DB2` | HRCDRHCDIR7Z | `PCOMP` | HRCDRHCDIRC1 |
-| `DG` | HRCDRHCDIR2O | `PROTECT-LINKAGE` | HRCDRHCDIR5A |
-| `FASTCALL` | HRCDRHCDIR30 | `SIGN-FIXUP` | HRCDRHCDIR98 |
+| `CMPR2` | HRCDRHCDIR8K | `OLDREADINTO` | HRCDRHCDIR4R |
+| `DATA-CONTEXT` | HRCDRHCDIR2D | `PCOMP` | HRCDRHCDIRC1 |
+| `DB2` | HRCDRHCDIR7Z | `PROTECT-LINKAGE` | HRCDRHCDIR5A |
+| `DG` | HRCDRHCDIR2O | `SIGN-FIXUP` | HRCDRHCDIR98 |
+| `FASTCALL` | HRCDRHCDIR30 | `USE` | HRCDRHCDIR74 |
 | `FCDREG` | HRCDRHCDIR34 | `WB2` | HRCDRHCDIR79 |
 | `INITCALL` | HRCDRHCDIR3Q | `WB3` | HRCDRHCDIR7A |
 | `ISO2002` | HRCDRHCDIR3V | `WB` | HRCDRHCDIR78 |

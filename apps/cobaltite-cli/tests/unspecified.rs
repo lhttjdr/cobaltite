@@ -372,17 +372,17 @@ fn check_refuses_checkrefmod_of_2_3_udi008_guid_874f9c72() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// Directives and options no manual settles (ledger T0361): `$SET OLDCOPY` of Micro Focus (UDI031, HRCDRHCDIR90) and
+/// Directives and options no manual settles (ledger T0361): `$SET CMPR2` of Micro Focus (UDI032, HRCDRHCDIR8K) and
 /// `CBL NUMCHECK(ABD)` of IBM, which checks binary items too (UDI009, SC27-8714-03, pp. 388-392). `check` gives each as an
 /// error of kind `unspecified` with exit code 1, at the default level and at `unguaranteed`, where it was an uncertain
 /// warning before they were points; `run` executes nothing.
 #[test]
-fn check_refuses_directives_no_page_tells_udi031_hrcdrhcdir90_udi009_sc27_8714_03() {
-    let dir = folder("check-udi031", None);
+fn check_refuses_directives_no_page_tells_udi032_hrcdrhcdir8k_udi009_sc27_8714_03() {
+    let dir = folder("check-udi032", None);
     let body = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       PROCEDURE DIVISION.\n           DISPLAY 'NOT HERE'\n           STOP RUN.\n";
-    std::fs::write(dir.join("M.cbl"), format!("      $SET OLDCOPY\n{body}")).unwrap();
+    std::fs::write(dir.join("M.cbl"), format!("      $SET CMPR2\n{body}")).unwrap();
     std::fs::write(dir.join("I.cbl"), format!("       CBL NUMCHECK(ABD)\n{body}")).unwrap();
-    for (file, dialect, code, page) in [("M.cbl", "mf", "UDI031", "HRCDRHCDIR90"), ("I.cbl", "ibm", "UDI009", "SC27-8714-03")] {
+    for (file, dialect, code, page) in [("M.cbl", "mf", "UDI032", "HRCDRHCDIR8K"), ("I.cbl", "ibm", "UDI009", "SC27-8714-03")] {
         for (levels, level) in [(&[][..], "refuse"), (&["--unspecified", "unguaranteed"][..], "unguaranteed")] {
             let args = [&["check", "--json", "--dialect", dialect][..], levels, &[file]].concat();
             let out = cobaltite(&dir, &args);

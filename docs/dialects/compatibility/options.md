@@ -96,7 +96,7 @@ How a directive of Micro Focus is written (HRCDRHCDIR0X and HHBUCHCOMP08 of Visu
 
 Each of the 369 directives which have a syntax diagram in Visual COBOL 11.0, 376 names with their synonyms (371 of its 430 pages, HRCDRHCDIR01) was compared with the options here, by its name, its `NO` form and the values of its parameter. 62 are for .NET and JVM code (`IL…`, `JVM…`, `JAVA-…`, `DOTNET`, `MANAGED-FNC-PARAM-BY`), which Cobaltite does not produce. A directive without a rule here is refused as unknown.
 
-**Every directive, tested one by one.** Of the 277 directives with a page in the Japanese manual of Visual COBOL 11.0, 184 are accepted, 34 are refused in part and 59 are refused whole. `NCHAR` and `JAPANESE` are refused at level 1 only, and `DBSPACE"MIXED"` is accepted from 2.3 Update 1 on. Every refused form gives a reason; only forms which the pages do not allow are refused without one (see below).
+**Every directive, tested one by one.** Of the 277 directives with a page in the Japanese manual of Visual COBOL 11.0, 185 are accepted, 34 are refused in part and 58 are refused whole. `NCHAR` and `JAPANESE` are refused at level 1 only, and `DBSPACE"MIXED"` is accepted from 2.3 Update 1 on. Every refused form gives a reason; only forms which the pages do not allow are refused without one (see below).
 
 How it was tested:
 
@@ -107,7 +107,7 @@ How it was tested:
 Refused whole (all forms but `NO`):
 
 - 33 for .NET and JVM code, which Cobaltite does not produce: `DOTNET`, `ILSTATIC` and 31 other `IL…` directives.
-- 26 others, each with the reason given in this section or in the tests of `options.rs`:
+- 25 others, each with the reason given in this section or in the tests of `options.rs`:
 
 | Directive | Page | Directive | Page |
 |---|---|---|---|
@@ -115,11 +115,11 @@ Refused whole (all forms but `NO`):
 | `AMODE` | HRCDRHCDIR9E | `LNKALIGN` | HRCDRHCDIR48 |
 | `BS2000` | HRCDRHCDIR1K | `NLS` | HRCDRHCDIR4L |
 | `CALL-RECOVERY` | HRCDRHCDIR1M | `ODOOSVS` | HRCDRHCDIR8Z |
-| `CMPR2` | HRCDRHCDIR8K | `OLDCOPY` | HRCDRHCDIR90 |
-| `DATA-CONTEXT` | HRCDRHCDIR2D | `OLDREADINTO` | HRCDRHCDIR4R |
-| `DB2` | HRCDRHCDIR7Z | `PCOMP` | HRCDRHCDIRC1 |
-| `DG` | HRCDRHCDIR2O | `PROTECT-LINKAGE` | HRCDRHCDIR5A |
-| `FASTCALL` | HRCDRHCDIR30 | `SIGN-FIXUP` | HRCDRHCDIR98 |
+| `CMPR2` | HRCDRHCDIR8K | `OLDREADINTO` | HRCDRHCDIR4R |
+| `DATA-CONTEXT` | HRCDRHCDIR2D | `PCOMP` | HRCDRHCDIRC1 |
+| `DB2` | HRCDRHCDIR7Z | `PROTECT-LINKAGE` | HRCDRHCDIR5A |
+| `DG` | HRCDRHCDIR2O | `SIGN-FIXUP` | HRCDRHCDIR98 |
+| `FASTCALL` | HRCDRHCDIR30 | `USE` | HRCDRHCDIR74 |
 | `FCDREG` | HRCDRHCDIR34 | `WB2` | HRCDRHCDIR79 |
 | `INITCALL` | HRCDRHCDIR3Q | `WB3` | HRCDRHCDIR7A |
 | `ISO2002` | HRCDRHCDIR3V | `WB` | HRCDRHCDIR78 |

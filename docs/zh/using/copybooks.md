@@ -269,6 +269,60 @@ directives = ['FOLDCOPYNAME"LOWER"', 'COPYEXT"cpy,CPY,inc"']
 - 只尝试列表中的扩展名。空的一项（如 `COPYEXT",cbl,cpy"`）表示没有扩展名的名字。
 - `cobaltite.toml` 中 `[copybooks]` 的 `extensions` 对 Micro Focus 的 `COPY` 不起作用。
 
+## 1968 年标准的 COPY：OLDCOPY
+
+**使用 `OLDCOPY` 时，副本的第一个描述项替换 `01 name COPY member` 或 `77 name COPY member`，名字仍是 `COPY` 前面的那个。** OS/VS COBOL（`LANGLVL(1)`）的程序就是这样写的。在其他位置，`COPY` 与没有该指令时相同。
+
+```cobol
+      $SET OLDCOPY
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PRODUCT.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 PRODUCT-CODE COPY COPYPROD.
+       PROCEDURE DIVISION.
+           DISPLAY PRODUCT-CODE.
+           GOBACK.
+```
+
+`COPYPROD.cpy`：
+
+```cobol
+       01 PROD-CD.
+          05 ITEM-NAME PIC X(5) VALUE "SCREW".
+          05 ITEM-NUMBER PIC 9(5) VALUE 35.
+```
+
+```
+cobaltite run --dialect MF --preprocess PRODUCT.cbl
+```
+
+它显示 `SCREW00035`。`PRODUCT-CODE` 含有 `PROD-CD` 的各项，而 `PROD-CD` 没有定义。
+
+- 在描述项之前写 `$SET OLDCOPY`，或者用 `--directives OLDCOPY`，在项目中用 `directives = ['OLDCOPY']`。它一直有效到 `$SET NOOLDCOPY`。`DIALECT` 会关闭它，所以要写在 `DIALECT` 后面。
+- 先进行 `REPLACING`，这时名字还是副本里的名字。去掉第一个描述项的短语 `REPLACING ==01 OLD== BY == ==` 只用于没有 `OLDCOPY` 的程序。
+- 副本中引用其第一个描述项的名字不会改变。对于 `DEPENDING ON N OF OLD`，请写 `REPLACING OLD BY` 和你的名字。
+- 对 Pro\*COBOL 来说，这样的数据项在副本里，所以不能用作宿主变量（[EXEC SQL 与 COPY](input/procobol-options.md#procobol-exec-sql-in-copy)）。
+
+**谁会受影响。** 没有 `OLDCOPY` 时什么都不变。使用 `OLDCOPY` 且只含这两种形式的程序可以执行。在下列情况中，手册没有说明结果，或者尚未实现，程序会被拒绝，消息以 `not supported: COPY M with OLDCOPY` 开头：
+
+| 消息中有 | 描述项 | 副本 `M` 的开头 | 改写为 |
+| --- | --- | --- | --- |
+| `no page tells whether it replaces an entry of level 05 or goes on with it` | `05 X COPY M.` | `PIC X(5).` | `$SET NOOLDCOPY` `05 X COPY M.` `$SET OLDCOPY` |
+| `it is in the Screen Section` | `01 S COPY M.` | `01 OLD.` `05 LINE 1 VALUE "s".` | `$SET NOOLDCOPY` `01 S COPY M REPLACING ==01 OLD== BY == ==.` `$SET OLDCOPY` |
+| `a report group, not yet` | `01 D COPY M.` | `01 OLD TYPE DETAIL LINE PLUS 1.` `05 COLUMN 1 PIC X VALUE "x".` | `$SET NOOLDCOPY` `01 D COPY M REPLACING ==01 OLD== BY == ==.` `$SET OLDCOPY` |
+| `the entry of level 01 before it has no data-name` | `01 COPY M.` | `NAMED PIC X(5).` | `$SET NOOLDCOPY` `01 COPY M.` `$SET OLDCOPY` |
+| `the entry before it has REDEFINES` | `01 X REDEFINES Y COPY M.` | `01 OLD.` `05 R PIC X(4).` | `$SET NOOLDCOPY` `01 X REDEFINES Y COPY M REPLACING ==01 OLD== BY == ==.` `$SET OLDCOPY` |
+| `the entry before it has more than its level-number and its data-name` | `01 X PIC X(4) COPY M.` | `VALUE "abcd".` | `$SET NOOLDCOPY` `01 X PIC X(4) COPY M.` `$SET OLDCOPY` |
+| `the copybook begins with COPY ELEM, not with an entry` | `01 X COPY M.` | `COPY ELEM.` | `01 X COPY ELEM.` |
+| `the copybook begins with PIC, not with a data description entry` | `01 X COPY M.` | `PIC X(5).` | `$SET NOOLDCOPY` `01 X COPY M.` `$SET OLDCOPY` |
+| `after REPLACING the copybook begins with PIC` | `01 X COPY M REPLACING ==01 OLD== BY == ==.` | `01 OLD PIC X(5).` | `01 X COPY M.` |
+| `the copybook begins with an entry of level 05, not 01 or 77` | `01 X COPY M.` | `05 F PIC X(5).` | `01 X.` `COPY M.` |
+| `the entry has level 77, that of the copybook 01 and items below it` | `77 X COPY M.` | `01 OLD.` `05 F PIC X(5).` | `01 X COPY M.` |
+| `the first entry of the copybook has no data-name` | `01 X COPY M.` | `01 FILLER PIC X(5).` | `$SET NOOLDCOPY` `01 X COPY M REPLACING ==01 FILLER== BY == ==.` `$SET OLDCOPY` |
+
+最后一列替换该描述项，其中每一部分各占一行。
+
 ## 完整的项目示例
 
 用于 UNIX 的程序在 `src` 中，小写的副本在 `copy` 和 `../shared/copy` 中，其中一些的扩展名是 `.inc`；`unix.toml` 与[上文](#设置平台)相同：
