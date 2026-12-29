@@ -840,8 +840,8 @@ display g "."
 goback.
 --- out
 H.
-=== table-051 odo-string: STRING into the group fills the part of the count (HRLHLHPDFC0B)
---- status 0 dialect MF run yes compiled yes java no check yes graph yes
+=== table-051 odo-string: STRING into a group with ODO is refused: the receiver is elementary (HRLHLHPDFC07)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 data division.
@@ -855,8 +855,9 @@ move 9 to n move "123456789" to t
 move 4 to n string "ABCDEF" delimited by size into t on overflow display "OV" end-string display r(1:4)
 goback.
 --- out
-OV
-ABCD
+
+--- told
+HRLHLHPDFC07
 === table-052 odo-inspect: INSPECT of the group looks only at the part of the count (HRLHLHPDF40F)
 --- status 0 dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
@@ -8278,8 +8279,8 @@ procedure division.
 open output v write vr from "3ABC" close v open input v move 0 to n read v into t display t close v stop run.
 --- out
 3ABC
-=== table-347 count-string-into: STRING INTO a group whose own count is below the least number until then (HRLHLHPDFC0B, HRLHLHPDF40F)
---- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+=== table-347 count-string-into: STRING INTO a group whose own count is below the least number until then is refused: the receiver is elementary (HRLHLHPDFC07)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 data division.
@@ -8292,7 +8293,9 @@ procedure division.
 move 0 to n string "3ABC" delimited by size into t display t
 goback.
 --- out
-3ABC
+
+--- told
+HRLHLHPDFC07
 === table-348 count-unstring-into: UNSTRING INTO a group whose own count is below the least number until then (HRLHLHPDF40F)
 --- status 0 dialect MF run yes compiled yes java yes check yes graph yes
 identification division.

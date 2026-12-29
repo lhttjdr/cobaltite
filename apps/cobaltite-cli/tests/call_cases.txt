@@ -8695,7 +8695,7 @@ set address of b to address of x2 string "zz" delimited by size "abczde" delimit
 end program M.
 --- out
 abzzabch
-=== calls-589 string-back: STRING of parts of b into x, b within x (HRLHLHDPF60RU031)
+=== calls-589 string-back: STRING of parts of b into xe, b within it (HRLHLHDPF60RU031)
 --- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
@@ -8704,6 +8704,7 @@ working-storage section.
 01 x.
 05 x1 pic x(2) value "ab".
 05 x2 pic x(6) value "cdefgh".
+01 xe redefines x pic x(8).
 01 y pic x(8).
 01 n pic 9(4) value 1.
 01 z pic x(3).
@@ -8713,7 +8714,7 @@ linkage section.
 05 b1 pic x(2).
 05 b2 pic x(4).
 procedure division.
-set address of b to address of x2 string b(1:2) "-" b(1:2) delimited by size into x display x stop run.
+set address of b to address of x2 string b(1:2) "-" b(1:2) delimited by size into xe display x stop run.
 end program M.
 --- out
 cd--dfgh
@@ -8746,6 +8747,7 @@ working-storage section.
 01 x.
 05 x1 pic x(2) value "ab".
 05 x2 pic x(6) value "cdefgh".
+01 xe redefines x pic x(8).
 01 y pic x(8).
 01 n pic 9(4) value 1.
 01 z pic x(3).
@@ -8755,7 +8757,7 @@ linkage section.
 05 b1 pic x(2).
 05 b2 pic x(6).
 procedure division.
-set address of b to address of x move 3 to n string "12" b(3:2) delimited by size into x with pointer n display n display x stop run.
+set address of b to address of x move 3 to n string "12" b(3:2) delimited by size into xe with pointer n display n display x stop run.
 end program M.
 --- out
 0007
