@@ -143,9 +143,15 @@ fn what_constant_cannot_be_on_guid_7f6b6b3b() {
     nothing(&working("01 K CONSTANT VALUE \"AB\".\n 05 A PIC X.\n 05 B PIC X.\n01 L CONSTANT EXTERNAL PIC X.\n01 T TYPEDEF CONSTANT PIC X.\n01 CONSTANT-A PIC X VALUE \"A\".\n78 CONSTANT-B VALUE 1.\n01 N PIC 9 *> CONSTANT\n VALUE CONSTANT-B.", "MOVE 1 TO N\nMOVE \"B\" TO CONSTANT-A"));
 }
 
-/// CONSTANT is no reserved word without ISO2002 (HRLHLHARES01U005): an item can have the name.
+/// CONSTANT is no reserved word without ISO2002 (HRLHLHARES01U005): an item can have the name. An entry without a name which the page allows
+/// as a constant is one.
 #[test]
 fn an_item_with_the_name_constant_hrlhlhares01u005() {
+    for (data, statement) in [("01 CONSTANT.\n 05 A PIC X.", "MOVE \"B\" TO A"), ("01 CONSTANT VALUE \"AB\".\n 05 A PIC X(2).", "DISPLAY A")] {
+        nothing(&working(data, statement));
+    }
+    one(&working("01 CONSTANT VALUE \"AB\".\n 05 A PIC X(2).", "MOVE \"CD\" TO A"), "A cannot be given a value, as FILLER, which it is in, is described with CONSTANT");
+    one(&working("01 CONSTANT CONSTANT PIC X.", "CONTINUE"), "FILLER cannot have CONSTANT, as it has no VALUE");
     for data in ["01 CONSTANT PIC X.", "01 CONSTANT PIC X VALUE \"A\".", "01 G.\n 05 CONSTANT PIC X.", "77 CONSTANT PIC X.", "01 A PIC X.\n01 CONSTANT REDEFINES A PIC X."] {
         nothing(&working(data, "MOVE \"B\" TO CONSTANT\nDISPLAY CONSTANT"));
     }
@@ -189,8 +195,12 @@ fn items_which_are_constant_by_their_type_hrlhlhpdf40q() {
     ] {
         nothing(&of(&data, procedure));
     }
-    one(&of(v, "INITIALIZE V"), "V cannot be given a value, as V1 in it");
-    one(&of(v, "INITIALIZE V REPLACING ALPHANUMERIC DATA BY \"Z\""), "V1 cannot be given a value, as its type T");
+    // INITIALIZE leaves out what cannot be a receiving operand of a MOVE (HRLHLHPDF90B), which is not carried out.
+    for statement in ["INITIALIZE V", "INITIALIZE V REPLACING ALPHANUMERIC DATA BY \"Z\""] {
+        one(&of(v, statement), "not yet: INITIALIZE of V, in which V1 would have to keep its value, as its type T is described with CONSTANT (HRLHLHPDF90B, HRLHLHPDF40Q): initialize the other items of V");
+    }
+    nothing(&of(v, "INITIALIZE V2"));
+    one(&of("01 U USAGE T.", "INITIALIZE U"), "U cannot be given a value, as its type T");
     one(&of("01 V.\n 05 U USAGE GT.\n 05 V2 PIC X.", "INITIALIZE V"), "V is given a value, and U, which would change,");
 }
 
@@ -204,6 +214,9 @@ fn a_record_with_a_constant_by_its_type_bfc1742953038379() {
     for statements in ["OPEN INPUT F\nREAD F\nCLOSE F", "READ F INTO W", "WRITE R", "REWRITE R", "MOVE \"A\" TO V2\nWRITE R"] {
         nothing(&of(statements));
     }
+    // Another record of the file is no redefinition by its description.
+    nothing(&of("MOVE W TO R").replace(" 05 V2 PIC X(2).\n", " 05 V2 PIC X(2).\n01 R2 PIC X(5).\n").replace("MOVE W TO R\n", "MOVE W TO R2\n"));
+    one(&of("MOVE W TO R").replace(" 05 V2 PIC X(2).\n", " 05 V2 PIC X(2).\n01 R2 REDEFINES R PIC X(5).\n").replace("MOVE W TO R\n", "MOVE W TO R2\n"), "R2 cannot be given a value, as V1, which shares its storage");
     for statements in ["WRITE R FROM W", "MOVE W TO R"] {
         one(&of(statements), "R cannot be given a value, as V1 in it");
     }
@@ -371,8 +384,15 @@ fn names_before_their_entries_hrlhlhclanu014f005() {
     nothing(&format!("$SET CONSTANT K(4)\n{}", working("01 V PIC X(K).\n78 K VALUE 5.", "CONTINUE")));
     let contained = |inner: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n78 K GLOBAL VALUE 2.\nPROCEDURE DIVISION.\nSTOP RUN.\nPROGRAM-ID. N.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{inner}\nPROCEDURE DIVISION.\nEXIT PROGRAM.\nEND PROGRAM N.\nEND PROGRAM M.\n");
     nothing(&contained("01 V PIC X(K).\n01 N PIC 9 VALUE K."));
-    // Its own entry behind the picture: the one of the program around stands before it.
-    nothing(&contained("01 V PIC X(K).\n78 K VALUE 5."));
+    nothing(&contained("78 J VALUE K + 1.\n01 V PIC X(J)."));
+    // Its own entry behind the use, and one of the program around: a point of the registry, the same at each place.
+    for data in ["01 V PIC X(K).", "01 V PIC 9 VALUE K.", "01 V.\n 05 E PIC X OCCURS K.", "01 V PIC 9.\n 88 C VALUE K.", "78 J VALUE K + 1."] {
+        let source = contained(&format!("{data}\n78 K VALUE 5."));
+        one(&source, "not supported: K is used before its level 78 entry, and a program around has a constant K too (HRLHLHCLANU014F005, HRLHLHCLANU909): put its level 78 entry before this one, or write its value here, or give the later one another name (UDT077 ");
+        assert_eq!(told_with(&source, "UDT077"), NONE, "{data}");
+        nothing(&contained(&format!("78 K VALUE 5.\n{data}")));
+        nothing(&contained(&format!("{data}\n78 K9 VALUE 5.")));
+    }
 }
 
 /// What to do is by the place of the name (HRLHLHCLANU014F005).

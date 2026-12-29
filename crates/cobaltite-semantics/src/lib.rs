@@ -1136,6 +1136,20 @@ fn skipped_clauses(tree: &Rc<Tree>, model: &mut Model) {
     }
 }
 
+/// [MF] The values of the constants of the programs around one which it can use, the nearest first (HRLHLHCLANU909).
+fn constants_around(programs: &[Program], id: ProgramId) -> HashMap<String, String> {
+    let mut out = HashMap::new();
+    if programs[id].constants.is_empty() || !programs[id].settings.rules.forbids_constants_which_change() {
+        return out;
+    }
+    for p in std::iter::successors(programs[id].parent, |&i| programs[i].parent).map(|i| &programs[i]) {
+        for c in p.constants.iter().rev().filter(|c| c.global || p.is_object) {
+            out.entry(c.name.clone()).or_insert_with(|| c.value.clone());
+        }
+    }
+    out
+}
+
 fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
     class_body::to_class_object_paragraphs(tree);
     let mut model = Model { tree: Some(tree.clone()), ..Model::default() };
@@ -1154,12 +1168,15 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
         pro_cobol::included_areas(&mut model, &options.oracle);
         areas_comp5 = pro_cobol::native_binaries(&mut model, &options.oracle);
     }
-    for p in &mut model.programs {
+    for id in 0..model.programs.len() {
+        // The programs around come before, so what their constants measure is known.
+        let around = constants_around(&model.programs, id);
+        let p = &mut model.programs[id];
         layout::compute(p, &p.settings.clone().rules);
         number_clauses::check(p);
         p.tell_untold_addresses();
         boolean_tables::check(p, &p.settings.clone().rules);
-        constant_expressions::after_layout(p);
+        constant_expressions::after_layout(p, &|name| around.get(name).cloned());
         constant_expressions::refuse_in_data(p);
         constant_expressions::refuse_wrong_date(p);
         constant_expressions::refuse_signs_as_operators(p);

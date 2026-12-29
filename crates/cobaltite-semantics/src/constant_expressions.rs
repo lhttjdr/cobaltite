@@ -415,7 +415,8 @@ fn length(text: &str, odd: OddDigits) -> Option<i64> {
 /// Once the items are laid out: the constants with LENGTH OF or SIZE OF an item,
 /// and those after them which use them. That of an item with OCCURS (but with ACU),
 /// or of one whose size varies, is not worked out.
-pub(crate) fn after_layout(p: &mut Program) {
+/// `around` gives the value of a constant of a program around, for a name which no earlier entry has.
+pub(crate) fn after_layout(p: &mut Program, around: &dyn Fn(&str) -> Option<String>) {
     let compiled = date_compiled(&p.settings);
     let has_lengths = p.settings.rules.dialect().level_78_lengths_and_dates && !p.settings.acu;
     // Those which are offsets in a record whose place is not known: they have no value, but those
@@ -438,7 +439,9 @@ pub(crate) fn after_layout(p: &mut Program) {
             met_address.set(met_address.get() || if of_length { size } else { offset });
         };
         let earlier = |n: &str| {
-            let j = p.constants[..i].iter().rposition(|c| c.name == n)?;
+            let Some(j) = p.constants[..i].iter().rposition(|c| c.name == n) else {
+                return around(n).as_deref().and_then(integer).map(Number::plain);
+            };
             met_offset.set(met_offset.get() || p.constants[j].unknown == Some("UDT047") || relative[j].is_some_and(|r| r.record.is_some()));
             met_table.set(met_table.get() || p.constants[j].unknown == Some("UDT048"));
             met_order.set(met_order.get() || p.constants[j].unknown == Some("UDT059"));

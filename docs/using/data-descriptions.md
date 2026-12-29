@@ -12,26 +12,38 @@ If a copybook of the program is missing, the messages are only warnings of `chec
 
 | The program has | Older builds | Now it is refused with | What to do |
 | --- | --- | --- | --- |
-| A statement which changes an item with `CONSTANT`, also `CALL … RETURNING` it, `FILE STATUS`, and `PROCEDURE DIVISION USING` one of the `WORKING-STORAGE SECTION` | The item was changed | `K cannot be given a value, as it is described with CONSTANT` | Leave `CONSTANT` out, or [change a copy](#a-constant-which-is-changed). Describe a parameter in the `LINKAGE SECTION` |
+| A statement which changes an item with `CONSTANT`. Also: `CALL … RETURNING` it, `FILE STATUS`, `CRT STATUS`, `USING` or `TO` in a screen, and `PROCEDURE DIVISION USING` or `ENTRY … USING` one of the `WORKING-STORAGE SECTION` | The item was changed | `K cannot be given a value, as it is described with CONSTANT` | Leave `CONSTANT` out, or [change a copy](#a-constant-which-is-changed). Describe a parameter in the `LINKAGE SECTION` |
 | A change of an item whose elementary `TYPEDEF` has `CONSTANT`, of a group with it, or of a redefinition of it | The item was changed | `U cannot be given a value, as its type T is described with CONSTANT` | Leave `CONSTANT` out of the type, or change the other items of the group one by one |
 | `SET ADDRESS OF L TO ADDRESS OF K`, with `CONSTANT` at `K` | `L` had the storage of the constant | `the address of K cannot be given to L, as K is described with CONSTANT` | Move `K` to another item, and take the address of that |
 | `CONSTANT` below level 01, in another section, without `VALUE`, or with `COMP-1`, `COMP-2`, `PIC 1`, a pointer, `REDEFINES`, `EXTERNAL-FORM`, an index-name, `THREAD-LOCAL` or a table in a table | An item as without the word | `K cannot have CONSTANT, as it has no VALUE`, or another reason | What the message says: mostly, leave `CONSTANT` out or give `VALUE` |
+| `REDEFINES` of an item with `CONSTANT` | It lay on the constant | `B cannot redefine K, which is described with CONSTANT` | Leave out one of the two clauses: the word `CONSTANT`, or `REDEFINES`, and move the constant to the other item |
 | `REDEFINES` with an item between it and its object | It lay on its object | `C cannot redefine A, as B, which is between the two, has storage of its own` | [Put it right behind the object](#redefines-behind-another-item) |
 | `78 L VALUE LENGTH OF G`, with no item behind the group `G` yet | The length of the whole group, also of items behind the constant | `L has LENGTH OF G, a group which is not complete there` | [Put the level 78 behind the next item](#the-length-of-a-group) |
 | `LENGTH OF`, `SIZE OF` or `START OF` an item which comes later | The value of that item | `L has LENGTH OF G, which is described only after it` | Put the level 78 behind the item |
 | A level 78 which is used before its entry, in `VALUE`, a condition-name, a file description, `SELECT`, a screen or another level 78 | Its value | `K is used before it has been described` | Put its entry before, or write the value. For a file description, a `WORKING-STORAGE SECTION` before the `FILE SECTION` can have it; in the `ENVIRONMENT DIVISION` only the value can stand |
 
-`READ` of a file whose record has an item of a type with `CONSTANT` runs as before.
+These run as before, though an item of a type with `CONSTANT` can change:
+
+- `READ` of a file whose record has such an item, and a `MOVE` to another record of that file;
+- `INITIALIZE` of a group where nothing is written into the constant: it is `FILLER`, or of another category than the one after `REPLACING`; and where no manual tells whether something is, as with `ALL TO VALUE` when only the group has a `VALUE`;
+- a part of the group, `MOVE … TO V(1:3)`, and a change through a pointer.
+
+## What Cobaltite does not do yet
+
+`INITIALIZE` of a group which has an item of a type with `CONSTANT` is valid: the constant keeps its value, and the other items are initialized (HRLHLHPDF90B). Older builds changed the constant. Cobaltite does not carry this out yet, and refuses the program with `not yet: INITIALIZE of V, in which V1 would have to keep its value`.
+
+- Initialize the other items of the group by their names: `INITIALIZE V2`.
 
 ## What no manual settles
 
-Three forms are refused by default, and can be accepted with a warning:
+Four forms are refused by default, and can be accepted with a warning:
 
 | The program has | Point | What to do |
 | --- | --- | --- |
 | `SET ADDRESS OF L`, or `EXEC CICS` with `SET(ADDRESS OF L)` or `ADDRESS CWA(ADDRESS OF L)`, with `CONSTANT` at `L` | `UDT073` | Leave `CONSTANT` out of `L`, or set the point |
 | `REDEFINES` at level 01 or 77 of the `LINKAGE SECTION`, with another record between | `UDT074` | Put it right behind its object, or set the point |
 | A change of an item whose `TYPEDEF` is a group with `CONSTANT` | `UDT075` | Leave `CONSTANT` out of the type, or set the point |
+| A level 78 used before its entry, in a contained program, where the program around has a `GLOBAL` one of the same name | `UDT077` | Put the entry before, or give one of the two another name. The point takes the outer one; older builds took the outer one in `PICTURE` and `OCCURS`, and the later one in `VALUE` |
 
 To keep the results of older builds, give `--unspecified UDT074=unguaranteed`. In a project, `cobaltite.toml` has it, and `cobaltite run --project . NAME.cbl` reads it:
 

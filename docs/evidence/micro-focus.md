@@ -3301,7 +3301,7 @@ Searched without an answer: whether `REDEFINES` before `COPY` stays, an entry wi
 <a id="mf-constant-address-redefines-01"></a>
 ## Micro Focus: CONSTANT with addresses and types, and REDEFINES at level 01 past another record
 
-Four questions. No page answers one of them in a sentence of its own; the pages below tell how far they go. The identifiers are of Visual COBOL 12.0 and its book of messages.
+Seven questions. No page answers one of them in a sentence of its own, but for `INITIALIZE`; the pages below tell how far they go. The identifiers are of Visual COBOL 12.0 and its book of messages.
 
 **`SET ADDRESS OF K TO …` with `K` a CONSTANT record of LINKAGE: not settled. No page forbids it, and none shows it.**
 
@@ -3325,6 +3325,21 @@ Four questions. No page answers one of them in a sentence of its own; the pages 
 - CONSTANT may stand with TYPEDEF, then without a VALUE (`bfc1742953038379`).
 - An elementary type gives "an elementary item with the same attributes as the programmer-defined usage". A group type gives "a group item with an identical structure", as if the declarations "subordinate to" the type had been written under the item (The USAGE Clause, `bbu1742952254820`). CONSTANT stands at the type's own level 01, not subordinate to it, and so is not among what the page says is taken over; it does not say either that it is lost.
 - As a hint only: the TYPE clause of the ISO draft of 2010 takes the whole description but for the level, name, alignment, GLOBAL, SELECT WHEN and TYPEDEF, and its CONSTANT RECORD is not in that list. That is another clause of another text.
+
+**`READ` of a file whose record has an item of a type with CONSTANT: no page forbids it.**
+
+- The rule speaks of operands: a CONSTANT item "cannot be used in an operand that the statement could modify" (`bfc1742953038379`). The page names neither files, nor records, nor what a statement writes without an operand.
+- `READ` has the file as its operand; "the record is made available in the record area" (The READ Statement, `sxw1742952255288`). That page does not name CONSTANT.
+- A data item of `FILE STATUS` or `CRT STATUS`, or of `USING` in a screen, is no operand of the statement either. No page tells of a CONSTANT there. A clause of the program names each of them as the item to be written; the record of a file is filled as a whole.
+
+**`INITIALIZE` of a group with an item of a type with CONSTANT: the constant keeps its value.**
+
+- "Any identifiers that are not valid receiving operands of a MOVE statement" are excluded as receiving operands (The INITIALIZE Statement, `HRLHLHPDF90B` of 2.1, `kla1742952204309` of 12.0). A CONSTANT item is "only" a sending item, so it is none.
+
+**A level 78 of the program around, and an own one of the name behind the use: not settled.**
+
+- For the outer one: a constant-name "can only be used after it has been described; that is, it cannot be the object of a forward reference" (Constant-names, `HRLHLHCLANU014F005` of 2.1, `dma1742953019551` of 12.0), and only the outer one is described at that place.
+- For the own one: "If the name is declared in source element B, the item in source element B is the referenced item" (`HRLHLHCLANU909`). The title and the rules of that page list condition-names, data-names, file-names, record-names, report-names and typedef-names, and no constant-names.
 
 **Examples of REDEFINES at level 01 with a record between: none found.** That of COBCH1982 (`zmy1742953275771`) has the two records next to each other.
 

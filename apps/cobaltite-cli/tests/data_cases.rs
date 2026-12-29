@@ -324,7 +324,7 @@ fn a_double_byte_space_behind_a_picture_hrlhlhclanu904() {
 #[test]
 fn points_of_constants_and_redefines_udt073() {
     let all = cases("data_cases");
-    for (id, code) in [("DAT-573", "UDT073"), ("DAT-574", "UDT073"), ("DAT-629", "UDT073"), ("DAT-518", "UDT074"), ("DAT-486", "UDT075")] {
+    for (id, code) in [("DAT-573", "UDT073"), ("DAT-574", "UDT073"), ("DAT-629", "UDT073"), ("DAT-518", "UDT074"), ("DAT-486", "UDT075"), ("DAT-670", "UDT077"), ("DAT-674", "UDT077")] {
         let case = all.iter().find(|c| c.id == id).unwrap();
         for o in made(&format!("point-{id}"), &case.source, &["--dialect", "MF"]) {
             let errors = String::from_utf8_lossy(&o.stderr);
@@ -451,6 +451,8 @@ fn guide_on_data_descriptions() {
         ("DAT-211", "a group which is not complete there"),
         ("DAT-212", "which is described only after it"),
         ("DAT-545", "K is used before it has been described"),
+        ("DAT-637", "not yet: INITIALIZE of V, in which V1 would have to keep its value"),
+        ("DAT-502", "B cannot redefine K, which is described with CONSTANT"),
     ] {
         assert!(pages.iter().all(|p| p.contains(message)), "{message}");
         let case = all.iter().find(|c| c.id == id).unwrap();
@@ -460,6 +462,11 @@ fn guide_on_data_descriptions() {
             let is_told = told.contains(message) || message.split(", as ").nth(1).is_some_and(|m| told.contains(m.split_once(", ").map_or(m, |(_, rest)| rest)));
             assert!(!o.status.success() && is_told, "{id}: {told}");
         }
+    }
+    // The way out of what is not yet carried out.
+    let case = all.iter().find(|c| c.id == "DAT-637").unwrap();
+    for o in made("guide-initialize", &case.source.replace("INITIALIZE V\n", "INITIALIZE V2\n"), &["--dialect", "MF"]) {
+        assert!(o.status.success(), "{}", shown(&o));
     }
     // The setting of the page takes the program of DAT-518.
     let case = all.iter().find(|c| c.id == "DAT-518").unwrap();

@@ -14,26 +14,38 @@ Micro Focus 程序因为 `CONSTANT`、`REDEFINES` 或级别 78 的常量被拒�
 
 | 程序中有 | 旧版 | 现在的拒绝消息 | 应该怎么做 |
 | --- | --- | --- | --- |
-| 改变带 `CONSTANT` 的项的语句，也包括 `CALL … RETURNING` 该项、`FILE STATUS`，以及 `PROCEDURE DIVISION USING` 一个 `WORKING-STORAGE SECTION` 中的常量 | 该项被改变 | `K cannot be given a value, as it is described with CONSTANT` | 去掉 `CONSTANT`，或[改变副本](#被改变的常量)。形参应在 `LINKAGE SECTION` 中描述 |
+| 改变带 `CONSTANT` 的项的语句。也包括：`CALL … RETURNING` 该项、`FILE STATUS`、`CRT STATUS`、屏幕中的 `USING` 或 `TO`，以及 `PROCEDURE DIVISION USING` 或 `ENTRY … USING` 一个 `WORKING-STORAGE SECTION` 中的常量 | 该项被改变 | `K cannot be given a value, as it is described with CONSTANT` | 去掉 `CONSTANT`，或[改变副本](#被改变的常量)。形参应在 `LINKAGE SECTION` 中描述 |
 | 改变基本 `TYPEDEF` 带有 `CONSTANT` 的项、含有它的组项或它的重定义 | 该项被改变 | `U cannot be given a value, as its type T is described with CONSTANT` | 从类型中去掉 `CONSTANT`，或逐个改变组中的其他项 |
 | `SET ADDRESS OF L TO ADDRESS OF K`，`K` 带有 `CONSTANT` | `L` 使用该常量的存储 | `the address of K cannot be given to L, as K is described with CONSTANT` | 把 `K` 传送到另一个项，取那个项的地址 |
 | `CONSTANT` 不在级别 01、位于其他节、没有 `VALUE`，或与 `COMP-1`、`COMP-2`、`PIC 1`、指针、`REDEFINES`、`EXTERNAL-FORM`、索引名、`THREAD-LOCAL` 或表中的表同用 | 与没有该词的项相同 | `K cannot have CONSTANT, as it has no VALUE`，或其他原因 | 按消息所说：大多是去掉 `CONSTANT` 或加上 `VALUE` |
+| 对带 `CONSTANT` 的项使用 `REDEFINES` | 它位于该常量之上 | `B cannot redefine K, which is described with CONSTANT` | 去掉两个子句之一：去掉 `CONSTANT` 一词，或去掉 `REDEFINES` 并把常量传送到另一个项 |
 | `REDEFINES` 与其对象之间有另一个项 | 它位于其对象之上 | `C cannot redefine A, as B, which is between the two, has storage of its own` | [紧接在对象之后](#位于另一个项之后的-redefines) |
 | `78 L VALUE LENGTH OF G`，而组项 `G` 之后还没有任何项 | 整个组项的长度，也包括常量之后的项 | `L has LENGTH OF G, a group which is not complete there` | [把级别 78 放在下一个项之后](#组项的长度) |
 | 对后面才描述的项使用 `LENGTH OF`、`SIZE OF` 或 `START OF` | 该项的值 | `L has LENGTH OF G, which is described only after it` | 把级别 78 放在该项之后 |
 | 在描述之前使用级别 78：在 `VALUE`、条件名、文件描述、`SELECT`、屏幕或另一个级别 78 中 | 它的值 | `K is used before it has been described` | 把它的描述项放在前面，或直接写值。对于文件描述，可以放在 `FILE SECTION` 之前的 `WORKING-STORAGE SECTION` 中；在 `ENVIRONMENT DIVISION` 中只能写值 |
 
-如果文件的记录中有类型带 `CONSTANT` 的项，`READ` 该文件仍与以前一样运行。
+以下写法仍与以前一样运行，尽管类型带 `CONSTANT` 的项可能改变：
+
+- `READ` 记录中有这种项的文件，以及向该文件的另一条记录 `MOVE`；
+- 没有向常量写入任何内容的组 `INITIALIZE`：常量是 `FILLER`，或类别与 `REPLACING` 之后的不同；以及没有手册说明是否写入的情况，如只有组带 `VALUE` 时的 `ALL TO VALUE`；
+- 组的一部分，`MOVE … TO V(1:3)`，以及通过指针的改变。
+
+## Cobaltite 尚未实现的写法
+
+对含有类型带 `CONSTANT` 的项的组使用 `INITIALIZE` 是有效的：常量保持其值，其他项被初始化（HRLHLHPDF90B）。旧版会改变该常量。Cobaltite 尚未实现这一点，因此以 `not yet: INITIALIZE of V, in which V1 would have to keep its value` 拒绝程序。
+
+- 用名字初始化组中的其他项：`INITIALIZE V2`。
 
 ## 没有手册能决定的写法
 
-三种写法默认拒绝，可以在给出警告的情况下接受：
+四种写法默认拒绝，可以在给出警告的情况下接受：
 
 | 程序中有 | 点 | 应该怎么做 |
 | --- | --- | --- |
 | `SET ADDRESS OF L`，或带 `SET(ADDRESS OF L)` 或 `ADDRESS CWA(ADDRESS OF L)` 的 `EXEC CICS`，`L` 带有 `CONSTANT` | `UDT073` | 从 `L` 去掉 `CONSTANT`，或设置该点 |
 | `LINKAGE SECTION` 中级别 01 或 77 的 `REDEFINES`，中间有另一条记录 | `UDT074` | 紧接在对象之后，或设置该点 |
 | 改变 `TYPEDEF` 为带 `CONSTANT` 的组的项 | `UDT075` | 从类型中去掉 `CONSTANT`，或设置该点 |
+| 在嵌套程序中，级别 78 在其描述项之前被使用，而外层程序有同名的 `GLOBAL` 级别 78 | `UDT077` | 把描述项放在前面，或给两者之一改名。该点取外层的常量；旧版在 `PICTURE` 和 `OCCURS` 中取外层的，在 `VALUE` 中取后面的 |
 
 要保留旧版的结果，使用 `--unspecified UDT074=unguaranteed`。在项目中则写在 `cobaltite.toml` 里，由 `cobaltite run --project . NAME.cbl` 读取：
 

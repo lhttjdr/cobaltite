@@ -9,11 +9,12 @@ use cobaltite_rules::unspecified::registry;
 
 use crate::build::name_of_item;
 use crate::constant_expressions::{entries_in, items_measured, named_item, names_in};
+use crate::flow::StepKind;
 use crate::overlaps::{bytes, is_whole};
 use crate::picture::Category;
 use crate::syntax::{counts, first_below, is_unit, name_of, text_of};
 use crate::uses::{access, path, Access, Use};
-use crate::{ids, Certainty, DataItem, Definition, ItemId, Model, Outcome, Program, ProgramId, Section, Usage};
+use crate::{ids, Certainty, DataItem, Definition, ItemId, Model, Outcome, Program, ProgramId, Section, Target, Usage};
 
 /// What is wrong, and where.
 struct Found {
@@ -39,27 +40,35 @@ fn is_for(p: &Program) -> bool {
 }
 
 /// Tells one thing at a node: a second one there is dropped. Beside a gap nothing is sure, as the missing text can have what is
-/// asked for, and no point is asked.
-fn tell(p: &mut Program, has_gap: bool, found: Found) {
+/// asked for, and no point is asked. Gives whether the registry has a value for the point, so that nothing is told.
+fn tell(p: &mut Program, has_gap: bool, found: Found) -> bool {
     const OURS: [&str; 3] = [ids::DATA_CONSTANT_ITEM, ids::DATA_LEVEL_78, ids::DATA_REDEFINES];
     if p.issues.iter().any(|i| OURS.contains(&i.id) && Rc::ptr_eq(&i.node, &found.node)) {
-        return;
+        return false;
     }
     let Found { id, node, text, point } = found;
     if has_gap || !p.gaps.is_empty() {
-        return p.issue(Certainty::Unsure, id, &node, text);
+        p.issue(Certainty::Unsure, id, &node, text);
+        return false;
     }
     let policy = &p.settings.rules.unspecified;
     let decided = match point {
-        None => return p.issue(Certainty::Sure, id, &node, text),
+        None => {
+            p.issue(Certainty::Sure, id, &node, text);
+            return false;
+        }
         Some("UDT073") => registry().decide("UDT073", policy).noted(),
         Some("UDT074") => registry().decide("UDT074", policy).noted(),
         Some("UDT075") => registry().decide("UDT075", policy).noted(),
+        Some("UDT077") => registry().decide("UDT077", policy).noted(),
         Some(code) => unreachable!("{code} is no point of these rules"),
     };
-    // With a value the program does what it does without the rule.
-    if let Err(refusal) = decided {
-        p.issue(Certainty::Sure, id, &node, refusal.with(&text));
+    match decided {
+        Err(refusal) => {
+            p.issue(Certainty::Sure, id, &node, refusal.with(&text));
+            false
+        }
+        Ok(_) => true,
     }
 }
 
@@ -68,21 +77,32 @@ fn is_written(item: &DataItem) -> bool {
     item.copy_of.is_none() && item.node.is_node_named("dataDescriptionEntry")
 }
 
-/// CONSTANT is a word of the entry, and no clause. It is none in a comment within the entry, nor right behind the level-number of an
-/// entry without a name: there it is the name, as it is no reserved word without ISO2002 (HRLHLHARES01U005).
-fn is_constant(item: &DataItem) -> bool {
+/// What the word CONSTANT of an entry is. It is a word of the entry, and no clause node; in a comment within the entry it is none.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Word {
+    Clause,
+    /// Right behind the level-number of an entry without a name: the clause of an unnamed item, or its name, as the word is not reserved
+    /// without ISO2002 (HRLHLHARES01U005). The parser takes it for the clause.
+    ClauseOrName,
+}
+
+fn constant_word(item: &DataItem) -> Option<Word> {
     if !item.node.is_node_named("dataDescriptionEntry") {
-        return false;
+        return None;
     }
-    let has_name = item.node.has_child("entryName");
-    let words = item.node.child_tokens();
-    let is_word = |t: &&cobaltite_core::data::TokenRef| counts(t);
-    let is_first = |t: &cobaltite_core::data::TokenRef| {
-        let children = item.node.children();
-        let behind = children.iter().filter(|c| !c.is_node_named("levelNumber")).find(|c| c.is_node() || c.token().is_some_and(|t| counts(&t)));
-        behind.and_then(|c| c.token()).is_some_and(|first| first.text() == t.text())
-    };
-    words.iter().filter(is_word).any(|t| t.text().eq_ignore_ascii_case("CONSTANT") && (has_name || !is_first(t)))
+    let is_constant = |c: &Rc<Tree>| c.token().is_some_and(|t| t.text().eq_ignore_ascii_case("CONSTANT"));
+    let mut words = item.node.children().into_iter().filter(|c| c.is_node() || c.token().is_some_and(counts)).filter(|c| !c.is_node_named("levelNumber")).peekable();
+    let is_first = words.peek().is_some_and(is_constant);
+    match words.filter(is_constant).count() {
+        0 => None,
+        1 if is_first => Some(Word::ClauseOrName),
+        _ => Some(Word::Clause),
+    }
+}
+
+/// Whether an entry has the clause for certain.
+fn is_constant(item: &DataItem) -> bool {
+    constant_word(item) == Some(Word::Clause)
 }
 
 /// All items in a group in the order of the source, without level 66 and what Pro*COBOL makes of VARYING.
@@ -133,6 +153,13 @@ fn constant_entry(p: &Program, id: ItemId) -> Option<Found> {
     if !is_constant(item) {
         return None;
     }
+    let (why, page, what) = unfit_entry(p, id)?;
+    at_entry(format!("{name} cannot have CONSTANT, as {why} ({page}): {what}"))
+}
+
+/// Why the item `id` cannot have CONSTANT, the page, and what to do.
+fn unfit_entry(p: &Program, id: ItemId) -> Option<(String, &'static str, &'static str)> {
+    let item = &p.items[id];
     let of_entry = if item.level != 1 {
         Some(("it is not of level 01", "describe it at level 01, or leave CONSTANT out"))
     } else if item.node.has_child("threadLocalClause") {
@@ -146,11 +173,8 @@ fn constant_entry(p: &Program, id: ItemId) -> Option<Found> {
     } else {
         None
     };
-    if let Some((why, what)) = of_entry {
-        return at_entry(format!("{name} cannot have CONSTANT, as {why} ({PAGE}): {what}"));
-    }
-    let (why, page, what) = std::iter::once(id).chain(below(p, id)).find_map(|part| unfit_part(p, id, part))?;
-    at_entry(format!("{name} cannot have CONSTANT, as {why} ({page}): {what}"))
+    let of_entry = of_entry.map(|(why, what)| (why.to_string(), "GUID-7F6B6B3B", what));
+    of_entry.or_else(|| std::iter::once(id).chain(below(p, id)).find_map(|part| unfit_part(p, id, part)))
 }
 
 /// Why `part`, the item `id` with CONSTANT or one in it, does not let it have CONSTANT; the page, and what to do.
@@ -168,7 +192,7 @@ fn unfit_part(p: &Program, id: ItemId, part: ItemId) -> Option<(String, &'static
     if let Some(usage) = excluded_usage(&item.usage).filter(|_| is_elementary) {
         return Some((format!("{} is {usage}", of("USAGE")), PAGE, "leave CONSTANT out"));
     }
-    let is_boolean = item.usage == Usage::Bit || item.picture.as_ref().is_some_and(|x| x.category == Category::Boolean);
+    let is_boolean = item.picture.as_ref().is_some_and(|x| x.category == Category::Boolean);
     if is_elementary && is_boolean {
         return Some((format!("{} is that of a boolean item", of("picture")), PAGE, "describe it with PIC X, or leave CONSTANT out"));
     }
@@ -308,28 +332,39 @@ pub(crate) fn names_before_their_entries(model: &mut Model) {
         if !is_for(p) || !p.constants.iter().any(|c| c.node.is_node_named("constantEntry")) {
             continue;
         }
-        let (found, clauses) = used_too_early(model, id);
+        let found = used_too_early(model, id);
         // The missing text of a program around can have a constant of the name.
         let has_gap = std::iter::successors(p.parent, |&i| model.programs[i].parent).any(|i| !model.programs[i].gaps.is_empty());
         let p = &mut model.programs[id];
-        // The other issues of such a PICTURE would only say that it is wrong.
-        let is_in = |n: &Rc<Tree>| std::iter::successors(Some(n.clone()), |n| n.parent()).any(|n| clauses.contains(&Rc::as_ptr(&n)));
-        if !clauses.is_empty() {
-            p.issues.retain(|i| !is_in(&i.node));
-        }
-        let is_within = |n: &Rc<Tree>, around: &Rc<Tree>| std::iter::successors(Some(n.clone()), |n| n.parent()).any(|n| Rc::ptr_eq(&n, around));
-        for f in found {
-            // A constant of another place than the XD it is used in has to be described there (HRLHLHXMLS16), and not before it.
-            let is_of_xd = p.issues.iter().any(|i| i.id == ids::DATA_XD_CONSTANT && is_within(&i.node, &f.node));
-            if !is_of_xd {
-                tell(p, has_gap, f);
+        for Early { found, picture, around } in found {
+            // The other issues of such a PICTURE would only say that it is wrong. With a constant of the program around it is not.
+            if let Some(clause) = picture.filter(|_| around.is_none()) {
+                p.issues.retain(|i| !is_within(&i.node, &clause));
+            }
+            let node = found.node.clone();
+            if tell(p, has_gap, found) {
+                for r in p.references.iter_mut().filter(|r| Rc::ptr_eq(&r.node, &node)) {
+                    r.outcome = around.map_or_else(|| r.outcome.clone(), Outcome::Resolved);
+                }
             }
         }
     }
 }
 
-/// What is told, and the PICTURE clauses in which it is.
-fn used_too_early(model: &Model, id: ProgramId) -> (Vec<Found>, HashSet<*const Tree>) {
+fn is_within(node: &Rc<Tree>, around: &Rc<Tree>) -> bool {
+    std::iter::successors(Some(node.clone()), |n| n.parent()).any(|n| Rc::ptr_eq(&n, around))
+}
+
+/// A use of a constant before its entry.
+struct Early {
+    found: Found,
+    /// The PICTURE clause it is in.
+    picture: Option<Rc<Tree>>,
+    /// The constant of that name in a program around, which is the one described at this place.
+    around: Option<Target>,
+}
+
+fn used_too_early(model: &Model, id: ProgramId) -> Vec<Early> {
     let p = &model.programs[id];
     let nodes = nodes_of(&p.node);
     let places: HashMap<*const Tree, usize> = nodes.iter().enumerate().map(|(i, n)| (Rc::as_ptr(n), i)).collect();
@@ -339,10 +374,27 @@ fn used_too_early(model: &Model, id: ProgramId) -> (Vec<Found>, HashSet<*const T
         let mut all = p.constants.iter().filter(|c| c.name == name).peekable();
         all.peek().is_some() && all.all(|c| c.node.is_node_named("constantEntry") && place(&c.node).is_some_and(|there| there >= here))
     };
-    let told = |name: &str, node: &Rc<Tree>, what: &str| {
-        Found::new(ids::DATA_LEVEL_78, node, format!("{name} is used before it has been described (HRLHLHCLANU014F005): {what}"))
+    let mut out = Vec::new();
+    // `at`: where it is told.
+    let mut add = |name: &str, at: &Rc<Tree>, what: &str, picture: Option<&Rc<Tree>>| {
+        // A constant of another place than the XD it is used in has to be described there (HRLHLHXMLS16), and not before it.
+        let of_xd = format!("the level 78 {name} ");
+        if p.issues.iter().any(|i| i.id == ids::DATA_XD_CONSTANT && i.text.contains(&of_xd) && is_within(&i.node, at)) {
+            return;
+        }
+        let around = constant_around(model, id, name);
+        let found = match around {
+            None => Found::new(ids::DATA_LEVEL_78, at, format!("{name} is used before it has been described (HRLHLHCLANU014F005): {what}")),
+            // "Not before it is described" speaks for the outer one, the scope of names for the own one, and no page of constant-names.
+            Some(_) => Found::of_point(
+                "UDT077",
+                ids::DATA_LEVEL_78,
+                at,
+                format!("not supported: {name} is used before its level 78 entry, and a program around has a constant {name} too (HRLHLHCLANU014F005, HRLHLHCLANU909): {what}, or give the later one another name"),
+            ),
+        };
+        out.push(Early { found, picture: picture.cloned(), around });
     };
-    let mut found = Vec::new();
     for r in &p.references {
         let Outcome::Resolved(target) = &r.outcome else { continue };
         let Definition::Constant(c) = target.definition else { continue };
@@ -353,17 +405,14 @@ fn used_too_early(model: &Model, id: ProgramId) -> (Vec<Found>, HashSet<*const T
         let entry = &p.constants[c].node;
         let is_behind = place(entry).zip(place(&r.node)).is_some_and(|(there, here)| there > here);
         if is_behind && entry.is_node_named("constantEntry") {
-            found.push(told(&r.name, &r.node, what_to_do(&r.node)));
+            add(&r.name, &r.node, what_to_do(&r.node), None);
         }
     }
-    let mut clauses = HashSet::new();
     for (here, clause) in nodes.iter().enumerate().filter(|(_, n)| n.is_node_named("pictureClause")) {
         let Some(string) = first_below(clause, "pictureString") else { continue };
         let text = name_of(&string);
-        // Before the entry a constant of a program around has the name.
-        if let Some(name) = names_in_picture(&text).into_iter().find(|n| is_later(n, here) && !is_given_around(model, id, n)) {
-            found.push(told(name, &string, what_to_do(&string)));
-            clauses.insert(Rc::as_ptr(clause));
+        if let Some(name) = names_in_picture(&text).into_iter().find(|n| is_later(n, here)) {
+            add(name, &string, what_to_do(&string), Some(clause));
         }
     }
     for constant in &p.constants {
@@ -371,10 +420,10 @@ fn used_too_early(model: &Model, id: ProgramId) -> (Vec<Found>, HashSet<*const T
         if let Some(name) = names_in(&clause).into_iter().find(|n| is_later(n, here)) {
             let is_own = name == constant.name;
             let what = if is_own { format!("write a value which does not need {name}") } else { what_to_do(&constant.node).to_string() };
-            found.push(told(&name, &constant.node, &what));
+            add(&name, &constant.node, &what, None);
         }
     }
-    (found, clauses)
+    out
 }
 
 /// The names in the parentheses of a picture, as in `X(LEN)`.
@@ -383,10 +432,13 @@ fn names_in_picture(text: &str) -> Vec<&str> {
     inside.filter(|n| n.parse::<u64>().is_err()).collect()
 }
 
-/// Whether a program around has a constant of the name which this one can use.
-fn is_given_around(model: &Model, id: ProgramId, name: &str) -> bool {
-    let mut around = std::iter::successors(model.programs[id].parent, |&i| model.programs[i].parent).map(|i| &model.programs[i]);
-    around.any(|p| p.constants.iter().any(|c| (c.global || p.is_object) && c.name == name))
+/// The constant of the name in the nearest program around which has one that this one can use.
+fn constant_around(model: &Model, id: ProgramId, name: &str) -> Option<Target> {
+    std::iter::successors(model.programs[id].parent, |&i| model.programs[i].parent).find_map(|program| {
+        let p = &model.programs[program];
+        let constant = p.constants.iter().rposition(|c| (c.global || p.is_object) && c.name == name)?;
+        Some(Target { program, definition: Definition::Constant(constant) })
+    })
 }
 
 fn what_to_do(node: &Rc<Tree>) -> &'static str {
@@ -422,7 +474,13 @@ impl Constants {
         if !is_for(p) {
             return Constants { records: HashSet::new(), by_type: Vec::new() };
         }
-        let records = (0..p.items.len()).filter(|&i| p.items[i].parent.is_none() && is_constant(&p.items[i])).collect();
+        // An unnamed entry which the page allows as a constant is taken for one; any other has the word as its name.
+        let is_record = |i: ItemId| match constant_word(&p.items[i]) {
+            Some(Word::Clause) => true,
+            Some(Word::ClauseOrName) => unfit_entry(p, i).is_none(),
+            None => false,
+        };
+        let records = (0..p.items.len()).filter(|&i| p.items[i].parent.is_none() && is_record(i)).collect();
         let of_type = |item: ItemId| {
             let ty = constant_type(model, &p.items[item])?;
             Some(OfType { item, name: name_of_item(ty).to_string(), is_group: ty.is_group() })
@@ -463,7 +521,7 @@ pub(crate) fn check_uses(model: &mut Model) {
     let mut found: Vec<Told> = Vec::new();
     for (p, of) in model.programs.iter().zip(&constants).filter(|(_, c)| !c.is_empty()) {
         for u in p.uses.iter().filter(|u| gives_value(model, p, u)) {
-            found.extend(changed(p, of, u).map(|f| (u.program, !p.gaps.is_empty(), f)));
+            found.extend(changed(model, p, of, u).map(|f| (u.program, !p.gaps.is_empty(), f)));
         }
     }
     addresses(model, &constants, &mut found);
@@ -472,10 +530,8 @@ pub(crate) fn check_uses(model: &mut Model) {
     }
 }
 
-/// Not the record which READ or RETURN fills: the page forbids "an operand that the statement could modify" (bfc1742953038379) and names
-/// neither files nor records, and the statement names the file.
 fn gives_value(model: &Model, p: &Program, u: &Use) -> bool {
-    if u.implicit && p.items[u.item].file.is_some() {
+    if is_filled_record(model, p, u) || is_left_by_initialize(u) {
         return false;
     }
     match u.access {
@@ -483,6 +539,25 @@ fn gives_value(model: &Model, p: &Program, u: &Use) -> bool {
         Access::Any => surely_gives_value(model, p, u),
         Access::Read | Access::Length => false,
     }
+}
+
+/// A record which READ or RETURN of its file fills, or which is cleared after WRITE or OPEN (FDCLEAR). The page forbids "an operand that the
+/// statement could modify" (bfc1742953038379) and names neither files nor records, and the operand is the file. Ours: a data item of FILE
+/// STATUS, CRT STATUS or a screen is named to be written, and stays refused, also where it is in a record.
+fn is_filled_record(model: &Model, p: &Program, u: &Use) -> bool {
+    const STATEMENTS: [&str; 4] = ["readStatement", "returnStatement", "writeStatement", "openStatement"];
+    let item = &p.items[u.item];
+    let is_record = item.file.is_some_and(|f| p.files[f].records.contains(&u.item));
+    // The use is at the record's own name, and not where a clause names it.
+    let is_at_itself = Rc::ptr_eq(&u.node, item.name_node.as_ref().unwrap_or(&item.node));
+    let statement = u.step.and_then(|s| model.programs[u.program].flow.steps.get(s));
+    let is_of_file = statement.is_some_and(|s| matches!(&s.kind, StepKind::Statement(n) if STATEMENTS.iter().any(|k| n.has_child(k))));
+    u.implicit && is_record && is_at_itself && is_of_file
+}
+
+/// An item of which INITIALIZE does not surely change the value: it depends on an option, or no page tells (HRLHLHPDF90B).
+fn is_left_by_initialize(u: &Use) -> bool {
+    u.may_keep && path(&u.node).first().is_some_and(|s| s.is_node_named("initializeStatement"))
 }
 
 /// The places where `uses` does not tell what happens, and the page or the statement makes the change certain.
@@ -516,7 +591,7 @@ fn initialized_in_group(p: &Program, u: &Use) -> Option<Vec<ItemId>> {
 }
 
 /// What is told of a constant which gets a value at `u`: the first which holds.
-fn changed(p: &Program, constants: &Constants, u: &Use) -> Option<Found> {
+fn changed(model: &Model, p: &Program, constants: &Constants, u: &Use) -> Option<Found> {
     const PAGE: &str = "HRLHLHPDF40Q";
     let (item, name) = (u.item, name_of_item(&p.items[u.item]));
     let record = p.record_of(item);
@@ -539,9 +614,11 @@ fn changed(p: &Program, constants: &Constants, u: &Use) -> Option<Found> {
         None => (vec![item], if is_part(u) { Vec::new() } else { below(p, item) }),
     };
     let own: Vec<_> = if is_whole(p, u) { targets.iter().filter_map(|&i| bytes(p, i)).collect() } else { Vec::new() };
+    // By REDEFINES or a level 66, and not as records of one file, or of files with SAME RECORD AREA: no page calls that a change of the item.
+    let described = |i: ItemId| std::iter::successors(Some(p.record_of(i)), |&r| p.items[r].redefines).last();
     let shares = |other: ItemId| {
         let Some((its, b)) = bytes(p, other) else { return false };
-        other != item && own.iter().any(|(storage, a)| *storage == its && a.0 < b.1 && b.0 < a.1)
+        other != item && described(other) == described(item) && own.iter().any(|(storage, a)| *storage == its && a.0 < b.1 && b.0 < a.1)
     };
     for is_group in [false, true] {
         let of_kind = || constants.by_type.iter().filter(move |t| t.is_group == is_group);
@@ -549,6 +626,9 @@ fn changed(p: &Program, constants: &Constants, u: &Use) -> Option<Found> {
             if is_group {
                 let what = if t.item == item { "it is an item of" } else { "it is in an item of" };
                 return Some(of_group_type(u, &format!("{name} is given a value, and {what}"), &t.name));
+            }
+            if let Some(group) = group_of_initialize(model, p, u) {
+                return sure(kept_by_initialize(group, name, &t.name));
             }
             return sure(format!(
                 "{name} cannot be given a value, as its type {} is described with CONSTANT ({PAGE}): leave CONSTANT out of the type, or move {name} to another item and change that",
@@ -561,6 +641,9 @@ fn changed(p: &Program, constants: &Constants, u: &Use) -> Option<Found> {
         if is_group {
             return Some(of_group_type(u, &format!("{name} is given a value, and {other}, which would change, is an item of"), &t.name));
         }
+        if within.is_some() && path(&u.node).first().is_some_and(|s| s.is_node_named("initializeStatement")) {
+            return sure(kept_by_initialize(name, other, &t.name));
+        }
         let (where_it_is, remedy) = match within {
             Some(_) => ("in it, whose", format!("change the other items of {name}")),
             None => ("which shares its storage and whose", format!("change items beside {other}")),
@@ -572,6 +655,20 @@ fn changed(p: &Program, constants: &Constants, u: &Use) -> Option<Found> {
         ));
     }
     None
+}
+
+/// The group which INITIALIZE names, where the use is one of an item in it: with a phrase which chooses by category.
+fn group_of_initialize<'p>(model: &Model, p: &'p Program, u: &Use) -> Option<&'p str> {
+    path(&u.node).first().filter(|s| s.is_node_named("initializeStatement"))?;
+    let outcome = model.programs[u.program].references.iter().find(|r| Rc::ptr_eq(&r.node, &u.node)).map(|r| &r.outcome);
+    let Some(Outcome::Resolved(Target { definition: Definition::Item(named), .. })) = outcome else { return None };
+    (*named != u.item).then(|| name_of_item(&p.items[*named]))
+}
+
+/// INITIALIZE leaves out what is no valid receiving operand of a MOVE (HRLHLHPDF90B), and so a constant in the group; it is not carried out
+/// so, and would change it.
+fn kept_by_initialize(group: &str, item: &str, name: &str) -> String {
+    format!("not yet: INITIALIZE of {group}, in which {item} would have to keep its value, as its type {name} is described with CONSTANT (HRLHLHPDF90B, HRLHLHPDF40Q): initialize the other items of {group}")
 }
 
 /// The point UDT075: whether the item of a group type has the CONSTANT of the type.

@@ -337,6 +337,18 @@ values = ["symbol"]
 value = "symbol"
 why = "the list of changes of ISO/IEC FCD 1989:2001, item 101, allows the spaces"
 
+[UDT077]
+name = "unspecified.data.constant-of-program-around-mf"
+class = "unknown"
+scope = "MF"
+what = "which constant of level 78 a name means when the program describes it only behind the use, and a program around has a GLOBAL one of the name"
+searched = "docs/evidence/micro-focus.md#mf-constant-address-redefines-01: HRLHLHCLANU014F005 and dma1742953019551 let a constant-name be used only after it has been described, which speaks for the outer one; HRLHLHCLANU909 has the name of the program itself go first, and does not list constant-names"
+values = ["takes-the-outer-one"]
+
+[UDT077.unguaranteed]
+value = "takes-the-outer-one"
+why = "at the place of the use only the constant of the program around is described (HRLHLHCLANU014F005)"
+
 [retired]
 UDT011 = "proposed by the inventory (T0356) for BINARY (n) with fewer bytes than its picture needs, which is UDT046 (T0463)"
 UDT063 = "the control literal c\"\", without a character: one space, by the messages for an alphanumeric literal without a character (1010, COBCH1178), which is carried out"

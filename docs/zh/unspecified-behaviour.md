@@ -399,6 +399,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UDT074` | `unspecified.data.redefines-past-linkage-record-mf` | unknown | MF | refuse, unguaranteed |
 | `UDT075` | `unspecified.data.constant-of-group-type-mf` | unknown | MF | refuse, unguaranteed |
 | `UDT076` | `unspecified.data.space-before-period-of-picture` | unknown | ISO, HI | refuse, unguaranteed |
+| `UDT077` | `unspecified.data.constant-of-program-around-mf` | unknown | MF | refuse, unguaranteed |
 | `UFI009` | `unspecified.files.rest-of-shorter-line` | unknown | MF | refuse, unguaranteed |
 | `UFI015` | `unspecified.files.name-byte-separator-in-character` | unknown | MF | refuse |
 | `UFI016` | `unspecified.files.assign-printer-letter-case` | unknown | MF | refuse, unguaranteed |
@@ -1048,6 +1049,8 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 - `UDT076`（ISO 2002 及以后、Hitachi）：`PICTURE` 末尾的逗号或句点与描述项的句点之间有空格时，如 `PIC 99, .`，该符号是否属于图形。ISO/IEC FCD 1989:2001 两种说法都有：句点 "immediately" 跟随（13.16.38，规则 8，第 321 页），以及 "one or more spaces may precede"（变更列表第 101 项，第 837 页）（[证据](../evidence/README.md#picture-space-before-period)）。
   - 默认在程序执行之前拒绝。`unguaranteed` 把该符号算进图形，并给出警告。`measured` 也拒绝，因为它们没有可以测量的来源。
   - 图形带上该符号就无效时，如 `PIC X(3), .`，只有一种读法，程序能运行。[应该怎么写](using/other-results.md#picture-后面的逗号)。
+- `UDT077`（MF）：嵌套程序在使用之后才描述某个级别 78 的常量，而外层程序有同名的 `GLOBAL` 常量时，该名字指哪一个。常量名 "can only be used after it has been described"（HRLHLHCLANU014F005），这支持外层的常量；按名字的作用域，自己的优先，但该页面没有列出常量名（HRLHLHCLANU909）（[证据](../evidence/micro-focus.md#mf-constant-address-redefines-01)）。
+  - 默认在程序运行之前拒绝，在 `PICTURE`、`VALUE`、`OCCURS`、条件名和另一个级别 78 中都一样。`unguaranteed` 取外层的常量，并给出警告。[应该怎么写](using/data-descriptions.md)。
 - `UNC020`（MF）：`FUNCTION LENGTH` 对 DBCS 字面量（`DBCS` 下的 `G"..."`、`N"..."`）或 NCHAR 字面量（`NCHAR` 下的 `N"..."`，以及到级别 15 为止只含 DBCS 字符的带引号字面量）给出什么。各级别 `LENGTH` 的 Returned Values 只提到 "alphanumeric literal" 和 "national literal"（HRLHLHPDF70O、lhpdf70o.htm），所以没有页面说明（[证据](evidence/README.md#length-nchar-t0443)）。
   - 默认拒绝。`unguaranteed` 按字符计数，与同一类别的数据项相同，并给出警告；`measured` 拒绝，因为 MF 没有可实测的来源。测试 `dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`。
 - `UMQ001`：IBM MQ 开发版队列管理器是允许的来源，但还没有实测，所以 `measured` 仍然拒绝。

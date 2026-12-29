@@ -744,8 +744,9 @@ Micro Focus の文のない `ELSE` または `WHEN OTHER` は、`END-IF`、`END-
   - `CONSTANT` は `WORKING-STORAGE` と `LINKAGE SECTION` のレベル 01 の項目のもので、`COMP-1`、`COMP-2`、`PIC 1`、ポインタ、`REDEFINES`、`EXTERNAL-FORM`、指標名、`THREAD-LOCAL` とは一緒に使えず、`VALUE` が必要です（GUID-7F6B6B3B）。文が変更しうる作用対象にはできません（bfc1742953038379）。基本項目の `TYPEDEF` にこの句があれば、その型の項目も同じ定数です（HRLHLHPDF40Q）。
   - `REDEFINES` とその対象の間には、自分の記憶域を持つ記述項を置けません（HRLHLHPDF40K）。
   - レベル 78 の `LENGTH OF` と `SIZE OF` は、後の項目によって完結した集団項目と、前に記述した項目を取ります（HRLHLHPDF40R）。定数は使う前に記述します（HRLHLHCLANU014F005）。
-  - どのページでも決まらないので既定で拒否：[UDT073、UDT074、UDT075](../../unspecified-behaviour.md#登録済みの点)。
-  - まだ拒否しない：`REENTRANT"2"` での `CONSTANT`。メッセージなしに変わる：ポインタを通して変える定数と、そのような項目を持つファイルのレコード（`READ` が満たす）。
+  - どのページでも決まらないので既定で拒否：[UDT073、UDT074、UDT075、UDT077](../../unspecified-behaviour.md#登録済みの点)。
+  - まだ拒否しない：`REENTRANT"2"` での `CONSTANT`。未対応で拒否する：型に `CONSTANT` がある項目を含む集団項目の `INITIALIZE`（その項目は値を保つ、HRLHLHPDF90B）と、`CONSTANT` という名前の項目を使う文。
+  - どのページでも決まらないか場所がわからないので、メッセージなしに変わる：ポインタを通して、または `BY REFERENCE` で受け取ったプログラムが変える定数。型に `CONSTANT` がある項目で、`READ` が満たすレコードにあるもの、またはファイルの別のレコード、一部 `V(1:n)`、表の中の再定義、集団項目のアドレスを通して変えるもの。
 - `SET` 条件名 `TO TRUE` は定数を、`TO FALSE` は `FALSE` 句の定数を、`VALUE` の規則で置きます（HRLHLHPDFC03、HRLHLHPDF40R）。`JUSTIFIED` の項目では左から置き、編集項目では編集しません。数字定数は例外です。IBM と RM/COBOL も同じです。GnuCOBOL は転記します。
   - `VALUE ZERO` という語は、編集項目をゼロで埋めます。`SET` でも同じです。`PIC ZZ9` では `000` で、0 なら `  0` です。これは HRLHLHPDF40R と HRLHLHPDFA02 についての私たちの読み方です（[証拠](../../../evidence/micro-focus.md#mf-value-zero-edited)）。
   - `FALSE` 句のない `TO FALSE` は拒否します（HRLHLHPDFC03）。

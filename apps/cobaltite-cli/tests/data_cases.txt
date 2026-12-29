@@ -10601,7 +10601,7 @@ END PROGRAM M.
 --- out
 --- told
 K cannot be given a value, as it is described with CONSTANT
-=== DAT-566 FILE STATUS which is a CONSTANT is refused (GUID-7F6B6B3B-09B5-4969-AF1A-056C072CA748 (ED 10.0 ja))
+=== DAT-566 FILE STATUS which is a CONSTANT is refused (GUID-7F6B6B3B-09B5-4969-AF1A-056C072CA748 (ED 10.0 ja); ours: bfc1742953038379 (VC 12.0 en) forbids "an operand that the statement could modify"; a data item of FILE STATUS is named to be written, unlike the record which READ fills (DAT-634))
 --- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -11675,7 +11675,7 @@ XY
 --- items
 V=5
 
-=== DAT-637 INITIALIZE of a group with an item of an elementary type with CONSTANT is refused (HRLHLHPDF90B (ED 2.1 en); HRLHLHPDF40Q (ED 2.1 en); bfc1742953038379 (VC 12.0 en))
+=== DAT-637 INITIALIZE of a group with an item of an elementary type with CONSTANT, which would have to keep its value, is refused as not yet (HRLHLHPDF90B (ED 2.1 en); HRLHLHPDF40Q (ED 2.1 en); bfc1742953038379 (VC 12.0 en))
 --- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -11692,9 +11692,9 @@ STOP RUN.
 END PROGRAM M.
 --- out
 --- told
-V cannot be given a value, as V1 in it, whose type T is described with CONSTANT, would change
+not yet: INITIALIZE of V, in which V1 would have to keep its value, as its type T is described with CONSTANT
 
-=== DAT-638 INITIALIZE REPLACING ALPHANUMERIC of a group with an alphanumeric item of a type with CONSTANT is refused (HRLHLHPDF90B (ED 2.1 en); HRLHLHPDF40Q (ED 2.1 en); bfc1742953038379 (VC 12.0 en))
+=== DAT-638 INITIALIZE REPLACING ALPHANUMERIC of a group with an alphanumeric item of a type with CONSTANT, which would have to keep its value, is refused as not yet (HRLHLHPDF90B (ED 2.1 en); HRLHLHPDF40Q (ED 2.1 en); bfc1742953038379 (VC 12.0 en))
 --- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -11711,4 +11711,483 @@ STOP RUN.
 END PROGRAM M.
 --- out
 --- told
+not yet: INITIALIZE of V, in which V1 would have to keep its value, as its type T is described with CONSTANT
+=== DAT-507 FILE STATUS which is an item of a type with CONSTANT in the record of another file is refused (ours: bfc1742953038379 (VC 12.0 en) forbids "an operand that the statement could modify"; a data item of FILE STATUS is named to be written, unlike the record which READ fills (DAT-634))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "nofile.dat" FILE STATUS IS V1.
+SELECT G ASSIGN TO "g507.dat".
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T TYPEDEF CONSTANT PIC XX.
+FILE SECTION.
+FD F.
+01 Q PIC X(5).
+FD G.
+01 R.
+ 05 V1 USAGE T.
+PROCEDURE DIVISION.
+OPEN INPUT F
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
 V1 cannot be given a value, as its type T is described with CONSTANT
+=== DAT-508 ACCEPT of a screen which uses an item of a type with CONSTANT in the record of a file is refused (ours: bfc1742953038379 (VC 12.0 en) forbids "an operand that the statement could modify"; a screen item with USING is named to be written, unlike the record which READ fills (DAT-634))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT G ASSIGN TO "g508.dat".
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T TYPEDEF CONSTANT PIC X(3).
+FILE SECTION.
+FD G.
+01 R.
+ 05 V1 USAGE T.
+SCREEN SECTION.
+01 SC.
+ 05 LINE 1 COL 1 PIC X(3) USING V1.
+PROCEDURE DIVISION.
+ACCEPT SC
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+V1 cannot be given a value, as its type T is described with CONSTANT
+=== DAT-509 CRT STATUS which is a CONSTANT is refused at an ACCEPT from the screen (ours: bfc1742953038379 (VC 12.0 en) forbids "an operand that the statement could modify"; a data item of CRT STATUS is named to be written, unlike the record which READ fills (DAT-634))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+SPECIAL-NAMES.
+CRT STATUS IS K.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K CONSTANT PIC 9(3) VALUE 1.
+01 A PIC X.
+PROCEDURE DIVISION.
+ACCEPT A AT 0101
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+K cannot be given a value, as it is described with CONSTANT
+=== DAT-525 INITIALIZE ALL TO VALUE of a group with VALUE whose item of a type with CONSTANT has none of its own (HRLHLHPDF90B (ED 2.1 en); HRLHLHPDF40Q (ED 2.1 en); bfc1742953038379 (VC 12.0 en))
+--- status 0 run yes compiled yes java no check no graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T TYPEDEF CONSTANT PIC X(3).
+01 V VALUE "ABCDE".
+ 05 V1 USAGE T.
+ 05 V2 PIC X(2).
+PROCEDURE DIVISION.
+INITIALIZE V ALL TO VALUE
+DISPLAY V
+STOP RUN.
+END PROGRAM M.
+--- out
+ABCDE
+--- not yet (java) not supported in Java: INITIALIZE V ALL TO VALUE
+--- items
+V=5
+=== DAT-526 INITIALIZE REPLACING NATIONAL of a group with a DBCS item of a type with CONSTANT, which is of category DBCS (HRLHLHPDF90B (ED 2.1 en); HRLHLHPDF40Q (ED 2.1 en); bfc1742953038379 (VC 12.0 en))
+--- options --encoding Shift_JIS
+--- status 0 run yes compiled yes java no check no graph yes
+$SET DBCS"3"
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T TYPEDEF CONSTANT PIC N(3).
+01 V.
+ 05 V1 USAGE T.
+ 05 V2 PIC 9(2) VALUE 12.
+PROCEDURE DIVISION.
+INITIALIZE V REPLACING NATIONAL DATA BY N"あ"
+DISPLAY V2
+STOP RUN.
+END PROGRAM M.
+--- out
+12
+--- not yet (java) not supported in Java: V1, which has DBCS characters
+=== DAT-527 MOVE to a second record of a file whose first record has an item of a type with CONSTANT (ours: bfc1742953038379 (VC 12.0 en) forbids an operand which the statement could modify, and no page calls the move to one record of a file a change of another)
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f527.dat".
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T TYPEDEF CONSTANT PIC X(3).
+FILE SECTION.
+FD F.
+01 R.
+ 05 V1 USAGE T.
+01 R2 PIC X(3).
+PROCEDURE DIVISION.
+MOVE "XYZ" TO R2
+DISPLAY R2
+STOP RUN.
+END PROGRAM M.
+--- out
+XYZ
+--- items
+R2=3
+=== DAT-528 REDEFINES of an item without CONSTANT, and a copy of a CONSTANT in place of REDEFINES (ours: the remedies of DAT-502)
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K PIC X(3) VALUE "ABC".
+01 B REDEFINES K PIC XXX.
+01 K2 CONSTANT PIC X(3) VALUE "DEF".
+01 B2 PIC XXX.
+PROCEDURE DIVISION.
+MOVE K2 TO B2
+DISPLAY B B2
+STOP RUN.
+END PROGRAM M.
+--- out
+ABCDEF
+--- items
+B=3
+B2=3
+=== DAT-529 the word CONSTANT in a comment within an entry, and as the name of an item which no statement names (HRLHLHARES01U005 (ED 2.1 ja))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 CONSTANT PIC X.
+01 N PIC 9 *> CONSTANT
+ VALUE 1.
+PROCEDURE DIVISION.
+MOVE 2 TO N
+DISPLAY N
+STOP RUN.
+END PROGRAM M.
+--- out
+2
+--- items
+N=1
+=== DAT-542 a statement with an item which has the name CONSTANT (HRLHLHARES01U005 (ED 2.1 ja))
+--- status 0 run no compiled no java no check no graph no
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 CONSTANT PIC X.
+PROCEDURE DIVISION.
+MOVE "B" TO CONSTANT
+DISPLAY CONSTANT
+STOP RUN.
+END PROGRAM M.
+--- out
+B
+--- not yet CONSTANT is not defined
+--- items
+CONSTANT=1
+=== DAT-543 a missing copybook in the program around a constant which is used before its entry: nothing is certain beside the gap (ours: the copybook can have a constant of the name; HRLHLHCLANU014F005 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+COPY "missing.cpy".
+PROCEDURE DIVISION.
+CALL "IN1"
+STOP RUN.
+PROGRAM-ID. IN1.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 V PIC X(J).
+78 J VALUE 3.
+PROCEDURE DIVISION.
+DISPLAY "RAN".
+END PROGRAM IN1.
+END PROGRAM M.
+--- out
+--- told
+something is missing here: COPY
+=== DAT-544 an XD with a level 78 of the Working-Storage Section behind it is refused with the rule for XDs alone (HRLHLHXMLS16 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+$SET PREPROCESS(PREXML) ENDP
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN "f544.xml" ORGANIZATION IS XML.
+DATA DIVISION.
+FILE SECTION.
+XD F.
+01 R.
+ 03 E PIC X OCCURS N.
+WORKING-STORAGE SECTION.
+78 N VALUE 2.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+the level 78 N is used in an XD, so it has to be described in that XD
+=== DAT-639 a group without a name with CONSTANT and VALUE: an item in it as a receiver is refused (GUID-7F6B6B3B-09B5-4969-AF1A-056C072CA748 (ED 10.0 ja))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 CONSTANT VALUE "AB".
+ 05 A PIC X(2).
+PROCEDURE DIVISION.
+MOVE "CD" TO A
+DISPLAY A
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+A cannot be given a value, as FILLER, which it is in, is described with CONSTANT
+=== DAT-670 PICTURE with a constant of the program around whose name an own one behind it has is refused at the default (ours: UDT077, as HRLHLHCLANU014F005 (ED 2.1 en) speaks for the outer constant and HRLHLHCLANU909 (ED 2.1 en) for the own one, and lists no constant-names)
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+78 K GLOBAL VALUE 2.
+PROCEDURE DIVISION.
+CALL "IN1"
+STOP RUN.
+PROGRAM-ID. IN1.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 V PIC X(K).
+78 K VALUE 5.
+PROCEDURE DIVISION.
+DISPLAY LENGTH OF V.
+END PROGRAM IN1.
+END PROGRAM M.
+--- out
+--- told
+K is used before its level 78 entry, and a program around has a constant K too
+=== DAT-671 VALUE with a constant of the program around whose name an own one behind it has is refused at the default (ours: UDT077, as HRLHLHCLANU014F005 (ED 2.1 en) speaks for the outer constant and HRLHLHCLANU909 (ED 2.1 en) for the own one, and lists no constant-names)
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+78 K GLOBAL VALUE 2.
+PROCEDURE DIVISION.
+CALL "IN1"
+STOP RUN.
+PROGRAM-ID. IN1.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 W PIC 9 VALUE K.
+78 K VALUE 5.
+PROCEDURE DIVISION.
+DISPLAY W.
+END PROGRAM IN1.
+END PROGRAM M.
+--- out
+--- told
+K is used before its level 78 entry, and a program around has a constant K too
+=== DAT-672 OCCURS with a constant of the program around whose name an own one behind it has is refused at the default (ours: UDT077, as HRLHLHCLANU014F005 (ED 2.1 en) speaks for the outer constant and HRLHLHCLANU909 (ED 2.1 en) for the own one, and lists no constant-names)
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+78 K GLOBAL VALUE 2.
+PROCEDURE DIVISION.
+CALL "IN1"
+STOP RUN.
+PROGRAM-ID. IN1.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T.
+ 05 E PIC X OCCURS K.
+78 K VALUE 5.
+PROCEDURE DIVISION.
+DISPLAY LENGTH OF T.
+END PROGRAM IN1.
+END PROGRAM M.
+--- out
+--- told
+K is used before its level 78 entry, and a program around has a constant K too
+=== DAT-673 a condition-name with a constant of the program around whose name an own one behind it has is refused at the default (ours: UDT077, as HRLHLHCLANU014F005 (ED 2.1 en) speaks for the outer constant and HRLHLHCLANU909 (ED 2.1 en) for the own one, and lists no constant-names)
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+78 K GLOBAL VALUE 2.
+PROCEDURE DIVISION.
+CALL "IN1"
+STOP RUN.
+PROGRAM-ID. IN1.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 C PIC 9 VALUE 2.
+ 88 C8 VALUE K.
+78 K VALUE 5.
+PROCEDURE DIVISION.
+IF C8 DISPLAY "OUTER" ELSE DISPLAY "OWN" END-IF.
+END PROGRAM IN1.
+END PROGRAM M.
+--- out
+--- told
+K is used before its level 78 entry, and a program around has a constant K too
+=== DAT-674 the value of a level 78 with a constant of the program around whose name an own one behind it has is refused at the default (ours: UDT077, as HRLHLHCLANU014F005 (ED 2.1 en) speaks for the outer constant and HRLHLHCLANU909 (ED 2.1 en) for the own one, and lists no constant-names)
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+78 K GLOBAL VALUE 2.
+PROCEDURE DIVISION.
+CALL "IN1"
+STOP RUN.
+PROGRAM-ID. IN1.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+78 J VALUE K + 1.
+78 K VALUE 5.
+PROCEDURE DIVISION.
+DISPLAY J.
+END PROGRAM IN1.
+END PROGRAM M.
+--- out
+--- told
+K is used before its level 78 entry, and a program around has a constant K too
+=== DAT-675 the same at the five places with UDT077 at unguaranteed: the outer constant (HRLHLHCLANU014F005 (ED 2.1 en))
+--- options --unspecified UDT077=unguaranteed
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+78 K GLOBAL VALUE 2.
+PROCEDURE DIVISION.
+CALL "IN1"
+STOP RUN.
+PROGRAM-ID. IN1.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 V PIC X(K).
+01 W PIC 9 VALUE K.
+01 T.
+ 05 E PIC X OCCURS K.
+01 C PIC 9 VALUE 2.
+ 88 C8 VALUE K.
+78 J VALUE K + 1.
+78 K VALUE 5.
+PROCEDURE DIVISION.
+DISPLAY LENGTH OF V " " W " " LENGTH OF T " " J
+IF C8 DISPLAY "OUTER" ELSE DISPLAY "OWN" END-IF.
+END PROGRAM IN1.
+END PROGRAM M.
+--- out
+000000002 2 000000002 3
+OUTER
+=== DAT-676 the five places with a constant of the program around and no own one (HRLHLHCLANU014F005 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+78 K GLOBAL VALUE 2.
+PROCEDURE DIVISION.
+CALL "IN1"
+STOP RUN.
+PROGRAM-ID. IN1.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 V PIC X(K).
+01 W PIC 9 VALUE K.
+01 T.
+ 05 E PIC X OCCURS K.
+01 C PIC 9 VALUE 2.
+ 88 C8 VALUE K.
+78 J VALUE K + 1.
+PROCEDURE DIVISION.
+DISPLAY LENGTH OF V " " W " " LENGTH OF T " " J
+IF C8 DISPLAY "OUTER" ELSE DISPLAY "OWN" END-IF.
+END PROGRAM IN1.
+END PROGRAM M.
+--- out
+000000002 2 000000002 3
+OUTER
+=== DAT-677 the five places with the own constant before them (ours: the remedy of DAT-670 to 674)
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+78 K GLOBAL VALUE 2.
+PROCEDURE DIVISION.
+CALL "IN1"
+STOP RUN.
+PROGRAM-ID. IN1.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+78 K VALUE 5.
+01 V PIC X(K).
+01 W PIC 9 VALUE K.
+01 T.
+ 05 E PIC X OCCURS K.
+01 C PIC 9 VALUE 2.
+ 88 C8 VALUE K.
+78 J VALUE K + 1.
+PROCEDURE DIVISION.
+DISPLAY LENGTH OF V " " W " " LENGTH OF T " " J
+IF C8 DISPLAY "OUTER" ELSE DISPLAY "OWN" END-IF.
+END PROGRAM IN1.
+END PROGRAM M.
+--- out
+000000005 5 000000005 6
+OWN
+=== DAT-678 the five places with another name for the constant behind them (ours: the other remedy of DAT-670 to 674)
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+78 K GLOBAL VALUE 2.
+PROCEDURE DIVISION.
+CALL "IN1"
+STOP RUN.
+PROGRAM-ID. IN1.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 V PIC X(K).
+01 W PIC 9 VALUE K.
+01 T.
+ 05 E PIC X OCCURS K.
+01 C PIC 9 VALUE 2.
+ 88 C8 VALUE K.
+78 J VALUE K + 1.
+78 K9 VALUE 5.
+PROCEDURE DIVISION.
+DISPLAY LENGTH OF V " " W " " LENGTH OF T " " J
+IF C8 DISPLAY "OUTER" ELSE DISPLAY "OWN" END-IF.
+END PROGRAM IN1.
+END PROGRAM M.
+--- out
+000000002 2 000000002 3
+OUTER
