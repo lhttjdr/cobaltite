@@ -50,7 +50,7 @@ vendor = "MF"
 # of the Programmer's Guide of Server Express 2.0), and the result of an operation in
 # floating point is always rounded (lrpdf6 of Net Express 4.0), but no page tells how they take part
 # in arithmetic of 40 digits, nor the precision of exponents which are not integers or of SQRT
-# (HRLHLHPDF71D): such programs are refused. Computing with COMP-1 and COMP-2 is the point UAR001 of
+# (HRLHLHPDF71D): such programs are refused. Computing with COMP-1 and COMP-2, but for a COMPUTE of one alone, is the point UAR001 of
 # unspecified/arithmetic.toml, whose `unguaranteed` takes the register of 40 digits
 # (docs/evidence/micro-focus.md#mf-floating-items). Only for OSVS and VSC2 is it told that an expression
 # with a floating-point operand is then evaluated in floating point (10.3.4 of lrpdf6 of Server
@@ -127,6 +127,10 @@ length-digits = 9
 # hexadecimal format in a program compiled without NATIVE-FLOATING-POINT (HRCDRHCDIRBD, HCOMCMFLTPS002); the run
 # then refuses to start (src/configuration.rs of cobaltite-runtime).
 floating-point = "binary"
+# A decimal fraction is the sum of powers of 2 "that comes closest to the required value", which "might be slightly above
+# or slightly below the true value" (prwrit 1.4.4 of Object COBOL 4.1, 1.3.4 of Server Express 2.0): the nearest one
+# (docs/evidence/micro-focus.md#mf-move-floating).
+moved-floats = "nearest"
 # (HRLHLHPDF40F)
 whole-groups = "if-changed"
 # NOCASE, the default for Windows. For UNIX it is CASE (HRCDRHCDIR1R), and the names of contained
@@ -455,6 +459,7 @@ initialize-depending = "all"
 "run.zoned-moves" = "manual"
 "run.length-digits" = "manual"
 "run.floating-point" = "manual"
+"run.moved-floats" = "manual"
 "run.whole-groups" = "manual"
 "run.program-names" = "assumed"
 "run.inspect" = "manual"

@@ -12,6 +12,7 @@ independent-segments = "initial"
 # The programs which measure these have COMP-1, COMP-2 or COMP-5, which stand for other
 # usages here (see below), so they displayed none of what we know, and these are not known.
 floating-point = "unknown"
+moved-floats = "unknown"
 byte-order = "unknown"
 # What cobc shows on the screen with -std=gcos is not as with -std=default
 # (tools/screens/gnucobol-gcos.out), and it was not looked into.

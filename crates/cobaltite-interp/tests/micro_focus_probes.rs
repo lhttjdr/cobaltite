@@ -208,6 +208,7 @@ const PROBES: &[(&str, &str, Expected, &str)] = &[
     ("PROBE68", "run.occurs-count", Fails("RULE run.occurs-count started\nRULE run.occurs-count zero-for-one\nthe number of occurrences in U is 1, and has to be from 2 to 5"),
         "HRLHLHPDF40F, general rule 4b; 0 for OCCURS 1 TO 5: abk1742952287635"),
     ("PROBE67", "run.initialize-depending", Shown("RULE run.initialize-depending all\n"), "HRLHLHPDF90B, from 7.0 on"),
+    ("PROBE69", "run.moved-floats", Shown("RULE run.moved-floats nearest\n"), "the powers of 2 \"that comes closest to the required value\": prwrit 1.4.4 of Object COBOL 4.1, 1.3.4 of Server Express 2.0"),
 ];
 
 /// The rules which no probe is for, with the test which pins each, its file from `tests/` on, and its page.

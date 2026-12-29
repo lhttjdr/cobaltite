@@ -901,6 +901,35 @@ Not yet:
 - Refused by `run`, `compile` and `java`, though the page allows it: a class without its operand combined with another condition in one `WHEN`, as `WHEN NUMERIC OR = SPACES` (HRLHLHPDF903); a class condition for a function, such as `IF FUNCTION TRIM(X) NUMERIC` (HRLHLHPDF60H); and the classes `DBCS`, `KANJI` and `JAPANESE` (HRLHLHDBCS0ZU903), after `IF` and after `WHEN`.
 - Refused by `java` alone: `PERFORM-TYPE` other than `"MF"` in a program with `DECLARATIVES`, `ENTRY` or parameterized sections, and a `PERFORM` which with it comes back after the one it was executed in (HRCDRHCDIR53).
 
+### Data descriptions of Micro Focus
+
+These forms are taken by `check`, `run`, compiled programs and Java:
+
+| Form | Versions | Page |
+| --- | --- | --- |
+| `LENGTH OF`, `SIZE OF` and `START OF` a qualified name, or of an element (`T(2)`), in a level 78 | those which have the operand | HRLHLHPDF40R |
+| `LENGTH OF` a floating-point literal in a level 78 | from level 20 on | HRLHLHPDF40R |
+| No `PICTURE`, with a text as `VALUE` | from level 12 on | HRLHLHPDF402 |
+| An alphanumeric or edited item in a group with `COMP` or `COMP-3` | all | HRLHLHPDF40Q |
+| `FLOAT-SHORT` and `FLOAT-LONG`, the same as `COMP-1` and `COMP-2` | those which have the words | HRLHLHPDF40Q |
+| Level 88 of a `COMP-1` or `COMP-2` item, with floating-point literals; testing it is a comparison with such an item, refused by default (point `UAR001`) | all | HRLHLHPDF40R |
+| `RENAMES` of another level 66 | Server Express from 2.0 on, and all from level 12 on | HRLHLHPDF40L |
+| `VALUE` with `FROM` and `TO` for the elements of a table | from level 12 on | HRLHLHPDF40R |
+| `THREAD-LOCAL-STORAGE SECTION`, as `WORKING-STORAGE`, in a program | those which have the section | HRLHLHPDF304 |
+
+Not yet: `ANY LENGTH`, external floating-point items. The message names the clause or the usage.
+
+### Structure of a program of Micro Focus
+
+These forms are taken by `check`, `run`, compiled programs and Java:
+
+- The first program of a file without an Identification Division or `PROGRAM-ID`: its name is that of the file (HRLHLHPDFX01). A later one is refused.
+- A program without a Procedure Division, which does nothing (HRLHLHPDF601). One of sentences alone, without the header of its Procedure Division, is not yet executed and is refused.
+- An intrinsic function without the word `FUNCTION`, where the `REPOSITORY` paragraph has it with `INTRINSIC`, or has `FUNCTION ALL INTRINSIC` (HRLHLHPDF206). A program which gives one of its own names that of a function of the version set is refused.
+- A qualified name in `CURSOR IS` and `CRT STATUS IS` (HRLHLHPDF205).
+
+Not yet: functions of the user, `ADDRESS OF PROGRAM`, `CHAIN` with `CHAINING`, `EXEC` of a text-name.
+
 ### TYPEDEF at level 77 of Micro Focus
 
 `TYPEDEF` on an elementary item of level 77 is taken in every version of Micro Focus, as at level 01, by `check`, `run` and Java; at levels 02 to 49 it is refused (`check.types.typedef-level`).
@@ -1082,8 +1111,9 @@ For Micro Focus these are also:
   is the storage of its argument, also when the section uses that by its own name or gets the same record twice.
 - Recursive programs are translated as well.
 - `COMP-1` and `COMP-2` of Micro Focus are
-  translated as far as `cobaltite run` executes them: moved, shown with an exponent and in groups. Computing and
-  comparing with them is refused by both by default (point `UAR001`); with `--unspecified UAR001=unguaranteed` both compute
+  translated as far as `cobaltite run` executes them: moved, shown with an exponent and in groups. A `MOVE` to a fixed-point item cuts the exact binary value, and
+  one to `COMP-1` or `COMP-2` stores the nearest number ([floating-moves.md](../../using/floating-moves.md)). `COMPUTE` of one such item alone
+  runs. Other computing and comparing with them is refused by both by default (point `UAR001`); with `--unspecified UAR001=unguaranteed` both compute
   them in the register of 40 digits and round a floating-point receiver to the nearest number (`floating_items_unguaranteed_uar001_hrlhlpdf603s005`
   of `crates/cobaltite-java/tests/micro_focus.rs`). Not yet: `java` gives no warning for the point, as it translates all sources in
   one call which does not give back what the lowering accepted (the same for `UDI007`); `run` and `compile` give it.

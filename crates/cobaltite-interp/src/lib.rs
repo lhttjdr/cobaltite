@@ -290,6 +290,7 @@ fn start<'a>(programs: &'a [Program], world: World<'a>) -> Result<Machine<'a>, F
     cobaltite_runtime::set_unspecified(programs.iter().map(|p| p.unspecified.clone()).collect());
     cobaltite_runtime::set_micro_focus_numbers(programs.first().is_some_and(|p| p.rules.surroundings == cobaltite_rules::Surroundings::MicroFocus));
     cobaltite_runtime::set_cuts_digits(programs.first().is_none_or(|p| p.rules.cuts_digits()));
+    cobaltite_runtime::set_nearest_floats(programs.first().is_some_and(|p| p.rules.rounds_moved_floats));
     cobaltite_runtime::set_spaces_zero(false);
     if !matches!(programs.first().map(|p| &p.unit), None | Some(cobaltite_ir::Unit::Program)) {
         let text = format!("{} is not a program, and a run starts with the first program", programs[0].name);

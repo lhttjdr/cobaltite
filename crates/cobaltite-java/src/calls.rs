@@ -2046,7 +2046,7 @@ impl<'a> Translator<'a> {
                         Operand::Item(from) if from.size == size && (from.kind == a.place.kind || matches!(&*from.kind, Kind::Text)) => self.bytes_of(from)?.full,
                         Operand::Number(n, digits) => {
                             let mut bytes = vec![0; size];
-                            if move_to(&a.place.kind, &mut bytes, Source::Literal(*n, *digits)).is_err() {
+                            if cobaltite_runtime::with_nearest_floats(self.ir.rules.rounds_moved_floats, || move_to(&a.place.kind, &mut bytes, Source::Literal(*n, *digits))).is_err() {
                                 return self.no(format!("CALL with {} for {}", a.place.name, b.name));
                             }
                             crate::texts::quoted(&bytes)
@@ -2191,7 +2191,7 @@ impl<'a> Translator<'a> {
         let code = there.zip(number).and_then(|(there, number)| {
             let Operand::Number(n, digits) = number else { return None };
             let mut bytes = vec![0; a.size];
-            move_to(&a.kind, &mut bytes, Source::Literal(*n, *digits)).ok()?;
+            cobaltite_runtime::with_nearest_floats(self.ir.rules.rounds_moved_floats, || move_to(&a.kind, &mut bytes, Source::Literal(*n, *digits))).ok()?;
             let order = |k: &Kind| if let Kind::Number(n) = k { ir::is_little(n) } else { None };
             if is_value && !self.ir.rules.passes_integers() {
                 let same = *a.kind == there.kind() || order(&a.kind).is_some() && order(&there.kind()).is_some();

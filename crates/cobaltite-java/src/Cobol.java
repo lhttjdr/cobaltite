@@ -3617,6 +3617,9 @@ final class Cobol {
      */
     static boolean readsLowBits;
 
+    /** Whether what a description of the outside gives a COMP-1 or COMP-2 item is the nearest number to it (run.moved-floats). */
+    static boolean nearestFloats;
+
     /** Whether such a number is run-time error 163, as for Micro Focus (run.invalid-zoned). */
     static boolean stopsWith163;
 

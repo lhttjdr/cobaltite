@@ -1157,7 +1157,7 @@ impl<E: Executes + ?Sized> Filler<'_, '_, E> {
         let kind = self.machine.kind(&e.place).clone();
         let put = |bytes: &mut [u8], checked| match &kind {
             Kind::Number(n) => Ok(n.put(bytes, Exact::from(value), false, checked)),
-            Kind::Floating(f) => f.put(bytes, &value.into()).map(|_| true),
+            Kind::Floating(f) => f.put_moved(bytes, &value.into()).map(|_| true),
             Kind::Edited(x) => Ok(x.put(bytes, Exact::from(value), false, checked)),
             Kind::NationalEdited(x) => Ok(x.put_national(bytes, Exact::from(value), false, checked)),
             _ => unreachable!("is a number"),

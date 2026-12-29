@@ -65,9 +65,9 @@ pub(crate) enum Jump {
 impl Translator<'_> {
     pub fn find_units(&mut self) {
         let division = self.program.named(&["procedureDivision"]).into_iter().next();
-        // [MF] An ABSTRACT method can be without one (HRLHLHPDFX06): it does nothing, and is one empty unit.
-        let is_method = matches!(self.ir.unit, cobaltite_ir::Unit::Method(_));
-        let Some(division) = division.or_else(|| is_method.then(|| self.program.node.clone())) else { return };
+        // [MF] An ABSTRACT method (HRLHLHPDFX06) and a program (HRLHLHPDF601) can be without one: it does nothing, and is one empty unit.
+        let can_be_without = matches!(self.ir.unit, cobaltite_ir::Unit::Method(_) | cobaltite_ir::Unit::Program);
+        let Some(division) = division.or_else(|| can_be_without.then(|| self.program.node.clone())) else { return };
         ["main", "run", "start", "perform", "execute", "enterAt", crate::files::READ_HANDLER_FILE].iter().for_each(|m| self.fields.methods.reserve(m));
         if self.files_of(self.id) {
             self.fields.methods.reserve("closeFiles");
@@ -1264,6 +1264,9 @@ impl Translator<'_> {
         out.push(format!("        Cobol.readsLowBits = {};", rule == cobaltite_runtime::InvalidZoned::LowFourBits));
         if rule == cobaltite_runtime::InvalidZoned::Error163 {
             out.push("        Cobol.stopsWith163 = true;".into());
+        }
+        if self.ir.rules.rounds_moved_floats {
+            out.push("        Cobol.nearestFloats = true;".into());
         }
         // [MF] What JVM COBOL has in place of the run-time configuration file of native COBOL (HRRTRHRTCF01).
         if self.ir.rules.reads_configuration {

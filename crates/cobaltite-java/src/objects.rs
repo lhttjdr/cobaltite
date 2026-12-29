@@ -655,7 +655,7 @@ impl<'a> Translator<'a> {
         let bytes = match from {
             Operand::Number(n, digits) => {
                 let mut bytes = vec![0; size];
-                if move_to(&p.kind, &mut bytes, Source::Literal(*n, *digits)).is_err() {
+                if cobaltite_runtime::with_nearest_floats(self.ir.rules.rounds_moved_floats, || move_to(&p.kind, &mut bytes, Source::Literal(*n, *digits))).is_err() {
                     return self.no(format!("INVOKE with {} for a method of the class library", p.name));
                 }
                 quoted(&bytes)

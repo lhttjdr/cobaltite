@@ -645,6 +645,10 @@ impl Lowerer<'_> {
         if self.is_bits(item) {
             return Ok((self.boolean_value(node)?, false));
         }
+        // [MF] That of a COMP-1 or COMP-2 item can be a floating-point literal (HRLHLHPDF40R), as its VALUE.
+        if let Some(number) = self.floating_literal(node).filter(|_| self.kind_of(item).is_ok_and(|k| matches!(k, Kind::Floating(_)))) {
+            return Ok((Operand::Number(number?, 1), false));
+        }
         let of_dbcs = || self.kind_of(item).is_ok_and(|k| matches!(k, Kind::Dbcs(Some(_), ..)));
         let before = self.dbcs_literals.replace((!quoted || of_dbcs()).then_some(false));
         let value = if node.is_node_named("cicsValue") { self.cics_value(node) } else { self.literal(node) };

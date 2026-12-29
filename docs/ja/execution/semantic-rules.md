@@ -545,6 +545,11 @@ Fujitsu と Hitachi にはそのような規則はありません。
 
 これらに依存するプログラムは拒否されます。USAGE `DISPLAY` の正の数の末尾に `+` が付くことは、分離した符号から推論したもので、そのとおりに行います。
 
+`COMP-1` と `COMP-2` の `MOVE` と、式がそのような項目 1 つだけの `COMPUTE` は定まっていて、実行します（[根拠](../evidence/micro-focus.md#mf-move-floating)、[ガイド](../using/floating-moves.md)）：
+
+- 固定小数点の項目へは、正確な 2 進の値を切り捨て、丸めません。8.7 は `PIC 9V9` で 8.6 になります。`ROUNDED` 付きの `COMPUTE` では 8.7 です。
+- `COMP-1` と `COMP-2` の項目へは、最も近い 2 進の数を格納します。1.1 は 1.1 のまま戻ります。
+
 調べたマニュアル：
 
 - Visual COBOL と Enterprise Developer 3.0 から 11.0 の日本語の言語リファレンス
@@ -581,6 +586,12 @@ Fujitsu と Hitachi にはそのような規則はありません。
 - `types.composite-subscripts = true`：項目の添字をまとめて検査し、指す場所が表の中にあることを求めます（Micro Focus、HRCDRHCDIR1H）。`false`：どの添字も 1 からその反復回数までであることを求めます（ほかの方言）。
 - `types.initialize-phrases = true`：`INITIALIZE` に `WITH FILLER`、`TO VALUE`、`TO DEFAULT` を書けます（Micro Focus、HRLHLHPDF90B）。`false`：それらがあると拒否します（ほかの方言）。
 - `types.sort-by-ebcdic-alphabet = true`：`SORT` と `MERGE` の `COLLATING SEQUENCE` に `IS EBCDIC` のアルファベットを指定できます（Micro Focus、HRLHLHPDF205）。`false`：拒否します（ほかの方言）。
+- `types.functions-by-repository = true`：`REPOSITORY` 段落に書いた組み込み関数は `FUNCTION` なしで使え、プログラムの名前にその関数の名前は使えません（Micro Focus、HRLHLHPDF206）。`false`：この段落は `run` に影響しません（ほかの方言）。
+- `types.optional-procedure-division = true`：手続き部のないプログラムは実行でき、何もしません（Micro Focus、HRLHLHPDF601）。`false`：拒否します（ほかの方言）。
+- `types.programs-named-by-file = true`：ファイルの最初のプログラムに `PROGRAM-ID` がなければ、ファイルの名前がその名前です（Micro Focus、HRLHLHPDFX01）。`false`：名前がなく、拒否します（ほかの方言）。
+- `types.table-values = true`：`FROM` と `TO` のある `VALUE` は表の各要素に初期値を与えます（Micro Focus のレベル 12 から、HRLHLHPDF40R）。`false`：拒否します（ほかの方言）。
+- `types.texts-in-binary-groups = true`：`COMP` または `COMP-3` の集団の中で PICTURE が数字でない項目は `DISPLAY` です。`COMP-5` の集団の中の編集項目も同じです（Micro Focus、HRLHLHPDF40Q）。`false`：集団の用途になり、PICTURE がそれに合いません（ほかの方言）。
+- `types.renames-of-renames = true`：レベル 66 は、その前にある別のレベル 66 を再命名できます（Micro Focus：Server Express は 2.0 から、すべての版でレベル 12 から、HRLHLHPDF40L）。`false`：その名前は見つかりません（ほかの方言）。
 - `files.into-with-varying`：`FD` または `SD` に `RECORD VARYING` があるとき、`READ` と `RETURN` の `INTO` がレコードをどう転記するか。
   - `"group"`：変換せず、集団項目として転記します（規格 X3.23-1985 VII-45、IBM の Enterprise COBOL 4.2 と 6.5）。
   - `"group-except-lines"`：同じですが、句に効果のない行順ファイルでは `MOVE` の規則に従います（Micro Focus、HRLHLHPDFB04、HRLHLHPDF40I）。
@@ -617,7 +628,7 @@ Fujitsu と Hitachi にはそのような規則はありません。
   - パラメーターなしの `TRUNC` は `size-error-binary = "cut"` にします：`COMP`、`BINARY`、`COMP-4` は 10 進でピクチャに切り捨てられ、`PIC 99 COMP` の 13 + 150 は 63 です（HRCDRHCDIR73、e_tGrNvvqQi1SuyfwFUsHw）。既定の `TRUNC"ANSI"` では結果は予測できません（HRCDRHCDIR73）。
   - `ON SIZE ERROR` があるときは、`NOTRUNC` の 2 進項目のバイトではなく PICTURE が決めます："Regardless of the setting of any directive, an arithmetic statement gives the size error condition if the result has more decimal digits than specified in the PICTURE"（HRLHLHCLANU939）。`PIC 99 COMP` の 13 + 150 は桁あふれで、13 のままです。`NOT ON SIZE ERROR` だけのときは項目が 163 になり、その句は実行しません。
   - `NOTRUNC` の 2 進項目、`COMP-5`、`COMP-X` は、結果がバイトに収まる間は結果全体を保ちます（e_tGrNvvqQi1SuyfwFUsHw の表の 163、gor1gbCfj_mv7KpGDb7mTQ、HRLHLHCLANU943）。バイトを超えると未定義です（同じ表の "ADD 250"、Net Express 5.0 から）。Net Express 3.0 から 4.0 は 7、つまり収まるバイトを示すので、`--dialect MF:NE-3.0`、`MF:NE-3.1`、`MF:NE-4.0` は `NOTRUNC` の 2 進項目のバイトを保ちます（`size-error-bytes = "notrunc-cut"`）。ページが挙げるのは `NOTRUNC` の `COMP` だけで、これらの版には `COMP-5` や `COMP-X` がバイトを超えたときのページがないため、それらはそこでも拒否します。
-  - 数が収まらない浮動小数点のターゲットの値を示すページはありません。Micro Focus では `COMP-1` と `COMP-2` による計算はその前に拒否されます。`COMP` 指令のオーバーフローは "defined (but nonstandard)" ですが説明がないため、この指令では 2 進の項目に収まらない数を格納するときに、これらの規則より先に拒否します（HRCDRHCDIR1Z）。
+  - 数が収まらない浮動小数点のターゲットの値を示すページはありません。`ON SIZE ERROR` がなければ、プログラムはそこで止まります。`COMP` 指令のオーバーフローは "defined (but nonstandard)" ですが説明がないため、この指令では 2 進の項目に収まらない数を格納するときに、これらの規則より先に拒否します（HRCDRHCDIR1Z）。
   - `HOSTARITHMETIC` は `$SET` がどこにあってもプログラム全体に効きます：ここではソース全体に効き、最後のものが有効です。
   - `not-on-size-error-alone = "no-phrase"`：ページは「ON SIZE ERROR Phrase Not Specified」（yaGIFm~isanvDJYFRzN45g）で、「any NOT ON SIZE ERROR phrase is ignored whether or not an ON SIZE ERROR phrase is specified」（X~izEPBZ_fizqEGvwTzZCw）とあります。そのため `NOT ON SIZE ERROR` だけのときターゲットは句がないときと同じで、サイズエラーはその句を飛ばします。Java も同じで、DIVIDE、ALL 添字、`**`、16 進浮動小数点だけは拒否します。
   - 例外は `COMP-5` と `COMP-X` のターゲットです：「When either clause is present [ON SIZE ERROR or NOT ON SIZE ERROR], only arithmetic results falling within this range [of the 9s] ... are stored」（gor1gbCfj_mv7KpGDb7mTQ、Server Express 4.0 SP2 の lhclan s043）。`NOT ON SIZE ERROR` だけのとき、サイズエラーでは値を保ち、サイズエラーかどうかは 9 の数で決まります。インタプリタ、ネイティブコード、Java とも同じです。調査記録は [evidence.md](../evidence/README.md#not-on-size-error-alone)。

@@ -653,6 +653,7 @@ const SELDOM_NEEDED: Run = Run {
     wraps_binaries: Some(false),
     // COMP-1 and COMP-2 in floating point, of which RM/COBOL has none.
     has_binary_floats: Some(true),
+    rounds_moved_floats: Some(false),
     // Intrinsic functions, of which RM/COBOL has none (run.integer-dates is above).
     numbers_by_collation: Some(false),
     numval_f_sign: Some(NumvalFSign::Before),
@@ -951,6 +952,9 @@ run_rules! {
     /// COMP-1 and COMP-2 are binary. Otherwise they are the hexadecimal ones
     /// of the mainframe, which are not supported.
     has_binary_floats: bool = "floating-point", |v| choice(v, &[("hexadecimal", false), ("binary", true)]);
+    /// What a COMP-1 or COMP-2 item gets from a MOVE or a VALUE of a number which it cannot hold: the nearest one; or, for
+    /// COMP-2, the next one toward zero, and for COMP-1 the nearest one to that.
+    rounds_moved_floats: bool = "moved-floats", |v| choice(v, &[("toward-zero", false), ("nearest", true)]);
     shown: Shown = "display-numbers", |v| {
         choice(v, &[
             ("readable", Shown::Readable),

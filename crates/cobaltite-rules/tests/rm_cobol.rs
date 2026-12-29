@@ -107,6 +107,7 @@ fn run_rules_not_told() {
         "run.arithmetic",
         "run.comp-5",
         "run.floating-point",
+        "run.moved-floats",
         "run.display-numbers",
         "run.json-and-xml",
         "run.integer-dates",

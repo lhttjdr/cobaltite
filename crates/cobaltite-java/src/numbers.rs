@@ -868,8 +868,8 @@ impl Translator<'_> {
         Ok(Some(n))
     }
 
-    /// What a COMP-1 or COMP-2 item gets; `rounded`: at the nearest number, as a receiver of arithmetic of Micro
-    /// Focus (`Floating::put_nearest`).
+    /// What a COMP-1 or COMP-2 item gets; `rounded`: at the nearest number, as a receiver of arithmetic or of a MOVE
+    /// of Micro Focus (`Floating::put_nearest`).
     pub fn floating(&mut self, e: &Expression, to: &Place, rounded: bool) -> Result<String> {
         let kind = floating_of(to).expect("is in floating point");
         if let Expression::Item(p) = e {

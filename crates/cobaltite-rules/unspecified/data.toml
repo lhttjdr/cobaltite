@@ -248,3 +248,4 @@ why = "all bytes of a binary item are a number, so it is NUMERIC whatever its va
 
 [retired]
 UDT011 = "proposed by the inventory (T0356) for BINARY (n) with fewer bytes than its picture needs, which is UDT046 (T0463)"
+UDT069 = "not a point: with NOODOSLIDE the rule of HRLHLHPDF40F for the directive, the maximum number of occurrences, goes before its general rules on the part of a group which is used"

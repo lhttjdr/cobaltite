@@ -1087,7 +1087,7 @@ The default of `DBCS` is unclear in 2.1 to 4.0, at levels 8 to 10, on Windows at
 
 No page tells which digits a COMP-1 or COMP-2 item gives the register of 40 digits of `ARITHMETIC"MF"`, nor how a result is stored back into one. This is the registered point `UAR001` ([unspecified-behaviour.md](../unspecified-behaviour.md)): refused by default; `unguaranteed` takes the register the page gives, with the exact binary value of the item, and rounds a floating-point receiver to the nearest number.
 
-One form is shown with its result: 2.3 in a COMP-2, brought to a fixed-point item by `COMPUTE` without `ROUNDED`, is displayed as 2.29 ([example](#mf-move-floating)). So the exact binary value is cut there. No page shows more than one operand.
+One form is shown with its result: 2.3 in a COMP-2, brought to a fixed-point item by `COMPUTE` without `ROUNDED`, is displayed as 2.29 ([example](#mf-move-floating)). So the exact binary value is cut there, and a `COMPUTE` of one such item alone is not the point. No page shows more than one operand.
 
 - **What the pages tell:**
   - HRLHLPDF603S005 (Intermediate Results, ED 2.1; the same text in HRLHLPDF603 of ED 2.3 Update 2): with `ARITHMETIC"MF"` each intermediate result is in "an internal floating-point register of 40 decimal digits"; "Floating-point results are, by their nature, inexact and may vary across platforms by a small degree". Among the limits of the OSVS and VSC2 options it says that if an expression "contains any floating-point operands or any operation which causes it to be evaluated in floating point", all truncation of intermediate results ceases.
@@ -2070,7 +2070,11 @@ The results are worked out from the rules below; no page shows a `MOVE` with its
   - [`FP-ROUNDING`](#mf-fp-rounding) speaks of calculations only, and the page of `MOVE` does not name it among its directives.
 - **The digits:**
   - HRLHLHCLANU941 (all versions): "COMP-1 items are accurate to 7 decimal digits and COMP-2 items to 16 decimal digits"; "Any operations using floating-point items should take the limits of accuracy into account, and should disregard decimal places beyond the limits of accuracy". The example above shows that the run-time system does not.
-  - "Implementation of floating-point" (prwrit of Object COBOL 4.1 and Server Express 2.0, HP MPE/iX 5.0, HRPGRHPROG0F of Visual COBOL 8.0): 6 to 7 digits for COMP-1, 15 to 16 for COMP-2; a value which is not exact is "slightly above or slightly below the true value".
+  - "Implementation of floating-point" (prwrit of Object COBOL 4.1 and Server Express 2.0, HP MPE/iX 5.0, HRPGRHPROG0F of Visual COBOL 8.0): 6 to 7 digits for COMP-1, 15 to 16 for COMP-2.
+- **Storing into COMP-1 and COMP-2: the nearest binary number.** "Inaccuracies in Floating Point" (prwrit 1.4.4 of Object COBOL 4.1, 1.3.4 of Server Express 2.0):
+  - "a fractional decimal number is represented by adding together the combination of values from the sequence 1/2, 1/4, 1/8, 1/16, 1/32, and so on, that comes closest to the required value"; integers in the same way, with 1, 2, 4, 8, 16, and so on.
+  - Values which are not exact are an approximation, "which might be slightly above or slightly below the true value". So 1.1 in a COMP-2 is 1.100000000000000088…, and not the number below it.
+  - The text is on how numbers are represented, and names no statement: it is taken for `MOVE`, `VALUE` and `INITIALIZE` alike.
 - **DISPLAY** (HRLHLHPDF80D, all versions): COMP-1 as if with the picture `-.9(8)E-99`, COMP-2 `-.9(18)E-99` (`-.9(17)E-99` in HP MPE/iX 5.0). Whether the last digit is cut or rounded is not told; it matters for a COMP-2 with 8.7, whose digits go on after the 18th.
 - **Rounding which is told for other uses**, not for `MOVE`:
   - a floating-point subscript is "rounded to the nearest integer" (HRLHLHCLANU045F002), and so is an integer argument of a function (HRLHLHCLANU045F004);
@@ -2581,6 +2585,15 @@ Question: does `STATIC` on an item of the object storage, the local storage or a
 - Examples read: every data entry with `STATIC` in the text files of `reference/micro-focus`, all versions and languages. Each is directly below `CLASS-ID` (GUID-A1AEE158, GUID-DA75663F, GUID-A682E979, GUID-FFC2F800 and the pages above), none in `OBJECT`, an Object-Storage Section or local storage. Scanned books without text were not read.
 - Web, in English, Japanese and Chinese, with a browser: Yahoo! JAPAN found only pages of these manuals; Google and DuckDuckGo asked for a captcha; Bing gave no readable titles.
 
+<a id="mf-sync-redefined"></a>
+
+## A redefinition of a SYNCHRONIZED item, and the slack bytes before it
+
+Question: does `C REDEFINES B`, where `B` is `SYNCHRONIZED`, begin at the slack bytes before `B`? Conclusion: no, it begins at `B`.
+
+- HRLHLHPDF40N (Enterprise Developer 2.1): the unused positions counted in the size of a redefined item are those between the natural boundaries which delimit the item itself. An item of 4 bytes on a boundary of 4 bytes has none.
+- HRLHLHCLANU936: the slack bytes before the item are a `FILLER` before it, outside those boundaries.
+
 <a id="mf-bitwise-operands"></a>
 ## Micro Focus: operands of B-AND, B-OR, B-XOR and B-NOT
 
@@ -2739,7 +2752,8 @@ The pages settle the values of the indicator, and not what the statement does ar
 - **Where the sentence stands:** in every edition in the syntax rule on items which follow the table, as its exception, with their unchanged place as the purpose. In Net Express 3.0 and 3.1 (`lrpdf4.htm`) the places of the entries behind the table vary "unless the NOODOSLIDE Compiler directive is set. In this case, the containing record is considered as always containing the maximum number".
 - **The rules it would undo for a record which ends with the table:** the general rules on the length of the group as a sender and a receiver, with the count outside and inside it, stand without an exception in the same editions, Net Express 3.0 to Visual COBOL 12.0.
 - **Other pages which use the count, without naming the directive:** HRLHLHPDF70O (FUNCTION LENGTH), HRLHLHCLANU020 (LENGTH OF), HRLHLHPDF40I (the length of a record at output).
-- **The directive itself:** HRCDRHCDIR4N speaks of the items behind the table.
+- **The directive itself:** HRCDRHCDIR4N speaks of the items behind the table; so do cyadir of Object COBOL 4.1 and Server Express 2.0, urw1742952254369 of Visual COBOL 12.0 and system-reference-2-39 of HP MPE/iX 5.0. Language-reference-35 of HP MPE/iX 5.0 has the sentence for "the containing record".
+- **Searched without a result:** an example with an item behind the table and what it shows: the `SQLDA` of HRDBRHESQL18, fnw1742952544182 and zvh1743377775320 have the table at the end; Yahoo! JAPAN and Bing, in English, Japanese and Chinese, found only these pages.
 - **Programs of Micro Focus with the default:**
   - `personal-cobol-1.1/chararry.cbl` and `picx.cbl`: `instancedata` is a table up to `h"0FFFFFFF"` bytes; only the count can give its length;
   - `cobol-for-unix-hp-mpeix-5.0/user-guide-18.htm`: `cmd-line` with `OCCURS 1 TO 999 DEPENDING` is the sender of `UNSTRING`, and the text asks for DEPENDING so that nothing behind the end is read;

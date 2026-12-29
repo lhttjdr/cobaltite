@@ -34,7 +34,7 @@ A rule changed in `cobaltite-runtime` therefore has to be changed in `Cobol.java
 | COMP-3 | half a byte for each digit and the sign: F without a sign, C or D with one; the unused half is zero | the digits of the picture |
 | COMP, BINARY, COMP-4 | the fewest which hold the digits, or 2, 4, 8, 16 with IBMCOMP; the high byte first | the digits of the picture; the bytes with NOTRUNC |
 | COMP-X, COMP-5 | the same; COMP-5 in the order of the machine | what the bytes hold |
-| COMP-1, COMP-2 | 4 and 8, IEEE | computing with them is the point UAR001 |
+| COMP-1, COMP-2 | 4 and 8, IEEE | computing with them is the point UAR001, but for a COMPUTE of one item alone ([mf-move-floating.md](mf-move-floating.md)) |
 
 ## Steps
 
@@ -92,7 +92,7 @@ A rule changed in `cobaltite-runtime` therefore has to be changed in `Cobol.java
 
 | What | Where | Code |
 | --- | --- | --- |
-| COMP-1 and COMP-2 in an expression or a comparison | before the run | UAR001 |
+| COMP-1 and COMP-2 in an expression with another operand or in a comparison | before the run | UAR001 |
 | An exponent that may not be an integer | before the run | UAR004 |
 | A bitwise operator with an item which is not COMP-5 or COMP-X, or B-NOT next to another unary operator | before the run | - |
 | An operand of a bitwise operator with a sign; one computed and below zero | before the run; at the statement | UAR016 |

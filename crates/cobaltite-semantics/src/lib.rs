@@ -376,6 +376,12 @@ pub fn settings_around<'a>(settings: &'a Settings, turned: &'a HashMap<usize, Ar
 }
 
 impl Program {
+    /// Whether the REPOSITORY paragraph of this program lets the word FUNCTION be left out before `name`: by FUNCTION ALL INTRINSIC, or
+    /// by naming that function with INTRINSIC. That of a program around it counts too, which the caller asks.
+    pub fn takes_without_function(&self, name: &str) -> bool {
+        functions::is_intrinsic(name) && (self.all_intrinsic || self.others.iter().any(|o| o.kind == "intrinsic function" && o.name == name))
+    }
+
     /// [MF] Whether it is a call prototype (`PROGRAM-ID. X IS EXTERNAL.`) or a program prototype (`IS PROTOTYPE`), which
     /// describes a program and is none: "In a call prototype the Procedure Division is never executed" (HRLHLHPDF601).
     /// `false` in the other dialects, whose prototypes are not executed yet.

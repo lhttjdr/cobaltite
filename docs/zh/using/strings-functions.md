@@ -112,3 +112,42 @@ AMOUNT is a number, but the argument of REVERSE has to be of letters or other ch
 ```text
 AB12C3044321
 ```
+
+<a id="names-of-functions"></a>
+
+## 程序中的名称与函数同名
+
+**`REPOSITORY` 段写有 `FUNCTION ALL INTRINSIC` 的程序，如果它自己的名称（数据项、条件、索引、常量、过程、文件、助记名或字母表等的名称）与内部函数同名，就会被拒绝。** 该段以 `INTRINSIC` 列出的函数也是如此。手册页面禁止这样写（HRLHLHPDF206）。
+
+- 受影响的程序：写有该段并且有这种名称的 Micro Focus 程序。
+- 只计算 Micro Focus 在所设版本中具有的函数：`CURRENCY-SYMBOL` 和 `SUBSTITUTE` 可以使用，`ULENGTH` 在级别 18 之前可以使用。级别 13 至 15 是否具有级别 12 之后新增的函数尚不清楚，因此这类名称在那里被拒绝，并由消息说明原因。
+- 包含在写有该段的程序之内的程序也受影响。
+- 其他程序不受影响：没有该段时，`RANGE` 就是普通名称。
+
+下面的程序在执行任何内容之前被拒绝：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. RANGES.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       REPOSITORY.
+           FUNCTION ALL INTRINSIC.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 RANGE PIC 9(3) VALUE 7.
+       PROCEDURE DIVISION.
+           DISPLAY RANGE
+           GOBACK.
+```
+
+```text
+RANGE cannot be a name of the program, as the REPOSITORY paragraph has it as an intrinsic function (HRLHLHPDF206)
+```
+
+请给数据项改名，或只列出程序不写 `FUNCTION` 就使用的函数。改成下面的段后，程序显示 `007`：
+
+```cobol
+       REPOSITORY.
+           FUNCTION UPPER-CASE INTRINSIC.
+```
